@@ -253,6 +253,7 @@ function makeItem(id, kind) {
     it.holder = new THREE.Group();
     it.slot = new THREE.Group(); it.slot.matrixAutoUpdate = false; it.holder.add(it.slot);   // (never moved: its identity matrix stands)
     it.grey = LOOKS.grey(); GL.items.add(it.grey.group);
+    it.grey.group.updateMatrixWorld = walkShown;   // (hidden once its model is in: not walked, v235)
     it.grey.group.userData.id = id;
     it.greyHit = new THREE.Mesh(BOX1, HIDDEN); it.greyHit.scale.setScalar(0.4); it.greyHit.position.y = 0.2; it.greyHit.userData.id = id;
     it.grey.group.add(it.greyHit);

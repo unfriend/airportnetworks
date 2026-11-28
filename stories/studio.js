@@ -3517,8 +3517,10 @@ function buildScene(canvas) {
   scene.add(GL.stars); GL.stars.visible = false;
   GL.items = new THREE.Group(); GL.world.add(GL.items);
   GL.edit = new THREE.Group(); GL.world.add(GL.edit);
+  GL.edit.add = function (...o) { for (const x of o) x.updateMatrixWorld = walkShown; return THREE.Object3D.prototype.add.apply(this, o); };
   GL.sets = {};
 }
+function walkShown(f) { if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, f); }
 function buildSet(k) {
   const s = SETS[k](K);
   GL.sets[k] = s;
@@ -7582,6 +7584,7 @@ function makeItem(id, kind) {
     it.holder = new THREE.Group();
     it.slot = new THREE.Group(); it.slot.matrixAutoUpdate = false; it.holder.add(it.slot);
     it.grey = LOOKS.grey(); GL.items.add(it.grey.group);
+    it.grey.group.updateMatrixWorld = walkShown;
     it.grey.group.userData.id = id;
     it.greyHit = new THREE.Mesh(BOX1, HIDDEN); it.greyHit.scale.setScalar(0.4); it.greyHit.position.y = 0.2; it.greyHit.userData.id = id;
     it.grey.group.add(it.greyHit);
@@ -21453,7 +21456,9 @@ function labelPaint(L, cv, fresh) {
 }
 function labelTex(L) {
   if (L.ltex) return L.ltex;
-  const cv = document.createElement('canvas'), p = labelPaint(L, cv, true), tex = new THREE.CanvasTexture(cv);
+  const cv = document.createElement('canvas');
+  cv.getContext('2d', { willReadFrequently: true });
+  const p = labelPaint(L, cv, true), tex = new THREE.CanvasTexture(cv);
   tex.anisotropy = 4;
   return (L.ltex = { tex, cv, aspect: cv.width / cv.height, tip: p.cls === 'tip' });
 }
@@ -21993,6 +21998,12 @@ function xrPoint(c, dt) {
   } else c.dot.visible = false;
 }
 const _xUp = new THREE.Vector3(0, 1, 0);
+const _xst = new THREE.Matrix4();
+function xrStill(o) {
+  const a = _xst.compose(o.position, o.quaternion, o.scale).elements, b = o.matrix.elements;
+  for (let i = 0; i < 16; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
 function xrBegin(frame, dt) {
   xrSettings();
   const ref = GL.renderer.xr.getReferenceSpace();
@@ -22023,7 +22034,8 @@ function xrBegin(frame, dt) {
   let moved = false;
   for (const c of XR.ctrls) moved = stickMove(c, dt) || moved;
   if (moved) xrPlace();
-  GL.rig.updateMatrixWorld(true);
+  if (moved || XR.pickStale || !xrStill(GL.rig) || !xrStill(GL.world)) GL.rig.updateMatrixWorld(true);
+  else GL.rig.updateWorldMatrix(true, false);
   XR.pickStale = false;
   _xinv.copy(GL.world.matrixWorld).invert();
   wallsXR(frame, ref);

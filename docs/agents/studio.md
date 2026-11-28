@@ -55,32 +55,32 @@
   - 1416: The ghost, Pause and placing what moves (5.4 KB)
   - 1465: A model's timeline (4.0 KB)
   - 1503: As it moves: clip by distance (3.8 KB)
-- 1535: Editing, performance and saving (21.2 KB)
+- 1535: Editing, performance and saving (21.5 KB)
   - 1537: Nothing see-through while editing (3.1 KB)
   - 1567: Performance (4.6 KB)
-  - 1609: Editing without the cost (2.2 KB)
-  - 1630: Editing (5.7 KB)
-  - 1684: The panes (5.3 KB)
-  - 1733: Saving (0.4 KB)
-- 1740: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 1742: Example scenes (4.2 KB)
-  - 1780: Placement in a headset (3.0 KB)
-  - 1809: Shared rooms (0.7 KB)
-  - 1819: Trackers (0.5 KB)
-  - 1827: The Bliss XP room (example scene) (3.8 KB)
-  - 1860: The studio tour (example scene) (2.2 KB)
-  - 1883: Game screens (0.9 KB)
-  - 1894: The tracker guide (example scene) (2.9 KB)
-  - 1921: Untested on a headset (2.2 KB)
-- 1943: Live sound (v162) (0.9 KB)
-- 1954: Props on trackers and a character worn with them (6.5 KB)
-  - 1956: The trackers here (0.5 KB)
-  - 1963: Props (0.9 KB)
-  - 1974: A character worn with trackers (3.0 KB)
-  - 2003: Takes (0.6 KB)
-  - 2012: Mirror the visitor (1.5 KB)
-- 2029: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2085: From CLAUDE.md (1.9 KB)
+  - 1609: Editing without the cost (2.4 KB)
+  - 1632: Editing (5.7 KB)
+  - 1686: The panes (5.3 KB)
+  - 1735: Saving (0.4 KB)
+- 1742: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 1744: Example scenes (4.2 KB)
+  - 1782: Placement in a headset (3.0 KB)
+  - 1811: Shared rooms (0.7 KB)
+  - 1821: Trackers (0.5 KB)
+  - 1829: The Bliss XP room (example scene) (3.8 KB)
+  - 1862: The studio tour (example scene) (2.2 KB)
+  - 1885: Game screens (0.9 KB)
+  - 1896: The tracker guide (example scene) (2.9 KB)
+  - 1923: Untested on a headset (2.2 KB)
+- 1945: Live sound (v162) (0.9 KB)
+- 1956: Props on trackers and a character worn with them (6.5 KB)
+  - 1958: The trackers here (0.5 KB)
+  - 1965: Props (0.9 KB)
+  - 1976: A character worn with trackers (3.0 KB)
+  - 2005: Takes (0.6 KB)
+  - 2014: Mirror the visitor (1.5 KB)
+- 2031: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2087: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1612,7 +1612,9 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   frame: the labels of what is pointed at and selected are made again only when their words change (`labelSet`, `L.key`;
   else a new canvas, texture, sprite material and shader program link every frame something is pointed at); the scene's
   matrices are not made again for each pick (`rayPick` takes them as they are: a headset's after `xrBegin`, again only
-  after the other hand moved something, `XR.pickStale`; a page's through `pagePick`, once); the whole panel (4.9 MB) is not
+  after the other hand moved something, `XR.pickStale`; a page's through `pagePick`, once; since v235 `xrBegin` walks the
+  whole rig only when the rig or the scene stands elsewhere than at the last render, `xrStill`, or `XR.pickStale`, and the
+  editing looks in `GL.edit` and the grey boxes are not walked while hidden, `walkShown`); the whole panel (4.9 MB) is not
   drawn and sent for every item or button the ray crosses (the item pointed at in the scene is out of `sigMain`; a change
   of the button pointed at alone draws again and sends only its rectangles, before and after, `panelHover`, each on a
   small canvas of its own as a timeline's bar is, texSubImage2D; the menu's Story tab draws that texture too); the page's

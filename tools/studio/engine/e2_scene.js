@@ -28,9 +28,15 @@ function buildScene(canvas) {
   // the scene's items (objects, cubes, sounds) and what is drawn for editing, in the scene's frame
   GL.items = new THREE.Group(); GL.world.add(GL.items);
   GL.edit = new THREE.Group(); GL.world.add(GL.edit);
+  // (v235) the editing looks are not walked while hidden (walkShown): every look added here
+  GL.edit.add = function (...o) { for (const x of o) x.updateMatrixWorld = walkShown; return THREE.Object3D.prototype.add.apply(this, o); };
   // (the stage, built on its own as a step of the load: buildSet, LOAD)
   GL.sets = {};
 }
+// (v235) a matrix walk that passes over what is hidden: the editing looks and the grey boxes, hundreds of nodes all
+// hidden while nobody edits, were walked three times a frame in a headset. One shown again is walked on that frame's
+// next walk (its parents force their children); what reads a hidden one's place asks updateWorldMatrix itself
+function walkShown(f) { if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, f); }
 // one set, built as a step of the load (LOAD) and hidden until the story fades it in
 function buildSet(k) {
   const s = SETS[k](K);

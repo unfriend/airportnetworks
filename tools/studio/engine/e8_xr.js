@@ -226,7 +226,10 @@ function labelPaint(L, cv, fresh) {
 }
 function labelTex(L) {
   if (L.ltex) return L.ltex;
-  const cv = document.createElement('canvas'), p = labelPaint(L, cv, true), tex = new THREE.CanvasTexture(cv);
+  // (v235) drawn on the CPU (willReadFrequently): its upload to the card is then a plain copy, as the stories' labelTex
+  const cv = document.createElement('canvas');
+  cv.getContext('2d', { willReadFrequently: true });
+  const p = labelPaint(L, cv, true), tex = new THREE.CanvasTexture(cv);
   tex.anisotropy = 4;
   return (L.ltex = { tex, cv, aspect: cv.width / cv.height, tip: p.cls === 'tip' });
 }
@@ -895,6 +898,13 @@ function xrPoint(c, dt) {
 
 // ---------------------------------------------------------------- frames --
 const _xUp = new THREE.Vector3(0, 1, 0);
+// (v235) o stands where its matrix (made at the last walk) says: its position, turn and size unchanged since
+const _xst = new THREE.Matrix4();
+function xrStill(o) {
+  const a = _xst.compose(o.position, o.quaternion, o.scale).elements, b = o.matrix.elements;
+  for (let i = 0; i < 16; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
 function xrBegin(frame, dt) {
   xrSettings();
   const ref = GL.renderer.xr.getReferenceSpace();
@@ -933,7 +943,11 @@ function xrBegin(frame, dt) {
   let moved = false;
   for (const c of XR.ctrls) moved = stickMove(c, dt) || moved;
   if (moved) xrPlace();
-  GL.rig.updateMatrixWorld(true);
+  // (v235) the whole rig walked only when it or the scene stands elsewhere than at the last render (a recentre, an
+  // anchor, the sticks, xrPlace) or a press or carry changed the scene (pickStale): else the render's own walk left
+  // every matrix current (a scene of some 2,000 nodes cost 0.7 ms a walk), and only the rig's own is made again
+  if (moved || XR.pickStale || !xrStill(GL.rig) || !xrStill(GL.world)) GL.rig.updateMatrixWorld(true);
+  else GL.rig.updateWorldMatrix(true, false);
   XR.pickStale = false;   // (the scene's matrices current for the controllers' picks: rayPick makes none of its own)
   _xinv.copy(GL.world.matrixWorld).invert();
   wallsXR(frame, ref);   // (the room's walls from the room scan in AR, for things on walls: e6o_walls.js)
