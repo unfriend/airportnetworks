@@ -21,11 +21,14 @@ function xrTip(S) {
   if (APP.mode === 'explore') for (const c of XR.ctrls) if (c.hover && c.hover.kind === 'globe' && c.hover.i >= 0) { i = c.hover.i; break; }
   if (i !== XR.tipI) {
     XR.tipI = i;
-    if (XR.tip) dropSprite(XR.tip);
-    const g = i >= 0 ? ND.genes[i] : null;
-    XR.tip = g ? { set: 'tower', at: () => TW().anchors.gene(i), txt: [g.sym, groupsOf(i).map(k => ND.groups[k].short).slice(0, 2).join(', '), 'tip'] } : null;
+    // (v235) one tip kept and drawn again in place (the shared xrTip, tools/engine/e5_xr.js); nothing pointed at hides it
+    const g = i >= 0 ? ND.genes[i] : null, at = g ? () => TW().anchors.gene(i) : null;
+    const txt = g ? [g.sym, groupsOf(i).map(k => ND.groups[k].short).slice(0, 2).join(', '), 'tip'] : null;
+    if (!g) { if (XR.tip) hideLabelXR(XR.tip); }
+    else if (!XR.tip) XR.tip = { set: 'tower', at, txt, fn: true };
+    else { XR.tip.at = at; XR.tip.txt = txt; labelRedraw(XR.tip); }
   }
-  if (XR.tip) placeLabelXR(XR.tip, 1, S);
+  if (i >= 0 && XR.tip) placeLabelXR(XR.tip, 1, S);
 }
 
 // ------------------------------------------------------ picking a gene --

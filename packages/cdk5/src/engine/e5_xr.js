@@ -78,10 +78,12 @@ function xrTip(S) {
   const id = h ? JSON.stringify(h.pk) + X.scene : '';
   if (id !== XR.tipI) {
     XR.tipI = id;
-    if (XR.tip) dropSprite(XR.tip);
-    XR.tip = h ? { set: 'net', at: [0, 0, 0], txt: [...pickText(h.pk), 'tip'] } : null;
+    // (v235) one tip kept and drawn again in place (the shared xrTip, tools/engine/e5_xr.js); nothing pointed at hides it
+    if (!h) { if (XR.tip) hideLabelXR(XR.tip); }
+    else if (!XR.tip) XR.tip = { set: 'net', at: [0, 0, 0], txt: [...pickText(h.pk), 'tip'], fn: true };
+    else { XR.tip.txt = [...pickText(h.pk), 'tip']; labelRedraw(XR.tip); }
   }
-  if (XR.tip) { GL.sets[XR.tip.set].group.worldToLocal(_xp.copy(h.point)); XR.tip.at = [_xp.x, _xp.y, _xp.z]; placeLabelXR(XR.tip, 1, S); }
+  if (h && XR.tip) { GL.sets[XR.tip.set].group.worldToLocal(_xp.copy(h.point)); XR.tip.at = [_xp.x, _xp.y, _xp.z]; placeLabelXR(XR.tip, 1, S); }
 }
 //#use _prc pickMemo pickRay xrController xrLetGo buzz rayAngles startDrag dragGlobe xrPress xrPressScene xrRelease xrReleaseScene xrGrab xrGrabScene _gq carry
 //#use xrCarryScene xrResize xrPoint

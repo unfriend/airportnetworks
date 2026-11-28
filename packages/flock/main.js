@@ -1926,7 +1926,11 @@ function labelPaint(L, cv, fresh) {
 }
 function labelTex(L) {
   if (L.ltex) return L.ltex;
-  const cv = document.createElement('canvas'), p = labelPaint(L, cv, true), tex = new THREE.CanvasTexture(cv);
+  // (v235) drawn on the CPU (willReadFrequently): its upload to the card is then a plain copy; a canvas drawn on the
+  // GPU stalled a headset's GPU on each upload (labelPaint's getContext gets this same context)
+  const cv = document.createElement('canvas');
+  cv.getContext('2d', { willReadFrequently: true });
+  const p = labelPaint(L, cv, true), tex = new THREE.CanvasTexture(cv);
   tex.anisotropy = 4;
   return (L.ltex = { tex, cv, aspect: cv.width / cv.height, tip: p.cls === 'tip' });
 }

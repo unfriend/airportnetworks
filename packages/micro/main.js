@@ -7405,7 +7405,11 @@ function labelPaint(L, cv, fresh) {
 }
 function labelTex(L) {
   if (L.ltex) return L.ltex;
-  const cv = document.createElement('canvas'), p = labelPaint(L, cv, true), tex = new THREE.CanvasTexture(cv);
+  // (v235) drawn on the CPU (willReadFrequently): its upload to the card is then a plain copy; a canvas drawn on the
+  // GPU stalled a headset's GPU on each upload (labelPaint's getContext gets this same context)
+  const cv = document.createElement('canvas');
+  cv.getContext('2d', { willReadFrequently: true });
+  const p = labelPaint(L, cv, true), tex = new THREE.CanvasTexture(cv);
   tex.anisotropy = 4;
   return (L.ltex = { tex, cv, aspect: cv.width / cv.height, tip: p.cls === 'tip' });
 }
@@ -7474,17 +7478,20 @@ function placeLabelXR(L, alpha, S) {
 }
 // a label's height in the world's units: 2.1 cm (at arm's length)
 function xrLabelH() { return 0.021 / XR.R; }
-// what a controller points at in explore mode (its pick: pickText), labelled where the ray meets it
+// what a controller points at in explore mode (its pick: pickText), labelled where the ray meets it. (v235) One tip
+// is kept for the session (a label with room to spare, fn) and its words drawn again in place when the pick changes:
+// a new canvas and texture at every change stalled a headset's GPU; pointing at nothing hides it
 function xrTip(S) {
   let h = null;
   if (APP.mode === 'explore') for (const c of XR.ctrls) if (c.hover && c.hover.kind === 'globe' && c.hover.pk) { h = c.hover; break; }
   const id = h ? JSON.stringify(h.pk) + X.scene : '';
   if (id !== XR.tipI) {
     XR.tipI = id;
-    if (XR.tip) dropSprite(XR.tip);
-    XR.tip = h ? { set: X.scene, at: [0, 0, 0], txt: [...pickText(h.pk), 'tip'] } : null;
+    if (!h) { if (XR.tip) hideLabelXR(XR.tip); }
+    else if (!XR.tip) XR.tip = { set: X.scene, at: [0, 0, 0], txt: [...pickText(h.pk), 'tip'], fn: true };
+    else { XR.tip.set = X.scene; XR.tip.txt = [...pickText(h.pk), 'tip']; labelRedraw(XR.tip); }
   }
-  if (XR.tip) { GL.sets[XR.tip.set].group.worldToLocal(_xp.copy(h.point)); XR.tip.at = [_xp.x, _xp.y, _xp.z]; placeLabelXR(XR.tip, 1, S); }
+  if (h && XR.tip) { GL.sets[XR.tip.set].group.worldToLocal(_xp.copy(h.point)); XR.tip.at = [_xp.x, _xp.y, _xp.z]; placeLabelXR(XR.tip, 1, S); }
 }
 
 // ------------------------------------------------------------- picking --
