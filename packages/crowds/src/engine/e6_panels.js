@@ -3,9 +3,11 @@
 //#use sigMain
 // the story's own part of the main panel's signature (sigMain): '' (nothing beyond the chapter and its lines)
 const sigMainS = () => '';
-// explore mode in the main panel's signature: everything its panes show (drawn again only when this changes)
+// explore mode in the main panel's signature: everything its panes show (drawn again only when this changes). (v235)
+// The read-out's live figures (readLine, cullLine: frame rate, ms) change every frame: they come in as a once-a-second
+// tick instead, or the big panel was drawn and sent to the card again some sixteen times a second
 function sigMainX() {
-  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), readLine(), whatLine(), cullLine(), !!(api('crowds').held && api('crowds').held())].join('|');
+  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), Math.floor(performance.now() / 1000), whatLine(), !!(api('crowds').held && api('crowds').held())].join('|');
 }
 // the station's story (slideshow, sound effects, shared rooms) and the panel's title: story.json's
 const XR_HERE = KEY;
