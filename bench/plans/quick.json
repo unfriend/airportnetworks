@@ -4,6 +4,13 @@
  "need": "xr",
  "limit": 900,
  "ttl": 1800,
+ "with": {
+  "occl": "off",
+  "auto": false,
+  "hz": 120,
+  "fps": false,
+  "fov": "story"
+ },
  "steps": [
   {
    "cmd": "report"
@@ -21,6 +28,24 @@
    "cmd": "measure",
    "sec": 10,
    "name": "chapter 2"
+  },
+  {
+   "cmd": "set",
+   "name": "occl",
+   "value": "own",
+   "soft": true
+  },
+  {
+   "cmd": "measure",
+   "sec": 5,
+   "name": "occlusion on",
+   "soft": true
+  },
+  {
+   "cmd": "set",
+   "name": "occl",
+   "value": "off",
+   "soft": true
   },
   {
    "cmd": "pic",

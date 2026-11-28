@@ -6,16 +6,23 @@
     "On the Quest every step said the fixed view failed. The Quest's browser keeps one frame object for every frame, and the bench waited for a fresh one that never came.",
     "The bench now reads the headset's pose from that frame directly, and says plainly when there are frames but no pose.",
     "Bench probes that sweep pretend rays or measure, such as the picking probe, stopped at once saying the job had ended. They run again.",
-    "The bench's own test now pretends to be a Quest in this respect, so the fault cannot come back unnoticed."
+    "The bench's own test now pretends to be a Quest in this respect, so the fault cannot come back unnoticed.",
+    "The bench now waits until the headset lies still before it places the story, so putting the headset down after Enter AR no longer spoils the view. After 20 s it places anyway and says so.",
+    "Each measurement records how far the headset moved meanwhile, and the results flag one where it moved more than 2 cm or 2 degrees.",
+    "The bench's plans now switch off occlusion, automatic quality and the frame-rate read-out, ask for 120 Hz and use the story's own foveation while they measure, then put your settings back.",
+    "The dev and quick plans keep one short measurement with your own occlusion, marked as not comparable with the rest."
   ],
   "test": [
     "On the test place, Quest 3: bench mode on, Enter AR, lay the headset on its side. A cloud test with a picture should say the fixed view held, and show the story upright and in front.",
     "Run the same test with the headset face up: the view numbers should match the first run.",
-    "With an anchored place saved, run a test: afterwards the story should be back at its anchored place."
+    "With an anchored place saved, run a test: afterwards the story should be back at its anchored place.",
+    "Press Enter AR and put the headset down on the table during the first seconds of a test: the result should say it was placed once it lay still.",
+    "Run the quick plan with occlusion on in your settings: its measurements should say occlusion off, one stretch marked occlusion on, and your occlusion should be on again afterwards."
   ],
   "untested": [
     "The shell's own fix on a real headset: the same placement was done by hand on the Quest and held, but the release itself has not run there yet.",
     "The pictures through passthrough with the headset on its side or face up.",
+    "The stillness wait and the movement check against the Quest's own tracking noise.",
     "Every synthetic voice is unheard."
   ]
 }

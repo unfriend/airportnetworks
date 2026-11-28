@@ -19,6 +19,12 @@ const NOSCRIPTS = 'This relay runs no scripts: a script step needs a relay start
 const NOBODY = 'No headset is listening: put bench mode on at the headset (developer mode, Debug tab).';
 const die = (m, code = 1) => { console.error(m); process.exit(code); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// the settings a job with a session borrows unless --with says otherwise (v234; the owner: "maybe we also need to switch off
+// the occlusion to get consistent results"), the same as the shipped plans' "with": occlusion off (its depth is the real
+// desk in front of the lenses), the automatic quality off (it steps foveation, the view's scale and 72 Hz by itself), the
+// refresh rate asked at 120 Hz, the frame-rate read-out off (a draw of its own), the story's own foveation (not a value
+// chosen by hand on the Debug tab). Not resolution (scale: only from the next session) nor anything that never changes by itself
+const FAIR = { occl: 'off', auto: false, hz: 120, fps: false, fov: 'story' };
 
 async function call(path, body, o = {}) {
   let r;
@@ -60,12 +66,25 @@ const NOHELPER = 'The adb helper is not listening: on the owner\'s computer, nod
 // the job's view (SPEC 15) in one line: how the headset lay, whether the fixed view held, and the story's frame from the head
 function viewLine(v) {
   if (!v || (!v.applied && v.y === undefined && !v.why)) return '';
-  const lay = v.y !== undefined ? `the headset lay at ${v.y} m, pitch ${v.pitch}, roll ${v.roll} degrees` : 'no pose';
+  const lay = (v.y !== undefined ? `the headset lay at ${v.y} m, pitch ${v.pitch}, roll ${v.roll} degrees` : 'no pose') +
+    (v.still === true ? `, placed once it lay still (after ${v.wait} s)` : v.still === false ? `, placed while it STILL MOVED (gave up after ${v.wait} s)` : '') +
+    (v.notStill && v.still !== false ? `; ${v.notStill} placement${v.notStill > 1 ? 's' : ''} before it lay still` : '');
   const at = (w, what) => (w ? `; ${what} ${w.d} m away, bearing ${w.bearing}, elevation ${w.elev}` + (w.yaw !== undefined ? `, turned ${w.yaw}` : '') + ' degrees' + (w.s !== undefined && w.s !== 1 ? `, scale ${w.s}` : '') : '');
   const rig = at(v.world, 'the scene') + at(v.rig, 'its frame');
   return `View: ${v.applied ? 'fixed' : v.mode === 'asis' ? 'AS IS (asked)' : 'AS IS (' + (v.why || 'not applied') + ')'} (${lay}${rig})`;
 }
 
+const MOVED = { m: 0.02, deg: 2 };   // (show flags a segment the head left by more than this, v234)
+// a job's "with" from --with (name=value,...; 'asis' alone or among them: none of FAIR) over FAIR for a job that needs a
+// session (need xr, ar or vr, given or the relay's default: xr unless every step is a report or a wait)
+function withOf(need, steps) {
+  const given = {}, toks = O.with ? O.with.split(',').filter(Boolean) : [];
+  let asis = false;
+  for (const kv of toks) { if (kv === 'asis') { asis = true; continue; } const i = kv.indexOf('='); if (i < 1) die('Usage: --with name=value,name=value (or asis: none of the defaults)'); given[kv.slice(0, i)] = parseVal(kv.slice(i + 1)); }
+  const n = need || (steps.every(s => s.cmd === 'report' || s.cmd === 'wait') ? 'any' : 'xr');
+  const w = Object.assign({}, !asis && /^(xr|ar|vr)$/.test(n) ? FAIR : {}, given);
+  return Object.keys(w).length ? w : undefined;
+}
 // a plan's steps cut into jobs of at most PICS pictures each, only before an open step (a story's steps stay together)
 const PICS = 20;
 function splitPics(steps) {
@@ -117,10 +136,19 @@ function showMd(r) {
       if (s.cmd === 'rays' && s.out && s.out.seg) segs.push([`${s.i + 1} rays`, s.out.seg]);
       if (s.cmd === 'probe' && s.out && s.out.frame && s.out.pick) segs.push([`${s.i + 1} probe picks`, Object.assign({ story: s.out.story }, s.out.frame)]);
     }
-    for (const sg of segs) if (sg[1].view && !sg[1].view.applied) sg[0] += ' AS IS';
+    // (flags: as is; the headset moved more than 2 cm or 2 degrees from where it was placed; occlusion on or the automatic
+    // quality on as it was measured, v234: not comparable with the plans' figures)
+    const moved = g => !!(g.view && g.view.moved && (g.view.moved.m > MOVED.m || g.view.moved.deg > MOVED.deg));
+    const occl = g => !!((g.occl && g.occl !== 'off') || g.auto === true);
+    for (const sg of segs) { const g = sg[1], f = []; if (g.view && !g.view.applied) f.push('AS IS'); if (moved(g)) f.push('MOVED'); if (occl(g)) f.push('NOT COMPARABLE'); if (f.length) sg[0] += ' ' + f.join(' '); }
+    const bare = l => l.replace(/( AS IS| MOVED| NOT COMPARABLE)+$/, '');
     if (segs.length) L.push('', '## Measured', '', table(SEGCOLS, segs.map(([l, g]) => segRow(l, g))));
     const asis = segs.filter(([, g]) => g.view && !g.view.applied);
-    if (asis.length) L.push('', `Measured as is (no fixed view: what was in sight depended on how the headset lay): ${asis.map(([l]) => l.replace(/ AS IS$/, '')).join(', ')}.`);
+    if (asis.length) L.push('', `Measured as is (no fixed view: what was in sight depended on how the headset lay): ${asis.map(([l]) => bare(l)).join(', ')}.`);
+    const mv = segs.filter(([, g]) => moved(g));
+    if (mv.length) L.push('', `The headset moved while measuring (more than ${MOVED.m * 100} cm or ${MOVED.deg} degrees from where it was placed; the view was not the same throughout): ${mv.map(([l, g]) => `${bare(l)} (${Math.round(g.view.moved.m * 1000) / 10} cm, ${g.view.moved.deg} degrees)`).join(', ')}.`);
+    const oc = segs.filter(([, g]) => occl(g));
+    if (oc.length) L.push('', `Not comparable with the figures measured with occlusion off and the automatic quality off: ${oc.map(([l, g]) => `${bare(l)} (occlusion ${cell(g.occl)}, automatic quality ${g.auto ? 'on' : 'off'})`).join(', ')}.`);
     const picks = steps.filter(s => s.cmd === 'probe' && s.out && s.out.pick);
     if (picks.length) L.push('', '## Picking', '', table(['step', 'story', 'frames', 'pick ms a frame', 'picks a frame', 'slowest pick ms'], picks.map(s => [s.i + 1, s.out.story, s.out.frames, s.out.pick.msFrame, s.out.pick.perFrame, s.out.pick.worst])));
     const errs = [];
@@ -206,13 +234,15 @@ const WAIT = O.wait ? +O.wait : 600;
 if (O.view !== undefined && O.view !== 'fixed' && O.view !== 'asis') die('Usage: --view fixed (the default: the story at one place in front of the eyes, however the headset lies) or asis');
 const USAGE = `Usage: node tools/bench/bench.mjs <command>
   status                                    the headsets listening and the adb helper (exit 3: none)
-  send <cmd> [key=value ...] [--need xr|ar|vr|page|any] [--with occl=off,auto=false] [--view fixed|asis] [--hs id] [--label text] [--limit s] [--wait s] [--no-wait] [--md out.md] [--json]
+  send <cmd> [key=value ...] [--need xr|ar|vr|page|any] [--with occl=off,auto=false|asis] [--view fixed|asis] [--hs id] [--label text] [--limit s] [--wait s] [--no-wait] [--md out.md] [--json]
                                             one step as a job (report, open story=cdk5, seek chapter=1 play=true, explore tab=0,
                                             set name=occl value=off, measure sec=10, rays preset=sweep sec=10 measure=true, pic,
-                                            probe name=picks args={"sec":10}, wait sec=5)
+                                            probe name=picks args={"sec":10}, wait sec=5); a job with a session borrows
+                                            occl=off,auto=false,hz=120,fps=false,fov=story unless --with gives a value
+                                            (--with asis: none of them); set value=own: this device's own value again
   send <cmd> [key=value ...] --to adb       one step for the adb helper (devshot n=1, enter, open,
                                             vrapi from=<ms> to=<ms> job=<id>: the headset's statistics onto that job)
-  script <file.js> [--args '<json>'] [--open story] [--need xr|page|any] [--limit s] [--view fixed|asis] [--hs id] [--wait s] [--no-wait] [--md out.md] [--json]
+  script <file.js> [--args '<json>'] [--open story] [--need xr|page|any] [--limit s] [--with ...|asis] [--view fixed|asis] [--hs id] [--wait s] [--no-wait] [--md out.md] [--json]
                                             the file's code run on the page as a probe is (the body of an async function
                                             (api, args) returning JSON; only on a relay with --bench-scripts, else exit 2);
                                             --open opens a story first; --limit: the script's own seconds
@@ -242,7 +272,7 @@ if (cmd === 'status') {
   if (O.label) job.label = O.label;
   if (O.limit) job.limit = +O.limit;
   if (O.view) job.view = O.view;
-  if (O.with) { job.with = {}; for (const kv of O.with.split(',')) { const i = kv.indexOf('='); if (i < 1) die('Usage: --with name=value,name=value'); job.with[kv.slice(0, i)] = parseVal(kv.slice(i + 1)); } }
+  if (!O.to || O.to === 'page') { const w = withOf(O.need, job.steps); if (w) job.with = w; }
   const id = await postJob(job, O);
   console.error('Job ' + id + ' queued.');
   if (O['no-wait']) { console.log(id); process.exit(0); }
@@ -263,6 +293,8 @@ if (cmd === 'status') {
   if (O.hs) job.hs = O.hs;
   if (O.label) job.label = O.label;
   if (O.view) job.view = O.view;
+  const w = withOf(O.need, steps);
+  if (w) job.with = w;
   const id = await postJob(job, O);
   console.error('Job ' + id + ' queued.');
   if (O['no-wait']) { console.log(id); process.exit(0); }
@@ -280,7 +312,9 @@ if (cmd === 'status') {
   if (O.view) plan.view = O.view;
   // (a job holds at most 20 pictures: a plan asking for more goes as several jobs, cut before an open step, in order)
   const parts = splitPics(plan.steps || []);
-  if (O.dry) { console.log((Array.isArray(page) && page.length ? `page part: ${page.length} steps\n` : '') + parts.map((p, k) => `job ${k + 1} of ${parts.length}: ${p.length} steps, ${p.filter(s => s && s.cmd === 'pic').length} pictures, view ${plan.view || 'fixed'}`).join('\n')); process.exit(0); }
+  // (every job of the plan, its page part too, carries the plan's "with")
+  const wl = () => (plan.with && Object.keys(plan.with).length ? Object.entries(plan.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing');
+  if (O.dry) { console.log((Array.isArray(page) && page.length ? `page part: ${page.length} steps, borrows ${wl()}\n` : '') + parts.map((p, k) => `job ${k + 1} of ${parts.length}: ${p.length} steps, ${p.filter(s => s && s.cmd === 'pic').length} pictures, view ${plan.view || 'fixed'}, borrows ${wl()}`).join('\n')); process.exit(0); }
   const ids = [];
   if (Array.isArray(page) && page.length) ids.push(await postJob(Object.assign({}, plan, { label: (plan.label || 'plan').slice(0, 68) + ' (page part)', need: 'page', steps: page }), O));
   for (let k = 0; k < parts.length; k++) ids.push(await postJob(parts.length > 1 ? Object.assign({}, plan, { label: (plan.label || 'plan').slice(0, 64) + ` (${k + 1} of ${parts.length})`, steps: parts[k] }) : plan, O));

@@ -263,7 +263,7 @@ there), `tex` and `geo` (`renderer.info.memory.textures`, `.geometries`), `prog`
 
 | name | values | through |
 | --- | --- | --- |
-| `occl` | `off`, `hands`, `room`, `both` (occlusion's modes) | `HOST.occlusion.set` (`xrOccl`) |
+| `occl` | `off`, `depth`, `room`, `both` (occlusion's modes) | `HOST.occlusion.set` (`xrOccl`) |
 | `occlSmooth` | bool | `HOST.occlusion.setSmooth` (`xrOcclSmooth`) |
 | `auto` | bool | `HOST.xr.setAuto` (`xrAuto`) |
 | `hz` | 30 to 240 | `HOST.xr.setHz` (`xrHz`) |
@@ -281,6 +281,31 @@ switch-off, the raw values are written back, the setters called again with the o
 On every boot, before anything else of the bench, a `benchBorrow` left by a crash or reload is put back the same way
 (and said in the next result's `why`). Builder ONE confirms each setter's key from the code; a setting not in the
 table is refused (`error: 'not a setting the bench may borrow: <name>'`). Never in a room (the bench is not in one).
+The value `own` (v234) is this device's own value from before the job borrowed it (`benchBorrow.old`), or the value now
+when nothing was borrowed yet: a plan's one stretch with the owner's own occlusion is `set occl own`, measured, then
+`set occl off`.
+
+**6.4 The fair settings (v234).** The owner, 28 November 2026: "maybe we also need to switch off the occlusion to get
+consistent results". The shipped plans (`bench/plans/quick.json`, `dev.json`, `picking.json`) borrow, through `with`:
+
+| name | value | why |
+| --- | --- | --- |
+| `occl` | `off` | occlusion's depth is the real desk and room in front of the lenses, so what it hides, and its cost, follows how the headset lies |
+| `auto` | `false` | the automatic quality steps foveation, the view's scale and the refresh rate (90 to 72 Hz first) by itself, from the frames it has just seen |
+| `hz` | `120` | the rate asked for (the highest the session lists at or below it); with the automatic quality off nothing lowers it |
+| `fps` | `false` | the frame-rate read-out is a draw of its own in the eye picture, on when the owner watches |
+| `fov` | `story` | the story's own fixed foveation (0.5), not a value chosen by hand on the Debug tab |
+
+Not borrowed: `scale` (the resolution applies only from the next session, so borrowing it would change nothing measured
+and could reach a later session; the report's `fbScale` says what the session was made with), `sharp`, the look, `walk`
+(the fixed view stops the travel), `body` (VR only, drawn looking down) and `occlSmooth` (nothing with occlusion off):
+none changes by itself. `bench.mjs send` and `script` give a job that needs a session (`need` `xr`, `ar` or `vr`, given or
+the relay's default) the same `with` unless `--with` gives a value (it wins) or says `asis` (none of them, only what it
+names). Every job a plan is cut into, its page part too, carries the plan's `with` (`run --dry` prints it). The result's
+report still shows the device's own settings (it is read before the job borrows); everything is put back as 6.3 says.
+`dev.json` and `quick.json` keep one short stretch with the owner's own occlusion (airports, 5 s, named *occlusion on*).
+Every segment records `occl` and `auto` as it ran; `show` marks one with occlusion other than `off` or the automatic
+quality on *NOT COMPARABLE* and names them under the table.
 
 ## 7. Pretend rays: the seam
 
@@ -327,18 +352,21 @@ Node 22, no packages; `NOTES_RELAY` (default the test place) and `NOTES_TOKEN` a
 - `status`: the headsets (id, seen ago, phase, why, session, story, release, battery) and the helper (seen ago) as a
   Markdown table; exit 3 with *No headset is listening: put bench mode on at the headset (developer mode, Debug tab).*
   when none was seen in the last 60 s.
-- `send <cmd> [key=value ...] [--need xr] [--with occl=off,auto=false] [--hs id] [--wait 300] [--no-wait]`: one step
-  as a job; values parsed as JSON where they parse, else strings. Waits for the result (polling the record every 2 s)
-  and prints it.
+- `send <cmd> [key=value ...] [--need xr] [--with occl=off,auto=false|asis] [--hs id] [--wait 300] [--no-wait]`: one step
+  as a job; values parsed as JSON where they parse, else strings. A job that needs a session borrows the fair settings
+  (6.4) unless `--with` gives a value or says `asis`; `script` likewise. Waits for the result (polling the record every
+  2 s) and prints it.
 - `run <plan name|file.json> [--view fixed|asis] [--wait s] [--dry]`: a plan (a name reads `bench/plans/<name>.json`
   from the checkout). A script step in a plan may say `"file": "<path>"` (beside the plan, or absolute) instead of
   `code`: the tool reads it in. A plan asking for more than 20 pictures (a job's most) goes as several jobs, cut only
-  before an `open` step, labelled *(k of n)*, posted and waited for in order (v233); `--dry` prints the jobs it would
-  post and posts nothing.
+  before an `open` step, labelled *(k of n)*, posted and waited for in order (v233), each with the plan's `with`;
+  `--dry` prints the jobs it would post (and what each borrows) and posts nothing.
 - `--view fixed|asis` on `send`, `script` and `run`: the job's `view` (section 15); `show` prints the view in one line
   (*View: fixed (the headset lay at 0.45 m, pitch -70, roll 35 degrees; the scene 1.35 m away, bearing 13, elevation
   -8.5 degrees, scale 0.5; its frame 0 m away ...)*) and marks every segment measured without the fixed view *AS IS*,
-  with a line under the table naming them.
+  with a line under the table naming them; v234: *placed once it lay still (after n s)* or *placed while it STILL
+  MOVED*, a segment the head left by more than 2 cm or 2 degrees *MOVED*, and one with occlusion or the automatic
+  quality on *NOT COMPARABLE* (6.4), each with its line under the table.
 - `script <file.js> [--args '<json>'] [--open <story>] [--need xr|page|any] [--limit s]`: one job, an `open` step
   first when `--open` says, then the file as a `script` step (section 14); waits and prints as `run` does. `--limit` is
   the script step's own; the job's limit is at least 300 s and leaves room for it. Exit 2 with *This relay runs no
@@ -453,6 +481,10 @@ that is not the file's. `api`: `{ args (a copy), story () → HOST.curKey, app (
 returns plain JSON (at most 64 KB) within the job's limit; a throw fails the step. Builder ONE ships
 `bench/probes/picks.js` (the explore pick cache's size and refills for cdk5 and the exposome: `peek` of fixed
 expressions) and `bench/probes/scene.js` (the scene's object, mesh and material counts).
+
+**The plans** (`bench/plans/`): `dev` (every story: a chapter measured, explore with rays measured, a picture; the
+studio's bliss-xp), `quick` (airports and cdk5) and `picking` (cdk5 and the exposome's rays and picks). Each borrows the
+fair settings through `with` (6.4); `dev` and `quick` measure once with the owner's own occlusion (*occlusion on*).
 
 ## 11. Tests (builder ONE)
 
@@ -649,5 +681,27 @@ ceiling and one on its side would see the story on its side.
   (made from the job, so a step that ended stops it), and v233's check whether its job still ran compared that view with
   the running job by identity: every probe that swept rays or measured stopped at once with *the job has ended* (on the
   Quest too, job `20261128-200438-58nz`, the picks probe). The running job is now known by its view record (`vw`).
-- **Untested on a headset**: the fix itself until the release reaches the owner's Quest 3 (the placement by hand above
+- **Placed once it lies still (v234).** The owner, 28 November 2026: "be sure to recenter again once I placed the
+  headset stable on a table". Each placement (`viewPlace`: open, explore, seek, and before measure, rays, pic, probe,
+  script) asks `HOST.xr.benchView(true, { ms: 1000, cm: 1, deg: 1, max: 20000 })`: the shell reads the raw head (`RAW`)
+  on every session frame and places only once it has moved less than 1 cm and 1 degree over 1 s (a move starts the
+  window again from wherever the head went), from that still pose; after 20 s it places anyway. The answer, and so every
+  `view`, says `still` (true or false) and `wait` (seconds); `notStill` counts a job's placements made before it lay
+  still. The first placement after a session starts matters most: the person has just pressed Enter AR and is putting
+  the headset down. The steps that place have the 20 s on top of their own time limits (a probe's or script's own limit starts after it). `asis` waits for nothing.
+- **A move while measuring (v234).** During a measured stretch (`measure`, measured `rays`, a probe's `api.measure`)
+  `HOST.xr.benchMove(true)` watches the head in the pose three.js reads anyway (the dressed `getViewerPose`, when asked
+  for three.js's own space: plain numbers, nothing made a frame; the frame is dressed while the watch is on): in the
+  fixed view how far from the placed head at (0, 1.6, 0) level (the offset space is rigid, so the move is the real
+  one), as is from the first pose seen. `benchMove(false)` gives `{ m, deg, n }`, recorded as the segment's
+  `view.moved` (`m` metres, `deg` degrees at most); `show` marks a segment past 2 cm or 2 degrees *MOVED* (*the headset
+  moved while measuring*). Nothing is re-placed inside a stretch.
+- **The test (v234)**: a pretend headset that wobbles for the first seconds and then lies 0.2 m higher is placed only
+  once it is still, from there (`still: true`, `y` 1.8); one that never lies still is placed after the (shortened) wait
+  with `still: false`, and `show` says so; a wobble during a measure is recorded in `view.moved` and flagged *MOVED*; a
+  plan with the shipped plans' `with` has its settings in force while it measures (occlusion off, automatic quality
+  off, 120 Hz, no read-out, the story's foveation), its *occlusion on* stretch measured with the device's own `depth`
+  and flagged *NOT COMPARABLE*, and every setting the device's own again after.
+- **Untested on a headset**: the stillness wait and the move watch on the Quest's own pose noise (1 cm and 1 degree are
+  meant to be well above an unworn headset's tracking jitter: unmeasured); the fix itself until the release reaches the owner's Quest 3 (the placement by hand above
   was tried there, not the shell's own code); the eye pictures through passthrough with the headset on its side.

@@ -16,7 +16,9 @@
 // front of the headset at the same place so we get measurable results; the headset could be in any position"): while a
 // job with a session runs, the shell answers three.js from a space carried with the head (HOST.xr.benchView), so the head
 // reads level at 1.6 m facing -z however the headset lies, and the story is recentred there; anchors are lent for the job
-// (HOST.anchor.pause).
+// (HOST.anchor.pause). v234 (the owner: "be sure to recenter again once I placed the headset stable on a table"): each
+// placement waits until the headset has lain still (STILL), and a measured stretch records how far the head moved
+// (HOST.xr.benchMove); the shipped plans borrow occlusion off and the rest that changes the picture or the rate by itself.
 // (loaded on demand, HOST.mods: run with HOST.quiet set, so its listeners and timers are the shell's)
 HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   'use strict';
@@ -39,7 +41,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // misses, cuts: asks that went unanswered, long polls cut short; waiting: jobs queued that need a session
   const B = { on: false, until: 0, hs: '', want: 'ar', plan: 'dev', phase: 'off', why: '', job: null, press: { n: 0, trusted: false, at: 0, err: '' },
     misses: 0, cuts: 0, waiting: 0, auto: null, scripts: false, loop: 0, ac: null, relay: null, pingAt: 0, helloAt: 0, helloSig: '', idleSince: 0, sig: 0, errs: 0, frameN: 0, picWant: null, rays: null, probes: {}, loading: '', back: '', fell: null };
-  const T = { ask: 20, idle: 20000, hello: 60000, lostMs: 30000 };   // (tests shorten them: test())
+  // (stillMs, stillMax: a placement waits for the head to lie still that long, moving less than stillCm and stillDeg; it
+  // gives up after stillMax and places anyway, v234)
+  const T = { ask: 20, idle: 20000, hello: 60000, lostMs: 30000, stillMs: 1000, stillMax: 20000, stillCm: 1, stillDeg: 1 };   // (tests shorten them: test())
   const bump = () => { B.sig++; paint(); };
   // this device's id: eight letters and digits, made once
   B.hs = (() => { let h = get('benchId'); if (!/^[a-z0-9]{8}$/.test(h || '')) { const a = 'abcdefghijklmnopqrstuvwxyz0123456789', r = new Uint8Array(8); crypto.getRandomValues(r); h = [...r].map(b => a[b % 36]).join(''); put('benchId', h); } return h; })();
@@ -76,6 +80,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (!S) throw new Error('not a setting the bench may borrow: ' + String(name).slice(0, 30));
     if (S.mod && HOST.mods) await HOST.mods.load(S.mod);
     if (S.mod === 'occlusion' && !HOST.occlusion) throw new Error('real-world occlusion did not load');
+    // ('own': this device's own value from before the job borrowed it, v234: a plan's one stretch with the owner's occlusion)
+    if (value === 'own') { const b0 = getJ('benchBorrow'); value = b0 && b0.old && Object.prototype.hasOwnProperty.call(b0.old, name) ? b0.old[name] : S.get(); }
     const v = S.ok(value);
     if (v === undefined) throw new Error('not a value for ' + name + ': ' + String(value).slice(0, 30));
     const b = getJ('benchBorrow') || { job: B.job ? B.job.id : '', at: Date.now(), raw: {}, old: {} };
@@ -314,7 +320,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   const cap = o => { const s = JSON.stringify(o === undefined ? null : o); return s.length <= OUTMAX ? JSON.parse(s) : { cut: true, bytes: s.length, head: s.slice(0, 2000) }; };
   async function runJob(job) {
     const J = B.job = { id: job.id, label: String(job.label || '').slice(0, 80), steps: job.steps || [], i: -1, of: (job.steps || []).length, cmd: '', stop: '', t0: Date.now(), limit: +job.limit || 300, sound: !!job.sound, picN: 0, need: job.need,
-      vw: { mode: job.view === 'asis' ? 'asis' : 'fixed', applied: false, placed: false, lent: false, n: 0, why: '', real: null, head: null, rig: null, world: null } };
+      vw: { mode: job.view === 'asis' ? 'asis' : 'fixed', applied: false, placed: false, lent: false, n: 0, why: '', real: null, head: null, rig: null, world: null, still: null, wait: null } };
     const out = { hs: B.hs, ok: true, why: '', t0: J.t0, t1: 0, steps: [], report: null };
     const keep = () => put('benchJob', JSON.stringify({ id: J.id, step: Math.max(0, J.i), at: J.t0 }));
     keep();
@@ -344,6 +350,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
           if (J.cmd === 'reload' && i !== J.of - 1) throw new Error('reload is a job\'s last step only');
           if (J.cmd === 'reload') { r.t1 = Date.now(); out.steps.push(r); J.reload = true; break; }
           J.tok = {};
+          // (a probe's or script's view placed before its own time limit starts: the wait for a still headset is not its)
+          if (J.cmd === 'probe' || J.cmd === 'script') await race(viewKeep(J), T.stillMax + 10000, J);
           r.out = cap(await race(step(s, J, rec), limitOf(s), J));
           if (r.out && typeof r.out === 'object' && !Array.isArray(r.out) && /^(open|explore|seek)$/.test(J.cmd) && J.vw.n) r.out.view = viewOut(J.vw);
         } catch (e) {
@@ -352,7 +360,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         } finally {
           // (a probe or script that timed out may still be running: its api stops with the step, and its rays or
           // segment end here, not in the next step)
-          J.tok = null; raysEnd(); segEnd(rec, 'the step ended');
+          J.tok = null; raysEnd(); segEnd(rec, 'the step ended'); moveOff();
         }
         r.t1 = Date.now();
         out.steps.push(r);
@@ -378,7 +386,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     }
     if (J.reload && B.on) setTimeout(() => G(() => HOST.live.reload('bench')), 300);
   }
-  const limitOf = s => (s.cmd === 'script' && +s.limit > 0 ? Math.min(3600, +s.limit) * 1000 : 0) || ({ open: (s.scene ? 75 : 90) * 1000 + 30000, measure: (+s.sec || 1) * 3000 + 30000, rays: (+s.sec || 10) * 3000 + 30000, wait: s.until ? 65000 : (+s.sec || 0) * 1000 + 5000, pic: 15000, report: 20000 })[s.cmd] || 3600000;
+  // (the steps that place the view have the wait for a still headset on top, v234)
+  const limitOf = s => (s.cmd === 'script' && +s.limit > 0 ? Math.min(3600, +s.limit) * 1000 : 0) || ({ open: (s.scene ? 75 : 90) * 1000 + 30000 + T.stillMax, measure: (+s.sec || 1) * 3000 + 30000 + T.stillMax, rays: (+s.sec || 10) * 3000 + 30000 + T.stillMax, wait: s.until ? 65000 : (+s.sec || 0) * 1000 + 5000, pic: 15000 + T.stillMax, report: 20000 })[s.cmd] || 3600000;
 
   // ------------------------------------------------------------------ the commands (SPEC 5.2) --
   async function step(s, J, rec) {
@@ -425,8 +434,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       case 'measure': return measure(rec, +s.sec, s.name || '', J);
       case 'rays': return rays(s, J, rec);
       case 'pic': return pic(s, J);
-      case 'probe': await viewKeep(J); return runProbe(s.name, s.args, J);
-      case 'script': await viewKeep(J); return runProbe('', s.args, J, s.code);
+      case 'probe': return runProbe(s.name, s.args, J);
+      case 'script': return runProbe('', s.args, J, s.code);
       case 'wait':
         if (s.until === 'quiet') { const t0 = now(); await until(() => !HOST.busy, 60000, 'the app stayed busy', J); return { waited: r2((now() - t0) / 1000) }; }
         await sleep((+s.sec || 0) * 1000);
@@ -479,14 +488,22 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (!rec) throw new Error('the performance run\'s recorder did not load');
     await viewKeep(J);
     const S = segOpen(rec, name);
+    moveOn();
     const lim = sec * 3000 + 30000, t0 = now();
-    try { await until(() => S.clk >= sec * 1000 || (now() - t0 > lim && (S.why = 'watchdog: frames stopped coming')), lim + 5000, '', J); } catch (e) { segClose(rec, S); throw e; }
+    try { await until(() => S.clk >= sec * 1000 || (now() - t0 > lim && (S.why = 'watchdog: frames stopped coming')), lim + 5000, '', J); } catch (e) { moveOff(); segClose(rec, S); throw e; }
     if (segOwn !== S) throw new Stop('the step ended');
-    return extras(segClose(rec, S), J);
+    const mv = moveOff();
+    return extras(segClose(rec, S), J, mv);
   }
-  function extras(g, J) {
+  // the head's watch over a measured stretch (v234): HOST.xr.benchMove reads the pose three.js reads anyway, nothing more
+  const moveOn = () => G(() => (HOST.session && HOST.xr.benchMove ? HOST.xr.benchMove(true) : null), null);
+  const moveOff = () => G(() => (HOST.xr.benchMove && HOST.xr.benchMoveOn() ? HOST.xr.benchMove(false) : null), null);
+  function extras(g, J, mv) {
     if (!g) return g;
     if (J && J.vw && J.vw.n) g.view = viewOut(J.vw);   // (none on a page: nothing to place)
+    if (g.view && mv) g.view.moved = { m: mv.m, deg: mv.deg };
+    // (what was borrowed, as the segment ran: occlusion other than off, or the automatic quality on, is not comparable, v234)
+    g.occl = G(() => (HOST.occlusion ? HOST.occlusion.own() : get('xrOccl') || 'off'), null); g.auto = G(() => HOST.xr.auto(), null);
     const I = G(() => HOST.renderer.info, null);
     g.tex = I ? I.memory.textures : null; g.geo = I ? I.memory.geometries : null; g.prog = I && I.programs ? I.programs.length : null;
     return g;
@@ -531,12 +548,12 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const RY = B.rays = { hand, sec, fn: pathFn(s), press: (s.press || []).slice().sort((a, b) => a.at - b.at), pi: 0, t0: 0, H: null, frames: 0, hovers: 0, hoverOk: true, pressed: 0, src: null, real: null, g: null, done: null, err: '' };
     const fin = new Promise(r => { RY.done = r; });
     let seg = null, S = null;
-    if (s.measure && rec) S = segOpen(rec, 'rays');
+    if (s.measure && rec) { S = segOpen(rec, 'rays'); moveOn(); }
     try {
       await race(fin, sec * 3000 + 30000, J);
     } finally {
       raysEnd(RY);
-      if (S) seg = extras(segClose(rec, S), J);
+      if (S) { const mv = moveOff(); seg = extras(segClose(rec, S), J, mv); }
     }
     if (J.stop) throw new Stop(J.stop);
     if (RY.err) throw new Error(RY.err);
@@ -656,13 +673,14 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       if (!HOST.xr || !HOST.xr.benchView) { V.why = 'this shell has no fixed view'; V.applied = false; }
       else {
         if (!V.lent && HOST.anchor && HOST.anchor.pause) { HOST.anchor.pause(true); V.lent = true; }
-        const a = await HOST.xr.benchView(true);
+        // (v234: placed once the headset has lain still, from that still pose; else after stillMax anyway, said)
+        const a = await HOST.xr.benchView(true, { ms: T.stillMs, cm: T.stillCm, deg: T.stillDeg, max: T.stillMax });
         if (viewGone(J)) {
           // (the job stopped or ended while the shell placed it: let go again; the anchor was lent before, so viewEnd gives it back)
           if (a && a.real) await HOST.xr.benchView(false);
           throw new Stop(J.stop || 'the job has ended');
         }
-        if (a && a.real) { V.applied = true; V.real = a.real; V.why = ''; }
+        if (a && a.real) { V.applied = true; V.real = a.real; V.why = ''; V.still = a.still === undefined ? null : !!a.still; V.wait = a.wait === undefined ? null : a.wait; if (a.still === false) V.notStill = (V.notStill || 0) + 1; }
         else { V.applied = false; V.why = 'the fixed view failed: ' + String((a && a.err) || 'no answer').slice(0, 80); }
       }
     }
@@ -691,6 +709,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (V.world) o.world = Object.assign({}, V.world);
     if (V.head) o.head = Object.assign({}, V.head);
     if (V.why) o.why = V.why;
+    if (V.still !== null && V.still !== undefined) { o.still = V.still; o.wait = V.wait; }
+    if (V.notStill) o.notStill = V.notStill;   // (placements this job made before the headset lay still)
     return o;
   }
   // the job's end: the fixed view let go, the story recentred in front of the real head (the anchor's saved arrangement

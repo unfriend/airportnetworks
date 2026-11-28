@@ -110,6 +110,18 @@ function XR_OFFSETS() {
     return ONE;
   };
 }
+// (v234) a pretend headset that moves: window.__shake { until, forever, amp, rest } adds to the head's place a wobble of amp
+// metres while it moves (until a time on the page's clock, or forever), and rest [x, y, z] once it lies still
+function XR_SHAKE() {
+  const S = window.__xrSeat;
+  if (!S) return;
+  const K = window.__shake = { until: 0, forever: false, amp: 0.03, rest: [0, 0, 0] }, m0 = S.m;
+  S.m = (m, lift) => {
+    const o = m0(m, lift), t = performance.now();
+    if (K.forever || t < K.until) { const a = Math.sin(t / 70) * K.amp; o[12] += a; o[13] += a * 0.5; o[14] -= a; } else { o[12] += K.rest[0]; o[13] += K.rest[1]; o[14] += K.rest[2]; }
+    return o;
+  };
+}
 // a pretend headset lying on a desk (in place of XR_SEAT): [x, height, z, yaw, pitch, roll] in degrees, never at the origin;
 // its head, eyes and controllers through window.__xrSeat as XR_SEAT's, with H 0 (the height is in M)
 function XR_LYING(at) {
@@ -148,6 +160,7 @@ async function page(url, o = {}) {
   }, [new URL(url).origin, PASS]);
   if (o.xr !== false) {
     await ctx.addInitScript(o.lying ? `(${XR_LYING})(${JSON.stringify(o.lying)});` : `(${SEAT})(${JSON.stringify([1.8, 1.8, 37])});`);
+    if (o.shake) await ctx.addInitScript(`(${XR_SHAKE})();`);
     await ctx.addInitScript(`(${FAKE})();`);
     await ctx.addInitScript(`(${XR_OFFSETS})();`);
     // (the pretend headset's frames: a timer steps its session, as the headset's own display would, on the page's clock as
@@ -163,7 +176,7 @@ async function page(url, o = {}) {
   return { ctx, p };
 }
 const state = p => p.evaluate(() => (typeof HOST !== 'undefined' && HOST.bench ? HOST.bench.state() : null));
-const waitPhase = (p, ph, ms = 60000) => p.waitForFunction(ph => typeof HOST !== 'undefined' && HOST.bench && HOST.bench.state().phase === ph, ph, { timeout: ms });
+const waitPhase = (p, ph, ms = 60000) => p.waitForFunction(ph => typeof HOST !== 'undefined' && HOST.bench && HOST.bench.state().phase === ph, ph, { timeout: ms, polling: 250 });   // (by time: a fresh page's animation frames may not come while the software GPU is busy elsewhere)
 
 try {
   // ------------------------------------------------------------ refused at start without a password off loopback
@@ -244,7 +257,8 @@ try {
 
   // ------------------------------------------------------------ a setting borrowed and put back
   const raw0 = await H.p.evaluate(() => ({ auto: localStorage.getItem('xrAuto'), occl: localStorage.getItem('xrOccl'), now: HOST.xr.auto() }));
-  r = bench(['send', 'set', 'name=auto', 'value=false', '--with', 'occl=off', '--json']);
+  // (asis: none of the defaults a job with a session borrows, v234, so that the step's own was is the device's own)
+  r = bench(['send', 'set', 'name=auto', 'value=false', '--with', 'asis,occl=off', '--json']);
   j = r.code === 0 ? jobOf(r) : {};
   const raw1 = await H.p.evaluate(() => ({ auto: localStorage.getItem('xrAuto'), occl: localStorage.getItem('xrOccl'), now: HOST.xr.auto(), b: localStorage.getItem('benchBorrow') }));
   ok(r.code === 0 && j.result.steps[0].out.was === raw0.now && j.result.steps[0].out.now === false && raw1.auto === raw0.auto && raw1.occl === raw0.occl && raw1.now === raw0.now && !raw1.b,
@@ -329,6 +343,13 @@ try {
     const dry = bench(['run', 'dev', '--dry']);
     const pn = [...dry.out.matchAll(/(\d+) pictures/g)].map(m => +m[1]);
     ok(dry.code === 0 && pn.length > 1 && pn.every(n => n <= 20) && /view fixed/.test(dry.out), 'run dev --dry: the plan goes as jobs of at most 20 pictures, the view fixed by default (' + dry.out.trim().replace(/\n/g, '; ') + ')');
+    // (v234: every job of a plan cut in parts, its page part too, carries the plan's borrowed settings; the shipped plans
+    // borrow the same, occlusion off among them, and dev and quick keep one stretch with the owner's own occlusion)
+    const dl = dry.out.trim().split('\n');
+    ok(dl.length > 2 && dl.every(l => /borrows occl=off,auto=false,hz=120,fps=false,fov=story$/.test(l)), 'run dev --dry: each job and the page part borrow occlusion off, automatic quality off, 120 Hz, no frame-rate read-out, the story\'s foveation');
+    const plans = ['dev', 'quick', 'picking'].map(n => JSON.parse(fs.readFileSync(path.join(ROOT, 'bench', 'plans', n + '.json'), 'utf8')));
+    const occlOn = p => p.steps.filter(x => x.cmd === 'measure' && x.name === 'occlusion on').length;
+    ok(plans.every(p => JSON.stringify(p.with) === JSON.stringify(plans[0].with) && p.with.occl === 'off') && occlOn(plans[0]) === 1 && occlOn(plans[1]) === 1 && occlOn(plans[2]) === 0, 'the shipped plans borrow the same settings; dev and quick measure once with occlusion on');
 
     // (the picture of a paused story moment: an explore view spins its scene by itself, so two of its pictures differ anyway)
     // the same plan on the standing headset (its seat: 1.6 m, level, turned 37 degrees) and on one lying on a desk near the
@@ -342,9 +363,9 @@ try {
     // hold up the shared software GPU and its read-back, which says nothing of the bench)
     const fresh = async (tag, o) => {
       const P = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, Object.assign({ tag }, o));
-      await waitPhase(P.p, 'enter');
+      await waitPhase(P.p, 'enter').catch(async e => { console.log('      (' + tag + ': ' + JSON.stringify(await state(P.p).catch(x => String(x))) + ')'); throw e; });
       await P.p.click('#benchEnter');
-      await P.p.waitForFunction(() => !!HOST.session && HOST.bench.state().phase === 'idle', null, { timeout: 60000 });
+      await P.p.waitForFunction(() => !!HOST.session && HOST.bench.state().phase === 'idle', null, { polling: 250, timeout: 60000 });
       return Object.assign(P, { hs: (await state(P.p)).hs });
     };
     const S = await fresh('standing', {});
@@ -354,7 +375,7 @@ try {
     ok(A.x.code === 0 && va.applied && va.mode === 'fixed' && va.rig && Math.abs(va.y - 1.6) < 0.02 && Math.abs(va.pitch) < 1 && Math.abs(va.roll) < 1 && va.head && va.head.y === 1.6 && va.head.pitch === 0 && va.head.roll === 0 && va.head.yaw === 0,
       'the standing headset: the fixed view held, the head as the story has it level at 1.6 m facing ahead (' + JSON.stringify(va) + ')');
     ok(sa.length === 6 && sa.every(x => x.out) && sa[0].out.view && sa[1].out.view && sa[2].out.view && sa[4].out.view && sa[5].out.view && [0, 1, 2, 4, 5].every(i => sa[i].out.view.applied), 'open, explore, seek, the segment and the picture each record the view, the fixed view placed again and held at each (' + sa.map(x => x.out && x.out.view ? (x.out.view.applied ? 'yes' : x.out.view.why) : '-').join(', ') + ')');
-    ok(/View: fixed \(the headset lay at 1\.6 m, pitch -?0, roll -?0 degrees; the scene .* m away.*; its frame/.test(A.x.out), 'bench.mjs show prints the view in one line (' + (A.x.out.split('\n').find(l => /View:/.test(l)) || '') + ')');
+    ok(/View: fixed \(the headset lay at 1\.6 m, pitch -?0, roll -?0 degrees(, placed once it lay still \(after [\d.]+ s\))?; the scene .* m away.*; its frame/.test(A.x.out), 'bench.mjs show prints the view in one line (' + (A.x.out.split('\n').find(l => /View:/.test(l)) || '') + ')');
     const picA = picOf(A.id);
     if (process.env.BENCH_VIEW_DEBUG) console.log(JSON.stringify(sa.map(x => [x.cmd, x.ok, x.err, x.t1 - x.t0, x.out && (x.out.view || (x.out.seg && x.out.seg.view))])));
     await S.p.evaluate(() => HOST.session && HOST.session.end()).catch(() => {});
@@ -363,7 +384,7 @@ try {
     const L = await fresh('lying', { lying: [-1.8, 0.45, -1.7, -128, -70, 35] }), HS2 = L.hs;
     // (an anchored place made first, its arrangement stored: the job must leave it as it was)
     await L.p.evaluate(() => HOST.anchor.set(true));
-    await L.p.waitForFunction(() => { try { return !!JSON.parse(localStorage.getItem('xrPlace') || '{}').pp; } catch (e) { return false; } }, null, { timeout: 20000 });
+    await L.p.waitForFunction(() => { try { return !!JSON.parse(localStorage.getItem('xrPlace') || '{}').pp; } catch (e) { return false; } }, null, { polling: 250, timeout: 20000 });
     const an0 = await L.p.evaluate(() => ({ on: HOST.anchor.on, paused: HOST.anchor.paused(), a: localStorage.getItem('xrAnchor'), p: localStorage.getItem('xrPlace'), occl: localStorage.getItem('xrOccl') }));
     const B2 = runView(HS2);
     const vb = vOf(B2.j);
@@ -374,9 +395,9 @@ try {
     ok(an1.on === an0.on && an1.paused === false && an1.a === an0.a && an1.p === an0.p && an1.occl === an0.occl && !an1.bv && !an1.b, 'after the job the anchor is back (on, not lent, its stored place unchanged), occlusion\'s setting put back, the fixed view let go (' + JSON.stringify({ an0, an1 }) + ')');
     // lent during a job
     bench(['send', 'measure', 'sec=4', '--hs', HS2, '--no-wait']);
-    const lent = await L.p.waitForFunction(() => !!HOST.bench.state().job && HOST.anchor.paused() === true && HOST.anchor.on && HOST.xr.benchViewOn(), null, { timeout: 20000 }).then(() => true).catch(() => false);
+    const lent = await L.p.waitForFunction(() => !!HOST.bench.state().job && HOST.anchor.paused() === true && HOST.anchor.on && HOST.xr.benchViewOn(), null, { polling: 250, timeout: 20000 }).then(() => true).catch(() => false);
     ok(lent, 'while a job measures in a session the anchor is lent to it (paused, still on) and the fixed view holds');
-    await L.p.waitForFunction(() => !HOST.bench.state().job && !HOST.anchor.paused(), null, { timeout: 30000 });
+    await L.p.waitForFunction(() => !HOST.bench.state().job && !HOST.anchor.paused(), null, { polling: 250, timeout: 30000 });
     // pretend rays in the fixed view still hover
     let r2 = bench(['send', 'rays', 'preset=sweep', 'sec=5', '--hs', HS2, '--json'], { timeout: 200 });
     const ry2 = r2.code === 0 ? jobOf(r2).result.steps[0].out : null;
@@ -398,6 +419,55 @@ try {
     ok(cmp.same < 4 && cmp.asis > 2 * cmp.same, 'the eye pictures: standing and lying with the fixed view alike, the lying one as is unlike (mean difference ' + JSON.stringify(cmp) + '; ' + [picA, picB, picC].join(', ') + ')');
     await L.p.evaluate(() => { HOST.anchor.set(false); return HOST.session && HOST.session.end(); }).catch(() => {});
     await L.ctx.close();
+
+    // ---- v234: placed once the headset lies still; a move while measuring recorded and flagged; a plan's borrowed settings
+    const M = await fresh('moving', { shake: true }), HS3 = M.hs;
+    await M.p.evaluate(() => HOST.bench.test({ stillMax: 9000 }));
+    const segOf = x => { const J = x.code === 0 ? jobOf(x) : {}; return { J, g: J.result && J.result.steps[0] && J.result.steps[0].out }; };
+    // moving for the first seconds, then lying still 0.2 m higher: placed only then, from there
+    // (moving from before the job is taken until 2 s after it began)
+    await M.p.evaluate(() => { const K = window.__shake; K.forever = true; K.rest = [0.1, 0.2, -0.1]; });
+    const stJob = benchAsync(['send', 'measure', 'sec=1', '--hs', HS3, '--json'], { timeout: 200 });
+    await M.p.waitForFunction(() => !!HOST.bench.state().job, null, { timeout: 60000, polling: 50 });
+    await M.p.evaluate(() => { const K = window.__shake; K.until = performance.now() + 2000; K.forever = false; });
+    let rm = await stJob;
+    let sm = segOf(rm);
+    const v1 = sm.g && sm.g.view;
+    ok(rm.code === 0 && v1 && v1.applied && v1.still === true && v1.wait > 1.5 && Math.abs(v1.y - 1.8) < 0.02 && v1.moved && v1.moved.m < 0.02, 'a headset that moves for the first seconds: placed only once it lay still, from where it lay (' + JSON.stringify(v1 || whyNot(rm, sm.J)) + ')');
+    // never lying still: placed anyway after stillMax, still: false, and the stretch's move flagged
+    await M.p.evaluate(() => { window.__shake.forever = true; });
+    rm = bench(['send', 'measure', 'sec=1', '--hs', HS3, '--json'], { timeout: 200 });
+    sm = segOf(rm);
+    const v2 = sm.g && sm.g.view;
+    await M.p.evaluate(() => { window.__shake.forever = false; window.__shake.until = 0; });
+    const sh2 = sm.J.id ? bench(['show', sm.J.id]).out : '';
+    ok(rm.code === 0 && v2 && v2.applied && v2.still === false && v2.wait >= 8 && /STILL MOVED/.test(sh2), 'a headset that never lies still: placed anyway after the wait, still: false, said by show (' + JSON.stringify(v2 || whyNot(rm, sm.J)) + ')');
+    // still when placed, moved while measuring: recorded and flagged
+    const mvJob = benchAsync(['send', 'measure', 'sec=4', '--hs', HS3, '--json'], { timeout: 200 });
+    await M.p.waitForFunction(() => !!HOST.bench.state().job && HOST.xr.benchMoveOn(), null, { timeout: 60000, polling: 50 });
+    await M.p.evaluate(() => { window.__shake.until = performance.now() + 1000; });
+    rm = await mvJob;
+    sm = segOf(rm);
+    const v3 = sm.g && sm.g.view, sh3 = sm.J.id ? bench(['show', sm.J.id]).out : '';
+    ok(rm.code === 0 && v3 && v3.still === true && v3.moved && v3.moved.m > 0.02 && /MOVED/.test(sh3) && /The headset moved while measuring/.test(sh3), 'a move during a measure: recorded in the segment\'s view and flagged by show (' + JSON.stringify(v3 && v3.moved) + ')');
+    // a plan's borrowed settings: in force while it measures, the owner's occlusion for its one stretch, all back after
+    await M.p.evaluate(async () => { await HOST.mods.load('occlusion'); HOST.occlusion.set('depth'); HOST.xr.setAuto(true); HOST.xr.setHz(90); HOST.xr.setFps(true); HOST.xr.setFov('auto'); });
+    const mine = () => M.p.evaluate(() => ({ occl: HOST.occlusion.own(), auto: HOST.xr.auto(), hz: HOST.xr.hz(), fps: HOST.xr.fps(), fov: HOST.xr.fov() }));
+    const own0 = await mine();
+    const fairPlan = path.join(SHOTS, 'test-fair.json');
+    fs.writeFileSync(fairPlan, JSON.stringify({ v: 1, label: 'borrowed', need: 'xr', limit: 300, with: plans[1].with, steps: [{ cmd: 'measure', sec: 2, name: 'chapter' }, { cmd: 'set', name: 'occl', value: 'own' }, { cmd: 'measure', sec: 1, name: 'occlusion on' }, { cmd: 'set', name: 'occl', value: 'off' }] }));
+    const fj = benchAsync(['run', fairPlan, '--hs', HS3], { timeout: 200 });
+    await M.p.waitForFunction(() => { const s = HOST.bench.state(); return s.job && s.job.step === 0 && HOST.xr.benchMoveOn(); }, null, { timeout: 60000, polling: 50 });
+    const own1 = await mine();
+    const fr = await fj;
+    const fid = (fr.err.match(/Queued: (\S+)/) || [])[1], fsh = fid ? bench(['show', fid, '--json']) : { code: 1 }, FJ = fsh.code === 0 ? jobOf(fsh) : {};
+    const fs1 = FJ.result ? FJ.result.steps : [];
+    const own2 = await mine();
+    ok(own1.occl === 'off' && own1.auto === false && own1.hz === 120 && own1.fps === false && own1.fov === 'story', 'while the plan measures its borrowed settings are in force (' + JSON.stringify({ own0, own1 }) + ')');
+    ok(fr.code === 0 && fs1.length === 4 && fs1[0].out.occl === 'off' && fs1[0].out.auto === false && fs1[2].out.occl === 'depth' && /3 measure occlusion on NOT COMPARABLE/.test(fr.out) && !/1 measure chapter NOT/.test(fr.out) && /Not comparable with/.test(fr.out), 'the stretch with the owner\'s own occlusion is measured so and flagged as not comparable by show (' + JSON.stringify(fs1.map(x => x.out && [x.out.occl, x.out.auto])) + ')');
+    ok(JSON.stringify(own2) === JSON.stringify(own0) && !(await M.p.evaluate(() => localStorage.getItem('benchBorrow'))), 'after the plan every borrowed setting is the owner\'s own again (' + JSON.stringify(own2) + ')');
+    await M.p.evaluate(() => HOST.session && HOST.session.end()).catch(() => {});
+    await M.ctx.close();
   }
 
 

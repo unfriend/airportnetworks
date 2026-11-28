@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 234, id: '4a91873f4cf82ab6', format: 'networks-61' },
+  shell: { n: 234, id: '37605745a15f4e23', format: 'networks-61' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -2238,7 +2238,8 @@ Object.assign(HOST.xr, (function () {
   const DZ = 0.2, SPEED = 1.5, TURN = Math.PI / 6, FLICK = 0.6, BACK = 0.3, TDZ = 0.15, RATE = Math.PI / 2, TURNS = ['smooth', 'steps'];
   // (sm: the travel the offset space was made for, which toReal takes back; room: the shared room's code last seen)
   const W = { on: false, sess: null, base: null, space: null, sm: null, dirty: false, was: false, t: 0, M: { x: 0, z: 0, yaw: 0 }, room: '', grips: new Set(), flick: new WeakMap(),
-    bv: null, bvWant: null };   // (bv: the bench's fixed view, { p, q } of its space's origin in three.js's own; bvWant: a placement asked for)
+    bv: null, bvWant: null,   // (bv: the bench's fixed view, { p, q } of its space's origin in three.js's own; bvWant: a placement asked for)
+    mv: { on: false, fixed: false, has: false, r: [0, 0, 0, 0, 0, 0, 1], m: 0, deg: 0, n: 0 } };   // (mv: the bench's watch on the head during a measured stretch, v234)
   W.turn = 'smooth';
   try { W.on = localStorage.getItem('xrWalk') === 'on'; const t = localStorage.getItem('xrTurn'); if (TURNS.includes(t)) W.turn = t; } catch (e) { /* storage blocked */ }
   const HOOKED = new WeakSet(), DRESSED = new WeakSet(), RAW = new WeakMap(), _q = new THREE.Quaternion(), _f = new THREE.Vector3(), _r = new THREE.Quaternion(), _y = new THREE.Vector3(0, 1, 0);
@@ -2320,7 +2321,7 @@ Object.assign(HOST.xr, (function () {
     const gv = f.getViewerPose, gp = f.getPose, gj = f.getJointPose, fp = f.fillPoses;
     if (typeof gv === 'function') RAW.set(f, gv);
     const sub = b => (W.space && b && b === W.base ? W.space : b);
-    if (typeof gv === 'function') f.getViewerPose = space => { const vp = gv.call(f, sub(space)); if (vp && HOST.xr.aqView) try { HOST.xr.aqView(vp); } catch (e) { /* never in the way */ } return vp; };   // (v145: the view's scale for the automatic quality)
+    if (typeof gv === 'function') f.getViewerPose = space => { const vp = gv.call(f, sub(space)); if (vp && HOST.xr.aqView) try { HOST.xr.aqView(vp); } catch (e) { /* never in the way */ } if (vp && W.mv.on && space === W.base) moveSee(vp); return vp; };   // (v145: the view's scale for the automatic quality; v234: the bench's watch on the head)
     if (typeof gp === 'function') f.getPose = (space, base) => gp.call(f, space, W.space && base === W.base && moves(space) ? W.space : base);
     if (typeof gj === 'function') f.getJointPose = (joint, base) => gj.call(f, joint, sub(base));
     if (typeof fp === 'function') f.fillPoses = (spaces, base, out) => fp.call(f, spaces, sub(base), out);
@@ -2386,6 +2387,18 @@ Object.assign(HOST.xr, (function () {
     }
     make();
   }
+  // the bench's watch on the head during a measured stretch (v234; the owner: "be sure to recenter again once I placed the
+  // headset stable on a table"): from the pose three.js reads anyway (the dressed getViewerPose, its own space), how far the
+  // head went from where it was placed: in the fixed view that is (0, 1.6, 0) level, the offset space being rigid, so a move
+  // there is the real one; as is, the first pose seen. Plain numbers, nothing made a frame
+  function moveSee(vp) {
+    const M = W.mv, p = vp.transform.position, o = vp.transform.orientation, R = M.r;
+    if (!M.has) { M.has = true; if (!M.fixed) { R[0] = p.x; R[1] = p.y; R[2] = p.z; R[3] = o.x; R[4] = o.y; R[5] = o.z; R[6] = o.w; } }
+    const d = Math.hypot(p.x - R[0], p.y - R[1], p.z - R[2]), c = Math.min(1, Math.abs(o.x * R[3] + o.y * R[4] + o.z * R[5] + o.w * R[6])), a = 2 * Math.acos(c) * 180 / Math.PI;
+    if (d > M.m) M.m = d;
+    if (a > M.deg) M.deg = a;
+    M.n++;
+  }
   // the bench's fixed view placed from this frame's real head, read through the frame's own getViewerPose (never the
   // dressed one, which answers from the fixed view already placed): its space's origin is the head's pose moved 1.6 m
   // along the head's own down, so the head reads (0, 1.6, 0), level, facing -z. (v233 waited for a frame not yet dressed:
@@ -2397,14 +2410,26 @@ Object.assign(HOST.xr, (function () {
     let vp = null;
     try { vp = gv.call(f, r); } catch (e) { /* not this frame */ }
     if (!vp) return;
+    const p = vp.transform.position, o = vp.transform.orientation, t = performance.now();
+    // (v234: placed only once the head has lain still, moving less than S.cm and S.deg over S.ms, from that still pose; given
+    // up after S.max and placed anyway, said as still: false. The window starts again from wherever the head went)
+    if (A.still) {
+      const S = A.still, R = A.r || (A.r = [0, 0, 0, 0, 0, 0, 1]);
+      const d = A.got ? Math.hypot(p.x - R[0], p.y - R[1], p.z - R[2]) : 1e9, c = A.got ? Math.min(1, Math.abs(o.x * R[3] + o.y * R[4] + o.z * R[5] + o.w * R[6])) : 0;
+      if (!A.got || d > S.cm / 100 || 2 * Math.acos(c) * 180 / Math.PI > S.deg) { R[0] = p.x; R[1] = p.y; R[2] = p.z; R[3] = o.x; R[4] = o.y; R[5] = o.z; R[6] = o.w; A.tw = t; }
+      A.got = true;
+      A.isStill = t - A.tw >= S.ms;
+      if (!A.isStill && t - A.t0 < S.max) return;
+    }
+    A.got = true;
     W.bvWant = null;
     if (typeof XRRigidTransform !== 'function' || typeof r.getOffsetReferenceSpace !== 'function') { A.res({ err: 'no offset reference spaces here' }); return; }
-    const p = vp.transform.position, o = vp.transform.orientation, q = new THREE.Quaternion(o.x, o.y, o.z, o.w).normalize();
+    const q = new THREE.Quaternion(o.x, o.y, o.z, o.w).normalize();
     const d = new THREE.Vector3(0, -1.6, 0).applyQuaternion(q), e = new THREE.Euler().setFromQuaternion(q, 'YXZ');
     W.bv = { p: { x: p.x + d.x, y: p.y + d.y, z: p.z + d.z }, q: { x: q.x, y: q.y, z: q.z, w: q.w } };
     W.base = r; W.dirty = true; make();
     const R2D = 180 / Math.PI, k = v => Math.round(v * 1000) / 1000;
-    A.res(W.space ? { real: { x: k(p.x), y: k(p.y), z: k(p.z), yaw: k(e.y * R2D), pitch: k(e.x * R2D), roll: k(e.z * R2D) } } : { err: 'no offset space' });
+    A.res(W.space ? Object.assign({ real: { x: k(p.x), y: k(p.y), z: k(p.z), yaw: k(e.y * R2D), pitch: k(e.x * R2D), roll: k(e.z * R2D) } }, A.still ? { still: !!A.isStill, wait: Math.round((t - A.t0) / 100) / 10 } : {}) : { err: 'no offset space' });
     if (!W.space) W.bv = null;
   }
   function frame(s, t, f) {
@@ -2412,7 +2437,7 @@ Object.assign(HOST.xr, (function () {
     if (W.bvWant) benchPlace(s, f);
     // (v145: dressed only while the travel is on or could be, the bench's fixed view holds, or the automatic quality asks
     // for a smaller view: a frame no one needs to answer for is left as it is)
-    if (W.space || W.on || W.bv || (HOST.xr.aqDress && HOST.xr.aqDress())) dress(f);
+    if (W.space || W.on || W.bv || W.mv.on || (HOST.xr.aqDress && HOST.xr.aqDress())) dress(f);
     if (t === W.t) return;
     if (HOST.xr.aqFrame) try { HOST.xr.aqFrame(s, t, f); } catch (e) { /* never in the way */ }
     const dt = W.t && t > W.t ? Math.min(0.1, (t - W.t) / 1000) : 0;
@@ -2426,7 +2451,7 @@ Object.assign(HOST.xr, (function () {
   // the session's frames, seen first (its requestAnimationFrame on the session itself: three.js's loop and the shell's
   // own callbacks go through it), and its grips
   function hook(s) {
-    if (s !== W.sess) { benchOff('a new session'); reset('a new session'); W.sess = s || null; W.t = 0; W.grips.clear(); }
+    if (s !== W.sess) { benchOff('a new session'); W.mv.on = false; reset('a new session'); W.sess = s || null; W.t = 0; W.grips.clear(); }
     if (!s || HOOKED.has(s) || typeof s.requestAnimationFrame !== 'function') return;
     HOOKED.add(s);
     const raf = s.requestAnimationFrame;
@@ -2464,18 +2489,37 @@ Object.assign(HOST.xr, (function () {
     // the space three.js's poses are in now (and so its world: no story's camera has a parent): the travel's offset
     // space while the sticks have moved you, else three.js's own (Sharp text places its layers in it, v174)
     poseSpace: () => { const r = ref(); return W.space && r && W.base === r ? W.space : r; },
-    // the headset bench's fixed view (bench.js, v233): on, placed again from the head's real pose on the next session frame
-    // (a promise of { real: { x, y, z, yaw, pitch, roll } } in three.js's own space, degrees; or { err }); off, let go
-    benchView(on) {
+    // the headset bench's fixed view (bench.js, v233): on, placed again from the head's real pose on a session frame
+    // (a promise of { real: { x, y, z, yaw, pitch, roll } } in three.js's own space, degrees; or { err }); off, let go.
+    // still (v234): { ms, cm, deg, max }: placed only once the head has lain still that long, or after max ms anyway; the
+    // answer then says still (true or false) and wait (seconds)
+    benchView(on, still) {
       if (!on) { benchOff('let go'); return Promise.resolve({ off: true }); }
       if (!HOST.session || HOST.session !== W.sess) return Promise.resolve({ err: 'no headset session' });
       if (W.bvWant) W.bvWant.res({ err: 'asked again' });
+      const S = still && still.ms > 0 ? { ms: +still.ms, cm: +still.cm || 1, deg: +still.deg || 1, max: Math.max(+still.ms, +still.max || 20000) } : null;
       return new Promise(res => {
-        const A = W.bvWant = { res: v => { clearTimeout(A.t); res(v); } };
-        A.t = setTimeout(() => { if (W.bvWant === A) { W.bvWant = null; res({ err: A.n ? 'no viewer pose in ' + A.n + ' session frames' : 'no session frame came' }); } }, 3000);
+        const A = W.bvWant = { still: S, t0: performance.now(), tw: 0, got: false, res: v => { clearInterval(A.t); res(v); } };
+        // (no frame in 3 s, or none with a pose: failed as before; frames that stop while it waits for stillness likewise)
+        A.t = setInterval(() => {
+          if (W.bvWant !== A) { clearInterval(A.t); return; }
+          const e = performance.now() - A.t0;
+          if (e < (A.got && S ? S.max + 3000 : 3000)) return;
+          W.bvWant = null;
+          A.res({ err: A.got ? 'the session frames stopped while the headset was not yet still' : A.n ? 'no viewer pose in ' + A.n + ' session frames' : 'no session frame came' });
+        }, 250);
       });
     },
     benchViewOn: () => !!W.bv,
+    // the bench's watch on the head during a measured stretch (v234): on, from now (in the fixed view from the placed head,
+    // as is from the first pose); off, { m, deg, n } how far it went at most (metres, degrees) in n poses read, or null
+    benchMove(on) {
+      const M = W.mv, was = M.on && M.n ? { m: Math.round(M.m * 1000) / 1000, deg: Math.round(M.deg * 10) / 10, n: M.n } : null;
+      M.on = !!on && !!HOST.session; M.fixed = !!W.bv; M.has = false; M.m = 0; M.deg = 0; M.n = 0;
+      if (M.fixed) { const R = M.r; R[0] = 0; R[1] = 1.6; R[2] = 0; R[3] = 0; R[4] = 0; R[5] = 0; R[6] = 1; }
+      return on ? null : was;
+    },
+    benchMoveOn: () => W.mv.on,
   };
 })());
 // ------------------------------------------------------------- sharp text (v174, on by default v175) --
@@ -3189,7 +3233,7 @@ HOST.flightLoad = function () {
 HOST.quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
 HOST.mods = (function () {
   const FILES = { occlusion: 'occlusion.js', ships: 'ships.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js' }, M = {}, AGAIN = 30000;   // (perfRun: the performance run, v228, from developer mode or #perfrun; bench: the headset bench, v232, developer mode's #bench=on)
-  const MODS_FP = {"occlusion":"8a10c3111d464f7f","ships":"9fcf8e88bdcdadba","notes":"d41ce77d1edf2dd6","perfRun":"bcae740e5c9a678a","bench":"1322e87266b42545"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"8a10c3111d464f7f","ships":"9fcf8e88bdcdadba","notes":"d41ce77d1edf2dd6","perfRun":"bcae740e5c9a678a","bench":"fe22b4aac8f7efe2"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   function linked(name) {
     const m = HOST[name];
     try {

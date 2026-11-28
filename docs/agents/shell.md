@@ -37,15 +37,15 @@
   - 1499: Run logs (*Record a run*) (1.4 KB)
   - 1515: Reading notes in a headset (v148) (2.4 KB)
 - 1541: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 1671: The headset bench (`HOST.bench`, `bench.js`, v232) (12.0 KB)
-- 1784: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 1828: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 1893: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 1937: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2024: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2090: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
-- 2188: Inside a story (all sixteen follow the same pattern) (8.0 KB)
-- 2279: From CLAUDE.md (6.1 KB)
+- 1671: The headset bench (`HOST.bench`, `bench.js`, v232) (13.9 KB)
+- 1801: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 1845: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 1910: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 1954: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2041: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2107: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
+- 2205: Inside a story (all sixteen follow the same pattern) (8.0 KB)
+- 2296: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1752,8 +1752,25 @@ how the shell does it.
   head is read through the frame's own `getViewerPose` (`RAW`, kept as `dress` wraps it), never by waiting for an
   undressed frame (v233 did, and on the Quest no placement ever came). The bench's test's pretend headset reuses one
   frame object likewise.
+- **Placed once it lies still; a move while measuring** (v234; the owner: "be sure to recenter again once I placed the
+  headset stable on a table"): `benchView(true, { ms, cm, deg, max })` places only once the raw head (`RAW`, as
+  `benchPlace` reads it) has moved less than 1 cm and 1 degree over 1 s (the window starts again wherever the head went),
+  from that still pose; after 20 s it places anyway. Its answer says `still` and `wait` (s); every `view` carries them
+  (`notStill`: placements of the job made before it lay still), and `show` says *placed while it STILL MOVED*. The first
+  placement after Enter AR, while the person puts the headset down, is the one that needs it most. During a measured
+  stretch (`measure`, measured `rays`, a probe's `measure`) `HOST.xr.benchMove(true)` watches the pose three.js reads
+  anyway (the dressed `getViewerPose`, `moveSee`: plain numbers, nothing made a frame; in the fixed view from the placed
+  head at (0, 1.6, 0), as is from the first pose); `benchMove(false)` gives `{ m, deg, n }`, the segment's
+  `view.moved`; `show` marks a segment *MOVED* past 2 cm or 2 degrees. The eye cameras are never touched. The bench's
+  `T.stillMs`, `stillMax`, `stillCm`, `stillDeg` (`HOST.bench.test()`) shorten it for tests; the steps that place have
+  `stillMax` on top of their own time limits (a probe's or script's own limit starts after it).
 - **Borrowed settings** (`set`, a job's `with`): the table in `tools/bench/SPEC.md` 6.3 (occlusion's modes are `off`,
-  `depth`, `room`, `both`). The raw `localStorage` values of every key the setter writes go to `benchBorrow` first (the
+  `depth`, `room`, `both`; `set value=own`, v234, is this device's own value from before the job borrowed it). Since v234
+  (the owner: "maybe we also need to switch off the occlusion to get consistent results") the shipped plans, and
+  `bench.mjs send` and `script` for a job with a session unless `--with` says otherwise (`--with asis`: none), borrow
+  `occl: off`, `auto: false`, `hz: 120`, `fps: false`, `fov: story`; dev and quick keep one 5 s stretch *occlusion on*
+  (`set occl own`, then `off` again). Every segment records `occl` and `auto`; `show` marks one with occlusion or the
+  automatic quality on *NOT COMPARABLE*. The raw `localStorage` values of every key the setter writes go to `benchBorrow` first (the
   own look's setters write all seven of its keys), then the setter; at the job's end, a failure, a cancel, a switch-off
   the setters get the old values and the raw values are written back; on every boot a `benchBorrow` left by a reload or
   a crash is put back before anything else, and the job kept in `benchJob` is posted as failed (`the page reloaded
