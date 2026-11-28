@@ -37,15 +37,15 @@
   - 1499: Run logs (*Record a run*) (1.4 KB)
   - 1515: Reading notes in a headset (v148) (2.4 KB)
 - 1541: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 1671: The headset bench (`HOST.bench`, `bench.js`, v232) (11.6 KB)
-- 1780: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 1824: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 1889: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 1933: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2020: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2086: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
-- 2184: Inside a story (all sixteen follow the same pattern) (8.0 KB)
-- 2275: From CLAUDE.md (6.1 KB)
+- 1671: The headset bench (`HOST.bench`, `bench.js`, v232) (12.0 KB)
+- 1784: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 1828: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 1893: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 1937: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2024: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2090: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
+- 2188: Inside a story (all sixteen follow the same pattern) (8.0 KB)
+- 2279: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1747,7 +1747,11 @@ how the shell does it.
   report and the result carry `view` (`y`, `pitch`, `roll`, `yaw` as it really lay; `head` as the story has it; `rig`
   and `world` from the head: the numbers that stay the same run to run); `bench.mjs show` prints one line and marks
   segments measured *AS IS*. Still varying with the pose: the passthrough behind the story, occlusion's real depth
-  (borrow `occl: 'off'`), the real floor and room, real controllers, the headset's own state.
+  (borrow `occl: 'off'`), the real floor and room, real controllers, the headset's own state. v234: the Quest's browser
+  hands every session callback the same `XRFrame` object, frame after frame, so a frame dressed once stays dressed; the
+  head is read through the frame's own `getViewerPose` (`RAW`, kept as `dress` wraps it), never by waiting for an
+  undressed frame (v233 did, and on the Quest no placement ever came). The bench's test's pretend headset reuses one
+  frame object likewise.
 - **Borrowed settings** (`set`, a job's `with`): the table in `tools/bench/SPEC.md` 6.3 (occlusion's modes are `off`,
   `depth`, `room`, `both`). The raw `localStorage` values of every key the setter writes go to `benchBorrow` first (the
   own look's setters write all seven of its keys), then the setter; at the job's end, a failure, a cancel, a switch-off

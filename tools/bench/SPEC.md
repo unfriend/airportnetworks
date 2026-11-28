@@ -631,5 +631,23 @@ ceiling and one on its side would see the story on its side.
   picture): the same `rig`, `world` and `head` numbers, eye pictures alike; `asis` on the lying one differs and is
   flagged; the anchor and occlusion's setting are back after the job, lent during it; pretend rays still hover. Smoke's
   fake answers every space alike, so the test adds offset spaces answered as WebXR does (`XR_OFFSETS`).
-- **Untested on a headset**: all of it until the owner's Quest 3 runs it (how the Quest's tracking behaves unworn and
-  still, whether its offset spaces answer every frame as the fake's do, the eye pictures through passthrough).
+- **The Quest's one frame object (v234).** v233 failed on the owner's Quest 3 (Quest Browser 157, AR at 120 Hz, lying
+  unworn on a desk): every step said *the fixed view failed: no session frame came*. Script jobs on the headset found why
+  (job `20261128-195431-0va9`): the Quest's browser hands every session callback the same `XRFrame` object, frame after
+  frame (with the raw `XRSession.prototype.requestAnimationFrame` too), while a fresh frame's poses come through it. The
+  shell dresses a frame once per frame object (`dress`, needed here: the sticks' setting was on), and v233's
+  `benchPlace` waited for a frame not yet dressed, so with one object none ever came. The headset itself was fine: an
+  unworn Quest gave a full viewer pose every frame (`emulatedPosition` false, two views; in `local`, AR's space, its
+  head 0.78 m under the origin), and `getOffsetReferenceSpace` answered at once. Since v234 `benchPlace` reads the head
+  through the frame's own `getViewerPose` (`RAW`, kept as `dress` wraps it; the dressed one would answer from the fixed
+  view already placed) on any frame; a wait with frames but no pose says *no viewer pose in <n> session frames*, one
+  with none *no session frame came*. The same placement done by hand on the Quest by a script on its reused, dressed
+  frame (job `20261128-195547-j13n`, cdk5) gave the head (0, 1.6, 0) level and the scene at 1.35 m, bearing 13,
+  elevation -8.5 degrees: the numbers the headless standing headset gives. The test's pretend headset now reuses one
+  frame object as the Quest does (`XR_OFFSETS`), and every placed step must say `applied`.
+- **A probe's rays and measure (v234).** A probe or script calls `rays` and `measure` with the api's own view of the job
+  (made from the job, so a step that ended stops it), and v233's check whether its job still ran compared that view with
+  the running job by identity: every probe that swept rays or measured stopped at once with *the job has ended* (on the
+  Quest too, job `20261128-200438-58nz`, the picks probe). The running job is now known by its view record (`vw`).
+- **Untested on a headset**: the fix itself until the release reaches the owner's Quest 3 (the placement by hand above
+  was tried there, not the shell's own code); the eye pictures through passthrough with the headset on its side.

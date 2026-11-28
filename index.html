@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 233, id: '0cdf857bc7cc0c99', format: 'networks-61' },
+  shell: { n: 234, id: '4a91873f4cf82ab6', format: 'networks-61' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -2241,7 +2241,7 @@ Object.assign(HOST.xr, (function () {
     bv: null, bvWant: null };   // (bv: the bench's fixed view, { p, q } of its space's origin in three.js's own; bvWant: a placement asked for)
   W.turn = 'smooth';
   try { W.on = localStorage.getItem('xrWalk') === 'on'; const t = localStorage.getItem('xrTurn'); if (TURNS.includes(t)) W.turn = t; } catch (e) { /* storage blocked */ }
-  const HOOKED = new WeakSet(), DRESSED = new WeakSet(), _q = new THREE.Quaternion(), _f = new THREE.Vector3(), _r = new THREE.Quaternion(), _y = new THREE.Vector3(0, 1, 0);
+  const HOOKED = new WeakSet(), DRESSED = new WeakSet(), RAW = new WeakMap(), _q = new THREE.Quaternion(), _f = new THREE.Vector3(), _r = new THREE.Quaternion(), _y = new THREE.Vector3(0, 1, 0);
   const ref = () => { try { return HOST.renderer ? HOST.renderer.xr.getReferenceSpace() : null; } catch (e) { return null; } };
   const inRoom = () => !!(HOST.collab && HOST.collab.joined);
   // in a shared room in the real room with the others, or in a room on this device alone (shared.js's here()): there you
@@ -2311,11 +2311,14 @@ Object.assign(HOST.xr, (function () {
     try { const L = W.sess.inputSources; for (let i = 0; i < L.length; i++) { const x = L[i]; if (x && (x.targetRaySpace === space || x.gripSpace === space)) return true; } } catch (e) { /* gone */ }   // (by index: no iterator made for every pose asked)
     return false;
   }
-  // a frame's own methods, answering for three.js's reference space from the moved one (once per frame object)
+  // a frame's own methods, answering for three.js's reference space from the moved one (once per frame object: the Quest's
+  // browser hands the session's callbacks one XRFrame object for every frame, v234, so a frame dressed once stays dressed;
+  // RAW keeps its own getViewerPose for benchPlace)
   function dress(f) {
     if (DRESSED.has(f)) return;
     DRESSED.add(f);
     const gv = f.getViewerPose, gp = f.getPose, gj = f.getJointPose, fp = f.fillPoses;
+    if (typeof gv === 'function') RAW.set(f, gv);
     const sub = b => (W.space && b && b === W.base ? W.space : b);
     if (typeof gv === 'function') f.getViewerPose = space => { const vp = gv.call(f, sub(space)); if (vp && HOST.xr.aqView) try { HOST.xr.aqView(vp); } catch (e) { /* never in the way */ } return vp; };   // (v145: the view's scale for the automatic quality)
     if (typeof gp === 'function') f.getPose = (space, base) => gp.call(f, space, W.space && base === W.base && moves(space) ? W.space : base);
@@ -2383,13 +2386,16 @@ Object.assign(HOST.xr, (function () {
     }
     make();
   }
-  // the bench's fixed view placed from this frame's real head (before the frame is dressed): its space's origin is the
-  // head's pose moved 1.6 m along the head's own down, so the head reads (0, 1.6, 0), level, facing -z
+  // the bench's fixed view placed from this frame's real head, read through the frame's own getViewerPose (never the
+  // dressed one, which answers from the fixed view already placed): its space's origin is the head's pose moved 1.6 m
+  // along the head's own down, so the head reads (0, 1.6, 0), level, facing -z. (v233 waited for a frame not yet dressed:
+  // on the Quest, whose frame object is the same every frame, none ever came once the sticks' setting had dressed it, v234)
   function benchPlace(s, f) {
-    const A = W.bvWant, r = ref();
-    if (!A || !r || s !== HOST.session || DRESSED.has(f) || typeof f.getViewerPose !== 'function') return;
+    const A = W.bvWant, r = ref(), gv = RAW.get(f) || f.getViewerPose;
+    if (!A || !r || s !== HOST.session || typeof gv !== 'function') return;
+    A.n = (A.n || 0) + 1;   // (frames seen while asked: none in 3 s is 'no session frame came', some without a pose 'no viewer pose')
     let vp = null;
-    try { vp = f.getViewerPose(r); } catch (e) { /* not this frame */ }
+    try { vp = gv.call(f, r); } catch (e) { /* not this frame */ }
     if (!vp) return;
     W.bvWant = null;
     if (typeof XRRigidTransform !== 'function' || typeof r.getOffsetReferenceSpace !== 'function') { A.res({ err: 'no offset reference spaces here' }); return; }
@@ -2466,7 +2472,7 @@ Object.assign(HOST.xr, (function () {
       if (W.bvWant) W.bvWant.res({ err: 'asked again' });
       return new Promise(res => {
         const A = W.bvWant = { res: v => { clearTimeout(A.t); res(v); } };
-        A.t = setTimeout(() => { if (W.bvWant === A) { W.bvWant = null; res({ err: 'no session frame came' }); } }, 3000);
+        A.t = setTimeout(() => { if (W.bvWant === A) { W.bvWant = null; res({ err: A.n ? 'no viewer pose in ' + A.n + ' session frames' : 'no session frame came' }); } }, 3000);
       });
     },
     benchViewOn: () => !!W.bv,
@@ -3183,7 +3189,7 @@ HOST.flightLoad = function () {
 HOST.quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
 HOST.mods = (function () {
   const FILES = { occlusion: 'occlusion.js', ships: 'ships.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js' }, M = {}, AGAIN = 30000;   // (perfRun: the performance run, v228, from developer mode or #perfrun; bench: the headset bench, v232, developer mode's #bench=on)
-  const MODS_FP = {"occlusion":"8a10c3111d464f7f","ships":"9fcf8e88bdcdadba","notes":"d41ce77d1edf2dd6","perfRun":"bcae740e5c9a678a","bench":"0e2c76a3d26c19c0"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"8a10c3111d464f7f","ships":"9fcf8e88bdcdadba","notes":"d41ce77d1edf2dd6","perfRun":"bcae740e5c9a678a","bench":"1322e87266b42545"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   function linked(name) {
     const m = HOST[name];
     try {

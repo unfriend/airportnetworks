@@ -1,22 +1,21 @@
 {
-  "version": "networks-v233",
+  "version": "networks-v234",
   "date": "2026-11-28",
   "new": [
-    "Bench mode now shows every story at the same place in front of the headset, however the headset lies: on its side, face up, high or low.",
-    "Before measuring, the bench treats the headset as if a person 1.6 m tall stood level, then recentres the story there.",
-    "Anchors are lent to a test and come back after it, as settings do.",
-    "Each measurement says how the headset really lay and where the story was. A test can still ask for the old way: view as is.",
-    "The full test plan now asks for its pictures in two parts, and jumps to the first chapter of Protein crowds, which has only one."
+    "Bench mode's fixed view now works on the Quest 3: the story is placed in front of the headset however it lies.",
+    "On the Quest every step said the fixed view failed. The Quest's browser keeps one frame object for every frame, and the bench waited for a fresh one that never came.",
+    "The bench now reads the headset's pose from that frame directly, and says plainly when there are frames but no pose.",
+    "Bench probes that sweep pretend rays or measure, such as the picking probe, stopped at once saying the job had ended. They run again.",
+    "The bench's own test now pretends to be a Quest in this respect, so the fault cannot come back unnoticed."
   ],
   "test": [
-    "On the test place, Quest 3: bench mode on, Enter AR, then lay the headset on its side on the desk. A cloud test with a picture should show the story upright and in front.",
-    "Run the same test with the headset face up and then standing: the view numbers and the pictures should match.",
-    "With an anchored place saved, run a test: afterwards the story should be back at its anchored place.",
-    "Run the full plan: it should finish as two jobs, with no picture refused."
+    "On the test place, Quest 3: bench mode on, Enter AR, lay the headset on its side. A cloud test with a picture should say the fixed view held, and show the story upright and in front.",
+    "Run the same test with the headset face up: the view numbers should match the first run.",
+    "With an anchored place saved, run a test: afterwards the story should be back at its anchored place."
   ],
   "untested": [
-    "The fixed view on a real headset: how the Quest tracks while it lies still and unworn, and the pictures through passthrough.",
-    "With occlusion on, a desk right in front of the lenses can still hide the story.",
+    "The shell's own fix on a real headset: the same placement was done by hand on the Quest and held, but the release itself has not run there yet.",
+    "The pictures through passthrough with the headset on its side or face up.",
     "Every synthetic voice is unheard."
   ]
 }

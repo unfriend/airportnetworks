@@ -644,7 +644,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // the anchor lent, the story recentred in it; 'asis' only reads the numbers. A page (no session): nothing
   // (a step the job left behind, stopped or timed out and still running, never moves the room or lends the anchor once
   // the job has ended or is ending: viewEnd lets go only once)
-  const viewGone = J => !!(J.stop || J.over || B.job !== J);
+  // (J may be a probe's or script's view of the job, made from it, v234: the job running is known by its view object, not
+  // by identity, else rays and measure from a probe stopped at once with 'the job has ended')
+  const viewGone = J => !!(J.stop || J.over || !B.job || B.job.vw !== J.vw);
   async function viewPlace(J, again) {
     const V = J.vw;
     if (!V) return null;

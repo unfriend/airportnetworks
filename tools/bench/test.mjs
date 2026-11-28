@@ -57,6 +57,9 @@ function benchAsync(args, o = {}) {
   });
 }
 const jobOf = r => JSON.parse(r.out);
+// (why a job's check failed, for its line: the tool's exit and error, or the step's own error)
+const whyNot = (r, j) => { if (!j || !j.result) try { j = JSON.parse(r.out); } catch (e) { /* not JSON */ } return whyNot2(r, j); };
+const whyNot2 = (r, j) => 'exit ' + r.code + ': ' + ((j && j.result && j.result.steps && j.result.steps.map(x => x.err).filter(Boolean).join('; ')) || (j && j.why) || (r.err || r.out || '').trim().slice(-300));
 
 const PASS = 'benchpass' + crypto.randomBytes(6).toString('hex');
 const NOTES = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-')), notesDirs = [];
@@ -88,13 +91,23 @@ function XR_OFFSETS() {
   const offsetable = sp => { sp.getOffsetReferenceSpace = t => offsetable(Object.assign({ addEventListener() {}, removeEventListener() {} }, { type: sp.type, floor: sp.floor, off: sp.off ? mul(sp.off, rt(t.position, t.orientation)) : rt(t.position, t.orientation) })); return sp; };
   const P = window.XRSession.prototype, rq = P.requestReferenceSpace;
   P.requestReferenceSpace = async function (type) { return offsetable(await rq.call(this, type)); };
-  const f0 = F.frame;
+  // (v234: as the Quest's browser does, every frame is the same XRFrame object, its methods on its prototype answering for
+  // the frame of the moment: a shell that dressed it once, or waited for a frame it had not dressed yet, sees what the
+  // Quest showed. Smoke's fake makes a new object a frame, which hid v233's fault)
+  const f0 = F.frame, PR = {}, ONE = Object.create(PR);
+  let cur = null;
   F.frame = () => {
     const fr = f0(), gv = fr.getViewerPose, gp = fr.getPose;
     const into = (b, t) => posed(mul(inv(b.off), t.matrix));
     fr.getViewerPose = b => { const vp = gv.call(fr, b); return vp && b && b.off ? { transform: into(b, vp.transform), views: vp.views.map(v => Object.assign({}, v, { transform: into(b, v.transform) })) } : vp; };
     fr.getPose = (sp, b) => { const p = gp.call(fr, sp, b); return p && b && b.off ? { transform: into(b, p.transform) } : p; };
-    return fr;
+    cur = fr;
+    for (const k of Object.keys(fr)) {
+      if (Object.prototype.hasOwnProperty.call(PR, k)) continue;
+      if (typeof fr[k] === 'function') PR[k] = function (...a) { return cur[k].apply(cur, a); };
+      else Object.defineProperty(PR, k, { get: () => cur[k], configurable: true });
+    }
+    return ONE;
   };
 }
 // a pretend headset lying on a desk (in place of XR_SEAT): [x, height, z, yaw, pitch, roll] in degrees, never at the origin;
@@ -220,7 +233,7 @@ try {
   r = bench(['send', 'probe', 'name=picks', 'args={"sec":5}', '--json'], { timeout: 200 });
   j = r.code === 0 ? jobOf(r) : {};
   const pk = j.result && j.result.steps[0].out;
-  ok(r.code === 0 && pk && pk.pick && pk.pick.msFrame > 0 && pk.pick.n > 0 && pk.mode === 'explore', 'probe picks in cdk5\'s explore mode: a non-zero pick cost a frame (' + JSON.stringify(pk && pk.pick) + ')');
+  ok(r.code === 0 && pk && pk.pick && pk.pick.msFrame > 0 && pk.pick.n > 0 && pk.mode === 'explore', 'probe picks in cdk5\'s explore mode: a non-zero pick cost a frame (' + (pk ? JSON.stringify(pk.pick) : whyNot(r, j)) + ')');
   ok(await H.p.evaluate(() => HOST.cur.peek('typeof window.__benchPick === "undefined"')), 'the probe put the story\'s pick back');
   console.log(bench(['show', j.id || '']).out.split('\n').filter(l => /Picking|^\| \d/.test(l)).join('\n'));
   r = bench(['send', 'probe', 'name=scene', '--json']);
@@ -258,13 +271,21 @@ try {
   // ------------------------------------------------------------ the eye's picture
   r = bench(['send', 'open', 'story=exposome', '--json'], { timeout: 200 });
   ok(r.code === 0, 'send open story=exposome (the second story in the session) (' + el() + ')');
+  // (a picture first that is not checked: on this machine the first read-back after the exposome comes into view waits
+  // for the software GPU to compile its shaders, measured at 14 s of the step's 15 s, v234; the session drew 67 frames a
+  // second before and after. On the Quest 3 a picture's step takes about 5 s)
+  bench(['send', 'pic', 'w=320']);
   r = bench(['send', 'pic', 'w=640', '--json']);
   j = r.code === 0 ? jobOf(r) : {};
   const po = j.result && j.result.steps[0].out;
-  ok(r.code === 0 && po && po.n === 1 && po.w === 640 && po.bytes > 1000 && po.xr === 'ar', 'send pic w=640: the left eye\'s picture posted (' + JSON.stringify(po) + ')');
+  // (a picture's step has 15 s, the fixed view placed again within them: when it fails, the session's frame rate here says
+  // whether this machine's software GPU drew too few frames for it)
+  const fpsNow = () => H.p.evaluate(() => new Promise(res => { const s = HOST.session; if (!s) { res(null); return; } let n = 0, on = true; const t0 = performance.now(); const f = () => { if (on) { n++; s.requestAnimationFrame(f); } }; s.requestAnimationFrame(f); setTimeout(() => { on = false; res(Math.round(n / ((performance.now() - t0) / 1000) * 10) / 10); }, 4000); }));
+  if (!po) console.log('      (the session drew ' + await fpsNow() + ' frames a second in the exposome after the picture failed)');
+  ok(r.code === 0 && po && po.n === 1 && po.w === 640 && po.bytes > 1000 && po.xr === 'ar', 'send pic w=640: the left eye\'s picture posted (' + (po ? JSON.stringify(po) : whyNot(r, j)) + ')');
   const pf = bench(['pic', j.id, '--out', SHOTS]);
   const eyeFile = pf.out.trim().split('\n')[0];
-  ok(pf.code === 0 && fs.existsSync(eyeFile) && fs.statSync(eyeFile).size === po.bytes, 'bench.mjs pic saves it: ' + eyeFile);
+  ok(pf.code === 0 && fs.existsSync(eyeFile) && fs.statSync(eyeFile).size === po.bytes, 'bench.mjs pic saves it: ' + (eyeFile || (po ? 'exit ' + pf.code + ' ' + pf.err.trim().slice(-200) : 'no picture to save')));
 
   // ------------------------------------------------------------ a short plan (a page part and a session part)
   const plan = path.join(SHOTS, 'test-plan.json');
@@ -332,7 +353,7 @@ try {
     if (A.x.code !== 0 || !A.j.result) console.log('the fixed-view plan: exit ' + A.x.code + ' ' + A.x.err.slice(-400) + A.x.out.slice(0, 1500));
     ok(A.x.code === 0 && va.applied && va.mode === 'fixed' && va.rig && Math.abs(va.y - 1.6) < 0.02 && Math.abs(va.pitch) < 1 && Math.abs(va.roll) < 1 && va.head && va.head.y === 1.6 && va.head.pitch === 0 && va.head.roll === 0 && va.head.yaw === 0,
       'the standing headset: the fixed view held, the head as the story has it level at 1.6 m facing ahead (' + JSON.stringify(va) + ')');
-    ok(sa.length === 6 && sa.every(x => x.out) && sa[0].out.view && sa[1].out.view && sa[2].out.view && sa[4].out.view && sa[4].out.view.applied && sa[5].out.view, 'open, explore, seek, the segment and the picture each record the view');
+    ok(sa.length === 6 && sa.every(x => x.out) && sa[0].out.view && sa[1].out.view && sa[2].out.view && sa[4].out.view && sa[5].out.view && [0, 1, 2, 4, 5].every(i => sa[i].out.view.applied), 'open, explore, seek, the segment and the picture each record the view, the fixed view placed again and held at each (' + sa.map(x => x.out && x.out.view ? (x.out.view.applied ? 'yes' : x.out.view.why) : '-').join(', ') + ')');
     ok(/View: fixed \(the headset lay at 1\.6 m, pitch -?0, roll -?0 degrees; the scene .* m away.*; its frame/.test(A.x.out), 'bench.mjs show prints the view in one line (' + (A.x.out.split('\n').find(l => /View:/.test(l)) || '') + ')');
     const picA = picOf(A.id);
     if (process.env.BENCH_VIEW_DEBUG) console.log(JSON.stringify(sa.map(x => [x.cmd, x.ok, x.err, x.t1 - x.t0, x.out && (x.out.view || (x.out.seg && x.out.seg.view))])));

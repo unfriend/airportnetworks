@@ -1,0 +1,21 @@
+{
+  "version": "networks-v234",
+  "date": "2026-11-28",
+  "new": [
+    "Bench mode's fixed view now works on the Quest 3: the story is placed in front of the headset however it lies.",
+    "On the Quest every step said the fixed view failed. The Quest's browser keeps one frame object for every frame, and the bench waited for a fresh one that never came.",
+    "The bench now reads the headset's pose from that frame directly, and says plainly when there are frames but no pose.",
+    "Bench probes that sweep pretend rays or measure, such as the picking probe, stopped at once saying the job had ended. They run again.",
+    "The bench's own test now pretends to be a Quest in this respect, so the fault cannot come back unnoticed."
+  ],
+  "test": [
+    "On the test place, Quest 3: bench mode on, Enter AR, lay the headset on its side. A cloud test with a picture should say the fixed view held, and show the story upright and in front.",
+    "Run the same test with the headset face up: the view numbers should match the first run.",
+    "With an anchored place saved, run a test: afterwards the story should be back at its anchored place."
+  ],
+  "untested": [
+    "The shell's own fix on a real headset: the same placement was done by hand on the Quest and held, but the release itself has not run there yet.",
+    "The pictures through passthrough with the headset on its side or face up.",
+    "Every synthetic voice is unheard."
+  ]
+}
