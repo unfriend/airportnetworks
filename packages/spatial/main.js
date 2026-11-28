@@ -3161,32 +3161,48 @@ function xrSettings() {
 // ---------------------------------------------------------------- labels --
 const LBL_STYLE = { '': ['#f2f6fc', null], tl: ['#cbfff3', '#38e6c7'], amb: ['#ffe2b0', '#ffb43b'],
   grn: ['#c9ffe3', '#3ee08f'], cyn: ['#d2f6ff', '#46d9ff'], tip: ['#e7eef8', '#46d9ff'] };
-// a label's picture, shared by its sprite and its sign
-function labelTex(L) {
-  if (L.ltex) return L.ltex;
-  let bold, rest, cls;
-  if (L.txt) [bold, rest, cls] = L.txt;
-  else {
-    const b = L.el.querySelector('b');
-    bold = b ? b.textContent : ''; rest = L.el.textContent.slice(bold.length).trim();
-    cls = ['tl', 'amb', 'grn', 'cyn'].find(k => L.el.classList.contains(k)) || '';
-  }
-  const px = 34, H = 56, pad = 16, gap = bold && rest ? 10 : 0;
-  const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+// a label's words: [bold, rest, class]
+function labelWords(L) {
+  if (L.txt) return L.txt;
+  const b = L.el.querySelector('b'), bold = b ? b.textContent : '';
+  return [bold, L.el.textContent.slice(bold.length).trim(), ['tl', 'amb', 'grn', 'cyn'].find(k => L.el.classList.contains(k)) || ''];
+}
+// the label drawn on cv at its left, its plate as wide as its words; fresh: cv sized for it (a label with fn, the
+// pointer's tip, with room to spare), else cleared and drawn again, or false when its words no longer fit (as the
+// built stories' labelPaint, tools/engine/e5_xr.js)
+function labelPaint(L, cv, fresh) {
+  const [bold, rest, cls] = labelWords(L), ctx = cv.getContext('2d'), px = 34, H = 56, pad = 16, gap = bold && rest ? 10 : 0;
   ctx.font = vfont(px, 700); const wb = bold ? ctx.measureText(bold).width : 0;
   ctx.font = vfont(px); const wr = rest ? ctx.measureText(rest).width : 0;
-  cv.width = Math.ceil(pad * 2 + wb + gap + wr); cv.height = H;
+  const w = Math.ceil(pad * 2 + wb + gap + wr);
+  if (fresh) { cv.width = L.fn ? Math.ceil(w * 1.3 + 40) : w; cv.height = H; }
+  else if (w > cv.width) return false;
+  else ctx.clearRect(0, 0, cv.width, H);
   const [col, acc] = LBL_STYLE[cls] || LBL_STYLE[''];
-  ctx.save(); rr(ctx, 0, 0, cv.width, H, 8); ctx.clip();
-  ctx.fillStyle = cls === 'tip' ? 'rgba(10,19,34,0.97)' : 'rgba(3,8,16,0.82)'; ctx.fillRect(0, 0, cv.width, H);
+  ctx.save(); rr(ctx, 0, 0, w, H, 8); ctx.clip();
+  ctx.fillStyle = cls === 'tip' ? 'rgba(10,19,34,0.97)' : 'rgba(3,8,16,0.82)'; ctx.fillRect(0, 0, w, H);
   if (acc) { ctx.fillStyle = acc; ctx.fillRect(0, 0, 5, H); }
   ctx.restore();
   ctx.textBaseline = 'middle'; ctx.fillStyle = col;
   ctx.font = vfont(px, 700); ctx.fillText(bold, pad, H / 2 + 1);
   ctx.font = vfont(px); ctx.fillText(rest, pad + wb + gap, H / 2 + 1);
-  const tex = new THREE.CanvasTexture(cv);
+  return { cls };
+}
+// a label's picture, shared by its sprite and its sign. (v235) Drawn on the CPU (willReadFrequently): its upload to
+// the card is then a plain copy; a canvas drawn on the GPU stalled a headset's GPU on each upload
+function labelTex(L) {
+  if (L.ltex) return L.ltex;
+  const cv = document.createElement('canvas');
+  cv.getContext('2d', { willReadFrequently: true });
+  const p = labelPaint(L, cv, true), tex = new THREE.CanvasTexture(cv);
   tex.anisotropy = 4;
-  return (L.ltex = { tex, aspect: cv.width / H, tip: cls === 'tip' });
+  return (L.ltex = { tex, cv, aspect: cv.width / cv.height, tip: p.cls === 'tip' });
+}
+// a label whose words changed: its picture drawn again in place; too long for its canvas, dropped and made again
+function labelRedraw(L) {
+  const o = L.ltex;
+  if (!o) return;
+  if (labelPaint(L, o.cv, false)) o.tex.needsUpdate = true; else dropSprite(L);
 }
 // labels on top: a sprite turned to you, drawn over everything, beside its point
 function labelSprite(L) {
@@ -3250,10 +3266,13 @@ function xrTip(S) {
   if (APP.mode === 'explore') for (const c of XR.ctrls) if (c.hover && c.hover.kind === 'globe' && c.hover.i >= 0) { i = c.hover.i; break; }
   if (i !== XR.tipI) {
     XR.tipI = i;
-    if (XR.tip) dropSprite(XR.tip);
-    XR.tip = i >= 0 ? { i, txt: [NET.sym[NET.cProt[i]], `${NET.role[NET.cProt[i]]}, ${placeShort(NET.cPlace[i])}`, 'tip'] } : null;
+    // (v235) one tip kept for the session (fn: room to spare) and its words drawn again in place: a new canvas and
+    // texture at every change stalled a headset's GPU; pointing at nothing hides it
+    if (i < 0) { if (XR.tip) hideLabelXR(XR.tip); }
+    else if (!XR.tip) XR.tip = { i, txt: [NET.sym[NET.cProt[i]], `${NET.role[NET.cProt[i]]}, ${placeShort(NET.cPlace[i])}`, 'tip'], fn: true };
+    else { XR.tip.i = i; XR.tip.txt = [NET.sym[NET.cProt[i]], `${NET.role[NET.cProt[i]]}, ${placeShort(NET.cPlace[i])}`, 'tip']; labelRedraw(XR.tip); }
   }
-  if (XR.tip) placeLabelXR(XR.tip, 1, S);
+  if (i >= 0 && XR.tip) placeLabelXR(XR.tip, 1, S);
 }
 
 // ------------------------------------------------------- picking in the cell --
