@@ -1004,7 +1004,8 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
     grp: S.cell_grp > 0.5, show: clamp(Math.round(S.cell_show), 0, 3), g: S.cell_faces > 0.5 ? 1 : 0, kind: clamp(Math.round(S.cell_kind), -1, 6), sd: clamp(Math.round(S.cell_sides), 0, 2),
     top: TOPS.includes(Math.round(S.cell_top)) ? Math.round(S.cell_top) : 2000 });
   const wkey = w => JSON.stringify(w) + (w.own ? OWN.id : '');
-  const SLICE = 4;   // (milliseconds of work a frame in explore mode: a headset's frame is 8 to 14)
+  // (milliseconds of work a frame in explore mode: 4 on a page; 2 in a headset (v236), whose frame at 120 Hz is 8.3 ms)
+  const slice = () => (typeof GL !== 'undefined' && GL.renderer && GL.renderer.xr && GL.renderer.xr.isPresenting ? 2 : 4);
   // the network wanted drawn: at once (the story), or a slice a frame (explore mode), a job on the network shown
   // running to its end before the next starts (it rebuilds that network's dots in place)
   // (the network shown, made at once the first time it is asked for: the story's)
@@ -1017,7 +1018,7 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
     // (a new job, unless the one under way rebuilds the network shown: that one finishes first)
     if (!JOB || (JOB.key !== k && !JOB.locked)) { const J = { key: k, stage: '', frac: 0, ms: 0, locked: !!cur && NETS.get(netKey(w)) === cur }; J.gen = job(w, J); JOB = J; }
     const J = JOB, t0 = performance.now();
-    PNET.T.until = t0 + SLICE;
+    PNET.T.until = t0 + slice();
     try {
       while (performance.now() <= PNET.T.until) if (J.gen.next().done) { cur.key = J.key; JOB = null; break; }
     } finally { PNET.T.until = Infinity; J.ms += performance.now() - t0; }
