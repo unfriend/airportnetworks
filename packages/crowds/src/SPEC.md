@@ -42,7 +42,8 @@ Decided with the owner:
    should hold 120 Hz at every size if at all possible, and where a million cannot, degrade by themselves and say what is
    drawn). *As built* (`README.md`, "Why the join did nothing in a headset" and "Automatic detail"): the impostors draw
    each piece of the buffer in one call (`WEBGL_multi_draw`, a cell's enlargement from a texture), and *Detail falls
-   off* starts at *Automatic*, a budget of points a frame.
+   off* starts at *Automatic*, a budget of points a frame (v241: and of covered pixels, the budgets swept on the device
+   without a rebuild, `README.md`, "Automatic detail budgets fill").
 
 Rules kept: the story rules of `AGENTS.md`; `collab.state()` holds the controls (outcomes), never the camera, Hold or the
 read-out; its shape is the package's own `v` (no `FORMAT` change: `tools/packages/SPEC.md`, "Shared rooms").

@@ -122,8 +122,9 @@ numbers), the harder ones may show holes and popping: it is a test scene.
   thinning times 1 (Standard), 2, 4 or 8 (Hardest): true depth from 4 x F pixels of radius, meshes 320 triangles from
   30 x F and 80 from 6 x F, thinning under 1.5 x F to (size / 1.5 F)^2 of a cell's balls. Since v240 the first option,
   and the default, is *Automatic* (`0`): F is the least from 1 up at which the balls drawn a frame, every eye's, stay
-  within a budget (`BUDGET` in `sets/crowds.js`: 400,000 points in a headset, 3 times that on a page; meshes 4 and 12
-  million triangles), below "Automatic detail".
+  within a budget (`BUDGET` in `sets/crowds.js`: 250,000 points in a headset since v241, 3 times that on a page; meshes 4
+  and 12 million triangles) and then, since v241, a budget of covered pixels, below "Automatic detail" and "Automatic
+  detail budgets fill".
 - *How sure* (`sure`, shown while hidden cells are on; `SURE` in `sets/crowds.js`): Sure is the rule above; Bolder
   halves the depth a cell must lie behind; Bold also counts each cell's own balls rather than its thinnest neighbour's
   (no erosion: no longer a lower bound); Boldest takes a quarter of the depth, not eroded. The packed crowd at its own
@@ -212,6 +213,39 @@ inside the thinned balls are fewer and larger (each cell's survivors as much lar
 7 times across, as ever), which is the price of the budget. What a Quest's graphics card does with it is untested: the 400,000 is a guess from the owner's two
 measurements, and if the near view is limited by pixels rather than points (thinning keeps the covered area), F also
 moves more cells to flat impostors (true depth from 4 F pixels), which lets the card reject hidden pixels early.
+
+**Automatic detail budgets fill (v241).** The Quest's own v240 numbers (at a million, Automatic: 399,800 points from
+outside at 97 % of the graphics card, 399,820 from near at 98 % and 94 frames a second, 399,890 from inside at 88 %; a
+hundred thousand: about 200,000 points at 58 % to 83 %, holding 120) say the cost is fill, not the count: thinning keeps
+the covered area (the survivors enlarged by 1 / sqrt(f)), so fewer points cover as many pixels. *Automatic* now holds two
+budgets: points (`BUDGET.pts`, 250,000 a frame both eyes) and covered pixels (`BUDGET.px`, 6 screens: the eyes' pixels,
+both eyes', counting overdraw). The estimate (`costs` in `sets/crowds.js`), per drawn cell and eye: its kept balls times
+a ball's area on screen at the cell's middle (a point no bigger than the card's limit), the cell no more than the eye's
+pixels, a true-depth impostor's pixel counted `BUDGET.wd` = 2 times a flat one's (it writes `gl_FragDepth`: no early
+depth rejection). First F is found for the points, as before; then, if the pixels are over, the least Q from 1 up (the
+same halving) at which they hold: detail falls off Q times sooner again (thinning under 1.5 F Q pixels, true depth only
+from 4 F Q), and the thinned balls are enlarged by (n / kept)^(1 / 2Q) instead of the square root, so the cells that
+cover most give up area and the near cells go flat, drawn first (front to back) so the card rejects what lies behind them
+early. Q is 1 while the pixels hold (the default scene draws as before); both F and Q follow from the pose alone and every
+cell's share and enlargement are continuous in them (the switch to flat is a threshold, as ever). The 6 screens are a
+first guess: on a page (1280 x 800, 18 screens with the page's factor 3) the default hundred thousand from Outside
+estimates about 8, and a million's covered area is about 2.2 times a hundred thousand's in the same view (it grows as the
+cube root of the balls). The Culling tab says the budgets in force and the estimate ("Automatic detail: 240k of 250k
+balls, 1.9 of 6.0 screens of pixels"), and when Q acts. All of it is untested on a device.
+
+**Sweeping the budgets without a rebuild** (developer mode, the headset bench's script steps; never in `collab.state()`):
+`api('crowds').budget({ pts, px, tris })` sets this device's budgets (numbers, clamped: pts 1,000 to 100 million, px 0.05
+to 100 screens; a bad or missing one is the default; `budget(null)` resets; it answers the budgets in force);
+`window.__crowdsBudget = { pts, px }` wins over it while it is there (read each frame). A page script reaches the crowd by
+`window.__crowds` (`{ budget, stats }`, set while the story runs, taken away by its `dispose()`): `stats()` carries
+`auto` (F), `autoQ` (Q), `budget` and `ptsBudget` (points), `estPts`, `px` (the estimated covered pixels, both eyes),
+`pxBudget`, `pxScreens`, `pxBudgetScreens`, `screenPx`, `budgetFrom`, `drawn`, `draws`, `calls`, `pts`, `mean`, `worst`
+and `fps` (the last second's frame times).
+
+**Failing soft (v241).** An earlier checkpoint threw in the per-frame culling, and on the Quest that stopped every frame
+until the page was reloaded. The crowd's own draw hooks (`onBeforeRender`, the impostors' `onAfterRender`) and the
+culling called from the set's update now catch a throw, log it once with `console.error` and skip that draw (the
+culling: nothing of the crowd drawn that frame, decided again the next), never throwing into the renderer.
 
 ## What the sweep says
 

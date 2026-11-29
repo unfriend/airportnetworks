@@ -141,6 +141,8 @@ return {
     // timers left running must not write into the next story's panes (they share ids) or build this one after all
     LOAD.gone = true; clearTimeout(LOAD.t); clearTimeout(xrMsg.t);
     if (GL.mo) GL.mo.disconnect();
+    // (v241) the crowd's handle for page scripts (sets/crowds.js), when it is still this story's
+    try { if (window.__crowds && GL.sets && window.__crowds.set === GL.sets.crowds) delete window.__crowds; } catch (e) { /* none */ }
     if (XR.session) XR.session.removeEventListener('visibilitychange', xrVisibility);
     if (GL.scene) GL.scene.traverse(o => {
       if (o.geometry) o.geometry.dispose();

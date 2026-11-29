@@ -130,7 +130,10 @@ function readLine() {
   const fr = s.fps ? `${Math.round(s.fps)} frames a second (${s.mean.toFixed(1)} ms, worst ${s.worst.toFixed(0)} ms)` : 'frame rate not yet measured';
   const eyes = s.noEyes ? 'The headset\'s eyes are not known to the story: nothing is culled. ' : '';
   // (v240) Automatic detail: what it does to keep within the budget, once it does anything
-  const auto = s.auto > 1.001 ? `Automatic detail: far balls thinned ${s.auto < 10 ? s.auto.toFixed(1) : Math.round(s.auto)} times sooner to stay within ${big(s.budget)} ${mesh ? 'triangles' : 'balls'} a frame${s.eyes > 1 ? ' (both eyes)' : ''}. ` : '';
+  // (v241) the budgets in force and the estimate, both points and covered pixels, whenever it is on
+  const sc = v => (v < 10 ? v.toFixed(1) : String(Math.round(v)));
+  const acts = (s.auto > 1.001 ? ` Far balls thinned ${sc(s.auto)} times sooner.` : '') + (s.autoQ > 1.001 ? ` Pixels: ${sc(s.autoQ)} times sooner again, thinned balls enlarged less, near ones flat.` : '');
+  const auto = s.budget ? `Automatic detail: ${big(s.estPts)} of ${big(s.budget)} ${mesh ? 'triangles' : 'balls'}, ${sc(s.pxScreens)} of ${sc(s.pxBudgetScreens)} screens of pixels${s.eyes > 1 ? ' (both eyes)' : ''}.${acts}${s.budgetFrom && s.budgetFrom !== 'default' ? ' (budgets set by ' + s.budgetFrom + ')' : ''} ` : '';
   return `${eyes}${fmt(s.n)} balls; ${fmt(s.drawn)} drawn (${pct} %) in ${s.cellsDrawn} of ${s.cells} cells, ${s.draws} draws${s.eyes > 1 ? ' an eye' : ''}. ${auto}`
     + `${mesh ? `${big(s.tris)} triangles` : `${big(s.drawn)} points`}; ${fmt(s.calls)} draw calls in all. ${fr}.${s.building ? ` Building ${fmt(s.building)}…` : ''}`;
 }

@@ -700,10 +700,10 @@
       "minis": "minis.js",
       "icon": "crowds.cube",
       "needs": 228,
-      "fp": "ab33112b39d71fbc",
-      "bytes": 319888,
+      "fp": "9bab7e6318b3ba7d",
+      "bytes": 328201,
       "files": {
-        "main.js": "b5d177bc451fddd6",
+        "main.js": "70df00221ac62fa0",
         "minis.js": "bc4149d351499be1",
         "story.json": "38c16a9132c1b0d6"
       }

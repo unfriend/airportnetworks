@@ -910,6 +910,12 @@ void main() {
     g.tris = f.length;
     return g;
   }
+  // (v241) the crowd's own draw hooks and its culling fail soft: a throw is logged once (console.error) and that draw,
+  // or that frame's culling, skipped (fail: what to do instead), never thrown into the renderer, which on the Quest
+  // stopped every frame until the page was reloaded (a checkpoint's cull, "reading 'visible'")
+  const SOFT = { said: {} };
+  function softSay(what, e) { if (SOFT.said[what]) return; SOFT.said[what] = true; console.error('crowds: ' + what + ' failed, skipped (said once)', e); }
+  const soft = (what, fn, fail) => function (...a) { try { return fn.apply(this, a); } catch (e) { softSay(what, e); if (fail) try { fail.apply(this, a); } catch (e2) { /* nothing more to do */ } } };
   const LOD_COL = [[0.27, 0.85, 1.0], [1.0, 0.72, 0.25], [1.0, 0.36, 0.85]], THIN_COL = [1.0, 0.42, 0.36];
   // the draws: pools of slots, one pool per way and detail (impostor near, far; mesh 320, 80, 20 triangles), each slot an
   // object sharing its pool's geometry (an impostor slot: the piece of the balls its run lies in), its own material
@@ -932,7 +938,8 @@ void main() {
     const o = mesh ? new THREE.Mesh(geo, m) : new THREE.Points(geo, m);
     o.frustumCulled = false; o.visible = false; o.userData = { s: 0, n: 0, own };
     // (its run, set just before it is drawn: the geometry is shared by the pool)
-    o.onBeforeRender = function (r, sc, cam, g) { if (g.isInstancedBufferGeometry) g.instanceCount = this.userData.n; else { g.drawRange.start = this.userData.s; g.drawRange.count = this.userData.n; } };
+    o.onBeforeRender = soft('a draw\'s range', function (r, sc, cam, g) { if (g.isInstancedBufferGeometry) g.instanceCount = this.userData.n; else { g.drawRange.start = this.userData.s; g.drawRange.count = this.userData.n; } },
+      function (r, sc, cam, g) { try { if (g.isInstancedBufferGeometry) g.instanceCount = 0; else g.drawRange.count = 0; } catch (e) { /* nothing more to do */ } });
     holder.add(o);
     GPU.pools[pool].push(o);
     return o;
@@ -957,13 +964,13 @@ void main() {
     }
     return MD.use ? MD.ext : null;
   }
-  function mdDraw(r) {
+  const mdDraw = soft('the ranges\' draw', function (r) {
     const u = this.userData;
     if (!u.n) return;
     const gl = r.getContext(), ext = mdExt();
     if (ext) { ext.multiDrawArraysWEBGL(gl.POINTS, u.f, 0, u.c, 0, u.n); r.info.update(u.pts, gl.POINTS, 1); MD.calls++; return; }
     for (let i = 0; i < u.n; i++) { gl.drawArrays(gl.POINTS, u.f[i], u.c[i]); r.info.update(u.c[i], gl.POINTS, 1); MD.calls++; }
-  }
+  });
   function mdObj(pool, ci) {
     const have = MD.pools[pool][ci];
     if (have) return have;
@@ -973,7 +980,7 @@ void main() {
     Object.defineProperty(m, 'depthWrite', { configurable: true, get: () => set.uA.value >= 0.999, set() {} });
     const o = new THREE.Points(GPU.chunks[ci], m);
     o.frustumCulled = false; o.visible = false; o.userData = { f: new Int32Array(64), c: new Int32Array(64), n: 0, pts: 0 };
-    o.onBeforeRender = function (r, sc, cam, g) { g.drawRange.start = 0; g.drawRange.count = 0; };
+    o.onBeforeRender = soft('the ranges\' empty range', function (r, sc, cam, g) { g.drawRange.start = 0; g.drawRange.count = 0; });
     o.onAfterRender = mdDraw;
     holder.add(o);
     MD.pools[pool][ci] = o;
@@ -1141,18 +1148,75 @@ void main() {
   // thresholds as in cull), and the budgets a frame, every eye's: a headset's (the owner's Quest 3 held 120 Hz with the
   // default scene's 200,000 points both eyes at 58 to 83 % of its graphics card, and fell to 60 Hz at two million: about
   // 400,000), a page's that many times more (a page draws one eye, on a desktop's card: a million balls as before)
-  const BUDGET = { pts: 400000, tris: 4000000, page: 3 };
-  function costAt(F, R, mesh) {
-    const th = 1.5 * F, th2 = th * th;
-    let n = 0;
+  // (v241) and a budget of covered pixels: the Quest's same 400,000 points cost 88 % of its card from inside, 97 % from
+  // outside and 98 % (94 frames a second) from near, so the cost is fill, not the count. px: the budget in screens (the
+  // eyes' pixels, both eyes' in a headset; the estimate counts overdraw, so several), a first guess: the default 100,000
+  // from near (about 80 %) is the most that held and should stay within it; on a page (1280 x 800) the default scene
+  // from Outside estimates about 7.5 screens, and the covered area grows as the cube root of the balls (a million: about
+  // 2.2 times a hundred thousand's in the same view, as the Quest's 58 % to 97 % from outside). wd: how much a true-depth
+  // impostor's pixel costs against a flat one's (it writes gl_FragDepth: no early depth rejection, and the depth worked
+  // out in each pixel), a guess. All to be swept on the device (api().budget, below)
+  const BUDGET = { pts: 250000, tris: 4000000, page: 3, px: 6, wd: 2 };
+  // the budgets in force this frame: window.__crowdsBudget's when it is there ({ pts, px, tris }, each a number, checked
+  // and clamped), else api().budget's, else BUDGET's (a developer's knob to sweep on the device: no rebuild, nothing in
+  // collab.state())
+  const BO = { pts: 0, px: 0, tris: 0 }, BIN = { pts: 0, px: 0, tris: 0, from: 'default' };
+  const BLIM = { pts: [1000, 1e8], px: [0.05, 100], tris: [1e4, 1e9] };
+  const bNum = (v, k) => { const n = typeof v === 'string' ? +v : v; return typeof n === 'number' && isFinite(n) && n > 0 ? clamp(n, BLIM[k][0], BLIM[k][1]) : 0; };
+  function budgetNow() {
+    let w = null;
+    try { w = typeof window !== 'undefined' && window.__crowdsBudget && typeof window.__crowdsBudget === 'object' ? window.__crowdsBudget : null; } catch (e) { w = null; }
+    let from = 'default';
+    for (const k of ['pts', 'px', 'tris']) {
+      const a = w ? bNum(w[k], k) : 0, b = bNum(BO[k], k);
+      BIN[k] = a || b || BUDGET[k];
+      if (a) from = 'window.__crowdsBudget'; else if (b && from === 'default') from = 'api';
+    }
+    BIN.from = from;
+    return BIN;
+  }
+  // what the drawn cells would cost at F and Q, for one eye: the balls (meshes: triangles) and the covered pixels (each
+  // cell's kept balls times a ball's area on screen at its middle, its point no bigger than the card's limit, the cell
+  // no more than the eye's pixels; a true-depth impostor's pixel counted wd times). Q (1 up: the pixel budget's own
+  // factor) makes detail fall off Q times sooner again, with the thinned balls enlarged less (k = (n / kept)^(1 / 2Q):
+  // at Q = 1 they cover what all would, as before; above it the cells that cover most give up area) and moves near
+  // cells to flat impostors Q times sooner (early depth rejection behind the front cells, drawn first). Both sums fall
+  // as F or Q grows, so the halving finds them
+  const CC = { pts: 0, px: 0 };
+  function costs(F, Q, R, mesh, lod, eyePx, ptMax, fd) {
+    const th = 1.5 * F * Q, th2 = th * th, g = 1 / Q, hp = ptMax / 2, wd = BUDGET.wd;
+    let n = 0, a = 0;
     for (let c = 0; c < R.NC; c++) {
       if (CU.cell[c] !== 1) continue;
-      const px = CU.px[c], m = R.count[c], f = px < th ? Math.max(0.02, px * px / th2) : 1;
-      if (!mesh) { n += f * m; continue; }
-      const pxm = CU.pxm[c];
-      n += f * m * MESH[pxm >= 30 * F ? 0 : pxm >= 6 * F ? 1 : 2].tris;
+      const px = CU.px[c], pxm = CU.pxm[c], m = R.count[c];
+      let f = 1, L = mesh ? 1 : 0;
+      if (FORCE.lod !== null) L = FORCE.lod;
+      else if (lod) {
+        f = px < th ? Math.max(0.02, px * px / th2) : 1;
+        L = mesh ? (pxm >= 30 * F ? 0 : pxm >= 6 * F ? 1 : 2) : (px >= 4 * F * Q ? 0 : 1);
+      }
+      const kept = f * m, k = f < 1 ? Math.pow(f, -0.5 * g) : 1, r = mesh ? k * pxm : Math.min(k * pxm, hp);
+      n += mesh ? kept * MESH[L].tris : kept;
+      let A = kept * Math.PI * r * r;
+      if (A > eyePx) A = eyePx;
+      a += !mesh && L === 0 && fd ? wd * A : A;
     }
-    return n;
+    CC.pts = n; CC.px = a;
+    return CC;
+  }
+  // the pixels drawn a frame: both eyes' in a headset (the layer's), the canvas's on a page
+  function screenPx() {
+    const r = GL.renderer, s = r.xr.isPresenting && r.xr.getSession(), bl = s && s.renderState && s.renderState.baseLayer;
+    return bl && bl.framebufferWidth ? bl.framebufferWidth * bl.framebufferHeight : r.domElement.width * r.domElement.height;
+  }
+  // (a culling that threw: nothing of the crowd drawn this frame, everything decided again the next)
+  function hideAll() {
+    try {
+      for (const P of GPU.pools) for (const ob of P) if (ob) ob.visible = false;
+      for (const P of MD.pools) for (const ob of P) if (ob) { ob.visible = false; ob.userData.n = 0; }
+      if (NEAR.o) NEAR.o.visible = false;
+      CU.ready = false;
+    } catch (e) { /* nothing more to do */ }
   }
   // cull(o, dt): which cells are drawn, at what detail and how many of their balls, then the runs of cells, then the slots
   function cull(o, dt) {
@@ -1209,8 +1273,7 @@ void main() {
         CULL.sweep(op, G, E[i].cell, CU.tau[i]);
       }
       // the threshold from the pixels drawn a frame (both eyes' in a headset: sets/cull.js, tauFor)
-      const r = GL.renderer, s = r.xr.isPresenting && r.xr.getSession(), bl = s && s.renderState && s.renderState.baseLayer;
-      TAU = CULL.tauFor(bl && bl.framebufferWidth ? bl.framebufferWidth * bl.framebufferHeight : r.domElement.width * r.domElement.height);
+      TAU = CULL.tauFor(screenPx());
       TAU *= SU2[0];
     }
     const half = SU.uHalf.value;
@@ -1251,26 +1314,41 @@ void main() {
     // halving on a log scale. F follows from the cells' sizes on screen alone, so a pose always gives the same picture
     // and a small move a small change (a cell's thinned share is continuous in F: no popping); 1 while the budget holds
     // (a hundred thousand balls: as before)
-    let F = o.fall;
-    ST.auto = 0; ST.budget = 0;
+    // (v241) then, Automatic, the least Q from 1 up at which the covered pixels stay within theirs too (costs, above);
+    // Q is 1 while they hold. The budgets: budgetNow (a page's that many times more, as the points')
+    let F = o.fall, Q = 1;
+    const BN = budgetNow(), xr = nE > 0 && E[0].xr, eyes = Math.max(1, nE), mul = xr ? 1 : BUDGET.page, pxAll = screenPx(), eyePx = pxAll / (xr ? eyes : 1);
+    const B = (mesh ? BN.tris : BN.pts) * mul / eyes, PB = BN.px * pxAll * mul / eyes, fdOn = cap.fd;
+    const cost = (f, q) => costs(f, q, R, mesh, o.lod, eyePx, cap.pt, fdOn);
+    ST.auto = 0; ST.autoQ = 0; ST.budget = 0; ST.pxBudget = 0;
     if (!F) {
-      const xr = nE > 0 && E[0].xr, B = (mesh ? BUDGET.tris : BUDGET.pts) * (xr ? 1 : BUDGET.page) / Math.max(1, nE);
       F = 1;
-      if (o.lod && FORCE.lod === null && costAt(1, R, mesh) > B) {
+      if (o.lod && FORCE.lod === null && cost(1, 1).pts > B) {
         let lo = 0, hi = 12;   // (log2 F: 1 to 4,096)
-        if (costAt(2 ** hi, R, mesh) > B) lo = hi;
-        else for (let it = 0; it < 14; it++) { const m = (lo + hi) / 2; if (costAt(2 ** m, R, mesh) > B) lo = m; else hi = m; }
+        if (cost(2 ** hi, 1).pts > B) lo = hi;
+        else for (let it = 0; it < 14; it++) { const m = (lo + hi) / 2; if (cost(2 ** m, 1).pts > B) lo = m; else hi = m; }
         F = 2 ** hi;
       }
-      ST.auto = F; ST.budget = Math.round(B * Math.max(1, nE));
+      if (o.lod && FORCE.lod === null && cost(F, 1).px > PB) {
+        let lo = 0, hi = 8;   // (log2 Q: 1 to 256)
+        if (cost(F, 2 ** hi).px > PB) lo = hi;
+        else for (let it = 0; it < 12; it++) { const m = (lo + hi) / 2; if (cost(F, 2 ** m).px > PB) lo = m; else hi = m; }
+        Q = 2 ** hi;
+      }
+      ST.auto = F; ST.autoQ = Q; ST.budget = Math.round(B * eyes); ST.pxBudget = Math.round(PB * eyes);
     }
+    // the estimate at what is drawn (also with a fixed step, for the read-out)
+    const est = cost(F, Q);
+    ST.estPts = Math.round(est.pts * eyes); ST.px = Math.round(est.px * eyes); ST.screenPx = pxAll; ST.pxScreens = pxAll ? ST.px / pxAll : 0;
+    ST.pxBudgetScreens = BN.px * mul; ST.ptsBudget = Math.round(BN.pts * mul); ST.budgetFrom = BN.from;
+    const G2 = 0.5 / Q;   // (the thinned balls' enlargement, k = (n / kept)^G2)
     for (let c = 0; c < NC; c++) {
       if (CU.cell[c] !== 1) continue;
       const px = CU.px[c], pxm = CU.pxm[c];
       let L = mesh ? 1 : 0, f = 1;
       if (o.lod) {
-        const th = 1.5 * F;
-        L = mesh ? (pxm >= 30 * F ? 0 : pxm >= 6 * F ? 1 : 2) : (px >= 4 * F ? 0 : 1);
+        const th = 1.5 * F * Q;
+        L = mesh ? (pxm >= 30 * F ? 0 : pxm >= 6 * F ? 1 : 2) : (px >= 4 * F * Q ? 0 : 1);
         if (px < th) f = Math.max(0.02, (px / th) * (px / th));
       }
       if (FORCE.lod !== null) { L = FORCE.lod; f = 1; }
@@ -1303,7 +1381,7 @@ void main() {
           if (rb && rb.full && rb.lod === CU.lod[c]) { rb.first = c; rb.s = R.start[c]; rb.n += R.count[c]; rBeg[c] = b; rBeg[c + 1] = 0; continue; }
         }
         if (nr >= B) break;
-        cur = runAt(nr++, R.start[c], CU.thin[c], CU.lod[c], c, c, full, Math.sqrt(R.count[c] / CU.thin[c]));
+        cur = runAt(nr++, R.start[c], CU.thin[c], CU.lod[c], c, c, full, Math.pow(R.count[c] / CU.thin[c], G2));
         if (join) { rBeg[c] = nr; rEnd[c] = nr; }
       }
     }
@@ -1431,7 +1509,17 @@ void main() {
   let statT = 0, freezeT = null;
   const FT = { ring: [], sum: 0, last: 0 };
   const CO = { size: 1, grid: true, lod: true, order: true, hide: true, fall: 0, minpx: 0, sure: 1, cap: 0 };
-  return Object.assign(set, {
+  // (v241) the budgets of Automatic detail, a developer's knob (developer mode, a bench script): budget({ pts, px, tris })
+  // sets them on this device (pts balls a frame, both eyes, in a headset; px screens of covered pixels; tris the meshes'
+  // triangles; each a number, clamped to BLIM; a missing or bad one, 0 or null: the default), budget(null) puts them all
+  // back; it answers the budgets in force. window.__crowdsBudget, when a page script sets it, wins over both
+  function budgetApi(b) {
+    if (b === null) BO.pts = BO.px = BO.tris = 0;
+    else if (b && typeof b === 'object') for (const k of ['pts', 'px', 'tris']) if (k in b) BO[k] = bNum(b[k], k);
+    const n = budgetNow();
+    return { pts: n.pts, px: n.px, tris: n.tris, from: n.from, defaults: { pts: BUDGET.pts, px: BUDGET.px, tris: BUDGET.tris }, page: BUDGET.page, wd: BUDGET.wd };
+  }
+  Object.assign(set, {
     // crowds_n balls; crowds_size their size; crowds_draw 0 impostors, 1 meshes; crowds_what 0 cloud, 1 packed proteins;
     // crowds_shade 0 lit, 1 flat, 2 outline; crowds_ao ambient shading; crowds_col 0 kind, 1 cell, 2 detail; and the four
     // culling switches: crowds_grid (cells out of view), crowds_lod (detail by distance), crowds_order (front to back),
@@ -1462,7 +1550,7 @@ void main() {
       SU.uSize.value = S.crowds_size; SU.uShade.value = Math.round(S.crowds_shade); SU.uAo.value = S.crowds_ao >= 0.5 ? 1 : 0; SU.uColBy.value = Math.round(S.crowds_col);
       CO.size = S.crowds_size; CO.grid = S.crowds_grid >= 0.5; CO.lod = S.crowds_lod >= 0.5; CO.order = S.crowds_order >= 0.5; CO.hide = S.crowds_hide >= 0.5;
       CO.fall = S.crowds_fall >= 0.5 ? Math.max(1, S.crowds_fall) : 0; CO.minpx = Math.max(0, S.crowds_minpx); CO.sure = clamp(Math.round(S.crowds_sure), 0, SURE.length - 1); CO.cap = Math.max(0, Math.round(S.crowds_cap));
-      cull(CO, dt);
+      try { cull(CO, dt); } catch (e) { softSay('the culling', e); hideAll(); }
       // the frame times of the last second, and the read-out (twice a second)
       // (the page's own clock: the frame's dt is capped at 0.1 s, so a slow frame would read as 10 a second)
       const now = performance.now(), fd = FT.last ? (now - FT.last) / 1000 : 0;
@@ -1495,6 +1583,8 @@ void main() {
       // for the sweep: the culling pass's own time on the CPU since the last call (ms: mean, worst, frames)
       cullTime() { const r = { mean: CT.n ? CT.sum / CT.n : 0, max: CT.max, n: CT.n }; CT.sum = CT.n = CT.max = 0; return r; },
       ready: () => !BUILD.it && !GPU.next && !!GPU.R,
+      // (v241) Automatic detail's budgets on this device (above), never in collab.state()
+      budget: budgetApi,
       kindNames: ['tubulin', 'GAPDH', 'actin', 'calmodulin', 'ubiquitin'],
     }),
     anchors: { centre: [0, 0, 0], corner: [HD, HD, HD], top: [0, HD + 0.08, 0] },
@@ -1527,6 +1617,11 @@ void main() {
         crowds_fall: c.fall === undefined ? 0 : +c.fall || 0, crowds_minpx: +c.minpx || 0, crowds_sure: +c.sure || 0, crowds_cap: +c.cap || 0 };
     },
   });
+  // (v241) for a page script (the headset bench's script steps): window.__crowds, set while the story runs and taken
+  // away by its dispose (only when it is still this set's): budget() as api().budget, stats() as the set's (auto,
+  // autoQ, budget, px, pxBudget, estPts, drawn, the frame times ...)
+  try { if (typeof window !== 'undefined') window.__crowds = { set, budget: budgetApi, stats: () => set.stats() }; } catch (e) { /* no page */ }
+  return set;
 };
 // the tile is packed while the story loads, a slice a step (buildSet runs this until it says done)
 SETS.crowds.prep = ms => CROWDS.pack(ms || 25);
@@ -2302,7 +2397,10 @@ function readLine() {
   const fr = s.fps ? `${Math.round(s.fps)} frames a second (${s.mean.toFixed(1)} ms, worst ${s.worst.toFixed(0)} ms)` : 'frame rate not yet measured';
   const eyes = s.noEyes ? 'The headset\'s eyes are not known to the story: nothing is culled. ' : '';
   // (v240) Automatic detail: what it does to keep within the budget, once it does anything
-  const auto = s.auto > 1.001 ? `Automatic detail: far balls thinned ${s.auto < 10 ? s.auto.toFixed(1) : Math.round(s.auto)} times sooner to stay within ${big(s.budget)} ${mesh ? 'triangles' : 'balls'} a frame${s.eyes > 1 ? ' (both eyes)' : ''}. ` : '';
+  // (v241) the budgets in force and the estimate, both points and covered pixels, whenever it is on
+  const sc = v => (v < 10 ? v.toFixed(1) : String(Math.round(v)));
+  const acts = (s.auto > 1.001 ? ` Far balls thinned ${sc(s.auto)} times sooner.` : '') + (s.autoQ > 1.001 ? ` Pixels: ${sc(s.autoQ)} times sooner again, thinned balls enlarged less, near ones flat.` : '');
+  const auto = s.budget ? `Automatic detail: ${big(s.estPts)} of ${big(s.budget)} ${mesh ? 'triangles' : 'balls'}, ${sc(s.pxScreens)} of ${sc(s.pxBudgetScreens)} screens of pixels${s.eyes > 1 ? ' (both eyes)' : ''}.${acts}${s.budgetFrom && s.budgetFrom !== 'default' ? ' (budgets set by ' + s.budgetFrom + ')' : ''} ` : '';
   return `${eyes}${fmt(s.n)} balls; ${fmt(s.drawn)} drawn (${pct} %) in ${s.cellsDrawn} of ${s.cells} cells, ${s.draws} draws${s.eyes > 1 ? ' an eye' : ''}. ${auto}`
     + `${mesh ? `${big(s.tris)} triangles` : `${big(s.drawn)} points`}; ${fmt(s.calls)} draw calls in all. ${fr}.${s.building ? ` Building ${fmt(s.building)}…` : ''}`;
 }
@@ -4809,6 +4907,8 @@ return {
     // timers left running must not write into the next story's panes (they share ids) or build this one after all
     LOAD.gone = true; clearTimeout(LOAD.t); clearTimeout(xrMsg.t);
     if (GL.mo) GL.mo.disconnect();
+    // (v241) the crowd's handle for page scripts (sets/crowds.js), when it is still this story's
+    try { if (window.__crowds && GL.sets && window.__crowds.set === GL.sets.crowds) delete window.__crowds; } catch (e) { /* none */ }
     if (XR.session) XR.session.removeEventListener('visibilitychange', xrVisibility);
     if (GL.scene) GL.scene.traverse(o => {
       if (o.geometry) o.geometry.dispose();
