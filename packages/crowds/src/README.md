@@ -235,12 +235,33 @@ balls, 1.9 of 6.0 screens of pixels"), and when Q acts. All of it is untested on
 
 **Sweeping the budgets without a rebuild** (developer mode, the headset bench's script steps; never in `collab.state()`):
 `api('crowds').budget({ pts, px, tris })` sets this device's budgets (numbers, clamped: pts 1,000 to 100 million, px 0.05
-to 100 screens; a bad or missing one is the default; `budget(null)` resets; it answers the budgets in force);
+to 1,000 screens; a bad or missing one is the default; `budget(null)` resets; it answers the budgets in force);
 `window.__crowdsBudget = { pts, px }` wins over it while it is there (read each frame). A page script reaches the crowd by
 `window.__crowds` (`{ budget, stats }`, set while the story runs, taken away by its `dispose()`): `stats()` carries
 `auto` (F), `autoQ` (Q), `budget` and `ptsBudget` (points), `estPts`, `px` (the estimated covered pixels, both eyes),
 `pxBudget`, `pxScreens`, `pxBudgetScreens`, `screenPx`, `budgetFrom`, `drawn`, `draws`, `calls`, `pts`, `mean`, `worst`
 and `fps` (the last second's frame times).
+
+**Ranges, not points (v242).** On the owner's Quest 3 (crowds 9cac144) a million balls kept the card at 90 to 98 %
+whether 250,000 or 40,000 of them were drawn, and whatever the pixel budget; with nothing of the crowd drawn it was 40 %;
+the default hundred thousand drew 200,000 points at 60 %. The estimate said 1.04 screens at a million from outside and 6
+screens at a hundred thousand from near (79 %), so neither points nor covered pixels follow the load. What differs: a
+million made a grid of 9 a side, 729 cells, and a thinned cell is never joined to its neighbours, so 729 ranges each eye;
+a hundred thousand is 4 a side, at most 64. The bet: each range costs the tiled card a fixed few microseconds each eye
+(about 3 by these numbers). So the grid is now at most `CROWDS.GMAX` = 6 a side (216 cells at a million). Also: the
+pixel budget is off by default (`px` 0; it had thinned the default scene from inside to 27,000 balls where 148,000 had
+held 120 Hz), and when set it binds only as far as thinning still lowers the estimate (the least estimate at Q = 256,
+plus a tenth), counting a point's 2 x 2 shading blocks; the draws cap (`crowds_cap`) no longer draws thinned far cells
+whole to merge them (a cap of 200 to 20 drew 1.8 to 2 million balls): they keep their thinning, a range each.
+
+**Switches for the headset bench (v242)**, read each frame from `window.__crowdsDev` (absent or a bad field: the
+default; this device only, never in `collab.state()`): `grid` (cells a side, 2 to 10, the crowd built again; 0 automatic),
+`split` (each range drawn as 1 to 16 ranges, the same balls), `skip` (only every k-th range), `kmax` (thinned balls'
+enlargement at most, 1 to 7.07), `depth` (`'auto'`, `'off'` every impostor flat, `'on'` every impostor true depth),
+`maxpx` (points' size at most, pixels), `discard: false` (square sprites, no `discard` in the program: early depth),
+`kt: false` (no enlargement texture read), `multi: false` (a call a range). `stats()` adds `dev` (the switches in force),
+`gmax`, `verts` (balls sent, both eyes), `rangesSent` (both eyes), `ptMean` and `ptBig` (points' size in pixels at the
+drawn cells' middles, worked out on the CPU), `cellKinds` (`trueDepth`, `flat`, `thinned`). Untested on a device.
 
 **Failing soft (v241).** An earlier checkpoint threw in the per-frame culling, and on the Quest that stopped every frame
 until the page was reloaded. The crowd's own draw hooks (`onBeforeRender`, the impostors' `onAfterRender`) and the

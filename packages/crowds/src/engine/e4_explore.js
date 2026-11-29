@@ -133,7 +133,7 @@ function readLine() {
   // (v241) the budgets in force and the estimate, both points and covered pixels, whenever it is on
   const sc = v => (v < 10 ? v.toFixed(1) : String(Math.round(v)));
   const acts = (s.auto > 1.001 ? ` Far balls thinned ${sc(s.auto)} times sooner.` : '') + (s.autoQ > 1.001 ? ` Pixels: ${sc(s.autoQ)} times sooner again, thinned balls enlarged less, near ones flat.` : '');
-  const auto = s.budget ? `Automatic detail: ${big(s.estPts)} of ${big(s.budget)} ${mesh ? 'triangles' : 'balls'}, ${sc(s.pxScreens)} of ${sc(s.pxBudgetScreens)} screens of pixels${s.eyes > 1 ? ' (both eyes)' : ''}.${acts}${s.budgetFrom && s.budgetFrom !== 'default' ? ' (budgets set by ' + s.budgetFrom + ')' : ''} ` : '';
+  const auto = s.budget ? `Automatic detail: ${big(s.estPts)} of ${big(s.budget)} ${mesh ? 'triangles' : 'balls'}, ${sc(s.pxScreens)}${s.pxBudgetScreens ? ' of ' + sc(s.pxBudgetScreens) : ''} screens of pixels${s.eyes > 1 ? ' (both eyes)' : ''}.${acts}${s.budgetFrom && s.budgetFrom !== 'default' ? ' (budgets set by ' + s.budgetFrom + ')' : ''}${s.dev && s.dev.from !== 'default' ? ' (switches set by ' + s.dev.from + ')' : ''} ` : '';
   return `${eyes}${fmt(s.n)} balls; ${fmt(s.drawn)} drawn (${pct} %) in ${s.cellsDrawn} of ${s.cells} cells, ${s.draws} draws${s.eyes > 1 ? ' an eye' : ''}. ${auto}`
     + `${mesh ? `${big(s.tris)} triangles` : `${big(s.drawn)} points`}; ${fmt(s.calls)} draw calls in all. ${fr}.${s.building ? ` Building ${fmt(s.building)}…` : ''}`;
 }

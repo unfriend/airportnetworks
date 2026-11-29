@@ -95,8 +95,8 @@ const CROWDS = (() => {
   // b, ambient occlusion; bytes), E (cell number low, high, phase, kind; bytes), each 4 a ball and W * rows long (the
   // mesh's textures), and the grid: G cells a side, each cell's start, count, middle, reach, mean radius, and its
   // opacity (sets/cull.js) eroded. D: the cube's side in the scene, whatever it holds (more balls, smaller ones)
-  const D = 1.2, HD = D / 2, W = 2048, KC = KINDS.map(k => k.c), SHARE = KINDS.map(k => k.share);
-  function* build(K, n, what, seed) {
+  const D = 1.2, HD = D / 2, W = 2048, GMAX = 6, KC = KINDS.map(k => k.c), SHARE = KINDS.map(k => k.share);
+  function* build(K, n, what, seed, gOver) {
     const t0 = performance.now(), r = K.rng(seed), clamp = K.clamp;
     let N = 0, P, KD, PH, w = 0;
     if (what === 1) {
@@ -147,8 +147,13 @@ const CROWDS = (() => {
         if ((i & 511) === 511) yield;
       }
     }
-    // the grid: about 1,500 balls a cell, 2 to 10 cells a side
-    const G = clamp(Math.round(Math.cbrt(N / 1500)), 2, 10), NC = G * G * G, h = D / G, cellOf = new Uint16Array(N), count = new Uint32Array(NC);
+    // the grid: about 1,500 balls a cell, 2 to GMAX cells a side (gOver: a developer's own size, 2 to 10). (v242) GMAX 6,
+    // not 10: a million balls made 729 cells, and the Quest's graphics card stayed at 90 to 98 % whether 250,000 or
+    // 40,000 of their balls were drawn (nothing of the crowd: 40 %), while a hundred thousand (64 cells) drew 200,000 at
+    // 60 %: the load followed the ranges drawn (thinned cells are never joined: 729 ranges, each eye), not the points or
+    // the pixels. The bet: each range costs the tiled card a fixed few microseconds, each eye (window.__crowdsDev.grid
+    // and .split, below, test it on the device)
+    const G = gOver >= 2 ? Math.min(10, Math.round(gOver)) : clamp(Math.round(Math.cbrt(N / 1500)), 2, GMAX), NC = G * G * G, h = D / G, cellOf = new Uint16Array(N), count = new Uint32Array(NC);
     // (a ball's cell on one axis: clamped both ways, since a ball clamped to the cube's side lies a float's rounding
     // outside it, and -1 would be the row before's far cell)
     const ix = (v, n, s) => Math.max(0, Math.min(n - 1, Math.floor((v + HD) / s)));
@@ -227,7 +232,7 @@ const CROWDS = (() => {
     return { n: N, what, P: Pz, C, E: Ez, rows, G, NC, h, start, count, cen, rad, rMean, rMax, maxR, op, opE: CULL.erode(op, G), kinds,
       mols: what === 1 ? Math.round(N / (T.nb / T.nm)) : N, ms: Math.round(performance.now() - t0) };
   }
-  return { T, pack, ROTS, KINDS, SIDE, HALF, SHADOW, shadowOf, build, D, W };
+  return { T, pack, ROTS, KINDS, SIDE, HALF, SHADOW, shadowOf, build, D, W, GMAX };
 })();
 
 SETS.crowds = function (K) {
@@ -275,7 +280,7 @@ SETS.crowds = function (K) {
   // the card's limit). uKT (v240): the impostors' enlargement a cell, a small texture read by the ball's cell (the
   // impostors draw many cells' ranges in one call, so it cannot be a draw's own uniform); uKM: KMAX - 1, its scale
   const SU = { uA: set.uA, uT: { value: 0 }, uHalf: { value: 400 }, uSize: { value: 1 }, uJig: { value: 0.12 }, uAo: { value: 1 }, uColBy: { value: 0 },
-    uShade: { value: 0 }, uPos: { value: null }, uColT: { value: null }, uExtT: { value: null }, uW: { value: W }, uPtMax: { value: 256 }, uKT: { value: null }, uKM: { value: 1 },
+    uShade: { value: 0 }, uPos: { value: null }, uColT: { value: null }, uExtT: { value: null }, uW: { value: W }, uPtMax: { value: 256 }, uKT: { value: null }, uKM: { value: 1 }, uKTon: { value: 1 },
     uEyeA: { value: new THREE.Vector3() }, uEyeB: { value: new THREE.Vector3() }, uCapK2: { value: 0 } };
   // a ball's colour (by kind, by cell or by detail) and its ambient shade; its jiggle (as crowd.js's, a share of its radius)
   const VCOMMON = `
@@ -305,15 +310,15 @@ vec3 shade(vec3 c, vec3 n, float d) {
   // within sqrt(uCapK2) radii of an eye is left out (its mesh is drawn); a point is never bigger than uPtMax (the card's
   // limit: a ball drawn smaller then, its depth too)
   const ptsV = near => `${VCOMMON}
-uniform float uPtMax, uCapK2, uKM; uniform vec3 uEyeA, uEyeB; uniform sampler2D uKT;
+uniform float uPtMax, uCapK2, uKM, uKTon; uniform vec3 uEyeA, uEyeB; uniform sampler2D uKT;
 attribute float aRad; attribute vec4 aCol, aExt;
 varying vec3 vP; varying float vR;
 void main() {
   vec3 qa = position - uEyeA, qb = position - uEyeB;
   if (min(dot(qa, qa), dot(qb, qb)) < uCapK2 * aRad * aRad * uSize * uSize) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); gl_PointSize = 0.0; vC = vec3(0.0); vP = vec3(0.0); vR = 0.0; return; }
   float cell = aExt.x + 256.0 * aExt.y;
-  vec4 kt = texture2D(uKT, vec2(mod(cell, 32.0) + 0.5, floor(cell / 32.0) + 0.5) / 32.0);
-  float k = 1.0 + (kt.r * 65280.0 + kt.g * 255.0) / 65535.0 * uKM;
+  float k = 1.0;
+  if (uKTon > 0.5) { vec4 kt = texture2D(uKT, vec2(mod(cell, 32.0) + 0.5, floor(cell / 32.0) + 0.5) / 32.0); k += (kt.r * 65280.0 + kt.g * 255.0) / 65535.0 * uKM; }
   float r = aRad * uSize * k;
   vec4 mv = modelViewMatrix * vec4(position + jig(aExt.z, aRad * uSize), 1.0);
   float rr = r * length(modelViewMatrix[0].xyz);
@@ -323,13 +328,15 @@ void main() {
   gl_PointSize = clamp(px, 1.0, uPtMax);
   vC = ballCol(aCol, aExt, k > 1.0001 ? vec3(${THIN_COL.join(', ')}) : uLodC); vP = mv.xyz; vR = rr * min(1.0, uPtMax / max(px, 1.0));
 }`;
-  const ptsF = near => `${FSHADE}
+  // (sq, window.__crowdsDev.discard false: square sprites, no discard in the program at all, so the card may test and
+  // write depth before shading: a test of early depth rejection, not a look)
+  const ptsF = (near, sq) => `${FSHADE}
 uniform mat4 projectionMatrix;   // (three.js declares it only in the vertex shader)
 varying vec3 vC, vP; varying float vR;
 void main() {
   vec2 c = gl_PointCoord * 2.0 - 1.0; c.y = -c.y;
   float d2 = dot(c, c);
-  if (d2 > 1.0) discard;
+  ${sq ? 'd2 = min(d2, 1.0);' : 'if (d2 > 1.0) discard;'}
   vec3 n = vec3(c, sqrt(1.0 - d2));
   ${near ? 'vec4 clip = projectionMatrix * vec4(vP + n * vR, 1.0); gl_FragDepthEXT = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);' : ''}
   gl_FragColor = vec4(shade(vC, n, d2), uA);
@@ -398,8 +405,9 @@ void main() {
   function slot(pool) {
     const own = { uK: { value: 1 }, uLodC: { value: new THREE.Vector3(...LOD_COL[POOL_LOD[pool]]) }, uBase: { value: 0 } };
     const mesh = pool >= 2, near = pool === 0 && caps().fd;
-    const m = new THREE.ShaderMaterial({ uniforms: Object.assign({}, SU, own), vertexShader: mesh ? meshV : ptsV(near), fragmentShader: mesh ? meshF : ptsF(near),
+    const m = new THREE.ShaderMaterial({ uniforms: Object.assign({}, SU, own), vertexShader: mesh ? meshV : ptsV(near), fragmentShader: mesh ? meshF : ptsF(near, DV.sq),
       extensions: { fragDepth: near } });
+    if (!mesh) PTM.push([m, near]);
     // (see-through only while the set fades, and then writing no depth, as crowd.js's balls)
     Object.defineProperty(m, 'transparent', { configurable: true, get: () => set.uA.value < 0.999, set() {} });
     Object.defineProperty(m, 'depthWrite', { configurable: true, get: () => set.uA.value >= 0.999, set() {} });
@@ -431,7 +439,7 @@ void main() {
       MD.ext = e && typeof e.multiDrawArraysWEBGL === 'function' ? e : null;
       if (!MD.ext && !MD.said) { MD.said = true; console.info('crowds: this browser has no WEBGL_multi_draw: each range of cells is drawn by a call of its own'); }
     }
-    return MD.use ? MD.ext : null;
+    return MD.use && DV.multi ? MD.ext : null;
   }
   const mdDraw = soft('the ranges\' draw', function (r) {
     const u = this.userData;
@@ -444,7 +452,8 @@ void main() {
     const have = MD.pools[pool][ci];
     if (have) return have;
     const own = { uK: { value: 1 }, uLodC: { value: new THREE.Vector3(...LOD_COL[POOL_LOD[pool]]) }, uBase: { value: 0 } }, near = pool === 0 && caps().fd;
-    const m = new THREE.ShaderMaterial({ uniforms: Object.assign({}, SU, own), vertexShader: ptsV(near), fragmentShader: ptsF(near), extensions: { fragDepth: near } });
+    const m = new THREE.ShaderMaterial({ uniforms: Object.assign({}, SU, own), vertexShader: ptsV(near), fragmentShader: ptsF(near, DV.sq), extensions: { fragDepth: near } });
+    PTM.push([m, near]);
     Object.defineProperty(m, 'transparent', { configurable: true, get: () => set.uA.value < 0.999, set() {} });
     Object.defineProperty(m, 'depthWrite', { configurable: true, get: () => set.uA.value >= 0.999, set() {} });
     const o = new THREE.Points(GPU.chunks[ci], m);
@@ -602,6 +611,32 @@ void main() {
     }
   }
   const KMAX = 1 / Math.sqrt(0.02), SQ3 = Math.sqrt(3);
+  // (v242) switches for the headset bench, each isolating one guess about the graphics card's load, read each frame from
+  // window.__crowdsDev (a page script's object; absent, or a bad field: the default; this device only, never in
+  // collab.state()): grid (cells a side, 2 to 10, the crowd built again; 0 automatic, CROWDS.GMAX at most), split (each
+  // range drawn as that many ranges, 1 to 16: the same balls in more ranges), skip (only every k-th range drawn), kmax
+  // (the thinned balls' enlargement at most, 1: none, up to KMAX), depth ('auto'; 'off' every impostor flat, its depth its
+  // front; 'on' every impostor with its true depth), maxpx (the points' size at most, pixels; 0 the card's limit),
+  // discard (false: square sprites and no discard in the program), kt (false: the enlargement texture not read, every
+  // ball at its own size), multi (false: a call a range). window.__crowds.stats().dev says what is in force
+  const DV = { grid: 0, split: 1, skip: 1, kmax: KMAX, depth: 'auto', maxpx: 0, sq: false, kt: true, multi: true, from: 'default' };
+  const PTM = [];   // (the impostors' materials and whether each is the true-depth one: their programs made again for discard)
+  function readDev() {
+    let w = null;
+    try { w = typeof window !== 'undefined' && window.__crowdsDev && typeof window.__crowdsDev === 'object' ? window.__crowdsDev : null; } catch (e) { w = null; }
+    const g = w || {}, num = (v, lo, hi, d) => { const n = typeof v === 'string' && v !== '' ? +v : v; return typeof n === 'number' && isFinite(n) ? clamp(n, lo, hi) : d; };
+    DV.grid = Math.round(num(g.grid, 0, 10, 0)); if (DV.grid < 2) DV.grid = 0;
+    DV.split = Math.round(num(g.split, 1, 16, 1)); DV.skip = Math.round(num(g.skip, 1, 64, 1));
+    DV.kmax = num(g.kmax, 1, KMAX, KMAX);
+    DV.depth = g.depth === 'off' || g.depth === 'on' ? g.depth : 'auto';
+    DV.maxpx = num(g.maxpx, 0, 4096, 0); if (DV.maxpx > 0 && DV.maxpx < 1) DV.maxpx = 1;
+    DV.kt = g.kt !== false; DV.multi = g.multi !== false; DV.from = w ? 'window.__crowdsDev' : 'default';
+    const sq = g.discard === false;
+    if (sq !== DV.sq) { DV.sq = sq; for (const [m, nr] of PTM) { m.fragmentShader = ptsF(nr, sq); m.needsUpdate = true; } }
+    SU.uKTon.value = DV.kt ? 1 : 0;
+  }
+  // an impostor cell's way: true depth (0) or flat (1), as Automatic chose it (near) or as DV.depth forces it
+  const lpt = nearOne => (DV.depth === 'on' ? 0 : DV.depth === 'off' ? 1 : nearOne ? 0 : 1);
   // hidden cells, how sure (crowds_sure, a step): [share of the threshold, eroded]. 0 is the rule sets/cull.js proves for a
   // random crowd; bolder steps lower the depth a cell must lie behind and then count each cell's own balls, not its
   // thinnest neighbour's (no longer a lower bound: holes may show)
@@ -625,12 +660,17 @@ void main() {
   // 2.2 times a hundred thousand's in the same view, as the Quest's 58 % to 97 % from outside). wd: how much a true-depth
   // impostor's pixel costs against a flat one's (it writes gl_FragDepth: no early depth rejection, and the depth worked
   // out in each pixel), a guess. All to be swept on the device (api().budget, below)
-  const BUDGET = { pts: 250000, tris: 4000000, page: 3, px: 6, wd: 2 };
+  // (v242) px 0: no pixel budget unless one is set (window.__crowdsBudget.px, api().budget): on the Quest the card's
+  // load followed neither the estimate (a million balls from outside: 1.04 screens at 97 %; a hundred thousand from near:
+  // 6 screens at 79 %) nor the points, and from inside it thinned the default scene to 27,000 balls where 148,000 had held
+  // 120 Hz. When set, it binds only as far as thinning can still lower the estimate (cells nearer than a screen's worth
+  // of balls are not thinned away for nothing), and a ball's pixels count the 2 x 2 blocks a card shades in
+  const BUDGET = { pts: 250000, tris: 4000000, page: 3, px: 0, wd: 2 };
   // the budgets in force this frame: window.__crowdsBudget's when it is there ({ pts, px, tris }, each a number, checked
   // and clamped), else api().budget's, else BUDGET's (a developer's knob to sweep on the device: no rebuild, nothing in
   // collab.state())
   const BO = { pts: 0, px: 0, tris: 0 }, BIN = { pts: 0, px: 0, tris: 0, from: 'default' };
-  const BLIM = { pts: [1000, 1e8], px: [0.05, 100], tris: [1e4, 1e9] };
+  const BLIM = { pts: [1000, 1e8], px: [0.05, 1000], tris: [1e4, 1e9] };
   const bNum = (v, k) => { const n = typeof v === 'string' ? +v : v; return typeof n === 'number' && isFinite(n) && n > 0 ? clamp(n, BLIM[k][0], BLIM[k][1]) : 0; };
   function budgetNow() {
     let w = null;
@@ -662,11 +702,13 @@ void main() {
       if (FORCE.lod !== null) L = FORCE.lod;
       else if (lod) {
         f = px < th ? Math.max(0.02, px * px / th2) : 1;
-        L = mesh ? (pxm >= 30 * F ? 0 : pxm >= 6 * F ? 1 : 2) : (px >= 4 * F * Q ? 0 : 1);
-      }
-      const kept = f * m, k = f < 1 ? Math.pow(f, -0.5 * g) : 1, r = mesh ? k * pxm : Math.min(k * pxm, hp);
+        L = mesh ? (pxm >= 30 * F ? 0 : pxm >= 6 * F ? 1 : 2) : lpt(px >= 4 * F * Q);
+      } else if (!mesh) L = lpt(true);
+      const kept = f * m, k = f < 1 ? Math.min(DV.kmax, Math.pow(f, -0.5 * g)) : 1, r = mesh ? k * pxm : Math.min(k * pxm, hp);
       n += mesh ? kept * MESH[L].tris : kept;
-      let A = kept * Math.PI * r * r;
+      // (a point's pixels: its disc, and half a pixel round it for the 2 x 2 blocks a card shades in: a ball 2.5 pixels
+      // across costs about three times its disc)
+      let A = kept * Math.PI * (mesh ? r * r : (r + 0.5) * (r + 0.5));
       if (A > eyePx) A = eyePx;
       a += !mesh && L === 0 && fd ? wd * A : A;
     }
@@ -691,7 +733,7 @@ void main() {
   function cull(o, dt) {
     const R = GPU.R;
     if (!R || GPU.mode < 0) return;
-    const t0 = performance.now(), NC = R.NC, G = R.G, mesh = GPU.mode === 1, cap = caps();
+    const t0 = performance.now(), NC = R.NC, G = R.G, mesh = GPU.mode === 1, cap = caps(), ptNow = DV.maxpx ? Math.min(cap.pt, DV.maxpx) : cap.pt;
     if (!CU.cell || CU.cell.length !== NC) Object.assign(CU, { px: new Float32Array(NC), pxm: new Float32Array(NC), cell: new Uint8Array(NC), lod: new Uint8Array(NC), thin: new Uint32Array(NC), dist: new Float32Array(NC), op: new Float32Array(NC), rBeg: new Int32Array(NC), rEnd: new Int32Array(NC), ord: [], tau: [] });
     // the eyes: now, or held
     let nE = eyesNow(), E = EYE;
@@ -788,7 +830,7 @@ void main() {
     let F = o.fall, Q = 1;
     const BN = budgetNow(), xr = nE > 0 && E[0].xr, eyes = Math.max(1, nE), mul = xr ? 1 : BUDGET.page, pxAll = screenPx(), eyePx = pxAll / (xr ? eyes : 1);
     const B = (mesh ? BN.tris : BN.pts) * mul / eyes, PB = BN.px * pxAll * mul / eyes, fdOn = cap.fd;
-    const cost = (f, q) => costs(f, q, R, mesh, o.lod, eyePx, cap.pt, fdOn);
+    const cost = (f, q) => costs(f, q, R, mesh, o.lod, eyePx, ptNow, fdOn);
     ST.auto = 0; ST.autoQ = 0; ST.budget = 0; ST.pxBudget = 0;
     if (!F) {
       F = 1;
@@ -798,11 +840,15 @@ void main() {
         else for (let it = 0; it < 14; it++) { const m = (lo + hi) / 2; if (cost(2 ** m, 1).pts > B) lo = m; else hi = m; }
         F = 2 ** hi;
       }
-      if (o.lod && FORCE.lod === null && cost(F, 1).px > PB) {
-        let lo = 0, hi = 8;   // (log2 Q: 1 to 256)
-        if (cost(F, 2 ** hi).px > PB) lo = hi;
-        else for (let it = 0; it < 12; it++) { const m = (lo + hi) / 2; if (cost(F, 2 ** m).px > PB) lo = m; else hi = m; }
-        Q = 2 ** hi;
+      // (v242) only as far as thinning still lowers the estimate: the target is the budget or a tenth more than the least
+      // estimate at Q = 256, whichever is more (before, a budget out of reach sent Q to 256 and thinned for nothing)
+      if (PB > 0 && o.lod && FORCE.lod === null && cost(F, 1).px > PB) {
+        const tgt = Math.max(PB, 1.1 * cost(F, 256).px);
+        if (cost(F, 1).px > tgt) {
+          let lo = 0, hi = 8;   // (log2 Q: 1 to 256)
+          for (let it = 0; it < 12; it++) { const m = (lo + hi) / 2; if (cost(F, 2 ** m).px > tgt) lo = m; else hi = m; }
+          Q = 2 ** hi;
+        }
       }
       ST.auto = F; ST.autoQ = Q; ST.budget = Math.round(B * eyes); ST.pxBudget = Math.round(PB * eyes);
     }
@@ -814,10 +860,10 @@ void main() {
     for (let c = 0; c < NC; c++) {
       if (CU.cell[c] !== 1) continue;
       const px = CU.px[c], pxm = CU.pxm[c];
-      let L = mesh ? 1 : 0, f = 1;
+      let L = mesh ? 1 : lpt(true), f = 1;
       if (o.lod) {
         const th = 1.5 * F * Q;
-        L = mesh ? (pxm >= 30 * F ? 0 : pxm >= 6 * F ? 1 : 2) : (px >= 4 * F * Q ? 0 : 1);
+        L = mesh ? (pxm >= 30 * F ? 0 : pxm >= 6 * F ? 1 : 2) : lpt(px >= 4 * F * Q);
         if (px < th) f = Math.max(0.02, (px / th) * (px / th));
       }
       if (FORCE.lod !== null) { L = FORCE.lod; f = 1; }
@@ -850,25 +896,34 @@ void main() {
           if (rb && rb.full && rb.lod === CU.lod[c]) { rb.first = c; rb.s = R.start[c]; rb.n += R.count[c]; rBeg[c] = b; rBeg[c + 1] = 0; continue; }
         }
         if (nr >= B) break;
-        cur = runAt(nr++, R.start[c], CU.thin[c], CU.lod[c], c, c, full, Math.pow(R.count[c] / CU.thin[c], G2));
+        cur = runAt(nr++, R.start[c], CU.thin[c], CU.lod[c], c, c, full, Math.min(DV.kmax, Math.pow(R.count[c] / CU.thin[c], G2)));
         if (join) { rBeg[c] = nr; rEnd[c] = nr; }
       }
     }
     let capped = 0, extra = 0;
     if (q < ord.length) {
-      // the far cells: marked 2, at the coarsest detail and whole
+      // the far cells: the whole ones marked 2, at the coarsest detail. (v242) A thinned one keeps its thinning, a range
+      // of its own (marked 3): before, every far cell was drawn whole to be merged, and a cap of 200, 50 or 20 drew 1.8
+      // to 2 million balls where 250,000 had been drawn without it (the Quest at 80 to 87 frames a second)
       const Lc = mesh ? 2 : 1, n0 = nr;
-      let lo = NC, hi = -1, a = -1, last = -1;
-      for (let j = q; j < ord.length; j++) { const c = ord[j]; CU.cell[c] = 2; CU.lod[c] = Lc; CU.thin[c] = R.count[c]; if (c < lo) lo = c; if (c > hi) hi = c; }
-      capped = ord.length - q;
-      // ranges from a far cell to a far cell, broken only by a cell kept near; one range over them all if too many
+      let lo = NC, hi = -1, a = -1, last = -1, thinIn = false;
+      for (let j = q; j < ord.length; j++) {
+        const c = ord[j];
+        if (CU.thin[c] < R.count[c]) { CU.cell[c] = 3; continue; }
+        CU.cell[c] = 2; CU.lod[c] = Lc; capped++;
+        if (c < lo) lo = c; if (c > hi) hi = c;
+      }
+      // ranges from a far cell to a far cell, broken only by a cell kept near or a thinned one; one range over them all if
+      // too many (and none of them thinned)
       for (let c = lo; c <= hi + 1; c++) {
         const v = c <= hi ? CU.cell[c] : 1;
-        if (v === 2) { if (a < 0) a = c; last = c; } else if (v === 1 && a >= 0) { runAt(nr++, R.start[a], R.start[last + 1] - R.start[a], Lc, a, last, true, 1); a = -1; }
+        if (v === 3) thinIn = true;
+        if (v === 2) { if (a < 0) a = c; last = c; } else if ((v === 1 || v === 3) && a >= 0) { runAt(nr++, R.start[a], R.start[last + 1] - R.start[a], Lc, a, last, true, 1); a = -1; }
       }
-      if (nr - n0 > Math.max(1, o.cap - n0)) { nr = n0; runAt(nr++, R.start[lo], R.start[hi + 1] - R.start[lo], Lc, lo, hi, true, 1); }
+      if (!thinIn && hi >= 0 && nr - n0 > Math.max(1, o.cap - n0)) { nr = n0; runAt(nr++, R.start[lo], R.start[hi + 1] - R.start[lo], Lc, lo, hi, true, 1); }
       for (let j = n0; j < nr; j++) extra += runs[j].last - runs[j].first + 1;
       extra -= capped;
+      for (let j = q; j < ord.length; j++) { const c = ord[j]; if (CU.cell[c] === 3) runAt(nr++, R.start[c], CU.thin[c], CU.lod[c], c, c, false, Math.min(DV.kmax, Math.pow(R.count[c] / CU.thin[c], G2))); }
     }
     // the slots: each pool's first ones take the runs (an impostor run split where the pieces of the buffers meet), the
     // rest are hidden. Front to back is the slots' renderOrder; while the set fades (see-through) back to front.
@@ -876,7 +931,7 @@ void main() {
     // in this order, back to front while fading), each cell's enlargement in uKT; an object's renderOrder is its first
     // range's place in the order
     used.fill(0);
-    let drawn = 0, tris = 0, thinOut = 0, draws = 0, ranges = 0;
+    let drawn = 0, tris = 0, thinOut = 0, draws = 0, ranges = 0, sent = 0, subPts = 0;
     const perLod = ST.perLod;
     perLod[0] = perLod[1] = perLod[2] = 0;
     if (!mesh) {
@@ -899,7 +954,12 @@ void main() {
           const ob = mdObj(pool, ci);
           if (ob.geometry !== GPU.chunks[ci]) ob.geometry = GPU.chunks[ci];
           if (!ob.visible) { ob.visible = true; ob.renderOrder = o.order ? (fading ? 1e6 - ranges : ranges) : 0; }
-          mdAdd(ob, s - ci * CH, m);
+          // (DV.skip: only every k-th range; DV.split: each range as that many, the same balls)
+          if (DV.skip <= 1 || ranges % DV.skip === 0) {
+            const sp = DV.split > 1 && m >= DV.split ? DV.split : 1, pc = Math.ceil(m / sp);
+            for (let b = 0; b < m; b += pc) { mdAdd(ob, s - ci * CH + b, Math.min(pc, m - b)); sent++; }
+            subPts += m;
+          }
           s += m; n -= m; ranges++;
           continue;
         }
@@ -915,24 +975,41 @@ void main() {
       drawn += ru.n; perLod[POOL_LOD[pool]] += ru.n;
       if (mesh) tris += ru.n * MESH[ru.lod].tris;
     }
+    // (v242, for the bench) what is really sent, both eyes, and the points' sizes worked out on the CPU at each drawn
+    // cell's middle, and the cells by kind
+    if (!mesh) {
+      const e2 = Math.max(1, nE);
+      let wSum = 0, sSum = 0, sMax = 0, cD = 0, cF = 0, cT = 0;
+      for (let i = 0; i < nr; i++) {
+        const ru = runs[i];
+        for (let c = ru.first; c <= ru.last; c++) {
+          if (!CU.cell[c]) continue;
+          const kept = ru.full ? R.count[c] : CU.thin[c], k = ru.full || !DV.kt ? 1 : ru.k, sz2 = clamp(2 * k * CU.pxm[c], 1, ptNow);
+          wSum += kept; sSum += kept * sz2; if (sz2 > sMax) sMax = sz2;
+          if (!ru.full) cT++; else if (ru.lod === 0 && cap.fd) cD++; else cF++;
+        }
+      }
+      ST.verts = subPts * e2; ST.rangesSent = sent * e2; ST.ptMean = wSum ? sSum / wSum : 0; ST.ptBig = sMax;
+      ST.cellKinds = { trueDepth: cD, flat: cF, thinned: cT };
+    } else { ST.verts = 0; ST.rangesSent = 0; ST.ptMean = 0; ST.ptBig = 0; ST.cellKinds = null; }
     // (impostors: a call an object, or a call a range without the extension)
     if (!mesh) { const ext = mdExt(); for (const P of MD.pools) for (const ob of P) if (ob && ob.visible) draws += ext ? 1 : ob.userData.n; }
     for (let p = 0; p < 5; p++) { const P = GPU.pools[p]; for (let j = used[p]; j < P.length; j++) P[j].visible = false; }
     if (mesh) for (const P of MD.pools) for (const ob of P) if (ob) ob.visible = false;
     for (let q = 0; q < ord.length; q++) thinOut += R.count[ord[q]] - CU.thin[ord[q]];
-    for (let c = 0; c < NC; c++) if (CU.cell[c] === 2) CU.cell[c] = 1;
+    for (let c = 0; c < NC; c++) if (CU.cell[c] >= 2) CU.cell[c] = 1;
     // the very near balls (impostors): a point stops at the card's limit (ptMax pixels across), so every ball nearer an
     // eye than a point that big could be is left out of the points by their shader and drawn here as a mesh instead:
     // nearer than kc times its radius, kc = 2 * p11 * half / ptMax (where it fills ptMax straight ahead) times f, for a
     // ball off to the side, whose point is sized by its depth alone (f = 1 / cos of the frustum's widest corner, from
     // each eye's projection: about 1.3 on a page, 2 in a headset)
     let nearN = 0;
-    SU.uPtMax.value = cap.pt;
+    SU.uPtMax.value = ptNow;
     if (!mesh && nE && cap.inst) {
       let kc = 0;
       for (let i = 0; i < nE; i++) {
         const pe = E[i].p.elements, tx = (1 + Math.abs(pe[8])) / pe[0], ty = (1 + Math.abs(pe[9])) / pe[5];
-        kc = Math.max(kc, 2 * pe[5] * half / cap.pt * Math.sqrt(1 + tx * tx + ty * ty));
+        kc = Math.max(kc, 2 * pe[5] * half / ptNow * Math.sqrt(1 + tx * tx + ty * ty));
       }
       const k2 = kc * kc, ea = E[0].pos, eb = E[nE > 1 ? 1 : 0].pos;
       SU.uEyeA.value.set(ea[0], ea[1], ea[2]); SU.uEyeB.value.set(eb[0], eb[1], eb[2]); SU.uCapK2.value = k2;
@@ -946,7 +1023,7 @@ void main() {
     CU.ready = true;
     ST.ranges = ranges; ST.multi = mesh ? null : !!mdExt();
     ST.cellsDrawn = ord.length; ST.drawn = drawn; ST.draws = draws + (nearN ? 1 : 0); ST.tris = tris + nearN * MESH[0].tris; ST.out = out; ST.hidden = hidden; ST.thinOut = thinOut; ST.small = small; ST.capped = capped; ST.extra = extra;
-    ST.eyes = nE; ST.near = nearN; ST.ptMax = cap.pt; ST.ptDev = cap.dev; ST.nearOff = !mesh && !cap.inst; ST.tau = TAU; ST.fading = fading;
+    ST.eyes = nE; ST.near = nearN; ST.ptMax = ptNow; ST.ptDev = cap.dev; ST.nearOff = !mesh && !cap.inst; ST.tau = TAU; ST.fading = fading;
     const ms = performance.now() - t0;
     CT.sum += ms; CT.n++; if (ms > CT.max) CT.max = ms;
     ST.cullMs = ST.cullMs * 0.9 + ms * 0.1;
@@ -972,7 +1049,7 @@ void main() {
   }
 
   // ------------------------------------------------------------ the set: what to build, and each frame
-  const BUILD = { it: null, n: -1, what: -1, t0: 0 };
+  const BUILD = { it: null, n: -1, what: -1, g: 0, t0: 0 };
   const N_OPT = [1000, 10000, 30000, 100000, 300000, 1000000], fmtK = v => (v >= 1e6 ? v / 1e6 + 'M' : v >= 1000 ? v / 1000 + 'k' : String(v));
   const near = x => { let b = N_OPT[0]; for (const v of N_OPT) if (Math.abs(v - x) < Math.abs(b - x)) b = v; return b; };
   let statT = 0, freezeT = null;
@@ -998,10 +1075,11 @@ void main() {
     params: { crowds_a: 1, crowds_n: 100000, crowds_size: 1, crowds_draw: 0, crowds_what: 1, crowds_shade: 0, crowds_ao: 1, crowds_col: 0,
       crowds_grid: 1, crowds_lod: 1, crowds_order: 1, crowds_hide: 1, crowds_fall: 0, crowds_minpx: 0, crowds_sure: 0, crowds_cap: 0 },
     update(S, t, dt) {
-      const n = near(S.crowds_n), what = S.crowds_what >= 0.5 ? 1 : 0, mode = S.crowds_draw >= 0.5 && isGL2() ? 1 : 0;
+      readDev();
+      const n = near(S.crowds_n), what = S.crowds_what >= 0.5 ? 1 : 0, mode = S.crowds_draw >= 0.5 && isGL2() ? 1 : 0, gk = DV.grid;
       // a new crowd is built in slices (the frame's build budget, buildMs); the old one is drawn until it is done and
       // sent to the card
-      if (n !== BUILD.n || what !== BUILD.what) { BUILD.n = n; BUILD.what = what; BUILD.it = CROWDS.build(K, n, what, 11 + n + 7 * what); BUILD.t0 = performance.now(); }
+      if (n !== BUILD.n || what !== BUILD.what || gk !== BUILD.g) { BUILD.n = n; BUILD.what = what; BUILD.g = gk; BUILD.it = CROWDS.build(K, n, what, 11 + n + 7 * what, gk); BUILD.t0 = performance.now(); }
       if (BUILD.it) {
         const t0 = performance.now(), ms = buildMs(dt);
         let r;
@@ -1034,7 +1112,7 @@ void main() {
     // what is built and drawn now (the panes' read-out): counts, the last frame's draw calls, and the frame times
     stats: () => {
       const ft = FT.ring.length ? FT.ring : [0], mean = FT.sum / ft.length, worst = Math.max(...ft), I = ST.info || {};
-      return Object.assign({}, ST, { fps: mean > 0 ? 1 / mean : 0, ms: ST.ms, mean: mean * 1000, worst: worst * 1000, calls: I.calls || 0, pts: I.points || 0, triAll: I.triangles || 0 });
+      return Object.assign({}, ST, { dev: Object.assign({}, DV), gmax: CROWDS.GMAX, fps: mean > 0 ? 1 / mean : 0, ms: ST.ms, mean: mean * 1000, worst: worst * 1000, calls: I.calls || 0, pts: I.points || 0, triAll: I.triangles || 0 });
     },
     api: () => ({
       // Hold the culling: the eyes it judges from stay where they are now (walk out and see what is drawn); per device
