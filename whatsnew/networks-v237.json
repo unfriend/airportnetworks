@@ -1,0 +1,26 @@
+{
+  "version": "networks-v237",
+  "date": "2026-11-29",
+  "new": [
+    "The Join a room? message is gone. A headset standing in another room's place no longer says so again and again. You can still join that room from the menu's Debug tab.",
+    "In developer mode a run log now records by itself from the start, on a page and in a headset, as a performance run does: frame times every second, what happened, and now also errors and warnings. The Debug tab's Record a run turns it off for this device, and on again.",
+    "The relay keeps only the newest 60 of these automatic run logs, none older than 14 days. Runs you record by hand and performance runs are never removed.",
+    "Protein crowds: four new settings on the Culling tab say how hard detail and culling work: Detail falls off, How sure, Smallest ball drawn and Draws a frame. At their first options the picture is as before, but with fewer draws, since whole cells in a row are now drawn together.",
+    "Headset panels repaint less: a text fade paints only the lines that move, the foot panel's clock sends only its own strip, and the robots' live numbers only their rows.",
+    "The pointer's label changes its words at most ten times a second, which saves frames while you sweep the ray across a scene.",
+    "Invisible threads draws fewer threads and lighter cell skins, for a steadier frame rate in a headset. The label and the panel still give the whole count."
+  ],
+  "test": [
+    "In a headset, stand in a place calibrated for another room: no Join a room? message should come. The Debug tab should still offer Join with that room's code.",
+    "With developer mode on, open any story: the Debug tab should say Record a run: by itself. Turn it off and reload: it should stay off. Then list the logs with the notes tool: the run should be marked auto.",
+    "Start a performance run while a run records by itself: the performance run should get its own log, and the automatic one should start again after it.",
+    "In Protein crowds, explore mode, try each new Culling setting: the first options should look as before; the harder steps thin or leave out far cells.",
+    "Sweep the ray over a busy story such as Back into the cell: the label should still follow, and the frame rate should hold."
+  ],
+  "untested": [
+    "Recording by itself in a headset: what it costs a frame there, and whether a headset going to sleep sends its last part (on a page it costs about 9 microseconds a frame).",
+    "Protein crowds' new settings on a Quest 3: frame rate, how the harder steps and their holes look, and the panel's new rows by controller.",
+    "The lighter panel repaints and the pointer label's pace, measured on the Quest 3 before this release but not in it.",
+    "Every synthetic voice is unheard."
+  ]
+}
