@@ -1,23 +1,25 @@
 {
-  "version": "networks-v235",
-  "date": "2026-11-28",
+  "version": "networks-v236",
+  "date": "2026-11-29",
   "new": [
-    "Pointing at things in a headset is smoother. The label at the end of your ray is now kept and redrawn in place, instead of being made again each time you point at something new.",
-    "All labels in a headset are now drawn in a way the headset can take up without stalling, so a frame is no longer lost when one changes.",
-    "In Protein crowds the big panel's live figures are redrawn once a second instead of about sixteen times, which stops dropped frames in explore mode.",
-    "The studio spends less time each frame in a headset: it no longer works out the place of hidden editing looks and grey boxes, and skips one walk through the scene when nothing has moved."
+    "Invisible threads: the first seconds of explore mode, and each change of shape, no longer stutter in a headset. Finding the point under your ray no longer works out every point's place on every frame while the cloud is still moving.",
+    "Stories that keep the scene clear of your head now do their measuring while they load, behind the loading card, instead of in their first seconds on show.",
+    "Every story's headset panel now checks for changes at most about sixteen times a second, also when nothing has changed, which saves a little time on every frame.",
+    "Protein crowds: once a second only the live figures are redrawn and sent to the headset panel, not the whole panel, so that frame is no longer dropped.",
+    "Back into the cell: rebuilding the network in explore mode takes smaller slices of each headset frame.",
+    "The studio no longer works out the places of things hidden inside hidden items, or of the hidden move-turn-size arrows, on every frame."
   ],
   "test": [
-    "In a headset, open the CDK5 or Back into the cell story, go to explore mode and sweep the ray over many proteins: the label should follow at once, with the right words, and never show old or cut-off words.",
-    "Point at a long name and then a short one, and back: the label should fit its words each time.",
-    "In Protein crowds, explore mode: the panel's frame rate and culling figures should still change, about once a second.",
-    "In the studio, open the bliss example, then turn editing on: the editing looks (names, corners, rings) should appear in the right places at once.",
-    "In the studio, move with the sticks, recentre and grab things: pointing should still find what is under the ray."
+    "In a headset, open Invisible threads, go to explore mode and point at the substances at once: it should be smooth, and the label should find the point under the ray. Switch the shape between shelves and network and point again.",
+    "Open Invisible threads, Rare muscle diseases or Disease endotypes in a headset and come close to the scene: it should still stop short of your head.",
+    "Hover over a headset panel's buttons in any story: the highlight should still follow the ray without a noticeable delay.",
+    "In Protein crowds, explore mode, in a headset: the frame rate and culling figures should still change about once a second, both tabs, and nothing else on the panel should flicker.",
+    "In the studio, open the bliss example: models, sounds and cubes should appear in their places; turn editing on and select an item: the arrows should sit on it at once, and things shown again after being hidden should appear in the right place."
   ],
   "untested": [
-    "How smooth it is on a real headset: the gains were measured on the Quest with the fixes patched in by hand, not with this release.",
-    "How the redrawn ray label looks on the headset.",
-    "The studio's hidden looks when editing starts again, on the headset.",
+    "How smooth it is on a real headset: the causes were measured on the Quest, but this release itself is not measured there yet.",
+    "Keeping clear of your head in a headset with the measuring done at load.",
+    "The studio's items and arrows on the headset.",
     "Every synthetic voice is unheard."
   ]
 }
