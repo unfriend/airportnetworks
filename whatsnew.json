@@ -1,20 +1,21 @@
 {
-  "version": "networks-v241",
+  "version": "networks-v242",
   "date": "2026-11-29",
   "new": [
-    "The headset bench can now measure the studio while editing. A new plan, studio-edit, opens the Bliss XP room, turns editing on and measures it.",
-    "A pretend hand does what a person editing does: it presses Edit and Undo on the panel, points at the items, selects them, carries one with the grip and sizes it with the stick.",
-    "Each stretch is measured with the same figures as the stories, and the room is measured as viewed before and after.",
-    "While a bench job runs, the studio saves nothing: not to the relay and not on the headset. What the job moved is put back with Undo.",
-    "The every-story plan now also measures the Bliss XP room with editing on, standing and while an object is carried."
+    "The studio does less work every frame while you edit. The sounds' speakers, their floor rings and the empties' dots are now drawn together, a few draws in place of about fifty an eye in the Bliss XP room.",
+    "Carrying something with the grip no longer redraws the whole Item card ten times a second, and no longer works out the whole scene's places three times a frame.",
+    "Parts of every object that never move by themselves are no longer worked out again every frame, while viewing as well as editing.",
+    "In developer mode the studio can now say where each frame's time goes, section by section, with counts. The headset bench can read it from a script step.",
+    "Protein crowds: at a million balls the grid is at most 6 a side, and the pixel budget is off again unless turned on."
   ],
   "test": [
-    "With the headset in bench mode, run node tools/bench/bench.mjs run studio-edit and look at the measured table and the pictures.",
-    "Afterwards, open the Bliss XP room by hand: it should be as it was, with editing off and no unsaved changes offered."
+    "Run the studio-edit plan on the headset bench again and compare it with the last run: editing should cost fewer draw calls and less script, and carrying should miss fewer frames.",
+    "In the Bliss XP room, edit as usual: select, carry and size things, and check the speakers, rings, corner balls and labels look as before, and that the Item card catches up when you let go.",
+    "Protein crowds at a million balls in the headset: it should load and stay smooth."
   ],
   "untested": [
-    "Every frame time of the editing plan on a real Quest 3.",
-    "Whether the pretend hand reaches the same items there, and how Quest Browser passes on the grip and the stick.",
-    "Sizing with both grips, which needs a second pretend hand, is not measured."
+    "Every frame time on a real Quest 3: the changes were checked on a pretend headset only.",
+    "How the profile's sections read on the Quest, and its own small cost while it is on.",
+    "Whether the speakers and rings drawn together look exactly the same in the headset."
   ]
 }

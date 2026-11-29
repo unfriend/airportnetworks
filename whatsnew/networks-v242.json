@@ -1,0 +1,21 @@
+{
+  "version": "networks-v242",
+  "date": "2026-11-29",
+  "new": [
+    "The studio does less work every frame while you edit. The sounds' speakers, their floor rings and the empties' dots are now drawn together, a few draws in place of about fifty an eye in the Bliss XP room.",
+    "Carrying something with the grip no longer redraws the whole Item card ten times a second, and no longer works out the whole scene's places three times a frame.",
+    "Parts of every object that never move by themselves are no longer worked out again every frame, while viewing as well as editing.",
+    "In developer mode the studio can now say where each frame's time goes, section by section, with counts. The headset bench can read it from a script step.",
+    "Protein crowds: at a million balls the grid is at most 6 a side, and the pixel budget is off again unless turned on."
+  ],
+  "test": [
+    "Run the studio-edit plan on the headset bench again and compare it with the last run: editing should cost fewer draw calls and less script, and carrying should miss fewer frames.",
+    "In the Bliss XP room, edit as usual: select, carry and size things, and check the speakers, rings, corner balls and labels look as before, and that the Item card catches up when you let go.",
+    "Protein crowds at a million balls in the headset: it should load and stay smooth."
+  ],
+  "untested": [
+    "Every frame time on a real Quest 3: the changes were checked on a pretend headset only.",
+    "How the profile's sections read on the Quest, and its own small cost while it is on.",
+    "Whether the speakers and rings drawn together look exactly the same in the headset."
+  ]
+}
