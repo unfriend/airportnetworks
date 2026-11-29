@@ -126,6 +126,8 @@ XDATA.hazard(i)                  0..1 (NORMAN), -1 none
 XDATA.ngenes, nppi, maxdeg, deg  genes; of them in the interactome; their best connected one's degree; links in the network
 XDATA.near, XDATA.close          diseases significantly close (FDR); of them z < -5
 XDATA.links, XDATA.lw            the drawn links (pairs of node indices, strongest first) and their weights 0..1
+XDATA.nDrawn                     how many of them the cloud draws (22,500 since v237: each substance's strongest, the
+                                 pair's, then the strongest; sets/cloud.js picks them, the panels give this number)
 XDATA.find(q, n)                 substances whose label (or full name) holds q, best studied first
 XDATA.countries                  [{ name, lat, lon, air [i], water [i], risk [nChem, nDis, avgMaxDeg, share] | null, pa, pw }]
 XDATA.load(name, pkgUrl)         a promise of 'targets', 'ppi', 'diseases' or 'names' (fetched once)
@@ -443,10 +445,10 @@ whole); `tools/collab.mjs` `STORIES` an entry; `NOTICE.md` the deposit's licence
 
 ## 11. After the review (25 November 2026)
 
-- Panels and panes take every number from the data (`meta.drawn`, `meta.ppi.drawn`, `meta.dis.zClose`,
+- Panels and panes take every number from the data (`XDATA.nDrawn`, `meta.ppi.drawn`, `meta.dis.zClose`,
   `meta.levels.bigMin`, `meta.cited.pubmed`, `meta.cited.eprtr`); the panels say "in this map" or "here" for the
   statistics on the substances' network and the interactome, and what is ours or a sample: "on our shelves", "our
-  arrangement", "drawn together here", "A sample", "N threads drawn", "the 45,000 strongest drawn", "by chance you would
+  arrangement", "drawn together here", "A sample", "N threads drawn", "the 22,500 strongest drawn", "by chance you would
   expect about 3".
 - Chapter reach ends with chapter threads' pair lit (diethylstilbestrol and zearalenone: both touch CASP3 in the data,
   `PAIR_NAMES` in `sets/pair.js`); in chapter threads each has a plain tag ("a synthetic hormone, once a medicine", "a

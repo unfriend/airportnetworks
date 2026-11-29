@@ -1,10 +1,11 @@
 // The model cell of Back into the cell (its skins cut at build time from packages/ppicell/src/sets/cell.js by
-// src/c-cut.mjs: EXPO_CELL, unchanged) with the interactome's 18,815 proteins where that story puts them (XDATA.ppi.cell:
-// 9,790 in one of its 13 places; 3,400 it has without a place stand where it puts them, outside; 5,625 it does not have
-// stand on a shell of their own just outside the membrane: "place not known"). One substance, outside, and a thread from
-// it to every protein of a gene it disturbs, growing in waves (the most studied genes first); threads from many
-// substances at once, faint; then one gene's protein (CASP3) with threads back out to its substances on a shell round the
-// cell. The data says that a substance changed a gene, not which way: one colour for every thread.
+// src/c-cut.mjs: EXPO_CELL, unchanged, built with coarser spheres: halfSpheres) with the interactome's 18,815 proteins
+// where that story puts them (XDATA.ppi.cell: 9,790 in one of its 13 places; 3,400 it has without a place stand where
+// it puts them, outside; 5,625 it does not have stand on a shell of their own just outside the membrane: "place not
+// known"). One substance, outside, and a thread from it to every protein of a gene it disturbs, growing in waves (the
+// most studied genes first); threads from many substances at once, faint; then one gene's protein (CASP3) with threads
+// back out to its substances on a shell round the cell. The data says that a substance changed a gene, not which way:
+// one colour for every thread.
 // Draws: the skins (the cut's own meshes, 8 draws), the proteins (1 Points), the substance (1 Points), its threads (1
 // LineSegments), the many substances (1 Points, 1 LineSegments), the gene's substances (1 Points, 1 LineSegments).
 // Params (src/SPEC.md, "The sets"; the story keys them in engine/e3c_world.js):
@@ -25,7 +26,7 @@ SETS.cell = function (K) {
   const perp = d => v3.norm(Math.abs(d[0]) < 0.9 ? v3.cross(d, [1, 0, 0]) : v3.cross(d, [0, 1, 0]));
   // the cell's skins, as Back into the cell draws them
   // (built in the load's prep, a step of its own, against a stand-in set: its materials take this set's fade here)
-  const CUT = CELL_PRE.cut || EXPO_CELL(K, THREE, clamp, v3, set, mul, perp);
+  const CUT = CELL_PRE.cut || EXPO_CELL(K, halfSpheres(THREE), clamp, v3, set, mul, perp);
   if (CELL_PRE.cut) { for (const m of CUT.shellMats) { m.uniforms.uA = set.uA; set.mats.push(m); } set.group.add(CUT.shells); CELL_PRE.cut = null; }
   const Q = XDATA.ppi, n = Q.N, CP = Q.cell || new Float32Array(3);
   const hsh = (a, b) => { let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; };
@@ -240,6 +241,14 @@ SETS.cell = function (K) {
     }),
   });
 };
+// the THREE the skins are cut with (v237): its spheres with half the segments each way (108,096 triangles become
+// 26,448), as Back into the cell's full skins put a Quest 3 just over its frame budget in this story's cell (their
+// triangles, not their pixels: the cell is small here); Back into the cell's own code stays unchanged
+function halfSpheres(T) {
+  const H = Object.create(T);
+  H.SphereGeometry = function (r, w, h, ...a) { return new T.SphereGeometry(r, Math.max(8, Math.round(w / 2)), Math.max(6, Math.round(h / 2)), ...a); };
+  return H;
+}
 // the load's prep, a slice a step: the files, then the skins (Back into the cell's own code, the longest part), then
 // CASP3's substances (a scan of every substance's genes)
 const CELL_PRE = { stage: 0 };
@@ -251,7 +260,7 @@ SETS.cell.prep = () => {
     const mul = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     const perp = d => v3.norm(Math.abs(d[0]) < 0.9 ? v3.cross(d, [1, 0, 0]) : v3.cross(d, [0, 1, 0]));
     stand.group = new THREE.Group();
-    P.cut = EXPO_CELL(K, THREE, clamp, v3, stand, mul, perp);
+    P.cut = EXPO_CELL(K, halfSpheres(THREE), clamp, v3, stand, mul, perp);
     P.stage = 1; return false;
   }
   if (P.stage === 1) {

@@ -2,8 +2,8 @@
 // three arrangements, morphed on the graphics card: a slow cloud round you (ours: seeded, a hollow shell 0.45 to 1.45
 // round the middle, so a camera or a head at the middle stands inside it), the chemist's shelves (XDATA.shelf: one ring
 // per chemical family, the generator's) and the authors' own 3D layout of the network (XDATA.pos, never laid out again
-// here). The 45,000 drawn links (XDATA.links, the strongest) are one LineSegments that shares the points' buffers (an
-// index into them), so every thread follows its two ends through every move. Coloured by chemical family (our
+// here). The drawn links (XDATA.nDrawn, 22,500 of the 45,000 in XDATA.links: LK below) are one LineSegments that shares
+// the points' buffers (an index into them), so every thread follows its two ends through every move. Coloured by chemical family (our
 // colours, LOOK.family) or by community (the authors' colours, XDATA.comm.col; a community below the top level gets
 // a lighter or darker shade of its top group's, so the smaller groups show). Three draw calls: points, threads, halos.
 //
@@ -77,10 +77,24 @@ SETS.cloud = function (K) {
   attr(g, 'aFam', FC, 3); const aKC = attr(g, 'aKc', KC, 3), aFL = attr(g, 'aF', FL, 1);
   const BS = new THREE.Sphere(new THREE.Vector3(), 12);
   g.boundingSphere = BS;
+  // the threads drawn (v237): XDATA.nDrawn of XDATA.links, as all 45,000 cost a Quest 3 its frame rate (their pixels):
+  // every substance's strongest first (the list is strongest first, so a substance's first is its strongest: none loses
+  // its last thread), then the pair set's own (chapter threads lights it), then the strongest; kept in the list's order
+  const LK = (() => {
+    const L = X.links, m = L.length / 2, cap = X.nDrawn, take = new Uint8Array(m), seen = new Uint8Array(n);
+    const p1 = X.label.indexOf(PAIR_NAMES[0]), p2 = X.label.indexOf(PAIR_NAMES[1]);
+    let k = 0;
+    for (let j = 0; j < m && k < cap; j++) { const a = L[2 * j], b = L[2 * j + 1]; if (!seen[a] || !seen[b]) { take[j] = 1; k++; } seen[a] = seen[b] = 1; }
+    for (let j = 0; j < m && k < cap; j++) { const a = L[2 * j], b = L[2 * j + 1]; if (!take[j] && ((a === p1 && b === p2) || (a === p2 && b === p1))) { take[j] = 1; k++; } }
+    for (let j = 0; j < m && k < cap; j++) if (!take[j]) { take[j] = 1; k++; }
+    const out = new Uint16Array(2 * k);
+    for (let j = 0, o = 0; j < m; j++) if (take[j]) { out[o++] = L[2 * j]; out[o++] = L[2 * j + 1]; }
+    return out;
+  })();
   // the threads: the same buffers, two indices a thread
   const lg = new THREE.BufferGeometry();
   for (const nm of ['position', 'aShelf', 'aNet', 'aSplit', 'aI', 'aFam', 'aKc', 'aF']) lg.setAttribute(nm, g.attributes[nm]);
-  lg.setIndex(new THREE.BufferAttribute(Uint16Array.from(X.links), 1));
+  lg.setIndex(new THREE.BufferAttribute(LK, 1));
   lg.boundingSphere = BS;
 
   // ---------------------------------------------------------------- shaders
@@ -287,8 +301,8 @@ void main() {
   // ---------------------------------------------------------------- what is lit (refilled when a step changes)
   const CLOT = new Set(X.ex.clot.members);
   const NB = new Map();   // a substance's drawn threads' other ends
-  for (let e = 0; e < X.links.length; e += 2) {
-    const a = X.links[e], b = X.links[e + 1];
+  for (let e = 0; e < LK.length; e += 2) {
+    const a = LK[e], b = LK[e + 1];
     (NB.get(a) || NB.set(a, []).get(a)).push(b); (NB.get(b) || NB.set(b, []).get(b)).push(a);
   }
   let lastFlags = '', lastLevel = -1;
@@ -411,8 +425,8 @@ void main() {
       U.uCol.value = clamp(s.cloud_col, 0, 1); U.uMono.value = clamp(s.cloud_mono, 0, 1); U.uSmall.value = clamp(s.cloud_small, 0, 1) * (Math.round(s.cloud_level) === 0 ? 1 : 0);
       U.uDim.value = clamp(s.cloud_dim, 0, 1); U.uPair.value = clamp(s.cloud_pair, 0, 1); U.uHideClot.value = clamp(s.cloud_hideClot, 0, 1);
       U.uLinks.value = clamp(s.cloud_links, 0, 1); U.uAlive.value = clamp(s.cloud_alive, 0, 1);
-      // the threads are not drawn while none can show (the shader's linkTop, a little under its cull): 45,000 long
-      // chords at alpha 0 in the drift cloud cost a headset most of its frame (from the params only, so seeking works)
+      // the threads are not drawn while none can show (the shader's linkTop, a little under its cull): thousands of
+      // long chords at alpha 0 in the drift cloud cost a headset most of its frame (from the params only, so seeking works)
       links.visible = set.uA.value * (U.uLinks.value * 0.024 * (0.4 + 0.6 * U.uNet.value) * (1 + 5 * U.uDim.value) * (1 + 0.25 * U.uDim.value) * (1 + 1.35 * U.uAlive.value) + 0.85 * U.uPair.value) >= 0.0028;
       // keep clear: in a headset nothing nearer than 0.35 m to the head; on a screen a little room round the camera
       const xr = !!(GL.renderer && GL.renderer.xr && GL.renderer.xr.isPresenting);

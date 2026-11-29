@@ -19,7 +19,7 @@
 - 885: The robot gang (`packages/robots/`, a story package since v185) is built the same way (4.6 KB)
 - 947: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
 - 997: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.2 KB)
-- 1046: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.3 KB)
+- 1046: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.4 KB)
 - 1115: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (4.3 KB)
 - 1158: The design room (`stories/design.js`) is built the same way (5.0 KB)
 - 1209: From CLAUDE.md (6.4 KB)
@@ -1062,7 +1062,7 @@ nine minutes and fifty seconds (`NARRATION_SYNC` provisional until the voice is 
   E-PRTR years; `meta.dis.zClose`, the authors' z cut; `meta.levels.bigMin`, 50 for a large group; `meta.drawn` and
   `meta.ppi.drawn`, the links drawn). A rerun may reshuffle `src/data/terms.json`'s member samples: keep the committed one.
 - The sets (`src/sets/`): `cloud` (9,764 substances: a drifting cloud round you, our shelves by chemical family, the
-  authors' layout; 45,000 drawn links; colours by family, `LOOK.family`, ours, or by community, the authors'), `pair`
+  authors' layout; 22,500 of the data's 45,000 links drawn since v237, each substance's strongest among them; colours by family, `LOOK.family`, ours, or by community, the authors'), `pair`
   (diethylstilbestrol and zearalenone, their genes and the shared ones, tied: `PAIR_NAMES`, the same two lit at the end
   of chapter reach, as the data says both touch CASP3), `clot` (the fine group 11_2_1, its four named and SERPINC1),
   `cell` (*Back into the cell*'s model cell, its proteins where that story puts them, a substance's threads in, CASP3's
@@ -1077,7 +1077,7 @@ nine minutes and fifty seconds (`NARRATION_SYNC` provisional until the voice is 
   `src/data/labels.json` from `src/data/terms.json` (the enrichment with FDR): label only what the terms support; the
   three named in chapter sort (`SORT_EXAMPLES`: top groups 3, 9, 16) are spoken from them.
 - Reads two other packages' sources at build time, never edits them: `packages/ppicell/src/sets/cell.js` (the model
-  cell: its proteins' places through `src/data/gen_cell.mjs`, and its skins cut by `src/c-cut.mjs`) and
+  cell: its proteins' places through `src/data/gen_cell.mjs`, and its skins cut by `src/c-cut.mjs`, built with half the spheres' segments since v237: `halfSpheres`) and
   `packages/airports/main.js` (the globe, cut as the pass story does). Rebuild after either changes (it is listed with
   the pass story among the readers in `AGENTS.md`, "Rebuild the dependants"; the relay's `--build` finds the cell from
   the line naming it in `src/build.mjs`).

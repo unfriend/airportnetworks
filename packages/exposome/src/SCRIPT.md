@@ -73,7 +73,7 @@ shelves fall apart, colours still the chemical families.
 2. **say**: We do that for every pair, and there are nearly fifty million pairs. We keep only the strongest threads,
    about {seven hundred thousand}.
    **panel**: {nodes} [9,764] substances, {edges} [736,470] links kept in this map: the strongest tenth of the significant
-   ones (the {drawn} [45,000] strongest drawn).
+   ones (the {drawn} [22,500] strongest drawn).
 3. **say**: And now we let the threads pull. Substances that share a lot move close together. Watch the chemist's tidy
    shelves fall apart.
    **panel**: The same substances, now arranged by the genes they share.

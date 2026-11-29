@@ -87,7 +87,7 @@ function storyFacts() {
     organic: fam('Organic Chemicals'), hetero: fam('Heterocyclic Compounds'), poly: fam('Polycyclic Compounds'),
     rho: M.cited.chemVsGenes.pearson,
     big, bigMin: M.levels.bigMin, bigShare: M.levels.bigShare, raw: M.levels.raw, clotN: E.clot.members.length,
-    f2n: (E.clot.genes.find(g => g[0] === 'F2') || ['F2', 0])[1], drawn: M.drawn,
+    f2n: (E.clot.genes.find(g => g[0] === 'F2') || ['F2', 0])[1], drawn: XDATA.nDrawn,
     P: M.ppi.proteins, L: M.ppi.links, Pdrawn: M.ppi.drawn, hazN: M.hazard.n, zCut: M.dis.zClose,
     pubmed: M.cited.pubmed.records, years: [M.cited.eprtr.from, M.cited.eprtr.to],
     share: [0, 1, 2, 3].map(k => pat.count[k] / pat.of), haz: M.hazard.n / M.hazard.of, r: M.hazard.r,

@@ -90,6 +90,7 @@ let bad = 0; for (let j = 0; j < X.pos.length; j++) if (!(Math.abs(X.pos[j]) <= 
 eq(bad, 0, 'layout within [-1, 1]');
 eq(X.links.length / 2, M.drawn, 'links drawn'); ok(M.drawn <= 50000, 'at most 50,000 links drawn');
 ok(Array.from(X.links).every(v => v < M.nNet), 'links between network nodes');
+eq(X.nDrawn, Math.min(22500, M.drawn), 'links the cloud draws (sets/cloud.js, v237)');
 eq(X.find('ozone')[0], X.ex.ozone, 'search: ozone');
 eq(X.find('benzo(a)pyrene')[0], X.ex.bap, 'search: benzo(a)pyrene');
 for (const c of X.countries) ok(c.lat > 30 && c.lat < 72 && c.lon > -25 && c.lon < 40, 'a European place for ' + c.name);

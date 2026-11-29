@@ -65,7 +65,7 @@ function groupInfo(k) {
 // the large groups (meta.levels.bigMin, 50 substances or more), largest first, and how many small ones besides
 const B_BIG = () => B_BIG.v || (B_BIG.v = XDATA.comm.byLevel[0].filter(k => XDATA.comm.size[k] >= XDATA.meta.levels.bigMin).sort((a, b) => XDATA.comm.size[b] - XDATA.comm.size[a]));
 const B_NOTE = {
-  get sub() { return `A thread between two substances: they share many more genes than chance would give. The drawing shows the strongest ${fmt(XDATA.meta.drawn)} of the ${fmt(XDATA.meta.nEdges)} threads in this map. Closeness to a disease is a distance in the cell's network of proteins, not a cause.`; },
+  get sub() { return `A thread between two substances: they share many more genes than chance would give. The drawing shows the strongest ${fmt(XDATA.nDrawn)} of the ${fmt(XDATA.meta.nEdges)} threads in this map. Closeness to a disease is a distance in the cell's network of proteins, not a cause.`; },
   grp: 'Groups (communities) are where the threads are dense: found by the authors at three levels. A group\'s words come from the processes its shared genes are known for (its top terms); where they gave no clear theme, the top term itself is shown.',
 };
 

@@ -697,6 +697,9 @@ const XDATA = (() => {
   };
   return {
     D, meta: M, ex: D.ex, N, NN, label, pos, shelf, cls, prim, fine, ngenes, nppi, maxdeg, deg, near, close, links, lw,
+    // how many of links the cloud draws (sets/cloud.js picks which): half of them since v237, as every one of the 45,000
+    // cost a Quest 3 its frame rate in explore's substances (blended lines: pixels, not vertices); the panels say this number
+    nDrawn: Math.min(22500, links.length / 2),
     comm, commOf, members, pattern, hazard, find, classes: M.classes, countries: D.countries,
     full: i => (F.names && F.names.full[i]) || label[i], id: i => (F.names ? F.names.id[i] : ''),
     FILES, load, need, ready, take, failed, targets, targetsPPI, subsOfGene, dis, ppi, gene,
@@ -719,8 +722,8 @@ const LOOK = {
 // three arrangements, morphed on the graphics card: a slow cloud round you (ours: seeded, a hollow shell 0.45 to 1.45
 // round the middle, so a camera or a head at the middle stands inside it), the chemist's shelves (XDATA.shelf: one ring
 // per chemical family, the generator's) and the authors' own 3D layout of the network (XDATA.pos, never laid out again
-// here). The 45,000 drawn links (XDATA.links, the strongest) are one LineSegments that shares the points' buffers (an
-// index into them), so every thread follows its two ends through every move. Coloured by chemical family (our
+// here). The drawn links (XDATA.nDrawn, 22,500 of the 45,000 in XDATA.links: LK below) are one LineSegments that shares
+// the points' buffers (an index into them), so every thread follows its two ends through every move. Coloured by chemical family (our
 // colours, LOOK.family) or by community (the authors' colours, XDATA.comm.col; a community below the top level gets
 // a lighter or darker shade of its top group's, so the smaller groups show). Three draw calls: points, threads, halos.
 //
@@ -794,10 +797,24 @@ SETS.cloud = function (K) {
   attr(g, 'aFam', FC, 3); const aKC = attr(g, 'aKc', KC, 3), aFL = attr(g, 'aF', FL, 1);
   const BS = new THREE.Sphere(new THREE.Vector3(), 12);
   g.boundingSphere = BS;
+  // the threads drawn (v237): XDATA.nDrawn of XDATA.links, as all 45,000 cost a Quest 3 its frame rate (their pixels):
+  // every substance's strongest first (the list is strongest first, so a substance's first is its strongest: none loses
+  // its last thread), then the pair set's own (chapter threads lights it), then the strongest; kept in the list's order
+  const LK = (() => {
+    const L = X.links, m = L.length / 2, cap = X.nDrawn, take = new Uint8Array(m), seen = new Uint8Array(n);
+    const p1 = X.label.indexOf(PAIR_NAMES[0]), p2 = X.label.indexOf(PAIR_NAMES[1]);
+    let k = 0;
+    for (let j = 0; j < m && k < cap; j++) { const a = L[2 * j], b = L[2 * j + 1]; if (!seen[a] || !seen[b]) { take[j] = 1; k++; } seen[a] = seen[b] = 1; }
+    for (let j = 0; j < m && k < cap; j++) { const a = L[2 * j], b = L[2 * j + 1]; if (!take[j] && ((a === p1 && b === p2) || (a === p2 && b === p1))) { take[j] = 1; k++; } }
+    for (let j = 0; j < m && k < cap; j++) if (!take[j]) { take[j] = 1; k++; }
+    const out = new Uint16Array(2 * k);
+    for (let j = 0, o = 0; j < m; j++) if (take[j]) { out[o++] = L[2 * j]; out[o++] = L[2 * j + 1]; }
+    return out;
+  })();
   // the threads: the same buffers, two indices a thread
   const lg = new THREE.BufferGeometry();
   for (const nm of ['position', 'aShelf', 'aNet', 'aSplit', 'aI', 'aFam', 'aKc', 'aF']) lg.setAttribute(nm, g.attributes[nm]);
-  lg.setIndex(new THREE.BufferAttribute(Uint16Array.from(X.links), 1));
+  lg.setIndex(new THREE.BufferAttribute(LK, 1));
   lg.boundingSphere = BS;
 
   // ---------------------------------------------------------------- shaders
@@ -1004,8 +1021,8 @@ void main() {
   // ---------------------------------------------------------------- what is lit (refilled when a step changes)
   const CLOT = new Set(X.ex.clot.members);
   const NB = new Map();   // a substance's drawn threads' other ends
-  for (let e = 0; e < X.links.length; e += 2) {
-    const a = X.links[e], b = X.links[e + 1];
+  for (let e = 0; e < LK.length; e += 2) {
+    const a = LK[e], b = LK[e + 1];
     (NB.get(a) || NB.set(a, []).get(a)).push(b); (NB.get(b) || NB.set(b, []).get(b)).push(a);
   }
   let lastFlags = '', lastLevel = -1;
@@ -1128,8 +1145,8 @@ void main() {
       U.uCol.value = clamp(s.cloud_col, 0, 1); U.uMono.value = clamp(s.cloud_mono, 0, 1); U.uSmall.value = clamp(s.cloud_small, 0, 1) * (Math.round(s.cloud_level) === 0 ? 1 : 0);
       U.uDim.value = clamp(s.cloud_dim, 0, 1); U.uPair.value = clamp(s.cloud_pair, 0, 1); U.uHideClot.value = clamp(s.cloud_hideClot, 0, 1);
       U.uLinks.value = clamp(s.cloud_links, 0, 1); U.uAlive.value = clamp(s.cloud_alive, 0, 1);
-      // the threads are not drawn while none can show (the shader's linkTop, a little under its cull): 45,000 long
-      // chords at alpha 0 in the drift cloud cost a headset most of its frame (from the params only, so seeking works)
+      // the threads are not drawn while none can show (the shader's linkTop, a little under its cull): thousands of
+      // long chords at alpha 0 in the drift cloud cost a headset most of its frame (from the params only, so seeking works)
       links.visible = set.uA.value * (U.uLinks.value * 0.024 * (0.4 + 0.6 * U.uNet.value) * (1 + 5 * U.uDim.value) * (1 + 0.25 * U.uDim.value) * (1 + 1.35 * U.uAlive.value) + 0.85 * U.uPair.value) >= 0.0028;
       // keep clear: in a headset nothing nearer than 0.35 m to the head; on a screen a little room round the camera
       const xr = !!(GL.renderer && GL.renderer.xr && GL.renderer.xr.isPresenting);
@@ -1517,12 +1534,13 @@ void main() { float k = fract(vU * 1.5 - uTime * 0.6); float a = vA * (1.0 + uPu
 SETS.clot.prep = () => XDATA.need(['targets'], pkgUrl);
 
 // The model cell of Back into the cell (its skins cut at build time from packages/ppicell/src/sets/cell.js by
-// src/c-cut.mjs: EXPO_CELL, unchanged) with the interactome's 18,815 proteins where that story puts them (XDATA.ppi.cell:
-// 9,790 in one of its 13 places; 3,400 it has without a place stand where it puts them, outside; 5,625 it does not have
-// stand on a shell of their own just outside the membrane: "place not known"). One substance, outside, and a thread from
-// it to every protein of a gene it disturbs, growing in waves (the most studied genes first); threads from many
-// substances at once, faint; then one gene's protein (CASP3) with threads back out to its substances on a shell round the
-// cell. The data says that a substance changed a gene, not which way: one colour for every thread.
+// src/c-cut.mjs: EXPO_CELL, unchanged, built with coarser spheres: halfSpheres) with the interactome's 18,815 proteins
+// where that story puts them (XDATA.ppi.cell: 9,790 in one of its 13 places; 3,400 it has without a place stand where
+// it puts them, outside; 5,625 it does not have stand on a shell of their own just outside the membrane: "place not
+// known"). One substance, outside, and a thread from it to every protein of a gene it disturbs, growing in waves (the
+// most studied genes first); threads from many substances at once, faint; then one gene's protein (CASP3) with threads
+// back out to its substances on a shell round the cell. The data says that a substance changed a gene, not which way:
+// one colour for every thread.
 // Draws: the skins (the cut's own meshes, 8 draws), the proteins (1 Points), the substance (1 Points), its threads (1
 // LineSegments), the many substances (1 Points, 1 LineSegments), the gene's substances (1 Points, 1 LineSegments).
 // Params (src/SPEC.md, "The sets"; the story keys them in engine/e3c_world.js):
@@ -1543,7 +1561,7 @@ SETS.cell = function (K) {
   const perp = d => v3.norm(Math.abs(d[0]) < 0.9 ? v3.cross(d, [1, 0, 0]) : v3.cross(d, [0, 1, 0]));
   // the cell's skins, as Back into the cell draws them
   // (built in the load's prep, a step of its own, against a stand-in set: its materials take this set's fade here)
-  const CUT = CELL_PRE.cut || EXPO_CELL(K, THREE, clamp, v3, set, mul, perp);
+  const CUT = CELL_PRE.cut || EXPO_CELL(K, halfSpheres(THREE), clamp, v3, set, mul, perp);
   if (CELL_PRE.cut) { for (const m of CUT.shellMats) { m.uniforms.uA = set.uA; set.mats.push(m); } set.group.add(CUT.shells); CELL_PRE.cut = null; }
   const Q = XDATA.ppi, n = Q.N, CP = Q.cell || new Float32Array(3);
   const hsh = (a, b) => { let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; };
@@ -1758,6 +1776,14 @@ SETS.cell = function (K) {
     }),
   });
 };
+// the THREE the skins are cut with (v237): its spheres with half the segments each way (108,096 triangles become
+// 26,448), as Back into the cell's full skins put a Quest 3 just over its frame budget in this story's cell (their
+// triangles, not their pixels: the cell is small here); Back into the cell's own code stays unchanged
+function halfSpheres(T) {
+  const H = Object.create(T);
+  H.SphereGeometry = function (r, w, h, ...a) { return new T.SphereGeometry(r, Math.max(8, Math.round(w / 2)), Math.max(6, Math.round(h / 2)), ...a); };
+  return H;
+}
 // the load's prep, a slice a step: the files, then the skins (Back into the cell's own code, the longest part), then
 // CASP3's substances (a scan of every substance's genes)
 const CELL_PRE = { stage: 0 };
@@ -1769,7 +1795,7 @@ SETS.cell.prep = () => {
     const mul = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     const perp = d => v3.norm(Math.abs(d[0]) < 0.9 ? v3.cross(d, [1, 0, 0]) : v3.cross(d, [0, 1, 0]));
     stand.group = new THREE.Group();
-    P.cut = EXPO_CELL(K, THREE, clamp, v3, stand, mul, perp);
+    P.cut = EXPO_CELL(K, halfSpheres(THREE), clamp, v3, stand, mul, perp);
     P.stage = 1; return false;
   }
   if (P.stage === 1) {
@@ -2810,7 +2836,7 @@ function storyFacts() {
     organic: fam('Organic Chemicals'), hetero: fam('Heterocyclic Compounds'), poly: fam('Polycyclic Compounds'),
     rho: M.cited.chemVsGenes.pearson,
     big, bigMin: M.levels.bigMin, bigShare: M.levels.bigShare, raw: M.levels.raw, clotN: E.clot.members.length,
-    f2n: (E.clot.genes.find(g => g[0] === 'F2') || ['F2', 0])[1], drawn: M.drawn,
+    f2n: (E.clot.genes.find(g => g[0] === 'F2') || ['F2', 0])[1], drawn: XDATA.nDrawn,
     P: M.ppi.proteins, L: M.ppi.links, Pdrawn: M.ppi.drawn, hazN: M.hazard.n, zCut: M.dis.zClose,
     pubmed: M.cited.pubmed.records, years: [M.cited.eprtr.from, M.cited.eprtr.to],
     share: [0, 1, 2, 3].map(k => pat.count[k] / pat.of), haz: M.hazard.n / M.hazard.of, r: M.hazard.r,
@@ -3520,7 +3546,7 @@ function groupInfo(k) {
 // the large groups (meta.levels.bigMin, 50 substances or more), largest first, and how many small ones besides
 const B_BIG = () => B_BIG.v || (B_BIG.v = XDATA.comm.byLevel[0].filter(k => XDATA.comm.size[k] >= XDATA.meta.levels.bigMin).sort((a, b) => XDATA.comm.size[b] - XDATA.comm.size[a]));
 const B_NOTE = {
-  get sub() { return `A thread between two substances: they share many more genes than chance would give. The drawing shows the strongest ${fmt(XDATA.meta.drawn)} of the ${fmt(XDATA.meta.nEdges)} threads in this map. Closeness to a disease is a distance in the cell's network of proteins, not a cause.`; },
+  get sub() { return `A thread between two substances: they share many more genes than chance would give. The drawing shows the strongest ${fmt(XDATA.nDrawn)} of the ${fmt(XDATA.meta.nEdges)} threads in this map. Closeness to a disease is a distance in the cell's network of proteins, not a cause.`; },
   grp: 'Groups (communities) are where the threads are dense: found by the authors at three levels. A group\'s words come from the processes its shared genes are known for (its top terms); where they gave no clear theme, the top term itself is shown.',
 };
 

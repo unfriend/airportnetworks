@@ -154,6 +154,9 @@ const XDATA = (() => {
   };
   return {
     D, meta: M, ex: D.ex, N, NN, label, pos, shelf, cls, prim, fine, ngenes, nppi, maxdeg, deg, near, close, links, lw,
+    // how many of links the cloud draws (sets/cloud.js picks which): half of them since v237, as every one of the 45,000
+    // cost a Quest 3 its frame rate in explore's substances (blended lines: pixels, not vertices); the panels say this number
+    nDrawn: Math.min(22500, links.length / 2),
     comm, commOf, members, pattern, hazard, find, classes: M.classes, countries: D.countries,
     full: i => (F.names && F.names.full[i]) || label[i], id: i => (F.names ? F.names.id[i] : ''),
     FILES, load, need, ready, take, failed, targets, targetsPPI, subsOfGene, dis, ppi, gene,
