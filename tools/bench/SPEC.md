@@ -485,6 +485,9 @@ expressions) and `bench/probes/scene.js` (the scene's object, mesh and material 
 **The plans** (`bench/plans/`): `dev` (every story: a chapter measured, explore with rays measured, a picture; the
 studio's bliss-xp), `quick` (airports and cdk5) and `picking` (cdk5 and the exposome's rays and picks). Each borrows the
 fair settings through `with` (6.4); `dev` and `quick` measure once with the owner's own occlusion (*occlusion on*).
+(v236) Explore mode's steady state is measured after `wait` 8 s: its values ease for about 4 s after `explore` (the
+exposome's pick cache then refills), and a story's first seconds carry its start-up and a garbage collection about 7 s
+after opening. `picking` keeps one unwaited segment as well, the first 10 s of explore mode, which is what a person sees.
 
 ## 11. Tests (builder ONE)
 

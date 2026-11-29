@@ -65,6 +65,10 @@
    "cmd": "explore"
   },
   {
+   "cmd": "wait",
+   "sec": 8
+  },
+  {
    "cmd": "probe",
    "name": "picks",
    "args": {

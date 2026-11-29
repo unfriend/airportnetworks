@@ -1,6 +1,6 @@
 {
  "v": 1,
- "label": "picking: cdk5 and the exposome, rays swept in explore mode",
+ "label": "picking: cdk5 and the exposome, rays swept in explore mode (its first 10 s, then 20 s after 8 s more)",
  "need": "xr",
  "limit": 900,
  "ttl": 1800,
@@ -25,6 +25,16 @@
   {
    "cmd": "rays",
    "preset": "sweep",
+   "sec": 10,
+   "measure": true
+  },
+  {
+   "cmd": "wait",
+   "sec": 8
+  },
+  {
+   "cmd": "rays",
+   "preset": "sweep",
    "sec": 20,
    "measure": true
   },
@@ -41,6 +51,16 @@
   },
   {
    "cmd": "explore"
+  },
+  {
+   "cmd": "rays",
+   "preset": "sweep",
+   "sec": 10,
+   "measure": true
+  },
+  {
+   "cmd": "wait",
+   "sec": 8
   },
   {
    "cmd": "rays",
