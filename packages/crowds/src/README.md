@@ -79,7 +79,11 @@ frame, before three.js has written them, the last frame's choice is drawn again)
    share of its balls, (size / 1.5)^2, is drawn (the first ones: the cell is shuffled), each enlarged so they cover what
    all would.
 3. *Front to back*: the runs drawn nearest first (`renderOrder`), so the graphics card can reject hidden pixels before
-   shading them. Cells are not merged across the order, so this costs draws. While the crowd fades in or out (see-through)
+   shading them. Cells are not merged across the order, so this costs draws; since 29 November 2026 a whole cell (not
+   thinned) joins the run that ends just before it or starts just after it in its row of the grid, at the same detail,
+   drawn where that run is (the row's farther cells a little early). The picture is the same (opaque balls, the depth
+   test: 0.000 to 0.001 % of pixels differ, below) and a row is one draw: 100k balls outside 64 draws to 26, close 64 to
+   16. Not while the crowd fades (blending needs the order); `api().join(false)` turns it off to compare. While the crowd fades in or out (see-through)
    the order turns back to front, as blending needs.
 4. *Hidden cells*: `CULL.sweep` gives each cell the least optical depth in front of it from an eye (below). A cell deeper
    than the threshold for every eye is left out; never while the crowd fades (its balls are see-through then).
@@ -108,6 +112,52 @@ from outside. The test fails the first version's rules on its hand-worked checks
 crowd is more opaque than the model says), so they show the new rule safe, not the old one unsafe.
 
 *Hold the culling* (Culling tab, or `&hold`) keeps the eyes still: walk out and see what is left out.
+
+**How hard the culling works** (the owner, 29 November 2026, from a Quest 3: "I think we can go way more aggressive with
+the levels of detail here" and "give me settings for culling and how aggressive the culling is"). Four stepped rows on
+the Culling tab, shared like the switches; the first option of each is the rule as measured above (the same picture and
+numbers), the harder ones may show holes and popping: it is a test scene.
+
+- *Detail falls off* (`fall`, shown while detail by distance is on): every threshold of the detail levels and of the
+  thinning times 1 (Standard), 2, 4 or 8 (Hardest): true depth from 4 x F pixels of radius, meshes 320 triangles from
+  30 x F and 80 from 6 x F, thinning under 1.5 x F to (size / 1.5 F)^2 of a cell's balls.
+- *How sure* (`sure`, shown while hidden cells are on; `SURE` in `sets/crowds.js`): Sure is the rule above; Bolder
+  halves the depth a cell must lie behind; Bold also counts each cell's own balls rather than its thinnest neighbour's
+  (no erosion: no longer a lower bound); Boldest takes a quarter of the depth, not eroded. The packed crowd at its own
+  size is thin, so only the boldest steps leave cells out there.
+- *Smallest ball drawn* (`minpx`: any, 1, 2, 4, 8 pixels across): a cell whose balls (their mean radius) are smaller than
+  that on screen even at its nearest point is left out whole (the read-out: "too small").
+- *Draws a frame* (`cap`: no limit, 200, 100, 50, 20, an eye): when the runs would pass it, the nearest cells keep their
+  runs while they take half of it; every farther cell is drawn at the coarsest level (flat impostors, 20-triangle meshes)
+  and unthinned, in as few ranges of the buffer as the kept cells leave, the left-out cells between them drawn too (one
+  range over them all, the kept ones drawn twice, when that is still too many). Impostor ranges still split where the
+  buffer's pieces meet (131,072 balls), so a million can pass the limit by a few. Fewer draws can mean more balls: the
+  far cells are no longer thinned.
+
+Measured on 29 November 2026 (headless, software, the packed proteins, the jiggle stopped; draws a frame on a page, one
+eye; each step alone, the rest at their first option):
+
+| Balls, view | First options | Detail falls off: 2 / 4 / 8 | How sure: Bolder / Bold / Boldest | Smallest ball: 1 / 2 / 4 / 8 px | Draws a frame: 200 / 100 / 50 / 20 |
+| --- | --- | --- | --- | --- | --- |
+| 100k outside | 99.8k drawn, 26 draws | 99.8k, 16 / 50k, 64 / 12.5k, 64 | nothing / nothing / 2 cells hidden | nothing / nothing / nothing / 24 cells left out (62k) | nothing above 26 / 20: 19 draws |
+| 100k close | 99.8k, 16 | 21 / 23 / 75k, 54 (more flat) | nothing / nothing / 8 hidden (87k) | nothing | nothing (16 already) |
+| 100k far | 41k (thinned), 64 | 10k / 2.6k / 2.0k | nothing / nothing / 2 hidden | nothing / 57 cells out (4.9k) / all out / all out | 100: nothing / 50: 34 draws (78k: unthinned) / 20: 16 (92k) |
+| 1M outside | 1.0M, 88 | 395k, 730 / 99k, 729 / 25k, 729 | 8 / 64 / 216 hidden (705k) | nothing / nothing / 541 cells out (258k) / all out | nothing / nothing / 57 / 27 |
+| 1M inside | 256k, 42 | 61 / 56 / 187k, 146 | 53 / 54 / 139 hidden (66k) | nothing | nothing / nothing / nothing / 25 (706k: the gaps drawn) |
+
+Thinned cells are never joined (each draws the first share of its own balls), so the harder detail steps can raise the
+draws (a million outside: 88 to 730); the draws limit then brings them down. The 100 and 200 limits only act when that
+many runs are made: thinned far cells, or meshes. The boldest hidden-cell step changed no pixel by more than a little in
+these views (0.000 %), but it is no longer a bound: holes may show elsewhere.
+
+**Why a headset's Close view made about 1,500 draw calls** (the owner's Quest 3 log: outside 458, close 1,488, script
+5.3 and 14.8 ms). At 100k balls the crowd itself made at most 64 draws a frame here (64 cells), 128 for two eyes: the
+rest of 1,488 cannot be 100k's. A million balls front to back made 736 draws an eye from outside (one a cell), so two
+eyes about 1,472: that matches, so the log was most likely taken with more balls than 100k, or a view in which far
+more cells were drawn. three.js r128 draws each eye on its own and each draw costs script time (its own material's
+uniforms set again, the state checked), so the script time follows the draws. Joining a row's cells (above) takes the
+million outside from 736 to 88 draws an eye and inside from 189 to 42, the picture the same; 100k from 64 to 26
+(outside) and 16 (close). What it does on a Quest is untested.
 
 ## What the sweep says
 

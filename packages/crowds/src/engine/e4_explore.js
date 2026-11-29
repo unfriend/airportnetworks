@@ -11,7 +11,7 @@ const TABS = [['scenes', 'Balls'], ['cull', 'Culling']];
 const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: {}, t0: 0, turn: 'on' };
 //#use XS
 // params that pick something by number jump to their new value instead of easing through the ones in between
-const STEP = new Set(['crowds_n', 'crowds_size', 'crowds_draw', 'crowds_what', 'crowds_shade', 'crowds_ao', 'crowds_col', 'crowds_grid', 'crowds_lod', 'crowds_order', 'crowds_hide']);
+const STEP = new Set(['crowds_n', 'crowds_size', 'crowds_draw', 'crowds_what', 'crowds_shade', 'crowds_ao', 'crowds_col', 'crowds_grid', 'crowds_lod', 'crowds_order', 'crowds_hide', 'crowds_fall', 'crowds_minpx', 'crowds_sure', 'crowds_cap']);
 //#use orbit ctlValue ctlOf
 // a view option's camera: the cam view of the same name, or the one it stands for ({ set: { option: view } })
 const CAM_ALIAS = {};
@@ -148,7 +148,8 @@ function cullLine() {
   const [a, b, c] = s.perLod, mesh = s.mode === 1;
   const near = mesh ? '' : s.nearOff ? ` Points stop at ${fmt(s.ptMax)} pixels here: very near balls are drawn smaller than they are.`
     : s.near ? ` ${fmt(s.near)} very near balls drawn as meshes (points stop at ${fmt(s.ptMax)} pixels here).` : '';
-  return `${s.out} cells out of view and ${s.hidden} hidden behind full cells left out${s.fading ? ' (none hidden while the crowd fades)' : ''}; ${fmt(s.thinOut)} far balls thinned out. `
+  const sm = s.small ? `, ${s.small} too small` : '', cp = s.capped ? ` Over the draws' limit: ${s.capped} far cells drawn coarse and merged${s.extra ? ` (with ${s.extra} cells between them)` : ''}.` : '';
+  return `${s.out} cells out of view and ${s.hidden} hidden behind full cells left out${sm}${s.fading ? ' (none hidden while the crowd fades)' : ''}; ${fmt(s.thinOut)} far balls thinned out.${cp} `
     + (mesh ? `Detail: ${big(a)} balls at 320 triangles, ${big(b)} at 80, ${big(c)} at 20.` : `Detail: ${big(a)} balls with their true depth, ${big(b)} flat and cheaper.`)
     + `${near} Grid ${s.G} x ${s.G} x ${s.G}; culling ${s.cullMs.toFixed(2)} ms a frame; built in ${fmt(s.ms)} ms.`;
 }

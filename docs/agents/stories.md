@@ -20,9 +20,9 @@
 - 953: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
 - 1003: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.2 KB)
 - 1052: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
-- 1122: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (4.3 KB)
-- 1165: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1216: From CLAUDE.md (6.4 KB)
+- 1122: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.2 KB)
+- 1173: The design room (`stories/design.js`) is built the same way (5.0 KB)
+- 1224: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1152,11 +1152,19 @@ Its brief is `src/SPEC.md`; its method and the measured sweep `src/README.md`.
   for the last frame (`HOST.xrEyes`' ArrayCamera's `cameras`, matrices read only, never a call on a camera; not before
   three.js has drawn a frame of the session, the last frame's choice kept meanwhile; a margin of 3 degrees and 2 cm
   plus twice the head's last turn and move). Hidden cells only while the set is opaque (not while it fades, when front
-  to back also turns back to front). Nothing is allocated a frame. Hold the culling (`api().hold`, per device, not in the
+  to back also turns back to front). Front to back, a whole cell joins the run that ends just before it or starts just
+  after it in its row of the grid (one draw a row, not a cell; the picture the same: `api().join(false)` turns it off to
+  compare). Nothing is allocated a frame. Hold the culling (`api().hold`, per device, not in the
   state; `&hold` in the address) keeps the eyes still.
 - Controls `n` (1k to 1M), `what`, `draw`, `size`, `shade` (lit, flat, outline), `ao`, `col` (kind, cell, detail),
-  `view` (outside, close, inside, far) on the Balls tab; `grid`, `lod`, `order`, `hide` on the Culling tab; all `STEP` params
-  `crowds_*`. Shared `{ v: 1, tab, scene, ctl }`; `FORMAT` unchanged. Address: `#crowds&explore&n=1000000&draw=1&view=inside`.
+  `view` (outside, close, inside, far) on the Balls tab; `grid`, `lod`, `order`, `hide` on the Culling tab, and how hard
+  they work (the owner, 29 November 2026; the first option of each is the measured rule, the harder ones may show holes
+  and popping): `fall` (detail falls off: the pixel thresholds of the levels and the thinning times 1, 2, 4, 8), `sure`
+  (hidden cells: the threshold's share and whether cells are eroded, `SURE`), `minpx` (smallest ball drawn: a cell whose
+  balls are smaller across at its nearest point is left out) and `cap` (draws an eye at most: the nearest cells keep
+  their runs while they take half; the rest coarsest, unthinned, merged into ranges, the left-out cells between them
+  drawn too). All `STEP` params `crowds_*`. Shared `{ v: 1, tab, scene, ctl }`: new controls are new keys of `ctl`,
+  which apply reads per control (unknown ones ignored, missing ones kept), so `v` and `FORMAT` unchanged. Address: `#crowds&explore&n=1000000&draw=1&view=inside`.
 - The read-out (both panes, every half second: `readTick`, and the headset panel's signature): balls, drawn, cells,
   draws, triangles or points, all draw calls (`renderer.info`), frames a second from the set's own frame times; the
   shell's own read-out in a headset is B or Y twice; the Culling tab adds what each switch left out, near meshes and the

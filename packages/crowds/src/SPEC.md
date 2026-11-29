@@ -29,5 +29,12 @@ Decided with the owner:
 5. **A measured sweep** (`sweep.mjs`), written up in `README.md` under "What the sweep says", with a plain answer to
    "how would we cull them efficiently" and what a Quest would change (untested on a device).
 
+6. **How hard the culling works** (the owner, 29 November 2026, from a Quest 3: "Can you give me level of detail settings
+   here so that I can make it more aggressive? I think we can go way more aggressive with the levels of detail here."
+   and "also give me settings for culling and how aggressive the culling is"; agreed: a test scene, the settings stay on
+   its Culling tab for everyone, harder steps may show holes and popping, the defaults look as before): stepped rows for
+   how soon detail falls off, the smallest ball drawn, how sure the hidden-cell test must be and a limit on draws a
+   frame (`README.md`, "How hard the culling works").
+
 Rules kept: the story rules of `AGENTS.md`; `collab.state()` holds the controls (outcomes), never the camera, Hold or the
 read-out; its shape is the package's own `v` (no `FORMAT` change: `tools/packages/SPEC.md`, "Shared rooms").

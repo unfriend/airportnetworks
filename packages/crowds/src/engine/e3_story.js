@@ -64,7 +64,7 @@ function buildStory() {
     wp.push([t, ...v, ease, frameOf(k), narrowOf(k, name), fitShift(k, name)]);
   };
   start({ crowds_n: 100000, crowds_what: 1, crowds_draw: 0, crowds_size: 1, crowds_shade: 0, crowds_ao: 1, crowds_col: 0,
-    crowds_grid: 1, crowds_lod: 1, crowds_order: 1, crowds_hide: 1 });
+    crowds_grid: 1, crowds_lod: 1, crowds_order: 1, crowds_hide: 1, crowds_fall: 1, crowds_minpx: 0, crowds_sure: 0, crowds_cap: 0 });
   const a = C.title.a, b = C.title.b;
   show('crowds', 0.2, 2);
   // (the grid shown for a moment: each cell its own colour)
