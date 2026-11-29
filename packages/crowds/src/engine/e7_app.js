@@ -75,7 +75,7 @@ const frameLife = () => false, frameLow = () => {}, frameFloor = () => {};   // 
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
   GL.sets.crowds.onBuild = () => renderAll();   // (the panes' lines, once the set has built a crowd)
-  GL.sets.crowds.onStats = () => readTick();   // (the read-out, each half second)
+  GL.sets.crowds.onStats = () => { readTick(); readPatch(); };   // (the read-out, each half second; the headset's panel once a second)
   LBL.storyAll = ST.labels.concat(LBL.sets);
   LBL.exploreAll = () => LBL.sets.concat(LBL.extra);
   applyTheme();

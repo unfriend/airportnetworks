@@ -3188,7 +3188,7 @@ function panelTick(P, now, force) {
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) return;
   if (!force && now - P.t < 60) return;   // (the throttle before the signature: P.sig() builds a string each call)
   const sg = P.sig(), k = sg.indexOf('\u0001'), base = (k < 0 ? sg : sg.slice(0, k)) + '|' + P.hover + '|' + XR.fontOK, s = k < 0 ? base : base + sg.slice(k);
-  if (s === P.last) return;
+  if (s === P.last) { P.t = now; return; }   // (v236: the throttle counts from this look too, or an unchanged panel built its signature every frame)
   if (P.cap && !P.nd && !force && XR.landN >= 2) return;
   P.t = now;
   const R = P.last && base === P.base && P.fb ? panelFade(P) : null;
@@ -3276,11 +3276,46 @@ function sigMain() {
 }
 // the story's own part of the main panel's signature (sigMain): '' (nothing beyond the chapter and its lines)
 const sigMainS = () => '';
-// explore mode in the main panel's signature: everything its panes show (drawn again only when this changes). (v235)
-// The read-out's live figures (readLine, cullLine: frame rate, ms) change every frame: they come in as a once-a-second
-// tick instead, or the big panel was drawn and sent to the card again some sixteen times a second
+// explore mode in the main panel's signature: everything its panes show (drawn again only when this changes). The
+// read-out's live figures (readLine, cullLine: frame rate, ms) change every frame: they are left out (v235: a tick once a
+// second; v236: not even that), and readPatch paints and sends only their block, once a second
 function sigMainX() {
-  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), Math.floor(performance.now() / 1000), whatLine(), !!(api('crowds').held && api('crowds').held())].join('|');
+  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), whatLine(), !!(api('crowds').held && api('crowds').held())].join('|');
+}
+// (v236) the read-out's block on the headset's main panel: its lines painted again over the card's own background and
+// sent alone (panelPatch, a strip of some 1024 x 130), not the whole card painted and uploaded (1.2 MP: a missed frame
+// each second in a headset). Its blocks are those the card's last full paint drew (readBlock); a block that now wraps to
+// another number of lines has the whole card drawn again (the rows under it move)
+const RDP = { t: 0, cv: null };
+function readBlock(P, f, x, y, W, px, lh, col, max) {
+  if (P.rdN !== (P.nd || 0) + 1) { P.rdN = (P.nd || 0) + 1; P.rd = []; }
+  P.ctx.font = vfont(px, 400);
+  const n = Math.min(max, wrapLines(P.ctx, f(), W).length);
+  P.rd.push({ f, x, y, W, px, lh, col, max, n });
+  return textBlock(P.ctx, f(), x, y, W, px, lh, col, 400, max);
+}
+function readPatch() {
+  const P = XR.main, now = performance.now();
+  if (!P || !P.ctx || APP.mode !== 'explore' || !P.rd || P.rdN !== P.nd || now - RDP.t < 1000) return;
+  if (P.want === false && !(!HOST.collab.mirroring || HOST.collab.mirroring())) return;   // (not drawn now: panelTick's own rule)
+  RDP.t = now;
+  const ctx = P.ctx, B = P.rd;
+  for (const b of B) { ctx.font = vfont(b.px, 400); if (Math.min(b.max, wrapLines(ctx, b.f(), b.W).length) !== b.n) { P.last = null; return; } }
+  const x0 = Math.max(0, Math.floor(Math.min(...B.map(b => b.x)) - 4)), x1 = Math.min(P.w, Math.ceil(Math.max(...B.map(b => b.x + b.W)) + 4));
+  const y0 = Math.max(0, Math.floor(Math.min(...B.map(b => b.y)) - 3)), y1 = Math.min(P.h, Math.ceil(Math.max(...B.map(b => b.y + b.n * b.lh)) + 3));
+  if (x1 <= x0 || y1 <= y0) return;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+  ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
+  ctx.clearRect(x0, y0, x1 - x0, y1 - y0);
+  rr(ctx, 0, 0, P.w, P.h, 26); ctx.fillStyle = XR.clear ? VC.bg : 'rgba(8,15,28,0.97)'; ctx.fill();   // (panelPaint's background)
+  for (const b of B) textBlock(ctx, b.f(), b.x, b.y, b.W, b.px, b.lh, b.col, 400, b.max);
+  ctx.restore();
+  const cv = RDP.cv = RDP.cv || document.createElement('canvas');
+  if (cv.width !== x1 - x0 || cv.height !== y1 - y0) { cv.width = x1 - x0; cv.height = y1 - y0; }
+  const c = cv.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, cv.width, cv.height); c.drawImage(P.cv, x0, y0, cv.width, cv.height, 0, 0, cv.width, cv.height);
+  panelPatch(P, cv, x0, y0);
 }
 // the station's story (slideshow, sound effects, shared rooms) and the panel's title: story.json's
 const XR_HERE = KEY;
@@ -3628,15 +3663,15 @@ function drawCtlRows(ctx, P, tab, x, y, W, bottom) {
 }
 // the balls: the read-out, what is in the scene and the controls (renderScenes' twin)
 function drawScenesPane(ctx, P, x, y, W, bottom) {
-  y += textBlock(ctx, readLine(), x, y, W, 23, 31, VC.ink, 400, 4) + 8;
+  y += readBlock(P, readLine, x, y, W, 23, 31, VC.ink, 4) + 8;
   y += textBlock(ctx, whatLine(), x, y, W, 21, 29, VC.muted, 400, 3) + 14;
   drawCtlRows(ctx, P, 'scenes', x, y, W, bottom);
 }
 // the culling: what the tab is, the read-out, what each switch leaves out, the switches and Hold (renderCull's twin)
 function drawCullPane(ctx, P, x, y, W, bottom) {
   y += textBlock(ctx, CULL_INTRO, x, y, W, 21, 29, VC.muted, 400, 2) + 8;
-  y += textBlock(ctx, readLine(), x, y, W, 23, 31, VC.ink, 400, 4) + 8;
-  y += textBlock(ctx, cullLine(), x, y, W, 21, 29, VC.muted, 400, 4) + 14;
+  y += readBlock(P, readLine, x, y, W, 23, 31, VC.ink, 4) + 8;
+  y += readBlock(P, cullLine, x, y, W, 21, 29, VC.muted, 4) + 14;
   y = drawCtlRows(ctx, P, 'cull', x, y, W, bottom);
   if (y + 52 > bottom) return;
   const held = !!(api('crowds').held && api('crowds').held());
@@ -4050,6 +4085,7 @@ function init() {
       arrLoad();   // (the story's arrangement, where it has one: tools/engine/SPEC.md)
     }],
     ['Setting up explore mode', () => { buildExplore(); bindCanvas(); }],
+    ['Sampling the scene for the headset', () => typeof xrLoadPrep === 'function' && xrLoadPrep()],   // (v236: in slices, not in the first frames)
     ['Making the headset panels', () => { audioInit(); xrSetup(); xrWarm(); LOAD.done = true; initEnd(); }]);
   if (HOST.progress) HOST.progress(0, S.length, S[0][0]);
   loadStep();
@@ -4105,7 +4141,7 @@ function warm(root) {
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
   GL.sets.crowds.onBuild = () => renderAll();   // (the panes' lines, once the set has built a crowd)
-  GL.sets.crowds.onStats = () => readTick();   // (the read-out, each half second)
+  GL.sets.crowds.onStats = () => { readTick(); readPatch(); };   // (the read-out, each half second; the headset's panel once a second)
   LBL.storyAll = ST.labels.concat(LBL.sets);
   LBL.exploreAll = () => LBL.sets.concat(LBL.extra);
   applyTheme();
