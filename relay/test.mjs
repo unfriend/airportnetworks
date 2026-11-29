@@ -1978,6 +1978,9 @@ async function benchSteps() {
       ok(st.adb.some(a => a.hs === HS1) && st.headsets.find(x => x.hs === HS1).adb, 'the helper is seen beside its headset');
       // the helper before it has seen a page: no hs (or hs=adb), and the jobs for no headset in particular
       const jO = (await rq(B, 'POST', '/api/bench/jobs', { to: 'adb', steps: [{ cmd: 'open' }] })).json().id;
+      // (v239: a page asking, with or without a session, never takes it: the owner's open --to adb was the helper's alone)
+      const np = await rq(B, 'GET', `/api/bench/next?hs=${HS1}&xr=&wait=1`), npx = await rq(B, 'GET', `/api/bench/next?hs=${HS1}&xr=ar&wait=0`);
+      ok(np.status === 204 && npx.status === 204 && (await rq(B, 'GET', '/api/bench/jobs/' + jO)).json().state === 'queued', 'an adb open is never handed to a page (' + np.status + ' ' + npx.status + ')');
       const nb = await rq(B, 'GET', '/api/bench/next?role=adb&wait=1');
       ok(nb.status === 200 && nb.json().job.id === jO && nb.json().job.hs === 'adb', 'the helper with no headset id yet takes an open (' + nb.status + ')');
       ok((await rq(B, 'POST', `/api/bench/jobs/${jO}/result`, { hs: 'adb', ok: true, steps: [] })).status === 200, 'and answers it as adb');

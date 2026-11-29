@@ -632,6 +632,19 @@
     if (HOST.xr && HOST.xr.voiceDrop) HOST.xr.voiceDrop('leave');   // (this headset's own narration in the room goes with it)
     if (!switching) { HOST.setUrl(HOST.picking); changed(); }
   }
+  // the headset bench (bench.js, v239; the owner: "make it exit a room when bench mode starts"): while bench mode is on (or
+  // about to be: index.html's HOST.benchSoon until bench.js has booted) this page joins no room by itself: no rejoin, no join
+  // by place, not the room an address names (kept for bench.js to say: benchSkip). Bench mode leaves a room it finds with
+  // benchOut: as Leave, but not on purpose, so the room kept here is not marked left (once bench mode is off, rejoin and the
+  // places treat it as before). A room joined by hand meanwhile is left by bench mode too (bench.js says so)
+  const benchBars = () => !!(HOST.benchSoon || (HOST.bench && HOST.bench.bars && HOST.bench.bars()));
+  function benchOut(why) {
+    if (!C.code) return '';
+    const code = C.code;
+    log('bench leave', { code, why: String(why || '').slice(0, 60) });
+    leave(false);
+    return code;
+  }
   function send(m) {
     if (!C.ws || C.ws.readyState !== 1) return false;
     try { C.ws.send(JSON.stringify(m)); return true; } catch (e) { return false; }
@@ -1952,6 +1965,7 @@
   // device's copy (revive). Peer to peer the first answer is the welcome (welcome: notMine)
   function rejoin(why) {
     if (C.code || C.creating || C.rejoining) return false;
+    if (benchBars()) { if (rejoinable()) log('rejoin: not while bench mode is on', { why }); return false; }   // (v239)
     const r = rejoinable();
     if (!r) return false;
     log('rejoin', { code: r.code, why });
@@ -10043,7 +10057,7 @@
       const barred = placeBarred(best.code);
       const holds = !!(C.code && (own === 'lost' || (own === 'gone' && best.d > SV.sure) || (cur && (cur.d <= SV.near || best.d > cur.d - SV.margin)) ||
         (R.src === 'marks' && R.frame && !(cur && cur.d > SV.near))));
-      if ((!C.code || byItself()) && !barred && !holds) { placeJoin(best.code, 'auto'); return; }
+      if ((!C.code || byItself()) && !barred && !holds && !benchBars()) { placeJoin(best.code, 'auto'); return; }   // (v239: never while bench mode is on: offered)
       if (holds && byItself() && !barred && SV.told !== best.code + SV.res.own) { SV.told = best.code + SV.res.own; log('place held', { room: C.code, here: best.code, d: r3(best.d), own: SV.res.own, cur: cur ? r3(cur.d) : null }); }
       PLC.offer = best.code;   // (only the Debug tab's Join: no notice since v237, the owner: "nobody will ever use them")
     }
@@ -14153,6 +14167,9 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // the studio's relay ({ base, token } or null) and what a call to it answered (a 401 brings up the password prompts)
     relayFind: () => relayFind(), relaySaw: (base, status, sent, j) => relaySaw(base, status, sent, j),
     leave: () => leave(false, true),   // (on purpose: not joined again by itself until joined again by hand)
+    // the headset bench (bench.js, v239): leave a room, not on purpose (benchOut); the room an address named and the boot did
+    // not join, once
+    bench: { out: why => benchOut(why), skipped: () => { const c = C.benchSkip || ''; C.benchSkip = ''; return c; } },
     // a page that is not a story at your feet as a circle (the menu's Studio button in a room), or the room's one moved
     // there: its station's id ('' refused: no room, or the circles locked; design, the design room's, until v217)
     arrange, add, move, remove, studio: b => pageHere(STUDIO, b), follow: id => choose(id, 'follow'), pick: id => choose(id, 'pick'), unfollow, me: setMe, setHere,
@@ -14381,6 +14398,8 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       log('boot', { code });
       // (no relay known: peer to peer, else the room on this device, as last kept here; it goes to a relay once one is entered)
       detect().then(() => {
+        // (v239: bench mode on, or about to be: the address's room is not joined, and bench.js says so)
+        if (benchBars()) { C.benchSkip = code; log('boot: bench mode, room not joined', { code }); if (HOST.curKey || HOST.picking) HOST.setUrl(HOST.picking); return; }
         join(code);
         if (CAM.link) { camShow(); return; }   // (camera mode's link: its own page, no dialog)
         // (the preview camera's link, &camera on a computer: its own page, Start; a reload of that address, by hand, a new

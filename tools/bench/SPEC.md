@@ -92,8 +92,11 @@ Pressing `#benchEnter` does what the start page's Enter AR (or VR) does, inside 
 story's own button, as the performance run's card does). Each press is counted in `state().press = { n, trusted, at,
 err }` (`trusted` the event's `isTrusted`, `err` the session request's rejection message): the adb helper reads it.
 
-**Refusals.** In a shared room bench mode stays `held` (`in a shared room`); joining a room while a job runs fails the
-job (`why: 'a shared room was joined'`); the room is never told anything. The performance run and the bench never run
+**Refusals.** Bench mode never runs in a shared room. Since v239 (section 17) it leaves one: as it comes on (from the
+address or the Debug tab) and whenever the page is found in a room, with the room's own leave (not on purpose: the room
+kept on the device is not marked left), and while it is on the page joins no room by itself. `held` with `in a shared
+room` is left only as the fallback for the moment before leaving; joining a room while a job runs fails the job (`why:
+'a shared room was joined'`) and the room is left as the job ends; the room is never told anything. The performance run and the bench never run
 at once: a job refuses while `HOST.perfRun.on()` (`error: 'the performance run is on'`), and the bench does not ask
 for jobs while it runs; the other way, `perfrun.js`'s `start()` (and a run waiting on its card for a session) refuses
 while `HOST.bench.hold()`, with the shell's notice *The performance run waits while a bench job runs*.
@@ -413,9 +416,14 @@ null with no button). Nothing else is evaluated in the page.
 `HOST.bench.state()` (fixed for builder TWO): `{ on, phase, why, hs, xr, want ('ar'|'vr'), job: { id, step, of } | null,
 press: { n, trusted, at, err }, rel (HOST.shell's release), url, now (the headset's Date.now()) }`.
 
-**9.2 The address it opens.** `<site>#dev=on&bench=on&benchxr=ar` with `adb shell am start -a
-android.intent.action.VIEW -d '<address>' com.oculus.browser`: at its start when no page of the site is open, and
-again when an `open` job asks. The page needs the relay's password already kept in that browser (`relayTokens`): the
+**9.2 The address it opens.** `<site>#dev=on&bench=on&benchxr=ar` (the site with no hash of its own, so never a room's
+`#s=`) with `adb shell am start -a android.intent.action.VIEW -d '<address>' com.oculus.browser`: at its start when no
+page of the site is open, and again when an `open` job asks. Since v239, when a page of the site is already open the
+helper reloads that page at the address through DevTools instead (the address replaced, then `location.reload()`): an
+`am start` to an address that differs only after the `#` is a move within the same page, which the app never reads
+after its load, so nothing changed (the owner's v238 run: `open` came back done twice and the page stayed in its room).
+The step's `out` is `{ url, how }`, `how` `reloaded` or `started`; `bench.mjs` prints it as the helper's, not as a
+page's open. The page needs the relay's password already kept in that browser (`relayTokens`): the
 helper never gives the page a password; a page `held` with `why` *the relay wants its password* is reported plainly
 (*Put the headset on once and enter the relay's password in the menu.*).
 
@@ -808,3 +816,41 @@ posts it as three jobs. About 30 minutes.
 **Untested on a headset**: everything in this section. Whether near or inside shows the half rate of the worn log; how
 the Quest's stories look from inside (the pictures will say); how a story's close-view cap reacts on the device; the
 helper's id from the relay, the vrapi window and the served-shell reload with the real Quest Browser.
+
+## 17. Leaving a shared room (v239)
+
+The owner's Quest 3 (v238), back on the bench address after a shared room, showed `held` / `in a shared room` and took
+no job; two `open --to adb` steps came back done in 0.7 s and changed nothing. The owner: *make it exit a room when
+bench mode starts*.
+
+**What was found.** The hold tests `HOST.collab.code`, the room this page is in now: it was right, the page was still in
+a room. A page leaves a room only by Leave (or `HOST.collab.leave()`); ending the headset view or going back to the
+Stories screen does not, and a page joins one by itself in three ways: the address's `#s=` (the shell writes it into
+the address while in a room, so a reload joins again), a room kept on the device that was used on this network in the
+last week and not left on purpose (`rejoin` at load and when the network changes), and, in a headset session, the
+place of a room's calibrated area (`placeDecide`). The helper's `open` was taken by the helper (the relay hands `to:
+'adb'` jobs only to `role=adb`; `bench.mjs` printed its step as a page's open, *: load - ms, build - ms*), but its `am
+start` only changed the open page's hash (9.2).
+
+**What bench mode does.** `shared.js` keeps `benchBars()`: true while `HOST.bench.bars()` (bench mode on, developer
+mode on, not the main site) or `HOST.benchSoon` (set by `index.html` from `#bench=on` or a kept `benchOn` before
+`bench.js` has loaded, cleared by its boot). While it is true: `rejoin` joins nothing (a log line `rejoin: not while
+bench mode is on`); a place found is offered, never joined by itself; the boot does not join the address's room (log
+`boot: bench mode, room not joined`) and keeps its code for `bench.js` (`HOST.collab.bench.skipped()`, once). `bench.js`
+leaves a room with `HOST.collab.bench.out(why)` (log `bench leave`): as Leave, but not on purpose, so the room kept on the
+device is not marked left; once bench mode is off, rejoin and the places treat it as before. It does so as bench mode
+comes on, at each turn of its loop and in its one-second tick (a room joined by hand while it is on is left too, with a
+notice saying to switch bench mode off first); never while a job runs (the job's room watch stops it first). For a minute
+the phase's `why` says *left room XYZ (bench mode never runs in a shared room)* or *did not join room XYZ ...*, and the
+report carries `left: { code, at, how: 'left' | 'skipped' }`. No setting or stored room changes; the relay's password
+stays out of every line. A page also refuses a job with `to` other than `page` (never handed to it by the relay).
+
+**Tests.** `tools/bench/test.mjs`: a pretend headset's page at `#s=<room>&dev=on&bench=on` does not join, says so,
+`status` shows it and it takes a job; joined with bench mode off, switched on: left at once, not marked left, a job taken;
+an `open --to adb` for it stays queued; a room joined by hand while on is left; opened again with no room, the remembered
+room is not joined while bench mode is on and is joined again by itself once it is off. `tools/bench/adb/test.mjs`: with a
+page of the site open at `#s=ABC`, `open` reloads it at the bench address (no `am start`), and an `open` job `--to adb`
+does the same with `how: 'reloaded'`. `relay/test.mjs --bench`: an adb `open` is never handed to a page.
+
+**Untested on a headset**: whether Quest Browser's page reloads through DevTools as Chromium's does, the leave and the
+notice in a real session, and a room's place found while bench mode is on.

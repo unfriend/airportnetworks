@@ -23,6 +23,11 @@
 // two more views from the same mechanism, near (the head moved toward the scene's centre to a third of the way) and inside
 // (the head at the ball's centre), as a job's view and as a step (view), so one job measures all three; a step (ctl) sets a
 // built story's explore control by its key, refused for a key or value the scene does not list.
+// v239 (the owner, a Quest back from a shared room held "in a shared room" and took no job: "make it exit a room when bench
+// mode starts"): bench mode leaves a shared room it finds, once a joining, with the room's own leave (HOST.collab.bench.out:
+// as Leave, but the room kept on this device is not marked left, so nothing stored changes for good), and while it is on
+// the page joins none by itself (shared.js: no rejoin, no join by place, not the room an address names). The room left is
+// said in the status's why for a minute and in the report (left). "held: in a shared room" stays only for the moment before.
 // (loaded on demand, HOST.mods: run with HOST.quiet set, so its listeners and timers are the shell's)
 HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   'use strict';
@@ -125,6 +130,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       B.on = true; B.until = Date.now() + HOURS * 3600 * 1000;
       put('benchOn', JSON.stringify({ until: B.until }));
       B.misses = 0; B.cuts = 0; B.relay = null; B.pingAt = 0; B.idleSince = now();
+      roomOut('bench mode was switched on');
       loop();
     } else {
       B.on = false; B.until = 0;
@@ -186,10 +192,32 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (!devOn()) return 'developer mode is off';
     return '';
   }
+  // (v239: a room bench mode left or did not join, said as the why for a minute where nothing else is)
+  const leftSay = () => (B.left && Date.now() - B.left.at < 60000 ? (B.left.how === 'skipped' ? 'did not join room ' : 'left room ') + B.left.code + ' (bench mode never runs in a shared room)' : '');
   function phaseSet(p, why) {
-    if (p === B.phase && (why || '') === B.why) return;
-    B.phase = p; B.why = why || '';
+    why = why || leftSay();
+    if (p === B.phase && why === B.why) return;
+    B.phase = p; B.why = why;
     bump();
+  }
+  // bench mode leaves a shared room (v239): with the room's own leave, not on purpose (the room kept here is not marked left,
+  // so the owner's rooms are as they were once bench mode is off); a room the address named and shared.js did not join is
+  // said likewise. Not on the main site or with developer mode off (bench mode does nothing there); a job running stops
+  // first (its room watch) and the room is left as it ends
+  const bars = () => B.on && !denied() && devOn();
+  // (the phase said again with the room's why: a hold for the room ends; another hold keeps its own why)
+  const reSay = () => (B.phase === 'held' ? (B.why === 'in a shared room' ? phaseSet(phaseNow()) : null) : phaseSet(B.phase));
+  function roomOut(why) {
+    const sk = G(() => HOST.collab.bench.skipped(), '');
+    if (sk) { B.left = { code: sk, at: Date.now(), how: 'skipped' }; console.info('Bench mode: room ' + sk + ' (named by the address) was not joined.'); reSay(); }
+    if (!bars() || B.job || !G(() => HOST.collab.code, '')) return '';
+    const code = G(() => HOST.collab.bench.out(why), '');
+    if (!code) return '';
+    B.left = { code, at: Date.now(), how: 'left' };
+    console.info('Bench mode left room ' + code + ' (' + why + ').');
+    notice('Bench mode', 'Bench mode left room ' + code + ': it never runs in a shared room. To join one, switch bench mode off first (menu, Debug).');
+    reSay();
+    return code;
   }
   const phaseNow = () => (B.job ? 'busy' : B.misses >= 3 ? 'lost' : !HOST.session ? 'enter' : 'idle');
 
@@ -199,6 +227,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     await sleep(0);
     while (B.on && me === B.loop) {
       if (Date.now() > B.until) { set(false, 'twelve hours passed'); break; }
+      roomOut('bench mode is on');
       const h = heldWhy() || (await ping());
       if (!B.on || me !== B.loop) break;
       if (h) {
@@ -230,6 +259,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       }
       if (a.status === 401 || a.status === 404) { B.pingOk = false; continue; }
       B.misses = 0;
+      // (v239: a job for the adb helper is never the page's; the relay never hands one to a page, and this page would refuse it)
+      if (a.status === 200 && a.j && a.j.job && a.j.job.to && a.j.job.to !== 'page') { B.cuts = 0; await send(a.j.job.id, 'result', { hs: B.hs, ok: false, why: 'a job for the adb helper reached the page: not run', t0: Date.now(), t1: Date.now(), steps: [], report: null }).catch(() => {}); continue; }
       if (a.status === 200 && a.j && a.j.job) { B.cuts = 0; await runJob(a.j.job); B.idleSince = now(); await hello(true); continue; }
       if (a.status === 204) { B.waiting = +a.r.headers.get('X-Bench-Waiting') || 0; if (now() - t0 > (wait - 2) * 1000) B.cuts = 0; }
       else await sleep(2000);
@@ -331,7 +362,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       device: I.device || '', model: I.model || '', browser: I.browser || '', ua: navigator.userAgent.slice(0, 200), xr: xrNow(),
       visibility: G(() => (HOST.session ? HOST.session.visibilityState : document.visibilityState), ''), hz: I.hz == null ? null : I.hz, hzList: I.hzList || '', eyeW: I.eyeW == null ? null : I.eyeW, eyeH: I.eyeH == null ? null : I.eyeH,
       fbScale: I.fbScale == null ? null : I.fbScale, fov: I.fov == null ? null : I.fov, battery: await battery(), settings: S,
-    }, where(), { view: B.job && B.job.vw && B.job.vw.n ? viewOut(B.job.vw) : null, phase: B.phase, why: B.why, hs: B.hs, press: Object.assign({}, B.press), auto: B.auto || null, mods: G(() => HOST.mods.loaded(), []), errs, url: location.origin + location.pathname });
+    }, where(), { view: B.job && B.job.vw && B.job.vw.n ? viewOut(B.job.vw) : null, phase: B.phase, why: B.why, left: B.left ? Object.assign({}, B.left) : null, hs: B.hs, press: Object.assign({}, B.press), auto: B.auto || null, mods: G(() => HOST.mods.loaded(), []), errs, url: location.origin + location.pathname });
   }
   // (every error while bench mode is on is counted for the next report; a job's measure steps list them: perfrun.js)
   try { HOST.quietly(() => { window.addEventListener('error', () => { B.errs++; }); window.addEventListener('unhandledrejection', () => { B.errs++; }); }); } catch (e) { /* none */ }
@@ -1017,6 +1048,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   let lastXr = '';
   setInterval(() => {
     if (B.on && (Date.now() > B.until || !devOn())) { set(false, !devOn() ? 'developer mode was switched off' : 'twelve hours passed'); return; }
+    if (B.on) { roomOut('a shared room was joined while bench mode was on'); if (B.phase !== 'held' && B.why !== leftSay()) phaseSet(B.phase); }
     if (B.on && xrNow() !== lastXr) { lastXr = xrNow(); if (!B.job && B.phase !== 'held') phaseSet(phaseNow()); bump(); }
     if (!HOST.session && B.rays) { B.rays.err = 'the headset view ended'; raysEnd(); }
   }, 1000);
@@ -1026,10 +1058,14 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   function boot(hp) {
     if (hp && hp.has('benchxr')) { const v = hp.get('benchxr') === 'vr' ? 'vr' : 'ar'; B.want = v; put('benchXr', v); }
     if (hp && hp.has('benchplan')) { const v = hp.get('benchplan'); if (v === 'none' || KEYRE.test(v)) { B.plan = v; put('benchPlan', v); } }
-    if (hp && hp.has('bench')) { set(hp.get('bench') !== 'off', 'bench mode was switched off'); return; }
-    const k = getJ('benchOn');
-    if (k && +k.until > Date.now()) { if (devOn() && set(true)) { B.until = +k.until; put('benchOn', JSON.stringify({ until: B.until })); } }
-    else if (k) put('benchOn', null);
+    if (hp && hp.has('bench')) set(hp.get('bench') !== 'off', 'bench mode was switched off');
+    else {
+      const k = getJ('benchOn');
+      if (k && +k.until > Date.now()) { if (devOn() && set(true)) { B.until = +k.until; put('benchOn', JSON.stringify({ until: B.until })); } }
+      else if (k) put('benchOn', null);
+    }
+    HOST.benchSoon = false;   // (index.html's word until this boot: shared.js joins no room by itself meanwhile, v239)
+    roomOut('bench mode was switched on');   // (a room the address named, not joined: said)
   }
   // (the perfrun module's recorder: its error catching is installed as it loads)
   if (HOST.mods) HOST.mods.load('perfRun');
@@ -1037,6 +1073,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   return {
     boot, set, probe, pre, post, line,
     on: () => B.on,
+    // (v239) shared.js asks: while true, no room is joined by itself (rejoin, by place, the room an address names)
+    bars,
     // the shell's holds while a job runs (index.html): no slideshow stop, no Repeat, no live swap or reload; sound quiet
     // unless the job says sound
     hold: () => !!B.job, hush: () => !!(B.job && !B.job.sound),

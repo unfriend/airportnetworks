@@ -108,7 +108,9 @@ function figures(s) {
   const o = s.out || {};
   switch (s.cmd) {
     case 'report': return `${o.release || ''} ${o.xr ? o.xr.toUpperCase() : 'page'} ${o.hz ? o.hz + ' Hz' : ''} ${o.story || ''} ${o.mode || ''} battery ${cell(o.battery)}`.replace(/\s+/g, ' ').trim();
-    case 'open': return `${o.key || ''}${o.scene ? ' ' + o.scene : ''}: load ${cell(o.load)} ms, build ${cell(o.build)} ms${o.was ? ' (already open)' : ''}`;
+    // (the adb helper's open, v239: its address and how; before, its step read as a page's open with no story: ": load - ms")
+    case 'open': if (o.url) return `the adb helper ${o.how === 'reloaded' ? 'reloaded the open page at' : 'opened'} ${o.url}`;
+      return `${o.key || ''}${o.scene ? ' ' + o.scene : ''}: load ${cell(o.load)} ms, build ${cell(o.build)} ms${o.was ? ' (already open)' : ''}`;
     case 'seek': return `${o.mode} chapter ${cell(o.chapter)} t ${cell(o.t)}${o.playing ? ' playing' : ''}`;
     case 'play': case 'pause': return `t ${cell(o.t)}${o.playing ? ' playing' : ' paused'}`;
     case 'explore': return `tab ${cell(o.tab)} of ${(o.tabs || []).join(', ') || 'none'}`;

@@ -37,15 +37,15 @@
   - 1510: Run logs (*Record a run*) (3.5 KB)
   - 1545: Reading notes in a headset (v148) (2.4 KB)
 - 1571: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 1701: The headset bench (`HOST.bench`, `bench.js`, v232) (15.6 KB)
-- 1845: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 1889: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 1954: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 1998: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2085: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2151: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
-- 2249: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2341: From CLAUDE.md (6.1 KB)
+- 1701: The headset bench (`HOST.bench`, `bench.js`, v232) (16.5 KB)
+- 1852: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 1896: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 1961: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2005: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2092: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2158: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
+- 2256: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2348: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1738,9 +1738,16 @@ how the shell does it.
   session: the card); `idle` (listening in a session); `busy` (a job runs); `lost` (three asks unanswered; asks every
   30 s). A long poll cut short mid-wait three times (a proxy) falls back to 5 s polls. `state()` is fixed for the adb
   helper: `{ on, phase, why, hs, xr, want, job, press, rel, url }`.
-- **Refusals.** Never on the host `stories.lbi-netmed.com` (`DENY`, whatever its relay says); held in a shared room, and
-  a room joined during a job fails it (`a shared room was joined`); the room is never told anything, no room key, no
-  `FORMAT` change, nothing in `state()`. A job refuses while the performance run is on, and the bench does not ask then;
+- **Refusals.** Never on the host `stories.lbi-netmed.com` (`DENY`, whatever its relay says). Never in a shared room:
+  since v239 (the owner: "make it exit a room when bench mode starts"; `tools/bench/SPEC.md` 17) bench mode leaves one
+  as it comes on and whenever it finds the page in one (`HOST.collab.bench.out(why)`: the room's leave, not on purpose,
+  so the room kept on the device is not marked left; a notice; the phase's `why` says *left room XYZ* for a minute, the
+  report's `left`), and while it is on (or about to be: `HOST.benchSoon`, set by `index.html` until `bench.js` boots)
+  `shared.js` joins no room by itself (`benchBars()`: no `rejoin`, no join by place, not the address's `#s=`, whose code
+  `HOST.collab.bench.skipped()` gives once). `held` / `in a shared room` remains only for the moment before; a room
+  joined during a job fails it (`a shared room was joined`) and is left as the job ends; the room is never told
+  anything, no room key, no `FORMAT` change, nothing in `state()`. The adb helper's `open` reloads an open page of the
+  site at the bench address through DevTools (an `am start` to the same page with another hash changed nothing). A job refuses while the performance run is on, and the bench does not ask then;
   the performance run's `start()` refuses while a job runs (`HOST.bench.hold()`).
 - **Holds while a job runs** (`hold()`, beside the performance run's in `index.html`): no slideshow stop, no Repeat
   (`HOST.ended`), no live swap or reload (`HOST.live` `quiet()` and `held()`, `HOST.reloadIfUpdated`), `HOST.perf`'s

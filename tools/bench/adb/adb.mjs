@@ -568,7 +568,7 @@ const ADB_CMDS = {
     if (!r.ok) throw new Error(r.msg);
     return { msg: r.msg };
   },
-  async open() { return { url: await openAddress() }; },
+  async open() { return await openAddress(); },   // ({ url, how: reloaded (the page open) or started (am start) })
   // (onto the job named by `job`, else this adb job's own record; the summary is the step's out either way)
   async vrapi(st, job) {
     // (v238: without from and to, the last sec seconds, 30 when not given, on the headset's clock as this helper has it)
@@ -667,22 +667,43 @@ async function attachRound() {
 
 // ---------- the commands ----------
 
+// the bench address: the site with no room in it (O.site carries no hash: parseArgs drops it), so the page the helper opens
+// never joins one (v239)
 const benchAddress = () => O.site + '#dev=on&bench=on&benchxr=' + O.xr;
 let opened = 0;
+// v239 (the owner's v238 run: open came back done twice and the page stayed in its shared room): with a page of the site
+// already open, am start (as Page.navigate) to an address that differs only after the # is a move within the same page,
+// which the app never reads after its load, so nothing happened. A page of the site open is therefore reloaded at the
+// bench address through DevTools (the address replaced, then a real reload); am start only when none is open.
 async function openAddress() {
   const url = benchAddress();
-  // the remote shell parses the line: the address goes in single quotes (it has &); parseArgs refused quotes in it
-  const r = await adb(['shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', "'" + url + "'", 'com.oculus.browser']);
-  if (!r.ok || /Error|Exception/.test(r.out + r.err)) throw new Fail('Quest Browser did not open the address: ' + (r.err || r.out).trim().split('\n')[0]);
+  let how = '';
+  try {
+    const p = await connectPage();
+    if (p.cdp) {
+      const was = p.url || '';
+      const r = await evalValue(p.cdp, '(history.replaceState(history.state, "", ' + JSON.stringify(url) + '), setTimeout(() => location.reload(), 50), location.href)');
+      if (!r.err && r.v === url) {
+        how = 'reloaded';
+        say('Reloaded the open page at ' + url + (was && was !== url ? ' (it showed ' + was.replace(/#.*$/, '#...') + ')' : '') + '.');
+      }
+    }
+  } catch { /* no DevTools: am start below */ }
+  if (!how) {
+    // the remote shell parses the line: the address goes in single quotes (it has &); parseArgs refused quotes in it
+    const r = await adb(['shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', "'" + url + "'", 'com.oculus.browser']);
+    if (!r.ok || /Error|Exception/.test(r.out + r.err)) throw new Fail('Quest Browser did not open the address: ' + (r.err || r.out).trim().split('\n')[0]);
+    how = 'started';
+    say('Opened ' + url + ' in Quest Browser.');
+  }
   opened = Date.now();
-  say('Opened ' + url + ' in Quest Browser.');
-  return url;
+  return { url, how };
 }
 
 const HELD = {
   'the relay wants its password': "The page waits for the relay's password: put the headset on once and enter the relay's password in the menu (this helper never gives the page a password).",
   'developer mode is off': 'The page waits: developer mode is off there.',
-  'in a shared room': 'The page waits: it is in a shared room (bench mode never runs in one).',
+  'in a shared room': 'The page waits: it is in a shared room (bench mode leaves it in a moment; it never runs in one).',
   'main site': 'The page waits: bench mode is refused on the main site; use the test site.',
 };
 function phaseLine(s) {

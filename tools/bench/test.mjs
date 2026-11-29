@@ -4,7 +4,7 @@
 // and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
 // only through tools/bench/bench.mjs, as the cloud would: status, a report, two stories opened, explore mode measured
 // with pretend moving rays (the pick's cost a frame), a setting borrowed and put back (after a reload in the middle of a
-// job too), the left eye's picture, a probe, a short plan, a cancel; then the refusals: no password, a shared room, the
+// job too), the left eye's picture, a probe, a short plan, a cancel; then the refusals: no password, a shared room left (v239), the
 // main site (its host mapped to this machine), a relay without --bench; then script jobs (SPEC 14) on a second relay with
 // --bench-scripts: refused without the flag, a script's JSON, its throw, its limit, a plan's script file, the page's own
 // refusal when the relay says scripts are off, a log without the code. console.error must stay clean. Needs Playwright
@@ -524,14 +524,68 @@ try {
   const R2 = await relay(['--token', PASS]);
   r = bench(['status'], { relay: `http://127.0.0.1:${R2.port}` });
   ok(r.code === 2 && /has no bench/.test(r.err), 'a relay without --bench: exit 2, this relay has no bench');
-  // a shared room: held, the room told nothing
-  const room = await fetch(BASE + '/api/rooms', { method: 'POST', headers: { Authorization: 'Bearer ' + PASS, 'Content-Type': 'application/json' }, body: JSON.stringify({ app: 'networks', version: 'v1' }) }).then(x => x.json()).catch(() => ({}));
-  const RM = await page(`${BASE}/index.html#s=${room.code}&dev=on&bench=on&benchplan=none`, { tag: 'room', viewport: { width: 640, height: 400 }, xr: false });
-  await RM.p.waitForFunction(() => typeof HOST !== 'undefined' && HOST.collab && HOST.collab.code && HOST.bench && HOST.bench.state().phase === 'held', null, { timeout: 60000 }).catch(() => {});
-  const rs = await state(RM.p);
-  ok(rs && rs.phase === 'held' && rs.why === 'in a shared room', 'in a shared room bench mode stays held (' + JSON.stringify(rs && { phase: rs.phase, why: rs.why }) + ')');
-  await RM.p.screenshot({ path: path.join(SHOTS, 'bench-room-held.png') });
-  await RM.ctx.close();
+  // a shared room (v239, the owner: "make it exit a room when bench mode starts"): a pretend headset's page whose address
+  // names a room does not join it, says so and takes a job; joined with bench mode off, switching it on leaves the room with
+  // the room kept here not marked left; a room joined by hand while bench mode is on is left; a remembered room is not
+  // joined again by itself while bench mode is on, and is once bench mode is off (the owner's rooms as they were)
+  {
+    const FMT = /const FORMAT = '([^']+)'/.exec(fs.readFileSync(path.join(ROOT, 'shared.js'), 'utf8').slice(0, 6000))[1];
+    const room = await fetch(BASE + '/api/rooms', { method: 'POST', headers: { Authorization: 'Bearer ' + PASS, 'Content-Type': 'application/json' }, body: JSON.stringify({ app: 'networks', version: FMT }) }).then(x => x.json()).catch(() => ({}));
+    let code = room.code || '';
+    const RM = await page(`${BASE}/index.html#s=${code}&dev=on&bench=on&benchplan=none`, { tag: 'room', viewport: { width: 640, height: 400 } });
+    await waitPhase(RM.p, 'enter').catch(() => {});
+    await sleep(1500);
+    const room0 = () => RM.p.evaluate(c => ({ code: HOST.collab.code, status: HOST.collab.status, s: HOST.bench ? HOST.bench.state() : {}, why: HOST.bench ? HOST.bench.state().why : '', hash: location.hash, kept: (() => { try { return JSON.parse(localStorage.getItem('collabRoom.' + c) || 'null'); } catch (e) { return 'bad'; } })(),
+      log: window.__collabLog.filter(e => /bench|rejoin|join|leave/.test(e.ev)).map(e => e.ev + (e.code ? ' ' + e.code : '')).slice(-8) }), code);
+    let a = await room0();
+    ok(/^[A-Z]{3}$/.test(code) && !a.code && a.s.phase === 'enter' && a.why === 'did not join room ' + code + ' (bench mode never runs in a shared room)' && !/s=/.test(a.hash), 'the address names a room, bench mode on: not joined, said in the why, the room gone from the address (' + JSON.stringify(a) + ')');
+    r = bench(['status']);
+    ok(r.code === 0 && r.out.includes('did not join room ' + code), 'bench.mjs status shows it (' + r.out.split('\n').filter(l => l.includes(a.s.hs)).join(' ') + ')');
+    r = bench(['send', 'report', '--need', 'page', '--hs', a.s.hs, '--json'], { timeout: 120 });
+    j = r.code === 0 ? jobOf(r) : {};
+    ok(r.code === 0 && j.result && j.result.ok && j.result.steps[0].out && j.result.steps[0].out.left && j.result.steps[0].out.left.code === code, 'and it takes a job; its report names the room (' + whyNot(r, j) + ')');
+    // a room started here with bench mode off (so it is kept with its own id and would be joined again by itself), then
+    // bench mode switched on (as the Debug tab does)
+    await RM.p.evaluate(() => { HOST.bench.set(false); HOST.collab.create(); });
+    await RM.p.waitForFunction(() => /^[A-Z]{3}$/.test(HOST.collab.code) && HOST.collab.status === 'open' && typeof HOST.collab.val('rid') === 'string', null, { timeout: 30000, polling: 250 }).catch(() => {});
+    code = await RM.p.evaluate(() => HOST.collab.code);
+    // (the room kept here with its id, its network and relay: a relay's room is written here 2 s after a change)
+    await RM.p.waitForFunction(c => { try { const k = JSON.parse(localStorage.getItem('collabRoom.' + c) || 'null'); return !!(k && k.net && k.relay && k.keys && k.keys.rid); } catch (e) { return false; } }, code, { timeout: 30000, polling: 250 }).catch(() => {});
+    a = await room0();
+    const inRoom = /^[A-Z]{3}$/.test(code) && a.code === code && a.status === 'open';
+    await RM.p.evaluate(() => HOST.bench.set(true));
+    await sleep(300);
+    a = await room0();
+    ok(inRoom && !a.code && /^left room /.test(a.why) && a.s.phase !== 'held' && a.kept && !a.kept.left && a.log.some(l => l === 'bench leave ' + code), 'in a room, bench mode switched on: the room left at once with its own leave, said, the room kept here not marked left (' + JSON.stringify({ inRoom, a }) + ')');
+    r = bench(['send', 'report', '--need', 'page', '--hs', a.s.hs, '--json'], { timeout: 120 });
+    j = r.code === 0 ? jobOf(r) : {};
+    ok(r.code === 0 && j.result && j.result.ok, 'and then takes a job (' + whyNot(r, j) + ')');
+    // (a step sent --to adb is the helper's alone: this page, asking all the while, never takes it)
+    const aj = await fetch(BASE + '/api/bench/jobs', { method: 'POST', headers: { Authorization: 'Bearer ' + PASS, 'Content-Type': 'application/json' }, body: JSON.stringify({ to: 'adb', hs: a.s.hs, steps: [{ cmd: 'open' }] }) }).then(x => x.json()).catch(() => ({}));
+    await sleep(4000);
+    const ajs = aj.id ? await fetch(BASE + '/api/bench/jobs/' + aj.id, { headers: { Authorization: 'Bearer ' + PASS } }).then(x => x.json()).catch(() => ({})) : {};
+    ok(ajs.state === 'queued', 'an open sent --to adb is not taken by the page (' + ajs.state + ')');
+    if (aj.id) await fetch(BASE + '/api/bench/jobs/' + aj.id + '/delete', { method: 'POST', headers: { Authorization: 'Bearer ' + PASS, 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
+    // a room joined by hand while bench mode is on: left within a few seconds
+    await RM.p.evaluate(c => HOST.collab.join(c), code);
+    await RM.p.waitForFunction(() => !HOST.collab.code, null, { timeout: 10000, polling: 200 }).catch(() => {});
+    a = await room0();
+    ok(!a.code && a.log.filter(l => l === 'bench leave ' + code).length >= 2, 'a room joined by hand while bench mode is on is left (' + JSON.stringify(a.log) + ')');
+    await RM.p.screenshot({ path: path.join(SHOTS, 'bench-room-left.png') });
+    // a remembered room: the page opened again with no room in its address, bench mode on: not joined by itself
+    await RM.p.goto(`${BASE}/index.html#dev=on&bench=on&benchplan=none`); await RM.p.reload();
+    await waitPhase(RM.p, 'enter').catch(() => {});
+    await sleep(8000);
+    a = await room0();
+    ok(!a.code && a.kept && !a.kept.left && a.kept.keys && a.kept.keys.rid && a.kept.net && !a.log.some(l => /^join/.test(l)), 'a remembered room is not joined again by itself while bench mode is on (' + JSON.stringify(a) + ')');
+    // bench mode off and the page opened again: the room joined again by itself, as before (nothing stored changed)
+    await RM.p.evaluate(() => HOST.bench.set(false));
+    await RM.p.goto(`${BASE}/index.html#dev=on`); await RM.p.reload();
+    const back = await RM.p.waitForFunction(c => typeof HOST !== 'undefined' && HOST.collab && HOST.collab.code === c, code, { timeout: 40000, polling: 250 }).then(() => true, () => false);
+    ok(back, 'with bench mode off the remembered room is joined again by itself as before (' + JSON.stringify(await room0().catch(e => String(e))) + ')');
+    await RM.p.evaluate(() => HOST.collab.leave()).catch(() => {});
+    await RM.ctx.close();
+  }
   // the main site (its host mapped to this machine): held, no ask
   const MS = await page(`http://stories.lbi-netmed.com:${R.port}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'main', viewport: { width: 640, height: 400 }, xr: false });
   await MS.p.waitForFunction(() => typeof HOST !== 'undefined' && HOST.bench && HOST.bench.state().phase === 'held', null, { timeout: 60000 }).catch(() => {});
@@ -621,7 +675,7 @@ try {
   ok(!off.s.on && off.s.phase === 'off' && off.bar && !off.kept, 'Switch off on the bar: off, the bar gone, nothing kept');
 
   ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''));
-  console.log('pictures: ' + [eyeFile, path.join(SHOTS, 'bench-page-enter.png'), path.join(SHOTS, 'bench-room-held.png'), path.join(SHOTS, 'bench-headset-page.png')].join(', '));
+  console.log('pictures: ' + [eyeFile, path.join(SHOTS, 'bench-page-enter.png'), path.join(SHOTS, 'bench-room-left.png'), path.join(SHOTS, 'bench-headset-page.png')].join(', '));
 } catch (e) {
   failed++;
   console.log('  FAIL (threw)', e && e.stack || e);

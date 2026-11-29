@@ -197,6 +197,26 @@ try {
     await until(async () => page.url().includes('/ok/'), 5000);
     ok(r.code === 0 && page.url() === site('ok') + '#dev=on&bench=on&benchxr=ar', 'open: Quest Browser (the stand-in) shows the bench address', page.url() + '\n' + r.out);
     ok(/am start -a android\.intent\.action\.VIEW -d '[^']+#dev=on&bench=on&benchxr=ar' com\.oculus\.browser/.test(adbLog().split('\n').map((l) => { try { return JSON.parse(l).join(' '); } catch { return ''; } }).join('\n')), 'the address goes to the remote shell in single quotes');
+    // (v239, the owner's v238 run: open came back done and the page stayed in its room) a page of the site already open,
+    // its address naming a room: am start (Page.navigate) to an address that differs only after the # never reloads it, so
+    // the helper reloads that page at the bench address (no room in it) through DevTools instead
+    await page.goto(site('ok') + '#s=ABC&dev=on');
+    await page.evaluate(() => { window.__mark = 1; });
+    const amBefore = (adbLog().match(/am","start/g) || []).length;
+    r = await helper(['open', '--site', site('ok')]).done;
+    const fresh = await until(async () => page.url() === site('ok') + '#dev=on&bench=on&benchxr=ar' && (await page.evaluate(() => window.__mark).catch(() => 1)) === undefined, 8000);
+    ok(r.code === 0 && fresh && /Reloaded the open page at [^ ]+#dev=on&bench=on&benchxr=ar/.test(r.out) && (adbLog().match(/am","start/g) || []).length === amBefore,
+      'open with a page of the site open (in a room): that page reloaded at the bench address, no room in it', page.url() + '\n' + r.out);
+    // (the same open as a relay job --to adb: its step's out says how, so the cloud's tool says what the helper did)
+    {
+      await page.goto(site('ok') + '#s=ABC'); await page.evaluate(() => { window.__mark = 1; });
+      const oj = await api('/api/bench/jobs', { v: 1, label: 'open', to: 'adb', steps: [{ cmd: 'open' }] });
+      const w = helper(['watch', '--once', '--site', site('ok'), '--no-awake'], {}, 40000);
+      await until(() => jobs.get(oj.id).state === 'done' || jobs.get(oj.id).state === 'failed', 30000);
+      await w.done;
+      const st = jobs.get(oj.id).result && jobs.get(oj.id).result.steps[0];
+      ok(st && st.ok && st.out && st.out.how === 'reloaded' && /#dev=on&bench=on&benchxr=ar$/.test(st.out.url) && !/s=/.test(page.url()), 'an open job --to adb: taken by the helper, the page reloaded with no room (' + JSON.stringify(st) + ')', w.out);
+    }
     r = await helper(['check', '--site', site('ok')]).done;
     ok(r.code === 0 && new RegExp('Bench ' + HS + ' is enter \\(no session\\)').test(r.out), 'check: the page waits for Enter', r.out);
     r = await helper(['enter', '--site', site('ok')]).done;
