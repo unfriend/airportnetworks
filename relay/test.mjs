@@ -2005,6 +2005,41 @@ async function benchSteps() {
       ok((await rq(B, 'POST', `/api/bench/jobs/${q}/delete`, {})).json().ok && (await rq(B, 'GET', '/api/bench/jobs/' + q)).status === 404, 'delete: gone');
       ok((await rq(B, 'GET', '/api/bench/jobs/20200101-000000-zzzz')).status === 404 && (await rq(B, 'GET', '/api/bench/jobs/..%2Fx')).status === 404, 'no such job: 404');
     });
+    await step('bench: the cloud\'s jobs first, then first in first out; a job handed back; expect checked (v240)', async () => {
+      const HO = 'ord00001', post = b => rq(B, 'POST', '/api/bench/jobs', Object.assign({ need: 'page', hs: HO }, b)).then(x => x.json().id);
+      const a1 = await post({ from: 'auto', label: 'auto 1', why: 'update: packages crowds', steps: [{ cmd: 'report' }] });
+      const a2 = await post({ from: 'auto', label: 'auto 2', steps: [{ cmd: 'report' }] });
+      const c1 = await post({ label: 'cloud 1', steps: [{ cmd: 'report' }] });
+      const c2 = await post({ label: 'cloud 2', steps: [{ cmd: 'report' }] });
+      const got = [];
+      for (let i = 0; i < 4; i++) { const n = await rq(B, 'GET', `/api/bench/next?hs=${HO}&xr=&wait=1`); const id = n.status === 200 ? n.json().job.id : ''; got.push(id); if (id) await rq(B, 'POST', `/api/bench/jobs/${id}/result`, { hs: HO, ok: true, steps: [] }); }
+      ok((await rq(B, 'GET', '/api/bench/jobs/' + a1)).json().asked === 'update: packages crowds', 'a job\'s own why is kept as asked');
+      ok(got.join() === [c1, c2, a1, a2].join(), 'queued auto, auto, cloud, cloud: handed out cloud, cloud, auto, auto (' + got.map(id => [a1, a2, c1, c2].indexOf(id)).join() + ')');
+      // (an automatic job already running is not interrupted: a cloud job asked meanwhile goes next)
+      const a3 = await post({ from: 'auto', steps: [{ cmd: 'report' }] });
+      ok((await rq(B, 'GET', `/api/bench/next?hs=${HO}&xr=&wait=1`)).json().job.id === a3, 'an automatic job alone is taken');
+      const c3 = await post({ steps: [{ cmd: 'report' }] });
+      await rq(B, 'POST', `/api/bench/jobs/${a3}/result`, { hs: HO, ok: true, steps: [] });
+      ok((await rq(B, 'GET', `/api/bench/jobs/${a3}`)).json().state === 'done' && (await rq(B, 'GET', `/api/bench/next?hs=${HO}&xr=&wait=1`)).json().job.id === c3, 'it runs to its end; the cloud job asked meanwhile goes next');
+      // handed back: queued again for any headset (it was asked for none), refused once it has begun or from another headset
+      const h1 = (await rq(B, 'POST', '/api/bench/jobs', { need: 'page', steps: [{ cmd: 'report' }] })).json().id;
+      await rq(B, 'POST', `/api/bench/jobs/${c3}/result`, { hs: HO, ok: true, steps: [] });
+      ok((await rq(B, 'GET', `/api/bench/next?hs=${HO}&xr=&wait=1`)).json().job.id === h1, 'a job for any headset taken');
+      ok((await rq(B, 'POST', `/api/bench/jobs/${h1}/back`, { hs: 'zzzz9999' })).status === 409, 'handed back by another headset: 409');
+      const bk = await rq(B, 'POST', `/api/bench/jobs/${h1}/back`, { hs: HO });
+      const hr = (await rq(B, 'GET', `/api/bench/jobs/${h1}`)).json();
+      ok(bk.status === 200 && hr.state === 'queued' && hr.hs === '' && !hr.taken, 'handed back before it began: queued again for any headset (' + bk.status + ' ' + hr.state + ' ' + JSON.stringify(hr.hs) + ')');
+      ok((await rq(B, 'GET', `/api/bench/next?hs=${HO}&xr=&wait=1`)).json().job.id === h1, 'and taken again');
+      await rq(B, 'POST', `/api/bench/jobs/${h1}/progress`, { hs: HO, step: 0, of: 1 });
+      ok((await rq(B, 'POST', `/api/bench/jobs/${h1}/back`, { hs: HO })).status === 409, 'once it has begun (a progress): 409');
+      await rq(B, 'POST', `/api/bench/jobs/${h1}/result`, { hs: HO, ok: true, stale: 'stale shell: runs networks-v1, the site serves networks-v2', steps: [] });
+      ok((await rq(B, 'GET', `/api/bench/jobs/${h1}`)).json().result.stale === 'stale shell: runs networks-v1, the site serves networks-v2', 'a result\'s stale line is kept');
+      const ex = await rq(B, 'POST', '/api/bench/jobs', { need: 'page', expect: { crowds: 'a1b2c3d4' }, steps: [{ cmd: 'open', story: 'crowds' }] });
+      ok(ex.status === 201 && (await rq(B, 'GET', '/api/bench/jobs/' + ex.json().id)).json().expect.crowds === 'a1b2c3d4', 'expect kept on the job');
+      await rq(B, 'POST', `/api/bench/jobs/${ex.json().id}/delete`, {});
+      const exb = await rq(B, 'POST', '/api/bench/jobs', { need: 'page', expect: { crowds: 'xyz' }, steps: [{ cmd: 'report' }] });
+      ok(exb.status === 400 && /^expect\.crowds: /.test(exb.json().error), 'expect with a fingerprint that is not hex: 400 (' + exb.text.slice(0, 100) + ')');
+    });
     await step('bench: a queued job past its ttl and a running one with no word expire', async () => {
       const q = (await rq(B, 'POST', '/api/bench/jobs', { need: 'vr', ttl: 1, steps: [{ cmd: 'report' }] })).json().id;
       const r = (await rq(B, 'POST', '/api/bench/jobs', { need: 'any', hs: HS2, limit: 1, steps: [{ cmd: 'report' }] })).json().id;

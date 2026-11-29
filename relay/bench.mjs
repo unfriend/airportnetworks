@@ -29,7 +29,8 @@ const PAGE_CMDS = {
 };
 const ADB_CMDS = { devshot: ['n'], enter: [], open: [], vrapi: ['from', 'to', 'sec', 'job'] };
 export const VIEWS = ['fixed', 'near', 'inside', 'asis'];
-const JOB_FIELDS = new Set(['v', 'label', 'to', 'need', 'hs', 'with', 'sound', 'limit', 'ttl', 'adb', 'from', 'why', 'steps', 'view']);
+const JOB_FIELDS = new Set(['v', 'label', 'to', 'need', 'hs', 'with', 'sound', 'limit', 'ttl', 'adb', 'from', 'why', 'steps', 'view', 'expect']);
+const FPRE = /^[0-9a-f]{4,16}$/;   // (v240: a package's fingerprint, or the start of one, that a job expects the site to serve)
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) && v >= a && v <= b;
 const prim = v => v === null || typeof v === 'boolean' || (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 80);
 
@@ -145,6 +146,10 @@ export function parseJob(b) {
   if (b.ttl !== undefined && !num(b.ttl, 1, 86400)) return { error: 'ttl: 1 to 86400 seconds' };
   if (b.adb !== undefined && typeof b.adb !== 'boolean') return { error: 'adb: true or false' };
   if (b.from !== undefined && b.from !== 'cloud' && b.from !== 'auto') return { error: 'from: cloud or auto' };
+  if (b.expect !== undefined) {
+    if (!isObj(b.expect) || Object.keys(b.expect).length > 40) return { error: 'expect: an object of at most 40 packages' };
+    for (const [k, v] of Object.entries(b.expect)) if (!KEYRE.test(k) || typeof v !== 'string' || !FPRE.test(v)) return { error: `expect.${k.slice(0, 32)}: a story's key and its package fingerprint (4 to 16 hex digits)` };
+  }
   if (b.why !== undefined && (typeof b.why !== 'string' || b.why.length > 120)) return { error: 'why: a string of at most 120 characters' };
   if (!Array.isArray(b.steps) || !b.steps.length || b.steps.length > MAX_STEPS) return { error: `steps: a list of 1 to ${MAX_STEPS} steps` };
   for (const [i, s] of b.steps.entries()) { const e = stepError(s, i, to); if (e) return { error: e }; }
@@ -153,6 +158,7 @@ export function parseJob(b) {
   const job = {
     v: 1, label: b.label || b.steps.map(s => s.cmd).slice(0, 4).join(', '), to, need: b.need || (to === 'adb' || light ? 'any' : 'xr'), hs: b.hs || '',
     with: b.with || {}, sound: !!b.sound, limit: b.limit || 300, ttl: b.ttl || 900, adb: b.adb !== false, from: b.from || 'cloud', why: b.why || '', view: b.view || 'fixed', steps: b.steps,
+    ...(b.expect && Object.keys(b.expect).length ? { expect: b.expect } : {}),
   };
   return { job };
 }
@@ -174,7 +180,8 @@ export function parseResult(b) {
   if (b.steps !== undefined && (!Array.isArray(b.steps) || b.steps.length > MAX_STEPS + 1)) return { error: 'steps: a list' };
   if (b.report !== undefined && b.report !== null && !isObj(b.report)) return { error: 'report: an object' };
   if (b.view !== undefined && b.view !== null && !isObj(b.view)) return { error: 'view: an object' };
-  return { result: { hs: b.hs, ok: b.ok, why: String(b.why || '').slice(0, 300), t0: num(b.t0, 0, 1e14) ? b.t0 : 0, t1: num(b.t1, 0, 1e14) ? b.t1 : 0, steps: b.steps || [], report: b.report || null, view: b.view || null } };
+  if (b.stale !== undefined && typeof b.stale !== 'string') return { error: 'stale: a string' };
+  return { result: { hs: b.hs, ok: b.ok, why: String(b.why || '').slice(0, 300), ...(b.stale ? { stale: b.stale.slice(0, 200) } : {}), t0: num(b.t0, 0, 1e14) ? b.t0 : 0, t1: num(b.t1, 0, 1e14) ? b.t1 : 0, steps: b.steps || [], report: b.report || null, view: b.view || null } };
 }
 export function parseAdb(b) {
   if (!isObj(b)) return { error: 'the body is { vrapi, notes }' };
@@ -213,6 +220,10 @@ export function fits(r, ask) {
   const xr = ask.xr;
   return r.need === 'any' || r.need === 'page' || (r.need === 'xr' && (xr === 'vr' || xr === 'ar')) || r.need === xr;
 }
+
+// the queue's order (v240): a job from the cloud is handed out before any queued job from 'auto' (a headset's own plan after
+// an update), whatever was asked first; otherwise first in, first out (by the ms it was asked: an id names only its second)
+export const order = (a, b) => ((a.from === 'auto') - (b.from === 'auto')) || ((+a.at || 0) - (+b.at || 0)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 // ---- the stores: a folder, an R2 bucket under a prefix, or memory (a relay that keeps no notes). Each keeps whole files
 // under the job's id: be.ids(), be.put(id, name, buf), be.get(id, name), be.del(id)

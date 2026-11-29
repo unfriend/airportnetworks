@@ -43,7 +43,7 @@ import { makeTrackers, TRK_PORT, frameOf, toRoom, quatToRoom } from './trackers.
 import { makeOsc, encode as oscEncode, parseTarget, parseIn, OSC_RATE, OSC_IN_RATE, OSC_MAX_FRAME, OSC_MAX_MSGS, OSC_MAX_TARGETS } from './osc.mjs';
 import { MAX_BODY as NET_BODY, MAX_NETS, NET_ID, parseNet, gzip as netGzip, folderStore as netsFolder, r2Store as netsR2 } from './nets.mjs';
 import { MAX_JOB, MAX_JOBS, MAX_QUEUED, MAX_BYTES, MAX_HEADS, MAX_POLLS, MAX_HELLO, MAX_PROGRESS, MAX_RESULT, MAX_PIC, MAX_PICS, MAX_ADB, MAX_DEVSHOT, MAX_DEVSHOTS, BENCH_DIR, ENDED, HS as BENCH_HS,
-  parseJob, parseHello, parseProgress, parseResult, parseAdb, summary as benchSummary, fits as benchFits, prune as benchPrune, picName, devshotName,
+  parseJob, parseHello, parseProgress, parseResult, parseAdb, summary as benchSummary, fits as benchFits, order as benchOrder, prune as benchPrune, picName, devshotName,
   benchFolderStore, benchR2Store, benchMemoryStore, benchJobs } from './bench.mjs';
 import { MAX_BODY as NOTE_BODY, MAX_NOTES, MAX_UPDATE, NOTE_ID, newId, parseNote, parseUpdate, folderStore as notesFolder, r2Store as notesR2,
   LOGS_DIR, MAX_LOGS, AUTO_KEEP, AUTO_DAYS, MAX_LOG_START, MAX_PART, parseLogStart, parseLogPart, logFolderStore, logR2Store } from './notes.mjs';
@@ -3115,7 +3115,7 @@ async function benchApi(req, res, url) {
   // (a bench with no password, on loopback only: a page of another origin is refused, so no web page the owner opens can
   // post jobs or read results with ACAO *; with a password a page needs it anyway)
   if (!TOKEN && req.headers.origin !== undefined && !originAllowed(req.headers.origin, req)) return no(403, 'origin not allowed: this bench has no password, so only its own pages may use it');
-  const m = /^\/api\/bench(?:\/(hello|next|jobs)(?:\/([^/]+)(?:\/(progress|result|pic|adb|devshot|cancel|delete)(?:\/(\d{1,2}))?)?)?)?$/.exec(url.pathname);
+  const m = /^\/api\/bench(?:\/(hello|next|jobs)(?:\/([^/]+)(?:\/(progress|result|pic|adb|devshot|cancel|delete|back)(?:\/(\d{1,2}))?)?)?)?$/.exec(url.pathname);
   if (!m) return no(404, 'no such endpoint');
   const [, what, id, sub, nth] = m, q = url.searchParams, now = Date.now();
   try {
@@ -3162,9 +3162,9 @@ async function benchApi(req, res, url) {
       const until = now + wait;
       if (wait) BH.polls++;
       try { for (;;) {
-        const queue = (await BENCH.list()).filter(r => benchFits(r, ask)).sort((a, b) => (a.id < b.id ? -1 : 1));
+        const queue = (await BENCH.list()).filter(r => benchFits(r, ask)).sort(benchOrder);   // (the cloud's first, then first in, first out: v240)
         for (const c of queue) {
-          const r = await BENCH.update(c.id, x => { if (!benchFits(x, ask)) return false; x.state = 'running'; x.hs = hs; x.taken = Date.now(); });
+          const r = await BENCH.update(c.id, x => { if (!benchFits(x, ask)) return false; x.own = !!x.hs; x.state = 'running'; x.hs = hs; x.taken = Date.now(); });   // (own: asked for this headset, kept as it is handed back)
           if (r && r.state === 'running' && r.hs === hs && r.taken >= now) {
             if (gone) { await BENCH.update(r.id, x => { x.state = 'queued'; x.taken = 0; if (!c.hs) x.hs = ''; }); benchWake(); return; }   // (the asker went meanwhile: back in the queue)
             log(`bench job ${r.id} taken by ${role === 'adb' ? (hs === 'adb' ? 'the adb helper' : 'the adb helper of ' + hs) : hs}`);
@@ -3208,8 +3208,11 @@ async function benchApi(req, res, url) {
       let nid = newId(now);
       for (let i = 0; i < 5 && await BENCH.get(nid); i++) nid = newId(now);
       // (adb: the job's true or false, whether the helper should attach its lines, until they come and take its place)
-      const rec = Object.assign(r.job, { id: nid, state: 'queued', why: '', at: now, taken: 0, ended: 0, progress: null, result: null, pics: [], devshots: [] });
-      rec.asked = r.job.why; rec.why = '';   // (the job's own why, an automatic plan's reason, kept apart from the state's)
+      // (at: the ms it was asked, one later than the last when two come in the same ms: the queue's order, v240)
+      const at = BH.lastAt = Math.max(now, (BH.lastAt || 0) + 1), asked = r.job.why;
+      const rec = Object.assign(r.job, { id: nid, state: 'queued', why: '', at, taken: 0, ended: 0, progress: null, result: null, pics: [], devshots: [] });
+      rec.asked = asked; rec.why = '';   // (the job's own why, an automatic plan's reason, kept apart from the state's; v240: read before the
+      // record took the state's empty why, which until then left asked empty)
       await BENCH.add(rec);
       log(`bench job ${nid} queued ${rec.steps.length} steps`);
       benchWake();
@@ -3235,6 +3238,18 @@ async function benchApi(req, res, url) {
       const r = await BENCH.update(id, x => { if (x.state === 'queued') { x.state = 'cancelled'; x.ended = Date.now(); x.why = 'cancelled'; } else if (x.state === 'running') x.cancel = true; else return false; });
       if (r.state === 'cancelled') log(`bench job ${id} cancelled ${Date.now() - r.at}`);
       return json(res, 200, { ok: true, state: r.state, cancel: !!r.cancel }, noStore);
+    }
+    // (v240) a page hands back a job it has just taken and not begun (no progress yet): it must reload first, its shell
+    // being older than the one the site serves; the job is queued again, for any headset unless it was asked for this one
+    if (sub === 'back') {
+      const b = await benchJson(req, res, MAX_PROGRESS, 'a hand-back');
+      if (b === undefined) return;
+      const hs = b && typeof b.hs === 'string' && BENCH_HS.test(b.hs) ? b.hs : '';
+      const r = await BENCH.update(id, x => { if (x.state !== 'running' || !hs || x.hs !== hs || x.to !== 'page' || x.progress) return false; x.state = 'queued'; x.taken = 0; if (!x.own) x.hs = ''; });
+      if (!r || r.state !== 'queued') return json(res, 409, { error: 'the job is not running for that headset, or it has begun' });
+      log(`bench job ${id} handed back by ${hs}`);
+      benchWake();
+      return json(res, 200, { ok: true }, noStore);
     }
     if (sub === 'delete') {
       await BENCH.del(id);

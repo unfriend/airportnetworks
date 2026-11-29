@@ -110,7 +110,7 @@ function figures(s) {
     case 'report': return `${o.release || ''} ${o.xr ? o.xr.toUpperCase() : 'page'} ${o.hz ? o.hz + ' Hz' : ''} ${o.story || ''} ${o.mode || ''} battery ${cell(o.battery)}`.replace(/\s+/g, ' ').trim();
     // (the adb helper's open, v239: its address and how; before, its step read as a page's open with no story: ": load - ms")
     case 'open': if (o.url) return `the adb helper ${o.how === 'reloaded' ? 'reloaded the open page at' : 'opened'} ${o.url}`;
-      return `${o.key || ''}${o.scene ? ' ' + o.scene : ''}: load ${cell(o.load)} ms, build ${cell(o.build)} ms${o.was ? ' (already open)' : ''}`;
+      return `${o.key || ''}${o.scene ? ' ' + o.scene : ''}${o.fp ? ' ' + o.fp : ''}: load ${cell(o.load)} ms, build ${cell(o.build)} ms${o.was ? ' (already open)' : ''}${o.stale ? '; ' + o.stale : ''}`;
     case 'seek': return `${o.mode} chapter ${cell(o.chapter)} t ${cell(o.t)}${o.playing ? ' playing' : ''}`;
     case 'play': case 'pause': return `t ${cell(o.t)}${o.playing ? ' playing' : ' paused'}`;
     case 'explore': return `tab ${cell(o.tab)} of ${(o.tabs || []).join(', ') || 'none'}`;
@@ -129,6 +129,8 @@ function showMd(r) {
   const L = [`# Bench job ${r.id}: ${r.label}`, ''];
   const R = (r.result && r.result.report) || {};
   L.push(`- State: **${r.state}**${r.why ? ' (' + r.why + ')' : ''}; ${r.steps.length} steps; asked ${new Date(r.at).toISOString().slice(0, 19).replace('T', ' ')} UTC` + (r.taken ? `, taken ${secs(r.at, r.taken)} s later by ${r.hs}` : '') + (r.ended ? `, ended after ${secs(r.taken || r.at, r.ended)} s` : '') + (r.asked ? `; why: ${r.asked}` : ''));
+  if (r.result && r.result.stale) L.push(`- **${r.result.stale}** (the page could not reload yet: at most once in ten minutes)`);
+  if (r.expect) L.push(`- Expected packages: ${Object.entries(r.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ')}`);
   if (R.release) L.push(`- ${[R.device, R.model, R.browser].filter(Boolean).join(', ')}; release ${R.release} (served ${cell(R.served)}); ${R.xr ? R.xr.toUpperCase() : 'a page'} at ${cell(R.hz)} Hz${R.eyeW ? `, eye ${R.eyeW} x ${R.eyeH}` : ''}; battery ${cell(R.battery)} %`);
   const sc = r.steps.map((s, i) => (s && s.cmd === 'script' ? `step ${i + 1}: ${Buffer.byteLength(String(s.code || ''))} B, sha256 ${createHash('sha256').update(String(s.code || '')).digest('hex').slice(0, 12)}` : '')).filter(Boolean);
   if (sc.length) L.push(`- Script code: ${sc.join('; ')} (the text: show --json)`);
@@ -226,6 +228,22 @@ function scriptSteps(steps, dir) {
   }
 }
 const parseVal = v => { try { return JSON.parse(v); } catch (e) { return v; } };
+// (v240) the package fingerprints a job expects the site to serve for the stories it opens: the local packages/index.json's
+// (this checkout's), so a job sent right after a push waits on the page for the deploy and never measures the old files;
+// --fp key=prefix[,key=prefix] adds or overrides; --any-fp sends none
+function expectOf(steps) {
+  if (O['any-fp']) return undefined;
+  const out = {}, opens = new Set((steps || []).filter(s => s && s.cmd === 'open' && typeof s.story === 'string').map(s => s.story));
+  let idx = null;
+  try { idx = JSON.parse(readFileSync(join(ROOT, 'packages', 'index.json'), 'utf8')); } catch (e) { /* not in the repository: none */ }
+  for (const p of (idx && Array.isArray(idx.packages) ? idx.packages : [])) if (p && opens.has(p.key) && /^[0-9a-f]{16}$/.test(p.fp || '')) out[p.key] = p.fp;
+  for (const kv of (O.fp || '').split(',').filter(Boolean)) {
+    const m = /^([a-z][a-z0-9-]{0,31})=([0-9a-f]{4,16})$/.exec(kv.trim());
+    if (!m) die('Usage: --fp <story>=<fingerprint, 4 to 16 hex digits>[,<story>=<fingerprint>]');
+    out[m[1]] = m[2];
+  }
+  return Object.keys(out).length ? out : undefined;
+}
 function finish(r, o) {
   if (o.md) { writeFileSync(o.md, showMd(r)); console.error('Written ' + o.md); }
   if (o.json) console.log(JSON.stringify(r, null, 1)); else console.log(showMd(r));
@@ -234,7 +252,7 @@ function finish(r, o) {
 
 // ---- the command line
 const argv = process.argv.slice(2), cmd = argv[0];
-const flags = new Set(['--no-wait', '--json', '--dry']), withVal = new Set(['--need', '--with', '--view', '--hs', '--wait', '--md', '--out', '--state', '--label', '--limit', '--to', '--args', '--open']);
+const flags = new Set(['--no-wait', '--json', '--dry', '--any-fp']), withVal = new Set(['--need', '--with', '--view', '--hs', '--wait', '--md', '--out', '--state', '--label', '--limit', '--to', '--args', '--open', '--fp']);
 const O = {}, pos = [];
 for (let i = 1; i < argv.length; i++) {
   const a = argv[i];
@@ -274,6 +292,9 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
   cancel <id>
   delete <id> [<id> ...] | delete --state done,failed,cancelled,expired   jobs and their pictures, gone for good (the relay
                                             also deletes ended jobs after a fortnight, and the oldest ended when it is full)
+Every page job that opens a story expects the site to serve the package as this checkout's packages/index.json has it (the
+page waits up to 120 s for a deploy, then fails the open saying both): --fp story=<fp prefix>[,...] names others, --any-fp
+none (v240).
 NOTES_RELAY (now ${RELAY}) and NOTES_TOKEN (the relay's password) as tools/notes/notes.mjs.`;
 
 if (cmd === 'status') {
@@ -290,7 +311,7 @@ if (cmd === 'status') {
   if (O.label) job.label = O.label;
   if (O.limit) job.limit = +O.limit;
   if (O.view) job.view = O.view;
-  if (!O.to || O.to === 'page') { const w = withOf(O.need, job.steps); if (w) job.with = w; }
+  if (!O.to || O.to === 'page') { const w = withOf(O.need, job.steps); if (w) job.with = w; const ex = expectOf(job.steps); if (ex) job.expect = ex; }
   const id = await postJob(job, O);
   console.error('Job ' + id + ' queued.');
   if (O['no-wait']) { console.log(id); process.exit(0); }
@@ -306,7 +327,10 @@ if (cmd === 'status') {
   if (O.open) steps.push({ cmd: 'open', story: O.open });
   steps.push(step);
   // (the job's own limit leaves room for the open and the script's own limit)
-  const job = { v: 1, label: ('script ' + pos[0].split(/[\\/]/).pop()).slice(0, 80), steps, limit: Math.min(3600, Math.max(300, lim + (O.open ? 150 : 30))) };
+  // (ttl 3600 s, v240: a script job once expired in the queue behind another job at the default 900 s)
+  const job = { v: 1, label: ('script ' + pos[0].split(/[\\/]/).pop()).slice(0, 80), steps, limit: Math.min(3600, Math.max(300, lim + (O.open ? 150 : 30))), ttl: 3600 };
+  const ex = expectOf(steps);
+  if (ex) job.expect = ex;
   if (O.need) job.need = O.need;
   if (O.hs) job.hs = O.hs;
   if (O.label) job.label = O.label;
@@ -328,6 +352,8 @@ if (cmd === 'status') {
   scriptSteps(page, dirname(resolve(f)));
   if (O.hs) plan.hs = O.hs;
   if (O.view) plan.view = O.view;
+  const ex = expectOf(plan.steps);
+  if (ex) plan.expect = ex;
   // (a job holds at most 20 pictures: a plan asking for more goes as several jobs, cut before an open step, in order)
   const parts = splitPics(plan.steps || []);
   // (every job of the plan, its page part too, carries the plan's "with")

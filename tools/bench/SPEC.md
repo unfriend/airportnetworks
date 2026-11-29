@@ -58,7 +58,7 @@ after both have started is agreed in the main conversation first.
 | docs (`docs/agents/shell.md` a section *The headset bench*, `testing.md`, `layout.md`, `AGENTS.md` at most two lines, `README.txt`), `whatsnew.json`, `version.json`, `whatsnew/` | ONE | release `networks-v232` |
 
 Names: the module `HOST.bench`; `localStorage` keys `benchOn`, `benchId`, `benchXr`, `benchPlan`, `benchBorrow`,
-`benchSig`, `benchJob`; the relay's store folder `.bench/` beside `.logs/`.
+`benchSig`, `benchJob` (v240: `benchWant`, `benchAuto`, section 18); the relay's store folder `.bench/` beside `.logs/`.
 
 ## 3. Bench mode in the app
 
@@ -122,7 +122,8 @@ the package index's fingerprints as last read> }`. When it differs from `benchSi
 20 s with nothing queued for it, the bench fetches `bench/plans/<benchPlan>.json` and posts it as a job
 (`from: 'auto'`, `why: 'update: <shell n or the packages changed>'`), then writes `benchSig`. The relay hands it back
 like any job. A plan with `page` steps (section 5.3) is posted as two jobs: its `page` part (`need: 'page'`) at once,
-its main part as written. `benchplan=none` turns this off. What the relay answered to the last automatic plan
+its main part as written. `benchplan=none` turns this off. (v240, section 18: after a change to packages only, a short
+plan of the changed stories; at most one automatic plan a headset; none while a cloud job waits; cut at four stories.) What the relay answered to the last automatic plan
 (`{ at, status, err }`: a 507 or 429 among them) is the report's `auto`, so the cloud's `status` and `show` see it.
 
 ## 4. The relay (`--bench`)
@@ -157,6 +158,7 @@ limits there, routes in `server.mjs` as `benchApi`). `/api/ping` adds `bench: tr
 | `POST /api/bench/jobs/<id>/adb` | adb helper | `{ vrapi, notes }` at most 512 KB (section 9.5) | `{ ok }`; kept as the job's `adb` field, replacing an earlier one |
 | `POST /api/bench/jobs/<id>/devshot?n=1` | adb helper | `image/png` or `image/jpeg`, at most 4 MB, n 1 to 5 | `{ ok, n }` |
 | `GET /api/bench/jobs/<id>/devshot/<n>` | cloud | | the image |
+| `POST /api/bench/jobs/<id>/back` | page | `{ hs }` | `{ ok }`: a job just taken and not begun, queued again while the page reloads onto the served shell (v240, section 18); 409 otherwise |
 | `POST /api/bench/jobs/<id>/cancel` | cloud | | `{ ok, state }`; a queued job becomes `cancelled` at once, a running one when the page next asks (`progress` or `next`) |
 | `POST /api/bench/jobs/<id>/delete` | cloud | | `{ ok }`, its pictures with it |
 
@@ -170,11 +172,11 @@ by the sweep), and at most 16 long polls held at once (another `next` is answere
 **4.3 Job states** (`state`): `queued` → `running` → `done` | `failed` | `cancelled` | `expired`. `expired`: queued
 longer than its `ttl` (default 900 s, at most 24 h), or running longer than its `limit` plus 60 s with no progress
 (`why: 'no word from the headset'`). A relay restart keeps every job (they are in the store); a `running` job's result
-is still taken after a restart. The queue is the stored jobs in `queued`, oldest first. A headset (`hs` and its
+is still taken after a restart. The queue is the stored jobs in `queued`, oldest first; since v240 the cloud's before any `from: 'auto'` (section 18). A headset (`hs` and its
 last report) and the helper's last ask live in memory only.
 
 **4.4 What a log line may say.** `bench job <id> queued <n> steps`, `bench job <id> taken by <hs>`, `bench job <id>
-<state> <ms>`, `bench job <id> deleted (old)`, `bench <hs> listening` (once on the first ask after ten minutes away). Never a step's fields (a script's code among them), a result, a
+<state> <ms>`, `bench job <id> deleted (old)`, `bench job <id> handed back by <hs>` (v240), `bench <hs> listening` (once on the first ask after ten minutes away). Never a step's fields (a script's code among them), a result, a
 report, a picture's size beyond bytes, a URL with its query, or the password; the `scrub` of URLs as now.
 
 ## 5. Jobs and results
@@ -192,7 +194,8 @@ report, a picture's size beyond bytes, a URL with its query, or the password; th
 (no session needed; also runs in one) or `any` (default for `report`-only jobs; else `xr`); `hs` empty for any
 headset; `with` settings borrowed for the whole job (6.3); `limit` seconds the whole job may take (default 300, at most
 3600); `adb` false asks the helper not to attach its lines; `from` `cloud` (default) or `auto`; `why` at most 120
-characters; `view` `fixed` (default), `near`, `inside` (section 16, v238) or `asis` (section 15, v233). At most 200 steps. Unknown fields: 400. A job takes at most 20
+characters; `view` `fixed` (default), `near`, `inside` (section 16, v238) or `asis` (section 15, v233); `expect` (v240, section 18)
+`{ <story>: <package fingerprint prefix> }`. At most 200 steps. Unknown fields: 400. A job takes at most 20
 pictures (the page fails a 21st `pic` step: *no picture: at most 20 a job*).
 
 **5.2 The commands** (a step: `{ cmd, ...fields }`; every step may have `label`). A step's out is at most 64 KB.
@@ -854,3 +857,78 @@ does the same with `how: 'reloaded'`. `relay/test.mjs --bench`: an adb `open` is
 
 **Untested on a headset**: whether Quest Browser's page reloads through DevTools as Chromium's does, the leave and the
 notice in a real session, and a room's place found while bench mode is on.
+
+## 18. Fresh files, the short plan after an update, the cloud first (v240)
+
+The owner's Quest 3, 29 November 2026: after a change to crowds alone was pushed to `dev`, the cloud's job was taken about
+a minute before the page noticed the update (`HOST.live` reads the package index once a minute), so it measured the old
+files and the numbers came out the same as before; a minute later the page posted the automatic plan (`dev.json`, every
+story, about 20 minutes) and the cloud's next jobs waited behind it; a script job expired in the queue (ttl 900 s). The
+owner agreed to this change ("yes do it that way").
+
+**No job on stale files.** The page reads what the site serves past every cache:
+
+- *Before it takes a job*: as a job arrives it reads `version.json` (`no-store`). When the site serves another shell
+  and the page may reload (at most once in ten minutes, the v238 rule, `liveReloadAt`), it hands the job back
+  (`POST /api/bench/jobs/<id>/back` `{ hs }`: only a job running for that headset with no progress yet; it is queued
+  again, for any headset unless it was asked for this one; 409 otherwise; log line `bench job <id> handed back by
+  <hs>`) and reloads (`HOST.live.reload('bench')`); the relay hands it out again. When it may not reload yet it runs the
+  job and the result carries `stale: 'stale shell: runs networks-vN, the site serves networks-vM'` (`show` prints it in
+  bold under the state line).
+- *Before each `open` of a story*: `version.json` again (a newer shell is said in the open's `out.stale`), and the
+  package index read again through the app's own path, `HOST.packages.read()` (`packages/index.json`, `no-store`; the
+  service worker never caches it). That read updates `HOST.packages` and, for a package run here whose fingerprint
+  changed, calls `HOST.live.changed(key)`, which marks it stale (`HOST.live.stale`), so `HOST.start` fetches its new
+  `main.js?v=<new fp>` fresh. The story on show whose package changed since it ran (`HOST.packages.ran(key)` differs
+  from the index) is swapped for its new files with `HOST.swap(key)` instead of being kept as *already open*.
+- Every story `open`'s `out` names the package fingerprint it loaded, its first 8 characters (`fp`, from
+  `HOST.packages.ran`); `show` prints it in the open row (*crowds 1a2b3c4d: load 5200 ms, ...*). The measure table is
+  unchanged.
+- **expect** (a job field, `{ <story key>: <fingerprint or its first 4 to 16 hex digits> }`, at most 40): the open of
+  such a story re-reads the index every 5 s while the site serves another fingerprint, for up to 120 s (a job sent
+  right after a push waits for the deploy), then fails: *the site serves crowds a1b2c3d4, the job expects e5f6a7b8 (not
+  deployed yet?)*. The open's time limit grows by those 130 s. `bench.mjs` `send`, `script` and `run` fill it from the
+  checkout's own `packages/index.json` for every story the job opens; `--fp <key>=<prefix>[,...]` adds or overrides,
+  `--any-fp` sends none. The automatic plan sends none.
+
+**The automatic plan after an update.** `benchSig` now keeps `{ shell, pk, fps }` (`fps`: each listed package's
+fingerprint as the page's index last read it; `HOST.live.sig()` gives the first two). When it differs from what the page
+runs, what is wanted is kept in `benchWant` (`{ shell, all, keys }`, so a reload keeps it) and `benchSig` is written:
+
+- a new shell (or a signature from before v240, which has no fingerprints): the whole plan `bench/plans/<benchPlan>.json`
+  as before, its page part first;
+- packages only: a short plan, labelled *after an update: crowds* (several keys joined by commas), `why: 'update:
+  packages crowds'`: the plan's steps before its first `open` (the report), then for each changed story the plan's own
+  steps from its `open` to the next `open` (so the two never drift), or for a story the plan does not open (cellstress,
+  hello) a plain stretch: `open`, `explore`, `wait 8`, `measure 10` (*explore*), `pic 640`, all soft. No page part.
+- It is posted once the bench has been idle 20 s and no job of the cloud's (`from: 'cloud'`, not `to: 'adb'`) is queued
+  or running for this headset (`GET /api/bench/jobs?state=queued,running`); meanwhile the report's `auto` says *waits for
+  the cloud's jobs*. **At most one automatic plan**: the parts of the last one (`benchAuto`: `{ ids, keys, full }`) that
+  are still queued are cancelled through the relay's own `cancel` as the newer one is posted, and what they would have
+  measured is folded into it (its keys, or the whole plan). A newer update that comes while the cloud's jobs wait
+  replaces the wanted one the same way, so only the newest is posted.
+- Automatic plans are cut at every `open` boundary into jobs of at most 20 pictures and at most **four stories**
+  (`AUTO_OPENS`), labelled *(k of n)*. `bench.mjs run` still cuts only at 20 pictures.
+
+**The cloud first.** The relay's queue (`relay/bench.mjs` `order`): a job `from: 'cloud'` is handed out before any
+queued job `from: 'auto'`, whatever was asked first; otherwise first in, first out by the millisecond it was asked
+(`at`, made one later than the last when two come in the same millisecond: an id names only its second, so ordering by
+id was random within a second). A running automatic job is never interrupted. The longest a cloud job now waits behind
+an automatic one is that one job: four stories of `dev.json` (open, chapter 2 for 10 s, into chapter 2 for 10 s,
+explore with rays 10 s after 8 s, a picture, the waits for a still headset), about 4 minutes, at most about 5 with slow
+loads (airports' stretch with occlusion adds 5 s); before, up to the whole 20-minute plan.
+
+**Script jobs' ttl.** `bench.mjs script` posts with `ttl: 3600` (it expired at 900 s behind another job).
+
+**Tests.** `relay/test.mjs --bench`: auto, auto, cloud, cloud queued are handed out cloud, cloud, auto, auto; a running
+automatic job ends and the cloud job asked meanwhile goes next; a job handed back (409 from another headset or once it has
+begun), queued again for any headset and taken again; a result's `stale` kept; `expect` kept, and refused when not hex.
+`tools/bench/test.mjs`: a page whose last signature had crowds at another fingerprint posts *after an update: crowds*
+with the report and `dev.json`'s own crowds steps; a newer update (cdk5) cancels it and posts *cdk5, crowds*; while a
+cloud job is queued for the headset nothing is posted, and once it is cancelled *lbi, cdk5, crowds* is; an `--fp` the
+site does not serve fails the open saying both; a plain `send open` carries the checkout's fingerprint and the open and
+`show` name it; with `version.json` answering a newer shell a job is handed back, the page reloads and runs it with its
+stale line.
+
+**Untested on a headset**: the hand-back and reload on Quest Browser, a deploy that takes longer than 120 s, and the
+real wait of a cloud job behind four stories.

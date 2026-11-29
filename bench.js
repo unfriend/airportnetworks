@@ -28,6 +28,12 @@
 // as Leave, but the room kept on this device is not marked left, so nothing stored changes for good), and while it is on
 // the page joins none by itself (shared.js: no rejoin, no join by place, not the room an address names). The room left is
 // said in the status's why for a minute and in the report (left). "held: in a shared room" stays only for the moment before.
+// v240 (the owner's Quest 3: a job taken a minute before the page noticed a package update measured the old files, and the
+// automatic plan then queued twenty minutes ahead of the cloud's next jobs): before a job is taken and before each open the
+// page reads what the site serves (version.json, packages/index.json past every cache, HOST.packages.read) and opens the
+// new files; a job the page cannot run on the served shell is handed back while it reloads. After a change to packages
+// only, the automatic plan measures only the changed stories; at most one automatic plan is queued for a headset, and none
+// is posted while a cloud job waits or runs (the relay also hands the cloud's jobs out first).
 // (loaded on demand, HOST.mods: run with HOST.quiet set, so its listeners and timers are the shell's)
 HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   'use strict';
@@ -53,7 +59,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     misses: 0, cuts: 0, waiting: 0, auto: null, scripts: false, loop: 0, ac: null, relay: null, pingAt: 0, helloAt: 0, helloSig: '', idleSince: 0, sig: 0, errs: 0, frameN: 0, picWant: null, rays: null, probes: {}, loading: '', back: '', fell: null };
   // (stillMs, stillMax: a placement waits for the head to lie still that long, moving less than stillCm and stillDeg; it
   // gives up after stillMax and places anyway, v234)
-  const T = { ask: 20, idle: 20000, hello: 60000, lostMs: 30000, stillMs: 1000, stillMax: 20000, stillCm: 1, stillDeg: 1 };   // (tests shorten them: test())
+  const T = { ask: 20, idle: 20000, expect: 120000, expectEvery: 5000, hello: 60000, lostMs: 30000, stillMs: 1000, stillMax: 20000, stillCm: 1, stillDeg: 1 };   // (tests shorten them: test())
   const bump = () => { B.sig++; paint(); };
   // this device's id: eight letters and digits, made once
   B.hs = (() => { let h = get('benchId'); if (!/^[a-z0-9]{8}$/.test(h || '')) { const a = 'abcdefghijklmnopqrstuvwxyz0123456789', r = new Uint8Array(8); crypto.getRandomValues(r); h = [...r].map(b => a[b % 36]).join(''); put('benchId', h); } return h; })();
@@ -261,7 +267,18 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       B.misses = 0;
       // (v239: a job for the adb helper is never the page's; the relay never hands one to a page, and this page would refuse it)
       if (a.status === 200 && a.j && a.j.job && a.j.job.to && a.j.job.to !== 'page') { B.cuts = 0; await send(a.j.job.id, 'result', { hs: B.hs, ok: false, why: 'a job for the adb helper reached the page: not run', t0: Date.now(), t1: Date.now(), steps: [], report: null }).catch(() => {}); continue; }
-      if (a.status === 200 && a.j && a.j.job) { B.cuts = 0; await runJob(a.j.job); B.idleSince = now(); await hello(true); continue; }
+      if (a.status === 200 && a.j && a.j.job) {
+        B.cuts = 0;
+        // (v240: no job on a stale shell. The site serves a newer one: the job handed back and the page reloaded, at most once
+        // in ten minutes; when it may not reload yet the job runs and its result says so)
+        const sv = await servedNew(true);
+        if (sv && reloadOk() && !HOST.busy && location.protocol !== 'file:') {
+          const back = await send(a.j.job.id, 'back', { hs: B.hs }).catch(() => null);
+          if (back && back.status === 200) { await hello(); G(() => HOST.live.reload('bench')); break; }
+        }
+        await runJob(a.j.job, sv ? 'stale shell: runs networks-v' + G(() => HOST.shell.n, '?') + ', the site serves ' + sv : '');
+        B.idleSince = now(); await hello(true); continue;
+      }
       if (a.status === 204) { B.waiting = +a.r.headers.get('X-Bench-Waiting') || 0; if (now() - t0 > (wait - 2) * 1000) B.cuts = 0; }
       else await sleep(2000);
       phaseSet(phaseNow());
@@ -280,8 +297,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // (v238: also when the site serves a newer shell than this page runs, version.json read once a minute: with the relay's
   // --watch HOST.live asks nothing, and a page that reloaded into an old copy, as the owner's ran networks-v234 while the
   // site served v236, never heard of it again)
-  async function servedNew() {
-    if (B.servedAt && now() - B.servedAt < 60000) return B.served;
+  async function servedNew(force) {
+    if (!force && B.servedAt && now() - B.servedAt < 60000) return B.served;
     B.servedAt = now();
     try {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }), v = r.ok ? await r.json() : null;
@@ -289,53 +306,105 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     } catch (e) { /* offline: asked again a minute on */ }
     return B.served;
   }
+  const reloadOk = () => Date.now() - (+G(() => sessionStorage.getItem('liveReloadAt'), 0) || 0) >= 600000;
   async function takeShell() {
     if (B.job || HOST.busy || location.protocol === 'file:') return false;
     const L = G(() => HOST.live.state(), null), q = L && L.ask;
     if (!(q && /^(shell|format|needs)$/.test(q.kind)) && !(await servedNew())) return false;
     // (at most once in ten minutes, as HOST.live's own: a host that still serves the old files must not reload it in a loop)
-    if (Date.now() - (+G(() => sessionStorage.getItem('liveReloadAt'), 0) || 0) < 600000) return false;
+    if (!reloadOk()) return false;
     await hello();
     G(() => HOST.live.reload('bench'));
     return true;
   }
   // a plan's steps in jobs of at most PICS pictures, cut only before an open step (a story's steps stay together): the same
-  // cut as tools/bench/bench.mjs's splitPics
-  function splitPics(steps) {
-    const groups = [], parts = [], pics = g => g.filter(x => x && x.cmd === 'pic').length;
+  // cut as tools/bench/bench.mjs's splitPics; opens (v240, the automatic plan's): at most that many opens a job too, so a
+  // cloud job waits behind an automatic one only a few minutes (the relay hands it out first, between the jobs)
+  function splitPics(steps, opens) {
+    const groups = [], parts = [], pics = g => g.filter(x => x && x.cmd === 'pic').length, nop = g => g.filter(x => x && x.cmd === 'open').length;
     for (const x of steps) { if (!groups.length || (x && x.cmd === 'open')) groups.push([]); groups[groups.length - 1].push(x); }
-    for (const g of groups) { const last = parts[parts.length - 1]; if (last && pics(last) + pics(g) <= PICS) last.push(...g); else parts.push(g.slice()); }
+    for (const g of groups) { const last = parts[parts.length - 1]; if (last && pics(last) + pics(g) <= PICS && (!opens || nop(last) + nop(g) <= opens)) last.push(...g); else parts.push(g.slice()); }
     return parts.length ? parts : [steps];
   }
-  // after an update (HOST.live.sig: the shell's id, the packages' fingerprints) and 20 s idle with nothing queued for this
-  // headset: the plan bench/plans/<benchPlan>.json, posted as a job (its page part as one of its own, first)
+  const AUTO_OPENS = 4;
+  // (v240) the short plan after a change to packages only: the plan's steps before its first open (its report), then for each
+  // changed story the plan's own steps for it (from its open to the next open, so the two never drift), or for a story the
+  // plan does not open a plain stretch: open, explore, wait, measure 10 s, a picture
+  function shortSteps(steps, keys) {
+    const groups = [[]];
+    for (const x of steps) { if (x && x.cmd === 'open') groups.push([]); groups[groups.length - 1].push(x); }
+    const out = groups[0].slice();
+    for (const k of keys) {
+      const g = groups.find(g => g[0] && g[0].cmd === 'open' && g[0].story === k);
+      out.push(...(g ? g : [{ cmd: 'open', story: k, soft: true }, { cmd: 'explore', soft: true }, { cmd: 'wait', sec: 8, soft: true }, { cmd: 'measure', sec: 10, name: 'explore', soft: true }, { cmd: 'pic', w: 640, soft: true }]));
+    }
+    return out;
+  }
+  // what this page runs (HOST.live.sig) with each package's fingerprint as the package index last read here
+  const sigNow = () => G(() => { const s = HOST.live.sig(); if (!s || !s.shell) return null; const fps = {}; for (const m of HOST.packages.all()) if (m && m.key && m.list !== 'hidden') fps[m.key] = m.fp; return { shell: s.shell, pk: s.pk, fps }; }, null);
+  // after an update (benchSig against what this page runs now) the plan bench/plans/<benchPlan>.json: whole after a new
+  // shell, only the changed stories after a change to packages only (v240). What is wanted is kept (benchWant) until it is
+  // posted: 20 s idle and no job of the cloud's queued or running for this headset (then it is posted after them, a newer
+  // update folded in). At most one automatic plan: the parts of the last one
+  // (benchAuto) still queued are cancelled through the relay as a newer one is posted, and what they would have measured
+  // goes into it. A plan's page part as a job of its own, first (the whole plan only)
   async function autoPlan() {
-    if (B.plan === 'none' || B.job || B.waiting || !B.idleSince || now() - B.idleSince < T.idle) return false;
-    const s = G(() => HOST.live.sig(), null);
-    if (!s || !s.shell) return false;
-    const was = getJ('benchSig'), sig = JSON.stringify(s);
-    if (!was) { put('benchSig', sig); return false; }
-    if (JSON.stringify(was) === sig) return false;
-    put('benchSig', sig);
+    if (B.plan === 'none') return false;
+    const cur = sigNow();
+    if (!cur) return false;
+    const was = getJ('benchSig');
+    if (!was || !was.shell) { put('benchSig', JSON.stringify(cur)); return false; }
+    if (was.shell !== cur.shell || was.pk !== cur.pk) {
+      const W = Object.assign({ shell: false, keys: [], n: '' }, getJ('benchWant') || {});
+      // (a stored signature from before v240 has no fingerprints: which story changed is not known, so the whole plan)
+      if (was.shell !== cur.shell || !was.fps || typeof was.fps !== 'object') { W.shell = W.shell || was.shell !== cur.shell; W.all = true; }
+      else for (const [k, fp] of Object.entries(cur.fps)) if (was.fps[k] !== fp && !W.keys.includes(k)) W.keys.push(k);
+      if (was.shell !== cur.shell) W.n = String(G(() => HOST.shell.n, ''));
+      put('benchWant', JSON.stringify(W));
+      put('benchSig', JSON.stringify(cur));
+    }
+    const W = getJ('benchWant');
+    if (!W) return false;
+    if (!W.shell && !W.all && !(Array.isArray(W.keys) && W.keys.length)) { put('benchWant', null); return false; }
+    // (nothing else waits: an automatic plan still queued, waiting for a session too, is replaced below)
+    if (B.job || !B.idleSince || now() - B.idleSince < T.idle) return false;
+    // (the cloud's jobs first: none queued or running for this headset, the adb helper's aside)
+    const L = await call('/api/bench/jobs?state=queued,running&limit=1000', { ms: 10000 }).catch(() => null);
+    if (!L || L.status !== 200 || !L.j || !Array.isArray(L.j.jobs)) return false;
+    const mine = L.j.jobs.filter(r => r && r.to !== 'adb' && (!r.hs || r.hs === B.hs));
+    if (mine.some(r => r.from !== 'auto')) { if (!B.auto || B.auto.err !== 'waits for the cloud\'s jobs') B.auto = { at: Date.now(), status: 0, err: 'waits for the cloud\'s jobs' }; return false; }
+    // (a newer update replaces an automatic plan still queued: its parts cancelled, what they would have measured folded in)
+    const A = getJ('benchAuto') || {}, gone = [];
+    for (const r of mine) if (r.from === 'auto' && r.hs === B.hs && r.state === 'queued') { const c = await call('/api/bench/jobs/' + r.id + '/cancel', { body: {} }).catch(() => null); if (c && c.status === 200) gone.push(r.id); }
+    if (gone.length && Array.isArray(A.ids) && gone.some(id => A.ids.includes(id))) {
+      if (A.full) W.all = true;
+      for (const k of A.keys || []) if (!W.keys.includes(k)) W.keys.push(k);
+    }
+    put('benchWant', null);
     let plan = null;
     try { const r = await fetch('bench/plans/' + B.plan + '.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) plan = await r.json(); } catch (e) { /* no plan file */ }
     if (!plan || !Array.isArray(plan.steps)) return false;
     // (never a script step in the plan a headset posts by itself: SPEC 14; the relay refuses one from 'auto' too)
     if ([...plan.steps, ...(Array.isArray(plan.page) ? plan.page : [])].some(x => x && x.cmd === 'script')) { B.auto = { at: Date.now(), status: 0, err: 'the plan ' + B.plan + ' holds a script step: refused' }; B.idleSince = now(); return false; }
-    const why = 'update: ' + (was.shell !== s.shell ? 'shell ' + G(() => HOST.shell.n, '') : 'the packages changed');
+    const full = !!(W.shell || W.all), keys = full ? [] : W.keys.filter(k => KEYRE.test(k) && G(() => !!HOST.meta(k), false));
+    if (!full && !keys.length) return false;
+    const why = ('update: ' + (W.shell ? 'shell ' + (W.n || G(() => HOST.shell.n, '')) : full ? 'the packages changed' : 'packages ' + keys.join(', '))).slice(0, 120);
     const base = Object.assign({}, plan, { from: 'auto', why, hs: B.hs });
     delete base.page;
     // (what the relay said is kept for the next report: a refusal, a full queue, is seen from the cloud's status)
     const said = r => { B.auto = { at: Date.now(), status: r ? r.status : 0, err: r && r.status >= 300 ? String((r.j && r.j.error) || '').slice(0, 120) : r ? '' : 'the relay did not answer' }; };
-    const label = String(plan.label || B.plan);
-    if (Array.isArray(plan.page) && plan.page.length) said(await call('/api/bench/jobs', { body: Object.assign({}, base, { label: label.slice(0, 68) + ' (page part)', need: 'page', steps: plan.page }) }).catch(() => null));
-    // (v238: at most 20 pictures a job, cut only before an open step, as bench.mjs run cuts a plan; the parts queued in order)
-    const parts = splitPics(plan.steps);
+    const label = full ? String(plan.label || B.plan) : ('after an update: ' + keys.join(', ')).slice(0, 64);
+    const ids = [];
+    if (full && Array.isArray(plan.page) && plan.page.length) { const r = await call('/api/bench/jobs', { body: Object.assign({}, base, { label: label.slice(0, 68) + ' (page part)', need: 'page', steps: plan.page }) }).catch(() => null); said(r); if (r && r.j && r.j.id) ids.push(r.j.id); }
+    // (at most 20 pictures and four stories a job, cut only before an open step; the parts queued in order)
+    const parts = splitPics(full ? plan.steps : shortSteps(plan.steps, keys), AUTO_OPENS);
     for (let k = 0; k < parts.length; k++) {
-      const r = await call('/api/bench/jobs', { body: parts.length > 1 ? Object.assign({}, base, { label: label.slice(0, 64) + ' (' + (k + 1) + ' of ' + parts.length + ')', steps: parts[k] }) : base }).catch(() => null);
+      const r = await call('/api/bench/jobs', { body: Object.assign({}, base, { label: parts.length > 1 ? label.slice(0, 64) + ' (' + (k + 1) + ' of ' + parts.length + ')' : label.slice(0, 80), steps: parts[k] }) }).catch(() => null);
       said(r);
+      if (r && r.j && r.j.id) ids.push(r.j.id);
       if (!r || r.status >= 300) break;
     }
+    put('benchAuto', JSON.stringify({ ids, keys, full, at: Date.now() }));
     B.idleSince = now();
     return true;
   }
@@ -382,10 +451,11 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   }
   const until = async (fn, ms, why, J) => { const t0 = now(); for (;;) { if (J && J.stop) throw new Stop(J.stop); let v = false; try { v = fn(); } catch (e) { v = false; } if (v) return v; if (now() - t0 > ms) throw new Error(why || 'timed out after ' + Math.round(ms / 1000) + ' s'); await sleep(100); } };
   const cap = o => { const s = JSON.stringify(o === undefined ? null : o); return s.length <= OUTMAX ? JSON.parse(s) : { cut: true, bytes: s.length, head: s.slice(0, 2000) }; };
-  async function runJob(job) {
-    const J = B.job = { id: job.id, label: String(job.label || '').slice(0, 80), steps: job.steps || [], i: -1, of: (job.steps || []).length, cmd: '', stop: '', t0: Date.now(), limit: +job.limit || 300, sound: !!job.sound, picN: 0, need: job.need,
+  async function runJob(job, stale) {
+    const J = B.job = { id: job.id, expect: job.expect && typeof job.expect === 'object' ? job.expect : {}, label: String(job.label || '').slice(0, 80), steps: job.steps || [], i: -1, of: (job.steps || []).length, cmd: '', stop: '', t0: Date.now(), limit: +job.limit || 300, sound: !!job.sound, picN: 0, need: job.need,
       vw: { mode: VIEWS.includes(job.view) ? job.view : 'fixed', applied: false, placed: false, lent: false, n: 0, why: '', real: null, head: null, rig: null, world: null, still: null, wait: null } };
     const out = { hs: B.hs, ok: true, why: '', t0: J.t0, t1: 0, steps: [], report: null };
+    if (stale) out.stale = stale;   // (v240: the site serves a newer shell and this page may not reload yet)
     const keep = () => put('benchJob', JSON.stringify({ id: J.id, step: Math.max(0, J.i), at: J.t0 }));
     keep();
     phaseSet('busy');
@@ -416,7 +486,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
           J.tok = {};
           // (a probe's or script's view placed before its own time limit starts: the wait for a still headset is not its)
           if (J.cmd === 'probe' || J.cmd === 'script') await race(viewKeep(J), T.stillMax + 10000, J);
-          r.out = cap(await race(step(s, J, rec), limitOf(s), J));
+          r.out = cap(await race(step(s, J, rec), limitOf(s, J), J));
           if (r.out && typeof r.out === 'object' && !Array.isArray(r.out) && /^(open|explore|seek)$/.test(J.cmd) && J.vw.n) r.out.view = viewOut(J.vw);
         } catch (e) {
           if (e instanceof Stop) { r.ok = false; r.err = e.message; out.steps.push(r); throw e; }
@@ -451,13 +521,24 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (J.reload && B.on) setTimeout(() => G(() => HOST.live.reload('bench')), 300);
   }
   // (the steps that place the view have the wait for a still headset on top, v234)
-  const limitOf = s => (s.cmd === 'script' && +s.limit > 0 ? Math.min(3600, +s.limit) * 1000 : 0) || ({ view: 30000 + T.stillMax, ctl: 15000, open: (s.scene ? 75 : 90) * 1000 + 30000 + T.stillMax, measure: (+s.sec || 1) * 3000 + 30000 + T.stillMax, rays: (+s.sec || 10) * 3000 + 30000 + T.stillMax, wait: s.until ? 65000 : (+s.sec || 0) * 1000 + 5000, pic: 15000 + T.stillMax, report: 20000 })[s.cmd] || 3600000;
+  const limitOf = (s, J) => (s.cmd === 'open' && s.story && J && J.expect[s.story] ? T.expect + 10000 : 0) + ((s.cmd === 'script' && +s.limit > 0 ? Math.min(3600, +s.limit) * 1000 : 0) || ({ view: 30000 + T.stillMax, ctl: 15000, open: (s.scene ? 75 : 90) * 1000 + 30000 + T.stillMax, measure: (+s.sec || 1) * 3000 + 30000 + T.stillMax, rays: (+s.sec || 10) * 3000 + 30000 + T.stillMax, wait: s.until ? 65000 : (+s.sec || 0) * 1000 + 5000, pic: 15000 + T.stillMax, report: 20000 })[s.cmd] || 3600000);
 
   // ------------------------------------------------------------------ the commands (SPEC 5.2) --
   async function step(s, J, rec) {
     switch (s.cmd) {
       case 'report': return report();
-      case 'open': { const o = s.scene ? await openScene(s, J) : await openStory(s.story, J); await viewPlace(J, true); return o; }
+      case 'open': {
+        // (v240: what the site serves, read before the open: a newer shell said in the step, the package index brought up to
+        // date so the open loads the new files, and the fingerprint a job expects waited for)
+        const sv = await servedNew(true);
+        if (!s.scene) await siteFresh(s.story, J);
+        const o = s.scene ? await openScene(s, J) : await openStory(s.story, J);
+        const fp = s.scene ? '' : String(G(() => HOST.packages.ran(s.story), '') || G(() => HOST.fp[s.story], '') || '');
+        if (fp) o.fp = fp.slice(0, 8);
+        if (sv) o.stale = 'stale shell: runs networks-v' + G(() => HOST.shell.n, '?') + ', the site serves ' + sv;
+        await viewPlace(J, true);
+        return o;
+      }
       case 'seek': {
         const A = need(app());
         const CH = G(() => HOST.cur.peek('CH'), null) || [];
@@ -517,13 +598,33 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     }
   }
   function need(A) { if (!A) throw new Error('no story is open (open one first)'); return A; }
+  // (v240) the page's package index read again past every cache (HOST.packages.read, as HOST.live reads it: a package run
+  // here whose fingerprint changed is marked to be fetched fresh), so the open that follows loads what the site serves. A
+  // fingerprint the job expects for this story (tools/bench/bench.mjs from the local packages/index.json, or --fp): the
+  // index read again every 5 s for up to 120 s while the site serves another (a job sent right after a push waits for the
+  // deploy), then the step fails saying both
+  async function siteFresh(key, J) {
+    const want = typeof J.expect[key] === 'string' ? J.expect[key] : '', t0 = now();
+    for (;;) {
+      try { await HOST.packages.read(); } catch (e) { /* offline: the index as it was */ }
+      const m = G(() => HOST.packages.get(key), null), fp = m ? String(m.fp || '') : '';
+      if (!want || fp.startsWith(want)) return fp;
+      if (J.stop) throw new Stop(J.stop);
+      if (now() - t0 >= T.expect) throw new Error((fp ? 'the site serves ' + key + ' ' + fp.slice(0, 8) : 'the site serves no package ' + key) + ', the job expects ' + want.slice(0, 8) + ' (not deployed yet?)');
+      await sleep(T.expectEvery);
+    }
+  }
   const showStory = () => G(() => HOST.cur.peek("typeof XR !== 'undefined' && XR.on && XR.stories ? (XR.stories = false, XR.inStory = true, 1) : 0"), 0);
   async function openStory(key, J, hash) {
     if (!KEYRE.test(String(key)) || !HOST.meta(key)) throw new Error('no such story: ' + String(key).slice(0, 32));
     await until(() => !HOST.busy, 60000, 'the app stayed busy', J);
-    const t0 = now(), was = HOST.curKey === key && HOST.cur && !hash;
+    // (v240: the story on show whose package changed since it ran here is swapped for its new files, HOST.swap, not kept)
+    const pk = G(() => HOST.packages.get(key), null), ran = G(() => HOST.packages.ran(key), '');
+    const old = !!(pk && !hash && HOST.curKey === key && HOST.cur && ran && ran !== pk.fp);
+    const t0 = now(), was = HOST.curKey === key && HOST.cur && !hash && !old;
     if (!was) {
-      if (hash && HOST.curKey === key && HOST.cur) { HOST.hist.replace(hash); HOST.run(HOST.meta(key), true); }
+      if (old) { if (!(await HOST.swap(key))) throw new Error('the new files of ' + key + ' did not load'); }
+      else if (hash && HOST.curKey === key && HOST.cur) { HOST.hist.replace(hash); HOST.run(HOST.meta(key), true); }
       else HOST.start(key, hash);
       await sleep(50);
       await until(() => !HOST.busy && HOST.curKey === key && HOST.cur && G(() => HOST.loading.built(), false), (key === 'studio' ? 75 : 90) * 1000, (HOST.curKey === key ? 'did not load' : 'did not start') + ' within ' + (key === 'studio' ? 75 : 90) + ' s', J);
@@ -1079,7 +1180,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     // unless the job says sound
     hold: () => !!B.job, hush: () => !!(B.job && !B.job.sound),
     // fixed for the adb helper (SPEC 9.1)
-    state: () => ({ on: B.on, phase: B.phase, why: B.why, hs: B.hs, xr: xrNow(), want: B.want, job: B.job ? { id: B.job.id, step: B.job.i, of: B.job.of } : null, press: Object.assign({}, B.press), rel: G(() => 'networks-v' + HOST.shell.n, ''), url: location.origin + location.pathname, now: Date.now() }),
+    state: () => ({ on: B.on, phase: B.phase, why: B.why, hs: B.hs, xr: xrNow(), want: B.want, job: B.job ? { id: B.job.id, step: B.job.i, of: B.job.of } : null, press: Object.assign({}, B.press), auto: B.auto ? Object.assign({}, B.auto) : null, rel: G(() => 'networks-v' + HOST.shell.n, ''), url: location.origin + location.pathname, now: Date.now() }),
     sig: () => B.sig + ':' + B.phase,
     settings: () => Object.keys(SET),
     // (tests: shorter waits)

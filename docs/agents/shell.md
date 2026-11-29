@@ -37,15 +37,15 @@
   - 1510: Run logs (*Record a run*) (3.5 KB)
   - 1545: Reading notes in a headset (v148) (2.4 KB)
 - 1571: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 1701: The headset bench (`HOST.bench`, `bench.js`, v232) (16.5 KB)
-- 1852: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 1896: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 1961: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2005: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2092: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2158: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
-- 2256: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2348: From CLAUDE.md (6.1 KB)
+- 1701: The headset bench (`HOST.bench`, `bench.js`, v232) (18.1 KB)
+- 1865: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 1909: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 1974: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2018: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2105: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2171: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
+- 2269: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2361: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1737,7 +1737,7 @@ how the shell does it.
   relay, the relay has no bench, the relay wants its password, the performance run is on); `enter` (listening, no
   session: the card); `idle` (listening in a session); `busy` (a job runs); `lost` (three asks unanswered; asks every
   30 s). A long poll cut short mid-wait three times (a proxy) falls back to 5 s polls. `state()` is fixed for the adb
-  helper: `{ on, phase, why, hs, xr, want, job, press, rel, url }`.
+  helper: `{ on, phase, why, hs, xr, want, job, press, auto, rel, url }`.
 - **Refusals.** Never on the host `stories.lbi-netmed.com` (`DENY`, whatever its relay says). Never in a shared room:
   since v239 (the owner: "make it exit a room when bench mode starts"; `tools/bench/SPEC.md` 17) bench mode leaves one
   as it comes on and whenever it finds the page in one (`HOST.collab.bench.out(why)`: the room's leave, not on purpose,
@@ -1833,7 +1833,20 @@ how the shell does it.
   pressed for it. After an update (`HOST.live.sig()`, new: the shell's id and a fingerprint of the packages' fingerprints)
   and 20 s idle with nothing waiting, the bench posts `bench/plans/<benchPlan>.json` (default `dev`; its `page` part
   first, as a job of its own), `from: 'auto'`; the first boot only notes the signature. What the relay answered (a full
-  store's 507 among them) is the next report's `auto`. The relay deletes ended jobs after 14 days and the oldest ended
+  store's 507 among them) is the next report's `auto`. Since v240 (`tools/bench/SPEC.md` 18): `benchSig` keeps each
+  package's fingerprint, so after a change to packages only the plan is short (*after an update: crowds*: the report and
+  the plan's own steps for each changed story, a plain open, explore, measure and picture for a story the plan does not
+  open); the whole plan only after a new shell. At most one automatic plan a headset (`benchWant`, `benchAuto`: one still
+  queued is cancelled through the relay as a newer one is posted, what it would have measured folded in), none posted while
+  a cloud job is queued or running for it, and automatic plans cut at four stories a job. The relay hands the cloud's jobs
+  out before any `from: 'auto'` (`relay/bench.mjs` `order`), so a cloud job waits at most one such job, about 4 minutes.
+- **Fresh files** (v240): as a job arrives the page reads `version.json` past every cache; when the site serves another
+  shell it hands the job back (`POST /api/bench/jobs/<id>/back`) and reloads, at most once in ten minutes, else runs it
+  with the result's `stale` line. Before each story `open` it reads the package index again with `HOST.packages.read()`
+  (which marks a changed package stale through `HOST.live.changed`, so `HOST.start` fetches it fresh; the story on show
+  is swapped with `HOST.swap`), and the open's `out.fp` names the package fingerprint it loaded (8 characters). A job's
+  `expect` (`bench.mjs` fills it from the checkout's `packages/index.json`; `--fp key=prefix`, `--any-fp`) makes the open
+  wait up to 120 s for the site to serve that fingerprint, then fail saying both. The relay deletes ended jobs after 14 days and the oldest ended
   when 1000 jobs or 1 GB are reached; `node tools/bench/bench.mjs delete` by hand.
 - **Probes** (`bench/probes/`): `picks` (explore picking's cost a frame under pretend sweeping rays: the story's
   `pickWith` timed by fixed expressions and put back), `scene` (what the story draws, by set: meshes, instances, lines and
@@ -1843,7 +1856,7 @@ how the shell does it.
   the spec's list). Plans (`bench/plans/`): `quick` (airports and cdk5, a few minutes), `dev` (every story, a chapter,
   explore with rays, a picture, the studio's `bliss-xp`; about 15 minutes; its 22 pictures go as two jobs, since a job
   takes at most 20: `run` cuts a plan before an `open` step, `--dry` says how), `picking` (cdk5 and the exposome).
-- Hooks for tests: `state()` (with `now`, the headset's clock, for the adb helper), `line()`, `sig()`, `settings()`, `test({ ask, idle, hello, lostMs })`. The test:
+- Hooks for tests: `state()` (with `now`, the headset's clock, for the adb helper), `line()`, `sig()`, `settings()`, `test({ ask, idle, hello, lostMs, expect, expectEvery })`. The test:
   `node tools/bench/test.mjs` (`docs/agents/testing.md`).
 - Untested on a headset: all of it (the long poll through the test place's proxy for hours, Quest Browser freezing a page
   it thinks hidden, the eye picture's read-back on the Quest, the pretend rays beside real controllers, the line's

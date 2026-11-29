@@ -209,7 +209,9 @@ endpoint wants the password. Limits: a job 64 KB and 200 steps, 50 queued, 1000 
 (ended jobs are deleted 14 days after they end, and the oldest ended first when either limit is reached; by hand:
 `node tools/bench/bench.mjs delete`), a result 1 MB, a picture 1 MB (20 a job), the helper's lines 512 KB, a device
 screenshot 4 MB (5 a job); in memory at most 32 headsets and 32 helpers (ten minutes each) and 16 long polls at once. A queued job expires after its `ttl` (900 s), a running one after its `limit` and a minute without word.
-The log says only `bench job <id> queued <n> steps`, `taken by <hs>`, `<state> <ms>`, `deleted (old)` and `bench <hs> listening`: never a
+The queue hands the cloud's jobs out before any a headset posted itself (`from: 'auto'`), otherwise first in, first out;
+a page may hand a job it has just taken back (`/back`) while it reloads onto the shell the site serves (v240).
+The log says only `bench job <id> queued <n> steps`, `taken by <hs>`, `handed back by <hs>`, `<state> <ms>`, `deleted (old)` and `bench <hs> listening`: never a
 step, a result, a report or the password. Its tests: `node relay/test.mjs --bench`, `node tools/bench/test.mjs`.
 
 **`--bench-scripts`** (v232, `tools/bench/SPEC.md` 14) also lets a job carry its own code (a `script` step: a probe not

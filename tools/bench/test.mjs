@@ -664,6 +664,76 @@ try {
     await ctx.close();
   }
 
+  // ------------------------------------------------------------ v240: after a change to packages only the short plan; one
+  // automatic plan at a time; none while a cloud job waits; a fingerprint expected; a job handed back on a stale shell
+  {
+    const api = (p, b) => fetch(BASE + p, { method: b ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + PASS, ...(b ? { 'Content-Type': 'application/json' } : {}) }, body: b ? JSON.stringify(b) : undefined }).then(x => x.json());
+    const IDX = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'index.json'), 'utf8')), FPS = {};
+    for (const p of IDX.packages) if (p.list !== 'hidden') FPS[p.key] = p.fp;
+    const SHELL = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).shell.id;
+    const DEV = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench', 'plans', 'dev.json'), 'utf8'));
+    const devGroup = k => { const i = DEV.steps.findIndex(s => s.cmd === 'open' && s.story === k), j = DEV.steps.findIndex((s, n) => n > i && s.cmd === 'open'); return DEV.steps.slice(i, j < 0 ? undefined : j); };
+    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' });
+    // (what this page ran before: the same shell, crowds at another fingerprint)
+    await ctx.addInitScript(([origin, pass, sig]) => { try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off'); localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999'); localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass })); if (!localStorage.getItem('benchSig')) localStorage.setItem('benchSig', sig); } catch (e) { /* blocked */ } },
+      [BASE, PASS, JSON.stringify({ shell: SHELL, pk: 'x', fps: Object.assign({}, FPS, { crowds: '0000000000000000' }) })]);
+    let v999 = false;
+    await ctx.route('**/version.json*', async route => { try { const res = await route.fetch(); const b = await res.json(); if (v999) { b.shell = { n: 999, id: 'ffffffffffffffff' }; b.version = 'networks-v999'; } await route.fulfill({ response: res, json: b }); } catch (e) { /* the page or context went meanwhile */ } });
+    const vp = await ctx.newPage();
+    vp.on('pageerror', e => errors.push('v240: page error: ' + (e.stack || e.message).slice(0, 300)));
+    let loads = 0;
+    vp.on('load', () => { loads++; });
+    await vp.goto(`${BASE}/index.html#dev=on&bench=on&benchplan=dev`);
+    await vp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.bench && HOST.bench.test, null, { timeout: 60000 });
+    await vp.evaluate(() => HOST.bench.test({ idle: 1000, ask: 2, expect: 3000, expectEvery: 500 }));
+    const vhs = await vp.evaluate(() => HOST.bench.state().hs);
+    const autos = async () => (await api('/api/bench/jobs?state=queued,running&limit=200')).jobs.filter(r => r.hs === vhs && r.from === 'auto');
+    const waitAuto = async (re, sec = 60) => { for (let i = 0; i < sec; i++) { const a = (await autos()).filter(r => re.test(r.label)); if (a.length) return a; await sleep(1000); } return []; };
+    let a1 = await waitAuto(/^after an update: crowds$/);
+    const r1 = a1.length ? await api('/api/bench/jobs/' + a1[0].id) : { steps: [] };
+    const opens1 = r1.steps.filter(s => s.cmd === 'open').map(s => s.story);
+    ok(a1.length === 1 && r1.steps[0].cmd === 'report' && opens1.join() === 'crowds' && JSON.stringify(r1.steps.slice(1)) === JSON.stringify(devGroup('crowds')) && r1.asked === 'update: packages crowds' && (await autos()).length === 1,
+      'a change to crowds only: the automatic plan is the report and dev.json\'s own crowds steps, labelled after an update: crowds (' + JSON.stringify({ n: a1.length, opens1, why: r1.asked }) + ')');
+    // a newer update (cdk5) while it is still queued: it is cancelled and the new plan measures both
+    await vp.evaluate(() => { const s = JSON.parse(localStorage.getItem('benchSig')); s.pk = 'y'; s.fps.cdk5 = '0000000000000000'; localStorage.setItem('benchSig', JSON.stringify(s)); });
+    const a2 = await waitAuto(/^after an update: cdk5, crowds$/);
+    const r2 = a2.length ? await api('/api/bench/jobs/' + a2[0].id) : { steps: [] };
+    ok(a2.length === 1 && (await api('/api/bench/jobs/' + a1[0].id)).state === 'cancelled' && (await autos()).length === 1 && r2.steps.filter(s => s.cmd === 'open').map(s => s.story).join() === 'cdk5,crowds',
+      'a newer update replaces the automatic plan still queued (cancelled) with one that measures both (' + (a2[0] ? a2[0].label : 'none') + ')');
+    // a cloud job queued for this headset: no automatic plan is posted until it has gone, then the newer update folded in
+    const cj = await api('/api/bench/jobs', { need: 'xr', hs: vhs, label: 'cloud waits', steps: [{ cmd: 'report' }] });
+    await vp.evaluate(() => { const s = JSON.parse(localStorage.getItem('benchSig')); s.pk = 'z'; s.fps.lbi = '0000000000000000'; localStorage.setItem('benchSig', JSON.stringify(s)); });
+    await sleep(8000);
+    const held = await autos(), rep = await vp.evaluate(() => HOST.bench.state());
+    ok(held.length === 1 && held[0].id === a2[0].id, 'while a cloud job is queued for the headset no automatic plan is posted or replaced (' + held.map(r => r.label).join('; ') + ', ' + JSON.stringify(rep.auto || null) + ')');
+    await api('/api/bench/jobs/' + cj.id + '/cancel', {});
+    const a3 = await waitAuto(/^after an update: lbi, cdk5, crowds$/);
+    ok(a3.length === 1 && (await autos()).length === 1, 'once the cloud job has gone the newer update is posted, the one it replaced folded in (' + (a3[0] ? a3[0].label : (await autos()).map(r => r.label).join('; ')) + ')');
+    for (const r of await autos()) await api('/api/bench/jobs/' + r.id + '/cancel', {});
+    // (benchAsync from here: this page's version.json is answered by a route of this process)
+    // a fingerprint the job expects that the site does not serve: the page waits (here 3 s), then fails the open saying both
+    r = await benchAsync(['send', 'open', 'story=airports', '--need', 'page', '--hs', vhs, '--fp', 'airports=deadbeef', '--json'], { timeout: 300 });
+    j = r.code === 1 ? jobOf(r) : {};
+    const e1 = j.result && j.result.steps[0] ? j.result.steps[0].err : '';
+    ok(r.code === 1 && e1 === `the site serves airports ${FPS.airports.slice(0, 8)}, the job expects deadbeef (not deployed yet?)`, 'an expected fingerprint the site does not serve: the open fails saying both (' + (e1 || whyNot(r, j)) + ')');
+    r = await benchAsync(['send', 'open', 'story=airports', '--need', 'page', '--hs', vhs, '--json'], { timeout: 300 });
+    j = r.code === 0 ? jobOf(r) : {};
+    const o1 = j.result && j.result.steps[0] ? j.result.steps[0].out : {};
+    ok(r.code === 0 && j.expect && j.expect.airports === FPS.airports && o1.fp === FPS.airports.slice(0, 8), 'send open: the checkout\'s fingerprint expected, and the open names the one it loaded (' + JSON.stringify({ expect: j.expect, fp: o1.fp }) + ')');
+    r = bench(['show', j.id || 'none']);
+    ok(r.code === 0 && r.out.includes('| open | yes |') && r.out.includes('airports ' + FPS.airports.slice(0, 8) + ':'), 'show prints the fingerprint in the open row');
+    // the site serves a newer shell than the page runs: a job it takes is handed back while it reloads, then runs saying so
+    v999 = true;
+    const l0 = loads;
+    r = await benchAsync(['send', 'report', '--need', 'page', '--hs', vhs, '--json'], { timeout: 300 });
+    j = r.code === 0 ? jobOf(r) : {};
+    ok(r.code === 0 && loads > l0 && /^stale shell: runs networks-v\d+, the site serves networks-v999$/.test(j.result && j.result.stale) && /bench job \S+ handed back by [a-z0-9]{8}/.test(R.out),
+      'a newer shell served: the job handed back, the page reloaded, the job run with its stale line (' + JSON.stringify({ loads: loads - l0, stale: j.result && j.result.stale, err: r.code ? whyNot(r, j) : '' }) + ')');
+    r = bench(['show', j.id || 'none']);
+    ok(/\*\*stale shell: runs networks-v\d+, the site serves networks-v999\*\*/.test(r.out), 'show prints the stale line');
+    await ctx.close();
+  }
+
   // a page with bench mode waiting for the headset view, as a person sees it
   const PG = await page(`${BASE}/index.html#airports&dev=on&bench=on&benchplan=none`, { tag: 'small', viewport: { width: 640, height: 400 } });
   await waitPhase(PG.p, 'enter');
