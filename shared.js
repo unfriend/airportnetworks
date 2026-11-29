@@ -27,7 +27,9 @@
 // (or #debug in a link) prints them as well.
 (function () {
   const PROTO = 1;
-  const FORMAT = 'networks-61';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  const FORMAT = 'networks-62';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  // networks-62 (v237): the crowds story's state() keeps four more controls per scene (crowds_fall, crowds_minpx,
+  // crowds_sure, crowds_cap); an older device would ignore them and cull differently from the rest of the room
   // networks-61 (v215): look's subs is the room's default for subtitles, each headset's own choice over it (never sent);
   // an older device would take it as the room's setting and write it for everyone when it changed its own
   // networks-60 (v214): the room's key menus ({ full, by, at }: the headsets' menus limited, the default, or full); an older

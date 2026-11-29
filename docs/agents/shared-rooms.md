@@ -137,7 +137,7 @@ the room, `{ v, by, at }`: "Room names" below), and `pcam` (the desktop preview 
 either lock; FORMAT networks-48), `menus` (the headsets' menus, `{ full, by, at }`: absent or `full: false`, limited,
 the default; `full: true`, every headset's full menu: "Limited and full menus" under "The headset's menu" below; set
 by anyone from a page's Shared dialog or a full menu's Circles tab, never refused by either lock; FORMAT networks-60).
-The current `FORMAT` is networks-61 (`shared.js`); bump it whenever the keys or a story's `state()` change shape
+The current `FORMAT` is networks-62 (`shared.js`, v237: the crowds story's four culling controls); bump it whenever the keys or a story's `state()` change shape
 (every bump so far only added fields and keys; their history is in `docs/history/shared-rooms.md` and `docs/history.md`). The shell's own circles: an All
 stories circle `st.<id>` = `{ story: 'all' | <a story's key>, kind: 'all', sync, arc, x, z, yaw }`, a lobby circle `{
 story: 'lobby', kind: 'lobby', x, z, yaw }`, with the room's key `allp` (`{ by, at }`, `pg: 1` while the arc is a
