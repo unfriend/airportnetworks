@@ -571,12 +571,14 @@ const ADB_CMDS = {
   async open() { return { url: await openAddress() }; },
   // (onto the job named by `job`, else this adb job's own record; the summary is the step's out either way)
   async vrapi(st, job) {
-    const from = +st.from, to = +st.to, onto = typeof st.job === 'string' && /^\d{8}-\d{6}-[a-z0-9]{4}$/.test(st.job) ? st.job : job.id;
-    if (!(from > 0 && to >= from)) throw new Error('vrapi needs from and to (ms on the headset\'s clock)');
+    // (v238: without from and to, the last sec seconds, 30 when not given, on the headset's clock as this helper has it)
+    const back = st.from === undefined && st.to === undefined, sec = +st.sec > 0 ? Math.min(1800, +st.sec) : 30;
+    const to = back ? hNow() : +st.to, from = back ? to - sec * 1000 : +st.from, onto = typeof st.job === 'string' && /^\d{8}-\d{6}-[a-z0-9]{4}$/.test(st.job) ? st.job : job.id;
+    if (!(from > 0 && to >= from)) throw new Error('vrapi needs from and to (ms on the headset\'s clock), or neither (the last sec seconds)');
     const v = vrapiFor(LOG.lines, LOG.bad, from, to, []);
     const r = await api('/api/bench/jobs/' + onto + '/adb', { method: 'POST', json: v });
     if (r.status >= 300) throw new Error('the relay refused the statistics for job ' + onto + ' (' + r.status + ')');
-    return { onto, n: v.vrapi ? v.vrapi.n : 0, all: v.vrapi ? v.vrapi.all : null, notes: v.notes };
+    return { onto, from, to, n: v.vrapi ? v.vrapi.n : 0, all: v.vrapi ? v.vrapi.all : null, notes: v.notes };
   },
 };
 async function runAdbJob(job) {
@@ -605,7 +607,21 @@ async function runAdbJob(job) {
   catch (e) { relayCut(e); }
   say('Job ' + job.id + (res.ok ? ' done.' : ' failed: ' + res.why));
 }
+// (v238) the page's id from the relay when the page could not be read (in the owner's first run status showed no helper
+// beside the headset while it took jobs as 'adb': its DevTools reads of the page had not given the id): the one headset the
+// relay heard from in the last minute, if there is exactly one; asked at most every 30 s
+let hsAskedAt = 0;
+async function hsFromRelay() {
+  if (HS || Date.now() - hsAskedAt < 30000) return;
+  hsAskedAt = Date.now();
+  try {
+    const r = await api('/api/bench', { ms: 8000 });
+    const L = r.status === 200 && r.data && Array.isArray(r.data.headsets) ? r.data.headsets.filter((h) => h && h.ago <= 60 && /^[a-z0-9]{8}$/.test(h.hs)) : [];
+    if (L.length === 1) { HS = L[0].hs; say('The headset ' + HS + ' is the one the relay hears from: asking for its jobs as its helper.'); }
+  } catch { /* asked again later */ }
+}
 async function adbJobRound(wait) {
+  await hsFromRelay();
   let r;
   // (until the page's id is known the helper asks as 'adb': it then takes the jobs for no headset in particular, an open
   // for a headset with no page of the site among them)

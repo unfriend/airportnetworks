@@ -25,8 +25,10 @@ const PAGE_CMDS = {
   report: [], open: ['story', 'scene', 'src'], seek: ['chapter', 't', 'play'], play: [], pause: [], explore: ['tab'], set: ['name', 'value'],
   measure: ['sec', 'name'], rays: ['hand', 'preset', 'path', 'sec', 'press', 'measure'], pic: ['w', 'q'], probe: ['name', 'args'], wait: ['sec', 'until'], reload: [],
   script: ['code', 'args', 'limit'],   // (SPEC 14: only on a relay with --bench-scripts, which server.mjs checks before this)
+  view: ['mode'], ctl: ['key', 'value'],   // (v238, SPEC 16: the near and inside views; an explore control by its key)
 };
-const ADB_CMDS = { devshot: ['n'], enter: [], open: [], vrapi: ['from', 'to', 'job'] };
+const ADB_CMDS = { devshot: ['n'], enter: [], open: [], vrapi: ['from', 'to', 'sec', 'job'] };
+export const VIEWS = ['fixed', 'near', 'inside', 'asis'];
 const JOB_FIELDS = new Set(['v', 'label', 'to', 'need', 'hs', 'with', 'sound', 'limit', 'ttl', 'adb', 'from', 'why', 'steps', 'view']);
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) && v >= a && v <= b;
 const prim = v => v === null || typeof v === 'boolean' || (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 80);
@@ -105,8 +107,18 @@ function stepError(s, i, to) {
     case 'devshot':
       if (has('n') && !(Number.isInteger(s.n) && s.n >= 1 && s.n <= MAX_DEVSHOTS)) return `${at}.n: 1 to ${MAX_DEVSHOTS}`;
       break;
+    case 'view':
+      if (!['fixed', 'near', 'inside'].includes(s.mode)) return `${at}.mode: fixed, near or inside (as is is a whole job's view)`;
+      break;
+    case 'ctl':
+      if (typeof s.key !== 'string' || !/^[\w-]{1,30}$/.test(s.key)) return `${at}.key: a control's key`;
+      if (!prim(s.value) || s.value === null || typeof s.value === 'boolean') return `${at}.value: one of the control's values (a string or a number)`;
+      break;
     case 'vrapi':
-      if (!num(s.from, 0, 1e14) || !num(s.to, 0, 1e14) || s.to < s.from) return `${at}: from and to (ms)`;
+      // (v238: from and to, ms on the headset's clock; or neither: the last sec seconds, 30 when not given, as the helper has them)
+      if (has('from') !== has('to')) return `${at}: from and to (ms on the headset's clock) together, or neither (the last sec seconds, default 30)`;
+      if (has('from') && (!num(s.from, 0, 1e14) || !num(s.to, 0, 1e14) || s.to < s.from)) return `${at}: from and to (ms on the headset's clock), to not before from`;
+      if (has('sec') && (has('from') || !num(s.sec, 1, 1800))) return `${at}.sec: 1 to 1800 seconds, without from and to`;
       if (has('job') && (typeof s.job !== 'string' || !NOTE_ID.test(s.job))) return `${at}.job: a job's id (the statistics go onto that job)`;
       break;
   }
@@ -128,7 +140,7 @@ export function parseJob(b) {
     for (const [k, v] of Object.entries(b.with)) if (!/^[a-zA-Z]{1,20}$/.test(k) || !prim(v) || v === null) return { error: `with.${k.slice(0, 20)}: a setting's name and a number, string or true or false` };
   }
   if (b.sound !== undefined && typeof b.sound !== 'boolean') return { error: 'sound: true or false' };
-  if (b.view !== undefined && b.view !== 'fixed' && b.view !== 'asis') return { error: 'view: fixed or asis' };   // (v233, SPEC 15)
+  if (b.view !== undefined && !VIEWS.includes(b.view)) return { error: 'view: fixed, near, inside or asis' };   // (v233, SPEC 15; v238 near and inside, 16)
   if (b.limit !== undefined && !num(b.limit, 1, 3600)) return { error: 'limit: 1 to 3600 seconds' };
   if (b.ttl !== undefined && !num(b.ttl, 1, 86400)) return { error: 'ttl: 1 to 86400 seconds' };
   if (b.adb !== undefined && typeof b.adb !== 'boolean') return { error: 'adb: true or false' };

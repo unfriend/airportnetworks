@@ -19,6 +19,10 @@
 // (HOST.anchor.pause). v234 (the owner: "be sure to recenter again once I placed the headset stable on a table"): each
 // placement waits until the headset has lain still (STILL), and a measured stretch records how far the head moved
 // (HOST.xr.benchMove); the shipped plans borrow occlusion off and the rest that changes the picture or the rate by itself.
+// v238 (the owner's log worn: the exposome at half rate while the scene filled the view, which the fixed view never showed):
+// two more views from the same mechanism, near (the head moved toward the scene's centre to a third of the way) and inside
+// (the head at the ball's centre), as a job's view and as a step (view), so one job measures all three; a step (ctl) sets a
+// built story's explore control by its key, refused for a key or value the scene does not list.
 // (loaded on demand, HOST.mods: run with HOST.quiet set, so its listeners and timers are the shell's)
 HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   'use strict';
@@ -33,6 +37,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   const app = () => G(() => HOST.cur.collab.APP, null);
   const xrNow = () => (HOST.session ? (/ar/i.test(HOST.mode || '') && !/vr/i.test(HOST.mode || '') ? 'ar' : 'vr') : '');
   const KEYRE = /^[a-z][a-z0-9-]{0,31}$/, NAMERE = /^[\w .-]{1,80}$/, HOURS = 12;
+  const VIEWS = ['fixed', 'near', 'inside', 'asis'], PICS = 20;   // (a job's views, SPEC 15 and 16; a job's pictures at most)
   const OUTMAX = 64 << 10;
 
   // ------------------------------------------------------------------ state --
@@ -241,14 +246,35 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // ------------------------------------------------------------------ updates (SPEC 3, "Updates", "The plan after an update") --
   // a new shell asked about (HOST.live): taken while idle, the place kept; the page reloads, the session ends, bench mode
   // stays on and the page shows #benchEnter (without adb a person enters again; the jobs that need no session run meanwhile)
+  // (v238: also when the site serves a newer shell than this page runs, version.json read once a minute: with the relay's
+  // --watch HOST.live asks nothing, and a page that reloaded into an old copy, as the owner's ran networks-v234 while the
+  // site served v236, never heard of it again)
+  async function servedNew() {
+    if (B.servedAt && now() - B.servedAt < 60000) return B.served;
+    B.servedAt = now();
+    try {
+      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }), v = r.ok ? await r.json() : null;
+      B.served = v && v.app === 'networks' && v.shell && typeof v.shell.id === 'string' && G(() => HOST.shell.id, '') && v.shell.id !== HOST.shell.id ? String(v.version || 'a newer shell').slice(0, 40) : '';
+    } catch (e) { /* offline: asked again a minute on */ }
+    return B.served;
+  }
   async function takeShell() {
+    if (B.job || HOST.busy || location.protocol === 'file:') return false;
     const L = G(() => HOST.live.state(), null), q = L && L.ask;
-    if (!q || !/^(shell|format|needs)$/.test(q.kind) || B.job || HOST.busy) return false;
+    if (!(q && /^(shell|format|needs)$/.test(q.kind)) && !(await servedNew())) return false;
     // (at most once in ten minutes, as HOST.live's own: a host that still serves the old files must not reload it in a loop)
     if (Date.now() - (+G(() => sessionStorage.getItem('liveReloadAt'), 0) || 0) < 600000) return false;
     await hello();
     G(() => HOST.live.reload('bench'));
     return true;
+  }
+  // a plan's steps in jobs of at most PICS pictures, cut only before an open step (a story's steps stay together): the same
+  // cut as tools/bench/bench.mjs's splitPics
+  function splitPics(steps) {
+    const groups = [], parts = [], pics = g => g.filter(x => x && x.cmd === 'pic').length;
+    for (const x of steps) { if (!groups.length || (x && x.cmd === 'open')) groups.push([]); groups[groups.length - 1].push(x); }
+    for (const g of groups) { const last = parts[parts.length - 1]; if (last && pics(last) + pics(g) <= PICS) last.push(...g); else parts.push(g.slice()); }
+    return parts.length ? parts : [steps];
   }
   // after an update (HOST.live.sig: the shell's id, the packages' fingerprints) and 20 s idle with nothing queued for this
   // headset: the plan bench/plans/<benchPlan>.json, posted as a job (its page part as one of its own, first)
@@ -270,8 +296,15 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     delete base.page;
     // (what the relay said is kept for the next report: a refusal, a full queue, is seen from the cloud's status)
     const said = r => { B.auto = { at: Date.now(), status: r ? r.status : 0, err: r && r.status >= 300 ? String((r.j && r.j.error) || '').slice(0, 120) : r ? '' : 'the relay did not answer' }; };
-    if (Array.isArray(plan.page) && plan.page.length) said(await call('/api/bench/jobs', { body: Object.assign({}, base, { label: (plan.label || B.plan) + ' (page part)', need: 'page', steps: plan.page }) }).catch(() => null));
-    said(await call('/api/bench/jobs', { body: base }).catch(() => null));
+    const label = String(plan.label || B.plan);
+    if (Array.isArray(plan.page) && plan.page.length) said(await call('/api/bench/jobs', { body: Object.assign({}, base, { label: label.slice(0, 68) + ' (page part)', need: 'page', steps: plan.page }) }).catch(() => null));
+    // (v238: at most 20 pictures a job, cut only before an open step, as bench.mjs run cuts a plan; the parts queued in order)
+    const parts = splitPics(plan.steps);
+    for (let k = 0; k < parts.length; k++) {
+      const r = await call('/api/bench/jobs', { body: parts.length > 1 ? Object.assign({}, base, { label: label.slice(0, 64) + ' (' + (k + 1) + ' of ' + parts.length + ')', steps: parts[k] }) : base }).catch(() => null);
+      said(r);
+      if (!r || r.status >= 300) break;
+    }
     B.idleSince = now();
     return true;
   }
@@ -320,7 +353,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   const cap = o => { const s = JSON.stringify(o === undefined ? null : o); return s.length <= OUTMAX ? JSON.parse(s) : { cut: true, bytes: s.length, head: s.slice(0, 2000) }; };
   async function runJob(job) {
     const J = B.job = { id: job.id, label: String(job.label || '').slice(0, 80), steps: job.steps || [], i: -1, of: (job.steps || []).length, cmd: '', stop: '', t0: Date.now(), limit: +job.limit || 300, sound: !!job.sound, picN: 0, need: job.need,
-      vw: { mode: job.view === 'asis' ? 'asis' : 'fixed', applied: false, placed: false, lent: false, n: 0, why: '', real: null, head: null, rig: null, world: null, still: null, wait: null } };
+      vw: { mode: VIEWS.includes(job.view) ? job.view : 'fixed', applied: false, placed: false, lent: false, n: 0, why: '', real: null, head: null, rig: null, world: null, still: null, wait: null } };
     const out = { hs: B.hs, ok: true, why: '', t0: J.t0, t1: 0, steps: [], report: null };
     const keep = () => put('benchJob', JSON.stringify({ id: J.id, step: Math.max(0, J.i), at: J.t0 }));
     keep();
@@ -387,7 +420,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (J.reload && B.on) setTimeout(() => G(() => HOST.live.reload('bench')), 300);
   }
   // (the steps that place the view have the wait for a still headset on top, v234)
-  const limitOf = s => (s.cmd === 'script' && +s.limit > 0 ? Math.min(3600, +s.limit) * 1000 : 0) || ({ open: (s.scene ? 75 : 90) * 1000 + 30000 + T.stillMax, measure: (+s.sec || 1) * 3000 + 30000 + T.stillMax, rays: (+s.sec || 10) * 3000 + 30000 + T.stillMax, wait: s.until ? 65000 : (+s.sec || 0) * 1000 + 5000, pic: 15000 + T.stillMax, report: 20000 })[s.cmd] || 3600000;
+  const limitOf = s => (s.cmd === 'script' && +s.limit > 0 ? Math.min(3600, +s.limit) * 1000 : 0) || ({ view: 30000 + T.stillMax, ctl: 15000, open: (s.scene ? 75 : 90) * 1000 + 30000 + T.stillMax, measure: (+s.sec || 1) * 3000 + 30000 + T.stillMax, rays: (+s.sec || 10) * 3000 + 30000 + T.stillMax, wait: s.until ? 65000 : (+s.sec || 0) * 1000 + 5000, pic: 15000 + T.stillMax, report: 20000 })[s.cmd] || 3600000;
 
   // ------------------------------------------------------------------ the commands (SPEC 5.2) --
   async function step(s, J, rec) {
@@ -431,6 +464,15 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         return { tabs, tab };
       }
       case 'set': return borrow(s.name, s.value);
+      case 'view': {
+        // (fixed, near or inside from here to the job's end, placed afresh as open does; as is is a job's own only)
+        if (!['fixed', 'near', 'inside'].includes(s.mode)) throw new Error('not a view: ' + String(s.mode).slice(0, 20) + ' (fixed, near or inside; as is only for a whole job)');
+        if (!HOST.session) throw new Error('needs a headset session');
+        J.vw.mode = s.mode;
+        await viewPlace(J, true);
+        return { view: viewOut(J.vw) };
+      }
+      case 'ctl': return ctl(s, J);
       case 'measure': return measure(rec, +s.sec, s.name || '', J);
       case 'rays': return rays(s, J, rec);
       case 'pic': return pic(s, J);
@@ -669,9 +711,12 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (!V) return null;
     if (viewGone(J)) throw new Stop(J.stop || 'the job has ended');
     if (!HOST.session || !HOST.renderer) { V.why = 'no headset session'; return null; }
-    if (V.mode === 'fixed') {
+    const placing = V.mode !== 'asis', anew = again || !V.placed;
+    if (placing) {
       if (!HOST.xr || !HOST.xr.benchView) { V.why = 'this shell has no fixed view'; V.applied = false; }
       else {
+        // (placed afresh: the head back at (0, 1.6, 0) for the story's Recenter; near and inside move it after, v238)
+        if (anew && HOST.xr.benchShift) { HOST.xr.benchShift(null); V.near = null; }
         if (!V.lent && HOST.anchor && HOST.anchor.pause) { HOST.anchor.pause(true); V.lent = true; }
         // (v234: placed once the headset has lain still, from that still pose; else after stillMax anyway, said)
         const a = await HOST.xr.benchView(true, { ms: T.stillMs, cm: T.stillCm, deg: T.stillDeg, max: T.stillMax });
@@ -684,18 +729,97 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         else { V.applied = false; V.why = 'the fixed view failed: ' + String((a && a.err) || 'no answer').slice(0, 80); }
       }
     }
-    if (V.mode === 'fixed' && (again || !V.placed)) {
+    if (placing && anew) {
       // (Recenter, as the menu's: the story puts its frame in front of the head three.js now has; the anchor lent, so
       // Place again does nothing. 'asis' never recentres: the story stays where the headset left it, as before v233)
       G(() => HOST.cur.recenter && HOST.cur.recenter());
       V.placed = true;
       await frames(3, J);
+      if ((V.mode === 'near' || V.mode === 'inside') && V.applied) await nearPlace(V, J);
     } else await frames(2, J);
     const o = await viewNums();
     V.n++;
     if (o) { V.head = o.head; V.rig = o.rig; V.world = o.world; }
-    if (V.mode !== 'fixed' && o) V.real = { y: o.head.y, yaw: o.head.yaw, pitch: o.head.pitch, roll: o.head.roll };
+    if (V.mode === 'asis' && o) V.real = { y: o.head.y, yaw: o.head.yaw, pitch: o.head.pitch, roll: o.head.roll };
     return viewOut(V);
+  }
+  // ---- the near and inside views (SPEC 16, v238): the fixed view placed and the story recentred as ever, then the head moved
+  // in that space along the line to the centre of the scene's ball: near to a third of the distance it was (the scene then
+  // three times as large in the view, for every story alike: each story's Recenter already sizes its scene for the fixed
+  // view), inside to the centre itself. The scene does not move; the
+  // story sees a head that came closer, as a person who leans in. The ball: every visible mesh, line and points object under
+  // the story's scene root (GL.world), each as its geometry's ball in the room (an instanced mesh: up to 20,000 of its
+  // instances, evenly), one wider than 40 m left out (a sky, a floor), one whose places only its shader knows (an instanced
+  // geometry on a plain mesh) left out and counted; read once a placement, never inside a measured stretch. No ball at all
+  // (nothing shown at that moment): the scene's root (said: by 'root')
+  const BALLS = new WeakMap(), _bv = new THREE.Vector3();
+  function ballOf(o) {
+    const g = o.geometry, pa = g.attributes.position;
+    if (g.isInstancedBufferGeometry && !o.isInstancedMesh) return null;
+    if (g.boundingSphere && o.frustumCulled !== false) return g.boundingSphere;   // (three.js's own, kept for its culling)
+    const k = BALLS.get(g);
+    if (k && k.v === pa.version && k.n === pa.count) return k.s;
+    // (else the box of its finite points, up to 200,000 of them; never three.js's computeBoundingSphere, which complains of a NaN)
+    const n = pa.count, st = Math.max(1, Math.ceil(n / 200000)), b = new THREE.Box3();
+    for (let i = 0; i < n; i += st) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i); if (Number.isFinite(x + y + z)) b.expandByPoint(_bv.set(x, y, z)); }
+    const sp = b.isEmpty() ? null : b.getBoundingSphere(new THREE.Sphere());
+    BALLS.set(g, { v: pa.version, n, s: sp });
+    return sp;
+  }
+  function sceneBall() {
+    const w = G(() => HOST.cur.peek("typeof GL !== 'undefined' && GL.world ? GL.world : null"), null);
+    if (!w || !w.isObject3D) return null;
+    const L = [], M = new THREE.Matrix4(), I = new THREE.Matrix4(), c = new THREE.Vector3();
+    let n = 0, wide = 0, unknown = 0;
+    const scl = e => Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10]));
+    const add = (m, bs) => { c.copy(bs.center).applyMatrix4(m); const r = bs.radius * scl(m.elements); if (!(r >= 0) || !Number.isFinite(c.x + c.y + c.z + r)) return; if (r > 20) { wide++; return; } L.push(c.x, c.y, c.z, r); };
+    w.traverseVisible(o => {
+      if (!(o.isMesh || o.isPoints || o.isLine) || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+      const bs = ballOf(o);
+      if (!bs) { unknown++; return; }
+      n++;
+      if (o.isInstancedMesh && o.instanceMatrix) { const k = Math.min(o.count, o.instanceMatrix.count), st = Math.max(1, Math.ceil(k / 20000)); for (let i = 0; i < k; i += st) add(M.multiplyMatrices(o.matrixWorld, I.fromArray(o.instanceMatrix.array, i * 16)), bs); }
+      else add(o.matrixWorld, bs);
+    });
+    if (!L.length) return { c: null, n, wide, unknown };
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < L.length; i += 4) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], L[i + a] - L[i + 3]); hi[a] = Math.max(hi[a], L[i + a] + L[i + 3]); }
+    const C = new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
+    let r = 0;
+    for (let i = 0; i < L.length; i += 4) r = Math.max(r, Math.hypot(L[i] - C.x, L[i + 1] - C.y, L[i + 2] - C.z) + L[i + 3]);
+    return { c: C, r, n, wide, unknown };
+  }
+  async function nearPlace(V, J) {
+    if (!HOST.xr.benchShift) { V.why = 'this shell has no near view'; return; }
+    const S = sceneBall(), h = new THREE.Vector3(0, 1.6, 0);   // (the head in the fixed view: three.js's space)
+    let by = 'ball', c = S && S.c, r = S && S.c ? S.r : 0;
+    if (!c) {
+      const m = G(() => HOST.cur.peek('Array.from(GL.world.matrixWorld.elements)'), null);
+      if (!Array.isArray(m) || m.length !== 16 || !m.every(Number.isFinite)) { V.why = 'no scene to come near'; return; }
+      c = new THREE.Vector3(m[12], m[13], m[14]); by = 'root';
+    }
+    const dir = c.clone().sub(h), d0 = dir.length();
+    const d = V.mode === 'inside' ? 0 : d0 / 3;
+    const v = d0 > 1e-3 ? dir.multiplyScalar(1 - d / d0) : dir.set(0, 0, 0);
+    if (!HOST.xr.benchShift(v)) { V.why = 'the near view failed: no offset space'; return; }
+    V.near = { by, r: CM(r), d0: CM(d0), d: CM(d), move: CM(v.length()), deg: by === 'ball' && d > r ? D(2 * Math.asin(r / d) / D2R) : null, objs: S ? S.n : 0, wide: S ? S.wide : 0, unknown: S ? S.unknown : 0 };
+    await frames(3, J);
+  }
+  // a built story's explore control by its key (v238; crowds' Balls among them): the key and the value checked against the
+  // scene's own list (ctlsOf), then the story's own setCtl with the story's own value, as a press on its chip; a story without
+  // them (the hand-written three, the studio) refuses
+  async function ctl(s, J) {
+    const A = need(app());
+    if (A.mode !== 'explore') throw new Error('ctl needs explore mode (an explore step first)');
+    const L = G(() => HOST.cur.peek("typeof ctlsOf === 'function' && typeof setCtl === 'function' && typeof X !== 'undefined' && X.scene ? ctlsOf(X.scene).map(c => ({ key: String(c.key), values: c.options.map(o => o[0]), now: X.ctl && X.ctl[X.scene] ? X.ctl[X.scene][c.key] : undefined })) : null"), null);
+    if (!Array.isArray(L)) throw new Error('this story has no explore controls the bench can set');
+    const c = L.find(x => x.key === String(s.key));
+    if (!c) throw new Error('no such control: ' + String(s.key).slice(0, 30) + ' (this scene has: ' + L.map(x => x.key).join(', ').slice(0, 200) + ')');
+    const v = c.values.find(x => x === s.value || String(x) === String(s.value));
+    if (v === undefined) throw new Error('not a value of ' + c.key + ': ' + String(s.value).slice(0, 30) + ' (it takes: ' + c.values.join(', ').slice(0, 200) + ')');
+    HOST.cur.peek('setCtl(X.scene, ' + JSON.stringify(c.key) + ', ' + JSON.stringify(v) + ')');
+    await frames(2, J);
+    return { scene: G(() => String(HOST.cur.peek('X.scene')), ''), key: c.key, was: c.now === undefined ? null : c.now, now: G(() => HOST.cur.peek('X.ctl[X.scene][' + JSON.stringify(c.key) + ']'), null) };
   }
   // before each measure, rays, pic, probe and script: placed again from where the head lies now (no recentre once placed:
   // the story stays where it is in the carried room), so a headset that slid keeps the same view; never inside a segment
@@ -711,6 +835,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (V.why) o.why = V.why;
     if (V.still !== null && V.still !== undefined) { o.still = V.still; o.wait = V.wait; }
     if (V.notStill) o.notStill = V.notStill;   // (placements this job made before the headset lay still)
+    if (V.near) o.near = Object.assign({}, V.near);   // (v238: how the head came near the scene's ball)
     return o;
   }
   // the job's end: the fixed view let go, the story recentred in front of the real head (the anchor's saved arrangement
@@ -747,7 +872,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   }
   async function pic(s, J) {
     if (!HOST.notes || !HOST.notes.grab) await HOST.mods.load('notes');
-    if (J.picN >= 20) throw new Error('no picture: at most 20 a job');
+    if (J.picN >= PICS) throw new Error('no picture: at most ' + PICS + ' a job');
     await viewKeep(J);
     const w = Math.round(Math.min(1280, Math.max(320, +s.w || 960))), q = Math.min(0.92, Math.max(0.5, +s.q || 0.8));
     const got = await new Promise(res => {
@@ -921,5 +1046,6 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     settings: () => Object.keys(SET),
     // (tests: shorter waits)
     test(o) { if (o && typeof o === 'object') for (const k of Object.keys(T)) if (o[k] > 0) T[k] = +o[k]; return Object.assign({}, T); },
+    split: steps => splitPics(Array.isArray(steps) ? steps : []).map(p => p.length),
   };
 });

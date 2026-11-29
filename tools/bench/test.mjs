@@ -196,6 +196,16 @@ try {
   ok(st.code === 0 && st.out.includes(s0.hs) && st.out.includes('enter'), 'bench.mjs status: the headset listens (' + st.code + ')');
   ok(!st.out.includes(PASS) && !st.err.includes(PASS), 'the password is never printed');
   const HS = s0.hs;
+  // (v238) a helper that has not read the page's id asks as adb: with one headset listening, status shows it beside it
+  await fetch(BASE + '/api/bench/next?role=adb&wait=0', { headers: { Authorization: 'Bearer ' + PASS } });
+  const sa = bench(['status']);
+  const row = sa.out.split('\n').find(l => l.includes(HS)) || '';
+  ok(sa.code === 0 && /\| \d+ s \(as adb\) \|$/.test(row.trim()) && /asking as adb/.test(sa.out), 'status: a helper asking as adb is shown beside the one headset listening (' + row.trim() + ')');
+  // (v238) a vrapi step for the helper without from and to (the last 30 s) or with sec; from without to refused
+  const adbPost = b => fetch(BASE + '/api/bench/jobs', { method: 'POST', headers: { Authorization: 'Bearer ' + PASS, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(async x => ({ status: x.status, j: await x.json().catch(() => ({})) }));
+  const va1 = await adbPost({ to: 'adb', steps: [{ cmd: 'vrapi' }] }), va2 = await adbPost({ to: 'adb', steps: [{ cmd: 'vrapi', sec: 10 }] }), va3 = await adbPost({ to: 'adb', steps: [{ cmd: 'vrapi', from: 5 }] });
+  ok(va1.status === 201 && va2.status === 201 && va3.status === 400 && /together, or neither/.test(va3.j.error), 'a vrapi step for the helper: no window (the last 30 s) and sec taken, from without to refused (' + [va1.status, va2.status, va3.status, va3.j.error].join(', ') + ')');
+  for (const v of [va1, va2]) if (v.j.id) bench(['cancel', v.j.id]);
 
   // a report and a story opened on the page (no session yet)
   let r = bench(['send', 'report', '--need', 'page', '--json']);
@@ -232,6 +242,20 @@ try {
   r = bench(['send', 'explore', 'tab=0', '--json']);
   j = r.code === 0 ? jobOf(r) : {};
   ok(r.code === 0 && j.result.steps[0].out.tabs.length > 0 && j.result.steps[0].out.tab === j.result.steps[0].out.tabs[0], 'send explore tab=0: explore mode, its first tab (' + JSON.stringify(j.result ? j.result.steps[0].out : r.err.slice(-200)) + ')');
+  // (v238) an explore control by its key: one the scene lists, set; an unknown key and value refused, naming what it has
+  const ctls = await H.p.evaluate(() => HOST.cur.peek('ctlsOf(X.scene).map(c => ({ key: c.key, values: c.options.map(o => o[0]) }))'));
+  const cc = (ctls || []).find(c => c.values.length > 1);
+  if (cc) {
+    r = bench(['send', 'ctl', 'key=' + cc.key, 'value=' + cc.values[1], '--json']);
+    j = r.code === 0 ? jobOf(r) : {};
+    const co = j.result && j.result.steps[0].out;
+    const now = await H.p.evaluate(k => HOST.cur.peek('X.ctl[X.scene][' + JSON.stringify(k) + ']'), cc.key);
+    ok(r.code === 0 && co && co.key === cc.key && String(co.now) === String(cc.values[1]) && String(now) === String(cc.values[1]), 'send ctl key=' + cc.key + ' value=' + cc.values[1] + ': the story\'s own control set (' + JSON.stringify(co || whyNot(r, j)) + ')');
+    r = bench(['send', 'ctl', 'key=' + cc.key, 'value=' + cc.values[0], '--json']);
+  } else ok(false, 'cdk5\'s explore scene lists a control with two values (' + JSON.stringify(ctls) + ')');
+  r = bench(['send', 'ctl', 'key=nosuch', 'value=1', '--json']);
+  ok(r.code === 1 && /no such control: nosuch \(this scene has: /.test(r.out), 'ctl with a key the scene does not list: refused, naming its keys');
+  if (cc) { r = bench(['send', 'ctl', 'key=' + cc.key, 'value=nosuchvalue', '--json']); ok(r.code === 1 && /not a value of /.test(r.out), 'ctl with a value the control does not take: refused'); }
   // pretend moving rays, measured; then the pick's own cost a frame (the picks probe)
   const srcs = () => H.p.evaluate(() => HOST.cur.peek('[XR.ctrls[0].src && XR.ctrls[0].src.profiles[0], XR.ctrls[1].src && XR.ctrls[1].src.profiles[0]]'));
   const before = await srcs();
@@ -300,6 +324,10 @@ try {
   const pf = bench(['pic', j.id, '--out', SHOTS]);
   const eyeFile = pf.out.trim().split('\n')[0];
   ok(pf.code === 0 && fs.existsSync(eyeFile) && fs.statSync(eyeFile).size === po.bytes, 'bench.mjs pic saves it: ' + (eyeFile || (po ? 'exit ' + pf.code + ' ' + pf.err.trim().slice(-200) : 'no picture to save')));
+  // (v238) --out with an extension is a file: its extension the image's own, said when it was not
+  const pf2 = bench(['pic', j.id || '', '--out', path.join(SHOTS, 'eye-as-file.png')]);
+  const ef2 = pf2.out.trim();
+  ok(pf2.code === 0 && ef2 === path.join(SHOTS, 'eye-as-file.jpg') && fs.existsSync(ef2) && /saved as \.jpg, not \.png/.test(pf2.err), 'bench.mjs pic --out file.png: written as that file with the image\'s own extension, said (' + ef2 + ' ' + pf2.err.trim() + ')');
 
   // ------------------------------------------------------------ a short plan (a page part and a session part)
   const plan = path.join(SHOTS, 'test-plan.json');
@@ -377,6 +405,20 @@ try {
     ok(sa.length === 6 && sa.every(x => x.out) && sa[0].out.view && sa[1].out.view && sa[2].out.view && sa[4].out.view && sa[5].out.view && [0, 1, 2, 4, 5].every(i => sa[i].out.view.applied), 'open, explore, seek, the segment and the picture each record the view, the fixed view placed again and held at each (' + sa.map(x => x.out && x.out.view ? (x.out.view.applied ? 'yes' : x.out.view.why) : '-').join(', ') + ')');
     ok(/View: fixed \(the headset lay at 1\.6 m, pitch -?0, roll -?0 degrees(, placed once it lay still \(after [\d.]+ s\))?; the scene .* m away.*; its frame/.test(A.x.out), 'bench.mjs show prints the view in one line (' + (A.x.out.split('\n').find(l => /View:/.test(l)) || '') + ')');
     const picA = picOf(A.id);
+    // (v238) the near and inside views as steps of one job, then fixed again: the same scene, the head moved toward its ball
+    const nearPlan = path.join(SHOTS, 'test-near.json');
+    fs.writeFileSync(nearPlan, JSON.stringify({ v: 1, label: 'near and inside', need: 'xr', limit: 300, with: { occl: 'off' }, steps: [{ cmd: 'open', story: 'cdk5' }, { cmd: 'explore', tab: 0 }, { cmd: 'seek', t: 85, play: false }, { cmd: 'wait', sec: 2 }, { cmd: 'measure', sec: 1 }, { cmd: 'view', mode: 'near' }, { cmd: 'measure', sec: 1 }, { cmd: 'pic', w: 640 }, { cmd: 'view', mode: 'inside' }, { cmd: 'measure', sec: 1 }, { cmd: 'view', mode: 'fixed' }, { cmd: 'measure', sec: 1 }] }));
+    const runNear = hs => { const x = bench(['run', nearPlan, '--hs', hs], { timeout: 300 }); const id = (x.err.match(/Queued: (\S+)/) || [])[1]; const sh = id ? bench(['show', id, '--json']) : { code: 1 }; return { x, id, j: sh.code === 0 ? jobOf(sh) : {} }; };
+    const NA = runNear(S.hs), ns = NA.j.result ? NA.j.result.steps : [];
+    const vOfStep = i => (ns[i] && ns[i].out && (ns[i].out.view || ns[i].out.seg && ns[i].out.seg.view)) || {};
+    const nf = vOfStep(4), nn = vOfStep(6), ni = vOfStep(9), nb = vOfStep(11), nr = nn.near || {}, ir = ni.near || {};
+    if (NA.x.code !== 0) console.log('the near plan: exit ' + NA.x.code + ' ' + NA.x.err.slice(-400) + NA.x.out.slice(0, 1500));
+    ok(NA.x.code === 0 && nf.mode === 'fixed' && nf.world && Math.abs(nf.world.d - va.world.d) < 0.03 && nn.applied && nn.mode === 'near' && nr.by === 'ball' && nr.r > 0 && nr.objs > 0 && Math.abs(nr.d - nr.d0 / 3) < 0.02 && nn.world.d < nf.world.d,
+      'view near: the head moved toward the scene\'s ball to a third of its distance, the scene nearer (' + JSON.stringify({ fixed: nf.world, near: nr, world: nn.world, head: nn.head }) + ')');
+    ok(ni.applied && ni.mode === 'inside' && ir.d === 0 && Math.abs(ir.move - ir.d0) < 0.02 && ir.deg === null, 'view inside: the head at the ball\'s centre (' + JSON.stringify({ inside: ir, head: ni.head }) + ')');
+    ok(nb.mode === 'fixed' && !nb.near && JSON.stringify(nb.head) === JSON.stringify(va.head), 'view fixed again: the head back at 1.6 m, level, nothing moved (' + JSON.stringify(nb.head) + ')');
+    ok(/\| 5 measure( [A-Z ]+)? \| FIXED \|/.test(NA.x.out) && /\| 7 measure( [A-Z ]+)? \| NEAR \|/.test(NA.x.out) && /\| 10 measure( [A-Z ]+)? \| INSIDE \|/.test(NA.x.out) && /the head moved [\d.]+ m toward the scene's ball/.test(NA.x.out), 'bench.mjs show names each segment\'s view and how the head came near');
+    const picN = picOf(NA.id);
     if (process.env.BENCH_VIEW_DEBUG) console.log(JSON.stringify(sa.map(x => [x.cmd, x.ok, x.err, x.t1 - x.t0, x.out && (x.out.view || (x.out.seg && x.out.seg.view))])));
     await S.p.evaluate(() => HOST.session && HOST.session.end()).catch(() => {});
     await S.ctx.close();
@@ -391,6 +433,10 @@ try {
     ok(B2.x.code === 0 && vb.applied && Math.abs(vb.y - 0.45) < 0.02 && Math.abs(vb.pitch + 70) < 1 && Math.abs(vb.roll - 35) < 1, 'the lying headset: how it lay is recorded (' + JSON.stringify({ y: vb.y, pitch: vb.pitch, roll: vb.roll, yaw: vb.yaw }) + ')');
     ok(va.world && JSON.stringify(vb.world) === JSON.stringify(va.world) && JSON.stringify(vb.rig) === JSON.stringify(va.rig) && JSON.stringify(vb.head) === JSON.stringify(va.head), 'the same view numbers on both headsets: the scene from the head ' + JSON.stringify(va.world) + ' and ' + JSON.stringify(vb.world) + ', its frame ' + JSON.stringify(va.rig) + ' and ' + JSON.stringify(vb.rig));
     const picB = picOf(B2.id);
+    // (v238) the near and inside views the same run to run and however the headset lies
+    const NB = runNear(HS2), nbs = NB.j.result ? NB.j.result.steps : [];
+    const nv = i => (nbs[i] && nbs[i].out && (nbs[i].out.view || nbs[i].out.seg && nbs[i].out.seg.view)) || {};
+    ok(NB.x.code === 0 && JSON.stringify(nv(6).near) === JSON.stringify(nn.near) && JSON.stringify(nv(6).world) === JSON.stringify(nn.world) && JSON.stringify(nv(9).near) === JSON.stringify(ni.near) && JSON.stringify(nv(9).head) === JSON.stringify(ni.head), 'the lying headset: the same near and inside numbers as the standing one (' + JSON.stringify({ near: nv(6).near, inside: nv(9).head }) + ')');
     const an1 = await L.p.evaluate(() => ({ on: HOST.anchor.on, paused: HOST.anchor.paused(), a: localStorage.getItem('xrAnchor'), p: localStorage.getItem('xrPlace'), occl: localStorage.getItem('xrOccl'), bv: HOST.xr.benchViewOn(), b: localStorage.getItem('benchBorrow') }));
     ok(an1.on === an0.on && an1.paused === false && an1.a === an0.a && an1.p === an0.p && an1.occl === an0.occl && !an1.bv && !an1.b, 'after the job the anchor is back (on, not lent, its stored place unchanged), occlusion\'s setting put back, the fixed view let go (' + JSON.stringify({ an0, an1 }) + ')');
     // lent during a job
@@ -417,6 +463,7 @@ try {
       return { same: d(px[0], px[1]), asis: d(px[1], px[2]) };
     }, [picA, picB, picC].map(f => 'data:image/jpeg;base64,' + (f ? fs.readFileSync(f).toString('base64') : '')));
     ok(cmp.same < 4 && cmp.asis > 2 * cmp.same, 'the eye pictures: standing and lying with the fixed view alike, the lying one as is unlike (mean difference ' + JSON.stringify(cmp) + '; ' + [picA, picB, picC].join(', ') + ')');
+    console.log('      (the near view\'s picture: ' + picN + ')');
     await L.p.evaluate(() => { HOST.anchor.set(false); return HOST.session && HOST.session.end(); }).catch(() => {});
     await L.ctx.close();
 
@@ -537,6 +584,30 @@ try {
     await SP.p.unroute('**/api/ping');
     ok(!/QBOOMQ|QLOGQ|api\.wait|args\.n/.test(RS.out) && !RS.out.includes(PASS) && /bench job \S+ queued \d+ steps/.test(RS.out), 'the scripts relay\'s log holds no code and no password');
     await SP.ctx.close();
+  }
+
+  // ------------------------------------------------------------ v238: the automatic plan cut at 20 pictures; a newer shell served
+  {
+    const fake = { v: 1, label: 'split test', need: 'xr', steps: [{ cmd: 'open', story: 'airports' }, ...Array(12).fill({ cmd: 'pic' }), { cmd: 'open', story: 'cdk5' }, ...Array(12).fill({ cmd: 'pic' })] };
+    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' });
+    await ctx.addInitScript(([origin, pass]) => { try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off'); localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999'); localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass })); if (!localStorage.getItem('benchSig')) localStorage.setItem('benchSig', JSON.stringify({ shell: 'old', pk: 'x' })); } catch (e) { /* blocked */ } }, [BASE, PASS]);
+    await ctx.route('**/bench/plans/splittest.json*', route => route.fulfill({ json: fake }));
+    // (the site serves a shell this page does not run: version.json answered with another id)
+    await ctx.route('**/version.json*', async route => { const res = await route.fetch(); const b = await res.json(); b.shell = { n: 999, id: 'ffffffffffffffff' }; b.version = 'networks-v999'; await route.fulfill({ response: res, json: b }); });
+    const ap = await ctx.newPage();
+    ap.on('pageerror', e => errors.push('auto: page error: ' + (e.stack || e.message).slice(0, 300)));
+    let loads = 0;
+    ap.on('load', () => { loads++; });
+    await ap.goto(`${BASE}/index.html#dev=on&bench=on&benchplan=splittest`);
+    let jl = [];
+    for (let i = 0; i < 90 && jl.length < 2; i++) { await sleep(1000); const x = bench(['jobs', '--state', 'queued']); jl = x.out.split('\n').filter(l => /split test \(\d of \d\)/.test(l)); }
+    ok(jl.length === 2 && jl.some(l => /\(1 of 2\)/.test(l)) && jl.some(l => /\(2 of 2\)/.test(l)), 'the automatic plan after an update with 24 pictures: posted as two jobs, cut before an open (' + jl.length + ')');
+    const ahs = await ap.evaluate(() => HOST.bench.state().hs).catch(() => '');
+    let sr = '';
+    for (let i = 0; i < 30 && !/the site serves networks-v999/.test(sr); i++) { await sleep(1000); sr = (bench(['status']).out.split('\n').find(l => l.includes(ahs)) || ''); }
+    ok(/networks-v\d+ \(the site serves networks-v999: not reloaded yet\)/.test(sr) && loads >= 2, 'a page whose site serves a newer shell reloads (' + loads + ' loads) and status names both releases (' + sr.trim() + ')');
+    for (const l of jl) { const id = (l.match(/\d{8}-\d{6}-[a-z0-9]{4}/) || [])[0]; if (id) bench(['cancel', id]); }
+    await ctx.close();
   }
 
   // a page with bench mode waiting for the headset view, as a person sees it

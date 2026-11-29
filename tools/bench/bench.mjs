@@ -6,7 +6,7 @@
 // Exits: 0 done, 1 a job failed or a usage error, 2 the relay refused (401; 404: this relay has no bench; a script job on a
 // relay without --bench-scripts), 3 no headset
 // is listening (checked before sending, and again when a wait ends with the job still queued).
-import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -51,9 +51,12 @@ const table = (head, rows) => ['| ' + head.join(' | ') + ' |', '|' + head.map((h
 async function heads() { return call('/api/bench'); }
 function statusMd(s) {
   const L = [];
-  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, ago(h.ago), h.phase, h.why, h.xr || 'page', R.story, R.mode, R.release, R.battery, h.job, h.adb ? ago(h.adb.ago) : '-']; });
+  // (v238: the release this page runs, and what the site serves when that differs: the page has not reloaded into it yet;
+  // the helper beside it, or one that has not read the page's id yet, asking as adb, when this is the only headset)
+  const rel = R => (R.release && R.served && R.served !== R.release ? `${R.release} (the site serves ${R.served}: not reloaded yet)` : R.release);
+  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, ago(h.ago), h.phase, h.why, h.xr || 'page', R.story, R.mode, rel(R), R.battery, h.job, h.adb ? ago(h.adb.ago) + (h.adb.as === 'adb' ? ' (as adb)' : '') : '-']; });
   L.push(rows.length ? table(['headset', 'seen', 'phase', 'why', 'session', 'story', 'mode', 'release', 'battery', 'job', 'adb helper'], rows) : 'No headset seen in the last ten minutes.');
-  if (s.adb && s.adb.length) L.push('', 'The adb helper: ' + s.adb.map(a => (a.hs === 'adb' ? 'not yet beside a page' : 'beside ' + a.hs) + ', ' + ago(a.ago) + ' ago').join('; ') + '.');
+  if (s.adb && s.adb.length) L.push('', 'The adb helper: ' + s.adb.map(a => (a.hs === 'adb' ? 'asking as adb (it has not read the page\'s id)' : 'beside ' + a.hs) + ', ' + ago(a.ago) + ' ago').join('; ') + '.');
   L.push('', `Jobs: ${s.queued} queued, ${s.running} running. Script jobs: ${s.scripts ? 'on (--bench-scripts)' : 'off'}.`);
   return L.join('\n');
 }
@@ -71,9 +74,12 @@ function viewLine(v) {
     (v.notStill && v.still !== false ? `; ${v.notStill} placement${v.notStill > 1 ? 's' : ''} before it lay still` : '');
   const at = (w, what) => (w ? `; ${what} ${w.d} m away, bearing ${w.bearing}, elevation ${w.elev}` + (w.yaw !== undefined ? `, turned ${w.yaw}` : '') + ' degrees' + (w.s !== undefined && w.s !== 1 ? `, scale ${w.s}` : '') : '');
   const rig = at(v.world, 'the scene') + at(v.rig, 'its frame');
-  return `View: ${v.applied ? 'fixed' : v.mode === 'asis' ? 'AS IS (asked)' : 'AS IS (' + (v.why || 'not applied') + ')'} (${lay}${rig})`;
+  const N = v.near, near = N ? `; the head moved ${N.move} m toward the scene's ${N.by === 'ball' ? `ball (${N.r} m round, ${N.d0} m away)` : 'root (no ball)'}, now ${N.d} m from its centre` + (N.deg ? `, it fills ${N.deg} degrees` : v.mode === 'inside' ? ', inside it' : '') : '';
+  return `View: ${v.applied ? viewName(v).toLowerCase() : v.mode === 'asis' ? 'AS IS (asked)' : 'AS IS (' + (v.why || 'not applied') + ')'} (${lay}${near}${rig})`;
 }
 
+// a segment's view in a word (v238): FIXED, NEAR, INSIDE, or AS IS when no fixed view held
+const viewName = v => (!v ? '-' : !v.applied ? 'AS IS' : v.mode === 'near' ? 'NEAR' : v.mode === 'inside' ? 'INSIDE' : 'FIXED');
 const MOVED = { m: 0.02, deg: 2 };   // (show flags a segment the head left by more than this, v234)
 // a job's "with" from --with (name=value,...; 'asis' alone or among them: none of FAIR) over FAIR for a job that needs a
 // session (need xr, ar or vr, given or the relay's default: xr unless every step is a report or a wait)
@@ -96,8 +102,8 @@ function splitPics(steps) {
 }
 
 // ---- a job's record as Markdown
-const SEGCOLS = ['step', 'story', 's', 'frames', 'mean', 'p50', 'p95', 'p99', 'worst', 'missed', 'stall', 'calls', 'tris k', 'js', 'lines', 'pts', 'tex', 'geo', 'prog', 'heap', 'q', 'errs'];
-const segRow = (label, g) => [label, g.story, g.dur, g.n, g.mean, g.p50, g.p95, g.p99, g.max, g.miss, g.stall, g.calls, g.tri != null ? Math.round(g.tri / 1000) : null, g.js, g.lines, g.pts, g.tex, g.geo, g.prog, g.heap, g.q, g.errs];
+const SEGCOLS = ['step', 'view', 'story', 's', 'frames', 'mean', 'p50', 'p95', 'p99', 'worst', 'missed', 'stall', 'calls', 'tris k', 'js', 'lines', 'pts', 'tex', 'geo', 'prog', 'heap', 'q', 'errs'];
+const segRow = (label, g) => [label, viewName(g.view), g.story, g.dur, g.n, g.mean, g.p50, g.p95, g.p99, g.max, g.miss, g.stall, g.calls, g.tri != null ? Math.round(g.tri / 1000) : null, g.js, g.lines, g.pts, g.tex, g.geo, g.prog, g.heap, g.q, g.errs];
 function figures(s) {
   const o = s.out || {};
   switch (s.cmd) {
@@ -107,6 +113,8 @@ function figures(s) {
     case 'play': case 'pause': return `t ${cell(o.t)}${o.playing ? ' playing' : ' paused'}`;
     case 'explore': return `tab ${cell(o.tab)} of ${(o.tabs || []).join(', ') || 'none'}`;
     case 'set': return `${o.name}: ${cell(o.was)} -> ${cell(o.now)}`;
+    case 'view': return o.view ? viewLine(o.view).replace(/^View: /, '') : '';
+    case 'ctl': return `${o.scene} ${o.key}: ${cell(o.was)} -> ${cell(o.now)}`;
     case 'measure': return `${o.n} frames, mean ${o.mean} ms, p95 ${o.p95} ms, ${cell(o.miss)} missed`;
     case 'rays': return `${o.frames} frames, ${cell(o.hovers)} hovering, ${o.pressed || 0} presses` + (o.seg ? `; mean ${o.seg.mean} ms, js ${o.seg.js} ms` : '');
     case 'pic': return `picture ${o.n}: ${o.w} x ${o.h}, ${Math.round((o.bytes || 0) / 1024)} KB`;
@@ -174,12 +182,15 @@ function showMd(r) {
 
 // ---- sending and waiting
 const ENDED = ['done', 'failed', 'cancelled', 'expired'];
+// (sec: --wait's; without it, v238, as long as the relay may keep the job: queued up to its ttl, then running up to its limit
+// and the minute the relay allows past it (SPEC 4.3), so a long plan is not given up on while it still runs)
 async function waitFor(id, sec, hs) {
   const t0 = Date.now();
   let last = '';
   for (;;) {
     const r = await call('/api/bench/jobs/' + id);
     if (ENDED.includes(r.state)) return r;
+    if (!sec) sec = (+r.ttl || 900) + (+r.limit || 300) + 90;
     const p = r.progress ? `step ${r.progress.step + 1} of ${r.progress.of} (${r.progress.note})` : r.state;
     if (p !== last) { console.error(`  ${id}: ${p}`); last = p; }
     if (Date.now() - t0 > sec * 1000) {
@@ -230,29 +241,34 @@ for (let i = 1; i < argv.length; i++) {
   else if (a.startsWith('--')) die('Not an option: ' + a);
   else pos.push(a);
 }
-const WAIT = O.wait ? +O.wait : 600;
-if (O.view !== undefined && O.view !== 'fixed' && O.view !== 'asis') die('Usage: --view fixed (the default: the story at one place in front of the eyes, however the headset lies) or asis');
+const WAIT = O.wait ? +O.wait : 0;   // (0: as long as the job's own ttl and limit, v238)
+if (O.wait !== undefined && !(+O.wait > 0)) die('Usage: --wait <seconds>');
+if (O.view !== undefined && !['fixed', 'near', 'inside', 'asis'].includes(O.view)) die('Usage: --view fixed (the default: the story at one place in front of the eyes, however the headset lies), near (the head moved to a third of its distance from the scene\'s centre), inside (the head at the scene\'s centre) or asis');
 const USAGE = `Usage: node tools/bench/bench.mjs <command>
   status                                    the headsets listening and the adb helper (exit 3: none)
-  send <cmd> [key=value ...] [--need xr|ar|vr|page|any] [--with occl=off,auto=false|asis] [--view fixed|asis] [--hs id] [--label text] [--limit s] [--wait s] [--no-wait] [--md out.md] [--json]
+  send <cmd> [key=value ...] [--need xr|ar|vr|page|any] [--with occl=off,auto=false|asis] [--view fixed|near|inside|asis] [--hs id] [--label text] [--limit s] [--wait s] [--no-wait] [--md out.md] [--json]
                                             one step as a job (report, open story=cdk5, seek chapter=1 play=true, explore tab=0,
                                             set name=occl value=off, measure sec=10, rays preset=sweep sec=10 measure=true, pic,
-                                            probe name=picks args={"sec":10}, wait sec=5); a job with a session borrows
+                                            probe name=picks args={"sec":10}, wait sec=5, view mode=near, ctl key=n value=100000);
+                                            a job with a session borrows
                                             occl=off,auto=false,hz=120,fps=false,fov=story unless --with gives a value
                                             (--with asis: none of them); set value=own: this device's own value again
   send <cmd> [key=value ...] --to adb       one step for the adb helper (devshot n=1, enter, open,
-                                            vrapi from=<ms> to=<ms> job=<id>: the headset's statistics onto that job)
-  script <file.js> [--args '<json>'] [--open story] [--need xr|page|any] [--limit s] [--with ...|asis] [--view fixed|asis] [--hs id] [--wait s] [--no-wait] [--md out.md] [--json]
+                                            vrapi [sec=30 | from=<ms> to=<ms>] [job=<id>]: the headset's statistics of the last
+                                            sec seconds (default 30) or of from..to (ms on the headset's clock), onto that job)
+  script <file.js> [--args '<json>'] [--open story] [--need xr|page|any] [--limit s] [--with ...|asis] [--view fixed|near|inside|asis] [--hs id] [--wait s] [--no-wait] [--md out.md] [--json]
                                             the file's code run on the page as a probe is (the body of an async function
                                             (api, args) returning JSON; only on a relay with --bench-scripts, else exit 2);
                                             --open opens a story first; --limit: the script's own seconds
-  run <plan name|file.json> [--view fixed|asis] [--hs id] [--wait s] [--no-wait] [--md out.md] [--dry]   a plan (bench/plans/<name>.json; a script
+  run <plan name|file.json> [--view fixed|near|inside|asis] [--hs id] [--wait s] [--no-wait] [--md out.md] [--dry]   a plan (bench/plans/<name>.json; a script
                                             step may name a "file" beside the plan instead of its code; more than 20 pictures
-                                            go as several jobs, cut before an open step; --dry: say so, post nothing)
+                                            go as several jobs, cut before an open step; --dry: say so, post nothing; waits as
+                                            long as each job's ttl and limit unless --wait says)
   jobs [--state queued,running,...]        the jobs, newest first
   show <id> [--md out.md] [--json]          a job's steps and figures
-  pic <id> [n] [--out dir]                  its pictures, saved (default: the system's temporary folder)
-  devshot <id> [n] [--out dir]              the adb helper's device screenshots
+  pic <id> [n] [--out dir|file.jpg]         its pictures, saved (default: the system's temporary folder; a path with an
+                                            extension is a file, numbered -2, -3 ... after the first, its extension the image's own)
+  devshot <id> [n] [--out dir|file.png]     the adb helper's device screenshots, likewise
   cancel <id>
   delete <id> [<id> ...] | delete --state done,failed,cancelled,expired   jobs and their pictures, gone for good (the relay
                                             also deletes ended jobs after a fortnight, and the oldest ended when it is full)
@@ -298,7 +314,7 @@ if (cmd === 'status') {
   const id = await postJob(job, O);
   console.error('Job ' + id + ' queued.');
   if (O['no-wait']) { console.log(id); process.exit(0); }
-  process.exit(finish(await waitFor(id, Math.max(WAIT, lim + 60), O.hs), O));
+  process.exit(finish(await waitFor(id, WAIT && Math.max(WAIT, lim + 60), O.hs), O));
 } else if (cmd === 'run' && pos[0]) {
   const f = existsSync(pos[0]) ? pos[0] : join(ROOT, 'bench', 'plans', pos[0].replace(/\.json$/, '') + '.json');
   if (!existsSync(f)) die('No such plan: ' + pos[0] + ' (bench/plans/ has the shipped ones)');
@@ -332,11 +348,19 @@ if (cmd === 'status') {
   const r = await call('/api/bench/jobs/' + encodeURIComponent(pos[0])), list = cmd === 'pic' ? r.pics : r.devshots;
   const want = pos[1] ? list.filter(p => p.n === +pos[1]) : list;
   if (!want.length) die('No ' + (cmd === 'pic' ? 'pictures' : 'device screenshots') + (pos[1] ? ' numbered ' + pos[1] : '') + ' in job ' + r.id + '.');
-  const out = O.out || join(tmpdir(), 'bench');
-  mkdirSync(out, { recursive: true });
-  for (const p of want) {
+  // (v238: --out with an extension is a file, not a folder: its extension made the image's own, said when it changed; more
+  // than one image numbered -2, -3 ... before the extension)
+  const out = O.out || join(tmpdir(), 'bench'), asFile = !!O.out && /\.[A-Za-z0-9]{2,5}$/.test(O.out) && !(existsSync(O.out) && statSync(O.out).isDirectory());
+  mkdirSync(asFile ? dirname(resolve(out)) : out, { recursive: true });
+  for (const [k, p] of want.entries()) {
     const buf = await call(`/api/bench/jobs/${r.id}/${cmd}/${p.n}`, undefined, { raw: true });
-    const f = join(out, `bench-${r.id}-${cmd}-${p.n}.${p.type === 'image/png' ? 'png' : 'jpg'}`);
+    const ext = buf[0] === 0x89 && buf[1] === 0x50 ? 'png' : p.type === 'image/png' ? 'png' : 'jpg';
+    let f = join(out, `bench-${r.id}-${cmd}-${p.n}.${ext}`);
+    if (asFile) {
+      const base = out.replace(/\.[A-Za-z0-9]{2,5}$/, ''), had = out.slice(base.length + 1).toLowerCase();
+      f = base + (k ? '-' + (k + 1) : '') + '.' + ext;
+      if (had !== ext && !(had === 'jpeg' && ext === 'jpg')) console.error(`(the image is a ${ext.toUpperCase()}: saved as .${ext}, not .${had})`);
+    }
     writeFileSync(f, buf);
     console.log(f);
   }

@@ -189,7 +189,7 @@ report, a picture's size beyond bytes, a URL with its query, or the password; th
 (no session needed; also runs in one) or `any` (default for `report`-only jobs; else `xr`); `hs` empty for any
 headset; `with` settings borrowed for the whole job (6.3); `limit` seconds the whole job may take (default 300, at most
 3600); `adb` false asks the helper not to attach its lines; `from` `cloud` (default) or `auto`; `why` at most 120
-characters; `view` `fixed` (default) or `asis` (section 15, v233). At most 200 steps. Unknown fields: 400. A job takes at most 20
+characters; `view` `fixed` (default), `near`, `inside` (section 16, v238) or `asis` (section 15, v233). At most 200 steps. Unknown fields: 400. A job takes at most 20
 pictures (the page fails a 21st `pic` step: *no picture: at most 20 a job*).
 
 **5.2 The commands** (a step: `{ cmd, ...fields }`; every step may have `label`). A step's out is at most 64 KB.
@@ -209,16 +209,19 @@ pictures (the page fails a 21st `pic` step: *no picture: at most 20 a job*).
 | `script` | `code` (text: the body of an async function `(api, args)`), `args` (JSON, at most 8 KB), `limit` (seconds, 1 to 3600, optional) | runs the code as a probe runs (section 14); only on a relay with `--bench-scripts` | what the code returns, at most 64 KB |
 | `wait` | `sec` (0 to 600), or `until` `quiet` (`!HOST.busy`, 60 s at most) | waits | `{ waited }` |
 | `reload` | | `HOST.live.reload('bench')`: ends the session; last step only | none (the result is posted before) |
+| `view` | `mode` (`fixed`, `near`, `inside`) | the job's view from here on, placed afresh as `open` places it (section 16, v238); needs a session | `{ view }` |
+| `ctl` | `key`, `value` | a built story's explore control by its key, as a press on its chip (section 16, v238); explore mode only | `{ scene, key, was, now }` |
 
-`to: 'adb'` jobs have their own commands (section 9.4): `devshot` (`n`), `enter`, `open`, `vrapi` (`from`, `to`, and
-`job`: the id of the job the statistics go onto).
+`to: 'adb'` jobs have their own commands (section 9.4): `devshot` (`n`), `enter`, `open`, `vrapi` (`from` and `to`, or
+neither and `sec`, the last `sec` seconds, 30 by default, v238; and `job`: the id of the job the statistics go onto).
 
 **5.3 A plan** is a file `bench/plans/<name>.json`: a job without `hs`, plus optional `page` (steps for no session).
 `tools/bench/bench.mjs run <name|file>` posts it as a job. Builder ONE ships `bench/plans/dev.json` (every story
 opened, one chapter measured 10 s (chapter 1, the second; crowds, which has one, chapter 0), explore mode with pretend
 rays swept 10 s measured, one picture; the studio's `bliss-xp` 10 s; about 15 minutes; 23 pictures since v237, so `run`
 posts it as two jobs, v233) and `bench/plans/picking.json` (cdk5 and the exposome in explore mode, rays swept 20 s
-measured: the explore-picking fault of v231).
+measured: the explore-picking fault of v231); v238 adds `bench/plans/near.json`, every story's explore from the fixed view, near and
+inside (section 16).
 
 **5.4 The record** (`GET /api/bench/jobs/<id>`): the job plus `{ id, state, why, at, taken, ended, hs, progress: { step,
 of, note, at }, result, pics: [{ n, bytes }], adb, devshots: [{ n, bytes, type }] }`. A summary: `{ id, label, state,
@@ -375,13 +378,18 @@ Node 22, no packages; `NOTES_RELAY` (default the test place) and `NOTES_TOKEN` a
   as a table (cmd, ok, seconds, the main figures; a script's out as a probe's, its code's length and hash above);
   `measure` and measured `rays` steps as perfrun's segment table plus `lines`, `pts`, `tex`, `geo`, `prog`; the
   helper's `vrapi` summary when there is one; errors.
-- `pic <id> [n] [--out dir]`, `devshot <id> [n] [--out dir]`: saves the images (default the system's temporary
-  folder) and prints their paths.
+- `pic <id> [n] [--out dir|file]`, `devshot <id> [n] [--out dir|file]`: saves the images (default the system's temporary
+  folder) and prints their paths. (v238) An `--out` with an extension is a file: its extension becomes the image's own
+  (said on stderr when it was another), a second image numbered `-2` and so on before it.
 - `cancel <id>`.
 - `delete <id> [<id> ...]`, or `delete --state done,failed,cancelled,expired` (ended states only): the jobs and their
   pictures, gone for good. The relay also deletes ended jobs itself (section 4.2, "Keeping and limits").
-- `send <cmd> ... --to adb`: one step for the adb helper (`devshot n=1`, `enter`, `open`, `vrapi from= to= job=`);
-  exit 3 with *The adb helper is not listening* when the helper has not asked in the last minute.
+- `send <cmd> ... --to adb`: one step for the adb helper (`devshot n=1`, `enter`, `open`, `vrapi [sec=30 | from= to=]
+  [job=]`); exit 3 with *The adb helper is not listening* when the helper has not asked in the last minute.
+- (v238) Without `--wait`, `send`, `script` and `run` wait as long as the relay may keep each job: its `ttl` queued, then
+  its `limit` and the minute past it (4.3), not 600 s. `--view` takes `fixed`, `near`, `inside` or `asis`. `status`
+  shows a helper that asks as `adb` beside the headset when one headset is listed (*(as adb)*), and the page's release
+  with what the site serves when they differ (*networks-v234 (the site serves networks-v236: not reloaded yet)*).
 
 Exits: 0 done, 1 a job failed or a usage error, 2 the relay refused (401, 404 *this relay has no bench*, a script on a
 relay without `--bench-scripts`), 3 no
@@ -721,3 +729,82 @@ ceiling and one on its side would see the story on its side.
 - **Untested on a headset**: the stillness wait and the move watch on the Quest's own pose noise (1 cm and 1 degree are
   meant to be well above an unworn headset's tracking jitter: unmeasured); the fix itself until the release reaches the owner's Quest 3 (the placement by hand above
   was tried there, not the shell's own code); the eye pictures through passthrough with the headset on its side.
+
+## 16. Near and inside (v238)
+
+The owner's log from wearing the Quest 3 (28 November 2026) showed the exposome at half rate for stretches: 264 to 577
+late frames of 1,200, script about 2 ms a frame, about 53,000 triangles, occlusion making no difference. From the fixed
+view (the scene about 1.4 m away) every story held 120 Hz on the table. The likely cost is the graphics chip filling
+pixels: see-through threads and skins drawn over each other when the scene fills the view, as it does for a person who
+walks up to it or leans in. So the bench gets two views that are the same run to run and for every story.
+
+**The definition.** Both start from the fixed view exactly as section 15 places it: the head at (0, 1.6, 0), level,
+facing -z, and the story's own Recenter. Then the bench reads the scene's ball and moves the head, never the scene:
+
+- **The scene's ball**: every visible mesh, line and points object under the story's scene root (`GL.world`, which every
+  story and the studio have), each as its geometry's bounding ball in the room (three.js's own, kept for its culling; an
+  object that three.js does not cull, the box of its finite points; an `InstancedMesh`, each of up to 20,000 of its
+  instances, evenly spaced). Left out and counted: a ball wider than 40 m (`wide`: a sky, a floor) and an instanced
+  geometry on a plain mesh (`unknown`: its places are in an attribute only its shader reads). The ball round all of them:
+  the centre of their box, the radius to the farthest. With no ball at all, the scene's root, said as `by: 'root'`.
+- **near**: the head moved along the line to the ball's centre to a third of the distance it was, so the scene looks three
+  times as large, every story alike (each story's own Recenter already sizes its scene for the fixed view). Not "until the
+  ball fills a fixed angle": tried first, the balls came out as large as the scenes' farthest faint parts (cdk5's 1.35 m
+  round at 1.35 m: the head already on its surface), so that rule moved some stories not at all. With no ball (nothing
+  shown at that moment, as cdk5 at the very start of a chapter), toward the scene's root, said as `by: 'root'`.
+- **inside**: the head at the ball's centre.
+
+The move is `HOST.xr.benchShift(v)` (`index.html`): the same rigid offset space as the fixed view, its origin moved so
+the head reads at (0, 1.6, 0) plus `v`, still level. No eye camera is touched or asked for its pose; the story only sees
+a head that came closer, as with a person. The move is worked out once a placement (`open`, `explore`, `seek`, `view`),
+after the Recenter and three frames, never inside a measured stretch; the placements before `measure`, `rays`, `pic`,
+`probe` and `script` keep it, re-reading the head's real pose as ever. A new placement starts from the fixed view again,
+so a chapter's own scene gets its own ball.
+
+**What it breaks on purpose.** The stories' rule that no `keepClear` set comes nearer than 0.35 m to the head is for a
+person and a story's own close views; inside, the bench puts the head in the middle of the scene. The stories still do
+their part: a built story's close view caps its scale against the head (`xrClear`, which lets go when the head is at the
+scene's middle), and `keepClear` sets hide what would pass through the head. Near and inside measure what a person
+leaning in gets, those caps included; the segment's `view.world` says where the scene then was.
+
+**As a job's view and as a step.** `view: 'near'` or `'inside'` on a job places every step so; the step `{ cmd: 'view',
+mode: 'fixed' | 'near' | 'inside' }` changes it from there to the job's end (placed afresh, so one job measures fixed,
+then near, then inside without opening the story again). `as is` stays a whole job's only. Every `view` record gains
+`near: { by, r, d0, d, move, deg, objs, wide, unknown }` (metres and degrees: the ball's radius, the head's distance to its
+centre before and after, how far it moved, the angle the ball fills when the head is outside it, objects counted). `show` prints a `view` column
+(FIXED, NEAR, INSIDE, AS IS) in the measured table, and the view line says how far the head moved.
+
+**A story's explore control (`ctl`).** `{ cmd: 'ctl', key, value }`: the key and the value are looked up in the explore
+scene's own list (`ctlsOf(X.scene)`, the chips the panel shows), then the story's own `setCtl` is called with the
+story's own value, as a press on its chip; an unknown key says the keys the scene has, an unknown value the values the
+control takes. Explore mode only; a story without them (airports, proteins, spatial, the studio) refuses. Crowds' balls:
+`{ cmd: 'ctl', key: 'n', value: '1000000' }`; the crowd then builds in slices, so a plan waits before it measures.
+
+**The plan `bench/plans/near.json`**: every story `dev.json` opens (`packages/order.json`'s and the experiments), each
+opened, chapter 2 played for 2 s (crowds: its one chapter), explore mode, then fixed (8 s settle), near and inside (3 s
+settle each), 10 s measured each, a picture near and one inside; the exposome also after the story's end (as `dev.json`);
+crowds also at 100,000 and 1,000,000 balls, fixed and near. `adb: true`, the fair settings (6.4), 46 pictures, so `run`
+posts it as three jobs. About 30 minutes.
+
+**The adb helper's and the tool's faults seen on the Quest 3 (v238).**
+
+- `status` showed `-` under *adb helper* while the helper took jobs: it asks as `adb` until it has read the page's id
+  over DevTools, and it had not read it (the devshot job was *taken by adb*). Now the helper also takes the id from
+  the relay when exactly one headset was heard from in the last minute (`GET /api/bench`, at most every 30 s), and the
+  relay shows an `adb` asker beside the only headset listed (`adb.as: 'adb'`).
+- `send vrapi --to adb` was refused (*from and to (ms)*): `from` and `to` are now both or neither; neither is the last
+  `sec` seconds (30 by default) on the headset's clock as the helper has it.
+- `devshot <id> --out file.png` made a folder: see section 8.
+- `run` gave up after 600 s on a job still running: it now waits the job's own `ttl` and `limit` (section 8).
+- The page's automatic plan after an update went as one job of 23 pictures (the page fails the 21st): it is now cut as
+  `run` cuts it (`splitPics`, before an `open` step, at most 20 pictures a job, labelled *(k of n)*, posted in order).
+- `status` said `networks-v234` while the same page's notes said v236: the notes' `release` is `version.json`'s (what
+  the site serves), the bench's is `HOST.shell.n` (what the page runs), so the page ran an old shell. With the relay's
+  `--watch`, `HOST.live` reads no `version.json` and learns of a new shell only from the relay's `shell` events and the
+  file list on reconnecting, so a page that reloaded into an old copy heard nothing more. While idle the bench now reads
+  `version.json` once a minute and reloads (`HOST.live.reload('bench')`, at most once in ten minutes) when its shell id
+  differs; `status` names both releases when they differ.
+
+**Untested on a headset**: everything in this section. Whether near or inside shows the half rate of the worn log; how
+the Quest's stories look from inside (the pictures will say); how a story's close-view cap reacts on the device; the
+helper's id from the relay, the vrapi window and the served-shell reload with the real Quest Browser.

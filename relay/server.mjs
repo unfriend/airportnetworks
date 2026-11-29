@@ -3122,10 +3122,12 @@ async function benchApi(req, res, url) {
     if (!what) {
       if (req.method !== 'GET') return no(405, 'method not allowed', { Allow: 'GET' });
       const all = await BENCH.list(), heads = [];
-      for (const h of BH.heads.values()) {
-        if (now - h.seen > 600000) continue;
-        const a = BH.adb.get(h.hs);
-        heads.push({ hs: h.hs, seen: h.seen, ago: Math.round((now - h.seen) / 1000), phase: h.phase, why: h.why, xr: h.xr, job: h.job, adb: a ? { seen: a, ago: Math.round((now - a) / 1000) } : null, report: h.report });
+      // (v238: a helper that has not read the page's id asks as 'adb'; with one headset listed it is that headset's helper,
+      // said as such, so status does not show none while it takes jobs)
+      const listed = [...BH.heads.values()].filter(h => now - h.seen <= 600000), anon = BH.adb.get('adb');
+      for (const h of listed) {
+        const own = BH.adb.get(h.hs), a = own || (listed.length === 1 && anon && now - anon <= 600000 ? anon : 0);
+        heads.push({ hs: h.hs, seen: h.seen, ago: Math.round((now - h.seen) / 1000), phase: h.phase, why: h.why, xr: h.xr, job: h.job, adb: a ? Object.assign({ seen: a, ago: Math.round((now - a) / 1000) }, own ? {} : { as: 'adb' }) : null, report: h.report });
       }
       const helper = [...BH.adb.entries()].filter(([, t]) => now - t <= 600000).map(([hs, t]) => ({ hs, seen: t, ago: Math.round((now - t) / 1000) }));
       return json(res, 200, { now, headsets: heads.sort((a, b) => b.seen - a.seen), adb: helper, queued: all.filter(r => r.state === 'queued').length, running: all.filter(r => r.state === 'running').length, scripts: BENCH_SCRIPTS }, noStore);

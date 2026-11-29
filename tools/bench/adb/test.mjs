@@ -251,7 +251,7 @@ try {
     await api('/api/bench/jobs/' + skip.id + '/result', { hs: HS, ok: true, why: '', t0: now - 4000, t1: now - 1000, steps: [] });
     // the helper's own job
     const target = await api('/api/bench/jobs', { v: 1, label: 'statistics asked for later', need: 'vr', steps: [{ cmd: 'report' }] });
-    const aj = await api('/api/bench/jobs', { v: 1, label: 'devshot', to: 'adb', steps: [{ cmd: 'devshot', n: 2 }, { cmd: 'vrapi', from: now - 4000, to: now }, { cmd: 'nonsense', soft: true }, { cmd: 'vrapi', from: now - 4000, to: now, job: target.id }] });
+    const aj = await api('/api/bench/jobs', { v: 1, label: 'devshot', to: 'adb', steps: [{ cmd: 'devshot', n: 2 }, { cmd: 'vrapi', from: now - 4000, to: now }, { cmd: 'nonsense', soft: true }, { cmd: 'vrapi', from: now - 4000, to: now, job: target.id }, { cmd: 'vrapi', sec: 5 }, { cmd: 'vrapi' }] });
 
     ok(await until(() => jobs.get(pj.id).adb, 20000), 'frame statistics attached to the page job', w.out);
     const A = jobs.get(pj.id).adb || {};
@@ -264,6 +264,9 @@ try {
     ok(J.result.steps[1].ok && J.adb && J.adb.vrapi && J.result.steps[2].ok === false && /not a helper command/.test(J.result.steps[2].err), 'vrapi step posted; an unknown command fails softly', JSON.stringify(J.result.steps));
     const T = jobs.get(target.id), s3 = J.result.steps[3] || {};
     ok(s3.ok && s3.out.onto === target.id && T.adb && T.adb.vrapi && T.adb.vrapi.n >= 3 && s3.out.all && s3.out.all.fps > 50, 'vrapi with job: the statistics go onto that job, the summary into the step', JSON.stringify(s3));
+    // (v238: a vrapi step without from and to: the last sec seconds, 30 by default, on the headset's clock)
+    const s4 = J.result.steps[4] || {}, s5 = J.result.steps[5] || {};
+    ok(s4.ok && s4.out.to - s4.out.from === 5000 && Math.abs(s4.out.to - (Date.now() + HSKEW)) < 60000 && s5.ok && s5.out.to - s5.out.from === 30000 && s5.out.n >= 3, 'vrapi without from and to: the last sec seconds (5), else the last 30, on the headset\'s clock', JSON.stringify([s4, s5]).slice(0, 600));
     await sleep(6000);
     ok(jobs.get(skip.id).adb === false, 'a job with adb: false gets no statistics');
 
@@ -273,6 +276,15 @@ try {
     const iOn = log.findIndex((l) => /prox_close/.test(l)), iOff = log.findIndex((l) => /automation_disable/.test(l));
     ok(r.code === 130 && iOn >= 0 && iOff > iOn && /The headset may sleep again/.test(r.out), 'Ctrl+C: the awake setting is put back', 'code ' + r.code + '\n' + log.join('\n'));
     ok(log.some((l) => /forward --remove tcp:\d+/.test(l)), 'Ctrl+C: the port forward is removed');
+  }
+
+  console.log('The page\'s id from the relay when the page cannot be read (v238)');
+  {
+    await page.goto('about:blank');
+    const n0 = reqs.length;
+    const r = await helper(['watch', '--once', '--no-awake', '--site', site('none')]).done;
+    const asks = reqs.slice(n0).filter((x) => /\/next\?role=adb/.test(x));
+    ok(/The headset k3v9q2ma is the one the relay hears from/.test(r.out) && asks.length && asks.every((x) => x.includes('hs=' + HS + '&')), 'no page to read: the helper takes the one headset the relay hears from and asks for its jobs as its helper', r.out + '\n' + asks.join('\n'));
   }
 
   console.log('A page at twice the pixels, and pinch-zoomed');

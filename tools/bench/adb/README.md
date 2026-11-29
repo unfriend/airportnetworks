@@ -33,8 +33,13 @@ viewport's in turn. The headset's clock is taken from the page's `Date.now()` (e
 headset whose clock differs from the computer's still gets its statistics.
 
 Its own jobs: until it has read the page's id it asks the relay as `adb` and takes the jobs for no headset in
-particular, so an `open` reaches a headset with no page of the site. `vrapi` with `job=<id>` puts the statistics onto
-that job (else onto its own record); the summary is the step's result either way.
+particular, so an `open` reaches a headset with no page of the site. Since v238 it also takes the id from the relay when
+exactly one headset was heard from in the last minute (asked at most every 30 s: in the first real run its DevTools reads
+had not given the id, and `bench.mjs status` showed no helper beside the headset); the relay itself shows a helper asking
+as `adb` beside the only headset listed, marked *(as adb)*. `vrapi` with `job=<id>` puts the statistics onto that job
+(else onto its own record); the summary, with its window `from` and `to`, is the step's result either way. Without
+`from` and `to` (v238) it takes the last `sec` seconds, 30 by default, on the headset's clock: `node
+tools/bench/bench.mjs send vrapi --to adb`, or `send vrapi sec=60 job=<id> --to adb`.
 
 Keeping awake: one table, `AWAKE` in `adb.mjs`, with where each command comes from. A refused command is said once and
 the rest carries on; none changes a stored setting.
@@ -82,7 +87,8 @@ remote-debugging port in place of Quest Browser's DevTools, a stand-in relay and
 device, two devices, unauthorised, not a Quest, no adb; the address in single quotes; a trusted press and the session
 (stand-in); no WebXR; a permission question that never resolves; a dialog box; the password question; watch: Enter
 again after a reload, an adb job taken before any page is known (asked as `adb`, as the real relay requires), the helper's
-own job (devshot, vrapi, vrapi onto another job), statistics of three line shapes with unreadable lines attached to a
+own job (devshot, vrapi, vrapi onto another job, vrapi with `sec` and with no window), the page's id from the relay when
+no page can be read, statistics of three line shapes with unreadable lines attached to a
 page job and none to `adb: false`, all with the headset's clock five minutes ahead of the computer's; Ctrl+C putting the
 awake setting back; a page at device pixel ratio 2, pinch-zoomed with the button in view (pressed) and out of view (said,
 not pressed); the password in no output, adb command or address. Quest Browser's own page zoom (not pinch) is not

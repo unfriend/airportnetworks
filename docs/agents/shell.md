@@ -37,15 +37,15 @@
   - 1510: Run logs (*Record a run*) (3.5 KB)
   - 1545: Reading notes in a headset (v148) (2.4 KB)
 - 1571: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 1701: The headset bench (`HOST.bench`, `bench.js`, v232) (13.9 KB)
-- 1831: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 1875: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 1940: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 1984: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2071: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2137: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
-- 2235: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2327: From CLAUDE.md (6.1 KB)
+- 1701: The headset bench (`HOST.bench`, `bench.js`, v232) (15.6 KB)
+- 1845: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 1889: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 1954: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 1998: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2085: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2151: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
+- 2249: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2341: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1794,6 +1794,20 @@ how the shell does it.
   `view.moved`; `show` marks a segment *MOVED* past 2 cm or 2 degrees. The eye cameras are never touched. The bench's
   `T.stillMs`, `stillMax`, `stillCm`, `stillDeg` (`HOST.bench.test()`) shorten it for tests; the steps that place have
   `stillMax` on top of their own time limits (a probe's or script's own limit starts after it).
+- **Near and inside** (v238, `tools/bench/SPEC.md` 16; the owner's worn log had the exposome at half rate while the
+  scene filled the view, which the fixed view never showed): a job's `view` (`near`, `inside`) or the step `view` (`mode`
+  `fixed`, `near`, `inside`, from there to the job's end, placed afresh) places the fixed view and recentres as ever,
+  then reads the scene's ball (the visible meshes, lines and points under `GL.world`, each its geometry's bounding ball in
+  the room, instances evenly up to 20,000, balls over 40 m and shader-placed instances left out) and moves the head with
+  `HOST.xr.benchShift(v)` (`index.html`: the same offset space, its origin moved so the head reads at (0, 1.6, 0) plus `v`,
+  still level; kept by the job's later placements, let go with the view): near to a third of its distance from the ball's
+  centre (the scene three times as large), inside to its centre. The scene never moves; the eye cameras are never touched. Inside breaks the 0.35 m
+  `keepClear` distance on purpose; the stories' own caps still act and are measured. Every `view` gains `near` (`by`,
+  `r`, `d0`, `d`, `move`, `deg`, counts); `bench.mjs show` has a view column (FIXED, NEAR, INSIDE, AS IS). The step `ctl`
+  (`key`, `value`) sets a built story's explore control through its own `ctlsOf` and `setCtl`, both checked against the
+  scene's list first. Plan `near` (every story fixed, near and inside; crowds at 100k and 1M balls). Also v238: the page's
+  automatic plan is cut at 20 pictures as `run` cuts it, and an idle bench reloads (at most once in ten minutes) when
+  `version.json` names another shell than the page runs (with the relay's `--watch` `HOST.live` never reads it).
 - **Borrowed settings** (`set`, a job's `with`): the table in `tools/bench/SPEC.md` 6.3 (occlusion's modes are `off`,
   `depth`, `room`, `both`; `set value=own`, v234, is this device's own value from before the job borrowed it). Since v234
   (the owner: "maybe we also need to switch off the occlusion to get consistent results") the shipped plans, and

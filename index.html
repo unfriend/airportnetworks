@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 237, id: '907e779f20667d65', format: 'networks-62' },
+  shell: { n: 238, id: '35508d1f90a0bf85', format: 'networks-63' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -2233,12 +2233,14 @@ HOST.xr = (function () {
 // The headset bench's fixed view (v233, bench.js; tools/bench/SPEC.md 15) uses the same seam with a whole rigid offset in
 // place of the travel: benchView(true) takes the head's real pose on the next frame and answers three.js from a space
 // whose origin is 1.6 m under the head along its own up, turned with it, so the head reads level at (0, 1.6, 0) facing -z
-// however the headset lies (pitched, rolled, at any height); the travel is kept and comes back with benchView(false)
+// however the headset lies (pitched, rolled, at any height); the travel is kept and comes back with benchView(false).
+// benchShift (v238) moves the head inside that space (the bench's near and inside views): the same rigid offset, moved
 Object.assign(HOST.xr, (function () {
   const DZ = 0.2, SPEED = 1.5, TURN = Math.PI / 6, FLICK = 0.6, BACK = 0.3, TDZ = 0.15, RATE = Math.PI / 2, TURNS = ['smooth', 'steps'];
   // (sm: the travel the offset space was made for, which toReal takes back; room: the shared room's code last seen)
   const W = { on: false, sess: null, base: null, space: null, sm: null, dirty: false, was: false, t: 0, M: { x: 0, z: 0, yaw: 0 }, room: '', grips: new Set(), flick: new WeakMap(),
     bv: null, bvWant: null,   // (bv: the bench's fixed view, { p, q } of its space's origin in three.js's own; bvWant: a placement asked for)
+    bvShift: null,   // (v238: the head moved in the fixed view, { x, y, z } metres in its space: the near and inside views, bench.js)
     mv: { on: false, fixed: false, has: false, r: [0, 0, 0, 0, 0, 0, 1], m: 0, deg: 0, n: 0 } };   // (mv: the bench's watch on the head during a measured stretch, v234)
   W.turn = 'smooth';
   try { W.on = localStorage.getItem('xrWalk') === 'on'; const t = localStorage.getItem('xrTurn'); if (TURNS.includes(t)) W.turn = t; } catch (e) { /* storage blocked */ }
@@ -2424,13 +2426,19 @@ Object.assign(HOST.xr, (function () {
     A.got = true;
     W.bvWant = null;
     if (typeof XRRigidTransform !== 'function' || typeof r.getOffsetReferenceSpace !== 'function') { A.res({ err: 'no offset reference spaces here' }); return; }
-    const q = new THREE.Quaternion(o.x, o.y, o.z, o.w).normalize();
-    const d = new THREE.Vector3(0, -1.6, 0).applyQuaternion(q), e = new THREE.Euler().setFromQuaternion(q, 'YXZ');
-    W.bv = { p: { x: p.x + d.x, y: p.y + d.y, z: p.z + d.z }, q: { x: q.x, y: q.y, z: q.z, w: q.w } };
+    const q = new THREE.Quaternion(o.x, o.y, o.z, o.w).normalize(), e = new THREE.Euler().setFromQuaternion(q, 'YXZ');
+    W.bv = bvOf({ x: p.x, y: p.y, z: p.z }, { x: q.x, y: q.y, z: q.z, w: q.w });
     W.base = r; W.dirty = true; make();
     const R2D = 180 / Math.PI, k = v => Math.round(v * 1000) / 1000;
     A.res(W.space ? Object.assign({ real: { x: k(p.x), y: k(p.y), z: k(p.z), yaw: k(e.y * R2D), pitch: k(e.x * R2D), roll: k(e.z * R2D) } }, A.still ? { still: !!A.isStill, wait: Math.round((t - A.t0) / 100) / 10 } : {}) : { err: 'no offset space' });
     if (!W.space) W.bv = null;
+  }
+  // the fixed view's space from the real head h (position) and its turn q: its origin 1.6 m under the head along the head's
+  // own down, less the head's move (bvShift, v238: the head then reads at (0, 1.6, 0) plus that move, still level): origin =
+  // h + q (0, -1.6, 0) - q shift
+  function bvOf(h, q) {
+    const Q = new THREE.Quaternion(q.x, q.y, q.z, q.w), S = W.bvShift, d = new THREE.Vector3(S ? -S.x : 0, -1.6 - (S ? S.y : 0), S ? -S.z : 0).applyQuaternion(Q);
+    return { h, p: { x: h.x + d.x, y: h.y + d.y, z: h.z + d.z }, q };
   }
   function frame(s, t, f) {
     if (!f || typeof f !== 'object') return;
@@ -2472,6 +2480,7 @@ Object.assign(HOST.xr, (function () {
   // the bench's fixed view let go (the travel's space made again on the next frame); a placement still asked is answered
   function benchOff(why) {
     if (W.bvWant) { const A = W.bvWant; W.bvWant = null; A.res({ err: why }); }
+    W.bvShift = null;
     if (W.bv) { W.bv = null; W.space = null; W.sm = null; W.dirty = true; }
   }
   const watch0 = HOST.xr.watch;
@@ -2511,12 +2520,22 @@ Object.assign(HOST.xr, (function () {
       });
     },
     benchViewOn: () => !!W.bv,
+    // the head moved inside the fixed view (v238, the bench's near and inside views): v { x, y, z } metres in the fixed view's
+    // space, so the head reads at (0, 1.6, 0) plus v, still level and facing -z; null, back at (0, 1.6, 0). Kept by every
+    // placement of the job (the head's real pose re-read), let go with the view. true when the fixed view holds
+    benchShift(v) {
+      W.bvShift = v && [v.x, v.y, v.z].every(Number.isFinite) ? { x: +v.x, y: +v.y, z: +v.z } : null;
+      if (!W.bv) return false;
+      W.bv = bvOf(W.bv.h, W.bv.q); W.dirty = true; make();
+      return !!W.space;
+    },
+    benchShiftOf: () => (W.bvShift ? Object.assign({}, W.bvShift) : null),
     // the bench's watch on the head during a measured stretch (v234): on, from now (in the fixed view from the placed head,
     // as is from the first pose); off, { m, deg, n } how far it went at most (metres, degrees) in n poses read, or null
     benchMove(on) {
       const M = W.mv, was = M.on && M.n ? { m: Math.round(M.m * 1000) / 1000, deg: Math.round(M.deg * 10) / 10, n: M.n } : null;
       M.on = !!on && !!HOST.session; M.fixed = !!W.bv; M.has = false; M.m = 0; M.deg = 0; M.n = 0;
-      if (M.fixed) { const R = M.r; R[0] = 0; R[1] = 1.6; R[2] = 0; R[3] = 0; R[4] = 0; R[5] = 0; R[6] = 1; }
+      if (M.fixed) { const R = M.r, S = W.bvShift || { x: 0, y: 0, z: 0 }; R[0] = S.x; R[1] = 1.6 + S.y; R[2] = S.z; R[3] = 0; R[4] = 0; R[5] = 0; R[6] = 1; }
       return on ? null : was;
     },
     benchMoveOn: () => W.mv.on,
@@ -3233,7 +3252,7 @@ HOST.flightLoad = function () {
 HOST.quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
 HOST.mods = (function () {
   const FILES = { occlusion: 'occlusion.js', ships: 'ships.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js' }, M = {}, AGAIN = 30000;   // (perfRun: the performance run, v228, from developer mode or #perfrun; bench: the headset bench, v232, developer mode's #bench=on)
-  const MODS_FP = {"occlusion":"8a10c3111d464f7f","ships":"9fcf8e88bdcdadba","notes":"f080b6ce6ca818c7","perfRun":"354075aa5b61d674","bench":"fe22b4aac8f7efe2"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"8a10c3111d464f7f","ships":"9fcf8e88bdcdadba","notes":"f080b6ce6ca818c7","perfRun":"354075aa5b61d674","bench":"8d8a34382f78c97c"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   function linked(name) {
     const m = HOST[name];
     try {
