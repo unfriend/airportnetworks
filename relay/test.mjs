@@ -1905,6 +1905,10 @@ async function benchSteps() {
       await bad({ steps: [{ cmd: 'report' }], script: 'x' }, /^script: not a field/, 'an unknown job field: 400');
       await bad({ steps: [{ cmd: 'report' }], page: [] }, /^page: not a field/, 'a plan\'s page part posted as is: 400');
       await bad({ steps: [{ cmd: 'probe', name: '../x' }] }, /steps\[0\]\.name/, 'a probe\'s name with a path: 400');
+      // (v241) the studio's editing step: an unknown action, a stretch too short, a field it does not take
+      await bad({ steps: [{ cmd: 'edit', do: 'fly' }] }, /steps\[0\]\.do: on, off, undo/, 'an edit step with an unknown do: 400 naming the actions');
+      await bad({ steps: [{ cmd: 'edit', do: 'move', sec: 1 }] }, /steps\[0\]\.sec: 2 to 600/, 'an edit step of 1 s: 400');
+      await bad({ steps: [{ cmd: 'edit', do: 'move', path: [] }] }, /steps\[0\]\.path: not a field of edit/, 'a rays field on an edit step: 400');
       await bad({ hs: 'NOPE', steps: [{ cmd: 'report' }] }, /^hs/, 'a bad headset id: 400');
       await bad({ steps: Array.from({ length: 201 }, () => ({ cmd: 'report' })) }, /^steps/, '201 steps: 400');
       const big = await rq(B, 'POST', '/api/bench/jobs', { steps: [{ cmd: 'probe', name: 'picks', args: { s: 'x'.repeat(70000) } }] });

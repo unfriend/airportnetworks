@@ -56,7 +56,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // run after an update; phase, why: what the bar and the line say; job: the job running; press: #benchEnter's presses;
   // misses, cuts: asks that went unanswered, long polls cut short; waiting: jobs queued that need a session
   const B = { on: false, until: 0, hs: '', want: 'ar', plan: 'dev', phase: 'off', why: '', job: null, press: { n: 0, trusted: false, at: 0, err: '' },
-    misses: 0, cuts: 0, waiting: 0, auto: null, scripts: false, loop: 0, ac: null, relay: null, pingAt: 0, helloAt: 0, helloSig: '', idleSince: 0, sig: 0, errs: 0, frameN: 0, picWant: null, rays: null, probes: {}, loading: '', back: '', fell: null };
+    misses: 0, cuts: 0, waiting: 0, auto: null, scripts: false, loop: 0, ac: null, relay: null, pingAt: 0, helloAt: 0, helloSig: '', idleSince: 0, sig: 0, errs: 0, frameN: 0, picWant: null, rays: null, dry: false, ed: null, probes: {}, loading: '', back: '', fell: null };
   // (stillMs, stillMax: a placement waits for the head to lie still that long, moving less than stillCm and stillDeg; it
   // gives up after stillMax and places anyway, v234)
   const T = { ask: 20, idle: 20000, expect: 120000, expectEvery: 5000, hello: 60000, lostMs: 30000, stillMs: 1000, stillMax: 20000, stillCm: 1, stillDeg: 1 };   // (tests shorten them: test())
@@ -478,6 +478,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const beat = setInterval(() => { if (!J.stop) tell(); }, 10000);
     const roomWatch = setInterval(() => { if (G(() => !!(HOST.collab && HOST.collab.code), false)) J.stop = 'a shared room was joined'; }, 250);
     try {
+      B.dry = true; B.ed = null;   // (v241: the studio saves nothing while a job runs, SPEC 19; cleared in the finally)
       out.report = await report();
       if (HOST.perfRun && HOST.perfRun.on && HOST.perfRun.on()) throw new Error('the performance run is on');
       if ((J.need === 'xr' || J.need === 'ar' || J.need === 'vr') && !HOST.session) throw new Error('needs a headset session');
@@ -519,6 +520,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       B.picWant = null;
       out.view = J.vw.n ? viewOut(J.vw) : null;
       J.over = true;   // (a step that ran past its stop or time limit places no fixed view after this: viewPlace)
+      try { editPutBack(); } catch (e) { /* the studio went */ } finally { B.dry = false; }
       await viewEnd(J).catch(() => {});
       if (giveBack() && !out.why) out.put = 'borrowed settings put back';
       out.t1 = Date.now();
@@ -530,7 +532,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (J.reload && B.on) setTimeout(() => G(() => HOST.live.reload('bench')), 300);
   }
   // (the steps that place the view have the wait for a still headset on top, v234)
-  const limitOf = (s, J) => (s.cmd === 'open' && s.story && J && J.expect[s.story] ? T.expect + 10000 : 0) + ((s.cmd === 'script' && +s.limit > 0 ? Math.min(3600, +s.limit) * 1000 : 0) || ({ view: 30000 + T.stillMax, ctl: 15000, open: (s.scene ? 75 : 90) * 1000 + 30000 + T.stillMax, measure: (+s.sec || 1) * 3000 + 30000 + T.stillMax, rays: (+s.sec || 10) * 3000 + 30000 + T.stillMax, wait: s.until ? 65000 : (+s.sec || 0) * 1000 + 5000, pic: 15000 + T.stillMax, report: 20000 })[s.cmd] || 3600000);
+  const limitOf = (s, J) => (s.cmd === 'open' && s.story && J && J.expect[s.story] ? T.expect + 10000 : 0) + ((s.cmd === 'script' && +s.limit > 0 ? Math.min(3600, +s.limit) * 1000 : 0) || ({ view: 30000 + T.stillMax, ctl: 15000, edit: (+s.sec || 10) * 3000 + 60000 + T.stillMax, open: (s.scene ? 75 : 90) * 1000 + 30000 + T.stillMax, measure: (+s.sec || 1) * 3000 + 30000 + T.stillMax, rays: (+s.sec || 10) * 3000 + 30000 + T.stillMax, wait: s.until ? 65000 : (+s.sec || 0) * 1000 + 5000, pic: 15000 + T.stillMax, report: 20000 })[s.cmd] || 3600000);
 
   // ------------------------------------------------------------------ the commands (SPEC 5.2) --
   async function step(s, J, rec) {
@@ -597,6 +599,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       case 'ctl': return ctl(s, J);
       case 'measure': return measure(rec, +s.sec, s.name || '', J);
       case 'rays': return rays(s, J, rec);
+      case 'edit': return edit(s, J, rec);
       case 'pic': return pic(s, J);
       case 'probe': return runProbe(s.name, s.args, J);
       case 'script': return runProbe('', s.args, J, s.code);
@@ -730,36 +733,209 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   async function rays(s, J, rec) {
     if (!HOST.session || !HOST.renderer) throw new Error('needs a headset session');
     await viewKeep(J);
+    return drive({ hand: s.hand === 0 ? 0 : 1, sec: +s.sec || 10, fn: pathFn(s), press: s.press }, J, s.measure ? rec : null, 'rays');
+  }
+  // one pretend hand's run (rays, and the studio's editing, v241): o { hand, sec, fn (t, pos, q), world (fn's pose is in
+  // three.js's space, not the head's), H (the head's frame, else read at the first frame), press, grip ([{ at, down }]: the
+  // trigger, the grip), axes ([{ at, x, y }]: the hand's stick from then on) }; measured into a segment named key when rec
+  async function drive(o, J, rec, key) {
     raysEnd();
-    const hand = s.hand === 0 ? 0 : 1, sec = +s.sec || 10;
-    const RY = B.rays = { hand, sec, fn: pathFn(s), press: (s.press || []).slice().sort((a, b) => a.at - b.at), pi: 0, t0: 0, H: null, frames: 0, hovers: 0, hoverOk: true, pressed: 0, src: null, real: null, g: null, done: null, err: '' };
+    const by = a => (a || []).slice().sort((x, y) => x.at - y.at);
+    const RY = B.rays = { hand: o.hand, sec: o.sec, fn: o.fn, world: !!o.world, hide: !!o.hide, press: by(o.press), grip: by(o.grip), axes: by(o.axes), pi: 0, gi: 0, ai: 0, t0: 0, H: o.H || null, go: false,
+      frames: 0, hovers: 0, hoverOk: true, pressed: 0, gripped: 0, src: null, real: null, g: null, done: null, err: '' };
     const fin = new Promise(r => { RY.done = r; });
     let seg = null, S = null;
-    if (s.measure && rec) { S = segOpen(rec, 'rays'); moveOn(); }
+    if (rec) { S = segOpen(rec, key); moveOn(); }
     try {
-      await race(fin, sec * 3000 + 30000, J);
+      await race(fin, o.sec * 3000 + 30000, J);
     } finally {
       raysEnd(RY);
       if (S) { const mv = moveOff(); seg = extras(segClose(rec, S), J, mv); }
     }
     if (J.stop) throw new Stop(J.stop);
     if (RY.err) throw new Error(RY.err);
-    const o = { frames: RY.frames, hovers: RY.hoverOk ? RY.hovers : null, pressed: RY.pressed, hand };
-    if (seg) o.seg = seg;
-    return o;
+    const out = { frames: RY.frames, hovers: RY.hoverOk ? RY.hovers : null, pressed: RY.pressed, hand: o.hand };
+    if (RY.gripped) out.gripped = RY.gripped;
+    if (seg) out.seg = seg;
+    return out;
+  }
+  // ---- the studio's editing (v241, SPEC 19): editing on and off, Undo and the stretches a person editing makes, all through
+  // the studio's own input: a pretend hand's ray and its trigger on the panel's buttons and on the items, its grip carrying
+  // one, its stick sizing and turning what it carries. The studio's STUDIO.bench only says where things are (fixed
+  // expressions, the job's text only as JSON). Every bench job is a dry run in the studio (dry(): nothing saved, to the
+  // relay or the device); what a job changed in the studio's memory is put back at its end (editPutBack)
+  const EDITS = ['on', 'off', 'undo', 'idle', 'point', 'select', 'cycle', 'cubes', 'move', 'size', 'panel'];
+  const SB = expr => G(() => HOST.cur.peek('STUDIO.bench.' + expr), null);
+  const headNow = J => race(new Promise(res => { B.viewAsk = fr => { try { const vp = fr.getViewerPose(HOST.renderer.xr.getReferenceSpace()); res(vp ? headOf(vp) : null); } catch (e) { res(null); } }; }), 5000, J);
+  const aimQ = (o, p) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(o, p, new THREE.Vector3(0, 1, 0)));
+  const holdAt = (o, q) => (t, pos, qq) => { pos.copy(o); qq.copy(q); };
+  // aims in turn, each held for dt (the first quarter of each turning from the last)
+  const aimsFn = (o, qs, dt) => (t, pos, q) => { const k = Math.floor(t / dt), f = Math.min(1, (t / dt - k) * 4); pos.copy(o); q.copy(qs[(k + qs.length - 1) % qs.length]).slerp(qs[k % qs.length], f); };
+  async function edit(s, J, rec) {
+    const d = String(s.do || '');
+    if (!EDITS.includes(d)) throw new Error('not an edit action: ' + d.slice(0, 20) + ' (one of ' + EDITS.join(', ') + ')');
+    if (HOST.curKey !== 'studio' || !HOST.cur) throw new Error('the studio is not open (open a scene first)');
+    if (!HOST.session || !HOST.renderer) throw new Error('needs a headset session');
+    const st0 = SB('state()');
+    if (!st0) throw new Error('this studio has no bench hooks (an older studio)');
+    if (!B.dry) throw new Error('not a dry run');
+    if (!B.ed) B.ed = { was: !!st0.edit, sel: st0.sel || '', move: null };
+    if (!/^(on|off|undo)$/.test(d) && !st0.edit) throw new Error('editing is off (edit do=on first)');
+    await viewKeep(J);
+    const H = await headNow(J);
+    if (!H) throw new Error('no viewer pose');
+    const hand = s.hand === 0 || s.hand === 1 ? s.hand : d === 'size' ? 0 : 1, sec = +s.sec || (d === 'size' ? 5 : 10);
+    const O = new THREE.Vector3(hand ? 0.25 : -0.25, -0.3, -0.2).applyMatrix4(H), F = new THREE.Vector3(0, 0, -1).transformDirection(H);
+    const R = new THREE.Vector3(1, 0, 0).transformDirection(H), U = new THREE.Vector3(0, 1, 0);
+    const run = (o, key) => drive(Object.assign({ hand, H, world: true }, o), J, s.measure ? rec : null, key || 'edit ' + d);
+    const st = () => SB('state()') || {};
+    // a panel button by its id, pressed with the ray as a person does (the Scene pane's tab first when it is not on show)
+    const button = async id => {
+      let p = SB('button(' + JSON.stringify(id) + ')');
+      if (!p && id !== 'tab:scene') { await button('tab:scene'); p = SB('button(' + JSON.stringify(id) + ')'); }
+      if (!p) throw new Error('the headset panel shows no ' + id + ' button');
+      const r = await drive({ hand, H, world: true, sec: 0.8, fn: holdAt(O, aimQ(O, new THREE.Vector3().fromArray(p))), press: [{ at: 0.3, down: true }, { at: 0.45, down: false }] }, J, null, '');
+      await frames(3, J);
+      return r;
+    };
+    // the items the ray from the hand reaches now (what it would point at along the line to its middle, else to a point on
+    // its top: a trigger cube is found only where nothing else lies along the ray), nearest the middle of the view first
+    const reach = kinds => {
+      const L = SB('items()') || [], out = [];
+      for (const it of L) {
+        if (kinds && !kinds.includes(it.kind)) continue;
+        const lo = it.lo || it.p, hi = it.hi || it.p, top = (fx, fz) => [lo[0] + (hi[0] - lo[0]) * fx, hi[1] - Math.min(0.02, (hi[1] - lo[1]) / 4), lo[2] + (hi[2] - lo[2]) * fz];
+        for (const c of [it.p, top(0.5, 0.5), top(0.25, 0.25), top(0.75, 0.25), top(0.25, 0.75), top(0.75, 0.75)]) {
+          const P = new THREE.Vector3().fromArray(c), dir = P.clone().sub(O), n = dir.length();
+          if (n < 0.05 || n > 20) continue;
+          if (SB('pick(' + JSON.stringify(O.toArray()) + ', ' + JSON.stringify(dir.normalize().toArray()) + ')') !== it.id) continue;
+          out.push(Object.assign(it, { P, ang: dir.angleTo(F), az: Math.atan2(dir.dot(R), dir.dot(F)) }));
+          break;
+        }
+      }
+      return out.sort((a, b) => a.ang - b.ang);
+    };
+    const pressOn = (at, n) => { const L = []; for (let i = 0; i < n; i++) L.push({ at: at + i, down: true }, { at: at + i + 0.1, down: false }); return L; };
+    const one = (it, extra) => Object.assign({ id: it.id, kind: it.kind, name: it.name }, extra || {});
+    const P0 = { reached: 0 };
+    switch (d) {
+      case 'on': case 'off': {
+        const was = !!st0.edit;
+        if (was !== (d === 'on')) await button('edit');
+        const now = !!st().edit;
+        if (now !== (d === 'on')) throw new Error('editing did not turn ' + d + ' (the Edit button was pressed)');
+        return { was, edit: now };
+      }
+      case 'undo': {
+        // (only what this job changed: Undo is never pressed for a change of the owner's own)
+        const n0 = st0.undo;
+        if (!B.ed || !B.ed.move) return { undo: [n0, n0], none: 'nothing this job changed' };
+        await button('undo');
+        const n1 = st().undo, M = B.ed && B.ed.move;
+        const o = { undo: [n0, n1] };
+        if (n1 !== n0 - 1) throw new Error('Undo was pressed but the list did not shorten (' + n0 + ' to ' + n1 + ')');
+        if (M) { o.id = M.id; o.back = SB('rec(' + JSON.stringify(M.id) + ')') === M.rec; B.ed.move = null; if (!o.back) throw new Error('after Undo ' + M.id + ' is not as it was'); }
+        return o;
+      }
+      case 'idle': {
+        // nothing selected: the trigger where the ray finds nothing (up, down to the floor, behind), then the ray left there
+        let q = null;
+        for (const [yaw, pitch] of [[0, 75], [0, -80], [180, 0], [90, 60]]) {
+          const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(pitch * Math.PI / 180, yaw * Math.PI / 180, 0, 'YXZ')).transformDirection(H);
+          if (!SB('pick(' + JSON.stringify(O.toArray()) + ', ' + JSON.stringify(dir.toArray()) + ')')) { q = aimQ(O, O.clone().add(dir)); break; }
+        }
+        // (in a room the studio fills, as bliss-xp in AR, the ray finds something everywhere, the room's objects round you
+        // or one whose unseen box holds the hand: then the hand is put away, its ray not drawn, as a hand at one's side;
+        // a selection then cleared through the studio's own select, said as how: 'select')
+        let how = 'ray';
+        if (st0.sel) {
+          if (q) await drive({ hand, H, world: true, sec: 0.6, fn: holdAt(O, q), press: [{ at: 0.2, down: true }, { at: 0.3, down: false }] }, J, null, '');
+          else { SB("sel('')"); how = 'select'; await frames(3, J); }
+        }
+        if (st().sel) throw new Error('the selection did not clear');
+        return Object.assign(await run({ sec, fn: holdAt(O, q || new THREE.Quaternion()), hide: !q }), { sel: '', ray: !!q, how });
+      }
+      case 'point': case 'cycle': case 'cubes': {
+        const L = reach(d === 'cubes' ? ['c'] : null).sort((a, b) => a.az - b.az);
+        if (!L.length) throw new Error(d === 'cubes' ? 'no trigger cube in reach of the ray' : 'nothing in reach of the ray');
+        const dt = d === 'point' ? 0.5 : 1, n = Math.max(1, Math.round(sec / dt)), qs = L.map(it => aimQ(O, it.P));
+        const o = await run({ sec, fn: aimsFn(O, qs, dt), press: d === 'point' ? [] : pressOn(0.5, Math.min(n, Math.floor(sec - 0.5) + 1)) });
+        const last = L[(Math.floor(sec - 0.5)) % L.length];
+        // (want: the item last pressed, or its group: the trigger on a group's member selects the group first)
+        return Object.assign(o, { reached: L.length, ids: L.slice(0, 40).map(it => it.id), sel: st().sel || '' }, d === 'point' ? {} : { want: [last.id, last.group].filter(Boolean) });
+      }
+      case 'select': case 'panel': {
+        const L = reach(null);
+        if (!L.length) throw new Error('nothing in reach of the ray');
+        const it = L[Math.min(L.length - 1, Number.isInteger(s.n) ? s.n : 0)], qa = aimQ(O, it.P);
+        if (d === 'select') { const o = await run({ sec, fn: holdAt(O, qa), press: [{ at: 0.3, down: true }, { at: 0.4, down: false }] }); return Object.assign(o, one(it, { sel: st().sel || '', tab: st().tab })); }
+        // the panel: the item selected (its Item pane), then the ray across the panel's buttons, three rows to and fro
+        await drive({ hand, H, world: true, sec: 0.6, fn: holdAt(O, qa), press: [{ at: 0.2, down: true }, { at: 0.3, down: false }] }, J, null, '');
+        await frames(3, J);
+        const PN = SB('panel()');
+        if (!PN) throw new Error('the headset panel is not on show');
+        const c = new THREE.Vector3().fromArray(PN.c), ux = new THREE.Vector3().fromArray(PN.x), uy = new THREE.Vector3().fromArray(PN.y), T = new THREE.Vector3();
+        const fn = (t, pos, q) => { const u = Math.min(0.9999, t / sec) * 3, row = Math.floor(u), f = u - row, x = (row % 2 ? 0.85 - 1.7 * f : -0.85 + 1.7 * f); pos.copy(O); q.copy(aimQ(O, T.copy(c).addScaledVector(ux, x).addScaledVector(uy, 0.6 - row * 0.6))); };
+        const o = await run({ sec, fn });
+        return Object.assign(o, one(it, { sel: st().sel || '', tab: st().tab }));
+      }
+      case 'move': case 'size': {
+        // an object (a model) selected, taken with the grip, moved round a small circle (move) or sized up and down and turned
+        // with its stick (size: the left hand, whose stick sizes), let go; Undo (edit do=undo) puts it back
+        // (one that stands still: not moved by its motion or path, which would take it from under the ray, nor placed by a
+        // behaviour, if there is one: bliss-xp's things on walls ride on their anchors in AR)
+        let L = reach(['o']).filter(it => !it.lock && !it.moving);
+        if (L.some(it => !it.beh)) L = L.filter(it => !it.beh);
+        if (!L.length) throw new Error('no object in reach of the ray that may be moved (and stands still)');
+        const it = L[Math.min(L.length - 1, Number.isInteger(s.n) ? s.n : 0)], qa = aimQ(O, it.P), rec0 = SB('rec(' + JSON.stringify(it.id) + ')');
+        const end = sec - 0.4, rad = 0.1, w = 2 * Math.PI / 4;
+        const fn = d === 'size' ? holdAt(O, qa) : (t, pos, q) => { const a = t > 1 && t < end ? (t - 1) * w : 0; pos.copy(O).addScaledVector(R, (Math.cos(a) - 1) * rad).addScaledVector(U, Math.sin(a) * rad); q.copy(qa); };
+        const mid = 1 + (end - 0.2 - 1) / 2;
+        const axes = d === 'size' ? [{ at: 1, x: 0.5, y: -0.8 }, { at: mid, x: 0.5, y: 0.8 }, { at: end - 0.2, x: 0, y: 0 }] : [];
+        let far = 0, changed = false;
+        const held = [];
+        const watch = setInterval(() => { const S = st(), h = (S.held || []).join(',') + '|' + (S.hover || []).join(',') + '|' + S.sel; if (held[held.length - 1] !== h) held.push(h); const r = SB('rec(' + JSON.stringify(it.id) + ')'); if (!r || !rec0) return; if (r !== rec0) changed = true; try { const a = JSON.parse(r).p, b = JSON.parse(rec0).p; far = Math.max(far, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); } catch (e) { /* no place */ } }, 500);
+        let o;
+        try { o = await run({ sec, fn, press: [{ at: 0.3, down: true }, { at: 0.4, down: false }], grip: [{ at: 0.8, down: true }, { at: end, down: false }], axes }); } finally { clearInterval(watch); }
+        await frames(3, J);
+        const rec1 = SB('rec(' + JSON.stringify(it.id) + ')');
+        if (rec1 !== rec0 && B.ed) B.ed.move = { id: it.id, rec: rec0 };
+        if (rec1 !== rec0) changed = true;
+        if (!changed) throw new Error(it.id + ' did not change while held (gripped ' + (o.gripped || 0) + ', held ' + held.join(' ').slice(0, 80) + ')');
+        return Object.assign(o, one(it, { far: r2(far), changed, undo: st().undo }));
+      }
+    }
+    return P0;
+  }
+  // a job's end: what it left in the studio put back, while the dry run still holds (an object it moved and did not undo,
+  // the selection, Edit as it was)
+  function editPutBack() {
+    const E = B.ed;
+    B.ed = null;
+    if (!E || HOST.curKey !== 'studio' || !HOST.cur) return;
+    if (E.move && SB('rec(' + JSON.stringify(E.move.id) + ')') !== E.move.rec) SB('undo()');
+    SB('sel(' + JSON.stringify(E.sel) + ')');
+    SB('edit(' + (E.was ? 'true' : 'false') + ')');
+    SB('calm()');
   }
   const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1);
+  // the head's frame from a viewer pose: its place and heading (pitch and roll left out: a headset on a table points anywhere)
+  function headOf(vp) {
+    const m = new THREE.Matrix4().fromArray(vp.transform.matrix), hp = new THREE.Vector3().setFromMatrixPosition(m), fw = new THREE.Vector3(0, 0, -1).transformDirection(m);
+    return new THREE.Matrix4().compose(hp, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-fw.x, -fw.z)), new THREE.Vector3(1, 1, 1));
+  }
   function pre(t, fr) {
     const RY = B.rays;
     if (!RY || !fr) return;
     try {
       const r = HOST.renderer, g = RY.g || (RY.g = r.xr.getController(RY.hand));
-      if (!RY.H) {
-        const vp = fr.getViewerPose(r.xr.getReferenceSpace());
-        if (!vp) return;
-        const m = new THREE.Matrix4().fromArray(vp.transform.matrix), hp = new THREE.Vector3().setFromMatrixPosition(m), fw = new THREE.Vector3(0, 0, -1).transformDirection(m);
-        const yaw = Math.atan2(-fw.x, -fw.z);
-        RY.H = new THREE.Matrix4().compose(hp, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), _s);
+      if (!RY.go) {
+        if (!RY.H) {
+          const vp = fr.getViewerPose(r.xr.getReferenceSpace());
+          if (!vp) return;
+          RY.H = headOf(vp);
+        }
+        RY.go = true;
         RY.t0 = t;
         RY.real = G(() => HOST.session.inputSources[RY.hand], null) || null;
         RY.src = SRCOF(RY.hand, RY.real);
@@ -768,17 +944,27 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       }
       const sec = (t - RY.t0) / 1000;
       RY.fn(Math.min(sec, RY.sec), _p, _q);
-      _m.compose(_p, _q, _s).premultiply(RY.H);
+      _m.compose(_p, _q, _s);
+      if (!RY.world) _m.premultiply(RY.H);
       g.matrix.copy(_m); _m.decompose(g.position, g.quaternion, g.scale);
       if (g.parent) g.matrixWorld.multiplyMatrices(g.parent.matrixWorld, g.matrix); else g.matrixWorld.copy(g.matrix);
-      g.visible = true;
-      while (RY.pi < RY.press.length && RY.press[RY.pi].at <= sec) {
+      g.visible = !RY.hide;   // (v241: a hand put away, its ray pointing at nothing)
+      // one button event a frame, the trigger's or (v241) the grip's (button 1, squeezestart and squeezeend, as three.js passes
+      // them on), whichever is due first: the story has a frame between them, as from a hand, however slowly frames come
+      const pd = RY.pi < RY.press.length && RY.press[RY.pi].at <= sec ? RY.press[RY.pi].at : Infinity, gd = RY.gi < RY.grip.length && RY.grip[RY.gi].at <= sec ? RY.grip[RY.gi].at : Infinity;
+      if (pd < Infinity && pd <= gd) {
         const p = RY.press[RY.pi++], btn = RY.src.gamepad.buttons[0];
         if (p.down) { btn.pressed = true; btn.value = 1; g.dispatchEvent({ type: 'selectstart', data: RY.src }); RY.pressed++; }
         else { btn.pressed = false; btn.value = 0; g.dispatchEvent({ type: 'select', data: RY.src }); g.dispatchEvent({ type: 'selectend', data: RY.src }); }
+      } else if (gd < Infinity) {
+        const p = RY.grip[RY.gi++], btn = RY.src.gamepad.buttons[1];
+        if (p.down) { btn.pressed = true; btn.value = 1; g.dispatchEvent({ type: 'squeezestart', data: RY.src }); RY.gripped++; }
+        else { btn.pressed = false; btn.value = 0; g.dispatchEvent({ type: 'squeeze', data: RY.src }); g.dispatchEvent({ type: 'squeezeend', data: RY.src }); }
       }
+      // (the stick: axes 2 and 3 from then on)
+      while (RY.ai < RY.axes.length && RY.axes[RY.ai].at <= sec) { const a = RY.axes[RY.ai++], ax = RY.src.gamepad.axes; ax[2] = +a.x || 0; ax[3] = +a.y || 0; }
       RY.frames++;
-      if (sec >= RY.sec) { const d = RY.done; RY.done = null; if (d) d(); }
+      if (sec >= RY.sec && RY.pi >= RY.press.length && RY.gi >= RY.grip.length) { const d = RY.done; RY.done = null; if (d) d(); }
     } catch (e) { RY.err = 'the pretend rays failed: ' + String(e && e.message || e).slice(0, 200); const d = RY.done; RY.done = null; if (d) d(); }
   }
   // the step's end (also on a throw, a cancel, a switch-off or the session's end): the pretend source disconnected, the real
@@ -789,8 +975,10 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     B.rays = null;
     try {
       if (RY.g && RY.src) {
-        const sb = RY.src.gamepad.buttons[0];
-        if (sb.pressed) RY.g.dispatchEvent({ type: 'selectend', data: RY.src });
+        const sb = RY.src.gamepad.buttons[0], gb = RY.src.gamepad.buttons[1];
+        RY.src.gamepad.axes.fill(0);
+        if (sb.pressed) { sb.pressed = false; RY.g.dispatchEvent({ type: 'selectend', data: RY.src }); }
+        if (gb.pressed) { gb.pressed = false; RY.g.dispatchEvent({ type: 'squeezeend', data: RY.src }); }
         RY.g.dispatchEvent({ type: 'disconnected', data: RY.src });
         const real = G(() => HOST.session.inputSources[RY.hand], null);
         if (real) RY.g.dispatchEvent({ type: 'connected', data: real });
@@ -1192,6 +1380,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     // the shell's holds while a job runs (index.html): no slideshow stop, no Repeat, no live swap or reload; sound quiet
     // unless the job says sound
     hold: () => !!B.job, hush: () => !!(B.job && !B.job.sound),
+    // (v241) the studio's dry run: while a job runs in it, nothing is saved to the relay or stored on the device (SPEC 19)
+    dry: () => !!B.dry && HOST.curKey === 'studio',
     // fixed for the adb helper (SPEC 9.1)
     state: () => ({ on: B.on, phase: B.phase, why: B.why, hs: B.hs, xr: xrNow(), want: B.want, job: B.job ? { id: B.job.id, step: B.job.i, of: B.job.of } : null, press: Object.assign({}, B.press), auto: B.auto ? Object.assign({}, B.auto) : null, rel: G(() => 'networks-v' + HOST.shell.n, ''), url: location.origin + location.pathname, now: Date.now() }),
     sig: () => B.sig + ':' + B.phase,

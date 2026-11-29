@@ -26,6 +26,7 @@ const PAGE_CMDS = {
   measure: ['sec', 'name'], rays: ['hand', 'preset', 'path', 'sec', 'press', 'measure'], pic: ['w', 'q'], probe: ['name', 'args'], wait: ['sec', 'until'], reload: [],
   script: ['code', 'args', 'limit'],   // (SPEC 14: only on a relay with --bench-scripts, which server.mjs checks before this)
   view: ['mode'], ctl: ['key', 'value'],   // (v238, SPEC 16: the near and inside views; an explore control by its key)
+  edit: ['do', 'sec', 'measure', 'hand', 'n'],   // (v241, SPEC 19: the studio's editing, with a pretend hand)
 };
 const ADB_CMDS = { devshot: ['n'], enter: [], open: [], vrapi: ['from', 'to', 'sec', 'job'] };
 export const VIEWS = ['fixed', 'near', 'inside', 'asis'];
@@ -110,6 +111,13 @@ function stepError(s, i, to) {
       break;
     case 'view':
       if (!['fixed', 'near', 'inside'].includes(s.mode)) return `${at}.mode: fixed, near or inside (as is is a whole job's view)`;
+      break;
+    case 'edit':
+      if (!['on', 'off', 'undo', 'idle', 'point', 'select', 'cycle', 'cubes', 'move', 'size', 'panel'].includes(s.do)) return `${at}.do: on, off, undo, idle, point, select, cycle, cubes, move, size or panel`;
+      if (has('sec') && !num(s.sec, 2, 600)) return `${at}.sec: 2 to 600`;
+      if (has('measure') && typeof s.measure !== 'boolean') return `${at}.measure: true or false`;
+      if (has('hand') && s.hand !== 0 && s.hand !== 1) return `${at}.hand: 0 or 1`;
+      if (has('n') && !(Number.isInteger(s.n) && s.n >= 0 && s.n < 1000)) return `${at}.n: an index from 0`;
       break;
     case 'ctl':
       if (typeof s.key !== 'string' || !/^[\w-]{1,30}$/.test(s.key)) return `${at}.key: a control's key`;

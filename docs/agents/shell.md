@@ -37,15 +37,15 @@
   - 1510: Run logs (*Record a run*) (3.5 KB)
   - 1545: Reading notes in a headset (v148) (2.4 KB)
 - 1571: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 1701: The headset bench (`HOST.bench`, `bench.js`, v232) (18.3 KB)
-- 1867: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 1911: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 1976: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2020: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2107: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2173: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
-- 2271: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2363: From CLAUDE.md (6.1 KB)
+- 1701: The headset bench (`HOST.bench`, `bench.js`, v232) (19.2 KB)
+- 1875: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 1919: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 1984: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2028: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2115: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2181: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
+- 2279: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2371: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1815,6 +1815,14 @@ how the shell does it.
   scene's list first. Plan `near` (every story fixed, near and inside; crowds at 100k and 1M balls). Also v238: the page's
   automatic plan is cut at 20 pictures as `run` cuts it, and an idle bench reloads (at most once in ten minutes) when
   `version.json` names another shell than the page runs (with the relay's `--watch` `HOST.live` never reads it).
+- **The studio's editing** (v241, `tools/bench/SPEC.md` 19; the owner: "add the studio editing benchmark too, use bliss xp
+  and test editing"): the step `edit` (`do`: `on`, `off`, `undo`, `idle`, `point`, `select`, `cycle`, `cubes`, `move`,
+  `size`, `panel`) drives the studio with the pretend hand (`drive`, which `rays` uses too: the ray, now also the grip and
+  the stick, one button event a frame), pressing the panel's Edit and Undo buttons and selecting and carrying items as a
+  person does; `STUDIO.bench` only says where things are. Every bench job is a dry run in the studio (`HOST.bench.dry()`):
+  the studio refuses every write to the relay (`call`, `upPost`) and to `localStorage` (`store.set`), logging *bench: not
+  saved*, and what a job changed is put back at its end. Plan `bench/plans/studio-edit.json`; `dev.json`'s bliss-xp gains
+  editing idle and move. Test: `node tools/bench/test.mjs --only studio`.
 - **Borrowed settings** (`set`, a job's `with`): the table in `tools/bench/SPEC.md` 6.3 (occlusion's modes are `off`,
   `depth`, `room`, `both`; `set value=own`, v234, is this device's own value from before the job borrowed it). Since v234
   (the owner: "maybe we also need to switch off the occlusion to get consistent results") the shipped plans, and

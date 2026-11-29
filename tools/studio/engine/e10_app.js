@@ -363,6 +363,58 @@ function initEnd() {
 // a pretend head, the last download
 const STUDIO = {
   download: '',
+  // the headset bench (bench.js, v241; tools/bench/SPEC.md 19): what its pretend hand needs to point, press and grip as a
+  // person does (in three.js's space, which the scene's root and the controllers stand in), read between its measured
+  // stretches; edit, sel and undo only to put back what a job left (its own presses go through the panel and the ray)
+  bench: {
+    state: () => ({ scene: STU.scene, src: SRC.kind, edit: editOn(), sel: STU.sel, tab: X.tab, undo: UNDO.length, items: STU.items.size, unsaved: unsaved(),
+      hover: XR.ctrls.map(c => (c.hover ? (c.hover.kind === 'item' ? 'item:' + c.hover.id : c.hover.kind) : '')), held: XR.ctrls.map(c => (c.grab ? c.grab.target + ':' + (c.grab.id || '') : '')) }),
+    // the items a ray may point at now (pickables: shown, not hidden), each the middle of what is pointed at and its radius
+    items: () => {
+      GL.world.updateMatrixWorld(true);
+      const m = new Map(), r3 = v => Math.round(v * 1000) / 1000, v = new THREE.Vector3();
+      for (const o of pickables().slice()) {
+        const id = o.userData.id;
+        if (!id || o.userData.corner !== undefined || o.userData.ghost || !STU.items.has(id)) continue;
+        m.set(id, (m.get(id) || new THREE.Box3()).expandByObject(o));
+      }
+      return [...m].map(([id, b]) => { const it = STU.items.get(id), g = groupOf(id); return { id, kind: it.kind, name: String((it.rec && it.rec.name) || id).slice(0, 40), p: b.getCenter(v).toArray().map(r3), r: r3(b.getSize(v).length() / 2), lo: b.min.toArray().map(r3), hi: b.max.toArray().map(r3), lock: !!lockWhy(it), group: g ? g.id : '', beh: !!(it.rec && it.rec.behaviour), moving: !!(it.rec && (it.rec.motion || it.rec.path)) }; });
+    },
+    // what a controller's ray from o along d would point at now, as xrPoint finds it: 'panel', an item's id, or ''
+    pick: (o, d) => {
+      const rc = new THREE.Raycaster(new THREE.Vector3().fromArray(o), new THREE.Vector3().fromArray(d).normalize());
+      GL.world.updateMatrixWorld(true);
+      if (rc.intersectObjects(XR.panelMeshes.filter(m => m.visible), false).length) return 'panel';
+      const h = editOn() ? rayPick(rc, { inside: true }) : visitPick(rc);
+      return h ? h.id : '';
+    },
+    // a button of the headset's panels by its id: the middle of where it is drawn, in three.js's space (null: not on show)
+    button: id => {
+      for (const P of XR.panels) {
+        let shown = true;
+        for (let o = P.mesh; o; o = o.parent) if (!o.visible) shown = false;
+        const r = shown && P.regions.find(q => q.id === id);
+        if (!r) continue;
+        const g = P.mesh.geometry.parameters;
+        P.mesh.updateWorldMatrix(true, false);
+        return new THREE.Vector3(((r.x + r.w / 2) / P.w - 0.5) * g.width, (0.5 - (r.y + r.h / 2) / P.h) * g.height, 0).applyMatrix4(P.mesh.matrixWorld).toArray();
+      }
+      return null;
+    },
+    // the main panel: its middle and its half width and half height as vectors (null: not on show)
+    panel: () => {
+      const P = XR.main;
+      if (!P || !P.mesh.visible || !XR.panelGroup.visible) return null;
+      const g = P.mesh.geometry.parameters, M = (P.mesh.updateWorldMatrix(true, false), P.mesh.matrixWorld);
+      const at = (x, y) => new THREE.Vector3(x, y, 0).applyMatrix4(M), c = at(0, 0);
+      return { c: c.toArray(), x: at(g.width / 2, 0).sub(c).toArray(), y: at(0, g.height / 2).sub(c).toArray() };
+    },
+    rec: id => { const it = STU.items.get(id); return it ? JSON.stringify(it.rec) : null; },
+    edit: on => { if (!!on !== STU.edit) setEdit(!!on); return editOn(); },
+    sel: id => { select(id || ''); return STU.sel; },
+    undo: () => { undo(); return UNDO.length; },
+    calm: () => { unlater(draftT); draftT = 0; return true; },   // (no draft written after the job: e4_files.js)
+  },
   goggles: () => gogState(),   // (the VR goggles here and the shell's game: e6z_goggles.js)
   live: () => ({ items: [...STU.items.values()].filter(isLive).map(it => it.id), claimer: LIVE.id, node: !!LIVE.node, pos: LIVE.lv ? [LIVE.lv.p.positionX ? LIVE.lv.p.positionX.value : 0, LIVE.lv.p.positionY ? LIVE.lv.p.positionY.value : 0, LIVE.lv.p.positionZ ? LIVE.lv.p.positionZ.value : 0] : null, gain: LIVE.lv ? LIVE.lv.gt : 0 }),   // (the room's live sound from a studio item: e6_items.js liveEmit)
   away: o => { if (o) Object.assign(AWAY, o); return { stop: AWAY.stop, drop: AWAY.drop, free: AWAY.free, st: AWAY.st, freed: AWAY.freed, frees: AWAY.frees, wakes: AWAY.wakes, away: awayNow(), busy: awayBusy() }; },   // (the away timer: e6_items.js)

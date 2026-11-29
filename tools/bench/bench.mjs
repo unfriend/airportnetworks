@@ -119,6 +119,8 @@ function figures(s) {
     case 'ctl': return `${o.scene} ${o.key}: ${cell(o.was)} -> ${cell(o.now)}`;
     case 'measure': return `${o.n} frames, mean ${o.mean} ms, p95 ${o.p95} ms, ${cell(o.miss)} missed`;
     case 'rays': return `${o.frames} frames, ${cell(o.hovers)} hovering, ${o.pressed || 0} presses` + (o.seg ? `; mean ${o.seg.mean} ms, js ${o.seg.js} ms` : '');
+    case 'edit': return (o.edit !== undefined ? `editing ${o.was ? 'on' : 'off'} -> ${o.edit ? 'on' : 'off'}` : o.undo && o.frames === undefined ? `undo ${o.undo.join(' -> ')}${o.id ? ', ' + o.id + (o.back ? ' back as it was' : ' NOT back') : ''}`
+      : `${o.frames} frames, ${cell(o.hovers)} hovering, ${o.pressed || 0} presses${o.gripped ? ', ' + o.gripped + ' grips' : ''}${o.name ? '; ' + o.name : ''}${o.reached ? '; ' + o.reached + ' in reach' : ''}${o.far != null ? '; moved ' + Math.round(o.far * 100) + ' cm' : ''}${o.sel !== undefined ? '; selected ' + (o.sel || 'nothing') : ''}`) + (o.seg ? `; mean ${o.seg.mean} ms, js ${o.seg.js} ms` : '');
     case 'pic': return `picture ${o.n}: ${o.w} x ${o.h}, ${Math.round((o.bytes || 0) / 1024)} KB`;
     case 'probe': case 'script': return JSON.stringify(o).slice(0, 160);
     case 'wait': return `${o.waited} s`;
@@ -146,6 +148,7 @@ function showMd(r) {
     for (const s of steps) {
       if (s.cmd === 'measure' && s.out && s.out.n !== undefined) segs.push([`${s.i + 1} measure${s.out.key ? ' ' + s.out.key : ''}`, s.out]);
       if (s.cmd === 'rays' && s.out && s.out.seg) segs.push([`${s.i + 1} rays`, s.out.seg]);
+      if (s.cmd === 'edit' && s.out && s.out.seg) segs.push([`${s.i + 1} ${s.out.seg.key || 'edit'}`, s.out.seg]);
       if (s.cmd === 'probe' && s.out && s.out.frame && s.out.pick) segs.push([`${s.i + 1} probe picks`, Object.assign({ story: s.out.story }, s.out.frame)]);
     }
     // (flags: as is; the headset moved more than 2 cm or 2 degrees from where it was placed; occlusion on or the automatic

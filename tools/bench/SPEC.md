@@ -217,6 +217,7 @@ pictures (the page fails a 21st `pic` step: *no picture: at most 20 a job*).
 | `reload` | | `HOST.live.reload('bench')`: ends the session; last step only | none (the result is posted before) |
 | `view` | `mode` (`fixed`, `near`, `inside`) | the job's view from here on, placed afresh as `open` places it (section 16, v238); needs a session | `{ view }` |
 | `ctl` | `key`, `value` | a built story's explore control by its key, as a press on its chip (section 16, v238); explore mode only | `{ scene, key, was, now }` |
+| `edit` | `do` (`on`, `off`, `undo`, `idle`, `point`, `select`, `cycle`, `cubes`, `move`, `size`, `panel`), `sec`, `measure` (bool), `hand`, `n` | the studio's editing with a pretend hand, through the studio's own input (section 19, v241); the studio only, needs a session | `on`/`off`: `{ was, edit }`; `undo`: `{ undo: [before, after], id, back }`; the others the `rays` out plus `{ id, kind, name, sel, tab, reached, far, changed, ... }` and, measured, the segment |
 
 `to: 'adb'` jobs have their own commands (section 9.4): `devshot` (`n`), `enter`, `open`, `vrapi` (`from` and `to`, or
 neither and `sec`, the last `sec` seconds, 30 by default, v238; and `job`: the id of the job the statistics go onto).
@@ -227,7 +228,8 @@ opened, one chapter measured 10 s (chapter 1, the second; crowds, which has one,
 rays swept 10 s measured, one picture; the studio's `bliss-xp` 10 s; about 15 minutes; 23 pictures since v237, so `run`
 posts it as two jobs, v233) and `bench/plans/picking.json` (cdk5 and the exposome in explore mode, rays swept 20 s
 measured: the explore-picking fault of v231); v238 adds `bench/plans/near.json`, every story's explore from the fixed view, near and
-inside (section 16).
+inside (section 16); v241 adds `bench/plans/studio-edit.json`, the studio's editing (section 19), and five editing steps at
+the end of `dev.json`'s bliss-xp.
 
 **5.4 The record** (`GET /api/bench/jobs/<id>`): the job plus `{ id, state, why, at, taken, ended, hs, progress: { step,
 of, note, at }, result, pics: [{ n, bytes }], adb, devshots: [{ n, bytes, type }] }`. A summary: `{ id, label, state,
@@ -939,3 +941,82 @@ stale line.
 
 **Untested on a headset**: the hand-back and reload on Quest Browser, a deploy that takes longer than 120 s, and the
 real wait of a cloud job behind four stories.
+
+## 19. The studio's editing (v241)
+
+The owner, 29 November 2026: "how is performance in studio editing mode these days, are we benchmarking that on the
+headset?" (it was not: `dev.json` measured bliss-xp only as viewed), then "yes add the studio editing benchmark too,
+use bliss xp and test editing".
+
+**The step `edit`.** `{ cmd: 'edit', do, sec, measure, hand, n }`, the studio only (`the studio is not open (open a scene
+first)`), in a session (`needs a headset session`). Everything goes through the studio's own input, as a person's hand:
+the pretend hand of section 7 (`drive`, which `rays` now uses too), its ray written into the controller's group every
+frame before the studio's frame, its trigger (`selectstart`, `selectend`), and, new, its grip (`squeezestart`,
+`squeezeend`, button 1) and its stick (`axes[2]`, `axes[3]`). One button event a frame, whichever is due first (the
+story always has a frame between a press and a grip, however slowly frames come). The pose is in three.js's space, worked
+out once before the stretch from the head's place and heading (the fixed view's head, or near's), the hand 0.25 m to the
+side, 0.3 m down and 0.2 m ahead; the step places the view first (`viewKeep`), never inside a measured stretch. The
+studio's `STUDIO.bench` only says where things are (fixed expressions, the job's text only as JSON): `state()`,
+`items()` (what `pickables()` offers: each item's middle, box, kind, lock, group, behaviour, motion), `pick(o, d)` (what
+`xrPoint` would find: a panel first, then `rayPick`), `button(id)` (the middle of a panel button by its region id, in
+three.js's space), `panel()`, `rec(id)`; `edit`, `sel`, `undo` and `calm` only to put back what a job left.
+
+| `do` | What the hand does | Through |
+| --- | --- | --- |
+| `on`, `off` | points at the Edit button on the Scene pane (its tab pressed first when the pane is not on show) and presses | the panel's own press (`xrPress`, `xrRelease`, the region's `fn`: `act('edit')`, `setEdit`); fails unless editing then is on or off |
+| `undo` | the Undo button likewise; only when this job moved something (never a change of the owner's), checks the item's record is back byte for byte | `act('undo')` |
+| `idle` | nothing selected (the trigger where the ray finds nothing), the ray left there `sec` (10); where the ray finds something everywhere (bliss-xp in AR: its walls round you, or an unseen box the hand is inside) the hand is put away (its group not visible, no ray) and the selection cleared by `select('')`, said as `how: 'select'` | `xrPress` with no hover |
+| `point` | the ray from item to item (every item the ray reaches, left to right, half a second each) | `xrPoint`, `rayPick`: hover looks and labels |
+| `select` | the trigger on the item nearest the middle of the view (`n`: another), the ray left on it `sec` | `pressItem`, `select`: its outline, tag, the Item pane |
+| `cycle` | every item in reach selected in turn, one a second (a group's member selects its group first) | the same |
+| `cubes` | the trigger cubes in reach selected in turn, one a second (a cube is found only where nothing else lies along the ray: the middle, then points on its top are tried); fails when none is | the same: a cube's edges, name and corner balls |
+| `move` | an object (a model) that stands still (no motion or path; not placed by a behaviour when another is in reach; not locked) selected, taken with the grip at 0.8 s, carried round a 10 cm circle (a turn in 4 s) and let go 0.4 s before the end; fails unless its record changed | `xrGrab`, `carryItem`, `carryWrite`, `xrLetGo`: one Undo step |
+| `size` | as `move` but held still and steered with its stick: the left hand (`hand` 0, whose stick sizes) pushes up (larger) then down (smaller), turning it at half speed; `sec` 5 | `holdSticks`, `holdApply` |
+| `panel` | the item nearest the middle selected (the Item pane), then the ray across the main panel in three rows | `xrPoint` on the panel: `panelHover`'s patches |
+
+What could not be pretended: both grips at once (sizing with two hands needs a second pretend hand: the real one lies on
+the table) and the other hand's stick; a cube's corner balls stretched with the grip (`cubes` selects only); paint mode,
+recording a path, the colour picker's drag. `size` with a left hand whose real controller at index 0 is right-handed
+steers with the right stick's mapping instead (turn and push).
+
+**The dry run.** Every job is a dry run in the studio: `HOST.bench.dry()` is true from the job's start to its end
+(`B.dry`, set inside the job's `try`, cleared in its `finally` after what it left is put back) while the studio is the
+story on show. The studio refuses every write at two choke points (`tools/studio/engine/e4_files.js`): `call()` (every
+`fetch` the studio makes: a method other than GET and HEAD is refused with `bench: not saved`, so Save, Copy to the relay,
+New scene, Duplicate, a file's copy, the direct upload's link, all of which go through `getJSON`) and `upPost` (the one
+`XMLHttpRequest` POST; the direct upload's PUT comes only after a link `call` gave); and `store.set`, the studio's one
+way into `localStorage` (the draft `studioDraft.*`, Edit's own switch `studioEdit`, the last scene `studioLast.*`, the
+recorder's and loops' settings). Each refusal logs `bench: not saved (<what>)` on the console. A job that edits puts back
+at its end what it changed in the studio's memory: an object it moved and did not undo (Undo), the selection, and Edit
+as it was before its first `edit` step; the draft's timer is stopped (`calm`), so nothing is written a second later
+either. An example (`src: 'examples'`) is read only anyway (no Save); the dry run also covers a scene from the relay.
+
+**Measured.** A measured `edit` step's segment is named `edit <do>` (`show` lists it in the measured table with the
+stories' columns: calls, tris, lines, pts, js); the studio's frame is the story's frame as for every story (no new hook).
+Headless, bliss-xp in AR: about 78 calls and 33k triangles viewing, about 190 calls, 57k to 60k triangles and some 1,600
+lines editing (the tags' and looks' batches), near about 20 calls.
+
+**The plan `bench/plans/studio-edit.json`**: the report; bliss-xp opened from the examples, 5 s, *viewing* measured 10 s
+(the baseline), a picture; `edit on`; `idle` 10 s, `point` 10 s, `select` 10 s, `cycle` 20 s, `cubes` 10 s (soft),
+`move` 10 s, `undo`, `size` 5 s (soft), `undo` (soft), `panel` 5 s, each measured and most with a picture; then near:
+`idle` and `move` 10 s each (soft), a picture, back to the fixed view, `undo` (the panel is in reach there); `edit off`,
+*viewing again* 10 s, a picture, the report. Ten pictures, the fair settings (6.4), `adb: true`, `limit` and `ttl` 3600.
+About 5 minutes. `dev.json`'s bliss-xp gains `edit on`, `idle` 10 s and `move` 10 s measured, `undo` and `off` (all soft,
+no picture); the automatic plan's cutting is unchanged (a scene's steps stay in the group its `open` starts).
+
+Run it on the Quest: `node tools/bench/bench.mjs run studio-edit` (with the headset in bench mode, in AR). Each step's
+row says what it reached (*49 in reach*), what it moved and how far (*moved 18 cm*), and whether Undo put it back.
+
+**Tests.** `node tools/bench/test.mjs --only studio` (this section alone, about 3 minutes; it also runs at the end of the
+whole file): `studio-edit.json` shortened (3 s stretches, one picture) on a pretend headset of its own: every step runs;
+Edit pressed with the ray turns editing on; `point` reaches items and hovers; `select` selects (the Item pane); `cycle`'s
+last press selects the item or its group; `move` takes an object with the grip, it is away while held and Undo pressed
+with the ray puts its record back as it was; `panel` hovers the panel; every editing segment has calls, tris, lines,
+pts and js; `show` lists them; during the job a POST to the relay's layout through the studio's own `getJSON` is refused
+(`bench: not saved`); no POST, PUT or DELETE to `/api/scenes` leaves the page; nothing new or changed in `localStorage`;
+after the job no dry run, editing off and nothing selected or held. `relay/test.mjs --bench`: the relay takes `edit`'s
+fields and refuses an unknown `do`.
+
+**Untested on a headset**: all of it on the Quest 3 (every frame time; whether the ray reaches the same items from the
+fixed view there; the grip and the stick as Quest Browser's input sources pass them; how the pictures look).
+

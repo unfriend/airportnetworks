@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT
 // and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -178,7 +178,76 @@ async function page(url, o = {}) {
 const state = p => p.evaluate(() => (typeof HOST !== 'undefined' && HOST.bench ? HOST.bench.state() : null));
 const waitPhase = (p, ph, ms = 60000) => p.waitForFunction(ph => typeof HOST !== 'undefined' && HOST.bench && HOST.bench.state().phase === ph, ph, { timeout: ms, polling: 250 });   // (by time: a fresh page's animation frames may not come while the software GPU is busy elsewhere)
 
+// ------------------------------------------------------------ v241: the studio's editing, a dry run (SPEC 19)
+// node tools/bench/test.mjs --only studio runs this section alone. bench/plans/studio-edit.json, its stretches shortened
+// and its pictures but one left out, on a pretend headset of its own: every step runs, an object moves while held and is
+// back after Undo, no request that writes leaves the page for the relay's scenes, the choke point refuses one asked for
+// during the job, nothing is stored on the device, and the dry run is over after the job
+const ONLY = arg('--only'), ONLY_DONE = new Error('only');
+async function studioSection() {
+  const S = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'studio' });
+  const writes = [], dryLog = [];
+  S.p.on('request', q => { if (/\/api\/scenes/.test(q.url()) && !['GET', 'HEAD'].includes(q.method())) writes.push(q.method() + ' ' + q.url().replace(/\?.*$/, '')); });
+  S.p.on('console', m => { if (/^bench: not saved/.test(m.text())) dryLog.push(m.text()); });
+  await waitPhase(S.p, 'enter');
+  const hs = (await state(S.p)).hs;
+  await S.p.evaluate(() => HOST.bench.test({ stillMs: 300, stillMax: 3000 }));
+  await S.p.click('#benchEnter');
+  await S.p.waitForFunction(() => !!HOST.session, null, { timeout: 30000 });
+  const keys = () => S.p.evaluate(() => Object.keys(localStorage).filter(k => !/^bench/.test(k)).sort().map(k => k + '=' + String(localStorage.getItem(k)).slice(0, 40)));
+  const k0 = await keys();
+  const plan = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench', 'plans', 'studio-edit.json'), 'utf8'));
+  let pics = 0;
+  const steps = plan.steps.filter(x => x.cmd !== 'pic' || !pics++).map(x => (x.sec ? Object.assign({}, x, { sec: Math.min(x.sec, x.cmd === 'wait' ? 1 : 3) }) : x));
+  const wi = steps.findIndex(x => x.cmd === 'edit' && x.do === 'off');
+  steps.splice(wi, 0, { cmd: 'wait', sec: 6, label: 'the test asks for a save here' });
+  const f = path.join(SHOTS, 'test-studio-edit.json');
+  fs.writeFileSync(f, JSON.stringify(Object.assign({}, plan, { steps })));
+  const rr = bench(['run', f, '--hs', hs, '--no-wait', '--any-fp']), id = rr.out.trim();
+  ok(/^\d{8}-\d{6}-[a-z0-9]{4}$/.test(id), 'the shortened studio-edit plan posted (' + (id || rr.err.trim().slice(-300)) + ')');
+  // during the job: the move's object away from where it stood while held; then a save asked for through the studio's own call
+  let heldAway = 0, asked = null, dryOn = false;
+  const t0 = Date.now();
+  for (; Date.now() - t0 < 600000;) {
+    const b = await S.p.evaluate(() => { const s = HOST.bench.state(); return { job: s.job, dry: HOST.bench.dry(), held: HOST.curKey === 'studio' && HOST.cur ? HOST.cur.peek('STUDIO.bench.state().held') : null }; });
+    if (!b.job) { if (Date.now() - t0 > 20000) break; await sleep(300); continue; }
+    if (b.held && b.held.some(h => /^item:/.test(h))) heldAway++;
+    if (b.job.step === wi && asked === null) {
+      dryOn = b.dry;
+      asked = await S.p.evaluate(() => HOST.cur.peek("getJSON(location.origin + '/api/scenes/bliss-xp/layout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(() => 'sent', e => e.message)"));
+    }
+    await sleep(250);
+  }
+  const r = bench(['show', id, '--json']);
+  const j = r.code === 0 ? jobOf(r) : {};
+  const st = (j.result && j.result.steps) || [];
+  const hard = st.filter(x => !x.ok && !steps[x.i].soft), soft = st.filter(x => !x.ok && steps[x.i].soft);
+  ok(j.state === 'done' && j.result.ok && !hard.length && st.length === steps.length, 'studio-edit (shortened): every step ran (' + j.state + ', ' + st.length + ' of ' + steps.length + (hard.length ? '; ' + hard.map(x => (x.i + 1) + ' ' + x.err).join('; ') : '') + (soft.length ? '; soft: ' + soft.map(x => (x.i + 1) + ' ' + (steps[x.i].do || x.cmd) + ': ' + x.err).join('; ') : '') + ')');
+  const out = (d, n = 0) => (st.filter(x => x.cmd === 'edit' && steps[x.i].do === d)[n] || {}).out || null;
+  const on = out('on'), mv = out('move'), un = out('undo'), pt = out('point'), sl = out('select'), cy = out('cycle'), pn = out('panel');
+  ok(on && on.was === false && on.edit === true, 'edit on: the Edit button pressed with the pretend ray turned editing on (' + JSON.stringify(on) + ')');
+  ok(pt && pt.reached > 1 && pt.hovers > 0, 'edit point: the ray swept across ' + (pt && pt.reached) + ' items in reach, hovering ' + (pt && pt.hovers) + ' frames');
+  ok(sl && sl.sel === sl.id && sl.tab === 'item', 'edit select: the trigger on ' + (sl && sl.name) + ' selected it, its Item pane shown (' + JSON.stringify(sl && { sel: sl.sel, id: sl.id, tab: sl.tab }) + ')');
+  ok(cy && cy.pressed >= 2 && cy.want.includes(cy.sel), 'edit cycle: items selected in turn, the last the one pointed at (' + JSON.stringify(cy && { pressed: cy.pressed, sel: cy.sel, want: cy.want }) + ')');
+  ok(mv && mv.gripped === 1 && mv.changed && mv.far > 0.03 && heldAway > 0, 'edit move: ' + (mv && mv.name) + ' taken with the grip and moved while held (' + JSON.stringify(mv && { far: mv.far, gripped: mv.gripped, polls: heldAway }) + ')');
+  ok(un && un.back === true && un.id === (mv && mv.id) && un.undo[1] === un.undo[0] - 1, 'edit undo: the Undo button pressed with the ray, the object back as it was (' + JSON.stringify(un) + ')');
+  ok(pn && pn.tab === 'item' && pn.hovers > 0, 'edit panel: the Item pane, the ray on the panel (' + JSON.stringify(pn && { tab: pn.tab, hovers: pn.hovers }) + ')');
+  const segs = st.filter(x => x.cmd === 'edit' && x.out && x.out.seg).map(x => x.out.seg);
+  ok(segs.length >= 6 && segs.every(g => g.n > 0 && g.calls > 0 && g.tri > 0 && g.js > 0 && 'lines' in g && 'pts' in g && /^edit /.test(g.key) && g.story === 'studio'), 'the editing stretches are measured as stories are: calls, tris, lines, pts, js (' + segs.map(g => g.key + ' ' + g.calls + '/' + g.tri).join(', ') + ')');
+  const md = bench(['show', id]).out;
+  ok(/edit move/.test(md.split('## Measured')[1] || ''), 'show: the editing stretches in the measured table');
+  ok(dryOn && asked === 'bench: not saved', 'during the job a save through the studio\'s own call is refused at the choke point (' + JSON.stringify({ dryOn, asked }) + ')');
+  ok(writes.length === 0, 'no request that writes went to the relay\'s scenes (' + writes.join(', ') + ')');
+  ok(dryLog.length > 0, 'the studio said bench: not saved (' + dryLog.length + ' times, e.g. ' + (dryLog[0] || '') + ')');
+  const k1 = await keys(), after = await S.p.evaluate(() => ({ dry: HOST.bench.dry(), st: HOST.cur.peek('STUDIO.bench.state()') }));
+  ok(JSON.stringify(k0) === JSON.stringify(k1), 'nothing stored on the device by the job (no draft, Edit\'s switch, last scene)' + (JSON.stringify(k0) === JSON.stringify(k1) ? '' : ': ' + JSON.stringify(k1.filter(k => !k0.includes(k)))));
+  ok(after.dry === false && after.st.edit === false && !after.st.sel && !after.st.held.some(Boolean), 'after the job: no dry run, editing off and nothing selected or held, as before (' + JSON.stringify({ dry: after.dry, edit: after.st.edit, sel: after.st.sel }) + ')');
+  console.log(md.split('\n').filter(l => /^\| \d+ (edit|measure)/.test(l)).join('\n'));
+  await S.ctx.close();
+}
+
 try {
+  if (ONLY === 'studio') { await studioSection(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   // ------------------------------------------------------------ refused at start without a password off loopback
   {
     const r = spawnSync(process.execPath, [path.join(ROOT, 'relay', 'server.mjs'), '--port', '0', '--host', '0.0.0.0', '--static', ROOT, '--bench'], { encoding: 'utf8', timeout: 10000, env: { ...process.env, RELAY_ARGS: '', COLLAB_TOKEN: '' } });
@@ -734,6 +803,8 @@ try {
     await ctx.close();
   }
 
+  await studioSection();
+
   // a page with bench mode waiting for the headset view, as a person sees it
   const PG = await page(`${BASE}/index.html#airports&dev=on&bench=on&benchplan=none`, { tag: 'small', viewport: { width: 640, height: 400 } });
   await waitPhase(PG.p, 'enter');
@@ -747,8 +818,7 @@ try {
   ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : ''));
   console.log('pictures: ' + [eyeFile, path.join(SHOTS, 'bench-page-enter.png'), path.join(SHOTS, 'bench-room-left.png'), path.join(SHOTS, 'bench-headset-page.png')].join(', '));
 } catch (e) {
-  failed++;
-  console.log('  FAIL (threw)', e && e.stack || e);
+  if (e !== ONLY_DONE) { failed++; console.log('  FAIL (threw)', e && e.stack || e); }
 } finally {
   await browser.close().catch(() => {});
   for (const p of procs) if (p.exitCode === null) p.kill();

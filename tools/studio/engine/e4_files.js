@@ -26,7 +26,13 @@ const kindOf = p => { const e = extOf(p); for (const k in KINDS_EXT) if (KINDS_E
 const TIMERS = new Set();
 const later = (fn, ms) => { const t = setTimeout(() => { TIMERS.delete(t); if (!GL.gone) fn(); }, ms); TIMERS.add(t); return t; };
 const unlater = t => { if (t) { clearTimeout(t); TIMERS.delete(t); } };
-const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } } };
+// the headset bench's dry run (bench.js, v241; tools/bench/SPEC.md 19): while a bench job runs nothing is written, neither to
+// the relay (every write passes call or upPost) nor to this device's storage (store.set: a draft, Edit's own switch, the
+// last scene); refused here, said on the console as 'bench: not saved'
+const benchDry = () => { try { return !!(HOST.bench && HOST.bench.dry && HOST.bench.dry()); } catch (e) { return false; } };
+const dryNote = what => { try { console.log('bench: not saved (' + what + ')'); } catch (e) { /* no console */ } };
+const DRY_ERR = () => Object.assign(new Error('bench: not saved'), { status: 0, dry: true });
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { if (benchDry()) { dryNote(String(k).slice(0, 60)); return; } try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } } };
 
 const SRC = { kind: '', base: '', token: '', folder: '', dflt: false, state: 'looking', note: '', scenes: [], save: false, upload: false, ffmpeg: false, maxUpload: 0, es: null, gen: 0, retry: 0, noScenes: false, held: false, seen: null };
 // kind: 'relay' or 'folder'; state: 'looking', 'ok', 'auth' (the relay wants its password), 'none' (no relay and no
@@ -55,6 +61,7 @@ const saw = (status, sent, j) => { try { if (SRC.kind === 'relay' && HOST.collab
 // to the shell, which asks for it where it always does
 const AUTH_ERR = () => Object.assign(new Error(AUTH_NOTE), { status: 401 });
 async function call(url, o = {}) {
+  if (o.method && o.method !== 'GET' && o.method !== 'HEAD' && benchDry()) { dryNote(o.method + ' ' + String(url).replace(/\?.*$/, '').slice(-80)); throw DRY_ERR(); }
   const relay = SRC.kind === 'relay' && url.startsWith(SRC.base), headers = Object.assign({}, o.headers || {});
   if (relay && SRC.held) throw AUTH_ERR();
   if (relay && SRC.token && !/[?&]token=/.test(url)) headers.Authorization = 'Bearer ' + SRC.token;   // (a file carries it in its address)

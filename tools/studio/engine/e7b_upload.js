@@ -350,6 +350,7 @@ function upSend(url, body, onP) {
 }
 function upPost(url, body, onP) {
   return new Promise((res, rej) => {
+    if (benchDry()) { dryNote('POST ' + String(url).replace(/\?.*$/, '').slice(-80)); rej(DRY_ERR()); return; }   // (the bench's dry run: e4_files.js)
     if (SRC.held) { rej(AUTH_ERR()); return; }
     const x = new XMLHttpRequest();
     x.open('POST', url);

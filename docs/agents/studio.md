@@ -55,32 +55,32 @@
   - 1416: The ghost, Pause and placing what moves (5.4 KB)
   - 1465: A model's timeline (4.0 KB)
   - 1503: As it moves: clip by distance (3.8 KB)
-- 1535: Editing, performance and saving (21.8 KB)
+- 1535: Editing, performance and saving (22.5 KB)
   - 1537: Nothing see-through while editing (3.1 KB)
   - 1567: Performance (4.6 KB)
   - 1609: Editing without the cost (2.7 KB)
   - 1635: Editing (5.7 KB)
   - 1689: The panes (5.3 KB)
-  - 1738: Saving (0.4 KB)
-- 1745: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 1747: Example scenes (4.2 KB)
-  - 1785: Placement in a headset (3.0 KB)
-  - 1814: Shared rooms (0.7 KB)
-  - 1824: Trackers (0.5 KB)
-  - 1832: The Bliss XP room (example scene) (3.8 KB)
-  - 1865: The studio tour (example scene) (2.2 KB)
-  - 1888: Game screens (0.9 KB)
-  - 1899: The tracker guide (example scene) (2.9 KB)
-  - 1926: Untested on a headset (2.2 KB)
-- 1948: Live sound (v162) (0.9 KB)
-- 1959: Props on trackers and a character worn with them (6.5 KB)
-  - 1961: The trackers here (0.5 KB)
-  - 1968: Props (0.9 KB)
-  - 1979: A character worn with trackers (3.0 KB)
-  - 2008: Takes (0.6 KB)
-  - 2017: Mirror the visitor (1.5 KB)
-- 2034: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2090: From CLAUDE.md (1.9 KB)
+  - 1738: Saving (1.1 KB)
+- 1751: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 1753: Example scenes (4.2 KB)
+  - 1791: Placement in a headset (3.0 KB)
+  - 1820: Shared rooms (0.7 KB)
+  - 1830: Trackers (0.5 KB)
+  - 1838: The Bliss XP room (example scene) (3.8 KB)
+  - 1871: The studio tour (example scene) (2.2 KB)
+  - 1894: Game screens (0.9 KB)
+  - 1905: The tracker guide (example scene) (2.9 KB)
+  - 1932: Untested on a headset (2.2 KB)
+- 1954: Live sound (v162) (0.9 KB)
+- 1965: Props on trackers and a character worn with them (6.5 KB)
+  - 1967: The trackers here (0.5 KB)
+  - 1974: Props (0.9 KB)
+  - 1985: A character worn with trackers (3.0 KB)
+  - 2014: Takes (0.6 KB)
+  - 2023: Mirror the visitor (1.5 KB)
+- 2040: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2096: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1741,6 +1741,12 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   source offers *Download layout.json*. Outside a room what is placed is also kept on this device
   (`studioDraft.<source>.<scene>` in `localStorage`, a second after each change), and opening the scene with a draft
   newer than the saved layout and different from it offers *Your unsaved changes from <time>: Restore / Discard*.
+- **The headset bench's dry run** (v241, `tools/bench/SPEC.md` 19): while a bench job runs (`HOST.bench.dry()`) the
+  studio writes nothing: `call()` refuses every method but GET and HEAD, `upPost` refuses, and `store.set` stores nothing
+  (the draft, `studioEdit`, the last scene), each said on the console as *bench: not saved (...)*. `STUDIO.bench` gives the
+  bench where items, panel buttons and the main panel stand in three.js's space and what a ray would pick
+  (`items`, `button`, `panel`, `pick`, `rec`, `state`), so its pretend hand edits through the studio's own input: the
+  ray, the trigger on the Edit and Undo buttons and on items, the grip carrying one, the stick sizing it.
 
 ## Example scenes, placement, shared rooms and trackers
 

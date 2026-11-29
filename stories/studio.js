@@ -3842,7 +3842,10 @@ const kindOf = p => { const e = extOf(p); for (const k in KINDS_EXT) if (KINDS_E
 const TIMERS = new Set();
 const later = (fn, ms) => { const t = setTimeout(() => { TIMERS.delete(t); if (!GL.gone) fn(); }, ms); TIMERS.add(t); return t; };
 const unlater = t => { if (t) { clearTimeout(t); TIMERS.delete(t); } };
-const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {   } } };
+const benchDry = () => { try { return !!(HOST.bench && HOST.bench.dry && HOST.bench.dry()); } catch (e) { return false; } };
+const dryNote = what => { try { console.log('bench: not saved (' + what + ')'); } catch (e) {   } };
+const DRY_ERR = () => Object.assign(new Error('bench: not saved'), { status: 0, dry: true });
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { if (benchDry()) { dryNote(String(k).slice(0, 60)); return; } try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {   } } };
 const SRC = { kind: '', base: '', token: '', folder: '', dflt: false, state: 'looking', note: '', scenes: [], save: false, upload: false, ffmpeg: false, maxUpload: 0, es: null, gen: 0, retry: 0, noScenes: false, held: false, seen: null };
 const srcKey = () => (SRC.kind === 'relay' ? SRC.base : SRC.kind === 'folder' ? 'folder:' + SRC.folder : '');
 const encPath = p => String(p).split('/').map(encodeURIComponent).join('/');
@@ -3858,6 +3861,7 @@ const AUTH_NOTE = 'This relay needs its password: enter it under Shared (or in t
 const saw = (status, sent, j) => { try { if (SRC.kind === 'relay' && HOST.collab && HOST.collab.relaySaw) HOST.collab.relaySaw(SRC.base, status, sent || '', j || null); } catch (e) {   } };
 const AUTH_ERR = () => Object.assign(new Error(AUTH_NOTE), { status: 401 });
 async function call(url, o = {}) {
+  if (o.method && o.method !== 'GET' && o.method !== 'HEAD' && benchDry()) { dryNote(o.method + ' ' + String(url).replace(/\?.*$/, '').slice(-80)); throw DRY_ERR(); }
   const relay = SRC.kind === 'relay' && url.startsWith(SRC.base), headers = Object.assign({}, o.headers || {});
   if (relay && SRC.held) throw AUTH_ERR();
   if (relay && SRC.token && !/[?&]token=/.test(url)) headers.Authorization = 'Bearer ' + SRC.token;
@@ -18669,6 +18673,7 @@ function upSend(url, body, onP) {
 }
 function upPost(url, body, onP) {
   return new Promise((res, rej) => {
+    if (benchDry()) { dryNote('POST ' + String(url).replace(/\?.*$/, '').slice(-80)); rej(DRY_ERR()); return; }
     if (SRC.held) { rej(AUTH_ERR()); return; }
     const x = new XMLHttpRequest();
     x.open('POST', url);
@@ -23270,6 +23275,51 @@ function initEnd() {
 }
 const STUDIO = {
   download: '',
+  bench: {
+    state: () => ({ scene: STU.scene, src: SRC.kind, edit: editOn(), sel: STU.sel, tab: X.tab, undo: UNDO.length, items: STU.items.size, unsaved: unsaved(),
+      hover: XR.ctrls.map(c => (c.hover ? (c.hover.kind === 'item' ? 'item:' + c.hover.id : c.hover.kind) : '')), held: XR.ctrls.map(c => (c.grab ? c.grab.target + ':' + (c.grab.id || '') : '')) }),
+    items: () => {
+      GL.world.updateMatrixWorld(true);
+      const m = new Map(), r3 = v => Math.round(v * 1000) / 1000, v = new THREE.Vector3();
+      for (const o of pickables().slice()) {
+        const id = o.userData.id;
+        if (!id || o.userData.corner !== undefined || o.userData.ghost || !STU.items.has(id)) continue;
+        m.set(id, (m.get(id) || new THREE.Box3()).expandByObject(o));
+      }
+      return [...m].map(([id, b]) => { const it = STU.items.get(id), g = groupOf(id); return { id, kind: it.kind, name: String((it.rec && it.rec.name) || id).slice(0, 40), p: b.getCenter(v).toArray().map(r3), r: r3(b.getSize(v).length() / 2), lo: b.min.toArray().map(r3), hi: b.max.toArray().map(r3), lock: !!lockWhy(it), group: g ? g.id : '', beh: !!(it.rec && it.rec.behaviour), moving: !!(it.rec && (it.rec.motion || it.rec.path)) }; });
+    },
+    pick: (o, d) => {
+      const rc = new THREE.Raycaster(new THREE.Vector3().fromArray(o), new THREE.Vector3().fromArray(d).normalize());
+      GL.world.updateMatrixWorld(true);
+      if (rc.intersectObjects(XR.panelMeshes.filter(m => m.visible), false).length) return 'panel';
+      const h = editOn() ? rayPick(rc, { inside: true }) : visitPick(rc);
+      return h ? h.id : '';
+    },
+    button: id => {
+      for (const P of XR.panels) {
+        let shown = true;
+        for (let o = P.mesh; o; o = o.parent) if (!o.visible) shown = false;
+        const r = shown && P.regions.find(q => q.id === id);
+        if (!r) continue;
+        const g = P.mesh.geometry.parameters;
+        P.mesh.updateWorldMatrix(true, false);
+        return new THREE.Vector3(((r.x + r.w / 2) / P.w - 0.5) * g.width, (0.5 - (r.y + r.h / 2) / P.h) * g.height, 0).applyMatrix4(P.mesh.matrixWorld).toArray();
+      }
+      return null;
+    },
+    panel: () => {
+      const P = XR.main;
+      if (!P || !P.mesh.visible || !XR.panelGroup.visible) return null;
+      const g = P.mesh.geometry.parameters, M = (P.mesh.updateWorldMatrix(true, false), P.mesh.matrixWorld);
+      const at = (x, y) => new THREE.Vector3(x, y, 0).applyMatrix4(M), c = at(0, 0);
+      return { c: c.toArray(), x: at(g.width / 2, 0).sub(c).toArray(), y: at(0, g.height / 2).sub(c).toArray() };
+    },
+    rec: id => { const it = STU.items.get(id); return it ? JSON.stringify(it.rec) : null; },
+    edit: on => { if (!!on !== STU.edit) setEdit(!!on); return editOn(); },
+    sel: id => { select(id || ''); return STU.sel; },
+    undo: () => { undo(); return UNDO.length; },
+    calm: () => { unlater(draftT); draftT = 0; return true; },
+  },
   goggles: () => gogState(),
   live: () => ({ items: [...STU.items.values()].filter(isLive).map(it => it.id), claimer: LIVE.id, node: !!LIVE.node, pos: LIVE.lv ? [LIVE.lv.p.positionX ? LIVE.lv.p.positionX.value : 0, LIVE.lv.p.positionY ? LIVE.lv.p.positionY.value : 0, LIVE.lv.p.positionZ ? LIVE.lv.p.positionZ.value : 0] : null, gain: LIVE.lv ? LIVE.lv.gt : 0 }),
   away: o => { if (o) Object.assign(AWAY, o); return { stop: AWAY.stop, drop: AWAY.drop, free: AWAY.free, st: AWAY.st, freed: AWAY.freed, frees: AWAY.frees, wakes: AWAY.wakes, away: awayNow(), busy: awayBusy() }; },
