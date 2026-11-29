@@ -110,7 +110,7 @@ function figures(s) {
     case 'report': return `${o.release || ''} ${o.xr ? o.xr.toUpperCase() : 'page'} ${o.hz ? o.hz + ' Hz' : ''} ${o.story || ''} ${o.mode || ''} battery ${cell(o.battery)}`.replace(/\s+/g, ' ').trim();
     // (the adb helper's open, v239: its address and how; before, its step read as a page's open with no story: ": load - ms")
     case 'open': if (o.url) return `the adb helper ${o.how === 'reloaded' ? 'reloaded the open page at' : 'opened'} ${o.url}`;
-      return `${o.key || ''}${o.scene ? ' ' + o.scene : ''}${o.fp ? ' ' + o.fp : ''}: load ${cell(o.load)} ms, build ${cell(o.build)} ms${o.was ? ' (already open)' : ''}${o.stale ? '; ' + o.stale : ''}`;
+      return `${o.key || ''}${o.scene ? ' ' + o.scene : ''}${o.fp ? ' ' + o.fp : ''}: load ${cell(o.load)} ms, build ${cell(o.build)} ms${o.was ? ' (already open)' : ''}${o.stale ? '; ' + o.stale : ''}${o.index ? '; ' + o.index : ''}`;
     case 'seek': return `${o.mode} chapter ${cell(o.chapter)} t ${cell(o.t)}${o.playing ? ' playing' : ''}`;
     case 'play': case 'pause': return `t ${cell(o.t)}${o.playing ? ' playing' : ' paused'}`;
     case 'explore': return `tab ${cell(o.tab)} of ${(o.tabs || []).join(', ') || 'none'}`;

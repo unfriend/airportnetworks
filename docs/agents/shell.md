@@ -37,15 +37,15 @@
   - 1510: Run logs (*Record a run*) (3.5 KB)
   - 1545: Reading notes in a headset (v148) (2.4 KB)
 - 1571: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 1701: The headset bench (`HOST.bench`, `bench.js`, v232) (18.1 KB)
-- 1865: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 1909: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 1974: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2018: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2105: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2171: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
-- 2269: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2361: From CLAUDE.md (6.1 KB)
+- 1701: The headset bench (`HOST.bench`, `bench.js`, v232) (18.3 KB)
+- 1867: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 1911: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 1976: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2020: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2107: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2173: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
+- 2271: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2363: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1837,7 +1837,9 @@ how the shell does it.
   package's fingerprint, so after a change to packages only the plan is short (*after an update: crowds*: the report and
   the plan's own steps for each changed story, a plain open, explore, measure and picture for a story the plan does not
   open); the whole plan only after a new shell. At most one automatic plan a headset (`benchWant`, `benchAuto`: one still
-  queued is cancelled through the relay as a newer one is posted, what it would have measured folded in), none posted while
+  queued is cancelled through the relay as a newer one is posted, what it would have measured folded in; the want is
+  dropped only once posted or refused with a 4xx other than 429, and no signature is taken while the index is unread,
+  `HOST.packages.ok()`, whose failed read now keeps the list as last read), none posted while
   a cloud job is queued or running for it, and automatic plans cut at four stories a job. The relay hands the cloud's jobs
   out before any `from: 'auto'` (`relay/bench.mjs` `order`), so a cloud job waits at most one such job, about 4 minutes.
 - **Fresh files** (v240): as a job arrives the page reads `version.json` past every cache; when the site serves another

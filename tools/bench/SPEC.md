@@ -889,7 +889,9 @@ owner agreed to this change ("yes do it that way").
   right after a push waits for the deploy), then fails: *the site serves crowds a1b2c3d4, the job expects e5f6a7b8 (not
   deployed yet?)*. The open's time limit grows by those 130 s. `bench.mjs` `send`, `script` and `run` fill it from the
   checkout's own `packages/index.json` for every story the job opens; `--fp <key>=<prefix>[,...]` adds or overrides,
-  `--any-fp` sends none. The automatic plan sends none.
+  `--any-fp` sends none. The automatic plan sends none. A read of the index that fails keeps the list as last read
+  (`HOST.packages.read`, v240 review: it used to empty it, so the open said *no such story*); the open then runs on
+  those files and its result says `index: 'site index unreadable, ran on cached files'` (`show` prints it).
 
 **The automatic plan after an update.** `benchSig` now keeps `{ shell, pk, fps }` (`fps`: each listed package's
 fingerprint as the page's index last read it; `HOST.live.sig()` gives the first two). When it differs from what the page
@@ -907,6 +909,11 @@ runs, what is wanted is kept in `benchWant` (`{ shell, all, keys }`, so a reload
   are still queued are cancelled through the relay's own `cancel` as the newer one is posted, and what they would have
   measured is folded into it (its keys, or the whole plan). A newer update that comes while the cloud's jobs wait
   replaces the wanted one the same way, so only the newest is posted.
+- `benchWant` stays (with what was folded into it) until the plan is posted: a plan file that cannot be read, no answer,
+  a full queue (429) or a relay fault (5xx) leaves it for the next idle turn, which cancels the parts that did go in and
+  posts it again; only another refusal (4xx) drops it. No signature is taken while the package index has not been read
+  whole (`HOST.packages.ok()`), and `benchSig`'s `fps` are merged per story, so a failed read never passes for every
+  story changed.
 - Automatic plans are cut at every `open` boundary into jobs of at most 20 pictures and at most **four stories**
   (`AUTO_OPENS`), labelled *(k of n)*. `bench.mjs run` still cuts only at 20 pictures.
 

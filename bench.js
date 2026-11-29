@@ -341,7 +341,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     return out;
   }
   // what this page runs (HOST.live.sig) with each package's fingerprint as the package index last read here
-  const sigNow = () => G(() => { const s = HOST.live.sig(); if (!s || !s.shell) return null; const fps = {}; for (const m of HOST.packages.all()) if (m && m.key && m.list !== 'hidden') fps[m.key] = m.fp; return { shell: s.shell, pk: s.pk, fps }; }, null);
+  // (none while the index has not been read whole, HOST.packages.ok: a failed read must not pass for every story changed)
+  const sigNow = () => G(() => { if (HOST.packages.ok && !HOST.packages.ok()) return null; const s = HOST.live.sig(); if (!s || !s.shell) return null; const fps = {}; for (const m of HOST.packages.all()) if (m && m.key && m.list !== 'hidden') fps[m.key] = m.fp; return { shell: s.shell, pk: s.pk, fps }; }, null);
   // after an update (benchSig against what this page runs now) the plan bench/plans/<benchPlan>.json: whole after a new
   // shell, only the changed stories after a change to packages only (v240). What is wanted is kept (benchWant) until it is
   // posted: 20 s idle and no job of the cloud's queued or running for this headset (then it is posted after them, a newer
@@ -361,7 +362,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       else for (const [k, fp] of Object.entries(cur.fps)) if (was.fps[k] !== fp && !W.keys.includes(k)) W.keys.push(k);
       if (was.shell !== cur.shell) W.n = String(G(() => HOST.shell.n, ''));
       put('benchWant', JSON.stringify(W));
-      put('benchSig', JSON.stringify(cur));
+      // (the fingerprints kept per story: one the index no longer names keeps its last, so it never comes back as changed)
+      put('benchSig', JSON.stringify(Object.assign({}, cur, { fps: Object.assign({}, was.shell === cur.shell && was.fps && typeof was.fps === 'object' ? was.fps : {}, cur.fps) })));
     }
     const W = getJ('benchWant');
     if (!W) return false;
@@ -380,14 +382,16 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       if (A.full) W.all = true;
       for (const k of A.keys || []) if (!W.keys.includes(k)) W.keys.push(k);
     }
-    put('benchWant', null);
+    // (kept until the new plan is posted: a missing plan file or a post that fails leaves it, folds and all, for the next
+    // idle turn; only a refusal (a 4xx but a full queue's 429) drops it, v240 review)
+    put('benchWant', JSON.stringify(W));
     let plan = null;
     try { const r = await fetch('bench/plans/' + B.plan + '.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) plan = await r.json(); } catch (e) { /* no plan file */ }
-    if (!plan || !Array.isArray(plan.steps)) return false;
+    if (!plan || !Array.isArray(plan.steps)) { B.auto = { at: Date.now(), status: 0, err: 'the plan ' + B.plan + ' could not be read' }; B.idleSince = now(); return false; }
     // (never a script step in the plan a headset posts by itself: SPEC 14; the relay refuses one from 'auto' too)
-    if ([...plan.steps, ...(Array.isArray(plan.page) ? plan.page : [])].some(x => x && x.cmd === 'script')) { B.auto = { at: Date.now(), status: 0, err: 'the plan ' + B.plan + ' holds a script step: refused' }; B.idleSince = now(); return false; }
+    if ([...plan.steps, ...(Array.isArray(plan.page) ? plan.page : [])].some(x => x && x.cmd === 'script')) { put('benchWant', null); B.auto = { at: Date.now(), status: 0, err: 'the plan ' + B.plan + ' holds a script step: refused' }; B.idleSince = now(); return false; }
     const full = !!(W.shell || W.all), keys = full ? [] : W.keys.filter(k => KEYRE.test(k) && G(() => !!HOST.meta(k), false));
-    if (!full && !keys.length) return false;
+    if (!full && !keys.length) { put('benchWant', null); return false; }
     const why = ('update: ' + (W.shell ? 'shell ' + (W.n || G(() => HOST.shell.n, '')) : full ? 'the packages changed' : 'packages ' + keys.join(', '))).slice(0, 120);
     const base = Object.assign({}, plan, { from: 'auto', why, hs: B.hs });
     delete base.page;
@@ -395,16 +399,21 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const said = r => { B.auto = { at: Date.now(), status: r ? r.status : 0, err: r && r.status >= 300 ? String((r.j && r.j.error) || '').slice(0, 120) : r ? '' : 'the relay did not answer' }; };
     const label = full ? String(plan.label || B.plan) : ('after an update: ' + keys.join(', ')).slice(0, 64);
     const ids = [];
-    if (full && Array.isArray(plan.page) && plan.page.length) { const r = await call('/api/bench/jobs', { body: Object.assign({}, base, { label: label.slice(0, 68) + ' (page part)', need: 'page', steps: plan.page }) }).catch(() => null); said(r); if (r && r.j && r.j.id) ids.push(r.j.id); }
+    let bad = 0;   // (the first post that did not go in: its status, -1 for no answer)
+    const went = r => { if (!bad && (!r || !r.status || r.status >= 300)) bad = r && r.status ? r.status : -1; return r; };
+    if (full && Array.isArray(plan.page) && plan.page.length) { const r = went(await call('/api/bench/jobs', { body: Object.assign({}, base, { label: label.slice(0, 68) + ' (page part)', need: 'page', steps: plan.page }) }).catch(() => null)); said(r); if (r && r.j && r.j.id) ids.push(r.j.id); }
     // (at most 20 pictures and four stories a job, cut only before an open step; the parts queued in order)
     const parts = splitPics(full ? plan.steps : shortSteps(plan.steps, keys), AUTO_OPENS);
     for (let k = 0; k < parts.length; k++) {
-      const r = await call('/api/bench/jobs', { body: Object.assign({}, base, { label: parts.length > 1 ? label.slice(0, 64) + ' (' + (k + 1) + ' of ' + parts.length + ')' : label.slice(0, 80), steps: parts[k] }) }).catch(() => null);
+      const r = went(await call('/api/bench/jobs', { body: Object.assign({}, base, { label: parts.length > 1 ? label.slice(0, 64) + ' (' + (k + 1) + ' of ' + parts.length + ')' : label.slice(0, 80), steps: parts[k] }) }).catch(() => null));
       said(r);
       if (r && r.j && r.j.id) ids.push(r.j.id);
       if (!r || r.status >= 300) break;
     }
     put('benchAuto', JSON.stringify({ ids, keys, full, at: Date.now() }));
+    // (every part posted, or refused for good: the want is done; no answer, a full queue or a fault of the relay keeps it,
+    // and the next turn cancels the parts that did go in (benchAuto) and posts the plan again)
+    if (!(bad === -1 || bad === 429 || bad >= 500)) put('benchWant', null);
     B.idleSince = now();
     return true;
   }
@@ -531,8 +540,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         // (v240: what the site serves, read before the open: a newer shell said in the step, the package index brought up to
         // date so the open loads the new files, and the fingerprint a job expects waited for)
         const sv = await servedNew(true);
-        if (!s.scene) await siteFresh(s.story, J);
+        const sf = s.scene ? null : await siteFresh(s.story, J);
         const o = s.scene ? await openScene(s, J) : await openStory(s.story, J);
+        if (sf && sf.unread) o.index = 'site index unreadable, ran on cached files';
         const fp = s.scene ? '' : String(G(() => HOST.packages.ran(s.story), '') || G(() => HOST.fp[s.story], '') || '');
         if (fp) o.fp = fp.slice(0, 8);
         if (sv) o.stale = 'stale shell: runs networks-v' + G(() => HOST.shell.n, '?') + ', the site serves ' + sv;
@@ -606,11 +616,14 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   async function siteFresh(key, J) {
     const want = typeof J.expect[key] === 'string' ? J.expect[key] : '', t0 = now();
     for (;;) {
+      // (a read that fails keeps the index as last read (HOST.packages.ok() false): the open runs on those files and says so)
+      let unread = false;
       try { await HOST.packages.read(); } catch (e) { /* offline: the index as it was */ }
+      if (!G(() => HOST.packages.ok(), true)) unread = true;
       const m = G(() => HOST.packages.get(key), null), fp = m ? String(m.fp || '') : '';
-      if (!want || fp.startsWith(want)) return fp;
+      if (!want || fp.startsWith(want)) return { fp, unread };
       if (J.stop) throw new Stop(J.stop);
-      if (now() - t0 >= T.expect) throw new Error((fp ? 'the site serves ' + key + ' ' + fp.slice(0, 8) : 'the site serves no package ' + key) + ', the job expects ' + want.slice(0, 8) + ' (not deployed yet?)');
+      if (now() - t0 >= T.expect) throw new Error((unread ? 'the site index could not be read; ' : '') + (fp ? 'the site serves ' + key + ' ' + fp.slice(0, 8) : 'the site serves no package ' + key) + ', the job expects ' + want.slice(0, 8) + ' (not deployed yet?)');
       await sleep(T.expectEvery);
     }
   }
