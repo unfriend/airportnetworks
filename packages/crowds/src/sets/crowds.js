@@ -272,18 +272,19 @@ SETS.crowds = function (K) {
   // shared uniforms; each draw (a slot) adds its own: uK (the thinned balls' enlargement), uLodC (its detail's colour,
   // for Colour by detail) and, for the meshes, uBase (its first ball). uEyeA, uEyeB, uCapK2: the impostors leave out
   // every ball nearer an eye than sqrt(uCapK2) times its radius (drawn as meshes instead: a point that big would pass
-  // the card's limit)
+  // the card's limit). uKT (v240): the impostors' enlargement a cell, a small texture read by the ball's cell (the
+  // impostors draw many cells' ranges in one call, so it cannot be a draw's own uniform); uKM: KMAX - 1, its scale
   const SU = { uA: set.uA, uT: { value: 0 }, uHalf: { value: 400 }, uSize: { value: 1 }, uJig: { value: 0.12 }, uAo: { value: 1 }, uColBy: { value: 0 },
-    uShade: { value: 0 }, uPos: { value: null }, uColT: { value: null }, uExtT: { value: null }, uW: { value: W }, uPtMax: { value: 256 },
+    uShade: { value: 0 }, uPos: { value: null }, uColT: { value: null }, uExtT: { value: null }, uW: { value: W }, uPtMax: { value: 256 }, uKT: { value: null }, uKM: { value: 1 },
     uEyeA: { value: new THREE.Vector3() }, uEyeB: { value: new THREE.Vector3() }, uCapK2: { value: 0 } };
   // a ball's colour (by kind, by cell or by detail) and its ambient shade; its jiggle (as crowd.js's, a share of its radius)
   const VCOMMON = `
 uniform float uT, uHalf, uSize, uK, uJig, uAo, uColBy; uniform vec3 uLodC;
 varying vec3 vC;
 vec3 hue(float h) { return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); }
-vec3 ballCol(vec4 col, vec4 ext) {
+vec3 ballCol(vec4 col, vec4 ext, vec3 lodC) {
   float cell = ext.x + 256.0 * ext.y;
-  vec3 c = uColBy < 0.5 ? col.rgb : uColBy < 1.5 ? mix(vec3(0.55), hue(fract(cell * 0.6180339)), 0.65) : uLodC;
+  vec3 c = uColBy < 0.5 ? col.rgb : uColBy < 1.5 ? mix(vec3(0.55), hue(fract(cell * 0.6180339)), 0.65) : lodC;
   return c * mix(1.0, 1.0 - 0.6 * col.a, uAo);
 }
 vec3 jig(float ph, float r) { ph *= 0.0246; return uJig * r * vec3(sin(uT * 1.7 + ph), sin(uT * 1.3 + ph * 2.1), sin(uT * 1.9 + ph * 0.7)); }`;
@@ -304,20 +305,23 @@ vec3 shade(vec3 c, vec3 n, float d) {
   // within sqrt(uCapK2) radii of an eye is left out (its mesh is drawn); a point is never bigger than uPtMax (the card's
   // limit: a ball drawn smaller then, its depth too)
   const ptsV = near => `${VCOMMON}
-uniform float uPtMax, uCapK2; uniform vec3 uEyeA, uEyeB;
+uniform float uPtMax, uCapK2, uKM; uniform vec3 uEyeA, uEyeB; uniform sampler2D uKT;
 attribute float aRad; attribute vec4 aCol, aExt;
 varying vec3 vP; varying float vR;
 void main() {
   vec3 qa = position - uEyeA, qb = position - uEyeB;
   if (min(dot(qa, qa), dot(qb, qb)) < uCapK2 * aRad * aRad * uSize * uSize) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); gl_PointSize = 0.0; vC = vec3(0.0); vP = vec3(0.0); vR = 0.0; return; }
-  float r = aRad * uSize * uK;
+  float cell = aExt.x + 256.0 * aExt.y;
+  vec4 kt = texture2D(uKT, vec2(mod(cell, 32.0) + 0.5, floor(cell / 32.0) + 0.5) / 32.0);
+  float k = 1.0 + (kt.r * 65280.0 + kt.g * 255.0) / 65535.0 * uKM;
+  float r = aRad * uSize * k;
   vec4 mv = modelViewMatrix * vec4(position + jig(aExt.z, aRad * uSize), 1.0);
   float rr = r * length(modelViewMatrix[0].xyz);
   ${near ? '' : 'mv.z += rr;'}
   gl_Position = projectionMatrix * mv;
   float px = 2.0 * rr * projectionMatrix[1][1] * uHalf / max(-mv.z, 0.001);
   gl_PointSize = clamp(px, 1.0, uPtMax);
-  vC = ballCol(aCol, aExt); vP = mv.xyz; vR = rr * min(1.0, uPtMax / max(px, 1.0));
+  vC = ballCol(aCol, aExt, k > 1.0001 ? vec3(${THIN_COL.join(', ')}) : uLodC); vP = mv.xyz; vR = rr * min(1.0, uPtMax / max(px, 1.0));
 }`;
   const ptsF = near => `${FSHADE}
 uniform mat4 projectionMatrix;   // (three.js declares it only in the vertex shader)
@@ -338,7 +342,7 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(P.xyz + jig(ext.z, P.w * uSize) + position * r, 1.0);
   vN = normalize(normalMatrix * position);
   gl_Position = projectionMatrix * mv;
-  vC = ballCol(col, ext);`;
+  vC = ballCol(col, ext, uLodC);`;
   const meshV = `${VCOMMON}
 uniform highp sampler2D uPos, uColT, uExtT; uniform int uBase, uW;
 varying vec3 vN;
@@ -401,6 +405,67 @@ void main() {
     holder.add(o);
     GPU.pools[pool].push(o);
     return o;
+  }
+  // (v240) the impostors' draws: one object a pool (near, far) and a piece of the buffer, each drawing every range of
+  // that piece that its pool draws this frame in ONE call (WEBGL_multi_draw), in the order the ranges were given (front
+  // to back). three.js r128 draws an object with an empty range by setting up its program, uniforms and buffers and
+  // then drawing nothing (renderBufferDirect returns once it finds the count 0); onAfterRender then draws the ranges on
+  // what three.js left bound, and counts them in renderer.info as its own draws would be. Why: three.js spends some
+  // microseconds of script on every object it draws, for each eye (its uniforms set again, the state checked), so one
+  // object a cell cost a million balls 1,472 draws and about 11 ms of script a frame on a Quest 3 (the owner's bench, 29
+  // November 2026, its cells thinned: a thinned cell is never joined to its row). Each range's enlargement is its cell's
+  // (uKT), so ranges of thinned and whole cells share a call. Without the extension (or api().multi(false)) the ranges
+  // are drawn one by one here, still without three.js's work on each (said on the Culling tab and once in the log)
+  const MD = { ext: undefined, use: true, said: false, pools: [[], []], calls: 0 };
+  function mdExt() {
+    if (MD.ext === undefined) {
+      let e = null;
+      try { e = GL.renderer.getContext().getExtension('WEBGL_multi_draw'); } catch (er) { /* none */ }
+      MD.ext = e && typeof e.multiDrawArraysWEBGL === 'function' ? e : null;
+      if (!MD.ext && !MD.said) { MD.said = true; console.info('crowds: this browser has no WEBGL_multi_draw: each range of cells is drawn by a call of its own'); }
+    }
+    return MD.use ? MD.ext : null;
+  }
+  function mdDraw(r) {
+    const u = this.userData;
+    if (!u.n) return;
+    const gl = r.getContext(), ext = mdExt();
+    if (ext) { ext.multiDrawArraysWEBGL(gl.POINTS, u.f, 0, u.c, 0, u.n); r.info.update(u.pts, gl.POINTS, 1); MD.calls++; return; }
+    for (let i = 0; i < u.n; i++) { gl.drawArrays(gl.POINTS, u.f[i], u.c[i]); r.info.update(u.c[i], gl.POINTS, 1); MD.calls++; }
+  }
+  function mdObj(pool, ci) {
+    const have = MD.pools[pool][ci];
+    if (have) return have;
+    const own = { uK: { value: 1 }, uLodC: { value: new THREE.Vector3(...LOD_COL[POOL_LOD[pool]]) }, uBase: { value: 0 } }, near = pool === 0 && caps().fd;
+    const m = new THREE.ShaderMaterial({ uniforms: Object.assign({}, SU, own), vertexShader: ptsV(near), fragmentShader: ptsF(near), extensions: { fragDepth: near } });
+    Object.defineProperty(m, 'transparent', { configurable: true, get: () => set.uA.value < 0.999, set() {} });
+    Object.defineProperty(m, 'depthWrite', { configurable: true, get: () => set.uA.value >= 0.999, set() {} });
+    const o = new THREE.Points(GPU.chunks[ci], m);
+    o.frustumCulled = false; o.visible = false; o.userData = { f: new Int32Array(64), c: new Int32Array(64), n: 0, pts: 0 };
+    o.onBeforeRender = function (r, sc, cam, g) { g.drawRange.start = 0; g.drawRange.count = 0; };
+    o.onAfterRender = mdDraw;
+    holder.add(o);
+    MD.pools[pool][ci] = o;
+    return o;
+  }
+  // (a range added to an object's list, the lists grown when full)
+  function mdAdd(o, s, n) {
+    const u = o.userData;
+    if (u.n === u.f.length) { const f = new Int32Array(2 * u.n), c = new Int32Array(2 * u.n); f.set(u.f); c.set(u.c); u.f = f; u.c = c; }
+    u.f[u.n] = s; u.c[u.n] = n; u.n++; u.pts += n;
+  }
+  // the enlargement of each cell's balls (uKT: 32 x 32 cells at most, the grid's 10 a side; two bytes a cell, k from 1
+  // to KMAX), sent again only when it changed
+  const KT = { tex: null, a: null, sum: -1 };
+  function ktTex() {
+    if (!KT.tex) {
+      KT.a = new Uint8Array(4 * 32 * 32);
+      const t = KT.tex = new THREE.DataTexture(KT.a, 32, 32, THREE.RGBAFormat, THREE.UnsignedByteType);
+      t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
+      keep(null, t);
+      SU.uKT.value = t;
+    }
+    return KT;
   }
   // the very near balls of the impostors, as meshes of 320 triangles: their balls copied each frame into attributes of
   // their own (a few hundred at most: those nearer an eye than a point can be drawn big), grown when they do not fit
@@ -474,6 +539,7 @@ void main() {
     if (nx.tex) [SU.uPos.value, SU.uColT.value, SU.uExtT.value] = nx.tex;
     else SU.uPos.value = SU.uColT.value = SU.uExtT.value = null;
     for (const p of GPU.pools) for (const o of p) { o.visible = false; if (o.isPoints && nx.chunks) o.geometry = nx.chunks[0]; }
+    for (const p of MD.pools) p.forEach((o, ci) => { o.visible = false; o.userData.n = 0; if (nx.chunks && nx.chunks[ci]) o.geometry = nx.chunks[ci]; });
     CU.ready = false;
   }
 
@@ -540,12 +606,29 @@ void main() {
     ru.s = s; ru.n = n; ru.lod = lod; ru.first = c0; ru.last = c1; ru.full = full; ru.k = k;
     return ru;
   }
+  // (Automatic detail, v240) what the drawn cells would cost at F (balls, or for meshes triangles, for one eye: the
+  // thresholds as in cull), and the budgets a frame, every eye's: a headset's (the owner's Quest 3 held 120 Hz with the
+  // default scene's 200,000 points both eyes at 58 to 83 % of its graphics card, and fell to 60 Hz at two million: about
+  // 400,000), a page's that many times more (a page draws one eye, on a desktop's card: a million balls as before)
+  const BUDGET = { pts: 400000, tris: 4000000, page: 3 };
+  function costAt(F, R, mesh) {
+    const th = 1.5 * F, th2 = th * th;
+    let n = 0;
+    for (let c = 0; c < R.NC; c++) {
+      if (CU.cell[c] !== 1) continue;
+      const px = CU.px[c], m = R.count[c], f = px < th ? Math.max(0.02, px * px / th2) : 1;
+      if (!mesh) { n += f * m; continue; }
+      const pxm = CU.pxm[c];
+      n += f * m * MESH[pxm >= 30 * F ? 0 : pxm >= 6 * F ? 1 : 2].tris;
+    }
+    return n;
+  }
   // cull(o, dt): which cells are drawn, at what detail and how many of their balls, then the runs of cells, then the slots
   function cull(o, dt) {
     const R = GPU.R;
     if (!R || GPU.mode < 0) return;
     const t0 = performance.now(), NC = R.NC, G = R.G, mesh = GPU.mode === 1, cap = caps();
-    if (!CU.cell || CU.cell.length !== NC) Object.assign(CU, { cell: new Uint8Array(NC), lod: new Uint8Array(NC), thin: new Uint32Array(NC), dist: new Float32Array(NC), op: new Float32Array(NC), rBeg: new Int32Array(NC), rEnd: new Int32Array(NC), ord: [], tau: [] });
+    if (!CU.cell || CU.cell.length !== NC) Object.assign(CU, { px: new Float32Array(NC), pxm: new Float32Array(NC), cell: new Uint8Array(NC), lod: new Uint8Array(NC), thin: new Uint32Array(NC), dist: new Float32Array(NC), op: new Float32Array(NC), rBeg: new Int32Array(NC), rEnd: new Int32Array(NC), ord: [], tau: [] });
     // the eyes: now, or held
     let nE = eyesNow(), E = EYE;
     ST.noEyes = nE < 0;
@@ -630,10 +713,32 @@ void main() {
       // the smallest ball drawn (o.minpx, pixels across; 0: any): a cell whose balls are smaller than that even at its
       // nearest point is left out whole
       if (o.minpx && nE && 2 * px < o.minpx) { small++; continue; }
-      CU.cell[c] = 1; CU.dist[c] = d;
+      CU.cell[c] = 1; CU.dist[c] = d; CU.px[c] = px; CU.pxm[c] = pxm;
+    }
+    // how soon detail falls off: o.fall (a step), or 0, Automatic (v240): the least F from 1 up at which the balls (or,
+    // meshes, the triangles) drawn a frame, every eye's, stay within the budget (BUDGET: a headset's, a page's), found by
+    // halving on a log scale. F follows from the cells' sizes on screen alone, so a pose always gives the same picture
+    // and a small move a small change (a cell's thinned share is continuous in F: no popping); 1 while the budget holds
+    // (a hundred thousand balls: as before)
+    let F = o.fall;
+    ST.auto = 0; ST.budget = 0;
+    if (!F) {
+      const xr = nE > 0 && E[0].xr, B = (mesh ? BUDGET.tris : BUDGET.pts) * (xr ? 1 : BUDGET.page) / Math.max(1, nE);
+      F = 1;
+      if (o.lod && FORCE.lod === null && costAt(1, R, mesh) > B) {
+        let lo = 0, hi = 12;   // (log2 F: 1 to 4,096)
+        if (costAt(2 ** hi, R, mesh) > B) lo = hi;
+        else for (let it = 0; it < 14; it++) { const m = (lo + hi) / 2; if (costAt(2 ** m, R, mesh) > B) lo = m; else hi = m; }
+        F = 2 ** hi;
+      }
+      ST.auto = F; ST.budget = Math.round(B * Math.max(1, nE));
+    }
+    for (let c = 0; c < NC; c++) {
+      if (CU.cell[c] !== 1) continue;
+      const px = CU.px[c], pxm = CU.pxm[c];
       let L = mesh ? 1 : 0, f = 1;
       if (o.lod) {
-        const F = o.fall, th = 1.5 * F;
+        const th = 1.5 * F;
         L = mesh ? (pxm >= 30 * F ? 0 : pxm >= 6 * F ? 1 : 2) : (px >= 4 * F ? 0 : 1);
         if (px < th) f = Math.max(0.02, (px / th) * (px / th));
       }
@@ -688,30 +793,54 @@ void main() {
       extra -= capped;
     }
     // the slots: each pool's first ones take the runs (an impostor run split where the pieces of the buffers meet), the
-    // rest are hidden. Front to back is the slots' renderOrder; while the set fades (see-through) back to front
+    // rest are hidden. Front to back is the slots' renderOrder; while the set fades (see-through) back to front.
+    // Impostors (v240): each run a range in its pool's object for its piece of the buffer (mdObj: one call for them all,
+    // in this order, back to front while fading), each cell's enlargement in uKT; an object's renderOrder is its first
+    // range's place in the order
     used.fill(0);
-    let drawn = 0, tris = 0, thinOut = 0, draws = 0;
+    let drawn = 0, tris = 0, thinOut = 0, draws = 0, ranges = 0;
     const perLod = ST.perLod;
     perLod[0] = perLod[1] = perLod[2] = 0;
-    for (let i = 0; i < nr; i++) {
-      const ru = runs[i], pool = mesh ? 2 + ru.lod : ru.lod, P = GPU.pools[pool], col = ru.k > 1.0001 ? THIN_COL : LOD_COL[POOL_LOD[pool]];
+    if (!mesh) {
+      for (const P of MD.pools) for (const ob of P) { ob.visible = false; ob.userData.n = 0; ob.userData.pts = 0; }
+      const kt = ktTex(), ka = kt.a;
+      SU.uKM.value = KMAX - 1;
+      let sum = 0;
+      for (let i = 0; i < nr; i++) {
+        const ru = runs[i], k16 = ru.full ? 0 : Math.round(clamp((ru.k - 1) / (KMAX - 1), 0, 1) * 65535);
+        for (let c = ru.first; c <= ru.last; c++) { ka[4 * c] = k16 >> 8; ka[4 * c + 1] = k16 & 255; sum = (sum * 31 + k16 + c) % 1000000007; }
+      }
+      if (sum !== kt.sum) { kt.sum = sum; kt.tex.needsUpdate = true; }
+    }
+    for (let j = 0; j < nr; j++) {
+      const i = !mesh && fading ? nr - 1 - j : j, ru = runs[i], pool = mesh ? 2 + ru.lod : ru.lod, P = GPU.pools[pool], col = ru.k > 1.0001 ? THIN_COL : LOD_COL[POOL_LOD[pool]];
       let s = ru.s, n = ru.n;
       while (n > 0) {
         const ci = mesh ? 0 : (s / CH) | 0, m = mesh ? n : Math.min(n, (ci + 1) * CH - s);
+        if (!mesh) {
+          const ob = mdObj(pool, ci);
+          if (ob.geometry !== GPU.chunks[ci]) ob.geometry = GPU.chunks[ci];
+          if (!ob.visible) { ob.visible = true; ob.renderOrder = o.order ? (fading ? 1e6 - ranges : ranges) : 0; }
+          mdAdd(ob, s - ci * CH, m);
+          s += m; n -= m; ranges++;
+          continue;
+        }
         const ob = P[used[pool]] || slot(pool);
         used[pool]++;
-        if (!mesh) ob.geometry = GPU.chunks[ci];
-        ob.visible = true; ob.userData.s = mesh ? s : s - ci * CH; ob.userData.n = m;
+        ob.visible = true; ob.userData.s = s; ob.userData.n = m;
         ob.renderOrder = o.order ? (fading ? 1e6 - draws : draws) : 0;
         const u = ob.userData.own;
         u.uK.value = ru.k; u.uBase.value = s;
         u.uLodC.value.set(col[0], col[1], col[2]);
-        s += m; n -= m; draws++;
+        s += m; n -= m; draws++; ranges++;
       }
       drawn += ru.n; perLod[POOL_LOD[pool]] += ru.n;
       if (mesh) tris += ru.n * MESH[ru.lod].tris;
     }
+    // (impostors: a call an object, or a call a range without the extension)
+    if (!mesh) { const ext = mdExt(); for (const P of MD.pools) for (const ob of P) if (ob.visible) draws += ext ? 1 : ob.userData.n; }
     for (let p = 0; p < 5; p++) { const P = GPU.pools[p]; for (let j = used[p]; j < P.length; j++) P[j].visible = false; }
+    if (mesh) for (const P of MD.pools) for (const ob of P) ob.visible = false;
     for (let q = 0; q < ord.length; q++) thinOut += R.count[ord[q]] - CU.thin[ord[q]];
     for (let c = 0; c < NC; c++) if (CU.cell[c] === 2) CU.cell[c] = 1;
     // the very near balls (impostors): a point stops at the card's limit (ptMax pixels across), so every ball nearer an
@@ -737,6 +866,7 @@ void main() {
       if (nearN) for (let q = 0; q < 3; q++) { const a = NEAR.g.attributes[NEAR_AT[q]]; a.updateRange.offset = 0; a.updateRange.count = 4 * nearN; a.needsUpdate = true; }
     }
     CU.ready = true;
+    ST.ranges = ranges; ST.multi = mesh ? null : !!mdExt();
     ST.cellsDrawn = ord.length; ST.drawn = drawn; ST.draws = draws + (nearN ? 1 : 0); ST.tris = tris + nearN * MESH[0].tris; ST.out = out; ST.hidden = hidden; ST.thinOut = thinOut; ST.small = small; ST.capped = capped; ST.extra = extra;
     ST.eyes = nE; ST.near = nearN; ST.ptMax = cap.pt; ST.ptDev = cap.dev; ST.nearOff = !mesh && !cap.inst; ST.tau = TAU; ST.fading = fading;
     const ms = performance.now() - t0;
@@ -769,16 +899,16 @@ void main() {
   const near = x => { let b = N_OPT[0]; for (const v of N_OPT) if (Math.abs(v - x) < Math.abs(b - x)) b = v; return b; };
   let statT = 0, freezeT = null;
   const FT = { ring: [], sum: 0, last: 0 };
-  const CO = { size: 1, grid: true, lod: true, order: true, hide: true, fall: 1, minpx: 0, sure: 1, cap: 0 };
+  const CO = { size: 1, grid: true, lod: true, order: true, hide: true, fall: 0, minpx: 0, sure: 1, cap: 0 };
   return Object.assign(set, {
     // crowds_n balls; crowds_size their size; crowds_draw 0 impostors, 1 meshes; crowds_what 0 cloud, 1 packed proteins;
     // crowds_shade 0 lit, 1 flat, 2 outline; crowds_ao ambient shading; crowds_col 0 kind, 1 cell, 2 detail; and the four
     // culling switches: crowds_grid (cells out of view), crowds_lod (detail by distance), crowds_order (front to back),
-    // crowds_hide (hidden cells); and how hard they work: crowds_fall (detail falls off: 1 as measured, up to 8 times
-    // the pixels), crowds_minpx (the smallest ball drawn, pixels across; 0 any), crowds_sure (hidden cells: a step of SURE;
+    // crowds_hide (hidden cells); and how hard they work: crowds_fall (detail falls off: 0 Automatic, v240, within the
+    // budget a frame; 1 as measured, up to 8 times the pixels), crowds_minpx (the smallest ball drawn, pixels across; 0 any), crowds_sure (hidden cells: a step of SURE;
     // 0 the sure rule), crowds_cap (draws an eye at most; 0 no limit)
     params: { crowds_a: 1, crowds_n: 100000, crowds_size: 1, crowds_draw: 0, crowds_what: 1, crowds_shade: 0, crowds_ao: 1, crowds_col: 0,
-      crowds_grid: 1, crowds_lod: 1, crowds_order: 1, crowds_hide: 1, crowds_fall: 1, crowds_minpx: 0, crowds_sure: 0, crowds_cap: 0 },
+      crowds_grid: 1, crowds_lod: 1, crowds_order: 1, crowds_hide: 1, crowds_fall: 0, crowds_minpx: 0, crowds_sure: 0, crowds_cap: 0 },
     update(S, t, dt) {
       const n = near(S.crowds_n), what = S.crowds_what >= 0.5 ? 1 : 0, mode = S.crowds_draw >= 0.5 && isGL2() ? 1 : 0;
       // a new crowd is built in slices (the frame's build budget, buildMs); the old one is drawn until it is done and
@@ -800,7 +930,7 @@ void main() {
       SU.uHalf.value = BALLS.half();
       SU.uSize.value = S.crowds_size; SU.uShade.value = Math.round(S.crowds_shade); SU.uAo.value = S.crowds_ao >= 0.5 ? 1 : 0; SU.uColBy.value = Math.round(S.crowds_col);
       CO.size = S.crowds_size; CO.grid = S.crowds_grid >= 0.5; CO.lod = S.crowds_lod >= 0.5; CO.order = S.crowds_order >= 0.5; CO.hide = S.crowds_hide >= 0.5;
-      CO.fall = Math.max(1, S.crowds_fall); CO.minpx = Math.max(0, S.crowds_minpx); CO.sure = clamp(Math.round(S.crowds_sure), 0, SURE.length - 1); CO.cap = Math.max(0, Math.round(S.crowds_cap));
+      CO.fall = S.crowds_fall >= 0.5 ? Math.max(1, S.crowds_fall) : 0; CO.minpx = Math.max(0, S.crowds_minpx); CO.sure = clamp(Math.round(S.crowds_sure), 0, SURE.length - 1); CO.cap = Math.max(0, Math.round(S.crowds_cap));
       cull(CO, dt);
       // the frame times of the last second, and the read-out (twice a second)
       // (the page's own clock: the frame's dt is capped at 0.1 s, so a slow frame would read as 10 a second)
@@ -827,6 +957,8 @@ void main() {
       force(L) { FORCE.lod = L; },
       // for the sweep: a row's cells joined into one draw (true) or not (false: one draw a cell, as before)
       join(on) { FORCE.join = on !== false; },
+      // for tests (v240): the impostors' ranges drawn one call each, as without WEBGL_multi_draw (false), or in one (true)
+      multi(on) { MD.use = on !== false; },
       // for tests: the points' limit in pixels, as a card with a smaller one would have it (null: the card's own)
       ptMax(px) { caps(); CAP.pt = px ? Math.min(px, CAP.dev) : CAP.dev; },
       // for the sweep: the culling pass's own time on the CPU since the last call (ms: mean, worst, frames)
@@ -850,7 +982,7 @@ void main() {
       // harder ones may show holes and popping), then two limits of their own
       { key: 'grid', label: 'Cells out of view', tab: 'cull', options: [['1', 'Left out'], ['0', 'Drawn']] },
       { key: 'lod', label: 'Detail by distance', tab: 'cull', options: [['1', 'On'], ['0', 'Off']] },
-      { key: 'fall', label: 'Detail falls off', tab: 'cull', when: c => c.lod === '1', options: [['1', 'Standard'], ['2', 'Sooner'], ['4', 'Much sooner'], ['8', 'Hardest']] },
+      { key: 'fall', label: 'Detail falls off', tab: 'cull', when: c => c.lod === '1', options: [['0', 'Automatic'], ['1', 'Standard'], ['2', 'Sooner'], ['4', 'Much sooner'], ['8', 'Hardest']] },
       { key: 'order', label: 'Front to back', tab: 'cull', options: [['1', 'On'], ['0', 'Off']] },
       { key: 'hide', label: 'Hidden cells', tab: 'cull', options: [['1', 'Left out'], ['0', 'Drawn']] },
       { key: 'sure', label: 'How sure', tab: 'cull', when: c => c.hide === '1', options: [['0', 'Sure'], ['1', 'Bolder'], ['2', 'Bold'], ['3', 'Boldest']] },
@@ -861,7 +993,7 @@ void main() {
       const on = (v, d) => (v === undefined ? d : v === '1' ? 1 : 0);
       return { crowds_n: +c.n || 1000, crowds_what: on(c.what, 1), crowds_draw: +c.draw || 0, crowds_size: +c.size || 1, crowds_shade: +c.shade || 0,
         crowds_ao: on(c.ao, 1), crowds_col: +c.col || 0, crowds_grid: on(c.grid, 1), crowds_lod: on(c.lod, 1), crowds_order: on(c.order, 1), crowds_hide: on(c.hide, 1),
-        crowds_fall: +c.fall || 1, crowds_minpx: +c.minpx || 0, crowds_sure: +c.sure || 0, crowds_cap: +c.cap || 0 };
+        crowds_fall: c.fall === undefined ? 0 : +c.fall || 0, crowds_minpx: +c.minpx || 0, crowds_sure: +c.sure || 0, crowds_cap: +c.cap || 0 };
     },
   });
 };

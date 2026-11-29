@@ -129,7 +129,9 @@ function readLine() {
   const pct = s.n ? Math.round(100 * s.drawn / s.n) : 0, mesh = s.mode === 1;
   const fr = s.fps ? `${Math.round(s.fps)} frames a second (${s.mean.toFixed(1)} ms, worst ${s.worst.toFixed(0)} ms)` : 'frame rate not yet measured';
   const eyes = s.noEyes ? 'The headset\'s eyes are not known to the story: nothing is culled. ' : '';
-  return `${eyes}${fmt(s.n)} balls; ${fmt(s.drawn)} drawn (${pct} %) in ${s.cellsDrawn} of ${s.cells} cells, ${s.draws} draws${s.eyes > 1 ? ' an eye' : ''}. `
+  // (v240) Automatic detail: what it does to keep within the budget, once it does anything
+  const auto = s.auto > 1.001 ? `Automatic detail: far balls thinned ${s.auto < 10 ? s.auto.toFixed(1) : Math.round(s.auto)} times sooner to stay within ${big(s.budget)} ${mesh ? 'triangles' : 'balls'} a frame${s.eyes > 1 ? ' (both eyes)' : ''}. ` : '';
+  return `${eyes}${fmt(s.n)} balls; ${fmt(s.drawn)} drawn (${pct} %) in ${s.cellsDrawn} of ${s.cells} cells, ${s.draws} draws${s.eyes > 1 ? ' an eye' : ''}. ${auto}`
     + `${mesh ? `${big(s.tris)} triangles` : `${big(s.drawn)} points`}; ${fmt(s.calls)} draw calls in all. ${fr}.${s.building ? ` Building ${fmt(s.building)}…` : ''}`;
 }
 // what is in the scene: the crowd's molecules, or the cloud
@@ -137,7 +139,8 @@ function whatLine() {
   const s = cst();
   if (!s || !s.n) return '';
   const names = api('crowds').kindNames || [];
-  const gl = (s.gl2 ? '' : ' Meshes need WebGL 2, which this browser lacks: impostors instead.') + (s.fd ? '' : ' This browser cannot write a point\'s depth: every impostor is drawn flat.');
+  const gl = (s.gl2 ? '' : ' Meshes need WebGL 2, which this browser lacks: impostors instead.') + (s.fd ? '' : ' This browser cannot write a point\'s depth: every impostor is drawn flat.')
+    + (s.multi === false ? ' This browser lacks WEBGL_multi_draw: each range of cells is a draw of its own.' : '');
   if (s.what === 1) return `About ${fmt(s.mols)} protein molecules (${s.kinds.map((n, i) => `${big(n)} balls of ${names[i]}`).join(', ')}), copies of one packed cube of cytoplasm about 100 nm across, each copy turned.${gl}`;
   return `A made-up cloud: ${fmt(s.n)} balls at random, a fifth of the cube filled, coloured as the protein kinds.${gl}`;
 }
@@ -151,7 +154,7 @@ function cullLine() {
   const sm = s.small ? `, ${s.small} too small` : '', cp = s.capped ? ` Over the draws' limit: ${s.capped} far cells drawn coarse and merged${s.extra ? ` (with ${s.extra} cells between them)` : ''}.` : '';
   return `${s.out} cells out of view and ${s.hidden} hidden behind full cells left out${sm}${s.fading ? ' (none hidden while the crowd fades)' : ''}; ${fmt(s.thinOut)} far balls thinned out.${cp} `
     + (mesh ? `Detail: ${big(a)} balls at 320 triangles, ${big(b)} at 80, ${big(c)} at 20.` : `Detail: ${big(a)} balls with their true depth, ${big(b)} flat and cheaper.`)
-    + `${near} Grid ${s.G} x ${s.G} x ${s.G}; culling ${s.cullMs.toFixed(2)} ms a frame; built in ${fmt(s.ms)} ms.`;
+    + `${near} Grid ${s.G} x ${s.G} x ${s.G}; ${fmt(s.ranges || 0)} ranges of cells${mesh ? '' : s.multi ? ', one call a piece of the buffer' : ', a call each'}; culling ${s.cullMs.toFixed(2)} ms a frame; built in ${fmt(s.ms)} ms.`;
 }
 // the read-out written again (each half second, from the set): only its lines, not the panes
 function readTick() {
