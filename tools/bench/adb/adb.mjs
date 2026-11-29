@@ -156,8 +156,12 @@ function loadCfg() {
 }
 function saveCfg(c) {
   const f = configFile();
-  fs.mkdirSync(path.dirname(f), { recursive: true });
-  fs.writeFileSync(f, JSON.stringify({ addr: c.addr, serial: c.serial || '', model: c.model || '', at: new Date().toISOString() }, null, 2) + '\n');
+  // (v246: the folder 0700 and the file 0600, its address and serial this user's alone; chmod too, for a file or folder
+  // made before with wider rights)
+  fs.mkdirSync(path.dirname(f), { recursive: true, mode: 0o700 });
+  try { fs.chmodSync(path.dirname(f), 0o700); } catch (e) { /* not ours to change (Windows): as it is */ }
+  fs.writeFileSync(f, JSON.stringify({ addr: c.addr, serial: c.serial || '', model: c.model || '', at: new Date().toISOString() }, null, 2) + '\n', { mode: 0o600 });
+  try { fs.chmodSync(f, 0o600); } catch (e) { /* as above */ }
   return f;
 }
 const RESTART = 'Wireless adb is off after a restart: plug the cable in once and run: node tools/bench/adb/adb.mjs wireless';

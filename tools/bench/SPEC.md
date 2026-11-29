@@ -897,6 +897,26 @@ owner agreed to this change ("yes do it that way").
   `--any-fp` sends none. The automatic plan sends none. A read of the index that fails keeps the list as last read
   (`HOST.packages.read`, v240 review: it used to empty it, so the open said *no such story*); the open then runs on
   those files and its result says `index: 'site index unreadable, ran on cached files'` (`show` prints it).
+  The failure names `--any-fp` (v246), and a job's own limit grows by 130 s for each open that expects a file
+  (`roomFor` in `bench.mjs`).
+- **The studio's build** (v246): `tools/studio/build.mjs` stamps an id into `stories/studio.js` (`STUDIO_BUILD`, the hash
+  of the built files; `STUDIO.build`) and `tools/release.mjs` names it in `version.json` (`stories.studio.build`). An open
+  of a scene, or of the studio itself, reads `version.json` past every cache (`HOST.live.check`, `studioFresh`), waits as
+  for a package while the job's `expect.studio` (sent by `bench.mjs` from the checkout's `version.json`, `--fp
+  studio=<build>`, none with `--any-fp`) is not the build the site serves, starts the studio on show again with the
+  site's file when a newer one is known (`HOST.live.due`, `HOST.rerun`; `HOST.swap` without a scene), and fails when the
+  studio then running is not the site's build (*the studio running is build ..., the site serves ...: reload the page*).
+  The open's `out.build` and the report's `studio` (`{ build, fp }`) name the file running; `show` prints *Studio
+  running: build ...* and *STALE* when it is not the expected one. Why: after v245 was deployed the bench's headset ran
+  v244's studio on a v245 page (its profile had no v245 counts): the studio was on show when the update came, its swap
+  waited for a quiet moment (`HOST.live`), which a headset session or a bench job never gives, and each open of a scene
+  started the studio again with `HOST.run` and the factory it had (the bench's own fresh test looked only at packages).
+  A person's page takes the same path (`HOST.rerun` from a link card), so neither runs a studio file older than the
+  site's once it is known.
+- A step its job left (ended or timed out: `J.over`, or its token gone) never opens a story (v246: the open's checks,
+  `on()`, between each wait); a queued cloud job this headset cannot run now (its `need`) no longer holds the automatic
+  plan; `HOST.benchSoon` is cleared in a `finally` even when the boot throws; `adb.mjs` writes its config 0600 in a 0700
+  folder.
 
 **The automatic plan after an update.** `benchSig` now keeps `{ shell, pk, fps }` (`fps`: each listed package's
 fingerprint as the page's index last read it; `HOST.live.sig()` gives the first two). When it differs from what the page

@@ -7,7 +7,7 @@
 //                                                                      whatsnew.json does not name this release
 //                                   --root <dir>: another copy of the app (the live test's)
 // version.json: { app, version (sw.js VERSION), format (shared.js FORMAT), shell: { n, id }, list, stories: { <key>:
-// { fp, needs } } }. The shell is index.html, shared.js, three.min.js, peerjs.min.js, output.js, sfx.js, occlusion.js, ships.js, notes.js, perfrun.js, bench.js, ik.js,
+// { fp, needs[, build] } } }. The shell is index.html, shared.js, three.min.js, peerjs.min.js, output.js, sfx.js, occlusion.js, ships.js, notes.js, perfrun.js, bench.js, ik.js,
 // flight.js and bodies.js (people's bodies, v164: loaded on demand, as output.js is); its id is their fingerprint
 // (index.html without its stamp and its head's title and link-preview lines, which a running page never shows), and n
 // the release in which they last changed (VERSION's number: a new shell needs a new VERSION). sw.js is not part of it:
@@ -98,6 +98,10 @@ for (const m of list.concat(extra)) {
   const fp = fingerprint(read(f)), was = prev && prev.stories && prev.stories[m.key];
   const needs = Number.isInteger(m.needs) ? m.needs : was && was.fp === fp && Number.isInteger(was.needs) ? was.needs : n;
   stories[m.key] = { fp, needs };
+  // (v246: a page that stamps its build, the studio's STUDIO_BUILD (tools/studio/build.mjs), names it too: the headset bench
+  // opens it only when the one running is this one)
+  const b = /\bconst STUDIO_BUILD = '([0-9a-f]{16})';/.exec(read(f));
+  if (b) stories[m.key].build = b[1];
 }
 const packages = {};
 for (const k of pkgs) {

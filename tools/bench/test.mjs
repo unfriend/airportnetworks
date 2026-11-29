@@ -266,6 +266,36 @@ async function studioSection() {
   dv = await setDev(null);
   const back = await peek('STUDIO.bench.dev()');
   ok(back && back.on === false && Object.keys(back).length === 2, 'no switches: the studio as ever (' + JSON.stringify(back) + ')');
+  // (v246) what v246 keeps: no root moved that no mover touched, the editing looks' kept lists and buffers as fresh ones,
+  // after the job and under each of v246's switches
+  const kept = [];
+  for (const d of [null, { roots: false }, { keep: false, hide: false }, { steps: false }]) { await setDev(d); const r = await peek('STUDIO.bench.stale()'); const k = r && r.kept && r.kept.looks; kept.push([d ? Object.keys(d).join('+') : 'none', r && r.stale, r && r.roots && r.roots.missed, k && [k.lists, k.tags, k.lines, k.instances, k.hidden, k.wrong]]); }
+  await setDev(null);
+  ok(kept.every(x => x[1] === 0 && x[2] === 0 && ((x[0].includes('keep') && x[3] === null) || (x[3] && x[3][0] === true && x[3].slice(1).every(n => n === 0)))), 'v246: no root moved untouched (the sweep found none), the looks kept match fresh ones (none kept with keep: false), after the job and under each switch (' + JSON.stringify(kept) + ')');
+  // (v246) a studio file newer than the one on show: the site's version.json names another build, the studio running is
+  // started again for a scene with the site's file (HOST.rerun), never its own; the job's report and the open name the build
+  // running; a build the site never serves fails the open, naming --any-fp
+  const sj = fs.readFileSync(path.join(ROOT, 'stories', 'studio.js'), 'utf8'), NB = 'feedfacefeedface';
+  const sj2 = sj.replace(/const STUDIO_BUILD = '[0-9a-f]{16}';/, `const STUDIO_BUILD = '${NB}';`);
+  ok(sj2 !== sj, 'the studio file carries its build stamp (STUDIO_BUILD)');
+  const fp2 = await S.p.evaluate(t => HOST.fingerprint(t), sj2);
+  await S.ctx.route('**/stories/studio.js*', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: sj2 }).catch(() => {}));
+  const vjr = async route => { try { const res = await route.fetch(); const b = await res.json(); b.stories = Object.assign({}, b.stories, { studio: Object.assign({}, b.stories && b.stories.studio, { fp: fp2, build: NB }) }); await route.fulfill({ response: res, json: b }); } catch (e) { /* the page went on meanwhile */ } };
+  await S.ctx.route('**/version.json*', vjr);
+  const b0 = await peek('STUDIO.build');
+  await S.p.evaluate(() => HOST.bench.test({ expect: 4000, expectEvery: 500 }));
+  // (benchAsync: this process's routes must answer the page while the job runs)
+  let r2 = await benchAsync(['send', 'open', 'scene=bliss-xp', 'src=examples', '--hs', hs, '--need', 'xr', '--fp', 'studio=' + NB, '--json'], { timeout: 600 });
+  let j2 = null; try { j2 = JSON.parse(r2.out); } catch (e) { /* below */ }
+  const o2 = j2 && j2.result && j2.result.steps && j2.result.steps[0] && j2.result.steps[0].out, b1 = await peek('STUDIO.build');
+  ok(j2 && j2.state === 'done' && j2.result.ok && o2 && o2.build === NB.slice(0, 8) && b1 === NB && b0 !== NB, 'a newer studio file on the site: the studio on show started again with it for the scene (' + JSON.stringify({ before: b0, after: b1, out: o2 && o2.build, why: j2 ? (j2.why || (j2.result && j2.result.why)) : 'exit ' + r2.code + ': ' + (r2.err || r2.out).trim().slice(-300) }) + ')');
+  ok(/Studio running: build feedface/.test((await benchAsync(['send', 'report', '--hs', hs, '--need', 'any'], { timeout: 120 })).out), 'the report names the studio build running');
+  r2 = await benchAsync(['send', 'open', 'scene=bliss-xp', 'src=examples', '--hs', hs, '--need', 'xr', '--fp', 'studio=abcdabcdabcdabcd', '--json'], { timeout: 600 });
+  j2 = null; try { j2 = JSON.parse(r2.out); } catch (e) { /* below */ }
+  const e2 = j2 && j2.result && j2.result.steps && j2.result.steps[0] && j2.result.steps[0].err || '';
+  ok(j2 && /^(done|failed)$/.test(j2.state) && !j2.result.ok && /expects abcdabcd/.test(e2) && /--any-fp/.test(e2), 'a studio build the site never serves: the open fails saying both and --any-fp (' + e2.slice(0, 160) + ')');
+  await S.p.evaluate(() => HOST.bench.test({ expect: 120000, expectEvery: 5000 }));
+  await S.ctx.unroute('**/stories/studio.js*'); await S.ctx.unroute('**/version.json*', vjr);
   // (v244) the release a page runs: the site's own name when it serves the shell this page runs (compared by its id), though
   // version.json's shell number is that of the last release that changed the shell (the page says hello again a minute on)
   await S.ctx.route('**/version.json*', async route => { const res = await route.fetch(); const b = await res.json(); b.version = 'networks-v998'; await route.fulfill({ response: res, json: b }); });

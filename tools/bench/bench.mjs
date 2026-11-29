@@ -136,6 +136,9 @@ function showMd(r) {
   L.push(`- State: **${r.state}**${r.why ? ' (' + r.why + ')' : ''}; ${r.steps.length} steps; asked ${new Date(r.at).toISOString().slice(0, 19).replace('T', ' ')} UTC` + (r.taken ? `, taken ${secs(r.at, r.taken)} s later by ${r.hs}` : '') + (r.ended ? `, ended after ${secs(r.taken || r.at, r.ended)} s` : '') + (r.asked ? `; why: ${r.asked}` : ''));
   if (r.result && r.result.stale) L.push(`- **${r.result.stale}** (the page could not reload yet: at most once in ten minutes)`);
   if (r.expect) L.push(`- Expected packages: ${Object.entries(r.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ')}`);
+  // (v246: the studio file the page ran, by its build stamp, against the one expected)
+  const sr = r.result && r.result.report && r.result.report.studio, se = r.expect && r.expect.studio;
+  if (sr && sr.build) L.push(`- Studio running: build ${String(sr.build).slice(0, 8)}${se ? (String(sr.build).startsWith(se) ? ' (as expected)' : ' (STALE: expected ' + String(se).slice(0, 8) + ')') : ''}`);
   if (R.release) L.push(`- ${[R.device, R.model, R.browser].filter(Boolean).join(', ')}; release ${R.release} (served ${cell(R.served)}); ${R.xr ? R.xr.toUpperCase() : 'a page'} at ${cell(R.hz)} Hz${R.eyeW ? `, eye ${R.eyeW} x ${R.eyeH}` : ''}; battery ${cell(R.battery)} %`);
   const sc = r.steps.map((s, i) => (s && s.cmd === 'script' ? `step ${i + 1}: ${Buffer.byteLength(String(s.code || ''))} B, sha256 ${createHash('sha256').update(String(s.code || '')).digest('hex').slice(0, 12)}` : '')).filter(Boolean);
   if (sc.length) L.push(`- Script code: ${sc.join('; ')} (the text: show --json)`);
@@ -243,12 +246,27 @@ function expectOf(steps) {
   let idx = null;
   try { idx = JSON.parse(readFileSync(join(ROOT, 'packages', 'index.json'), 'utf8')); } catch (e) { /* not in the repository: none */ }
   for (const p of (idx && Array.isArray(idx.packages) ? idx.packages : [])) if (p && opens.has(p.key) && /^[0-9a-f]{16}$/.test(p.fp || '')) out[p.key] = p.fp;
+  // (v246: a job that opens the studio, a scene or the page itself, expects the studio's build this checkout's version.json
+  // names (tools/release.mjs from its STUDIO_BUILD stamp): the page waits for the deploy and then runs only that file)
+  if ((steps || []).some(s => s && s.cmd === 'open' && (s.scene || s.story === 'studio'))) {
+    let v = null;
+    try { v = JSON.parse(readFileSync(join(ROOT, 'version.json'), 'utf8')); } catch (e) { /* none */ }
+    const b = v && v.stories && v.stories.studio && v.stories.studio.build;
+    if (/^[0-9a-f]{16}$/.test(b || '')) out.studio = b;
+  }
   for (const kv of (O.fp || '').split(',').filter(Boolean)) {
     const m = /^([a-z][a-z0-9-]{0,31})=([0-9a-f]{4,16})$/.exec(kv.trim());
     if (!m) die('Usage: --fp <story>=<fingerprint, 4 to 16 hex digits>[,<story>=<fingerprint>]');
     out[m[1]] = m[2];
   }
   return Object.keys(out).length ? out : undefined;
+}
+// (v246) a job that expects files waits up to 120 s on the page for each open that expects one (bench.js T.expect): its
+// limit leaves room for those waits
+function roomFor(job, ex) {
+  if (!ex) return;
+  const n = (job.steps || []).filter(s => s && s.cmd === 'open' && ((s.story && ex[s.story]) || ((s.scene || s.story === 'studio') && ex.studio))).length;
+  if (n) job.limit = Math.min(3600, (+job.limit || 300) + 130 * n);
 }
 function finish(r, o) {
   if (o.md) { writeFileSync(o.md, showMd(r)); console.error('Written ' + o.md); }
@@ -317,7 +335,7 @@ if (cmd === 'status') {
   if (O.label) job.label = O.label;
   if (O.limit) job.limit = +O.limit;
   if (O.view) job.view = O.view;
-  if (!O.to || O.to === 'page') { const w = withOf(O.need, job.steps); if (w) job.with = w; const ex = expectOf(job.steps); if (ex) job.expect = ex; }
+  if (!O.to || O.to === 'page') { const w = withOf(O.need, job.steps); if (w) job.with = w; const ex = expectOf(job.steps); if (ex) { job.expect = ex; roomFor(job, ex); } }
   const id = await postJob(job, O);
   console.error('Job ' + id + ' queued.');
   if (O['no-wait']) { console.log(id); process.exit(0); }
@@ -336,7 +354,7 @@ if (cmd === 'status') {
   // (ttl 3600 s, v240: a script job once expired in the queue behind another job at the default 900 s)
   const job = { v: 1, label: ('script ' + pos[0].split(/[\\/]/).pop()).slice(0, 80), steps, limit: Math.min(3600, Math.max(300, lim + (O.open ? 150 : 30))), ttl: 3600 };
   const ex = expectOf(steps);
-  if (ex) job.expect = ex;
+  if (ex) { job.expect = ex; roomFor(job, ex); }
   if (O.need) job.need = O.need;
   if (O.hs) job.hs = O.hs;
   if (O.label) job.label = O.label;
@@ -359,7 +377,7 @@ if (cmd === 'status') {
   if (O.hs) plan.hs = O.hs;
   if (O.view) plan.view = O.view;
   const ex = expectOf(plan.steps);
-  if (ex) plan.expect = ex;
+  if (ex) { plan.expect = ex; roomFor(plan, ex); }
   // (a job holds at most 20 pictures: a plan asking for more goes as several jobs, cut before an open step, in order)
   const parts = splitPics(plan.steps || []);
   // (every job of the plan, its page part too, carries the plan's "with")

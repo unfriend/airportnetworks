@@ -374,7 +374,10 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const L = await call('/api/bench/jobs?state=queued,running&limit=1000', { ms: 10000 }).catch(() => null);
     if (!L || L.status !== 200 || !L.j || !Array.isArray(L.j.jobs)) return false;
     const mine = L.j.jobs.filter(r => r && r.to !== 'adb' && (!r.hs || r.hs === B.hs));
-    if (mine.some(r => r.from !== 'auto')) { if (!B.auto || B.auto.err !== 'waits for the cloud\'s jobs') B.auto = { at: Date.now(), status: 0, err: 'waits for the cloud\'s jobs' }; return false; }
+    // (v246: only a cloud's job this headset can take now holds the plan, as the relay hands them out (relay/bench.mjs fits):
+    // one queued for a session this page is not in waited for ever)
+    const xr = xrNow(), canRun = r => r.state === 'running' || r.need === 'any' || r.need === 'page' || (r.need === 'xr' && (xr === 'vr' || xr === 'ar')) || r.need === xr;
+    if (mine.some(r => r.from !== 'auto' && canRun(r))) { if (!B.auto || B.auto.err !== 'waits for the cloud\'s jobs') B.auto = { at: Date.now(), status: 0, err: 'waits for the cloud\'s jobs' }; return false; }
     // (a newer update replaces an automatic plan still queued: its parts cancelled, what they would have measured folded in)
     const A = getJ('benchAuto') || {}, gone = [];
     for (const r of mine) if (r.from === 'auto' && r.hs === B.hs && r.state === 'queued') { const c = await call('/api/bench/jobs/' + r.id + '/cancel', { body: {} }).catch(() => null); if (c && c.status === 200) gone.push(r.id); }
@@ -441,6 +444,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const errs = B.errs; B.errs = 0;
     return Object.assign({
       release: same ? served : G(() => 'networks-v' + HOST.shell.n, ''), served, servedShell, shell: G(() => ({ n: HOST.shell.n, id: HOST.shell.id }), null), packages: pk, loaded: Object.assign({}, HOST.fp || {}),
+      studio: studioRunning() ? { build: studioRunning(), fp: String(G(() => HOST.fp.studio, '') || '') } : null,   // (v246: the studio file running here, its build stamp: bench.mjs compares it)
       device: I.device || '', model: I.model || '', browser: I.browser || '', ua: navigator.userAgent.slice(0, 200), xr: xrNow(),
       visibility: G(() => (HOST.session ? HOST.session.visibilityState : document.visibilityState), ''), hz: I.hz == null ? null : I.hz, hzList: I.hzList || '', eyeW: I.eyeW == null ? null : I.eyeW, eyeH: I.eyeH == null ? null : I.eyeH,
       fbScale: I.fbScale == null ? null : I.fbScale, fov: I.fov == null ? null : I.fov, battery: await battery(), settings: S,
@@ -536,7 +540,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (J.reload && B.on) setTimeout(() => G(() => HOST.live.reload('bench')), 300);
   }
   // (the steps that place the view have the wait for a still headset on top, v234)
-  const limitOf = (s, J) => (s.cmd === 'open' && s.story && J && J.expect[s.story] ? T.expect + 10000 : 0) + ((s.cmd === 'script' && +s.limit > 0 ? Math.min(3600, +s.limit) * 1000 : 0) || ({ view: 30000 + T.stillMax, ctl: 15000, edit: (+s.sec || 10) * 3000 + 60000 + T.stillMax, open: (s.scene ? 75 : 90) * 1000 + 30000 + T.stillMax, measure: (+s.sec || 1) * 3000 + 30000 + T.stillMax, rays: (+s.sec || 10) * 3000 + 30000 + T.stillMax, wait: s.until ? 65000 : (+s.sec || 0) * 1000 + 5000, pic: 15000 + T.stillMax, report: 20000 })[s.cmd] || 3600000);
+  const limitOf = (s, J) => (s.cmd === 'open' && J && ((s.story && J.expect[s.story]) || ((s.scene || s.story === 'studio') && J.expect.studio)) ? T.expect + 10000 : 0) + ((s.cmd === 'script' && +s.limit > 0 ? Math.min(3600, +s.limit) * 1000 : 0) || ({ view: 30000 + T.stillMax, ctl: 15000, edit: (+s.sec || 10) * 3000 + 60000 + T.stillMax, open: (s.scene ? 75 : 90) * 1000 + 30000 + T.stillMax, measure: (+s.sec || 1) * 3000 + 30000 + T.stillMax, rays: (+s.sec || 10) * 3000 + 30000 + T.stillMax, wait: s.until ? 65000 : (+s.sec || 0) * 1000 + 5000, pic: 15000 + T.stillMax, report: 20000 })[s.cmd] || 3600000);
 
   // ------------------------------------------------------------------ the commands (SPEC 5.2) --
   async function step(s, J, rec) {
@@ -545,9 +549,17 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       case 'open': {
         // (v240: what the site serves, read before the open: a newer shell said in the step, the package index brought up to
         // date so the open loads the new files, and the fingerprint a job expects waited for)
+        // (v246: a step its job left (ended, timed out: J.over, or its token gone) goes no further: it never opens a story)
+        const tok = J.tok, on = () => { if (J.stop) throw new Stop(J.stop); if (J.over || J.tok !== tok || B.job !== J) throw new Stop('the step ended'); };
         const sv = await servedNew(true);
-        const sf = s.scene ? null : await siteFresh(s.story, J);
-        const o = s.scene ? await openScene(s, J) : await openStory(s.story, J);
+        on();
+        const sf = s.scene || s.story === 'studio' ? null : await siteFresh(s.story, J, on);
+        // (v246: the studio, a page that is not a package: the build the site serves (version.json), waited for when the job
+        // expects one, its file fetched fresh when the one loaded here is older (HOST.live.due))
+        const sb = s.scene || s.story === 'studio' ? await studioFresh(J, on) : null;
+        on();
+        const o = s.scene ? await openScene(s, J, on) : await openStory(s.story, J, undefined, on);
+        if (sb) { const run = studioRunning(); o.build = run.slice(0, 8); if (sb.build && run !== sb.build) throw new Error('the studio running is build ' + (run || 'unknown').slice(0, 8) + ', the site serves ' + sb.build.slice(0, 8) + ': reload the page'); }
         if (sf && sf.unread) o.index = 'site index unreadable, ran on cached files';
         const fp = s.scene ? '' : String(G(() => HOST.packages.ran(s.story), '') || G(() => HOST.fp[s.story], '') || '');
         if (fp) o.fp = fp.slice(0, 8);
@@ -620,9 +632,10 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // fingerprint the job expects for this story (tools/bench/bench.mjs from the local packages/index.json, or --fp): the
   // index read again every 5 s for up to 120 s while the site serves another (a job sent right after a push waits for the
   // deploy), then the step fails saying both
-  async function siteFresh(key, J) {
+  async function siteFresh(key, J, on) {
     const want = typeof J.expect[key] === 'string' ? J.expect[key] : '', t0 = now();
     for (;;) {
+      if (on) on();
       // (a read that fails keeps the index as last read (HOST.packages.ok() false): the open runs on those files and says so)
       let unread = false;
       try { await HOST.packages.read(); } catch (e) { /* offline: the index as it was */ }
@@ -630,21 +643,43 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       const m = G(() => HOST.packages.get(key), null), fp = m ? String(m.fp || '') : '';
       if (!want || fp.startsWith(want)) return { fp, unread };
       if (J.stop) throw new Stop(J.stop);
-      if (now() - t0 >= T.expect) throw new Error((unread ? 'the site index could not be read; ' : '') + (fp ? 'the site serves ' + key + ' ' + fp.slice(0, 8) : 'the site serves no package ' + key) + ', the job expects ' + want.slice(0, 8) + ' (not deployed yet?)');
+      if (now() - t0 >= T.expect) throw new Error((unread ? 'the site index could not be read; ' : '') + (fp ? 'the site serves ' + key + ' ' + fp.slice(0, 8) : 'the site serves no package ' + key) + ', the job expects ' + want.slice(0, 8) + ' (not deployed yet? --any-fp runs on what the site serves)');
       await sleep(T.expectEvery);
     }
   }
+  // (v246) the studio's build the site serves (version.json's stories.studio.build, read past every cache: HOST.live.check,
+  // which also marks a newer file to be fetched as the studio opens or starts again: HOST.live.due, HOST.rerun), the one
+  // the job expects (tools/bench/bench.mjs, from this checkout's version.json) waited for as a package's fingerprint is.
+  // The bench's v245 headset ran v244's studio on a v245 page: the studio on show was started again for each scene with
+  // the file it had (HOST.run), its swap waiting for a quiet moment that no bench job gives
+  async function studioFresh(J, on) {
+    const want = typeof J.expect.studio === 'string' ? J.expect.studio : '', t0 = now();
+    for (;;) {
+      on();
+      let v = null;
+      try { v = await HOST.live.check('bench'); } catch (e) { v = null; }
+      const e = v && v.stories && v.stories.studio, build = e && typeof e.build === 'string' ? e.build : '';
+      if (!want || build.startsWith(want)) return { build, unread: !v };
+      if (now() - t0 >= T.expect) throw new Error((v ? 'the site serves the studio\'s build ' + (build.slice(0, 8) || 'unknown') : 'the site\'s version.json could not be read') + ', the job expects ' + want.slice(0, 8) + ' (not deployed yet? --any-fp runs on what the site serves)');
+      await sleep(T.expectEvery);
+    }
+  }
+  // the studio's build running here ('' none open, or one too old to say)
+  const studioRunning = () => (HOST.curKey === 'studio' && HOST.cur ? String(G(() => HOST.cur.peek("typeof STUDIO !== 'undefined' && STUDIO.build || ''"), '') || '') : '');
   const showStory = () => G(() => HOST.cur.peek("typeof XR !== 'undefined' && XR.on && XR.stories ? (XR.stories = false, XR.inStory = true, 1) : 0"), 0);
-  async function openStory(key, J, hash) {
+  async function openStory(key, J, hash, on) {
     if (!KEYRE.test(String(key)) || !HOST.meta(key)) throw new Error('no such story: ' + String(key).slice(0, 32));
     await until(() => !HOST.busy, 60000, 'the app stayed busy', J);
-    // (v240: the story on show whose package changed since it ran here is swapped for its new files, HOST.swap, not kept)
+    if (on) on();
+    // (v240: the story on show whose package changed since it ran here is swapped for its new files, HOST.swap, not kept;
+    // v246: a page that is not a package, the studio, likewise when a newer file of it is known, HOST.live.due)
     const pk = G(() => HOST.packages.get(key), null), ran = G(() => HOST.packages.ran(key), '');
-    const old = !!(pk && !hash && HOST.curKey === key && HOST.cur && ran && ran !== pk.fp);
+    const due = !pk && HOST.curKey === key && !!HOST.cur && G(() => HOST.live.due(key), false);
+    const old = !!(!hash && HOST.curKey === key && HOST.cur && ((pk && ran && ran !== pk.fp) || due));
     const t0 = now(), was = HOST.curKey === key && HOST.cur && !hash && !old;
     if (!was) {
       if (old) { if (!(await HOST.swap(key))) throw new Error('the new files of ' + key + ' did not load'); }
-      else if (hash && HOST.curKey === key && HOST.cur) { HOST.hist.replace(hash); HOST.run(HOST.meta(key), true); }
+      else if (hash && HOST.curKey === key && HOST.cur) { if (!(await HOST.rerun(HOST.meta(key), hash))) throw new Error('the ' + key + ' did not start again'); }   // (v246: a newer file first)
       else HOST.start(key, hash);
       await sleep(50);
       await until(() => !HOST.busy && HOST.curKey === key && HOST.cur && G(() => HOST.loading.built(), false), (key === 'studio' ? 75 : 90) * 1000, (HOST.curKey === key ? 'did not load' : 'did not start') + ' within ' + (key === 'studio' ? 75 : 90) + ' s', J);
@@ -655,11 +690,11 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const build = G(() => { const m = HOST.cur.peek('typeof LOAD !== "undefined" ? LOAD.ms : null'); return m && typeof m === 'object' ? Math.round(Object.values(m).reduce((a, b) => a + (Array.isArray(b) ? +b[1] || 0 : +b || 0), 0)) : null; }, null);
     return { key, load: was ? null : Math.round(now() - t0), build, was: !!was };
   }
-  async function openScene(s, J) {
+  async function openScene(s, J, on) {
     const name = String(s.scene), src = s.src === 'relay' ? 'relay' : 'examples';
     if (!NAMERE.test(name)) throw new Error('no such scene: ' + name.slice(0, 40));
     const hash = '#studio' + (src === 'examples' ? '&scenes=examples' : '') + '&scene=' + encodeURIComponent(name);
-    const o = await openStory('studio', J, hash);
+    const o = await openStory('studio', J, hash, on);
     let calm = 0;
     await until(() => {
       const st = G(() => HOST.cur.peek('STUDIO.state()'), null);

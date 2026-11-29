@@ -43,9 +43,9 @@
 - 1984: Spaceships: the controller, the look, sounds and tests (4.7 KB)
 - 2028: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
 - 2115: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2181: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
-- 2279: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2371: From CLAUDE.md (6.1 KB)
+- 2181: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.9 KB)
+- 2284: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2376: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2184,6 +2184,11 @@ The app follows its files while it runs (it is also the ground for a story desig
 headset as it changes). One path in the shell, `HOST.live` in `index.html`. Story packages (`packages/<key>/`) follow
 the same path through their index, read again at every check: `docs/agents/packages.md`.
 
+- **Starting the story on show again** (v246, `HOST.rerun(meta, hash)`: a link card's page, the headset bench's scene):
+  when a newer file of it is known (`HOST.live.due(key)`: a swap waiting for a quiet moment, one marked to be fetched
+  fresh, or `version.json`'s fingerprint not the one loaded, unless it needs a newer shell) it is fetched fresh first
+  (`HOST.live.taken` ends the wait), then run with the new address. Until v246 `HOST.run` ran the factory it had: the
+  bench's headset ran v244's studio on a v245 page (`tools/bench/SPEC.md`, the studio's build).
 - **Swapping a story in place** (`HOST.swap(key)`): the story's file fetched
   fresh (past every cache), and only when its fingerprint differs from the one
   running, `HOST.place()` taken (mode, `APP.t` and playing, the explore state by
