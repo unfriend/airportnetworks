@@ -3191,9 +3191,16 @@ const LOOKS = (function () {
   const BY = new Map(), BYK = [];
   function fill(renderer, scene, camera) {
     if (scene !== BT.scene) return;
+    if (!DEV.looks || !DEV.tags) { if (BT.tagMesh) { BT.tagMesh.mesh.visible = false; BT.tagMesh.sent = false; } }
+    if (!DEV.looks || !DEV.lines) for (const B of BT.lines.values()) { B.mesh.visible = false; B.rec = null; }
+    if (!DEV.looks || !DEV.instanced) for (const I of BT.inst.values()) { I.mesh.visible = false; I.mesh.count = 0; }
+    if (!DEV.looks) return;
     const t0 = PRF.on ? performance.now() : 0;
     TAGS.length = 0; LINES.length = 0; MESHES.length = 0; walked = 0;
     gather(scene);
+    if (!DEV.tags) TAGS.length = 0;
+    if (!DEV.lines) LINES.length = 0;
+    if (!DEV.instanced) MESHES.length = 0;
     BT.stats.tags = TAGS.length; BT.stats.lines = LINES.length; BT.stats.meshes = MESHES.length; BT.stats.walked = walked; BT.stats.draws = 0;
     const M = tagMesh(TAGS.length), g = M.mesh.geometry, iP = g.attributes.iPos.array, iS = g.attributes.iSize.array, iU = g.attributes.iUV.array;
     for (const sp of TAGS) { const T = sp.userData.bt$; if (T.dirty || !T.at) { T.dirty = false; atDraw(T); } }
@@ -3581,7 +3588,7 @@ const LOOKS = (function () {
     dispose() { if (BT.atlas) BT.atlas.tex.dispose(); BT.dash.clear(); box.dispose(); edges.dispose(); ball.dispose(); cone.dispose(); RING.dispose(); for (const I of BT.inst.values()) { I.mesh.parent && I.mesh.parent.remove(I.mesh); I.mesh.material.dispose(); } BT.inst.clear(); cutGeo.dash.dispose(); cutGeo.ticks.dispose(); cutGeo.ticksLit.dispose(); axGeo.dispose(); HID_MAT.dispose(); for (const k of ['sphere', 'cylinder', 'plane', 'goggles']) SHAPE_GEO[k].dispose(); for (const g of Object.values(SHAPE_EDGE)) g.dispose(); } };
 })();
 const GL = {};
-const PRF = { on: false, win: 2000, t: Object.create(null), c: Object.create(null), n: 0, t0: 0, f0: 0, last: null, k: { walk: 0, comp: 0, mul: 0, still: 0 } };
+const PRF = { on: false, win: 2000, t: Object.create(null), c: Object.create(null), n: 0, t0: 0, f0: 0, last: null, k: { walk: 0, comp: 0, mul: 0, still: 0, drop: 0 }, why: Object.create(null), scene: null };
 const pT = () => (PRF.on ? performance.now() : 0);
 function pA(k, t) { if (!PRF.on) return 0; const n = performance.now(); PRF.t[k] = (PRF.t[k] || 0) + n - t; return n; }
 function pC(k, n) { if (PRF.on) PRF.c[k] = (PRF.c[k] || 0) + (n === undefined ? 1 : n); }
@@ -3591,17 +3598,106 @@ function profSnap() {
   let sum = 0;
   for (const k of Object.keys(PRF.t).sort((a, b) => PRF.t[b] - PRF.t[a])) { if (k !== 'frame (all)') sum += PRF.t[k]; ms[k] = r(PRF.t[k] / n); }
   if (PRF.t['frame (all)'] !== undefined) ms['other (frame minus sections)'] = r((PRF.t['frame (all)'] - sum) / n);
-  const c = Object.assign({}, PRF.c, { 'items: nodes walked': PRF.k.walk, 'items: matrices composed': PRF.k.comp, 'items: world matrices made': PRF.k.mul, 'items: still nodes skipped': PRF.k.still });
+  const c = Object.assign({}, PRF.c, { 'items: nodes walked': PRF.k.walk, 'items: matrices composed': PRF.k.comp, 'items: world matrices made': PRF.k.mul, 'items: still nodes skipped': PRF.k.still, 'items: stale marks dropped': PRF.k.drop });
   for (const k of Object.keys(c).sort()) { per[k] = r(c[k] / n); all[k] = c[k]; }
-  return { frames: PRF.n, sec: r((performance.now() - PRF.t0) / 1000), xr: !!(GL.renderer && GL.renderer.xr.isPresenting), edit: typeof editOn === 'function' ? editOn() : null, ms, per, all };
+  const why = {};
+  for (const k of Object.keys(PRF.why).sort((a, b) => PRF.why[b] - PRF.why[a]).slice(0, 16)) why[k] = r(PRF.why[k] / n);
+  return { frames: PRF.n, sec: r((performance.now() - PRF.t0) / 1000), xr: !!(GL.renderer && GL.renderer.xr.isPresenting), edit: typeof editOn === 'function' ? editOn() : null, dev: devState(), ms, per, all, why, scene: PRF.scene };
 }
-function profReset() { PRF.t = Object.create(null); PRF.c = Object.create(null); PRF.n = 0; PRF.k.walk = PRF.k.comp = PRF.k.mul = PRF.k.still = 0; PRF.t0 = performance.now(); }
+function profReset() { PRF.t = Object.create(null); PRF.c = Object.create(null); PRF.n = 0; PRF.k.walk = PRF.k.comp = PRF.k.mul = PRF.k.still = PRF.k.drop = 0; PRF.why = Object.create(null); PRF.scene = null; PRF.t0 = performance.now(); }
+function profCensus() {
+  if (!PRF.on || PRF.scene) return;
+  const kinds = {}, mats = {}, seen = new Set();
+  const kindOf = o => (o.isInstancedMesh ? 'InstancedMesh' : o.isSkinnedMesh ? 'SkinnedMesh' : o.isMesh ? 'Mesh' : o.isLineSegments ? 'LineSegments' : o.isLine ? 'Line' : o.isPoints ? 'Points' : o.isSprite ? 'Sprite' : o.isLight ? 'Light' : o.isBone ? 'Bone' : o.isCamera ? 'Camera' : o.isGroup ? 'Group' : 'Object3D');
+  const walk = (o, shown) => {
+    shown = shown && o.visible;
+    const k = kindOf(o), e = kinds[k] || (kinds[k] = { shown: 0, hidden: 0 });
+    e[shown ? 'shown' : 'hidden']++;
+    if (shown && o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && !seen.has(m)) { seen.add(m); mats[m.type] = (mats[m.type] || 0) + 1; }
+    for (const c of o.children) walk(c, shown);
+  };
+  walk(GL.scene, true);
+  const R = GL.renderer, out = { nodes: kinds, materials: mats };
+  try { const L = R.renderLists.get(GL.scene, 0); out.list = { opaque: L.opaque.length, transparent: L.transparent.length }; } catch (e) { out.list = null; }
+  try { out.programs = R.info.programs ? R.info.programs.length : null; out.textures = R.info.memory.textures; out.geometries = R.info.memory.geometries; } catch (e) {   }
+  PRF.scene = out;
+}
 function profFrame() { if (!PRF.on) return 0; const t = performance.now(); if (t - PRF.t0 >= PRF.win && PRF.n) { PRF.last = profSnap(); profReset(); } PRF.n++; return t; }
 function prof(on, win) {
   if (on === true) { PRF.win = Math.max(200, +win || 2000); PRF.last = null; profReset(); PRF.on = true; return { on: true, win: PRF.win }; }
   const s = PRF.last || (PRF.n ? profSnap() : null);
   if (on === false) PRF.on = false;
   return s;
+}
+const DEV_LOOPS = ['poses', 'behaviours', 'cubes', 'sounds', 'clips', 'ghosts', 'fades', 'cuts', 'groups', 'screens', 'edit', 'emitters', 'trails'];
+const DEV_DEF = { looks: true, tags: true, lines: true, instanced: true, pick: true, walk: 'all', freeze: false, models: 1, flat: false, panel: true, labels: true, marks: false, split: true, nothing: false };
+const DEV = Object.assign({ on: false, raw: null, n: 0, why: '', loops: {} }, DEV_DEF);
+DEV_LOOPS.forEach(k => { DEV.loops[k] = true; });
+function devAllowed() {
+  try { return !!((HOST.dev && HOST.dev.on && HOST.dev.on()) || (HOST.bench && HOST.bench.on && HOST.bench.on())); } catch (e) { return false; }
+}
+function devRead() {
+  let raw = null;
+  try { raw = window.__studioDev || null; } catch (e) { raw = null; }
+  if (raw === DEV.raw && (!raw || ++DEV.n % 120)) return DEV.on;
+  DEV.raw = raw; DEV.n = 0;
+  Object.assign(DEV, DEV_DEF); DEV_LOOPS.forEach(k => { DEV.loops[k] = true; });
+  DEV.on = false; DEV.why = '';
+  if (!raw || typeof raw !== 'object') return false;
+  if (!devAllowed()) { DEV.why = 'neither developer mode nor the bench is on'; return false; }
+  const bad = [];
+  for (const k of Object.keys(raw)) {
+    const v = raw[k];
+    if (k === 'loops') {
+      if (!v || typeof v !== 'object') { bad.push(k); continue; }
+      for (const l of Object.keys(v)) { if (DEV_LOOPS.includes(l) && typeof v[l] === 'boolean') DEV.loops[l] = v[l]; else bad.push('loops.' + l); }
+    } else if (k === 'walk') { if (v === 'all' || v === 'frame' || v === 'none') DEV.walk = v; else bad.push(k); }
+    else if (k === 'models') { if (Number.isInteger(v) && v >= 1 && v <= 1000) DEV.models = v; else bad.push(k); }
+    else if (k in DEV_DEF && typeof DEV_DEF[k] === 'boolean') { if (typeof v === 'boolean') DEV[k] = v; else bad.push(k); }
+    else bad.push(k);
+  }
+  DEV.why = bad.length ? 'ignored: ' + bad.join(', ') : '';
+  DEV.on = true;
+  return true;
+}
+function devState() {
+  const out = { on: DEV.on, why: DEV.why }, loops = {};
+  for (const k of Object.keys(DEV_DEF)) if (DEV[k] !== DEV_DEF[k]) out[k] = DEV[k];
+  for (const k of DEV_LOOPS) if (!DEV.loops[k]) loops[k] = false;
+  if (Object.keys(loops).length) out.loops = loops;
+  if (FLAT.g) out.flatMeshes = FLAT.n;
+  return out;
+}
+const FLAT = { g: null, n: 0, rev: -1 };
+const _flI = new THREE.Matrix4();
+function devFlat(on) {
+  if (!on) { if (FLAT.g) { GL.world.remove(FLAT.g); FLAT.g = null; FLAT.n = 0; FLAT.rev = -1; } return; }
+  if (FLAT.g && FLAT.rev === STU.rev) return;
+  devFlat(false);
+  const g = FLAT.g = new THREE.Group();
+  g.matrixAutoUpdate = false; g.name = 'dev flat';
+  GL.world.updateMatrixWorld(true);
+  _flI.copy(GL.world.matrixWorld).invert();
+  for (const it of STU.items.values()) {
+    if (it.kind !== 'o' || !it.model || !it.holder.visible || it.hid) continue;
+    it.model.o.visible = true;
+    let skin = false;
+    it.model.o.traverse(m => { if (m.isSkinnedMesh) skin = true; });
+    if (skin) { it.flatSkip = true; continue; }
+    it.flatSkip = false;
+    it.model.o.traverseVisible(m => {
+      if (!m.isMesh || m.userData.ghost || m.material.visible === false) return;
+      const c = m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, m.material, m.count) : new THREE.Mesh(m.geometry, m.material);
+      if (m.isInstancedMesh) { c.instanceMatrix = m.instanceMatrix; c.instanceColor = m.instanceColor; }
+      c.matrixAutoUpdate = false; c.matrix.multiplyMatrices(_flI, m.matrixWorld);
+      c.renderOrder = m.renderOrder; c.frustumCulled = m.frustumCulled; c.layers.mask = m.layers.mask;
+      c.onBeforeRender = m.onBeforeRender; c.onAfterRender = m.onAfterRender;
+      g.add(c); FLAT.n++;
+    });
+  }
+  GL.world.add(g);
+  g.updateMatrixWorld(true);
+  FLAT.rev = STU.rev;
 }
 const SET_ORDER = ['stage'];
 function buildScene(canvas) {
@@ -3647,12 +3743,25 @@ function wkMoved(o) {
   c[10] = e[0]; c[11] = e[1]; c[12] = e[2]; c[13] = e[4]; c[14] = e[5]; c[15] = e[6]; c[16] = e[8]; c[17] = e[9]; c[18] = e[10]; c[19] = e[12]; c[20] = e[13]; c[21] = e[14];
   return true;
 }
-function walkItems(force) { walkNode(this, force, true); }
+function walkItems(force) { if (DEV.freeze) { if (this.__frz) return; this.__frz = true; } else this.__frz = false; walkNode(this, force, true); }
 function walkTop(force) { walkNode(this, force, true); }
+function wkMark(o, moved, force) {
+  if (!o.matrixWorldNeedsUpdate || force || moved || !o.matrixAutoUpdate || DEV.marks) return;
+  o.matrixWorldNeedsUpdate = false;
+  if (PRF.on) PRF.k.drop++;
+}
+function wkWhy(o, moved) {
+  const u = o.userData, it = u && u.id && typeof STU !== 'undefined' ? STU.items.get(u.id) : null;
+  const k = (moved ? 'moved: ' : 'marked: ') + (o === GL.scene ? 'scene' : o === GL.rig ? 'rig' : o === GL.world ? 'scene frame' : o === GL.items ? 'items' : it ? it.kind + ' ' + String((it.rec && it.rec.name) || it.id).slice(0, 24) : (o.name || o.type));
+  PRF.why[k] = (PRF.why[k] || 0) + 1;
+}
 function walkNode(o, force, top) {
   if (PRF.on) PRF.k.walk++;
-  if (wkMoved(o)) { if (PRF.on) PRF.k.comp++; } else if (PRF.on) PRF.k.still++;
+  const mv = wkMoved(o);
+  if (mv) { if (PRF.on) PRF.k.comp++; } else if (PRF.on) PRF.k.still++;
+  wkMark(o, mv, force);
   if (o.__wHid && o.visible) { o.__wHid = false; force = true; }
+  if (PRF.on && !force && o.matrixWorldNeedsUpdate) wkWhy(o, mv);
   if (o.matrixWorldNeedsUpdate || force) {
     if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
     o.matrixWorldNeedsUpdate = false; force = true;
@@ -3665,7 +3774,10 @@ function walkNode(o, force, top) {
 function walkRig(force) {
   const o = this;
   if (PRF.on) PRF.k.walk++;
-  if (wkMoved(o) && PRF.on) PRF.k.comp++;
+  const mv = wkMoved(o);
+  if (mv && PRF.on) PRF.k.comp++;
+  wkMark(o, mv, force);
+  if (PRF.on && !force && o.matrixWorldNeedsUpdate) wkWhy(o, mv);
   if (o.matrixWorldNeedsUpdate || force) {
     if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
     o.matrixWorldNeedsUpdate = false; force = true;
@@ -3675,7 +3787,9 @@ function walkRig(force) {
 }
 function walkScene(force) {
   const o = this;
-  wkMoved(o);
+  const mv = wkMoved(o);
+  wkMark(o, mv, force);
+  if (PRF.on && !force && o.matrixWorldNeedsUpdate) wkWhy(o, mv);
   if (o.matrixWorldNeedsUpdate || force) { o.matrixWorld.copy(o.matrix); o.matrixWorldNeedsUpdate = false; force = true; }
   const ch = o.children;
   for (let i = 0; i < ch.length; i++) { const c = ch[i]; c.updateMatrixWorld(c === GL.rig ? force : true); }
@@ -8300,15 +8414,18 @@ function itemsStep(dt, now) {
   awayArm(); if (AWAY.freed) awayStep();
   paintTick(editing);
   q = pA('items: away, paint', q);
-  triggerStep(now);
+  if (DEV.loops.cubes) triggerStep(now);
   q = pA('items: trigger cubes (who is inside)', q);
   loopStep();
   recStep();
   streamStep();
   restScan();
   q = pA('items: loops, recording, streams, rest', q);
+  const L0 = DEV.loops, mk = DEV.models;
+  let mi = 0;
   for (const it of STU.items.values()) {
     if (it.kind === 'g' || it.kind === 'q') continue;
+    if (!L0.fades) { if (L0.poses) poseStep(it, now, clockS); continue; }
     if (it.gl && !it.carry && !(it.kind === 's' && it.rec.on) && it.kind !== 'x') {
       const k = smooth((now - it.gl.t0) / 250);
       poseOf(it);
@@ -8318,7 +8435,7 @@ function itemsStep(dt, now) {
       if (k >= 1) it.gl = null;
     }
     const p0 = pT();
-    poseStep(it, now, clockS);
+    if (L0.poses) poseStep(it, now, clockS);
     if (PRF.on) pp += performance.now() - p0;
     if (it.kind === 'd') { const vis = it.shown || (editing && heldHere(it)); it.hid = editing && !vis; it.a = vis ? 1 : 0; }
     else if (editing && (it.kind === 'o' || it.kind === 'p' || it.kind === 'v')) { it.hid = !it.shown && !heldHere(it); it.a = it.hid ? 0 : 1; }
@@ -8335,8 +8452,10 @@ function itemsStep(dt, now) {
         setObjAlpha(it, editing ? 1 : it.a);
         it.model.o.visible = !it.hid; it.hidBox.visible = it.hid;
         it.holder.visible = it.hid || it.a > 0.002;
+        if (mk > 1 && mi++ % mk) it.holder.visible = false;
+        else if (DEV.flat && FLAT.g && !it.flatSkip && !it.hid) it.model.o.visible = false;
         const p1 = pT();
-        if (it.holder.visible && !it.hid && !pupStep(it, now, dt)) animStep(it, now, clockS, dt);
+        if (L0.clips && it.holder.visible && !it.hid && !pupStep(it, now, dt)) animStep(it, now, clockS, dt);
         if (PRF.on) pg += performance.now() - p1;
         if (it.mirG) it.mirG.g.visible = !!it.mir && !it.hid;
       } else it.holder.visible = it.hidBox.visible = false;
@@ -8363,19 +8482,19 @@ function itemsStep(dt, now) {
   warmUpStep();
   texStep();
   q = pA('items: warm-up, textures', q);
-  cutsStep(editing, now);
+  if (L0.cuts) cutsStep(editing, now);
   q = pA('items: cut-outs', q);
-  for (const it of STU.items.values()) if (it.kind === 's') soundStep(it, editing, now);
+  if (L0.sounds) for (const it of STU.items.values()) if (it.kind === 's') soundStep(it, editing, now);
   q = pA('items: sounds (places, speakers)', q);
-  groupsStep(editing);
+  if (L0.groups) groupsStep(editing);
   q = pA('items: groups', q);
-  screensStep(editing, now, dt);
+  if (L0.screens) screensStep(editing, now, dt);
   q = pA('items: screens', q);
-  editStep(editing);
+  if (L0.edit) editStep(editing);
   q = pA('items: edit looks (outlines, links, ticks)', q);
-  ghostStep(editing, now);
+  if (L0.ghosts) ghostStep(editing, now);
   q = pA('items: ghosts', q);
-  emitStep(now);
+  if (L0.emitters) emitStep(now);
   pA('items: emitters (sound)', q);
 }
 const _sdp = new THREE.Vector3();
@@ -22200,8 +22319,8 @@ function xrPoint(c, dt) {
     dist = h.distance;
   } else if (!XR.stories && APP.mode === 'explore') {
     if (XR.pickStale && editOn()) { XR.pickStale = false; GL.world.updateMatrixWorld(true); }
-    const ih = editOn() ? rayPick(XR.raycaster, { inside: true }) : visitPick(XR.raycaster);
-    const bh = screenRay(XR.raycaster, performance.now());
+    const ih = !DEV.pick ? null : editOn() ? rayPick(XR.raycaster, { inside: true }) : visitPick(XR.raycaster);
+    const bh = DEV.pick ? screenRay(XR.raycaster, performance.now()) : null;
     if (bh && (!ih || bh.dist <= ih.dist + 0.02)) { hit = { kind: 'bar', id: bh.id, key: bh.key, frac: bh.frac, point: bh.point }; dist = bh.dist; }
     else if (ih) { hit = { kind: 'item', id: ih.id, corner: ih.corner, point: ih.point, ray: ih.ray, inside: !!ih.inside }; dist = ih.dist; }
     else {
@@ -22269,7 +22388,7 @@ function xrBegin(frame, dt) {
   let moved = false;
   for (const c of XR.ctrls) moved = stickMove(c, dt) || moved;
   if (moved) xrPlace();
-  if (moved || XR.pickStale || !xrStill(GL.rig) || !xrStill(GL.world)) { GL.rig.updateMatrixWorld(true); pC('rig: whole walks (xrBegin)'); }
+  if (DEV.walk !== 'none' && (moved || XR.pickStale || !xrStill(GL.rig) || !xrStill(GL.world))) { GL.rig.updateMatrixWorld(true); pC('rig: whole walks (xrBegin)'); }
   else GL.rig.updateWorldMatrix(true, false);
   XR.pickStale = false;
   _xinv.copy(GL.world.matrixWorld).invert();
@@ -22314,21 +22433,21 @@ function xrUpdate(S) {
   XR.signL.copy(GL.world.quaternion).invert();
   GL.rig.worldToLocal(XR.signH.copy(XR.head));
   const story = APP.mode === 'story';
-  for (const L of ST.labels) {
+  if (DEV.labels) for (const L of ST.labels) {
     if (story) placeLabelXR(L, fadeVal(storyT(APP.t), L.tIn, L.tOut, 0.5) * (S[L.set + '_a'] > 0.5 ? 1 : 0), S);
     else hideLabelXR(L);
   }
-  for (const L of LBL.sets) placeLabelXR(L, setLabelAlpha(L, S), S);
-  for (const L of LBL.extra) {
+  if (DEV.labels) for (const L of LBL.sets) placeLabelXR(L, setLabelAlpha(L, S), S);
+  if (DEV.labels) for (const L of LBL.extra) {
     if (!story && L.txt) placeLabelXR(L, L.show, S);
     else hideLabelXR(L);
   }
   let q = pA('xr: panels shown, scene labels placed', q0);
-  xrTip(S);
+  if (DEV.labels) xrTip(S);
   q = pA('xr: labels and tip', q);
   const now = performance.now();
   XR.landN = 0;
-  for (const P of XR.panels) panelTick(P, now);
+  if (DEV.panel) for (const P of XR.panels) panelTick(P, now);
   pA('xr: panels (signature, paint, upload)', q);
 }
 function xrMsg(text) {
@@ -23342,6 +23461,8 @@ function frame(now, xrFrame) {
   let q = pf0;
   const dt = lastNow ? Math.min(0.1, Math.max(0, (now - lastNow) / 1000)) : 0;
   lastNow = now;
+  if (devRead() && DEV.nothing) { renderSplit(); if (PRF.on) { pA('frame (all)', pf0); profCensus(); } window.__frames = (window.__frames || 0) + 1; return; }
+  devFlat(DEV.flat);
   if (PV.jobs.length) pvJobs();
   const xr = XR.on && GL.renderer.xr.isPresenting;
   if (xr) { xrBegin(xrFrame, dt); q = pT(); }
@@ -23378,13 +23499,13 @@ function frame(now, xrFrame) {
   q = pA('story or explore step, camera, light', q);
   updateSets(S, tSet, dt);
   q = pA('sets (the stage)', q);
-  GL.world.updateMatrixWorld(false);
+  if (DEV.walk === 'all') GL.world.updateMatrixWorld(false);
   q = pA('scene walk (frame)', q);
-  behaveStep(dt, performance.now());
+  if (DEV.loops.behaviours) behaveStep(dt, performance.now());
   q = pA('behaviours', q);
   itemsStep(dt, performance.now());
   q = pT();
-  trailStep();
+  if (DEV.loops.trails) trailStep();
   q = pA('trails', q);
   cpkStep();
   gogStep(dt);
@@ -23393,7 +23514,7 @@ function frame(now, xrFrame) {
   exStep();
   if (!STU.framed && APP.mode === 'explore' && !xr && STU.listing === 'ok' && [...STU.items.values()].every(it => it.kind !== 'o' || it.model || (it.E && it.E.state === 'failed'))) { STU.framed = true; if (STU.items.size && X.view === 'orbit') frameScene(true); }
   q = pA('picker, goggles, settings, lane view, examples', q);
-  updateExtraLabels();
+  if (DEV.labels) updateExtraLabels();
   q = pA('hover and selection labels (words)', q);
   paneStep(performance.now());
   q = pA('panes (signature, page panes)', q);
@@ -23401,8 +23522,8 @@ function frame(now, xrFrame) {
   q = pT();
   PSIG.on = false;
   if (VW.open && !xr) vwDraw(dt);
-  else { if (VW.open) vwClose(); GL.renderer.render(GL.scene, GL.camera); }
-  if (PRF.on) { q = pA('render (three.js: walk, cull, draw calls)', q); pMove('render (three.js: walk, cull, draw calls)', 'render: looks batched (fill)', PRF.fill); PRF.fill = 0; const I = GL.renderer.info.render; pC('draw calls', I.calls); pC('triangles', I.triangles); pC('line segments', I.lines); }
+  else { if (VW.open) vwClose(); q = renderSplit(q); }
+  if (PRF.on) { profCensus(); const I = GL.renderer.info.render; pC('draw calls', I.calls); pC('triangles', I.triangles); pC('line segments', I.lines); }
   if (!xr && !VW.open) {
     if (APP.mode === 'story') placeLabels(LBL.storyAll, L => (L.kind === 'story' ? fadeVal(ts, L.tIn, L.tOut, 0.5) * (S[L.set + '_a'] > 0.5 ? 1 : 0) : setLabelAlpha(L, S)));
     else placeLabels(LBL.exploreAll(), L => (L.kind === 'set' ? setLabelAlpha(L, S) : L.txt ? L.show : 0));
@@ -23410,6 +23531,19 @@ function frame(now, xrFrame) {
   }
   window.__frames = (window.__frames || 0) + 1;
   if (PRF.on) pA('frame (all)', pf0);
+}
+function renderSplit(q) {
+  if (!PRF.on) { GL.renderer.render(GL.scene, GL.camera); return 0; }
+  if (q === undefined) q = pT();
+  if (DEV.split && GL.scene.autoUpdate) {
+    GL.scene.updateMatrixWorld();
+    q = pA('render: three.js matrix walk', q);
+    GL.scene.autoUpdate = false;
+    try { GL.renderer.render(GL.scene, GL.camera); } finally { GL.scene.autoUpdate = true; }
+  } else GL.renderer.render(GL.scene, GL.camera);
+  q = pA('render (three.js: project, sort, draw)', q);
+  pMove('render (three.js: project, sort, draw)', 'render: looks batched (fill)', PRF.fill); PRF.fill = 0;
+  return q;
 }
 function applyTheme() {
   if (!GL.renderer) return;
@@ -23561,6 +23695,7 @@ const STUDIO = {
     undo: () => { undo(); return UNDO.length; },
     calm: () => { unlater(draftT); draftT = 0; return true; },
     prof: (on, win) => prof(on, win),
+    dev: () => devState(),
   },
   goggles: () => gogState(),
   live: () => ({ items: [...STU.items.values()].filter(isLive).map(it => it.id), claimer: LIVE.id, node: !!LIVE.node, pos: LIVE.lv ? [LIVE.lv.p.positionX ? LIVE.lv.p.positionX.value : 0, LIVE.lv.p.positionY ? LIVE.lv.p.positionY.value : 0, LIVE.lv.p.positionZ ? LIVE.lv.p.positionZ.value : 0] : null, gain: LIVE.lv ? LIVE.lv.gt : 0 }),

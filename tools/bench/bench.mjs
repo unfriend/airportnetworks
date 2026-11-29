@@ -53,7 +53,10 @@ function statusMd(s) {
   const L = [];
   // (v238: the release this page runs, and what the site serves when that differs: the page has not reloaded into it yet;
   // the helper beside it, or one that has not read the page's id yet, asking as adb, when this is the only headset)
-  const rel = R => (R.release && R.served && R.served !== R.release ? `${R.release} (the site serves ${R.served}: not reloaded yet)` : R.release);
+  // (v244: a page that reports the served shell's id says it runs that shell when the ids match: the site's release then,
+  // though the shell's own number is older, version.json's shell being the last release that changed it)
+  const rel = R => (R.servedShell && R.shell && R.servedShell === R.shell.id && R.served ? R.served
+    : R.release && R.served && R.served !== R.release ? `${R.release} (the site serves ${R.served}: not reloaded yet)` : R.release);
   const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, ago(h.ago), h.phase, h.why, h.xr || 'page', R.story, R.mode, rel(R), R.battery, h.job, h.adb ? ago(h.adb.ago) + (h.adb.as === 'adb' ? ' (as adb)' : '') : '-']; });
   L.push(rows.length ? table(['headset', 'seen', 'phase', 'why', 'session', 'story', 'mode', 'release', 'battery', 'job', 'adb helper'], rows) : 'No headset seen in the last ten minutes.');
   if (s.adb && s.adb.length) L.push('', 'The adb helper: ' + s.adb.map(a => (a.hs === 'adb' ? 'asking as adb (it has not read the page\'s id)' : 'beside ' + a.hs) + ', ' + ago(a.ago) + ' ago').join('; ') + '.');

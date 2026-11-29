@@ -958,15 +958,18 @@ function itemsStep(dt, now) {
   awayArm(); if (AWAY.freed) awayStep();   // (the away timer begun once; a model freed while away loaded again on the first frame back)
   paintTick(editing);   // (paint mode's frame: the stroke's new vertices sent, the build's slice begun; e6r_paint.js)
   q = pA('items: away, paint', q);
-  triggerStep(now);
+  if (DEV.loops.cubes) triggerStep(now);   // (v244: each loop of the frame's may be switched off, window.__studioDev: e2_scene.js)
   q = pA('items: trigger cubes (who is inside)', q);
   loopStep();   // (loops on the beat: a count-in, a recording begun and ended on the room's downbeats; e6w_loops.js)
   recStep();   // (a recording under way here: its samples, its end; e6f_path.js)
   streamStep();   // (Range from its movement, watching: e6v_stream.js)
   restScan();   // (what rests at its placed pose this frame: held here, or Pause; e6e_motion.js)
   q = pA('items: loops, recording, streams, rest', q);
+  const L0 = DEV.loops, mk = DEV.models;
+  let mi = 0;
   for (const it of STU.items.values()) {
     if (it.kind === 'g' || it.kind === 'q') continue;   // (groups once their members have their places: groupsStep; a sequence has nothing to draw)
+    if (!L0.fades) { if (L0.poses) poseStep(it, now, clockS); continue; }   // (the switch fades: false, the looks as they stand)
     // a record from the room: it glides there (0.25 s), unless carried here (a sound that follows a model: soundStep; a
     // cut-out, in the frame of the object it cuts: cutStep)
     if (it.gl && !it.carry && !(it.kind === 's' && it.rec.on) && it.kind !== 'x') {
@@ -978,7 +981,7 @@ function itemsStep(dt, now) {
       if (k >= 1) it.gl = null;
     }
     const p0 = pT();
-    poseStep(it, now, clockS);   // (its placed pose this frame's: drawn as its motion says, or at rest; e6e_motion.js)
+    if (L0.poses) poseStep(it, now, clockS);   // (its placed pose this frame's: drawn as its motion says, or at rest; e6e_motion.js)
     if (PRF.on) pp += performance.now() - p0;
     if (it.kind === 'd') { const vis = it.shown || (editing && heldHere(it)); it.hid = editing && !vis; it.a = vis ? 1 : 0; }   // (a painting snaps, as a hidden model does: e6r_paint.js)
     else if (editing && (it.kind === 'o' || it.kind === 'p' || it.kind === 'v')) { it.hid = !it.shown && !heldHere(it); it.a = it.hid ? 0 : 1; }
@@ -995,9 +998,11 @@ function itemsStep(dt, now) {
         setObjAlpha(it, editing ? 1 : it.a);
         it.model.o.visible = !it.hid; it.hidBox.visible = it.hid;
         it.holder.visible = it.hid || it.a > 0.002;
+        if (mk > 1 && mi++ % mk) it.holder.visible = false;   // (the switch models: k, only every k-th model shown)
+        else if (DEV.flat && FLAT.g && !it.flatSkip && !it.hid) it.model.o.visible = false;   // (the switch flat: drawn as FLAT's copies)
         // (hidden for you, its animation holds where it is, as when not editing)
         const p1 = pT();
-        if (it.holder.visible && !it.hid && !pupStep(it, now, dt)) animStep(it, now, clockS, dt);   // (worn with trackers: its bones solved instead, e6l_puppet.js)
+        if (L0.clips && it.holder.visible && !it.hid && !pupStep(it, now, dt)) animStep(it, now, clockS, dt);   // (worn with trackers: its bones solved instead, e6l_puppet.js)
         if (PRF.on) pg += performance.now() - p1;
         if (it.mirG) it.mirG.g.visible = !!it.mir && !it.hid;   // (a mirror's pucks, e6l_puppet.js: gone with it)
       } else it.holder.visible = it.hidBox.visible = false;   // (no model: the grey box says it; an outline from the one dropped would linger)
@@ -1027,19 +1032,19 @@ function itemsStep(dt, now) {
   // the cut-outs, once every object has its place this frame (each in its object's frame; what it cuts handed to the
   // object's materials: e6b_cuts.js), then the sounds, once every object's animation has stepped: a sound that follows a
   // model goes where its bone is now
-  cutsStep(editing, now);
+  if (L0.cuts) cutsStep(editing, now);
   q = pA('items: cut-outs', q);
-  for (const it of STU.items.values()) if (it.kind === 's') soundStep(it, editing, now);
+  if (L0.sounds) for (const it of STU.items.values()) if (it.kind === 's') soundStep(it, editing, now);
   q = pA('items: sounds (places, speakers)', q);
-  groupsStep(editing);
+  if (L0.groups) groupsStep(editing);
   q = pA('items: groups', q);
-  screensStep(editing, now, dt);   // (the screens' pictures, sounds and bars, once every item has its place: e6q_screens.js)
+  if (L0.screens) screensStep(editing, now, dt);   // (the screens' pictures, sounds and bars, once every item has its place: e6q_screens.js)
   q = pA('items: screens', q);
-  editStep(editing);
+  if (L0.edit) editStep(editing);
   q = pA('items: edit looks (outlines, links, ticks)', q);
-  ghostStep(editing, now);   // (the ghosts at the placed poses, the page's arrows on them; e6h_ghost.js)
+  if (L0.ghosts) ghostStep(editing, now);   // (the ghosts at the placed poses, the page's arrows on them; e6h_ghost.js)
   q = pA('items: ghosts', q);
-  emitStep(now);
+  if (L0.emitters) emitStep(now);
   pA('items: emitters (sound)', q);
 }
 // a sound: where it follows (gliding there from where it was when the room moved it), heard as far as it and what it

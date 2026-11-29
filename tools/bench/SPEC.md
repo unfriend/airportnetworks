@@ -398,6 +398,9 @@ Node 22, no packages; `NOTES_RELAY` (default the test place) and `NOTES_TOKEN` a
   its `limit` and the minute past it (4.3), not 600 s. `--view` takes `fixed`, `near`, `inside` or `asis`. `status`
   shows a helper that asks as `adb` beside the headset when one headset is listed (*(as adb)*), and the page's release
   with what the site serves when they differ (*networks-v234 (the site serves networks-v236: not reloaded yet)*).
+  (v244) The page's report carries `servedShell`, the site's `version.json` shell id: when it is the shell the page runs,
+  the release shown is the site's own name (`version.json`'s `version`), as that shell's number is the last release that
+  changed the shell (a page on networks-v243 whose shell last changed at v241 was shown as not reloaded).
 
 Exits: 0 done, 1 a job failed or a usage error, 2 the relay refused (401, 404 *this relay has no bench*, a script on a
 relay without `--bench-scripts`), 3 no
@@ -1046,3 +1049,13 @@ and its long frames):
 
 The profile's own cost while on is a `performance.now()` a section (about 40 a frame), so its stretch's frame times are
 a little worse than without it: compare sections with each other, and frame times with a stretch measured without it.
+
+**The frame's switches (v244).** `window.__studioDev` (`docs/agents/studio.md`, "Frame time while editing": every switch
+and value) takes one suspect out of the studio's frame while developer mode or the bench is on; a script step sets it
+before a measured stretch and `null` after the last (the page keeps it until then, and a reload drops it):
+
+```js
+window.__studioDev = args.dev || null;
+await api.wait(1000);
+return api.peek('STUDIO.bench.dev()');
+```

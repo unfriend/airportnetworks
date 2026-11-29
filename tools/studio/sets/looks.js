@@ -191,9 +191,18 @@ const LOOKS = (function () {
   const BY = new Map(), BYK = [];
   function fill(renderer, scene, camera) {
     if (scene !== BT.scene) return;
+    // (v244: the switches looks, tags, lines and instanced, window.__studioDev: e2_scene.js; each kind off is neither
+    // gathered, worked out nor drawn, its batch hidden; back on, all of it is written and sent afresh)
+    if (!DEV.looks || !DEV.tags) { if (BT.tagMesh) { BT.tagMesh.mesh.visible = false; BT.tagMesh.sent = false; } }
+    if (!DEV.looks || !DEV.lines) for (const B of BT.lines.values()) { B.mesh.visible = false; B.rec = null; }
+    if (!DEV.looks || !DEV.instanced) for (const I of BT.inst.values()) { I.mesh.visible = false; I.mesh.count = 0; }
+    if (!DEV.looks) return;
     const t0 = PRF.on ? performance.now() : 0;
     TAGS.length = 0; LINES.length = 0; MESHES.length = 0; walked = 0;
     gather(scene);
+    if (!DEV.tags) TAGS.length = 0;
+    if (!DEV.lines) LINES.length = 0;
+    if (!DEV.instanced) MESHES.length = 0;
     BT.stats.tags = TAGS.length; BT.stats.lines = LINES.length; BT.stats.meshes = MESHES.length; BT.stats.walked = walked; BT.stats.draws = 0;
     // the tags: drawn back to front (over everything, so the nearest on top), each its picture's place
     const M = tagMesh(TAGS.length), g = M.mesh.geometry, iP = g.attributes.iPos.array, iS = g.attributes.iSize.array, iU = g.attributes.iUV.array;

@@ -861,9 +861,9 @@ function xrPoint(c, dt) {
     // (nothing else found, and the controller inside an object's unseen box: that object, as you stand in a room scan)
     // (the scene's matrices as xrBegin made them; again only when the other hand's press or carry moved something since)
     if (XR.pickStale && editOn()) { XR.pickStale = false; GL.world.updateMatrixWorld(true); }
-    const ih = editOn() ? rayPick(XR.raycaster, { inside: true }) : visitPick(XR.raycaster);   // (without editing: only what anyone may move, v140)
+    const ih = !DEV.pick ? null : editOn() ? rayPick(XR.raycaster, { inside: true }) : visitPick(XR.raycaster);   // (without editing: only what anyone may move, v140; the switch pick: false, none)
     // a screen's bar (e6q_screens.js): pressed, never selected; a ray on a screen or its bar lights the bar for 3 s
-    const bh = screenRay(XR.raycaster, performance.now());
+    const bh = DEV.pick ? screenRay(XR.raycaster, performance.now()) : null;
     if (bh && (!ih || bh.dist <= ih.dist + 0.02)) { hit = { kind: 'bar', id: bh.id, key: bh.key, frac: bh.frac, point: bh.point }; dist = bh.dist; }
     else if (ih) { hit = { kind: 'item', id: ih.id, corner: ih.corner, point: ih.point, ray: ih.ray, inside: !!ih.inside }; dist = ih.dist; }
     else {
@@ -950,7 +950,7 @@ function xrBegin(frame, dt) {
   // (v235) the whole rig walked only when it or the scene stands elsewhere than at the last render (a recentre, an
   // anchor, the sticks, xrPlace) or a press or carry changed the scene (pickStale): else the render's own walk left
   // every matrix current (a scene of some 2,000 nodes cost 0.7 ms a walk), and only the rig's own is made again
-  if (moved || XR.pickStale || !xrStill(GL.rig) || !xrStill(GL.world)) { GL.rig.updateMatrixWorld(true); pC('rig: whole walks (xrBegin)'); }
+  if (DEV.walk !== 'none' && (moved || XR.pickStale || !xrStill(GL.rig) || !xrStill(GL.world))) { GL.rig.updateMatrixWorld(true); pC('rig: whole walks (xrBegin)'); }   // (the switch walk: 'none' leaves it to the render's walk, e2_scene.js)
   else GL.rig.updateWorldMatrix(true, false);
   XR.pickStale = false;   // (the scene's matrices current for the controllers' picks: rayPick makes none of its own)
   _xinv.copy(GL.world.matrixWorld).invert();
@@ -1006,21 +1006,21 @@ function xrUpdate(S) {
   XR.signL.copy(GL.world.quaternion).invert();
   GL.rig.worldToLocal(XR.signH.copy(XR.head));
   const story = APP.mode === 'story';
-  for (const L of ST.labels) {
+  if (DEV.labels) for (const L of ST.labels) {
     if (story) placeLabelXR(L, fadeVal(storyT(APP.t), L.tIn, L.tOut, 0.5) * (S[L.set + '_a'] > 0.5 ? 1 : 0), S);
     else hideLabelXR(L);
   }
-  for (const L of LBL.sets) placeLabelXR(L, setLabelAlpha(L, S), S);
-  for (const L of LBL.extra) {
+  if (DEV.labels) for (const L of LBL.sets) placeLabelXR(L, setLabelAlpha(L, S), S);
+  if (DEV.labels) for (const L of LBL.extra) {
     if (!story && L.txt) placeLabelXR(L, L.show, S);
     else hideLabelXR(L);
   }
   let q = pA('xr: panels shown, scene labels placed', q0);
-  xrTip(S);
+  if (DEV.labels) xrTip(S);
   q = pA('xr: labels and tip', q);
   const now = performance.now();
   XR.landN = 0;   // (the Stories screen's cards drawn for the first time this frame: panelTick)
-  for (const P of XR.panels) panelTick(P, now);
+  if (DEV.panel) for (const P of XR.panels) panelTick(P, now);   // (the switch panel: false, none of it)
   pA('xr: panels (signature, paint, upload)', q);
 }
 

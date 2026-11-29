@@ -12,9 +12,9 @@
 - 282: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (6.5 KB)
 - 349: Other tools (5.6 KB)
 - 376: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 385: Known red results on this machine (8.2 KB)
-- 420: Traps for a test writer (4.7 KB)
-- 468: Useful URL hashes and the console (4.8 KB)
+- 385: Known red results on this machine (8.8 KB)
+- 421: Traps for a test writer (4.7 KB)
+- 469: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -390,6 +390,7 @@ written down in the repository: the first person to chase one writes it here and
 
 | Where | What is red | What is known |
 | --- | --- | --- |
+| `tools/bench/test.mjs --only studio`: *studio-edit (shortened) ... did not change while held*, then move, undo, panel and the measured table | red in most runs on 29 November 2026, at v243 (HEAD, a timing probe added) as at v244 | the machine's: software WebGL stalls 3.8 to 4 s in single renders (programs compiled) about when the job's `edit move` begins; the pretend hand's button events are timed by the frame's clock, one a frame, so after such a stall the grip goes down and up in consecutive frames and the hand never moved (its circle is over by then). Green when the stall falls elsewhere |
 | smoke, `anchored placement: no word while the saved place is being looked for` | no longer (row K, 27 November 2026) | the test's: its `N.wait` of 60 ms ran out during the first frames of a story just started under `--only`, so the status said *not found* before it was read. Now 2 s, and frames until *not found* (up to 10 s) instead of one sleep of 100 ms: it proves the status says *Finding* while the place is looked for and *not found* once the wait has passed |
 | collab `--walk` (`walkRound`): the `headAt` crash | fixed (row K, 27 November 2026) | the test's: the room-on-this-device block walked to the flock's station, and Arrange all never places Experiments, so `headAt(undefined)` threw. It walks to a station the room has |
 | collab main run, pretend-headset part: *headset: unused, the menu closes by itself; a ray resting on it keeps it open ...* (`idleHeld`) | flaky under load, row K's `--quick` | the test's: the ray counts as use only in a frame that finds its rest under 250 ms old (`shared.js` `hovOf`), and with `menuIdle(600)` one or two long software frames closed the menu. Since the review round the hold is 3.2 s against an idle time of 1.5 s; not yet run green at load |

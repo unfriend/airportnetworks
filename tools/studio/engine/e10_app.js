@@ -180,6 +180,9 @@ function frame(now, xrFrame) {
   let q = pf0;
   const dt = lastNow ? Math.min(0.1, Math.max(0, (now - lastNow) / 1000)) : 0;
   lastNow = now;
+  // (v244: the frame's switches, window.__studioDev, developer mode and the bench only: e2_scene.js. nothing: only the render)
+  if (devRead() && DEV.nothing) { renderSplit(); if (PRF.on) { pA('frame (all)', pf0); profCensus(); } window.__frames = (window.__frames || 0) + 1; return; }
+  devFlat(DEV.flat);
   if (PV.jobs.length) pvJobs();   // (a model's picture asked for in a headset session: drawn here, inside its frame; e7e_pics.js)
   const xr = XR.on && GL.renderer.xr.isPresenting;
   if (xr) { xrBegin(xrFrame, dt); q = pT(); }   // (its own sections: xr: ...)
@@ -219,13 +222,13 @@ function frame(now, xrFrame) {
   q = pA('sets (the stage)', q);
   // (v243: not forced: only what moved since the last walk is placed again, walkNode, e2_scene.js; a node set by hand says so
   // with matrixWorldNeedsUpdate. The Quest's profile had this walk, forced, at 0.4 to 0.6 ms a frame)
-  GL.world.updateMatrixWorld(false);
+  if (DEV.walk === 'all') GL.world.updateMatrixWorld(false);
   q = pA('scene walk (frame)', q);
-  behaveStep(dt, performance.now());   // (behaviours: who each reacts to, what this device drives; e6g_behave.js)
+  if (DEV.loops.behaviours) behaveStep(dt, performance.now());   // (behaviours: who each reacts to, what this device drives; e6g_behave.js)
   q = pA('behaviours', q);
   itemsStep(dt, performance.now());   // (its own sections: items: ...)
   q = pT();
-  trailStep();   // (the items' and hands' trails, from where they are drawn this frame: e6x_trails.js)
+  if (DEV.loops.trails) trailStep();   // (the items' and hands' trails, from where they are drawn this frame: e6x_trails.js)
   q = pA('trails', q);
   cpkStep();   // (a colour picker's preview kept, its drag ended with its controller: e7h_colour.js)
   gogStep(dt);   // (the VR goggles: the shell's game loaded, taken off when they go, a page's preview; e6z_goggles.js)
@@ -234,7 +237,7 @@ function frame(now, xrFrame) {
   exStep();   // (an example open here at a circle: back to the relay, the scene the room's; the examples' scenes on the relay seen; e7g_examples.js)
   if (!STU.framed && APP.mode === 'explore' && !xr && STU.listing === 'ok' && [...STU.items.values()].every(it => it.kind !== 'o' || it.model || (it.E && it.E.state === 'failed'))) { STU.framed = true; if (STU.items.size && X.view === 'orbit') frameScene(true); }
   q = pA('picker, goggles, settings, lane view, examples', q);
-  updateExtraLabels();
+  if (DEV.labels) updateExtraLabels();
   q = pA('hover and selection labels (words)', q);
   paneStep(performance.now());
   q = pA('panes (signature, page panes)', q);
@@ -242,8 +245,8 @@ function frame(now, xrFrame) {
   q = pT();
   PSIG.on = false;   // (paneStep's signature is this frame's only: e7_explore.js)
   if (VW.open && !xr) vwDraw(dt);   // (the viewer over the whole window: its scene in place of the studio's, e7f_viewer.js)
-  else { if (VW.open) vwClose(); GL.renderer.render(GL.scene, GL.camera); }   // (a headset session: the viewer is a page's)
-  if (PRF.on) { q = pA('render (three.js: walk, cull, draw calls)', q); pMove('render (three.js: walk, cull, draw calls)', 'render: looks batched (fill)', PRF.fill); PRF.fill = 0; const I = GL.renderer.info.render; pC('draw calls', I.calls); pC('triangles', I.triangles); pC('line segments', I.lines); }
+  else { if (VW.open) vwClose(); q = renderSplit(q); }   // (a headset session: the viewer is a page's)
+  if (PRF.on) { profCensus(); const I = GL.renderer.info.render; pC('draw calls', I.calls); pC('triangles', I.triangles); pC('line segments', I.lines); }
   if (!xr && !VW.open) {
     // (no walk of the scene's matrices here: render has just made every one current, scene.autoUpdate, and nothing has
     // moved since; v223, audit row E)
@@ -253,6 +256,24 @@ function frame(now, xrFrame) {
   }
   window.__frames = (window.__frames || 0) + 1;
   if (PRF.on) pA('frame (all)', pf0);
+}
+// the render, and with the profile on (v244) in two: the scene's matrix walk made here first and timed on its own ('render:
+// three.js matrix walk'), then three.js's render with the scene's autoUpdate off for that one call ('render (three.js:
+// project, sort, draw)': the same work, as render walks the scene first thing and nothing moves between; the camera's own
+// and a headset's eyes are made inside as ever); the looks' gathering timed inside it apart (LOOKS.fill). The switch
+// split: false renders as three.js does, all of it under the second name
+function renderSplit(q) {
+  if (!PRF.on) { GL.renderer.render(GL.scene, GL.camera); return 0; }
+  if (q === undefined) q = pT();
+  if (DEV.split && GL.scene.autoUpdate) {
+    GL.scene.updateMatrixWorld();
+    q = pA('render: three.js matrix walk', q);
+    GL.scene.autoUpdate = false;
+    try { GL.renderer.render(GL.scene, GL.camera); } finally { GL.scene.autoUpdate = true; }
+  } else GL.renderer.render(GL.scene, GL.camera);
+  q = pA('render (three.js: project, sort, draw)', q);
+  pMove('render (three.js: project, sort, draw)', 'render: looks batched (fill)', PRF.fill); PRF.fill = 0;
+  return q;
 }
 function applyTheme() {
   if (!GL.renderer) return;
@@ -436,6 +457,9 @@ const STUDIO = {
     // window (ms a frame per section, counts a frame and in all), prof(false) stops it and gives the same; off, it costs a
     // test of PRF.on a section (e2_scene.js; tools/bench/SPEC.md 19)
     prof: (on, win) => prof(on, win),
+    // (v244) the frame's switches as they stand (window.__studioDev, read each frame: e2_scene.js): what differs, and why a
+    // field was ignored
+    dev: () => devState(),
   },
   goggles: () => gogState(),   // (the VR goggles here and the shell's game: e6z_goggles.js)
   live: () => ({ items: [...STU.items.values()].filter(isLive).map(it => it.id), claimer: LIVE.id, node: !!LIVE.node, pos: LIVE.lv ? [LIVE.lv.p.positionX ? LIVE.lv.p.positionX.value : 0, LIVE.lv.p.positionY ? LIVE.lv.p.positionY.value : 0, LIVE.lv.p.positionZ ? LIVE.lv.p.positionZ.value : 0] : null, gain: LIVE.lv ? LIVE.lv.gt : 0 }),   // (the room's live sound from a studio item: e6_items.js liveEmit)

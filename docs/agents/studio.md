@@ -55,33 +55,33 @@
   - 1417: The ghost, Pause and placing what moves (5.4 KB)
   - 1466: A model's timeline (4.0 KB)
   - 1504: As it moves: clip by distance (3.8 KB)
-- 1536: Editing, performance and saving (32.9 KB)
+- 1536: Editing, performance and saving (37.0 KB)
   - 1538: Nothing see-through while editing (3.1 KB)
   - 1568: Performance (4.6 KB)
   - 1610: Editing without the cost (2.7 KB)
-  - 1636: Frame time while editing (v242) (10.4 KB)
-  - 1738: Editing (5.7 KB)
-  - 1792: The panes (5.3 KB)
-  - 1841: Saving (1.1 KB)
-- 1854: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 1856: Example scenes (4.2 KB)
-  - 1894: Placement in a headset (3.0 KB)
-  - 1923: Shared rooms (0.7 KB)
-  - 1933: Trackers (0.5 KB)
-  - 1941: The Bliss XP room (example scene) (3.8 KB)
-  - 1974: The studio tour (example scene) (2.2 KB)
-  - 1997: Game screens (0.9 KB)
-  - 2008: The tracker guide (example scene) (2.9 KB)
-  - 2035: Untested on a headset (2.2 KB)
-- 2057: Live sound (v162) (0.9 KB)
-- 2068: Props on trackers and a character worn with them (6.5 KB)
-  - 2070: The trackers here (0.5 KB)
-  - 2077: Props (0.9 KB)
-  - 2088: A character worn with trackers (3.0 KB)
-  - 2117: Takes (0.6 KB)
-  - 2126: Mirror the visitor (1.5 KB)
-- 2143: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2199: From CLAUDE.md (1.9 KB)
+  - 1636: Frame time while editing (v242) (14.6 KB)
+  - 1776: Editing (5.7 KB)
+  - 1830: The panes (5.3 KB)
+  - 1879: Saving (1.1 KB)
+- 1892: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 1894: Example scenes (4.2 KB)
+  - 1932: Placement in a headset (3.0 KB)
+  - 1961: Shared rooms (0.7 KB)
+  - 1971: Trackers (0.5 KB)
+  - 1979: The Bliss XP room (example scene) (3.8 KB)
+  - 2012: The studio tour (example scene) (2.2 KB)
+  - 2035: Game screens (0.9 KB)
+  - 2046: The tracker guide (example scene) (2.9 KB)
+  - 2073: Untested on a headset (2.2 KB)
+- 2095: Live sound (v162) (0.9 KB)
+- 2106: Props on trackers and a character worn with them (6.5 KB)
+  - 2108: The trackers here (0.5 KB)
+  - 2115: Props (0.9 KB)
+  - 2126: A character worn with trackers (3.0 KB)
+  - 2155: Takes (0.6 KB)
+  - 2164: Mirror the visitor (1.5 KB)
+- 2181: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2237: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1735,6 +1735,43 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   every raycaster, the tests' too, to see it), and merging a static model's meshes (tint, cube textures, cut-outs and fades
   are per material and per mesh). An anchored rig that the headset moves by a little every frame still makes every world
   matrix under it again (only the composes are saved then).
+- **v243 on the Quest** (bliss-xp, AR 120 Hz, fixed view) changed nothing measurable: edit idle 10.39 ms, js 5.68 (v242
+  10.31, 5.47); viewing 8.62, 3.81. Composing had fallen from 647 to 31 matrices a frame, yet 1,090 world matrices were made
+  a frame idle (2,108 carrying), and three instanced kinds sent 105 instances every idle frame.
+- **Why every world matrix was made again** (found in v244, fixed): three.js's `updateWorldMatrix` composes each node it
+  passes and marks it (`updateMatrix` sets `matrixWorldNeedsUpdate`) without clearing the mark, although it makes the
+  world matrix there and then. xrBegin (`GL.rig.updateWorldMatrix`) and xrUpdate (`GL.world.updateWorldMatrix`) so marked
+  the scene, the rig and the scene's frame every headset frame, and the editing's selected outline (`editStep`) a
+  selected object's chain; the next walk took the mark for a move and made every world matrix under it again. Now
+  (`wkMark`, `e2_scene.js`) a mark on a node that composes itself whose numbers, parent and matrix are as they were is
+  dropped (its world matrix is current: a change above it is found where it happened and forces all under it); a mark on
+  a node set by hand is kept. Counted: `items: stale marks dropped`; the profile's `why` names, a frame, the nodes that
+  began a remaking and why (`moved:` or `marked:`).
+- **The 105 instances a frame**: `looks: instances sent` counts the stretch from the first instance that changed to the
+  last, not the instances that changed, so two speakers moving (the first and the last of their kind: bliss-xp's first
+  and second-last sounds follow `tbbar1`, which has a wall behaviour, and every other object on it follows it) send all
+  35 of each kind (if the instances keep the layout's order). A likely source, not settled from the code: whether
+  `tbbar1` (and so its followers) moves by a hair every frame on the Quest is for the profile's `why` there (`moved: o Taskbar ...` each frame says so) and the switch `loops:
+  { behaviours: false }`.
+- **The frame's switches** (v244, `window.__studioDev`, read at each frame's start by `devRead`, `e2_scene.js`; only while
+  developer mode or the bench is on; view only, never in `state()`, saved or sent; `STUDIO.bench.dev()` says what stands
+  and which fields were ignored). Each takes one suspect out of the frame, for the headset's own js figure to price:
+  `looks: false` (the batched editing looks neither gathered nor drawn), `tags: false`, `lines: false`, `instanced:
+  false`; `loops: { poses, behaviours, cubes, sounds, clips, ghosts, fades, cuts, groups, screens, edit, emitters,
+  trails: false }` (that step skipped; `fades: false` skips the whole looks and fades loop but the poses); `pick: false`
+  (no ray tests of items or screens' bars); `walk: 'frame'` (frame()'s scene walk skipped) or `'none'` (xrBegin's rig
+  walk too; the render's own stays); `freeze: true` (the items' root walked once, then never); `models: k` (only every
+  k-th model shown); `flat: true` (each model drawn as copies of its meshes, sharing geometry and material, in one flat
+  holder under the scene's frame at their places when it came on; a model with a skinned mesh stays itself); `panel:
+  false` (the headset panels neither signed, painted nor sent); `labels: false` (the scene's labels and the tip);
+  `marks: true` (v243's walks: the stale marks above honoured); `split: false` (the profile's render not split);
+  `nothing: true` (the frame only renders). A switch off leaves what it holds as it stands; the next frame without it
+  takes up from there.
+- **The profile's render, split** (v244, `renderSplit`, `e10_app.js`; profile on only): the scene's matrix walk made first
+  and timed alone (`render: three.js matrix walk`), then `renderer.render` with the scene's `autoUpdate` off for that call
+  (`render (three.js: project, sort, draw)`; the same work, as render walks the scene first and nothing moves between; the
+  camera and the eyes are made inside as ever). Once a window, `scene` in the result: the nodes by kind, shown or hidden;
+  the render list (opaque, transparent: after culling); programs, textures, geometries; the shown materials by type.
 
 ### Editing
 

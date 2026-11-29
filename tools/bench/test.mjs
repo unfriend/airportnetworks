@@ -243,6 +243,30 @@ async function studioSection() {
   ok(JSON.stringify(k0) === JSON.stringify(k1), 'nothing stored on the device by the job (no draft, Edit\'s switch, last scene)' + (JSON.stringify(k0) === JSON.stringify(k1) ? '' : ': ' + JSON.stringify(k1.filter(k => !k0.includes(k)))));
   ok(after.dry === false && after.st.edit === false && !after.st.sel && !after.st.held.some(Boolean), 'after the job: no dry run, editing off and nothing selected or held, as before (' + JSON.stringify({ dry: after.dry, edit: after.st.edit, sel: after.st.sel }) + ')');
   console.log(md.split('\n').filter(l => /^\| \d+ (edit|measure)/.test(l)).join('\n'));
+  // (v244) the studio's frame switches (window.__studioDev, developer mode and the bench only) and the profile's split render
+  const peek = e => S.p.evaluate(x => HOST.cur.peek(x), e);
+  const setDev = async d => { const f0 = await S.p.evaluate(x => { window.__studioDev = x; return window.__frames || 0; }, d); await S.p.waitForFunction(f => (window.__frames || 0) > f + 3, f0, { timeout: 30000, polling: 100 }); return peek('STUDIO.bench.dev()'); };
+  let dv = await setDev({ looks: false, loops: { poses: false, sounds: false, nope: false }, walk: 'none', models: 3, bogus: 1 });
+  ok(dv && dv.on && dv.looks === false && dv.walk === 'none' && dv.models === 3 && dv.loops && dv.loops.poses === false && dv.loops.sounds === false && /bogus/.test(dv.why) && /loops\.nope/.test(dv.why), 'the switches are read, checked field by field, an unknown one ignored and named (' + JSON.stringify(dv) + ')');
+  dv = await setDev({ flat: true, freeze: true });
+  ok(dv && dv.flat === true && dv.freeze === true && dv.flatMeshes > 0, 'flat: the models drawn as copies of their meshes in one holder (' + JSON.stringify(dv) + ')');
+  dv = await setDev({ nothing: true });
+  ok(dv && dv.nothing === true, 'nothing: the frame only renders, and frames go on (' + JSON.stringify(dv) + ')');
+  await setDev({ marks: false });
+  await peek('STUDIO.bench.prof(true, 400)');
+  await sleep(1500);
+  const pr = await peek('STUDIO.bench.prof(false)');
+  ok(pr && pr.ms && 'render: three.js matrix walk' in pr.ms && 'render (three.js: project, sort, draw)' in pr.ms && pr.scene && pr.scene.nodes && pr.scene.nodes.Mesh && pr.scene.list && pr.per && 'items: stale marks dropped' in pr.per && pr.why,
+    'the profile splits the render (matrix walk apart) and counts the scene (' + JSON.stringify(pr && { walk: pr.ms['render: three.js matrix walk'], draw: pr.ms['render (three.js: project, sort, draw)'], list: pr.scene && pr.scene.list, made: pr.per['items: world matrices made'], dropped: pr.per['items: stale marks dropped'], why: pr.why }) + ')');
+  dv = await setDev(null);
+  const back = await peek('STUDIO.bench.dev()');
+  ok(back && back.on === false && Object.keys(back).length === 2, 'no switches: the studio as ever (' + JSON.stringify(back) + ')');
+  // (v244) the release a page runs: the site's own name when it serves the shell this page runs (compared by its id), though
+  // version.json's shell number is that of the last release that changed the shell (the page says hello again a minute on)
+  await S.ctx.route('**/version.json*', async route => { const res = await route.fetch(); const b = await res.json(); b.version = 'networks-v998'; await route.fulfill({ response: res, json: b }); });
+  let srow = '';
+  for (let i = 0; i < 80 && !/networks-v998/.test(srow); i++) { await sleep(1000); srow = (bench(['status']).out.split('\n').find(l => l.includes(hs)) || ''); }
+  ok(/\| networks-v998 \|/.test(srow) && !/not reloaded/.test(srow), 'status names the site\'s release when the page runs the shell it serves (' + srow.trim() + ')');
   await S.ctx.close();
 }
 

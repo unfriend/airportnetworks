@@ -430,13 +430,17 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const P = HOST.perfRun && HOST.perfRun.rec, I = P ? G(() => P.info(), {}) : {}, x = HOST.xr || {};
     const S = Object.assign({}, I.settings || {});
     for (const [k, fn] of [['labels', () => x.labels()], ['cards', () => x.cards()], ['free', () => x.free()], ['subs', () => !!x.mine('subs')], ['walk', () => x.walk()], ['sharp', () => x.sharp()], ['occlSmooth', () => HOST.occlusion.smooth()]]) { const v = G(fn, undefined); if (v !== undefined) S[k] = v; }
-    let served = '';
-    try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) served = String((await r.json()).version || ''); } catch (e) { /* offline */ }
+    // (v244: the release is named by the site's version.json when it serves the shell this page runs, compared by the shell's
+    // id: version.json's shell is the last release that changed the shell, so a page on networks-v243 whose shell last
+    // changed at v241 was shown as networks-v241, "not reloaded yet". servedShell lets bench.mjs say which is which)
+    let served = '', servedShell = '';
+    try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) { const v = await r.json(); served = String(v.version || '').slice(0, 40); servedShell = v.shell && typeof v.shell.id === 'string' ? v.shell.id.slice(0, 40) : ''; } } catch (e) { /* offline */ }
+    const sid = G(() => HOST.shell.id, ''), same = !!(served && servedShell && sid && servedShell === sid);
     const pk = {};
     for (const m of G(() => HOST.packages.all(), [])) if (m && m.key) pk[m.key] = m.fp;
     const errs = B.errs; B.errs = 0;
     return Object.assign({
-      release: G(() => 'networks-v' + HOST.shell.n, ''), served, shell: G(() => ({ n: HOST.shell.n, id: HOST.shell.id }), null), packages: pk, loaded: Object.assign({}, HOST.fp || {}),
+      release: same ? served : G(() => 'networks-v' + HOST.shell.n, ''), served, servedShell, shell: G(() => ({ n: HOST.shell.n, id: HOST.shell.id }), null), packages: pk, loaded: Object.assign({}, HOST.fp || {}),
       device: I.device || '', model: I.model || '', browser: I.browser || '', ua: navigator.userAgent.slice(0, 200), xr: xrNow(),
       visibility: G(() => (HOST.session ? HOST.session.visibilityState : document.visibilityState), ''), hz: I.hz == null ? null : I.hz, hzList: I.hzList || '', eyeW: I.eyeW == null ? null : I.eyeW, eyeH: I.eyeH == null ? null : I.eyeH,
       fbScale: I.fbScale == null ? null : I.fbScale, fov: I.fov == null ? null : I.fov, battery: await battery(), settings: S,
