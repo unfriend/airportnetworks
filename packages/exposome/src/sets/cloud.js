@@ -91,17 +91,28 @@ SETS.cloud = function (K) {
     for (let j = 0, o = 0; j < m; j++) if (take[j]) { out[o++] = L[2 * j]; out[o++] = L[2 * j + 1]; }
     return out;
   })();
+  // (v239) the order they are drawn in: the pair set's own first, then the others so that any first share of them is an
+  // even sample (a golden-ratio sequence over the list): from the story's distance in, only a share is drawn (links'
+  // onBeforeRender below, sets/near.js); LK itself keeps the list's order (the neighbours' lists, strongest first)
+  const LKD = (() => {
+    const m = LK.length / 2, p1 = X.label.indexOf(PAIR_NAMES[0]), p2 = X.label.indexOf(PAIR_NAMES[1]);
+    const key = new Float32Array(m), ord = new Uint32Array(m), out = new Uint16Array(2 * m);
+    for (let j = 0; j < m; j++) { const a = LK[2 * j], b = LK[2 * j + 1]; key[j] = (a === p1 && b === p2) || (a === p2 && b === p1) ? -1 : (j * 0.6180339887) % 1; ord[j] = j; }
+    ord.sort((x, y) => key[x] - key[y] || x - y);
+    for (let o = 0; o < m; o++) { out[2 * o] = LK[2 * ord[o]]; out[2 * o + 1] = LK[2 * ord[o] + 1]; }
+    return out;
+  })();
   // the threads: the same buffers, two indices a thread
   const lg = new THREE.BufferGeometry();
   for (const nm of ['position', 'aShelf', 'aNet', 'aSplit', 'aI', 'aFam', 'aKc', 'aF']) lg.setAttribute(nm, g.attributes[nm]);
-  lg.setIndex(new THREE.BufferAttribute(LK, 1));
+  lg.setIndex(new THREE.BufferAttribute(LKD, 1));
   lg.boundingSphere = BS;
 
   // ---------------------------------------------------------------- shaders
   const U = {
     uShelf: { value: 0 }, uNet: { value: 1 }, uTurn: { value: 0 }, uCome: { value: 1 }, uDrift: { value: 0 }, uSplit: { value: 0 },
     uCol: { value: 0 }, uMono: { value: 0 }, uSmall: { value: 0 }, uDim: { value: 0 }, uPair: { value: 0 }, uHideClot: { value: 0 },
-    uLinks: { value: 0 }, uAlive: { value: 0 }, uNearU: { value: 0.1 }, uNearM: { value: 0 },
+    uLinks: { value: 0 }, uAlive: { value: 0 }, uNearU: { value: 0.1 }, uNearM: { value: 0 }, uKeepL: { value: 1 },
     uMonoCol: { value: new THREE.Color('#ffc890') }, uGrey: { value: new THREE.Color('#7d8796') },
   };
   const MOVE = `
@@ -195,7 +206,7 @@ void main() {
   const points = new THREE.Points(g, ptMat);
   points.renderOrder = 3; set.group.add(points);
   const lnMat = mat(COLOUR + `
-uniform float uLinks, uAlive;
+uniform float uLinks, uAlive, uKeepL;
 varying float vPh, vPr, vPa;
 // the most any fragment of any thread can get now (the fragment shader's a: lit ends, the alive pulse, the pair's
 // thread), from the uniforms alone, so both ends of a thread agree; under the discard there, no thread is rasterised
@@ -213,7 +224,7 @@ void main() {
   gl_Position = projectionMatrix * mv;
   vC = col * fx.x;
   // (lit ends: both lit, the whole thread; one, it fades along the thread: the varying does it)
-  vA = uA * fx.y * (1.0 - bit(aF, 4.0) * uHideClot) * uLinks * 0.024 * mix(0.4, 1.0, uNet) * mix(1.0, mix(0.1, 6.0, lit), uDim) * br;
+  vA = uA * fx.y * (1.0 - bit(aF, 4.0) * uHideClot) * uLinks * 0.024 * mix(0.4, 1.0, uNet) * mix(1.0, mix(0.1, 6.0, lit), uDim) * br * uKeepL;
   vPh = aI.y * 1.6; vPr = pr; vPa = uA * fx.y * uPair;
 }`, `
 uniform float uAlive, uTime;
@@ -230,6 +241,19 @@ void main() {
 }`);
   const links = new THREE.LineSegments(lg, lnMat);
   links.renderOrder = 2; set.group.add(links);
+  // (v239: from the story's distance in, a share of the threads drawn, as much brighter, so their pixels stay about what
+  // they were there; all of them while something is lit, whose threads must all show. Each eye, from the camera's
+  // matrixWorld only; the view alone decides it, so seeking is untouched. sets/near.js)
+  const nLK = LKD.length / 2, _lm = new THREE.Matrix4(), _lp = new THREE.Vector3();
+  links.onBeforeRender = (rd, sc, camera) => {
+    let k = 1;
+    if (U.uDim.value < 0.01) {
+      _lp.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(_lm.copy(set.group.matrixWorld).invert());
+      k = clamp(_lp.length() / NEAR.line, NEAR.lo, 1);
+    }
+    const nk = Math.max(1, Math.round(k * nLK));
+    lg.setDrawRange(0, 2 * nk); U.uKeepL.value = nLK / nk;
+  };
 
   // ---------------------------------------------------------------- halos: the pick and the pair (one draw)
   const hg = K.pointsGeo(3), HP = hg.attributes.position.array, HC = hg.attributes.aCol.array, HS = hg.attributes.aSize.array, HA = hg.attributes.aA.array;

@@ -28,6 +28,26 @@ SETS.cell = function (K) {
   // (built in the load's prep, a step of its own, against a stand-in set: its materials take this set's fade here)
   const CUT = CELL_PRE.cut || EXPO_CELL(K, halfSpheres(THREE), clamp, v3, set, mul, perp);
   if (CELL_PRE.cut) { for (const m of CUT.shellMats) { m.uniforms.uA = set.uA; set.mats.push(m); } set.group.add(CUT.shells); CELL_PRE.cut = null; }
+  // (v239: the cell's skin and the nucleus's are closed: seen from outside, each draws its near side only, with the alpha
+  // its two sides gave together, a(2 - a): the same look for half the pixels; from inside, both sides as before. sets/near.js)
+  const _sm = new THREE.Matrix4(), _sp = new THREE.Vector3();
+  const oneSide = (o, inside) => {
+    const m = o && o.material, FS = m && m.fragmentShader, END = 'gl_FragColor = vec4(col, a * uA * uK);';
+    if (!FS || !FS.includes(END)) return;   // (Back into the cell's skins changed: left as they are)
+    m.uniforms.uOne = { value: 0 };
+    m.fragmentShader = FS.replace('uniform float uA, uK;', 'uniform float uA, uK, uOne;').replace(END, 'float t_ = a * uA * uK; gl_FragColor = vec4(col, mix(t_, t_ * (2.0 - t_), uOne));');
+    m.needsUpdate = true;
+    o.onBeforeRender = (rd, sc, cam) => {   // (each eye: the camera's place from its matrixWorld only)
+      _sp.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(_sm.copy(o.matrixWorld).invert());
+      const out = !inside(_sp);
+      m.side = out ? THREE.FrontSide : THREE.DoubleSide; m.uniforms.uOne.value = out ? 1 : 0;
+    };
+  };
+  {
+    const C = CUT.CELL, sk = CUT.shells.children;   // (the cut's first two meshes: the cell's skin, then the nucleus's)
+    oneSide(sk[0], p => (p.x / C.pm[0]) ** 2 + (p.y / C.pm[1]) ** 2 + (p.z / C.pm[2]) ** 2 < 1.06);
+    oneSide(sk[1], p => p.length() < C.nuc.r * 1.03);
+  }
   const Q = XDATA.ppi, n = Q.N, CP = Q.cell || new Float32Array(3);
   const hsh = (a, b) => { let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; };
   const at = p => [CP[3 * p], CP[3 * p + 1], CP[3 * p + 2]];
@@ -47,13 +67,13 @@ SETS.cell = function (K) {
   }
   g.setAttribute('aHit', new THREE.BufferAttribute(hit, 1)); g.setAttribute('aIdx', new THREE.BufferAttribute(idx, 1));
   const PU = { uThr: { value: 0 }, uGene: { value: -1 }, uDots: { value: 1 }, uGlow: { value: 0 }, uTc: { value: new THREE.Vector3(...K.rgb(LOOK.thread)) } };
-  const dots = new THREE.Points(g, K.points(set, { uniforms: PU, head: 'attribute float aHit, aIdx; uniform float uThr, uGene, uDots, uGlow; uniform vec3 uTc;', vertex: `
+  const dots = new THREE.Points(g, K.points(set, { uniforms: PU, head: NEAR_GLSL + 'attribute float aHit, aIdx; uniform float uThr, uGene, uDots, uGlow; uniform vec3 uTc;', vertex: `
   float lit = smoothstep(aHit, aHit + 0.035, uThr);
   float me = 1.0 - step(0.5, abs(aIdx - uGene));
   vC = mix(vC, uTc, lit * 0.7);
   vC = mix(vC, vec3(1.0, 0.95, 0.75), me);
   vA = vA * uDots * (1.0 - lit * 0.25) + me * uGlow * uA;
-  gl_PointSize = pointPx(aSize * (1.0 + 0.3 * lit + me * 5.0 * uGlow), mv);` }));
+  gl_PointSize = nearPt(pointPx(aSize * (1.0 + 0.3 * lit + me * 5.0 * uGlow), mv), mv);` }));
   dots.renderOrder = 10;
   set.group.add(dots);
 
@@ -65,11 +85,12 @@ SETS.cell = function (K) {
   const SEG = 5, MAXT = 5000;
   const sp = K.pointsGeo(1);
   sp.attributes.aCol.array.set(K.rgb(LOOK.substance)); sp.attributes.aSize.array[0] = 0.12;
-  const spObj = new THREE.Points(sp, K.points(set)); spObj.renderOrder = 12; spObj.frustumCulled = false;
+  const spObj = new THREE.Points(sp, K.points(set, { head: NEAR_GLSL, vertex: 'gl_PointSize = nearPt(gl_PointSize, mv);' })); spObj.renderOrder = 12; spObj.frustumCulled = false;
   set.group.add(spObj);
   const tg = K.linesGeo(MAXT * SEG), TP = tg.attributes.position.array, TT = tg.attributes.aT.array, TA = tg.attributes.aA.array, TCc = tg.attributes.aCol.array;
   const TKU = { uK: { value: 1 } };
-  const thr = new THREE.LineSegments(tg, K.lines(set, { uniforms: TKU, head: 'uniform float uK;', vertex: 'vA *= uK;' })); thr.renderOrder = 11; thr.frustumCulled = false;
+  nearKeepAttr(K, tg, MAXT, SEG);   // (v239: thinned from the story's distance in, sets/near.js)
+  const thr = new THREE.LineSegments(tg, K.lines(set, { uniforms: TKU, head: NEAR_GLSL + 'uniform float uK; attribute float aKeep;', vertex: 'vA *= uK;' + nearLines(NEAR.cell) })); thr.renderOrder = 11; thr.frustumCulled = false;
   set.group.add(thr);
   tg.setDrawRange(0, 0);
   // a point on the curve from a to b at x, its bow out of the straight line set by h (0..1)
@@ -130,8 +151,9 @@ SETS.cell = function (K) {
   });
   ml.setDrawRange(0, 2 * mv);
   const mU = { uK: { value: 0 } };
-  const manyPts = new THREE.Points(mg, K.points(set, { uniforms: mU, head: 'uniform float uK;', vertex: 'vA *= uK;' }));
-  const manyLines = new THREE.LineSegments(ml, K.lines(set));
+  nearKeepAttr(K, ml, MANY * PER, 1);
+  const manyPts = new THREE.Points(mg, K.points(set, { uniforms: mU, head: NEAR_GLSL + 'uniform float uK;', vertex: 'vA *= uK; gl_PointSize = nearPt(gl_PointSize, mv);' }));
+  const manyLines = new THREE.LineSegments(ml, K.lines(set, { head: NEAR_GLSL + 'attribute float aKeep;', vertex: nearLines(NEAR.cell) }));
   for (const o of [manyPts, manyLines]) { o.frustumCulled = false; o.renderOrder = 9; set.group.add(o); }
 
   // ------------------------------------------------------------ a gene's protein and its substances (CASP3's 1,701)
@@ -162,12 +184,13 @@ SETS.cell = function (K) {
   rg.setAttribute('aHit', new THREE.BufferAttribute(rHit, 1)); rg.setAttribute('aTwo', new THREE.BufferAttribute(rTwo, 1));
   rl.setDrawRange(0, 2 * rn * RSEG);
   const RU = { uRev: { value: 0 }, uTwo: { value: 0 } };
-  const revPts = new THREE.Points(rg, K.points(set, { uniforms: RU, head: 'attribute float aHit, aTwo; uniform float uRev, uTwo;', vertex: `
+  nearKeepAttr(K, rl, Math.max(1, rn), RSEG).fill(-1, 0, 2 * 2 * RSEG);   // (the two lit at "two substances" always drawn)
+  const revPts = new THREE.Points(rg, K.points(set, { uniforms: RU, head: NEAR_GLSL + 'attribute float aHit, aTwo; uniform float uRev, uTwo;', vertex: `
   float on = smoothstep(aHit - 0.02, aHit + 0.03, uRev);
   vA *= on * (1.0 - 0.6 * uTwo * (1.0 - aTwo)) * (0.8 + 0.6 * aTwo * uTwo);
   vC = mix(vC, vec3(1.0), 0.5 * aTwo * uTwo);
-  gl_PointSize = pointPx(aSize * (1.0 + 1.6 * aTwo * uTwo), mv);` }));
-  const revLines = new THREE.LineSegments(rl, K.lines(set, { uniforms: { uDim: RU.uTwo }, head: 'uniform float uDim;', vertex: 'vA *= 1.0 - 0.5 * uDim;' }));
+  gl_PointSize = nearPt(pointPx(aSize * (1.0 + 1.6 * aTwo * uTwo), mv), mv);` }));
+  const revLines = new THREE.LineSegments(rl, K.lines(set, { uniforms: { uDim: RU.uTwo }, head: NEAR_GLSL + 'uniform float uDim; attribute float aKeep;', vertex: 'vA *= 1.0 - 0.5 * uDim;' + nearLines() }));
   for (const o of [revPts, revLines]) { o.frustumCulled = false; o.renderOrder = 9; set.group.add(o); }
 
   // ------------------------------------------------------------ labels and views
@@ -209,7 +232,7 @@ SETS.cell = function (K) {
       two0: () => revPos[0] || [0, 0, 0], two1: () => revPos[1] || [0, 0, 0],
     },
     labels: [
-      { text: () => [lab(shownSub), S0.cell_thr > 0.6 ? ` · ${fmt(XDATA.ngenes[shownSub] || 0)} genes` + (nThr > MAXT ? `, ${fmt(MAXT)} threads drawn` : '') : ''], at: 'moving', cls: 'cyn',
+      { text: () => [lab(shownSub), S0.cell_thr > 0.6 ? ` · ${fmt(XDATA.ngenes[shownSub] || 0)} genes` + (nThr > MAXT ? `, at most ${fmt(MAXT)} threads drawn` : '') : ''], at: 'moving', cls: 'cyn',
         alpha: S => clamp(S.cell_sp, 0, 1) * (1 - clamp(S.cell_rev * 3, 0, 1)) * (S.cell_sub >= 0 ? 1 : 0) },
       { text: ['A sample', ` · ${MANY} substances, ${PER} threads each at most`], at: 'many', minor: true, alpha: S => K.prog(S.cell_many, 0.5, 1) * (1 - clamp(S.cell_rev * 3, 0, 1)) },
       { text: ['Place not known', ` · ${fmt(unknown)} proteins`], at: 'outer', alpha: S => clamp(S.cell_note, 0, 1) * clamp(S.cell_dots, 0, 1), minor: true },

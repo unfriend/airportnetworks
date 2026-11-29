@@ -344,7 +344,7 @@ Disjoint files: each builder edits only its own, and commits only its own by exp
 | --- | --- |
 | `sets/cloud.js`, `sets/pair.js`, `sets/clot.js` (and any new `sets/b-*.js`); `engine/e3b_substances.js` (`trackSubstances`); `engine/e4b_substances.js` (`SCENES_B`, `XB`, `stateB`/`applyB`, `renderSubstances`, `renderGroups`, `pickWithB` ..., `actB`, `inputB`, `hashB`); `engine/e6b_substances.js` (`drawSubstancesPane`, `drawGroupsPane`) | **B** |
 | `sets/cell.js`, `sets/ppi.js`, `sets/globe.js` (and any new `sets/c-*.js`, e.g. `c-cut.mjs` for the cutter); `engine/e3c_world.js` (`trackWorld`); `engine/e4c_world.js` (`SCENES_C`, `XC`, `stateC`/`applyC`, `renderDiseases`, `renderCountries`, `pickWithC` ..., `actC`, `inputC`, `hashC`); `engine/e6c_world.js` (`drawDiseasesPane`, `drawCountriesPane`) | **C** |
-| `build.mjs`, `engine/e1_head.js`, `e2_scene.js`, `e3_story.js` (chapters, every panel and `data-say` line, `NARRATION_SYNC`, `SORT_EXAMPLES`), `e4_explore.js`, `e5_xr.js`, `e6_panels.js`, `e7_app.js`, `sets/data.js`, `sets/xdata.js`, `sets/look.js`, `src/data/*`, `test-data.mjs`, `story.json`, `README.md`, `minis.js`, this file | **A / the main conversation** (a builder that needs a change there asks in its report, or makes one small separate commit naming it; never both builders in one file) |
+| `build.mjs`, `engine/e1_head.js`, `e2_scene.js`, `e3_story.js` (chapters, every panel and `data-say` line, `NARRATION_SYNC`, `SORT_EXAMPLES`), `e4_explore.js`, `e5_xr.js`, `e6_panels.js`, `e7_app.js`, `sets/data.js`, `sets/xdata.js`, `sets/look.js`, `sets/near.js` (fill when close, v239), `src/data/*`, `test-data.mjs`, `story.json`, `README.md`, `minis.js`, this file | **A / the main conversation** (a builder that needs a change there asks in its report, or makes one small separate commit naming it; never both builders in one file) |
 | `packages/index.json` | either (the scan); on a merge conflict take either side and run `node tools/packages/scan.mjs` again |
 | `packages/exposome/main.js`, `minis.js` | built: either builder rebuilds and commits; on a conflict rebuild |
 
@@ -448,7 +448,7 @@ whole); `tools/collab.mjs` `STORIES` an entry; `NOTICE.md` the deposit's licence
 - Panels and panes take every number from the data (`XDATA.nDrawn`, `meta.ppi.drawn`, `meta.dis.zClose`,
   `meta.levels.bigMin`, `meta.cited.pubmed`, `meta.cited.eprtr`); the panels say "in this map" or "here" for the
   statistics on the substances' network and the interactome, and what is ours or a sample: "on our shelves", "our
-  arrangement", "drawn together here", "A sample", "N threads drawn", "the 22,500 strongest drawn", "by chance you would
+  arrangement", "drawn together here", "A sample", "at most N threads drawn", "the 22,500 strongest drawn", "by chance you would
   expect about 3".
 - Chapter reach ends with chapter threads' pair lit (diethylstilbestrol and zearalenone: both touch CASP3 in the data,
   `PAIR_NAMES` in `sets/pair.js`); in chapter threads each has a plain tag ("a synthetic hormone, once a medicine", "a

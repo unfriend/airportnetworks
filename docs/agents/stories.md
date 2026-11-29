@@ -22,8 +22,8 @@
 - 1058: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
 - 1128: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.2 KB)
 - 1179: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1230: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (7.8 KB)
-- 1319: From CLAUDE.md (6.4 KB)
+- 1230: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (9.7 KB)
+- 1336: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1081,7 +1081,7 @@ nine minutes and fifty seconds (`NARRATION_SYNC` provisional until the voice is 
   out), `ppi` (the interactome, in the cell then sorted, our arrangement; the four patterns, hazard flares, a disease
   drawn together, the steps, a sample of the pairs) and `globe` (the airports story's globe turned to Europe: the
   countries, their releases, Italy and endrin, the score columns). Tags say what is ours or a sample ("our arrangement",
-  "drawn together here", "A sample", "5,000 threads drawn", from the data; since v237 at most 5,000 threads in the cell, `MAXT` in
+  "drawn together here", "A sample", "at most 5,000 threads drawn", from the data; since v237 at most 5,000 threads in the cell, `MAXT` in
   `sets/cell.js`, as 7,000 put a Quest 3 over its frame budget). In the story's dive into the clotting group
   the larger and smaller groups are tagged plainly ("A larger group · 266 substances"); explore names them.
 - The app computes nothing scientific: the communities (Louvain: 125 top, 152 middle, 456 fine, renamed as the authors'
@@ -1281,6 +1281,23 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
   half its segments, `halfSpheres`), its cloud draws 22,500 of 45,000 links and its cell 5,000 threads (7,000 went over
   budget whenever explore's sway turned the cell towards you). Measure at the worst view, not the first one: the cost
   moved with the sway's yaw, 8.33 ms in most poses and 9 ms in one.
+- Fill when close (v239). The fixed view is not the worst: a head that leans in pays three times the pixels. The
+  exposome's cell in explore mode (54 draws, 51,508 line segments, 37,632 points both eyes) held 8.33 ms (GPU 84 %) from
+  1.73 m and inside it, but with the head a third of the way in (the bench's near view) ran 9.84 ms, p95 12.2, 37 missed
+  of 1,200, GPU 97 to 98 %, script 2 ms: fill. Counted headlessly (every fragment that passes depth adds one, a Quest
+  eye's 2064 x 2208 at 96 degrees), its layers per pixel went 0.61 to 2.80 from fixed to near, of which the threads 0.47
+  to 1.28; the inside view had 5.2 layers, mostly skins, and stayed at 8.33. Long thin additive lines cost far more a
+  pixel than skins: budget a scene's line pixels at its nearest view. The exposome now (`packages/exposome/src/sets/near.js`)
+  thins threads from the story's distance in (a fixed per-thread number against a share kept, the view distance over
+  `NEAR.line`, 4.2, about the fixed view, so the counts printed hold there; the cell's own threads over `NEAR.cell`, 5.5,
+  about 0.8 of them at the fixed view, labelled "at most"; at least 0.3; the kept ones as much brighter, so the light and
+  the line pixels stay what they were there;
+  the cloud's indexed threads by a draw range over an evenly sampled order, all of them while something is lit), lets
+  points grow only as the square root of how much nearer than `NEAR.pt` they are, and draws a closed skin seen from
+  outside on its near side only, with alpha a(2 - a) (the same look as two sides of a). Near view 2.80 to 1.30 layers,
+  its threads 1.28 to 0.38; fixed 0.61 to 0.49. All from the view in the shader or a draw hook reading
+  `camera.matrixWorld`: nothing in `update`, seeking untouched. Count with a script that swaps every material's output
+  for a constant added one-on-one (`onBeforeCompile` wrapping `main`, so discards stay) and reads the pixels back.
 - Before adding a transparent layer, give it a budget and say it: threads (and dots, skins) tiny or half as many must
   bring the mean to 8.33; if any cut suffices you are just over the line and the next cut is a design choice.
 

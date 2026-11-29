@@ -17,7 +17,7 @@ const here = path.dirname(fileURLToPath(import.meta.url)), pkg = path.join(here,
 const args = process.argv.slice(2), check = args.includes('--check'), ri = args.indexOf('--root');
 const fail = m => { console.log(m); process.exit(1); };
 // the sets, in the order the story uses them (sets/<name>.js; a file of helpers the sets share goes first)
-const SET_FILES = ['data', 'xdata', 'look', 'cloud', 'pair', 'clot', 'cell', 'ppi', 'globe'];
+const SET_FILES = ['data', 'xdata', 'look', 'near', 'cloud', 'pair', 'clot', 'cell', 'ppi', 'globe'];
 // (each builder's files beside the frame: B's e3b/e4b/e6b_substances, C's e3c/e4c/e6c_world; src/SPEC.md, "Who owns what")
 const ENGINE = ['e2_scene', 'e3_story', 'e3b_substances', 'e3c_world', 'e4b_substances', 'e4c_world', 'e4_explore', 'e5_xr', 'e6_panels', 'e6b_substances', 'e6c_world', 'e7_app'];
 // the app's folder: --root, or the first folder up from here that holds tools/engine/parts.mjs

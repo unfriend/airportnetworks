@@ -718,6 +718,43 @@ const LOOK = {
   thread: '#ffe08a', shared: '#ffffff', disease: '#ff6b5a', substance: '#46d9ff', protein: '#8fb3ff', none: '#8a8f99',
 };
 
+// Fill when close (v239): what keeps a Quest 3 at 120 Hz when the head comes near a scene. Its graphics chip pays for
+// every pixel a see-through layer covers, and a scene three times nearer covers about three times the pixels: the cell
+// with its threads ran at 9.8 ms a frame (37 frames missed of 1,200) with the head a third of the way in, at 8.33 from
+// the story's own distance (docs/agents/stories.md, "Frame time in a headset"). So, from the story's distance in,
+//  - threads thin out: a thread is kept while its own number (aKeep, 0..1, fixed per thread) is under the share kept,
+//    the view distance over NEAR.line or NEAR.cell (in the set's units), at least NEAR.lo; the kept ones brighten by as much, so the
+//    sum of light stays the same and the pixels drawn stay about what they were at that distance;
+//  - points grow more slowly: nearer than NEAR.pt a point grows as the square root of how much nearer it is, not in full
+//    (its pixels as the distance, not as its square);
+//  - a closed skin seen from outside draws its near side only, with the alpha its two sides gave together (sets/cell.js).
+// All of it reads only the view (modelViewMatrix): nothing per frame in script, and a seek changes nothing.
+// (line: about the bench's fixed view, so every thread is drawn from the story's own distance and the counts printed hold
+// there; cell: the cell's threads (a substance's, and the many substances' sample) from a little further, 5.5, so about
+// 0.8 of them from the story's distance, where they bundle in a few hundred layers: their labels say "at most")
+const NEAR = { line: 4.2, cell: 5.5, lo: 0.3, pt: 2.8 };
+// GLSL for a set's vertex shaders (K.points' and K.lines' head): the view's distance from the object's own origin in its
+// own units (a headset's world scale taken out), the share of threads kept there, and a point's size held from NEAR.pt in
+const NEAR_GLSL = `
+float nearD() { return length((modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz) / length(modelViewMatrix[0].xyz); }
+float nearKeep(float ref) { return clamp(nearD() / ref, ${NEAR.lo.toFixed(2)}, 1.0); }
+float nearPt(float px, vec4 mv) { return max(1.5, px * sqrt(clamp(-mv.z / (${NEAR.pt.toFixed(2)} * length(modelViewMatrix[0].xyz)), 0.0, 1.0))); }
+`;
+// the vertex code that thins a K.lines material (aKeep: the thread's own number, the same at both ends of each segment;
+// ref: the distance in the set's units from which every thread is drawn)
+const nearLines = (ref = NEAR.line) => `
+  float kp_ = nearKeep(${ref.toFixed(2)});
+  if (aKeep >= kp_) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; } else if (aKeep >= 0.0) vA /= kp_;`;
+// a geometry's aKeep: one number per thread (below 0: always drawn, as it is), every vertex of its segs segments
+// (2 * segs) alike, spread evenly in 0..1 whatever the threads' order (a golden-ratio sequence): any share kept is an even
+// sample
+function nearKeepAttr(K, geo, nThreads, segs) {
+  const a = new Float32Array(Math.max(1, nThreads * segs * 2));
+  for (let t = 0; t < nThreads; t++) { const v = (t * 0.6180339887 + 0.31) % 1; a.fill(v, 2 * segs * t, 2 * segs * (t + 1)); }
+  geo.setAttribute('aKeep', new K.THREE.BufferAttribute(a, 1));
+  return a;
+}
+
 // The substances (builder B): every substance of the network as a soft glowing point (XDATA.NN, 9,764), in one of
 // three arrangements, morphed on the graphics card: a slow cloud round you (ours: seeded, a hollow shell 0.45 to 1.45
 // round the middle, so a camera or a head at the middle stands inside it), the chemist's shelves (XDATA.shelf: one ring
@@ -811,17 +848,28 @@ SETS.cloud = function (K) {
     for (let j = 0, o = 0; j < m; j++) if (take[j]) { out[o++] = L[2 * j]; out[o++] = L[2 * j + 1]; }
     return out;
   })();
+  // (v239) the order they are drawn in: the pair set's own first, then the others so that any first share of them is an
+  // even sample (a golden-ratio sequence over the list): from the story's distance in, only a share is drawn (links'
+  // onBeforeRender below, sets/near.js); LK itself keeps the list's order (the neighbours' lists, strongest first)
+  const LKD = (() => {
+    const m = LK.length / 2, p1 = X.label.indexOf(PAIR_NAMES[0]), p2 = X.label.indexOf(PAIR_NAMES[1]);
+    const key = new Float32Array(m), ord = new Uint32Array(m), out = new Uint16Array(2 * m);
+    for (let j = 0; j < m; j++) { const a = LK[2 * j], b = LK[2 * j + 1]; key[j] = (a === p1 && b === p2) || (a === p2 && b === p1) ? -1 : (j * 0.6180339887) % 1; ord[j] = j; }
+    ord.sort((x, y) => key[x] - key[y] || x - y);
+    for (let o = 0; o < m; o++) { out[2 * o] = LK[2 * ord[o]]; out[2 * o + 1] = LK[2 * ord[o] + 1]; }
+    return out;
+  })();
   // the threads: the same buffers, two indices a thread
   const lg = new THREE.BufferGeometry();
   for (const nm of ['position', 'aShelf', 'aNet', 'aSplit', 'aI', 'aFam', 'aKc', 'aF']) lg.setAttribute(nm, g.attributes[nm]);
-  lg.setIndex(new THREE.BufferAttribute(LK, 1));
+  lg.setIndex(new THREE.BufferAttribute(LKD, 1));
   lg.boundingSphere = BS;
 
   // ---------------------------------------------------------------- shaders
   const U = {
     uShelf: { value: 0 }, uNet: { value: 1 }, uTurn: { value: 0 }, uCome: { value: 1 }, uDrift: { value: 0 }, uSplit: { value: 0 },
     uCol: { value: 0 }, uMono: { value: 0 }, uSmall: { value: 0 }, uDim: { value: 0 }, uPair: { value: 0 }, uHideClot: { value: 0 },
-    uLinks: { value: 0 }, uAlive: { value: 0 }, uNearU: { value: 0.1 }, uNearM: { value: 0 },
+    uLinks: { value: 0 }, uAlive: { value: 0 }, uNearU: { value: 0.1 }, uNearM: { value: 0 }, uKeepL: { value: 1 },
     uMonoCol: { value: new THREE.Color('#ffc890') }, uGrey: { value: new THREE.Color('#7d8796') },
   };
   const MOVE = `
@@ -915,7 +963,7 @@ void main() {
   const points = new THREE.Points(g, ptMat);
   points.renderOrder = 3; set.group.add(points);
   const lnMat = mat(COLOUR + `
-uniform float uLinks, uAlive;
+uniform float uLinks, uAlive, uKeepL;
 varying float vPh, vPr, vPa;
 // the most any fragment of any thread can get now (the fragment shader's a: lit ends, the alive pulse, the pair's
 // thread), from the uniforms alone, so both ends of a thread agree; under the discard there, no thread is rasterised
@@ -933,7 +981,7 @@ void main() {
   gl_Position = projectionMatrix * mv;
   vC = col * fx.x;
   // (lit ends: both lit, the whole thread; one, it fades along the thread: the varying does it)
-  vA = uA * fx.y * (1.0 - bit(aF, 4.0) * uHideClot) * uLinks * 0.024 * mix(0.4, 1.0, uNet) * mix(1.0, mix(0.1, 6.0, lit), uDim) * br;
+  vA = uA * fx.y * (1.0 - bit(aF, 4.0) * uHideClot) * uLinks * 0.024 * mix(0.4, 1.0, uNet) * mix(1.0, mix(0.1, 6.0, lit), uDim) * br * uKeepL;
   vPh = aI.y * 1.6; vPr = pr; vPa = uA * fx.y * uPair;
 }`, `
 uniform float uAlive, uTime;
@@ -950,6 +998,19 @@ void main() {
 }`);
   const links = new THREE.LineSegments(lg, lnMat);
   links.renderOrder = 2; set.group.add(links);
+  // (v239: from the story's distance in, a share of the threads drawn, as much brighter, so their pixels stay about what
+  // they were there; all of them while something is lit, whose threads must all show. Each eye, from the camera's
+  // matrixWorld only; the view alone decides it, so seeking is untouched. sets/near.js)
+  const nLK = LKD.length / 2, _lm = new THREE.Matrix4(), _lp = new THREE.Vector3();
+  links.onBeforeRender = (rd, sc, camera) => {
+    let k = 1;
+    if (U.uDim.value < 0.01) {
+      _lp.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(_lm.copy(set.group.matrixWorld).invert());
+      k = clamp(_lp.length() / NEAR.line, NEAR.lo, 1);
+    }
+    const nk = Math.max(1, Math.round(k * nLK));
+    lg.setDrawRange(0, 2 * nk); U.uKeepL.value = nLK / nk;
+  };
 
   // ---------------------------------------------------------------- halos: the pick and the pair (one draw)
   const hg = K.pointsGeo(3), HP = hg.attributes.position.array, HC = hg.attributes.aCol.array, HS = hg.attributes.aSize.array, HA = hg.attributes.aA.array;
@@ -1561,6 +1622,26 @@ SETS.cell = function (K) {
   // (built in the load's prep, a step of its own, against a stand-in set: its materials take this set's fade here)
   const CUT = CELL_PRE.cut || EXPO_CELL(K, halfSpheres(THREE), clamp, v3, set, mul, perp);
   if (CELL_PRE.cut) { for (const m of CUT.shellMats) { m.uniforms.uA = set.uA; set.mats.push(m); } set.group.add(CUT.shells); CELL_PRE.cut = null; }
+  // (v239: the cell's skin and the nucleus's are closed: seen from outside, each draws its near side only, with the alpha
+  // its two sides gave together, a(2 - a): the same look for half the pixels; from inside, both sides as before. sets/near.js)
+  const _sm = new THREE.Matrix4(), _sp = new THREE.Vector3();
+  const oneSide = (o, inside) => {
+    const m = o && o.material, FS = m && m.fragmentShader, END = 'gl_FragColor = vec4(col, a * uA * uK);';
+    if (!FS || !FS.includes(END)) return;   // (Back into the cell's skins changed: left as they are)
+    m.uniforms.uOne = { value: 0 };
+    m.fragmentShader = FS.replace('uniform float uA, uK;', 'uniform float uA, uK, uOne;').replace(END, 'float t_ = a * uA * uK; gl_FragColor = vec4(col, mix(t_, t_ * (2.0 - t_), uOne));');
+    m.needsUpdate = true;
+    o.onBeforeRender = (rd, sc, cam) => {   // (each eye: the camera's place from its matrixWorld only)
+      _sp.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(_sm.copy(o.matrixWorld).invert());
+      const out = !inside(_sp);
+      m.side = out ? THREE.FrontSide : THREE.DoubleSide; m.uniforms.uOne.value = out ? 1 : 0;
+    };
+  };
+  {
+    const C = CUT.CELL, sk = CUT.shells.children;   // (the cut's first two meshes: the cell's skin, then the nucleus's)
+    oneSide(sk[0], p => (p.x / C.pm[0]) ** 2 + (p.y / C.pm[1]) ** 2 + (p.z / C.pm[2]) ** 2 < 1.06);
+    oneSide(sk[1], p => p.length() < C.nuc.r * 1.03);
+  }
   const Q = XDATA.ppi, n = Q.N, CP = Q.cell || new Float32Array(3);
   const hsh = (a, b) => { let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; };
   const at = p => [CP[3 * p], CP[3 * p + 1], CP[3 * p + 2]];
@@ -1580,13 +1661,13 @@ SETS.cell = function (K) {
   }
   g.setAttribute('aHit', new THREE.BufferAttribute(hit, 1)); g.setAttribute('aIdx', new THREE.BufferAttribute(idx, 1));
   const PU = { uThr: { value: 0 }, uGene: { value: -1 }, uDots: { value: 1 }, uGlow: { value: 0 }, uTc: { value: new THREE.Vector3(...K.rgb(LOOK.thread)) } };
-  const dots = new THREE.Points(g, K.points(set, { uniforms: PU, head: 'attribute float aHit, aIdx; uniform float uThr, uGene, uDots, uGlow; uniform vec3 uTc;', vertex: `
+  const dots = new THREE.Points(g, K.points(set, { uniforms: PU, head: NEAR_GLSL + 'attribute float aHit, aIdx; uniform float uThr, uGene, uDots, uGlow; uniform vec3 uTc;', vertex: `
   float lit = smoothstep(aHit, aHit + 0.035, uThr);
   float me = 1.0 - step(0.5, abs(aIdx - uGene));
   vC = mix(vC, uTc, lit * 0.7);
   vC = mix(vC, vec3(1.0, 0.95, 0.75), me);
   vA = vA * uDots * (1.0 - lit * 0.25) + me * uGlow * uA;
-  gl_PointSize = pointPx(aSize * (1.0 + 0.3 * lit + me * 5.0 * uGlow), mv);` }));
+  gl_PointSize = nearPt(pointPx(aSize * (1.0 + 0.3 * lit + me * 5.0 * uGlow), mv), mv);` }));
   dots.renderOrder = 10;
   set.group.add(dots);
 
@@ -1598,11 +1679,12 @@ SETS.cell = function (K) {
   const SEG = 5, MAXT = 5000;
   const sp = K.pointsGeo(1);
   sp.attributes.aCol.array.set(K.rgb(LOOK.substance)); sp.attributes.aSize.array[0] = 0.12;
-  const spObj = new THREE.Points(sp, K.points(set)); spObj.renderOrder = 12; spObj.frustumCulled = false;
+  const spObj = new THREE.Points(sp, K.points(set, { head: NEAR_GLSL, vertex: 'gl_PointSize = nearPt(gl_PointSize, mv);' })); spObj.renderOrder = 12; spObj.frustumCulled = false;
   set.group.add(spObj);
   const tg = K.linesGeo(MAXT * SEG), TP = tg.attributes.position.array, TT = tg.attributes.aT.array, TA = tg.attributes.aA.array, TCc = tg.attributes.aCol.array;
   const TKU = { uK: { value: 1 } };
-  const thr = new THREE.LineSegments(tg, K.lines(set, { uniforms: TKU, head: 'uniform float uK;', vertex: 'vA *= uK;' })); thr.renderOrder = 11; thr.frustumCulled = false;
+  nearKeepAttr(K, tg, MAXT, SEG);   // (v239: thinned from the story's distance in, sets/near.js)
+  const thr = new THREE.LineSegments(tg, K.lines(set, { uniforms: TKU, head: NEAR_GLSL + 'uniform float uK; attribute float aKeep;', vertex: 'vA *= uK;' + nearLines(NEAR.cell) })); thr.renderOrder = 11; thr.frustumCulled = false;
   set.group.add(thr);
   tg.setDrawRange(0, 0);
   // a point on the curve from a to b at x, its bow out of the straight line set by h (0..1)
@@ -1663,8 +1745,9 @@ SETS.cell = function (K) {
   });
   ml.setDrawRange(0, 2 * mv);
   const mU = { uK: { value: 0 } };
-  const manyPts = new THREE.Points(mg, K.points(set, { uniforms: mU, head: 'uniform float uK;', vertex: 'vA *= uK;' }));
-  const manyLines = new THREE.LineSegments(ml, K.lines(set));
+  nearKeepAttr(K, ml, MANY * PER, 1);
+  const manyPts = new THREE.Points(mg, K.points(set, { uniforms: mU, head: NEAR_GLSL + 'uniform float uK;', vertex: 'vA *= uK; gl_PointSize = nearPt(gl_PointSize, mv);' }));
+  const manyLines = new THREE.LineSegments(ml, K.lines(set, { head: NEAR_GLSL + 'attribute float aKeep;', vertex: nearLines(NEAR.cell) }));
   for (const o of [manyPts, manyLines]) { o.frustumCulled = false; o.renderOrder = 9; set.group.add(o); }
 
   // ------------------------------------------------------------ a gene's protein and its substances (CASP3's 1,701)
@@ -1695,12 +1778,13 @@ SETS.cell = function (K) {
   rg.setAttribute('aHit', new THREE.BufferAttribute(rHit, 1)); rg.setAttribute('aTwo', new THREE.BufferAttribute(rTwo, 1));
   rl.setDrawRange(0, 2 * rn * RSEG);
   const RU = { uRev: { value: 0 }, uTwo: { value: 0 } };
-  const revPts = new THREE.Points(rg, K.points(set, { uniforms: RU, head: 'attribute float aHit, aTwo; uniform float uRev, uTwo;', vertex: `
+  nearKeepAttr(K, rl, Math.max(1, rn), RSEG).fill(-1, 0, 2 * 2 * RSEG);   // (the two lit at "two substances" always drawn)
+  const revPts = new THREE.Points(rg, K.points(set, { uniforms: RU, head: NEAR_GLSL + 'attribute float aHit, aTwo; uniform float uRev, uTwo;', vertex: `
   float on = smoothstep(aHit - 0.02, aHit + 0.03, uRev);
   vA *= on * (1.0 - 0.6 * uTwo * (1.0 - aTwo)) * (0.8 + 0.6 * aTwo * uTwo);
   vC = mix(vC, vec3(1.0), 0.5 * aTwo * uTwo);
-  gl_PointSize = pointPx(aSize * (1.0 + 1.6 * aTwo * uTwo), mv);` }));
-  const revLines = new THREE.LineSegments(rl, K.lines(set, { uniforms: { uDim: RU.uTwo }, head: 'uniform float uDim;', vertex: 'vA *= 1.0 - 0.5 * uDim;' }));
+  gl_PointSize = nearPt(pointPx(aSize * (1.0 + 1.6 * aTwo * uTwo), mv), mv);` }));
+  const revLines = new THREE.LineSegments(rl, K.lines(set, { uniforms: { uDim: RU.uTwo }, head: NEAR_GLSL + 'uniform float uDim; attribute float aKeep;', vertex: 'vA *= 1.0 - 0.5 * uDim;' + nearLines() }));
   for (const o of [revPts, revLines]) { o.frustumCulled = false; o.renderOrder = 9; set.group.add(o); }
 
   // ------------------------------------------------------------ labels and views
@@ -1742,7 +1826,7 @@ SETS.cell = function (K) {
       two0: () => revPos[0] || [0, 0, 0], two1: () => revPos[1] || [0, 0, 0],
     },
     labels: [
-      { text: () => [lab(shownSub), S0.cell_thr > 0.6 ? ` · ${fmt(XDATA.ngenes[shownSub] || 0)} genes` + (nThr > MAXT ? `, ${fmt(MAXT)} threads drawn` : '') : ''], at: 'moving', cls: 'cyn',
+      { text: () => [lab(shownSub), S0.cell_thr > 0.6 ? ` · ${fmt(XDATA.ngenes[shownSub] || 0)} genes` + (nThr > MAXT ? `, at most ${fmt(MAXT)} threads drawn` : '') : ''], at: 'moving', cls: 'cyn',
         alpha: S => clamp(S.cell_sp, 0, 1) * (1 - clamp(S.cell_rev * 3, 0, 1)) * (S.cell_sub >= 0 ? 1 : 0) },
       { text: ['A sample', ` · ${MANY} substances, ${PER} threads each at most`], at: 'many', minor: true, alpha: S => K.prog(S.cell_many, 0.5, 1) * (1 - clamp(S.cell_rev * 3, 0, 1)) },
       { text: ['Place not known', ` · ${fmt(unknown)} proteins`], at: 'outer', alpha: S => clamp(S.cell_note, 0, 1) * clamp(S.cell_dots, 0, 1), minor: true },
@@ -1912,8 +1996,9 @@ SETS.ppi = function (K) {
     if (gat) { A.aGat.array.set(gat, 3 * v); A.aGw.array[v] = 1; } else A.aGw.array[v] = 0;
   };
   const dirty = (geo, nv, isLine) => { for (const k in geo.attributes) geo.attributes[k].needsUpdate = true; geo.setDrawRange(0, nv); };
-  const ptsMat = (uni, extra) => K.points(set, { uniforms: Object.assign({ uK: { value: 1 } }, U, uni || {}), head: MIXH + (extra && extra.head || ''), vertex: MIXV + PTV + (extra && extra.vertex || '') + ' vA *= uK;' });
-  const lineMat = (uni, extra) => K.lines(set, { uniforms: Object.assign({ uK: { value: 1 } }, U, uni || {}), head: MIXH + (extra && extra.head || ''),
+  // (v239: points stop growing from NEAR.pt in, the drawn contacts thin out from the story's distance in: sets/near.js)
+  const ptsMat = (uni, extra) => K.points(set, { uniforms: Object.assign({ uK: { value: 1 } }, U, uni || {}), head: MIXH + NEAR_GLSL + (extra && extra.head || ''), vertex: MIXV + PTV + (extra && extra.vertex || '') + ' vA *= uK; gl_PointSize = nearPt(gl_PointSize, mv2);' });
+  const lineMat = (uni, extra) => K.lines(set, { uniforms: Object.assign({ uK: { value: 1 } }, U, uni || {}), head: MIXH + NEAR_GLSL + (extra && extra.head || ''),
     vertex: MIXV + ' gl_Position = projectionMatrix * modelViewMatrix * vec4(p_, 1.0);' + (extra && extra.vertex || '') + ' vA *= uK;' });
   const add = (o, order) => { o.frustumCulled = false; o.renderOrder = order; G.add(o); return o; };
 
@@ -1962,7 +2047,9 @@ SETS.ppi = function (K) {
     const a = 0.009 + 0.014 * (1 - dl(Math.max(L[2 * j], L[2 * j + 1])));
     lg.attributes.aA.array[2 * j] = a; lg.attributes.aA.array[2 * j + 1] = a;
   }
-  const links = add(new THREE.LineSegments(lg, lineMat()), 8);
+  // (from 3.8: this scene's fixed view stands about 3.9 from its middle, so all 30,000 drawn there, as the panel says)
+  nearKeepAttr(K, lg, Math.max(1, nl), 1);
+  const links = add(new THREE.LineSegments(lg, lineMat(null, { head: 'attribute float aKeep;', vertex: nearLines(3.8) })), 8);
   // (for the headset's keep clear: every protein where it stands in the cell and where it stands sorted, never drawn
   // (its material hidden) but sampled, since the drawn points move in their shaders, not in their positions)
   const cg = new THREE.BufferGeometry(), cp = new Float32Array(Math.max(3, 6 * n));
@@ -2078,13 +2165,13 @@ SETS.ppi = function (K) {
     fg.attributes.aSize.array[i] = hz >= 0 ? 0.022 + 0.05 * hz : 0.014;
   }
   const FU = { uHaz: { value: 0 }, uPairs: { value: 0 } };
-  const flares = add(new THREE.Points(fg, K.points(set, { uniforms: FU, head: 'attribute vec3 aCol2; attribute float aHz; uniform float uHaz, uPairs;', vertex: `
+  const flares = add(new THREE.Points(fg, K.points(set, { uniforms: FU, head: NEAR_GLSL + 'attribute vec3 aCol2; attribute float aHz; uniform float uHaz, uPairs;', vertex: `
   float sc = aHz >= 0.0 ? 1.0 : 0.0;
   float tw = 0.85 + 0.15 * sin(uTime * 2.3 + aSize * 900.0);
   vA = uA * max(uHaz * sc * (0.06 + 0.94 * aHz) * tw, uPairs * 0.035 * step(-1.0, aHz));
   vC = mix(aCol2, vC, uHaz);
   if (aHz < -1.0) vA = 0.0;
-  gl_PointSize = pointPx(aSize * mix(0.55, 1.0, uHaz), mv);` })), 16);
+  gl_PointSize = nearPt(pointPx(aSize * mix(0.55, 1.0, uHaz), mv), mv);` })), 16);
   // the diseases: each at the mean of its proteins' places (sorted), as a small red dot
   const nd = XDATA.dis.N, DPS = new Float32Array(3 * Math.max(1, nd)), dpg = K.pointsGeo(Math.max(1, nd)), dcol = K.rgb(LOOK.disease);
   for (let d = 0; d < nd; d++) {
@@ -2096,7 +2183,7 @@ SETS.ppi = function (K) {
     dpg.attributes.aCol.array.set(dcol, 3 * d); dpg.attributes.aSize.array[d] = 0.014;
   }
   dpg.attributes.position.array.set(DPS.subarray(0, dpg.attributes.position.array.length));
-  const disDots = add(new THREE.Points(dpg, K.points(set, { uniforms: { uK: FU.uPairs }, head: 'uniform float uK;', vertex: 'vA *= uK * 0.4;' })), 16);
+  const disDots = add(new THREE.Points(dpg, K.points(set, { uniforms: { uK: FU.uPairs }, head: NEAR_GLSL + 'uniform float uK;', vertex: 'vA *= uK * 0.4; gl_PointSize = nearPt(gl_PointSize, mv);' })), 16);
   // the pairs: a sample of the close ones (z < -5, diseases.bin) and as many pairs picked at random (tested, mostly not
   // close), each flashing in turn (a phase of its own, on story time), the close ones bright
   const PN = 2600, prg = K.linesGeo(2 * PN);
