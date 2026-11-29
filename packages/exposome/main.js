@@ -1071,7 +1071,11 @@ void main() {
   // (every point's place without the wobble, refilled only when what placeAt reads besides the time changes: in explore
   // the time is the clock, so a cache keyed on it was refilled every frame. A point within the tolerance widened by the
   // wobble's bound is placed exactly and tested as before, so the pick is the same point as with every place exact.)
-  const PK = { shelf: NaN, net: NaN, come: NaN, turn: NaN, split: NaN, p: new Float32Array(3 * n) };
+  // (v236) While those values still move (explore eases them for about 4 s after it opens or a shape changes) the cache
+  // is refilled at most every PK_MOVE ms, the pick meanwhile from places a moment old, and once more as soon as they have
+  // held still for a frame: refilled every frame, the 9,764 places cost a headset 5 to 9 ms a frame for those seconds
+  const PK = { shelf: NaN, net: NaN, come: NaN, turn: NaN, split: NaN, p: new Float32Array(3 * n), t: NaN, seen: [NaN, NaN, NaN, NaN, NaN], still: false, at: -Infinity };
+  const PK_MOVE = 400;
   const WOB = 1.3 * Math.sqrt(3) * 0.03, _f = new Float32Array(3);
   const _inv = new THREE.Matrix4(), _ray = new THREE.Ray(), _q = [0, 0, 0];
   function pick(rc) {
@@ -1079,7 +1083,14 @@ void main() {
     const ry = rc.ray || rc;
     set.group.updateMatrixWorld();
     _ray.copy(ry).applyMatrix4(_inv.copy(set.group.matrixWorld).invert());
-    if (PK.shelf !== cur.shelf || PK.net !== cur.net || PK.come !== cur.come || PK.turn !== cur.turn || PK.split !== cur.split) {
+    if (cur.t !== PK.t) {   // (a new frame: whether the values are those of the frame before)
+      const v = PK.seen;
+      PK.t = cur.t; PK.still = v[0] === cur.shelf && v[1] === cur.net && v[2] === cur.come && v[3] === cur.turn && v[4] === cur.split;
+      v[0] = cur.shelf; v[1] = cur.net; v[2] = cur.come; v[3] = cur.turn; v[4] = cur.split;
+    }
+    if ((PK.shelf !== cur.shelf || PK.net !== cur.net || PK.come !== cur.come || PK.turn !== cur.turn || PK.split !== cur.split) &&
+      (PK.still || !(performance.now() - PK.at < PK_MOVE))) {
+      PK.at = PK.still ? -Infinity : performance.now();
       PK.shelf = cur.shelf; PK.net = cur.net; PK.come = cur.come; PK.turn = cur.turn; PK.split = cur.split;
       for (let i = 0; i < n; i++) { placeAt(i, _q, true); PK.p[3 * i] = _q[0]; PK.p[3 * i + 1] = _q[1]; PK.p[3 * i + 2] = _q[2]; }
     }
@@ -4250,21 +4261,27 @@ function* xrSampler(o, set) {
 // sampling in slices of about ms milliseconds, one object after another, until every object of the sets that keep clear
 // has its sample (a part made later, such as the heart, is taken up when the headset meets it: xrClear says so)
 let _xjob = null, _xdone = false;
-function xrPrep(ms) {
-  if (_xdone && !_xjob) return;
+// (v236) load: true is the load's own step (xrLoadPrep), which passes over instanced objects (their places are set by the
+// sets' updates, so they are sampled in the frames, quickly) and returns whether any other object is still to sample
+function xrPrep(ms, load) {
+  if (_xdone && !_xjob) return false;
   const t0 = performance.now();
   try {
     while (performance.now() - t0 < ms) {
       if (!_xjob) {
         let o = null, g = null;   // (g: its set)
-        for (const k of SET_ORDER) if (GL.sets[k].keepClear && !o) GL.sets[k].group.traverse(c => { if (!o && xrDrawn(c) && !_xsm.has(xrKey(c))) { o = c; g = GL.sets[k]; } });
-        if (!o) { _xdone = true; return; }
+        for (const k of SET_ORDER) if (GL.sets[k].keepClear && !o) GL.sets[k].group.traverse(c => { if (!o && xrDrawn(c) && !(load && c.isInstancedMesh) && !_xsm.has(xrKey(c))) { o = c; g = GL.sets[k]; } });
+        if (!o) { if (!load) _xdone = true; return false; }
         _xjob = xrSampler(o, g);
       }
       if (_xjob.next().done) _xjob = null;
     }
-  } catch (err) { console.warn('headset guard: sampling stopped', err); _xdone = true; _xjob = null; }   // never every frame
+  } catch (err) { console.warn('headset guard: sampling stopped', err); _xdone = true; _xjob = null; return false; }   // never every frame
+  return true;
 }
+// (v236) the headset's sample of the sets that keep clear, as steps of the load (30 ms each, behind the loading card):
+// in the frames it took 2 ms of every frame for the first seconds, and its garbage a long collection later
+const xrLoadPrep = () => !!navigator.xr && typeof xrPrep === 'function' && SET_ORDER.some(k => GL.sets[k].keepClear) && xrPrep(30, true);
 // the largest scale up to Rmax at which nothing of the sets that keep clear comes within XR_NEAR of your head, with the
 // view's target at (gx, gy, gz) in the rig's frame and the scene turned by GL.world.quaternion (the parts where they
 // were last drawn)
@@ -5287,7 +5304,7 @@ function panelTick(P, now, force) {
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) return;
   if (!force && now - P.t < 60) return;   // (the throttle before the signature: P.sig() builds a string each call)
   const sg = P.sig(), k = sg.indexOf('\u0001'), base = (k < 0 ? sg : sg.slice(0, k)) + '|' + P.hover + '|' + XR.fontOK, s = k < 0 ? base : base + sg.slice(k);
-  if (s === P.last) return;
+  if (s === P.last) { P.t = now; return; }   // (v236: the throttle counts from this look too, or an unchanged panel built its signature every frame)
   if (P.cap && !P.nd && !force && XR.landN >= 2) return;
   P.t = now;
   const R = P.last && base === P.base && P.fb ? panelFade(P) : null;
@@ -6251,6 +6268,7 @@ function init() {
       arrLoad();   // (the story's arrangement, where it has one: tools/engine/SPEC.md)
     }],
     ['Setting up explore mode', () => { buildExplore(); bindCanvas(); }],
+    ['Sampling the scene for the headset', () => typeof xrLoadPrep === 'function' && xrLoadPrep()],   // (v236: in slices, not in the first frames)
     ['Making the headset panels', () => { audioInit(); xrSetup(); xrWarm(); LOAD.done = true; initEnd(); }]);
   if (HOST.progress) HOST.progress(0, S.length, S[0][0]);
   loadStep();
