@@ -1869,8 +1869,8 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
     pose, its target's placed and drawn poses and its behaviour stand (`behaviours: items at rest`); a ghost's distance
     (`ghostFar`) only when its drawn pose changed (`it.mXv`), no array made per item; the trigger cubes test the head only
     when it moved 3 mm since a cube's last test or the cube changed (`cubes: heads tested`), and what is shown (and heard)
-    is worked out again only when what shows and hides changed (`trgSame`: the cubes', sequences' and presses' maps,
-    the records, away, the session's kind; `cubes: shown worked out`). The fades themselves (`approach`) still run for
+    is worked out again only when what shows and hides changed (`trgSame`: the cubes', sequences' and presses' maps and
+    each source's moment, which decides between two, the records, away, the session's kind; `cubes: shown worked out`). The fades themselves (`approach`) still run for
     each item: numbers only.
   - **The render** (round four's list): the plain part was the walk above; materials, `sortObjects`, light uniforms and
     frustum culling of the models' own meshes are as they were (the batched looks were already one draw a kind,

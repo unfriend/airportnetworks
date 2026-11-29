@@ -723,9 +723,10 @@ function cubeSwitch(S, H, Tr, away) {
 // (v246) the cubes' outcome as it was: what each of the two maps holds, the records' revision, the items, away and the
 // session's kind, kept in place (no garbage a frame)
 const TRQ = { s: [], h: [], rev: -1, n: -1, away: null, sess: null, i: 0, ok: true };
-function trqPut(A, v, k) { if (A[TRQ.i] !== k || A[TRQ.i + 1] !== v) { TRQ.ok = false; A[TRQ.i] = k; A[TRQ.i + 1] = v; } TRQ.i += 2; }
+// (each entry: the item, the source that shows or hides it, and that source's moment: which of two decides, enteredLater)
+function trqPut(A, v, k) { const t = v ? v.since : undefined; if (A[TRQ.i] !== k || A[TRQ.i + 1] !== v || A[TRQ.i + 2] !== t) { TRQ.ok = false; A[TRQ.i] = k; A[TRQ.i + 1] = v; A[TRQ.i + 2] = t; } TRQ.i += 3; }
 function trgSame(S, H, away, sess) {
-  TRQ.ok = DEV.steps && TRQ.rev === STU.rev && TRQ.n === STU.items.size && TRQ.away === away && TRQ.sess === sess && TRQ.s.length === S.size * 2 && TRQ.h.length === H.size * 2;
+  TRQ.ok = DEV.steps && TRQ.rev === STU.rev && TRQ.n === STU.items.size && TRQ.away === away && TRQ.sess === sess && TRQ.s.length === S.size * 3 && TRQ.h.length === H.size * 3;
   TRQ.rev = STU.rev; TRQ.n = STU.items.size; TRQ.away = away; TRQ.sess = sess;
   TRQ.i = 0; S.forEach((v, k) => trqPut(TRQ.s, v, k)); TRQ.s.length = TRQ.i;
   TRQ.i = 0; H.forEach((v, k) => trqPut(TRQ.h, v, k)); TRQ.h.length = TRQ.i;

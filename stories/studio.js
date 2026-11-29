@@ -8466,9 +8466,9 @@ function cubeSwitch(S, H, Tr, away) {
   }
 }
 const TRQ = { s: [], h: [], rev: -1, n: -1, away: null, sess: null, i: 0, ok: true };
-function trqPut(A, v, k) { if (A[TRQ.i] !== k || A[TRQ.i + 1] !== v) { TRQ.ok = false; A[TRQ.i] = k; A[TRQ.i + 1] = v; } TRQ.i += 2; }
+function trqPut(A, v, k) { const t = v ? v.since : undefined; if (A[TRQ.i] !== k || A[TRQ.i + 1] !== v || A[TRQ.i + 2] !== t) { TRQ.ok = false; A[TRQ.i] = k; A[TRQ.i + 1] = v; A[TRQ.i + 2] = t; } TRQ.i += 3; }
 function trgSame(S, H, away, sess) {
-  TRQ.ok = DEV.steps && TRQ.rev === STU.rev && TRQ.n === STU.items.size && TRQ.away === away && TRQ.sess === sess && TRQ.s.length === S.size * 2 && TRQ.h.length === H.size * 2;
+  TRQ.ok = DEV.steps && TRQ.rev === STU.rev && TRQ.n === STU.items.size && TRQ.away === away && TRQ.sess === sess && TRQ.s.length === S.size * 3 && TRQ.h.length === H.size * 3;
   TRQ.rev = STU.rev; TRQ.n = STU.items.size; TRQ.away = away; TRQ.sess = sess;
   TRQ.i = 0; S.forEach((v, k) => trqPut(TRQ.s, v, k)); TRQ.s.length = TRQ.i;
   TRQ.i = 0; H.forEach((v, k) => trqPut(TRQ.h, v, k)); TRQ.h.length = TRQ.i;
@@ -23992,7 +23992,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'd020ba59a2f72151';
+const STUDIO_BUILD = '1f2a516208aa9b48';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
