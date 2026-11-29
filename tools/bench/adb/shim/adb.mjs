@@ -2,7 +2,12 @@
 // A stand-in for adb, for tools/bench/adb/test.mjs only: no headset, no Android. It answers the commands the helper
 // sends, as a Quest 3 answers them as far as known, and writes each command line to $SHIM_DIR/adb.log.
 //   SHIM_DIR       folder for adb.log (required)
-//   SHIM_DEVICES   one (default) | none | two | unauth | other
+//   SHIM_DEVICES   one (default) | none | two | unauth | other | wifi (no cable: only what adb connect reached)
+//   SHIM_WIFI      the headset's Wi-Fi address (default 192.168.1.23); none: on no Wi-Fi
+//   SHIM_WIFI_AUTH unauth: the headset over Wi-Fi has not allowed this computer
+//   SHIM_BATTERY   charging (default: 87 %, AC) | low (15 %, on USB power, discharging)
+// Wireless state: $SHIM_DIR/shim-state.json (the shim's own: tcpip port, connected addresses) and $SHIM_DIR/net.json
+// (the test's only: { down: the headset off the network, restart: it restarted, so wireless adb is off; battery: {...} })
 //   SHIM_DEVTOOLS  the local Chromium's remote-debugging port (stands in for Quest Browser's DevTools socket)
 //   SHIM_LOG_SEC   how many seconds `logcat` streams before it ends (default 120)
 //   SHIM_SKEW_MS   the headset's clock less the computer's, in ms (default 0): logcat's times are the headset's
@@ -13,10 +18,23 @@ const argv = process.argv.slice(2);
 const dir = process.env.SHIM_DIR || '';
 if (dir) { try { fs.appendFileSync(path.join(dir, 'adb.log'), JSON.stringify(argv) + '\n'); } catch {} }
 let a = argv.slice();
+const target = a[0] === '-s' ? a[1] : '';
 if (a[0] === '-s') a = a.slice(2);
 const out = (s) => process.stdout.write(s);
 const say = (s, code = 0) => { out(s); process.exitCode = code; };
 const SERIAL = '2G0YC1ZF8B0123';
+const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
+const STATE = dir ? path.join(dir, 'shim-state.json') : '', NETF = dir ? path.join(dir, 'net.json') : '';
+const st = Object.assign({ tcpip: 0, connected: [] }, rd(STATE, {}));
+const net = () => rd(NETF, {});
+const save = () => { if (STATE) fs.writeFileSync(STATE, JSON.stringify(st)); };
+const MODE = process.env.SHIM_DEVICES || 'one';
+const WIFI = process.env.SHIM_WIFI || '192.168.1.23';
+const USB = MODE === 'one' ? [SERIAL] : MODE === 'two' ? [SERIAL, '2G0YC1ZF8B9999'] : MODE === 'other' ? ['emulator-5554'] : [];
+const isAddr = (x) => /^[\d.]+:\d+$/.test(x || '');
+// an address adb connect reached: device, or offline when the headset left the network or restarted, or unauthorized
+const netState = (addr) => { if (!st.connected.includes(addr)) return null; const n = net(); return n.down || n.restart ? 'offline' : process.env.SHIM_WIFI_AUTH === 'unauth' ? 'unauthorized' : 'device'; };
+const stateOf = (x) => (isAddr(x) ? netState(x) : USB.includes(x) ? 'device' : MODE === 'unauth' && x === SERIAL ? 'unauthorized' : null);
 const DEVTOOLS = +process.env.SHIM_DEVTOOLS || 0;
 
 async function navigate(url) {
@@ -49,14 +67,53 @@ const line = (t, body, tag = 'VrApi') => (t / 1000).toFixed(3).padStart(15, ' ')
 
 async function main() {
   const c = a.join(' ');
+  if (target && a[0] !== 'devices') {
+    const x = stateOf(target);
+    if (x !== 'device') { process.stderr.write(x ? 'error: device ' + x + '\n' : "error: device '" + target + "' not found\n"); process.exitCode = 1; return; }
+  }
+  if (a[0] === 'get-state') return say('device\n');
+  if (a[0] === 'connect') {
+    const addr = String(a[1] || ''), [ip, port] = addr.split(':'), n = net();
+    if (WIFI === 'none' || ip !== WIFI || n.down) return say("failed to connect to '" + addr + "': No route to host\n", 1);
+    if (n.restart || st.tcpip !== +port) return say("failed to connect to '" + addr + "': Connection refused\n", 1);
+    if (st.connected.includes(addr)) return say('already connected to ' + addr + '\n');
+    st.connected.push(addr); save();
+    return say('connected to ' + addr + '\n');
+  }
+  if (a[0] === 'disconnect') {
+    const addr = a[1];
+    if (addr && !st.connected.includes(addr)) return say("error: no such device '" + addr + "'\n", 1);
+    st.connected = addr ? st.connected.filter((x) => x !== addr) : []; save();
+    return say('disconnected ' + (addr || 'everything') + '\n');
+  }
+  if (a[0] === 'tcpip') {
+    if (!target || isAddr(target)) return say('error: tcpip needs the device on the cable here\n', 1);
+    st.tcpip = +a[1]; save();
+    return say('restarting in TCP mode port: ' + a[1] + '\n');
+  }
+  if (a[0] === 'usb') {
+    st.tcpip = 0; st.connected = st.connected.filter((x) => x !== target); save();
+    return say('restarting in USB mode\n');
+  }
+  if (c === 'shell getprop ro.serialno') return say((target && !isAddr(target) ? target : SERIAL) + '\n');
+  if (c === 'shell ip -f inet addr show wlan0') {
+    return say('35: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc mq state UP group default qlen 3000\n' +
+      (WIFI === 'none' ? '' : '    inet ' + WIFI + '/24 brd 192.168.1.255 scope global wlan0\n       valid_lft forever preferred_lft forever\n'));
+  }
+  if (c === 'shell ip route') return say(WIFI === 'none' ? '' : '192.168.1.0/24 dev wlan0 proto kernel scope link src ' + WIFI + '\n');
+  if (c === 'shell getprop dhcp.wlan0.ipaddress') return say('\n');
   if (a[0] === 'devices') {
-    const m = process.env.SHIM_DEVICES || 'one';
+    const m = MODE;
     let s = 'List of devices attached\n';
     const q = (sr, st) => sr + '\t' + st + ' usb:1-1 product:eureka model:Quest_3 device:eureka transport_id:3\n';
     if (m === 'one') s += q(SERIAL, 'device');
     if (m === 'two') s += q(SERIAL, 'device') + q('2G0YC1ZF8B9999', 'device');
     if (m === 'unauth') s += SERIAL + '\tunauthorized usb:1-1 transport_id:3\n';
     if (m === 'other') s += 'emulator-5554\tdevice product:sdk_gphone64 model:sdk_gphone64_x86_64 device:emu64x transport_id:1\n';
+    for (const addr of st.connected) {
+      const x = netState(addr);
+      s += x === 'device' ? q(addr, 'device').replace('usb:1-1 ', '').replace('transport_id:3', 'transport_id:7') : addr + '\t' + x + ' transport_id:7\n';
+    }
     return say(s + '\n');
   }
   if (c === 'shell cat /proc/net/unix') {
@@ -79,7 +136,11 @@ async function main() {
   if (a[0] === 'shell' && a[1] === 'am' && a[2] === 'broadcast') return say('Broadcasting: Intent { act=' + a[4] + ' flg=0x400000 }\nBroadcast completed: result=0\n');
   if (a[0] === 'shell' && a[1] === 'am' && a[2] === 'startservice') return say('Error: Not found; no service started.\n');
   if (a[0] === 'shell' && a[1] === 'ls') { process.stderr.write('ls: ' + a[a.length - 1] + ': No such file or directory\n'); process.exitCode = 1; return; }
-  if (a[0] === 'shell' && a[1] === 'dumpsys' && a[2] === 'battery') return say('Current Battery Service state:\n  AC powered: false\n  USB powered: true\n  level: 87\n');
+  if (a[0] === 'shell' && a[1] === 'dumpsys' && a[2] === 'battery') {
+    const b = Object.assign(process.env.SHIM_BATTERY === 'low' ? { level: 15, status: 3, ac: false, usb: true, temp: 352 } : { level: 87, status: 2, ac: true, usb: false, temp: 312 }, net().battery || {});
+    return say('Current Battery Service state:\n  AC powered: ' + b.ac + '\n  USB powered: ' + b.usb + '\n  Wireless powered: false\n  Max charging current: 3000000\n' +
+      '  status: ' + b.status + '\n  health: 2\n  present: true\n  level: ' + b.level + '\n  scale: 100\n  voltage: 4120\n  temperature: ' + b.temp + '\n  technology: Li-ion\n');
+  }
   if (a[0] === 'exec-out' && a[1] === 'screencap') {
     // a 1x1 PNG
     process.stdout.write(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
@@ -104,6 +165,7 @@ async function main() {
         if (n % 7 === 0) out(line(t, 'FPS=72/72', 'OtherTag'));       // another tag: not ours
         n++;
         if (t - skew - t0 > sec * 1000) { clearInterval(iv); done(); }
+        if (target && stateOf(target) !== 'device') { clearInterval(iv); process.exitCode = 1; done(); }
       }, 1000);
     });
     return;

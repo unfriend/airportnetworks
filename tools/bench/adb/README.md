@@ -6,23 +6,25 @@ after every page load (a new shell version among them), its own frame statistics
 bench job, device screenshots, and is kept awake. The design is `tools/bench/SPEC.md`, section 9.
 
 ```
-node tools/bench/adb/adb.mjs [check|wake|open|enter|stats|shot|watch] [options]
+node tools/bench/adb/adb.mjs [check|wake|open|enter|stats|shot|watch|wireless [off]] [options]
 ```
 
 | Command | Does |
 | --- | --- |
-| `check` (the default) | finds the headset, its battery, the browser's DevTools, the bench page's phase, and the relay's bench |
+| `check` (the default) | finds the headset, its battery (level, charging or not, temperature), the browser's DevTools, the bench page's phase, and the relay's bench |
 | `wake` | keeps the headset awake until Ctrl+C, then puts that back |
 | `open` | opens `<site>#dev=on&bench=on&benchxr=ar` in Quest Browser |
 | `enter` | presses the page's `#benchEnter` once with a real input event and says what happened |
 | `stats` | reads the `VrApi` lines for `--sec` seconds (default 30) and prints one Markdown table |
 | `shot` | a device screenshot (the capture service, else `screencap`), saved to `--out` or the temporary folder |
-| `watch` (or `--watch`) | all of it until Ctrl+C: awake, open, Enter after every load, the relay's `to: 'adb'` jobs, statistics onto every bench job |
+| `watch` (or `--watch`) | all of it until Ctrl+C: awake, open, Enter after every load, the relay's `to: 'adb'` jobs, statistics onto every bench job; reconnects by itself when the headset drops |
+| `wireless` | with the headset on the cable: switches its adb to Wi-Fi and remembers the address, so the cable can go (below) |
+| `wireless off` | forgets the address, `adb usb` when the headset is reachable, `adb disconnect` |
 
 Options: `--site <url>` (default the test place, `https://stories.lab.lbi-netmed.com/`), `--relay <url>` (default
 `NOTES_RELAY`, else the site's origin), `--serial <s>`, `--adb <path>` (adb itself; a `.mjs` file is run with Node, as
 the test's stand-in is), `--xr ar|vr`, `--no-awake`, `--once`, `--sec <n>`, `--out <file>`, `--press-gap <s>` (default
-15). The relay's password comes from `NOTES_TOKEN` only, and is never printed, logged, written or put in an address.
+15), `--port <n>` (`wireless`: the headset's adb port on Wi-Fi, default 5555). The relay's password comes from `NOTES_TOKEN` only, and is never printed, logged, written or put in an address.
 
 Exit: 0 fine, 1 an error or usage, 2 the relay refused, 3 no headset (none, several, not allowed, no adb), 4 not entered.
 
@@ -43,6 +45,31 @@ tools/bench/bench.mjs send vrapi --to adb`, or `send vrapi sec=60 job=<id> --to 
 
 Keeping awake: one table, `AWAKE` in `adb.mjs`, with where each command comes from. A refused command is said once and
 the rest carries on; none changes a stored setting.
+
+## Wireless (so the headset can charge)
+
+A USB port that gives too little power runs the battery down during long bench runs. Over Wi-Fi the headset sits on its
+own charger instead. On the computer, in the checkout:
+
+1. With the headset on the cable as before: `node tools/bench/adb/adb.mjs wireless`. It reads the headset's Wi-Fi
+   address, switches its adb to Wi-Fi (`adb tcpip 5555`), connects (`adb connect <address>:5555`) and remembers the
+   address in `~/.config/airportnetworks-bench/adb.json` (Windows: `%APPDATA%\airportnetworks-bench\adb.json`; outside
+   the repository, never the relay's password). If it says *has not allowed this computer*, put the headset on, allow
+   the debugging question (tick *Always allow*), and run it again.
+2. Unplug the cable and put the headset on its charger.
+3. `node tools/bench/adb/adb.mjs watch` (and every other command) finds the headset over Wi-Fi by itself: with no
+   headset on the cable it first connects to the remembered address. With both, it takes the Wi-Fi one (one headset seen
+   twice is one headset, matched by its serial number); `--serial` still wins.
+
+`watch` says once when the headset drops and once when it is back; meanwhile it tries `adb connect` every 10 s, backing
+off to 60 s, the helper's jobs wait, and after it is back the DevTools forward, the log and the awake setting are set up
+again. `node tools/bench/adb/adb.mjs wireless off` goes back to the cable and forgets the address.
+
+Limits: the headset and the computer must be on the same Wi-Fi (a guest network often keeps devices apart). Wireless adb
+is off after every headset restart: the helper then says *plug the cable in once and run: node tools/bench/adb/adb.mjs
+wireless*. A headset that sleeps may let its Wi-Fi sleep too (the helper keeps it awake while it runs). Charging warms
+the headset, and a warm headset slows itself down: the statistics show the temperature, and `check`, the watch log and
+the statistics' notes show the battery and whether it charges (a warning below 20 % and not charging).
 
 ## The ten-minute first try
 
@@ -84,7 +111,11 @@ Devices, Headset settings, Developer mode). First give the shell the relay's pas
 `node tools/bench/adb/test.mjs [--tmp <folder>]`: no headset. A stand-in adb (`shim/adb.mjs`, behind an executable `adb`
 the test writes into its temporary folder; on Windows it is given as `--adb shim/adb.mjs`), a headless Chromium with a
 remote-debugging port in place of Quest Browser's DevTools, a stand-in relay and a stand-in bench page. It checks no
-device, two devices, unauthorised, not a Quest, no adb; the address in single quotes; a trusted press and the session
+device, two devices, unauthorised, not a Quest, no adb; the battery read and a low one warned of; wireless on no Wi-Fi,
+unauthorised over Wi-Fi, switched and remembered (no password in the file), one headset seen on the cable and over Wi-Fi,
+`--serial` winning, the remembered address connected to with no cable, a headset restart (connection refused), watch
+losing the headset and finding it again (jobs waiting, the forward set up again, a battery change logged), `wireless
+off`; the address in single quotes; a trusted press and the session
 (stand-in); no WebXR; a permission question that never resolves; a dialog box; the password question; watch: Enter
 again after a reload, an adb job taken before any page is known (asked as `adb`, as the real relay requires), the helper's
 own job (devshot, vrapi, vrapi onto another job, vrapi with `sec` and with no window), the page's id from the relay when

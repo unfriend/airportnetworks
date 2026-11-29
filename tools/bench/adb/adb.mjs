@@ -4,7 +4,9 @@
 // bench address in Quest Browser, presses the page's Enter AR with a real input event after every page load (DevTools
 // over adb's port forward), runs the relay's `to: 'adb'` jobs, and attaches the headset's own frame statistics (the
 // VrApi log lines) to each bench job's result. Bench mode works without it; this is an extra.
-//   node tools/bench/adb/adb.mjs [check|wake|open|enter|stats|shot|watch] [--site url] [--relay url] [--serial s] ...
+// Wireless (v240): `wireless` switches the headset's adb to Wi-Fi once (on the cable), remembers its address outside the
+// repository (configFile()), and every command then finds it over Wi-Fi by itself, so the headset can sit on its charger.
+//   node tools/bench/adb/adb.mjs [check|wake|open|enter|stats|shot|watch|wireless [off]] [--site url] [--relay url] ...
 // NOTES_RELAY and NOTES_TOKEN as tools/notes/notes.mjs takes them: the password is never printed, logged or written.
 import { execFile, spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
@@ -22,7 +24,10 @@ Commands:
   stats   read the headset's VrApi frame statistics for --sec seconds (default 30) and print them
   shot    take a device screenshot (--out <file>; default the system's temporary folder)
   watch   all of it until Ctrl+C: awake, open, Enter after every page load, the relay's adb jobs, frame statistics
-          onto each bench job (also: --watch)
+          onto each bench job (also: --watch); reconnects by itself when the headset drops
+  wireless      with the headset on the cable: switch its adb to Wi-Fi and remember the address, so the cable can go
+                and the headset can charge; every command then finds it over Wi-Fi
+  wireless off  forget the address and switch the headset's adb back to the cable
 Options:
   --site <url>       the test site (default https://stories.lab.lbi-netmed.com/)
   --relay <url>      the relay (default NOTES_RELAY, else the site's origin)
@@ -34,15 +39,16 @@ Options:
   --sec <n>          stats: how long to read (default 30)
   --out <file>       shot: where to save
   --press-gap <s>    at most one press in this many seconds on one page load (default 15)
+  --port <n>         wireless: the headset's adb port on Wi-Fi (default 5555)
 Environment: NOTES_TOKEN (the relay's password; never printed), NOTES_RELAY.
 Exit: 0 fine, 1 an error or usage, 2 the relay refused, 3 no headset (none, several, or not allowed), 4 not entered.`;
 
 // ---------- options ----------
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const COMMANDS = ['check', 'wake', 'open', 'enter', 'stats', 'shot', 'watch'];
+const COMMANDS = ['check', 'wake', 'open', 'enter', 'stats', 'shot', 'watch', 'wireless'];
 const O = { cmd: 'check', site: 'https://stories.lab.lbi-netmed.com/', relay: '', serial: '', adb: 'adb', xr: 'ar',
-  awake: true, once: false, sec: 30, out: '', gap: 15 };
+  awake: true, once: false, sec: 30, out: '', gap: 15, port: 5555, off: false, userSerial: false };
 const TOKEN = process.env.NOTES_TOKEN || '';
 
 class Fail extends Error { constructor(msg, code = 1) { super(msg); this.code = code; } }
@@ -65,7 +71,9 @@ function parseArgs(argv) {
     else if (x === '--sec') { O.sec = +val(x); if (!(O.sec > 0 && O.sec <= 3600)) throw new Fail('--sec is 1 to 3600.'); }
     else if (x === '--out') O.out = val(x);
     else if (x === '--press-gap') { O.gap = +val(x); if (!(O.gap >= 0)) throw new Fail('--press-gap is a number of seconds.'); }
+    else if (x === '--port') { O.port = +val(x); if (!(Number.isInteger(O.port) && O.port >= 1024 && O.port <= 65535)) throw new Fail('--port is 1024 to 65535.'); }
     else if (!x.startsWith('-') && !named && COMMANDS.includes(x)) { O.cmd = x; named = true; }
+    else if (O.cmd === 'wireless' && (x === 'off' || x === 'on') && !O.off) O.off = x === 'off';
     else throw new Fail('Not understood: ' + x + '\n\n' + USAGE);
   }
   let site;
@@ -75,6 +83,7 @@ function parseArgs(argv) {
   O.site = site.href;
   if (/['"\s\\`$]/.test(O.site)) throw new Fail('--site may not contain quotes, spaces, backslashes, backticks or $.');
   O.relay = (O.relay || process.env.NOTES_RELAY || site.origin).replace(/\/+$/, '');
+  O.userSerial = !!O.serial;
   if (/\.(cmd|bat)$/i.test(O.adb)) throw new Fail('--adb: give adb itself (adb.exe) or a .mjs stand-in, not a .cmd or .bat file.');
 }
 
@@ -124,34 +133,152 @@ export function parseDevices(text) {
   return out;
 }
 
-async function findDevice() {
+// a device over Wi-Fi: adb names it by its address (192.168.1.23:5555), or by its mDNS name when the system paired it
+export const isNet = (s) => /^(\d{1,3}\.){3}\d{1,3}:\d+$|^\[[0-9a-f:]+\]:\d+$|_adb-tls-connect\._tcp/i.test(String(s || ''));
+const isQuest = (d) => /quest/i.test(d.model || '') || /eureka|hollywood|seacliff|panther/i.test(d.product || '');
+const desc = (d) => d.serial + ' (' + (d.model || d.product || 'unknown model') + ', ' + (d.net ? 'Wi-Fi, ' : '') + d.state + ')';
+async function listDevices() {
   const r = await adbRaw(['devices', '-l']);
   if (r.missing) throw noAdb();
   if (!r.ok) throw new Fail('adb could not list devices: ' + r.err.trim(), 3);
-  const all = parseDevices(r.out);
-  const desc = (d) => d.serial + ' (' + (d.model || d.product || 'unknown model') + ', ' + d.state + ')';
+  return parseDevices(r.out).map((d) => Object.assign(d, { net: isNet(d.serial) }));
+}
+
+// ---------- the remembered Wi-Fi address (outside the repository; never the relay's password) ----------
+
+// macOS and Linux: ~/.config/airportnetworks-bench/adb.json (or $XDG_CONFIG_HOME); Windows: %APPDATA%\airportnetworks-bench
+export function configFile(env = process.env, plat = process.platform, home = os.homedir()) {
+  const base = plat === 'win32' ? (env.APPDATA || path.join(home, 'AppData', 'Roaming')) : (env.XDG_CONFIG_HOME || path.join(home, '.config'));
+  return path.join(base, 'airportnetworks-bench', 'adb.json');
+}
+function loadCfg() {
+  try { const c = JSON.parse(fs.readFileSync(configFile(), 'utf8')); return c && typeof c.addr === 'string' && isNet(c.addr) ? c : null; } catch { return null; }
+}
+function saveCfg(c) {
+  const f = configFile();
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, JSON.stringify({ addr: c.addr, serial: c.serial || '', model: c.model || '', at: new Date().toISOString() }, null, 2) + '\n');
+  return f;
+}
+const RESTART = 'Wireless adb is off after a restart: plug the cable in once and run: node tools/bench/adb/adb.mjs wireless';
+
+// adb connect, quietly and briefly (adb connect may hang until the network gives up: the timeout ends it)
+async function connectQuiet(addr, ms = 6000) {
+  const e = (await listDevices().catch(() => [])).find((d) => d.serial === addr);
+  if (e && e.state === 'device') return { ok: true, text: 'already connected' };
+  if (e && e.state === 'offline') await adbRaw(['disconnect', addr], { timeout: 4000 });   // (a stale entry blocks a new one)
+  const r = await adbRaw(['connect', addr], { timeout: ms });
+  const text = (String(r.out) + ' ' + String(r.err)).trim().split(/\r?\n/)[0] || (r.ok ? '' : 'no answer');
+  return { ok: /connected to/i.test(text) && !/fail|cannot|unable/i.test(text), refused: /refused/i.test(text), text };
+}
+// a connected entry may say offline or connecting for a moment
+async function settle(addr, ms = 3000) {
+  const end = Date.now() + ms;
+  for (;;) {
+    const all = await listDevices();
+    const e = all.find((d) => d.serial === addr);
+    if (!e || e.state === 'device' || e.state === 'unauthorized' || Date.now() > end) return all;
+    await sleep(500);
+  }
+}
+async function hwSerial(s) {
+  const r = await adbRaw(['-s', s, 'shell', 'getprop', 'ro.serialno'], { timeout: 6000 });
+  const v = r.ok ? String(r.out).trim() : '';
+  return /^[\w.-]{4,64}$/.test(v) ? v : '';
+}
+// several Quest entries: one headset seen twice (the cable and Wi-Fi) is one headset, matched by its serial number (or,
+// unread, by its model and the remembered address); the Wi-Fi one is taken when it is the remembered one
+async function oneHeadset(quests, cfg) {
+  const keys = [];
+  for (const d of quests) {
+    const hw = await hwSerial(d.serial);
+    d.hw = hw;
+    keys.push((d.model || '') + '|' + (hw || (cfg && (d.serial === cfg.addr || d.serial === cfg.serial) && cfg.serial) || d.serial));
+  }
+  if (new Set(keys).size !== 1) return quests;
+  const pick = quests.find((d) => d.net && cfg && d.serial === cfg.addr) || quests.find((d) => !d.net) || quests[0];
+  pick.twice = true;
+  return [pick];
+}
+
+// The headset. usb: the cable only (for `wireless`); connect: false never tries the remembered address.
+async function findDevice({ usb = false, connect = true } = {}) {
+  const cfg = usb ? null : loadCfg();
+  let all = await listDevices();
   if (O.serial) {
+    if (usb && isNet(O.serial)) throw new Fail('--serial ' + O.serial + ' is a Wi-Fi address; this step needs the headset on the cable (give its serial, or none).', 3);
+    if (connect && isNet(O.serial) && !all.some((d) => d.serial === O.serial && d.state === 'device')) {
+      const c = await connectQuiet(O.serial);
+      all = c.ok ? await settle(O.serial) : all;
+      if (!c.ok && c.refused) sayOnce('restart', RESTART, true);
+    }
     const d = all.find((x) => x.serial === O.serial);
     if (!d) throw new Fail('adb does not see the device ' + O.serial + '. It sees: ' + (all.map(desc).join('; ') || 'nothing') + '.', 3);
-    if (d.state === 'unauthorized') throw unauth();
-    if (d.state !== 'device') throw new Fail('The device ' + O.serial + ' is ' + d.state + ': unplug it and plug it in again.', 3);
-    if (!/quest|eureka|hollywood|seacliff|panther/i.test((d.model || '') + ' ' + (d.product || ''))) say('Note: ' + desc(d) + ' does not say it is a Quest; using it as asked.');
+    if (d.state === 'unauthorized') throw unauth(d.net);
+    if (d.state !== 'device') throw new Fail('The device ' + O.serial + ' is ' + d.state + (d.net ? ': is the headset awake and on the same Wi-Fi?' : ': unplug it and plug it in again.'), 3);
+    if (!isQuest(d)) say('Note: ' + desc(d) + ' does not say it is a Quest; using it as asked.');
     return d;
   }
-  const ready = all.filter((d) => d.state === 'device');
-  const quests = ready.filter((d) => /quest/i.test(d.model || '') || /eureka|hollywood|seacliff|panther/i.test(d.product || ''));
+  // no Quest on the cable and a remembered address not connected: adb connect to it first
+  let tried = null;
+  if (connect && cfg && !all.some((d) => d.state === 'device' && !d.net && isQuest(d)) && !all.some((d) => d.serial === cfg.addr && d.state === 'device')) {
+    tried = await connectQuiet(cfg.addr);
+    if (tried.ok) all = await settle(cfg.addr);
+  }
+  const pool = usb ? all.filter((d) => !d.net) : all;
+  const ready = pool.filter((d) => d.state === 'device');
+  let quests = ready.filter(isQuest);
+  if (quests.length > 1) quests = await oneHeadset(quests, cfg);
   if (quests.length === 1) { O.serial = quests[0].serial; return quests[0]; }
   if (quests.length > 1 || (!quests.length && ready.length > 1)) {
     throw new Fail('adb sees more than one device: ' + (quests.length ? quests : ready).map(desc).join('; ') + '. Say which with --serial <serial>.', 3);
   }
-  if (all.some((d) => d.state === 'unauthorized')) throw unauth();
+  const un = pool.find((d) => d.state === 'unauthorized');
+  if (un) throw unauth(un.net);
   if (ready.length === 1) throw new Fail('adb sees one device, but it does not say it is a Quest: ' + desc(ready[0]) + '. If it is the headset, give --serial ' + ready[0].serial + '.', 3);
-  if (all.length) throw new Fail('adb sees ' + all.map(desc).join('; ') + ', but none is ready: unplug the headset and plug it in again.', 3);
-  throw new Fail('No headset found by adb. Plug the Quest in with a data cable, switch developer mode on for it in the Meta Horizon app ' +
+  if (pool.length) throw new Fail('adb sees ' + pool.map(desc).join('; ') + ', but none is ready: unplug the headset and plug it in again.', 3);
+  let pre = usb ? 'No headset on the cable (this step needs it, once). ' : '';
+  if (tried && !tried.ok) {
+    pre = 'The headset did not answer over Wi-Fi at ' + cfg.addr + ' (' + tried.text + '). ' +
+      (tried.refused ? RESTART + '. ' : 'Is it awake and on the same Wi-Fi as this computer? ') + 'Or: ';
+  }
+  throw new Fail(pre + 'No headset found by adb. Plug the Quest in with a data cable, switch developer mode on for it in the Meta Horizon app ' +
     "(Devices, Headset settings, Developer mode), put it on and allow USB debugging (tick Always allow). Then 'adb devices' lists it.", 3);
 }
-const unauth = () => new Fail('The headset is connected but has not allowed this computer yet. Put it on, allow USB debugging ' +
-  '(tick Always allow from this computer), then run this again.', 3);
+const unauth = (net) => new Fail(net
+  ? 'The headset answered over Wi-Fi but has not allowed this computer yet. Put it on, look for the question about debugging, allow it (tick Always allow), then run this again.'
+  : 'The headset is connected but has not allowed this computer yet. Put it on, allow USB debugging (tick Always allow from this computer), then run this again.', 3);
+
+// ---------- the battery (adb shell dumpsys battery) ----------
+
+// { level (%), status (2 charging, 3 discharging, 4 not charging, 5 full), plugged ('AC', 'USB', 'Wireless' or ''),
+// charging, full, tempC } or null
+export function parseBattery(text) {
+  const t = String(text == null ? '' : text);
+  const g = (k) => { const m = t.match(new RegExp('^\\s*' + k + ':\\s*(.+?)\\s*$', 'mi')); return m ? m[1] : null; };
+  const n = (k) => { const v = g(k); return v != null && /^-?\d+$/.test(v) ? +v : null; };
+  const level = n('level');
+  if (level == null) return null;
+  const scale = n('scale') || 100, status = n('status'), temp = n('temperature');
+  const plugged = ['AC', 'USB', 'Wireless', 'Dock'].find((k) => g(k + ' powered') === 'true') || '';
+  return { level: Math.round(level * 100 / scale), status, plugged, charging: status === 2 || (status == null && !!plugged), full: status === 5, tempC: temp == null ? null : temp / 10 };
+}
+export function batteryText(b) {
+  if (!b) return 'battery unknown';
+  const how = b.full ? 'full' + (b.plugged ? ' (' + b.plugged + ')' : '')
+    : b.charging ? 'charging' + (b.plugged ? ' (' + b.plugged + ')' : '')
+    : b.plugged ? 'on ' + b.plugged + ' power but not charging (the port gives too little)' : 'not charging';
+  return b.level + ' %, ' + how + (b.tempC != null ? ', ' + b.tempC + ' C' : '');
+}
+const batteryLow = (b) => b && b.level < 20 && !b.charging && !b.full;
+const LOW = 'The battery is below 20 % and not charging: put the headset on its charger (the cable can go: node tools/bench/adb/adb.mjs wireless).';
+let BAT = null;   // the last reading, with its time
+async function readBattery() {
+  const r = await adb(['shell', 'dumpsys', 'battery'], { timeout: 8000 });
+  const b = r.ok ? parseBattery(r.out) : null;
+  if (b) BAT = Object.assign(b, { at: Date.now() });
+  return b;
+}
 
 // Keeping the headset awake. The commands differ between headset software versions; each entry says where it comes
 // from. None of them changes a stored setting. A command that is refused is said once, and the rest carry on.
@@ -463,6 +590,14 @@ export function vrapiFor(lines, bad, from, to, steps) {
     notes: 'parsed ' + rows.length + ' VrApi lines; ' + unread + ' unreadable' };
 }
 
+// the battery's last reading onto statistics posted to the relay: in the notes (which the cloud's tool prints) and as
+// vrapi.battery; no relay change needed
+function withBattery(v) {
+  if (!BAT || Date.now() - BAT.at > 5 * 60 * 1000) return v;
+  v.notes = (v.notes ? v.notes + '; ' : '') + 'battery ' + batteryText(BAT);
+  if (v.vrapi) v.vrapi.battery = { level: BAT.level, charging: BAT.charging, plugged: BAT.plugged, status: BAT.status, tempC: BAT.tempC };
+  return v;
+}
 const LOG = { lines: [], bad: [], child: null, keep: 30 * 60 * 1000, got: 0, est: [], skew: null };
 let quitting = false;
 function logcatStart() {
@@ -487,6 +622,7 @@ function logcatStart() {
   });
   ch.stderr.on('data', () => {});
   ch.on('exit', () => {
+    if (LOG.child !== ch) return;
     LOG.child = null;
     if (quitting) return;
     sayOnce('logcat', "The headset's log stopped (unplugged?); reading it again in 5 s.", true);
@@ -553,6 +689,7 @@ function relayCut(e) { relayDown++; sayOnce('relay', 'The relay ' + O.relay + ' 
 // ---------- the helper's own jobs (to: 'adb', SPEC section 9.4) ----------
 
 let HS = '';
+let cmdName = '';
 const ADB_CMDS = {
   async devshot(st, job) {
     const n = Number.isInteger(st.n) && st.n >= 1 && st.n <= 5 ? st.n : 1;
@@ -575,7 +712,7 @@ const ADB_CMDS = {
     const back = st.from === undefined && st.to === undefined, sec = +st.sec > 0 ? Math.min(1800, +st.sec) : 30;
     const to = back ? hNow() : +st.to, from = back ? to - sec * 1000 : +st.from, onto = typeof st.job === 'string' && /^\d{8}-\d{6}-[a-z0-9]{4}$/.test(st.job) ? st.job : job.id;
     if (!(from > 0 && to >= from)) throw new Error('vrapi needs from and to (ms on the headset\'s clock), or neither (the last sec seconds)');
-    const v = vrapiFor(LOG.lines, LOG.bad, from, to, []);
+    const v = withBattery(vrapiFor(LOG.lines, LOG.bad, from, to, []));
     const r = await api('/api/bench/jobs/' + onto + '/adb', { method: 'POST', json: v });
     if (r.status >= 300) throw new Error('the relay refused the statistics for job ' + onto + ' (' + r.status + ')');
     return { onto, from, to, n: v.vrapi ? v.vrapi.n : 0, all: v.vrapi ? v.vrapi.all : null, notes: v.notes };
@@ -584,8 +721,15 @@ const ADB_CMDS = {
 async function runAdbJob(job) {
   const steps = Array.isArray(job.steps) ? job.steps : [];
   const hs = job.hs || HS || 'adb';
-  const res = { hs, ok: true, why: '', t0: Date.now(), t1: 0, steps: [], report: null };
+  const res = { hs, ok: true, why: '', t0: Date.now(), t1: 0, steps: [], report: BAT ? { battery: { level: BAT.level, charging: BAT.charging, plugged: BAT.plugged, tempC: BAT.tempC } } : null };
   say('Job ' + job.id + ' (' + steps.length + ' step' + (steps.length === 1 ? '' : 's') + ') taken.');
+  // (taken by a long ask just as the headset dropped: it waits until the headset is back, up to the job's limit)
+  if (cmdName === 'watch') {
+    await linkTick();
+    const end = Date.now() + (+job.limit > 0 ? +job.limit : 300) * 1000;
+    if (LINK.lost) say('Job ' + job.id + ' waits for the headset.');
+    while (LINK.lost && !quitting && Date.now() < end) { await sleep(1000); await linkTick(); }
+  }
   for (let i = 0; i < steps.length; i++) {
     const st = steps[i] || {};
     try {
@@ -656,6 +800,7 @@ async function attachRound() {
       if (hn - t1 < 3000) continue;                                         // the log's last lines may still be coming
       const v = vrapiFor(LOG.lines, LOG.bad, res.t0, t1, res.steps);
       if (!LOG.got && !v.vrapi) v.notes = 'the helper has read no VrApi lines from the headset at all (the browser may log none on this system version)';
+      withBattery(v);
       try {
         const p = await api('/api/bench/jobs/' + encodeURIComponent(sm.id) + '/adb', { method: 'POST', json: v });
         if (p.status < 300) { handled.add(sm.id); say('Frame statistics attached to job ' + sm.id + ': ' + v.notes + (v.vrapi ? ', ' + v.vrapi.all.fps + ' fps.' : '.')); }
@@ -736,10 +881,9 @@ async function pageRound(press) {
 
 async function cmdCheck() {
   const d = await findDevice();
-  say('Headset: ' + d.serial + ' (' + (d.model || d.product || 'model unknown') + ').');
-  const bat = await adb(['shell', 'dumpsys', 'battery'], { timeout: 8000 });
-  const lvl = String(bat.out).match(/level:\s*(\d+)/);
-  if (lvl) say('Battery: ' + lvl[1] + '%' + (/(AC|USB) powered:\s*true/.test(bat.out) ? ', charging.' : '.'));
+  say('Headset: ' + d.serial + ' (' + (d.model || d.product || 'model unknown') + (d.net ? ', over Wi-Fi' + (d.twice ? '; also on the cable' : '') : d.twice ? ', on the cable; also over Wi-Fi' : '') + ').');
+  const b = await readBattery();
+  if (b) { say('Battery: ' + batteryText(b) + '.'); if (batteryLow(b)) warn(LOW); }
   const s = await pageRound(false);
   if (!s && !P) say("Open it with: node tools/bench/adb/adb.mjs open" + (O.site !== 'https://stories.lab.lbi-netmed.com/' ? ' --site ' + O.site : ''));
   try {
@@ -797,16 +941,81 @@ async function cmdWake() {
   await new Promise(() => {});
 }
 
+// ---------- losing the headset and finding it again (watch) ----------
+
+// Every 5 s: is the headset still there? Lost: one line, then adb connect (Wi-Fi) and a search every 10 s, backing off to
+// 60 s; back: one line, the DevTools forward, the log and the awake setting set up again. While lost, nothing else runs
+// (the helper's jobs wait at the relay). Never throws.
+const LINK = { lost: 0, tries: 0, next: 0, busy: false };
+async function dropPage() {
+  if (P) { try { P.cdp.close(); } catch {} }
+  P = null; dialog = null;
+  // (the forwards went with the dropped connection; removed quietly in case adb kept them)
+  for (const p of forwards) await adb(['forward', '--remove', 'tcp:' + p], { timeout: 3000 }).catch(() => {});
+  forwards.clear(); fwdPorts.clear();
+}
+async function reconnect() {
+  const cfg = loadCfg();
+  const addr = isNet(O.serial) ? O.serial : (cfg && cfg.addr) || '';
+  let c = null;
+  if (addr) c = await connectQuiet(addr, 8000);
+  const keep = O.serial;
+  try {
+    if (!O.userSerial) O.serial = '';
+    return await findDevice({ connect: false });
+  } catch (e) {
+    O.serial = keep;
+    if (c && c.refused) sayOnce('restart', RESTART + '.', true);
+    return null;
+  }
+}
+async function linkTick() {
+  if (LINK.busy || quitting) return;
+  LINK.busy = true;
+  try {
+    if (!LINK.lost) {
+      const r = await adb(['get-state'], { timeout: 6000 });
+      if (r.ok && /^device/.test(String(r.out).trim())) return;
+      LINK.lost = Date.now(); LINK.tries = 0; LINK.next = 0;
+      say('Lost the headset ' + O.serial + ' (' + ((r.err || r.out).trim().split(/\r?\n/)[0] || 'no answer') + '). Trying to reach it again every 10 s; the helper\'s jobs wait.');
+      await dropPage();
+    }
+    if (Date.now() < LINK.next) return;
+    const d = await reconnect();
+    if (!d) { LINK.tries++; LINK.next = Date.now() + Math.min(60000, 10000 * 2 ** (LINK.tries - 1)); return; }
+    say('The headset is back: ' + d.serial + (d.net ? ' over Wi-Fi' : ' on the cable') + ', after ' + Math.round((Date.now() - LINK.lost) / 1000) + ' s.');
+    LINK.lost = 0;
+    forget('restart'); forget('page'); forget('state'); forget('phase'); forget('logcat');
+    lastPress = 0;
+    await dropPage();                     // (the next look at the page forwards DevTools again)
+    logcatStop(); logcatStart();          // (on the serial found now)
+    if (awakeOn) await awakeRun(AWAKE.on);
+    await batteryTick(true);
+  } catch (e) { sayOnce('link', 'Could not check the headset: ' + e.message, true); }
+  finally { LINK.busy = false; }
+}
+// the battery in the watch log: on start, and once a minute when it moved by 5 % or the charging changed; a warning below
+// 20 % and not charging
+let batSaid = null;
+async function batteryTick(force) {
+  if (LINK.lost && !force) return;
+  const b = await readBattery().catch(() => null);
+  if (!b) return;
+  if (!batSaid || Math.abs(b.level - batSaid.level) >= 5 || b.charging !== batSaid.charging || b.plugged !== batSaid.plugged) { say('Battery: ' + batteryText(b) + '.'); batSaid = b; }
+  if (batteryLow(b)) sayOnce('lowbat', LOW, true); else forget('lowbat');
+}
+
 async function cmdWatch() {
   const d = await findDevice();
   say('Watching ' + d.serial + ' (' + (d.model || 'Quest') + '); the relay is ' + O.relay + (TOKEN ? ' (password set).' : ' (no NOTES_TOKEN: jobs and statistics need it).'));
   await awakeStart();
+  await batteryTick(true);
   logcatStart();
   const first = await findPage().catch(() => ({}));
   if (!first.target) await openAddress();
   let pageBusy = false, attachBusy = false, noPageSince = 0;
   const pageTick = async () => {
-    if (pageBusy || quitting) return; pageBusy = true;
+    if (pageBusy || quitting || LINK.lost) return; pageBusy = true;
     try {
       const s = await pageRound(true);
       if (!s && !P) { noPageSince = noPageSince || Date.now(); if (Date.now() - noPageSince > 120000 && Date.now() - opened > 300000) await openAddress().catch((e) => warn(e.message)); }
@@ -814,7 +1023,7 @@ async function cmdWatch() {
     } catch (e) { sayOnce('page', e.message, true); }
     pageBusy = false;
   };
-  const attachTick = async () => { if (attachBusy || quitting) return; attachBusy = true; try { await attachRound(); } catch (e) { sayOnce('attach', e.message, true); } attachBusy = false; };
+  const attachTick = async () => { if (attachBusy || quitting || LINK.lost) return; attachBusy = true; try { await attachRound(); } catch (e) { sayOnce('attach', e.message, true); } attachBusy = false; };
   if (O.once) {
     await sleep(2500);
     await pageTick();
@@ -824,12 +1033,108 @@ async function cmdWatch() {
   }
   setInterval(pageTick, 2000); pageTick();
   setInterval(attachTick, 5000);
+  setInterval(linkTick, 5000);
+  setInterval(() => { batteryTick(false).catch(() => {}); }, 60000);
   for (;;) {
     if (quitting) break;
+    if (LINK.lost) { await sleep(2000); continue; }   // (lost: the helper's jobs wait at the relay)
     const r = await adbJobRound(20);
     // (a cut or another refusal: 10 to 30 s; the relay wanting its password or having no bench: a minute)
     if (r === 'cut') await sleep(30000); else if (r === 'no') await sleep(60000); else if (r === 'bad') await sleep(10000);
   }
+  return 0;
+}
+
+// ---------- wireless: adb over Wi-Fi, so the headset can charge ----------
+
+// the headset's Wi-Fi address from `ip -f inet addr show wlan0`, `ip route` or getprop dhcp.wlan0.ipaddress ('' when none)
+export function parseWifiIp(text) {
+  const t = String(text || '');
+  const ok = (ip) => ip && !/^(127|169\.254|0)\./.test(ip) && ip.split('.').every((x) => +x <= 255);
+  let m = t.match(/\binet\s+(\d+\.\d+\.\d+\.\d+)\//);
+  if (m && ok(m[1])) return m[1];
+  for (const line of t.split(/\r?\n/)) { m = line.match(/\bdev\s+wlan0\b.*\bsrc\s+(\d+\.\d+\.\d+\.\d+)/); if (m && ok(m[1])) return m[1]; }
+  m = t.trim().match(/^(\d+\.\d+\.\d+\.\d+)$/);
+  return m && ok(m[1]) ? m[1] : '';
+}
+async function wifiIp() {
+  for (const args of [['shell', 'ip', '-f', 'inet', 'addr', 'show', 'wlan0'], ['shell', 'ip', 'route'], ['shell', 'getprop', 'dhcp.wlan0.ipaddress']]) {
+    const r = await adb(args, { timeout: 8000 });
+    const ip = r.ok ? parseWifiIp(r.out) : '';
+    if (ip) return ip;
+  }
+  return '';
+}
+async function cmdWireless() {
+  if (O.off) return await wirelessOff();
+  let d;
+  try { d = await findDevice({ usb: true }); }
+  catch (e) {
+    // (already over Wi-Fi and answering: nothing to do)
+    const cfg = loadCfg();
+    const all = await listDevices().catch(() => []);
+    const w = cfg && all.find((x) => x.serial === cfg.addr && x.state === 'device');
+    if (w && !O.userSerial) { say('The headset already answers over Wi-Fi at ' + w.serial + '. To set it up again, plug the cable in and run this again.'); return 0; }
+    throw e;
+  }
+  say('Headset on the cable: ' + d.serial + ' (' + (d.model || d.product || 'model unknown') + ').');
+  const ip = await wifiIp();
+  if (!ip) throw new Fail('The headset is on no Wi-Fi (it has no Wi-Fi address). Put it on, join the same Wi-Fi as this computer (Settings, Wi-Fi), then run this again.', 3);
+  const hw = (await hwSerial(d.serial)) || d.serial;
+  const addr = ip + ':' + O.port;
+  const t = await adb(['tcpip', String(O.port)], { timeout: 15000 });
+  if (!t.ok || /error/i.test(t.out + t.err)) throw new Fail('The headset did not switch its adb to Wi-Fi: ' + ((t.err || t.out).trim().split(/\r?\n/)[0] || 'no answer') + '.');
+  say('Switched the headset\'s adb to Wi-Fi (port ' + O.port + '); connecting to ' + addr + ' ...');
+  await sleep(2000);    // (adb on the headset restarts)
+  let c = null;
+  for (let i = 0; i < 6; i++) {
+    c = await connectQuiet(addr, 8000);
+    if (c.ok) break;
+    await sleep(1500);
+  }
+  if (!c.ok) {
+    throw new Fail('The headset did not answer over Wi-Fi at ' + addr + ' (' + c.text + '). This computer and the headset must be on the same Wi-Fi ' +
+      '(a guest network often keeps devices apart). The cable still works as before.', 3);
+  }
+  const all = await settle(addr, 5000);
+  const e = all.find((x) => x.serial === addr);
+  if (e && e.state === 'unauthorized') {
+    throw new Fail('The headset answered over Wi-Fi at ' + addr + ' but has not allowed this computer yet. Put it on, look for the question about debugging, ' +
+      'allow it (tick Always allow), then run this again with the cable still in.', 3);
+  }
+  if (!e || e.state !== 'device') throw new Fail('adb connected to ' + addr + ' but lists it as ' + (e ? e.state : 'missing') + '. Run this again; if it repeats, unplug the cable and plug it in again first.', 3);
+  const f = saveCfg({ addr, serial: hw, model: d.model || '' });
+  say('Wireless adb is on: the headset answers at ' + addr + ' (remembered in ' + f + ').');
+  console.log([
+    '',
+    'Next:',
+    '  1. Unplug the cable and put the headset on its charger.',
+    '  2. Run: node tools/bench/adb/adb.mjs watch',
+    '     It finds the headset over Wi-Fi by itself.',
+    'The headset and this computer stay on the same Wi-Fi. After a headset restart wireless adb is off: plug the cable in',
+    'once and run: node tools/bench/adb/adb.mjs wireless',
+    'To go back to the cable: node tools/bench/adb/adb.mjs wireless off',
+    '',
+  ].join('\n'));
+  return 0;
+}
+async function wirelessOff() {
+  const cfg = loadCfg();
+  const addr = (cfg && cfg.addr) || (isNet(O.serial) ? O.serial : '');
+  const all = await listDevices();
+  const w = addr && all.find((x) => x.serial === addr && x.state === 'device');
+  const u = all.find((x) => !x.net && x.state === 'device' && isQuest(x) && (!O.userSerial || x.serial === O.serial));
+  // (adb usb restarts the headset's adb on the cable only; through whichever way reaches it)
+  const via = w ? addr : u ? u.serial : '';
+  if (via) {
+    const r = await adbRaw(['-s', via, 'usb'], { timeout: 10000 });
+    if (r.ok) say('The headset\'s adb listens on the cable only again.');
+    else warn('The headset did not switch back (' + ((r.err || r.out).trim().split(/\r?\n/)[0] || 'no answer') + '); it will after its next restart.');
+  } else say('The headset is not reachable now; its adb goes back to the cable by itself after its next restart.');
+  if (addr) await adbRaw(['disconnect', addr], { timeout: 5000 });
+  const f = configFile();
+  if (fs.existsSync(f)) fs.rmSync(f, { force: true });
+  say(addr ? 'Forgot the Wi-Fi address ' + addr + '. Commands look for the headset on the cable again.' : 'No Wi-Fi address was remembered. Commands look for the headset on the cable.');
   return 0;
 }
 
@@ -856,9 +1161,10 @@ async function main() {
   process.on('uncaughtException', (e) => { warn('Error: ' + (e && e.message || e)); quit(1); });
   process.on('unhandledRejection', (e) => { warn('Error: ' + (e && e.message || e)); quit(1); });
   let code = 0;
+  cmdName = O.cmd;
   try {
     code = await ({ check: cmdCheck, wake: cmdWake, open: async () => { await findDevice(); await openAddress(); return 0; },
-      enter: cmdEnter, stats: cmdStats, shot: cmdShot, watch: cmdWatch })[O.cmd]();
+      enter: cmdEnter, stats: cmdStats, shot: cmdShot, watch: cmdWatch, wireless: cmdWireless })[O.cmd]();
   } catch (e) {
     warn(e instanceof Fail ? e.message : 'Error: ' + (e && e.message || e));
     code = e instanceof Fail ? e.code : 1;
