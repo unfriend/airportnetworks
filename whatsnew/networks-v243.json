@@ -1,0 +1,20 @@
+{
+  "version": "networks-v243",
+  "date": "2026-11-29",
+  "new": [
+    "The studio works out the places of things again only where something moved, not every part of every object three times a frame. This helps viewing as well as editing.",
+    "In a scene with a behaviour, objects that stand still are no longer placed again every frame with all their parts.",
+    "While editing, the labels, the speakers and the lines from a selected cube are sent to the graphics chip only when they change.",
+    "The speakers' balls, cones and floor rings use fewer triangles.",
+    "Pointing with a ray that does not move, at things that do not move, reuses the last answer instead of testing every item again."
+  ],
+  "test": [
+    "Run the studio-edit plan on the headset bench again and compare it with the v242 profile: script time a frame while viewing, editing and carrying should fall.",
+    "In the Bliss XP room, edit as usual: select, carry, size and undo, and check that labels, outlines, ghosts, corner balls and the lines from a cube follow what moves.",
+    "Walk with the sticks and recentre while editing: everything should stay in its place."
+  ],
+  "untested": [
+    "Every frame time on a real Quest 3: the changes were checked on a pretend headset only.",
+    "Whether the lower-polygon speaker balls, cones and rings look good enough up close in the headset."
+  ]
+}
