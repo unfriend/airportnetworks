@@ -5,7 +5,8 @@
 //   SHIM_DEVICES   one (default) | none | two | unauth | other | wifi (no cable: only what adb connect reached)
 //   SHIM_WIFI      the headset's Wi-Fi address (default 192.168.1.23); none: on no Wi-Fi
 //   SHIM_WIFI_AUTH unauth: the headset over Wi-Fi has not allowed this computer
-//   SHIM_BATTERY   charging (default: 87 %, AC) | low (15 %, on USB power, discharging)
+//   SHIM_WIFI_SERIAL the serial number the headset gives over Wi-Fi (default: the same as on the cable)
+//   SHIM_BATTERY  charging (default: 87 %, AC) | low (15 %, on USB power, discharging)
 // Wireless state: $SHIM_DIR/shim-state.json (the shim's own: tcpip port, connected addresses) and $SHIM_DIR/net.json
 // (the test's only: { down: the headset off the network, restart: it restarted, so wireless adb is off; battery: {...} })
 //   SHIM_DEVTOOLS  the local Chromium's remote-debugging port (stands in for Quest Browser's DevTools socket)
@@ -95,7 +96,7 @@ async function main() {
     st.tcpip = 0; st.connected = st.connected.filter((x) => x !== target); save();
     return say('restarting in USB mode\n');
   }
-  if (c === 'shell getprop ro.serialno') return say((target && !isAddr(target) ? target : SERIAL) + '\n');
+  if (c === 'shell getprop ro.serialno') return say((target && !isAddr(target) ? target : process.env.SHIM_WIFI_SERIAL || SERIAL) + '\n');
   if (c === 'shell ip -f inet addr show wlan0') {
     return say('35: wlan0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc mq state UP group default qlen 3000\n' +
       (WIFI === 'none' ? '' : '    inet ' + WIFI + '/24 brd 192.168.1.255 scope global wlan0\n       valid_lft forever preferred_lft forever\n'));

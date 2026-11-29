@@ -372,6 +372,10 @@ try {
     ok(r.code === 0 && /Headset: 192\.168\.1\.23:5555 \(Quest_3, over Wi-Fi; also on the cable\)/.test(r.out) && !/more than one/.test(r.out), 'one headset on the cable and over Wi-Fi: one headset, the remembered Wi-Fi one taken', r.out);
     r = await helper(['check', '--serial', '2G0YC1ZF8B0123']).done;
     ok(r.code === 0 && /Headset: 2G0YC1ZF8B0123 \(Quest_3\)/.test(r.out), '--serial still wins', r.out);
+    r = await helper(['check'], { SHIM_WIFI_SERIAL: 'OTHERSERIAL1' }).done;
+    ok(r.code === 0 && /Headset: 192\.168\.1\.23:5555 \(Quest_3, over Wi-Fi; also on the cable\)/.test(r.out) && !/more than one/.test(r.out), 'another serial number over Wi-Fi: the remembered headset on the cable and its remembered address are still one headset', r.out);
+    r = await helper(['check'], { SHIM_DEVICES: 'two' }).done;
+    ok(r.code === 3 && /more than one device/.test(r.out) && /--serial/.test(r.out), 'a second Quest on the cable beside the remembered pair: more than one device, say --serial', r.out);
     // (the cable out and adb's server no longer connected to it, as after the computer restarted)
     shim('disconnect');
     n0 = adbLog().length;

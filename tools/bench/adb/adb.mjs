@@ -195,7 +195,12 @@ async function oneHeadset(quests, cfg) {
     d.hw = hw;
     keys.push((d.model || '') + '|' + (hw || (cfg && (d.serial === cfg.addr || d.serial === cfg.serial) && cfg.serial) || d.serial));
   }
-  if (new Set(keys).size !== 1) return quests;
+  if (new Set(keys).size !== 1) {
+    // (untested whether a Quest gives the same serial over Wi-Fi: if not, the remembered pair still counts as one, i.e.
+    // exactly one cable entry that is the headset `wireless` saved, and the remembered address, the same model)
+    const w = quests.find((d) => d.net && cfg && d.serial === cfg.addr), u = quests.filter((d) => !d.net);
+    if (!(quests.length === 2 && w && u.length === 1 && cfg.serial && (u[0].hw || u[0].serial) === cfg.serial && (w.model || '') === (u[0].model || ''))) return quests;
+  }
   const pick = quests.find((d) => d.net && cfg && d.serial === cfg.addr) || quests.find((d) => !d.net) || quests[0];
   pick.twice = true;
   return [pick];
