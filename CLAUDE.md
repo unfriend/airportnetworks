@@ -53,6 +53,14 @@ session and every agent and workflow it starts avoid them, and every agent promp
   Never hand a render to the owner because the tool "is not here"; set it up, render, and report the recording as
   unheard.
 
+**The headset first** (the owner, 29 November 2026: "if a headset is available we should prefer that for testing
+faster"). When `node tools/bench/bench.mjs status` shows a headset idle in bench mode, a change that is about frame
+time, fill, draws or how something looks in a headset is pushed to `dev` as soon as it builds and passes `node --check`
+(a checkpoint commit of a running builder's package files is fine for this) and measured there at once; the review runs
+alongside and takes the headset's numbers. Headless counts in software graphics are slow (ten minutes for one count of
+a million points) and proved wrong once (crowds, v237: 88 draws an eye counted here, 736 on the Quest): use them only
+when no headset is listening. A builder's brief says so, and asks for bench plan steps, not for headless tables.
+
 **Reading and checking**
 
 - The story files and `shared.js`, `index.html`, `tools/smoke.mjs`, `tools/collab.mjs` and the `docs/agents/` files are
