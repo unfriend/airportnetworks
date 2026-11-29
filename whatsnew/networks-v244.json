@@ -1,0 +1,19 @@
+{
+  "version": "networks-v244",
+  "date": "2026-11-29",
+  "new": [
+    "The studio no longer remakes the place of every part of the scene every headset frame: a mark that three.js left on the scene and the rig after reading where they stand was taken for a move.",
+    "Developer mode and the headset bench can switch single parts of the studio's frame off (window.__studioDev), so the headset's own frame time shows what each part costs.",
+    "The studio's frame profile now times three.js's matrix walk apart from its drawing, counts the scene's objects and render lists, and names what made world matrices again.",
+    "The bench's status names the release the site serves when the page runs that same shell, instead of saying it has not reloaded yet."
+  ],
+  "test": [
+    "Run the studio-edit plan on the bench with the profile: world matrices made a frame while idle should fall from about 1,100 to a few, and the frame time with it.",
+    "Run the sweep of switches on the Quest in edit idle and compare the js figure of each with the plain one.",
+    "In the Bliss XP room, edit as usual: select, carry, size, undo, walk with the sticks and recentre; outlines, labels and speakers should follow what moves."
+  ],
+  "untested": [
+    "Every frame time on a real Quest 3: checked on a pretend headset only.",
+    "Whether the switches flat, freeze and nothing behave well in a real headset session."
+  ]
+}
