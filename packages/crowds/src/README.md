@@ -39,7 +39,8 @@ Then the balls go to the graphics card a piece a frame (impostors: a buffer of 1
 three textures, the positions' 16 MB at a million in one go), the old crowd drawn until the last piece is up (a million
 balls: about 4 to 7 s on a page here, in software).
 
-**The grid.** The balls are sorted into a grid of cells (2 to 10 a side, about 1,500 balls a cell), each cell's balls
+**The grid.** The balls are sorted into a grid of cells (2 to 6 a side, `CROWDS.GMAX`, about 1,500 balls a cell; 2 to
+10 only by the bench's `grid` switch, below), each cell's balls
 contiguous, in a random order within the cell. A draw is a *run* of neighbouring cells: one range of the buffer.
 
 **Two ways of drawing**, the same balls:
@@ -134,11 +135,12 @@ numbers), the harder ones may show holes and popping: it is a test scene.
 - *Draws a frame* (`cap`: no limit, 200, 100, 50, 20, an eye; since v240 it counts ranges of cells, which the
   impostors draw a piece of the buffer in one call where `WEBGL_multi_draw` is there: it acts on meshes and without the
   extension): when the runs would pass it, the nearest cells keep their
-  runs while they take half of it; every farther cell is drawn at the coarsest level (flat impostors, 20-triangle meshes)
-  and unthinned, in as few ranges of the buffer as the kept cells leave, the left-out cells between them drawn too (one
-  range over them all, the kept ones drawn twice, when that is still too many). Impostor ranges still split where the
-  buffer's pieces meet (131,072 balls), so a million can pass the limit by a few. Fewer draws can mean more balls: the
-  far cells are no longer thinned.
+  runs while they take half of it; every farther whole cell is drawn at the coarsest level (flat impostors, 20-triangle
+  meshes) in as few ranges of the buffer as the kept cells leave, the left-out cells between them drawn too (one range
+  over them all, the kept ones drawn twice, when that is still too many). The cap bounds only whole ranges: since v242 a
+  thinned far cell keeps its thinning and a range of its own, never joined (it had been drawn whole to merge, and a cap
+  of 200 to 20 drew 1.8 to 2 million balls), so thinned cells can pass the limit; and impostor ranges still split where
+  the buffer's pieces meet (131,072 balls), so a million can pass it by a few more.
 
 Measured on 29 November 2026 (headless, software, the packed proteins, the jiggle stopped; draws a frame on a page, one
 eye; each step alone, the rest at their first option):
@@ -186,8 +188,9 @@ each (the Balls tab says so; the log once). Meshes keep a draw a run (`uBase` is
 
 **Automatic detail (v240).** A million balls from near drew 2,001,524 points a frame on the Quest (GPU 98 %, 60 frames a
 second); the default scene's 199,672 held 120 at 58 to 83 %. *Detail falls off* now starts at *Automatic*: F (above) is
-the least from 1 up at which the balls drawn stay within `BUDGET` (400,000 points a frame, both eyes, in a headset; three
-times that on a page; for meshes 4 and 12 million triangles), found by halving on a log scale from the cells' sizes on
+the least from 1 up at which the balls drawn stay within `BUDGET` (400,000 points a frame, both eyes, in a headset at
+v240; `BUDGET.pts` is 250,000 since v241, and a page's three times that, 750,000, as the Culling tab shows it; for meshes
+4 and 12 million triangles), found by halving on a log scale from the cells' sizes on
 screen. It depends on the pose alone and a cell's thinned share is continuous in F, so it neither flickers nor pops; it
 is 1 (Standard, the measured rules) while the budget holds, so a hundred thousand balls, and a million on a page from
 Outside, draw as before. The read-out says when it acts ("far balls thinned N times sooner to stay within ...").
@@ -218,8 +221,8 @@ moves more cells to flat impostors (true depth from 4 F pixels), which lets the 
 outside at 97 % of the graphics card, 399,820 from near at 98 % and 94 frames a second, 399,890 from inside at 88 %; a
 hundred thousand: about 200,000 points at 58 % to 83 %, holding 120) say the cost is fill, not the count: thinning keeps
 the covered area (the survivors enlarged by 1 / sqrt(f)), so fewer points cover as many pixels. *Automatic* now holds two
-budgets: points (`BUDGET.pts`, 250,000 a frame both eyes) and covered pixels (`BUDGET.px`, 6 screens: the eyes' pixels,
-both eyes', counting overdraw). The estimate (`costs` in `sets/crowds.js`), per drawn cell and eye: its kept balls times
+budgets: points (`BUDGET.pts`, 250,000 a frame both eyes) and covered pixels (`BUDGET.px`: 6 screens at v241, the eyes'
+pixels, both eyes', counting overdraw; since v242 0, off, unless a budget is set: below). The estimate (`costs` in `sets/crowds.js`), per drawn cell and eye: its kept balls times
 a ball's area on screen at the cell's middle (a point no bigger than the card's limit), the cell no more than the eye's
 pixels, a true-depth impostor's pixel counted `BUDGET.wd` = 2 times a flat one's (it writes `gl_FragDepth`: no early
 depth rejection). First F is found for the points, as before; then, if the pixels are over, the least Q from 1 up (the
@@ -233,11 +236,13 @@ estimates about 8, and a million's covered area is about 2.2 times a hundred tho
 cube root of the balls). The Culling tab says the budgets in force and the estimate ("Automatic detail: 240k of 250k
 balls, 1.9 of 6.0 screens of pixels"), and when Q acts. All of it is untested on a device.
 
-**Sweeping the budgets without a rebuild** (developer mode, the headset bench's script steps; never in `collab.state()`):
+**Sweeping the budgets without a rebuild** (developer mode or the headset bench only; never in `collab.state()`):
 `api('crowds').budget({ pts, px, tris })` sets this device's budgets (numbers, clamped: pts 1,000 to 100 million, px 0.05
 to 1,000 screens; a bad or missing one is the default; `budget(null)` resets; it answers the budgets in force);
-`window.__crowdsBudget = { pts, px }` wins over it while it is there (read each frame). A page script reaches the crowd by
-`window.__crowds` (`{ budget, stats }`, set while the story runs, taken away by its `dispose()`): `stats()` carries
+`window.__crowdsBudget = { pts, px }` wins over it while it is there and developer mode or the bench is on (read each
+frame; any page script may set it, but outside those modes it is not read, v246). A page script reaches the crowd by
+`window.__crowds` (`{ budget, stats }`, set while the story runs; it, `window.__crowdsBudget` and `window.__crowdsDev` are
+taken away by the story's `dispose()`): `stats()` carries
 `auto` (F), `autoQ` (Q), `budget` and `ptsBudget` (points), `estPts`, `px` (the estimated covered pixels, both eyes),
 `pxBudget`, `pxScreens`, `pxBudgetScreens`, `screenPx`, `budgetFrom`, `drawn`, `draws`, `calls`, `pts`, `mean`, `worst`
 and `fps` (the last second's frame times).
@@ -254,14 +259,16 @@ held 120 Hz), and when set it binds only as far as thinning still lowers the est
 plus a tenth), counting a point's 2 x 2 shading blocks; the draws cap (`crowds_cap`) no longer draws thinned far cells
 whole to merge them (a cap of 200 to 20 drew 1.8 to 2 million balls): they keep their thinning, a range each.
 
-**Switches for the headset bench (v242)**, read each frame from `window.__crowdsDev` (absent or a bad field: the
-default; this device only, never in `collab.state()`): `grid` (cells a side, 2 to 10, the crowd built again; 0 automatic),
+**Switches for the headset bench (v242)**, read each frame from `window.__crowdsDev` while developer mode or the bench is
+on (v246: outside those modes, or absent, or a bad field: the default; this device only, never in `collab.state()`): `grid` (cells a side, 2 to 10, the crowd built again; 0 automatic),
 `split` (each range drawn as 1 to 16 ranges, the same balls), `skip` (only every k-th range), `kmax` (thinned balls'
 enlargement at most, 1 to 7.07), `depth` (`'auto'`, `'off'` every impostor flat, `'on'` every impostor true depth),
 `maxpx` (points' size at most, pixels), `discard: false` (square sprites, no `discard` in the program: early depth),
 `kt: false` (no enlargement texture read), `multi: false` (a call a range). `stats()` adds `dev` (the switches in force),
 `gmax`, `verts` (balls sent, both eyes), `rangesSent` (both eyes), `ptMean` and `ptBig` (points' size in pixels at the
-drawn cells' middles, worked out on the CPU), `cellKinds` (`trueDepth`, `flat`, `thinned`). Untested on a device.
+drawn cells' middles, worked out on the CPU), `cellKinds` (`trueDepth`, `flat`, `thinned`). Since v246 the last three are
+worked out (a pass over the drawn cells each frame) only while a switch or a budget of `window.__crowdsBudget` is in force
+or `window.__crowds.stats()` was asked within 3 s; otherwise they are 0 and `cellKinds` null. Untested on a device.
 
 **Failing soft (v241).** An earlier checkpoint threw in the per-frame culling, and on the Quest that stopped every frame
 until the page was reloaded. The crowd's own draw hooks (`onBeforeRender`, the impostors' `onAfterRender`) and the

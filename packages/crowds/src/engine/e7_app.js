@@ -143,6 +143,8 @@ return {
     if (GL.mo) GL.mo.disconnect();
     // (v241) the crowd's handle for page scripts (sets/crowds.js), when it is still this story's
     try { if (window.__crowds && GL.sets && window.__crowds.set === GL.sets.crowds) delete window.__crowds; } catch (e) { /* none */ }
+    // (v246) and the bench's switches and budget a page script left: the next crowd starts as ever
+    try { delete window.__crowdsDev; delete window.__crowdsBudget; } catch (e) { /* none */ }
     if (XR.session) XR.session.removeEventListener('visibilitychange', xrVisibility);
     if (GL.scene) GL.scene.traverse(o => {
       if (o.geometry) o.geometry.dispose();

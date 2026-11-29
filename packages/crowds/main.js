@@ -922,7 +922,8 @@ void main() {
   // stopped every frame until the page was reloaded (a checkpoint's cull, "reading 'visible'")
   const SOFT = { said: {} };
   function softSay(what, e) { if (SOFT.said[what]) return; SOFT.said[what] = true; console.error('crowds: ' + what + ' failed, skipped (said once)', e); }
-  const soft = (what, fn, fail) => function (...a) { try { return fn.apply(this, a); } catch (e) { softSay(what, e); if (fail) try { fail.apply(this, a); } catch (e2) { /* nothing more to do */ } } };
+  // (v246: a draw hook's six arguments as they are, no rest array made for each draw)
+  const soft = (what, fn, fail) => function (a, b, c, d, e5, f) { try { return fn.call(this, a, b, c, d, e5, f); } catch (e) { softSay(what, e); if (fail) try { fail.call(this, a, b, c, d, e5, f); } catch (e2) { /* nothing more to do */ } } };
   const LOD_COL = [[0.27, 0.85, 1.0], [1.0, 0.72, 0.25], [1.0, 0.36, 0.85]], THIN_COL = [1.0, 0.42, 0.36];
   // the draws: pools of slots, one pool per way and detail (impostor near, far; mesh 320, 80, 20 triangles), each slot an
   // object sharing its pool's geometry (an impostor slot: the piece of the balls its run lies in), its own material
@@ -1126,6 +1127,7 @@ void main() {
   const CU = { tau: [], cell: null, lod: null, thin: null, ord: null, dist: null, op: null, rBeg: null, rEnd: null, runs: [], nRuns: 0, ready: false };
   const MOT = { a: 0, l: 0, f: [0, 0, 0], p: [0, 0, 0], has: false };
   const CT = { sum: 0, n: 0, max: 0 };
+  const STA = { at: -1e9 }, CK = { trueDepth: 0, flat: 0, thinned: 0 };   // (v246: when a page script last asked for the stats; the cells' kinds, kept)
   const ST = { n: 0, cells: 0, cellsDrawn: 0, drawn: 0, draws: 0, tris: 0, out: 0, hidden: 0, thinOut: 0, small: 0, capped: 0, extra: 0, perLod: [0, 0, 0], eyes: 0, noEyes: false, building: 0, ms: 0, G: 0, what: 0, mode: 0,
     gl2: true, fd: true, mols: 0, kinds: [], near: 0, ptMax: 256, ptDev: 256, nearOff: false, tau: 0, fading: false, cullMs: 0 };
   const _mi = new THREE.Matrix4(), _m = new THREE.Matrix4(), _v = new THREE.Vector3(), used = [0, 0, 0, 0, 0];
@@ -1143,7 +1145,8 @@ void main() {
   }
   const KMAX = 1 / Math.sqrt(0.02), SQ3 = Math.sqrt(3);
   // (v242) switches for the headset bench, each isolating one guess about the graphics card's load, read each frame from
-  // window.__crowdsDev (a page script's object; absent, or a bad field: the default; this device only, never in
+  // window.__crowdsDev while developer mode or the bench is on (v246, devOk; a page script's object; absent, outside
+  // those modes, or a bad field: the default; this device only, never in
   // collab.state()): grid (cells a side, 2 to 10, the crowd built again; 0 automatic, CROWDS.GMAX at most), split (each
   // range drawn as that many ranges, 1 to 16: the same balls in more ranges), skip (only every k-th range drawn), kmax
   // (the thinned balls' enlargement at most, 1: none, up to KMAX), depth ('auto'; 'off' every impostor flat, its depth its
@@ -1151,10 +1154,13 @@ void main() {
   // discard (false: square sprites and no discard in the program), kt (false: the enlargement texture not read, every
   // ball at its own size), multi (false: a call a range). window.__crowds.stats().dev says what is in force
   const DV = { grid: 0, split: 1, skip: 1, kmax: KMAX, depth: 'auto', maxpx: 0, sq: false, kt: true, multi: true, from: 'default' };
+  // (v246) the page's switches and budgets are read only while developer mode or the headset bench is on (the shell's
+  // flags, as the studio's devAllowed): any page script may set them, but a person's page never runs on them
+  const devOk = () => { try { return !!((HOST.dev && HOST.dev.on && HOST.dev.on()) || (HOST.bench && HOST.bench.on && HOST.bench.on())); } catch (e) { return false; } };
   const PTM = [];   // (the impostors' materials and whether each is the true-depth one: their programs made again for discard)
   function readDev() {
     let w = null;
-    try { w = typeof window !== 'undefined' && window.__crowdsDev && typeof window.__crowdsDev === 'object' ? window.__crowdsDev : null; } catch (e) { w = null; }
+    try { w = typeof window !== 'undefined' && window.__crowdsDev && typeof window.__crowdsDev === 'object' && devOk() ? window.__crowdsDev : null; } catch (e) { w = null; }
     const g = w || {}, num = (v, lo, hi, d) => { const n = typeof v === 'string' && v !== '' ? +v : v; return typeof n === 'number' && isFinite(n) ? clamp(n, lo, hi) : d; };
     DV.grid = Math.round(num(g.grid, 0, 10, 0)); if (DV.grid < 2) DV.grid = 0;
     DV.split = Math.round(num(g.split, 1, 16, 1)); DV.skip = Math.round(num(g.skip, 1, 64, 1));
@@ -1197,7 +1203,7 @@ void main() {
   // 120 Hz. When set, it binds only as far as thinning can still lower the estimate (cells nearer than a screen's worth
   // of balls are not thinned away for nothing), and a ball's pixels count the 2 x 2 blocks a card shades in
   const BUDGET = { pts: 250000, tris: 4000000, page: 3, px: 0, wd: 2 };
-  // the budgets in force this frame: window.__crowdsBudget's when it is there ({ pts, px, tris }, each a number, checked
+  // the budgets in force this frame: window.__crowdsBudget's when it is there and devOk ({ pts, px, tris }, each a number, checked
   // and clamped), else api().budget's, else BUDGET's (a developer's knob to sweep on the device: no rebuild, nothing in
   // collab.state())
   const BO = { pts: 0, px: 0, tris: 0 }, BIN = { pts: 0, px: 0, tris: 0, from: 'default' };
@@ -1205,7 +1211,7 @@ void main() {
   const bNum = (v, k) => { const n = typeof v === 'string' ? +v : v; return typeof n === 'number' && isFinite(n) && n > 0 ? clamp(n, BLIM[k][0], BLIM[k][1]) : 0; };
   function budgetNow() {
     let w = null;
-    try { w = typeof window !== 'undefined' && window.__crowdsBudget && typeof window.__crowdsBudget === 'object' ? window.__crowdsBudget : null; } catch (e) { w = null; }
+    try { w = typeof window !== 'undefined' && window.__crowdsBudget && typeof window.__crowdsBudget === 'object' && devOk() ? window.__crowdsBudget : null; } catch (e) { w = null; }
     let from = 'default';
     for (const k of ['pts', 'px', 'tris']) {
       const a = w ? bNum(w[k], k) : 0, b = bNum(BO[k], k);
@@ -1507,8 +1513,11 @@ void main() {
       if (mesh) tris += ru.n * MESH[ru.lod].tris;
     }
     // (v242, for the bench) what is really sent, both eyes, and the points' sizes worked out on the CPU at each drawn
-    // cell's middle, and the cells by kind
-    if (!mesh) {
+    // cell's middle, and the cells by kind; (v246) the pass over the cells only while the bench's switches or budget are in
+    // force or a page script asked window.__crowds.stats() lately, its kinds in one kept object
+    const want = DV.from !== 'default' || BIN.from === 'window.__crowdsBudget' || performance.now() - STA.at < 3000;
+    if (!mesh && !want) { const e2 = Math.max(1, nE); ST.verts = subPts * e2; ST.rangesSent = sent * e2; ST.ptMean = 0; ST.ptBig = 0; ST.cellKinds = null; }
+    else if (!mesh) {
       const e2 = Math.max(1, nE);
       let wSum = 0, sSum = 0, sMax = 0, cD = 0, cF = 0, cT = 0;
       for (let i = 0; i < nr; i++) {
@@ -1521,7 +1530,7 @@ void main() {
         }
       }
       ST.verts = subPts * e2; ST.rangesSent = sent * e2; ST.ptMean = wSum ? sSum / wSum : 0; ST.ptBig = sMax;
-      ST.cellKinds = { trueDepth: cD, flat: cF, thinned: cT };
+      CK.trueDepth = cD; CK.flat = cF; CK.thinned = cT; ST.cellKinds = CK;
     } else { ST.verts = 0; ST.rangesSent = 0; ST.ptMean = 0; ST.ptBig = 0; ST.cellKinds = null; }
     // (impostors: a call an object, or a call a range without the extension)
     if (!mesh) { const ext = mdExt(); for (const P of MD.pools) for (const ob of P) if (ob && ob.visible) draws += ext ? 1 : ob.userData.n; }
@@ -1589,7 +1598,8 @@ void main() {
   // (v241) the budgets of Automatic detail, a developer's knob (developer mode, a bench script): budget({ pts, px, tris })
   // sets them on this device (pts balls a frame, both eyes, in a headset; px screens of covered pixels; tris the meshes'
   // triangles; each a number, clamped to BLIM; a missing or bad one, 0 or null: the default), budget(null) puts them all
-  // back; it answers the budgets in force. window.__crowdsBudget, when a page script sets it, wins over both
+  // back; it answers the budgets in force. window.__crowdsBudget, when a page script sets it and developer mode or the
+  // bench is on (v246), wins over both
   function budgetApi(b) {
     if (b === null) BO.pts = BO.px = BO.tris = 0;
     else if (b && typeof b === 'object') for (const k of ['pts', 'px', 'tris']) if (k in b) BO[k] = bNum(b[k], k);
@@ -1696,9 +1706,9 @@ void main() {
     },
   });
   // (v241) for a page script (the headset bench's script steps): window.__crowds, set while the story runs and taken
-  // away by its dispose (only when it is still this set's): budget() as api().budget, stats() as the set's (auto,
+  // away by its dispose (only when it is still this set's; v246: with window.__crowdsDev and __crowdsBudget, e7_app.js): budget() as api().budget, stats() as the set's (auto,
   // autoQ, budget, px, pxBudget, estPts, drawn, the frame times ...)
-  try { if (typeof window !== 'undefined') window.__crowds = { set, budget: budgetApi, stats: () => set.stats() }; } catch (e) { /* no page */ }
+  try { if (typeof window !== 'undefined') window.__crowds = { set, budget: budgetApi, stats: () => { STA.at = performance.now(); return set.stats(); } }; } catch (e) { /* no page */ }
   return set;
 };
 // the tile is packed while the story loads, a slice a step (buildSet runs this until it says done)
@@ -4987,6 +4997,8 @@ return {
     if (GL.mo) GL.mo.disconnect();
     // (v241) the crowd's handle for page scripts (sets/crowds.js), when it is still this story's
     try { if (window.__crowds && GL.sets && window.__crowds.set === GL.sets.crowds) delete window.__crowds; } catch (e) { /* none */ }
+    // (v246) and the bench's switches and budget a page script left: the next crowd starts as ever
+    try { delete window.__crowdsDev; delete window.__crowdsBudget; } catch (e) { /* none */ }
     if (XR.session) XR.session.removeEventListener('visibilitychange', xrVisibility);
     if (GL.scene) GL.scene.traverse(o => {
       if (o.geometry) o.geometry.dispose();
