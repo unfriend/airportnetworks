@@ -22,8 +22,8 @@
 - 1058: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
 - 1128: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.2 KB)
 - 1179: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1230: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (9.7 KB)
-- 1336: From CLAUDE.md (6.4 KB)
+- 1230: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (10.0 KB)
+- 1339: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1293,7 +1293,10 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
   about 0.8 of them at the fixed view, labelled "at most"; at least 0.3; the kept ones as much brighter, so the light and
   the line pixels stay what they were there;
   the cloud's indexed threads by a draw range over an evenly sampled order, all of them while something is lit), lets
-  points grow only as the square root of how much nearer than `NEAR.pt` they are, and draws a closed skin seen from
+  points grow only as the square root of how much nearer than `NEAR.pt` they are (the interactome's as much brighter,
+  `nearPtLit`, since alpha costs no pixels; its disease dots, few and each a disease, as the fourth root, `NEAR.dis`; its
+  contacts win back only the square root of their light while the pairs or a highlight show over them, or the near view
+  turns blue-white), and draws a closed skin seen from
   outside on its near side only, with alpha a(2 - a) (the same look as two sides of a). Near view 2.80 to 1.30 layers,
   its threads 1.28 to 0.38; fixed 0.61 to 0.49. All from the view in the shader or a draw hook reading
   `camera.matrixWorld`: nothing in `update`, seeking untouched. Count with a script that swaps every material's output
