@@ -145,6 +145,7 @@ function panelTick(P, now, force) {
   if (R) { if (R.length) panelSend(P, R); return; }
   P.tex.needsUpdate = true;
   P.full = (P.full || 0) + 1;
+  pC('panel: whole uploads'); pC('panel: whole upload px', P.w * P.h);
 }
 // text fades alone (v137; the part of a signature after \u0001, see sigMain): drawStoryPane keeps each element's band of
 // rows and the fades it follows (P.fb). The card is drawn whole into its canvas as ever (so it is exactly what a full
@@ -781,6 +782,7 @@ function panelPatch(P, cv, x, y, noMip) {
     if (!noMip && T.generateMipmaps && T.minFilter !== THREE.NearestFilter && T.minFilter !== THREE.LinearFilter) gl.generateMipmap(gl.TEXTURE_2D);
     P.patched = (P.patched || 0) + 1;
     P.patchPx = (P.patchPx || 0) + cv.width * cv.height;
+    pC('panel: patches'); pC('panel: patch px', cv.width * cv.height);
   } catch (e) { T.needsUpdate = true; }
 }
 function sigFoot() {

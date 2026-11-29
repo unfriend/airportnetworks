@@ -3056,8 +3056,8 @@ const LOOKS = (function () {
   const PAL = ['#46d9ff', '#ffb43b', '#3ee08f', '#ff5ad9', '#9db4ff', '#ff7a59', '#c3e85a', '#c08cff', '#5fe0c8', '#ffe066'];
   const colOf = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PAL[h % PAL.length]; };
   const box = new THREE.BoxGeometry(1, 1, 1), edges = new THREE.EdgesGeometry(box), ball = new THREE.SphereGeometry(1, 16, 12);
-  const cone = new THREE.ConeGeometry(0.5, 1, 20, 1, true);
-  const BT = { layer: 31, scene: null, renderer: null, tagMesh: null, atlas: null, lines: new Map(), dash: new Map(), stats: { tags: 0, lines: 0, draws: 0, uploads: 0, grew: 0, sent: 0 } };
+  const cone = new THREE.ConeGeometry(0.5, 1, 20, 1, true), RING = new THREE.RingGeometry(0.985, 1, 96).rotateX(-Math.PI / 2);
+  const BT = { layer: 31, scene: null, renderer: null, tagMesh: null, atlas: null, lines: new Map(), dash: new Map(), inst: new Map(), stats: { tags: 0, lines: 0, meshes: 0, draws: 0, uploads: 0, grew: 0, sent: 0, walked: 0, instSent: 0 } };
   const _bm = new THREE.Matrix4(), _bv = new THREE.Vector3(), _bc = new THREE.Color(), _bcam = new THREE.Vector3();
   function batched(o, kind) { o.userData.bt = kind; o.layers.set(BT.layer); return o; }
   const AT = { w: 2048, row: 64, gap: 8, max: 4096 };
@@ -3166,19 +3166,35 @@ const LOOKS = (function () {
     PTS.set(g, { k, a: out });
     return out;
   }
-  const TAGS = [], LINES = [];
+  const TAGS = [], LINES = [], MESHES = [], TORD = [], TD = [];
+  let walked = 0;
+  function gather(o) {
+    if (!o.visible) return;
+    walked++;
+    const b = o.userData.bt;
+    if (b === 'tag') TAGS.push(o); else if (b === 'line') LINES.push(o); else if (b === 'mesh') MESHES.push(o);
+    if (o.userData.btSkip) return;
+    const ch = o.children;
+    for (let i = 0; i < ch.length; i++) gather(ch[i]);
+  }
+  const tagFar = (a, b) => TD[b] - TD[a];
+  const BY = new Map(), BYK = [];
   function fill(renderer, scene, camera) {
     if (scene !== BT.scene) return;
-    TAGS.length = 0; LINES.length = 0;
-    scene.traverseVisible(o => { const b = o.userData.bt; if (b === 'tag') TAGS.push(o); else if (b === 'line') LINES.push(o); });
-    BT.stats.tags = TAGS.length; BT.stats.lines = LINES.length; BT.stats.draws = 0;
+    const t0 = PRF.on ? performance.now() : 0;
+    TAGS.length = 0; LINES.length = 0; MESHES.length = 0; walked = 0;
+    gather(scene);
+    BT.stats.tags = TAGS.length; BT.stats.lines = LINES.length; BT.stats.meshes = MESHES.length; BT.stats.walked = walked; BT.stats.draws = 0;
     const M = tagMesh(TAGS.length), g = M.mesh.geometry, iP = g.attributes.iPos.array, iS = g.attributes.iSize.array, iU = g.attributes.iUV.array;
     for (const sp of TAGS) { const T = sp.userData.bt$; if (T.dirty || !T.at) { T.dirty = false; atDraw(T); } }
     const A = atlas(), W = A.cv.width, H = A.cv.height;
     _bcam.setFromMatrixPosition(camera.matrixWorld);
     let n = 0;
-    const L = TAGS.filter(sp => sp.userData.bt$.at).map(sp => [sp, _bv.setFromMatrixPosition(sp.matrixWorld).distanceToSquared(_bcam)]).sort((a, b) => b[1] - a[1]);
-    for (const [sp] of L) {
+    TORD.length = 0; TD.length = TAGS.length;
+    for (let i = 0; i < TAGS.length; i++) { const sp = TAGS[i]; if (!sp.userData.bt$.at) continue; TD[i] = _bv.setFromMatrixPosition(sp.matrixWorld).distanceToSquared(_bcam); TORD.push(i); }
+    TORD.sort(tagFar);
+    for (let j = 0; j < TORD.length; j++) {
+      const sp = TAGS[TORD[j]];
       const e = sp.matrixWorld.elements, p = sp.userData.bt$.at, cw = sp.userData.bt$.cv.width;
       iP[n * 3] = e[12]; iP[n * 3 + 1] = e[13]; iP[n * 3 + 2] = e[14];
       iS[n * 2] = Math.hypot(e[0], e[1], e[2]); iS[n * 2 + 1] = Math.hypot(e[4], e[5], e[6]);
@@ -3190,11 +3206,17 @@ const LOOKS = (function () {
     M.mesh.visible = n > 0;
     if (n) BT.stats.draws++;
     atSend();
-    const by = new Map();
-    for (const o of LINES) { const k = (o.material.depthTest ? 'd' : 'o') + o.renderOrder; if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
-    for (const B of BT.lines.values()) if (!by.has(B.key)) B.mesh.visible = false;
+    const by = BY;
+    for (const l of by.values()) l.length = 0;
+    for (const o of LINES) { const k = (o.material.depthTest ? 'd' : 'o') + o.renderOrder; let l = by.get(k); if (!l) by.set(k, l = []); l.push(o); }
+    for (const B of BT.lines.values()) { const l = by.get(B.key); if (!l || !l.length) B.mesh.visible = false; }
     for (const [k, list] of by) {
-      const pts = list.map(o => linePts(o)), cnt = pts.reduce((a, p, i) => a + (p instanceof Float32Array ? p.length / 3 : p.length), 0), cap0 = BT.lines.has(k) ? BT.lines.get(k).cap : -1;
+      if (!list.length) continue;
+      const pts = list.pts || (list.pts = []);
+      pts.length = list.length;
+      let cnt = 0;
+      for (let i = 0; i < list.length; i++) { const p = pts[i] = linePts(list[i]); cnt += p instanceof Float32Array ? p.length / 3 : p.length; }
+      const cap0 = BT.lines.has(k) ? BT.lines.get(k).cap : -1;
       const B = lineBatch(k[0] === 'd', +k.slice(1), cnt), pos = B.mesh.geometry.attributes.position, col = B.mesh.geometry.attributes.color, PA = pos.array, CA = col.array;
       let rec = B.rec, full = !rec || B.cap !== cap0 || rec.length !== list.length;
       if (!full) for (let i = 0; i < list.length; i++) if (rec[i].o !== list[i] || rec[i].pts !== pts[i]) { full = true; break; }
@@ -3222,6 +3244,44 @@ const LOOKS = (function () {
       if (hi > lo) { BT.stats.sent += (hi - lo) * 2; for (const a of [pos, col]) { a.updateRange.offset = lo * 3; a.updateRange.count = (hi - lo) * 3; a.needsUpdate = true; } }
       B.mesh.visible = v > 0;
       if (v) BT.stats.draws++;
+    }
+    instFill();
+    if (PRF.on) { PRF.fill = (PRF.fill || 0) + performance.now() - t0; pC('looks: nodes gathered', walked); pC('looks: tags', TAGS.length); pC('looks: line objects', LINES.length); pC('looks: meshes instanced', MESHES.length); }
+  }
+  function instMesh(key, o, n) {
+    let I = BT.inst.get(key);
+    if (I && I.cap >= n) return I;
+    const cap = Math.max(32, I ? I.cap * 2 : 0, n), m = o.material;
+    const mat = I ? I.mesh.material : new THREE.MeshBasicMaterial({ color: 0xffffff, side: m.side, depthTest: m.depthTest, depthWrite: m.depthWrite });
+    if (I) { I.mesh.parent && I.mesh.parent.remove(I.mesh); I.mesh.dispose && I.mesh.dispose(); }
+    const mesh = new THREE.InstancedMesh(o.geometry, mat, cap);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.setColorAt(0, white); mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false; mesh.renderOrder = o.renderOrder; mesh.matrixAutoUpdate = false; mesh.count = 0; mesh.visible = false; mesh.userData.btMesh = 'meshes ' + key;
+    BT.scene.add(mesh);
+    I = { mesh, cap, key };
+    BT.inst.set(key, I);
+    return I;
+  }
+  const MBY = new Map();
+  function instFill() {
+    for (const l of MBY.values()) l.length = 0;
+    for (const o of MESHES) {
+      const m = o.material, k = o.geometry.uuid + '|' + m.side + (m.depthTest ? 'd' : 'o') + (m.depthWrite ? 'w' : 'n') + o.renderOrder;
+      let l = MBY.get(k); if (!l) MBY.set(k, l = []); l.push(o);
+    }
+    for (const I of BT.inst.values()) { const l = MBY.get(I.key); if (!l || !l.length) { I.mesh.visible = false; I.mesh.count = 0; } }
+    for (const [k, list] of MBY) {
+      if (!list.length) continue;
+      const I = instMesh(k, list[0], list.length), M = I.mesh, IM = M.instanceMatrix.array, IC = M.instanceColor.array;
+      let ch = M.count !== list.length;
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i].matrixWorld.elements, c = list[i].material.color, b = i * 16;
+        for (let q = 0; q < 16; q++) if (IM[b + q] !== e[q]) { IM[b + q] = e[q]; ch = true; }
+        if (IC[i * 3] !== c.r || IC[i * 3 + 1] !== c.g || IC[i * 3 + 2] !== c.b) { IC[i * 3] = c.r; IC[i * 3 + 1] = c.g; IC[i * 3 + 2] = c.b; ch = true; }
+      }
+      M.count = list.length; M.visible = true; BT.stats.draws++;
+      if (ch) { M.instanceMatrix.needsUpdate = M.instanceColor.needsUpdate = true; BT.stats.instSent++; pC('looks: instanced sends'); }
     }
   }
   function batch(scene, renderer) {
@@ -3270,6 +3330,7 @@ const LOOKS = (function () {
     for (let k = 0; k < 8; k++) {
       const c = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: col.clone().lerp(white, 0.5) }));
       c.scale.setScalar(0.045); c.renderOrder = 7; c.userData.corner = k; c.visible = false;
+      c.updateMatrixWorld = walkShown;
       deco.add(c); corners.push(c);
     }
     let lk = '';
@@ -3287,11 +3348,11 @@ const LOOKS = (function () {
   function speaker(id) {
     const col = new THREE.Color(colOf(id)), g = new THREE.Group();
     const mat = new THREE.MeshBasicMaterial({ color: col });
-    const b = new THREE.Mesh(ball, mat); b.scale.setScalar(0.06); g.add(b);
-    const c = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(0.45), side: THREE.DoubleSide }));
+    const b = batched(new THREE.Mesh(ball, mat), 'mesh'); b.scale.setScalar(0.06); g.add(b);
+    const c = batched(new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(0.45), side: THREE.DoubleSide })), 'mesh');
     c.scale.set(0.16, 0.14, 0.16); c.rotation.x = -Math.PI / 2; c.position.z = -0.1; g.add(c);
     const hit = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ visible: false })); hit.scale.setScalar(0.16); g.add(hit);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(0.45), depthWrite: false }));
+    const ring = batched(new THREE.Mesh(RING, new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(0.45), depthWrite: false })), 'mesh');
     ring.renderOrder = 5.5;
     const name = tag(30);
     g.add(name); name.position.y = 0.12;
@@ -3299,14 +3360,18 @@ const LOOKS = (function () {
     lg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6), 3));
     const link = batched(new THREE.Line(lg, new THREE.LineBasicMaterial({ color: col.clone().multiplyScalar(0.55), depthTest: false, depthWrite: false })), 'line');
     link.renderOrder = 7; link.frustumCulled = false; link.visible = false;
-    link.userData.set = (a, z) => { const P = lg.attributes.position; P.setXYZ(0, a.x, a.y, a.z); P.setXYZ(1, z.x, z.y, z.z); P.needsUpdate = true; };
+    link.userData.set = (a, z) => {
+      const P = lg.attributes.position, A = P.array;
+      if (A[0] === a.x && A[1] === a.y && A[2] === a.z && A[3] === z.x && A[4] === z.y && A[5] === z.z) return;
+      P.setXYZ(0, a.x, a.y, a.z); P.setXYZ(1, z.x, z.y, z.z); P.needsUpdate = true;
+    };
     return {
       group: g, ring, hit, name, link, col: '#' + col.getHexString(),
       look(o) {
         b.scale.setScalar(o.hot || o.selected ? 0.08 : 0.06); c.material.color.copy(col).multiplyScalar(o.on ? 0.8 : 0.45); link.material.color.copy(col).multiplyScalar(o.hot || o.selected ? 1 : 0.55);
         name.visible = !(o.hot || o.selected);
       },
-      drop() { mat.dispose(); c.material.dispose(); ring.geometry.dispose(); ring.material.dispose(); lg.dispose(); link.material.dispose(); name.userData.drop(); },
+      drop() { mat.dispose(); c.material.dispose(); ring.material.dispose(); lg.dispose(); link.material.dispose(); name.userData.drop(); },
     };
   }
   const CUT_COL = '#ff5a36';
@@ -3345,6 +3410,7 @@ const LOOKS = (function () {
     for (let k = 0; k < 8; k++) {
       const c = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: col.clone().lerp(white, 0.5), depthWrite: false, depthTest: false }));
       c.scale.setScalar(0.04); c.renderOrder = 9; c.userData.corner = k; c.visible = false;
+      c.updateMatrixWorld = walkShown;
       deco.add(c); corners.push(c);
     }
     let lookOf = null, offOf = null;
@@ -3415,6 +3481,7 @@ const LOOKS = (function () {
     for (let k = 0; k < 8; k++) {
       const c = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: 0xe8eef8, depthWrite: false, depthTest: false }));
       c.scale.setScalar(0.04); c.renderOrder = 9; c.userData.corner = k; c.visible = false;
+      c.updateMatrixWorld = walkShown;
       deco.add(c); corners.push(c);
     }
     let kind = '', col = '', hides = false, a = -1, hid = false, lk = '';
@@ -3468,7 +3535,7 @@ const LOOKS = (function () {
     const col = new THREE.Color(colOf(id)), g = new THREE.Group();
     const axes = batched(new THREE.LineSegments(axGeo, new THREE.LineBasicMaterial({ vertexColors: true, color: 0xbfbfbf, depthTest: false, depthWrite: false })), 'line');
     axes.renderOrder = 8; axes.frustumCulled = false;
-    const dot = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: col, depthTest: false, depthWrite: false }));
+    const dot = batched(new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: col, depthTest: false, depthWrite: false })), 'mesh');
     dot.scale.setScalar(0.025); dot.renderOrder = 8;
     const hit = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ visible: false })); hit.scale.setScalar(0.12);
     const name = tag(30); name.position.y = 0.2;
@@ -3490,12 +3557,35 @@ const LOOKS = (function () {
     return { group: g, body, fill, name, drop() { fill.material.dispose(); line.material.dispose(); name.userData.drop(); } };
   }
   const warmTag = () => new THREE.ShaderMaterial({ uniforms: { map: { value: atlas().tex } }, vertexShader: TAG_VS, fragmentShader: TAG_FS, depthTest: false, depthWrite: false });
+  const warmInst = both => { const m = new THREE.InstancedMesh(ball, new THREE.MeshBasicMaterial({ color: 0xffffff, side: both ? THREE.DoubleSide : THREE.FrontSide }), 1); m.setColorAt(0, white); m.frustumCulled = false; return m; };
   const HID_MAT = new THREE.LineBasicMaterial({ color: 0x7d8ca2 });
   const hidBox = () => { const l = batched(new THREE.LineSegments(edges, HID_MAT), 'line'); l.visible = false; l.renderOrder = 6; return l; };
-  return { colOf, cube, speaker, cut, group, shape, empty, grey, tag, hidBox, warmTag, shapeTris, CUT_COL, CUT_LOOK, CUT_OFF, CUBE_EDGE, batch, batched, BT,
-    dispose() { if (BT.atlas) BT.atlas.tex.dispose(); BT.dash.clear(); box.dispose(); edges.dispose(); ball.dispose(); cone.dispose(); cutGeo.dash.dispose(); cutGeo.ticks.dispose(); cutGeo.ticksLit.dispose(); axGeo.dispose(); HID_MAT.dispose(); for (const k of ['sphere', 'cylinder', 'plane', 'goggles']) SHAPE_GEO[k].dispose(); for (const g of Object.values(SHAPE_EDGE)) g.dispose(); } };
+  return { colOf, cube, speaker, cut, group, shape, empty, grey, tag, hidBox, warmTag, warmInst, shapeTris, CUT_COL, CUT_LOOK, CUT_OFF, CUBE_EDGE, batch, batched, BT,
+    dispose() { if (BT.atlas) BT.atlas.tex.dispose(); BT.dash.clear(); box.dispose(); edges.dispose(); ball.dispose(); cone.dispose(); RING.dispose(); for (const I of BT.inst.values()) { I.mesh.parent && I.mesh.parent.remove(I.mesh); I.mesh.material.dispose(); } BT.inst.clear(); cutGeo.dash.dispose(); cutGeo.ticks.dispose(); cutGeo.ticksLit.dispose(); axGeo.dispose(); HID_MAT.dispose(); for (const k of ['sphere', 'cylinder', 'plane', 'goggles']) SHAPE_GEO[k].dispose(); for (const g of Object.values(SHAPE_EDGE)) g.dispose(); } };
 })();
 const GL = {};
+const PRF = { on: false, win: 2000, t: Object.create(null), c: Object.create(null), n: 0, t0: 0, f0: 0, last: null, k: { walk: 0, comp: 0 } };
+const pT = () => (PRF.on ? performance.now() : 0);
+function pA(k, t) { if (!PRF.on) return 0; const n = performance.now(); PRF.t[k] = (PRF.t[k] || 0) + n - t; return n; }
+function pC(k, n) { if (PRF.on) PRF.c[k] = (PRF.c[k] || 0) + (n === undefined ? 1 : n); }
+function pMove(from, to, ms) { if (!PRF.on || !ms) return; PRF.t[from] = (PRF.t[from] || 0) - ms; PRF.t[to] = (PRF.t[to] || 0) + ms; }
+function profSnap() {
+  const n = Math.max(1, PRF.n), r = v => Math.round(v * 1000) / 1000, ms = {}, per = {}, all = {};
+  let sum = 0;
+  for (const k of Object.keys(PRF.t).sort((a, b) => PRF.t[b] - PRF.t[a])) { if (k !== 'frame (all)') sum += PRF.t[k]; ms[k] = r(PRF.t[k] / n); }
+  if (PRF.t['frame (all)'] !== undefined) ms['other (frame minus sections)'] = r((PRF.t['frame (all)'] - sum) / n);
+  const c = Object.assign({}, PRF.c, { 'items: nodes walked': PRF.k.walk, 'items: matrices composed': PRF.k.comp });
+  for (const k of Object.keys(c).sort()) { per[k] = r(c[k] / n); all[k] = c[k]; }
+  return { frames: PRF.n, sec: r((performance.now() - PRF.t0) / 1000), xr: !!(GL.renderer && GL.renderer.xr.isPresenting), edit: typeof editOn === 'function' ? editOn() : null, ms, per, all };
+}
+function profReset() { PRF.t = Object.create(null); PRF.c = Object.create(null); PRF.n = 0; PRF.k.walk = PRF.k.comp = 0; PRF.t0 = performance.now(); }
+function profFrame() { if (!PRF.on) return 0; const t = performance.now(); if (t - PRF.t0 >= PRF.win && PRF.n) { PRF.last = profSnap(); profReset(); } PRF.n++; return t; }
+function prof(on, win) {
+  if (on === true) { PRF.win = Math.max(200, +win || 2000); PRF.last = null; profReset(); PRF.on = true; return { on: true, win: PRF.win }; }
+  const s = PRF.last || (PRF.n ? profSnap() : null);
+  if (on === false) PRF.on = false;
+  return s;
+}
 const SET_ORDER = ['stage'];
 function buildScene(canvas) {
   const renderer = HOST.makeRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -3525,6 +3615,7 @@ function walkShown(f) { if (this.visible) THREE.Object3D.prototype.updateMatrixW
 const _umw = THREE.Object3D.prototype.updateMatrixWorld;
 function walkItems(force) { walkNode(this, force, true); }
 function walkNode(o, force, top) {
+  if (PRF.on) { PRF.k.walk++; if (o.matrixAutoUpdate) PRF.k.comp++; }
   if (o.matrixAutoUpdate) o.updateMatrix();
   if (o.matrixWorldNeedsUpdate || force) {
     if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
@@ -3538,6 +3629,7 @@ function buildSet(k) {
   const s = SETS[k](K);
   GL.sets[k] = s;
   GL.world.add(s.group);
+  s.group.userData.btSkip = true;
   s.setAlpha(0);
 }
 function sceneJoin() {
@@ -3845,7 +3937,7 @@ const unlater = t => { if (t) { clearTimeout(t); TIMERS.delete(t); } };
 const benchDry = () => { try { return !!(HOST.bench && HOST.bench.dry && HOST.bench.dry()); } catch (e) { return false; } };
 const dryNote = what => { try { console.log('bench: not saved (' + what + ')'); } catch (e) {   } };
 const DRY_ERR = () => Object.assign(new Error('bench: not saved'), { status: 0, dry: true });
-const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { if (benchDry()) { dryNote(String(k).slice(0, 60)); return; } try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {   } } };
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { pC('store writes (localStorage)'); if (benchDry()) { dryNote(String(k).slice(0, 60)); return; } try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {   } } };
 const SRC = { kind: '', base: '', token: '', folder: '', dflt: false, state: 'looking', note: '', scenes: [], save: false, upload: false, ffmpeg: false, maxUpload: 0, es: null, gen: 0, retry: 0, noScenes: false, held: false, seen: null };
 const srcKey = () => (SRC.kind === 'relay' ? SRC.base : SRC.kind === 'folder' ? 'folder:' + SRC.folder : '');
 const encPath = p => String(p).split('/').map(encodeURIComponent).join('/');
@@ -4352,6 +4444,7 @@ const draftKey = () => 'studioDraft.' + srcKey() + '.' + STU.scene;
 let draftT = 0;
 function draftSoon() { if (!draftT) draftT = later(() => { draftT = 0; draftNow(); }, 1000); }
 function draftNow() {
+  pC('draft writes');
   unlater(draftT); draftT = 0;
   if (!STU.scene || STU.listing !== 'ok' || atStation() || OPT.visit) return;
   if (!unsaved()) { draftDrop(); return; }
@@ -7604,10 +7697,11 @@ function makeItem(id, kind) {
     it.grey.group.updateMatrixWorld = walkShown;
     it.grey.group.userData.id = id;
     it.greyHit = new THREE.Mesh(BOX1, HIDDEN); it.greyHit.scale.setScalar(0.4); it.greyHit.position.y = 0.2; it.greyHit.userData.id = id;
+    it.greyHit.updateMatrix(); it.greyHit.matrixAutoUpdate = false;
     it.grey.group.add(it.greyHit);
-    it.proxy = new THREE.Mesh(BOX1, HIDDEN); it.proxy.userData.id = id; it.proxy.visible = false;
+    it.proxy = new THREE.Mesh(BOX1, HIDDEN); it.proxy.userData.id = id; it.proxy.visible = false; it.proxy.matrixAutoUpdate = false;
     it.slot.add(it.proxy);
-    it.hidBox = LOOKS.hidBox(); it.slot.add(it.hidBox);
+    it.hidBox = LOOKS.hidBox(); it.hidBox.matrixAutoUpdate = false; it.slot.add(it.hidBox);
   } else if (kind === 'c') {
     it.look = LOOKS.cube(id);
     it.holder = it.look.body;
@@ -7751,11 +7845,13 @@ function buildModel(it) {
   const c = libClone(E);
   it.slot.add(c.o);
   it.model = c; it.built = E.gen; it.aSet = -1; it.light = ''; it.animKey = '';
+  c.o.userData.btSkip = true;
   it.mixer = E.clips.length ? new THREE.AnimationMixer(c.o) : null;
   const b = E.info.box;
   it.proxy.position.set((b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, (b[0][2] + b[1][2]) / 2);
   it.proxy.scale.set(Math.max(1e-4, b[1][0] - b[0][0]), Math.max(1e-4, b[1][1] - b[0][1]), Math.max(1e-4, b[1][2] - b[0][2]));
   it.hidBox.position.copy(it.proxy.position); it.hidBox.scale.copy(it.proxy.scale);
+  it.proxy.updateMatrix(); it.hidBox.updateMatrix();
   applyLight(it);
   if (cutsOn(it.id).length) cutPrep(it);
   warmModel(c.o);
@@ -8145,13 +8241,17 @@ const approach = (v, t, d) => (v < t ? Math.min(t, v + d) : Math.max(t, v - d));
 const heldHere = it => !!it.carry || recording(it);
 function itemsStep(dt, now) {
   const editing = editOn(), clockS = sceneClock(now), fade = dt / 0.4;
+  let q = pT(), pp = 0, pg = 0;
   awayArm(); if (AWAY.freed) awayStep();
   paintTick(editing);
+  q = pA('items: away, paint', q);
   triggerStep(now);
+  q = pA('items: trigger cubes (who is inside)', q);
   loopStep();
   recStep();
   streamStep();
   restScan();
+  q = pA('items: loops, recording, streams, rest', q);
   for (const it of STU.items.values()) {
     if (it.kind === 'g' || it.kind === 'q') continue;
     if (it.gl && !it.carry && !(it.kind === 's' && it.rec.on) && it.kind !== 'x') {
@@ -8162,7 +8262,9 @@ function itemsStep(dt, now) {
       it.holder.scale.lerpVectors(it.gl.s, _ps, k);
       if (k >= 1) it.gl = null;
     }
+    const p0 = pT();
     poseStep(it, now, clockS);
+    if (PRF.on) pp += performance.now() - p0;
     if (it.kind === 'd') { const vis = it.shown || (editing && heldHere(it)); it.hid = editing && !vis; it.a = vis ? 1 : 0; }
     else if (editing && (it.kind === 'o' || it.kind === 'p' || it.kind === 'v')) { it.hid = !it.shown && !heldHere(it); it.a = it.hid ? 0 : 1; }
     else {
@@ -8178,7 +8280,9 @@ function itemsStep(dt, now) {
         setObjAlpha(it, editing ? 1 : it.a);
         it.model.o.visible = !it.hid; it.hidBox.visible = it.hid;
         it.holder.visible = it.hid || it.a > 0.002;
+        const p1 = pT();
         if (it.holder.visible && !it.hid && !pupStep(it, now, dt)) animStep(it, now, clockS, dt);
+        if (PRF.on) pg += performance.now() - p1;
         if (it.mirG) it.mirG.g.visible = !!it.mir && !it.hid;
       } else it.holder.visible = it.hidBox.visible = false;
       greyStep(it);
@@ -8199,16 +8303,25 @@ function itemsStep(dt, now) {
     else if (it.kind === 'd') paintItemStep(it, editing);
     else if (it.kind === 'e') { it.holder.visible = editing && it.a > 0.01; if (it.holder.visible) it.look.look({ hot: STU.hover === it.id, selected: STU.sel === it.id }); }
   }
+  q = pA('items: looks and fades loop', q); pMove('items: looks and fades loop', 'items: poses (motions, paths)', pp); pMove('items: looks and fades loop', 'items: clips (animation)', pg);
   warmEdit(editing ? 'edit' : 'sess'); warmEditStep();
   warmUpStep();
   texStep();
+  q = pA('items: warm-up, textures', q);
   cutsStep(editing, now);
+  q = pA('items: cut-outs', q);
   for (const it of STU.items.values()) if (it.kind === 's') soundStep(it, editing, now);
+  q = pA('items: sounds (places, speakers)', q);
   groupsStep(editing);
+  q = pA('items: groups', q);
   screensStep(editing, now, dt);
+  q = pA('items: screens', q);
   editStep(editing);
+  q = pA('items: edit looks (outlines, links, ticks)', q);
   ghostStep(editing, now);
+  q = pA('items: ghosts', q);
   emitStep(now);
+  pA('items: emitters (sound)', q);
 }
 const _sdp = new THREE.Vector3();
 function soundStep(it, editing, now) {
@@ -8339,14 +8452,14 @@ function warmEdit(what) {
     }
     const G = EW.geo;
     const mk = [() => new THREE.MeshBasicMaterial({ map: G.tex, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }), () => new THREE.MeshBasicMaterial({ color: 0x46d9ff }), () => new THREE.MeshBasicMaterial({ color: 0x46d9ff, side: THREE.DoubleSide })];
-    if (edit) mk.push(() => new THREE.LineBasicMaterial({ vertexColors: true }), () => LOOKS.warmTag(), () => new THREE.MeshLambertMaterial({ color: GHOST.col }));
+    if (edit) mk.push(() => new THREE.LineBasicMaterial({ vertexColors: true }), () => LOOKS.warmTag(), () => new THREE.MeshLambertMaterial({ color: GHOST.col }), () => LOOKS.warmInst(false), () => LOOKS.warmInst(true));
     EW.q.push(...mk);
   } catch (e) {   }
 }
 function warmEditStep() {
   if (!EW.q.length || !EW.geo || !GL.renderer || GL.gone) return;
   try {
-    const m = EW.q.shift()(), o = m.isLineBasicMaterial ? new THREE.LineSegments(EW.geo.lg, m) : new THREE.Mesh(EW.geo.tg, m), sc = new THREE.Scene();
+    const r = EW.q.shift()(), m = r.isObject3D ? r.material : r, o = r.isObject3D ? r : m.isLineBasicMaterial ? new THREE.LineSegments(EW.geo.lg, m) : new THREE.Mesh(EW.geo.tg, m), sc = new THREE.Scene();
     o.frustumCulled = false;
     sc.children = GL.scene.children.filter(x => x.isLight).concat(o);
     GL.renderer.compile(sc, GL.camera);
@@ -8653,6 +8766,7 @@ const SET_ID = '@set';
 const snapOne = id => { if (id === SET_ID) return ['set', JSON.stringify(STU.settings)]; const it = STU.items.get(id); return it ? [it.kind, JSON.stringify(it.rec)] : null; };
 const snapNow = ids => new Map((ids || [...STU.items.keys(), SET_ID]).map(id => [id, snapOne(id)]));
 function beginChange(ids) {
+  pC('undo snapshots begun');
   if (!SNAP) { SNAP = { ids: ids || null, before: snapNow(ids) }; return; }
   if (!SNAP.ids) return;
   const more = (ids || [...STU.items.keys(), SET_ID]).filter(id => !SNAP.before.has(id));
@@ -8671,7 +8785,7 @@ function endChange() {
     if (!it || it.kind !== b[0] || JSON.stringify(it.rec) !== b[1]) list.push({ id, kind: b[0], before: JSON.parse(b[1]) });
   }
   if (!ids) for (const [id, it] of STU.items) if (!before.has(id)) list.push({ id, kind: it.kind, before: null });
-  if (list.length) { UNDO.push(list); if (UNDO.length > 30) UNDO.shift(); }
+  if (list.length) { UNDO.push(list); if (UNDO.length > 30) UNDO.shift(); pC('undo steps'); }
   changed();
 }
 function change(fn, ids) { const outer = !!SNAP; if (!outer) beginChange(ids); try { fn(); } finally { if (!outer) endChange(); } }
@@ -8693,6 +8807,7 @@ function undoList(list) {
 }
 function changed() { STU.rev++; draftSoon(); dirty(); }
 function setRec(id, patch) {
+  pC('record writes');
   const it = STU.items.get(id);
   if (!it) return null;
   const rec = norm(it.kind, Object.assign({}, it.rec, patch), id);
@@ -17814,10 +17929,12 @@ function act(a, v) {
 }
 function pickTab(k) { if (!TABS.some(t => t[0] === k) || (k === 'upload' && (XR.on || OPT.visit)) || (k === 'paint' && !PAINT.on)) return; X.tab = k; dirty(true); }
 function dirty(now) { X.dirty = true; if (now === true) renderPanes(); }
-function paneSig() { return [X.tab, liteSig(), XR.hold, stickMode(), PV.rev, PV.make && PV.make.i + PV.make.path + PV.make.stop, PV.note, NS.open, NS.making, NS.asking, NS.note, canMake(), FROM.open, FROM.scene, FROM.loading, !!FROM.files, FROM.busy, FROM.note, FROM.orig, canCopy(), UP.rev, UP.busy, UP.scene, CV.note, CV.busy, JSON.stringify(X.texAdd && [X.texAdd.id, X.texAdd.mat, X.texAdd.slot, X.texAdd.pic && X.texAdd.pic.name, X.texAdd.pic && X.texAdd.pic.why]), X.orig, SRC.upload, STU.files.length, STU.rev, STU.libRev, STU.sel, STU.edit, STU.listing, SRC.state, SRC.scenes.length, COPIES.list.length, COPIES.read, STU.saving, STU.savedAt, STU.loadAsk, !!STU.draft, UNDO.length, STU.pick && STU.pick.id + STU.pick.list, STU.txp && [STU.txp.id, STU.txp.step, STU.txp.on, STU.txp.mat, STU.txp.slot, STU.txp.page].join(), STU.badTex, paintSig(), cpkSig(), STU.plp && [STU.plp.id, STU.plp.step, STU.plp.on, STU.plp.what, STU.plp.clip, STU.plp.how, STU.plp.when, STU.plp.page].join(), STU.badPlay, STU.badSeq, playSig(), seqSig(), pressSig(), sendSig(), STU.badSend, streamSig(), STU.badStream, loopSig(), STU.gpick && STU.gpick.id, STU.follow, STU.bones, STU.bonePage, STU.cutTo, [...STU.whole].join(), [...STU.cutF].join(), editLocked(), X.tcMode, STU.seen.size, STU.note, STU.saveNote, STU.upNote, CIRC.note, recSig(), animSig(false), exSig(), scrSig(), SCR.adding, SCR.listPage, SCR.addPage, SCR.note, WALLS.n, WALLS.list.length, (BEH.st.get(STU.sel) || {}).wall, PANE_ITEMS.includes(X.tab) ? itemFlags() : ''].join('|'); }
+function paneSig() { return [X.tab, liteSig(), XR.hold, stickMode(), PV.rev, PV.make && PV.make.i + PV.make.path + PV.make.stop, PV.note, NS.open, NS.making, NS.asking, NS.note, canMake(), FROM.open, FROM.scene, FROM.loading, !!FROM.files, FROM.busy, FROM.note, FROM.orig, canCopy(), UP.rev, UP.busy, UP.scene, CV.note, CV.busy, JSON.stringify(X.texAdd && [X.texAdd.id, X.texAdd.mat, X.texAdd.slot, X.texAdd.pic && X.texAdd.pic.name, X.texAdd.pic && X.texAdd.pic.why]), X.orig, SRC.upload, STU.files.length, paneRev(), STU.libRev, STU.sel, STU.edit, STU.listing, SRC.state, SRC.scenes.length, COPIES.list.length, COPIES.read, STU.saving, STU.savedAt, STU.loadAsk, !!STU.draft, UNDO.length, STU.pick && STU.pick.id + STU.pick.list, STU.txp && [STU.txp.id, STU.txp.step, STU.txp.on, STU.txp.mat, STU.txp.slot, STU.txp.page].join(), STU.badTex, paintSig(), cpkSig(), STU.plp && [STU.plp.id, STU.plp.step, STU.plp.on, STU.plp.what, STU.plp.clip, STU.plp.how, STU.plp.when, STU.plp.page].join(), STU.badPlay, STU.badSeq, playSig(), seqSig(), pressSig(), sendSig(), STU.badSend, streamSig(), STU.badStream, loopSig(), STU.gpick && STU.gpick.id, STU.follow, STU.bones, STU.bonePage, STU.cutTo, [...STU.whole].join(), [...STU.cutF].join(), editLocked(), X.tcMode, STU.seen.size, STU.note, STU.saveNote, STU.upNote, CIRC.note, recSig(), animSig(false), exSig(), scrSig(), SCR.adding, SCR.listPage, SCR.addPage, SCR.note, WALLS.n, WALLS.list.length, (BEH.st.get(STU.sel) || {}).wall, PANE_ITEMS.includes(X.tab) ? itemFlags() : ''].join('|'); }
 const PANE_ITEMS = ['item', 'items'];
 function itemFlags() { let s = ''; for (const it of STU.items.values()) s += +it.shown + +it.act + +it.heard + +!!it.model + +!!it.cutting + +!!it.over + (it.cutNote || it.note ? 'n' : '') + (it.notHere ? 'h' : '') + (it.on === false ? 'f' + (it.offBy ? it.offBy.id : '') : ''); return s; }
 const PSIG = { s: '', on: false };
+const PREV = { rev: -1 };
+function paneRev() { if (XR.on && xrHeld()) { if (PREV.rev < 0) PREV.rev = STU.rev; return PREV.rev; } PREV.rev = -1; return STU.rev; }
 function buildExplore() {
   $('#explore').innerHTML = `<style>
     .stu-list { list-style: none; padding: 0; margin: 4px 0 14px; }
@@ -17989,6 +18106,7 @@ function blockHTML(b) {
   return '';
 }
 function renderPanes() {
+  pC('page panes rebuilt');
   if (X.sliding) { X.dirty = true; return; }
   if (GL.renderer && GL.renderer.xr.isPresenting) { X.dirty = true; X.skipped = (X.skipped || 0) + 1; return; }
   X.dirty = false; X.drawn = performance.now();
@@ -18046,7 +18164,9 @@ function pickables() {
   return L;
 }
 function rayPick(ray, o) {
-  const hs = ray.intersectObjects(pickables(), false), itOf = h => STU.items.get(h.object.userData.id), kind = h => { const it = itOf(h); return it ? it.kind : ''; };
+  pC('picks (rays cast)');
+  const PL = pickables(); pC('pick: objects tested', PL.length);
+  const hs = ray.intersectObjects(PL, false), itOf = h => STU.items.get(h.object.userData.id), kind = h => { const it = itOf(h); return it ? it.kind : ''; };
   const objOnly = !!(STU.follow || STU.cutTo || STU.gpick || STU.txp || STU.plp || STU.keyPick), xs = objOnly ? [] : hs.filter(h => kind(h) === 'x'), own = h => xs.some(x => itOf(x).rec.on === h.object.userData.id);
   const c = hs.find(h => h.object.userData.corner !== undefined) || hs.find(h => { const k = kind(h); return !!k && k !== 'c' && !(k === 'x' && objOnly) && !(k === 'o' && own(h)); }) || hs[0];
   if (!c) return o && o.inside ? insidePick(ray.ray) : null;
@@ -21485,6 +21605,7 @@ function labelTex(L) {
 function labelRedraw(L) {
   const o = L.ltex;
   if (!o) return;
+  pC('label redraws (upload)');
   if (labelPaint(L, o.cv, false)) o.tex.needsUpdate = true; else dropSprite(L);
 }
 function labelSprite(L) {
@@ -21807,7 +21928,7 @@ function carryItem(c, dt) {
   const G = c.grab, it = STU.items.get(G.id);
   if (!it) { c.grab = null; XR.lost = true; return; }
   const o = XR.ctrls.find(k => k !== c && k.grab && k.grab.target === 'item' && k.grab.id === G.id && k.src && k.g.visible);
-  GL.world.updateMatrixWorld(true);
+  GL.world.updateWorldMatrix(true, false);
   _mi.copy(GL.world.getWorldQuaternion(_mq)).invert();
   if (o && !G.vis && (it.kind === 'o' || it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd')) {
     if (c.i < o.i) return;
@@ -21843,7 +21964,7 @@ function carryGroup(c, dt) {
   const G = c.grab, g = STU.items.get(G.id);
   if (!g || g.kind !== 'g' || !g.base) { c.grab = null; groupLetGo(c, G); return; }
   const T = g.T, o = XR.ctrls.find(k => k !== c && k.grab && k.grab.target === 'group' && k.grab.id === G.id && k.src && k.g.visible);
-  GL.world.updateMatrixWorld(true);
+  GL.items.updateWorldMatrix(true, false);
   if (o) {
     if (c.i < o.i) return;
     const d = c.o.distanceTo(o.o);
@@ -22002,7 +22123,7 @@ function xrPoint(c, dt) {
   if (c.press && c.press.kind === 'bar' && c.press.seek && hit && hit.kind === 'bar' && hit.id === c.press.id && hit.key === 'seek' && Math.abs(hit.frac - (c.press.frac || 0)) > 0.002) { c.press.frac = hit.frac; screenBarPress(hit.id, 'seek', hit.frac); }
   paintXR(c, c.src.gamepad, dt);
   if (c.wantPress) { c.wantPress = false; xrPress(c); XR.pickStale = true; }
-  if (c.grab) { carry(c, dt); XR.pickStale = true; }
+  if (c.grab) { const p0 = pT(); carry(c, dt); if (PRF.on) PRF.carry = (PRF.carry || 0) + performance.now() - p0; }
   if (c.press && c.press.kind === 'panel' && c.press.r.drag && hit && hit.kind === 'panel' && hit.P === c.press.P) c.press.r.drag(hit.x, hit.y);
   const gp = c.src.gamepad;
   if (gp) {
@@ -22025,6 +22146,7 @@ function xrStill(o) {
   return true;
 }
 function xrBegin(frame, dt) {
+  const q0 = pT();
   xrSettings();
   const ref = GL.renderer.xr.getReferenceSpace();
   const pose = frame && ref ? frame.getViewerPose(ref) : null;
@@ -22054,15 +22176,18 @@ function xrBegin(frame, dt) {
   let moved = false;
   for (const c of XR.ctrls) moved = stickMove(c, dt) || moved;
   if (moved) xrPlace();
-  if (moved || XR.pickStale || !xrStill(GL.rig) || !xrStill(GL.world)) GL.rig.updateMatrixWorld(true);
+  if (moved || XR.pickStale || !xrStill(GL.rig) || !xrStill(GL.world)) { GL.rig.updateMatrixWorld(true); pC('rig: whole walks (xrBegin)'); }
   else GL.rig.updateWorldMatrix(true, false);
   XR.pickStale = false;
   _xinv.copy(GL.world.matrixWorld).invert();
   wallsXR(frame, ref);
   scanXR(frame, ref);
+  let q = pA('xr: head, anchor, rig walk, room scan', q0);
   for (const c of XR.ctrls) xrPoint(c, dt);
+  if (PRF.on) { q = pA('xr: rays (pick, press)', q); pMove('xr: rays (pick, press)', 'xr: grip carry', PRF.carry); PRF.carry = 0; }
   xrLost();
   holdStep();
+  q = pA('xr: holds', q);
   if (xrAway() || xrCards()) { APP.playing = false; SLIDE.tail = null; }
   for (const P of XR.panels) {
     let hv = null;
@@ -22075,8 +22200,10 @@ function xrBegin(frame, dt) {
   STU.hover = ch ? (ch.grab ? ch.grab.id : ch.hover.id) : '';
   const cc = XR.ctrls.find(c => c.grab && c.grab.target === 'corner') || XR.ctrls.find(c => c.hover && c.hover.kind === 'item' && c.hover.corner !== undefined);
   STU.hotCorner = cc ? { id: (cc.grab || cc.hover).id, k: cc.grab && cc.grab.target === 'corner' ? [0, 1, 2].reduce((k, i) => k + (cc.grab.sg[i] > 0 ? 1 << i : 0), 0) : cc.hover.corner } : null;
+  pA('xr: panels\' hover, what is pointed at', q);
 }
 function xrUpdate(S) {
+  const q0 = pT();
   const land = !!XR.stories, away = xrAway();
   if (XR.land) {
     if (XR.landRev !== HOST.listRev) xrLandingCards();
@@ -22103,10 +22230,13 @@ function xrUpdate(S) {
     if (!story && L.txt) placeLabelXR(L, L.show, S);
     else hideLabelXR(L);
   }
+  let q = pA('xr: panels shown, scene labels placed', q0);
   xrTip(S);
+  q = pA('xr: labels and tip', q);
   const now = performance.now();
   XR.landN = 0;
   for (const P of XR.panels) panelTick(P, now);
+  pA('xr: panels (signature, paint, upload)', q);
 }
 function xrMsg(text) {
   const el = $('#xrmsg');
@@ -22394,6 +22524,7 @@ function panelTick(P, now, force) {
   if (R) { if (R.length) panelSend(P, R); return; }
   P.tex.needsUpdate = true;
   P.full = (P.full || 0) + 1;
+  pC('panel: whole uploads'); pC('panel: whole upload px', P.w * P.h);
 }
 const FADE = { pad: 8, most: 0.85 };
 let FADECV = null;
@@ -22950,6 +23081,7 @@ function panelPatch(P, cv, x, y, noMip) {
     if (!noMip && T.generateMipmaps && T.minFilter !== THREE.NearestFilter && T.minFilter !== THREE.LinearFilter) gl.generateMipmap(gl.TEXTURE_2D);
     P.patched = (P.patched || 0) + 1;
     P.patchPx = (P.patchPx || 0) + cv.width * cv.height;
+    pC('panel: patches'); pC('panel: patch px', cv.width * cv.height);
   } catch (e) { T.needsUpdate = true; }
 }
 function sigFoot() {
@@ -23113,12 +23245,14 @@ const APP = {
 };
 let lastNow = 0;
 function frame(now, xrFrame) {
+  const pf0 = profFrame();
+  let q = pf0;
   const dt = lastNow ? Math.min(0.1, Math.max(0, (now - lastNow) / 1000)) : 0;
   lastNow = now;
   if (PV.jobs.length) pvJobs();
   const xr = XR.on && GL.renderer.xr.isPresenting;
-  if (xr) xrBegin(xrFrame, dt);
-  if (xrIdle(xr, dt)) return;
+  if (xr) { xrBegin(xrFrame, dt); q = pT(); }
+  if (xrIdle(xr, dt)) { if (PRF.on) { pA('idle (away)', q); pA('frame (all)', pf0); } return; }
   let S, tSet;
   const t0 = APP.t;
   const was = APP.mode === 'story' && APP.playing;
@@ -23130,6 +23264,7 @@ function frame(now, xrFrame) {
   sfxStep(was, dt);
   if (APP.mode === 'story' && APP.playing && APP.t >= T_END) { APP.t = T_END; APP.enterExplore(); }
   audioSync();
+  q = pA('clock, sound effects, narration', q);
   const ts = storyT(APP.t);
   if (APP.mode === 'story') {
     S = storyState(ts); tSet = ts;
@@ -23147,28 +23282,41 @@ function frame(now, xrFrame) {
   updateLight(xr);
   if (XR.on && !XR.clear) S = Object.assign({}, S, { stage_floor: 0 });
   if (STU.settings.grid === 'hidden') S = Object.assign({}, S, { stage_grid: 0 });
+  q = pA('story or explore step, camera, light', q);
   updateSets(S, tSet, dt);
+  q = pA('sets (the stage)', q);
   GL.world.updateMatrixWorld(true);
+  q = pA('scene walk (frame, forced)', q);
   behaveStep(dt, performance.now());
+  q = pA('behaviours', q);
   itemsStep(dt, performance.now());
+  q = pT();
   trailStep();
+  q = pA('trails', q);
   cpkStep();
   gogStep(dt);
   settingsStep();
   svStep(now);
   exStep();
   if (!STU.framed && APP.mode === 'explore' && !xr && STU.listing === 'ok' && [...STU.items.values()].every(it => it.kind !== 'o' || it.model || (it.E && it.E.state === 'failed'))) { STU.framed = true; if (STU.items.size && X.view === 'orbit') frameScene(true); }
+  q = pA('picker, goggles, settings, lane view, examples', q);
   updateExtraLabels();
+  q = pA('hover and selection labels (words)', q);
   paneStep(performance.now());
+  q = pA('panes (signature, page panes)', q);
   if (xr) xrUpdate(S);
+  q = pT();
   PSIG.on = false;
   if (VW.open && !xr) vwDraw(dt);
   else { if (VW.open) vwClose(); GL.renderer.render(GL.scene, GL.camera); }
+  if (PRF.on) { q = pA('render (three.js: walk, cull, draw calls)', q); pMove('render (three.js: walk, cull, draw calls)', 'render: looks batched (fill)', PRF.fill); PRF.fill = 0; const I = GL.renderer.info.render; pC('draw calls', I.calls); pC('triangles', I.triangles); pC('line segments', I.lines); }
   if (!xr && !VW.open) {
     if (APP.mode === 'story') placeLabels(LBL.storyAll, L => (L.kind === 'story' ? fadeVal(ts, L.tIn, L.tOut, 0.5) * (S[L.set + '_a'] > 0.5 ? 1 : 0) : setLabelAlpha(L, S)));
     else placeLabels(LBL.exploreAll(), L => (L.kind === 'set' ? setLabelAlpha(L, S) : L.txt ? L.show : 0));
+    q = pA('page labels', q);
   }
   window.__frames = (window.__frames || 0) + 1;
+  if (PRF.on) pA('frame (all)', pf0);
 }
 function applyTheme() {
   if (!GL.renderer) return;
@@ -23319,6 +23467,7 @@ const STUDIO = {
     sel: id => { select(id || ''); return STU.sel; },
     undo: () => { undo(); return UNDO.length; },
     calm: () => { unlater(draftT); draftT = 0; return true; },
+    prof: (on, win) => prof(on, win),
   },
   goggles: () => gogState(),
   live: () => ({ items: [...STU.items.values()].filter(isLive).map(it => it.id), claimer: LIVE.id, node: !!LIVE.node, pos: LIVE.lv ? [LIVE.lv.p.positionX ? LIVE.lv.p.positionX.value : 0, LIVE.lv.p.positionY ? LIVE.lv.p.positionY.value : 0, LIVE.lv.p.positionZ ? LIVE.lv.p.positionZ.value : 0] : null, gain: LIVE.lv ? LIVE.lv.gt : 0 }),

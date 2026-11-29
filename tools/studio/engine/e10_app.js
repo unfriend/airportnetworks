@@ -176,12 +176,14 @@ const APP = {
 
 let lastNow = 0;
 function frame(now, xrFrame) {
+  const pf0 = profFrame();   // (the profile, when on: e2_scene.js)
+  let q = pf0;
   const dt = lastNow ? Math.min(0.1, Math.max(0, (now - lastNow) / 1000)) : 0;
   lastNow = now;
   if (PV.jobs.length) pvJobs();   // (a model's picture asked for in a headset session: drawn here, inside its frame; e7e_pics.js)
   const xr = XR.on && GL.renderer.xr.isPresenting;
-  if (xr) xrBegin(xrFrame, dt);
-  if (xrIdle(xr, dt)) return;   // (away from every station a second: only the rays, the quiet narration and the render)
+  if (xr) { xrBegin(xrFrame, dt); q = pT(); }   // (its own sections: xr: ...)
+  if (xrIdle(xr, dt)) { if (PRF.on) { pA('idle (away)', q); pA('frame (all)', pf0); } return; }   // (away from every station a second: only the rays, the quiet narration and the render)
   let S, tSet;
   const t0 = APP.t;
   const was = APP.mode === 'story' && APP.playing;   // (sound effects: the story was playing as the frame began)
@@ -194,6 +196,7 @@ function frame(now, xrFrame) {
   // the end of the intro: the scene (not Repeat: the studio is not one of the stories)
   if (APP.mode === 'story' && APP.playing && APP.t >= T_END) { APP.t = T_END; APP.enterExplore(); }
   audioSync();
+  q = pA('clock, sound effects, narration', q);
   const ts = storyT(APP.t); // original story time for this point in the narration
   if (APP.mode === 'story') {
     S = storyState(ts); tSet = ts;
@@ -211,30 +214,43 @@ function frame(now, xrFrame) {
   updateLight(xr);
   if (XR.on && !XR.clear) S = Object.assign({}, S, { stage_floor: 0 });   // passthrough: the scene stands in your room
   if (STU.settings.grid === 'hidden') S = Object.assign({}, S, { stage_grid: 0 });   // (the scene's Floor grid: Hidden, v156)
+  q = pA('story or explore step, camera, light', q);
   updateSets(S, tSet, dt);
+  q = pA('sets (the stage)', q);
   GL.world.updateMatrixWorld(true);
+  q = pA('scene walk (frame, forced)', q);
   behaveStep(dt, performance.now());   // (behaviours: who each reacts to, what this device drives; e6g_behave.js)
-  itemsStep(dt, performance.now());
+  q = pA('behaviours', q);
+  itemsStep(dt, performance.now());   // (its own sections: items: ...)
+  q = pT();
   trailStep();   // (the items' and hands' trails, from where they are drawn this frame: e6x_trails.js)
+  q = pA('trails', q);
   cpkStep();   // (a colour picker's preview kept, its drag ended with its controller: e7h_colour.js)
   gogStep(dt);   // (the VR goggles: the shell's game loaded, taken off when they go, a page's preview; e6z_goggles.js)
   settingsStep();   // (the scene's settings told to the shell: the other circles, the real world hiding it; e6d_shapes.js)
   svStep(now);   // (the lane view of a selected sequence on a page: e7h_seqview.js)
   exStep();   // (an example open here at a circle: back to the relay, the scene the room's; the examples' scenes on the relay seen; e7g_examples.js)
   if (!STU.framed && APP.mode === 'explore' && !xr && STU.listing === 'ok' && [...STU.items.values()].every(it => it.kind !== 'o' || it.model || (it.E && it.E.state === 'failed'))) { STU.framed = true; if (STU.items.size && X.view === 'orbit') frameScene(true); }
+  q = pA('picker, goggles, settings, lane view, examples', q);
   updateExtraLabels();
+  q = pA('hover and selection labels (words)', q);
   paneStep(performance.now());
-  if (xr) xrUpdate(S);
+  q = pA('panes (signature, page panes)', q);
+  if (xr) xrUpdate(S);   // (its own sections: xr: ...)
+  q = pT();
   PSIG.on = false;   // (paneStep's signature is this frame's only: e7_explore.js)
   if (VW.open && !xr) vwDraw(dt);   // (the viewer over the whole window: its scene in place of the studio's, e7f_viewer.js)
   else { if (VW.open) vwClose(); GL.renderer.render(GL.scene, GL.camera); }   // (a headset session: the viewer is a page's)
+  if (PRF.on) { q = pA('render (three.js: walk, cull, draw calls)', q); pMove('render (three.js: walk, cull, draw calls)', 'render: looks batched (fill)', PRF.fill); PRF.fill = 0; const I = GL.renderer.info.render; pC('draw calls', I.calls); pC('triangles', I.triangles); pC('line segments', I.lines); }
   if (!xr && !VW.open) {
     // (no walk of the scene's matrices here: render has just made every one current, scene.autoUpdate, and nothing has
     // moved since; v223, audit row E)
     if (APP.mode === 'story') placeLabels(LBL.storyAll, L => (L.kind === 'story' ? fadeVal(ts, L.tIn, L.tOut, 0.5) * (S[L.set + '_a'] > 0.5 ? 1 : 0) : setLabelAlpha(L, S)));
     else placeLabels(LBL.exploreAll(), L => (L.kind === 'set' ? setLabelAlpha(L, S) : L.txt ? L.show : 0));
+    q = pA('page labels', q);
   }
   window.__frames = (window.__frames || 0) + 1;
+  if (PRF.on) pA('frame (all)', pf0);
 }
 function applyTheme() {
   if (!GL.renderer) return;
@@ -414,6 +430,10 @@ const STUDIO = {
     sel: id => { select(id || ''); return STU.sel; },
     undo: () => { undo(); return UNDO.length; },
     calm: () => { unlater(draftT); draftT = 0; return true; },   // (no draft written after the job: e4_files.js)
+    // (v242) the frame's profile: prof(true[, ms]) starts it (windows of ms, 2,000 by default), prof() gives the last whole
+    // window (ms a frame per section, counts a frame and in all), prof(false) stops it and gives the same; off, it costs a
+    // test of PRF.on a section (e2_scene.js; tools/bench/SPEC.md 19)
+    prof: (on, win) => prof(on, win),
   },
   goggles: () => gogState(),   // (the VR goggles here and the shell's game: e6z_goggles.js)
   live: () => ({ items: [...STU.items.values()].filter(isLive).map(it => it.id), claimer: LIVE.id, node: !!LIVE.node, pos: LIVE.lv ? [LIVE.lv.p.positionX ? LIVE.lv.p.positionX.value : 0, LIVE.lv.p.positionY ? LIVE.lv.p.positionY.value : 0, LIVE.lv.p.positionZ ? LIVE.lv.p.positionZ.value : 0] : null, gain: LIVE.lv ? LIVE.lv.gt : 0 }),   // (the room's live sound from a studio item: e6_items.js liveEmit)

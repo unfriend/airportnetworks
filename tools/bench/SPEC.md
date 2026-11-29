@@ -1020,3 +1020,29 @@ fields and refuses an unknown `do`.
 **Untested on a headset**: all of it on the Quest 3 (every frame time; whether the ray reaches the same items from the
 fixed view there; the grip and the stick as Quest Browser's input sources pass them; how the pictures look).
 
+
+**The frame's profile (v242).** `STUDIO.bench.prof(on, ms)` (`tools/studio/engine/e2_scene.js`, `PRF`;
+`docs/agents/studio.md`, "Frame time while editing"): the studio's frame split into sections (ms a frame) with counts
+(draw calls, nodes walked and matrices composed, looks gathered, picks, record writes, undo steps, store and draft
+writes, panel uploads and their pixels). Off unless asked. It is reached from a script step (section 14, a relay with
+`--bench-scripts`), through `api.peek` with fixed strings. One step, whatever stands now (after `edit select`, say), for
+`args.sec` seconds:
+
+```js
+await api.peek('STUDIO.bench.prof(true, 2000)');
+await api.wait((args.sec || 10) * 1000);
+return api.peek('STUDIO.bench.prof(false)');
+```
+
+Around a stretch (the profile over all of it: one window as long as the job), a step before and one after it, for
+`edit idle` and `edit move` (where the time went: idle is what editing costs whatever is done, move the carry's 2 ms
+and its long frames):
+
+```json
+{"cmd": "script", "code": "return api.peek('STUDIO.bench.prof(true, 600000)');"},
+{"cmd": "edit", "do": "move", "sec": 10, "measure": true, "label": "edit move, profiled"},
+{"cmd": "script", "code": "return api.peek('STUDIO.bench.prof(false)');"}
+```
+
+The profile's own cost while on is a `performance.now()` a section (about 40 a frame), so its stretch's frame times are
+a little worse than without it: compare sections with each other, and frame times with a stretch measured without it.

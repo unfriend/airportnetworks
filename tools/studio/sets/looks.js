@@ -20,7 +20,7 @@ const LOOKS = (function () {
   const PAL = ['#46d9ff', '#ffb43b', '#3ee08f', '#ff5ad9', '#9db4ff', '#ff7a59', '#c3e85a', '#c08cff', '#5fe0c8', '#ffe066'];
   const colOf = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PAL[h % PAL.length]; };
   const box = new THREE.BoxGeometry(1, 1, 1), edges = new THREE.EdgesGeometry(box), ball = new THREE.SphereGeometry(1, 16, 12);
-  const cone = new THREE.ConeGeometry(0.5, 1, 20, 1, true);
+  const cone = new THREE.ConeGeometry(0.5, 1, 20, 1, true), RING = new THREE.RingGeometry(0.985, 1, 96).rotateX(-Math.PI / 2);
   // ---- drawn together (v136; the owner, of editing: "The edit mode still has worse framerates than not editing, why?").
   // Every look below is its own objects, as the engine and the tests know them (where they are, shown or not, their
   // colours), but the tags and the lines are not drawn one by one: each marked (userData.bt) and put on a layer no camera
@@ -30,7 +30,9 @@ const LOOKS = (function () {
   // quad each, turned to the eye as a sprite is), the lines in one a kind (each drawn as before: in the scene's depth or
   // over everything, by its order; a dashed one as its dashes). Until then each tag, edge, tick and cross was a draw of its
   // own, twice in a headset (one an eye): about a hundred more a frame while editing a scene of forty items
-  const BT = { layer: 31, scene: null, renderer: null, tagMesh: null, atlas: null, lines: new Map(), dash: new Map(), stats: { tags: 0, lines: 0, draws: 0, uploads: 0, grew: 0, sent: 0 } };
+  // (v242: the speakers' balls, cones and rings and the empties' dots likewise, one instanced draw for each kind, BT.inst:
+  // seventeen sounds were 51 draws an eye while editing)
+  const BT = { layer: 31, scene: null, renderer: null, tagMesh: null, atlas: null, lines: new Map(), dash: new Map(), inst: new Map(), stats: { tags: 0, lines: 0, meshes: 0, draws: 0, uploads: 0, grew: 0, sent: 0, walked: 0, instSent: 0 } };
   const _bm = new THREE.Matrix4(), _bv = new THREE.Vector3(), _bc = new THREE.Color(), _bcam = new THREE.Vector3();
   function batched(o, kind) { o.userData.bt = kind; o.layers.set(BT.layer); return o; }
   // the tags' canvas: rows 64 px tall (8 px apart, and 8 px between tags, so their smaller pictures keep apart), 2,048 px
@@ -156,20 +158,39 @@ const LOOKS = (function () {
     PTS.set(g, { k, a: out });
     return out;
   }
-  const TAGS = [], LINES = [];
+  // (v242) what is shown is gathered by a walk of its own, as traverseVisible did, but passing over a subtree marked
+  // userData.btSkip (a model's own nodes, the stage: hundreds of nodes that hold no look); the lists, the tags' order and
+  // the lines' kinds are kept from frame to frame (no garbage a frame)
+  const TAGS = [], LINES = [], MESHES = [], TORD = [], TD = [];
+  let walked = 0;
+  function gather(o) {
+    if (!o.visible) return;
+    walked++;
+    const b = o.userData.bt;
+    if (b === 'tag') TAGS.push(o); else if (b === 'line') LINES.push(o); else if (b === 'mesh') MESHES.push(o);
+    if (o.userData.btSkip) return;
+    const ch = o.children;
+    for (let i = 0; i < ch.length; i++) gather(ch[i]);
+  }
+  const tagFar = (a, b) => TD[b] - TD[a];
+  const BY = new Map(), BYK = [];
   function fill(renderer, scene, camera) {
     if (scene !== BT.scene) return;
-    TAGS.length = 0; LINES.length = 0;
-    scene.traverseVisible(o => { const b = o.userData.bt; if (b === 'tag') TAGS.push(o); else if (b === 'line') LINES.push(o); });
-    BT.stats.tags = TAGS.length; BT.stats.lines = LINES.length; BT.stats.draws = 0;
+    const t0 = PRF.on ? performance.now() : 0;
+    TAGS.length = 0; LINES.length = 0; MESHES.length = 0; walked = 0;
+    gather(scene);
+    BT.stats.tags = TAGS.length; BT.stats.lines = LINES.length; BT.stats.meshes = MESHES.length; BT.stats.walked = walked; BT.stats.draws = 0;
     // the tags: drawn back to front (over everything, so the nearest on top), each its picture's place
     const M = tagMesh(TAGS.length), g = M.mesh.geometry, iP = g.attributes.iPos.array, iS = g.attributes.iSize.array, iU = g.attributes.iUV.array;
     for (const sp of TAGS) { const T = sp.userData.bt$; if (T.dirty || !T.at) { T.dirty = false; atDraw(T); } }
     const A = atlas(), W = A.cv.width, H = A.cv.height;
     _bcam.setFromMatrixPosition(camera.matrixWorld);
     let n = 0;
-    const L = TAGS.filter(sp => sp.userData.bt$.at).map(sp => [sp, _bv.setFromMatrixPosition(sp.matrixWorld).distanceToSquared(_bcam)]).sort((a, b) => b[1] - a[1]);
-    for (const [sp] of L) {
+    TORD.length = 0; TD.length = TAGS.length;
+    for (let i = 0; i < TAGS.length; i++) { const sp = TAGS[i]; if (!sp.userData.bt$.at) continue; TD[i] = _bv.setFromMatrixPosition(sp.matrixWorld).distanceToSquared(_bcam); TORD.push(i); }
+    TORD.sort(tagFar);
+    for (let j = 0; j < TORD.length; j++) {
+      const sp = TAGS[TORD[j]];
       const e = sp.matrixWorld.elements, p = sp.userData.bt$.at, cw = sp.userData.bt$.cv.width;
       iP[n * 3] = e[12]; iP[n * 3 + 1] = e[13]; iP[n * 3 + 2] = e[14];
       iS[n * 2] = Math.hypot(e[0], e[1], e[2]); iS[n * 2 + 1] = Math.hypot(e[4], e[5], e[6]);
@@ -182,11 +203,17 @@ const LOOKS = (function () {
     if (n) BT.stats.draws++;
     atSend();
     // the lines: by kind, each line's points in the world, in its colour (times its points' own, where it has them)
-    const by = new Map();
-    for (const o of LINES) { const k = (o.material.depthTest ? 'd' : 'o') + o.renderOrder; if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
-    for (const B of BT.lines.values()) if (!by.has(B.key)) B.mesh.visible = false;
+    const by = BY;
+    for (const l of by.values()) l.length = 0;
+    for (const o of LINES) { const k = (o.material.depthTest ? 'd' : 'o') + o.renderOrder; let l = by.get(k); if (!l) by.set(k, l = []); l.push(o); }
+    for (const B of BT.lines.values()) { const l = by.get(B.key); if (!l || !l.length) B.mesh.visible = false; }
     for (const [k, list] of by) {
-      const pts = list.map(o => linePts(o)), cnt = pts.reduce((a, p, i) => a + (p instanceof Float32Array ? p.length / 3 : p.length), 0), cap0 = BT.lines.has(k) ? BT.lines.get(k).cap : -1;
+      if (!list.length) continue;
+      const pts = list.pts || (list.pts = []);
+      pts.length = list.length;
+      let cnt = 0;
+      for (let i = 0; i < list.length; i++) { const p = pts[i] = linePts(list[i]); cnt += p instanceof Float32Array ? p.length / 3 : p.length; }
+      const cap0 = BT.lines.has(k) ? BT.lines.get(k).cap : -1;
       const B = lineBatch(k[0] === 'd', +k.slice(1), cnt), pos = B.mesh.geometry.attributes.position, col = B.mesh.geometry.attributes.color, PA = pos.array, CA = col.array;
       // (v137, studio-12: each line's place in the batch and what it was written from are kept, so a line whose matrix, colour
       // and points stand as they were is not worked out or sent again: only the stretch from the first line that changed to
@@ -217,6 +244,48 @@ const LOOKS = (function () {
       if (hi > lo) { BT.stats.sent += (hi - lo) * 2; for (const a of [pos, col]) { a.updateRange.offset = lo * 3; a.updateRange.count = (hi - lo) * 3; a.needsUpdate = true; } }
       B.mesh.visible = v > 0;
       if (v) BT.stats.draws++;
+    }
+    instFill();
+    if (PRF.on) { PRF.fill = (PRF.fill || 0) + performance.now() - t0; pC('looks: nodes gathered', walked); pC('looks: tags', TAGS.length); pC('looks: line objects', LINES.length); pC('looks: meshes instanced', MESHES.length); }
+  }
+  // (v242) the small opaque meshes of the looks (marked 'mesh': a speaker's ball, cone and ring, an empty's dot), each kind
+  // (its geometry, its sides, depth and order) one InstancedMesh of a plain material: each instance its mesh's place in the
+  // world and its material's colour; only what changed is sent. A material of the looks' own is plain (MeshBasicMaterial,
+  // opaque), so drawn this way it looks the same
+  function instMesh(key, o, n) {
+    let I = BT.inst.get(key);
+    if (I && I.cap >= n) return I;
+    const cap = Math.max(32, I ? I.cap * 2 : 0, n), m = o.material;
+    const mat = I ? I.mesh.material : new THREE.MeshBasicMaterial({ color: 0xffffff, side: m.side, depthTest: m.depthTest, depthWrite: m.depthWrite });
+    if (I) { I.mesh.parent && I.mesh.parent.remove(I.mesh); I.mesh.dispose && I.mesh.dispose(); }
+    const mesh = new THREE.InstancedMesh(o.geometry, mat, cap);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.setColorAt(0, white); mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false; mesh.renderOrder = o.renderOrder; mesh.matrixAutoUpdate = false; mesh.count = 0; mesh.visible = false; mesh.userData.btMesh = 'meshes ' + key;
+    BT.scene.add(mesh);
+    I = { mesh, cap, key };
+    BT.inst.set(key, I);
+    return I;
+  }
+  const MBY = new Map();
+  function instFill() {
+    for (const l of MBY.values()) l.length = 0;
+    for (const o of MESHES) {
+      const m = o.material, k = o.geometry.uuid + '|' + m.side + (m.depthTest ? 'd' : 'o') + (m.depthWrite ? 'w' : 'n') + o.renderOrder;
+      let l = MBY.get(k); if (!l) MBY.set(k, l = []); l.push(o);
+    }
+    for (const I of BT.inst.values()) { const l = MBY.get(I.key); if (!l || !l.length) { I.mesh.visible = false; I.mesh.count = 0; } }
+    for (const [k, list] of MBY) {
+      if (!list.length) continue;
+      const I = instMesh(k, list[0], list.length), M = I.mesh, IM = M.instanceMatrix.array, IC = M.instanceColor.array;
+      let ch = M.count !== list.length;
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i].matrixWorld.elements, c = list[i].material.color, b = i * 16;
+        for (let q = 0; q < 16; q++) if (IM[b + q] !== e[q]) { IM[b + q] = e[q]; ch = true; }
+        if (IC[i * 3] !== c.r || IC[i * 3 + 1] !== c.g || IC[i * 3 + 2] !== c.b) { IC[i * 3] = c.r; IC[i * 3 + 1] = c.g; IC[i * 3 + 2] = c.b; ch = true; }
+      }
+      M.count = list.length; M.visible = true; BT.stats.draws++;
+      if (ch) { M.instanceMatrix.needsUpdate = M.instanceColor.needsUpdate = true; BT.stats.instSent++; pC('looks: instanced sends'); }
     }
   }
   // the engine's: where they are drawn together (the scene the studio draws), and to draw a line of its own that way
@@ -273,6 +342,7 @@ const LOOKS = (function () {
     for (let k = 0; k < 8; k++) {
       const c = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: col.clone().lerp(white, 0.5) }));
       c.scale.setScalar(0.045); c.renderOrder = 7; c.userData.corner = k; c.visible = false;
+      c.updateMatrixWorld = walkShown;   // (v242: hidden but while its item is selected, not placed at every walk; picked only when shown)
       deco.add(c); corners.push(c);
     }
     let lk = '';
@@ -295,12 +365,12 @@ const LOOKS = (function () {
   function speaker(id) {
     const col = new THREE.Color(colOf(id)), g = new THREE.Group();
     const mat = new THREE.MeshBasicMaterial({ color: col });
-    const b = new THREE.Mesh(ball, mat); b.scale.setScalar(0.06); g.add(b);
-    const c = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(0.45), side: THREE.DoubleSide }));
+    const b = batched(new THREE.Mesh(ball, mat), 'mesh'); b.scale.setScalar(0.06); g.add(b);
+    const c = batched(new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(0.45), side: THREE.DoubleSide })), 'mesh');
     c.scale.set(0.16, 0.14, 0.16); c.rotation.x = -Math.PI / 2; c.position.z = -0.1; g.add(c);
     // what the pointer finds: an unseen ball round it
     const hit = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ visible: false })); hit.scale.setScalar(0.16); g.add(hit);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(0.45), depthWrite: false }));
+    const ring = batched(new THREE.Mesh(RING, new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(0.45), depthWrite: false })), 'mesh');   // (one ring for all, v242: drawn together)
     ring.renderOrder = 5.5;   // (after the stage, which is drawn late at 5 to 5.2 when nothing hides things: the ring writes no depth)
     const name = tag(30);
     g.add(name); name.position.y = 0.12;
@@ -308,7 +378,11 @@ const LOOKS = (function () {
     lg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6), 3));
     const link = batched(new THREE.Line(lg, new THREE.LineBasicMaterial({ color: col.clone().multiplyScalar(0.55), depthTest: false, depthWrite: false })), 'line');
     link.renderOrder = 7; link.frustumCulled = false; link.visible = false;
-    link.userData.set = (a, z) => { const P = lg.attributes.position; P.setXYZ(0, a.x, a.y, a.z); P.setXYZ(1, z.x, z.y, z.z); P.needsUpdate = true; };
+    link.userData.set = (a, z) => {   // (sent only when it moved, v242: else its line was worked out and sent again every frame, LOOKS.fill)
+      const P = lg.attributes.position, A = P.array;
+      if (A[0] === a.x && A[1] === a.y && A[2] === a.z && A[3] === z.x && A[4] === z.y && A[5] === z.z) return;
+      P.setXYZ(0, a.x, a.y, a.z); P.setXYZ(1, z.x, z.y, z.z); P.needsUpdate = true;
+    };
     return {
       group: g, ring, hit, name, link, col: '#' + col.getHexString(),
       // (playing: its cone brighter; pointed at or selected: its ball bigger, the line to what it follows lighter)
@@ -316,7 +390,7 @@ const LOOKS = (function () {
         b.scale.setScalar(o.hot || o.selected ? 0.08 : 0.06); c.material.color.copy(col).multiplyScalar(o.on ? 0.8 : 0.45); link.material.color.copy(col).multiplyScalar(o.hot || o.selected ? 1 : 0.55);
         name.visible = !(o.hot || o.selected);   // (the engine's label names it then, and what it follows: the two overlapped)
       },
-      drop() { mat.dispose(); c.material.dispose(); ring.geometry.dispose(); ring.material.dispose(); lg.dispose(); link.material.dispose(); name.userData.drop(); },
+      drop() { mat.dispose(); c.material.dispose(); ring.material.dispose(); lg.dispose(); link.material.dispose(); name.userData.drop(); },
     };
   }
   // a cut-out (a box that hides the part of a model inside it): one warm red-orange for all of them, its edges dashed
@@ -364,6 +438,7 @@ const LOOKS = (function () {
     for (let k = 0; k < 8; k++) {
       const c = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: col.clone().lerp(white, 0.5), depthWrite: false, depthTest: false }));
       c.scale.setScalar(0.04); c.renderOrder = 9; c.userData.corner = k; c.visible = false;
+      c.updateMatrixWorld = walkShown;   // (v242: hidden but while its item is selected, not placed at every walk; picked only when shown)
       deco.add(c); corners.push(c);
     }
     let lookOf = null, offOf = null;
@@ -452,6 +527,7 @@ const LOOKS = (function () {
     for (let k = 0; k < 8; k++) {
       const c = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: 0xe8eef8, depthWrite: false, depthTest: false }));
       c.scale.setScalar(0.04); c.renderOrder = 9; c.userData.corner = k; c.visible = false;
+      c.updateMatrixWorld = walkShown;   // (v242: hidden but while its item is selected, not placed at every walk; picked only when shown)
       deco.add(c); corners.push(c);
     }
     let kind = '', col = '', hides = false, a = -1, hid = false, lk = '';
@@ -512,7 +588,7 @@ const LOOKS = (function () {
     const col = new THREE.Color(colOf(id)), g = new THREE.Group();
     const axes = batched(new THREE.LineSegments(axGeo, new THREE.LineBasicMaterial({ vertexColors: true, color: 0xbfbfbf, depthTest: false, depthWrite: false })), 'line');
     axes.renderOrder = 8; axes.frustumCulled = false;
-    const dot = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: col, depthTest: false, depthWrite: false }));
+    const dot = batched(new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: col, depthTest: false, depthWrite: false })), 'mesh');
     dot.scale.setScalar(0.025); dot.renderOrder = 8;
     const hit = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ visible: false })); hit.scale.setScalar(0.12);
     const name = tag(30); name.position.y = 0.2;
@@ -539,8 +615,10 @@ const LOOKS = (function () {
   // for all of them; the engine puts it where the model's unseen box is)
   // a tag's shader material, made again with the same sources (the engine compiles its program early: the cache is by source)
   const warmTag = () => new THREE.ShaderMaterial({ uniforms: { map: { value: atlas().tex } }, vertexShader: TAG_VS, fragmentShader: TAG_FS, depthTest: false, depthWrite: false });
+  // (and an instanced plain mesh, one side or both: the speakers' and empties' draws, BT.inst; the engine compiles them early)
+  const warmInst = both => { const m = new THREE.InstancedMesh(ball, new THREE.MeshBasicMaterial({ color: 0xffffff, side: both ? THREE.DoubleSide : THREE.FrontSide }), 1); m.setColorAt(0, white); m.frustumCulled = false; return m; };
   const HID_MAT = new THREE.LineBasicMaterial({ color: 0x7d8ca2 });
   const hidBox = () => { const l = batched(new THREE.LineSegments(edges, HID_MAT), 'line'); l.visible = false; l.renderOrder = 6; return l; };
-  return { colOf, cube, speaker, cut, group, shape, empty, grey, tag, hidBox, warmTag, shapeTris, CUT_COL, CUT_LOOK, CUT_OFF, CUBE_EDGE, batch, batched, BT,
-    dispose() { if (BT.atlas) BT.atlas.tex.dispose(); BT.dash.clear(); box.dispose(); edges.dispose(); ball.dispose(); cone.dispose(); cutGeo.dash.dispose(); cutGeo.ticks.dispose(); cutGeo.ticksLit.dispose(); axGeo.dispose(); HID_MAT.dispose(); for (const k of ['sphere', 'cylinder', 'plane', 'goggles']) SHAPE_GEO[k].dispose(); for (const g of Object.values(SHAPE_EDGE)) g.dispose(); } };
+  return { colOf, cube, speaker, cut, group, shape, empty, grey, tag, hidBox, warmTag, warmInst, shapeTris, CUT_COL, CUT_LOOK, CUT_OFF, CUBE_EDGE, batch, batched, BT,
+    dispose() { if (BT.atlas) BT.atlas.tex.dispose(); BT.dash.clear(); box.dispose(); edges.dispose(); ball.dispose(); cone.dispose(); RING.dispose(); for (const I of BT.inst.values()) { I.mesh.parent && I.mesh.parent.remove(I.mesh); I.mesh.material.dispose(); } BT.inst.clear(); cutGeo.dash.dispose(); cutGeo.ticks.dispose(); cutGeo.ticksLit.dispose(); axGeo.dispose(); HID_MAT.dispose(); for (const k of ['sphere', 'cylinder', 'plane', 'goggles']) SHAPE_GEO[k].dispose(); for (const g of Object.values(SHAPE_EDGE)) g.dispose(); } };
 })();

@@ -237,6 +237,7 @@ function labelTex(L) {
 function labelRedraw(L) {
   const o = L.ltex;
   if (!o) return;
+  pC('label redraws (upload)');
   if (labelPaint(L, o.cv, false)) o.tex.needsUpdate = true; else dropSprite(L);
 }
 // labels on top: a sprite turned to you, drawn over everything, beside its point
@@ -633,7 +634,7 @@ function carryItem(c, dt) {
   const G = c.grab, it = STU.items.get(G.id);
   if (!it) { c.grab = null; XR.lost = true; return; }
   const o = XR.ctrls.find(k => k !== c && k.grab && k.grab.target === 'item' && k.grab.id === G.id && k.src && k.g.visible);
-  GL.world.updateMatrixWorld(true);
+  GL.world.updateWorldMatrix(true, false);   // (only the scene's own frame, v242: a forced walk of the whole scene every frame of a carry was 0.7 ms; what reads an item's place makes its own current)
   _mi.copy(GL.world.getWorldQuaternion(_mq)).invert();
   if (o && !G.vis && (it.kind === 'o' || it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd')) {
     if (c.i < o.i) return;   // (once a frame, by the second hand)
@@ -674,7 +675,7 @@ function carryGroup(c, dt) {
   const G = c.grab, g = STU.items.get(G.id);
   if (!g || g.kind !== 'g' || !g.base) { c.grab = null; groupLetGo(c, G); return; }   // (gone meanwhile, as from the room: its members let go)
   const T = g.T, o = XR.ctrls.find(k => k !== c && k.grab && k.grab.target === 'group' && k.grab.id === G.id && k.src && k.g.visible);
-  GL.world.updateMatrixWorld(true);
+  GL.items.updateWorldMatrix(true, false);   // (the items' frame only, v242: no forced walk of the whole scene a frame)
   if (o) {
     if (c.i < o.i) return;   // (once a frame, by the second hand)
     const d = c.o.distanceTo(o.o);
@@ -879,7 +880,9 @@ function xrPoint(c, dt) {
   if (c.press && c.press.kind === 'bar' && c.press.seek && hit && hit.kind === 'bar' && hit.id === c.press.id && hit.key === 'seek' && Math.abs(hit.frac - (c.press.frac || 0)) > 0.002) { c.press.frac = hit.frac; screenBarPress(hit.id, 'seek', hit.frac); }
   paintXR(c, c.src.gamepad, dt);   // (paint mode: the trigger draws a stroke from just ahead of the controller; e6r_paint.js)
   if (c.wantPress) { c.wantPress = false; xrPress(c); XR.pickStale = true; }
-  if (c.grab) { carry(c, dt); XR.pickStale = true; }
+  // (v242: a carry no longer marks the scene stale, pickStale, for a whole walk of the rig in the next xrBegin: frame()'s walk
+  // and the render's after the carry leave every matrix current for the next frame's picks; a press still does)
+  if (c.grab) { const p0 = pT(); carry(c, dt); if (PRF.on) PRF.carry = (PRF.carry || 0) + performance.now() - p0; }
   if (c.press && c.press.kind === 'panel' && c.press.r.drag && hit && hit.kind === 'panel' && hit.P === c.press.P) c.press.r.drag(hit.x, hit.y);
   // the sticks walk and turn (VR)
   const gp = c.src.gamepad;
@@ -906,6 +909,7 @@ function xrStill(o) {
   return true;
 }
 function xrBegin(frame, dt) {
+  const q0 = pT();   // (the profile's sections, when on: e2_scene.js)
   xrSettings();
   const ref = GL.renderer.xr.getReferenceSpace();
   const pose = frame && ref ? frame.getViewerPose(ref) : null;
@@ -946,15 +950,18 @@ function xrBegin(frame, dt) {
   // (v235) the whole rig walked only when it or the scene stands elsewhere than at the last render (a recentre, an
   // anchor, the sticks, xrPlace) or a press or carry changed the scene (pickStale): else the render's own walk left
   // every matrix current (a scene of some 2,000 nodes cost 0.7 ms a walk), and only the rig's own is made again
-  if (moved || XR.pickStale || !xrStill(GL.rig) || !xrStill(GL.world)) GL.rig.updateMatrixWorld(true);
+  if (moved || XR.pickStale || !xrStill(GL.rig) || !xrStill(GL.world)) { GL.rig.updateMatrixWorld(true); pC('rig: whole walks (xrBegin)'); }
   else GL.rig.updateWorldMatrix(true, false);
   XR.pickStale = false;   // (the scene's matrices current for the controllers' picks: rayPick makes none of its own)
   _xinv.copy(GL.world.matrixWorld).invert();
   wallsXR(frame, ref);   // (the room's walls from the room scan in AR, for things on walls: e6o_walls.js)
   scanXR(frame, ref);   // (the room scan saved as a model of the scene: e6p_scan.js)
+  let q = pA('xr: head, anchor, rig walk, room scan', q0);
   for (const c of XR.ctrls) xrPoint(c, dt);
+  if (PRF.on) { q = pA('xr: rays (pick, press)', q); pMove('xr: rays (pick, press)', 'xr: grip carry', PRF.carry); PRF.carry = 0; }
   xrLost();
   holdStep();
+  q = pA('xr: holds', q);
   // away from its station in a shared room the story waits, silent (hidden in xrUpdate, not pointable in xrPoint); a
   // pause made here is not the room's (the shell takes no clock or state from a headset that is not at a station)
   if (xrAway() || xrCards()) { APP.playing = false; SLIDE.tail = null; }
@@ -970,8 +977,10 @@ function xrBegin(frame, dt) {
   STU.hover = ch ? (ch.grab ? ch.grab.id : ch.hover.id) : '';
   const cc = XR.ctrls.find(c => c.grab && c.grab.target === 'corner') || XR.ctrls.find(c => c.hover && c.hover.kind === 'item' && c.hover.corner !== undefined);
   STU.hotCorner = cc ? { id: (cc.grab || cc.hover).id, k: cc.grab && cc.grab.target === 'corner' ? [0, 1, 2].reduce((k, i) => k + (cc.grab.sg[i] > 0 ? 1 << i : 0), 0) : cc.hover.corner } : null;
+  pA('xr: panels\' hover, what is pointed at', q);
 }
 function xrUpdate(S) {
+  const q0 = pT();   // (the profile's sections, when on: e2_scene.js)
   // the Stories screen replaces the story's panels and hides the story
   const land = !!XR.stories, away = xrAway();   // (away from its station in a shared room: the story hidden, only the shell's things)
   if (XR.land) {
@@ -1006,10 +1015,13 @@ function xrUpdate(S) {
     if (!story && L.txt) placeLabelXR(L, L.show, S);
     else hideLabelXR(L);
   }
+  let q = pA('xr: panels shown, scene labels placed', q0);
   xrTip(S);
+  q = pA('xr: labels and tip', q);
   const now = performance.now();
   XR.landN = 0;   // (the Stories screen's cards drawn for the first time this frame: panelTick)
   for (const P of XR.panels) panelTick(P, now);
+  pA('xr: panels (signature, paint, upload)', q);
 }
 
 // --------------------------------------------------------------- session --

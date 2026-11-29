@@ -1,86 +1,87 @@
 # The studio (`stories/studio.js`, `tools/studio/`)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 88: The studio is built the same way (2.5 KB)
-- 114: Scenes, models and converting (40.9 KB)
-  - 116: What it is (1.0 KB)
-  - 127: Scenes (1.8 KB)
-  - 146: Models (3.3 KB)
-  - 172: GLB first (2.1 KB)
-  - 193: Textures: found, added, converted (7.2 KB)
-  - 235: The upload page (2.7 KB)
-  - 262: Compressed textures (KTX2) (10.6 KB)
-  - 359: Pushing a folder (0.8 KB)
-  - 369: Fewer triangles and Change texture (6.7 KB)
-  - 419: The viewer (1.8 KB)
-  - 437: Pictures in the Add pane (3.0 KB)
-- 466: The layout and trigger cubes (15.2 KB)
-  - 468: `layout.json` (4.7 KB)
-  - 516: Trigger cubes (1.7 KB)
-  - 532: Cubes for everyone (2.1 KB)
-  - 553: Moved by anyone (1.1 KB)
-  - 565: Cubes with a key (0.9 KB)
-  - 576: Cubes that switch cubes (4.7 KB)
-- 619: Screens, paintings and the room scan (12.8 KB)
-  - 621: Screens: video and audio players (6.3 KB)
-  - 667: Paintings: drawing in the air (4.3 KB)
-  - 701: The room scan (2.2 KB)
-- 728: Showing by kind of session, and cubes that change and start things (13.3 KB)
-  - 730: AR or VR only (1.2 KB)
-  - 744: Trigger cubes that change textures (4.0 KB)
-  - 781: Trigger cubes that start things (8.0 KB)
-- 853: Sounds (6.5 KB)
-  - 855: Sounds (1.8 KB)
-  - 874: Sounds that follow a model (4.7 KB)
-- 909: Cut-outs, groups, faces, tint and the colour picker (16.3 KB)
-  - 911: Cut-outs (7.7 KB)
-  - 967: Groups (4.7 KB)
-  - 1005: Faces (0.9 KB)
-  - 1015: Tint and brightness (1.4 KB)
-  - 1030: The colour picker (1.6 KB)
-- 1037: Sequences, pressing, sends to the output page, streams (12.1 KB)
-  - 1039: Sequences (3.7 KB)
-  - 1054: Press and hover (2.2 KB)
-  - 1063: Sends to the output page (MIDI and OSC) (2.5 KB)
-  - 1070: The dub techno demo (0.9 KB)
-  - 1081: Streams, trails and loops on the beat (2.7 KB)
-- 1105: Shapes, locks, goggles and behaviours (17.3 KB)
-  - 1107: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
-  - 1164: VR goggles (2.3 KB)
-  - 1185: Behaviours (5.0 KB)
-  - 1228: Things on walls (3.7 KB)
-- 1261: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 1263: Motions (3.7 KB)
-  - 1298: Recorded paths (13.7 KB)
-  - 1416: The ghost, Pause and placing what moves (5.4 KB)
-  - 1465: A model's timeline (4.0 KB)
-  - 1503: As it moves: clip by distance (3.8 KB)
-- 1535: Editing, performance and saving (22.5 KB)
-  - 1537: Nothing see-through while editing (3.1 KB)
-  - 1567: Performance (4.6 KB)
-  - 1609: Editing without the cost (2.7 KB)
-  - 1635: Editing (5.7 KB)
-  - 1689: The panes (5.3 KB)
-  - 1738: Saving (1.1 KB)
-- 1751: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 1753: Example scenes (4.2 KB)
-  - 1791: Placement in a headset (3.0 KB)
-  - 1820: Shared rooms (0.7 KB)
-  - 1830: Trackers (0.5 KB)
-  - 1838: The Bliss XP room (example scene) (3.8 KB)
-  - 1871: The studio tour (example scene) (2.2 KB)
-  - 1894: Game screens (0.9 KB)
-  - 1905: The tracker guide (example scene) (2.9 KB)
-  - 1932: Untested on a headset (2.2 KB)
-- 1954: Live sound (v162) (0.9 KB)
-- 1965: Props on trackers and a character worn with them (6.5 KB)
-  - 1967: The trackers here (0.5 KB)
-  - 1974: Props (0.9 KB)
-  - 1985: A character worn with trackers (3.0 KB)
-  - 2014: Takes (0.6 KB)
-  - 2023: Mirror the visitor (1.5 KB)
-- 2040: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2096: From CLAUDE.md (1.9 KB)
+- 89: The studio is built the same way (2.5 KB)
+- 115: Scenes, models and converting (40.9 KB)
+  - 117: What it is (1.0 KB)
+  - 128: Scenes (1.8 KB)
+  - 147: Models (3.3 KB)
+  - 173: GLB first (2.1 KB)
+  - 194: Textures: found, added, converted (7.2 KB)
+  - 236: The upload page (2.7 KB)
+  - 263: Compressed textures (KTX2) (10.6 KB)
+  - 360: Pushing a folder (0.8 KB)
+  - 370: Fewer triangles and Change texture (6.7 KB)
+  - 420: The viewer (1.8 KB)
+  - 438: Pictures in the Add pane (3.0 KB)
+- 467: The layout and trigger cubes (15.2 KB)
+  - 469: `layout.json` (4.7 KB)
+  - 517: Trigger cubes (1.7 KB)
+  - 533: Cubes for everyone (2.1 KB)
+  - 554: Moved by anyone (1.1 KB)
+  - 566: Cubes with a key (0.9 KB)
+  - 577: Cubes that switch cubes (4.7 KB)
+- 620: Screens, paintings and the room scan (12.8 KB)
+  - 622: Screens: video and audio players (6.3 KB)
+  - 668: Paintings: drawing in the air (4.3 KB)
+  - 702: The room scan (2.2 KB)
+- 729: Showing by kind of session, and cubes that change and start things (13.3 KB)
+  - 731: AR or VR only (1.2 KB)
+  - 745: Trigger cubes that change textures (4.0 KB)
+  - 782: Trigger cubes that start things (8.0 KB)
+- 854: Sounds (6.5 KB)
+  - 856: Sounds (1.8 KB)
+  - 875: Sounds that follow a model (4.7 KB)
+- 910: Cut-outs, groups, faces, tint and the colour picker (16.3 KB)
+  - 912: Cut-outs (7.7 KB)
+  - 968: Groups (4.7 KB)
+  - 1006: Faces (0.9 KB)
+  - 1016: Tint and brightness (1.4 KB)
+  - 1031: The colour picker (1.6 KB)
+- 1038: Sequences, pressing, sends to the output page, streams (12.1 KB)
+  - 1040: Sequences (3.7 KB)
+  - 1055: Press and hover (2.2 KB)
+  - 1064: Sends to the output page (MIDI and OSC) (2.5 KB)
+  - 1071: The dub techno demo (0.9 KB)
+  - 1082: Streams, trails and loops on the beat (2.7 KB)
+- 1106: Shapes, locks, goggles and behaviours (17.3 KB)
+  - 1108: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
+  - 1165: VR goggles (2.3 KB)
+  - 1186: Behaviours (5.0 KB)
+  - 1229: Things on walls (3.7 KB)
+- 1262: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 1264: Motions (3.7 KB)
+  - 1299: Recorded paths (13.7 KB)
+  - 1417: The ghost, Pause and placing what moves (5.4 KB)
+  - 1466: A model's timeline (4.0 KB)
+  - 1504: As it moves: clip by distance (3.8 KB)
+- 1536: Editing, performance and saving (28.2 KB)
+  - 1538: Nothing see-through while editing (3.1 KB)
+  - 1568: Performance (4.6 KB)
+  - 1610: Editing without the cost (2.7 KB)
+  - 1636: Frame time while editing (v242) (5.7 KB)
+  - 1695: Editing (5.7 KB)
+  - 1749: The panes (5.3 KB)
+  - 1798: Saving (1.1 KB)
+- 1811: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 1813: Example scenes (4.2 KB)
+  - 1851: Placement in a headset (3.0 KB)
+  - 1880: Shared rooms (0.7 KB)
+  - 1890: Trackers (0.5 KB)
+  - 1898: The Bliss XP room (example scene) (3.8 KB)
+  - 1931: The studio tour (example scene) (2.2 KB)
+  - 1954: Game screens (0.9 KB)
+  - 1965: The tracker guide (example scene) (2.9 KB)
+  - 1992: Untested on a headset (2.2 KB)
+- 2014: Live sound (v162) (0.9 KB)
+- 2025: Props on trackers and a character worn with them (6.5 KB)
+  - 2027: The trackers here (0.5 KB)
+  - 2034: Props (0.9 KB)
+  - 2045: A character worn with trackers (3.0 KB)
+  - 2074: Takes (0.6 KB)
+  - 2083: Mirror the visitor (1.5 KB)
+- 2100: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2156: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1631,6 +1632,65 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   - Also from the v165 contract (`docs/history/studio-spec.md`, moved from `tools/studio/SPEC.md`):
     - While grabbed the mouse's moves never stop a walk to a spot clicked at the crosshair (a drag still does).
     - A browser without the lock (`GRAB.no`) clicks as before; a request refused (Chrome refuses one within about a second of Esc) clicks as before for 1.5 s, then a click grabs again (`GRAB.wait`).
+
+### Frame time while editing (v242)
+
+- **Frame time while editing** (the owner's standing request, 29 November 2026: "check if they have good frametimes all
+  the time, if not try to fix"). Measured on the owner's Quest 3 at v241 (AR, 120 Hz, bliss-xp: 65 objects, 17 sounds, 11
+  trigger cubes, 8 groups; `bench/plans/studio-edit.json`, the pretend hand through the studio's own input; calls,
+  triangles and lines a frame for both eyes; GPU from VrApi):
+
+  | stretch | view | ms mean | p95 | missed/1200 | calls | tris k | lines | js ms | fps | GPU % |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | viewing | fixed | 8.49 | 10.3 | 25 | 74 | 33 | 4 | 3.37 | 118 | 50 |
+  | edit idle (nothing selected, no ray) | fixed | 10.91 | 12.4 | 45 | 172 | 54 | 1,628 | 5.78 | 92 | 55 |
+  | edit point (ray sweeping items) | fixed | 10.86 | 12.2 | 26 | 179 | 56 | 1,630 | 5.76 | 91 | 54 |
+  | edit select (one item) | fixed | 11.26 | 12.8 | 68 | 180 | 54 | 1,853 | 6.14 | 88 | 54 |
+  | edit cycle (an item a second) | fixed | 11.34 | 12.7 | 162 | 180 | 56 | 1,724 | 6.21 | 88 | 54 |
+  | edit cubes | fixed | 11.23 | 12.7 | 64 | 184 | 55 | 1,637 | 6.07 | 89 | 54 |
+  | edit move (grip carries an object) | fixed | 13.05 | 23.9 | 300 | 177 | 55 | 1,633 | 7.95 | 79 | 53 |
+  | edit size (stick) | fixed | 12.68 | 22.8 | 127 | 176 | 54 | 1,634 | 7.52 | 83 | 53 |
+  | edit panel (Item pane, ray across it) | fixed | 11.19 | 12.7 | 29 | 180 | 54 | 1,860 | 5.98 | 89 | 54 |
+  | edit idle | near | 8.87 | 14.0 | 76 | 16 | 1 | 1,628 | 4.22 | 111 | 40 |
+  | edit move | near | 9.60 | 17.8 | 122 | 19 | 1 | 1,632 | 5.52 | 105 | 39 |
+  | viewing again | fixed | 8.58 | 11.1 | 40 | 73 | 32 | 4 | 3.47 | 117 | 51 |
+
+  The GPU was half idle: script. Editing added about 100 calls (three.js's script per object, per eye), 2.4 ms of script
+  even idle, and about 3 ms a frame whatever is drawn (near: 16 calls, 4.2 ms); carrying added 2 ms and doubled p95.
+- **The profile** (`STUDIO.bench.prof`, `PRF` in `e2_scene.js`; developer mode and the bench, off by default: a test of
+  `PRF.on` a section). `prof(true[, ms])` starts it (windows of 2,000 ms), `prof()` gives the last whole window,
+  `prof(false)` stops it and gives the same: `ms` (ms a frame per section, largest first), `per` (counts a frame) and
+  `all`. Sections: the frame's steps in `frame()` (clock and sound effects, story or explore step, the stage, the forced
+  scene walk, behaviours, trails, the page's and headset's labels, panes, the panels' signature, paint and upload), the
+  items' (`items: ...`: trigger cubes, poses, clips, the looks and fades loop, cut-outs, sounds, groups, screens, the edit
+  looks, ghosts, emitters), a headset's (`xr: ...`: head and rig, rays (pick and press), the grip's carry, holds, labels and
+  tip, panels), `render: looks batched (fill)` (LOOKS' gathering and sends, timed inside the render) and `render
+  (three.js: ...)` (the rest of `renderer.render`: its walk, culling and draw calls, both eyes), and `other`. Counts:
+  draw calls, triangles and line segments (`renderer.info`), nodes walked and matrices composed in `GL.items`
+  (`walkNode`, both walks), whole rig walks, looks gathered (nodes, tags, line objects, instanced meshes and their
+  sends), picks and objects tested, record writes, undo steps and snapshots, store and draft writes, label redraws,
+  panel whole uploads and patches (and their pixels), page panes rebuilt. Allocations are not counted. The bench's
+  `js` is the shell's timing of the story's whole frame callback (`HOST.perf`), render included. A script step that runs
+  it alongside `edit idle` and `edit move` is in `tools/bench/SPEC.md` 19.
+- **What v242 changed** (each was per-frame waste in the code; untested on the Quest until the bench runs again):
+  the speakers' balls, cones and rings and the empties' dots are drawn instanced (`LOOKS` kind `'mesh'`, `BT.inst`: each
+  geometry, side, depth and order one draw, only changed instances sent; one ring geometry for all sounds; the programs
+  compiled early with the rest, `warmEdit`): bliss-xp's 17 sounds were 51 draws an eye. The looks' gathering walks with
+  `gather`, passing over a model's own nodes and the stage (`userData.btSkip`), and keeps its lists (no garbage a frame:
+  no `filter`, `map`, `sort` of pairs or new `Map` each frame). A sound's line to what it follows is sent only when it
+  moved (it was sent every frame). An object's unseen box, its edges and its grey box's hit are `matrixAutoUpdate` off
+  (made where they change, `buildModel`), and the corner balls are not walked while hidden (`walkShown`): viewing bliss-xp
+  composed 482 matrices a frame in `GL.items`, now 278; editing 970, now 646. A carry walks only the scene's own frame
+  (`updateWorldMatrix`), not the whole scene forced, and no longer marks it stale (`XR.pickStale`) for a whole rig walk in
+  the next `xrBegin` (a press still does): three walks a carried frame became one plus the render's. While a hand
+  carries something in a headset the panes keep the items' revision from when it took hold (`paneRev`): the record written
+  ten times a second (`carryWrite`) redrew the whole Item card (a whole-card upload) each time; they catch up at the
+  release.
+- **Left, for the profile to weigh on the Quest**: the forced walk of the scene in `frame()` and the render's own walk
+  (both compose every `matrixAutoUpdate` node: holders, tags, looks); a still holder could be `matrixAutoUpdate` off and
+  the frame's walk unforced, but a few places set `.matrix` without `matrixWorldNeedsUpdate` (the ghost, the mirror's
+  pucks), so that is a change of its own. A carry's record write still bumps `STU.rev`, so about ten caches keyed on it
+  (`LISTS`, `SW`, `GRP`, `BEH`, `TRG`, `TXS`, `TRK`, `SEQ`, `PRESS`, `SCRL`) rebuild ten times a second while carrying.
 
 ### Editing
 

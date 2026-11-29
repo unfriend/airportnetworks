@@ -1,6 +1,34 @@
 
 // ================================================================= SCENE ==
 const GL = {};
+// The frame's profile (v242; developer mode, the headset bench: STUDIO.bench.prof). Off unless asked: each section costs
+// one test of PRF.on then. On, performance.now() around the frame's sections (pT starts a stretch, pA adds it to a
+// section and starts the next), summed over windows of PRF.win ms, and counts (pC); prof() gives the last whole window as
+// ms a frame per section and counts a frame (and in all)
+const PRF = { on: false, win: 2000, t: Object.create(null), c: Object.create(null), n: 0, t0: 0, f0: 0, last: null, k: { walk: 0, comp: 0 } };
+const pT = () => (PRF.on ? performance.now() : 0);
+function pA(k, t) { if (!PRF.on) return 0; const n = performance.now(); PRF.t[k] = (PRF.t[k] || 0) + n - t; return n; }
+function pC(k, n) { if (PRF.on) PRF.c[k] = (PRF.c[k] || 0) + (n === undefined ? 1 : n); }
+function pMove(from, to, ms) { if (!PRF.on || !ms) return; PRF.t[from] = (PRF.t[from] || 0) - ms; PRF.t[to] = (PRF.t[to] || 0) + ms; }
+function profSnap() {
+  const n = Math.max(1, PRF.n), r = v => Math.round(v * 1000) / 1000, ms = {}, per = {}, all = {};
+  let sum = 0;
+  for (const k of Object.keys(PRF.t).sort((a, b) => PRF.t[b] - PRF.t[a])) { if (k !== 'frame (all)') sum += PRF.t[k]; ms[k] = r(PRF.t[k] / n); }
+  if (PRF.t['frame (all)'] !== undefined) ms['other (frame minus sections)'] = r((PRF.t['frame (all)'] - sum) / n);
+  const c = Object.assign({}, PRF.c, { 'items: nodes walked': PRF.k.walk, 'items: matrices composed': PRF.k.comp });
+  for (const k of Object.keys(c).sort()) { per[k] = r(c[k] / n); all[k] = c[k]; }
+  return { frames: PRF.n, sec: r((performance.now() - PRF.t0) / 1000), xr: !!(GL.renderer && GL.renderer.xr.isPresenting), edit: typeof editOn === 'function' ? editOn() : null, ms, per, all };
+}
+function profReset() { PRF.t = Object.create(null); PRF.c = Object.create(null); PRF.n = 0; PRF.k.walk = PRF.k.comp = 0; PRF.t0 = performance.now(); }
+// (a frame begins: the window rolled over when it is full)
+function profFrame() { if (!PRF.on) return 0; const t = performance.now(); if (t - PRF.t0 >= PRF.win && PRF.n) { PRF.last = profSnap(); profReset(); } PRF.n++; return t; }
+// on: true starts it (a fresh window, win ms long: 2,000 by default), false stops it; either way the last window comes back
+function prof(on, win) {
+  if (on === true) { PRF.win = Math.max(200, +win || 2000); PRF.last = null; profReset(); PRF.on = true; return { on: true, win: PRF.win }; }
+  const s = PRF.last || (PRF.n ? profSnap() : null);
+  if (on === false) PRF.on = false;
+  return s;
+}
 // the sets, in the order they appear (one: the stage; the scene's items hang beside it, GL.items)
 const SET_ORDER = ['stage'];
 function buildScene(canvas) {
@@ -46,6 +74,7 @@ function walkShown(f) { if (this.visible) THREE.Object3D.prototype.updateMatrixW
 const _umw = THREE.Object3D.prototype.updateMatrixWorld;
 function walkItems(force) { walkNode(this, force, true); }
 function walkNode(o, force, top) {
+  if (PRF.on) { PRF.k.walk++; if (o.matrixAutoUpdate) PRF.k.comp++; }
   if (o.matrixAutoUpdate) o.updateMatrix();
   if (o.matrixWorldNeedsUpdate || force) {
     if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
@@ -60,6 +89,7 @@ function buildSet(k) {
   const s = SETS[k](K);
   GL.sets[k] = s;
   GL.world.add(s.group);
+  s.group.userData.btSkip = true;   // (no look of the editing's in it: LOOKS.fill passes over it)
   s.setAlpha(0);
 }
 // once every set is built (a step of the load): what joins them

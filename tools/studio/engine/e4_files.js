@@ -32,7 +32,7 @@ const unlater = t => { if (t) { clearTimeout(t); TIMERS.delete(t); } };
 const benchDry = () => { try { return !!(HOST.bench && HOST.bench.dry && HOST.bench.dry()); } catch (e) { return false; } };
 const dryNote = what => { try { console.log('bench: not saved (' + what + ')'); } catch (e) { /* no console */ } };
 const DRY_ERR = () => Object.assign(new Error('bench: not saved'), { status: 0, dry: true });
-const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { if (benchDry()) { dryNote(String(k).slice(0, 60)); return; } try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } } };
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { pC('store writes (localStorage)'); if (benchDry()) { dryNote(String(k).slice(0, 60)); return; } try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } } };
 
 const SRC = { kind: '', base: '', token: '', folder: '', dflt: false, state: 'looking', note: '', scenes: [], save: false, upload: false, ffmpeg: false, maxUpload: 0, es: null, gen: 0, retry: 0, noScenes: false, held: false, seen: null };
 // kind: 'relay' or 'folder'; state: 'looking', 'ok', 'auth' (the relay wants its password), 'none' (no relay and no
@@ -656,6 +656,7 @@ const draftKey = () => 'studioDraft.' + srcKey() + '.' + STU.scene;
 let draftT = 0;
 function draftSoon() { if (!draftT) draftT = later(() => { draftT = 0; draftNow(); }, 1000); }
 function draftNow() {
+  pC('draft writes');
   unlater(draftT); draftT = 0;
   if (!STU.scene || STU.listing !== 'ok' || atStation() || OPT.visit) return;
   if (!unsaved()) { draftDrop(); return; }

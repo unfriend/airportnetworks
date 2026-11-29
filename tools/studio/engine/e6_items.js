@@ -256,10 +256,11 @@ function makeItem(id, kind) {
     it.grey.group.updateMatrixWorld = walkShown;   // (hidden once its model is in: not walked, v235)
     it.grey.group.userData.id = id;
     it.greyHit = new THREE.Mesh(BOX1, HIDDEN); it.greyHit.scale.setScalar(0.4); it.greyHit.position.y = 0.2; it.greyHit.userData.id = id;
+    it.greyHit.updateMatrix(); it.greyHit.matrixAutoUpdate = false;   // (v242: never moved in its group, so not made again at every walk; nor the proxy and its edges, set as a model is built)
     it.grey.group.add(it.greyHit);
-    it.proxy = new THREE.Mesh(BOX1, HIDDEN); it.proxy.userData.id = id; it.proxy.visible = false;
+    it.proxy = new THREE.Mesh(BOX1, HIDDEN); it.proxy.userData.id = id; it.proxy.visible = false; it.proxy.matrixAutoUpdate = false;
     it.slot.add(it.proxy);
-    it.hidBox = LOOKS.hidBox(); it.slot.add(it.hidBox);   // (its unseen box's edges, where a cube hides it from you while editing)
+    it.hidBox = LOOKS.hidBox(); it.hidBox.matrixAutoUpdate = false; it.slot.add(it.hidBox);   // (its unseen box's edges, where a cube hides it from you while editing)
   } else if (kind === 'c') {
     it.look = LOOKS.cube(id);
     it.holder = it.look.body;
@@ -414,12 +415,14 @@ function buildModel(it) {
   const c = libClone(E);
   it.slot.add(c.o);
   it.model = c; it.built = E.gen; it.aSet = -1; it.light = ''; it.animKey = '';
+  c.o.userData.btSkip = true;   // (no look of the editing's under a model's own nodes: the looks' gathering passes over them, LOOKS.fill)
   it.mixer = E.clips.length ? new THREE.AnimationMixer(c.o) : null;
   // what the pointer finds: an unseen box round it (in its own units, so it turns and scales with it)
   const b = E.info.box;
   it.proxy.position.set((b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, (b[0][2] + b[1][2]) / 2);
   it.proxy.scale.set(Math.max(1e-4, b[1][0] - b[0][0]), Math.max(1e-4, b[1][1] - b[0][1]), Math.max(1e-4, b[1][2] - b[0][2]));
   it.hidBox.position.copy(it.proxy.position); it.hidBox.scale.copy(it.proxy.scale);
+  it.proxy.updateMatrix(); it.hidBox.updateMatrix();   // (their matrices made here, the one place they change: matrixAutoUpdate off, v242)
   applyLight(it);
   if (cutsOn(it.id).length) cutPrep(it);   // (its cut-outs' addition to its materials, compiled with them below)
   warmModel(c.o);
@@ -951,13 +954,17 @@ const approach = (v, t, d) => (v < t ? Math.min(t, v + d) : Math.max(t, v - d));
 const heldHere = it => !!it.carry || recording(it);
 function itemsStep(dt, now) {
   const editing = editOn(), clockS = sceneClock(now), fade = dt / 0.4;
+  let q = pT(), pp = 0, pg = 0;   // (the profile's sections, when on: e2_scene.js)
   awayArm(); if (AWAY.freed) awayStep();   // (the away timer begun once; a model freed while away loaded again on the first frame back)
   paintTick(editing);   // (paint mode's frame: the stroke's new vertices sent, the build's slice begun; e6r_paint.js)
+  q = pA('items: away, paint', q);
   triggerStep(now);
+  q = pA('items: trigger cubes (who is inside)', q);
   loopStep();   // (loops on the beat: a count-in, a recording begun and ended on the room's downbeats; e6w_loops.js)
   recStep();   // (a recording under way here: its samples, its end; e6f_path.js)
   streamStep();   // (Range from its movement, watching: e6v_stream.js)
   restScan();   // (what rests at its placed pose this frame: held here, or Pause; e6e_motion.js)
+  q = pA('items: loops, recording, streams, rest', q);
   for (const it of STU.items.values()) {
     if (it.kind === 'g' || it.kind === 'q') continue;   // (groups once their members have their places: groupsStep; a sequence has nothing to draw)
     // a record from the room: it glides there (0.25 s), unless carried here (a sound that follows a model: soundStep; a
@@ -970,7 +977,9 @@ function itemsStep(dt, now) {
       it.holder.scale.lerpVectors(it.gl.s, _ps, k);
       if (k >= 1) it.gl = null;
     }
+    const p0 = pT();
     poseStep(it, now, clockS);   // (its placed pose this frame's: drawn as its motion says, or at rest; e6e_motion.js)
+    if (PRF.on) pp += performance.now() - p0;
     if (it.kind === 'd') { const vis = it.shown || (editing && heldHere(it)); it.hid = editing && !vis; it.a = vis ? 1 : 0; }   // (a painting snaps, as a hidden model does: e6r_paint.js)
     else if (editing && (it.kind === 'o' || it.kind === 'p' || it.kind === 'v')) { it.hid = !it.shown && !heldHere(it); it.a = it.hid ? 0 : 1; }
     else {
@@ -987,7 +996,9 @@ function itemsStep(dt, now) {
         it.model.o.visible = !it.hid; it.hidBox.visible = it.hid;
         it.holder.visible = it.hid || it.a > 0.002;
         // (hidden for you, its animation holds where it is, as when not editing)
+        const p1 = pT();
         if (it.holder.visible && !it.hid && !pupStep(it, now, dt)) animStep(it, now, clockS, dt);   // (worn with trackers: its bones solved instead, e6l_puppet.js)
+        if (PRF.on) pg += performance.now() - p1;
         if (it.mirG) it.mirG.g.visible = !!it.mir && !it.hid;   // (a mirror's pucks, e6l_puppet.js: gone with it)
       } else it.holder.visible = it.hidBox.visible = false;   // (no model: the grey box says it; an outline from the one dropped would linger)
       greyStep(it);
@@ -1008,19 +1019,28 @@ function itemsStep(dt, now) {
     else if (it.kind === 'd') paintItemStep(it, editing);   // (its meshes, built in slices; its look and tag: e6r_paint.js)
     else if (it.kind === 'e') { it.holder.visible = editing && it.a > 0.01; if (it.holder.visible) it.look.look({ hot: STU.hover === it.id, selected: STU.sel === it.id }); }
   }
+  q = pA('items: looks and fades loop', q); pMove('items: looks and fades loop', 'items: poses (motions, paths)', pp); pMove('items: looks and fades loop', 'items: clips (animation)', pg);
   warmEdit(editing ? 'edit' : 'sess'); warmEditStep();   // (a headset's first frames, or the first frames of editing there: what is drawn then, compiled a program a frame, once)
   warmUpStep();   // (a hidden model's pictures and triangles to the GPU, a little a frame)
   texStep();   // (the pictures the active cubes put on objects, once every object's model is built: e6i_tex.js)
+  q = pA('items: warm-up, textures', q);
   // the cut-outs, once every object has its place this frame (each in its object's frame; what it cuts handed to the
   // object's materials: e6b_cuts.js), then the sounds, once every object's animation has stepped: a sound that follows a
   // model goes where its bone is now
   cutsStep(editing, now);
+  q = pA('items: cut-outs', q);
   for (const it of STU.items.values()) if (it.kind === 's') soundStep(it, editing, now);
+  q = pA('items: sounds (places, speakers)', q);
   groupsStep(editing);
+  q = pA('items: groups', q);
   screensStep(editing, now, dt);   // (the screens' pictures, sounds and bars, once every item has its place: e6q_screens.js)
+  q = pA('items: screens', q);
   editStep(editing);
+  q = pA('items: edit looks (outlines, links, ticks)', q);
   ghostStep(editing, now);   // (the ghosts at the placed poses, the page's arrows on them; e6h_ghost.js)
+  q = pA('items: ghosts', q);
   emitStep(now);
+  pA('items: emitters (sound)', q);
 }
 // a sound: where it follows (gliding there from where it was when the room moved it), heard as far as it and what it
 // follows are shown for you (its fade times its object's, the 0.4 s fades), and while editing its speaker, its ring at
@@ -1181,14 +1201,14 @@ function warmEdit(what) {
     }
     const G = EW.geo;
     const mk = [() => new THREE.MeshBasicMaterial({ map: G.tex, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }), () => new THREE.MeshBasicMaterial({ color: 0x46d9ff }), () => new THREE.MeshBasicMaterial({ color: 0x46d9ff, side: THREE.DoubleSide })];
-    if (edit) mk.push(() => new THREE.LineBasicMaterial({ vertexColors: true }), () => LOOKS.warmTag(), () => new THREE.MeshLambertMaterial({ color: GHOST.col }));   // (the batched lines, the tags and a ghost's Lambert: what editing a moving model draws; the flat Phong of a model with no normals waits for its first ghost)
+    if (edit) mk.push(() => new THREE.LineBasicMaterial({ vertexColors: true }), () => LOOKS.warmTag(), () => new THREE.MeshLambertMaterial({ color: GHOST.col }), () => LOOKS.warmInst(false), () => LOOKS.warmInst(true));   // (the batched lines, the tags and a ghost's Lambert: what editing a moving model draws; the flat Phong of a model with no normals waits for its first ghost)
     EW.q.push(...mk);
   } catch (e) { /* compiled when first drawn */ }
 }
 function warmEditStep() {
   if (!EW.q.length || !EW.geo || !GL.renderer || GL.gone) return;
   try {
-    const m = EW.q.shift()(), o = m.isLineBasicMaterial ? new THREE.LineSegments(EW.geo.lg, m) : new THREE.Mesh(EW.geo.tg, m), sc = new THREE.Scene();
+    const r = EW.q.shift()(), m = r.isObject3D ? r.material : r, o = r.isObject3D ? r : m.isLineBasicMaterial ? new THREE.LineSegments(EW.geo.lg, m) : new THREE.Mesh(EW.geo.tg, m), sc = new THREE.Scene();   // (an instanced mesh comes made: LOOKS.warmInst)
     o.frustumCulled = false;
     sc.children = GL.scene.children.filter(x => x.isLight).concat(o);
     GL.renderer.compile(sc, GL.camera);
@@ -1559,6 +1579,7 @@ const snapNow = ids => new Map((ids || [...STU.items.keys(), SET_ID]).map(id => 
 // a change begins (a drag: only its items) and ends: what changed goes on the Undo list as one step
 // (a change begun while another is open, the other hand carrying something else: its items join the open one)
 function beginChange(ids) {
+  pC('undo snapshots begun');
   if (!SNAP) { SNAP = { ids: ids || null, before: snapNow(ids) }; return; }
   if (!SNAP.ids) return;
   const more = (ids || [...STU.items.keys(), SET_ID]).filter(id => !SNAP.before.has(id));
@@ -1577,7 +1598,7 @@ function endChange() {
     if (!it || it.kind !== b[0] || JSON.stringify(it.rec) !== b[1]) list.push({ id, kind: b[0], before: JSON.parse(b[1]) });
   }
   if (!ids) for (const [id, it] of STU.items) if (!before.has(id)) list.push({ id, kind: it.kind, before: null });
-  if (list.length) { UNDO.push(list); if (UNDO.length > 30) UNDO.shift(); }
+  if (list.length) { UNDO.push(list); if (UNDO.length > 30) UNDO.shift(); pC('undo steps'); }
   changed();
 }
 function change(fn, ids) { const outer = !!SNAP; if (!outer) beginChange(ids); try { fn(); } finally { if (!outer) endChange(); } }
@@ -1604,6 +1625,7 @@ function undoList(list) {
 // what changed here: the panes (soon), the draft (a second later)
 function changed() { STU.rev++; draftSoon(); dirty(); }
 function setRec(id, patch) {
+  pC('record writes');
   const it = STU.items.get(id);
   if (!it) return null;
   const rec = norm(it.kind, Object.assign({}, it.rec, patch), id);   // (a field patched to undefined goes)
