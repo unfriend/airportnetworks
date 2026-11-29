@@ -1,16 +1,16 @@
 {
   "app": "networks",
-  "version": "networks-v240",
+  "version": "networks-v241",
   "format": "networks-63",
   "shell": {
-    "n": 240,
-    "id": "2db0eb86c03b4695"
+    "n": 241,
+    "id": "fa75726be0707b3c"
   },
   "list": "d095202279b28c9e",
   "stories": {
     "studio": {
-      "fp": "b2a35b73a3344cc4",
-      "needs": 234
+      "fp": "842712e208419c44",
+      "needs": 241
     }
   },
   "packages": {

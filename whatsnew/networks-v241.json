@@ -1,0 +1,20 @@
+{
+  "version": "networks-v241",
+  "date": "2026-11-29",
+  "new": [
+    "The headset bench can now measure the studio while editing. A new plan, studio-edit, opens the Bliss XP room, turns editing on and measures it.",
+    "A pretend hand does what a person editing does: it presses Edit and Undo on the panel, points at the items, selects them, carries one with the grip and sizes it with the stick.",
+    "Each stretch is measured with the same figures as the stories, and the room is measured as viewed before and after.",
+    "While a bench job runs, the studio saves nothing: not to the relay and not on the headset. What the job moved is put back with Undo.",
+    "The every-story plan now also measures the Bliss XP room with editing on, standing and while an object is carried."
+  ],
+  "test": [
+    "With the headset in bench mode, run node tools/bench/bench.mjs run studio-edit and look at the measured table and the pictures.",
+    "Afterwards, open the Bliss XP room by hand: it should be as it was, with editing off and no unsaved changes offered."
+  ],
+  "untested": [
+    "Every frame time of the editing plan on a real Quest 3.",
+    "Whether the pretend hand reaches the same items there, and how Quest Browser passes on the grip and the stick.",
+    "Sizing with both grips, which needs a second pretend hand, is not measured."
+  ]
+}
