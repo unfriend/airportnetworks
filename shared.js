@@ -27,7 +27,9 @@
 // (or #debug in a link) prints them as well.
 (function () {
   const PROTO = 1;
-  const FORMAT = 'networks-62';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  const FORMAT = 'networks-63';   // the shared state's format (keys, the stories' state()): bump when it changes shape
+  // networks-63 (v238): the Back into the cell story's state() has pw, the example pathway picked (its COLLAB_V 6); an
+  // older device would ignore it and show the room's pick without the pathway's highlight
   // networks-62 (v237): the crowds story's state() keeps four more controls per scene (crowds_fall, crowds_minpx,
   // crowds_sure, crowds_cap); an older device would ignore them and cull differently from the rest of the room
   // networks-61 (v215): look's subs is the room's default for subtitles, each headset's own choice over it (never sent);

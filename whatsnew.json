@@ -1,26 +1,26 @@
 {
-  "version": "networks-v237",
+  "version": "networks-v238",
   "date": "2026-11-29",
   "new": [
-    "The Join a room? message is gone. A headset standing in another room's place no longer says so again and again. You can still join that room from the menu's Debug tab.",
-    "In developer mode a run log now records by itself from the start, on a page and in a headset, as a performance run does: frame times every second, what happened, and now also errors and warnings. The Debug tab's Record a run turns it off for this device, and on again.",
-    "The relay keeps only the newest 60 of these automatic run logs, none older than 14 days. Runs you record by hand and performance runs are never removed.",
-    "Protein crowds: four new settings on the Culling tab say how hard detail and culling work: Detail falls off, How sure, Smallest ball drawn and Draws a frame. At their first options the picture is as before, but with fewer draws, since whole cells in a row are now drawn together.",
-    "Headset panels repaint less: a text fade paints only the lines that move, the foot panel's clock sends only its own strip, and the robots' live numbers only their rows.",
-    "The pointer's label changes its words at most ten times a second, which saves frames while you sweep the ray across a scene.",
-    "Invisible threads draws fewer threads and lighter cell skins, for a steadier frame rate in a headset. The label and the panel still give the whole count."
+    "Back into the cell: the Pick tab in explore mode has a new group, Pathways (examples). It has eight textbook pathways, from Glycolysis to DNA replication.",
+    "Pressing a pathway lights its proteins in the cell and dims the rest. The links among them show in their verdict colours. The panel counts how many of its proteins are in this map, where they are listed, and lists them as buttons.",
+    "Shared rooms move to a new format, because a room now shares the pathway picked. Every device in a room needs this version.",
+    "The headset bench has two new views besides the fixed one. Near moves the head toward the scene until it looks three times as large. Inside puts the head at the scene's centre. A job can measure all three, one after the other.",
+    "A new bench plan, near, measures every story's explore mode from the fixed view, near and inside, and Protein crowds also at 100,000 and a million balls.",
+    "The bench can now set a story's explore control by its name, such as the number of balls in Protein crowds.",
+    "The adb helper's fixes: the status shows the helper beside the headset, the headset's statistics can be asked for the last 30 seconds, a picture saved to a file name keeps that name, and the cloud's tool waits as long as a job may run.",
+    "A headset in bench mode now reloads by itself when the site has a newer version than it runs, and the plan it runs after an update goes in parts of at most 20 pictures."
   ],
   "test": [
-    "In a headset, stand in a place calibrated for another room: no Join a room? message should come. The Debug tab should still offer Join with that room's code.",
-    "With developer mode on, open any story: the Debug tab should say Record a run: by itself. Turn it off and reload: it should stay off. Then list the logs with the notes tool: the run should be marked auto.",
-    "Start a performance run while a run records by itself: the performance run should get its own log, and the automatic one should start again after it.",
-    "In Protein crowds, explore mode, try each new Culling setting: the first options should look as before; the harder steps thin or leave out far cells.",
-    "Sweep the ray over a busy story such as Back into the cell: the label should still follow, and the frame rate should hold."
+    "In Back into the cell, explore mode, Pick tab: press Wnt / beta-catenin. Its proteins should light up, and the panel should say 17 of 17 proteins. Press it again or Clear: the pick should go.",
+    "Open #ppicell&explore&pathway=wnt: it should open with that pathway picked.",
+    "In a shared room with two devices on this version, pick a pathway on one: the other should show the same.",
+    "On the headset bench, run the near plan and look at its pictures: near should show the scene filling the view, inside should show the scene around the eye."
   ],
   "untested": [
-    "Recording by itself in a headset: what it costs a frame there, and whether a headset going to sleep sends its last part (on a page it costs about 9 microseconds a frame).",
-    "Protein crowds' new settings on a Quest 3: frame rate, how the harder steps and their holes look, and the panel's new rows by controller.",
-    "The lighter panel repaints and the pointer label's pace, measured on the Quest 3 before this release but not in it.",
+    "Pressing the pathway buttons with a controller, the headset panel's layout and how well the highlight shows inside the cell.",
+    "The near and inside views on a Quest 3: whether they show the half frame rate seen while wearing the headset.",
+    "The adb helper's fixes with the real headset and Quest Browser.",
     "Every synthetic voice is unheard."
   ]
 }
