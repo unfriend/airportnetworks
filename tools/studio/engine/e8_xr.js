@@ -644,7 +644,7 @@ function carryItem(c, dt) {
     it.holder.position.copy(GL.world.worldToLocal(W.p0.clone().add(_mv).sub(W.m0)));
     if (vec) it.holder.scale.copy(W.s0).multiplyScalar(clamp(d / W.d0, 1 / 20, 20));   // (every side alike: its shape kept)
     else it.holder.scale.setScalar(clamp(W.s0 * d / W.d0, W.s0 / 20, W.s0 * 20));
-    carryWrite(it);
+    wkTouch(it.holder); carryWrite(it);
     return;
   }
   if (o) { if (c.i < o.i) return; }
@@ -662,7 +662,7 @@ function carryItem(c, dt) {
     else { _me.setFromQuaternion(_gq, 'YXZ'); q = _mq.setFromAxisAngle(_xY, _me.y).multiply(G.r0); }
     it.holder.quaternion.copy(q.premultiply(_mi));
   }
-  holdApply(it, G);
+  holdApply(it, G); wkTouch(it.holder);   // (v246: the roots, e2_scene.js)
   if (it.kind === 'c') it.holder.rotation.set(0, new THREE.Euler().setFromQuaternion(it.holder.quaternion, 'YXZ').y, 0);
   if (rec) recStep(); else if (G.wear) gogCarry(c, it); else carryWrite(it);   // (recording: nothing written until it is let go, its pose sampled now; the goggles never: e6z_goggles.js)
 }
@@ -710,7 +710,7 @@ function stretchCube(c) {
   const size = [0, 1, 2].map(i => Math.max(0.1, cor.getComponent(i) * G.sg[i]));
   const mid = new THREE.Vector3(G.sg[0] * size[0] / 2, G.sg[1] * size[1] / 2, G.sg[2] * size[2] / 2).applyAxisAngle(_xY, r.yaw).add(G.opp);
   it.holder.position.copy(mid); it.holder.scale.fromArray(size);
-  carryWrite(it);
+  wkTouch(it.holder); carryWrite(it);
 }
 // the grip on a selected cut-out's corner: the opposite corner stays, this one follows the hand, its turn kept (each side
 // at least 1 cm)
@@ -720,7 +720,7 @@ function stretchCut(c, G, it) {
   const size = [0, 1, 2].map(i => Math.max(0.01, cor.getComponent(i) * G.sg[i]));
   it.holder.position.set(G.sg[0] * size[0] / 2, G.sg[1] * size[1] / 2, G.sg[2] * size[2] / 2).applyQuaternion(G.q).add(G.opp);
   it.holder.quaternion.copy(G.q); it.holder.scale.fromArray(size);
-  carryWrite(it);
+  wkTouch(it.holder); carryWrite(it);
 }
 // a stick pushed up or down while its ray is on the studio's panel (its own, or its copy on the menu's Story tab) scrolls
 // the pane there when it is taller than the panel: up shows what is above. A dead zone, then faster the further it is

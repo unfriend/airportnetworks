@@ -363,7 +363,7 @@ function poseOf(it) {
 function applyRec(it, was, glide) {
   if (it.kind === 'g' || it.kind === 'q') return;   // (a group has no place of its own: its members have theirs; nor has a sequence)
   if (glide && !it.carry) it.gl = { p: it.holder.position.clone(), q: it.holder.quaternion.clone(), s: it.holder.scale.clone(), t0: performance.now() };
-  else if (!it.carry) { it.gl = null; poseOf(it); it.holder.position.copy(_pp); it.holder.quaternion.copy(_pq); it.holder.scale.copy(_ps); }
+  else if (!it.carry) { it.gl = null; poseOf(it); it.holder.position.copy(_pp); it.holder.quaternion.copy(_pq); it.holder.scale.copy(_ps); wkTouch(it.holder); }
   const r = it.rec;
   if (it.kind === 'o') {
     if (!was || was.file !== r.file) { itemFile(it); if (was) it.swNote = ''; }   // (a GLB switch's note on it: switchToGLB)
@@ -720,6 +720,17 @@ function cubeSwitch(S, H, Tr, away) {
     c.onBy = on ? w : null;   // (and what switched it on: who did it, for the output page, e6u_send.js)
   }
 }
+// (v246) the cubes' outcome as it was: what each of the two maps holds, the records' revision, the items, away and the
+// session's kind, kept in place (no garbage a frame)
+const TRQ = { s: [], h: [], rev: -1, n: -1, away: null, sess: null, i: 0, ok: true };
+function trqPut(A, v, k) { if (A[TRQ.i] !== k || A[TRQ.i + 1] !== v) { TRQ.ok = false; A[TRQ.i] = k; A[TRQ.i + 1] = v; } TRQ.i += 2; }
+function trgSame(S, H, away, sess) {
+  TRQ.ok = DEV.steps && TRQ.rev === STU.rev && TRQ.n === STU.items.size && TRQ.away === away && TRQ.sess === sess && TRQ.s.length === S.size * 2 && TRQ.h.length === H.size * 2;
+  TRQ.rev = STU.rev; TRQ.n = STU.items.size; TRQ.away = away; TRQ.sess = sess;
+  TRQ.i = 0; S.forEach((v, k) => trqPut(TRQ.s, v, k)); TRQ.s.length = TRQ.i;
+  TRQ.i = 0; H.forEach((v, k) => trqPut(TRQ.h, v, k)); TRQ.h.length = TRQ.i;
+  return TRQ.ok;
+}
 function triggerStep(now) {
   const hp = headPoint(_hp), S = _trS, H = _trH, away = !STU.head && xrAway();
   S.clear(); H.clear();   // (the two maps reused each frame)
@@ -757,7 +768,12 @@ function triggerStep(now) {
       if (raw) c.entAt = Math.min(...ins.map(h => h.ts));
       else if (c.raw) { let at = 0; for (const id of was.keys()) { const h = hs && hs.find(x => x.id === id); at = Math.max(at, h ? h.ts : Tr); } c.lvAt = at; }
       c.allIn = now;
-    } else { raw = !!hp && inCube(c.rec, hp); c.allIn = null; }
+    } else {
+      // (v246: tested again only when the head moved 3 mm since its last test, or the cube changed: steps)
+      if (DEV.steps && hp && c.hpP && c.hpR === c.rec && Math.abs(hp.x - c.hpP.x) < 0.003 && Math.abs(hp.y - c.hpP.y) < 0.003 && Math.abs(hp.z - c.hpP.z) < 0.003) raw = !!c.raw;
+      else { raw = !!hp && inCube(c.rec, hp); if (hp) { (c.hpP || (c.hpP = new THREE.Vector3())).copy(hp); c.hpR = c.rec; } else c.hpP = null; pC('cubes: heads tested'); }
+      c.allIn = null;
+    }
     c.raw = raw;
   }
   cubeSwitch(S, H, Tr, away);   // (which are switched on: v154)
@@ -779,7 +795,11 @@ function triggerStep(now) {
     for (const i of c.rec.show) if (enteredLater(c, S.get(i))) S.set(i, c);
     for (const i of c.rec.hide) if (enteredLater(c, H.get(i))) H.set(i, c);
   }
-  for (const it of STU.items.values()) {
+  // (v246: what is shown, and so heard, worked out again only when what shows and hides changed: the same cubes, sequences
+  // and presses showing and hiding the same items, the same records and items, away and the kind of session as they were)
+  const same = trgSame(S, H, away, sess);
+  if (!same) pC('cubes: shown worked out');
+  if (!same) for (const it of STU.items.values()) {
     if (it.kind === 'c' || it.kind === 'g' || it.kind === 'q') continue;
     // (away from its station nothing is shown: so what starts when shown starts from its beginning when you are back; an
     // item only for the other kind of session, v137: not shown here, it.notHere)
@@ -794,7 +814,7 @@ function triggerStep(now) {
   }
   // a sound is heard while it is shown for you and so is the object it follows (if any): one that starts 'shown' starts
   // from its beginning each time that turns on (a voice line as she appears)
-  for (const it of STU.items.values()) {
+  if (!same) for (const it of featOf('snd')) {
     if (it.kind !== 's') continue;
     const ob = followOf(it), heard = it.shown && (!ob || ob.shown);
     if (heard && !it.heard) { it.shownAt = now; it.ended = false; if (it.rec.start === 'shown' && !trgOn(it)) emitStop(it); }   // (one a cube starts: from its run's moment, e6n_plays.js)
@@ -924,9 +944,11 @@ function followPoint(nd, o, out) {
   return out.fromArray(o || [0, 0, 0]).applyQuaternion(_wq).add(_wp);
 }
 // where a following sound on node nd stands now (its offset scaled by followK while its object is being sized)
+const _fk = [0, 0, 0];
 function followAt(it, nd, out) {
   const ob = followOf(it), k = followK(ob) * (ob && ob.kind === 'o' ? motionK(ob) : 1), o = it.rec.o;   // (and as a pulse draws it: e6e_motion.js)
-  return followPoint(nd, o && k !== 1 ? o.map(v => v * k) : o, out);
+  if (o && k !== 1) { _fk[0] = o[0] * k; _fk[1] = o[1] * k; _fk[2] = o[2] * k; return followPoint(nd, _fk, out); }   // (v246: no array a frame)
+  return followPoint(nd, o, out);
 }
 // the offset that keeps a sound at p (the scene's frame) on node nd, to the mm (k: its object shown k times its record's
 // size, followK, so the record's offset is the one shown divided by k)
@@ -956,7 +978,7 @@ const heldHere = it => !!it.carry || recording(it);
 // (v245) the per-item steps' lists: each step walks only the items of its kind (the sounds, the cut-outs, the groups, the
 // objects; what can have a ghost), made again when a record changes (STU.rev, as the cubes' and behaviours' lists are) or
 // an item comes or goes; a step whose list is empty costs nothing. The switch lists: false walks every item again
-const FEAT = { rev: -1, n: -1, snd: [], cut: [], grp: [], obj: [], gh: [], cutNone: false };
+const FEAT = { rev: -1, n: -1, snd: [], cut: [], grp: [], obj: [], gh: [], cutNone: false, vis: 0 };
 function feat() {
   if (FEAT.rev === STU.rev && FEAT.n === STU.items.size) return FEAT;
   FEAT.rev = STU.rev; FEAT.n = STU.items.size; FEAT.cutNone = false;
@@ -971,6 +993,21 @@ function feat() {
 }
 // (the items a step walks: its list, or every item with the switch lists: false; the step still checks the kind)
 const featOf = k => (DEV.lists ? feat()[k] : STU.items.values());
+// (v246) whether a holder stands as it did when k was last kept (its place, turn and size, or its matrix while set by
+// hand, and its parent), keeping it now: the per-item steps that follow a holder (a model's tag, a cube's name and corners,
+// a sound on what it follows, a behaviour following an item) work only when it moved. The switch steps: false works every
+// frame as v245 did
+function heldSame(H, k) {
+  const p = H.position, q = H.quaternion, s = H.scale, a = H.matrixAutoUpdate;
+  let same = DEV.steps && k[0] === (a ? 1 : 2) && k[1] === p.x && k[2] === p.y && k[3] === p.z && k[4] === q._x && k[5] === q._y && k[6] === q._z && k[7] === q._w && k[8] === s.x && k[9] === s.y && k[10] === s.z && k.par === H.parent;
+  const e = H.matrix.elements;
+  if (same && !a) for (let i = 0; i < 16; i++) if (k[11 + i] !== e[i]) { same = false; break; }
+  if (same) return true;
+  k[0] = a ? 1 : 2; k[1] = p.x; k[2] = p.y; k[3] = p.z; k[4] = q._x; k[5] = q._y; k[6] = q._z; k[7] = q._w; k[8] = s.x; k[9] = s.y; k[10] = s.z; k.par = H.parent;
+  if (!a) for (let i = 0; i < 16; i++) k[11 + i] = e[i];
+  return false;
+}
+const hk = () => new Float64Array(27);
 function itemsStep(dt, now) {
   const editing = editOn(), clockS = sceneClock(now), fade = dt / 0.4;
   let q = pT(), pp = 0, pg = 0;   // (the profile's sections, when on: e2_scene.js)
@@ -997,6 +1034,7 @@ function itemsStep(dt, now) {
       it.holder.position.lerpVectors(it.gl.p, _pp, k);
       it.holder.quaternion.copy(it.gl.q).slerp(_pq, k);
       it.holder.scale.lerpVectors(it.gl.s, _ps, k);
+      wkTouch(it.holder);
       if (k >= 1) it.gl = null;
     }
     const p0 = pT();
@@ -1033,22 +1071,31 @@ function itemsStep(dt, now) {
       // pucks; begun again when its model, or what of it is shown, changes)
       const sk = (it.model ? 1 : 0) | (it.model && it.model.o.visible ? 2 : 0) | (it.hidBox.visible ? 4 : 0) | (it.holder.visible ? 8 : 0);
       it.holder.__sn = it.model && !it.animMv && !it.mirG && !it.pupOn && !(it.rec && it.rec.puppet) && !DEV.flat && it.stM === it.model && it.stK === sk ? (it.holder.__sn || 0) + 1 : 0;
+      if (it.stK !== sk) FEAT.vis++;   // (v246: its model or its unseen box's edges shown or hidden: the looks gathered again)
       it.stM = it.model; it.stK = sk;
+      if (!(it.holder.__sn > 2)) wkTouch(it.holder);   // (v246: its inside changing, or not yet still: walked, e2_scene.js)
     } else if (it.kind === 'c') {
       const L = it.look, r = it.rec;
       it.holder.visible = L.deco.visible = it.a > 0.01;
       if (L.deco.visible) {
-        L.deco.position.copy(it.holder.position); L.deco.quaternion.copy(it.holder.quaternion);
-        const sz = it.holder.scale;
-        L.name.position.set(0, sz.y / 2 + 0.04, 0);
-        L.corners.forEach((c, k) => c.position.set((k & 1 ? 0.5 : -0.5) * sz.x, (k & 2 ? 0.5 : -0.5) * sz.y, (k & 4 ? 0.5 : -0.5) * sz.z));
+        // (v246: its name and corners placed again only when it moved, or was hidden till now)
+        const moved = !heldSame(it.holder, it.dcK || (it.dcK = hk()));
+        if (!it.dcV || moved) {
+          L.deco.position.copy(it.holder.position); L.deco.quaternion.copy(it.holder.quaternion);
+          const sz = it.holder.scale;
+          L.name.position.set(0, sz.y / 2 + 0.04, 0);
+          L.corners.forEach((c, k) => c.position.set((k & 1 ? 0.5 : -0.5) * sz.x, (k & 2 ? 0.5 : -0.5) * sz.y, (k & 4 ? 0.5 : -0.5) * sz.z));
+          if (wkDiff(L.deco) || wkDiff(L.name) || wkDiff(L.corners[7])) wkTouch(L.deco);
+        }
         const off = it.on === false;   // (switched off for you, v154: drawn darker, its tag says so)
         L.look({ inside: it.inside, off, selected: STU.sel === it.id && editing, hot: STU.hover === it.id, hotCorner: STU.hotCorner && STU.hotCorner.id === it.id ? STU.hotCorner.k : -1 });
         if (it.tagR !== r || it.tagOff !== off) { it.tagR = r; it.tagOff = off; L.name.userData.set(tagName(r) + (r.mode === 'stay' ? ' · stays' : '') + (off ? ' · switched off' : ''), off ? '#6c7d94' : L.col, 0.085); }   // (its words built only when they change)
       }
+      it.dcV = L.deco.visible;
     } else if (it.kind === 'p') shapeStep(it, editing);   // (e6d_shapes.js)
     else if (it.kind === 'd') paintItemStep(it, editing);   // (its meshes, built in slices; its look and tag: e6r_paint.js)
     else if (it.kind === 'e') { it.holder.visible = editing && it.a > 0.01; if (it.holder.visible) it.look.look({ hot: STU.hover === it.id, selected: STU.sel === it.id }); }
+    wkChk(it.holder);   // (v246: its holder walked only when it moved: the roots, e2_scene.js)
   }
   q = pA('items: looks and fades loop', q); pMove('items: looks and fades loop', 'items: poses (motions, paths)', pp); pMove('items: looks and fades loop', 'items: clips (animation)', pg);
   warmEdit(editing ? 'edit' : 'sess'); warmEditStep();   // (a headset's first frames, or the first frames of editing there: what is drawn then, compiled a program a frame, once)
@@ -1079,10 +1126,17 @@ function itemsStep(dt, now) {
 const _sdp = new THREE.Vector3();
 function soundStep(it, editing, now) {
   const r = it.rec, L = it.look, ob = followOf(it), n = r.on ? followNode(it) : null;
-  if (r.on && !it.carry) {
+  // (v246: on what it follows, worked out again only when that, its record or its glide changed: what it follows stands
+  // as it did (its holder, and a bone of it only while its model's inside is still), its node the same; still, its line
+  // to it too)
+  const still = !!n && !it.carry && !it.gl && it.sfR === r && it.sfN === n && it.sfE === editing && !!ob && heldSame(ob.holder, it.sfK || (it.sfK = hk())) && (n === ob.holder || ob.holder.__sn > 2) && followK(ob) === it.sfF;
+  if (!still) { it.sfR = r; it.sfN = n; it.sfE = editing; it.sfF = ob ? followK(ob) : 1; if (ob) heldSame(ob.holder, it.sfK || (it.sfK = hk())); }
+  else pC('steps: sounds kept');
+  if (r.on && !it.carry && !still) {
     if (n) followAt(it, n, _pp); else _pp.fromArray(r.p);
     if (it.gl) { const k = smooth((now - it.gl.t0) / 250); it.holder.position.lerpVectors(it.gl.p, _pp, k); if (k >= 1) it.gl = null; }
     else it.holder.position.copy(_pp);
+    wkChk(it.holder);
   }
   it.fa = it.sa * (ob ? ob.sa : 1);
   it.holder.visible = L.ring.visible = editing;
@@ -1091,10 +1145,11 @@ function soundStep(it, editing, now) {
   const at = it.holder.matrixAutoUpdate ? it.holder.position : _sdp.setFromMatrixPosition(it.holder.matrix);   // (where it is drawn: its recorded path)
   L.ring.position.set(at.x, 0.004, at.z);
   L.ring.scale.setScalar(r.r);
+  wkChk(L.ring);
   const hot = STU.hover === it.id, sel = STU.sel === it.id;
   L.look({ hot, selected: sel, on: !!it.src && it.fa > 0.5 });   // (its labels, hovered or selected, say what it follows)
   if (n) {
-    nodePose(n, _wp, _wq);
+    if (!still || !it.sfL) { nodePose(n, _wp, _wq); it.sfL = (it.sfL || new THREE.Vector3()).copy(_wp); } else _wp.copy(it.sfL);
     if (_wp.distanceTo(at) > 0.005) { L.link.userData.set(at, _wp); L.link.visible = true; }
   }
 }
@@ -1104,7 +1159,7 @@ function greyStep(it) {
   const g = it.grey, E = it.E, show = !it.model && (it.a > 0.01 || it.hid);
   g.group.visible = show;
   if (!show) return;
-  g.group.position.copy(it.holder.position);
+  g.group.position.copy(it.holder.position); wkChk(g.group);
   const st = STU.listing !== 'ok' ? (STU.listing === 'missing' ? 'not on this device' : 'waiting') : !E || E.state === 'idle' ? (STU.fileMap.has(it.rec.file) ? 'waiting' : 'not in the scene\'s folder')
     : E.state === 'loading' ? `loading ${Math.round(E.p * 100)} %` : E.state === 'parsing' ? 'reading' : E.state === 'failed' ? 'cannot be read' : E.state === 'missing' ? 'not in the scene\'s folder' : '';
   g.name.userData.set(tagName(it.rec) + triWords(trisNow(it)) + (st ? ': ' + st : '') + (it.hid ? hidWord(it) : ''), E && E.state === 'failed' ? '#ff5a4b' : '#95a6bd', 0.075);
@@ -1130,8 +1185,15 @@ function modelTag(it, editing) {
   if (!it.tag) { it.tag = LOOKS.tag(30); GL.edit.add(it.tag); }
   const n = trisNow(it), h = !it.shown, hw = h ? hidWord(it) : '';
   if (it.tagR !== it.rec || it.tagN !== n || it.tagH !== hw) { it.tagR = it.rec; it.tagN = n; it.tagH = hw; it.tag.userData.set(tagName(it.rec) + triWords(n) + hw, h ? '#6c7d94' : '#9fb0c4', 0.075); }
+  // (v246: placed again only when its holder or its model changed, or it was hidden: heldSame)
+  const was = it.tag.visible;
   it.tag.visible = true;
+  const moved = !heldSame(it.holder, it.tagK || (it.tagK = hk()));
+  if (was && it.tagM === it.model && !moved) return;
+  it.tagM = it.model;
+  pC('steps: model tags placed');
   itemTopInto(it, it.tag.position, false); it.tag.position.y += 0.04;
+  wkChk(it.tag);
 }
 // while editing: the selected object's outline, the lines from a selected cube to what it shows (green) and hides
 // (red), and in Pick mode a tick over each item on the list
@@ -1212,7 +1274,18 @@ function editLooks() {
   GL.links.frustumCulled = false; GL.links.renderOrder = 8; GL.links.visible = false;
   GL.edit.add(GL.links);
   // the looks' tags and lines drawn together, each time the scene is drawn (LOOKS.batch: a few draws in place of one each)
-  LOOKS.batch(GL.scene, GL.renderer);
+  LOOKS.batch(GL.scene, GL.renderer, [GL.items, GL.edit], lookKey);
+}
+// (v246, STUDIO.bench.stale()) what the frame keeps from frame to frame checked against what it is kept from
+function staleKept() {
+  return { looks: LOOKS.keptCheck() };
+}
+// (v246) what decides which of the editing looks in the two holders are shown, besides their roots' own shown or hidden
+// and a look's own state (sets/looks.js, fill): kept in the looks' key, numbers and words in place
+function lookKey(K, n) {
+  const hc = STU.hotCorner;
+  K[n++] = STU.rev; K[n++] = STU.sel; K[n++] = STU.hover; K[n++] = editOn() ? 1 : 0; K[n++] = hc ? hc.id : ''; K[n++] = hc ? hc.k : -1; K[n++] = FEAT.vis;
+  return n;
 }
 // what editing draws the first time, compiled early (a link is 20 to 100 ms on a Quest: here in the first frame editing is on, in itemsStep, and as Edit is pressed, not in the frame that first draws a tag or a ghost): on a
 // stand-in scene with the lights, one object for each program: the batched lines (vertex colours) and plain lines, the tags'
@@ -1334,8 +1407,11 @@ function emitStep(now) {
     }
     any = true;
     if (it.gt !== want) { try { it.gain.gain.setTargetAtTime(want, ctx.currentTime, 0.1); } catch (e) { /* closed */ } it.gt = want; }
-    it.holder.getWorldPosition(_ep);
-    setPos(it.pan, _ep);
+    // (v246: from its place in the items' frame, not a walk from the scene's root up each frame; told only as it moves)
+    const H = it.holder;
+    if (H.matrixAutoUpdate) _ep.copy(H.position); else _ep.setFromMatrixPosition(H.matrix);
+    _ep.applyMatrix4(GL.items.matrixWorld);
+    if (!it.epAt || it.epPan !== it.pan || it.epAt.distanceToSquared(_ep) > 1e-8 || !DEV.steps) { setPos(it.pan, _ep); (it.epAt || (it.epAt = new THREE.Vector3())).copy(_ep); it.epPan = it.pan; }
     if (it.pan.refDistance !== it.rec.r) it.pan.refDistance = it.rec.r;
     if (want <= 0.0005) { if (!it.zeroAt) it.zeroAt = now; if (now - it.zeroAt > 700) emitStop(it); } else it.zeroAt = 0;
   }

@@ -34,9 +34,13 @@ const LOOKS = (function () {
   // own, twice in a headset (one an eye): about a hundred more a frame while editing a scene of forty items
   // (v242: the speakers' balls, cones and rings and the empties' dots likewise, one instanced draw for each kind, BT.inst:
   // seventeen sounds were 51 draws an eye while editing)
-  const BT = { layer: 31, scene: null, renderer: null, tagMesh: null, atlas: null, lines: new Map(), dash: new Map(), inst: new Map(), stats: { tags: 0, lines: 0, meshes: 0, draws: 0, uploads: 0, grew: 0, sent: 0, walked: 0, instSent: 0 } };
+  const BT = { layer: 31, vis: 0, scene: null, renderer: null, tagMesh: null, atlas: null, lines: new Map(), dash: new Map(), inst: new Map(), stats: { tags: 0, lines: 0, meshes: 0, draws: 0, uploads: 0, grew: 0, sent: 0, walked: 0, instSent: 0 } };
   const _bm = new THREE.Matrix4(), _bv = new THREE.Vector3(), _bc = new THREE.Color(), _bcam = new THREE.Vector3();
   function batched(o, kind) { o.userData.bt = kind; o.layers.set(BT.layer); return o; }
+  // (v246) a look whose state changed (what is shown in it, its sizes, its colours): the kept gathering is made again
+  // (BT.vis, fill) and its root walked (the studio's roots: what a look() sets each frame is the same numbers until then)
+  const lookSt = o => { BT.vis++; if (typeof wkTouch === 'function') wkTouch(o); };
+  const stK = (o, k) => (o.selected ? 1 : 0) + (o.hot ? 2 : 0) + (o.off ? 4 : 0) + (o.inside ? 8 : 0) + (o.on ? 16 : 0) + (o.editing ? 32 : 0) + (o.hid ? 64 : 0) + ((typeof o.hotCorner === 'number' ? o.hotCorner + 2 : 0) << 7) + (k || 0) * 4096;
   // (v245) what the pointer finds but nobody sees (an unseen box or ball, its material visible: false) is hidden from the
   // render too: three.js's project tested each against the eyes' frustum and asked the geometry's buffers for it every
   // frame (74 in bliss-xp while editing) only to draw nothing. The pointer's ray tests it as before (a raycaster passes
@@ -170,10 +174,10 @@ const LOOKS = (function () {
   // (v242) what is shown is gathered by a walk of its own, as traverseVisible did, but passing over a subtree marked
   // userData.btSkip (a model's own nodes, the stage: hundreds of nodes that hold no look); the lists, the tags' order and
   // the lines' kinds are kept from frame to frame (no garbage a frame)
-  const TAGS = [], LINES = [], MESHES = [], TORD = [], TD = [];
+  const TAGS = [], LINES = [], MESHES = [], TORD = [], TD = [], SLOT = [];
   let walked = 0;
   function gather(o) {
-    if (!o.visible) return;
+    if (!o.visible || o.__btH) return;   // (v246: the holders, gathered apart: gatherHolders)
     walked++;
     const b = o.userData.bt;
     if (b === 'tag') TAGS.push(o); else if (b === 'line') LINES.push(o); else if (b === 'mesh') MESHES.push(o);
@@ -181,7 +185,84 @@ const LOOKS = (function () {
     const ch = o.children;
     for (let i = 0; i < ch.length; i++) gather(ch[i]);
   }
+  // (v246) The looks in the studio's two holders (HK.holders: the items' and the editing looks', most of the scene's looks)
+  // are gathered again only in a frame where what decides what is shown in them changed (HK.keyFn, the engine's: its
+  // records' revision, the selection, the pointer, editing, a look's own state, lookSt; and here the holders' roots shown or
+  // hidden), else the lists kept are used (the rest of the scene is gathered each frame, a few nodes); every HK.every-th
+  // frame they are gathered anyway and a difference counted (looks: kept lists found changed: must stay 0). Each root found
+  // with nothing drawn on its own (only looks drawn together, unseen boxes) is hidden from three.js's render for the one
+  // call (HK.hide: from the end of fill to the scene's onAfterRender, unhide): its walk visited every node of them to draw
+  // nothing (some 700 editing bliss-xp). And a look whose world matrix was not made since the last fill (its stamp, __wn,
+  // the studio's walks) is not compared again. The switch keep: false gathers and compares all as v245, hide: false leaves
+  // the roots in the render's walk
+  const HK = { holders: null, keyFn: null, K: [], L: [], tags: [], lines: [], meshes: [], hide: [], hidden: [], every: 60, n: 0, wn: -1, cam: new THREE.Vector3(1e9, 0, 0), rest: [], ok: false };
+  function gatherH(o, r) {
+    if (!o.visible) return;
+    walked++;
+    o.__inH = true;
+    const b = o.userData.bt;
+    if (b === 'tag') HK.tags.push(o); else if (b === 'line') HK.lines.push(o); else if (b === 'mesh') HK.meshes.push(o);
+    else if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && !(o.material && o.material.visible === false)) r.__dd = true;
+    if (o.userData.btSkip) { r.__dd = true; return; }
+    const ch = o.children;
+    for (let i = 0; i < ch.length; i++) gatherH(ch[i], r);
+  }
+  function gatherHolders() {
+    HK.tags.length = 0; HK.lines.length = 0; HK.meshes.length = 0; HK.hide.length = 0;
+    for (const h of HK.holders) {
+      if (!h.visible) continue;
+      const ch = h.children, at = HK.hide.length;
+      let all = true;
+      for (let i = 0; i < ch.length; i++) { const r = ch[i]; if (!r.visible) continue; r.__dd = false; gatherH(r, r); if (r.__dd) all = false; else HK.hide.push(r); }
+      if (all) { HK.hide.length = at; HK.hide.push(h); }   // (nothing in it drawn on its own: the holder itself)
+    }
+  }
+  // the holders' shown roots and their number, and the engine's key, as numbers and words kept in place (no garbage)
+  function hkKey(K) {
+    let n = 0, hv = 0;
+    for (const h of HK.holders) { const ch = h.children; hv = (Math.imul(hv, 31) + ch.length + (h.visible ? 7 : 3)) | 0; for (let i = 0; i < ch.length; i++) hv = (Math.imul(hv, 31) + (ch[i].visible ? 1 : 2)) | 0; }
+    K[n++] = hv; K[n++] = BT.vis;
+    if (HK.keyFn) n = HK.keyFn(K, n);
+    K.length = n;
+  }
+  function hkSame(K, L) { if (K.length !== L.length) return false; for (let i = 0; i < K.length; i++) if (K[i] !== L[i]) return false; return true; }
+  const listSame = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+  // the roots hidden from the render, back as they were (the scene's onAfterRender; the engine calls it too after a render)
+  function unhide() { const H = HK.hidden; for (let i = 0; i < H.length; i++) H[i].visible = true; H.length = 0; }
   const tagFar = (a, b) => TD[b] - TD[a];
+  // (v246) a list as it was drawn: each of it in a holder, not placed again since the fill whose WK.n was wn0, its colour
+  // (and a line's points) as they were; keepSet keeps what is compared
+  function keepOf(A, wn0, line) {
+    for (let i = 0; i < A.length; i++) {
+      const o = A[i], c = o.material.color;
+      if (!o.__inH || o.__wn === undefined || o.__wn > wn0 || o.__bcr !== c.r || o.__bcg !== c.g || o.__bcb !== c.b) return false;
+      if (line && o.__bpv !== o.geometry.attributes.position.version) return false;
+    }
+    return true;
+  }
+  // (v246, the studio's STUDIO.bench.stale()) what is kept checked against what it is kept from, between frames: the
+  // holders gathered afresh against the kept lists, each tag's, line's and instance's place in its buffer against its node
+  function keptCheck() {
+    if (!HK.holders || !HK.ok) return null;
+    const T = HK.tags.slice(), L = HK.lines.slice(), M = HK.meshes.slice(), Hd = HK.hide.slice();
+    gatherHolders();
+    const lists = listSame(T, HK.tags) && listSame(L, HK.lines) && listSame(M, HK.meshes) && listSame(Hd, HK.hide);
+    const F = Math.fround, out = { lists, tags: 0, lines: 0, instances: 0, hidden: HK.hidden.length, wrong: BT.stats.wrong || 0 };
+    const TM = BT.tagMesh;
+    if (TM && TM.mesh.visible) {
+      const a = TM.mesh.geometry.attributes.iPos.array;
+      for (let j = 0; j < TM.mesh.geometry.instanceCount; j++) { const e = SLOT[j] && SLOT[j].matrixWorld.elements; if (!e || a[j * 3] !== F(e[12]) || a[j * 3 + 1] !== F(e[13]) || a[j * 3 + 2] !== F(e[14])) out.tags++; }
+    }
+    for (const B of BT.lines.values()) if (B.mesh.visible && B.rec) for (const R of B.rec) { const e = R.o.matrixWorld.elements; for (let q = 0; q < 16; q++) if (e[q] !== R.mw[q]) { out.lines++; break; } }
+    for (const I of BT.inst.values()) {
+      const list = MBY.get(I.key);
+      if (!I.mesh.visible || !list) continue;
+      const IM = I.mesh.instanceMatrix.array;
+      for (let i = 0; i < list.length; i++) { const e = list[i].matrixWorld.elements; for (let q = 0; q < 16; q++) if (IM[i * 16 + q] !== F(e[q])) { out.instances++; break; } }
+    }
+    return out;
+  }
+  function keepSet(A, line) { for (let i = 0; i < A.length; i++) { const o = A[i], c = o.material.color; o.__bcr = c.r; o.__bcg = c.g; o.__bcb = c.b; if (line) o.__bpv = o.geometry.attributes.position.version; } }
   // (v243) a line's kind and a mesh's, as words, made again only when its material (or its version), geometry or order
   // changed: they were made for every line and mesh every frame
   function lineKind(o) {
@@ -204,23 +285,63 @@ const LOOKS = (function () {
     if (!DEV.looks || !DEV.instanced) for (const I of BT.inst.values()) { I.mesh.visible = false; I.mesh.count = 0; }
     if (!DEV.looks) return;
     const t0 = PRF.on ? performance.now() : 0;
+    unhide();
     TAGS.length = 0; LINES.length = 0; MESHES.length = 0; walked = 0;
+    const keep = DEV.keep !== false && !!HK.holders;
+    let again = true;
+    if (keep) {
+      for (const h of HK.holders) h.__btH = true;
+      hkKey(HK.K);
+      again = !HK.ok || !hkSame(HK.K, HK.L) || ++HK.n >= HK.every;
+      if (again) {
+        // (every HK.every-th frame gathered anyway: a list that differs from the kept one is a change the key missed)
+        const chk = HK.ok && HK.n >= HK.every && hkSame(HK.K, HK.L), t = chk ? HK.tags.slice() : null, l = chk ? HK.lines.slice() : null, m = chk ? HK.meshes.slice() : null;
+        HK.n = 0;
+        gatherHolders();
+        if (chk && !(listSame(t, HK.tags) && listSame(l, HK.lines) && listSame(m, HK.meshes))) { BT.stats.wrong = (BT.stats.wrong || 0) + 1; pC('looks: kept lists found changed'); }
+        HK.L.length = HK.K.length; for (let i = 0; i < HK.K.length; i++) HK.L[i] = HK.K[i];
+        HK.ok = true; pC('looks: holders gathered again');
+      }
+      for (let i = 0; i < HK.tags.length; i++) TAGS.push(HK.tags[i]);
+      for (let i = 0; i < HK.lines.length; i++) LINES.push(HK.lines[i]);
+      for (let i = 0; i < HK.meshes.length; i++) MESHES.push(HK.meshes[i]);
+    } else if (HK.holders) { for (const h of HK.holders) h.__btH = false; HK.ok = false; }   // (kept lists gathered afresh when keep is back)
+    const r0 = TAGS.length, r1 = LINES.length, r2 = MESHES.length;
     gather(scene);
+    // (the rest of the scene's looks the same as last frame's: with the holders' kept, nothing new to place)
+    const RS = HK.rest;
+    let same = keep && !again && RS.length === TAGS.length - r0 + LINES.length - r1 + MESHES.length - r2;
+    let ri = 0;
+    for (let i = r0; i < TAGS.length; i++, ri++) { if (RS[ri] !== TAGS[i]) same = false; RS[ri] = TAGS[i]; }
+    for (let i = r1; i < LINES.length; i++, ri++) { if (RS[ri] !== LINES[i]) same = false; RS[ri] = LINES[i]; }
+    for (let i = r2; i < MESHES.length; i++, ri++) { if (RS[ri] !== MESHES[i]) same = false; RS[ri] = MESHES[i]; }
+    RS.length = ri;
+    const wn = typeof WK !== 'undefined' ? WK.n : -1, wn0 = HK.wn;
+    HK.wn = wn;
     if (!DEV.tags) TAGS.length = 0;
     if (!DEV.lines) LINES.length = 0;
     if (!DEV.instanced) MESHES.length = 0;
     BT.stats.tags = TAGS.length; BT.stats.lines = LINES.length; BT.stats.meshes = MESHES.length; BT.stats.walked = walked; BT.stats.draws = 0;
     // the tags: drawn back to front (over everything, so the nearest on top), each its picture's place
     const M = tagMesh(TAGS.length), g = M.mesh.geometry, iP = g.attributes.iPos.array, iS = g.attributes.iSize.array, iU = g.attributes.iUV.array;
-    for (const sp of TAGS) { const T = sp.userData.bt$; if (T.dirty || !T.at) { T.dirty = false; atDraw(T); } }
+    let tq = !same || M.sent !== true || g.instanceCount !== TAGS.length || BT.grew0 !== BT.stats.grew;   // (v246: anything that could change them)
+    BT.grew0 = BT.stats.grew;
+    for (const sp of TAGS) { const T = sp.userData.bt$; if (T.dirty || !T.at) { T.dirty = false; atDraw(T); tq = true; } if (!sp.__inH || sp.__wn === undefined || sp.__wn > wn0) tq = true; }
     const A = atlas(), W = A.cv.width, H = A.cv.height;
     _bcam.setFromMatrixPosition(camera.matrixWorld);
+    // (their order is the eye's distance: sorted again when the eye moved more than 2 mm)
+    if (_bcam.distanceToSquared(HK.cam) > 4e-6) { tq = true; HK.cam.copy(_bcam); }
+    if (!tq) pC('looks: tags kept');
     let n = 0;
+    if (tq) {
     TORD.length = 0; TD.length = TAGS.length;
     for (let i = 0; i < TAGS.length; i++) { const sp = TAGS[i]; if (!sp.userData.bt$.at) continue; TD[i] = _bv.setFromMatrixPosition(sp.matrixWorld).distanceToSquared(_bcam); TORD.push(i); }
     TORD.sort(tagFar);
     // (v243: written where they differ, and sent only then: the three were sent every frame, still or not)
-    let tch = n !== g.instanceCount || M.sent !== true;
+    // (v246: until then n, still 0 here, was compared with the count: every tag was sent every frame, a send a frame; now
+    // all of them only when their number changed or they were never sent, else the stretch that changed)
+    const all = TORD.length !== g.instanceCount || M.sent !== true;
+    let lo = all ? 0 : Infinity, hi = all ? TORD.length : 0;
     for (let j = 0; j < TORD.length; j++) {
       const sp = TAGS[TORD[j]];
       const e = sp.matrixWorld.elements, p = sp.userData.bt$.at, cw = sp.userData.bt$.cv.width;
@@ -228,20 +349,28 @@ const LOOKS = (function () {
       // sent every frame, still or not)
       const F = Math.fround, x = F(e[12]), y = F(e[13]), z = F(e[14]), sx = F(Math.hypot(e[0], e[1], e[2])), sy = F(Math.hypot(e[4], e[5], e[6])), u0 = F((p.x + 0.5) / W), u1 = F(1 - (p.y + AT.row - 0.5) / H), u2 = F((p.x + cw - 0.5) / W), u3 = F(1 - (p.y + 0.5) / H);
       if (iP[n * 3] !== x || iP[n * 3 + 1] !== y || iP[n * 3 + 2] !== z || iS[n * 2] !== sx || iS[n * 2 + 1] !== sy || iU[n * 4] !== u0 || iU[n * 4 + 1] !== u1 || iU[n * 4 + 2] !== u2 || iU[n * 4 + 3] !== u3) {
-        tch = true; pC('looks: tags moved');
+        if (n < lo) lo = n; if (n + 1 > hi) hi = n + 1; pC('looks: tags moved');
         iP[n * 3] = x; iP[n * 3 + 1] = y; iP[n * 3 + 2] = z;
         iS[n * 2] = sx; iS[n * 2 + 1] = sy;
         iU[n * 4] = u0; iU[n * 4 + 1] = u1; iU[n * 4 + 2] = u2; iU[n * 4 + 3] = u3;
       }
+      SLOT[n] = sp;
       n++;
     }
     g.instanceCount = n;
-    if (tch && n > 0) { M.sent = true; pC('looks: tag sends'); for (const k of ['iPos', 'iSize', 'iUV']) { const a = g.attributes[k]; a.updateRange.offset = 0; a.updateRange.count = n * a.itemSize; a.needsUpdate = true; } }
+    if (hi > lo && n > 0) { M.sent = true; pC('looks: tag sends'); pC('looks: tags sent', hi - lo); for (const k of ['iPos', 'iSize', 'iUV']) { const a = g.attributes[k]; a.updateRange.offset = lo * a.itemSize; a.updateRange.count = (hi - lo) * a.itemSize; a.needsUpdate = true; } }
+    } else n = g.instanceCount;
     M.mesh.visible = n > 0;
     if (n) BT.stats.draws++;
     atSend();
+    // (v246: the lines and the instanced meshes as they were, when the lists are and none of them was placed again since
+    // the last fill (its stamp), nor its points or colour changed: nothing of them worked out or sent)
+    const lineKeep = same && keepOf(LINES, wn0, true), instKeep = same && keepOf(MESHES, wn0, false);
+    if (lineKeep) pC('looks: lines kept');
+    if (instKeep) pC('looks: instances kept');
     // the lines: by kind, each line's points in the world, in its colour (times its points' own, where it has them)
     const by = BY;
+    if (!lineKeep) {
     for (const l of by.values()) l.length = 0;
     for (const o of LINES) { const k = lineKind(o); let l = by.get(k); if (!l) by.set(k, l = []); l.push(o); }
     for (const B of BT.lines.values()) { const l = by.get(B.key); if (!l || !l.length) B.mesh.visible = false; }
@@ -283,7 +412,11 @@ const LOOKS = (function () {
       B.mesh.visible = v > 0;
       if (v) BT.stats.draws++;
     }
-    instFill();
+    }
+    if (!instKeep) instFill();
+    keepSet(LINES, true); keepSet(MESHES, false);
+    // (v246) the holders' roots with nothing drawn on their own hidden from this render's walk (back at onAfterRender)
+    if (keep && DEV.hide !== false) { const Hd = HK.hide; for (let i = 0; i < Hd.length; i++) { const r = Hd[i]; if (r.visible) { r.visible = false; HK.hidden.push(r); } } pC('looks: roots hidden from the render', HK.hidden.length); }
     if (PRF.on) { PRF.fill = (PRF.fill || 0) + performance.now() - t0; pC('looks: nodes gathered', walked); pC('looks: tags', TAGS.length); pC('looks: line objects', LINES.length); pC('looks: meshes instanced', MESHES.length); }
   }
   // (v242) the small opaque meshes of the looks (marked 'mesh': a speaker's ball, cone and ring, an empty's dot), each kind
@@ -333,9 +466,11 @@ const LOOKS = (function () {
     }
   }
   // the engine's: where they are drawn together (the scene the studio draws), and to draw a line of its own that way
-  function batch(scene, renderer) {
+  function batch(scene, renderer, holders, keyFn) {
     BT.scene = scene; BT.renderer = renderer;
     scene.onBeforeRender = fill;
+    scene.onAfterRender = unhide;   // (v246: the roots hidden for the render shown again)
+    HK.holders = holders || null; HK.keyFn = keyFn || null; HK.ok = false;
   }
 
   // a line of text on a canvas, as a sprite (drawn over the scene, with every other tag: BT) or a plain picture; redrawn
@@ -365,6 +500,7 @@ const LOOKS = (function () {
       }
       sp.userData.text = text;   // (what it says: the tests read it)
       sp.scale.set((h || 0.09) * cv.width / cv.height, h || 0.09, 1);
+      if (typeof wkChk === 'function') wkChk(sp);   // (v246: a new width walked where it is: the studio's roots)
     };
     sp.userData.drop = () => { atFree(T.at); T.at = null; sp.material.dispose(); };
     return sp;
@@ -389,12 +525,15 @@ const LOOKS = (function () {
       c.updateMatrixWorld = walkShown;   // (v242: hidden but while its item is selected, not placed at every walk; picked only when shown)
       deco.add(c); corners.push(c);
     }
-    let lk = '';
+    let lk = '', ls = -1;
     return {
       body, deco, fill, line, name, corners, col: '#' + col.getHexString(),
       // inside: its edges in its own colour (else darker); selected or hot (the pointer on it): lighter; switched off for
       // you by another cube, a sequence or a press (v154): much darker, still opaque; selected: its corners shown
       look(o) {
+        const st = stK(o);   // (v246: as it was, nothing is set: lookSt)
+        if (st === ls) return;
+        ls = st; lookSt(name);
         const k = o.selected || o.hot ? 'lit' : o.off ? 'off' : o.inside ? 'inside' : 'plain';
         if (k !== lk) { lk = k; if (k === 'lit') line.material.color.copy(col).lerp(white, CUBE_EDGE.lit); else line.material.color.copy(col).multiplyScalar(CUBE_EDGE[k]); }
         for (const c of corners) { c.visible = !!o.selected; c.scale.setScalar(o.hotCorner === c.userData.corner ? 0.065 : 0.045); }
@@ -407,6 +546,7 @@ const LOOKS = (function () {
   // from it to the origin of what it follows (a model or one of its bones: link.userData.set(from, to)), drawn over all;
   // all of it opaque, in its colour darker or lighter
   function speaker(id) {
+    let ls = -1;
     const col = new THREE.Color(colOf(id)), g = new THREE.Group();
     const mat = new THREE.MeshBasicMaterial({ color: col });
     const b = batched(new THREE.Mesh(ball, mat), 'mesh'); b.scale.setScalar(0.06); g.add(b);
@@ -424,13 +564,19 @@ const LOOKS = (function () {
     link.renderOrder = 7; link.frustumCulled = false; link.visible = false;
     link.userData.set = (a, z) => {   // (sent only when it moved, v242: else its line was worked out and sent again every frame, LOOKS.fill)
       const P = lg.attributes.position, A = P.array;
-      if (A[0] === a.x && A[1] === a.y && A[2] === a.z && A[3] === z.x && A[4] === z.y && A[5] === z.z) return;
+      // (v246: compared as the buffer holds them, 32-bit: a 64-bit number never equals its copy there, so every link
+      // shown was sent every frame, 8 of bliss-xp's while editing)
+      const F = Math.fround;
+      if (A[0] === F(a.x) && A[1] === F(a.y) && A[2] === F(a.z) && A[3] === F(z.x) && A[4] === F(z.y) && A[5] === F(z.z)) return;
       P.setXYZ(0, a.x, a.y, a.z); P.setXYZ(1, z.x, z.y, z.z); P.needsUpdate = true;
     };
     return {
       group: g, ring, hit, name, link, col: '#' + col.getHexString(),
       // (playing: its cone brighter; pointed at or selected: its ball bigger, the line to what it follows lighter)
       look(o) {
+        const st = stK(o);
+        if (st === ls) return;
+        ls = st; lookSt(name);
         b.scale.setScalar(o.hot || o.selected ? 0.08 : 0.06); c.material.color.copy(col).multiplyScalar(o.on ? 0.8 : 0.45); link.material.color.copy(col).multiplyScalar(o.hot || o.selected ? 1 : 0.55);
         name.visible = !(o.hot || o.selected);   // (the engine's label names it then, and what it follows: the two overlapped)
       },
@@ -485,7 +631,7 @@ const LOOKS = (function () {
       c.updateMatrixWorld = walkShown;   // (v242: hidden but while its item is selected, not placed at every walk; picked only when shown)
       deco.add(c); corners.push(c);
     }
-    let lookOf = null, offOf = null;
+    let lookOf = null, offOf = null, ls = -1;
     return {
       body, deco, hit, line, ticks, name, corners, col: CUT_COL,
       // hot: the pointer on it, selected: its corners shown (either lights its edges up); off: it cuts nothing now
@@ -498,6 +644,9 @@ const LOOKS = (function () {
           line.material.color.copy(col).lerp(white, L.mix).multiplyScalar(k); line.material.dashSize = L.dash; line.material.gapSize = L.gap;
           ticks.material.color.copy(col).lerp(white, 0.3 + L.mix / 2).multiplyScalar(k); ticks.geometry = L === CUT_LOOK.lit ? cutGeo.ticksLit : cutGeo.ticks;
         }
+        const st = stK(o);
+        if (st === ls) return;
+        ls = st; lookSt(name);
         for (const c of corners) { c.visible = !!o.selected; c.scale.setScalar(o.hotCorner === c.userData.corner ? 0.06 : 0.04); }
         name.visible = !(o.hot || o.selected);   // (the engine's label names it then)
       },
@@ -574,7 +723,7 @@ const LOOKS = (function () {
       c.updateMatrixWorld = walkShown;   // (v242: hidden but while its item is selected, not placed at every walk; picked only when shown)
       deco.add(c); corners.push(c);
     }
-    let kind = '', col = '', hides = false, a = -1, hid = false, lk = '';
+    let kind = '', col = '', hides = false, a = -1, hid = false, lk = '', ls = -1;
     const S = {
       body, deco, mesh, fill, line, name, corners, col: '#c9d1dc',
       // its record's shape, colour and look
@@ -588,18 +737,21 @@ const LOOKS = (function () {
           lit.needsUpdate = hide.needsUpdate = true;
         }
         if (r.colour !== col) {
-          col = r.colour; S.col = col; lk = '';
+          col = r.colour; S.col = col; lk = ''; ls = -1;
           lit.color.set(col); fill.material.color.set(col);
           for (const c of corners) c.material.color.set(col).lerp(white, 0.5);
         }
-        if ((r.look === 'hide') !== hides) { hides = r.look === 'hide'; mesh.material = hides ? hide : lit; mesh.renderOrder = hides ? -1 : 0; a = -1; }
+        if ((r.look === 'hide') !== hides) { hides = r.look === 'hide'; mesh.material = hides ? hide : lit; mesh.renderOrder = hides ? -1 : 0; a = -1; ls = -1; }
       },
       // a: its fade (shown or hidden for you: a colour fades, see-through only while not editing; what hides things
       // switches at one half); hid: hidden for you while editing (not drawn: its edges show where it is); editing: its
       // edges for one that hides things or is hidden (also when pointed at or selected, then lighter), its corners when
       // selected (a cube), its name (with its triangles) unless pointed at or selected (the engine's label names it then)
       look(o) {
+        const st = stK(o, a > 0.5 ? 2 : a > 0.002 ? 1 : 0);
+        if (st !== ls) { ls = st; lookSt(name); }
         if (Math.abs(o.a - a) > 1e-3 || !!o.hid !== hid) {
+          if ((o.a > 0.5) !== (a > 0.5) || (o.a > 0.002) !== (a > 0.002) || !!o.hid !== hid) lookSt(name);
           a = o.a; hid = !!o.hid;
           if (hides) mesh.visible = a > 0.5 && !hid;
           else {
@@ -629,6 +781,7 @@ const LOOKS = (function () {
     return g;
   })();
   function empty(id) {
+    let ls = -1;
     const col = new THREE.Color(colOf(id)), g = new THREE.Group();
     const axes = batched(new THREE.LineSegments(axGeo, new THREE.LineBasicMaterial({ vertexColors: true, color: 0xbfbfbf, depthTest: false, depthWrite: false })), 'line');
     axes.renderOrder = 8; axes.frustumCulled = false;
@@ -639,7 +792,7 @@ const LOOKS = (function () {
     g.add(axes, dot, hit, name);
     return {
       group: g, hit, name, col: '#' + col.getHexString(),
-      look(o) { dot.scale.setScalar(o.hot || o.selected ? 0.04 : 0.025); axes.material.color.setScalar(o.hot || o.selected ? 1 : 0.75); name.visible = !(o.hot || o.selected); },
+      look(o) { const st = stK(o); if (st === ls) return; ls = st; lookSt(name); dot.scale.setScalar(o.hot || o.selected ? 0.04 : 0.025); axes.material.color.setScalar(o.hot || o.selected ? 1 : 0.75); name.visible = !(o.hot || o.selected); },
       drop() { axes.material.dispose(); dot.material.dispose(); hit.material.dispose(); name.userData.drop(); },
     };
   }
@@ -663,6 +816,6 @@ const LOOKS = (function () {
   const warmInst = both => { const m = new THREE.InstancedMesh(ball, new THREE.MeshBasicMaterial({ color: 0xffffff, side: both ? THREE.DoubleSide : THREE.FrontSide }), 1); m.setColorAt(0, white); m.frustumCulled = false; return m; };
   const HID_MAT = new THREE.LineBasicMaterial({ color: 0x7d8ca2 });
   const hidBox = () => { const l = batched(new THREE.LineSegments(edges, HID_MAT), 'line'); l.visible = false; l.renderOrder = 6; return l; };
-  return { colOf, cube, speaker, cut, group, shape, empty, grey, tag, hidBox, warmTag, warmInst, shapeTris, CUT_COL, CUT_LOOK, CUT_OFF, CUBE_EDGE, batch, batched, unseen, BT,
+  return { colOf, cube, speaker, cut, group, shape, empty, grey, tag, hidBox, warmTag, warmInst, shapeTris, CUT_COL, CUT_LOOK, CUT_OFF, CUBE_EDGE, batch, batched, unseen, BT, HK, unhide, gatherH, keptCheck,
     dispose() { if (BT.atlas) BT.atlas.tex.dispose(); BT.dash.clear(); box.dispose(); edges.dispose(); ball.dispose(); cone.dispose(); RING.dispose(); for (const I of BT.inst.values()) { I.mesh.parent && I.mesh.parent.remove(I.mesh); I.mesh.material.dispose(); } BT.inst.clear(); cutGeo.dash.dispose(); cutGeo.ticks.dispose(); cutGeo.ticksLit.dispose(); axGeo.dispose(); HID_MAT.dispose(); for (const k of ['sphere', 'cylinder', 'plane', 'goggles']) SHAPE_GEO[k].dispose(); for (const g of Object.values(SHAPE_EDGE)) g.dispose(); } };
 })();

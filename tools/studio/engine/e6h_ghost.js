@@ -106,6 +106,11 @@ const _gx = new THREE.Vector3(), _gx2 = new THREE.Vector3(), _gxq = new THREE.Qu
 function ghostFar(it) {
   const X = it.mX;
   if (!X) return false;
+  if (DEV.steps && it.gfV === it.mXv && it.gfX === X) return it.gfR;   // (v246: worked out again only when its drawn pose changed)
+  it.gfV = it.mXv; it.gfX = X;
+  return (it.gfR = ghostFar2(it, X));
+}
+function ghostFar2(it, X) {
   const H = it.holder;
   motionMiddle(it, _gxm.compose(H.position, H.quaternion, H.scale), _gx);
   if (_gx2.copy(_gx).applyMatrix4(X).distanceTo(_gx) > GHOST.far) return true;
@@ -126,13 +131,13 @@ GHOST.build = 4;
 // its rest pose, the whole time its clip plays, selected or not (selected, its holder never leaves its placed pose, so
 // ghostFar alone would hide it)
 const clipMoves = it => it.kind === 'o' && !!it.model && ((!!it.action && it.dur > 0 && it.rec.anim !== 'off') || !!it.pupOn || !!(it.tl && it.tl.length));   // (worn with trackers too: e6l_puppet.js; a clip a cube plays on it, e6n_plays.js)
-const GH_WANT = new Map(), _ghM = new THREE.Matrix4();   // (ghostStep's, cleared each frame: no new Map a frame)
+const GH_WANT = new Map(), _ghM = new THREE.Matrix4(), GH_KINDS = 'opes';   // (v246: no array made for each item a frame)   // (ghostStep's, cleared each frame: no new Map a frame)
 function ghostStep(editing, now) {
   const want = GH_WANT, sel = editing ? STU.items.get(STU.sel) : null;
   want.clear();
   if (REC && STU.items.get(REC.id) === REC.it) want.set(REC.id, 'rec');
-  if (sel) for (const m of sel.kind === 'g' ? members(sel) : [sel]) if (['o', 'p', 'e', 's'].includes(m.kind) && !want.has(m.id)) want.set(m.id, 'sel');
-  if (editing) for (const it of featOf('gh')) if (['o', 'p', 'e', 's'].includes(it.kind) && !want.has(it.id) && (it.mX || (clipMoves(it) && !it.hid))) want.set(it.id, it.mX ? 'edit' : 'clip');
+  if (sel) for (const m of sel.kind === 'g' ? members(sel) : [sel]) if (GH_KINDS.includes(m.kind) && !want.has(m.id)) want.set(m.id, 'sel');
+  if (editing) for (const it of featOf('gh')) if (GH_KINDS.includes(it.kind) && !want.has(it.id) && (it.mX || (clipMoves(it) && !it.hid))) want.set(it.id, it.mX ? 'edit' : 'clip');
   for (const [id, G] of GH) if (!want.has(id) || G.it !== STU.items.get(id)) ghostDrop(id);
   let built = 0;
   for (const [id, how] of want) {
@@ -157,7 +162,7 @@ function ghostStep(editing, now) {
     const H = it.holder;
     if (rec) _ghM.compose(REC.p0, it.kind === 's' ? _ghq.identity() : REC.q0, REC.s0 || H.scale);
     else _ghM.compose(H.position, H.quaternion, H.scale);
-    if (!_ghM.equals(G.g.matrix)) { G.g.matrix.copy(_ghM); G.g.matrixWorldNeedsUpdate = true; }   // (v243: its parts placed again only when it moved)
+    if (!_ghM.equals(G.g.matrix)) { G.g.matrix.copy(_ghM); G.g.matrixWorldNeedsUpdate = true; wkTouch(G.g); }   // (v243: its parts placed again only when it moved)
     const lit = rec && REC.lit;
     if (G.lit !== lit) { G.lit = lit; G.mat.color.setHex(lit ? GHOST.lit : GHOST.col); G.fmat.color.copy(G.mat.color); G.lmat.color.setHex(lit ? GHOST.lit : GHOST.col).multiplyScalar(lit ? 1 : GHOST.line); }
   }

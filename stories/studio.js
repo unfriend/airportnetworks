@@ -3057,9 +3057,11 @@ const LOOKS = (function () {
   const colOf = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PAL[h % PAL.length]; };
   const box = new THREE.BoxGeometry(1, 1, 1), edges = new THREE.EdgesGeometry(box), ball = new THREE.SphereGeometry(1, 12, 8);
   const cone = new THREE.ConeGeometry(0.5, 1, 12, 1, true), RING = new THREE.RingGeometry(0.985, 1, 64).rotateX(-Math.PI / 2);
-  const BT = { layer: 31, scene: null, renderer: null, tagMesh: null, atlas: null, lines: new Map(), dash: new Map(), inst: new Map(), stats: { tags: 0, lines: 0, meshes: 0, draws: 0, uploads: 0, grew: 0, sent: 0, walked: 0, instSent: 0 } };
+  const BT = { layer: 31, vis: 0, scene: null, renderer: null, tagMesh: null, atlas: null, lines: new Map(), dash: new Map(), inst: new Map(), stats: { tags: 0, lines: 0, meshes: 0, draws: 0, uploads: 0, grew: 0, sent: 0, walked: 0, instSent: 0 } };
   const _bm = new THREE.Matrix4(), _bv = new THREE.Vector3(), _bc = new THREE.Color(), _bcam = new THREE.Vector3();
   function batched(o, kind) { o.userData.bt = kind; o.layers.set(BT.layer); return o; }
+  const lookSt = o => { BT.vis++; if (typeof wkTouch === 'function') wkTouch(o); };
+  const stK = (o, k) => (o.selected ? 1 : 0) + (o.hot ? 2 : 0) + (o.off ? 4 : 0) + (o.inside ? 8 : 0) + (o.on ? 16 : 0) + (o.editing ? 32 : 0) + (o.hid ? 64 : 0) + ((typeof o.hotCorner === 'number' ? o.hotCorner + 2 : 0) << 7) + (k || 0) * 4096;
   function unseen(m) { m.userData.unseen = true; m.visible = typeof DEV !== 'undefined' && DEV.proxies === false; return m; }
   const AT = { w: 2048, row: 64, gap: 8, max: 4096 };
   function atlas() {
@@ -3167,10 +3169,10 @@ const LOOKS = (function () {
     PTS.set(g, { seg, s, e, n: P.count, iv, a: out });
     return out;
   }
-  const TAGS = [], LINES = [], MESHES = [], TORD = [], TD = [];
+  const TAGS = [], LINES = [], MESHES = [], TORD = [], TD = [], SLOT = [];
   let walked = 0;
   function gather(o) {
-    if (!o.visible) return;
+    if (!o.visible || o.__btH) return;
     walked++;
     const b = o.userData.bt;
     if (b === 'tag') TAGS.push(o); else if (b === 'line') LINES.push(o); else if (b === 'mesh') MESHES.push(o);
@@ -3178,7 +3180,68 @@ const LOOKS = (function () {
     const ch = o.children;
     for (let i = 0; i < ch.length; i++) gather(ch[i]);
   }
+  const HK = { holders: null, keyFn: null, K: [], L: [], tags: [], lines: [], meshes: [], hide: [], hidden: [], every: 60, n: 0, wn: -1, cam: new THREE.Vector3(1e9, 0, 0), rest: [], ok: false };
+  function gatherH(o, r) {
+    if (!o.visible) return;
+    walked++;
+    o.__inH = true;
+    const b = o.userData.bt;
+    if (b === 'tag') HK.tags.push(o); else if (b === 'line') HK.lines.push(o); else if (b === 'mesh') HK.meshes.push(o);
+    else if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && !(o.material && o.material.visible === false)) r.__dd = true;
+    if (o.userData.btSkip) { r.__dd = true; return; }
+    const ch = o.children;
+    for (let i = 0; i < ch.length; i++) gatherH(ch[i], r);
+  }
+  function gatherHolders() {
+    HK.tags.length = 0; HK.lines.length = 0; HK.meshes.length = 0; HK.hide.length = 0;
+    for (const h of HK.holders) {
+      if (!h.visible) continue;
+      const ch = h.children, at = HK.hide.length;
+      let all = true;
+      for (let i = 0; i < ch.length; i++) { const r = ch[i]; if (!r.visible) continue; r.__dd = false; gatherH(r, r); if (r.__dd) all = false; else HK.hide.push(r); }
+      if (all) { HK.hide.length = at; HK.hide.push(h); }
+    }
+  }
+  function hkKey(K) {
+    let n = 0, hv = 0;
+    for (const h of HK.holders) { const ch = h.children; hv = (Math.imul(hv, 31) + ch.length + (h.visible ? 7 : 3)) | 0; for (let i = 0; i < ch.length; i++) hv = (Math.imul(hv, 31) + (ch[i].visible ? 1 : 2)) | 0; }
+    K[n++] = hv; K[n++] = BT.vis;
+    if (HK.keyFn) n = HK.keyFn(K, n);
+    K.length = n;
+  }
+  function hkSame(K, L) { if (K.length !== L.length) return false; for (let i = 0; i < K.length; i++) if (K[i] !== L[i]) return false; return true; }
+  const listSame = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+  function unhide() { const H = HK.hidden; for (let i = 0; i < H.length; i++) H[i].visible = true; H.length = 0; }
   const tagFar = (a, b) => TD[b] - TD[a];
+  function keepOf(A, wn0, line) {
+    for (let i = 0; i < A.length; i++) {
+      const o = A[i], c = o.material.color;
+      if (!o.__inH || o.__wn === undefined || o.__wn > wn0 || o.__bcr !== c.r || o.__bcg !== c.g || o.__bcb !== c.b) return false;
+      if (line && o.__bpv !== o.geometry.attributes.position.version) return false;
+    }
+    return true;
+  }
+  function keptCheck() {
+    if (!HK.holders || !HK.ok) return null;
+    const T = HK.tags.slice(), L = HK.lines.slice(), M = HK.meshes.slice(), Hd = HK.hide.slice();
+    gatherHolders();
+    const lists = listSame(T, HK.tags) && listSame(L, HK.lines) && listSame(M, HK.meshes) && listSame(Hd, HK.hide);
+    const F = Math.fround, out = { lists, tags: 0, lines: 0, instances: 0, hidden: HK.hidden.length, wrong: BT.stats.wrong || 0 };
+    const TM = BT.tagMesh;
+    if (TM && TM.mesh.visible) {
+      const a = TM.mesh.geometry.attributes.iPos.array;
+      for (let j = 0; j < TM.mesh.geometry.instanceCount; j++) { const e = SLOT[j] && SLOT[j].matrixWorld.elements; if (!e || a[j * 3] !== F(e[12]) || a[j * 3 + 1] !== F(e[13]) || a[j * 3 + 2] !== F(e[14])) out.tags++; }
+    }
+    for (const B of BT.lines.values()) if (B.mesh.visible && B.rec) for (const R of B.rec) { const e = R.o.matrixWorld.elements; for (let q = 0; q < 16; q++) if (e[q] !== R.mw[q]) { out.lines++; break; } }
+    for (const I of BT.inst.values()) {
+      const list = MBY.get(I.key);
+      if (!I.mesh.visible || !list) continue;
+      const IM = I.mesh.instanceMatrix.array;
+      for (let i = 0; i < list.length; i++) { const e = list[i].matrixWorld.elements; for (let q = 0; q < 16; q++) if (IM[i * 16 + q] !== F(e[q])) { out.instances++; break; } }
+    }
+    return out;
+  }
+  function keepSet(A, line) { for (let i = 0; i < A.length; i++) { const o = A[i], c = o.material.color; o.__bcr = c.r; o.__bcg = c.g; o.__bcb = c.b; if (line) o.__bpv = o.geometry.attributes.position.version; } }
   function lineKind(o) {
     const m = o.material, K = o.__btK;
     if (K && K.m === m && K.v === m.version && K.r === o.renderOrder && K.t === m.depthTest) return K.k;
@@ -3197,39 +3260,80 @@ const LOOKS = (function () {
     if (!DEV.looks || !DEV.instanced) for (const I of BT.inst.values()) { I.mesh.visible = false; I.mesh.count = 0; }
     if (!DEV.looks) return;
     const t0 = PRF.on ? performance.now() : 0;
+    unhide();
     TAGS.length = 0; LINES.length = 0; MESHES.length = 0; walked = 0;
+    const keep = DEV.keep !== false && !!HK.holders;
+    let again = true;
+    if (keep) {
+      for (const h of HK.holders) h.__btH = true;
+      hkKey(HK.K);
+      again = !HK.ok || !hkSame(HK.K, HK.L) || ++HK.n >= HK.every;
+      if (again) {
+        const chk = HK.ok && HK.n >= HK.every && hkSame(HK.K, HK.L), t = chk ? HK.tags.slice() : null, l = chk ? HK.lines.slice() : null, m = chk ? HK.meshes.slice() : null;
+        HK.n = 0;
+        gatherHolders();
+        if (chk && !(listSame(t, HK.tags) && listSame(l, HK.lines) && listSame(m, HK.meshes))) { BT.stats.wrong = (BT.stats.wrong || 0) + 1; pC('looks: kept lists found changed'); }
+        HK.L.length = HK.K.length; for (let i = 0; i < HK.K.length; i++) HK.L[i] = HK.K[i];
+        HK.ok = true; pC('looks: holders gathered again');
+      }
+      for (let i = 0; i < HK.tags.length; i++) TAGS.push(HK.tags[i]);
+      for (let i = 0; i < HK.lines.length; i++) LINES.push(HK.lines[i]);
+      for (let i = 0; i < HK.meshes.length; i++) MESHES.push(HK.meshes[i]);
+    } else if (HK.holders) { for (const h of HK.holders) h.__btH = false; HK.ok = false; }
+    const r0 = TAGS.length, r1 = LINES.length, r2 = MESHES.length;
     gather(scene);
+    const RS = HK.rest;
+    let same = keep && !again && RS.length === TAGS.length - r0 + LINES.length - r1 + MESHES.length - r2;
+    let ri = 0;
+    for (let i = r0; i < TAGS.length; i++, ri++) { if (RS[ri] !== TAGS[i]) same = false; RS[ri] = TAGS[i]; }
+    for (let i = r1; i < LINES.length; i++, ri++) { if (RS[ri] !== LINES[i]) same = false; RS[ri] = LINES[i]; }
+    for (let i = r2; i < MESHES.length; i++, ri++) { if (RS[ri] !== MESHES[i]) same = false; RS[ri] = MESHES[i]; }
+    RS.length = ri;
+    const wn = typeof WK !== 'undefined' ? WK.n : -1, wn0 = HK.wn;
+    HK.wn = wn;
     if (!DEV.tags) TAGS.length = 0;
     if (!DEV.lines) LINES.length = 0;
     if (!DEV.instanced) MESHES.length = 0;
     BT.stats.tags = TAGS.length; BT.stats.lines = LINES.length; BT.stats.meshes = MESHES.length; BT.stats.walked = walked; BT.stats.draws = 0;
     const M = tagMesh(TAGS.length), g = M.mesh.geometry, iP = g.attributes.iPos.array, iS = g.attributes.iSize.array, iU = g.attributes.iUV.array;
-    for (const sp of TAGS) { const T = sp.userData.bt$; if (T.dirty || !T.at) { T.dirty = false; atDraw(T); } }
+    let tq = !same || M.sent !== true || g.instanceCount !== TAGS.length || BT.grew0 !== BT.stats.grew;
+    BT.grew0 = BT.stats.grew;
+    for (const sp of TAGS) { const T = sp.userData.bt$; if (T.dirty || !T.at) { T.dirty = false; atDraw(T); tq = true; } if (!sp.__inH || sp.__wn === undefined || sp.__wn > wn0) tq = true; }
     const A = atlas(), W = A.cv.width, H = A.cv.height;
     _bcam.setFromMatrixPosition(camera.matrixWorld);
+    if (_bcam.distanceToSquared(HK.cam) > 4e-6) { tq = true; HK.cam.copy(_bcam); }
+    if (!tq) pC('looks: tags kept');
     let n = 0;
+    if (tq) {
     TORD.length = 0; TD.length = TAGS.length;
     for (let i = 0; i < TAGS.length; i++) { const sp = TAGS[i]; if (!sp.userData.bt$.at) continue; TD[i] = _bv.setFromMatrixPosition(sp.matrixWorld).distanceToSquared(_bcam); TORD.push(i); }
     TORD.sort(tagFar);
-    let tch = n !== g.instanceCount || M.sent !== true;
+    const all = TORD.length !== g.instanceCount || M.sent !== true;
+    let lo = all ? 0 : Infinity, hi = all ? TORD.length : 0;
     for (let j = 0; j < TORD.length; j++) {
       const sp = TAGS[TORD[j]];
       const e = sp.matrixWorld.elements, p = sp.userData.bt$.at, cw = sp.userData.bt$.cv.width;
       const F = Math.fround, x = F(e[12]), y = F(e[13]), z = F(e[14]), sx = F(Math.hypot(e[0], e[1], e[2])), sy = F(Math.hypot(e[4], e[5], e[6])), u0 = F((p.x + 0.5) / W), u1 = F(1 - (p.y + AT.row - 0.5) / H), u2 = F((p.x + cw - 0.5) / W), u3 = F(1 - (p.y + 0.5) / H);
       if (iP[n * 3] !== x || iP[n * 3 + 1] !== y || iP[n * 3 + 2] !== z || iS[n * 2] !== sx || iS[n * 2 + 1] !== sy || iU[n * 4] !== u0 || iU[n * 4 + 1] !== u1 || iU[n * 4 + 2] !== u2 || iU[n * 4 + 3] !== u3) {
-        tch = true; pC('looks: tags moved');
+        if (n < lo) lo = n; if (n + 1 > hi) hi = n + 1; pC('looks: tags moved');
         iP[n * 3] = x; iP[n * 3 + 1] = y; iP[n * 3 + 2] = z;
         iS[n * 2] = sx; iS[n * 2 + 1] = sy;
         iU[n * 4] = u0; iU[n * 4 + 1] = u1; iU[n * 4 + 2] = u2; iU[n * 4 + 3] = u3;
       }
+      SLOT[n] = sp;
       n++;
     }
     g.instanceCount = n;
-    if (tch && n > 0) { M.sent = true; pC('looks: tag sends'); for (const k of ['iPos', 'iSize', 'iUV']) { const a = g.attributes[k]; a.updateRange.offset = 0; a.updateRange.count = n * a.itemSize; a.needsUpdate = true; } }
+    if (hi > lo && n > 0) { M.sent = true; pC('looks: tag sends'); pC('looks: tags sent', hi - lo); for (const k of ['iPos', 'iSize', 'iUV']) { const a = g.attributes[k]; a.updateRange.offset = lo * a.itemSize; a.updateRange.count = (hi - lo) * a.itemSize; a.needsUpdate = true; } }
+    } else n = g.instanceCount;
     M.mesh.visible = n > 0;
     if (n) BT.stats.draws++;
     atSend();
+    const lineKeep = same && keepOf(LINES, wn0, true), instKeep = same && keepOf(MESHES, wn0, false);
+    if (lineKeep) pC('looks: lines kept');
+    if (instKeep) pC('looks: instances kept');
     const by = BY;
+    if (!lineKeep) {
     for (const l of by.values()) l.length = 0;
     for (const o of LINES) { const k = lineKind(o); let l = by.get(k); if (!l) by.set(k, l = []); l.push(o); }
     for (const B of BT.lines.values()) { const l = by.get(B.key); if (!l || !l.length) B.mesh.visible = false; }
@@ -3268,7 +3372,10 @@ const LOOKS = (function () {
       B.mesh.visible = v > 0;
       if (v) BT.stats.draws++;
     }
-    instFill();
+    }
+    if (!instKeep) instFill();
+    keepSet(LINES, true); keepSet(MESHES, false);
+    if (keep && DEV.hide !== false) { const Hd = HK.hide; for (let i = 0; i < Hd.length; i++) { const r = Hd[i]; if (r.visible) { r.visible = false; HK.hidden.push(r); } } pC('looks: roots hidden from the render', HK.hidden.length); }
     if (PRF.on) { PRF.fill = (PRF.fill || 0) + performance.now() - t0; pC('looks: nodes gathered', walked); pC('looks: tags', TAGS.length); pC('looks: line objects', LINES.length); pC('looks: meshes instanced', MESHES.length); }
   }
   function instMesh(key, o, n) {
@@ -3310,9 +3417,11 @@ const LOOKS = (function () {
       if (hi > lo || chi > clo) { BT.stats.instSent++; pC('looks: instanced sends'); pC('looks: instances sent', Math.max(hi - lo, chi - clo)); }
     }
   }
-  function batch(scene, renderer) {
+  function batch(scene, renderer, holders, keyFn) {
     BT.scene = scene; BT.renderer = renderer;
     scene.onBeforeRender = fill;
+    scene.onAfterRender = unhide;
+    HK.holders = holders || null; HK.keyFn = keyFn || null; HK.ok = false;
   }
   const white = new THREE.Color(1, 1, 1);
   function tag(px) {
@@ -3338,6 +3447,7 @@ const LOOKS = (function () {
       }
       sp.userData.text = text;
       sp.scale.set((h || 0.09) * cv.width / cv.height, h || 0.09, 1);
+      if (typeof wkChk === 'function') wkChk(sp);
     };
     sp.userData.drop = () => { atFree(T.at); T.at = null; sp.material.dispose(); };
     return sp;
@@ -3359,10 +3469,13 @@ const LOOKS = (function () {
       c.updateMatrixWorld = walkShown;
       deco.add(c); corners.push(c);
     }
-    let lk = '';
+    let lk = '', ls = -1;
     return {
       body, deco, fill, line, name, corners, col: '#' + col.getHexString(),
       look(o) {
+        const st = stK(o);
+        if (st === ls) return;
+        ls = st; lookSt(name);
         const k = o.selected || o.hot ? 'lit' : o.off ? 'off' : o.inside ? 'inside' : 'plain';
         if (k !== lk) { lk = k; if (k === 'lit') line.material.color.copy(col).lerp(white, CUBE_EDGE.lit); else line.material.color.copy(col).multiplyScalar(CUBE_EDGE[k]); }
         for (const c of corners) { c.visible = !!o.selected; c.scale.setScalar(o.hotCorner === c.userData.corner ? 0.065 : 0.045); }
@@ -3372,6 +3485,7 @@ const LOOKS = (function () {
     };
   }
   function speaker(id) {
+    let ls = -1;
     const col = new THREE.Color(colOf(id)), g = new THREE.Group();
     const mat = new THREE.MeshBasicMaterial({ color: col });
     const b = batched(new THREE.Mesh(ball, mat), 'mesh'); b.scale.setScalar(0.06); g.add(b);
@@ -3388,12 +3502,16 @@ const LOOKS = (function () {
     link.renderOrder = 7; link.frustumCulled = false; link.visible = false;
     link.userData.set = (a, z) => {
       const P = lg.attributes.position, A = P.array;
-      if (A[0] === a.x && A[1] === a.y && A[2] === a.z && A[3] === z.x && A[4] === z.y && A[5] === z.z) return;
+      const F = Math.fround;
+      if (A[0] === F(a.x) && A[1] === F(a.y) && A[2] === F(a.z) && A[3] === F(z.x) && A[4] === F(z.y) && A[5] === F(z.z)) return;
       P.setXYZ(0, a.x, a.y, a.z); P.setXYZ(1, z.x, z.y, z.z); P.needsUpdate = true;
     };
     return {
       group: g, ring, hit, name, link, col: '#' + col.getHexString(),
       look(o) {
+        const st = stK(o);
+        if (st === ls) return;
+        ls = st; lookSt(name);
         b.scale.setScalar(o.hot || o.selected ? 0.08 : 0.06); c.material.color.copy(col).multiplyScalar(o.on ? 0.8 : 0.45); link.material.color.copy(col).multiplyScalar(o.hot || o.selected ? 1 : 0.55);
         name.visible = !(o.hot || o.selected);
       },
@@ -3439,7 +3557,7 @@ const LOOKS = (function () {
       c.updateMatrixWorld = walkShown;
       deco.add(c); corners.push(c);
     }
-    let lookOf = null, offOf = null;
+    let lookOf = null, offOf = null, ls = -1;
     return {
       body, deco, hit, line, ticks, name, corners, col: CUT_COL,
       look(o) {
@@ -3450,6 +3568,9 @@ const LOOKS = (function () {
           line.material.color.copy(col).lerp(white, L.mix).multiplyScalar(k); line.material.dashSize = L.dash; line.material.gapSize = L.gap;
           ticks.material.color.copy(col).lerp(white, 0.3 + L.mix / 2).multiplyScalar(k); ticks.geometry = L === CUT_LOOK.lit ? cutGeo.ticksLit : cutGeo.ticks;
         }
+        const st = stK(o);
+        if (st === ls) return;
+        ls = st; lookSt(name);
         for (const c of corners) { c.visible = !!o.selected; c.scale.setScalar(o.hotCorner === c.userData.corner ? 0.06 : 0.04); }
         name.visible = !(o.hot || o.selected);
       },
@@ -3510,7 +3631,7 @@ const LOOKS = (function () {
       c.updateMatrixWorld = walkShown;
       deco.add(c); corners.push(c);
     }
-    let kind = '', col = '', hides = false, a = -1, hid = false, lk = '';
+    let kind = '', col = '', hides = false, a = -1, hid = false, lk = '', ls = -1;
     const S = {
       body, deco, mesh, fill, line, name, corners, col: '#c9d1dc',
       set(r) {
@@ -3523,14 +3644,17 @@ const LOOKS = (function () {
           lit.needsUpdate = hide.needsUpdate = true;
         }
         if (r.colour !== col) {
-          col = r.colour; S.col = col; lk = '';
+          col = r.colour; S.col = col; lk = ''; ls = -1;
           lit.color.set(col); fill.material.color.set(col);
           for (const c of corners) c.material.color.set(col).lerp(white, 0.5);
         }
-        if ((r.look === 'hide') !== hides) { hides = r.look === 'hide'; mesh.material = hides ? hide : lit; mesh.renderOrder = hides ? -1 : 0; a = -1; }
+        if ((r.look === 'hide') !== hides) { hides = r.look === 'hide'; mesh.material = hides ? hide : lit; mesh.renderOrder = hides ? -1 : 0; a = -1; ls = -1; }
       },
       look(o) {
+        const st = stK(o, a > 0.5 ? 2 : a > 0.002 ? 1 : 0);
+        if (st !== ls) { ls = st; lookSt(name); }
         if (Math.abs(o.a - a) > 1e-3 || !!o.hid !== hid) {
+          if ((o.a > 0.5) !== (a > 0.5) || (o.a > 0.002) !== (a > 0.002) || !!o.hid !== hid) lookSt(name);
           a = o.a; hid = !!o.hid;
           if (hides) mesh.visible = a > 0.5 && !hid;
           else {
@@ -3558,6 +3682,7 @@ const LOOKS = (function () {
     return g;
   })();
   function empty(id) {
+    let ls = -1;
     const col = new THREE.Color(colOf(id)), g = new THREE.Group();
     const axes = batched(new THREE.LineSegments(axGeo, new THREE.LineBasicMaterial({ vertexColors: true, color: 0xbfbfbf, depthTest: false, depthWrite: false })), 'line');
     axes.renderOrder = 8; axes.frustumCulled = false;
@@ -3568,7 +3693,7 @@ const LOOKS = (function () {
     g.add(axes, dot, hit, name);
     return {
       group: g, hit, name, col: '#' + col.getHexString(),
-      look(o) { dot.scale.setScalar(o.hot || o.selected ? 0.04 : 0.025); axes.material.color.setScalar(o.hot || o.selected ? 1 : 0.75); name.visible = !(o.hot || o.selected); },
+      look(o) { const st = stK(o); if (st === ls) return; ls = st; lookSt(name); dot.scale.setScalar(o.hot || o.selected ? 0.04 : 0.025); axes.material.color.setScalar(o.hot || o.selected ? 1 : 0.75); name.visible = !(o.hot || o.selected); },
       drop() { axes.material.dispose(); dot.material.dispose(); hit.material.dispose(); name.userData.drop(); },
     };
   }
@@ -3586,7 +3711,7 @@ const LOOKS = (function () {
   const warmInst = both => { const m = new THREE.InstancedMesh(ball, new THREE.MeshBasicMaterial({ color: 0xffffff, side: both ? THREE.DoubleSide : THREE.FrontSide }), 1); m.setColorAt(0, white); m.frustumCulled = false; return m; };
   const HID_MAT = new THREE.LineBasicMaterial({ color: 0x7d8ca2 });
   const hidBox = () => { const l = batched(new THREE.LineSegments(edges, HID_MAT), 'line'); l.visible = false; l.renderOrder = 6; return l; };
-  return { colOf, cube, speaker, cut, group, shape, empty, grey, tag, hidBox, warmTag, warmInst, shapeTris, CUT_COL, CUT_LOOK, CUT_OFF, CUBE_EDGE, batch, batched, unseen, BT,
+  return { colOf, cube, speaker, cut, group, shape, empty, grey, tag, hidBox, warmTag, warmInst, shapeTris, CUT_COL, CUT_LOOK, CUT_OFF, CUBE_EDGE, batch, batched, unseen, BT, HK, unhide, gatherH, keptCheck,
     dispose() { if (BT.atlas) BT.atlas.tex.dispose(); BT.dash.clear(); box.dispose(); edges.dispose(); ball.dispose(); cone.dispose(); RING.dispose(); for (const I of BT.inst.values()) { I.mesh.parent && I.mesh.parent.remove(I.mesh); I.mesh.material.dispose(); } BT.inst.clear(); cutGeo.dash.dispose(); cutGeo.ticks.dispose(); cutGeo.ticksLit.dispose(); axGeo.dispose(); HID_MAT.dispose(); for (const k of ['sphere', 'cylinder', 'plane', 'goggles']) SHAPE_GEO[k].dispose(); for (const g of Object.values(SHAPE_EDGE)) g.dispose(); } };
 })();
 const GL = {};
@@ -3632,7 +3757,7 @@ function prof(on, win) {
   return s;
 }
 const DEV_LOOPS = ['poses', 'behaviours', 'cubes', 'sounds', 'clips', 'ghosts', 'fades', 'cuts', 'groups', 'screens', 'edit', 'emitters', 'trails'];
-const DEV_DEF = { looks: true, tags: true, lines: true, instanced: true, pick: true, walk: 'all', freeze: false, models: 1, flat: false, panel: true, labels: true, marks: false, split: true, nothing: false, lists: true, still: true, proxies: true, pickmemo: true };
+const DEV_DEF = { looks: true, tags: true, lines: true, instanced: true, pick: true, walk: 'all', freeze: false, models: 1, flat: false, panel: true, labels: true, marks: false, split: true, nothing: false, lists: true, still: true, proxies: true, pickmemo: true, roots: true, keep: true, hide: true, steps: true };
 const DEV = Object.assign({ on: false, raw: null, n: 0, why: '', loops: {} }, DEV_DEF);
 DEV_LOOPS.forEach(k => { DEV.loops[k] = true; });
 function devAllowed() {
@@ -3641,7 +3766,7 @@ function devAllowed() {
 function devRead() {
   let raw = null;
   try { raw = window.__studioDev || null; } catch (e) { raw = null; }
-  if (raw === DEV.raw && (!raw || ++DEV.n % 120)) return DEV.on;
+  if (raw === DEV.raw && (!raw || (++DEV.n % 120 && (!DEV.on || devAllowed())))) return DEV.on;
   DEV.raw = raw; DEV.n = 0;
   Object.assign(DEV, DEV_DEF); DEV_LOOPS.forEach(k => { DEV.loops[k] = true; });
   DEV.on = false; DEV.why = '';
@@ -3730,7 +3855,9 @@ function buildScene(canvas) {
   GL.items = new THREE.Group(); GL.world.add(GL.items);
   GL.items.updateMatrixWorld = walkItems;
   GL.edit = new THREE.Group(); GL.world.add(GL.edit);
-  GL.edit.add = function (...o) { for (const x of o) x.updateMatrixWorld = walkShown; return THREE.Object3D.prototype.add.apply(this, o); };
+  GL.edit.updateMatrixWorld = function (f) { walkRoots(this, f); };
+  GL.edit.add = function (...o) { for (const x of o) { x.updateMatrixWorld = walkShown; ROOT.set.add(x); } return THREE.Object3D.prototype.add.apply(this, o); };
+  GL.items.add = function (...o) { for (const x of o) ROOT.set.add(x); return THREE.Object3D.prototype.add.apply(this, o); };
   GL.sets = {};
 }
 function walkShown(f) { if (!this.visible) { if (f) this.__wHid = true; return; } walkNode(this, f, true); }
@@ -3749,10 +3876,66 @@ function wkMoved(o) {
   c[0] = p.x; c[1] = p.y; c[2] = p.z; c[3] = q._x; c[4] = q._y; c[5] = q._z; c[6] = q._w; c[7] = s.x; c[8] = s.y; c[9] = s.z; o.__wp = o.parent;
   o.updateMatrix();
   o.__mv = true;
+  if (!WK.in) wkTouch(o);
   c[10] = e[0]; c[11] = e[1]; c[12] = e[2]; c[13] = e[4]; c[14] = e[5]; c[15] = e[6]; c[16] = e[8]; c[17] = e[9]; c[18] = e[10]; c[19] = e[12]; c[20] = e[13]; c[21] = e[14];
   return true;
 }
-function walkItems(force) { if (DEV.freeze) { if (this.__frz) return; this.__frz = true; } else this.__frz = false; walkNode(this, force, true); }
+function walkItems(force) { if (DEV.freeze) { if (this.__frz) return; this.__frz = true; } else this.__frz = false; walkRoots(this, force); }
+const ROOT = { set: new Set(), hid: new Set(), miss: 0, missed: [], f: 0, K: 4, walked: 0 };
+const WK = { n: 0, in: 0 };
+function wkRootOf(o) {
+  for (let n = o; n; n = n.parent) { const p = n.parent; if (!p) return null; if (p === GL.items || p === GL.edit) return n; }
+  return null;
+}
+function wkTouch(o) { if (!o) return; const r = o.parent === GL.items || o.parent === GL.edit ? o : wkRootOf(o); if (r) ROOT.set.add(r); }
+function wkDiff(o) {
+  if (!o.matrixAutoUpdate) return o.matrixWorldNeedsUpdate || o.__wp !== o.parent;
+  const c = o.__wk, p = o.position, q = o.quaternion, s = o.scale;
+  return !c || !(c[0] === p.x && c[1] === p.y && c[2] === p.z && c[3] === q._x && c[4] === q._y && c[5] === q._z && c[6] === q._w && c[7] === s.x && c[8] === s.y && c[9] === s.z && o.__wp === o.parent);
+}
+function wkChk(o) { if (o && wkDiff(o)) wkTouch(o); }
+function wkOne(r) { if (r.updateMatrixWorld === _umw) walkNode(r, false, false); else r.updateMatrixWorld(false); }
+const wkName = o => { const u = o.userData, it = u && u.id && typeof STU !== 'undefined' ? STU.items.get(u.id) : null; return (o.name || o.type) + (it ? ' (' + it.kind + ' ' + String((it.rec && it.rec.name) || it.id).slice(0, 24) + ')' : ''); };
+function walkRoots(o, force) {
+  if (!DEV.roots) { walkNode(o, force, true); return; }
+  if (PRF.on) PRF.k.walk++;
+  const mv = wkMoved(o) || o.__mv === true;
+  if (o.__mv) o.__mv = false;
+  wkMark(o, mv, force);
+  if (PRF.on && !force && o.matrixWorldNeedsUpdate) wkWhy(o, mv);
+  if (o.matrixWorldNeedsUpdate || force) {
+    if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+    o.matrixWorldNeedsUpdate = false; force = true; o.__wn = ++WK.n;
+    if (PRF.on) PRF.k.mul++;
+  }
+  const ch = o.children;
+  WK.in++;
+  try {
+    if (force) {
+      for (let i = 0; i < ch.length; i++) { const c = ch[i]; ROOT.set.delete(c); if (c.updateMatrixWorld === _umw) walkNode(c, true, false); else c.updateMatrixWorld(true); if (!c.visible) ROOT.hid.add(c); }
+      return;
+    }
+    for (const r of ROOT.hid) if (r.parent !== o && r.parent !== GL.items && r.parent !== GL.edit) ROOT.hid.delete(r); else if (r.parent === o && r.visible) { ROOT.hid.delete(r); ROOT.set.add(r); }
+    for (const r of ROOT.set) {
+      if (r.parent !== o) { if (r.parent !== GL.items && r.parent !== GL.edit) ROOT.set.delete(r); continue; }
+      ROOT.set.delete(r);
+      wkOne(r); ROOT.walked++;
+      if (PRF.on) pC('roots: walked');
+      if (!r.visible) ROOT.hid.add(r);
+    }
+    if (o.__swf !== ROOT.f && ch.length) {
+      o.__swf = ROOT.f;
+      for (let k = Math.min(ROOT.K, ch.length); k > 0; k--) {
+        const i = (o.__swi = ((o.__swi || 0) + 1) % ch.length), r = ch[i];
+        if (!r.visible || ROOT.hid.has(r)) continue;
+        const n0 = WK.n;
+        wkOne(r);
+        if (PRF.on) pC('roots: swept');
+        if (WK.n !== n0) { ROOT.miss++; if (ROOT.missed.length < 12) ROOT.missed.push(wkName(r) + ' @' + ROOT.f); if (PRF.on) pC('roots: missed moves found'); }
+      }
+    }
+  } finally { WK.in--; }
+}
 function walkTop(force) { walkNode(this, force, true); }
 function wkMark(o, moved, force) {
   if (!o.matrixWorldNeedsUpdate || force || moved || !o.matrixAutoUpdate || DEV.marks) return;
@@ -3774,7 +3957,7 @@ function walkNode(o, force, top) {
   if (PRF.on && !force && o.matrixWorldNeedsUpdate) wkWhy(o, mv);
   if (o.matrixWorldNeedsUpdate || force) {
     if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
-    o.matrixWorldNeedsUpdate = false; force = true;
+    o.matrixWorldNeedsUpdate = false; force = true; o.__wn = ++WK.n;
     if (PRF.on) PRF.k.mul++;
   }
   if (!o.visible && !top) { if (force) o.__wHid = true; return; }
@@ -3803,7 +3986,9 @@ function staleCheck(tol) {
     for (const c of o.children) walk(c, W, p);
   };
   walk(GL.scene, new THREE.Matrix4(), '');
-  return { checked: n, stale: bad, nodes: out };
+  const roots = { on: DEV.roots, pending: ROOT.set.size, hidden: ROOT.hid.size, missed: ROOT.miss, which: ROOT.missed.slice() };
+  const kept = typeof staleKept === 'function' ? staleKept() : null;
+  return { checked: n, stale: bad, nodes: out, roots, kept };
 }
 function walkRig(force) {
   const o = this;
@@ -3815,7 +4000,7 @@ function walkRig(force) {
   if (PRF.on && !force && o.matrixWorldNeedsUpdate) wkWhy(o, mv);
   if (o.matrixWorldNeedsUpdate || force) {
     if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
-    o.matrixWorldNeedsUpdate = false; force = true;
+    o.matrixWorldNeedsUpdate = false; force = true; o.__wn = ++WK.n;
   }
   const ch = o.children;
   for (let i = 0; i < ch.length; i++) { const c = ch[i]; c.updateMatrixWorld(c === GL.world ? force : true); }
@@ -8000,7 +8185,7 @@ function poseOf(it) {
 function applyRec(it, was, glide) {
   if (it.kind === 'g' || it.kind === 'q') return;
   if (glide && !it.carry) it.gl = { p: it.holder.position.clone(), q: it.holder.quaternion.clone(), s: it.holder.scale.clone(), t0: performance.now() };
-  else if (!it.carry) { it.gl = null; poseOf(it); it.holder.position.copy(_pp); it.holder.quaternion.copy(_pq); it.holder.scale.copy(_ps); }
+  else if (!it.carry) { it.gl = null; poseOf(it); it.holder.position.copy(_pp); it.holder.quaternion.copy(_pq); it.holder.scale.copy(_ps); wkTouch(it.holder); }
   const r = it.rec;
   if (it.kind === 'o') {
     if (!was || was.file !== r.file) { itemFile(it); if (was) it.swNote = ''; }
@@ -8280,6 +8465,15 @@ function cubeSwitch(S, H, Tr, away) {
     c.onBy = on ? w : null;
   }
 }
+const TRQ = { s: [], h: [], rev: -1, n: -1, away: null, sess: null, i: 0, ok: true };
+function trqPut(A, v, k) { if (A[TRQ.i] !== k || A[TRQ.i + 1] !== v) { TRQ.ok = false; A[TRQ.i] = k; A[TRQ.i + 1] = v; } TRQ.i += 2; }
+function trgSame(S, H, away, sess) {
+  TRQ.ok = DEV.steps && TRQ.rev === STU.rev && TRQ.n === STU.items.size && TRQ.away === away && TRQ.sess === sess && TRQ.s.length === S.size * 2 && TRQ.h.length === H.size * 2;
+  TRQ.rev = STU.rev; TRQ.n = STU.items.size; TRQ.away = away; TRQ.sess = sess;
+  TRQ.i = 0; S.forEach((v, k) => trqPut(TRQ.s, v, k)); TRQ.s.length = TRQ.i;
+  TRQ.i = 0; H.forEach((v, k) => trqPut(TRQ.h, v, k)); TRQ.h.length = TRQ.i;
+  return TRQ.ok;
+}
 function triggerStep(now) {
   const hp = headPoint(_hp), S = _trS, H = _trH, away = !STU.head && xrAway();
   S.clear(); H.clear();
@@ -8307,7 +8501,11 @@ function triggerStep(now) {
       if (raw) c.entAt = Math.min(...ins.map(h => h.ts));
       else if (c.raw) { let at = 0; for (const id of was.keys()) { const h = hs && hs.find(x => x.id === id); at = Math.max(at, h ? h.ts : Tr); } c.lvAt = at; }
       c.allIn = now;
-    } else { raw = !!hp && inCube(c.rec, hp); c.allIn = null; }
+    } else {
+      if (DEV.steps && hp && c.hpP && c.hpR === c.rec && Math.abs(hp.x - c.hpP.x) < 0.003 && Math.abs(hp.y - c.hpP.y) < 0.003 && Math.abs(hp.z - c.hpP.z) < 0.003) raw = !!c.raw;
+      else { raw = !!hp && inCube(c.rec, hp); if (hp) { (c.hpP || (c.hpP = new THREE.Vector3())).copy(hp); c.hpR = c.rec; } else c.hpP = null; pC('cubes: heads tested'); }
+      c.allIn = null;
+    }
     c.raw = raw;
   }
   cubeSwitch(S, H, Tr, away);
@@ -8326,7 +8524,9 @@ function triggerStep(now) {
     for (const i of c.rec.show) if (enteredLater(c, S.get(i))) S.set(i, c);
     for (const i of c.rec.hide) if (enteredLater(c, H.get(i))) H.set(i, c);
   }
-  for (const it of STU.items.values()) {
+  const same = trgSame(S, H, away, sess);
+  if (!same) pC('cubes: shown worked out');
+  if (!same) for (const it of STU.items.values()) {
     if (it.kind === 'c' || it.kind === 'g' || it.kind === 'q') continue;
     const s = S.get(it.id), h = H.get(it.id);
     it.notHere = !!(it.rec.shows && it.rec.shows !== sess);
@@ -8336,7 +8536,7 @@ function triggerStep(now) {
     if (shown !== it.shown) { const w = s && h ? (enteredLater(s, h) ? s : h) : (s || h); if (w && w.cut) it.snap = true; }
     it.shown = shown; it.first = false;
   }
-  for (const it of STU.items.values()) {
+  if (!same) for (const it of featOf('snd')) {
     if (it.kind !== 's') continue;
     const ob = followOf(it), heard = it.shown && (!ob || ob.shown);
     if (heard && !it.heard) { it.shownAt = now; it.ended = false; if (it.rec.start === 'shown' && !trgOn(it)) emitStop(it); }
@@ -8430,9 +8630,11 @@ function followPoint(nd, o, out) {
   nodePose(nd, _wp, _wq);
   return out.fromArray(o || [0, 0, 0]).applyQuaternion(_wq).add(_wp);
 }
+const _fk = [0, 0, 0];
 function followAt(it, nd, out) {
   const ob = followOf(it), k = followK(ob) * (ob && ob.kind === 'o' ? motionK(ob) : 1), o = it.rec.o;
-  return followPoint(nd, o && k !== 1 ? o.map(v => v * k) : o, out);
+  if (o && k !== 1) { _fk[0] = o[0] * k; _fk[1] = o[1] * k; _fk[2] = o[2] * k; return followPoint(nd, _fk, out); }
+  return followPoint(nd, o, out);
 }
 function offsetAt(nd, p, k) {
   nodePose(nd, _wp, _wq);
@@ -8445,7 +8647,7 @@ function followWords(it) {
 }
 const approach = (v, t, d) => (v < t ? Math.min(t, v + d) : Math.max(t, v - d));
 const heldHere = it => !!it.carry || recording(it);
-const FEAT = { rev: -1, n: -1, snd: [], cut: [], grp: [], obj: [], gh: [], cutNone: false };
+const FEAT = { rev: -1, n: -1, snd: [], cut: [], grp: [], obj: [], gh: [], cutNone: false, vis: 0 };
 function feat() {
   if (FEAT.rev === STU.rev && FEAT.n === STU.items.size) return FEAT;
   FEAT.rev = STU.rev; FEAT.n = STU.items.size; FEAT.cutNone = false;
@@ -8459,6 +8661,17 @@ function feat() {
   return FEAT;
 }
 const featOf = k => (DEV.lists ? feat()[k] : STU.items.values());
+function heldSame(H, k) {
+  const p = H.position, q = H.quaternion, s = H.scale, a = H.matrixAutoUpdate;
+  let same = DEV.steps && k[0] === (a ? 1 : 2) && k[1] === p.x && k[2] === p.y && k[3] === p.z && k[4] === q._x && k[5] === q._y && k[6] === q._z && k[7] === q._w && k[8] === s.x && k[9] === s.y && k[10] === s.z && k.par === H.parent;
+  const e = H.matrix.elements;
+  if (same && !a) for (let i = 0; i < 16; i++) if (k[11 + i] !== e[i]) { same = false; break; }
+  if (same) return true;
+  k[0] = a ? 1 : 2; k[1] = p.x; k[2] = p.y; k[3] = p.z; k[4] = q._x; k[5] = q._y; k[6] = q._z; k[7] = q._w; k[8] = s.x; k[9] = s.y; k[10] = s.z; k.par = H.parent;
+  if (!a) for (let i = 0; i < 16; i++) k[11 + i] = e[i];
+  return false;
+}
+const hk = () => new Float64Array(27);
 function itemsStep(dt, now) {
   const editing = editOn(), clockS = sceneClock(now), fade = dt / 0.4;
   let q = pT(), pp = 0, pg = 0;
@@ -8483,6 +8696,7 @@ function itemsStep(dt, now) {
       it.holder.position.lerpVectors(it.gl.p, _pp, k);
       it.holder.quaternion.copy(it.gl.q).slerp(_pq, k);
       it.holder.scale.lerpVectors(it.gl.s, _ps, k);
+      wkTouch(it.holder);
       if (k >= 1) it.gl = null;
     }
     const p0 = pT();
@@ -8515,22 +8729,30 @@ function itemsStep(dt, now) {
       modelTag(it, editing);
       const sk = (it.model ? 1 : 0) | (it.model && it.model.o.visible ? 2 : 0) | (it.hidBox.visible ? 4 : 0) | (it.holder.visible ? 8 : 0);
       it.holder.__sn = it.model && !it.animMv && !it.mirG && !it.pupOn && !(it.rec && it.rec.puppet) && !DEV.flat && it.stM === it.model && it.stK === sk ? (it.holder.__sn || 0) + 1 : 0;
+      if (it.stK !== sk) FEAT.vis++;
       it.stM = it.model; it.stK = sk;
+      if (!(it.holder.__sn > 2)) wkTouch(it.holder);
     } else if (it.kind === 'c') {
       const L = it.look, r = it.rec;
       it.holder.visible = L.deco.visible = it.a > 0.01;
       if (L.deco.visible) {
-        L.deco.position.copy(it.holder.position); L.deco.quaternion.copy(it.holder.quaternion);
-        const sz = it.holder.scale;
-        L.name.position.set(0, sz.y / 2 + 0.04, 0);
-        L.corners.forEach((c, k) => c.position.set((k & 1 ? 0.5 : -0.5) * sz.x, (k & 2 ? 0.5 : -0.5) * sz.y, (k & 4 ? 0.5 : -0.5) * sz.z));
+        const moved = !heldSame(it.holder, it.dcK || (it.dcK = hk()));
+        if (!it.dcV || moved) {
+          L.deco.position.copy(it.holder.position); L.deco.quaternion.copy(it.holder.quaternion);
+          const sz = it.holder.scale;
+          L.name.position.set(0, sz.y / 2 + 0.04, 0);
+          L.corners.forEach((c, k) => c.position.set((k & 1 ? 0.5 : -0.5) * sz.x, (k & 2 ? 0.5 : -0.5) * sz.y, (k & 4 ? 0.5 : -0.5) * sz.z));
+          if (wkDiff(L.deco) || wkDiff(L.name) || wkDiff(L.corners[7])) wkTouch(L.deco);
+        }
         const off = it.on === false;
         L.look({ inside: it.inside, off, selected: STU.sel === it.id && editing, hot: STU.hover === it.id, hotCorner: STU.hotCorner && STU.hotCorner.id === it.id ? STU.hotCorner.k : -1 });
         if (it.tagR !== r || it.tagOff !== off) { it.tagR = r; it.tagOff = off; L.name.userData.set(tagName(r) + (r.mode === 'stay' ? ' · stays' : '') + (off ? ' · switched off' : ''), off ? '#6c7d94' : L.col, 0.085); }
       }
+      it.dcV = L.deco.visible;
     } else if (it.kind === 'p') shapeStep(it, editing);
     else if (it.kind === 'd') paintItemStep(it, editing);
     else if (it.kind === 'e') { it.holder.visible = editing && it.a > 0.01; if (it.holder.visible) it.look.look({ hot: STU.hover === it.id, selected: STU.sel === it.id }); }
+    wkChk(it.holder);
   }
   q = pA('items: looks and fades loop', q); pMove('items: looks and fades loop', 'items: poses (motions, paths)', pp); pMove('items: looks and fades loop', 'items: clips (animation)', pg);
   warmEdit(editing ? 'edit' : 'sess'); warmEditStep();
@@ -8555,10 +8777,14 @@ function itemsStep(dt, now) {
 const _sdp = new THREE.Vector3();
 function soundStep(it, editing, now) {
   const r = it.rec, L = it.look, ob = followOf(it), n = r.on ? followNode(it) : null;
-  if (r.on && !it.carry) {
+  const still = !!n && !it.carry && !it.gl && it.sfR === r && it.sfN === n && it.sfE === editing && !!ob && heldSame(ob.holder, it.sfK || (it.sfK = hk())) && (n === ob.holder || ob.holder.__sn > 2) && followK(ob) === it.sfF;
+  if (!still) { it.sfR = r; it.sfN = n; it.sfE = editing; it.sfF = ob ? followK(ob) : 1; if (ob) heldSame(ob.holder, it.sfK || (it.sfK = hk())); }
+  else pC('steps: sounds kept');
+  if (r.on && !it.carry && !still) {
     if (n) followAt(it, n, _pp); else _pp.fromArray(r.p);
     if (it.gl) { const k = smooth((now - it.gl.t0) / 250); it.holder.position.lerpVectors(it.gl.p, _pp, k); if (k >= 1) it.gl = null; }
     else it.holder.position.copy(_pp);
+    wkChk(it.holder);
   }
   it.fa = it.sa * (ob ? ob.sa : 1);
   it.holder.visible = L.ring.visible = editing;
@@ -8567,10 +8793,11 @@ function soundStep(it, editing, now) {
   const at = it.holder.matrixAutoUpdate ? it.holder.position : _sdp.setFromMatrixPosition(it.holder.matrix);
   L.ring.position.set(at.x, 0.004, at.z);
   L.ring.scale.setScalar(r.r);
+  wkChk(L.ring);
   const hot = STU.hover === it.id, sel = STU.sel === it.id;
   L.look({ hot, selected: sel, on: !!it.src && it.fa > 0.5 });
   if (n) {
-    nodePose(n, _wp, _wq);
+    if (!still || !it.sfL) { nodePose(n, _wp, _wq); it.sfL = (it.sfL || new THREE.Vector3()).copy(_wp); } else _wp.copy(it.sfL);
     if (_wp.distanceTo(at) > 0.005) { L.link.userData.set(at, _wp); L.link.visible = true; }
   }
 }
@@ -8578,7 +8805,7 @@ function greyStep(it) {
   const g = it.grey, E = it.E, show = !it.model && (it.a > 0.01 || it.hid);
   g.group.visible = show;
   if (!show) return;
-  g.group.position.copy(it.holder.position);
+  g.group.position.copy(it.holder.position); wkChk(g.group);
   const st = STU.listing !== 'ok' ? (STU.listing === 'missing' ? 'not on this device' : 'waiting') : !E || E.state === 'idle' ? (STU.fileMap.has(it.rec.file) ? 'waiting' : 'not in the scene\'s folder')
     : E.state === 'loading' ? `loading ${Math.round(E.p * 100)} %` : E.state === 'parsing' ? 'reading' : E.state === 'failed' ? 'cannot be read' : E.state === 'missing' ? 'not in the scene\'s folder' : '';
   g.name.userData.set(tagName(it.rec) + triWords(trisNow(it)) + (st ? ': ' + st : '') + (it.hid ? hidWord(it) : ''), E && E.state === 'failed' ? '#ff5a4b' : '#95a6bd', 0.075);
@@ -8597,8 +8824,14 @@ function modelTag(it, editing) {
   if (!it.tag) { it.tag = LOOKS.tag(30); GL.edit.add(it.tag); }
   const n = trisNow(it), h = !it.shown, hw = h ? hidWord(it) : '';
   if (it.tagR !== it.rec || it.tagN !== n || it.tagH !== hw) { it.tagR = it.rec; it.tagN = n; it.tagH = hw; it.tag.userData.set(tagName(it.rec) + triWords(n) + hw, h ? '#6c7d94' : '#9fb0c4', 0.075); }
+  const was = it.tag.visible;
   it.tag.visible = true;
+  const moved = !heldSame(it.holder, it.tagK || (it.tagK = hk()));
+  if (was && it.tagM === it.model && !moved) return;
+  it.tagM = it.model;
+  pC('steps: model tags placed');
   itemTopInto(it, it.tag.position, false); it.tag.position.y += 0.04;
+  wkChk(it.tag);
 }
 const _sb = new THREE.Box3(), _sv = new THREE.Vector3(), _sw = new THREE.Vector3(), _sm = new THREE.Matrix4(), EDT = { ticks: true };
 function editStep(editing) {
@@ -8667,7 +8900,15 @@ function editLooks() {
   GL.links = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, depthWrite: false }));
   GL.links.frustumCulled = false; GL.links.renderOrder = 8; GL.links.visible = false;
   GL.edit.add(GL.links);
-  LOOKS.batch(GL.scene, GL.renderer);
+  LOOKS.batch(GL.scene, GL.renderer, [GL.items, GL.edit], lookKey);
+}
+function staleKept() {
+  return { looks: LOOKS.keptCheck() };
+}
+function lookKey(K, n) {
+  const hc = STU.hotCorner;
+  K[n++] = STU.rev; K[n++] = STU.sel; K[n++] = STU.hover; K[n++] = editOn() ? 1 : 0; K[n++] = hc ? hc.id : ''; K[n++] = hc ? hc.k : -1; K[n++] = FEAT.vis;
+  return n;
 }
 const EW = { edit: false, sess: false, keep: [], q: [], geo: null };
 function warmEdit(what) {
@@ -8759,8 +9000,10 @@ function emitStep(now) {
     }
     any = true;
     if (it.gt !== want) { try { it.gain.gain.setTargetAtTime(want, ctx.currentTime, 0.1); } catch (e) {   } it.gt = want; }
-    it.holder.getWorldPosition(_ep);
-    setPos(it.pan, _ep);
+    const H = it.holder;
+    if (H.matrixAutoUpdate) _ep.copy(H.position); else _ep.setFromMatrixPosition(H.matrix);
+    _ep.applyMatrix4(GL.items.matrixWorld);
+    if (!it.epAt || it.epPan !== it.pan || it.epAt.distanceToSquared(_ep) > 1e-8 || !DEV.steps) { setPos(it.pan, _ep); (it.epAt || (it.epAt = new THREE.Vector3())).copy(_ep); it.epPan = it.pan; }
     if (it.pan.refDistance !== it.rec.r) it.pan.refDistance = it.rec.r;
     if (want <= 0.0005) { if (!it.zeroAt) it.zeroAt = now; if (now - it.zeroAt > 700) emitStop(it); } else it.zeroAt = 0;
   }
@@ -9704,6 +9947,7 @@ function groupMove(B, t, th, k, write) {
   for (const m of B.list) {
     const it = STU.items.get(m.id), r = m.rec;
     if (!it || it.kind !== m.kind) continue;
+    if (it.carry) wkTouch(it.holder);
     if (m.kind === 'o') {
       const p = at(_gpv.fromArray(r.p), it), q = _gpq.clone().multiply(new THREE.Quaternion().fromArray(r.q)).normalize(), s = lim(r.s * k, 1e-4, 1e4, it);
       if (write) setObj(it.id, { p: p.toArray(), q: q.toArray(), s });
@@ -9745,7 +9989,7 @@ function groupHold(g) {
   beginChange([g.id].concat(B.list.map(m => m.id)));
   for (const m of B.list) if (!m.rides) { const it = STU.items.get(m.id); it.carry = true; it.gl = null; }
   g.carry = true;
-  g.holder.position.copy(B.P); g.holder.quaternion.identity(); g.holder.scale.set(1, 1, 1);
+  g.holder.position.copy(B.P); g.holder.quaternion.identity(); g.holder.scale.set(1, 1, 1); wkTouch(g.holder);
   return B;
 }
 function groupRelease(g, B) {
@@ -9757,6 +10001,7 @@ function groupRelease(g, B) {
     if (!it || m.rides || it.kind !== m.kind) continue;
     it.carry = false;
     if (it.kind !== 's' || !it.rec.on) { poseOf(it); it.holder.position.copy(_pp); it.holder.quaternion.copy(_pq); it.holder.scale.copy(_ps); }
+    wkTouch(it.holder);
   }
 }
 function groupTidy(gs) {
@@ -9869,7 +10114,7 @@ function groupsStep(editing) {
     const sel = editing && STU.sel === g.id, L = g.look;
     if (!sel && !g.carry) { L.deco.visible = false; continue; }
     const ms = g.carry ? [] : groupMeasured(g);
-    if (!g.carry) { atPlaced(ms, () => groupPivot(g, g.holder.position)); g.holder.quaternion.identity(); g.holder.scale.set(1, 1, 1); }
+    if (!g.carry) { atPlaced(ms, () => groupPivot(g, g.holder.position)); g.holder.quaternion.identity(); g.holder.scale.set(1, 1, 1); wkChk(g.holder); }
     if (!sel) { L.deco.visible = false; continue; }
     const b = atPlaced(ms, () => groupBox(g, _gsb));
     L.deco.visible = sel && !b.isEmpty();
@@ -10193,7 +10438,7 @@ function atPlaced(list, fn) {
     kept.push([H, H.matrix.clone()]);
     H.matrix.compose(H.position, H.quaternion, H.scale); H.matrixWorldNeedsUpdate = true;
   }
-  try { return fn(); } finally { for (const [H, m] of kept) { H.matrix.copy(m); H.matrixWorldNeedsUpdate = true; } }
+  try { return fn(); } finally { for (const [H, m] of kept) { H.matrix.copy(m); H.matrixWorldNeedsUpdate = true; wkTouch(H); } }
 }
 const pathHeld = it => !!POSE.path && !REST.ids.has(it.id) && !!pathOf(it) && !!animHold(it, 'path');
 function drawnPose(it, now, clockS, out) {
@@ -10215,7 +10460,7 @@ function drawnPose(it, now, clockS, out) {
 const motionK = it => (it && it.mX ? Math.cbrt(Math.abs(it.mX.determinant())) : 1);
 const poseLive = it => !!it.rec && ((MOTION_ITEMS.includes(it.kind) && !!(it.rec.motion || (POSE.base && (it.rec.behaviour || it.rec.trk || !DEV.lists)))) || !!(POSE.path && pathOf(it)));
 function poseRest(it) {
-  const rest = H => { if (!H.matrixAutoUpdate) { H.matrixAutoUpdate = true; H.updateMatrix(); H.matrixWorldNeedsUpdate = true; } };
+  const rest = H => { if (!H.matrixAutoUpdate) { H.matrixAutoUpdate = true; H.updateMatrix(); H.matrixWorldNeedsUpdate = true; wkTouch(H); } };
   rest(it.holder);
   if (it.kind === 'o') for (const x of cutsOn(it.id)) rest(x.holder);
   it.mX = null;
@@ -10226,7 +10471,7 @@ function poseStep(it, now, clockS) {
   pC('poses: items drawn by the pipeline');
   drawnPose(it, now, clockS, _psM);
   const was = !H.matrixAutoUpdate;
-  if (!was || !_psM.equals(H.matrix)) { H.matrix.copy(_psM); H.matrixWorldNeedsUpdate = true; }
+  if (!was || !_psM.equals(H.matrix)) { H.matrix.copy(_psM); H.matrixWorldNeedsUpdate = true; wkTouch(H); }
   H.matrixAutoUpdate = false;
   const p = H.position, q = H.quaternion, sc = H.scale, k = it.mXk || (it.mXk = new Float64Array(10)), d = H.matrix.elements, m = it.mXm || (it.mXm = new Float64Array(16));
   let same = !!it.mX && was && k[0] === p.x && k[1] === p.y && k[2] === p.z && k[3] === q._x && k[4] === q._y && k[5] === q._z && k[6] === q._w && k[7] === sc.x && k[8] === sc.y && k[9] === sc.z;
@@ -10234,17 +10479,19 @@ function poseStep(it, now, clockS) {
   if (same) return;
   k[0] = p.x; k[1] = p.y; k[2] = p.z; k[3] = q._x; k[4] = q._y; k[5] = q._z; k[6] = q._w; k[7] = sc.x; k[8] = sc.y; k[9] = sc.z; m.set(d);
   it.mX = (it.mX || new THREE.Matrix4()).compose(H.position, H.quaternion, H.scale).invert().premultiply(H.matrix);
+  it.mXv = (it.mXv || 0) + 1;
 }
 const _psM = new THREE.Matrix4();
 function poseCut(x, ob) {
   const H = x.holder, X = ob && ob.mX;
-  if (!X) { if (!H.matrixAutoUpdate) { H.matrixAutoUpdate = true; H.updateMatrix(); H.matrixWorldNeedsUpdate = true; } return; }
+  if (!X) { if (!H.matrixAutoUpdate) { H.matrixAutoUpdate = true; H.updateMatrix(); H.matrixWorldNeedsUpdate = true; wkTouch(H); } return; }
   H.matrix.compose(H.position, H.quaternion, H.scale).premultiply(X);
-  H.matrixAutoUpdate = false; H.matrixWorldNeedsUpdate = true;
+  H.matrixAutoUpdate = false; H.matrixWorldNeedsUpdate = true; wkTouch(H);
 }
 function decoAt(H, deco) {
   if (H.matrixAutoUpdate) { deco.position.copy(H.position); deco.quaternion.copy(H.quaternion); }
   else H.matrix.decompose(deco.position, deco.quaternion, _mS);
+  wkChk(deco);
 }
 function stepOf(S, v, d) {
   const x = d > 0 ? S.find(w => w > v + 1e-9) : [...S].reverse().find(w => w < v - 1e-9);
@@ -10382,7 +10629,7 @@ function recBegin(it, by, c) {
   poseRest(it);
   const pb = it.rec.p.slice(), dy = FLOOR.on ? recDown(it) : 0, p = dy ? [pb[0], nz(r3(pb[1] + dy)), pb[2]] : pb.slice(), down = p[1] !== pb[1];
   if (down && by === 'page') setRec(it.id, { p });
-  if (down) it.holder.position.y = p[1];
+  if (down) { it.holder.position.y = p[1]; wkTouch(it.holder); }
   REC = { it, id: it.id, by, c: c || null, t0: recClock(), last: -1e9, p0: new THREE.Vector3().fromArray(p), q0: it.kind === 's' ? new THREE.Quaternion() : new THREE.Quaternion().fromArray(it.rec.q), s0: it.holder.scale.clone(), mid: recMid(it), S: [], said: 0, away: false, lit: false,
     cap: recCap(), real0: performance.now(), floor: FLOOR.on, pb, down };
   recSample(true);
@@ -10910,7 +11157,7 @@ function behWant(it, b, B, h, M0) {
   }
   return { tx, tz, d: 0 };
 }
-const behReset = B => { B.tx = B.tz = B.d = B.ty = 0; B.p = null; B.src = ''; B.on = false; };
+const behReset = B => { B.tx = B.tz = B.d = B.ty = 0; B.p = null; B.src = ''; B.on = false; B.ok = false; };
 function behStop(id, B) { if (!B.drive) return; B.drive = false; BEH.ends.add(id); }
 function behaveStep(dt, pn) {
   trkStep(pn);
@@ -10979,6 +11226,17 @@ function behOne(it, hs, me, T, pn, dt) {
   behLog(it, B, T);
 }
 function behItem(it, b, B, dt) {
+  const T0 = STU.items.get(b.target), s1 = heldSame(it.holder, B.hK || (B.hK = hk())), s2 = !T0 || heldSame(T0.holder, B.tK || (B.tK = hk()));
+  const pre = T0 && T0.pre && !T0.holder.matrixAutoUpdate ? T0.pre.elements : null, P = B.pK || (B.pK = new Float64Array(17));
+  let s3 = !!pre === (P[16] === 1);
+  if (pre) for (let i = 0; i < 16; i++) if (P[i] !== pre[i]) { s3 = false; P[i] = pre[i]; }
+  P[16] = pre ? 1 : 0;
+  if (DEV.steps && B.ok && s1 && s2 && s3 && B.bK === b && B.tI === T0) { pC('behaviours: items at rest'); return; }
+  B.bK = b; B.tI = T0;
+  behItem2(it, b, B, dt);
+  B.ok = !!B.p && B.p.equals(_beP) && B.q.equals(_beQ2) && B.s.equals(_beS);
+}
+function behItem2(it, b, B, dt) {
   const H = it.holder, S = _bem.compose(H.position, H.quaternion, H.scale), T = STU.items.get(b.target);
   let want = S;
   if (T && T !== it && MOTION_ITEMS.includes(T.kind)) {
@@ -11199,6 +11457,11 @@ const _gx = new THREE.Vector3(), _gx2 = new THREE.Vector3(), _gxq = new THREE.Qu
 function ghostFar(it) {
   const X = it.mX;
   if (!X) return false;
+  if (DEV.steps && it.gfV === it.mXv && it.gfX === X) return it.gfR;
+  it.gfV = it.mXv; it.gfX = X;
+  return (it.gfR = ghostFar2(it, X));
+}
+function ghostFar2(it, X) {
   const H = it.holder;
   motionMiddle(it, _gxm.compose(H.position, H.quaternion, H.scale), _gx);
   if (_gx2.copy(_gx).applyMatrix4(X).distanceTo(_gx) > GHOST.far) return true;
@@ -11210,13 +11473,13 @@ function ghostFar(it) {
 const _ghq = new THREE.Quaternion();
 GHOST.build = 4;
 const clipMoves = it => it.kind === 'o' && !!it.model && ((!!it.action && it.dur > 0 && it.rec.anim !== 'off') || !!it.pupOn || !!(it.tl && it.tl.length));
-const GH_WANT = new Map(), _ghM = new THREE.Matrix4();
+const GH_WANT = new Map(), _ghM = new THREE.Matrix4(), GH_KINDS = 'opes';
 function ghostStep(editing, now) {
   const want = GH_WANT, sel = editing ? STU.items.get(STU.sel) : null;
   want.clear();
   if (REC && STU.items.get(REC.id) === REC.it) want.set(REC.id, 'rec');
-  if (sel) for (const m of sel.kind === 'g' ? members(sel) : [sel]) if (['o', 'p', 'e', 's'].includes(m.kind) && !want.has(m.id)) want.set(m.id, 'sel');
-  if (editing) for (const it of featOf('gh')) if (['o', 'p', 'e', 's'].includes(it.kind) && !want.has(it.id) && (it.mX || (clipMoves(it) && !it.hid))) want.set(it.id, it.mX ? 'edit' : 'clip');
+  if (sel) for (const m of sel.kind === 'g' ? members(sel) : [sel]) if (GH_KINDS.includes(m.kind) && !want.has(m.id)) want.set(m.id, 'sel');
+  if (editing) for (const it of featOf('gh')) if (GH_KINDS.includes(it.kind) && !want.has(it.id) && (it.mX || (clipMoves(it) && !it.hid))) want.set(it.id, it.mX ? 'edit' : 'clip');
   for (const [id, G] of GH) if (!want.has(id) || G.it !== STU.items.get(id)) ghostDrop(id);
   let built = 0;
   for (const [id, how] of want) {
@@ -11238,7 +11501,7 @@ function ghostStep(editing, now) {
     const H = it.holder;
     if (rec) _ghM.compose(REC.p0, it.kind === 's' ? _ghq.identity() : REC.q0, REC.s0 || H.scale);
     else _ghM.compose(H.position, H.quaternion, H.scale);
-    if (!_ghM.equals(G.g.matrix)) { G.g.matrix.copy(_ghM); G.g.matrixWorldNeedsUpdate = true; }
+    if (!_ghM.equals(G.g.matrix)) { G.g.matrix.copy(_ghM); G.g.matrixWorldNeedsUpdate = true; wkTouch(G.g); }
     const lit = rec && REC.lit;
     if (G.lit !== lit) { G.lit = lit; G.mat.color.setHex(lit ? GHOST.lit : GHOST.col); G.fmat.color.copy(G.mat.color); G.lmat.color.setHex(lit ? GHOST.lit : GHOST.col).multiplyScalar(lit ? 1 : GHOST.line); }
   }
@@ -12078,7 +12341,7 @@ function pupShow(it, L) {
 function pupEnd(it) {
   const L = PUP.line;
   PUP.line = null; STU.pupSlot = '';
-  if (it && L && L.id === it.id) { it.holder.position.copy(L.p0); it.holder.scale.copy(L.s0); it.holder.updateMatrixWorld(true); }
+  if (it && L && L.id === it.id) { it.holder.position.copy(L.p0); it.holder.scale.copy(L.s0); it.holder.updateMatrixWorld(true); wkTouch(it.holder); }
   pupLook();
 }
 function pupCheck(it, L) {
@@ -12322,7 +12585,7 @@ function mirPucks(it, M, D) {
   }
   GL.items.updateWorldMatrix(true, false); it.holder.updateWorldMatrix(true, false);
   G.g.matrix.copy(it.holder.matrixWorld).invert().multiply(GL.items.matrixWorld);
-  G.g.matrixWorldNeedsUpdate = true; G.g.visible = true;
+  G.g.matrixWorldNeedsUpdate = true; G.g.visible = true; wkTouch(it.holder);
   const L = M.list; L.length = 0;
   for (const s of PUP_SLOTS) {
     const id = M.C.map[s];
@@ -18426,6 +18689,7 @@ const pkSame = (a, b) => { if (a.length !== b.length) return false; for (let i =
 const pkCopy = r => (r ? Object.assign({}, r, { point: r.point.clone(), ray: r.ray ? Object.assign(r.ray.clone(), { ghost: r.ray.ghost }) : r.ray }) : r);
 function rayPick(ray, o) {
   pC('picks (rays cast)');
+  if (PK.rev !== STU.rev) { PK.rev = STU.rev; for (const P of PK) { P.o.x = NaN; P.L.length = 0; P.r = null; P.H.length = 0; P.M = null; } }
   const PL = pickables();
   const R = ray.ray, k = (STU.follow || STU.cutTo || STU.gpick || STU.txp || STU.plp || STU.keyPick ? 'o' : '') + (o && o.inside ? 'i' : ''), h = pkSum(PL);
   let E = null, S = null;
@@ -18496,7 +18760,7 @@ function visitMoveTo(ev) {
   _vp.set(_vn.set(0, 1, 0), -PDRAG.y);
   if (!ray.intersectPlane(_vp, _vq) || _vq.distanceTo(ray.origin) > 60) return;
   it.holder.position.set(_vq.x + PDRAG.off.x, it.holder.position.y, _vq.z + PDRAG.off.z);
-  carryWrite(it);
+  wkTouch(it.holder); carryWrite(it);
 }
 function visitUp() {
   const it = STU.items.get(PDRAG.id), D = PDRAG;
@@ -18743,6 +19007,7 @@ function tcSetup() {
     if (!it) return;
     const px = tc.object === TCP;
     if (px) { it.holder.position.copy(TCP.position); it.holder.quaternion.copy(TCP.quaternion); it.holder.scale.copy(TCP.scale); }
+    wkTouch(it.holder);
     if (recording(it)) recFloor(REC);
     tcRead(it);
     if (px) tcProxy(it);
@@ -22228,7 +22493,7 @@ function carryItem(c, dt) {
     it.holder.position.copy(GL.world.worldToLocal(W.p0.clone().add(_mv).sub(W.m0)));
     if (vec) it.holder.scale.copy(W.s0).multiplyScalar(clamp(d / W.d0, 1 / 20, 20));
     else it.holder.scale.setScalar(clamp(W.s0 * d / W.d0, W.s0 / 20, W.s0 * 20));
-    carryWrite(it);
+    wkTouch(it.holder); carryWrite(it);
     return;
   }
   if (o) { if (c.i < o.i) return; }
@@ -22246,7 +22511,7 @@ function carryItem(c, dt) {
     else { _me.setFromQuaternion(_gq, 'YXZ'); q = _mq.setFromAxisAngle(_xY, _me.y).multiply(G.r0); }
     it.holder.quaternion.copy(q.premultiply(_mi));
   }
-  holdApply(it, G);
+  holdApply(it, G); wkTouch(it.holder);
   if (it.kind === 'c') it.holder.rotation.set(0, new THREE.Euler().setFromQuaternion(it.holder.quaternion, 'YXZ').y, 0);
   if (rec) recStep(); else if (G.wear) gogCarry(c, it); else carryWrite(it);
 }
@@ -22286,7 +22551,7 @@ function stretchCube(c) {
   const size = [0, 1, 2].map(i => Math.max(0.1, cor.getComponent(i) * G.sg[i]));
   const mid = new THREE.Vector3(G.sg[0] * size[0] / 2, G.sg[1] * size[1] / 2, G.sg[2] * size[2] / 2).applyAxisAngle(_xY, r.yaw).add(G.opp);
   it.holder.position.copy(mid); it.holder.scale.fromArray(size);
-  carryWrite(it);
+  wkTouch(it.holder); carryWrite(it);
 }
 function stretchCut(c, G, it) {
   GL.world.updateMatrixWorld(true);
@@ -22294,7 +22559,7 @@ function stretchCut(c, G, it) {
   const size = [0, 1, 2].map(i => Math.max(0.01, cor.getComponent(i) * G.sg[i]));
   it.holder.position.set(G.sg[0] * size[0] / 2, G.sg[1] * size[1] / 2, G.sg[2] * size[2] / 2).applyQuaternion(G.q).add(G.opp);
   it.holder.quaternion.copy(G.q); it.holder.scale.fromArray(size);
-  carryWrite(it);
+  wkTouch(it.holder); carryWrite(it);
 }
 const SCROLL = { dz: 0.2, slow: 0.25, fast: 1.6, ramp: 0.8 };
 function stickScroll(c, gp, dt) {
@@ -23536,6 +23801,7 @@ const APP = {
 let lastNow = 0;
 function frame(now, xrFrame) {
   const pf0 = profFrame();
+  ROOT.f++;
   let q = pf0;
   const dt = lastNow ? Math.min(0.1, Math.max(0, (now - lastNow) / 1000)) : 0;
   lastNow = now;
@@ -23611,14 +23877,14 @@ function frame(now, xrFrame) {
   if (PRF.on) pA('frame (all)', pf0);
 }
 function renderSplit(q) {
-  if (!PRF.on) { GL.renderer.render(GL.scene, GL.camera); return 0; }
+  if (!PRF.on) { try { GL.renderer.render(GL.scene, GL.camera); } finally { LOOKS.unhide(); } return 0; }
   if (q === undefined) q = pT();
   if (DEV.split && GL.scene.autoUpdate) {
     GL.scene.updateMatrixWorld();
     q = pA('render: three.js matrix walk', q);
     GL.scene.autoUpdate = false;
-    try { GL.renderer.render(GL.scene, GL.camera); } finally { GL.scene.autoUpdate = true; }
-  } else GL.renderer.render(GL.scene, GL.camera);
+    try { GL.renderer.render(GL.scene, GL.camera); } finally { GL.scene.autoUpdate = true; LOOKS.unhide(); }
+  } else try { GL.renderer.render(GL.scene, GL.camera); } finally { LOOKS.unhide(); }
   q = pA('render (three.js: project, sort, draw)', q);
   pMove('render (three.js: project, sort, draw)', 'render: looks batched (fill)', PRF.fill); PRF.fill = 0;
   return q;
@@ -23726,8 +23992,10 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
+const STUDIO_BUILD = 'd020ba59a2f72151';
 const STUDIO = {
   download: '',
+  build: STUDIO_BUILD,
   bench: {
     state: () => ({ scene: STU.scene, src: SRC.kind, edit: editOn(), sel: STU.sel, tab: X.tab, undo: UNDO.length, items: STU.items.size, unsaved: unsaved(),
       hover: XR.ctrls.map(c => (c.hover ? (c.hover.kind === 'item' ? 'item:' + c.hover.id : c.hover.kind) : '')), held: XR.ctrls.map(c => (c.grab ? c.grab.target + ':' + (c.grab.id || '') : '')) }),

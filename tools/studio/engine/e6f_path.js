@@ -210,7 +210,7 @@ function recBegin(it, by, c) {
   poseRest(it);
   const pb = it.rec.p.slice(), dy = FLOOR.on ? recDown(it) : 0, p = dy ? [pb[0], nz(r3(pb[1] + dy)), pb[2]] : pb.slice(), down = p[1] !== pb[1];
   if (down && by === 'page') setRec(it.id, { p });
-  if (down) it.holder.position.y = p[1];
+  if (down) { it.holder.position.y = p[1]; wkTouch(it.holder); }
   REC = { it, id: it.id, by, c: c || null, t0: recClock(), last: -1e9, p0: new THREE.Vector3().fromArray(p), q0: it.kind === 's' ? new THREE.Quaternion() : new THREE.Quaternion().fromArray(it.rec.q), s0: it.holder.scale.clone(), mid: recMid(it), S: [], said: 0, away: false, lit: false,
     cap: recCap(), real0: performance.now(), floor: FLOOR.on, pb, down };
   recSample(true);

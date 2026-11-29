@@ -118,7 +118,7 @@ function atPlaced(list, fn) {
     kept.push([H, H.matrix.clone()]);
     H.matrix.compose(H.position, H.quaternion, H.scale); H.matrixWorldNeedsUpdate = true;
   }
-  try { return fn(); } finally { for (const [H, m] of kept) { H.matrix.copy(m); H.matrixWorldNeedsUpdate = true; } }
+  try { return fn(); } finally { for (const [H, m] of kept) { H.matrix.copy(m); H.matrixWorldNeedsUpdate = true; wkTouch(H); } }
 }
 // a recorded path held from its card's timeline (e6m_anim.js) shows through Pause, as a clip's hold does: drawn at its held
 // moment over its placed pose (no behaviour, no motion); held here by a grip, the arrows or a recording, it rests as ever
@@ -150,7 +150,7 @@ const motionK = it => (it && it.mX ? Math.cbrt(Math.abs(it.mX.determinant())) : 
 const poseLive = it => !!it.rec && ((MOTION_ITEMS.includes(it.kind) && !!(it.rec.motion || (POSE.base && (it.rec.behaviour || it.rec.trk || !DEV.lists)))) || !!(POSE.path && pathOf(it)));
 // back to its placed pose at once (resting, a grab, a measure taken where it stands), and its cut-outs
 function poseRest(it) {
-  const rest = H => { if (!H.matrixAutoUpdate) { H.matrixAutoUpdate = true; H.updateMatrix(); H.matrixWorldNeedsUpdate = true; } };
+  const rest = H => { if (!H.matrixAutoUpdate) { H.matrixAutoUpdate = true; H.updateMatrix(); H.matrixWorldNeedsUpdate = true; wkTouch(H); } };
   rest(it.holder);
   if (it.kind === 'o') for (const x of cutsOn(it.id)) rest(x.holder);
   it.mX = null;
@@ -166,7 +166,7 @@ function poseStep(it, now, clockS) {
   // walks made every model's every node's world matrix again every frame; and it.mX only when that or its placed pose did)
   drawnPose(it, now, clockS, _psM);
   const was = !H.matrixAutoUpdate;
-  if (!was || !_psM.equals(H.matrix)) { H.matrix.copy(_psM); H.matrixWorldNeedsUpdate = true; }
+  if (!was || !_psM.equals(H.matrix)) { H.matrix.copy(_psM); H.matrixWorldNeedsUpdate = true; wkTouch(H); }
   H.matrixAutoUpdate = false;
   const p = H.position, q = H.quaternion, sc = H.scale, k = it.mXk || (it.mXk = new Float64Array(10)), d = H.matrix.elements, m = it.mXm || (it.mXm = new Float64Array(16));
   let same = !!it.mX && was && k[0] === p.x && k[1] === p.y && k[2] === p.z && k[3] === q._x && k[4] === q._y && k[5] === q._z && k[6] === q._w && k[7] === sc.x && k[8] === sc.y && k[9] === sc.z;
@@ -174,19 +174,21 @@ function poseStep(it, now, clockS) {
   if (same) return;
   k[0] = p.x; k[1] = p.y; k[2] = p.z; k[3] = q._x; k[4] = q._y; k[5] = q._z; k[6] = q._w; k[7] = sc.x; k[8] = sc.y; k[9] = sc.z; m.set(d);
   it.mX = (it.mX || new THREE.Matrix4()).compose(H.position, H.quaternion, H.scale).invert().premultiply(H.matrix);
+  it.mXv = (it.mXv || 0) + 1;   // (v246: its version, for what is worked out from it: ghostFar)
 }
 const _psM = new THREE.Matrix4();
 // a cut-out takes its object's change on its own placed pose (cutPlace, once that is this frame's)
 function poseCut(x, ob) {
   const H = x.holder, X = ob && ob.mX;
-  if (!X) { if (!H.matrixAutoUpdate) { H.matrixAutoUpdate = true; H.updateMatrix(); H.matrixWorldNeedsUpdate = true; } return; }
+  if (!X) { if (!H.matrixAutoUpdate) { H.matrixAutoUpdate = true; H.updateMatrix(); H.matrixWorldNeedsUpdate = true; wkTouch(H); } return; }
   H.matrix.compose(H.position, H.quaternion, H.scale).premultiply(X);
-  H.matrixAutoUpdate = false; H.matrixWorldNeedsUpdate = true;
+  H.matrixAutoUpdate = false; H.matrixWorldNeedsUpdate = true; wkTouch(H);
 }
 // what follows a holder that is not its own (a shape's or a cut-out's name and corners while editing): where it is drawn
 function decoAt(H, deco) {
   if (H.matrixAutoUpdate) { deco.position.copy(H.position); deco.quaternion.copy(H.quaternion); }
   else H.matrix.decompose(deco.position, deco.quaternion, _mS);
+  wkChk(deco);   // (v246: the roots, e2_scene.js)
 }
 
 // ------------------------------------------------------------- the card --

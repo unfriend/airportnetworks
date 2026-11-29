@@ -264,7 +264,7 @@ function pupShow(it, L) {
 function pupEnd(it) {
   const L = PUP.line;
   PUP.line = null; STU.pupSlot = '';
-  if (it && L && L.id === it.id) { it.holder.position.copy(L.p0); it.holder.scale.copy(L.s0); it.holder.updateMatrixWorld(true); }
+  if (it && L && L.id === it.id) { it.holder.position.copy(L.p0); it.holder.scale.copy(L.s0); it.holder.updateMatrixWorld(true); wkTouch(it.holder); }
   pupLook();
 }
 // the countdown's end: the devices' poses taken; with no headset the character moved along the floor and sized to stand in
@@ -563,7 +563,7 @@ function mirPucks(it, M, D) {
   // (the group in the scene's frame: the pucks' places are the scene's)
   GL.items.updateWorldMatrix(true, false); it.holder.updateWorldMatrix(true, false);
   G.g.matrix.copy(it.holder.matrixWorld).invert().multiply(GL.items.matrixWorld);
-  G.g.matrixWorldNeedsUpdate = true; G.g.visible = true;
+  G.g.matrixWorldNeedsUpdate = true; G.g.visible = true; wkTouch(it.holder);
   const L = M.list; L.length = 0;
   for (const s of PUP_SLOTS) {
     const id = M.C.map[s];

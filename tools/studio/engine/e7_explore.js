@@ -1143,6 +1143,9 @@ const pkCopy = r => (r ? Object.assign({}, r, { point: r.point.clone(), ray: r.r
 // switch pickmemo: false tests every object again
 function rayPick(ray, o) {
   pC('picks (rays cast)');
+  // (v246: nothing kept across a change of the records, an item deleted among them: an object reused for another item, or
+  // a shape's geometry swapped, is never answered from what it was)
+  if (PK.rev !== STU.rev) { PK.rev = STU.rev; for (const P of PK) { P.o.x = NaN; P.L.length = 0; P.r = null; P.H.length = 0; P.M = null; } }
   const PL = pickables();
   const R = ray.ray, k = (STU.follow || STU.cutTo || STU.gpick || STU.txp || STU.plp || STU.keyPick ? 'o' : '') + (o && o.inside ? 'i' : ''), h = pkSum(PL);
   let E = null, S = null;
@@ -1218,7 +1221,7 @@ function visitMoveTo(ev) {
   _vp.set(_vn.set(0, 1, 0), -PDRAG.y);
   if (!ray.intersectPlane(_vp, _vq) || _vq.distanceTo(ray.origin) > 60) return;
   it.holder.position.set(_vq.x + PDRAG.off.x, it.holder.position.y, _vq.z + PDRAG.off.z);
-  carryWrite(it);
+  wkTouch(it.holder); carryWrite(it);
 }
 function visitUp() {
   const it = STU.items.get(PDRAG.id), D = PDRAG;
@@ -1508,6 +1511,7 @@ function tcSetup() {
     if (!it) return;
     const px = tc.object === TCP;
     if (px) { it.holder.position.copy(TCP.position); it.holder.quaternion.copy(TCP.quaternion); it.holder.scale.copy(TCP.scale); }
+    wkTouch(it.holder);   // (v246: moved by the arrows: the roots, e2_scene.js)
     if (recording(it)) recFloor(REC);   // (recording with Stays on the floor: kept to it before its record is written; e6f_path.js)
     tcRead(it);
     if (px) tcProxy(it);   // (what tcRead made of it: a cube's yaw, an object's one size)

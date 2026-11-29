@@ -105,6 +105,7 @@ function groupMove(B, t, th, k, write) {
   for (const m of B.list) {
     const it = STU.items.get(m.id), r = m.rec;
     if (!it || it.kind !== m.kind) continue;
+    if (it.carry) wkTouch(it.holder);   // (v246: placed below: the roots, e2_scene.js)
     if (m.kind === 'o') {
       const p = at(_gpv.fromArray(r.p), it), q = _gpq.clone().multiply(new THREE.Quaternion().fromArray(r.q)).normalize(), s = lim(r.s * k, 1e-4, 1e4, it);
       if (write) setObj(it.id, { p: p.toArray(), q: q.toArray(), s });
@@ -153,7 +154,7 @@ function groupHold(g) {
   beginChange([g.id].concat(B.list.map(m => m.id)));
   for (const m of B.list) if (!m.rides) { const it = STU.items.get(m.id); it.carry = true; it.gl = null; }
   g.carry = true;
-  g.holder.position.copy(B.P); g.holder.quaternion.identity(); g.holder.scale.set(1, 1, 1);
+  g.holder.position.copy(B.P); g.holder.quaternion.identity(); g.holder.scale.set(1, 1, 1); wkTouch(g.holder);
   return B;
 }
 function groupRelease(g, B) {
@@ -165,6 +166,7 @@ function groupRelease(g, B) {
     if (!it || m.rides || it.kind !== m.kind) continue;
     it.carry = false;
     if (it.kind !== 's' || !it.rec.on) { poseOf(it); it.holder.position.copy(_pp); it.holder.quaternion.copy(_pq); it.holder.scale.copy(_ps); }
+    wkTouch(it.holder);
   }
 }
 
@@ -310,7 +312,7 @@ function groupsStep(editing) {
     if (!sel && !g.carry) { L.deco.visible = false; continue; }
     // (its pivot and box where its members are placed: they move on while it is selected, and their ghosts show there)
     const ms = g.carry ? [] : groupMeasured(g);
-    if (!g.carry) { atPlaced(ms, () => groupPivot(g, g.holder.position)); g.holder.quaternion.identity(); g.holder.scale.set(1, 1, 1); }
+    if (!g.carry) { atPlaced(ms, () => groupPivot(g, g.holder.position)); g.holder.quaternion.identity(); g.holder.scale.set(1, 1, 1); wkChk(g.holder); }
     if (!sel) { L.deco.visible = false; continue; }
     const b = atPlaced(ms, () => groupBox(g, _gsb));
     L.deco.visible = sel && !b.isEmpty();

@@ -234,7 +234,7 @@ function behWant(it, b, B, h, M0) {
   }
   return { tx, tz, d: 0 };
 }
-const behReset = B => { B.tx = B.tz = B.d = B.ty = 0; B.p = null; B.src = ''; B.on = false; };
+const behReset = B => { B.tx = B.tz = B.d = B.ty = 0; B.p = null; B.src = ''; B.on = false; B.ok = false; };
 // (driving here stopped: its last sample says so, so the others go home, or to whoever drives it next, at once)
 function behStop(id, B) { if (!B.drive) return; B.drive = false; BEH.ends.add(id); }
 
@@ -319,6 +319,19 @@ function behOne(it, hs, me, T, pn, dt) {
 // motion (drawnPose keeps it.pre), a little behind (at most speed m/s); home when that one is not here. Facing 'them'
 // (v128): at that place, turned about the vertical through its middle so its front looks at that one's middle
 function behItem(it, b, B, dt) {
+  // (v246: at rest where it follows (B.ok), nothing worked out while its placed pose, what it follows (its placed pose,
+  // and drawn pose while that is drawn by the pipeline) and its behaviour stand as they were: steps)
+  const T0 = STU.items.get(b.target), s1 = heldSame(it.holder, B.hK || (B.hK = hk())), s2 = !T0 || heldSame(T0.holder, B.tK || (B.tK = hk()));
+  const pre = T0 && T0.pre && !T0.holder.matrixAutoUpdate ? T0.pre.elements : null, P = B.pK || (B.pK = new Float64Array(17));
+  let s3 = !!pre === (P[16] === 1);
+  if (pre) for (let i = 0; i < 16; i++) if (P[i] !== pre[i]) { s3 = false; P[i] = pre[i]; }
+  P[16] = pre ? 1 : 0;
+  if (DEV.steps && B.ok && s1 && s2 && s3 && B.bK === b && B.tI === T0) { pC('behaviours: items at rest'); return; }
+  B.bK = b; B.tI = T0;
+  behItem2(it, b, B, dt);
+  B.ok = !!B.p && B.p.equals(_beP) && B.q.equals(_beQ2) && B.s.equals(_beS);
+}
+function behItem2(it, b, B, dt) {
   const H = it.holder, S = _bem.compose(H.position, H.quaternion, H.scale), T = STU.items.get(b.target);
   let want = S;
   if (T && T !== it && MOTION_ITEMS.includes(T.kind)) {

@@ -228,6 +228,13 @@ let out = read('engine/e1_head.js').replace('//@@KIT@@\n', () => kit).replace('/
 for (const f of ENGINE) out += f === 'ik' ? fs.readFileSync(path.join(root, 'ik.js'), 'utf8') : read(`engine/${f}.js`);
 const files = { 'studio.js': [out, strip(out)] };
 for (const name of Object.keys(PARTS)) files[`studio-${name}.js`] = [partRaw[name], partOut[name]];
+// (v246) the build's id, stamped into stories/studio.js (STUDIO_BUILD, e10_app.js: STUDIO.build): the hash of the built
+// files as they are with the stamp's placeholder, so the same sources give the same id; tools/release.mjs names it in
+// version.json (stories.studio.build) and the headset bench compares the studio running with it (bench.js, bench.mjs)
+const BUILD_AT = "'@@STUDIO_BUILD@@'";
+if (files['studio.js'].some(t => t.split(BUILD_AT).length !== 2)) throw new Error('engine/e10_app.js must hold the build stamp ' + BUILD_AT + ' exactly once');
+const buildId = crypto.createHash('sha256').update(Object.values(files).map(x => x[1]).join('\0')).digest('hex').slice(0, 16);
+files['studio.js'] = files['studio.js'].map(t => t.replace(BUILD_AT, `'${buildId}'`));
 for (const [f, [raw, t]] of Object.entries(files)) {   // (each built file parses, as its source did, and is stripped for good)
   for (const [say, s] of [['with its comments', raw], ['without', t]]) { try { new vm.Script(s, { filename: f }); } catch (e) { throw new Error(`stories/${f} ${say} does not parse: ${e.message}`); } }
   if (strip(t) !== t) throw new Error(`stories/${f}: stripping it again changes it (the comment strip misread something)`);

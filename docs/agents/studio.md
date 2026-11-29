@@ -55,33 +55,33 @@
   - 1417: The ghost, Pause and placing what moves (5.4 KB)
   - 1466: A model's timeline (4.0 KB)
   - 1504: As it moves: clip by distance (3.8 KB)
-- 1536: Editing, performance and saving (42.1 KB)
+- 1536: Editing, performance and saving (49.9 KB)
   - 1538: Nothing see-through while editing (3.1 KB)
   - 1568: Performance (4.6 KB)
   - 1610: Editing without the cost (2.7 KB)
-  - 1636: Frame time while editing (v242) (19.6 KB)
-  - 1822: Editing (5.7 KB)
-  - 1876: The panes (5.3 KB)
-  - 1925: Saving (1.1 KB)
-- 1938: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 1940: Example scenes (4.2 KB)
-  - 1978: Placement in a headset (3.0 KB)
-  - 2007: Shared rooms (0.7 KB)
-  - 2017: Trackers (0.5 KB)
-  - 2025: The Bliss XP room (example scene) (3.8 KB)
-  - 2058: The studio tour (example scene) (2.2 KB)
-  - 2081: Game screens (0.9 KB)
-  - 2092: The tracker guide (example scene) (2.9 KB)
-  - 2119: Untested on a headset (2.2 KB)
-- 2141: Live sound (v162) (0.9 KB)
-- 2152: Props on trackers and a character worn with them (6.5 KB)
-  - 2154: The trackers here (0.5 KB)
-  - 2161: Props (0.9 KB)
-  - 2172: A character worn with trackers (3.0 KB)
-  - 2201: Takes (0.6 KB)
-  - 2210: Mirror the visitor (1.5 KB)
-- 2227: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2283: From CLAUDE.md (1.9 KB)
+  - 1636: Frame time while editing (v242) (27.4 KB)
+  - 1893: Editing (5.7 KB)
+  - 1947: The panes (5.3 KB)
+  - 1996: Saving (1.1 KB)
+- 2009: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2011: Example scenes (4.2 KB)
+  - 2049: Placement in a headset (3.0 KB)
+  - 2078: Shared rooms (0.7 KB)
+  - 2088: Trackers (0.5 KB)
+  - 2096: The Bliss XP room (example scene) (3.8 KB)
+  - 2129: The studio tour (example scene) (2.2 KB)
+  - 2152: Game screens (0.9 KB)
+  - 2163: The tracker guide (example scene) (2.9 KB)
+  - 2190: Untested on a headset (2.2 KB)
+- 2212: Live sound (v162) (0.9 KB)
+- 2223: Props on trackers and a character worn with them (6.5 KB)
+  - 2225: The trackers here (0.5 KB)
+  - 2232: Props (0.9 KB)
+  - 2243: A character worn with trackers (3.0 KB)
+  - 2272: Takes (0.6 KB)
+  - 2281: Mirror the visitor (1.5 KB)
+- 2298: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2354: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1818,6 +1818,77 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
 - **Left after v245**: the looks' gathering still walks the shown editing looks each frame (about 700 nodes editing
   bliss-xp: only a walk, nothing sent when nothing changed); the trigger cubes' frame; the looks and fades loop's per-item
   work; the editing looks in `GL.edit` (tags, cubes' names and corners: some 400 nodes) are walked each walk while shown.
+- **v245 on the Quest** (edit idle, bliss-xp; the browser allows about 3 ms of script a frame at 120 Hz): script 4.4 to
+  4.8 ms, frame 9.1 to 9.45 ms (v244 4.8 to 5.1, 9.4 to 9.8); viewing 3.1 ms, 8.4 to 8.5 ms, 8 to 15 missed of 720;
+  `nothing: true` 2.97 ms editing, viewing 8.33 ms and none missed. Its edit idle profile (4.82 ms): render 1.49, the
+  frame's scene walk 0.49, looks batched 0.47, the looks and fades loop 0.465, three.js's matrix walk 0.46, poses 0.21,
+  behaviours 0.19, sounds 0.18, cubes 0.16, ghosts 0.13, clips 0.12, rays 0.09; 1,356 nodes walked a frame (32 moving),
+  696 looks nodes gathered, a tag send and two line sends every frame.
+- **What v246 changed** (round five; each behind its own switch, off as v245; untested on the Quest until the bench runs):
+  - **Roots** (`walkRoots`, `ROOT`, `wkTouch`, `wkChk`, `e2_scene.js`; switch `roots: false`): the items' holder and the
+    editing looks' (`GL.edit`) are walked only where something moved. A walk enters only the roots (their children: an
+    item's holder, its grey box, a look) a mover touched: a carry (`carryItem`, `stretchCube`, `stretchCut`), the page's
+    arrows and drag, a record placed (`applyRec`: Undo, a record from the room), its glide, the pose pipeline (`poseStep`,
+    `poseRest`, `poseCut`, `atPlaced`: motions, paths, behaviours, trackers), a model whose inside changes (`__sn` below 3:
+    a clip, skinned animation, the puppet, the mirror, a model built or shown), groups (`groupMove`, `groupHold`,
+    `groupRelease`), a recording's floor, the puppet's lining up, a ghost placed, a sound on what it follows, a tag or a
+    look placed where its numbers changed (`wkChk`, the tags' `set()`), a look whose state changed (`lookSt`); a node
+    added to either holder; one composed outside a walk (`inScene`). Each item's holder is checked once a frame in the
+    looks and fades loop (`wkChk`: ten numbers, no walk under it). A root touched while hidden waits (`ROOT.hid`) until
+    shown. A few roots in turn are walked as ever each frame (the sweep, 4 a holder): one found moved is a mover's lost
+    touch, placed then and counted (`ROOT.miss`, with its name and frame): it must stay 0, and `STUDIO.bench.stale()`
+    says it. A move of the rig, the scene's frame or a holder still forces everything under it. Headless counts editing
+    bliss-xp: nodes walked 1,359 to about 185 a frame (three walks), viewing 545 to 165; roots walked about 26 a frame.
+    Each world matrix made carries a stamp (`__wn`, `WK.n`) that the looks read.
+  - **The editing looks kept** (`HK` in `sets/looks.js`, `lookKey` in `e6_items.js`; switches `keep: false`, `hide: false`):
+    the looks in the two holders are gathered again only in a frame where what decides what is shown changed: the
+    records' revision, the selection, the pointer and its corner, editing, a model's shown parts (`FEAT.vis`), a look's own
+    state (`lookSt`: each `look()` now sets nothing while its state, a number, stands), the holders' roots shown or hidden
+    and their number (a checksum); every 60th frame they are gathered anyway and a difference counted (`looks: kept lists
+    found changed`, must stay 0). A tag, line or instance whose world matrix was not made since the last fill (its stamp),
+    whose colour and points stand, is not compared again; with none changed the lines and the instances are left as they
+    are (`looks: lines kept`, `looks: instances kept`), the tags too while the eye moved under 2 mm (`looks: tags kept`;
+    their turn to the eye is the vertex shader's, as since v136: a head move sends nothing but a new order). Gathered
+    editing bliss-xp: 696 nodes a frame to about 36.
+  - **Out of the render's walk** (`HK.hide`, `unhide`): each root with nothing drawn on its own (only looks drawn
+    together and unseen boxes: a speaker, a cube's box, a tag) is hidden from three.js for its render call, from the
+    end of `fill` (the scene's `onBeforeRender`, after the matrix walk) to the scene's `onAfterRender` (and `renderSplit`'s
+    `finally`); `GL.edit` whole when none of it draws on its own. Its project walk visited each of those nodes, its
+    layer test, to draw nothing. 128 roots editing bliss-xp, 35 viewing; the headless render's share fell by about a
+    third (not a number for the headset).
+  - **The tag and line sends found**: the "tag send every frame" was `tch = n !== g.instanceCount` with `n` still 0, so
+    every tag was sent whenever there were any; now all only when their number changed, else the stretch that changed
+    (the ten tags of bliss-xp's moving models, clouds and cursors, follow them: `looks: tags sent`). The "line sends"
+    were the sounds' links (`link.userData.set`) compared 64-bit with their 32-bit buffer, so every link shown was sent
+    every frame (eight); compared as the buffer holds them now: none sent while still.
+  - **Per-item steps** (`heldSame`, `e6_items.js`; switch `steps: false`): a model's tag placed again (`itemTopInto`)
+    only when its holder or model changed or it was hidden; a cube's name and corners likewise; a sound on what it
+    follows worked out again only when that, its record or its glide changed (`steps: sounds kept`), its line's end
+    kept; the emitters' places from the items' frame (no `getWorldPosition`, a walk from the scene's root, each frame)
+    and told to the audio graph only as they move; a behaviour following an item at rest where it follows while its
+    pose, its target's placed and drawn poses and its behaviour stand (`behaviours: items at rest`); a ghost's distance
+    (`ghostFar`) only when its drawn pose changed (`it.mXv`), no array made per item; the trigger cubes test the head only
+    when it moved 3 mm since a cube's last test or the cube changed (`cubes: heads tested`), and what is shown (and heard)
+    is worked out again only when what shows and hides changed (`trgSame`: the cubes', sequences' and presses' maps,
+    the records, away, the session's kind; `cubes: shown worked out`). The fades themselves (`approach`) still run for
+    each item: numbers only.
+  - **The render** (round four's list): the plain part was the walk above; materials, `sortObjects`, light uniforms and
+    frustum culling of the models' own meshes are as they were (the batched looks were already one draw a kind,
+    `frustumCulled` false); merging the models' meshes is left.
+  - **The stale check** (`STUDIO.bench.stale()`) adds `roots` (`{ on, pending, hidden, missed, which }`) and `kept.looks`
+    (`{ lists, tags, lines, instances, hidden, wrong }`: the holders gathered afresh against the kept lists, every tag's,
+    line's and instance's place in its buffer against its node, roots left hidden after a render). Zero and true in a
+    headless run after select, a written move, Undo, six frames carried, a glide from the room, a motion, the head moved,
+    a cube walked into and out of, and with all four switches off; the bench's test runs it under each switch.
+  - **Small fixes**: `devRead` asks the gate every frame while switches stand, so they stop at once as developer mode or
+    the bench ends; the pick memo (`PK`) is cleared when the records change (an item deleted among them).
+  - While a hand carries something in a headset the panes keep the items' revision from when it took hold (`paneRev`,
+    v242): every item's change is held back from the panes then, not only the carried one's; they catch up at the release.
+- **The window.__studioDev A/B for the headset (v246)**: `{ roots: false }`, `{ keep: false, hide: false }`, `{ hide:
+  false }`, `{ steps: false }`, and all four together (v245 as it was), each against none.
+- **Left after v246**: the ten moving tags send the stretch between them (133 of 138 tags' numbers, a few KB) when any
+  moves; the looks and fades loop still visits every item (a fade, the holder check, the kind's own step); the render's
+  draws per object (models' meshes, two eyes each) and merging static models.
 
 ### Editing
 

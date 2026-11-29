@@ -177,6 +177,7 @@ const APP = {
 let lastNow = 0;
 function frame(now, xrFrame) {
   const pf0 = profFrame();   // (the profile, when on: e2_scene.js)
+  ROOT.f++;   // (v246: the roots' sweep, once a frame: e2_scene.js)
   let q = pf0;
   const dt = lastNow ? Math.min(0.1, Math.max(0, (now - lastNow) / 1000)) : 0;
   lastNow = now;
@@ -263,14 +264,14 @@ function frame(now, xrFrame) {
 // and a headset's eyes are made inside as ever); the looks' gathering timed inside it apart (LOOKS.fill). The switch
 // split: false renders as three.js does, all of it under the second name
 function renderSplit(q) {
-  if (!PRF.on) { GL.renderer.render(GL.scene, GL.camera); return 0; }
+  if (!PRF.on) { try { GL.renderer.render(GL.scene, GL.camera); } finally { LOOKS.unhide(); } return 0; }   // (v246: the looks' roots hidden for the render shown again even if it threw: sets/looks.js)
   if (q === undefined) q = pT();
   if (DEV.split && GL.scene.autoUpdate) {
     GL.scene.updateMatrixWorld();
     q = pA('render: three.js matrix walk', q);
     GL.scene.autoUpdate = false;
-    try { GL.renderer.render(GL.scene, GL.camera); } finally { GL.scene.autoUpdate = true; }
-  } else GL.renderer.render(GL.scene, GL.camera);
+    try { GL.renderer.render(GL.scene, GL.camera); } finally { GL.scene.autoUpdate = true; LOOKS.unhide(); }
+  } else try { GL.renderer.render(GL.scene, GL.camera); } finally { LOOKS.unhide(); }
   q = pA('render (three.js: project, sort, draw)', q);
   pMove('render (three.js: project, sort, draw)', 'render: looks batched (fill)', PRF.fill); PRF.fill = 0;
   return q;
@@ -398,10 +399,14 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);   // (dispose clears it: a story picked meanwhile keeps its loading screen)
 }
+// (v246) this file's build: an id tools/studio/build.mjs stamps here (the hash of the built files), which tools/release.mjs
+// names in version.json (stories.studio.build): the headset bench opens the studio only when the one running is the site's
+const STUDIO_BUILD = '@@STUDIO_BUILD@@';
 // for tests and the browser console (HOST.cur.peek('STUDIO.state()')): where things stand, the items, what is shown for
 // a pretend head, the last download
 const STUDIO = {
   download: '',
+  build: STUDIO_BUILD,
   // the headset bench (bench.js, v241; tools/bench/SPEC.md 19): what its pretend hand needs to point, press and grip as a
   // person does (in three.js's space, which the scene's root and the controllers stand in), read between its measured
   // stretches; edit, sel and undo only to put back what a job left (its own presses go through the panel and the ray)
