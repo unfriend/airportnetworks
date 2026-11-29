@@ -7,15 +7,20 @@ Object.assign(XR, { pf: -1, pt: -1, pick: 'from' });   // a route's two ends in 
 function xrTip(S) {
   let i = -1;
   if (APP.mode === 'explore') for (const c of XR.ctrls) if (c.hover && c.hover.kind === 'globe' && c.hover.i >= 0) { i = c.hover.i; break; }
-  if (i !== XR.tipI) {
+  const now = performance.now();
+  // (v236) new words at most every 100 ms (XR.tipT): a fast sweep changed them about 45 times a second, each a redraw and
+  // upload of the tip's canvas and a missed frame; held, the tip keeps its last words (a hidden one stays hidden) and
+  // takes the pointer's once the time is up
+  if (i !== XR.tipI && (i < 0 || now - XR.tipT >= 100)) {
     XR.tipI = i;
+    if (i >= 0) XR.tipT = now;
     // (v235) one tip kept and drawn again in place (the shared xrTip, tools/engine/e5_xr.js); nothing pointed at hides it
     const p = i >= 0 ? INT().core[i] : null, at = p ? () => INT().anchors.protein(p.sym) : null, txt = p ? [p.sym, p.role || p.name, 'tip'] : null;
     if (!p) { if (XR.tip) hideLabelXR(XR.tip); }
     else if (!XR.tip) XR.tip = { set: 'int', at, txt, fn: true };
     else { XR.tip.at = at; XR.tip.txt = txt; labelRedraw(XR.tip); }
   }
-  if (i >= 0 && XR.tip) placeLabelXR(XR.tip, 1, S);
+  if (XR.tipI >= 0 && XR.tip) placeLabelXR(XR.tip, 1, S);
 }
 
 // --------------------------------------------------- picking a protein --

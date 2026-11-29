@@ -90,7 +90,7 @@ function frame(now, xrFrame) {
   updateSets(S, tSet, dt, APP.mode === 'story');
   arrPlace();   // (an arrangement's places, on top of what the story does with its sets)
   updateLive();
-  if (xr) xrUpdate(S);
+  if (xr) { xrUpdate(S); livePatch(); }   // (the panel's live numbers, once a second at most)
   GL.renderer.render(GL.scene, GL.camera);
   if (!xr) {
     GL.world.updateMatrixWorld(true);

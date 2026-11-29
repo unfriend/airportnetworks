@@ -3218,7 +3218,7 @@ const XR = {
   head: new THREE.Vector3(), headQ: new THREE.Quaternion(), globeOff: new THREE.Vector3(), size: 1, globeBase: new THREE.Vector3(), camLocal: new THREE.Vector3(0, 0, 5),
   rot: new THREE.Quaternion(), free: false, lm: 'face', signL: new THREE.Quaternion(), signH: new THREE.Vector3(),
   baseR: 0.36, R: 0.36, viewH: 1600, hitR: 1, target: new THREE.Vector3(),
-  ctrls: [], panels: [], main: null, foot: null, tip: null, tipI: -1, elInfo: null,
+  ctrls: [], panels: [], main: null, foot: null, tip: null, tipI: -1, tipT: 0, elInfo: null,
   kbd: { open: false, q: '' },
 };
 const _xd = new THREE.Vector3(), _xp = new THREE.Vector3(), _xq = new THREE.Quaternion();
@@ -4101,6 +4101,9 @@ function xrSetup() {
   const mw = 0.62, px = -0.56, py = 0.04, pz = -0.86, yaw = Math.atan2(-px, -pz);
   XR.main = makePanel(1024, 1200, mw, drawMain, sigMain);
   XR.foot = makePanel(1024, 176, mw, drawFoot, sigFoot);
+  // (v236) what changes each second in a story (sigFoot after \u0001: the clock, the track, its knob, the chapter's name) is
+  // in this band, so the second's tick sends only it (panelSend), not the whole footer
+  XR.foot.tick = [316, 30, 708, 104];
   XR.panelGroup = new THREE.Group();
   XR.panelHome = { p: new THREE.Vector3(px, py, pz), yaw };
   XR.panelGroup.position.copy(XR.panelHome.p); XR.panelGroup.rotation.y = yaw;
@@ -4256,14 +4259,19 @@ function panelTick(P, now, force) {
   if (s === P.last) { P.t = now; return; }   // (v236: the throttle counts from this look too, or an unchanged panel built its signature every frame)
   if (P.cap && !P.nd && !force && XR.landN >= 2) return;
   P.t = now;
-  const R = P.last && base === P.base && P.fb ? panelFade(P) : null;
+  const R = P.last && base === P.base ? (P.fb ? panelFade(P) : P.tick ? [P.tick] : null) : null, clip = R && P.fb;   // (P.tick: the foot's clock, v236)
   P.last = s; P.base = base; P.fb = null;
   const ctx = P.ctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // (v236) a fade alone is painted only inside its bands too (clipped; the drawing calls all run, so P.regions and P.fb
+  // come out whole): painting the whole 1.2 MP card for a fade was most of its cost in a headset. The foot's tick is
+  // painted whole (small; a shape a clip cuts through is smoothed a little differently) and only its band sent
+  if (clip) { ctx.save(); ctx.beginPath(); for (const r of R) ctx.rect(r[0], r[1], r[2], r[3]); ctx.clip(); }
   ctx.clearRect(0, 0, P.w, P.h);
   ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
   P.regions = [];
   panelPaint(ctx, P);
+  if (clip) ctx.restore();
   P.nd = (P.nd || 0) + 1;
   if (P.cap && P.nd === 1) XR.landN++;
   if (!R) P.tex.needsUpdate = true; else if (R.length) panelSend(P, R);
@@ -4275,9 +4283,9 @@ function panelPaint(ctx, P) {
   P.draw(ctx, P);
 }
 // text fades alone (v137; the part of a signature after \u0001, see sigMain): drawStoryPane keeps each element's band of
-// rows and the fades it follows (P.fb). The card is drawn whole into its canvas as ever (so it is exactly what a full
-// redraw makes), but only the rows of the elements whose fade moved are sent to the texture (panelSend, texSubImage2D
-// and the mipmaps), not the whole card (1.2 MP for every step of every line's fade). Null: send it whole (most of it moved)
+// rows and the fades it follows (P.fb). Only the rows of the elements whose fade moved are painted again (clipped to
+// them: what a full redraw makes there, but for a few edge pixels of a shape the clip cuts through; v236) and sent to the texture (panelSend, texSubImage2D and
+// the mipmaps), not the whole card (1.2 MP for every step of every line's fade). Null: paint and send it whole (most of it moved)
 const FADE = { pad: 8, most: 0.85 };
 let FADECV = null;
 function panelFade(P) {
@@ -4286,7 +4294,8 @@ function panelFade(P) {
     let moved = false;
     for (const d of b.d) if (storyOpacity(d.el) !== d.q) moved = true;
     if (!moved) continue;
-    const y0 = Math.max(0, Math.floor(b.y0 - FADE.pad)), y1 = Math.min(P.h, Math.ceil(b.y1 + FADE.pad)), last = R[R.length - 1];
+    // (v236: clear of the card's rounded corners, 26 rows, whose edge a clipped paint smooths a little differently)
+    const y0 = Math.max(26, Math.floor(b.y0 - FADE.pad)), y1 = Math.min(P.h - 26, Math.ceil(b.y1 + FADE.pad)), last = R[R.length - 1];
     if (y1 <= y0) continue;
     if (last && y0 <= last[1] + last[3]) last[3] = Math.max(last[3], y1 - last[1]); else R.push([0, y0, P.w, y1 - y0]);
   }
@@ -4339,10 +4348,51 @@ function sigMain() {
   }
   return s;
 }
-const sigMainS = () => updateLive() + (canCapture() ? roomLine() : '');   // (the live gang, and the room line)
+// (v236) the gang's live numbers (the story's data-live, explore's liveLine) are not in the signatures: each change
+// painted and uploaded the whole card (1.2 MP, 1 to 3 times a second, a missed frame each in a headset). livePatch
+// paints and sends only their blocks, at most once a second
+const sigMainS = () => (canCapture() ? roomLine() : '');   // (the room line)
 // explore mode in the main panel's signature (sigMain)
 function sigMainX() {
-  return ['x', audioLabel(), xrSig(), X.scene, JSON.stringify(X.ctl[X.scene] || {}), liveLine(), roomLine(), canCapture()].join('|');
+  return ['x', audioLabel(), xrSig(), X.scene, JSON.stringify(X.ctl[X.scene] || {}), roomLine(), canCapture()].join('|');
+}
+// the live numbers as the panel shows them (updateLive keeps the story's elements' each frame)
+const liveSig = () => (APP.mode === 'story' ? liveEls.map(L => L.v).join(';') : liveLine());
+// a live block's rows, as a full paint of the card (or livePatch's own) drew them: P.lb, from the paint counted by P.lbN
+function liveBlock(P, y0, y1) {
+  if (P.lbN !== (P.nd || 0)) { P.lbN = P.nd || 0; P.lb = []; P.lv = liveSig(); }
+  P.lb.push([y0, y1]);
+}
+// the blocks painted again over the card's own background, clipped to them (every drawing call runs, so they are what
+// a full paint makes there, but for a few edge pixels of a shape the clip cuts through), and sent alone (panelSend); a block that now takes another number of rows
+// has the whole card drawn again (the rows under it move). The rest of what the paint finds (P.fb, P.regions) stays the
+// last full paint's, so its fades and buttons go on as panelTick knows them
+const LVP = { t: 0 };
+function livePatch() {
+  const P = XR.main, now = performance.now();
+  if (!P || !P.cx || !P.nd || P.lbN !== P.nd - 1 || !(P.lb && P.lb.length) || now - LVP.t < 1000) return;
+  if (P.want === false && !(!HOST.collab.mirroring || HOST.collab.mirroring())) return;   // (not drawn now: panelTick's own rule)
+  if (liveSig() === P.lv) return;
+  LVP.t = now;
+  const was = P.lb.map(b => b.join()).join('|'), fb = P.fb, rg = P.regions, R = [];
+  for (const [y0, y1] of P.lb) {
+    const a = Math.max(26, Math.floor(y0 - FADE.pad)), b = Math.min(P.h - 26, Math.ceil(y1 + FADE.pad)), last = R[R.length - 1];   // (clear of the rounded corners, whose edge a clipped paint smooths a little differently)
+    if (b <= a) continue;
+    if (last && a <= last[1] + last[3]) last[3] = Math.max(last[3], b - last[1]); else R.push([0, a, P.w, b - a]);
+  }
+  const ctx = P.ctx;
+  P.lbN = -1; P.lb = null;   // (the paint below records the blocks again)
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.beginPath(); for (const r of R) ctx.rect(r[0], r[1], r[2], r[3]); ctx.clip();
+  ctx.clearRect(0, 0, P.w, P.h);
+  ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+  P.regions = [];
+  panelPaint(ctx, P);
+  ctx.restore();
+  P.fb = fb; P.regions = rg; P.lbN = P.nd - 1;
+  if (!P.lb || P.lb.map(b => b.join()).join('|') !== was) { P.last = null; return; }   // (wrapped anew: the whole card, next tick)
+  panelSend(P, R);
 }
 const XR_HERE = 'robots';
 const XR_TITLE = 'Robot gang';
@@ -4484,7 +4534,10 @@ let FADEB = null;
 function drawStoryPane(ctx, P, x, y, W) {
   const it = ST.items.find(i => i.ch === curCh) || ST.items[0];
   P.fb = [];   // (each element's band of rows and the fades it follows: panelFade)
-  for (const el of it.sec.children) { const b = FADEB = { y0: y, y1: y, d: [] }; y = drawStoryEl(ctx, P, el, x, y, W, 1); b.y1 = y; P.fb.push(b); }
+  for (const el of it.sec.children) {
+    const b = FADEB = { y0: y, y1: y, d: [] }; y = drawStoryEl(ctx, P, el, x, y, W, 1); b.y1 = y; P.fb.push(b);
+    if (el.querySelector('[data-live]')) liveBlock(P, b.y0, b.y1);   // (a line with the gang's live numbers: livePatch)
+  }
   FADEB = null;
   ctx.globalAlpha = 1;
   // a virtual room stands in for yours: say so, and offer the headset's room setup (where there is space for it)
@@ -4653,10 +4706,10 @@ function drawExplorePane(ctx, P, x, y, W) {
     vButton(ctx, P, 'dust', x + 296, y, 240, 60, 'Dust again', dustAgain, { px: 24 });
     y += 84;
   }
-  if (y + 30 < bottom) textBlock(ctx, liveLine(), x, y, W, 24, 33, VC.ink, 400, 1);
+  if (y + 30 < bottom) { liveBlock(P, y, y + 33); textBlock(ctx, liveLine(), x, y, W, 24, 33, VC.ink, 400, 1); }   // (livePatch)
 }
 function sigFoot() {
-  return APP.mode === 'story' ? 's' + Math.floor(APP.t) + APP.playing + (curCh ? curCh.key : '') + slideSig() : 'x';
+  return APP.mode === 'story' ? 's' + APP.playing + (curCh ? curCh.key : '') + slideSig() + '\u0001' + Math.floor(APP.t) : 'x';
 }
 function drawFoot(ctx, P) {
   if (APP.mode === 'story') {
@@ -4961,7 +5014,7 @@ function frame(now, xrFrame) {
   updateSets(S, tSet, dt, APP.mode === 'story');
   arrPlace();   // (an arrangement's places, on top of what the story does with its sets)
   updateLive();
-  if (xr) xrUpdate(S);
+  if (xr) { xrUpdate(S); livePatch(); }   // (the panel's live numbers, once a second at most)
   GL.renderer.render(GL.scene, GL.camera);
   if (!xr) {
     GL.world.updateMatrixWorld(true);

@@ -112,7 +112,7 @@ function drawAboutPane(ctx, P, x, y, W, bottom) {
 }
 // ----------------------------------------------------------- footer panel --
 function sigFoot() {
-  return APP.mode === 'story' ? 's' + Math.floor(APP.t) + APP.playing + (curCh ? curCh.key : '') + slideSig() : 'x' + X.turn + X.inside;
+  return APP.mode === 'story' ? 's' + APP.playing + (curCh ? curCh.key : '') + slideSig() + '\u0001' + Math.floor(APP.t) : 'x' + X.turn + X.inside;
 }
 //#use drawFoot
 // explore mode's footer: turn, zoom and the whole scene (leaving Stand inside: the scene's own view)

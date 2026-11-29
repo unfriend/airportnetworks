@@ -1,10 +1,51 @@
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
 //#use sigMain
-const sigMainS = () => updateLive() + (canCapture() ? roomLine() : '');   // (the live gang, and the room line)
+// (v236) the gang's live numbers (the story's data-live, explore's liveLine) are not in the signatures: each change
+// painted and uploaded the whole card (1.2 MP, 1 to 3 times a second, a missed frame each in a headset). livePatch
+// paints and sends only their blocks, at most once a second
+const sigMainS = () => (canCapture() ? roomLine() : '');   // (the room line)
 // explore mode in the main panel's signature (sigMain)
 function sigMainX() {
-  return ['x', audioLabel(), xrSig(), X.scene, JSON.stringify(X.ctl[X.scene] || {}), liveLine(), roomLine(), canCapture()].join('|');
+  return ['x', audioLabel(), xrSig(), X.scene, JSON.stringify(X.ctl[X.scene] || {}), roomLine(), canCapture()].join('|');
+}
+// the live numbers as the panel shows them (updateLive keeps the story's elements' each frame)
+const liveSig = () => (APP.mode === 'story' ? liveEls.map(L => L.v).join(';') : liveLine());
+// a live block's rows, as a full paint of the card (or livePatch's own) drew them: P.lb, from the paint counted by P.lbN
+function liveBlock(P, y0, y1) {
+  if (P.lbN !== (P.nd || 0)) { P.lbN = P.nd || 0; P.lb = []; P.lv = liveSig(); }
+  P.lb.push([y0, y1]);
+}
+// the blocks painted again over the card's own background, clipped to them (every drawing call runs, so they are what
+// a full paint makes there, but for a few edge pixels of a shape the clip cuts through), and sent alone (panelSend); a block that now takes another number of rows
+// has the whole card drawn again (the rows under it move). The rest of what the paint finds (P.fb, P.regions) stays the
+// last full paint's, so its fades and buttons go on as panelTick knows them
+const LVP = { t: 0 };
+function livePatch() {
+  const P = XR.main, now = performance.now();
+  if (!P || !P.cx || !P.nd || P.lbN !== P.nd - 1 || !(P.lb && P.lb.length) || now - LVP.t < 1000) return;
+  if (P.want === false && !(!HOST.collab.mirroring || HOST.collab.mirroring())) return;   // (not drawn now: panelTick's own rule)
+  if (liveSig() === P.lv) return;
+  LVP.t = now;
+  const was = P.lb.map(b => b.join()).join('|'), fb = P.fb, rg = P.regions, R = [];
+  for (const [y0, y1] of P.lb) {
+    const a = Math.max(26, Math.floor(y0 - FADE.pad)), b = Math.min(P.h - 26, Math.ceil(y1 + FADE.pad)), last = R[R.length - 1];   // (clear of the rounded corners, whose edge a clipped paint smooths a little differently)
+    if (b <= a) continue;
+    if (last && a <= last[1] + last[3]) last[3] = Math.max(last[3], b - last[1]); else R.push([0, a, P.w, b - a]);
+  }
+  const ctx = P.ctx;
+  P.lbN = -1; P.lb = null;   // (the paint below records the blocks again)
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.beginPath(); for (const r of R) ctx.rect(r[0], r[1], r[2], r[3]); ctx.clip();
+  ctx.clearRect(0, 0, P.w, P.h);
+  ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+  P.regions = [];
+  panelPaint(ctx, P);
+  ctx.restore();
+  P.fb = fb; P.regions = rg; P.lbN = P.nd - 1;
+  if (!P.lb || P.lb.map(b => b.join()).join('|') !== was) { P.last = null; return; }   // (wrapped anew: the whole card, next tick)
+  panelSend(P, R);
 }
 const XR_HERE = 'robots';
 const XR_TITLE = 'Robot gang';
@@ -19,7 +60,10 @@ const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons, or poin
 function drawStoryPane(ctx, P, x, y, W) {
   const it = ST.items.find(i => i.ch === curCh) || ST.items[0];
   P.fb = [];   // (each element's band of rows and the fades it follows: panelFade)
-  for (const el of it.sec.children) { const b = FADEB = { y0: y, y1: y, d: [] }; y = drawStoryEl(ctx, P, el, x, y, W, 1); b.y1 = y; P.fb.push(b); }
+  for (const el of it.sec.children) {
+    const b = FADEB = { y0: y, y1: y, d: [] }; y = drawStoryEl(ctx, P, el, x, y, W, 1); b.y1 = y; P.fb.push(b);
+    if (el.querySelector('[data-live]')) liveBlock(P, b.y0, b.y1);   // (a line with the gang's live numbers: livePatch)
+  }
   FADEB = null;
   ctx.globalAlpha = 1;
   // a virtual room stands in for yours: say so, and offer the headset's room setup (where there is space for it)
@@ -63,7 +107,7 @@ function drawExplorePane(ctx, P, x, y, W) {
     vButton(ctx, P, 'dust', x + 296, y, 240, 60, 'Dust again', dustAgain, { px: 24 });
     y += 84;
   }
-  if (y + 30 < bottom) textBlock(ctx, liveLine(), x, y, W, 24, 33, VC.ink, 400, 1);
+  if (y + 30 < bottom) { liveBlock(P, y, y + 33); textBlock(ctx, liveLine(), x, y, W, 24, 33, VC.ink, 400, 1); }   // (livePatch)
 }
 //#use sigFoot~2
 //#use drawFoot

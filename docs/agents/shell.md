@@ -19,33 +19,33 @@
 - 656: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
 - 711: Moving with the sticks (5.3 KB)
 - 761: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 808: My body, and what labels, cards, free moving and subtitles do in each mode (5.8 KB)
-- 887: Focus mode (3.4 KB)
-- 919: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 978: Panels per story (1.4 KB)
-- 999: Developer mode (`HOST.dev`) (4.5 KB)
-- 1042: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1123: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1168: The two sound switches and the narration switch (4.4 KB)
-- 1221: What plays when, and the background (2.3 KB)
-- 1254: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1287: Sounds inside the stories (phase 2) (4.5 KB)
-- 1329: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.0 KB)
-- 1377: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 1440: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 1471: The developer notebook (`HOST.notes`, `notes.js`) (6.6 KB)
-  - 1503: Run logs (*Record a run*) (1.4 KB)
-  - 1519: Reading notes in a headset (v148) (2.4 KB)
-- 1545: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 1675: The headset bench (`HOST.bench`, `bench.js`, v232) (13.9 KB)
-- 1805: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 1849: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 1914: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 1958: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2045: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2111: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
-- 2209: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2301: From CLAUDE.md (6.1 KB)
+- 808: My body, and what labels, cards, free moving and subtitles do in each mode (6.3 KB)
+- 894: Focus mode (3.4 KB)
+- 926: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 985: Panels per story (1.4 KB)
+- 1006: Developer mode (`HOST.dev`) (4.5 KB)
+- 1049: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1130: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1175: The two sound switches and the narration switch (4.4 KB)
+- 1228: What plays when, and the background (2.3 KB)
+- 1261: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1294: Sounds inside the stories (phase 2) (4.5 KB)
+- 1336: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.0 KB)
+- 1384: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 1447: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 1478: The developer notebook (`HOST.notes`, `notes.js`) (6.6 KB)
+  - 1510: Run logs (*Record a run*) (1.4 KB)
+  - 1526: Reading notes in a headset (v148) (2.4 KB)
+- 1552: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 1682: The headset bench (`HOST.bench`, `bench.js`, v232) (13.9 KB)
+- 1812: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 1856: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 1921: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 1965: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2052: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2118: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
+- 2216: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2308: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -823,6 +823,13 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
   pointer's tip (`XR.tip`) is always a sprite. Since v235 one tip is kept
   for the session (`fn: true`, room to spare) and its words drawn again in
   place (`labelRedraw`) when the pick changes; nothing pointed at hides it.
+  Since v236 its words change at most every 100 ms (`XR.tipT`; `xrTip` in
+  `tools/engine/e5_xr.js`, cdk5's, lbi's and nmd's own, and by hand in
+  airports, proteins and spatial): a fast sweep changed them about 45 times
+  a second, each a redraw and upload of its canvas and a missed frame on
+  the Quest 3. Held, the tip keeps its last words (and follows the pointer
+  where it is placed by the ray's point), a hidden one stays hidden, and
+  the pointer's own name shows within 0.1 s of stopping.
   Every label's canvas is drawn on the CPU (`willReadFrequently`, in
   `labelTex`): a GPU canvas's upload stalled a Quest's GPU a frame each time.
 - Cards (`XR.cm`): in 3D, the two story panels (`XR.main`, the text and

@@ -15,7 +15,7 @@ const XR = {
   head: new THREE.Vector3(), headQ: new THREE.Quaternion(), globeOff: new THREE.Vector3(), size: 1, globeBase: new THREE.Vector3(), camLocal: new THREE.Vector3(0, 0, 5),
   rot: new THREE.Quaternion(), free: false, lm: 'face', signL: new THREE.Quaternion(), signH: new THREE.Vector3(),
   baseR: 0.36, R: 0.36, viewH: 1600, hitR: 1, target: new THREE.Vector3(),
-  ctrls: [], panels: [], main: null, foot: null, tip: null, tipI: -1, elInfo: null,
+  ctrls: [], panels: [], main: null, foot: null, tip: null, tipI: -1, tipT: 0, elInfo: null,
   kbd: { open: false, q: '' },
 };
 //#part _xd
@@ -850,6 +850,9 @@ function xrSetup() {
   const mw = 0.62, px = -0.56, py = 0.04, pz = -0.86, yaw = Math.atan2(-px, -pz);
   XR.main = makePanel(1024, 1200, mw, drawMain, sigMain);
   XR.foot = makePanel(1024, 176, mw, drawFoot, sigFoot);
+  // (v236) what changes each second in a story (sigFoot after \u0001: the clock, the track, its knob, the chapter's name) is
+  // in this band, so the second's tick sends only it (panelSend), not the whole footer
+  XR.foot.tick = [316, 30, 708, 104];
   XR.panelGroup = new THREE.Group();
   XR.panelHome = { p: new THREE.Vector3(px, py, pz), yaw };
   XR.panelGroup.position.copy(XR.panelHome.p); XR.panelGroup.rotation.y = yaw;
@@ -880,14 +883,18 @@ function xrSetup() {
 function xrTip(S) {
   let h = null;
   if (APP.mode === 'explore') for (const c of XR.ctrls) if (c.hover && c.hover.kind === 'globe' && c.hover.pk) { h = c.hover; break; }
-  const id = h ? JSON.stringify(h.pk) + X.scene : '';
-  if (id !== XR.tipI) {
+  const id = h ? JSON.stringify(h.pk) + X.scene : '', now = performance.now();
+  // (v236) new words at most every 100 ms (XR.tipT): a fast sweep changed them about 45 times a second, each a redraw and
+  // upload of the tip's canvas and a missed frame; held, the tip keeps its last words (a hidden one stays hidden) and
+  // takes the pointer's once the time is up
+  if (id !== XR.tipI && (!h || now - XR.tipT >= 100)) {
     XR.tipI = id;
+    if (h) XR.tipT = now;
     if (!h) { if (XR.tip) hideLabelXR(XR.tip); }
     else if (!XR.tip) XR.tip = { set: X.scene, at: [0, 0, 0], txt: [...pickText(h.pk), 'tip'], fn: true };
     else { XR.tip.set = X.scene; XR.tip.txt = [...pickText(h.pk), 'tip']; labelRedraw(XR.tip); }
   }
-  if (h && XR.tip) { GL.sets[XR.tip.set].group.worldToLocal(_xp.copy(h.point)); XR.tip.at = [_xp.x, _xp.y, _xp.z]; placeLabelXR(XR.tip, 1, S); }
+  if (h && XR.tip && XR.tipI) { GL.sets[XR.tip.set].group.worldToLocal(_xp.copy(h.point)); XR.tip.at = [_xp.x, _xp.y, _xp.z]; placeLabelXR(XR.tip, 1, S); }
 }
 
 //#part _prc

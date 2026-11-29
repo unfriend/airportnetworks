@@ -71,24 +71,24 @@
   - 2276: The relay's password (2.8 KB)
   - 2306: The studio's scenes on the relay (4.7 KB)
   - 2353: The studio's scenes in R2 (5.1 KB)
-- 2404: How a story hooks into the room (13.4 KB)
+- 2404: How a story hooks into the room (13.7 KB)
   - 2416: The hooks every story keeps (6.2 KB)
   - 2485: The pointer, grab, begin and update lines (2.3 KB)
-  - 2517: The lines that changed in v145, and the idle frame (4.4 KB)
-- 2564: What stories share (14.4 KB)
-  - 2569: What each story shares (9.9 KB)
-  - 2596: The cell story's shared networks (1.7 KB)
-  - 2614: Rules that matter most (1.5 KB)
-  - 2640: Testing and what is not confirmed on headsets (1.3 KB)
-- 2655: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 2692: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 2708: The wire and who hears whom (3.3 KB)
-  - 2742: Sending, hearing and voices (4.0 KB)
-  - 2783: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 2839: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 2847: The bridge and the relay (v126) (3.6 KB)
-  - 2882: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 2956: From CLAUDE.md (2.0 KB)
+  - 2517: The lines that changed in v145, and the idle frame (4.6 KB)
+- 2566: What stories share (14.4 KB)
+  - 2571: What each story shares (9.9 KB)
+  - 2598: The cell story's shared networks (1.7 KB)
+  - 2616: Rules that matter most (1.5 KB)
+  - 2642: Testing and what is not confirmed on headsets (1.3 KB)
+- 2657: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 2694: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 2710: The wire and who hears whom (3.3 KB)
+  - 2744: Sending, hearing and voices (4.0 KB)
+  - 2785: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 2841: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 2849: The bridge and the relay (v126) (3.6 KB)
+  - 2884: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 2958: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -2520,7 +2520,9 @@ reference, `packages/flock/src/engine/`):
   `sigFoot` (the foot panel's signature split from the main one, so a clock tick does not redraw the text panel); landing cards
   drawn at most two first draws a frame (`XR.landN`, `P.cap`) and drawn only while wanted (`P.want`; the menu's Story tab
   keeps the panels going while `HOST.collab.mirroring()`); text fades sending only the rows that moved (`panelFade`,
-  `panelSend`, `FADE`: the part of a signature after `\u0001` is the fade, `P.fb` keeps each element's band); hidden panels
+  `panelSend`, `FADE`: the part of a signature after `\u0001` is the fade, `P.fb` keeps each element's band; since v236
+  those bands are also the only rows painted, clipped, and kept 26 rows clear of the card's rounded corners; and the foot's
+  `sigFoot` puts its second after `\u0001`, so a tick sends only its band, `XR.foot.tick`, painted whole); hidden panels
   not ticked; labels redrawn only when their text changes; `xrWarm` compiling a label's sprite, a sign, a panel, a controller's
   dot and ray in the load. Behind the Stories screen the frame idles as away does (`XR.idleK` `'c'`, after a second): only the
   cards hover and draw; `xrIdle` calls `XR.onIdle()` as it goes idle and `XR.onWake()` as it wakes, where a story lets go of

@@ -75,15 +75,19 @@ function xrPlace(v) {
 function xrTip(S) {
   let h = null;
   if (APP.mode === 'explore') for (const c of XR.ctrls) if (c.hover && c.hover.kind === 'globe' && c.hover.pk) { h = c.hover; break; }
-  const id = h ? JSON.stringify(h.pk) + X.scene : '';
-  if (id !== XR.tipI) {
+  const id = h ? JSON.stringify(h.pk) + X.scene : '', now = performance.now();
+  // (v236) new words at most every 100 ms (XR.tipT): a fast sweep changed them about 45 times a second, each a redraw and
+  // upload of the tip's canvas and a missed frame; held, the tip keeps its last words (a hidden one stays hidden) and
+  // takes the pointer's once the time is up
+  if (id !== XR.tipI && (!h || now - XR.tipT >= 100)) {
     XR.tipI = id;
+    if (h) XR.tipT = now;
     // (v235) one tip kept and drawn again in place (the shared xrTip, tools/engine/e5_xr.js); nothing pointed at hides it
     if (!h) { if (XR.tip) hideLabelXR(XR.tip); }
     else if (!XR.tip) XR.tip = { set: 'net', at: [0, 0, 0], txt: [...pickText(h.pk), 'tip'], fn: true };
     else { XR.tip.txt = [...pickText(h.pk), 'tip']; labelRedraw(XR.tip); }
   }
-  if (h && XR.tip) { GL.sets[XR.tip.set].group.worldToLocal(_xp.copy(h.point)); XR.tip.at = [_xp.x, _xp.y, _xp.z]; placeLabelXR(XR.tip, 1, S); }
+  if (h && XR.tip && XR.tipI) { GL.sets[XR.tip.set].group.worldToLocal(_xp.copy(h.point)); XR.tip.at = [_xp.x, _xp.y, _xp.z]; placeLabelXR(XR.tip, 1, S); }
 }
 //#use _prc pickMemo pickRay xrController xrLetGo buzz rayAngles startDrag dragGlobe xrPress xrPressScene xrRelease xrReleaseScene xrGrab xrGrabScene _gq carry
 //#use xrCarryScene xrResize xrPoint

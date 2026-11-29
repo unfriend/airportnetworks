@@ -10153,7 +10153,7 @@ const XR = {
   head: new THREE.Vector3(), headQ: new THREE.Quaternion(), globeOff: new THREE.Vector3(), size: 1, globeBase: new THREE.Vector3(), camLocal: new THREE.Vector3(0, 0, 5),
   rot: new THREE.Quaternion(), free: false, lm: 'face', signL: new THREE.Quaternion(), signH: new THREE.Vector3(),
   baseR: 0.36, R: 0.36, viewH: 1600, hitR: 1, target: new THREE.Vector3(),
-  ctrls: [], panels: [], main: null, foot: null, tip: null, tipI: -1, elInfo: null,
+  ctrls: [], panels: [], main: null, foot: null, tip: null, tipI: -1, tipT: 0, elInfo: null,
   kbd: { open: false, q: '' },
 };
 Object.assign(XR, { pf: -1, pt: -1, pick: 'from' });   // a route's two ends in the network, and which one a click fills
@@ -10450,15 +10450,20 @@ function xrLabelH() { return 0.021 / XR.R; }
 function xrTip(S) {
   let i = -1;
   if (APP.mode === 'explore') for (const c of XR.ctrls) if (c.hover && c.hover.kind === 'globe' && c.hover.i >= 0) { i = c.hover.i; break; }
-  if (i !== XR.tipI) {
+  const now = performance.now();
+  // (v236) new words at most every 100 ms (XR.tipT): a fast sweep changed them about 45 times a second, each a redraw and
+  // upload of the tip's canvas and a missed frame; held, the tip keeps its last words (a hidden one stays hidden) and
+  // takes the pointer's once the time is up
+  if (i !== XR.tipI && (i < 0 || now - XR.tipT >= 100)) {
     XR.tipI = i;
+    if (i >= 0) XR.tipT = now;
     // (v235) one tip kept and drawn again in place (the shared xrTip, tools/engine/e5_xr.js); nothing pointed at hides it
     const p = i >= 0 ? INT().core[i] : null, at = p ? () => INT().anchors.protein(p.sym) : null, txt = p ? [p.sym, p.role || p.name, 'tip'] : null;
     if (!p) { if (XR.tip) hideLabelXR(XR.tip); }
     else if (!XR.tip) XR.tip = { set: 'int', at, txt, fn: true };
     else { XR.tip.at = at; XR.tip.txt = txt; labelRedraw(XR.tip); }
   }
-  if (i >= 0 && XR.tip) placeLabelXR(XR.tip, 1, S);
+  if (XR.tipI >= 0 && XR.tip) placeLabelXR(XR.tip, 1, S);
 }
 
 // --------------------------------------------------- picking a protein --
@@ -10962,6 +10967,9 @@ function xrSetup() {
   const mw = 0.62, px = -0.56, py = 0.04, pz = -0.86, yaw = Math.atan2(-px, -pz);
   XR.main = makePanel(1024, 1200, mw, drawMain, sigMain);
   XR.foot = makePanel(1024, 176, mw, drawFoot, sigFoot);
+  // (v236) what changes each second in a story (sigFoot after \u0001: the clock, the track, its knob, the chapter's name) is
+  // in this band, so the second's tick sends only it (panelSend), not the whole footer
+  XR.foot.tick = [316, 30, 708, 104];
   XR.panelGroup = new THREE.Group();
   XR.panelHome = { p: new THREE.Vector3(px, py, pz), yaw };
   XR.panelGroup.position.copy(XR.panelHome.p); XR.panelGroup.rotation.y = yaw;
@@ -11116,14 +11124,19 @@ function panelTick(P, now, force) {
   if (s === P.last) { P.t = now; return; }   // (v236: the throttle counts from this look too, or an unchanged panel built its signature every frame)
   if (P.cap && !P.nd && !force && XR.landN >= 2) return;
   P.t = now;
-  const R = P.last && base === P.base && P.fb ? panelFade(P) : null;
+  const R = P.last && base === P.base ? (P.fb ? panelFade(P) : P.tick ? [P.tick] : null) : null, clip = R && P.fb;   // (P.tick: the foot's clock, v236)
   P.last = s; P.base = base; P.fb = null;
   const ctx = P.ctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // (v236) a fade alone is painted only inside its bands too (clipped; the drawing calls all run, so P.regions and P.fb
+  // come out whole): painting the whole 1.2 MP card for a fade was most of its cost in a headset. The foot's tick is
+  // painted whole (small; a shape a clip cuts through is smoothed a little differently) and only its band sent
+  if (clip) { ctx.save(); ctx.beginPath(); for (const r of R) ctx.rect(r[0], r[1], r[2], r[3]); ctx.clip(); }
   ctx.clearRect(0, 0, P.w, P.h);
   ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
   P.regions = [];
   panelPaint(ctx, P);
+  if (clip) ctx.restore();
   P.nd = (P.nd || 0) + 1;
   if (P.cap && P.nd === 1) XR.landN++;
   if (!R) P.tex.needsUpdate = true; else if (R.length) panelSend(P, R);
@@ -11135,9 +11148,9 @@ function panelPaint(ctx, P) {
   P.draw(ctx, P);
 }
 // text fades alone (v137; the part of a signature after \u0001, see sigMain): drawStoryPane keeps each element's band of
-// rows and the fades it follows (P.fb). The card is drawn whole into its canvas as ever (so it is exactly what a full
-// redraw makes), but only the rows of the elements whose fade moved are sent to the texture (panelSend, texSubImage2D
-// and the mipmaps), not the whole card (1.2 MP for every step of every line's fade). Null: send it whole (most of it moved)
+// rows and the fades it follows (P.fb). Only the rows of the elements whose fade moved are painted again (clipped to
+// them: what a full redraw makes there, but for a few edge pixels of a shape the clip cuts through; v236) and sent to the texture (panelSend, texSubImage2D and
+// the mipmaps), not the whole card (1.2 MP for every step of every line's fade). Null: paint and send it whole (most of it moved)
 const FADE = { pad: 8, most: 0.85 };
 let FADECV = null;
 function panelFade(P) {
@@ -11146,7 +11159,8 @@ function panelFade(P) {
     let moved = false;
     for (const d of b.d) if (storyOpacity(d.el) !== d.q) moved = true;
     if (!moved) continue;
-    const y0 = Math.max(0, Math.floor(b.y0 - FADE.pad)), y1 = Math.min(P.h, Math.ceil(b.y1 + FADE.pad)), last = R[R.length - 1];
+    // (v236: clear of the card's rounded corners, 26 rows, whose edge a clipped paint smooths a little differently)
+    const y0 = Math.max(26, Math.floor(b.y0 - FADE.pad)), y1 = Math.min(P.h - 26, Math.ceil(b.y1 + FADE.pad)), last = R[R.length - 1];
     if (y1 <= y0) continue;
     if (last && y0 <= last[1] + last[3]) last[3] = Math.max(last[3], y1 - last[1]); else R.push([0, y0, P.w, y1 - y0]);
   }
@@ -11645,7 +11659,7 @@ function drawKeyboard(ctx, P, x, y, W) {
 
 // ----------------------------------------------------------- footer panel --
 function sigFoot() {
-  return APP.mode === 'story' ? 's' + Math.floor(APP.t) + APP.playing + (curCh ? curCh.key : '') + slideSig() : 'x' + X.turn;
+  return APP.mode === 'story' ? 's' + APP.playing + (curCh ? curCh.key : '') + slideSig() + '\u0001' + Math.floor(APP.t) : 'x' + X.turn;
 }
 function drawFoot(ctx, P) {
   if (APP.mode === 'story') {

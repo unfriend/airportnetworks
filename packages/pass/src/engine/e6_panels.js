@@ -194,7 +194,7 @@ function drawScenesPane(ctx, P, x, y, W, bottom) {
 
 // ----------------------------------------------------------- footer panel --
 function sigFoot() {
-  return APP.mode === 'story' ? 's' + LANG + Math.floor(APP.t) + APP.playing + (curCh ? curCh.key : '') + slideSig() : 'x' + LANG + X.turn + X.scene;
+  return APP.mode === 'story' ? 's' + LANG + APP.playing + (curCh ? curCh.key : '') + slideSig() + '\u0001' + Math.floor(APP.t) : 'x' + LANG + X.turn + X.scene;
 }
 //#use drawFoot
 // explore mode's footer (drawFoot)

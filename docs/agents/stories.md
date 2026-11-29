@@ -16,13 +16,13 @@
 - 636: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (8.5 KB)
 - 716: The pass story (`packages/pass/main.js`) is built the same way (9.3 KB)
 - 802: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 885: The robot gang (`packages/robots/`, a story package since v185) is built the same way (4.6 KB)
-- 947: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 997: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.2 KB)
-- 1046: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.4 KB)
-- 1115: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (4.3 KB)
-- 1158: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1209: From CLAUDE.md (6.4 KB)
+- 885: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 953: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1003: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.2 KB)
+- 1052: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
+- 1122: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (4.3 KB)
+- 1165: The design room (`stories/design.js`) is built the same way (5.0 KB)
+- 1216: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -892,6 +892,12 @@ between them. Its narration is `packages/robots/audio/narration.mp3` (`narration
 `story.json` carries its list entry (`icon: "robots.robots"`, `life`, `needs: 185`), its place on the Stories screen
 is `packages/order.json`'s.
 
+- The gang's live numbers (the story's `data-live` elements, filled by `updateLive` each frame, and explore's
+  `liveLine`) are not in the headset main panel's signatures (v236; each change painted and uploaded the whole card, 1
+  to 3 times a second, a missed frame each on the Quest 3): `liveBlock` records their rows as the card is painted and
+  `livePatch` (called after `xrUpdate`) paints only those rows, clipped, and sends them (`panelSend`), at most once a
+  second; a block that wraps to another height has the whole card drawn again. In a headset the numbers change at most
+  once a second; the page is unchanged.
 - A live simulation, like the flock: `update(S, t, dt)` advances it (steps of at
   most 1/60 s), and seeking the story changes only the params (the rule, the
   count), not the robots' past. Robots are discs (radius 0.17 m) that drive

@@ -51,7 +51,7 @@ function drawExplorePane(ctx, P, x, y, W) {
 // ----------------------------------------------------------- footer panel --
 // (explore mode: practice's own bar, so what it shows is in the signature)
 function sigFoot() {
-  return APP.mode === 'story' ? 's' + Math.floor(APP.t) + APP.playing + (curCh ? curCh.key : '') + slideSig() : 'x' + PR.run + PR.mk;
+  return APP.mode === 'story' ? 's' + APP.playing + (curCh ? curCh.key : '') + slideSig() + '\u0001' + Math.floor(APP.t) : 'x' + PR.run + PR.mk;
 }
 //#use drawFoot
 // explore mode's footer: practice's bar, as a story's: the round Play and Pause, the arrows (the marker the guide
