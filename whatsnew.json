@@ -1,26 +1,25 @@
 {
-  "version": "networks-v238",
+  "version": "networks-v239",
   "date": "2026-11-29",
   "new": [
-    "Back into the cell: the Pick tab in explore mode has a new group, Pathways (examples). It has eight textbook pathways, from Glycolysis to DNA replication.",
-    "Pressing a pathway lights its proteins in the cell and dims the rest. The links among them show in their verdict colours. The panel counts how many of its proteins are in this map, where they are listed, and lists them as buttons.",
-    "Shared rooms move to a new format, because a room now shares the pathway picked. Every device in a room needs this version.",
-    "The headset bench has two new views besides the fixed one. Near moves the head toward the scene until it looks three times as large. Inside puts the head at the scene's centre. A job can measure all three, one after the other.",
-    "A new bench plan, near, measures every story's explore mode from the fixed view, near and inside, and Protein crowds also at 100,000 and a million balls.",
-    "The bench can now set a story's explore control by its name, such as the number of balls in Protein crowds.",
-    "The adb helper's fixes: the status shows the helper beside the headset, the headset's statistics can be asked for the last 30 seconds, a picture saved to a file name keeps that name, and the cloud's tool waits as long as a job may run.",
-    "A headset in bench mode now reloads by itself when the site has a newer version than it runs, and the plan it runs after an update goes in parts of at most 20 pictures."
+    "Bench mode now leaves a shared room. It does so as it comes on, from the address or the Debug tab, and whenever it finds the page in a room.",
+    "While bench mode is on, the page joins no room by itself: not a room it remembers, not a room's place, and not a room named in the address.",
+    "Leaving this way does not count as leaving on purpose, so your remembered rooms are as before once bench mode is off.",
+    "For a minute the bench status says which room it left. A room joined by hand while bench mode is on is left too, with a notice.",
+    "The adb helper's open now reloads a page of the site that is already open, at the bench address with no room in it. Before, it only changed the end of the address, and the page stayed in its room.",
+    "The cloud's bench tool now says what the adb helper's open did, instead of showing it as a story with no load time.",
+    "The exposome thins its threads and holds its points when you come close, and its dots keep their light up close."
   ],
   "test": [
-    "In Back into the cell, explore mode, Pick tab: press Wnt / beta-catenin. Its proteins should light up, and the panel should say 17 of 17 proteins. Press it again or Clear: the pick should go.",
-    "Open #ppicell&explore&pathway=wnt: it should open with that pathway picked.",
-    "In a shared room with two devices on this version, pick a pathway on one: the other should show the same.",
-    "On the headset bench, run the near plan and look at its pictures: near should show the scene filling the view, inside should show the scene around the eye."
+    "On the Quest, join a shared room, then open the bench address: bench mode should leave the room at once and take jobs. The status should say which room it left.",
+    "Run node tools/bench/bench.mjs send open --to adb while the headset shows a room: the page should reload at the bench address, out of the room.",
+    "After switching bench mode off, open the app again: the room you were in should be joined again by itself, as before.",
+    "In the exposome, walk up close to the interactome: the threads should thin and the points should stay put."
   ],
   "untested": [
-    "Pressing the pathway buttons with a controller, the headset panel's layout and how well the highlight shows inside the cell.",
-    "The near and inside views on a Quest 3: whether they show the half frame rate seen while wearing the headset.",
-    "The adb helper's fixes with the real headset and Quest Browser.",
-    "Every synthetic voice is unheard."
+    "Leaving the room, the notice and the status on a real Quest 3.",
+    "The adb helper's reload through Quest Browser's DevTools.",
+    "Bench mode with a room's place found in a headset session.",
+    "The exposome's close view on a headset."
   ]
 }

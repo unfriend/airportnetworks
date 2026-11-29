@@ -1,0 +1,25 @@
+{
+  "version": "networks-v239",
+  "date": "2026-11-29",
+  "new": [
+    "Bench mode now leaves a shared room. It does so as it comes on, from the address or the Debug tab, and whenever it finds the page in a room.",
+    "While bench mode is on, the page joins no room by itself: not a room it remembers, not a room's place, and not a room named in the address.",
+    "Leaving this way does not count as leaving on purpose, so your remembered rooms are as before once bench mode is off.",
+    "For a minute the bench status says which room it left. A room joined by hand while bench mode is on is left too, with a notice.",
+    "The adb helper's open now reloads a page of the site that is already open, at the bench address with no room in it. Before, it only changed the end of the address, and the page stayed in its room.",
+    "The cloud's bench tool now says what the adb helper's open did, instead of showing it as a story with no load time.",
+    "The exposome thins its threads and holds its points when you come close, and its dots keep their light up close."
+  ],
+  "test": [
+    "On the Quest, join a shared room, then open the bench address: bench mode should leave the room at once and take jobs. The status should say which room it left.",
+    "Run node tools/bench/bench.mjs send open --to adb while the headset shows a room: the page should reload at the bench address, out of the room.",
+    "After switching bench mode off, open the app again: the room you were in should be joined again by itself, as before.",
+    "In the exposome, walk up close to the interactome: the threads should thin and the points should stay put."
+  ],
+  "untested": [
+    "Leaving the room, the notice and the status on a real Quest 3.",
+    "The adb helper's reload through Quest Browser's DevTools.",
+    "Bench mode with a room's place found in a headset session.",
+    "The exposome's close view on a headset."
+  ]
+}
