@@ -182,7 +182,7 @@ function frame(now, xrFrame) {
   lastNow = now;
   // (v244: the frame's switches, window.__studioDev, developer mode and the bench only: e2_scene.js. nothing: only the render)
   if (devRead() && DEV.nothing) { renderSplit(); if (PRF.on) { pA('frame (all)', pf0); profCensus(); } window.__frames = (window.__frames || 0) + 1; return; }
-  devFlat(DEV.flat);
+  devFlat(DEV.flat); devApply();
   if (PV.jobs.length) pvJobs();   // (a model's picture asked for in a headset session: drawn here, inside its frame; e7e_pics.js)
   const xr = XR.on && GL.renderer.xr.isPresenting;
   if (xr) { xrBegin(xrFrame, dt); q = pT(); }   // (its own sections: xr: ...)
@@ -460,6 +460,9 @@ const STUDIO = {
     // (v244) the frame's switches as they stand (window.__studioDev, read each frame: e2_scene.js): what differs, and why a
     // field was ignored
     dev: () => devState(),
+    // (v245) the nodes whose kept world matrix differs from one made afresh (staleCheck, e2_scene.js): { checked, stale,
+    // nodes }; run it between frames, after a render
+    stale: tol => staleCheck(tol),
   },
   goggles: () => gogState(),   // (the VR goggles here and the shell's game: e6z_goggles.js)
   live: () => ({ items: [...STU.items.values()].filter(isLive).map(it => it.id), claimer: LIVE.id, node: !!LIVE.node, pos: LIVE.lv ? [LIVE.lv.p.positionX ? LIVE.lv.p.positionX.value : 0, LIVE.lv.p.positionY ? LIVE.lv.p.positionY.value : 0, LIVE.lv.p.positionZ ? LIVE.lv.p.positionZ.value : 0] : null, gain: LIVE.lv ? LIVE.lv.gt : 0 }),   // (the room's live sound from a studio item: e6_items.js liveEmit)

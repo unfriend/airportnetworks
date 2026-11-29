@@ -255,7 +255,7 @@ function makeItem(id, kind) {
     it.grey = LOOKS.grey(); GL.items.add(it.grey.group);
     it.grey.group.updateMatrixWorld = walkShown;   // (hidden once its model is in: not walked, v235)
     it.grey.group.userData.id = id;
-    it.greyHit = new THREE.Mesh(BOX1, HIDDEN); it.greyHit.scale.setScalar(0.4); it.greyHit.position.y = 0.2; it.greyHit.userData.id = id;
+    it.greyHit = LOOKS.unseen(new THREE.Mesh(BOX1, HIDDEN)); it.greyHit.scale.setScalar(0.4); it.greyHit.position.y = 0.2; it.greyHit.userData.id = id;
     it.greyHit.updateMatrix(); it.greyHit.matrixAutoUpdate = false;   // (v242: never moved in its group, so not made again at every walk; nor the proxy and its edges, set as a model is built)
     it.grey.group.add(it.greyHit);
     it.proxy = new THREE.Mesh(BOX1, HIDDEN); it.proxy.userData.id = id; it.proxy.visible = false; it.proxy.matrixAutoUpdate = false;
@@ -567,6 +567,7 @@ function animStep(it, now, clockS, dt) {
     it.animKey = key;
     it.mixer.stopAllAction();
     for (const [n, p, q, s] of it.model.rest) { n.position.copy(p); n.quaternion.copy(q); n.scale.copy(s); }
+    it.animMv = true;   // (its nodes moved this frame: its inside walked, v245's still)
     const clip = r.anim !== 'off' ? E.clips.find(c => c.name === r.clip) : null;
     it.gait = mv && clip && clip.duration > 0 ? gaitInfo(it, clip) : null;   // (its walk: measured once a clip, its hips' travel taken out)
     it.action = clip ? it.mixer.clipAction(it.gait ? it.gait.clip : clip) : null;
@@ -586,7 +587,7 @@ function animStep(it, now, clockS, dt) {
   const w = (it.tgM & 1) || it.tl || (it.tr && it.tr.clip) ? trgClipStep(it, !!H) : 0;
   if (it.gait && it.action) gaitWeights(it, w);
   else if (it.action) it.action.setEffectiveWeight(1 - w);
-  if (own || w > 0) it.mixer.update(0);
+  if (own || w > 0) { it.mixer.update(0); it.animMv = true; }
 }
 // the scene's clock (s): at a shared room's station the room's (the same moment everywhere), else since it opened
 function sceneClock(now) {
@@ -952,6 +953,24 @@ const approach = (v, t, d) => (v < t ? Math.min(t, v + d) : Math.max(t, v - d));
 // recorded) it is drawn whole, its materials as they are; let go, its edges again. Editing it snaps (no fade through
 // see-through); not editing, it fades in and out over 0.4 s as before
 const heldHere = it => !!it.carry || recording(it);
+// (v245) the per-item steps' lists: each step walks only the items of its kind (the sounds, the cut-outs, the groups, the
+// objects; what can have a ghost), made again when a record changes (STU.rev, as the cubes' and behaviours' lists are) or
+// an item comes or goes; a step whose list is empty costs nothing. The switch lists: false walks every item again
+const FEAT = { rev: -1, n: -1, snd: [], cut: [], grp: [], obj: [], gh: [], cutNone: false };
+function feat() {
+  if (FEAT.rev === STU.rev && FEAT.n === STU.items.size) return FEAT;
+  FEAT.rev = STU.rev; FEAT.n = STU.items.size; FEAT.cutNone = false;
+  FEAT.snd = []; FEAT.cut = []; FEAT.grp = []; FEAT.obj = []; FEAT.gh = [];
+  for (const it of STU.items.values()) {
+    const k = it.kind;
+    if (k === 's') FEAT.snd.push(it); else if (k === 'x') FEAT.cut.push(it); else if (k === 'g') FEAT.grp.push(it); else if (k === 'o') FEAT.obj.push(it);
+    if (k === 'o' || k === 'p' || k === 'e' || k === 's') FEAT.gh.push(it);
+  }
+  pC('lists: made again');
+  return FEAT;
+}
+// (the items a step walks: its list, or every item with the switch lists: false; the step still checks the kind)
+const featOf = k => (DEV.lists ? feat()[k] : STU.items.values());
 function itemsStep(dt, now) {
   const editing = editOn(), clockS = sceneClock(now), fade = dt / 0.4;
   let q = pT(), pp = 0, pg = 0;   // (the profile's sections, when on: e2_scene.js)
@@ -1002,12 +1021,19 @@ function itemsStep(dt, now) {
         else if (DEV.flat && FLAT.g && !it.flatSkip && !it.hid) it.model.o.visible = false;   // (the switch flat: drawn as FLAT's copies)
         // (hidden for you, its animation holds where it is, as when not editing)
         const p1 = pT();
+        it.animMv = false;
         if (L0.clips && it.holder.visible && !it.hid && !pupStep(it, now, dt)) animStep(it, now, clockS, dt);   // (worn with trackers: its bones solved instead, e6l_puppet.js)
         if (PRF.on) pg += performance.now() - p1;
         if (it.mirG) it.mirG.g.visible = !!it.mir && !it.hid;   // (a mirror's pucks, e6l_puppet.js: gone with it)
       } else it.holder.visible = it.hidBox.visible = false;   // (no model: the grey box says it; an outline from the one dropped would linger)
       greyStep(it);
       modelTag(it, editing);
+      // (v245, still: its holder's inside, a model's hundreds of nodes, not entered by the walks while it has stood as it is
+      // three frames: e2_scene.js, walkNode. Never a model its animation moved this frame (animStep, it.animMv), worn (the puppet) or the mirror's
+      // pucks; begun again when its model, or what of it is shown, changes)
+      const sk = (it.model ? 1 : 0) | (it.model && it.model.o.visible ? 2 : 0) | (it.hidBox.visible ? 4 : 0) | (it.holder.visible ? 8 : 0);
+      it.holder.__sn = it.model && !it.animMv && !it.mirG && !it.pupOn && !(it.rec && it.rec.puppet) && !DEV.flat && it.stM === it.model && it.stK === sk ? (it.holder.__sn || 0) + 1 : 0;
+      it.stM = it.model; it.stK = sk;
     } else if (it.kind === 'c') {
       const L = it.look, r = it.rec;
       it.holder.visible = L.deco.visible = it.a > 0.01;
@@ -1034,7 +1060,7 @@ function itemsStep(dt, now) {
   // model goes where its bone is now
   if (L0.cuts) cutsStep(editing, now);
   q = pA('items: cut-outs', q);
-  if (L0.sounds) for (const it of STU.items.values()) if (it.kind === 's') soundStep(it, editing, now);
+  if (L0.sounds) for (const it of featOf('snd')) if (it.kind === 's') { soundStep(it, editing, now); pC('sounds: items visited'); }
   q = pA('items: sounds (places, speakers)', q);
   if (L0.groups) groupsStep(editing);
   q = pA('items: groups', q);
@@ -1109,7 +1135,7 @@ function modelTag(it, editing) {
 }
 // while editing: the selected object's outline, the lines from a selected cube to what it shows (green) and hides
 // (red), and in Pick mode a tick over each item on the list
-const _sb = new THREE.Box3(), _sv = new THREE.Vector3(), _sw = new THREE.Vector3(), _sm = new THREE.Matrix4();
+const _sb = new THREE.Box3(), _sv = new THREE.Vector3(), _sw = new THREE.Vector3(), _sm = new THREE.Matrix4(), EDT = { ticks: true };
 function editStep(editing) {
   const sel = editing ? STU.items.get(STU.sel) : null, hov = editing && STU.hover !== STU.sel ? STU.items.get(STU.hover) : null;
   for (const [B, it] of [[GL.selBox, sel], [GL.hoverBox, hov]]) {
@@ -1153,6 +1179,9 @@ function editStep(editing) {
   L.visible = n > 0;
   // ticks over what a cube's list holds while picking for it
   const P = editing && STU.pick ? STU.items.get(STU.pick.id) : null;
+  // (v245: none to show and none shown, nothing walked)
+  if (!P && !EDT.ticks && DEV.lists) return;
+  EDT.ticks = !!P;
   for (const it of STU.items.values()) {
     if (it.kind === 'g' || it.kind === 'q') continue;   // (another cube on the list too, v154: switched on or off)
     const on = !!P && (P.rec.show.includes(it.id) || P.rec.hide.includes(it.id));
@@ -1287,7 +1316,7 @@ function emitStep(now) {
   if (!ctx) { liveEmit(null, now); return; }
   const quiet = !!(A && A.muted) || APP.mode !== 'explore' || sfxHidden() || !STU.scene;
   let any = false;
-  for (const it of STU.items.values()) {
+  for (const it of featOf('snd')) {
     if (it.kind !== 's') continue;
     const F = it.F;
     if (F && (F.state === 'bytes' || (F.state === 'ready' && F.ctx !== ctx))) sndDecode(F, ctx);

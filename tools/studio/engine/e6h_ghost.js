@@ -67,7 +67,7 @@ function ghostBuild(it) {
   // (its faces culled to the view as any mesh, v223, audit row E: until then every ghost was drawn, both eyes, wherever it
   // stood; a ghost is its rest pose, whose bounds its geometry's are. Its lines are drawn with the others: LOOKS' batches)
   const add = (o, n, ro) => { o.matrixAutoUpdate = false; o.matrix.multiplyMatrices(inv, n.matrixWorld); o.renderOrder = ro; o.frustumCulled = !!o.isMesh; g.add(o); return o; };
-  const hit = (n, geo) => { const h = add(new THREE.Mesh(geo, HIDDEN), n, 0); h.userData.id = it.id; h.userData.ghost = true; G.hits.push(h); };
+  const hit = (n, geo) => { const h = add(LOOKS.unseen(new THREE.Mesh(geo, HIDDEN)), n, 0); h.userData.id = it.id; h.userData.ghost = true; G.hits.push(h); };
   if (it.kind === 'o') {
     // (a model with an animation: its parts taken in their rest pose, then put back exactly as they were. Not by the
     // mixer: three.js's mixer writes a value only when it differs from the one it wrote last, so with its clip not moving
@@ -132,7 +132,7 @@ function ghostStep(editing, now) {
   want.clear();
   if (REC && STU.items.get(REC.id) === REC.it) want.set(REC.id, 'rec');
   if (sel) for (const m of sel.kind === 'g' ? members(sel) : [sel]) if (['o', 'p', 'e', 's'].includes(m.kind) && !want.has(m.id)) want.set(m.id, 'sel');
-  if (editing) for (const it of STU.items.values()) if (['o', 'p', 'e', 's'].includes(it.kind) && !want.has(it.id) && (it.mX || (clipMoves(it) && !it.hid))) want.set(it.id, it.mX ? 'edit' : 'clip');
+  if (editing) for (const it of featOf('gh')) if (['o', 'p', 'e', 's'].includes(it.kind) && !want.has(it.id) && (it.mX || (clipMoves(it) && !it.hid))) want.set(it.id, it.mX ? 'edit' : 'clip');
   for (const [id, G] of GH) if (!want.has(id) || G.it !== STU.items.get(id)) ghostDrop(id);
   let built = 0;
   for (const [id, how] of want) {

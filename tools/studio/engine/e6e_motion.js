@@ -143,8 +143,11 @@ function drawnPose(it, now, clockS, out) {
 }
 // how much bigger its motion draws it now (a pulse), for an object's followers' offsets (followAt): 1 at rest
 const motionK = it => (it && it.mX ? Math.cbrt(Math.abs(it.mX.determinant())) : 1);
-// (drawn by the pipeline: an object, a shape or an empty with a motion, or anything with a recorded path that plays here)
-const poseLive = it => !!it.rec && ((MOTION_ITEMS.includes(it.kind) && !!(it.rec.motion || POSE.base)) || !!(POSE.path && pathOf(it)));
+// (drawn by the pipeline: an object, a shape or an empty with a motion, or anything with a recorded path that plays here;
+// v245: while the scene has a behaviour or a tracker, only one with a behaviour or a tracker of its own besides. Until then
+// every object, shape and empty was drawn through it, worked out and compared every frame, though the base stage gives
+// one without either its placed pose: it rests there now, its holder composing itself. The switch lists: false, as before)
+const poseLive = it => !!it.rec && ((MOTION_ITEMS.includes(it.kind) && !!(it.rec.motion || (POSE.base && (it.rec.behaviour || it.rec.trk || !DEV.lists)))) || !!(POSE.path && pathOf(it)));
 // back to its placed pose at once (resting, a grab, a measure taken where it stands), and its cut-outs
 function poseRest(it) {
   const rest = H => { if (!H.matrixAutoUpdate) { H.matrixAutoUpdate = true; H.updateMatrix(); H.matrixWorldNeedsUpdate = true; } };
@@ -157,6 +160,7 @@ function poseRest(it) {
 function poseStep(it, now, clockS) {
   if (!poseLive(it) || (motionRests(it) && !pathHeld(it))) { if (it.mX || !it.holder.matrixAutoUpdate) poseRest(it); return; }
   const H = it.holder;
+  pC('poses: items drawn by the pipeline');
   // (v243: its matrix, its world matrix and all under it made again only when its drawn pose changed. A scene with a
   // behaviour draws every object, shape, empty and sound through the pipeline, still or not, and each was marked, so the
   // walks made every model's every node's world matrix again every frame; and it.mX only when that or its placed pose did)

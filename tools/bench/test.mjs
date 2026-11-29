@@ -258,6 +258,11 @@ async function studioSection() {
   const pr = await peek('STUDIO.bench.prof(false)');
   ok(pr && pr.ms && 'render: three.js matrix walk' in pr.ms && 'render (three.js: project, sort, draw)' in pr.ms && pr.scene && pr.scene.nodes && pr.scene.nodes.Mesh && pr.scene.list && pr.per && 'items: stale marks dropped' in pr.per && pr.why,
     'the profile splits the render (matrix walk apart) and counts the scene (' + JSON.stringify(pr && { walk: pr.ms['render: three.js matrix walk'], draw: pr.ms['render (three.js: project, sort, draw)'], list: pr.scene && pr.scene.list, made: pr.per['items: world matrices made'], dropped: pr.per['items: stale marks dropped'], why: pr.why }) + ')');
+  // (v245) the stale check: after the job (moves, Undo, selections) and under each of v245's switches, no node's kept world
+  // matrix differs from one made afresh
+  const stale = [];
+  for (const d of [null, { still: false }, { proxies: false }, { lists: false, pickmemo: false }]) { const x = await setDev(d); const r = await peek('STUDIO.bench.stale()'); stale.push([JSON.stringify(x && d ? Object.keys(d) : 'none'), r && r.checked, r && r.stale, r && r.nodes && r.nodes.slice(0, 3)]); }
+  ok(stale.every(x => x[1] > 0 && x[2] === 0), 'no stale world matrix after the job and under each of v245\'s switches (' + JSON.stringify(stale) + ')');
   dv = await setDev(null);
   const back = await peek('STUDIO.bench.dev()');
   ok(back && back.on === false && Object.keys(back).length === 2, 'no switches: the studio as ever (' + JSON.stringify(back) + ')');

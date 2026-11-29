@@ -272,7 +272,7 @@ function geoOf(A, spray) {
 const PN_EDGE = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), PN_COL = '#ff8a6b';
 function paintLook(id) {
   const body = new THREE.Group(), deco = new THREE.Group(), col = LOOKS.colOf(id), meshes = new THREE.Group();
-  const hit = new THREE.Mesh(BOX1, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
+  const hit = LOOKS.unseen(new THREE.Mesh(BOX1, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })));   // (v245: hidden from the render too)
   const line = LOOKS.batched(new THREE.LineSegments(PN_EDGE, new THREE.LineBasicMaterial({ color: 0xffffff })), 'line'); line.renderOrder = 6; line.visible = false;
   hit.scale.setScalar(0.1); line.scale.setScalar(0.1);
   body.add(meshes, hit, line);

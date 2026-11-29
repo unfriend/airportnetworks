@@ -5,7 +5,7 @@ const GL = {};
 // one test of PRF.on then. On, performance.now() around the frame's sections (pT starts a stretch, pA adds it to a
 // section and starts the next), summed over windows of PRF.win ms, and counts (pC); prof() gives the last whole window as
 // ms a frame per section and counts a frame (and in all)
-const PRF = { on: false, win: 2000, t: Object.create(null), c: Object.create(null), n: 0, t0: 0, f0: 0, last: null, k: { walk: 0, comp: 0, mul: 0, still: 0, drop: 0 }, why: Object.create(null), scene: null };
+const PRF = { on: false, win: 2000, t: Object.create(null), c: Object.create(null), n: 0, t0: 0, f0: 0, last: null, k: { walk: 0, comp: 0, mul: 0, still: 0, drop: 0, held: 0 }, why: Object.create(null), scene: null };
 const pT = () => (PRF.on ? performance.now() : 0);
 function pA(k, t) { if (!PRF.on) return 0; const n = performance.now(); PRF.t[k] = (PRF.t[k] || 0) + n - t; return n; }
 function pC(k, n) { if (PRF.on) PRF.c[k] = (PRF.c[k] || 0) + (n === undefined ? 1 : n); }
@@ -15,14 +15,14 @@ function profSnap() {
   let sum = 0;
   for (const k of Object.keys(PRF.t).sort((a, b) => PRF.t[b] - PRF.t[a])) { if (k !== 'frame (all)') sum += PRF.t[k]; ms[k] = r(PRF.t[k] / n); }
   if (PRF.t['frame (all)'] !== undefined) ms['other (frame minus sections)'] = r((PRF.t['frame (all)'] - sum) / n);
-  const c = Object.assign({}, PRF.c, { 'items: nodes walked': PRF.k.walk, 'items: matrices composed': PRF.k.comp, 'items: world matrices made': PRF.k.mul, 'items: still nodes skipped': PRF.k.still, 'items: stale marks dropped': PRF.k.drop });
+  const c = Object.assign({}, PRF.c, { 'items: nodes walked': PRF.k.walk, 'items: matrices composed': PRF.k.comp, 'items: world matrices made': PRF.k.mul, 'items: still nodes skipped': PRF.k.still, 'items: stale marks dropped': PRF.k.drop, 'items: still models not entered': PRF.k.held });
   for (const k of Object.keys(c).sort()) { per[k] = r(c[k] / n); all[k] = c[k]; }
   // (v244) which nodes began a remaking of world matrices under them, a frame (the 16 most), and the scene's census
   const why = {};
   for (const k of Object.keys(PRF.why).sort((a, b) => PRF.why[b] - PRF.why[a]).slice(0, 16)) why[k] = r(PRF.why[k] / n);
   return { frames: PRF.n, sec: r((performance.now() - PRF.t0) / 1000), xr: !!(GL.renderer && GL.renderer.xr.isPresenting), edit: typeof editOn === 'function' ? editOn() : null, dev: devState(), ms, per, all, why, scene: PRF.scene };
 }
-function profReset() { PRF.t = Object.create(null); PRF.c = Object.create(null); PRF.n = 0; PRF.k.walk = PRF.k.comp = PRF.k.mul = PRF.k.still = PRF.k.drop = 0; PRF.why = Object.create(null); PRF.scene = null; PRF.t0 = performance.now(); }
+function profReset() { PRF.t = Object.create(null); PRF.c = Object.create(null); PRF.n = 0; PRF.k.walk = PRF.k.comp = PRF.k.mul = PRF.k.still = PRF.k.drop = PRF.k.held = 0; PRF.why = Object.create(null); PRF.scene = null; PRF.t0 = performance.now(); }
 // (v244) the scene's census, once a window, right after a render (the profile on): its nodes by kind, shown (it and all
 // above it visible) or hidden; what the render's list held (after culling: opaque, transparent); three.js's programs,
 // textures and geometries; the shown meshes' materials by type (the lit and shader ones carry the most uniforms)
@@ -65,9 +65,11 @@ function prof(on, win) {
 // of the models walked, drawn or culled but those), panel: false (the headset's panels neither signed, painted nor sent),
 // labels: false (the scene's labels and the tip), marks: true (v243's walks: an unchanged node marked by
 // updateWorldMatrix makes its world matrix and all under it again), split: false (the profile's render not split),
-// nothing: true (the frame only renders) }
+// nothing: true (the frame only renders); v245: lists: false (each per-item step walks every item again, not only those
+// with its feature), still: false (a still model's inside walked at every walk again), proxies: false (the unseen boxes the
+// pointer finds in the render's walk again), pickmemo: false (a pick tests every object again when anything moved) }
 const DEV_LOOPS = ['poses', 'behaviours', 'cubes', 'sounds', 'clips', 'ghosts', 'fades', 'cuts', 'groups', 'screens', 'edit', 'emitters', 'trails'];
-const DEV_DEF = { looks: true, tags: true, lines: true, instanced: true, pick: true, walk: 'all', freeze: false, models: 1, flat: false, panel: true, labels: true, marks: false, split: true, nothing: false };
+const DEV_DEF = { looks: true, tags: true, lines: true, instanced: true, pick: true, walk: 'all', freeze: false, models: 1, flat: false, panel: true, labels: true, marks: false, split: true, nothing: false, lists: true, still: true, proxies: true, pickmemo: true };
 const DEV = Object.assign({ on: false, raw: null, n: 0, why: '', loops: {} }, DEV_DEF);
 DEV_LOOPS.forEach(k => { DEV.loops[k] = true; });
 function devAllowed() {
@@ -98,6 +100,14 @@ function devRead() {
   DEV.why = bad.length ? 'ignored: ' + bad.join(', ') : '';
   DEV.on = true;
   return true;
+}
+// (v245) what a switch changes in the scene itself, once as it changes (devRead's caller, frame()): proxies, the unseen
+// boxes and balls the pointer finds shown to the render again (LOOKS.unseen) or hidden from it
+let devProx = true;
+function devApply() {
+  if (devProx === DEV.proxies || !GL.scene) return;
+  devProx = DEV.proxies;
+  GL.scene.traverse(o => { if (o.userData.unseen) o.visible = !devProx; });
 }
 // what the switches stand at (STUDIO.bench.dev()): only what differs from the studio as ever
 function devState() {
@@ -212,6 +222,7 @@ function wkMoved(o) {
     c[10] === e[0] && c[11] === e[1] && c[12] === e[2] && c[13] === e[4] && c[14] === e[5] && c[15] === e[6] && c[16] === e[8] && c[17] === e[9] && c[18] === e[10] && c[19] === e[12] && c[20] === e[13] && c[21] === e[14]) return false;
   c[0] = p.x; c[1] = p.y; c[2] = p.z; c[3] = q._x; c[4] = q._y; c[5] = q._z; c[6] = q._w; c[7] = s.x; c[8] = s.y; c[9] = s.z; o.__wp = o.parent;
   o.updateMatrix();   // (composed here, and marked for its world matrix)
+  o.__mv = true;   // (v245: a move the next walk takes as one, wherever it was found: inScene composes too, and its mark was dropped)
   c[10] = e[0]; c[11] = e[1]; c[12] = e[2]; c[13] = e[4]; c[14] = e[5]; c[15] = e[6]; c[16] = e[8]; c[17] = e[9]; c[18] = e[10]; c[19] = e[12]; c[20] = e[13]; c[21] = e[14];
   return true;
 }
@@ -239,7 +250,8 @@ function wkWhy(o, moved) {
 }
 function walkNode(o, force, top) {
   if (PRF.on) PRF.k.walk++;
-  const mv = wkMoved(o);
+  const mv = wkMoved(o) || o.__mv === true;
+  if (o.__mv) o.__mv = false;
   if (mv) { if (PRF.on) PRF.k.comp++; } else if (PRF.on) PRF.k.still++;
   wkMark(o, mv, force);
   if (o.__wHid && o.visible) { o.__wHid = false; force = true; }   // (shown again after its parent moved while it was hidden)
@@ -250,15 +262,48 @@ function walkNode(o, force, top) {
     if (PRF.on) PRF.k.mul++;
   }
   if (!o.visible && !top) { if (force) o.__wHid = true; return; }
+  // (v245, still: a model whose holder stood still and whose inside has not changed for three frames, __sn kept by itemsStep:
+  // nothing under it is entered. Its world matrices are as they were; what moves it, or anything above it, forces all of
+  // it. Its inside changes only with a model built or dropped, an animation, the mirror, a show or hide: each sets __sn 0)
+  if (!force && o.__sn > 2 && DEV.still) { if (PRF.on) PRF.k.held++; return; }
   const ch = o.children;
   for (let i = 0; i < ch.length; i++) { const c = ch[i]; if (c.updateMatrixWorld === _umw) walkNode(c, force, false); else c.updateMatrixWorld(force); }
+}
+// (v245, a developer's check: STUDIO.bench.stale()) every node whose kept world matrix differs from one made afresh from its
+// parent's (made afresh too) and its own numbers (or its matrix, set by hand): what the walks above must never leave behind.
+// Checked: what is shown (it and all above it visible) and the unseen boxes the pointer tests (a mesh whose material is
+// unseen, under shown parents); a node under a hidden one is placed when shown (walkShown, __wHid), and the cameras are the
+// shell's and three.js's. Run it after a render: the list of { node, d (the largest difference) }, at most 40, and counts
+function staleCheck(tol) {
+  tol = tol > 0 ? tol : 1e-5;
+  const out = [], L = new THREE.Matrix4();
+  let n = 0, bad = 0;
+  const name = o => { const u = o.userData, it = u && u.id && typeof STU !== 'undefined' ? STU.items.get(u.id) : null; return (o.name || o.type) + (it ? ' (' + it.kind + ' ' + String((it.rec && it.rec.name) || it.id).slice(0, 24) + ')' : ''); };
+  const walk = (o, pw, path) => {
+    if (o.isCamera) return;
+    const W = new THREE.Matrix4().multiplyMatrices(pw, o.matrixAutoUpdate ? L.compose(o.position, o.quaternion, o.scale) : o.matrix);
+    const unseenMesh = !!(o.isMesh && o.material && !Array.isArray(o.material) && o.material.visible === false);
+    if (o.visible || unseenMesh) {
+      n++;
+      const a = W.elements, b = o.matrixWorld.elements;
+      let d = 0;
+      for (let i = 0; i < 16; i++) d = Math.max(d, Math.abs(a[i] - b[i]) / (1 + Math.abs(a[i])));
+      if (d > tol) { bad++; if (out.length < 40) out.push({ node: path + ' > ' + name(o), d: Math.round(d * 1e6) / 1e6 }); }
+    }
+    if (!o.visible) return;
+    const p = path.length > 160 ? path : path + ' > ' + name(o);
+    for (const c of o.children) walk(c, W, p);
+  };
+  walk(GL.scene, new THREE.Matrix4(), '');
+  return { checked: n, stale: bad, nodes: out };
 }
 // the rig: its own matrix as walkNode makes it; the scene's frame (GL.world) walked only as far as something moved, the
 // rest it holds (the panels, the Stories screen, what the shell hangs on it) forced as three.js walks them
 function walkRig(force) {
   const o = this;
   if (PRF.on) PRF.k.walk++;
-  const mv = wkMoved(o);
+  const mv = wkMoved(o) || o.__mv === true;
+  if (o.__mv) o.__mv = false;
   if (mv && PRF.on) PRF.k.comp++;
   wkMark(o, mv, force);
   if (PRF.on && !force && o.matrixWorldNeedsUpdate) wkWhy(o, mv);
@@ -272,7 +317,8 @@ function walkRig(force) {
 // the scene: its own matrix (never moved) and its children as three.js walks them, but the rig as walkRig decides
 function walkScene(force) {
   const o = this;
-  const mv = wkMoved(o);
+  const mv = wkMoved(o) || o.__mv === true;
+  if (o.__mv) o.__mv = false;
   wkMark(o, mv, force);
   if (PRF.on && !force && o.matrixWorldNeedsUpdate) wkWhy(o, mv);
   if (o.matrixWorldNeedsUpdate || force) { o.matrixWorld.copy(o.matrix); o.matrixWorldNeedsUpdate = false; force = true; }

@@ -55,33 +55,33 @@
   - 1417: The ghost, Pause and placing what moves (5.4 KB)
   - 1466: A model's timeline (4.0 KB)
   - 1504: As it moves: clip by distance (3.8 KB)
-- 1536: Editing, performance and saving (37.0 KB)
+- 1536: Editing, performance and saving (42.1 KB)
   - 1538: Nothing see-through while editing (3.1 KB)
   - 1568: Performance (4.6 KB)
   - 1610: Editing without the cost (2.7 KB)
-  - 1636: Frame time while editing (v242) (14.6 KB)
-  - 1776: Editing (5.7 KB)
-  - 1830: The panes (5.3 KB)
-  - 1879: Saving (1.1 KB)
-- 1892: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 1894: Example scenes (4.2 KB)
-  - 1932: Placement in a headset (3.0 KB)
-  - 1961: Shared rooms (0.7 KB)
-  - 1971: Trackers (0.5 KB)
-  - 1979: The Bliss XP room (example scene) (3.8 KB)
-  - 2012: The studio tour (example scene) (2.2 KB)
-  - 2035: Game screens (0.9 KB)
-  - 2046: The tracker guide (example scene) (2.9 KB)
-  - 2073: Untested on a headset (2.2 KB)
-- 2095: Live sound (v162) (0.9 KB)
-- 2106: Props on trackers and a character worn with them (6.5 KB)
-  - 2108: The trackers here (0.5 KB)
-  - 2115: Props (0.9 KB)
-  - 2126: A character worn with trackers (3.0 KB)
-  - 2155: Takes (0.6 KB)
-  - 2164: Mirror the visitor (1.5 KB)
-- 2181: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2237: From CLAUDE.md (1.9 KB)
+  - 1636: Frame time while editing (v242) (19.6 KB)
+  - 1822: Editing (5.7 KB)
+  - 1876: The panes (5.3 KB)
+  - 1925: Saving (1.1 KB)
+- 1938: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 1940: Example scenes (4.2 KB)
+  - 1978: Placement in a headset (3.0 KB)
+  - 2007: Shared rooms (0.7 KB)
+  - 2017: Trackers (0.5 KB)
+  - 2025: The Bliss XP room (example scene) (3.8 KB)
+  - 2058: The studio tour (example scene) (2.2 KB)
+  - 2081: Game screens (0.9 KB)
+  - 2092: The tracker guide (example scene) (2.9 KB)
+  - 2119: Untested on a headset (2.2 KB)
+- 2141: Live sound (v162) (0.9 KB)
+- 2152: Props on trackers and a character worn with them (6.5 KB)
+  - 2154: The trackers here (0.5 KB)
+  - 2161: Props (0.9 KB)
+  - 2172: A character worn with trackers (3.0 KB)
+  - 2201: Takes (0.6 KB)
+  - 2210: Mirror the visitor (1.5 KB)
+- 2227: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2283: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1772,6 +1772,52 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   (`render (three.js: project, sort, draw)`; the same work, as render walks the scene first and nothing moves between; the
   camera and the eyes are made inside as ever). Once a window, `scene` in the result: the nodes by kind, shown or hidden;
   the render list (opaque, transparent: after culling); programs, textures, geometries; the shown materials by type.
+- **What v245 changed** (round four, after v244's switch sweep on the Quest: no one culprit, many passes over every item
+  and node; each pass now costs in proportion to what changes or has the feature; untested on the Quest until the bench
+  runs again):
+  - **The 105 instances and the tag send a frame** (found): `LOOKS.fill` compared what it kept in the GPU's 32-bit buffers
+    (the instances' matrices and colours, the tags' places, sizes and pictures' corners) with the 64-bit numbers they came
+    from, which a 32-bit number never equals: every instance and every tag was "changed" and sent every frame, still or
+    not, and every line's kept matrix (a `Float32Array`) likewise made every line be worked out again. Now compared as the
+    buffers hold them (`Math.fround`; the lines' kept matrices 64-bit): bliss-xp's editing idle sends no instance. The
+    "moved: Sprite" 12 a frame in the profile's `why` are the tags of models with a motion (the clouds, the cursors): they
+    follow their models (`looks: tags moved`). The tags are already one batched draw (`LOOKS.BT`); their Sprites are
+    leaves on a layer no camera sees, entered by project only to be passed over.
+  - **A move the walks lost** (found, v244's): `inScene` (every model's tag, every frame while editing) composes a moved
+    node through `wkMoved`, and v244's `wkMark` then took the mark it left for a stale one and dropped it: an item moved by
+    the room (its glide) was drawn where it stood before, its tag and outline where it went. `wkMoved` now leaves `__mv`,
+    which the next walk takes as a move.
+  - **Lists** (`FEAT`, `feat()`, `featOf`, `e6_items.js`): the sounds (their places and speakers, the emitters), the
+    cut-outs (nothing at all with none), the groups, the ghosts' candidates walk only their items, made again when a record
+    changes (`STU.rev`) or an item comes or goes; the cubes' ticks are not walked while none is asked for. The pose
+    pipeline (`poseLive`, `e6e_motion.js`): while the scene has a behaviour or a tracker, only an item with a behaviour or a
+    tracker of its own (or a motion or a path) is drawn through it; every object, shape and empty was, worked out and
+    compared every frame, to give one without either its placed pose. The trigger cubes' frame and the looks and fades
+    loop still visit every item (their outcomes depend on the head and the room's time each frame).
+  - **Still models** (`walkNode`, `it.holder.__sn`, `e2_scene.js` and `itemsStep`): a model's holder whose inside has not
+    changed for three frames is not entered by any walk (xrBegin's, the frame's, the render's); its world matrices stand.
+    What moves it or anything above it forces all of it as before; its inside changes only with its model built or
+    dropped, its animation stepping (`it.animMv`), the puppet or the mirror, a show or hide of the model, its unseen box's
+    edges or its holder: each sets `__sn` 0. Bliss-xp editing: nodes walked 2,175 a frame (three walks) down to about 1,360,
+    viewing to about 545 (headless counts).
+  - **Unseen boxes out of the render** (`LOOKS.unseen`): the meshes the pointer finds and nobody sees (a cube's and a
+    shape's unseen fill, a sound's, an empty's, a cut-out's, a screen's and a painting's unseen box or ball, a grey box's,
+    a ghost's) are `visible: false`, as the objects' unseen boxes always were: three.js's project tested each against the
+    eyes' frustum and updated its geometry every frame only to draw nothing (74 in bliss-xp editing). A raycaster tests
+    what it is handed whether shown or not (`pickables`), and a walk places a hidden node's own matrix.
+  - **Picks** (`rayPick`, `pkTest`, `e7_explore.js`): the same ray over the same list with some of it moved tests again
+    only the objects whose world matrix changed; each one's matrix and hits are kept with the answer.
+  - **The switches** (`window.__studioDev`, as v244's): `lists: false`, `still: false`, `proxies: false`, `pickmemo: false`
+    each put that mechanism back as it was. Counts: `items: still models not entered`, `poses: items drawn by the
+    pipeline`, `sounds: items visited`, `lists: made again`, `looks: tags moved`, `looks: line sends`, `looks: line points
+    sent`; `pick: objects tested` counts only the objects tested again.
+  - **The stale check** (`STUDIO.bench.stale()`, `staleCheck`): every node shown (and every unseen box under shown
+    parents) whose kept world matrix differs from one made afresh from the root down: `{ checked, stale, nodes }`. Zero
+    in a headless run after select, a carry over frames, Undo, a record applied from the room (its glide), a model built
+    again, the rig moved, viewing and editing, and under each switch; the bench's test calls it after its job.
+- **Left after v245**: the looks' gathering still walks the shown editing looks each frame (about 700 nodes editing
+  bliss-xp: only a walk, nothing sent when nothing changed); the trigger cubes' frame; the looks and fades loop's per-item
+  work; the editing looks in `GL.edit` (tags, cubes' names and corners: some 400 nodes) are walked each walk while shown.
 
 ### Editing
 

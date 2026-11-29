@@ -159,7 +159,7 @@ function screenLook(id) {
   const mat = new THREE.MeshBasicMaterial({ map: cardTex, toneMapped: false });
   const panel = new THREE.Mesh(SCR_PLANE, mat);
   const back = new THREE.Mesh(SCR_PLANE, new THREE.MeshBasicMaterial({ color: 0x0c1118 })); back.rotation.y = Math.PI; back.position.z = -0.003;
-  const hit = new THREE.Mesh(SCR_PLANE, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
+  const hit = LOOKS.unseen(new THREE.Mesh(SCR_PLANE, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })));   // (v245: hidden from the render too)
   const line = LOOKS.batched(new THREE.LineSegments(SCR_EDGE, new THREE.LineBasicMaterial({ color: 0xffffff })), 'line'); line.renderOrder = 6; line.visible = false;
   body.add(panel, back, hit, line);
   const name = LOOKS.tag(30); deco.add(name);

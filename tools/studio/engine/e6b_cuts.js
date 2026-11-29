@@ -70,17 +70,19 @@ function cutCorners(x) {
 // object's materials; while editing its box, its name and (selected) its corners
 const _cp = new THREE.Vector3(), _cq = new THREE.Quaternion(), _cs = new THREE.Vector3(), _cy = new THREE.Vector3(0, 1, 0);
 function cutsStep(editing, now) {
-  for (const ob of STU.items.values()) if (ob.kind === 'o') ob.cutL = null;
-  for (const x of STU.items.values()) if (x.kind === 'x') cutPlace(x, editing, now);
+  // (v245: no cut-outs: once their lists are cleared, nothing walked until one comes, featOf in e6_items.js)
+  if (DEV.lists) { const F = feat(); if (!F.cut.length) { if (F.cutNone) return; F.cutNone = true; } }
+  for (const ob of featOf('obj')) if (ob.kind === 'o') ob.cutL = null;
+  for (const x of featOf('cut')) if (x.kind === 'x') cutPlace(x, editing, now);
   // (more than 16 on one object, as a room or a layout may bring: the 16 with the lowest ids cut, the same on every
   // device whatever order its items came in; the rest are drawn as cutting nothing)
-  for (const ob of STU.items.values()) {
+  for (const ob of featOf('obj')) {
     if (ob.kind !== 'o') continue;
     const l = ob.cutL || [];
     if (l.length > CUT_MAX) { l.sort((a, b) => (a.id < b.id ? -1 : 1)); for (const x of l.splice(CUT_MAX)) { x.cutting = false; x.over = true; } }
     if (ob.cutU) ob.cutU.list = l;
   }
-  for (const x of STU.items.values()) if (x.kind === 'x') cutLook(x, editing);
+  for (const x of featOf('cut')) if (x.kind === 'x') cutLook(x, editing);
 }
 // where it stands, and whether it cuts now
 function cutPlace(x, editing, now) {

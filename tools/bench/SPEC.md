@@ -1059,3 +1059,14 @@ window.__studioDev = args.dev || null;
 await api.wait(1000);
 return api.peek('STUDIO.bench.dev()');
 ```
+
+**v245: what to price, and the stale check.** Four more switches, each putting one of v245's mechanisms back as it was so
+the headset prices it alone: `{ lists: false }` (every per-item step walks every item, and every object, shape and empty
+is drawn through the pose pipeline again while the scene has a behaviour), `{ still: false }` (a still model's inside
+entered at every walk), `{ proxies: false }` (the unseen boxes and balls the pointer finds back in the render's walk),
+`{ pickmemo: false }` (a pick tests every object again when anything moved). New counts in the profile's `per`: `items:
+still models not entered` (holders passed over, all walks), `poses: items drawn by the pipeline`, `sounds: items
+visited`, `lists: made again`, `looks: tags moved`, `looks: line sends`, `looks: line points sent` (with `looks: instanced
+sends`, `looks: tag sends` and `pick: objects tested`, now the objects whose matrix changed). `STUDIO.bench.stale()`
+(between frames) lists the nodes whose kept world matrix differs from one made afresh (`{ checked, stale, nodes }`; it
+should be `stale: 0` whatever was done): `node tools/bench/test.mjs --only studio` calls it after the job.

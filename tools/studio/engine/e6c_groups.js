@@ -304,7 +304,7 @@ function duplicateGroup(g) {
 // --------------------------------------------------------- every frame --
 // a selected group (editing): its pivot where the arrows hold it (not while it moves), and its faint box round its members
 function groupsStep(editing) {
-  for (const g of STU.items.values()) {
+  for (const g of featOf('grp')) {   // (v245: the groups' list)
     if (g.kind !== 'g') continue;
     const sel = editing && STU.sel === g.id, L = g.look;
     if (!sel && !g.carry) { L.deco.visible = false; continue; }

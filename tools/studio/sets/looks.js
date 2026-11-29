@@ -37,6 +37,12 @@ const LOOKS = (function () {
   const BT = { layer: 31, scene: null, renderer: null, tagMesh: null, atlas: null, lines: new Map(), dash: new Map(), inst: new Map(), stats: { tags: 0, lines: 0, meshes: 0, draws: 0, uploads: 0, grew: 0, sent: 0, walked: 0, instSent: 0 } };
   const _bm = new THREE.Matrix4(), _bv = new THREE.Vector3(), _bc = new THREE.Color(), _bcam = new THREE.Vector3();
   function batched(o, kind) { o.userData.bt = kind; o.layers.set(BT.layer); return o; }
+  // (v245) what the pointer finds but nobody sees (an unseen box or ball, its material visible: false) is hidden from the
+  // render too: three.js's project tested each against the eyes' frustum and asked the geometry's buffers for it every
+  // frame (74 in bliss-xp while editing) only to draw nothing. The pointer's ray tests it as before (a raycaster passes
+  // over nothing hidden it is handed: pickables), and the walks still place it (a hidden node's own matrix is made). The
+  // switch proxies: false (window.__studioDev, e2_scene.js) puts them back in the render's walk, as before
+  function unseen(m) { m.userData.unseen = true; m.visible = typeof DEV !== 'undefined' && DEV.proxies === false; return m; }
   // the tags' canvas: rows 64 px tall (8 px apart, and 8 px between tags, so their smaller pictures keep apart), 2,048 px
   // wide, as tall as needed (512 to 4,096 px, doubling); each tag a place on it while it has words to show, drawn there
   // and sent on its own when its words change (texSubImage2D, as the panels' patches), the whole canvas only when it grows
@@ -218,10 +224,12 @@ const LOOKS = (function () {
     for (let j = 0; j < TORD.length; j++) {
       const sp = TAGS[TORD[j]];
       const e = sp.matrixWorld.elements, p = sp.userData.bt$.at, cw = sp.userData.bt$.cv.width;
-      const sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), u0 = (p.x + 0.5) / W, u1 = 1 - (p.y + AT.row - 0.5) / H, u2 = (p.x + cw - 0.5) / W, u3 = 1 - (p.y + 0.5) / H;
-      if (iP[n * 3] !== e[12] || iP[n * 3 + 1] !== e[13] || iP[n * 3 + 2] !== e[14] || iS[n * 2] !== sx || iS[n * 2 + 1] !== sy || iU[n * 4] !== u0 || iU[n * 4 + 1] !== u1 || iU[n * 4 + 2] !== u2 || iU[n * 4 + 3] !== u3) {
-        tch = true;
-        iP[n * 3] = e[12]; iP[n * 3 + 1] = e[13]; iP[n * 3 + 2] = e[14];
+      // (v245: compared as the buffers hold them, 32-bit: a 64-bit number never equals its 32-bit copy, so every tag was
+      // sent every frame, still or not)
+      const F = Math.fround, x = F(e[12]), y = F(e[13]), z = F(e[14]), sx = F(Math.hypot(e[0], e[1], e[2])), sy = F(Math.hypot(e[4], e[5], e[6])), u0 = F((p.x + 0.5) / W), u1 = F(1 - (p.y + AT.row - 0.5) / H), u2 = F((p.x + cw - 0.5) / W), u3 = F(1 - (p.y + 0.5) / H);
+      if (iP[n * 3] !== x || iP[n * 3 + 1] !== y || iP[n * 3 + 2] !== z || iS[n * 2] !== sx || iS[n * 2 + 1] !== sy || iU[n * 4] !== u0 || iU[n * 4 + 1] !== u1 || iU[n * 4 + 2] !== u2 || iU[n * 4 + 3] !== u3) {
+        tch = true; pC('looks: tags moved');
+        iP[n * 3] = x; iP[n * 3 + 1] = y; iP[n * 3 + 2] = z;
         iS[n * 2] = sx; iS[n * 2 + 1] = sy;
         iU[n * 4] = u0; iU[n * 4 + 1] = u1; iU[n * 4 + 2] = u2; iU[n * 4 + 3] = u3;
       }
@@ -250,7 +258,7 @@ const LOOKS = (function () {
       // the last goes to the GPU; the same lines in the same order and the same buffers, else all of it as before)
       let rec = B.rec, full = !rec || B.cap !== cap0 || rec.length !== list.length;
       if (!full) for (let i = 0; i < list.length; i++) if (rec[i].o !== list[i] || rec[i].pts !== pts[i]) { full = true; break; }
-      if (full) rec = B.rec = list.map((o, i) => ({ o, pts: pts[i], n: -1, start: -1, mw: new Float32Array(16), pv: -1, cv: -1, cr: -1, cg: -1, cb: -1 }));
+      if (full) rec = B.rec = list.map((o, i) => ({ o, pts: pts[i], n: -1, start: -1, mw: new Float64Array(16), pv: -1, cv: -1, cr: -1, cg: -1, cb: -1 }));
       let v = 0, lo = Infinity, hi = 0;
       list.forEach((o, i) => {
         const m = o.material, P = pts[i], G = o.geometry.attributes.position, VC = m.vertexColors && o.geometry.attributes.color, R = rec[i], n = P instanceof Float32Array ? P.length / 3 : P.length, e = o.matrixWorld.elements;
@@ -271,7 +279,7 @@ const LOOKS = (function () {
         lo = Math.min(lo, v0); hi = Math.max(hi, v);
       });
       B.mesh.geometry.setDrawRange(0, v);
-      if (hi > lo) { BT.stats.sent += (hi - lo) * 2; for (const a of [pos, col]) { a.updateRange.offset = lo * 3; a.updateRange.count = (hi - lo) * 3; a.needsUpdate = true; } }
+      if (hi > lo) { BT.stats.sent += (hi - lo) * 2; pC('looks: line sends'); pC('looks: line points sent', hi - lo); for (const a of [pos, col]) { a.updateRange.offset = lo * 3; a.updateRange.count = (hi - lo) * 3; a.needsUpdate = true; } }
       B.mesh.visible = v > 0;
       if (v) BT.stats.draws++;
     }
@@ -313,8 +321,10 @@ const LOOKS = (function () {
       let lo = M.count !== list.length ? 0 : Infinity, hi = M.count !== list.length ? list.length : 0, clo = lo, chi = hi;
       for (let i = 0; i < list.length; i++) {
         const e = list[i].matrixWorld.elements, c = list[i].material.color, b = i * 16;
-        for (let q = 0; q < 16; q++) if (IM[b + q] !== e[q]) { IM[b + q] = e[q]; if (i < lo) lo = i; if (i + 1 > hi) hi = i + 1; }
-        if (IC[i * 3] !== c.r || IC[i * 3 + 1] !== c.g || IC[i * 3 + 2] !== c.b) { IC[i * 3] = c.r; IC[i * 3 + 1] = c.g; IC[i * 3 + 2] = c.b; if (i < clo) clo = i; if (i + 1 > chi) chi = i + 1; }
+        // (v245: compared as the buffers hold them, 32-bit: every instance was found changed and sent every frame)
+        for (let q = 0; q < 16; q++) { const v = Math.fround(e[q]); if (IM[b + q] !== v) { IM[b + q] = v; if (i < lo) lo = i; if (i + 1 > hi) hi = i + 1; } }
+        const cr = Math.fround(c.r), cg = Math.fround(c.g), cb = Math.fround(c.b);
+        if (IC[i * 3] !== cr || IC[i * 3 + 1] !== cg || IC[i * 3 + 2] !== cb) { IC[i * 3] = cr; IC[i * 3 + 1] = cg; IC[i * 3 + 2] = cb; if (i < clo) clo = i; if (i + 1 > chi) chi = i + 1; }
       }
       M.count = list.length; M.visible = true; BT.stats.draws++;
       if (hi > lo) { const a = M.instanceMatrix; a.updateRange.offset = lo * 16; a.updateRange.count = (hi - lo) * 16; a.needsUpdate = true; }
@@ -366,7 +376,7 @@ const LOOKS = (function () {
   function cube(id) {
     const col = new THREE.Color(colOf(id));
     const body = new THREE.Group(), deco = new THREE.Group();
-    const fill = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
+    const fill = unseen(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })));
     const line = batched(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: col.clone().multiplyScalar(CUBE_EDGE.plain) })), 'line');
     line.renderOrder = 6;
     body.add(fill, line);
@@ -403,7 +413,7 @@ const LOOKS = (function () {
     const c = batched(new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(0.45), side: THREE.DoubleSide })), 'mesh');
     c.scale.set(0.16, 0.14, 0.16); c.rotation.x = -Math.PI / 2; c.position.z = -0.1; g.add(c);
     // what the pointer finds: an unseen ball round it
-    const hit = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ visible: false })); hit.scale.setScalar(0.16); g.add(hit);
+    const hit = unseen(new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ visible: false }))); hit.scale.setScalar(0.16); g.add(hit);
     const ring = batched(new THREE.Mesh(RING, new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(0.45), depthWrite: false })), 'mesh');   // (one ring for all, v242: drawn together)
     ring.renderOrder = 5.5;   // (after the stage, which is drawn late at 5 to 5.2 when nothing hides things: the ring writes no depth)
     const name = tag(30);
@@ -460,7 +470,7 @@ const LOOKS = (function () {
   function cut(id) {
     const col = new THREE.Color(CUT_COL), white = new THREE.Color(1, 1, 1);
     const body = new THREE.Group(), deco = new THREE.Group();
-    const hit = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ visible: false }));
+    const hit = unseen(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ visible: false })));
     const line = batched(new THREE.LineSegments(cutGeo.dash, new THREE.LineDashedMaterial({ color: col, dashSize: 0.07, gapSize: 0.05 })), 'line');
     line.renderOrder = 6;
     const ticks = batched(new THREE.LineSegments(cutGeo.ticks, new THREE.LineBasicMaterial({ color: col.clone().lerp(white, 0.3), depthTest: false, depthWrite: false })), 'line');
@@ -551,7 +561,7 @@ const LOOKS = (function () {
     const lit = new THREE.MeshStandardMaterial({ color: 0xc9d1dc, roughness: 0.75, metalness: 0 });
     const hide = new THREE.MeshBasicMaterial({ colorWrite: false });
     const mesh = new THREE.Mesh(box, lit);
-    const fill = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0xc9d1dc, visible: false, side: THREE.DoubleSide }));
+    const fill = unseen(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0xc9d1dc, visible: false, side: THREE.DoubleSide })));
     const line = batched(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xffffff })), 'line');
     line.renderOrder = 6;
     body.add(mesh, fill, line);
@@ -624,7 +634,7 @@ const LOOKS = (function () {
     axes.renderOrder = 8; axes.frustumCulled = false;
     const dot = batched(new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: col, depthTest: false, depthWrite: false })), 'mesh');
     dot.scale.setScalar(0.025); dot.renderOrder = 8;
-    const hit = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ visible: false })); hit.scale.setScalar(0.12);
+    const hit = unseen(new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ visible: false }))); hit.scale.setScalar(0.12);
     const name = tag(30); name.position.y = 0.2;
     g.add(axes, dot, hit, name);
     return {
@@ -653,6 +663,6 @@ const LOOKS = (function () {
   const warmInst = both => { const m = new THREE.InstancedMesh(ball, new THREE.MeshBasicMaterial({ color: 0xffffff, side: both ? THREE.DoubleSide : THREE.FrontSide }), 1); m.setColorAt(0, white); m.frustumCulled = false; return m; };
   const HID_MAT = new THREE.LineBasicMaterial({ color: 0x7d8ca2 });
   const hidBox = () => { const l = batched(new THREE.LineSegments(edges, HID_MAT), 'line'); l.visible = false; l.renderOrder = 6; return l; };
-  return { colOf, cube, speaker, cut, group, shape, empty, grey, tag, hidBox, warmTag, warmInst, shapeTris, CUT_COL, CUT_LOOK, CUT_OFF, CUBE_EDGE, batch, batched, BT,
+  return { colOf, cube, speaker, cut, group, shape, empty, grey, tag, hidBox, warmTag, warmInst, shapeTris, CUT_COL, CUT_LOOK, CUT_OFF, CUBE_EDGE, batch, batched, unseen, BT,
     dispose() { if (BT.atlas) BT.atlas.tex.dispose(); BT.dash.clear(); box.dispose(); edges.dispose(); ball.dispose(); cone.dispose(); RING.dispose(); for (const I of BT.inst.values()) { I.mesh.parent && I.mesh.parent.remove(I.mesh); I.mesh.material.dispose(); } BT.inst.clear(); cutGeo.dash.dispose(); cutGeo.ticks.dispose(); cutGeo.ticksLit.dispose(); axGeo.dispose(); HID_MAT.dispose(); for (const k of ['sphere', 'cylinder', 'plane', 'goggles']) SHAPE_GEO[k].dispose(); for (const g of Object.values(SHAPE_EDGE)) g.dispose(); } };
 })();

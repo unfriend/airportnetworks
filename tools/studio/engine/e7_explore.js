@@ -1128,7 +1128,7 @@ function pickables() {
 // (v243) the last answer for each of two rays (a headset's two hands) is given again while the ray stands where it was
 // (its start within 0.2 mm, its direction within 0.0001), what can be found is the same list and every one of them stands
 // where it stood (a sum over their world matrices, pkSum): the Quest's profile had 200 to 390 objects tested a frame
-const PK = [{ o: new THREE.Vector3(NaN, 0, 0), d: new THREE.Vector3(), L: [], h: 0, k: '', r: null, t: 0 }, { o: new THREE.Vector3(NaN, 0, 0), d: new THREE.Vector3(), L: [], h: 0, k: '', r: null, t: 0 }];
+const PK = [{ o: new THREE.Vector3(NaN, 0, 0), d: new THREE.Vector3(), L: [], h: 0, k: '', r: null, t: 0, M: null, H: [] }, { o: new THREE.Vector3(NaN, 0, 0), d: new THREE.Vector3(), L: [], h: 0, k: '', r: null, t: 0, M: null, H: [] }];
 let pkT = 0;
 function pkSum(L) {
   let h = 0;
@@ -1137,20 +1137,45 @@ function pkSum(L) {
 }
 const pkSame = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
 const pkCopy = r => (r ? Object.assign({}, r, { point: r.point.clone(), ray: r.ray ? Object.assign(r.ray.clone(), { ghost: r.ray.ghost }) : r.ray }) : r);
+// (v245) the same ray over the same list with some of it moved (a model's animation, a follower, a sound on a dancer):
+// only what moved is tested again; each object's world matrix and what the ray met on it are kept with the answer (P.M,
+// P.H), the rest taken as they were. The Quest's profile still had 156 objects tested a frame while editing idle. The
+// switch pickmemo: false tests every object again
 function rayPick(ray, o) {
   pC('picks (rays cast)');
   const PL = pickables();
   const R = ray.ray, k = (STU.follow || STU.cutTo || STU.gpick || STU.txp || STU.plp || STU.keyPick ? 'o' : '') + (o && o.inside ? 'i' : ''), h = pkSum(PL);
-  let E = null;
-  for (const P of PK) if (P.k === k && P.h === h && P.o.distanceToSquared(R.origin) < 4e-8 && P.d.distanceToSquared(R.direction) < 1e-8 && pkSame(P.L, PL)) { E = P; break; }
+  let E = null, S = null;
+  for (const P of PK) if (P.k === k && P.o.distanceToSquared(R.origin) < 4e-8 && P.d.distanceToSquared(R.direction) < 1e-8 && pkSame(P.L, PL)) { if (P.h === h) { E = P; break; } S = P; }
   if (E) { E.t = ++pkT; pC('pick: answers given again'); return pkCopy(E.r); }
-  const r = rayPickNow(ray, o, PL), W = PK[0].t <= PK[1].t ? PK[0] : PK[1];
+  if (!DEV.pickmemo) S = null;
+  const W = S || (PK[0].t <= PK[1].t ? PK[0] : PK[1]), r = rayPickNow(ray, o, PL, W, S);
   W.o.copy(R.origin); W.d.copy(R.direction); W.L.length = 0; for (let i = 0; i < PL.length; i++) W.L.push(PL[i]); W.h = h; W.k = k; W.r = pkCopy(r); W.t = ++pkT;
   return r;
 }
-function rayPickNow(ray, o, PL) {
-  pC('pick: objects tested', PL.length);
-  const hs = ray.intersectObjects(PL, false), itOf = h => STU.items.get(h.object.userData.id), kind = h => { const it = itOf(h); return it ? it.kind : ''; };
+// what the ray meets, nearest first: each object tested, or (S: the kept answer for this ray and list) only those whose world
+// matrix changed since; kept in W for the next time
+function pkTest(ray, PL, W, S) {
+  const n = PL.length, H = W.H || (W.H = []);
+  if (!W.M || W.M.length < n * 16) W.M = new Float64Array(Math.max(64, n * 32));
+  const M = W.M, out = [];
+  let t = 0;
+  for (let i = 0; i < n; i++) {
+    const e = PL[i].matrixWorld.elements, b = i * 16;
+    let same = !!S;
+    for (let q = 0; same && q < 16; q++) if (M[b + q] !== e[q]) same = false;
+    if (!same) { for (let q = 0; q < 16; q++) M[b + q] = e[q]; const a = H[i] || (H[i] = []); a.length = 0; ray.intersectObject(PL[i], false, a); t++; }
+    const a = H[i];
+    for (let j = 0; j < a.length; j++) out.push(a[j]);
+  }
+  H.length = n;
+  out.sort(pkNear);
+  pC('pick: objects tested', t);
+  return out;
+}
+const pkNear = (a, b) => a.distance - b.distance;
+function rayPickNow(ray, o, PL, W, S) {
+  const hs = W ? pkTest(ray, PL, W, S) : (pC('pick: objects tested', PL.length), ray.intersectObjects(PL, false)), itOf = h => STU.items.get(h.object.userData.id), kind = h => { const it = itOf(h); return it ? it.kind : ''; };
   const objOnly = !!(STU.follow || STU.cutTo || STU.gpick || STU.txp || STU.plp || STU.keyPick), xs = objOnly ? [] : hs.filter(h => kind(h) === 'x'), own = h => xs.some(x => itOf(x).rec.on === h.object.userData.id);
   const c = hs.find(h => h.object.userData.corner !== undefined) || hs.find(h => { const k = kind(h); return !!k && k !== 'c' && !(k === 'x' && objOnly) && !(k === 'o' && own(h)); }) || hs[0];
   if (!c) return o && o.inside ? insidePick(ray.ray) : null;

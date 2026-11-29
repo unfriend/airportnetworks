@@ -3060,6 +3060,7 @@ const LOOKS = (function () {
   const BT = { layer: 31, scene: null, renderer: null, tagMesh: null, atlas: null, lines: new Map(), dash: new Map(), inst: new Map(), stats: { tags: 0, lines: 0, meshes: 0, draws: 0, uploads: 0, grew: 0, sent: 0, walked: 0, instSent: 0 } };
   const _bm = new THREE.Matrix4(), _bv = new THREE.Vector3(), _bc = new THREE.Color(), _bcam = new THREE.Vector3();
   function batched(o, kind) { o.userData.bt = kind; o.layers.set(BT.layer); return o; }
+  function unseen(m) { m.userData.unseen = true; m.visible = typeof DEV !== 'undefined' && DEV.proxies === false; return m; }
   const AT = { w: 2048, row: 64, gap: 8, max: 4096 };
   function atlas() {
     if (BT.atlas) return BT.atlas;
@@ -3214,10 +3215,10 @@ const LOOKS = (function () {
     for (let j = 0; j < TORD.length; j++) {
       const sp = TAGS[TORD[j]];
       const e = sp.matrixWorld.elements, p = sp.userData.bt$.at, cw = sp.userData.bt$.cv.width;
-      const sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), u0 = (p.x + 0.5) / W, u1 = 1 - (p.y + AT.row - 0.5) / H, u2 = (p.x + cw - 0.5) / W, u3 = 1 - (p.y + 0.5) / H;
-      if (iP[n * 3] !== e[12] || iP[n * 3 + 1] !== e[13] || iP[n * 3 + 2] !== e[14] || iS[n * 2] !== sx || iS[n * 2 + 1] !== sy || iU[n * 4] !== u0 || iU[n * 4 + 1] !== u1 || iU[n * 4 + 2] !== u2 || iU[n * 4 + 3] !== u3) {
-        tch = true;
-        iP[n * 3] = e[12]; iP[n * 3 + 1] = e[13]; iP[n * 3 + 2] = e[14];
+      const F = Math.fround, x = F(e[12]), y = F(e[13]), z = F(e[14]), sx = F(Math.hypot(e[0], e[1], e[2])), sy = F(Math.hypot(e[4], e[5], e[6])), u0 = F((p.x + 0.5) / W), u1 = F(1 - (p.y + AT.row - 0.5) / H), u2 = F((p.x + cw - 0.5) / W), u3 = F(1 - (p.y + 0.5) / H);
+      if (iP[n * 3] !== x || iP[n * 3 + 1] !== y || iP[n * 3 + 2] !== z || iS[n * 2] !== sx || iS[n * 2 + 1] !== sy || iU[n * 4] !== u0 || iU[n * 4 + 1] !== u1 || iU[n * 4 + 2] !== u2 || iU[n * 4 + 3] !== u3) {
+        tch = true; pC('looks: tags moved');
+        iP[n * 3] = x; iP[n * 3 + 1] = y; iP[n * 3 + 2] = z;
         iS[n * 2] = sx; iS[n * 2 + 1] = sy;
         iU[n * 4] = u0; iU[n * 4 + 1] = u1; iU[n * 4 + 2] = u2; iU[n * 4 + 3] = u3;
       }
@@ -3242,7 +3243,7 @@ const LOOKS = (function () {
       const B = lineBatch(k[0] === 'd', +k.slice(1), cnt), pos = B.mesh.geometry.attributes.position, col = B.mesh.geometry.attributes.color, PA = pos.array, CA = col.array;
       let rec = B.rec, full = !rec || B.cap !== cap0 || rec.length !== list.length;
       if (!full) for (let i = 0; i < list.length; i++) if (rec[i].o !== list[i] || rec[i].pts !== pts[i]) { full = true; break; }
-      if (full) rec = B.rec = list.map((o, i) => ({ o, pts: pts[i], n: -1, start: -1, mw: new Float32Array(16), pv: -1, cv: -1, cr: -1, cg: -1, cb: -1 }));
+      if (full) rec = B.rec = list.map((o, i) => ({ o, pts: pts[i], n: -1, start: -1, mw: new Float64Array(16), pv: -1, cv: -1, cr: -1, cg: -1, cb: -1 }));
       let v = 0, lo = Infinity, hi = 0;
       list.forEach((o, i) => {
         const m = o.material, P = pts[i], G = o.geometry.attributes.position, VC = m.vertexColors && o.geometry.attributes.color, R = rec[i], n = P instanceof Float32Array ? P.length / 3 : P.length, e = o.matrixWorld.elements;
@@ -3263,7 +3264,7 @@ const LOOKS = (function () {
         lo = Math.min(lo, v0); hi = Math.max(hi, v);
       });
       B.mesh.geometry.setDrawRange(0, v);
-      if (hi > lo) { BT.stats.sent += (hi - lo) * 2; for (const a of [pos, col]) { a.updateRange.offset = lo * 3; a.updateRange.count = (hi - lo) * 3; a.needsUpdate = true; } }
+      if (hi > lo) { BT.stats.sent += (hi - lo) * 2; pC('looks: line sends'); pC('looks: line points sent', hi - lo); for (const a of [pos, col]) { a.updateRange.offset = lo * 3; a.updateRange.count = (hi - lo) * 3; a.needsUpdate = true; } }
       B.mesh.visible = v > 0;
       if (v) BT.stats.draws++;
     }
@@ -3299,8 +3300,9 @@ const LOOKS = (function () {
       let lo = M.count !== list.length ? 0 : Infinity, hi = M.count !== list.length ? list.length : 0, clo = lo, chi = hi;
       for (let i = 0; i < list.length; i++) {
         const e = list[i].matrixWorld.elements, c = list[i].material.color, b = i * 16;
-        for (let q = 0; q < 16; q++) if (IM[b + q] !== e[q]) { IM[b + q] = e[q]; if (i < lo) lo = i; if (i + 1 > hi) hi = i + 1; }
-        if (IC[i * 3] !== c.r || IC[i * 3 + 1] !== c.g || IC[i * 3 + 2] !== c.b) { IC[i * 3] = c.r; IC[i * 3 + 1] = c.g; IC[i * 3 + 2] = c.b; if (i < clo) clo = i; if (i + 1 > chi) chi = i + 1; }
+        for (let q = 0; q < 16; q++) { const v = Math.fround(e[q]); if (IM[b + q] !== v) { IM[b + q] = v; if (i < lo) lo = i; if (i + 1 > hi) hi = i + 1; } }
+        const cr = Math.fround(c.r), cg = Math.fround(c.g), cb = Math.fround(c.b);
+        if (IC[i * 3] !== cr || IC[i * 3 + 1] !== cg || IC[i * 3 + 2] !== cb) { IC[i * 3] = cr; IC[i * 3 + 1] = cg; IC[i * 3 + 2] = cb; if (i < clo) clo = i; if (i + 1 > chi) chi = i + 1; }
       }
       M.count = list.length; M.visible = true; BT.stats.draws++;
       if (hi > lo) { const a = M.instanceMatrix; a.updateRange.offset = lo * 16; a.updateRange.count = (hi - lo) * 16; a.needsUpdate = true; }
@@ -3344,7 +3346,7 @@ const LOOKS = (function () {
   function cube(id) {
     const col = new THREE.Color(colOf(id));
     const body = new THREE.Group(), deco = new THREE.Group();
-    const fill = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
+    const fill = unseen(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })));
     const line = batched(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: col.clone().multiplyScalar(CUBE_EDGE.plain) })), 'line');
     line.renderOrder = 6;
     body.add(fill, line);
@@ -3375,7 +3377,7 @@ const LOOKS = (function () {
     const b = batched(new THREE.Mesh(ball, mat), 'mesh'); b.scale.setScalar(0.06); g.add(b);
     const c = batched(new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(0.45), side: THREE.DoubleSide })), 'mesh');
     c.scale.set(0.16, 0.14, 0.16); c.rotation.x = -Math.PI / 2; c.position.z = -0.1; g.add(c);
-    const hit = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ visible: false })); hit.scale.setScalar(0.16); g.add(hit);
+    const hit = unseen(new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ visible: false }))); hit.scale.setScalar(0.16); g.add(hit);
     const ring = batched(new THREE.Mesh(RING, new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(0.45), depthWrite: false })), 'mesh');
     ring.renderOrder = 5.5;
     const name = tag(30);
@@ -3422,7 +3424,7 @@ const LOOKS = (function () {
   function cut(id) {
     const col = new THREE.Color(CUT_COL), white = new THREE.Color(1, 1, 1);
     const body = new THREE.Group(), deco = new THREE.Group();
-    const hit = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ visible: false }));
+    const hit = unseen(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ visible: false })));
     const line = batched(new THREE.LineSegments(cutGeo.dash, new THREE.LineDashedMaterial({ color: col, dashSize: 0.07, gapSize: 0.05 })), 'line');
     line.renderOrder = 6;
     const ticks = batched(new THREE.LineSegments(cutGeo.ticks, new THREE.LineBasicMaterial({ color: col.clone().lerp(white, 0.3), depthTest: false, depthWrite: false })), 'line');
@@ -3495,7 +3497,7 @@ const LOOKS = (function () {
     const lit = new THREE.MeshStandardMaterial({ color: 0xc9d1dc, roughness: 0.75, metalness: 0 });
     const hide = new THREE.MeshBasicMaterial({ colorWrite: false });
     const mesh = new THREE.Mesh(box, lit);
-    const fill = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0xc9d1dc, visible: false, side: THREE.DoubleSide }));
+    const fill = unseen(new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0xc9d1dc, visible: false, side: THREE.DoubleSide })));
     const line = batched(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xffffff })), 'line');
     line.renderOrder = 6;
     body.add(mesh, fill, line);
@@ -3561,7 +3563,7 @@ const LOOKS = (function () {
     axes.renderOrder = 8; axes.frustumCulled = false;
     const dot = batched(new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: col, depthTest: false, depthWrite: false })), 'mesh');
     dot.scale.setScalar(0.025); dot.renderOrder = 8;
-    const hit = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ visible: false })); hit.scale.setScalar(0.12);
+    const hit = unseen(new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ visible: false }))); hit.scale.setScalar(0.12);
     const name = tag(30); name.position.y = 0.2;
     g.add(axes, dot, hit, name);
     return {
@@ -3584,11 +3586,11 @@ const LOOKS = (function () {
   const warmInst = both => { const m = new THREE.InstancedMesh(ball, new THREE.MeshBasicMaterial({ color: 0xffffff, side: both ? THREE.DoubleSide : THREE.FrontSide }), 1); m.setColorAt(0, white); m.frustumCulled = false; return m; };
   const HID_MAT = new THREE.LineBasicMaterial({ color: 0x7d8ca2 });
   const hidBox = () => { const l = batched(new THREE.LineSegments(edges, HID_MAT), 'line'); l.visible = false; l.renderOrder = 6; return l; };
-  return { colOf, cube, speaker, cut, group, shape, empty, grey, tag, hidBox, warmTag, warmInst, shapeTris, CUT_COL, CUT_LOOK, CUT_OFF, CUBE_EDGE, batch, batched, BT,
+  return { colOf, cube, speaker, cut, group, shape, empty, grey, tag, hidBox, warmTag, warmInst, shapeTris, CUT_COL, CUT_LOOK, CUT_OFF, CUBE_EDGE, batch, batched, unseen, BT,
     dispose() { if (BT.atlas) BT.atlas.tex.dispose(); BT.dash.clear(); box.dispose(); edges.dispose(); ball.dispose(); cone.dispose(); RING.dispose(); for (const I of BT.inst.values()) { I.mesh.parent && I.mesh.parent.remove(I.mesh); I.mesh.material.dispose(); } BT.inst.clear(); cutGeo.dash.dispose(); cutGeo.ticks.dispose(); cutGeo.ticksLit.dispose(); axGeo.dispose(); HID_MAT.dispose(); for (const k of ['sphere', 'cylinder', 'plane', 'goggles']) SHAPE_GEO[k].dispose(); for (const g of Object.values(SHAPE_EDGE)) g.dispose(); } };
 })();
 const GL = {};
-const PRF = { on: false, win: 2000, t: Object.create(null), c: Object.create(null), n: 0, t0: 0, f0: 0, last: null, k: { walk: 0, comp: 0, mul: 0, still: 0, drop: 0 }, why: Object.create(null), scene: null };
+const PRF = { on: false, win: 2000, t: Object.create(null), c: Object.create(null), n: 0, t0: 0, f0: 0, last: null, k: { walk: 0, comp: 0, mul: 0, still: 0, drop: 0, held: 0 }, why: Object.create(null), scene: null };
 const pT = () => (PRF.on ? performance.now() : 0);
 function pA(k, t) { if (!PRF.on) return 0; const n = performance.now(); PRF.t[k] = (PRF.t[k] || 0) + n - t; return n; }
 function pC(k, n) { if (PRF.on) PRF.c[k] = (PRF.c[k] || 0) + (n === undefined ? 1 : n); }
@@ -3598,13 +3600,13 @@ function profSnap() {
   let sum = 0;
   for (const k of Object.keys(PRF.t).sort((a, b) => PRF.t[b] - PRF.t[a])) { if (k !== 'frame (all)') sum += PRF.t[k]; ms[k] = r(PRF.t[k] / n); }
   if (PRF.t['frame (all)'] !== undefined) ms['other (frame minus sections)'] = r((PRF.t['frame (all)'] - sum) / n);
-  const c = Object.assign({}, PRF.c, { 'items: nodes walked': PRF.k.walk, 'items: matrices composed': PRF.k.comp, 'items: world matrices made': PRF.k.mul, 'items: still nodes skipped': PRF.k.still, 'items: stale marks dropped': PRF.k.drop });
+  const c = Object.assign({}, PRF.c, { 'items: nodes walked': PRF.k.walk, 'items: matrices composed': PRF.k.comp, 'items: world matrices made': PRF.k.mul, 'items: still nodes skipped': PRF.k.still, 'items: stale marks dropped': PRF.k.drop, 'items: still models not entered': PRF.k.held });
   for (const k of Object.keys(c).sort()) { per[k] = r(c[k] / n); all[k] = c[k]; }
   const why = {};
   for (const k of Object.keys(PRF.why).sort((a, b) => PRF.why[b] - PRF.why[a]).slice(0, 16)) why[k] = r(PRF.why[k] / n);
   return { frames: PRF.n, sec: r((performance.now() - PRF.t0) / 1000), xr: !!(GL.renderer && GL.renderer.xr.isPresenting), edit: typeof editOn === 'function' ? editOn() : null, dev: devState(), ms, per, all, why, scene: PRF.scene };
 }
-function profReset() { PRF.t = Object.create(null); PRF.c = Object.create(null); PRF.n = 0; PRF.k.walk = PRF.k.comp = PRF.k.mul = PRF.k.still = PRF.k.drop = 0; PRF.why = Object.create(null); PRF.scene = null; PRF.t0 = performance.now(); }
+function profReset() { PRF.t = Object.create(null); PRF.c = Object.create(null); PRF.n = 0; PRF.k.walk = PRF.k.comp = PRF.k.mul = PRF.k.still = PRF.k.drop = PRF.k.held = 0; PRF.why = Object.create(null); PRF.scene = null; PRF.t0 = performance.now(); }
 function profCensus() {
   if (!PRF.on || PRF.scene) return;
   const kinds = {}, mats = {}, seen = new Set();
@@ -3630,7 +3632,7 @@ function prof(on, win) {
   return s;
 }
 const DEV_LOOPS = ['poses', 'behaviours', 'cubes', 'sounds', 'clips', 'ghosts', 'fades', 'cuts', 'groups', 'screens', 'edit', 'emitters', 'trails'];
-const DEV_DEF = { looks: true, tags: true, lines: true, instanced: true, pick: true, walk: 'all', freeze: false, models: 1, flat: false, panel: true, labels: true, marks: false, split: true, nothing: false };
+const DEV_DEF = { looks: true, tags: true, lines: true, instanced: true, pick: true, walk: 'all', freeze: false, models: 1, flat: false, panel: true, labels: true, marks: false, split: true, nothing: false, lists: true, still: true, proxies: true, pickmemo: true };
 const DEV = Object.assign({ on: false, raw: null, n: 0, why: '', loops: {} }, DEV_DEF);
 DEV_LOOPS.forEach(k => { DEV.loops[k] = true; });
 function devAllowed() {
@@ -3659,6 +3661,12 @@ function devRead() {
   DEV.why = bad.length ? 'ignored: ' + bad.join(', ') : '';
   DEV.on = true;
   return true;
+}
+let devProx = true;
+function devApply() {
+  if (devProx === DEV.proxies || !GL.scene) return;
+  devProx = DEV.proxies;
+  GL.scene.traverse(o => { if (o.userData.unseen) o.visible = !devProx; });
 }
 function devState() {
   const out = { on: DEV.on, why: DEV.why }, loops = {};
@@ -3740,6 +3748,7 @@ function wkMoved(o) {
     c[10] === e[0] && c[11] === e[1] && c[12] === e[2] && c[13] === e[4] && c[14] === e[5] && c[15] === e[6] && c[16] === e[8] && c[17] === e[9] && c[18] === e[10] && c[19] === e[12] && c[20] === e[13] && c[21] === e[14]) return false;
   c[0] = p.x; c[1] = p.y; c[2] = p.z; c[3] = q._x; c[4] = q._y; c[5] = q._z; c[6] = q._w; c[7] = s.x; c[8] = s.y; c[9] = s.z; o.__wp = o.parent;
   o.updateMatrix();
+  o.__mv = true;
   c[10] = e[0]; c[11] = e[1]; c[12] = e[2]; c[13] = e[4]; c[14] = e[5]; c[15] = e[6]; c[16] = e[8]; c[17] = e[9]; c[18] = e[10]; c[19] = e[12]; c[20] = e[13]; c[21] = e[14];
   return true;
 }
@@ -3757,7 +3766,8 @@ function wkWhy(o, moved) {
 }
 function walkNode(o, force, top) {
   if (PRF.on) PRF.k.walk++;
-  const mv = wkMoved(o);
+  const mv = wkMoved(o) || o.__mv === true;
+  if (o.__mv) o.__mv = false;
   if (mv) { if (PRF.on) PRF.k.comp++; } else if (PRF.on) PRF.k.still++;
   wkMark(o, mv, force);
   if (o.__wHid && o.visible) { o.__wHid = false; force = true; }
@@ -3768,13 +3778,38 @@ function walkNode(o, force, top) {
     if (PRF.on) PRF.k.mul++;
   }
   if (!o.visible && !top) { if (force) o.__wHid = true; return; }
+  if (!force && o.__sn > 2 && DEV.still) { if (PRF.on) PRF.k.held++; return; }
   const ch = o.children;
   for (let i = 0; i < ch.length; i++) { const c = ch[i]; if (c.updateMatrixWorld === _umw) walkNode(c, force, false); else c.updateMatrixWorld(force); }
+}
+function staleCheck(tol) {
+  tol = tol > 0 ? tol : 1e-5;
+  const out = [], L = new THREE.Matrix4();
+  let n = 0, bad = 0;
+  const name = o => { const u = o.userData, it = u && u.id && typeof STU !== 'undefined' ? STU.items.get(u.id) : null; return (o.name || o.type) + (it ? ' (' + it.kind + ' ' + String((it.rec && it.rec.name) || it.id).slice(0, 24) + ')' : ''); };
+  const walk = (o, pw, path) => {
+    if (o.isCamera) return;
+    const W = new THREE.Matrix4().multiplyMatrices(pw, o.matrixAutoUpdate ? L.compose(o.position, o.quaternion, o.scale) : o.matrix);
+    const unseenMesh = !!(o.isMesh && o.material && !Array.isArray(o.material) && o.material.visible === false);
+    if (o.visible || unseenMesh) {
+      n++;
+      const a = W.elements, b = o.matrixWorld.elements;
+      let d = 0;
+      for (let i = 0; i < 16; i++) d = Math.max(d, Math.abs(a[i] - b[i]) / (1 + Math.abs(a[i])));
+      if (d > tol) { bad++; if (out.length < 40) out.push({ node: path + ' > ' + name(o), d: Math.round(d * 1e6) / 1e6 }); }
+    }
+    if (!o.visible) return;
+    const p = path.length > 160 ? path : path + ' > ' + name(o);
+    for (const c of o.children) walk(c, W, p);
+  };
+  walk(GL.scene, new THREE.Matrix4(), '');
+  return { checked: n, stale: bad, nodes: out };
 }
 function walkRig(force) {
   const o = this;
   if (PRF.on) PRF.k.walk++;
-  const mv = wkMoved(o);
+  const mv = wkMoved(o) || o.__mv === true;
+  if (o.__mv) o.__mv = false;
   if (mv && PRF.on) PRF.k.comp++;
   wkMark(o, mv, force);
   if (PRF.on && !force && o.matrixWorldNeedsUpdate) wkWhy(o, mv);
@@ -3787,7 +3822,8 @@ function walkRig(force) {
 }
 function walkScene(force) {
   const o = this;
-  const mv = wkMoved(o);
+  const mv = wkMoved(o) || o.__mv === true;
+  if (o.__mv) o.__mv = false;
   wkMark(o, mv, force);
   if (PRF.on && !force && o.matrixWorldNeedsUpdate) wkWhy(o, mv);
   if (o.matrixWorldNeedsUpdate || force) { o.matrixWorld.copy(o.matrix); o.matrixWorldNeedsUpdate = false; force = true; }
@@ -7865,7 +7901,7 @@ function makeItem(id, kind) {
     it.grey = LOOKS.grey(); GL.items.add(it.grey.group);
     it.grey.group.updateMatrixWorld = walkShown;
     it.grey.group.userData.id = id;
-    it.greyHit = new THREE.Mesh(BOX1, HIDDEN); it.greyHit.scale.setScalar(0.4); it.greyHit.position.y = 0.2; it.greyHit.userData.id = id;
+    it.greyHit = LOOKS.unseen(new THREE.Mesh(BOX1, HIDDEN)); it.greyHit.scale.setScalar(0.4); it.greyHit.position.y = 0.2; it.greyHit.userData.id = id;
     it.greyHit.updateMatrix(); it.greyHit.matrixAutoUpdate = false;
     it.grey.group.add(it.greyHit);
     it.proxy = new THREE.Mesh(BOX1, HIDDEN); it.proxy.userData.id = id; it.proxy.visible = false; it.proxy.matrixAutoUpdate = false;
@@ -8140,6 +8176,7 @@ function animStep(it, now, clockS, dt) {
     it.animKey = key;
     it.mixer.stopAllAction();
     for (const [n, p, q, s] of it.model.rest) { n.position.copy(p); n.quaternion.copy(q); n.scale.copy(s); }
+    it.animMv = true;
     const clip = r.anim !== 'off' ? E.clips.find(c => c.name === r.clip) : null;
     it.gait = mv && clip && clip.duration > 0 ? gaitInfo(it, clip) : null;
     it.action = clip ? it.mixer.clipAction(it.gait ? it.gait.clip : clip) : null;
@@ -8157,7 +8194,7 @@ function animStep(it, now, clockS, dt) {
   const w = (it.tgM & 1) || it.tl || (it.tr && it.tr.clip) ? trgClipStep(it, !!H) : 0;
   if (it.gait && it.action) gaitWeights(it, w);
   else if (it.action) it.action.setEffectiveWeight(1 - w);
-  if (own || w > 0) it.mixer.update(0);
+  if (own || w > 0) { it.mixer.update(0); it.animMv = true; }
 }
 function sceneClock(now) {
   try { if (atStation() && HOST.collab.now) return HOST.collab.now() / 1000; } catch (e) {   }
@@ -8408,6 +8445,20 @@ function followWords(it) {
 }
 const approach = (v, t, d) => (v < t ? Math.min(t, v + d) : Math.max(t, v - d));
 const heldHere = it => !!it.carry || recording(it);
+const FEAT = { rev: -1, n: -1, snd: [], cut: [], grp: [], obj: [], gh: [], cutNone: false };
+function feat() {
+  if (FEAT.rev === STU.rev && FEAT.n === STU.items.size) return FEAT;
+  FEAT.rev = STU.rev; FEAT.n = STU.items.size; FEAT.cutNone = false;
+  FEAT.snd = []; FEAT.cut = []; FEAT.grp = []; FEAT.obj = []; FEAT.gh = [];
+  for (const it of STU.items.values()) {
+    const k = it.kind;
+    if (k === 's') FEAT.snd.push(it); else if (k === 'x') FEAT.cut.push(it); else if (k === 'g') FEAT.grp.push(it); else if (k === 'o') FEAT.obj.push(it);
+    if (k === 'o' || k === 'p' || k === 'e' || k === 's') FEAT.gh.push(it);
+  }
+  pC('lists: made again');
+  return FEAT;
+}
+const featOf = k => (DEV.lists ? feat()[k] : STU.items.values());
 function itemsStep(dt, now) {
   const editing = editOn(), clockS = sceneClock(now), fade = dt / 0.4;
   let q = pT(), pp = 0, pg = 0;
@@ -8455,12 +8506,16 @@ function itemsStep(dt, now) {
         if (mk > 1 && mi++ % mk) it.holder.visible = false;
         else if (DEV.flat && FLAT.g && !it.flatSkip && !it.hid) it.model.o.visible = false;
         const p1 = pT();
+        it.animMv = false;
         if (L0.clips && it.holder.visible && !it.hid && !pupStep(it, now, dt)) animStep(it, now, clockS, dt);
         if (PRF.on) pg += performance.now() - p1;
         if (it.mirG) it.mirG.g.visible = !!it.mir && !it.hid;
       } else it.holder.visible = it.hidBox.visible = false;
       greyStep(it);
       modelTag(it, editing);
+      const sk = (it.model ? 1 : 0) | (it.model && it.model.o.visible ? 2 : 0) | (it.hidBox.visible ? 4 : 0) | (it.holder.visible ? 8 : 0);
+      it.holder.__sn = it.model && !it.animMv && !it.mirG && !it.pupOn && !(it.rec && it.rec.puppet) && !DEV.flat && it.stM === it.model && it.stK === sk ? (it.holder.__sn || 0) + 1 : 0;
+      it.stM = it.model; it.stK = sk;
     } else if (it.kind === 'c') {
       const L = it.look, r = it.rec;
       it.holder.visible = L.deco.visible = it.a > 0.01;
@@ -8484,7 +8539,7 @@ function itemsStep(dt, now) {
   q = pA('items: warm-up, textures', q);
   if (L0.cuts) cutsStep(editing, now);
   q = pA('items: cut-outs', q);
-  if (L0.sounds) for (const it of STU.items.values()) if (it.kind === 's') soundStep(it, editing, now);
+  if (L0.sounds) for (const it of featOf('snd')) if (it.kind === 's') { soundStep(it, editing, now); pC('sounds: items visited'); }
   q = pA('items: sounds (places, speakers)', q);
   if (L0.groups) groupsStep(editing);
   q = pA('items: groups', q);
@@ -8545,7 +8600,7 @@ function modelTag(it, editing) {
   it.tag.visible = true;
   itemTopInto(it, it.tag.position, false); it.tag.position.y += 0.04;
 }
-const _sb = new THREE.Box3(), _sv = new THREE.Vector3(), _sw = new THREE.Vector3(), _sm = new THREE.Matrix4();
+const _sb = new THREE.Box3(), _sv = new THREE.Vector3(), _sw = new THREE.Vector3(), _sm = new THREE.Matrix4(), EDT = { ticks: true };
 function editStep(editing) {
   const sel = editing ? STU.items.get(STU.sel) : null, hov = editing && STU.hover !== STU.sel ? STU.items.get(STU.hover) : null;
   for (const [B, it] of [[GL.selBox, sel], [GL.hoverBox, hov]]) {
@@ -8583,6 +8638,8 @@ function editStep(editing) {
   if (lch) pos.needsUpdate = col.needsUpdate = true;
   L.visible = n > 0;
   const P = editing && STU.pick ? STU.items.get(STU.pick.id) : null;
+  if (!P && !EDT.ticks && DEV.lists) return;
+  EDT.ticks = !!P;
   for (const it of STU.items.values()) {
     if (it.kind === 'g' || it.kind === 'q') continue;
     const on = !!P && (P.rec.show.includes(it.id) || P.rec.hide.includes(it.id));
@@ -8686,7 +8743,7 @@ function emitStep(now) {
   if (!ctx) { liveEmit(null, now); return; }
   const quiet = !!(A && A.muted) || APP.mode !== 'explore' || sfxHidden() || !STU.scene;
   let any = false;
-  for (const it of STU.items.values()) {
+  for (const it of featOf('snd')) {
     if (it.kind !== 's') continue;
     const F = it.F;
     if (F && (F.state === 'bytes' || (F.state === 'ready' && F.ctx !== ctx))) sndDecode(F, ctx);
@@ -9389,15 +9446,16 @@ function cutCorners(x) {
 }
 const _cp = new THREE.Vector3(), _cq = new THREE.Quaternion(), _cs = new THREE.Vector3(), _cy = new THREE.Vector3(0, 1, 0);
 function cutsStep(editing, now) {
-  for (const ob of STU.items.values()) if (ob.kind === 'o') ob.cutL = null;
-  for (const x of STU.items.values()) if (x.kind === 'x') cutPlace(x, editing, now);
-  for (const ob of STU.items.values()) {
+  if (DEV.lists) { const F = feat(); if (!F.cut.length) { if (F.cutNone) return; F.cutNone = true; } }
+  for (const ob of featOf('obj')) if (ob.kind === 'o') ob.cutL = null;
+  for (const x of featOf('cut')) if (x.kind === 'x') cutPlace(x, editing, now);
+  for (const ob of featOf('obj')) {
     if (ob.kind !== 'o') continue;
     const l = ob.cutL || [];
     if (l.length > CUT_MAX) { l.sort((a, b) => (a.id < b.id ? -1 : 1)); for (const x of l.splice(CUT_MAX)) { x.cutting = false; x.over = true; } }
     if (ob.cutU) ob.cutU.list = l;
   }
-  for (const x of STU.items.values()) if (x.kind === 'x') cutLook(x, editing);
+  for (const x of featOf('cut')) if (x.kind === 'x') cutLook(x, editing);
 }
 function cutPlace(x, editing, now) {
   const ob = cutObj(x);
@@ -9806,7 +9864,7 @@ function duplicateGroup(g) {
   return nid;
 }
 function groupsStep(editing) {
-  for (const g of STU.items.values()) {
+  for (const g of featOf('grp')) {
     if (g.kind !== 'g') continue;
     const sel = editing && STU.sel === g.id, L = g.look;
     if (!sel && !g.carry) { L.deco.visible = false; continue; }
@@ -10155,7 +10213,7 @@ function drawnPose(it, now, clockS, out) {
   return out;
 }
 const motionK = it => (it && it.mX ? Math.cbrt(Math.abs(it.mX.determinant())) : 1);
-const poseLive = it => !!it.rec && ((MOTION_ITEMS.includes(it.kind) && !!(it.rec.motion || POSE.base)) || !!(POSE.path && pathOf(it)));
+const poseLive = it => !!it.rec && ((MOTION_ITEMS.includes(it.kind) && !!(it.rec.motion || (POSE.base && (it.rec.behaviour || it.rec.trk || !DEV.lists)))) || !!(POSE.path && pathOf(it)));
 function poseRest(it) {
   const rest = H => { if (!H.matrixAutoUpdate) { H.matrixAutoUpdate = true; H.updateMatrix(); H.matrixWorldNeedsUpdate = true; } };
   rest(it.holder);
@@ -10165,6 +10223,7 @@ function poseRest(it) {
 function poseStep(it, now, clockS) {
   if (!poseLive(it) || (motionRests(it) && !pathHeld(it))) { if (it.mX || !it.holder.matrixAutoUpdate) poseRest(it); return; }
   const H = it.holder;
+  pC('poses: items drawn by the pipeline');
   drawnPose(it, now, clockS, _psM);
   const was = !H.matrixAutoUpdate;
   if (!was || !_psM.equals(H.matrix)) { H.matrix.copy(_psM); H.matrixWorldNeedsUpdate = true; }
@@ -11107,7 +11166,7 @@ function ghostBuild(it) {
   H.updateWorldMatrix(true, true);
   const inv = new THREE.Matrix4().copy(H.matrixWorld).invert();
   const add = (o, n, ro) => { o.matrixAutoUpdate = false; o.matrix.multiplyMatrices(inv, n.matrixWorld); o.renderOrder = ro; o.frustumCulled = !!o.isMesh; g.add(o); return o; };
-  const hit = (n, geo) => { const h = add(new THREE.Mesh(geo, HIDDEN), n, 0); h.userData.id = it.id; h.userData.ghost = true; G.hits.push(h); };
+  const hit = (n, geo) => { const h = add(LOOKS.unseen(new THREE.Mesh(geo, HIDDEN)), n, 0); h.userData.id = it.id; h.userData.ghost = true; G.hits.push(h); };
   if (it.kind === 'o') {
     if (ghostLine(it)) add(LOOKS.batched(new THREE.LineSegments(GHOST.edges || (GHOST.edges = new THREE.EdgesGeometry(BOX1)), lmat), 'line'), it.proxy, 8);
     else {
@@ -11157,7 +11216,7 @@ function ghostStep(editing, now) {
   want.clear();
   if (REC && STU.items.get(REC.id) === REC.it) want.set(REC.id, 'rec');
   if (sel) for (const m of sel.kind === 'g' ? members(sel) : [sel]) if (['o', 'p', 'e', 's'].includes(m.kind) && !want.has(m.id)) want.set(m.id, 'sel');
-  if (editing) for (const it of STU.items.values()) if (['o', 'p', 'e', 's'].includes(it.kind) && !want.has(it.id) && (it.mX || (clipMoves(it) && !it.hid))) want.set(it.id, it.mX ? 'edit' : 'clip');
+  if (editing) for (const it of featOf('gh')) if (['o', 'p', 'e', 's'].includes(it.kind) && !want.has(it.id) && (it.mX || (clipMoves(it) && !it.hid))) want.set(it.id, it.mX ? 'edit' : 'clip');
   for (const [id, G] of GH) if (!want.has(id) || G.it !== STU.items.get(id)) ghostDrop(id);
   let built = 0;
   for (const [id, how] of want) {
@@ -13572,7 +13631,7 @@ function screenLook(id) {
   const mat = new THREE.MeshBasicMaterial({ map: cardTex, toneMapped: false });
   const panel = new THREE.Mesh(SCR_PLANE, mat);
   const back = new THREE.Mesh(SCR_PLANE, new THREE.MeshBasicMaterial({ color: 0x0c1118 })); back.rotation.y = Math.PI; back.position.z = -0.003;
-  const hit = new THREE.Mesh(SCR_PLANE, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
+  const hit = LOOKS.unseen(new THREE.Mesh(SCR_PLANE, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })));
   const line = LOOKS.batched(new THREE.LineSegments(SCR_EDGE, new THREE.LineBasicMaterial({ color: 0xffffff })), 'line'); line.renderOrder = 6; line.visible = false;
   body.add(panel, back, hit, line);
   const name = LOOKS.tag(30); deco.add(name);
@@ -14238,7 +14297,7 @@ function geoOf(A, spray) {
 const PN_EDGE = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), PN_COL = '#ff8a6b';
 function paintLook(id) {
   const body = new THREE.Group(), deco = new THREE.Group(), col = LOOKS.colOf(id), meshes = new THREE.Group();
-  const hit = new THREE.Mesh(BOX1, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
+  const hit = LOOKS.unseen(new THREE.Mesh(BOX1, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })));
   const line = LOOKS.batched(new THREE.LineSegments(PN_EDGE, new THREE.LineBasicMaterial({ color: 0xffffff })), 'line'); line.renderOrder = 6; line.visible = false;
   hit.scale.setScalar(0.1); line.scale.setScalar(0.1);
   body.add(meshes, hit, line);
@@ -18356,7 +18415,7 @@ function pickables() {
   for (const h of ghostHits()) L.push(h);
   return L;
 }
-const PK = [{ o: new THREE.Vector3(NaN, 0, 0), d: new THREE.Vector3(), L: [], h: 0, k: '', r: null, t: 0 }, { o: new THREE.Vector3(NaN, 0, 0), d: new THREE.Vector3(), L: [], h: 0, k: '', r: null, t: 0 }];
+const PK = [{ o: new THREE.Vector3(NaN, 0, 0), d: new THREE.Vector3(), L: [], h: 0, k: '', r: null, t: 0, M: null, H: [] }, { o: new THREE.Vector3(NaN, 0, 0), d: new THREE.Vector3(), L: [], h: 0, k: '', r: null, t: 0, M: null, H: [] }];
 let pkT = 0;
 function pkSum(L) {
   let h = 0;
@@ -18369,16 +18428,35 @@ function rayPick(ray, o) {
   pC('picks (rays cast)');
   const PL = pickables();
   const R = ray.ray, k = (STU.follow || STU.cutTo || STU.gpick || STU.txp || STU.plp || STU.keyPick ? 'o' : '') + (o && o.inside ? 'i' : ''), h = pkSum(PL);
-  let E = null;
-  for (const P of PK) if (P.k === k && P.h === h && P.o.distanceToSquared(R.origin) < 4e-8 && P.d.distanceToSquared(R.direction) < 1e-8 && pkSame(P.L, PL)) { E = P; break; }
+  let E = null, S = null;
+  for (const P of PK) if (P.k === k && P.o.distanceToSquared(R.origin) < 4e-8 && P.d.distanceToSquared(R.direction) < 1e-8 && pkSame(P.L, PL)) { if (P.h === h) { E = P; break; } S = P; }
   if (E) { E.t = ++pkT; pC('pick: answers given again'); return pkCopy(E.r); }
-  const r = rayPickNow(ray, o, PL), W = PK[0].t <= PK[1].t ? PK[0] : PK[1];
+  if (!DEV.pickmemo) S = null;
+  const W = S || (PK[0].t <= PK[1].t ? PK[0] : PK[1]), r = rayPickNow(ray, o, PL, W, S);
   W.o.copy(R.origin); W.d.copy(R.direction); W.L.length = 0; for (let i = 0; i < PL.length; i++) W.L.push(PL[i]); W.h = h; W.k = k; W.r = pkCopy(r); W.t = ++pkT;
   return r;
 }
-function rayPickNow(ray, o, PL) {
-  pC('pick: objects tested', PL.length);
-  const hs = ray.intersectObjects(PL, false), itOf = h => STU.items.get(h.object.userData.id), kind = h => { const it = itOf(h); return it ? it.kind : ''; };
+function pkTest(ray, PL, W, S) {
+  const n = PL.length, H = W.H || (W.H = []);
+  if (!W.M || W.M.length < n * 16) W.M = new Float64Array(Math.max(64, n * 32));
+  const M = W.M, out = [];
+  let t = 0;
+  for (let i = 0; i < n; i++) {
+    const e = PL[i].matrixWorld.elements, b = i * 16;
+    let same = !!S;
+    for (let q = 0; same && q < 16; q++) if (M[b + q] !== e[q]) same = false;
+    if (!same) { for (let q = 0; q < 16; q++) M[b + q] = e[q]; const a = H[i] || (H[i] = []); a.length = 0; ray.intersectObject(PL[i], false, a); t++; }
+    const a = H[i];
+    for (let j = 0; j < a.length; j++) out.push(a[j]);
+  }
+  H.length = n;
+  out.sort(pkNear);
+  pC('pick: objects tested', t);
+  return out;
+}
+const pkNear = (a, b) => a.distance - b.distance;
+function rayPickNow(ray, o, PL, W, S) {
+  const hs = W ? pkTest(ray, PL, W, S) : (pC('pick: objects tested', PL.length), ray.intersectObjects(PL, false)), itOf = h => STU.items.get(h.object.userData.id), kind = h => { const it = itOf(h); return it ? it.kind : ''; };
   const objOnly = !!(STU.follow || STU.cutTo || STU.gpick || STU.txp || STU.plp || STU.keyPick), xs = objOnly ? [] : hs.filter(h => kind(h) === 'x'), own = h => xs.some(x => itOf(x).rec.on === h.object.userData.id);
   const c = hs.find(h => h.object.userData.corner !== undefined) || hs.find(h => { const k = kind(h); return !!k && k !== 'c' && !(k === 'x' && objOnly) && !(k === 'o' && own(h)); }) || hs[0];
   if (!c) return o && o.inside ? insidePick(ray.ray) : null;
@@ -23462,7 +23540,7 @@ function frame(now, xrFrame) {
   const dt = lastNow ? Math.min(0.1, Math.max(0, (now - lastNow) / 1000)) : 0;
   lastNow = now;
   if (devRead() && DEV.nothing) { renderSplit(); if (PRF.on) { pA('frame (all)', pf0); profCensus(); } window.__frames = (window.__frames || 0) + 1; return; }
-  devFlat(DEV.flat);
+  devFlat(DEV.flat); devApply();
   if (PV.jobs.length) pvJobs();
   const xr = XR.on && GL.renderer.xr.isPresenting;
   if (xr) { xrBegin(xrFrame, dt); q = pT(); }
@@ -23696,6 +23774,7 @@ const STUDIO = {
     calm: () => { unlater(draftT); draftT = 0; return true; },
     prof: (on, win) => prof(on, win),
     dev: () => devState(),
+    stale: tol => staleCheck(tol),
   },
   goggles: () => gogState(),
   live: () => ({ items: [...STU.items.values()].filter(isLive).map(it => it.id), claimer: LIVE.id, node: !!LIVE.node, pos: LIVE.lv ? [LIVE.lv.p.positionX ? LIVE.lv.p.positionX.value : 0, LIVE.lv.p.positionY ? LIVE.lv.p.positionY.value : 0, LIVE.lv.p.positionZ ? LIVE.lv.p.positionZ.value : 0] : null, gain: LIVE.lv ? LIVE.lv.gt : 0 }),
