@@ -1,0 +1,20 @@
+{
+  "version": "networks-v245",
+  "date": "2026-11-29",
+  "new": [
+    "While editing, the studio no longer sends every speaker's ball, cone and ring and every tag to the graphics card each frame: numbers were compared at two precisions and never matched.",
+    "An item moved by someone else in a shared room is drawn where it went again while editing; before, a model could stay where it stood while its tag moved.",
+    "Models that stand still are no longer walked through at every frame, and the unseen boxes the pointer finds are left out of drawing.",
+    "Only items with a behaviour, a tracker, a motion or a path are worked out by the motion pipeline; sounds, cut-outs, groups and picks touch only what they need.",
+    "Developer mode and the bench have four more switches (lists, still, proxies, pickmemo) and a check that no part of the scene is drawn at a stale place."
+  ],
+  "test": [
+    "Run the studio-edit plan on the bench with the profile: edit idle should send no instances, and its js figure should fall towards 3 ms.",
+    "Run the sweep with each new switch set to false in edit idle and viewing, and compare the js figures.",
+    "In the Bliss XP room, edit as usual (select, carry, size, undo, walk, recentre) and in a shared room move an item from another device: everything should be drawn where it is."
+  ],
+  "untested": [
+    "Every frame time on a real Quest 3: checked on a pretend headset only.",
+    "Picking the unseen boxes and balls in a real headset."
+  ]
+}

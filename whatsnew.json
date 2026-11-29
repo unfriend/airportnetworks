@@ -1,19 +1,20 @@
 {
-  "version": "networks-v244",
+  "version": "networks-v245",
   "date": "2026-11-29",
   "new": [
-    "The studio no longer remakes the place of every part of the scene every headset frame: a mark that three.js left on the scene and the rig after reading where they stand was taken for a move.",
-    "Developer mode and the headset bench can switch single parts of the studio's frame off (window.__studioDev), so the headset's own frame time shows what each part costs.",
-    "The studio's frame profile now times three.js's matrix walk apart from its drawing, counts the scene's objects and render lists, and names what made world matrices again.",
-    "The bench's status names the release the site serves when the page runs that same shell, instead of saying it has not reloaded yet."
+    "While editing, the studio no longer sends every speaker's ball, cone and ring and every tag to the graphics card each frame: numbers were compared at two precisions and never matched.",
+    "An item moved by someone else in a shared room is drawn where it went again while editing; before, a model could stay where it stood while its tag moved.",
+    "Models that stand still are no longer walked through at every frame, and the unseen boxes the pointer finds are left out of drawing.",
+    "Only items with a behaviour, a tracker, a motion or a path are worked out by the motion pipeline; sounds, cut-outs, groups and picks touch only what they need.",
+    "Developer mode and the bench have four more switches (lists, still, proxies, pickmemo) and a check that no part of the scene is drawn at a stale place."
   ],
   "test": [
-    "Run the studio-edit plan on the bench with the profile: world matrices made a frame while idle should fall from about 1,100 to a few, and the frame time with it.",
-    "Run the sweep of switches on the Quest in edit idle and compare the js figure of each with the plain one.",
-    "In the Bliss XP room, edit as usual: select, carry, size, undo, walk with the sticks and recentre; outlines, labels and speakers should follow what moves."
+    "Run the studio-edit plan on the bench with the profile: edit idle should send no instances, and its js figure should fall towards 3 ms.",
+    "Run the sweep with each new switch set to false in edit idle and viewing, and compare the js figures.",
+    "In the Bliss XP room, edit as usual (select, carry, size, undo, walk, recentre) and in a shared room move an item from another device: everything should be drawn where it is."
   ],
   "untested": [
     "Every frame time on a real Quest 3: checked on a pretend headset only.",
-    "Whether the switches flat, freeze and nothing behave well in a real headset session."
+    "Picking the unseen boxes and balls in a real headset."
   ]
 }
