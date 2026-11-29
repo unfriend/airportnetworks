@@ -216,8 +216,8 @@ pictures (the page fails a 21st `pic` step: *no picture: at most 20 a job*).
 **5.3 A plan** is a file `bench/plans/<name>.json`: a job without `hs`, plus optional `page` (steps for no session).
 `tools/bench/bench.mjs run <name|file>` posts it as a job. Builder ONE ships `bench/plans/dev.json` (every story
 opened, one chapter measured 10 s (chapter 1, the second; crowds, which has one, chapter 0), explore mode with pretend
-rays swept 10 s measured, one picture; the studio's `bliss-xp` 10 s; about 15 minutes; 22 pictures, so `run` posts it
-as two jobs, v233) and `bench/plans/picking.json` (cdk5 and the exposome in explore mode, rays swept 20 s
+rays swept 10 s measured, one picture; the studio's `bliss-xp` 10 s; about 15 minutes; 23 pictures since v237, so `run`
+posts it as two jobs, v233) and `bench/plans/picking.json` (cdk5 and the exposome in explore mode, rays swept 20 s
 measured: the explore-picking fault of v231).
 
 **5.4 The record** (`GET /api/bench/jobs/<id>`): the job plus `{ id, state, why, at, taken, ended, hs, progress: { step,
@@ -488,6 +488,10 @@ fair settings through `with` (6.4); `dev` and `quick` measure once with the owne
 (v236) Explore mode's steady state is measured after `wait` 8 s: its values ease for about 4 s after `explore` (the
 exposome's pick cache then refills), and a story's first seconds carry its start-up and a garbage collection about 7 s
 after opening. `picking` keeps one unwaited segment as well, the first 10 s of explore mode, which is what a person sees.
+(v237) `dev` measures the exposome's explore in both states a person gets it in: entered after chapter 2 (the cell, the
+story's camera kept) and entered by the story itself at its end (`seek` `t` 580 with `play`, `wait` 8 s for the end at
+about 587.7 s, then the 8 s wait), each with rays swept 10 s and a picture: the two looked different on the Quest 3
+(the cell's threads at the sway's low angle; the cloud's pick cache as explore's values ease).
 
 ## 11. Tests (builder ONE)
 
