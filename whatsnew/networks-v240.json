@@ -1,0 +1,25 @@
+{
+  "version": "networks-v240",
+  "date": "2026-11-29",
+  "new": [
+    "Before the bench takes a job, and before it opens each story, it reads what the site serves, past every cache. A story whose files changed is opened with its new files.",
+    "If the site serves a newer version of the app, the bench hands the job back, reloads and then takes it again. If it may not reload yet, the job's result says it ran on an older version.",
+    "Every open in a bench job now names the story's package fingerprint, and the cloud's tool shows it.",
+    "The cloud's tool tells the headset which fingerprint to expect, from this checkout. The headset waits up to two minutes for the site to serve it, then says that it is not deployed yet.",
+    "After a change to some stories only, the automatic run measures only those stories. After a new version of the app it measures them all, as before.",
+    "Only one automatic run waits at a time. A newer update replaces one still waiting, and none is started while a job from the cloud waits or runs.",
+    "The relay hands jobs from the cloud out before automatic ones, and automatic runs are cut into jobs of at most four stories. A cloud job now waits about four minutes at most.",
+    "A script job from the cloud now waits up to an hour in the queue, not fifteen minutes."
+  ],
+  "test": [
+    "Push a change to one story and send a job at once with node tools/bench/bench.mjs: the open should wait for the deploy and then name the new fingerprint.",
+    "After that change, the headset should post a short automatic run named after the changed story, not the whole plan.",
+    "Send a cloud job while an automatic run is waiting: it should run first.",
+    "Push a new release while bench mode idles: the next job should be handed back, the page should reload, and the job should then run."
+  ],
+  "untested": [
+    "The hand-back and reload on a real Quest 3.",
+    "A deploy that takes longer than two minutes.",
+    "How long a cloud job really waits behind four stories on the headset."
+  ]
+}
