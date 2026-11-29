@@ -10040,11 +10040,7 @@
         (R.src === 'marks' && R.frame && !(cur && cur.d > SV.near))));
       if ((!C.code || byItself()) && !barred && !holds) { placeJoin(best.code, 'auto'); return; }
       if (holds && byItself() && !barred && SV.told !== best.code + SV.res.own) { SV.told = best.code + SV.res.own; log('place held', { room: C.code, here: best.code, d: r3(best.d), own: SV.res.own, cur: cur ? r3(cur.d) : null }); }
-      PLC.offer = best.code;
-      if (PLC.told !== best.code) {
-        PLC.told = best.code;
-        notice('Join ' + roomSay(best.code, keptName(best.code)) + '?', `You are standing in ${roomSay(best.code, keptName(best.code))}'s place. To join it, open the menu (${menuWhere()}): Join ${best.code}, under Debug.`, 9000, 'Join a room?');
-      }
+      PLC.offer = best.code;   // (only the Debug tab's Join: no notice since v237, the owner: "nobody will ever use them")
     }
     if (was !== PLC.here + '|' + PLC.offer + '|' + PLC.hereArea) { log('place here', { here: PLC.here, area: PLC.hereArea, offer: PLC.offer, room: C.code }); changed(); }
   }

@@ -5806,12 +5806,12 @@ async function placesRound() {
     const l2 = await look(), s2b = await PS();
     check('places: standing in Y\'s place while in Y, a look finds Y here (X found 13 m off) and offers nothing',
       l2 && s2b.here === Y && !s2b.offer && !!s2b.res && s2b.res.found.some(f => f[0] === X && f[1] > 12), JSON.stringify(s2b));
-    // still in Y (joined by hand), walking into X's place: not left by itself; X offered (a notice, and the menu's button)
+    // still in Y (joined by hand), walking into X's place: not left by itself; X offered (the menu's button only, no notice since v237)
     await H.evaluate(h => window.__xr.head(h), AT_X);
     const l3 = await look(), s3 = await PS(), f3 = await now();
     const ids3 = await H.evaluate(() => { HOST.collab.panelOpen(true); const ids = HOST.collab.menuIds(); HOST.collab.panelOpen(false); return ids; });
-    check('places: in room Y joined by hand, standing in X\'s place: Y is not left by itself; X is offered (a notice, and Join X under Debug, beside each place\'s Forget; no Anchors per room since v131)',
-      l3 && f3.code === Y && s3.here === X && s3.offer === X && (await notes()).includes('Join room ' + X + '?') && ids3.includes('placejoin') &&
+    check('places: in room Y joined by hand, standing in X\'s place: Y is not left by itself; X is offered (Join X under Debug, beside each place\'s Forget; no Anchors per room since v131; no notice since v237)',
+      l3 && f3.code === Y && s3.here === X && s3.offer === X && !(await notes()).includes('Join room ' + X + '?') && ids3.includes('placejoin') &&
         ids3.includes('placeforget:' + X) && ids3.includes('placeforget:' + Y) && !ids3.includes('placeanchors'), JSON.stringify({ s3, f3, ids3 }));
     await menuPic('places-1-offer.png');
     // out of the room (not on purpose), a new session in no room standing in Y, X's anchors not findable (its handles
@@ -5868,7 +5868,7 @@ async function placesRound() {
     const s6w = await PS(), f6w = await now(), l6w = await since('test places wake');
     check('places: woken with Y\'s own anchors lost (it lined the headset up as it went off), 1.5 m from another place\'s spot A: Y holds (a loss after standby is no move), that place only offered',
       w6 && f6w.code === Y && !l6w.some(e => e.ev === 'place join') && s6w.offer === 'QPA' && s6w.res.found.some(f => f[0] === 'QPA' && Math.abs(f[1] - 1.5) < 0.05) &&
-        l6w.some(e => e.ev === 'place held' && e.own === 'lost') && (await notes()).includes('Join room QPA?'), JSON.stringify({ w6, s6w: { here: s6w.here, offer: s6w.offer, res: s6w.res, own: s6w.own, wokeIn: s6w.wokeIn }, f6w, l: evs(l6w) }));
+        l6w.some(e => e.ev === 'place held' && e.own === 'lost') && !(await notes()).includes('Join room QPA?'), JSON.stringify({ w6, s6w: { here: s6w.here, offer: s6w.offer, res: s6w.res, own: s6w.own, wokeIn: s6w.wokeIn }, f6w, l: evs(l6w) }));
     // a new session, Y's own anchors not found at all, 6 m from QPA's spot A: Y's not being found is no proof the headset
     // is elsewhere, so a place further than 4 m is only offered
     await end();

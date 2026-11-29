@@ -2075,7 +2075,8 @@ page's); a studio circle made for a scene `{ story: 'studio', sc: true, x, z, ya
       another room's now: such rooms' places are looked for all the same, in a room or in none; v218 left them out in
       no room and so never offered them, put back in v220), never by itself: the Debug tab offers *Join ABC: you are
       standing in its place* (a join by hand, which since v131 counts as joined by its place: `C.byPlace`, so a later
-      move is by itself) and a notice says so once a session.
+      move is by itself); no notice says so (removed in v237, the owner: "nobody will ever use them"; the log's
+      `place here` stays).
     - Never while calibrating. The room joined now holds (`ownState`, `placeDecide`; the review of v130: never leave a
       room the headset may well be standing in because another room's anchor answered first), and the other room is
       then offered only:
