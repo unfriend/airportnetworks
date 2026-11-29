@@ -1,28 +1,29 @@
 # The built stories (tour, muscle, endotype, PET, microanatomy, ovary, qubits, mutation, tissue topology, soil, CDK5, pass, flock, robots, tutorial, design room)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 33: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (4.4 KB)
-- 80: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (9.4 KB)
-- 172: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 212: The muscle story (`packages/nmd/main.js`) is built the same way (5.5 KB)
-- 282: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 304: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 352: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 375: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 422: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 452: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 500: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 564: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 636: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (8.5 KB)
-- 716: The pass story (`packages/pass/main.js`) is built the same way (9.3 KB)
-- 802: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 885: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 953: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1003: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.2 KB)
-- 1052: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
-- 1122: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.2 KB)
-- 1173: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1224: From CLAUDE.md (6.4 KB)
+- 34: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (4.4 KB)
+- 81: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (9.4 KB)
+- 173: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 213: The muscle story (`packages/nmd/main.js`) is built the same way (5.5 KB)
+- 283: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 305: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 353: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 376: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 423: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 453: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 501: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 565: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
+- 637: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (8.5 KB)
+- 717: The pass story (`packages/pass/main.js`) is built the same way (9.3 KB)
+- 803: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 886: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 954: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1004: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.2 KB)
+- 1053: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
+- 1123: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.2 KB)
+- 1174: The design room (`stories/design.js`) is built the same way (5.0 KB)
+- 1225: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (7.8 KB)
+- 1314: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1220,6 +1221,95 @@ the table without a rebuild here.
   `design.table` (skipped by `tools/design/build.mjs`, as are the shell's circles' icons, `all.stories` and `all.lobby`:
   not props on the table).
 
+
+## Frame time in a headset: what cost frames and the rule each left (v234 to v237)
+
+Five rounds on a real Quest 3 (120 Hz, so 8.33 ms a frame; Quest Browser 157), the owner, 29 November 2026: "Note down all
+the performance fixes so they do not happen again in future stories." Each rule below was a measured fault; the engine
+(`tools/engine/`, so every built story) already keeps it, and the second half of each says where. A hand-written story
+(airports, proteins, spatial) has them by hand. The exposome's and crowds' numbers are also in their sections above and in
+`packages/crowds/src/README.md`.
+
+**Healthy, and what is noise.** Healthy is a mean of 8.33 ms, a p95 of about 9.1 ms and 0 to 5 frames missed of 1,200 (10
+s). Missed counts move by about 25 % between identical runs, so judge a change by a gap that is clearly larger (22 missed
+against 2 was real; 8 against 5 was not) and repeat a run three times. The Quest has no GPU timer: the cost of a thing is
+found by taking it out (a bench script that hides it, or makes it tiny) and watching the mean; a mean that falls to 8.33
+when pixels are cut is fill, one that falls when vertices are cut is triangles.
+
+**Panels (the HTML twin drawn on a canvas card)**
+- Never send a whole card to the graphics chip while a story runs. One `texImage2D` of the 1024 x 1200 canvas cost about
+  0.75 missed frames (four a second: 20 to 31 missed of 36; the same card as a 300-row band 6; clipped to the band 1 to 4).
+  The cost is the fresh pixels repainted and sent, not the call. Repaint and send only the band that changed: text fades
+  (`panelFade`, clipped bands), a small patch (`panelPatch`), the foot's clock (`XR.foot.tick`, a `texSubImage2D` of its
+  band), the crowds' `readPatch` and the robots' `livePatch`. The engine does the first three for you.
+- Put what changes every frame or second in the part of a panel's signature after `\u0001` (`sigMain`, `sigFoot`: the
+  foot's second sits there), never in its first part: the first part means "repaint the whole card". Live numbers (frame
+  rate, counts, a clock) go to a patch at most once a second. The crowds' read-out was in the first part and sent a full
+  card about 16 times a second; the robots' live numbers did 50 of 62 missed frames in a chapter; the ovary's foot, which
+  held `floor(APP.t)`, sent a full footer every second.
+- `panelTick` returns early when the signature is unchanged, and counts its 60 ms from every look, changed or not (it built
+  the signature string every frame before). Hover on a panel may lag 60 ms; do not add your own per-frame signature.
+- Do not move a panel's canvas to the CPU (`willReadFrequently`) to save the upload: on the ovary it was far worse (83 and
+  95 missed, 108 ms frames). Only the small label canvases are CPU canvases.
+
+**The pointer's label (`xrTip`)**
+- The words change at most every 100 ms (`XR.tipT`; a fast sweep changed them about 45 times a second, each a redraw and an
+  upload: ppicell's rays 22 and 16 missed per 10 s, 2 and 2 with the throttle). One label texture is kept for the session
+  and its words redrawn in place (`labelRedraw`); it is hidden, not rebuilt, when nothing is pointed at. Made new at each
+  hover change, a canvas drawn on the graphics chip stalled it. Any canvas the code reads back or uploads often gets
+  `{ willReadFrequently: true }` (`labelTex`). The engine's `xrTip` does all this: call it, never make your own sprite.
+
+**Picking and walks**
+- Sample once, at load: `xrLoadPrep` samples the sets that keep clear in 30 ms load steps (it cost 2 ms a frame, and its
+  garbage, in a story's first seconds). Give a pick a time budget a frame (ppicell's network rebuild: 2 ms slices in a
+  headset). Do not pick while values ease (the exposome's cloud refilled 9,764 places every 400 ms: 16 to 23 ms in one
+  frame in ten for 4 s after explore opened, 5 to 9 ms a frame before that; now refilled once they hold still).
+- No per-frame walk of every object. The studio walked about 1,150 nodes three times a frame (0.7 ms each; 600 hidden):
+  it now walks the rig only when it or the scene moved, skips hidden subtrees (`walkItems`, `walkShown`) and the gizmo
+  while it is hidden. A story with many objects: mark what never moves `matrixAutoUpdate = false`, keep containers that
+  are off `visible = false`,.
+
+**Geometry and overdraw (the budgets measured)**
+- Pixels cost, not only triangles: see-through things drawn over each other (threads, dots, skins with blending) are what
+  the graphics chip pays for, and the cost rises when the object is nearer or brighter. A set that fades writes no depth
+  while it fades (`fadeDepth`). Cut both: the exposome's skins went from 108,096 to 26,448 triangles (every sphere with
+  half its segments, `halfSpheres`), its cloud draws 22,500 of 45,000 links and its cell 5,000 threads (7,000 went over
+  budget whenever explore's sway turned the cell towards you). Measure at the worst view, not the first one: the cost
+  moved with the sway's yaw, 8.33 ms in most poses and 9 ms in one.
+- Before adding a transparent layer, give it a budget and say it: threads (and dots, skins) tiny or half as many must
+  bring the mean to 8.33; if any cut suffices you are just over the line and the next cut is a design choice.
+
+**Draw calls**
+- three.js r128 draws each eye separately, and every draw costs script time. Join neighbours into one draw: the crowds'
+  front-to-back rows join a row's whole cells into one draw (a million balls outside: 736 to 88 draws an eye; 100k close
+  64 to 16). Check `HOST.xr.frameTimes()` `calls` (the bench shows it) after adding a set.
+
+**Garbage and load**
+- An allocation a frame comes back as a garbage collection of 5 to 6 missed frames about every 40 s (heap 258 to 128 MB,
+  a 48 ms frame). Reuse arrays, vectors, canvases and typed arrays in `update`, panel and pick code; build once at load.
+  Load garbage lands a few seconds after a story opens (a 37 ms frame at 4 to 8 s): keep load steps small and drop big
+  temporaries before the last step.
+- A seek's own frame cost 23 ms (`compileLate` 3.2 ms, six `labelTex`). Do the work in load steps, never in the first frame
+  of a chapter or in the frame that opens explore (ppicell's explore entry built the cell 4.5 ms a frame for 200 ms). A
+  load step never runs long: this is the rule behind both.
+
+**Facts about the Quest to keep in mind**
+- The page gets one `XRFrame` object, reused every frame: never keep it or compare two of them to see whether a frame is new.
+- Explore opens on the scene the story was showing, so a story can enter it in two different states (after a chapter, and
+  at the story's end): measure explore after chapter 2 and after the story's end (the exposome's two looked different).
+- On an unworn headset the sound watchdog renews the audio context about every 5 s (the clock stands still), a 3 to 6 ms
+  spike and 1 to 2 missed frames a 10 s run. That is the bench's own; do not chase it.
+- Occlusion on or off made no measurable difference on the table, so it is not where to look first.
+
+**Measuring a new story**
+- Developer mode, bench on (`docs/agents/shell.md`, "The headset bench"), then `node tools/bench/bench.mjs run
+  <plan>` with a plan from `bench/plans/` (`quick`, `dev`, `picking`; copy one and name your story). The view is fixed
+  (`view: 'fixed'`), so a headset lying anywhere gives the same picture. Plans wait 2 s after a chapter's seek, and measure
+  explore after 8 s. `node tools/bench/adb/adb.mjs stats` adds the headset's own graphics-chip load and levels
+  (needs the owner's computer and a headset on a cable); a story that is near the line shows it there before the mean.
+  Do not run these against the owner's relays while a headset is being measured there.
+- A change to a story's frame cost is untested until a Quest 3 has measured it: headless Chromium has no headset, so say
+  "untested on a device" and give the plan to run. The frame time of a phone or a laptop says nothing about it.
 
 ## From CLAUDE.md
 

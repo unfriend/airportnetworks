@@ -191,6 +191,16 @@ folder over 64 MB. It warns on a `main.js` over 4 MB and on a folder without `RE
 the app, opens the package headless (as `tools/engine/same.mjs` does), waits for it to load, plays a moment, opens explore
 mode and fails on any console error.
 
+## Frame time in a headset: a checklist (details: `docs/agents/stories.md`, "Frame time in a headset")
+
+A headset draws 120 times a second (8.33 ms a frame). Before a story is called done: no whole panel card repainted and
+uploaded while it runs (live numbers go after `\u0001` in the signature, a band or patch, at most once a second); the
+pointer's label only through the engine's `xrTip`; no pick or walk of every object each frame, picks sampled at load or
+given a time budget; see-through layers and triangles within a measured budget; neighbouring meshes joined into one draw;
+nothing allocated in `update`; heavy work in load steps, not in a seek's or explore's first frame. Measure it with
+`node tools/bench/bench.mjs run <plan>` on a Quest 3 (healthy: mean 8.33 ms, p95 about 9.1, 0 to 5 missed of 1,200);
+until then it is untested on a device.
+
 ## Writing one
 
 `tools/packages/template/` is a package's `src/` (its `minis.js` an example miniature: rename `yourkey`): copy it to

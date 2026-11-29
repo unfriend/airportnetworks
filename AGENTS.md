@@ -151,6 +151,8 @@ The detail files hold the reasons and the exact lines; these are the rules that 
   between frames share one build budget a frame (`BUILD`, `buildTurn`).
 - A set's `update` depends only on its params and the time, so seeking works (the live simulations, the flock,
   the robots and the pass story's fish, excepted); step params are never eased.
+- Frame time in a headset (120 Hz, 8.33 ms a frame): `docs/agents/stories.md`, "Frame time in a headset" lists the
+  measured faults and rules (no whole-card panel uploads, the tip's 100 ms, no per-frame picks or walks, budgets, garbage).
 - Never let the page and its story files come from different versions (a new `index.html` with an old story
   file looks fine but misbehaves); a swap in a headset session waits for a quiet moment; a story needing a
   newer shell is never swapped in.

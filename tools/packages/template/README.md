@@ -51,5 +51,7 @@ X, nothing loaded from another origin: everything the package loads goes through
 wherever possible. Narration: none by default; `audio/narration.mp3` in the package is played once the index lists it
 (`e7_app.js`), with `NARRATION_SYNC` in `e3_story.js` to match it.
 
+Frame time in a headset (8.33 ms at 120 Hz) has its own rules and a checklist: `tools/packages/SPEC.md`, "Frame time in a headset".
+
 The built `main.js` holds all it needs: later changes to the app's engine reach the package only when it is built
 again (then check it again).
