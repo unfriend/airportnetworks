@@ -421,6 +421,13 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
     const ORDER = PNET.order(P);
     const BYSYM = new Map();
     P.sym.forEach((s, p) => { const u = s.toUpperCase(); if (!BYSYM.has(u)) BYSYM.set(u, p); });
+    // the example pathways (sets/pathways.js) in this network: each one's members found by symbol (in its list's order),
+    // offered (ok) with PATHWAY_MIN of them or more
+    const PW = (typeof PATHWAYS !== 'undefined' ? PATHWAYS : []).map(w => {
+      const m = [];
+      for (const g of w.genes) { const p = BYSYM.get(g); if (p !== undefined && !m.includes(p)) m.push(p); }
+      return { members: m, missing: w.genes.length - m.length, ok: m.length >= (typeof PATHWAY_MIN !== 'undefined' ? PATHWAY_MIN : 5) };
+    });
 
     // g: the reading (0 strict, 1 generous); L: each link's two locations, its class (0 possible, 1 through a gate, 2
     // impossible, 3 grey) and why grey (1 not a contact, 2 an end without a place)
@@ -674,15 +681,15 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
       if (!f) return `${unk}in ${SPACE_NAME[INNER[pl]]}`;
       return `${unk}in the membrane, facing ${f === 3 ? `${SPACE_NAME[INNER[pl]]} and ${SPACE_NAME[OUTER[pl]]}` : SPACE_NAME[f === 1 ? INNER[pl] : OUTER[pl]]}`;
     };
-    function setFocus(pp, pc, tie, cxp) {
-      const key = `${NET.g}|${NET.sd}|${NET.show}|${NET.kind}|${pp}|${pc}|${tie}|${cxp}`;
+    function setFocus(pp, pc, tie, cxp, pw = -1) {
+      const key = `${NET.g}|${NET.sd}|${NET.show}|${NET.kind}|${pp}|${pc}|${tie}|${cxp}|${pw}`;
       if (key === NET.fk) return;
       NET.fk = key;
       FO.mesh = drop(FO.mesh); NET.extra = drop(NET.extra);
       // (dots a previous pick added go: the list keeps only the background's)
       for (let i = NET.nMain; i < D.loc.length; i++) D.key.delete(D.keys[i]);
       D.keys.length = NET.nMain; D.loc.length = NET.nMain; D.pos.length = 3 * NET.nMain; D.cC.length = 3 * NET.nMain; D.cR.length = NET.nMain;
-      const L = NET.L, links = [], ties = [];
+      const L = NET.L, links = [], ties = [], pwDots = [];
       FO.info = null;
       if (pp >= 0 && pp < NP) {
         const t = [0, 0, 0, 0], ev = new Array(7).fill(0), partners = new Set(), none = !P.pl[pp];
@@ -731,12 +738,35 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
         }
         FO.info = { kind: 'place', place: pc, name: PLACE_NAME[pc], here, inner, shown: links.length };
       } else if (cxp >= 0 && cxp < S.cx.length) FO.info = cxInfo(cxp);   // (a complex: drawn by the complexes' layer)
+      else if (pw >= 0 && pw < PW.length && PW[pw].ok) {
+        // a pathway (sets/pathways.js): its members' own dots lit, the links among them of the kind on show in their
+        // verdicts' colours (grey ones only when they are on show), the rest dimmed, as a protein's pick; counted here
+        const W = PW[pw], mem = new Set(W.members), t = [0, 0, 0, 0], why = [0, 0], byPl = new Array(13).fill(0);
+        for (const p of W.members) {
+          for (let j = aOff[p]; j < aOff[p + 1]; j++) {
+            const i = adj[j], q = P.la[i] === p ? P.lb[i] : P.la[i];
+            if (q < p || !mem.has(q) || !hasKind(i, NET.kind)) continue;
+            t[L.cls[i]]++;
+            if (L.why[i]) why[L.why[i] - 1]++;
+            if (L.cls[i] < 3 || NET.show >= 3) links.push(i);
+          }
+          for (let l = l0(p); l < l1(p); l++) {
+            if (lPlace[l] < 13) byPl[lPlace[l]]++;
+            if (P.pl[p] || NET.show >= 3) pwDots.push(dotOf(l));
+          }
+        }
+        links.splice(FOCUS_MAX);
+        const w = PATHWAYS[pw], where = byPl.map((c, k) => [k, c]).filter(x => x[1]).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+        FO.info = { kind: 'pathway', n: pw, key: w.key, name: w.name, gloss: w.gloss, members: W.members.slice().sort((a, b) => degP[b] - degP[a] || a - b), missing: W.missing,
+          placed: W.members.filter(p => P.pl[p]).length, t, why, links: t[0] + t[1] + t[2] + t[3], drawn: links.length, where: where.map(([k, c]) => ({ place: k, name: PLACE_NAME[k], n: c })) };
+      }
       const geo = links.length || ties.length ? linesGeo(links, ties, true, !!(FO.info && FO.info.kind === 'protein')) : null;   // (adds the dots it needs)
       // the cell's own lights: the pick's dots bright (aFocus, all reached), the protein ringed (uSel), a place alone (uIso)
       const lit = new Set();
       for (const k of links) siteOf(k).forEach(d => lit.add(d));
       for (const [a, b] of ties) { lit.add(a); lit.add(b); }
       if (pp >= 0 && pp < NP) for (let l = l0(pp); l < l1(pp); l++) lit.add(dotOf(l));
+      for (const d of pwDots) lit.add(d);
       const aF = NET.dots.geometry.attributes.aFocus;
       aF.array.fill(0);
       for (const d of lit) if (d < NET.nMain) aF.array[d] = 1;
@@ -751,7 +781,7 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
         for (const d of own) if (d >= NET.nMain) g.attributes.aFocus.array[d - NET.nMain] = 2;
         NET.extra = new THREE.Points(g, nodeMat); NET.extra.renderOrder = 5; NET.extra.frustumCulled = false; set.group.add(NET.extra);
       }
-      const prot = !!(FO.info && (FO.info.kind === 'protein' || FO.info.kind === 'complex')), place = !!(FO.info && FO.info.kind === 'place');
+      const prot = !!(FO.info && (FO.info.kind === 'protein' || FO.info.kind === 'complex' || FO.info.kind === 'pathway')), place = !!(FO.info && FO.info.kind === 'place');
       NU.uFocus.value = prot ? 1 : 0; NU.uPathProg.value = prot ? 10 : 0; NU.uSel.value = prot ? pp : -1; NU.uIso.value = place ? pc : -1;
       RU.uFocus.value = prot ? 1 : 0; RU.uIso.value = place ? pc : -1;
       NET.flagK = prot || place ? 0.15 : 0.6;   // (0.6: dense amber through the nucleus reads without burning)
@@ -951,7 +981,7 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
     const copy = c => { if (NET.busy || !NET.dots || !(c >= 0 && c < NET.nMain)) return null; const l = D.loc[c]; return { prot: lProt[l], sym: P.sym[lProt[l]], place: lPlace[l], deg: degP[lProt[l]], face: faceText(l), pos: dotPos(c) }; };
     Object.assign(NET, { P, S, N: NP, E, opt });
     const objs = () => [[...OBJ.map(k => NET[k]), NET.extra, FO.mesh], [CXL.dots, CXL.lines]];
-    return { P, S, NET, NP, BYSYM, degP, uLoc, CX_EX, build, showNet, setFocus, cxDraw, cxLayout, pickCopy: rc => (NET.busy ? -1 : pickCopy(rc)), focus: () => FO.info, netData, wizData, copy, spot, objs };
+    return { P, S, NET, NP, BYSYM, degP, uLoc, CX_EX, PW, build, showNet, setFocus, cxDraw, cxLayout, pickCopy: rc => (NET.busy ? -1 : pickCopy(rc)), focus: () => FO.info, netData, wizData, copy, spot, objs };
   }
 
   // ------------------------------------------------------------ which network is drawn, and its limits
@@ -1030,18 +1060,19 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
     // cell_sides: 0 none, 1 UniProt's named sides, 2 carried too (the story's); cell_cxs: the story's example complexes
     // (bits, CX_EX's order), cell_cxp: a complex picked (-1 none), cell_cxon: every complex (or a picked protein's) drawn,
     // cell_cxa: how strongly the complexes show; the limits (cell_top ... cell_grp, above), cell_own: the network chosen
-    // on this page drawn instead of the map, cell_live: build in slices (explore mode)
+    // on this page drawn instead of the map, cell_live: build in slices (explore mode); cell_pw: an example pathway
+    // picked (PATHWAYS' number, sets/pathways.js; -1 none)
     params: { cell_a: 1, cell_shell: 1, cell_net: 1, cell_amb: 1, cell_red: 1, cell_show: 0, cell_faces: 0, cell_sides: 2, cell_kind: -1, cell_pp: -1, cell_pc: -1, cell_ties: 1,
-      cell_cxs: 0, cell_cxp: -1, cell_cxon: 0, cell_cxa: 1, cell_top: 2000, cell_sup: 0, cell_rel: 31, cell_pls: 8191, cell_grp: 1, cell_own: 0, cell_live: 0 },
+      cell_cxs: 0, cell_cxp: -1, cell_cxon: 0, cell_cxa: 1, cell_top: 2000, cell_sup: 0, cell_rel: 31, cell_pls: 8191, cell_grp: 1, cell_own: 0, cell_live: 0, cell_pw: -1 },
     update(S) {
       follow(want(S), S.cell_live > 0.5);
-      const C = cur, N = C.NET, pp = Math.round(S.cell_pp), cxp = Math.round(S.cell_cxp), cxs = Math.round(S.cell_cxs), CX = C.S.cx;
+      const C = cur, N = C.NET, pp = Math.round(S.cell_pp), cxp = Math.round(S.cell_cxp), cxs = Math.round(S.cell_cxs), CX = C.S.cx, pw = Math.round(S.cell_pw);
       if (!N.busy) {
-        C.setFocus(pp, Math.round(S.cell_pc), S.cell_ties > 0.5 ? 1 : 0, cxp);
+        C.setFocus(pp, Math.round(S.cell_pc), S.cell_ties > 0.5 ? 1 : 0, cxp, pw);
         // (the complexes drawn: the story's examples, a picked one, and with cell_cxon every one, or a picked protein's)
         const cl = new Set(C.CX_EX.filter((n, k) => n >= 0 && cxs >> k & 1));
         if (cxp >= 0 && cxp < CX.length) cl.add(cxp);
-        if (S.cell_cxon > 0.5) { if (pp >= 0 && pp < C.NP) C.S.ofProt[pp].forEach(n => cl.add(n)); else if (cxp < 0 && Math.round(S.cell_pc) < 0) CX.forEach((c, n) => cl.add(n)); }
+        if (S.cell_cxon > 0.5) { if (pp >= 0 && pp < C.NP) C.S.ofProt[pp].forEach(n => cl.add(n)); else if (cxp < 0 && pw < 0 && Math.round(S.cell_pc) < 0) CX.forEach((c, n) => cl.add(n)); }
         C.cxDraw([...cl].sort((a, b) => a - b));
       }
       const sh = clamp(S.cell_shell, 0, 1);
@@ -1084,6 +1115,10 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
         search: (q, n) => { q = String(q || '').trim().toLowerCase(); const out = [], X = cc().S.cx; if (q) for (let k = 0; k < X.length && out.length < n; k++) if (X[k].name.toLowerCase().includes(q)) out.push(k); return out; },
         at: n => cc().cxLayout(n).groups.map(G => G.c.slice()),
       },
+      // the example pathways the network on show offers (PATHWAYS' order; those with PATHWAY_MIN members in it or more):
+      // [{ n (PATHWAYS' number), key, short, name, members (how many are in this network) }], and one by its key (-1)
+      pathways: () => cc().PW.map((w, n) => (w.ok ? { n, key: PATHWAYS[n].key, short: PATHWAYS[n].short, name: PATHWAYS[n].name, members: w.members.length } : null)).filter(x => x),
+      pathwayFind: s => { const k = String(s || '').trim().toLowerCase(), n = (typeof PATHWAYS !== 'undefined' ? PATHWAYS : []).findIndex(w => w.key === k); return n >= 0 && cc().PW[n].ok ? n : -1; },
       // (the map with every limit at its default: the story's, built and shown at once)
       net(show) { follow(want(Object.assign({}, set.params, { cell_show: show })), false); return cur.netData(show); },
       copy: c => cc().copy(c),

@@ -5,7 +5,7 @@
 const sigMainS = () => '';
 // explore mode in the main panel's signature: everything its panes show (drawn again only when this changes)
 function sigMainX() {
-  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), statsLine(), readingLine(), X.pp, X.pc, X.cx, X.ties, pickLine(), kindsLine(), SRCH.on, SRCH.q,
+  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), statsLine(), readingLine(), X.pp, X.pc, X.cx, X.pw, X.ties, pickLine(), kindsLine(), SRCH.on, SRCH.q,
     JSON.stringify(X.lim), X.own, netLine(), jobLine(), OWNN.kept, OWNN.model ? OWNN.name : '', X.net, shareLines().join(), shareButtons().map(b => b.id).join(), listButtons().map(b => b.id + b.on).join()].join('|');
 }
 // the station's story (slideshow, sound effects, shared rooms) and the panel's title: story.json's
@@ -68,13 +68,20 @@ function drawPickPane(ctx, P, x, y, W, bottom) {
     else y += textBlock(ctx, `No protein in this interactome starts with ${SRCH.q}.`, x, y, W, 23, 32, VC.muted, 400, 1) + 18;
     y += textBlock(ctx, pickLine(), x, y, W, 24, 33, VC.ink, 400, 5) + 12;
     if (kindsLine()) y += textBlock(ctx, kindsLine(), x, y, W, 22, 31, VC.muted, 400, 2) + 18;
-    if ((X.pp >= 0 || X.pc >= 0 || X.cx >= 0) && y + 56 < bottom) vButton(ctx, P, 'pick:clear', x, y, 180, 56, 'Clear', () => setPick(-1, -1, false), { px: 22 });
+    if ((X.pp >= 0 || X.pc >= 0 || X.cx >= 0 || X.pw >= 0) && y + 56 < bottom) vButton(ctx, P, 'pick:clear', x, y, 180, 56, 'Clear', () => setPick(-1, -1, false), { px: 22 });
     return;
   }
-  y += Math.max(56, textBlock(ctx, 'Point at a dot and press to pick a protein and see all its links, or pick a place. The same again lets go.', x + 190, y, W - 190, 23, 31, VC.muted, 400, 3)) + 16;
+  y += Math.max(56, textBlock(ctx, 'Point at a dot and press to pick a protein and see all its links, or pick a place or a pathway. The same again lets go.', x + 190, y, W - 190, 23, 31, VC.muted, 400, 3)) + 16;
   const names = api('cell').places || [];
   y += flow(ctx, P, names.map((n, k) => ({ id: 'place:' + k, label: n, on: X.pc === k, fn: () => setPick(-1, k, true) })), x, y, W, bottom, { px: 23, h: 52 }) + 18;
-  y += textBlock(ctx, pickLine(), x, y, W, 24, 33, VC.ink, 400, 6) + 12;
+  // the example pathways (renderPick's Pathways chips), beside their heading
+  const pws = api('cell').pathways ? api('cell').pathways() : [];
+  if (pws.length && y + 60 < bottom) {
+    ctx.font = vfont(23); ctx.fillStyle = VC.muted; ctx.textBaseline = 'middle'; ctx.fillText('Pathways', x, y + 26); ctx.textBaseline = 'top';
+    y += flow(ctx, P, pws.map(w => ({ id: 'pw:' + w.n, label: w.short, on: X.pw === w.n, fn: () => setPick(-1, -1, true, -1, w.n) })), x + 140, y, W - 140, bottom, { px: 22, h: 52 }) + 18;
+    ctx.textBaseline = 'top';
+  }
+  y += textBlock(ctx, pickLine(), x, y, W, 24, 33, VC.ink, 400, X.pw >= 0 ? 8 : 6) + 12;   // (a pathway's line is the longest)
   // a protein's complexes, or a complex's members, as buttons (renderPick's chips; two rows at most, before the kinds of
   // evidence: the panel cannot scroll)
   const pl = pickList();
@@ -84,7 +91,7 @@ function drawPickPane(ctx, P, x, y, W, bottom) {
     y += flow(ctx, P, pl.items.map(([a, v, n]) => ({ id: a + ':' + v, label: n.length > 34 ? n.slice(0, 33) + '…' : n, on: false, fn: () => (a === 'pickcx' ? setPick(-1, -1, true, v) : setPick(v, -1, true)) })), x, y, W, Math.min(bottom, y + 2 * 52 + 8), { px: 22, h: 52 }) + 18;
   }
   if (kindsLine() && y + 70 < bottom) y += textBlock(ctx, kindsLine(), x, y, W, 22, 31, VC.muted, 400, 2) + 18;
-  if ((X.pp >= 0 || X.pc >= 0 || X.cx >= 0) && y + 56 < bottom) { vButton(ctx, P, 'pick:clear', x, y, 180, 56, 'Clear', () => setPick(-1, -1, false), { px: 22 }); y += 76; }
+  if ((X.pp >= 0 || X.pc >= 0 || X.cx >= 0 || X.pw >= 0) && y + 56 < bottom) { vButton(ctx, P, 'pick:clear', x, y, 180, 56, 'Clear', () => setPick(-1, -1, false), { px: 22 }); y += 76; }
   // the Copies switch (renderPick's twin)
   if (y + 110 > bottom) return;
   ctx.font = vfont(23); ctx.fillStyle = VC.muted; ctx.fillText('Copies', x, y);

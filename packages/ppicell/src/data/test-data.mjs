@@ -30,4 +30,12 @@ const bySize = sizes.every(m => { const v = [...Array(m.size).keys()].map(c => m
 ok(counts.join() === P.D.check.coms.join() && tops.join() === P.D.check.comTop.join(), `communities per place ${counts.join(', ')}; largest ${tops.join(', ')}`);
 ok(dense && bySize, 'numbered 0 to n - 1 in each place, the largest first');
 ok(P.lProt.every((p, l) => P.pl[p] >> P.lPlace[l] & 1), 'every location is a place its protein is in');
+// the Pick tab's example pathways (src/sets/pathways.js): 6 to 9 of them, 8 to 40 symbols each, no symbol twice, keys
+// unique, and every one offered (PATHWAY_MIN of its members or more in this map)
+const { PATHWAYS, PATHWAY_MIN } = require('../sets/pathways.js'), BYS = new Set(P.sym.map(s => s.toUpperCase()));
+const pwIn = PATHWAYS.map(w => w.genes.filter(g => BYS.has(g)).length);
+ok(PATHWAYS.length >= 6 && PATHWAYS.length <= 9 && new Set(PATHWAYS.map(w => w.key)).size === PATHWAYS.length
+  && PATHWAYS.every(w => w.genes.length >= 8 && w.genes.length <= 40 && new Set(w.genes).size === w.genes.length && w.name && w.short && w.gloss),
+  `${PATHWAYS.length} example pathways, 8 to 40 symbols each, none twice`);
+ok(pwIn.every(n => n >= PATHWAY_MIN), `every pathway offered: ${PATHWAYS.map((w, k) => `${w.key} ${pwIn[k]}/${w.genes.length}`).join(', ')}`);
 process.exit(bad ? 1 : 0);

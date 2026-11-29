@@ -94,7 +94,7 @@ async function chooseText(text, name, wiz) {
   if (!model) { OWNN.err = 'None of these pairs has both its proteins in the map or the lookup.'; renderAll(); return; }
   OWNN.name = name; OWNN.text = text; OWNN.model = model;
   // (another network while one's own is on show: its picks and limits start afresh)
-  if (X.own === 1) { api('cell').own(model); X.pp = X.pc = X.cx = -1; X.lim = Object.assign({}, LIM0); X.ctl.cell.kind = '-1'; kindOptions(); SRCH.byDeg = null; }
+  if (X.own === 1) { api('cell').own(model); X.pp = X.pc = X.cx = X.pw = -1; X.lim = Object.assign({}, LIM0); X.ctl.cell.kind = '-1'; kindOptions(); SRCH.byDeg = null; }
   setOwn(1, true);
 }
 // files chosen or dropped together: a wwiznet dataset (an edges.tsv, a nodes.tsv beside it; a config.json is not
@@ -150,12 +150,12 @@ function setOwn(on, ui) {
     // (a shared network on show or on its way: dropped here, and back with the room's state)
     SNET.gen++; SNET.pend = null; X.net = '';
     api('cell').own(OWNN.model);
-    X.own = 1; X.pp = X.pc = X.cx = -1; X.lim = Object.assign({}, LIM0);
+    X.own = 1; X.pp = X.pc = X.cx = X.pw = -1; X.lim = Object.assign({}, LIM0);
     const kc = ctlOf('cell', 'kind');
     if (kc) X.ctl.cell.kind = '-1';
   } else {
     const s = X.bi;
-    X.bi = null; X.own = 0; X.pp = X.pc = X.cx = -1; X.lim = Object.assign({}, LIM0);
+    X.bi = null; X.own = 0; X.pp = X.pc = X.cx = X.pw = -1; X.lim = Object.assign({}, LIM0);
     kindOptions();
     if (s) collabApply(s);
   }
@@ -371,7 +371,7 @@ function netList(again) {
 function stateNow() {
   const ctl = {};
   for (const [k] of SCENES) ctl[k] = Object.fromEntries(ctlsOf(k).map(c => [c.key, ctlValue(k, c)]));
-  const v = { v: COLLAB_V, tab: X.tab, scene: X.scene, ctl, p: X.pp, place: X.pc, cx: X.cx, copies: X.ties, lim: Object.assign({}, X.lim) };
+  const v = { v: COLLAB_V, tab: X.tab, scene: X.scene, ctl, p: X.pp, place: X.pc, cx: X.cx, pw: X.pw, copies: X.ties, lim: Object.assign({}, X.lim) };
   if (X.net) v.net = X.net;
   return v;
 }
@@ -417,7 +417,7 @@ function netLoad(id, v, doc) {
     if (g !== SNET.gen || LOAD.gone) return;
     SNET.busy = ''; SNET.err = String(e && e.message || e);
     // (the built-in network on show; the room's state kept in SNET.pend for when it can be had, or another comes)
-    if (X.own === 2) { X.own = 0; X.pp = X.pc = X.cx = -1; X.lim = Object.assign({}, LIM0); kindOptions(); SRCH.byDeg = null; }
+    if (X.own === 2) { X.own = 0; X.pp = X.pc = X.cx = X.pw = -1; X.lim = Object.assign({}, LIM0); kindOptions(); SRCH.byDeg = null; }
     renderAll();
   });
 }
@@ -425,7 +425,7 @@ function netLoad(id, v, doc) {
 function netShow() {
   SNET.busy = ''; SNET.err = '';
   api('cell').own(SNET.model);
-  X.own = 2; X.pp = X.pc = X.cx = -1; X.lim = Object.assign({}, LIM0); X.ctl.cell.kind = '-1';
+  X.own = 2; X.pp = X.pc = X.cx = X.pw = -1; X.lim = Object.assign({}, LIM0); X.ctl.cell.kind = '-1';
   kindOptions(); SRCH.byDeg = null;
   const v = SNET.pend;
   SNET.pend = null;
@@ -436,7 +436,7 @@ function netShow() {
 function netBack(ui) {
   SNET.gen++; SNET.pend = null; SNET.busy = ''; SNET.err = '';
   X.net = '';
-  if (X.own === 2) { X.own = 0; X.pp = X.pc = X.cx = -1; X.lim = Object.assign({}, LIM0); kindOptions(); SRCH.byDeg = null; }
+  if (X.own === 2) { X.own = 0; X.pp = X.pc = X.cx = X.pw = -1; X.lim = Object.assign({}, LIM0); kindOptions(); SRCH.byDeg = null; }
   if (ui) sfxAct('clink', 'cell', 'centre');
   pushState(); renderAll();
 }
@@ -444,9 +444,9 @@ function netBack(ui) {
 function netOpen(id, ui) {
   if (!NET_ID.test(id)) return;
   // (from your own network: it is left, the station's state taken over by this one)
-  if (X.bi) { X.bi = null; X.own = 0; X.pp = X.pc = X.cx = -1; X.lim = Object.assign({}, LIM0); kindOptions(); SRCH.byDeg = null; }
+  if (X.bi) { X.bi = null; X.own = 0; X.pp = X.pc = X.cx = X.pw = -1; X.lim = Object.assign({}, LIM0); kindOptions(); SRCH.byDeg = null; }
   if (ui) sfxAct('clink', 'cell', 'centre');
-  netLoad(id, Object.assign(stateNow(), { net: id, p: -1, place: -1, cx: -1, lim: Object.assign({}, LIM0) }));
+  netLoad(id, Object.assign(stateNow(), { net: id, p: -1, place: -1, cx: -1, pw: -1, lim: Object.assign({}, LIM0) }));
   pushState();
 }
 // your network put on the relay (in a room: shown at the station for everyone there; outside one: a link to it). Only on

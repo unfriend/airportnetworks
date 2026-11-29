@@ -1366,6 +1366,48 @@ Sources and credit: the interactome: J. Menche, A. Sharma, M. Kitsak, S. D. Ghia
   return { files, zip, crc32, howTo, idsOf, hairball, PLACE_KEY, SIDE, PRESETS, BASE, SCALE };
 })();
 
+// PATHWAYS: the Pick tab's example pathways (hand-written; the owner, 29 November 2026: "add pathways to ppicell explore
+// pick tab with some example pathways"). Each is a textbook pathway's core members by gene symbol, the members beyond
+// dispute only, as the textbooks named per pathway draw them (the same genes are in the KEGG map named, a check, not a
+// copy). Nothing here is computed: the cell set looks each symbol up in the network on show, and the Pick tab offers a
+// pathway only with at least PATHWAY_MIN members in it; how many are there, their links and their places are counted at
+// load from the data. key: a short name for the address (&pathway=<key>); short: its button; name: the panel's title;
+// gloss: one plain line.
+const PATHWAY_MIN = 5;
+const PATHWAYS = [
+  // Berg, Tymoczko, Gatto and Stryer, Biochemistry (9th ed., 2019), ch. 16: the ten steps and their human enzymes'
+  // isoforms (KEGG hsa00010's glycolysis part)
+  { key: 'glycolysis', short: 'Glycolysis', name: 'Glycolysis', gloss: 'Ten steps in the cytosol that split a sugar in two and give the cell a little quick energy.',
+    genes: ['HK1', 'HK2', 'HK3', 'GCK', 'GPI', 'PFKL', 'PFKM', 'PFKP', 'ALDOA', 'ALDOB', 'ALDOC', 'TPI1', 'GAPDH', 'PGK1', 'PGAM1', 'PGAM2', 'ENO1', 'ENO2', 'ENO3', 'PKM', 'PKLR'] },
+  // Berg et al., Biochemistry, ch. 17: the eight steps' enzymes, the NAD-dependent and NADP-dependent isocitrate
+  // dehydrogenases of the mitochondrion (KEGG hsa00020)
+  { key: 'tca', short: 'Citric acid cycle', name: 'The citric acid cycle', gloss: 'A wheel of reactions inside the mitochondria that strips the last energy from food.',
+    genes: ['CS', 'ACO2', 'IDH3A', 'IDH3B', 'IDH3G', 'IDH2', 'OGDH', 'DLST', 'DLD', 'SUCLG1', 'SUCLG2', 'SUCLA2', 'SDHA', 'SDHB', 'SDHC', 'SDHD', 'FH', 'MDH2'] },
+  // Alberts et al., Molecular Biology of the Cell (7th ed., 2022), ch. 15: receptor, adaptors, Ras, Raf, MEK, ERK and
+  // a transcription factor it switches on (KEGG hsa04010's classical arm)
+  { key: 'mapk', short: 'MAPK / ERK', name: 'The MAPK / ERK cascade', gloss: 'A relay of kinases that carries a growth signal from the cell\'s surface to the nucleus.',
+    genes: ['EGFR', 'SHC1', 'GRB2', 'SOS1', 'SOS2', 'HRAS', 'KRAS', 'NRAS', 'ARAF', 'BRAF', 'RAF1', 'MAP2K1', 'MAP2K2', 'MAPK1', 'MAPK3', 'ELK1'] },
+  // Alberts et al., ch. 15 (PI 3-kinase, PTEN, PDK1, Akt, TSC, Rheb, mTORC1 and mTORC2 and their targets; KEGG hsa04150)
+  { key: 'mtor', short: 'PI3K-AKT-mTOR', name: 'PI3K, AKT and mTOR', gloss: 'Weighs growth signals and food, and tells the cell whether to grow.',
+    genes: ['PIK3CA', 'PIK3CB', 'PIK3CD', 'PIK3R1', 'PIK3R2', 'PTEN', 'PDPK1', 'AKT1', 'AKT2', 'AKT3', 'TSC1', 'TSC2', 'RHEB', 'MTOR', 'RPTOR', 'MLST8', 'RICTOR', 'RPS6KB1', 'EIF4EBP1'] },
+  // Alberts et al., ch. 15: Wnt, Frizzled, LRP5/6, Dishevelled, the destruction complex (APC, Axin, GSK3, CK1),
+  // beta-catenin, its ubiquitin ligase and its partners in the nucleus (KEGG hsa04310's canonical arm)
+  { key: 'wnt', short: 'Wnt / beta-catenin', name: 'Wnt and beta-catenin', gloss: 'Without a Wnt signal a group of proteins destroys beta-catenin; with one, it reaches the nucleus and switches genes on.',
+    genes: ['WNT3A', 'FZD1', 'LRP5', 'LRP6', 'DVL1', 'DVL2', 'DVL3', 'APC', 'AXIN1', 'AXIN2', 'GSK3B', 'CSNK1A1', 'CTNNB1', 'BTRC', 'FBXW11', 'TCF7L2', 'LEF1'] },
+  // Alberts et al., ch. 18: the Bcl2 family, cytochrome c, Apaf1, caspase-9, the executioner caspases, XIAP and
+  // Smac/DIABLO (KEGG hsa04210's mitochondrial arm)
+  { key: 'apoptosis', short: 'Apoptosis', name: 'Apoptosis from the mitochondria', gloss: 'A damaged cell lets cytochrome c out of its mitochondria, and caspases take the cell apart.',
+    genes: ['BCL2', 'BCL2L1', 'MCL1', 'BAX', 'BAK1', 'BID', 'BAD', 'BBC3', 'PMAIP1', 'BCL2L11', 'CYCS', 'APAF1', 'CASP9', 'CASP3', 'CASP7', 'XIAP', 'DIABLO'] },
+  // Alberts et al., ch. 15 and 24: TNF, its receptor, TRADD, TRAF2, RIP1, TAK1 and its TABs, the IKK complex, IkB-alpha
+  // and NF-kB itself (KEGG hsa04064's canonical arm)
+  { key: 'nfkb', short: 'NF-kB', name: 'NF-kB, the canonical way', gloss: 'An alarm: an inflammatory signal frees NF-kB to enter the nucleus and switch on defence genes.',
+    genes: ['TNF', 'TNFRSF1A', 'TRADD', 'TRAF2', 'RIPK1', 'MAP3K7', 'TAB1', 'TAB2', 'CHUK', 'IKBKB', 'IKBKG', 'NFKBIA', 'NFKB1', 'RELA'] },
+  // Alberts et al., ch. 5: the origin recognition complex, Cdc6, Cdt1, the MCM helicase, Cdc45 and GINS (CMG), the
+  // clamp and the three replicative polymerases (KEGG hsa03030)
+  { key: 'replication', short: 'DNA replication', name: 'Starting DNA replication', gloss: 'The proteins that mark where to start, open the DNA and copy it once before the cell divides.',
+    genes: ['ORC1', 'ORC2', 'ORC3', 'ORC4', 'ORC5', 'ORC6', 'CDC6', 'CDT1', 'MCM2', 'MCM3', 'MCM4', 'MCM5', 'MCM6', 'MCM7', 'CDC45', 'GINS1', 'GINS2', 'GINS3', 'GINS4', 'PCNA', 'POLA1', 'POLD1', 'POLE'] },
+];
+
 // Generated by src/data/gen_structs.py from the Protein Data Bank (public domain): never edit by hand.
 // Each crowd molecule as a few balls (its residues grouped: x, y, z, radius), tenths of an angstrom, centred.
 const PPI_STRUCTS = {"bira":{"coarse":[[110,-143,9,108],[254,-180,3,96],[222,-133,-110,98],[94,53,81,101],[9,-60,55,95],[-99,111,124,100],[-44,69,-73,106],[-58,-6,160,100],[72,11,-80,104],[-141,131,5,100],[-239,59,-93,113]]},"ubq":{"coarse":[[-22,-59,-85,84],[-10,88,-17,81],[80,0,-13,82],[63,48,108,88],[-45,-56,33,95],[-82,-10,-58,77]]},"cam":{"coarse":[[-157,56,117,96],[-42,183,111,112],[-86,187,-1,103],[-60,-13,20,90],[106,-109,-71,117],[110,-241,-100,97]]},"gapdh":{"coarse":[[89,218,248,131],[177,232,70,120],[243,171,215,117],[-121,79,287,129],[41,58,284,122],[-99,54,65,129],[-209,-290,64,125],[-156,-221,-116,121],[-300,-197,-29,118],[-54,-181,261,129],[-180,-151,165,127],[54,-86,83,128],[-106,266,-186,131],[-200,220,-2,121],[-267,197,-153,118],[108,177,-245,127],[-53,127,-255,121],[92,87,-38,128],[238,-233,-151,124],[186,-229,44,121],[324,-167,-33,118],[72,-80,-304,129],[195,-71,-200,127],[-40,-55,-109,129]]},"tub":{"coarse":[[360,-9,24,105],[149,22,190,110],[50,122,47,109],[254,134,98,106],[216,118,-47,105],[147,6,8,104],[270,-85,118,107],[214,-202,41,112],[200,-19,-163,115],[343,-49,-161,111],[362,-151,-19,110],[41,104,-135,113],[-236,-45,11,109],[-138,8,215,111],[-290,37,155,104],[-340,126,35,105],[-159,137,61,117],[-282,26,-132,121],[-221,-208,37,110],[-90,-11,-129,120],[-86,-150,-63,120],[78,-113,-5,107],[-63,-69,79,103],[-391,115,-127,107]]},"actin":{"coarse":[[160,-41,-149,107],[25,-57,-74,104],[214,-104,117,109],[149,2,32,97],[65,93,-42,99],[170,113,-145,106],[-35,23,42,98],[-42,-146,184,113],[-146,-67,80,96],[-228,-118,160,93],[-115,61,136,87],[-110,145,-80,105],[-203,64,-30,107],[1,12,-173,104]]}};
@@ -1820,6 +1862,13 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
     const ORDER = PNET.order(P);
     const BYSYM = new Map();
     P.sym.forEach((s, p) => { const u = s.toUpperCase(); if (!BYSYM.has(u)) BYSYM.set(u, p); });
+    // the example pathways (sets/pathways.js) in this network: each one's members found by symbol (in its list's order),
+    // offered (ok) with PATHWAY_MIN of them or more
+    const PW = (typeof PATHWAYS !== 'undefined' ? PATHWAYS : []).map(w => {
+      const m = [];
+      for (const g of w.genes) { const p = BYSYM.get(g); if (p !== undefined && !m.includes(p)) m.push(p); }
+      return { members: m, missing: w.genes.length - m.length, ok: m.length >= (typeof PATHWAY_MIN !== 'undefined' ? PATHWAY_MIN : 5) };
+    });
 
     // g: the reading (0 strict, 1 generous); L: each link's two locations, its class (0 possible, 1 through a gate, 2
     // impossible, 3 grey) and why grey (1 not a contact, 2 an end without a place)
@@ -2073,15 +2122,15 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
       if (!f) return `${unk}in ${SPACE_NAME[INNER[pl]]}`;
       return `${unk}in the membrane, facing ${f === 3 ? `${SPACE_NAME[INNER[pl]]} and ${SPACE_NAME[OUTER[pl]]}` : SPACE_NAME[f === 1 ? INNER[pl] : OUTER[pl]]}`;
     };
-    function setFocus(pp, pc, tie, cxp) {
-      const key = `${NET.g}|${NET.sd}|${NET.show}|${NET.kind}|${pp}|${pc}|${tie}|${cxp}`;
+    function setFocus(pp, pc, tie, cxp, pw = -1) {
+      const key = `${NET.g}|${NET.sd}|${NET.show}|${NET.kind}|${pp}|${pc}|${tie}|${cxp}|${pw}`;
       if (key === NET.fk) return;
       NET.fk = key;
       FO.mesh = drop(FO.mesh); NET.extra = drop(NET.extra);
       // (dots a previous pick added go: the list keeps only the background's)
       for (let i = NET.nMain; i < D.loc.length; i++) D.key.delete(D.keys[i]);
       D.keys.length = NET.nMain; D.loc.length = NET.nMain; D.pos.length = 3 * NET.nMain; D.cC.length = 3 * NET.nMain; D.cR.length = NET.nMain;
-      const L = NET.L, links = [], ties = [];
+      const L = NET.L, links = [], ties = [], pwDots = [];
       FO.info = null;
       if (pp >= 0 && pp < NP) {
         const t = [0, 0, 0, 0], ev = new Array(7).fill(0), partners = new Set(), none = !P.pl[pp];
@@ -2130,12 +2179,35 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
         }
         FO.info = { kind: 'place', place: pc, name: PLACE_NAME[pc], here, inner, shown: links.length };
       } else if (cxp >= 0 && cxp < S.cx.length) FO.info = cxInfo(cxp);   // (a complex: drawn by the complexes' layer)
+      else if (pw >= 0 && pw < PW.length && PW[pw].ok) {
+        // a pathway (sets/pathways.js): its members' own dots lit, the links among them of the kind on show in their
+        // verdicts' colours (grey ones only when they are on show), the rest dimmed, as a protein's pick; counted here
+        const W = PW[pw], mem = new Set(W.members), t = [0, 0, 0, 0], why = [0, 0], byPl = new Array(13).fill(0);
+        for (const p of W.members) {
+          for (let j = aOff[p]; j < aOff[p + 1]; j++) {
+            const i = adj[j], q = P.la[i] === p ? P.lb[i] : P.la[i];
+            if (q < p || !mem.has(q) || !hasKind(i, NET.kind)) continue;
+            t[L.cls[i]]++;
+            if (L.why[i]) why[L.why[i] - 1]++;
+            if (L.cls[i] < 3 || NET.show >= 3) links.push(i);
+          }
+          for (let l = l0(p); l < l1(p); l++) {
+            if (lPlace[l] < 13) byPl[lPlace[l]]++;
+            if (P.pl[p] || NET.show >= 3) pwDots.push(dotOf(l));
+          }
+        }
+        links.splice(FOCUS_MAX);
+        const w = PATHWAYS[pw], where = byPl.map((c, k) => [k, c]).filter(x => x[1]).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+        FO.info = { kind: 'pathway', n: pw, key: w.key, name: w.name, gloss: w.gloss, members: W.members.slice().sort((a, b) => degP[b] - degP[a] || a - b), missing: W.missing,
+          placed: W.members.filter(p => P.pl[p]).length, t, why, links: t[0] + t[1] + t[2] + t[3], drawn: links.length, where: where.map(([k, c]) => ({ place: k, name: PLACE_NAME[k], n: c })) };
+      }
       const geo = links.length || ties.length ? linesGeo(links, ties, true, !!(FO.info && FO.info.kind === 'protein')) : null;   // (adds the dots it needs)
       // the cell's own lights: the pick's dots bright (aFocus, all reached), the protein ringed (uSel), a place alone (uIso)
       const lit = new Set();
       for (const k of links) siteOf(k).forEach(d => lit.add(d));
       for (const [a, b] of ties) { lit.add(a); lit.add(b); }
       if (pp >= 0 && pp < NP) for (let l = l0(pp); l < l1(pp); l++) lit.add(dotOf(l));
+      for (const d of pwDots) lit.add(d);
       const aF = NET.dots.geometry.attributes.aFocus;
       aF.array.fill(0);
       for (const d of lit) if (d < NET.nMain) aF.array[d] = 1;
@@ -2150,7 +2222,7 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
         for (const d of own) if (d >= NET.nMain) g.attributes.aFocus.array[d - NET.nMain] = 2;
         NET.extra = new THREE.Points(g, nodeMat); NET.extra.renderOrder = 5; NET.extra.frustumCulled = false; set.group.add(NET.extra);
       }
-      const prot = !!(FO.info && (FO.info.kind === 'protein' || FO.info.kind === 'complex')), place = !!(FO.info && FO.info.kind === 'place');
+      const prot = !!(FO.info && (FO.info.kind === 'protein' || FO.info.kind === 'complex' || FO.info.kind === 'pathway')), place = !!(FO.info && FO.info.kind === 'place');
       NU.uFocus.value = prot ? 1 : 0; NU.uPathProg.value = prot ? 10 : 0; NU.uSel.value = prot ? pp : -1; NU.uIso.value = place ? pc : -1;
       RU.uFocus.value = prot ? 1 : 0; RU.uIso.value = place ? pc : -1;
       NET.flagK = prot || place ? 0.15 : 0.6;   // (0.6: dense amber through the nucleus reads without burning)
@@ -2350,7 +2422,7 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
     const copy = c => { if (NET.busy || !NET.dots || !(c >= 0 && c < NET.nMain)) return null; const l = D.loc[c]; return { prot: lProt[l], sym: P.sym[lProt[l]], place: lPlace[l], deg: degP[lProt[l]], face: faceText(l), pos: dotPos(c) }; };
     Object.assign(NET, { P, S, N: NP, E, opt });
     const objs = () => [[...OBJ.map(k => NET[k]), NET.extra, FO.mesh], [CXL.dots, CXL.lines]];
-    return { P, S, NET, NP, BYSYM, degP, uLoc, CX_EX, build, showNet, setFocus, cxDraw, cxLayout, pickCopy: rc => (NET.busy ? -1 : pickCopy(rc)), focus: () => FO.info, netData, wizData, copy, spot, objs };
+    return { P, S, NET, NP, BYSYM, degP, uLoc, CX_EX, PW, build, showNet, setFocus, cxDraw, cxLayout, pickCopy: rc => (NET.busy ? -1 : pickCopy(rc)), focus: () => FO.info, netData, wizData, copy, spot, objs };
   }
 
   // ------------------------------------------------------------ which network is drawn, and its limits
@@ -2429,18 +2501,19 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
     // cell_sides: 0 none, 1 UniProt's named sides, 2 carried too (the story's); cell_cxs: the story's example complexes
     // (bits, CX_EX's order), cell_cxp: a complex picked (-1 none), cell_cxon: every complex (or a picked protein's) drawn,
     // cell_cxa: how strongly the complexes show; the limits (cell_top ... cell_grp, above), cell_own: the network chosen
-    // on this page drawn instead of the map, cell_live: build in slices (explore mode)
+    // on this page drawn instead of the map, cell_live: build in slices (explore mode); cell_pw: an example pathway
+    // picked (PATHWAYS' number, sets/pathways.js; -1 none)
     params: { cell_a: 1, cell_shell: 1, cell_net: 1, cell_amb: 1, cell_red: 1, cell_show: 0, cell_faces: 0, cell_sides: 2, cell_kind: -1, cell_pp: -1, cell_pc: -1, cell_ties: 1,
-      cell_cxs: 0, cell_cxp: -1, cell_cxon: 0, cell_cxa: 1, cell_top: 2000, cell_sup: 0, cell_rel: 31, cell_pls: 8191, cell_grp: 1, cell_own: 0, cell_live: 0 },
+      cell_cxs: 0, cell_cxp: -1, cell_cxon: 0, cell_cxa: 1, cell_top: 2000, cell_sup: 0, cell_rel: 31, cell_pls: 8191, cell_grp: 1, cell_own: 0, cell_live: 0, cell_pw: -1 },
     update(S) {
       follow(want(S), S.cell_live > 0.5);
-      const C = cur, N = C.NET, pp = Math.round(S.cell_pp), cxp = Math.round(S.cell_cxp), cxs = Math.round(S.cell_cxs), CX = C.S.cx;
+      const C = cur, N = C.NET, pp = Math.round(S.cell_pp), cxp = Math.round(S.cell_cxp), cxs = Math.round(S.cell_cxs), CX = C.S.cx, pw = Math.round(S.cell_pw);
       if (!N.busy) {
-        C.setFocus(pp, Math.round(S.cell_pc), S.cell_ties > 0.5 ? 1 : 0, cxp);
+        C.setFocus(pp, Math.round(S.cell_pc), S.cell_ties > 0.5 ? 1 : 0, cxp, pw);
         // (the complexes drawn: the story's examples, a picked one, and with cell_cxon every one, or a picked protein's)
         const cl = new Set(C.CX_EX.filter((n, k) => n >= 0 && cxs >> k & 1));
         if (cxp >= 0 && cxp < CX.length) cl.add(cxp);
-        if (S.cell_cxon > 0.5) { if (pp >= 0 && pp < C.NP) C.S.ofProt[pp].forEach(n => cl.add(n)); else if (cxp < 0 && Math.round(S.cell_pc) < 0) CX.forEach((c, n) => cl.add(n)); }
+        if (S.cell_cxon > 0.5) { if (pp >= 0 && pp < C.NP) C.S.ofProt[pp].forEach(n => cl.add(n)); else if (cxp < 0 && pw < 0 && Math.round(S.cell_pc) < 0) CX.forEach((c, n) => cl.add(n)); }
         C.cxDraw([...cl].sort((a, b) => a - b));
       }
       const sh = clamp(S.cell_shell, 0, 1);
@@ -2483,6 +2556,10 @@ void main() { gl_FragColor = vec4(vCol, vA * uA); }`,
         search: (q, n) => { q = String(q || '').trim().toLowerCase(); const out = [], X = cc().S.cx; if (q) for (let k = 0; k < X.length && out.length < n; k++) if (X[k].name.toLowerCase().includes(q)) out.push(k); return out; },
         at: n => cc().cxLayout(n).groups.map(G => G.c.slice()),
       },
+      // the example pathways the network on show offers (PATHWAYS' order; those with PATHWAY_MIN members in it or more):
+      // [{ n (PATHWAYS' number), key, short, name, members (how many are in this network) }], and one by its key (-1)
+      pathways: () => cc().PW.map((w, n) => (w.ok ? { n, key: PATHWAYS[n].key, short: PATHWAYS[n].short, name: PATHWAYS[n].name, members: w.members.length } : null)).filter(x => x),
+      pathwayFind: s => { const k = String(s || '').trim().toLowerCase(), n = (typeof PATHWAYS !== 'undefined' ? PATHWAYS : []).findIndex(w => w.key === k); return n >= 0 && cc().PW[n].ok ? n : -1; },
       // (the map with every limit at its default: the story's, built and shown at once)
       net(show) { follow(want(Object.assign({}, set.params, { cell_show: show })), false); return cur.netData(show); },
       copy: c => cc().copy(c),
@@ -4986,16 +5063,17 @@ const ctlShown = (k, c) => !c.when || c.when(Object.fromEntries(ctlsOf(k).map(x 
 // 2026; EXPLORE_START, as entering explore mode from the story does too)
 const EXPLORE_START = { cell: { show: '1' } };
 // ties: a picked protein's copies joined by fine dots (1, the Pick tab's Copies switch) or not (0)
-// cx: a complex picked (PSIDES.cx's number; -1 none), one pick at a time with pp and pc
+// cx: a complex picked (PSIDES.cx's number; -1 none), pw: an example pathway picked (PATHWAYS' number, sets/pathways.js;
+// -1 none), one pick at a time with pp and pc
 // lim: the Network tab's limits (e4b_network.js, LIM0), own: your own network on show (1; this device's) or the station's
 // shared one (2), bi: while yours is on show, the room's state (collabState); net: the station's shared network (its id on
 // the relay, '' the built-in network: e4b_network.js, SNET)
-const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: { cell: Object.assign({}, EXPLORE_START.cell) }, t0: 0, turn: 'off', pp: -1, pc: -1, cx: -1, ties: 1,
+const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: { cell: Object.assign({}, EXPLORE_START.cell) }, t0: 0, turn: 'off', pp: -1, pc: -1, cx: -1, pw: -1, ties: 1,
   lim: { top: 2000, sup: 0, rel: 31, pls: 8191, grp: 1 }, own: 0, bi: null, net: '' };   // (the scene starts still: the owner)
 const XS = {};
 // params that pick something by number jump to their new value instead of easing through the ones in between
 const STEP = new Set(['cell_show', 'cell_faces', 'cell_sides', 'cell_kind', 'cell_pp', 'cell_pc', 'cell_ties', 'cell_cxs', 'cell_cxp', 'cell_cxon', 'cell_top', 'cell_sup', 'cell_rel', 'cell_pls',
-  'cell_grp', 'cell_own', 'cell_live']);
+  'cell_grp', 'cell_own', 'cell_live', 'cell_pw']);
 const orbit = { cur: [0, 12, 3.6, 0, 0, 0], from: null, to: null, t0: 0, dur: 1.6 };
 const ctlValue = (k, c) => (X.ctl[k] && X.ctl[k][c.key] !== undefined ? X.ctl[k][c.key] : c.options[0][0]);
 const ctlOf = (k, key) => ctlsOf(k).find(c => c.key === key);
@@ -5022,7 +5100,7 @@ function exploreTargets(now = performance.now()) {
   const c = { t: (now - X.t0) / 1000 };
   for (const ct of s.controls || []) c[ct.key] = ctlValue(k, ct);
   if (s.explore) Object.assign(tg, s.explore(c));
-  if (k === 'cell') Object.assign(tg, { cell_pp: X.pp, cell_pc: X.pc, cell_cxp: X.cx, cell_cxs: 0, cell_cxa: 1, cell_ties: X.ties,
+  if (k === 'cell') Object.assign(tg, { cell_pp: X.pp, cell_pc: X.pc, cell_cxp: X.cx, cell_pw: X.pw, cell_cxs: 0, cell_cxa: 1, cell_ties: X.ties,
     cell_top: X.lim.top, cell_sup: X.lim.sup, cell_rel: X.lim.rel, cell_pls: X.lim.pls, cell_grp: X.lim.grp, cell_own: X.own ? 1 : 0, cell_live: 1 });
   const out = {};
   for (const n in DEF) out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n];
@@ -5087,12 +5165,12 @@ function sceneCtl(k, key, v) {
   setCtl(k, key, v);
 }
 
-// a pick: a protein (pp), a place (pc) or a complex (cx), the others let go; the same again lets go (ui: picked here,
-// with a sound)
-function setPick(pp, pc, ui, cx = -1) {
-  if (ui && pp === X.pp && pc === X.pc && cx === X.cx) pp = pc = cx = -1;
-  X.pp = pp; X.pc = pc; X.cx = cx;
-  if (ui && (pp >= 0 || pc >= 0 || cx >= 0)) sfxAct('clink', 'cell', 'centre');
+// a pick: a protein (pp), a place (pc), a complex (cx) or an example pathway (pw), the others let go; the same again
+// lets go (ui: picked here, with a sound)
+function setPick(pp, pc, ui, cx = -1, pw = -1) {
+  if (ui && pp === X.pp && pc === X.pc && cx === X.cx && pw === X.pw) pp = pc = cx = pw = -1;
+  X.pp = pp; X.pc = pc; X.cx = cx; X.pw = pw;
+  if (ui && (pp >= 0 || pc >= 0 || cx >= 0 || pw >= 0)) sfxAct('clink', 'cell', 'centre');
   pushState(); renderAll();
 }
 // the Copies switch: a picked protein's copies joined by fine dots, or not
@@ -5107,7 +5185,7 @@ function setTies(on, ui) {
 // What everyone at a station sees alike in explore mode: the tab, the scene and every scene's controls. The camera is
 // each person's own. v: the shape of this state (FORMAT is the app's: a package that changes its state's shape bumps
 // v, and apply ignores a state of another v, from an older copy on another device).
-const COLLAB_V = 5;   // (2: copies, the Copies switch; 3: cx, a complex picked, and the cell's Sides and Complexes controls; 4: lim, the limits; 5: net, a shared network)
+const COLLAB_V = 6;   // (2: copies, the Copies switch; 3: cx, a complex picked, and the cell's Sides and Complexes controls; 4: lim, the limits; 5: net, a shared network; 6: pw, an example pathway picked)
 // shared rooms: the scene's view in a headset at a station (explore mode), which turns and sizes it in the room:
 // shared (HOST.collab), so everyone there sees it alike; null while it flies somewhere (a pick, a view arriving)
 function collabView() {
@@ -5152,10 +5230,11 @@ function collabApply(v) {
   }
   const M = ownModel(), NP = M ? M.P.N : PDATA.N, NX = M ? M.S.cx.length : PSIDES.cx.length;
   const okP = x => Number.isInteger(x) && x >= -1 && x < NP, okC = x => Number.isInteger(x) && x >= -1 && x < 13, okX = x => Number.isInteger(x) && x >= -1 && x < NX;
-  // (one pick at a time, as setPick: the first set of the protein, the place and the complex)
-  if (okP(v.p) && okC(v.place) && okX(v.cx)) {
-    const [p, pc, cx] = v.p >= 0 ? [v.p, -1, -1] : v.place >= 0 ? [-1, v.place, -1] : [-1, -1, v.cx];
-    if (p !== X.pp || pc !== X.pc || cx !== X.cx) { X.pp = p; X.pc = pc; X.cx = cx; }
+  const okW = x => Number.isInteger(x) && x >= -1 && x < PATHWAYS.length;
+  // (one pick at a time, as setPick: the first set of the protein, the place, the complex and the pathway)
+  if (okP(v.p) && okC(v.place) && okX(v.cx) && okW(v.pw)) {
+    const [p, pc, cx, pw] = v.p >= 0 ? [v.p, -1, -1, -1] : v.place >= 0 ? [-1, v.place, -1, -1] : v.cx >= 0 ? [-1, -1, v.cx, -1] : [-1, -1, -1, v.pw];
+    if (p !== X.pp || pc !== X.pc || cx !== X.cx || pw !== X.pw) { X.pp = p; X.pc = pc; X.cx = cx; X.pw = pw; }
   }
   if ((v.copies === 0 || v.copies === 1) && v.copies !== X.ties) X.ties = v.copies;
   // the limits: each checked as the Network tab's own buttons check them (setLim), an unknown field ignored
@@ -5185,6 +5264,7 @@ function buildExplore() {
       copies: () => setTies(+v, true),
       pickp: () => setPick(+v, -1, true),
       pickcx: () => setPick(-1, -1, true, +v),
+      pickpw: () => setPick(-1, -1, true, -1, +v),
     }[b.dataset.act] || (() => netAct(b)))();
   });
   renderAll();
@@ -5215,6 +5295,10 @@ function renderAll() { renderScenes(); renderPick(); renderNet(); updateExtraLab
 function pickLine() {
   const f = api('cell').focus && api('cell').focus();
   if (!f) return 'Nothing picked: the background shows the most important links of the kinds on show.';
+  if (f.kind === 'pathway') {
+    const [g, a, r, n] = f.t, all = f.members.length + f.missing;
+    return `${f.name}: ${f.gloss} In this map: ${fmt(f.members.length)} of the ${fmt(all)} proteins we list (${fmt(f.placed)} with a place); ${many(f.links, 'link')}${kindWords()} among them: ${fmt(g)} possible, ${fmt(a)} through a gate (amber), ${fmt(r)} impossible (red)${n ? `, ${fmt(n)} not judged (${fmt(f.why[0])} not contacts, ${fmt(f.why[1])} to a protein without a place${GL.sets.cell.stats().show >= 3 ? '' : '; not drawn'})` : ''}. Listed in (some in several places): ${f.where.map(w => `${w.name === 'Golgi' ? w.name : w.name.toLowerCase()} ${fmt(w.n)}`).join(', ') || 'no place'}.`;
+  }
   if (f.kind === 'complex') {
     const [g, a, r, n] = f.t;
     return `${f.name} (${f.ac}, the Complex Portal): ${many(f.members.length, 'member')}${f.missing ? ` (and ${fmt(f.missing)} not in this interactome)` : ''}, ${fmt(f.placed)} with a place; ${f.where}. Its links inside it: ${fmt(g)} possible, ${fmt(a)} through a gate (amber), ${fmt(r)} impossible (red)${n ? `, ${fmt(n)} not judged` : ''}.`;
@@ -5233,6 +5317,7 @@ function pickList() {
   const f = api('cell').focus && api('cell').focus(), c = api('cell').cx;
   if (f && f.kind === 'protein' && f.cx.length) return { head: `In ${many(f.cx.length, 'complex').replace(/xs$/, 'xes')} (the Complex Portal): pick one`, items: f.cx.map(n => ['pickcx', n, c.name(n)]) };
   if (f && f.kind === 'complex') return { head: 'Its members: pick one', items: f.members.map(p => ['pickp', p, api('cell').sym(p)]) };
+  if (f && f.kind === 'pathway') return { head: 'Its proteins in this map: pick one', items: f.members.map(p => ['pickp', p, api('cell').sym(p)]) };
   return null;
 }
 // the Copies switch, in words (both panes)
@@ -5286,7 +5371,7 @@ function renderPick() {
   if (!pane) return;
   // (the box is built once, so a re-render while typing keeps what is typed)
   if (!$('#pickBody')) {
-    pane.innerHTML = `<p class="sub">Click a dot (in a headset: point and press) to pick a protein and see all its links, or pick a place. The same again lets go.</p>
+    pane.innerHTML = `<p class="sub">Click a dot (in a headset: point and press) to pick a protein and see all its links, or pick a place or an example pathway. The same again lets go.</p>
       <form class="grp" id="pickFind" autocomplete="off"><label for="pickSym">Protein</label> <input id="pickSym" type="text" placeholder="a symbol, such as TP53" size="16" spellcheck="false"> <span class="sub" id="pickMsg"></span></form>
       <div class="chips" id="pickHits"></div>
       <form class="grp" id="pickCxFind" autocomplete="off"><label for="pickCx">Complex</label> <input id="pickCx" type="text" placeholder="a name, such as proteasome" size="20" spellcheck="false"></form>
@@ -5299,11 +5384,12 @@ function renderPick() {
   }
   renderHits(); renderCxHits();
   const pl = pickList();
-  const names = api('cell').places || [];
+  const names = api('cell').places || [], pws = api('cell').pathways ? api('cell').pathways() : [];
   $('#pickBody').innerHTML = `<div class="chips">${names.map((n, k) => chip(`data-act="place" data-v="${k}"`, esc(n), X.pc === k)).join('')}</div>
+    ${pws.length ? `<p class="grp-h">Pathways (examples)</p><div class="chips">${pws.map(w => chip(`data-act="pickpw" data-v="${w.n}"`, esc(w.short), X.pw === w.n)).join('')}</div>` : ''}
     <p class="sub">${esc(pickLine())}</p>${kindsLine() ? `<p class="sub">${esc(kindsLine())}</p>` : ''}
     ${pl ? `<p class="grp-h">${esc(pl.head)}</p><div class="chips">${pl.items.slice(0, 40).map(([a, v, n]) => chip(`data-act="${a}" data-v="${v}"`, esc(n), false)).join('')}</div>` : ''}
-    ${X.pp >= 0 || X.pc >= 0 || X.cx >= 0 ? `<div class="chips">${chip('data-act="clear" data-v="1"', 'Clear', false)}</div>` : ''}
+    ${X.pp >= 0 || X.pc >= 0 || X.cx >= 0 || X.pw >= 0 ? `<div class="chips">${chip('data-act="clear" data-v="1"', 'Clear', false)}</div>` : ''}
     <p class="grp-h">Copies</p><div class="chips">${[[1, 'On'], [0, 'Off']].map(([v, n]) => chip(`data-act="copies" data-v="${v}"`, n, X.ties === v)).join('')}</div>
     <p class="sub">${esc(COPIES_TEXT)}</p>`;
 }
@@ -5515,7 +5601,7 @@ async function chooseText(text, name, wiz) {
   if (!model) { OWNN.err = 'None of these pairs has both its proteins in the map or the lookup.'; renderAll(); return; }
   OWNN.name = name; OWNN.text = text; OWNN.model = model;
   // (another network while one's own is on show: its picks and limits start afresh)
-  if (X.own === 1) { api('cell').own(model); X.pp = X.pc = X.cx = -1; X.lim = Object.assign({}, LIM0); X.ctl.cell.kind = '-1'; kindOptions(); SRCH.byDeg = null; }
+  if (X.own === 1) { api('cell').own(model); X.pp = X.pc = X.cx = X.pw = -1; X.lim = Object.assign({}, LIM0); X.ctl.cell.kind = '-1'; kindOptions(); SRCH.byDeg = null; }
   setOwn(1, true);
 }
 // files chosen or dropped together: a wwiznet dataset (an edges.tsv, a nodes.tsv beside it; a config.json is not
@@ -5571,12 +5657,12 @@ function setOwn(on, ui) {
     // (a shared network on show or on its way: dropped here, and back with the room's state)
     SNET.gen++; SNET.pend = null; X.net = '';
     api('cell').own(OWNN.model);
-    X.own = 1; X.pp = X.pc = X.cx = -1; X.lim = Object.assign({}, LIM0);
+    X.own = 1; X.pp = X.pc = X.cx = X.pw = -1; X.lim = Object.assign({}, LIM0);
     const kc = ctlOf('cell', 'kind');
     if (kc) X.ctl.cell.kind = '-1';
   } else {
     const s = X.bi;
-    X.bi = null; X.own = 0; X.pp = X.pc = X.cx = -1; X.lim = Object.assign({}, LIM0);
+    X.bi = null; X.own = 0; X.pp = X.pc = X.cx = X.pw = -1; X.lim = Object.assign({}, LIM0);
     kindOptions();
     if (s) collabApply(s);
   }
@@ -5792,7 +5878,7 @@ function netList(again) {
 function stateNow() {
   const ctl = {};
   for (const [k] of SCENES) ctl[k] = Object.fromEntries(ctlsOf(k).map(c => [c.key, ctlValue(k, c)]));
-  const v = { v: COLLAB_V, tab: X.tab, scene: X.scene, ctl, p: X.pp, place: X.pc, cx: X.cx, copies: X.ties, lim: Object.assign({}, X.lim) };
+  const v = { v: COLLAB_V, tab: X.tab, scene: X.scene, ctl, p: X.pp, place: X.pc, cx: X.cx, pw: X.pw, copies: X.ties, lim: Object.assign({}, X.lim) };
   if (X.net) v.net = X.net;
   return v;
 }
@@ -5838,7 +5924,7 @@ function netLoad(id, v, doc) {
     if (g !== SNET.gen || LOAD.gone) return;
     SNET.busy = ''; SNET.err = String(e && e.message || e);
     // (the built-in network on show; the room's state kept in SNET.pend for when it can be had, or another comes)
-    if (X.own === 2) { X.own = 0; X.pp = X.pc = X.cx = -1; X.lim = Object.assign({}, LIM0); kindOptions(); SRCH.byDeg = null; }
+    if (X.own === 2) { X.own = 0; X.pp = X.pc = X.cx = X.pw = -1; X.lim = Object.assign({}, LIM0); kindOptions(); SRCH.byDeg = null; }
     renderAll();
   });
 }
@@ -5846,7 +5932,7 @@ function netLoad(id, v, doc) {
 function netShow() {
   SNET.busy = ''; SNET.err = '';
   api('cell').own(SNET.model);
-  X.own = 2; X.pp = X.pc = X.cx = -1; X.lim = Object.assign({}, LIM0); X.ctl.cell.kind = '-1';
+  X.own = 2; X.pp = X.pc = X.cx = X.pw = -1; X.lim = Object.assign({}, LIM0); X.ctl.cell.kind = '-1';
   kindOptions(); SRCH.byDeg = null;
   const v = SNET.pend;
   SNET.pend = null;
@@ -5857,7 +5943,7 @@ function netShow() {
 function netBack(ui) {
   SNET.gen++; SNET.pend = null; SNET.busy = ''; SNET.err = '';
   X.net = '';
-  if (X.own === 2) { X.own = 0; X.pp = X.pc = X.cx = -1; X.lim = Object.assign({}, LIM0); kindOptions(); SRCH.byDeg = null; }
+  if (X.own === 2) { X.own = 0; X.pp = X.pc = X.cx = X.pw = -1; X.lim = Object.assign({}, LIM0); kindOptions(); SRCH.byDeg = null; }
   if (ui) sfxAct('clink', 'cell', 'centre');
   pushState(); renderAll();
 }
@@ -5865,9 +5951,9 @@ function netBack(ui) {
 function netOpen(id, ui) {
   if (!NET_ID.test(id)) return;
   // (from your own network: it is left, the station's state taken over by this one)
-  if (X.bi) { X.bi = null; X.own = 0; X.pp = X.pc = X.cx = -1; X.lim = Object.assign({}, LIM0); kindOptions(); SRCH.byDeg = null; }
+  if (X.bi) { X.bi = null; X.own = 0; X.pp = X.pc = X.cx = X.pw = -1; X.lim = Object.assign({}, LIM0); kindOptions(); SRCH.byDeg = null; }
   if (ui) sfxAct('clink', 'cell', 'centre');
-  netLoad(id, Object.assign(stateNow(), { net: id, p: -1, place: -1, cx: -1, lim: Object.assign({}, LIM0) }));
+  netLoad(id, Object.assign(stateNow(), { net: id, p: -1, place: -1, cx: -1, pw: -1, lim: Object.assign({}, LIM0) }));
   pushState();
 }
 // your network put on the relay (in a room: shown at the station for everyone there; outside one: a link to it). Only on
@@ -7148,7 +7234,7 @@ function sigMain() {
 const sigMainS = () => '';
 // explore mode in the main panel's signature: everything its panes show (drawn again only when this changes)
 function sigMainX() {
-  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), statsLine(), readingLine(), X.pp, X.pc, X.cx, X.ties, pickLine(), kindsLine(), SRCH.on, SRCH.q,
+  return ['x', audioLabel(), xrSig(), X.tab, X.scene, JSON.stringify(X.ctl), statsLine(), readingLine(), X.pp, X.pc, X.cx, X.pw, X.ties, pickLine(), kindsLine(), SRCH.on, SRCH.q,
     JSON.stringify(X.lim), X.own, netLine(), jobLine(), OWNN.kept, OWNN.model ? OWNN.name : '', X.net, shareLines().join(), shareButtons().map(b => b.id).join(), listButtons().map(b => b.id + b.on).join()].join('|');
 }
 // the station's story (slideshow, sound effects, shared rooms) and the panel's title: story.json's
@@ -7528,13 +7614,20 @@ function drawPickPane(ctx, P, x, y, W, bottom) {
     else y += textBlock(ctx, `No protein in this interactome starts with ${SRCH.q}.`, x, y, W, 23, 32, VC.muted, 400, 1) + 18;
     y += textBlock(ctx, pickLine(), x, y, W, 24, 33, VC.ink, 400, 5) + 12;
     if (kindsLine()) y += textBlock(ctx, kindsLine(), x, y, W, 22, 31, VC.muted, 400, 2) + 18;
-    if ((X.pp >= 0 || X.pc >= 0 || X.cx >= 0) && y + 56 < bottom) vButton(ctx, P, 'pick:clear', x, y, 180, 56, 'Clear', () => setPick(-1, -1, false), { px: 22 });
+    if ((X.pp >= 0 || X.pc >= 0 || X.cx >= 0 || X.pw >= 0) && y + 56 < bottom) vButton(ctx, P, 'pick:clear', x, y, 180, 56, 'Clear', () => setPick(-1, -1, false), { px: 22 });
     return;
   }
-  y += Math.max(56, textBlock(ctx, 'Point at a dot and press to pick a protein and see all its links, or pick a place. The same again lets go.', x + 190, y, W - 190, 23, 31, VC.muted, 400, 3)) + 16;
+  y += Math.max(56, textBlock(ctx, 'Point at a dot and press to pick a protein and see all its links, or pick a place or a pathway. The same again lets go.', x + 190, y, W - 190, 23, 31, VC.muted, 400, 3)) + 16;
   const names = api('cell').places || [];
   y += flow(ctx, P, names.map((n, k) => ({ id: 'place:' + k, label: n, on: X.pc === k, fn: () => setPick(-1, k, true) })), x, y, W, bottom, { px: 23, h: 52 }) + 18;
-  y += textBlock(ctx, pickLine(), x, y, W, 24, 33, VC.ink, 400, 6) + 12;
+  // the example pathways (renderPick's Pathways chips), beside their heading
+  const pws = api('cell').pathways ? api('cell').pathways() : [];
+  if (pws.length && y + 60 < bottom) {
+    ctx.font = vfont(23); ctx.fillStyle = VC.muted; ctx.textBaseline = 'middle'; ctx.fillText('Pathways', x, y + 26); ctx.textBaseline = 'top';
+    y += flow(ctx, P, pws.map(w => ({ id: 'pw:' + w.n, label: w.short, on: X.pw === w.n, fn: () => setPick(-1, -1, true, -1, w.n) })), x + 140, y, W - 140, bottom, { px: 22, h: 52 }) + 18;
+    ctx.textBaseline = 'top';
+  }
+  y += textBlock(ctx, pickLine(), x, y, W, 24, 33, VC.ink, 400, X.pw >= 0 ? 8 : 6) + 12;   // (a pathway's line is the longest)
   // a protein's complexes, or a complex's members, as buttons (renderPick's chips; two rows at most, before the kinds of
   // evidence: the panel cannot scroll)
   const pl = pickList();
@@ -7544,7 +7637,7 @@ function drawPickPane(ctx, P, x, y, W, bottom) {
     y += flow(ctx, P, pl.items.map(([a, v, n]) => ({ id: a + ':' + v, label: n.length > 34 ? n.slice(0, 33) + '…' : n, on: false, fn: () => (a === 'pickcx' ? setPick(-1, -1, true, v) : setPick(v, -1, true)) })), x, y, W, Math.min(bottom, y + 2 * 52 + 8), { px: 22, h: 52 }) + 18;
   }
   if (kindsLine() && y + 70 < bottom) y += textBlock(ctx, kindsLine(), x, y, W, 22, 31, VC.muted, 400, 2) + 18;
-  if ((X.pp >= 0 || X.pc >= 0 || X.cx >= 0) && y + 56 < bottom) { vButton(ctx, P, 'pick:clear', x, y, 180, 56, 'Clear', () => setPick(-1, -1, false), { px: 22 }); y += 76; }
+  if ((X.pp >= 0 || X.pc >= 0 || X.cx >= 0 || X.pw >= 0) && y + 56 < bottom) { vButton(ctx, P, 'pick:clear', x, y, 180, 56, 'Clear', () => setPick(-1, -1, false), { px: 22 }); y += 76; }
   // the Copies switch (renderPick's twin)
   if (y + 110 > bottom) return;
   ctx.font = vfont(23); ctx.fillStyle = VC.muted; ctx.fillText('Copies', x, y);
@@ -8062,8 +8155,9 @@ function initEnd() {
     if (hp.get('tab') && TABS.some(t => t[0] === hp.get('tab'))) pickTab(hp.get('tab'));
     // &p=<a protein's symbol, any case> or &place=<0 to 12, in the Pick tab's order>: a pick (the protein first), and
     // the Pick tab
-    // (or &complex=<a Complex Portal accession, CPX-873 or 873>)
+    // (or &complex=<a Complex Portal accession, CPX-873 or 873>, or &pathway=<an example pathway's key: sets/pathways.js>)
     const pp = hp.has('p') ? api('cell').find(hp.get('p')) : -1, pc = parseInt(hp.get('place'), 10), xn = hp.has('complex') ? api('cell').cx.find(hp.get('complex')) : -1;
+    const pw = hp.has('pathway') ? api('cell').pathwayFind(hp.get('pathway')) : -1;
     if (hp.get('copies') === 'off') setTies(0, false);   // (&copies=off: the Copies switch off)
     // the Network tab's limits (e4b_network.js): &links=<links drawn: 500 ... 8000>, &support=<kinds of evidence a link
     // needs: 1 to 4>, &rel=<the Atlas's reliability levels counted: letters e s a u>, &places=<place numbers counted,
@@ -8076,8 +8170,8 @@ function initEnd() {
     if (hp.get('group') === 'off') setLim('grp', 0, false);
     if (hp.get('net') === 'example' && !GL.renderer.xr.isPresenting) ownExample();
     else if (NET_ID.test(hp.get('net') || '')) netOpen(hp.get('net'), false);   // (&net=<id>: a network put on the relay this page knows)
-    if (pp >= 0) setPick(pp, -1, false); else if (pc >= 0 && pc < 13) setPick(-1, pc, false); else if (xn >= 0) setPick(-1, -1, false, xn);
-    if ((pp >= 0 || pc >= 0 && pc < 13 || xn >= 0) && !hp.get('tab')) pickTab('pick');
+    if (pp >= 0) setPick(pp, -1, false); else if (pc >= 0 && pc < 13) setPick(-1, pc, false); else if (xn >= 0) setPick(-1, -1, false, xn); else if (pw >= 0) setPick(-1, -1, false, -1, pw);
+    if ((pp >= 0 || pc >= 0 && pc < 13 || xn >= 0 || pw >= 0) && !hp.get('tab')) pickTab('pick');
     if (hp.has('now')) { Object.assign(XS, exploreTargets()); orbit.cur = orbit.to || orbit.cur; orbit.to = null; }
     renderAll();
   }

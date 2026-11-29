@@ -110,8 +110,9 @@ function initEnd() {
     if (hp.get('tab') && TABS.some(t => t[0] === hp.get('tab'))) pickTab(hp.get('tab'));
     // &p=<a protein's symbol, any case> or &place=<0 to 12, in the Pick tab's order>: a pick (the protein first), and
     // the Pick tab
-    // (or &complex=<a Complex Portal accession, CPX-873 or 873>)
+    // (or &complex=<a Complex Portal accession, CPX-873 or 873>, or &pathway=<an example pathway's key: sets/pathways.js>)
     const pp = hp.has('p') ? api('cell').find(hp.get('p')) : -1, pc = parseInt(hp.get('place'), 10), xn = hp.has('complex') ? api('cell').cx.find(hp.get('complex')) : -1;
+    const pw = hp.has('pathway') ? api('cell').pathwayFind(hp.get('pathway')) : -1;
     if (hp.get('copies') === 'off') setTies(0, false);   // (&copies=off: the Copies switch off)
     // the Network tab's limits (e4b_network.js): &links=<links drawn: 500 ... 8000>, &support=<kinds of evidence a link
     // needs: 1 to 4>, &rel=<the Atlas's reliability levels counted: letters e s a u>, &places=<place numbers counted,
@@ -124,8 +125,8 @@ function initEnd() {
     if (hp.get('group') === 'off') setLim('grp', 0, false);
     if (hp.get('net') === 'example' && !GL.renderer.xr.isPresenting) ownExample();
     else if (NET_ID.test(hp.get('net') || '')) netOpen(hp.get('net'), false);   // (&net=<id>: a network put on the relay this page knows)
-    if (pp >= 0) setPick(pp, -1, false); else if (pc >= 0 && pc < 13) setPick(-1, pc, false); else if (xn >= 0) setPick(-1, -1, false, xn);
-    if ((pp >= 0 || pc >= 0 && pc < 13 || xn >= 0) && !hp.get('tab')) pickTab('pick');
+    if (pp >= 0) setPick(pp, -1, false); else if (pc >= 0 && pc < 13) setPick(-1, pc, false); else if (xn >= 0) setPick(-1, -1, false, xn); else if (pw >= 0) setPick(-1, -1, false, -1, pw);
+    if ((pp >= 0 || pc >= 0 && pc < 13 || xn >= 0 || pw >= 0) && !hp.get('tab')) pickTab('pick');
     if (hp.has('now')) { Object.assign(XS, exploreTargets()); orbit.cur = orbit.to || orbit.cur; orbit.to = null; }
     renderAll();
   }

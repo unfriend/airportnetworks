@@ -13,16 +13,17 @@ const TABS = [['scenes', 'Cell'], ['pick', 'Pick'], ['net', 'Network']];
 // 2026; EXPLORE_START, as entering explore mode from the story does too)
 const EXPLORE_START = { cell: { show: '1' } };
 // ties: a picked protein's copies joined by fine dots (1, the Pick tab's Copies switch) or not (0)
-// cx: a complex picked (PSIDES.cx's number; -1 none), one pick at a time with pp and pc
+// cx: a complex picked (PSIDES.cx's number; -1 none), pw: an example pathway picked (PATHWAYS' number, sets/pathways.js;
+// -1 none), one pick at a time with pp and pc
 // lim: the Network tab's limits (e4b_network.js, LIM0), own: your own network on show (1; this device's) or the station's
 // shared one (2), bi: while yours is on show, the room's state (collabState); net: the station's shared network (its id on
 // the relay, '' the built-in network: e4b_network.js, SNET)
-const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: { cell: Object.assign({}, EXPLORE_START.cell) }, t0: 0, turn: 'off', pp: -1, pc: -1, cx: -1, ties: 1,
+const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: { cell: Object.assign({}, EXPLORE_START.cell) }, t0: 0, turn: 'off', pp: -1, pc: -1, cx: -1, pw: -1, ties: 1,
   lim: { top: 2000, sup: 0, rel: 31, pls: 8191, grp: 1 }, own: 0, bi: null, net: '' };   // (the scene starts still: the owner)
 //#use XS
 // params that pick something by number jump to their new value instead of easing through the ones in between
 const STEP = new Set(['cell_show', 'cell_faces', 'cell_sides', 'cell_kind', 'cell_pp', 'cell_pc', 'cell_ties', 'cell_cxs', 'cell_cxp', 'cell_cxon', 'cell_top', 'cell_sup', 'cell_rel', 'cell_pls',
-  'cell_grp', 'cell_own', 'cell_live']);
+  'cell_grp', 'cell_own', 'cell_live', 'cell_pw']);
 //#use orbit ctlValue ctlOf
 // a view option's camera: the cam view of the same name, or the one it stands for ({ set: { option: view } })
 const CAM_ALIAS = {};
@@ -38,7 +39,7 @@ function exploreTargets(now = performance.now()) {
   const c = { t: (now - X.t0) / 1000 };
   for (const ct of s.controls || []) c[ct.key] = ctlValue(k, ct);
   if (s.explore) Object.assign(tg, s.explore(c));
-  if (k === 'cell') Object.assign(tg, { cell_pp: X.pp, cell_pc: X.pc, cell_cxp: X.cx, cell_cxs: 0, cell_cxa: 1, cell_ties: X.ties,
+  if (k === 'cell') Object.assign(tg, { cell_pp: X.pp, cell_pc: X.pc, cell_cxp: X.cx, cell_pw: X.pw, cell_cxs: 0, cell_cxa: 1, cell_ties: X.ties,
     cell_top: X.lim.top, cell_sup: X.lim.sup, cell_rel: X.lim.rel, cell_pls: X.lim.pls, cell_grp: X.lim.grp, cell_own: X.own ? 1 : 0, cell_live: 1 });
   const out = {};
   for (const n in DEF) out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n];
@@ -50,12 +51,12 @@ function ctlSound(k, key, v) {
   if (key === 'view') sfxAct('whoosh', k, null, { dur: 0.7, pitch: 1.1 }); else sfxAct('step', k, null);
 }
 //#use showView flyTo orbitStep flyNear sceneCtl
-// a pick: a protein (pp), a place (pc) or a complex (cx), the others let go; the same again lets go (ui: picked here,
-// with a sound)
-function setPick(pp, pc, ui, cx = -1) {
-  if (ui && pp === X.pp && pc === X.pc && cx === X.cx) pp = pc = cx = -1;
-  X.pp = pp; X.pc = pc; X.cx = cx;
-  if (ui && (pp >= 0 || pc >= 0 || cx >= 0)) sfxAct('clink', 'cell', 'centre');
+// a pick: a protein (pp), a place (pc), a complex (cx) or an example pathway (pw), the others let go; the same again
+// lets go (ui: picked here, with a sound)
+function setPick(pp, pc, ui, cx = -1, pw = -1) {
+  if (ui && pp === X.pp && pc === X.pc && cx === X.cx && pw === X.pw) pp = pc = cx = pw = -1;
+  X.pp = pp; X.pc = pc; X.cx = cx; X.pw = pw;
+  if (ui && (pp >= 0 || pc >= 0 || cx >= 0 || pw >= 0)) sfxAct('clink', 'cell', 'centre');
   pushState(); renderAll();
 }
 // the Copies switch: a picked protein's copies joined by fine dots, or not
@@ -70,7 +71,7 @@ function setTies(on, ui) {
 // What everyone at a station sees alike in explore mode: the tab, the scene and every scene's controls. The camera is
 // each person's own. v: the shape of this state (FORMAT is the app's: a package that changes its state's shape bumps
 // v, and apply ignores a state of another v, from an older copy on another device).
-const COLLAB_V = 5;   // (2: copies, the Copies switch; 3: cx, a complex picked, and the cell's Sides and Complexes controls; 4: lim, the limits; 5: net, a shared network)
+const COLLAB_V = 6;   // (2: copies, the Copies switch; 3: cx, a complex picked, and the cell's Sides and Complexes controls; 4: lim, the limits; 5: net, a shared network; 6: pw, an example pathway picked)
 //#use collabView collabSetView
 // (while this device shows a network of its own, the room's state stands for it: X.bi, setOwn; while the station's shared
 // network is on its way, or could not be had here, the room's state as it came: SNET.pend, netLoad)
@@ -102,10 +103,11 @@ function collabApply(v) {
   }
   const M = ownModel(), NP = M ? M.P.N : PDATA.N, NX = M ? M.S.cx.length : PSIDES.cx.length;
   const okP = x => Number.isInteger(x) && x >= -1 && x < NP, okC = x => Number.isInteger(x) && x >= -1 && x < 13, okX = x => Number.isInteger(x) && x >= -1 && x < NX;
-  // (one pick at a time, as setPick: the first set of the protein, the place and the complex)
-  if (okP(v.p) && okC(v.place) && okX(v.cx)) {
-    const [p, pc, cx] = v.p >= 0 ? [v.p, -1, -1] : v.place >= 0 ? [-1, v.place, -1] : [-1, -1, v.cx];
-    if (p !== X.pp || pc !== X.pc || cx !== X.cx) { X.pp = p; X.pc = pc; X.cx = cx; }
+  const okW = x => Number.isInteger(x) && x >= -1 && x < PATHWAYS.length;
+  // (one pick at a time, as setPick: the first set of the protein, the place, the complex and the pathway)
+  if (okP(v.p) && okC(v.place) && okX(v.cx) && okW(v.pw)) {
+    const [p, pc, cx, pw] = v.p >= 0 ? [v.p, -1, -1, -1] : v.place >= 0 ? [-1, v.place, -1, -1] : v.cx >= 0 ? [-1, -1, v.cx, -1] : [-1, -1, -1, v.pw];
+    if (p !== X.pp || pc !== X.pc || cx !== X.cx || pw !== X.pw) { X.pp = p; X.pc = pc; X.cx = cx; X.pw = pw; }
   }
   if ((v.copies === 0 || v.copies === 1) && v.copies !== X.ties) X.ties = v.copies;
   // the limits: each checked as the Network tab's own buttons check them (setLim), an unknown field ignored
@@ -132,6 +134,7 @@ function buildExplore() {
       copies: () => setTies(+v, true),
       pickp: () => setPick(+v, -1, true),
       pickcx: () => setPick(-1, -1, true, +v),
+      pickpw: () => setPick(-1, -1, true, -1, +v),
     }[b.dataset.act] || (() => netAct(b)))();
   });
   renderAll();
@@ -150,6 +153,10 @@ function renderAll() { renderScenes(); renderPick(); renderNet(); updateExtraLab
 function pickLine() {
   const f = api('cell').focus && api('cell').focus();
   if (!f) return 'Nothing picked: the background shows the most important links of the kinds on show.';
+  if (f.kind === 'pathway') {
+    const [g, a, r, n] = f.t, all = f.members.length + f.missing;
+    return `${f.name}: ${f.gloss} In this map: ${fmt(f.members.length)} of the ${fmt(all)} proteins we list (${fmt(f.placed)} with a place); ${many(f.links, 'link')}${kindWords()} among them: ${fmt(g)} possible, ${fmt(a)} through a gate (amber), ${fmt(r)} impossible (red)${n ? `, ${fmt(n)} not judged (${fmt(f.why[0])} not contacts, ${fmt(f.why[1])} to a protein without a place${GL.sets.cell.stats().show >= 3 ? '' : '; not drawn'})` : ''}. Listed in (some in several places): ${f.where.map(w => `${w.name === 'Golgi' ? w.name : w.name.toLowerCase()} ${fmt(w.n)}`).join(', ') || 'no place'}.`;
+  }
   if (f.kind === 'complex') {
     const [g, a, r, n] = f.t;
     return `${f.name} (${f.ac}, the Complex Portal): ${many(f.members.length, 'member')}${f.missing ? ` (and ${fmt(f.missing)} not in this interactome)` : ''}, ${fmt(f.placed)} with a place; ${f.where}. Its links inside it: ${fmt(g)} possible, ${fmt(a)} through a gate (amber), ${fmt(r)} impossible (red)${n ? `, ${fmt(n)} not judged` : ''}.`;
@@ -168,6 +175,7 @@ function pickList() {
   const f = api('cell').focus && api('cell').focus(), c = api('cell').cx;
   if (f && f.kind === 'protein' && f.cx.length) return { head: `In ${many(f.cx.length, 'complex').replace(/xs$/, 'xes')} (the Complex Portal): pick one`, items: f.cx.map(n => ['pickcx', n, c.name(n)]) };
   if (f && f.kind === 'complex') return { head: 'Its members: pick one', items: f.members.map(p => ['pickp', p, api('cell').sym(p)]) };
+  if (f && f.kind === 'pathway') return { head: 'Its proteins in this map: pick one', items: f.members.map(p => ['pickp', p, api('cell').sym(p)]) };
   return null;
 }
 // the Copies switch, in words (both panes)
@@ -221,7 +229,7 @@ function renderPick() {
   if (!pane) return;
   // (the box is built once, so a re-render while typing keeps what is typed)
   if (!$('#pickBody')) {
-    pane.innerHTML = `<p class="sub">Click a dot (in a headset: point and press) to pick a protein and see all its links, or pick a place. The same again lets go.</p>
+    pane.innerHTML = `<p class="sub">Click a dot (in a headset: point and press) to pick a protein and see all its links, or pick a place or an example pathway. The same again lets go.</p>
       <form class="grp" id="pickFind" autocomplete="off"><label for="pickSym">Protein</label> <input id="pickSym" type="text" placeholder="a symbol, such as TP53" size="16" spellcheck="false"> <span class="sub" id="pickMsg"></span></form>
       <div class="chips" id="pickHits"></div>
       <form class="grp" id="pickCxFind" autocomplete="off"><label for="pickCx">Complex</label> <input id="pickCx" type="text" placeholder="a name, such as proteasome" size="20" spellcheck="false"></form>
@@ -234,11 +242,12 @@ function renderPick() {
   }
   renderHits(); renderCxHits();
   const pl = pickList();
-  const names = api('cell').places || [];
+  const names = api('cell').places || [], pws = api('cell').pathways ? api('cell').pathways() : [];
   $('#pickBody').innerHTML = `<div class="chips">${names.map((n, k) => chip(`data-act="place" data-v="${k}"`, esc(n), X.pc === k)).join('')}</div>
+    ${pws.length ? `<p class="grp-h">Pathways (examples)</p><div class="chips">${pws.map(w => chip(`data-act="pickpw" data-v="${w.n}"`, esc(w.short), X.pw === w.n)).join('')}</div>` : ''}
     <p class="sub">${esc(pickLine())}</p>${kindsLine() ? `<p class="sub">${esc(kindsLine())}</p>` : ''}
     ${pl ? `<p class="grp-h">${esc(pl.head)}</p><div class="chips">${pl.items.slice(0, 40).map(([a, v, n]) => chip(`data-act="${a}" data-v="${v}"`, esc(n), false)).join('')}</div>` : ''}
-    ${X.pp >= 0 || X.pc >= 0 || X.cx >= 0 ? `<div class="chips">${chip('data-act="clear" data-v="1"', 'Clear', false)}</div>` : ''}
+    ${X.pp >= 0 || X.pc >= 0 || X.cx >= 0 || X.pw >= 0 ? `<div class="chips">${chip('data-act="clear" data-v="1"', 'Clear', false)}</div>` : ''}
     <p class="grp-h">Copies</p><div class="chips">${[[1, 'On'], [0, 'Off']].map(([v, n]) => chip(`data-act="copies" data-v="${v}"`, n, X.ties === v)).join('')}</div>
     <p class="sub">${esc(COPIES_TEXT)}</p>`;
 }

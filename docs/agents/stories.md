@@ -18,12 +18,12 @@
 - 803: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
 - 886: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
 - 954: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1004: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.2 KB)
-- 1053: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
-- 1123: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.2 KB)
-- 1174: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1225: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (7.8 KB)
-- 1314: From CLAUDE.md (6.4 KB)
+- 1004: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1058: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
+- 1128: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.2 KB)
+- 1179: The design room (`stories/design.js`) is built the same way (5.0 KB)
+- 1230: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (7.8 KB)
+- 1319: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1021,6 +1021,11 @@ maths, no THREE), one set (`sets/guide.js`, manifest `sets/guide.md`) and engine
 - Complexes: chapter 6 *Machines* and explore mode's *Complexes* switch and complex pick (`cell_cxs`, `cell_cxp`,
   `cell_cxon`, `cell_cxa`): dots of their own in a ring, one Points and one LineSegments draw for all. Never call a
   complex listed apart wrong: the story says an address is off, not the link.
+- Example pathways (the Pick tab's *Pathways*): eight textbook pathways' core members by symbol, hand-written in
+  `src/sets/pathways.js` (`PATHWAYS`, each with its textbook named; offered with `PATHWAY_MIN`, 5, members in the network
+  on show). A pathway's pick (`cell_pw`, `X.pw`, `pw` in `collab.state()`, v 6: FORMAT needs its bump) lights its
+  members, draws the links among them in their verdicts' colours (`setFocus`, built once per choice) and counts, in this
+  map, its members, their links by verdict and their places; `&pathway=<key>`. `test-data.mjs` checks the lists.
 - The Network tab (v207, explore mode only; `src/SPEC.md`, "Your own network", stages 1 and 2): the method run in the
   page (`src/sets/pnet.js`, `PNET`: limits, judgement, the links drawn, the communities, reading and mapping a chosen
   network; `node packages/ppicell/src/data/test-pnet.mjs`), the cell one network per model and limits (`makeNet`),

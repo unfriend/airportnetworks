@@ -123,6 +123,11 @@ rule): numbers stand as tags on the cell, the lenses and the dots they belong to
   apart or no way to meet) and its links inside it by verdict. Address `&sides=named`, `&cx=on`,
   `&complex=CPX-5993`; shared state `{ v: 3, tab, scene, ctl (with sides and cx), p, place, cx, copies }` (FORMAT
   `networks-57`).
+- Example pathways (the owner, 29 November 2026: "add pathways to ppicell explore pick tab with some example
+  pathways"): the Pick tab's *Pathways*, eight textbook pathways (`src/sets/pathways.js`); a pick lights its members and
+  the links among them as a protein's pick does, and the pane gives its name, a line in words, its members in this map,
+  their links by verdict and the places they are listed in; its members to press. Address `&pathway=<key>`; shared
+  state `pw` (v 6; FORMAT bumped by the release).
 
 ## Headset
 

@@ -65,6 +65,13 @@ can meet there. Why a spatial interactome that is true to a real cell is so hard
   them, readable by anyone who can open that relay's rooms, until removed; a station's state names it (`net`) and every
   device there fetches and builds it. It is kept in the browser (IndexedDB) only when asked.
   The example, `data/example.txt`, is cut from the map itself by `src/data/gen_example.mjs` (GRB2 and its partners).
+- Example pathways (the Pick tab's *Pathways*, explore mode only): eight textbook pathways (glycolysis, the citric acid
+  cycle, MAPK / ERK, PI3K-AKT-mTOR, Wnt and beta-catenin, apoptosis from the mitochondria, NF-kB, starting DNA
+  replication), each its core members by gene symbol, written by hand in `src/sets/pathways.js` from the textbooks named
+  there per pathway (Berg et al., *Biochemistry*; Alberts et al., *Molecular Biology of the Cell*), the same genes as in
+  the KEGG map named beside each (a check, nothing taken from KEGG's files). Only symbols, no data of anyone's; a pathway
+  is offered with 5 of its members or more in the network on show, and its counts (members, links among them by
+  verdict, places) are computed in this map as the page runs. `src/data/test-data.mjs` checks the lists.
 - Every number the story shows is computed from these as the page runs (`src/sets/pdata.js`, `PDATA`); the judgement
   (possible, through a gate, impossible) is the story's own method, tried out first in `packages/cellstress`.
 
