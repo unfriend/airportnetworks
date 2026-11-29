@@ -20,10 +20,10 @@
 - 954: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
 - 1004: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
 - 1058: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
-- 1128: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.2 KB)
-- 1179: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1230: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (10.0 KB)
-- 1339: From CLAUDE.md (6.4 KB)
+- 1128: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1182: The design room (`stories/design.js`) is built the same way (5.0 KB)
+- 1233: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (11.2 KB)
+- 1354: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1160,7 +1160,10 @@ Its brief is `src/SPEC.md`; its method and the measured sweep `src/README.md`.
   plus twice the head's last turn and move). Hidden cells only while the set is opaque (not while it fades, when front
   to back also turns back to front). Front to back, a whole cell joins the run that ends just before it or starts just
   after it in its row of the grid (one draw a row, not a cell; the picture the same: `api().join(false)` turns it off to
-  compare). Nothing is allocated a frame. Hold the culling (`api().hold`, per device, not in the
+  compare). Since v240 the impostors draw each piece of the buffer (131,072 balls) and pool (near, far) in one call
+  (`WEBGL_multi_draw` from `onAfterRender`, the ranges front to back, a cell's enlargement from the texture `uKT`; one call
+  a range without the extension, said on the Balls tab; `api().multi(false)` to compare), and `fall` starts at Automatic
+  (`0`: the least F within `BUDGET`, 400,000 points a frame in a headset, three times that on a page). Nothing is allocated a frame. Hold the culling (`api().hold`, per device, not in the
   state; `&hold` in the address) keeps the eyes still.
 - Controls `n` (1k to 1M), `what`, `draw`, `size`, `shade` (lit, flat, outline), `ao`, `col` (kind, cell, detail),
   `view` (outside, close, inside, far) on the Balls tab; `grid`, `lod`, `order`, `hide` on the Culling tab, and how hard
@@ -1169,7 +1172,7 @@ Its brief is `src/SPEC.md`; its method and the measured sweep `src/README.md`.
   (hidden cells: the threshold's share and whether cells are eroded, `SURE`), `minpx` (smallest ball drawn: a cell whose
   balls are smaller across at its nearest point is left out) and `cap` (draws an eye at most: the nearest cells keep
   their runs while they take half; the rest coarsest, unthinned, merged into ranges, the left-out cells between them
-  drawn too). All `STEP` params `crowds_*`. Shared `{ v: 1, tab, scene, ctl }`: new controls are new keys of `ctl`,
+  drawn too; since v240 it limits ranges, which the impostors' multi-draw no longer pays a call each for). All `STEP` params `crowds_*`. Shared `{ v: 1, tab, scene, ctl }`: new controls are new keys of `ctl`,
   which apply reads per control (unknown ones ignored, missing ones kept), so `v` and `FORMAT` unchanged. Address: `#crowds&explore&n=1000000&draw=1&view=inside`.
 - The read-out (both panes, every half second: `readTick`, and the headset panel's signature): balls, drawn, cells,
   draws, triangles or points, all draw calls (`renderer.info`), frames a second from the set's own frame times; the
@@ -1273,6 +1276,18 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
   it now walks the rig only when it or the scene moved, skips hidden subtrees (`walkItems`, `walkShown`) and the gizmo
   while it is hidden. A story with many objects: mark what never moves `matrixAutoUpdate = false`, keep containers that
   are off `visible = false`,.
+
+**Draw calls (proven in a headset session, v240)**
+- A draw-call saving counts only once it is measured in a headset session (the bench, or at least a pretend headset with
+  a Quest-sized layer): a page is not a headset. The crowds' join of v237 took a million balls from 736 draws an eye to
+  88 on a 1280 x 800 page, and did nothing on the Quest 3 (1,472 calls a frame, 11 ms of script, 50 frames a second): a
+  Quest eye's pixels and field of view made every cell sub-pixel, so every cell was thinned, and thinned cells were never
+  joined. The smoke test's pretend headset draws into the page's own small canvas (300 x 150 there), which hid it too.
+- three.js r128 spends script on every object it draws, for each eye. Many ranges of one buffer and program: draw them in
+  one call from `onAfterRender` on what three.js bound for an empty draw range (`WEBGL_multi_draw`, per-range values from
+  a small texture), counted in `renderer.info`, with a loud fallback (the crowds: 16 calls an eye at most for a million).
+- A budget a frame that the defaults keep by themselves (the crowds' Automatic detail: points both eyes), computed from
+  the pose alone and continuous in it, so it neither flickers nor pops.
 
 **Geometry and overdraw (the budgets measured)**
 - Pixels cost, not only triangles: see-through things drawn over each other (threads, dots, skins with blending) are what

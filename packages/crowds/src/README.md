@@ -120,14 +120,19 @@ numbers), the harder ones may show holes and popping: it is a test scene.
 
 - *Detail falls off* (`fall`, shown while detail by distance is on): every threshold of the detail levels and of the
   thinning times 1 (Standard), 2, 4 or 8 (Hardest): true depth from 4 x F pixels of radius, meshes 320 triangles from
-  30 x F and 80 from 6 x F, thinning under 1.5 x F to (size / 1.5 F)^2 of a cell's balls.
+  30 x F and 80 from 6 x F, thinning under 1.5 x F to (size / 1.5 F)^2 of a cell's balls. Since v240 the first option,
+  and the default, is *Automatic* (`0`): F is the least from 1 up at which the balls drawn a frame, every eye's, stay
+  within a budget (`BUDGET` in `sets/crowds.js`: 400,000 points in a headset, 3 times that on a page; meshes 4 and 12
+  million triangles), below "Automatic detail".
 - *How sure* (`sure`, shown while hidden cells are on; `SURE` in `sets/crowds.js`): Sure is the rule above; Bolder
   halves the depth a cell must lie behind; Bold also counts each cell's own balls rather than its thinnest neighbour's
   (no erosion: no longer a lower bound); Boldest takes a quarter of the depth, not eroded. The packed crowd at its own
   size is thin, so only the boldest steps leave cells out there.
 - *Smallest ball drawn* (`minpx`: any, 1, 2, 4, 8 pixels across): a cell whose balls (their mean radius) are smaller than
   that on screen even at its nearest point is left out whole (the read-out: "too small").
-- *Draws a frame* (`cap`: no limit, 200, 100, 50, 20, an eye): when the runs would pass it, the nearest cells keep their
+- *Draws a frame* (`cap`: no limit, 200, 100, 50, 20, an eye; since v240 it counts ranges of cells, which the
+  impostors draw a piece of the buffer in one call where `WEBGL_multi_draw` is there: it acts on meshes and without the
+  extension): when the runs would pass it, the nearest cells keep their
   runs while they take half of it; every farther cell is drawn at the coarsest level (flat impostors, 20-triangle meshes)
   and unthinned, in as few ranges of the buffer as the kept cells leave, the left-out cells between them drawn too (one
   range over them all, the kept ones drawn twice, when that is still too many). Impostor ranges still split where the
@@ -158,6 +163,55 @@ more cells were drawn. three.js r128 draws each eye on its own and each draw cos
 uniforms set again, the state checked), so the script time follows the draws. Joining a row's cells (above) takes the
 million outside from 736 to 88 draws an eye and inside from 189 to 42, the picture the same; 100k from 64 to 26
 (outside) and 16 (close). What it does on a Quest is untested.
+
+**Why the join did nothing in a headset, and one call a piece of the buffer (v240).** The owner's Quest 3 bench (29
+November 2026, v239, AR at 120 Hz) at a million balls from the fixed view: 1,472 draw calls a frame (736 an eye: one a
+cell, and the pieces' splits), 758,694 points, 11 ms of script, 50 frames a second. The join was on (nothing turns it
+off, a new crowd keeps it, it needs no extension), but it joins only whole cells, and in a headset every cell was
+thinned: the owner's Quest draws an eye of 1,512 x 1,584 pixels (the bench's report, scale automatic) over about 96
+degrees, so a million balls seen from 1.25 m are under 1.5 pixels of radius and each cell draws the first share of its
+own balls, a range of its own. The page's sweep never showed
+it (a 1280 x 800 page draws them whole from Outside). In a pretend headset with a Quest's layer (`XRWebGLLayer` 2 x
+2,064 x 2,208, smoke's seat 1.8 m off the origin, the bench's fixed view) v239 made 1,200 to 1,246 calls a frame (592
+to 614 draws an eye) and drew 1.65 million points: the same fault (the Quest thinned more: its eye has fewer pixels).
+
+Now the impostors are drawn as one object a pool (near, far) and a piece of the buffer (131,072 balls), each drawing
+all its ranges in one call (`WEBGL_multi_draw`'s `multiDrawArraysWEBGL`, from `onAfterRender` on what three.js bound for
+an empty draw range), the ranges front to back; each cell's enlargement is read by the shader from a small texture
+(`uKT`, 32 x 32), so thinned and whole cells share a call, and the per-cell `uK` is gone from the impostors. A million
+balls make at most 16 calls an eye (8 pieces, 2 pools), a hundred thousand 1 or 2, whatever is thinned. Without the
+extension (or `api().multi(false)`) the ranges are drawn one by one in the same hook, still without three.js's work on
+each (the Balls tab says so; the log once). Meshes keep a draw a run (`uBase` is a draw's own).
+
+**Automatic detail (v240).** A million balls from near drew 2,001,524 points a frame on the Quest (GPU 98 %, 60 frames a
+second); the default scene's 199,672 held 120 at 58 to 83 %. *Detail falls off* now starts at *Automatic*: F (above) is
+the least from 1 up at which the balls drawn stay within `BUDGET` (400,000 points a frame, both eyes, in a headset; three
+times that on a page; for meshes 4 and 12 million triangles), found by halving on a log scale from the cells' sizes on
+screen. It depends on the pose alone and a cell's thinned share is continuous in F, so it neither flickers nor pops; it
+is 1 (Standard, the measured rules) while the budget holds, so a hundred thousand balls, and a million on a page from
+Outside, draw as before. The read-out says when it acts ("far balls thinned N times sooner to stay within ...").
+
+Measured in the pretend headset (Quest-sized layer, both eyes; calls are the frame's, every object; js the session
+frame's script, software here; near and inside: the head moved two thirds and all the way to the cube's middle):
+
+| Balls, view | v239: calls, points, crowd's draws an eye, js ms | v240: calls, points, draws an eye, js ms (Automatic F) |
+| --- | --- | --- |
+| 1M fixed | 1,198, 1,650,480, 593, 6.1 | 32, 399,800, 8, 2.0 (2.1) |
+| 1M near | 228, 2,001,524, 107, 2.9 | 30, 399,960, 8, 1.0 (7.4) |
+| 1M inside | 110, 932,930 (+ 14,756 triangles), 49, 2.1 | 28, 399,824 (+ 14,116), 8, 0.8 (13) |
+| 100k fixed | 50, 199,672, 17, 0.5 | 20, 199,672, 2, 0.5 (1) |
+| 100k near | 46, 199,672, 16, 0.4 | 16, 199,672, 1, 0.5 (1) |
+| 100k inside | 38, 135,040, 13, 1.7 | 16, 138,232, 2, 0.7 (1) |
+
+The Quest's own v239 numbers agree where they can: a million from near 243 calls and 2,001,524 points, a hundred
+thousand 44 calls and 199,672 points (from the fixed view it thinned more: 758,694 points). The culling pass stays
+under a millisecond here at a million (0.35 to 0.6 ms, the halving included). On a page (1280 x 800, one eye) the points
+are unchanged and the calls fall: a million Outside 92 to 10, Close 143 to 16, Inside 43 to 10; a hundred thousand 25,
+18, 17 to 4, 3, 4. Pictures in the headset at a million (fixed, near, inside) look alike before and after; from near and
+inside the thinned balls are fewer and larger (each cell's survivors as much larger as cover what all would, at most
+7 times across, as ever), which is the price of the budget. What a Quest's graphics card does with it is untested: the 400,000 is a guess from the owner's two
+measurements, and if the near view is limited by pixels rather than points (thinning keeps the covered area), F also
+moves more cells to flat impostors (true depth from 4 F pixels), which lets the card reject hidden pixels early.
 
 ## What the sweep says
 

@@ -36,5 +36,13 @@ Decided with the owner:
    how soon detail falls off, the smallest ball drawn, how sure the hidden-cell test must be and a limit on draws a
    frame (`README.md`, "How hard the culling works").
 
+7. **A million balls in a headset** (the owner, 29 November 2026, from the Quest 3 bench: a million balls at 50 and 60
+   frames a second, 1,472 draw calls and 11 ms of script from the fixed view, 2 million points from near; agreed: the
+   Culling tab's settings stay for everyone, bold settings may show holes or popping, the defaults may not; the defaults
+   should hold 120 Hz at every size if at all possible, and where a million cannot, degrade by themselves and say what is
+   drawn). *As built* (`README.md`, "Why the join did nothing in a headset" and "Automatic detail"): the impostors draw
+   each piece of the buffer in one call (`WEBGL_multi_draw`, a cell's enlargement from a texture), and *Detail falls
+   off* starts at *Automatic*, a budget of points a frame.
+
 Rules kept: the story rules of `AGENTS.md`; `collab.state()` holds the controls (outcomes), never the camera, Hold or the
 read-out; its shape is the package's own `v` (no `FORMAT` change: `tools/packages/SPEC.md`, "Shared rooms").
