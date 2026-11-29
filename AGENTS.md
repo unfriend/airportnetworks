@@ -337,8 +337,8 @@ once (`--only`).
   `smoke-all.mjs`, `audio.mjs`, `live.mjs` and `update.mjs` serve it themselves on a free port.
   Playwright with Chromium is needed; WebGL runs in software headlessly, so frame rates are low. A 404 for a
   missing narration MP3 is expected; any other console error fails it.
-- Every test page sets `collabAutoAll`, `collabAutoWelcome` and `tutorialHold` to `off`, `collabAskDefault` to
-  `walk` and `collabMenus` to `full` unless its round asks otherwise: keep that when adding a round.
+- Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and `runAuto` to `off`,
+  `collabAskDefault` to `walk` and `collabMenus` to `full` unless its round asks otherwise: keep that when adding a round.
 - Every pretend headset (smoke `XR_SEATS`, collab `SPOTS`) stands about 1.8 m off its session's origin in x and
   z, 1.6 m up, turned by a yaw that is no multiple of 90 degrees, its controllers moving with it (the owner, 27
   November 2026, after the exposome's fault that a head at the origin hid). Checks compute what they expect from

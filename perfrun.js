@@ -607,6 +607,8 @@ HOST.perfRun = (HOST.quietly || (fn => fn()))(function () {
     // (developer mode: the notebook's run log carries the run to the relay, its frame times a second and these events;
     // notes.js comes with developer mode, perhaps not yet loaded)
     if (HOST.dev && HOST.dev.on() && !HOST.notes && HOST.mods) await Promise.race([HOST.mods.load('notes').catch(() => null), sleep(5000)]);
+    // (v237: a run recording by itself, developer mode's, ends here and the run gets its own, which the relay never prunes)
+    if (G(() => HOST.notes.running() && HOST.notes.runState().auto, false)) HOST.notes.run(false);
     if (HOST.dev && HOST.dev.on() && HOST.notes && HOST.notes.run && !HOST.notes.running()) R.logOwn = !!HOST.notes.run(true);
     runEvent('perfrun', flatInfo(R.info));
     for (const x of R.emap) if (resume || !x.sent) x.sent = errSend(x);   // (caught before the run log ran, or a reload's new run log: the messages so far)

@@ -46,7 +46,7 @@ import { MAX_JOB, MAX_JOBS, MAX_QUEUED, MAX_BYTES, MAX_HEADS, MAX_POLLS, MAX_HEL
   parseJob, parseHello, parseProgress, parseResult, parseAdb, summary as benchSummary, fits as benchFits, prune as benchPrune, picName, devshotName,
   benchFolderStore, benchR2Store, benchMemoryStore, benchJobs } from './bench.mjs';
 import { MAX_BODY as NOTE_BODY, MAX_NOTES, MAX_UPDATE, NOTE_ID, newId, parseNote, parseUpdate, folderStore as notesFolder, r2Store as notesR2,
-  LOGS_DIR, MAX_LOGS, MAX_LOG_START, MAX_PART, parseLogStart, parseLogPart, logFolderStore, logR2Store } from './notes.mjs';
+  LOGS_DIR, MAX_LOGS, AUTO_KEEP, AUTO_DAYS, MAX_LOG_START, MAX_PART, parseLogStart, parseLogPart, logFolderStore, logR2Store } from './notes.mjs';
 
 const PROTO = 1;
 const OPT = { port: 8787, host: '0.0.0.0', cert: '', key: '', static: '', timeout: 40, expire: 6 * 3600, ping: 20, quiet: false, lan: false, logs: '', 'no-peer': false, watch: '', build: false, proxy: 0,
@@ -2974,6 +2974,20 @@ async function netsApi(req, res, url) {
 const LOGS = !NOTES ? null : NOTES_DIR ? logFolderStore(path.join(NOTES_DIR, LOGS_DIR)) : R2C ? logR2Store(RX, R2C.prefix + '.notes/' + LOGS_DIR + '/') : logFolderStore(path.join(SCENES, '.notes', LOGS_DIR));
 let LOG_NONCES = null;
 const logNonces = () => (LOG_NONCES ||= LOGS.list().then(rows => { const m = new Map(); for (const s of rows) if (s.nonce) m.set(s.nonce, s.id); return m; }).catch(err => { LOG_NONCES = null; throw err; }));
+// (v237) the runs recorded by themselves kept bounded, as one more begins: the newest AUTO_KEEP - 1 kept (the new one makes
+// AUTO_KEEP), none whose last part is older than AUTO_DAYS; a run still being sent (not ended, a part in the last ten
+// minutes) is left. Runs recorded by hand and performance runs (no auto) are never touched
+async function logsPrune(now = Date.now()) {
+  const auto = (await LOGS.list()).filter(s => s.auto);   // (newest first)
+  let n = 0;
+  for (const [i, s] of auto.entries()) {
+    const last = s.upd || s.got || 0;
+    if (!(i >= AUTO_KEEP - 1 || now - last > AUTO_DAYS * 86400000) || (!s.ended && now - last < 600000)) continue;
+    if (await LOGS.del(s.id)) n++;
+  }
+  if (n) log(`logs: ${n} automatic run${n === 1 ? '' : 's'} pruned`);
+  return n;
+}
 async function logsApi(req, res, url) {
   const no = (status, error, extra) => answerEarly(req, res, status, { error }, extra);
   if (!LOGS) return no(404, 'this relay keeps no notes');
@@ -2994,6 +3008,7 @@ async function logsApi(req, res, url) {
       if (r.error) return json(res, 400, { error: r.error });
       const nx = r.log.nonce ? await logNonces() : null, was = nx && nx.get(r.log.nonce);
       if (was && await LOGS.exists(was)) return json(res, 200, { id: was, again: true }, noStore);
+      if (r.log.auto) await logsPrune(got);   // (a nonce of a pruned run left in nx is harmless: was is checked to exist)
       if (await LOGS.count() >= MAX_LOGS) return json(res, 507, { error: `at most ${MAX_LOGS} run logs are kept: delete some` });
       let nid = newId(got);
       for (let i = 0; i < 5 && await LOGS.exists(nid); i++) nid = newId(got);
@@ -3001,7 +3016,7 @@ async function logsApi(req, res, url) {
       await LOGS.put(nid, r.log);
       if (nx) nx.set(r.log.nonce, nid);
       if (who) who.n = Math.max(0, fill(who, 'n', LIM.notes) - 1);
-      log(`log ${nid} begun`);
+      log(`log ${nid} begun${r.log.auto ? ' (auto)' : ''}`);
       return json(res, 201, { id: nid }, noStore);
     }
     if (!NOTE_ID.test(id)) return no(404, 'no such run');

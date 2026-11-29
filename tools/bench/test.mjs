@@ -153,7 +153,7 @@ async function page(url, o = {}) {
   const ctx = await browser.newContext({ viewport: o.viewport || { width: 1280, height: 800 }, serviceWorkers: 'block' });
   await ctx.addInitScript(([origin, pass]) => {
     try {
-      for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold']) localStorage.setItem(k, 'off');
+      for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off');
       localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999');
       localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass }));
     } catch (e) { /* storage blocked */ }

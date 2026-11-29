@@ -257,6 +257,9 @@ export function r2Store(RX, prefix) {
 // Kept beside the notes, in their .logs/ (a folder) or under <prefix>.logs/ (R2); the notes' listing never sees them.
 export const LOGS_DIR = '.logs', LOG = 'log.json';
 export const MAX_LOGS = 500, MAX_LOG_START = 128 << 10, MAX_PART = 512 << 10, MAX_LOG_BYTES = 8 << 20, MAX_PARTS = 1000, MAX_ROWS = 5000;
+// (v237) a run recorded by itself (developer mode's automatic run, `auto: true` as it begins) is kept bounded: the newest
+// AUTO_KEEP and none older than AUTO_DAYS (by its last part); a run recorded by hand and a performance run are never pruned
+export const AUTO_KEEP = 60, AUTO_DAYS = 14;
 export const partName = seq => `part-${String(seq).padStart(5, '0')}.json`;
 const prim = v => v === null || typeof v === 'boolean' || (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 200);
 
@@ -269,6 +272,7 @@ export function parseLogStart(b, got = Date.now()) {
   if (b.context !== undefined && !isObj(b.context)) return { error: 'context: an object' };
   const log = { v: 1, id: '', kind: 'log', at: b.at, got, upd: got, cols: b.cols.slice(), context: b.context || {}, parts: [], rows: 0, events: 0, size: 0, first: 0, last: 0, stories: [], storyAt: {}, ended: false };
   if (typeof b.nonce === 'string' && NONCE.test(b.nonce)) log.nonce = b.nonce;
+  if (b.auto === true) log.auto = true;   // (recorded by itself: pruned, AUTO_KEEP)
   return { log };
 }
 // the body of POST /api/logs/<id> (a part): { error } or { seq, rows, end }
@@ -288,7 +292,7 @@ export function logSummary(g) {
   const c = isObj(g.context) ? g.context : {};
   return { id: g.id, kind: 'log', at: g.at, got: g.got, upd: g.upd, dur: g.first && g.last > g.first ? Math.round((g.last - g.first) / 100) / 10 : 0,
     rows: g.rows, events: g.events, parts: (g.parts || []).length, size: g.size, ended: !!g.ended, stories: g.stories || [], story: (g.stories || [])[0] || '',
-    device: typeof c.device === 'string' ? c.device : '', release: typeof c.release === 'string' ? c.release : '', xr: typeof c.xr === 'string' ? c.xr : '', nonce: typeof g.nonce === 'string' ? g.nonce : '' };
+    device: typeof c.device === 'string' ? c.device : '', release: typeof c.release === 'string' ? c.release : '', xr: typeof c.xr === 'string' ? c.xr : '', nonce: typeof g.nonce === 'string' ? g.nonce : '', auto: g.auto === true };
 }
 // a part's counts folded into the run's log.json (the part was written already)
 function foldPart(g, seq, rows, bytes, end, now) {

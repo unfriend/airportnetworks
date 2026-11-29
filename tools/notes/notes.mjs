@@ -259,7 +259,7 @@ if (cmd === 'list') {
   for (const n of rows) console.log([n.id, n.status, mmss(n.dur), (n.pins || 0) + ' pins', n.device || n.kind, n.story || '', n.transcript ? '"' + n.transcript.replace(/\s+/g, ' ').slice(0, 80) + '"' : '(not transcribed)'].join('  '));
   // the run logs (a relay older than them answers 404: none)
   const lg = await call('/api/logs', null, false, true);
-  for (const g of (lg && lg.logs) || []) console.log([g.id, 'log', mmss(g.dur), g.rows + ' s', g.device || '', (g.stories || []).join(',') || '-', g.ended ? '' : '(not ended)'].join('  '));
+  for (const g of (lg && lg.logs) || []) console.log([g.id, 'log', mmss(g.dur), g.rows + ' s', g.device || '', (g.stories || []).join(',') || '-', g.auto ? 'auto' : '', g.ended ? '' : '(not ended)'].filter((x, i) => x || i < 6).join('  '));
 } else if (cmd === 'perfrun' && target) {
   const srcs = argv.slice(1).filter((x, i, A) => !x.startsWith('--') && A[i - 1] !== '--md');
   if (srcs.length > 2) die('perfrun takes one result, or two to compare');

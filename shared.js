@@ -5721,9 +5721,10 @@
           // Record a run (run logs, notes.js; tools/notes/SPEC.md "Run logs"): frame times a second, sent to the relay
           if (HOST.notes.run) {
             const rs = HOST.notes.runState(), ron = !!rs.on;
-            button(S, 'runlog', x, y, bw, 56, 'Record a run: ' + (ron ? 'on' : 'off'), () => HOST.notes.run(!ron), { px: 21, on: ron });
+            // (v237: a switch, on by itself in developer mode where a relay takes logs; off keeps it off on this headset)
+            button(S, 'runlog', x, y, bw, 56, 'Record a run: ' + (ron ? (rs.auto ? 'by itself' : 'on') : 'off'), () => (HOST.notes.runSwitch ? HOST.notes.runSwitch() : HOST.notes.run(!ron)), { px: 21, on: ron });
             note(ron ? (rs.err ? 'Not sent yet: ' + rs.err : rs.id ? 'Run ' + rs.id + ', ' + rs.sent + (rs.sent === 1 ? ' part' : ' parts') + ' sent' : 'Starting the run on the relay...')
-              : rs.ended ? (rs.queued ? 'Last run: ' + rs.queued + ' parts still to send' + (rs.err ? ' (' + rs.err + ')' : '') : 'Last run ' + (rs.id || '') + ' sent') : 'Frame times every second, to the relay', y);
+              : rs.ended ? (rs.queued ? 'Last run: ' + rs.queued + ' parts still to send' + (rs.err ? ' (' + rs.err + ')' : '') : 'Last run ' + (rs.id || '') + ' sent') : (rs.want ? 'Records by itself when a relay takes logs' : 'Frame times and errors, to the relay'), y);
             y += 72;
           }
         } else {

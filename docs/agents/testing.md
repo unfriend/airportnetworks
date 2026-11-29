@@ -1,20 +1,20 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 25: When the suites run (1.5 KB)
-- 41: Which suite after which change (2.3 KB)
-- 69: Listing the tests and the docs' tools (3.0 KB)
-- 105: The smoke test (`tools/smoke.mjs`) (19.6 KB)
-  - 152: Smoke blocks (9.8 KB)
-  - 224: `--only <words>` and `--block <id>` (1.7 KB)
-  - 243: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 253: The headset bench: testing on the real Quest from the cloud (v232) (2.8 KB)
-- 281: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (6.5 KB)
-- 348: Other tools (5.6 KB)
-- 375: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 384: Known red results on this machine (8.2 KB)
-- 419: Traps for a test writer (4.7 KB)
-- 467: Useful URL hashes and the console (4.8 KB)
+- 25: When the suites run (1.6 KB)
+- 42: Which suite after which change (2.3 KB)
+- 70: Listing the tests and the docs' tools (3.0 KB)
+- 106: The smoke test (`tools/smoke.mjs`) (19.6 KB)
+  - 153: Smoke blocks (9.8 KB)
+  - 225: `--only <words>` and `--block <id>` (1.7 KB)
+  - 244: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 254: The headset bench: testing on the real Quest from the cloud (v232) (2.8 KB)
+- 282: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (6.5 KB)
+- 349: Other tools (5.6 KB)
+- 376: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 385: Known red results on this machine (8.2 KB)
+- 420: Traps for a test writer (4.7 KB)
+- 468: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -28,9 +28,10 @@ There is no unit-test suite. When the suites run (the owner's rule, 7 November 2
 `dev` gets only `node --check` on the changed files, the builds' `--check` (`node tools/engine/all.mjs --check` covers the fourteen that share the engine parts), `node tools/packages/scan.mjs --check` (the story packages' index is current and no folder in `packages/` is left out: `docs/agents/packages.md`) and `node tools/release.mjs --check`, and a
 red result there is not chased. The table under "Which suite after which change" says what goes into that release run.
 
-Every test page sets `collabAutoAll`, `collabAutoWelcome` and `tutorialHold` to `off`, `collabAskDefault` to `walk`
-and (v214) `collabMenus` to `full` (the headsets' full menu in a shared room, which the rounds use) before the page loads,
-unless its round asks otherwise; keep that when adding a round.
+Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and (v237) `runAuto` to `off`,
+`collabAskDefault` to `walk` and (v214) `collabMenus` to `full` (the headsets' full menu in a shared room, which the rounds
+use) before the page loads, unless its round asks otherwise; keep that when adding a round. (`runAuto` off: a page in
+developer mode served by a relay that keeps logs would otherwise record a run by itself and post it there.)
 
 Every test and tool finds a story through `tools/stories.mjs` (v185: its file, sources, build and narrations, moved into
 a story package or not) or, in a page, `HOST.list` and `HOST.meta(k)` (`m.pkg ? m.base + 'main.js' : 'stories/<k>.js'`):

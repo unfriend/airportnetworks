@@ -423,7 +423,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   // (RUN_COLS), and events as they happen; sent to the relay in parts every 30 s, on stop and as the page is hidden.
   const RUN_COLS = ['w', 'story', 'mode', 't', 'ch', 'sets', 'n', 'avg', 'p95', 'max', 'over', 'tri', 'calls', 'pts', 'js', 'hz', 'q', 'xr'];
   const RUNT = { part: 30000, max: 2 * 3600 * 1000, keep: 7200, hzs: [30, 45, 48, 50, 60, 72, 75, 80, 90, 100, 120, 144, 165, 240] };
-  const R = { on: false, id: '', nonce: '', at: 0, p0: 0, seq: 0, rows: [], queue: [], sending: false, err: '', sent: 0, rowsN: 0, lastPart: 0,
+  const R = { on: false, auto: false, id: '', nonce: '', at: 0, p0: 0, seq: 0, rows: [], queue: [], sending: false, err: '', sent: 0, rowsN: 0, lastPart: 0,
     sec: null, lastT: 0, lastFrame: 0, lfN: -1, key: undefined, mode: undefined, xr: undefined, ch: undefined, q: undefined, chFor: null, CH: null, hzEst: 0, ended: null };
   const r1 = v => Math.round(v * 10) / 10;
   const runSec = () => ({ w0: Date.now(), p0: performance.now(), dts: [], js: 0, jsN: 0, tri: 0, calls: 0, pts: 0 });
@@ -495,16 +495,18 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   // a call to the relay's logs API: { ok, j } or { ok: false, err, drop } (drop: refused for good)
   async function runPost(path, body, keep) {
     const r = L.relayFind ? await L.relayFind() : null;
-    if (!r || !r.base) return { ok: false, err: 'no relay' };
+    if (!r || !r.base) return { ok: false, err: 'no relay', none: true };
     const ab = new AbortController(), to = setTimeout(() => ab.abort(), 30000);
     try {
       const res = await fetch(r.base + path, { method: 'POST', cache: 'no-store', signal: ab.signal, keepalive: !!keep && body.length < 60000,
         headers: Object.assign({ 'Content-Type': 'application/json' }, r.token ? { Authorization: 'Bearer ' + r.token } : {}), body });
       let j = null;
       try { j = await res.json(); } catch (e) { /* not JSON */ }
-      try { if (L.relaySaw) L.relaySaw(r.base, res.status, r.token || '', j); } catch (e) { /* no prompt */ }
+      // (a run recorded by itself never brings up the password prompts: a 401 is only "no relay that takes logs here")
+      try { if (L.relaySaw && !(R.auto && res.status === 401)) L.relaySaw(r.base, res.status, r.token || '', j); } catch (e) { /* no prompt */ }
       if ((res.status === 201 || res.status === 200) && j) return { ok: true, j };
-      return { ok: false, err: 'the relay answered ' + res.status + (j && j.error ? ': ' + j.error : ''), drop: res.status === 400 || res.status === 404 || res.status === 413 || res.status === 507, full: res.status === 413 || res.status === 507 };
+      return { ok: false, err: 'the relay answered ' + res.status + (j && j.error ? ': ' + j.error : ''), drop: res.status === 400 || res.status === 404 || res.status === 413 || res.status === 507, full: res.status === 413 || res.status === 507,
+        none: res.status === 401 || res.status === 404 || res.status === 405 };
     } catch (e) { return { ok: false, err: navigator.onLine === false ? 'offline' : 'the relay could not be reached' }; }
     finally { clearTimeout(to); }
   }
@@ -513,7 +515,10 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     R.sending = true;
     try {
       if (!R.id) {
-        const x = await runPost('/api/logs', JSON.stringify({ v: 1, nonce: R.nonce, at: R.at, cols: RUN_COLS, context: runContext() }), keep);
+        const x = await runPost('/api/logs', JSON.stringify(Object.assign({ v: 1, nonce: R.nonce, at: R.at, cols: RUN_COLS, context: runContext() }, R.auto ? { auto: true } : {})), keep);
+        // (a run recorded by itself where no relay takes logs, or one that wants a password this device has not got: let go
+        // without a word, its rows dropped; looked at again in ten minutes)
+        if (R.auto && R.on && !x.ok && (x.none || x.full)) { autoDrop(x.err); return; }
         if (!x.ok || !x.j.id) { R.err = x.err || 'no id'; if (x.full) runStop('the relay is full'); return; }
         R.id = String(x.j.id); R.err = '';
         log('run log', { id: R.id });
@@ -536,14 +541,15 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     R.lastPart = Date.now();
     runSend(keep);
   }
-  function runStart() {
+  function runStart(auto) {
     if (R.on || !devOn()) return false;
-    Object.assign(R, { on: true, id: '', nonce: nonce(), at: Date.now(), p0: performance.now(), seq: 0, rows: [], queue: [], err: '', sent: 0, rowsN: 0, lastPart: Date.now(),
+    errReset();
+    Object.assign(R, { on: true, auto: !!auto, id: '', nonce: nonce(), at: Date.now(), p0: performance.now(), seq: 0, rows: [], queue: [], err: '', sent: 0, rowsN: 0, lastPart: Date.now(),
       sec: null, lastT: 0, lastFrame: 0, lfN: -1, key: undefined, mode: undefined, xr: undefined, ch: undefined, q: undefined, chFor: null, CH: null, hzEst: 0, ended: null });
     runWatch();
     runEv('start', { story: R.key, mode: R.mode, xr: R.xr });
-    log('run started', {});
-    notice('Recording a run', 'Frame times, a row a second, sent to the relay every 30 s.', 3500);
+    log('run started', { auto: R.auto });
+    if (!R.auto) notice('Recording a run', 'Frame times, a row a second, sent to the relay every 30 s.', 3500);
     runCut(false);
     bump();
     return true;
@@ -551,6 +557,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   function runStop(why) {
     if (!R.on) return false;
     if (R.sec && R.sec.dts.length) runRow();
+    errCounts();
     runEv('stop', { why: why || '' });
     const secs = (performance.now() - R.p0) / 1000;
     R.on = false; R.ended = { at: Date.now(), dur: secs };
@@ -558,19 +565,99 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     R.queue.push({ seq: R.seq++, rows: R.rows.splice(0), end: true });
     R.lastPart = Date.now();
     runSend();
-    log('run stopped', { why: why || '', rows: R.rowsN });
-    notice('Run recorded (' + mmss(secs) + ')', why ? 'Stopped: ' + why + '.' : 'Its log goes to the relay.', 3500);
+    log('run stopped', { why: why || '', rows: R.rowsN, auto: R.auto });
+    if (!R.auto) notice('Run recorded (' + mmss(secs) + ')', why ? 'Stopped: ' + why + '.' : 'Its log goes to the relay.', 3500);
     bump();
     return true;
   }
   // a second's timer: a row when frames stop coming, the part every 30 s, developer mode, the two-hour limit
   function runTick() {
-    if (!R.on) { if (R.queue.length && Date.now() - R.lastPart >= RUNT.part) { R.lastPart = Date.now(); runSend(); } return; }
+    xrVis();
+    if (!R.on) { if (R.queue.length && Date.now() - R.lastPart >= RUNT.part) { R.lastPart = Date.now(); runSend(); } autoTick(); return; }
     if (!devOn()) { runStop('developer mode is off'); return; }
+    if (R.auto && (prOn() || benchOn())) { runStop(prOn() ? 'a performance run began' : 'the headset bench is on'); return; }
     if (performance.now() - R.p0 > RUNT.max) { runStop('two hours is the most a run lasts'); return; }
     runWatch();
     if (R.sec && performance.now() - R.sec.p0 >= 1500) runRow();
     if (Date.now() - R.lastPart >= RUNT.part) runCut(false);
+  }
+  // ---- recorded by itself (v237; the owner, 29 November 2026: "i wonder if you are taking logs all the time anyway, if not
+  // do so at least in developer mode, like just log everything like you would in perf tests"). In developer mode a run
+  // records from the page's start (localStorage runAuto, this device's: on unless 'off'; the test pages set it off), marked
+  // auto so the relay keeps only the newest of them; never while a performance run or the headset bench is on (each keeps
+  // its own measurements); a relay that takes no logs here (none, 404, a password not given) lets it go quietly, and it is
+  // tried again in ten minutes
+  const AU = { next: 0, why: '' };
+  const prOn = () => !!G(() => HOST.perfRun && HOST.perfRun.on(), false);
+  const benchOn = () => !!G(() => HOST.bench && HOST.bench.on(), false);
+  const autoWant = () => G(() => localStorage.getItem('runAuto') !== 'off', true);
+  const autoSet = on => { try { localStorage.setItem('runAuto', on ? 'on' : 'off'); } catch (e) { /* storage blocked: this page only */ } AU.off = !on; };
+  function autoTick() {
+    if (R.on || AU.off || !devOn() || !autoWant() || prOn() || benchOn() || Date.now() < AU.next || !L.relayFind) return;
+    runStart(true);
+  }
+  function autoDrop(why) {
+    log('run by itself let go', { why: String(why || '').slice(0, 80) });
+    AU.next = Date.now() + 600000; AU.why = String(why || '');
+    Object.assign(R, { on: false, auto: false, rows: [], queue: [], id: '', ended: null, err: '' });
+    bump();
+  }
+  // ---- a headset's session hidden (its system menu, taken off, asleep): the rows so far go at once, as a page's do
+  // (v237: a headset going to sleep loses at most the part it was in)
+  const XV = { s: null, vis: 'visible' };
+  function xrVis() {
+    const s = HOST.session || null;
+    if (s !== XV.s) { XV.s = s; XV.vis = 'visible'; if (s) quiet(() => s.addEventListener('visibilitychange', xrVis)); }
+    const v = s ? String(s.visibilityState || 'visible') : 'visible';
+    if (v === XV.vis) return;
+    const was = XV.vis; XV.vis = v;
+    if (!R.on) return;
+    if (v === 'visible') { if (was === 'hidden') { runEv('shown', { xr: v }); R.lastT = 0; } }
+    else if (v === 'hidden') { runEv('hidden', { xr: v }); runCut(false, true); }
+  }
+  // ---- errors and warnings (v237: in every run, as the performance run's are, perfrun.js; while a performance run is on it
+  // catches them itself, so they are not caught twice). Each distinct message as 'err' { i, at, seg: '', lvl, story, msg }
+  // as it first comes; repeats only counted, 'errn' { i, n } as the run ends; at most ERRMAX a run ('errcap' once). A message
+  // never holds an address's query or hash, a Bearer token or a relay password this device keeps (tools/notes/SPEC.md)
+  const E = { map: [], cut: 0, cap: false }, ERRMAX = 60, ERRLEN = 180;
+  const CON = { error: console.error, warn: console.warn };
+  const relayToks = () => G(() => { const o = JSON.parse(localStorage.getItem('relayTokens') || '{}'); return Object.values(o && typeof o === 'object' ? o : {}).filter(t => typeof t === 'string' && t.length >= 3); }, []);
+  function cleanMsg(s) {
+    s = String(s)
+      .replace(/\b([a-z][a-z0-9+.-]*:\/\/[^\s?#'"`<>()[\]{}]*)[?#][^\s'"`<>()[\]{}]*/gi, '$1')
+      .replace(/(^|[\s'"`(=:])([^\s'"`()?#]*)[?#](?=[\w%.-]+=)[^\s'"`<>()]*/g, '$1$2')
+      .replace(/\b(Bearer|token|password|pw)(\s*[:=]?\s*)[^\s'"`,;)]+/gi, '$1$2…');
+    for (const t of relayToks()) s = s.split(t).join('…');
+    s = s.replace(/\s+/g, ' ').trim();
+    return s.length > ERRLEN ? s.slice(0, ERRLEN - 1) + '…' : s;
+  }
+  function errReset() { E.map = []; E.cut = 0; E.cap = false; }
+  function errCaught(kind, a) {
+    if (!R.on || prOn()) return;
+    const raw = [].map.call(a, x => (x && x.stack ? String(x.message || x) : typeof x === 'object' ? G(() => JSON.stringify(x), String(x)) : String(x))).join(' ');
+    const msg = G(() => cleanMsg(raw), 'a message that could not be read'), lvl = kind === 'error' ? 'error' : 'warn', k = lvl + ' ' + msg;
+    const e = E.map.find(x => x.k === k);
+    if (e) { e.n++; return; }
+    const at = Math.round((Date.now() - R.at) / 1000);
+    if (E.map.length >= ERRMAX) { E.cut++; if (!E.cap) { E.cap = true; runEv('errcap', { at, max: ERRMAX }); } return; }
+    const x = { k, i: E.map.length + 1, n: 1 };
+    E.map.push(x);
+    runEv('err', { i: x.i, at, seg: '', lvl, story: HOST.curKey || '', msg });
+  }
+  function errCounts() { for (const x of E.map) if (x.n > 1) runEv('errn', { i: x.i, n: x.n }); if (E.cut) runEv('errcut', { n: E.cut }); }
+  console.error = function (...a) { try { errCaught('error', a); } catch (e) { /* never in the way */ } return CON.error.apply(console, a); };
+  console.warn = function (...a) { try { errCaught('warning', a); } catch (e) { /* never in the way */ } return CON.warn.apply(console, a); };
+  quiet(() => {
+    window.addEventListener('error', e => errCaught('error', [e.message || e.error || 'error']));
+    window.addEventListener('unhandledrejection', e => errCaught('error', [e.reason || 'a promise was rejected']));
+    const cv = document.getElementById('gl'); if (cv) cv.addEventListener('webglcontextlost', () => errCaught('error', ['the WebGL context was lost']));
+  });
+  // the Debug tab's and the page's switch: off stops the run and keeps it off on this device; on records (by hand, never
+  // pruned) and lets later pages record by themselves again
+  function runSwitch() {
+    if (R.on) { autoSet(false); runStop('turned off'); return false; }
+    autoSet(true); AU.next = 0;
+    return runStart(false);
   }
   let runSig = 0;
   const bump = () => { runSig++; paintRun(); };
@@ -585,7 +672,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     window.addEventListener('pagehide', () => { if (R.on) { runEv('hidden', { pagehide: true }); runCut(false, true); } });
   });
   function runState() {
-    return { on: R.on, id: R.id, nonce: R.nonce, since: R.on ? +((performance.now() - R.p0) / 1000).toFixed(1) : 0, rows: R.rowsN, waiting: R.rows.length, queued: R.queue.length, sent: R.sent, err: R.err, ended: R.ended ? Object.assign({}, R.ended) : null };
+    return { on: R.on, auto: R.on && R.auto, want: !AU.off && autoWant(), id: R.id, nonce: R.nonce, since: R.on ? +((performance.now() - R.p0) / 1000).toFixed(1) : 0, rows: R.rowsN, waiting: R.rows.length, queued: R.queue.length, sent: R.sent, err: R.err, ended: R.ended ? Object.assign({}, R.ended) : null };
   }
   // ------------------------------------------------------------------ a page's button, strip and markers --
   const UI = { btn: null, strip: null, marks: null, run: null, runTxt: '', css: false, stripT: 0 };
@@ -600,7 +687,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     rb.classList.toggle('on', R.on);
     const txt = R.on ? mmss((performance.now() - R.p0) / 1000) : '';
     if (txt !== UI.runTxt || !rb.firstChild) { UI.runTxt = txt; if (txt) rb.textContent = txt; else rb.innerHTML = RUN_ICON; }
-    const tip = R.on ? 'Stop recording the run (developer mode)' + (R.err ? ': ' + R.err : '') : 'Record a run: frame times to the relay (developer mode)';
+    const tip = R.on ? 'Stop recording runs (developer mode; ' + (R.auto ? 'recording by itself' : 'recording') + ')' + (R.err ? ': ' + R.err : '') : 'Record a run: frame times to the relay (developer mode)';
     if (rb.title !== tip) { rb.title = tip; rb.setAttribute('aria-label', R.on ? 'Stop recording the run' : 'Record a run'); }
   }
   function build() {
@@ -628,7 +715,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     rb.id = 'runBtn'; rb.type = 'button'; rb.hidden = true; rb.setAttribute('data-sfx', 'none');
     document.body.append(b, s, m, rb);
     quiet(() => {
-      rb.addEventListener('click', () => { if (R.on) runStop(); else runStart(); });
+      rb.addEventListener('click', () => runSwitch());
       b.addEventListener('click', () => { if (N.rec) stop(true); else start('button'); });
       document.addEventListener('pointerdown', pagePin, true);
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && N.rec && N.kind === 'page') { N.cancel = true; stop(false); } }, true);
@@ -719,7 +806,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     },
     pin, start, stop: send => stop(send !== false), frame, context, outbox: () => outAll(), flush,
     // Record a run (run logs): running() for HOST.perf, run(on) to start or stop, runState(), runSig() for the menu
-    running: () => R.on, run: on => (on === undefined ? (R.on ? runStop() : runStart()) : on ? runStart() : runStop()), runState, runSig: () => runSig + (R.err ? ':' + R.err : ''),
+    running: () => R.on, run: on => (on === undefined ? (R.on ? runStop() : runStart()) : on ? runStart() : runStop()), runState, runSwitch, runSig: () => runSig + (R.err ? ':' + R.err : ''),
     // (v228: another part of the shell's events in the run: the performance run's, perfrun.js; a name of letters and digits,
     // fields as the relay takes them, at most 22, each a number, a string of at most 200, a boolean or null)
     runEvent(ev, o) {
@@ -729,7 +816,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
       runEv(ev, x);
       return true;
     },
-    runRows: () => R.rows.slice(), runCols: () => RUN_COLS.slice(), runTest(o) { if (o && o.part) RUNT.part = +o.part; if (o && 'tick' in o) runTick(); return Object.assign({}, RUNT); },
+    runRows: () => R.rows.slice(), runCols: () => RUN_COLS.slice(), runTest(o) { if (o && o.part) RUNT.part = +o.part; if (o && 'tick' in o) runTick(); if (o && 'autoNext' in o) AU.next = +o.autoNext || 0; return Object.assign({}, RUNT); },
     // what shared.js draws while a note is recorded (the read-out, the pins): null when nothing shows
     view() {
       const t = clock(), pinsOn = N.kind === 'headset' && N.pins.length && (N.rec || t < N.pinsUntil);

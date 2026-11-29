@@ -70,7 +70,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const errs = [], rows = [], pairs = [];
 for (const [vn, vo] of VIEWS) {
   const cA = await browser.newContext({ ...vo, serviceWorkers: 'block' }), cB = await browser.newContext({ ...vo, serviceWorkers: 'block' });
-  for (const c of [cA, cB]) await c.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabAutoAll', 'off'); localStorage.setItem('tutorialHold', 'off'); } catch (e) { /* blocked */ } });
+  for (const c of [cA, cB]) await c.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabAutoAll', 'off'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* blocked */ } });
   for (const key of KEYS) {
     const eA = [], eB = [];
     let pA, pB;

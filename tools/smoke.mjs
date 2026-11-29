@@ -137,7 +137,7 @@ const newContext = browser.newContext.bind(browser);
 let seatN = 0;
 browser.newContext = async (o = {}) => {
   const { studioTex = 'img2', xrSeat, ...rest } = o, ctx = await newContext(rest);
-  await ctx.addInitScript(t => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('tutorialHold', 'off'); if (t) localStorage.setItem('studioTexKind', t); } catch (e) { /* storage blocked */ } }, studioTex);
+  await ctx.addInitScript(t => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); if (t) localStorage.setItem('studioTexKind', t); } catch (e) { /* storage blocked */ } }, studioTex);
   // (SMOKE_SEAT=origin puts every pretend headset back at the origin: to tell a red the seat brings out from one it does not)
   await ctx.addInitScript(XR_SEAT, xrSeat === 'origin' || process.env.SMOKE_SEAT === 'origin' ? null : XR_SEATS[seatN++ % XR_SEATS.length]);
   return ctx;
@@ -5360,7 +5360,7 @@ if (runs('studio live')) {
 if (runs('talk')) {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const TALK_INIT = () => {
-    try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold']) localStorage.setItem(k, 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('collabAskDefault', 'walk'); } catch (e) { /* storage blocked */ }
+    try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('collabAskDefault', 'walk'); } catch (e) { /* storage blocked */ }
     const T = window.__tk = { gum: 0, ac: 0 };
     if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => { T.gum++; throw new DOMException('no microphone in a test', 'NotFoundError'); };
     const RealAC = window.AudioContext;
@@ -14264,7 +14264,7 @@ if (inGroup('headset settings') && (BLOCK || !ONLY || ONLY === 'headset settings
 // line (the whole menu not sent as the frame rate changes; the row on the GPU the canvas's), the people's stations in
 // the signature only on Circles; the Foveation and Resolution rows
 function FPS_FAKE() {
-  try { localStorage.setItem('collabAutoAll', 'off'); localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('tutorialHold', 'off'); } catch (e) { /* storage blocked */ }
+  try { localStorage.setItem('collabAutoAll', 'off'); localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* storage blocked */ }
   const ident = () => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   const tr = (x, y, z) => { const m = ident(); m[12] = x; m[13] = y; m[14] = z; return m; };
   const rotX = (a, x, y, z) => { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, x, y, z, 1]); };

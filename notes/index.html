@@ -252,7 +252,7 @@ h2.sub { font-size: 17px; margin: 26px 0 4px; }
   function renderLogs() {
     $('#logsBox').hidden = !logs.length;
     $('#logs').innerHTML = logs.map((g) => '<article class="card" data-log="' + esc(g.id) + '"><div class="top"><span class="when">' + esc(whenOf(g)) + '</span><span class="meta">' +
-      esc([g.device, g.xr, (g.stories || []).join(', '), mmss(g.dur), g.rows + ' s', g.release, g.ended ? '' : 'not ended'].filter(Boolean).join(' · ')) + '</span></div><p class="meta">' + esc(g.id) + '</p>' +
+      esc([g.device, g.xr, (g.stories || []).join(', '), mmss(g.dur), g.rows + ' s', g.release, g.auto ? 'recorded by itself' : '', g.ended ? '' : 'not ended'].filter(Boolean).join(' · ')) + '</span></div><p class="meta">' + esc(g.id) + '</p>' +
       '<div class="acts"><button data-l="json">Download JSON</button><button data-l="del" class="danger' + (larmed === g.id ? ' armed' : '') + '">' + (larmed === g.id ? 'Press again to delete' : 'Delete') + '</button></div></article>').join('');
   }
   $('#logs').addEventListener('click', async (e) => {

@@ -203,7 +203,7 @@ async function spoken(pw, files) {
     for (const text of files) {
       swap = text;
       const page = await browser.newPage({ viewport: { width: 800, height: 500 } });
-      await page.addInitScript(() => { try { localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('collabAutoWelcome', 'off'); } catch (e) { /* storage blocked */ } });
+      await page.addInitScript(() => { try { localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); localStorage.setItem('collabAutoWelcome', 'off'); } catch (e) { /* storage blocked */ } });
       await page.goto(`http://127.0.0.1:${srv.address().port}/index.html#${key}`);
       await page.waitForFunction(k => typeof HOST !== 'undefined' && HOST.curKey === k && HOST.cur && !HOST.busy && document.querySelector('section.ch'), key, { timeout: 120000 });
       out.push(await page.evaluate(() => {

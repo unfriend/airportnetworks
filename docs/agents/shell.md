@@ -33,19 +33,19 @@
 - 1336: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.0 KB)
 - 1384: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
 - 1447: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 1478: The developer notebook (`HOST.notes`, `notes.js`) (6.6 KB)
-  - 1510: Run logs (*Record a run*) (1.4 KB)
-  - 1526: Reading notes in a headset (v148) (2.4 KB)
-- 1552: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 1682: The headset bench (`HOST.bench`, `bench.js`, v232) (13.9 KB)
-- 1812: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 1856: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 1921: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 1965: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2052: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2118: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
-- 2216: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2308: From CLAUDE.md (6.1 KB)
+- 1478: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
+  - 1510: Run logs (*Record a run*) (3.5 KB)
+  - 1545: Reading notes in a headset (v148) (2.4 KB)
+- 1571: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 1701: The headset bench (`HOST.bench`, `bench.js`, v232) (13.9 KB)
+- 1831: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 1875: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 1940: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 1984: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2071: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2137: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
+- 2235: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2327: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1509,9 +1509,26 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
 
 ### Run logs (*Record a run*)
 
-- Developer mode only: the Debug tab's *Record a run: on/off* (under *What is new* and *Notes*; `runlog`, its line from
-  `HOST.notes.runState()`, redrawn through `HOST.notes.runSig()` in `panelSig`) and on a page `#runBtn` over the note
-  button. `HOST.notes.run(on)`, `running()`, `runState()`, `runRows()`, `runTest({ part, tick })`.
+- Developer mode only: the Debug tab's *Record a run: by itself / on / off* (under *What is new* and *Notes*; `runlog`,
+  its line from `HOST.notes.runState()`, redrawn through `HOST.notes.runSig()` in `panelSig`) and on a page `#runBtn`
+  over the note button, both `HOST.notes.runSwitch()`. `HOST.notes.run(on)` (no switch: the performance run's),
+  `running()`, `runState()` (`auto`, `want`), `runRows()`, `runTest({ part, tick, autoNext })`.
+- **Recorded by itself** (v237; the owner, 29 November 2026: "i wonder if you are taking logs all the time anyway, if not
+  do so at least in developer mode, like just log everything like you would in perf tests"). In developer mode a run
+  starts by itself as `notes.js` loads (the page's start, page and headset alike; again after developer mode comes back
+  on, after a two-hour run ends, and after a performance run), marked `auto: true` to the relay, which keeps only the
+  newest 60 such runs and none older than 14 days (`logsPrune`). The switch is this device's, `localStorage` `runAuto`
+  (on unless `'off'`): pressed while a run records it stops and stays off on this device; pressed while off it records
+  (a run by hand, never pruned) and later pages record by themselves again. No notice for a run by itself. Never while a
+  performance run is on (`perfrun.js` ends a run by itself and starts its own, which is never pruned) or the headset
+  bench is on (`HOST.bench.on()`: its measurements carry nothing extra). Where no relay takes logs (none found, 404, a
+  401 for a password this device has not got: no password prompt for a run by itself) the run is let go without a word,
+  its rows dropped, and tried again ten minutes later. Test pages set `runAuto` off. Cost, measured headless (SwiftShader,
+  airports): `HOST.notes.frame` about 13 µs a frame with a run on against about 4.5 µs off; `HOST.perf` counts the
+  story's frame while a run is on (two `performance.now()` calls and the renderer's info reset a frame).
+- A headset's session hidden (`XRSession` `visibilitychange` to `hidden`: taken off, asleep) sends the rows so far at
+  once (`hidden` `{ xr }`, `shown` as it comes back), as a page hidden does, so a headset going to sleep loses at most the
+  part it was in.
 - While on, `HOST.notes.frame(t)` takes every frame's interval and `HOST.perf.last()` (the story's script ms, triangles,
   draw calls, points; `HOST.perf` measures while a run is on, on a page too, and calls `aqStory` only in a session); a
   row a second (`RUN_COLS`), events for the story, mode, chapter, quality, session, visibility; parts to the relay's
@@ -1520,8 +1537,10 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
   reads one. Tests: `node relay/test.mjs --logs`. Untested on a headset: all of it.
 - `HOST.notes.runEvent(ev, o)` (v228) adds an event of another part of the shell to a run being recorded (the performance
   run's `perfrun`, `seg`, `perfend` and, v231, its errors' `err`, `errn`, `errcap`: "The performance run" below); false
-  when no run is on. A plain *Record a run* (no performance run) records no errors: the console's catching is
-  `perfrun.js`'s, loaded only for a run.
+  when no run is on. Since v237 every run records errors and warnings (`notes.js` wraps `console.error` and
+  `console.warn` and listens to `error`, `unhandledrejection` and `webglcontextlost`, as `perfrun.js` does, with the
+  same `err`, `errn`, `errcap` events and the same cleaning; plus `errcut` `{ n }`); while a performance run is on its
+  own catching does it, so nothing is caught twice.
 
 ### Reading notes in a headset (v148)
 

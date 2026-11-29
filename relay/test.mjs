@@ -1424,6 +1424,30 @@ async function logsSteps() {
       ok(r.status === 507 && (await rq(FF.port, 'GET', '/api/logs')).json().logs.length === 500, '500 runs kept: the next is refused 507');
       FF.kill();
     });
+    // (v237) developer mode's automatic runs (auto: true) are kept bounded as one more begins: the newest 60, none older
+    // than 14 days by its last part; one still being sent is left; runs by hand and performance runs are never pruned
+    await step('logs: automatic runs marked (auto) and pruned to the newest 60 and 14 days; runs by hand never', async () => {
+      const F = path.join(T, 'auto'), FL = path.join(F, '.logs'), now = Date.now(), DAY = 86400000;
+      fs.mkdirSync(FL, { recursive: true });
+      const put = (lid, o) => { fs.mkdirSync(path.join(FL, lid)); fs.writeFileSync(path.join(FL, lid, 'log.json'), JSON.stringify(Object.assign({ v: 1, id: lid, kind: 'log', at: 1, got: 1, upd: 1, cols: COLS, parts: [], rows: 0, stories: [], ended: true }, o))); };
+      const p2 = i => String(i).padStart(2, '0');
+      for (let i = 0; i < 3; i++) put(`20250101-0000${p2(i)}-hand`, { upd: now - 40 * DAY });   // (by hand, old: kept)
+      put('20250102-000000-perf', { upd: now - 40 * DAY, context: { device: 'headset' } });     // (a performance run's: kept)
+      for (let i = 0; i < 2; i++) put(`20260102-0000${p2(i)}-old${i}`, { auto: true, upd: now - 20 * DAY });   // (auto, 20 days: pruned)
+      for (let i = 0; i < 70; i++) put(`20261101-00${p2(Math.floor(i / 60))}${p2(i % 60)}-a${p2(i)}0`, { auto: true, upd: now - DAY });   // (auto: the 59 newest kept)
+      put('20261001-000000-live', { auto: true, upd: now - 60000, ended: false });   // (auto, still being sent: left)
+      const A = await start(['--notes', F]);
+      const r = await rq(A.port, 'POST', '/api/logs', start0({ nonce: undefined, auto: true })), id = r.json().id;
+      const L = (await rq(A.port, 'GET', '/api/logs')).json().logs, auto = L.filter(s => s.auto), hand = L.filter(s => !s.auto);
+      const kept70 = auto.filter(s => /-a\d\d0$/.test(s.id)).map(s => s.id).sort();
+      ok(r.status === 201 && auto.some(s => s.id === id) && auto.length === 61 && kept70.length === 59 && kept70[0] === '20261101-000011-a110' &&
+        auto.some(s => s.id === '20261001-000000-live') && !auto.some(s => /old/.test(s.id)) && hand.length === 4 && !fs.existsSync(path.join(FL, '20261101-000000-a000')),
+        'an automatic run begun: marked auto in the listing; 59 of 70 kept, the two past 14 days and the oldest 11 deleted, the one still sending left, the 4 by hand and a performance run\'s untouched (' + JSON.stringify({ status: r.status, auto: auto.length, kept70: kept70.length, first: kept70[0], hand: hand.length }) + ')');
+      ok(/log \S+ begun \(auto\)/.test(A.out) && /logs: 13 automatic runs pruned/.test(A.out), 'the log says `begun (auto)` and how many were pruned');
+      const r2 = await rq(A.port, 'POST', '/api/logs', start0({ nonce: undefined })), L2 = (await rq(A.port, 'GET', '/api/logs')).json().logs;
+      ok(r2.status === 201 && L2.length === L.length + 1 && L2.find(s => s.id === r2.json().id).auto === false, 'a run by hand begun: not marked, nothing pruned');
+      A.kill();
+    });
     await step('logs: in R2 (under <prefix>.notes/.logs/, against the stand-in S3); the notes\' listing steps over them', async () => {
       const { startFake } = await import('./s3fake.mjs');
       const KEY = 'RELAYTESTKEYID', SECRET = 'relay-test-secret-' + crypto.randomBytes(6).toString('hex');

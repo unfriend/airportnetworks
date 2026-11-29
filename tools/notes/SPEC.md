@@ -212,6 +212,16 @@ button (`#runBtn`, a pulse line; red with the run's time while it records). `HOS
 stops by itself when developer mode goes off and after two hours. A notice says *Recording a run* and *Run recorded
 (3:12)*.
 
+**Recorded by itself** (v237; the owner, 29 November 2026: "i wonder if you are taking logs all the time anyway, if not do
+so at least in developer mode, like just log everything like you would in perf tests"). In developer mode a run also starts
+by itself from the page's start (in a headset too), with no notice, and again after a two-hour run ends, developer mode
+comes back on or a performance run ends. Its start carries `auto: true`. The switch (*Record a run: by itself / on / off*,
+`#runBtn`) is this device's, `localStorage` `runAuto`, on unless `'off'`: off stops the run and keeps it off; on records a
+run by hand and lets later pages record by themselves again. A run by itself is never recorded while a performance run (it
+ends one by itself and starts its own) or the headset bench is on. Where no relay takes logs (none found, 404, 405, or 401:
+a password this device has not got, and no password prompt for it) it is let go quietly, its rows dropped, and tried again
+ten minutes later. The test pages set `runAuto` to `'off'`.
+
 **What is measured** (`notes.js`, `HOST.notes.frame(t)`, the outermost frame hook): each frame's interval from the frame
 callback's time (the XR frame's in a session; an interval over 1 s is not a frame but a `gap` event), and the story's own
 frame from `HOST.perf` (its script ms, triangles, draw calls, points: `HOST.perf.last()`, measured while a run is on, on a
@@ -233,14 +243,16 @@ row: 15 minutes is about 100 KB. A second without frames has no row.
 Events are objects among the rows, `{ w, ev, ... }`: `start` `{ story, mode, xr }`, `story` `{ story, from }`, `mode` `{ mode,
 story }`, `chapter` `{ story, ch, key, t }` (also the first chapter of each story), `quality` `{ from, to, why }`, `xr`
 `{ xr, hz }` (a session began or ended), `hidden` / `shown` (`visibilitychange`; `pagehide` as `hidden` `{ pagehide: true }`),
-`gap` `{ ms }`, `stop` `{ why }`. Other parts of the shell add their own through `HOST.notes.runEvent(ev, o)` (v228; a name
+`gap` `{ ms }`, `stop` `{ why }`; since v237 also `hidden` `{ xr: 'hidden' }` and `shown` `{ xr: 'visible' }` as a
+headset's session is hidden and comes back (its rows so far sent at once). Other parts of the shell add their own through `HOST.notes.runEvent(ev, o)` (v228; a name
 of lower-case letters and digits, at most 22 fields as the relay takes them, false when no run is on): the performance
 run's `perfrun` (once: `id, part, release, device, model, browser, xr, hz, hzHow, hzList, eyeW, eyeH, fbScale, fov,
 items, batt0, fps, auto, sharp, occl, bodies, opts`), `seg` (each segment: `kind, story, key, why, dur, n, mean, p95, p99,
 max, miss, stall, long, hz, calls, tri, js, heap, q, qch, errs, load`; v229: `p50` and `build` only in the JSON result) and `perfend` (`segs, failed, dur, stopped, batt0,
 batt1, frames, missed, errs`; v231 also `errd`, `errcut`); docs/agents/shell.md, "The performance run".
 
-**Errors and warnings** (v231, the performance run's only; a plain *Record a run* catches none): `err` `{ i, at, seg, lvl,
+**Errors and warnings** (v231 the performance run's; since v237 every run's, `notes.js` catching them as `perfrun.js` does
+while no performance run is on, with `seg` '' and `errcut` `{ n }` at the end when more than 60 came): `err` `{ i, at, seg, lvl,
 story, msg }` as each distinct message is first caught (`i` its number in the run from 1; `at` seconds into the run; `seg`
 the segment, `kind story key`, or '' between segments; `lvl` `'error'` or `'warn'`; `story` `HOST.curKey`; `msg` the
 message), `errn` `{ i, n }` as the run ends for each message caught more than once (its count; one is not sent), and
@@ -253,7 +265,7 @@ or a name in a path or in plain prose (`wss://host/room/ABCD1234 closed`, `room 
 and typed text should not come up all the same: a run never runs in a room.
 
 **Sending.** `POST /api/logs` as the run begins, then the rows so far as a part every 30 s, as the page is hidden (best
-effort: `fetch` `keepalive` when under 60 KB) and on stop (`end: true`). The relay and its password as the notes' (`relayFind`,
+effort: `fetch` `keepalive` when under 60 KB; since v237 also as a headset's session is hidden) and on stop (`end: true`). The relay and its password as the notes' (`relayFind`,
 `Authorization: Bearer`, `relaySaw` for a 401). A part that fails waits in memory and goes with the next (at most two hours
 of rows wait; the oldest go first); nothing is kept across a reload. A crash loses at most 30 s. A note recorded while a
 run is on has `context.run` `{ id, nonce }`.
@@ -264,14 +276,18 @@ scenes'). Files: `log.json` (`{ v, id, kind: 'log', at, got, upd, cols, context,
 bytes]], rows, events, size, first, last, stories, storyAt, ended }`) and `part-<seq, 5 digits>.json` (the part's rows).
 Ids as the notes' (`NOTE_ID`, the relay's clock). Every endpoint wants the password as the notes' do; `no-store`.
 
-- `POST /api/logs` `{ v: 1, at, cols, context, nonce? }` (at most 128 KB): 201 `{ id }`; the same `nonce` again: 200
-  `{ id, again: true }`; 400 bad fields; 507 past 500 runs; 429 as notes under `--public`.
+- `POST /api/logs` `{ v: 1, at, cols, context, nonce?, auto? }` (at most 128 KB): 201 `{ id }`; the same `nonce` again: 200
+  `{ id, again: true }`; 400 bad fields; 507 past 500 runs; 429 as notes under `--public`. `auto: true` (v237, a run
+  recorded by itself) is kept in `log.json` and first prunes the runs recorded by themselves (`logsPrune`, `AUTO_KEEP`,
+  `AUTO_DAYS` in `relay/notes.mjs`): the newest 59 stay (the new one makes 60), none whose last part is older than 14
+  days, a run still being sent (not ended, a part in the last ten minutes) left; runs without `auto` (by hand, a
+  performance run's) are never pruned. The log line says `log <id> begun (auto)` and `logs: <n> automatic runs pruned`.
 - `POST /api/logs/<id>` `{ seq (0 to 999), rows (at most 5,000), end? }` (at most 512 KB): 200 `{ ok, parts, rows, events,
   size, ended }`. A part sent again under its `seq` replaces itself. 413 once the run's parts pass 8 MB; 404 no such run.
   A row is a list of at most 40 numbers, strings (200 characters), booleans or nulls, the wall time first; an event an
   object with `w`, `ev` and at most 22 more such fields.
 - `GET /api/logs`: `{ logs: [ { id, kind: 'log', at, got, upd, dur, rows, events, parts, size, ended, stories, story,
-  device, release, xr, nonce } ] }`, newest first.
+  device, release, xr, nonce, auto } ] }`, newest first.
 - `GET /api/logs/<id>`: `log.json` with `rows`, every part's rows in `seq` order (`missing` names a part that could not be
   read).
 - `POST /api/logs/<id>/delete`: 200 `{ ok: true }`.
@@ -292,7 +308,8 @@ notes (when, device, stories, length, *Download JSON*, *Delete* with a second pr
   the language found by itself, so English or German), its result posted as the note's transcript (`by: 'whisper-<model>'`),
   and `note.md` written again with it; prints `note.md`.
 - `done <id>`: status `done`.
-- Run logs: `list` shows them too (`<id>  log  3:12  190 s  headset  airports,proteins`); `pull <id>` writes a run's
+- Run logs: `list` shows them too (`<id>  log  3:12  190 s  headset  airports,proteins`, then `auto` for a run recorded
+  by itself; the notes page says *recorded by itself*); `pull <id>` writes a run's
   `log.json` and `perf.txt` into `<dir>/<id>/`; `perf <id>` prints a run's table: per story and chapter (and explore
   mode, and VR or AR) the seconds, the mean, the 95th percentile of the seconds' p95, the worst frame, the % of frames over
   budget, the script ms, the most triangles and draw calls, the rates and quality levels; then the 10 worst seconds (by
