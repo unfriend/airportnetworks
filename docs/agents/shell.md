@@ -44,8 +44,8 @@
 - 1958: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
 - 2045: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
 - 2111: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.4 KB)
-- 2209: Inside a story (all sixteen follow the same pattern) (8.0 KB)
-- 2300: From CLAUDE.md (6.1 KB)
+- 2209: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2301: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2270,7 +2270,8 @@ the same path through their index, read again at every check: `docs/agents/packa
   (`render*`), and the canvas/pointer handling in `bindCanvas()`.
 - WebXR: the `XR` object, controllers (`xrController`, `xrPoint`), canvas-drawn
   panels (`makePanel`, `panelTick` with a signature function so textures only
-  redraw on change, `vButton`, `textBlock`). The HTML panel cannot be shown in
+  redraw on change, built at most every 60 ms, also when unchanged since v236,
+  `vButton`, `textBlock`). The HTML panel cannot be shown in
   a headset, so every pane exists twice: HTML (`render*`) and canvas (`draw*`).
   Keep both in step when you change one. Story titles and kickers on the
   canvases (the Stories screen's cards, the story panel's header) go through

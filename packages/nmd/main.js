@@ -4631,21 +4631,27 @@ function* xrSampler(o, set) {
 // sampling in slices of about ms milliseconds, one object after another, until every object of the sets that keep clear
 // has its sample (a part made later, such as the heart, is taken up when the headset meets it: xrClear says so)
 let _xjob = null, _xdone = false;
-function xrPrep(ms) {
-  if (_xdone && !_xjob) return;
+// (v236) load: true is the load's own step (xrLoadPrep), which passes over instanced objects (their places are set by the
+// sets' updates, so they are sampled in the frames, quickly) and returns whether any other object is still to sample
+function xrPrep(ms, load) {
+  if (_xdone && !_xjob) return false;
   const t0 = performance.now();
   try {
     while (performance.now() - t0 < ms) {
       if (!_xjob) {
         let o = null, g = null;   // (g: its set)
-        for (const k of SET_ORDER) if (GL.sets[k].keepClear && !o) GL.sets[k].group.traverse(c => { if (!o && xrDrawn(c) && !_xsm.has(xrKey(c))) { o = c; g = GL.sets[k]; } });
-        if (!o) { _xdone = true; return; }
+        for (const k of SET_ORDER) if (GL.sets[k].keepClear && !o) GL.sets[k].group.traverse(c => { if (!o && xrDrawn(c) && !(load && c.isInstancedMesh) && !_xsm.has(xrKey(c))) { o = c; g = GL.sets[k]; } });
+        if (!o) { if (!load) _xdone = true; return false; }
         _xjob = xrSampler(o, g);
       }
       if (_xjob.next().done) _xjob = null;
     }
-  } catch (err) { console.warn('headset guard: sampling stopped', err); _xdone = true; _xjob = null; }   // never every frame
+  } catch (err) { console.warn('headset guard: sampling stopped', err); _xdone = true; _xjob = null; return false; }   // never every frame
+  return true;
 }
+// (v236) the headset's sample of the sets that keep clear, as steps of the load (30 ms each, behind the loading card):
+// in the frames it took 2 ms of every frame for the first seconds, and its garbage a long collection later
+const xrLoadPrep = () => !!navigator.xr && typeof xrPrep === 'function' && SET_ORDER.some(k => GL.sets[k].keepClear) && xrPrep(30, true);
 // the largest scale up to Rmax at which nothing of the sets that keep clear comes within XR_NEAR of your head, with the
 // view's target at (gx, gy, gz) in the rig's frame and the scene turned by GL.world.quaternion (the parts where they
 // were last drawn)
@@ -5633,7 +5639,7 @@ function panelTick(P, now, force) {
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) return;
   if (!force && now - P.t < 60) return;   // (the throttle before the signature: P.sig() builds a string each call)
   const sg = P.sig(), k = sg.indexOf('\u0001'), base = (k < 0 ? sg : sg.slice(0, k)) + '|' + P.hover + '|' + XR.fontOK, s = k < 0 ? base : base + sg.slice(k);
-  if (s === P.last) return;
+  if (s === P.last) { P.t = now; return; }   // (v236: the throttle counts from this look too, or an unchanged panel built its signature every frame)
   if (P.cap && !P.nd && !force && XR.landN >= 2) return;
   P.t = now;
   const R = P.last && base === P.base && P.fb ? panelFade(P) : null;
@@ -6590,6 +6596,7 @@ function init() {
       arrLoad();   // (the story's arrangement, where it has one: tools/engine/SPEC.md)
     }],
     ['Setting up explore mode', () => { buildExplore(); bindCanvas(); }],
+    ['Sampling the scene for the headset', () => typeof xrLoadPrep === 'function' && xrLoadPrep()],   // (v236: in slices, not in the first frames)
     ['Making the headset panels', () => { audioInit(); xrSetup(); xrWarm(); LOAD.done = true; initEnd(); }]);
   if (HOST.progress) HOST.progress(0, S.length, S[0][0]);
   loadStep();

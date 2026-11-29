@@ -4,25 +4,25 @@
 - 33: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (4.4 KB)
 - 80: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (9.4 KB)
 - 172: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 212: The muscle story (`packages/nmd/main.js`) is built the same way (5.2 KB)
-- 279: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 301: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 349: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 372: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 419: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 449: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 497: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 561: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 633: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (8.5 KB)
-- 713: The pass story (`packages/pass/main.js`) is built the same way (9.3 KB)
-- 799: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 882: The robot gang (`packages/robots/`, a story package since v185) is built the same way (4.6 KB)
-- 944: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 994: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.2 KB)
-- 1043: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.3 KB)
-- 1112: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (4.3 KB)
-- 1155: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1206: From CLAUDE.md (6.4 KB)
+- 212: The muscle story (`packages/nmd/main.js`) is built the same way (5.5 KB)
+- 282: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 304: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 352: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 375: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 422: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 452: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 500: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 564: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
+- 636: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (8.5 KB)
+- 716: The pass story (`packages/pass/main.js`) is built the same way (9.3 KB)
+- 802: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 885: The robot gang (`packages/robots/`, a story package since v185) is built the same way (4.6 KB)
+- 947: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 997: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.2 KB)
+- 1046: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.3 KB)
+- 1115: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (4.3 KB)
+- 1158: The design room (`stories/design.js`) is built the same way (5.0 KB)
+- 1209: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -271,7 +271,10 @@ and `hpc` (the supercomputer and the stress test).
   is left alone. The sample (a point per 3.5 cm of surface, in set units) is
   taken in slices of a millisecond or two from the start wherever WebXR is
   (`xrPrep`, from the frame loop), so entering the headset never stalls on
-  it. `keepClear` may be a function giving, per object, a test of where it is
+  it; since v236 most of it is taken as steps of the load, 30 ms each behind
+  the loading card (`xrLoadPrep`, *Sampling the scene for the headset*: every
+  object but the instanced ones, whose places the sets' updates set), so the
+  first seconds on show neither pay for it nor collect its garbage. `keepClear` may be a function giving, per object, a test of where it is
   never drawn (the junction's cut-away). Sets whose positions come from their
   shaders (the tower, the network, the tree) do not export it, nor does the
   supercomputer (its aisle shot is inside it).
