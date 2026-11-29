@@ -1333,7 +1333,7 @@ void main() {
     const perLod = ST.perLod;
     perLod[0] = perLod[1] = perLod[2] = 0;
     if (!mesh) {
-      for (const P of MD.pools) for (const ob of P) { ob.visible = false; ob.userData.n = 0; ob.userData.pts = 0; }
+      for (const P of MD.pools) for (const ob of P) if (ob) { ob.visible = false; ob.userData.n = 0; ob.userData.pts = 0; }
       const kt = ktTex(), ka = kt.a;
       SU.uKM.value = KMAX - 1;
       let sum = 0;
@@ -1369,9 +1369,9 @@ void main() {
       if (mesh) tris += ru.n * MESH[ru.lod].tris;
     }
     // (impostors: a call an object, or a call a range without the extension)
-    if (!mesh) { const ext = mdExt(); for (const P of MD.pools) for (const ob of P) if (ob.visible) draws += ext ? 1 : ob.userData.n; }
+    if (!mesh) { const ext = mdExt(); for (const P of MD.pools) for (const ob of P) if (ob && ob.visible) draws += ext ? 1 : ob.userData.n; }
     for (let p = 0; p < 5; p++) { const P = GPU.pools[p]; for (let j = used[p]; j < P.length; j++) P[j].visible = false; }
-    if (mesh) for (const P of MD.pools) for (const ob of P) ob.visible = false;
+    if (mesh) for (const P of MD.pools) for (const ob of P) if (ob) ob.visible = false;
     for (let q = 0; q < ord.length; q++) thinOut += R.count[ord[q]] - CU.thin[ord[q]];
     for (let c = 0; c < NC; c++) if (CU.cell[c] === 2) CU.cell[c] = 1;
     // the very near balls (impostors): a point stops at the card's limit (ptMax pixels across), so every ball nearer an
