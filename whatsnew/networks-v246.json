@@ -1,0 +1,22 @@
+{
+  "version": "networks-v246",
+  "date": "2026-11-29",
+  "new": [
+    "While editing, the studio walks only the parts of the scene that moved; until now it looked at every item's holder and every editing tag three times a frame.",
+    "The editing looks are gathered again only when something that decides them changes, and the ones that draw nothing of their own are left out of drawing.",
+    "Every tag and every sound's line was sent to the graphics card each frame by mistake; now only the ones that moved are sent.",
+    "Tags, cube corners, sounds on moving models, behaviours, ghosts and trigger cubes now do their work only when what they follow has moved.",
+    "The headset bench now checks that the studio file it runs is the one the site serves, and loads the new one first. The studio itself also loads a newer file before it starts again.",
+    "In the crowds story, the bench's switches and budgets are read only in developer or bench mode, and they are cleared when the story closes."
+  ],
+  "test": [
+    "Run the studio-edit plan on the bench with the profile: edit idle should be near 3.3 ms of script and viewing under 2.5 ms.",
+    "Run edit idle and viewing with each new switch off (roots, keep, hide, steps) and with all four off, and compare the js figures.",
+    "In the Bliss XP room, edit as usual (select, carry, size, undo, walk, recentre, walk into a trigger cube) and move an item from another device in a shared room: everything should be drawn where it is, and STUDIO.bench.stale() should report nothing missed.",
+    "After a deploy, open a studio scene on the bench without reloading: the open should name the new build."
+  ],
+  "untested": [
+    "Every frame time on a real Quest 3: checked on a pretend headset only, with no timing tables.",
+    "How the studio feels while carrying and sizing on a real headset."
+  ]
+}
