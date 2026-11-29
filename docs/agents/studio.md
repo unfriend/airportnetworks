@@ -55,32 +55,32 @@
   - 1416: The ghost, Pause and placing what moves (5.4 KB)
   - 1465: A model's timeline (4.0 KB)
   - 1503: As it moves: clip by distance (3.8 KB)
-- 1535: Editing, performance and saving (21.5 KB)
+- 1535: Editing, performance and saving (21.8 KB)
   - 1537: Nothing see-through while editing (3.1 KB)
   - 1567: Performance (4.6 KB)
-  - 1609: Editing without the cost (2.4 KB)
-  - 1632: Editing (5.7 KB)
-  - 1686: The panes (5.3 KB)
-  - 1735: Saving (0.4 KB)
-- 1742: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 1744: Example scenes (4.2 KB)
-  - 1782: Placement in a headset (3.0 KB)
-  - 1811: Shared rooms (0.7 KB)
-  - 1821: Trackers (0.5 KB)
-  - 1829: The Bliss XP room (example scene) (3.8 KB)
-  - 1862: The studio tour (example scene) (2.2 KB)
-  - 1885: Game screens (0.9 KB)
-  - 1896: The tracker guide (example scene) (2.9 KB)
-  - 1923: Untested on a headset (2.2 KB)
-- 1945: Live sound (v162) (0.9 KB)
-- 1956: Props on trackers and a character worn with them (6.5 KB)
-  - 1958: The trackers here (0.5 KB)
-  - 1965: Props (0.9 KB)
-  - 1976: A character worn with trackers (3.0 KB)
-  - 2005: Takes (0.6 KB)
-  - 2014: Mirror the visitor (1.5 KB)
-- 2031: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2087: From CLAUDE.md (1.9 KB)
+  - 1609: Editing without the cost (2.7 KB)
+  - 1635: Editing (5.7 KB)
+  - 1689: The panes (5.3 KB)
+  - 1738: Saving (0.4 KB)
+- 1745: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 1747: Example scenes (4.2 KB)
+  - 1785: Placement in a headset (3.0 KB)
+  - 1814: Shared rooms (0.7 KB)
+  - 1824: Trackers (0.5 KB)
+  - 1832: The Bliss XP room (example scene) (3.8 KB)
+  - 1865: The studio tour (example scene) (2.2 KB)
+  - 1888: Game screens (0.9 KB)
+  - 1899: The tracker guide (example scene) (2.9 KB)
+  - 1926: Untested on a headset (2.2 KB)
+- 1948: Live sound (v162) (0.9 KB)
+- 1959: Props on trackers and a character worn with them (6.5 KB)
+  - 1961: The trackers here (0.5 KB)
+  - 1968: Props (0.9 KB)
+  - 1979: A character worn with trackers (3.0 KB)
+  - 2008: Takes (0.6 KB)
+  - 2017: Mirror the visitor (1.5 KB)
+- 2034: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2090: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1614,7 +1614,10 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   matrices are not made again for each pick (`rayPick` takes them as they are: a headset's after `xrBegin`, again only
   after the other hand moved something, `XR.pickStale`; a page's through `pagePick`, once; since v235 `xrBegin` walks the
   whole rig only when the rig or the scene stands elsewhere than at the last render, `xrStill`, or `XR.pickStale`, and the
-  editing looks in `GL.edit` and the grey boxes are not walked while hidden, `walkShown`); the whole panel (4.9 MB) is not
+  editing looks in `GL.edit` and the grey boxes are not walked while hidden, `walkShown`; since v236 `GL.items` walks
+  itself with `walkItems`: a hidden node is placed but nothing under it is walked, and is marked so the first walk that
+  finds it shown places all under it; what reads the place of something under a hidden node calls `updateWorldMatrix`
+  itself; the page's arrows, `GL.tc`, are not walked while detached); the whole panel (4.9 MB) is not
   drawn and sent for every item or button the ray crosses (the item pointed at in the scene is out of `sigMain`; a change
   of the button pointed at alone draws again and sends only its rectangles, before and after, `panelHover`, each on a
   small canvas of its own as a timeline's bar is, texSubImage2D; the menu's Story tab draws that texture too); the page's

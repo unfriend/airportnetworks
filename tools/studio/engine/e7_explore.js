@@ -1455,6 +1455,10 @@ function tcSetup() {
     tcRead(it);
     if (px) tcProxy(it);   // (what tcRead made of it: a cube's yaw, an object's one size)
   });
+  // (v236) the arrows (92 nodes, each placed for the camera by their own walk) are not walked while hidden: attached, they
+  // are shown, and placed on that frame's walk
+  const tw = tc.updateMatrixWorld;
+  tc.updateMatrixWorld = function (f) { if (this.visible) tw.call(this, f); };
   GL.scene.add(tc);
   GL.tc = tc;
 }

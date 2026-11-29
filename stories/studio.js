@@ -3516,11 +3516,24 @@ function buildScene(canvas) {
   GL.stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 1.3, sizeAttenuation: false }));
   scene.add(GL.stars); GL.stars.visible = false;
   GL.items = new THREE.Group(); GL.world.add(GL.items);
+  GL.items.updateMatrixWorld = walkItems;
   GL.edit = new THREE.Group(); GL.world.add(GL.edit);
   GL.edit.add = function (...o) { for (const x of o) x.updateMatrixWorld = walkShown; return THREE.Object3D.prototype.add.apply(this, o); };
   GL.sets = {};
 }
 function walkShown(f) { if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, f); }
+const _umw = THREE.Object3D.prototype.updateMatrixWorld;
+function walkItems(force) { walkNode(this, force, true); }
+function walkNode(o, force, top) {
+  if (o.matrixAutoUpdate) o.updateMatrix();
+  if (o.matrixWorldNeedsUpdate || force) {
+    if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+    o.matrixWorldNeedsUpdate = false; force = true;
+  }
+  if (!o.visible && !top) { o.matrixWorldNeedsUpdate = true; return; }
+  const ch = o.children;
+  for (let i = 0; i < ch.length; i++) { const c = ch[i]; if (c.updateMatrixWorld === _umw) walkNode(c, force, false); else c.updateMatrixWorld(force); }
+}
 function buildSet(k) {
   const s = SETS[k](K);
   GL.sets[k] = s;
@@ -18320,6 +18333,8 @@ function tcSetup() {
     tcRead(it);
     if (px) tcProxy(it);
   });
+  const tw = tc.updateMatrixWorld;
+  tc.updateMatrixWorld = function (f) { if (this.visible) tw.call(this, f); };
   GL.scene.add(tc);
   GL.tc = tc;
 }

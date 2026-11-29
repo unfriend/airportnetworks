@@ -27,6 +27,7 @@ function buildScene(canvas) {
   scene.add(GL.stars); GL.stars.visible = false;
   // the scene's items (objects, cubes, sounds) and what is drawn for editing, in the scene's frame
   GL.items = new THREE.Group(); GL.world.add(GL.items);
+  GL.items.updateMatrixWorld = walkItems;   // (v236: what is hidden in it is placed, but not what is under it)
   GL.edit = new THREE.Group(); GL.world.add(GL.edit);
   // (v235) the editing looks are not walked while hidden (walkShown): every look added here
   GL.edit.add = function (...o) { for (const x of o) x.updateMatrixWorld = walkShown; return THREE.Object3D.prototype.add.apply(this, o); };
@@ -37,6 +38,23 @@ function buildScene(canvas) {
 // hidden while nobody edits, were walked three times a frame in a headset. One shown again is walked on that frame's
 // next walk (its parents force their children); what reads a hidden one's place asks updateWorldMatrix itself
 function walkShown(f) { if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, f); }
+// (v236) the items' walk: three.js's own, except that a hidden node is placed (its own matrixWorld stays right for what
+// reads it) but nothing under it is walked: some 800 hidden nodes (models' hidden parts, sounds and cubes while nobody
+// edits) were walked twice a headset frame. It is marked, so the first walk that finds it shown places all under it
+// again; a node with a walk of its own (walkShown, a skinned mesh) keeps it. What reads the place of something under a
+// hidden node asks updateWorldMatrix itself (picking passes over hidden holders)
+const _umw = THREE.Object3D.prototype.updateMatrixWorld;
+function walkItems(force) { walkNode(this, force, true); }
+function walkNode(o, force, top) {
+  if (o.matrixAutoUpdate) o.updateMatrix();
+  if (o.matrixWorldNeedsUpdate || force) {
+    if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+    o.matrixWorldNeedsUpdate = false; force = true;
+  }
+  if (!o.visible && !top) { o.matrixWorldNeedsUpdate = true; return; }
+  const ch = o.children;
+  for (let i = 0; i < ch.length; i++) { const c = ch[i]; if (c.updateMatrixWorld === _umw) walkNode(c, force, false); else c.updateMatrixWorld(force); }
+}
 // one set, built as a step of the load (LOAD) and hidden until the story fades it in
 function buildSet(k) {
   const s = SETS[k](K);
