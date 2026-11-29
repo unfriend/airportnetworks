@@ -492,6 +492,15 @@ after opening. `picking` keeps one unwaited segment as well, the first 10 s of e
 story's camera kept) and entered by the story itself at its end (`seek` `t` 580 with `play`, `wait` 8 s for the end at
 about 587.7 s, then the 8 s wait), each with rays swept 10 s and a picture: the two looked different on the Quest 3
 (the cell's threads at the sway's low angle; the cloud's pick cache as explore's values ease).
+(Round 5) `dev` and `quick` `wait` 2 s after each chapter's `seek` before its `measure`: the seek's own frames (about
+23 ms: `compileLate`, the labels' textures, a whole-card panel upload) and the second after it carry 4 to 6 missed frames
+in every story, and the step's own 1 s settle left 1 to 3 of them in the segment. `dev` also measures each story's start
+of chapter 2 as a person gets it: `seek` `t` 4 s before the chapter (its `CH[1].na`, written into the plan from the
+stories at v236, with a `label` naming it) with `play`, then `measure` 10 s through the chapter change (the first second
+there is the seek's own again). The times are fixed numbers: a story whose narration timing changes needs its `t`
+again (`HOST.cur.peek('CH[1].na')`). crowds has one chapter and no such segment. A headset left on a table has a Web
+Audio clock that stands still, so the shell's audio watchdog renews its context every 5 s there (3 to 6 ms in one
+frame, every narrated story): that is the bench's own, not a fault a worn headset has (assumed), and is left in.
 
 ## 11. Tests (builder ONE)
 

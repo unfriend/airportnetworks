@@ -25,6 +25,10 @@
    "play": true
   },
   {
+   "cmd": "wait",
+   "sec": 2
+  },
+  {
    "cmd": "measure",
    "sec": 10,
    "name": "chapter 2"
