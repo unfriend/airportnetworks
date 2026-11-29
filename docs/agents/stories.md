@@ -1069,7 +1069,8 @@ nine minutes and fifty seconds (`NARRATION_SYNC` provisional until the voice is 
   out), `ppi` (the interactome, in the cell then sorted, our arrangement; the four patterns, hazard flares, a disease
   drawn together, the steps, a sample of the pairs) and `globe` (the airports story's globe turned to Europe: the
   countries, their releases, Italy and endrin, the score columns). Tags say what is ours or a sample ("our arrangement",
-  "drawn together here", "A sample", "7,000 threads drawn", from the data). In the story's dive into the clotting group
+  "drawn together here", "A sample", "5,000 threads drawn", from the data; since v237 at most 5,000 threads in the cell, `MAXT` in
+  `sets/cell.js`, as 7,000 put a Quest 3 over its frame budget). In the story's dive into the clotting group
   the larger and smaller groups are tagged plainly ("A larger group · 266 substances"); explore names them.
 - The app computes nothing scientific: the communities (Louvain: 125 top, 152 middle, 456 fine, renamed as the authors'
   notebook does), their colours and the network's 3D layout are the authors'; the shelves by chemistry, their colours

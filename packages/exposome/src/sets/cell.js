@@ -60,7 +60,9 @@ SETS.cell = function (K) {
   // ------------------------------------------------------------ the substance and its threads
   // each thread a soft curve of SEG segments from the substance to the protein; it grows from aT = its delay (the most
   // studied genes first, in waves) over 0.2 of cell_thr
-  const SEG = 5, MAXT = 7000;   // (at most 7,000 threads drawn, the most studied genes: the label and panel give the whole count)
+  // (at most 5,000 threads drawn, the most studied genes: the label and panel give the whole count. v237: 7,000 put a
+  // Quest 3 just over its frame budget whenever explore's sway turned the cell towards you, by their pixels)
+  const SEG = 5, MAXT = 5000;
   const sp = K.pointsGeo(1);
   sp.attributes.aCol.array.set(K.rgb(LOOK.substance)); sp.attributes.aSize.array[0] = 0.12;
   const spObj = new THREE.Points(sp, K.points(set)); spObj.renderOrder = 12; spObj.frustumCulled = false;

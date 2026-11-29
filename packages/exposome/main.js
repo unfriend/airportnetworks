@@ -1088,11 +1088,10 @@ void main() {
   // (every point's place without the wobble, refilled only when what placeAt reads besides the time changes: in explore
   // the time is the clock, so a cache keyed on it was refilled every frame. A point within the tolerance widened by the
   // wobble's bound is placed exactly and tested as before, so the pick is the same point as with every place exact.)
-  // (v236) While those values still move (explore eases them for about 4 s after it opens or a shape changes) the cache
-  // is refilled at most every PK_MOVE ms, the pick meanwhile from places a moment old, and once more as soon as they have
-  // held still for a frame: refilled every frame, the 9,764 places cost a headset 5 to 9 ms a frame for those seconds
-  const PK = { shelf: NaN, net: NaN, come: NaN, turn: NaN, split: NaN, p: new Float32Array(3 * n), t: NaN, seen: [NaN, NaN, NaN, NaN, NaN], still: false, at: -Infinity };
-  const PK_MOVE = 400;
+  // (v237) The cache is refilled only once those values have held still for a frame; while they move (explore eases
+  // them for about 4 s after it opens or a shape changes) nothing is picked. Refilled every frame, the 9,764 places cost
+  // a headset 5 to 9 ms a frame for those seconds; v236's refill every 400 ms still cost one frame in each 16 to 23 ms
+  const PK = { shelf: NaN, net: NaN, come: NaN, turn: NaN, split: NaN, p: new Float32Array(3 * n), t: NaN, seen: [NaN, NaN, NaN, NaN, NaN], still: false };
   const WOB = 1.3 * Math.sqrt(3) * 0.03, _f = new Float32Array(3);
   const _inv = new THREE.Matrix4(), _ray = new THREE.Ray(), _q = [0, 0, 0];
   function pick(rc) {
@@ -1105,9 +1104,8 @@ void main() {
       PK.t = cur.t; PK.still = v[0] === cur.shelf && v[1] === cur.net && v[2] === cur.come && v[3] === cur.turn && v[4] === cur.split;
       v[0] = cur.shelf; v[1] = cur.net; v[2] = cur.come; v[3] = cur.turn; v[4] = cur.split;
     }
-    if ((PK.shelf !== cur.shelf || PK.net !== cur.net || PK.come !== cur.come || PK.turn !== cur.turn || PK.split !== cur.split) &&
-      (PK.still || !(performance.now() - PK.at < PK_MOVE))) {
-      PK.at = PK.still ? -Infinity : performance.now();
+    if (PK.shelf !== cur.shelf || PK.net !== cur.net || PK.come !== cur.come || PK.turn !== cur.turn || PK.split !== cur.split) {
+      if (!PK.still) return -1;   // (moving and the cache stale: no pick until they hold still)
       PK.shelf = cur.shelf; PK.net = cur.net; PK.come = cur.come; PK.turn = cur.turn; PK.split = cur.split;
       for (let i = 0; i < n; i++) { placeAt(i, _q, true); PK.p[3 * i] = _q[0]; PK.p[3 * i + 1] = _q[1]; PK.p[3 * i + 2] = _q[2]; }
     }
@@ -1595,7 +1593,9 @@ SETS.cell = function (K) {
   // ------------------------------------------------------------ the substance and its threads
   // each thread a soft curve of SEG segments from the substance to the protein; it grows from aT = its delay (the most
   // studied genes first, in waves) over 0.2 of cell_thr
-  const SEG = 5, MAXT = 7000;   // (at most 7,000 threads drawn, the most studied genes: the label and panel give the whole count)
+  // (at most 5,000 threads drawn, the most studied genes: the label and panel give the whole count. v237: 7,000 put a
+  // Quest 3 just over its frame budget whenever explore's sway turned the cell towards you, by their pixels)
+  const SEG = 5, MAXT = 5000;
   const sp = K.pointsGeo(1);
   sp.attributes.aCol.array.set(K.rgb(LOOK.substance)); sp.attributes.aSize.array[0] = 0.12;
   const spObj = new THREE.Points(sp, K.points(set)); spObj.renderOrder = 12; spObj.frustumCulled = false;
