@@ -1128,8 +1128,10 @@ function editStep(editing) {
     FB.material.opacity = 0.35 + 0.65 * Math.abs(Math.cos((performance.now() - STU.flash.at) / FLASH_MS * Math.PI * 4));
   } else if (STU.flash && !editing) STU.flash = null;
   // a selected cube's lists
-  const L = GL.links, pos = L.geometry.attributes.position, col = L.geometry.attributes.color;
-  let n = 0;
+  const L = GL.links, pos = L.geometry.attributes.position, col = L.geometry.attributes.color, PA = pos.array, CA = col.array;
+  let n = 0, lch = false;
+  // (v243: a point written, and the lines sent, only where it changed: they were sent whole every frame)
+  const put = (x, y, z, c) => { const b = n * 3; if (PA[b] !== x || PA[b + 1] !== y || PA[b + 2] !== z || CA[b] !== c[0] || CA[b + 1] !== c[1] || CA[b + 2] !== c[2]) { PA[b] = x; PA[b + 1] = y; PA[b + 2] = z; CA[b] = c[0]; CA[b + 1] = c[1]; CA[b + 2] = c[2]; lch = true; } n++; };
   if (sel && (sel.kind === 'c' || (sel.rec.press && sel.holder))) {
     // (a cube's lists; a selected item's press targets in violet: e6t_press.js)
     const LS = sel.kind === 'c' ? [[sel.rec.show, [0.24, 0.88, 0.56]], [sel.rec.hide, [1, 0.35, 0.29]], [[...new Set((sel.rec.tex || []).map(e => e.on))], [1, 0.76, 0.29]], [[...new Set((sel.rec.plays || []).map(e => e.on))], [0.35, 0.72, 1]]] : [[[...new Set(prEntries(sel.rec.press).map(e => e.on))].filter(i => i !== sel.id), [0.68, 0.45, 1]]];
@@ -1137,11 +1139,13 @@ function editStep(editing) {
       const t = STU.items.get(id);
       if (!t || n >= pos.count - 2) continue;
       itemTopInto(t, _sw, true);
-      pos.setXYZ(n, sel.holder.position.x, sel.holder.position.y, sel.holder.position.z); col.setXYZ(n++, ...c);
-      pos.setXYZ(n, _sw.x, _sw.y, _sw.z); col.setXYZ(n++, ...c);
+      put(sel.holder.position.x, sel.holder.position.y, sel.holder.position.z, c);
+      put(_sw.x, _sw.y, _sw.z, c);
     }
   }
-  L.geometry.setDrawRange(0, n); pos.needsUpdate = col.needsUpdate = true; L.visible = n > 0;
+  if (n !== L.geometry.drawRange.count) { L.geometry.setDrawRange(0, n); lch = true; }
+  if (lch) pos.needsUpdate = col.needsUpdate = true;
+  L.visible = n > 0;
   // ticks over what a cube's list holds while picking for it
   const P = editing && STU.pick ? STU.items.get(STU.pick.id) : null;
   for (const it of STU.items.values()) {
@@ -1220,9 +1224,10 @@ function warmEditStep() {
 function itemTopInto(it, out, mid) {
   if (it.kind === 'o') {
     const t = it.model ? it.proxy : it.greyHit;
-    t.updateWorldMatrix(true, false);
     if (!BOX1.boundingBox) BOX1.computeBoundingBox();
-    _sm.copy(GL.world.matrixWorld).invert().multiply(t.matrixWorld);
+    // (v243: from the local matrices up to the scene's frame, inScene; it made the world matrices from the scene's root up
+    // and inverted the scene's, for every model's tag every editing frame)
+    if (!inScene(t, _sm)) { t.updateWorldMatrix(true, false); _sm.copy(GL.world.matrixWorld).invert().multiply(t.matrixWorld); }
     _sb.copy(BOX1.boundingBox).applyMatrix4(_sm);
     out.set((_sb.min.x + _sb.max.x) / 2, mid ? (_sb.min.y + _sb.max.y) / 2 : Math.max(_sb.min.y, _sb.max.y), (_sb.min.z + _sb.max.z) / 2);
   } else if (it.kind === 'c') out.set(it.holder.position.x, it.holder.position.y + (mid ? 0 : it.holder.scale.y / 2), it.holder.position.z);
@@ -1233,6 +1238,18 @@ function itemTopInto(it, out, mid) {
   else if (it.kind === 'x') { out.copy(it.holder.position); if (!mid) out.y += cutHalfHeight(it); }
   else if (it.kind === 'g') { const b = groupBox(it, new THREE.Box3()); if (b.isEmpty()) out.set(0, -100, 0); else out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y + 0.04, (b.min.z + b.max.z) / 2); }
   else { if (it.holder.matrixAutoUpdate) out.copy(it.holder.position); else out.setFromMatrixPosition(it.holder.matrix); out.y += mid ? 0 : 0.14; }   // (a sound: where it is drawn, its path)
+  return out;
+}
+// (v243) t's matrix in the scene's frame (GL.world's), into out: its own and its parents' up to the scene's frame, each
+// composed first if it moved (wkMoved, e2_scene.js, so the next walk does not compose it again); null when t is not
+// under the scene's frame
+function inScene(t, out) {
+  out.identity();
+  for (let o = t; o !== GL.world; o = o.parent) {
+    if (!o) return null;
+    wkMoved(o);   // (composed if it moved)
+    out.premultiply(o.matrix);
+  }
   return out;
 }
 // a label's point (the engine's hover and selection labels: anchors in the stage's frame, which is the scene's)

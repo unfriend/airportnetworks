@@ -5,7 +5,7 @@ const GL = {};
 // one test of PRF.on then. On, performance.now() around the frame's sections (pT starts a stretch, pA adds it to a
 // section and starts the next), summed over windows of PRF.win ms, and counts (pC); prof() gives the last whole window as
 // ms a frame per section and counts a frame (and in all)
-const PRF = { on: false, win: 2000, t: Object.create(null), c: Object.create(null), n: 0, t0: 0, f0: 0, last: null, k: { walk: 0, comp: 0 } };
+const PRF = { on: false, win: 2000, t: Object.create(null), c: Object.create(null), n: 0, t0: 0, f0: 0, last: null, k: { walk: 0, comp: 0, mul: 0, still: 0 } };
 const pT = () => (PRF.on ? performance.now() : 0);
 function pA(k, t) { if (!PRF.on) return 0; const n = performance.now(); PRF.t[k] = (PRF.t[k] || 0) + n - t; return n; }
 function pC(k, n) { if (PRF.on) PRF.c[k] = (PRF.c[k] || 0) + (n === undefined ? 1 : n); }
@@ -15,11 +15,11 @@ function profSnap() {
   let sum = 0;
   for (const k of Object.keys(PRF.t).sort((a, b) => PRF.t[b] - PRF.t[a])) { if (k !== 'frame (all)') sum += PRF.t[k]; ms[k] = r(PRF.t[k] / n); }
   if (PRF.t['frame (all)'] !== undefined) ms['other (frame minus sections)'] = r((PRF.t['frame (all)'] - sum) / n);
-  const c = Object.assign({}, PRF.c, { 'items: nodes walked': PRF.k.walk, 'items: matrices composed': PRF.k.comp });
+  const c = Object.assign({}, PRF.c, { 'items: nodes walked': PRF.k.walk, 'items: matrices composed': PRF.k.comp, 'items: world matrices made': PRF.k.mul, 'items: still nodes skipped': PRF.k.still });
   for (const k of Object.keys(c).sort()) { per[k] = r(c[k] / n); all[k] = c[k]; }
   return { frames: PRF.n, sec: r((performance.now() - PRF.t0) / 1000), xr: !!(GL.renderer && GL.renderer.xr.isPresenting), edit: typeof editOn === 'function' ? editOn() : null, ms, per, all };
 }
-function profReset() { PRF.t = Object.create(null); PRF.c = Object.create(null); PRF.n = 0; PRF.k.walk = PRF.k.comp = 0; PRF.t0 = performance.now(); }
+function profReset() { PRF.t = Object.create(null); PRF.c = Object.create(null); PRF.n = 0; PRF.k.walk = PRF.k.comp = PRF.k.mul = PRF.k.still = 0; PRF.t0 = performance.now(); }
 // (a frame begins: the window rolled over when it is full)
 function profFrame() { if (!PRF.on) return 0; const t = performance.now(); if (t - PRF.t0 >= PRF.win && PRF.n) { PRF.last = profSnap(); profReset(); } PRF.n++; return t; }
 // on: true starts it (a fresh window, win ms long: 2,000 by default), false stops it; either way the last window comes back
@@ -54,6 +54,9 @@ function buildScene(canvas) {
   GL.stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 1.3, sizeAttenuation: false }));
   scene.add(GL.stars); GL.stars.visible = false;
   // the scene's items (objects, cubes, sounds) and what is drawn for editing, in the scene's frame
+  // (v243) the scene's walk: the rig and the scene's frame only where something moved (walkRig, walkTop); the rest of
+  // the scene's own children (the controllers, the lights, the outlines, the page's arrows) forced as three.js does
+  GL.scene.updateMatrixWorld = walkScene; GL.rig.updateMatrixWorld = walkRig; GL.world.updateMatrixWorld = walkTop;
   GL.items = new THREE.Group(); GL.world.add(GL.items);
   GL.items.updateMatrixWorld = walkItems;   // (v236: what is hidden in it is placed, but not what is under it)
   GL.edit = new THREE.Group(); GL.world.add(GL.edit);
@@ -64,25 +67,76 @@ function buildScene(canvas) {
 }
 // (v235) a matrix walk that passes over what is hidden: the editing looks and the grey boxes, hundreds of nodes all
 // hidden while nobody edits, were walked three times a frame in a headset. One shown again is walked on that frame's
-// next walk (its parents force their children); what reads a hidden one's place asks updateWorldMatrix itself
-function walkShown(f) { if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, f); }
+// next walk; what reads a hidden one's place asks updateWorldMatrix itself. (v243: one hidden while its parent moved is
+// marked, __wHid, and placed with all under it when shown again)
+function walkShown(f) { if (!this.visible) { if (f) this.__wHid = true; return; } walkNode(this, f, true); }
 // (v236) the items' walk: three.js's own, except that a hidden node is placed (its own matrixWorld stays right for what
 // reads it) but nothing under it is walked: some 800 hidden nodes (models' hidden parts, sounds and cubes while nobody
 // edits) were walked twice a headset frame. It is marked, so the first walk that finds it shown places all under it
 // again; a node with a walk of its own (walkShown, a skinned mesh) keeps it. What reads the place of something under a
 // hidden node asks updateWorldMatrix itself (picking passes over hidden holders)
+// (v243, the Quest's profile: the walks were 0.4 to 0.6 ms a frame and much of the render's 1.6 to 2.2) a node's matrix
+// is composed only when its position, turn, size or parent changed since the walk that last composed it, or its matrix was
+// composed from other numbers meanwhile (wkMoved: the ten numbers and the matrix compared, kept on the node as __wk), and its world matrix made only when it or a parent's changed, as three.js
+// does for a node whose matrixWorldNeedsUpdate is set. Unchanged, three.js composed every node's and made every world
+// matrix again at each walk (three a headset frame: xrBegin's, frame()'s and the render's), as its updateMatrix sets
+// matrixWorldNeedsUpdate whether or not anything changed. A node whose matrix is set by hand (matrixAutoUpdate off) says
+// so with matrixWorldNeedsUpdate (updateMatrix does), or is placed the first time it is walked (and again when moved to
+// another parent); one turned back to matrixAutoUpdate is composed again
 const _umw = THREE.Object3D.prototype.updateMatrixWorld;
+function wkMoved(o) {
+  let c = o.__wk;
+  if (!o.matrixAutoUpdate) {
+    if (c) c[0] = NaN;   // (set by hand meanwhile: composed again once it is automatic again)
+    if (o.__wp !== o.parent) { o.__wp = o.parent; o.matrixWorldNeedsUpdate = true; }
+    return false;
+  }
+  // (unchanged: the same ten numbers it was composed from, the same parent, and its matrix still the one composed from
+  // them; something else may have composed it from other numbers meanwhile, updateWorldMatrix among them)
+  const p = o.position, q = o.quaternion, s = o.scale, e = o.matrix.elements;
+  if (c === undefined || c === null) { c = o.__wk = new Float64Array(22); c[0] = NaN; }
+  else if (c[0] === p.x && c[1] === p.y && c[2] === p.z && c[3] === q._x && c[4] === q._y && c[5] === q._z && c[6] === q._w && c[7] === s.x && c[8] === s.y && c[9] === s.z && o.__wp === o.parent &&
+    c[10] === e[0] && c[11] === e[1] && c[12] === e[2] && c[13] === e[4] && c[14] === e[5] && c[15] === e[6] && c[16] === e[8] && c[17] === e[9] && c[18] === e[10] && c[19] === e[12] && c[20] === e[13] && c[21] === e[14]) return false;
+  c[0] = p.x; c[1] = p.y; c[2] = p.z; c[3] = q._x; c[4] = q._y; c[5] = q._z; c[6] = q._w; c[7] = s.x; c[8] = s.y; c[9] = s.z; o.__wp = o.parent;
+  o.updateMatrix();   // (composed here, and marked for its world matrix)
+  c[10] = e[0]; c[11] = e[1]; c[12] = e[2]; c[13] = e[4]; c[14] = e[5]; c[15] = e[6]; c[16] = e[8]; c[17] = e[9]; c[18] = e[10]; c[19] = e[12]; c[20] = e[13]; c[21] = e[14];
+  return true;
+}
 function walkItems(force) { walkNode(this, force, true); }
+function walkTop(force) { walkNode(this, force, true); }   // (the scene's frame, GL.world: hidden or not, all under it walked)
 function walkNode(o, force, top) {
-  if (PRF.on) { PRF.k.walk++; if (o.matrixAutoUpdate) PRF.k.comp++; }
-  if (o.matrixAutoUpdate) o.updateMatrix();
+  if (PRF.on) PRF.k.walk++;
+  if (wkMoved(o)) { if (PRF.on) PRF.k.comp++; } else if (PRF.on) PRF.k.still++;
+  if (o.__wHid && o.visible) { o.__wHid = false; force = true; }   // (shown again after its parent moved while it was hidden)
+  if (o.matrixWorldNeedsUpdate || force) {
+    if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+    o.matrixWorldNeedsUpdate = false; force = true;
+    if (PRF.on) PRF.k.mul++;
+  }
+  if (!o.visible && !top) { if (force) o.__wHid = true; return; }
+  const ch = o.children;
+  for (let i = 0; i < ch.length; i++) { const c = ch[i]; if (c.updateMatrixWorld === _umw) walkNode(c, force, false); else c.updateMatrixWorld(force); }
+}
+// the rig: its own matrix as walkNode makes it; the scene's frame (GL.world) walked only as far as something moved, the
+// rest it holds (the panels, the Stories screen, what the shell hangs on it) forced as three.js walks them
+function walkRig(force) {
+  const o = this;
+  if (PRF.on) PRF.k.walk++;
+  if (wkMoved(o) && PRF.on) PRF.k.comp++;
   if (o.matrixWorldNeedsUpdate || force) {
     if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
     o.matrixWorldNeedsUpdate = false; force = true;
   }
-  if (!o.visible && !top) { o.matrixWorldNeedsUpdate = true; return; }
   const ch = o.children;
-  for (let i = 0; i < ch.length; i++) { const c = ch[i]; if (c.updateMatrixWorld === _umw) walkNode(c, force, false); else c.updateMatrixWorld(force); }
+  for (let i = 0; i < ch.length; i++) { const c = ch[i]; c.updateMatrixWorld(c === GL.world ? force : true); }
+}
+// the scene: its own matrix (never moved) and its children as three.js walks them, but the rig as walkRig decides
+function walkScene(force) {
+  const o = this;
+  wkMoved(o);
+  if (o.matrixWorldNeedsUpdate || force) { o.matrixWorld.copy(o.matrix); o.matrixWorldNeedsUpdate = false; force = true; }
+  const ch = o.children;
+  for (let i = 0; i < ch.length; i++) { const c = ch[i]; c.updateMatrixWorld(c === GL.rig ? force : true); }
 }
 // one set, built as a step of the load (LOAD) and hidden until the story fades it in
 function buildSet(k) {

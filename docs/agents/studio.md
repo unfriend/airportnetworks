@@ -55,33 +55,33 @@
   - 1417: The ghost, Pause and placing what moves (5.4 KB)
   - 1466: A model's timeline (4.0 KB)
   - 1504: As it moves: clip by distance (3.8 KB)
-- 1536: Editing, performance and saving (28.2 KB)
+- 1536: Editing, performance and saving (32.9 KB)
   - 1538: Nothing see-through while editing (3.1 KB)
   - 1568: Performance (4.6 KB)
   - 1610: Editing without the cost (2.7 KB)
-  - 1636: Frame time while editing (v242) (5.7 KB)
-  - 1695: Editing (5.7 KB)
-  - 1749: The panes (5.3 KB)
-  - 1798: Saving (1.1 KB)
-- 1811: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 1813: Example scenes (4.2 KB)
-  - 1851: Placement in a headset (3.0 KB)
-  - 1880: Shared rooms (0.7 KB)
-  - 1890: Trackers (0.5 KB)
-  - 1898: The Bliss XP room (example scene) (3.8 KB)
-  - 1931: The studio tour (example scene) (2.2 KB)
-  - 1954: Game screens (0.9 KB)
-  - 1965: The tracker guide (example scene) (2.9 KB)
-  - 1992: Untested on a headset (2.2 KB)
-- 2014: Live sound (v162) (0.9 KB)
-- 2025: Props on trackers and a character worn with them (6.5 KB)
-  - 2027: The trackers here (0.5 KB)
-  - 2034: Props (0.9 KB)
-  - 2045: A character worn with trackers (3.0 KB)
-  - 2074: Takes (0.6 KB)
-  - 2083: Mirror the visitor (1.5 KB)
-- 2100: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2156: From CLAUDE.md (1.9 KB)
+  - 1636: Frame time while editing (v242) (10.4 KB)
+  - 1738: Editing (5.7 KB)
+  - 1792: The panes (5.3 KB)
+  - 1841: Saving (1.1 KB)
+- 1854: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 1856: Example scenes (4.2 KB)
+  - 1894: Placement in a headset (3.0 KB)
+  - 1923: Shared rooms (0.7 KB)
+  - 1933: Trackers (0.5 KB)
+  - 1941: The Bliss XP room (example scene) (3.8 KB)
+  - 1974: The studio tour (example scene) (2.2 KB)
+  - 1997: Game screens (0.9 KB)
+  - 2008: The tracker guide (example scene) (2.9 KB)
+  - 2035: Untested on a headset (2.2 KB)
+- 2057: Live sound (v162) (0.9 KB)
+- 2068: Props on trackers and a character worn with them (6.5 KB)
+  - 2070: The trackers here (0.5 KB)
+  - 2077: Props (0.9 KB)
+  - 2088: A character worn with trackers (3.0 KB)
+  - 2117: Takes (0.6 KB)
+  - 2126: Mirror the visitor (1.5 KB)
+- 2143: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2199: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1661,13 +1661,13 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   `PRF.on` a section). `prof(true[, ms])` starts it (windows of 2,000 ms), `prof()` gives the last whole window,
   `prof(false)` stops it and gives the same: `ms` (ms a frame per section, largest first), `per` (counts a frame) and
   `all`. Sections: the frame's steps in `frame()` (clock and sound effects, story or explore step, the stage, the forced
-  scene walk, behaviours, trails, the page's and headset's labels, panes, the panels' signature, paint and upload), the
+  scene walk (forced until v242), behaviours, trails, the page's and headset's labels, panes, the panels' signature, paint and upload), the
   items' (`items: ...`: trigger cubes, poses, clips, the looks and fades loop, cut-outs, sounds, groups, screens, the edit
   looks, ghosts, emitters), a headset's (`xr: ...`: head and rig, rays (pick and press), the grip's carry, holds, labels and
   tip, panels), `render: looks batched (fill)` (LOOKS' gathering and sends, timed inside the render) and `render
   (three.js: ...)` (the rest of `renderer.render`: its walk, culling and draw calls, both eyes), and `other`. Counts:
-  draw calls, triangles and line segments (`renderer.info`), nodes walked and matrices composed in `GL.items`
-  (`walkNode`, both walks), whole rig walks, looks gathered (nodes, tags, line objects, instanced meshes and their
+  draw calls, triangles and line segments (`renderer.info`), nodes walked and matrices composed in the scene's frame
+  (`walkNode`, every walk; since v243 also world matrices made and still nodes skipped), whole rig walks, looks gathered (nodes, tags, line objects, instanced meshes and their
   sends), picks and objects tested, record writes, undo steps and snapshots, store and draft writes, label redraws,
   panel whole uploads and patches (and their pixels), page panes rebuilt. Allocations are not counted. The bench's
   `js` is the shell's timing of the story's whole frame callback (`HOST.perf`), render included. A script step that runs
@@ -1691,6 +1691,50 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   the frame's walk unforced, but a few places set `.matrix` without `matrixWorldNeedsUpdate` (the ghost, the mirror's
   pucks), so that is a change of its own. A carry's record write still bumps `STU.rev`, so about ten caches keyed on it
   (`LISTS`, `SW`, `GRP`, `BEH`, `TRG`, `TXS`, `TRK`, `SEQ`, `PRESS`, `SCRL`) rebuild ten times a second while carrying.
+- **The Quest's profile at v242** (`STUDIO.bench.prof`, bliss-xp, fixed view; ms a frame): viewing 8.57 ms, js 3.61
+  (render 1.58, the forced scene walk 0.38, the looks and fades loop 0.20, behaviours 0.19, rays 0.18, trigger cubes 0.18,
+  poses 0.18, clips 0.13, sounds 0.10; 73 calls, 278 matrices composed, 1,052 nodes walked, page panes "rebuilt" 1 a
+  frame); edit idle 10.31 ms, js 5.39 (render 2.15, walk 0.61, looks batched 0.49, the loop 0.43, rays 0.28; 91 calls, 647
+  matrices composed, 1,803 nodes walked, 76 line objects, 137 tags, 3 instanced sends a frame, 202 objects tested a
+  frame); select and move the same shape (736 to 808 composed, 356 to 387 tested). Near view still js 4.2: about 2.5 ms
+  whatever is in view. The GPU at 50 %: all script. The aim: editing at about 3.2 ms of script, viewing 2.5.
+- **What v243 changed** (round two; untested on the Quest until the bench runs again):
+  - The walks (`walkNode`, `wkMoved` in `e2_scene.js`): a node's matrix is composed only when its position, turn, size or
+    parent changed since it was last composed, or its matrix was composed from other numbers meanwhile (`updateWorldMatrix`; the ten
+    numbers and the matrix kept on it, `__wk`), its world matrix made only when it or a
+    parent's changed. three.js composed every node and made every world matrix at each of three walks a headset frame,
+    since `updateMatrix` marks a node whether or not anything changed. The scene (`walkScene`) and the rig (`walkRig`)
+    walk so too, but force what they hold besides the scene's frame (the controllers, lights, outlines, panels, the shell's
+    things) as three.js does; `GL.world` walks itself (`walkTop`; `xrIdle` puts it back, no longer deletes it). The frame's
+    walk is no longer forced (`scene walk (frame)`). The rule: a node whose matrix is set by hand (`matrixAutoUpdate`
+    off) sets `matrixWorldNeedsUpdate` (or calls `updateMatrix`); a new one, or one moved to another parent, is placed the
+    first time it is walked; one hidden while its parent moved is placed with all under it when shown (`__wHid`).
+    Counts: `items: matrices composed`, `items: world matrices made`, `items: still nodes skipped` (now over the scene's
+    frame, not `GL.items` alone).
+  - The pipeline (`poseStep`): a scene with a behaviour draws every object, shape, empty and sound through it, and each
+    holder was marked every frame, so every model's every node's world matrix was made again every frame; now marked only
+    when its drawn pose changed, and `it.mX` worked out only when that or its placed pose did. A ghost is placed again only
+    when it moved.
+  - Tags and outlines: `itemTopInto` takes an object's place in the scene's frame from the local matrices up to it
+    (`inScene`), not by `updateWorldMatrix` from the root and the scene's inverse, for every model's tag every frame. A
+    selected cube's lines (`GL.links`) are sent only when they changed (they were sent whole every frame).
+  - The looks (`LOOKS.fill`): the tags' three buffers are sent only when a tag moved, changed or the order did (`looks: tag
+    sends`), every frame before; an instanced kind sends only the stretch of instances that changed, matrices and colours
+    apart (`looks: instances sent`); a line's and a mesh's kind and a line's points are checked by numbers kept on it, no
+    longer words made for every line and mesh every frame. The speakers' balls are 12 x 8, their cones 12 sides, the
+    rings 64 segments (352, 40 and 192 triangles before): seventeen sounds 9,900 triangles an eye, now 5,400; the corner
+    balls and the unseen balls the pointer finds are the same ball.
+  - Picking (`rayPick`, `PK`): the last answer for each of two rays is given again while the ray stands where it was (within
+    0.2 mm and 0.0001), what can be found is the same list and none of it moved (a weighted sum over their world matrices,
+    `pkSum`); `pick: answers given again`. A pick still tests every object when anything moved.
+  - The page's panes are not even asked for while a headset presents (`paneStep` counts the skip); `page panes rebuilt`
+    counts only real builds.
+- **Left after v243**: the trigger cubes' frame (their sources, switches and room moments are worked out every frame; only
+  the inside tests are cheap), the looks and fades loop's per-item work for items that do nothing, the looks' gathering
+  walk (771 nodes editing) and the tags' sort, unseen hit meshes still in the render's walk (a layer of their own would need
+  every raycaster, the tests' too, to see it), and merging a static model's meshes (tint, cube textures, cut-outs and fades
+  are per material and per mesh). An anchored rig that the headset moves by a little every frame still makes every world
+  matrix under it again (only the composes are saved then).
 
 ### Editing
 

@@ -3055,8 +3055,8 @@ SETS.stage = function (K) {
 const LOOKS = (function () {
   const PAL = ['#46d9ff', '#ffb43b', '#3ee08f', '#ff5ad9', '#9db4ff', '#ff7a59', '#c3e85a', '#c08cff', '#5fe0c8', '#ffe066'];
   const colOf = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PAL[h % PAL.length]; };
-  const box = new THREE.BoxGeometry(1, 1, 1), edges = new THREE.EdgesGeometry(box), ball = new THREE.SphereGeometry(1, 16, 12);
-  const cone = new THREE.ConeGeometry(0.5, 1, 20, 1, true), RING = new THREE.RingGeometry(0.985, 1, 96).rotateX(-Math.PI / 2);
+  const box = new THREE.BoxGeometry(1, 1, 1), edges = new THREE.EdgesGeometry(box), ball = new THREE.SphereGeometry(1, 12, 8);
+  const cone = new THREE.ConeGeometry(0.5, 1, 12, 1, true), RING = new THREE.RingGeometry(0.985, 1, 64).rotateX(-Math.PI / 2);
   const BT = { layer: 31, scene: null, renderer: null, tagMesh: null, atlas: null, lines: new Map(), dash: new Map(), inst: new Map(), stats: { tags: 0, lines: 0, meshes: 0, draws: 0, uploads: 0, grew: 0, sent: 0, walked: 0, instSent: 0 } };
   const _bm = new THREE.Matrix4(), _bv = new THREE.Vector3(), _bc = new THREE.Color(), _bcam = new THREE.Vector3();
   function batched(o, kind) { o.userData.bt = kind; o.layers.set(BT.layer); return o; }
@@ -3156,14 +3156,14 @@ const LOOKS = (function () {
   const PTS = new WeakMap();
   function linePts(o) {
     const m = o.material, g = o.geometry;
-    if (m.isLineDashedMaterial) return dashed(g, m.dashSize, m.gapSize);
+    if (m.isLineDashedMaterial) { const D = o.__btD; if (D && D.g === g && D.d === m.dashSize && D.p === m.gapSize) return D.a; return (o.__btD = { g, d: m.dashSize, p: m.gapSize, a: dashed(g, m.dashSize, m.gapSize) }).a; }
     const P = g.attributes.position, I = g.index, s = g.drawRange.start, e = Math.min(I ? I.count : P.count, s + g.drawRange.count);
-    const k = (o.isLineSegments ? 's' : 'l') + s + ':' + e + ':' + P.count + ':' + (I ? I.version : -1), c = PTS.get(g);
-    if (c && c.k === k) return c.a;
+    const seg = !!o.isLineSegments, iv = I ? I.version : -1, c = PTS.get(g);
+    if (c && c.seg === seg && c.s === s && c.e === e && c.n === P.count && c.iv === iv) return c.a;
     const out = [], at = q => (I ? I.getX(q) : q);
-    if (o.isLineSegments) for (let q = s; q + 1 < e; q += 2) out.push(at(q), at(q + 1));
+    if (seg) for (let q = s; q + 1 < e; q += 2) out.push(at(q), at(q + 1));
     else for (let q = s; q + 1 < e; q++) out.push(at(q), at(q + 1));
-    PTS.set(g, { k, a: out });
+    PTS.set(g, { seg, s, e, n: P.count, iv, a: out });
     return out;
   }
   const TAGS = [], LINES = [], MESHES = [], TORD = [], TD = [];
@@ -3178,6 +3178,16 @@ const LOOKS = (function () {
     for (let i = 0; i < ch.length; i++) gather(ch[i]);
   }
   const tagFar = (a, b) => TD[b] - TD[a];
+  function lineKind(o) {
+    const m = o.material, K = o.__btK;
+    if (K && K.m === m && K.v === m.version && K.r === o.renderOrder && K.t === m.depthTest) return K.k;
+    return (o.__btK = { m, v: m.version, r: o.renderOrder, t: m.depthTest, k: (m.depthTest ? 'd' : 'o') + o.renderOrder }).k;
+  }
+  function meshKind(o) {
+    const m = o.material, g = o.geometry, K = o.__btK;
+    if (K && K.m === m && K.g === g && K.v === m.version && K.r === o.renderOrder && K.s === m.side && K.t === m.depthTest && K.w === m.depthWrite) return K.k;
+    return (o.__btK = { m, g, v: m.version, r: o.renderOrder, s: m.side, t: m.depthTest, w: m.depthWrite, k: g.uuid + '|' + m.side + (m.depthTest ? 'd' : 'o') + (m.depthWrite ? 'w' : 'n') + o.renderOrder }).k;
+  }
   const BY = new Map(), BYK = [];
   function fill(renderer, scene, camera) {
     if (scene !== BT.scene) return;
@@ -3193,22 +3203,27 @@ const LOOKS = (function () {
     TORD.length = 0; TD.length = TAGS.length;
     for (let i = 0; i < TAGS.length; i++) { const sp = TAGS[i]; if (!sp.userData.bt$.at) continue; TD[i] = _bv.setFromMatrixPosition(sp.matrixWorld).distanceToSquared(_bcam); TORD.push(i); }
     TORD.sort(tagFar);
+    let tch = n !== g.instanceCount || M.sent !== true;
     for (let j = 0; j < TORD.length; j++) {
       const sp = TAGS[TORD[j]];
       const e = sp.matrixWorld.elements, p = sp.userData.bt$.at, cw = sp.userData.bt$.cv.width;
-      iP[n * 3] = e[12]; iP[n * 3 + 1] = e[13]; iP[n * 3 + 2] = e[14];
-      iS[n * 2] = Math.hypot(e[0], e[1], e[2]); iS[n * 2 + 1] = Math.hypot(e[4], e[5], e[6]);
-      iU[n * 4] = (p.x + 0.5) / W; iU[n * 4 + 1] = 1 - (p.y + AT.row - 0.5) / H; iU[n * 4 + 2] = (p.x + cw - 0.5) / W; iU[n * 4 + 3] = 1 - (p.y + 0.5) / H;
+      const sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), u0 = (p.x + 0.5) / W, u1 = 1 - (p.y + AT.row - 0.5) / H, u2 = (p.x + cw - 0.5) / W, u3 = 1 - (p.y + 0.5) / H;
+      if (iP[n * 3] !== e[12] || iP[n * 3 + 1] !== e[13] || iP[n * 3 + 2] !== e[14] || iS[n * 2] !== sx || iS[n * 2 + 1] !== sy || iU[n * 4] !== u0 || iU[n * 4 + 1] !== u1 || iU[n * 4 + 2] !== u2 || iU[n * 4 + 3] !== u3) {
+        tch = true;
+        iP[n * 3] = e[12]; iP[n * 3 + 1] = e[13]; iP[n * 3 + 2] = e[14];
+        iS[n * 2] = sx; iS[n * 2 + 1] = sy;
+        iU[n * 4] = u0; iU[n * 4 + 1] = u1; iU[n * 4 + 2] = u2; iU[n * 4 + 3] = u3;
+      }
       n++;
     }
     g.instanceCount = n;
-    for (const k of ['iPos', 'iSize', 'iUV']) { const a = g.attributes[k]; a.updateRange.offset = 0; a.updateRange.count = n * a.itemSize; a.needsUpdate = n > 0; }
+    if (tch && n > 0) { M.sent = true; pC('looks: tag sends'); for (const k of ['iPos', 'iSize', 'iUV']) { const a = g.attributes[k]; a.updateRange.offset = 0; a.updateRange.count = n * a.itemSize; a.needsUpdate = true; } }
     M.mesh.visible = n > 0;
     if (n) BT.stats.draws++;
     atSend();
     const by = BY;
     for (const l of by.values()) l.length = 0;
-    for (const o of LINES) { const k = (o.material.depthTest ? 'd' : 'o') + o.renderOrder; let l = by.get(k); if (!l) by.set(k, l = []); l.push(o); }
+    for (const o of LINES) { const k = lineKind(o); let l = by.get(k); if (!l) by.set(k, l = []); l.push(o); }
     for (const B of BT.lines.values()) { const l = by.get(B.key); if (!l || !l.length) B.mesh.visible = false; }
     for (const [k, list] of by) {
       if (!list.length) continue;
@@ -3267,21 +3282,23 @@ const LOOKS = (function () {
   function instFill() {
     for (const l of MBY.values()) l.length = 0;
     for (const o of MESHES) {
-      const m = o.material, k = o.geometry.uuid + '|' + m.side + (m.depthTest ? 'd' : 'o') + (m.depthWrite ? 'w' : 'n') + o.renderOrder;
+      const k = meshKind(o);
       let l = MBY.get(k); if (!l) MBY.set(k, l = []); l.push(o);
     }
     for (const I of BT.inst.values()) { const l = MBY.get(I.key); if (!l || !l.length) { I.mesh.visible = false; I.mesh.count = 0; } }
     for (const [k, list] of MBY) {
       if (!list.length) continue;
       const I = instMesh(k, list[0], list.length), M = I.mesh, IM = M.instanceMatrix.array, IC = M.instanceColor.array;
-      let ch = M.count !== list.length;
+      let lo = M.count !== list.length ? 0 : Infinity, hi = M.count !== list.length ? list.length : 0, clo = lo, chi = hi;
       for (let i = 0; i < list.length; i++) {
         const e = list[i].matrixWorld.elements, c = list[i].material.color, b = i * 16;
-        for (let q = 0; q < 16; q++) if (IM[b + q] !== e[q]) { IM[b + q] = e[q]; ch = true; }
-        if (IC[i * 3] !== c.r || IC[i * 3 + 1] !== c.g || IC[i * 3 + 2] !== c.b) { IC[i * 3] = c.r; IC[i * 3 + 1] = c.g; IC[i * 3 + 2] = c.b; ch = true; }
+        for (let q = 0; q < 16; q++) if (IM[b + q] !== e[q]) { IM[b + q] = e[q]; if (i < lo) lo = i; if (i + 1 > hi) hi = i + 1; }
+        if (IC[i * 3] !== c.r || IC[i * 3 + 1] !== c.g || IC[i * 3 + 2] !== c.b) { IC[i * 3] = c.r; IC[i * 3 + 1] = c.g; IC[i * 3 + 2] = c.b; if (i < clo) clo = i; if (i + 1 > chi) chi = i + 1; }
       }
       M.count = list.length; M.visible = true; BT.stats.draws++;
-      if (ch) { M.instanceMatrix.needsUpdate = M.instanceColor.needsUpdate = true; BT.stats.instSent++; pC('looks: instanced sends'); }
+      if (hi > lo) { const a = M.instanceMatrix; a.updateRange.offset = lo * 16; a.updateRange.count = (hi - lo) * 16; a.needsUpdate = true; }
+      if (chi > clo) { const a = M.instanceColor; a.updateRange.offset = clo * 3; a.updateRange.count = (chi - clo) * 3; a.needsUpdate = true; }
+      if (hi > lo || chi > clo) { BT.stats.instSent++; pC('looks: instanced sends'); pC('looks: instances sent', Math.max(hi - lo, chi - clo)); }
     }
   }
   function batch(scene, renderer) {
@@ -3564,7 +3581,7 @@ const LOOKS = (function () {
     dispose() { if (BT.atlas) BT.atlas.tex.dispose(); BT.dash.clear(); box.dispose(); edges.dispose(); ball.dispose(); cone.dispose(); RING.dispose(); for (const I of BT.inst.values()) { I.mesh.parent && I.mesh.parent.remove(I.mesh); I.mesh.material.dispose(); } BT.inst.clear(); cutGeo.dash.dispose(); cutGeo.ticks.dispose(); cutGeo.ticksLit.dispose(); axGeo.dispose(); HID_MAT.dispose(); for (const k of ['sphere', 'cylinder', 'plane', 'goggles']) SHAPE_GEO[k].dispose(); for (const g of Object.values(SHAPE_EDGE)) g.dispose(); } };
 })();
 const GL = {};
-const PRF = { on: false, win: 2000, t: Object.create(null), c: Object.create(null), n: 0, t0: 0, f0: 0, last: null, k: { walk: 0, comp: 0 } };
+const PRF = { on: false, win: 2000, t: Object.create(null), c: Object.create(null), n: 0, t0: 0, f0: 0, last: null, k: { walk: 0, comp: 0, mul: 0, still: 0 } };
 const pT = () => (PRF.on ? performance.now() : 0);
 function pA(k, t) { if (!PRF.on) return 0; const n = performance.now(); PRF.t[k] = (PRF.t[k] || 0) + n - t; return n; }
 function pC(k, n) { if (PRF.on) PRF.c[k] = (PRF.c[k] || 0) + (n === undefined ? 1 : n); }
@@ -3574,11 +3591,11 @@ function profSnap() {
   let sum = 0;
   for (const k of Object.keys(PRF.t).sort((a, b) => PRF.t[b] - PRF.t[a])) { if (k !== 'frame (all)') sum += PRF.t[k]; ms[k] = r(PRF.t[k] / n); }
   if (PRF.t['frame (all)'] !== undefined) ms['other (frame minus sections)'] = r((PRF.t['frame (all)'] - sum) / n);
-  const c = Object.assign({}, PRF.c, { 'items: nodes walked': PRF.k.walk, 'items: matrices composed': PRF.k.comp });
+  const c = Object.assign({}, PRF.c, { 'items: nodes walked': PRF.k.walk, 'items: matrices composed': PRF.k.comp, 'items: world matrices made': PRF.k.mul, 'items: still nodes skipped': PRF.k.still });
   for (const k of Object.keys(c).sort()) { per[k] = r(c[k] / n); all[k] = c[k]; }
   return { frames: PRF.n, sec: r((performance.now() - PRF.t0) / 1000), xr: !!(GL.renderer && GL.renderer.xr.isPresenting), edit: typeof editOn === 'function' ? editOn() : null, ms, per, all };
 }
-function profReset() { PRF.t = Object.create(null); PRF.c = Object.create(null); PRF.n = 0; PRF.k.walk = PRF.k.comp = 0; PRF.t0 = performance.now(); }
+function profReset() { PRF.t = Object.create(null); PRF.c = Object.create(null); PRF.n = 0; PRF.k.walk = PRF.k.comp = PRF.k.mul = PRF.k.still = 0; PRF.t0 = performance.now(); }
 function profFrame() { if (!PRF.on) return 0; const t = performance.now(); if (t - PRF.t0 >= PRF.win && PRF.n) { PRF.last = profSnap(); profReset(); } PRF.n++; return t; }
 function prof(on, win) {
   if (on === true) { PRF.win = Math.max(200, +win || 2000); PRF.last = null; profReset(); PRF.on = true; return { on: true, win: PRF.win }; }
@@ -3605,25 +3622,63 @@ function buildScene(canvas) {
   sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
   GL.stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 1.3, sizeAttenuation: false }));
   scene.add(GL.stars); GL.stars.visible = false;
+  GL.scene.updateMatrixWorld = walkScene; GL.rig.updateMatrixWorld = walkRig; GL.world.updateMatrixWorld = walkTop;
   GL.items = new THREE.Group(); GL.world.add(GL.items);
   GL.items.updateMatrixWorld = walkItems;
   GL.edit = new THREE.Group(); GL.world.add(GL.edit);
   GL.edit.add = function (...o) { for (const x of o) x.updateMatrixWorld = walkShown; return THREE.Object3D.prototype.add.apply(this, o); };
   GL.sets = {};
 }
-function walkShown(f) { if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, f); }
+function walkShown(f) { if (!this.visible) { if (f) this.__wHid = true; return; } walkNode(this, f, true); }
 const _umw = THREE.Object3D.prototype.updateMatrixWorld;
+function wkMoved(o) {
+  let c = o.__wk;
+  if (!o.matrixAutoUpdate) {
+    if (c) c[0] = NaN;
+    if (o.__wp !== o.parent) { o.__wp = o.parent; o.matrixWorldNeedsUpdate = true; }
+    return false;
+  }
+  const p = o.position, q = o.quaternion, s = o.scale, e = o.matrix.elements;
+  if (c === undefined || c === null) { c = o.__wk = new Float64Array(22); c[0] = NaN; }
+  else if (c[0] === p.x && c[1] === p.y && c[2] === p.z && c[3] === q._x && c[4] === q._y && c[5] === q._z && c[6] === q._w && c[7] === s.x && c[8] === s.y && c[9] === s.z && o.__wp === o.parent &&
+    c[10] === e[0] && c[11] === e[1] && c[12] === e[2] && c[13] === e[4] && c[14] === e[5] && c[15] === e[6] && c[16] === e[8] && c[17] === e[9] && c[18] === e[10] && c[19] === e[12] && c[20] === e[13] && c[21] === e[14]) return false;
+  c[0] = p.x; c[1] = p.y; c[2] = p.z; c[3] = q._x; c[4] = q._y; c[5] = q._z; c[6] = q._w; c[7] = s.x; c[8] = s.y; c[9] = s.z; o.__wp = o.parent;
+  o.updateMatrix();
+  c[10] = e[0]; c[11] = e[1]; c[12] = e[2]; c[13] = e[4]; c[14] = e[5]; c[15] = e[6]; c[16] = e[8]; c[17] = e[9]; c[18] = e[10]; c[19] = e[12]; c[20] = e[13]; c[21] = e[14];
+  return true;
+}
 function walkItems(force) { walkNode(this, force, true); }
+function walkTop(force) { walkNode(this, force, true); }
 function walkNode(o, force, top) {
-  if (PRF.on) { PRF.k.walk++; if (o.matrixAutoUpdate) PRF.k.comp++; }
-  if (o.matrixAutoUpdate) o.updateMatrix();
+  if (PRF.on) PRF.k.walk++;
+  if (wkMoved(o)) { if (PRF.on) PRF.k.comp++; } else if (PRF.on) PRF.k.still++;
+  if (o.__wHid && o.visible) { o.__wHid = false; force = true; }
+  if (o.matrixWorldNeedsUpdate || force) {
+    if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+    o.matrixWorldNeedsUpdate = false; force = true;
+    if (PRF.on) PRF.k.mul++;
+  }
+  if (!o.visible && !top) { if (force) o.__wHid = true; return; }
+  const ch = o.children;
+  for (let i = 0; i < ch.length; i++) { const c = ch[i]; if (c.updateMatrixWorld === _umw) walkNode(c, force, false); else c.updateMatrixWorld(force); }
+}
+function walkRig(force) {
+  const o = this;
+  if (PRF.on) PRF.k.walk++;
+  if (wkMoved(o) && PRF.on) PRF.k.comp++;
   if (o.matrixWorldNeedsUpdate || force) {
     if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
     o.matrixWorldNeedsUpdate = false; force = true;
   }
-  if (!o.visible && !top) { o.matrixWorldNeedsUpdate = true; return; }
   const ch = o.children;
-  for (let i = 0; i < ch.length; i++) { const c = ch[i]; if (c.updateMatrixWorld === _umw) walkNode(c, force, false); else c.updateMatrixWorld(force); }
+  for (let i = 0; i < ch.length; i++) { const c = ch[i]; c.updateMatrixWorld(c === GL.world ? force : true); }
+}
+function walkScene(force) {
+  const o = this;
+  wkMoved(o);
+  if (o.matrixWorldNeedsUpdate || force) { o.matrixWorld.copy(o.matrix); o.matrixWorldNeedsUpdate = false; force = true; }
+  const ch = o.children;
+  for (let i = 0; i < ch.length; i++) { const c = ch[i]; c.updateMatrixWorld(c === GL.rig ? force : true); }
 }
 function buildSet(k) {
   const s = SETS[k](K);
@@ -8392,19 +8447,22 @@ function editStep(editing) {
     FB.material.color.setHex(STU.flash.tex ? 0xffc24a : STU.flash.play ? 0x5ab8ff : hid ? 0xff5a4b : 0x3ee08f);
     FB.material.opacity = 0.35 + 0.65 * Math.abs(Math.cos((performance.now() - STU.flash.at) / FLASH_MS * Math.PI * 4));
   } else if (STU.flash && !editing) STU.flash = null;
-  const L = GL.links, pos = L.geometry.attributes.position, col = L.geometry.attributes.color;
-  let n = 0;
+  const L = GL.links, pos = L.geometry.attributes.position, col = L.geometry.attributes.color, PA = pos.array, CA = col.array;
+  let n = 0, lch = false;
+  const put = (x, y, z, c) => { const b = n * 3; if (PA[b] !== x || PA[b + 1] !== y || PA[b + 2] !== z || CA[b] !== c[0] || CA[b + 1] !== c[1] || CA[b + 2] !== c[2]) { PA[b] = x; PA[b + 1] = y; PA[b + 2] = z; CA[b] = c[0]; CA[b + 1] = c[1]; CA[b + 2] = c[2]; lch = true; } n++; };
   if (sel && (sel.kind === 'c' || (sel.rec.press && sel.holder))) {
     const LS = sel.kind === 'c' ? [[sel.rec.show, [0.24, 0.88, 0.56]], [sel.rec.hide, [1, 0.35, 0.29]], [[...new Set((sel.rec.tex || []).map(e => e.on))], [1, 0.76, 0.29]], [[...new Set((sel.rec.plays || []).map(e => e.on))], [0.35, 0.72, 1]]] : [[[...new Set(prEntries(sel.rec.press).map(e => e.on))].filter(i => i !== sel.id), [0.68, 0.45, 1]]];
     for (const [list, c] of LS) for (const id of list) {
       const t = STU.items.get(id);
       if (!t || n >= pos.count - 2) continue;
       itemTopInto(t, _sw, true);
-      pos.setXYZ(n, sel.holder.position.x, sel.holder.position.y, sel.holder.position.z); col.setXYZ(n++, ...c);
-      pos.setXYZ(n, _sw.x, _sw.y, _sw.z); col.setXYZ(n++, ...c);
+      put(sel.holder.position.x, sel.holder.position.y, sel.holder.position.z, c);
+      put(_sw.x, _sw.y, _sw.z, c);
     }
   }
-  L.geometry.setDrawRange(0, n); pos.needsUpdate = col.needsUpdate = true; L.visible = n > 0;
+  if (n !== L.geometry.drawRange.count) { L.geometry.setDrawRange(0, n); lch = true; }
+  if (lch) pos.needsUpdate = col.needsUpdate = true;
+  L.visible = n > 0;
   const P = editing && STU.pick ? STU.items.get(STU.pick.id) : null;
   for (const it of STU.items.values()) {
     if (it.kind === 'g' || it.kind === 'q') continue;
@@ -8470,9 +8528,8 @@ function warmEditStep() {
 function itemTopInto(it, out, mid) {
   if (it.kind === 'o') {
     const t = it.model ? it.proxy : it.greyHit;
-    t.updateWorldMatrix(true, false);
     if (!BOX1.boundingBox) BOX1.computeBoundingBox();
-    _sm.copy(GL.world.matrixWorld).invert().multiply(t.matrixWorld);
+    if (!inScene(t, _sm)) { t.updateWorldMatrix(true, false); _sm.copy(GL.world.matrixWorld).invert().multiply(t.matrixWorld); }
     _sb.copy(BOX1.boundingBox).applyMatrix4(_sm);
     out.set((_sb.min.x + _sb.max.x) / 2, mid ? (_sb.min.y + _sb.max.y) / 2 : Math.max(_sb.min.y, _sb.max.y), (_sb.min.z + _sb.max.z) / 2);
   } else if (it.kind === 'c') out.set(it.holder.position.x, it.holder.position.y + (mid ? 0 : it.holder.scale.y / 2), it.holder.position.z);
@@ -8483,6 +8540,15 @@ function itemTopInto(it, out, mid) {
   else if (it.kind === 'x') { out.copy(it.holder.position); if (!mid) out.y += cutHalfHeight(it); }
   else if (it.kind === 'g') { const b = groupBox(it, new THREE.Box3()); if (b.isEmpty()) out.set(0, -100, 0); else out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y + 0.04, (b.min.z + b.max.z) / 2); }
   else { if (it.holder.matrixAutoUpdate) out.copy(it.holder.position); else out.setFromMatrixPosition(it.holder.matrix); out.y += mid ? 0 : 0.14; }
+  return out;
+}
+function inScene(t, out) {
+  out.identity();
+  for (let o = t; o !== GL.world; o = o.parent) {
+    if (!o) return null;
+    wkMoved(o);
+    out.premultiply(o.matrix);
+  }
   return out;
 }
 function itemTop(id) {
@@ -9980,10 +10046,18 @@ function poseRest(it) {
 function poseStep(it, now, clockS) {
   if (!poseLive(it) || (motionRests(it) && !pathHeld(it))) { if (it.mX || !it.holder.matrixAutoUpdate) poseRest(it); return; }
   const H = it.holder;
-  drawnPose(it, now, clockS, H.matrix);
-  H.matrixAutoUpdate = false; H.matrixWorldNeedsUpdate = true;
+  drawnPose(it, now, clockS, _psM);
+  const was = !H.matrixAutoUpdate;
+  if (!was || !_psM.equals(H.matrix)) { H.matrix.copy(_psM); H.matrixWorldNeedsUpdate = true; }
+  H.matrixAutoUpdate = false;
+  const p = H.position, q = H.quaternion, sc = H.scale, k = it.mXk || (it.mXk = new Float64Array(10)), d = H.matrix.elements, m = it.mXm || (it.mXm = new Float64Array(16));
+  let same = !!it.mX && was && k[0] === p.x && k[1] === p.y && k[2] === p.z && k[3] === q._x && k[4] === q._y && k[5] === q._z && k[6] === q._w && k[7] === sc.x && k[8] === sc.y && k[9] === sc.z;
+  for (let i = 0; same && i < 16; i++) if (m[i] !== d[i]) same = false;
+  if (same) return;
+  k[0] = p.x; k[1] = p.y; k[2] = p.z; k[3] = q._x; k[4] = q._y; k[5] = q._z; k[6] = q._w; k[7] = sc.x; k[8] = sc.y; k[9] = sc.z; m.set(d);
   it.mX = (it.mX || new THREE.Matrix4()).compose(H.position, H.quaternion, H.scale).invert().premultiply(H.matrix);
 }
+const _psM = new THREE.Matrix4();
 function poseCut(x, ob) {
   const H = x.holder, X = ob && ob.mX;
   if (!X) { if (!H.matrixAutoUpdate) { H.matrixAutoUpdate = true; H.updateMatrix(); H.matrixWorldNeedsUpdate = true; } return; }
@@ -10958,7 +11032,7 @@ function ghostFar(it) {
 const _ghq = new THREE.Quaternion();
 GHOST.build = 4;
 const clipMoves = it => it.kind === 'o' && !!it.model && ((!!it.action && it.dur > 0 && it.rec.anim !== 'off') || !!it.pupOn || !!(it.tl && it.tl.length));
-const GH_WANT = new Map();
+const GH_WANT = new Map(), _ghM = new THREE.Matrix4();
 function ghostStep(editing, now) {
   const want = GH_WANT, sel = editing ? STU.items.get(STU.sel) : null;
   want.clear();
@@ -10984,9 +11058,9 @@ function ghostStep(editing, now) {
     G.g.visible = vis;
     if (!vis) continue;
     const H = it.holder;
-    if (rec) G.g.matrix.compose(REC.p0, it.kind === 's' ? _ghq.identity() : REC.q0, REC.s0 || H.scale);
-    else G.g.matrix.compose(H.position, H.quaternion, H.scale);
-    G.g.matrixWorldNeedsUpdate = true;
+    if (rec) _ghM.compose(REC.p0, it.kind === 's' ? _ghq.identity() : REC.q0, REC.s0 || H.scale);
+    else _ghM.compose(H.position, H.quaternion, H.scale);
+    if (!_ghM.equals(G.g.matrix)) { G.g.matrix.copy(_ghM); G.g.matrixWorldNeedsUpdate = true; }
     const lit = rec && REC.lit;
     if (G.lit !== lit) { G.lit = lit; G.mat.color.setHex(lit ? GHOST.lit : GHOST.col); G.fmat.color.copy(G.mat.color); G.lmat.color.setHex(lit ? GHOST.lit : GHOST.col).multiplyScalar(lit ? 1 : GHOST.line); }
   }
@@ -18106,9 +18180,9 @@ function blockHTML(b) {
   return '';
 }
 function renderPanes() {
-  pC('page panes rebuilt');
   if (X.sliding) { X.dirty = true; return; }
   if (GL.renderer && GL.renderer.xr.isPresenting) { X.dirty = true; X.skipped = (X.skipped || 0) + 1; return; }
+  pC('page panes rebuilt');
   X.dirty = false; X.drawn = performance.now();
   if (X.tab === 'paint' && !PAINT.on) X.tab = 'scene';
   document.querySelectorAll('#explore .tabs button').forEach(b => { b.setAttribute('aria-selected', b.dataset.tab === X.tab); if (b.dataset.tab === 'paint') b.style.display = PAINT.on ? '' : 'none'; });
@@ -18133,7 +18207,7 @@ function paneStep(now) {
   const s = PSIG.s = paneSig();
   PSIG.on = true;
   if (s !== paneLast) { paneLast = s; X.dirty = true; }
-  if (X.dirty && now - X.drawn > 150) renderPanes();
+  if (X.dirty && now - X.drawn > 150) { if (GL.renderer && GL.renderer.xr.isPresenting) X.skipped = (X.skipped || 0) + 1; else renderPanes(); }
 }
 const triOf = it => (it.kind === 'o' ? triWords(trisNow(it)) + (it.shown ? '' : hidWord(it)) : it.kind === 'p' ? triWords(it.look.tris()) + (it.shown ? '' : hidWord(it)) : '');
 function updateExtraLabels() {
@@ -18163,9 +18237,28 @@ function pickables() {
   for (const h of ghostHits()) L.push(h);
   return L;
 }
+const PK = [{ o: new THREE.Vector3(NaN, 0, 0), d: new THREE.Vector3(), L: [], h: 0, k: '', r: null, t: 0 }, { o: new THREE.Vector3(NaN, 0, 0), d: new THREE.Vector3(), L: [], h: 0, k: '', r: null, t: 0 }];
+let pkT = 0;
+function pkSum(L) {
+  let h = 0;
+  for (let i = 0; i < L.length; i++) { const e = L[i].matrixWorld.elements; h = h * 1.000123 + e[0] + 1.7 * e[1] + 2.3 * e[4] + 2.9 * e[5] + 3.1 * e[8] + 3.7 * e[10] + 4.1 * e[12] + 4.3 * e[13] + 4.7 * e[14]; }
+  return h;
+}
+const pkSame = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+const pkCopy = r => (r ? Object.assign({}, r, { point: r.point.clone(), ray: r.ray ? Object.assign(r.ray.clone(), { ghost: r.ray.ghost }) : r.ray }) : r);
 function rayPick(ray, o) {
   pC('picks (rays cast)');
-  const PL = pickables(); pC('pick: objects tested', PL.length);
+  const PL = pickables();
+  const R = ray.ray, k = (STU.follow || STU.cutTo || STU.gpick || STU.txp || STU.plp || STU.keyPick ? 'o' : '') + (o && o.inside ? 'i' : ''), h = pkSum(PL);
+  let E = null;
+  for (const P of PK) if (P.k === k && P.h === h && P.o.distanceToSquared(R.origin) < 4e-8 && P.d.distanceToSquared(R.direction) < 1e-8 && pkSame(P.L, PL)) { E = P; break; }
+  if (E) { E.t = ++pkT; pC('pick: answers given again'); return pkCopy(E.r); }
+  const r = rayPickNow(ray, o, PL), W = PK[0].t <= PK[1].t ? PK[0] : PK[1];
+  W.o.copy(R.origin); W.d.copy(R.direction); W.L.length = 0; for (let i = 0; i < PL.length; i++) W.L.push(PL[i]); W.h = h; W.k = k; W.r = pkCopy(r); W.t = ++pkT;
+  return r;
+}
+function rayPickNow(ray, o, PL) {
+  pC('pick: objects tested', PL.length);
   const hs = ray.intersectObjects(PL, false), itOf = h => STU.items.get(h.object.userData.id), kind = h => { const it = itOf(h); return it ? it.kind : ''; };
   const objOnly = !!(STU.follow || STU.cutTo || STU.gpick || STU.txp || STU.plp || STU.keyPick), xs = objOnly ? [] : hs.filter(h => kind(h) === 'x'), own = h => xs.some(x => itOf(x).rec.on === h.object.userData.id);
   const c = hs.find(h => h.object.userData.corner !== undefined) || hs.find(h => { const k = kind(h); return !!k && k !== 'c' && !(k === 'x' && objOnly) && !(k === 'o' && own(h)); }) || hs[0];
@@ -21510,7 +21603,7 @@ function xrIdle(xr, dt) {
   XR.awayT = kind ? (XR.awayT || 0) + dt : 0;
   const idle = XR.awayT > 1;
   if (idle !== (GL.world.updateMatrixWorld === _xrNoWalk)) {
-    if (idle) { GL.world.updateMatrixWorld = _xrNoWalk; if (XR.onIdle) XR.onIdle(); } else { delete GL.world.updateMatrixWorld; if (XR.onWake) XR.onWake(); }
+    if (idle) { GL.world.updateMatrixWorld = _xrNoWalk; if (XR.onIdle) XR.onIdle(); } else { GL.world.updateMatrixWorld = walkTop; if (XR.onWake) XR.onWake(); }
   }
   if (!idle) return false;
   if (cards) { if (XR.landRev !== HOST.listRev) xrLandingCards(); XR.landN = 0; const now = performance.now(); for (const P of XR.panels) panelTick(P, now); for (const P of XR.land) { P.want = true; P.mesh.visible = !P.cap || P.nd > 0; } }
@@ -23285,8 +23378,8 @@ function frame(now, xrFrame) {
   q = pA('story or explore step, camera, light', q);
   updateSets(S, tSet, dt);
   q = pA('sets (the stage)', q);
-  GL.world.updateMatrixWorld(true);
-  q = pA('scene walk (frame, forced)', q);
+  GL.world.updateMatrixWorld(false);
+  q = pA('scene walk (frame)', q);
   behaveStep(dt, performance.now());
   q = pA('behaviours', q);
   itemsStep(dt, performance.now());

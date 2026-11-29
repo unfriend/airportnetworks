@@ -126,7 +126,7 @@ GHOST.build = 4;
 // its rest pose, the whole time its clip plays, selected or not (selected, its holder never leaves its placed pose, so
 // ghostFar alone would hide it)
 const clipMoves = it => it.kind === 'o' && !!it.model && ((!!it.action && it.dur > 0 && it.rec.anim !== 'off') || !!it.pupOn || !!(it.tl && it.tl.length));   // (worn with trackers too: e6l_puppet.js; a clip a cube plays on it, e6n_plays.js)
-const GH_WANT = new Map();   // (ghostStep's, cleared each frame: no new Map a frame)
+const GH_WANT = new Map(), _ghM = new THREE.Matrix4();   // (ghostStep's, cleared each frame: no new Map a frame)
 function ghostStep(editing, now) {
   const want = GH_WANT, sel = editing ? STU.items.get(STU.sel) : null;
   want.clear();
@@ -155,9 +155,9 @@ function ghostStep(editing, now) {
     G.g.visible = vis;
     if (!vis) continue;
     const H = it.holder;
-    if (rec) G.g.matrix.compose(REC.p0, it.kind === 's' ? _ghq.identity() : REC.q0, REC.s0 || H.scale);
-    else G.g.matrix.compose(H.position, H.quaternion, H.scale);
-    G.g.matrixWorldNeedsUpdate = true;
+    if (rec) _ghM.compose(REC.p0, it.kind === 's' ? _ghq.identity() : REC.q0, REC.s0 || H.scale);
+    else _ghM.compose(H.position, H.quaternion, H.scale);
+    if (!_ghM.equals(G.g.matrix)) { G.g.matrix.copy(_ghM); G.g.matrixWorldNeedsUpdate = true; }   // (v243: its parts placed again only when it moved)
     const lit = rec && REC.lit;
     if (G.lit !== lit) { G.lit = lit; G.mat.color.setHex(lit ? GHOST.lit : GHOST.col); G.fmat.color.copy(G.mat.color); G.lmat.color.setHex(lit ? GHOST.lit : GHOST.col).multiplyScalar(lit ? 1 : GHOST.line); }
   }

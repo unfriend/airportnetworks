@@ -22,8 +22,8 @@
 - 1058: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
 - 1128: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
 - 1182: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1233: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (11.2 KB)
-- 1354: From CLAUDE.md (6.4 KB)
+- 1233: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (11.7 KB)
+- 1359: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1323,6 +1323,11 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
 - three.js r128 draws each eye separately, and every draw costs script time. Join neighbours into one draw: the crowds'
   front-to-back rows join a row's whole cells into one draw (a million balls outside: 736 to 88 draws an eye; 100k close
   64 to 16). Check `HOST.xr.frameTimes()` `calls` (the bench shows it) after adding a set.
+- Every separate range of a multi-draw costs GPU time on the Quest whatever it holds (crowds, 29 November 2026: a million
+  balls in a 9 x 9 x 9 grid was 729 ranges an eye, 97 % GPU with 40k points drawn; 6 x 6 x 6, 78 %; proved by splitting the
+  same points into four times the ranges: 98 %). Count ranges as you count draws.
+- Settle a guess about a cause with switches flipped on the headset (crowds' `window.__crowdsDev`, run through the bench),
+  not with headless counts: headless Chromium draws in software and has no headset GPU to load.
 
 **Garbage and load**
 - An allocation a frame comes back as a garbage collection of 5 to 6 missed frames about every 40 s (heap 258 to 128 MB,

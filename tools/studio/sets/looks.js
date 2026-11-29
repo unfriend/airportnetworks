@@ -19,8 +19,10 @@
 const LOOKS = (function () {
   const PAL = ['#46d9ff', '#ffb43b', '#3ee08f', '#ff5ad9', '#9db4ff', '#ff7a59', '#c3e85a', '#c08cff', '#5fe0c8', '#ffe066'];
   const colOf = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PAL[h % PAL.length]; };
-  const box = new THREE.BoxGeometry(1, 1, 1), edges = new THREE.EdgesGeometry(box), ball = new THREE.SphereGeometry(1, 16, 12);
-  const cone = new THREE.ConeGeometry(0.5, 1, 20, 1, true), RING = new THREE.RingGeometry(0.985, 1, 96).rotateX(-Math.PI / 2);
+  // (v243: the speakers' balls 12 x 8, their cones 12 sides and the rings 64: 168, 24 and 128 triangles, they were 352, 40
+  // and 192; the corner balls and the unseen balls the pointer finds are the same ball)
+  const box = new THREE.BoxGeometry(1, 1, 1), edges = new THREE.EdgesGeometry(box), ball = new THREE.SphereGeometry(1, 12, 8);
+  const cone = new THREE.ConeGeometry(0.5, 1, 12, 1, true), RING = new THREE.RingGeometry(0.985, 1, 64).rotateX(-Math.PI / 2);
   // ---- drawn together (v136; the owner, of editing: "The edit mode still has worse framerates than not editing, why?").
   // Every look below is its own objects, as the engine and the tests know them (where they are, shown or not, their
   // colours), but the tags and the lines are not drawn one by one: each marked (userData.bt) and put on a layer no camera
@@ -146,16 +148,17 @@ const LOOKS = (function () {
   // a line's points (pairs of them) in its geometry's frame: a dashed one's dashes, else its points' numbers (kept for
   // each geometry while its points and range stay)
   const PTS = new WeakMap();
+  // (v243: what it was worked out from kept as numbers, not a key of words made for every line every frame)
   function linePts(o) {
     const m = o.material, g = o.geometry;
-    if (m.isLineDashedMaterial) return dashed(g, m.dashSize, m.gapSize);
+    if (m.isLineDashedMaterial) { const D = o.__btD; if (D && D.g === g && D.d === m.dashSize && D.p === m.gapSize) return D.a; return (o.__btD = { g, d: m.dashSize, p: m.gapSize, a: dashed(g, m.dashSize, m.gapSize) }).a; }
     const P = g.attributes.position, I = g.index, s = g.drawRange.start, e = Math.min(I ? I.count : P.count, s + g.drawRange.count);
-    const k = (o.isLineSegments ? 's' : 'l') + s + ':' + e + ':' + P.count + ':' + (I ? I.version : -1), c = PTS.get(g);
-    if (c && c.k === k) return c.a;
+    const seg = !!o.isLineSegments, iv = I ? I.version : -1, c = PTS.get(g);
+    if (c && c.seg === seg && c.s === s && c.e === e && c.n === P.count && c.iv === iv) return c.a;
     const out = [], at = q => (I ? I.getX(q) : q);
-    if (o.isLineSegments) for (let q = s; q + 1 < e; q += 2) out.push(at(q), at(q + 1));
+    if (seg) for (let q = s; q + 1 < e; q += 2) out.push(at(q), at(q + 1));
     else for (let q = s; q + 1 < e; q++) out.push(at(q), at(q + 1));
-    PTS.set(g, { k, a: out });
+    PTS.set(g, { seg, s, e, n: P.count, iv, a: out });
     return out;
   }
   // (v242) what is shown is gathered by a walk of its own, as traverseVisible did, but passing over a subtree marked
@@ -173,6 +176,18 @@ const LOOKS = (function () {
     for (let i = 0; i < ch.length; i++) gather(ch[i]);
   }
   const tagFar = (a, b) => TD[b] - TD[a];
+  // (v243) a line's kind and a mesh's, as words, made again only when its material (or its version), geometry or order
+  // changed: they were made for every line and mesh every frame
+  function lineKind(o) {
+    const m = o.material, K = o.__btK;
+    if (K && K.m === m && K.v === m.version && K.r === o.renderOrder && K.t === m.depthTest) return K.k;
+    return (o.__btK = { m, v: m.version, r: o.renderOrder, t: m.depthTest, k: (m.depthTest ? 'd' : 'o') + o.renderOrder }).k;
+  }
+  function meshKind(o) {
+    const m = o.material, g = o.geometry, K = o.__btK;
+    if (K && K.m === m && K.g === g && K.v === m.version && K.r === o.renderOrder && K.s === m.side && K.t === m.depthTest && K.w === m.depthWrite) return K.k;
+    return (o.__btK = { m, g, v: m.version, r: o.renderOrder, s: m.side, t: m.depthTest, w: m.depthWrite, k: g.uuid + '|' + m.side + (m.depthTest ? 'd' : 'o') + (m.depthWrite ? 'w' : 'n') + o.renderOrder }).k;
+  }
   const BY = new Map(), BYK = [];
   function fill(renderer, scene, camera) {
     if (scene !== BT.scene) return;
@@ -189,23 +204,29 @@ const LOOKS = (function () {
     TORD.length = 0; TD.length = TAGS.length;
     for (let i = 0; i < TAGS.length; i++) { const sp = TAGS[i]; if (!sp.userData.bt$.at) continue; TD[i] = _bv.setFromMatrixPosition(sp.matrixWorld).distanceToSquared(_bcam); TORD.push(i); }
     TORD.sort(tagFar);
+    // (v243: written where they differ, and sent only then: the three were sent every frame, still or not)
+    let tch = n !== g.instanceCount || M.sent !== true;
     for (let j = 0; j < TORD.length; j++) {
       const sp = TAGS[TORD[j]];
       const e = sp.matrixWorld.elements, p = sp.userData.bt$.at, cw = sp.userData.bt$.cv.width;
-      iP[n * 3] = e[12]; iP[n * 3 + 1] = e[13]; iP[n * 3 + 2] = e[14];
-      iS[n * 2] = Math.hypot(e[0], e[1], e[2]); iS[n * 2 + 1] = Math.hypot(e[4], e[5], e[6]);
-      iU[n * 4] = (p.x + 0.5) / W; iU[n * 4 + 1] = 1 - (p.y + AT.row - 0.5) / H; iU[n * 4 + 2] = (p.x + cw - 0.5) / W; iU[n * 4 + 3] = 1 - (p.y + 0.5) / H;
+      const sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), u0 = (p.x + 0.5) / W, u1 = 1 - (p.y + AT.row - 0.5) / H, u2 = (p.x + cw - 0.5) / W, u3 = 1 - (p.y + 0.5) / H;
+      if (iP[n * 3] !== e[12] || iP[n * 3 + 1] !== e[13] || iP[n * 3 + 2] !== e[14] || iS[n * 2] !== sx || iS[n * 2 + 1] !== sy || iU[n * 4] !== u0 || iU[n * 4 + 1] !== u1 || iU[n * 4 + 2] !== u2 || iU[n * 4 + 3] !== u3) {
+        tch = true;
+        iP[n * 3] = e[12]; iP[n * 3 + 1] = e[13]; iP[n * 3 + 2] = e[14];
+        iS[n * 2] = sx; iS[n * 2 + 1] = sy;
+        iU[n * 4] = u0; iU[n * 4 + 1] = u1; iU[n * 4 + 2] = u2; iU[n * 4 + 3] = u3;
+      }
       n++;
     }
     g.instanceCount = n;
-    for (const k of ['iPos', 'iSize', 'iUV']) { const a = g.attributes[k]; a.updateRange.offset = 0; a.updateRange.count = n * a.itemSize; a.needsUpdate = n > 0; }
+    if (tch && n > 0) { M.sent = true; pC('looks: tag sends'); for (const k of ['iPos', 'iSize', 'iUV']) { const a = g.attributes[k]; a.updateRange.offset = 0; a.updateRange.count = n * a.itemSize; a.needsUpdate = true; } }
     M.mesh.visible = n > 0;
     if (n) BT.stats.draws++;
     atSend();
     // the lines: by kind, each line's points in the world, in its colour (times its points' own, where it has them)
     const by = BY;
     for (const l of by.values()) l.length = 0;
-    for (const o of LINES) { const k = (o.material.depthTest ? 'd' : 'o') + o.renderOrder; let l = by.get(k); if (!l) by.set(k, l = []); l.push(o); }
+    for (const o of LINES) { const k = lineKind(o); let l = by.get(k); if (!l) by.set(k, l = []); l.push(o); }
     for (const B of BT.lines.values()) { const l = by.get(B.key); if (!l || !l.length) B.mesh.visible = false; }
     for (const [k, list] of by) {
       if (!list.length) continue;
@@ -271,21 +292,25 @@ const LOOKS = (function () {
   function instFill() {
     for (const l of MBY.values()) l.length = 0;
     for (const o of MESHES) {
-      const m = o.material, k = o.geometry.uuid + '|' + m.side + (m.depthTest ? 'd' : 'o') + (m.depthWrite ? 'w' : 'n') + o.renderOrder;
+      const k = meshKind(o);
       let l = MBY.get(k); if (!l) MBY.set(k, l = []); l.push(o);
     }
     for (const I of BT.inst.values()) { const l = MBY.get(I.key); if (!l || !l.length) { I.mesh.visible = false; I.mesh.count = 0; } }
     for (const [k, list] of MBY) {
       if (!list.length) continue;
       const I = instMesh(k, list[0], list.length), M = I.mesh, IM = M.instanceMatrix.array, IC = M.instanceColor.array;
-      let ch = M.count !== list.length;
+      // (v243: only the stretch from the first instance that changed to the last is sent, matrices and colours apart: a
+      // speaker following a dancer sent all seventeen of its kind every frame)
+      let lo = M.count !== list.length ? 0 : Infinity, hi = M.count !== list.length ? list.length : 0, clo = lo, chi = hi;
       for (let i = 0; i < list.length; i++) {
         const e = list[i].matrixWorld.elements, c = list[i].material.color, b = i * 16;
-        for (let q = 0; q < 16; q++) if (IM[b + q] !== e[q]) { IM[b + q] = e[q]; ch = true; }
-        if (IC[i * 3] !== c.r || IC[i * 3 + 1] !== c.g || IC[i * 3 + 2] !== c.b) { IC[i * 3] = c.r; IC[i * 3 + 1] = c.g; IC[i * 3 + 2] = c.b; ch = true; }
+        for (let q = 0; q < 16; q++) if (IM[b + q] !== e[q]) { IM[b + q] = e[q]; if (i < lo) lo = i; if (i + 1 > hi) hi = i + 1; }
+        if (IC[i * 3] !== c.r || IC[i * 3 + 1] !== c.g || IC[i * 3 + 2] !== c.b) { IC[i * 3] = c.r; IC[i * 3 + 1] = c.g; IC[i * 3 + 2] = c.b; if (i < clo) clo = i; if (i + 1 > chi) chi = i + 1; }
       }
       M.count = list.length; M.visible = true; BT.stats.draws++;
-      if (ch) { M.instanceMatrix.needsUpdate = M.instanceColor.needsUpdate = true; BT.stats.instSent++; pC('looks: instanced sends'); }
+      if (hi > lo) { const a = M.instanceMatrix; a.updateRange.offset = lo * 16; a.updateRange.count = (hi - lo) * 16; a.needsUpdate = true; }
+      if (chi > clo) { const a = M.instanceColor; a.updateRange.offset = clo * 3; a.updateRange.count = (chi - clo) * 3; a.needsUpdate = true; }
+      if (hi > lo || chi > clo) { BT.stats.instSent++; pC('looks: instanced sends'); pC('looks: instances sent', Math.max(hi - lo, chi - clo)); }
     }
   }
   // the engine's: where they are drawn together (the scene the studio draws), and to draw a line of its own that way

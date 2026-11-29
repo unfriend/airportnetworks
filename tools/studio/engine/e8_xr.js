@@ -114,7 +114,7 @@ function xrIdle(xr, dt) {
   XR.awayT = kind ? (XR.awayT || 0) + dt : 0;
   const idle = XR.awayT > 1;
   if (idle !== (GL.world.updateMatrixWorld === _xrNoWalk)) {
-    if (idle) { GL.world.updateMatrixWorld = _xrNoWalk; if (XR.onIdle) XR.onIdle(); } else { delete GL.world.updateMatrixWorld; if (XR.onWake) XR.onWake(); }
+    if (idle) { GL.world.updateMatrixWorld = _xrNoWalk; if (XR.onIdle) XR.onIdle(); } else { GL.world.updateMatrixWorld = walkTop; if (XR.onWake) XR.onWake(); }   // (v243: the scene's frame's own walk again, e2_scene.js)
   }
   if (!idle) return false;
   // behind the Stories screen only its cards go on (they hover and draw: the part of xrUpdate that is theirs); away, nothing

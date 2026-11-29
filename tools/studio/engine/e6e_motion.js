@@ -157,10 +157,21 @@ function poseRest(it) {
 function poseStep(it, now, clockS) {
   if (!poseLive(it) || (motionRests(it) && !pathHeld(it))) { if (it.mX || !it.holder.matrixAutoUpdate) poseRest(it); return; }
   const H = it.holder;
-  drawnPose(it, now, clockS, H.matrix);
-  H.matrixAutoUpdate = false; H.matrixWorldNeedsUpdate = true;
+  // (v243: its matrix, its world matrix and all under it made again only when its drawn pose changed. A scene with a
+  // behaviour draws every object, shape, empty and sound through the pipeline, still or not, and each was marked, so the
+  // walks made every model's every node's world matrix again every frame; and it.mX only when that or its placed pose did)
+  drawnPose(it, now, clockS, _psM);
+  const was = !H.matrixAutoUpdate;
+  if (!was || !_psM.equals(H.matrix)) { H.matrix.copy(_psM); H.matrixWorldNeedsUpdate = true; }
+  H.matrixAutoUpdate = false;
+  const p = H.position, q = H.quaternion, sc = H.scale, k = it.mXk || (it.mXk = new Float64Array(10)), d = H.matrix.elements, m = it.mXm || (it.mXm = new Float64Array(16));
+  let same = !!it.mX && was && k[0] === p.x && k[1] === p.y && k[2] === p.z && k[3] === q._x && k[4] === q._y && k[5] === q._z && k[6] === q._w && k[7] === sc.x && k[8] === sc.y && k[9] === sc.z;
+  for (let i = 0; same && i < 16; i++) if (m[i] !== d[i]) same = false;
+  if (same) return;
+  k[0] = p.x; k[1] = p.y; k[2] = p.z; k[3] = q._x; k[4] = q._y; k[5] = q._z; k[6] = q._w; k[7] = sc.x; k[8] = sc.y; k[9] = sc.z; m.set(d);
   it.mX = (it.mX || new THREE.Matrix4()).compose(H.position, H.quaternion, H.scale).invert().premultiply(H.matrix);
 }
+const _psM = new THREE.Matrix4();
 // a cut-out takes its object's change on its own placed pose (cutPlace, once that is this frame's)
 function poseCut(x, ob) {
   const H = x.holder, X = ob && ob.mX;

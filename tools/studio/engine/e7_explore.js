@@ -1047,11 +1047,11 @@ function blockHTML(b) {
   return '';
 }
 function renderPanes() {
-  pC('page panes rebuilt');
   if (X.sliding) { X.dirty = true; return; }   // (a slider held: drawn again once let go)
   // (a headset presenting: nobody sees the page's panes, the headset's panels are drawn from the same blocks; they are
   // drawn once the session ends. v136: every change in a session built the page's HTML again)
   if (GL.renderer && GL.renderer.xr.isPresenting) { X.dirty = true; X.skipped = (X.skipped || 0) + 1; return; }
+  pC('page panes rebuilt');   // (v243: counted where it is built; the Quest's profile counted the headset's refusals, one a frame)
   X.dirty = false; X.drawn = performance.now();
   if (X.tab === 'paint' && !PAINT.on) X.tab = 'scene';   // (the Paint pane is for paint mode)
   document.querySelectorAll('#explore .tabs button').forEach(b => { b.setAttribute('aria-selected', b.dataset.tab === X.tab); if (b.dataset.tab === 'paint') b.style.display = PAINT.on ? '' : 'none'; });
@@ -1076,7 +1076,9 @@ function paneStep(now) {
   const s = PSIG.s = paneSig();
   PSIG.on = true;
   if (s !== paneLast) { paneLast = s; X.dirty = true; }
-  if (X.dirty && now - X.drawn > 150) renderPanes();
+  // (v243: not asked at all while a headset presents: it would refuse, and the pane stayed dirty, so it was asked every
+  // frame; drawn once the session ends)
+  if (X.dirty && now - X.drawn > 150) { if (GL.renderer && GL.renderer.xr.isPresenting) X.skipped = (X.skipped || 0) + 1; else renderPanes(); }
 }
 // the two labels: the name of what you point at, and of what is selected (a model's and a shape's with its triangles,
 // v131: "object · 397k ▲ · selected"; "· hidden" while a cube hides it from you)
@@ -1123,9 +1125,31 @@ function pickables() {
 // scene's matrices as they are (v136: it made the whole scene's again on every call, twice a frame in a headset while
 // editing, just after xrBegin had): a headset's picks come after xrBegin made them current (xrPoint), a page's from its
 // events through pagePick
+// (v243) the last answer for each of two rays (a headset's two hands) is given again while the ray stands where it was
+// (its start within 0.2 mm, its direction within 0.0001), what can be found is the same list and every one of them stands
+// where it stood (a sum over their world matrices, pkSum): the Quest's profile had 200 to 390 objects tested a frame
+const PK = [{ o: new THREE.Vector3(NaN, 0, 0), d: new THREE.Vector3(), L: [], h: 0, k: '', r: null, t: 0 }, { o: new THREE.Vector3(NaN, 0, 0), d: new THREE.Vector3(), L: [], h: 0, k: '', r: null, t: 0 }];
+let pkT = 0;
+function pkSum(L) {
+  let h = 0;
+  for (let i = 0; i < L.length; i++) { const e = L[i].matrixWorld.elements; h = h * 1.000123 + e[0] + 1.7 * e[1] + 2.3 * e[4] + 2.9 * e[5] + 3.1 * e[8] + 3.7 * e[10] + 4.1 * e[12] + 4.3 * e[13] + 4.7 * e[14]; }
+  return h;
+}
+const pkSame = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+const pkCopy = r => (r ? Object.assign({}, r, { point: r.point.clone(), ray: r.ray ? Object.assign(r.ray.clone(), { ghost: r.ray.ghost }) : r.ray }) : r);
 function rayPick(ray, o) {
   pC('picks (rays cast)');
-  const PL = pickables(); pC('pick: objects tested', PL.length);
+  const PL = pickables();
+  const R = ray.ray, k = (STU.follow || STU.cutTo || STU.gpick || STU.txp || STU.plp || STU.keyPick ? 'o' : '') + (o && o.inside ? 'i' : ''), h = pkSum(PL);
+  let E = null;
+  for (const P of PK) if (P.k === k && P.h === h && P.o.distanceToSquared(R.origin) < 4e-8 && P.d.distanceToSquared(R.direction) < 1e-8 && pkSame(P.L, PL)) { E = P; break; }
+  if (E) { E.t = ++pkT; pC('pick: answers given again'); return pkCopy(E.r); }
+  const r = rayPickNow(ray, o, PL), W = PK[0].t <= PK[1].t ? PK[0] : PK[1];
+  W.o.copy(R.origin); W.d.copy(R.direction); W.L.length = 0; for (let i = 0; i < PL.length; i++) W.L.push(PL[i]); W.h = h; W.k = k; W.r = pkCopy(r); W.t = ++pkT;
+  return r;
+}
+function rayPickNow(ray, o, PL) {
+  pC('pick: objects tested', PL.length);
   const hs = ray.intersectObjects(PL, false), itOf = h => STU.items.get(h.object.userData.id), kind = h => { const it = itOf(h); return it ? it.kind : ''; };
   const objOnly = !!(STU.follow || STU.cutTo || STU.gpick || STU.txp || STU.plp || STU.keyPick), xs = objOnly ? [] : hs.filter(h => kind(h) === 'x'), own = h => xs.some(x => itOf(x).rec.on === h.object.userData.id);
   const c = hs.find(h => h.object.userData.corner !== undefined) || hs.find(h => { const k = kind(h); return !!k && k !== 'c' && !(k === 'x' && objOnly) && !(k === 'o' && own(h)); }) || hs[0];

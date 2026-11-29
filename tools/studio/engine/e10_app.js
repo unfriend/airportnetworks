@@ -217,8 +217,10 @@ function frame(now, xrFrame) {
   q = pA('story or explore step, camera, light', q);
   updateSets(S, tSet, dt);
   q = pA('sets (the stage)', q);
-  GL.world.updateMatrixWorld(true);
-  q = pA('scene walk (frame, forced)', q);
+  // (v243: not forced: only what moved since the last walk is placed again, walkNode, e2_scene.js; a node set by hand says so
+  // with matrixWorldNeedsUpdate. The Quest's profile had this walk, forced, at 0.4 to 0.6 ms a frame)
+  GL.world.updateMatrixWorld(false);
+  q = pA('scene walk (frame)', q);
   behaveStep(dt, performance.now());   // (behaviours: who each reacts to, what this device drives; e6g_behave.js)
   q = pA('behaviours', q);
   itemsStep(dt, performance.now());   // (its own sections: items: ...)
