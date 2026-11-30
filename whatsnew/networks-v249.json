@@ -1,0 +1,18 @@
+{
+  "version": "networks-v249",
+  "date": "2026-11-30",
+  "new": [
+    "AR asks for less after it closes by itself within 10 seconds, as VR already did, for headsets such as a Pico 4: first without depth, the room scan and the shared space, then step by step down to nothing.",
+    "Sound check says what AR asks for once it asks for less.",
+    "The exposome, muscle and topology stories hold 120 Hz in their slow chapters on a Quest 3: fewer, brighter threads, and the topology tower's faint glass discs fade at large radii."
+  ],
+  "test": [
+    "On a Pico 4, start AR in any story; if it closes, start it again: each try asks for less, and Sound check names what AR asks for.",
+    "On a Quest 3, AR should start just as before, with occlusion and the shared space.",
+    "Play the exposome, muscle and topology stories on a Quest 3 and watch the frame rate in their slow chapters."
+  ],
+  "untested": [
+    "On a Pico: nobody has tried it there.",
+    "How the three stories' sparser threads look in a headset."
+  ]
+}

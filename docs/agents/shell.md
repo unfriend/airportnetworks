@@ -9,43 +9,43 @@
 - 279: Loading, and taking over a headset session (2.0 KB)
 - 301: The start screen and the address (4.8 KB)
 - 349: Repeat and the slideshow (3.6 KB)
-- 387: Placement in the headset (3.2 KB)
-- 419: Labels, cards, free moving and subtitles (3.9 KB)
-- 456: The frame rate and the refresh rate (4.6 KB)
-- 498: Automatic quality (4.0 KB)
-- 536: Sharp text: the modes (4.0 KB)
-- 576: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 630: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 656: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 711: Moving with the sticks (5.3 KB)
-- 761: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 808: My body, and what labels, cards, free moving and subtitles do in each mode (6.3 KB)
-- 894: Focus mode (3.4 KB)
-- 926: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 985: Panels per story (1.4 KB)
-- 1006: Developer mode (`HOST.dev`) (4.5 KB)
-- 1049: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1130: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1175: The two sound switches and the narration switch (4.4 KB)
-- 1228: What plays when, and the background (2.3 KB)
-- 1261: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1294: Sounds inside the stories (phase 2) (4.5 KB)
-- 1336: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.0 KB)
-- 1384: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 1447: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 1478: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
-  - 1510: Run logs (*Record a run*) (3.5 KB)
-  - 1545: Reading notes in a headset (v148) (2.4 KB)
-- 1571: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 1701: The headset bench (`HOST.bench`, `bench.js`, v232) (19.2 KB)
-- 1875: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 1919: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 1984: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2028: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2115: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2181: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.9 KB)
-- 2284: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2376: From CLAUDE.md (6.1 KB)
+- 387: Placement in the headset (4.4 KB)
+- 430: Labels, cards, free moving and subtitles (3.9 KB)
+- 467: The frame rate and the refresh rate (4.6 KB)
+- 509: Automatic quality (4.0 KB)
+- 547: Sharp text: the modes (4.0 KB)
+- 587: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 641: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 667: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 722: Moving with the sticks (5.3 KB)
+- 772: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 819: My body, and what labels, cards, free moving and subtitles do in each mode (6.3 KB)
+- 905: Focus mode (3.4 KB)
+- 937: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 996: Panels per story (1.4 KB)
+- 1017: Developer mode (`HOST.dev`) (4.5 KB)
+- 1060: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1141: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1186: The two sound switches and the narration switch (4.4 KB)
+- 1239: What plays when, and the background (2.3 KB)
+- 1272: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1305: Sounds inside the stories (phase 2) (4.5 KB)
+- 1347: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.0 KB)
+- 1395: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 1458: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 1489: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
+  - 1521: Run logs (*Record a run*) (3.5 KB)
+  - 1556: Reading notes in a headset (v148) (2.4 KB)
+- 1582: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 1712: The headset bench (`HOST.bench`, `bench.js`, v232) (19.4 KB)
+- 1888: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 1932: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 1997: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2041: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2128: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2194: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.9 KB)
+- 2297: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2389: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -415,6 +415,17 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
     view, ending it at once, still does. Sharp text's `'layers'` is the first thing dropped (below, "Sharp text"). Every
     session's request is logged (`xr session`: `mode`, `asked`, `got` (its `enabledFeatures`), `dropped`; v202), so a
     note says why a session had no layers.
+  - AR has its own ladder (v249; a Pico 4's AR started, then closed), counted by the same rules in the same `xrSteps`
+    record (`ar`, `arOpen`, `arNote`; VR's step never moves it, nor it VR's): a headset's AR session that closes by itself
+    within 10 s, or goes with its page, makes the next AR ask without `depth-sensing`, `plane-detection`,
+    `mesh-detection`, `shared` and `'layers'` (keeping `local-floor`, `hand-tracking`, `anchors`), then for `local-floor`
+    and `hand-tracking`, then `local-floor`, then nothing. A phone's AR and camera mode (requests with extras, shared.js)
+    never step it. Everything dropped reads what the session was granted: occlusion and the robot gang's room scan
+    (`enabledFeatures`), the shared space (asks `'shared'` only when granted), anchors (a refusal is caught), Sharp text.
+    Sound check adds what AR asks for and why once it is less than at first. Sharp text set again by hand (`layersAgain()`)
+    puts AR back at the start too, so a single early close (a Quest 3's Meta button, a page gone without a pagehide) does
+    not keep occlusion and the shared space away for good; a refused request clears what was asked, so the next session
+    set by another path is never counted as a headset's AR.
 
 ## Labels, cards, free moving and subtitles
 
@@ -1722,6 +1733,8 @@ how the shell does it.
   [--need page] [--limit s]` (exit 2 when the relay has no scripts). A script that blocks the page's thread hangs the
   page: only awaits are bounded. One that outlives its step (timed out) keeps no hold: the step ends its rays and its
   recorder segment (`raysEnd(RY)`, `segOwn`), and its `api` (a view of the job, `J.tok`) throws `the step ended`.
+  The whole-story run (`bench.mjs whole`, `tools/bench/whole-step.js`, SPEC 20) is such a script: `api.app()` and
+  `api.measure(5)` in turn from t 0 until explore mode opens; nothing of the shell's changed for it.
 - **On and off.** Developer mode only: the Debug tab's *Bench mode: on/off* (under *Performance run*), the Experiments
   set's card *Headset bench* (developer mode), or `#dev=on&bench=on` (`benchxr=ar|vr`, `benchplan=<name>|none`). Kept for
   twelve hours (`benchOn`), so a reload keeps it. Off: the same row and card, the bar's *Switch off* (`#benchOff`),

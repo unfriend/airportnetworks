@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 247, id: 'e71d788c296cbfb1', format: 'networks-63' },
+  shell: { n: 249, id: '688eb71964f0fabd', format: 'networks-63' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -1605,13 +1605,19 @@ HOST.audio = (function () {
 // 'layers' (v175) is the first thing dropped: two VR sessions in a row that were granted it and closed by themselves
 // make the next ones ask without it (noLayers, v202: one was enough until then, and it held for AR too, so a single
 // reload in VR's first 10 s took sharp text from every later session, VR and AR: the owner's note of 25 November
-// 2026), before the list gets shorter; VR only (AR always asks); Sharp text set again on the Settings tab tries it again.
+// 2026), before the list gets shorter; VR's layers only (AR's own ladder below drops them with its first step); Sharp text
+// set again on the Settings tab tries them again.
+// AR has its own ladder (v249; a Pico 4's AR started, then closed): a headset's AR session (not a phone's or camera
+// mode's, which ask with extras) that closes by itself within 10 s, by the same rules, makes the next AR ask for less:
+// no depth, room scan, shared space or layers, then local-floor and hand-tracking, then local-floor, then nothing (X.ar).
+// Sharp text set again by hand also puts AR back at the start (layersAgain), so one early close on a Quest 3 (its Meta
+// button, a page gone without a pagehide) does not keep occlusion and the shared space from it for good.
 HOST.xr = (function () {
-  const AR = ['local-floor', 'hand-tracking', 'anchors', 'plane-detection', 'mesh-detection', 'shared'];
+  const AR = [['local-floor', 'hand-tracking', 'anchors', 'plane-detection', 'mesh-detection', 'shared'], ['local-floor', 'hand-tracking', 'anchors'], ['local-floor', 'hand-tracking'], ['local-floor'], []];
   const VR = [['local-floor', 'hand-tracking', 'anchors'], ['local-floor', 'hand-tracking'], ['local-floor'], []];
   const KEY = 'xrSteps', ua = navigator.userAgent, SOON = 10000;
-  const fresh = () => ({ ua, vr: 0, open: 0, note: '', lay: 0, noLayers: 0, layFail: 0, lv: 2 });
-  let X = fresh(), asked = '', cur = null, last = null, reqErr = null;
+  const fresh = () => ({ ua, vr: 0, open: 0, note: '', lay: 0, noLayers: 0, layFail: 0, lv: 2, ar: 0, arOpen: 0, arNote: '' });
+  let X = fresh(), asked = '', plain = false, cur = null, last = null, reqErr = null;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(X)); } catch (e) { /* private window */ } };
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -1631,18 +1637,34 @@ HOST.xr = (function () {
     }
     if (X.vr < VR.length - 1) X.vr++; X.note = why; X.open = 0; save(); console.warn('VR asks for less next time:', why, VR[X.vr]);
   };
+  const arDown = why => { if (X.ar < AR.length - 1) X.ar++; X.arNote = why; X.arOpen = 0; save(); console.warn('AR asks for less next time:', why, AR[X.ar]); };
   // what a session of this mode asks for: the ladder's (VR) or AR's list, and 'layers' while Sharp text wants them
-  const wanted = mode => { const vr = mode === 'immersive-vr', f = (vr ? VR[X.vr] : AR).slice(); if (!(vr && X.noLayers) && HOST.xr.sharpAsk && HOST.xr.sharpAsk()) f.push('layers'); return f; };
+  const wanted = mode => { const vr = mode === 'immersive-vr', f = (vr ? VR[X.vr] : AR[X.ar]).slice(); if (!(vr ? X.noLayers : X.ar) && HOST.xr.sharpAsk && HOST.xr.sharpAsk()) f.push('layers'); return f; };
   // a VR session still young when its page last went without a pagehide: the tab went down with it
   if (X.open) down('the last VR session went down with its page');
-  addEventListener('pagehide', () => { if (X.open) { X.open = 0; save(); } });
+  if (X.arOpen) arDown('the last AR session went down with its page');
+  addEventListener('pagehide', () => { if (X.open || X.arOpen) { X.open = 0; X.arOpen = 0; save(); } });
   function watch(s) {
     if (!s || s === cur) return;   // a story taking over a running session sets it again
     cur = s;
     try { layerWatch(s); } catch (e) { console.warn('The refresh rate and resolution were not asked for:', e); }   // (v136: the frame rate asked for, the resolution set before three.js makes the layer)
-    const mode = asked; asked = '';
-    if (mode !== 'immersive-vr') return;
+    const mode = asked, ar = mode === 'immersive-ar' && plain; asked = ''; plain = false;
+    if (mode !== 'immersive-vr' && !ar) return;
     const t0 = performance.now();
+    if (ar) {   // (a headset's AR: its own ladder, AR's step only)
+      X.arOpen = 1; save();
+      const okA = setTimeout(() => { if (X.arOpen) { X.arOpen = 0; save(); } }, SOON);
+      let mineA = false;
+      const endA = s.end;
+      if (typeof endA === 'function') s.end = function () { if (performance.now() - t0 > 1500) mineA = true; return endA.apply(s, arguments); };
+      s.addEventListener('end', () => {
+        clearTimeout(okA);
+        const t = performance.now() - t0;
+        if (X.arOpen && t < SOON && !mineA) arDown('AR closed by itself after ' + (t / 1000).toFixed(1) + ' s');
+        else if (X.arOpen) { X.arOpen = 0; save(); }
+      });
+      return;
+    }
     let lay = false;
     try { lay = Array.from(s.enabledFeatures || []).includes('layers'); } catch (e) { /* none */ }
     X.open = 1; X.lay = lay ? 1 : 0; save();   // (the layers this VR session was granted: the ladder drops them first)
@@ -2045,19 +2067,19 @@ HOST.xr = (function () {
     last = null;
     let s;
     // (v232: a refusal kept, so the headset bench's Enter AR can say why: bench.js, HOST.xr.reqErr)
-    try { s = await ask(mode, extra); } catch (e) { reqErr = { at: Date.now(), mode, msg: String(e && e.message || e).slice(0, 200) }; throw e; }
+    try { s = await ask(mode, extra); } catch (e) { asked = ''; plain = false; reqErr = { at: Date.now(), mode, msg: String(e && e.message || e).slice(0, 200) }; throw e; }   // (a refusal leaves no mode for the next session to be counted as)
     // (v202: what the session was asked for and what it got, in every note's log: why a session has no layers)
-    try { log('xr session', { mode, asked: last || [], got: Array.from(s.enabledFeatures || []), dropped: mode === 'immersive-vr' && X.noLayers ? X.note : '' }); } catch (e) { /* only told */ }
+    try { log('xr session', { mode, asked: last || [], got: Array.from(s.enabledFeatures || []), dropped: mode === 'immersive-vr' ? (X.noLayers ? X.note : '') : X.ar ? X.arNote : '' }); } catch (e) { /* only told */ }
     if (HOST.xr.sharpPrep) try { await HOST.xr.sharpPrep(s); } catch (e) { console.warn('Sharp text was not prepared:', e); }
     return s;
   }
   async function ask(mode, extra) {
     const base = wanted(mode);
     let feats = base.concat((extra && extra.features) || []), more = (extra && extra.init) || {};
-    asked = mode;
+    asked = mode; plain = !extra;   // (a headset's own request: only these step AR's ladder)
     if (mode !== 'immersive-ar') return send(mode, { optionalFeatures: feats });
     const drop = !!(extra && extra.drop), own = e => !!e && /^(NotAllowedError|SecurityError)$/.test(e.name);
-    let usage = DEPTH.usage.slice(), formats = DEPTH.formats.slice();
+    let usage = X.ar ? [] : DEPTH.usage.slice(), formats = DEPTH.formats.slice();   // (no depth once AR's ladder has stepped down)
     for (let k = 0; k < 8 && usage.length && formats.length; k++) {
       const init = Object.assign({ optionalFeatures: feats.concat('depth-sensing'), depthSensing: { usagePreference: usage, dataFormatPreference: formats, matchDepthView: true } }, more);
       try { return await send(mode, init); } catch (e) {
@@ -2076,7 +2098,7 @@ HOST.xr = (function () {
         usage = u; formats = f;
       }
     }
-    asked = mode;
+    asked = mode; plain = !extra;
     return send(mode, Object.assign({ optionalFeatures: feats }, more || {}));
   }
   const send = (mode, init) => { last = (init.optionalFeatures || []).slice(); return navigator.xr.requestSession(mode, init); };
@@ -2084,10 +2106,11 @@ HOST.xr = (function () {
     features(mode) { asked = mode; return wanted(mode); },
     request, watch,
     reqErr: () => reqErr,
-    line: () => 'VR asks for: ' + (wanted('immersive-vr').join(', ') || 'nothing extra') + (X.vr || X.noLayers ? ' (less than at first: ' + X.note + ')' : ''),
+    line: () => 'VR asks for: ' + (wanted('immersive-vr').join(', ') || 'nothing extra') + (X.vr || X.noLayers ? ' (less than at first: ' + X.note + ')' : '') +
+      (X.ar ? '. AR asks for: ' + (wanted('immersive-ar').join(', ') || 'nothing extra') + ' (less than at first: ' + X.arNote + ')' : ''),
     // Sharp text's layers dropped after a VR session that closed by itself (the why), and tried again (setSharp)
     layersDropped: () => (X.noLayers ? X.note : ''),
-    layersAgain() { if (X.noLayers || X.layFail) { X.noLayers = 0; X.layFail = 0; save(); } },
+    layersAgain() { if (X.noLayers || X.layFail || X.ar) { X.noLayers = 0; X.layFail = 0; X.ar = 0; X.arNote = ''; save(); } },   // (AR's ladder back at the start too)
     labels: () => look().labels,
     setLabels(m) { if (LABELS.includes(m)) setLook({ labels: m }); },
     cards: () => look().cards,

@@ -15391,6 +15391,24 @@ if (runs('sharp text')) {
     await start();
     const k = await fp.evaluate(async () => { const t0 = performance.now(); while (performance.now() - t0 < 1800) { window.__fp.step(1); await new Promise(r => setTimeout(r, 10)); } await HOST.session.end(); await window.__fp.runUntil(() => !HOST.session, 2000).catch(() => 0); const x = JSON.parse(localStorage.getItem('xrSteps') || '{}'); return [x.vr, x.noLayers, x.open, x.layFail, HOST.xr.features('immersive-vr').includes('layers')].join(); });
     if (k !== '0,0,0,0,true') bad.push('a session ended on purpose (vr, noLayers, open, layers asked): ' + k);
+    // AR's own ladder (v249): an AR session that went down with its page steps AR down (no depth, room scan, shared space
+    // or layers), VR's list untouched; further steps down to nothing
+    const arLook = () => fp.evaluate(() => ({ ar: HOST.xr.features('immersive-ar').join(), vr: HOST.xr.features('immersive-vr').join(), line: HOST.xr.line(), x: JSON.parse(localStorage.getItem('xrSteps') || '{}') }));
+    await seed({ open: 0, lay: 0, arOpen: 1 });
+    await open('airports');
+    d = await arLook();
+    if (d.ar !== 'local-floor,hand-tracking,anchors' || d.vr !== 'local-floor,hand-tracking,anchors,layers' || d.x.ar !== 1 || d.x.arOpen || d.x.vr || !/AR asks for: local-floor, hand-tracking, anchors \(less than at first: the last AR session went down with its page\)/.test(d.line)) bad.push('AR stepped down: ' + JSON.stringify(d));
+    await seed({ open: 0, lay: 0, ar: 3, arOpen: 1 });
+    await open('airports');
+    d = await arLook();
+    if (d.ar !== '' || d.x.ar !== 4 || !/AR asks for: nothing extra/.test(d.line)) bad.push('AR down to nothing: ' + JSON.stringify(d));
+    // Sharp text set again by hand puts AR back at the start (one early close is not for good)
+    d = await fp.evaluate(() => { HOST.xr.layersAgain(); const x = JSON.parse(localStorage.getItem('xrSteps') || '{}'); return { ar: HOST.xr.features('immersive-ar').join(), x: x.ar, note: x.arNote }; });
+    if (d.ar !== 'local-floor,hand-tracking,anchors,plane-detection,mesh-detection,shared,layers' || d.x || d.note) bad.push('AR back at the start: ' + JSON.stringify(d));
+    await seed({ open: 0, lay: 0 });
+    await open('airports');
+    d = await arLook();
+    if (d.ar !== 'local-floor,hand-tracking,anchors,plane-detection,mesh-detection,shared,layers' || /AR asks/.test(d.line)) bad.push('AR as at first: ' + JSON.stringify(d));
     await fp.evaluate(() => localStorage.removeItem('xrSteps'));
     if (bad.length) errors.push(...bad.map(b => 'sharp text: ' + b));
   });
