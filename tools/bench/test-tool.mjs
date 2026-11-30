@@ -3,7 +3,7 @@
 // (--bench --bench-overlay, a password, notes in a scratch folder, serving this checkout) on a free port and runs
 // tools/bench/bench.mjs against it: overlay put from a scratch copy (only the changed file sent), status, clear, refused
 // through a main-site address and when the copy's shell differs, --dry; a job without --hs refused while two bench pages
-// are listed (and an adb job while two helpers listen); ab --read (the verdict's order), budget --read --against --write
+// are listed (and an adb job while two helpers listen); send --trace (the trace job for the page job's measure step); ab --read (the verdict's order), budget --read --against --write
 // (a chapter list NOT COMPARABLE for the run's row), budget --stale, replay --read, checks (control characters stripped)
 // and show of a trace, a phone's rows and a recording, on records this test writes. Exits 1 on a failure.
 // The scratch folder is made under the system's temporary folder (TMPDIR) and removed at the end.
@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { fingerprint } from './cmd/lib.mjs';
+import { fingerprint, sleep } from './cmd/lib.mjs';
 import { lineId } from './cmd/checks.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(HERE, '..', '..'), TOOL = path.join(HERE, 'bench.mjs');
@@ -125,6 +125,22 @@ try {
     ok(tool(['send', 'report', '--phone', '--no-wait']).code === 1, '--phone on a page job: a usage error');
   });
   // ---- records the test writes, read back as the tool reads a job's record
+  await step('send --trace: the trace job posted for the page job\'s measure step, to the helper beside the page that took it', async () => {
+    await fetch(BASE + '/api/bench/next?role=adb&hs=pagea001&kind=quest&wait=0', { headers: H });
+    const p = spawn(process.execPath, [TOOL, 'send', 'measure', 'sec=5', '--hs', 'pagea001', '--need', 'page', '--trace'], { env: { ...process.env, NOTES_RELAY: BASE, NOTES_TOKEN: PASS } });
+    let out = '', err = '';
+    p.stdout.on('data', d => { out += d; }); p.stderr.on('data', d => { err += d; });
+    const done = new Promise(r => p.on('exit', r));
+    let J = null, Tj = null;
+    for (let i = 0; i < 20 && !J; i++) { const n = await fetch(BASE + '/api/bench/next?hs=pagea001&xr=&wait=1', { headers: H }); if (n.status === 200) J = (await n.json()).job; }
+    ok(J && J.steps[0].cmd === 'measure', 'the page takes the measure job');
+    for (let i = 0; i < 20 && J && !Tj; i++) { const n = await fetch(BASE + '/api/bench/next?role=adb&hs=pagea001&kind=quest&wait=1', { headers: H }); if (n.status === 200) Tj = (await n.json()).job; }
+    ok(Tj && Tj.to === 'adb' && Tj.hs === 'pagea001' && Tj.steps[0].cmd === 'trace' && Tj.steps[0].job === J.id && Tj.steps[0].step === 0 && Tj.steps[0].sec === 5, 'the helper beside it is handed the trace of step 0, 5 s (' + JSON.stringify(Tj && Tj.steps) + ')');
+    if (J) await api(`/api/bench/jobs/${J.id}/result`, { hs: 'pagea001', ok: true, steps: [{ i: 0, cmd: 'measure', ok: true, out: { n: 600, mean: 8.3, p95: 9, miss: 0 } }] });
+    if (Tj) await api(`/api/bench/jobs/${Tj.id}/result`, { hs: 'pagea001', ok: true, steps: [{ i: 0, cmd: 'trace', ok: true, out: { sec: 5, events: 1000, lost: 0, threads: [{ proc: 'Renderer', name: 'CrRendererMain', busyMs: 2000, pct: 40, top: [] }], frame: { raf: 300, rafMs: 5, rafP95: 7, gcMs: 20, gpuPct: 18 } } }] });
+    const code = await Promise.race([done, sleep(20000).then(() => 'timeout')]);
+    ok(code === 0 && out.includes('# Bench job ' + (J && J.id)) && out.includes('# Bench job ' + (Tj && Tj.id)) && /script 40 % of the main thread/.test(out) && /Trace job \S+ queued \(step 1 of job/.test(err), 'the tool shows both jobs, exit 0 (' + code + ' ' + err.slice(0, 300) + ')');
+  });
   await step('ab --read: the table and the verdict in its order (missed, GPU, script)', async () => {
     const t0 = 1796100000000, order = 'ABBAABBA', segs = [], rows = [];
     for (let k = 0; k < 8; k++) {
