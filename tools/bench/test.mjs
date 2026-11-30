@@ -15,7 +15,6 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { fingerprint } from './cmd/lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const arg = n => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : ''; };
@@ -191,23 +190,8 @@ function wholeChecks() {
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--host-resolver-rules=MAP stories.lbi-netmed.com 127.0.0.1',
-    // (the replay round's note: Chromium's fake microphone; index.html fulfilled by this test, below, counts as public, so
-    // its own server's files would be refused as more private without the last)
-    '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessRespectPreflightResults'] });
+    '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });   // (the replay round's note: Chromium's fake microphone)
 const errors = [];
-// (until the integrator runs tools/release.mjs, index.html's MODS_FP names the last release's bench.js, perfrun.js and
-// notes.js, and the shell refuses this checkout's: the page is handed their fingerprints, a no-op once released)
-const MODFP = Object.fromEntries([['notes', 'notes.js'], ['perfRun', 'perfrun.js'], ['bench', 'bench.js']].map(([k, f]) => [k, fingerprint(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^\uFEFF/, ''))]));
-// (a pattern, not a function: a function would hold every request of the page while this process waits on the tool)
-const modRoute = ctx => ctx.route('**/index.html', async r => {
-  try {
-    const u = new URL(r.request().url()); u.hostname = '127.0.0.1';   // (the main site's host is this machine only inside the browser)
-    const res = await r.fetch({ url: u.href });
-    let b = await res.text();
-    for (const [k, v] of Object.entries(MODFP)) b = b.replace(new RegExp('("' + k + '":")[0-9a-f]{16}(")'), '$1' + v + '$2');
-    await r.fulfill({ response: res, body: b });
-  } catch (e) { /* the page went meanwhile */ }
-});
 async function page(url, o = {}) {
   const ctx = await browser.newContext({ viewport: o.viewport || { width: 1280, height: 800 }, serviceWorkers: 'block' });
   await ctx.addInitScript(([origin, pass]) => {
@@ -217,7 +201,6 @@ async function page(url, o = {}) {
       localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass }));
     } catch (e) { /* storage blocked */ }
   }, [new URL(url).origin, PASS]);
-  await modRoute(ctx);
   if (o.mic) await ctx.grantPermissions(['microphone'], { origin: new URL(url).origin }).catch(() => {});
   // (the wake round: navigator.wakeLock stubbed, window.__wake.mode 'ok' grants it, anything else refuses)
   if (o.wake) await ctx.addInitScript(() => { const W = window.__wake = { mode: 'ok', n: 0, lock: null }; Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { W.n++; if (W.mode !== 'ok') throw new Error('stubbed refusal'); const l = { released: false, release: async () => { l.released = true; }, addEventListener() {} }; W.lock = l; return l; } } }); });
@@ -552,10 +535,16 @@ async function budgetRound() {
   const o2 = j.result && j.result.steps[0].out;
   ok(o2 && o2.chapters.length === 2 && !o2.run && !o2.explore, 'a chapter list: those rows, no run row, no explore (' + JSON.stringify(o2 ? { n: o2.chapters.length, run: o2.run, explore: !!o2.explore } : r.err.trim().slice(-200)) + ')');
   await P.ctx.close();
+  await budgetPage();
+}
+async function budgetPage() {
+  let r, j;
   const Q = await page(`${BASE}/index.html#airports&dev=on&bench=on&benchplan=none`, { tag: 'budget-page', viewport: { width: 640, height: 400 }, xr: false });
   await waitPhase(Q.p, 'enter');
   const qhs = (await state(Q.p)).hs;
   await Q.p.waitForFunction(() => HOST.curKey === 'airports' && HOST.cur && HOST.loading.built(), null, { timeout: 90000 });
+  // (the page asks again once the story's load lets it: a software GPU under load may hold its page a minute)
+  await untilOk(() => { const m = new RegExp('\\| ' + qhs + ' \\| (\\d+) s \\|').exec(bench(['status']).out); return m && +m[1] < 30; }, 120000, 3000);
   r = bench(['send', 'budget', 'chapters=[0]', 'explore=false', 'sec=1', 'settle=0', '--hs', qhs, '--need', 'page', '--json']);
   j = r.code === 0 ? jobOf(r) : {};
   const o3 = j.result && j.result.steps[0].out;
@@ -1106,8 +1095,7 @@ try {
   {
     const fake = { v: 1, label: 'split test', need: 'xr', steps: [{ cmd: 'open', story: 'airports' }, ...Array(12).fill({ cmd: 'pic' }), { cmd: 'open', story: 'cdk5' }, ...Array(12).fill({ cmd: 'pic' })] };
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' });
-    await modRoute(ctx);
-    await ctx.addInitScript(([origin, pass]) => { try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off'); localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999'); localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass })); if (!localStorage.getItem('benchSig')) localStorage.setItem('benchSig', JSON.stringify({ shell: 'old', pk: 'x' })); } catch (e) { /* blocked */ } }, [BASE, PASS]);
+      await ctx.addInitScript(([origin, pass]) => { try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off'); localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999'); localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass })); if (!localStorage.getItem('benchSig')) localStorage.setItem('benchSig', JSON.stringify({ shell: 'old', pk: 'x' })); } catch (e) { /* blocked */ } }, [BASE, PASS]);
     await ctx.route('**/bench/plans/splittest.json*', route => route.fulfill({ json: fake }));
     // (the site serves a shell this page does not run: version.json answered with another id)
     await ctx.route('**/version.json*', async route => { const res = await route.fetch(); const b = await res.json(); b.shell = { n: 999, id: 'ffffffffffffffff' }; b.version = 'networks-v999'; await route.fulfill({ response: res, json: b }); });
@@ -1137,8 +1125,7 @@ try {
     const DEV = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench', 'plans', 'dev.json'), 'utf8'));
     const devGroup = k => { const i = DEV.steps.findIndex(s => s.cmd === 'open' && s.story === k), j = DEV.steps.findIndex((s, n) => n > i && s.cmd === 'open'); return DEV.steps.slice(i, j < 0 ? undefined : j); };
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' });
-    await modRoute(ctx);
-    // (what this page ran before: the same shell, crowds at another fingerprint)
+      // (what this page ran before: the same shell, crowds at another fingerprint)
     await ctx.addInitScript(([origin, pass, sig]) => { try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off'); localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999'); localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass })); if (!localStorage.getItem('benchSig')) localStorage.setItem('benchSig', sig); } catch (e) { /* blocked */ } },
       [BASE, PASS, JSON.stringify({ shell: SHELL, pk: 'x', fps: Object.assign({}, FPS, { crowds: '0000000000000000' }) })]);
     let v999 = false;

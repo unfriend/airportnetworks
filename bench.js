@@ -972,15 +972,13 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   const NOTEID = /^\d{8}-\d{6}-[a-z0-9]{4}$/;
   const stable = v => JSON.stringify(v === undefined ? null : v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, k2) => { o[k2] = x[k2]; return o; }, {}) : x));
   const topDiff = (a, b) => { const A = a && typeof a === 'object' ? a : {}, C = b && typeof b === 'object' ? b : {}; return [...new Set([...Object.keys(A), ...Object.keys(C)])].filter(k => stable(A[k]) !== stable(C[k])).slice(0, 40); };
-  // the head as three.js has it now (the pose of a session frame, in the space three.js is answered from), or null
+  // after a session frame: the viewer's pose (in the space three.js is answered from) and three.js's XR camera as that frame
+  // posed it (read as the snapshot reads it, notes.js: the eyes' union, a little behind the viewer), or null
   const headPose = J => race(new Promise(res => {
     B.viewAsk = fr => {
       try {
-        const vp = fr.getViewerPose(HOST.renderer.xr.getReferenceSpace());
-        if (!vp) { res(null); return; }
-        const p = new THREE.Vector3(), q = new THREE.Quaternion();
-        new THREE.Matrix4().fromArray(vp.transform.matrix).decompose(p, q, new THREE.Vector3());
-        res({ p, q });
+        const vp = fr.getViewerPose(HOST.renderer.xr.getReferenceSpace()), cam = HOST.renderer.xr.getCamera(HOST.cur.peek('GL.camera'));
+        res(vp && cam && cam.matrixWorld ? { V: new THREE.Matrix4().fromArray(vp.transform.matrix), C: cam.matrixWorld.clone() } : null);
       } catch (e) { res(null); }
     };
   }), 5000, J);
@@ -1024,15 +1022,22 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (!J.vw.applied || !HOST.xr.benchShift) throw new Error('replay needs the fixed view: ' + (J.vw.why || 'the job\'s view is ' + J.vw.mode));
     const rm = G(() => HOST.cur.peek('Array.from(GL.rig.matrixWorld.elements)'), null);
     if (!Array.isArray(rm) || rm.length !== 16 || !rm.every(Number.isFinite)) throw new Error('the story has no frame (GL.rig) to stand in');
+    // (the target is where three.js's XR camera stood; the viewer goes where that puts the camera: the camera's offset from the
+    // viewer, the same on one device, read now)
     const TM = new THREE.Matrix4().fromArray(rm).multiply(new THREE.Matrix4().compose(new THREE.Vector3(h[0], h[1], h[2]), new THREE.Quaternion(h[3], h[4], h[5], h[6]).normalize(), new THREE.Vector3(1, 1, 1)));
-    const tp = new THREE.Vector3(), tq = new THREE.Quaternion();
+    const tp = new THREE.Vector3(), tq = new THREE.Quaternion(), H0 = await headPose(J);
+    if (!H0) throw new Error('no viewer pose');
+    const off = H0.V.clone().invert().multiply(H0.C), vp = new THREE.Vector3(), vq = new THREE.Quaternion();
+    off.decompose(vp, vq, new THREE.Vector3());
     TM.decompose(tp, tq, new THREE.Vector3());
-    if (!HOST.xr.benchShift({ x: tp.x, y: tp.y - 1.6, z: tp.z, q: [tq.x, tq.y, tq.z, tq.w] })) throw new Error('the head could not be moved: no offset space');
+    new THREE.Matrix4().compose(tp, tq, new THREE.Vector3(1, 1, 1)).multiply(new THREE.Matrix4().compose(vp, vq, new THREE.Vector3(1, 1, 1)).invert()).decompose(vp, vq, new THREE.Vector3());
+    if (!HOST.xr.benchShift({ x: vp.x, y: vp.y - 1.6, z: vp.z, q: [vq.x, vq.y, vq.z, vq.w] })) throw new Error('the head could not be moved: no offset space');
     J.vw.near = null;
     await frames(3, J);
     await nap(1000, J);
-    const H = await headPose(J);
-    const err = H ? { mm: r2(tp.distanceTo(H.p) * 1000), deg: r2(2 * Math.acos(Math.min(1, Math.abs(tq.dot(H.q)))) / D2R) } : null;
+    const H = await headPose(J), cp = new THREE.Vector3(), cq = new THREE.Quaternion();
+    if (H) H.C.decompose(cp, cq, new THREE.Vector3());
+    const err = H ? { mm: r2(tp.distanceTo(cp) * 1000), deg: r2(2 * Math.acos(Math.min(1, Math.abs(tq.dot(cq)))) / D2R) } : null;
     const seg = s.measure === false ? null : await measure(rec, 5, 'replay', J);
     const pc = await pic({ w: 960 }, J);
     const w = where();
