@@ -24,8 +24,31 @@ export function newId(now = Date.now()) {
   return d + '-' + [...r].map(b => a[b % 36]).join('');
 }
 
-// the body of POST /api/notes as parsed JSON: { error } in words, or { note, audio: { buf, ext } | null, shots: [{ n, buf }] }
-export function parseNote(b, got = Date.now()) {
+// a replay snapshot (tools/bench/SPEC.md 24.2, 24.3): '' when it may be kept, else why not. Kept only by a relay with --bench
+export const MAX_SNAP = 24 << 10;
+const fin = v => typeof v === 'number' && isFinite(v), str32 = v => typeof v === 'string' && v.length <= 32;
+export function snapError(s) {
+  if (!isObj(s)) return 'not an object';
+  let n = 0;
+  try { n = Buffer.byteLength(JSON.stringify(s)); } catch { return 'not JSON'; }
+  if (n > MAX_SNAP) return `over ${MAX_SNAP >> 10} KB`;
+  if (typeof s.story !== 'string' || !/^[a-z][a-z0-9-]{0,31}$/.test(s.story)) return 'story: a story\'s key';
+  if (typeof s.fp !== 'string' || !/^[0-9a-f]{16}$/.test(s.fp)) return 'fp: 16 hex digits';
+  if (!Array.isArray(s.head) || s.head.length !== 7 || !s.head.every(fin)) return 'head: 7 finite numbers';
+  for (const k of ['t', 'chapter', 'rigS']) if (!fin(s[k])) return `${k}: a finite number`;
+  for (const k of ['mode', 'tab', 'xr']) if (s[k] !== undefined && s[k] !== null && !str32(s[k])) return `${k}: a string of at most 32 characters`;
+  if (s.big === true ? s.state !== undefined && s.state !== null && !isObj(s.state) : !isObj(s.state)) return 'state: an object';
+  return '';
+}
+// the fields of a snapshot that are kept (anything else is dropped)
+const SNAP_KEYS = ['v', 'at', 'release', 'shell', 'story', 'fp', 'xr', 'mode', 'chapter', 't', 'playing', 'tab', 'head', 'rigS', 'state', 'big', 'settings'];
+// a failed test line's tag (SPEC 28.3): { version, id } or null (anything else: dropped)
+const checkOf = c => (isObj(c) && typeof c.version === 'string' && /^networks-v\d{1,5}$/.test(c.version) && typeof c.id === 'string' && /^\d{1,2}-[0-9a-f]{6}$/.test(c.id) ? { version: c.version, id: c.id } : null);
+
+// the body of POST /api/notes as parsed JSON: { error } in words, or { note, audio: { buf, ext } | null, shots: [{ n, buf }],
+// warn? }. o.bench: the relay runs the headset bench (--bench): a replay snapshot (snap) is kept, checked; else dropped
+// without a word. A replay field is ignored
+export function parseNote(b, got = Date.now(), o = {}) {
   if (!isObj(b)) return { error: 'the body is a JSON object (see tools/notes/SPEC.md)' };
   if (b.v !== 1) return { error: 'v: 1 is the only version' };
   if (typeof b.at !== 'number' || !isFinite(b.at)) return { error: 'at: the device\'s clock in ms (a number)' };
@@ -70,7 +93,15 @@ export function parseNote(b, got = Date.now()) {
     audio: meta, shots: shotMeta, pins, context, size: 0, status: 'new', transcript: null };
   if (typeof b.audioErr === 'string' && b.audioErr) note.audioErr = b.audioErr.slice(0, 200);   // (why there is no audio)
   if (typeof b.nonce === 'string' && NONCE.test(b.nonce)) note.nonce = b.nonce;   // (the client's, so a note sent twice is kept once)
-  return { note, audio, shots };
+  let warn = '';
+  if (o.bench && b.snap !== undefined && b.snap !== null) {
+    const why = snapError(b.snap);
+    if (why) warn = 'snap: ' + why;
+    else { note.snap = {}; for (const k of SNAP_KEYS) if (b.snap[k] !== undefined) note.snap[k] = b.snap[k]; }
+  }
+  const ck = checkOf(b.check);
+  if (ck) note.check = ck;
+  return { note, audio, shots, ...(warn ? { warn } : {}) };
 }
 
 // the listing's row for a note (its note.json as kept)
@@ -79,7 +110,8 @@ export function summary(n) {
   return { id: n.id, at: n.at, got: n.got, dur: n.dur, kind: n.kind, name: n.name || '', status: n.status,
     story: typeof c.story === 'string' ? c.story : '', station: st ? String(st.title || st.id || '') : '', release: typeof c.release === 'string' ? c.release : '',
     device: typeof c.device === 'string' ? c.device : '', pins: Array.isArray(n.pins) ? n.pins.length : 0, shots: (n.shots || []).filter(s => s.size).length,
-    audio: !!n.audio, nonce: typeof n.nonce === 'string' ? n.nonce : '', transcript: n.transcript && typeof n.transcript.text === 'string' ? n.transcript.text.slice(0, 200) : null };
+    audio: !!n.audio, nonce: typeof n.nonce === 'string' ? n.nonce : '', transcript: n.transcript && typeof n.transcript.text === 'string' ? n.transcript.text.slice(0, 200) : null,
+    ...(isObj(n.snap) ? { snap: { story: String(n.snap.story || ''), mode: typeof n.snap.mode === 'string' ? n.snap.mode : '' } } : {}), ...(checkOf(n.check) ? { check: checkOf(n.check) } : {}) };
 }
 const newest = (a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
 

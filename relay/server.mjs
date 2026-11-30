@@ -44,7 +44,8 @@ import { makeOsc, encode as oscEncode, parseTarget, parseIn, OSC_RATE, OSC_IN_RA
 import { MAX_BODY as NET_BODY, MAX_NETS, NET_ID, parseNet, gzip as netGzip, folderStore as netsFolder, r2Store as netsR2 } from './nets.mjs';
 import { MAX_JOB, MAX_JOBS, MAX_QUEUED, MAX_BYTES, MAX_HEADS, MAX_POLLS, MAX_HELLO, MAX_PROGRESS, MAX_RESULT, MAX_PIC, MAX_PICS, MAX_ADB, MAX_DEVSHOT, MAX_DEVSHOTS, BENCH_DIR, ENDED, HS as BENCH_HS,
   parseJob, parseHello, parseProgress, parseResult, parseAdb, summary as benchSummary, fits as benchFits, order as benchOrder, prune as benchPrune, picName, devshotName,
-  benchFolderStore, benchR2Store, benchMemoryStore, benchJobs } from './bench.mjs';
+  benchFolderStore, benchR2Store, benchMemoryStore, benchJobs, KINDS as BENCH_KINDS } from './bench.mjs';
+import { makeOverlay } from './overlay.mjs';
 import { MAX_BODY as NOTE_BODY, MAX_NOTES, MAX_UPDATE, NOTE_ID, newId, parseNote, parseUpdate, folderStore as notesFolder, r2Store as notesR2,
   LOGS_DIR, MAX_LOGS, AUTO_KEEP, AUTO_DAYS, MAX_LOG_START, MAX_PART, parseLogStart, parseLogPart, logFolderStore, logR2Store } from './notes.mjs';
 
@@ -73,6 +74,9 @@ const OPT = { port: 8787, host: '0.0.0.0', cert: '', key: '', static: '', timeou
   // --bench-scripts: the bench also takes script jobs (a step's own code, tools/bench/SPEC.md 14); needs --bench and,
   // always, the relay's password
   'bench-scripts': false,
+  // --bench-overlay: the bench also serves a story package's uncommitted files to a page in bench mode that holds the
+  // overlay's cookie, kept in memory only (tools/bench/SPEC.md 22); needs --bench and, always, the relay's password
+  'bench-overlay': false,
   // --nets <dir>: the cell story's shared networks kept in <dir> (else in .nets/ of the scenes' folder, or under .nets/ in
   // R2); --no-nets: none (relay/nets.mjs; relay/README.md, "Shared networks")
   nets: '', 'no-nets': false,
@@ -144,6 +148,10 @@ const HELP = `usage: node relay/server.mjs [options]
   --bench-scripts  the bench also takes script jobs: a step carrying its own code, run on a page in bench mode (tools/bench/
                    SPEC.md 14). Needs --bench and always the relay's password, loopback or not: anyone holding the password
                    can run anything on a page in bench mode. Never on the main site's relay
+  --bench-overlay  the bench also serves a story package's files uploaded by tools/bench/bench.mjs overlay put, without a
+                   deploy, to a page in bench mode holding the overlay's cookie (tools/bench/SPEC.md 22); in memory only,
+                   cleared by a restart and after at most 12 hours. Needs --bench and always the relay's password. The test
+                   place's relay only, never the main site's
   --nets <dir>     the cell story's shared networks (protein pairs a page shared, POST /api/nets, listed at GET /api/nets):
                    kept in <dir>. Without it they are kept in .nets/ inside the --scenes folder (or under .nets/ in the R2
                    bucket) whenever the relay keeps scenes
@@ -326,6 +334,8 @@ const LOOPBACK_HOST = /^(127\.\d+\.\d+\.\d+|::1|localhost)$/i.test(String(OPT.ho
 if (OPT.bench && OPT['no-notes']) { console.log('--bench keeps its jobs beside the notes: it cannot go with --no-notes'); process.exit(1); }
 if (OPT.bench && !TOKEN && OPT.proxy) { console.log('--bench needs the relay\'s password (COLLAB_TOKEN or --token) behind a reverse proxy (--proxy): a loopback address behind one is open to anyone the proxy lets in'); process.exit(1); }
 if (OPT['bench-scripts'] && !OPT.bench) { console.log('--bench-scripts is a part of the headset bench: give --bench with it'); process.exit(1); }
+if (OPT['bench-overlay'] && !OPT.bench) { console.log('--bench-overlay is a part of the headset bench: give --bench with it'); process.exit(1); }
+if (OPT['bench-overlay'] && !TOKEN) { console.log('--bench-overlay needs the relay\'s password (COLLAB_TOKEN or --token), on a loopback address too: an overlay serves code to a page in bench mode'); process.exit(1); }
 if (OPT['bench-scripts'] && !TOKEN) { console.log('--bench-scripts needs the relay\'s password (COLLAB_TOKEN or --token), on a loopback address too: a script job runs any code on a page in bench mode'); process.exit(1); }
 if (OPT.bench && !TOKEN && !LOOPBACK_HOST) { console.log('--bench needs the relay\'s password (COLLAB_TOKEN or --token): a job drives a headset in someone\'s home. Without one it runs only on a loopback address (--host 127.0.0.1)'); process.exit(1); }
 // shared networks (relay/nets.mjs; the cell story's own networks, shared on purpose by a page): as the notes, wherever the
@@ -1193,7 +1203,7 @@ function api(req, res, url) {
   if (p === '/api/health' && req.method === 'GET') return json(res, 200, { ok: true, protocol: PROTO, rooms: rooms.size });
   if (!authOk(req, res, givenToken(req, url))) return;
   // (versions: a room moves on to a newer version of the app, takeOver; reload: POST /api/rooms/<code>/reload, v136)
-  if (p === '/api/ping' && req.method === 'GET') return json(res, 200, { now: Date.now(), proto: PROTO, net: netOf(req), versions: 1, reload: true, ...(KEEP ? { keep: true } : {}), ...(WATCH ? { watch: true } : {}), ...(SCENES_ON ? { scenes: true } : {}), ...(NOTES_ON ? { notes: true } : {}), ...(BENCH ? { bench: true, benchScripts: BENCH_SCRIPTS } : {}), ...(NETS_ON ? { nets: true } : {}), ...(UNLISTED ? { unlisted: true } : {}), ...(TRK ? TRK.ping() : {}), ...(OSC ? { osc: { out: OSC_OUT.length, in: OSC.inPort, trk: !!TRK } } : {}), snd: true, talk: true });
+  if (p === '/api/ping' && req.method === 'GET') return json(res, 200, { now: Date.now(), proto: PROTO, net: netOf(req), versions: 1, reload: true, ...(KEEP ? { keep: true } : {}), ...(WATCH ? { watch: true } : {}), ...(SCENES_ON ? { scenes: true } : {}), ...(NOTES_ON ? { notes: true } : {}), ...(BENCH ? { bench: true, benchScripts: BENCH_SCRIPTS, benchOverlay: !!OVERLAY, overlay: OVERLAY ? OVERLAY.ping() : null } : {}), ...(NETS_ON ? { nets: true } : {}), ...(UNLISTED ? { unlisted: true } : {}), ...(TRK ? TRK.ping() : {}), ...(OSC ? { osc: { out: OSC_OUT.length, in: OSC.inPort, trk: !!TRK } } : {}), snd: true, talk: true });
   if (p === '/api/near' && req.method === 'GET') { const net = netOf(req); return json(res, 200, { net, rooms: nearRooms(net) }); }
   if (p === '/api/watch' && req.method === 'GET') return watchStream(req, res);
   if (p === '/api/rooms' && req.method === 'GET') {   // (--unlisted: none; a room is joined by its code, a link or on its network)
@@ -1206,6 +1216,7 @@ function api(req, res, url) {
   if (p === '/api/nets' || p.startsWith('/api/nets/')) return netsApi(req, res, url);
   if (p === '/api/logs' || p.startsWith('/api/logs/')) return logsApi(req, res, url);
   if (p === '/api/bench' || p.startsWith('/api/bench/')) return benchApi(req, res, url);
+  if (p === '/api/overlay' || p.startsWith('/api/overlay/')) return overlayApi(req, res, url);
   if (p === '/api/scenes' || p.startsWith('/api/scenes/')) return scenesApi(req, res, url);
   if (TRK && (p === '/api/trackers' || p === '/api/trackers/still')) return trackersApi(req, res, url);
   if (room && req.method === 'GET') {   // (a page asks before it joins a room again by itself, or brings one back)
@@ -1702,6 +1713,11 @@ async function serve(req, res, url) {
   if (segs.length === 1 && segs[0] === 'notes' && !p.endsWith('/')) return plain(res, 301, 'Moved', { Location: url.pathname + '/' + url.search });
   if (!segs.length || p.endsWith('/')) segs.push('index.html');   // / is the app, a folder its index.html; no listings
   if (!appFile(segs)) return plain(res, 404, 'Not found');
+  // (the bench's overlay, tools/bench/SPEC.md 22.2: only with its cookie; else null and the checkout's answer, as ever)
+  if (OVERLAY && segs[0] === 'packages') {
+    const o = await OVERLAY.lookup(segs, url, req);
+    if (o) return o.status === 404 ? plain(res, 404, 'Not found', OV_HEAD) : sendBuf(req, res, o.buf, o.type, o.fp, OV_HEAD);
+  }
   const file = path.join(REAL, ...segs);
   let st;
   try {
@@ -1757,6 +1773,28 @@ async function sendFile(req, res, file, st, { cache = 'no-cache', squeeze = true
   stream({}, 200, { 'Content-Length': st.size });
 }
 
+// bytes as a file is sent (the overlay's, tools/bench/SPEC.md 22.2): an ETag from their fingerprint (304 when it matches),
+// one byte range, text gzipped when the asker takes it, a HEAD with no body
+const OV_HEAD = { 'Cache-Control': 'no-store', Vary: 'Cookie', 'X-Bench-Overlay': '1' };
+async function sendBuf(req, res, buf, type, fp, extra = {}) {
+  const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || '').trim()), etag = `"ov-${fp}"`, head0 = req.method === 'HEAD';
+  const useRange = range && (range[1] || range[2]) && (!req.headers['if-range'] || req.headers['if-range'] === etag);
+  const head = { 'Content-Type': type, ETag: etag, 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff', ...extra, ...(SQUEEZE.test(type) ? { Vary: 'Cookie, Accept-Encoding' } : {}) };
+  if (String(req.headers['if-none-match'] || '').split(',').some(t => t.trim().replace(/^W\//, '') === etag)) { res.writeHead(304, head); return res.end(); }
+  if (useRange) {
+    const start = range[1] ? +range[1] : Math.max(0, buf.length - +range[2]), end = range[1] && range[2] ? Math.min(+range[2], buf.length - 1) : buf.length - 1;
+    if (start >= buf.length || start > end || (!range[1] && +range[2] === 0)) return reply(res, 416, '', type, { ...extra, 'Content-Range': `bytes */${buf.length}` });
+    res.writeHead(206, { ...head, 'Content-Range': `bytes ${start}-${end}/${buf.length}`, 'Content-Length': end - start + 1 });
+    return res.end(head0 ? undefined : buf.subarray(start, end + 1));
+  }
+  if (SQUEEZE.test(type) && buf.length > 1024 && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) {
+    const z = await gzip(buf);
+    res.writeHead(200, { ...head, ETag: etag.slice(0, -1) + '-gz"', 'Content-Encoding': 'gzip', 'Content-Length': z.length });
+    return res.end(head0 ? undefined : z);
+  }
+  res.writeHead(200, { ...head, 'Content-Length': buf.length });
+  res.end(head0 ? undefined : buf);
+}
 
 // ---- --watch: while developing, the pages the relay serves follow the app's files (index.html's HOST.live). /api/ping
 // says watch: true; /api/watch is a stream of Server-Sent Events: hello (the fingerprints of the shell's files and the
@@ -2855,7 +2893,7 @@ async function notesApi(req, res, url) {
       if (text === null) return;
       let b = null;
       try { b = JSON.parse(text); } catch { /* said below */ }
-      const got = Date.now(), r = parseNote(b, got);
+      const got = Date.now(), r = parseNote(b, got, { bench: !!OPT.bench });   // (a replay snapshot only on the bench's relay, tools/bench/SPEC.md 24.3)
       if (r.error) return json(res, 400, { error: r.error });
       // a note sent twice (a retry after an answer was lost) is kept once: by the client's nonce
       const nx = r.note.nonce ? await nonceIndex() : null, was = nx && nx.get(r.note.nonce);
@@ -2870,7 +2908,7 @@ async function notesApi(req, res, url) {
       if (nx) nx.set(r.note.nonce, { id: nid, pending: false });
       if (who) who.n = Math.max(0, fill(who, 'n', LIM.notes) - 1);
       log(`note ${nid} ${r.note.size}`);
-      return json(res, 201, { id: nid }, noStore);
+      return json(res, 201, { id: nid, ...(r.warn ? { warn: r.warn } : {}) }, noStore);
     }
     if (!NOTE_ID.test(id)) return no(404, 'no such note');
     if (sub === 'delete') {
@@ -3054,13 +3092,27 @@ async function logsApi(req, res, url) {
 const BENCH_SCRIPTS = !!(OPT.bench && OPT['bench-scripts']);
 const BENCH = !OPT.bench ? null : benchJobs(!NOTES ? benchMemoryStore() : NOTES_DIR ? benchFolderStore(path.join(NOTES_DIR, BENCH_DIR)) : R2C ? benchR2Store(RX, R2C.prefix + '.notes/' + BENCH_DIR + '/') : benchFolderStore(path.join(SCENES, '.notes', BENCH_DIR)));
 const BH = { heads: new Map(), adb: new Map(), waiters: new Set(), polls: 0, timer: null };
+// (--bench-overlay, tools/bench/SPEC.md 22: a package's uncommitted files for a page in bench mode, in memory only; the
+// checkout the relay serves is its base)
+const OVERLAY = OPT.bench && OPT['bench-overlay'] ? makeOverlay({ root: REAL || path.resolve('.'), log, fingerprint, typeOf: f => TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream' }) : null;
+async function overlayApi(req, res, url) {
+  if (!OVERLAY) return answerEarly(req, res, 404, { error: 'this relay has no overlay' });
+  if (!TOKEN && req.headers.origin !== undefined && !originAllowed(req.headers.origin, req)) return answerEarly(req, res, 403, { error: 'origin not allowed: only the relay\'s own pages may use the overlay' });
+  try {
+    await OVERLAY.api(req, res, url, { json: (r, st, o, extra) => json(r, st, o, { ...noStore, ...(extra || {}) }), body: (rq, rs, max, error) => binBody(rq, rs, max, error) });
+  } catch (err) {
+    log('overlay: error (' + (err.code || err.message) + ')');
+    if (!res.headersSent) json(res, 500, { error: 'cannot read or write the overlay' });
+  }
+}
 const benchWake = () => { for (const w of [...BH.waiters]) w(); };
 // queued past its ttl, or running past its limit and a minute with no word from the headset: expired
 async function benchSweep() {
   const now = Date.now();
   // (the headsets and helpers not heard from in ten minutes are forgotten: GET /api/bench shows only those heard since)
   for (const [k, h] of BH.heads) if (now - h.seen > 600000) BH.heads.delete(k);
-  for (const [k, t] of BH.adb) if (now - t > 600000) BH.adb.delete(k);
+  for (const [k, a] of BH.adb) if (now - a.seen > 600000) BH.adb.delete(k);
+  if (OVERLAY) OVERLAY.sweep(now);
   // (ended jobs past their fortnight, or past the jobs' bytes, are deleted with their pictures)
   await benchDrop(benchPrune(await BENCH.list(), now).ids);
   for (const r of await BENCH.list()) {
@@ -3094,7 +3146,9 @@ function benchRoom(map, key, seen) {
   for (const [k, v] of map) { const s = seen(v); if (s < t) { t = s; old = k; } }
   if (old !== null) map.delete(old);
 }
-const benchHelper = (hs, t) => { benchRoom(BH.adb, hs, v => v); BH.adb.set(hs, t); };
+// (the helpers by their page's id and their kind together, SPEC 26.3: two helpers still asking as adb, a Quest's and a phone's,
+// are both kept)
+const benchHelper = (hs, kind, t) => { const k = hs + ' ' + kind; benchRoom(BH.adb, k, v => v.seen); BH.adb.set(k, { hs, kind, seen: t }); };
 const benchJson = async (req, res, max, what) => {
   const text = await smallBody(req, res, max, `${what} is at most ${max >= 1 << 20 ? (max >> 20) + ' MB' : (max >> 10) + ' KB'}`);
   if (text === null) return undefined;
@@ -3124,12 +3178,13 @@ async function benchApi(req, res, url) {
       const all = await BENCH.list(), heads = [];
       // (v238: a helper that has not read the page's id asks as 'adb'; with one headset listed it is that headset's helper,
       // said as such, so status does not show none while it takes jobs)
-      const listed = [...BH.heads.values()].filter(h => now - h.seen <= 600000), anon = BH.adb.get('adb');
+      const listed = [...BH.heads.values()].filter(h => now - h.seen <= 600000), helpers = [...BH.adb.values()].filter(a => now - a.seen <= 600000);
+      const anon = helpers.filter(a => a.hs === 'adb').sort((x, y) => y.seen - x.seen)[0];
       for (const h of listed) {
-        const own = BH.adb.get(h.hs), a = own || (listed.length === 1 && anon && now - anon <= 600000 ? anon : 0);
-        heads.push({ hs: h.hs, seen: h.seen, ago: Math.round((now - h.seen) / 1000), phase: h.phase, why: h.why, xr: h.xr, job: h.job, adb: a ? Object.assign({ seen: a, ago: Math.round((now - a) / 1000) }, own ? {} : { as: 'adb' }) : null, report: h.report });
+        const own = helpers.filter(a => a.hs === h.hs).sort((x, y) => y.seen - x.seen)[0], a = own || (listed.length === 1 && anon ? anon : null);
+        heads.push({ hs: h.hs, seen: h.seen, ago: Math.round((now - h.seen) / 1000), phase: h.phase, why: h.why, xr: h.xr, job: h.job, adb: a ? Object.assign({ seen: a.seen, ago: Math.round((now - a.seen) / 1000), kind: a.kind }, own ? {} : { as: 'adb' }) : null, report: h.report });
       }
-      const helper = [...BH.adb.entries()].filter(([, t]) => now - t <= 600000).map(([hs, t]) => ({ hs, seen: t, ago: Math.round((now - t) / 1000) }));
+      const helper = helpers.map(a => ({ hs: a.hs, kind: a.kind, seen: a.seen, ago: Math.round((now - a.seen) / 1000) }));
       return json(res, 200, { now, headsets: heads.sort((a, b) => b.seen - a.seen), adb: helper, queued: all.filter(r => r.state === 'queued').length, running: all.filter(r => r.state === 'running').length, scripts: BENCH_SCRIPTS }, noStore);
     }
     if (what === 'hello') {
@@ -3151,10 +3206,16 @@ async function benchApi(req, res, url) {
       // an open for a headset with no page of the site among them)
       const hs = role === 'adb' && !q.get('hs') ? 'adb' : q.get('hs') || '';
       if (!BENCH_HS.test(hs) && !(role === 'adb' && hs === 'adb')) return json(res, 400, { error: 'hs: the headset\'s id (eight letters and digits)' + (role === 'adb' ? ', or adb' : '') });
+      // (SPEC 26.3: the helper's device, quest or phone; none is quest, an older helper)
+      const kind = role === 'adb' ? q.get('kind') || 'quest' : '';
+      if (role === 'adb' && !BENCH_KINDS.includes(kind)) return json(res, 400, { error: 'kind: quest or phone' });
+      // (SPEC 22.2: every answer to a page carries the overlay, with its token, while --bench-overlay is on; an empty one is
+      // then 200 { job: null, ov } instead of 204, which can carry nothing)
+      const ov = role === 'page' && !!OVERLAY;
       // (at most MAX_POLLS held at once: one more is answered after a single look)
       const held = BH.polls < MAX_POLLS;
-      const wait = held ? Math.max(0, Math.min(25, +q.get('wait') || 0)) * 1000 : 0, ask = { hs, role, xr };
-      if (role === 'adb') benchHelper(hs, now); else benchSeen(hs, { xr });
+      const wait = held ? Math.max(0, Math.min(25, +q.get('wait') || 0)) * 1000 : 0, ask = { hs, role, xr, kind };
+      if (role === 'adb') benchHelper(hs, kind, now); else benchSeen(hs, { xr });
       // (a running job of this headset's that was cancelled ends as it asks again)
       if (role === 'page') for (const r of await BENCH.list()) if (r.state === 'running' && r.hs === hs && r.cancel && r.to === 'page') await BENCH.update(r.id, x => { if (x.state !== 'running') return false; x.state = 'cancelled'; x.ended = Date.now(); x.why = x.why || 'cancelled'; });
       let gone = false, wake = null, timer = null;
@@ -3167,9 +3228,9 @@ async function benchApi(req, res, url) {
           const r = await BENCH.update(c.id, x => { if (!benchFits(x, ask)) return false; x.own = !!x.hs; x.state = 'running'; x.hs = hs; x.taken = Date.now(); });   // (own: asked for this headset, kept as it is handed back)
           if (r && r.state === 'running' && r.hs === hs && r.taken >= now) {
             if (gone) { await BENCH.update(r.id, x => { x.state = 'queued'; x.taken = 0; if (!c.hs) x.hs = ''; }); benchWake(); return; }   // (the asker went meanwhile: back in the queue)
-            log(`bench job ${r.id} taken by ${role === 'adb' ? (hs === 'adb' ? 'the adb helper' : 'the adb helper of ' + hs) : hs}`);
+            log(`bench job ${r.id} taken by ${role === 'adb' ? (hs === 'adb' ? 'the adb helper' : 'the adb helper of ' + hs) + (kind === 'phone' ? ' (phone)' : '') : hs}`);
             if (role === 'page') { const h = BH.heads.get(hs); if (h) h.job = r.id; }
-            return json(res, 200, { job: r }, noStore);
+            return json(res, 200, { job: r, ...(ov ? { ov: OVERLAY.next() } : {}) }, noStore);
           }
         }
         if (gone) return;
@@ -3177,12 +3238,13 @@ async function benchApi(req, res, url) {
         if (left <= 0) {
           // (jobs queued for this headset that wait for a headset session: said, so a page without one shows Enter AR)
           const waiting = role === 'page' ? (await BENCH.list()).filter(r => r.state === 'queued' && r.to === 'page' && (!r.hs || r.hs === hs) && !benchFits(r, ask)).length : 0;
+          if (ov) return json(res, 200, { job: null, waiting, ov: OVERLAY.next() }, { ...noStore, 'X-Bench-Waiting': String(waiting), 'Access-Control-Expose-Headers': 'X-Bench-Waiting' });
           res.writeHead(204, { 'Cache-Control': 'no-store', 'X-Bench-Waiting': String(waiting), 'Access-Control-Expose-Headers': 'X-Bench-Waiting' });
           return res.end();
         }
         await new Promise(r => { wake = r; BH.waiters.add(r); timer = setTimeout(r, Math.min(left, 5000)); });
         BH.waiters.delete(wake); clearTimeout(timer); wake = null;
-        if (role === 'adb') benchHelper(hs, Date.now()); else { const h = BH.heads.get(hs); if (h) h.seen = Date.now(); }
+        if (role === 'adb') benchHelper(hs, kind, Date.now()); else { const h = BH.heads.get(hs); if (h) h.seen = Date.now(); }
       } } finally { if (wait) BH.polls--; }
     }
     // jobs
@@ -3689,7 +3751,7 @@ server.listen(OPT.port, OPT.host, () => {
       (FFMPEG ? `long sounds made mono MP3 by ffmpeg (${FFMPEG})` : 'no ffmpeg found, so long sounds are kept as they are (install ffmpeg, or --ffmpeg <path>)') : ''))).then(() => (R2C && R2UP.ok ? r2Checks() : null))
     .catch(err => log('scenes: ' + err.message));
   if (NETS) console.log(`Shared networks (POST /api/nets, the cell story's Network tab) kept ${NETS_DIR ? 'in ' + NETS_DIR : R2C ? 'in the R2 bucket, under ' + R2C.prefix + '.nets/' : 'in ' + path.join(SCENES, '.nets')}`);
-  if (BENCH) console.log(`The headset bench (/api/bench, tools/bench/SPEC.md): jobs kept ${BENCH.where === 'memory' ? 'in memory only (no notes here: give --notes <dir> to keep them across a restart)' : 'in ' + BENCH.where}${BENCH_SCRIPTS ? '; script jobs on (--bench-scripts): anyone with the password can run code on a page in bench mode' : ''}`);
+  if (BENCH) console.log(`The headset bench (/api/bench, tools/bench/SPEC.md): jobs kept ${BENCH.where === 'memory' ? 'in memory only (no notes here: give --notes <dir> to keep them across a restart)' : 'in ' + BENCH.where}${BENCH_SCRIPTS ? '; script jobs on (--bench-scripts): anyone with the password can run code on a page in bench mode' : ''}${OVERLAY ? '; the overlay on (--bench-overlay, /api/overlay): anyone with the password can serve a story\'s files to a page in bench mode' : ''}`);
   if (NOTES) console.log(`Developer notes (POST /api/notes, the page at /notes/) kept ${NOTES_DIR ? 'in ' + NOTES_DIR : R2C ? 'in the R2 bucket, under ' + R2C.prefix + '.notes/' : 'in ' + path.join(SCENES, '.notes')}`);
   // a public server: what it allows, said once (never the log token)
   if (ORIGIN_RULE) console.log(`Only pages from ${[...ORIGINS].join(', ')} and the relay's own may open a socket or read the API` +

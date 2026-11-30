@@ -27,10 +27,15 @@ const PAGE_CMDS = {
   script: ['code', 'args', 'limit'],   // (SPEC 14: only on a relay with --bench-scripts, which server.mjs checks before this)
   view: ['mode'], ctl: ['key', 'value'],   // (v238, SPEC 16: the near and inside views; an explore control by its key)
   edit: ['do', 'sec', 'measure', 'hand', 'n'],   // (v241, SPEC 19: the studio's editing, with a pretend hand)
+  // (SPEC 23, 25, 24: A/B in one job, the counts per chapter, a note's snapshot replayed)
+  ab: ['name', 'a', 'b', 'sec', 'rounds', 'order', 'settle', 't', 'play', 'rays'], budget: ['sec', 'settle', 'chapters', 'explore'], replay: ['note', 'measure'],
 };
-const ADB_CMDS = { devshot: ['n'], enter: [], open: [], vrapi: ['from', 'to', 'sec', 'job'] };
+// (SPEC 27, 29: a trace timed to a page job's step; the screen recording, an experiment, the Quest's helper only)
+const ADB_CMDS = { devshot: ['n'], enter: [], open: [], vrapi: ['from', 'to', 'sec', 'job'], trace: ['sec', 'job', 'step'], record: ['sec', 'how'] };
+export const KINDS = ['quest', 'phone'];   // (SPEC 26.3: the device an adb helper drives; an older helper asks with none: quest)
+export const ABNAME = /^[a-z][a-z0-9-]{0,31}\.[a-z0-9-]{1,32}$/;   // (SPEC 23.2: the story's key, a dot, the switch)
 export const VIEWS = ['fixed', 'near', 'inside', 'asis'];
-const JOB_FIELDS = new Set(['v', 'label', 'to', 'need', 'hs', 'with', 'sound', 'limit', 'ttl', 'adb', 'from', 'why', 'steps', 'view', 'expect']);
+const JOB_FIELDS = new Set(['v', 'label', 'to', 'need', 'hs', 'with', 'sound', 'limit', 'ttl', 'adb', 'from', 'why', 'steps', 'view', 'expect', 'kind']);
 const FPRE = /^[0-9a-f]{4,16}$/;   // (v240: a package's fingerprint, or the start of one, that a job expects the site to serve)
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) && v >= a && v <= b;
 const prim = v => v === null || typeof v === 'boolean' || (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.length <= 80);
@@ -123,6 +128,37 @@ function stepError(s, i, to) {
       if (typeof s.key !== 'string' || !/^[\w-]{1,30}$/.test(s.key)) return `${at}.key: a control's key`;
       if (!prim(s.value) || s.value === null || typeof s.value === 'boolean') return `${at}.value: one of the control's values (a string or a number)`;
       break;
+    case 'ab':
+      if (typeof s.name !== 'string' || !ABNAME.test(s.name)) return `${at}.name: a switch's name (the story's key, a dot, the switch: crowds.grid)`;
+      for (const k of ['a', 'b']) if (!has(k) || s[k] === null || !prim(s[k])) return `${at}.${k}: the switch's value (a number, true or false, or a string of at most 80 characters)`;
+      if (has('sec') && !num(s.sec, 2, 120)) return `${at}.sec: 2 to 120`;
+      if (has('rounds') && !(Number.isInteger(s.rounds) && s.rounds >= 1 && s.rounds <= 8)) return `${at}.rounds: 1 to 8`;
+      if (has('order') && s.order !== 'abba' && s.order !== 'abab') return `${at}.order: abba or abab`;
+      if (has('settle') && !num(s.settle, 0, 30)) return `${at}.settle: 0 to 30 seconds`;
+      if (has('t') && !num(s.t, 0, 36000)) return `${at}.t: story seconds`;
+      if (has('play') && typeof s.play !== 'boolean') return `${at}.play: true or false`;
+      if (has('rays') && !['sweep', 'circle', 'still'].includes(s.rays)) return `${at}.rays: sweep, circle or still (a preset of the pretend rays)`;
+      break;
+    case 'budget':
+      if (has('sec') && !num(s.sec, 1, 10)) return `${at}.sec: 1 to 10`;
+      if (has('settle') && !num(s.settle, 0, 10)) return `${at}.settle: 0 to 10 seconds`;
+      if (has('chapters') && s.chapters !== 'all' && !(Array.isArray(s.chapters) && s.chapters.length >= 1 && s.chapters.length <= 200 && s.chapters.every(c => Number.isInteger(c) && c >= 0 && c < 200))) return `${at}.chapters: all, or a list of chapter indices from 0`;
+      if (has('explore') && typeof s.explore !== 'boolean') return `${at}.explore: true or false`;
+      break;
+    case 'replay':
+      if (typeof s.note !== 'string' || !NOTE_ID.test(s.note)) return `${at}.note: a note's id (its snapshot is replayed)`;
+      if (has('measure') && typeof s.measure !== 'boolean') return `${at}.measure: true or false`;
+      break;
+    case 'trace':
+      if (has('sec') && !num(s.sec, 1, 30)) return `${at}.sec: 1 to 30`;
+      if (has('job') !== has('step')) return `${at}: job and step together (the page job's step it starts with), or neither`;
+      if (has('job') && (typeof s.job !== 'string' || !NOTE_ID.test(s.job))) return `${at}.job: a page job's id`;
+      if (has('step') && !(Number.isInteger(s.step) && s.step >= 0 && s.step < MAX_STEPS)) return `${at}.step: a step's index from 0`;
+      break;
+    case 'record':
+      if (has('sec') && !num(s.sec, 1, 30)) return `${at}.sec: 1 to 30`;
+      if (has('how') && !['auto', 'screenrecord', 'metacam'].includes(s.how)) return `${at}.how: auto, screenrecord or metacam`;
+      break;
     case 'vrapi':
       // (v238: from and to, ms on the headset's clock; or neither: the last sec seconds, 30 when not given, as the helper has them)
       if (has('from') !== has('to')) return `${at}: from and to (ms on the headset's clock) together, or neither (the last sec seconds, default 30)`;
@@ -159,6 +195,8 @@ export function parseJob(b) {
     for (const [k, v] of Object.entries(b.expect)) if (!KEYRE.test(k) || typeof v !== 'string' || !FPRE.test(v)) return { error: `expect.${k.slice(0, 32)}: a story's key and its package fingerprint (4 to 16 hex digits)` };
   }
   if (b.why !== undefined && (typeof b.why !== 'string' || b.why.length > 120)) return { error: 'why: a string of at most 120 characters' };
+  // (SPEC 26.3: which helper an adb job with no hs goes to; a page job goes by its hs)
+  if (b.kind !== undefined && (to !== 'adb' || !KINDS.includes(b.kind))) return { error: to !== 'adb' ? 'kind: only for an adb job (a page job goes to a headset or phone by its hs)' : 'kind: quest or phone' };
   if (!Array.isArray(b.steps) || !b.steps.length || b.steps.length > MAX_STEPS) return { error: `steps: a list of 1 to ${MAX_STEPS} steps` };
   for (const [i, s] of b.steps.entries()) { const e = stepError(s, i, to); if (e) return { error: e }; }
   if (b.from === 'auto' && b.steps.some(s => s.cmd === 'script')) return { error: 'steps: an automatic plan never holds a script step' };
@@ -166,7 +204,7 @@ export function parseJob(b) {
   const job = {
     v: 1, label: b.label || b.steps.map(s => s.cmd).slice(0, 4).join(', '), to, need: b.need || (to === 'adb' || light ? 'any' : 'xr'), hs: b.hs || '',
     with: b.with || {}, sound: !!b.sound, limit: b.limit || 300, ttl: b.ttl || 900, adb: b.adb !== false, from: b.from || 'cloud', why: b.why || '', view: b.view || 'fixed', steps: b.steps,
-    ...(b.expect && Object.keys(b.expect).length ? { expect: b.expect } : {}),
+    ...(b.expect && Object.keys(b.expect).length ? { expect: b.expect } : {}), ...(to === 'adb' ? { kind: b.kind || 'quest' } : {}),
   };
   return { job };
 }
@@ -191,10 +229,12 @@ export function parseResult(b) {
   if (b.stale !== undefined && typeof b.stale !== 'string') return { error: 'stale: a string' };
   return { result: { hs: b.hs, ok: b.ok, why: String(b.why || '').slice(0, 300), ...(b.stale ? { stale: b.stale.slice(0, 200) } : {}), t0: num(b.t0, 0, 1e14) ? b.t0 : 0, t1: num(b.t1, 0, 1e14) ? b.t1 : 0, steps: b.steps || [], report: b.report || null, view: b.view || null } };
 }
+// (SPEC 26.4: a phone's helper attaches its battery and thermal rows as phone, vrapi null)
 export function parseAdb(b) {
-  if (!isObj(b)) return { error: 'the body is { vrapi, notes }' };
+  if (!isObj(b)) return { error: 'the body is { vrapi, phone, notes }' };
   if (b.vrapi !== null && b.vrapi !== undefined && !isObj(b.vrapi)) return { error: 'vrapi: an object or null' };
-  return { adb: { vrapi: b.vrapi || null, notes: typeof b.notes === 'string' ? b.notes.slice(0, 2000) : '', at: Date.now() } };
+  if (b.phone !== null && b.phone !== undefined && !isObj(b.phone)) return { error: 'phone: an object or null' };
+  return { adb: { vrapi: b.vrapi || null, ...(b.phone ? { phone: b.phone } : {}), notes: typeof b.notes === 'string' ? b.notes.slice(0, 2000) : '', at: Date.now() } };
 }
 
 // a script step's code as the listing and the tool name it: its length and a short hash (sha256, 12 hex), never the text
@@ -202,7 +242,7 @@ export const codeTag = code => ({ bytes: Buffer.byteLength(String(code)), sha: c
 // a job's row in the listing (a script step's code only as its length and hash: GET /api/bench/jobs/<id> gives the text)
 export const summary = r => {
   const sc = (r.steps || []).map((s, i) => (s && s.cmd === 'script' ? { i, ...codeTag(s.code) } : null)).filter(Boolean);
-  return { id: r.id, label: r.label, state: r.state, why: r.why || '', at: r.at, ended: r.ended || 0, hs: r.hs || '', steps: r.steps.length, ok: r.result ? !!r.result.ok : null, from: r.from, to: r.to, need: r.need, ...(sc.length ? { scripts: sc } : {}) };
+  return { id: r.id, label: r.label, state: r.state, why: r.why || '', at: r.at, ended: r.ended || 0, hs: r.hs || '', steps: r.steps.length, ok: r.result ? !!r.result.ok : null, from: r.from, to: r.to, need: r.need, ...(r.to === 'adb' ? { kind: r.kind || 'quest' } : {}), ...(sc.length ? { scripts: sc } : {}) };
 };
 // the bytes a job keeps: its pictures, device screenshots, result and helper's lines (rb and ab: their JSON's length,
 // stamped as they are posted)
@@ -219,11 +259,12 @@ export function prune(list, now, room = 0, extra = 0, keepId = '') {
   }
   return { ids: out, n, bytes };
 }
-// may this job go to this asker? (to: page with the page's session kind, or the adb helper; hs: none or the same)
+// may this job go to this asker? (to: page with the page's session kind, or the adb helper; hs: none or the same; an adb
+// job for no headset in particular only to a helper of its kind, SPEC 26.3: quest when either says none)
 export function fits(r, ask) {
   if (r.state !== 'queued') return false;
   if (r.hs && r.hs !== ask.hs) return false;
-  if (ask.role === 'adb') return r.to === 'adb';
+  if (ask.role === 'adb') return r.to === 'adb' && (!!r.hs || (r.kind || 'quest') === (ask.kind || 'quest'));
   if (r.to !== 'page') return false;
   const xr = ask.xr;
   return r.need === 'any' || r.need === 'page' || (r.need === 'xr' && (xr === 'vr' || xr === 'ar')) || r.need === xr;
