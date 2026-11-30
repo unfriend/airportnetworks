@@ -658,6 +658,13 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       on();
       let v = null;
       try { v = await HOST.live.check('bench'); } catch (e) { v = null; }
+      // (v247: the relay's --watch on, or a file: page, gives no check: version.json read here, past every cache; a file:
+      // page that cannot read it at all does not wait)
+      const W = !v && G(() => !!HOST.live.state().watching, false), file = location.protocol === 'file:';
+      if (!v && (W || file)) {
+        try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) v = await r.json(); } catch (e) { v = null; }
+        if (!v && file) return { build: '', unread: true };
+      }
       const e = v && v.stories && v.stories.studio, build = e && typeof e.build === 'string' ? e.build : '';
       if (!want || build.startsWith(want)) return { build, unread: !v };
       if (now() - t0 >= T.expect) throw new Error((v ? 'the site serves the studio\'s build ' + (build.slice(0, 8) || 'unknown') : 'the site\'s version.json could not be read') + ', the job expects ' + want.slice(0, 8) + ' (not deployed yet? --any-fp runs on what the site serves)');

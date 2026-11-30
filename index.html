@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 246, id: 'd86542bab13497dc', format: 'networks-63' },
+  shell: { n: 247, id: 'e71d788c296cbfb1', format: 'networks-63' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -3257,7 +3257,7 @@ HOST.flightLoad = function () {
 HOST.quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
 HOST.mods = (function () {
   const FILES = { occlusion: 'occlusion.js', ships: 'ships.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js' }, M = {}, AGAIN = 30000;   // (perfRun: the performance run, v228, from developer mode or #perfrun; bench: the headset bench, v232, developer mode's #bench=on)
-  const MODS_FP = {"occlusion":"8a10c3111d464f7f","ships":"9fcf8e88bdcdadba","notes":"f080b6ce6ca818c7","perfRun":"354075aa5b61d674","bench":"10705aae31c3ef67"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"8a10c3111d464f7f","ships":"9fcf8e88bdcdadba","notes":"f080b6ce6ca818c7","perfRun":"354075aa5b61d674","bench":"9d147b9fc115e8d6"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   function linked(name) {
     const m = HOST[name];
     try {
@@ -3902,14 +3902,18 @@ HOST.swap = async function (key) {
 // fetched fresh first when a newer one is known (HOST.live.due), so starting it again never runs once more a file older
 // than the site's (the bench's studio ran v244's file on a v245 page: its swap waited for a quiet moment that a bench job
 // never gives, and the studio started again with each scene). Resolves true once it runs
+// (v247) offline, the fresh fetch failing, or the page busy (another load under way): the file already loaded runs as
+// before v246 (the note said once), so a link card never goes dead
 HOST.rerun = async function (meta, hash) {
-  if (this.busy || this.curKey !== meta.key || !this.cur) return false;
-  if (this.live.due(meta.key)) {
+  if (this.curKey !== meta.key || !this.cur) return false;
+  if (!this.busy && this.live.due(meta.key)) {
     this.busy = true;
-    try { await this.load(meta.key, true); } catch (e) { this.busy = false; this.live.note(e.message); this.next(); return false; }
+    let ok = true;
+    try { await this.load(meta.key, true); } catch (e) { ok = false; if (this.rerunNote !== e.message) { this.rerunNote = e.message; this.live.note(e.message); } }
     this.busy = false;
-    this.live.taken(meta.key);
+    if (ok) this.live.taken(meta.key);
     if (this.curKey !== meta.key || !this.cur) { this.next(); return false; }
+    this.next();
   }
   if (hash) this.hist.replace(hash);
   this.run(meta, true);

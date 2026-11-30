@@ -912,7 +912,10 @@ owner agreed to this change ("yes do it that way").
   waited for a quiet moment (`HOST.live`), which a headset session or a bench job never gives, and each open of a scene
   started the studio again with `HOST.run` and the factory it had (the bench's own fresh test looked only at packages).
   A person's page takes the same path (`HOST.rerun` from a link card), so neither runs a studio file older than the
-  site's once it is known.
+  site's once it is known. The rerun happens inside a headset session too: it does not wait for a quiet moment as a swap
+  does. (v247) Offline, with the fresh fetch failing or the page busy loading, it runs the file already loaded (the note
+  said once), so a link card never goes dead; with the relay's `--watch` on, or on a `file:` page, where `HOST.live.check`
+  gives nothing, `studioFresh` reads `version.json?t=` itself (a `file:` page that cannot read it does not wait).
 - A step its job left (ended or timed out: `J.over`, or its token gone) never opens a story (v246: the open's checks,
   `on()`, between each wait); a queued cloud job this headset cannot run now (its `need`) no longer holds the automatic
   plan; `HOST.benchSoon` is cleared in a `finally` even when the boot throws; `adb.mjs` writes its config 0600 in a 0700
