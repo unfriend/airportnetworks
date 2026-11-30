@@ -119,9 +119,10 @@ export function makeOverlay({ root, log = () => {}, fingerprint, typeOf = () => 
     if (bytesNow() - (old ? old.bytes : 0) + add > MAX_ALL) return io.json(res, 413, { error: `an overlay's files and uploads are at most ${MAX_ALL >> 20} MB together: clear one (tools/bench/bench.mjs overlay clear)` });
     const now = Date.now(), until = now + Math.round(ttl * 1000);
     keys.set(key, { fp: E.fp, base: D.fp, at: now, until, entry: JSON.parse(JSON.stringify(E)), files: copy, bytes: add, sent: [...copy.keys()] });
-    // (the uploads the entry names are done with: copied above, or the deployed file taken instead. Dropped now, not by the
-    // sweep 15 minutes on, so status no longer says an upload is waiting after a put and a clear: the Quest's first run)
-    for (const [p, fp] of Object.entries(E.files)) blobs.delete(fp + rule(p));
+    // (the uploads this commit copied are done with: dropped now, not by the sweep 15 minutes on, so status no longer says an
+    // upload is waiting after a put and a clear: the Quest's first run. An upload it did not copy, the deployed file taken
+    // instead, may be another put's at the same moment (blobs are kept by content): the sweep's)
+    for (const p of copy.keys()) blobs.delete(E.files[p] + rule(p));
     fresh();
     log(`overlay ${key} on ${String(E.fp).slice(0, 8)} (${copy.size} files, ${Math.round(add / 1024)} KB) until ${hhmm(until)}`);
     return io.json(res, 200, { key, fp: E.fp, base: D.fp, until, files: Object.keys(E.files).length, bytes: E.bytes });

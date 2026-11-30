@@ -24,10 +24,18 @@ const ttlOf = v => {
   return s;
 };
 // the files of packages/<k>/ (paths inside it) that git ignores; a tracked file never is (git check-ignore without
-// --no-index). A folder outside any git checkout ignores nothing
+// --no-index). A folder outside any git checkout ignores nothing; git not installed, or failing otherwise, stops the put
 function ignored(root, k, paths) {
   if (!paths.length) return [];
-  if (spawnSync('git', ['-C', root, 'rev-parse', '--is-inside-work-tree'], { encoding: 'utf8' }).stdout.trim() !== 'true') return [];
+  // (fails closed: [] only when git says this is no git repository; another failure, such as git's "dubious ownership" on
+  // a checkout another user owns, would otherwise upload git-ignored files)
+  const w = spawnSync('git', ['-C', root, 'rev-parse', '--is-inside-work-tree'], { encoding: 'utf8' });
+  if (w.error || w.stdout == null) die(`${k}: git is needed to put an overlay (${String((w.error && w.error.message) || 'no answer from git').slice(0, 200)}).`);
+  if (w.status !== 0) {
+    if (/not a git repository/i.test(String(w.stderr || ''))) return [];
+    die(`${k}: git could not say whether ${root} is a checkout (${String(w.stderr || w.status).trim().slice(0, 200)}): an overlay is put from a git checkout git can read.`);
+  }
+  if (w.stdout.trim() !== 'true') return [];
   const r = spawnSync('git', ['-C', root, 'check-ignore', '--stdin'], { input: paths.map(p => 'packages/' + k + '/' + p).join('\n') + '\n', encoding: 'utf8' });
   if (r.status !== 0 && r.status !== 1) die(`${k}: git could not say which files it ignores (${String(r.stderr || r.error || r.status).trim().slice(0, 200)}): an overlay is put from a git checkout.`);
   const got = new Set(String(r.stdout || '').split('\n').map(l => l.trim()).filter(Boolean));

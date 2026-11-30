@@ -221,7 +221,7 @@ async function waitFor(id, sec, hs, rows) {
 // is read again every 2 s, up to 15 s, while a helper is beside the headset that ran it; then what there is, and a line
 // saying how to read them later (hint: the command)
 async function rowsFor(r, hint) {
-  if (r.adb !== true || !r.taken) return r;
+  if (r.adb !== true || !r.taken || r.state !== 'done') return r;   // (a job that failed or was cancelled sends no rows)
   const near = s => helping(s).some(a => a.hs === r.hs || a.hs === 'adb');
   if (!near(await heads())) return r;
   console.error(`  ${r.id}: waiting for the adb helper's VrApi rows (up to 15 s)`);
@@ -442,7 +442,8 @@ async function postTrace(id, steps) {
       for (;;) {
         await sleep(1000);
         const x = await call('/api/bench/jobs/' + tid), p = await call('/api/bench/jobs/' + id);
-        if (x.state !== 'queued') { console.error(`Trace job ${tid} taken ${Math.round((Date.now() - t0) / 1000)} s after it was posted${p.progress && p.progress.step >= i ? ' (the step had begun: the trace may start late)' : ', before the step began'}.`); break; }
+        if (ENDED.includes(x.state) && x.state !== 'done') { console.error(`Trace job ${tid} ${x.state}${x.why && x.why !== x.state ? ' (' + clean(x.why) + ')' : ''} ${Math.round((Date.now() - t0) / 1000)} s after it was posted: no trace.`); break; }
+        if (x.state === 'running' || x.state === 'done') { console.error(`Trace job ${tid} taken ${Math.round((Date.now() - t0) / 1000)} s after it was posted${p.progress && p.progress.step >= i ? ' (the step had begun: the trace may start late)' : ', before the step began'}.`); break; }
         if (ENDED.includes(p.state) || (p.progress && p.progress.step >= i)) { console.error(`Trace job ${tid} was not taken before step ${i + 1} began (is the adb helper busy?): the trace will start late or fail.`); break; }
       }
       return tid;

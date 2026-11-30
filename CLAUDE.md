@@ -72,6 +72,9 @@ blaming script.
 `bench.mjs overlay put <key> --build` (then `overlay clear`; a shell change still goes by a push); decide between two ways
 in one `ab` job on a `HOST.bench.ab` switch; after a change to sets, `budget <key>` and `budget --read --against
 tools/bench/budgets/<device>.json` (an *OVER* row is a finding); reproduce a note with `replay <note>`; read `checks`.
+A job sent while a push to `dev` deploys is lost when the relay restarts (it stays *running*, the headset idle: the ab
+job of 30 November 2026): after a push, wait until `bench.mjs status` shows the headset asking again, and cancel a job
+that stays running with the headset idle.
 
 **Reading and checking**
 
