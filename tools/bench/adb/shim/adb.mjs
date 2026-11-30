@@ -2,13 +2,18 @@
 // A stand-in for adb, for tools/bench/adb/test.mjs only: no headset, no Android. It answers the commands the helper
 // sends, as a Quest 3 answers them as far as known, and writes each command line to $SHIM_DIR/adb.log.
 //   SHIM_DIR       folder for adb.log (required)
-//   SHIM_DEVICES   one (default) | none | two | unauth | other | wifi (no cable: only what adb connect reached)
+//   SHIM_DEVICES   one (default) | none | two | unauth | other | wifi (no cable: only what adb connect reached) | phone (a
+//                  Pixel 8 alone: Chrome's DevTools socket, no VrApi lines, dumpsys battery, thermalservice and power,
+//                  screencap an error) | both (a Quest and that phone)
+//   SHIM_RECORD    ok (default: screenrecord writes a small valid MP4) | none (an error, no file) | empty (a zero-length file)
 //   SHIM_WIFI      the headset's Wi-Fi address (default 192.168.1.23); none: on no Wi-Fi
 //   SHIM_WIFI_AUTH unauth: the headset over Wi-Fi has not allowed this computer
 //   SHIM_WIFI_SERIAL the serial number the headset gives over Wi-Fi (default: the same as on the cable)
 //   SHIM_BATTERY  charging (default: 87 %, AC) | low (15 %, on USB power, discharging)
 // Wireless state: $SHIM_DIR/shim-state.json (the shim's own: tcpip port, connected addresses) and $SHIM_DIR/net.json
-// (the test's only: { down: the headset off the network, restart: it restarted, so wireless adb is off; battery: {...} })
+// (the test's only: { down: the headset off the network, restart: it restarted, so wireless adb is off; battery: {...};
+// asleep: the phone asleep until the wake-up key comes; thermal: its thermal status }); the device's files (a recording)
+// in $SHIM_DIR/device/
 //   SHIM_DEVTOOLS  the local Chromium's remote-debugging port (stands in for Quest Browser's DevTools socket)
 //   SHIM_LOG_SEC   how many seconds `logcat` streams before it ends (default 120)
 //   SHIM_SKEW_MS   the headset's clock less the computer's, in ms (default 0): logcat's times are the headset's
@@ -23,7 +28,7 @@ const target = a[0] === '-s' ? a[1] : '';
 if (a[0] === '-s') a = a.slice(2);
 const out = (s) => process.stdout.write(s);
 const say = (s, code = 0) => { out(s); process.exitCode = code; };
-const SERIAL = '2G0YC1ZF8B0123';
+const SERIAL = '2G0YC1ZF8B0123', PHONE = '3A281FDH2000PX';
 const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const STATE = dir ? path.join(dir, 'shim-state.json') : '', NETF = dir ? path.join(dir, 'net.json') : '';
 const st = Object.assign({ tcpip: 0, connected: [] }, rd(STATE, {}));
@@ -31,7 +36,11 @@ const net = () => rd(NETF, {});
 const save = () => { if (STATE) fs.writeFileSync(STATE, JSON.stringify(st)); };
 const MODE = process.env.SHIM_DEVICES || 'one';
 const WIFI = process.env.SHIM_WIFI || '192.168.1.23';
-const USB = MODE === 'one' ? [SERIAL] : MODE === 'two' ? [SERIAL, '2G0YC1ZF8B9999'] : MODE === 'other' ? ['emulator-5554'] : [];
+const USB = MODE === 'one' ? [SERIAL] : MODE === 'two' ? [SERIAL, '2G0YC1ZF8B9999'] : MODE === 'other' ? ['emulator-5554'] : MODE === 'phone' ? [PHONE] : MODE === 'both' ? [SERIAL, PHONE] : [];
+// the phone answers: the one asked by -s, or the phone alone
+const onPhone = () => target === PHONE || (!target && MODE === 'phone');
+// the device's own storage (a recording), as files in the shim's folder
+const devFile = (p) => path.join(dir, 'device', String(p).replace(/^\/+/, '').replace(/[\/]/g, '__'));
 const isAddr = (x) => /^[\d.]+:\d+$/.test(x || '');
 // an address adb connect reached: device, or offline when the headset left the network or restarted, or unauthorized
 const netState = (addr) => { if (!st.connected.includes(addr)) return null; const n = net(); return n.down || n.restart ? 'offline' : process.env.SHIM_WIFI_AUTH === 'unauth' ? 'unauthorized' : 'device'; };
@@ -63,6 +72,25 @@ const BAD = [
   'FPS=???,Stale=x',
   'IntentionallyNotAStatsLine',
 ];
+const MP4 = [
+  'AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAN2bW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAA+gAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAA',
+  'AAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAqB0cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAA+gAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAA',
+  'AAAAAAAAAAAAAABAAAAAAEAAAAAwAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAPoAAAQAAABAAAAAAIYbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAAAoAAAAKABVxAAAAAAALWhkbHIAAAAAAA',
+  'AAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABw21pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAYNzdGJsAAAAv3N0c2QA',
+  'AAAAAAAAAQAAAK9hdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAEAAMABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAANWF2Y0MBZAAK/+EAGGdkAA',
+  'qs2UR7ARAAAAMAEAAAAwCg8SJZYAEABmjr48siwP34+AAAAAAQcGFzcAAAAAEAAAABAAAAFGJ0cnQAAAAAAAAYIAAAGCAAAAAYc3R0cwAAAAAAAAABAAAABQAACAAAAAAUc3RzcwAAAAAAAAABAAAA',
+  'AQAAADhjdHRzAAAAAAAAAAUAAAABAAAQAAAAAAEAACgAAAAAAQAAEAAAAAABAAAAAAAAAAEAAAgAAAAAHHN0c2MAAAAAAAAAAQAAAAEAAAAFAAAAAQAAAChzdHN6AAAAAAAAAAAAAAAFAAAC0gAAAA',
+  '4AAAAMAAAADAAAAAwAAAAUc3RjbwAAAAAAAAABAAADpgAAAGJ1ZHRhAAAAWm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALWlsc3QAAAAlqXRvbwAAAB1kYXRhAAAA',
+  'AQAAAABMYXZmNjAuMTYuMTAwAAAACGZyZWUAAAMMbWRhdAAAAq0GBf//qdxF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjQgcjMxMDggMzFlMTlmOSAtIEguMjY0L01QRUctNCBBVkMgY29kZW',
+  'MgLSBDb3B5bGVmdCAyMDAzLTIwMjMgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0xIHJlZj0zIGRlYmxvY2s9MTowOjAgYW5hbHlzZT0weDM6MHgx',
+  'MTMgbWU9aGV4IHN1Ym1lPTcgcHN5PTEgcHN5X3JkPTEuMDA6MC4wMCBtaXhlZF9yZWY9MSBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTEgOHg4ZGN0PTEgY3FtPTAgZGVhZHpvbmU9Mj',
+  'EsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9LTIgdGhyZWFkcz0xIGxvb2thaGVhZF90aHJlYWRzPTEgc2xpY2VkX3RocmVhZHM9MCBucj0wIGRlY2ltYXRlPTEgaW50ZXJsYWNlZD0w',
+  'IGJsdXJheV9jb21wYXQ9MCBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MyBiX3B5cmFtaWQ9MiBiX2FkYXB0PTEgYl9iaWFzPTAgZGlyZWN0PTEgd2VpZ2h0Yj0xIG9wZW5fZ29wPTAgd2VpZ2',
+  'h0cD0yIGtleWludD0yNTAga2V5aW50X21pbj01IHNjZW5lY3V0PTQwIGludHJhX3JlZnJlc2g9MCByY19sb29rYWhlYWQ9NDAgcmM9Y3JmIG1idHJlZT0xIGNyZj0yMy4wIHFjb21wPTAuNjAgcXBt',
+  'aW49MCBxcG1heD02OSBxcHN0ZXA9NCBpcF9yYXRpbz0xLjQwIGFxPTE6MS4wMACAAAAAHWWIhAAS//73rd+BNoFa7pXOLSVreQDky2wRNS+BAAAACkGaJGxD//6p06AAAAAIQZ5CeIIfBfUAAAAIAZ',
+  '5hdEP/CVgAAAAIAZ5jakP/CVk='].join('');
+// a small valid MP4 (64 x 48, grey, 1 s), padded past 10 KB with a free box (still a valid file)
+const video = () => { const b = Buffer.from(MP4, 'base64'), f = Buffer.alloc(12288); f.writeUInt32BE(f.length, 0); f.write('free', 4); return Buffer.concat([b, f]); };
 const pad = (n) => String(n).padStart(5, ' ');
 const line = (t, body, tag = 'VrApi') => (t / 1000).toFixed(3).padStart(15, ' ') + pad(1234) + pad(1290) + ' I ' + tag.padEnd(8, ' ') + ': ' + body + '\n';
 
@@ -109,6 +137,8 @@ async function main() {
     const q = (sr, st) => sr + '\t' + st + ' usb:1-1 product:eureka model:Quest_3 device:eureka transport_id:3\n';
     if (m === 'one') s += q(SERIAL, 'device');
     if (m === 'two') s += q(SERIAL, 'device') + q('2G0YC1ZF8B9999', 'device');
+    if (m === 'both') s += q(SERIAL, 'device');
+    if (m === 'phone' || m === 'both') s += PHONE + '\tdevice usb:1-2 product:shiba model:Pixel_8 device:shiba transport_id:4\n';
     if (m === 'unauth') s += SERIAL + '\tunauthorized usb:1-1 transport_id:3\n';
     if (m === 'other') s += 'emulator-5554\tdevice product:sdk_gphone64 model:sdk_gphone64_x86_64 device:emu64x transport_id:1\n';
     for (const addr of st.connected) {
@@ -132,7 +162,7 @@ async function main() {
     const i = a.indexOf('-d');
     const url = String(a[i + 1] || '').replace(/^'|'$/g, '');
     await navigate(url);
-    return say('Starting: Intent { act=android.intent.action.VIEW dat=' + url.split('#')[0] + '... pkg=com.oculus.browser }\n');
+    return say('Starting: Intent { act=android.intent.action.VIEW dat=' + url.split('#')[0] + '... pkg=' + a[a.length - 1] + ' }\n');
   }
   if (a[0] === 'shell' && a[1] === 'am' && a[2] === 'broadcast') return say('Broadcasting: Intent { act=' + a[4] + ' flg=0x400000 }\nBroadcast completed: result=0\n');
   if (a[0] === 'shell' && a[1] === 'am' && a[2] === 'startservice') return say('Error: Not found; no service started.\n');
@@ -142,7 +172,43 @@ async function main() {
     return say('Current Battery Service state:\n  AC powered: ' + b.ac + '\n  USB powered: ' + b.usb + '\n  Wireless powered: false\n  Max charging current: 3000000\n' +
       '  status: ' + b.status + '\n  health: 2\n  present: true\n  level: ' + b.level + '\n  scale: 100\n  voltage: 4120\n  temperature: ' + b.temp + '\n  technology: Li-ion\n');
   }
+  if (a[0] === 'shell' && a[1] === 'dumpsys' && a[2] === 'thermalservice') {
+    const t = net().thermal == null ? 1 : net().thermal;
+    return say('IsStatusOverride: false\nThermalEventListeners:\n\tcallbacks: 2\nThermalStatusListeners:\n\tcallbacks: 1\nThermal Status: ' + t + '\n' +
+      'Cached temperatures:\n\tTemperature{mValue=36.4, mType=0, mName=cpu-0, mStatus=0}\n\tTemperature{mValue=33.1, mType=2, mName=battery, mStatus=0}\nHAL Ready: true\n');
+  }
+  if (a[0] === 'shell' && a[1] === 'dumpsys' && a[2] === 'power') {
+    const asleep = !!net().asleep && !st.woken;
+    return say('POWER MANAGER (dumpsys power)\n\nPower Manager State:\n  mDirty=0x0\n  mWakefulness=' + (asleep ? 'Asleep' : 'Awake') + '\n  mWakefulnessChanging=false\n  mIsPowered=true\n' +
+      '  mStayOn=false\n\nDisplay Power: state=' + (asleep ? 'OFF' : 'ON') + '\n');
+  }
+  if (a[0] === 'shell' && a[1] === 'input' && a[2] === 'keyevent' && a[3] === 'KEYCODE_WAKEUP') { st.woken = true; save(); return say(''); }
+  if (a[0] === 'shell' && a[1] === 'wm' && a[2] === 'dismiss-keyguard') return say('');
+  if (a[0] === 'shell' && a[1] === 'screenrecord') {
+    // (screenrecord --time-limit <sec> <path>: the recording takes its seconds, at most 5 here)
+    const f = a[a.length - 1], sec = +a[a.indexOf('--time-limit') + 1] || 3, how = process.env.SHIM_RECORD || 'ok';
+    if (onPhone()) return say('screenrecord: not on this test phone\n', 1);
+    await new Promise((r) => setTimeout(r, Math.min(5, sec) * 1000));
+    if (how === 'none') { process.stderr.write('ERROR: unable to create video encoder (-38)\n'); process.exitCode = 1; return; }
+    fs.mkdirSync(path.join(dir, 'device'), { recursive: true });
+    fs.writeFileSync(devFile(f), how === 'empty' ? Buffer.alloc(0) : video());
+    return say('');
+  }
+  if (a[0] === 'exec-out' && a[1] === 'cat') {
+    const f = devFile(a[2]);
+    if (!fs.existsSync(f)) { process.stderr.write(a[2] + ': No such file or directory\n'); process.exitCode = 1; return; }
+    process.stdout.write(fs.readFileSync(f));
+    return;
+  }
+  if (a[0] === 'shell' && a[1] === 'rm') {
+    const f = devFile(a[a.length - 1]);
+    if (!fs.existsSync(f)) return say('rm: ' + a[a.length - 1] + ': No such file or directory\n', 1);
+    fs.rmSync(f);
+    return say('');
+  }
   if (a[0] === 'exec-out' && a[1] === 'screencap') {
+    // (a phone's pictures go through DevTools only: a screencap there is an error, so a call to it fails the round)
+    if (onPhone()) { process.stderr.write('shim adb: screencap on the phone is not allowed\n'); process.exitCode = 1; return; }
     // a 1x1 PNG
     process.stdout.write(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
     return;
@@ -150,6 +216,7 @@ async function main() {
   if (a[0] === 'logcat') {
     // the buffer first (the five seconds before), then one line a second, with odd lines among them
     const sec = +process.env.SHIM_LOG_SEC || 120;
+    if (onPhone()) { await new Promise((r) => setTimeout(r, Math.min(sec, 10) * 1000)); return; }   // (a phone: no VrApi)
     let n = 0;
     const skew = +process.env.SHIM_SKEW_MS || 0;
     const now = Date.now() + skew;
