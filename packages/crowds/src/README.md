@@ -268,7 +268,9 @@ enlargement at most, 1 to 7.07), `depth` (`'auto'`, `'off'` every impostor flat,
 `gmax`, `verts` (balls sent, both eyes), `rangesSent` (both eyes), `ptMean` and `ptBig` (points' size in pixels at the
 drawn cells' middles, worked out on the CPU), `cellKinds` (`trueDepth`, `flat`, `thinned`). Since v246 the last three are
 worked out (a pass over the drawn cells each frame) only while a switch or a budget of `window.__crowdsBudget` is in force
-or `window.__crowds.stats()` was asked within 3 s; otherwise they are 0 and `cellKinds` null. Untested on a device.
+or `window.__crowds.stats()` was asked within 3 s; otherwise they are 0 and `cellKinds` null. Since v247 always while the
+headset bench is on (so the bench's first call has them); elsewhere the first call arms the pass and still gives 0 and
+null (ask again a frame later); `cellKinds` comes back as a copy. Untested on a device.
 
 **Failing soft (v241).** An earlier checkpoint threw in the per-frame culling, and on the Quest that stopped every frame
 until the page was reloaded. The crowd's own draw hooks (`onBeforeRender`, the impostors' `onAfterRender`) and the

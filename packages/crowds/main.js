@@ -1156,6 +1156,7 @@ void main() {
   const DV = { grid: 0, split: 1, skip: 1, kmax: KMAX, depth: 'auto', maxpx: 0, sq: false, kt: true, multi: true, from: 'default' };
   // (v246) the page's switches and budgets are read only while developer mode or the headset bench is on (the shell's
   // flags, as the studio's devAllowed): any page script may set them, but a person's page never runs on them
+  const benchOn = () => { try { return !!(HOST.bench && HOST.bench.on && HOST.bench.on()); } catch (e) { return false; } };
   const devOk = () => { try { return !!((HOST.dev && HOST.dev.on && HOST.dev.on()) || (HOST.bench && HOST.bench.on && HOST.bench.on())); } catch (e) { return false; } };
   const PTM = [];   // (the impostors' materials and whether each is the true-depth one: their programs made again for discard)
   function readDev() {
@@ -1515,7 +1516,8 @@ void main() {
     // (v242, for the bench) what is really sent, both eyes, and the points' sizes worked out on the CPU at each drawn
     // cell's middle, and the cells by kind; (v246) the pass over the cells only while the bench's switches or budget are in
     // force or a page script asked window.__crowds.stats() lately, its kinds in one kept object
-    const want = DV.from !== 'default' || BIN.from === 'window.__crowdsBudget' || performance.now() - STA.at < 3000;
+    // (v247: and always while the headset bench is on, so its first stats() has them; elsewhere the first call arms it)
+    const want = DV.from !== 'default' || BIN.from === 'window.__crowdsBudget' || performance.now() - STA.at < 3000 || benchOn();
     if (!mesh && !want) { const e2 = Math.max(1, nE); ST.verts = subPts * e2; ST.rangesSent = sent * e2; ST.ptMean = 0; ST.ptBig = 0; ST.cellKinds = null; }
     else if (!mesh) {
       const e2 = Math.max(1, nE);
@@ -1653,7 +1655,7 @@ void main() {
     // what is built and drawn now (the panes' read-out): counts, the last frame's draw calls, and the frame times
     stats: () => {
       const ft = FT.ring.length ? FT.ring : [0], mean = FT.sum / ft.length, worst = Math.max(...ft), I = ST.info || {};
-      return Object.assign({}, ST, { dev: Object.assign({}, DV), gmax: CROWDS.GMAX, fps: mean > 0 ? 1 / mean : 0, ms: ST.ms, mean: mean * 1000, worst: worst * 1000, calls: I.calls || 0, pts: I.points || 0, triAll: I.triangles || 0 });
+      return Object.assign({}, ST, { cellKinds: ST.cellKinds ? Object.assign({}, ST.cellKinds) : null, dev: Object.assign({}, DV), gmax: CROWDS.GMAX, fps: mean > 0 ? 1 / mean : 0, ms: ST.ms, mean: mean * 1000, worst: worst * 1000, calls: I.calls || 0, pts: I.points || 0, triAll: I.triangles || 0 });
     },
     api: () => ({
       // Hold the culling: the eyes it judges from stay where they are now (walk out and see what is drawn); per device
