@@ -901,7 +901,7 @@ try {
     // as is: nothing placed, the view differs, the segment flagged
     const C2 = runView(HS2, 'asis');
     const vc = vOf(C2.j);
-    ok(C2.x.code === 0 && vc.mode === 'asis' && !vc.applied && JSON.stringify(vc.world) !== JSON.stringify(va.world) && Math.abs(vc.pitch + 70) < 1, 'view asis: not applied, the scene seen otherwise (' + JSON.stringify({ world: vc.world, head: vc.head }) + ')');
+    ok(C2.x.code === 0 && vc.mode === 'asis' && !vc.applied && JSON.stringify(vc.world) !== JSON.stringify(va.world) && Math.abs(vc.pitch + 70) < 1, 'view asis: not applied, the scene seen otherwise (' + JSON.stringify({ world: vc.world, head: vc.head, pitch: vc.pitch, applied: vc.applied }) + (C2.x.code ? '; ' + whyNot(C2.x, C2.j) : '') + ')');
     ok(/AS IS/.test(C2.x.out) && /Measured as is/.test(C2.x.out), 'bench.mjs show flags the segment measured as is');
     const picC = picOf(C2.id);
     // the eye pictures: the two fixed ones alike, the lying one as is unlike them (mean difference a channel, 0 to 255)
@@ -911,7 +911,7 @@ try {
       const px = ims.map(im => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h); return g.getImageData(0, 0, w, h).data; });
       const d = (a, b) => { let s = 0; for (let i = 0; i < a.length; i += 4) s += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return Math.round(s / (a.length / 4 * 3) * 100) / 100; };
       return { same: d(px[0], px[1]), asis: d(px[1], px[2]) };
-    }, [picA, picB, picC].map(f => 'data:image/jpeg;base64,' + (f ? fs.readFileSync(f).toString('base64') : '')));
+    }, [picA, picB, picC].map(f => 'data:image/jpeg;base64,' + (f ? fs.readFileSync(f).toString('base64') : ''))).catch(e => ({ err: 'a picture is missing (' + String(e && e.message || e).slice(0, 60) + ')' }));   // (a missing picture fails this check, not the rest of the test)
     ok(cmp.same < 4 && cmp.asis > 2 * cmp.same, 'the eye pictures: standing and lying with the fixed view alike, the lying one as is unlike (mean difference ' + JSON.stringify(cmp) + '; ' + [picA, picB, picC].join(', ') + ')');
     console.log('      (the near view\'s picture: ' + picN + ')');
     await L.p.evaluate(() => { HOST.anchor.set(false); return HOST.session && HOST.session.end(); }).catch(() => {});
