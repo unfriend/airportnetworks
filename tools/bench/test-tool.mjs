@@ -166,7 +166,7 @@ try {
     if (J) await api(`/api/bench/jobs/${J.id}/result`, { hs: 'pagea001', ok: true, steps: [{ i: 0, cmd: 'wait', ok: true, out: { waited: 25 } }, { i: 1, cmd: 'measure', ok: true, out: { n: 600, mean: 8.3, p95: 9, miss: 0 } }] });
     if (Tj) await api(`/api/bench/jobs/${Tj.id}/result`, { hs: 'pagea001', ok: true, steps: [{ i: 0, cmd: 'trace', ok: true, out: { sec: 5, events: 1000, lost: 0, threads: [{ proc: 'Renderer', name: 'CrRendererMain', busyMs: 2000, pct: 40, top: [] }], frame: { raf: 300, rafMs: 5, rafP95: 7, gcMs: 20, gpuPct: 18 } } }] });
     const code = await Promise.race([done, sleep(20000).then(() => 'timeout')]);
-    ok(code === 0 && out.includes('# Bench job ' + (J && J.id)) && out.includes('# Bench job ' + (Tj && Tj.id)) && /script 40 % of the main thread/.test(out) && /Trace job \S+ queued \(step 2 of job/.test(err) && /Trace job \S+ taken \d+ s after it was posted, before the step began/.test(err), 'the tool shows both jobs and says the trace was taken before the step, exit 0 (' + code + ' ' + err.slice(0, 300) + ')');
+    ok(code === 0 && out.includes('# Bench job ' + (J && J.id)) && out.includes('# Bench job ' + (Tj && Tj.id)) && /main thread 40 % busy \(an older helper's table: no script share\)/.test(out) && /Trace job \S+ queued \(step 2 of job/.test(err) && /Trace job \S+ taken \d+ s after it was posted, before the step began/.test(err), 'the tool shows both jobs and says the trace was taken before the step, exit 0 (' + code + ' ' + err.slice(0, 300) + ')');
   });
   await step('ab --read: the table and the verdict in its order (missed, GPU, script)', async () => {
     const t0 = 1796100000000, order = 'ABBAABBA', segs = [], rows = [];
@@ -260,11 +260,20 @@ try {
       threads: [{ proc: 'Renderer', name: 'CrRendererMain', busyMs: 4123.4, pct: 41.2, top: [['FireAnimationFrame', 3900.1, 720], ['MajorGC', 110.3, 2], ['other', 12, 40]] }],
       frame: { raf: 720, rafMs: 5.41, rafP95: 8.1, gcMs: 150.2, gpuMainMs: 2100.4, gpuPct: 21, vizMs: 300.2 }, notes: 'Quest Browser: no GPU process thread named' } }] } };
     const a = tool(['show', write('t.json', tr)]);
-    ok(a.code === 0 && /script 41\.2 % of the main thread, rAF 5\.4 ms a frame \(p95 8\.1\), GC 150\.2 ms, GPU process 21 %/.test(a.out) && /\| Renderer \| CrRendererMain \| 4123\.4 \|/.test(a.out) && /FireAnimationFrame 3900\.1 \(720\)/.test(a.out), 'a trace: its line and its table (' + a.out.slice(0, 300) + ')');
+    ok(a.code === 0 && /main thread 41\.2 % busy \(an older helper's table: no script share\), rAF 5\.4 ms a frame \(p95 8\.1\), GC 150\.2 ms, GPU process 21 % busy/.test(a.out) && /An older helper's table: a name's ms include/.test(a.out) && /\| Renderer \| CrRendererMain \| 4123\.4 \|/.test(a.out) && /FireAnimationFrame 3900\.1 \(720\)/.test(a.out), 'an older helper\'s trace: its line and its table, said to be inclusive (' + a.out.slice(0, 300) + ')');
     const xr = JSON.parse(JSON.stringify(tr));
     xr.result.steps[0].out.frame = { kind: 'xr', anim: 0, xr: 3609, raf: 3609, rafMs: 4.2, rafP95: 6.3, gcMs: 80, gpuMainMs: 900, gpuPct: 3, vizMs: 100 };
     const x = tool(['show', write('tx.json', xr)]);
-    ok(x.code === 0 && /XR frame 4\.2 ms a frame \(p95 6\.3\)/.test(x.out) && /Frames: 3609 XR frames \(XRFrameProvider::ProcessScheduledFrame, the immersive session's; 0 animation frames\)/.test(x.out), 'a trace in an immersive session: its XR frames counted and said (' + x.out.slice(0, 300) + ')');
+    ok(x.code === 0 && /% busy \(an older helper's table: no script share\), 3609 XR frames, GC 80 ms/.test(x.out) && !/4\.2 ms a frame/.test(x.out) && /Frames: 3609 XR frames \(XRFrameProvider::ProcessScheduledFrame, the immersive session's; 0 animation frames\)/.test(x.out), 'an older helper\'s trace in an immersive session: its XR frames counted, the hand-off\'s own time not called a frame\'s cost (' + x.out.slice(0, 300) + ')');
+    // (a helper with self times and script by itself, SPEC 27.2: the Quest's second trace, reduced afresh)
+    const nw = JSON.parse(JSON.stringify(tr)), no = nw.result.steps[0].out;
+    no.self = true;
+    no.threads = [{ proc: 'Renderer', name: 'CrRendererMain', busyMs: 5872.1, pct: 58.7, scriptMs: 3139.4, top: [['v8.callFunction', 2990.2, 2937], ['other', 1500.3, 38752], ['MinorGC', 15.8, 6]] }];
+    no.frame = { kind: 'xr', anim: 0, xr: 1204, raf: 1204, rafMs: 0.09, rafP95: 0.1, mainMs: 5872.1, mainPct: 58.7, scriptMs: 3139.4, scriptPct: 31.4, scriptFrameMs: 2.61, scriptFrameP95: 3.12, busyFrameMs: 4.88, busyFrameP95: 6.2, intervals: 1203, gcMs: 15.8, gpuMainMs: 1390, gpuPct: 13.9, vizMs: 200 };
+    const y = tool(['show', write('ty.json', nw)]);
+    ok(y.code === 0 && /main thread 58\.7 % busy, script 31\.4 % \(2\.6 ms a frame over 1204 XR frames, p95 3\.1\), GC 15\.8 ms, GPU process 13\.9 % busy/.test(y.out) && /\| script ms \| largest by self time \(ms, count\) \|/.test(y.out) &&
+      /\| Renderer \| CrRendererMain \| 5872\.1 \| 58\.7 \| 3139\.4 \| v8\.callFunction 2990\.2 \(2937\)/.test(y.out) && /A frame: script 2\.6 ms \(p95 3\.1\), the main thread busy 4\.9 ms \(p95 6\.2\)/.test(y.out) && /by self time \(what ran nested/.test(y.out) && !/0\.1 ms a frame/.test(y.out),
+      'a trace with self times: the main thread\'s busy share and script each named, script a frame over the XR frames, the hand-off\'s own time not shown (' + y.out.slice(0, 400) + ')');
     const ph = { id: '20261201-131000-ph01', label: 'measure', state: 'done', steps: [{ cmd: 'measure' }], result: { ok: true, steps: [] }, adb: { vrapi: null, phone: { from: 1796100000000, to: 1796100060000, n: 12, cols: ['t', 'level', 'tempC', 'thermal'], rows: [], all: { tempC0: 31.5, tempC1: 36.2, thermalMax: 2, level0: 80, level1: 78 } }, notes: 'phone: 12 rows' } };
     const b = tool(['show', write('p.json', ph)]);
     ok(b.code === 0 && /The phone's own statistics/.test(b.out) && /\| start \| 31\.5 \|/.test(b.out) && /\| end \| 36\.2 \| at most 2 \| 78 \|/.test(b.out) && !/VrApi/.test(b.out), 'a phone\'s rows: start and end, its thermal status');

@@ -105,9 +105,10 @@ whole browser through its DevTools connection (`Tracing.start`, categories `devt
 the moment the named page job's progress reaches `step` (connected to the page first, then polled every 500 ms; *the
 job had not reached step n in 60 s* or *the job ended before step n* otherwise; the cloud's `--trace` puts a 25 s wait
 before the traced step, so the helper takes the job in time). The events are reduced on this computer as they stream:
-per thread its busy time and its eight largest names, the frames (`raf`, `rafMs`, `rafP95`: animation frames on a page,
-the XR frame provider's in an immersive session, `frame.kind` says which), GC, the GPU process's main thread and
-viz. Only Chromium's own event, process and thread names from a fixed list in `adb.mjs` are kept (any other is `other`);
+per thread its busy time, its script (counted once however nested) and its eight largest names by self time (a nested
+event's time is not its parent's, so they add up to the busy time), the frames (animation frames on a page, the XR
+frame provider's in an immersive session, `frame.kind` says which) with the main thread's busy share, its script share
+and its script and busy time a frame (p95 by frame interval), GC, the GPU process's main thread and viz. Only Chromium's own event, process and thread names from a fixed list in `adb.mjs` are kept (any other is `other`);
 arguments, addresses and strings never. Only that table (at most 64 KB) goes to the relay. The raw trace stays only with
 `--keep-traces <dir>` (`<dir>/<job id>.trace.json`). A trace covers every tab: close other tabs first. A traced stretch
 pays tracing's own cost: compare it with other traced stretches only.

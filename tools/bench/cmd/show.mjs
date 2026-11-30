@@ -3,11 +3,22 @@
 import { table, cell, r1 } from './lib.mjs';
 
 const main = o => (o.threads || []).find(t => t && t.name === 'CrRendererMain');
-// a trace in a line: script 41 % of the main thread, rAF 5.4 ms a frame (p95 8.1), GC 150 ms, GPU process 21 %
+// (a table from a helper that sums each name's self time and counts script by itself, SPEC 27.2; an older one's names are
+// inclusive, overlap, and its only share is the main thread's busy one)
+const fresh = o => !!(o.self || (o.frame && 'scriptPct' in o.frame));
+const kindOf = F => (F.kind === 'xr' ? 'XR' : 'animation');
+// a trace in a line: main thread 58.7 % busy, script 31.4 % (2.6 ms a frame over 1204 XR frames, p95 3.1), GC 15.8 ms, GPU
+// process 13.9 % busy
 export function traceLine(o) {
   if (!o) return '';
-  const m = main(o), F = o.frame || {};
-  return `script ${m ? cell(r1(m.pct)) : '-'} % of the main thread, ${F.kind === 'xr' ? 'XR frame' : 'rAF'} ${cell(r1(F.rafMs))} ms a frame (p95 ${cell(r1(F.rafP95))}), GC ${cell(r1(F.gcMs))} ms, GPU process ${cell(r1(F.gpuPct))} %`;
+  const m = main(o), F = o.frame || {}, gpu = `GC ${cell(r1(F.gcMs))} ms, GPU process ${cell(r1(F.gpuPct))} % busy`;
+  if (!fresh(o)) {
+    // (the frame event's own time is a frame's cost only for animation frames; in a session it is the browser's hand-off)
+    const fr = F.kind === 'xr' ? `${cell(F.raf)} XR frames` : `rAF ${cell(r1(F.rafMs))} ms a frame (p95 ${cell(r1(F.rafP95))})`;
+    return `main thread ${m ? cell(r1(m.pct)) : '-'} % busy (an older helper's table: no script share), ${fr}, ${gpu}`;
+  }
+  const per = F.raf ? `${cell(r1(F.scriptFrameMs))} ms a frame over ${F.raf} ${kindOf(F)} frames${F.scriptFrameP95 != null ? ', p95 ' + cell(r1(F.scriptFrameP95)) : ''}` : 'no frames counted';
+  return `main thread ${cell(r1(F.mainPct ?? (m && m.pct)))} % busy, script ${cell(r1(F.scriptPct))} % (${per}), ${gpu}`;
 }
 // (the Quest's first run: in an immersive session the frames are the XR frame provider's; kind says which were counted, an
 // older helper's table has none and counted animation frames)
@@ -16,13 +27,17 @@ const framesOf = F => (F.kind === 'xr'
   : `${cell(F.raf)} animation frames${F.xr ? ` (${F.xr} XR frames)` : ''}`);
 export function traceMd(o, i) {
   const L = [`## Trace (step ${i + 1}): ${cell(o.sec)} s, ${cell(o.events)} events${o.lost ? ', ' + o.lost + ' LOST' : ''}`, '', traceLine(o) + '.', ''];
-  const T = o.threads || [];
-  if (T.length) L.push(table(['process', 'thread', 'busy ms', 'busy %', 'largest (ms, count)'], T.map(t => [t.proc, t.name, r1(t.busyMs), r1(t.pct), (t.top || []).map(x => `${x[0]} ${r1(x[1])} (${x[2]})`).join(', ')])), '');
+  const T = o.threads || [], nw = fresh(o), top = t => (t.top || []).map(x => `${x[0]} ${r1(x[1])} (${x[2]})`).join(', ');
+  if (T.length && nw) L.push(table(['process', 'thread', 'busy ms', 'busy %', 'script ms', 'largest by self time (ms, count)'], T.map(t => [t.proc, t.name, r1(t.busyMs), r1(t.pct), r1(t.scriptMs), top(t)])), '');
+  else if (T.length) L.push(table(['process', 'thread', 'busy ms', 'busy %', 'largest (ms, count)'], T.map(t => [t.proc, t.name, r1(t.busyMs), r1(t.pct), top(t)])), '');
   const F = o.frame || {};
-  L.push(`Frames: ${framesOf(F)}; GPU process main thread ${cell(r1(F.gpuMainMs))} ms (the CPU's side of the GPU's work), viz ${cell(r1(F.vizMs))} ms.`);
+  const per = nw && F.raf ? ` A frame: script ${cell(r1(F.scriptFrameMs))} ms (p95 ${cell(r1(F.scriptFrameP95))}), the main thread busy ${cell(r1(F.busyFrameMs))} ms (p95 ${cell(r1(F.busyFrameP95))}): the main thread's script and busy time over the frames counted, each p95 over ${cell(F.intervals)} frame intervals (from one frame event to the next, a task counted in the one it starts in).` : '';
+  L.push(`Frames: ${framesOf(F)}; GPU process main thread ${cell(r1(F.gpuMainMs))} ms (the CPU's side of the GPU's work), viz ${cell(r1(F.vizMs))} ms.${per}`);
   if (o.cats) L.push(`Categories: ${o.cats.map(cell).join(', ')}.`);
   if (o.notes) L.push(cell(o.notes));
-  L.push('', '(A traced stretch pays tracing\'s own cost: its frame times are not compared with untraced ones.)');
+  L.push('', nw
+    ? "(Busy: the time a thread ran anything; script: its time inside script, counted once however nested, GC in it included; largest: its names by self time (what ran nested inside a name is not that name's), so they add up to busy. A traced stretch pays tracing's own cost: its times are not compared with untraced ones.)"
+    : "(An older helper's table: a name's ms include what ran nested inside it, so names overlap and may pass busy, and nothing says script. A traced stretch pays tracing's own cost: its times are not compared with untraced ones.)");
   return L.join('\n');
 }
 // a recording's tries in a line

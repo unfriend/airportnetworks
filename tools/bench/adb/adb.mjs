@@ -867,40 +867,82 @@ export const TRACE_PROCS = new Set(['Browser', 'Renderer', 'GPU Process', 'Utili
 const THREAD_RE = /^(CrBrowserMain|CrRendererMain|CrGpuMain|VizCompositorThread|Compositor|CompositorTileWorker|CompositorGpuThread|ThreadPoolForegroundWorker|ThreadPoolBackgroundWorker|ThreadPoolServiceThread|ThreadPoolSingleThreadForegroundBlocking|Chrome_ChildIOThread|Chrome_IOThread|Chrome_InProcGpuThread|Chrome_InProcRendererThread|DedicatedWorker thread|ServiceWorker thread|Media|AudioOutputDevice|AudioThread|GpuMemoryThread|VideoFrameCompositor|HangWatcher|GpuWatchdog|DrmThread|BrowserWatchdog)(?:\d+|\/\d+)?$/;
 const keepThread = (n) => (typeof n === 'string' && THREAD_RE.test(n) ? n.replace(/(\d+|\/\d+)$/, '') : 'other');
 const GC_NAMES = new Set(['MajorGC', 'MinorGC']);
+// Script: the time inside any of these, counted once however they nest (what they call, GC among it, included). The
+// dispatchers around them (TimerFire, FireAnimationFrame, EventDispatch ...) are not script themselves; RunMicrotasks is
+// (promise callbacks run in it with no FunctionCall of their own).
+export const TRACE_SCRIPT = new Set(['FunctionCall', 'v8.callFunction', 'EvaluateScript', 'v8.run', 'v8.evaluateModule', 'V8.Execute',
+  'v8.compile', 'v8.compileModule', 'V8.CompileCode', 'RunMicrotasks']);
 // (in an immersive session the page's frames come from the XR frame provider, not from animation frames: the Quest's first
-// run had 0 FireAnimationFrame and 3609 of this in 30 s on the renderer's main thread)
+// run had 0 FireAnimationFrame and 3609 of this in 30 s on the renderer's main thread. Its own duration is the browser's
+// hand-off, not the frame's cost: the story's script runs outside it, the Quest's second trace)
 const XR_FRAME = new Set(['XRFrameProvider::ProcessScheduledFrame']);
-const IV_CAP = 8192, IV_SLACK = 5e6;   // (intervals a thread keeps before joining them; µs kept open behind the latest start)
+const IV_CAP = 8192, IV_SLACK = 5e6;   // (events a thread keeps before nesting them; µs kept open behind the latest start)
+const FRAMES_MAX = 50000;
+const byStart = (x, y) => x.a - y.a || (x.b === y.b ? 0 : x.b > y.b ? -1 : 1);   // (by start; at one start the longer is the parent)
 
-// Reduces trace events as they stream (fed a batch at a time; never all kept): per thread its busy time (its complete
-// events joined, so the top-level ones), its eight largest names (ms inclusive, count) and the animation frames. Exported
-// for the test.
+// Reduces trace events as they stream (fed a batch at a time; never all kept). Per thread: its busy time (its top-level
+// events), each name's SELF time (a nested event's time is taken from its parent, so the names add up to the busy time),
+// its script (TRACE_SCRIPT, once however nested), GC, and its frames (animation and XR) with the script and busy time of
+// each frame's interval (from its frame event to the next, an event counted in the interval where it starts). Events are
+// nested by a stack once they are 5 s behind the latest start (kept until then, sorted by start, so complete events and
+// begin/end pairs may come in any order within that); a thread's kept events are nested when they pass the cap, which then
+// doubles past what is left, so a long busy trace stays linear in time and bounded in memory. An event that overruns its
+// parent counts only to the parent's end; a late one reaching back past the nested part counts only from its edge. table()
+// is the end: it nests what is left and closes events still open at the thread's last time. Exported for the test.
 export function traceReducer() {
   const T = new Map(), procs = new Map(), cats = new Set();
   let events = 0;
-  const th = (pid, tid) => { const k = pid + ':' + tid; let t = T.get(k); if (!t) T.set(k, t = { pid, name: '', iv: [], cap: IV_CAP, busy: 0, edge: -Infinity, names: new Map(), raf: [], xr: [], gc: 0, stack: [] }); return t; };
-  const squash = (iv) => { iv.sort((a, b) => a[0] - b[0]); const o = []; for (const x of iv) { const l = o[o.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else o.push([x[0], x[1]]); } return o; };
-  // (memory and time stay bounded: the intervals are joined when they pass the cap, those ending IV_SLACK before the
-  // latest start are summed into busy and dropped, and the cap doubles past what is left, so a sort is paid rarely)
-  const fold = (t) => {
-    t.iv = squash(t.iv);
-    const edge = t.iv[t.iv.length - 1][0] - IV_SLACK;
-    let k = 0;
-    while (k < t.iv.length && t.iv[k][1] <= edge) { t.busy += t.iv[k][1] - t.iv[k][0]; k++; }
-    if (k) { t.iv = t.iv.slice(k); t.edge = Math.max(t.edge, edge); }
-    t.cap = Math.max(IV_CAP, 2 * t.iv.length);
+  const th = (pid, tid) => {
+    const k = pid + ':' + tid; let t = T.get(k);
+    if (!t) T.set(k, t = { pid, name: '', buf: [], cap: IV_CAP, edge: -Infinity, max: -Infinity, last: 0, open: [], st: [], busy: 0, script: 0, gc: 0,
+      names: new Map(), raf: [], xr: [], fa: [], fx: [] });
+    return t;
   };
-  const done = (t, name, ts, dur) => {
-    if (!(dur >= 0) || !(ts >= 0)) return;
-    // (a late event reaching into the summed part counts only from its edge on)
-    const a = Math.max(ts, t.edge), b = ts + dur;
-    if (b > a) t.iv.push([a, b]);   // (an empty one adds no busy time)
-    if (t.iv.length > t.cap) fold(t);
-    const nm = TRACE_NAMES.has(name) ? name : 'other';
-    const e = t.names.get(nm) || [0, 0]; e[0] += dur; e[1]++; t.names.set(nm, e);
-    if (name === 'FireAnimationFrame' && t.raf.length < 50000) t.raf.push(dur);
-    if (XR_FRAME.has(name) && t.xr.length < 50000) t.xr.push(dur);
-    if (GC_NAMES.has(name)) t.gc += dur;
+  const bucket = (list) => { const f = { s: 0, w: 0 }; if (list.length < FRAMES_MAX) list.push(f); return f; };
+  // an event leaves the stack: its self time to its name, its time to its parent (or the thread's busy time)
+  const close = (t, x) => {
+    const st = t.st, par = st[st.length - 1];
+    let end = x.r.b;
+    if (!(end < Infinity)) end = t.last;   // (a begin never ended: closed at the thread's last time)
+    if (par && par.r.b < end) end = par.r.b;
+    const dur = Math.max(0, end - x.a), nm = x.r.n;
+    const e = t.names.get(nm) || [0, 0]; e[0] += Math.max(0, dur - x.child); e[1]++; t.names.set(nm, e);
+    if (par) par.child += dur;
+    else { t.busy += dur; if (x.fa) x.fa.w += dur; if (x.fx) x.fx.w += dur; }
+    if (x.sc && !x.inSc) { t.script += dur; if (x.fa) x.fa.s += dur; if (x.fx) x.fx.s += dur; }
+    if (x.gcn && !x.inGc) t.gc += dur;
+    if (x.raw === 'FireAnimationFrame' && t.raf.length < FRAMES_MAX) t.raf.push(dur);
+    if (XR_FRAME.has(x.raw) && t.xr.length < FRAMES_MAX) t.xr.push(dur);
+  };
+  const open = (t, r) => {
+    const st = t.st;
+    while (st.length && st[st.length - 1].r.b <= r.a) close(t, st.pop());
+    // (a frame event opens its frame's interval; what starts from here on is counted in it)
+    if (r.raw === 'FireAnimationFrame') t.cfa = bucket(t.fa);
+    if (XR_FRAME.has(r.raw)) t.cfx = bucket(t.fx);
+    const par = st[st.length - 1];
+    st.push({ r, a: r.a, child: 0, raw: r.raw, sc: TRACE_SCRIPT.has(r.raw), gcn: GC_NAMES.has(r.raw), inSc: par ? par.sc || par.inSc : false, inGc: par ? par.gcn || par.inGc : false, fa: t.cfa || null, fx: t.cfx || null });
+  };
+  // nests the kept events that start before the edge
+  const fold = (t, edge) => {
+    t.buf.sort(byStart);
+    let k = 0;
+    while (k < t.buf.length && t.buf[k].a < edge) open(t, t.buf[k++]);
+    if (k) t.buf = t.buf.slice(k);
+    t.edge = Math.max(t.edge, edge);
+    t.cap = Math.max(IV_CAP, 2 * t.buf.length);
+  };
+  // a complete event or a begin (b Infinity until its end comes); the raw name is compared with the fixed sets only
+  const add = (t, name, ts, b) => {
+    if (!(ts >= 0) || !(b >= ts)) return null;
+    const raw = typeof name === 'string' ? name : '';
+    const r = { n: TRACE_NAMES.has(raw) ? raw : 'other', raw, a: Math.max(ts, t.edge), b };
+    if (b < Infinity) t.last = Math.max(t.last, b); else t.last = Math.max(t.last, ts);
+    if (r.b <= r.a && ts < t.edge) return null;   // (wholly in the nested part: no time left to place)
+    t.buf.push(r);
+    if (ts > t.max) t.max = ts;
+    if (t.buf.length > t.cap) fold(t, t.max - IV_SLACK);
+    return r;
   };
   return {
     feed(list) {
@@ -915,20 +957,22 @@ export function traceReducer() {
           else if (ev.name === 'thread_name') th(ev.pid, ev.tid).name = keepThread(n);
           continue;
         }
-        if (ph === 'X') done(th(ev.pid, ev.tid), ev.name, +ev.ts, +ev.dur);
-        else if (ph === 'B') { const t = th(ev.pid, ev.tid); if (t.stack.length < 256) t.stack.push([ev.name, +ev.ts]); }
-        else if (ph === 'E') { const t = th(ev.pid, ev.tid), b = t.stack.pop(); if (b) done(t, b[0], b[1], +ev.ts - b[1]); }
+        if (ph === 'X') add(th(ev.pid, ev.tid), ev.name, +ev.ts, +ev.ts + +ev.dur);
+        else if (ph === 'B') { const t = th(ev.pid, ev.tid); if (t.open.length < 256) { const r = add(t, ev.name, +ev.ts, Infinity); if (r) t.open.push(r); } }
+        else if (ph === 'E') { const t = th(ev.pid, ev.tid), r = t.open.pop(), ts = +ev.ts; if (r && ts >= 0) { r.b = Math.max(r.a, ts); t.last = Math.max(t.last, ts); } }
       }
     },
-    // the table; ms: the traced wall time (for the percentages)
+    // the table (the end of the stream); ms: the traced wall time (for the percentages)
     table(ms) {
       const span = ms > 0 ? ms : 1;
       const rows = [];
       for (const t of T.values()) {
-        const busy = (t.busy + squash(t.iv).reduce((a, x) => a + (x[1] - x[0]), 0)) / 1000;
+        fold(t, Infinity);
+        while (t.st.length) close(t, t.st.pop());
+        const busy = t.busy / 1000;
         if (!(busy > 0)) continue;
         const top = [...t.names.entries()].sort((a, b) => b[1][0] - a[1][0]).slice(0, 8).map(([n, e]) => [n, r1(e[0] / 1000), e[1]]);
-        rows.push({ t, row: { proc: procs.get(t.pid) || 'other', name: t.name || 'other', busyMs: r1(busy), pct: r1(busy * 100 / span), top } });
+        rows.push({ t, row: { proc: procs.get(t.pid) || 'other', name: t.name || 'other', busyMs: r1(busy), pct: r1(busy * 100 / span), scriptMs: r1(t.script / 1000), top } });
       }
       rows.sort((a, b) => b.row.busyMs - a.row.busyMs);
       // (the page's renderer: the renderer main thread with the most frames, animation or XR. Its frames are the XR frame
@@ -938,15 +982,22 @@ export function traceReducer() {
       const mains = rows.filter((x) => x.row.name === 'CrRendererMain').sort((a, b) => nf(b.t) - nf(a.t));
       const R = mains[0] ? mains[0].t : null, kind = R && R.xr.length > R.raf.length ? 'xr' : 'animation';
       const raf = R ? (kind === 'xr' ? R.xr : R.raf).slice().sort((a, b) => a - b) : [];
+      const p95 = (a) => a[Math.min(a.length - 1, Math.floor(a.length * 0.95))];
+      // (each frame's interval, the last left out: the trace ends inside it)
+      const iv = R ? (kind === 'xr' ? R.fx : R.fa).slice(0, -1) : [];
+      const ivS = iv.map((f) => f.s).sort((a, b) => a - b), ivW = iv.map((f) => f.w).sort((a, b) => a - b);
+      const n = raf.length, perF = (us) => (n ? r2(us / 1000 / n) : null);
       const busyOf = (name) => rows.filter((x) => x.row.name === name).reduce((a, x) => a + x.row.busyMs, 0);
       const gpuMs = rows.some((x) => x.row.name === 'CrGpuMain') ? busyOf('CrGpuMain') : null;
       const vizMs = rows.some((x) => x.row.name === 'VizCompositorThread') ? busyOf('VizCompositorThread') : null;
-      const frame = { kind, anim: R ? R.raf.length : 0, xr: R ? R.xr.length : 0, raf: raf.length, rafMs: raf.length ? r2(mean(raf) / 1000) : null, rafP95: raf.length ? r2(raf[Math.min(raf.length - 1, Math.floor(raf.length * 0.95))] / 1000) : null,
+      const frame = { kind, anim: R ? R.raf.length : 0, xr: R ? R.xr.length : 0, raf: n, rafMs: n ? r2(mean(raf) / 1000) : null, rafP95: n ? r2(p95(raf) / 1000) : null,
+        mainMs: R ? r1(R.busy / 1000) : null, mainPct: R ? r1(R.busy / 10 / span) : null, scriptMs: R ? r1(R.script / 1000) : null, scriptPct: R ? r1(R.script / 10 / span) : null,
+        scriptFrameMs: R ? perF(R.script) : null, scriptFrameP95: ivS.length ? r2(p95(ivS) / 1000) : null, busyFrameMs: R ? perF(R.busy) : null, busyFrameP95: ivW.length ? r2(p95(ivW) / 1000) : null, intervals: iv.length,
         gcMs: R ? r1(R.gc / 1000) : null, gpuMainMs: gpuMs == null ? null : r1(gpuMs), gpuPct: gpuMs == null ? null : r1(gpuMs * 100 / span), vizMs: vizMs == null ? null : r1(vizMs) };
       const notes = [];
       if (!R) notes.push('no renderer main thread (CrRendererMain) in the trace');
       if (gpuMs == null) notes.push('no GPU process thread (CrGpuMain) named in the trace');
-      return { events, threads: rows.slice(0, 24).map((x) => x.row), frame, seen: [...cats], notes };
+      return { events, self: true, threads: rows.slice(0, 24).map((x) => x.row), frame, seen: [...cats], notes };
     },
   };
 }
@@ -1030,7 +1081,7 @@ async function traceStep(st, job) {
   else notes.push('the browser did not list its categories: cats are those seen in the events');
   if (lost) notes.push('the browser lost some events (its buffer filled)');
   if (rawFile) { notes.push("the raw trace is kept on the owner's computer"); say('The raw trace is kept in ' + rawFile + ' (it covers every tab: never commit or share it).'); }
-  const out = { sec: r1((w1 - w0) / 1000), t0, t1, events: tb.events, lost, cats, threads: tb.threads, frame: tb.frame, notes: notes.join('; ') };
+  const out = { sec: r1((w1 - w0) / 1000), t0, t1, events: tb.events, lost, cats, self: tb.self, threads: tb.threads, frame: tb.frame, notes: notes.join('; ') };
   while (JSON.stringify(out).length > 64000 && out.threads.length > 1) out.threads.pop();   // (at most 64 KB)
   return out;
 }

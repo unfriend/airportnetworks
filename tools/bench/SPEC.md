@@ -1714,9 +1714,13 @@ trace job late (27.3). Categories: `devtools.timeline,v8,disabled-by-default-dev
 
 ```json
 { "sec": 10.0, "t0": 1796100000000, "t1": 1796100010000, "events": 182345, "lost": 0, "cats": ["devtools.timeline", "..."],
-  "threads": [ { "proc": "Renderer", "name": "CrRendererMain", "busyMs": 4123.4, "pct": 41.2,
-                 "top": [["FireAnimationFrame", 3900.1, 720], ["MajorGC", 110.3, 2], ["other", 12.0, 40]] } ],
-  "frame": { "raf": 720, "rafMs": 5.41, "rafP95": 8.1, "gcMs": 150.2, "gpuMainMs": 2100.4, "gpuPct": 21.0, "vizMs": 300.2 },
+  "self": true,
+  "threads": [ { "proc": "Renderer", "name": "CrRendererMain", "busyMs": 4123.4, "pct": 41.2, "scriptMs": 2900.3,
+                 "top": [["FunctionCall", 2790.1, 750], ["RunTask", 610.2, 1900], ["FireAnimationFrame", 30.4, 720], ["MajorGC", 110.3, 2], ["other", 12.0, 40]] } ],
+  "frame": { "kind": "animation", "anim": 720, "xr": 0, "raf": 720, "rafMs": 5.41, "rafP95": 8.1,
+             "mainMs": 4123.4, "mainPct": 41.2, "scriptMs": 2900.3, "scriptPct": 29.0, "scriptFrameMs": 4.03, "scriptFrameP95": 7.2,
+             "busyFrameMs": 5.73, "busyFrameP95": 9.1, "intervals": 719,
+             "gcMs": 150.2, "gpuMainMs": 2100.4, "gpuPct": 21.0, "vizMs": 300.2 },
   "notes": "Quest Browser: no GPU process thread named in the trace" }
 ```
 
@@ -1726,12 +1730,27 @@ those when the thread has more of them than `FireAnimationFrame`s, and `frame.ki
 `'animation'`), with `anim` and `xr` both counts; `raf`, `rafMs` and `rafP95` are then the counted kind's. The page's
 renderer is the `CrRendererMain` with the most of either.
 
-`busyMs`: a thread's top-level complete events joined (joined when a thread holds more than 8,192 and again at twice
-what is left, those ending 5 s before its latest start summed and dropped, so a long busy trace stays linear in time and
-bounded in memory; a late event reaching back past that edge counts only from it); `top` its eight largest names (ms, count), **only names from a
+`busyMs`: a thread's top-level events (complete events and begin/end pairs alike) summed; `top` its eight largest names
+by **self time** (ms, count): a nested event's time is taken from its parent's, so a thread's names add up to its
+`busyMs` (31.4: an older helper summed them inclusive, so `other` passed the thread's busy time and `v8.callFunction`
+and `FunctionCall` counted the same time twice). The events are nested by a stack per thread once they are 5 s behind
+the latest start (kept until then and sorted by start, so they may arrive in any order within that; at one start the
+longer is the parent); a thread's kept events are nested when they pass 8,192 and again at twice what is left, so a long
+busy trace stays linear in time and bounded in memory; an event that overruns its parent counts only to the parent's
+end, a late event reaching back past the nested part only from its edge, and a begin never ended is closed at its
+thread's last time. **Only names from a
 fixed list of Chromium's own trace events** kept in `adb.mjs` (any other name is summed as `other`); process and thread
-names likewise from Chromium's own (`CrRendererMain`, `CrGpuMain`, `VizCompositorThread` ...), else `other`; `frame.raf`
-the animation frames, `rafMs` and `rafP95` their script; `gpuMainMs` the GPU process's main thread (the CPU's side of the
+names likewise from Chromium's own (`CrRendererMain`, `CrGpuMain`, `VizCompositorThread` ...), else `other`. `scriptMs`
+(a thread's) and `frame.scriptMs` (the page's main thread's): the time inside script (`TRACE_SCRIPT` in `adb.mjs`:
+`FunctionCall`, `v8.callFunction`, `EvaluateScript`, `v8.run`, `RunMicrotasks` and V8's compile and execute events),
+counted once however they nest, what they call (GC among it) included; the dispatchers around them (`TimerFire`,
+`FireAnimationFrame`, `EventDispatch`) are not script. `frame.mainPct` and `scriptPct`: the main thread's busy time and
+its script as shares of the traced time, each named for what it is. `frame.raf` the frames counted; `scriptFrameMs` and
+`busyFrameMs` the main thread's script and busy time divided by them; their p95s (`scriptFrameP95`, `busyFrameP95`)
+over the frames' intervals (frame k's runs from its frame event to the next, an event counted in the one it starts in,
+the last left out as the trace ends inside it; `intervals` says how many), since in a session the story's script is not
+nested in the frame event. `rafMs` and `rafP95` stay the frame event's own time: for animation frames the rAF callbacks,
+for XR frames only the browser's hand-off, which `show` never calls a frame's cost; `gpuMainMs` the GPU process's main thread (the CPU's side of the
 GPU's work: not the GPU's own busy time, which only VrApi gives on the Quest and nothing on a phone). Addresses, strings
 and arguments are never kept. `--keep-traces <dir>` saves the raw trace on the owner's computer. A trace that fails
 (`Tracing.start` or `Tracing.end` refused or timed out, or no `tracingComplete` in 30 s) asks `Tracing.end` once more
@@ -1746,13 +1765,19 @@ before the stretch starts, and says when the helper took it (*taken 3 s after it
 that it did not in time. The wait moves the stretch on by 25 s of story time, which a traced stretch may: it is never
 compared with an untraced one (27.1). (The Quest's first run, 31.4: a trace job posted as the page reached the step
 before was taken 11 s later and missed a 10 s step.)
-`show` of either prints the table (*script 41 % of the main thread, rAF 5.4 ms a frame (p95 8.1), GC 150 ms, GPU process
-21 %*).
+`show` of either prints the table (*main thread 58.7 % busy, script 31.4 % (2.6 ms a frame over 1204 XR frames, p95
+3.1), GC 15.8 ms, GPU process 13.9 % busy*), a script ms column and the names by self time, and a footnote saying what
+each column is and that a traced stretch pays tracing's cost. An older helper's table (no `self`) is still printed: its
+main thread's busy share, said to have no script share, its names said to be inclusive, and for XR frames only their
+count.
 
 **27.4 Its test** (A): the shim's DevTools stand-in is headless Chromium (9.7), which answers `Tracing.*` itself: a trace
 of 2 s of the stand-in page's frames reduces to a table with `CrRendererMain` and `raf` above 0, within 64 KB, and a
 `performance.mark` name made by the page never appears in it; started on a fake job's progress; *had not reached step n
-in 60 s* on one that never gets there; the raw trace kept only with `--keep-traces`. **The experiment on the Quest**
+in 60 s* on one that never gets there; the raw trace kept only with `--keep-traces`. A synthetic stream (script inside a task on a frame-less
+thread, begin/end pairs, an event overrunning its parent, an XR session whose script runs outside the frame event)
+reduces to self times, script and per-frame figures the test works out by hand; 80,000 tasks on a thread in well under
+5 s. **The experiment on the Quest**
 (30.2): does Quest Browser accept `Tracing.start` during an immersive session; which processes and threads appear; how
 its GPU process time compares with VrApi's `gpuPct` for the same seconds; what tracing costs in frame time.
 
@@ -2016,5 +2041,12 @@ once read its row before the page's hello (timing).
   `XRFrameProvider::ProcessScheduledFrame` 3609 times: in a session those are the frames, now counted as such (27.2).
 - **Recording**: `metacam` left no new file in `/sdcard/Oculus/VideoShots`; `screenrecord` gave 19 MB for 8 s; what it
   shows has not yet been looked at by the owner.
-- Still untested on the headset: the 25 s trace gate, the XR frame count on a real trace, the rows wait, the overlay's
+- **The trace table** (a second trace, cdk5's explore mode in immersive AR, 10 s; the page's recorder said 1205 frames,
+  mean 8.34 ms, script 1.97 ms a frame): it said *script 58.7 % of the main thread, XR frame 0.1 ms a frame*, but 58.7 %
+  was the main thread's busy share (script, `FunctionCall`, about 31 %), 0.1 ms was `ProcessScheduledFrame`'s own time
+  (105.1 ms over 1204: the browser's hand-off; the story's script ran outside it, 3097.8 ms over 2937 calls), and the
+  names were summed inclusive (`other` 8079.4 ms against a busy 5872.1 ms). Now names are self times, script is its own
+  share, and a frame's script and busy time are the main thread's over the frames counted, with p95s by frame interval
+  (27.2, 27.3).
+- Still untested on the headset: the 25 s trace gate, the self times and script a frame on a real trace, the rows wait, the overlay's
   *running on* and the ignore rule against the real test place.

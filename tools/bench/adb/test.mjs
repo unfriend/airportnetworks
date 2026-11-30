@@ -204,7 +204,7 @@ try {
     ok(ph.vrapi === null && ph.phone && ph.phone.n === 3 && ph.phone.cols.join() === PHONE_COLS.join() && ph.phone.all.tempC0 === 31.5 && ph.phone.all.tempC1 === 36.2 && ph.phone.all.thermalMax === 2 && ph.phone.all.level0 === 80 && ph.phone.all.level1 === 79 && /3 rows/.test(ph.notes),
       "a phone's rows for a job's seconds: vrapi null, start and end, the thermal status at most", JSON.stringify(ph));
     ok(phoneFor(rowsP, 20000, 30000).phone === null, 'no rows in the window: phone null and a note');
-    // (SPEC 27.2: only Chromium's own names leave the computer; busy time joined, frames counted)
+    // (SPEC 27.2: only Chromium's own names leave the computer; busy time summed, frames counted)
     const R = traceReducer();
     R.feed([{ ph: 'M', name: 'process_name', pid: 1, args: { name: 'Renderer' } }, { ph: 'M', name: 'thread_name', pid: 1, tid: 2, args: { name: 'CrRendererMain' } },
       { ph: 'M', name: 'process_name', pid: 3, args: { name: 'https://secret.example/ page' } }, { ph: 'M', name: 'thread_name', pid: 3, tid: 4, args: { name: 'MyOwnThread-' + MARK } },
@@ -214,7 +214,7 @@ try {
     const tb = R.table(100), tbs = JSON.stringify(tb), rm = tb.threads.find((t) => t.name === 'CrRendererMain');
     ok(rm && rm.proc === 'Renderer' && rm.busyMs === 18 && rm.pct === 18 && tb.frame.raf === 2 && tb.frame.rafMs === 5 && tb.frame.gcMs === 2 && tb.frame.gpuMainMs === null && rm.top.some((x) => x[0] === 'other' && x[2] === 1) &&
       tb.threads.some((t) => t.name === 'other' && t.proc === 'other') && !tbs.includes(MARK) && !tbs.includes('secret.example') && /CrGpuMain/.test(tb.notes.join()),
-      "a trace reduced: busy time joined, animation frames, GC, a page's own names and arguments never kept (other)", tbs);
+      "a trace reduced: busy time (its top-level events), animation frames, GC, a page's own names and arguments never kept (other)", tbs);
     ok(tb.frame.kind === 'animation' && tb.frame.xr === 0, 'a page outside a session: its animation frames counted (kind animation)', JSON.stringify(tb.frame));
     // (an immersive session: no animation frames, the XR frame provider's instead, as on the Quest)
     const RX = traceReducer();
@@ -228,6 +228,46 @@ try {
     R2.feed([{ ph: 'X', name: 'RunTask', pid: 9, tid: 9, ts: (N2 - 10) * 200, dur: 400 }]);   // (a late one over its neighbours: counted once)
     const t2 = R2.table(N2 * 0.2), ms2 = Date.now() - ts2;
     ok(t2.threads[0] && t2.threads[0].busyMs === 4000.3 && ms2 < 5000, '80,000 separate tasks on a thread reduced in ' + ms2 + ' ms, busy time exact', JSON.stringify(t2.threads[0]));
+    // (self times, script and script a frame: the Quest's second trace had script outside the XR frame event, names summed
+    // inclusive past the thread's busy time, and the busy share called script)
+    {
+      const X = (name, ts, dur, tid = 2, pid = 1) => ({ ph: 'X', name, pid, tid, ts, dur });
+      // frame k at b = 10 ms k: a task [b, b+0.5] holding the XR frame event [b+0.05, b+0.15]; the story's task [b+1, b+4]
+      // (a begin/end pair in frame 1) holding FunctionCall and v8.callFunction on the same 2 ms [b+1.1, b+3.1] (script
+      // counted once), with a MinorGC pair [b+1.5, b+1.7] in it; frame 2 also a TimerFire [b+5, b+6] with a FunctionCall
+      // [b+5.1, b+5.9] in it. Fed out of order (frame 3 first).
+      const frame = (k) => {
+        const b = k * 10000, L = [X('RunTask', b, 500), X('XRFrameProvider::ProcessScheduledFrame', b + 50, 100)];
+        L.push(k === 1 ? { ph: 'B', name: 'RunTask', pid: 1, tid: 2, ts: b + 1000 } : X('RunTask', b + 1000, 3000));
+        L.push(X('FunctionCall', b + 1100, 2000), X('v8.callFunction', b + 1100, 2000), { ph: 'B', name: 'MinorGC', pid: 1, tid: 2, ts: b + 1500 }, { ph: 'E', pid: 1, tid: 2, ts: b + 1700 });
+        if (k === 1) L.push({ ph: 'E', pid: 1, tid: 2, ts: b + 4000 });
+        if (k === 2) L.push(X('TimerFire', b + 5000, 1000), X('FunctionCall', b + 5100, 800));
+        return L;
+      };
+      const RS = traceReducer();
+      RS.feed([{ ph: 'M', name: 'thread_name', pid: 1, tid: 2, args: { name: 'CrRendererMain' } }, { ph: 'M', name: 'process_name', pid: 1, args: { name: 'Renderer' } },
+        { ph: 'M', name: 'thread_name', pid: 5, tid: 6, args: { name: 'DedicatedWorker thread' } }, { ph: 'M', name: 'process_name', pid: 5, args: { name: 'Renderer' } }]);
+      RS.feed(frame(3)); RS.feed([...frame(0), ...frame(1)]); RS.feed(frame(2));
+      // a frame-less thread: a task [0, 1] holding EvaluateScript [0.1, 0.9] holding v8.compile [0.2, 0.3], and a Layout
+      // [0.9, 1.2] that overruns the task (counted to its end, 0.1)
+      RS.feed([X('RunTask', 0, 1000, 6, 5), X('EvaluateScript', 100, 800, 6, 5), X('v8.compile', 200, 100, 6, 5), X('Layout', 900, 300, 6, 5)]);
+      const ts = RS.table(40), m = ts.threads.find((t) => t.name === 'CrRendererMain'), wk = ts.threads.find((t) => t.name === 'DedicatedWorker thread'), F = ts.frame;
+      const self = (t) => Object.fromEntries(t.top.map((x) => [x[0], [x[1], x[2]]])), sum = (t) => Math.round(t.top.reduce((a, x) => a + x[1], 0) * 10) / 10;
+      // (by hand: a frame's tasks 0.5 + 3 ms busy, frame 2 also 1 ms: 15 ms; self: RunTask 4 x (0.4 + 1) = 5.6 (8),
+      // v8.callFunction 4 x 1.8 = 7.2, FunctionCall 0 x 4 + 0.8 = 0.8 (5), MinorGC 0.8, the XR event 0.4, TimerFire 0.2)
+      const sm = self(m);
+      ok(ts.self === true && m.busyMs === 15 && m.pct === 37.5 && sum(m) === 15 && String(sm.RunTask) === '5.6,8' && String(sm['v8.callFunction']) === '7.2,4' && String(sm.FunctionCall) === '0.8,5' &&
+        String(sm.MinorGC) === '0.8,4' && String(sm['XRFrameProvider::ProcessScheduledFrame']) === '0.4,4' && String(sm.TimerFire) === '0.2,1',
+        'self times: a nested event\'s time taken from its parent, so the names add up to the busy time (begin/end pairs and out of order too)', JSON.stringify(m));
+      ok(wk && wk.busyMs === 1 && wk.scriptMs === 0.8 && sum(wk) === 1 && String(self(wk).RunTask) === '0.1,1' && String(self(wk).EvaluateScript) === '0.7,1' && String(self(wk)['v8.compile']) === '0.1,1' && String(self(wk).Layout) === '0.1,1',
+        'a frame-less thread: self times, script once (compile inside EvaluateScript), an overrun counted to its parent\'s end', JSON.stringify(wk));
+      // (script 4 x 2 + 0.8 = 8.8 ms of 40: 22 %; over 4 XR frames 2.2 ms a frame, busy 3.75; frame k's interval runs from
+      // its XR event at b+0.05, so frame k+1's first task (at b+10) is frame k's: intervals 0 and 1 hold 2 ms script and
+      // 3.5 busy, interval 2 2.8 and 4.5, the last (3) left out: p95 2.8 and 4.5; the XR event itself 0.1 ms)
+      ok(F.kind === 'xr' && F.raf === 4 && F.mainMs === 15 && F.mainPct === 37.5 && F.scriptMs === 8.8 && F.scriptPct === 22 && F.scriptFrameMs === 2.2 && F.busyFrameMs === 3.75 &&
+        F.intervals === 3 && F.scriptFrameP95 === 2.8 && F.busyFrameP95 === 4.5 && F.gcMs === 0.8 && F.rafMs === 0.1,
+        'script its own figure beside the busy share, and a frame\'s script and busy time over the XR frames, p95 by the frames\' intervals', JSON.stringify(F));
+    }
   }
 
   console.log('Finding the headset');
