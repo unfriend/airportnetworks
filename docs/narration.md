@@ -1581,7 +1581,7 @@ File: `packages/cdk5/audio/narration.mp3` (synthetic voice). Chapters: 0:00 A ci
 - **8:05** Too little of it, and a brain cannot build itself. Too much, stuck on, and nerve cells are harmed.
 - **8:14** The map is yours now. Pick any protein, any pathway, any disease. Have a look around.
 - **8:18** After the Menche lab's CDK5_data repository (github.com/menchelab/CDK5_data) by Christiane Hütter: its CDK5_analytics and CDK5_minimal_new VR projects, made with cartoGRAPHs; the interactome, Reactome's pathways, the Gene Ontology and the Disease Ontology as the authors used them. The knots are named from today's Gene Ontology (release 2026-07-26), not the authors' own annotation; most of the map's big clouds mix many processes.
-- **8:19** Ours: the close-ups at the map's centre (their balls, tubes and names, a clearer drawing of the centre's proteins at the authors' places, scaled up; the structures from the Protein Data Bank, not to scale), the tags with numbers and the over-representation counts. Narration: a synthetic voice.
+- **8:19** Ours: the close-ups at the map's centre (each protein as balls of its residues, at the authors' places, scaled up, to one scale within a scene; predicted shapes from the AlphaFold Protein Structure Database, CC BY 4.0, measured ones from the Protein Data Bank), the tags with numbers and the over-representation counts. Narration: a synthetic voice.
 
 ## Chemical exposome: Invisible threads (`#exposome`)
 

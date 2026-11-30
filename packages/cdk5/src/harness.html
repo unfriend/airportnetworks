@@ -15,6 +15,9 @@ canvas { display: block; }
 <script src="sets/cdata.js"></script>
 <script src="sets/look.js"></script>
 <script src="../../../packages/topo/src/sets/look.js"></script>
+<script src="sets/balls.js"></script>
+<script src="../../ppicell/src/sets/balls.js"></script>
+<script src="sets/pballs.js"></script>
 <script>
 // Test harness for one set of the CDK5 story (serve the repository root, open /packages/cdk5/src/harness.html):
 // harness.html?set=net&p=net_scene:3&t=3&cam=default&anim=1
@@ -41,6 +44,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(1); renderer.setSize(W, H);
 document.body.appendChild(renderer.domElement);
 renderer.setClearColor(0x040912, 1);
+var GL = { renderer };   // (the proteins' balls, PBALLS, read the renderer as the story's GL.renderer)
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, W / H, 0.01, 200);
 scene.add(camera);
 scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1a2233, 0.85));

@@ -13,17 +13,17 @@
 - 453: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
 - 501: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
 - 565: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 637: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (8.5 KB)
-- 717: The pass story (`packages/pass/main.js`) is built the same way (9.3 KB)
-- 803: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 886: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 954: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1004: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1058: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
-- 1128: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1182: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1233: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (13.4 KB)
-- 1377: From CLAUDE.md (6.4 KB)
+- 637: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.4 KB)
+- 735: The pass story (`packages/pass/main.js`) is built the same way (9.3 KB)
+- 821: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 904: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 972: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1022: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1076: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
+- 1146: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1200: The design room (`stories/design.js`) is built the same way (5.0 KB)
+- 1251: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (13.4 KB)
+- 1395: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -688,12 +688,30 @@ lists them). `packages/cdk5/src/SPEC.md` is the builder's brief (its rework; the
   with identical links may be swapped, said on the About tab). PDB structures at the centre (`src/models.json`, built by
   `tools/mol/build.py` into `packages/cdk5/models/`, about 2 MB, fetched once the close-up shows, a ball until then):
   CDK5 with p35's gripping part (1H4L, docking), calpain-1's core (1ZCM), BDNF (1BND), NTRK2's domain d5 (1HCF),
-  SEMA4D and PLXNB1 (3OL2), mouse NPAS4 (7XI3), a Tau filament (5O3L); p39 a ball. Every number from `CDATA` (`FACTS`).
+  SEMA4D and PLXNB1 (3OL2), mouse NPAS4 (7XI3), a Tau filament (5O3L); p39 a ball (replaced on 30 November 2026,
+  below). Every number from `CDATA` (`FACTS`).
   In a headset the first chapter stands you inside the map (`XR.inW`, the map's middle at your eyes, 1.25 m a unit),
   then it floats in front of you at 0.5 m a unit, its scale capped so no point comes within 0.35 m of the eyes
   (`XR_BOUND`).
-- Explore: Scenes (the nine, with switches per scene, Stand inside), Proteins (search, partners, terms, pathways),
-  Diseases (88 terms, CDK5's own first) and About. Shared state `{ v, tab, scene, ctl, prot, term, path }` (never the
+- Every protein as balls (30 November 2026, the owner: "use the balls from the crowd sample to add all the proteins,
+  replacing all the proteins so far and adding new ones for each of the subnetworks", "do them all in fine, cut the
+  uncertainties"; `src/SPEC.md` "A structure for every node of the small subnetworks", manifest `sets/core.md` "The
+  proteins as balls"): all 325 proteins (the centre, the four subnetworks, the 205 partners of the star, which the net
+  now hands to the core) as balls of about 5 residues each (`sets/balls.js`, `CDK5_BALLS`, from
+  `data/gen_balls.py`: AlphaFold DB v6 with pLDDT below 70 and runs under 10 residues cut, 38 % of the residues; CDK5
+  with p25 from 1H4L, SEMA4D with PLXNB1 from 3OL2, Tau's filament from 5O3L; 4 proteins left a single plain ball;
+  26,673 balls). One draw for all of them (`sets/pballs.js`, `PBALLS`: sphere impostors with their true depth, a deliberate fork of ppicell's
+  `BALLS.mat`, whose `balls.js` the build pastes by path for `BALLS.half`; each
+  protein's place, scale, colour and fade in a small float texture, dithered fades, no CPU walk of the balls). Each
+  protein at its node, in its node's colour in the authors' scene (the centre's ten in their models' colours). One
+  scale a scene, measured at load (the largest at which no two neighbours' bodies overlap; 3.2e-4 to 6.9e-4 scene units
+  an angstrom in the dense scenes, capped at 1.8e-3 in the activators' and calpain's); the About pane says so, credits
+  AlphaFold (CC BY 4.0) and says what was cut. The nine `.mol` models are no longer read (the files, `src/models.json`
+  and `tools/mol` stay; the package index still lists the files). Untested in a headset: frame time (the star shows
+  14,104 balls), point sizes, the dithered fades.
+- Explore: Scenes (the nine, with switches per scene, Stand inside), Proteins (search, partners, terms, pathways,
+  its shape; a picked protein's balls show at its point in a scene without it), Diseases (88 terms, CDK5's own first)
+  and About. Shared state `{ v, tab, scene, ctl, prot, term, path }` (never the
   search text, the camera or standing inside). Links: `src/README.md`; the smoke test's `cdk5` step checks five of them.
 - Picking's cost (28 November 2026, the owner's Quest run: 18 ms of script a frame in explore, about 45 fps): `net`'s
   `pick` keeps every protein's place, growth and progress in a cache refilled only when what `placeAt` reads changes

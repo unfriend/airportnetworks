@@ -122,23 +122,44 @@ const KNOT_NOTE = `The knots are named from today's Gene Ontology${FACTS.goRel ?
 // three), in the story's order
 const AUTHOR_SC = CD.SCENES.map(k => CD.scene(k).texture || k);
 // the credits: the last chapter's small print and explore's About pane (page and headset)
-const OURS = 'Ours: the close-ups at the map\'s centre (their balls, tubes and names, a clearer drawing of the centre\'s proteins at the authors\' places, scaled up; the structures from the Protein Data Bank, not to scale), the tags with numbers and the over-representation counts.';
+const OURS = 'Ours: the close-ups at the map\'s centre (each protein as balls of its residues, at the authors\' places, scaled up, to one scale within a scene; predicted shapes from the AlphaFold Protein Structure Database, CC BY 4.0, measured ones from the Protein Data Bank), the tags with numbers and the over-representation counts.';
 const ABOUT = `After ${CD.about}. The authors': the interactome of ${fmt(FACTS.proteins)} proteins and ${fmt(FACTS.links)} links, every layout, colour and link of the nine scenes (six from their CDK5_analytics project, three from CDK5_minimal_new), the pathways' members (Reactome) and the proteins' Disease Ontology associations. ${OURS} The layouts place proteins with similar processes or diseases close only roughly (UMAP): distances on them are not measurements.`;
-// the structures the close-ups show (sets/core.js, src/models.json): the protein, the entry and what it really is
-// (explore's About, page and headset)
-const STRUCTS = [
-  ['CDK5', 'PDB 1H4L (Tarricone et al., Mol Cell 2001): human CDK5, from its crystal with p25'],
-  ['p35', 'PDB 1H4L: only the part that grips CDK5, residues 147 to 293, within p25; the rest of p35 has no known shape (a small ball)'],
-  ['p39', 'no structure known: a ball'],
-  ['calpain (CAPN1)', 'PDB 1ZCM (Li et al., Biochemistry 2006): calpain-1\'s cutting core, its two protease domains only'],
-  ['BDNF', 'PDB 1BND (Robinson et al., Biochemistry 1995): one chain of a pair of BDNF and NT-3'],
-  ['NTRK2 (TrkB)', 'PDB 1HCF (Banfield et al., Structure 2001): only its binding domain (d5), there holding NT-4/5, a close cousin of BDNF'],
-  ['SEMA4D, PLXNB1', 'PDB 3OL2 (Janssen et al., Nature 2010): the two together, their parts outside the cell (of PLXNB1 its first two domains)'],
-  ['NPAS4', 'PDB 7XI3 (Sun et al., PNAS 2022): mouse NPAS4, its DNA-binding and PAS parts, from a crystal with ARNT2 on DNA'],
-  ['Tau (MAPT)', 'PDB 5O3L (Fitzpatrick et al., Nature 2017): ten layers of the core of a paired helical filament from an Alzheimer\'s brain (cryo-EM)'],
-];
+// the proteins' shapes (sets/core.js, sets/balls.js: CDK5_BALLS, written by data/gen_balls.py): where they come from and
+// what was left out, every number from the data (explore's About, page and headset); the scale's line needs the core's
+// api, so it is asked for when the pane is drawn
+const BALLS_T = typeof CDK5_BALLS !== 'undefined' ? CDK5_BALLS.totals : null;
+const BALLS_V = (() => { const e = typeof CDK5_BALLS !== 'undefined' ? Object.values(CDK5_BALLS.p).find(x => /^AlphaFold v\d+/.test(x.src)) : null; return e ? e.src.match(/^AlphaFold (v\d+)/)[1] : ''; })();
+function shapesList() {
+  if (!BALLS_T) return [['Shapes', 'not in this build: a ball a protein', 'not in this build: a ball a protein']];
+  const T = BALLS_T, cutP = Math.round(100 * (1 - T.kept / T.residues)), one = T.single, sc = api('core').balls ? api('core').balls() : null;
+  const oneAF = one.filter(s => CDK5_BALLS.p[s] && /^AlphaFold/.test(CDK5_BALLS.p[s].src)).length, C = CDK5_BALLS.cut;
+  const ones = `${one.length === 1 ? 'One protein keeps' : `${one.length} proteins keep`} too little and ${one.length === 1 ? 'is' : 'are'} one plain ball: ${one.join(', ')}.`;
+  // (each: its name, the page's text and the headset's shorter one, a line or two)
+  const out = [
+    ['Predicted shapes', `${T.bySource.AlphaFold} of the ${T.proteins} proteins have a model in the AlphaFold Protein Structure Database (AlphaFold ${BALLS_V}; Jumper et al., Nature 2021; Varadi et al., Nucleic Acids Res 2024; CC BY 4.0)${oneAF ? `, ${oneAF} of them drawn as one plain ball (below)` : ''}. Predicted, not measured.`,
+      `${T.bySource.AlphaFold} of ${T.proteins}, AlphaFold ${BALLS_V} (CC BY 4.0): predicted, not measured.`],
+    ['Left out', `every part AlphaFold is not confident about (pLDDT below ${C.plddt}), and pieces shorter than ${C.minRun} residues between them: ${cutP}% of all ${fmt(T.residues)} residues are not drawn. ${ones}`,
+      `pLDDT below ${C.plddt} and pieces under ${C.minRun} residues: ${cutP}% not drawn. ${ones}`],
+    ['Balls', `About one ball for every ${C.perBall} residues kept, ${fmt(T.balls)} in all; each reaches as far as its residues do.`,
+      `one for about every ${C.perBall} residues kept, ${fmt(T.balls)} in all.`],
+    ['CDK5 and p35', 'PDB 1H4L (Tarricone et al., Mol Cell 2001), measured: the two as they sit together in a crystal; of p35 only the part that grips CDK5, residues 147 to 293, within p25. The piece calpain cuts away, residues 1 to 98, has no known shape: a plain ball. Residues 99 to 146, which stay with p25, are not drawn.',
+      'PDB 1H4L, measured, as they sit together; of p35 residues 147 to 293. The piece the cut takes (1 to 98): a plain ball.'],
+    ['SEMA4D, PLXNB1', 'PDB 3OL2 (Janssen et al., Nature 2010), measured: their parts outside the cell, from one crystal of the two together (of PLXNB1 its first two domains).',
+      'PDB 3OL2, measured: their parts outside the cell, together.'],
+    ['Tau (MAPT)', 'PDB 5O3L (Fitzpatrick et al., Nature 2017), measured: the core of a filament from an Alzheimer\'s brain, two strands of five layers (cryo-EM). The rest of Tau has no fixed shape.',
+      'PDB 5O3L, measured: a filament\'s core, two strands of five layers.'],
+  ];
+  const sr = CDK5_BALLS.p.SRRM2;
+  if (sr && /isoform/.test(sr.src)) out.push(['SRRM2', 'AlphaFold has no model of its whole chain: drawn from its model of a shorter form of it.', 'from AlphaFold\'s model of a shorter form.']);
+  if (sc && sc.on) {
+    const v = Object.values(sc.scale), r = Math.round(Math.max(...v) / Math.min(...v));
+    out.push(['Scale', `Within a scene every protein is drawn to the same scale, so their sizes compare, as large as the authors' places allow without two neighbours overlapping (in the scenes of only two or three proteins, the activators' and calpain's, a set size). The scale changes from scene to scene: where the places lie close, the proteins are smaller (up to ${r} times). Links are not to scale.`,
+      `the same within a scene; it changes between scenes (up to ${r} times). Links not to scale.`]);
+  }
+  return out;
+}
 // the About pane's note (page and headset): the two links the authors drew; the pairs the second project does not tell apart
-const ABOUT_NOTE = `The CDK5 - calpain line of the calpain scene and the CDK5 - NPAS4 line of the NPAS4 scene are the authors' own, not interactions of the interactome: calpain cuts p35. In the second project's files ${CD.ambiguous.length} pairs of proteins have the very same links and colours in every scene (${CD.ambiguous.map(p => p.map(i => CD.sym[i]).join(' and ')).join(', ')}): which of a pair's two places is whose cannot be told, so they may be the other way round. Structures from the Protein Data Bank (CC0).`;
+const ABOUT_NOTE = `The CDK5 - calpain line of the calpain scene and the CDK5 - NPAS4 line of the NPAS4 scene are the authors' own, not interactions of the interactome: calpain cuts p35. In the second project's files ${CD.ambiguous.length} pairs of proteins have the very same links and colours in every scene (${CD.ambiguous.map(p => p.map(i => CD.sym[i]).join(' and ')).join(', ')}): which of a pair's two places is whose cannot be told, so they may be the other way round. Measured structures from the Protein Data Bank (CC0); predicted ones from the AlphaFold Protein Structure Database (CC BY 4.0).`;
 //#use inkCol swCol
 // the story's colours (SPEC.md, "Look", CLOOK)
 const CYAN = '#46d9ff', AMBER = '#ffb43b', RED = '#ff7a6b', GREEN = '#3ee08f', GREY = '#8e98ab';
@@ -192,7 +213,7 @@ function buildStory() {
       ${pt(13, 'p35 (CDK5R1) and p39 (CDK5R2), both made in nerve cells', 'CDK5 waits for something else: one of two proteins made in nerve cells. We call them p35 and p39.', 'green')}
       ${vo(21, 'Here they are, right beside it.')}
       ${vo(25, 'When one of them docks, the switch is on. When it lets go, the switch is off. That is how it should be: on for a moment, then off again.')}
-      ${note(36, 'The authors\' scene of CDK5 and its regulatory subunits, pulled into the map\'s centre. The structures are real: CDK5 and the part of p35 that grips it, as they sit together in a crystal (residues 147 to 293, within p25); the rest of p35 has no known shape and is a small ball. p39 has no known structure: a ball. Close-ups not to scale.')}`,
+      ${note(36, 'The authors\' scene of CDK5 and its regulatory subunits, pulled into the map\'s centre. Each protein is drawn as balls of its residues. CDK5 and the part of p35 that grips it are measured, as they sit together in a crystal (residues 147 to 293, within p25); the piece of p35 that calpain later cuts away has no known shape and is a plain ball. p39\'s shape is predicted (AlphaFold), the parts the prediction is unsure of left out. Proteins to one scale within a scene, far larger than the map.')}`,
     partners: `<h2 data-at="0.6"${mute}>Everyone it talks to</h2>
       ${vo(1.5, 'So who does this messenger talk to?')}
       ${pt(6, `<b class="big">${fmt(F.deg)}</b> proteins are known to bind CDK5`, `These are all the proteins CDK5 is known to touch. About ${say(Math.round(F.deg / 100) * 100)} of them.`, 'green')}
@@ -205,14 +226,14 @@ function buildStory() {
       ${pt(12, 'BDNF docks on its receptor, NTRK2; the message passes down a chain', 'It docks on a receptor in the cell\'s outer skin, NTRK2.', 25.5)}
       ${vo(18, 'From there the message is handed along a chain of proteins, and CDK5 is one of the hands.')}`,
       `${pt(26, 'Further down: the MAP kinase and PI3K-AKT routes', 'The result: the cell matures, it strengthens its connections, and it survives. The same route also carries our sense of pain.')}
-      ${note(33, `Reactome's pathway, its proteins pulled into the centre with the ${fmt(F.ntrk2Links)} links among them. NTRK2 is also called TrkB. The structures: BDNF is one chain of a crystal of BDNF with NT-3; NTRK2 is only its binding domain, from a crystal with NT-4/5, a close cousin of BDNF; CDK5 with p35's gripping part. Close-ups not to scale.`)}`)}`,
+      ${note(33, `Reactome's pathway, its proteins pulled into the centre with the ${fmt(F.ntrk2Links)} links among them. NTRK2 is also called TrkB. The shapes: predicted (AlphaFold), BDNF and NTRK2 among them, the parts the prediction is unsure of left out; CDK5 with p35's gripping part is measured. Proteins to one scale within a scene, far larger than the map.`)}`)}`,
     sema: `<h2 data-at="0.6"${mute}>Finding the way</h2>
       ${vo(2, 'The second is about direction.')}
       ${pt(6, `Semaphorin interactions: ${fmt(F.sema)} proteins (Reactome)`, 'A growing nerve cell sends out a long thread, and its tip has to find the right way.', 'cyan')}
       ${pt(14, 'Semaphorins: signals outside the cell that guide its shape and movement', 'Signals outside the cell act like road signs. They are called semaphorins, after the old signal towers.')}
       ${vo(22, 'CDK5 helps the cell read those signs, and it helps build the scaffolding inside the growing tip.')}
       ${vo(30, 'So the thread goes where it should.')}
-      ${note(31, `From the authors' second project: the ${fmt(F.semaShown)} proteins of the pathway that its links join in one piece, with the ${fmt(F.semaLinks)} links among them. The structures: the semaphorin SEMA4D and the start of its receptor, PLXNB1, from one crystal of the two together, their parts outside the cell. Close-ups not to scale.`)}`,
+      ${note(31, `From the authors' second project: the ${fmt(F.semaShown)} proteins of the pathway that its links join in one piece, with the ${fmt(F.semaLinks)} links among them. The shapes: the semaphorin SEMA4D and the start of its receptor, PLXNB1, are measured, from one crystal of the two together, their parts outside the cell; the others are predicted (AlphaFold), the parts the prediction is unsure of left out. Proteins to one scale within a scene, far larger than the map.`)}`,
     npas4: `<h2 data-at="0.6"${mute}>Reading the day</h2>
       ${turns(`${vo(2, 'The third is about timing.')}
       ${pt(6, `Transcriptional regulation by NPAS4: ${fmt(F.npas4)} proteins (Reactome)`, undefined, 'cyan', 19.5)}
@@ -220,14 +241,14 @@ function buildStory() {
       ${vo(14, 'It is how the cell takes note of what it has just been through.')}`,
       `${pt(20, 'Linked to the body\'s day and night rhythm', 'CDK5 has a say in that as well. And this route has been tied to the body\'s clock, the rhythm that tells us when to sleep and when to wake.')}
       ${vo(32, 'Three conversations, three different jobs. All of them healthy.')}
-      ${note(34, `From the authors' second project: the ${fmt(F.npas4Shown - 1)} proteins its links join in one piece, and CDK5. CDK5 is in Reactome's list, but no link of the interactome joins it to the rest, so the authors drew one to NPAS4. The tie to the body's clock is reported, not shown here. The structure: mouse NPAS4, the part that holds DNA, from a crystal with its partner ARNT2. Close-ups not to scale.`)}`)}`,
+      ${note(34, `From the authors' second project: the ${fmt(F.npas4Shown - 1)} proteins its links join in one piece, and CDK5. CDK5 is in Reactome's list, but no link of the interactome joins it to the rest, so the authors drew one to NPAS4. The tie to the body's clock is reported, not shown here. The shapes: predicted (AlphaFold), NPAS4's too, the parts the prediction is unsure of left out. Proteins to one scale within a scene, far larger than the map.`)}`)}`,
     calpain: `<h2 data-at="0.6"${mute}>A cut that sticks</h2>
       ${vo(2, 'Now for what can go wrong.')}
       ${vo(6, 'When a nerve cell is under stress, calcium floods in, and it wakes an enzyme called calpain. Calpain is a pair of scissors.')}
       ${pt(16, 'Calpain (CAPN1) cuts p35 into a shorter piece, p25', 'It does not touch CDK5. It cuts the partner, p35, and leaves a shorter piece. We call it p25.', 'amber')}
       ${pt(25, 'p25 lasts much longer than p35: the switch stays on', 'Here is the trouble. p35 is short lived, so the switch goes off by itself. p25 is tough. It hangs on.')}
       ${vo(34, 'And so the switch sticks. CDK5 stays on, long after it should have stopped.')}
-      ${note(40, 'The line the authors drew from CDK5 to calpain is not a binding of the interactome: calpain cuts p35, not CDK5. The structure: calpain-1\'s cutting core (CAPN1, its two protease domains). Close-ups not to scale.')}`,
+      ${note(40, 'The line the authors drew from CDK5 to calpain is not a binding of the interactome: calpain cuts p35, not CDK5. The shape: calpain-1 (CAPN1), predicted (AlphaFold). Proteins to one scale within a scene, far larger than the map.')}`,
     reach: `<h2 data-at="0.6"${mute}>Stuck on, and out of place</h2>
       ${turns(`${vo(1.5, 'A switch that is stuck on is bad enough. But there is a second problem.')}
       ${pt(8, 'With p25, CDK5 is no longer kept where it belongs', 'With its normal partner, CDK5 is kept in its place. With p25, it is not.', 'red', 22.5)}
@@ -241,7 +262,7 @@ function buildStory() {
       ${pt(16, 'It overloads Tau and neurofilaments with phosphate', 'Overactive CDK5 loads Tau with far too many phosphate tags.', 20.5)}`,
       `${pt(21, 'Tangles of Tau are a hallmark of Alzheimer\'s disease', 'Tau lets go of the tracks and clumps into tangles. Those tangles are one of the hallmarks of Alzheimer\'s disease.', 'amber')}
       ${vo(30, 'That is why researchers are looking at CDK5 as a possible target for treatment. It is early days, but the idea is simple: unstick the switch.')}
-      ${note(41, 'Reactome\'s "Deregulated CDK5 triggers multiple neurodegenerative pathways in Alzheimer\'s disease models" (our reading of the name of the authors\' file); the map now coloured by disease, grey for none known. Tau (MAPT) is not in the pathway\'s list: it is one of CDK5\'s partners in the interactome, and its line to CDK5 is that link. The structure: the core of a Tau filament from an Alzheimer\'s brain, ten layers. Close-ups not to scale.')}`)}`,
+      ${note(41, 'Reactome\'s "Deregulated CDK5 triggers multiple neurodegenerative pathways in Alzheimer\'s disease models" (our reading of the name of the authors\' file); the map now coloured by disease, grey for none known. Tau (MAPT) is not in the pathway\'s list: it is one of CDK5\'s partners in the interactome, and its line to CDK5 is that link. The shape beside the centre: the core of a Tau filament from an Alzheimer\'s brain, measured, two strands of five layers. The others are predicted (AlphaFold), the unsure parts left out. Proteins to one scale within a scene, far larger than the map.')}`)}`,
     landscape: `<h2 data-at="0.6"${mute}>A landscape of diseases</h2>
       ${turns(`${vo(2, 'Let\'s step back one last time, and redraw the map.')}
       ${pt(9, `${fmt(F.withDisease)} proteins with a known disease, placed by the diseases they share`, 'Now proteins sit together when they are linked to the same diseases. It is a landscape of what goes wrong.', 25.5)}

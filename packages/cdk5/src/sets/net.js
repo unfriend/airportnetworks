@@ -21,7 +21,8 @@ SETS.net = function (K) {
   const D = 1 / 3, INVD = 1 / (1 - D);        // the longest delay (a third of the move) and the move's speed after it
   const C5 = CD.cdk5, R1 = CD.r1, R2 = CD.r2, CAPN1 = CD.capn1, APP = CD.find(FA.hub.sym);
   const LAY = SC.map(k => CD.layout(k)), COL = SC.map(k => CD.colours(k));
-  const CEN = SC.map(k => { const u = new Uint8Array(n); for (const i of CD.scene(k).centre) u[i] = 1; return u; });
+  // (each scene's proteins the core draws: its centre, and the ones it moves, the partners' star)
+  const CEN = SC.map(k => { const u = new Uint8Array(n); for (const i of CD.scene(k).centre) u[i] = 1; for (const i of CD.scene(k).moved) u[i] = 1; return u; });
 
   // CDK5's direction on the sphere and the front (the default view's direction: the story faces +z, CDK5's side)
   const deg = r => r * 180 / Math.PI, rad = d => d * Math.PI / 180;

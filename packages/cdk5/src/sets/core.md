@@ -1,23 +1,25 @@
 # core: the close-up at the map's centre
 
-(v191) Nine scenes (`core_scene` 0..8); the partners' star has only CDK5 at the centre. **Structures**: real PDB
-structures take the place of their protein's ball, each shown by its own param, loaded once the core first shows
-(`molLoad`, `HOST.pkgUrl('cdk5', 'models/')`; a ball stands in until a file comes): `core_mCdk5` (CDK5, 1H4L),
-`core_mP35` (p35's part that grips CDK5, 1H4L, at the same scale as CDK5; with a small ball for the rest of p35, which
-the cut breaks off: the label turns from p35 to p25), `core_dock` (0 at p35's own ball, 1 docked as in the crystal),
-`core_p39` (p39's name: a ball, no structure), `core_mCapn` (1ZCM), `core_mBdnf` (1BND), `core_mTrkb` (1HCF),
-`core_mSema` (SEMA4D and PLXNB1, 3OL2), `core_mNpas4` (7XI3), `core_tau` (Tau's ball, name and its line to CDK5, at a
-close-up place beside the centre, `tauAt`), `core_mTau` (its filament, 5O3L), `core_phos` (phosphate tags gathering on
-Tau, pulses down the line). `core_names`: 1 every name (explore, but a crowded centre), 0 only the ones the params show.
-Labels: p35/p25 on its structure, Tau, the key proteins with roles; "Drawn by the authors" on the CDK5 - calpain and
-CDK5 - NPAS4 lines only with every name on. Views: `default`, `low`, and the close-ups `dock`, `trk`, `sema`, `npas`,
-`cut`, `tau` (from the data's places). Draw calls: three, plus one per structure on show (at most four at once).
+(v191) Nine scenes (`core_scene` 0..8); the partners' star has only CDK5 at the centre, and its 205 partners are the
+scene's `moved` proteins, which the core draws too (since 30 November 2026; the net steps their points aside with
+`net_core` as it does a centre's). **Every protein as balls of its residues** (30 November 2026, below: "The proteins
+as balls"); the nine PDB surface models (`molLoad`) are gone. The structure params stay, as names and moves:
+`core_mP35` (p35 brought to CDK5 and named: its part from 1H4L, at the same scale as CDK5, with a plain ball for the
+rest of p35, which the cut breaks off: the label turns from p35 to p25), `core_dock` (0 at p35's own place, 1 docked as
+in the crystal), `core_mCdk5`, `core_p39`, `core_mCapn`, `core_mBdnf`, `core_mTrkb`, `core_mSema`, `core_mNpas4` (a
+name each, with its role), `core_tau` (Tau beside the centre, `tauAt`: a plain ball, its name and its line to CDK5),
+`core_mTau` (its filament, 5O3L, in place of the plain ball), `core_phos` (phosphate tags gathering on Tau, pulses
+down the line). `core_names`: 1 every name (explore, but a crowded centre), 0 only the ones the params show (the star's
+partners have none: the net names a pick). Labels: p35/p25 over its balls, Tau, the key proteins with roles; "Drawn by
+the authors" on the CDK5 - calpain and CDK5 - NPAS4 lines only with every name on. Views: `default`, `low`, and the
+close-ups `dock`, `trk`, `sema`, `npas`, `cut`, `tau` (from the data's places; `trk` 0.8, `sema` 1.0 and `tau` 0.9
+away since the proteins are drawn to scale). Draw calls: four (balls, tubes, glows, the proteins' balls).
 
-Each scene's centre proteins (`CDATA.scene(k).centre`, at their places in `CDATA.layout(k)`: the authors' spring layouts
-scaled up about CDK5's middle place to radius `CDATA.CENTRE_R`, 0.42) as lit balls (TLOOK balls) in their scene's
-colours with their names, and the scene's links among them as lit tubes in the links' colours (CDATA's, the authors'
+Each scene's proteins (`CDATA.scene(k).centre` and `moved`, at their places in `CDATA.layout(k)`: the authors' spring
+layouts scaled up about CDK5's middle place to radius `CDATA.CENTRE_R`, 0.42) as balls of their residues with their
+names, and the scene's links among them as lit tubes in the links' colours (CDATA's, the authors'
 exactly). Drawn in the net set's frame (`FRAME = { core: 'net' }`). Ours: the drawing itself (balls, tubes, names), the
-pulses and the cut's tags; the places and colours are the authors'.
+scale, the pulses and the cut's tags; the places and colours are the authors'.
 
 ## Params
 
@@ -32,27 +34,68 @@ pulses and the cut's tags; the places and colours are the authors'.
 
 Defaults: `core_scene` 1 (the activators), every other 0, names 1.
 
-Colours: CDK5 `CLOOK.C.cdk5` to `hyper`; p35 and p39 `activator` wherever they are named; others by the scene's colour
-lists (cyan the pathway, yellow calpain, orange the Alzheimer's pathway). A protein at the centre that the scene does
-not colour (p39 in scenes 2 and 4) is a faint small ball without a name. Sizes: CDK5 0.045, named 0.028, faint 0.016.
+Colours: the proteins' balls as in "The proteins as balls" below (CDK5 `CLOOK.C.cdk5` to `hyper`). A protein that the
+scene does not colour (p39 in scenes 2 and 4) is darker and has no name. The lit balls of a card without the drawer keep
+the old palette and sizes (CDK5 0.045, named 0.028, faint 0.016).
 
 ## Anchors, labels, views
 
-Anchors: `centre`, `cdk5`, `capn1`, `bdnf`, `ntrk2`, `app` (each its ball now), `top`, `cutTag` (under CDK5), `cutMid`
-(the drawn link's middle). Labels: every centre protein but CDK5 (the net names it), the key ones with roles; the rest
+Anchors: `centre`, `cdk5`, `capn1`, `bdnf`, `ntrk2`, `sema`, `npas4`, `app` (each its protein's middle now), `p35` (over
+p35's balls), `tail`, `tau` (over Tau's filament), `tauAt`, `top`, `cutTag` (under CDK5), `cutMid`, `npasMid` (the
+drawn links' middles). Labels: every centre protein but CDK5 (the net names it), the key ones with roles; the rest
 are `minor` (they give way on narrow screens). Views: `default` (the centre close-up, 1.9 away), `low` (from below).
 
 ## api()
 
-`pick(rc)` (a THREE.Raycaster in world coordinates: the nearest ball it passes through, a protein index, or -1),
-`pos(i, out)` (a centre protein's ball now, in the net's frame, or null), `posFrom(fn)` (the engine hands the net's
+`pick(rc)` (a THREE.Raycaster in world coordinates: the nearest protein whose balls it passes through, by its reach, a
+protein index, or -1), `pos(i, out)` (a protein's middle now, in the net's frame, or null when the core does not draw
+it), `posFrom(fn)` (the engine hands the net's
 places over, `fn(i, out)`, so a ball follows its point and the net's stagger; without it, the harness, the balls move
 straight between the two layouts), `eye(x, y, z, clr)` (the viewer in the set's frame and how near nothing may be drawn,
-in the set's units: the engine passes 0.35 m in a headset; a ball, tube or glow fades out between clr and 1.6 clr of the
-eye), `proteins()` (every centre protein).
+in the set's units: the engine passes 0.35 m in a headset; a protein (by its nearest ball), tube or glow fades out
+between clr and 1.6 clr of the eye), `proteins()` (every protein the core draws in some scene), `balls()` (`{ on,
+slots, balls, scale: { <scene>: units an angstrom }, smax, pick }`, for the About pane).
+
+## The proteins as balls (30 November 2026)
+
+- **Data**: `CDK5_BALLS` (`sets/balls.js`, written by `data/gen_balls.py`; `node packages/cdk5/src/test-balls.mjs`):
+  per gene symbol its balls (Int16 x, y, z, r in tenths of an angstrom about the kept part's middle), source, counts;
+  the 1H4L and 3OL2 pairs their middles in the entry's frame (`at`).
+- **Slots**: one per protein of `CDK5_BALLS` (325), and three more: Tau's filament beside the centre, Tau's plain ball
+  before it (3.2 x 758^(1/3) angstroms: a compact chain of its length, the generator's rule for a single ball) and p35's
+  rest (residues 1 to 98, the piece calpain's cut takes away: 3.2 x 98^(1/3), half grey as no measured shape; 99 to
+  146 go with p25 and are not drawn). A predicted protein is turned by a seeded turn of its own (its file's frame
+  means nothing); the two crystal pairs and Tau keep their entry's frame, so p25 docks on CDK5 as in 1H4L
+  (CDK5's place plus the difference of their `at`, times the scale).
+- **Drawn** (`sets/pballs.js`, `PBALLS`): every ball of every slot one point in one buffer (26,825), one draw. A point is
+  a lit sphere with its true depth (`gl_FragDepth`), a deliberate fork of ppicell's `BALLS.mat` (same lighting and depth;
+  a slot's place, scale, colour and fade from the texture, dithered fades) with ppicell's `BALLS.half` pasted by path. Each slot's place, scale (0 hides it),
+  colour and fade sit in a float texture of two rows (a column a slot) that the core fills once a frame and sends only
+  when it changed: nothing walks the balls on the CPU. Fades are dithered (screen-door): every ball stays opaque and
+  writes its depth, so there is nothing to sort. No point is bigger than the card's `ALIASED_POINT_SIZE_RANGE` (read
+  once; a ball past it is drawn at the limit, smaller); the core fades a protein out as its nearest ball comes within
+  `CLR` to 1.6 `CLR` of the eye (0.35 m in a headset), so in a headset no ball comes near that limit. A card without
+  WebGL 2 (or WebGL 1's float textures in the vertex shader and `EXT_frag_depth`) gets a lit ball a protein instead.
+- **Colours**: the centre's ten keep the colours their structures had (CDK5 its state's green to red, p35 `#b6ec98`, p39
+  the activators' green, calpain `#f2e25a`, BDNF `#8ff7ef`, NTRK2 `#3fd6e8`, SEMA4D `#5fe6d6`, PLXNB1 `#9ad7ff`, NPAS4
+  `#6ff0ff`, Tau `#ffb347`, one of its filament's two strands a little darker); every other protein its node's RGB in the
+  authors' scene (`CDATA.colours(k)`), brightened in the same hue to a largest channel of 0.6 where darker (the star's
+  olive partners), and at 55 % where the scene does not colour it. A protein picked in explore that the scene does not
+  pull in is drawn at its point in the pick's cyan.
+- **The scale** (scene units an angstrom), measured at load: for each scene the smallest, over every pair of its
+  proteins, of their distance over the sum of their bodies (a body: the balls' root-mean-square distance from the middle
+  plus their mean radius), at most `SMAX` 1.8e-3; scenes without proteins at the centre take the partners'. Measured
+  (30 November 2026): activators 1.8e-3 (cap; 8.8e-3 would fit), partners 6.85e-4, NTRK2 4.83e-4, Semaphorins 3.21e-4,
+  NPAS4 5.16e-4, calpain 1.8e-3 (cap; 6.7e-3 would fit), the Alzheimer's pathway 6.08e-4. Nearest neighbours in the
+  layouts (scene units, smallest / median): partners 0.032 / 0.099, NTRK2 0.036 / 0.074, Semaphorins 0.035 / 0.050, NPAS4
+  0.038 / 0.058, the Alzheimer's pathway 0.032 / 0.113, activators and calpain 0.42. Between scenes the scale moves with
+  `core_scene` (geometrically). Tubes thin with it (down to 45 %); Tau's phosphate tags spread as far as its filament
+  reaches.
 
 ## Cost
 
-Three draw calls (balls, tubes, halos). At most about 50 balls (352 triangles each), 160 tubes and 220 glows: about
-20k triangles. Builds in about 15 ms; nothing allocated per frame (pools refilled, the link twins between scenes
-precomputed).
+Four draw calls (lit balls, tubes, halos, the proteins' balls). 26,825 points in the one buffer, of which a scene shows
+118 (activators) to 14,104 (the star); a hidden slot's points are dropped in the vertex shader. Up to 420 tubes and 340
+glows; lit balls only on a card without the drawer (then up to 336). Build about 40 to 55 ms headless (decoding the
+balls and measuring the scales; about 15 ms before); `update` 0.07 ms (a scene with a few proteins) to 0.29 ms (the
+star: 206 places from the net, 205 tubes) headless; nothing allocated per frame.

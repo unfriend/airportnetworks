@@ -49,14 +49,14 @@ the v189 brief (`docs/history/specs/cdk5-superseded.md`) wherever they differ (t
 - **Narration**: the script's VOICE lines word for word (`data-say`), one cue per line; a line with no key point of its
   own is a cue mark (`vo`: an empty mark in the panel). Recorded with `node tools/voice/narrate.mjs cdk5` (8:27),
   checked by `node tools/voice/check.mjs cdk5`. `K_T` is 1.
-- **Structures** at the centre (`core`, `src/models.json`, built by `tools/mol/build.py` into `packages/cdk5/models/`,
-  about 2 MB; fetched once the close-up first shows, a ball standing in until a file arrives; three levels of detail each,
-  by size on screen). CDK5 and p35's gripping part (1H4L) share one scale and dock as in the crystal (`core_dock`); the
-  rest of p35 (no known shape) is a small ball that the cut takes away (p35 becomes p25); calpain-1's protease core
-  (1ZCM); BDNF (1BND, one chain of a BDNF and NT-3 pair); NTRK2's binding domain d5 (1HCF, there with NT-4/5); SEMA4D and
-  PLXNB1's first two domains (3OL2); mouse NPAS4 (7XI3); and a Tau filament (5O3L), beside the centre, its line to
-  CDK5 the interactome's link (Tau, MAPT, is a partner of CDK5, not in the Alzheimer's pathway's list). p39 has no
-  structure: a ball. Not to scale with the map or each other ("close-ups not to scale"); the PDB ids on the About tab.
+- **Structures** (since 30 November 2026: "A structure for every node of the small subnetworks", below): every protein
+  the core draws is balls of its residues (`sets/balls.js`, `sets/pballs.js`): AlphaFold DB's predicted shapes with the
+  residues it is not confident about cut, and from the PDB CDK5 with p35's gripping part (1H4L: one scale, docking as in
+  the crystal, `core_dock`; the rest of p35, no known shape, a plain ball the cut takes away: p35 becomes p25), SEMA4D
+  with PLXNB1's first two domains (3OL2) and a Tau filament (5O3L), beside the centre, its line to CDK5 the
+  interactome's link (Tau, MAPT, is a partner of CDK5, not in the Alzheimer's pathway's list). One scale a scene. Until
+  then nine surface models from `src/models.json` (`tools/mol/build.py`, `packages/cdk5/models/`, also 1ZCM, 1BND, 1HCF,
+  7XI3), not to scale; those files stay, unread.
 - **Decided wording**: calpain cuts p35, not CDK5 (the owner answered C2); scene 7 names no mechanism for CDK5's move
   (asked of the author: `docs/questions-for-authors.md`); the NPAS4 scene's tie to the body's clock is "reported, not
   shown here".
@@ -68,7 +68,7 @@ headings: "Decisions", "Look", "The repository, in short", "The data", "The sets
 "Testing" (code comments that say `SPEC.md, "The data"` or `"Look"` mean those). The rework above overrides it
 wherever they differ; `packages/cdk5/src/README.md` and `docs/agents/stories.md` say how the story is now.
 
-## A structure for every node of the small subnetworks (waiting; the owner, 25 November 2026)
+## A structure for every node of the small subnetworks (done, 30 November 2026; asked 25 November 2026)
 
 - **The idea** (the owner): "add proteins for every node in the small subnetworks". **Decided**: "let's wait with this
   one for now".
@@ -76,7 +76,42 @@ wherever they differ; `packages/cdk5/src/README.md` and `docs/agents/stories.md`
   (CC BY 4.0), labelled as predicted, the low-confidence stretches cut or drawn as a thread (Tau and other disordered
   proteins); only the coarsest level, loaded per subnetwork; shown in a subnetwork's close view only, since the layout
   is the authors' and is never laid out again; the nodes counted first; Christiane Hütter (the story's author) asked.
-- **Status**: not started (checked 26 November 2026, v212: `packages/cdk5/models/` holds only the nine models of the centre).
+- **Status**: done, 30 November 2026 (below). The estimate under it is kept as it was.
+
+### Done (30 November 2026)
+
+- **The owner's words**: "use the balls from the crowd sample to add all the proteins, replacing all the proteins so far
+  and adding new ones for each of the subnetworks"; then "do them all in fine, cut the uncertainties".
+- **Decided**: all 325 distinct proteins (the centre, the four small subnetworks, CDK5's 205 partners) as balls of their
+  residues, the crowd's way (k-means over alpha carbons, as ppicell's `gen_structs.py` `coarse()`; each ball one point
+  drawn as a lit sphere with its true depth), "fine" = about one ball per 5 residues (the crowd: about 25). "Cut the
+  uncertainties" = residues with AlphaFold's pLDDT below 70 are not drawn, then runs shorter than 10 residues; a protein
+  left with under 30 residues is one plain ball the size of a compact chain of its length; no threads or faint balls for
+  the cut parts. The nine surface models at the centre are replaced (no `.mol` read any more; the files and `tools/mol`
+  stay, unreferenced). Experimental coordinates kept where the story needs them: CDK5 with p25 (1H4L, their crystal's
+  docking, the cut), SEMA4D with PLXNB1 (3OL2), Tau's filament (5O3L); every other protein AlphaFold DB v6 (calpain-1,
+  BDNF, NTRK2, NPAS4 now whole predicted human chains, not cut-out domains; NPAS4 human, no longer mouse).
+- **Counts** (`CDK5_BALLS.totals`): 325 proteins asked and matched (311 by UniProt's gene name, 9 by hand: ARNTL,
+  PARK2, HIST4H4, HBA1, HIST1H1C, H1F0, HIST1H1E, HIST1H1B, C1orf61); 320 from AlphaFold v6, 5 chains from the PDB;
+  215,444 residues, 132,657 kept (38 % cut); 26,673 balls (radius median 6.7 angstroms, 4.3 to 12.7); 4 single balls
+  (MBP, PCLAF, INS, C1orf61). SRRM2 (2,752 residues) has no AlphaFold model of its whole chain: drawn from isoform 2's.
+  Balls a scene: the activators 118, the star 14,104, NTRK2 2,199, Semaphorins 7,181 (the 56 drawn), NPAS4 2,178,
+  calpain 193, the Alzheimer's pathway 1,236; 26,825 points in the one buffer (with Tau's filament beside the centre, its
+  plain ball and p35's rest).
+- **Drawing** (`sets/pballs.js`, `sets/core.js`; manifest `core.md`): one draw for every ball of every scene; each
+  protein placed at its node in the authors' layout (never laid out again; the star's 205 partners too, which the net
+  now hands to the core as it does a centre), in its node's colour in the authors' scene (the centre's ten in the
+  colours their models had), fading with the scene's move and the params that showed the models. One scale a scene,
+  measured at load (below); the About pane says so.
+- **The scale** (scene units an angstrom; the largest at which no two neighbours' bodies, root-mean-square radius plus
+  mean ball radius, overlap at the authors' places; capped at 1.8e-3 where a scene has two or three proteins far apart):
+  activators 1.8e-3 (cap), partners 6.85e-4, NTRK2 4.83e-4, Semaphorins 3.21e-4 (TLN1 and ITGB1 set it), NPAS4
+  5.16e-4, calpain 1.8e-3 (cap), the Alzheimer's pathway 6.08e-4; the map and the landscape (only a picked protein)
+  take the partners'. One scale for every scene did not work: the dense scenes need about 3e-4 to 7e-4, at which the
+  activators' CDK5 and p25 would be under 0.02 units across at 0.42 apart.
+- **Explore**: a protein picked shows its balls (in a scene without it, at its point, in the pick's cyan); the Proteins
+  pane's Shape row (balls, source, residues kept) on the page and in the headset; the About pane's "The proteins'
+  shapes" (AlphaFold's credit and version, the share cut, the single balls, the PDB entries, the scale).
 
 ### Counted and estimated (25 November 2026; the owner: "count the nodes and estimate the filesize / total triangle count, do not start yet, wait for my go")
 

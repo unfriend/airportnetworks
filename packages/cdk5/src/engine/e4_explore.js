@@ -7,13 +7,13 @@
 const SCN = CD.SCENES;   // bioproc, subunits, partners, ntrk2, sema, npas4, calpain, alzheimer, disease
 const SCENES = [
   ['bioproc', 'Map of processes', `Every protein on a sphere by the Gene Ontology biological processes it takes part in: the ${fmt(FACTS.withProcess)} with a known process on the inner sphere, the ${fmt(FACTS.without)} without on the outer shell; links only between near neighbours. ${KNOT_NOTE}`],
-  ['subunits', 'Activators', 'CDK5 and its two activators, p35 and p39, pulled into the map\'s centre, their two links bright green. The structures: CDK5 with the part of p35 that grips it; p39 has none known.'],
-  ['partners', 'Its partners', `CDK5's ${fmt(FACTS.deg)} partners in the interactome, in the authors' star round it (their second project); ${FACTS.family5} of its cousins brighter.`],
-  ['ntrk2', 'NTRK2 signalling', `The ${FACTS.ntrk2} proteins of Reactome's Signalling by NTRK2 pulled into the centre, with the ${FACTS.ntrk2Links} links among them; only these links show. The structures: BDNF and NTRK2's binding domain.`],
-  ['sema', 'Semaphorins', `Reactome's Semaphorin interactions: the ${FACTS.semaShown} of its ${FACTS.sema} proteins in the map that its links join in one piece, with the ${FACTS.semaLinks} links among them (the authors' second project). The structures: SEMA4D and its receptor PLXNB1.`],
-  ['npas4', 'NPAS4', `Reactome's Transcriptional regulation by NPAS4: the ${FACTS.npas4Shown - 1} of its ${FACTS.npas4} proteins in the map that its links join in one piece, and CDK5, joined to NPAS4 by a line the authors drew (the interactome has none). The structure: NPAS4 (mouse).`],
-  ['calpain', 'Calpain', 'CDK5, now hyperactive, and calpain at the centre, with the one link the authors drew between them (calpain cuts p35, not CDK5); every other link of the two left out. The structures: calpain-1\'s cutting core; CDK5 with p25.'],
-  ['alzheimer', 'Alzheimer\'s pathway', `The ${FACTS.alz} proteins of the Alzheimer's pathway pulled into the centre, CDK5 red, the ${FACTS.alzLinks} links among them; the map coloured by disease. Beside the centre: a Tau filament (Tau is a partner of CDK5, not in the pathway's list).`],
+  ['subunits', 'Activators', 'CDK5 and its two activators, p35 and p39, pulled into the map\'s centre, their two links bright green. Each protein as balls of its residues: CDK5 with the part of p35 that grips it, measured; p39 predicted.'],
+  ['partners', 'Its partners', `CDK5's ${fmt(FACTS.deg)} partners in the interactome, in the authors' star round it (their second project), each as balls of its residues; ${FACTS.family5} of its cousins brighter.`],
+  ['ntrk2', 'NTRK2 signalling', `The ${FACTS.ntrk2} proteins of Reactome's Signalling by NTRK2 pulled into the centre, with the ${FACTS.ntrk2Links} links among them; only these links show. Each protein as balls of its residues.`],
+  ['sema', 'Semaphorins', `Reactome's Semaphorin interactions: the ${FACTS.semaShown} of its ${FACTS.sema} proteins in the map that its links join in one piece, with the ${FACTS.semaLinks} links among them (the authors' second project). Each protein as balls of its residues; SEMA4D and its receptor PLXNB1 measured.`],
+  ['npas4', 'NPAS4', `Reactome's Transcriptional regulation by NPAS4: the ${FACTS.npas4Shown - 1} of its ${FACTS.npas4} proteins in the map that its links join in one piece, and CDK5, joined to NPAS4 by a line the authors drew (the interactome has none). Each protein as balls of its residues.`],
+  ['calpain', 'Calpain', 'CDK5, now hyperactive, and calpain at the centre, with the one link the authors drew between them (calpain cuts p35, not CDK5); every other link of the two left out. Each as balls of its residues: calpain-1 predicted; CDK5 with p25 measured.'],
+  ['alzheimer', 'Alzheimer\'s pathway', `The ${FACTS.alz} proteins of the Alzheimer's pathway pulled into the centre, CDK5 red, the ${FACTS.alzLinks} links among them; the map coloured by disease. Each protein as balls of its residues. Beside the centre: the core of a Tau filament (Tau is a partner of CDK5, not in the pathway's list).`],
   ['disease', 'Disease landscape', `Every protein placed by the Disease Ontology diseases it is linked to: the ${fmt(FACTS.withDisease)} with a disease in the middle, the rest pushed to the walls; links between near proteins that interact.`],
 ];
 const SCENE_SHORT = { bioproc: 'Processes', subunits: 'Activators', partners: 'Partners', ntrk2: 'NTRK2', sema: 'Semaphorins', npas4: 'NPAS4', calpain: 'Calpain', alzheimer: 'Alzheimer\'s', disease: 'Diseases' };
@@ -21,7 +21,7 @@ const SCENE_SHORT = { bioproc: 'Processes', subunits: 'Activators', partners: 'P
 const SCENE_VIEW = { bioproc: 'default', subunits: 'centre', partners: 'centre', ntrk2: 'centre', sema: 'centre', npas4: 'centre', calpain: 'centre', alzheimer: 'centre', disease: 'land' };
 const sIdx = k => SCN.indexOf(k);
 const hasCore = k => k !== 'bioproc' && k !== 'disease' && SCN.includes(k);
-// the structures each scene shows in explore (the core's params), and p35 docked on CDK5 there
+// the names each scene shows in explore (the core's params), p35 docked on CDK5 there, and Tau's filament
 const MOL_X = {
   subunits: ['core_mCdk5', 'core_mP35', 'core_p39'], partners: ['core_mCdk5'], ntrk2: ['core_mCdk5', 'core_mP35', 'core_mBdnf', 'core_mTrkb'],
   sema: ['core_mSema'], npas4: ['core_mNpas4'], calpain: ['core_mCdk5', 'core_mP35', 'core_mCapn'], alzheimer: ['core_mCdk5', 'core_mP35', 'core_tau', 'core_mTau', 'core_phos'],
@@ -68,12 +68,22 @@ const protName = i => (ALIAS[i] ? `${ALIAS[i]} · ${CD.sym[i]}` : CD.sym[i]);
 // quick picks (Proteins): CDK5, its activators, calpain, the hub, the receptor and its growth factor
 const QUICK = [CD.cdk5, CD.r1, CD.r2, CD.capn1, CD.find('MAPT'), CD.find('APP'), CD.find('NTRK2'), CD.find('BDNF'), CD.find('SEMA4D'), CD.npas4].filter(i => i >= 0);
 const pathOf = i => [0, 2, 3, 1].filter(p => CD.pathways[PATH_KEY[p]].members.includes(i));
+// a protein's shape (CDK5_BALLS: the story's proteins only), in words for the Proteins pane (both panels)
+const ballsOf = i => (typeof CDK5_BALLS !== 'undefined' && CDK5_BALLS.p[CD.sym[i]] && CDK5_BALLS.p[CD.sym[i]].i === i ? CDK5_BALLS.p[CD.sym[i]] : null);
+const hasBalls = i => !!ballsOf(i);
+function shapeRow(i) {
+  const e = ballsOf(i);
+  if (!e) return ['Shape', 'not drawn', `only the story's ${typeof CDK5_BALLS !== 'undefined' ? CDK5_BALLS.totals.proteins : 0} proteins have one`];
+  if (e.one) return ['Shape', 'one plain ball', `AlphaFold is confident about only ${fmt(e.kept)} of its ${fmt(e.len)} residues`];
+  if (/^PDB/.test(e.src)) return ['Shape', `${fmt(e.n)} balls`, `measured, PDB ${e.src.split(' ')[1]}: residues ${e.range[0]} to ${e.range[1]}${e.chains ? `, ${e.chains.length} layers of a filament` : ''}`];
+  return ['Shape', `${fmt(e.n)} balls`, `predicted (${e.src}): ${fmt(e.kept)} of its ${fmt(e.len)} residues kept`];
+}
 
 // what the chosen scene, its switches and the panes' picks ask for: both sets in (the core where the scene has a centre)
 function exploreTargets() {
-  const k = X.scene, i = Math.max(0, sIdx(k)), core = hasCore(k) && !X.inside, hyper = i >= sIdx('calpain') ? 1 : 0, sw = key => ctlv(k, key);
+  const k = X.scene, i = Math.max(0, sIdx(k)), core = hasCore(k) && !X.inside, pickB = X.prot >= 0 && hasBalls(X.prot), hyper = i >= sIdx('calpain') ? 1 : 0, sw = key => ctlv(k, key);
   const tg = Object.assign({}, GL.sets.net.params, GL.sets.core.params, {
-    net_a: 1, core_a: core ? 1 : 0, net_scene: i, core_scene: i, net_grow: 1,
+    net_a: 1, core_a: core || pickB ? 1 : 0, net_scene: i, core_scene: i, net_grow: 1,
     net_links: sw('links') === 'off' ? 0 : 1, net_shell: sw('shell') === 'faint' ? 0 : 1,
     net_cdk5: 1, net_hyper: hyper, core_hyper: hyper, core_cut: hyper, core_flow: ['ntrk2', 'sema', 'npas4', 'alzheimer'].includes(k) ? 1 : 0,
     core_names: hasCore(k) && CD.scene(k).centre.length > 30 ? 0 : 1,   // (a crowded centre: only its key names; a pick names any)
@@ -289,7 +299,7 @@ function renderScenes() {
     ${ctlsOf(X.scene).map(c => `<p class="grp-h">${esc(c.label)}</p><div class="chips">${c.options.map(([v, n]) => chip(`data-act="ctl" data-ctl="${c.key}" data-v="${v}"`, esc(n), ctlValue(X.scene, c) === v)).join('')}</div>`).join('')}
     <p class="grp-h">Light a pathway</p><div class="chips">${PATHS.map(([v, n]) => chip(`data-act="path" data-v="${v}"`, esc(n), X.path === v, pathCol(v))).join('')}</div>
     ${INSIDE_OK(X.scene) ? `<div class="chips" style="margin-top:12px">${chip('data-act="inside"', 'Stand inside', X.inside)}</div>` : ''}
-    <p class="note">The authors' scene: ${esc(AUTHOR_SC[i])}.${hasCore(X.scene) ? ' The balls, tubes and names at the centre are our clearer drawing of its proteins, at the authors\' places, scaled up.' : ''}</p>`;
+    <p class="note">The authors' scene: ${esc(AUTHOR_SC[i])}.${hasCore(X.scene) ? ' The proteins\' balls, the tubes and the names at the centre are our drawing, at the authors\' places, scaled up.' : ''}</p>`;
 }
 
 // -------------------------------------------------------------- proteins --
@@ -302,7 +312,7 @@ function protInfo(i) {
     rows: [['Partners', fmt(CD.deg(i)), i === CD.cdk5 ? `${ordinal(FACTS.rank)} of ${fmt(FACTS.proteins)}` : ''],
       ['Known process', CD.bp(i) ? 'yes' : 'none', CD.bp(i) ? 'on the inner sphere' : 'on the outer shell'],
       ['Diseases', CD.dis(i) ? (tm.length ? `${tm.length} of the ${FACTS.termsN} terms here` : 'none of the terms here') : 'none known', CD.dis(i) ? 'in the landscape\'s middle' : 'at the landscape\'s walls'],
-      ['Pathways', pw.length ? pw.map(p => PATHS.find(x => x[0] === p)[1]).join(', ') : 'none of the four']],
+      ['Pathways', pw.length ? pw.map(p => PATHS.find(x => x[0] === p)[1]).join(', ') : 'none of the four'], shapeRow(i)],
     partners: nb.slice(0, 12), more: Math.max(0, nb.length - 12), terms: tm.slice(0, 6),
   };
 }
@@ -350,8 +360,8 @@ function renderAbout() {
   pane.innerHTML = `<p class="sub">${esc(ABOUT)}</p>
     <p class="grp-h">The authors' nine scenes</p>
     <ul class="legend">${SCENES.map(([k, n], i) => `<li><span class="sw" style="background:${swCol(SCENE_COL[k])}"></span>${esc(AUTHOR_SC[i])}: ${esc(n)}</li>`).join('')}</ul>
-    <p class="grp-h">The structures (close-ups not to scale)</p>
-    <ul class="legend">${STRUCTS.map(s => `<li>${esc(s[0])}: ${esc(s[1])}</li>`).join('')}</ul>
+    <p class="grp-h">The proteins' shapes</p>
+    <ul class="legend">${shapesList().map(s => `<li>${esc(s[0])}: ${esc(s[1])}</li>`).join('')}</ul>
     <p class="note">${esc(ABOUT_NOTE)} Over-representation counts: ${esc(CD.diseases.method)}.</p>`;
 }
 // each scene's swatch (About)
@@ -363,9 +373,10 @@ function updateExtraLabels() {}
 // what a ray (a THREE.Raycaster in world coordinates) points at: a ball of the core first, else a protein of the map;
 // { p: its index, k: the set that found it } or null
 // what can be picked (the engine's pickMemo, v224): explore's params and where the viewer is (the net's veil and the
-// core's nearness follow it: _eye, updateSets); not while CDK5 pulses (its ball's size follows the clock)
+// core's nearness follow it: _eye, updateSets); not while CDK5 pulses where the balls cannot be drawn (the fallback's ball's
+// size follows the clock; the balls' does not)
 function pickSig(out) {
-  if ((XS.core_a || 0) >= 0.5 && (XS.core_hyper || 0) > 0) return false;
+  if ((XS.core_a || 0) >= 0.5 && (XS.core_hyper || 0) > 0 && !api('core').drawn) return false;
   out.push(_eye.x, _eye.y, _eye.z);
   for (const n in XS) out.push(XS[n]);
 }

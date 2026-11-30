@@ -27,14 +27,15 @@ function sceneJoin() {
 const _eye = new THREE.Vector3();
 function updateSets(S, t, dt, story) {
   for (const k of SET_ORDER) GL.sets[k].group.rotation.y = story ? setYaw(k, t) * D2R : 0;
-  const net = GL.sets.net, na = net.api ? api('net') : null;
-  if (na && na.eye && (S.net_a || 0) > 0.003) {
+  const net = GL.sets.net, na = net.api ? api('net') : null, core = GL.sets.core, ca = core && core.api ? api('core') : null;
+  const nOn = na && na.eye && (S.net_a || 0) > 0.003, cOn = ca && ca.eye && (S.core_a || 0) > 0.003;
+  if (nOn || cOn) {
     GL.world.updateMatrixWorld(true);
-    net.group.worldToLocal(_eye.copy(XR.on && GL.renderer.xr.isPresenting ? XR.head : GL.camera.position));
-    na.eye(_eye.x, _eye.y, _eye.z);
-    // (the core too, with how near nothing may be drawn: 0.35 m in a headset, in the sets' units, else a little)
-    const ca = api('core');
-    if (ca.eye) ca.eye(_eye.x, _eye.y, _eye.z, XR.on && GL.renderer.xr.isPresenting ? 0.35 / Math.max(XR.R, 1e-3) : 0.06);
+    const head = XR.on && GL.renderer.xr.isPresenting ? XR.head : GL.camera.position;
+    if (nOn) { net.group.worldToLocal(_eye.copy(head)); na.eye(_eye.x, _eye.y, _eye.z); }
+    // (the core too, in its own frame and whether or not the net shows, with how near nothing may be drawn: 0.35 m in a
+    // headset, in the sets' units, else a little)
+    if (cOn) { core.group.worldToLocal(_eye.copy(head)); ca.eye(_eye.x, _eye.y, _eye.z, XR.on && GL.renderer.xr.isPresenting ? 0.35 / Math.max(XR.R, 1e-3) : 0.06); }
   }
   for (const k of SET_ORDER) {
     const s = GL.sets[k], a = S[k + '_a'] || 0;
@@ -47,5 +48,5 @@ function updateSets(S, t, dt, story) {
 // on a small screen held sideways the scene stands back to fit the strip above the panel (resize)
 const STRIP_FIT = 0.9;
 //#use _vd viewDir narrowK lowK applyCamera _yA keepCamera resize LV updateLight
-// the protein structures the core draws (src/models.json, built by tools/mol/build.py into packages/cdk5/models/)
-//#use MOLS molLoad molParse molMaterial molMesh
+// (the core draws every protein as balls of its residues: sets/balls.js and sets/pballs.js; since 30 November 2026 no
+// structure files are fetched, so the shared engine's molecule parts are not used)

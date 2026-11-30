@@ -39,7 +39,7 @@ function drawScenesPane(ctx, P, x, y, W, bottom) {
   y += head(ctx, x, y, 'Light a pathway');
   y += flow(ctx, P, PATHS.map(([v, n]) => ({ id: 'path:' + v, label: n, on: X.path === v, col: pathCol(v), fn: () => setPath(v) })), x, y, W, bottom, { px: 23, h: 52 }) + 16;
   if (INSIDE_OK(X.scene)) y += flow(ctx, P, [{ id: 'inside', label: 'Stand inside', on: X.inside, fn: () => setInside(!X.inside) }], x, y, W, bottom, { px: 23, h: 52 }) + 18;
-  footNote(ctx, `The authors' scene: ${AUTHOR_SC[i]}.${hasCore(X.scene) ? ' The balls, tubes and names at the centre are our clearer drawing of its proteins, at the authors\' places, scaled up.' : ''}${X.inside ? ' Standing inside: the map round you; the thumbstick turns it.' : ''}`, x, y, W, bottom);
+  footNote(ctx, `The authors' scene: ${AUTHOR_SC[i]}.${hasCore(X.scene) ? ' The proteins\' balls, the tubes and the names at the centre are our drawing, at the authors\' places, scaled up.' : ''}${X.inside ? ' Standing inside: the map round you; the thumbstick turns it.' : ''}`, x, y, W, bottom);
 }
 // a protein: quick picks, the search on the shell's keypad and its matches, the picked one's partners, diseases and pathways
 function drawProteinsPane(ctx, P, x, y, W, bottom) {
@@ -95,7 +95,7 @@ function drawDiseasesPane(ctx, P, x, y, W, bottom) {
   } else y += textBlock(ctx, 'No term picked. Terms with a CDK5 swatch are its own.', x, y, W, 22, 30, VC.muted, 400, 1) + 10;
   footNote(ctx, NOTE.diseases, x, y, W, bottom);
 }
-// what is whose, the authors' nine scenes and the structures
+// what is whose, the authors' nine scenes and the proteins' shapes
 function drawAboutPane(ctx, P, x, y, W, bottom) {
   y += textBlock(ctx, ABOUT, x, y, W, 21, 29, VC.muted, 400, 5) + 10;
   y += head(ctx, x, y, 'The authors\' nine scenes');
@@ -106,8 +106,9 @@ function drawAboutPane(ctx, P, x, y, W, bottom) {
     y += 30;
   });
   y += 6;
-  y += head(ctx, x, y, 'The structures (close-ups not to scale)');
-  for (const st of STRUCTS) { if (y + 30 > bottom) break; y += textBlock(ctx, `${st[0]}: ${st[1]}`, x, y, W, 18, 24, VC.ink, 400, 2) + 4; }
+  y += head(ctx, x, y, 'The proteins\' shapes');
+  // (the headset's shorter text, most needed first: what is predicted, what is left out and which are one plain ball)
+  for (const st of shapesList()) { if (y + 30 > bottom) break; y += textBlock(ctx, `${st[0]}: ${st[2] || st[1]}`, x, y, W, 18, 24, VC.ink, 400, 3) + 4; }
   footNote(ctx, ABOUT_NOTE, x, y + 8, W, bottom);
 }
 // ----------------------------------------------------------- footer panel --
