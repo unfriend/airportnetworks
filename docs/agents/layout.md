@@ -103,7 +103,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   (`HOST.mods`), and linked in to `shared.js` as it comes (`HOST.notesLink`): spoken notes with pictures, pins and the app's context, sent to the
   relay ("The developer notebook" below). `notes/` - its notes page (served as an app folder, never cached by the
   service worker). `tools/notes/` - its contract (`SPEC.md`), `notes.mjs` (list, pull, transcribe, done) and
-  `transcribe.py` (faster-whisper).
+  `transcribe.py` (faster-whisper), and `test.mjs` (v250: the replay snapshot and the test list, `tools/bench/SPEC.md`
+  24, 28).
 - `perfrun.js` - the performance run (`HOST.perfRun`, v228): the run-through (every story's load, chapters and explore
   mode, then studio scenes, measured frame by frame) and the hands-on test, on a headset or a page; loaded on demand
   (`HOST.mods`: `#perfrun`, `#handson`, a run kept from before a reload, developer mode's *Performance run*). Its card and
@@ -117,6 +118,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   checks (beside the notes, `.notes/.bench/`). `tools/bench/` - `SPEC.md` (the design), `bench.mjs` (the cloud's tool:
   status, send, run, whole, jobs, show, pic, devshot, cancel), `whole-step.js` (the whole-story run's script step,
   SPEC 20), `test.mjs` (its test), `adb/` (the adb helper for the owner's computer). ("The headset bench" in shell.md.)
+  v250 (the shorter loop, SPEC 21 to 31): `relay/overlay.mjs` (the overlay: a package's uncommitted files in the relay's
+  memory, `--bench-overlay`); `tools/bench/cmd/` (the tool's commands split off: `lib`, `ab`, `budget`, `replay`,
+  `checks`, `overlay`, `show`); `tools/bench/test-tool.mjs` (the tool's test, no browser); `tools/bench/budgets/` (the
+  counts baselines a device, `<device>.json`, and its `README.md`; no baseline yet).
 - `ships.js` - the spaceships (`HOST.ships`, v132), the shell's own mini-game in headsets, loaded on demand since v226
   (`HOST.mods`: with occlusion, or when someone's ship is first heard) and linked in to `shared.js` as it comes
   (`HOST.shellLink`; see "Spaceships" below).

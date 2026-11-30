@@ -68,6 +68,11 @@ muscle story's chapters 6 and 7, topology's chapter 4). So after a change to a s
 story on the headset (`node tools/bench/bench.mjs whole <key>`), and read the job's GPU-busy rows (adb `vrapi`) before
 blaming script.
 
+**The shorter loop** (v250, `tools/bench/SPEC.md` 21 to 31). Try a package change on the headset before a push with
+`bench.mjs overlay put <key> --build` (then `overlay clear`; a shell change still goes by a push); decide between two ways
+in one `ab` job on a `HOST.bench.ab` switch; after a change to sets, `budget <key>` and `budget --read --against
+tools/bench/budgets/<device>.json` (an *OVER* row is a finding); reproduce a note with `replay <note>`; read `checks`.
+
 **Reading and checking**
 
 - The story files and `shared.js`, `index.html`, `tools/smoke.mjs`, `tools/collab.mjs` and the `docs/agents/` files are

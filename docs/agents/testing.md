@@ -4,17 +4,17 @@
 - 25: When the suites run (1.6 KB)
 - 42: Which suite after which change (2.3 KB)
 - 70: Listing the tests and the docs' tools (3.0 KB)
-- 106: The smoke test (`tools/smoke.mjs`) (20.4 KB)
+- 106: The smoke test (`tools/smoke.mjs`) (22.9 KB)
   - 153: Smoke blocks (9.8 KB)
   - 225: `--only <words>` and `--block <id>` (1.7 KB)
   - 244: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 254: The headset bench: testing on the real Quest from the cloud (v232) (3.5 KB)
-- 290: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (6.5 KB)
-- 357: Other tools (5.6 KB)
-- 384: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 393: Known red results on this machine (8.8 KB)
-- 429: Traps for a test writer (4.7 KB)
-- 477: Useful URL hashes and the console (4.8 KB)
+  - 254: The headset bench: testing on the real Quest from the cloud (v232) (6.0 KB)
+- 315: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (6.5 KB)
+- 382: Other tools (5.8 KB)
+- 410: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 419: Known red results on this machine (8.8 KB)
+- 455: Traps for a test writer (4.7 KB)
+- 503: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -285,7 +285,32 @@ pitched and rolled near the floor, `XR_LYING`, with offset spaces the smoke fake
 `tools/bench/bench.mjs` (`--only whole`, about 30 s: the whole-story run's command, step and table; `--only studio`).
 `node tools/bench/adb/test.mjs [--tmp dir]` (about 2 min) is the adb helper's, against a
 stand-in adb, a stand-in relay and a local Chromium (a headset clock five minutes ahead, a pinch-zoomed page among its
-checks); run it after touching `tools/bench/adb/` or `HOST.bench.state()`.
+checks); run it after touching `tools/bench/adb/` or `HOST.bench.state()`. Since v250 it also covers the phone, the
+trace and the screen recording (`tools/bench/SPEC.md` 26, 27, 29) and takes about 6 to 7 minutes (a real minute for the
+trace's 60 s give-up); with `ffmpeg` and `ffprobe` on the `PATH` it checks the recording's still, without them it says
+the still was skipped.
+
+The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, one at a time, after touching their parts:
+
+- `node relay/test.mjs --bench` gains steps for the new page and adb steps' fields (`ab`, `budget`, `replay`, `trace`,
+  `record`, `kind`), `kind` routing between two helpers, the `/adb` body's `phone`, the notes' `snap` and `check`, and
+  the overlay through the relay (start refusals, 401 and 403, fingerprints matching `scan.mjs`, commit refusals, serving
+  with and without the token, `?v=`, a range, a HEAD, a 304, a 416, a left-out file, a new token after a commit, clear,
+  expiry, a restart, the log), plus `relay/overlay.mjs` on its own (the commit's 413, a repeated upload counted once, the
+  sweep of uploads and keys). After touching `relay/overlay.mjs`, `relay/bench.mjs` or `relay/notes.mjs`.
+- `node tools/bench/test-tool.mjs` (no browser, about a minute; run with `TMPDIR` pointing at a scratch folder) is the
+  cloud tool's: `overlay put|status|clear` from a scratch copy, the main-site refusals, `--dry`, the `--hs` refusal with
+  two pages, `ab --read`, `budget --read --against --write`, `budget --stale`, `replay --read`, `checks` and `show` of
+  `trace`, `phone` and `record` records. After touching `tools/bench/bench.mjs` or `tools/bench/cmd/`.
+- `node tools/bench/test.mjs --only overlay|ab|budget|replay|wake` are the page's five new rounds (the whole test runs
+  them after the studio section, about 29 minutes in all); Chromium runs with a fake microphone
+  (`--use-fake-ui-for-media-stream`, `--use-fake-device-for-media-stream`) for the replay round's note. After touching
+  `bench.js`, `perfrun.js`'s counts or `HOST.xr.benchShift`.
+- `node tools/notes/test.mjs [--shots dir]` (Playwright, about 2.5 minutes, its own two relays: one with `--bench`, one
+  without) is the notebook's: the replay snapshot's fields and every refusal, a note carrying it, `devReplay` off
+  stripping it from the outbox, a relay without `--bench` dropping it; the test list's dialog, a pass, a fail's voice
+  note tagged `check`, the menu page, Back, the Notes page's snapshot row and the Debug tab's height unchanged. After
+  touching `notes.js`, `notes/index.html` or the menu's Debug tab in `shared.js`.
 
 ## Shared rooms: `relay/test.mjs` and `tools/collab.mjs`
 
@@ -369,6 +394,7 @@ One row a tool; each is a Node script run from the repository's root.
 | `node tools/room-test.mjs [--port n]` | `room-test/` | about 1 min; its own relay on a free port (8131 before row K); a pretend headset with a real depth texture array; it still stands at the origin (no seat, not moved off it as smoke's and collab's were), so it cannot catch an origin-only fault |
 | `node tools/output/test-page.mjs` | `output.js` | the output page's MIDI, OSC and clock |
 | `node tools/bench/test.mjs [--shots dir]`, `node relay/test.mjs --bench` | `bench.js`, `relay/bench.mjs`, `tools/bench/bench.mjs` | the headset bench (above, "The headset bench"); the cloud's tool on the real headset is `tools/bench/bench.mjs` |
+| `node tools/bench/test-tool.mjs`, `node tools/notes/test.mjs` | `tools/bench/bench.mjs` and `tools/bench/cmd/`; `notes.js`, `notes/index.html` | the cloud tool's commands; the replay snapshot and the test list (above, "The shorter loop") |
 | `node tools/notes/notes.mjs perfrun <a> [<b>] [--md f]` | (reading, not a test) | the performance run's results as a Markdown table, or two compared segment by segment; each a run log's id on the relay (`NOTES_RELAY`, `NOTES_TOKEN`), its pulled `log.json` or a page's *Download JSON* file. Headless numbers are software drawing: they mean nothing for a headset |
 | `node tools/perf.mjs` | (measuring, not a test) | exits 0 always; script ms and counts, never GPU time; reads `FPS_FAKE` and `OCCL_FAKE` out of `tools/smoke.mjs`: do not rename them; run groups of scenes (about 90 in a run exceeds a background limit); `--from` compares two runs |
 | `packages/<key>/src/shot.mjs`, `sweep.mjs`, `test-*.mjs` | a story's maths, data or sets | a set harness first (cheap), then the story at a few seconds, then the smoke test; plain Node data tests of a second or two. Each story's own list: its `README.md` |

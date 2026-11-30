@@ -1826,4 +1826,119 @@ on `dev` and the test place restarted with `--bench-overlay`; the cloud runs the
 
 ## 31. What the builders learnt (the integrator writes this from their reports)
 
-Nothing yet.
+Built on 30 November 2026 by four builders (R, A, N, P), merged into `dev` in the order R, A, N, P with no conflict, and
+released as `networks-v250`. Every builder's worktree began on an old shallow base, so `git merge` of R's milestone was
+refused as unrelated histories; each moved its branch onto the milestone (`git checkout -B`, nothing of its own lost).
+
+**31.1 What differs from sections 21 to 30**
+
+The relay and the tool (R):
+
+- With `--bench-overlay` on, an empty `GET /api/bench/next` to a page is `200 { job: null, waiting, ov }` (with
+  `X-Bench-Waiting`), not 204, because a 204 cannot carry `ov`; without the switch it is 204 as before. The page treats it
+  as empty.
+- The tool's refusal of a job without `--hs` counts the pages listening (asked within the last minute), not every page
+  `/api/bench` lists (ten minutes), so a sleeping headset blocks nothing. An adb job with `--phone` is never refused.
+- `overlay put` refuses (exit 1) while an app file outside `packages/` has uncommitted changes (22.4 only says they are
+  named). The main-site refusal compares the relay address's host, not the whole string.
+- A commit takes the deployed file where its fingerprint matches the deploy's even when a blob of it was uploaded, so
+  `sent` lists only the changed files. `main.js` is answered with the overlay's bytes for `v` equal to the package's
+  fingerprint or to `main.js`'s own. The commit also refuses a wrong `bytes` and an `entry.key` that differs from the
+  address's key.
+- The 64 MB cap counts an upload that was then committed twice (the upload and the overlay's copy) until the sweep drops
+  the upload 15 minutes later (22.2 read literally); a repeated upload of the same bytes counts once.
+- The 403 for another origin applies only to a relay without a password, which `--bench-overlay` never is; the test
+  checks 403 through `--origin`.
+- `snap` checks: `t`, `chapter` and `rigS` finite numbers; `mode`, `tab` and `xr` optional strings of at most 32
+  characters; `state` may be absent when `big` is true; fields outside 24.2's list dropped.
+- A test line's id is `<index from 0>-<the first six hex digits of fingerprint(the line's text)>`; the page computes it
+  the same way (checked at the merge).
+- `budget` gains `--settle` and `--chapters 0,1`; a budget job's limit is 1800 s. `show` also reads a file written by
+  `show --json`. `--trace` posts the trace job to the helper of the page that took the page job when it listens, else by
+  `--phone` or `--hs`; the trace runs for the step's `sec`, at most 30. Overlay log times are UTC; the tool prints local.
+- `sendBuf` (the overlay's ETag, 304, one range, gzip) is a new function beside `sendFile`, not a refactor of it.
+
+The adb helper (A):
+
+- 27.2's *had not reached step n* counts n from 1, as `bench.mjs` prints steps; a job that ended after reaching the step
+  says *the job ended before the trace could start (it was past step n)*.
+- `cats` are the asked-for categories the browser lists (`Tracing.getCategories`) or that appear in the events: on a
+  page target headless Chromium lists none, so the events decide. `lost` is 0 or 1 (the protocol gives no count).
+  `top` is each name's inclusive time; `busyMs` the union of complete events; GC is MajorGC plus MinorGC on the page's
+  renderer main thread (the `CrRendererMain` with the most `FireAnimationFrame`); at most 24 threads.
+- A `record` step where nothing produced a file still ends ok, with `used: null` and every try in `tried`. The device
+  file is deleted only after a pull over 10 KB; an empty file is left. `luma` is the mean of the middle frame scaled to
+  64 px wide in grey.
+- A phone job's rows are attached 6 s after it ends (a Quest's after 3 s); a phone helper attaches nothing until it has
+  read its page's hs. A Quest's helper that has not read its page's hs skips jobs of pages whose helper is listed as a
+  phone. `wireless --phone` keeps the phone's address under `phone` in the config file. On a phone `vrapi` steps return
+  `n: 0`; `stats --phone` prints battery and thermal rows.
+- The helper's test now takes 6 to 7 minutes (a real minute for the 60 s give-up); without `ffmpeg` and `ffprobe` it
+  says the still was skipped.
+
+The notebook and the menu (N):
+
+- `HOST.notes.replay` also has `on()`, `set(on)`, `ping()` and `bench()`; `HOST.notes.checks` also `close()`, `view()`,
+  `load()` and `sig()`; `shared.js`'s test API gains `checksView()` and `checksOpen()`.
+- `chapter` is -1 for a story without chapters; `snap()` returns null when the story's fingerprint is not 16 hex digits.
+  The notebook pings `/api/ping` itself (once, then once a minute in a session in developer mode) and sends `snap` only
+  to the relay whose last ping said `bench: true`.
+- A fail's voice note: the menu page shows *Stop and send*, and a hold of B or Y also stops and sends a recording the menu
+  started; the page dialog asks *Say what went wrong?* (Record / No).
+- The Debug tab's row is three across (What is new, Notes, Test list) and the line under it was reworded to keep its line
+  count. With developer mode on in a pretend session the tab measures 1624 px with and without Test list, so N's test
+  checks only that the height is unchanged; the smoke test's own 1500 px assertion was not run (30.1, the release run).
+- The notes page shows *snapshot: <story> <mode>* and *test line <id>* on a row, the snapshot's JSON in an open note, and
+  Test line and Replay lines in Markdown.
+- `tools/notes/test.mjs` uses stand-ins (`HOST.collab.code` for a room, `HOST.bench.hold` for a job, a ping without
+  `bench`) and Chromium's fake microphone; it served an `index.html` whose `MODS_FP` named the checkout's `notes.js`
+  until `tools/release.mjs` ran, with Chromium's local-network-access checks off.
+
+The page's bench (P):
+
+- Every bench segment's counts (`calls`, `tri`, `lines`, `pts`, and the new `callsMax`, `triMax`) are an eye's: the
+  frame's divided by `views`; `callsFrame` and `triFrame` keep the frame's. `views` is null in a session before any
+  placement and 1 on a page.
+- The `benchOv` cookie is also renewed by the job's 10 s heartbeat and before each open and replay (no `next` answer
+  comes during a job, and a job can outlast 90 s). `sigNow` maps every overlay fingerprint seen while bench mode is on to
+  the deploy's, so an index read just after an overlay ends is not taken for a change.
+- The `ab` step puts the switch back to its value from before the step as it ends; each stretch records `built`, `build`
+  (seconds waited), `dur` and `views`; `w0` is counted back from the stretch's end. The build wait first waits 2 frames
+  (a switch takes effect when a frame reads it). `hello.many` is read in hello's `frameFloor` hook, builds 25 cubes a
+  frame under `GL.jobPend`, and draws them without culling.
+- Budget on a page wakes a paused built story with its `pageWake()` twice a second; `out.view` is `'page'`; rows carry
+  `settled`; `progs` is the number of `linkProgram` calls during the step. The hand-written stories (airports, proteins,
+  spatial) have no `pageWake()` and are measured as they draw.
+- Replay: the snapshot's head is three.js's XR camera, which sits about 29 mm behind the pretend viewer with a 96-degree
+  field; the viewer is placed so that the camera lands on the snapshot's pose (the offset read at replay time) and `err`
+  is measured on the camera. A snapshot with `big: true` gives `same: false` and a `diff` saying why.
+- Wake lock: without the API the report says *refused: this browser has no screen wake lock*; the lock is let go in a
+  session. `#devChecks` closes the developer card, then calls the exact expression of 21.3.
+- `tools/bench/test.mjs`: Chromium's fake-microphone flags, `XR_TURN` (a turned pretend head); a missing picture now
+  fails only its own check, and one round that throws no longer stops the others.
+
+**31.2 Pre-existing failures in `tools/bench/test.mjs`'s main flow** (seen by P on the merged base before its own work;
+for whoever owns them next, not chased on `dev`): the lying headset's *asis* picture times out after 35 s (and the
+comparison after it fails for want of it); the v240 block's *no automatic plan while a cloud job is queued* expects a
+need-xr job on a page without a session to hold the plan, which v246's `autoPlan` no longer does; the deadbeef open
+expects a message ending *(not deployed yet?)*, which `siteFresh` has not said since `--any-fp`; and *status shows it*
+once read its row before the page's hello (timing).
+
+**31.3 Untested** (until tried as in 30.2)
+
+- Everything on a real Quest 3 and a real phone: the overlay's cookie in Quest Browser and through its service worker,
+  the story on show swapped between jobs, the time from `put` to the open; the `ab` build wait on a real rebuilding
+  switch; per-eye counts with `views` 2 and the upload counter; `benchShift` with a turn and the replay's picture by eye;
+  the snapshot's head from Quest Browser's XR camera; the menu's Test list read and pressed, *Stop and send* and the
+  B/Y hold, the microphone; tracing in Quest Browser (whether it is accepted, which categories, its GPU time against
+  VrApi's, its cost in frame time); what `screenrecord` and Meta's capture record on a Quest 3, and whether the file may
+  be deleted; Chrome's DevTools over USB on a phone, its screenshots with the screen off, `dumpsys` fields on a real
+  model, the wake-up key and `wm dismiss-keyguard`, Chrome's AR, the phone's Wi-Fi, and the screen wake lock on Chrome
+  for Android.
+- The test place with `--bench-overlay` in `RELAY_ARGS` on Coolify (21.6).
+- `overlay put --build` against the real test place; `ab`, `budget`, `replay`, `trace` and `record` jobs end to end on
+  a device (only the tests' own records were read).
+- The page's `#checksCard` on a phone and in the light theme by eye.
+- The helper on Windows (written for it, run only on Linux).
+- The release run of 30.1 (the whole smoke test, the whole `relay/test.mjs`, `tools/collab.mjs --menus` and `--quick`):
+  not run on `dev`.

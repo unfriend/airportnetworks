@@ -1,0 +1,22 @@
+{
+  "version": "networks-v250",
+  "date": "2026-11-30",
+  "new": [
+    "Developer mode has a Test list: this release's test lines on the Debug tab and the developer card, each marked pass or fail on this device; a fail sends a note, with a voice note if you like.",
+    "A note recorded in a headset in developer mode carries a snapshot of the moment (the story, its state and where you looked), so the bench can put a headset back there. The Notes page says so and switches it off.",
+    "The headset bench can try a story's changed files without a deploy, compare two settings of a switch in one job, count what each chapter draws, and replay a note's snapshot.",
+    "The adb helper can drive an Android phone, trace where the browser's time goes, and try the headset's own screen recording."
+  ],
+  "test": [
+    "In a headset in developer mode, open the Debug tab: What is new, Notes and Test list sit in one row. Open the Test list, mark a line Pass, and a line Fail with a short voice note.",
+    "Record a note while looking at something in a story's explore mode: the Notes page should say a snapshot was taken.",
+    "Switch Snapshot with notes off on the Notes page and record another note: it should go without one.",
+    "On the developer card of a laptop page, Test list opens the same list."
+  ],
+  "untested": [
+    "Everything on a real Quest 3 and a real phone: the overlay's cookie in Quest Browser, the replay's view, tracing in Quest Browser, the phone helper and its wake lock.",
+    "What the headset's own screen recording shows, if anything.",
+    "The test place with the overlay switched on in Coolify.",
+    "The microphone for a failed line's voice note in a headset."
+  ]
+}

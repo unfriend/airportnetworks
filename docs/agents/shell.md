@@ -37,15 +37,15 @@
   - 1521: Run logs (*Record a run*) (3.5 KB)
   - 1556: Reading notes in a headset (v148) (2.4 KB)
 - 1582: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 1712: The headset bench (`HOST.bench`, `bench.js`, v232) (19.4 KB)
-- 1888: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 1932: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 1997: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2041: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2128: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2194: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.9 KB)
-- 2297: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2389: From CLAUDE.md (6.1 KB)
+- 1712: The headset bench (`HOST.bench`, `bench.js`, v232) (23.6 KB)
+- 1931: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 1975: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2040: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2084: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2171: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2237: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.9 KB)
+- 2340: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2432: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1884,6 +1884,49 @@ how the shell does it.
 - Untested on a headset: all of it (the long poll through the test place's proxy for hours, Quest Browser freezing a page
   it thinks hidden, the eye picture's read-back on the Quest, the pretend rays beside real controllers, the line's
   comfort and placement, entering AR again after a new shell without adb, a script job compiled by Quest Browser).
+
+The shorter loop (v250, `tools/bench/SPEC.md` 21 to 31): eight additions, a paragraph each.
+
+- **Overlay** (22). A relay with `--bench --bench-overlay` (the password always) keeps a story package's uncommitted files
+  in memory (`relay/overlay.mjs`, at most 64 MB, 12 hours, cleared by a restart); `bench.mjs overlay put <key> [--build]`
+  sends only the changed files, `status`, `clear`. Each `GET /api/bench/next` answer to a page carries `ov` (the token,
+  `gen`, `until`, the keys); the page sets the cookie `benchOv=<tok>` (90 s, renewed by each answer, the job's heartbeat
+  and before each open or replay; cleared on `pagehide`, bench off, a held job, a null `ov` or the main site) and only
+  then is served the overlaid index and files. With the overlay on, an empty `next` is `200 { job: null, waiting, ov }`
+  (a 204 cannot carry it), which the page treats as empty. `sigNow` maps an overlay's fingerprints to the deploy's, so no
+  automatic plan comes from an overlay; the open's `out.ov`, the report's `overlay` and the bench line (*overlay: cdk5
+  until 14:05*) name it.
+- **A/B in one job** (23). `HOST.bench.ab(name, dflt)` reads a switch the job sets (in memory only, cleared at the job's
+  end and when bench mode goes off; probes and scripts set it with `api.ab`). The `ab` step runs ABBA (or ABAB) stretches
+  as perfrun segments, waiting for a rebuild after each switch, and puts the switch back as it ends; `bench.mjs ab` and
+  `ab --read` give the verdict (missed frames, GPU, script). `packages/hello`'s `hello.many` (0 to 200 cubes) is the test
+  switch.
+- **Budgets** (25). The `budget` step counts what each chapter and explore draw; with every chapter, the run's uploads,
+  programs linked, textures and geometries held. Since v250 every bench segment's counts (`calls`, `tri`, `lines`, `pts`,
+  `callsMax`, `triMax`) are an eye's (the frame's divided by `views`); `callsFrame` and `triFrame` keep the frame's.
+  `bench.mjs budget --read --against tools/bench/budgets/<device>.json [--write]` compares with a baseline (none yet).
+  On a page the step wakes a paused built story with its `pageWake()`.
+- **Replay** (24). In a headset in developer mode, a note's Record takes `HOST.notes.replay.snap()`: the story, its mode,
+  time and chapter, `collab.state()` (or `big: true` over 16 KB), the head relative to `GL.rig` and the settings. It
+  goes only to a relay whose ping says `bench: true` (another drops it), never on the main site, in a room or during a
+  job; the Notes page's *Snapshot with notes* switches it off (`devReplay`). The `replay` step opens the story, applies
+  the state, places the view where the snapshot's XR camera stood and turns once with `HOST.xr.benchShift(v)` (which now
+  takes `v.q`), then measures and takes a picture.
+- **The test list** (28). `HOST.notes.checks` reads `whatsnew.json`'s `test` lines (each line's id is its index and six
+  hex digits of its fingerprint) and keeps pass and fail marks on the device (`devChecks`, emptied for a new release); a
+  fail is an ordinary note tagged `check`, with a voice note if wanted. The Debug tab's row is *What is new | Notes | Test
+  list*; the menu page is `PNL.page === 'checks'`; on a page the developer card's `#devChecks` opens `#checksCard`.
+  `bench.mjs checks` lists the fails.
+- **The phone** (26). `adb.mjs --watch --phone [--browser com.chrome.beta]` drives an Android phone's Chrome
+  (`kind: 'phone'` on its jobs, `--phone` in the tool); it attaches battery and thermal rows as the `/adb` body's
+  `phone`, wakes the phone without changing a setting, and takes pictures only through DevTools. The page holds a screen
+  wake lock in bench mode outside a session (the report's `wake`).
+- **Traces** (27). `--trace` on `send` and `run` asks the adb helper for a Chromium trace over DevTools while a page step
+  runs; it is reduced on the owner's computer to a table of Chromium's own names (threads, busy time, top events,
+  frames), never the page's own marks, and kept raw only with `--keep-traces`.
+- **Screen recording** (29). An adb `record` step tries Meta's capture and then `screenrecord`, pulls the video to the
+  computer's temporary folder, deletes it from the headset, and sends only a middle still as a devshot (with ffmpeg).
+  Never on a phone. An experiment: what it shows is unknown.
 
 ## Spaceships (`HOST.ships`, `ships.js`)
 

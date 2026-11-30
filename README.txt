@@ -399,7 +399,7 @@ on this device; Later (the main one) until the app opens again (in a headset, th
 session). What is new, beside the switch and on the headset menu's Debug tab,
 shows it any time. The lists come from whatsnew.json, rewritten at every
 release; while it is fetched, or when it cannot be (and none was before), the
-box has Later alone.
+box has Later alone. Test list (beside What is new, and on the developer card) lists this release's test lines to mark Pass or Fail on this device; a Fail sends a note, with a voice note if you like.
 Anchor (in the headset's menu) keeps the network and the panels at one spot
 in the real room, for every story: through taking the headset off and on (the
 next wearer still starts on the Stories menu), recentring, leaving VR and

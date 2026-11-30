@@ -132,6 +132,11 @@ a relay answers* (headset) or the strip says so (page). Sent: a notice *Note sen
 `HOST.notes`: `state()` ({ rec, since, pins, outbox, sent, last: { id, err }, mic }), `start(why)`, `stop(send)`,
 `frame(t, f)` (the wrap's hook), `context()`, `outbox()`; for tests `test({ clock, noMic })`.
 
+A note may also carry `snap` (v250, the replay snapshot: one head pose and the story's state, taken at Record in a
+headset in developer mode, sent and kept only by a relay with `--bench`; `HOST.notes.replay`): `tools/bench/SPEC.md` 24.3.
+A note may also carry `check: { version, id }` (v250, a failed line of the test list, `HOST.notes.checks`; both fields in
+the list's `summary`): `tools/bench/SPEC.md` 28.3.
+
 ## The relay
 
 Notes are on whenever the relay keeps scenes: with `--scenes <dir>` in `<dir>/.notes/`, with `--scenes r2` under the
