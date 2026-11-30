@@ -4,17 +4,17 @@
 - 25: When the suites run (1.6 KB)
 - 42: Which suite after which change (2.3 KB)
 - 70: Listing the tests and the docs' tools (3.0 KB)
-- 106: The smoke test (`tools/smoke.mjs`) (19.6 KB)
+- 106: The smoke test (`tools/smoke.mjs`) (20.4 KB)
   - 153: Smoke blocks (9.8 KB)
   - 225: `--only <words>` and `--block <id>` (1.7 KB)
   - 244: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 254: The headset bench: testing on the real Quest from the cloud (v232) (2.8 KB)
-- 282: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (6.5 KB)
-- 349: Other tools (5.6 KB)
-- 376: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 385: Known red results on this machine (8.8 KB)
-- 421: Traps for a test writer (4.7 KB)
-- 469: Useful URL hashes and the console (4.8 KB)
+  - 254: The headset bench: testing on the real Quest from the cloud (v232) (3.5 KB)
+- 290: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (6.5 KB)
+- 357: Other tools (5.6 KB)
+- 384: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 393: Known red results on this machine (8.8 KB)
+- 429: Traps for a test writer (4.7 KB)
+- 477: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -269,13 +269,21 @@ result: say which headset (`hs`), release and settings it ran with. Jobs read an
 `delete --state done,failed,cancelled,expired`); the relay deletes ended jobs after 14 days anyway. Helper jobs go with
 `send <cmd> --to adb` (`devshot`, `enter`, `open`, `vrapi from= to= job=`).
 
+The whole-story run (30 November 2026; `tools/bench/SPEC.md` 20): `node tools/bench/bench.mjs whole <key ...|all>`
+plays each story from its first second to explore mode on the headset and measures it in 5 s slices (a script job:
+the relay needs `--bench-scripts`); `whole --read --label "whole story" [--against <older ids>]` prints one row a
+story and each chapter before and after. `dev`'s one stretch a chapter missed three slow stories this run found
+(exposome chapter 5, the muscle story's chapters 6 and 7, topology's chapter 4): after a change to a story's sets or
+timeline, run the whole story. It skips about one second in six (between slices), and crowds only to its 12 s.
+
 `node tools/bench/test.mjs [--shots dir]` (about 6 min) is the bench's own test in headless Chromium: its own relay
 (`--bench`, a random password, a free port), the smoke test's pretend AR headset (`XR_SEAT`, `FPS_FAKE` read out of
 `tools/smoke.mjs`, its frames on the page's clock), and only `tools/bench/bench.mjs` to drive it (script jobs on a second
 relay with `--bench-scripts`, on a page without a session; the fixed view, v233, on a second pretend headset lying
 pitched and rolled near the floor, `XR_LYING`, with offset spaces the smoke fake lacks, `XR_OFFSETS`); `node relay/test.mjs
 --bench` is the relay's part (seconds). Run both after touching `bench.js`, `relay/bench.mjs`, the bench's routes or
-`tools/bench/bench.mjs`. `node tools/bench/adb/test.mjs [--tmp dir]` (about 2 min) is the adb helper's, against a
+`tools/bench/bench.mjs` (`--only whole`, about 30 s: the whole-story run's command, step and table; `--only studio`).
+`node tools/bench/adb/test.mjs [--tmp dir]` (about 2 min) is the adb helper's, against a
 stand-in adb, a stand-in relay and a local Chromium (a headset clock five minutes ahead, a pinch-zoomed page among its
 checks); run it after touching `tools/bench/adb/` or `HOST.bench.state()`.
 

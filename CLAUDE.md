@@ -25,6 +25,8 @@ session and every agent and workflow it starts avoid them, and every agent promp
   before a commit. `node_modules` (folder or symlink) and `.claude/worktrees/` are git-ignored for this: a worktree's
   `ln -s /opt/node22/lib/node_modules node_modules` may stay.
 - A background server or test is stopped by letting it end (`timeout <s> ...`), not by killing it afterwards.
+- Waiting for bench jobs is a background command with an until-loop (a foreground `sleep` is refused here); the loop
+  must not end on one failed fetch: it ends only after two quiet checks in a row.
 - If a prompt still comes, find which command caused it and add a line here so the next session avoids it too.
 - `node tools/notes/notes.mjs done <id>` (marking a developer note done): the session marks a note done once its
   change is pushed to `dev`, and says which ones it marked (the owner, 25 November 2026). A note that is only
@@ -60,6 +62,11 @@ time, fill, draws or how something looks in a headset is pushed to `dev` as soon
 alongside and takes the headset's numbers. Headless counts in software graphics are slow (ten minutes for one count of
 a million points) and proved wrong once (crowds, v237: 88 draws an eye counted here, 736 on the Quest): use them only
 when no headset is listening. A builder's brief says so, and asks for bench plan steps, not for headless tables.
+The automatic every-story runs (the performance run, the bench's `dev` plan) measure one stretch a chapter, and missed
+three slow stories that playing each story whole found on 30 November 2026 (the exposome's chapter 5 at 10.32 ms, the
+muscle story's chapters 6 and 7, topology's chapter 4). So after a change to a story's sets or timeline, run the whole
+story on the headset (`node tools/bench/bench.mjs whole <key>`), and read the job's GPU-busy rows (adb `vrapi`) before
+blaming script.
 
 **Reading and checking**
 

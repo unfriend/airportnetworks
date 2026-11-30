@@ -337,6 +337,11 @@ country, pattern) are steps: `jump`, never `ramp`.
 `SET_ORDER` (`engine/e2_scene.js`): `cloud, cell, pair, clot, ppi, globe`. A builder adding a set lists it in
 `build.mjs`'s `SET_FILES` and `SET_ORDER` in one small commit and says so in their report (both files are A's, see 6).
 
+A developer switch for a headset A/B (30 November 2026): `window.__exposomeDev = { old: true }`, honoured only while
+developer mode or the bench is on (or in a set's harness), draws the contacts, the many substances' threads and the
+shelves' threads as before they were thinned, and the unrevealed line segments rasterised again (v241; `sets/near.js`'s
+`THIN`, `uThinOff`); `null` puts the thinning back. This device only, never in `collab.state()`; a bench script step sets it before a measured stretch.
+
 ## 6. Who owns what
 
 Disjoint files: each builder edits only its own, and commits only its own by explicit path.

@@ -392,6 +392,8 @@ Node 22, no packages; `NOTES_RELAY` (default the test place) and `NOTES_TOKEN` a
 - `cancel <id>`.
 - `delete <id> [<id> ...]`, or `delete --state done,failed,cancelled,expired` (ended states only): the jobs and their
   pictures, gone for good. The relay also deletes ended jobs itself (section 4.2, "Keeping and limits").
+- `whole <key ...|all> [--cap s]` and `whole --read <id ...> [--against <ids>]` (30 November 2026): each story played
+  whole from its first second and measured in 5 s slices by a script step, read back as one table (section 20).
 - `send <cmd> ... --to adb`: one step for the adb helper (`devshot n=1`, `enter`, `open`, `vrapi [sec=30 | from= to=]
   [job=]`); exit 3 with *The adb helper is not listening* when the helper has not asked in the last minute.
 - (v238) Without `--wait`, `send`, `script` and `run` wait as long as the relay may keep each job: its `ttl` queued, then
@@ -1093,3 +1095,78 @@ visited`, `lists: made again`, `looks: tags moved`, `looks: line sends`, `looks:
 sends`, `looks: tag sends` and `pick: objects tested`, now the objects whose matrix changed). `STUDIO.bench.stale()`
 (between frames) lists the nodes whose kept world matrix differs from one made afresh (`{ checked, stale, nodes }`; it
 should be `stale: 0` whatever was done): `node tools/bench/test.mjs --only studio` calls it after the job.
+
+## 20. The whole-story run (30 November 2026)
+
+On the owner's Quest 3, 30 November 2026, `dev.json`'s stretches (one 10 s stretch a chapter after a seek, and the
+start of chapter 2) passed every story, while playing each story whole found three slow ones: the exposome's chapter 5
+(a mean of 10.32 ms, 13.5 missed frames a second), the muscle story's chapters 6 and 7 and the tissue topology's
+chapter 4. A seek lands on a chapter's first seconds; the faults were later in the chapter, as layers built up or faded.
+So a story is played as a person gets it, from its first second to the end, and measured all the way.
+
+**The command** (`tools/bench/bench.mjs`; the step's code is `tools/bench/whole-step.js`, a script step, so only on a
+relay with `--bench-scripts`, section 14):
+
+```
+node tools/bench/bench.mjs whole <key ...|all> [--cap 1500] [--no-wait] [--dry] [--need xr|page] [--view ...] [--hs id] [--wait s]
+node tools/bench/bench.mjs whole --read <id|file.json ...> | --read --label "whole story" [--against <id|file.json>[,...]]
+```
+
+- `whole <key ...>` posts one job a story, labelled *whole story: <key>*: `open`, `seek` `t` 0 with `play`, the script
+  step (`args.cap`, its own limit the cap plus 100 s), and a soft `pic` 640 wide. Each job borrows the fair settings
+  (6.4), keeps `adb: true` (the helper attaches its VrApi rows), expects this checkout's package (section 18), has a
+  `ttl` of six hours (the jobs queue behind each other) and a limit of the cap plus 900 s (at most 3600). `all` is
+  `packages/order.json`'s stories, then the Experiments the order does not name (the index's `list: "experiments"`:
+  cellstress, crowds, hello), 23 stories in all. `--cap` is 10 to 2600 s (default 1500: the longest
+  story, ppicell, runs about 15 minutes). `--dry` prints the jobs and posts nothing. Without `--no-wait` it waits for each
+  job in turn and prints the table of `--read`; a whole run of `all` takes about three hours.
+- `whole --read <id ...>` reads the jobs' records (or files `show --json` wrote) and prints one row a run: story, job,
+  seconds played, seconds measured (and *n between*: story seconds no slice measured), chapters, how it ended, the mean
+  frame time, missed frames a second, the longest frame, the headset's GPU busy (adb, the run's own seconds), the
+  weakest chapter (the most missed frames a second; counted from 1, as a person counts them, while `seek` counts from 0)
+  with its GPU busy, and that chapter's worst 5 s slice. `--label <text>` adds the newest done job of each label that
+  starts so (`--label "whole story"`: the last run of each story). `--against <ids>` (comma separated): for each story
+  read, its chapters before (the older run) and after, with the change in mean.
+
+**The script's result** (the step's `out`, at most 64 KB):
+
+```json
+{ "story": "exposome", "mode": "story", "why": "mode explore", "ran": 590, "cap": 1500, "sl": 5,
+  "chapters": [ { "ch": 4, "from": 280.1, "to": 356.2, "sec": 75, "gap": 12.4, "n": 7270, "mean": 10.32, "p95": 15.8,
+                  "max": 49.6, "miss": 1012, "js": 1.7, "cross": 1, "w0": 1796008377000, "w1": 1796008452000,
+                  "worst": { "t": 286.1, "mean": 12.91, "miss": 238, "max": 40.2 } } ],
+  "slices": [ [280.1, 4, 12.91, 238, 40.2, 1796008377000] ],
+  "bad": [ [280.1, 4, 12.91, 238, 40.2, 1796008377000] ] }
+```
+
+`why`: `mode explore` (the story's end opened explore mode: the normal end), `time stands`, `not playing` (two checks
+in a row) or `cap`. `ran`: the script's own seconds. A chapter (by its index, from 0): `from` and `to` story seconds,
+`sec` measured (5 s a slice), `gap` story seconds no slice measured, `n` frames, `mean`, the highest `p95`, `max` and
+`js` of its slices, `miss` missed frames, `cross` slices that ran into the next chapter, `w0` and `w1` the headset's
+`Date.now()` at its first and last slice (the adb helper's clock: `--read` takes the GPU busy of those seconds from the
+job's VrApi rows), `worst` its slice with the most missed frames. `slices` (at most 400): `[t, chapter, mean, missed,
+longest, Date.now()]`; `bad` (at most 60) the slices with 5 missed frames or more, or a mean past 8.6 ms.
+
+**What it does not measure** (said here, by `--read` and in the script's head):
+
+- **About one second in six.** Each `api.measure` first keeps the fixed view and settles, so story time runs on between
+  slices: `gap`, summed in `--read`'s *between*. A fault shorter than a second can fall there.
+- **A slice is the chapter's it began in.** One that runs into the next chapter is counted in `cross`; a chapter shorter
+  than a slice may have none of its own.
+- **A story with no narration** (crowds) opens explore mode by itself after about 12 s: the run measures those seconds
+  only and ends `mode explore`. The live simulations (flock, robots) are measured as their story plays, not as free
+  play after it.
+- **The cap** is checked before each slice, so a run may go on one slice and its settling past it; a story longer than
+  the cap ends `cap`.
+- **The page's figures.** Frame times are the page's (`requestAnimationFrame` intervals, script ms); before blaming
+  script, read the job's GPU busy rows (`show`, *The headset's own frame statistics*, or `--read`'s GPU column): the
+  exposome's chapter 5 was the GPU's (fill of faint layers), not script.
+
+**Its tests** (`node tools/bench/test.mjs --only whole`, about 30 s; also in the whole run): `whole all --dry` lists
+the jobs in order with the fair settings, a story the index lacks and a cap under 10 s are refused, the step's function
+on a pretend `api` ends as explore opens and counts `gap`, `cross` and the bad slices, and ends when time stands;
+`--read` and `--against` on two records written by the test (the GPU column from VrApi rows, chapters counted from 1);
+and a run of airports capped at 16 s on a page (no session) on a relay with `--bench-scripts`.
+
+**Untested on a headset** in this form: the command and the table (the method itself, the same script, ran on the
+Quest 3 on 30 November 2026 from a scratch folder).

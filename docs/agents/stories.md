@@ -1345,7 +1345,7 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
 - Read the headset's GPU-busy figure (the bench job's adb `vrapi` rows) before blaming script. Topology's first fix, not
   rebuilding the tower on still frames, cut script 3.23 to 2.77 ms and did not cut the misses: it was fill.
 - Method: the every-story run that samples one stretch per chapter missed all three. A whole-story run (5 s slices from
-  the first second to the end, by chapter) found them.
+  the first second to the end, by chapter; `node tools/bench/bench.mjs whole <key|all>`) found them.
 
 **Garbage and load**
 - An allocation a frame comes back as a garbage collection of 5 to 6 missed frames about every 40 s (heap 258 to 128 MB,

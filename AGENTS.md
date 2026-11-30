@@ -125,7 +125,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
   measured by themselves in a headset or on a page, and a short hands-on test (developer mode, `#perfrun`,
   `#handson`); read with `node tools/notes/notes.mjs perfrun` (`docs/agents/shell.md`).
 - The headset bench (`bench.js`, `HOST.bench`, v232): a headset left in bench mode runs jobs the cloud sends through the
-  test relay's `--bench` (`node tools/bench/bench.mjs status|send|run|show|pic`; `tools/bench/SPEC.md`, shell.md).
+  test relay's `--bench` (`node tools/bench/bench.mjs status|send|run|show|pic|whole`; `tools/bench/SPEC.md`, shell.md).
 - Releases: bump `VERSION` in `sw.js`, run `node tools/release.mjs`, rewrite `whatsnew.json`. The main site is
   GitHub Pages from `main` (`https://stories.lbi-netmed.com/`); `dev` is the test place on the owner's Coolify
   (`https://stories.lab.lbi-netmed.com/`), and `main` also runs there as the main site's relay. Work goes to

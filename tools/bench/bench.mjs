@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // The headset bench's tool for the cloud (tools/bench/SPEC.md, section 8): see which headsets listen, send a job (one step,
-// or a plan file) and wait for its result, list and read results, fetch pictures, cancel, delete. Node 22, no packages.
+// or a plan file) and wait for its result, list and read results, fetch pictures, cancel, delete; play whole stories and read
+// them as one table (whole, SPEC 20). Node 22, no packages.
 // NOTES_RELAY (default the test place) and NOTES_TOKEN (the relay's password; never printed, written or put in an
 // address), as tools/notes/notes.mjs takes them.
 // Exits: 0 done, 1 a job failed or a usage error, 2 the relay refused (401; 404: this relay has no bench; a script job on a
@@ -268,6 +269,110 @@ function roomFor(job, ex) {
   const n = (job.steps || []).filter(s => s && s.cmd === 'open' && ((s.story && ex[s.story]) || ((s.scene || s.story === 'studio') && ex.studio))).length;
   if (n) job.limit = Math.min(3600, (+job.limit || 300) + 130 * n);
 }
+// ---- the whole-story run (SPEC 20, 30 November 2026): one job a story, played from its first second and measured in 5 s slices by
+// whole-step.js, and its results read back as one table (the owner's Quest 3, 30 November 2026: the every-story plan's
+// one stretch a chapter missed three slow stories that this run found)
+const WHOLE = 'whole story: ';
+// (all: packages/order.json's stories, then the rest of the Experiments set, as the index lists them)
+function wholeKeys(keys) {
+  let idx = null, order = [];
+  try { idx = JSON.parse(readFileSync(join(ROOT, 'packages', 'index.json'), 'utf8')); } catch (e) { die('No packages/index.json: node tools/packages/scan.mjs'); }
+  try { order = JSON.parse(readFileSync(join(ROOT, 'packages', 'order.json'), 'utf8')).order || []; } catch (e) { /* none: the index's order */ }
+  const pk = (idx.packages || []).filter(p => p && p.key), known = new Set(pk.map(p => p.key));
+  if (keys.length === 1 && keys[0] === 'all') return [...order.filter(k => known.has(k)), ...pk.filter(p => p.list === 'experiments' && !order.includes(p.key)).map(p => p.key)];
+  for (const k of keys) if (!known.has(k)) die('No such story: ' + k + ' (packages/index.json has ' + [...known].join(', ') + ')');
+  return keys;
+}
+function wholeJob(key, cap) {
+  const code = readFileSync(join(HERE, 'whole-step.js'), 'utf8') + '\nreturn wholeStep(api, args);\n';
+  const steps = [{ cmd: 'open', story: key }, { cmd: 'seek', t: 0, play: true }, { cmd: 'script', code, args: { cap }, limit: cap + 100 }, { cmd: 'pic', w: 640, soft: true }];
+  const job = { v: 1, label: (WHOLE + key).slice(0, 80), need: O.need || 'xr', limit: Math.min(3600, cap + 900), ttl: 6 * 3600, adb: true, steps };
+  const w = withOf(job.need, steps);
+  if (w) job.with = w;
+  if (O.hs) job.hs = O.hs;
+  if (O.view) job.view = O.view;
+  const ex = expectOf(steps);
+  if (ex) { job.expect = ex; roomFor(job, ex); }
+  return job;
+}
+// a record (an id at the relay, or a file show --json wrote) and the script step's out in it
+async function wholeRec(ref) {
+  let r;
+  if (existsSync(ref)) { try { r = JSON.parse(readFileSync(ref, 'utf8')); } catch (e) { die(ref + ' is not JSON: ' + e.message); } }
+  else r = await call('/api/bench/jobs/' + encodeURIComponent(ref));
+  const st = ((r.result && r.result.steps) || []).find(s => s && s.cmd === 'script' && s.out && Array.isArray(s.out.chapters));
+  return { r, w: st ? st.out : null, err: st ? '' : (((r.result && r.result.steps) || []).map(s => s.err).filter(Boolean).join('; ') || r.why || '') };
+}
+// the headset's own GPU busy (adb VrApi rows, the headset's clock) between two of its times, as a percentage
+function gpuOf(r, a, b) {
+  const V = r.adb && r.adb.vrapi;
+  if (!V || !Array.isArray(V.rows) || !Array.isArray(V.cols)) return null;
+  const it = V.cols.indexOf('t'), ig = V.cols.indexOf('gpuPct'), rows = V.rows.filter(x => x[it] >= a && x[it] <= b && x[ig] != null);
+  return rows.length ? Math.round(rows.reduce((s, x) => s + x[ig], 0) / rows.length * 100) : null;
+}
+const perSec = (miss, sec) => (sec ? Math.round(miss / sec * 100) / 100 : null);
+const weakest = w => [...w.chapters].sort((a, b) => perSec(b.miss, b.sec) - perSec(a.miss, a.sec) || (b.mean || 0) - (a.mean || 0))[0];
+function wholeRow(ref, x) {
+  const { r, w } = x;
+  if (!w) return [r.label ? r.label.replace(WHOLE, '') : ref, r.id || ref, '-', '-', '-', r.state + (x.err ? ': ' + x.err : ''), '-', '-', '-', '-', '-', '-'];
+  const C = w.chapters, n = C.reduce((s, c) => s + c.n, 0), sec = C.reduce((s, c) => s + c.sec, 0), gap = C.reduce((s, c) => s + (c.gap || 0), 0);
+  const miss = C.reduce((s, c) => s + c.miss, 0), mean = n ? C.reduce((s, c) => s + (c.mean || 0) * c.n, 0) / n : null, wk = weakest(w);
+  // (the whole script step's GPU busy from the helper's per-step summary when the run kept no headset times: the scratch runs of 30 November 2026)
+  const si = ((r.result && r.result.steps) || []).findIndex(s => s && s.out === w), ps = ((r.adb && r.adb.vrapi && r.adb.vrapi.per) || []).find(p => p.i === si);
+  const g = (C.length && C[0].w0 ? gpuOf(r, Math.min(...C.map(c => c.w0)), Math.max(...C.map(c => c.w1))) : null) ?? (ps && ps.gpuPct != null ? Math.round(ps.gpuPct * 100) : null), gw = wk && wk.w0 ? gpuOf(r, wk.w0, wk.w1) : null;
+  return [w.story, r.id || ref, w.ran, sec + (gap ? ' (' + Math.round(gap) + ' between)' : ''), C.length, w.why, mean != null ? mean.toFixed(2) : null, perSec(miss, sec), Math.round(Math.max(0, ...C.map(c => c.max))), g,
+    wk ? `chapter ${wk.ch + 1} (${Math.round(wk.from)} s on): ${wk.mean} ms, ${perSec(wk.miss, wk.sec)} missed/s` + (gw != null ? `, GPU ${gw} %` : '') : '-',
+    wk && wk.worst ? `t ${Math.round(wk.worst.t)} s: ${(+wk.worst.mean).toFixed(2)} ms, ${wk.worst.miss} missed` : '-'];
+}
+async function wholeRead(refs, against) {
+  const xs = [];
+  for (const ref of refs) xs.push([ref, await wholeRec(ref)]);
+  const L = ['# Whole-story runs', '', table(['story', 'job', 'played s', 'measured s', 'chapters', 'ended', 'mean ms', 'missed/s', 'longest ms', 'GPU %', 'weakest chapter', 'its worst 5 s'], xs.map(([ref, x]) => wholeRow(ref, x)))];
+  if (against.length) {
+    const old = {};
+    for (const ref of against) { const y = await wholeRec(ref); if (y.w) old[y.w.story] = [ref, y]; }
+    for (const [, x] of xs) {
+      if (!x.w) continue;
+      const o = old[x.w.story];
+      L.push('', `## ${x.w.story}: ${o ? (o[1].r.id || o[0]) + ' (before) and ' : ''}${x.r.id || 'this file'} (after)`, '');
+      if (!o) { L.push('No earlier run of this story among --against.'); continue; }
+      const B = {}; for (const c of o[1].w.chapters) B[c.ch] = c;
+      const A = {}; for (const c of x.w.chapters) A[c.ch] = c;
+      const chs = [...new Set([...Object.keys(B), ...Object.keys(A)])].map(Number).sort((a, b) => a - b);
+      L.push(table(['chapter', 's before', 'mean before', 'missed/s before', 's after', 'mean after', 'missed/s after', 'mean change ms'], chs.map(k => {
+        const b = B[k], a = A[k];
+        return [k + 1, b && b.sec, b && b.mean, b && perSec(b.miss, b.sec), a && a.sec, a && a.mean, a && perSec(a.miss, a.sec), a && b && a.mean != null && b.mean != null ? (a.mean - b.mean > 0 ? '+' : '') + (a.mean - b.mean).toFixed(2) : null];
+      })));
+    }
+  }
+  L.push('', '(measured s: 5 s slices; between: story seconds no slice measured, as each measure first settles; played s: the script\'s own seconds. mean: ms between frames; missed/s: refreshes with no new frame a second; GPU %: the headset\'s own GPU busy (adb VrApi), when the helper attached its rows. weakest: the most missed frames a second. Chapters counted from 1. A story with no narration opens explore mode by itself after about 12 s: ended "mode explore" early.)');
+  return L.join('\n') + '\n';
+}
+async function wholeCmd() {
+  if (O.read) {
+    let refs = pos.slice();
+    if (O.label) {
+      const j = await call('/api/bench/jobs?state=done&limit=1000'), seen = new Set();
+      for (const s of j.jobs) { const k = String(s.label || ''); if (k.startsWith(O.label) && !seen.has(k)) { seen.add(k); refs.push(s.id); } }   // (newest first: the newest of each label)
+    }
+    if (!refs.length) die('Usage: node tools/bench/bench.mjs whole --read <id|file.json ...> | --label "whole story" [--against <id|file.json>[,...]]');
+    console.log(await wholeRead(refs, (O.against || '').split(/[,\s]+/).filter(Boolean)));
+    return 0;
+  }
+  if (!pos.length) die(USAGE);
+  const cap = O.cap !== undefined ? +O.cap : 1500;
+  if (!(cap >= 10 && cap <= 2600)) die('Usage: --cap 10 to 2600 seconds');
+  const jobs = wholeKeys(pos).map(k => wholeJob(k, cap));
+  if (O.dry) { console.log(jobs.map(j => `${j.label}: ${j.steps.map(s => s.cmd).join(', ')}; cap ${cap} s, limit ${j.limit} s, need ${j.need}, borrows ${j.with ? Object.entries(j.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing'}${j.expect ? ', expects ' + Object.entries(j.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ') : ''}`).join('\n')); return 0; }
+  const ids = [];
+  for (const j of jobs) { const id = await postJob(j, O); ids.push(id); console.error(`Job ${id} queued: ${j.label}`); }
+  if (O['no-wait']) { console.log(ids.join('\n')); return 0; }
+  let code = 0;
+  for (const id of ids) { const r = await waitFor(id, WAIT, O.hs); if (r.state !== 'done') code = 1; }
+  console.log(await wholeRead(ids, (O.against || '').split(/[,\s]+/).filter(Boolean)));
+  return code;
+}
+
 function finish(r, o) {
   if (o.md) { writeFileSync(o.md, showMd(r)); console.error('Written ' + o.md); }
   if (o.json) console.log(JSON.stringify(r, null, 1)); else console.log(showMd(r));
@@ -276,7 +381,7 @@ function finish(r, o) {
 
 // ---- the command line
 const argv = process.argv.slice(2), cmd = argv[0];
-const flags = new Set(['--no-wait', '--json', '--dry', '--any-fp']), withVal = new Set(['--need', '--with', '--view', '--hs', '--wait', '--md', '--out', '--state', '--label', '--limit', '--to', '--args', '--open', '--fp']);
+const flags = new Set(['--no-wait', '--json', '--dry', '--any-fp', '--read']), withVal = new Set(['--need', '--with', '--view', '--hs', '--wait', '--md', '--out', '--state', '--label', '--limit', '--to', '--args', '--open', '--fp', '--cap', '--against']);
 const O = {}, pos = [];
 for (let i = 1; i < argv.length; i++) {
   const a = argv[i];
@@ -308,6 +413,17 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
                                             step may name a "file" beside the plan instead of its code; more than 20 pictures
                                             go as several jobs, cut before an open step; --dry: say so, post nothing; waits as
                                             long as each job's ttl and limit unless --wait says)
+  whole <key ...|all> [--cap 1500] [--no-wait] [--dry] [--need xr|page] [--view ...] [--hs id] [--wait s]
+                                            the whole story played from its first second and measured in 5 s slices until it
+                                            opens explore mode (whole-step.js as a script step: a relay with --bench-scripts),
+                                            one job a story labelled "whole story: <key>"; all: packages/order.json's stories
+                                            and the rest of the Experiments set; --cap: the most seconds a story plays
+                                            (10 to 2600); waits, then prints the table below
+  whole --read <id|file.json ...> | --read --label "whole story" [--against <id|file.json>[,...]]
+                                            the runs as one table: seconds played and measured, how each ended, mean ms,
+                                            missed frames a second, longest frame, GPU busy (adb), the weakest chapter and
+                                            its worst 5 s; --label: the newest done job of each label starting so;
+                                            --against: older runs, each story's chapters before and after
   jobs [--state queued,running,...]        the jobs, newest first
   show <id> [--md out.md] [--json]          a job's steps and figures
   pic <id> [n] [--out dir|file.jpg]         its pictures, saved (default: the system's temporary folder; a path with an
@@ -391,6 +507,8 @@ if (cmd === 'status') {
   let code = 0;
   for (const id of ids) { const r = await waitFor(id, WAIT, O.hs); code = Math.max(code, finish(r, ids.length > 1 && O.md ? Object.assign({}, O, { md: O.md.replace(/(\.md)?$/, '-' + id + '.md') }) : O)); }
   process.exit(code);
+} else if (cmd === 'whole') {
+  process.exit(await wholeCmd());
 } else if (cmd === 'jobs') {
   const j = await call('/api/bench/jobs' + (O.state ? '?state=' + encodeURIComponent(O.state) : '') + (O.state ? '&' : '?') + 'limit=100');
   console.log(j.jobs.length ? table(['id', 'label', 'state', 'why', 'steps', 'headset', 'ok', 'from', 'scripts'], j.jobs.map(r => [r.id, r.label, r.state, r.why, r.steps, r.hs, r.ok, r.from, (r.scripts || []).map(x => `step ${x.i + 1}: ${x.bytes} B ${x.sha}`).join(', ')])) : 'No jobs.');

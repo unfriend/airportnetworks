@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|whole]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT
 // and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -145,6 +145,48 @@ function XR_LYING(at) {
     q: v => qm(Q, v),
     pose: m => ({ matrix: m, position: { x: m[12], y: m[13], z: m[14], w: 1 }, orientation: quat(m) }) };
 }
+// ------------------------------------------------------------ the whole-story run (SPEC 20, 30 November 2026), without a page
+// node tools/bench/test.mjs --only whole runs this alone (no browser, a few seconds): the jobs whole posts (--dry), the
+// refusals, whole-step.js's function driven by a pretend api, and --read and --against on records written here
+function wholeChecks() {
+  const idx = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'index.json'), 'utf8')), order = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'order.json'), 'utf8')).order;
+  const want = [...order, ...idx.packages.filter(p => p.list === 'experiments' && !order.includes(p.key)).map(p => p.key)];
+  let r = bench(['whole', 'all', '--dry']);
+  const lines = r.out.trim().split('\n');
+  ok(r.code === 0 && lines.length === want.length && lines.every((l, i) => l.startsWith('whole story: ' + want[i] + ': open, seek, script, pic; cap 1500 s') && /need xr, borrows occl=off,auto=false,hz=120,fps=false,fov=story/.test(l)), 'whole all --dry: one job a story, order.json\'s then the rest of the Experiments set, the fair settings borrowed (' + lines.length + ' of ' + want.length + ')');
+  r = bench(['whole', 'nosuchstory', '--dry']);
+  ok(r.code === 1 && /No such story: nosuchstory/.test(r.err), 'whole with a story the index lacks: refused');
+  r = bench(['whole', 'airports', '--cap', '5', '--dry']);
+  ok(r.code === 1 && /--cap 10 to 2600/.test(r.err), 'whole --cap under 10 s: refused');
+  // the step's function, as the page runs it, on a pretend story: 3 chapters of 12 s, each measure 1 s late, then explore
+  const fn = new (Object.getPrototypeOf(async function () {}).constructor)('api', 'args', fs.readFileSync(path.join(HERE, 'whole-step.js'), 'utf8') + '\nreturn wholeStep(api, args);');
+  const run = async (o) => {
+    let t = 0;
+    const app = () => ({ mode: t >= o.end ? 'explore' : 'story', t: o.stand && t > 20 ? 21 : t, playing: true, chapter: Math.min(2, Math.floor(t / 12)) });
+    const api = { app, story: () => 'pretend', measure: async sec => { t += 1; const m = t >= 24 && t < 30 ? 11 : 8.4; t += sec; return { n: sec * 110, mean: m, p95: m + 1, max: m * 3, miss: m > 9 ? 40 : 1, js: 1 }; } };
+    return fn(api, { cap: 60 });
+  };
+  return (async () => {
+    const w = await run({ end: 36 }), c = w.chapters;
+    ok(w.why === 'mode explore' && c.length === 3 && c.every(x => x.sec > 0 && x.n > 0) && c[1].gap > 0 && c[0].cross >= 1 && w.bad.length >= 1 && w.bad.every(s => s[2] > 8.6 || s[3] >= 5),
+      'whole-step.js: ends as explore opens, figures by chapter, the seconds between slices and the slices that ran into the next chapter counted, the bad slices listed (' + JSON.stringify({ why: w.why, ch: c.map(x => [x.ch, x.sec, x.gap, x.cross, x.mean]), bad: w.bad.length }) + ')');
+    const s2 = await run({ end: 999, stand: true });
+    ok(s2.why === 'time stands', 'whole-step.js: a story whose time stands ends the run (' + s2.why + ')');
+    // two records as show --json writes them: before and after, the second with the helper's VrApi rows
+    const D = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-whole-')); notesDirs.push(D);
+    const rec = (id, w, rows) => ({ id, label: 'whole story: pretend', state: 'done', steps: [], result: { steps: [{ i: 0, cmd: 'open', ok: true }, { i: 1, cmd: 'seek', ok: true }, { i: 2, cmd: 'script', ok: true, out: w }] }, adb: rows ? { vrapi: { cols: ['t', 'fps', 'stale', 'cpuLvl', 'gpuLvl', 'cpuPct', 'gpuPct', 'tempC'], rows, per: [] } } : undefined });
+    const w0 = Date.now();
+    const after = JSON.parse(JSON.stringify(w)); after.chapters.forEach((x, i) => { x.w0 = w0 + i * 1000; x.w1 = w0 + i * 1000 + 900; x.mean = 8.4; x.miss = 2; });
+    fs.writeFileSync(path.join(D, 'before.json'), JSON.stringify(rec('20261130-000000-aaaa', w)));
+    fs.writeFileSync(path.join(D, 'after.json'), JSON.stringify(rec('20261130-000001-bbbb', after, [[w0 + 100, 120, 0, 2, 2, 0.3, 0.5, 40], [w0 + 1100, 120, 0, 2, 2, 0.3, 0.9, 40]])));
+    const rd = bench(['whole', '--read', path.join(D, 'after.json'), '--against', path.join(D, 'before.json')]);
+    const row = rd.out.split('\n').find(l => /^\| pretend \|/.test(l)) || '';
+    ok(rd.code === 0 && /\| 20261130-000001-bbbb \|/.test(row) && /\| mode explore \|/.test(row) && /\| 30 \(\d+ between\) \|/.test(row) && /\| 70 \|/.test(row) && /chapter 1 \(0 s on\)/.test(row) && /GPU 50 %/.test(row),
+      'whole --read: one row a run, how it ended, the GPU busy from the helper\'s rows, the weakest chapter counted from 1 (' + row + ')');
+    ok(/## pretend: 20261130-000000-aaaa \(before\) and 20261130-000001-bbbb \(after\)/.test(rd.out) && /\| 3 \| 10 \| 9\.\d+ \| [\d.]+ \| 10 \| 8\.4 \| [\d.]+ \| -[\d.]+ \|/.test(rd.out),
+      'whole --read --against: each chapter before and after (' + (rd.out.split('\n').filter(l => /^\| 3 \|/.test(l))[0] || rd.err.trim().slice(-200)) + ')');
+  })();
+}
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--host-resolver-rules=MAP stories.lbi-netmed.com 127.0.0.1'] });
@@ -184,6 +226,20 @@ const waitPhase = (p, ph, ms = 60000) => p.waitForFunction(ph => typeof HOST !==
 // back after Undo, no request that writes leaves the page for the relay's scenes, the choke point refuses one asked for
 // during the job, nothing is stored on the device, and the dry run is over after the job
 const ONLY = arg('--only'), ONLY_DONE = new Error('only');
+// (30 November 2026) a whole-story run on a page, as the headset runs it, shortened by its cap: a relay with --bench-scripts of its own
+async function wholeLive() {
+  const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-'));
+  notesDirs.push(ND);
+  const RW = await relay(['--bench', '--bench-scripts', '--token', PASS, '--notes', ND]);
+  const so = { relay: `http://127.0.0.1:${RW.port}`, timeout: 400 };
+  const WP = await page(`${so.relay}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'whole', viewport: { width: 640, height: 400 }, xr: false });
+  await waitPhase(WP.p, 'enter');
+  const r = bench(['whole', 'airports', '--cap', '16', '--need', 'page'], so);
+  const row = r.out.split('\n').find(l => /^\| airports \|/.test(l)) || '';
+  ok(r.code === 0 && /\| (cap|mode explore) \|/.test(row) && /chapter \d+ \(\d+ s on\)/.test(row) && /\| [1-9]\d* \| /.test(row),
+    'whole airports --cap 16 on a page: played from its start, measured in slices, read back as a row (' + (row || 'exit ' + r.code + ': ' + (r.err || r.out).trim().slice(-300)) + ')');
+  await WP.ctx.close();
+}
 async function studioSection() {
   const S = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'studio' });
   const writes = [], dryLog = [];
@@ -350,6 +406,8 @@ async function studioSection() {
 }
 
 try {
+  if (ONLY === 'whole') { await wholeChecks(); await wholeLive(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  await wholeChecks();
   if (ONLY === 'studio') { await studioSection(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   // ------------------------------------------------------------ refused at start without a password off loopback
   {
@@ -811,6 +869,7 @@ try {
     ok(!/QBOOMQ|QLOGQ|api\.wait|args\.n/.test(RS.out) && !RS.out.includes(PASS) && /bench job \S+ queued \d+ steps/.test(RS.out), 'the scripts relay\'s log holds no code and no password');
     await SP.ctx.close();
   }
+  await wholeLive();
 
   // ------------------------------------------------------------ v238: the automatic plan cut at 20 pictures; a newer shell served
   {

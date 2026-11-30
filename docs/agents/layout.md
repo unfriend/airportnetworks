@@ -115,8 +115,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   (`drawBench`). `bench/probes/<name>.js` (picks, scene, loads) and `bench/plans/<name>.json` (quick, dev, picking, near) are
   served by the site, never cached (`sw.js`), the relay's `APP_DIRS`/`APP_DEEP`. `relay/bench.mjs` - its jobs' store and
   checks (beside the notes, `.notes/.bench/`). `tools/bench/` - `SPEC.md` (the design), `bench.mjs` (the cloud's tool:
-  status, send, run, jobs, show, pic, devshot, cancel), `test.mjs` (its test), `adb/` (the adb helper for the owner's
-  computer). ("The headset bench" in shell.md.)
+  status, send, run, whole, jobs, show, pic, devshot, cancel), `whole-step.js` (the whole-story run's script step,
+  SPEC 20), `test.mjs` (its test), `adb/` (the adb helper for the owner's computer). ("The headset bench" in shell.md.)
 - `ships.js` - the spaceships (`HOST.ships`, v132), the shell's own mini-game in headsets, loaded on demand since v226
   (`HOST.mods`: with occlusion, or when someone's ship is first heard) and linked in to `shared.js` as it comes
   (`HOST.shellLink`; see "Spaceships" below).
