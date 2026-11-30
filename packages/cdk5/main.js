@@ -1934,6 +1934,17 @@ void main() { if (vA < 0.003) discard; gl_FragColor = vec4(vC, vA); }`);
     return out;
   }
   const cenNow = i => CNA[i] + (CNB[i] - CNA[i]) * _e;   // after placeAt(i)
+  // where a protein is drawn: its point, or where the core set draws it away from it (p35 docking on CDK5: the core's
+  // api().drawnAt, handed over by the engine, api().drawnFrom), so a picked protein's ring, glow and name sit on it
+  let drawnAt = null, lastS = null;
+  function placeShown(i, out) {
+    placeAt(i, out);
+    if (!drawnAt || !lastS) return out;
+    const e = _e, g = _g;   // (the core asks the net for places: keep this protein's progress and growth)
+    drawnAt(i, lastS, out);
+    _e = e; _g = g;
+    return out;
+  }
 
   // a new pair of scenes: refill what the move reads (places, colours, delays, the centres, the links, the partners)
   function setPair(a) {
@@ -2027,14 +2038,14 @@ void main() { if (vA < 0.003) discard; gl_FragColor = vec4(vC, vA); }`);
   const coreOf = i => 1 - 0.75 * cur.core * cenNow(i);
   // a ring round protein i, facing the eye, steady on screen
   function ring(i, col, al, k) {
-    placeAt(i, _p);
+    placeShown(i, _p);
     const d = distEye(_p), Rr = clamp(0.03 * d, 0.012, 0.11) * k;
     _ringAx[0] = EYE[0] - _p[0]; _ringAx[1] = EYE[1] - _p[1]; _ringAx[2] = EYE[2] - _p[2];
     rings.add(_p, _ringAx, Rr, Rr * 0.07, col, al * _g * coreOf(i));
   }
   function update(S, t) {
     const s = clamp(S.net_scene, 0, NP), a = Math.min(NP - 1, Math.floor(s));
-    cur.s = s; cur.f = s - a; cur.land = a === NP - 1 ? 1 : 0;
+    lastS = S; cur.s = s; cur.f = s - a; cur.land = a === NP - 1 ? 1 : 0;
     if (a !== cur.a) setPair(a);
     cur.grow = clamp(S.net_grow, 0, 1); cur.shell = clamp(S.net_shell, 0, 1);
     cur.cdk5 = clamp(S.net_cdk5, 0, 1); cur.hyper = clamp(S.net_hyper, 0, 1); cur.part = clamp(S.net_partners, 0, 1);
@@ -2072,7 +2083,7 @@ void main() { if (vA < 0.003) discard; gl_FragColor = vec4(vC, vA); }`);
     if (path >= 0) for (const i of PATHS[path]) { if (i === C5) continue; placeAt(i, _p); halos.add(_p, 0.045, PATHCOL[path], 0.45 * _g * coreOf(i)); }
     if (cur.near > 0.003) for (const i of DZ.near) { placeAt(i, _p); halos.add(_p, clamp(0.022 * distEye(_p), 0.006, 0.03), nearCol, 0.2 * cur.near * _g); }
     if (cur.hub > 0.003 && APP >= 0) { placeAt(APP, _p); halos.add(_p, 0.13, hubCol, 0.7 * cur.hub * _g * coreOf(APP)); }
-    if (cur.pick >= 0) { placeAt(cur.pick, _p); halos.add(_p, 0.08, RGB.pick, 0.75 * _g * coreOf(cur.pick)); }
+    if (cur.pick >= 0) { placeShown(cur.pick, _p); halos.add(_p, 0.08, RGB.pick, 0.75 * _g * coreOf(cur.pick)); }
     if (cur.clouds > 0.003) for (let k = 0; k < KN.length; k++) halos.add(KNC[k], 0.16, KCOL[k], 0.22 * cur.clouds * KVIS[k] * cur.grow);
     halos.end();
     // rings: CDK5's (always findable) and the picked protein's, facing the eye, steady on screen
@@ -2166,7 +2177,7 @@ void main() { if (vA < 0.003) discard; gl_FragColor = vec4(vC, vA); }`);
     // the near ones' tag, above their middle (steady on screen)
     nearTag: own(o => { mid(DZ.near, o); o[1] += 0.06 * distEye(o); return o; }),
     nearNames: own(o => { mid(DZ.near, o); o[1] -= 0.07 * distEye(o); return o; }),
-    pick: own(o => placeAt(cur.pick >= 0 ? cur.pick : C5, o)),
+    pick: own(o => placeShown(cur.pick >= 0 ? cur.pick : C5, o)),
     term: own(o => termMid(cur.term, o)),
     // just above CDK5, steady on screen (for the partners' tag over its own)
     partners: own(o => { placeAt(C5, o); o[1] += 0.034 * distEye(o); return o; }),
@@ -2299,6 +2310,8 @@ void main() { if (vA < 0.003) discard; gl_FragColor = vec4(vC, vA); }`);
   const API = {
     n, pick,
     pos: (i, out) => placeAt(i >= 0 && i < n ? i : C5, out || [0, 0, 0]),
+    // the core's drawnAt(i, S, out) (a protein drawn away from its point, or null)
+    drawnFrom: fn => { drawnAt = typeof fn === 'function' ? fn : null; },
     eye: (x, y, z) => { EYE[0] = x; EYE[1] = y; EYE[2] = z; },
     scene: () => cur.s,
     term: (i, out) => termMid(i === undefined ? cur.term : i, out || [0, 0, 0]),
@@ -2482,6 +2495,10 @@ SETS.core = function (K) {
   // story's palette; BC: its balls')
   const P = new Float32Array(3 * NU), PA = Array.from({ length: NU }, () => [0, 0, 0]), A = new Float32Array(NU), NA = new Float32Array(NU);
   const CL = Array.from({ length: NU }, () => [0, 0, 0]), BC = Array.from({ length: NU }, () => [0, 0, 0]), LA = new Float32Array(NU);
+  // where each protein is drawn now (DR: PA's own arrays, but p35 where it docks), and how far it is faded by the eye
+  // there (DE): the tubes, the pulses and the cut's middle end at the protein as drawn, so a link shortens as p35 comes in
+  // to CDK5 and is hidden inside the two once they are docked (the owner, 30 November 2026)
+  const DR = PA.slice(), DE = new Float32Array(NU);
   // each slot drawn now: its place, its radius (scene units) and how far in (for picking and pos)
   const SP = new Float32Array(3 * Math.max(1, NSL)), SR = new Float32Array(Math.max(1, NSL)), SA = new Float32Array(Math.max(1, NSL));
   let posFrom = null;   // the net's places (api().posFrom)
@@ -2510,18 +2527,45 @@ SETS.core = function (K) {
   // p35: at its own place in the scene (or, where the scene has none, on CDK5), docking onto CDK5 as in the crystal as
   // core_dock and core_mP35 rise (its part's middle then sits where 1H4L puts it from CDK5's: the two share the entry's
   // frame and the scale); its rest beside it, on the far side from CDK5, until the cut takes it away
-  function placeP35(S, s) {
-    const want = clamp(S.core_mP35 || 0, 0, 1), dock = clamp(S.core_dock || 0, 0, 1), cut = clamp(S.core_cut || 0, 0, 1);
-    const own = J1 >= 0 ? A[J1] : 0, five = J5 >= 0 ? A[J5] : 0, c5p = J5 >= 0 ? PA[J5] : [0, 0, 0];
-    const a = Math.max(own, want * five);
-    cur.p35A = want * five;
-    if (a <= 0.004 || K1 < 0) return 0;
+  // (where p35 is drawn, from the params alone: CDK5's place (c5p) and p35's own (op), how far it is in the scene (own)
+  // and CDK5 (five), and the scene's scale; also for the net, whose ring, glow and name of a picked p35 sit where it is
+  // drawn: api().drawnAt)
+  const _d5 = [0, 0, 0], _d1 = [0, 0, 0], P35W = { a: 0, d: 0 };
+  const placeOf = (j, k0, k1, f, out) => {
+    if (posFrom) return posFrom(U[j], out);
+    for (let a = 0; a < 3; a++) out[a] = POS[k0][3 * j + a] + (POS[k1][3 * j + a] - POS[k0][3 * j + a]) * f;
+    return out;
+  };
+  function p35Where(S, s, own, five, c5p, op, out) {
+    const want = clamp(S.core_mP35 || 0, 0, 1), dock = clamp(S.core_dock || 0, 0, 1);
+    P35W.a = Math.max(own, want * five); P35W.d = own > 0.3 ? dock * want : 1;
+    if (P35W.a <= 0.004 || K1 < 0) return null;
     // the docked place: CDK5's middle plus the crystal's offset between the two middles
     const at5 = SAT[K5] || [0, 0, 0], at1 = SAT[K1] || [0, 0, 0];
     const dx = c5p[0] + (at1[0] - at5[0]) * s, dy = c5p[1] + (at1[1] - at5[1]) * s, dz = c5p[2] + (at1[2] - at5[2]) * s;
-    const d = own > 0.3 ? dock * want : 1, o = J1 >= 0 ? PA[J1] : c5p;
-    p35At[0] = o[0] + (dx - o[0]) * d; p35At[1] = o[1] + (dy - o[1]) * d; p35At[2] = o[2] + (dz - o[2]) * d;
+    const d = P35W.d, o = own > 0.004 ? op : c5p;
+    out[0] = o[0] + (dx - o[0]) * d; out[1] = o[1] + (dy - o[1]) * d; out[2] = o[2] + (dz - o[2]) * d;
+    return out;
+  }
+  // p35 where it is drawn now (or null where the core does not draw it away from its own place), from the params alone
+  function drawnAt(i, S, out) {
+    if (i !== R1 || J1 < 0 || J5 < 0 || !S || (S.core_a || 0) <= 0.003) return null;
+    const s = clamp(S.core_scene, 0, NS - 1), k0 = Math.min(Math.floor(s), NS - 2), f = s - k0, k1 = k0 + 1;
+    const sc = Math.exp(Math.log(SCL[k0]) * (1 - f) + Math.log(SCL[k1]) * f);
+    const own = IN[k0][J1] * (1 - f) + IN[k1][J1] * f, five = IN[k0][J5] * (1 - f) + IN[k1][J5] * f;
+    placeOf(J5, k0, k1, f, _d5);
+    if (own > 0.004) placeOf(J1, k0, k1, f, _d1);
+    const r = p35Where(S, sc, own, five, _d5, _d1, out);
+    return r && P35W.d > 0.001 ? r : null;
+  }
+  function placeP35(S, s) {
+    const cut = clamp(S.core_cut || 0, 0, 1);
+    const own = J1 >= 0 ? A[J1] : 0, five = J5 >= 0 ? A[J5] : 0, c5p = J5 >= 0 ? PA[J5] : _d5;
+    cur.p35A = clamp(S.core_mP35 || 0, 0, 1) * five;
+    if (!p35Where(S, s, own, five, c5p, J1 >= 0 ? PA[J1] : c5p, p35At)) return 0;
+    const a = P35W.a;
     const ef = eyeFade(p35At, REACH[K1] * s);
+    DR[J1] = p35At; DE[J1] = ef;
     const col = own > 0.004 ? BC[J1] : C35;
     dot(K1, p35At, s, col, a * ef);
     const r = REACH[K1] * s;
@@ -2555,7 +2599,7 @@ SETS.core = function (K) {
       else for (let a = 0; a < 3; a++) P[3 * j + a] = POS[k0][3 * j + a] + (POS[k1][3 * j + a] - POS[k0][3 * j + a]) * f;
       PA[j][0] = P[3 * j]; PA[j][1] = P[3 * j + 1]; PA[j][2] = P[3 * j + 2];
       const sl = SLOT.has(U[j]) ? SLOT.get(U[j]) : -1;
-      EF[j] = eyeFade(PA[j], sl >= 0 ? REACH[sl] * sc : 0);
+      EF[j] = DE[j] = eyeFade(PA[j], sl >= 0 ? REACH[sl] * sc : 0);
       const n0 = NM[k0][j], n1 = NM[k1][j], na = (n0 * w0 + n1 * w1) / w;
       NA[j] = na;
       LA[j] = clamp(((LB[k0][j] * (1 - f) + LB[k1][j] * f) - 0.55) / 0.35, 0, 1) * clamp((w - 0.6) / 0.3, 0, 1);
@@ -2579,6 +2623,7 @@ SETS.core = function (K) {
       if (k >= 0) dot(k, PA[j], sc, BC[j], A[j] * EF[j]);
       else balls.add(PA[j], 0.016 + 0.012 * NA[j], CL[j], A[j] * EF[j]);
     }
+    if (J1 >= 0) DR[J1] = PA[J1];
     const p35a = placeP35(S, sc);
     // Tau beside the centre: a plain ball, then its filament (at the scene's scale)
     const tauA = clamp(S.core_tau || 0, 0, 1), tauM = clamp(S.core_mTau || 0, 0, 1), tk = TAU_K >= 0 ? TAU_K : TAUB_K;
@@ -2612,16 +2657,16 @@ SETS.core = function (K) {
     tubes.begin();
     const drawL = (l, a, col) => {
       if (A[l.a] <= 0.004 || A[l.b] <= 0.004) return;
-      let al = a * Math.min(A[l.a] * EF[l.a], A[l.b] * EF[l.b]), r = (l.five ? 0.0055 : 0.0042) * tr;
+      let al = a * Math.min(A[l.a] * DE[l.a], A[l.b] * DE[l.b]), r = (l.five ? 0.0055 : 0.0042) * tr;
       if (l.add) {
         const cw = prog(cur.cut, 0.05, 0.4);
         cur.cutW = Math.max(cur.cutW, a * cw);
         al *= cw; r = 0.006 + 0.006 * flash;
         col = mix3(col, _w, 0.7 * flash, _c);
-        mix3(PA[l.a], PA[l.b], 0.5, cur.mid);
+        mix3(DR[l.a], DR[l.b], 0.5, cur.mid);
       }
-      if (l.addN) { cur.midNW = Math.max(cur.midNW, al); mix3(PA[l.a], PA[l.b], 0.5, cur.midN); }
-      tubes.add(PA[l.a], PA[l.b], r, col, al);
+      if (l.addN) { cur.midNW = Math.max(cur.midNW, al); mix3(DR[l.a], DR[l.b], 0.5, cur.midN); }
+      tubes.add(DR[l.a], DR[l.b], r, col, al);
     };
     const L0 = LINKS[k0], TW = TWIN[k0], NW = NEW[k0];
     for (let n = 0; n < L0.length; n++) { const l = L0[n], o = TW[n]; drawL(l, (1 - f) * l.al + (o ? f * o.al : 0), o ? mix3(l.col, o.col, f, _c2) : l.col); }
@@ -2638,8 +2683,8 @@ SETS.core = function (K) {
       for (let n = 0; n < fl.edges.length; n++) {
         const e = fl.edges[n], a = e[0], b = e[1], u = (ph - e[2] * HOP) / HOP;
         if (u <= 0 || u >= 1 || A[a] <= 0.004 || A[b] <= 0.004) continue;
-        mix3(PA[a], PA[b], u, _o);
-        const ea = Math.min(A[a] * EF[a], A[b] * EF[b]);
+        mix3(DR[a], DR[b], u, _o);
+        const ea = Math.min(A[a] * DE[a], A[b] * DE[b]);
         halos.add(_o, 0.045, fl.col, flW * Math.pow(Math.sin(Math.PI * u), 0.6) * ea);
         halos.add(_o, 0.016, _w, 0.8 * flW * Math.sin(Math.PI * u) * ea);
       }
@@ -2734,10 +2779,14 @@ SETS.core = function (K) {
       if (j >= 0 && A[j] > 0.004 && i !== R1) { o[0] = PA[j][0]; o[1] = PA[j][1]; o[2] = PA[j][2]; return o; }
       const k = SLOT.has(i) ? SLOT.get(i) : -1;
       if (k >= 0 && SA[k] > 0.004) { o[0] = SP[3 * k]; o[1] = SP[3 * k + 1]; o[2] = SP[3 * k + 2]; return o; }
+      // (Tau beside the centre: its plain ball or filament)
+      if (i === MAPT && ((TAU_K >= 0 && SA[TAU_K] > 0.004) || (TAUB_K >= 0 && SA[TAUB_K] > 0.004))) { o[0] = TAUP[0]; o[1] = TAUP[1]; o[2] = TAUP[2]; return o; }
       return null;
     },
     // the engine hands the net's places over (fn(i, out): a protein's current place)
     posFrom(fn) { posFrom = typeof fn === 'function' ? fn : null; },
+    // where the core draws protein i away from its node's place (p35 coming in to CDK5), from the params alone, or null
+    drawnAt,
     // where the viewer is, in the set's frame, and how near nothing may be drawn (in the set's units)
     eye(x, y, z, clr) { EYE[0] = x; EYE[1] = y; EYE[2] = z; if (clr > 0) CLR = clr; },
     // the proteins the core draws in some scene (indices), for the panes
@@ -2811,6 +2860,8 @@ const XR_BOUND = [];
 function sceneJoin() {
   const na = GL.sets.net.api ? GL.sets.net.api() : null, ca = GL.sets.core.api ? GL.sets.core.api() : null;
   if (na && na.pos && ca && ca.posFrom) ca.posFrom(na.pos);
+  // (and the net's ring, glow and name of a picked protein sit where the core draws it: p35 docked on CDK5)
+  if (na && na.drawnFrom && ca && ca.drawnAt) na.drawnFrom(ca.drawnAt);
   for (const k of CDATA.SCENES) {
     const L = CDATA.layout(k);
     let r = 0;

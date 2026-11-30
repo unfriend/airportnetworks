@@ -18,7 +18,13 @@ away since the proteins are drawn to scale). Draw calls: four (balls, tubes, glo
 Each scene's proteins (`CDATA.scene(k).centre` and `moved`, at their places in `CDATA.layout(k)`: the authors' spring
 layouts scaled up about CDK5's middle place to radius `CDATA.CENTRE_R`, 0.42) as balls of their residues with their
 names, and the scene's links among them as lit tubes in the links' colours (CDATA's, the authors'
-exactly). Drawn in the net set's frame (`FRAME = { core: 'net' }`). Ours: the drawing itself (balls, tubes, names), the
+exactly). **A tube ends where its proteins are drawn** (30 November 2026, the owner: "the link should go with the
+protein ... it should just shrink when they move close together"): p35 coming in to CDK5 (`core_mP35`, `core_dock`: the
+activators, NTRK2 and the Alzheimer's pathway, in the story and explore) takes its links (CDK5 - p35; in the
+Alzheimer's pathway also APP, CAPN1 and CAPN2 - p35) with it, so they shorten as it docks and
+lie inside the two once it is docked; the signal's pulses run along them the same way, and a link's fade by the eye is
+taken where p35 is drawn. Tau's thread and its phosphate pulses already end at Tau beside the centre (`tauAt`); p35's
+rest, which the cut takes away, has no link. Only the tubes' ends follow: every node's place stays the authors'. Drawn in the net set's frame (`FRAME = { core: 'net' }`). Ours: the drawing itself (balls, tubes, names), the
 scale, the pulses and the cut's tags; the places and colours are the authors'.
 
 ## Params
@@ -49,7 +55,9 @@ are `minor` (they give way on narrow screens). Views: `default` (the centre clos
 
 `pick(rc)` (a THREE.Raycaster in world coordinates: the nearest protein whose balls it passes through, by its reach, a
 protein index, or -1), `pos(i, out)` (a protein's middle now, in the net's frame, or null when the core does not draw
-it), `posFrom(fn)` (the engine hands the net's
+it; Tau beside the centre: `tauAt`), `drawnAt(i, S, out)` (where the core draws protein i away from its node's place,
+from the params alone, or null: p35 as it docks; the engine hands it to the net, `drawnFrom`, so a picked p35's ring,
+glow and name sit on its balls), `posFrom(fn)` (the engine hands the net's
 places over, `fn(i, out)`, so a ball follows its point and the net's stagger; without it, the harness, the balls move
 straight between the two layouts), `eye(x, y, z, clr)` (the viewer in the set's frame and how near nothing may be drawn,
 in the set's units: the engine passes 0.35 m in a headset; a protein (by its nearest ball), tube or glow fades out

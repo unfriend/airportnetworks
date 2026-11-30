@@ -112,6 +112,9 @@ cue, picking, labels, links with per-vertex colour), rebuilt round `CDATA`. Shar
     until 28 November 2026 it was refilled every frame, 7 to 13 ms a frame headless in a pretend headset's explore, 0.3 ms now),
     with each place's own progress for the core test (before, the last placed protein's).
   - `pos(i, out)`: protein i's place now in the set's frame (into `out`, else a new array).
+  - `drawnFrom(fn)`: the engine hands over the core's `drawnAt(i, S, out)` (`e2_scene.js`, `sceneJoin`), so the picked
+    protein's ring, glow and name (the `pick` anchor) sit where the core draws it when that is not its point (p35 docked
+    on CDK5; 30 November 2026). `pos` stays the point itself (the core's balls follow it).
   - `eye(x, y, z)`: the camera's or the head's place in the set's frame.
   - `scene()`: the eased scene now (0..5).
   - `term(i, out)`: term i's middle now (the current term without i).

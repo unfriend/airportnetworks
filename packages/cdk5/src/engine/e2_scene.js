@@ -13,6 +13,8 @@ const XR_BOUND = [];
 function sceneJoin() {
   const na = GL.sets.net.api ? GL.sets.net.api() : null, ca = GL.sets.core.api ? GL.sets.core.api() : null;
   if (na && na.pos && ca && ca.posFrom) ca.posFrom(na.pos);
+  // (and the net's ring, glow and name of a picked protein sit where the core draws it: p35 docked on CDK5)
+  if (na && na.drawnFrom && ca && ca.drawnAt) na.drawnFrom(ca.drawnAt);
   for (const k of CDATA.SCENES) {
     const L = CDATA.layout(k);
     let r = 0;

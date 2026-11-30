@@ -369,6 +369,17 @@ void main() { if (vA < 0.003) discard; gl_FragColor = vec4(vC, vA); }`);
     return out;
   }
   const cenNow = i => CNA[i] + (CNB[i] - CNA[i]) * _e;   // after placeAt(i)
+  // where a protein is drawn: its point, or where the core set draws it away from it (p35 docking on CDK5: the core's
+  // api().drawnAt, handed over by the engine, api().drawnFrom), so a picked protein's ring, glow and name sit on it
+  let drawnAt = null, lastS = null;
+  function placeShown(i, out) {
+    placeAt(i, out);
+    if (!drawnAt || !lastS) return out;
+    const e = _e, g = _g;   // (the core asks the net for places: keep this protein's progress and growth)
+    drawnAt(i, lastS, out);
+    _e = e; _g = g;
+    return out;
+  }
 
   // a new pair of scenes: refill what the move reads (places, colours, delays, the centres, the links, the partners)
   function setPair(a) {
@@ -462,14 +473,14 @@ void main() { if (vA < 0.003) discard; gl_FragColor = vec4(vC, vA); }`);
   const coreOf = i => 1 - 0.75 * cur.core * cenNow(i);
   // a ring round protein i, facing the eye, steady on screen
   function ring(i, col, al, k) {
-    placeAt(i, _p);
+    placeShown(i, _p);
     const d = distEye(_p), Rr = clamp(0.03 * d, 0.012, 0.11) * k;
     _ringAx[0] = EYE[0] - _p[0]; _ringAx[1] = EYE[1] - _p[1]; _ringAx[2] = EYE[2] - _p[2];
     rings.add(_p, _ringAx, Rr, Rr * 0.07, col, al * _g * coreOf(i));
   }
   function update(S, t) {
     const s = clamp(S.net_scene, 0, NP), a = Math.min(NP - 1, Math.floor(s));
-    cur.s = s; cur.f = s - a; cur.land = a === NP - 1 ? 1 : 0;
+    lastS = S; cur.s = s; cur.f = s - a; cur.land = a === NP - 1 ? 1 : 0;
     if (a !== cur.a) setPair(a);
     cur.grow = clamp(S.net_grow, 0, 1); cur.shell = clamp(S.net_shell, 0, 1);
     cur.cdk5 = clamp(S.net_cdk5, 0, 1); cur.hyper = clamp(S.net_hyper, 0, 1); cur.part = clamp(S.net_partners, 0, 1);
@@ -507,7 +518,7 @@ void main() { if (vA < 0.003) discard; gl_FragColor = vec4(vC, vA); }`);
     if (path >= 0) for (const i of PATHS[path]) { if (i === C5) continue; placeAt(i, _p); halos.add(_p, 0.045, PATHCOL[path], 0.45 * _g * coreOf(i)); }
     if (cur.near > 0.003) for (const i of DZ.near) { placeAt(i, _p); halos.add(_p, clamp(0.022 * distEye(_p), 0.006, 0.03), nearCol, 0.2 * cur.near * _g); }
     if (cur.hub > 0.003 && APP >= 0) { placeAt(APP, _p); halos.add(_p, 0.13, hubCol, 0.7 * cur.hub * _g * coreOf(APP)); }
-    if (cur.pick >= 0) { placeAt(cur.pick, _p); halos.add(_p, 0.08, RGB.pick, 0.75 * _g * coreOf(cur.pick)); }
+    if (cur.pick >= 0) { placeShown(cur.pick, _p); halos.add(_p, 0.08, RGB.pick, 0.75 * _g * coreOf(cur.pick)); }
     if (cur.clouds > 0.003) for (let k = 0; k < KN.length; k++) halos.add(KNC[k], 0.16, KCOL[k], 0.22 * cur.clouds * KVIS[k] * cur.grow);
     halos.end();
     // rings: CDK5's (always findable) and the picked protein's, facing the eye, steady on screen
@@ -601,7 +612,7 @@ void main() { if (vA < 0.003) discard; gl_FragColor = vec4(vC, vA); }`);
     // the near ones' tag, above their middle (steady on screen)
     nearTag: own(o => { mid(DZ.near, o); o[1] += 0.06 * distEye(o); return o; }),
     nearNames: own(o => { mid(DZ.near, o); o[1] -= 0.07 * distEye(o); return o; }),
-    pick: own(o => placeAt(cur.pick >= 0 ? cur.pick : C5, o)),
+    pick: own(o => placeShown(cur.pick >= 0 ? cur.pick : C5, o)),
     term: own(o => termMid(cur.term, o)),
     // just above CDK5, steady on screen (for the partners' tag over its own)
     partners: own(o => { placeAt(C5, o); o[1] += 0.034 * distEye(o); return o; }),
@@ -734,6 +745,8 @@ void main() { if (vA < 0.003) discard; gl_FragColor = vec4(vC, vA); }`);
   const API = {
     n, pick,
     pos: (i, out) => placeAt(i >= 0 && i < n ? i : C5, out || [0, 0, 0]),
+    // the core's drawnAt(i, S, out) (a protein drawn away from its point, or null)
+    drawnFrom: fn => { drawnAt = typeof fn === 'function' ? fn : null; },
     eye: (x, y, z) => { EYE[0] = x; EYE[1] = y; EYE[2] = z; },
     scene: () => cur.s,
     term: (i, out) => termMid(i === undefined ? cur.term : i, out || [0, 0, 0]),
