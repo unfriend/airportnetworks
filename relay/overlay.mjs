@@ -52,7 +52,7 @@ export function makeOverlay({ root, log = () => {}, fingerprint, typeOf = () => 
     const [, a, b] = m;
     if (!a) {
       if (req.method !== 'GET') return io.json(res, 405, { error: 'method not allowed' }, { Allow: 'GET' });
-      return io.json(res, 200, { on: keys.size > 0, gen, keys: Object.fromEntries([...keys].map(([k, v]) => [k, { fp: v.fp, base: v.base, at: v.at, until: v.until, files: Object.keys(v.entry.files).length, bytes: v.entry.bytes, sent: v.sent }])), blobs: blobs.size, bytes: bytesNow() });
+      return io.json(res, 200, { on: keys.size > 0, gen, keys: Object.fromEntries([...keys].map(([k, v]) => [k, { fp: v.fp, base: v.base, at: v.at, until: v.until, files: Object.keys(v.entry.files).length, bytes: v.entry.bytes, sent: v.sent, main: v.entry.files['main.js'] || null }])), blobs: blobs.size, bytes: bytesNow() });
     }
     if (req.method !== 'POST') return io.json(res, 405, { error: 'method not allowed' }, { Allow: 'POST' });
     if (a === 'blob' && !b) {
@@ -119,6 +119,9 @@ export function makeOverlay({ root, log = () => {}, fingerprint, typeOf = () => 
     if (bytesNow() - (old ? old.bytes : 0) + add > MAX_ALL) return io.json(res, 413, { error: `an overlay's files and uploads are at most ${MAX_ALL >> 20} MB together: clear one (tools/bench/bench.mjs overlay clear)` });
     const now = Date.now(), until = now + Math.round(ttl * 1000);
     keys.set(key, { fp: E.fp, base: D.fp, at: now, until, entry: JSON.parse(JSON.stringify(E)), files: copy, bytes: add, sent: [...copy.keys()] });
+    // (the uploads the entry names are done with: copied above, or the deployed file taken instead. Dropped now, not by the
+    // sweep 15 minutes on, so status no longer says an upload is waiting after a put and a clear: the Quest's first run)
+    for (const [p, fp] of Object.entries(E.files)) blobs.delete(fp + rule(p));
     fresh();
     log(`overlay ${key} on ${String(E.fp).slice(0, 8)} (${copy.size} files, ${Math.round(add / 1024)} KB) until ${hhmm(until)}`);
     return io.json(res, 200, { key, fp: E.fp, base: D.fp, until, files: Object.keys(E.files).length, bytes: E.bytes });

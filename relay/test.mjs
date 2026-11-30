@@ -2431,12 +2431,13 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
       const c2 = await call('POST', '/api/overlay/demo', { entry: entry([1, 2]) });
       ok(c2.status === 413 && /64 MB together/.test(c2.j.error), 'a commit copying 30 MB beside 45 MB of uploads: 413 (' + c2.status + ')');
       const c1 = await call('POST', '/api/overlay/demo', { entry: entry([1]) });
-      ok(c1.status === 200 && (await call('GET', '/api/overlay')).j.bytes === 60 << 20, 'one of 15 MB: committed, 60 MB in all (' + c1.status + ')');
+      const g1 = (await call('GET', '/api/overlay')).j;
+      ok(c1.status === 200 && g1.bytes === 45 << 20 && g1.blobs === 2 && g1.keys.demo.main === dfiles['main.js'], 'one of 15 MB: committed, its upload dropped at once (45 MB in all, 2 uploads waiting), main.js\'s fingerprint listed (' + c1.status + ' ' + (g1.bytes >> 20) + ' MB, ' + g1.blobs + ')');
       const k0 = O.next(), req = tok => ({ headers: { cookie: 'benchOv=' + tok } }), u = new URL('http://x/packages/demo/d1.bin');
       ok(k0 && /^[0-9a-f]{32}$/.test(k0.tok) && (await O.lookup(['packages', 'demo', 'd1.bin'], u, req(k0.tok))).buf.equals(big(1)), 'served with the token');
       O.sweep(Date.now() + 16 * 60000);
       const s1 = (await call('GET', '/api/overlay')).j;
-      ok(s1.blobs === 0 && s1.bytes === 15 << 20 && s1.on && lines.includes('overlay dropped 3 blobs'), 'the sweep after 15 minutes: the uploads dropped, the committed copy kept (' + lines.join('; ') + ')');
+      ok(s1.blobs === 0 && s1.bytes === 15 << 20 && s1.on && lines.includes('overlay dropped 2 blobs'), 'the sweep after 15 minutes: the uploads dropped, the committed copy kept (' + lines.join('; ') + ')');
       ok((await O.lookup(['packages', 'demo', 'd1.bin'], u, req(k0.tok))).buf.equals(big(1)), 'and still served from the overlay\'s own copy');
       O.sweep(Date.now() + 7201e3);
       ok(O.next() === null && O.ping() === null && lines.includes('overlay demo expired') && (await O.lookup(['packages', 'demo', 'd1.bin'], u, req(k0.tok))) === null, 'the sweep past its ttl: expired, the old token answers nothing overlaid');

@@ -3,10 +3,10 @@
 //   overlay put <key ...> [--build] [--ttl 2h|<s>] [--dry] [--root <dir>]
 //   overlay status
 //   overlay clear [<key ...>]
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { call, die, table, cell, hhmm, RELAY, ROOT, TOKEN } from './lib.mjs';
+import { call, die, table, cell, hhmm, fingerprint, RELAY, ROOT, TOKEN } from './lib.mjs';
 
 // (SPEC 21.5: whatever the relay says, never through the main site or its relay)
 const MAIN = ['main.lab.lbi-netmed.com', 'stories.lbi-netmed.com'];
@@ -23,6 +23,16 @@ const ttlOf = v => {
   if (!(s >= 10 && s <= 43200)) die('Usage: --ttl 10 s to 12 h (2h, 30m or seconds)');
   return s;
 };
+// the files of packages/<k>/ (paths inside it) that git ignores; a tracked file never is (git check-ignore without
+// --no-index). A folder outside any git checkout ignores nothing
+function ignored(root, k, paths) {
+  if (!paths.length) return [];
+  if (spawnSync('git', ['-C', root, 'rev-parse', '--is-inside-work-tree'], { encoding: 'utf8' }).stdout.trim() !== 'true') return [];
+  const r = spawnSync('git', ['-C', root, 'check-ignore', '--stdin'], { input: paths.map(p => 'packages/' + k + '/' + p).join('\n') + '\n', encoding: 'utf8' });
+  if (r.status !== 0 && r.status !== 1) die(`${k}: git could not say which files it ignores (${String(r.stderr || r.error || r.status).trim().slice(0, 200)}): an overlay is put from a git checkout.`);
+  const got = new Set(String(r.stdout || '').split('\n').map(l => l.trim()).filter(Boolean));
+  return paths.filter(p => got.has('packages/' + k + '/' + p));
+}
 const readJ = f => { try { return JSON.parse(readFileSync(f, 'utf8').replace(/^﻿/, '')); } catch (e) { return null; } };
 async function raw(p) {
   let r;
@@ -49,7 +59,21 @@ export async function overlayCmd(sub, keys, O) {
     const s = await status0(), b = await call('/api/bench');
     const K = Object.entries(s.keys || {});
     if (!K.length) { console.log(`No overlay holds (uploads waiting: ${s.blobs || 0}).`); return 0; }
-    const runs = k => (b.headsets || []).filter(h => { const L = h.report && h.report.loaded, f = L && (typeof L[k] === 'string' ? L[k] : L[k] && L[k].fp); return f && (String(s.keys[k].fp).startsWith(f) || String(f).startsWith(s.keys[k].fp)); }).map(h => h.hs);
+    // (which headsets run it: a report's loaded[k] is the main.js the page ran (HOST.fp), not the package's fingerprint, so
+    // it is compared with the overlay's main.js (GET /api/overlay's main; an older relay: this checkout's index when it is
+    // the overlay's). An overlay whose main.js is the deploy's shows only in the index the page read (packages[k]) with
+    // the story on show: said as such. The Quest's first run: status said "no headset yet" with hello open on the overlay)
+    const deploy = await raw('/packages/index.json'), local = readJ(join(ROOT, 'packages', 'index.json'));
+    const entryOf = (idx, k) => (idx && Array.isArray(idx.packages) ? idx.packages.find(p => p && p.key === k) : null) || null;
+    const runs = k => {
+      const v = s.keys[k], le = entryOf(local, k), de = entryOf(deploy, k);
+      const main = v.main || (le && le.fp === v.fp && le.files ? le.files['main.js'] : null), dmain = de && de.files ? de.files['main.js'] : null;
+      return (b.headsets || []).map(h => {
+        const R = h.report || {}, f = R.loaded && (typeof R.loaded[k] === 'string' ? R.loaded[k] : R.loaded[k] && R.loaded[k].fp), pk = R.packages && R.packages[k];
+        if (main && main !== dmain) return f === main ? h.hs : '';
+        return pk === v.fp && R.story === k ? h.hs + ' (its index; main.js is the deploy\'s)' : '';
+      }).filter(Boolean);
+    };
     console.log(table(['story', 'overlay fp', 'deploy fp', 'until', 'files', 'sent', 'KB', 'running on'], K.map(([k, v]) => [k, String(v.fp).slice(0, 8), String(v.base).slice(0, 8), hhmm(v.until), v.files, (v.sent || []).join(', '), Math.round((v.bytes || 0) / 1024), runs(k).join(', ') || 'no headset yet'])));
     console.log(`\n(the overlay's ${Math.round((s.bytes || 0) / 1024)} KB in the relay's memory; uploads waiting: ${s.blobs || 0})`);
     return 0;
@@ -90,9 +114,10 @@ export async function overlayCmd(sub, keys, O) {
   const local = readJ(join(root, 'packages', 'index.json')), deploy = await raw('/packages/index.json');
   if (!local || !Array.isArray(local.packages)) die('No packages/index.json here.');
   if (!deploy || !Array.isArray(deploy.packages)) die('The relay serves no packages/index.json.');
-  const rows = [];
+  const rows = [], left = [];
   for (const k of keys) {
-    const E = local.packages.find(p => p && p.key === k), D = deploy.packages.find(p => p && p.key === k);
+    let E = local.packages.find(p => p && p.key === k);
+    const D = deploy.packages.find(p => p && p.key === k);
     if (!E) die(`${k}: not a package here (packages/index.json)`);
     if (!D) die(`${k}: not a package of the test place's deploy (a new package goes by a push to dev)`);
     if (E.fp === D.fp) {
@@ -102,8 +127,18 @@ export async function overlayCmd(sub, keys, O) {
       rows.push([k, 'already served (the deploy\'s)' + (held ? (O.dry ? '; its overlay would be cleared' : '; its overlay cleared') : ''), String(D.fp).slice(0, 8), held ? String(held.fp).slice(0, 8) : '-', 0, 0, '-']);
       continue;
     }
+    let send = Object.keys(E.files).filter(p => !D.files || D.files[p] !== E.files[p]);
+    // (the scan walks the folder, not git: a file git ignores (the owner's own scene files, the authors' data) is never
+    // uploaded. It is left out of the entry, whose fingerprint and bytes are counted again; the tool says which)
+    const out = ignored(root, k, send);
+    if (out.length) {
+      send = send.filter(p => !out.includes(p));
+      const files = Object.fromEntries(Object.entries(E.files).filter(([p]) => !out.includes(p)));
+      E = { ...E, files, fp: fingerprint(Object.entries(files).map(([p, v]) => p + ' ' + v).join('\n')), bytes: E.bytes - out.reduce((n, p) => n + statSync(join(root, 'packages', k, ...p.split('/'))).size, 0) };
+      left.push(`${k}: ${out.join(', ')}`);
+      if (E.fp === D.fp) { rows.push([k, 'already served (the deploy\'s, without the files git ignores)', String(D.fp).slice(0, 8), '-', 0, 0, '-']); continue; }
+    }
     if (ov.keys && ov.keys[k] && ov.keys[k].fp === E.fp) { rows.push([k, 'already overlaid', String(D.fp).slice(0, 8), String(E.fp).slice(0, 8), 0, 0, hhmm(ov.keys[k].until)]); continue; }
-    const send = Object.keys(E.files).filter(p => !D.files || D.files[p] !== E.files[p]);
     let bytes = 0;
     if (!O.dry) for (const p of send) {
       const buf = readFileSync(join(root, 'packages', k, ...p.split('/')));
@@ -118,6 +153,7 @@ export async function overlayCmd(sub, keys, O) {
     rows.push([k, 'sent ' + (send.join(', ') || 'nothing'), String(a.j.base).slice(0, 8), String(a.j.fp).slice(0, 8), send.length, Math.round(bytes / 1024), hhmm(a.j.until)]);
   }
   console.log(table(['story', 'files', 'deploy fp', 'overlay fp', 'sent', 'KB', 'until'], rows));
+  if (left.length) console.log(`\nLeft out, as git ignores them (never uploaded; the overlay serves them as missing): ${left.join('; ')}. The overlay's fingerprint is then not this checkout's index's: give a job --fp <key>=<overlay fp> or --any-fp.`);
   if (O.dry) console.log('\n(--dry: nothing sent)');
   else console.log('\n(a headset in bench mode takes it within 20 s; a job\'s expect is this checkout\'s fingerprint, now the overlay\'s)');
   return 0;

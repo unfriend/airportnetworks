@@ -867,6 +867,9 @@ export const TRACE_PROCS = new Set(['Browser', 'Renderer', 'GPU Process', 'Utili
 const THREAD_RE = /^(CrBrowserMain|CrRendererMain|CrGpuMain|VizCompositorThread|Compositor|CompositorTileWorker|CompositorGpuThread|ThreadPoolForegroundWorker|ThreadPoolBackgroundWorker|ThreadPoolServiceThread|ThreadPoolSingleThreadForegroundBlocking|Chrome_ChildIOThread|Chrome_IOThread|Chrome_InProcGpuThread|Chrome_InProcRendererThread|DedicatedWorker thread|ServiceWorker thread|Media|AudioOutputDevice|AudioThread|GpuMemoryThread|VideoFrameCompositor|HangWatcher|GpuWatchdog|DrmThread|BrowserWatchdog)(?:\d+|\/\d+)?$/;
 const keepThread = (n) => (typeof n === 'string' && THREAD_RE.test(n) ? n.replace(/(\d+|\/\d+)$/, '') : 'other');
 const GC_NAMES = new Set(['MajorGC', 'MinorGC']);
+// (in an immersive session the page's frames come from the XR frame provider, not from animation frames: the Quest's first
+// run had 0 FireAnimationFrame and 3609 of this in 30 s on the renderer's main thread)
+const XR_FRAME = new Set(['XRFrameProvider::ProcessScheduledFrame']);
 const IV_CAP = 8192, IV_SLACK = 5e6;   // (intervals a thread keeps before joining them; µs kept open behind the latest start)
 
 // Reduces trace events as they stream (fed a batch at a time; never all kept): per thread its busy time (its complete
@@ -875,7 +878,7 @@ const IV_CAP = 8192, IV_SLACK = 5e6;   // (intervals a thread keeps before joini
 export function traceReducer() {
   const T = new Map(), procs = new Map(), cats = new Set();
   let events = 0;
-  const th = (pid, tid) => { const k = pid + ':' + tid; let t = T.get(k); if (!t) T.set(k, t = { pid, name: '', iv: [], cap: IV_CAP, busy: 0, edge: -Infinity, names: new Map(), raf: [], gc: 0, stack: [] }); return t; };
+  const th = (pid, tid) => { const k = pid + ':' + tid; let t = T.get(k); if (!t) T.set(k, t = { pid, name: '', iv: [], cap: IV_CAP, busy: 0, edge: -Infinity, names: new Map(), raf: [], xr: [], gc: 0, stack: [] }); return t; };
   const squash = (iv) => { iv.sort((a, b) => a[0] - b[0]); const o = []; for (const x of iv) { const l = o[o.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else o.push([x[0], x[1]]); } return o; };
   // (memory and time stay bounded: the intervals are joined when they pass the cap, those ending IV_SLACK before the
   // latest start are summed into busy and dropped, and the cap doubles past what is left, so a sort is paid rarely)
@@ -896,6 +899,7 @@ export function traceReducer() {
     const nm = TRACE_NAMES.has(name) ? name : 'other';
     const e = t.names.get(nm) || [0, 0]; e[0] += dur; e[1]++; t.names.set(nm, e);
     if (name === 'FireAnimationFrame' && t.raf.length < 50000) t.raf.push(dur);
+    if (XR_FRAME.has(name) && t.xr.length < 50000) t.xr.push(dur);
     if (GC_NAMES.has(name)) t.gc += dur;
   };
   return {
@@ -927,13 +931,17 @@ export function traceReducer() {
         rows.push({ t, row: { proc: procs.get(t.pid) || 'other', name: t.name || 'other', busyMs: r1(busy), pct: r1(busy * 100 / span), top } });
       }
       rows.sort((a, b) => b.row.busyMs - a.row.busyMs);
-      // (the page's renderer: the renderer main thread with the most animation frames)
-      const mains = rows.filter((x) => x.row.name === 'CrRendererMain').sort((a, b) => b.t.raf.length - a.t.raf.length);
-      const R = mains[0] ? mains[0].t : null, raf = R ? R.raf.slice().sort((a, b) => a - b) : [];
+      // (the page's renderer: the renderer main thread with the most frames, animation or XR. Its frames are the XR frame
+      // provider's when it has more of those than animation frames (an immersive session), else its animation frames;
+      // kind says which were counted)
+      const nf = (t) => Math.max(t.raf.length, t.xr.length);
+      const mains = rows.filter((x) => x.row.name === 'CrRendererMain').sort((a, b) => nf(b.t) - nf(a.t));
+      const R = mains[0] ? mains[0].t : null, kind = R && R.xr.length > R.raf.length ? 'xr' : 'animation';
+      const raf = R ? (kind === 'xr' ? R.xr : R.raf).slice().sort((a, b) => a - b) : [];
       const busyOf = (name) => rows.filter((x) => x.row.name === name).reduce((a, x) => a + x.row.busyMs, 0);
       const gpuMs = rows.some((x) => x.row.name === 'CrGpuMain') ? busyOf('CrGpuMain') : null;
       const vizMs = rows.some((x) => x.row.name === 'VizCompositorThread') ? busyOf('VizCompositorThread') : null;
-      const frame = { raf: raf.length, rafMs: raf.length ? r2(mean(raf) / 1000) : null, rafP95: raf.length ? r2(raf[Math.min(raf.length - 1, Math.floor(raf.length * 0.95))] / 1000) : null,
+      const frame = { kind, anim: R ? R.raf.length : 0, xr: R ? R.xr.length : 0, raf: raf.length, rafMs: raf.length ? r2(mean(raf) / 1000) : null, rafP95: raf.length ? r2(raf[Math.min(raf.length - 1, Math.floor(raf.length * 0.95))] / 1000) : null,
         gcMs: R ? r1(R.gc / 1000) : null, gpuMainMs: gpuMs == null ? null : r1(gpuMs), gpuPct: gpuMs == null ? null : r1(gpuMs * 100 / span), vizMs: vizMs == null ? null : r1(vizMs) };
       const notes = [];
       if (!R) notes.push('no renderer main thread (CrRendererMain) in the trace');
@@ -963,18 +971,23 @@ async function waitForStep(id, step, max) {
 async function traceStep(st, job) {
   const sec = num(st.sec) >= 1 ? Math.min(30, num(st.sec)) : 10;
   if ((st.job === undefined) !== (st.step === undefined)) throw new Error('trace: job and step together, or neither');
+  if (st.job !== undefined && (typeof st.job !== 'string' || !/^\d{8}-\d{6}-[a-z0-9]{4}$/.test(st.job) || !(Number.isInteger(st.step) && st.step >= 0))) throw new Error("trace: job is a page job's id and step its index from 0");
+  // (armed first: the page connected and its categories asked before the wait, so the trace starts within the 500 ms poll
+  // of the step beginning, not after a connection made then; the Quest's first run)
+  const p0 = await connectPage();
+  if (!p0.cdp) throw new Error('no page to trace through: ' + p0.why);
+  // (which of the categories the browser knows, when it says)
+  let known = null;
+  try { const k = await p0.cdp.send('Tracing.getCategories', {}, 5000); if (Array.isArray(k.categories)) known = new Set(k.categories); } catch { /* not on every target */ }
   if (st.job !== undefined) {
-    if (typeof st.job !== 'string' || !/^\d{8}-\d{6}-[a-z0-9]{4}$/.test(st.job) || !(Number.isInteger(st.step) && st.step >= 0)) throw new Error("trace: job is a page job's id and step its index from 0");
-    say('Trace: waiting for job ' + st.job + ' to reach step ' + (st.step + 1) + ' (at most 60 s).');
+    say('Trace: armed, waiting for job ' + st.job + ' to reach step ' + (st.step + 1) + ' (at most 60 s).');
     const why = await waitForStep(st.job, st.step, 60000);
     if (why) throw new Error(why);
   }
+  // (the same connection unless it closed meanwhile)
   const p = await connectPage();
   if (!p.cdp) throw new Error('no page to trace through: ' + p.why);
   const cdp = p.cdp;
-  // (which of the categories the browser knows, when it says)
-  let known = null;
-  try { const k = await cdp.send('Tracing.getCategories', {}, 5000); if (Array.isArray(k.categories)) known = new Set(k.categories); } catch { /* not on every target */ }
   const red = traceReducer();
   let raw = null, rawFile = '', first = true, complete = null, lost = 0;
   if (O.keep) {

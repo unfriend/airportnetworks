@@ -215,6 +215,13 @@ try {
     ok(rm && rm.proc === 'Renderer' && rm.busyMs === 18 && rm.pct === 18 && tb.frame.raf === 2 && tb.frame.rafMs === 5 && tb.frame.gcMs === 2 && tb.frame.gpuMainMs === null && rm.top.some((x) => x[0] === 'other' && x[2] === 1) &&
       tb.threads.some((t) => t.name === 'other' && t.proc === 'other') && !tbs.includes(MARK) && !tbs.includes('secret.example') && /CrGpuMain/.test(tb.notes.join()),
       "a trace reduced: busy time joined, animation frames, GC, a page's own names and arguments never kept (other)", tbs);
+    ok(tb.frame.kind === 'animation' && tb.frame.xr === 0, 'a page outside a session: its animation frames counted (kind animation)', JSON.stringify(tb.frame));
+    // (an immersive session: no animation frames, the XR frame provider's instead, as on the Quest)
+    const RX = traceReducer();
+    RX.feed([{ ph: 'M', name: 'thread_name', pid: 1, tid: 2, args: { name: 'CrRendererMain' } }, { ph: 'M', name: 'process_name', pid: 1, args: { name: 'Renderer' } },
+      ...[0, 1, 2, 3].map((k) => ({ ph: 'X', name: 'XRFrameProvider::ProcessScheduledFrame', pid: 1, tid: 2, ts: k * 8000, dur: 2000 + k * 1000 }))]);
+    const fx = RX.table(40).frame;
+    ok(fx.kind === 'xr' && fx.raf === 4 && fx.anim === 0 && fx.xr === 4 && fx.rafMs === 3.5, 'an immersive session: the XR frame provider\'s frames counted (kind xr)', JSON.stringify(fx));
     // (many separate tasks on one thread: joined rarely, the old ones summed, so it stays quick and the busy time exact)
     const R2 = traceReducer(), N2 = 80000, ts2 = Date.now();
     for (let i = 0; i < N2; i += 1000) R2.feed(Array.from({ length: 1000 }, (_, k) => ({ ph: 'X', name: 'RunTask', pid: 9, tid: 9, ts: (i + k) * 200, dur: 50 })));

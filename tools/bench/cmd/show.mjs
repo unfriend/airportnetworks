@@ -7,14 +7,19 @@ const main = o => (o.threads || []).find(t => t && t.name === 'CrRendererMain');
 export function traceLine(o) {
   if (!o) return '';
   const m = main(o), F = o.frame || {};
-  return `script ${m ? cell(r1(m.pct)) : '-'} % of the main thread, rAF ${cell(r1(F.rafMs))} ms a frame (p95 ${cell(r1(F.rafP95))}), GC ${cell(r1(F.gcMs))} ms, GPU process ${cell(r1(F.gpuPct))} %`;
+  return `script ${m ? cell(r1(m.pct)) : '-'} % of the main thread, ${F.kind === 'xr' ? 'XR frame' : 'rAF'} ${cell(r1(F.rafMs))} ms a frame (p95 ${cell(r1(F.rafP95))}), GC ${cell(r1(F.gcMs))} ms, GPU process ${cell(r1(F.gpuPct))} %`;
 }
+// (the Quest's first run: in an immersive session the frames are the XR frame provider's; kind says which were counted, an
+// older helper's table has none and counted animation frames)
+const framesOf = F => (F.kind === 'xr'
+  ? `${cell(F.raf)} XR frames (XRFrameProvider::ProcessScheduledFrame, the immersive session's; ${cell(F.anim)} animation frames)`
+  : `${cell(F.raf)} animation frames${F.xr ? ` (${F.xr} XR frames)` : ''}`);
 export function traceMd(o, i) {
   const L = [`## Trace (step ${i + 1}): ${cell(o.sec)} s, ${cell(o.events)} events${o.lost ? ', ' + o.lost + ' LOST' : ''}`, '', traceLine(o) + '.', ''];
   const T = o.threads || [];
   if (T.length) L.push(table(['process', 'thread', 'busy ms', 'busy %', 'largest (ms, count)'], T.map(t => [t.proc, t.name, r1(t.busyMs), r1(t.pct), (t.top || []).map(x => `${x[0]} ${r1(x[1])} (${x[2]})`).join(', ')])), '');
   const F = o.frame || {};
-  L.push(`Frames: ${cell(F.raf)} animation frames; GPU process main thread ${cell(r1(F.gpuMainMs))} ms (the CPU's side of the GPU's work), viz ${cell(r1(F.vizMs))} ms.`);
+  L.push(`Frames: ${framesOf(F)}; GPU process main thread ${cell(r1(F.gpuMainMs))} ms (the CPU's side of the GPU's work), viz ${cell(r1(F.vizMs))} ms.`);
   if (o.cats) L.push(`Categories: ${o.cats.map(cell).join(', ')}.`);
   if (o.notes) L.push(cell(o.notes));
   L.push('', '(A traced stretch pays tracing\'s own cost: its frame times are not compared with untraced ones.)');

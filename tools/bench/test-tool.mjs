@@ -71,17 +71,40 @@ try {
     const o = (await api('/api/overlay')).j;
     ok(o.keys.hello && o.keys.hello.sent.join() === 'main.js' && o.keys.hello.fp === local.fp && o.keys.hello.until - Date.now() < 1801e3 && o.keys.hello.until - Date.now() > 1700e3, 'the relay: hello on with the copy\'s fingerprint, only main.js sent, 30 minutes');
     const s = tool(['overlay', 'status']);
-    ok(s.code === 0 && /\| hello \| [0-9a-f]{8} \| [0-9a-f]{8} \|/.test(s.out) && /no headset yet/.test(s.out), 'status: hello, the overlay\'s and the deploy\'s fingerprints, no headset running it (' + s.out.slice(0, 300) + ')');
+    ok(s.code === 0 && /\| hello \| [0-9a-f]{8} \| [0-9a-f]{8} \|/.test(s.out) && /no headset yet/.test(s.out) && /uploads waiting: 0\)/.test(s.out), 'status: hello, the overlay\'s and the deploy\'s fingerprints, no headset running it, no upload left waiting (' + s.out.slice(0, 300) + ')');
     const again = tool(['overlay', 'put', 'hello', '--root', C]);
     ok(again.code === 0 && /already overlaid/.test(again.out), 'put again: already overlaid');
     const send = tool(['send', 'report', '--no-wait'], {});
     ok(/Overlay: hello \(until \d\d:\d\d\)/.test(send.err) || /No headset is listening/.test(send.err), 'send names the overlay before posting (' + send.err.slice(0, 200) + ')');
+    // (the Quest's first run: a page that ran the overlay's main.js reports it as loaded[key], main.js's own fingerprint)
+    await api('/api/bench/hello', { hs: 'pagea001', report: { model: 'Quest 3', phase: 'idle', story: 'hello', loaded: { hello: local.files['main.js'] }, packages: { hello: local.fp } } });
+    const s2 = tool(['overlay', 'status']);
+    ok(s2.code === 0 && /\| pagea001 \|/.test(s2.out), 'status: the page that ran the overlay\'s main.js is running it (' + s2.out.slice(0, 300) + ')');
+    await api('/api/bench/hello', { hs: 'pagea001', report: { model: 'Quest 3', phase: 'idle', story: 'hello', loaded: { hello: deployed.files['main.js'] }, packages: { hello: deployed.fp } } });
     const c = tool(['overlay', 'clear']);
     ok(c.code === 0 && /Cleared: hello/.test(c.out) && (await api('/api/ping')).j.overlay === null, 'clear: none holds');
+    const s3 = tool(['overlay', 'status']);
+    ok(/No overlay holds \(uploads waiting: 0\)/.test(s3.out), 'status after the clear: no upload left waiting (' + s3.out.trim() + ')');
     const same = tool(['overlay', 'put', 'hello', '--root', REPO, '--dry']);
     ok(same.code === 0 && /already served/.test(same.out), 'this checkout\'s own hello: already served (the deploy\'s)');
     const re = tool(['overlay', 'put', 'hello', '--root', C]), back = tool(['overlay', 'put', 'hello', '--root', REPO]);
     ok(re.code === 0 && back.code === 0 && /already served \(the deploy's\); its overlay cleared/.test(back.out) && (await api('/api/ping')).j.overlay === null, 'put of a key whose files are the deploy\'s again: its overlay still held is cleared (' + back.all.slice(0, 300) + ')');
+  });
+  await step('overlay put never uploads a file git ignores: left out of the entry, said', async () => {
+    const G = path.join(T, 'copy-git');
+    fs.cpSync(C, G, { recursive: true });
+    const git = (...a) => spawnSync('git', ['-C', G, '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { encoding: 'utf8' });
+    git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'copy');
+    fs.writeFileSync(path.join(G, '.gitignore'), 'packages/hello/own-scene.bin\n');
+    fs.writeFileSync(path.join(G, 'packages', 'hello', 'own-scene.bin'), crypto.randomBytes(256));
+    spawnSync(process.execPath, [path.join(REPO, 'tools', 'packages', 'scan.mjs'), '--root', G], { encoding: 'utf8' });
+    const gi = JSON.parse(fs.readFileSync(path.join(G, 'packages', 'index.json'), 'utf8')).packages.find(p => p.key === 'hello');
+    ok(gi && gi.files['own-scene.bin'], 'the scan lists the ignored file (it walks the folder)');
+    const r = tool(['overlay', 'put', 'hello', '--root', G]);
+    const o = (await api('/api/overlay')).j;
+    ok(r.code === 0 && /\| hello \| sent main\.js \|/.test(r.out) && /Left out, as git ignores them .*hello: own-scene\.bin/.test(r.out) && o.keys.hello && o.keys.hello.sent.join() === 'main.js' && o.keys.hello.files === Object.keys(gi.files).length - 1 && o.keys.hello.fp === local.fp,
+      'put: main.js sent, the ignored file left out of the entry and said (' + r.all.slice(0, 500) + ')');
+    tool(['overlay', 'clear']);
   });
   await step('overlay refused through a main-site address, when the shell differs, and on a relay without it', async () => {
     for (const m of ['https://main.lab.lbi-netmed.com', 'https://stories.lbi-netmed.com', 'https://Stories.LBI-netmed.com/', 'http://main.lab.lbi-netmed.com:8443/s/1']) {
@@ -135,13 +158,15 @@ try {
     const done = new Promise(r => p.on('exit', r));
     let J = null, Tj = null;
     for (let i = 0; i < 20 && !J; i++) { const n = await fetch(BASE + '/api/bench/next?hs=pagea001&xr=&wait=1', { headers: H }); if (n.status === 200) J = (await n.json()).job; }
-    ok(J && J.steps[0].cmd === 'measure', 'the page takes the measure job');
+    ok(J && J.steps[0].cmd === 'wait' && J.steps[0].sec === 25 && J.steps[1].cmd === 'measure', 'the page takes the measure job, a 25 s wait put before the traced step (' + JSON.stringify(J && J.steps) + ')');
+    if (J) await api(`/api/bench/jobs/${J.id}/progress`, { hs: 'pagea001', step: 0, of: 2, note: 'wait' });
     for (let i = 0; i < 20 && J && !Tj; i++) { const n = await fetch(BASE + '/api/bench/next?role=adb&hs=pagea001&kind=quest&wait=1', { headers: H }); if (n.status === 200) Tj = (await n.json()).job; }
-    ok(Tj && Tj.to === 'adb' && Tj.hs === 'pagea001' && Tj.steps[0].cmd === 'trace' && Tj.steps[0].job === J.id && Tj.steps[0].step === 0 && Tj.steps[0].sec === 5, 'the helper beside it is handed the trace of step 0, 5 s (' + JSON.stringify(Tj && Tj.steps) + ')');
-    if (J) await api(`/api/bench/jobs/${J.id}/result`, { hs: 'pagea001', ok: true, steps: [{ i: 0, cmd: 'measure', ok: true, out: { n: 600, mean: 8.3, p95: 9, miss: 0 } }] });
+    ok(Tj && Tj.to === 'adb' && Tj.hs === 'pagea001' && Tj.steps[0].cmd === 'trace' && Tj.steps[0].job === J.id && Tj.steps[0].step === 1 && Tj.steps[0].sec === 5, 'as the page begins the wait the helper beside it is handed the trace of step 1 (the measure), 5 s (' + JSON.stringify(Tj && Tj.steps) + ')');
+    await sleep(2500);   // (the tool sees the trace job taken while the page is still in its wait)
+    if (J) await api(`/api/bench/jobs/${J.id}/result`, { hs: 'pagea001', ok: true, steps: [{ i: 0, cmd: 'wait', ok: true, out: { waited: 25 } }, { i: 1, cmd: 'measure', ok: true, out: { n: 600, mean: 8.3, p95: 9, miss: 0 } }] });
     if (Tj) await api(`/api/bench/jobs/${Tj.id}/result`, { hs: 'pagea001', ok: true, steps: [{ i: 0, cmd: 'trace', ok: true, out: { sec: 5, events: 1000, lost: 0, threads: [{ proc: 'Renderer', name: 'CrRendererMain', busyMs: 2000, pct: 40, top: [] }], frame: { raf: 300, rafMs: 5, rafP95: 7, gcMs: 20, gpuPct: 18 } } }] });
     const code = await Promise.race([done, sleep(20000).then(() => 'timeout')]);
-    ok(code === 0 && out.includes('# Bench job ' + (J && J.id)) && out.includes('# Bench job ' + (Tj && Tj.id)) && /script 40 % of the main thread/.test(out) && /Trace job \S+ queued \(step 1 of job/.test(err), 'the tool shows both jobs, exit 0 (' + code + ' ' + err.slice(0, 300) + ')');
+    ok(code === 0 && out.includes('# Bench job ' + (J && J.id)) && out.includes('# Bench job ' + (Tj && Tj.id)) && /script 40 % of the main thread/.test(out) && /Trace job \S+ queued \(step 2 of job/.test(err) && /Trace job \S+ taken \d+ s after it was posted, before the step began/.test(err), 'the tool shows both jobs and says the trace was taken before the step, exit 0 (' + code + ' ' + err.slice(0, 300) + ')');
   });
   await step('ab --read: the table and the verdict in its order (missed, GPU, script)', async () => {
     const t0 = 1796100000000, order = 'ABBAABBA', segs = [], rows = [];
@@ -236,6 +261,10 @@ try {
       frame: { raf: 720, rafMs: 5.41, rafP95: 8.1, gcMs: 150.2, gpuMainMs: 2100.4, gpuPct: 21, vizMs: 300.2 }, notes: 'Quest Browser: no GPU process thread named' } }] } };
     const a = tool(['show', write('t.json', tr)]);
     ok(a.code === 0 && /script 41\.2 % of the main thread, rAF 5\.4 ms a frame \(p95 8\.1\), GC 150\.2 ms, GPU process 21 %/.test(a.out) && /\| Renderer \| CrRendererMain \| 4123\.4 \|/.test(a.out) && /FireAnimationFrame 3900\.1 \(720\)/.test(a.out), 'a trace: its line and its table (' + a.out.slice(0, 300) + ')');
+    const xr = JSON.parse(JSON.stringify(tr));
+    xr.result.steps[0].out.frame = { kind: 'xr', anim: 0, xr: 3609, raf: 3609, rafMs: 4.2, rafP95: 6.3, gcMs: 80, gpuMainMs: 900, gpuPct: 3, vizMs: 100 };
+    const x = tool(['show', write('tx.json', xr)]);
+    ok(x.code === 0 && /XR frame 4\.2 ms a frame \(p95 6\.3\)/.test(x.out) && /Frames: 3609 XR frames \(XRFrameProvider::ProcessScheduledFrame, the immersive session's; 0 animation frames\)/.test(x.out), 'a trace in an immersive session: its XR frames counted and said (' + x.out.slice(0, 300) + ')');
     const ph = { id: '20261201-131000-ph01', label: 'measure', state: 'done', steps: [{ cmd: 'measure' }], result: { ok: true, steps: [] }, adb: { vrapi: null, phone: { from: 1796100000000, to: 1796100060000, n: 12, cols: ['t', 'level', 'tempC', 'thermal'], rows: [], all: { tempC0: 31.5, tempC1: 36.2, thermalMax: 2, level0: 80, level1: 78 } }, notes: 'phone: 12 rows' } };
     const b = tool(['show', write('p.json', ph)]);
     ok(b.code === 0 && /The phone's own statistics/.test(b.out) && /\| start \| 31\.5 \|/.test(b.out) && /\| end \| 36\.2 \| at most 2 \| 78 \|/.test(b.out) && !/VrApi/.test(b.out), 'a phone\'s rows: start and end, its thermal status');

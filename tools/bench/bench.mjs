@@ -199,12 +199,12 @@ function showMd(r) {
 const ENDED = ['done', 'failed', 'cancelled', 'expired'];
 // (sec: --wait's; without it, v238, as long as the relay may keep the job: queued up to its ttl, then running up to its limit
 // and the minute the relay allows past it (SPEC 4.3), so a long plan is not given up on while it still runs)
-async function waitFor(id, sec, hs) {
+async function waitFor(id, sec, hs, rows) {
   const t0 = Date.now();
   let last = '';
   for (;;) {
     const r = await call('/api/bench/jobs/' + id);
-    if (ENDED.includes(r.state)) return r;
+    if (ENDED.includes(r.state)) return rows ? rowsFor(r, rows) : r;
     if (!sec) sec = (+r.ttl || 900) + (+r.limit || 300) + 90;
     const p = r.progress ? `step ${r.progress.step + 1} of ${r.progress.of} (${r.progress.note})` : r.state;
     if (p !== last) { console.error(`  ${id}: ${p}`); last = p; }
@@ -215,6 +215,23 @@ async function waitFor(id, sec, hs) {
     }
     await sleep(2000);
   }
+}
+// (SPEC 23.3, the Quest's first run: the adb helper attaches its VrApi rows a few seconds after the job ends, at its next
+// 5 s round, a Quest's 3 s and a phone's 6 s after the end) a record that asked for them (adb: true, not yet the object)
+// is read again every 2 s, up to 15 s, while a helper is beside the headset that ran it; then what there is, and a line
+// saying how to read them later (hint: the command)
+async function rowsFor(r, hint) {
+  if (r.adb !== true || !r.taken) return r;
+  const near = s => helping(s).some(a => a.hs === r.hs || a.hs === 'adb');
+  if (!near(await heads())) return r;
+  console.error(`  ${r.id}: waiting for the adb helper's VrApi rows (up to 15 s)`);
+  for (let k = 0; k < 8; k++) {
+    await sleep(2000);
+    const x = await call('/api/bench/jobs/' + r.id);
+    if (x.adb !== true) return x;
+  }
+  console.error(`  ${r.id}: the adb helper's VrApi rows had not come after 15 s: ${typeof hint === 'string' ? hint.replace('<id>', r.id) : 'node tools/bench/bench.mjs show ' + r.id} may have them later.`);
+  return r;
 }
 // (SPEC 26.3) next hands a job with no hs to whichever page or helper asks first: with more than one bench page listed a job
 // needs --hs, and with two helpers listening an adb job needs --hs or --phone (exit 1, naming them)
@@ -382,7 +399,7 @@ async function wholeCmd() {
   for (const j of jobs) { const id = await postJob(j, O); ids.push(id); console.error(`Job ${id} queued: ${j.label}`); }
   if (O['no-wait']) { console.log(ids.join('\n')); return 0; }
   let code = 0;
-  for (const id of ids) { const r = await waitFor(id, WAIT, O.hs); if (r.state !== 'done') code = 1; }
+  for (const id of ids) { const r = await waitFor(id, WAIT, O.hs, 'node tools/bench/bench.mjs whole --read ' + ids.join(' ')); if (r.state !== 'done') code = 1; }
   console.log(await wholeRead(ids, (O.against || '').split(/[,\s]+/).filter(Boolean)));
   return code;
 }
@@ -396,17 +413,38 @@ function finish(r, o) {
 // the page job's progress has reached the step before it, for the helper beside the page that took it, so the helper's
 // short wait (at most 60 s) starts close to the stretch. The trace's own seconds: that step's, at most 30
 const TRACED = s => !!s && (s.cmd === 'measure' || (s.cmd === 'rays' && s.measure) || s.cmd === 'ab');
+// (the Quest's first run: a trace job posted as the page reached the step before took 11 s to be taken by a helper busy
+// with something else, and a 10 s step was over by then. So the traced step gets a wait of its own before it, GATE
+// seconds, and the trace job is posted as the page begins that wait: the helper has the whole wait to take the job and
+// connect before the stretch starts. The wait moves the stretch on by GATE seconds of story time, which is fine for a
+// traced stretch: it is never compared with an untraced one (SPEC 27.1))
+const GATE = 25, GATED = 'trace gate';
+// the steps with the wait put before the first traced step (a copy; the same steps when there is none)
+function traceGate(steps) {
+  const i = (steps || []).findIndex(TRACED);
+  return i < 0 ? steps : [...steps.slice(0, i), { cmd: 'wait', sec: GATE, label: GATED }, ...steps.slice(i)];
+}
 async function postTrace(id, steps) {
   const i = steps.findIndex(TRACED), st = steps[i];
   if (i < 0) die('--trace: the job has no measure, measured rays or ab step to trace');
+  const g = i > 0 && steps[i - 1] && steps[i - 1].label === GATED ? i - 1 : -1;
   for (;;) {
     const r = await call('/api/bench/jobs/' + id);
     if (ENDED.includes(r.state)) { console.error(`--trace: job ${id} ended (${r.state}) before its step ${i + 1}: no trace`); return ''; }
-    if (r.state === 'running' && (i === 0 || (r.progress && r.progress.step >= i - 1))) {
+    // (gated: as the page begins the wait; else, as before, once it reached the step before)
+    if (r.state === 'running' && (i === 0 || (r.progress && r.progress.step >= (g >= 0 ? g : i - 1)))) {
       const s = await heads(), t = { v: 1, to: 'adb', label: ('trace of ' + id).slice(0, 80), steps: [{ cmd: 'trace', sec: Math.min(30, Math.max(1, Math.round(+st.sec || 10))), job: id, step: i }] };
       if (helping(s, r.hs).length) t.hs = r.hs; else if (O.phone) t.kind = 'phone'; else if (O.hs) t.hs = O.hs;
       const tid = await postJob(t, Object.assign({}, O, { hs: t.hs }));
-      console.error(`Trace job ${tid} queued (step ${i + 1} of job ${id}).`);
+      console.error(`Trace job ${tid} queued (step ${i + 1} of job ${id}${g >= 0 ? `, which the page begins in ${GATE} s at most` : ''}).`);
+      // (said when the helper takes it, or that it did not before the stretch began)
+      const t0 = Date.now();
+      for (;;) {
+        await sleep(1000);
+        const x = await call('/api/bench/jobs/' + tid), p = await call('/api/bench/jobs/' + id);
+        if (x.state !== 'queued') { console.error(`Trace job ${tid} taken ${Math.round((Date.now() - t0) / 1000)} s after it was posted${p.progress && p.progress.step >= i ? ' (the step had begun: the trace may start late)' : ', before the step began'}.`); break; }
+        if (ENDED.includes(p.state) || (p.progress && p.progress.step >= i)) { console.error(`Trace job ${tid} was not taken before step ${i + 1} began (is the adb helper busy?): the trace will start late or fail.`); break; }
+      }
       return tid;
     }
     await sleep(500);
@@ -529,12 +567,13 @@ if (cmd === 'status') {
   if (O.phone) { if (O.to !== 'adb') die('Usage: --phone is for an adb job (--to adb); a page job on the phone goes by --hs <its id> (status lists it)'); job.kind = 'phone'; }
   if (O.trace && O.to === 'adb') die('Usage: --trace is for a page job; for the adb helper: send trace --to adb [sec=10] [job=<id> step=<i>]');
   if (O.trace && O['no-wait']) die('Usage: --trace waits for the page job (no --no-wait)');
+  if (O.trace) job.steps = traceGate(job.steps);
   if (!O.to || O.to === 'page') { const w = withOf(O.need, job.steps); if (w) job.with = w; const ex = expectOf(job.steps); if (ex) { job.expect = ex; roomFor(job, ex); } await sayOverlay(); }
   const id = await postJob(job, O);
   console.error('Job ' + id + ' queued.');
   if (O['no-wait']) { console.log(id); process.exit(0); }
   const tid = O.trace ? await postTrace(id, job.steps) : '';
-  const code = finish(await waitFor(id, WAIT, O.hs), O);
+  const code = finish(await waitFor(id, WAIT, O.hs, true), O);
   process.exit(tid ? Math.max(code, finish(await waitFor(tid, WAIT, O.hs), Object.assign({}, O, { md: O.md ? O.md.replace(/(\.md)?$/, '-trace.md') : '' }))) : code);
 } else if (cmd === 'script' && pos[0]) {
   if (!existsSync(pos[0])) die('No such script file: ' + pos[0]);
@@ -560,7 +599,7 @@ if (cmd === 'status') {
   const id = await postJob(job, O);
   console.error('Job ' + id + ' queued.');
   if (O['no-wait']) { console.log(id); process.exit(0); }
-  process.exit(finish(await waitFor(id, WAIT && Math.max(WAIT, lim + 60), O.hs), O));
+  process.exit(finish(await waitFor(id, WAIT && Math.max(WAIT, lim + 60), O.hs, true), O));
 } else if (cmd === 'run' && pos[0]) {
   const f = existsSync(pos[0]) ? pos[0] : join(ROOT, 'bench', 'plans', pos[0].replace(/\.json$/, '') + '.json');
   if (!existsSync(f)) die('No such plan: ' + pos[0] + ' (bench/plans/ has the shipped ones)');
@@ -575,6 +614,8 @@ if (cmd === 'status') {
   const ex = expectOf(plan.steps);
   if (ex) { plan.expect = ex; roomFor(plan, ex); }
   // (a job holds at most 20 pictures: a plan asking for more goes as several jobs, cut before an open step, in order)
+  // (--trace: the wait put before the traced step, in the first job of the plan that has one: its page part first)
+  if (O.trace) { if (Array.isArray(page) && page.some(TRACED)) page.splice(0, page.length, ...traceGate(page)); else if ((plan.steps || []).some(TRACED)) plan.steps = traceGate(plan.steps); }
   const parts = splitPics(plan.steps || []);
   // (every job of the plan, its page part too, carries the plan's "with")
   const wl = () => (plan.with && Object.keys(plan.with).length ? Object.entries(plan.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing');
@@ -589,7 +630,7 @@ if (cmd === 'status') {
   // (--trace: the first job of the plan that has a measured step)
   if (O.trace) { const tj = ids.find(id => stepsOf[id].some(TRACED)); if (!tj) die('--trace: no job of the plan has a measure, measured rays or ab step'); const tid = await postTrace(tj, stepsOf[tj]); if (tid) ids.push(tid); }
   let code = 0;
-  for (const id of ids) { const r = await waitFor(id, WAIT, O.hs); code = Math.max(code, finish(r, ids.length > 1 && O.md ? Object.assign({}, O, { md: O.md.replace(/(\.md)?$/, '-' + id + '.md') }) : O)); }
+  for (const id of ids) { const r = await waitFor(id, WAIT, O.hs, true); code = Math.max(code, finish(r, ids.length > 1 && O.md ? Object.assign({}, O, { md: O.md.replace(/(\.md)?$/, '-' + id + '.md') }) : O)); }
   process.exit(code);
 } else if (cmd === 'whole') {
   process.exit(await wholeCmd());
@@ -614,7 +655,7 @@ if (cmd === 'status') {
   const id = await postJob(job, O);
   console.error('Job ' + id + ' queued.');
   if (O['no-wait']) { console.log(id); process.exit(0); }
-  const r = await waitFor(id, WAIT, O.hs), a = abMd(r);
+  const r = await waitFor(id, WAIT, O.hs, 'node tools/bench/bench.mjs ab --read <id>'), a = abMd(r);
   console.log(a.md);
   process.exit(r.state === 'done' && a.out ? 0 : 1);
 } else if (cmd === 'budget') {

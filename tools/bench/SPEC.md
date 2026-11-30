@@ -1385,12 +1385,13 @@ fields and a call in the 5 s `benchSweep`).
   the entry leaves out is served 404 to a page with the token while the overlay holds. At commit the named blobs' bytes
   are **copied into the overlay's own map** under `<key>/<path>` (served only from there; a later upload changes
   nothing committed). 413 when blobs and overlays together would pass 64 MB (one cap, checked at every upload and
-  commit). Answers `{ key, fp, base, until, files, bytes }` (`base` the checkout's fingerprint). A second post for a key
-  replaces the first. Every commit and clear makes a new token (`crypto.randomBytes(16)`, hex) and a new `gen`.
+  commit). Answers `{ key, fp, base, until, files, bytes }` (`base` the checkout's fingerprint). The uploads the entry
+  names are dropped at the commit (copied, or the deployed file taken instead), so none is left *waiting* (the Quest's
+  first run, 31.4). A second post for a key replaces the first. Every commit and clear makes a new token (`crypto.randomBytes(16)`, hex) and a new `gen`.
 - **`POST /api/overlay/<key>/clear`**, **`POST /api/overlay/clear`**: `{ ok, cleared: [keys] }`. The sweep drops a key
   past its `until` (a new token), and uncommitted blobs after 15 minutes.
-- **`GET /api/overlay`**: `{ on, gen, keys: { <key>: { fp, base, at, until, files, bytes, sent: [paths] } }, blobs,
-  bytes }` (never the token).
+- **`GET /api/overlay`**: `{ on, gen, keys: { <key>: { fp, base, at, until, files, bytes, sent: [paths], main } }, blobs,
+  bytes }` (`main`: the entry's `main.js` fingerprint, for `status`; never the token).
 - **Serving** (`lookup(segs, url, req)`, called with `serve()`'s segments after `appFile` passed; it returns `{ buf,
   type, fp }`, a 404, or `null`, and `server.mjs` sends a buffer through the same HEAD, ETag and one-range code as a
   file, refactored to take a buffer, so a narration MP3 in an overlay answers `Range` as now). Nothing is overlaid
@@ -1438,9 +1439,15 @@ cleared (*its overlay cleared*; `--dry`: *would be cleared*), so bench pages get
 checkout's `version.json` (`shell.id`, `shell.n`) with the relay's own and refuses (exit 1) when they differ: *the test
 place serves shell 249 (…), this checkout 250: push to dev first* (a shell change committed but not pushed is not in `git
 status`); an uncommitted changed file outside `packages/` (from `git status`) is named too: *index.html, bench.js changed
-here: shell files are not overlaid, push them*. Prints key,
-files sent, KB, the deploy's fingerprint, the overlay's, until. `status` adds which headsets run it (the report's
-`loaded[key]`). `send`, `run` and `whole` print one line *Overlay: cdk5 (until 14:05)* when one holds; their `expect`
+here: shell files are not overlaid, push them*. **Never a file git ignores**:
+of the files to send, those `git check-ignore` names (a tracked file never is; a folder outside a git checkout ignores
+nothing) are left out of the entry, its `fp` and `bytes` counted again, and the output says which (*Left out, as git
+ignores them ...*): the scan walks the folder, and the owner's own scene files must never leave the computer by
+accident. The overlay's fingerprint is then not the checkout's index's, so a job needs `--fp <key>=<fp>` or `--any-fp`.
+Prints key, files sent, KB, the deploy's fingerprint, the overlay's, until. `status` adds which headsets run it: the
+report's `loaded[key]` is the `main.js` the page ran (`HOST.fp`, not the package's fingerprint), compared with the
+overlay's `main` (31.4); when the overlay's `main.js` is the deploy's, a page whose index (`packages[key]`) is the
+overlay's with that story on show is listed *(its index; main.js is the deploy's)*. `send`, `run` and `whole` print one line *Overlay: cdk5 (until 14:05)* when one holds; their `expect`
 (18) is the checkout's, which after `put` is the overlay's, so a job never measures the deploy's files by mistake, and
 one sent after the overlay ended fails its open as *not deployed yet?*. `--dry` prints what would be sent.
 
@@ -1487,7 +1494,11 @@ second, then GPU busy, then script ms, each compared with the arms' spread (stre
 frames a second*, *B's GPU is 12 % less busy, more than either arm's spread (2 %, 3 %)*, *within the spread: no difference
 shown*; a figure measured in fewer than two stretches of either arm has no spread, so no verdict: *not enough stretches
 measured (A 1, B 2; two an arm at least): no verdict*. On a vsynced headset the mean frame time sits at the refresh period while neither arm misses, so mean ms
-enters the verdict only when either arm misses. A value a switch takes is parsed as JSON where it parses.
+enters the verdict only when either arm misses. A value a switch takes is parsed as JSON where it parses. **The helper's
+rows come after the job** (at its next 5 s round, 3 s after a Quest's job ends, 6 s after a phone's): when the record
+asked for them (`adb: true`, not yet the object) and a helper is beside the headset that ran it, the tool reads the record
+again every 2 s for up to 15 s before printing, then prints what there is and says *`ab --read <id>` may have them
+later*. `send`, `run`, `script` and `whole` wait the same way (they print VrApi rows); `budget` and `replay` do not.
 
 **23.4 Untested on a headset**: whether the build wait catches a switch that rebuilds (the crowds' grid), and the GPU
 column (the helper's rows come after the job).
@@ -1694,7 +1705,9 @@ says what Quest Browser accepts; a GPU set is added afterwards if that run shows
 
 **27.2 The step** (`to: 'adb'`): `{ cmd: 'trace', sec (1 to 30, default 10), job (a page job's id, optional), step
 (index, optional) }`. With `job` and `step` it polls that job's record every 500 ms until its progress reaches `step`,
-at most 60 s (*the job had not reached step n in 60 s*, or *the job ended before step n*), then traces `sec`. Meanwhile
+at most 60 s (*the job had not reached step n in 60 s*, or *the job ended before step n*), then traces `sec`. It is
+**armed first**: it connects to the page and asks the categories before that wait, so the trace starts within the poll's
+500 ms of the step beginning. Meanwhile
 the helper takes no other adb job (its loop runs one at a time), which is why the wait is short and the tool posts the
 trace job late (27.3). Categories: `devtools.timeline,v8,disabled-by-default-devtools.timeline.frame,gpu,viz` (no
 `blink.user_timing`: a page's own mark names); A says in its report which the browser accepted. `out` (at most 64 KB):
@@ -1706,6 +1719,12 @@ trace job late (27.3). Categories: `devtools.timeline,v8,disabled-by-default-dev
   "frame": { "raf": 720, "rafMs": 5.41, "rafP95": 8.1, "gcMs": 150.2, "gpuMainMs": 2100.4, "gpuPct": 21.0, "vizMs": 300.2 },
   "notes": "Quest Browser: no GPU process thread named in the trace" }
 ```
+
+**Frames** (31.4): in an immersive session the page's frames are the XR frame provider's
+(`XRFrameProvider::ProcessScheduledFrame` on the renderer's main thread), not animation frames: the frames counted are
+those when the thread has more of them than `FireAnimationFrame`s, and `frame.kind` says which (`'xr'` or
+`'animation'`), with `anim` and `xr` both counts; `raf`, `rafMs` and `rafP95` are then the counted kind's. The page's
+renderer is the `CrRendererMain` with the most of either.
 
 `busyMs`: a thread's top-level complete events joined (joined when a thread holds more than 8,192 and again at twice
 what is left, those ending 5 s before its latest start summed and dropped, so a long busy trace stays linear in time and
@@ -1719,9 +1738,14 @@ and arguments are never kept. `--keep-traces <dir>` saves the raw trace on the o
 (3 s); when that fails too the DevTools connection is dropped, which ends the browser's tracing, and the next look at the
 page connects afresh.
 
-**27.3 The tool**: `send trace --to adb [sec=10] [job=<id> step=<i>]`, and `--trace` on `send` and `run`: the page job
-is posted; the tool watches it and posts the trace job for its first `measure` (or measured `rays`, `ab`) step once the
-page job's progress has reached the step before it, so the helper's short wait (27.2) starts close to the stretch;
+**27.3 The tool**: `send trace --to adb [sec=10] [job=<id> step=<i>]`, and `--trace` on `send` and `run`: **a wait of
+25 s** (`{ cmd: 'wait', sec: 25, label: 'trace gate' }`) is put before the page job's first `measure` (or measured
+`rays`, `ab`) step (in a plan, the first job that has one); the page job is posted; the tool watches it and posts the
+trace job for that step as the page begins the wait, so the helper has the whole wait to take the job and arm (27.2)
+before the stretch starts, and says when the helper took it (*taken 3 s after it was posted, before the step began*) or
+that it did not in time. The wait moves the stretch on by 25 s of story time, which a traced stretch may: it is never
+compared with an untraced one (27.1). (The Quest's first run, 31.4: a trace job posted as the page reached the step
+before was taken 11 s later and missed a 10 s step.)
 `show` of either prints the table (*script 41 % of the main thread, rAF 5.4 ms a frame (p95 8.1), GC 150 ms, GPU process
 21 %*).
 
@@ -1863,8 +1887,9 @@ The relay and the tool (R):
   `sent` lists only the changed files. `main.js` is answered with the overlay's bytes for `v` equal to the package's
   fingerprint or to `main.js`'s own. The commit also refuses a wrong `bytes` and an `entry.key` that differs from the
   address's key.
-- The 64 MB cap counts an upload that was then committed twice (the upload and the overlay's copy) until the sweep drops
-  the upload 15 minutes later (22.2 read literally); a repeated upload of the same bytes counts once.
+- A repeated upload of the same bytes counts once. (Until the Quest's first run the 64 MB cap counted an upload that was
+  then committed twice, the upload and the overlay's copy, until the sweep dropped the upload 15 minutes later; the
+  commit now drops it, 31.4.)
 - The 403 for another origin applies only to a relay without a password, which `--bench-overlay` never is; the test
   checks 403 through `--origin`.
 - `snap` checks: `t`, `chapter` and `rigS` finite numbers; `mode`, `tab` and `xr` optional strings of at most 32
@@ -1969,3 +1994,27 @@ once read its row before the page's hello (timing).
 - The helper on Windows (written for it, run only on Linux).
 - The release run of 30.1 (the whole smoke test, the whole `relay/test.mjs`, `tools/collab.mjs --menus` and `--quick`):
   not run on `dev`.
+
+**31.4 The Quest 3's first run** (30 November 2026, headset `qt3r5nuh`, v250, the new adb helper), and what it changed
+(the tool, the relay and the helper; no new shell: the owner pulls and restarts the helper)
+
+- **A/B** (`ab hello hello.many 0 200 --explore`): script +3.85 ms, mean +1.39 ms, GPU busy 41 against 61 %, calls an eye
+  16 against 216. The table printed right after the job said GPU % *-* (*not measured*); `ab --read` seconds later had
+  the figures: the helper attaches its VrApi rows a few seconds after the job ends. The tool now waits for them (23.3).
+- **Budgets**: all 23 stories counted; cdk5 counted again matched in every chapter; uploads within 32 KB.
+- **Overlay**: 14 s from `put` to the story open on the headset. `status` still said *no headset yet* with hello open on
+  the overlay (the open said *hello d67c05ef*, the overlay's), because it compared the report's `loaded[key]`, which is
+  `main.js`'s own fingerprint, with the package's: it now compares the overlay's `main` (22.4). After `put` and `clear`
+  it said *uploads waiting: 1*: the committed upload was kept until the 15-minute sweep; the commit now drops it (22.2).
+- **`overlay put` and git** (from the review, confirmed in the code): the scan indexes every non-dot file of the folder,
+  so a git-ignored file there would have been uploaded; `put` now leaves out what git ignores and says so (22.4).
+- **Traces**: tracing works on Quest Browser during an immersive AR session, with the categories devtools.timeline, v8,
+  disabled-by-default-devtools.timeline.frame, gpu and viz. `send measure sec=10 --trace` failed: the helper took the
+  trace job 11 s after it was posted (*the job ended before the trace could start (it was past step 1)*); with `sec=40`
+  it was taken 0.9 s later and worked. Now a 25 s wait is put before the traced step and the helper arms before it waits
+  (27.2, 27.3). A 30 s trace said *rAF - ms a frame* and *0 animation frames* while the renderer's main thread listed
+  `XRFrameProvider::ProcessScheduledFrame` 3609 times: in a session those are the frames, now counted as such (27.2).
+- **Recording**: `metacam` left no new file in `/sdcard/Oculus/VideoShots`; `screenrecord` gave 19 MB for 8 s; what it
+  shows has not yet been looked at by the owner.
+- Still untested on the headset: the 25 s trace gate, the XR frame count on a real trace, the rows wait, the overlay's
+  *running on* and the ignore rule against the real test place.
