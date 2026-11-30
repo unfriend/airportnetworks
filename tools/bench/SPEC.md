@@ -8,7 +8,9 @@ So the owner opens the test site, enters AR once by hand and sets the headset do
 This file is the design: the decisions, the JSON, the endpoints, the split between the two builders. Builder ONE builds
 the app's module, the relay's part, the cloud's tool, probes, plans and docs; builder TWO builds `tools/bench/adb/`
 only. Everything builder TWO needs from builder ONE is fixed here (sections 4, 5, 8, 9); a change to those sections
-after both have started is agreed in the main conversation first.
+after both have started is agreed in the main conversation first. Sections 21 to 30 (30 November 2026) add eight
+features (overlay, A/B, replay, budgets, a phone, traces, the test list, screen recording) with four builders of their
+own: section 21 has their names, split and rules.
 
 ## 1. Decisions, with reasons
 
@@ -18,7 +20,9 @@ after both have started is agreed in the main conversation first.
    `HOST.cur.peek` of an argument). Why: the relay's password is shared by every device of the owner's; with it alone
    nobody should be able to run code of their own on a headset in the owner's home. **The one exception** (the owner,
    28 November 2026: "can also be uncommitted code if that makes things faster"): a `script` step carries its own code,
-   and runs only on a relay started with a second switch, `--bench-scripts` (section 14).
+   and runs only on a relay started with a second switch, `--bench-scripts` (section 14). **The second exception**
+   (30 November 2026): an overlay serves uncommitted files of a story package, only on a relay started with
+   `--bench-overlay`, only to a page holding that overlay's secret token (section 22).
 2. **The test relay only.** The relay's bench is off unless started with `--bench`, needs the relay's password (section
    4.1), and a page takes jobs only while bench mode is on at that device in developer mode. Never on the main site:
    the main site's relay never gets `--bench`, and the page refuses bench mode on the host `stories.lbi-netmed.com`
@@ -1170,3 +1174,656 @@ and a run of airports capped at 16 s on a page (no session) on a relay with `--b
 
 **Untested on a headset** in this form: the command and the table (the method itself, the same script, ran on the
 Quest 3 on 30 November 2026 from a scratch folder).
+
+## 21. The shorter loop: eight additions (30 November 2026)
+
+The owner, 30 November 2026, approved all eight ("yeah that all sounds good, implement these, i can also add a phone via
+adb by tomorrow i think"). The aim is a shorter loop between the cloud session, the Quest 3 in bench mode and the owner:
+try uncommitted story files without a deploy (22), compare old and new in one job (23), turn the owner's report into a
+reproduction of the moment and the view (24), keep the counts the Quest really draws as a baseline (25), measure a real phone (26), see where
+the time goes (27), take the release's test lines on the headset (28), and try what the headset's own screen recording
+shows (29). Sections 22 to 29 are the design of each; this section is what they share: the decisions, every new name, the
+split between four builders, the integrator's part, security and the owner's part. Section 30 is the tests and the plan
+for the Quest 3 afterwards. No code was written with this design. Three critics (security, seams, whether it works) read
+it the same day; their findings are worked in, and replay (24), the test list (28) and screen recording (29) were cut to
+their smaller first step.
+
+**21.1 Decisions shared by all eight, with reasons**
+
+1. **Nothing new on the main site.** Every route below exists only on a relay started with `--bench` (the test place's);
+   the page refuses bench mode on `stories.lbi-netmed.com` as before (`BENCH_DENY`), so it never sets the overlay's
+   cookie there (22) and never takes a replay snapshot there (24); a snapshot is sent only to a relay whose ping says
+   `bench: true`, and a relay without `--bench` drops the field. Why: the main site is the public one (section 1.2).
+2. **No `FORMAT` change, nothing in `state()` or `collab.state()`.** A/B switches, the replay snapshot, the test list's
+   marks, the overlay's cookie and the phone's wake lock are this device's own, as bench mode is (1.5). The snapshot
+   *reads* `collab.state()` (outcomes, as a room would see them) and the bench applies it through the story's own
+   `collab.apply()` on a page that is in no room; it adds no key and changes no shape.
+3. **Reuse, do not copy.** Stretches are perfrun's segments (6.1); the snapshot's head goes through the fixed view's
+   offset space (15, `benchShift`, placed once); a snapshot and a failed test line travel inside a note (the notebook's
+   own sending and outbox); the adb helper's DevTools connection (`Cdp`) carries the traces and the phone's pictures;
+   its job loop carries the recording and the phone; a recording's still goes up as a devshot. No second measuring,
+   picture or upload path, and no new store on the relay but the overlay's memory.
+4. **Package files only, never the shell, in an overlay** (22.1). The shell's id, `MODS_FP`, `version.json`'s `n` and
+   `sw.js`'s `VERSION` are written together by `tools/release.mjs`; an overlay that changed `index.html` or a module would
+   break the rule that the page and its story files come from one version, and would leave a headset on a shell no
+   branch holds once the overlay ends. A shell change still goes by a push to `dev` (a minute or two).
+5. **Experiments are designed as experiments.** What a Quest captures as video (29), whether Quest Browser traces over
+   DevTools (27) and what a phone measures (26) are unknown: each says what it tries, what it reports and what the owner's
+   first run decides. Nothing of them is a promise, and each is built as the smallest thing that answers its question
+   first: the helper's step and its `out`, run on the Quest once (30.2); a relay route, a store or a tool command only
+   afterwards, for what worked (none is designed here). The same for replay (24: a snapshot, not 30 s of movement) and
+   the test list (28: a fail is a note; passes stay on the device).
+6. **A person's data stays on the test relay or the owner's computer.** A replay snapshot (one head pose and the story's
+   state) lives inside its note on a relay with `--bench`, deleted with the note; a screen recording (the room through
+   passthrough) and a raw trace never leave the owner's computer (only a still and a small table do); none of them goes
+   into the repository or a log line.
+7. **Builders never meet in a file.** Each file below has one owner (21.3); where two features need one file the file's
+   owner builds both. Builders report what they learnt; only the integrator writes it into this file (section 31).
+
+**21.2 Every new name** (exact; a builder changes none of them without the main conversation)
+
+| Kind | Name | Section |
+| --- | --- | --- |
+| relay switch | `--bench-overlay` (needs `--bench`; the password always, on a loopback address too) | 22.2 |
+| `/api/ping` fields | `benchOverlay: true\|false` (with `bench: true`), `overlay: { gen, until, keys: { <key>: { fp, base } } } \| null` (never the token) | 22.2 |
+| `next` answer field | `ov: { tok, gen, until, keys: { <key>: { fp, base } } } \| null` on every `GET /api/bench/next` answer to a page (not to a helper) | 22.2, 22.3 |
+| routes | `GET /api/overlay`, `POST /api/overlay/blob?name=<path>`, `POST /api/overlay/<key>`, `POST /api/overlay/<key>/clear`, `POST /api/overlay/clear` | 22.2 |
+| query | `GET /api/bench/next?role=adb&kind=quest\|phone` | 26.3 |
+| job field | `kind`: `quest` (default) or `phone`, for `to: 'adb'` jobs | 26.3 |
+| page steps | `ab` (`name`, `a`, `b`, `sec`, `rounds`, `order`, `settle`, `t`, `play`, `rays`), `budget` (`sec`, `settle`, `chapters`, `explore`), `replay` (`note`, `measure`) | 23, 25, 24 |
+| adb steps | `trace` (`sec`, `job`, `step`), `record` (`sec`, `how`) | 27, 29 |
+| adb field | the `/adb` body's `phone` (beside `vrapi`, `notes`) | 26.4 |
+| cookie | `benchOv=<tok>` (`tok` 32 hex characters, the overlay's secret; `Path=/`, no `Domain`, `SameSite=Strict`, `Secure` on https, `Max-Age=90`, set again on every `next` answer; cleared with `Max-Age=0`) | 22.3 |
+| page API | `HOST.bench.ab(name, dflt)`; probe and script `api.ab(name, value)`; `HOST.xr.benchShift(v)` gains an optional `v.q` (set once, not every frame); `HOST.notes.replay` `{ snap() }`; `HOST.notes.checks` `{ list(), mark(id, r), voice(id), open() }` | 23.2, 24, 28 |
+| `localStorage` | `devReplay` (`'off'`: no snapshot with notes; absent: on in developer mode), `devChecks` (`{ version, marks: { <line id>: { r, at, note } } }`) | 24.2, 28.2 |
+| note fields | `snap` (24.2, parsed and kept only by a relay with `--bench`), `check: { version, id }` (28.3); both in `summary()` | 24.3, 28.3 |
+| page ids | the dev card's button `#devChecks`, the page dialog `#checksCard`; the menu's page `PNL.page === 'checks'`, its Debug-tab button *Test list* | 28.4 |
+| files | `relay/overlay.mjs`; `tools/bench/budgets/<device>.json` (the baseline, e.g. `quest-3.json`); `tools/notes/test.mjs`; `tools/bench/test-tool.mjs` | 22, 25, 28 |
+| tool commands | `overlay put\|status\|clear`, `ab`, `ab --read`, `budget`, `budget --read [--against] [--write]`, `budget --stale`, `replay`, `replay --read`, `checks`; options `--trace` (on `send`, `run`), `--phone` | 22.4 to 28 |
+| helper options | `--phone`, `--browser <package>`, `--keep-traces <dir>` | 26, 27 |
+| shim modes | `SHIM_DEVICES=phone` and `both`; `SHIM_RECORD` | 26.6, 29 |
+
+**21.3 The builders, by file**
+
+| Builder | Owns (no one else edits these) | Builds |
+| --- | --- | --- |
+| **R**, relay and the cloud's tool | `relay/server.mjs`, `relay/bench.mjs`, `relay/notes.mjs`, `relay/overlay.mjs` (new), `relay/test.mjs`, `relay/README.md`, `relay/docs/operations.md`, `tools/bench/bench.mjs` (and any `tools/bench/cmd/*.mjs` it splits off), `tools/bench/test-tool.mjs` (new), `tools/bench/budgets/` | 22 whole but the page's part; every route, field and limit of 23 to 29; every tool command |
+| **P**, the page's bench | `bench.js`, `index.html`, `perfrun.js`, `packages/hello/` (its `src/` and built files), `packages/index.json` (the scan's output only: P runs `node packages/hello/src/build.mjs`, then `node tools/packages/scan.mjs`, before its rounds), `bench/plans/`, `bench/probes/`, `tools/bench/test.mjs`, `tools/smoke.mjs`'s `bench` block if it needs it | 22.3, 23.2, the replay step (24.4), 25.2, the phone's wake lock (26.5) |
+| **N**, the notebook and the menu | `notes.js`, `shared.js`, `notes/index.html`, `tools/notes/test.mjs` (new) | the replay snapshot (24.2), the test list (28.2, 28.4) |
+| **A**, the adb helper | `tools/bench/adb/` (`adb.mjs`, `test.mjs`, `shim/`, `README.md`) | 26, 27, 29 helper side |
+
+**Order.** R's first milestone is committed on R's branch before the rest: every route, `PAGE_CMDS`, `ADB_CMDS`,
+`JOB_FIELDS`, `parseAdb`, the `next` answer's `ov`, the notes' fields, with `relay/test.mjs --bench`, **and every tool
+command the other rounds call**: `send` and `run` with `--trace` and `--phone`, `show` of `trace`, `phone` and `record`
+outs, `overlay put|status|clear`, `ab`, `budget`, `replay` with their `--read` forms. N, P and A each merge R's branch
+into their own (`git merge`, no rebase) before their end-to-end rounds. Inside R and P, A/B and budgets come before the
+overlay (the overlay saves least: a push to `dev` is a minute or two, and 23 already tests both arms in one deploy).
+Merged to the integration branch in the order **R, A, N, P** (P's rounds in `tools/bench/test.mjs` need the other three).
+No builder edits a file of another's; the seams across owners are fixed here:
+
+- `index.html`'s developer card gains `#devChecks` (P's file) calling `HOST.notes && HOST.notes.checks &&
+  HOST.notes.checks.open()` (N's API, 28.2): P adds that button exactly so; it works once N is merged.
+- P's `replay` step reads the note's `snap` (24.2 is the contract), fetched through the notes' existing `GET
+  /api/notes/<id>`.
+- The snapshot reads the head from three.js's XR camera in `notes.js` (as `grabXR` already calls
+  `r.xr.getCamera(HOST.cur.peek('GL.camera'))`): no seam in `index.html`, no extra pose query.
+- P's replay round (30.1) takes its snapshot through N's API with no job running (it moves the pretend seat,
+  `window.__xrSeat`, then starts and stops a note), since `snap()` refuses while a bench job runs.
+- `tools/smoke.mjs`'s Debug-tab assertions (the frame rate and developer mode blocks: its height, at most 1500 px) are
+  nobody's: N keeps the tab's height (the *Test list* button shares *What is new*'s row) and the integrator fixes an
+  assertion that still breaks.
+
+**21.4 The integrator only** (after the four merges, in this order): `sw.js` `VERSION` bumped once; no new app file, so
+`SHELL`, `APP_FILES`, `APP_DIRS` and `SHELL_FILES` are unchanged (`relay/overlay.mjs` is the relay's own, `tools/` is not
+served); `node tools/packages/scan.mjs` (hello's switch, 23.2), `node tools/release.mjs` (the shell's id and `MODS_FP`
+change with `bench.js` and `notes.js`), `whatsnew.json` written by hand; `docs/agents/shell.md` (*The headset bench*: one
+paragraph a feature, pointing here), `docs/agents/testing.md` (the new rounds of 30.1), `docs/agents/layout.md` (the new
+files), `node tools/docs/toc.mjs` after those, `AGENTS.md` (one line: the shorter loop, this section), `README.txt` (one
+line: the developer's test list), `tools/notes/SPEC.md` (two lines pointing at 24.3 and 28.3), and section 31 here from
+the builders' reports. On `dev` only the cheap checks (`node --check` on changed files, the builds' `--check`, the scan's
+and the release's `--check`); the suites of 30.1 before `main` moves, with `tools/collab.mjs --menus` and `--quick`
+since N touches `shared.js`.
+
+**21.5 Security, in this file's terms**
+
+- **The password is shared by every device of the owner's** (1.1). With it alone and `--bench-overlay` on, anyone can
+  serve a story's code to a page in bench mode (22): the same reach as a script step (14), so it is a switch of its own,
+  never on the main site's relay, behind the password even on a loopback address, cleared by every restart and after at
+  most 12 hours (1.1's second exception). The tool refuses to overlay through `https://main.lab.lbi-netmed.com` or
+  `https://stories.lbi-netmed.com` whatever the relay says.
+- **An overlay is uncommitted code served to a headset in the owner's home, so its bytes need the overlay's secret.**
+  Every overlaid answer (the index, a file, a left-out file's 404) needs the cookie `benchOv=<tok>`, a random 128-bit
+  token made at every commit or clear, compared in constant time; a request without it gets exactly what it got
+  before, 404s included. The token is handed only in `GET /api/bench/next`'s answers to a page (behind the password),
+  never in the ping, a log line or a link. The cookie lives 90 s, is set again on every answer (at most 20 s apart) and
+  cleared on `pagehide`, so a headset that sleeps or a tab that closes drops it within 90 s, and a lingering one is
+  useless once the overlay changes or ends (a new token). No `Domain`, so it never reaches another host. An address with
+  a fingerprint (`?v=`) is only ever answered with the bytes of that fingerprint (22.2). While a cookie holds, that
+  browser's service worker keeps the overlay's index and files as its offline copy (dropping the deploy's copy of those
+  files); the first index read after the overlay ends brings the deploy's back (`HOST.offline.again`): a bench headset
+  is a test device. The headset's bench line names the overlay while it holds (*overlay: cdk5 until 14:05*); the relay's
+  log names keys, fingerprints and times, never a file's bytes or the token.
+- **A replay snapshot holds one head pose and the story's state** (24): developer mode only, never on the main site's
+  host, never in a shared room or during a bench job, taken only at Record, sent only to a relay whose ping says
+  `bench: true` (another relay drops the field), deleted with its note, never committed and never in a log line; the
+  Debug tab says it is taken and switches it off (`devReplay`). No movement track is kept anywhere.
+- **A screen recording may show the room through passthrough** (29): only when a job asks, never on a phone; the helper
+  deletes the file it made on the headset after pulling it; the video stays on the owner's computer (its temporary
+  folder) and only a still goes to the relay, as a devshot (14 days, as every devshot). Never committed.
+- **A trace covers the whole browser, every tab** (27): the owner closes other tabs first; it is reduced on the owner's
+  computer, keeping only Chromium's own event names from a fixed list (any other name is counted as `other`), and no
+  `blink.user_timing` (a page's own mark names); only the small table goes to the relay; the raw file stays only with
+  `--keep-traces`.
+- **A phone is the owner's own** (26): its pictures are the bench page's only (DevTools' `Page.captureScreenshot`), never
+  `screencap` or Meta's capture service (which would show notifications and other apps); `record` is refused on it; a
+  separate browser for the bench (`--browser com.chrome.beta`) keeps the relay's password and bench mode out of the
+  owner's everyday Chrome.
+- **Test marks** (28) stay on the device; a fail goes as an ordinary note tagged `check: { version, id }`. Anything the
+  tool prints from a note has its control characters stripped.
+- **The repository's rules** (AGENTS.md): page and story files from one version (22.1, the `needs` check 22.2); every
+  listener the bench and the notebook add at run time (the wake lock's, the cookie's `pagehide`, the dialog's buttons)
+  added under `HOST.quietly`;
+  headset settings never in `state()` (none is touched; jobs still borrow them, 6.3); the owner's scene files never
+  uploaded into the repository (the overlay takes `packages/<key>/` files only, and only into the relay's memory); sound
+  is the shell's (no step makes a sound; a job is muted as ever, 3).
+
+**21.6 What the owner does on their own computer and on Coolify**
+
+1. Coolify, the test place (`dev`) only: add `--bench-overlay` to `RELAY_ARGS` beside `--bench`. Never on `main`'s relay.
+   Each deploy restarts the relay and so clears an overlay (intended: the push supersedes it).
+2. On the computer: `git pull`, then restart the helper (`node tools/bench/adb/adb.mjs --watch`).
+3. The phone (26.7): developer options and USB debugging on, plugged in, the computer allowed; Chrome Beta installed
+   for the bench and opened once (recommended: the relay's password and bench mode then stay out of the everyday
+   Chrome); then `node tools/bench/adb/adb.mjs check --phone --browser com.chrome.beta` and, in a second terminal beside
+   the Quest's, `node tools/bench/adb/adb.mjs --watch --phone --browser com.chrome.beta`. A screen lock with a PIN keeps
+   the phone's lock screen up (the helper cannot pass it); none or a swipe lets it wake the page. Keep it charging.
+4. Optional: `ffmpeg` and `ffprobe` on the `PATH` (the recording's still, its size and darkness, 29.2). A recording stays
+   in the computer's temporary folder (the helper prints where) until the owner deletes it.
+5. The Quest 3 run of 30.2, then the test list (28) on the headset once the release is deployed.
+
+## 22. Overlay: story files without a deploy
+
+**22.1 Decisions.** (1) **Packages only.** An overlay replaces files of story packages the deployed checkout already lists
+(`packages/<key>/`, the files its index entry names); never a shell file, `stories/studio.js`, `bench/` or a new package
+(21.1.4; a new story's scan checks far more than the relay should repeat). (2) **The index decides.** A page takes a
+package's files by the fingerprints in `packages/index.json`; so the overlay serves an overlaid index, and the page,
+the service worker, `HOST.live`, `HOST.swap` and the bench's `expect` (18) all follow it unchanged. (3) **Only with the
+secret.** Every overlaid answer needs the cookie `benchOv=<tok>`, the overlay's random token, handed only to a page in
+bench mode by `next` (22.3); everyone else (a colleague trying the test place, the owner's phone outside bench mode,
+anyone who guesses a cookie) gets exactly the checkout's answers. (4) **An address names its bytes.** A file asked with
+`?v=` is answered with overlaid bytes only when `v` is that blob's own fingerprint (main.js: the overlay's package
+fingerprint); any other `v`, the deploy's included, gets the checkout's file, so the service worker's kept copies
+(answered at once since v219) never hold one fingerprint's address with another's bytes. (5) **In memory.** The relay
+keeps an overlay in memory (blobs and overlays together at most 64 MB): a restart, i.e. every deploy, clears it, and
+nothing is written into the app's folders (still "no endpoint writes to them"). (6) **Not `--watch`.** The test place
+runs no `--watch`, and its stream goes to every page; the page re-reads the index when `next`'s answer says the overlay
+changed (22.3), and a job's `open` reads it anyway (18).
+
+**22.2 The relay** (`relay/overlay.mjs`, `makeOverlay({ root, log, fingerprint })` returning `{ api, lookup, ping,
+sweep }`; `server.mjs` gives it the route after `authOk`, one lookup in `serve()` before `path.join(REAL, ...)`, the ping
+fields and a call in the 5 s `benchSweep`).
+
+- **Start.** `--bench-overlay` without `--bench`: *--bench-overlay is a part of the headset bench: give --bench with it*;
+  without a password, on loopback too: *--bench-overlay needs the relay's password ...* (exit 1, as 14's switch). With no
+  password a request whose `Origin` is not the relay's own is refused 403, as the bench's. Without the switch every
+  `/api/overlay` path answers 404 `{ error: 'this relay has no overlay' }`.
+- **`POST /api/overlay/blob?name=<path inside the package>`**: the body is the file's bytes (any type, at most 16 MB).
+  Answers `{ fp, bytes }`, `fp` computed as `tools/packages/scan.mjs`'s `fileFp` (text by the name's extension, `TEXT`,
+  BOM stripped; else latin1; `relay/overlay.mjs` keeps its own copy of `TEXT`, since `tools/` is not in the relay's
+  image, and the relay test compares it with `scan.mjs`'s). A blob is **kept by its content**: under `<fp>` with the
+  name's text rule (`t` or `b`) beside it, never by name, so two keys' `main.js` never meet. Uncommitted blobs are
+  dropped after 15 minutes. `name`: segments of `[A-Za-z0-9._-]`, none starting with a dot, at most five, no `src` first.
+- **`POST /api/overlay/<key>`** `{ entry, ttl }`: `entry` is the package's entry exactly as the uploader's scan wrote it;
+  `ttl` seconds, 10 to 43200, default 7200. The relay checks, in order, and answers 409 `{ error }` naming the first
+  failure: the key is in the checkout's own `packages/index.json` (*not a package of this deploy*); every path of
+  `entry.files` is a blob's with that fingerprint (by the path's text rule) or the checkout entry's with the same
+  fingerprint (*<path>: neither uploaded nor the deployed file*); `entry.fp` is `fingerprint` of the lines `"<path>
+  <fp>"` joined by `\n` in `entry.files`' order (*the entry's fingerprint does not match its files*); `bytes` is the sum
+  of the files' sizes; every field but `fp`, `bytes` and `files` equals `story.json` as it would be served (blob or
+  checkout), parsed (*story.json and the entry differ*); `api` is the checkout entry's; `needs`, when given, is at most
+  `version.json`'s `shell.n` (*cdk5 needs shell 251, this deploy serves 249*: the page would refuse it). A checkout file
+  the entry leaves out is served 404 to a page with the token while the overlay holds. At commit the named blobs' bytes
+  are **copied into the overlay's own map** under `<key>/<path>` (served only from there; a later upload changes
+  nothing committed). 413 when blobs and overlays together would pass 64 MB (one cap, checked at every upload and
+  commit). Answers `{ key, fp, base, until, files, bytes }` (`base` the checkout's fingerprint). A second post for a key
+  replaces the first. Every commit and clear makes a new token (`crypto.randomBytes(16)`, hex) and a new `gen`.
+- **`POST /api/overlay/<key>/clear`**, **`POST /api/overlay/clear`**: `{ ok, cleared: [keys] }`. The sweep drops a key
+  past its `until` (a new token), and uncommitted blobs after 15 minutes.
+- **`GET /api/overlay`**: `{ on, gen, keys: { <key>: { fp, base, at, until, files, bytes, sent: [paths] } }, blobs,
+  bytes }` (never the token).
+- **Serving** (`lookup(segs, url, req)`, called with `serve()`'s segments after `appFile` passed; it returns `{ buf,
+  type, fp }`, a 404, or `null`, and `server.mjs` sends a buffer through the same HEAD, ETag and one-range code as a
+  file, refactored to take a buffer, so a narration MP3 in an overlay answers `Range` as now). Nothing is overlaid
+  unless the `Cookie` header's `benchOv` equals the current token (`crypto.timingSafeEqual` on equal lengths); then:
+  `packages/index.json` with at least one key overlaid: the checkout's index with those entries replaced,
+  `JSON.stringify(j, null, 2) + '\n'`; `packages/<key>/<path>` of an overlaid key: the overlay's bytes when `v` is absent
+  or equals their own fingerprint (main.js: the overlay's package fingerprint), the checkout's file for any other `v`;
+  404 for a left-out file; else `null` (the checkout, as now). Overlaid answers are `Cache-Control: no-store`, `Vary:
+  Cookie`, `X-Bench-Overlay: 1`, their type by extension, gzip for text. The dot, backslash, NUL and `appFile` checks run
+  first, unchanged.
+- **Ping** (for the tool and `status`): `benchOverlay: true|false` beside `benchScripts`; `overlay: { gen, until (the
+  earliest), keys: { <key>: { fp, base } } }` while one holds, else `null`. **`next`'s answer to a page** (not to a
+  helper, `role=adb`) carries `ov`: the same with `tok`, or `null`; with `benchOverlay` off, nothing.
+- **Log lines** (4.4's rule): `overlay <key> on <fp 8> (<n> files, <KB> KB) until <hh:mm>`, `overlay <key> cleared`,
+  `overlay <key> expired`, `overlay dropped <n> blobs`. Never a path's bytes, a name beyond the key, or the password.
+
+**22.3 The page** (`bench.js`, P): on every `next` answer while bench mode listens (not `held`) with `ov` set, it sets
+the cookie `benchOv=<ov.tok>` (21.2: `Max-Age=90`, renewed by each answer, at most 20 s apart); it clears it on
+`pagehide` (not on `visibilitychange`: a page may read as hidden during an immersive session), when bench mode goes
+off or is held, when an answer's `ov` is null, and on a `BENCH_DENY` host it never sets it and clears one found. When
+`ov.gen` differs from the last one read, or `ov` appears or goes, it calls `HOST.packages.read()` (so within 20 s of a
+`put`, `clear` or expiry, not the ping's 60 s cache): a package on show whose fingerprint changed
+is swapped by `HOST.live` at a quiet moment between jobs, and the next `open` swaps it (18) whatever. `sigNow` (18) takes
+for each key `ov`'s `base` instead of the index's fingerprint when the index's equals the overlay's, and its `pk` is
+the bench's own `HOST.fingerprint` of the sorted lines `"<key> <fp>"` (the shell's `HOST.live.sig().pk` would see the
+overlay): **an overlay or its end never posts the automatic plan**. The open's `out` gains `ov: true` when the
+fingerprint it loaded is the overlay's; the report gains `overlay` (`ov` without `tok`, fingerprints cut to 8); the
+bench line adds *overlay: <keys> until <hh:mm>*; `siteFresh`'s failure adds *(an overlay of <key> ended?)* when the last
+`ov` had one for that key. The token is never stored, logged or put in the report.
+
+**22.4 The tool** (`bench.mjs`, R):
+
+```
+node tools/bench/bench.mjs overlay put <key ...> [--build] [--ttl 2h|<s>] [--dry] [--root <dir>]
+node tools/bench/bench.mjs overlay status
+node tools/bench/bench.mjs overlay clear [<key ...>]
+```
+
+`put`: with `--build`, `node packages/<key>/src/build.mjs` for each built key, then `node tools/packages/scan.mjs`;
+without, `scan.mjs --check` and stop (exit 1) when the index is not current. It reads `GET /api/overlay` (exit 2 *This
+relay has no overlay: start it with --bench-overlay (the test place only)*), the relay's own `packages/index.json` (no
+cookie: the deploy's), and for each key sends the files whose fingerprint differs from the deploy's (blobs), then the
+entry; a key whose entry equals the deploy's is *already served* and skipped. **The shell must match**: it compares the
+checkout's `version.json` (`shell.id`, `shell.n`) with the relay's own and refuses (exit 1) when they differ: *the test
+place serves shell 249 (…), this checkout 250: push to dev first* (a shell change committed but not pushed is not in `git
+status`); an uncommitted changed file outside `packages/` (from `git status`) is named too: *index.html, bench.js changed
+here: shell files are not overlaid, push them*. Prints key,
+files sent, KB, the deploy's fingerprint, the overlay's, until. `status` adds which headsets run it (the report's
+`loaded[key]`). `send`, `run` and `whole` print one line *Overlay: cdk5 (until 14:05)* when one holds; their `expect`
+(18) is the checkout's, which after `put` is the overlay's, so a job never measures the deploy's files by mistake, and
+one sent after the overlay ended fails its open as *not deployed yet?*. `--dry` prints what would be sent.
+
+**22.5 Untested on a headset**: the cookie in Quest Browser and its service worker's fetches, the swap of the story on
+show between jobs, and the minute from `put` to the headset's open.
+
+## 23. A/B in one job
+
+**23.1 Decisions.** (1) A change ships **behind a switch read from the bench**: `HOST.bench.ab(name, dflt)`, so a
+story needs nothing of the shell and works on an older one (`HOST.bench && HOST.bench.ab ? HOST.bench.ab('crowds.grid',
+0) : 0`). Outside a job that set it (and so outside bench mode, which needs developer mode) it is always `dflt`: the
+shipped behaviour. The switch is the device's, in memory only (a reload forgets it), never in `state()` or
+`collab.state()`, never stored. (2) **Alternate inside one job**, so the headset's temperature, the room and the session
+are the same for both. **The default order is ABBA repeated** (`rounds` 2: ABBAABBA): it cancels a drift that grows
+evenly with time exactly, while ABAB leaves half a stretch's drift on B; `order: 'abab'` gives the owner's ABAB. (3)
+**The same seconds for both**: a step with `t` seeks there before every stretch, so A and B see the same scene.
+
+**23.2 The page** (P). `HOST.bench.ab(name, dflt)`: the job's value for `name` while bench mode is on and a job or its
+`ab` step set it, else `dflt`; a Map lookup, cheap every frame. Names `^[a-z][a-z0-9-]{0,31}\.[a-z0-9-]{1,32}$` (the
+story's key, a dot, the switch); values a number, a boolean or a string of at most 80 characters. Every switch is cleared
+as the job ends (done, failed, cancelled, switched off). The probe and script `api` gains `ab(name, value)` (set for the
+rest of the step's job). **The step** `{ cmd: 'ab', name, a, b, sec (2 to 120, default 10), rounds (1 to 8, default 2),
+order ('abba' default, 'abab'), settle (0 to 30 s, default 2), t (story seconds, optional), play (bool, default false),
+rays (a preset of 7, optional) }`: for each stretch of the order, set the switch, seek `t` (with `play`) when given,
+wait `settle`, then on until the story's builds are done (`HOST.cur.peek('GL.jobPend || (typeof PRIME !== "undefined" &&
+PRIME.q.length > 0)')` falsy, a fixed expression; at most 30 s more, else the stretch says `settled: false`), place the
+fixed view again (15), then measure `sec` (or a measured `rays` sweep of `sec` when `rays`). **A switch must be read
+every frame or at a set's rebuild**: one read only while the story loads never takes effect, as the step never reopens
+the story (compare such a change with two jobs). A story's README says which kind its switch is.
+Its `out`: `{ name, a, b, order: 'ABBAABBA', sec, settle, segs: [{ arm: 'a'|'b', k, w0, w1, n, mean, p50, p95, max,
+miss, js, calls, tri, view }], arms: { a: { n, mean, p95, miss, missPerSec, js, calls, tri }, b: {...} } }` (`w0`, `w1`
+the headset's `Date.now()` at each stretch's ends, for the helper's GPU rows). `packages/hello` gains the example switch
+`hello.many` (0 to 200 more cubes, default 0), documented in its README as *Switches for the bench*, the test's subject.
+A story that ships a switch says so in its README beside the switch's default.
+
+**23.3 The tool** (R): `node tools/bench/bench.mjs ab <story> <name> <a> <b> [--sec 10] [--rounds 2] [--order abba|abab]
+[--settle 2] [--t s [--play]] [--explore [--tab n]] [--rays sweep] [--view ...] [--hs id] [--no-wait] [--dry]` posts one
+job (`open`, `explore` when asked, `wait` 8 in explore, the `ab` step; fair settings, `expect`, `adb: true`; `limit` the
+stretches' time plus 300 s) and prints the table; `ab --read <id|file>` prints it again. One table: a row for A, one for
+B, one for *B - A* (missed a second, the headset's GPU busy from `gpuOf` over each stretch's `w0`..`w1` with the
+stretch's first and last VrApi row dropped, their clock being up to a second off (9.5), script ms, mean ms, p95,
+longest, calls an eye, triangles k), then a row a stretch; under it the verdict, **in this order**: missed frames a
+second, then GPU busy, then script ms, each compared with the arms' spread (stretch to stretch): *B misses 3.1 fewer
+frames a second*, *B's GPU is 12 % less busy, more than either arm's spread (2 %, 3 %)*, *within the spread: no difference
+shown*. On a vsynced headset the mean frame time sits at the refresh period while neither arm misses, so mean ms
+enters the verdict only when either arm misses. A value a switch takes is parsed as JSON where it parses.
+
+**23.4 Untested on a headset**: whether the build wait catches a switch that rebuilds (the crowds' grid), and the GPU
+column (the helper's rows come after the job).
+
+## 24. Replay: the owner's report as the reproduction
+
+**24.1 Decisions.** (1) **A snapshot first** (the critics, 30 November 2026: for "it was slow or wrong here" the view and
+the story's state are most of a report's value; 30 s of poses and presses matter only for a press or hover bug, and
+replaying them every frame lags three.js's own pose read by a frame, needs a two-hand rays seam and keeps a person's
+movements). In developer mode a note recorded in a headset session carries a snapshot taken as Record is pressed: the
+story, its fingerprint, mode, chapter, story time, tab, `collab.state()` and the head's pose relative to the story's
+frame (`GL.rig`). The bench reproduces it: opens the story, seeks or enters explore, applies the state, places the fixed
+view and moves the head once to where it was. Recorded movement and presses come later, as a design of their own, only
+if a press or hover report needs them. (2) **Relative to the story's frame**, so the bench's own placement does not
+matter. (3) **A regression check is a replay of a kept note** (`bench.mjs replay <note>`, again after a fix), not a
+committed file.
+
+**24.2 The snapshot** (N, `notes.js`, `HOST.notes.replay.snap()`). Read once, when called: no frame hook, no buffer.
+It returns null unless developer mode is on, a session runs, no shared room is joined, the host is not `BENCH_DENY`'s,
+no bench job runs (`HOST.bench.hold()`), `devReplay` is not `'off'` and the relay's last ping said `bench: true`.
+
+```json
+{ "v": 1, "at": 1796100000000, "release": "networks-v250", "shell": "688eb71964f0fabd",
+  "story": "cdk5", "fp": "1a2b3c4d5e6f7a8b", "xr": "ar",
+  "mode": "explore", "chapter": 3, "t": 212.4, "playing": false, "tab": "net",
+  "head": [0.0123, 1.6021, -0.0441, 0.0101, 0.2232, -0.0040, 0.9747], "rigS": 1,
+  "state": { }, "big": false, "settings": { } }
+```
+
+`head`: the head's position and quaternion in the story's frame, `inverse(rig) * cam`, where `cam` is three.js's XR
+camera's `matrixWorld` as three.js last updated it (read as `grabXR` reads it, `r.xr.getCamera(HOST.cur.peek(
+'GL.camera'))`: reading is allowed, only recomposing the eye cameras is the shell's) and `rig` is
+`HOST.cur.peek('Array.from(GL.rig.matrixWorld.elements)')` (a fixed expression); four decimals; `rigS` the rig's scale.
+`state` is `HOST.cur.collab.state()` (over 16 KB it is left out and `big: true` said); `settings` perfrun's
+`info().settings`. No name, room code or address. A note's `start()` in a session calls `snap()` and puts the result in
+the note's body as `snap`; the note goes by the notebook's own sending and outbox, and turning `devReplay` off drops
+`snap` from notes still waiting there. The Debug tab's Notes page says *With the story's state and where you stood (test
+relay only)* and has the row *Snapshot with notes: on/off* (`devReplay`).
+
+**24.3 The relay** (R, `relay/notes.mjs`). `parseNote` takes `snap` only on a relay with `--bench` (another drops it
+without a word) and checks it: at most 24 KB as JSON; `story` `^[a-z][a-z0-9-]{0,31}$`; `fp` 16 hex digits; `head` 7
+finite numbers; `t`, `chapter`, `rigS` finite; `mode`, `tab`, `xr` strings of at most 32 characters; `state` an object.
+A snapshot that fails is dropped, the note kept, and the answer says `warn: 'snap: <why>'`. `parseNote` ignores a
+`replay` field. `summary(n)` gains `snap: { story, mode }` and `check` (28.3), so the notes list shows both. The snapshot
+lives and dies with its note: no new route, file, store method or sweep. The log line is the note's, nothing of the
+snapshot.
+
+**24.4 The player** (P, the step `{ cmd: 'replay', note, measure (bool, default true) }`; needs a session). It reads the
+note (`GET /api/notes/<id>`, the password) and refuses a snapshot whose `story` is no package or story key of this page,
+or whose `head` is not 7 finite numbers (*the note has no usable snapshot*). It opens `story` as `open` does (its
+`expect` is the snapshot's `fp`: a different fingerprint is said, `fpSame: false`, and the replay still runs), seeks `t`
+(playing as `playing`) or enters explore and its tab, applies `state` with `HOST.cur.collab.apply` (the page is in no
+room: nothing is published), places the fixed view, then moves the head once: the target `rigNow * head` in the fixed
+view's space goes to `HOST.xr.benchShift({ x, y, z, q })` (P extends 15's `benchShift` with an optional `q`, the head's
+turn in that space, made in the same one placement: nothing per frame). Then it waits 1 s, measures 5 s when `measure`,
+and takes a `pic`. Its `out`: `{ note, story, fp, fpSame, mode, chapter, t, err: { mm, deg } (between the target and
+the head three.js reports after the placement), same (the story's `collab.state()` after apply equals the snapshot's),
+diff (the top-level keys that differ), seg, pic }`. **What it does not reproduce**: the movement before Record, the hands,
+passthrough and occlusion's depth, sound, and anything random in a story.
+
+**24.5 The tool** (R): `node tools/bench/bench.mjs replay <note id> [--no-measure] [--hs id] [--no-wait]` posts the job
+(fair settings, `adb: true`) and prints the story, the fingerprint (*same as recorded* or not), *same state* or the keys
+that differ, the gap in mm and degrees, the measure row and the picture; exit 1 when the state differs. `replay --read
+<id>` prints it again. **Untested on a headset**: `benchShift` with a turn on Quest Browser.
+
+## 25. Budgets: counts per chapter, measured on the headset
+
+**25.1 Decisions.** (1) **What the page can count exactly**: draw calls, triangles, points and line segments (three.js
+r128's `renderer.info.render`, summed over the frame by `HOST.perf`), programs compiled (`renderer.info.programs`),
+textures and geometries held (`renderer.info.memory`), and bytes uploaded to the GPU (counted by wrapping the context's
+upload calls during the step). r128 culls once against both eyes' joined frustum and draws the list once an eye, so a
+frame's count divided by the session's views is the count an eye; a frame's count also holds its offscreen passes
+(PRIME's 1x1 draws, a story's own render targets), which are drawn once, not once an eye: they are included, divided
+like the rest, and a baseline compares like with like. Not counted: GPU time, fill and overdraw (the helper's VrApi rows
+and the trace say those). (2) **On the headset, per device.** These counts are the same from run to run on one device
+with the same view and settings, but not between devices: a set that picks detail from the eye's pixels and field of
+view draws differently (the crowds: 88 draws an eye on a 1280 x 800 page, 736 on the Quest 3, docs/agents/stories.md).
+So a baseline belongs to one device model and is taken with the fair settings and the fixed view; a run whose eye size,
+scale, views or view differ is *NOT COMPARABLE*. (3) **Draws per chapter, the rest per run.** Draw calls, triangles,
+points and lines depend only on what is on show, so they are per chapter (after the seek and a settle) and explore.
+Programs, textures and geometries persist in the renderer and an upload is paid once, so they depend on what was
+visited before: they are one total for a whole run of every chapter in order, never a chapter's number; a run with a
+chapter list reports none of them.
+
+**25.2 The step** (P): `{ cmd: 'budget', sec (1 to 10, default 3), settle (0 to 10, default 2), chapters ('all' default,
+or a list of indices), explore (bool, default true) }` after an `open`. Most of it exists: perfrun's segment already
+records `calls`, `tri`, `lines`, `pts` and `js`, and `extras()` `tex`, `geo` and `prog` (bench.js). For each chapter in
+order: `seek` (paused), wait `settle` and the build wait of 23.2, place the view again, a segment of `sec`; then explore
+(enter, wait 8 s, a segment). New are `views` and the division by it (added to every segment's and `measure`'s out, not
+only this step's), and the upload counter. The wrap, only while the step runs, puts own properties on
+`HOST.renderer.getContext()` for `texImage2D`, `texSubImage2D`, `compressedTexImage2D`, `texImage3D`, `bufferData`,
+`bufferSubData` (bytes: an `ArrayBufferView`'s `byteLength`, a number size as given, an image, canvas, video or bitmap
+source width x height x 4) and deletes them after. `out`:
+
+```json
+{ "story": "cdk5", "fp": "1a2b3c4d", "device": "quest-3", "views": 2, "eyeW": 2064, "eyeH": 2208, "scale": 1,
+  "view": "fixed", "sec": 3, "settle": 2,
+  "chapters": [ { "ch": 0, "n": 216, "calls": 61, "callsMax": 64, "tri": 412.3, "triMax": 415.0, "pts": 0, "lines": 51.5 } ],
+  "explore": { "ch": null, "n": 216, "calls": 54, "...": "the same fields" },
+  "run": { "upKB": 20480, "progs": 14, "tex": 31, "geo": 120 } }
+```
+
+`calls`, `tri` (thousands), `pts`, `lines` (thousands) are an eye's, means over the segment, `callsMax`, `triMax` the
+largest frame's; `run` (only when `chapters` is `'all'`): `upKB` from the step's start to its end, `progs` programs
+compiled meanwhile, `tex` and `geo` held at the end; `device` the report's model, lower case, non-letters as `-`. On a
+page `views` is 1.
+
+**25.3 The baseline and the tool** (R). `tools/bench/budgets/<device>.json` (not served):
+
+```json
+{ "v": 1, "device": "quest-3", "release": "networks-v250", "at": "2026-12-01", "jobs": ["20261201-101500-ab3x"],
+  "view": "fixed", "with": { "occl": "off", "auto": false, "hz": 120, "fps": false, "fov": "story" },
+  "eyeW": 2064, "eyeH": 2208, "scale": 1, "views": 2,
+  "stories": { "cdk5": { "fp": "1a2b3c4d5e6f7a8b", "chapters": [ { "ch": 0, "calls": 61, "callsMax": 64, "tri": 412.3,
+               "triMax": 415.0, "pts": 0, "lines": 51.5 } ], "explore": { }, "run": { "upKB": 20480, "progs": 14 } } } }
+```
+
+- `node tools/bench/bench.mjs budget <key ...|all> [--sec 3] [--no-wait] [--dry] [--hs id]`: one job a story (`open`,
+  `budget`; fair settings, fixed view, `expect`, `ttl` 6 h), waited for in turn, then `--read`'s table.
+- `budget --read <id|file ...> [--against tools/bench/budgets/quest-3.json] [--write <file>]`: a row a story and chapter
+  (now, the baseline, the change), and a row for the run; flags *OVER* when calls an eye grew more than 5 % and 4 draws,
+  triangles more than 10 %, the run's uploads more than 25 % and 256 KB, or its programs by more than 2; *NOT
+  COMPARABLE* when the device, eye size, scale, views or view differ (and for the run's row when either run had a
+  chapter list); exit 1 when anything is *OVER*. `--write` writes the baseline from the runs (the integrator commits it;
+  the first one after the owner's Quest run, 30.2).
+- `budget --stale [--against <file>]`: no relay, milliseconds: the stories whose checkout fingerprint differs from the
+  baseline's, or that it lacks: *changed since their counts were measured on the Quest*.
+
+**25.4 What a cheap check on `dev` can and cannot do.** Without a headset nothing measures what the Quest draws: a
+headless page's counts are not the Quest's (25.1), and the `dev` rule runs no headless suite anyway. What it can do:
+`budget --stale` names the stories changed since their last headset count (the list to measure next), and `node --check`.
+`tools/bench/test.mjs --only budget` (before `main`) checks the step's mechanics on a pretend session, never the numbers.
+
+## 26. A phone on the adb helper
+
+**26.1 Decisions.** (1) **One helper a device.** A second process, `adb.mjs --watch --phone`, beside the Quest's; each
+keeps today's single-device loop. (2) **The phone runs page jobs** (`need: 'page'`): Chrome on Android in bench mode at
+the same site, its own `benchId`; its frame times are a real phone's, not an emulation. AR on the phone (Chrome's WebXR
+with ARCore) is an experiment: `--xr ar` opens `benchxr=ar` and presses Enter AR as 9.3 does. (3) **No VrApi**: the
+phone's statistics are its temperature, thermal status and battery, every 5 s; where its time goes comes from a trace
+(27). (4) **It changes no stored setting** (9.6's rule): it wakes the screen, it never sets "stay awake". (5) **The
+phone is the owner's own**: its pictures are only the bench page's, taken over DevTools (`Page.captureScreenshot` on the
+page's target; 9.1's list gains it), never `screencap` or Meta's capture service, which would show notifications and
+other apps; `record` (29) is refused on it (*not on a phone*).
+
+**26.2 Finding it.** `--phone`: the one ready device that is not a Quest (`isQuest` false), or `--serial`; a Quest beside
+it is ignored, and without `--phone` the helper keeps taking the one Quest when a phone is also plugged in (as
+`findDevice` does today). `--browser <package>` (default `com.android.chrome` with `--phone`, `com.oculus.browser`
+without; the owner is advised to give a separate one, `com.chrome.beta`, 21.6); the DevTools socket
+`chrome_devtools_remote` (already ranked; Chrome Beta's is the same name); `open` is `am start -a
+android.intent.action.VIEW -d '<site>#dev=on&bench=on' <package>` or the reload of 9.2. The config file keeps a phone's
+wireless address under `phone` beside the headset's.
+
+**26.3 Jobs.** The helper asks `GET /api/bench/next?role=adb&hs=<its page's hs>&kind=phone` (the Quest's helper
+`kind=quest`; none means `quest`, an older helper). Each helper reads its own page's id over DevTools (the existing
+`HOST.bench.state()` read); `hsFromRelay` (taking the one headset the relay hears) is used only without `--phone`. The
+relay keeps helpers by `hs` and `kind` together, so two helpers still asking as `adb` are both listed. It hands a `to:
+'adb'` job with no `hs` only to a helper of the job's `kind` (`JOB_FIELDS` gains `kind`, `quest` default); `GET
+/api/bench` lists each helper with its `kind`; `bench.mjs status` prints it; `--phone` on `send ... --to adb` sets `kind:
+'phone'`. **With more than one bench page listed** in `GET /api/bench`, the tool refuses any job without `--hs` (page or
+adb; exit 1, naming both pages and their models), since `next` hands a page job with no `hs` to whichever page asks
+first; with two helpers listening it refuses an adb job without `--hs` or `--phone`. The automatic plan already carries
+its own `hs`.
+
+**26.4 Its statistics.** Every 5 s: `dumpsys battery` (level, temperature in tenths of a degree, plugged) and
+`dumpsys thermalservice` (*Thermal Status*, 0 to 6), on the phone's clock (9.5's skew). Attached to each ended job of its
+page as 9.5 does, as `phone` in the `/adb` body (`parseAdb` takes it; `vrapi` null): `{ "phone": { "from", "to", "n",
+"cols": ["t", "level", "tempC", "thermal"], "rows": [...], "all": { "tempC0", "tempC1", "thermalMax", "level0", "level1"
+} }, "notes": "..." }`; `show` prints it under the job.
+
+**26.5 Awake.** The helper: `dumpsys power` every 30 s; asleep, `input keyevent KEYCODE_WAKEUP` and `wm
+dismiss-keyguard` (passes only a lock without a PIN). The page (P): while bench mode is on in no session and visible, a
+screen wake lock (`navigator.wakeLock.request('screen')`, asked again on `visibilitychange`, listeners under
+`HOST.quietly`), released when bench mode goes off; the report says `wake: 'held' | 'refused: <message>' | 'none'`.
+
+**26.6 Its test** (A, `tools/bench/adb/test.mjs`): the shim's `SHIM_DEVICES=phone` (model `Pixel_8`, product `shiba`,
+`chrome_devtools_remote`, no VrApi lines, `dumpsys battery`, `thermalservice`, `power`; `screencap` answers an error,
+so a call to it fails the round) and `both` (a Quest and that phone): `--phone` finds the phone and ignores the Quest;
+without it the Quest is taken; `open` starts `com.android.chrome` (and `com.chrome.beta` with `--browser`); `kind=phone`
+asked with the page's own `hs`; the phone's rows attached as `phone`; a devshot taken through DevTools; `record` refused;
+the wake-up sent when the shim says asleep; a lone phone without `--phone` still refused as now.
+
+**26.7 Untested on a device** (the phone comes tomorrow): Chrome's DevTools socket over USB, the wake-up and keyguard,
+`dumpsys` fields on that model, Chrome's AR, and whether the page's wake lock holds.
+
+## 27. Traces: where the time goes
+
+**27.1 Decisions.** (1) **The helper traces, through the DevTools connection it has** (`Cdp`: `Tracing.start` with
+`transferMode: 'ReportEvents'`, `Tracing.dataCollected` events, `Tracing.end`, `Tracing.tracingComplete`), on the
+Quest's Quest Browser or the phone's Chrome. 9.1's list of what the helper does over DevTools gains `Tracing.*`; it still
+evaluates nothing new in the page. (2) **Reduced on the owner's computer** as the events stream (never all kept); only the
+table goes to the relay, as the step's `out`; a trace covers the whole browser, so the owner closes other tabs first
+(21.5). (3) **Timed to a page job's step**: the trace job names the page job and a step, and starts when that step
+begins, so a trace covers a measured stretch. A traced stretch pays tracing's own cost: its frame times are not
+compared with untraced ones. (4) **One category set first** (21.1.5): `frame` only, until the Quest's first run (30.2)
+says what Quest Browser accepts; a GPU set is added afterwards if that run shows it is worth it.
+
+**27.2 The step** (`to: 'adb'`): `{ cmd: 'trace', sec (1 to 30, default 10), job (a page job's id, optional), step
+(index, optional) }`. With `job` and `step` it polls that job's record every 500 ms until its progress reaches `step`,
+at most 60 s (*the job had not reached step n in 60 s*, or *the job ended before step n*), then traces `sec`. Meanwhile
+the helper takes no other adb job (its loop runs one at a time), which is why the wait is short and the tool posts the
+trace job late (27.3). Categories: `devtools.timeline,v8,disabled-by-default-devtools.timeline.frame,gpu,viz` (no
+`blink.user_timing`: a page's own mark names); A says in its report which the browser accepted. `out` (at most 64 KB):
+
+```json
+{ "sec": 10.0, "t0": 1796100000000, "t1": 1796100010000, "events": 182345, "lost": 0, "cats": ["devtools.timeline", "..."],
+  "threads": [ { "proc": "Renderer", "name": "CrRendererMain", "busyMs": 4123.4, "pct": 41.2,
+                 "top": [["FireAnimationFrame", 3900.1, 720], ["MajorGC", 110.3, 2], ["other", 12.0, 40]] } ],
+  "frame": { "raf": 720, "rafMs": 5.41, "rafP95": 8.1, "gcMs": 150.2, "gpuMainMs": 2100.4, "gpuPct": 21.0, "vizMs": 300.2 },
+  "notes": "Quest Browser: no GPU process thread named in the trace" }
+```
+
+`busyMs`: a thread's top-level complete events joined; `top` its eight largest names (ms, count), **only names from a
+fixed list of Chromium's own trace events** kept in `adb.mjs` (any other name is summed as `other`); process and thread
+names likewise from Chromium's own (`CrRendererMain`, `CrGpuMain`, `VizCompositorThread` ...), else `other`; `frame.raf`
+the animation frames, `rafMs` and `rafP95` their script; `gpuMainMs` the GPU process's main thread (the CPU's side of the
+GPU's work: not the GPU's own busy time, which only VrApi gives on the Quest and nothing on a phone). Addresses, strings
+and arguments are never kept. `--keep-traces <dir>` saves the raw trace on the owner's computer.
+
+**27.3 The tool**: `send trace --to adb [sec=10] [job=<id> step=<i>]`, and `--trace` on `send` and `run`: the page job
+is posted; the tool watches it and posts the trace job for its first `measure` (or measured `rays`, `ab`) step once the
+page job's progress has reached the step before it, so the helper's short wait (27.2) starts close to the stretch;
+`show` of either prints the table (*script 41 % of the main thread, rAF 5.4 ms a frame (p95 8.1), GC 150 ms, GPU process
+21 %*).
+
+**27.4 Its test** (A): the shim's DevTools stand-in is headless Chromium (9.7), which answers `Tracing.*` itself: a trace
+of 2 s of the stand-in page's frames reduces to a table with `CrRendererMain` and `raf` above 0, within 64 KB, and a
+`performance.mark` name made by the page never appears in it; started on a fake job's progress; *had not reached step n
+in 60 s* on one that never gets there; the raw trace kept only with `--keep-traces`. **The experiment on the Quest**
+(30.2): does Quest Browser accept `Tracing.start` during an immersive session; which processes and threads appear; how
+its GPU process time compares with VrApi's `gpuPct` for the same seconds; what tracing costs in frame time.
+
+## 28. The test list on the headset
+
+**28.1 Decisions.** (1) **The release's own lines.** `whatsnew.json`'s `test` lines (written by hand at every release)
+are the list; their shape stays plain sentences. A line's id is its index and the first six hex digits of its
+fingerprint (`2-a1b2c3`), so a reworded line is a new line. (2) **A fail is a note; marks stay on the device** (the
+critics, 30 November 2026: a release holds a handful of test lines, and the fail with what went wrong is most of the
+value). `devChecks` keeps the device's marks (one release; a new one starts empty); a *Fail* starts the notebook's own
+recording, a note tagged `check: { version, id }`, which reaches the relay as every note does. Passes and skips are not
+sent: a store of them on the relay is added later only if the owner misses it.
+
+**28.2 The page's part** (N, `notes.js`, `HOST.notes.checks`): `list()` → `{ version, lines: [{ id, text, r, note }] }`
+from `whatsnew.json?t=` and `devChecks`; `mark(id, r)` (`'pass'`, `'fail'`, `'skip'`, or `''` to clear) stores only;
+`voice(id)` starts the note's recording with `check: { version, id }` (the note's own stop sends it, as ever; its id
+goes into the mark); `open()` builds the page dialog `#checksCard` (HTML: the lines, three buttons each, *Close*),
+buttons' listeners under `HOST.quietly`, removed with the dialog. Developer mode only.
+
+**28.3 The relay and the tool** (R): `parseNote` takes `check: { version, id }` (`version` `^networks-v\d{1,5}$`, `id`
+`^\d{1,2}-[0-9a-f]{6}$`; anything else: the field dropped), and `summary(n)` carries it. No new route or store. The
+tool: `node tools/bench/bench.mjs checks [--version networks-vN] [--json]` (default the checkout's `whatsnew.json`
+version): a row a line (its number, text cut to 60 characters), then under each the notes tagged with it from the notes
+list (id, device, time, the transcript when `tools/notes/notes.mjs transcribe` made one), control characters stripped
+from everything printed.
+
+**28.4 The headset** (N, `shared.js`): the Debug tab gains *Test list* on *What is new*'s row (no height added: the
+smoke test's limit, 21.3); `PNL.page === 'checks'` draws four lines a page (each up to three lines of text, its mark),
+buttons *Pass*, *Fail*, *Skip* under each, *Previous*, *Next*, *Back*; *Fail* then asks *Say what went wrong?* with
+*Record* (the notebook's recording, its usual stop and send) and *No*. The page's dev card (P's `index.html`) gains
+`#devChecks` *Test list* (21.3). **Its test** (N, `tools/notes/test.mjs`, a relay with `--bench --notes` on a free port,
+a headless page at `#dev=on`): the dialog lists `whatsnew.json`'s lines, a mark is kept in `devChecks` and nothing is
+posted for a pass, a fail's voice note (the recording stubbed as the smoke test stubs it) carries `check` and the notes
+list shows it; the menu's page opens from the Debug tab, its buttons mark, and the Debug tab's height is unchanged.
+**Untested on a headset**: the page's reading and pressing in Quest Browser.
+
+## 29. Screen recording: an experiment
+
+**29.1 What is unknown.** Whether `adb shell screenrecord` records anything on a Quest 3 (Android's recorder sees the
+system's displays; an immersive page is drawn by the compositor, and passthrough may be withheld), whether Meta's capture
+service records video by adb as it takes screenshots (9.4), and whether either shows passthrough or the system's menus.
+So the helper tries each and reports; the owner's first run (30.2) decides whether `record` stays. **Built as the
+one-shot only** (21.1.5): the helper's step, its `out` and a still through the existing devshot route. No relay route,
+store or tool command for videos: the video stays on the owner's computer. If the experiment shows video is worth
+having in the cloud, its route is designed then.
+
+**29.2 The step** (`to: 'adb'`, the Quest's helper only: on the phone it fails *not on a phone*): `{ cmd: 'record', sec
+(1 to 30, default 8), how ('auto' default, 'screenrecord', 'metacam') }`. `screenrecord`: `adb shell screenrecord
+--time-limit <sec> /sdcard/Download/airportnetworks-bench.mp4`, then `adb exec-out cat` of that file. `metacam`: `am
+startservice -n com.oculus.metacam/.capture.CaptureService -a START_CAPTURE`, `sec` later `STOP_CAPTURE`, then the newest
+file of `/sdcard/Oculus/VideoShots` made after the start (both actions are guesses: an error is reported, not fatal).
+`auto` tries `metacam`, then `screenrecord`, and keeps the first that gives a file over 10 KB. **After a successful pull
+the helper deletes the file it made on the headset** (that one file, by its full name; a failed delete is said in
+`notes`), so no copy of the room stays in the headset's shared storage. The video is saved on the owner's computer as
+`<the system's temporary folder>/airportnetworks-bench/<job id>.mp4` (the helper prints the path; `out.file` holds only
+the file's name). With `ffmpeg` and `ffprobe` on the `PATH`: `w`, `h`, `sec` read by `ffprobe`, the middle frame taken
+as a JPEG and posted as the job's next devshot (the existing route), and its mean brightness reported; without them
+those are null and said. `out`: `{ tried: [{ how, ok, ms, bytes, err }], used, bytes, file, w, h, sec, still, luma,
+notes }` (`still` the devshot's `n` or null; `luma` 0 to 255). The tool needs nothing new: `send record --to adb
+[sec=8] [how=auto]`, and `show` prints `tried` and names the still (`devshot` fetches it).
+
+**29.3 Its test** (A): the shim answers `shell screenrecord ... <path>` by writing a small valid MP4 it carries
+(`SHIM_RECORD=ok`; `none` an error, `empty` a zero-length file), `exec-out cat <path>` and the delete; `metacam` answers
+an error, so `auto` falls back to `screenrecord`; the file saved in a scratch temporary folder (the test sets `TMPDIR`)
+and its size read back; the device file deleted after the pull and not after a failed one; the still made when `ffmpeg`
+is there (skipped, said, when not); `record` refused under `SHIM_DEVICES=phone`. **The experiment on the Quest** (30.2):
+in AR with a story on show, in VR, and with the system menu opened by hand: which `how` gave a file, its size, its
+picture (black, the page only, the compositor's view with passthrough, the menus), and its cost to the page's frame
+times (a measure step during it).
+
+## 30. Tests, and the plan for the Quest 3
+
+**30.1 The tests** (run in full before `main` moves; on `dev` the cheap checks only, 21.4)
+
+| Test | Owner | Checks |
+| --- | --- | --- |
+| `node relay/test.mjs --bench` (new steps after the script steps) | R | `--bench-overlay`'s two start refusals; 404 without it, 401 without the password, 403 another origin; a blob's `fp` equals `scan.mjs`'s for a text and a binary file of each extension class, and `overlay.mjs`'s `TEXT` equals `scan.mjs`'s; two keys uploading a `main.js` of the same name, interleaved, each served its own bytes, and an upload after a commit changing nothing committed; a commit refused for an unknown key, a wrong file fingerprint, a wrong package fingerprint, `story.json` differing, `needs` past the deploy's shell, 64 MB for blobs and overlays together; a good commit: the index without the cookie byte for byte the checkout's, with `benchOv=1` or a wrong token too, with the token (read from a page's `next` answer, never the ping) the overlaid entry; `main.js?v=<overlay fp>` overlaid with the token and the checkout's without it; a changed binary file asked with the token and the deploy's `?v=` the checkout's bytes; a ranged request of an overlaid binary file answered 206 with that range; a left-out file 404 with the token only; the token new after a commit, a clear and an expiry, the old one answering the checkout's; `ttl` 10 s expiring; clear one and all; a restart empty; the ping's fields without a token, `next`'s `ov` to a page and not to a helper; no path's bytes or token in the log. The new steps' fields (`ab`, `budget`, `replay`, `trace`, `record`, `kind`) accepted and refused; `kind` routing between two helpers, and two helpers asking as `adb` with different kinds both listed; `phone` kept by `/adb`. Notes: `snap` kept on a relay with `--bench` and dropped (the note kept) on one without, refused shapes dropped with `warn`, a `replay` field in a body ignored; `check` kept and refused; both in the list's summaries |
+| `node tools/bench/test-tool.mjs` (new, no browser, about 1 min) | R | `overlay put hello` from a scratch copy (`--root`: the copy holds `packages/hello`, `stories/list.js`, `tools/packages/SPEC.md`, the index, `version.json`; hello's `main.js` changed there, scanned) against a relay serving the checkout: only the changed file sent, `status`, `clear`, refused through a main-site address, refused when the copy's `version.json` shell differs, `--dry`; a job without `--hs` refused while two bench pages are listed; `ab --read` (the verdict's order: missed, GPU, script), `budget --read --against --write` (a run with a chapter list *NOT COMPARABLE* for the run's row), `budget --stale`, `replay --read`, `checks` (control characters stripped) and `show` of `trace`, `phone` and `record` on records the test writes |
+| `node tools/bench/test.mjs --only overlay\|ab\|budget\|replay\|wake` (new rounds; P writes them, run after merging R and N) | P | **overlay**: a relay with `--bench --bench-overlay`, the page in bench mode sets `benchOv` to `next`'s token, `overlay put hello` (a scratch copy, as above) then `send open story=hello`: the open's `ov` and fingerprint the overlay's, the story on show swapped, no automatic plan posted; `clear`: the cookie cleared within one answer and the next open swaps back; bench off clears the cookie. **ab**: hello's `hello.many` 0 against 200 on a pretend session, ABBAABBA, B's calls higher, the build wait seen, the switch back to 0 after the job and after a cancel. **budget**: airports on a pretend session, one row a chapter (the story's chapter count), `views` 2 and calls an eye half the frame's (in `measure`'s out too), the `run` row with `upKB` above 0, explore's row; a chapter list gives no `run`; on a page `views` 1. **replay**: the pretend seat moved (`window.__xrSeat`) and a note started and stopped through N's API with no job running, so it carries `snap`; then `replay <note>`: the same state, the head's gap under 1 mm and 0.5 degrees with a turned head, a picture; a note without `snap` refused. **wake**: `navigator.wakeLock` stubbed, the report's `wake` `held`, and `refused: <message>` when the stub rejects |
+| `node tools/notes/test.mjs` (new; N, after merging R) | N | the snapshot in a pretend session (FPS_FAKE and XR_SEAT read from `tools/smoke.mjs` as `tools/bench/test.mjs` reads them): its fields, `head` relative to the rig; null with developer mode off, in a room, on the main host stand-in, while a bench job runs, with `devReplay` off, with a ping lacking `bench`; a note in a session posts it inside the note; `devReplay` off drops it from a note still in the outbox; a relay without `--bench` keeps the note without it. The test list as 28.4 |
+| `node tools/bench/adb/test.mjs` (new rounds) | A | the phone (26.6), the trace (27.4), the recording (29.3); every earlier round unchanged |
+| the whole smoke test (its `bench` block among them), the whole `relay/test.mjs`, `tools/collab.mjs --menus` and `--quick` | integrator | the module loads; `index.html` changed (`benchShift`'s `q`, `#devChecks`); `shared.js` changed (the menu's Test list page and Debug-tab button), so the menus round and the quick round run, and the smoke test's Debug-tab height still holds. Nothing of `HOST.live`, `HOST.swap`, `HOST.load`, the release script or `--watch` changes, so `tools/live.mjs` is not needed; `sw.js` changes only its `VERSION`, so `tools/update.mjs` is not either; no `collab.state()` shape changes |
+
+**30.2 The plan on the real Quest 3** (the owner's headset in bench mode with the helper; after the release is deployed
+on `dev` and the test place restarted with `--bench-overlay`; the cloud runs these in order and reports each as tried):
+
+1. `bench.mjs status` (the helper's `kind` shown); `send report` (`overlay` absent, `wake` none in a session).
+2. A/B: `ab hello hello.many 0 200 --explore` (missed frames, GPU busy and calls differ the right way), then one real
+   switch where a story has one.
+3. Budgets: `budget all` (about 40 minutes), `budget --read <ids> --write tools/bench/budgets/quest-3.json`; the
+   integrator commits the baseline; `budget cdk5` again and `--against`: nothing *OVER* (the counts repeat).
+4. Overlay: change one line of `packages/hello/src` in the cloud, `overlay put hello --build`, `send open story=hello`:
+   the open's fingerprint is the overlay's and `ov` true, the time from `put` to the open's end noted; `overlay clear
+   hello`, `send open story=hello`: back to the deploy's. Check the headset's bench line named the overlay.
+5. Replay: the owner puts the headset on, opens cdk5's explore, turns to look at something particular, records a note
+   (*replay test*), sets the headset down; the cloud runs `replay <note>`: the same state, the gap in mm and degrees,
+   and the step's picture compared by eye with what the owner saw.
+6. Trace: `send measure sec=10 --trace` in explore of cdk5; the table, and its GPU process time against the job's VrApi
+   GPU busy; whether Quest Browser accepted tracing at all, and which categories.
+7. Recording: `send record --to adb sec=8` three times (AR with a story, VR, the system menu opened by hand); the owner
+   looks at the three files the helper printed, the cloud at the stills (`devshot`), and both say what each shows.
+8. Test list: the owner taps through the release's test lines on the headset, one *Fail* with a voice note;
+   `bench.mjs checks` shows the note under its line.
+9. The phone (when it is plugged in): `adb.mjs check --phone --browser com.chrome.beta`, `--watch --phone --browser
+   com.chrome.beta`; `status` lists it beside the Quest; `send report --hs <phone>` and `send measure sec=10 --hs
+   <phone> --need page` after `send open story=airports --hs <phone> --need page`; the `phone` rows attached; a devshot
+   (the page only); `send trace --to adb --phone`; `budget airports --hs <phone>` (its own baseline, `pixel-...json`,
+   written only when the owner wants it).
+
+## 31. What the builders learnt (the integrator writes this from their reports)
+
+Nothing yet.
