@@ -87,7 +87,9 @@ Status*, 0 to 6, every 5 s, on the phone's clock) attached to each ended job of 
 
 `--phone` takes the one ready device that is not a Quest (or `--serial`); a Quest beside it is ignored, and without
 `--phone` the helper takes the Quest as before (a lone phone is still refused). `--browser` defaults to
-`com.android.chrome` with `--phone` and `com.oculus.browser` without. The page opens at `<site>#dev=on&bench=on` (with
+`com.android.chrome` with `--phone` and `com.oculus.browser` without; the helper uses only that browser's DevTools
+socket (Chrome and Chrome Beta share a socket name, so it asks the browser which package it is), never your everyday
+Chrome's. The page opens at `<site>#dev=on&bench=on` (with
 `benchxr=` only when `--xr` asks: AR on a phone is an experiment). The helper asks the relay for `kind=phone` jobs with
 its own page's id (never the relay's guess), so `bench.mjs send ... --to adb --phone` reaches it and a Quest's job does
 not. Its pictures are the bench page's only (DevTools' `Page.captureScreenshot`), never `screencap` or a capture

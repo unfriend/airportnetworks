@@ -103,6 +103,7 @@ function parseArgs(argv) {
   O.userSerial = !!O.serial;
   // (SPEC 26.2: the phone's page opens with no benchxr unless --xr asks for one, an experiment; the Quest's with ar)
   if (!O.xr && !O.phone) O.xr = 'ar';
+  O.browserGiven = !!O.browser;   // (SPEC 26.2: a socket not tied to a --browser given is never used)
   O.browser = O.browser || (O.phone ? 'com.android.chrome' : 'com.oculus.browser');
   if (/\.(cmd|bat)$/i.test(O.adb)) throw new Fail('--adb: give adb itself (adb.exe) or a .mjs stand-in, not a .cmd or .bat file.');
 }
@@ -470,15 +471,32 @@ async function getJson(url, ms = 4000) {
   return r.json();
 }
 const sameSite = (u) => typeof u === 'string' && u.startsWith(O.site);
+// Whose is a DevTools socket (SPEC 26.2)? Chrome stable and Beta both name theirs chrome_devtools_remote, so the
+// browser's own word (/json/version's Android-Package) decides; without it a socket named for the package, or one ending
+// _<pid> of its process, is tied to it. 'yes', 'no' (another browser's) or '' (cannot tell)
+async function socketOf(s, port) {
+  let ver = null;
+  try { ver = await getJson('http://127.0.0.1:' + port + '/json/version', 3000); } catch {}
+  const pkg = ver && typeof ver['Android-Package'] === 'string' ? ver['Android-Package'] : '';
+  if (pkg) return pkg === O.browser ? 'yes' : 'no:' + pkg;
+  if (s.startsWith(O.browser)) return 'yes';
+  const m = s.match(/_(\d+)$/);
+  if (m) { const r = await adb(['shell', 'pidof', O.browser], { timeout: 5000 }); return r.ok && String(r.out).trim().split(/\s+/).includes(m[1]) ? 'yes' : 'no:another process'; }
+  return '';
+}
 // the page of the site, through each DevTools socket the browser offers
 async function findPage() {
   const r = await adb(['shell', 'cat', '/proc/net/unix']);
   const socks = parseSockets(r.out);
   if (!socks.length) return { why: BROWSER() + ' offers no DevTools socket: is it open on the ' + DEV() + '?' };
-  const seen = [];
+  const seen = [], skipped = [];
   for (const s of socks) {
     let port, list;
-    try { port = await forward(s); list = await getJson('http://127.0.0.1:' + port + '/json/list'); }
+    try { port = await forward(s); } catch (e) { fwdPorts.delete(s); continue; }
+    // (another browser's socket is never used: with --browser, one that cannot be tied to it neither)
+    const own = await socketOf(s, port);
+    if (own.startsWith('no') || (!own && O.browserGiven)) { skipped.push(s + (own ? ' (' + own.slice(3) + ')' : " (not tied to " + O.browser + ')')); continue; }
+    try { list = await getJson('http://127.0.0.1:' + port + '/json/list'); }
     catch (e) { fwdPorts.delete(s); continue; }
     const pages = (Array.isArray(list) ? list : []).filter((t) => t.type === 'page');
     seen.push(...pages.map((t) => t.url));
@@ -486,7 +504,8 @@ async function findPage() {
     const t = mine.find((x) => /bench=on/.test(x.url)) || mine[0];
     if (t) return { port, target: t, sock: s };
   }
-  return { why: seen.length ? 'no page of ' + O.site + ' is open (the browser shows ' + seen.length + ' other page' + (seen.length > 1 ? 's' : '') + ')' : 'the browser has no page open' };
+  const sk = skipped.length ? ' (DevTools sockets not ' + BROWSER() + "'s, left alone: " + skipped.join(', ') + ')' : '';
+  return { why: (seen.length ? 'no page of ' + O.site + ' is open (the browser shows ' + seen.length + ' other page' + (seen.length > 1 ? 's' : '') + ')' : skipped.length ? BROWSER() + ' has no page open that DevTools reaches' : 'the browser has no page open') + sk };
 }
 
 class Cdp {
@@ -848,6 +867,7 @@ export const TRACE_PROCS = new Set(['Browser', 'Renderer', 'GPU Process', 'Utili
 const THREAD_RE = /^(CrBrowserMain|CrRendererMain|CrGpuMain|VizCompositorThread|Compositor|CompositorTileWorker|CompositorGpuThread|ThreadPoolForegroundWorker|ThreadPoolBackgroundWorker|ThreadPoolServiceThread|ThreadPoolSingleThreadForegroundBlocking|Chrome_ChildIOThread|Chrome_IOThread|Chrome_InProcGpuThread|Chrome_InProcRendererThread|DedicatedWorker thread|ServiceWorker thread|Media|AudioOutputDevice|AudioThread|GpuMemoryThread|VideoFrameCompositor|HangWatcher|GpuWatchdog|DrmThread|BrowserWatchdog)(?:\d+|\/\d+)?$/;
 const keepThread = (n) => (typeof n === 'string' && THREAD_RE.test(n) ? n.replace(/(\d+|\/\d+)$/, '') : 'other');
 const GC_NAMES = new Set(['MajorGC', 'MinorGC']);
+const IV_CAP = 8192, IV_SLACK = 5e6;   // (intervals a thread keeps before joining them; µs kept open behind the latest start)
 
 // Reduces trace events as they stream (fed a batch at a time; never all kept): per thread its busy time (its complete
 // events joined, so the top-level ones), its eight largest names (ms inclusive, count) and the animation frames. Exported
@@ -855,12 +875,24 @@ const GC_NAMES = new Set(['MajorGC', 'MinorGC']);
 export function traceReducer() {
   const T = new Map(), procs = new Map(), cats = new Set();
   let events = 0;
-  const th = (pid, tid) => { const k = pid + ':' + tid; let t = T.get(k); if (!t) T.set(k, t = { pid, name: '', iv: [], names: new Map(), raf: [], gc: 0, stack: [] }); return t; };
+  const th = (pid, tid) => { const k = pid + ':' + tid; let t = T.get(k); if (!t) T.set(k, t = { pid, name: '', iv: [], cap: IV_CAP, busy: 0, edge: -Infinity, names: new Map(), raf: [], gc: 0, stack: [] }); return t; };
   const squash = (iv) => { iv.sort((a, b) => a[0] - b[0]); const o = []; for (const x of iv) { const l = o[o.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else o.push([x[0], x[1]]); } return o; };
+  // (memory and time stay bounded: the intervals are joined when they pass the cap, those ending IV_SLACK before the
+  // latest start are summed into busy and dropped, and the cap doubles past what is left, so a sort is paid rarely)
+  const fold = (t) => {
+    t.iv = squash(t.iv);
+    const edge = t.iv[t.iv.length - 1][0] - IV_SLACK;
+    let k = 0;
+    while (k < t.iv.length && t.iv[k][1] <= edge) { t.busy += t.iv[k][1] - t.iv[k][0]; k++; }
+    if (k) { t.iv = t.iv.slice(k); t.edge = Math.max(t.edge, edge); }
+    t.cap = Math.max(IV_CAP, 2 * t.iv.length);
+  };
   const done = (t, name, ts, dur) => {
     if (!(dur >= 0) || !(ts >= 0)) return;
-    t.iv.push([ts, ts + dur]);
-    if (t.iv.length > 8192) t.iv = squash(t.iv);
+    // (a late event reaching into the summed part counts only from its edge on)
+    const a = Math.max(ts, t.edge), b = ts + dur;
+    if (b > a) t.iv.push([a, b]);   // (an empty one adds no busy time)
+    if (t.iv.length > t.cap) fold(t);
     const nm = TRACE_NAMES.has(name) ? name : 'other';
     const e = t.names.get(nm) || [0, 0]; e[0] += dur; e[1]++; t.names.set(nm, e);
     if (name === 'FireAnimationFrame' && t.raf.length < 50000) t.raf.push(dur);
@@ -889,7 +921,7 @@ export function traceReducer() {
       const span = ms > 0 ? ms : 1;
       const rows = [];
       for (const t of T.values()) {
-        const busy = squash(t.iv).reduce((a, x) => a + (x[1] - x[0]), 0) / 1000;
+        const busy = (t.busy + squash(t.iv).reduce((a, x) => a + (x[1] - x[0]), 0)) / 1000;
         if (!(busy > 0)) continue;
         const top = [...t.names.entries()].sort((a, b) => b[1][0] - a[1][0]).slice(0, 8).map(([n, e]) => [n, r1(e[0] / 1000), e[1]]);
         rows.push({ t, row: { proc: procs.get(t.pid) || 'other', name: t.name || 'other', busyMs: r1(busy), pct: r1(busy * 100 / span), top } });
@@ -967,6 +999,10 @@ async function traceStep(st, job) {
     await cdp.send('Tracing.end', {}, 10000);
     if (await Promise.race([ended.then(() => false), sleep(30000).then(() => true)])) throw new Error('it did not finish the trace within 30 s');
   } catch (e) {
+    // (tracing may still be on, buffering every tab: asked to end once more; a connection that will not is dropped,
+    // which ends it, so the next trace starts on a fresh one)
+    const ok = await cdp.send('Tracing.end', {}, 3000).then(() => true, () => false);
+    if (!ok) { if (P && P.cdp === cdp) await dropPage(); else try { cdp.close(); } catch {} }
     throw new Error('the browser would not trace: ' + e.message);
   } finally {
     offData(); offDone();
@@ -1008,15 +1044,29 @@ async function pullVideo(dev, t, notes) {
   if (!d.ok || /No such file|denied|Read-only/i.test(String(d.out) + d.err)) notes.push('the file on the headset could not be deleted (' + dev + ': ' + firstLine(d) + ')');
   return g.out;
 }
+const CAPTURE = ['shell', 'am', 'startservice', '-n', 'com.oculus.metacam/.capture.CaptureService', '-a'];
+const capRefused = (r) => !r.ok || /Error|not found|Exception/i.test(String(r.out) + r.err);
+let capturing = false;   // a capture this helper started and has not stopped: quit() stops it too (SPEC 29.2)
+// STOP_CAPTURE, asked once more when refused: '' when it stopped, else the answer
+async function stopCapture(ms = 10000) {
+  let b = null;
+  for (let i = 0; i < 2; i++) {
+    if (i) await sleep(1000);
+    b = await adb(CAPTURE.concat('STOP_CAPTURE'), { timeout: ms });
+    if (!capRefused(b)) { capturing = false; return ''; }
+  }
+  return firstLine(b);
+}
 const RECORDERS = {
-  // Meta's capture service (both actions are guesses: an error is reported, not fatal)
+  // Meta's capture service (both actions are guesses: a refused start is reported, not fatal; a refused stop fails the step)
   async metacam(sec, t, notes) {
     const before = await newestVideo();
-    const a = await adb(['shell', 'am', 'startservice', '-n', 'com.oculus.metacam/.capture.CaptureService', '-a', 'START_CAPTURE'], { timeout: 10000 });
-    if (!a.ok || /Error|not found|Exception/i.test(String(a.out) + a.err)) { t.err = 'the capture service refused: ' + firstLine(a); return null; }
-    await sleep(sec * 1000);
-    const b = await adb(['shell', 'am', 'startservice', '-n', 'com.oculus.metacam/.capture.CaptureService', '-a', 'STOP_CAPTURE'], { timeout: 10000 });
-    if (!b.ok || /Error|Exception/i.test(String(b.out) + b.err)) notes.push('STOP_CAPTURE: ' + firstLine(b));
+    const a = await adb(CAPTURE.concat('START_CAPTURE'), { timeout: 10000 });
+    if (capRefused(a)) { t.err = 'the capture service refused: ' + firstLine(a); return null; }
+    capturing = true;
+    let no = '';
+    try { await sleep(sec * 1000); } finally { no = await stopCapture(); }
+    if (no) { t.err = 'STOP_CAPTURE was refused twice: ' + no; return null; }
     let f = '';
     for (let i = 0; i < 10 && !f; i++) { await sleep(500); const n = await newestVideo(); if (n && n !== before) f = n; }
     if (!f) { t.err = 'no new file in ' + VIDEOS; return null; }
@@ -1052,6 +1102,7 @@ async function recordStep(st, job) {
     if (t.ok) delete t.err; else if (!t.err) t.err = 'no file';
     tried.push(t);
     if (buf) { used = h; break; }
+    if (capturing) throw new Error('the capture service would not stop (' + t.err + '): the headset may still be recording; stop it from its own menu');
   }
   const out = { tried, used, bytes: buf ? buf.length : 0, file: null, w: null, h: null, sec: null, still: null, luma: null, notes: '' };
   if (!buf) { out.notes = notes.join('; '); return out; }
@@ -1595,7 +1646,9 @@ function quit(code) {
   quitting = true;
   stopping = (async () => {
     logcatStop();
-    try { await Promise.race([(async () => { await awakeStop(); await unforwardAll(); })(), sleep(10000)]); } catch {}
+    // (a capture the helper started never outlives it: STOP_CAPTURE first, asked twice)
+    const stopCap = async () => { if (!capturing) return; const no = await stopCapture(5000); if (no) warn('The capture service would not stop (' + no + '): the headset may still be recording; stop it from its menu.'); else say('Stopped the screen capture this helper started.'); };
+    try { await Promise.race([(async () => { await stopCap(); await awakeStop(); await unforwardAll(); })(), sleep(capturing ? 22000 : 10000)]); } catch {}
     if (P) P.cdp.close();
     process.exit(code);
   })();

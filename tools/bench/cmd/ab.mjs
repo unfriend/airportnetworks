@@ -45,7 +45,8 @@ export function abMd(r) {
   const arm = (L, k, x) => ({
     mps: mean(col(L, s => s.mps)), gpu: mean(col(L, s => s.gpu)), js: mean(col(L, s => s.js)), mean: mean(col(L, s => s.mean)), p95: mean(col(L, s => s.p95)),
     max: col(L, s => s.max).length ? Math.max(...col(L, s => s.max)) : null, calls: mean(col(L, s => s.calls)), tri: mean(col(L, s => s.tri)),
-    sp: { mps: spread(col(L, s => s.mps)), gpu: spread(col(L, s => s.gpu)), js: spread(col(L, s => s.js)), mean: spread(col(L, s => s.mean)) }, k, x,
+    sp: { mps: spread(col(L, s => s.mps)), gpu: spread(col(L, s => s.gpu)), js: spread(col(L, s => s.js)), mean: spread(col(L, s => s.mean)) },
+    n: { mps: col(L, s => s.mps).length, gpu: col(L, s => s.gpu).length, js: col(L, s => s.js).length, mean: col(L, s => s.mean).length }, k, x,
   });
   const a = arm(A, 'A', o.a), b = arm(B, 'B', o.b);
   const d = (f, x, y) => (x[f] !== null && y[f] !== null ? y[f] - x[f] : null);
@@ -60,6 +61,8 @@ export function abMd(r) {
   const say = (what, f, unit, fmt, less, more) => {
     const x = d(f, a, b);
     if (x === null) { V.push(`- ${what}: not measured${f === 'gpu' ? ' (no VrApi rows from the adb helper)' : ''}.`); return; }
+    // (a spread needs two stretches an arm: with fewer it reads 0 and any difference would pass it)
+    if (a.n[f] < 2 || b.n[f] < 2) { V.push(`- ${what}: not enough stretches measured (A ${a.n[f]}, B ${b.n[f]}; two an arm at least): no verdict.`); return; }
     const sa = a.sp[f], sb = b.sp[f], sp = `${fmt(sa)}${unit}, ${fmt(sb)}${unit}`;
     if (Math.abs(x) > Math.max(sa, sb)) V.push(`- ${what}: B ${x < 0 ? less(fmt(-x)) : more(fmt(x))}, more than either arm's spread (${sp}).`);
     else V.push(`- ${what}: within the spread (${sp}): no difference shown.`);

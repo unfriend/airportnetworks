@@ -1433,7 +1433,8 @@ node tools/bench/bench.mjs overlay clear [<key ...>]
 without, `scan.mjs --check` and stop (exit 1) when the index is not current. It reads `GET /api/overlay` (exit 2 *This
 relay has no overlay: start it with --bench-overlay (the test place only)*), the relay's own `packages/index.json` (no
 cookie: the deploy's), and for each key sends the files whose fingerprint differs from the deploy's (blobs), then the
-entry; a key whose entry equals the deploy's is *already served* and skipped. **The shell must match**: it compares the
+entry; a key whose entry equals the deploy's is *already served* and skipped, and an overlay still held for it is
+cleared (*its overlay cleared*; `--dry`: *would be cleared*), so bench pages get the deploy's files again. **The shell must match**: it compares the
 checkout's `version.json` (`shell.id`, `shell.n`) with the relay's own and refuses (exit 1) when they differ: *the test
 place serves shell 249 (…), this checkout 250: push to dev first* (a shell change committed but not pushed is not in `git
 status`); an uncommitted changed file outside `packages/` (from `git status`) is named too: *index.html, bench.js changed
@@ -1484,7 +1485,8 @@ stretch's first and last VrApi row dropped, their clock being up to a second off
 longest, calls an eye, triangles k), then a row a stretch; under it the verdict, **in this order**: missed frames a
 second, then GPU busy, then script ms, each compared with the arms' spread (stretch to stretch): *B misses 3.1 fewer
 frames a second*, *B's GPU is 12 % less busy, more than either arm's spread (2 %, 3 %)*, *within the spread: no difference
-shown*. On a vsynced headset the mean frame time sits at the refresh period while neither arm misses, so mean ms
+shown*; a figure measured in fewer than two stretches of either arm has no spread, so no verdict: *not enough stretches
+measured (A 1, B 2; two an arm at least): no verdict*. On a vsynced headset the mean frame time sits at the refresh period while neither arm misses, so mean ms
 enters the verdict only when either arm misses. A value a switch takes is parsed as JSON where it parses.
 
 **23.4 Untested on a headset**: whether the build wait catches a switch that rebuilds (the crowds' grid), and the GPU
@@ -1608,9 +1610,13 @@ page `views` is 1.
 - `budget --read <id|file ...> [--against tools/bench/budgets/quest-3.json] [--write <file>]`: a row a story and chapter
   (now, the baseline, the change), and a row for the run; flags *OVER* when calls an eye grew more than 5 % and 4 draws,
   triangles more than 10 %, the run's uploads more than 25 % and 256 KB, or its programs by more than 2; *NOT
-  COMPARABLE* when the device, eye size, scale, views or view differ (and for the run's row when either run had a
-  chapter list); exit 1 when anything is *OVER*. `--write` writes the baseline from the runs (the integrator commits it;
-  the first one after the owner's Quest run, 30.2).
+  COMPARABLE* when the device, eye size, scale, views, view or the job's settings (`with`, when both say) differ (and for
+  the run's row when either run had a chapter list); *NOT MEASURED* (the change `-`, never a drop) when a count is null
+  now and the baseline has it; a note when the run's release differs from the story's in the baseline; exit 1 when
+  anything is *OVER*. `--write` writes the baseline from the runs (the integrator commits it; the first one after the
+  owner's Quest run, 30.2), merged into the file's own when it has one of the same device, eye size, scale, views and
+  view: the stories written replace theirs, the others are kept, each story with its own `release` and `at`; a file of
+  another kind is refused (exit 1), never overwritten.
 - `budget --stale [--against <file>]`: no relay, milliseconds: the stories whose checkout fingerprint differs from the
   baseline's, or that it lacks: *changed since their counts were measured on the Quest*.
 
@@ -1635,7 +1641,10 @@ other apps; `record` (29) is refused on it (*not on a phone*).
 it is ignored, and without `--phone` the helper keeps taking the one Quest when a phone is also plugged in (as
 `findDevice` does today). `--browser <package>` (default `com.android.chrome` with `--phone`, `com.oculus.browser`
 without; the owner is advised to give a separate one, `com.chrome.beta`, 21.6); the DevTools socket
-`chrome_devtools_remote` (already ranked; Chrome Beta's is the same name); `open` is `am start -a
+`chrome_devtools_remote` (already ranked; Chrome Beta's is the same name), so a socket is used only when it is
+`--browser`'s package: its `/json/version` names that `Android-Package`, or, where it names none, the socket is named for
+the package or ends `_<pid>` of its process (`pidof`); another browser's socket is never used, and with `--browser` given
+one that cannot be tied to it is left alone too (both said in *no page* answers); `open` is `am start -a
 android.intent.action.VIEW -d '<site>#dev=on&bench=on' <package>` or the reload of 9.2. The config file keeps a phone's
 wireless address under `phone` beside the headset's.
 
@@ -1698,12 +1707,17 @@ trace job late (27.3). Categories: `devtools.timeline,v8,disabled-by-default-dev
   "notes": "Quest Browser: no GPU process thread named in the trace" }
 ```
 
-`busyMs`: a thread's top-level complete events joined; `top` its eight largest names (ms, count), **only names from a
+`busyMs`: a thread's top-level complete events joined (joined when a thread holds more than 8,192 and again at twice
+what is left, those ending 5 s before its latest start summed and dropped, so a long busy trace stays linear in time and
+bounded in memory; a late event reaching back past that edge counts only from it); `top` its eight largest names (ms, count), **only names from a
 fixed list of Chromium's own trace events** kept in `adb.mjs` (any other name is summed as `other`); process and thread
 names likewise from Chromium's own (`CrRendererMain`, `CrGpuMain`, `VizCompositorThread` ...), else `other`; `frame.raf`
 the animation frames, `rafMs` and `rafP95` their script; `gpuMainMs` the GPU process's main thread (the CPU's side of the
 GPU's work: not the GPU's own busy time, which only VrApi gives on the Quest and nothing on a phone). Addresses, strings
-and arguments are never kept. `--keep-traces <dir>` saves the raw trace on the owner's computer.
+and arguments are never kept. `--keep-traces <dir>` saves the raw trace on the owner's computer. A trace that fails
+(`Tracing.start` or `Tracing.end` refused or timed out, or no `tracingComplete` in 30 s) asks `Tracing.end` once more
+(3 s); when that fails too the DevTools connection is dropped, which ends the browser's tracing, and the next look at the
+page connects afresh.
 
 **27.3 The tool**: `send trace --to adb [sec=10] [job=<id> step=<i>]`, and `--trace` on `send` and `run`: the page job
 is posted; the tool watches it and posts the trace job for its first `measure` (or measured `rays`, `ab`) step once the
@@ -1765,7 +1779,10 @@ having in the cloud, its route is designed then.
 (1 to 30, default 8), how ('auto' default, 'screenrecord', 'metacam') }`. `screenrecord`: `adb shell screenrecord
 --time-limit <sec> /sdcard/Download/airportnetworks-bench.mp4`, then `adb exec-out cat` of that file. `metacam`: `am
 startservice -n com.oculus.metacam/.capture.CaptureService -a START_CAPTURE`, `sec` later `STOP_CAPTURE`, then the newest
-file of `/sdcard/Oculus/VideoShots` made after the start (both actions are guesses: an error is reported, not fatal).
+file of `/sdcard/Oculus/VideoShots` made after the start (both actions are guesses: a refused start is reported, not
+fatal). **A capture the helper started is always stopped**: a refused `STOP_CAPTURE` is asked once more a second later,
+and when refused again the step fails (*the capture service would not stop ...: the headset may still be recording*)
+and nothing else is tried; the helper's stop (Ctrl+C, SIGTERM) sends `STOP_CAPTURE` (twice at most) before it ends.
 `auto` tries `metacam`, then `screenrecord`, and keeps the first that gives a file over 10 KB. **After a successful pull
 the helper deletes the file it made on the headset** (that one file, by its full name; a failed delete is said in
 `notes`), so no copy of the room stays in the headset's shared storage. The video is saved on the owner's computer as
@@ -1780,7 +1797,8 @@ notes }` (`still` the devshot's `n` or null; `luma` 0 to 255). The tool needs no
 (`SHIM_RECORD=ok`; `none` an error, `empty` a zero-length file), `exec-out cat <path>` and the delete; `metacam` answers
 an error, so `auto` falls back to `screenrecord`; the file saved in a scratch temporary folder (the test sets `TMPDIR`)
 and its size read back; the device file deleted after the pull and not after a failed one; the still made when `ffmpeg`
-is there (skipped, said, when not); `record` refused under `SHIM_DEVICES=phone`. **The experiment on the Quest** (30.2):
+is there (skipped, said, when not); `record` refused under `SHIM_DEVICES=phone`; `SHIM_METACAM=nostop`: the stop asked twice and the step failed, nothing else tried;
+`SHIM_METACAM=ok` and Ctrl+C mid-capture: `STOP_CAPTURE` sent before the helper ends. **The experiment on the Quest** (30.2):
 in AR with a story on show, in VR, and with the system menu opened by hand: which `how` gave a file, its size, its
 picture (black, the page only, the compositor's view with passthrough, the menus), and its cost to the page's frame
 times (a measure step during it).
@@ -1857,6 +1875,15 @@ The relay and the tool (R):
   `show --json`. `--trace` posts the trace job to the helper of the page that took the page job when it listens, else by
   `--phone` or `--hs`; the trace runs for the step's `sec`, at most 30. Overlay log times are UTC; the tool prints local.
 - `sendBuf` (the overlay's ETag, 304, one range, gzip) is a new function beside `sendFile`, not a refactor of it.
+- Review fixes (v250, after the merge): `overlay put` of a key the deploy already serves clears that key's overlay still
+  held (22.4); the A/B verdict needs two measured stretches an arm for a figure (23.3); `budget --read` shows a null
+  count as *NOT MEASURED*, never a change against 0, flags another `with` *NOT COMPARABLE* and notes another release;
+  `budget --write` merges into a baseline of the same kind and refuses another (25.3). The helper (A): a socket that
+  is not `--browser`'s is never used (26.2); a failed trace ends tracing or drops the connection, and the busy-time
+  reducer joins at a doubling cap and sums old intervals (27.2: 80,000 separate tasks on a thread took over two minutes
+  before, under a tenth of a second now); a capture is always stopped, at the helper's stop too (29.2). Left as it
+  was: a recording over the 64 MB pull buffer (about 25 s of `screenrecord` at its default rate) fails its pull and
+  leaves the helper's one file on the headset until the next run overwrites it (29.2's delete after a good pull only).
 
 The adb helper (A):
 

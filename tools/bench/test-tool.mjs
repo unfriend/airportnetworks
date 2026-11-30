@@ -80,6 +80,8 @@ try {
     ok(c.code === 0 && /Cleared: hello/.test(c.out) && (await api('/api/ping')).j.overlay === null, 'clear: none holds');
     const same = tool(['overlay', 'put', 'hello', '--root', REPO, '--dry']);
     ok(same.code === 0 && /already served/.test(same.out), 'this checkout\'s own hello: already served (the deploy\'s)');
+    const re = tool(['overlay', 'put', 'hello', '--root', C]), back = tool(['overlay', 'put', 'hello', '--root', REPO]);
+    ok(re.code === 0 && back.code === 0 && /already served \(the deploy's\); its overlay cleared/.test(back.out) && (await api('/api/ping')).j.overlay === null, 'put of a key whose files are the deploy\'s again: its overlay still held is cleared (' + back.all.slice(0, 300) + ')');
   });
   await step('overlay refused through a main-site address, when the shell differs, and on a relay without it', async () => {
     for (const m of ['https://main.lab.lbi-netmed.com', 'https://stories.lbi-netmed.com', 'https://Stories.LBI-netmed.com/', 'http://main.lab.lbi-netmed.com:8443/s/1']) {
@@ -162,6 +164,10 @@ try {
     same.adb = null;
     const s = tool(['ab', '--read', write('ab2.json', same)]);
     ok(/- Missed frames: within the spread/.test(s.out) && /- GPU busy: not measured \(no VrApi rows/.test(s.out) && /- Script: within the spread/.test(s.out) && !/Mean frame time/.test(s.out), 'no difference: within the spread; no GPU rows said; mean ms left out with no misses');
+    const part = JSON.parse(JSON.stringify(rec));
+    part.adb.vrapi.rows = part.adb.vrapi.rows.filter(x => x[0] < t0 + 36000);   // (VrApi rows for the first three stretches only: A, B, B)
+    const p1 = tool(['ab', '--read', write('ab4.json', part)]);
+    ok(/- GPU busy: not enough stretches measured \(A 1, B 2; two an arm at least\): no verdict/.test(p1.out), 'GPU known for one A stretch only: no verdict, said (' + p1.out.slice(p1.out.indexOf('- GPU'), p1.out.indexOf('- GPU') + 160) + ')');
     const sh = tool(['show', write('ab3.json', rec)]);
     ok(sh.code === 0 && /## A\/B: hello\.many/.test(sh.out), 'show of the job includes the A/B section');
   });
@@ -190,6 +196,18 @@ try {
     B.stories.hello.fp = '0000000000000000'; fs.writeFileSync(base, JSON.stringify(B));
     const st2 = tool(['budget', '--stale', '--against', base]);
     ok(/\| hello \| [0-9a-f]{8} \| 00000000 \| changed since its counts were measured on the headset \|/.test(st2.out), '--stale: hello changed since');
+    // (a count not measured is never a change; other settings NOT COMPARABLE; a --write merges into a baseline of the same kind)
+    const nul = rec('20261202-131500-ab4b', { story: 'hello', fp: deployed.fp, ...dev, chapters: [ch(0, null, null)], run: { upKB: null, progs: 14, tex: 31, geo: 120 } });
+    const nm = tool(['budget', '--read', write('b6.json', nul), '--against', base]);
+    ok(nm.code === 0 && /\| hello \| chapter 1 \| - \| 61 \| - \| - \| 412\.3 \| - \|[^\n]*NOT MEASURED/.test(nm.out) && /\| hello \| run \|[^\n]*\| - \|[^\n]*NOT MEASURED/.test(nm.out) && !/-61|-20480/.test(nm.out), 'no count now: the change -, NOT MEASURED, never a drop (' + nm.out.slice(0, 700) + ')');
+    const asis = Object.assign(rec('20261202-141500-ab4c', { story: 'hello', fp: deployed.fp, ...dev, chapters: [ch(0, 99, 900)], run: { upKB: 1, progs: 1 } }), { with: {} });
+    const wa = tool(['budget', '--read', write('b7.json', asis), '--against', base]);
+    ok(wa.code === 0 && /NOT COMPARABLE: with occl=own,auto=own,hz=own,fps=own,fov=own here, occl=off,auto=false,hz=120,fps=false,fov=story in the baseline/.test(wa.out) && !/OVER \(/.test(wa.out), 'other settings (--with asis): NOT COMPARABLE, never OVER (' + wa.out.slice(0, 600) + ')');
+    const air = rec('20261203-101500-ab4d', { story: 'airports', fp: 'abcdef0123456789', ...dev, chapters: [ch(0, 10, 20)], run: { upKB: 5, progs: 2 } });
+    const mw = tool(['budget', '--read', write('b8.json', air), '--write', base]), M = JSON.parse(fs.readFileSync(base, 'utf8'));
+    ok(mw.code === 0 && M.stories.hello && M.stories.hello.release === 'networks-v250' && M.stories.airports && M.stories.airports.chapters[0].calls === 10 && M.jobs.includes(full.id) && M.jobs.includes(air.id), '--write of one story: merged, the others kept with their release (' + Object.keys(M.stories) + ')');
+    const rw = tool(['budget', '--read', write('b9.json', eye), '--write', base]);
+    ok(rw.code === 1 && /holds a baseline of another kind \(eyeW 1832 here, 2064 in the baseline\)/.test(rw.err) && Object.keys(JSON.parse(fs.readFileSync(base, 'utf8')).stories).length === 2, '--write of another eye size over it: refused, the file kept');
   });
   await step('replay --read: same state (exit 0), or the keys that differ (exit 1)', async () => {
     const rec = same => ({ id: '20261201-120000-rp01', state: 'done', pics: [{ n: 1, bytes: 9000 }], steps: [{ cmd: 'replay' }], result: { ok: true, steps: [{ i: 0, cmd: 'replay', ok: true, out: { note: '20261201-115900-nt01', story: 'cdk5', fp: '1a2b3c4d5e6f7a8b', fpSame: same, mode: 'explore', chapter: 3, t: 212.4, err: { mm: 0.42, deg: 0.13 }, same, diff: same ? [] : ['sel', 'tab'], seg: { n: 300, mean: 8.3, p95: 9.1, max: 14, miss: 0, calls: 61, tri: 412000, js: 1.2 }, pic: { n: 1 } } }] } });

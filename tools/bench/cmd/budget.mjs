@@ -17,8 +17,20 @@ export function budgetJob(key, O) {
 // what is compared: the device, the eye's size, the view's scale, the views and the view (25.1); '' when the same
 const COMP = ['device', 'eyeW', 'eyeH', 'scale', 'views', 'view'];
 const differ = (o, b) => COMP.filter(k => b[k] !== undefined && o[k] !== undefined && o[k] !== b[k]).map(k => `${k} ${cell(o[k])} here, ${cell(b[k])} in the baseline`);
+// the run's settings (the job's `with`) against the baseline's, when both say: [] when the same (asis is {}: none set)
+function withDiff(r, base) {
+  const bw = base && base.with, rw = r && r.with;
+  if (!bw || !rw || typeof bw !== 'object' || typeof rw !== 'object') return [];
+  const ks = [...new Set([...Object.keys(bw), ...Object.keys(rw)])].filter(k => JSON.stringify(rw[k]) !== JSON.stringify(bw[k]));
+  const w = x => ks.map(k => k + '=' + (x[k] === undefined ? 'own' : cell(x[k]))).join(',');
+  return ks.length ? [`with ${w(rw)} here, ${w(bw)} in the baseline`] : [];
+}
 const pct = (n, o) => (o ? (n - o) / o * 100 : n ? Infinity : 0);
 const sign = v => (v === null || v === undefined ? null : (v > 0 ? '+' : '') + v);
+// a change only between two measured numbers (a null is not measured, never 0)
+const fin = v => typeof v === 'number' && isFinite(v);
+const chg = (n, b) => (fin(n) && fin(b) ? n - b : null);
+const unmeasured = (n, b, ks) => ks.some(k => !fin(n[k]) && fin(b[k]));
 // a row's flags against its baseline row: OVER when calls an eye grew more than 5 % and 4 draws, or triangles more than 10 %
 function overRow(n, b) {
   const f = [];
@@ -40,7 +52,9 @@ export function budgetMd(recs, base) {
   for (const r of recs) {
     const st = stepOut(r, 'budget'), o = st && st.out;
     if (!o || !Array.isArray(o.chapters)) { notes.push(`- job ${r.id || '?'}: no budget out (${r.state || '-'}${st && st.err ? ': ' + st.err : r.why ? ': ' + r.why : ''})`); continue; }
-    const B = base && base.stories && base.stories[o.story], dif = base ? differ(o, base) : [];
+    const B = base && base.stories && base.stories[o.story], dif = base ? differ(o, base).concat(withDiff(r, base)) : [];
+    const rel = r.result && r.result.report && r.result.report.release, brel = (B && B.release) || (base && base.release);
+    if (B && rel && brel && rel !== brel) notes.push(`- ${o.story}: measured in ${rel}, the baseline in ${brel}.`);
     const nc = dif.length ? 'NOT COMPARABLE' : '';
     if (dif.length) notes.push(`- ${o.story} (job ${r.id || '-'}): NOT COMPARABLE: ${dif.join(', ')}.`);
     if (base && !B) notes.push(`- ${o.story}: not in the baseline.`);
@@ -48,7 +62,8 @@ export function budgetMd(recs, base) {
     const line = (what, n, b) => {
       const f = b && !nc ? overRow(n, b) : [];
       if (f.length) over = true;
-      rows.push([o.story, what, r1(n.calls), b ? r1(b.calls) : null, b ? sign(r1(n.calls - b.calls)) : null, r1(n.tri), b ? r1(b.tri) : null, b ? sign(r1(n.tri - b.tri)) : null, r1(n.pts), r1(n.lines), nc || (f.length ? 'OVER (' + f.join(', ') + ')' : b ? 'ok' : '-')]);
+      const nm = b && unmeasured(n, b, ['calls', 'tri']) ? 'NOT MEASURED' : '';
+      rows.push([o.story, what, r1(n.calls), b ? r1(b.calls) : null, b ? sign(r1(chg(n.calls, b.calls))) : null, r1(n.tri), b ? r1(b.tri) : null, b ? sign(r1(chg(n.tri, b.tri))) : null, r1(n.pts), r1(n.lines), nc || (f.length ? 'OVER (' + f.join(', ') + ')' : nm || (b ? 'ok' : '-'))]);
     };
     const bch = {}; for (const c of (B && B.chapters) || []) bch[c.ch] = c;
     for (const c of o.chapters) line('chapter ' + (c.ch + 1), c, bch[c.ch]);
@@ -58,15 +73,17 @@ export function budgetMd(recs, base) {
     const why = !R ? 'NOT COMPARABLE (a chapter list: no run)' : B && !BR ? 'NOT COMPARABLE (the baseline\'s run had a chapter list)' : nc;
     const f = R && BR && !why ? overRun(R, BR) : [];
     if (f.length) over = true;
-    rows.push([o.story, 'run', R ? 'up ' + cell(R.upKB) + ' KB' : null, BR ? 'up ' + cell(BR.upKB) + ' KB' : null, R && BR ? sign(R.upKB - BR.upKB) : null, R ? cell(R.progs) + ' programs' : null, BR ? cell(BR.progs) + ' programs' : null, R && BR ? sign(R.progs - BR.progs) : null, R ? cell(R.tex) + ' tex' : null, R ? cell(R.geo) + ' geo' : null, why || (f.length ? 'OVER (' + f.join(', ') + ')' : BR ? 'ok' : '-')]);
+    const nmR = R && BR && unmeasured(R, BR, ['upKB', 'progs']) ? 'NOT MEASURED' : '';
+    rows.push([o.story, 'run', R ? 'up ' + cell(R.upKB) + ' KB' : null, BR ? 'up ' + cell(BR.upKB) + ' KB' : null, R && BR ? sign(chg(R.upKB, BR.upKB)) : null, R ? cell(R.progs) + ' programs' : null, BR ? cell(BR.progs) + ' programs' : null, R && BR ? sign(chg(R.progs, BR.progs)) : null, R ? cell(R.tex) + ' tex' : null, R ? cell(R.geo) + ' geo' : null, why || (f.length ? 'OVER (' + f.join(', ') + ')' : nmR || (BR ? 'ok' : '-'))]);
   }
   const L = ['# Budgets: what the headset draws' + (base ? ` (against ${base.device || '?'}, ${base.release || '?'}, ${base.at || '?'})` : ''), ''];
   L.push(rows.length ? table(['story', 'chapter', 'calls an eye', 'baseline', 'change', 'tris k', 'baseline', 'change', 'points', 'lines k', 'flag'], rows) : 'No budget runs.');
   if (notes.length) L.push('', ...notes);
-  L.push('', '(calls an eye, tris k, points, lines k: what one eye draws, a mean over the segment; OVER: calls more than 5 % and 4 draws, triangles more than 10 %, the run\'s uploads more than 25 % and 256 KB, or its programs by more than 2; NOT COMPARABLE: another device, eye size, scale, views or view, or for the run a chapter list.)');
+  L.push('', '(calls an eye, tris k, points, lines k: what one eye draws, a mean over the segment; OVER: calls more than 5 % and 4 draws, triangles more than 10 %, the run\'s uploads more than 25 % and 256 KB, or its programs by more than 2; NOT COMPARABLE: another device, eye size, scale, views, view or settings (with), or for the run a chapter list; NOT MEASURED: no count now where the baseline has one.)');
   return { md: L.join('\n') + '\n', over };
 }
-// a baseline written from the runs (the integrator commits it): one device, eye size, scale, views and view for all
+// a baseline written from the runs (the integrator commits it): one device, eye size, scale, views and view for all;
+// merged into the file's own when it has one of the same, so a story measured again replaces only its own entry
 export function budgetWrite(recs, file) {
   const outs = recs.map(r => ({ r, o: (stepOut(r, 'budget') || {}).out })).filter(x => x.o && Array.isArray(x.o.chapters));
   if (!outs.length) die('No budget runs to write a baseline from.');
@@ -76,7 +93,15 @@ export function budgetWrite(recs, file) {
   const pick = c => ({ ch: c.ch, calls: c.calls, callsMax: c.callsMax, tri: c.tri, triMax: c.triMax, pts: c.pts, lines: c.lines });
   const b = { v: 1, device: f.device, release: R0.release || '', at: new Date().toISOString().slice(0, 10), jobs: outs.map(x => x.r.id).filter(Boolean), view: f.view || 'fixed', with: outs[0].r.with || {},
     eyeW: f.eyeW, eyeH: f.eyeH, scale: f.scale, views: f.views, stories: {} };
-  for (const { o } of outs) b.stories[o.story] = { fp: o.fp, chapters: o.chapters.map(pick), explore: o.explore ? pick(o.explore) : {}, ...(o.run ? { run: { upKB: o.run.upKB, progs: o.run.progs } } : {}) };
+  for (const { r, o } of outs) b.stories[o.story] = { fp: o.fp, release: ((r.result && r.result.report) || {}).release || b.release, at: b.at, chapters: o.chapters.map(pick), explore: o.explore ? pick(o.explore) : {}, ...(o.run ? { run: { upKB: o.run.upKB, progs: o.run.progs } } : {}) };
+  const old = readBase(file);
+  if (old && old.stories && Object.keys(old.stories).length) {
+    const dif = differ(f, old);
+    if (dif.length) die(`${file} holds a baseline of another kind (${dif.join(', ')}): write to another file, or move that one aside by hand first.`);
+    // (its other stories kept, each with the release and date it was measured in)
+    for (const [k, v] of Object.entries(old.stories)) if (!b.stories[k]) b.stories[k] = Object.assign({ release: old.release, at: old.at }, v);
+    b.jobs = [...new Set([...(old.jobs || []), ...b.jobs])];
+  }
   mkdirSync(dirname(resolve(file)), { recursive: true });
   writeFileSync(file, JSON.stringify(b, null, 2) + '\n');
   return b;

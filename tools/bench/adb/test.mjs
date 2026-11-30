@@ -215,6 +215,12 @@ try {
     ok(rm && rm.proc === 'Renderer' && rm.busyMs === 18 && rm.pct === 18 && tb.frame.raf === 2 && tb.frame.rafMs === 5 && tb.frame.gcMs === 2 && tb.frame.gpuMainMs === null && rm.top.some((x) => x[0] === 'other' && x[2] === 1) &&
       tb.threads.some((t) => t.name === 'other' && t.proc === 'other') && !tbs.includes(MARK) && !tbs.includes('secret.example') && /CrGpuMain/.test(tb.notes.join()),
       "a trace reduced: busy time joined, animation frames, GC, a page's own names and arguments never kept (other)", tbs);
+    // (many separate tasks on one thread: joined rarely, the old ones summed, so it stays quick and the busy time exact)
+    const R2 = traceReducer(), N2 = 80000, ts2 = Date.now();
+    for (let i = 0; i < N2; i += 1000) R2.feed(Array.from({ length: 1000 }, (_, k) => ({ ph: 'X', name: 'RunTask', pid: 9, tid: 9, ts: (i + k) * 200, dur: 50 })));
+    R2.feed([{ ph: 'X', name: 'RunTask', pid: 9, tid: 9, ts: (N2 - 10) * 200, dur: 400 }]);   // (a late one over its neighbours: counted once)
+    const t2 = R2.table(N2 * 0.2), ms2 = Date.now() - ts2;
+    ok(t2.threads[0] && t2.threads[0].busyMs === 4000.3 && ms2 < 5000, '80,000 separate tasks on a thread reduced in ' + ms2 + ' ms, busy time exact', JSON.stringify(t2.threads[0]));
   }
 
   console.log('Finding the headset');
@@ -475,6 +481,12 @@ try {
     r = await helper(['open', '--phone', '--browser', 'com.chrome.beta', '--site', site('ph')], { SHIM_DEVICES: 'both' }).done;
     ok(r.code === 0 && adbCmds(n0).some((l) => /am start .* com\.chrome\.beta$/.test(l)) && /in Chrome Beta\./.test(r.out), 'open --phone --browser com.chrome.beta: that browser', r.out);
     ok((await helper(['check', '--phone', '--browser', "it's not a package"], { SHIM_DEVICES: 'both' }).done).code === 1, '--browser takes a package name only');
+    // (SPEC 26.2: a DevTools socket that cannot be tied to the --browser given is left alone; the stand-in's names no package)
+    await page.goto(site('ph') + '#dev=on&bench=on');
+    r = await helper(['check', '--phone', '--browser', 'com.chrome.beta', '--site', site('ph')], { SHIM_DEVICES: 'both' }).done;
+    const r2 = await helper(['check', '--phone', '--site', site('ph')], { SHIM_DEVICES: 'both' }).done;
+    ok(/chrome_devtools_remote \(not tied to com\.chrome\.beta\)/.test(r.out) && !/not tied/.test(r2.out), "--browser com.chrome.beta: the plain Chrome socket, not tied to it, left alone (without --browser it is used)", r.out + '\n' + r2.out);
+    await page.goto('about:blank');
 
     // asleep: the wake-up key and the keyguard at the start of a watch
     setNet({ asleep: true });
@@ -598,6 +610,19 @@ try {
     ok(x.o.used === null && /0 bytes/.test(x.o.tried[0].err) && x.L.some((l) => /exec-out cat/.test(l)) && !x.L.some((l) => /shell rm/.test(l)) && fs.existsSync(DEVF), 'an empty file: the pull gave no video, the device file not deleted', JSON.stringify(x.o) + '\n' + x.L.join('\n'));
     x = await rec({ SHIM_RECORD: 'ok' }, [{ cmd: 'record', sec: 1, how: 'metacam' }]);
     ok(x.o.used === null && x.o.tried.length === 1 && x.o.tried[0].how === 'metacam' && /capture service refused/.test(x.o.tried[0].err), 'how=metacam alone: its error reported, not fatal', JSON.stringify(x.o));
+    // (a capture the helper started is always stopped: a refused stop asked twice and the step failed; Ctrl+C mid-capture stops it)
+    x = await rec({ SHIM_METACAM: 'nostop' });
+    ok(x.J.state === 'failed' && /capture service would not stop/.test(x.J.why || JSON.stringify(x.J.result)) && x.L.filter((l) => /STOP_CAPTURE/.test(l)).length >= 2 && !x.L.some((l) => /screenrecord/.test(l)),
+      'STOP_CAPTURE refused: asked again, the step failed, nothing else tried', JSON.stringify([x.J.why, x.J.result]) + '\n' + x.L.join('\n'));
+    const cj = await api('/api/bench/jobs', { v: 1, label: 'record stop', to: 'adb', steps: [{ cmd: 'record', sec: 30, how: 'metacam' }] });
+    const nC = adbLog().length;
+    const wc = helper(['watch', '--once', '--no-awake', '--site', site('none')], { TMPDIR: TMPD, SHIM_METACAM: 'ok' }, 90000);
+    const capOn = await until(() => adbCmds(nC).some((l) => /START_CAPTURE/.test(l)), 20000);
+    await sleep(1000);
+    wc.ch.kill('SIGINT');
+    const wr = await wc.done, LC = adbCmds(nC);
+    ok(capOn && LC.findIndex((l) => /STOP_CAPTURE/.test(l)) > LC.findIndex((l) => /START_CAPTURE/.test(l)) && /Stopped the screen capture this helper started/.test(wr.out), 'Ctrl+C during a capture: STOP_CAPTURE sent before the helper ends', LC.join('\n') + '\n' + wr.out);
+    if (jobs.get(cj.id)) jobs.get(cj.id).state = 'cancelled';
   }
 
   console.log('The password');

@@ -95,7 +95,13 @@ export async function overlayCmd(sub, keys, O) {
     const E = local.packages.find(p => p && p.key === k), D = deploy.packages.find(p => p && p.key === k);
     if (!E) die(`${k}: not a package here (packages/index.json)`);
     if (!D) die(`${k}: not a package of the test place's deploy (a new package goes by a push to dev)`);
-    if (E.fp === D.fp) { rows.push([k, 'already served (the deploy\'s)', String(D.fp).slice(0, 8), '-', 0, 0, '-']); continue; }
+    if (E.fp === D.fp) {
+      // (an overlay still held for it would keep serving the older files to bench pages: cleared, as the checkout is the deploy's)
+      const held = ov.keys && ov.keys[k];
+      if (held && !O.dry) { const a = await call('/api/overlay/' + encodeURIComponent(k) + '/clear', {}, { soft: true }); if (a.status !== 200) die(`${k}: the relay would not clear its overlay: ${(a.j && a.j.error) || a.status}`); }
+      rows.push([k, 'already served (the deploy\'s)' + (held ? (O.dry ? '; its overlay would be cleared' : '; its overlay cleared') : ''), String(D.fp).slice(0, 8), held ? String(held.fp).slice(0, 8) : '-', 0, 0, '-']);
+      continue;
+    }
     if (ov.keys && ov.keys[k] && ov.keys[k].fp === E.fp) { rows.push([k, 'already overlaid', String(D.fp).slice(0, 8), String(E.fp).slice(0, 8), 0, 0, hhmm(ov.keys[k].until)]); continue; }
     const send = Object.keys(E.files).filter(p => !D.files || D.files[p] !== E.files[p]);
     let bytes = 0;

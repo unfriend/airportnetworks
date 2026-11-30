@@ -6,6 +6,8 @@
 //                  Pixel 8 alone: Chrome's DevTools socket, no VrApi lines, dumpsys battery, thermalservice and power,
 //                  screencap an error) | both (a Quest and that phone)
 //   SHIM_RECORD    ok (default: screenrecord writes a small valid MP4) | none (an error, no file) | empty (a zero-length file)
+//   SHIM_METACAM   (unset: the capture service refuses) | ok (START_CAPTURE and STOP_CAPTURE answered, no file made) | nostop
+//                  (START_CAPTURE answered, STOP_CAPTURE refused)
 //   SHIM_WIFI      the headset's Wi-Fi address (default 192.168.1.23); none: on no Wi-Fi
 //   SHIM_WIFI_AUTH unauth: the headset over Wi-Fi has not allowed this computer
 //   SHIM_WIFI_SERIAL the serial number the headset gives over Wi-Fi (default: the same as on the cable)
@@ -165,7 +167,11 @@ async function main() {
     return say('Starting: Intent { act=android.intent.action.VIEW dat=' + url.split('#')[0] + '... pkg=' + a[a.length - 1] + ' }\n');
   }
   if (a[0] === 'shell' && a[1] === 'am' && a[2] === 'broadcast') return say('Broadcasting: Intent { act=' + a[4] + ' flg=0x400000 }\nBroadcast completed: result=0\n');
-  if (a[0] === 'shell' && a[1] === 'am' && a[2] === 'startservice') return say('Error: Not found; no service started.\n');
+  if (a[0] === 'shell' && a[1] === 'am' && a[2] === 'startservice') {
+    const act = a[a.indexOf('-a') + 1], m = process.env.SHIM_METACAM || '';
+    if (/CAPTURE$/.test(act) && (m === 'ok' || (m === 'nostop' && act === 'START_CAPTURE'))) return say('Starting service: Intent { act=' + act + ' cmp=com.oculus.metacam/.capture.CaptureService }\n');
+    return say('Error: Not found; no service started.\n');
+  }
   if (a[0] === 'shell' && a[1] === 'ls') { process.stderr.write('ls: ' + a[a.length - 1] + ': No such file or directory\n'); process.exitCode = 1; return; }
   if (a[0] === 'shell' && a[1] === 'dumpsys' && a[2] === 'battery') {
     const b = Object.assign(process.env.SHIM_BATTERY === 'low' ? { level: 15, status: 3, ac: false, usb: true, temp: 352 } : { level: 87, status: 2, ac: true, usb: false, temp: 312 }, net().battery || {});
