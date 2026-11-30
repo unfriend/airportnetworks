@@ -852,8 +852,9 @@ function shownFor(p) {
   triggerStep(performance.now());
   return Object.fromEntries([...STU.items.values()].filter(it => it.kind !== 'c' && it.kind !== 'g' && it.kind !== 'q').map(it => [it.id, it.shown]));
 }
-// (and each cube's switch worked out afresh from what switches it now: v154)
-function resetSeen() { trgReset('seen'); STU.seen.clear(); for (const c of STU.items.values()) if (c.kind === 'c') { c.act = c.wasIn = c.raw = false; c.allIn = null; c.on = undefined; c.offBy = null; } dirty(true); }
+// (and each cube's switch worked out afresh from what switches it now: v154; its head tested afresh, v248: the skip of an
+// unmoved head, v246, kept the cleared inside, so after the lobby a cube you stood in never fired again)
+function resetSeen() { trgReset('seen'); STU.seen.clear(); for (const c of STU.items.values()) if (c.kind === 'c') { c.act = c.wasIn = c.raw = false; c.hpP = null; c.allIn = null; c.on = undefined; c.offBy = null; } dirty(true); }
 
 // ------------------------------------------------------ sounds that follow --
 // A sound may follow an object (rec.on: its id): its whole model (the object's holder, there from the first frame), a
@@ -1333,7 +1334,10 @@ function editLooks() {
 }
 // (v246, STUDIO.bench.stale()) what the frame keeps from frame to frame checked against what it is kept from
 function staleKept() {
-  return { looks: LOOKS.keptCheck() };
+  // (v248) the cubes whose kept inside (an unmoved head's skip, triggerStep) is not what testing the kept head gives now
+  let cubes = 0;
+  for (const c of STU.items.values()) if (c.kind === 'c' && c.hpP && c.hpR === c.rec && !c.rec.key && !c.rec.all && !!c.raw !== inCube(c.rec, c.hpP)) cubes++;
+  return { looks: LOOKS.keptCheck(), cubes };
 }
 // (v246) what decides which of the editing looks in the two holders are shown, besides their roots' own shown or hidden
 // and a look's own state (sets/looks.js, fill): kept in the looks' key, numbers and words in place

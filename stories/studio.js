@@ -8650,7 +8650,7 @@ function shownFor(p) {
   triggerStep(performance.now());
   return Object.fromEntries([...STU.items.values()].filter(it => it.kind !== 'c' && it.kind !== 'g' && it.kind !== 'q').map(it => [it.id, it.shown]));
 }
-function resetSeen() { trgReset('seen'); STU.seen.clear(); for (const c of STU.items.values()) if (c.kind === 'c') { c.act = c.wasIn = c.raw = false; c.allIn = null; c.on = undefined; c.offBy = null; } dirty(true); }
+function resetSeen() { trgReset('seen'); STU.seen.clear(); for (const c of STU.items.values()) if (c.kind === 'c') { c.act = c.wasIn = c.raw = false; c.hpP = null; c.allIn = null; c.on = undefined; c.offBy = null; } dirty(true); }
 const boneKey = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 const BONE_SLOTS = [['Head', ['head', 'defspine006']], ['Neck', ['neck', 'neck01', 'neck1', 'defspine004', 'defspine005']],
   ['Chest', ['upperchest', 'chest', 'spine2', 'spine03', 'spine003']], ['Hips', ['hips', 'pelvis', 'defspine']],
@@ -9029,7 +9029,9 @@ function editLooks() {
   LOOKS.batch(GL.scene, GL.renderer, [GL.items, GL.edit], lookKey);
 }
 function staleKept() {
-  return { looks: LOOKS.keptCheck() };
+  let cubes = 0;
+  for (const c of STU.items.values()) if (c.kind === 'c' && c.hpP && c.hpR === c.rec && !c.rec.key && !c.rec.all && !!c.raw !== inCube(c.rec, c.hpP)) cubes++;
+  return { looks: LOOKS.keptCheck(), cubes };
 }
 function lookKey(K, n) {
   const hc = STU.hotCorner;
@@ -24130,7 +24132,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '319e99cb47012595';
+const STUDIO_BUILD = 'f705a84ec3a8c496';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

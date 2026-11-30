@@ -55,33 +55,33 @@
   - 1417: The ghost, Pause and placing what moves (5.4 KB)
   - 1466: A model's timeline (4.0 KB)
   - 1504: As it moves: clip by distance (3.8 KB)
-- 1536: Editing, performance and saving (56.3 KB)
+- 1536: Editing, performance and saving (56.5 KB)
   - 1538: Nothing see-through while editing (3.1 KB)
   - 1568: Performance (4.6 KB)
   - 1610: Editing without the cost (2.7 KB)
-  - 1636: Frame time while editing (v242) (33.8 KB)
-  - 1950: Editing (5.7 KB)
-  - 2004: The panes (5.3 KB)
-  - 2053: Saving (1.1 KB)
-- 2066: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2068: Example scenes (4.2 KB)
-  - 2106: Placement in a headset (3.0 KB)
-  - 2135: Shared rooms (0.7 KB)
-  - 2145: Trackers (0.5 KB)
-  - 2153: The Bliss XP room (example scene) (3.8 KB)
-  - 2186: The studio tour (example scene) (2.2 KB)
-  - 2209: Game screens (0.9 KB)
-  - 2220: The tracker guide (example scene) (2.9 KB)
-  - 2247: Untested on a headset (2.2 KB)
-- 2269: Live sound (v162) (0.9 KB)
-- 2280: Props on trackers and a character worn with them (6.5 KB)
-  - 2282: The trackers here (0.5 KB)
-  - 2289: Props (0.9 KB)
-  - 2300: A character worn with trackers (3.0 KB)
-  - 2329: Takes (0.6 KB)
-  - 2338: Mirror the visitor (1.5 KB)
-- 2355: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2411: From CLAUDE.md (1.9 KB)
+  - 1636: Frame time while editing (v242) (34.0 KB)
+  - 1952: Editing (5.7 KB)
+  - 2006: The panes (5.3 KB)
+  - 2055: Saving (1.1 KB)
+- 2068: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2070: Example scenes (4.2 KB)
+  - 2108: Placement in a headset (3.0 KB)
+  - 2137: Shared rooms (0.7 KB)
+  - 2147: Trackers (0.5 KB)
+  - 2155: The Bliss XP room (example scene) (3.8 KB)
+  - 2188: The studio tour (example scene) (2.2 KB)
+  - 2211: Game screens (0.9 KB)
+  - 2222: The tracker guide (example scene) (2.9 KB)
+  - 2249: Untested on a headset (2.2 KB)
+- 2271: Live sound (v162) (0.9 KB)
+- 2282: Props on trackers and a character worn with them (6.5 KB)
+  - 2284: The trackers here (0.5 KB)
+  - 2291: Props (0.9 KB)
+  - 2302: A character worn with trackers (3.0 KB)
+  - 2331: Takes (0.6 KB)
+  - 2340: Mirror the visitor (1.5 KB)
+- 2357: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2413: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1868,7 +1868,8 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
     and told to the audio graph only as they move; a behaviour following an item at rest where it follows while its
     pose, its target's placed and drawn poses and its behaviour stand (`behaviours: items at rest`); a ghost's distance
     (`ghostFar`) only when its drawn pose changed (`it.mXv`), no array made per item; the trigger cubes test the head only
-    when it moved 3 mm since a cube's last test or the cube changed (`cubes: heads tested`), and what is shown (and heard)
+    when it moved 3 mm since a cube's last test or the cube changed (`cubes: heads tested`; `resetSeen`, so the lobby and
+    Reset what I have seen, forgets the kept head, v248, or a cube you stood in never fired again), and what is shown (and heard)
     is worked out again only when what shows and hides changed (`trgSame`: the cubes', sequences' and presses' maps and
     each source's moment, which decides between two, the records, away, the session's kind; `cubes: shown worked out`). The fades themselves (`approach`) still run for
     each item: numbers only.
@@ -1877,7 +1878,8 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
     `frustumCulled` false); merging the models' meshes is left.
   - **The stale check** (`STUDIO.bench.stale()`) adds `roots` (`{ on, pending, hidden, missed, which }`) and `kept.looks`
     (`{ lists, tags, lines, instances, hidden, wrong }`: the holders gathered afresh against the kept lists, every tag's,
-    line's and instance's place in its buffer against its node, roots left hidden after a render). Zero and true in a
+    line's and instance's place in its buffer against its node, roots left hidden after a render) and, v248, `kept.cubes`
+    (the cubes whose kept inside differs from testing their kept head). Zero and true in a
     headless run after select, a written move, Undo, six frames carried, a glide from the room, a motion, the head moved,
     a cube walked into and out of, and with all four switches off; the bench's test runs it under each switch.
   - **Small fixes**: `devRead` asks the gate every frame while switches stand, so they stop at once as developer mode or

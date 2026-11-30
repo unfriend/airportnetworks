@@ -313,9 +313,9 @@ async function studioSection() {
   await peek('STUDIO.bench.sel(""); STUDIO.bench.edit(false)');
   ok(moving.length === 12 && moving.every(x => x[1] === 6 && x[2] === 0), 'v247: no stale world matrix and no untouched move while a cut-out\'s object, a sized shape, painting and screen and a group\'s member move, with v247\'s switches on and off (' + JSON.stringify(moving) + ')');
   const k7 = [];
-  for (const d of [null, { quiet: false }, { tagruns: false, fillfast: false }, { behfast: false, scenewalk: false }]) { await setDev(d); const r = await peek('STUDIO.bench.stale()'); const k = r && r.kept && r.kept.looks; k7.push([d ? Object.keys(d).join('+') : 'none', r && r.stale, r && r.roots && r.roots.missed, k && [k.lists, k.tags, k.lines, k.instances, k.hidden, k.wrong]]); }
+  for (const d of [null, { quiet: false }, { tagruns: false, fillfast: false }, { behfast: false, scenewalk: false }]) { await setDev(d); const r = await peek('STUDIO.bench.stale()'); const k = r && r.kept && r.kept.looks; k7.push([d ? Object.keys(d).join('+') : 'none', r && r.stale, r && r.roots && r.roots.missed, k && [k.lists, k.tags, k.lines, k.instances, k.hidden, k.wrong], r && r.kept && r.kept.cubes]); }
   await setDev(null);
-  ok(k7.every(x => x[1] === 0 && x[2] === 0 && x[3] && x[3][0] === true && x[3].slice(1).every(n => n === 0)), 'v247: none stale and the looks kept as fresh ones under each of v247\'s switches (' + JSON.stringify(k7) + ')');
+  ok(k7.every(x => x[1] === 0 && x[2] === 0 && x[3] && x[3][0] === true && x[3].slice(1).every(n => n === 0) && x[4] === 0), 'v247: none stale and the looks kept as fresh ones under each of v247\'s switches; v248: no cube\'s kept inside differs from its kept head\'s (' + JSON.stringify(k7) + ')');
   // (v246) a studio file newer than the one on show: the site's version.json names another build, the studio running is
   // started again for a scene with the site's file (HOST.rerun), never its own; the job's report and the open name the build
   // running; a build the site never serves fails the open, naming --any-fp
