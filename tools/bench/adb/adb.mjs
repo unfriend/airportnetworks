@@ -878,7 +878,12 @@ export const TRACE_SCRIPT = new Set(['FunctionCall', 'v8.callFunction', 'Evaluat
 const XR_FRAME = new Set(['XRFrameProvider::ProcessScheduledFrame']);
 const IV_CAP = 8192, IV_SLACK = 5e6;   // (events a thread keeps before nesting them; µs kept open behind the latest start)
 const FRAMES_MAX = 50000;
-const byStart = (x, y) => x.a - y.a || (x.b === y.b ? 0 : x.b > y.b ? -1 : 1);   // (by start; at one start the longer is the parent)
+const IV_AHEAD = 6e8;   // (µs: an event timed more than 10 min past the latest start seen is a bad timestamp, ignored)
+// (at one start and end the dispatcher is the parent of script, and script events nest in TRACE_SCRIPT's order, so
+// v8.callFunction is FunctionCall's child however they were fed; any other tie by name, so a split never depends on order)
+const SCRIPT_RANK = new Map(['FunctionCall', 'v8.callFunction', 'EvaluateScript', 'v8.run', 'v8.evaluateModule', 'V8.Execute',
+  'v8.compile', 'v8.compileModule', 'V8.CompileCode', 'RunMicrotasks'].map((n, i) => [n, i + 1]));
+const byStart = (x, y) => x.a - y.a || (x.b === y.b ? x.rk - y.rk || (x.raw < y.raw ? -1 : x.raw > y.raw ? 1 : 0) : x.b > y.b ? -1 : 1);   // (by start; at one start the longer is the parent)
 
 // Reduces trace events as they stream (fed a batch at a time; never all kept). Per thread: its busy time (its top-level
 // events), each name's SELF time (a nested event's time is taken from its parent, so the names add up to the busy time),
@@ -887,11 +892,13 @@ const byStart = (x, y) => x.a - y.a || (x.b === y.b ? 0 : x.b > y.b ? -1 : 1);  
 // nested by a stack once they are 5 s behind the latest start (kept until then, sorted by start, so complete events and
 // begin/end pairs may come in any order within that); a thread's kept events are nested when they pass the cap, which then
 // doubles past what is left, so a long busy trace stays linear in time and bounded in memory. An event that overruns its
-// parent counts only to the parent's end; a late one reaching back past the nested part counts only from its edge. table()
-// is the end: it nests what is left and closes events still open at the thread's last time. Exported for the test.
+// parent counts only to the parent's end (as cut by its own parents, so every name stays within busy); a late one reaching
+// back past the nested part counts only from its edge, and one wholly behind it is dropped (both said in the notes), as is
+// one timed far ahead of the rest. table() is the end: it nests what is left and closes events still open at the thread's
+// last time. Exported for the test.
 export function traceReducer() {
   const T = new Map(), procs = new Map(), cats = new Set();
-  let events = 0;
+  let events = 0, late = 0, cut = 0, ahead = 0, lead = -Infinity, lo = Infinity, hi = -Infinity;
   const th = (pid, tid) => {
     const k = pid + ':' + tid; let t = T.get(k);
     if (!t) T.set(k, t = { pid, name: '', buf: [], cap: IV_CAP, edge: -Infinity, max: -Infinity, last: 0, open: [], st: [], busy: 0, script: 0, gc: 0,
@@ -899,12 +906,13 @@ export function traceReducer() {
     return t;
   };
   const bucket = (list) => { const f = { s: 0, w: 0 }; if (list.length < FRAMES_MAX) list.push(f); return f; };
+  // an entry's end as its parents cut it (the earliest end along its chain)
+  const effEnd = (x) => { let e = x.r.b; for (let p = x.p; p; p = p.p) if (p.r.b < e) e = p.r.b; return e; };
   // an event leaves the stack: its self time to its name, its time to its parent (or the thread's busy time)
   const close = (t, x) => {
     const st = t.st, par = st[st.length - 1];
-    let end = x.r.b;
+    let end = effEnd(x);
     if (!(end < Infinity)) end = t.last;   // (a begin never ended: closed at the thread's last time)
-    if (par && par.r.b < end) end = par.r.b;
     const dur = Math.max(0, end - x.a), nm = x.r.n;
     const e = t.names.get(nm) || [0, 0]; e[0] += Math.max(0, dur - x.child); e[1]++; t.names.set(nm, e);
     if (par) par.child += dur;
@@ -916,12 +924,12 @@ export function traceReducer() {
   };
   const open = (t, r) => {
     const st = t.st;
-    while (st.length && st[st.length - 1].r.b <= r.a) close(t, st.pop());
+    while (st.length && effEnd(st[st.length - 1]) <= r.a) close(t, st.pop());
     // (a frame event opens its frame's interval; what starts from here on is counted in it)
     if (r.raw === 'FireAnimationFrame') t.cfa = bucket(t.fa);
     if (XR_FRAME.has(r.raw)) t.cfx = bucket(t.fx);
     const par = st[st.length - 1];
-    st.push({ r, a: r.a, child: 0, raw: r.raw, sc: TRACE_SCRIPT.has(r.raw), gcn: GC_NAMES.has(r.raw), inSc: par ? par.sc || par.inSc : false, inGc: par ? par.gcn || par.inGc : false, fa: t.cfa || null, fx: t.cfx || null });
+    st.push({ r, p: par || null, a: r.a, child: 0, raw: r.raw, sc: TRACE_SCRIPT.has(r.raw), gcn: GC_NAMES.has(r.raw), inSc: par ? par.sc || par.inSc : false, inGc: par ? par.gcn || par.inGc : false, fa: t.cfa || null, fx: t.cfx || null });
   };
   // nests the kept events that start before the edge
   const fold = (t, edge) => {
@@ -935,10 +943,14 @@ export function traceReducer() {
   // a complete event or a begin (b Infinity until its end comes); the raw name is compared with the fixed sets only
   const add = (t, name, ts, b) => {
     if (!(ts >= 0) || !(b >= ts)) return null;
+    if (lead > -Infinity && (ts > lead + IV_AHEAD || (b < Infinity && b > lead + IV_AHEAD))) { ahead++; return null; }
+    if (ts > lead) lead = ts;
     const raw = typeof name === 'string' ? name : '';
-    const r = { n: TRACE_NAMES.has(raw) ? raw : 'other', raw, a: Math.max(ts, t.edge), b };
+    const r = { n: TRACE_NAMES.has(raw) ? raw : 'other', raw, rk: SCRIPT_RANK.get(raw) || 0, a: Math.max(ts, t.edge), b };
     if (b < Infinity) t.last = Math.max(t.last, b); else t.last = Math.max(t.last, ts);
-    if (r.b <= r.a && ts < t.edge) return null;   // (wholly in the nested part: no time left to place)
+    if (ts < lo) lo = ts;
+    if (t.last > hi) hi = t.last;
+    if (ts < t.edge) { if (r.b <= r.a) { late++; return null; } cut++; }   // (wholly in the nested part: no time left to place)
     t.buf.push(r);
     if (ts > t.max) t.max = ts;
     if (t.buf.length > t.cap) fold(t, t.max - IV_SLACK);
@@ -959,12 +971,16 @@ export function traceReducer() {
         }
         if (ph === 'X') add(th(ev.pid, ev.tid), ev.name, +ev.ts, +ev.ts + +ev.dur);
         else if (ph === 'B') { const t = th(ev.pid, ev.tid); if (t.open.length < 256) { const r = add(t, ev.name, +ev.ts, Infinity); if (r) t.open.push(r); } }
-        else if (ph === 'E') { const t = th(ev.pid, ev.tid), r = t.open.pop(), ts = +ev.ts; if (r && ts >= 0) { r.b = Math.max(r.a, ts); t.last = Math.max(t.last, ts); } }
+        else if (ph === 'E') {
+          const t = th(ev.pid, ev.tid), r = t.open.pop(), ts = +ev.ts;
+          if (r && ts >= 0) { if (ts > lead + IV_AHEAD) ahead++; else { r.b = Math.max(r.a, ts); t.last = Math.max(t.last, ts); if (ts > hi) hi = ts; } }
+        }
       }
     },
-    // the table (the end of the stream); ms: the traced wall time (for the percentages)
+    // the table (the end of the stream); ms: the traced wall time (for the percentages; the events' own stretch when that
+    // is longer, as tracing starts before the wait and ends after it, so no thread passes 100 %)
     table(ms) {
-      const span = ms > 0 ? ms : 1;
+      const span = Math.max(ms > 0 ? ms : 1, hi > lo ? (hi - lo) / 1000 : 0);
       const rows = [];
       for (const t of T.values()) {
         fold(t, Infinity);
@@ -986,17 +1002,22 @@ export function traceReducer() {
       // (each frame's interval, the last left out: the trace ends inside it)
       const iv = R ? (kind === 'xr' ? R.fx : R.fa).slice(0, -1) : [];
       const ivS = iv.map((f) => f.s).sort((a, b) => a - b), ivW = iv.map((f) => f.w).sort((a, b) => a - b);
-      const n = raf.length, perF = (us) => (n ? r2(us / 1000 / n) : null);
+      // (a frame's mean over the same intervals as its p95: script before the first frame or in the last interval is in
+      // neither)
+      const n = raf.length, perF = (k) => (iv.length ? r2(iv.reduce((a, f) => a + f[k], 0) / 1000 / iv.length) : null);
       const busyOf = (name) => rows.filter((x) => x.row.name === name).reduce((a, x) => a + x.row.busyMs, 0);
       const gpuMs = rows.some((x) => x.row.name === 'CrGpuMain') ? busyOf('CrGpuMain') : null;
       const vizMs = rows.some((x) => x.row.name === 'VizCompositorThread') ? busyOf('VizCompositorThread') : null;
       const frame = { kind, anim: R ? R.raf.length : 0, xr: R ? R.xr.length : 0, raf: n, rafMs: n ? r2(mean(raf) / 1000) : null, rafP95: n ? r2(p95(raf) / 1000) : null,
         mainMs: R ? r1(R.busy / 1000) : null, mainPct: R ? r1(R.busy / 10 / span) : null, scriptMs: R ? r1(R.script / 1000) : null, scriptPct: R ? r1(R.script / 10 / span) : null,
-        scriptFrameMs: R ? perF(R.script) : null, scriptFrameP95: ivS.length ? r2(p95(ivS) / 1000) : null, busyFrameMs: R ? perF(R.busy) : null, busyFrameP95: ivW.length ? r2(p95(ivW) / 1000) : null, intervals: iv.length,
+        scriptFrameMs: R ? perF('s') : null, scriptFrameP95: ivS.length ? r2(p95(ivS) / 1000) : null, busyFrameMs: R ? perF('w') : null, busyFrameP95: ivW.length ? r2(p95(ivW) / 1000) : null, intervals: iv.length,
         gcMs: R ? r1(R.gc / 1000) : null, gpuMainMs: gpuMs == null ? null : r1(gpuMs), gpuPct: gpuMs == null ? null : r1(gpuMs * 100 / span), vizMs: vizMs == null ? null : r1(vizMs) };
       const notes = [];
       if (!R) notes.push('no renderer main thread (CrRendererMain) in the trace');
       if (gpuMs == null) notes.push('no GPU process thread (CrGpuMain) named in the trace');
+      const ev = (k) => k + (k === 1 ? ' event' : ' events');
+      if (late || cut) notes.push(ev(late + cut) + ' came over 5 s behind the rest of their thread: ' + (late ? late + ' dropped' : '') + (late && cut ? ', ' : '') + (cut ? cut + ' cut at their start' : '') + ' (their time is missing)');
+      if (ahead) notes.push(ev(ahead) + ' timed over 10 min past the rest ignored (a bad timestamp)');
       return { events, self: true, threads: rows.slice(0, 24).map((x) => x.row), frame, seen: [...cats], notes };
     },
   };

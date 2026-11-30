@@ -7,8 +7,8 @@ const main = o => (o.threads || []).find(t => t && t.name === 'CrRendererMain');
 // inclusive, overlap, and its only share is the main thread's busy one)
 const fresh = o => !!(o.self || (o.frame && 'scriptPct' in o.frame));
 const kindOf = F => (F.kind === 'xr' ? 'XR' : 'animation');
-// a trace in a line: main thread 58.7 % busy, script 31.4 % (2.6 ms a frame over 1204 XR frames, p95 3.1), GC 15.8 ms, GPU
-// process 13.9 % busy
+// a trace in a line: main thread 58.7 % busy, script 31.4 % (2.6 ms a frame interval, p95 3.1, over 1203 XR frame
+// intervals), GC 15.8 ms, GPU process 13.9 % busy (the mean and the p95 over the same intervals, SPEC 27.2)
 export function traceLine(o) {
   if (!o) return '';
   const m = main(o), F = o.frame || {}, gpu = `GC ${cell(r1(F.gcMs))} ms, GPU process ${cell(r1(F.gpuPct))} % busy`;
@@ -17,7 +17,8 @@ export function traceLine(o) {
     const fr = F.kind === 'xr' ? `${cell(F.raf)} XR frames` : `rAF ${cell(r1(F.rafMs))} ms a frame (p95 ${cell(r1(F.rafP95))})`;
     return `main thread ${m ? cell(r1(m.pct)) : '-'} % busy (an older helper's table: no script share), ${fr}, ${gpu}`;
   }
-  const per = F.raf ? `${cell(r1(F.scriptFrameMs))} ms a frame over ${F.raf} ${kindOf(F)} frames${F.scriptFrameP95 != null ? ', p95 ' + cell(r1(F.scriptFrameP95)) : ''}` : 'no frames counted';
+  const per = F.intervals ? `${cell(r1(F.scriptFrameMs))} ms a frame interval, p95 ${cell(r1(F.scriptFrameP95))}, over ${F.intervals} ${kindOf(F)} frame intervals`
+    : F.raf ? `${F.raf} ${kindOf(F)} frames, no whole interval between them` : 'no frames counted';
   return `main thread ${cell(r1(F.mainPct ?? (m && m.pct)))} % busy, script ${cell(r1(F.scriptPct))} % (${per}), ${gpu}`;
 }
 // (the Quest's first run: in an immersive session the frames are the XR frame provider's; kind says which were counted, an
@@ -31,7 +32,7 @@ export function traceMd(o, i) {
   if (T.length && nw) L.push(table(['process', 'thread', 'busy ms', 'busy %', 'script ms', 'largest by self time (ms, count)'], T.map(t => [t.proc, t.name, r1(t.busyMs), r1(t.pct), r1(t.scriptMs), top(t)])), '');
   else if (T.length) L.push(table(['process', 'thread', 'busy ms', 'busy %', 'largest (ms, count)'], T.map(t => [t.proc, t.name, r1(t.busyMs), r1(t.pct), top(t)])), '');
   const F = o.frame || {};
-  const per = nw && F.raf ? ` A frame: script ${cell(r1(F.scriptFrameMs))} ms (p95 ${cell(r1(F.scriptFrameP95))}), the main thread busy ${cell(r1(F.busyFrameMs))} ms (p95 ${cell(r1(F.busyFrameP95))}): the main thread's script and busy time over the frames counted, each p95 over ${cell(F.intervals)} frame intervals (from one frame event to the next, a task counted in the one it starts in).` : '';
+  const per = nw && F.intervals ? ` A frame: script ${cell(r1(F.scriptFrameMs))} ms (p95 ${cell(r1(F.scriptFrameP95))}), the main thread busy ${cell(r1(F.busyFrameMs))} ms (p95 ${cell(r1(F.busyFrameP95))}): the main thread's script and busy time in a frame interval, mean and p95 over the same ${cell(F.intervals)} intervals (from one frame event to the next, a task counted in the one it starts in; what runs before the first frame or after the last is in neither).` : '';
   L.push(`Frames: ${framesOf(F)}; GPU process main thread ${cell(r1(F.gpuMainMs))} ms (the CPU's side of the GPU's work), viz ${cell(r1(F.vizMs))} ms.${per}`);
   if (o.cats) L.push(`Categories: ${o.cats.map(cell).join(', ')}.`);
   if (o.notes) L.push(cell(o.notes));

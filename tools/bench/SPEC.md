@@ -1735,21 +1735,25 @@ by **self time** (ms, count): a nested event's time is taken from its parent's, 
 `busyMs` (31.4: an older helper summed them inclusive, so `other` passed the thread's busy time and `v8.callFunction`
 and `FunctionCall` counted the same time twice). The events are nested by a stack per thread once they are 5 s behind
 the latest start (kept until then and sorted by start, so they may arrive in any order within that; at one start the
-longer is the parent); a thread's kept events are nested when they pass 8,192 and again at twice what is left, so a long
-busy trace stays linear in time and bounded in memory; an event that overruns its parent counts only to the parent's
-end, a late event reaching back past the nested part only from its edge, and a begin never ended is closed at its
-thread's last time. **Only names from a
+longer is the parent, and at one start and end a dispatcher holds script and script events nest in `TRACE_SCRIPT`'s
+order, so `v8.callFunction` is `FunctionCall`'s child however they were fed); a thread's kept events are nested when they
+pass 8,192 and again at twice what is left, so a long busy trace stays linear in time and bounded in memory; an event
+that overruns its parent counts only to the parent's end as the parent's own parents cut it (so no grandchild passes
+busy), a late event reaching back past the nested part only from its edge and one wholly behind it not at all (`notes`
+says how many), an event timed over 10 min past the latest start is a bad timestamp and ignored (`notes` says so), and a
+begin never ended is closed at its thread's last time. **Only names from a
 fixed list of Chromium's own trace events** kept in `adb.mjs` (any other name is summed as `other`); process and thread
 names likewise from Chromium's own (`CrRendererMain`, `CrGpuMain`, `VizCompositorThread` ...), else `other`. `scriptMs`
 (a thread's) and `frame.scriptMs` (the page's main thread's): the time inside script (`TRACE_SCRIPT` in `adb.mjs`:
 `FunctionCall`, `v8.callFunction`, `EvaluateScript`, `v8.run`, `RunMicrotasks` and V8's compile and execute events),
 counted once however they nest, what they call (GC among it) included; the dispatchers around them (`TimerFire`,
 `FireAnimationFrame`, `EventDispatch`) are not script. `frame.mainPct` and `scriptPct`: the main thread's busy time and
-its script as shares of the traced time, each named for what it is. `frame.raf` the frames counted; `scriptFrameMs` and
-`busyFrameMs` the main thread's script and busy time divided by them; their p95s (`scriptFrameP95`, `busyFrameP95`)
-over the frames' intervals (frame k's runs from its frame event to the next, an event counted in the one it starts in,
-the last left out as the trace ends inside it; `intervals` says how many), since in a session the story's script is not
-nested in the frame event. `rafMs` and `rafP95` stay the frame event's own time: for animation frames the rAF callbacks,
+its script as shares of the traced time (the wait's, or the events' own first to last when that is longer, since tracing
+starts before the wait and ends after it: no share passes 100 %), each named for what it is. `frame.raf` the frames
+counted; `scriptFrameMs` and `busyFrameMs` the main thread's script and busy time in a frame interval, the mean, and
+`scriptFrameP95`, `busyFrameP95` the p95, both over the same intervals (frame k's runs from its frame event to the next,
+an event counted in the one it starts in, the last left out as the trace ends inside it; `intervals` says how many; what
+runs before the first frame is in neither), since in a session the story's script is not nested in the frame event. `rafMs` and `rafP95` stay the frame event's own time: for animation frames the rAF callbacks,
 for XR frames only the browser's hand-off, which `show` never calls a frame's cost; `gpuMainMs` the GPU process's main thread (the CPU's side of the
 GPU's work: not the GPU's own busy time, which only VrApi gives on the Quest and nothing on a phone). Addresses, strings
 and arguments are never kept. `--keep-traces <dir>` saves the raw trace on the owner's computer. A trace that fails
@@ -1765,8 +1769,8 @@ before the stretch starts, and says when the helper took it (*taken 3 s after it
 that it did not in time. The wait moves the stretch on by 25 s of story time, which a traced stretch may: it is never
 compared with an untraced one (27.1). (The Quest's first run, 31.4: a trace job posted as the page reached the step
 before was taken 11 s later and missed a 10 s step.)
-`show` of either prints the table (*main thread 58.7 % busy, script 31.4 % (2.6 ms a frame over 1204 XR frames, p95
-3.1), GC 15.8 ms, GPU process 13.9 % busy*), a script ms column and the names by self time, and a footnote saying what
+`show` of either prints the table (*main thread 58.7 % busy, script 31.4 % (2.6 ms a frame interval, p95 3.1, over 1203
+XR frame intervals), GC 15.8 ms, GPU process 13.9 % busy*), a script ms column and the names by self time, and a footnote saying what
 each column is and that a traced stretch pays tracing's cost. An older helper's table (no `self`) is still printed: its
 main thread's busy share, said to have no script share, its names said to be inclusive, and for XR frames only their
 count.
@@ -1941,8 +1945,8 @@ The adb helper (A):
   says *the job ended before the trace could start (it was past step n)*.
 - `cats` are the asked-for categories the browser lists (`Tracing.getCategories`) or that appear in the events: on a
   page target headless Chromium lists none, so the events decide. `lost` is 0 or 1 (the protocol gives no count).
-  `top` is each name's inclusive time; `busyMs` the union of complete events; GC is MajorGC plus MinorGC on the page's
-  renderer main thread (the `CrRendererMain` with the most `FireAnimationFrame`); at most 24 threads.
+  `top` is each name's self time; `busyMs` the sum of top-level events; GC counted at the outermost GC event on the page's
+  renderer main thread (the `CrRendererMain` with the most frames, animation or XR); at most 24 threads.
 - A `record` step where nothing produced a file still ends ok, with `used: null` and every try in `tried`. The device
   file is deleted only after a pull over 10 KB; an empty file is left. `luma` is the mean of the middle frame scaled to
   64 px wide in grey.
@@ -2046,7 +2050,9 @@ once read its row before the page's hello (timing).
   was the main thread's busy share (script, `FunctionCall`, about 31 %), 0.1 ms was `ProcessScheduledFrame`'s own time
   (105.1 ms over 1204: the browser's hand-off; the story's script ran outside it, 3097.8 ms over 2937 calls), and the
   names were summed inclusive (`other` 8079.4 ms against a busy 5872.1 ms). Now names are self times, script is its own
-  share, and a frame's script and busy time are the main thread's over the frames counted, with p95s by frame interval
-  (27.2, 27.3).
+  share, and a frame's script and busy time are the main thread's by frame interval, mean and p95 over the same intervals
+  (27.2, 27.3). Its review: a grandchild overrunning a cut parent is cut by the whole chain, the mean no longer counts
+  script before the first frame (a second's load read *11 ms a frame, p95 1*), shares are of the events' own stretch when
+  longer than the wait, and late or far-ahead events are said in `notes`.
 - Still untested on the headset: the 25 s trace gate, the self times and script a frame on a real trace, the rows wait, the overlay's
   *running on* and the ignore rule against the real test place.

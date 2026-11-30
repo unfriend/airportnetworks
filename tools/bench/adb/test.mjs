@@ -261,12 +261,35 @@ try {
         'self times: a nested event\'s time taken from its parent, so the names add up to the busy time (begin/end pairs and out of order too)', JSON.stringify(m));
       ok(wk && wk.busyMs === 1 && wk.scriptMs === 0.8 && sum(wk) === 1 && String(self(wk).RunTask) === '0.1,1' && String(self(wk).EvaluateScript) === '0.7,1' && String(self(wk)['v8.compile']) === '0.1,1' && String(self(wk).Layout) === '0.1,1',
         'a frame-less thread: self times, script once (compile inside EvaluateScript), an overrun counted to its parent\'s end', JSON.stringify(wk));
-      // (script 4 x 2 + 0.8 = 8.8 ms of 40: 22 %; over 4 XR frames 2.2 ms a frame, busy 3.75; frame k's interval runs from
-      // its XR event at b+0.05, so frame k+1's first task (at b+10) is frame k's: intervals 0 and 1 hold 2 ms script and
-      // 3.5 busy, interval 2 2.8 and 4.5, the last (3) left out: p95 2.8 and 4.5; the XR event itself 0.1 ms)
-      ok(F.kind === 'xr' && F.raf === 4 && F.mainMs === 15 && F.mainPct === 37.5 && F.scriptMs === 8.8 && F.scriptPct === 22 && F.scriptFrameMs === 2.2 && F.busyFrameMs === 3.75 &&
+      // (script 4 x 2 + 0.8 = 8.8 ms of 40: 22 %; frame k's interval runs from its XR event at b+0.05, so frame k+1's first
+      // task (at b+10) is frame k's: intervals 0 and 1 hold 2 ms script and 3.5 busy, interval 2 2.8 and 4.5, the last (3)
+      // left out: mean 2.27 and 3.83, p95 2.8 and 4.5, over the same three; the XR event itself 0.1 ms)
+      ok(F.kind === 'xr' && F.raf === 4 && F.mainMs === 15 && F.mainPct === 37.5 && F.scriptMs === 8.8 && F.scriptPct === 22 && F.scriptFrameMs === 2.27 && F.busyFrameMs === 3.83 &&
         F.intervals === 3 && F.scriptFrameP95 === 2.8 && F.busyFrameP95 === 4.5 && F.gcMs === 0.8 && F.rafMs === 0.1,
         'script its own figure beside the busy share, and a frame\'s script and busy time over the XR frames, p95 by the frames\' intervals', JSON.stringify(F));
+    }
+    // (the review of the trace table: an overrun cut by every parent, a frame's mean and p95 over the same intervals, no
+    // share past 100 %, a bad timestamp and late events said, script at one extent split the same however fed)
+    {
+      const M = [{ ph: 'M', name: 'thread_name', pid: 1, tid: 2, args: { name: 'CrRendererMain' } }], X = (name, ts, dur) => ({ ph: 'X', name, pid: 1, tid: 2, ts, dur });
+      const one = (L, ms) => { const R = traceReducer(); for (let i = 0; i < L.length; i += 1000) R.feed(L.slice(i, i + 1000)); return R.table(ms); };
+      let t = one([...M, X('RunTask', 0, 10000), X('Layout', 5000, 15000), X('FunctionCall', 6000, 13000)], 100), m = t.threads[0];
+      ok(m.busyMs === 10 && m.top.reduce((a, x) => a + x[1], 0) === 10 && m.scriptMs === 4 && t.frame.scriptMs <= t.frame.mainMs,
+        'a grandchild overrunning a parent its own parent cut: cut by the whole chain, the names add up to busy, script within it', JSON.stringify(t));
+      const L = [...M, X('FunctionCall', 0, 1e6)];
+      for (let k = 0; k < 100; k++) { const b = 1e6 + k * 10000; L.push(X('XRFrameProvider::ProcessScheduledFrame', b, 10), X('FunctionCall', b + 100, 1000)); }
+      const F = one(L, 2000).frame;
+      ok(F.scriptFrameMs === 1 && F.scriptFrameP95 === 1 && F.intervals === 99, 'a second of script before the first frame: a frame\'s mean and p95 over the same intervals (1 and 1, not 11 and 1)', JSON.stringify(F));
+      t = one([...M, ...Array.from({ length: 1050 }, (_, k) => X('FunctionCall', k * 10000, 10000))], 10000);
+      ok(t.threads[0].pct === 100 && t.frame.scriptPct === 100, 'events past the wait (tracing starts before it): shares of the events\' own stretch, never past 100 %', JSON.stringify(t.frame));
+      const L4 = [...M]; for (let k = 0; k < 40000; k++) { L4.push(X('FunctionCall', k * 500, 400)); if (k === 20000) L4.push(X('RunTask', 1e11, 1)); }
+      L4.splice(30000, 0, X('RunTask', 5000, 50));
+      t = one(L4, 20000);
+      ok(t.threads[0].busyMs === 16000 && t.notes.some((n) => /^1 event timed over 10 min past the rest ignored/.test(n)) && t.notes.some((n) => /^1 event came over 5 s behind the rest of their thread: 1 dropped/.test(n)),
+        'a timestamp far ahead ignored (busy exact) and an event 5 s late dropped, each said in the notes', JSON.stringify(t.notes));
+      const L8 = [...M]; for (let k = 0; k < 400; k++) { const p = [X('FunctionCall', k * 3500, 2000), X('v8.callFunction', k * 3500, 2000)]; if (k % 3) p.reverse(); L8.push(...p); }
+      t = one(L8, 1400);
+      ok(String(t.threads[0].top) === 'v8.callFunction,800,400,FunctionCall,0,400', 'FunctionCall and v8.callFunction at one extent: v8.callFunction the child however fed', JSON.stringify(t.threads[0].top));
     }
   }
 
