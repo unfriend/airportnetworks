@@ -3148,7 +3148,25 @@ const APP = {
 
 let lastNow = 0;
 const EXV = [0, 0, 1, 0, 0, 0, 1, 0, 0, 0];   // explore's view for applyCamera: orbit.cur, then FIT's eased shift
-const frameLife = () => false, frameLow = () => {}, frameFloor = () => {};   // (frame: nothing life size, low or on a floor)
+// (frame: nothing life size, low or on a floor; frameFloor, the frame's hook before the sets, reads the bench's switch)
+const frameLife = () => false, frameLow = () => {}, frameFloor = () => manyStep();
+// the headset bench's example switch (tools/bench/SPEC.md 23.2; README, "Switches for the bench"): hello.many, 0 to 200
+// more cubes under the ring, default 0 (the story as shipped: none). Read every frame; outside a bench job that set it,
+// HOST.bench.ab gives the default. A higher count builds the cubes it lacks, 25 a frame, saying GL.jobPend meanwhile, so
+// the bench's build wait sees a switch that rebuilds. Each cube is drawn always (no culling): one draw call an eye
+const MANY = { made: [], g: null, geo: null, mat: null };
+function manyStep() {
+  const v = HOST.bench && HOST.bench.ab ? +HOST.bench.ab('hello.many', 0) : 0, n = Number.isFinite(v) ? Math.max(0, Math.min(200, Math.round(v))) : 0;
+  if (!n && !MANY.g) return;
+  if (!MANY.g) { MANY.g = new THREE.Group(); GL.world.add(MANY.g); MANY.geo = new THREE.BoxGeometry(0.04, 0.04, 0.04); MANY.mat = new THREE.MeshStandardMaterial({ color: '#ffb43b', roughness: 0.6 }); }
+  for (let k = 0; k < 25 && MANY.made.length < n; k++) {
+    const i = MANY.made.length, m = new THREE.Mesh(MANY.geo, MANY.mat);
+    m.position.set(((i % 20) - 9.5) * 0.08, -0.6 - Math.floor(i / 20) * 0.08, 0.3); m.frustumCulled = false;
+    MANY.g.add(m); MANY.made.push(m);
+  }
+  GL.jobPend = MANY.made.length < n;
+  for (let i = 0; i < MANY.made.length; i++) MANY.made[i].visible = i < n;
+}
 // (v224) a page at rest draws nothing, as a headset away from its station does (xrIdle): a paused story, its frame
 // once drawn (a set's look depends only on its params and the time), is not worked out or drawn again until something
 // changes: the story's time, mode or play, the window's size, the page's classes, theme or clear colour (focus mode,

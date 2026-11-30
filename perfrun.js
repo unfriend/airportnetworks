@@ -188,7 +188,7 @@ HOST.perfRun = (HOST.quietly || (fn => fn()))(function () {
   // ------------------------------------------------------------------ measuring --
   // a segment: its frames' intervals (ms, from the frame callback's time: the XR frame's in a session), the story's
   // frame counts from HOST.perf.last() (measured while a run is on: index.html HOST.perf), errors, quality changes
-  const segMake = (kind, story, key, o) => Object.assign({ kind, story: story || '', key: String(key || ''), item: R.i, t0: now(), w0: Date.now(), dts: [], sum: 0, clk: 0, long: 0, calls: 0, tri: 0, js: 0, lines: 0, pts: 0, pn: 0, lfN: -1, errs: 0, lost: false, qch: 0, q0: aq(), why: '' }, o || {});
+  const segMake = (kind, story, key, o) => Object.assign({ kind, story: story || '', key: String(key || ''), item: R.i, t0: now(), w0: Date.now(), dts: [], sum: 0, clk: 0, long: 0, calls: 0, tri: 0, js: 0, lines: 0, pts: 0, pn: 0, cmax: 0, tmax: 0, lfN: -1, errs: 0, lost: false, qch: 0, q0: aq(), why: '' }, o || {});
   function segOpen(kind, story, key, o) {
     segClose();
     R.seg = segMake(kind, story, key, o);
@@ -278,14 +278,17 @@ HOST.perfRun = (HOST.quietly || (fn => fn()))(function () {
     if (!S) return;
     if (last && tt > last) { const dt = tt - last; S.dts.push(dt); S.sum += dt; if (dt >= 1000) S.long++; else S.clk += dt; }
     const lf = HOST.perf && HOST.perf.last ? HOST.perf.last() : null;
-    if (lf && lf.n !== S.lfN) { if (S.lfN >= 0) { S.calls += lf.calls; S.tri += lf.tri; S.js += lf.js; S.lines += lf.lines || 0; S.pts += lf.pts || 0; S.pn++; } S.lfN = lf.n; }
+    if (lf && lf.n !== S.lfN) { if (S.lfN >= 0) { S.calls += lf.calls; S.tri += lf.tri; S.js += lf.js; S.lines += lf.lines || 0; S.pts += lf.pts || 0; S.pn++; if (lf.calls > S.cmax) S.cmax = lf.calls; if (lf.tri > S.tmax) S.tmax = lf.tri; } S.lfN = lf.n; }
   }
 
   // ------------------------------------------------------------------ the recorder, for the headset bench (bench.js, v232) --
   // A segment measured as the run's are, while no run is on: open() starts it (one at a time), close() returns its figures
   // (perfrun's segment, kind 'bench', plus lines and pts a story frame, and errlist: the distinct messages caught while it
   // ran) and neither keeps it nor sends it to a run log. errors(true) catches errors and warnings for a job (each message
-  // cleaned as the run's are, cleanMsg); errors(false) stops
+  // cleaned as the run's are, cleanMsg); errors(false) stops. close(why, views) (SPEC 25.1): three.js r128 culls once for
+  // both eyes and draws the list once an eye, so a frame's counts over the session's views are an eye's: calls, tri, lines,
+  // pts and the largest frame's (callsMax, triMax) are an eye's, callsFrame and triFrame the frame's; views null (not known)
+  // divides by nothing
   function recCaught(kind, raw) {
     const S = REC.seg;
     if (!S) return;
@@ -296,13 +299,17 @@ HOST.perfRun = (HOST.quietly || (fn => fn()))(function () {
   }
   const rec = {
     open(kind, story, key) { REC.seg = segMake(kind || 'bench', story, key, { emap: [] }); REC.lastT = 0; return REC.seg; },
-    close(why) {
+    close(why, views) {
       const S = REC.seg;
       if (!S) return null;
       REC.seg = null;
       const g = segStats(S, why);
-      const pn = S.pn;
-      g.lines = pn ? Math.round(S.lines / pn) : null; g.pts = pn ? Math.round(S.pts / pn) : null;
+      const pn = S.pn, v = views > 0 ? views : 1;
+      g.views = views > 0 ? views : null;
+      g.callsFrame = g.calls; g.triFrame = g.tri;
+      g.calls = pn ? r1(S.calls / pn / v) : null; g.tri = pn ? Math.round(S.tri / pn / v) : null;
+      g.callsMax = pn ? r1(S.cmax / v) : null; g.triMax = pn ? Math.round(S.tmax / v) : null;
+      g.lines = pn ? Math.round(S.lines / pn / v) : null; g.pts = pn ? Math.round(S.pts / pn / v) : null;
       g.errlist = S.emap.map(x => ({ n: x.n, lvl: x.lvl, msg: x.msg }));
       return g;
     },
