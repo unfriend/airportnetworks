@@ -44,7 +44,8 @@ Nothing is random between loads.
   entry would have had. Never thinned: links picked out (within or between picked endotypes), the ringed gene's links
   and the walk's hot links (those between two start genes excepted: Cardiomyopathies has 3,789). A link between two
   seeds of a slot's group, or two start genes of its walk, is thinned but keeps one copy whole while it shows as such:
-  its entry in the layer that drops last (`DROP`) is listed as a keeper (aLink.w + 4). A Quest eye's line layers a
+  its entry in the layer that drops last (`DROP`) is listed as a keeper (aLink.w + 4). In the pair view the seed light
+  is off, so seed pairs there thin like the rest. A Quest eye's line layers a
   pixel (counted headlessly): 1.75 to 0.70 (Contexts, first group), 1.72 to 0.54 (the grid), 0.85 to 0.36 (pair).
   `window.__nmdDev = { thin, thinD }` (developer mode or the bench; 0 = every link) sets the floors for an A/B.
   Visibility and colour are decided in the shader from a per-gene texture (written only when the selection changes)

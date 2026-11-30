@@ -20,11 +20,12 @@ slides). The poster's y runs up the plate away from you (-z).
   merge until one trunk (amber, the last piece) goes on to the top. Each loop is a chimney: its ring extruded from the
   height of its birth to its death and capped where it fills (the poster's loop with lit edges, rings and a faint glow
   inside, kept low so the threads behind it still read; the short-lived ones as faint walls and a cap). The plate fades
-  back to half as the tower rises (its frosted label was the brightest thing at the tower's foot). The radius plane (faint glass in a cyan frame) rises with `tower_r`
-  and carries the complex at that radius: cells, edges, triangles, balls (fainter here) and the loops' holes; whatever
-  stands above it is drawn faint, so the plane reads as "now". The ruler: a post at the plate's left (x -1, z 0) with
-  marks at 2, 5, 10, 20 and 50 µm and a cyan ring at the plane. At `tower_rise` 0 everything lies on the plate (the balls
-  of chapter 3); in between it stretches upwards.
+  back to half as the tower rises (its frosted label was the brightest thing at the tower's foot). The radius plane
+  (faint glass in a cyan frame) rises with `tower_r` and carries the complex at that radius: cells, edges, triangles,
+  balls (fainter here, and gone from about 45 µm) and the loops' holes; whatever stands above it is drawn faint, so
+  the plane reads as "now". The ruler: a post at the plate's left (x -1, z 0) with marks at 2, 5, 10, 20 and 50 µm and
+  a cyan ring at the plane. At `tower_rise` 0 everything lies on the plate (the balls of chapter 3); in between it
+  stretches upwards.
 - **The barcode and the Betti curves** (`tower_bars`): the threads and chimneys lift out of the tower as rods (pieces
   amber, loops orange) and fly to a glass board on the tower's right, one after another. The pieces' rods stand side by
   side, the longest-lived first (the trunk's at the left), so the rods alive at any height are the first ones: their
@@ -111,7 +112,8 @@ radius is given).
 The plate's clear part x and z within ±0.87 (the patch within ±0.75), its label from z 0.87 to 1.48; the tower from y 0
 to 1.68 (the trunk's top; 60 µm at 1.6), the radius plane ±0.79; the ruler at (-1, 0); the board from (1.07, -0.08) to
 (2.5, -0.49) on the floor, 1.72 high, facing a little to the right of +z (turned 16 degrees). A ball at 60 µm reaches
-0.42 units round its cell, past the plate's edge (the balls calm down there).
+0.42 units round its cell, past the plate's edge (the balls calm down there; on the risen tower they fade out from
+about 30 µm and are gone by about 45 µm).
 
 ## Performance (headless Chromium, software GL)
 

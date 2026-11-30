@@ -25,7 +25,7 @@ function drawTabPane(ctx, P, x, y, W, bottom) {
 const dimChips = () => DIMS.map(([o, n]) => ({ id: 'dim:' + o, label: n, col: o === '1' ? ORANGE : AMBER, on: ctlValue('cohort', ctlOf('cohort', 'dim')) === o, fn: () => sceneCtl('cohort', 'dim', o) }));
 function drawPatchPane(ctx, P, x, y, W, bottom) {
   const on = X.scene === 'tower', v = towerView(), lit = ctlValue('tower', ctlOf('tower', 'lit'));
-  y += textBlock(ctx, `The poster's patch: ${FACTS.patch} real cells of a healthy liver. Grow the balls; raise the tower to see every radius at once.`, x, y, W, 23, 32, VC.muted, 400, 2) + 10;
+  y += textBlock(ctx, `The poster's patch: ${FACTS.patch} real cells of a healthy liver. Grow the balls; raise the tower for all radii (balls fade past 40 µm).`, x, y, W, 23, 32, VC.muted, 400, 2) + 10;
   y += numRow(ctx, P, 'r', x, y, W);
   y += flow(ctx, P, SNAP_CHIPS().map(([r, n]) => ({ id: 'r:' + r, label: n, on: Math.abs(X.r - r) < 0.006, fn: () => setR(r) })), x, y, W, bottom, { px: 22, h: 50 }) + 14;
   y += stats(ctx, x, y, W, patchInfo()) + 12;

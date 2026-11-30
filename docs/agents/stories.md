@@ -22,8 +22,8 @@
 - 1058: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
 - 1128: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
 - 1182: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1233: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (11.7 KB)
-- 1359: From CLAUDE.md (6.4 KB)
+- 1233: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (13.4 KB)
+- 1377: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1328,6 +1328,24 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
   same points into four times the ranges: 98 %). Count ranges as you count draws.
 - Settle a guess about a cause with switches flipped on the headset (crowds' `window.__crowdsDev`, run through the bench),
   not with headless counts: headless Chromium draws in software and has no headset GPU to load.
+
+**Faint layers and a whole-story run (30 November 2026, Quest 3, every story played whole; commits 9d6108c, 96dda34)**
+- A layer too faint to see still costs all its pixels: remove or thin it, never just fade it. A line costs its pixels at
+  any alpha, also at alpha 0 when the fragment is discarded, so dimming a line layer saves no fill.
+- Exposome: thin instead (fewer lines, each brighter, the summed light kept, chosen by a fixed order so nothing flickers)
+  and move unrevealed segments off screen in the vertex shader. Chapter 5 10.32 ms and 1,012 missed frames in 75 s to
+  8.41 ms and 80; chapter 6 9.26 to 8.43; chapter 2 8.80 to 8.42; chapter 3's shelves (long chords, 0.8 layers of line
+  pixels) 8.77 ms, with slices of 10.5, to 8.39.
+- Muscle story (`nmd`): the tower's 27 stacked faint link copies were 1.7 layers of line pixels. Faint copies are thinned
+  to a floor alpha by a fixed hash in the vertex shader; picked, seed, walk and ringed links are exempt. Chapter 6 9.11 to
+  8.44 ms, chapter 7 9.84 to 8.43 ms.
+- Topology: 110 near-invisible glass discs (1 to 5 percent alpha), two passes each with fragment depth, were five sixths
+  of the fill and held the GPU 96 to 98 percent busy. They now fade out on the risen tower past 30 to 50 micrometres.
+  Chapter 4 8.76 ms with a 5 s burst of 10.5 ms and 138 missed to 8.42 ms.
+- Read the headset's GPU-busy figure (the bench job's adb `vrapi` rows) before blaming script. Topology's first fix, not
+  rebuilding the tower on still frames, cut script 3.23 to 2.77 ms and did not cut the misses: it was fill.
+- Method: the every-story run that samples one stretch per chapter missed all three. A whole-story run (5 s slices from
+  the first second to the end, by chapter) found them.
 
 **Garbage and load**
 - An allocation a frame comes back as a garbage collection of 5 to 6 missed frames about every 40 s (heap 258 to 128 MB,

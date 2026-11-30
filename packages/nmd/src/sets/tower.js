@@ -543,8 +543,9 @@ void main() {
     // 0.02, x + 0.02 above, so the expected alpha is exactly a (to half a percent at the floor); never below the alpha
     // its context entry would have had
     // a keeper entry (one per gene pair, listed for the seeds' links and the links between two start genes) is never
-    // thinned while its link shows as such
-    ex = max(ex, kp * max(step(0.001, sel * sb * uSeeds), step(0.999, hm) * step(0.001, hotA)));
+    // thinned while its link shows as such (the seeds' term with the seed light's own (1 - uPair): in the pair view seed
+    // pairs thin like the rest)
+    ex = max(ex, kp * max(step(0.001, sel * sb * uSeeds * (1.0 - uPair)), step(0.999, hm) * step(0.001, hotA)));
     if (hiE > 0.5 && a < fl && ex < 0.001) {
       float h = thinH(vec3(min(g, o), max(g, o), l)), x = a / fl, xp = x < 0.02 ? sqrt(0.08 * x) : x + 0.02;
       a = max(fl * clamp((xp - h) * 25.0, 0.0, 1.0), ctxA * hon * live);

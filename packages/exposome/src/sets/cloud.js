@@ -209,9 +209,10 @@ void main() {
 uniform float uLinks, uAlive, uKeepL;
 varying float vPh, vPr, vPa;
 // the most any fragment of any thread can get now (the fragment shader's a: lit ends, the alive pulse, the pair's
-// thread), from the uniforms alone, so both ends of a thread agree; under the discard there, no thread is rasterised
+// thread), from the uniforms alone, so both ends of a thread agree; under the discard there, no thread is rasterised.
+// The threads' term carries the thinning's gain (uKeepL), as the gate in links.onBeforeRender does: the two agree
 float linkTop() {
-  return uA * (uLinks * 0.024 * mix(0.4, 1.0, uNet) * (1.0 + 5.0 * uDim) * (1.0 + 0.25 * uDim) * (1.0 + 1.35 * uAlive) + 0.85 * uPair);
+  return uA * (uLinks * 0.024 * mix(0.4, 1.0, uNet) * (1.0 + 5.0 * uDim) * (1.0 + 0.25 * uDim) * (1.0 + 1.35 * uAlive) * uKeepL + 0.85 * uPair);
 }
 void main() {
   if (linkTop() < 0.0029) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; vPa = 0.0; vPr = 0.0; vPh = 0.0; vC = vec3(0.0); return; }
@@ -466,7 +467,10 @@ void main() {
       linkOld = thinOff();
       // the threads are not drawn while none can show (the shader's linkTop, a little under its cull): thousands of
       // long chords at alpha 0 in the drift cloud cost a headset most of its frame (from the params only, so seeking works)
-      links.visible = set.uA.value * (U.uLinks.value * 0.024 * (0.4 + 0.6 * U.uNet.value) * (1 + 5 * U.uDim.value) * (1 + 0.25 * U.uDim.value) * (1 + 1.35 * U.uAlive.value) + 0.85 * U.uPair.value) >= 0.0028;
+      // (times the largest gain the thinning can give, 1 / (NEAR.lo * SHELF_KEEP) while nothing is dimmed: the draw hook
+      // then decides with the real gain, so it never draws what the shader culls nor leaves out what it would show)
+      const gMax = U.uDim.value < 0.01 ? 1 / (NEAR.lo * SHELF_KEEP) : 1;
+      links.visible = set.uA.value * (U.uLinks.value * 0.024 * (0.4 + 0.6 * U.uNet.value) * (1 + 5 * U.uDim.value) * (1 + 0.25 * U.uDim.value) * (1 + 1.35 * U.uAlive.value) * gMax + 0.85 * U.uPair.value) >= 0.0028;
       // keep clear: in a headset nothing nearer than 0.35 m to the head; on a screen a little room round the camera
       const xr = !!(GL.renderer && GL.renderer.xr && GL.renderer.xr.isPresenting);
       U.uNearM.value = xr ? 0.35 : 0; U.uNearU.value = xr ? 0.001 : 0.09;

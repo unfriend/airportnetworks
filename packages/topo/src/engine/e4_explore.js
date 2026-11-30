@@ -289,7 +289,7 @@ function renderPatch() {
   const pane = $('#pane-patch');
   if (!pane) return;
   const on = X.scene === 'tower', v = towerView(), lit = ctlValue('tower', ctlOf('tower', 'lit'));
-  pane.innerHTML = `<p class="sub">The poster's patch: ${FACTS.patch} real cells of a healthy liver. Grow the balls and watch pieces join and loops open and close; raise the tower to see every radius at once.</p>
+  pane.innerHTML = `<p class="sub">The poster's patch: ${FACTS.patch} real cells of a healthy liver. Grow the balls and watch pieces join and loops open and close; raise the tower for all radii (balls fade past 40 µm).</p>
     ${slider('r')}
     <div class="chips">${SNAP_CHIPS().map(([r, n]) => chip(`data-act="r" data-v="${r}"`, esc(n), Math.abs(X.r - r) < 0.006)).join('')}</div>
     <div data-live="patch">${patchLive()}</div>
