@@ -6577,6 +6577,7 @@
   function checksPage(S, x, y, w) {
     const ctx = S.ctx, A = ckApi(), v = nz(() => A.view(), null) || { version: '', lines: null, busy: false, err: '', rec: '' }, b3 = (w - 32) / 3;
     const recNow = !!nz(() => HOST.notes.state().rec, false);
+    if (!v.lines && !v.busy && !v.err) nz(() => A.load(), null);   // (the page reached without Test list's press: fetched now)
     ctx.font = FONT(28, 700); ctx.fillStyle = INK; ctx.fillText('Test list', x, y);
     if (v.version) { ctx.font = FONT(21); ctx.fillStyle = MUTED; ctx.textAlign = 'right'; ctx.fillText(fit(ctx, v.version.replace(/^networks-/, ''), 260), x + w, y + 6); ctx.textAlign = 'left'; }
     y += 50;
