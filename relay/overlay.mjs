@@ -88,13 +88,14 @@ export function makeOverlay({ root, log = () => {}, fingerprint, typeOf = () => 
     const got = new Map();   // (path -> { buf } from a blob, or { size } the deployed file)
     for (const [p, fp] of Object.entries(E.files)) {
       if (!nameOk(p) || typeof fp !== 'string') return no(`${String(p).slice(0, 80)}: neither uploaded nor the deployed file`);
-      const bl = blobs.get(fp + rule(p));
-      if (bl) { got.set(p, { buf: bl.buf }); continue; }
+      // (the deployed file first: the same bytes, served from the checkout, nothing copied)
       if (D.files && D.files[p] === fp) {
         let st = null;
         try { st = await fs.promises.stat(path.join(root, 'packages', key, ...p.split('/'))); } catch { st = null; }
         if (st && st.isFile()) { got.set(p, { size: st.size }); continue; }
       }
+      const bl = blobs.get(fp + rule(p));
+      if (bl) { got.set(p, { buf: bl.buf }); continue; }
       return no(`${p}: neither uploaded nor the deployed file`);
     }
     if (E.fp !== fingerprint(Object.entries(E.files).map(([p, v]) => p + ' ' + v).join('\n'))) return no('the entry\'s fingerprint does not match its files');

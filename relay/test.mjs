@@ -2101,6 +2101,8 @@ async function benchSteps() {
       RS.kill();
       await new Promise(r => RS.once('exit', r));
     });
+    // the shorter loop (SPEC 21 to 30.1): the new steps, kinds, the phone's lines, the notes' fields, the overlay
+    await benchLoopSteps(rq, B, H, T, PASS);
     // a restart: the jobs kept in the notes' folder (.bench/), a running job's result still taken
     const run = (await rq(B, 'POST', '/api/bench/jobs', { need: 'any', steps: [{ cmd: 'report' }] })).json().id;
     await rq(B, 'GET', `/api/bench/next?hs=${HS1}&xr=&wait=1`);
@@ -2128,6 +2130,272 @@ async function benchSteps() {
     });
     RC.kill();
   } finally { fs.rmSync(T, { recursive: true, force: true }); }
+}
+// ---- the shorter loop (tools/bench/SPEC.md 21 to 30.1): the new steps' fields and kinds, the phone's lines, the notes'
+// snapshot and test-line tag, and the overlay (--bench-overlay) on a relay of its own. Called by benchSteps after the
+// script jobs, with its request helper, the bench relay's port, the password's headers and its scratch folder
+async function benchLoopSteps(rq, B, H, T, PASS) {
+  const HSQ = 'ques0001', HSP = 'phon0001';
+  const fpOf = s => {   // (index.html's HOST.fingerprint, as tools/packages/scan.mjs and the relay compute it)
+    let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
+  };
+  await step('bench: the shorter loop\'s steps (ab, budget, replay, trace, record) and kind, accepted and refused', async () => {
+    const bad = async (b, re, what) => { const r = await rq(B, 'POST', '/api/bench/jobs', b); ok(r.status === 400 && re.test(r.json().error), what + ' (' + r.status + ' ' + r.text.slice(0, 100) + ')'); };
+    const good = async (b, what) => { const r = await rq(B, 'POST', '/api/bench/jobs', b); ok(r.status === 201, what + ' (' + r.status + ' ' + r.text.slice(0, 100) + ')'); if (r.status === 201) await rq(B, 'POST', `/api/bench/jobs/${r.json().id}/delete`, {}); return r.status === 201 ? r.json().id : ''; };
+    await good({ hs: HSQ, steps: [{ cmd: 'open', story: 'hello' }, { cmd: 'ab', name: 'hello.many', a: 0, b: 200, sec: 10, rounds: 2, order: 'abba', settle: 2, t: 30, play: true, rays: 'sweep' }] }, 'an ab step with every field: 201');
+    await good({ hs: HSQ, steps: [{ cmd: 'ab', name: 'crowds.grid', a: 'old', b: true }] }, 'an ab step with a string and a boolean: 201');
+    await bad({ steps: [{ cmd: 'ab', name: 'Hello.many', a: 0, b: 1 }] }, /steps\[0\]\.name: a switch's name/, 'an ab switch not named <key>.<switch>: 400');
+    await bad({ steps: [{ cmd: 'ab', name: 'hello.many', a: 0 }] }, /steps\[0\]\.b: /, 'an ab step without b: 400');
+    await bad({ steps: [{ cmd: 'ab', name: 'hello.many', a: { x: 1 }, b: 1 }] }, /steps\[0\]\.a: /, 'an ab value that is an object: 400');
+    await bad({ steps: [{ cmd: 'ab', name: 'hello.many', a: 0, b: 1, sec: 1 }] }, /steps\[0\]\.sec: 2 to 120/, 'an ab stretch of 1 s: 400');
+    await bad({ steps: [{ cmd: 'ab', name: 'hello.many', a: 0, b: 1, rounds: 9 }] }, /steps\[0\]\.rounds: 1 to 8/, 'nine rounds: 400');
+    await bad({ steps: [{ cmd: 'ab', name: 'hello.many', a: 0, b: 1, order: 'aabb' }] }, /steps\[0\]\.order: abba or abab/, 'another order: 400');
+    await bad({ steps: [{ cmd: 'ab', name: 'hello.many', a: 0, b: 1, rays: 'zigzag' }] }, /steps\[0\]\.rays: sweep, circle or still/, 'rays not a preset: 400');
+    await good({ hs: HSQ, steps: [{ cmd: 'open', story: 'hello' }, { cmd: 'budget', sec: 3, settle: 2, chapters: 'all', explore: true }] }, 'a budget step: 201');
+    await good({ hs: HSQ, steps: [{ cmd: 'budget', chapters: [0, 2, 3] }] }, 'a budget step with a chapter list: 201');
+    await bad({ steps: [{ cmd: 'budget', sec: 11 }] }, /steps\[0\]\.sec: 1 to 10/, 'a budget segment of 11 s: 400');
+    await bad({ steps: [{ cmd: 'budget', chapters: [] }] }, /steps\[0\]\.chapters/, 'an empty chapter list: 400');
+    await bad({ steps: [{ cmd: 'budget', chapters: 'some' }] }, /steps\[0\]\.chapters/, 'chapters neither all nor a list: 400');
+    await good({ hs: HSQ, steps: [{ cmd: 'replay', note: '20261130-101500-ab3x', measure: false }] }, 'a replay step: 201');
+    await bad({ steps: [{ cmd: 'replay', note: '../x' }] }, /steps\[0\]\.note: a note's id/, 'a replay of a path: 400');
+    await bad({ steps: [{ cmd: 'replay', note: '20261130-101500-ab3x', state: {} }] }, /steps\[0\]\.state: not a field of replay/, 'a replay step carrying a state: 400');
+    await good({ to: 'adb', hs: HSQ, steps: [{ cmd: 'trace', sec: 10, job: '20261130-101500-ab3x', step: 2 }] }, 'a trace step on a page job\'s step: 201');
+    await good({ to: 'adb', kind: 'phone', steps: [{ cmd: 'trace' }] }, 'a trace step alone, for the phone: 201');
+    await bad({ to: 'adb', steps: [{ cmd: 'trace', job: '20261130-101500-ab3x' }] }, /job and step together/, 'a trace with a job and no step: 400');
+    await bad({ to: 'adb', steps: [{ cmd: 'trace', sec: 31 }] }, /steps\[0\]\.sec: 1 to 30/, 'a trace of 31 s: 400');
+    await good({ to: 'adb', hs: HSQ, steps: [{ cmd: 'record', sec: 8, how: 'auto' }] }, 'a record step: 201');
+    await bad({ to: 'adb', steps: [{ cmd: 'record', how: 'camera' }] }, /steps\[0\]\.how: auto, screenrecord or metacam/, 'a recording by another way: 400');
+    await bad({ steps: [{ cmd: 'trace' }] }, /steps\[0\]\.cmd: one of/, 'a trace step on a page: 400');
+    await bad({ to: 'adb', steps: [{ cmd: 'ab', name: 'hello.many', a: 0, b: 1 }] }, /steps\[0\]\.cmd: one of/, 'an ab step for the helper: 400');
+    await bad({ to: 'adb', kind: 'watch', steps: [{ cmd: 'devshot' }] }, /^kind: quest or phone/, 'kind neither quest nor phone: 400');
+    await bad({ kind: 'phone', need: 'page', steps: [{ cmd: 'report' }] }, /^kind: only for an adb job/, 'kind on a page job: 400');
+    const q = (await rq(B, 'POST', '/api/bench/jobs', { to: 'adb', steps: [{ cmd: 'devshot' }] })).json().id;
+    const rec = (await rq(B, 'GET', '/api/bench/jobs/' + q)).json();
+    ok(rec.kind === 'quest' && (await rq(B, 'GET', '/api/bench/jobs')).json().jobs.find(x => x.id === q).kind === 'quest', 'an adb job\'s kind is quest by default, in the record and the listing');
+    await rq(B, 'POST', `/api/bench/jobs/${q}/delete`, {});
+  });
+  await step('bench: kind routes an adb job between two helpers; both listed, also as adb; a phone\'s lines kept', async () => {
+    ok((await rq(B, 'GET', '/api/bench/next?role=adb&kind=watch&wait=0')).status === 400, 'next with a kind neither quest nor phone: 400');
+    const jp = (await rq(B, 'POST', '/api/bench/jobs', { to: 'adb', kind: 'phone', steps: [{ cmd: 'devshot', n: 1 }] })).json().id;
+    const jq = (await rq(B, 'POST', '/api/bench/jobs', { to: 'adb', steps: [{ cmd: 'devshot', n: 1 }] })).json().id;
+    const a1 = await rq(B, 'GET', `/api/bench/next?role=adb&hs=${HSQ}&kind=quest&wait=1`);
+    ok(a1.status === 200 && a1.json().job.id === jq && !('ov' in a1.json()), 'the Quest\'s helper takes the quest job, not the phone\'s (and no ov: a helper\'s answer)');
+    const a0 = await rq(B, 'GET', `/api/bench/next?role=adb&hs=${HSQ}&wait=0`);
+    ok(a0.status === 204, 'an older helper (no kind: quest) is not handed the phone\'s job');
+    const a2 = await rq(B, 'GET', `/api/bench/next?role=adb&hs=${HSP}&kind=phone&wait=1`);
+    ok(a2.status === 200 && a2.json().job.id === jp, 'the phone\'s helper takes the phone job');
+    // (a job for a headset in particular goes to the helper with that id, whatever its kind)
+    const jh = (await rq(B, 'POST', '/api/bench/jobs', { to: 'adb', hs: HSP, steps: [{ cmd: 'devshot', n: 1 }] })).json().id;
+    const a3 = await rq(B, 'GET', `/api/bench/next?role=adb&hs=${HSP}&kind=phone&wait=1`);
+    ok(a3.status === 200 && a3.json().job.id === jh, 'a job with an hs: to that helper (' + a3.status + ')');
+    await rq(B, 'GET', '/api/bench/next?role=adb&kind=quest&wait=0');
+    await rq(B, 'GET', '/api/bench/next?role=adb&kind=phone&wait=0');
+    const st = (await rq(B, 'GET', '/api/bench')).json();
+    const by = (hs, kind) => st.adb.some(a => a.hs === hs && a.kind === kind);
+    ok(by(HSQ, 'quest') && by(HSP, 'phone') && by('adb', 'quest') && by('adb', 'phone'), 'GET /api/bench lists each helper with its kind, and two asking as adb both (' + JSON.stringify(st.adb.map(a => a.hs + ' ' + a.kind)) + ')');
+    const phone = { from: 1, to: 2, n: 2, cols: ['t', 'level', 'tempC', 'thermal'], rows: [[1, 80, 31.5, 0], [2, 79, 33.1, 1]], all: { tempC0: 31.5, tempC1: 33.1, thermalMax: 1, level0: 80, level1: 79 } };
+    ok((await rq(B, 'POST', `/api/bench/jobs/${jp}/adb`, { vrapi: null, phone, notes: 'phone: 2 rows' })).status === 200, 'the phone\'s rows posted as phone');
+    ok((await rq(B, 'POST', `/api/bench/jobs/${jp}/adb`, { phone: 'hot' })).status === 400, 'phone that is not an object: 400');
+    const r = (await rq(B, 'GET', '/api/bench/jobs/' + jp)).json();
+    ok(r.adb && r.adb.vrapi === null && r.adb.phone.all.tempC1 === 33.1 && r.adb.phone.rows.length === 2, 'phone kept by /adb, vrapi null');
+    for (const id of [jp, jq, jh]) await rq(B, 'POST', `/api/bench/jobs/${id}/delete`, {});
+  });
+  await step('bench: notes keep a snapshot only on a relay with --bench, checked; a test line\'s tag; both in the listing', async () => {
+    const snap = { v: 1, at: 1796100000000, release: 'networks-v250', shell: '688eb71964f0fabd', story: 'hello', fp: '1a2b3c4d5e6f7a8b', xr: 'ar', mode: 'explore', chapter: 3, t: 212.4, playing: false, tab: 'net',
+      head: [0.0123, 1.6021, -0.0441, 0.0101, 0.2232, -0.004, 0.9747], rigS: 1, state: { n: 3 }, big: false, settings: { occl: 'off' }, extra: 'dropped' };
+    const note = o => ({ v: 1, at: 1796100000000, dur: 2, kind: 'headset', audio: null, shots: [], pins: [], context: { story: 'hello', device: 'Quest 3' }, ...o });
+    const post = (at, b, h = H) => rq(at, 'POST', '/api/notes', b, { 'Content-Type': 'application/json', ...h });
+    const a = await post(B, note({ snap, check: { version: 'networks-v250', id: '2-a1b2c3' }, replay: { frames: [1, 2, 3] } }));
+    ok(a.status === 201 && !a.json().warn, 'a note with a snapshot and a check: 201, no warning');
+    const n = (await rq(B, 'GET', '/api/notes/' + a.json().id)).json();
+    ok(n.snap && n.snap.story === 'hello' && n.snap.head.length === 7 && n.snap.state.n === 3 && !('extra' in n.snap) && !('replay' in n) && n.check.id === '2-a1b2c3', 'kept: the snapshot (its own fields), the check; a replay field ignored');
+    const L = (await rq(B, 'GET', '/api/notes')).json().notes.find(x => x.id === a.json().id);
+    ok(L && L.snap && L.snap.story === 'hello' && L.snap.mode === 'explore' && L.check && L.check.version === 'networks-v250', 'the listing\'s summary carries snap { story, mode } and check (' + JSON.stringify(L && { snap: L.snap, check: L.check }) + ')');
+    const cases = [[{ ...snap, head: [0, 1, 2] }, /head/], [{ ...snap, fp: 'xyz' }, /fp/], [{ ...snap, story: '../x' }, /story/], [{ ...snap, t: null }, /t:/], [{ ...snap, mode: 'x'.repeat(40) }, /mode/], [{ ...snap, state: [1] }, /state/], [{ ...snap, state: { s: 'x'.repeat(25 << 10) } }, /over 24 KB/]];
+    for (const [s, re] of cases) {
+      const r = await post(B, note({ snap: s }));
+      const id = r.json().id, g = id ? (await rq(B, 'GET', '/api/notes/' + id)).json() : {};
+      ok(r.status === 201 && re.test(r.json().warn || '') && /^snap: /.test(r.json().warn || '') && !g.snap, 'a snapshot refused (' + (r.json().warn || r.status) + '): the note kept without it');
+      if (id) await rq(B, 'POST', `/api/notes/${id}/delete`, {});
+    }
+    for (const c of [{ version: 'v250', id: '2-a1b2c3' }, { version: 'networks-v250', id: '2-xyz' }, 'networks-v250']) {
+      const r = await post(B, note({ check: c }));
+      const g = (await rq(B, 'GET', '/api/notes/' + r.json().id)).json();
+      ok(r.status === 201 && !('check' in g), 'a check of another shape: dropped (' + JSON.stringify(c) + ')');
+      await rq(B, 'POST', `/api/notes/${r.json().id}/delete`, {});
+    }
+    await rq(B, 'POST', `/api/notes/${a.json().id}/delete`, {});
+    // (a relay with notes and no --bench: the snapshot dropped without a word, the note kept; the check kept)
+    const TN = fs.mkdtempSync(path.join(T, 'nobench-')), RN = await start(['--notes', TN, '--quiet'], { COLLAB_TOKEN: PASS });
+    const b = await post(RN.port, note({ snap, check: { version: 'networks-v250', id: '0-abcdef' } }));
+    const g = (await rq(RN.port, 'GET', '/api/notes/' + b.json().id)).json();
+    ok(b.status === 201 && !b.json().warn && !g.snap && g.check && g.check.id === '0-abcdef', 'without --bench: the snapshot dropped silently, the note and its check kept');
+    RN.kill();
+    await new Promise(r => RN.once('exit', r));
+  });
+  // ---- the overlay
+  await step('bench: --bench-overlay refused without --bench and without a password; 404 on a relay without it', async () => {
+    const run = args => spawnSync(process.execPath, [path.join(HERE, 'server.mjs'), '--port', '0', '--host', '127.0.0.1', ...args], { encoding: 'utf8', timeout: 10000, env: { ...process.env, RELAY_ARGS: '', COLLAB_TOKEN: '' } });
+    const a = run(['--bench-overlay', '--token', PASS]), b = run(['--bench', '--bench-overlay']);
+    ok(a.status === 1 && /--bench-overlay is a part of the headset bench: give --bench with it/.test(a.stdout), '--bench-overlay without --bench: refused (' + a.status + ')');
+    ok(b.status === 1 && /--bench-overlay needs the relay's password .*on a loopback address too/.test(b.stdout), '--bench-overlay without a password, on loopback: refused (' + b.status + ')');
+    const r = await rq(B, 'GET', '/api/overlay');
+    ok(r.status === 404 && r.json().error === 'this relay has no overlay', 'GET /api/overlay without the switch: 404 this relay has no overlay');
+    const p = (await rq(B, 'GET', '/api/ping')).json();
+    ok(p.benchOverlay === false && p.overlay === null, 'its ping: benchOverlay false, overlay null');
+    const n = await rq(B, 'GET', `/api/bench/next?hs=${HSQ}&xr=&wait=0`);
+    ok(n.status === 204, 'next to a page without the switch: 204 as ever, no ov');
+  });
+  const TV = fs.mkdtempSync(path.join(T, 'overlay-'));
+  let RV = await start(['--static', REPO, '--bench', '--bench-overlay', '--token', PASS, '--notes', TV, '--origin', 'https://test.example']);
+  let V = RV.port;
+  const idx = JSON.parse(fs.readFileSync(path.join(REPO, 'packages', 'index.json'), 'utf8'));
+  const dep = k => JSON.parse(JSON.stringify(idx.packages.find(p => p.key === k)));
+  const TEXTRE = /\.(js|mjs|json|md|txt|css|html|svg|csv|tsv|xml|gltf|obj|mtl|glsl|vert|frag|ya?ml)$/i;
+  const fileFp = (buf, name) => fpOf(TEXTRE.test(name) ? buf.toString('utf8').replace(/^\uFEFF/, '') : buf.toString('latin1'));
+  // an entry as the uploader's scan would write it: the deployed one with these files changed (a Buffer) or left out (null)
+  const entryOf = (k, ch) => {
+    const E = dep(k);
+    for (const [p, b] of Object.entries(ch)) { if (b === null) delete E.files[p]; else E.files[p] = fileFp(b, p); }
+    E.fp = fpOf(Object.entries(E.files).map(([p, v]) => p + ' ' + v).join('\n'));
+    E.bytes = Object.keys(E.files).reduce((n, p) => n + (ch[p] ? ch[p].length : fs.statSync(path.join(REPO, 'packages', k, p)).size), 0);
+    return E;
+  };
+  const blob = (name, buf, at = V) => rq(at, 'POST', '/api/overlay/blob?name=' + encodeURIComponent(name), buf, { ...H, 'Content-Type': 'application/octet-stream' });
+  const commit = (k, entry, ttl, at = V) => rq(at, 'POST', '/api/overlay/' + k, ttl === undefined ? { entry } : { entry, ttl });
+  const tokOf = async () => { const n = await rq(V, 'GET', `/api/bench/next?hs=${HSQ}&xr=&wait=0`); return n.json().ov ? n.json().ov.tok : ''; };
+  const get = (p, tok, more = {}) => rq(V, 'GET', p, undefined, { ...(tok ? { Cookie: 'theme=x; benchOv=' + tok } : {}), ...more });
+  const MAIN = fs.readFileSync(path.join(REPO, 'packages', 'hello', 'main.js')), ICON = fs.readFileSync(path.join(REPO, 'packages', 'hello', 'icon.png'));
+  const helloMain = Buffer.from(MAIN.toString('utf8') + '\n// overlay test ' + crypto.randomBytes(4).toString('hex') + '\n'), helloIcon = Buffer.concat([ICON, crypto.randomBytes(64)]);
+  const other = idx.packages.find(p => p.key !== 'hello' && p.files['main.js'] && p.bytes < 4e6).key;
+  const otherMain = Buffer.from(fs.readFileSync(path.join(REPO, 'packages', other, 'main.js'), 'utf8') + '\n// other ' + crypto.randomBytes(4).toString('hex') + '\n');
+  let tok1 = '';
+  try {
+    await step('bench: the overlay: the password, another origin, the ping, next\'s ov to a page and not to a helper', async () => {
+      ok((await rq(V, 'GET', '/api/overlay', undefined, {})).status === 401 && (await rq(V, 'POST', '/api/overlay/blob?name=main.js', Buffer.from('x'), { 'Content-Type': 'application/octet-stream' })).status === 401, 'without the password: 401');
+      ok((await rq(V, 'GET', '/api/overlay', undefined, { ...H, Origin: 'https://elsewhere.example' })).status === 403, 'another origin: 403 (the relay\'s --origin)');
+      const s = (await rq(V, 'GET', '/api/overlay')).json();
+      ok(s.on === false && s.blobs === 0 && s.bytes === 0 && !('tok' in s), 'GET /api/overlay: nothing, no token');
+      const p = (await rq(V, 'GET', '/api/ping')).json();
+      ok(p.bench === true && p.benchOverlay === true && p.overlay === null, 'ping: benchOverlay true, overlay null');
+      const n = await rq(V, 'GET', `/api/bench/next?hs=${HSQ}&xr=&wait=0`);
+      ok(n.status === 200 && n.json().job === null && n.json().ov === null && n.headers['x-bench-waiting'] === '0', 'next to a page with none: 200 { job: null, ov: null } (' + n.status + ' ' + n.text.slice(0, 80) + ')');
+      ok((await rq(V, 'GET', '/api/bench/next?role=adb&wait=0')).status === 204, 'to a helper: 204, no ov');
+    });
+    await step('bench: the overlay\'s blobs: fingerprints as the scan\'s, TEXT as the scan\'s, kept by content', async () => {
+      const scan = fs.readFileSync(path.join(REPO, 'tools', 'packages', 'scan.mjs'), 'utf8'), m = /const TEXT = (\/.*\/i);/.exec(scan);
+      const O = await import('./overlay.mjs');
+      ok(m && m[1] === String(O.TEXT), 'relay/overlay.mjs\'s TEXT is tools/packages/scan.mjs\'s (' + (m && m[1]) + ')');
+      const H0 = dep('hello');
+      for (const f of ['main.js', 'story.json', 'icon.png', 'minis.js']) {
+        const r = await blob(f, fs.readFileSync(path.join(REPO, 'packages', 'hello', f)));
+        ok(r.status === 200 && r.json().fp === H0.files[f], `the deployed ${f}'s fingerprint, as the index has it (${r.json().fp})`);
+      }
+      const bom = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('body { color: red }\n')]), bin = Buffer.from([0, 1, 2, 255, 254, 0xef, 0xbb, 0xbf]);
+      for (const [n, b] of [['look/a.css', bom], ['data/x.glsl', Buffer.from('void main() {}')], ['data/y.bin', bin], ['m/z.mp3', bin], ['a.yaml', Buffer.from('a: 1')]]) {
+        const r = await blob(n, b);
+        ok(r.status === 200 && r.json().fp === fileFp(b, n) && r.json().bytes === b.length, `${n}: ${TEXTRE.test(n) ? 'text (BOM stripped)' : 'binary (latin1)'} as the scan reads it`);
+      }
+      for (const n of ['.hidden', 'src/build.mjs', 'a/../b.js', 'a/b/c/d/e/f.js', 'x y.js', '']) ok((await blob(n, Buffer.from('x'))).status === 400, `a name refused: ${JSON.stringify(n)}`);
+      ok((await rq(V, 'POST', '/api/overlay/blob?name=big.bin', Buffer.alloc((16 << 20) + 10, 1), { ...H, 'Content-Type': 'application/octet-stream' })).status === 413, 'a file over 16 MB: 413');
+    });
+    await step('bench: an overlay\'s commit refused, in order, naming the first failure', async () => {
+      await blob('main.js', helloMain);
+      const no = async (k, e, re, what) => { const r = await commit(k, e); ok(r.status === 409 && re.test(r.json().error), what + ' (' + r.status + ' ' + r.text.slice(0, 120) + ')'); };
+      await no('nosuchkey', entryOf('hello', { 'main.js': helloMain }), /not a package of this deploy/, 'an unknown key: 409');
+      const e1 = entryOf('hello', { 'main.js': helloMain }); e1.files['main.js'] = '0123456789abcdef';
+      await no('hello', e1, /main\.js: neither uploaded nor the deployed file/, 'a file\'s fingerprint neither uploaded nor deployed: 409');
+      const e2 = entryOf('hello', { 'main.js': helloMain }); e2.fp = '0123456789abcdef';
+      await no('hello', e2, /fingerprint does not match its files/, 'a wrong package fingerprint: 409');
+      const e3 = entryOf('hello', { 'main.js': helloMain }); e3.title = 'Seven handshakes';
+      await no('hello', e3, /story\.json and the entry differ/, 'story.json differing from the entry: 409');
+      const sj = JSON.parse(fs.readFileSync(path.join(REPO, 'packages', 'hello', 'story.json'), 'utf8')); sj.needs = 99999;
+      const sjb = Buffer.from(JSON.stringify(sj, null, 2) + '\n');
+      await blob('story.json', sjb);
+      const e4 = entryOf('hello', { 'main.js': helloMain, 'story.json': sjb }); e4.needs = 99999;
+      await no('hello', e4, /hello needs shell 99999, this deploy serves \d+/, 'needs past the deploy\'s shell: 409');
+      ok((await commit('hello', entryOf('hello', { 'main.js': helloMain }), 5)).status === 400, 'a ttl under 10 s: 400');
+    });
+    await step('bench: an overlay committed: served only with its token, an address naming its bytes, a left-out file 404', async () => {
+      const t0 = await tokOf();
+      // (two keys' main.js uploaded interleaved, each committed: each served its own)
+      await blob('main.js', helloMain); await blob('main.js', otherMain); await blob('icon.png', helloIcon);
+      const E = entryOf('hello', { 'main.js': helloMain, 'icon.png': helloIcon, 'minis.js': null }), E2 = entryOf(other, { 'main.js': otherMain });
+      const c = await commit('hello', E);
+      ok(c.status === 200 && c.json().fp === E.fp && c.json().base === dep('hello').fp && c.json().until > Date.now() + 7000e3 && c.json().files === 3, 'committed: { key, fp, base, until (2 h), files, bytes } (' + c.text.slice(0, 160) + ')');
+      ok((await commit(other, E2, 3600)).status === 200, 'a second key committed');
+      await blob('main.js', Buffer.from('// a later upload of main.js changes nothing committed\n'));
+      tok1 = await tokOf();
+      ok(/^[0-9a-f]{32}$/.test(tok1) && tok1 !== t0, 'next\'s ov carries a new 32-hex token after a commit');
+      const n = (await rq(V, 'GET', `/api/bench/next?hs=${HSQ}&xr=&wait=0`)).json().ov;
+      ok(n.gen > 0 && n.keys.hello.fp === E.fp && n.keys.hello.base === dep('hello').fp && n.keys[other].fp === E2.fp, 'next\'s ov: gen, until, keys { fp, base }');
+      const p = (await rq(V, 'GET', '/api/ping')).json();
+      ok(p.overlay && p.overlay.keys.hello.fp === E.fp && !('tok' in p.overlay) && !JSON.stringify(p).includes(tok1), 'the ping names the overlay, never the token');
+      ok(!JSON.stringify((await rq(V, 'GET', '/api/overlay')).json()).includes(tok1), 'GET /api/overlay never the token either');
+      const disk = fs.readFileSync(path.join(REPO, 'packages', 'index.json'));
+      for (const [label, tk] of [['no cookie', ''], ['benchOv=1', '1'], ['a wrong token', crypto.randomBytes(16).toString('hex')]]) {
+        const r = await get('/packages/index.json', tk);
+        ok(r.status === 200 && r.buf.equals(disk) && !r.headers['x-bench-overlay'], `the index with ${label}: the checkout's, byte for byte`);
+      }
+      const ri = await get('/packages/index.json', tok1);
+      const j = JSON.parse(ri.text);
+      ok(ri.status === 200 && ri.headers['x-bench-overlay'] === '1' && /no-store/.test(ri.headers['cache-control']) && /Cookie/.test(ri.headers.vary) && j.packages.find(x => x.key === 'hello').fp === E.fp && j.packages.find(x => x.key === other).fp === E2.fp && j.packages.length === idx.packages.length, 'with the token: the overlaid entries, no-store, Vary: Cookie');
+      ok(ri.text === JSON.stringify(Object.assign({}, idx, { packages: idx.packages.map(x => (x.key === 'hello' ? E : x.key === other ? E2 : x)) }), null, 2) + '\n', 'the overlaid index written as the scan writes it');
+      const m1 = await get('/packages/hello/main.js?v=' + E.fp, tok1), m0 = await get('/packages/hello/main.js?v=' + E.fp, '');
+      ok(m1.status === 200 && m1.buf.equals(helloMain) && /javascript/.test(m1.headers['content-type']), 'main.js?v=<the overlay\'s fp> with the token: the overlay\'s bytes');
+      ok(m0.status === 200 && m0.buf.equals(MAIN), 'and without it: the checkout\'s');
+      ok((await get('/packages/hello/main.js?v=' + dep('hello').fp, tok1)).buf.equals(MAIN), 'main.js with the deploy\'s v and the token: the checkout\'s (an address names its bytes)');
+      ok((await get(`/packages/${other}/main.js`, tok1)).buf.equals(otherMain), `${other}'s main.js: its own bytes, not hello's`);
+      const gz = await get('/packages/hello/main.js', tok1, { 'Accept-Encoding': 'gzip' });
+      ok(gz.headers['content-encoding'] === 'gzip' && zlib.gunzipSync(gz.buf).equals(helloMain), 'text gzipped when asked');
+      const ic = await get('/packages/hello/icon.png?v=' + dep('hello').files['icon.png'], tok1);
+      ok(ic.buf.equals(ICON), 'a changed binary file asked with the deploy\'s v and the token: the checkout\'s bytes');
+      const icn = await get('/packages/hello/icon.png?v=' + E.files['icon.png'], tok1);
+      ok(icn.buf.equals(helloIcon) && icn.headers['content-type'] === 'image/png', 'with its own v: the overlay\'s');
+      const rg = await get('/packages/hello/icon.png', tok1, { Range: 'bytes=100-199' });
+      ok(rg.status === 206 && rg.buf.equals(helloIcon.subarray(100, 200)) && rg.headers['content-range'] === `bytes 100-199/${helloIcon.length}`, 'a ranged request of an overlaid binary file: 206 with that range');
+      ok((await get('/packages/hello/minis.js', tok1)).status === 404 && (await get('/packages/hello/minis.js', '')).status === 200, 'a file the entry leaves out: 404 with the token only');
+      ok((await get('/packages/hello/story.json', tok1)).status === 200, 'an unchanged file: the checkout\'s');
+      const st = (await rq(V, 'GET', '/api/overlay')).json();
+      ok(st.on && st.keys.hello.sent.sort().join() === 'icon.png,main.js' && st.keys.hello.files === 3 && st.blobs > 0, 'GET /api/overlay: keys with the files sent');
+    });
+    await step('bench: the overlay\'s token new after a clear and an expiry; clear one and all; ttl 10 s', async () => {
+      const c1 = await rq(V, 'POST', `/api/overlay/${other}/clear`, {});
+      ok(c1.json().ok && c1.json().cleared.join() === other, 'clear one: { ok, cleared: [key] }');
+      const tok2 = await tokOf();
+      ok(tok2 && tok2 !== tok1, 'a new token after a clear');
+      ok((await get('/packages/hello/main.js', tok1)).buf.equals(MAIN) && (await get('/packages/hello/main.js', tok2)).buf.equals(helloMain), 'the old token answers the checkout\'s, the new one the overlay\'s');
+      ok((await get(`/packages/${other}/main.js`, tok2)).buf.equals(fs.readFileSync(path.join(REPO, 'packages', other, 'main.js'))), 'the cleared key: the checkout\'s');
+      const ca = await rq(V, 'POST', '/api/overlay/clear', {});
+      ok(ca.json().cleared.join() === 'hello' && (await rq(V, 'GET', '/api/ping')).json().overlay === null && (await tokOf()) === '', 'clear all: none holds, next\'s ov null');
+      ok((await get('/packages/hello/main.js', tok2)).buf.equals(MAIN), 'and the last token answers the checkout\'s');
+      await blob('main.js', helloMain);
+      ok((await commit('hello', entryOf('hello', { 'main.js': helloMain }), 10)).status === 200, 'a commit with ttl 10 s');
+      const tok3 = await tokOf();
+      ok((await get('/packages/hello/main.js', tok3)).buf.equals(helloMain), 'served');
+      await sleep(16000);
+      ok((await rq(V, 'GET', '/api/ping')).json().overlay === null && (await get('/packages/hello/main.js', tok3)).buf.equals(MAIN), 'expired after its ttl: the checkout\'s again');
+      ok(/overlay hello expired/.test(RV.out), 'the log says it expired');
+    });
+    await step('bench: the overlay\'s memory: 64 MB at most; a restart empties it; the log never says a path\'s bytes or the token', async () => {
+      let last = 0;
+      for (let i = 0; i < 5; i++) { last = (await rq(V, 'POST', `/api/overlay/blob?name=big${i}.bin`, crypto.randomBytes(15 << 20), { ...H, 'Content-Type': 'application/octet-stream' })).status; if (last !== 200) break; }
+      ok(last === 413, 'uploads past 64 MB together: 413');
+      const log = RV.out;
+      ok(/overlay hello on [0-9a-f]{8} \(2 files, \d+ KB\) until \d\d:\d\d/.test(log) && /overlay hello cleared/.test(log) && new RegExp(`overlay ${other} cleared`).test(log), 'the log says on, cleared and expired lines');
+      ok(!log.includes(tok1) && !log.includes('overlay test') && !log.includes('main.js') && !log.includes(PASS), 'no token, no file\'s bytes, no path, no password in the log');
+      RV.kill();
+      await new Promise(r => RV.once('exit', r));
+      RV = await start(['--static', REPO, '--bench', '--bench-overlay', '--token', PASS, '--notes', TV]);
+      V = RV.port;
+      const s = (await rq(V, 'GET', '/api/overlay')).json();
+      ok(s.on === false && s.blobs === 0 && s.bytes === 0 && (await rq(V, 'GET', '/api/ping')).json().overlay === null, 'a restart: empty');
+    });
+  } finally { RV.kill(); }
 }
 
 if (process.argv.includes('--bench')) {   // only the headset bench's steps (v232)
