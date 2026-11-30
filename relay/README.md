@@ -224,6 +224,26 @@ refused 403. `/api/ping` says `benchScripts: true|false`, `GET /api/bench` says 
 length and a short hash, never its text (`GET /api/bench/jobs/<id>` gives the text); no log line holds the code, and the
 code counts in the 64 KB job limit.
 
+**The shorter loop** (30 November 2026, `tools/bench/SPEC.md` 21 to 29) adds, on a relay with `--bench`: the page steps
+`ab`, `budget` and `replay`, the adb helper's `trace` and `record`, an adb job's `kind` (`quest`, the default, or `phone`:
+a job for no headset in particular goes only to a helper of its kind, which asks `GET /api/bench/next?role=adb&kind=...`;
+`GET /api/bench` lists each helper by its page's id and kind), and a phone's battery and thermal rows as `phone` in the
+helper's `/adb` lines. Notes keep a replay snapshot (`snap`, at most 24 KB, checked; dropped with `warn` when it is not
+right) only on a relay with `--bench` (another drops it without a word), and a failed test line's tag (`check`).
+
+**`--bench-overlay`** (`tools/bench/SPEC.md` 22; the owner adds it on the test place only, beside `--bench`) serves a
+story package's uncommitted files to a page in bench mode without a deploy: `node tools/bench/bench.mjs overlay put
+<key>` uploads the changed files (`POST /api/overlay/blob`) and commits the package's entry (`POST /api/overlay/<key>`,
+checked against the deployed index, `story.json` and the deploy's shell); `overlay status` and `overlay clear` read and
+end it. It needs `--bench` and always the password, on a loopback address too. Kept in memory only (at most 64 MB, 16 MB a
+file; uploads dropped after 15 minutes; a key after its `ttl`, at most 12 hours): a restart, so every deploy, clears it,
+and nothing is written into the app's folders. Every overlaid answer needs the cookie `benchOv=<token>`, a random token
+made at every commit and clear and handed only in `GET /api/bench/next`'s answers to a page (`ov`; an empty answer is then
+`200 { job: null, ov }`, not 204); anyone else gets exactly the checkout's files. `/api/ping` says `benchOverlay` and
+`overlay` (never the token). The log says `overlay <key> on <fp> (<n> files, <KB> KB) until <hh:mm>`, `cleared`,
+`expired` and `overlay dropped <n> blobs`: never a file's bytes, a path or the token. Its tests: `node relay/test.mjs
+--bench`, `node tools/bench/test-tool.mjs`.
+
 ## Where the rest is
 
 This file is for running a relay. The rest of what used to be here, word for word, is in `relay/docs/`:

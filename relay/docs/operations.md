@@ -335,6 +335,13 @@ with *Auto Deploy* (step 9) makes it follow every push to `dev` within a minute 
 ffmpeg stay cached; each deploy restarts the relay, and open rooms come back from the pages within seconds, or stay with
 `--keep /data/rooms.json` and a volume at `/data`, step 6, which both Coolify resources should have since v136).
 
+**The headset bench on the test place** (`relay/README.md`, "The headset bench"; `tools/bench/SPEC.md` 21.6): `--bench`
+in its `RELAY_ARGS`, and since 30 November 2026 also `--bench-overlay` beside it (`--proxy 1 --public --scenes r2 --bench
+--bench-overlay`), so `node tools/bench/bench.mjs overlay put <key>` can serve a story package's uncommitted files to a
+headset in bench mode without a push. Both on the test place only: never on the main site's relay (the tool refuses to
+overlay through `main.lab.lbi-netmed.com` or `stories.lbi-netmed.com` anyway). An overlay lives in the relay's memory, so
+each deploy (a push to `dev`) clears it, as intended: the push supersedes it.
+
 **Releases.** Work goes to `dev` first: the test place takes it by itself. Once the owner has tried it there, `main` moves
 forward to it: GitHub Pages publishes it, and the main relay rebuilds from it (by itself with *Auto Deploy* and a webhook
 for `main`, as the test place has for `dev`; else press **Deploy**), so the two serve the same release and room format (a
