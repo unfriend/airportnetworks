@@ -82,7 +82,7 @@ try {
     ok(same.code === 0 && /already served/.test(same.out), 'this checkout\'s own hello: already served (the deploy\'s)');
   });
   await step('overlay refused through a main-site address, when the shell differs, and on a relay without it', async () => {
-    for (const m of ['https://main.lab.lbi-netmed.com', 'https://stories.lbi-netmed.com']) {
+    for (const m of ['https://main.lab.lbi-netmed.com', 'https://stories.lbi-netmed.com', 'https://Stories.LBI-netmed.com/', 'http://main.lab.lbi-netmed.com:8443/s/1']) {
       const r = tool(['overlay', 'put', 'hello', '--root', C], { NOTES_RELAY: m });
       ok(r.code === 1 && /Never through/.test(r.err), 'refused through ' + m);
     }

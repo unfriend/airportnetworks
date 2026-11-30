@@ -60,8 +60,9 @@ export function makeOverlay({ root, log = () => {}, fingerprint, typeOf = () => 
       if (!nameOk(name)) return io.json(res, 400, { error: 'name: the file\'s path inside the package (segments of A-Z a-z 0-9 . _ -, none starting with a dot, at most five, not under src/)' });
       const buf = await io.body(req, res, MAX_BLOB, `a file is at most ${MAX_BLOB >> 20} MB`);
       if (buf === null) return;
-      if (bytesNow() + buf.length > MAX_ALL) return io.json(res, 413, { error: `an overlay's files and uploads are at most ${MAX_ALL >> 20} MB together: clear one (tools/bench/bench.mjs overlay clear)` });
-      const fp = fileFp(buf, name, fingerprint), id = fp + rule(name);
+      const fp = fileFp(buf, name, fingerprint), id = fp + rule(name), had = blobs.get(id);
+      // (the same bytes uploaded again replace their blob: counted once)
+      if (bytesNow() - (had ? had.buf.length : 0) + buf.length > MAX_ALL) return io.json(res, 413, { error: `an overlay's files and uploads are at most ${MAX_ALL >> 20} MB together: clear one (tools/bench/bench.mjs overlay clear)` });
       blobs.set(id, { buf, at: Date.now() });
       return io.json(res, 200, { fp, bytes: buf.length });
     }

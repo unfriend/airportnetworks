@@ -2360,6 +2360,12 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
       ok(rg.status === 206 && rg.buf.equals(helloIcon.subarray(100, 200)) && rg.headers['content-range'] === `bytes 100-199/${helloIcon.length}`, 'a ranged request of an overlaid binary file: 206 with that range');
       ok((await get('/packages/hello/minis.js', tok1)).status === 404 && (await get('/packages/hello/minis.js', '')).status === 200, 'a file the entry leaves out: 404 with the token only');
       ok((await get('/packages/hello/story.json', tok1)).status === 200, 'an unchanged file: the checkout\'s');
+      const hd = await rq(V, 'HEAD', '/packages/hello/icon.png', undefined, { Cookie: 'benchOv=' + tok1 });
+      ok(hd.status === 200 && hd.buf.length === 0 && +hd.headers['content-length'] === helloIcon.length && hd.headers['x-bench-overlay'] === '1' && hd.headers['accept-ranges'] === 'bytes', 'a HEAD of an overlaid file: its length, no body');
+      const et = icn.headers.etag, nm = await get('/packages/hello/icon.png', tok1, { 'If-None-Match': et });
+      ok(/^"ov-[0-9a-f]{16}"$/.test(et || '') && nm.status === 304 && nm.buf.length === 0, 'an If-None-Match naming its ETag: 304 (' + et + ')');
+      ok((await get('/packages/hello/icon.png', tok1, { Range: 'bytes=99999999-' })).status === 416, 'a range past its end: 416');
+      ok((await get('/packages/hello/main.js', 'x'.repeat(33))).buf.equals(MAIN) && (await get('/packages/hello/main.js', tok1.toUpperCase())).buf.equals(MAIN), 'a cookie of another length or case: the checkout\'s (no error)');
       const st = (await rq(V, 'GET', '/api/overlay')).json();
       ok(st.on && st.keys.hello.sent.sort().join() === 'icon.png,main.js' && st.keys.hello.files === 3 && st.blobs > 0, 'GET /api/overlay: keys with the files sent');
     });
@@ -2394,6 +2400,47 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
       V = RV.port;
       const s = (await rq(V, 'GET', '/api/overlay')).json();
       ok(s.on === false && s.blobs === 0 && s.bytes === 0 && (await rq(V, 'GET', '/api/ping')).json().overlay === null, 'a restart: empty');
+    });
+    // (relay/overlay.mjs on its own, on a made-up checkout: what takes minutes or 64 MB of uploads through the relay)
+    await step('bench: the overlay on its own: the commit\'s 64 MB cap, the same upload counted once, the sweep of uploads and keys', async () => {
+      const { makeOverlay } = await import('./overlay.mjs');
+      const R = fs.mkdtempSync(path.join(T, 'ovroot-')), lines = [];
+      const sj = { key: 'demo', title: 'Demo', api: 1 }, files = { 'main.js': Buffer.from('// demo\n'), 'story.json': Buffer.from(JSON.stringify(sj, null, 2) + '\n') };
+      fs.mkdirSync(path.join(R, 'packages', 'demo'), { recursive: true });
+      for (const [p, b] of Object.entries(files)) fs.writeFileSync(path.join(R, 'packages', 'demo', p), b);
+      const dfiles = Object.fromEntries(Object.entries(files).map(([p, b]) => [p, fileFp(b, p)]));
+      const D = { ...sj, fp: fpOf(Object.entries(dfiles).map(([p, v]) => p + ' ' + v).join('\n')), bytes: files['main.js'].length + files['story.json'].length, files: dfiles };
+      fs.writeFileSync(path.join(R, 'packages', 'index.json'), JSON.stringify({ v: 1, packages: [D] }, null, 2) + '\n');
+      fs.writeFileSync(path.join(R, 'version.json'), JSON.stringify({ shell: { n: 250, id: '0123456789abcdef' } }));
+      const O = makeOverlay({ root: R, log: l => lines.push(l), fingerprint: fpOf });
+      // (the routes as server.mjs calls them: io.json answers, io.body hands the request's bytes)
+      const call = async (method, p, body) => {
+        let got = null;
+        const io = { json: (res, status, j) => { got = { status, j }; }, body: async () => (Buffer.isBuffer(body) ? body : Buffer.from(JSON.stringify(body))) };
+        await O.api({ method, headers: {} }, {}, new URL('http://x' + p), io);
+        return got;
+      };
+      const big = n => Buffer.alloc(15 << 20, n);
+      for (const n of [1, 2, 3]) ok((await call('POST', `/api/overlay/blob?name=d${n}.bin`, big(n))).status === 200, `an upload of 15 MB (${n})`);
+      ok((await call('POST', '/api/overlay/blob?name=d1.bin', big(1))).status === 200 && (await call('GET', '/api/overlay')).j.bytes === 45 << 20, 'the same bytes again: counted once (45 MB)');
+      const entry = names => {
+        const f = { ...dfiles }; let bytes = D.bytes;
+        for (const n of names) { f[`d${n}.bin`] = fileFp(big(n), 'x.bin'); bytes += 15 << 20; }
+        return { ...sj, fp: fpOf(Object.entries(f).map(([p, v]) => p + ' ' + v).join('\n')), bytes, files: f };
+      };
+      const c2 = await call('POST', '/api/overlay/demo', { entry: entry([1, 2]) });
+      ok(c2.status === 413 && /64 MB together/.test(c2.j.error), 'a commit copying 30 MB beside 45 MB of uploads: 413 (' + c2.status + ')');
+      const c1 = await call('POST', '/api/overlay/demo', { entry: entry([1]) });
+      ok(c1.status === 200 && (await call('GET', '/api/overlay')).j.bytes === 60 << 20, 'one of 15 MB: committed, 60 MB in all (' + c1.status + ')');
+      const k0 = O.next(), req = tok => ({ headers: { cookie: 'benchOv=' + tok } }), u = new URL('http://x/packages/demo/d1.bin');
+      ok(k0 && /^[0-9a-f]{32}$/.test(k0.tok) && (await O.lookup(['packages', 'demo', 'd1.bin'], u, req(k0.tok))).buf.equals(big(1)), 'served with the token');
+      O.sweep(Date.now() + 16 * 60000);
+      const s1 = (await call('GET', '/api/overlay')).j;
+      ok(s1.blobs === 0 && s1.bytes === 15 << 20 && s1.on && lines.includes('overlay dropped 3 blobs'), 'the sweep after 15 minutes: the uploads dropped, the committed copy kept (' + lines.join('; ') + ')');
+      ok((await O.lookup(['packages', 'demo', 'd1.bin'], u, req(k0.tok))).buf.equals(big(1)), 'and still served from the overlay\'s own copy');
+      O.sweep(Date.now() + 7201e3);
+      ok(O.next() === null && O.ping() === null && lines.includes('overlay demo expired') && (await O.lookup(['packages', 'demo', 'd1.bin'], u, req(k0.tok))) === null, 'the sweep past its ttl: expired, the old token answers nothing overlaid');
+      ok(lines.every(l => !l.includes(k0.tok) && !l.includes('d1.bin')), 'no token or path in its log lines');
     });
   } finally { RV.kill(); }
 }
