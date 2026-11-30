@@ -1,0 +1,116 @@
+// The overlay (tools/bench/SPEC.md 22.4): a story package's files from this checkout served by the test place's relay to a
+// page in bench mode, without a deploy. Packages only, never the shell: the relay must serve this checkout's shell.
+//   overlay put <key ...> [--build] [--ttl 2h|<s>] [--dry] [--root <dir>]
+//   overlay status
+//   overlay clear [<key ...>]
+import { readFileSync, existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { call, die, table, cell, hhmm, RELAY, ROOT, TOKEN } from './lib.mjs';
+
+// (SPEC 21.5: whatever the relay says, never through the main site or its relay)
+const MAIN = ['https://main.lab.lbi-netmed.com', 'https://stories.lbi-netmed.com'];
+const NOOV = 'This relay has no overlay: start it with --bench-overlay (the test place only).';
+// the app's files outside packages/ (relay/server.mjs's APP_FILES and APP_DIRS): a change there is the shell's, never overlaid
+const APP_TOP = new Set(['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'shared.js', 'ik.js', 'bodies.js', 'flight.js', 'sw.js', 'manifest.webmanifest', 'three.min.js',
+  'peerjs.min.js', 'proteins.html', 'spatial.html', 'version.json', 'whatsnew.json', 'lowpoly.js', 'output.js']);
+const APP_DIRS = new Set(['stories', 'icons', 'notes', 'whatsnew', 'basis', 'fonts', 'bench', 'examples']);
+const ttlOf = v => {
+  const m = /^(\d+(?:\.\d+)?)(h|m|s)?$/.exec(String(v).trim());
+  const s = m ? Math.round(+m[1] * (m[2] === 'h' ? 3600 : m[2] === 'm' ? 60 : 1)) : NaN;
+  if (!(s >= 10 && s <= 43200)) die('Usage: --ttl 10 s to 12 h (2h, 30m or seconds)');
+  return s;
+};
+const readJ = f => { try { return JSON.parse(readFileSync(f, 'utf8').replace(/^﻿/, '')); } catch (e) { return null; } };
+async function raw(p) {
+  let r;
+  try { r = await fetch(RELAY + p, { headers: TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {} }); } catch (e) { die('Could not reach ' + RELAY + ': ' + e.message); }
+  if (!r.ok) return null;
+  try { return await r.json(); } catch (e) { return null; }
+}
+async function status0() {
+  const a = await call('/api/overlay', undefined, { soft: true });
+  if (a.status === 404 && a.j && a.j.error === 'this relay has no overlay') die(NOOV, 2);
+  if (a.status !== 200) die('The relay answered ' + a.status + (a.j && a.j.error ? ': ' + a.j.error : '') + ' (/api/overlay)');
+  return a.j;
+}
+// the overlay a relay's ping names, as one line for send, run and whole ('' none)
+export async function overlayLine() {
+  const p = await call('/api/ping', undefined, { soft: true });
+  const o = p && p.j && p.j.overlay;
+  return o && o.keys && Object.keys(o.keys).length ? `Overlay: ${Object.keys(o.keys).join(', ')} (until ${hhmm(o.until)})` : '';
+}
+
+export async function overlayCmd(sub, keys, O) {
+  if (MAIN.includes(RELAY.toLowerCase())) die(`Never through ${RELAY}: an overlay is for the test place's relay only (NOTES_RELAY).`);
+  if (sub === 'status') {
+    const s = await status0(), b = await call('/api/bench');
+    const K = Object.entries(s.keys || {});
+    if (!K.length) { console.log(`No overlay holds (uploads waiting: ${s.blobs || 0}).`); return 0; }
+    const runs = k => (b.headsets || []).filter(h => { const L = h.report && h.report.loaded, f = L && (typeof L[k] === 'string' ? L[k] : L[k] && L[k].fp); return f && (String(s.keys[k].fp).startsWith(f) || String(f).startsWith(s.keys[k].fp)); }).map(h => h.hs);
+    console.log(table(['story', 'overlay fp', 'deploy fp', 'until', 'files', 'sent', 'KB', 'running on'], K.map(([k, v]) => [k, String(v.fp).slice(0, 8), String(v.base).slice(0, 8), hhmm(v.until), v.files, (v.sent || []).join(', '), Math.round((v.bytes || 0) / 1024), runs(k).join(', ') || 'no headset yet'])));
+    console.log(`\n(the overlay's ${Math.round((s.bytes || 0) / 1024)} KB in the relay's memory; uploads waiting: ${s.blobs || 0})`);
+    return 0;
+  }
+  if (sub === 'clear') {
+    await status0();
+    const done = [];
+    if (!keys.length) { const a = await call('/api/overlay/clear', {}); done.push(...(a.cleared || [])); }
+    else for (const k of keys) { const a = await call('/api/overlay/' + encodeURIComponent(k) + '/clear', {}); done.push(...(a.cleared || [])); }
+    console.log(done.length ? 'Cleared: ' + done.join(', ') + ' (the headsets swap back within 20 s, at a quiet moment)' : 'Nothing to clear.');
+    return 0;
+  }
+  if (sub !== 'put' || !keys.length) die('Usage: node tools/bench/bench.mjs overlay put <key ...> [--build] [--ttl 2h|<s>] [--dry] [--root <dir>] | overlay status | overlay clear [<key ...>]');
+  const root = O.root ? resolve(O.root) : ROOT;
+  for (const k of keys) if (!/^[a-z][a-z0-9-]{0,31}$/.test(k)) die('Not a story\'s key: ' + k);
+  const ttl = O.ttl !== undefined ? ttlOf(O.ttl) : 7200;
+  // the index current: built and scanned (--build), or checked
+  const node = (args, what) => { const r = spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8' }); if (r.status !== 0) die(`${what} failed:\n${(r.stdout || '') + (r.stderr || '')}`.trim()); return r; };
+  if (O.build) {
+    for (const k of keys) if (existsSync(join(root, 'packages', k, 'src', 'build.mjs'))) node([join(root, 'packages', k, 'src', 'build.mjs')], `node packages/${k}/src/build.mjs`);
+    node([join(ROOT, 'tools', 'packages', 'scan.mjs'), '--root', root], 'the scan');
+  } else {
+    const r = spawnSync(process.execPath, [join(ROOT, 'tools', 'packages', 'scan.mjs'), '--check', '--root', root], { cwd: root, encoding: 'utf8' });
+    if (r.status !== 0) die('packages/index.json is not current here: node tools/packages/scan.mjs (or overlay put --build)\n' + ((r.stdout || '') + (r.stderr || '')).trim());
+  }
+  // the shell must match: this checkout's version.json and the relay's own; a changed shell file here is named
+  const mine = readJ(join(root, 'version.json')), theirs = await raw('/version.json');
+  const sh = v => (v && v.shell ? v.shell : {});
+  if (!theirs) die('The relay serves no version.json: it does not serve the app (--static).');
+  if (sh(mine).id !== sh(theirs).id || sh(mine).n !== sh(theirs).n) die(`The test place serves shell ${cell(sh(theirs).n)} (${String(sh(theirs).id || '-').slice(0, 8)}), this checkout ${cell(sh(mine).n)} (${String(sh(mine).id || '-').slice(0, 8)}): push to dev first.`);
+  const gs = spawnSync('git', ['-C', root, 'status', '--porcelain'], { encoding: 'utf8' });
+  if (gs.status === 0) {
+    const changed = gs.stdout.split('\n').map(l => l.slice(3).trim().replace(/^.* -> /, '').replace(/^"|"$/g, '')).filter(Boolean)
+      .filter(f => { const s = f.split('/'); return s[0] !== 'packages' && ((s.length === 1 && APP_TOP.has(s[0])) || (s.length > 1 && APP_DIRS.has(s[0]))); });
+    if (changed.length) die(`${changed.join(', ')} changed here: shell files are not overlaid, push them.`);
+  }
+  const ov = await status0();
+  const local = readJ(join(root, 'packages', 'index.json')), deploy = await raw('/packages/index.json');
+  if (!local || !Array.isArray(local.packages)) die('No packages/index.json here.');
+  if (!deploy || !Array.isArray(deploy.packages)) die('The relay serves no packages/index.json.');
+  const rows = [];
+  for (const k of keys) {
+    const E = local.packages.find(p => p && p.key === k), D = deploy.packages.find(p => p && p.key === k);
+    if (!E) die(`${k}: not a package here (packages/index.json)`);
+    if (!D) die(`${k}: not a package of the test place's deploy (a new package goes by a push to dev)`);
+    if (E.fp === D.fp) { rows.push([k, 'already served (the deploy\'s)', String(D.fp).slice(0, 8), '-', 0, 0, '-']); continue; }
+    if (ov.keys && ov.keys[k] && ov.keys[k].fp === E.fp) { rows.push([k, 'already overlaid', String(D.fp).slice(0, 8), String(E.fp).slice(0, 8), 0, 0, hhmm(ov.keys[k].until)]); continue; }
+    const send = Object.keys(E.files).filter(p => !D.files || D.files[p] !== E.files[p]);
+    let bytes = 0;
+    if (!O.dry) for (const p of send) {
+      const buf = readFileSync(join(root, 'packages', k, ...p.split('/')));
+      bytes += buf.length;
+      const a = await call('/api/overlay/blob?name=' + encodeURIComponent(p), buf, { soft: true });
+      if (a.status !== 200) die(`${k}/${p}: the relay refused it: ${(a.j && a.j.error) || a.status}`);
+      if (a.j.fp !== E.files[p]) die(`${k}/${p}: the relay's fingerprint ${a.j.fp} is not the index's ${E.files[p]}: node tools/packages/scan.mjs`);
+    } else for (const p of send) bytes += readFileSync(join(root, 'packages', k, ...p.split('/'))).length;
+    if (O.dry) { rows.push([k, 'would send ' + (send.join(', ') || 'nothing'), String(D.fp).slice(0, 8), String(E.fp).slice(0, 8), send.length, Math.round(bytes / 1024), '-']); continue; }
+    const a = await call('/api/overlay/' + k, { entry: E, ttl }, { soft: true });
+    if (a.status !== 200) die(`${k}: the relay refused the overlay: ${(a.j && a.j.error) || a.status}`);
+    rows.push([k, 'sent ' + (send.join(', ') || 'nothing'), String(a.j.base).slice(0, 8), String(a.j.fp).slice(0, 8), send.length, Math.round(bytes / 1024), hhmm(a.j.until)]);
+  }
+  console.log(table(['story', 'files', 'deploy fp', 'overlay fp', 'sent', 'KB', 'until'], rows));
+  if (O.dry) console.log('\n(--dry: nothing sent)');
+  else console.log('\n(a headset in bench mode takes it within 20 s; a job\'s expect is this checkout\'s fingerprint, now the overlay\'s)');
+  return 0;
+}

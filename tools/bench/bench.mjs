@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The headset bench's tool for the cloud (tools/bench/SPEC.md, section 8): see which headsets listen, send a job (one step,
 // or a plan file) and wait for its result, list and read results, fetch pictures, cancel, delete; play whole stories and read
-// them as one table (whole, SPEC 20). Node 22, no packages.
+// them as one table (whole, SPEC 20); the shorter loop (SPEC 21 to 29): overlay, ab, budget, replay, checks, --trace, --phone
+// (their parts in tools/bench/cmd/). Node 22, no packages.
 // NOTES_RELAY (default the test place) and NOTES_TOKEN (the relay's password; never printed, written or put in an
 // address), as tools/notes/notes.mjs takes them.
 // Exits: 0 done, 1 a job failed or a usage error, 2 the relay refused (401; 404: this relay has no bench; a script job on a
@@ -10,16 +11,17 @@
 import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { RELAY, HERE, ROOT, die, sleep, call, cell, table, parseVal, clean } from './cmd/lib.mjs';
+import { abJob, abMd, recordOf } from './cmd/ab.mjs';
+import { budgetJob, budgetMd, budgetWrite, budgetStale, readBase, BASE } from './cmd/budget.mjs';
+import { replayJob, replayMd, noteOk } from './cmd/replay.mjs';
+import { checksCmd } from './cmd/checks.mjs';
+import { overlayCmd, overlayLine } from './cmd/overlay.mjs';
+import { traceLine, traceMd, recordLine, recordMd, phoneMd } from './cmd/show.mjs';
 
-const RELAY = (process.env.NOTES_RELAY || 'https://stories.lab.lbi-netmed.com').replace(/\/+$/, '');
-const TOKEN = process.env.NOTES_TOKEN || '';
-const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = resolve(HERE, '..', '..');
 const NOSCRIPTS = 'This relay runs no scripts: a script step needs a relay started with --bench-scripts (relay/README.md; never the main site\'s relay).';
 const NOBODY = 'No headset is listening: put bench mode on at the headset (developer mode, Debug tab).';
-const die = (m, code = 1) => { console.error(m); process.exit(code); };
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 // the settings a job with a session borrows unless --with says otherwise (v234; the owner: "maybe we also need to switch off
 // the occlusion to get consistent results"), the same as the shipped plans' "with": occlusion off (its depth is the real
 // desk in front of the lenses), the automatic quality off (it steps foveation, the view's scale and 72 Hz by itself), the
@@ -27,26 +29,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // chosen by hand on the Debug tab). Not resolution (scale: only from the next session) nor anything that never changes by itself
 const FAIR = { occl: 'off', auto: false, hz: 120, fps: false, fov: 'story' };
 
-async function call(path, body, o = {}) {
-  let r;
-  const headers = { ...(TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) };
-  const go = () => fetch(RELAY + path, { method: body !== undefined ? 'POST' : 'GET', headers, body: body !== undefined ? JSON.stringify(body) : undefined });
-  try { try { r = await go(); } catch (e) { await sleep(1000); r = await go(); } } catch (e) { die('Could not reach ' + RELAY + ': ' + e.message); }
-  if (r.status === 401) die('The relay wants its password: set NOTES_TOKEN.', 2);
-  if (r.status === 404 && /^\/api\/bench(\/next|\/hello)?$/.test(path.split('?')[0])) die('This relay has no bench (it was not started with --bench): ' + RELAY, 2);
-  if (o.raw) { if (!r.ok) die('The relay answered ' + r.status + ' for ' + path.split('?')[0]); return Buffer.from(await r.arrayBuffer()); }
-  let j = null;
-  try { j = await r.json(); } catch (e) { /* not JSON */ }
-  if (r.status === 404 && j && j.error === 'this relay has no bench') die('This relay has no bench (it was not started with --bench): ' + RELAY, 2);
-  if (!r.ok && !o.soft) die('The relay answered ' + r.status + (j && j.error ? ': ' + j.error : '') + ' (' + path.split('?')[0] + ')');
-  return o.soft ? { status: r.status, j } : j;
-}
-
 // ---- small formatting
-const cell = v => (v === null || v === undefined || v === '' ? '-' : typeof v === 'object' ? JSON.stringify(v) : String(v));
 const ago = s => (s < 90 ? s + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : Math.round(s / 3600) + ' h');
 const secs = (a, b) => (a && b ? ((b - a) / 1000).toFixed(1) : '-');
-const table = (head, rows) => ['| ' + head.join(' | ') + ' |', '|' + head.map((h, i) => (i ? '---:' : '---')).join('|') + '|', ...rows.map(r => '| ' + r.map(cell).join(' | ').replace(/\n/g, ' ') + ' |')].join('\n');
 
 // ---- the headsets
 async function heads() { return call('/api/bench'); }
@@ -58,16 +43,17 @@ function statusMd(s) {
   // though the shell's own number is older, version.json's shell being the last release that changed it)
   const rel = R => (R.servedShell && R.shell && R.servedShell === R.shell.id && R.served ? R.served
     : R.release && R.served && R.served !== R.release ? `${R.release} (the site serves ${R.served}: not reloaded yet)` : R.release);
-  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, ago(h.ago), h.phase, h.why, h.xr || 'page', R.story, R.mode, rel(R), R.battery, h.job, h.adb ? ago(h.adb.ago) + (h.adb.as === 'adb' ? ' (as adb)' : '') : '-']; });
-  L.push(rows.length ? table(['headset', 'seen', 'phase', 'why', 'session', 'story', 'mode', 'release', 'battery', 'job', 'adb helper'], rows) : 'No headset seen in the last ten minutes.');
-  if (s.adb && s.adb.length) L.push('', 'The adb helper: ' + s.adb.map(a => (a.hs === 'adb' ? 'asking as adb (it has not read the page\'s id)' : 'beside ' + a.hs) + ', ' + ago(a.ago) + ' ago').join('; ') + '.');
+  // (SPEC 26.3: each helper's kind, quest or phone; SPEC 26.5: the page's wake lock when it says)
+  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, ago(h.ago), h.phase, h.why, h.xr || 'page', [R.device, R.model].filter(Boolean).join(' ') || null, R.story, R.mode, rel(R), R.battery, R.wake, h.job, h.adb ? ago(h.adb.ago) + ' (' + (h.adb.kind || 'quest') + (h.adb.as === 'adb' ? ', as adb' : '') + ')' : '-']; });
+  L.push(rows.length ? table(['headset', 'seen', 'phase', 'why', 'session', 'device', 'story', 'mode', 'release', 'battery', 'wake', 'job', 'adb helper'], rows) : 'No headset seen in the last ten minutes.');
+  if (s.adb && s.adb.length) L.push('', 'The adb helper' + (s.adb.length > 1 ? 's' : '') + ': ' + s.adb.map(a => (a.hs === 'adb' ? 'asking as adb (it has not read the page\'s id)' : 'beside ' + a.hs) + ` (${a.kind || 'quest'}), ` + ago(a.ago) + ' ago').join('; ') + '.');
   L.push('', `Jobs: ${s.queued} queued, ${s.running} running. Script jobs: ${s.scripts ? 'on (--bench-scripts)' : 'off'}.`);
   return L.join('\n');
 }
 // a headset that asked within the last minute (the one named, or any)
 const listening = (s, hs) => s.headsets.filter(h => h.ago <= 60 && (!hs || h.hs === hs));
 // the adb helper asked within the last minute (it asks every 20 s while it watches)
-const helping = (s, hs) => (s.adb || []).filter(a => a.ago <= 60 && (!hs || a.hs === hs));
+const helping = (s, hs, kind) => (s.adb || []).filter(a => a.ago <= 60 && (!hs || a.hs === hs) && (!kind || (a.kind || 'quest') === kind));
 const NOHELPER = 'The adb helper is not listening: on the owner\'s computer, node tools/bench/adb/adb.mjs --watch (tools/bench/adb/README.md).';
 
 // the job's view (SPEC 15) in one line: how the headset lay, whether the fixed view held, and the story's frame from the head
@@ -126,8 +112,13 @@ function figures(s) {
     case 'edit': return (o.edit !== undefined ? `editing ${o.was ? 'on' : 'off'} -> ${o.edit ? 'on' : 'off'}` : o.undo && o.frames === undefined ? `undo ${o.undo.join(' -> ')}${o.id ? ', ' + o.id + (o.back ? ' back as it was' : ' NOT back') : ''}`
       : `${o.frames} frames, ${cell(o.hovers)} hovering, ${o.pressed || 0} presses${o.gripped ? ', ' + o.gripped + ' grips' : ''}${o.name ? '; ' + o.name : ''}${o.reached ? '; ' + o.reached + ' in reach' : ''}${o.far != null ? '; moved ' + Math.round(o.far * 100) + ' cm' : ''}${o.sel !== undefined ? '; selected ' + (o.sel || 'nothing') : ''}`) + (o.seg ? `; mean ${o.seg.mean} ms, js ${o.seg.js} ms` : '');
     case 'pic': return `picture ${o.n}: ${o.w} x ${o.h}, ${Math.round((o.bytes || 0) / 1024)} KB`;
-    case 'probe': case 'script': return JSON.stringify(o).slice(0, 160);
+    case 'probe': case 'script': return clean(JSON.stringify(o).slice(0, 160));
     case 'wait': return `${o.waited} s`;
+    case 'ab': return o.arms ? `A ${cell(o.a)}: ${cell(o.arms.a && o.arms.a.missPerSec)} missed/s, ${cell(o.arms.a && o.arms.a.mean)} ms; B ${cell(o.b)}: ${cell(o.arms.b && o.arms.b.missPerSec)} missed/s, ${cell(o.arms.b && o.arms.b.mean)} ms (${cell(o.order)})` : '';
+    case 'budget': return o.chapters ? `${o.story}: ${o.chapters.length} chapters${o.explore ? ' and explore' : ''}, ${cell(o.views)} views, eye ${cell(o.eyeW)} x ${cell(o.eyeH)}${o.run ? `; run: up ${cell(o.run.upKB)} KB, ${cell(o.run.progs)} programs` : ''}` : '';
+    case 'replay': return o.story ? `${o.story} ${o.fpSame === false ? '(fingerprint NOT as recorded)' : '(as recorded)'}; ${o.same ? 'same state' : 'state DIFFERS'}${o.err ? `; ${cell(o.err.mm)} mm, ${cell(o.err.deg)} degrees` : ''}` : '';
+    case 'trace': return traceLine(o);
+    case 'record': return recordLine(o);
     default: return s.out ? JSON.stringify(s.out).slice(0, 120) : '';
   }
 }
@@ -176,9 +167,19 @@ function showMd(r) {
     const errs = [];
     for (const s of steps) for (const e of ((s.out && (s.out.errlist || (s.out.seg && s.out.seg.errlist))) || [])) errs.push(`- step ${s.i + 1}: ${e.lvl} x${e.n}: ${e.msg}`);
     if (errs.length) L.push('', '## Errors and warnings', '', ...errs);
+    // (the shorter loop's outs, SPEC 23 to 29: each its own section)
+    for (const s of steps) {
+      if (!s || !s.out) continue;
+      if (s.cmd === 'ab') L.push('', abMd(r).md.replace(/^# /, '## ').trim());
+      if (s.cmd === 'budget') L.push('', budgetMd([r], null).md.replace(/^# /, '## ').trim());
+      if (s.cmd === 'replay') L.push('', replayMd(r).md.replace(/^# /, '## ').trim());
+      if (s.cmd === 'trace') L.push('', traceMd(s.out, s.i));
+      if (s.cmd === 'record') L.push('', recordMd(s.out, s.i, r.id));
+    }
   }
   if (r.pics && r.pics.length) L.push('', `Pictures: ${r.pics.map(p => p.n + ' (' + Math.round(p.bytes / 1024) + ' KB)').join(', ')}: node tools/bench/bench.mjs pic ${r.id}`);
-  if (r.adb) {
+  if (r.adb && r.adb.phone) L.push('', phoneMd(r.adb.phone, r.adb.notes));
+  else if (r.adb) {
     const V = r.adb.vrapi;
     L.push('', '## The headset\'s own frame statistics (adb, VrApi)', '');
     if (!V) L.push(r.adb.notes || 'none');
@@ -215,10 +216,21 @@ async function waitFor(id, sec, hs) {
     await sleep(2000);
   }
 }
+// (SPEC 26.3) next hands a job with no hs to whichever page or helper asks first: with more than one bench page listed a job
+// needs --hs, and with two helpers listening an adb job needs --hs or --phone (exit 1, naming them)
+function ambiguous(s, job) {
+  if (job.hs) return '';
+  const pages = s.headsets || [], name = h => { const R = h.report || {}; return h.hs + (R.model || R.device ? ' (' + [R.device, R.model].filter(Boolean).map(clean).join(', ') + ')' : ''); };
+  if (job.to !== 'adb' && pages.length > 1) return `${pages.length} bench pages are listed (${pages.map(name).join(', ')}): say which with --hs <id>.`;
+  if (job.to === 'adb' && job.kind !== 'phone' && (pages.length > 1 || helping(s).length > 1)) return `${helping(s).length} adb helpers listen beside ${pages.map(name).join(', ') || 'no page yet'}: say which with --hs <id> or --phone.`;
+  return '';
+}
 async function postJob(job, o) {
   const s = await heads();
-  if (job.to === 'adb') { if (!helping(s).length) die(NOHELPER, 3); }
+  if (job.to === 'adb') { if (!helping(s, job.hs, job.kind === 'phone' ? 'phone' : '').length && !helping(s, 'adb', job.kind === 'phone' ? 'phone' : '').length) die(NOHELPER + (job.kind === 'phone' ? ' (a phone\'s: adb.mjs --watch --phone)' : ''), 3); }
   else if (!listening(s, o.hs).length) die(NOBODY + (o.hs ? ` (none with the id ${o.hs})` : ''), 3);
+  const am = ambiguous(s, job);
+  if (am) die(am, 1);
   if (hasScript(job) && !s.scripts) die(NOSCRIPTS, 2);
   const a = await call('/api/bench/jobs', job, { soft: true });
   if (a.status === 403 && hasScript(job)) die(NOSCRIPTS + (a.j && a.j.error ? ' (' + a.j.error + ')' : ''), 2);
@@ -237,7 +249,6 @@ function scriptSteps(steps, dir) {
     delete st.file;
   }
 }
-const parseVal = v => { try { return JSON.parse(v); } catch (e) { return v; } };
 // (v240) the package fingerprints a job expects the site to serve for the stories it opens: the local packages/index.json's
 // (this checkout's), so a job sent right after a push waits on the page for the deploy and never measures the old files;
 // --fp key=prefix[,key=prefix] adds or overrides; --any-fp sends none
@@ -364,6 +375,7 @@ async function wholeCmd() {
   if (!(cap >= 10 && cap <= 2600)) die('Usage: --cap 10 to 2600 seconds');
   const jobs = wholeKeys(pos).map(k => wholeJob(k, cap));
   if (O.dry) { console.log(jobs.map(j => `${j.label}: ${j.steps.map(s => s.cmd).join(', ')}; cap ${cap} s, limit ${j.limit} s, need ${j.need}, borrows ${j.with ? Object.entries(j.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing'}${j.expect ? ', expects ' + Object.entries(j.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ') : ''}`).join('\n')); return 0; }
+  await sayOverlay();
   const ids = [];
   for (const j of jobs) { const id = await postJob(j, O); ids.push(id); console.error(`Job ${id} queued: ${j.label}`); }
   if (O['no-wait']) { console.log(ids.join('\n')); return 0; }
@@ -378,10 +390,44 @@ function finish(r, o) {
   if (o.json) console.log(JSON.stringify(r, null, 1)); else console.log(showMd(r));
   return r.state === 'done' ? 0 : 1;
 }
+// (SPEC 27.3) --trace: the page job's first measured step (measure, rays with measure, ab); the trace job is posted once
+// the page job's progress has reached the step before it, for the helper beside the page that took it, so the helper's
+// short wait (at most 60 s) starts close to the stretch. The trace's own seconds: that step's, at most 30
+const TRACED = s => !!s && (s.cmd === 'measure' || (s.cmd === 'rays' && s.measure) || s.cmd === 'ab');
+async function postTrace(id, steps) {
+  const i = steps.findIndex(TRACED), st = steps[i];
+  if (i < 0) die('--trace: the job has no measure, measured rays or ab step to trace');
+  for (;;) {
+    const r = await call('/api/bench/jobs/' + id);
+    if (ENDED.includes(r.state)) { console.error(`--trace: job ${id} ended (${r.state}) before its step ${i + 1}: no trace`); return ''; }
+    if (r.state === 'running' && (i === 0 || (r.progress && r.progress.step >= i - 1))) {
+      const s = await heads(), t = { v: 1, to: 'adb', label: ('trace of ' + id).slice(0, 80), steps: [{ cmd: 'trace', sec: Math.min(30, Math.max(1, Math.round(+st.sec || 10))), job: id, step: i }] };
+      if (helping(s, r.hs).length) t.hs = r.hs; else if (O.phone) t.kind = 'phone'; else if (O.hs) t.hs = O.hs;
+      const tid = await postJob(t, Object.assign({}, O, { hs: t.hs }));
+      console.error(`Trace job ${tid} queued (step ${i + 1} of job ${id}).`);
+      return tid;
+    }
+    await sleep(500);
+  }
+}
+async function sayOverlay() { const l = await overlayLine(); if (l) console.error(l); }
+// a page job posted, waited for and shown (ab, budget, replay): fair settings, expect, the options every job takes
+function pageJob(job, steps) {
+  if (O.hs) job.hs = O.hs;
+  if (O.view) job.view = O.view;
+  if (O.need) job.need = O.need;
+  const w = withOf(O.need, steps);
+  if (w) job.with = w;
+  const ex = expectOf(steps);
+  if (ex) { job.expect = ex; roomFor(job, ex); }
+  return job;
+}
 
 // ---- the command line
 const argv = process.argv.slice(2), cmd = argv[0];
-const flags = new Set(['--no-wait', '--json', '--dry', '--any-fp', '--read']), withVal = new Set(['--need', '--with', '--view', '--hs', '--wait', '--md', '--out', '--state', '--label', '--limit', '--to', '--args', '--open', '--fp', '--cap', '--against']);
+const flags = new Set(['--no-wait', '--json', '--dry', '--any-fp', '--read', '--play', '--explore', '--phone', '--trace', '--stale', '--no-measure', '--build']);
+const withVal = new Set(['--need', '--with', '--view', '--hs', '--wait', '--md', '--out', '--state', '--label', '--limit', '--to', '--args', '--open', '--fp', '--cap', '--against',
+  '--sec', '--rounds', '--order', '--settle', '--t', '--tab', '--rays', '--write', '--ttl', '--root', '--version', '--chapters']);
 const O = {}, pos = [];
 for (let i = 1; i < argv.length; i++) {
   const a = argv[i];
@@ -392,10 +438,11 @@ for (let i = 1; i < argv.length; i++) {
 }
 const WAIT = O.wait ? +O.wait : 0;   // (0: as long as the job's own ttl and limit, v238)
 if (O.wait !== undefined && !(+O.wait > 0)) die('Usage: --wait <seconds>');
+if (O.hs !== undefined && !/^[a-z0-9]{8}$/.test(O.hs)) die('Usage: --hs <a headset\'s or phone\'s id: eight letters and digits, as status lists them>');
 if (O.view !== undefined && !['fixed', 'near', 'inside', 'asis'].includes(O.view)) die('Usage: --view fixed (the default: the story at one place in front of the eyes, however the headset lies), near (the head moved to a third of its distance from the scene\'s centre), inside (the head at the scene\'s centre) or asis');
 const USAGE = `Usage: node tools/bench/bench.mjs <command>
-  status                                    the headsets listening and the adb helper (exit 3: none)
-  send <cmd> [key=value ...] [--need xr|ar|vr|page|any] [--with occl=off,auto=false|asis] [--view fixed|near|inside|asis] [--hs id] [--label text] [--limit s] [--wait s] [--no-wait] [--md out.md] [--json]
+  status                                    the headsets listening and the adb helpers, each a quest's or a phone's (exit 3: none)
+  send <cmd> [key=value ...] [--need xr|ar|vr|page|any] [--with occl=off,auto=false|asis] [--view fixed|near|inside|asis] [--hs id] [--label text] [--limit s] [--wait s] [--no-wait] [--md out.md] [--json] [--trace]
                                             one step as a job (report, open story=cdk5, seek chapter=1 play=true, explore tab=0,
                                             set name=occl value=off, measure sec=10, rays preset=sweep sec=10 measure=true, pic,
                                             probe name=picks args={"sec":10}, wait sec=5, view mode=near, ctl key=n value=100000);
@@ -404,12 +451,18 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
                                             (--with asis: none of them); set value=own: this device's own value again
   send <cmd> [key=value ...] --to adb       one step for the adb helper (devshot n=1, enter, open,
                                             vrapi [sec=30 | from=<ms> to=<ms>] [job=<id>]: the headset's statistics of the last
-                                            sec seconds (default 30) or of from..to (ms on the headset's clock), onto that job)
+                                            sec seconds (default 30) or of from..to (ms on the headset's clock), onto that job;
+                                            trace [sec=10] [job=<id> step=<i>]: where the browser's time goes; record [sec=8]
+                                            [how=auto|screenrecord|metacam]: the Quest's screen recording, an experiment);
+                                            --phone: for the phone's helper (adb.mjs --watch --phone)
+                                            --trace (a page job): the helper traces its first measure, measured rays or ab step
+                                            With more than one bench page listed a job needs --hs; with two helpers an adb job
+                                            needs --hs or --phone (exit 1)
   script <file.js> [--args '<json>'] [--open story] [--need xr|page|any] [--limit s] [--with ...|asis] [--view fixed|near|inside|asis] [--hs id] [--wait s] [--no-wait] [--md out.md] [--json]
                                             the file's code run on the page as a probe is (the body of an async function
                                             (api, args) returning JSON; only on a relay with --bench-scripts, else exit 2);
                                             --open opens a story first; --limit: the script's own seconds
-  run <plan name|file.json> [--view fixed|near|inside|asis] [--hs id] [--wait s] [--no-wait] [--md out.md] [--dry]   a plan (bench/plans/<name>.json; a script
+  run <plan name|file.json> [--view fixed|near|inside|asis] [--hs id] [--wait s] [--no-wait] [--md out.md] [--dry] [--trace]   a plan (bench/plans/<name>.json; a script
                                             step may name a "file" beside the plan instead of its code; more than 20 pictures
                                             go as several jobs, cut before an open step; --dry: say so, post nothing; waits as
                                             long as each job's ttl and limit unless --wait says)
@@ -424,8 +477,27 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
                                             missed frames a second, longest frame, GPU busy (adb), the weakest chapter and
                                             its worst 5 s; --label: the newest done job of each label starting so;
                                             --against: older runs, each story's chapters before and after
+  overlay put <key ...> [--build] [--ttl 2h|<s>] [--dry] [--root <dir>]
+                                            this checkout's files of a package served by the test place's relay to a page in
+                                            bench mode, without a deploy (a relay with --bench-overlay; packages only, the
+                                            relay's shell must be this checkout's; --build builds and scans first)
+  overlay status | overlay clear [<key ...>]  what is overlaid and which headsets run it; end it (all, or those keys)
+  ab <story> <name> <a> <b> [--sec 10] [--rounds 2] [--order abba|abab] [--settle 2] [--t s [--play]] [--explore [--tab n]] [--rays sweep] [--view ...] [--hs id] [--no-wait] [--dry]
+                                            the story's switch (HOST.bench.ab) at a and b in turn, ABBA ABBA, in one job, and
+                                            the table: missed frames a second, GPU busy, script ms, each against the spread
+  ab --read <id|file.json>                  that table again
+  budget <key ...|all> [--sec 3] [--chapters 0,1] [--no-wait] [--dry] [--hs id]
+                                            what the headset draws, a chapter at a time and in explore (one job a story)
+  budget --read <id|file.json ...> [--against tools/bench/budgets/quest-3.json] [--write <file>]
+                                            the counts, against a baseline: OVER (exit 1) or NOT COMPARABLE; --write: a baseline
+  budget --stale [--against <file>]         the stories changed since their counts were measured (no relay)
+  replay <note id> [--no-measure] [--hs id] [--no-wait]
+                                            a note's snapshot reproduced: its story, state and where the head was (exit 1:
+                                            the state differs)
+  replay --read <id|file.json>              that again
+  checks [--version networks-vN] [--json]   the release's test lines and the notes sent for a failed one
   jobs [--state queued,running,...]        the jobs, newest first
-  show <id> [--md out.md] [--json]          a job's steps and figures
+  show <id|file.json> [--md out.md] [--json]  a job's steps and figures (a trace's table, a recording's tries, a phone's rows)
   pic <id> [n] [--out dir|file.jpg]         its pictures, saved (default: the system's temporary folder; a path with an
                                             extension is a file, numbered -2, -3 ... after the first, its extension the image's own)
   devshot <id> [n] [--out dir|file.png]     the adb helper's device screenshots, likewise
@@ -451,11 +523,17 @@ if (cmd === 'status') {
   if (O.label) job.label = O.label;
   if (O.limit) job.limit = +O.limit;
   if (O.view) job.view = O.view;
-  if (!O.to || O.to === 'page') { const w = withOf(O.need, job.steps); if (w) job.with = w; const ex = expectOf(job.steps); if (ex) { job.expect = ex; roomFor(job, ex); } }
+  // (SPEC 26.3: --phone sends an adb job to the phone's helper; a page job on a phone goes by --hs)
+  if (O.phone) { if (O.to !== 'adb') die('Usage: --phone is for an adb job (--to adb); a page job on the phone goes by --hs <its id> (status lists it)'); job.kind = 'phone'; }
+  if (O.trace && O.to === 'adb') die('Usage: --trace is for a page job; for the adb helper: send trace --to adb [sec=10] [job=<id> step=<i>]');
+  if (O.trace && O['no-wait']) die('Usage: --trace waits for the page job (no --no-wait)');
+  if (!O.to || O.to === 'page') { const w = withOf(O.need, job.steps); if (w) job.with = w; const ex = expectOf(job.steps); if (ex) { job.expect = ex; roomFor(job, ex); } await sayOverlay(); }
   const id = await postJob(job, O);
   console.error('Job ' + id + ' queued.');
   if (O['no-wait']) { console.log(id); process.exit(0); }
-  process.exit(finish(await waitFor(id, WAIT, O.hs), O));
+  const tid = O.trace ? await postTrace(id, job.steps) : '';
+  const code = finish(await waitFor(id, WAIT, O.hs), O);
+  process.exit(tid ? Math.max(code, finish(await waitFor(tid, WAIT, O.hs), Object.assign({}, O, { md: O.md ? O.md.replace(/(\.md)?$/, '-trace.md') : '' }))) : code);
 } else if (cmd === 'script' && pos[0]) {
   if (!existsSync(pos[0])) die('No such script file: ' + pos[0]);
   const step = { cmd: 'script', code: readFileSync(pos[0], 'utf8') };
@@ -499,11 +577,15 @@ if (cmd === 'status') {
   // (every job of the plan, its page part too, carries the plan's "with")
   const wl = () => (plan.with && Object.keys(plan.with).length ? Object.entries(plan.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing');
   if (O.dry) { console.log((Array.isArray(page) && page.length ? `page part: ${page.length} steps, borrows ${wl()}\n` : '') + parts.map((p, k) => `job ${k + 1} of ${parts.length}: ${p.length} steps, ${p.filter(s => s && s.cmd === 'pic').length} pictures, view ${plan.view || 'fixed'}, borrows ${wl()}`).join('\n')); process.exit(0); }
-  const ids = [];
-  if (Array.isArray(page) && page.length) ids.push(await postJob(Object.assign({}, plan, { label: (plan.label || 'plan').slice(0, 68) + ' (page part)', need: 'page', steps: page }), O));
-  for (let k = 0; k < parts.length; k++) ids.push(await postJob(parts.length > 1 ? Object.assign({}, plan, { label: (plan.label || 'plan').slice(0, 64) + ` (${k + 1} of ${parts.length})`, steps: parts[k] }) : plan, O));
+  if (O.trace && O['no-wait']) die('Usage: --trace waits for the jobs (no --no-wait)');
+  await sayOverlay();
+  const ids = [], stepsOf = {};
+  if (Array.isArray(page) && page.length) { const id = await postJob(Object.assign({}, plan, { label: (plan.label || 'plan').slice(0, 68) + ' (page part)', need: 'page', steps: page }), O); ids.push(id); stepsOf[id] = page; }
+  for (let k = 0; k < parts.length; k++) { const id = await postJob(parts.length > 1 ? Object.assign({}, plan, { label: (plan.label || 'plan').slice(0, 64) + ` (${k + 1} of ${parts.length})`, steps: parts[k] }) : plan, O); ids.push(id); stepsOf[id] = parts[k]; }
   console.error('Queued: ' + ids.join(', '));
   if (O['no-wait']) { console.log(ids.join('\n')); process.exit(0); }
+  // (--trace: the first job of the plan that has a measured step)
+  if (O.trace) { const tj = ids.find(id => stepsOf[id].some(TRACED)); if (!tj) die('--trace: no job of the plan has a measure, measured rays or ab step'); const tid = await postTrace(tj, stepsOf[tj]); if (tid) ids.push(tid); }
   let code = 0;
   for (const id of ids) { const r = await waitFor(id, WAIT, O.hs); code = Math.max(code, finish(r, ids.length > 1 && O.md ? Object.assign({}, O, { md: O.md.replace(/(\.md)?$/, '-' + id + '.md') }) : O)); }
   process.exit(code);
@@ -513,7 +595,73 @@ if (cmd === 'status') {
   const j = await call('/api/bench/jobs' + (O.state ? '?state=' + encodeURIComponent(O.state) : '') + (O.state ? '&' : '?') + 'limit=100');
   console.log(j.jobs.length ? table(['id', 'label', 'state', 'why', 'steps', 'headset', 'ok', 'from', 'scripts'], j.jobs.map(r => [r.id, r.label, r.state, r.why, r.steps, r.hs, r.ok, r.from, (r.scripts || []).map(x => `step ${x.i + 1}: ${x.bytes} B ${x.sha}`).join(', ')])) : 'No jobs.');
 } else if (cmd === 'show' && pos[0]) {
-  process.exit(finish(await call('/api/bench/jobs/' + encodeURIComponent(pos[0])), O) && 0);
+  process.exit(finish(await recordOf(pos[0]), O) && 0);
+} else if (cmd === 'overlay' && pos[0]) {
+  process.exit(await overlayCmd(pos[0], pos.slice(1), O));
+} else if (cmd === 'ab') {
+  if (O.read) {
+    if (!pos[0]) die('Usage: node tools/bench/bench.mjs ab --read <id|file.json>');
+    const a = abMd(await recordOf(pos[0]));
+    console.log(a.md);
+    process.exit(a.out ? 0 : 1);
+  }
+  const job = abJob(pos, O), steps = job.steps;
+  pageJob(job, steps);
+  if (O.dry) { console.log(`${job.label}: ${steps.map(s => s.cmd).join(', ')}; limit ${job.limit} s, need ${job.need || 'xr'}, borrows ${job.with ? Object.entries(job.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing'}${job.expect ? ', expects ' + Object.entries(job.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ') : ''}\n${JSON.stringify(steps[steps.length - 1])}`); process.exit(0); }
+  await sayOverlay();
+  const id = await postJob(job, O);
+  console.error('Job ' + id + ' queued.');
+  if (O['no-wait']) { console.log(id); process.exit(0); }
+  const r = await waitFor(id, WAIT, O.hs), a = abMd(r);
+  console.log(a.md);
+  process.exit(r.state === 'done' && a.out ? 0 : 1);
+} else if (cmd === 'budget') {
+  const against = O.against || '';
+  if (O.stale) { console.log(budgetStale(against || BASE)); process.exit(0); }
+  if (O.read) {
+    if (!pos.length) die('Usage: node tools/bench/bench.mjs budget --read <id|file.json ...> [--against <baseline.json>] [--write <file>]');
+    const recs = [];
+    for (const ref of pos) recs.push(await recordOf(ref));
+    const base = against ? readBase(against) : null;
+    if (against && !base) die('No such baseline: ' + against);
+    const b = budgetMd(recs, base);
+    console.log(b.md);
+    if (O.write) { budgetWrite(recs, O.write); console.error('Written ' + O.write + ' (commit it)'); }
+    process.exit(b.over ? 1 : 0);
+  }
+  if (!pos.length) die(USAGE);
+  const keys = wholeKeys(pos), jobs = keys.map(k => { const j = budgetJob(k, O); pageJob(j, j.steps); if (!j.view) j.view = 'fixed'; return j; });
+  if (O.dry) { console.log(jobs.map(j => `${j.label}: ${j.steps.map(s => s.cmd).join(', ')}; limit ${j.limit} s, borrows ${j.with ? Object.entries(j.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing'}${j.expect ? ', expects ' + Object.entries(j.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ') : ''}`).join('\n')); process.exit(0); }
+  await sayOverlay();
+  const ids = [];
+  for (const j of jobs) { const id = await postJob(j, O); ids.push(id); console.error(`Job ${id} queued: ${j.label}`); }
+  if (O['no-wait']) { console.log(ids.join('\n')); process.exit(0); }
+  const recs = [];
+  for (const id of ids) recs.push(await waitFor(id, WAIT, O.hs));
+  const base = readBase(against || BASE), b = budgetMd(recs, base);
+  console.log(b.md);
+  process.exit(recs.some(r => r.state !== 'done') || b.over ? 1 : 0);
+} else if (cmd === 'replay') {
+  if (O.read) {
+    if (!pos[0]) die('Usage: node tools/bench/bench.mjs replay --read <id|file.json>');
+    const a = replayMd(await recordOf(pos[0]));
+    console.log(a.md);
+    process.exit(a.same ? 0 : 1);
+  }
+  if (!pos[0] || !noteOk(pos[0])) die('Usage: node tools/bench/bench.mjs replay <note id> [--no-measure] [--hs id] [--no-wait] (node tools/notes/notes.mjs list names the notes)');
+  const job = replayJob(pos[0], O);
+  if (O.hs) job.hs = O.hs;
+  const w = withOf(O.need, job.steps);
+  if (w) job.with = w;
+  await sayOverlay();
+  const id = await postJob(job, O);
+  console.error('Job ' + id + ' queued.');
+  if (O['no-wait']) { console.log(id); process.exit(0); }
+  const r = await waitFor(id, WAIT, O.hs), a = replayMd(r);
+  console.log(a.md);
+  process.exit(r.state === 'done' && a.same ? 0 : 1);
+} else if (cmd === 'checks') {
+  process.exit(await checksCmd(O));
 } else if ((cmd === 'pic' || cmd === 'devshot') && pos[0]) {
   const r = await call('/api/bench/jobs/' + encodeURIComponent(pos[0])), list = cmd === 'pic' ? r.pics : r.devshots;
   const want = pos[1] ? list.filter(p => p.n === +pos[1]) : list;
