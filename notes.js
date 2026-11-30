@@ -77,6 +77,8 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   async function post(note) {
     const r = L.relayFind ? await L.relayFind() : null;
     if (!r || !r.base) return { ok: false, err: 'no relay' };
+    // (a replay snapshot goes only to the relay whose ping said bench: true, and not once Snapshot with notes is off)
+    if (note.snap && (!replayOn() || !PG.bench || PG.base !== r.base)) { note = Object.assign({}, note); delete note.snap; }
     const body = JSON.stringify(note);
     if (body.length > NOTE.bytes) return { ok: false, err: 'too big', drop: true };
     const ab = new AbortController(), to = setTimeout(() => ab.abort(), 90000);
@@ -94,7 +96,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   const sum = n => mmss(n.dur) + ', ' + n.pins.length + (n.pins.length === 1 ? ' pin' : ' pins');
   async function deliver(note) {
     const r = await post(note);
-    if (r.ok) { N.sent++; N.last = { id: r.id, err: '' }; log('note sent', { id: r.id, dur: note.dur, pins: note.pins.length }); notice('Note sent (' + sum(note) + ')', '', 2500); strip('Note sent (' + sum(note) + ').'); return true; }
+    if (r.ok) { N.sent++; N.last = { id: r.id, err: '' }; ckNoted(note, r.id); log('note sent', { id: r.id, dur: note.dur, pins: note.pins.length }); notice('Note sent (' + sum(note) + ')', '', 2500); strip('Note sent (' + sum(note) + ').'); return true; }
     N.last = { id: '', err: r.err };
     log('note not sent', { err: r.err });
     if (r.drop) { notice('Note not sent', 'The relay refused it: ' + r.err + '.', 5000); strip('The note was not sent: ' + r.err + '.'); return false; }
@@ -110,7 +112,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     try {
       for (const e of await outAll()) {
         const r = await post(e.note);
-        if (r.ok) { await outDel(e.k); N.sent++; N.last = { id: r.id, err: '' }; log('note sent from outbox', { id: r.id }); notice('Note sent (' + sum(e.note) + ')', '', 2500); strip('Note sent (' + sum(e.note) + ').'); }
+        if (r.ok) { await outDel(e.k); N.sent++; N.last = { id: r.id, err: '' }; ckNoted(e.note, r.id); log('note sent from outbox', { id: r.id }); notice('Note sent (' + sum(e.note) + ')', '', 2500); strip('Note sent (' + sum(e.note) + ').'); }
         else if (r.drop) {   // (refused for good: dropped, but said)
           await outDel(e.k); log('note dropped from outbox', { err: r.err });
           notice('A kept note was not sent', 'The relay refused it: ' + r.err + '.', 5000); strip('A kept note was not sent: ' + r.err + '.');
@@ -281,6 +283,14 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     if (/iPhone|Android|Mobile/i.test(ua)) return 'phone';
     return 'desktop';
   }
+  // the headset settings that bear on what a note shows (the context's, and a replay snapshot's when perfrun.js is not here)
+  function settingsNow() {
+    const x = HOST.xr || {}, o = {};
+    for (const k of ['labels', 'cards', 'free', 'subs', 'sfx', 'voice', 'walk', 'turn', 'fps', 'hz', 'sharp']) { try { if (typeof x[k] === 'function') o[k] = x[k](); } catch (e) { /* left out */ } }
+    try { if (HOST.occlusion) { o.occl = HOST.occlusion.mode(); if (HOST.occlusion.smooth) o.occlSmooth = HOST.occlusion.smooth(); } } catch (e) { /* left out */ }
+    try { if (HOST.panels) o.panels = HOST.panels.get(HOST.curKey); } catch (e) { /* left out */ }
+    return o;
+  }
   function context() {
     const c = {}, set = (k, fn) => { try { const v = fn(); if (v !== undefined) c[k] = v; } catch (e) { /* left out */ } };
     set('release', () => N.rel || undefined);
@@ -318,19 +328,95 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
       return { source: s.source, scene: s.scene, edit: s.edit, sel: s.sel, items: n(s.items), unsaved: s.unsaved };
     });
     set('room', () => (L.room ? L.room() : undefined));
-    set('settings', () => {
-      const x = HOST.xr || {}, o = {};
-      for (const k of ['labels', 'cards', 'free', 'subs', 'sfx', 'voice', 'walk', 'turn', 'fps', 'hz', 'sharp']) { try { if (typeof x[k] === 'function') o[k] = x[k](); } catch (e) { /* left out */ } }
-      try { if (HOST.occlusion) { o.occl = HOST.occlusion.mode(); if (HOST.occlusion.smooth) o.occlSmooth = HOST.occlusion.smooth(); } } catch (e) { /* left out */ }
-      try { if (HOST.panels) o.panels = HOST.panels.get(HOST.curKey); } catch (e) { /* left out */ }
-      return o;
-    });
+    set('settings', settingsNow);
     set('run', () => (R.on ? { id: R.id, nonce: R.nonce } : undefined));   // (a note recorded during a run names it)
     set('perf', () => { const p = HOST.perf && HOST.perf.stats && HOST.perf.stats(); const f = L.fps ? L.fps() : 0; return Object.assign({}, p ? { tri: Math.round(p.tri), calls: Math.round(p.calls), js: +p.js.toFixed(2) } : {}, f ? { fps: f } : {}); });
     set('log', () => (window.__collabLog || []).slice(-60).map(e => clean('+' + e.t + ' ' + e.ev + ' ' + JSON.stringify(Object.assign({}, e, { t: undefined, n: undefined, ev: undefined })))).join('\n'));
     return c;
   }
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(v => { if (v && typeof v.version === 'string') N.rel = v.version; }).catch(() => {});
+
+  // ------------------------------------------------------------------ the replay snapshot (tools/bench/SPEC.md 24.2) --
+  // In developer mode a note recorded in a headset session carries what the bench needs to stand where the person stood:
+  // the story, its fingerprint, mode, chapter, story time, tab, collab.state() and the head's pose in the story's frame
+  // (GL.rig). Read once, as Record is pressed: no frame hook, no buffer, no movement kept. Never on the main site, in a
+  // shared room or during a bench job, only with devReplay not 'off' and only while the relay's last ping said bench: true
+  // (a relay without --bench drops it anyway); post() sends it only to that relay. No name, room code or address in it
+  const SNAP = { deny: 'stories.lbi-netmed.com', state: 16384, every: 60000 };   // (BENCH_DENY, as bench.js's)
+  const PG = { base: '', bench: false, at: 0, busy: null };   // the relay's last ping: its address and whether it runs the bench
+  const replayOn = () => G(() => localStorage.getItem('devReplay') !== 'off', true);
+  function ping() {
+    if (PG.busy) return PG.busy;
+    if (!L.relayFind) return Promise.resolve(PG.bench);
+    PG.busy = (async () => {
+      let base = '', j = null;
+      try {
+        const r = await L.relayFind();
+        if (r && r.base) {
+          base = r.base;
+          const ab = new AbortController(), to = setTimeout(() => ab.abort(), 8000);
+          try { const res = await fetch(r.base + '/api/ping', { cache: 'no-store', signal: ab.signal, headers: r.token ? { Authorization: 'Bearer ' + r.token } : {} }); if (res.ok) j = await res.json(); }
+          catch (e) { /* no answer: not a bench relay for now */ } finally { clearTimeout(to); }
+        }
+      } catch (e) { /* no relay */ }
+      Object.assign(PG, { base, bench: !!(j && j.bench === true), at: Date.now(), busy: null });
+      return PG.bench;
+    })();
+    return PG.busy;
+  }
+  // (asked once a minute while developer mode and a session are on, and once as the notebook comes)
+  function pingDue() { if (devOn() && L.relayFind && !PG.busy && (inSession() || !PG.at) && Date.now() - PG.at >= SNAP.every) ping(); }
+  const r4 = v => Math.round(v * 1e4) / 1e4;
+  function snap() {
+    try {
+      if (!devOn() || !inSession() || location.hostname === SNAP.deny || !replayOn() || !PG.bench) return null;
+      if (G(() => !!HOST.bench.hold(), false) || G(() => !!HOST.collab.code, false) || G(() => !!(L.room && L.room()), false)) return null;
+      const key = HOST.curKey || '', cur = HOST.cur, r = bar();
+      if (!/^[a-z][a-z0-9-]{0,31}$/.test(key) || !cur || !r || !r.xr || typeof THREE === 'undefined') return null;
+      const fp = String(G(() => HOST.packages.ran(key), '') || G(() => HOST.fp[key], '') || '').slice(0, 16);
+      if (!/^[0-9a-f]{16}$/.test(fp)) return null;
+      // the head in the story's frame: inverse(rig) * cam, cam as three.js last posed the XR camera (read as grabXR reads it)
+      const cam = G(() => r.xr.getCamera(cur.peek('GL.camera')), null), re = G(() => cur.peek('Array.from(GL.rig.matrixWorld.elements)'), null);
+      if (!cam || !cam.matrixWorld || !Array.isArray(re) || re.length !== 16) return null;
+      const rig = new THREE.Matrix4().fromArray(re), m = rig.clone().invert().multiply(cam.matrixWorld);
+      const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), rs = new THREE.Vector3();
+      m.decompose(p, q, s); rig.decompose(new THREE.Vector3(), new THREE.Quaternion(), rs);
+      const head = [p.x, p.y, p.z, q.x, q.y, q.z, q.w].map(r4), rigS = r4((rs.x + rs.y + rs.z) / 3);
+      if (!head.every(Number.isFinite) || !Number.isFinite(rigS)) return null;
+      const A = G(() => cur.collab.APP, null), mode = A ? String(A.mode || '').slice(0, 32) : '', t = A ? +(+A.t || 0).toFixed(2) : 0;
+      let chapter = -1;   // (-1: a story without chapters)
+      const ch = G(() => cur.peek('CH'), null);
+      if (A && Array.isArray(ch) && ch.length) { chapter = 0; for (let k = 1; k < ch.length; k++) if (t >= (ch[k].na !== undefined ? ch[k].na : ch[k].a)) chapter = k; }
+      // (the explore tab on show: the story's own panel says which, as bench.js's tab step reads it)
+      const tab = mode === 'explore' ? String(G(() => { const b = document.querySelector('#explore .tabs [aria-selected="true"]'); return b && b.dataset.tab; }, '') || G(() => cur.peek("typeof X !== 'undefined' && X.tab ? String(X.tab) : ''"), '') || '').slice(0, 32) || null : null;
+      const o = { v: 1, at: Date.now(), release: N.rel || G(() => 'networks-v' + HOST.shell.n, ''), shell: String(G(() => HOST.shell.id, '') || ''), story: key, fp, xr: /ar/i.test(HOST.mode || '') && !/vr/i.test(HOST.mode || '') ? 'ar' : 'vr',
+        mode, chapter, t, playing: !!(A && A.playing), tab, head, rigS, state: {}, big: false, settings: {} };
+      const st = G(() => cur.collab.state(), undefined);
+      const sj = st && typeof st === 'object' && !Array.isArray(st) ? G(() => JSON.stringify(st), '') : '{}';
+      if (sj.length > SNAP.state || !sj) { delete o.state; o.big = true; } else o.state = JSON.parse(sj);
+      o.settings = G(() => HOST.perfRun.rec.info().settings, null) || settingsNow();
+      return o;
+    } catch (e) { log('snapshot not taken', { err: String(e && e.message || e).slice(0, 80) }); return null; }
+  }
+  // Snapshot with notes (the Debug tab's Notes page): off keeps none, and drops it from notes still in the outbox
+  async function replaySet(on) {
+    try { if (on) localStorage.removeItem('devReplay'); else localStorage.setItem('devReplay', 'off'); } catch (e) { /* storage blocked */ }
+    log('snapshot with notes', { on: !!on });
+    if (!on) await outStrip();
+    return replayOn();
+  }
+  async function outStrip() {
+    DB.mem = DB.mem.map(e => (e.note && e.note.snap ? Object.assign({}, e, { note: Object.assign({}, e.note, { snap: undefined }) }) : e));
+    const d = await db();
+    if (!d) return;
+    try {
+      for (const e of await req(d.transaction('outbox').objectStore('outbox').getAll())) {
+        if (!e || !e.note || !e.note.snap) continue;
+        const n = Object.assign({}, e.note); delete n.snap;
+        await req(d.transaction('outbox', 'readwrite').objectStore('outbox').put(Object.assign({}, e, { note: n })));
+      }
+    } catch (e) { /* the next post leaves it out anyway */ }
+  }
 
   // ------------------------------------------------------------------ recording --
   const nonce = () => { const a = 'abcdefghijklmnopqrstuvwxyz0123456789', b = new Uint8Array(16); try { crypto.getRandomValues(b); } catch (e) { for (let i = 0; i < 16; i++) b[i] = Math.random() * 256; } return Array.from(b, v => a[v % 36]).join(''); };
@@ -341,7 +427,9 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     const headset = inSession();
     N.rec = true; N.how = why || ''; N.kind = headset ? 'headset' : 'page'; N.t0 = clock(); N.at = Date.now(); N.pins = []; N.shots = [null, null]; N.cancel = false; N.pinsUntil = 0;
     N.sess = headset; N.noAudio = ''; N.denied = false; N.startP = wantShot('start');
-    log('note start', { kind: N.kind, why });
+    // (a replay snapshot as Record is pressed, 24.2; a test line's tag when the test list started it, 28.2)
+    N.snap = headset ? snap() : null; N.ck = CKV.next; CKV.next = null;
+    log('note start', { kind: N.kind, why, snap: !!N.snap, check: N.ck ? N.ck.id : undefined });
     if (headset) { if (L.sfx) L.sfx('toggleOn'); if (L.pulse && N.src) L.pulse(N.src, 0.3, 40); }
     else strip('Recording: tap or click anywhere to pin it. Press again to send.');
     // (asked as it begins, so the first words are not clipped while it opens; a refusal on a page stops it)
@@ -363,7 +451,8 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     N.rec = false; clearInterval(tick);
     const dur = Math.max(0, (clock() - N.t0) / 1000), cancel = !send || N.cancel, headset = N.kind === 'headset';
     N.pinsUntil = clock() + (headset ? NOTE.pinsHeadset : NOTE.pinsPage);
-    const pins = N.pins.slice(), at = N.at, kind = N.kind, startP = N.startP, offA = M.off, micP = N.micP, noAudio = N.noAudio;
+    const pins = N.pins.slice(), at = N.at, kind = N.kind, startP = N.startP, offA = M.off, micP = N.micP, noAudio = N.noAudio, sn = N.snap, ck = N.ck;
+    N.snap = null; N.ck = null; ckBump();
     if (headset && L.sfx) L.sfx('toggleOff');
     N.busy++;
     const endP = cancel ? Promise.resolve(null) : wantShot('end');
@@ -378,6 +467,8 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     const note = { v: 1, nonce: nonce(), at, dur: +dur.toFixed(2), kind, name: G(() => L.name(), '') || undefined, audio: null, shots, pins, context: context() };
     if (blob && blob.size) { note.audio = { type: blob.type || 'audio/webm', data: await b64(blob), off: +offA.toFixed(2) }; }
     else if (micP && noAudio) note.audioErr = noAudio;
+    if (sn && replayOn()) note.snap = sn;
+    if (ck) note.check = ck;
     N.busy--;
     log('note made', { dur: note.dur, pins: pins.length, audio: !!note.audio, shots: shots.map(s => s.err ? 'err' : 'ok') });
     await deliver(note);
@@ -674,6 +765,154 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   function runState() {
     return { on: R.on, auto: R.on && R.auto, want: !AU.off && autoWant(), id: R.id, nonce: R.nonce, since: R.on ? +((performance.now() - R.p0) / 1000).toFixed(1) : 0, rows: R.rowsN, waiting: R.rows.length, queued: R.queue.length, sent: R.sent, err: R.err, ended: R.ended ? Object.assign({}, R.ended) : null };
   }
+  // ------------------------------------------------------------------ the test list (tools/bench/SPEC.md 28.2) --
+  // The release's own test lines (whatsnew.json's test, written by hand at every release), marked on this device: Pass,
+  // Fail or Skip, kept in localStorage devChecks ({ version, marks: { <line id>: { r, at, note } } }, one release: a new one
+  // starts empty). A line's id is its index and the first six hex digits of its text's fingerprint (2-a1b2c3, as bench.mjs
+  // checks makes it), so a reworded line is a new line. Nothing is sent for a pass or a skip; a fail's voice note is the
+  // notebook's own recording tagged check: { version, id }, sent by its own stop, its id kept in the mark. Developer mode
+  // only. The page's dialog #checksCard is built here (open()); the headset menu's page is shared.js's (view, mark, voice)
+  const CKV = { next: null, data: null, busy: null, err: '', sig: 0, dlg: null, ask: '', css: false };
+  const ckBump = () => { CKV.sig++; if (CKV.dlg) ckPaint(); };
+  const ckRead = () => G(() => { const o = JSON.parse(localStorage.getItem('devChecks') || 'null'); return o && typeof o === 'object' && typeof o.version === 'string' && o.marks && typeof o.marks === 'object' ? o : null; }, null);
+  const ckWrite = o => { try { localStorage.setItem('devChecks', JSON.stringify(o)); } catch (e) { /* storage blocked: this page only */ } };
+  const ckMarks = version => { const o = ckRead(); return o && o.version === version ? o : { version, marks: {} }; };
+  const ckFp = s => (HOST.fingerprint ? HOST.fingerprint(s) : '000000');
+  const ckLines = () => {
+    const d = CKV.data;
+    if (!d) return null;
+    const M = ckMarks(d.version).marks;
+    return { version: d.version, lines: d.test.map((text, i) => { const id = i + '-' + ckFp(text).slice(0, 6), m = M[id] || {}; return { id, text, r: m.r || '', note: m.note || '' }; }) };
+  };
+  // whatsnew.json past every cache (?t=, no-store), one fetch at a time
+  function ckLoad() {
+    if (CKV.busy) return CKV.busy;
+    CKV.busy = (async () => {
+      let d = null, err = '';
+      try {
+        const r = await fetch('whatsnew.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) err = 'the server answered ' + r.status;
+        else {
+          const j = await r.json().catch(() => null);
+          if (j && typeof j.version === 'string' && /^networks-v\d{1,5}$/.test(j.version) && Array.isArray(j.test)) d = { version: j.version, test: j.test.slice(0, 100).map(t => String(t)) };
+          else err = 'it is not in the expected shape';
+        }
+      } catch (e) { err = navigator.onLine === false ? 'this device is offline' : 'it could not be reached'; }
+      if (d) { CKV.data = d; CKV.err = ''; const o = ckRead(); if (o && o.version !== d.version) ckWrite({ version: d.version, marks: {} }); } else CKV.err = err;
+      CKV.busy = null; ckBump();
+      return ckLines();
+    })();
+    ckBump();
+    return CKV.busy;
+  }
+  async function ckList() {
+    const L2 = await ckLoad();
+    return L2 || { version: '', lines: [], err: CKV.err };
+  }
+  // a mark kept ('pass', 'fail', 'skip'; '' clears it): stored only, never sent
+  function ckMark(id, r) {
+    const d = ckLines();
+    if (!devOn() || !d || !['pass', 'fail', 'skip', ''].includes(r) || !d.lines.some(l => l.id === id)) return false;
+    const o = ckMarks(d.version), prev = o.marks[id] || {};
+    if (r) o.marks[id] = { r, at: Date.now(), note: prev.note || '' }; else delete o.marks[id];
+    ckWrite(o);
+    log('test list', { mark: id, r });
+    ckBump();
+    return true;
+  }
+  // a fail's voice note: the notebook's recording, tagged with the line (its own stop sends it)
+  function ckVoice(id) {
+    const d = ckLines();
+    if (!devOn() || !d || !d.lines.some(l => l.id === id) || N.rec) return false;
+    CKV.next = { version: d.version, id };
+    const ok = start('check');
+    if (!ok) CKV.next = null;
+    ckBump();
+    return !!ok;
+  }
+  // a note sent: a tagged one's id goes into its line's mark (a fail, if it had none)
+  function ckNoted(note, id) {
+    const c = note && note.check;
+    if (!c || !id) return;
+    const o = ckRead();
+    if (!o || o.version !== c.version) return;
+    o.marks[c.id] = Object.assign({ r: 'fail', at: Date.now() }, o.marks[c.id] || {}, { note: String(id) });
+    ckWrite(o); ckBump();
+  }
+  // what shared.js's menu page draws, read without waiting: the lines (null until fetched), fetching, why not, the line a
+  // note is being recorded for
+  const ckView = () => { const d = ckLines(); return { version: d ? d.version : '', lines: d ? d.lines : null, busy: !!CKV.busy, err: CKV.err, rec: N.rec && N.ck ? N.ck.id : '' }; };
+  // the page's dialog (#checksCard): the lines, Pass, Fail and Skip under each (Fail asks Say what went wrong? with Record
+  // and No), Close. Its one listener is the shell's (HOST.quietly) and goes with the dialog
+  const CK_CSS = `#checksCard { position: fixed; z-index: 12; left: 50%; top: calc(66px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: min(36rem, calc(100vw - 32px)); max-height: calc(100dvh - 86px - env(safe-area-inset-top, 0px)); overflow-y: auto; overscroll-behavior: contain; background: var(--panel-solid, #0a1322); color: var(--ink, #e7eef8); border: 1px solid var(--cyan, #46d9ff); border-radius: 12px; padding: 16px 18px 18px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5); font: 15px/1.4 system-ui, sans-serif; box-sizing: border-box; }
+#checksCard .head { display: flex; align-items: baseline; gap: 12px; }
+#checksCard h2 { margin: 0; font-size: 20px; flex: 1; }
+#checksCard .ver, #checksCard .note { color: var(--muted, #95a6bd); font-size: 13px; }
+#checksCard .note { margin: 10px 0 0; }
+#checksCard ol { margin: 12px 0 0; padding-left: 1.4em; }
+#checksCard li { margin: 0 0 14px; }
+#checksCard li p { margin: 0 0 6px; overflow-wrap: anywhere; }
+#checksCard .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#checksCard .row .btn { padding: 4px 12px; font-size: 13px; }
+#checksCard .btn[aria-pressed="true"] { outline: 2px solid var(--cyan, #46d9ff); }
+#checksCard .r { font-size: 13px; color: var(--muted, #95a6bd); }
+#checksCard .r.fail { color: var(--amber, #ffb43b); }
+#checksCard .foot { margin-top: 14px; }`;
+  const ckWord = r => (r === 'pass' ? 'passed' : r === 'fail' ? 'failed' : r === 'skip' ? 'skipped' : '');
+  function ckOpen() {
+    if (!devOn()) return false;
+    if (CKV.dlg) { ckLoad(); return true; }
+    if (!CKV.css) { CKV.css = true; const st = document.createElement('style'); st.textContent = CK_CSS; document.head.appendChild(st); }
+    const c = CKV.dlg = document.createElement('div');
+    c.id = 'checksCard'; c.setAttribute('role', 'dialog'); c.setAttribute('aria-labelledby', 'checksTitle');
+    c.innerHTML = '<div class="head"><h2 id="checksTitle">Test list</h2><span class="ver" id="checksVer"></span></div><p class="note" id="checksMsg"></p><ol id="checksBody"></ol>' +
+      '<div class="row foot"><button class="btn primary" type="button" data-ck="close">Close</button></div>';
+    c.setAttribute('data-sfx', 'none');
+    document.body.appendChild(c);
+    const onClick = e => {
+      const b = e.target && e.target.closest && e.target.closest('button[data-ck]');
+      if (!b || !c.contains(b)) return;
+      const a = b.dataset.ck, id = b.dataset.id || '';
+      if (a === 'close') ckClose();
+      else if (a === 'pass' || a === 'skip') { CKV.ask = ''; ckMark(id, a); }
+      else if (a === 'fail') { ckMark(id, 'fail'); CKV.ask = id; ckPaint(); }
+      else if (a === 'rec') { CKV.ask = ''; ckVoice(id); }
+      else if (a === 'no') { CKV.ask = ''; ckPaint(); }
+      else if (a === 'stop') { if (N.rec) stop(true); }
+    };
+    quiet(() => c.addEventListener('click', onClick));
+    CKV.off = () => c.removeEventListener('click', onClick);
+    log('test list', { open: true });
+    ckPaint(); ckLoad();
+    return true;
+  }
+  function ckClose() {
+    const c = CKV.dlg;
+    if (!c) return;
+    if (CKV.off) CKV.off();
+    CKV.off = null; CKV.dlg = null; CKV.ask = ''; CKV.html = '';
+    c.remove();
+    log('test list', { open: false });
+  }
+  function ckPaint() {
+    const c = CKV.dlg;
+    if (!c) return;
+    if (!devOn()) { ckClose(); return; }
+    const v = ckView(), el = id => c.querySelector('#' + id), esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+    el('checksVer').textContent = v.version.replace(/^networks-/, '');
+    el('checksMsg').textContent = v.rec ? 'Recording: say what went wrong, then Stop and send (or the round button).' : !v.lines ? (v.busy ? 'Fetching the test lines...' : 'Could not fetch the test lines (whatsnew.json): ' + (v.err || 'not yet asked') + '.') :
+      !v.lines.length ? 'This release has no test lines.' : 'Marks stay on this device. A fail can carry a voice note, sent to the relay as a developer note.';
+    const html = (v.lines || []).map(l => {
+      const rec = v.rec === l.id, ask = CKV.ask === l.id && !rec;
+      const btn = (a, t, on) => '<button class="btn" type="button" data-ck="' + a + '" data-id="' + esc(l.id) + '"' + (on === undefined ? '' : ' aria-pressed="' + !!on + '"') + '>' + t + '</button>';
+      const acts = rec ? '<span class="r fail">Recording...</span><button class="btn primary" type="button" data-ck="stop">Stop and send</button>' :
+        ask ? '<span class="r">Say what went wrong?</span>' + btn('rec', 'Record') + btn('no', 'No') :
+        btn('pass', 'Pass', l.r === 'pass') + btn('fail', 'Fail', l.r === 'fail') + btn('skip', 'Skip', l.r === 'skip') + (l.r ? '<span class="r ' + l.r + '">' + ckWord(l.r) + (l.note ? ', note ' + esc(l.note) : '') + '</span>' : '');
+      return '<li data-line="' + esc(l.id) + '"><p>' + esc(l.text) + '</p><div class="row">' + acts + '</div></li>';
+    }).join('');
+    if (CKV.html !== html) { CKV.html = html; el('checksBody').innerHTML = html; }   // (unchanged: left alone, so a press in progress is not lost)
+  }
+
   // ------------------------------------------------------------------ a page's button, strip and markers --
   const UI = { btn: null, strip: null, marks: null, run: null, runTxt: '', css: false, stripT: 0 };
   const RUN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>';
@@ -776,6 +1015,8 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     }
     W.dev = dev; W.sess = s;
     if (dev) build();
+    else if (CKV.dlg) ckClose();
+    pingDue();
     paint();
   }
   setInterval(watch, 500);
@@ -798,7 +1039,8 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
       if (N.spent === src) { if (!down) N.spent = null; return down; }   // (a stopped note's button, still down)
       if (down) {
         if (N.src === src) return true;
-        if (!N.src && dn > 0 && t - dn >= NOTE.holdMs) { N.src = src; if (!N.rec) start('hold'); return true; }
+        // (a hold while a note the menu started records, a test line's: its stop, and the note goes)
+        if (!N.src && dn > 0 && t - dn >= NOTE.holdMs) { N.src = src; if (!N.rec) start('hold'); else if (N.how !== 'hold') stop(true); return true; }
         return false;
       }
       if (N.src === src) { N.src = null; if (N.rec && N.how === 'hold') stop(true); return true; }
@@ -824,5 +1066,14 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
       return { rec: N.rec && N.kind === 'headset', sec: N.rec ? rel() : 0, pins: N.kind === 'headset' && pinsOn ? N.pins.filter(p => p.p).map(p => ({ n: p.n, p: p.p })) : [], held: !!N.src, hand: N.src ? N.src.handedness : '', level: N.rec ? level() : 0, count: N.pins.length, mic: N.noAudio };
     },
     test(o) { if (o && 'clock' in o) T.clock = o.clock; if (o && 'noMic' in o) T.noMic = !!o.noMic; return { clock: !!T.clock, noMic: T.noMic }; },
+    // the replay snapshot (tools/bench/SPEC.md 24.2): snap() the snapshot now, or null; on() whether notes carry one (devReplay);
+    // set(on) Snapshot with notes, off dropping it from notes in the outbox (a promise); ping() asks the relay again (a promise
+    // of whether it runs the bench); bench() what its last ping said
+    replay: { snap: () => snap(), on: () => replayOn(), set: on => replaySet(!!on), ping: () => ping(), bench: () => PG.bench },
+    // the test list (SPEC 28.2): list() a promise of { version, lines: [{ id, text, r, note }] }; mark(id, r) ('pass', 'fail',
+    // 'skip', '' to clear) kept on this device only; voice(id) a fail's voice note; open() the page's dialog #checksCard;
+    // close(); for the headset menu's page (shared.js): view() what is known now, load() fetched again, sig() a change count
+    checks: { list: () => ckList(), mark: (id, r) => ckMark(String(id || ''), String(r == null ? '' : r)), voice: id => ckVoice(String(id || '')), open: () => ckOpen(), close: () => ckClose(),
+      view: () => ckView(), load: () => ckLoad(), sig: () => CKV.sig + (N.rec ? 'r' + N.how : '') + (CKV.busy ? 'b' : '') },
   };
 });
