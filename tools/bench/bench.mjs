@@ -44,7 +44,7 @@ function statusMd(s) {
   const rel = R => (R.servedShell && R.shell && R.servedShell === R.shell.id && R.served ? R.served
     : R.release && R.served && R.served !== R.release ? `${R.release} (the site serves ${R.served}: not reloaded yet)` : R.release);
   // (SPEC 26.3: each helper's kind, quest or phone; SPEC 26.5: the page's wake lock when it says)
-  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, ago(h.ago), h.phase, h.why, h.xr || 'page', [R.device, R.model].filter(Boolean).join(' ') || null, R.story, R.mode, rel(R), R.battery, R.wake, h.job, h.adb ? ago(h.adb.ago) + ' (' + (h.adb.kind || 'quest') + (h.adb.as === 'adb' ? ', as adb' : '') + ')' : '-']; });
+  const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, ago(h.ago), h.phase, h.why, h.xr || 'page', [R.device, R.model].filter(Boolean).join(' ') || null, R.story, R.mode, rel(R), R.battery, R.wake, h.job, h.adb ? ago(h.adb.ago) + (h.adb.kind === 'phone' ? ' (phone' + (h.adb.as === 'adb' ? ', as adb' : '') + ')' : h.adb.as === 'adb' ? ' (as adb)' : '') : '-']; });
   L.push(rows.length ? table(['headset', 'seen', 'phase', 'why', 'session', 'device', 'story', 'mode', 'release', 'battery', 'wake', 'job', 'adb helper'], rows) : 'No headset seen in the last ten minutes.');
   if (s.adb && s.adb.length) L.push('', 'The adb helper' + (s.adb.length > 1 ? 's' : '') + ': ' + s.adb.map(a => (a.hs === 'adb' ? 'asking as adb (it has not read the page\'s id)' : 'beside ' + a.hs) + ` (${a.kind || 'quest'}), ` + ago(a.ago) + ' ago').join('; ') + '.');
   L.push('', `Jobs: ${s.queued} queued, ${s.running} running. Script jobs: ${s.scripts ? 'on (--bench-scripts)' : 'off'}.`);
@@ -220,14 +220,16 @@ async function waitFor(id, sec, hs) {
 // needs --hs, and with two helpers listening an adb job needs --hs or --phone (exit 1, naming them)
 function ambiguous(s, job) {
   if (job.hs) return '';
-  const pages = s.headsets || [], name = h => { const R = h.report || {}; return h.hs + (R.model || R.device ? ' (' + [R.device, R.model].filter(Boolean).map(clean).join(', ') + ')' : ''); };
+  // (pages listening: asked within the last minute, as a page in bench mode asks at least every 25 s; one listed but
+  // silent for minutes, a headset asleep or a closed tab, takes nothing and is not counted)
+  const pages = listening(s), name = h => { const R = h.report || {}; return h.hs + (R.model || R.device ? ' (' + [R.device, R.model].filter(Boolean).map(clean).join(', ') + ')' : ''); };
   if (job.to !== 'adb' && pages.length > 1) return `${pages.length} bench pages are listed (${pages.map(name).join(', ')}): say which with --hs <id>.`;
   if (job.to === 'adb' && job.kind !== 'phone' && (pages.length > 1 || helping(s).length > 1)) return `${helping(s).length} adb helpers listen beside ${pages.map(name).join(', ') || 'no page yet'}: say which with --hs <id> or --phone.`;
   return '';
 }
 async function postJob(job, o) {
   const s = await heads();
-  if (job.to === 'adb') { if (!helping(s, job.hs, job.kind === 'phone' ? 'phone' : '').length && !helping(s, 'adb', job.kind === 'phone' ? 'phone' : '').length) die(NOHELPER + (job.kind === 'phone' ? ' (a phone\'s: adb.mjs --watch --phone)' : ''), 3); }
+  if (job.to === 'adb') { if (!helping(s, '', job.kind === 'phone' ? 'phone' : '').length) die(NOHELPER + (job.kind === 'phone' ? ' (a phone\'s: adb.mjs --watch --phone)' : ''), 3); }
   else if (!listening(s, o.hs).length) die(NOBODY + (o.hs ? ` (none with the id ${o.hs})` : ''), 3);
   const am = ambiguous(s, job);
   if (am) die(am, 1);
