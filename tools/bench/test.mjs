@@ -453,7 +453,8 @@ async function overlayRound() {
   ok(!(await ck()), 'overlay: no cookie before an overlay holds');
   let r = bench(['overlay', 'put', 'hello', '--root', C, '--ttl', '30m'], so);
   ok(r.code === 0 && local.fp !== deployed.fp, 'overlay put hello from a scratch copy (' + (r.code ? r.err.trim().slice(-200) : 'overlay ' + local.fp.slice(0, 8) + ', deploy ' + deployed.fp.slice(0, 8)) + ')');
-  const tok = await untilOk(async () => { const t = await ck(); return /^[0-9a-f]{32}$/.test(t) ? t : null; }, 40000);
+  // (an answer comes at most 20 s apart; a page on a busy software GPU may be slower to ask again)
+  const tok = await untilOk(async () => { const t = await ck(); return /^[0-9a-f]{32}$/.test(t) ? t : null; }, 90000);
   const idxSeen = tok ? await P.p.evaluate(async () => { const j = await (await fetch('packages/index.json', { cache: 'no-store' })).json(); return j.packages.find(p => p.key === 'hello').fp; }) : '';
   ok(!!tok && idxSeen === local.fp, 'the page set benchOv to next\'s token within an answer: with it the relay serves the overlaid index (' + JSON.stringify({ cookie: !!tok, fp: String(idxSeen).slice(0, 8) }) + ')');
   ok(!!(await untilOk(() => P.p.evaluate(f => HOST.packages.get('hello').fp === f, local.fp), 15000)), 'the page read the package index again as the overlay came (hello\'s fingerprint the overlay\'s)');
@@ -465,11 +466,12 @@ async function overlayRound() {
   const ran = await P.p.evaluate(() => HOST.packages.ran('hello'));
   ok(r.code === 0 && o && o.ov === true && o.fp === local.fp.slice(0, 8) && ran === local.fp, 'send open story=hello: the overlay\'s files, ov true, the story on show swapped to them (' + JSON.stringify(o || r.err.trim().slice(-200)) + ', ran ' + String(ran).slice(0, 8) + ')');
   const rep = j.result && j.result.report;
-  ok(rep && rep.overlay && rep.overlay.keys && rep.overlay.keys.hello && rep.overlay.keys.hello.fp === local.fp.slice(0, 8) && !JSON.stringify(rep).includes(tok), 'the report names the overlay, fingerprints cut to 8, never the token (' + JSON.stringify(rep && rep.overlay) + ')');
+  const tokNow = tok || await ck();
+  ok(rep && rep.overlay && rep.overlay.keys && rep.overlay.keys.hello && rep.overlay.keys.hello.fp === local.fp.slice(0, 8) && !!tokNow && !JSON.stringify(rep).includes(tokNow), 'the report names the overlay, fingerprints cut to 8, never the token (' + JSON.stringify(rep && rep.overlay) + ')');
   await sleep(25000);   // (the automatic plan waits 20 s idle: none must come)
   ok((await autos()) === 0, 'the overlay posted no automatic plan');
   r = bench(['overlay', 'clear', 'hello'], so);
-  const gone = await untilOk(async () => !(await ck()), 40000);
+  const gone = await untilOk(async () => !(await ck()), 90000);
   ok(r.code === 0 && !!gone, 'overlay clear: the cookie cleared within one answer');
   r = bench(['send', 'open', 'story=hello', '--hs', hs, '--need', 'page', '--fp', 'hello=' + deployed.fp, '--json'], so);
   j = r.code === 0 ? jobOf(r) : {};
@@ -479,11 +481,11 @@ async function overlayRound() {
   ok((await autos()) === 0, 'the overlay\'s end posted no automatic plan');
   // bench off clears the cookie
   r = bench(['overlay', 'put', 'hello', '--root', C, '--ttl', '30m'], so);
-  const tok2 = await untilOk(async () => { const t = await ck(); return /^[0-9a-f]{32}$/.test(t) ? t : null; }, 40000);
+  const tok2 = await untilOk(async () => { const t = await ck(); return /^[0-9a-f]{32}$/.test(t) && t !== tokNow ? t : null; }, 90000);
   await P.p.evaluate(() => HOST.bench.set(false));
   const after = await ck();
-  ok(r.code === 0 && !!tok2 && tok2 !== tok && !after, 'a new commit, a new token; bench mode off clears the cookie at once (' + JSON.stringify({ again: !!tok2, newTok: tok2 !== tok, after: !!after }) + ')');
-  ok(!RO.out.includes(tok) && !RO.out.includes(String(tok2)), 'the relay\'s log holds no token');
+  ok(r.code === 0 && !!tok2 && tok2 !== tokNow && !after, 'a new commit, a new token; bench mode off clears the cookie at once (' + JSON.stringify({ again: !!tok2, newTok: tok2 !== tok, after: !!after }) + ')');
+  ok(!!tokNow && !RO.out.includes(tokNow) && !RO.out.includes(String(tok2)), 'the relay\'s log holds no token');
   bench(['overlay', 'clear'], so);
   await P.ctx.close();
 }
@@ -539,12 +541,15 @@ async function budgetRound() {
 }
 async function budgetPage() {
   let r, j;
-  const Q = await page(`${BASE}/index.html#airports&dev=on&bench=on&benchplan=none`, { tag: 'budget-page', viewport: { width: 640, height: 400 }, xr: false });
+  const Q = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'budget-page', viewport: { width: 640, height: 400 }, xr: false });
   await waitPhase(Q.p, 'enter');
   const qhs = (await state(Q.p)).hs;
-  await Q.p.waitForFunction(() => HOST.curKey === 'airports' && HOST.cur && HOST.loading.built(), null, { timeout: 90000 });
-  // (the page asks again once the story's load lets it: a software GPU under load may hold its page a minute)
-  await untilOk(() => { const m = new RegExp('\\| ' + qhs + ' \\| (\\d+) s \\|').exec(bench(['status']).out); return m && +m[1] < 30; }, 120000, 3000);
+  // (the tool takes a page as listening when it asked within a minute: after a long load, as a busy software GPU makes the
+  // airports' load, the page asks again only once the job is over)
+  const asks = () => untilOk(() => { const m = new RegExp('\\| ' + qhs + ' \\| (\\d+) s \\|').exec(bench(['status']).out); return m && +m[1] < 30; }, 120000, 3000);
+  await asks();
+  r = bench(['send', 'open', 'story=airports', '--hs', qhs, '--need', 'page', '--any-fp', '--json']);
+  await asks();
   r = bench(['send', 'budget', 'chapters=[0]', 'explore=false', 'sec=1', 'settle=0', '--hs', qhs, '--need', 'page', '--json']);
   j = r.code === 0 ? jobOf(r) : {};
   const o3 = j.result && j.result.steps[0].out;
@@ -621,7 +626,8 @@ async function wakeRound() {
 }
 async function shorterLoop(which) {
   const R5 = { overlay: overlayRound, ab: abRound, budget: budgetRound, replay: replayRound, wake: wakeRound };
-  for (const k of which ? [which] : Object.keys(R5)) { console.log('-- ' + k + ' (' + el() + ')'); await R5[k](); }
+  // (each round on pages of its own: one that throws fails, and the next still runs)
+  for (const k of which ? [which] : Object.keys(R5)) { console.log('-- ' + k + ' (' + el() + ')'); try { await R5[k](); } catch (e) { failed++; console.log('  FAIL (threw in the ' + k + ' round)', e && e.stack || e); } }
 }
 
 try {
