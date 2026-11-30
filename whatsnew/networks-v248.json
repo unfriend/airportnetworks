@@ -1,0 +1,14 @@
+{
+  "version": "networks-v248",
+  "date": "2026-11-30",
+  "new": [
+    "After the lobby, a studio trigger cube you are still standing in fires again; since v246 it waited until you moved."
+  ],
+  "test": [
+    "In a studio scene, stand in a trigger cube that starts something, walk into the lobby circle and back without moving inside the cube: what it starts should start again.",
+    "Reset what I have seen while standing in a cube: the cube should fire again at once."
+  ],
+  "untested": [
+    "The lobby circle and a cube on a real headset: checked on a pretend headset and a page only."
+  ]
+}
