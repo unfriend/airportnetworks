@@ -766,10 +766,13 @@ const nearLines = (ref = NEAR.line, gain = '1.0') => `
 // (v241 counts, line pixels over a Quest 3 eye, 2064 x 2208 at 96 degrees, from the story's views: the contacts 0.92
 // layers in the cell, 0.83 sorted, at any ppi_links, now 0.46 at full, 0.28 at 0.45, 0.21 at 0.25; the many substances'
 // threads 0.81 over the substance's 0.34, now 0.40 over 0.09. The cell's threads that held 8.33 ms were 0.47.)
-// (a headset A/B, developer only: window.__exposomeDev = { old: true } draws these layers as before v241; each set's
-// update copies it into uThinOff, which every material below shares: THIN in its uniforms, THIN_GLSL in its head)
+// (a headset A/B, developer only: window.__exposomeDev = { old: true } draws these layers as before v241, honoured only
+// while developer mode or the bench is on (the shell's HOST.dev.on(), HOST.bench.on(), as the muscle story's tower), or in
+// the set's harness (no shell); each set's update copies it into uThinOff, which every material below shares: THIN in its
+// uniforms, THIN_GLSL in its head. This device only, never in collab.state())
 const THIN = { uThinOff: { value: 0 } }, THIN_GLSL = 'uniform float uThinOff;\n';
-const thinOff = () => (typeof window !== 'undefined' && window.__exposomeDev && window.__exposomeDev.old ? 1 : 0);
+const thinDevOk = () => { try { return typeof HOST === 'undefined' || !!((HOST.dev && HOST.dev.on && HOST.dev.on()) || (HOST.bench && HOST.bench.on && HOST.bench.on())); } catch (e) { return false; } };
+const thinOff = () => { try { return typeof window !== 'undefined' && window.__exposomeDev && typeof window.__exposomeDev === 'object' && window.__exposomeDev.old && thinDevOk() ? 1 : 0; } catch (e) { return 0; } };
 const REVEAL_CUT = ' if (aT0 > uReveal + 0.0001 && uThinOff < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; }';
 // (sets or refreshes aT0 for the first nv vertices of a K.lines geometry, from its aT, segment by segment)
 function revealCut(K, geo, nv) {
@@ -1043,15 +1046,31 @@ void main() {
   // (v239: from the story's distance in, a share of the threads drawn, as much brighter, so their pixels stay about what
   // they were there; all of them while something is lit, whose threads must all show. Each eye, from the camera's
   // matrixWorld only; the view alone decides it, so seeking is untouched. sets/near.js)
-  const nLK = LKD.length / 2, _lm = new THREE.Matrix4(), _lp = new THREE.Vector3();
+  // (v249: on the shelves the threads are long chords between the rings: the 22,500 cover about 0.77 layers of line
+  // pixels over a Quest 3 eye from the rings view, 0.82 from the default view, against 0.05 in the authors' layout, where
+  // linked substances sit together; chapter threads ran at 10.5 ms a frame there, a+18 to a+29. So, nothing lit, a share
+  // SHELF_KEEP of them on the shelves (the panel's "half of them while on the shelves"), as much brighter, the summed
+  // light the same, rising to all of them as they pull into the layout (with cloud_net, smooth: 0.36 layers at most on
+  // the way); and while the threads are too faint to show (cloud_links under about 0.1, under the fragment shader's
+  // discard however bright the pair's thread), only the pair's own thread (LKD's first) is rasterised, not 22,500 at
+  // alpha 0: chapter threads a+13.5 to about a+17.5. Both from the params and the view only: seeking is untouched.
+  // window.__exposomeDev.old (developer mode or the bench) draws them as before, for a headset A/B: sets/near.js)
+  const nLK = LKD.length / 2, _lm = new THREE.Matrix4(), _lp = new THREE.Vector3(), SHELF_KEEP = 0.5;
+  const pairFirst = (() => { const p1 = X.label.indexOf(PAIR_NAMES[0]), p2 = X.label.indexOf(PAIR_NAMES[1]), a = LKD[0], b = LKD[1]; return nLK > 0 && p1 >= 0 && p2 >= 0 && ((a === p1 && b === p2) || (a === p2 && b === p1)); })();
+  let linkOld = 0;
+  // the share of the threads drawn on the shelves at this cloud_net (eased, a function of the time: seeking works)
+  const shelfKeep = () => (linkOld || U.uDim.value >= 0.01 ? 1 : SHELF_KEEP + (1 - SHELF_KEEP) * smooth(clamp(U.uNet.value, 0, 1)));
   links.onBeforeRender = (rd, sc, camera) => {
     let k = 1;
     if (U.uDim.value < 0.01) {
       _lp.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(_lm.copy(set.group.matrixWorld).invert());
       k = clamp(_lp.length() / NEAR.line, NEAR.lo, 1);
     }
-    const nk = Math.max(1, Math.round(k * nLK));
-    lg.setDrawRange(0, 2 * nk); U.uKeepL.value = nLK / nk;
+    const nk = Math.max(1, Math.round(k * shelfKeep() * nLK)), g = nLK / nk;
+    // the brightest any thread but the pair's can be now (the shader's linkTop without the pair's term, times the gain)
+    const top = set.uA.value * U.uLinks.value * 0.024 * (0.4 + 0.6 * U.uNet.value) * (1 + 5 * U.uDim.value) * (1 + 0.25 * U.uDim.value) * (1 + 1.35 * U.uAlive.value) * g;
+    if (!linkOld && top < 0.0029) { lg.setDrawRange(0, pairFirst ? 2 : 0); U.uKeepL.value = 1; return; }
+    lg.setDrawRange(0, 2 * nk); U.uKeepL.value = g;
   };
 
   // ---------------------------------------------------------------- halos: the pick and the pair (one draw)
@@ -1246,6 +1265,7 @@ void main() {
       U.uCol.value = clamp(s.cloud_col, 0, 1); U.uMono.value = clamp(s.cloud_mono, 0, 1); U.uSmall.value = clamp(s.cloud_small, 0, 1) * (Math.round(s.cloud_level) === 0 ? 1 : 0);
       U.uDim.value = clamp(s.cloud_dim, 0, 1); U.uPair.value = clamp(s.cloud_pair, 0, 1); U.uHideClot.value = clamp(s.cloud_hideClot, 0, 1);
       U.uLinks.value = clamp(s.cloud_links, 0, 1); U.uAlive.value = clamp(s.cloud_alive, 0, 1);
+      linkOld = thinOff();
       // the threads are not drawn while none can show (the shader's linkTop, a little under its cull): thousands of
       // long chords at alpha 0 in the drift cloud cost a headset most of its frame (from the params only, so seeking works)
       links.visible = set.uA.value * (U.uLinks.value * 0.024 * (0.4 + 0.6 * U.uNet.value) * (1 + 5 * U.uDim.value) * (1 + 0.25 * U.uDim.value) * (1 + 1.35 * U.uAlive.value) + 0.85 * U.uPair.value) >= 0.0028;
@@ -1772,7 +1792,9 @@ SETS.cell = function (K) {
   // genes' proteins (a sample: the panel gives the collection's size)
   // (v241: 220 each, 15,840 long threads, were about 0.9 layers of line pixels over a Quest 3 eye on top of the
   // substance's; now PER_SHOWN each, twice as bright, the same light. The geometry keeps PER: every substance's first
-  // PER_SHOWN first, so the developer's A/B, window.__exposomeDev.old, can draw all of them as before)
+  // PER_SHOWN first, so the developer's A/B, window.__exposomeDev.old, can draw all of them as before. The gain is each
+  // substance's own (aManyK: its threads drawn before over those drawn now), so one with PER_SHOWN targets or fewer, which
+  // loses no thread, keeps its light; in the data every one of the 72 has well over PER, 1,697 the fewest: twice for all)
   const MANY = 72, PER = 220, PER_SHOWN = 110, SHELL = 2.15;
   const famCol = i => K.rgb(LOOK.family[XDATA.prim[i]] || '#9aa7b8');
   const order = Array.from({ length: XDATA.N }, (_, i) => i).sort((a, b) => XDATA.ngenes[b] - XDATA.ngenes[a] || a - b);
@@ -1781,6 +1803,7 @@ SETS.cell = function (K) {
   const spiral = (k, N, r, sq) => { const y = 1 - 2 * (k + 0.5) / N, s = Math.sqrt(1 - y * y), a = ga * k; return [r * s * Math.cos(a), r * y * (sq || 1), r * s * Math.sin(a)]; };
   const mg = K.pointsGeo(MANY), ml = K.linesGeo(MANY * PER);
   let mv = 0, mvShown = 0;
+  const mK = new Float32Array(2 * MANY * PER);
   for (const [j0, j1] of [[0, PER_SHOWN], [PER_SHOWN, PER]]) manySubs.forEach((s, k) => {
     const p = spiral(k, MANY, SHELL, 0.8), c = famCol(s), T = XDATA.targetsPPI(s) || [];
     mg.attributes.position.array.set(p, 3 * k); mg.attributes.aCol.array.set(c, 3 * k); mg.attributes.aSize.array[k] = 0.04;
@@ -1790,17 +1813,19 @@ SETS.cell = function (K) {
       const r = 0.9 * hsh(s, T[j]);
       ml.attributes.aT.array[2 * mv] = r; ml.attributes.aT.array[2 * mv + 1] = r;
       ml.attributes.aA.array[2 * mv] = 0.012; ml.attributes.aA.array[2 * mv + 1] = 0.022;
+      mK[2 * mv] = mK[2 * mv + 1] = Math.min(PER, T.length) / Math.max(1, Math.min(PER_SHOWN, T.length));
       mv++;
     }
     if (j1 === PER_SHOWN) mvShown = mv;
   });
   ml.setDrawRange(0, 2 * mvShown);
-  const mU = { uK: { value: 0 } }, mLU = Object.assign({ uManyK: { value: PER / PER_SHOWN } }, THIN);
+  ml.setAttribute('aManyK', new THREE.BufferAttribute(mK, 1));
+  const mU = { uK: { value: 0 } }, mLU = Object.assign({}, THIN);
   nearKeepAttr(K, ml, MANY * PER, 1);
   const manyPts = new THREE.Points(mg, K.points(set, { uniforms: mU, head: NEAR_GLSL + 'uniform float uK;', vertex: 'vA *= uK; gl_PointSize = nearPt(gl_PointSize, mv);' }));
   // (a thread not yet revealed is not rasterised: both its ends have the same aT)
-  const manyLines = new THREE.LineSegments(ml, K.lines(set, { uniforms: mLU, head: NEAR_GLSL + THIN_GLSL + 'attribute float aKeep; uniform float uManyK;',
-    vertex: 'vA *= uThinOff > 0.5 ? 1.0 : uManyK; if (aT > uReveal + 0.0001 && uThinOff < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);' + nearLines(NEAR.cell) }));
+  const manyLines = new THREE.LineSegments(ml, K.lines(set, { uniforms: mLU, head: NEAR_GLSL + THIN_GLSL + 'attribute float aKeep, aManyK;',
+    vertex: 'vA *= uThinOff > 0.5 ? 1.0 : aManyK; if (aT > uReveal + 0.0001 && uThinOff < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);' + nearLines(NEAR.cell) }));
   for (const o of [manyPts, manyLines]) { o.frustumCulled = false; o.renderOrder = 9; set.group.add(o); }
 
   // ------------------------------------------------------------ a gene's protein and its substances (CASP3's 1,701)
@@ -3037,7 +3062,7 @@ function buildStory() {
         <p data-at="59" class="amber"${sy('So here is a thought. If two substances pull on the same genes, should we not tie them together?')}>Two substances, the same genes?</p>`)}`,
     threads: `<h2 data-at="0.6"${mute}>Tying the threads</h2>
       ${turns(`<p data-at="1.5" data-out="24.5"${sy('That is the idea behind this map. We take two substances and compare the genes they disturb. If they share many more than chance would give, we tie a thread between them.')}>A link between two substances: the genes they share are more than chance explains (tested for every pair).</p>
-        <p data-at="13" data-out="24.5"${sy(`We do that for every pair, and there are nearly ${spoken(F.pairsAll)} pairs. We keep only the strongest threads, about ${spoken(F.edges)}.`)}>${fmt(F.NN)} substances, ${fmt(F.edges)} links kept in this map: the strongest ${F.tenth > 0.085 && F.tenth < 0.125 ? 'tenth' : `${pc(F.tenth, 1)} %`} of the significant ones (the ${fmt(F.drawn)} strongest drawn).</p>`,
+        <p data-at="13" data-out="24.5"${sy(`We do that for every pair, and there are nearly ${spoken(F.pairsAll)} pairs. We keep only the strongest threads, about ${spoken(F.edges)}.`)}>${fmt(F.NN)} substances, ${fmt(F.edges)} links kept in this map: the strongest ${F.tenth > 0.085 && F.tenth < 0.125 ? 'tenth' : `${pc(F.tenth, 1)} %`} of the significant ones (the ${fmt(F.drawn)} strongest drawn, half of them while on the shelves).</p>`,
       `<p data-at="25" data-out="54.5"${sy('And now we let the threads pull. Substances that share a lot move close together. Watch the chemist\'s tidy shelves fall apart.')}>The same substances, now arranged by the genes they share.</p>
         <p data-at="37" data-out="54.5"${sy('Look at the colours. The chemical families are mixed right through. What a substance is made of tells you almost nothing about which genes it disturbs.')}>Alike in chemistry and alike in effect: almost unrelated in this map (correlation ${f2(F.rho)}, where 1 would be a perfect match).</p>
         <p data-at="48" class="amber"${sy('So what do these new neighbours have in common?')}>New neighbours.</p>`)}`,
@@ -3702,7 +3727,7 @@ function groupInfo(k) {
 // the large groups (meta.levels.bigMin, 50 substances or more), largest first, and how many small ones besides
 const B_BIG = () => B_BIG.v || (B_BIG.v = XDATA.comm.byLevel[0].filter(k => XDATA.comm.size[k] >= XDATA.meta.levels.bigMin).sort((a, b) => XDATA.comm.size[b] - XDATA.comm.size[a]));
 const B_NOTE = {
-  get sub() { return `A thread between two substances: they share many more genes than chance would give. The drawing shows the strongest ${fmt(XDATA.nDrawn)} of the ${fmt(XDATA.meta.nEdges)} threads in this map. Closeness to a disease is a distance in the cell's network of proteins, not a cause.`; },
+  get sub() { return `A thread between two substances: they share many more genes than chance would give. The drawing shows the strongest ${fmt(XDATA.nDrawn)} of the ${fmt(XDATA.meta.nEdges)} threads in this map. Arranged by chemistry, where they run long, half of them are drawn, each twice as bright, until you pick one. Closeness to a disease is a distance in the cell's network of proteins, not a cause.`; },
   grp: 'Groups (communities) are where the threads are dense: found by the authors at three levels. A group\'s words come from the processes its shared genes are known for (its top terms); where they gave no clear theme, the top term itself is shown.',
 };
 

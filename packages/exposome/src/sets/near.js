@@ -46,10 +46,13 @@ const nearLines = (ref = NEAR.line, gain = '1.0') => `
 // (v241 counts, line pixels over a Quest 3 eye, 2064 x 2208 at 96 degrees, from the story's views: the contacts 0.92
 // layers in the cell, 0.83 sorted, at any ppi_links, now 0.46 at full, 0.28 at 0.45, 0.21 at 0.25; the many substances'
 // threads 0.81 over the substance's 0.34, now 0.40 over 0.09. The cell's threads that held 8.33 ms were 0.47.)
-// (a headset A/B, developer only: window.__exposomeDev = { old: true } draws these layers as before v241; each set's
-// update copies it into uThinOff, which every material below shares: THIN in its uniforms, THIN_GLSL in its head)
+// (a headset A/B, developer only: window.__exposomeDev = { old: true } draws these layers as before v241, honoured only
+// while developer mode or the bench is on (the shell's HOST.dev.on(), HOST.bench.on(), as the muscle story's tower), or in
+// the set's harness (no shell); each set's update copies it into uThinOff, which every material below shares: THIN in its
+// uniforms, THIN_GLSL in its head. This device only, never in collab.state())
 const THIN = { uThinOff: { value: 0 } }, THIN_GLSL = 'uniform float uThinOff;\n';
-const thinOff = () => (typeof window !== 'undefined' && window.__exposomeDev && window.__exposomeDev.old ? 1 : 0);
+const thinDevOk = () => { try { return typeof HOST === 'undefined' || !!((HOST.dev && HOST.dev.on && HOST.dev.on()) || (HOST.bench && HOST.bench.on && HOST.bench.on())); } catch (e) { return false; } };
+const thinOff = () => { try { return typeof window !== 'undefined' && window.__exposomeDev && typeof window.__exposomeDev === 'object' && window.__exposomeDev.old && thinDevOk() ? 1 : 0; } catch (e) { return 0; } };
 const REVEAL_CUT = ' if (aT0 > uReveal + 0.0001 && uThinOff < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; }';
 // (sets or refreshes aT0 for the first nv vertices of a K.lines geometry, from its aT, segment by segment)
 function revealCut(K, geo, nv) {

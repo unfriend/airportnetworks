@@ -742,12 +742,13 @@ void main() { float a = vA * (1.0 - abs(vS * vS * vS)); if (a < 0.0015) discard;
   const LK = { thin: 0.05, thinD: 0.1, ctx: 0.08, busy: 0.8, sel: 0.85, down: 0.4, mod: 0.36, seed: 0.6, pair: 0.6, hot: 0.6, within: 0.5, betw: 0.42, gene: 0.5,
     wCtx: 0.0062, wHi: 0.0105, wMin: 1.1, wMaxC: 2.2, wMaxH: 3.6 };
   // (v248) faint highlighted links are thinned, their light kept: a highlighted entry fainter than the floor uThin.x is
-  // drawn with the chance alpha / floor, at the floor's alpha, by a fixed number per gene pair and layer (soft over 0.08,
-  // so a ramp thins and fills in smoothly); where a block's copies fall on one line (looking down, the squashed grid) the
-  // floor is uThin.y. A big module's 27 protein copies, each a ribbon 2 to 3.6 pixels wide at about 0.04, were 1.75 line
-  // layers a pixel of a Quest eye in the Contexts chapter's first group and 1.72 in the endotype grid (counted headlessly;
-  // the healthy pair view 0.85): 9.1 and 9.8 ms a frame there. Now 0.58 and 0.47; every link brighter than the floor,
-  // and the context links, are drawn as before
+  // drawn with the chance alpha / floor, at the floor's alpha, by a fixed number per gene pair and layer (fading in over
+  // 0.04, so a ramp thins and fills in smoothly); where a block's copies fall on one line (looking down, the squashed
+  // grid) the floor is uThin.y. A big module's 27 protein copies, each a ribbon 2 to 3.6 pixels wide at about 0.04, were
+  // 1.75 line layers a pixel of a Quest eye in the Contexts chapter's first group and 1.72 in the endotype grid (counted
+  // headlessly; the healthy pair view 0.85): 9.1 and 9.8 ms a frame there. Now 0.70 and 0.54 (v249: picked, ringed and
+  // hot links are never thinned, the seeds' links keep one copy each, a context link keeps its context alpha); every
+  // link brighter than the floor, and the context links, are drawn as before
   const THIN = { value: new THREE.Vector2(LK.thin, LK.thinD) };
   const lnMat = new THREE.ShaderMaterial({
     uniforms: uni({ uThin: THIN }), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
@@ -757,7 +758,7 @@ uniform vec2 uThin;
 varying vec3 vC; varying float vA;
 float thinH(vec3 p) { vec3 q = fract(p * vec3(0.1031, 0.1137, 0.1379)); q += dot(q, q.zyx + 31.32); return fract((q.x + q.y) * q.z); }
 void main() {
-  float g = aLink.x, o = aLink.y, l = aLink.z, hiE = step(1.5, aLink.w), q = aLink.w - 2.0 * hiE, e = position.x;
+  float g = aLink.x, o = aLink.y, l = aLink.z, hiE = step(1.5, aLink.w), kp = step(5.5, aLink.w), q = aLink.w - 2.0 * hiE - 4.0 * kp, e = position.x;
   vec4 L0 = lt(l, 0.0), L1 = lt(l, 1.0), L3 = lt(l, 3.0);
   float live = L0.y * uA;
   vA = 0.0; vC = vec3(0.0); vS = 0.0;
@@ -792,16 +793,20 @@ void main() {
     float hl = smoothstep(0.0, 0.03, hotA - hiA);
     hiA = max(hiA, hotA);
     vec3 ka = mix(ca, heatCol(0.35 + 0.65 * heatAt(g)), hl), kb = mix(cb, heatCol(0.35 + 0.65 * heatAt(o)), hl);
+    // a link highlighted by a pick, the ringed gene or the walk (not between two start genes) is never thinned: few
+    float ex = step(0.001, hotA) * (1.0 - step(0.999, hm));
     // picked endotypes: links within one in its colour, links between two in amber
     if (pk > 0.001) {
       float within = 0.0, any_a = step(0.5, ma.x), any_b = step(0.5, mb.x);
       for (int k = 0; k < 8; k++) within = max(within, bit(ma.x, float(k)) * bit(mb.x, float(k)));
       float betw = any_a * any_b * (1.0 - within);
       hiA = mix(hiA, within * ${f1(LK.within)} + betw * ${f1(LK.betw)}, pk);
+      ex = max(ex, pk * max(within, betw));
       ka = mix(ka, vec3(1.0, 0.71, 0.23), betw * pk); kb = mix(kb, vec3(1.0, 0.71, 0.23), betw * pk);
     }
     float gq = max(ma.y, mb.y) * gn;
     hiA = max(hiA, gq * ${f1(LK.gene)});
+    ex = max(ex, gq);
     float wide = smoothstep(0.04, 0.3, hiA);   // before the layer's weight: a module link is as wide in the protein block
     // from above, or in the squashed grid, the copies of a link in the stacked layers fall on one line
     hiA *= L1.w * mix(1.0, 0.55, max(down, uGrid));
@@ -811,7 +816,16 @@ void main() {
     float hon = smoothstep(0.0, 0.006, hiA);
     float a = (hiE > 0.5 ? max(hiA, ctxA * hon) : ctxA * (1.0 - hon)) * live;
     float fl = mix(uThin.x, uThin.y, max(down, uGrid));
-    if (hiE > 0.5 && a < fl) { float h = thinH(vec3(min(g, o), max(g, o), l)); a = fl * smoothstep(h, h + 0.08, 1.08 * a / fl); }
+    // thinned: drawn at the floor's alpha where x' passes a fixed hash h (fading in over 0.04); x' = sqrt(0.08 x) under
+    // 0.02, x + 0.02 above, so the expected alpha is exactly a (to half a percent at the floor); never below the alpha
+    // its context entry would have had
+    // a keeper entry (one per gene pair, listed for the seeds' links and the links between two start genes) is never
+    // thinned while its link shows as such
+    ex = max(ex, kp * max(step(0.001, sel * sb * uSeeds), step(0.999, hm) * step(0.001, hotA)));
+    if (hiE > 0.5 && a < fl && ex < 0.001) {
+      float h = thinH(vec3(min(g, o), max(g, o), l)), x = a / fl, xp = x < 0.02 ? sqrt(0.08 * x) : x + 0.02;
+      a = max(fl * clamp((xp - h) * 25.0, 0.0, 1.0), ctxA * hon * live);
+    }
     if (a > 0.002) {
       vA = a; vC = hiE > 0.5 ? mix(ka, kb, e) : mix(na, nb, e);
       float w = hiE > 0.5 ? mix(${f1(LK.wCtx)}, ${f1(LK.wHi)}, wide) : ${f1(LK.wCtx)};
@@ -840,27 +854,37 @@ void main() {
   // once the cross-fade from the previous selection (slot 0) is over. Per gene and slot: bit 1 module member, 2 picked,
   // 4 ringed, 8 hot (slot 1 four bits up). A link is listed when both ends share a bit of 1, 2 or 8, or one end is
   // ringed, or (pair view) both ends are in one of the two groups.
-  const GF = new Uint8Array(N);
+  const GF = new Uint8Array(N), SD = new Uint8Array(N);
   let listKey = '', nHi = 0;
   function listLinks(pairOn, heatOn, fading) {
     const key = slotGen + (pairOn ? 'p' : '') + (heatOn ? 'h' : '') + (fading ? 'f' : '');
     if (key === listKey) return;
-    listKey = key; GF.fill(0);
+    listKey = key; GF.fill(0); SD.fill(0);
     for (let s = fading ? 0 : 1; s < 2; s++) {
       const e = slotInfo[s]; if (!e) continue;
       const g = e.group, hv = heatOn ? e.heat || (g >= 0 ? HEAT[g] : null) : null, h0 = TU.uHot.value.getComponent(s);
       for (let i = 0; i < N; i++) {
         const f = (inG(i, g) ? 1 : 0) | (gget(i, 4 * s, 2) > 0.5 ? 2 : 0) | (i === e.gene ? 4 : 0) | (hv && hv[i] > h0 ? 8 : 0);
         GF[i] |= f << (4 * s);
+        if (isSeed(i, g) || (hv && hv[i] >= 1)) SD[i] = 1;   // a seed, or a start gene of the walk
       }
     }
-    let o = 4 * nCtx;
+    // a link between two seeds of a slot's group, or two start genes of its walk, has one keeper entry (+4) the
+    // thinning never culls while it shows as such: its copy in the layer that drops last, so the pair keeps a link
+    // while any of its layers is up
+    let o = 4 * nCtx; const keep = new Map();
     for (let k = 0; k < edgeCount; k++) {
       const a = LA[k], b = LB[k], fa = GF[a], fb = GF[b];
       if ((fa & fb & 0xbb) || ((fa | fb) & 0x44) || (pairOn && PCLS[a] && PCLS[b])) {
-        lnBuf[o] = a; lnBuf[o + 1] = b; lnBuf[o + 2] = LLY[k]; lnBuf[o + 3] = 2 + CQ[k]; o += 4;
+        lnBuf[o] = a; lnBuf[o + 1] = b; lnBuf[o + 2] = LLY[k]; lnBuf[o + 3] = 2 + CQ[k];
+        if (SD[a] && SD[b]) {
+          const pk = Math.min(a, b) * N + Math.max(a, b), j = keep.get(pk);
+          if (j === undefined || DROP[LLY[k]] > DROP[lnBuf[j + 2]]) keep.set(pk, o);
+        }
+        o += 4;
       }
     }
+    for (const j of keep.values()) lnBuf[j + 3] += 4;
     nHi = o / 4 - nCtx;
     lnAttr.updateRange.offset = 4 * nCtx; lnAttr.updateRange.count = Math.max(4, 4 * nHi); lnAttr.needsUpdate = true;
     lnGeo.instanceCount = nCtx + nHi;

@@ -252,7 +252,8 @@ below: its `data-at` and what the scene shows then. **Owner**: B or C (the track
   ones from the data, e.g. two the reader met: BaP and a substance from CASP3's ring), their gene threads compared;
   the shared ones glow and fold into one thread between the two (`pair_genes`, `pair_share`, `pair_tie`).
 - 13 "every pair ... keep only the strongest": the cloud returns on its shelves (`cloud_shelf` 1, `cloud_net` 0), the
-  drawn links appear (`cloud_links`).
+  drawn links appear (`cloud_links`): half of them while on the shelves, each twice as bright, rising to all as the
+  shelves fall apart (`SHELF_KEEP` in `sets/cloud.js`, v249, for a Quest 3's frame time; the panel says so).
 - 25 "let the threads pull": the shelves fall apart into the authors' layout (`cloud_net` 0 -> 1 over 27-37), colours
   still the families.
 - 37 "the families are mixed right through": hold, turn; 48 "new neighbours".

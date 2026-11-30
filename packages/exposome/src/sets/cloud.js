@@ -244,15 +244,31 @@ void main() {
   // (v239: from the story's distance in, a share of the threads drawn, as much brighter, so their pixels stay about what
   // they were there; all of them while something is lit, whose threads must all show. Each eye, from the camera's
   // matrixWorld only; the view alone decides it, so seeking is untouched. sets/near.js)
-  const nLK = LKD.length / 2, _lm = new THREE.Matrix4(), _lp = new THREE.Vector3();
+  // (v249: on the shelves the threads are long chords between the rings: the 22,500 cover about 0.77 layers of line
+  // pixels over a Quest 3 eye from the rings view, 0.82 from the default view, against 0.05 in the authors' layout, where
+  // linked substances sit together; chapter threads ran at 10.5 ms a frame there, a+18 to a+29. So, nothing lit, a share
+  // SHELF_KEEP of them on the shelves (the panel's "half of them while on the shelves"), as much brighter, the summed
+  // light the same, rising to all of them as they pull into the layout (with cloud_net, smooth: 0.36 layers at most on
+  // the way); and while the threads are too faint to show (cloud_links under about 0.1, under the fragment shader's
+  // discard however bright the pair's thread), only the pair's own thread (LKD's first) is rasterised, not 22,500 at
+  // alpha 0: chapter threads a+13.5 to about a+17.5. Both from the params and the view only: seeking is untouched.
+  // window.__exposomeDev.old (developer mode or the bench) draws them as before, for a headset A/B: sets/near.js)
+  const nLK = LKD.length / 2, _lm = new THREE.Matrix4(), _lp = new THREE.Vector3(), SHELF_KEEP = 0.5;
+  const pairFirst = (() => { const p1 = X.label.indexOf(PAIR_NAMES[0]), p2 = X.label.indexOf(PAIR_NAMES[1]), a = LKD[0], b = LKD[1]; return nLK > 0 && p1 >= 0 && p2 >= 0 && ((a === p1 && b === p2) || (a === p2 && b === p1)); })();
+  let linkOld = 0;
+  // the share of the threads drawn on the shelves at this cloud_net (eased, a function of the time: seeking works)
+  const shelfKeep = () => (linkOld || U.uDim.value >= 0.01 ? 1 : SHELF_KEEP + (1 - SHELF_KEEP) * smooth(clamp(U.uNet.value, 0, 1)));
   links.onBeforeRender = (rd, sc, camera) => {
     let k = 1;
     if (U.uDim.value < 0.01) {
       _lp.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(_lm.copy(set.group.matrixWorld).invert());
       k = clamp(_lp.length() / NEAR.line, NEAR.lo, 1);
     }
-    const nk = Math.max(1, Math.round(k * nLK));
-    lg.setDrawRange(0, 2 * nk); U.uKeepL.value = nLK / nk;
+    const nk = Math.max(1, Math.round(k * shelfKeep() * nLK)), g = nLK / nk;
+    // the brightest any thread but the pair's can be now (the shader's linkTop without the pair's term, times the gain)
+    const top = set.uA.value * U.uLinks.value * 0.024 * (0.4 + 0.6 * U.uNet.value) * (1 + 5 * U.uDim.value) * (1 + 0.25 * U.uDim.value) * (1 + 1.35 * U.uAlive.value) * g;
+    if (!linkOld && top < 0.0029) { lg.setDrawRange(0, pairFirst ? 2 : 0); U.uKeepL.value = 1; return; }
+    lg.setDrawRange(0, 2 * nk); U.uKeepL.value = g;
   };
 
   // ---------------------------------------------------------------- halos: the pick and the pair (one draw)
@@ -447,6 +463,7 @@ void main() {
       U.uCol.value = clamp(s.cloud_col, 0, 1); U.uMono.value = clamp(s.cloud_mono, 0, 1); U.uSmall.value = clamp(s.cloud_small, 0, 1) * (Math.round(s.cloud_level) === 0 ? 1 : 0);
       U.uDim.value = clamp(s.cloud_dim, 0, 1); U.uPair.value = clamp(s.cloud_pair, 0, 1); U.uHideClot.value = clamp(s.cloud_hideClot, 0, 1);
       U.uLinks.value = clamp(s.cloud_links, 0, 1); U.uAlive.value = clamp(s.cloud_alive, 0, 1);
+      linkOld = thinOff();
       // the threads are not drawn while none can show (the shader's linkTop, a little under its cull): thousands of
       // long chords at alpha 0 in the drift cloud cost a headset most of its frame (from the params only, so seeking works)
       links.visible = set.uA.value * (U.uLinks.value * 0.024 * (0.4 + 0.6 * U.uNet.value) * (1 + 5 * U.uDim.value) * (1 + 0.25 * U.uDim.value) * (1 + 1.35 * U.uAlive.value) + 0.85 * U.uPair.value) >= 0.0028;

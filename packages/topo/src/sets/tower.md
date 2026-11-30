@@ -6,7 +6,8 @@ all topocyte's and gudhi's) lies on a glass plate, 1.5 units wide, its frosted l
 slides). The poster's y runs up the plate away from you (-z).
 
 - **Balls** (`tower_r`, µm): a glass disc of radius r round every cell (`TLOOK.discs`, so overlapping balls read as one
-  union with a seam where two just touch). An edge appears when r reaches its stored radius (glowing white as it
+  union with a seam where two just touch; on the risen tower they fade out between u 0.8 and 0.92 of the log ruler,
+  past the third snapshot, as their fill at 60 µm was most of a Quest's frame). An edge appears when r reaches its stored radius (glowing white as it
   appears, a joining edge amber), a glass triangle likewise. The beads and balls take the colour of the piece they are
   in (read off the stored joins, replayed in order up to r); a piece of one cell stays white-gold. Every loop alive at r
   (`birth <= r < death`, as `TDATA.betti`) glows: its ring of edges orange (`loops[].ring`), its hole a glass fan and a

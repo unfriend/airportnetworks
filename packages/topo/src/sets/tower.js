@@ -286,6 +286,7 @@ SETS.tower = function (K) {
   const TICKH = TICKS.map(hOf);
   // the last frame's inputs: a frame whose inputs are the same leaves the pools as they are (the tower stands
   // still for seconds at a time, at its fullest at the end of chapter 4)
+  // (safe only while update is the one writer of the pools: anything else that writes them must reset last.r to NaN)
   const last = { r: NaN, rise: NaN, bars: NaN, he: NaN, lit: NaN };
 
   function update(S, t) {
@@ -366,8 +367,12 @@ SETS.tower = function (K) {
       }
       // the balls: glass discs of radius r round every cell, tinted by their piece
       // (once the balls reach far past the patch they say no more: they calm down, and on the plane they stay faint)
-      const R = r * KU, dA = cA * (1 - 0.65 * prog(u, 0.72, 1)) * (1 - 0.55 * rise), tint = 0.7 * (1 - 0.6 * prog(u, 0.7, 0.9)) * pA;
-      for (let i = 0; i < N; i++) {
+      // (on the risen tower, past the poster's third snapshot, they go: the plane is then over your head in a headset,
+      // and 110 discs as wide as the patch, two passes each with their own depth, were most of the Quest's fill in
+      // chapter 4 (its graphics 96 to 98% busy from the radius reaching 60 µm on, 40 to 53 frames a second late at
+      // the worst); faint glass there, about 1% inside and 5% at the rims, so the look hardly changes)
+      const R = r * KU, dA = cA * (1 - 0.65 * prog(u, 0.72, 1)) * (1 - 0.55 * rise) * (1 - rise * prog(u, 0.8, 0.92)), tint = 0.7 * (1 - 0.6 * prog(u, 0.7, 0.9)) * pA;
+      if (dA > 0.004) for (let i = 0; i < N; i++) {
         const c = cnt[rep[i]] > 1 ? LK.mix(LK.CYAN, COL[rep[i]], tint, _col) : LK.CYAN;
         _a[0] = X[i]; _a[1] = y + 0.002; _a[2] = Z[i];
         discs.addUnit(_a, UP, c, dA, 1);

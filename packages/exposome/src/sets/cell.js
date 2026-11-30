@@ -136,7 +136,9 @@ SETS.cell = function (K) {
   // genes' proteins (a sample: the panel gives the collection's size)
   // (v241: 220 each, 15,840 long threads, were about 0.9 layers of line pixels over a Quest 3 eye on top of the
   // substance's; now PER_SHOWN each, twice as bright, the same light. The geometry keeps PER: every substance's first
-  // PER_SHOWN first, so the developer's A/B, window.__exposomeDev.old, can draw all of them as before)
+  // PER_SHOWN first, so the developer's A/B, window.__exposomeDev.old, can draw all of them as before. The gain is each
+  // substance's own (aManyK: its threads drawn before over those drawn now), so one with PER_SHOWN targets or fewer, which
+  // loses no thread, keeps its light; in the data every one of the 72 has well over PER, 1,697 the fewest: twice for all)
   const MANY = 72, PER = 220, PER_SHOWN = 110, SHELL = 2.15;
   const famCol = i => K.rgb(LOOK.family[XDATA.prim[i]] || '#9aa7b8');
   const order = Array.from({ length: XDATA.N }, (_, i) => i).sort((a, b) => XDATA.ngenes[b] - XDATA.ngenes[a] || a - b);
@@ -145,6 +147,7 @@ SETS.cell = function (K) {
   const spiral = (k, N, r, sq) => { const y = 1 - 2 * (k + 0.5) / N, s = Math.sqrt(1 - y * y), a = ga * k; return [r * s * Math.cos(a), r * y * (sq || 1), r * s * Math.sin(a)]; };
   const mg = K.pointsGeo(MANY), ml = K.linesGeo(MANY * PER);
   let mv = 0, mvShown = 0;
+  const mK = new Float32Array(2 * MANY * PER);
   for (const [j0, j1] of [[0, PER_SHOWN], [PER_SHOWN, PER]]) manySubs.forEach((s, k) => {
     const p = spiral(k, MANY, SHELL, 0.8), c = famCol(s), T = XDATA.targetsPPI(s) || [];
     mg.attributes.position.array.set(p, 3 * k); mg.attributes.aCol.array.set(c, 3 * k); mg.attributes.aSize.array[k] = 0.04;
@@ -154,17 +157,19 @@ SETS.cell = function (K) {
       const r = 0.9 * hsh(s, T[j]);
       ml.attributes.aT.array[2 * mv] = r; ml.attributes.aT.array[2 * mv + 1] = r;
       ml.attributes.aA.array[2 * mv] = 0.012; ml.attributes.aA.array[2 * mv + 1] = 0.022;
+      mK[2 * mv] = mK[2 * mv + 1] = Math.min(PER, T.length) / Math.max(1, Math.min(PER_SHOWN, T.length));
       mv++;
     }
     if (j1 === PER_SHOWN) mvShown = mv;
   });
   ml.setDrawRange(0, 2 * mvShown);
-  const mU = { uK: { value: 0 } }, mLU = Object.assign({ uManyK: { value: PER / PER_SHOWN } }, THIN);
+  ml.setAttribute('aManyK', new THREE.BufferAttribute(mK, 1));
+  const mU = { uK: { value: 0 } }, mLU = Object.assign({}, THIN);
   nearKeepAttr(K, ml, MANY * PER, 1);
   const manyPts = new THREE.Points(mg, K.points(set, { uniforms: mU, head: NEAR_GLSL + 'uniform float uK;', vertex: 'vA *= uK; gl_PointSize = nearPt(gl_PointSize, mv);' }));
   // (a thread not yet revealed is not rasterised: both its ends have the same aT)
-  const manyLines = new THREE.LineSegments(ml, K.lines(set, { uniforms: mLU, head: NEAR_GLSL + THIN_GLSL + 'attribute float aKeep; uniform float uManyK;',
-    vertex: 'vA *= uThinOff > 0.5 ? 1.0 : uManyK; if (aT > uReveal + 0.0001 && uThinOff < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);' + nearLines(NEAR.cell) }));
+  const manyLines = new THREE.LineSegments(ml, K.lines(set, { uniforms: mLU, head: NEAR_GLSL + THIN_GLSL + 'attribute float aKeep, aManyK;',
+    vertex: 'vA *= uThinOff > 0.5 ? 1.0 : aManyK; if (aT > uReveal + 0.0001 && uThinOff < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);' + nearLines(NEAR.cell) }));
   for (const o of [manyPts, manyLines]) { o.frustumCulled = false; o.renderOrder = 9; set.group.add(o); }
 
   // ------------------------------------------------------------ a gene's protein and its substances (CASP3's 1,701)
