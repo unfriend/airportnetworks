@@ -147,10 +147,12 @@ h2.sub { font-size: 17px; margin: 26px 0 4px; }
     $('#status').textContent = '';
     $('#list').innerHTML = list.map(card).join('');
   }
+  // (tools/bench/SPEC.md 24 and 28: a note with a replay snapshot for the headset bench, and one sent for a failed test line)
+  const extras = (n) => [n.snap && typeof n.snap === 'object' ? 'snapshot: ' + [n.snap.story, n.snap.mode].filter(Boolean).join(' ') : '', n.check && typeof n.check === 'object' ? 'test line ' + n.check.id + ' of ' + String(n.check.version || '').replace(/^networks-/, '') : ''].filter(Boolean).join(' · ');
   function card(n) {
     const open = n.id === openId, d = detail[n.id];
     let h = '<article class="card ' + (n.status === 'done' ? 'done' : '') + '" data-id="' + esc(n.id) + '"><div class="top"><span class="when">' + esc(whenOf(n)) + '</span><span class="meta">' +
-      esc([n.device, where(n), mmss(n.dur), (n.pins || 0) + ' pin' + (n.pins === 1 ? '' : 's'), n.release].filter(Boolean).join(' · ')) + '</span><span class="tag ' + (n.status === 'done' ? 'done' : 'new') + '">' + (n.status === 'done' ? 'done' : 'new') + '</span></div>';
+      esc([n.device, where(n), mmss(n.dur), (n.pins || 0) + ' pin' + (n.pins === 1 ? '' : 's'), n.release, extras(n)].filter(Boolean).join(' · ')) + '</span><span class="tag ' + (n.status === 'done' ? 'done' : 'new') + '">' + (n.status === 'done' ? 'done' : 'new') + '</span></div>';
     // (closed: Open, and Mark done and Delete without opening it; Delete asks for a second press, as an open note's does)
     if (!open) h += (n.transcript ? '<p class="snip">' + esc(n.transcript) + '</p>' : '') + '<div class="acts open"><button data-a="open">Open</button>' +
       '<button data-a="done">' + (n.status === 'done' ? 'Mark new' : 'Mark done') + '</button><button data-a="del" class="danger' + (armed === n.id ? ' armed' : '') + '">' + (armed === n.id ? 'Press again to delete' : 'Delete') + '</button></div>';
@@ -174,6 +176,7 @@ h2.sub { font-size: 17px; margin: 26px 0 4px; }
     const pins = d.pins || [];
     if (pins.length) h += '<h3>Pins</h3><ul>' + pins.map((p) => '<li><button class="t" data-seek="' + atOf(p, offOf(d)) + '">' + mmss(atOf(p, offOf(d))) + '</button> ' + esc(pinText(p, offOf(d))) + '</li>').join('') + '</ul>';
     h += '<details><summary>Context</summary><pre>' + esc(ctxText(d.context)) + '</pre></details>';
+    if (d.snap && typeof d.snap === 'object') h += '<details><summary>Snapshot for the bench (<code>node tools/bench/bench.mjs replay ' + esc(n.id) + '</code>)</summary><pre>' + esc(JSON.stringify(d.snap, null, 2)) + '</pre></details>';
     h += '<div class="acts"><button data-a="done">' + (n.status === 'done' ? 'Mark new' : 'Mark done') + '</button><button data-a="md">Copy as Markdown</button><button data-a="del" class="danger' + (armed === n.id ? ' armed' : '') + '">' + (armed === n.id ? 'Press again to delete' : 'Delete') + '</button><button data-a="close">Close</button></div>';
     return h;
   }
@@ -197,6 +200,9 @@ h2.sub { font-size: 17px; margin: 26px 0 4px; }
     const L = [];
     const c = d.context || {};
     L.push('# Note ' + n.id, '', '- When: ' + new Date(d.at || n.at || 0).toLocaleString(), '- Device: ' + [...new Set([d.kind === 'page' ? '' : d.kind, c.device, c.xr])].filter(Boolean).join(', '), '- Where: ' + (where(c.story ? { story: c.story, station: c.room && c.room.station } : n) || 'n/a') + (c.mode ? ' (' + c.mode + ', t ' + c.t + ')' : ''), '- Length: ' + mmss(d.dur) + ', release ' + (c.release || ''), '');
+    if (d.check && typeof d.check === 'object') L.push('- Test line: ' + d.check.id + ' of ' + d.check.version + ' (failed)');
+    if (d.snap && typeof d.snap === 'object') L.push('- Replay: `node tools/bench/bench.mjs replay ' + n.id + '` (' + [d.snap.story, d.snap.mode, d.snap.xr].filter(Boolean).join(', ') + ', t ' + d.snap.t + ')');
+    if ((d.check && typeof d.check === 'object') || (d.snap && typeof d.snap === 'object')) L.push('');
     L.push('## Transcript', '');
     const off = offOf(d), pins = (d.pins || []).slice().sort((a, b) => a.t - b.t), tr = d.transcript;
     let pi = 0;

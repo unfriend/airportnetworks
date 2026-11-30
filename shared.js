@@ -4902,7 +4902,7 @@
       C.code ? roomName() : (C.rooms || []).map(r => r.code + r.members + (r.title || '')), C.code ? '' : localRooms().map(r => r.code + r.name), C.roomsErr, C.relay, reloadArmed(), RL.busy, C.code ? nearShown() : [(C.near || []).map(r => r.code + r.members + r.name + r.title), C.netState, C.nearBusy, C.nearErr, (offer() || {}).code], sharedLine(), sourceLine(), versionNote(), scanNote(), fullNote(), floorNote(), forgetArmed(), freshArmed(), canFresh(), !!(R.saved || R.frame), R.sharedAlign, circlesLocked(), stLocked(sesSt()), peopleAll(),
       C.local, C.code ? 0 : localRooms().map(r => r.code + r.stations), !!R.again, HOST.slides ? HOST.slides.sig() : '', menuHint(), HOST.xr.sig(), showing(), showing() && HOST.panels.sig(showing()),
       PNL.page === 'sound' ? Math.floor(performance.now() / 500) + HOST.audio.pref : '', HOST.curKey, HOST.sfx ? HOST.sfx.sig() : '', HOST.xr.voice ? HOST.xr.voice() : '', (L => L && [L.vset, L.voice, L.vg])(look()), HOST.audio.muted, HOST.anchor && HOST.anchor.on, HOST.repeat,
-      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() : '', PNL.tab === 'circles' ? TH.sig : '',
+      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() : '', PNL.tab === 'circles' ? TH.sig : '',
       // (v214: the limited menu, the room's switch, and what the limited page shows that nothing above says)
       (L => [L, roomMenusFull(), subsDefault(), L ? (A => (A ? A.mode + A.playing : ''))(storyApp()) : '', L && HOST.curKey === 'pass' ? langButtons().map(o => o.l + o.on).join() : '', L ? R.state : '', L ? [guideOn(), (U => U.text + U.c)(lineUp()), !!R.calib, !!R.session, CAM.on] : ''])(menuLimited()),
       PNL.tab === 'story' || PNL.tab === 'settings' ? '' : [PNL.gs, guideOn(), (L => L.text + L.c)(lineUp()), checkState().text, CK.arm, CK.self, linedUp(), R.calib && R.calib.step,
@@ -5608,6 +5608,8 @@
       if (PNL.page === 'news') { finish(newsPage(S, x, y, w)); return; }
       // the developer notebook's notes (developer mode, HOST.notes): likewise
       if (PNL.page === 'notes') { if (devOn() && HOST.notes) { finish(notesPage(S, x, y, w)); return; } notesRelease(); PNL.page = 'main'; }
+      // the release's test list (developer mode, HOST.notes.checks): likewise
+      if (PNL.page === 'checks') { if (devOn() && HOST.notes && HOST.notes.checks) { finish(checksPage(S, x, y, w)); return; } PNL.page = 'main'; }
       // the room's alignment: calibrate, re-align, here or elsewhere, the shared space and the frame it rests on
       label('Alignment');
       const cal = R.state === 'mark-a' || R.state === 'mark-b';
@@ -5729,13 +5731,20 @@
       }
       // what is new in this release and what to test (whatsnew.json), any time; developer mode shows it as a session starts
       if (HOST.dev && HOST.dev.load) {
-        button(S, 'whatsnew', x, y, bw, 56, 'What is new', () => devOpen('hand'), { px: 23 });
-        // (developer mode: the notebook's notes beside it, the note under both)
+        const ckOn = !!(devOn() && HOST.notes && HOST.notes.checks);
+        if (!ckOn) button(S, 'whatsnew', x, y, bw, 56, 'What is new', () => devOpen('hand'), { px: 23 });
+        // (developer mode: the notebook's notes beside it, the note under both; and the release's test list on the same row,
+        // three to the row then, so the tab stays as tall as it was: tools/bench/SPEC.md 28.4)
         if (devOn() && HOST.notes) {
-          button(S, 'notes', x + bw + 16, y, bw, 56, 'Notes', () => notesOpen(), { px: 23 });
+          if (ckOn) {
+            const b3w = (w - 32) / 3;
+            button(S, 'whatsnew', x, y, b3w, 56, 'What is new', () => devOpen('hand'), { px: 22 });
+            button(S, 'notes', x + b3w + 16, y, b3w, 56, 'Notes', () => notesOpen(), { px: 22 });
+            button(S, 'checks', x + 2 * (b3w + 16), y, b3w, 56, 'Test list', () => checksOpen(), { px: 22 });
+          } else button(S, 'notes', x + bw + 16, y, bw, 56, 'Notes', () => notesOpen(), { px: 23 });
           y += 66;
           ctx.font = FONT(21); ctx.fillStyle = MUTED;
-          y += wrapText(ctx, 'What is new: this release, what to test. Notes: the notebook\'s notes on the relay.', x, y, w, 28, 2) + 16;
+          y += wrapText(ctx, ckOn ? 'What is new: this release. Notes: the notebook\'s, on the relay. Test list: this release\'s tests.' : 'What is new: this release, what to test. Notes: the notebook\'s notes on the relay.', x, y, w, 28, 2) + 16;
           // Record a run (run logs, notes.js; tools/notes/SPEC.md "Run logs"): frame times a second, sent to the relay
           if (HOST.notes.run) {
             const rs = HOST.notes.runState(), ron = !!rs.on;
@@ -6348,7 +6357,9 @@
   const nbMmss = s => { s = Math.max(0, Math.round(+s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const nbWhen = n => { try { return new Date(n.at || n.got || 0).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
   const nbPins = k => (k || 0) + (k === 1 ? ' pin' : ' pins');
-  const notesSig = () => [NB.v, NB.fl, Math.round(NB.sc), nbArmed(), !!HOST.audio.muted, NB.au ? !NB.au.paused : false];
+  const notesSig = () => [NB.v, NB.fl, Math.round(NB.sc), nbArmed(), !!HOST.audio.muted, NB.au ? !NB.au.paused : false, nbSnapOn()];
+  // Snapshot with notes (tools/bench/SPEC.md 24.2: notes.js's devReplay), on unless switched off on this device
+  const nbSnapOn = () => !!nz(() => HOST.notes.replay.on(), false);
   function notesOpen() {
     if (!devOn() || !HOST.notes) return;
     PNL.tab = 'debug'; PNL.page = 'notes'; PNL.code = ''; PNL.pass = ''; PNL.home = false;
@@ -6544,6 +6555,62 @@
   function notesPage(S, x, y, w) {
     return NB.id ? notePage(S, x, y, w) : notesListPage(S, x, y, w);
   }
+
+  // ------------------------------------------------------ the release's test list --
+  // Test list (tools/bench/SPEC.md 28.4): a page of the Debug tab in place of its content, as Notes is, developer mode only
+  // (HOST.notes.checks, notes.js: whatsnew.json's test lines and this headset's marks, devChecks). Four lines a page, each
+  // up to three lines of text and its mark, Pass, Fail and Skip under it; Fail then asks Say what went wrong? with Record
+  // (the notebook's recording tagged with the line: Stop and send here, or a hold of B or Y, ends and sends it) and No;
+  // Previous, Next, Back. Marks stay on this headset; nothing of it is in the room's keys or collab.state()
+  const CKP = { pg: 0, ask: '', per: 4 };
+  const ckApi = () => (HOST.notes && HOST.notes.checks) || null;
+  const checksSig = () => { const A = ckApi(); return [CKP.pg, CKP.ask, A ? nz(() => A.sig(), '') : '']; };
+  function checksOpen() {
+    const A = ckApi();
+    if (!devOn() || !A) return;
+    PNL.tab = 'debug'; PNL.page = 'checks'; PNL.code = ''; PNL.pass = ''; PNL.home = false;
+    CKP.pg = 0; CKP.ask = '';
+    PNL.used = performance.now();
+    log('checks page', { open: true });
+    A.load();
+  }
+  function checksPage(S, x, y, w) {
+    const ctx = S.ctx, A = ckApi(), v = nz(() => A.view(), null) || { version: '', lines: null, busy: false, err: '', rec: '' }, b3 = (w - 32) / 3;
+    const recNow = !!nz(() => HOST.notes.state().rec, false);
+    if (!v.lines && !v.busy && !v.err) nz(() => A.load(), null);   // (the page reached without Test list's press: fetched now)
+    ctx.font = FONT(28, 700); ctx.fillStyle = INK; ctx.fillText('Test list', x, y);
+    if (v.version) { ctx.font = FONT(21); ctx.fillStyle = MUTED; ctx.textAlign = 'right'; ctx.fillText(fit(ctx, v.version.replace(/^networks-/, ''), 260), x + w, y + 6); ctx.textAlign = 'left'; }
+    y += 50;
+    const lines = v.lines || [], pages = Math.max(1, Math.ceil(lines.length / CKP.per));
+    CKP.pg = Math.max(0, Math.min(pages - 1, CKP.pg));
+    const msg = v.rec ? ['Recording: say what went wrong, then Stop and send (or hold B or Y).', AMBER] : !v.lines ? [v.busy ? 'Fetching the test lines...' : 'Could not fetch the test lines (whatsnew.json): ' + (v.err || 'not yet asked') + '.', v.busy ? MUTED : AMBER] :
+      !lines.length ? ['This release has no test lines.', MUTED] : ['Lines ' + (CKP.pg * CKP.per + 1) + ' to ' + Math.min(lines.length, (CKP.pg + 1) * CKP.per) + ' of ' + lines.length + '. Marks stay on this headset; a fail can carry a voice note.', MUTED];
+    ctx.font = FONT(21); ctx.fillStyle = msg[1]; y += wrapText(ctx, msg[0], x, y, w, 28, 2) + 14;
+    const word = r => (r === 'pass' ? 'passed' : r === 'fail' ? 'failed' : r === 'skip' ? 'skipped' : '');
+    lines.slice(CKP.pg * CKP.per, (CKP.pg + 1) * CKP.per).forEach(l => {
+      const n = +l.id.split('-')[0] + 1, rec = v.rec === l.id, ask = CKP.ask === l.id && !rec;
+      ctx.font = FONT(22, 700); ctx.fillStyle = l.r === 'fail' ? AMBER : l.r ? CYAN : MUTED; ctx.fillText(String(n), x, y);
+      ctx.font = FONT(22); ctx.fillStyle = INK; y += wrapText(ctx, l.text, x + 36, y, w - 36, 29, 3) + 8;
+      const bw3 = 150, bx = x + 36;
+      if (rec) {
+        ctx.font = FONT(21); ctx.fillStyle = AMBER; ctx.fillText('Recording...', bx, y + 14);
+        button(S, 'checks:stop', bx + 180, y, 240, 52, 'Stop and send', () => { if (HOST.notes.state().rec) HOST.notes.stop(true); }, { px: 21, primary: true });
+      } else if (ask) {
+        ctx.font = FONT(21); ctx.fillStyle = INK; ctx.fillText('Say what went wrong?', bx, y + 14);
+        button(S, 'checks:rec:' + l.id, bx + 250, y, bw3, 52, 'Record', recNow ? null : () => { CKP.ask = ''; A.voice(l.id); }, { px: 21, primary: true });
+        button(S, 'checks:no:' + l.id, bx + 250 + bw3 + 12, y, bw3, 52, 'No', () => { CKP.ask = ''; }, { px: 21 });
+      } else {
+        [['pass', 'Pass'], ['fail', 'Fail'], ['skip', 'Skip']].forEach(([r, t], i) => button(S, 'checks:' + r + ':' + l.id, bx + i * (bw3 + 12), y, bw3, 52, t,
+          () => { if (r === 'fail') { A.mark(l.id, 'fail'); CKP.ask = l.id; } else { CKP.ask = ''; A.mark(l.id, r); } }, { px: 21, on: l.r === r, tog: null }));
+        if (l.r) { ctx.font = FONT(20); ctx.fillStyle = l.r === 'fail' ? AMBER : MUTED; ctx.fillText(fit(ctx, word(l.r) + (l.note ? ', note ' + l.note : ''), w - 36 - 3 * (bw3 + 12) - 8), bx + 3 * (bw3 + 12) + 4, y + 15); }
+      }
+      y += 52 + 22;
+    });
+    button(S, 'checks:prev', x, y, b3, 58, 'Previous', CKP.pg > 0 ? () => { CKP.pg--; CKP.ask = ''; } : null, { px: 23 });
+    button(S, 'checks:next', x + b3 + 16, y, b3, 58, 'Next', CKP.pg < pages - 1 ? () => { CKP.pg++; CKP.ask = ''; } : null, { px: 23 });
+    button(S, 'checks:back', x + 2 * (b3 + 16), y, b3, 58, 'Back', () => { CKP.ask = ''; PNL.page = 'main'; }, { px: 23 });
+    return y + 58 + 28;
+  }
   // the list: New / Done / All and Refresh, a line on how the fetching goes, the notes in a view that scrolls, Back
   function notesListPage(S, x, y, w) {
     const ctx = S.ctx, bw = (w - 16) / 2, list = nbShown(), nNew = NB.list.filter(n => n.status !== 'done').length;
@@ -6597,6 +6664,15 @@
       }
     }
     button(S, 'notes:back', x, y, bw, 62, 'Back', () => { notesRelease(); PNL.page = 'main'; }, { px: 25 });
+    // (a note recorded here carries a replay snapshot for the headset bench, tools/bench/SPEC.md 24.2: said, and switched off here)
+    if (HOST.notes && HOST.notes.replay) {
+      const so = nbSnapOn();
+      button(S, 'notes:snap', x + bw + 16, y, bw, 62, 'Snapshot with notes: ' + (so ? 'on' : 'off'), () => { HOST.notes.replay.set(!so).then(nbBump, nbBump); nbBump(); }, { px: 21, on: so });
+      y += 62 + 14;
+      ctx.font = FONT(20); ctx.fillStyle = MUTED;
+      y += wrapText(ctx, (so ? 'With the story\'s state and where you stood (test relay only). ' : 'No snapshot with notes on this headset. ') + 'Hold B or Y to record a note. On a laptop: notes/ (the notes page) copies one as Markdown.', x, y, w, 27, 3);
+      return y + 34;
+    }
     ctx.font = FONT(20); ctx.fillStyle = MUTED; wrapText(ctx, 'Hold B or Y to record a note. On a laptop: notes/ (the notes page) copies one as Markdown.', x + bw + 16, y + 2, bw, 27, 3);
     return y + 62 + 34;
   }
@@ -14271,6 +14347,9 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // paused, ended, err), playing, max: how far it scrolls }; notesOpen(): the page, as the Debug tab's Notes button opens it
     notesView: () => ({ shown: notesShown(), st: NB.st, n: NB.list.length, fl: NB.fl, id: NB.id, dSt: NB.dSt, pics: NB.pics.filter(Boolean).length, au: NB.auSt, playing: !!(NB.au && !NB.au.paused), max: Math.round(NB.max || 0), msg: NB.msg }),
     notesOpen: () => notesOpen(),
+    // the release's test list page (developer mode, tools/bench/SPEC.md 28.4): { shown, pg, ask }; checksOpen(): the page, as
+    // the Debug tab's Test list button opens it
+    checksView: () => ({ shown: !!(PNL.open && PNL.tab === 'debug' && PNL.page === 'checks'), pg: CKP.pg, ask: CKP.ask }), checksOpen: () => checksOpen(),
     whatsNew: () => ({ shown: devShown(), fl: NEWS.fl, menu: NEWS.menu, sc: Math.round(NEWS.sc || 0), max: Math.round(NEWS.max || 0) }), devOpen: () => devOpen('hand'), askDefault: on => { if (on !== undefined) { LOOK0.ask = !!on; changed(); } return LOOK0.ask; },
     // the other stations' rings, cards and icons hidden while this headset is at a studio station (the studio's switch;
     // it lapses when the live station or its story changes); without an argument, whether they are hidden now
