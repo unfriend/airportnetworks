@@ -34,6 +34,10 @@
 // new files; a job the page cannot run on the served shell is handed back while it reloads. After a change to packages
 // only, the automatic plan measures only the changed stories; at most one automatic plan is queued for a headset, and none
 // is posted while a cloud job waits or runs (the relay also hands the cloud's jobs out first).
+// The shorter loop (30 November 2026, SPEC 21 to 26): A/B in one job behind a switch the story reads (HOST.bench.ab, the ab
+// step, SPEC 23), the counts a frame draws an eye per chapter and the run's uploads (the budget step, 25), a note's snapshot
+// reproduced (the replay step, 24.4), the relay's overlay of story files taken with its secret as a cookie (benchOv, 22.3),
+// and a screen wake lock on a phone (26.5). None of it is stored, in a room's state or a story's.
 // (loaded on demand, HOST.mods: run with HOST.quiet set, so its listeners and timers are the shell's)
 HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   'use strict';
@@ -56,7 +60,16 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // run after an update; phase, why: what the bar and the line say; job: the job running; press: #benchEnter's presses;
   // misses, cuts: asks that went unanswered, long polls cut short; waiting: jobs queued that need a session
   const B = { on: false, until: 0, hs: '', want: 'ar', plan: 'dev', phase: 'off', why: '', job: null, press: { n: 0, trusted: false, at: 0, err: '' },
-    misses: 0, cuts: 0, waiting: 0, auto: null, scripts: false, loop: 0, ac: null, relay: null, pingAt: 0, helloAt: 0, helloSig: '', idleSince: 0, sig: 0, errs: 0, frameN: 0, picWant: null, rays: null, dry: false, ed: null, probes: {}, loading: '', back: '', fell: null };
+    misses: 0, cuts: 0, waiting: 0, auto: null, scripts: false, loop: 0, ac: null, relay: null, pingAt: 0, helloAt: 0, helloSig: '', idleSince: 0, sig: 0, errs: 0, frameN: 0, picWant: null, rays: null, dry: false, ed: null, probes: {}, loading: '', back: '', fell: null,
+    ov: null, ovTok: '', ovMap: {}, ovKeys: new Set(), views: null };
+  // (ov: the relay's overlay as the last next answer named it, without its token; ovTok: the token, in memory only, for the
+  // cookie; ovMap: { key: { <overlay fp>: <deploy fp> } } every overlay seen while bench mode is on, so the automatic plan
+  // never takes an overlay or its end for a change; ovKeys: the keys overlaid meanwhile; views: the session's views, as
+  // the last placement read them)
+  // the A/B switches a job set (SPEC 23.2): this device's, in memory only, cleared as the job ends
+  const AB = new Map();
+  const ABRE = /^[a-z][a-z0-9-]{0,31}\.[a-z0-9-]{1,32}$/;
+  const abVal = v => typeof v === 'number' ? Number.isFinite(v) : typeof v === 'boolean' || (typeof v === 'string' && v.length <= 80);
   // (stillMs, stillMax: a placement waits for the head to lie still that long, moving less than stillCm and stillDeg; it
   // gives up after stillMax and places anyway, v234)
   const T = { ask: 20, idle: 20000, expect: 120000, expectEvery: 5000, hello: 60000, lostMs: 30000, stillMs: 1000, stillMax: 20000, stillCm: 1, stillDeg: 1 };   // (tests shorten them: test())
@@ -145,8 +158,11 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       if (B.ac) try { B.ac.abort(); } catch (e) { /* gone */ }
       raysEnd();
       if (!B.job) giveBack();
+      AB.clear();
+      ovSeen(null); B.ovMap = {}; B.ovKeys.clear();
       B.phase = 'off'; B.why = '';
     }
+    wake();
     bump();
     return B.on;
   }
@@ -190,6 +206,45 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     B.pingOk = true; B.scripts = !!a.j.benchScripts;
     return '';
   }
+
+  // ------------------------------------------------------------------ the overlay (SPEC 22.3) --
+  // The relay's next answers carry its overlay (ov, with its token) while it was started with --bench-overlay: the token
+  // goes into the cookie benchOv (90 s, set again by every answer and, while a job runs, by its heartbeat), without which
+  // the relay serves only the deploy's files; cleared on pagehide, when bench mode goes off or is held, when an answer's ov
+  // is null, and never set on the main site's host (one found there is cleared). The token is never stored, logged or
+  // reported. A new gen, or an overlay that comes or goes, reads the package index again (HOST.packages.read): HOST.live
+  // swaps a story on show whose fingerprint changed at a quiet moment between jobs, and the next open swaps it whatever
+  const OVTOK = /^[0-9a-f]{32}$/;
+  function cookie(tok) {
+    if (tok && denied()) tok = '';
+    if (!tok && !/(^|;\s*)benchOv=/.test(G(() => document.cookie, '') || '')) return;
+    try { document.cookie = 'benchOv=' + (tok || '') + '; Path=/; SameSite=Strict; Max-Age=' + (tok ? 90 : 0) + (location.protocol === 'https:' ? '; Secure' : ''); } catch (e) { /* cookies blocked: the deploy's files */ }
+  }
+  // (the cookie set again while the overlay it names holds: a job's heartbeat, every 10 s, as no next answer comes meanwhile)
+  const ovRenew = () => { if (B.ovTok && B.ov && !(B.ov.until > 0 && Date.now() > B.ov.until)) cookie(B.ovTok); };
+  function ovSeen(ov) {
+    const was = B.ov, ok = !!(ov && typeof ov === 'object' && OVTOK.test(String(ov.tok || '')) && ov.keys && typeof ov.keys === 'object' && bars());
+    if (ok) {
+      const keys = {};
+      for (const [k, v] of Object.entries(ov.keys)) {
+        if (!KEYRE.test(k) || !v || typeof v.fp !== 'string' || typeof v.base !== 'string') continue;
+        keys[k] = { fp: v.fp.slice(0, 16), base: v.base.slice(0, 16) };
+        (B.ovMap[k] || (B.ovMap[k] = {}))[keys[k].fp] = keys[k].base;
+        B.ovKeys.add(k);
+      }
+      B.ov = { gen: +ov.gen || 0, until: +ov.until || 0, keys };
+      B.ovTok = ov.tok;
+      cookie(ov.tok);
+    } else { B.ov = null; B.ovTok = ''; cookie(''); }
+    const gen = x => (x ? String(x.gen) : '');
+    if (gen(was) !== gen(B.ov)) { G(() => HOST.packages.read().catch(() => {})); bump(); }
+  }
+  // (an overlay's keys with their fingerprints cut to 8, as the report and an open's out say it; never the token)
+  const ovOut = () => (B.ov ? { gen: B.ov.gen, until: B.ov.until, keys: Object.fromEntries(Object.entries(B.ov.keys).map(([k, v]) => [k, { fp: v.fp.slice(0, 8), base: v.base.slice(0, 8) }])) } : null);
+  const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const ovSay = () => (B.ov && Object.keys(B.ov.keys).length ? 'overlay: ' + Object.keys(B.ov.keys).join(', ') + (B.ov.until ? ' until ' + hhmm(B.ov.until) : '') : '');
+  if (denied()) cookie('');
+  try { HOST.quietly(() => window.addEventListener('pagehide', () => { if (B.ovTok) cookie(''); })); } catch (e) { /* none */ }
 
   // ------------------------------------------------------------------ the phase --
   function heldWhy() {
@@ -237,13 +292,14 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       const h = heldWhy() || (await ping());
       if (!B.on || me !== B.loop) break;
       if (h) {
+        if (B.ov || B.ovTok) ovSeen(null);
         phaseSet('held', h);
         // (the relay hears of a held headset, a minute apart; never from the main site or with developer mode off)
         if (h !== 'main site' && h !== 'developer mode is off' && (now() - B.helloAt > T.hello || B.helloSig !== B.phase + B.why + xrNow())) await hello();
         await sleep(h === 'developer mode is off' ? 2000 : 5000);
         continue;
       }
-      if (HOST.perfRun && HOST.perfRun.on && HOST.perfRun.on()) { phaseSet('held', 'the performance run is on'); await sleep(5000); continue; }
+      if (HOST.perfRun && HOST.perfRun.on && HOST.perfRun.on()) { if (B.ov || B.ovTok) ovSeen(null); phaseSet('held', 'the performance run is on'); await sleep(5000); continue; }
       // (a job kept from before a reload: failed, said once)
       const kept = getJ('benchJob');
       if (kept && kept.id) { put('benchJob', null); await send(kept.id, 'result', { hs: B.hs, ok: false, why: 'the page reloaded during step ' + ((+kept.step || 0) + 1) + (B.back ? ' (' + B.back + ')' : ''), t0: kept.at || 0, t1: Date.now(), steps: [], report: null }).catch(() => {}); }
@@ -265,6 +321,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       }
       if (a.status === 401 || a.status === 404) { B.pingOk = false; continue; }
       B.misses = 0;
+      // (the overlay: every answer to a page names it while the relay has --bench-overlay, a 204 none)
+      if (a.status === 200 || a.status === 204) ovSeen(a.status === 200 && a.j ? a.j.ov || null : null);
       // (v239: a job for the adb helper is never the page's; the relay never hands one to a page, and this page would refuse it)
       if (a.status === 200 && a.j && a.j.job && a.j.job.to && a.j.job.to !== 'page') { B.cuts = 0; await send(a.j.job.id, 'result', { hs: B.hs, ok: false, why: 'a job for the adb helper reached the page: not run', t0: Date.now(), t1: Date.now(), steps: [], report: null }).catch(() => {}); continue; }
       if (a.status === 200 && a.j && a.j.job) {
@@ -279,7 +337,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         await runJob(a.j.job, sv ? 'stale shell: runs networks-v' + G(() => HOST.shell.n, '?') + ', the site serves ' + sv : '');
         B.idleSince = now(); await hello(true); continue;
       }
-      if (a.status === 204) { B.waiting = +a.r.headers.get('X-Bench-Waiting') || 0; if (now() - t0 > (wait - 2) * 1000) B.cuts = 0; }
+      // (no job: a 204, or with the overlay on a 200 { job: null, waiting, ov })
+      if (a.status === 204 || (a.status === 200 && a.j && !a.j.job)) { B.waiting = +a.r.headers.get('X-Bench-Waiting') || (a.j && +a.j.waiting) || 0; if (now() - t0 > (wait - 2) * 1000) B.cuts = 0; }
       else await sleep(2000);
       phaseSet(phaseNow());
     }
@@ -341,8 +400,17 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     return out;
   }
   // what this page runs (HOST.live.sig) with each package's fingerprint as the package index last read here
-  // (none while the index has not been read whole, HOST.packages.ok: a failed read must not pass for every story changed)
-  const sigNow = () => G(() => { if (HOST.packages.ok && !HOST.packages.ok()) return null; const s = HOST.live.sig(); if (!s || !s.shell) return null; const fps = {}; for (const m of HOST.packages.all()) if (m && m.key && m.list !== 'hidden') fps[m.key] = m.fp; return { shell: s.shell, pk: s.pk, fps }; }, null);
+  // (none while the index has not been read whole, HOST.packages.ok: a failed read must not pass for every story changed).
+  // An overlay's fingerprint counts as the deploy's it stands for (SPEC 22.3), and pk is the bench's own fingerprint of those
+  // (the shell's HOST.live.sig().pk would see the overlay): an overlay or its end never posts the automatic plan
+  const sigNow = () => G(() => {
+    if (HOST.packages.ok && !HOST.packages.ok()) return null;
+    const s = HOST.live.sig();
+    if (!s || !s.shell) return null;
+    const fps = {};
+    for (const m of HOST.packages.all()) if (m && m.key && m.list !== 'hidden') fps[m.key] = (B.ovMap[m.key] && B.ovMap[m.key][m.fp]) || m.fp;
+    return { shell: s.shell, pk: HOST.fingerprint(Object.keys(fps).sort().map(k => k + ' ' + fps[k]).join('\n')), fps };
+  }, null);
   // after an update (benchSig against what this page runs now) the plan bench/plans/<benchPlan>.json: whole after a new
   // shell, only the changed stories after a change to packages only (v240). What is wanted is kept (benchWant) until it is
   // posted: 20 s idle and no job of the cloud's queued or running for this headset (then it is posted after them, a newer
@@ -448,7 +516,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       device: I.device || '', model: I.model || '', browser: I.browser || '', ua: navigator.userAgent.slice(0, 200), xr: xrNow(),
       visibility: G(() => (HOST.session ? HOST.session.visibilityState : document.visibilityState), ''), hz: I.hz == null ? null : I.hz, hzList: I.hzList || '', eyeW: I.eyeW == null ? null : I.eyeW, eyeH: I.eyeH == null ? null : I.eyeH,
       fbScale: I.fbScale == null ? null : I.fbScale, fov: I.fov == null ? null : I.fov, battery: await battery(), settings: S,
-    }, where(), { view: B.job && B.job.vw && B.job.vw.n ? viewOut(B.job.vw) : null, phase: B.phase, why: B.why, left: B.left ? Object.assign({}, B.left) : null, hs: B.hs, press: Object.assign({}, B.press), auto: B.auto || null, mods: G(() => HOST.mods.loaded(), []), errs, url: location.origin + location.pathname });
+    }, where(), { view: B.job && B.job.vw && B.job.vw.n ? viewOut(B.job.vw) : null, phase: B.phase, why: B.why, left: B.left ? Object.assign({}, B.left) : null, hs: B.hs, press: Object.assign({}, B.press), auto: B.auto || null, mods: G(() => HOST.mods.loaded(), []), errs, url: location.origin + location.pathname,
+      overlay: ovOut(), wake: WK.state });
   }
   // (every error while bench mode is on is counted for the next report; a job's measure steps list them: perfrun.js)
   try { HOST.quietly(() => { window.addEventListener('error', () => { B.errs++; }); window.addEventListener('unhandledrejection', () => { B.errs++; }); }); } catch (e) { /* none */ }
@@ -483,7 +552,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (rec) rec.errors(true);
     // (the job's heartbeat: progress every 10 s; a cancel is learnt from its answer)
     const tell = async note => { try { const a = await send(J.id, 'progress', { hs: B.hs, step: J.i, of: J.of, note: note || J.cmd }); if (a.j && a.j.cancel) J.stop = 'cancelled'; } catch (e) { /* the next one */ } };
-    const beat = setInterval(() => { if (!J.stop) tell(); }, 10000);
+    const beat = setInterval(() => { if (!J.stop) tell(); ovRenew(); }, 10000);
     const roomWatch = setInterval(() => { if (G(() => !!(HOST.collab && HOST.collab.code), false)) J.stop = 'a shared room was joined'; }, 250);
     try {
       B.dry = true; B.ed = null;   // (v241: the studio saves nothing while a job runs, SPEC 19; cleared in the finally)
@@ -522,6 +591,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       out.ok = false; out.why = String(e && e.message || e).slice(0, 300);
     } finally {
       clearInterval(beat); clearInterval(roomWatch);
+      AB.clear();   // (every A/B switch the job set: the story as shipped again, SPEC 23.2)
       raysEnd();
       if (rec) { try { rec.close('the job ended'); } catch (e) { /* none open */ } rec.errors(false); }
       segOwn = null;
@@ -551,6 +621,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         // date so the open loads the new files, and the fingerprint a job expects waited for)
         // (v246: a step its job left (ended, timed out: J.over, or its token gone) goes no further: it never opens a story)
         const tok = J.tok, on = () => { if (J.stop) throw new Stop(J.stop); if (J.over || J.tok !== tok || B.job !== J) throw new Stop('the step ended'); };
+        ovRenew();
         const sv = await servedNew(true);
         on();
         const sf = s.scene || s.story === 'studio' ? null : await siteFresh(s.story, J, on);
@@ -563,6 +634,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         if (sf && sf.unread) o.index = 'site index unreadable, ran on cached files';
         const fp = s.scene ? '' : String(G(() => HOST.packages.ran(s.story), '') || G(() => HOST.fp[s.story], '') || '');
         if (fp) o.fp = fp.slice(0, 8);
+        if (fp && B.ov && B.ov.keys[s.story] && B.ov.keys[s.story].fp === fp) o.ov = true;   // (the overlay's files, SPEC 22.3)
         if (sv) o.stale = 'stale shell: runs networks-v' + G(() => HOST.shell.n, '?') + ', the site serves ' + sv;
         await viewPlace(J, true);
         return o;
@@ -617,6 +689,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       case 'rays': return rays(s, J, rec);
       case 'edit': return edit(s, J, rec);
       case 'pic': return pic(s, J);
+      case 'ab': return abStep(s, J, rec);
+      case 'budget': return budget(s, J, rec);
+      case 'replay': return replay(s, J, rec);
       case 'probe': return runProbe(s.name, s.args, J);
       case 'script': return runProbe('', s.args, J, s.code);
       case 'wait':
@@ -643,7 +718,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       const m = G(() => HOST.packages.get(key), null), fp = m ? String(m.fp || '') : '';
       if (!want || fp.startsWith(want)) return { fp, unread };
       if (J.stop) throw new Stop(J.stop);
-      if (now() - t0 >= T.expect) throw new Error((unread ? 'the site index could not be read; ' : '') + (fp ? 'the site serves ' + key + ' ' + fp.slice(0, 8) : 'the site serves no package ' + key) + ', the job expects ' + want.slice(0, 8) + ' (not deployed yet? --any-fp runs on what the site serves)');
+      if (now() - t0 >= T.expect) throw new Error((unread ? 'the site index could not be read; ' : '') + (fp ? 'the site serves ' + key + ' ' + fp.slice(0, 8) : 'the site serves no package ' + key) + ', the job expects ' + want.slice(0, 8) + ' (not deployed yet? --any-fp runs on what the site serves)' + (B.ovKeys.has(key) && !(B.ov && B.ov.keys[key]) ? ' (an overlay of ' + key + ' ended?)' : ''));
       await sleep(T.expectEvery);
     }
   }
@@ -718,7 +793,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // not the next step's to lose)
   let segOwn = null;
   const segOpen = (rec, key) => (segOwn = rec.open('bench', HOST.curKey || '', key));
-  const segClose = (rec, S, why) => { if (!S || segOwn !== S) return null; segOwn = null; return rec.close(why); };
+  // (a segment's counts an eye: the session's views as the last placement read them, 1 on a page; SPEC 25.1)
+  const viewsNow = () => (HOST.session ? B.views || null : 1);
+  const segClose = (rec, S, why) => { if (!S || segOwn !== S) return null; segOwn = null; return rec.close(why, viewsNow()); };
   const segEnd = (rec, why) => { if (rec && segOwn) segClose(rec, segOwn, why); };
   async function measure(rec, sec, name, J) {
     if (!rec) throw new Error('the performance run\'s recorder did not load');
@@ -743,6 +820,223 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const I = G(() => HOST.renderer.info, null);
     g.tex = I ? I.memory.textures : null; g.geo = I ? I.memory.geometries : null; g.prog = I && I.programs ? I.programs.length : null;
     return g;
+  }
+
+  // ---- the steps of the shorter loop (SPEC 23, 25, 24): A/B in one job, the counts per chapter, a note's snapshot replayed
+  const num = (v, d, a, b) => (v === undefined || v === null || v === '' || !Number.isFinite(+v) ? d : Math.min(b, Math.max(a, +v)));
+  // a pause the job's stop ends (a step left behind, its job over, goes no further)
+  async function nap(ms, J) {
+    const t0 = now();
+    for (;;) {
+      if (J.stop) throw new Stop(J.stop);
+      if (J.over || B.job !== J) throw new Stop('the step ended');
+      const left = ms - (now() - t0);
+      if (left <= 0) return;
+      await sleep(Math.min(200, left));
+    }
+  }
+  // the story's builds done (SPEC 23.2): a fixed expression, read after two frames (a switch is read as a frame draws), at
+  // most 30 s; { settled, build: seconds waited, seen: a build was under way }
+  const BUILDX = 'GL.jobPend || (typeof PRIME !== "undefined" && PRIME.q.length > 0)';
+  async function buildWait(J) {
+    await frames(2, J);
+    const t0 = now();
+    let seen = false;
+    for (;;) {
+      if (J.stop) throw new Stop(J.stop);
+      if (!G(() => !!HOST.cur.peek(BUILDX), false)) return { settled: true, build: r2((now() - t0) / 1000), seen };
+      seen = true;
+      if (now() - t0 > 30000) return { settled: false, build: 30, seen };
+      await sleep(100);
+    }
+  }
+  // ---- A/B (SPEC 23.2): for each stretch of the order (ABBA repeated by default) the switch set, the story sought to t when
+  // given, settle, the build wait, the fixed view placed again, then sec measured (or a measured sweep of the pretend rays);
+  // the switch as it was before the step at its end (and every switch cleared as the job ends)
+  async function abStep(s, J, rec) {
+    if (!rec) throw new Error('the performance run\'s recorder did not load');
+    const name = String(s.name || '');
+    if (!ABRE.test(name)) throw new Error('not a switch\'s name: ' + name.slice(0, 40) + ' (the story\'s key, a dot, the switch: hello.many)');
+    if (!abVal(s.a) || !abVal(s.b)) throw new Error('a switch\'s value is a number, true or false, or a string of at most 80 characters');
+    const sec = num(s.sec, 10, 2, 120), rounds = Math.round(num(s.rounds, 2, 1, 8)), settle = num(s.settle, 2, 0, 30), order = s.order === 'abab' ? 'abab' : 'abba';
+    if (s.rays && !HOST.session) throw new Error('rays need a headset session');
+    if (s.t !== undefined) need(app());
+    const seq = order.repeat(rounds), had = AB.has(name), was = AB.get(name), segs = [];
+    try {
+      for (let k = 0; k < seq.length; k++) {
+        const arm = seq[k];
+        AB.set(name, arm === 'a' ? s.a : s.b);
+        if (s.t !== undefined) { const A = need(app()), t = num(s.t, 0, 0, 36000); if (A.mode !== 'story') A.enterStory(t); else A.seek(t); A.playing = !!s.play; }
+        await nap(settle * 1000, J);
+        const bw = await buildWait(J);
+        await viewPlace(J, true);
+        const g = s.rays ? (await rays({ preset: s.rays, sec, measure: true }, J, rec)).seg : await measure(rec, sec, 'ab ' + arm, J);
+        // (the stretch's ends on the headset's clock, for the helper's GPU rows: its frames' time back from its end)
+        const w1 = Date.now(), w0 = w1 - Math.round(((g && g.dur) || sec) * 1000);
+        const o = { arm, k, w0, w1, settled: bw.settled, build: bw.build, built: bw.seen };
+        if (g) for (const f of ['n', 'mean', 'p50', 'p95', 'max', 'miss', 'js', 'calls', 'tri', 'views', 'dur', 'view']) if (g[f] !== undefined) o[f] = g[f];
+        segs.push(o);
+      }
+    } finally { if (had) AB.set(name, was); else AB.delete(name); }
+    const arm = a => {
+      const L = segs.filter(x => x.arm === a && x.n), n = L.reduce((t, x) => t + x.n, 0), secs = L.reduce((t, x) => t + (+x.dur || 0), 0);
+      const avg = f => { const v = L.map(x => x[f]).filter(x => x !== null && x !== undefined && Number.isFinite(+x)); return v.length ? r2(v.reduce((t, x) => t + +x, 0) / v.length) : null; };
+      const miss = L.some(x => x.miss !== null && x.miss !== undefined) ? L.reduce((t, x) => t + (+x.miss || 0), 0) : null;
+      return { n, mean: n ? r2(L.reduce((t, x) => t + (+x.mean || 0) * x.n, 0) / n) : null, p95: avg('p95'), miss, missPerSec: miss !== null && secs ? r2(miss / secs) : null, js: avg('js'), calls: avg('calls'), tri: avg('tri') };
+    };
+    return { name, a: s.a, b: s.b, order: seq.toUpperCase(), sec, settle, segs, arms: { a: arm('a'), b: arm('b') } };
+  }
+  // ---- budgets (SPEC 25.2): for each chapter in order the story sought there (paused), settle and the build wait, the view
+  // placed again, a segment; then explore (8 s on); counts an eye (the segment's, divided by the views). With every chapter
+  // (chapters 'all') the run's totals too: bytes uploaded to the GPU (the context's upload calls counted, own properties put
+  // on it for the step only and deleted after), programs linked meanwhile, textures and geometries held at the end
+  const UPS = ['texImage2D', 'texSubImage2D', 'compressedTexImage2D', 'texImage3D', 'bufferData', 'bufferSubData'];
+  function upBytes(name, a) {
+    if (name === 'bufferData' && typeof a[1] === 'number') return a[1];
+    for (let i = a.length - 1; i >= 0; i--) {
+      const x = a[i];
+      if (!x || typeof x !== 'object') continue;
+      if (ArrayBuffer.isView(x) || x instanceof ArrayBuffer) return x.byteLength;
+      const w = x.videoWidth || x.naturalWidth || x.displayWidth || x.width, h = x.videoHeight || x.naturalHeight || x.displayHeight || x.height;
+      if (w > 0 && h > 0) return w * h * 4;
+    }
+    return 0;
+  }
+  function upOn() {
+    const gl = G(() => HOST.renderer.getContext(), null);
+    if (!gl) return null;
+    const U = { gl, bytes: 0, links: 0, names: [] }, own = n => Object.prototype.hasOwnProperty.call(gl, n);
+    for (const n of UPS) {
+      const f = gl[n];
+      if (typeof f !== 'function' || own(n)) continue;
+      gl[n] = function (...a) { try { U.bytes += upBytes(n, a); } catch (e) { /* not counted */ } return f.apply(gl, a); };
+      U.names.push(n);
+    }
+    const lp = gl.linkProgram;
+    if (typeof lp === 'function' && !own('linkProgram')) { gl.linkProgram = function (...a) { U.links++; return lp.apply(gl, a); }; U.names.push('linkProgram'); }
+    return U;
+  }
+  function upOff(U) { if (U) for (const n of U.names) try { delete U.gl[n]; } catch (e) { /* the context went */ } }
+  // the report's model, lower case, anything but letters and digits as - (quest-3); a page's kind where there is none
+  const devOf = I => String(I.model || I.device || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const kOf = v => (v === null || v === undefined ? null : Math.round(v / 100) / 10);
+  async function budget(s, J, rec) {
+    if (!rec) throw new Error('the performance run\'s recorder did not load');
+    need(app());
+    const sec = num(s.sec, 3, 1, 10), settle = num(s.settle, 2, 0, 10);
+    const CH = G(() => HOST.cur.peek('CH'), null) || [], all = s.chapters === undefined || s.chapters === 'all';
+    const list = all ? CH.map((c, i) => i) : Array.isArray(s.chapters) ? s.chapters : null;
+    const bad = list ? list.find(i => !Number.isInteger(i) || !CH[i]) : String(s.chapters).slice(0, 20);
+    if (bad !== undefined) throw new Error('no such chapter: ' + bad + ' (this story has ' + CH.length + ', from 0)');
+    const I = G(() => rec.info(), null) || {}, story = HOST.curKey || '';
+    const fp = String(G(() => HOST.packages.ran(story), '') || G(() => HOST.fp[story], '') || '');
+    const out = { story, fp: fp.slice(0, 8), device: devOf(I), views: null, eyeW: I.eyeW === undefined ? null : I.eyeW, eyeH: I.eyeH === undefined ? null : I.eyeH, scale: I.fbScale === undefined ? null : I.fbScale,
+      view: HOST.session ? J.vw.mode : 'page', sec, settle, chapters: [] };
+    const row = (ch, g, bw) => ({ ch, n: g ? g.n : 0, calls: g ? g.calls : null, callsMax: g ? g.callsMax : null, tri: g ? kOf(g.tri) : null, triMax: g ? kOf(g.triMax) : null, pts: g ? g.pts : null, lines: g ? kOf(g.lines) : null, settled: bw.settled });
+    let views = null;
+    const U = all ? upOn() : null;
+    // (a page at rest draws nothing, a built story's pageIdle: woken twice a second while the step runs, a fixed expression)
+    const woke = HOST.session ? null : setInterval(() => G(() => HOST.cur.peek('typeof pageWake === "function" && pageWake()')), 500);
+    try {
+      for (const i of list) {
+        const A = need(app()), c = CH[i], t = (+(c.na !== undefined ? c.na : c.a) || 0) + 0.05;
+        if (A.mode !== 'story') A.enterStory(t); else A.seek(t);
+        A.playing = false;
+        await nap(settle * 1000, J);
+        const bw = await buildWait(J);
+        await viewPlace(J, true);
+        const g = await measure(rec, sec, 'budget ' + i, J);
+        if (g && g.views) views = g.views;
+        out.chapters.push(row(i, g, bw));
+      }
+      if (s.explore !== false) {
+        const A = need(app());
+        if (A.mode !== 'explore') A.enterExplore();
+        await nap(8000, J);
+        const bw = await buildWait(J);
+        await viewPlace(J, true);
+        const g = await measure(rec, sec, 'budget explore', J);
+        if (g && g.views) views = g.views;
+        out.explore = row(null, g, bw);
+      }
+      if (U) { const M = G(() => HOST.renderer.info.memory, null) || {}; out.run = { upKB: Math.round(U.bytes / 1024), progs: U.links, tex: M.textures === undefined ? null : M.textures, geo: M.geometries === undefined ? null : M.geometries }; }
+    } finally { upOff(U); if (woke) clearInterval(woke); }
+    out.views = views || viewsNow();
+    return out;
+  }
+  // ---- replay (SPEC 24.4): a note's snapshot (notes.js, 24.2) read from the relay, its story opened as open does (the
+  // snapshot's fingerprint said, not waited for), sought or in explore on its tab, its state applied through the story's own
+  // collab.apply (this page is in no room: nothing is published), the fixed view placed, then the head moved once to where
+  // it stood in the story's frame (GL.rig now times the snapshot's head, given to HOST.xr.benchShift with its turn, in one
+  // placement). Then a second, a measured 5 s (measure) and a picture
+  const NOTEID = /^\d{8}-\d{6}-[a-z0-9]{4}$/;
+  const stable = v => JSON.stringify(v === undefined ? null : v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, k2) => { o[k2] = x[k2]; return o; }, {}) : x));
+  const topDiff = (a, b) => { const A = a && typeof a === 'object' ? a : {}, C = b && typeof b === 'object' ? b : {}; return [...new Set([...Object.keys(A), ...Object.keys(C)])].filter(k => stable(A[k]) !== stable(C[k])).slice(0, 40); };
+  // the head as three.js has it now (the pose of a session frame, in the space three.js is answered from), or null
+  const headPose = J => race(new Promise(res => {
+    B.viewAsk = fr => {
+      try {
+        const vp = fr.getViewerPose(HOST.renderer.xr.getReferenceSpace());
+        if (!vp) { res(null); return; }
+        const p = new THREE.Vector3(), q = new THREE.Quaternion();
+        new THREE.Matrix4().fromArray(vp.transform.matrix).decompose(p, q, new THREE.Vector3());
+        res({ p, q });
+      } catch (e) { res(null); }
+    };
+  }), 5000, J);
+  async function replay(s, J, rec) {
+    if (!HOST.session || !HOST.renderer) throw new Error('needs a headset session');
+    const id = String(s.note || '');
+    if (!NOTEID.test(id)) throw new Error('not a note\'s id: ' + id.slice(0, 30));
+    const a = await call('/api/notes/' + encodeURIComponent(id), { ms: 15000 });
+    if (a.status === 404) throw new Error('no such note: ' + id);
+    if (a.status !== 200 || !a.j) throw new Error('the note could not be read (the relay answered ' + a.status + ')');
+    const S = a.j.snap, h = S && S.head;
+    if (!(S && typeof S === 'object' && KEYRE.test(String(S.story || '')) && G(() => !!HOST.meta(S.story), false) && Array.isArray(h) && h.length === 7 && h.every(v => typeof v === 'number' && Number.isFinite(v)))) throw new Error('the note has no usable snapshot');
+    const tok = J.tok, on = () => { if (J.stop) throw new Stop(J.stop); if (J.over || J.tok !== tok || B.job !== J) throw new Stop('the step ended'); };
+    ovRenew();
+    // (as open does: what the site serves read first; the snapshot's fingerprint is said, not waited for)
+    await siteFresh(S.story, { expect: {} }, on);
+    on();
+    await openStory(S.story, J, undefined, on);
+    on();
+    const fp = String(G(() => HOST.packages.ran(S.story), '') || G(() => HOST.fp[S.story], '') || '');
+    const A = need(app());
+    if (S.mode === 'explore') {
+      if (A.mode !== 'explore') A.enterExplore();
+      await nap(500, J);
+      const tabs = G(() => [...document.querySelectorAll('#explore .tabs [data-tab]')].map(x => x.dataset.tab), []);
+      if (typeof S.tab === 'string' && tabs.includes(S.tab) && G(() => HOST.cur.peek("typeof showTab === 'function'"), false)) HOST.cur.peek('showTab(' + JSON.stringify(S.tab) + ')');
+    } else {
+      const t = num(S.t, 0, 0, 36000);
+      if (A.mode !== 'story') A.enterStory(t); else A.seek(t);
+      A.playing = !!S.playing;
+    }
+    await nap(500, J);
+    let same = false, diff = [];
+    if (S.state && typeof S.state === 'object' && !Array.isArray(S.state) && !S.big) {
+      G(() => HOST.cur.collab.apply(S.state));
+      await frames(2, J);
+      diff = topDiff(S.state, G(() => HOST.cur.collab.state(), null));
+      same = !diff.length;
+    } else diff = ['(the snapshot kept no state: over 16 KB)'];
+    await viewPlace(J, true);
+    if (!J.vw.applied || !HOST.xr.benchShift) throw new Error('replay needs the fixed view: ' + (J.vw.why || 'the job\'s view is ' + J.vw.mode));
+    const rm = G(() => HOST.cur.peek('Array.from(GL.rig.matrixWorld.elements)'), null);
+    if (!Array.isArray(rm) || rm.length !== 16 || !rm.every(Number.isFinite)) throw new Error('the story has no frame (GL.rig) to stand in');
+    const TM = new THREE.Matrix4().fromArray(rm).multiply(new THREE.Matrix4().compose(new THREE.Vector3(h[0], h[1], h[2]), new THREE.Quaternion(h[3], h[4], h[5], h[6]).normalize(), new THREE.Vector3(1, 1, 1)));
+    const tp = new THREE.Vector3(), tq = new THREE.Quaternion();
+    TM.decompose(tp, tq, new THREE.Vector3());
+    if (!HOST.xr.benchShift({ x: tp.x, y: tp.y - 1.6, z: tp.z, q: [tq.x, tq.y, tq.z, tq.w] })) throw new Error('the head could not be moved: no offset space');
+    J.vw.near = null;
+    await frames(3, J);
+    await nap(1000, J);
+    const H = await headPose(J);
+    const err = H ? { mm: r2(tp.distanceTo(H.p) * 1000), deg: r2(2 * Math.acos(Math.min(1, Math.abs(tq.dot(H.q)))) / D2R) } : null;
+    const seg = s.measure === false ? null : await measure(rec, 5, 'replay', J);
+    const pc = await pic({ w: 960 }, J);
+    const w = where();
+    return { note: id, story: S.story, fp: fp.slice(0, 8), fpSame: !!fp && fp === String(S.fp || ''), mode: w.mode, chapter: w.chapter, t: w.t, err, same, diff, seg, pic: pc };
   }
 
   // ---- pretend controller rays (SPEC 7): the hand's group written every frame after three.js's update, before the story's
@@ -1060,6 +1354,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
           if (!vp) { res(null); return; }
           const H = new THREE.Matrix4().fromArray(vp.transform.matrix), hp = new THREE.Vector3().setFromMatrixPosition(H);
           const e = new THREE.Euler().setFromRotationMatrix(H, 'YXZ');
+          if (vp.views && vp.views.length) B.views = vp.views.length;   // (the eyes a frame is drawn for: a budget's counts an eye)
           const o = { head: { y: CM(hp.y), yaw: D(e.y / D2R), pitch: D(e.x / D2R), roll: D(e.z / D2R) }, rig: null, world: null };
           // (the story's frame, GL.rig, and its scene's root, GL.world: every story has both; seen from the head)
           const from = name => {
@@ -1322,6 +1617,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       rays: go(o => rays(Object.assign({ sec: 10, preset: 'sweep' }, o && typeof o === 'object' ? { hand: o.hand === 0 ? 0 : 1, sec: Math.min(600, Math.max(0.5, +o.sec || 10)), preset: ['sweep', 'circle', 'still'].includes(o.preset) ? o.preset : 'sweep', measure: !!o.measure } : {}), V, rec)),
       renderer: () => { const I = HOST.renderer && HOST.renderer.info; return I ? { info: { render: Object.assign({}, I.render), memory: Object.assign({}, I.memory), programs: I.programs ? I.programs.length : 0 } } : null; },
       session: () => xrNow(),
+      // (SPEC 23.2: a switch the story reads through HOST.bench.ab, set for the rest of the job)
+      ab: (name, value) => { if (V.stop) throw new Stop(V.stop); if (!ABRE.test(String(name))) throw new Error('not a switch\'s name: ' + String(name).slice(0, 40)); if (!abVal(value)) throw new Error('a switch\'s value is a number, true or false, or a string of at most 80 characters'); AB.set(String(name), value); return value; },
       log: t => { if (lines.length < 50) lines.push(String(t).slice(0, 300)); },
     });
     let v;
@@ -1353,6 +1650,10 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // one line (the bar on a page; shared.js draws it in the headset, 26 degrees under the gaze, changed only between steps)
   function line() {
     if (!B.on) return '';
+    const o = ovSay();
+    return o ? line0() + ' (' + o + ')' : line0();
+  }
+  function line0() {
     if (B.phase === 'held') return 'Bench mode is on but waiting: ' + B.why + '. Switch off: menu, Debug.';
     if (B.phase === 'busy' && B.job) return 'Bench: ' + (B.job.label || 'a job') + ', step ' + (Math.max(0, B.job.i) + 1) + ' of ' + B.job.of + ' (' + (B.job.cmd || '...') + '). Switch off: menu, Debug.';
     if (B.phase === 'lost') return 'Bench: the relay does not answer; trying again.';
@@ -1392,9 +1693,37 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     UI.card.hidden = !(B.on && B.phase === 'enter' && !HOST.session);
     UI.card.querySelector('#benchEnter').textContent = B.want === 'vr' ? 'Enter VR' : 'Enter AR';
   }
+  // ------------------------------------------------------------------ the screen kept on (SPEC 26.5) --
+  // A phone running page jobs: while bench mode is on in no session and the page is visible, a screen wake lock (asked again
+  // as the page comes back into view: the browser lets it go when hidden), let go when bench mode goes off or a session
+  // begins. The report says wake: 'held', 'refused: <why>' or 'none'. A refusal is asked again only as the page comes back
+  const WK = { lock: null, state: 'none', asking: false, tried: false };
+  async function wake() {
+    const want = !!(B.on && bars() && !HOST.session && document.visibilityState === 'visible');
+    if (!want) {
+      WK.tried = false;
+      if (WK.lock) { const l = WK.lock; WK.lock = null; try { await l.release(); } catch (e) { /* gone already */ } }
+      if (WK.state !== 'none') { WK.state = 'none'; bump(); }
+      return;
+    }
+    if (WK.lock || WK.asking || WK.tried) return;
+    WK.tried = true;
+    const L = G(() => navigator.wakeLock, null);
+    if (!L || typeof L.request !== 'function') { WK.state = 'refused: this browser has no screen wake lock'; bump(); return; }
+    WK.asking = true;
+    try {
+      const l = await L.request('screen');
+      if (!(B.on && bars() && !HOST.session)) { try { await l.release(); } catch (e) { /* gone already */ } return; }
+      WK.lock = l; WK.state = 'held';
+      HOST.quietly(() => { if (l && typeof l.addEventListener === 'function') l.addEventListener('release', () => { if (WK.lock === l) { WK.lock = null; WK.state = 'none'; WK.tried = false; } }); });
+    } catch (e) { WK.state = 'refused: ' + String(e && e.message || e).slice(0, 120); } finally { WK.asking = false; bump(); }
+  }
+  try { HOST.quietly(() => document.addEventListener('visibilitychange', () => { WK.tried = false; wake(); })); } catch (e) { /* none */ }
+
   // (a second's tick: twelve hours, developer mode, the session's start and end; a timer, as a headset's page frames stop)
   let lastXr = '';
   setInterval(() => {
+    wake();
     if (B.on && (Date.now() > B.until || !devOn())) { set(false, !devOn() ? 'developer mode was switched off' : 'twelve hours passed'); return; }
     if (B.on) { roomOut('a shared room was joined while bench mode was on'); if (B.phase !== 'held' && B.why !== leftSay()) phaseSet(B.phase); }
     if (B.on && xrNow() !== lastXr) { lastXr = xrNow(); if (!B.job && B.phase !== 'held') phaseSet(phaseNow()); bump(); }
@@ -1421,6 +1750,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   return {
     boot, set, probe, pre, post, line,
     on: () => B.on,
+    // (SPEC 23.2) a story's switch: the job's value while bench mode is on and a job or its ab step set it, else dflt (the
+    // shipped behaviour); a Map lookup, cheap every frame
+    ab: (name, dflt) => (B.on && AB.size && AB.has(name) ? AB.get(name) : dflt),
     // (v239) shared.js asks: while true, no room is joined by itself (rejoin, by place, the room an address names)
     bars,
     // the shell's holds while a job runs (index.html): no slideshow stop, no Repeat, no live swap or reload; sound quiet

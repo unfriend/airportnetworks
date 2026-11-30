@@ -34,3 +34,16 @@ console.log(H.stats(0), H.stats(0.05))"`.
 
 Its address: `#hello`, `#hello&t=60` (a moment of the story), `#hello&explore&rw=0.1&a=1&b=31` (explore mode, a tenth of
 the links rewired, people 1 and 31 picked; `view=top` or `low`).
+
+## Switches for the bench
+
+The headset bench's A/B step (`tools/bench/SPEC.md` 23) compares a change behind a switch in one job. This story ships
+one example switch, the bench's test subject:
+
+- `hello.many`: 0 to 200 more cubes under the ring, each one draw call an eye. **Default 0** (the story as shipped: no
+  cubes). Read every frame (`manyStep` in `src/engine/e7_app.js`), so it takes effect within a job; a higher count builds
+  the cubes it lacks a few a frame, saying `GL.jobPend` meanwhile, as a switch that rebuilds a set would.
+  `node tools/bench/bench.mjs ab hello hello.many 0 200 --explore`.
+
+Outside a bench job that set it (and so always outside developer and bench mode) `HOST.bench.ab('hello.many', 0)` gives
+the default.

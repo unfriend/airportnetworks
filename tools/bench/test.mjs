@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|whole]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|whole|overlay|ab|budget|replay|wake]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT
 // and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -15,6 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { fingerprint } from './cmd/lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..', '..');
 const arg = n => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : ''; };
@@ -189,8 +190,24 @@ function wholeChecks() {
 }
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--host-resolver-rules=MAP stories.lbi-netmed.com 127.0.0.1'] });
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--host-resolver-rules=MAP stories.lbi-netmed.com 127.0.0.1',
+    // (the replay round's note: Chromium's fake microphone; index.html fulfilled by this test, below, counts as public, so
+    // its own server's files would be refused as more private without the last)
+    '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessRespectPreflightResults'] });
 const errors = [];
+// (until the integrator runs tools/release.mjs, index.html's MODS_FP names the last release's bench.js, perfrun.js and
+// notes.js, and the shell refuses this checkout's: the page is handed their fingerprints, a no-op once released)
+const MODFP = Object.fromEntries([['notes', 'notes.js'], ['perfRun', 'perfrun.js'], ['bench', 'bench.js']].map(([k, f]) => [k, fingerprint(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/^\uFEFF/, ''))]));
+// (a pattern, not a function: a function would hold every request of the page while this process waits on the tool)
+const modRoute = ctx => ctx.route('**/index.html', async r => {
+  try {
+    const u = new URL(r.request().url()); u.hostname = '127.0.0.1';   // (the main site's host is this machine only inside the browser)
+    const res = await r.fetch({ url: u.href });
+    let b = await res.text();
+    for (const [k, v] of Object.entries(MODFP)) b = b.replace(new RegExp('("' + k + '":")[0-9a-f]{16}(")'), '$1' + v + '$2');
+    await r.fulfill({ response: res, body: b });
+  } catch (e) { /* the page went meanwhile */ }
+});
 async function page(url, o = {}) {
   const ctx = await browser.newContext({ viewport: o.viewport || { width: 1280, height: 800 }, serviceWorkers: 'block' });
   await ctx.addInitScript(([origin, pass]) => {
@@ -200,9 +217,14 @@ async function page(url, o = {}) {
       localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass }));
     } catch (e) { /* storage blocked */ }
   }, [new URL(url).origin, PASS]);
+  await modRoute(ctx);
+  if (o.mic) await ctx.grantPermissions(['microphone'], { origin: new URL(url).origin }).catch(() => {});
+  // (the wake round: navigator.wakeLock stubbed, window.__wake.mode 'ok' grants it, anything else refuses)
+  if (o.wake) await ctx.addInitScript(() => { const W = window.__wake = { mode: 'ok', n: 0, lock: null }; Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { W.n++; if (W.mode !== 'ok') throw new Error('stubbed refusal'); const l = { released: false, release: async () => { l.released = true; }, addEventListener() {} }; W.lock = l; return l; } } }); });
   if (o.xr !== false) {
     await ctx.addInitScript(o.lying ? `(${XR_LYING})(${JSON.stringify(o.lying)});` : `(${SEAT})(${JSON.stringify([1.8, 1.8, 37])});`);
     if (o.shake) await ctx.addInitScript(`(${XR_SHAKE})();`);
+    if (o.turn) await ctx.addInitScript(`(${XR_TURN})();`);
     await ctx.addInitScript(`(${FAKE})();`);
     await ctx.addInitScript(`(${XR_OFFSETS})();`);
     // (the pretend headset's frames: a timer steps its session, as the headset's own display would, on the page's clock as
@@ -405,7 +427,216 @@ async function studioSection() {
   await S.ctx.close();
 }
 
+// ------------------------------------------------------------ the shorter loop (SPEC 30.1, 30 November 2026): the page's rounds
+// node tools/bench/test.mjs --only overlay|ab|budget|replay|wake runs one of them alone; the whole test runs all five
+const jobId = r => ((/Job (\d{8}-\d{6}-[a-z0-9]{4}) queued/.exec(r.err || '') || [])[1]) || '';
+const recOf = (id, o) => { const r = bench(['show', id || 'none', '--json'], o); return r.code === 0 || r.code === 1 ? (() => { try { return JSON.parse(r.out); } catch (e) { return null; } })() : null; };
+const stepOf = (rec, cmd) => ((rec && rec.result && rec.result.steps) || []).find(x => x.cmd === cmd) || null;
+async function untilOk(fn, ms, every = 500) { const t0 = Date.now(); for (;;) { let v = null; try { v = await fn(); } catch (e) { v = null; } if (v) return v; if (Date.now() - t0 > ms) return null; await sleep(every); } }
+// a page in a pretend session, bench mode listening there, its waits shortened
+async function sessionPage(url, tag, o = {}) {
+  const P = await page(url, Object.assign({ tag }, o));
+  await waitPhase(P.p, 'enter');
+  const hs = (await state(P.p)).hs;
+  await P.p.evaluate(() => HOST.bench.test({ stillMs: 300, stillMax: 3000 }));
+  await P.p.click('#benchEnter');
+  await P.p.waitForFunction(() => !!HOST.session, null, { timeout: 30000 });
+  await waitPhase(P.p, 'idle');
+  return Object.assign(P, { hs });
+}
+// ---- overlay (SPEC 22.3): a relay with --bench --bench-overlay; the page takes the token as its cookie, opens the overlaid
+// hello, posts no automatic plan, drops the cookie as the overlay ends and as bench mode goes off
+async function overlayRound() {
+  const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-'));
+  notesDirs.push(ND);
+  const RO = await relay(['--bench', '--bench-overlay', '--token', PASS, '--notes', ND]);
+  const so = { relay: `http://127.0.0.1:${RO.port}`, timeout: 400 };
+  // the scratch copy: hello's main.js changed and scanned (as tools/bench/test-tool.mjs makes it)
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-ov-'));
+  notesDirs.push(T);
+  const C = path.join(T, 'copy');
+  fs.cpSync(path.join(ROOT, 'packages', 'hello'), path.join(C, 'packages', 'hello'), { recursive: true });
+  for (const f of ['stories/list.js', 'tools/packages/SPEC.md', 'version.json']) { fs.mkdirSync(path.dirname(path.join(C, f)), { recursive: true }); fs.copyFileSync(path.join(ROOT, f), path.join(C, f)); }
+  fs.appendFileSync(path.join(C, 'packages', 'hello', 'main.js'), '\n// changed for the bench test\'s overlay round ' + crypto.randomBytes(4).toString('hex') + '\n');
+  spawnSync(process.execPath, [path.join(ROOT, 'tools', 'packages', 'scan.mjs'), '--root', C], { encoding: 'utf8' });
+  const local = JSON.parse(fs.readFileSync(path.join(C, 'packages', 'index.json'), 'utf8')).packages.find(p => p.key === 'hello');
+  const deployed = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'index.json'), 'utf8')).packages.find(p => p.key === 'hello');
+  // (the automatic plan on: an overlay or its end must not post it)
+  const P = await page(`${so.relay}/index.html#hello&dev=on&bench=on`, { tag: 'overlay', viewport: { width: 640, height: 400 }, xr: false });
+  await waitPhase(P.p, 'enter');
+  const hs = (await state(P.p)).hs;
+  const ck = () => P.p.evaluate(() => (/(?:^|;\s*)benchOv=([^;]*)/.exec(document.cookie) || [])[1] || '');
+  const autos = async () => { const a = await fetch(so.relay + '/api/bench/jobs?limit=1000', { headers: { Authorization: 'Bearer ' + PASS } }).then(x => x.json()).catch(() => ({})); return (a.jobs || []).filter(x => x.from === 'auto').length; };
+  ok(!(await ck()), 'overlay: no cookie before an overlay holds');
+  let r = bench(['overlay', 'put', 'hello', '--root', C, '--ttl', '30m'], so);
+  ok(r.code === 0 && local.fp !== deployed.fp, 'overlay put hello from a scratch copy (' + (r.code ? r.err.trim().slice(-200) : 'overlay ' + local.fp.slice(0, 8) + ', deploy ' + deployed.fp.slice(0, 8)) + ')');
+  const tok = await untilOk(async () => { const t = await ck(); return /^[0-9a-f]{32}$/.test(t) ? t : null; }, 40000);
+  const idxSeen = tok ? await P.p.evaluate(async () => { const j = await (await fetch('packages/index.json', { cache: 'no-store' })).json(); return j.packages.find(p => p.key === 'hello').fp; }) : '';
+  ok(!!tok && idxSeen === local.fp, 'the page set benchOv to next\'s token within an answer: with it the relay serves the overlaid index (' + JSON.stringify({ cookie: !!tok, fp: String(idxSeen).slice(0, 8) }) + ')');
+  ok(!!(await untilOk(() => P.p.evaluate(f => HOST.packages.get('hello').fp === f, local.fp), 15000)), 'the page read the package index again as the overlay came (hello\'s fingerprint the overlay\'s)');
+  const line = await P.p.evaluate(() => HOST.bench.line());
+  ok(/overlay: hello until \d\d:\d\d/.test(line), 'the bench line names the overlay (' + line + ')');
+  r = bench(['send', 'open', 'story=hello', '--hs', hs, '--need', 'page', '--fp', 'hello=' + local.fp, '--json'], so);
+  let j = r.code === 0 ? jobOf(r) : {};
+  let o = j.result && j.result.steps[0] && j.result.steps[0].out;
+  const ran = await P.p.evaluate(() => HOST.packages.ran('hello'));
+  ok(r.code === 0 && o && o.ov === true && o.fp === local.fp.slice(0, 8) && ran === local.fp, 'send open story=hello: the overlay\'s files, ov true, the story on show swapped to them (' + JSON.stringify(o || r.err.trim().slice(-200)) + ', ran ' + String(ran).slice(0, 8) + ')');
+  const rep = j.result && j.result.report;
+  ok(rep && rep.overlay && rep.overlay.keys && rep.overlay.keys.hello && rep.overlay.keys.hello.fp === local.fp.slice(0, 8) && !JSON.stringify(rep).includes(tok), 'the report names the overlay, fingerprints cut to 8, never the token (' + JSON.stringify(rep && rep.overlay) + ')');
+  await sleep(25000);   // (the automatic plan waits 20 s idle: none must come)
+  ok((await autos()) === 0, 'the overlay posted no automatic plan');
+  r = bench(['overlay', 'clear', 'hello'], so);
+  const gone = await untilOk(async () => !(await ck()), 40000);
+  ok(r.code === 0 && !!gone, 'overlay clear: the cookie cleared within one answer');
+  r = bench(['send', 'open', 'story=hello', '--hs', hs, '--need', 'page', '--fp', 'hello=' + deployed.fp, '--json'], so);
+  j = r.code === 0 ? jobOf(r) : {};
+  o = j.result && j.result.steps[0] && j.result.steps[0].out;
+  ok(r.code === 0 && o && !o.ov && o.fp === deployed.fp.slice(0, 8) && (await P.p.evaluate(() => HOST.packages.ran('hello'))) === deployed.fp, 'the next open swaps back to the deploy\'s files (' + JSON.stringify(o || r.err.trim().slice(-200)) + ')');
+  await sleep(25000);
+  ok((await autos()) === 0, 'the overlay\'s end posted no automatic plan');
+  // bench off clears the cookie
+  r = bench(['overlay', 'put', 'hello', '--root', C, '--ttl', '30m'], so);
+  const tok2 = await untilOk(async () => { const t = await ck(); return /^[0-9a-f]{32}$/.test(t) ? t : null; }, 40000);
+  await P.p.evaluate(() => HOST.bench.set(false));
+  const after = await ck();
+  ok(r.code === 0 && !!tok2 && tok2 !== tok && !after, 'a new commit, a new token; bench mode off clears the cookie at once (' + JSON.stringify({ again: !!tok2, newTok: tok2 !== tok, after: !!after }) + ')');
+  ok(!RO.out.includes(tok) && !RO.out.includes(String(tok2)), 'the relay\'s log holds no token');
+  bench(['overlay', 'clear'], so);
+  await P.ctx.close();
+}
+// ---- A/B (SPEC 23.2): hello's hello.many 0 against 200 in a pretend session, ABBAABBA; B draws more; the build wait seen;
+// the switch back to its default after the job and after a cancel
+async function abRound() {
+  const P = await sessionPage(`${BASE}/index.html#hello&dev=on&bench=on&benchplan=none`, 'ab');
+  const dflt = await P.p.evaluate(() => [HOST.bench.ab('hello.many', 0), HOST.bench.ab('hello.many', 7)]);
+  ok(dflt[0] === 0 && dflt[1] === 7, 'outside a job a switch is its default (' + JSON.stringify(dflt) + ')');
+  let r = bench(['ab', 'hello', 'hello.many', '0', '200', '--sec', '2', '--settle', '0', '--hs', P.hs], { timeout: 600 });
+  const rec = recOf(jobId(r)), st = stepOf(rec, 'ab'), o = st && st.out;
+  const segs = (o && o.segs) || [], A = o && o.arms && o.arms.a, Bm = o && o.arms && o.arms.b;
+  ok(r.code === 0 && o && o.order === 'ABBAABBA' && segs.length === 8 && segs.map(x => x.arm).join('') === 'abbaabba' && segs.every(x => x.n > 0 && x.w1 > x.w0 && x.settled), 'ab: eight stretches ABBAABBA, each measured and settled (' + (o ? o.order + ' ' + segs.map(x => x.n).join(',') : 'exit ' + r.code + ': ' + (r.err || r.out).trim().slice(-300)) + ')');
+  ok(A && Bm && Bm.calls - A.calls >= 150 && segs.filter(x => x.arm === 'b').every(x => x.calls > segs.filter(y => y.arm === 'a').reduce((m, y) => Math.max(m, y.calls), 0)), 'B draws the 200 cubes: calls an eye higher in every B stretch (' + JSON.stringify({ a: A && A.calls, b: Bm && Bm.calls }) + ')');
+  ok(segs.some(x => x.arm === 'b' && x.built), 'the build wait saw the switch rebuild (' + JSON.stringify(segs.map(x => [x.arm, x.built, x.build])) + ')');
+  ok(/B - A/.test(r.out) && /missed/.test(r.out), 'the tool prints the table and the verdict');
+  const back = await P.p.evaluate(() => [HOST.bench.ab('hello.many', 0), HOST.cur.peek('MANY.made.filter(m => m.visible).length')]);
+  ok(back[0] === 0 && back[1] === 0, 'after the job the switch is back to its default, no cube drawn (' + JSON.stringify(back) + ')');
+  // a cancel in the middle of a stretch
+  r = bench(['ab', 'hello', 'hello.many', '0', '200', '--sec', '60', '--rounds', '1', '--settle', '0', '--hs', P.hs, '--no-wait']);
+  const cid = r.out.trim();
+  const on = await untilOk(() => P.p.evaluate(() => HOST.bench.ab('hello.many', 0) === 200), 120000);
+  bench(['cancel', cid]);
+  const off = await untilOk(() => P.p.evaluate(() => !HOST.bench.state().job && HOST.bench.ab('hello.many', 0) === 0), 60000);
+  const cr = recOf(cid);
+  ok(!!on && !!off && cr && /^(cancelled|failed)$/.test(cr.state), 'a cancel during B: the job ends and the switch is back to its default (' + JSON.stringify({ on: !!on, off: !!off, state: cr && cr.state }) + ')');
+  await P.ctx.close();
+}
+// ---- budgets (SPEC 25.2): airports in a pretend session, a row a chapter, views 2 and calls an eye half the frame's, the
+// run's row with uploads; a chapter list gives no run row; a page's views 1
+async function budgetRound() {
+  const P = await sessionPage(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, 'budget');
+  let r = bench(['budget', 'airports', '--sec', '1', '--settle', '0', '--hs', P.hs], { timeout: 900 });
+  const rec = recOf(jobId(r)), o = stepOf(rec, 'budget') && stepOf(rec, 'budget').out;
+  const nch = await P.p.evaluate(() => (HOST.curKey === 'airports' ? HOST.cur.peek('CH.length') : -1));
+  ok(o && o.story === 'airports' && Array.isArray(o.chapters) && o.chapters.length === nch && nch > 0 && o.chapters.every((c, i) => c.ch === i && c.n > 0 && c.calls > 0 && c.callsMax >= c.calls && c.tri > 0), 'budget airports: one row a chapter (' + (o ? o.chapters.length + ' of ' + nch : 'exit ' + r.code + ': ' + (r.err || r.out).trim().slice(-300)) + ')');
+  ok(o && o.views === 2 && o.device && o.eyeW > 0 && o.view === 'fixed', 'the budget: views 2, the device, the eye, the fixed view (' + JSON.stringify(o && { views: o.views, device: o.device, eyeW: o.eyeW, eyeH: o.eyeH, scale: o.scale, view: o.view }) + ')');
+  ok(o && o.explore && o.explore.ch === null && o.explore.n > 0 && o.explore.calls > 0, 'the budget: explore\'s row (' + JSON.stringify(o && o.explore) + ')');
+  ok(o && o.run && o.run.upKB > 0 && o.run.progs >= 0 && o.run.tex > 0 && o.run.geo > 0, 'the budget: the run\'s row, uploads above 0 (' + JSON.stringify(o && o.run) + ')');
+  ok(/airports/.test(r.out) && /run/.test(r.out), 'the tool prints the table');
+  const gl = await P.p.evaluate(() => { const g = HOST.renderer.getContext(); return ['texImage2D', 'bufferData', 'linkProgram'].filter(n => Object.prototype.hasOwnProperty.call(g, n)); });
+  ok(gl.length === 0, 'the upload counter is gone from the context after the step (' + gl.join(', ') + ')');
+  r = bench(['send', 'measure', 'sec=1', '--hs', P.hs, '--json']);
+  let j = r.code === 0 ? jobOf(r) : {};
+  const m = j.result && j.result.steps[0].out;
+  ok(m && m.views === 2 && m.calls > 0 && Math.abs(m.calls * 2 - m.callsFrame) <= 1 && m.tri > 0 && Math.abs(m.tri * 2 - m.triFrame) <= 2, 'measure\'s out: views 2, calls and triangles an eye half the frame\'s (' + JSON.stringify(m && { views: m.views, calls: m.calls, callsFrame: m.callsFrame, tri: m.tri, triFrame: m.triFrame }) + ')');
+  r = bench(['send', 'budget', 'chapters=[0,1]', 'explore=false', 'sec=1', 'settle=0', '--hs', P.hs, '--json']);
+  j = r.code === 0 ? jobOf(r) : {};
+  const o2 = j.result && j.result.steps[0].out;
+  ok(o2 && o2.chapters.length === 2 && !o2.run && !o2.explore, 'a chapter list: those rows, no run row, no explore (' + JSON.stringify(o2 ? { n: o2.chapters.length, run: o2.run, explore: !!o2.explore } : r.err.trim().slice(-200)) + ')');
+  await P.ctx.close();
+  const Q = await page(`${BASE}/index.html#airports&dev=on&bench=on&benchplan=none`, { tag: 'budget-page', viewport: { width: 640, height: 400 }, xr: false });
+  await waitPhase(Q.p, 'enter');
+  const qhs = (await state(Q.p)).hs;
+  await Q.p.waitForFunction(() => HOST.curKey === 'airports' && HOST.cur && HOST.loading.built(), null, { timeout: 90000 });
+  r = bench(['send', 'budget', 'chapters=[0]', 'explore=false', 'sec=1', 'settle=0', '--hs', qhs, '--need', 'page', '--json']);
+  j = r.code === 0 ? jobOf(r) : {};
+  const o3 = j.result && j.result.steps[0].out;
+  ok(o3 && o3.views === 1 && o3.view === 'page' && o3.chapters.length === 1 && o3.chapters[0].n > 0, 'on a page: views 1 (' + JSON.stringify(o3 ? { views: o3.views, view: o3.view, ch: o3.chapters[0] } : r.err.trim().slice(-200)) + ')');
+  await Q.ctx.close();
+}
+// ---- replay (SPEC 24.4): a note recorded in a pretend session with a turned head carries the snapshot (N's API, no job
+// running); the bench reproduces it: the same state, the head within 1 mm and 0.5 degrees, a picture; a note without one refused
+function XR_TURN() {
+  // (the pretend head turned in its own frame by window.__turn, a column-major rotation matrix, or not at all)
+  const S = window.__xrSeat;
+  if (!S) return;
+  const m0 = S.m;
+  S.m = (m, lift) => { const o = m0(m, lift), R = window.__turn; return R ? S.mul(o, R) : o; };
+}
+async function replayRound() {
+  const P = await sessionPage(`${BASE}/index.html#hello&dev=on&bench=on&benchplan=none`, 'replay', { turn: true, mic: true });
+  await P.p.waitForFunction(() => HOST.curKey === 'hello' && HOST.cur && HOST.notes && HOST.notes.replay && HOST.notes.start, null, { timeout: 60000 });
+  await P.p.evaluate(() => { HOST.cur.peek('APP.enterExplore()'); });
+  await sleep(800);
+  // the head turned 30 degrees left and 12 down, as a person looking at something
+  await P.p.evaluate(() => { const y = 30 * Math.PI / 180, x = -12 * Math.PI / 180, cy = Math.cos(y), sy = Math.sin(y), cx = Math.cos(x), sx = Math.sin(x);
+    window.__turn = new Float32Array([cy, 0, -sy, 0, sy * sx, cx, cy * sx, 0, sy * cx, -sx, cy * cx, 0, 0, 0, 0, 1]); });
+  await sleep(800);
+  const pinged = await P.p.evaluate(() => HOST.notes.replay.ping());
+  const sent0 = await P.p.evaluate(() => HOST.notes.state().sent);
+  await P.p.evaluate(() => HOST.notes.start('test'));
+  await sleep(1200);
+  await P.p.evaluate(() => HOST.notes.stop(true));
+  await P.p.waitForFunction(b => HOST.notes.state().sent > b || (!HOST.notes.state().busy && HOST.notes.state().last.err), sent0, { timeout: 30000, polling: 200 });
+  const nid = await P.p.evaluate(() => HOST.notes.state().last.id || '');
+  const note = nid ? await fetch(BASE + '/api/notes/' + nid, { headers: { Authorization: 'Bearer ' + PASS } }).then(x => x.json()).catch(() => null) : null;
+  const sn = note && note.snap, turn = sn ? 2 * Math.acos(Math.min(1, Math.abs(sn.head[6]))) * 180 / Math.PI : 0;
+  ok(pinged === true && !!sn && sn.story === 'hello' && sn.mode === 'explore' && turn > 20, 'a note recorded in the session with no job running carries the snapshot, the head turned in the story\'s frame (' + JSON.stringify({ id: nid, snap: !!sn, turn: Math.round(turn) }) + ')');
+  // the head back, the story elsewhere: the replay must bring both back
+  await P.p.evaluate(() => { window.__turn = null; HOST.cur.peek('APP.enterStory(0)'); });
+  await sleep(500);
+  let r = bench(['replay', nid || '00000000-000000-none', '--hs', P.hs], { timeout: 400 });
+  const rec = recOf(jobId(r)), o = stepOf(rec, 'replay') && stepOf(rec, 'replay').out;
+  ok(r.code === 0 && o && o.same === true && o.story === 'hello' && o.fpSame === true && o.mode === 'explore', 'replay: the same story, fingerprint, mode and state (' + JSON.stringify(o ? { same: o.same, diff: o.diff, mode: o.mode, fpSame: o.fpSame } : 'exit ' + r.code + ': ' + (r.err || r.out).trim().slice(-300)) + ')');
+  ok(o && o.err && o.err.mm < 1 && o.err.deg < 0.5, 'replay: the head within 1 mm and 0.5 degrees of where it stood, turned (' + JSON.stringify(o && o.err) + ')');
+  ok(o && o.pic && o.pic.n >= 1 && o.seg && o.seg.n > 0, 'replay: measured and a picture (' + JSON.stringify(o && { pic: o.pic && o.pic.n, n: o.seg && o.seg.n }) + ')');
+  ok(/same state/.test(r.out) && /mm/.test(r.out), 'the tool prints the state and the gap');
+  // a note without a snapshot
+  const body = { v: 1, at: Date.now(), dur: 1, kind: 'headset', audio: null, shots: [], pins: [], context: {} };
+  const pn = await fetch(BASE + '/api/notes', { method: 'POST', headers: { Authorization: 'Bearer ' + PASS, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(x => x.json()).catch(() => ({}));
+  r = bench(['replay', pn.id || '00000000-000000-none', '--hs', P.hs, '--no-measure'], { timeout: 200 });
+  const st2 = stepOf(recOf(jobId(r)), 'replay');
+  ok(r.code !== 0 && st2 && /the note has no usable snapshot/.test(st2.err || ''), 'a note without a snapshot: refused (' + ((st2 && st2.err) || r.err.trim().slice(-200)) + ')');
+  await P.ctx.close();
+}
+// ---- the wake lock (SPEC 26.5): navigator.wakeLock stubbed; held, then refused; the dev card's Test list button (28.4)
+async function wakeRound() {
+  const P = await page(`${BASE}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'wake', viewport: { width: 640, height: 400 }, xr: false, wake: true });
+  await waitPhase(P.p, 'enter');
+  const hs = (await state(P.p)).hs;
+  const held = await untilOk(() => P.p.evaluate(() => window.__wake.n > 0 && window.__wake.lock && !window.__wake.lock.released), 10000);
+  let r = bench(['send', 'report', '--hs', hs, '--need', 'any', '--json']);
+  let j = r.code === 0 ? jobOf(r) : {};
+  ok(!!held && j.result && j.result.report && j.result.report.wake === 'held', 'bench mode on a page out of a session: the screen wake lock held, the report says so (' + JSON.stringify(j.result && j.result.report && j.result.report.wake) + ')');
+  await P.p.evaluate(() => { window.__wake.mode = 'no'; HOST.bench.set(false); });
+  const rel = await P.p.evaluate(() => window.__wake.lock.released);
+  await P.p.evaluate(() => HOST.bench.set(true));
+  await untilOk(() => P.p.evaluate(() => window.__wake.n >= 2), 10000);
+  r = bench(['send', 'report', '--hs', hs, '--need', 'any', '--json']);
+  j = r.code === 0 ? jobOf(r) : {};
+  ok(rel === true && j.result && j.result.report && j.result.report.wake === 'refused: stubbed refusal', 'bench mode off lets it go; a refusal is reported (' + JSON.stringify({ released: rel, wake: j.result && j.result.report && j.result.report.wake }) + ')');
+  // the dev card's Test list button opens the notebook's test list (N's #checksCard)
+  await P.p.waitForFunction(() => HOST.notes && HOST.notes.checks, null, { timeout: 30000 });
+  const btn = await P.p.evaluate(() => { const b = document.getElementById('devChecks'); if (!b) return null; b.click(); return b.textContent; });
+  const card = await untilOk(() => P.p.evaluate(() => !!document.getElementById('checksCard')), 10000);
+  ok(btn === 'Test list' && !!card, 'the developer card\'s Test list button opens the test list (' + JSON.stringify({ btn, card: !!card }) + ')');
+  await P.ctx.close();
+}
+async function shorterLoop(which) {
+  const R5 = { overlay: overlayRound, ab: abRound, budget: budgetRound, replay: replayRound, wake: wakeRound };
+  for (const k of which ? [which] : Object.keys(R5)) { console.log('-- ' + k + ' (' + el() + ')'); await R5[k](); }
+}
+
 try {
+  if (['overlay', 'ab', 'budget', 'replay', 'wake'].includes(ONLY)) { await shorterLoop(ONLY); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'whole') { await wholeChecks(); await wholeLive(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   await wholeChecks();
   if (ONLY === 'studio') { await studioSection(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
@@ -875,6 +1106,7 @@ try {
   {
     const fake = { v: 1, label: 'split test', need: 'xr', steps: [{ cmd: 'open', story: 'airports' }, ...Array(12).fill({ cmd: 'pic' }), { cmd: 'open', story: 'cdk5' }, ...Array(12).fill({ cmd: 'pic' })] };
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' });
+    await modRoute(ctx);
     await ctx.addInitScript(([origin, pass]) => { try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off'); localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999'); localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass })); if (!localStorage.getItem('benchSig')) localStorage.setItem('benchSig', JSON.stringify({ shell: 'old', pk: 'x' })); } catch (e) { /* blocked */ } }, [BASE, PASS]);
     await ctx.route('**/bench/plans/splittest.json*', route => route.fulfill({ json: fake }));
     // (the site serves a shell this page does not run: version.json answered with another id)
@@ -905,6 +1137,7 @@ try {
     const DEV = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench', 'plans', 'dev.json'), 'utf8'));
     const devGroup = k => { const i = DEV.steps.findIndex(s => s.cmd === 'open' && s.story === k), j = DEV.steps.findIndex((s, n) => n > i && s.cmd === 'open'); return DEV.steps.slice(i, j < 0 ? undefined : j); };
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' });
+    await modRoute(ctx);
     // (what this page ran before: the same shell, crowds at another fingerprint)
     await ctx.addInitScript(([origin, pass, sig]) => { try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off'); localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999'); localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass })); if (!localStorage.getItem('benchSig')) localStorage.setItem('benchSig', sig); } catch (e) { /* blocked */ } },
       [BASE, PASS, JSON.stringify({ shell: SHELL, pk: 'x', fps: Object.assign({}, FPS, { crowds: '0000000000000000' }) })]);
@@ -966,6 +1199,7 @@ try {
   }
 
   await studioSection();
+  await shorterLoop();
 
   // a page with bench mode waiting for the headset view, as a person sees it
   const PG = await page(`${BASE}/index.html#airports&dev=on&bench=on&benchplan=none`, { tag: 'small', viewport: { width: 640, height: 400 } });

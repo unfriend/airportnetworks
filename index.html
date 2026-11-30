@@ -762,7 +762,7 @@ body.focus:not(.picking) #devCard #devBody { max-height: calc(100dvh - var(--fc-
   <div class="head"><h2 id="devTitle">What is new</h2><span class="date" id="devDate"></span></div>
   <div class="nav" id="devNav"><button class="btn" id="devOlder" type="button">Older</button><button class="btn" id="devNewer" type="button">Newer</button><span class="pos" id="devPos"></span></div>
   <div id="devBody"></div>
-  <div class="row"><button class="btn primary" id="devLater" type="button">Later</button><button class="btn quiet" id="devGot" type="button">Got it</button></div>
+  <div class="row"><button class="btn primary" id="devLater" type="button">Later</button><button class="btn quiet" id="devGot" type="button">Got it</button><button class="btn quiet" id="devChecks" type="button">Test list</button></div>
   <p class="note" id="devNote"></p>
 </div>
 <div id="picker" hidden role="dialog" aria-labelledby="pickTitle">
@@ -2263,7 +2263,7 @@ Object.assign(HOST.xr, (function () {
   // (sm: the travel the offset space was made for, which toReal takes back; room: the shared room's code last seen)
   const W = { on: false, sess: null, base: null, space: null, sm: null, dirty: false, was: false, t: 0, M: { x: 0, z: 0, yaw: 0 }, room: '', grips: new Set(), flick: new WeakMap(),
     bv: null, bvWant: null,   // (bv: the bench's fixed view, { p, q } of its space's origin in three.js's own; bvWant: a placement asked for)
-    bvShift: null,   // (v238: the head moved in the fixed view, { x, y, z } metres in its space: the near and inside views, bench.js)
+    bvShift: null,   // (v238: the head moved in the fixed view, { x, y, z } metres in its space: the near and inside views, bench.js; q, its turn: the replay)
     mv: { on: false, fixed: false, has: false, r: [0, 0, 0, 0, 0, 0, 1], m: 0, deg: 0, n: 0 } };   // (mv: the bench's watch on the head during a measured stretch, v234)
   W.turn = 'smooth';
   try { W.on = localStorage.getItem('xrWalk') === 'on'; const t = localStorage.getItem('xrTurn'); if (TURNS.includes(t)) W.turn = t; } catch (e) { /* storage blocked */ }
@@ -2458,10 +2458,13 @@ Object.assign(HOST.xr, (function () {
   }
   // the fixed view's space from the real head h (position) and its turn q: its origin 1.6 m under the head along the head's
   // own down, less the head's move (bvShift, v238: the head then reads at (0, 1.6, 0) plus that move, still level): origin =
-  // h + q (0, -1.6, 0) - q shift
+  // h + q (0, -1.6, 0) - q shift. With the shift's turn t (bench.js's replay, SPEC 24.4) the space turns by its inverse
+  // (O = q t^-1), so the head reads turned by t there: h (the head's place) and hq (its own turn) kept for the next shift
   function bvOf(h, q) {
-    const Q = new THREE.Quaternion(q.x, q.y, q.z, q.w), S = W.bvShift, d = new THREE.Vector3(S ? -S.x : 0, -1.6 - (S ? S.y : 0), S ? -S.z : 0).applyQuaternion(Q);
-    return { h, p: { x: h.x + d.x, y: h.y + d.y, z: h.z + d.z }, q };
+    const S = W.bvShift, Q = new THREE.Quaternion(q.x, q.y, q.z, q.w);
+    if (S && S.q) Q.multiply(new THREE.Quaternion(S.q[0], S.q[1], S.q[2], S.q[3]).invert());
+    const d = new THREE.Vector3(S ? -S.x : 0, -1.6 - (S ? S.y : 0), S ? -S.z : 0).applyQuaternion(Q);
+    return { h, hq: q, p: { x: h.x + d.x, y: h.y + d.y, z: h.z + d.z }, q: { x: Q.x, y: Q.y, z: Q.z, w: Q.w } };
   }
   function frame(s, t, f) {
     if (!f || typeof f !== 'object') return;
@@ -2545,20 +2548,24 @@ Object.assign(HOST.xr, (function () {
     benchViewOn: () => !!W.bv,
     // the head moved inside the fixed view (v238, the bench's near and inside views): v { x, y, z } metres in the fixed view's
     // space, so the head reads at (0, 1.6, 0) plus v, still level and facing -z; null, back at (0, 1.6, 0). Kept by every
-    // placement of the job (the head's real pose re-read), let go with the view. true when the fixed view holds
+    // placement of the job (the head's real pose re-read), let go with the view. true when the fixed view holds.
+    // v.q (SPEC 24.4, the bench's replay): the head's turn in that space as [x, y, z, w] (or { x, y, z, w }), made in the
+    // same one placement: the head then reads at that place, turned so; nothing per frame
     benchShift(v) {
-      W.bvShift = v && [v.x, v.y, v.z].every(Number.isFinite) ? { x: +v.x, y: +v.y, z: +v.z } : null;
+      const q = v && v.q ? (Array.isArray(v.q) ? v.q : [v.q.x, v.q.y, v.q.z, v.q.w]).map(Number) : null;
+      const qn = q && q.length === 4 && q.every(Number.isFinite) ? Math.hypot(...q) : 0;
+      W.bvShift = v && [v.x, v.y, v.z].every(Number.isFinite) ? Object.assign({ x: +v.x, y: +v.y, z: +v.z }, qn > 1e-6 ? { q: q.map(c => c / qn) } : {}) : null;
       if (!W.bv) return false;
-      W.bv = bvOf(W.bv.h, W.bv.q); W.dirty = true; make();
+      W.bv = bvOf(W.bv.h, W.bv.hq || W.bv.q); W.dirty = true; make();
       return !!W.space;
     },
-    benchShiftOf: () => (W.bvShift ? Object.assign({}, W.bvShift) : null),
+    benchShiftOf: () => (W.bvShift ? Object.assign({}, W.bvShift, W.bvShift.q ? { q: W.bvShift.q.slice() } : {}) : null),
     // the bench's watch on the head during a measured stretch (v234): on, from now (in the fixed view from the placed head,
     // as is from the first pose); off, { m, deg, n } how far it went at most (metres, degrees) in n poses read, or null
     benchMove(on) {
       const M = W.mv, was = M.on && M.n ? { m: Math.round(M.m * 1000) / 1000, deg: Math.round(M.deg * 10) / 10, n: M.n } : null;
       M.on = !!on && !!HOST.session; M.fixed = !!W.bv; M.has = false; M.m = 0; M.deg = 0; M.n = 0;
-      if (M.fixed) { const R = M.r, S = W.bvShift || { x: 0, y: 0, z: 0 }; R[0] = S.x; R[1] = 1.6 + S.y; R[2] = S.z; R[3] = 0; R[4] = 0; R[5] = 0; R[6] = 1; }
+      if (M.fixed) { const R = M.r, S = W.bvShift || { x: 0, y: 0, z: 0 }, q = S.q || [0, 0, 0, 1]; R[0] = S.x; R[1] = 1.6 + S.y; R[2] = S.z; R[3] = q[0]; R[4] = q[1]; R[5] = q[2]; R[6] = q[3]; }
       return on ? null : was;
     },
     benchMoveOn: () => W.mv.on,
@@ -4730,6 +4737,8 @@ HOST.dev = (function () {
   function set(on) { D.on = !!on; put('devMode', D.on ? 'on' : 'off'); sync(); HOST.listRev++; if (HOST.cards) HOST.cards(); if (D.on && HOST.mods) HOST.mods.load('notes'); }   // (the hidden story packages' cards; v230: the Experiments set's performance run cards, every card arch built again, HOST.listRev)
   el('devGot').addEventListener('click', () => { gotIt(); D.later = true; card(false); });
   el('devLater').addEventListener('click', () => { D.later = true; card(false); });
+  // (the release's test lines, marked on this device: the notebook's dialog #checksCard, notes.js; tools/bench/SPEC.md 28.4)
+  el('devChecks').addEventListener('click', () => { card(false); HOST.notes && HOST.notes.checks && HOST.notes.checks.open(); });
   el('devOlder').addEventListener('click', () => step(1));
   el('devNewer').addEventListener('click', () => step(-1));
   el('btnDev').addEventListener('click', () => set(!D.on));
