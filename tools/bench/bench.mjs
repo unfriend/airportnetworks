@@ -125,7 +125,7 @@ function figures(s) {
 function showMd(r) {
   const L = [`# Bench job ${r.id}: ${r.label}`, ''];
   const R = (r.result && r.result.report) || {};
-  L.push(`- State: **${r.state}**${r.why ? ' (' + r.why + ')' : ''}; ${r.steps.length} steps; asked ${new Date(r.at).toISOString().slice(0, 19).replace('T', ' ')} UTC` + (r.taken ? `, taken ${secs(r.at, r.taken)} s later by ${r.hs}` : '') + (r.ended ? `, ended after ${secs(r.taken || r.at, r.ended)} s` : '') + (r.asked ? `; why: ${r.asked}` : ''));
+  L.push(`- State: **${r.state}**${r.why ? ' (' + r.why + ')' : ''}; ${r.steps.length} steps; asked ${new Date(+r.at || 0).toISOString().slice(0, 19).replace('T', ' ')} UTC` + (r.taken ? `, taken ${secs(r.at, r.taken)} s later by ${r.hs}` : '') + (r.ended ? `, ended after ${secs(r.taken || r.at, r.ended)} s` : '') + (r.asked ? `; why: ${r.asked}` : ''));
   if (r.result && r.result.stale) L.push(`- **${r.result.stale}** (the page could not reload yet: at most once in ten minutes)`);
   if (r.expect) L.push(`- Expected packages: ${Object.entries(r.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ')}`);
   // (v246: the studio file the page ran, by its build stamp, against the one expected)

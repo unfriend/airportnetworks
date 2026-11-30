@@ -1,0 +1,221 @@
+#!/usr/bin/env node
+// Test of the cloud's tool's shorter loop (tools/bench/SPEC.md 30.1, builder R): no browser, about a minute. Starts the relay
+// (--bench --bench-overlay, a password, notes in a scratch folder, serving this checkout) on a free port and runs
+// tools/bench/bench.mjs against it: overlay put from a scratch copy (only the changed file sent), status, clear, refused
+// through a main-site address and when the copy's shell differs, --dry; a job without --hs refused while two bench pages
+// are listed (and an adb job while two helpers listen); ab --read (the verdict's order), budget --read --against --write
+// (a chapter list NOT COMPARABLE for the run's row), budget --stale, replay --read, checks (control characters stripped)
+// and show of a trace, a phone's rows and a recording, on records this test writes. Exits 1 on a failure.
+// The scratch folder is made under the system's temporary folder (TMPDIR) and removed at the end.
+import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { fingerprint } from './cmd/lib.mjs';
+import { lineId } from './cmd/checks.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(HERE, '..', '..'), TOOL = path.join(HERE, 'bench.mjs');
+const PASS = 'toolpass' + crypto.randomBytes(4).toString('hex');
+const T = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-tool-'));
+let passed = 0, failed = 0;
+const ok = (c, what) => { if (c) passed++; else { failed++; console.log('  FAIL', what); } };
+async function step(name, fn) {
+  const before = failed;
+  try { await fn(); } catch (err) { failed++; console.log('  FAIL', name, '-', err.stack || err); }
+  console.log(failed === before ? 'ok  ' : 'FAIL', name);
+}
+
+// the relay (and, for one refusal, a second one without --bench-overlay)
+async function startRelay(args) {
+  const p = spawn(process.execPath, [path.join(REPO, 'relay', 'server.mjs'), '--port', '0', '--host', '127.0.0.1', '--static', REPO, '--token', PASS, ...args],
+    { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, RELAY_ARGS: '', COLLAB_TOKEN: '', COLLAB_SCENES: '' } });
+  p.out = '';
+  p.port = await new Promise((res, rej) => {
+    p.stdout.on('data', d => { p.out += d; const m = /listening on https?:\/\/[^\s]+:(\d+)/.exec(p.out); if (m) res(+m[1]); });
+    p.on('exit', c => rej(new Error('relay exited with ' + c)));
+    setTimeout(() => rej(new Error('relay did not start')), 5000);
+  });
+  return p;
+}
+const relay = await startRelay(['--bench', '--bench-overlay', '--notes', path.join(T, 'notes')]), port = relay.port;
+const BASE = 'http://127.0.0.1:' + port, H = { Authorization: 'Bearer ' + PASS };
+const api = async (p, body) => { const r = await fetch(BASE + p, { method: body === undefined ? 'GET' : 'POST', headers: { ...H, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) }); let j = null; try { j = await r.json(); } catch (e) { /* none */ } return { status: r.status, j }; };
+// the tool, as the cloud runs it (its own process; the relay's password in the environment)
+const tool = (args, env = {}) => {
+  const r = spawnSync(process.execPath, [TOOL, ...args], { encoding: 'utf8', timeout: 60000, env: { ...process.env, NOTES_RELAY: BASE, NOTES_TOKEN: PASS, ...env } });
+  return { code: r.status, out: r.stdout || '', err: r.stderr || '', all: (r.stdout || '') + (r.stderr || '') };
+};
+const write = (name, obj) => { const f = path.join(T, name); fs.writeFileSync(f, JSON.stringify(obj)); return f; };
+
+try {
+  // ---- the overlay from a scratch copy: packages/hello, stories/list.js, tools/packages/SPEC.md, version.json; hello's main.js changed and scanned
+  const C = path.join(T, 'copy');
+  fs.cpSync(path.join(REPO, 'packages', 'hello'), path.join(C, 'packages', 'hello'), { recursive: true });
+  for (const f of ['stories/list.js', 'tools/packages/SPEC.md', 'version.json']) { fs.mkdirSync(path.dirname(path.join(C, f)), { recursive: true }); fs.copyFileSync(path.join(REPO, f), path.join(C, f)); }
+  fs.appendFileSync(path.join(C, 'packages', 'hello', 'main.js'), '\n// changed for the overlay test ' + crypto.randomBytes(4).toString('hex') + '\n');
+  const sc = spawnSync(process.execPath, [path.join(REPO, 'tools', 'packages', 'scan.mjs'), '--root', C], { encoding: 'utf8' });
+  const local = JSON.parse(fs.readFileSync(path.join(C, 'packages', 'index.json'), 'utf8')).packages.find(p => p.key === 'hello');
+  const deployed = JSON.parse(fs.readFileSync(path.join(REPO, 'packages', 'index.json'), 'utf8')).packages.find(p => p.key === 'hello');
+  await step('overlay put --dry: says what it would send, sends nothing', async () => {
+    ok(sc.status === 0 && local && local.fp !== deployed.fp, 'the copy scanned: hello\'s fingerprint changed (' + sc.stdout.trim() + ')');
+    const r = tool(['overlay', 'put', 'hello', '--root', C, '--dry']);
+    ok(r.code === 0 && /would send main\.js \|/.test(r.out) && /--dry: nothing sent/.test(r.out), 'put --dry: main.js only (' + r.all.slice(0, 300) + ')');
+    const s = tool(['overlay', 'status']);
+    ok(s.code === 0 && /No overlay holds \(uploads waiting: 0\)/.test(s.out), 'status: none, nothing uploaded (' + s.all.slice(0, 200) + ')');
+  });
+  await step('overlay put: only the changed file sent; status; put again; clear', async () => {
+    const r = tool(['overlay', 'put', 'hello', '--root', C, '--ttl', '30m']);
+    ok(r.code === 0 && /\| hello \| sent main\.js \|/.test(r.out) && r.out.includes(local.fp.slice(0, 8)) && r.out.includes(deployed.fp.slice(0, 8)), 'put: sent main.js, both fingerprints (' + r.all.slice(0, 400) + ')');
+    const o = (await api('/api/overlay')).j;
+    ok(o.keys.hello && o.keys.hello.sent.join() === 'main.js' && o.keys.hello.fp === local.fp && o.keys.hello.until - Date.now() < 1801e3 && o.keys.hello.until - Date.now() > 1700e3, 'the relay: hello on with the copy\'s fingerprint, only main.js sent, 30 minutes');
+    const s = tool(['overlay', 'status']);
+    ok(s.code === 0 && /\| hello \| [0-9a-f]{8} \| [0-9a-f]{8} \|/.test(s.out) && /no headset yet/.test(s.out), 'status: hello, the overlay\'s and the deploy\'s fingerprints, no headset running it (' + s.out.slice(0, 300) + ')');
+    const again = tool(['overlay', 'put', 'hello', '--root', C]);
+    ok(again.code === 0 && /already overlaid/.test(again.out), 'put again: already overlaid');
+    const send = tool(['send', 'report', '--no-wait'], {});
+    ok(/Overlay: hello \(until \d\d:\d\d\)/.test(send.err) || /No headset is listening/.test(send.err), 'send names the overlay before posting (' + send.err.slice(0, 200) + ')');
+    const c = tool(['overlay', 'clear']);
+    ok(c.code === 0 && /Cleared: hello/.test(c.out) && (await api('/api/ping')).j.overlay === null, 'clear: none holds');
+    const same = tool(['overlay', 'put', 'hello', '--root', REPO, '--dry']);
+    ok(same.code === 0 && /already served/.test(same.out), 'this checkout\'s own hello: already served (the deploy\'s)');
+  });
+  await step('overlay refused through a main-site address, when the shell differs, and on a relay without it', async () => {
+    for (const m of ['https://main.lab.lbi-netmed.com', 'https://stories.lbi-netmed.com']) {
+      const r = tool(['overlay', 'put', 'hello', '--root', C], { NOTES_RELAY: m });
+      ok(r.code === 1 && /Never through/.test(r.err), 'refused through ' + m);
+    }
+    const v = JSON.parse(fs.readFileSync(path.join(C, 'version.json'), 'utf8'));
+    v.shell.n += 1; v.shell.id = '0123456789abcdef';
+    fs.writeFileSync(path.join(C, 'version.json'), JSON.stringify(v, null, 2) + '\n');
+    const r = tool(['overlay', 'put', 'hello', '--root', C]);
+    ok(r.code === 1 && /serves shell \d+ .*this checkout \d+ .*push to dev first/.test(r.err) && (await api('/api/overlay')).j.on === false, 'the copy\'s shell differs: refused, nothing on (' + r.err.slice(0, 200) + ')');
+    fs.copyFileSync(path.join(REPO, 'version.json'), path.join(C, 'version.json'));
+    const stale = path.join(T, 'copy-stale');
+    fs.cpSync(C, stale, { recursive: true });
+    fs.appendFileSync(path.join(stale, 'packages', 'hello', 'main.js'), '// not scanned\n');
+    const s = tool(['overlay', 'put', 'hello', '--root', stale]);
+    ok(s.code === 1 && /not current here/.test(s.err), 'an index not current: refused (--build to build and scan)');
+    const R2 = await startRelay(['--bench', '--notes', path.join(T, 'notes2')]);
+    const n = tool(['overlay', 'status'], { NOTES_RELAY: 'http://127.0.0.1:' + R2.port });
+    ok(n.code === 2 && /This relay has no overlay: start it with --bench-overlay \(the test place only\)/.test(n.err), 'a relay without --bench-overlay: exit 2 saying so (' + n.code + ' ' + n.err.trim() + ')');
+    R2.kill();
+    await new Promise(r => R2.once('exit', r));
+  });
+  await step('a job without --hs refused while two bench pages are listed; an adb job while two helpers listen', async () => {
+    await api('/api/bench/hello', { hs: 'pagea001', report: { model: 'Quest 3', phase: 'idle' } });
+    await api('/api/bench/hello', { hs: 'pageb002', report: { model: 'Pixel 8', phase: 'idle' } });
+    const r = tool(['send', 'report', '--no-wait']);
+    ok(r.code === 1 && /2 bench pages are listed/.test(r.err) && /pagea001/.test(r.err) && /pageb002/.test(r.err) && /Pixel 8/.test(r.err) && /--hs/.test(r.err), 'send without --hs: refused, naming both pages and models (' + r.err.trim() + ')');
+    const g = tool(['send', 'report', '--hs', 'pagea001', '--no-wait']);
+    ok(g.code === 0 && /^\d{8}-\d{6}-[a-z0-9]{4}$/.test(g.out.trim()), 'with --hs: posted');
+    await api('/api/bench/jobs/' + g.out.trim() + '/delete', {});
+    await fetch(BASE + '/api/bench/next?role=adb&hs=pagea001&kind=quest&wait=0', { headers: H });
+    await fetch(BASE + '/api/bench/next?role=adb&hs=pageb002&kind=phone&wait=0', { headers: H });
+    const a = tool(['send', 'devshot', '--to', 'adb', '--no-wait']);
+    ok(a.code === 1 && /--hs <id> or --phone/.test(a.err), 'an adb job without --hs or --phone: refused (' + a.err.trim() + ')');
+    const p = tool(['send', 'devshot', '--to', 'adb', '--phone', '--no-wait']);
+    ok(p.code === 0, 'with --phone: posted (' + p.err.trim() + ')');
+    const rec = (await api('/api/bench/jobs/' + p.out.trim())).j;
+    ok(rec.kind === 'phone', 'its kind: phone');
+    await api('/api/bench/jobs/' + p.out.trim() + '/delete', {});
+    const st = tool(['status']);
+    ok(/\(quest\)/.test(st.out) && /\(phone\)/.test(st.out), 'status names each helper\'s kind');
+    ok(tool(['send', 'report', '--phone', '--no-wait']).code === 1, '--phone on a page job: a usage error');
+  });
+  // ---- records the test writes, read back as the tool reads a job's record
+  await step('ab --read: the table and the verdict in its order (missed, GPU, script)', async () => {
+    const t0 = 1796100000000, order = 'ABBAABBA', segs = [], rows = [];
+    for (let k = 0; k < 8; k++) {
+      const arm = order[k].toLowerCase(), w0 = t0 + k * 12000, w1 = w0 + 10000;
+      segs.push({ arm, k, w0, w1, n: 1200, mean: arm === 'a' ? 8.4 : 9.6, p50: 8.3, p95: arm === 'a' ? 9 : 12, max: arm === 'a' ? 15 : 30, miss: arm === 'a' ? 2 + k % 2 : 40 + k % 3, js: arm === 'a' ? 1.2 + k * 0.01 : 2.5 + k * 0.01, calls: arm === 'a' ? 60 : 160, tri: arm === 'a' ? 400000 : 900000, view: { applied: true, mode: 'fixed' } });
+      for (let t = w0 - 500; t <= w1 + 500; t += 1000) rows.push([t, 120, 0, 4, 4, 0.4, arm === 'a' ? 0.5 + (k % 2) * 0.01 : 0.7 + (k % 2) * 0.01, 35]);
+    }
+    const rec = { id: '20261130-100000-abab', label: 'ab hello.many', state: 'done', steps: [{ cmd: 'open' }, { cmd: 'ab' }],
+      result: { ok: true, steps: [{ i: 0, cmd: 'open', ok: true, out: { key: 'hello' } }, { i: 1, cmd: 'ab', ok: true, out: { name: 'hello.many', a: 0, b: 200, order, sec: 10, settle: 2, segs, arms: { a: { mean: 8.4, missPerSec: 0.25 }, b: { mean: 9.6, missPerSec: 4.1 } } } }] },
+      adb: { vrapi: { cols: ['t', 'fps', 'stale', 'cpuLvl', 'gpuLvl', 'cpuPct', 'gpuPct', 'tempC'], rows } } };
+    const r = tool(['ab', '--read', write('ab.json', rec)]);
+    const iM = r.out.indexOf('- Missed frames'), iG = r.out.indexOf('- GPU busy'), iS = r.out.indexOf('- Script');
+    ok(r.code === 0 && iM > 0 && iM < iG && iG < iS, 'the verdict: missed, then GPU, then script (' + [iM, iG, iS] + ')');
+    ok(/B misses [\d.]+ more frames a second, more than either arm's spread/.test(r.out) && /B's GPU is 20 % more busy/.test(r.out) && /B takes [\d.]+ ms more script a frame/.test(r.out), 'B worse in each, beyond the spread (' + r.out.slice(iM, iM + 400) + ')');
+    ok(/- Mean frame time: B is 1\.2 ms a frame slower/.test(r.out), 'mean ms in the verdict as either arm misses');
+    ok(/\| A \(0\) \|/.test(r.out) && /\| B \(200\) \|/.test(r.out) && /\| B - A \|/.test(r.out) && (r.out.match(/\| (A|B) \| 1200 \|/g) || []).length === 8, 'a row for A, B, B - A, then a row a stretch');
+    const same = JSON.parse(JSON.stringify(rec));
+    for (const g of same.result.steps[1].out.segs) { g.miss = 0; g.js = 1.2 + (g.k % 2) * 0.1; g.mean = 8.33; }
+    same.adb = null;
+    const s = tool(['ab', '--read', write('ab2.json', same)]);
+    ok(/- Missed frames: within the spread/.test(s.out) && /- GPU busy: not measured \(no VrApi rows/.test(s.out) && /- Script: within the spread/.test(s.out) && !/Mean frame time/.test(s.out), 'no difference: within the spread; no GPU rows said; mean ms left out with no misses');
+    const sh = tool(['show', write('ab3.json', rec)]);
+    ok(sh.code === 0 && /## A\/B: hello\.many/.test(sh.out), 'show of the job includes the A/B section');
+  });
+  await step('budget --read --against --write; a chapter list NOT COMPARABLE for the run\'s row; budget --stale', async () => {
+    const dev = { device: 'quest-3', views: 2, eyeW: 2064, eyeH: 2208, scale: 1, view: 'fixed', sec: 3, settle: 2 };
+    const ch = (c, calls, tri) => ({ ch: c, n: 216, calls, callsMax: calls + 3, tri, triMax: tri + 2, pts: 0, lines: 51.5 });
+    const rec = (id, out) => ({ id, state: 'done', with: { occl: 'off', auto: false, hz: 120, fps: false, fov: 'story' }, steps: [{ cmd: 'open' }, { cmd: 'budget' }], result: { ok: true, report: { release: 'networks-v250' }, steps: [{ i: 1, cmd: 'budget', ok: true, out }] } });
+    const full = rec('20261201-101500-ab3x', { story: 'hello', fp: deployed.fp, ...dev, chapters: [ch(0, 61, 412.3), ch(1, 70, 500)], explore: ch(null, 54, 300), run: { upKB: 20480, progs: 14, tex: 31, geo: 120 } });
+    const base = path.join(T, 'budgets', 'quest-3.json');
+    const w = tool(['budget', '--read', write('b1.json', full), '--write', base]);
+    const B = JSON.parse(fs.readFileSync(base, 'utf8'));
+    ok(w.code === 0 && B.v === 1 && B.device === 'quest-3' && B.release === 'networks-v250' && B.jobs[0] === full.id && B.eyeW === 2064 && B.views === 2 && B.with.hz === 120 && B.stories.hello.chapters.length === 2 && B.stories.hello.run.upKB === 20480 && !('tex' in B.stories.hello.run), '--write: the baseline as SPEC 25.3 shows it');
+    const same = tool(['budget', '--read', write('b2.json', full), '--against', base]);
+    ok(same.code === 0 && !/OVER \(/.test(same.out) && /\| hello \| chapter 1 \| 61 \| 61 \| 0 \|/.test(same.out), 'the same counts: nothing OVER, exit 0');
+    const more = rec('20261202-101500-ab3y', { story: 'hello', fp: deployed.fp, ...dev, chapters: [ch(0, 70, 412.3), ch(1, 72, 600)], explore: ch(null, 54, 300), run: { upKB: 30000, progs: 17, tex: 31, geo: 120 } });
+    const o = tool(['budget', '--read', write('b3.json', more), '--against', base]);
+    ok(o.code === 1 && /\| hello \| chapter 1 \|[^\n]*OVER \(calls\)/.test(o.out) && /\| hello \| chapter 2 \|[^\n]*OVER \(triangles\)/.test(o.out) && /\| hello \| run \|[^\n]*OVER \(uploads, programs\)/.test(o.out), 'calls +9 (15 %), triangles +20 %, uploads and programs up: OVER, exit 1 (' + o.out.slice(0, 900) + ')');
+    const few = rec('20261202-111500-ab3z', { story: 'hello', fp: deployed.fp, ...dev, chapters: [ch(1, 70, 500)], explore: null });
+    const c = tool(['budget', '--read', write('b4.json', few), '--against', base]);
+    ok(c.code === 0 && /\| hello \| run \|[^\n]*NOT COMPARABLE \(a chapter list: no run\)/.test(c.out) && /\| hello \| chapter 2 \|[^\n]*\| ok \|/.test(c.out), 'a run with a chapter list: its chapters compared, the run\'s row NOT COMPARABLE');
+    const eye = rec('20261202-121500-ab4a', { story: 'hello', fp: deployed.fp, ...dev, eyeW: 1832, chapters: [ch(0, 99, 900)], run: { upKB: 1, progs: 1 } });
+    const e = tool(['budget', '--read', write('b5.json', eye), '--against', base]);
+    ok(e.code === 0 && /NOT COMPARABLE: eyeW 1832 here, 2064 in the baseline/.test(e.out) && !/OVER \(/.test(e.out), 'another eye size: NOT COMPARABLE, never OVER');
+    const st = tool(['budget', '--stale', '--against', base]);
+    ok(st.code === 0 && !/\| hello \|/.test(st.out) && /\| airports \|[^\n]*not in the baseline/.test(st.out), '--stale: hello as measured, the others not in the baseline');
+    B.stories.hello.fp = '0000000000000000'; fs.writeFileSync(base, JSON.stringify(B));
+    const st2 = tool(['budget', '--stale', '--against', base]);
+    ok(/\| hello \| [0-9a-f]{8} \| 00000000 \| changed since its counts were measured on the headset \|/.test(st2.out), '--stale: hello changed since');
+  });
+  await step('replay --read: same state (exit 0), or the keys that differ (exit 1)', async () => {
+    const rec = same => ({ id: '20261201-120000-rp01', state: 'done', pics: [{ n: 1, bytes: 9000 }], steps: [{ cmd: 'replay' }], result: { ok: true, steps: [{ i: 0, cmd: 'replay', ok: true, out: { note: '20261201-115900-nt01', story: 'cdk5', fp: '1a2b3c4d5e6f7a8b', fpSame: same, mode: 'explore', chapter: 3, t: 212.4, err: { mm: 0.42, deg: 0.13 }, same, diff: same ? [] : ['sel', 'tab'], seg: { n: 300, mean: 8.3, p95: 9.1, max: 14, miss: 0, calls: 61, tri: 412000, js: 1.2 }, pic: { n: 1 } } }] } });
+    const a = tool(['replay', '--read', write('r1.json', rec(true))]);
+    ok(a.code === 0 && /same as recorded/.test(a.out) && /State: same state/.test(a.out) && /0\.42 mm and 0\.13 degrees/.test(a.out) && /\| 300 \| 8\.3 \|/.test(a.out) && /bench\.mjs pic 20261201-120000-rp01/.test(a.out), 'same: the story, the fingerprint, the gap, the measure row, the picture (' + a.out.slice(0, 300) + ')');
+    const b = tool(['replay', '--read', write('r2.json', rec(false))]);
+    ok(b.code === 1 && /DIFFERS in sel, tab/.test(b.out) && /NOT the one recorded/.test(b.out), 'differing: the keys named, exit 1');
+    ok(tool(['replay', '../x']).code === 1, 'replay of something not a note\'s id: a usage error');
+  });
+  await step('checks: the release\'s lines and the notes for a failed one, control characters stripped', async () => {
+    const W = JSON.parse(fs.readFileSync(path.join(REPO, 'whatsnew.json'), 'utf8')), id = lineId(W.test[0], 0);
+    ok(id === '0-' + fingerprint(W.test[0]).slice(0, 6), 'a line\'s id: its index and six hex digits of its fingerprint');
+    const n = await api('/api/notes', { v: 1, at: Date.now(), dur: 3, kind: 'headset', audio: null, shots: [], pins: [], context: { device: 'Quest\u001b[31m 3', release: W.version }, check: { version: W.version, id } });
+    ok(n.status === 201, 'a note for a failed line posted');
+    await api('/api/notes/' + n.j.id, { transcript: { text: 'the menu\u0007 did not open\u001b[0m', lang: 'en', segments: [] } });
+    const r = tool(['checks']);
+    ok(r.code === 0 && r.out.includes('The test list of ' + W.version) && r.out.includes('(' + id + ')') && r.out.includes('FAILED: note ' + n.j.id) && /Quest\[31m 3/.test(r.out) && /"the menu did not open\[0m"/.test(r.out), 'checks: the line with its id, the note under it (' + r.out.slice(0, 400) + ')');
+    ok(!/[\u0000-\u0008\u000b-\u001f\u007f]/.test(r.out), 'no control character printed');
+    const j = tool(['checks', '--json']);
+    ok(j.code === 0 && JSON.parse(j.out).lines[0].notes[0].id === n.j.id, '--json: the same');
+    ok(tool(['checks', '--version', 'v1']).code === 1, '--version not networks-vN: a usage error');
+  });
+  await step('show of a trace, a phone\'s rows and a recording', async () => {
+    const tr = { id: '20261201-130000-tr01', label: 'trace of x', state: 'done', to: 'adb', steps: [{ cmd: 'trace' }], result: { ok: true, steps: [{ i: 0, cmd: 'trace', ok: true, out: { sec: 10, t0: 1, t1: 2, events: 182345, lost: 0, cats: ['devtools.timeline', 'v8'],
+      threads: [{ proc: 'Renderer', name: 'CrRendererMain', busyMs: 4123.4, pct: 41.2, top: [['FireAnimationFrame', 3900.1, 720], ['MajorGC', 110.3, 2], ['other', 12, 40]] }],
+      frame: { raf: 720, rafMs: 5.41, rafP95: 8.1, gcMs: 150.2, gpuMainMs: 2100.4, gpuPct: 21, vizMs: 300.2 }, notes: 'Quest Browser: no GPU process thread named' } }] } };
+    const a = tool(['show', write('t.json', tr)]);
+    ok(a.code === 0 && /script 41\.2 % of the main thread, rAF 5\.4 ms a frame \(p95 8\.1\), GC 150\.2 ms, GPU process 21 %/.test(a.out) && /\| Renderer \| CrRendererMain \| 4123\.4 \|/.test(a.out) && /FireAnimationFrame 3900\.1 \(720\)/.test(a.out), 'a trace: its line and its table (' + a.out.slice(0, 300) + ')');
+    const ph = { id: '20261201-131000-ph01', label: 'measure', state: 'done', steps: [{ cmd: 'measure' }], result: { ok: true, steps: [] }, adb: { vrapi: null, phone: { from: 1796100000000, to: 1796100060000, n: 12, cols: ['t', 'level', 'tempC', 'thermal'], rows: [], all: { tempC0: 31.5, tempC1: 36.2, thermalMax: 2, level0: 80, level1: 78 } }, notes: 'phone: 12 rows' } };
+    const b = tool(['show', write('p.json', ph)]);
+    ok(b.code === 0 && /The phone's own statistics/.test(b.out) && /\| start \| 31\.5 \|/.test(b.out) && /\| end \| 36\.2 \| at most 2 \| 78 \|/.test(b.out) && !/VrApi/.test(b.out), 'a phone\'s rows: start and end, its thermal status');
+    const rc = { id: '20261201-132000-rc01', label: 'record', state: 'done', to: 'adb', steps: [{ cmd: 'record' }], devshots: [{ n: 1, bytes: 9000, type: 'image/jpeg' }], result: { ok: true, steps: [{ i: 0, cmd: 'record', ok: true, out: { tried: [{ how: 'metacam', ok: false, ms: 300, bytes: 0, err: 'Error: no service\u001b[0m' }, { how: 'screenrecord', ok: true, ms: 9100, bytes: 812000 }], used: 'screenrecord', bytes: 812000, file: '20261201-132000-rc01.mp4', w: 1280, h: 720, sec: 8, still: 1, luma: 34, notes: '' } }] } };
+    const c = tool(['show', write('rc.json', rc)]);
+    ok(c.code === 0 && /tried metacam failed \(Error: no service\[0m\); screenrecord ok 793 KB; used screenrecord, 1280 x 720, 8 s; still: devshot 1 \(luma 34\)/.test(c.out) && /## Screen recording/.test(c.out) && /devshot 20261201-132000-rc01 1/.test(c.out) && !/\u001b/.test(c.out), 'a recording: its tries, the still named, control characters stripped (' + c.out.slice(0, 400) + ')');
+  });
+  await step('the log never says the password or the overlay\'s token', async () => {
+    ok(!relay.out.includes(PASS) && /overlay hello on [0-9a-f]{8} \(1 files/.test(relay.out) && /overlay hello cleared/.test(relay.out), 'the relay\'s log: the overlay\'s lines, no password');
+  });
+} finally {
+  relay.kill();
+  await new Promise(r => relay.once('exit', r));
+  fs.rmSync(T, { recursive: true, force: true });
+}
+console.log(`\n${passed} checks passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);
