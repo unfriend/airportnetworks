@@ -36,6 +36,37 @@ const nearPtLit = (mv, e = 0.5, cap = 2) => `
 const nearLines = (ref = NEAR.line, gain = '1.0') => `
   float kp_ = nearKeep(${ref.toFixed(2)});
   if (aKeep >= kp_) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; } else if (aKeep >= 0.0) vA /= pow(kp_, ${gain});`;
+// Fill from a faint layer (v241): a Quest 3 pays for every fragment a line rasterises, also one at alpha 0 that the
+// fragment shader discards, and a layer dimmed by a param costs what it cost at full. So
+//  - a K.lines segment not yet revealed (its start's aT past uReveal: the whole segment is discarded) is moved off the
+//    screen in the vertex shader (aT0: the smaller aT of its two ends, revealCut), the same look;
+//  - threads a param dims are thinned (thinLines), the kept ones as much brighter, the same light summed, fewer threads:
+//    the substance's threads while many show, a share as large as the dimming, at full light; the interactome's
+//    contacts (ppi_links), a share of its square root, each as bright as its square root (sets/ppi.js).
+// (v241 counts, line pixels over a Quest 3 eye, 2064 x 2208 at 96 degrees, from the story's views: the contacts 0.92
+// layers in the cell, 0.83 sorted, at any ppi_links, now 0.46 at full, 0.28 at 0.45, 0.21 at 0.25; the many substances'
+// threads 0.81 over the substance's 0.34, now 0.40 over 0.09. The cell's threads that held 8.33 ms were 0.47.)
+// (a headset A/B, developer only: window.__exposomeDev = { old: true } draws these layers as before v241; each set's
+// update copies it into uThinOff, which every material below shares: THIN in its uniforms, THIN_GLSL in its head)
+const THIN = { uThinOff: { value: 0 } }, THIN_GLSL = 'uniform float uThinOff;\n';
+const thinOff = () => (typeof window !== 'undefined' && window.__exposomeDev && window.__exposomeDev.old ? 1 : 0);
+const REVEAL_CUT = ' if (aT0 > uReveal + 0.0001 && uThinOff < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; }';
+// (sets or refreshes aT0 for the first nv vertices of a K.lines geometry, from its aT, segment by segment)
+function revealCut(K, geo, nv) {
+  const T = geo.attributes.aT.array;
+  let A = geo.attributes.aT0;
+  if (!A) { A = new K.THREE.BufferAttribute(new Float32Array(T.length), 1); geo.setAttribute('aT0', A); }
+  const a = A.array, m = Math.min(nv === undefined ? T.length : nv, T.length);
+  for (let v = 0; v + 1 < m; v += 2) a[v] = a[v + 1] = Math.min(T[v], T[v + 1]);
+  A.needsUpdate = true;
+}
+// the vertex code that thins a K.lines material by a share (GLSL, 0..1) on top of nearKeep(ref): a thread is kept while
+// its aKeep is under nearKeep * share; the kept ones win back the near thinning by gain (as nearLines) and are divided by
+// lift (GLSL: what of the share they win back as light, and any dimming the code after this multiplies in again); with
+// uThinOff, the share and lift are 1 (only the near thinning, as before)
+const thinLines = (ref, share, gain = '1.0', lift = '1.0') => `
+  float kp_ = nearKeep(${ref.toFixed(2)}), ks_ = uThinOff > 0.5 ? 1.0 : clamp(${share}, 0.0, 1.0), kl_ = uThinOff > 0.5 ? 1.0 : (${lift});
+  if (aKeep >= kp_ * ks_) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; } else if (aKeep >= 0.0) vA /= pow(kp_, ${gain}) * kl_;`;
 // a geometry's aKeep: one number per thread (below 0: always drawn, as it is), every vertex of its segs segments
 // (2 * segs) alike, spread evenly in 0..1 whatever the threads' order (a golden-ratio sequence): any share kept is an even
 // sample

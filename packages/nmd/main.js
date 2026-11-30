@@ -739,13 +739,23 @@ vec4 ribbon(vec3 a, vec3 b, float end, float side, float w, float wMin, float wM
   // across the ribbon: full in the middle, soft at the edges
   const RIBBON_FRAG = `varying vec3 vC; varying float vA, vS;
 void main() { float a = vA * (1.0 - abs(vS * vS * vS)); if (a < 0.0015) discard; gl_FragColor = vec4(vC, a); }`;
-  const LK = { ctx: 0.08, busy: 0.8, sel: 0.85, down: 0.4, mod: 0.36, seed: 0.6, pair: 0.6, hot: 0.6, within: 0.5, betw: 0.42, gene: 0.5,
+  const LK = { thin: 0.05, thinD: 0.1, ctx: 0.08, busy: 0.8, sel: 0.85, down: 0.4, mod: 0.36, seed: 0.6, pair: 0.6, hot: 0.6, within: 0.5, betw: 0.42, gene: 0.5,
     wCtx: 0.0062, wHi: 0.0105, wMin: 1.1, wMaxC: 2.2, wMaxH: 3.6 };
+  // (v248) faint highlighted links are thinned, their light kept: a highlighted entry fainter than the floor uThin.x is
+  // drawn with the chance alpha / floor, at the floor's alpha, by a fixed number per gene pair and layer (soft over 0.08,
+  // so a ramp thins and fills in smoothly); where a block's copies fall on one line (looking down, the squashed grid) the
+  // floor is uThin.y. A big module's 27 protein copies, each a ribbon 2 to 3.6 pixels wide at about 0.04, were 1.75 line
+  // layers a pixel of a Quest eye in the Contexts chapter's first group and 1.72 in the endotype grid (counted headlessly;
+  // the healthy pair view 0.85): 9.1 and 9.8 ms a frame there. Now 0.58 and 0.47; every link brighter than the floor,
+  // and the context links, are drawn as before
+  const THIN = { value: new THREE.Vector2(LK.thin, LK.thinD) };
   const lnMat = new THREE.ShaderMaterial({
-    uniforms: uni(), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    uniforms: uni({ uThin: THIN }), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     vertexShader: K.GLSL + LOOK + RIBBON + `
 attribute vec4 aLink;
+uniform vec2 uThin;
 varying vec3 vC; varying float vA;
+float thinH(vec3 p) { vec3 q = fract(p * vec3(0.1031, 0.1137, 0.1379)); q += dot(q, q.zyx + 31.32); return fract((q.x + q.y) * q.z); }
 void main() {
   float g = aLink.x, o = aLink.y, l = aLink.z, hiE = step(1.5, aLink.w), q = aLink.w - 2.0 * hiE, e = position.x;
   vec4 L0 = lt(l, 0.0), L1 = lt(l, 1.0), L3 = lt(l, 3.0);
@@ -800,6 +810,8 @@ void main() {
     // context and in its own colours (so a big module's faint links never turn blue-grey)
     float hon = smoothstep(0.0, 0.006, hiA);
     float a = (hiE > 0.5 ? max(hiA, ctxA * hon) : ctxA * (1.0 - hon)) * live;
+    float fl = mix(uThin.x, uThin.y, max(down, uGrid));
+    if (hiE > 0.5 && a < fl) { float h = thinH(vec3(min(g, o), max(g, o), l)); a = fl * smoothstep(h, h + 0.08, 1.08 * a / fl); }
     if (a > 0.002) {
       vA = a; vC = hiE > 0.5 ? mix(ka, kb, e) : mix(na, nb, e);
       float w = hiE > 0.5 ? mix(${f1(LK.wCtx)}, ${f1(LK.wHi)}, wide) : ${f1(LK.wCtx)};
@@ -1110,6 +1122,17 @@ void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0
   const zOf = (g, l) => (g >= 0 && PPI_OF[l] >= 0 && GR[g].z ? GR[g].z[PPI_OF[l]] : undefined);
   const cur = { group: -1, t: 0, S: null };
 
+  // (v248) the links' thinning floors for the headset bench: window.__nmdDev = { thin, thinD } (0 to 1; 0 draws every
+  // link, as before v248), read each frame only while developer mode or the bench is on, or in the set's harness (no
+  // shell); absent or a bad field: LK's. This device only, never in collab.state()
+  const devOk = () => { try { return typeof HOST === 'undefined' || !!((HOST.dev && HOST.dev.on && HOST.dev.on()) || (HOST.bench && HOST.bench.on && HOST.bench.on())); } catch (e) { return false; } };
+  const devNum = (v, d) => (typeof v === 'number' && isFinite(v) ? clamp(v, 0, 1) : d);
+  function readThin() {
+    let w = null;
+    try { w = typeof window !== 'undefined' && window.__nmdDev && typeof window.__nmdDev === 'object' && devOk() ? window.__nmdDev : null; } catch (e) { w = null; }
+    THIN.value.set(w ? devNum(w.thin, LK.thin) : LK.thin, w ? devNum(w.thinD, LK.thinD) : LK.thinD);
+  }
+
   // ---------------------------------------------------------------- update
   const NEU = NEUTRAL, CC = {}; for (const c in CATC) CC[c] = rgb(CATC[c]);
   function update(S, t) {
@@ -1144,6 +1167,7 @@ void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0
     TU.uSeedOnly.value = clamp(S.tower_seedonly, 0, 1); TU.uRoom.value = smooth(clamp(S.tower_room, 0, 1)); TU.uDrop.value = clamp(S.tower_drop, 0, 1);
     TU.uZ.value = Z; TU.uWalk.value = Math.max(clamp(S.tower_walk, 0, 1), state.walk ? 1 : 0) * (1 - P);
     listLinks(P > 0.001, TU.uHeat.value > 0.001, X < 1);
+    readThin();
     const g0 = slotInfo[0] ? slotInfo[0].group : -1, g1 = g, XX = TU.uX.value;
     // layers
     const rise = clamp(S.tower_rise === undefined ? 1 : S.tower_rise, 0, 1), catsT = clamp(S.tower_cats, 0, 1), drop = TU.uDrop.value;
@@ -1301,9 +1325,10 @@ void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0
   }
 
   // ---------------------------------------------------------------- anchors
+  const _cp = [0, 0];
   const centroid = (mem, y) => {
     if (!mem || !mem.length) return [0, y, 0];
-    let x = 0, z = 0; for (const i of mem) { const p = genePos(i); x += p[0]; z += p[1]; }
+    let x = 0, z = 0; for (const i of mem) { const p = genePosTo(i, _cp); x += p[0]; z += p[1]; }   // (no array per gene: labels ask per frame)
     return [x / mem.length, y, z / mem.length];
   };
   const layerIdx = k => (typeof k === 'number' ? clamp(k | 0, 0, LN - 1) : LI[k] !== undefined ? LI[k] : 0);
@@ -1356,7 +1381,7 @@ void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0
     big.forEach((e, k) => labels.push({ text: [String(e.c), '· ' + trunc(e.name || 'Endotype', 17)], cls: '',
       at: () => { const a = anchors.endo(g, e.c), C = GRIDC[g] && GRIDC[g][e.c];
         if (!C) return a;
-        const j = big.filter(b => GRIDC[g][b.c] && GRIDC[g][b.c][2] === C[2] && GRIDC[g][b.c][0] < C[0]).length;
+        let j = 0; for (const b of big) { const B = GRIDC[g][b.c]; if (B && B[2] === C[2] && B[0] < C[0]) j++; }   // (counted: no array a frame)
         return [a[0] - 0.4 * C[3], (LYC[0] || LY[0]) + 0.02, a[2] - C[3] * (0.48 - 0.3 * j)]; },
       alpha: S => endoA(S) * prog(U('uGrid'), 0.6, 0.9) }));
   });

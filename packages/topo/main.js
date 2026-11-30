@@ -3889,6 +3889,7 @@ SETS.tower = function (K) {
   const plate = LK.slides(1), stain = LK.boxes(1), tubes = LK.tubes(3200), rings = LK.rings(16), halos = LK.halos(260);
   const sheet = LK.sheet(2400), ribbons = LK.ribbons(2, Math.max(B0.env.length, B1.env.length) / 2 + 2), cells = LK.cells(240), discs = LK.discs(120);
   set.group.add(plate.mesh, stain.mesh, tubes.mesh, rings.mesh, halos.mesh, sheet.mesh, ribbons.mesh, cells.mesh, discs.mesh);
+
   // the plate: a glass slide's clear part under the patch, its frosted label towards you (tinted as the healthy slides)
   const PL = 0.12, CLEAR = PW + 2 * PL, PSX = CLEAR / (1 - plate.dims.label), PTH = 0.045;
   // (turned a quarter about y, so its label end, -x, points to +z; moved so the clear part is centred on the patch)
@@ -3909,58 +3910,142 @@ SETS.tower = function (K) {
   const hOf = r => TH * T.height(r);   // the height of a radius (times tower_rise)
   // the board's share: it comes once the tower stands (in explore the two are eased together)
   const barsOf = S => clamp(S.tower_bars, 0, 1) * prog(clamp(S.tower_rise, 0, 1), 0.7, 1);
-  const _a = [0, 0, 0], _b = [0, 0, 0], _c = [0, 0, 0], _d = [0, 0, 0], _e = [0, 0, 0], _col = [0, 0, 0], _col2 = [0, 0, 0];
+  const _a = [0, 0, 0], _b = [0, 0, 0], _c = [0, 0, 0], _d = [0, 0, 0], _col = [0, 0, 0], _col2 = [0, 0, 0];
   const WHITE = LK.WHITE, LOOPLIT = LK.mix(LK.LOOP, [1, 0.9, 0.7], 0.25);
   const thick = s => 0.0032 * Math.pow(s, 0.45);
   // a vertical piece of the tower from y0 to y1 at (x, z), bright below the plane and faint above it
   function column(x, z, y0, y1, r, col, a) {
     if (y1 - y0 < 1e-5 || a <= 0.003) return;
     const yp = now.yp;
-    _a[0] = _b[0] = x; _a[2] = _b[2] = z;
-    if (y0 < yp) { _a[1] = y0; _b[1] = Math.min(y1, yp); tubes.add(_a, _b, r, col, a, 0); }
-    if (y1 > yp) { _a[1] = Math.max(y0, yp); _b[1] = y1; tubes.add(_a, _b, r * 0.8, col, a * GHOST, 0); }
+    if (y0 < yp) vtube(x, z, y0, Math.min(y1, yp), r, col, a);
+    if (y1 > yp) vtube(x, z, Math.max(y0, yp), y1, r * 0.8, col, a * GHOST);
   }
-  // a glass wall of a chimney between two ring cells, split at the plane likewise
-  function wall(i, j, y0, y1, col, a) {
+  // a glass wall of a chimney between two ring cells (the loop's q-th ring edge), split at the plane likewise
+  function wall(L, q, y0, y1, col, a) {
     if (y1 - y0 < 1e-5) return;
-    const yp = now.yp;
+    const yp = now.yp, i = L.ring[q][0], j = L.ring[q][1], xi = X[i], zi = Z[i], xj = X[j], zj = Z[j], nx = L.wn[2 * q], nz = L.wn[2 * q + 1];
     for (let s = 0; s < 2; s++) {
       const lo = s ? Math.max(y0, yp) : y0, hi = s ? y1 : Math.min(y1, yp), al = s ? a * GHOST : a;
       if (hi - lo < 1e-5) continue;
-      _a[0] = X[i]; _a[1] = lo; _a[2] = Z[i]; _b[0] = X[j]; _b[1] = lo; _b[2] = Z[j];
-      _c[0] = X[j]; _c[1] = hi; _c[2] = Z[j]; _d[0] = X[i]; _d[1] = hi; _d[2] = Z[i];
-      sheet.add(_a, _b, _c, col, al, 0); sheet.add(_a, _c, _d, col, al, 0);
+      tri(xi, lo, zi, xj, lo, zj, xj, hi, zj, nx, 0, nz, col, al, 0); tri(xi, lo, zi, xj, hi, zj, xi, hi, zi, nx, 0, nz, col, al, 0);
     }
   }
   // a ring of a loop's edges at height y (tubes), or its cap: a fan of glass from the hole's middle
   function ringAt(L, y, rad, col, a) {
-    for (const [i, j] of L.ring) { _a[0] = X[i]; _a[1] = y; _a[2] = Z[i]; _b[0] = X[j]; _b[1] = y; _b[2] = Z[j]; tubes.add(_a, _b, rad, col, a, 0); }
+    for (let q = 0, n = L.ring.length; q < n; q++) htube(L.rm, 16 * q, y, rad, col, a);
   }
   function fan(L, y, col, a, edge) {
-    _c[0] = L.hx; _c[1] = y; _c[2] = L.hz;
-    for (const [i, j] of L.ring) { _a[0] = X[i]; _a[1] = y; _a[2] = Z[i]; _b[0] = X[j]; _b[1] = y; _b[2] = Z[j]; sheet.add(_c, _a, _b, col, a, edge); }
+    const R = L.ring, hx = L.hx, hz = L.hz;
+    for (let q = 0, n = R.length; q < n; q++) {
+      const i = R[q][0], j = R[q][1];
+      if (L.fs[q]) tri(hx, y, hz, X[i], y, Z[i], X[j], y, Z[j], 0, L.fs[q], 0, col, a, edge);
+    }
   }
   // the bridge of join k at height y: a curve from the dying piece's thread across the middle of its joining edge to
   // the living piece's thread
-  function bridge(k, y, col, rad, a) {
-    const v = JV[k], w = JW[k], mx = (X[JA[k]] + X[JB[k]]) / 2, mz = (Z[JA[k]] + Z[JB[k]]) / 2;
+  // the living piece's thread (its five pieces kept from the start, BM)
+  function bridge(k, y, col, a) {
+    for (let s = 0; s < 5; s++) htube(BM, 16 * (5 * k + s), y, 1, col, a);
+  }
+
+  // ---------------------------------------------------------------- the tower's tubes and glass, written straight in
+  // (Quest 3, November 2026: rebuilding the tower every frame, about 1,400 tubes and 1,200 glass triangles through the pools' add with a
+  // quaternion and a normal each, cost the Quest about 1.3 ms of script a frame in chapter 4. Every tube here is upright
+  // or level, and a level one never turns: its matrix is kept from the start (in doubles, the same numbers add makes)
+  // and only its height and thickness are set; a wall's or a fan's normal likewise. The same instances in the same order)
+  const TMA = tubes.mesh.instanceMatrix.array, TDA = tubes.attrs.aDash.array;
+  const SGA = sheet.mesh.geometry.attributes, SPA = SGA.position.array, SNA = SGA.normal.array, SCA = SGA.aCol.array, SAA = SGA.aA.array, SEA = SGA.aEdge.array;
+  // an upright tube from y0 to y1 at (x, z)
+  function vtube(x, z, y0, y1, r, col, a) {
+    if (!(y1 - y0 >= 1e-6) || r <= 0 || a <= 0.004) return;
+    const i = tubes.slot(col, a);
+    if (i < 0) return;
+    const o = 16 * i;
+    TMA[o] = r; TMA[o + 1] = 0; TMA[o + 2] = 0; TMA[o + 3] = 0; TMA[o + 4] = 0; TMA[o + 5] = y1 - y0; TMA[o + 6] = 0; TMA[o + 7] = 0;
+    TMA[o + 8] = 0; TMA[o + 9] = 0; TMA[o + 10] = r; TMA[o + 11] = 0; TMA[o + 12] = x; TMA[o + 13] = (y0 + y1) / 2; TMA[o + 14] = z; TMA[o + 15] = 1;
+    TDA[i] = 0;
+  }
+  // a level tube's matrix at height 0 (radius r, or 1 to be scaled), into M at o; -1 in M[o + 15] when it has no length
+  const _hm = new THREE.Matrix4(), _hq = new THREE.Quaternion(), _hp = new THREE.Vector3(), _hs = new THREE.Vector3(), _hd = new THREE.Vector3(), _hy = new THREE.Vector3(0, 1, 0);
+  function hmat(ax, az, bx, bz, r, M, o) {
+    _hd.set(bx - ax, 0, bz - az);
+    const len = _hd.length();
+    if (len < 1e-6) { M[o + 15] = -1; return; }
+    _hq.setFromUnitVectors(_hy, _hd.multiplyScalar(1 / len));
+    _hm.compose(_hp.set((ax + bx) / 2, 0, (az + bz) / 2), _hq, _hs.set(r, len, r));
+    for (let k = 0; k < 16; k++) M[o + k] = _hm.elements[k];
+  }
+  // a kept level tube at height y, its radius times s (1 for one kept at its radius)
+  function htube(M, o, y, s, col, a) {
+    if (M[o + 15] < 0 || s <= 0 || a <= 0.004) return;
+    const i = tubes.slot(col, a);
+    if (i < 0) return;
+    const d = 16 * i;
+    TMA[d] = M[o] * s; TMA[d + 1] = M[o + 1] * s; TMA[d + 2] = M[o + 2] * s; TMA[d + 3] = 0;
+    TMA[d + 4] = M[o + 4]; TMA[d + 5] = M[o + 5]; TMA[d + 6] = M[o + 6]; TMA[d + 7] = 0;
+    TMA[d + 8] = M[o + 8] * s; TMA[d + 9] = M[o + 9] * s; TMA[d + 10] = M[o + 10] * s; TMA[d + 11] = 0;
+    TMA[d + 12] = M[o + 12]; TMA[d + 13] = y; TMA[d + 14] = M[o + 14]; TMA[d + 15] = 1;
+    TDA[i] = 0;
+  }
+  // a glass triangle with its normal given
+  function tri(ax, ay, az, bx, by, bz, cx, cy, cz, nx, ny, nz, col, a, e) {
+    if (sheet.n >= sheet.max || a <= 0.004) return;
+    const i = sheet.n++, o = 9 * i;
+    SPA[o] = ax; SPA[o + 1] = ay; SPA[o + 2] = az; SPA[o + 3] = bx; SPA[o + 4] = by; SPA[o + 5] = bz; SPA[o + 6] = cx; SPA[o + 7] = cy; SPA[o + 8] = cz;
+    for (let j = 0; j < 9; j += 3) {
+      SNA[o + j] = nx; SNA[o + j + 1] = ny; SNA[o + j + 2] = nz;
+      SCA[o + j] = col[0]; SCA[o + j + 1] = col[1]; SCA[o + j + 2] = col[2];
+    }
+    SAA[3 * i] = SAA[3 * i + 1] = SAA[3 * i + 2] = a; SEA[3 * i] = SEA[3 * i + 1] = SEA[3 * i + 2] = e;
+  }
+  // kept: the complex's edges (radius 1), each loop's ring (radius 1), its walls' normals and its fan's facing (+1 up,
+  // -1 down, 0 none: no area), the bridges' pieces (at their radius), and every stored height on the ruler (times rise)
+  const EM = new Float64Array(16 * NE);
+  for (let e = 0; e < NE; e++) hmat(X[EI[e]], Z[EI[e]], X[EJ[e]], Z[EJ[e]], 1, EM, 16 * e);
+  for (const L of LOOPS) {
+    const n = L.ring.length;
+    L.rm = new Float64Array(16 * n); L.wn = new Float64Array(2 * n); L.fs = new Int8Array(n);
+    L.ring.forEach(([i, j], q) => {
+      hmat(X[i], Z[i], X[j], Z[j], 1, L.rm, 16 * q);
+      const dx = X[j] - X[i], dz = Z[j] - Z[i], l = Math.hypot(dx, dz) || 1;
+      L.wn[2 * q] = -dz / l; L.wn[2 * q + 1] = dx / l;
+      const g = (X[i] - L.hx) * (Z[j] - L.hz) - (Z[i] - L.hz) * (X[j] - L.hx);   // (the fan's normal's y, as add finds it, is -g)
+      L.fs[q] = Math.abs(g) < 1e-12 ? 0 : g > 0 ? -1 : 1;
+    });
+    L.h0 = hOf(L.b); L.h1 = hOf(L.d);
+  }
+  const BM = new Float64Array(16 * 5 * NJ), JH = new Float64Array(NJ);
+  for (let k = 0; k < NJ; k++) {
+    const v = JV[k], w = JW[k], n = BRIDGE[k], rad = n > 1 ? thick(n) * 0.8 : 0.002, mx = (X[JA[k]] + X[JB[k]]) / 2, mz = (Z[JA[k]] + Z[JB[k]]) / 2;
     const cx = 2 * mx - (X[v] + X[w]) / 2, cz = 2 * mz - (Z[v] + Z[w]) / 2, S = 5;
-    _a[0] = X[v]; _a[1] = y; _a[2] = Z[v];
+    let ax = X[v], az = Z[v];
     for (let s = 1; s <= S; s++) {
       const t = s / S, q = 1 - t;
-      _b[0] = q * q * X[v] + 2 * q * t * cx + t * t * X[w]; _b[1] = y; _b[2] = q * q * Z[v] + 2 * q * t * cz + t * t * Z[w];
+      const bx = q * q * X[v] + 2 * q * t * cx + t * t * X[w], bz = q * q * Z[v] + 2 * q * t * cz + t * t * Z[w];
       // (each piece a little longer, so the joints close)
-      const dx = _b[0] - _a[0], dz = _b[2] - _a[2], l = Math.hypot(dx, dz) || 1, ex = rad * 0.8 / l;
-      _e[0] = _b[0] + dx * ex; _e[1] = y; _e[2] = _b[2] + dz * ex;
-      tubes.add(_a, s < S ? _e : _b, rad, col, a, 0);
-      _a[0] = _b[0]; _a[2] = _b[2];
+      const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1, ex = rad * 0.8 / l;
+      if (s < S) hmat(ax, az, bx + dx * ex, bz + dz * ex, rad, BM, 16 * (5 * k + s - 1)); else hmat(ax, az, bx, bz, rad, BM, 16 * (5 * k + s - 1));
+      ax = bx; az = bz;
     }
+    JH[k] = hOf(JR[k]);
   }
+  const SH = new Float64Array(2 * NS), STH = new Float64Array(NS);
+  for (let s = 0; s < NS; s++) {
+    SH[2 * s] = hOf(SEG[4 * s + 1]); SH[2 * s + 1] = SEG[4 * s + 2] === Infinity ? TH + 0.08 : hOf(SEG[4 * s + 2]);
+    STH[s] = SEG[4 * s + 3] > 1 ? thick(SEG[4 * s + 3]) : 0.0019;
+  }
+  for (const B of BARS) { B.h0 = hOf(B.b); B.h1 = B.d === Infinity ? TH + 0.08 : hOf(B.d); }
+  const TICKH = TICKS.map(hOf);
+  // the last frame's inputs: a frame whose inputs are the same leaves the pools as they are (the tower stands
+  // still for seconds at a time, at its fullest at the end of chapter 4)
+  const last = { r: NaN, rise: NaN, bars: NaN, he: NaN, lit: NaN };
 
   function update(S, t) {
     LK.depth();
     const r = Math.max(0.5, +S.tower_r || 1.5), u = T.u(r), rise = clamp(S.tower_rise, 0, 1), bars = barsOf(S);
     const he = clamp(S.tower_he, 0, 1), lit = Math.round(S.tower_lit) || 0;
+    if (r === last.r && rise === last.rise && bars === last.bars && he === last.he && lit === last.lit) return;
+    last.r = r; last.rise = rise; last.bars = bars; last.he = he; last.lit = lit;
     // while the board is up the tower and its plane step back (the rods flying out and the curves are the news there)
     const calm = 1 - 0.45 * prog(bars, 0.15, 0.6);
     const pA = lit === 2 ? 0.3 : 1, lA = lit === 1 ? 0.3 : 1;   // pieces or loops lit
@@ -4029,8 +4114,7 @@ SETS.tower = function (K) {
         if (ER[e] > r) continue;
         const fl = 1 - clamp((u - EU[e]) / 0.035, 0, 1);   // (an edge glows as it appears; a joining edge in amber)
         const c = EJOIN[e] && fl > 0 ? LK.mix(LK.EDGE, LK.PIECE, fl * pA, _col) : fl > 0 ? LK.mix(LK.EDGE, WHITE, fl, _col) : LK.EDGE;
-        _a[0] = X[EI[e]]; _a[1] = y + 0.001; _a[2] = Z[EI[e]]; _b[0] = X[EJ[e]]; _b[1] = y + 0.001; _b[2] = Z[EJ[e]];
-        tubes.add(_a, _b, 0.0026 * (1 + 0.6 * fl), c, cA * (0.85 + 0.15 * fl), 0);
+        htube(EM, 16 * e, y + 0.001, 0.0026 * (1 + 0.6 * fl), c, cA * (0.85 + 0.15 * fl));
       }
       // the balls: glass discs of radius r round every cell, tinted by their piece
       // (once the balls reach far past the patch they say no more: they calm down, and on the plane they stay faint)
@@ -4048,14 +4132,13 @@ SETS.tower = function (K) {
     if (tw0 > 0.003) {
       // the threads: one per piece from its first cell, thicker as it grows, coloured as its piece
       for (let s = 0; s < NS; s++) {
-        const i = SEG[4 * s], n = SEG[4 * s + 3];
-        const y0 = rise * hOf(SEG[4 * s + 1]), y1 = SEG[4 * s + 2] === Infinity ? rise * (TH + 0.08) : rise * hOf(SEG[4 * s + 2]);
-        column(X[i], Z[i], y0, y1, n > 1 ? thick(n) : 0.0019, n > 1 ? COL[i] : LK.BEAD, tw * pA * (n > 1 ? 1 : 0.4));
+        const i = SEG[4 * s], n = SEG[4 * s + 3], y0 = rise * SH[2 * s], y1 = rise * SH[2 * s + 1];
+        column(X[i], Z[i], y0, y1, STH[s], n > 1 ? COL[i] : LK.BEAD, tw * pA * (n > 1 ? 1 : 0.4));
       }
       // the bridges: across each joining edge to the piece it joins, at the height of the joining
       for (let k = 0; k < NJ; k++) {
-        const yb = rise * hOf(JR[k]), n = BRIDGE[k], c = n > 1 ? COL[JV[k]] : LK.BEAD;
-        bridge(k, yb, c, n > 1 ? thick(n) * 0.8 : 0.002, tw * pA * (n > 1 ? 1 : 0.5) * (yb <= now.yp + 1e-4 ? 1 : GHOST));
+        const yb = rise * JH[k], n = BRIDGE[k], c = n > 1 ? COL[JV[k]] : LK.BEAD;
+        bridge(k, yb, c, tw * pA * (n > 1 ? 1 : 0.5) * (yb <= now.yp + 1e-4 ? 1 : GHOST));
         if (yb <= now.yp + 1e-4 && n > 1) { _a[0] = X[JW[k]]; _a[1] = yb; _a[2] = Z[JW[k]]; halos.add(_a, 0.04 + 0.008 * Math.sqrt(n), c, 0.35 * tw * pA); }
       }
       // the top of the trunk
@@ -4063,10 +4146,10 @@ SETS.tower = function (K) {
       halos.add(_a, 0.14, LK.PIECE, 0.45 * tw * pA * (now.yp >= rise * TH - 1e-3 ? 1 : 0.4));
       // the chimneys: every loop's ring from its birth to its death, capped where it fills
       for (const L of LOOPS) {
-        const y0 = rise * hOf(L.b), y1 = rise * hOf(L.d), a = tw * lA * (L.main ? 1 : 0.5);
+        const y0 = rise * L.h0, y1 = rise * L.h1, a = tw * lA * (L.main ? 1 : 0.5);
         if (y1 - y0 < 1e-4 && !L.main) continue;
         // (the poster's loop with its edges and rings lit; the short-lived ones as walls and a cap only)
-        for (const [i, j] of L.ring) wall(i, j, y0, y1, LOOPLIT, a * (L.main ? 0.38 : 0.7));
+        for (let q = 0, n = L.ring.length; q < n; q++) wall(L, q, y0, y1, LOOPLIT, a * (L.main ? 0.38 : 0.7));
         const capA = a * (y1 <= now.yp ? 1 : GHOST);
         if (L.main) {
           for (const v of L.vs) column(X[v], Z[v], y0, y1, 0.0034, LK.mix(LK.LOOP, WHITE, 0.3, _col2), a);
@@ -4085,9 +4168,9 @@ SETS.tower = function (K) {
       // the ruler: a post beside the plate, a mark at 2, 5, 10, 20 and 50 µm, a cyan ring where the plane is and a dashed
       // line from it to the plane's edge
       const ra = tw0;
-      _a[0] = RULER[0]; _a[1] = 0; _a[2] = RULER[1]; _b[0] = RULER[0]; _b[1] = rise * TH; _b[2] = RULER[1];
-      tubes.add(_a, _b, 0.0045, LK.INK, 0.8 * ra, 0);
-      for (const m of TICKS) { _a[1] = rise * hOf(m); rings.add(_a, UP, 0.022, 0.0035, LK.INK, 0.85 * ra, 0); }
+      _a[0] = RULER[0]; _a[2] = RULER[1];
+      vtube(RULER[0], RULER[1], 0, rise * TH, 0.0045, LK.INK, 0.8 * ra);
+      for (let k = 0; k < TICKH.length; k++) { _a[1] = rise * TICKH[k]; rings.add(_a, UP, 0.022, 0.0035, LK.INK, 0.85 * ra, 0); }
       _a[1] = now.yp; rings.add(_a, UP, 0.034, 0.005, LK.CYAN, ra, 0);
       _b[0] = -PW / 2 - 0.04; _b[1] = now.yp; _b[2] = RULER[1];
       tubes.add(_a, _b, 0.003, LK.CYAN, 0.6 * ra, 14);
@@ -4098,12 +4181,11 @@ SETS.tower = function (K) {
       for (const B of BARS) {
         const f = smooth((bars - 0.04 - 0.34 * B.k / NB) / 0.2);
         if (f <= 0.003) continue;
-        const y0 = rise * hOf(B.b), y1 = B.d === Infinity ? rise * (TH + 0.08) : rise * hOf(B.d), alive = B.b <= r && r < B.d, hop = 0.1 * Math.sin(PI * f);
+        const y0 = rise * B.h0, y1 = rise * B.h1, alive = B.b <= r && r < B.d, hop = 0.1 * Math.sin(PI * f);
         const dimA = B.dim ? lA : pA, c = B.dim ? LK.LOOP : LK.PIECE;
         const x = lerp(B.sx, B.x, f), z = lerp(B.sz, B.z, f);
-        _a[0] = _b[0] = x; _a[2] = _b[2] = z; _a[1] = y0 + hop; _b[1] = Math.max(y1, y0 + 0.004) + hop;
         const col = B.dim ? c : LK.mix(cnt[rep[B.i]] > 1 || B.d === Infinity ? COL[B.i] : LK.BEAD, c, f, _col);
-        tubes.add(_a, _b, B.main || B.d === Infinity ? 0.0058 : 0.0034, alive ? LK.mix(col, WHITE, 0.3, _col) : col, prog(f, 0, 0.15) * dimA * (alive ? 1 : 0.5), 0);
+        vtube(x, z, y0 + hop, Math.max(y1, y0 + 0.004) + hop, B.main || B.d === Infinity ? 0.0058 : 0.0034, alive ? LK.mix(col, WHITE, 0.3, _col) : col, prog(f, 0, 0.15) * dimA * (alive ? 1 : 0.5));
       }
       // the glass board behind them, and the two curves on it, drawing upwards: the count of pieces at a height is the
       // width of the rods' staircase there (a rod's pitch per piece), the count of loops the busy lanes (a lane's pitch)

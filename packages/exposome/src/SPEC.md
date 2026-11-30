@@ -273,7 +273,7 @@ below: its `data-at` and what the scene shows then. **Owner**: B or C (the track
 - Camera: the network turning (1.5-28), a fly-in to top 11 and the fine group (22-31), the group close (31-79).
 
 ### 5. `centre` 250-335 (C) — Where it hits
-- 1.5 back in the cell; the contacts appear (`ppi_links`: 30,000 drawn of 482,935; the panel states the true count).
+- 1.5 back in the cell; the contacts appear (`ppi_links`: 15,000 shown of the 30,000 drawn of 482,935, `PPI_SHOWN` in `sets/ppi.js`, v241, for a Quest 3's frame time; fewer while dimmed; the panel states the true count and the count shown).
 - 13 the proteins leave the cell and settle sorted (`ppi_sort` 0 -> 1): hubs in the middle, loners at the rim.
 - 23, 31, 37, 43: the four patterns, one example substance each (`ppi_pat` 0..3 and `ppi_sub`), its targets lit in the
   pattern's colour (`LOOK.pattern`), its contacts among them drawn; a tag with the substance's name.

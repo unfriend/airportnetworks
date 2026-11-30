@@ -20,6 +20,10 @@
 //   ppi_ripple 0    a hit spreading over the contacts (0..1, the front's progress); ppi_rip 0 (step): 0 from the middle, 1 from the rim
 //   ppi_shrink 0    the whole drawing shrunk to a point (0..1)        ppi_tags 0    the hubs and loners named (0..1)
 const PPI_PRE = { i: 0, sp: null, n: 0 };
+// (v241) the share of the 30,000 drawn contacts shown at full (ppi_links 1) from the story's distance, as much brighter:
+// all of them were about 0.9 layers of line pixels over a Quest 3 eye, its frame time 10 to 13 ms in chapter centre; the
+// panel gives the count shown (e3_story.js). Dimmed (ppi_links under 1) they thin out further (sets/near.js)
+const PPI_SHOWN = 0.5;
 // (each substance's place on the sorted drawing: in the mean direction of its targets, at the depth of its best
 // connected one; built a slice at a time once the files are in, a step of the load)
 function ppiPrep() {
@@ -131,11 +135,16 @@ SETS.ppi = function (K) {
     const a = 0.009 + 0.014 * (1 - dl(Math.max(L[2 * j], L[2 * j + 1])));
     lg.attributes.aA.array[2 * j] = a; lg.attributes.aA.array[2 * j + 1] = a;
   }
-  // (from 3.8: this scene's fixed view stands about 3.9 from its middle, so all 30,000 drawn there, as the panel says)
+  // (from 3.8: this scene's fixed view stands about 3.9 from its middle, so PPI_SHOWN of the 30,000 drawn there, as the
+  // panel says; v241: ppi_links (uK) thins them as well as dimming them: a share sqrt(uK) kept, each as bright as
+  // sqrt(uK), so the light summed is what it was: a web of fewer, brighter threads where all were a fine haze; dimmed to
+  // 0.45 a third of the 30,000 drawn, to 0.25 a quarter, to 0.2 about a fifth)
   nearKeepAttr(K, lg, Math.max(1, nl), 1);
   // (while another layer shows over them, the pairs, a substance's or a disease's proteins (BU.uDim), they win back only
   // the square root of their light up close: as background they would otherwise turn the near view blue-white)
-  const links = add(new THREE.LineSegments(lg, lineMat({ uDim: BU.uDim }, { head: 'attribute float aKeep; uniform float uDim;', vertex: nearLines(3.8, '1.0 - 0.5 * uDim') })), 8);
+  const PS = PPI_SHOWN.toFixed(2);
+  const links = add(new THREE.LineSegments(lg, lineMat(Object.assign({ uDim: BU.uDim }, THIN), { head: THIN_GLSL + 'attribute float aKeep; uniform float uDim;',
+    vertex: thinLines(3.8, `${PS} * sqrt(uK)`, '1.0 - 0.5 * uDim', `${PS} * sqrt(max(uK, 1e-6))`) })), 8);
   // (for the headset's keep clear: every protein where it stands in the cell and where it stands sorted, never drawn
   // (its material hidden) but sampled, since the drawn points move in their shaders, not in their positions)
   const cg = new THREE.BufferGeometry(), cp = new Float32Array(Math.max(3, 6 * n));
@@ -298,9 +307,11 @@ SETS.ppi = function (K) {
     }
     prg.setDrawRange(0, 2 * v);
   }
-  const pairs = add(new THREE.LineSegments(prg, K.lines(set, { uniforms: { uP: FU.uPairs }, head: 'attribute float aPh; uniform float uP;', vertex: `
+  // (v241: a pair between its flashes, under the fragment shader's discard, is not rasterised: both ends have the same vA)
+  const pairs = add(new THREE.LineSegments(prg, K.lines(set, { uniforms: Object.assign({ uP: FU.uPairs }, THIN), head: THIN_GLSL + 'attribute float aPh; uniform float uP;', vertex: `
   float f = fract(uTime * 0.21 + aPh);
-  vA *= uP * (exp(-f * 9.0) * 0.9 + 0.1 * step(0.2, aA));` })), 17);
+  vA *= uP * (exp(-f * 9.0) * 0.9 + 0.1 * step(0.2, aA));
+  if (vA < 0.004 && uThinOff < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` })), 17);
 
   // ------------------------------------------------------------ labels, views
   const patName = XDATA.meta.pattern.names, patShare = XDATA.meta.pattern.count.map(c => c / XDATA.meta.pattern.of);
@@ -317,7 +328,7 @@ SETS.ppi = function (K) {
     params: { ppi_a: 1, ppi_links: 0, ppi_sort: 1, ppi_pat: -1, ppi_sub: -1, ppi_hl: 1, ppi_haz: 0, ppi_dis: -1, ppi_dhl: 1, ppi_gat: 1,
       ppi_paths: 0, ppi_pairs: 0, ppi_ripple: 0, ppi_rip: 0, ppi_shrink: 0, ppi_tags: 0 },
     update(S) {
-      S0 = S;
+      S0 = S; THIN.uThinOff.value = thinOff();
       const k = 1 - 0.999 * smooth(clamp(S.ppi_shrink, 0, 1));
       G.scale.setScalar(k);
       U.uSort.value = clamp(S.ppi_sort, 0, 1);

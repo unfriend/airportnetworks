@@ -37,6 +37,11 @@ Nothing is random between loads.
     from a third of the way up (its darkest blue is darker than the context); the module's other links keep their
     genes' colours. A highlighted link that is also a context link is drawn once, by its highlighted entry: in its own
     colours and at least as bright as the context (so a big module's links, each faint, never turn blue-grey).
+  *Thinning (v248)*: a highlighted entry fainter than a floor (`LK.thin` 0.05; 0.1 looking down or in the grid) is drawn
+  with the chance alpha / floor at the floor's alpha (a fixed hash of the gene pair and layer, soft edged), so the light
+  is kept and the line pixels fall: a Quest eye's line layers a pixel 1.75 to 0.58 (Contexts, first group), 1.72 to 0.47
+  (the grid), 0.85 to 0.32 (pair). `window.__nmdDev = { thin, thinD }` (developer mode or the bench; 0 = every link)
+  sets the floors for an A/B.
   Visibility and colour are decided in the shader from a per-gene texture (written only when the selection changes)
   and a 71-texel layer texture. Highlighted links are weighted by the number of live layers in their block, so the 27
   stacked protein layers never burn out, and the few layers left at the end of the drop shine brighter; looking down

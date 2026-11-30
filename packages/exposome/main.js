@@ -756,6 +756,37 @@ const nearPtLit = (mv, e = 0.5, cap = 2) => `
 const nearLines = (ref = NEAR.line, gain = '1.0') => `
   float kp_ = nearKeep(${ref.toFixed(2)});
   if (aKeep >= kp_) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; } else if (aKeep >= 0.0) vA /= pow(kp_, ${gain});`;
+// Fill from a faint layer (v241): a Quest 3 pays for every fragment a line rasterises, also one at alpha 0 that the
+// fragment shader discards, and a layer dimmed by a param costs what it cost at full. So
+//  - a K.lines segment not yet revealed (its start's aT past uReveal: the whole segment is discarded) is moved off the
+//    screen in the vertex shader (aT0: the smaller aT of its two ends, revealCut), the same look;
+//  - threads a param dims are thinned (thinLines), the kept ones as much brighter, the same light summed, fewer threads:
+//    the substance's threads while many show, a share as large as the dimming, at full light; the interactome's
+//    contacts (ppi_links), a share of its square root, each as bright as its square root (sets/ppi.js).
+// (v241 counts, line pixels over a Quest 3 eye, 2064 x 2208 at 96 degrees, from the story's views: the contacts 0.92
+// layers in the cell, 0.83 sorted, at any ppi_links, now 0.46 at full, 0.28 at 0.45, 0.21 at 0.25; the many substances'
+// threads 0.81 over the substance's 0.34, now 0.40 over 0.09. The cell's threads that held 8.33 ms were 0.47.)
+// (a headset A/B, developer only: window.__exposomeDev = { old: true } draws these layers as before v241; each set's
+// update copies it into uThinOff, which every material below shares: THIN in its uniforms, THIN_GLSL in its head)
+const THIN = { uThinOff: { value: 0 } }, THIN_GLSL = 'uniform float uThinOff;\n';
+const thinOff = () => (typeof window !== 'undefined' && window.__exposomeDev && window.__exposomeDev.old ? 1 : 0);
+const REVEAL_CUT = ' if (aT0 > uReveal + 0.0001 && uThinOff < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; }';
+// (sets or refreshes aT0 for the first nv vertices of a K.lines geometry, from its aT, segment by segment)
+function revealCut(K, geo, nv) {
+  const T = geo.attributes.aT.array;
+  let A = geo.attributes.aT0;
+  if (!A) { A = new K.THREE.BufferAttribute(new Float32Array(T.length), 1); geo.setAttribute('aT0', A); }
+  const a = A.array, m = Math.min(nv === undefined ? T.length : nv, T.length);
+  for (let v = 0; v + 1 < m; v += 2) a[v] = a[v + 1] = Math.min(T[v], T[v + 1]);
+  A.needsUpdate = true;
+}
+// the vertex code that thins a K.lines material by a share (GLSL, 0..1) on top of nearKeep(ref): a thread is kept while
+// its aKeep is under nearKeep * share; the kept ones win back the near thinning by gain (as nearLines) and are divided by
+// lift (GLSL: what of the share they win back as light, and any dimming the code after this multiplies in again); with
+// uThinOff, the share and lift are 1 (only the near thinning, as before)
+const thinLines = (ref, share, gain = '1.0', lift = '1.0') => `
+  float kp_ = nearKeep(${ref.toFixed(2)}), ks_ = uThinOff > 0.5 ? 1.0 : clamp(${share}, 0.0, 1.0), kl_ = uThinOff > 0.5 ? 1.0 : (${lift});
+  if (aKeep >= kp_ * ks_) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; } else if (aKeep >= 0.0) vA /= pow(kp_, ${gain}) * kl_;`;
 // a geometry's aKeep: one number per thread (below 0: always drawn, as it is), every vertex of its segs segments
 // (2 * segs) alike, spread evenly in 0..1 whatever the threads' order (a golden-ratio sequence): any share kept is an even
 // sample
@@ -1695,7 +1726,11 @@ SETS.cell = function (K) {
   const tg = K.linesGeo(MAXT * SEG), TP = tg.attributes.position.array, TT = tg.attributes.aT.array, TA = tg.attributes.aA.array, TCc = tg.attributes.aCol.array;
   const TKU = { uK: { value: 1 } };
   nearKeepAttr(K, tg, MAXT, SEG);   // (v239: thinned from the story's distance in, sets/near.js)
-  const thr = new THREE.LineSegments(tg, K.lines(set, { uniforms: TKU, head: NEAR_GLSL + 'uniform float uK; attribute float aKeep;', vertex: 'vA *= uK;' + nearLines(NEAR.cell) })); thr.renderOrder = 11; thr.frustumCulled = false;
+  // (v241: while many substances show (uK under 1) they thin out to a share uK at full light rather than dimming, and a
+  // segment not yet grown is not rasterised: sets/near.js)
+  revealCut(K, tg, 0);
+  const thr = new THREE.LineSegments(tg, K.lines(set, { uniforms: Object.assign({}, TKU, THIN), head: NEAR_GLSL + THIN_GLSL + 'uniform float uK; attribute float aKeep, aT0;',
+    vertex: 'if (uThinOff > 0.5) vA *= uK;' + thinLines(NEAR.cell, 'uK') + REVEAL_CUT })); thr.renderOrder = 11; thr.frustumCulled = false;
   set.group.add(thr);
   tg.setDrawRange(0, 0);
   // a point on the curve from a to b at x, its bow out of the straight line set by h (0..1)
@@ -1727,25 +1762,29 @@ SETS.cell = function (K) {
       }
     }
     tg.setDrawRange(0, 2 * v);
+    revealCut(K, tg, 2 * v);
     for (const k of ['position', 'aT', 'aA', 'aCol']) tg.attributes[k].needsUpdate = true;
     g.attributes.aHit.needsUpdate = true;
   }
 
   // ------------------------------------------------------------ many substances at once (the curated collection)
-  // the 72 most studied after the substance itself, on a shell round the cell, each with threads to its 220 most studied
+  // the 72 most studied after the substance itself, on a shell round the cell, each with threads to its 110 most studied
   // genes' proteins (a sample: the panel gives the collection's size)
-  const MANY = 72, PER = 220, SHELL = 2.15;
+  // (v241: 220 each, 15,840 long threads, were about 0.9 layers of line pixels over a Quest 3 eye on top of the
+  // substance's; now PER_SHOWN each, twice as bright, the same light. The geometry keeps PER: every substance's first
+  // PER_SHOWN first, so the developer's A/B, window.__exposomeDev.old, can draw all of them as before)
+  const MANY = 72, PER = 220, PER_SHOWN = 110, SHELL = 2.15;
   const famCol = i => K.rgb(LOOK.family[XDATA.prim[i]] || '#9aa7b8');
   const order = Array.from({ length: XDATA.N }, (_, i) => i).sort((a, b) => XDATA.ngenes[b] - XDATA.ngenes[a] || a - b);
   const manySubs = order.filter(i => i !== XDATA.ex.bap).slice(0, MANY);
   const ga = Math.PI * (3 - Math.sqrt(5));
   const spiral = (k, N, r, sq) => { const y = 1 - 2 * (k + 0.5) / N, s = Math.sqrt(1 - y * y), a = ga * k; return [r * s * Math.cos(a), r * y * (sq || 1), r * s * Math.sin(a)]; };
   const mg = K.pointsGeo(MANY), ml = K.linesGeo(MANY * PER);
-  let mv = 0;
-  manySubs.forEach((s, k) => {
+  let mv = 0, mvShown = 0;
+  for (const [j0, j1] of [[0, PER_SHOWN], [PER_SHOWN, PER]]) manySubs.forEach((s, k) => {
     const p = spiral(k, MANY, SHELL, 0.8), c = famCol(s), T = XDATA.targetsPPI(s) || [];
     mg.attributes.position.array.set(p, 3 * k); mg.attributes.aCol.array.set(c, 3 * k); mg.attributes.aSize.array[k] = 0.04;
-    for (let j = 0; j < Math.min(PER, T.length); j++) {
+    for (let j = j0; j < Math.min(j1, T.length); j++) {
       ml.attributes.position.array.set(p, 6 * mv); ml.attributes.position.array.set(at(T[j]), 6 * mv + 3);
       ml.attributes.aCol.array.set(c, 6 * mv); ml.attributes.aCol.array.set(c, 6 * mv + 3);
       const r = 0.9 * hsh(s, T[j]);
@@ -1753,12 +1792,15 @@ SETS.cell = function (K) {
       ml.attributes.aA.array[2 * mv] = 0.012; ml.attributes.aA.array[2 * mv + 1] = 0.022;
       mv++;
     }
+    if (j1 === PER_SHOWN) mvShown = mv;
   });
-  ml.setDrawRange(0, 2 * mv);
-  const mU = { uK: { value: 0 } };
+  ml.setDrawRange(0, 2 * mvShown);
+  const mU = { uK: { value: 0 } }, mLU = Object.assign({ uManyK: { value: PER / PER_SHOWN } }, THIN);
   nearKeepAttr(K, ml, MANY * PER, 1);
   const manyPts = new THREE.Points(mg, K.points(set, { uniforms: mU, head: NEAR_GLSL + 'uniform float uK;', vertex: 'vA *= uK; gl_PointSize = nearPt(gl_PointSize, mv);' }));
-  const manyLines = new THREE.LineSegments(ml, K.lines(set, { head: NEAR_GLSL + 'attribute float aKeep;', vertex: nearLines(NEAR.cell) }));
+  // (a thread not yet revealed is not rasterised: both its ends have the same aT)
+  const manyLines = new THREE.LineSegments(ml, K.lines(set, { uniforms: mLU, head: NEAR_GLSL + THIN_GLSL + 'attribute float aKeep; uniform float uManyK;',
+    vertex: 'vA *= uThinOff > 0.5 ? 1.0 : uManyK; if (aT > uReveal + 0.0001 && uThinOff < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);' + nearLines(NEAR.cell) }));
   for (const o of [manyPts, manyLines]) { o.frustumCulled = false; o.renderOrder = 9; set.group.add(o); }
 
   // ------------------------------------------------------------ a gene's protein and its substances (CASP3's 1,701)
@@ -1789,13 +1831,14 @@ SETS.cell = function (K) {
   rg.setAttribute('aHit', new THREE.BufferAttribute(rHit, 1)); rg.setAttribute('aTwo', new THREE.BufferAttribute(rTwo, 1));
   rl.setDrawRange(0, 2 * rn * RSEG);
   const RU = { uRev: { value: 0 }, uTwo: { value: 0 } };
+  revealCut(K, rl, 2 * rn * RSEG);   // (v241: a segment not yet grown is not rasterised)
   nearKeepAttr(K, rl, Math.max(1, rn), RSEG).fill(-1, 0, 2 * 2 * RSEG);   // (the two lit at "two substances" always drawn)
   const revPts = new THREE.Points(rg, K.points(set, { uniforms: RU, head: NEAR_GLSL + 'attribute float aHit, aTwo; uniform float uRev, uTwo;', vertex: `
   float on = smoothstep(aHit - 0.02, aHit + 0.03, uRev);
   vA *= on * (1.0 - 0.6 * uTwo * (1.0 - aTwo)) * (0.8 + 0.6 * aTwo * uTwo);
   vC = mix(vC, vec3(1.0), 0.5 * aTwo * uTwo);
   gl_PointSize = nearPt(pointPx(aSize * (1.0 + 1.6 * aTwo * uTwo), mv), mv);` }));
-  const revLines = new THREE.LineSegments(rl, K.lines(set, { uniforms: { uDim: RU.uTwo }, head: NEAR_GLSL + 'uniform float uDim; attribute float aKeep;', vertex: 'vA *= 1.0 - 0.5 * uDim;' + nearLines() }));
+  const revLines = new THREE.LineSegments(rl, K.lines(set, { uniforms: Object.assign({ uDim: RU.uTwo }, THIN), head: NEAR_GLSL + THIN_GLSL + 'uniform float uDim; attribute float aKeep, aT0;', vertex: 'vA *= 1.0 - 0.5 * uDim;' + nearLines() + REVEAL_CUT }));
   for (const o of [revPts, revLines]) { o.frustumCulled = false; o.renderOrder = 9; set.group.add(o); }
 
   // ------------------------------------------------------------ labels and views
@@ -1808,7 +1851,8 @@ SETS.cell = function (K) {
     params: { cell_a: 1, cell_shell: 1, cell_dots: 1, cell_sp: 1, cell_sub: XDATA.ex.bap, cell_thr: 0, cell_many: 0, cell_gene: -1, cell_rev: 0, cell_two: 0, cell_note: 0 },
     keepClear: true,   // the skins are drawn where their geometry is: a headset keeps them clear of your head
     update(S) {
-      S0 = S;
+      S0 = S; THIN.uThinOff.value = thinOff();
+      ml.setDrawRange(0, 2 * (THIN.uThinOff.value ? mv : mvShown));
       const sh = clamp(S.cell_shell, 0, 1);
       for (const m of CUT.shellMats) m.uniforms.uK.value = sh;
       CUT.shells.visible = sh > 0.004;
@@ -1839,7 +1883,7 @@ SETS.cell = function (K) {
     labels: [
       { text: () => [lab(shownSub), S0.cell_thr > 0.6 ? ` · ${fmt(XDATA.ngenes[shownSub] || 0)} genes` + (nThr > MAXT ? `, at most ${fmt(MAXT)} threads drawn` : '') : ''], at: 'moving', cls: 'cyn',
         alpha: S => clamp(S.cell_sp, 0, 1) * (1 - clamp(S.cell_rev * 3, 0, 1)) * (S.cell_sub >= 0 ? 1 : 0) },
-      { text: ['A sample', ` · ${MANY} substances, ${PER} threads each at most`], at: 'many', minor: true, alpha: S => K.prog(S.cell_many, 0.5, 1) * (1 - clamp(S.cell_rev * 3, 0, 1)) },
+      { text: () => ['A sample', ` · ${MANY} substances, ${THIN.uThinOff.value ? PER : PER_SHOWN} threads each at most`], at: 'many', minor: true, alpha: S => K.prog(S.cell_many, 0.5, 1) * (1 - clamp(S.cell_rev * 3, 0, 1)) },
       { text: ['Place not known', ` · ${fmt(unknown)} proteins`], at: 'outer', alpha: S => clamp(S.cell_note, 0, 1) * clamp(S.cell_dots, 0, 1), minor: true },
       { text: () => ['CASP3', rn ? ` · ${fmt(rn)} substances` : ''], at: 'casp3', cls: 'amb', alpha: S => (S.cell_gene >= 0 ? K.prog(S.cell_rev, 0, 0.15) : 0) },
       { text: () => [top[1][0], ` · ${fmt(top[1][1])}`], at: 'g2', alpha: S => K.prog(S.cell_rev, 0.35, 0.5) * (1 - clamp(S.cell_two, 0, 1)), minor: true },
@@ -1947,6 +1991,10 @@ function nearestOnRay(rc, obj, P, n, tol, skip) {
 //   ppi_ripple 0    a hit spreading over the contacts (0..1, the front's progress); ppi_rip 0 (step): 0 from the middle, 1 from the rim
 //   ppi_shrink 0    the whole drawing shrunk to a point (0..1)        ppi_tags 0    the hubs and loners named (0..1)
 const PPI_PRE = { i: 0, sp: null, n: 0 };
+// (v241) the share of the 30,000 drawn contacts shown at full (ppi_links 1) from the story's distance, as much brighter:
+// all of them were about 0.9 layers of line pixels over a Quest 3 eye, its frame time 10 to 13 ms in chapter centre; the
+// panel gives the count shown (e3_story.js). Dimmed (ppi_links under 1) they thin out further (sets/near.js)
+const PPI_SHOWN = 0.5;
 // (each substance's place on the sorted drawing: in the mean direction of its targets, at the depth of its best
 // connected one; built a slice at a time once the files are in, a step of the load)
 function ppiPrep() {
@@ -2058,11 +2106,16 @@ SETS.ppi = function (K) {
     const a = 0.009 + 0.014 * (1 - dl(Math.max(L[2 * j], L[2 * j + 1])));
     lg.attributes.aA.array[2 * j] = a; lg.attributes.aA.array[2 * j + 1] = a;
   }
-  // (from 3.8: this scene's fixed view stands about 3.9 from its middle, so all 30,000 drawn there, as the panel says)
+  // (from 3.8: this scene's fixed view stands about 3.9 from its middle, so PPI_SHOWN of the 30,000 drawn there, as the
+  // panel says; v241: ppi_links (uK) thins them as well as dimming them: a share sqrt(uK) kept, each as bright as
+  // sqrt(uK), so the light summed is what it was: a web of fewer, brighter threads where all were a fine haze; dimmed to
+  // 0.45 a third of the 30,000 drawn, to 0.25 a quarter, to 0.2 about a fifth)
   nearKeepAttr(K, lg, Math.max(1, nl), 1);
   // (while another layer shows over them, the pairs, a substance's or a disease's proteins (BU.uDim), they win back only
   // the square root of their light up close: as background they would otherwise turn the near view blue-white)
-  const links = add(new THREE.LineSegments(lg, lineMat({ uDim: BU.uDim }, { head: 'attribute float aKeep; uniform float uDim;', vertex: nearLines(3.8, '1.0 - 0.5 * uDim') })), 8);
+  const PS = PPI_SHOWN.toFixed(2);
+  const links = add(new THREE.LineSegments(lg, lineMat(Object.assign({ uDim: BU.uDim }, THIN), { head: THIN_GLSL + 'attribute float aKeep; uniform float uDim;',
+    vertex: thinLines(3.8, `${PS} * sqrt(uK)`, '1.0 - 0.5 * uDim', `${PS} * sqrt(max(uK, 1e-6))`) })), 8);
   // (for the headset's keep clear: every protein where it stands in the cell and where it stands sorted, never drawn
   // (its material hidden) but sampled, since the drawn points move in their shaders, not in their positions)
   const cg = new THREE.BufferGeometry(), cp = new Float32Array(Math.max(3, 6 * n));
@@ -2225,9 +2278,11 @@ SETS.ppi = function (K) {
     }
     prg.setDrawRange(0, 2 * v);
   }
-  const pairs = add(new THREE.LineSegments(prg, K.lines(set, { uniforms: { uP: FU.uPairs }, head: 'attribute float aPh; uniform float uP;', vertex: `
+  // (v241: a pair between its flashes, under the fragment shader's discard, is not rasterised: both ends have the same vA)
+  const pairs = add(new THREE.LineSegments(prg, K.lines(set, { uniforms: Object.assign({ uP: FU.uPairs }, THIN), head: THIN_GLSL + 'attribute float aPh; uniform float uP;', vertex: `
   float f = fract(uTime * 0.21 + aPh);
-  vA *= uP * (exp(-f * 9.0) * 0.9 + 0.1 * step(0.2, aA));` })), 17);
+  vA *= uP * (exp(-f * 9.0) * 0.9 + 0.1 * step(0.2, aA));
+  if (vA < 0.004 && uThinOff < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);` })), 17);
 
   // ------------------------------------------------------------ labels, views
   const patName = XDATA.meta.pattern.names, patShare = XDATA.meta.pattern.count.map(c => c / XDATA.meta.pattern.of);
@@ -2244,7 +2299,7 @@ SETS.ppi = function (K) {
     params: { ppi_a: 1, ppi_links: 0, ppi_sort: 1, ppi_pat: -1, ppi_sub: -1, ppi_hl: 1, ppi_haz: 0, ppi_dis: -1, ppi_dhl: 1, ppi_gat: 1,
       ppi_paths: 0, ppi_pairs: 0, ppi_ripple: 0, ppi_rip: 0, ppi_shrink: 0, ppi_tags: 0 },
     update(S) {
-      S0 = S;
+      S0 = S; THIN.uThinOff.value = thinOff();
       const k = 1 - 0.999 * smooth(clamp(S.ppi_shrink, 0, 1));
       G.scale.setScalar(k);
       U.uSort.value = clamp(S.ppi_sort, 0, 1);
@@ -2937,7 +2992,8 @@ function storyFacts() {
     rho: M.cited.chemVsGenes.pearson,
     big, bigMin: M.levels.bigMin, bigShare: M.levels.bigShare, raw: M.levels.raw, clotN: E.clot.members.length,
     f2n: (E.clot.genes.find(g => g[0] === 'F2') || ['F2', 0])[1], drawn: XDATA.nDrawn,
-    P: M.ppi.proteins, L: M.ppi.links, Pdrawn: M.ppi.drawn, hazN: M.hazard.n, zCut: M.dis.zClose,
+    P: M.ppi.proteins, L: M.ppi.links, Pdrawn: Math.round(M.ppi.drawn * PPI_SHOWN),   // (the contacts shown at the story's distance: sets/ppi.js)
+    hazN: M.hazard.n, zCut: M.dis.zClose,
     pubmed: M.cited.pubmed.records, years: [M.cited.eprtr.from, M.cited.eprtr.to],
     share: [0, 1, 2, 3].map(k => pat.count[k] / pat.of), haz: M.hazard.n / M.hazard.of, r: M.hazard.r,
     D: M.dis.n, tested: M.dis.tested, near: M.dis.near, overlap: M.dis.overlap, oz: E.ozoneAsthma,
