@@ -24,9 +24,11 @@ node tools/bench/adb/adb.mjs [check|wake|open|enter|stats|shot|watch|wireless [o
 Options: `--site <url>` (default the test place, `https://stories.lab.lbi-netmed.com/`), `--relay <url>` (default
 `NOTES_RELAY`, else the site's origin), `--serial <s>`, `--adb <path>` (adb itself; a `.mjs` file is run with Node, as
 the test's stand-in is), `--xr ar|vr`, `--no-awake`, `--once`, `--sec <n>`, `--out <file>`, `--press-gap <s>` (default
-15), `--port <n>` (`wireless`: the headset's adb port on Wi-Fi, default 5555). The relay's password comes from `NOTES_TOKEN` only, and is never printed, logged, written or put in an address.
+15), `--port <n>` (`wireless`: the headset's adb port on Wi-Fi, default 5555), `--phone` and `--browser <package>` (a
+phone, below), `--keep-traces <dir>` (traces, below). The relay's password comes from `NOTES_TOKEN` only, and is never printed, logged, written or put in an address.
 
-Exit: 0 fine, 1 an error or usage, 2 the relay refused, 3 no headset (none, several, not allowed, no adb), 4 not entered.
+Exit: 0 fine, 1 an error or usage, 2 the relay refused, 3 no headset or phone (none, several, not allowed, no adb), 4 not
+entered.
 
 What it evaluates in the page: exactly `HOST.bench && HOST.bench.state()` and the `#benchEnter` rectangle with the
 window's size and pinch zoom (SPEC 9.1), nothing else. A JavaScript dialog on the page is reported and never answered.
@@ -70,6 +72,52 @@ is off after every headset restart: the helper then says *plug the cable in once
 wireless*. A headset that sleeps may let its Wi-Fi sleep too (the helper keeps it awake while it runs). Charging warms
 the headset, and a warm headset slows itself down: the statistics show the temperature, and `check`, the watch log and
 the statistics' notes show the battery and whether it charges (a warning below 20 % and not charging).
+
+## A phone (SPEC 26)
+
+A second helper beside the Quest's drives an Android phone's Chrome in bench mode: page jobs on a real phone, with the
+phone's own statistics (no VrApi: `dumpsys battery`'s level and temperature and `dumpsys thermalservice`'s *Thermal
+Status*, 0 to 6, every 5 s, on the phone's clock) attached to each ended job of its page as `phone`.
+
+1. On the phone: developer options and USB debugging on, plugged in, this computer allowed. Install Chrome Beta and open it
+   once: a separate browser keeps the relay's password and bench mode out of the everyday Chrome.
+2. `node tools/bench/adb/adb.mjs check --phone --browser com.chrome.beta`: *Phone: <serial> (<model>)*, its battery,
+   thermal status and whether it is awake.
+3. In a second terminal beside the Quest's: `node tools/bench/adb/adb.mjs --watch --phone --browser com.chrome.beta`.
+
+`--phone` takes the one ready device that is not a Quest (or `--serial`); a Quest beside it is ignored, and without
+`--phone` the helper takes the Quest as before (a lone phone is still refused). `--browser` defaults to
+`com.android.chrome` with `--phone` and `com.oculus.browser` without. The page opens at `<site>#dev=on&bench=on` (with
+`benchxr=` only when `--xr` asks: AR on a phone is an experiment). The helper asks the relay for `kind=phone` jobs with
+its own page's id (never the relay's guess), so `bench.mjs send ... --to adb --phone` reaches it and a Quest's job does
+not. Its pictures are the bench page's only (DevTools' `Page.captureScreenshot`), never `screencap` or a capture
+service, which would show notifications and other apps; `record` is refused (*not on a phone*). Awake: `dumpsys power`
+every 30 s; asleep, the wake-up key and `wm dismiss-keyguard` (a lock with a PIN stays up: the helper cannot pass it);
+no setting is changed. Keep it charging. `wireless --phone` remembers the phone's address under `phone` in the same file.
+
+## Traces (SPEC 27)
+
+`send trace --to adb [sec=10] [job=<id> step=<i>]` (or `--trace` on the cloud's `send` and `run`): the helper traces the
+whole browser through its DevTools connection (`Tracing.start`, categories `devtools.timeline`, `v8`,
+`disabled-by-default-devtools.timeline.frame`, `gpu`, `viz`; no `blink.user_timing`) for `sec` seconds (1 to 30), from
+the moment the named page job's progress reaches `step` (polled every 500 ms; *the job had not reached step n in 60 s*
+or *the job ended before step n* otherwise). The events are reduced on this computer as they stream: per thread its busy
+time and its eight largest names, the animation frames (`raf`, `rafMs`, `rafP95`), GC, the GPU process's main thread and
+viz. Only Chromium's own event, process and thread names from a fixed list in `adb.mjs` are kept (any other is `other`);
+arguments, addresses and strings never. Only that table (at most 64 KB) goes to the relay. The raw trace stays only with
+`--keep-traces <dir>` (`<dir>/<job id>.trace.json`). A trace covers every tab: close other tabs first. A traced stretch
+pays tracing's own cost: compare it with other traced stretches only.
+
+## Screen recording, an experiment (SPEC 29)
+
+`send record --to adb [sec=8] [how=auto|screenrecord|metacam]`, the Quest's helper only. `metacam` asks Meta's capture
+service (`START_CAPTURE`, `STOP_CAPTURE`: guesses) and takes the newest new file of `/sdcard/Oculus/VideoShots`;
+`screenrecord` runs `screenrecord --time-limit <sec> /sdcard/Download/airportnetworks-bench.mp4`; `auto` tries the first,
+then the second, and keeps the first file over 10 KB. After a pull that gave the video, that one file on the headset is
+deleted. The video stays on this computer, `<the temporary folder>/airportnetworks-bench/<job id>.mp4` (the helper prints
+the path; it may show the room: delete it when done). With `ffmpeg` and `ffprobe` on the `PATH` the step also reports its
+size and length, posts the middle frame as the job's next devshot and its mean brightness (`luma`); without them those
+are null and said. The step's `out` lists every try (`tried`), so the owner's first run says which works.
 
 ## The ten-minute first try
 
@@ -123,4 +171,12 @@ no page can be read, statistics of three line shapes with unreadable lines attac
 page job and none to `adb: false`, all with the headset's clock five minutes ahead of the computer's; Ctrl+C putting the
 awake setting back; a page at device pixel ratio 2, pinch-zoomed with the button in view (pressed) and out of view (said,
 not pressed); the password in no output, adb command or address. Quest Browser's own page zoom (not pinch) is not
-tried: desktop Chromium has no stand-in for it. Everything only the Quest can show stays untested.
+tried: desktop Chromium has no stand-in for it. The shorter loop's rounds: a phone (`SHIM_DEVICES=phone` and `both`:
+`--phone` finding it beside a Quest, the Quest without it, a lone phone still refused, `open` starting Chrome and
+Chrome Beta, `kind=phone` asked with the page's own id, a Quest's job left alone, a devshot through DevTools and never
+`screencap`, `record` refused, the wake-up and keyguard when asleep, the rows attached as `phone`); traces (the stand-in
+page's frames with a mark of its own each: a table with `CrRendererMain` and animation frames, within 64 KB, the mark in
+nothing sent; started on a fake job's progress; *ended before step n*; *had not reached step n in 60 s*, a real minute;
+the raw trace only with `--keep-traces`); the recording (`SHIM_RECORD=ok`, `none`, `empty`: `auto` falling back to
+`screenrecord`, the file saved and its size read back, the device file deleted after a good pull and not after an empty
+one, the still with `ffmpeg` and said without). Everything only the Quest or a phone can show stays untested.

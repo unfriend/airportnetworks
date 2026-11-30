@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The adb helper's test (tools/bench/SPEC.md, section 9.7): no headset. A stand-in adb (shim/adb.mjs, behind an
+// The adb helper's test (tools/bench/SPEC.md, sections 9.7, 26.6, 27.4 and 29.3): no headset, no phone. A stand-in adb (shim/adb.mjs, behind an
 // executable `adb` the test writes into its temporary folder), a local headless Chromium with a remote-debugging port
 // standing in for Quest Browser's DevTools, and a stand-in relay on a free port that also serves a stand-in bench page
 // (HOST.bench.state() and #benchEnter, recording whether the press was trusted).
@@ -12,7 +12,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets, pressPoint, parseBattery, batteryText, parseWifiIp, configFile, isNet } from './adb.mjs';
+import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets, pressPoint, parseBattery, batteryText, parseWifiIp, configFile, isNet,
+  parsePower, parseThermal, phoneFor, PHONE_COLS, traceReducer } from './adb.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HELPER = path.join(HERE, 'adb.mjs');
@@ -26,6 +27,8 @@ const HS = 'k3v9q2ma';
 // the headset's clock five minutes ahead of the computer's in the watch round (page 'sk' and the shim's logcat): the
 // helper must compare a job's seconds only with the headset's clock
 const HSKEW = 5 * 60 * 1000;
+const MARK = 'benchSecretMark' + crypto.randomBytes(4).toString('hex');   // (a page's own mark name: never in a trace's table)
+const PHONE = '3A281FDH2000PX';
 
 let pass = 0, failed = 0;
 const ok = (c, name, info) => { if (c) { pass++; console.log('  ok   ' + name); } else { failed++; console.log('  FAIL ' + name + (info ? '\n       ' + String(info).slice(0, 1500).replace(/\n/g, '\n       ') : '')); } };
@@ -55,13 +58,15 @@ const PAGE = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
 <button id="benchEnter" style="position:fixed;left:140px;top:160px;width:220px;height:90px">Enter AR</button>
 <script>
 const mode = location.pathname.split('/')[1], skew = mode === 'sk' ? ${HSKEW} : 0;
+// ('tr': frames with a page's own mark each, which a trace must never carry off; 'ph': a phone's page, no Enter wanted)
+if (mode === 'tr') { const f = () => { performance.mark('${MARK}'); requestAnimationFrame(f); }; requestAnimationFrame(f); }
 const press = { n: 0, trusted: false, at: 0, err: '' };
 let xr = '';
-window.HOST = { bench: { state: () => ({ on: true, phase: mode === 'pw' ? 'held' : xr ? 'idle' : 'enter', why: mode === 'pw' ? 'the relay wants its password' : '',
+window.HOST = { bench: { state: () => ({ on: true, phase: mode === 'pw' ? 'held' : xr || mode === 'ph' ? 'idle' : 'enter', why: mode === 'pw' ? 'the relay wants its password' : '',
   hs: '${HS}', xr, want: 'ar', job: null, press: Object.assign({}, press), rel: 'networks-v232', url: location.href, now: Date.now() + skew }) } };
 document.querySelector('#benchEnter').addEventListener('click', (e) => {
   press.n++; press.trusted = e.isTrusted; press.at = Date.now(); press.err = '';
-  if (mode === 'ok' || mode === 'sk') { if (e.isTrusted) xr = 'ar'; else press.err = 'not a user gesture'; }
+  if (mode === 'ok' || mode === 'sk' || mode === 'tr') { if (e.isTrusted) xr = 'ar'; else press.err = 'not a user gesture'; }
   else if (mode === 'err') (navigator.xr ? navigator.xr.requestSession('immersive-ar') : Promise.reject(new Error('WebXR is not available here')))
     .then(() => { xr = 'ar'; }, (er) => { press.err = String(er && er.message || er); });
   else if (mode === 'dialog') setTimeout(() => alert('Allow this site to use AR?'), 0);
@@ -80,7 +85,7 @@ const relay = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(obj === undefined ? '' : JSON.stringify(obj)); };
   if (!u.pathname.startsWith('/api/')) {
-    if (/^\/(ok|sk|ask|err|dialog|pw)\/$/.test(u.pathname)) { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(PAGE); return; }
+    if (/^\/(ok|sk|ask|err|dialog|pw|tr|ph)\/$/.test(u.pathname)) { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(PAGE); return; }
     res.writeHead(404); res.end(); return;
   }
   reqs.push(req.method + ' ' + req.url + ' ' + JSON.stringify(Object.keys(req.headers)));
@@ -95,7 +100,9 @@ const relay = http.createServer(async (req, res) => {
     if (!/^[a-z0-9]{8}$/.test(hs) && !(adb && hs === 'adb')) return send(400, { error: 'hs: the headset\'s id' });
     const end = Date.now() + Math.min(+u.searchParams.get('wait') || 0, 1) * 1000;
     for (;;) {
-      const j = [...jobs.values()].find((x) => x.state === 'queued' && (x.to === 'adb') === adb);
+      // (SPEC 26.3: an adb job for no headset in particular only to a helper of its kind, quest when either says none)
+      const kind = u.searchParams.get('kind') || 'quest';
+      const j = [...jobs.values()].find((x) => x.state === 'queued' && (x.to === 'adb') === adb && (!adb || x.hs || (x.kind || 'quest') === kind));
       if (j) { j.state = 'running'; j.hs = j.hs || u.searchParams.get('hs') || ''; j.taken = Date.now(); return send(200, { job: j }); }
       if (Date.now() >= end) return send(204);
       await sleep(100);
@@ -188,6 +195,26 @@ try {
     ok(configFile({}, 'darwin', '/Users/o') === path.join('/Users/o', '.config', 'airportnetworks-bench', 'adb.json') && configFile({ XDG_CONFIG_HOME: '/x/c' }, 'linux', '/h') === path.join('/x/c', 'airportnetworks-bench', 'adb.json') &&
       configFile({ APPDATA: 'C:/U/o/AppData/Roaming' }, 'win32', 'C:/U/o').startsWith('C:/U/o/AppData/Roaming') && !configFile({}, 'linux', '/h').startsWith(path.resolve(HERE, '..', '..', '..')), "the remembered address lives in the user's own config place, outside the repository");
     ok(isNet('192.168.1.23:5555') && isNet('adb-2G0YC1ZF8B0123-AbCd._adb-tls-connect._tcp') && !isNet('2G0YC1ZF8B0123') && !isNet('emulator-5554'), 'a Wi-Fi device is told from a cable one by its name');
+    // (SPEC 26.4, 26.5: a phone's power, thermal status and rows)
+    const pa = parsePower('Power Manager State:\n  mWakefulness=Asleep\n\nDisplay Power: state=OFF\n'), pb = parsePower('  mWakefulness=Awake\nDisplay Power: state=ON\n');
+    ok(pa && pa.asleep && pb && !pb.asleep && parsePower('  mWakefulness=Dozing\n').asleep && parsePower('nothing') === null, 'dumpsys power: asleep, dozing and awake told apart', JSON.stringify([pa, pb]));
+    ok(parseThermal('IsStatusOverride: false\nThermal Status: 3\nCached temperatures:\n') === 3 && parseThermal('Thermal Status: x') === null && parseThermal('') === null, 'dumpsys thermalservice: its Thermal Status');
+    const rowsP = [[1000, 80, 31.5, 0], [6000, 80, 33, 2], [11000, 79, 36.2, 1], [99000, 70, 40, 6]];
+    const ph = phoneFor(rowsP, 500, 12000);
+    ok(ph.vrapi === null && ph.phone && ph.phone.n === 3 && ph.phone.cols.join() === PHONE_COLS.join() && ph.phone.all.tempC0 === 31.5 && ph.phone.all.tempC1 === 36.2 && ph.phone.all.thermalMax === 2 && ph.phone.all.level0 === 80 && ph.phone.all.level1 === 79 && /3 rows/.test(ph.notes),
+      "a phone's rows for a job's seconds: vrapi null, start and end, the thermal status at most", JSON.stringify(ph));
+    ok(phoneFor(rowsP, 20000, 30000).phone === null, 'no rows in the window: phone null and a note');
+    // (SPEC 27.2: only Chromium's own names leave the computer; busy time joined, frames counted)
+    const R = traceReducer();
+    R.feed([{ ph: 'M', name: 'process_name', pid: 1, args: { name: 'Renderer' } }, { ph: 'M', name: 'thread_name', pid: 1, tid: 2, args: { name: 'CrRendererMain' } },
+      { ph: 'M', name: 'process_name', pid: 3, args: { name: 'https://secret.example/ page' } }, { ph: 'M', name: 'thread_name', pid: 3, tid: 4, args: { name: 'MyOwnThread-' + MARK } },
+      { ph: 'X', name: 'RunTask', cat: 'devtools.timeline', pid: 1, tid: 2, ts: 1000, dur: 10000 }, { ph: 'X', name: 'FireAnimationFrame', cat: 'devtools.timeline', pid: 1, tid: 2, ts: 2000, dur: 4000, args: { data: { url: 'https://secret.example/' } } },
+      { ph: 'X', name: MARK, cat: 'blink.user_timing', pid: 1, tid: 2, ts: 3000, dur: 1000 }, { ph: 'B', name: 'MajorGC', cat: 'v8', pid: 1, tid: 2, ts: 20000 }, { ph: 'E', pid: 1, tid: 2, ts: 22000 },
+      { ph: 'X', name: 'FireAnimationFrame', pid: 1, tid: 2, ts: 30000, dur: 6000 }, { ph: 'X', name: 'Whatever', pid: 3, tid: 4, ts: 0, dur: 5000 }]);
+    const tb = R.table(100), tbs = JSON.stringify(tb), rm = tb.threads.find((t) => t.name === 'CrRendererMain');
+    ok(rm && rm.proc === 'Renderer' && rm.busyMs === 18 && rm.pct === 18 && tb.frame.raf === 2 && tb.frame.rafMs === 5 && tb.frame.gcMs === 2 && tb.frame.gpuMainMs === null && rm.top.some((x) => x[0] === 'other' && x[2] === 1) &&
+      tb.threads.some((t) => t.name === 'other' && t.proc === 'other') && !tbs.includes(MARK) && !tbs.includes('secret.example') && /CrGpuMain/.test(tb.notes.join()),
+      "a trace reduced: busy time joined, animation frames, GC, a page's own names and arguments never kept (other)", tbs);
   }
 
   console.log('Finding the headset');
@@ -420,6 +447,157 @@ try {
     n0 = adbLog().length;
     r = await helper(['check']).done;
     ok(r.code === 0 && /Headset: 2G0YC1ZF8B0123 \(Quest_3\)/.test(r.out) && !adbCmds(n0).some((l) => /^connect/.test(l)), 'after wireless off: the cable, no connect tried', r.out);
+  }
+
+  // (the stand-in hands a page job to whichever page asks first: what earlier rounds left queued is cancelled first)
+  const clearQueue = () => { for (const j of jobs.values()) if (j.state === 'queued') j.state = 'cancelled'; };
+
+  console.log('A phone on the helper (SPEC 26)');
+  {
+    setNet({}); clearQueue();
+    let r = await helper(['check'], { SHIM_DEVICES: 'phone' }).done;
+    ok(r.code === 3 && /does not say it is a Quest/.test(r.out), 'a lone phone without --phone: still refused, as before', r.out);
+    r = await helper(['check'], { SHIM_DEVICES: 'both' }).done;
+    ok(r.code === 0 && /Headset: 2G0YC1ZF8B0123 \(Quest_3\)/.test(r.out), 'a Quest and a phone, no --phone: the Quest is taken', r.out);
+    r = await helper(['check', '--phone'], { SHIM_DEVICES: 'both' }).done;
+    ok(r.code === 0 && new RegExp('Phone: ' + PHONE + ' \\(Pixel_8\\)').test(r.out) && /Thermal status: 1 /.test(r.out) && /the browser: Chrome\./.test(r.out) && /The phone is awake/.test(r.out), '--phone beside a Quest: the phone found, the Quest ignored; its thermal status and whether it is awake', r.out);
+    r = await helper(['check', '--phone'], { SHIM_DEVICES: 'one' }).done;
+    ok(r.code === 3 && /No phone found by adb \(it sees only 2G0YC1ZF8B0123/.test(r.out), '--phone with only a Quest: no phone, exit 3', r.out);
+
+    await page.goto('about:blank');
+    let n0 = adbLog().length;
+    r = await helper(['open', '--phone', '--site', site('ph')], { SHIM_DEVICES: 'both' }).done;
+    await until(async () => page.url().includes('/ph/'), 5000);
+    ok(r.code === 0 && adbCmds(n0).some((l) => l === '-s ' + PHONE + " shell am start -a android.intent.action.VIEW -d '" + site('ph') + "#dev=on&bench=on' com.android.chrome") && page.url() === site('ph') + '#dev=on&bench=on',
+      "open --phone: Chrome (com.android.chrome) started at the bench address, no benchxr", adbCmds(n0).join('\n') + '\n' + r.out);
+    await page.goto('about:blank');
+    n0 = adbLog().length;
+    r = await helper(['open', '--phone', '--browser', 'com.chrome.beta', '--site', site('ph')], { SHIM_DEVICES: 'both' }).done;
+    ok(r.code === 0 && adbCmds(n0).some((l) => /am start .* com\.chrome\.beta$/.test(l)) && /in Chrome Beta\./.test(r.out), 'open --phone --browser com.chrome.beta: that browser', r.out);
+    ok((await helper(['check', '--phone', '--browser', "it's not a package"], { SHIM_DEVICES: 'both' }).done).code === 1, '--browser takes a package name only');
+
+    // asleep: the wake-up key and the keyguard at the start of a watch
+    setNet({ asleep: true });
+    n0 = adbLog().length;
+    await page.goto(site('ph') + '#dev=on&bench=on');
+    r = await helper(['watch', '--once', '--phone', '--site', site('ph')], { SHIM_DEVICES: 'both' }, 40000).done;
+    const L0 = adbCmds(n0);
+    ok(L0.includes('-s ' + PHONE + ' shell input keyevent KEYCODE_WAKEUP') && L0.includes('-s ' + PHONE + ' shell wm dismiss-keyguard') && /The phone was asleep \(Asleep\): woken/.test(r.out) && !L0.some((l) => /prox_close|vrpowermanager/.test(l)),
+      'the phone asleep: woken and its keyguard dismissed (no Quest broadcast, no setting changed)', L0.join('\n') + '\n' + r.out);
+    setNet({});
+
+    // the watch: its page's own hs and kind=phone, a devshot through DevTools, record refused, a Quest's job left alone,
+    // its rows onto its page's job
+    const qj = await api('/api/bench/jobs', { v: 1, label: "the Quest's", to: 'adb', steps: [{ cmd: 'devshot', n: 1 }] });
+    const n1 = adbLog().length, q0 = reqs.length, t0w = Date.now();
+    const w = helper(['watch', '--phone', '--site', site('ph')], { SHIM_DEVICES: 'both' }, 120000);
+    ok(await until(() => reqs.slice(q0).some((x) => x.includes('/next?role=adb&hs=' + HS + '&kind=phone')), 20000), "the phone's helper asks with its page's own hs and kind=phone", reqs.slice(q0).filter((x) => /next/.test(x)).join('\n') + '\n' + w.out);
+    const dj = await api('/api/bench/jobs', { v: 1, label: 'phone devshot', to: 'adb', kind: 'phone', steps: [{ cmd: 'devshot', n: 1 }] });
+    const rj = await api('/api/bench/jobs', { v: 1, label: 'phone record', to: 'adb', kind: 'phone', steps: [{ cmd: 'record' }] });
+    ok(await until(() => /^(done|failed)$/.test(jobs.get(dj.id).state) && /^(done|failed)$/.test(jobs.get(rj.id).state), 30000), "the phone's jobs end", w.out);
+    const D = jobs.get(dj.id), Rj = jobs.get(rj.id), Ln = adbCmds(n1);
+    ok(D.state === 'done' && D.devshots && D.devshots[0].png && D.result.steps[0].out.how === 'devtools' && !Ln.some((l) => /screencap|metacam/.test(l)), "devshot on the phone: the bench page's picture through DevTools, never screencap or a capture service", JSON.stringify(D.result) + '\n' + Ln.join('\n'));
+    ok(Rj.state === 'failed' && /not on a phone/.test(Rj.result.steps[0].err) && !Ln.some((l) => /screenrecord/.test(l)), 'record on the phone: refused (not on a phone)', JSON.stringify(Rj.result));
+    ok(jobs.get(qj.id).state === 'queued', "a Quest's adb job (kind quest) is left to the Quest's helper", jobs.get(qj.id).state);
+    jobs.get(qj.id).state = 'cancelled';
+    ok(!Ln.some((l) => /logcat|prox_close/.test(l)) && !/the relay hears from/.test(w.out), 'no VrApi log read on the phone, no Quest broadcast, and its id never taken from the relay', Ln.filter((l) => /logcat|prox/.test(l)).join('\n'));
+    // (a page job of the phone's page: taken and ended by the stand-in page; the rows of its seconds attached as phone)
+    await until(() => Date.now() - t0w > 20000, 25000);
+    const pj = await api('/api/bench/jobs', { v: 1, label: 'phone page job', to: 'page', need: 'page', steps: [{ cmd: 'measure', sec: 2 }] });
+    await api('/api/bench/next?hs=' + HS + '&wait=1');
+    const e1 = Date.now() - 6500;
+    await api('/api/bench/jobs/' + pj.id + '/result', { hs: HS, ok: true, why: '', t0: t0w, t1: e1, steps: [{ i: 0, cmd: 'measure', ok: true, t0: t0w, t1: e1, out: {} }] });
+    ok(await until(() => jobs.get(pj.id).adb, 20000), "the phone's statistics attached to its page's job", w.out);
+    const PA = jobs.get(pj.id).adb || {};
+    ok(PA.vrapi === null && PA.phone && PA.phone.n >= 2 && PA.phone.cols.join() === 't,level,tempC,thermal' && PA.phone.all.tempC0 === 31.2 && PA.phone.all.thermalMax === 1 && PA.phone.all.level0 === 87 && PA.phone.rows.every((x) => x[0] >= t0w && x[0] <= e1),
+      "the phone's rows: battery and thermal status every 5 s in the job's seconds, vrapi null", JSON.stringify(PA).slice(0, 600));
+    w.ch.kill('SIGINT');
+    const wr = await w.done;
+    ok(wr.code === 130 && !adbCmds(n1).some((l) => /automation_disable/.test(l)) && !/\] Error:|TypeError|ReferenceError/.test(wr.out), "Ctrl+C: the phone's helper stops, nothing to put back", wr.out);
+  }
+
+  console.log('Traces (SPEC 27)');
+  {
+    setNet({}); clearQueue();
+    const KEEP = path.join(RUN, 'traces'), TMPD = path.join(RUN, 'tmp-trace');
+    fs.mkdirSync(TMPD, { recursive: true });
+    await page.goto(site('tr') + '#dev=on&bench=on&benchxr=ar');
+    // a page job at its step 0; the trace waits for step 1, then traces 2 s
+    const pj = await api('/api/bench/jobs', { v: 1, label: 'traced page job', to: 'page', need: 'any', steps: [{ cmd: 'wait', sec: 5 }, { cmd: 'measure', sec: 2 }] });
+    await api('/api/bench/next?hs=' + HS + '&wait=1');
+    await api('/api/bench/jobs/' + pj.id + '/progress', { hs: HS, step: 0, of: 2, note: 'wait' });
+    const tj = await api('/api/bench/jobs', { v: 1, label: 'trace', to: 'adb', steps: [{ cmd: 'trace', sec: 2, job: pj.id, step: 1 }] });
+    const w = helper(['watch', '--once', '--no-awake', '--site', site('tr'), '--keep-traces', KEEP], { TMPDIR: TMPD }, 90000);
+    await until(() => /Trace: waiting for job/.test(w.out), 20000);
+    await sleep(2500);
+    const p1 = Date.now();
+    await api('/api/bench/jobs/' + pj.id + '/progress', { hs: HS, step: 1, of: 2, note: 'measure' });
+    ok(await until(() => /^(done|failed)$/.test(jobs.get(tj.id).state), 40000), 'the trace job ends', w.out);
+    await w.done;
+    const T = jobs.get(tj.id), o = (T.result && T.result.steps[0] && T.result.steps[0].out) || {}, os_ = JSON.stringify(o), main = (o.threads || []).find((t) => t.name === 'CrRendererMain');
+    ok(T.state === 'done' && o.t0 >= p1 - 100 && o.t0 - p1 < 3000 && o.sec >= 1.8 && o.sec < 4, "started on the page job's progress reaching the step, then traced its seconds", JSON.stringify(T.result).slice(0, 600) + '\n' + w.out);
+    ok(main && main.busyMs > 0 && o.frame && o.frame.raf > 0 && o.frame.rafMs != null && o.events > 0 && Array.isArray(o.cats) && o.cats.includes('devtools.timeline') && !o.cats.includes('blink.user_timing') && os_.length <= 64 * 1024,
+      'reduced to a table: CrRendererMain busy, animation frames above 0, within 64 KB (' + os_.length + ' bytes; categories ' + (o.cats || []).join(', ') + ')', os_.slice(0, 1500));
+    ok(!JSON.stringify(T).includes(MARK) && !/secret|127\.0\.0\.1|http/.test(os_), "the page's own mark name, addresses and arguments are in nothing sent to the relay", os_.slice(0, 600));
+    const kept = fs.existsSync(KEEP) ? fs.readdirSync(KEEP) : [];
+    ok(kept.length === 1 && kept[0] === tj.id + '.trace.json' && JSON.parse(fs.readFileSync(path.join(KEEP, kept[0]), 'utf8')).traceEvents.length === o.events && new RegExp('The raw trace is kept in ').test(w.out),
+      '--keep-traces: the raw trace saved there, every event', kept.join());
+    // (without --keep-traces: no raw trace anywhere; a trace with no job starts at once)
+    const tj2 = await api('/api/bench/jobs', { v: 1, label: 'trace now', to: 'adb', steps: [{ cmd: 'trace', sec: 1 }] });
+    await helper(['watch', '--once', '--no-awake', '--site', site('tr')], { TMPDIR: TMPD }, 60000).done;
+    const T2 = jobs.get(tj2.id);
+    const rawAnywhere = (d) => fs.readdirSync(d, { recursive: true }).some((f) => /\.trace\.json$/.test(String(f)));
+    ok(T2.state === 'done' && T2.result.steps[0].out.events > 0 && !rawAnywhere(TMPD) && fs.readdirSync(KEEP).length === 1, 'a trace with no job: at once; without --keep-traces no raw trace is written', JSON.stringify(T2.result).slice(0, 400));
+    // a job that ended before the step
+    const pj3 = await api('/api/bench/jobs', { v: 1, label: 'ends early', to: 'page', need: 'any', steps: [{ cmd: 'report' }, { cmd: 'report' }, { cmd: 'report' }] });
+    await api('/api/bench/next?hs=' + HS + '&wait=1');
+    await api('/api/bench/jobs/' + pj3.id + '/result', { hs: HS, ok: true, why: '', t0: Date.now() - 1000, t1: Date.now(), steps: [] });
+    const tj3 = await api('/api/bench/jobs', { v: 1, label: 'trace late', to: 'adb', steps: [{ cmd: 'trace', sec: 1, job: pj3.id, step: 2 }] });
+    await helper(['watch', '--once', '--no-awake', '--site', site('tr')], { TMPDIR: TMPD }, 60000).done;
+    ok(jobs.get(tj3.id).state === 'failed' && /the job ended before step 3/.test(jobs.get(tj3.id).why), 'a page job that ended first: the job ended before step n', jobs.get(tj3.id).why);
+    // a job that never gets there: 60 s, then said
+    const pj4 = await api('/api/bench/jobs', { v: 1, label: 'stuck', to: 'page', need: 'any', steps: [{ cmd: 'report' }, { cmd: 'report' }] });
+    await api('/api/bench/next?hs=' + HS + '&wait=1');
+    await api('/api/bench/jobs/' + pj4.id + '/progress', { hs: HS, step: 0, of: 2, note: 'report' });
+    const tj4 = await api('/api/bench/jobs', { v: 1, label: 'trace never', to: 'adb', steps: [{ cmd: 'trace', sec: 1, job: pj4.id, step: 1 }] });
+    const s4 = Date.now();
+    await helper(['watch', '--once', '--no-awake', '--site', site('tr')], { TMPDIR: TMPD }, 110000).done;
+    ok(jobs.get(tj4.id).state === 'failed' && /the job had not reached step 2 in 60 s/.test(jobs.get(tj4.id).why) && Date.now() - s4 >= 59000, 'a job that never reaches the step: given up after 60 s, said', jobs.get(tj4.id).why);
+    jobs.get(pj4.id).state = 'cancelled';
+  }
+
+  console.log('Screen recording, an experiment (SPEC 29)');
+  {
+    setNet({}); clearQueue();
+    const TMPD = path.join(RUN, 'tmp-rec'), BIN0 = path.join(RUN, 'emptybin');
+    fs.mkdirSync(TMPD, { recursive: true }); fs.mkdirSync(BIN0, { recursive: true });
+    const DEVF = path.join(RUN, 'device', 'sdcard__Download__airportnetworks-bench.mp4');
+    let hasFf = true;
+    try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); execFileSync('ffprobe', ['-version'], { stdio: 'ignore' }); } catch { hasFf = false; }
+    const rec = async (env, steps) => {
+      const j = await api('/api/bench/jobs', { v: 1, label: 'record', to: 'adb', steps: steps || [{ cmd: 'record', sec: 2 }] });
+      const n0 = adbLog().length;
+      const r = await helper(['watch', '--once', '--no-awake', '--site', site('none')], Object.assign({ TMPDIR: TMPD }, env), 90000).done;
+      const J = jobs.get(j.id);
+      return { J, o: (J.result && J.result.steps[0] && J.result.steps[0].out) || {}, L: adbCmds(n0), out: r.out };
+    };
+    let x = await rec({ SHIM_RECORD: 'ok' });
+    const file = path.join(TMPD, 'airportnetworks-bench', x.J.id + '.mp4');
+    const iCat = x.L.indexOf('-s 2G0YC1ZF8B0123 exec-out cat /sdcard/Download/airportnetworks-bench.mp4'), iRm = x.L.indexOf('-s 2G0YC1ZF8B0123 shell rm /sdcard/Download/airportnetworks-bench.mp4');
+    ok(x.J.state === 'done' && x.o.tried.length === 2 && x.o.tried[0].how === 'metacam' && !x.o.tried[0].ok && x.o.tried[0].err && x.o.tried[1].how === 'screenrecord' && x.o.tried[1].ok && x.o.used === 'screenrecord',
+      'auto: the capture service refused, screenrecord used', JSON.stringify(x.o));
+    ok(x.o.file === x.J.id + '.mp4' && fs.existsSync(file) && fs.statSync(file).size === x.o.bytes && x.o.bytes > 10240 && x.out.includes(file), "the video saved in the temporary folder (its name only in out), its size read back, the path printed", JSON.stringify(x.o) + '\n' + x.out);
+    ok(iCat >= 0 && iRm > iCat && !fs.existsSync(DEVF), 'the file on the headset deleted after the pull, by its full name', x.L.join('\n'));
+    if (hasFf) ok(x.o.w === 64 && x.o.h === 48 && x.o.sec > 0.5 && x.o.still === 1 && x.J.devshots && x.J.devshots[0].type === 'image/jpeg' && x.o.luma > 100 && x.o.luma < 160, 'with ffmpeg: its size and length, the middle frame posted as the job\'s devshot, its brightness', JSON.stringify(x.o) + ' ' + JSON.stringify(x.J.devshots));
+    else ok(x.o.still === null && /no ffprobe/.test(x.o.notes), 'no ffmpeg here: no still, said (the still is untested on this machine)', x.o.notes);
+    x = await rec({ SHIM_RECORD: 'ok', PATH: BIN0 });
+    ok(x.J.state === 'done' && x.o.used === 'screenrecord' && x.o.still === null && x.o.w === null && /no ffprobe on this computer/.test(x.o.notes) && !x.J.devshots, 'no ffmpeg or ffprobe on the PATH: the video kept, no still, said', JSON.stringify(x.o));
+    x = await rec({ SHIM_RECORD: 'none' }, [{ cmd: 'record', sec: 1, how: 'screenrecord' }]);
+    ok(x.J.state === 'done' && x.o.used === null && x.o.tried.length === 1 && /screenrecord: .*unable to create video encoder/.test(x.o.tried[0].err) && !x.L.some((l) => /exec-out cat|shell rm/.test(l)), 'screenrecord failing: tried and said, nothing pulled or deleted', JSON.stringify(x.o));
+    x = await rec({ SHIM_RECORD: 'empty' }, [{ cmd: 'record', sec: 1, how: 'screenrecord' }]);
+    ok(x.o.used === null && /0 bytes/.test(x.o.tried[0].err) && x.L.some((l) => /exec-out cat/.test(l)) && !x.L.some((l) => /shell rm/.test(l)) && fs.existsSync(DEVF), 'an empty file: the pull gave no video, the device file not deleted', JSON.stringify(x.o) + '\n' + x.L.join('\n'));
+    x = await rec({ SHIM_RECORD: 'ok' }, [{ cmd: 'record', sec: 1, how: 'metacam' }]);
+    ok(x.o.used === null && x.o.tried.length === 1 && x.o.tried[0].how === 'metacam' && /capture service refused/.test(x.o.tried[0].err), 'how=metacam alone: its error reported, not fatal', JSON.stringify(x.o));
   }
 
   console.log('The password');

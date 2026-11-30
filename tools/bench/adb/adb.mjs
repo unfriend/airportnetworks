@@ -6,6 +6,9 @@
 // VrApi log lines) to each bench job's result. Bench mode works without it; this is an extra.
 // Wireless (v240): `wireless` switches the headset's adb to Wi-Fi once (on the cable), remembers its address outside the
 // repository (configFile()), and every command then finds it over Wi-Fi by itself, so the headset can sit on its charger.
+// The shorter loop (SPEC 26, 27, 29): `--phone` drives an Android phone's Chrome instead (its page jobs, its battery and
+// thermal rows, pictures of the bench page only, through DevTools); a `trace` step reduces a DevTools trace to a small
+// table on this computer; a `record` step tries the Quest's screen recording (an experiment) and keeps the video here.
 //   node tools/bench/adb/adb.mjs [check|wake|open|enter|stats|shot|watch|wireless [off]] [--site url] [--relay url] ...
 // NOTES_RELAY and NOTES_TOKEN as tools/notes/notes.mjs takes them: the password is never printed, logged or written.
 import { execFile, spawn } from 'node:child_process';
@@ -17,12 +20,14 @@ import path from 'node:path';
 
 const USAGE = `Usage: node tools/bench/adb/adb.mjs [command] [options]
 Commands:
-  check   find the headset, the browser's DevTools and the bench page, and say what each is doing (the default)
+  check   find the headset (or with --phone the phone), the browser's DevTools and the bench page, and say what each is
+          doing (the default)
   wake    keep the headset awake until Ctrl+C, then put that back
   open    open the bench address in Quest Browser
   enter   press the page's Enter AR (or VR) once and say what happened
-  stats   read the headset's VrApi frame statistics for --sec seconds (default 30) and print them
-  shot    take a device screenshot (--out <file>; default the system's temporary folder)
+  stats   read the headset's VrApi frame statistics for --sec seconds (default 30) and print them (a phone: its battery
+          and thermal status every 5 s)
+  shot    take a device screenshot (--out <file>; default the system's temporary folder; a phone: the bench page only)
   watch   all of it until Ctrl+C: awake, open, Enter after every page load, the relay's adb jobs, frame statistics
           onto each bench job (also: --watch); reconnects by itself when the headset drops
   wireless      with the headset on the cable: switch its adb to Wi-Fi and remember the address, so the cable can go
@@ -40,15 +45,24 @@ Options:
   --out <file>       shot: where to save
   --press-gap <s>    at most one press in this many seconds on one page load (default 15)
   --port <n>         wireless: the headset's adb port on Wi-Fi (default 5555)
+  --phone            an Android phone instead of the Quest: the one device that is not a Quest (or --serial); run a
+                     second helper with it beside the Quest's
+  --browser <pkg>    the browser's package (default com.android.chrome with --phone, else com.oculus.browser); for the
+                     phone a separate one is advised: --browser com.chrome.beta
+  --keep-traces <dir>  keep each trace step's raw trace there (on this computer only; it covers every tab)
 Environment: NOTES_TOKEN (the relay's password; never printed), NOTES_RELAY.
-Exit: 0 fine, 1 an error or usage, 2 the relay refused, 3 no headset (none, several, or not allowed), 4 not entered.`;
+Exit: 0 fine, 1 an error or usage, 2 the relay refused, 3 no headset or phone (none, several, or not allowed), 4 not
+entered.`;
 
 // ---------- options ----------
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const COMMANDS = ['check', 'wake', 'open', 'enter', 'stats', 'shot', 'watch', 'wireless'];
-const O = { cmd: 'check', site: 'https://stories.lab.lbi-netmed.com/', relay: '', serial: '', adb: 'adb', xr: 'ar',
-  awake: true, once: false, sec: 30, out: '', gap: 15, port: 5555, off: false, userSerial: false };
+const O = { cmd: 'check', site: 'https://stories.lab.lbi-netmed.com/', relay: '', serial: '', adb: 'adb', xr: '',
+  awake: true, once: false, sec: 30, out: '', gap: 15, port: 5555, off: false, userSerial: false, phone: false, browser: '', keep: '' };
+// (SPEC 26: the device this helper drives, in what it says)
+const DEV = () => (O.phone ? 'phone' : 'headset');
+const BROWSER = () => (O.browser === 'com.oculus.browser' ? 'Quest Browser' : O.browser === 'com.android.chrome' ? 'Chrome' : O.browser === 'com.chrome.beta' ? 'Chrome Beta' : 'the browser (' + O.browser + ')');
 const TOKEN = process.env.NOTES_TOKEN || '';
 
 class Fail extends Error { constructor(msg, code = 1) { super(msg); this.code = code; } }
@@ -72,6 +86,9 @@ function parseArgs(argv) {
     else if (x === '--out') O.out = val(x);
     else if (x === '--press-gap') { O.gap = +val(x); if (!(O.gap >= 0)) throw new Fail('--press-gap is a number of seconds.'); }
     else if (x === '--port') { O.port = +val(x); if (!(Number.isInteger(O.port) && O.port >= 1024 && O.port <= 65535)) throw new Fail('--port is 1024 to 65535.'); }
+    else if (x === '--phone') O.phone = true;
+    else if (x === '--browser') { O.browser = val(x); if (!/^[a-zA-Z][\w]*(\.[a-zA-Z_][\w]*)+$/.test(O.browser) || O.browser.length > 100) throw new Fail('--browser is an Android package name, such as com.chrome.beta.'); }
+    else if (x === '--keep-traces') O.keep = path.resolve(val(x));
     else if (!x.startsWith('-') && !named && COMMANDS.includes(x)) { O.cmd = x; named = true; }
     else if (O.cmd === 'wireless' && (x === 'off' || x === 'on') && !O.off) O.off = x === 'off';
     else throw new Fail('Not understood: ' + x + '\n\n' + USAGE);
@@ -84,6 +101,9 @@ function parseArgs(argv) {
   if (/['"\s\\`$]/.test(O.site)) throw new Fail('--site may not contain quotes, spaces, backslashes, backticks or $.');
   O.relay = (O.relay || process.env.NOTES_RELAY || site.origin).replace(/\/+$/, '');
   O.userSerial = !!O.serial;
+  // (SPEC 26.2: the phone's page opens with no benchxr unless --xr asks for one, an experiment; the Quest's with ar)
+  if (!O.xr && !O.phone) O.xr = 'ar';
+  O.browser = O.browser || (O.phone ? 'com.android.chrome' : 'com.oculus.browser');
   if (/\.(cmd|bat)$/i.test(O.adb)) throw new Fail('--adb: give adb itself (adb.exe) or a .mjs stand-in, not a .cmd or .bat file.');
 }
 
@@ -136,6 +156,8 @@ export function parseDevices(text) {
 // a device over Wi-Fi: adb names it by its address (192.168.1.23:5555), or by its mDNS name when the system paired it
 export const isNet = (s) => /^(\d{1,3}\.){3}\d{1,3}:\d+$|^\[[0-9a-f:]+\]:\d+$|_adb-tls-connect\._tcp/i.test(String(s || ''));
 const isQuest = (d) => /quest/i.test(d.model || '') || /eureka|hollywood|seacliff|panther/i.test(d.product || '');
+// (SPEC 26.2: with --phone the one ready device that is not a Quest; a Quest beside it is ignored)
+const isMine = (d) => (O.phone ? !isQuest(d) : isQuest(d));
 const desc = (d) => d.serial + ' (' + (d.model || d.product || 'unknown model') + ', ' + (d.net ? 'Wi-Fi, ' : '') + d.state + ')';
 async function listDevices() {
   const r = await adbRaw(['devices', '-l']);
@@ -151,18 +173,34 @@ export function configFile(env = process.env, plat = process.platform, home = os
   const base = plat === 'win32' ? (env.APPDATA || path.join(home, 'AppData', 'Roaming')) : (env.XDG_CONFIG_HOME || path.join(home, '.config'));
   return path.join(base, 'airportnetworks-bench', 'adb.json');
 }
+// (SPEC 26.2: a phone's address under `phone`, beside the headset's at the top)
+function cfgRaw() { try { const c = JSON.parse(fs.readFileSync(configFile(), 'utf8')); return c && typeof c === 'object' && !Array.isArray(c) ? c : {}; } catch { return {}; } }
 function loadCfg() {
-  try { const c = JSON.parse(fs.readFileSync(configFile(), 'utf8')); return c && typeof c.addr === 'string' && isNet(c.addr) ? c : null; } catch { return null; }
+  const r = cfgRaw(), c = O.phone ? r.phone : r;
+  return c && typeof c.addr === 'string' && isNet(c.addr) ? c : null;
 }
 function saveCfg(c) {
+  const f = configFile(), raw = cfgRaw();
+  const mine = { addr: c.addr, serial: c.serial || '', model: c.model || '', at: new Date().toISOString() };
+  const all = O.phone ? Object.assign(pickCfg(raw), { phone: mine }) : Object.assign(mine, raw.phone ? { phone: raw.phone } : {});
+  writeCfg(all);
+  return f;
+}
+const pickCfg = (r) => (typeof r.addr === 'string' ? { addr: r.addr, serial: r.serial || '', model: r.model || '', at: r.at || '' } : {});
+// forget this device's address (the other's stays); the file goes when nothing is left
+function forgetCfg() {
+  const f = configFile(), raw = cfgRaw();
+  const rest = O.phone ? pickCfg(raw) : raw.phone ? { phone: raw.phone } : {};
+  if (Object.keys(rest).length) writeCfg(rest); else if (fs.existsSync(f)) fs.rmSync(f, { force: true });
+}
+function writeCfg(all) {
   const f = configFile();
   // (v246: the folder 0700 and the file 0600, its address and serial this user's alone; chmod too, for a file or folder
   // made before with wider rights)
   fs.mkdirSync(path.dirname(f), { recursive: true, mode: 0o700 });
   try { fs.chmodSync(path.dirname(f), 0o700); } catch (e) { /* not ours to change (Windows): as it is */ }
-  fs.writeFileSync(f, JSON.stringify({ addr: c.addr, serial: c.serial || '', model: c.model || '', at: new Date().toISOString() }, null, 2) + '\n', { mode: 0o600 });
+  fs.writeFileSync(f, JSON.stringify(all, null, 2) + '\n', { mode: 0o600 });
   try { fs.chmodSync(f, 0o600); } catch (e) { /* as above */ }
-  return f;
 }
 const RESTART = 'Wireless adb is off after a restart: plug the cable in once and run: node tools/bench/adb/adb.mjs wireless';
 
@@ -225,20 +263,29 @@ async function findDevice({ usb = false, connect = true } = {}) {
     if (!d) throw new Fail('adb does not see the device ' + O.serial + '. It sees: ' + (all.map(desc).join('; ') || 'nothing') + '.', 3);
     if (d.state === 'unauthorized') throw unauth(d.net);
     if (d.state !== 'device') throw new Fail('The device ' + O.serial + ' is ' + d.state + (d.net ? ': is the headset awake and on the same Wi-Fi?' : ': unplug it and plug it in again.'), 3);
-    if (!isQuest(d)) say('Note: ' + desc(d) + ' does not say it is a Quest; using it as asked.');
+    if (!O.phone && !isQuest(d)) say('Note: ' + desc(d) + ' does not say it is a Quest; using it as asked.');
+    if (O.phone && isQuest(d)) say('Note: ' + desc(d) + ' says it is a Quest; using it as a phone, as asked.');
     return d;
   }
   // no Quest on the cable and a remembered address not connected: adb connect to it first
   let tried = null;
-  if (connect && cfg && !all.some((d) => d.state === 'device' && !d.net && isQuest(d)) && !all.some((d) => d.serial === cfg.addr && d.state === 'device')) {
+  if (connect && cfg && !all.some((d) => d.state === 'device' && !d.net && isMine(d)) && !all.some((d) => d.serial === cfg.addr && d.state === 'device')) {
     tried = await connectQuiet(cfg.addr);
     if (tried.ok) all = await settle(cfg.addr);
   }
   const pool = usb ? all.filter((d) => !d.net) : all;
   const ready = pool.filter((d) => d.state === 'device');
-  let quests = ready.filter(isQuest);
+  let quests = ready.filter(isMine);
   if (quests.length > 1) quests = await oneHeadset(quests, cfg);
   if (quests.length === 1) { O.serial = quests[0].serial; return quests[0]; }
+  if (O.phone) {
+    if (quests.length > 1) throw new Fail('adb sees more than one phone: ' + quests.map(desc).join('; ') + '. Say which with --serial <serial>.', 3);
+    const un = pool.find((d) => d.state === 'unauthorized');
+    if (un) throw unauth(un.net);
+    let pre = tried && !tried.ok ? 'The phone did not answer over Wi-Fi at ' + cfg.addr + ' (' + tried.text + '). Or: ' : '';
+    throw new Fail(pre + 'No phone found by adb' + (ready.length ? ' (it sees only ' + ready.map(desc).join('; ') + ')' : '') + '. Plug the phone in with a data cable, ' +
+      'switch developer options and USB debugging on for it, and allow this computer when the phone asks. Then \'adb devices\' lists it.', 3);
+  }
   if (quests.length > 1 || (!quests.length && ready.length > 1)) {
     throw new Fail('adb sees more than one device: ' + (quests.length ? quests : ready).map(desc).join('; ') + '. Say which with --serial <serial>.', 3);
   }
@@ -254,7 +301,9 @@ async function findDevice({ usb = false, connect = true } = {}) {
   throw new Fail(pre + 'No headset found by adb. Plug the Quest in with a data cable, switch developer mode on for it in the Meta Horizon app ' +
     "(Devices, Headset settings, Developer mode), put it on and allow USB debugging (tick Always allow). Then 'adb devices' lists it.", 3);
 }
-const unauth = (net) => new Fail(net
+const unauth = (net) => new Fail(O.phone
+  ? 'The phone is connected but has not allowed this computer yet. Unlock it, allow USB debugging (tick Always allow from this computer), then run this again.'
+  : net
   ? 'The headset answered over Wi-Fi but has not allowed this computer yet. Put it on, look for the question about debugging, allow it (tick Always allow), then run this again.'
   : 'The headset is connected but has not allowed this computer yet. Put it on, allow USB debugging (tick Always allow from this computer), then run this again.', 3);
 
@@ -289,6 +338,38 @@ async function readBattery() {
   return b;
 }
 
+// ---------- a phone's own statistics (SPEC 26.4) ----------
+
+// `dumpsys thermalservice`'s Thermal Status (0 none ... 6 shutdown), or null
+export function parseThermal(text) {
+  const m = String(text == null ? '' : text).match(/^\s*Thermal Status:\s*(\d)\s*$/mi);
+  return m ? +m[1] : null;
+}
+export const PHONE_COLS = ['t', 'level', 'tempC', 'thermal'];
+const PH = { rows: [], keep: 30 * 60 * 1000 };
+// every 5 s: the battery (level, temperature) and the thermal status, on the phone's clock (hNow: the page's Date.now())
+async function phoneTick() {
+  if (LINK.lost) return;
+  const b = await readBattery().catch(() => null);
+  const r = await adb(['shell', 'dumpsys', 'thermalservice'], { timeout: 8000 });
+  const th = r.ok ? parseThermal(r.out) : null;
+  if (!b && th == null) return;
+  const t = hNow();
+  PH.rows.push([t, b ? b.level : null, b ? b.tempC : null, th]);
+  while (PH.rows.length && PH.rows[0][0] < t - PH.keep) PH.rows.shift();
+}
+// the rows of a job's seconds, as the /adb body's `phone` (vrapi null)
+export function phoneFor(rows, from, to) {
+  const R = rows.filter((x) => x[0] >= from && x[0] <= to);
+  if (!R.length) return { vrapi: null, phone: null, notes: "no phone rows in the job's seconds (battery and thermal status are read every 5 s)" };
+  const v = (k) => R.map((x) => x[PHONE_COLS.indexOf(k)]).filter((x) => typeof x === 'number');
+  const first = (k) => { const a = v(k); return a.length ? a[0] : null; }, last = (k) => { const a = v(k); return a.length ? a[a.length - 1] : null; };
+  const th = v('thermal');
+  return { vrapi: null, phone: { from, to, n: R.length, cols: PHONE_COLS, rows: R.slice(-3600),
+    all: { tempC0: first('tempC'), tempC1: last('tempC'), thermalMax: th.length ? Math.max(...th) : null, level0: first('level'), level1: last('level') } },
+  notes: 'phone: ' + R.length + ' rows (battery and thermal status every 5 s)' };
+}
+
 // Keeping the headset awake. The commands differ between headset software versions; each entry says where it comes
 // from. None of them changes a stored setting. A command that is refused is said once, and the rest carry on.
 const AWAKE = {
@@ -314,8 +395,34 @@ async function awakeRun(list) {
     if (!r.ok || /Exception|Error|Security|not allowed/i.test(text)) sayOnce('awake:' + c.what, 'The headset refused "' + c.what + '" (' + (text.split('\n')[0] || 'no answer') + '); carrying on.', true);
   }
 }
+// A phone (SPEC 26.5): `dumpsys power` every 30 s; asleep (or dozing, or its screen off), the wake-up key and the keyguard
+// dismissed (which passes only a lock without a PIN). It never sets "stay awake" or any other stored setting, so there is
+// nothing to put back on exit.
+export function parsePower(text) {
+  const t = String(text == null ? '' : text);
+  const w = t.match(/mWakefulness=(\w+)/), d = t.match(/Display Power: state=(\w+)/);
+  if (!w && !d) return null;
+  const wake = w ? w[1] : '', disp = d ? d[1] : '';
+  return { wake, display: disp, asleep: /^(Asleep|Dozing)$/i.test(wake) || /^OFF$/i.test(disp) };
+}
+async function phoneAwakeTick() {
+  const r = await adb(['shell', 'dumpsys', 'power'], { timeout: 8000 });
+  const p = r.ok ? parsePower(r.out) : null;
+  if (!p) { sayOnce('power', 'Could not read whether the phone is awake (dumpsys power); carrying on.', true); return; }
+  forget('power');
+  if (!p.asleep) return;
+  await adb(['shell', 'input', 'keyevent', 'KEYCODE_WAKEUP'], { timeout: 8000 });
+  const k = await adb(['shell', 'wm', 'dismiss-keyguard'], { timeout: 8000 });
+  say('The phone was asleep (' + (p.wake || 'screen ' + p.display) + '): woken' + (k.ok ? ' and its lock screen dismissed (a lock with a PIN stays: unlock it by hand).' : '; its lock screen was not dismissed (' + ((k.err || k.out).trim().split(/\r?\n/)[0] || 'no answer') + ').'));
+}
 async function awakeStart() {
   if (!O.awake) return;
+  if (O.phone) {
+    await phoneAwakeTick();
+    say('Waking the phone whenever it sleeps (checked every 30 s; no setting changed).');
+    awakeTimer = setInterval(() => { phoneAwakeTick().catch(() => {}); }, 30000);
+    return;
+  }
   awakeOn = true;
   await awakeRun(AWAKE.on);
   say('Keeping the headset awake (put back on exit).');
@@ -367,7 +474,7 @@ const sameSite = (u) => typeof u === 'string' && u.startsWith(O.site);
 async function findPage() {
   const r = await adb(['shell', 'cat', '/proc/net/unix']);
   const socks = parseSockets(r.out);
-  if (!socks.length) return { why: 'Quest Browser offers no DevTools socket: is it open on the headset?' };
+  if (!socks.length) return { why: BROWSER() + ' offers no DevTools socket: is it open on the ' + DEV() + '?' };
   const seen = [];
   for (const s of socks) {
     let port, list;
@@ -414,7 +521,8 @@ class Cdp {
       this.ws.send(JSON.stringify({ id, method, params }));
     });
   }
-  on(method, f) { if (!this.subs.has(method)) this.subs.set(method, []); this.subs.get(method).push(f); }
+  on(method, f) { if (!this.subs.has(method)) this.subs.set(method, []); this.subs.get(method).push(f); return () => this.off(method, f); }
+  off(method, f) { const L = this.subs.get(method); if (L) { const i = L.indexOf(f); if (i >= 0) L.splice(i, 1); } }
   close() { try { this.ws.close(); } catch {} this.closed = true; }
 }
 
@@ -501,7 +609,7 @@ async function pressEnter(cdp) {
     if (dialog) return { ok: false, msg: 'A dialog box is open on the page; put the headset on and answer it.' };
     return { ok: false, msg: 'The press could not be sent: ' + e.message + '.' };
   }
-  const want = (b.s.want || O.xr).toUpperCase();
+  const want = (b.s.want || O.xr || 'ar').toUpperCase();
   const end = Date.now() + 10000;
   let s = null;
   while (Date.now() < end) {
@@ -610,7 +718,7 @@ function withBattery(v) {
 const LOG = { lines: [], bad: [], child: null, keep: 30 * 60 * 1000, got: 0, est: [], skew: null };
 let quitting = false;
 function logcatStart() {
-  if (LOG.child || quitting) return;
+  if (LOG.child || quitting || O.phone) return;   // (a phone has no VrApi: SPEC 26.1)
   // -s VrApi: only that tag (VrApi:V *:S); -v epoch: seconds since 1970 on the headset's clock (the page's Date.now())
   const [cmd, full] = adbCmd(serialArgs().concat(['logcat', '-v', 'epoch', '-s', 'VrApi']));
   let ch;
@@ -651,8 +759,19 @@ async function newestShot() {
   const f = String(r.out).split(/\r?\n/).map((x) => x.trim()).find((x) => /^[\w.\-]+\.(png|jpe?g)$/i.test(x));
   return f || '';
 }
+// (SPEC 26.1: a phone's pictures are the bench page's only, through DevTools: never screencap or a capture service, which
+// would show notifications and other apps)
+async function pageShot() {
+  const p = await connectPage();
+  if (!p.cdp) throw new Error('no bench page to take a picture of: ' + p.why);
+  const r = await p.cdp.send('Page.captureScreenshot', { format: 'png' }, 20000);
+  const buf = Buffer.from(String(r.data || ''), 'base64');
+  if (!isPng(buf)) throw new Error('DevTools sent no picture of the page');
+  return { how: 'devtools', type: 'image/png', buf };
+}
 // the headset's own capture service first (it sees the compositor's view), else the plain screencap
 export async function devshot() {
+  if (O.phone) return await pageShot();
   const before = await newestShot();
   const r = await adb(['shell', 'am', 'startservice', '-n', 'com.oculus.metacam/.capture.CaptureService', '-a', 'TAKE_SCREENSHOT'], { timeout: 10000 });
   if (r.ok && !/Error|not found|Exception/i.test(r.out + r.err)) {
@@ -695,6 +814,282 @@ function relayOk(r) {
 }
 function relayCut(e) { relayDown++; sayOnce('relay', 'The relay ' + O.relay + ' does not answer (' + (e.name === 'TimeoutError' ? 'timed out' : e.message) + '); trying again.', true); }
 
+// ---------- traces: where the time goes (SPEC 27) ----------
+
+// The categories asked for (no blink.user_timing: a page's own mark names); the browser may accept fewer.
+export const TRACE_CATS = ['devtools.timeline', 'v8', 'disabled-by-default-devtools.timeline.frame', 'gpu', 'viz'];
+// Only Chromium's own trace event, process and thread names are kept; any other name is summed as `other`, so nothing a
+// page names (marks, measures, its scripts' names) leaves this computer. Arguments, addresses and strings are never read.
+export const TRACE_NAMES = new Set([
+  'RunTask', 'ThreadControllerImpl::RunTask', 'ThreadPool_RunTask', 'TaskQueueManager::ProcessTaskFromWorkQueue',
+  'FireAnimationFrame', 'RequestAnimationFrame', 'CancelAnimationFrame', 'FunctionCall', 'EvaluateScript', 'EventDispatch',
+  'TimerFire', 'TimerInstall', 'TimerRemove', 'FireIdleCallback', 'RunMicrotasks', 'XHRReadyStateChange', 'XHRLoad',
+  'ParseHTML', 'ParseAuthorStyleSheet', 'ScheduleStyleRecalculation', 'UpdateLayoutTree', 'RecalculateStyles', 'Layout',
+  'InvalidateLayout', 'PrePaint', 'Paint', 'PaintImage', 'UpdateLayer', 'UpdateLayerTree', 'Layerize', 'CompositeLayers',
+  'Commit', 'Animation', 'HitTest', 'ScrollLayer', 'Decode Image', 'Decode LazyPixelRef', 'ResizeImage', 'GPUTask',
+  'RasterTask', 'BeginFrame', 'BeginMainThreadFrame', 'ActivateLayerTree', 'DrawFrame', 'DroppedFrame', 'NeedsBeginFrameChanged',
+  'RequestMainThreadFrame', 'ProxyMain::BeginMainFrame', 'ProxyImpl::ScheduledActionDraw', 'ProxyImpl::ScheduledActionCommit',
+  'LayerTreeHostImpl::PrepareToDraw', 'LayerTreeHostImpl::DrawLayers', 'Scheduler::BeginFrame', 'Scheduler::BeginImplFrame',
+  'Graphics.Pipeline', 'PipelineReporter', 'Frame', 'SetLayerTreeId', 'TracingStartedInBrowser', 'TracingSessionIdForWorker',
+  'v8.compile', 'v8.compileModule', 'v8.run', 'v8.callFunction', 'v8.evaluateModule', 'v8.produceCache', 'v8.produceModuleCache',
+  'v8.parseOnBackground', 'V8.CompileCode', 'V8.Execute', 'MajorGC', 'MinorGC', 'V8.GCScavenger', 'V8.GCCompactor',
+  'V8.GCFinalizeMC', 'V8.GCIncrementalMarking', 'V8.GCIncrementalMarkingFinalize', 'V8.GCIncrementalMarkingStart',
+  'V8.GC_MC_BACKGROUND_MARKING', 'V8.GC_MC_BACKGROUND_EVACUATE_COPY', 'V8.GC_SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL',
+  'V8.GCMinorMC', 'V8.GCMarkCompactor', 'BlinkGC.AtomicPhase', 'BlinkGC.IncrementalMarkingStep', 'ThreadState::performIdleLazySweep',
+  'Display::DrawAndSwap', 'DirectRenderer::DrawFrame', 'SkiaRenderer::SwapBuffers', 'SkiaOutputSurfaceImplOnGpu::SwapBuffers',
+  'DisplayScheduler::BeginFrame', 'DisplayScheduler::DrawAndSwap', 'SurfaceAggregator::Aggregate',
+  'CompositorFrameSinkSupport::SubmitCompositorFrame', 'GpuChannel::ExecuteDeferredRequest', 'GpuChannel::HandleMessage',
+  'CommandBufferStub::OnAsyncFlush', 'CommandBufferService:PutChanged', 'CommandBufferHelper::Flush', 'GLES2DecoderImpl::DoSwapBuffers',
+  'SwapBuffers', 'GLRenderer::SwapBuffers', 'gpu::SchedulerTask', 'Scheduler::RunNextTask',
+  'SharedImageStub::ExecuteDeferredRequest', 'XRFrameProvider::OnImmersiveFrameData', 'XRSession::OnFrame',
+  'XRFrameProvider::ProcessScheduledFrame', 'XRFrameProvider::SubmitWebGLLayer', 'VRDisplayHost::SubmitFrame',
+]);
+export const TRACE_PROCS = new Set(['Browser', 'Renderer', 'GPU Process', 'Utility', 'Network Service', 'Storage Service', 'Audio Service', 'VizCompositor', 'Zygote', 'Service']);
+const THREAD_RE = /^(CrBrowserMain|CrRendererMain|CrGpuMain|VizCompositorThread|Compositor|CompositorTileWorker|CompositorGpuThread|ThreadPoolForegroundWorker|ThreadPoolBackgroundWorker|ThreadPoolServiceThread|ThreadPoolSingleThreadForegroundBlocking|Chrome_ChildIOThread|Chrome_IOThread|Chrome_InProcGpuThread|Chrome_InProcRendererThread|DedicatedWorker thread|ServiceWorker thread|Media|AudioOutputDevice|AudioThread|GpuMemoryThread|VideoFrameCompositor|HangWatcher|GpuWatchdog|DrmThread|BrowserWatchdog)(?:\d+|\/\d+)?$/;
+const keepThread = (n) => (typeof n === 'string' && THREAD_RE.test(n) ? n.replace(/(\d+|\/\d+)$/, '') : 'other');
+const GC_NAMES = new Set(['MajorGC', 'MinorGC']);
+
+// Reduces trace events as they stream (fed a batch at a time; never all kept): per thread its busy time (its complete
+// events joined, so the top-level ones), its eight largest names (ms inclusive, count) and the animation frames. Exported
+// for the test.
+export function traceReducer() {
+  const T = new Map(), procs = new Map(), cats = new Set();
+  let events = 0;
+  const th = (pid, tid) => { const k = pid + ':' + tid; let t = T.get(k); if (!t) T.set(k, t = { pid, name: '', iv: [], names: new Map(), raf: [], gc: 0, stack: [] }); return t; };
+  const squash = (iv) => { iv.sort((a, b) => a[0] - b[0]); const o = []; for (const x of iv) { const l = o[o.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else o.push([x[0], x[1]]); } return o; };
+  const done = (t, name, ts, dur) => {
+    if (!(dur >= 0) || !(ts >= 0)) return;
+    t.iv.push([ts, ts + dur]);
+    if (t.iv.length > 8192) t.iv = squash(t.iv);
+    const nm = TRACE_NAMES.has(name) ? name : 'other';
+    const e = t.names.get(nm) || [0, 0]; e[0] += dur; e[1]++; t.names.set(nm, e);
+    if (name === 'FireAnimationFrame' && t.raf.length < 50000) t.raf.push(dur);
+    if (GC_NAMES.has(name)) t.gc += dur;
+  };
+  return {
+    feed(list) {
+      for (const ev of Array.isArray(list) ? list : []) {
+        if (!ev || typeof ev !== 'object') continue;
+        events++;
+        if (typeof ev.cat === 'string') for (const c of ev.cat.split(',')) if (TRACE_CATS.includes(c)) cats.add(c);
+        const ph = ev.ph;
+        if (ph === 'M') {
+          const n = ev.args && typeof ev.args.name === 'string' ? ev.args.name : '';
+          if (ev.name === 'process_name') procs.set(ev.pid, TRACE_PROCS.has(n) ? n : 'other');
+          else if (ev.name === 'thread_name') th(ev.pid, ev.tid).name = keepThread(n);
+          continue;
+        }
+        if (ph === 'X') done(th(ev.pid, ev.tid), ev.name, +ev.ts, +ev.dur);
+        else if (ph === 'B') { const t = th(ev.pid, ev.tid); if (t.stack.length < 256) t.stack.push([ev.name, +ev.ts]); }
+        else if (ph === 'E') { const t = th(ev.pid, ev.tid), b = t.stack.pop(); if (b) done(t, b[0], b[1], +ev.ts - b[1]); }
+      }
+    },
+    // the table; ms: the traced wall time (for the percentages)
+    table(ms) {
+      const span = ms > 0 ? ms : 1;
+      const rows = [];
+      for (const t of T.values()) {
+        const busy = squash(t.iv).reduce((a, x) => a + (x[1] - x[0]), 0) / 1000;
+        if (!(busy > 0)) continue;
+        const top = [...t.names.entries()].sort((a, b) => b[1][0] - a[1][0]).slice(0, 8).map(([n, e]) => [n, r1(e[0] / 1000), e[1]]);
+        rows.push({ t, row: { proc: procs.get(t.pid) || 'other', name: t.name || 'other', busyMs: r1(busy), pct: r1(busy * 100 / span), top } });
+      }
+      rows.sort((a, b) => b.row.busyMs - a.row.busyMs);
+      // (the page's renderer: the renderer main thread with the most animation frames)
+      const mains = rows.filter((x) => x.row.name === 'CrRendererMain').sort((a, b) => b.t.raf.length - a.t.raf.length);
+      const R = mains[0] ? mains[0].t : null, raf = R ? R.raf.slice().sort((a, b) => a - b) : [];
+      const busyOf = (name) => rows.filter((x) => x.row.name === name).reduce((a, x) => a + x.row.busyMs, 0);
+      const gpuMs = rows.some((x) => x.row.name === 'CrGpuMain') ? busyOf('CrGpuMain') : null;
+      const vizMs = rows.some((x) => x.row.name === 'VizCompositorThread') ? busyOf('VizCompositorThread') : null;
+      const frame = { raf: raf.length, rafMs: raf.length ? r2(mean(raf) / 1000) : null, rafP95: raf.length ? r2(raf[Math.min(raf.length - 1, Math.floor(raf.length * 0.95))] / 1000) : null,
+        gcMs: R ? r1(R.gc / 1000) : null, gpuMainMs: gpuMs == null ? null : r1(gpuMs), gpuPct: gpuMs == null ? null : r1(gpuMs * 100 / span), vizMs: vizMs == null ? null : r1(vizMs) };
+      const notes = [];
+      if (!R) notes.push('no renderer main thread (CrRendererMain) in the trace');
+      if (gpuMs == null) notes.push('no GPU process thread (CrGpuMain) named in the trace');
+      return { events, threads: rows.slice(0, 24).map((x) => x.row), frame, seen: [...cats], notes };
+    },
+  };
+}
+
+// the page job's progress: polled every 500 ms, at most `max` ms, until it reaches `step` (from 0); '' or why not
+async function waitForStep(id, step, max) {
+  const end = Date.now() + max;
+  for (;;) {
+    let r = null;
+    try { const g = await api('/api/bench/jobs/' + encodeURIComponent(id)); if (g.status === 404) return 'no job ' + id + ' at the relay'; if (g.status === 200) r = g.data; } catch (e) { /* a cut: asked again */ }
+    if (r) {
+      const at = r.progress && Number.isInteger(r.progress.step) ? r.progress.step : -1;
+      if (r.state === 'running' && at >= step) return '';
+      if (/^(done|failed|cancelled)$/.test(r.state)) return at >= step ? 'the job ended before the trace could start (it was past step ' + (step + 1) + ')' : 'the job ended before step ' + (step + 1);
+    }
+    if (Date.now() >= end) return 'the job had not reached step ' + (step + 1) + ' in ' + Math.round(max / 1000) + ' s';
+    if (quitting) return 'the helper is stopping';
+    await sleep(500);
+  }
+}
+
+async function traceStep(st, job) {
+  const sec = num(st.sec) >= 1 ? Math.min(30, num(st.sec)) : 10;
+  if ((st.job === undefined) !== (st.step === undefined)) throw new Error('trace: job and step together, or neither');
+  if (st.job !== undefined) {
+    if (typeof st.job !== 'string' || !/^\d{8}-\d{6}-[a-z0-9]{4}$/.test(st.job) || !(Number.isInteger(st.step) && st.step >= 0)) throw new Error("trace: job is a page job's id and step its index from 0");
+    say('Trace: waiting for job ' + st.job + ' to reach step ' + (st.step + 1) + ' (at most 60 s).');
+    const why = await waitForStep(st.job, st.step, 60000);
+    if (why) throw new Error(why);
+  }
+  const p = await connectPage();
+  if (!p.cdp) throw new Error('no page to trace through: ' + p.why);
+  const cdp = p.cdp;
+  // (which of the categories the browser knows, when it says)
+  let known = null;
+  try { const k = await cdp.send('Tracing.getCategories', {}, 5000); if (Array.isArray(k.categories)) known = new Set(k.categories); } catch { /* not on every target */ }
+  const red = traceReducer();
+  let raw = null, rawFile = '', first = true, complete = null, lost = 0;
+  if (O.keep) {
+    fs.mkdirSync(O.keep, { recursive: true });
+    rawFile = path.join(O.keep, job.id + '.trace.json');
+    raw = fs.openSync(rawFile, 'w');
+    fs.writeSync(raw, '{"traceEvents":[');
+  }
+  const offData = cdp.on('Tracing.dataCollected', (m) => {
+    const list = Array.isArray(m.value) ? m.value : [];
+    red.feed(list);
+    if (raw != null && list.length) { fs.writeSync(raw, (first ? '' : ',') + list.map((e) => JSON.stringify(e)).join(',')); first = false; }
+  });
+  const ended = new Promise((ok) => { complete = ok; });
+  const offDone = cdp.on('Tracing.tracingComplete', (m) => { lost = m && m.dataLossOccurred ? 1 : 0; complete(); });
+  let t0 = 0, t1 = 0, w0 = 0, w1 = 0;
+  try {
+    await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { recordMode: 'recordAsMuchAsPossible', includedCategories: TRACE_CATS } }, 10000);
+    t0 = hNow(); w0 = Date.now();
+    await sleep(sec * 1000);
+    t1 = hNow(); w1 = Date.now();
+    await cdp.send('Tracing.end', {}, 10000);
+    if (await Promise.race([ended.then(() => false), sleep(30000).then(() => true)])) throw new Error('it did not finish the trace within 30 s');
+  } catch (e) {
+    throw new Error('the browser would not trace: ' + e.message);
+  } finally {
+    offData(); offDone();
+    if (raw != null) { try { fs.writeSync(raw, ']}\n'); fs.closeSync(raw); } catch {} }
+  }
+  const tb = red.table(w1 - w0);
+  const notes = tb.notes.slice();
+  // (cats: the asked-for categories the browser lists or the events carry; a page target may list none)
+  if (known && !known.size) known = null;
+  const seen = new Set(tb.seen), cats = TRACE_CATS.filter((c) => (known && known.has(c)) || seen.has(c));
+  if (known) { const no = TRACE_CATS.filter((c) => !known.has(c)); if (no.length) notes.push('the browser does not list ' + no.join(', ')); }
+  else notes.push('the browser did not list its categories: cats are those seen in the events');
+  if (lost) notes.push('the browser lost some events (its buffer filled)');
+  if (rawFile) { notes.push("the raw trace is kept on the owner's computer"); say('The raw trace is kept in ' + rawFile + ' (it covers every tab: never commit or share it).'); }
+  const out = { sec: r1((w1 - w0) / 1000), t0, t1, events: tb.events, lost, cats, threads: tb.threads, frame: tb.frame, notes: notes.join('; ') };
+  while (JSON.stringify(out).length > 64000 && out.threads.length > 1) out.threads.pop();   // (at most 64 KB)
+  return out;
+}
+
+// ---------- the screen recording, an experiment (SPEC 29: the Quest's helper only) ----------
+
+const REC_DEV = '/sdcard/Download/airportnetworks-bench.mp4';
+const VIDEOS = '/sdcard/Oculus/VideoShots';
+const MIN_VIDEO = 10 * 1024;
+const recDir = () => path.join(os.tmpdir(), 'airportnetworks-bench');
+const firstLine = (r) => (String(r.err || '').trim() || String(r.out || '').trim()).split(/\r?\n/)[0] || 'no answer';
+async function newestVideo() {
+  const r = await adb(['shell', 'ls', '-t', VIDEOS], { timeout: 8000 });
+  if (!r.ok) return '';
+  return String(r.out).split(/\r?\n/).map((x) => x.trim()).find((x) => /^[\w.\-]+\.mp4$/i.test(x)) || '';
+}
+// pull the file the helper made, then delete that one file on the headset: only after a pull that gave the video
+async function pullVideo(dev, t, notes) {
+  const g = await adb(['exec-out', 'cat', dev], { binary: true, timeout: 120000 });
+  if (!g.ok) { t.err = 'the pull failed: ' + firstLine(g); return null; }
+  t.bytes = g.out.length;
+  if (g.out.length <= MIN_VIDEO) { t.err = 'the file was ' + g.out.length + ' bytes (10 KB or less: no video)'; return null; }
+  const d = await adb(['shell', 'rm', dev], { timeout: 10000 });
+  if (!d.ok || /No such file|denied|Read-only/i.test(String(d.out) + d.err)) notes.push('the file on the headset could not be deleted (' + dev + ': ' + firstLine(d) + ')');
+  return g.out;
+}
+const RECORDERS = {
+  // Meta's capture service (both actions are guesses: an error is reported, not fatal)
+  async metacam(sec, t, notes) {
+    const before = await newestVideo();
+    const a = await adb(['shell', 'am', 'startservice', '-n', 'com.oculus.metacam/.capture.CaptureService', '-a', 'START_CAPTURE'], { timeout: 10000 });
+    if (!a.ok || /Error|not found|Exception/i.test(String(a.out) + a.err)) { t.err = 'the capture service refused: ' + firstLine(a); return null; }
+    await sleep(sec * 1000);
+    const b = await adb(['shell', 'am', 'startservice', '-n', 'com.oculus.metacam/.capture.CaptureService', '-a', 'STOP_CAPTURE'], { timeout: 10000 });
+    if (!b.ok || /Error|Exception/i.test(String(b.out) + b.err)) notes.push('STOP_CAPTURE: ' + firstLine(b));
+    let f = '';
+    for (let i = 0; i < 10 && !f; i++) { await sleep(500); const n = await newestVideo(); if (n && n !== before) f = n; }
+    if (!f) { t.err = 'no new file in ' + VIDEOS; return null; }
+    await sleep(500);   // (let it finish writing)
+    return await pullVideo(VIDEOS + '/' + f, t, notes);
+  },
+  // Android's own recorder (it sees the system's displays)
+  async screenrecord(sec, t, notes) {
+    const a = await adb(['shell', 'screenrecord', '--time-limit', String(sec), REC_DEV], { timeout: (sec + 20) * 1000 });
+    if (!a.ok || /Error|Exception|not found|inaccessible/i.test(String(a.out) + a.err)) { t.err = 'screenrecord: ' + firstLine(a); return null; }
+    return await pullVideo(REC_DEV, t, notes);
+  },
+};
+// a program on this computer (ffmpeg, ffprobe), no shell: { ok, missing, out, err }
+function runLocal(cmd, args, binary = false, ms = 30000) {
+  return new Promise((res) => {
+    execFile(cmd, args, { encoding: binary ? 'buffer' : 'utf8', timeout: ms, maxBuffer: 32 << 20, windowsHide: true }, (err, out, errOut) => {
+      res({ ok: !err, missing: !!(err && err.code === 'ENOENT'), out, err: String(errOut || (err && err.message) || '') });
+    });
+  });
+}
+async function recordStep(st, job) {
+  if (O.phone) throw new Error('not on a phone');
+  const sec = num(st.sec) >= 1 ? Math.min(30, Math.round(num(st.sec))) : 8;
+  const how = st.how === undefined ? 'auto' : st.how;
+  if (!['auto', 'screenrecord', 'metacam'].includes(how)) throw new Error('record: how is auto, screenrecord or metacam');
+  const tried = [], notes = [];
+  let buf = null, used = null;
+  for (const h of how === 'auto' ? ['metacam', 'screenrecord'] : [how]) {
+    const t = { how: h, ok: false, ms: 0, bytes: 0, err: '' }, s0 = Date.now();
+    try { buf = await RECORDERS[h](sec, t, notes); } catch (e) { t.err = String(e.message || e); buf = null; }
+    t.ms = Date.now() - s0; t.ok = !!buf;
+    if (t.ok) delete t.err; else if (!t.err) t.err = 'no file';
+    tried.push(t);
+    if (buf) { used = h; break; }
+  }
+  const out = { tried, used, bytes: buf ? buf.length : 0, file: null, w: null, h: null, sec: null, still: null, luma: null, notes: '' };
+  if (!buf) { out.notes = notes.join('; '); return out; }
+  // (the video stays on this computer: only its name goes into out)
+  fs.mkdirSync(recDir(), { recursive: true });
+  const name = job.id + '.mp4', file = path.join(recDir(), name);
+  fs.writeFileSync(file, buf);
+  out.file = name; out.bytes = fs.statSync(file).size;
+  say('The recording is on this computer: ' + file + ' (' + out.bytes + ' bytes; it may show the room: delete it when done).');
+  const pr = await runLocal('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration', '-of', 'json', file]);
+  if (pr.missing) notes.push('no ffprobe on this computer: no size, length or still');
+  else {
+    let j = null; try { j = JSON.parse(pr.out); } catch {}
+    const v = j && j.streams && j.streams[0], d = j && j.format ? parseFloat(j.format.duration) : NaN;
+    if (v) { out.w = +v.width || null; out.h = +v.height || null; } else notes.push('ffprobe read no video stream' + (pr.err ? ' (' + pr.err.trim().split(/\r?\n/)[0] + ')' : ''));
+    out.sec = isFinite(d) ? r2(d) : null;
+    const mid = String(out.sec ? out.sec / 2 : 0);
+    const jp = await runLocal('ffmpeg', ['-v', 'error', '-ss', mid, '-i', file, '-frames:v', '1', '-q:v', '4', '-f', 'image2pipe', '-c:v', 'mjpeg', '-'], true);
+    const gr = await runLocal('ffmpeg', ['-v', 'error', '-ss', mid, '-i', file, '-frames:v', '1', '-vf', 'scale=64:-2,format=gray', '-f', 'rawvideo', '-'], true);
+    if (jp.missing) notes.push('no ffmpeg on this computer: no still');
+    else {
+      if (gr.ok && gr.out.length) { let sum = 0; for (const x of gr.out) sum += x; out.luma = r1(sum / gr.out.length); }
+      if (jp.ok && isJpg(jp.out)) {
+        // (the job's next devshot, through the existing route)
+        let n = 1;
+        try { const g = await api('/api/bench/jobs/' + job.id); if (g.status === 200 && g.data && Array.isArray(g.data.devshots)) n = g.data.devshots.length + 1; } catch {}
+        if (n > 5) notes.push('the job has five devshots already: no still posted');
+        else {
+          const r = await api('/api/bench/jobs/' + job.id + '/devshot?n=' + n, { method: 'POST', body: jp.out, type: 'image/jpeg', ms: 60000 });
+          if (r.status < 300) out.still = n; else notes.push('the relay refused the still (' + r.status + ')');
+        }
+      } else notes.push('ffmpeg made no still' + (jp.err ? ' (' + jp.err.trim().split(/\r?\n/)[0] + ')' : ''));
+    }
+  }
+  out.notes = notes.join('; ');
+  return out;
+}
+
 // ---------- the helper's own jobs (to: 'adb', SPEC section 9.4) ----------
 
 let HS = '';
@@ -715,6 +1110,10 @@ const ADB_CMDS = {
     return { msg: r.msg };
   },
   async open() { return await openAddress(); },   // ({ url, how: reloaded (the page open) or started (am start) })
+  // (SPEC 27.2: a trace of the browser for sec seconds, from a page job's step when job and step are given)
+  async trace(st, job) { return await traceStep(st, job); },
+  // (SPEC 29.2: the screen recording, an experiment; the Quest's helper only)
+  async record(st, job) { return await recordStep(st, job); },
   // (onto the job named by `job`, else this adb job's own record; the summary is the step's out either way)
   async vrapi(st, job) {
     // (v238: without from and to, the last sec seconds, 30 when not given, on the headset's clock as this helper has it)
@@ -765,7 +1164,7 @@ async function runAdbJob(job) {
 // relay heard from in the last minute, if there is exactly one; asked at most every 30 s
 let hsAskedAt = 0;
 async function hsFromRelay() {
-  if (HS || Date.now() - hsAskedAt < 30000) return;
+  if (O.phone || HS || Date.now() - hsAskedAt < 30000) return;   // (SPEC 26.3: a phone's helper reads its own page's id only)
   hsAskedAt = Date.now();
   try {
     const r = await api('/api/bench', { ms: 8000 });
@@ -778,7 +1177,8 @@ async function adbJobRound(wait) {
   let r;
   // (until the page's id is known the helper asks as 'adb': it then takes the jobs for no headset in particular, an open
   // for a headset with no page of the site among them)
-  try { r = await api('/api/bench/next?role=adb&hs=' + encodeURIComponent(HS || 'adb') + '&wait=' + wait, { ms: (wait + 10) * 1000 }); }
+  // (SPEC 26.3: kind, so an adb job for no headset in particular reaches a helper of its device)
+  try { r = await api('/api/bench/next?role=adb&hs=' + encodeURIComponent(HS || 'adb') + '&kind=' + (O.phone ? 'phone' : 'quest') + '&wait=' + wait, { ms: (wait + 10) * 1000 }); }
   catch (e) { relayCut(e); return 'cut'; }
   if (!relayOk(r)) return r.status === 401 || r.status === 404 ? 'no' : 'bad';
   if (r.status === 200 && r.data && r.data.job) await runAdbJob(r.data.job);
@@ -788,7 +1188,15 @@ async function adbJobRound(wait) {
 // ---------- frame statistics onto each bench job (SPEC section 9.5) ----------
 
 const handled = new Set();
+// (the pages a phone's helper serves: a Quest's helper that has not read its page's id leaves their jobs alone)
+async function phonePages() {
+  try { const r = await api('/api/bench', { ms: 8000 }); return new Set(r.status === 200 && r.data && Array.isArray(r.data.headsets) ? r.data.headsets.filter((h) => h && h.adb && h.adb.kind === 'phone').map((h) => h.hs) : []); }
+  catch { return new Set(); }
+}
 async function attachRound() {
+  // (a phone's helper attaches only to its own page's jobs: none until it has read the page's id)
+  if (O.phone && !HS) return;
+  const phones = !O.phone && !HS ? await phonePages() : new Set();
   for (const state of ['done', 'failed']) {
     let r;
     try { r = await api('/api/bench/jobs?state=' + state + '&limit=50'); } catch (e) { relayCut(e); return; }
@@ -796,6 +1204,7 @@ async function attachRound() {
     for (const sm of (r.data && r.data.jobs) || []) {
       if (!sm || typeof sm.id !== 'string' || handled.has(sm.id)) continue;
       if (HS && sm.hs && sm.hs !== HS) { handled.add(sm.id); continue; }
+      if (sm.hs && phones.has(sm.hs)) continue;
       let rec;
       try { const g = await api('/api/bench/jobs/' + encodeURIComponent(sm.id)); if (g.status !== 200) continue; rec = g.data; } catch { continue; }
       // the job's adb field: false asks for nothing; an object is the statistics already attached
@@ -806,13 +1215,17 @@ async function attachRound() {
       const t1 = res.t1 > res.t0 ? res.t1 : res.t0;
       const hn = hNow();                                                    // (the headset's clock: t1 is the page's)
       if (hn - t1 > LOG.keep) { handled.add(sm.id); continue; }             // older than the lines kept
-      if (hn - t1 < 3000) continue;                                         // the log's last lines may still be coming
-      const v = vrapiFor(LOG.lines, LOG.bad, res.t0, t1, res.steps);
-      if (!LOG.got && !v.vrapi) v.notes = 'the helper has read no VrApi lines from the headset at all (the browser may log none on this system version)';
-      withBattery(v);
+      if (hn - t1 < (O.phone ? 6000 : 3000)) continue;                      // the log's last lines (a phone's next row) may still be coming
+      let v;
+      if (O.phone) v = phoneFor(PH.rows, res.t0, t1);                       // (SPEC 26.4: the phone's rows as phone, vrapi null)
+      else {
+        v = vrapiFor(LOG.lines, LOG.bad, res.t0, t1, res.steps);
+        if (!LOG.got && !v.vrapi) v.notes = 'the helper has read no VrApi lines from the headset at all (the browser may log none on this system version)';
+        withBattery(v);
+      }
       try {
         const p = await api('/api/bench/jobs/' + encodeURIComponent(sm.id) + '/adb', { method: 'POST', json: v });
-        if (p.status < 300) { handled.add(sm.id); say('Frame statistics attached to job ' + sm.id + ': ' + v.notes + (v.vrapi ? ', ' + v.vrapi.all.fps + ' fps.' : '.')); }
+        if (p.status < 300) { handled.add(sm.id); say((O.phone ? "The phone's statistics" : 'Frame statistics') + ' attached to job ' + sm.id + ': ' + v.notes + (v.vrapi ? ', ' + v.vrapi.all.fps + ' fps.' : '.')); }
         else if (p.status !== 409) handled.add(sm.id);
       } catch (e) { relayCut(e); return; }
     }
@@ -823,7 +1236,8 @@ async function attachRound() {
 
 // the bench address: the site with no room in it (O.site carries no hash: parseArgs drops it), so the page the helper opens
 // never joins one (v239)
-const benchAddress = () => O.site + '#dev=on&bench=on&benchxr=' + O.xr;
+// (SPEC 26.2: the phone's with no benchxr unless --xr asked for one)
+const benchAddress = () => O.site + '#dev=on&bench=on' + (O.xr ? '&benchxr=' + O.xr : '');
 let opened = 0;
 // v239 (the owner's v238 run: open came back done twice and the page stayed in its shared room): with a page of the site
 // already open, am start (as Page.navigate) to an address that differs only after the # is a move within the same page,
@@ -845,10 +1259,10 @@ async function openAddress() {
   } catch { /* no DevTools: am start below */ }
   if (!how) {
     // the remote shell parses the line: the address goes in single quotes (it has &); parseArgs refused quotes in it
-    const r = await adb(['shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', "'" + url + "'", 'com.oculus.browser']);
-    if (!r.ok || /Error|Exception/.test(r.out + r.err)) throw new Fail('Quest Browser did not open the address: ' + (r.err || r.out).trim().split('\n')[0]);
+    const r = await adb(['shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', "'" + url + "'", O.browser]);
+    if (!r.ok || /Error|Exception/.test(r.out + r.err)) throw new Fail(BROWSER() + ' did not open the address: ' + (r.err || r.out).trim().split('\n')[0]);
     how = 'started';
-    say('Opened ' + url + ' in Quest Browser.');
+    say('Opened ' + url + ' in ' + BROWSER() + '.');
   }
   opened = Date.now();
   return { url, how };
@@ -890,11 +1304,19 @@ async function pageRound(press) {
 
 async function cmdCheck() {
   const d = await findDevice();
-  say('Headset: ' + d.serial + ' (' + (d.model || d.product || 'model unknown') + (d.net ? ', over Wi-Fi' + (d.twice ? '; also on the cable' : '') : d.twice ? ', on the cable; also over Wi-Fi' : '') + ').');
+  say((O.phone ? 'Phone: ' : 'Headset: ') + d.serial + ' (' + (d.model || d.product || 'model unknown') + (d.net ? ', over Wi-Fi' + (d.twice ? '; also on the cable' : '') : d.twice ? ', on the cable; also over Wi-Fi' : '') + ').');
   const b = await readBattery();
-  if (b) { say('Battery: ' + batteryText(b) + '.'); if (batteryLow(b)) warn(LOW); }
+  if (b) { say('Battery: ' + batteryText(b) + '.'); if (batteryLow(b) && !O.phone) warn(LOW); }
+  if (O.phone) {
+    const t = await adb(['shell', 'dumpsys', 'thermalservice'], { timeout: 8000 });
+    const th = t.ok ? parseThermal(t.out) : null;
+    say('Thermal status: ' + (th == null ? 'unknown' : th + ' (0 none to 6 shutdown)') + '; the browser: ' + BROWSER() + '.');
+    const pw = await adb(['shell', 'dumpsys', 'power'], { timeout: 8000 });
+    const p = pw.ok ? parsePower(pw.out) : null;
+    if (p) say('The phone is ' + (p.asleep ? 'asleep (watch wakes it; a lock with a PIN stays up)' : 'awake') + '.');
+  }
   const s = await pageRound(false);
-  if (!s && !P) say("Open it with: node tools/bench/adb/adb.mjs open" + (O.site !== 'https://stories.lab.lbi-netmed.com/' ? ' --site ' + O.site : ''));
+  if (!s && !P) say("Open it with: node tools/bench/adb/adb.mjs open" + (O.phone ? ' --phone' + (O.browser !== 'com.android.chrome' ? ' --browser ' + O.browser : '') : '') + (O.site !== 'https://stories.lab.lbi-netmed.com/' ? ' --site ' + O.site : ''));
   try {
     const r = await api('/api/bench', { ms: 8000 });
     if (relayOk(r)) {
@@ -907,6 +1329,16 @@ async function cmdCheck() {
 
 async function cmdStats() {
   await findDevice();
+  if (O.phone) {
+    // (a phone: its battery and thermal status every 5 s; no VrApi)
+    say("Reading the phone's battery and thermal status for " + O.sec + ' s ...');
+    await pageRound(false).catch(() => null);   // (the phone's clock from its page, when one is open)
+    const t0 = hNow();
+    for (;;) { await phoneTick(); if (hNow() - t0 >= O.sec * 1000) break; await sleep(Math.min(5000, Math.max(0, t0 + O.sec * 1000 - hNow()))); }
+    const v = phoneFor(PH.rows, t0 - 1000, hNow() + 1000);
+    console.log(phoneTable(v));
+    return v.phone ? 0 : 1;
+  }
   logcatStart();
   say('Reading the headset\'s VrApi lines for ' + O.sec + ' s ...');
   await sleep(1500);   // (the first lines give the headset's clock)
@@ -915,6 +1347,12 @@ async function cmdStats() {
   const v = vrapiFor(LOG.lines, LOG.bad, t0 - 2000, hNow(), []);
   console.log(statsTable(v));
   return v.vrapi ? 0 : 1;
+}
+export function phoneTable(v) {
+  if (!v.phone) return '\n' + v.notes + '\n';
+  const a = v.phone.all, f = (x) => (x == null ? '' : x);
+  return ['', '| rows | battery % at the start | at the end | temperature C at the start | at the end | thermal status at most |',
+    '| ---: | ---: | ---: | ---: | ---: | ---: |', '| ' + [v.phone.n, a.level0, a.level1, a.tempC0, a.tempC1, a.thermalMax].map(f).join(' | ') + ' |', '', v.notes, ''].join('\n');
 }
 export function statsTable(v) {
   if (!v.vrapi) return '\n' + v.notes + "\nIs an immersive page running? Quest Browser may also log no VrApi lines on this system version.\n";
@@ -928,7 +1366,7 @@ export function statsTable(v) {
 async function cmdShot() {
   await findDevice();
   const s = await devshot();
-  const out = O.out || path.join(os.tmpdir(), 'quest-' + new Date().toISOString().replace(/[:.]/g, '-') + (s.type === 'image/png' ? '.png' : '.jpg'));
+  const out = O.out || path.join(os.tmpdir(), (O.phone ? 'phone-' : 'quest-') + new Date().toISOString().replace(/[:.]/g, '-') + (s.type === 'image/png' ? '.png' : '.jpg'));
   fs.writeFileSync(out, s.buf);
   say('Saved ' + out + ' (' + s.buf.length + ' bytes, ' + s.how + ').');
   return 0;
@@ -986,19 +1424,20 @@ async function linkTick() {
       const r = await adb(['get-state'], { timeout: 6000 });
       if (r.ok && /^device/.test(String(r.out).trim())) return;
       LINK.lost = Date.now(); LINK.tries = 0; LINK.next = 0;
-      say('Lost the headset ' + O.serial + ' (' + ((r.err || r.out).trim().split(/\r?\n/)[0] || 'no answer') + '). Trying to reach it again every 10 s; the helper\'s jobs wait.');
+      say('Lost the ' + DEV() + ' ' + O.serial + ' (' + ((r.err || r.out).trim().split(/\r?\n/)[0] || 'no answer') + '). Trying to reach it again every 10 s; the helper\'s jobs wait.');
       await dropPage();
     }
     if (Date.now() < LINK.next) return;
     const d = await reconnect();
     if (!d) { LINK.tries++; LINK.next = Date.now() + Math.min(60000, 10000 * 2 ** (LINK.tries - 1)); return; }
-    say('The headset is back: ' + d.serial + (d.net ? ' over Wi-Fi' : ' on the cable') + ', after ' + Math.round((Date.now() - LINK.lost) / 1000) + ' s.');
+    say('The ' + DEV() + ' is back: ' + d.serial + (d.net ? ' over Wi-Fi' : ' on the cable') + ', after ' + Math.round((Date.now() - LINK.lost) / 1000) + ' s.');
     LINK.lost = 0;
     forget('restart'); forget('page'); forget('state'); forget('phase'); forget('logcat');
     lastPress = 0;
     await dropPage();                     // (the next look at the page forwards DevTools again)
     logcatStop(); logcatStart();          // (on the serial found now)
     if (awakeOn) await awakeRun(AWAKE.on);
+    if (O.phone && O.awake) await phoneAwakeTick().catch(() => {});
     await batteryTick(true);
   } catch (e) { sayOnce('link', 'Could not check the headset: ' + e.message, true); }
   finally { LINK.busy = false; }
@@ -1011,14 +1450,15 @@ async function batteryTick(force) {
   const b = await readBattery().catch(() => null);
   if (!b) return;
   if (!batSaid || Math.abs(b.level - batSaid.level) >= 5 || b.charging !== batSaid.charging || b.plugged !== batSaid.plugged) { say('Battery: ' + batteryText(b) + '.'); batSaid = b; }
-  if (batteryLow(b)) sayOnce('lowbat', LOW, true); else forget('lowbat');
+  if (batteryLow(b)) sayOnce('lowbat', O.phone ? 'The battery is below 20 % and not charging: keep the phone charging.' : LOW, true); else forget('lowbat');
 }
 
 async function cmdWatch() {
   const d = await findDevice();
-  say('Watching ' + d.serial + ' (' + (d.model || 'Quest') + '); the relay is ' + O.relay + (TOKEN ? ' (password set).' : ' (no NOTES_TOKEN: jobs and statistics need it).'));
+  say('Watching ' + d.serial + ' (' + (d.model || (O.phone ? 'phone' : 'Quest')) + (O.phone ? ', ' + BROWSER() : '') + '); the relay is ' + O.relay + (TOKEN ? ' (password set).' : ' (no NOTES_TOKEN: jobs and statistics need it).'));
   await awakeStart();
   await batteryTick(true);
+  if (O.phone) await phoneTick().catch(() => {});
   logcatStart();
   const first = await findPage().catch(() => ({}));
   if (!first.target) await openAddress();
@@ -1044,6 +1484,7 @@ async function cmdWatch() {
   setInterval(attachTick, 5000);
   setInterval(linkTick, 5000);
   setInterval(() => { batteryTick(false).catch(() => {}); }, 60000);
+  if (O.phone) setInterval(() => { phoneTick().catch(() => {}); }, 5000);   // (SPEC 26.4: every 5 s)
   for (;;) {
     if (quitting) break;
     if (LINK.lost) { await sleep(2000); continue; }   // (lost: the helper's jobs wait at the relay)
@@ -1132,7 +1573,7 @@ async function wirelessOff() {
   const addr = (cfg && cfg.addr) || (isNet(O.serial) ? O.serial : '');
   const all = await listDevices();
   const w = addr && all.find((x) => x.serial === addr && x.state === 'device');
-  const u = all.find((x) => !x.net && x.state === 'device' && isQuest(x) && (!O.userSerial || x.serial === O.serial));
+  const u = all.find((x) => !x.net && x.state === 'device' && isMine(x) && (!O.userSerial || x.serial === O.serial));
   // (adb usb restarts the headset's adb on the cable only; through whichever way reaches it)
   const via = w ? addr : u ? u.serial : '';
   if (via) {
@@ -1141,8 +1582,7 @@ async function wirelessOff() {
     else warn('The headset did not switch back (' + ((r.err || r.out).trim().split(/\r?\n/)[0] || 'no answer') + '); it will after its next restart.');
   } else say('The headset is not reachable now; its adb goes back to the cable by itself after its next restart.');
   if (addr) await adbRaw(['disconnect', addr], { timeout: 5000 });
-  const f = configFile();
-  if (fs.existsSync(f)) fs.rmSync(f, { force: true });
+  forgetCfg();
   say(addr ? 'Forgot the Wi-Fi address ' + addr + '. Commands look for the headset on the cable again.' : 'No Wi-Fi address was remembered. Commands look for the headset on the cable.');
   return 0;
 }
