@@ -34,7 +34,7 @@ const LOOKS = (function () {
   // own, twice in a headset (one an eye): about a hundred more a frame while editing a scene of forty items
   // (v242: the speakers' balls, cones and rings and the empties' dots likewise, one instanced draw for each kind, BT.inst:
   // seventeen sounds were 51 draws an eye while editing)
-  const BT = { layer: 31, vis: 0, scene: null, renderer: null, tagMesh: null, atlas: null, lines: new Map(), dash: new Map(), inst: new Map(), stats: { tags: 0, lines: 0, meshes: 0, draws: 0, uploads: 0, grew: 0, sent: 0, walked: 0, instSent: 0 } };
+  const BT = { layer: 31, vis: 0, dn: 0, dn0: -1, scene: null, renderer: null, tagMesh: null, atlas: null, lines: new Map(), dash: new Map(), inst: new Map(), stats: { tags: 0, lines: 0, meshes: 0, draws: 0, uploads: 0, grew: 0, sent: 0, walked: 0, instSent: 0 } };
   const _bm = new THREE.Matrix4(), _bv = new THREE.Vector3(), _bc = new THREE.Color(), _bcam = new THREE.Vector3();
   function batched(o, kind) { o.userData.bt = kind; o.layers.set(BT.layer); return o; }
   // (v246) a look whose state changed (what is shown in it, its sizes, its colours): the kept gathering is made again
@@ -116,8 +116,44 @@ const LOOKS = (function () {
     const mat = M ? M.mesh.material : new THREE.ShaderMaterial({ uniforms: { map: { value: atlas().tex } }, vertexShader: TAG_VS, fragmentShader: TAG_FS, depthTest: false, depthWrite: false });
     const mesh = new THREE.Mesh(g, mat);
     mesh.frustumCulled = false; mesh.renderOrder = 12; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.userData.btMesh = 'tags';
-    BT.scene.add(mesh);
+    BT.scene.add(mesh); mesh.__own = true;
     return (BT.tagMesh = { mesh, cap });
+  }
+  // (v247, tagruns) the tags' three buffers on the GPU, found as three.js makes them (its bufferData seen once, in the render
+  // that first draws a new tag mesh), so a frame where a few tags moved sends their few stretches itself (bufferSubData, as
+  // the tags' canvas sends its patches: atSend), not one stretch from the first to the last: the moving tags lie apart in
+  // the back-to-front order (bliss-xp: ten moving tags sent 134 of 138 a frame). WebGL 2 only; else, or not found, or the
+  // context lost, three.js's one stretch as before
+  const TB = { arrays: null, bufs: new Map(), gl: null, prev: null, on: false };
+  function tbArm(g) {
+    const R = BT.renderer;
+    if (!R || !R.capabilities.isWebGL2 || TB.on) return;
+    const gl = R.getContext(), A = [g.attributes.iPos.array, g.attributes.iSize.array, g.attributes.iUV.array];
+    if (TB.arrays && TB.arrays[0] === A[0] && TB.bufs.size === 3) return;
+    TB.arrays = A; TB.bufs.clear(); TB.gl = gl; TB.prev = gl.bufferData; TB.on = true;
+    const prev = TB.prev;
+    gl.bufferData = function (t, d) {
+      if (t === gl.ARRAY_BUFFER && d && A.includes(d)) { try { TB.bufs.set(d, gl.getParameter(gl.ARRAY_BUFFER_BINDING)); } catch (e) { /* not found: one stretch */ } }
+      return prev.apply(gl, arguments);
+    };
+  }
+  function tbDisarm() { if (!TB.on) return; TB.on = false; try { TB.gl.bufferData = TB.prev; } catch (e) { /* as it was */ } }
+  // the runs sent (each [slot from, slot to)), true when done here; false: three.js's one stretch
+  function tbSend(g, runs, nr) {
+    const gl = TB.gl, A = TB.arrays;
+    if (!gl || !A || A[0] !== g.attributes.iPos.array || TB.bufs.size !== 3 || TB.on) return false;
+    const ks = ['iPos', 'iSize', 'iUV'];
+    // (a lost context's buffers are gone: found again as three.js makes new ones. isBuffer asks the GPU's process and
+    // waits: never asked here)
+    if (gl.isContextLost()) { TB.bufs.clear(); return false; }
+    for (let a = 0; a < 3; a++) if (!TB.bufs.get(A[a])) return false;
+    for (let a = 0; a < 3; a++) {
+      const at = g.attributes[ks[a]], sz = at.itemSize, arr = at.array;
+      gl.bindBuffer(gl.ARRAY_BUFFER, TB.bufs.get(arr));
+      for (let r = 0; r < nr; r++) { const lo = runs[r * 2], hi = runs[r * 2 + 1]; gl.bufferSubData(gl.ARRAY_BUFFER, lo * sz * 4, arr, lo * sz, (hi - lo) * sz); }
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    return true;
   }
   // a dashed line as its dashes (as LineDashedMaterial draws it: along the line's own distance, dash on, gap off), once
   // for each geometry and dash
@@ -150,7 +186,7 @@ const LOOKS = (function () {
     if (B) { B.mesh.geometry.dispose(); B.mesh.geometry = g; B.cap = cap; return B; }
     const mesh = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true, depthTest: depth, depthWrite: depth }));
     mesh.frustumCulled = false; mesh.renderOrder = order; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.userData.btMesh = 'lines ' + key;
-    BT.scene.add(mesh);
+    BT.scene.add(mesh); mesh.__own = true;
     B = { mesh, cap, key };
     BT.lines.set(key, B);
     return B;
@@ -174,7 +210,7 @@ const LOOKS = (function () {
   // (v242) what is shown is gathered by a walk of its own, as traverseVisible did, but passing over a subtree marked
   // userData.btSkip (a model's own nodes, the stage: hundreds of nodes that hold no look); the lists, the tags' order and
   // the lines' kinds are kept from frame to frame (no garbage a frame)
-  const TAGS = [], LINES = [], MESHES = [], TORD = [], TD = [], SLOT = [];
+  const TAGS = [], LINES = [], MESHES = [], TORD = [], TD = [], SLOT = [], SD = [];
   let walked = 0;
   function gather(o) {
     if (!o.visible || o.__btH) return;   // (v246: the holders, gathered apart: gatherHolders)
@@ -228,8 +264,50 @@ const LOOKS = (function () {
   function hkSame(K, L) { if (K.length !== L.length) return false; for (let i = 0; i < K.length; i++) if (K[i] !== L[i]) return false; return true; }
   const listSame = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
   // the roots hidden from the render, back as they were (the scene's onAfterRender; the engine calls it too after a render)
-  function unhide() { const H = HK.hidden; for (let i = 0; i < H.length; i++) H[i].visible = true; H.length = 0; }
+  function unhide() { const H = HK.hidden; for (let i = 0; i < H.length; i++) H[i].visible = true; H.length = 0; tbDisarm(); }
   const tagFar = (a, b) => TD[b] - TD[a];
+  // (v247) a stretch of the tags' slots sent by three.js (its one range)
+  function tagRange(g, lo, hi) { for (const k of ['iPos', 'iSize', 'iUV']) { const a = g.attributes[k]; a.updateRange.offset = lo * a.itemSize; a.updateRange.count = (hi - lo) * a.itemSize; a.needsUpdate = true; } }
+  // (v247, tagruns) the partial pass (fill): true when done; false when all must be worked out (the order changed, a tag
+  // came, went or was drawn again, the eye moved: the caller's tq said so first)
+  const TR = { ok: false, cam: new THREE.Vector3(), c: [], runs: [] };
+  function tagRuns(TAGS, g, M, wn0, same, iP, iS, iU, W, H) {
+    if (!same || TR.dirty || !TR.ok || M.sent !== true || g.instanceCount !== TAGS.length || !TR.cam.equals(HK.cam)) return false;
+    const C = TR.c;
+    C.length = 0;
+    for (let i = 0; i < TAGS.length; i++) {
+      const sp = TAGS[i], T = sp.userData.bt$;
+      if (T.dirty || !T.at) return false;
+      if (sp.__inH && sp.__wn !== undefined && sp.__wn <= wn0) continue;
+      const j = sp.__bslot;
+      if (j === undefined || SLOT[j] !== sp) return false;
+      C.push(j);
+    }
+    if (!C.length) { pC('looks: tags kept'); return true; }
+    C.sort((a, b) => a - b);
+    // (their distances now: each must still lie between its neighbours', the far ones first)
+    for (let k = 0; k < C.length; k++) { const j = C[k]; SD[j] = _bv.setFromMatrixPosition(SLOT[j].matrixWorld).distanceToSquared(HK.cam); }
+    const n = g.instanceCount;
+    for (let k = 0; k < C.length; k++) { const j = C[k]; if ((j > 0 && SD[j - 1] < SD[j]) || (j + 1 < n && SD[j + 1] > SD[j])) { TR.ok = false; return false; } }
+    const F = Math.fround, R = TR.runs;
+    let nr = 0, moved = 0;
+    R.length = 0;
+    for (let k = 0; k < C.length; k++) {
+      const j = C[k], sp = SLOT[j], e = sp.matrixWorld.elements, p = sp.userData.bt$.at, cw = sp.userData.bt$.cv.width;
+      const x = F(e[12]), y = F(e[13]), z = F(e[14]), sx = F(Math.hypot(e[0], e[1], e[2])), sy = F(Math.hypot(e[4], e[5], e[6])), u0 = F((p.x + 0.5) / W), u1 = F(1 - (p.y + AT.row - 0.5) / H), u2 = F((p.x + cw - 0.5) / W), u3 = F(1 - (p.y + 0.5) / H);
+      if (iP[j * 3] === x && iP[j * 3 + 1] === y && iP[j * 3 + 2] === z && iS[j * 2] === sx && iS[j * 2 + 1] === sy && iU[j * 4] === u0 && iU[j * 4 + 1] === u1 && iU[j * 4 + 2] === u2 && iU[j * 4 + 3] === u3) continue;
+      iP[j * 3] = x; iP[j * 3 + 1] = y; iP[j * 3 + 2] = z; iS[j * 2] = sx; iS[j * 2 + 1] = sy; iU[j * 4] = u0; iU[j * 4 + 1] = u1; iU[j * 4 + 2] = u2; iU[j * 4 + 3] = u3;
+      moved++; pC('looks: tags moved');
+      if (nr && R[nr * 2 - 1] >= j - 1) R[nr * 2 - 1] = j + 1; else { R[nr * 2] = j; R[nr * 2 + 1] = j + 1; nr++; }
+    }
+    pC('looks: tags worked out alone', C.length);
+    if (!nr) return true;
+    let sent = 0;
+    for (let r = 0; r < nr; r++) sent += R[r * 2 + 1] - R[r * 2];
+    pC('looks: tag sends'); pC('looks: tags sent', sent); pC('looks: tag stretches', nr);
+    if (nr > 12 || !tbSend(g, R, nr)) { const lo = R[0], hi = R[nr * 2 - 1]; tagRange(g, lo, hi); pC('looks: tag stretches by three.js'); }
+    return true;
+  }
   // (v246) a list as it was drawn: each of it in a holder, not placed again since the fill whose WK.n was wn0, its colour
   // (and a line's points) as they were; keepSet keeps what is compared
   function keepOf(A, wn0, line) {
@@ -325,14 +403,23 @@ const LOOKS = (function () {
     // the tags: drawn back to front (over everything, so the nearest on top), each its picture's place
     const M = tagMesh(TAGS.length), g = M.mesh.geometry, iP = g.attributes.iPos.array, iS = g.attributes.iSize.array, iU = g.attributes.iUV.array;
     let tq = !same || M.sent !== true || g.instanceCount !== TAGS.length || BT.grew0 !== BT.stats.grew;   // (v246: anything that could change them)
+    TR.dirty = BT.grew0 !== BT.stats.grew;
     BT.grew0 = BT.stats.grew;
-    for (const sp of TAGS) { const T = sp.userData.bt$; if (T.dirty || !T.at) { T.dirty = false; atDraw(T); tq = true; } if (!sp.__inH || sp.__wn === undefined || sp.__wn > wn0) tq = true; }
+    // (v247, fillfast: no tag's words drawn since the last fill (BT.dn) and the partial pass able to run: it finds the
+    // tags placed again itself, so they are not all looked at here first)
+    if (DEV.fillfast && DEV.tagruns && same && !TR.dirty && TR.ok && BT.dn === BT.dn0 && M.sent === true && g.instanceCount === TAGS.length) { tq = true; pC('looks: tags not looked at'); }
+    else for (const sp of TAGS) { const T = sp.userData.bt$; if (T.dirty || !T.at) { T.dirty = false; atDraw(T); tq = true; TR.dirty = true; } if (!sp.__inH || sp.__wn === undefined || sp.__wn > wn0) tq = true; }
+    BT.dn0 = BT.dn;
     const A = atlas(), W = A.cv.width, H = A.cv.height;
     _bcam.setFromMatrixPosition(camera.matrixWorld);
     // (their order is the eye's distance: sorted again when the eye moved more than 2 mm)
     if (_bcam.distanceToSquared(HK.cam) > 4e-6) { tq = true; HK.cam.copy(_bcam); }
-    if (!tq) pC('looks: tags kept');
     let n = 0;
+    // (v247, tagruns: the same tags in the same order, the eye where it was: only the tags placed again since the last fill
+    // are worked out, each in its slot, while the order stands (its distance between its neighbours'); their slots sent as
+    // a few stretches. Else, or the order changed, all of them as before)
+    if (tq && DEV.tagruns && tagRuns(TAGS, g, M, wn0, same, iP, iS, iU, W, H)) { tq = false; n = g.instanceCount; }
+    else if (!tq) pC('looks: tags kept');
     if (tq) {
     TORD.length = 0; TD.length = TAGS.length;
     for (let i = 0; i < TAGS.length; i++) { const sp = TAGS[i]; if (!sp.userData.bt$.at) continue; TD[i] = _bv.setFromMatrixPosition(sp.matrixWorld).distanceToSquared(_bcam); TORD.push(i); }
@@ -354,11 +441,13 @@ const LOOKS = (function () {
         iS[n * 2] = sx; iS[n * 2 + 1] = sy;
         iU[n * 4] = u0; iU[n * 4 + 1] = u1; iU[n * 4 + 2] = u2; iU[n * 4 + 3] = u3;
       }
-      SLOT[n] = sp;
+      SLOT[n] = sp; SD[n] = TD[TORD[j]]; sp.__bslot = n;
       n++;
     }
+    TR.ok = n === TAGS.length; TR.cam.copy(HK.cam);
     g.instanceCount = n;
-    if (hi > lo && n > 0) { M.sent = true; pC('looks: tag sends'); pC('looks: tags sent', hi - lo); for (const k of ['iPos', 'iSize', 'iUV']) { const a = g.attributes[k]; a.updateRange.offset = lo * a.itemSize; a.updateRange.count = (hi - lo) * a.itemSize; a.needsUpdate = true; } }
+    if (hi > lo && n > 0) { M.sent = true; pC('looks: tag sends'); pC('looks: tags sent', hi - lo); tagRange(g, lo, hi); }
+    if (DEV.tagruns && n > 0) tbArm(g);   // (its buffers found in this render, when three.js makes them)
     } else n = g.instanceCount;
     M.mesh.visible = n > 0;
     if (n) BT.stats.draws++;
@@ -414,7 +503,8 @@ const LOOKS = (function () {
     }
     }
     if (!instKeep) instFill();
-    keepSet(LINES, true); keepSet(MESHES, false);
+    if (!(DEV.fillfast && lineKeep)) keepSet(LINES, true);   // (v247, fillfast: kept, what is kept is what it was)
+    if (!(DEV.fillfast && instKeep)) keepSet(MESHES, false);
     // (v246) the holders' roots with nothing drawn on their own hidden from this render's walk (back at onAfterRender)
     if (keep && DEV.hide !== false) { const Hd = HK.hide; for (let i = 0; i < Hd.length; i++) { const r = Hd[i]; if (r.visible) { r.visible = false; HK.hidden.push(r); } } pC('looks: roots hidden from the render', HK.hidden.length); }
     if (PRF.on) { PRF.fill = (PRF.fill || 0) + performance.now() - t0; pC('looks: nodes gathered', walked); pC('looks: tags', TAGS.length); pC('looks: line objects', LINES.length); pC('looks: meshes instanced', MESHES.length); }
@@ -433,7 +523,7 @@ const LOOKS = (function () {
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.setColorAt(0, white); mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false; mesh.renderOrder = o.renderOrder; mesh.matrixAutoUpdate = false; mesh.count = 0; mesh.visible = false; mesh.userData.btMesh = 'meshes ' + key;
-    BT.scene.add(mesh);
+    BT.scene.add(mesh); mesh.__own = true;
     I = { mesh, cap, key };
     BT.inst.set(key, I);
     return I;
@@ -496,7 +586,7 @@ const LOOKS = (function () {
         ctx.fillStyle = col || '#e7eef8'; ctx.fillRect(0, 0, 6, cv.height);
         ctx.font = `700 ${px || 34}px B612, "Segoe UI", Arial, sans-serif`; ctx.textBaseline = 'middle'; ctx.fillStyle = '#f2f6fc';
         ctx.fillText(text, 20, cv.height / 2 + 1);
-        T.dirty = true;   // (put on the tags' canvas when it is next drawn)
+        T.dirty = true; BT.dn++;   // (put on the tags' canvas when it is next drawn; v247: counted, fillfast)
       }
       sp.userData.text = text;   // (what it says: the tests read it)
       sp.scale.set((h || 0.09) * cv.width / cv.height, h || 0.09, 1);

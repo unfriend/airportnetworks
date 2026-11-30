@@ -272,6 +272,50 @@ async function studioSection() {
   for (const d of [null, { roots: false }, { keep: false, hide: false }, { steps: false }]) { await setDev(d); const r = await peek('STUDIO.bench.stale()'); const k = r && r.kept && r.kept.looks; kept.push([d ? Object.keys(d).join('+') : 'none', r && r.stale, r && r.roots && r.roots.missed, k && [k.lists, k.tags, k.lines, k.instances, k.hidden, k.wrong]]); }
   await setDev(null);
   ok(kept.every(x => x[1] === 0 && x[2] === 0 && ((x[0].includes('keep') && x[3] === null) || (x[3] && x[3][0] === true && x[3].slice(1).every(n => n === 0)))), 'v246: no root moved untouched (the sweep found none), the looks kept match fresh ones (none kept with keep: false), after the job and under each switch (' + JSON.stringify(kept) + ')');
+  // (v247) asked WHILE things move, under no switch and with v247's all off: an object with a cut-out carried, a selected
+  // shape, painting and screen sized, a member of a selected group moving; each frame no stale world matrix and no move
+  // the sweep found untouched (each item made here taken back by Undo after)
+  const moving = [];
+  await peek('STUDIO.bench.edit(true)');
+  const mk = await peek(`(() => {
+    const out = { n: 0 };
+    const ob = [...STU.items.values()].find(it => it.kind === 'o' && it.model && !it.rec.motion && !it.rec.behaviour && !it.rec.path && !it.rec.locked && it.holder.visible);
+    out.ob = ob ? ob.id : ''; out.cut = ob ? addCut(ob.id) : ''; if (out.cut) out.n++;
+    out.shape = addShape('cube'); if (out.shape) out.n++;
+    let id = newId(); change(() => putItem(id, 'd', norm('d', { name: 'Test painting', p: [0.4, 1.2, -0.6], strokes: [] }))); out.paint = STU.items.has(id) ? id : ''; if (out.paint) out.n++;
+    const vid = [...STU.fileMap.keys()].find(p => /\\.(mp4|webm|mp3|ogg|wav)$/i.test(p));
+    id = newId(); change(() => putItem(id, 'v', norm('v', { name: 'Test screen', look: 'screen', p: [-0.4, 1.4, -0.6], q: [0, 0, 0, 1], list: [vid || 'x.mp4'] }))); out.screen = STU.items.has(id) ? id : ''; if (out.screen) out.n++;
+    const g = [...STU.items.values()].find(it => it.kind === 'g' && !it.rec.locked && members(it).some(m => m.kind === 'o' && !m.rec.motion && !m.rec.behaviour && !m.rec.locked));
+    out.group = g ? g.id : ''; out.member = g ? members(g).find(m => m.kind === 'o' && !m.rec.motion && !m.rec.behaviour && !m.rec.locked).id : '';
+    return out; })()`);
+  const frame1 = async () => { const f0 = await S.p.evaluate(() => window.__frames || 0); await S.p.waitForFunction(f => (window.__frames || 0) > f, f0, { timeout: 30000, polling: 20 }); };
+  for (const d of [null, { quiet: false, tagruns: false, fillfast: false, behfast: false, scenewalk: false }]) {
+    await setDev(d);
+    for (const [label, id, sel, how] of [['cut-out object', mk.ob, mk.cut, 'H.position.x += 0.03; H.position.z -= 0.02'], ['cut-out object, it selected', mk.ob, mk.ob, 'H.position.y += 0.02'], ['shape sized', mk.shape, mk.shape, 'H.scale.multiplyScalar(1.05)'],
+      ['painting sized', mk.paint, mk.paint, 'H.scale.multiplyScalar(1.05)'], ['screen sized', mk.screen, mk.screen, 'H.scale.multiplyScalar(1.05); H.position.x += 0.01'], ['group member moving', mk.member, mk.group, 'H.position.x += 0.03']]) {
+      if (!id) { moving.push([label, 'not made']); continue; }
+      await peek(`STUDIO.bench.sel(${JSON.stringify(sel)})`);
+      let m0 = (await peek('STUDIO.bench.stale()')).roots.missed, bad = 0, n = 0;
+      await peek(`(() => { STU.items.get(${JSON.stringify(id)}).carry = true; return 1; })()`);
+      for (let i = 0; i < 6; i++) {
+        await peek(`(() => { const H = STU.items.get(${JSON.stringify(id)}).holder; ${how}; wkTouch(H); return 1; })()`);
+        await frame1();
+        const r = await peek('STUDIO.bench.stale()'); n++;
+        if (r.stale || r.roots.missed !== m0) bad++;
+        m0 = r.roots.missed;
+      }
+      await peek(`(() => { const it = STU.items.get(${JSON.stringify(id)}); it.carry = false; return 1; })()`);
+      moving.push([(d ? 'off: ' : '') + label, n, bad]);
+    }
+  }
+  await setDev(null);
+  for (let i = 0; i < mk.n + 6; i++) await peek('STUDIO.bench.undo()');
+  await peek('STUDIO.bench.sel(""); STUDIO.bench.edit(false)');
+  ok(moving.length === 12 && moving.every(x => x[1] === 6 && x[2] === 0), 'v247: no stale world matrix and no untouched move while a cut-out\'s object, a sized shape, painting and screen and a group\'s member move, with v247\'s switches on and off (' + JSON.stringify(moving) + ')');
+  const k7 = [];
+  for (const d of [null, { quiet: false }, { tagruns: false, fillfast: false }, { behfast: false, scenewalk: false }]) { await setDev(d); const r = await peek('STUDIO.bench.stale()'); const k = r && r.kept && r.kept.looks; k7.push([d ? Object.keys(d).join('+') : 'none', r && r.stale, r && r.roots && r.roots.missed, k && [k.lists, k.tags, k.lines, k.instances, k.hidden, k.wrong]]); }
+  await setDev(null);
+  ok(k7.every(x => x[1] === 0 && x[2] === 0 && x[3] && x[3][0] === true && x[3].slice(1).every(n => n === 0)), 'v247: none stale and the looks kept as fresh ones under each of v247\'s switches (' + JSON.stringify(k7) + ')');
   // (v246) a studio file newer than the one on show: the site's version.json names another build, the studio running is
   // started again for a scene with the site's file (HOST.rerun), never its own; the job's report and the open name the build
   // running; a build the site never serves fails the open, naming --any-fp

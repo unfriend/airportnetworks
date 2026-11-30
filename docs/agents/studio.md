@@ -55,33 +55,33 @@
   - 1417: The ghost, Pause and placing what moves (5.4 KB)
   - 1466: A model's timeline (4.0 KB)
   - 1504: As it moves: clip by distance (3.8 KB)
-- 1536: Editing, performance and saving (49.9 KB)
+- 1536: Editing, performance and saving (56.3 KB)
   - 1538: Nothing see-through while editing (3.1 KB)
   - 1568: Performance (4.6 KB)
   - 1610: Editing without the cost (2.7 KB)
-  - 1636: Frame time while editing (v242) (27.4 KB)
-  - 1893: Editing (5.7 KB)
-  - 1947: The panes (5.3 KB)
-  - 1996: Saving (1.1 KB)
-- 2009: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2011: Example scenes (4.2 KB)
-  - 2049: Placement in a headset (3.0 KB)
-  - 2078: Shared rooms (0.7 KB)
-  - 2088: Trackers (0.5 KB)
-  - 2096: The Bliss XP room (example scene) (3.8 KB)
-  - 2129: The studio tour (example scene) (2.2 KB)
-  - 2152: Game screens (0.9 KB)
-  - 2163: The tracker guide (example scene) (2.9 KB)
-  - 2190: Untested on a headset (2.2 KB)
-- 2212: Live sound (v162) (0.9 KB)
-- 2223: Props on trackers and a character worn with them (6.5 KB)
-  - 2225: The trackers here (0.5 KB)
-  - 2232: Props (0.9 KB)
-  - 2243: A character worn with trackers (3.0 KB)
-  - 2272: Takes (0.6 KB)
-  - 2281: Mirror the visitor (1.5 KB)
-- 2298: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2354: From CLAUDE.md (1.9 KB)
+  - 1636: Frame time while editing (v242) (33.8 KB)
+  - 1950: Editing (5.7 KB)
+  - 2004: The panes (5.3 KB)
+  - 2053: Saving (1.1 KB)
+- 2066: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2068: Example scenes (4.2 KB)
+  - 2106: Placement in a headset (3.0 KB)
+  - 2135: Shared rooms (0.7 KB)
+  - 2145: Trackers (0.5 KB)
+  - 2153: The Bliss XP room (example scene) (3.8 KB)
+  - 2186: The studio tour (example scene) (2.2 KB)
+  - 2209: Game screens (0.9 KB)
+  - 2220: The tracker guide (example scene) (2.9 KB)
+  - 2247: Untested on a headset (2.2 KB)
+- 2269: Live sound (v162) (0.9 KB)
+- 2280: Props on trackers and a character worn with them (6.5 KB)
+  - 2282: The trackers here (0.5 KB)
+  - 2289: Props (0.9 KB)
+  - 2300: A character worn with trackers (3.0 KB)
+  - 2329: Takes (0.6 KB)
+  - 2338: Mirror the visitor (1.5 KB)
+- 2355: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2411: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1889,6 +1889,63 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
 - **Left after v246**: the ten moving tags send the stretch between them (133 of 138 tags' numbers, a few KB) when any
   moves; the looks and fades loop still visits every item (a fade, the holder check, the kind's own step); the render's
   draws per object (models' meshes, two eyes each) and merging static models.
+- **v246 on the Quest** (bliss-xp, AR 120 Hz, fixed view; about 3 ms of script a frame is what the browser allows): edit
+  idle 8.56 to 8.83 ms, js 3.8 to 4.1 (v245 9.1 to 9.45, 4.4 to 4.8); select 9.24 / 4.46; carry 8.96 / 4.32; point 8.85 /
+  4.16; viewing 8.4 to 8.5 / about 3.2, 12 to 14 missed of 720; `nothing: true` editing js 2.46, frame 8.34, viewing 8.33
+  with none missed; `looks: false` js 3.44. Its edit idle profile (4.13 ms): render (project, sort, draw) 1.64, the looks
+  and fades loop 0.405, looks batched (fill) 0.403, three.js's matrix walk 0.27, poses 0.23 (67 items), behaviours 0.21
+  (43 at rest), clips 0.135, cubes 0.134, rays 0.10, ghosts 0.09, sounds 0.08, scene walk 0.06; tags sent 134.5 a frame in
+  one send (11.5 moved), one line send of 120 points a frame, 12 model tags placed, 28 roots and 183 nodes walked, 90 draw
+  calls both eyes, 136 roots hidden from the render, 121 world matrices made. Viewing (3.29): render 1.36, the loop 0.29,
+  matrix walk 0.26, poses 0.23, behaviours 0.195, rays 0.14, clips 0.136, cubes 0.127.
+- **What v247 changed** (round six, from the review of v245 and v246 and that profile; each behind its own switch,
+  `window.__studioDev`, off as v246; untested on the Quest until the bench runs):
+  - **Review fixes**: a cut-out's holder, written each frame by `cutPlace`, is checked (`wkChk`) so its hole, picks and
+    pointer follow a carried, glided or sized object at once; whatever touches an item's holder touches its look's own
+    root in `GL.edit` too (`wkTouch`, `holder.__deco`), and the shapes', cut-outs', paintings', screens' and cubes' steps
+    check their name and corners (`decoChk`, `e2_scene.js`); a selected group's box and place are checked; a screen's
+    panel when its picture's shape changes and its bar; a painting's holder when its strokes are built; `xrIdle`'s render
+    shows the hidden roots again in a `finally`; an item following another at rest also compares both models and their
+    unseen boxes' middles (facing them, `motionMiddle`). The sweep walks at least 4 roots and a thirtieth of them a frame
+    (a whole sweep in about 30 frames), and a miss says its name once on the console in developer mode or the bench
+    (`STUDIO.bench.stale().roots.which`). A node hidden while its parent moved has its own world matrix made as before but
+    no longer made again when shown (`__wHc`: only what is under it is placed then); the sweep counted that as a miss.
+  - **Quiet items** (`quietNow`, `quietSet`, `QG`, `e6_items.js`; switch `quiet: false`): the looks and fades loop passes
+    over an item that is settled (its fades at their ends; no glide, snap, carry or recording; not drawn by the pipeline, or
+    drawn by it only for a behaviour at home, `quietBeh`; a model built and still, no clip on it, no cube's clip) while
+    nothing it reads changed: the frame's key (editing, selection, pointer, corner, records, the switches, the pipeline's
+    stages, Fewer triangles' preview, the session's kind, Pause, the previews, what rests) and its own (shown, here, a
+    cube's inside and on, its model's build, a cube's clip on it, its holder's place, its behaviour's state). Counted:
+    `quiet: items passed over` (85 of about 140 in headless bliss-xp; the rest have clips playing or move).
+  - **Tags in stretches** (`tagRuns`, `tbSend`, `sets/looks.js`; switch `tagruns: false`): with the same tags in the same
+    order and the eye within 2 mm, only the tags placed again since the last fill are worked out, each in its slot while its
+    distance still lies between its neighbours' (else all of them, sorted, as before), and their slots are sent as up to 12
+    stretches by the studio itself (`bufferSubData` on the buffers three.js made, found as it made them, `tbArm`; WebGL 2;
+    else three.js's one stretch). Headless edit idle: tags sent 134 a frame down to about 14 in about 3 stretches; counts
+    `looks: tags worked out alone`, `looks: tag stretches`, `looks: tag stretches by three.js`.
+  - **Fill** (switch `fillfast: false`): with no tag's words drawn since the last fill (`BT.dn`) the tags are not each looked
+    at before the partial pass (`looks: tags not looked at`); kept lines and instances are not written again.
+  - **Clips** (switch `behfast: false`): an animation's key words are made only when its record changed (they were made
+    for every model with animations every frame). Working out what rests once a frame (`restScan` runs in both
+    `behaveStep` and `itemsStep`) was tried and taken back: the smoke's motions block found items not resting when
+    carried or when a sound on them was selected, so something between the two changes it.
+  - **The scene's own children** (`walkScene`, `__own`; switch `scenewalk: false`): the studio's lights and their targets,
+    the outlines, the looks' batches and the rays' dots are walked as the items are, only where they moved; what the shell
+    hangs on the scene is forced as three.js does.
+  - **The line send** in edit idle (120 points a frame on the Quest, none headless): most likely the unseen boxes' edges of
+    the models a cube or AR hides (`hidBox`), which move with their motions (the clouds, the VR-only sky cloud in AR): they
+    move, so they are sent; not changed.
+  - **Tests**: `node tools/bench/test.mjs --only studio` asks `STUDIO.bench.stale()` each frame while an object with a
+    cut-out is carried, a selected shape, painting and screen are sized and a member of a selected group moves, with
+    v247's switches on and all off (0 stale, no miss), and checks each v247 switch.
+- **The window.__studioDev A/B for the headset (v247)**: `{ quiet: false }`, `{ tagruns: false, fillfast: false }`,
+  `{ behfast: false }` (the clips' key), `{ scenewalk: false }`, and all five together (v246 as it was), each against none.
+- **Left after v247**: `restScan` twice a frame (above); the trigger cubes' frame (22 cubes and 24 sequences: `cubeSwitch`, the sequences' and presses' show
+  and hide, `seqFire`, `pressStep`, `sendStep` each frame); the behaviours' frame besides the items at rest (the walls'
+  `wallOne` each frame, `behFace`'s walk up the scene, `flat2`'s arrays); the 40 models with clips (their mixers each
+  frame); the render's 59 objects of 56 materials (each model's materials its own: cut-outs and tints are per material;
+  sharing them, `sortObjects`, merging static models are left); the looks' key (`hkKey`) still reads every root's shown
+  each frame (some 400 roots, numbers only).
 
 ### Editing
 

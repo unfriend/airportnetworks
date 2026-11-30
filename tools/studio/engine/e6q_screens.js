@@ -270,10 +270,11 @@ function screensStep(editing, now, dt) {
     const pw = audio ? 0.3 : r.w, ph = audio ? 0.3 : r.w / asp, s = audio ? 0.3 / r.w : 1;
     L.ext[0] = pw; L.ext[1] = ph;
     for (const m of [L.panel, L.back, L.hit, L.line]) m.scale.set(s, audio ? s : s / asp, 1);
+    wkChk(L.panel);   // (v247: its shape changed, a video's picture first known: its holder walked, the roots, e2_scene.js)
     it.holder.visible = it.a > 0.002 || editing;
     L.look({ a: it.a, hid: it.hid, editing, hot: editing && STU.hover === it.id, selected: editing && STU.sel === it.id });
     L.deco.visible = editing && it.holder.visible;
-    if (L.deco.visible) { L.deco.position.copy(it.holder.position); L.deco.quaternion.copy(it.holder.quaternion); L.name.position.set(0, ph / 2 + 0.05, 0); }
+    if (L.deco.visible) { L.deco.position.copy(it.holder.position); L.deco.quaternion.copy(it.holder.quaternion); L.name.position.set(0, ph / 2 + 0.05, 0); decoChk(L); }   // (v247: walked when it changed)
     // its element: wanted while allowed to play (or paused showing its picture), dropped on a new context
     const allowed = can.includes(it) && !over.has(it);
     it.over = over.has(it);
@@ -389,7 +390,7 @@ function scrBar(it, S, path, editing, now, ph, pw) {
   if (!vis) return;
   const bw = scrBarW(r), audio = r.look === 'audio';
   _sru.set(0, audio ? ph / 2 + 0.03 + SCR_BAR_H / 2 : -(ph / 2 + 0.03 + SCR_BAR_H / 2), 0.006).applyQuaternion(it.holder.quaternion).add(it.holder.position);
-  bar.position.copy(_sru); bar.quaternion.copy(it.holder.quaternion); bar.scale.set(bw, SCR_BAR_H, 1);
+  bar.position.copy(_sru); bar.quaternion.copy(it.holder.quaternion); bar.scale.set(bw, SCR_BAR_H, 1); wkChk(bar);   // (v247: walked when it moved: the roots, e2_scene.js)
   const wall = Math.round(screenClock()), t = scrT(S, wall), dur = SCR.dur.get(path) || 0, n = r.list.length, vol = scrOwn(it) && it.ownVol != null ? it.ownVol : r.vol;
   const lay = barLayout(bw / SCR_BAR_H * 100), frac = dur > 0 ? clamp(t / dur, 0, 1) : 0;
   const sig = [S.on, S.i, baseName(path), Math.floor(Math.min(t, dur || 1e9) * 2), Math.round(frac * 400), vol, scrOwn(it), n, dur > 0, Math.round(lay.Wd)].join('|');

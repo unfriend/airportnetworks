@@ -57,6 +57,7 @@ function shapeStep(it, editing) {
   const sz = H.scale, b = shapeBox(it, _shb);
   L.name.position.set(0, b.max.y - L.deco.position.y + 0.04, 0).applyQuaternion(_shi.copy(L.deco.quaternion).invert());   // (over it, whichever way it is turned)
   L.corners.forEach((c, k) => c.position.set((k & 1 ? 0.5 : -0.5) * sz.x, (k & 2 ? 0.5 : -0.5) * sz.y, (k & 4 ? 0.5 : -0.5) * sz.z));
+  decoChk(L);   // (v247: its name and corners as placed now, walked when they changed: e2_scene.js)
 }
 
 // ---------------------------------------------------------------- empties --

@@ -326,7 +326,13 @@ function behItem(it, b, B, dt) {
   let s3 = !!pre === (P[16] === 1);
   if (pre) for (let i = 0; i < 16; i++) if (P[i] !== pre[i]) { s3 = false; P[i] = pre[i]; }
   P[16] = pre ? 1 : 0;
-  if (DEV.steps && B.ok && s1 && s2 && s3 && B.bK === b && B.tI === T0) { pC('behaviours: items at rest'); return; }
+  // (v247: facing them, its turn also follows both models' middles, motionMiddle: their models and their unseen boxes' middles)
+  const Mk = B.mK || (B.mK = [null, null, NaN, NaN, NaN, NaN, NaN, NaN]), pa = it.proxy && it.model ? it.proxy.position : null, pb = T0 && T0.proxy && T0.model ? T0.proxy.position : null;
+  let s4 = Mk[0] === (it.model || null) && Mk[1] === ((T0 && T0.model) || null);
+  const ax = pa ? pa.x : 0, ay = pa ? pa.y : 0, az = pa ? pa.z : 0, bx = pb ? pb.x : 0, by = pb ? pb.y : 0, bz = pb ? pb.z : 0;
+  if (Mk[2] !== ax || Mk[3] !== ay || Mk[4] !== az || Mk[5] !== bx || Mk[6] !== by || Mk[7] !== bz) s4 = false;
+  Mk[0] = it.model || null; Mk[1] = (T0 && T0.model) || null; Mk[2] = ax; Mk[3] = ay; Mk[4] = az; Mk[5] = bx; Mk[6] = by; Mk[7] = bz;
+  if (DEV.steps && B.ok && s1 && s2 && s3 && s4 && B.bK === b && B.tI === T0) { pC('behaviours: items at rest'); return; }
   B.bK = b; B.tI = T0;
   behItem2(it, b, B, dt);
   B.ok = !!B.p && B.p.equals(_beP) && B.q.equals(_beQ2) && B.s.equals(_beS);

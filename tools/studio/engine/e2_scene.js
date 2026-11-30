@@ -70,9 +70,13 @@ function prof(on, win) {
 // pointer finds in the render's walk again), pickmemo: false (a pick tests every object again when anything moved); v246: roots: false (every root of the items' and
 // the looks' holders walked at every walk again), keep: false (the editing looks gathered and compared every frame), hide:
 // false (the looks' roots that draw nothing on their own left in the render's walk), steps: false (the per-item steps that
-// follow a holder, a head or a list work every frame again: heldSame, e6_items.js) }
+// follow a holder, a head or a list work every frame again: heldSame, e6_items.js); v247: quiet: false (every item visited by
+// the looks and fades loop again: quietNow, e6_items.js), tagruns: false (the tags written and sent as one stretch, all
+// of them compared each frame one moved: sets/looks.js), fillfast: false (the looks' key worked out from every root's shown
+// each frame: sets/looks.js), behfast: false (an animation's key words made every frame again, as v246), scenewalk: false
+// (the scene's own children all forced at every walk, as three.js: walkScene) }
 const DEV_LOOPS = ['poses', 'behaviours', 'cubes', 'sounds', 'clips', 'ghosts', 'fades', 'cuts', 'groups', 'screens', 'edit', 'emitters', 'trails'];
-const DEV_DEF = { looks: true, tags: true, lines: true, instanced: true, pick: true, walk: 'all', freeze: false, models: 1, flat: false, panel: true, labels: true, marks: false, split: true, nothing: false, lists: true, still: true, proxies: true, pickmemo: true, roots: true, keep: true, hide: true, steps: true };
+const DEV_DEF = { looks: true, tags: true, lines: true, instanced: true, pick: true, walk: 'all', freeze: false, models: 1, flat: false, panel: true, labels: true, marks: false, split: true, nothing: false, lists: true, still: true, proxies: true, pickmemo: true, roots: true, keep: true, hide: true, steps: true, quiet: true, tagruns: true, fillfast: true, behfast: true, scenewalk: true };
 const DEV = Object.assign({ on: false, raw: null, n: 0, why: '', loops: {} }, DEV_DEF);
 DEV_LOOPS.forEach(k => { DEV.loops[k] = true; });
 function devAllowed() {
@@ -180,6 +184,7 @@ function buildScene(canvas) {
   sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
   GL.stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 1.3, sizeAttenuation: false }));
   scene.add(GL.stars); GL.stars.visible = false;
+  for (const o of [GL.hemi, GL.sun, GL.sun.target, GL.rim, GL.rim.target, GL.stars]) o.__own = true;   // (v247: walked as the items are, walkScene)
   // the scene's items (objects, cubes, sounds) and what is drawn for editing, in the scene's frame
   // (v243) the scene's walk: the rig and the scene's frame only where something moved (walkRig, walkTop); the rest of
   // the scene's own children (the controllers, the lights, the outlines, the page's arrows) forced as three.js does
@@ -240,18 +245,21 @@ function walkItems(force) { if (DEV.freeze) { if (this.__frz) return; this.__frz
 // walk enters only the roots (their children: an item's holder, its grey box, a look) a mover marked (wkTouch: a carry, a
 // size, Undo and a record from the room, its glide, the pose pipeline (motions, paths, behaviours, trackers), a clip or a
 // skinned animation, a model built or dropped, a tag or a look placed where it changed, groups, the page's arrows), and
-// a few others in turn each frame (the sweep: what a mover forgot is placed within a few dozen frames, and counted,
+// a few others in turn each frame (the sweep: at least 4 and roots / 30 a frame, so what a mover forgot is placed within
+// about 30 frames whatever the number of roots, and counted,
 // ROOT.miss, which the tests and STUDIO.bench.stale() read: it must stay 0). A move of the rig, the scene's frame or the
 // holder itself forces all of it, as before. Until v245 each of the three walks a headset frame entered every root and
 // compared every node under it (some 450 a walk editing bliss-xp, 32 of them moving). The switch roots: false walks
 // every root again. A root touched while hidden waits (ROOT.hid) until it is shown
-const ROOT = { set: new Set(), hid: new Set(), miss: 0, missed: [], f: 0, K: 4, walked: 0 };
+const ROOT = { set: new Set(), hid: new Set(), miss: 0, missed: [], warned: new Set(), f: 0, K: 4, F: 30, walked: 0 };
 const WK = { n: 0, in: 0 };   // (world matrices made, whatever the profile; inside a walk: a move found there needs no touch)
 function wkRootOf(o) {
   for (let n = o; n; n = n.parent) { const p = n.parent; if (!p) return null; if (p === GL.items || p === GL.edit) return n; }
   return null;
 }
-function wkTouch(o) { if (!o) return; const r = o.parent === GL.items || o.parent === GL.edit ? o : wkRootOf(o); if (r) ROOT.set.add(r); }
+// (v247) a root that carries a look's own root (an item's holder and its deco in GL.edit: a name, corners, a frame that
+// follow it) touches that too, in this one place: whatever moves or sizes the holder places its look as well
+function wkTouch(o) { if (!o) return; const r = o.parent === GL.items || o.parent === GL.edit ? o : wkRootOf(o); if (r) { ROOT.set.add(r); if (r.__deco) ROOT.set.add(r.__deco); } }
 // after a step wrote a node's place each frame: touched only when its numbers (or its parent) differ from those it was
 // last composed from, or a hand set its matrix and marked it
 function wkDiff(o) {
@@ -260,9 +268,12 @@ function wkDiff(o) {
   return !c || !(c[0] === p.x && c[1] === p.y && c[2] === p.z && c[3] === q._x && c[4] === q._y && c[5] === q._z && c[6] === q._w && c[7] === s.x && c[8] === s.y && c[9] === s.z && o.__wp === o.parent);
 }
 function wkChk(o) { if (o && wkDiff(o)) wkTouch(o); }
+// (v247) a look's deco root (in GL.edit) whose own place, its name's or its corners' were written this frame: walked when
+// any of them differs (the corners are written together: the last one stands for all)
+function decoChk(L) { const d = L && L.deco; if (!d) return; const c = L.corners; if (wkDiff(d) || (L.name && wkDiff(L.name)) || (c && c.length && wkDiff(c[c.length - 1]))) wkTouch(d); }
 // one root walked as its parent's walk would (its own walk kept: walkShown, a skinned mesh)
 function wkOne(r) { if (r.updateMatrixWorld === _umw) walkNode(r, false, false); else r.updateMatrixWorld(false); }
-const wkName = o => { const u = o.userData, it = u && u.id && typeof STU !== 'undefined' ? STU.items.get(u.id) : null; return (o.name || o.type) + (it ? ' (' + it.kind + ' ' + String((it.rec && it.rec.name) || it.id).slice(0, 24) + ')' : ''); };
+const wkName = o => { const u = o.userData, i = (u && u.id) || o.__of, it = i && typeof STU !== 'undefined' ? STU.items.get(i) : null; return (o.name || o.type) + (o.__of ? ' deco' : '') + (it ? ' (' + it.kind + ' ' + String((it.rec && it.rec.name) || it.id).slice(0, 24) + ')' : ''); };
 function walkRoots(o, force) {
   if (!DEV.roots) { walkNode(o, force, true); return; }
   if (PRF.on) PRF.k.walk++;
@@ -291,19 +302,26 @@ function walkRoots(o, force) {
       if (PRF.on) pC('roots: walked');
       if (!r.visible) ROOT.hid.add(r);
     }
-    // the sweep: once a frame, a few roots in turn walked as ever; one found moved is a mover's lost touch
+    // the sweep: once a frame, a few roots in turn walked as ever (v247: at least ROOT.K, and as many as a whole sweep in
+    // about ROOT.F frames needs: 400 roots, 14 a frame); one found moved is a mover's lost touch
     if (o.__swf !== ROOT.f && ch.length) {
       o.__swf = ROOT.f;
-      for (let k = Math.min(ROOT.K, ch.length); k > 0; k--) {
+      for (let k = Math.min(Math.max(ROOT.K, Math.ceil(ch.length / ROOT.F)), ch.length); k > 0; k--) {
         const i = (o.__swi = ((o.__swi || 0) + 1) % ch.length), r = ch[i];
         if (!r.visible || ROOT.hid.has(r)) continue;
         const n0 = WK.n;
         wkOne(r);
         if (PRF.on) pC('roots: swept');
-        if (WK.n !== n0) { ROOT.miss++; if (ROOT.missed.length < 12) ROOT.missed.push(wkName(r) + ' @' + ROOT.f); if (PRF.on) pC('roots: missed moves found'); }
+        if (WK.n !== n0) { ROOT.miss++; const nm = wkName(r); if (ROOT.missed.length < 12) ROOT.missed.push(nm + ' @' + ROOT.f); if (PRF.on) pC('roots: missed moves found'); wkLoud(nm); }
       }
     }
   } finally { WK.in--; }
+}
+// (v247) a miss said once a name on the console, in developer mode or the bench: a mover that forgot its touch is a bug
+function wkLoud(nm) {
+  if (ROOT.warned.has(nm) || ROOT.warned.size > 40 || !devAllowed()) return;
+  ROOT.warned.add(nm);
+  try { console.warn('studio: a move no mover touched, found by the sweep: ' + nm); } catch (e) { /* no console */ }
 }
 function walkTop(force) { walkNode(this, force, true); }   // (the scene's frame, GL.world: hidden or not, all under it walked)
 // (v244, the Quest's profile at v243: some 1,100 world matrices made a frame with nothing moving) three.js's
@@ -332,16 +350,21 @@ function walkNode(o, force, top) {
   if (mv) { if (PRF.on) PRF.k.comp++; } else if (PRF.on) PRF.k.still++;
   wkMark(o, mv, force);
   if (o.__wHid && o.visible) { o.__wHid = false; force = true; }   // (shown again after its parent moved while it was hidden)
+  // (v247: hidden, its own world matrix was made as its parent moved, only what is under it was not: that alone placed now.
+  // Until v247 its own was made again too, which the roots' sweep counted as a lost move)
+  let fc = false;
+  if (o.__wHc && o.visible) { o.__wHc = false; fc = true; }
   if (PRF.on && !force && o.matrixWorldNeedsUpdate) wkWhy(o, mv);
   if (o.matrixWorldNeedsUpdate || force) {
     if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
     o.matrixWorldNeedsUpdate = false; force = true; o.__wn = ++WK.n;
     if (PRF.on) PRF.k.mul++;
   }
-  if (!o.visible && !top) { if (force) o.__wHid = true; return; }
+  if (!o.visible && !top) { if (force && o.children.length) o.__wHc = true; return; }
   // (v245, still: a model whose holder stood still and whose inside has not changed for three frames, __sn kept by itemsStep:
   // nothing under it is entered. Its world matrices are as they were; what moves it, or anything above it, forces all of
   // it. Its inside changes only with a model built or dropped, an animation, the mirror, a show or hide: each sets __sn 0)
+  if (fc) force = true;
   if (!force && o.__sn > 2 && DEV.still) { if (PRF.on) PRF.k.held++; return; }
   const ch = o.children;
   for (let i = 0; i < ch.length; i++) { const c = ch[i]; if (c.updateMatrixWorld === _umw) walkNode(c, force, false); else c.updateMatrixWorld(force); }
@@ -403,8 +426,10 @@ function walkScene(force) {
   wkMark(o, mv, force);
   if (PRF.on && !force && o.matrixWorldNeedsUpdate) wkWhy(o, mv);
   if (o.matrixWorldNeedsUpdate || force) { o.matrixWorld.copy(o.matrix); o.matrixWorldNeedsUpdate = false; force = true; }
-  const ch = o.children;
-  for (let i = 0; i < ch.length; i++) { const c = ch[i]; c.updateMatrixWorld(c === GL.rig ? force : true); }
+  const ch = o.children, own = DEV.scenewalk;
+  // (v247, scenewalk: the studio's own children of the scene (its lights, outlines, the looks' batches, the rays' dots:
+  // __own) walked as the items are, only where they moved; what the shell hangs here forced as three.js does)
+  for (let i = 0; i < ch.length; i++) { const c = ch[i]; if (own && c.__own && c.updateMatrixWorld === _umw) walkNode(c, force, false); else c.updateMatrixWorld(c === GL.rig ? force : true); }
 }
 // one set, built as a step of the load (LOAD) and hidden until the story fades it in
 function buildSet(k) {

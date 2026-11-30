@@ -313,6 +313,7 @@ function makeItem(id, kind) {
     GL.edit.add(it.look.ring); GL.edit.add(it.look.link);
   }
   it.holder.userData.id = id;
+  if (it.look && it.look.deco && it.look.deco !== it.holder) { it.holder.__deco = it.look.deco; it.look.deco.__of = id; }   // (v247: its look's root walked whenever it is: wkTouch, e2_scene.js)
   GL.items.add(it.holder);
   return it;
 }
@@ -562,7 +563,10 @@ function setObjAlpha(it, a) {
 function animStep(it, now, clockS, dt) {
   const r = it.rec, E = it.E, mv = r.anim === 'move';
   if (!it.mixer || !E) { if (it.model && it.tr && it.tr.clip) trgDone(it, 'clip', it.tr.clip, 'missing'); return; }   // (a model with no animations: a cube's clip has nothing to play)
-  const key = r.clip + '|' + r.anim + (mv ? '|' + (r.idle || '') : '');
+  // (v247, behfast: its key's words made only when its record changed or the key was cleared: they were made for every
+  // model with animations every frame)
+  const key = DEV.behfast && it.animKey && it.akR === r ? it.animKey : r.clip + '|' + r.anim + (mv ? '|' + (r.idle || '') : '');
+  it.akR = r;
   if (key !== it.animKey) {
     it.animKey = key;
     it.mixer.stopAllAction();
@@ -1009,6 +1013,51 @@ function heldSame(H, k) {
   return false;
 }
 const hk = () => new Float64Array(27);
+// (v247, quiet) an item with nothing to do is passed over in the looks and fades loop: settled (its fades at their ends,
+// no glide, snap, carry or recording, not drawn by the pose pipeline, a model built and still with no clip playing), and
+// since then nothing it reads changed: the frame's key (editing, selection, pointer, corner, records, the switches, the
+// pipeline's stages, Fewer triangles' preview, the session's kind, Pause, the cut-outs' previews) and its own (shown, here,
+// inside and switched on for a cube, its model's build, a cube's clips on it, its holder's place). Each frame visited
+// every item (some 70 in bliss-xp) to set the same numbers again. The switch quiet: false visits all as v246
+const QG = { n: 0, K: [], L: [] };
+function quietFrame(editing) {
+  const K = QG.K, hc = STU.hotCorner;
+  let n = 0;
+  K[n++] = editing; K[n++] = STU.sel; K[n++] = STU.hover; K[n++] = hc ? hc.id : ''; K[n++] = hc ? hc.k : -1; K[n++] = STU.rev; K[n++] = DEV.raw; K[n++] = DEV.on;
+  K[n++] = POSE.base; K[n++] = POSE.path; K[n++] = FT.id; K[n++] = FT.pv; K[n++] = sessKind(); K[n++] = MPAUSE.on; K[n++] = STU.whole.size; K[n++] = STU.cutF.size; K[n++] = XR.on; K[n++] = STU.items.size; K[n++] = PUP.line; K[n++] = REST.ids.size;
+  K.length = n;
+  const L = QG.L;
+  let same = L.length === n;
+  for (let i = 0; same && i < n; i++) if (K[i] !== L[i]) same = false;
+  if (!same) { QG.n++; L.length = n; for (let i = 0; i < n; i++) L[i] = K[i]; }
+}
+function quietNow(it) {
+  if (!it.qz || it.qg !== QG.n || it.carry || it.gl || it.snap || it.shown !== it.qs || it.notHere !== it.qn) return false;
+  if (it.kind === 'c' && (it.inside !== it.qi || it.on !== it.qo)) return false;
+  if (it.kind === 'o') { const E = it.E; if (!E || E.gen !== it.qe || E.state !== 'ready' || it.tl || (it.tgM & 1) || (it.tr && it.tr.clip) || it.mir) return false; }
+  if (recording(it)) return false;
+  if (it.qB && (it.qB.on || BEH.st.get(it.id) !== it.qB)) return false;   // (a behaviour at home: still there)
+  return heldSame(it.holder, it.qK);
+}
+// (drawn by the pipeline but at its placed pose for as long as its behaviour stays at home: no motion, no path, no tracker,
+// the behaviours' base stage, its behaviour's state not on; its holder's matrix then is its placed pose, compared each frame)
+function quietBeh(it) {
+  if (POSE.base !== behaveBase || !it.rec.behaviour || it.rec.motion || it.rec.trk || (POSE.path && pathOf(it))) return null;
+  const B = BEH.st.get(it.id);
+  return B && !B.on ? B : null;
+}
+// (after its work: whether it is settled, and what it was settled with)
+function quietSet(it, aDone) {
+  const E = it.E;
+  const live = poseLive(it), qb = live ? quietBeh(it) : null;
+  let ok = aDone && it.sa === (it.shown ? 1 : 0) && !it.gl && !it.snap && !it.carry && !recording(it) && (live ? !!qb : it.holder.matrixAutoUpdate && !it.mX) && it.kind !== 'd';
+  it.qB = qb;
+  if (ok && it.kind === 'o') ok = !!it.model && !!E && E.state === 'ready' && it.built === E.gen && it.holder.__sn > 2 && !it.mirG && !it.pupOn && !it.rec.puppet && !it.action && !it.gait && !(it.tgM & 1) && !it.tl && !(it.tr && it.tr.clip) && !it.animMv && !it.mir;
+  it.qz = ok;
+  if (!ok) return;
+  it.qg = QG.n; it.qs = it.shown; it.qn = it.notHere; it.qi = it.inside; it.qo = it.on; it.qe = E ? E.gen : -1;
+  heldSame(it.holder, it.qK || (it.qK = hk()));
+}
 function itemsStep(dt, now) {
   const editing = editOn(), clockS = sceneClock(now), fade = dt / 0.4;
   let q = pT(), pp = 0, pg = 0;   // (the profile's sections, when on: e2_scene.js)
@@ -1022,11 +1071,14 @@ function itemsStep(dt, now) {
   streamStep();   // (Range from its movement, watching: e6v_stream.js)
   restScan();   // (what rests at its placed pose this frame: held here, or Pause; e6e_motion.js)
   q = pA('items: loops, recording, streams, rest', q);
-  const L0 = DEV.loops, mk = DEV.models;
-  let mi = 0;
+  const L0 = DEV.loops, mk = DEV.models, qu = DEV.quiet && mk === 1 && !DEV.flat && L0.poses && L0.clips;
+  let mi = 0, nq = 0;
+  if (qu) quietFrame(editing);
   for (const it of STU.items.values()) {
     if (it.kind === 'g' || it.kind === 'q') continue;   // (groups once their members have their places: groupsStep; a sequence has nothing to draw)
     if (!L0.fades) { if (L0.poses) poseStep(it, now, clockS); continue; }   // (the switch fades: false, the looks as they stand)
+    if (qu && quietNow(it)) { nq++; continue; }   // (v247: nothing to do: quiet, above)
+    let aDone = true;
     // a record from the room: it glides there (0.25 s), unless carried here (a sound that follows a model: soundStep; a
     // cut-out, in the frame of the object it cuts: cutStep)
     if (it.gl && !it.carry && !(it.kind === 's' && it.rec.on) && it.kind !== 'x') {
@@ -1045,7 +1097,7 @@ function itemsStep(dt, now) {
     else if (editing && (it.kind === 'o' || it.kind === 'p' || it.kind === 'v')) { it.hid = !it.shown && !heldHere(it); it.a = it.hid ? 0 : 1; }
     else {
       const tgt = it.kind === 'x' ? (editing && !cutsHid(it) ? 1 : 0) : it.kind === 'c' || it.kind === 'e' ? (editing ? 1 : 0) : it.shown ? 1 : 0;
-      it.hid = false; it.a = approach(it.a, tgt, fade);
+      it.hid = false; it.a = approach(it.a, tgt, fade); aDone = it.a === tgt;
     }
     it.sa = approach(it.sa, it.shown ? 1 : 0, fade);
     if (it.snap) { it.snap = false; if (it.kind !== 'x' && it.kind !== 'c' && it.kind !== 'e') it.a = it.shown ? 1 : 0; it.sa = it.shown ? 1 : 0; }   // (an instant show or hide: e6s_seq.js)
@@ -1086,7 +1138,7 @@ function itemsStep(dt, now) {
           const sz = it.holder.scale;
           L.name.position.set(0, sz.y / 2 + 0.04, 0);
           L.corners.forEach((c, k) => c.position.set((k & 1 ? 0.5 : -0.5) * sz.x, (k & 2 ? 0.5 : -0.5) * sz.y, (k & 4 ? 0.5 : -0.5) * sz.z));
-          if (wkDiff(L.deco) || wkDiff(L.name) || wkDiff(L.corners[7])) wkTouch(L.deco);
+          decoChk(L);
         }
         const off = it.on === false;   // (switched off for you, v154: drawn darker, its tag says so)
         L.look({ inside: it.inside, off, selected: STU.sel === it.id && editing, hot: STU.hover === it.id, hotCorner: STU.hotCorner && STU.hotCorner.id === it.id ? STU.hotCorner.k : -1 });
@@ -1097,7 +1149,9 @@ function itemsStep(dt, now) {
     else if (it.kind === 'd') paintItemStep(it, editing);   // (its meshes, built in slices; its look and tag: e6r_paint.js)
     else if (it.kind === 'e') { it.holder.visible = editing && it.a > 0.01; if (it.holder.visible) it.look.look({ hot: STU.hover === it.id, selected: STU.sel === it.id }); }
     wkChk(it.holder);   // (v246: its holder walked only when it moved: the roots, e2_scene.js)
+    if (qu) quietSet(it, aDone); else it.qz = false;
   }
+  if (qu) pC('quiet: items passed over', nq);
   q = pA('items: looks and fades loop', q); pMove('items: looks and fades loop', 'items: poses (motions, paths)', pp); pMove('items: looks and fades loop', 'items: clips (animation)', pg);
   warmEdit(editing ? 'edit' : 'sess'); warmEditStep();   // (a headset's first frames, or the first frames of editing there: what is drawn then, compiled a program a frame, once)
   warmUpStep();   // (a hidden model's pictures and triangles to the GPU, a little a frame)
@@ -1266,7 +1320,7 @@ function editLooks() {
     const B = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: col, transparent: !o, depthTest: false, depthWrite: false }));
     if (o) LOOKS.batched(B, 'line');   // (the two outlines drawn with the other lines; the flash, which pulses see-through, on its own)
     B.matrixAutoUpdate = false; B.visible = false; B.renderOrder = 8; B.frustumCulled = false;
-    GL.scene.add(B); GL[k] = B;
+    GL.scene.add(B); GL[k] = B; B.__own = true;
   }
   const g = new THREE.BufferGeometry(), n = 1600;
   g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));

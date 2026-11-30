@@ -119,7 +119,7 @@ function xrIdle(xr, dt) {
   if (!idle) return false;
   // behind the Stories screen only its cards go on (they hover and draw: the part of xrUpdate that is theirs); away, nothing
   if (cards) { if (XR.landRev !== HOST.listRev) xrLandingCards(); XR.landN = 0; const now = performance.now(); for (const P of XR.panels) panelTick(P, now); for (const P of XR.land) { P.want = true; P.mesh.visible = !P.cap || P.nd > 0; } }
-  audioSync(); GL.renderer.render(GL.scene, GL.camera); window.__frames = (window.__frames || 0) + 1;
+  audioSync(); try { GL.renderer.render(GL.scene, GL.camera); } finally { LOOKS.unhide(); } window.__frames = (window.__frames || 0) + 1;   // (v247: the looks' roots hidden for the render shown again, as renderSplit)
   return true;
 }
 // the headset's own materials compiled in the load, not in the frame that first shows one (v137): a label's sprite, a 3D
@@ -311,7 +311,7 @@ function xrController(i) {
   g.add(tip);
   c.dot = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false }));
   c.dot.renderOrder = 61; c.dot.visible = false;
-  GL.scene.add(c.dot);
+  GL.scene.add(c.dot); c.dot.__own = true;
   g.visible = false;
   g.addEventListener('connected', e => { c.src = e.data; c.ray.visible = e.data.targetRayMode !== 'screen'; });
   g.addEventListener('disconnected', () => { c.src = null; c.press = null; xrLetGo(c); c.hover = null; c.wantPress = false; c.dot.visible = false; });

@@ -320,6 +320,7 @@ function groupsStep(editing) {
     const m = 0.04;   // (a little outside its members)
     L.deco.position.set((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2);
     L.box.scale.set(b.max.x - b.min.x + 2 * m, b.max.y - b.min.y + 2 * m, b.max.z - b.min.z + 2 * m);
+    if (wkDiff(L.deco) || wkDiff(L.box)) wkTouch(L.deco);   // (v247: walked when its place or size changed: e2_scene.js)
   }
 }
 

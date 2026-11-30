@@ -96,6 +96,7 @@ function cutPlace(x, editing, now) {
     } else { x.holder.position.copy(_cp); x.holder.quaternion.copy(_cq); x.holder.scale.copy(_cs); }
   }
   poseCut(x, ob);   // (its object's motion on it: e6e_motion.js)
+  wkChk(x.holder);   // (v247: its place written above each frame: walked when it changed, so the hole, its picks and the pointer follow at once)
   // cutting now: its object here with its model, shown for you (past one half of its fade) or previewed cut here, and
   // not previewed whole here (the previews: while editing, this device only)
   const pv = editing ? (STU.whole.has(x.id) ? 'whole' : STU.cutF.has(x.id) ? 'cut' : '') : '';
@@ -115,6 +116,7 @@ function cutLook(x, editing) {
   L.name.position.set(0, cutHalfHeight(x) + 0.04, 0).applyQuaternion(_cq.copy(L.deco.quaternion).invert());
   L.look({ selected: STU.sel === x.id && editing, hot: STU.hover === x.id, hotCorner: STU.hotCorner && STU.hotCorner.id === x.id ? STU.hotCorner.k : -1, off: !x.cutting });
   L.name.userData.set('✂ ' + r.name + cutWords(x, ob), L.col, 0.075);
+  decoChk(L);   // (v247: its name and corners as placed now: e2_scene.js)
 }
 // what its label and the Items pane add: why it cuts nothing, or how it is previewed ('' cutting as it is)
 const cutWords = (x, ob) => (!ob ? ' · cuts nothing' : x.over ? ` · cuts nothing (${CUT_MAX} at most)` : STU.whole.has(x.id) ? ' · whole'

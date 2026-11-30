@@ -414,6 +414,7 @@ function paintBuildDone(it) {
   const sz = bb.getSize(new THREE.Vector3()).max(new THREE.Vector3(0.06, 0.06, 0.06)), c = bb.getCenter(new THREE.Vector3());
   L.bb.setFromCenterAndSize(c, sz);
   L.hit.position.copy(c); L.hit.scale.copy(sz); L.line.position.copy(c); L.line.scale.copy(sz);
+  wkTouch(it.holder);   // (v247: its meshes, box and edges new: walked, the roots, e2_scene.js)
   it.pbStats = { meshes: stats, dots: S.v, built: true };
   it.pbKey = B.key; it.pb = null; it.pbDone = true;
   const fzs = PNV.fz.get(it.id); if (fzs) { PNV.fz.delete(it.id); fzs.forEach(pvThaw); }
@@ -436,6 +437,7 @@ function paintItemStep(it, editing) {
   decoAt(H, L.deco);
   const b = paintBox(it, _pbb);
   L.name.position.set(0, b.max.y - L.deco.position.y + 0.04, 0).applyQuaternion(_pqi.copy(L.deco.quaternion).invert());
+  decoChk(L);   // (v247: its name as placed now: e2_scene.js)
 }
 // finishes every build now (the tests; a painting just made)
 function paintBuildAll() {
