@@ -28,7 +28,7 @@ const LAYER = Q.get('layer') === 'base' ? 'base' : 'auto';
 const FOV = Q.has('fov') && isFinite(+Q.get('fov')) ? clamp(+Q.get('fov'), 0, 1) : 0.5;
 const OUT = Q.get('out') === 'srgb' ? 'srgb' : 'linear';
 const HZ = Q.has('hz') ? Math.max(0, +Q.get('hz') || 0) : 120;
-const WIN = Q.has('win') ? clamp(+Q.get('win') || 5000, 500, 30000) : 5000, HS = 'mvtest01', FEATS = ['local-floor', 'hand-tracking', 'anchors', 'layers'];
+const WIN = Q.has('win') ? clamp(+Q.get('win') || 5000, 500, 30000) : 5000, HS = 'mvtest01', FEATS = ['local-floor', 'hand-tracking', 'anchors'].concat(NEW && LAYER !== 'base' ? ['layers'] : []);   // (the Quest refuses a baseLayer in a session that asked for layers: r128 and layer=base ask without)
 const SHORT = (NEW ? (GPU ? 'r187gpu' : 'r187gl') : 'r128') + ' mv' + (MV ? 1 : 0) + ' n' + N + ' aa' + (AA ? 1 : 0) + (LAYER === 'base' ? ' base' : '') + (NEW && OUT === 'srgb' ? ' srgb' : '');
 const LABEL = (NEW ? 'three.js r187 ' + (GPU ? 'WebGPURenderer on WebGL 2' : 'WebGLRenderer') : 'three.js r128 WebGLRenderer') +
   (MV ? ', multiview asked for' : ', no multiview') + ', ' + N + ' extra cubes, antialias ' + (AA ? 'on' : 'off') + (LAYER === 'base' ? ', XRWebGLLayer forced' : '') + (NEW && OUT === 'srgb' ? ', sRGB output' : '');
