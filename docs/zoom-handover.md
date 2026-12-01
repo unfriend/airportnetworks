@@ -37,30 +37,31 @@ described in `docs/agents/stories.md`.
 
 ## Where the build stands
 
-The first session ran the workflow whose script is printed in full below (it holds the story, the 13 chapters'
-spoken words, every builder's brief and the standing rules). Its phases: Foundation (package, zoom driver,
-thread, contract `packages/zoom/src/SPEC.md`) with the facts checker beside it; seven set builders; the
-integrator (timeline, explore, docs, cheap checks, push to `dev`); the voice (Kokoro); the headset run; two
-reviews; one fix round; a second headset run.
+Nothing is built. The first session started the workflow printed below and the owner stopped it within minutes
+("we just started, I want this to run autonomous"): no file of `packages/zoom/` exists, nothing was left
+uncommitted. The fresh session builds the whole story from the start.
 
-**How to tell how far it got:** `git log --oneline -- packages/zoom` on `dev`, and the *Status* section at the
-end of this file, which the first session fills in when its run ends. If the status section is empty, the first
-session was cut off: read `packages/zoom/src/SPEC.md` and the log, and continue with the phase that is missing
-(the briefs are in the script).
+## What the fresh session does (by itself, without asking)
 
-## What the fresh session does
+The owner wants this to run autonomously: do not stop to ask between phases; report at the end.
 
-1. Merge check as usual (the session-start hook's line), then read the *Status* section below.
-2. `node -e "console.log(process.env.NOTES_TOKEN ? 'token here' : 'no token')"`; `node tools/bench/bench.mjs status`.
-   Phase *off*: `node tools/bench/bench.mjs send open --to adb --hs <id>`. A reload onto a new release runs the
-   automatic plan first (about 25 minutes): queue behind it.
-3. `node tools/bench/bench.mjs whole zoom`; read frame time (mean, p95, missed) per chapter, draws, triangles,
-   points and the GPU-busy rows; pictures per stop with `pic`; `budget zoom` and
-   `budget --read --against tools/bench/budgets/<device>.json`.
-4. Fix what the headset shows slow or wrong (an Opus builder; try a change with
-   `bench.mjs overlay put zoom --build` before a push), then the whole story once more.
-5. Report comfort (the speed of the zoom, the stereo sense of size), the look in stereo and the voice as
-   untested and unheard until the owner has tried them.
+1. Merge check as usual (the session-start hook's line). `node -e "console.log(process.env.NOTES_TOKEN ? 'token here' : 'no token')"`
+   and `node tools/bench/bench.mjs status` (phase *off*: `node tools/bench/bench.mjs send open --to adb --hs <id>`).
+2. Run the script below with the Workflow tool as it stands (copy it out of this file; change only `PAD` to the
+   new session's scratchpad). Its phases: Foundation (package, zoom driver, thread, the contract
+   `packages/zoom/src/SPEC.md`) with the facts checker beside it; seven set builders; the integrator (timeline,
+   explore, docs, cheap checks, push to `dev`); the voice (Kokoro, set up in the cloud machine); the headset run
+   (`bench.mjs whole zoom`, pictures, budgets); two reviews; one fix round; a second headset run. Builders on
+   Opus, checkers on Sonnet, as the script says. About 16 agents; expect some hours and several million tokens.
+3. If a phase fails or is cut off, resume the same run (`resumeFromRunId`) rather than start again; if that is
+   not possible, `git log --oneline -- packages/zoom` and `packages/zoom/src/SPEC.md` say how far it got, and the
+   missing phase's brief is in the script.
+4. With the headset idle in bench mode, follow CLAUDE.md's "The headset first": measure as soon as the
+   integrator has pushed, and try fixes with `bench.mjs overlay put zoom --build` before a push. A reload onto a
+   new release runs the automatic plan first (about 25 minutes): queue behind it.
+5. Post every new screenshot to the chat. At the end write the *Status* section below, and report comfort (the
+   speed of the zoom, the stereo sense of size), the look in stereo and the voice as untested and unheard until
+   the owner has tried them.
 
 ## The workflow script (the full brief)
 
@@ -237,4 +238,4 @@ return { lost, foundation, facts, setReports, integ, voice, bench1, reviewText, 
 
 ## Status
 
-- 1 December 2026: the workflow is running in the first session (Foundation phase). Nothing of `packages/zoom/` is on `dev` yet.
+- 1 December 2026: stopped by the owner before anything was built; to be run whole by a fresh session.
