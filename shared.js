@@ -7126,11 +7126,12 @@
       }
     }
   }
-  // for tests: what shows now, in the story's scene (world) coordinates
+  // for tests: what shows now, in the story's scene (world) coordinates (top refreshes its own matrices: the tick no longer
+  // walks what is hidden, v253)
   function eyeHint() {
     const w = o => o.getWorldPosition(new THREE.Vector3()).toArray(), on = !!(EH.built && EH.lit && OV.marks.visible);
     return { on, arrowsOn: !!(EH.g && EH.g.visible), head: HD.p.toArray(),
-      spots: EH.spots.map(o => ({ k: o.k, ch: o.ch, vis: on && o.g.visible, cross: w(o.cross), foot: w(o.g), top: o.core.localToWorld(new THREE.Vector3(0, EH.beam, 0)).toArray(), letter: w(o.letter),
+      spots: EH.spots.map(o => ({ k: o.k, ch: o.ch, vis: on && o.g.visible, cross: w(o.cross), foot: w(o.g), top: (o.core.updateWorldMatrix(true, false), o.core.localToWorld(new THREE.Vector3(0, EH.beam, 0))).toArray(), letter: w(o.letter),
         scale: o.cross.scale.x, col: o.cross.children[0].material.color.getHexString(), top0: !o.core.material.depthTest && !o.letter.material.depthTest })),
       arrows: EH.arrows.map(a => ({ k: a.k, vis: !!(EH.g && EH.g.visible), at: w(a.g), d: a.dir.getWorldDirection(new THREE.Vector3()).toArray(), round: a.behind, side: a.side,
         roundVis: a.round.visible, dirVis: a.dir.visible, text: a.text, dist: a.d })) };

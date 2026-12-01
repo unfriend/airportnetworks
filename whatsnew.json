@@ -1,10 +1,11 @@
 {
-  "version": "networks-v252",
+  "version": "networks-v253",
   "date": "2026-12-01",
   "new": [
+    "This release carries v252's cheaper headset frame with the review's fixes.",
     "In a headset with no shared room joined, the shell spends less time on its own work each frame.",
     "Pointing at a story's panels in a headset makes no new lists each frame, and hidden cards on the Stories screen are no longer checked every frame.",
-    "The shell's work each headset frame can now be timed step by step, for the bench."
+    "A test hook for the check-by-eye spots now reads a fresh position even while the spots are hidden."
   ],
   "test": [
     "In a headset, point at a story's panels, press buttons, drag a slider and scroll with the stick: all should work as before.",
