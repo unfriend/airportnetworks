@@ -53,6 +53,21 @@ export function traceMd(o, i) {
     L.push(`Inside ${cell(I.name)} (${cell(t.name)}${own}): ${I.top.length ? I.top.map(one).map(cell).join(', ') : 'nothing named'}${more ? ', ' + more : ''}.`);
   }
   const F = o.frame || {};
+  // (SPEC 27.2: where a thread was blocked, by the chain of callers holding each wait, and when in the page's frame it came;
+  // a table before it has none)
+  const fN = F.anchorN || F.raf || 0, pc = (k, n) => (n ? Math.round(k * 100 / n) + ' %' : '-');
+  const when = w => {
+    if (!Array.isArray(w)) return '-';
+    const n = (w[1] || 0) + (w[2] || 0) + (w[3] || 0) + (w[4] || 0);
+    return `+${r1(w[0])} ms; before ${pc(w[1], n)}, during ${pc(w[2], n)}, after ${pc(w[3], n)}${w[4] ? `, no script ${pc(w[4], n)}` : ''}`;
+  };
+  const blk = T.filter(t => t.blocked && Array.isArray(t.blocked.top));
+  for (const t of blk) {
+    const B = t.blocked;
+    L.push('', `Blocked (${cell(t.name)}): ${r1(B.ms)} ms over ${cell(B.n)} waits${B.rest ? `; ${B.rest[0]} more chains ${r1(B.rest[1])} ms (${B.rest[2]} waits)` : ''}.`, '');
+    L.push(table(['chain', 'ms', 'a frame', 'count', 'mean', 'longest', 'cpu', 'when'], B.top.map(x => [x[0], r1(x[1]), fN ? Math.round(x[2] * 100 / fN) / 100 : '-', x[2], x[3], x[4], x[5] != null ? r1(x[5]) : '-', when(x[6])])));
+  }
+  if (blk.length) L.push('', `(Blocked: the wall time a thread waited, in Chromium's blocking markers (ScopedBlockingCall...) or in any name at least 0.2 ms long with under 20 % of it on the CPU, by its chain: the waiting name last, after its nearest three callers (script as script, names not sendable as such, scopes and command-buffer plumbing left out); a frame: waits per ${cell(F.anchor || 'frame')} frame (${cell(fN)}); when: the mean start after that frame event began, and the share of waits that end before the frame's first script, come during its script (from its first script to the end of its last) or start after it.)`, '');
   const per = nw && F.intervals ? ` A frame: script ${cell(r1(F.scriptFrameMs))} ms (p95 ${cell(r1(F.scriptFrameP95))}), the main thread busy ${cell(r1(F.busyFrameMs))} ms (p95 ${cell(r1(F.busyFrameP95))}): the main thread's script and busy time in a frame interval, mean and p95 over the same ${cell(F.intervals)} intervals (from one frame event to the next, a task counted in the one it starts in; what runs before the first frame or after the last is in neither).` : '';
   L.push(`Frames: ${framesOf(F)}; GPU process main thread ${cell(r1(F.gpuMainMs))} ms (the CPU's side of the GPU's work), viz ${cell(r1(F.vizMs))} ms.${per}`);
   if (o.cats) L.push(`Categories: ${o.cats.map(cell).join(', ')}.`);

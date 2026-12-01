@@ -426,6 +426,65 @@ try {
       ok(Math.abs(inSum - 100) < 0.01, 'inside OnFrame: its own time, top, rest and the names not sendable add up to its whole time', String(inSum));
       ok(!('in' in cp), 'only a main thread\'s row has in', JSON.stringify(cp));
     }
+    // (`blocked`, SPEC 27.2: each wait's self time to its chain of callers, and when in the page's frame it came)
+    {
+      const X = (name, ts, dur, tdur, cat = 'gpu', tid = 2) => { const e = { ph: 'X', name, cat, pid: 1, tid, ts, dur }; if (tdur != null) e.tdur = tdur; return e; };
+      const M = [{ ph: 'M', name: 'thread_name', pid: 1, tid: 2, args: { name: 'CrRendererMain' } }, { ph: 'M', name: 'thread_name', pid: 1, tid: 3, args: { name: 'Compositor' } },
+        { ph: 'M', name: 'thread_name', pid: 1, tid: 4, args: { name: 'ThreadPoolForegroundWorker' } }];
+      // (ten frames 10 ms apart from 50 ms, OnFrame holding the XR frame provider's event, so the frame starts at OnFrame:
+      // a sync mojo wait in OnFrame before the script; gl.readPixels in script, its wait two markers deep behind the
+      // command buffer's plumbing (the script cut off: three callers); script in script (one 'script') holding a wait; after
+      // the script a fence call with little CPU under a page's own name and a task; a short low-CPU call (under 0.2 ms) not
+      // counted. Before the first frame a marker with no frame. tc: with thread time or not)
+      const stream = (tc) => {
+        const c = (v) => (tc ? v : null), L = [...M, X('ScopedBlockingCall', 1000, 2000, c(10), 'base')];
+        for (let k = 0; k < 10; k++) {
+          const b = 50000 + k * 10000;
+          L.push(X('OnFrame', b, 3000, c(3000)), X('device.mojom.XRFrameDataProvider', b + 100, 1500, c(1500), 'disabled-by-default-mojom'),
+            X('ScopedBlockingCallWithBaseSyncPrimitives', b + 200, 1000, c(10), 'base'), X('XRFrameProvider::ProcessScheduledFrame', b + 2000, 500, c(500), 'xr'),
+            X('FunctionCall', b + 4000, 3000, c(3000), 'devtools.timeline'), X('v8.callFunction', b + 4100, 500, c(500), 'v8'), X('ScopedBlockingCall', b + 4200, 300, c(5), 'base'),
+            X('GLES2::ReadPixels', b + 5000, 1000, c(1000)), X('ImplementationBase::WaitForCmd', b + 5010, 980, c(980)), X('CommandBufferHelper::Finish', b + 5020, 960, c(960)),
+            X('CommandBufferProxyImpl::WaitForGetOffset', b + 5030, 940, c(940)), X('ScopedAllowBaseSyncPrimitivesOutsideBlockingScope', b + 5040, 920, c(920), 'base'),
+            X('GpuChannel::WaitForGetOffsetInRange', b + 5050, 900, c(900), 'mojom'), X('ScopedBlockingCallWithBaseSyncPrimitives', b + 5100, 800, c(20), 'base'),
+            X('ScopedBlockingCallWithBaseSyncPrimitives', b + 5200, 600, c(10), 'base'),
+            X('RunTask', b + 7800, 1500, c(1500), 'toplevel'), X(MARK, b + 7900, 1000, c(900), 'blink.user_timing'), X('CommandBuffer::GetGpuFenceHandle', b + 8000, 600, c(30)),
+            X('GLES2::Flush', b + 9500, 150, c(1)));
+        }
+        // (the compositor waits 1 ms (under 5 % of the stretch: no row); a worker 20 ms (over it: a row of its own))
+        L.push(X('ScopedBlockingCall', 60000, 1000, c(5), 'base', 3), X('ThreadPool_RunTask', 60000, 21000, c(21000), 'toplevel', 4), X('WaitableEvent::Wait', 60500, 20000, c(5), 'base', 4));
+        const R = traceReducer(); R.feed(L); return R.table(100);
+      };
+      const tb = stream(true), m = tb.threads.find((t) => t.name === 'CrRendererMain'), B = m.blocked, by = Object.fromEntries(B.top.map((x) => [x[0], x.slice(1)]));
+      const A = 'OnFrame > device.mojom.XRFrameDataProvider > ScopedBlockingCallWithBaseSyncPrimitives';
+      const P = 'GLES2::ReadPixels > CommandBufferProxyImpl::WaitForGetOffset > GpuChannel::WaitForGetOffsetInRange > ScopedBlockingCallWithBaseSyncPrimitives';
+      const C = 'RunTask > (not sendable) > CommandBuffer::GetGpuFenceHandle', D = 'script > ScopedBlockingCall';
+      ok(JSON.stringify(B.top.map((x) => x[0])) === JSON.stringify([A, P, C, D, 'ScopedBlockingCall']) && B.ms === 29 && B.n === 51 && !('rest' in B),
+        'blocked: each wait to its chain, largest first: a sync mojo call in OnFrame, gl.readPixels\'s wait (plumbing and scopes left out, two markers deep as one, cut at three callers), a low-CPU call under a page\'s own name (not sendable), script in script as one, a marker before any frame', JSON.stringify(B));
+      ok(String(by[A].slice(0, 5)) === '10,10,1,1,0.1' && String(by[P].slice(0, 5)) === '8,20,0.4,0.6,0.2' && String(by[C].slice(0, 5)) === '6,10,0.6,0.6,0.3' && String(by[D].slice(0, 5)) === '3,10,0.3,0.3,0.1',
+        'blocked: ms, count, mean, longest and CPU per chain', JSON.stringify(B.top));
+      ok(String(by[A][5]) === '0.2,10,0,0,0' && Math.abs(by[P][5][0] - 5.15) < 0.011 && String(by[P][5].slice(1)) === '0,20,0,0' && String(by[C][5]) === '8,0,0,10,0' && String(by[D][5]) === '4.2,0,10,0,0' &&
+        by.ScopedBlockingCall[5] === null && tb.frame.anchor === 'OnFrame' && tb.frame.anchorN === 10,
+        'when: the offset from OnFrame (it holds the XR frame event), before, during or after the frame\'s script; a wait before the first frame has none', JSON.stringify(B.top) + ' ' + JSON.stringify(tb.frame));
+      const cp = tb.threads.find((t) => t.name === 'Compositor'), wk = tb.threads.find((t) => t.name === 'ThreadPoolForegroundWorker');
+      ok(!('blocked' in cp) && wk.blocked && wk.blocked.top[0][0] === 'ThreadPool_RunTask > WaitableEvent::Wait' && wk.blocked.ms === 20 && !JSON.stringify(tb).includes(MARK),
+        'a thread blocked under 5 % of the stretch has no row of it, one over it has; the page\'s own name never in the table', JSON.stringify(wk.blocked));
+      // (without thread time: the markers still count, the low-CPU rule cannot, and no CPU figure)
+      const tn = stream(false), Bn = tn.threads.find((t) => t.name === 'CrRendererMain').blocked;
+      ok(Bn && !Bn.top.some((x) => x[0] === C) && Bn.top.some((x) => x[0] === P) && Bn.top.every((x) => x[5] === null) && Bn.ms === 23,
+        'no thread time: the markers counted, the low-CPU call not, no CPU figure', JSON.stringify(Bn));
+      // (the Quest's other nesting: XR frames with no OnFrame round them start the frame)
+      const R2 = traceReducer(); R2.feed([M[0], X('XRFrameProvider::ProcessScheduledFrame', 10000, 500, 500, 'xr'), X('ScopedBlockingCall', 10800, 400, 4, 'base'),
+        X('XRFrameProvider::ProcessScheduledFrame', 20000, 500, 500, 'xr'), X('ScopedBlockingCall', 20800, 400, 4, 'base')]);
+      const t2 = R2.table(100);
+      ok(t2.frame.anchor === 'XRFrameProvider::ProcessScheduledFrame' && String(t2.threads[0].blocked.top[0][6]) === '0.8,0,0,0,2', 'no OnFrame round the XR frame events: they start the frame; a frame with no script said so', JSON.stringify(t2));
+      // (more than 8 chains: the 8 largest, the rest summed)
+      const R3 = traceReducer(), L3 = [M[0]];
+      const N3 = ['TimerFire', 'TimerInstall', 'TimerRemove', 'FireIdleCallback', 'RequestIdleCallback', 'CancelIdleCallback', 'XHRReadyStateChange', 'XHRLoad', 'ParseHTML', 'ParseAuthorStyleSheet', 'Layout'];
+      for (let k = 0; k < 11; k++) L3.push(X(N3[k], k * 10000, 5000, 5000), X('ScopedBlockingCall', k * 10000 + 100, 1000 + k * 100, 5, 'base'));
+      R3.feed(L3);
+      const B3 = R3.table(100).threads[0].blocked;
+      ok(B3.top.length === 8 && String(B3.rest) === '3,3.3,3' && B3.n === 11 && B3.top[0][1] === 2, 'over 8 chains: the 8 largest, the rest counted (chains, ms, waits)', JSON.stringify(B3));
+    }
     // (64 KB at the worst: 24 main-thread rows, each name 64 characters with a CPU figure, 12 unlisted, in on three rows)
     {
       const long = [...TRACE_NAMES].filter((n) => !/^(RunTask|FunctionCall)$/.test(n)).sort((a, b) => b.length - a.length).slice(0, 9);
@@ -435,22 +494,41 @@ try {
         B.push({ ph: 'M', name: 'thread_name', pid: 8, tid, args: { name: 'CrRendererMain' } }, X(long[0], 0, 9e7));
         for (let k = 1; k < 9; k++) B.push(X(long[k], k * 1e6 + 1, 123457 + k));
         for (let k = 0; k < 20; k++) B.push(X('Q'.repeat(55) + '::Name' + String.fromCharCode(65 + k) + String.fromCharCode(65 + (th % 26)) + 'x', 2e7 + k * 1e6 + 1, 123451 + k));
+        // (blocked at its largest: 10 chains of four long names each, the innermost waiting with little CPU, under a frame)
+        B.push(X('FireAnimationFrame', 4.9e7, 1000, 'devtools.timeline'));
+        for (let j = 0; j < 10; j++) {
+          const s = 5e7 + j * 1e6 + 1, nm = (i) => long[(j + i * 2) % 9], W = (name, ts, dur, td) => ({ ph: 'X', name, cat: 'gpu', pid: 8, tid, ts: 1e9 + ts, dur, tdur: td });
+          B.push(W(nm(0), s, 900000, 899990), W(nm(1), s + 1, 800000, 799990), W(nm(2), s + 2, 700000, 699990), W(nm(3), s + 3, 600000 + j, 5));
+        }
       }
       const RB = traceReducer(); RB.feed(B);
       const tB = RB.table(1000), nB = JSON.stringify(tB).length;
       ok(tB.threads.length === 24 && tB.threads.filter((t) => t.in).length === 3 && tB.threads.every((t) => t.top.length === 8 && t.unl.length === 12 && t.unl[0][0].length === 64 && t.top[2][0].length >= 55 && t.top[2].length === 4) &&
         tB.threads[0].in.top.length === 8 && nB < 64000, '24 main-thread rows of names of 55 to 64 characters with CPU, 12 unlisted each, in on three: ' + nB + ' bytes, within 64 KB');
+      const bR = tB.threads.filter((t) => t.blocked);
+      ok(bR.length === 4 && bR.every((t) => t.blocked.top.length === 8 && t.blocked.rest && t.blocked.top[0][0].split(' > ').length === 4 && t.blocked.top[0][0].length > 200 && Array.isArray(t.blocked.top[0][6])) && nB < 64000,
+        'blocked at its largest: on four rows only, 8 chains of four names of about 60 characters each and the rest, all within the same 64 KB (' + nB + ' bytes)', JSON.stringify(bR[0] && bR[0].blocked).slice(0, 600));
     }
     // (an older record still prints: rows of [name, ms, count], no cpu, no in)
     {
       const old = { sec: 10, events: 5, self: true, threads: [{ proc: 'Renderer', name: 'CrRendererMain', busyMs: 100, pct: 10, scriptMs: 20, top: [['OnFrame', 50, 12], ['other', 3, 4]], unl: [] }], frame: { kind: 'xr', raf: 12, intervals: 11 } };
       const md = traceMd(old, 0), nw = JSON.parse(JSON.stringify(old));
-      ok(/OnFrame 50 \(12\), other 3 \(4\)/.test(md) && !/cpu/.test(md) && !/Inside/.test(md), 'an older record prints as before: no cpu column, no Inside line', md.slice(0, 600));
+      ok(/OnFrame 50 \(12\), other 3 \(4\)/.test(md) && !/cpu/.test(md) && !/Inside/.test(md) && !/Blocked/.test(md), 'an older record prints as before: no cpu column, no Inside line, no Blocked table', md.slice(0, 600));
       nw.threads[0].cpuMs = 30; nw.threads[0].top[0].push(5); nw.threads[0].in = { name: 'OnFrame', own: [50, 12, 5], top: [['ScopedBlockingCallWithBaseSyncPrimitives', 40, 12, 1]], unsafe: [1, 2] };
       const md2 = traceMd(nw, 0);
       ok(/\| busy ms \| cpu ms \|/.test(md2) && /\| 100 \| 30 \|/.test(md2) && /OnFrame 50 \(12; cpu 5\), other 3 \(4\)/.test(md2) &&
         /Inside OnFrame \(CrRendererMain; its own time 50 ms over 12, cpu 5\): ScopedBlockingCallWithBaseSyncPrimitives 40 \(12; cpu 1\), names not sendable 1 ms \(2 events\)\./.test(md2) && /was mostly waiting/.test(md2),
         'a new record: cpu beside the time, the Inside line, the legend says what a low cpu means', md2.slice(0, 1200));
+      // (blocked: a short table under the trace table, a frame by the anchor's frames, when as shares; a chain without CPU or
+      // a frame says so with a dash)
+      nw.threads[0].blocked = { ms: 2216.5, n: 4806, top: [['OnFrame > device.mojom.XRFrameDataProvider > ScopedBlockingCallWithBaseSyncPrimitives', 1800.2, 1198, 1.5, 6.25, 40.1, [0.31, 1198, 0, 0, 0]],
+        ['script > GLES2::ReadPixels > CommandBufferProxyImpl::WaitForGetOffset > ScopedBlockingCallWithBaseSyncPrimitives', 300.4, 2396, 0.13, 2.2, null, null]], rest: [5, 115.9, 1212] };
+      nw.frame.anchor = 'OnFrame'; nw.frame.anchorN = 1198;
+      const md3 = traceMd(nw, 0);
+      ok(/Blocked \(CrRendererMain\): 2216\.5 ms over 4806 waits; 5 more chains 115\.9 ms \(1212 waits\)\./.test(md3) && /\| chain \| ms \| a frame \| count \| mean \| longest \| cpu \| when \|/.test(md3) &&
+        /\| OnFrame > device\.mojom\.XRFrameDataProvider > ScopedBlockingCallWithBaseSyncPrimitives \| 1800\.2 \| 1 \| 1198 \| 1\.5 \| 6\.25 \| 40\.1 \| \+0\.3 ms; before 100 %, during 0 %, after 0 % \|/.test(md3) &&
+        /\| script > GLES2::ReadPixels [^|]*\| 300\.4 \| 2 \| 2396 \| 0\.13 \| 2\.2 \| - \| - \|/.test(md3) && /waits per OnFrame frame \(1198\)/.test(md3),
+        'a record with blocked: the Blocked table under the trace table, a frame by OnFrame\'s frames, when as shares, dashes where nothing was sent', md3.slice(md3.indexOf('Blocked'), md3.indexOf('Blocked') + 1200));
     }
   }
 

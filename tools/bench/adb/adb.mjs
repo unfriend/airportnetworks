@@ -987,6 +987,9 @@ export const TRACE_NAMES = new Set([
   'GLES2Implementation::GetIntegerv', 'GLES2Implementation::MapBufferRange', 'GLES2Implementation::UnmapBuffer',
   'GLES2Implementation::GenSyncTokenCHROMIUM', 'GLES2Implementation::GenUnverifiedSyncTokenCHROMIUM', 'GLES2Implementation::VerifySyncTokensCHROMIUM',
   'GLES2Implementation::WaitSyncTokenCHROMIUM', 'GLES2::Finish', 'GLES2::Flush', 'GLES2::ReadPixels', 'GLES2::MapBufferRange',
+  // (seen in headless Chromium's sync GPU calls, gl.getError and gl.readPixels each frame, 1 December 2026: the wait is
+  // the sync mojo call GpuChannel::WaitForGetOffsetInRange)
+  'GLES2::GetGLError', 'GpuChannel::WaitForTokenInRange',
   'TransferBuffer::AllocUpTo', 'TransferBuffer::ReallocateRingBuffer', 'MappedMemoryManager::Alloc', 'RingBuffer::Alloc',
   'ClientSharedImageInterface::CreateSharedImage', 'SharedImageInterfaceProxy::CreateSharedImage', 'SharedImageInterfaceProxy::DestroySharedImage',
   'SharedImageInterfaceProxy::UpdateSharedImage', 'ClientDiscardableManager::LockHandle', 'ContextProviderCommandBuffer::BindToCurrentSequence',
@@ -1081,6 +1084,10 @@ export const TRACE_NAMES = new Set([
   'ThreadState::performIdleLazySweep', 'ThreadState::CompleteSweep', 'ThreadState::RunScheduledGC', 'CppGC.AtomicMark', 'CppGC.AtomicSweep',
   'CppGC.IncrementalMark', 'CppGC.IncrementalSweep', 'CppGC.ConcurrentMark', 'CppGC.ConcurrentSweep', 'CppGC.AtomicPrepareForMarking',
   'CppGC.AtomicMarkWeak', 'CppGC.AtomicFinalizeMarking', 'CppGC.SweepInvokePreFinalizers', 'CppGC.SweepFinishIfOutOfWork',
+  // (seen on headless Chromium's main thread in a major GC, 1 December 2026)
+  'V8.GC_MARK_COMPACTOR', 'V8.GC_MC_CLEAR_JOIN_JOB', 'V8.GC_MC_MARK_EMBEDDER_PROLOGUE', 'V8.GC_MC_EVACUATE_COPY_PARALLEL', 'V8.GC_MC_CLEAR_MAPS',
+  'V8.GC_MC_CLEAR_SWEEP_EXTERNAL_POINTER_TABLE', 'V8.GC_MC_EVACUATE_UPDATE_POINTERS_POINTER_TABLES', 'V8.GC_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS',
+  'V8.GC_MC_EVACUATE_UPDATE_POINTERS_SLOTS_MAIN', 'V8.GC_MC_MARK_FULL_CLOSURE_PARALLEL', 'Major concurrent marking rescheduled',
 ]);
 // Discovery (SPEC 27.2, the owner's decision of 1 December 2026): a name outside the list is still summed as `other`, and
 // besides, per thread, its 12 largest by self time are named when the name is safe to send: Chromium's own identifier
@@ -1150,6 +1157,26 @@ const IV_AHEAD = 6e8;   // (µs: an event timed more than 10 min past the latest
 const SCRIPT_RANK = new Map(['FunctionCall', 'v8.callFunction', 'EvaluateScript', 'v8.run', 'v8.evaluateModule', 'V8.Execute',
   'v8.compile', 'v8.compileModule', 'V8.CompileCode', 'RunMicrotasks'].map((n, i) => [n, i + 1]));
 const SKIPPED = { a: 0, b: 0 };   // (an open begin left out: TRACE_SKIP)
+// Blocked time (`blocked`, SPEC 27.2; 1 December 2026, the owner: "look into the blocking calls"). A wait is the self time of
+// a blocking marker (base's names for a stretch a thread spends blocked; headless Chromium's sync GPU calls showed
+// ScopedBlockingCallWithBaseSyncPrimitives, nested once in itself, and ScopedBlockingCall, Job.WaitForParticipationOpportunity
+// in GC) or of any event at least 0.2 ms long by its self time whose CPU self time is under 20 % of it. Its time goes to its
+// chain: the event's own name after its nearest three callers, the scopes and plumbing that always sit between a call and its
+// wait left out (headless Chromium's gl.readPixels: GLES2::ReadPixels > ImplementationBase::WaitForCmd >
+// CommandBufferHelper::Finish > CommandBufferProxyImpl::WaitForGetOffset > ScopedAllowBaseSyncPrimitivesOutsideBlockingScope >
+// GpuChannel::WaitForGetOffsetInRange (the sync mojo call's own name) > ScopedBlockingCallWithBaseSyncPrimitives).
+const BLOCK_MARK = new Set(['ScopedBlockingCallWithBaseSyncPrimitives', 'ScopedBlockingCall', 'WaitableEvent::Wait', 'WaitableEvent::TimedWait',
+  'Job.WaitForParticipationOpportunity']);
+const CHAIN_THROUGH = new Set([...BLOCK_MARK, 'ScopedAllowBaseSyncPrimitivesOutsideBlockingScope', 'ScopedAllowBaseSyncPrimitives', 'ScopedAllowBlocking',
+  'ImplementationBase::WaitForCmd', 'CommandBufferHelper::Finish']);
+const BLOCK_MIN = 200, BLOCK_CPU = 0.2, BLOCK_PCT = 5;   // (µs of self time, CPU share under which it waited; % of the stretch)
+const BLOCK_DEPTH = 3, BLOCK_TOP = 8, BLOCK_MAX = 512, BLOCK_ROWS = 4, WAITS_MAX = 200000, SCRIPTS_MAX = 200000;
+const NOT_SENDABLE = '(not sendable)';
+// (a name in a chain: script as script, a listed name, an unlisted one only when sendable)
+const chainName = (r) => (TRACE_SCRIPT.has(r.raw) ? 'script' : r.n !== 'other' ? r.n : r.u ? NOT_SENDABLE : r.raw);
+// (the frame a wait is placed in: OnFrame, the Quest Browser's wrapper of an XR frame, when it holds the XR frame provider's
+// event, else that event; FireAnimationFrame outside a session)
+const ON_FRAME = 'OnFrame';
 const byStart = (x, y) => x.a - y.a || (x.b === y.b ? x.rk - y.rk || (x.raw < y.raw ? -1 : x.raw > y.raw ? 1 : 0) : x.b > y.b ? -1 : 1);   // (by start; at one start the longer is the parent)
 
 // Reduces trace events as they stream (fed a batch at a time; never all kept). Per thread: its busy time (its top-level
@@ -1167,14 +1194,16 @@ const byStart = (x, y) => x.a - y.a || (x.b === y.b ? x.rk - y.rk || (x.raw < y.
 // ms, those failing on their category alone). Beside each wall-clock self time the CPU self time where the events carry
 // thread time (`tdur`, or `tts` at a begin and its end): own CPU less the children's, never below 0, never past the wall
 // time; a thread's `cpuMs` over its top-level events. A main thread's row also says what ran inside its largest name that is
-// not script (`in`). Exported for the test.
+// not script (`in`), and the main threads (and any thread blocked over 5 % of the stretch) where they were blocked, by the
+// chain of callers holding each wait and when in the page's frame it came (`blocked`). Exported for the test.
 export function traceReducer() {
   const T = new Map(), procs = new Map(), cats = new Set();
   let events = 0, late = 0, cut = 0, ahead = 0, lead = -Infinity, lo = Infinity, hi = -Infinity;
   const th = (pid, tid) => {
     const k = pid + ':' + tid; let t = T.get(k);
     if (!t) T.set(k, t = { pid, name: '', buf: [], cap: IV_CAP, edge: -Infinity, max: -Infinity, last: 0, open: [], st: [], busy: 0, script: 0, gc: 0,
-      names: new Map(), unl: new Map(), bad: new Map(), over: [0, 0], raf: [], xr: [], fa: [], fx: [], cpu: [0, 0, 0], ins: new Map() });
+      names: new Map(), unl: new Map(), bad: new Map(), over: [0, 0], raf: [], xr: [], fa: [], fx: [], cpu: [0, 0, 0], ins: new Map(),
+      blk: new Map(), bw: [], scr: [], fon: [], fpx: [], fpxIn: 0, ffa: [] });
     return t;
   };
   const bucket = (list) => { const f = { s: 0, w: 0 }; if (list.length < FRAMES_MAX) list.push(f); return f; };
@@ -1212,6 +1241,17 @@ export function traceReducer() {
         tally(d);
       }
     }
+    // (blocked: a marker's self time, or a long self time with little CPU, to its chain; its start and end kept for when)
+    if (self > 0 && (BLOCK_MARK.has(x.raw) || (has && self >= BLOCK_MIN && cs < BLOCK_CPU * self))) {
+      const L = [chainName(x.r)];
+      for (let p = x.p; p && L.length <= BLOCK_DEPTH; p = p.p) { if (CHAIN_THROUGH.has(p.raw)) continue; const cn = chainName(p.r); if (cn !== L[L.length - 1]) L.push(cn); }
+      const key = L.reverse().join(' > ');
+      let b = t.blk.get(key);
+      if (!b) { const k = t.blk.size < BLOCK_MAX ? key : IN_OVER; if (!(b = t.blk.get(k))) t.blk.set(k, b = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); }
+      b[0] += self; b[1]++; if (self > b[2]) b[2] = self; if (has) { b[3] += cs; b[4] += self; b[5]++; }
+      if (t.bw.length < WAITS_MAX) t.bw.push([b, x.a, end]);
+    }
+    if (x.sc && !x.inSc && t.scr.length < SCRIPTS_MAX) t.scr.push([x.a, end]);
     if (par) { par.child += dur; if (has) par.childC += cpu; }
     else { t.busy += dur; if (has) { t.cpu[0] += cpu; t.cpu[1] += dur; t.cpu[2]++; } if (x.fa) x.fa.w += dur; if (x.fx) x.fx.w += dur; }
     if (x.sc && !x.inSc) { t.script += dur; if (x.fa) x.fa.s += dur; if (x.fx) x.fx.s += dur; }
@@ -1226,7 +1266,13 @@ export function traceReducer() {
     if (r.raw === 'FireAnimationFrame') t.cfa = bucket(t.fa);
     if (XR_FRAME.has(r.raw)) t.cfx = bucket(t.fx);
     const par = st[st.length - 1];
-    st.push({ r, p: par || null, a: r.a, child: 0, childC: 0, raw: r.raw, sc: TRACE_SCRIPT.has(r.raw), gcn: GC_NAMES.has(r.raw), inSc: par ? par.sc || par.inSc : false, inGc: par ? par.gcn || par.inGc : false, fa: t.cfa || null, fx: t.cfx || null });
+    // (the frames' starts for blocked's when: the outermost OnFrame, the outermost XR frame event (and whether an OnFrame
+    // held it), each animation frame)
+    const inOn = par ? par.raw === ON_FRAME || par.inOn : false, inPx = par ? XR_FRAME.has(par.raw) || par.inPx : false;
+    if (r.raw === ON_FRAME && !inOn && t.fon.length < FRAMES_MAX) t.fon.push(r.a);
+    if (XR_FRAME.has(r.raw) && !inPx && t.fpx.length < FRAMES_MAX) { t.fpx.push(r.a); if (inOn) t.fpxIn++; }
+    if (r.raw === 'FireAnimationFrame' && t.ffa.length < FRAMES_MAX) t.ffa.push(r.a);
+    st.push({ r, p: par || null, a: r.a, child: 0, childC: 0, raw: r.raw, sc: TRACE_SCRIPT.has(r.raw), gcn: GC_NAMES.has(r.raw), inSc: par ? par.sc || par.inSc : false, inGc: par ? par.gcn || par.inGc : false, inOn, inPx, fa: t.cfa || null, fx: t.cfx || null });
   };
   // nests the kept events that start before the edge
   const fold = (t, edge) => {
@@ -1348,6 +1394,40 @@ export function traceReducer() {
         mainMs: R ? r1(R.busy / 1000) : null, mainPct: R ? r1(R.busy / 10 / span) : null, scriptMs: R ? r1(R.script / 1000) : null, scriptPct: R ? r1(R.script / 10 / span) : null,
         scriptFrameMs: R ? perF('s') : null, scriptFrameP95: ivS.length ? r2(p95(ivS) / 1000) : null, busyFrameMs: R ? perF('w') : null, busyFrameP95: ivW.length ? r2(p95(ivW) / 1000) : null, intervals: iv.length,
         gcMs: R ? r1(R.gc / 1000) : null, gpuMainMs: gpuMs == null ? null : r1(gpuMs), gpuPct: gpuMs == null ? null : r1(gpuMs * 100 / span), vizMs: vizMs == null ? null : r1(vizMs) };
+      // (blocked, SPEC 27.2: on the main threads that waited at all and on any thread blocked over 5 % of the stretch, the
+      // page's renderer first, at most BLOCK_ROWS rows; each wait placed in the page's frame it starts in: its offset from
+      // the frame's start, and whether it ends before the frame's first script starts, starts after its last script ends,
+      // or neither (during), or the frame ran no script)
+      const sent = rows.slice(0, 24);
+      const bms = (t) => { let s = 0; for (const b of t.blk.values()) s += b[0]; return s; };
+      const bl = sent.map((x) => ({ x, ms: bms(x.t) })).filter((y) => y.ms > 0 && (IN_THREADS.has(y.x.row.name) || y.ms / 1000 > BLOCK_PCT / 100 * span))
+        .sort((a, b) => (b.x.t === R) - (a.x.t === R) || b.ms - a.ms).slice(0, BLOCK_ROWS);
+      if (bl.length) {
+        const on = R && kind === 'xr' && R.fon.length && R.fpxIn * 2 >= R.fpx.length;
+        const S = R ? (kind === 'xr' ? (on ? R.fon : R.fpx) : R.ffa).slice().sort((a, b) => a - b) : [];
+        if (R) { frame.anchor = kind === 'xr' ? (on ? ON_FRAME : [...XR_FRAME][0]) : 'FireAnimationFrame'; frame.anchorN = S.length; }
+        const at = (v) => { let lo2 = 0, hi2 = S.length; while (lo2 < hi2) { const m = (lo2 + hi2) >> 1; if (S[m] <= v) lo2 = m + 1; else hi2 = m; } return lo2 - 1; };
+        const sA = new Array(S.length).fill(Infinity), sB = new Array(S.length).fill(-Infinity);
+        if (R) for (const [a, b] of R.scr) { const k = at(a); if (k >= 0) { if (a < sA[k]) sA[k] = a; if (b > sB[k]) sB[k] = b; } }
+        for (const { x } of bl) {
+          const t = x.t;
+          for (const [b, a, e] of t.bw) {
+            const k = at(a);
+            if (k < 0) continue;
+            b[6] += a - S[k]; b[7]++;
+            if (!(sA[k] < Infinity)) b[11]++; else if (e <= sA[k]) b[8]++; else if (a >= sB[k]) b[10]++; else b[9]++;
+          }
+          const all = [...t.blk.entries()].filter(([k]) => k !== IN_OVER).sort((a, b) => b[1][0] - a[1][0] || (a[0] < b[0] ? -1 : 1)), ov = t.blk.get(IN_OVER);
+          let ms = 0, n = 0; for (const b of t.blk.values()) { ms += b[0]; n += b[1]; }
+          const one = ([k, b]) => [k, r1(b[0] / 1000), b[1], r2(b[0] / b[1] / 1000), r2(b[2] / 1000), b[5] && b[4] >= CPU_COVER * b[0] ? r1(b[3] / 1000) : null,
+            b[7] ? [r2(b[6] / b[7] / 1000), b[8], b[9], b[10], b[11]] : null];
+          x.row.blocked = { ms: r1(ms / 1000), n, top: all.slice(0, BLOCK_TOP).map(one) };
+          if (all.length > BLOCK_TOP || ov) {
+            const rest = all.slice(BLOCK_TOP).map((y) => y[1]).concat(ov ? [ov] : []);
+            x.row.blocked.rest = [all.length - Math.min(all.length, BLOCK_TOP), r1(rest.reduce((a, b) => a + b[0], 0) / 1000), rest.reduce((a, b) => a + b[1], 0)];
+          }
+        }
+      }
       const notes = [];
       if (!R) notes.push('no renderer main thread (CrRendererMain) in the trace');
       if (gpuMs == null) notes.push('no GPU process thread (CrGpuMain) named in the trace');

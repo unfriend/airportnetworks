@@ -114,7 +114,14 @@ and its script and busy time a frame (p95 by frame interval), GC, the GPU proces
 time the CPU (thread) time of the same events where the browser gives it (`tdur`, or `tts` at a begin and its end): a
 name whose CPU time is far below its time was mostly waiting. A main thread's row also says what ran inside its largest
 name by its whole time that is neither script nor a task's or message's wrapper (`in`: the 8 largest names inside it by
-self time; show prints *Inside OnFrame (...)*). Only Chromium's own event, process and thread names from a fixed list in `adb.mjs` are kept (any other is `other`);
+self time; show prints *Inside OnFrame (...)*). The main threads (and any thread blocked over 5 % of the stretch) also
+say where they were blocked (`blocked`, since 1 December 2026: the owner, *look into the blocking calls*): each wait (a
+blocking marker such as `ScopedBlockingCallWithBaseSyncPrimitives`, or any name at least 0.2 ms long with under 20 % of it
+on the CPU) by its chain, the waiting name after its three nearest callers (*GLES2::ReadPixels >
+CommandBufferProxyImpl::WaitForGetOffset > GpuChannel::WaitForGetOffsetInRange > ScopedBlockingCallWithBaseSyncPrimitives*),
+with its ms, count, mean, longest, CPU and when in the page's frame (the offset from `OnFrame` or the frame event, and
+whether before, during or after the page's script); show prints a *Blocked* table. A chain only joins names the table
+could already send. Only Chromium's own event, process and thread names from a fixed list in `adb.mjs` are kept (any other is `other`);
 arguments, addresses and strings never. Besides, so the list can be completed from a real trace (the owner, 1 December
 2026), each thread's row names its 12 largest names outside the list by self time, only those safe to send: the shape
 of a Chromium identifier (letters, digits, `: . _ -`, single spaces, 3 to 64 characters; no slash, scheme, 2-to-4-letter
@@ -196,6 +203,7 @@ Chrome Beta, `kind=phone` asked with the page's own id, a Quest's job left alone
 page's frames with a mark of its own each: a table with `CrRendererMain` and animation frames, within 64 KB, the mark in
 nothing sent; started on a fake job's progress; *ended before step n*; *had not reached step n in 60 s*, a real minute;
 the raw trace only with `--keep-traces`; a stream of unlisted names, safe and not, reduced to the 12 largest sendable ones
-a thread and the rest counted, none of the unsafe ones in the table); the recording (`SHIM_RECORD=ok`, `none`, `empty`: `auto` falling back to
+a thread and the rest counted, none of the unsafe ones in the table; blocked waits by their chains of callers and when
+in the frame, worked out by hand); the recording (`SHIM_RECORD=ok`, `none`, `empty`: `auto` falling back to
 `screenrecord`, the file saved and its size read back, the device file deleted after a good pull and not after an empty
 one, the still with `ffmpeg` and said without). Everything only the Quest or a phone can show stays untested.

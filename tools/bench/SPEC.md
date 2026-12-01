@@ -1720,11 +1720,12 @@ trace job late (27.3). Categories: `devtools.timeline,v8,disabled-by-default-dev
   "threads": [ { "proc": "Renderer", "name": "CrRendererMain", "busyMs": 4123.4, "cpuMs": 2410.6, "pct": 41.2, "scriptMs": 2900.3,
                  "top": [["FunctionCall", 2790.1, 750, 2702.3], ["OnFrame", 610.2, 1200, 98.4], ["FireAnimationFrame", 30.4, 720, 28.1], ["MajorGC", 110.3, 2, 101.9], ["other", 12.0, 40]],
                  "unl": [["XRFrameTransport::FrameSubmit", 8.1, 30, 7.5]], "unlRest": [2, 1.4], "unsafe": [1, 2.5, 1],
-                 "in": { "name": "OnFrame", "own": [610.2, 1200, 98.4], "top": [["ScopedBlockingCallWithBaseSyncPrimitives", 400.2, 1200, 9.1]], "rest": [3, 2.5], "unsafe": [0.4, 6] } } ],
+                 "in": { "name": "OnFrame", "own": [610.2, 1200, 98.4], "top": [["ScopedBlockingCallWithBaseSyncPrimitives", 400.2, 1200, 9.1]], "rest": [3, 2.5], "unsafe": [0.4, 6] },
+                 "blocked": { "ms": 450.3, "n": 2410, "top": [["OnFrame > device.mojom.XRFrameDataProvider > ScopedBlockingCallWithBaseSyncPrimitives", 400.2, 1200, 0.33, 2.1, 9.1, [0.4, 1200, 0, 0, 0]]], "rest": [2, 50.1, 1210] } } ],
   "frame": { "kind": "animation", "anim": 720, "xr": 0, "raf": 720, "rafMs": 5.41, "rafP95": 8.1,
              "mainMs": 4123.4, "mainPct": 41.2, "scriptMs": 2900.3, "scriptPct": 29.0, "scriptFrameMs": 4.03, "scriptFrameP95": 7.2,
              "busyFrameMs": 5.73, "busyFrameP95": 9.1, "intervals": 719,
-             "gcMs": 150.2, "gpuMainMs": 2100.4, "gpuPct": 21.0, "vizMs": 300.2 },
+             "gcMs": 150.2, "gpuMainMs": 2100.4, "gpuPct": 21.0, "vizMs": 300.2, "anchor": "FireAnimationFrame", "anchorN": 720 },
   "notes": "Quest Browser: no GPU process thread named in the trace" }
 ```
 
@@ -1780,6 +1781,43 @@ itself nested in itself is not counted again), `in.rest` (names past the 8 and t
 sendable, summed: ms, events). A thread tallies at most 512 names inside one name (the rest summed into `rest`). Only the
 3 busiest such rows carry it, so 24 rows at their largest stay within 64 KB (43 KB in the test, 27.4). The trace job gained
 no field: the relay refuses one it does not know.
+
+**`blocked`: which calls hold the waits** (1 December 2026, the owner: *look into the blocking calls*, after the Quest's
+`ScopedBlockingCallWithBaseSyncPrimitives` held 2216.5 ms of the main thread with 101.5 ms of CPU, 31.4). A **wait** is
+the self time of a blocking marker (`BLOCK_MARK` in `adb.mjs`: `ScopedBlockingCallWithBaseSyncPrimitives`,
+`ScopedBlockingCall`, `WaitableEvent::Wait`, `WaitableEvent::TimedWait`, `Job.WaitForParticipationOpportunity`, base's
+names for a stretch a thread spends blocked; in headless Chromium the first sat nested once in itself, so only self time
+counts) or of any event whose self time is at least 0.2 ms and whose CPU self time is under 20 % of it, where the event
+carries thread time (without it only the markers count). Each wait's wall self time goes to its **chain**: the waiting
+name last, after its nearest three callers, joined *A > B > C > wait*; the scopes and plumbing that always sit between a
+call and its wait are left out (`CHAIN_THROUGH`: the markers, `ScopedAllow...`, `ImplementationBase::WaitForCmd`,
+`CommandBufferHelper::Finish`), so the chain says which call waited on what. A probe in headless Chromium (a WebGL page
+calling `gl.finish()`, `gl.readPixels()` and `gl.getError()` every frame, traced with the helper's categories) showed
+`GLES2::ReadPixels > ImplementationBase::WaitForCmd > CommandBufferHelper::Finish >
+CommandBufferProxyImpl::WaitForGetOffset > ScopedAllowBaseSyncPrimitivesOutsideBlockingScope >
+GpuChannel::WaitForGetOffsetInRange > ScopedBlockingCallWithBaseSyncPrimitives`: the sync mojo call is named by its
+interface's method in `mojom` (`GpuChannel::WaitForGetOffsetInRange`, listed), with no separate *Send* or *sync reply*
+event, so the chain reads *GLES2::ReadPixels > CommandBufferProxyImpl::WaitForGetOffset >
+GpuChannel::WaitForGetOffsetInRange > ScopedBlockingCallWithBaseSyncPrimitives* (630 ms over 722 waits in 3 s there; the
+GPU process's side meanwhile: `CommandBufferService:PutChanged`, itself low on CPU in software rendering).
+`GLES2::GetGLError`, `GpuChannel::WaitForTokenInRange` and the main thread's GC names it showed joined `TRACE_NAMES`.
+A caller in a chain is named as in `top`: a listed name, an unlisted one only when sendable (`traceSendable`), else
+*(not sendable)*; script (`TRACE_SCRIPT`) is *script*, and a name repeated next to itself is written once. **Rows**:
+`CrRendererMain` and `CrGpuMain` rows that waited at all, and any row blocked over 5 % of the stretch, the page's
+renderer first, at most 4 rows. `blocked`: `ms` and `n` (all its waits), `top` the 8 largest chains `[chain, ms, waits,
+mean ms, longest ms, cpu ms or null, when or null]` and `rest` (chains, ms, waits past the 8; a thread tallies at most
+512 chains, the rest summed there). **When** (`[mean offset ms, before, during, after, no script]`): each wait is placed
+in the page's frame it starts in (the last frame start at or before it; a wait before the first frame has none). In a
+session a frame starts at the outermost `OnFrame` (the Quest Browser's wrapper of an XR frame) when `OnFrame` holds at
+least half of the XR frame provider's events, else at `XRFrameProvider::ProcessScheduledFrame`; outside a session at
+`FireAnimationFrame`; `frame.anchor` and `frame.anchorN` say which and how many. The offset is from that start; *before*
+counts the waits that end by the frame's first outermost script event's start, *after* those that start after its last
+script ends, *during* the rest (inside or between its scripts), *no script* those in a frame that ran none. A wait before
+the page's script is frame pacing or the frame's data; one after it is the page's frame being submitted. **The privacy
+rule holds**: a chain only joins names each of which `top`, `unl` or `in` could already send (a listed name, a sendable
+unlisted one, the fixed words *script* and *(not sendable)*), so it adds no new kind of text, and `blink` still never
+sends an unlisted name. Size: 4 rows of 8 chains of four names of about 60 characters, with the 24 rows above at their
+largest: 52 KB (27.4).
 
 **Frames** (31.4): in an immersive session the page's frames are the XR frame provider's
 (`XRFrameProvider::ProcessScheduledFrame` on the renderer's main thread), not animation frames: the frames counted are
@@ -1854,7 +1892,11 @@ each column is and that a traced stretch pays tracing's cost. Where the helper s
 *busy ms* (a dash on a row without it) and each name reads *OnFrame 1832 (1197; cpu 310)*; the footnote adds that a name
 whose CPU time is far below its time was mostly waiting. A row's `in` is a line under the table: *Inside OnFrame
 (CrRendererMain; its own time 1832 ms over 1197, cpu 310): ScopedBlockingCallWithBaseSyncPrimitives 900.5 (1197; cpu
-20.2), ..., 3 more 2.5 ms, names not sendable 0.4 ms (6 events).* A table without them prints as before. In a row the unlisted names follow the listed ones, marked
+20.2), ..., 3 more 2.5 ms, names not sendable 0.4 ms (6 events).* A row's `blocked` is a short table after those lines:
+*Blocked (CrRendererMain): 2216.5 ms over 4806 waits; 3 more chains 156.1 ms (1212 waits).* and the columns *chain | ms
+| a frame | count | mean | longest | cpu | when* (a frame: waits per `frame.anchor` frame; when: *+0.4 ms; before 100 %,
+during 0 %, after 0 %*, with *no script* when there were such; a dash where nothing was sent), then one legend sentence.
+A table without them prints as before. In a row the unlisted names follow the listed ones, marked
 (*; UNLISTED: XRFrameTransport::FrameSubmit 8.1 (30), 2 more 1.4 ms; other (not sendable): 1 name, 2.5 ms (1 by their
 category)*), and a line after the table names every unlisted name once, largest first, to be added to `TRACE_NAMES`. An older helper's table (no `self`) is still printed: its
 main thread's busy share, said to have no script share, its names said to be inclusive, and for XR frames only their
@@ -1879,7 +1921,16 @@ name's time gives no figure. `in`: OnFrame holding a wait, an unlisted sendable 
 and itself, beside larger script and a task: chosen, its descendants by self time with CPU, the mark only summed,
 its own time, top, rest and the names not sendable adding up to its whole time; not on
 a compositor's row. 24 main-thread rows of names of 55 to 64 characters with CPU, 12 unlisted each, `in` on three: about
-43 KB. An older record (rows of three, no `in`) prints as before; a new one with the *cpu ms* column, the *Inside* line
+43 KB; with `blocked` at its largest besides (four rows of 8 chains of four such names and the rest), about 52 KB.
+`blocked` (1 December 2026): ten XR frames, `OnFrame` holding the XR frame provider's event, with a sync mojo wait in
+`OnFrame` before the script, `gl.readPixels`'s wait two markers deep behind the command buffer's plumbing and the scopes
+(left out; the script beyond three callers cut off), script in script holding a wait (one *script*), after the script a
+fence call with little CPU under a page's own mark and a task (*RunTask > (not sendable) > ...*, the mark never in the
+table), a low-CPU call under 0.2 ms not counted, a marker before the first frame (no when): the chains, ms, count, mean,
+longest, CPU and when (offset from `OnFrame`, before, during, after) as worked out by hand; without thread time the
+markers only and no CPU; a compositor blocked under 5 % has no `blocked`, a worker over it has; XR frames with no
+`OnFrame` round them start the frame, a frame with no script counted so; 11 chains give 8 and the rest. An older record
+prints no *Blocked* table; a new one prints it (`traceMd` from the test, and `show` in `tools/bench/test-tool.mjs`). An older record (rows of three, no `in`) prints as before; a new one with the *cpu ms* column, the *Inside* line
 and the footnote (`traceMd` from the test, and `show` in `tools/bench/test-tool.mjs`). **The experiment on the Quest**
 (30.2): does Quest Browser accept `Tracing.start` during an immersive session; which processes and threads appear; how
 its GPU process time compares with VrApi's `gpuPct` for the same seconds; what tracing costs in frame time.
@@ -2210,5 +2261,16 @@ once read its row before the page's hello (timing).
   its self time and say by name what it holds; and `in`, the names inside the main thread's largest non-script name,
   printed as *Inside OnFrame (...)* (27.2, 27.3). Untested on the Quest: which of the categories Quest Browser accepts,
   whether it gives thread time, and what its trace costs with them.
+- **The blocking calls** (1 December 2026, the owner: *look into the blocking calls*). The trace with CPU time said the
+  main thread's `ScopedBlockingCallWithBaseSyncPrimitives` held 2216.5 ms over 4806 events (four a frame) with 101.5 ms of
+  CPU, mostly inside `OnFrame` (its own time 74 ms), and a browser thread's `BeginFrame` 1559.4 ms with 169.3 of CPU; known
+  candidates `CommandBufferProxyImpl::WaitForGetOffset` (about 355 ms, one a frame) and `CommandBuffer::GetGpuFenceHandle`
+  (75.5 ms, one a frame). It did not say which calls hold the waits. The helper now adds `blocked` (27.2): each wait (a
+  blocking marker's self time, or a long self time with under 20 % CPU) by the chain of its three nearest callers, with
+  ms, waits a frame, mean, longest, CPU and when in the frame (the offset from `OnFrame` or the XR frame event, before,
+  during or after the page's script), printed by `show` as a *Blocked* table (27.3). A headless probe of sync GPU calls
+  found the sync mojo call named by its method (`GpuChannel::WaitForGetOffsetInRange`) and added three names and the
+  main thread's GC names. Untested on the Quest: which chains it shows, whether `OnFrame` holds
+  `XRFrameProvider::ProcessScheduledFrame` there (`frame.anchor` says), and the Quest Browser's own sync names.
 - Still untested on the headset: the 25 s trace gate, the self times and script a frame on a real trace, the rows wait, the overlay's
   *running on* and the ignore rule against the real test place.

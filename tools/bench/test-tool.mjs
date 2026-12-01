@@ -313,6 +313,18 @@ try {
       /Inside OnFrame \(CrRendererMain; its own time 1832 ms over 1197, cpu 310\): ScopedBlockingCallWithBaseSyncPrimitives 900\.5 \(1197; cpu 20\.2\), device\.mojom\.XRFrameDataProvider 40 \(1197\), 3 more 2\.5 ms, names not sendable 0\.4 ms \(6 events\)\./.test(cz.out) &&
       /a name whose CPU time is far below its time was mostly waiting/.test(cz.out),
       'CPU time beside the time where sent, a dash where not, and what ran inside OnFrame on a line of its own (' + cz.out.slice(0, 1400) + ')');
+    ok(!/Blocked/.test(cz.out), 'a table before blocked: no Blocked table');
+    // (blocked, SPEC 27.2: which calls held the main thread's waits, and when in the frame; the Quest's figures of 1 December
+    // 2026 as a record would carry them)
+    const bv = JSON.parse(JSON.stringify(cv)), bo = bv.result.steps[0].out;
+    bo.threads[0].blocked = { ms: 2216.5, n: 4806, top: [['OnFrame > device.mojom.XRFrameDataProvider > ScopedBlockingCallWithBaseSyncPrimitives', 1650.3, 2396, 0.69, 7.4, 30.2, [0.42, 2396, 0, 0, 0]],
+      ['script > GLES2::GetError > CommandBufferProxyImpl::WaitForGetOffset > ScopedBlockingCallWithBaseSyncPrimitives', 410.1, 1198, 0.34, 3.1, 20, [4.9, 0, 1100, 98, 0]]], rest: [3, 156.1, 1212] };
+    bo.frame.anchor = 'OnFrame'; bo.frame.anchorN = 1198;
+    const bz = tool(['show', write('tb.json', bv)]);
+    ok(bz.code === 0 && /Blocked \(CrRendererMain\): 2216\.5 ms over 4806 waits; 3 more chains 156\.1 ms \(1212 waits\)\./.test(bz.out) && /\| chain \| ms \| a frame \| count \| mean \| longest \| cpu \| when \|/.test(bz.out) &&
+      /\| OnFrame > device\.mojom\.XRFrameDataProvider > ScopedBlockingCallWithBaseSyncPrimitives \| 1650\.3 \| 2 \| 2396 \| 0\.69 \| 7\.4 \| 30\.2 \| \+0\.4 ms; before 100 %, during 0 %, after 0 % \|/.test(bz.out) &&
+      /\| script > GLES2::GetError [^\n]*\| 410\.1 \| 1 \| 1198 \|[^\n]*\+4\.9 ms; before 0 %, during 92 %, after 8 % \|/.test(bz.out) && /\(Blocked: the wall time a thread waited/.test(bz.out) && bz.out.indexOf('Blocked (') > bz.out.indexOf('| CrRendererMain |'),
+      'blocked: a short table under the trace table, each chain with its ms, waits a frame, count, mean, longest, cpu and when in the frame, and one legend sentence (' + bz.out.slice(bz.out.indexOf('Blocked'), bz.out.indexOf('Blocked') + 900) + ')');
     const ph = { id: '20261201-131000-ph01', label: 'measure', state: 'done', steps: [{ cmd: 'measure' }], result: { ok: true, steps: [] }, adb: { vrapi: null, phone: { from: 1796100000000, to: 1796100060000, n: 12, cols: ['t', 'level', 'tempC', 'thermal'], rows: [], all: { tempC0: 31.5, tempC1: 36.2, thermalMax: 2, level0: 80, level1: 78 } }, notes: 'phone: 12 rows' } };
     const b = tool(['show', write('p.json', ph)]);
     ok(b.code === 0 && /The phone's own statistics/.test(b.out) && /\| start \| 31\.5 \|/.test(b.out) && /\| end \| 36\.2 \| at most 2 \| 78 \|/.test(b.out) && !/VrApi/.test(b.out), 'a phone\'s rows: start and end, its thermal status');
