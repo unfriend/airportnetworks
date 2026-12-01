@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Set harness</title>
+<style>
+html, body { margin: 0; background: #040912; overflow: hidden; font-family: sans-serif; }
+canvas { display: block; }
+.l { position: absolute; left: 0; top: 0; color: #e7eef8; font: 13px/1.25 sans-serif; background: rgba(3,8,16,0.82); padding: 3px 7px 3px 6px;
+  border-left: 3px solid #9fb0c6; white-space: nowrap; pointer-events: none; border-radius: 3px; }
+.l b { margin-right: 6px; } .l.mag { border-color: #ff5ad9; } .l.amb { border-color: #ffb43b; } .l.grn { border-color: #3ee08f; } .l.cyn { border-color: #46d9ff; }
+#info { position: absolute; right: 8px; bottom: 6px; color: #6c7d94; font: 12px monospace; }
+</style>
+<script src="../../../three.min.js"></script>
+<script>
+// Test harness for the zoom story's sets (src/SPEC.md, "Pictures"). Build the bundle first:
+//   node packages/zoom/src/build.mjs --harness    (writes src/shots/bundle.js: the kit, REUSE and the sets)
+// then serve the repository root and open /packages/zoom/src/harness.html with
+//   ?set=cell&p=cell_in:0.5,cell_x:1&t=3&cam=30,15,3.6,0,0,0&anim=1     one set alone, unscaled (its own frame)
+//   ?way=cell&cam=...      the zoom at a waypoint of the route (ROUTE's id), or ?d=12.3 a place on it (decades):
+//                          the stops it shows, placed and faded by zoomEval, with the thread, as the story draws them
+// GL (sets, renderer, camera) and XR stand in for the engine's: a set that needs more of the engine says so in its file.
+var GL = { sets: {} }, XR = { on: false, head: new THREE.Vector3(), R: 0.36, viewH: 1600 };
+document.write(`<script src="shots/bundle.js?v=${Date.now()}"><\/script>`);
+</script>
+</head><body>
+<div id="info"></div>
+<script>
+'use strict';
+window.__errors = [];
+window.addEventListener('error', e => window.__errors.push(String(e.message)));
+const Q = new URLSearchParams(location.search);
+const K = makeKit(THREE);
+const W = innerWidth, H = innerHeight;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H);
+document.body.appendChild(renderer.domElement);
+renderer.setClearColor(0x040912, 1);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, W / H, 0.01, 400);
+scene.add(camera);
+scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1a2233, 0.85));
+const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(-0.5, 0.6, 1); camera.add(sun);
+Object.assign(GL, { renderer, camera, scene });
+// which sets: one alone (set=), or the zoom's (way= / d=): the stops of that segment of the route, and the thread
+const way = Q.get('way'), dq = Q.get('d'), zoom = way !== null || dq !== null;
+const d = zoom ? (dq !== null ? parseFloat(dq) : ROUTE_WAY.D[ROUTE_WAY.ix[way]]) : 0;
+let keys = [Q.get('set')];
+if (zoom) {
+  const D = ROUTE_WAY.D, Wp = ROUTE_WAY.W;
+  let j = 0; while (j < D.length - 2 && D[j + 1] <= d) j++;
+  keys = ['thread', ...new Set([Wp[j].k, Wp[Math.min(j + 1, Wp.length - 1)].k].concat([Wp[j].k, Wp[Math.min(j + 1, Wp.length - 1)].k].map(k => (ZB[k].with || [])[0]).filter(Boolean)))];
+}
+const t0 = performance.now();
+for (const k of keys) {
+  const s = GL.sets[k] = SETS[k](K);
+  if (s.finish) s.finish();   // a set that builds in slices builds now
+  scene.add(s.group);
+}
+const buildMs = performance.now() - t0;
+const S = {};
+for (const k of keys) { Object.assign(S, GL.sets[k].params); if (S[k + '_a'] === undefined) S[k + '_a'] = 1; }
+for (const kv of (Q.get('p') || '').split(',').filter(Boolean)) { const [k, v] = kv.split(':'); S[k] = parseFloat(v); }
+const set0 = GL.sets[keys[0]];
+const camArr = Q.get('cam') ? Q.get('cam').split(',').map(Number) : (set0.cam && set0.cam.default) || [20, 12, 3.6, 0, 0, 0];
+function place(c) {
+  const [az, el, dd, tx, ty, tz] = c, A = az * Math.PI / 180, E = el * Math.PI / 180;
+  camera.position.set(tx + dd * Math.cos(E) * Math.sin(A), ty + dd * Math.sin(E), tz + dd * Math.cos(E) * Math.cos(A));
+  camera.up.set(0, 1, 0); camera.lookAt(tx, ty, tz);
+}
+const labels = [];
+for (const k of keys) for (const L of GL.sets[k].labels || []) {
+  const el = document.createElement('div'); el.className = 'l ' + (L.cls || '');
+  document.body.appendChild(el); labels.push({ k, L, el });
+}
+const anchor = (s, a) => (typeof a === 'function' ? a() : typeof a === 'string' ? (typeof s.anchors[a] === 'function' ? s.anchors[a]() : s.anchors[a]) : a);
+let t = parseFloat(Q.get('t') || '0'), last = performance.now(), frames = 0, ms = 0;
+const v = new THREE.Vector3();
+function frame(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  if (Q.get('anim')) t += dt;
+  K.U.uTime.value = t;
+  const px = renderer.getDrawingBufferSize(new THREE.Vector2()).y * 0.5;
+  K.U.uPx.value = px;
+  place(camArr);
+  camera.updateMatrixWorld();
+  ZOOM.az = camArr[0];
+  const Z = zoom ? zoomEval(ROUTE_WAY, d) : null;
+  if (Z) S.zoom = Z.z;
+  const a0 = performance.now();
+  for (const k of keys) {
+    const s = GL.sets[k], e = Z && Z.by[k];
+    let a = S[k + '_a'];
+    if (e) {
+      a = e.on ? e.a : 0; S[k + '_a'] = a; S[k + '_in'] = e.in; S[k + '_out'] = e.out;
+      s.group.scale.setScalar(e.s); s.group.position.set(e.o[0], e.o[1], e.o[2]);
+      for (const m of s.mats) if (m.uniforms && m.uniforms.uPx) m.uniforms.uPx = { value: px * e.s };   // (the engine's zPx)
+    }
+    s.setAlpha(a);
+    if (a > 0.003) s.update(S, t, dt);
+  }
+  renderer.render(scene, camera);
+  ms += performance.now() - a0; frames++;
+  for (const { k, L, el } of labels) {
+    const s = GL.sets[k], al = (S[k + '_a'] > 0.5 ? 1 : 0) * (L.alpha ? L.alpha(S) : 1);
+    el.style.opacity = al;
+    if (al <= 0) continue;
+    const tx = typeof L.text === 'function' ? L.text() : L.text;
+    el.innerHTML = `<b>${tx[0]}</b>${tx[1] || ''}`;
+    const p = anchor(s, L.at);
+    v.set(p[0], p[1], p[2]).applyMatrix4(s.group.matrixWorld).project(camera);
+    el.style.transform = `translate(${((v.x * 0.5 + 0.5) * W + 8).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * H - 10).toFixed(1)}px)`;
+  }
+  const I = renderer.info.render;
+  document.getElementById('info').textContent = `${keys.join('+')} · build ${buildMs.toFixed(0)} ms · ${I.calls} calls · ${I.triangles} tris · ${I.points} pts · ${I.lines} lines · t=${t.toFixed(2)}${Z ? ` · zoom ${Z.z.toFixed(2)} (${zoomSize(Math.pow(10, Z.z))})` : ''}`;
+  window.__stats = { keys, buildMs, calls: I.calls, tris: I.triangles, pts: I.points, lns: I.lines, frameMs: ms / frames, zoom: Z ? Z.z : null };
+  window.__ready = true;
+  if (Q.get('anim') || frames < 3) requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body></html>

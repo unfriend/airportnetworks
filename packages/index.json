@@ -733,6 +733,29 @@
         "minis.js": "8198272cfabeca6a",
         "story.json": "63fe4b442c611aff"
       }
+    },
+    {
+      "key": "zoom",
+      "api": 1,
+      "version": "0.1.0",
+      "title": "One thread",
+      "kick": "Across scales",
+      "col": "#ffc46b",
+      "desc": "One continuous zoom from the Earth's friendships to a city, a person, the liver, one cell, a mitochondrion, its machine and the gene that makes it, following one thread down and back.",
+      "len": "Story 7:00",
+      "sub": "from the planet to a gene and back",
+      "aria": "Interactive 3D story: one zoom from the whole Earth down to a gene, following one thread through networks at every scale",
+      "thing": "thread",
+      "authors": "The app's authors",
+      "life": false,
+      "list": "experiments",
+      "needs": 253,
+      "fp": "070f84c3e0bead23",
+      "bytes": 2153606,
+      "files": {
+        "main.js": "f9aa16256e23d232",
+        "story.json": "abab3d851e10b971"
+      }
     }
   ]
 }
