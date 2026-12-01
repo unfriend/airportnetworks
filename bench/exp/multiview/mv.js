@@ -44,7 +44,7 @@ const S = { ready: false, held: '', session: null, asking: false, placed: false,
 const state = () => ({
   phase: S.session ? 'idle' : S.held ? 'held' : S.ready ? 'enter' : 'loading',
   why: S.held || '', xr: S.session ? MODE : '', want: MODE,
-  press: { n: S.press.n, trusted: S.press.trusted, err: S.press.err }, now: Date.now(), page: 'multiview test', variant: SHORT,
+  press: { n: S.press.n, trusted: S.press.trusted, err: S.press.err, first: S.press.first || '' }, now: Date.now(), page: 'multiview test', variant: SHORT,
 });
 // (no hs here: the helper would take it as the headset's id and ask for the Quest's adb jobs under it)
 window.HOST = { bench: { state } };
@@ -309,8 +309,9 @@ function place(frame) {
 async function enter(e) {
   if (S.session || S.asking || !S.ready) return;
   S.press.n++; S.press.trusted = !!(e && e.isTrusted); S.press.err = ''; S.asking = true;
+  let s = null;
   try {
-    const s = await navigator.xr.requestSession('immersive-' + MODE, { optionalFeatures: FEATS });
+    s = await navigator.xr.requestSession('immersive-' + MODE, { optionalFeatures: FEATS });
     wrapRaf(s);
     s.addEventListener('end', () => { S.session = null; S.placed = false; S.rt = null; M.win = null; M.prevT = 0; if (M.glOn) { M.glOn.undo(); M.glOn = null; } R.setClearColor(0x202020, 1); });
     if (MODE === 'ar') R.setClearColor(0x000000, 0);
@@ -323,6 +324,9 @@ async function enter(e) {
     S.session = s;
   } catch (err) {
     S.press.err = String((err && err.message) || err).slice(0, 200);
+    // (a session that began but could not be set up is ended, or every later press finds it "already active"; the first
+    // such fault is kept, with where it was thrown, since a later press overwrites err)
+    if (s) { if (!S.press.first) S.press.first = (S.press.err + ' @ ' + String((err && err.stack) || '').split('\n').slice(1, 3).join(' | ')).slice(0, 400); try { await s.end(); } catch (e2) { /* gone already */ } }
   } finally { S.asking = false; }
 }
 
@@ -340,7 +344,7 @@ async function call(path, body, ms) {
     return { status: r.status, j };
   } finally { clearTimeout(to); }
 }
-const hello = () => call('/api/bench/hello', { hs: HS, report: { phase: state().phase, why: S.held, xr: S.session ? MODE : '', story: 'mvtest', mode: SHORT, release: 'mvtest' } }, 10000).catch(() => null);
+const hello = () => call('/api/bench/hello', { hs: HS, report: { phase: state().phase, why: S.held || S.press.first || S.press.err || '', xr: S.session ? MODE : '', story: 'mvtest', mode: SHORT, release: 'mvtest' } }, 10000).catch(() => null);
 const send = (id, what, body) => call('/api/bench/jobs/' + id + '/' + what, body, 20000);
 async function benchLoop() {
   let said = 0;
