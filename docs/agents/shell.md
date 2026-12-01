@@ -37,15 +37,15 @@
   - 1521: Run logs (*Record a run*) (3.5 KB)
   - 1556: Reading notes in a headset (v148) (2.4 KB)
 - 1582: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 1712: The headset bench (`HOST.bench`, `bench.js`, v232) (23.6 KB)
-- 1931: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 1975: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2040: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2084: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2171: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2237: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.9 KB)
-- 2340: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2432: From CLAUDE.md (6.1 KB)
+- 1712: The headset bench (`HOST.bench`, `bench.js`, v232) (24.7 KB)
+- 1941: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 1985: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2050: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2094: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2181: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2247: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.9 KB)
+- 2350: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2442: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1750,7 +1750,17 @@ how the shell does it.
   relay, the relay has no bench, the relay wants its password, the performance run is on); `enter` (listening, no
   session: the card); `idle` (listening in a session); `busy` (a job runs); `lost` (three asks unanswered; asks every
   30 s). A long poll cut short mid-wait three times (a proxy) falls back to 5 s polls. `state()` is fixed for the adb
-  helper: `{ on, phase, why, hs, xr, want, job, press, auto, rel, url }`.
+  helper: `{ on, phase, why, hs, xr, want, job, press, auto, rel, url }` (v251 adds `deaf`).
+- **The loop never goes deaf** (v251; the owner's Quest 3 on 30 November 2026 stopped asking after the test relay
+  restarted, until a reload). Every request the loop makes has a deadline over its body too (`call`; `siteJson` for
+  `version.json` and the plans, which the test site serves from the relay itself: a `version.json` fetch with none held
+  `hello`, and with it the loop, when a restart left its connection unanswered); a turn that throws is caught
+  (`loopErr`) and tried again 5 s on. The watchdog (the second's tick): with bench mode on and no job running, no stage
+  of the loop passed for 90 s (`T.deaf`, `B.beat`) starts the loop afresh, the stuck one's long poll aborted; one loop
+  only (numbered: an older one that wakes stops at its next check, and gives back a job it was handed). Counted as
+  `deaf` (with `deafAt`, the stage it was stuck at) in the report and `state()`, and said on the bench's line
+  (*[deaf n ...]*). `tools/bench/test.mjs --only deaf` goes through a proxy of its own that restarts, holds every
+  connection, answers 502 in HTML, then stubs one `/next` that never settles.
 - **Refusals.** Never on the host `stories.lbi-netmed.com` (`DENY`, whatever its relay says). Never in a shared room:
   since v239 (the owner: "make it exit a room when bench mode starts"; `tools/bench/SPEC.md` 17) bench mode leaves one
   as it comes on and whenever it finds the page in one (`HOST.collab.bench.out(why)`: the room's leave, not on purpose,

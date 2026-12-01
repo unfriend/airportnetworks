@@ -1,22 +1,18 @@
 {
-  "version": "networks-v250",
-  "date": "2026-11-30",
+  "version": "networks-v251",
+  "date": "2026-12-01",
   "new": [
-    "Developer mode has a Test list: this release's test lines on the Debug tab and the developer card, each marked pass or fail on this device; a fail sends a note, with a voice note if you like.",
-    "A note recorded in a headset in developer mode carries a snapshot of the moment (the story, its state and where you looked), so the bench can put a headset back there. The Notes page says so and switches it off.",
-    "The headset bench can try a story's changed files without a deploy, compare two settings of a switch in one job, count what each chapter draws, and replay a note's snapshot.",
-    "The adb helper can drive an Android phone, trace where the browser's time goes, and try the headset's own screen recording."
+    "A headset in bench mode asks the test relay for jobs again by itself after the relay restarts: every request it makes now gives up after a while instead of waiting for ever.",
+    "If bench mode still hears nothing for a minute and a half, it starts asking afresh, counts it, and says so on the bench's line.",
+    "The trace table names more of the browser's work.",
+    "Small fixes from the review."
   ],
   "test": [
-    "In a headset in developer mode, open the Debug tab: What is new, Notes and Test list sit in one row. Open the Test list, mark a line Pass, and a line Fail with a short voice note.",
-    "Record a note while looking at something in a story's explore mode: the Notes page should say a snapshot was taken.",
-    "Switch Snapshot with notes off on the Notes page and record another note: it should go without one.",
-    "On the developer card of a laptop page, Test list opens the same list."
+    "Leave a headset in bench mode, push to dev so the test relay restarts, and check that bench.mjs status sees it again within a minute or two.",
+    "The bench's line should stay as before; it mentions deaf only after the bench had to start asking afresh."
   ],
   "untested": [
-    "Everything on a real Quest 3 and a real phone: the overlay's cookie in Quest Browser, the replay's view, tracing in Quest Browser, the phone helper and its wake lock.",
-    "What the headset's own screen recording shows, if anything.",
-    "The test place with the overlay switched on in Coolify.",
-    "The microphone for a failed line's voice note in a headset."
+    "On a real Quest 3 after a real deploy to the test place: tried only against a pretend relay that went away, held its connections or answered 502.",
+    "Which request hung on the owner's Quest on 30 November is a guess: the next report says where the bench was stuck if it happens again."
   ]
 }

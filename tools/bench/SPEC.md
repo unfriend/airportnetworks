@@ -33,7 +33,8 @@ own: section 21 has their names, split and rules.
    device screenshots. Why: the owner's computer is not always on, and the cloud must not depend on it.
 4. **The page asks by HTTP long poll, not the room connection.** `GET /api/bench/next` held up to 20 s. Why: bench
    mode refuses shared rooms, so there is no socket to ride on; plain HTTP is what the notebook's run logs already use
-   (`relayFind`, the password as a Bearer header), it survives the relay restarting on every push to `dev`, and the
+   (`relayFind`, the password as a Bearer header), it survives the relay restarting on every push to `dev` (v251: given
+   a deadline on every request and a watchdog, docs/agents/shell.md "The loop never goes deaf"), and the
    cloud's tool and the adb helper use the same endpoints with `fetch` and no packages. Each ask is also the page's
    heartbeat (last seen).
 5. **No room key, no `FORMAT` change, nothing in `state()`.** Bench mode is this device's own, like developer mode

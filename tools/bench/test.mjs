@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|whole|overlay|ab|budget|replay|wake]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|whole|overlay|ab|budget|replay|wake|deaf]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT
 // and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -11,6 +11,7 @@
 // (PLAYWRIGHT_MODULE, CHROMIUM_PATH as tools/smoke.mjs). Exits 1 on a failure. Pictures (640 wide) go to --shots.
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -411,7 +412,7 @@ async function studioSection() {
 }
 
 // ------------------------------------------------------------ the shorter loop (SPEC 30.1, 30 November 2026): the page's rounds
-// node tools/bench/test.mjs --only overlay|ab|budget|replay|wake runs one of them alone; the whole test runs all five
+// node tools/bench/test.mjs --only overlay|ab|budget|replay|wake|deaf runs one of them alone; the whole test runs all six
 const jobId = r => ((/Job (\d{8}-\d{6}-[a-z0-9]{4}) queued/.exec(r.err || '') || [])[1]) || '';
 const recOf = (id, o) => { const r = bench(['show', id || 'none', '--json'], o); return r.code === 0 || r.code === 1 ? (() => { try { return JSON.parse(r.out); } catch (e) { return null; } })() : null; };
 const stepOf = (rec, cmd) => ((rec && rec.result && rec.result.steps) || []).find(x => x.cmd === cmd) || null;
@@ -624,14 +625,108 @@ async function wakeRound() {
   ok(btn === 'Test list' && !!card, 'the developer card\'s Test list button opens the test list (' + JSON.stringify({ btn, card: !!card }) + ')');
   await P.ctx.close();
 }
+// ---- deaf (v251, the owner's Quest 3 on 30 November 2026: the page stopped asking after the test relay restarted behind
+// Coolify's proxy, until a reload): the page goes through a proxy of this test's own (a TCP pipe on a port that stays the
+// same, as the site's address does) in front of the relay; the proxy goes down and comes back on the same port in front of
+// a relay started afresh (mid long poll), then accepts connections and never answers (the in-flight ones held too, as a
+// proxy whose container went away), then answers 502 with an HTML body; after each the page must ask /next again within
+// 60 s. Last, a fetch of /next that never settles whatever its abort (a stub): the watchdog starts the loop afresh (deaf 1)
+async function deafProxy(target) {
+  const P = { mode: 'pass', target, port: 0, srv: null, socks: new Set(), held: [], nexts: [] };
+  const BODY = '<html><head><title>502 Bad Gateway</title></head><body><h1>Bad Gateway</h1></body></html>';
+  const conn = c => {
+    P.socks.add(c);
+    c.on('close', () => P.socks.delete(c)); c.on('error', () => {});
+    if (P.mode === 'hang') { c.hung = true; c.on('data', d => P.held.push(String(d).split('\r\n')[0].slice(0, 80))); return; }
+    if (P.mode === '502') { c.once('data', () => c.end('HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/html\r\nContent-Length: ' + Buffer.byteLength(BODY) + '\r\nConnection: close\r\n\r\n' + BODY)); return; }
+    const u = c.up = net.connect(P.target, '127.0.0.1');
+    u.on('error', () => { if (!c.hung) c.destroy(); });
+    c.on('data', d => {
+      if (c.hung) { P.held.push(String(d).split('\r\n')[0].slice(0, 80)); return; }
+      for (const m of String(d).matchAll(/GET \/api\/bench\/next\?/g)) { void m; P.nexts.push(Date.now()); }
+      u.write(d);
+    });
+    u.on('data', d => { if (!c.hung) c.write(d); });
+    u.on('close', () => { if (!c.hung) c.end(); });
+    c.on('close', () => u.destroy());
+  };
+  const listen = port => new Promise((res, rej) => { const s = net.createServer(conn); s.once('error', rej); s.listen(port, '127.0.0.1', () => { P.srv = s; P.port = s.address().port; res(); }); });
+  await listen(0);
+  P.down = () => { const s = P.srv; P.srv = null; s.close(); for (const c of [...P.socks]) { c.destroy(); if (c.up) c.up.destroy(); } };
+  P.up = () => listen(P.port);
+  // (hang: the connections in flight lose their relay and are answered no more; new ones are taken and never answered)
+  P.hang = () => { P.mode = 'hang'; for (const c of P.socks) { c.hung = true; if (c.up) c.up.destroy(); } };
+  P.bad = () => { P.mode = '502'; for (const c of [...P.socks]) { c.destroy(); if (c.up) c.up.destroy(); } };
+  P.pass = () => { P.mode = 'pass'; };   // (held connections stay held: the page must let go of them itself)
+  P.close = () => { if (P.srv) P.srv.close(); for (const c of [...P.socks]) { c.destroy(); if (c.up) c.up.destroy(); } };
+  return P;
+}
+async function deafRound() {
+  const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-'));
+  notesDirs.push(ND);
+  const RA = await relay(['--bench', '--token', PASS, '--notes', ND]);
+  const X = await deafProxy(RA.port);
+  try {
+    const url = `http://127.0.0.1:${X.port}`;
+    const P = await page(`${url}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'deaf', viewport: { width: 640, height: 400 }, xr: false });
+    await waitPhase(P.p, 'enter');
+    // (hello every 15 s, so one falls inside each outage; the watchdog left at its 90 s for the first three)
+    await P.p.evaluate(() => HOST.bench.test({ hello: 15000 }));
+    const st = () => P.p.evaluate(() => HOST.bench.state());
+    // the page must ask /next through the proxy again, and be answered, within 60 s of the proxy passing again
+    const asksAgain = async t0 => !!(await untilOk(() => X.nexts.some(t => t > t0 + 500), 60000, 250));
+    const midPoll = async () => { const n = X.nexts.length; await untilOk(() => X.nexts.length > n, 30000, 100); await sleep(2000); };
+    // 1. the relay restarts mid long poll: the proxy's port closed, a relay started afresh, the same port again 15 s on
+    await midPoll();
+    X.down();
+    const RB = await relay(['--bench', '--token', PASS, '--notes', ND + '-b']);
+    notesDirs.push(ND + '-b');
+    X.target = RB.port;
+    await sleep(15000);
+    await X.up();
+    let t0 = Date.now(), again = await asksAgain(t0), s = await st();
+    ok(again, 'deaf: the relay restarted mid long poll (the same port again 15 s on): the page asks again within 60 s (' + JSON.stringify({ phase: s.phase, deaf: s.deaf, s: ((Date.now() - t0) / 1000).toFixed(0) }) + ')');
+    // 2. a proxy that takes the connection and never answers, the long poll in flight among them, for 50 s
+    await midPoll();
+    X.held.length = 0;
+    X.hang();
+    await sleep(50000);
+    X.pass();
+    t0 = Date.now(); again = await asksAgain(t0); s = await st();
+    ok(again, 'deaf: a proxy that took every request for 50 s and never answered: the page asks again within 60 s (' + JSON.stringify({ phase: s.phase, deaf: s.deaf, held: [...new Set(X.held.map(h => h.replace(/\?.*/, '')))] }) + ')');
+    // 3. 502 with an HTML body (Coolify's proxy while the container starts), for 30 s
+    await midPoll();
+    X.bad();
+    await sleep(30000);
+    X.pass();
+    t0 = Date.now(); again = await asksAgain(t0); s = await st();
+    ok(again, 'deaf: 502 with an HTML body for 30 s: the page asks again within 60 s (' + JSON.stringify({ phase: s.phase, deaf: s.deaf }) + ')');
+    const d0 = s.deaf || 0;
+    ok(d0 === 0, 'deaf: the three outages were got over by the loop itself, the watchdog never needed (deaf ' + d0 + ')');
+    // 4. the watchdog: the next fetch of /next stubbed never to settle, its abort ignored (once); the watchdog shortened to 20 s
+    await P.p.evaluate(() => { const f = window.fetch; window.__deafStub = 1; window.fetch = (u, o) => (window.__deafStub && /\/api\/bench\/next\?/.test(String(u)) ? (window.__deafStub = 0, new Promise(() => {})) : f(u, o)); HOST.bench.test({ deaf: 20000 }); });
+    const w = await untilOk(async () => { const v = await st(); return v.deaf > d0 ? v : null; }, 90000, 500);
+    t0 = Date.now(); again = await asksAgain(t0);
+    const line = await P.p.evaluate(() => HOST.bench.line());
+    // (one loop: in 45 s a single loop asks at most three times, a 20 s long poll each; two would ask about twice as often)
+    const n0 = X.nexts.length; await sleep(45000); const asks = X.nexts.length - n0;
+    ok(!!w && again && /deaf 1\b/.test(line) && asks <= 3, 'deaf: a fetch of /next that never settles: the watchdog starts the loop afresh, one loop asking, the line says so (' + JSON.stringify({ deaf: w && w.deaf, asks45s: asks, line }) + ')');
+    // (not blocking this process: the proxy in it carries the page's asks)
+    const rr = await benchAsync(['send', 'report', '--hs', s.hs, '--need', 'any', '--json'], { relay: url, timeout: 120 });
+    let rep = null; try { rep = jobOf(rr); } catch (e) { rep = { why: whyNot(rr) }; }
+    const rp = rep && rep.result && rep.result.report;
+    ok(rp && rp.deaf === 1 && rp.deafAt === 'next', 'deaf: the report counts it, and where the loop was stuck (' + JSON.stringify(rp ? { deaf: rp.deaf, deafAt: rp.deafAt } : rep) + ')');
+    await P.ctx.close();
+  } finally { X.close(); }
+}
 async function shorterLoop(which) {
-  const R5 = { overlay: overlayRound, ab: abRound, budget: budgetRound, replay: replayRound, wake: wakeRound };
+  const R5 = { overlay: overlayRound, ab: abRound, budget: budgetRound, replay: replayRound, wake: wakeRound, deaf: deafRound };
   // (each round on pages of its own: one that throws fails, and the next still runs)
   for (const k of which ? [which] : Object.keys(R5)) { console.log('-- ' + k + ' (' + el() + ')'); try { await R5[k](); } catch (e) { failed++; console.log('  FAIL (threw in the ' + k + ' round)', e && e.stack || e); } }
 }
 
 try {
-  if (['overlay', 'ab', 'budget', 'replay', 'wake'].includes(ONLY)) { await shorterLoop(ONLY); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  if (['overlay', 'ab', 'budget', 'replay', 'wake', 'deaf'].includes(ONLY)) { await shorterLoop(ONLY); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'whole') { await wholeChecks(); await wholeLive(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   await wholeChecks();
   if (ONLY === 'studio') { await studioSection(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }

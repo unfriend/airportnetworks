@@ -1,0 +1,18 @@
+{
+  "version": "networks-v251",
+  "date": "2026-12-01",
+  "new": [
+    "A headset in bench mode asks the test relay for jobs again by itself after the relay restarts: every request it makes now gives up after a while instead of waiting for ever.",
+    "If bench mode still hears nothing for a minute and a half, it starts asking afresh, counts it, and says so on the bench's line.",
+    "The trace table names more of the browser's work.",
+    "Small fixes from the review."
+  ],
+  "test": [
+    "Leave a headset in bench mode, push to dev so the test relay restarts, and check that bench.mjs status sees it again within a minute or two.",
+    "The bench's line should stay as before; it mentions deaf only after the bench had to start asking afresh."
+  ],
+  "untested": [
+    "On a real Quest 3 after a real deploy to the test place: tried only against a pretend relay that went away, held its connections or answered 502.",
+    "Which request hung on the owner's Quest on 30 November is a guess: the next report says where the bench was stuck if it happens again."
+  ]
+}

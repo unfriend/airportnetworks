@@ -61,18 +61,19 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // misses, cuts: asks that went unanswered, long polls cut short; waiting: jobs queued that need a session
   const B = { on: false, until: 0, hs: '', want: 'ar', plan: 'dev', phase: 'off', why: '', job: null, press: { n: 0, trusted: false, at: 0, err: '' },
     misses: 0, cuts: 0, waiting: 0, auto: null, scripts: false, loop: 0, ac: null, relay: null, pingAt: 0, helloAt: 0, helloSig: '', idleSince: 0, sig: 0, errs: 0, frameN: 0, picWant: null, rays: null, dry: false, ed: null, probes: {}, loading: '', back: '', fell: null,
-    ov: null, ovTok: '', ovMap: {}, ovKeys: new Set(), views: null };
+    ov: null, ovTok: '', ovMap: {}, ovKeys: new Set(), views: null, beat: 0, at: '', deaf: 0, deafAt: '', loopErr: '' };
   // (ov: the relay's overlay as the last next answer named it, without its token; ovTok: the token, in memory only, for the
   // cookie; ovMap: { key: { <overlay fp>: <deploy fp> } } every overlay seen while bench mode is on, so the automatic plan
   // never takes an overlay or its end for a change; ovKeys: the keys overlaid meanwhile; views: the session's views, as
-  // the last placement read them)
+  // the last placement read them; beat, at: when the loop last moved on and where it was (the watchdog's, v251); deaf: the
+  // times the watchdog started the loop afresh, deafAt where the loop stood then; loopErr: the last throw a turn caught)
   // the A/B switches a job set (SPEC 23.2): this device's, in memory only, cleared as the job ends
   const AB = new Map();
   const ABRE = /^[a-z][a-z0-9-]{0,31}\.[a-z0-9-]{1,32}$/;
   const abVal = v => typeof v === 'number' ? Number.isFinite(v) : typeof v === 'boolean' || (typeof v === 'string' && v.length <= 80);
   // (stillMs, stillMax: a placement waits for the head to lie still that long, moving less than stillCm and stillDeg; it
   // gives up after stillMax and places anyway, v234)
-  const T = { ask: 20, idle: 20000, expect: 120000, expectEvery: 5000, hello: 60000, lostMs: 30000, stillMs: 1000, stillMax: 20000, stillCm: 1, stillDeg: 1 };   // (tests shorten them: test())
+  const T = { ask: 20, deaf: 90000, idle: 20000, expect: 120000, expectEvery: 5000, hello: 60000, lostMs: 30000, stillMs: 1000, stillMax: 20000, stillCm: 1, stillDeg: 1 };   // (tests shorten them: test())
   const bump = () => { B.sig++; paint(); };
   // this device's id: eight letters and digits, made once
   B.hs = (() => { let h = get('benchId'); if (!/^[a-z0-9]{8}$/.test(h || '')) { const a = 'abcdefghijklmnopqrstuvwxyz0123456789', r = new Uint8Array(8); crypto.getRandomValues(r); h = [...r].map(b => a[b % 36]).join(''); put('benchId', h); } return h; })();
@@ -148,7 +149,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (on) {
       B.on = true; B.until = Date.now() + HOURS * 3600 * 1000;
       put('benchOn', JSON.stringify({ until: B.until }));
-      B.misses = 0; B.cuts = 0; B.relay = null; B.pingAt = 0; B.idleSince = now();
+      B.misses = 0; B.cuts = 0; B.relay = null; B.pingAt = 0; B.idleSince = now(); B.beat = now();
       roomOut('bench mode was switched on');
       loop();
     } else {
@@ -182,16 +183,23 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const R = await relay();
     if (!R) throw Object.assign(new Error('no relay'), { status: 0 });
     const h = Object.assign({}, R.token ? { Authorization: 'Bearer ' + R.token } : {}, o.type ? { 'Content-Type': o.type } : o.body !== undefined ? { 'Content-Type': 'application/json' } : {});
+    // (v251: the deadline holds over the body as well: an answer whose body never ends held the loop for good)
     const ab = o.ac || new AbortController(), to = setTimeout(() => ab.abort(), o.ms || 15000);
-    let r;
+    let r, j = null;
     try {
       r = await fetch(R.base + path, { method: o.body !== undefined ? 'POST' : 'GET', cache: 'no-store', headers: h, signal: ab.signal,
         body: o.body === undefined ? undefined : o.type ? o.body : JSON.stringify(o.body) });
+      if (r.status === 401) { try { HOST.collab.relaySaw(R.base, 401, R.token, null); } catch (e) { /* no prompts here */ } B.relay = null; }
+      if (r.status !== 204) try { j = await r.json(); } catch (e) { /* not JSON (a proxy's HTML page), or cut by the deadline */ }
     } finally { clearTimeout(to); }
-    if (r.status === 401) { try { HOST.collab.relaySaw(R.base, 401, R.token, null); } catch (e) { /* no prompts here */ } B.relay = null; }
-    let j = null;
-    if (r.status !== 204) try { j = await r.json(); } catch (e) { /* not JSON */ }
     return { status: r.status, j, r };
+  }
+  // (v251) a file of this site read as JSON with a deadline (the request and its body): version.json and the plans come
+  // from the same server as the relay on the test site, and a fetch with none hung the loop when a restart left its
+  // connection unanswered (the owner's Quest 3, 30 November 2026). null when not ok; throws on no answer or no JSON
+  async function siteJson(url, ms) {
+    const ab = new AbortController(), to = setTimeout(() => ab.abort(), ms || 10000);
+    try { const r = await fetch(url, { cache: 'no-store', signal: ab.signal }); return r.ok ? await r.json() : null; } finally { clearTimeout(to); }
   }
   // the relay's ping: has it a bench? (asked again a minute on, and after a refusal)
   async function ping() {
@@ -283,65 +291,104 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   const phaseNow = () => (B.job ? 'busy' : B.misses >= 3 ? 'lost' : !HOST.session ? 'enter' : 'idle');
 
   // ------------------------------------------------------------------ the loop: ask, run, tell --
+  // (v251, the owner's Quest 3 on 30 November 2026: the page stopped asking after a relay restart until a reload.) Every turn
+  // is caught (a throw no longer ends the loop for good: it is kept as loopErr and the turn tried again 5 s on); every
+  // fetch on the way has a deadline; B.beat marks each stage passed, and the second's tick starts the loop afresh when no
+  // stage has passed for T.deaf with no job running (the watchdog, deaf). One loop only: each is numbered (B.loop), and an
+  // older one that wakes stops at its next check, a job it was handed meanwhile given back to the relay
+  const beat = at => { B.beat = now(); B.at = at; };
   async function loop() {
     const me = ++B.loop;
+    beat('start');
     await sleep(0);
-    while (B.on && me === B.loop) {
-      if (Date.now() > B.until) { set(false, 'twelve hours passed'); break; }
-      roomOut('bench mode is on');
-      const h = heldWhy() || (await ping());
-      if (!B.on || me !== B.loop) break;
-      if (h) {
-        if (B.ov || B.ovTok) ovSeen(null);
-        phaseSet('held', h);
-        // (the relay hears of a held headset, a minute apart; never from the main site or with developer mode off)
-        if (h !== 'main site' && h !== 'developer mode is off' && (now() - B.helloAt > T.hello || B.helloSig !== B.phase + B.why + xrNow())) await hello();
-        await sleep(h === 'developer mode is off' ? 2000 : 5000);
-        continue;
-      }
-      if (HOST.perfRun && HOST.perfRun.on && HOST.perfRun.on()) { if (B.ov || B.ovTok) ovSeen(null); phaseSet('held', 'the performance run is on'); await sleep(5000); continue; }
-      // (a job kept from before a reload: failed, said once)
-      const kept = getJ('benchJob');
-      if (kept && kept.id) { put('benchJob', null); await send(kept.id, 'result', { hs: B.hs, ok: false, why: 'the page reloaded during step ' + ((+kept.step || 0) + 1) + (B.back ? ' (' + B.back + ')' : ''), t0: kept.at || 0, t1: Date.now(), steps: [], report: null }).catch(() => {}); }
-      if (B.phase === 'held' || B.phase === 'off') phaseSet(phaseNow());
-      if (now() - B.helloAt > T.hello || B.helloSig !== B.phase + B.why + xrNow()) await hello();
-      if (await takeShell()) break;
-      if (await autoPlan()) continue;
-      const lost = B.misses >= 3, wait = lost ? 5 : B.cuts >= 3 ? 5 : T.ask, t0 = now();
-      let a = null;
-      B.ac = new AbortController();
-      try { a = await call('/api/bench/next?hs=' + B.hs + '&xr=' + xrNow() + '&wait=' + wait, { ac: B.ac, ms: (wait + 15) * 1000 }); } catch (e) { a = null; }
-      B.ac = null;
-      if (!B.on || me !== B.loop) break;
-      if (!a) {
-        if (now() - t0 > 1500 && !lost) B.cuts++; else B.misses++;   // (cut short mid-wait: a proxy's; no answer at all: the relay)
-        phaseSet(phaseNow());
-        await sleep(B.misses >= 3 ? T.lostMs : 1000);
-        continue;
-      }
-      if (a.status === 401 || a.status === 404) { B.pingOk = false; continue; }
-      B.misses = 0;
-      // (the overlay: every answer to a page names it while the relay has --bench-overlay, a 204 none)
-      if (a.status === 200 || a.status === 204) ovSeen(a.status === 200 && a.j ? a.j.ov || null : null);
-      // (v239: a job for the adb helper is never the page's; the relay never hands one to a page, and this page would refuse it)
-      if (a.status === 200 && a.j && a.j.job && a.j.job.to && a.j.job.to !== 'page') { B.cuts = 0; await send(a.j.job.id, 'result', { hs: B.hs, ok: false, why: 'a job for the adb helper reached the page: not run', t0: Date.now(), t1: Date.now(), steps: [], report: null }).catch(() => {}); continue; }
-      if (a.status === 200 && a.j && a.j.job) {
-        B.cuts = 0;
-        // (v240: no job on a stale shell. The site serves a newer one: the job handed back and the page reloaded, at most once
-        // in ten minutes; when it may not reload yet the job runs and its result says so)
-        const sv = await servedNew(true);
-        if (sv && reloadOk() && !HOST.busy && location.protocol !== 'file:') {
-          const back = await send(a.j.job.id, 'back', { hs: B.hs }).catch(() => null);
-          if (back && back.status === 200) { await hello(); G(() => HOST.live.reload('bench')); break; }
+    const gone = () => !B.on || me !== B.loop;
+    while (!gone()) {
+      try {
+        beat('turn');
+        if (Date.now() > B.until) { set(false, 'twelve hours passed'); break; }
+        roomOut('bench mode is on');
+        B.at = 'ping';
+        const h = heldWhy() || (await ping());
+        if (gone()) break;
+        if (h) {
+          if (B.ov || B.ovTok) ovSeen(null);
+          phaseSet('held', h);
+          // (the relay hears of a held headset, a minute apart; never from the main site or with developer mode off)
+          B.at = 'hello';
+          if (h !== 'main site' && h !== 'developer mode is off' && (now() - B.helloAt > T.hello || B.helloSig !== B.phase + B.why + xrNow())) await hello();
+          beat('held');
+          await sleep(h === 'developer mode is off' ? 2000 : 5000);
+          continue;
         }
-        await runJob(a.j.job, sv ? 'stale shell: runs networks-v' + G(() => HOST.shell.n, '?') + ', the site serves ' + sv : '');
-        B.idleSince = now(); await hello(true); continue;
+        if (HOST.perfRun && HOST.perfRun.on && HOST.perfRun.on()) { if (B.ov || B.ovTok) ovSeen(null); phaseSet('held', 'the performance run is on'); beat('held'); await sleep(5000); continue; }
+        // (a job kept from before a reload: failed, said once)
+        const kept = getJ('benchJob');
+        if (kept && kept.id) { put('benchJob', null); B.at = 'kept'; await send(kept.id, 'result', { hs: B.hs, ok: false, why: 'the page reloaded during step ' + ((+kept.step || 0) + 1) + (B.back ? ' (' + B.back + ')' : ''), t0: kept.at || 0, t1: Date.now(), steps: [], report: null }).catch(() => {}); }
+        if (gone()) break;
+        if (B.phase === 'held' || B.phase === 'off') phaseSet(phaseNow());
+        beat('hello');
+        if (now() - B.helloAt > T.hello || B.helloSig !== B.phase + B.why + xrNow()) await hello();
+        if (gone()) break;
+        beat('shell');
+        if (await takeShell(gone)) break;
+        beat('plan');
+        if (await autoPlan(gone)) continue;
+        if (gone()) break;
+        const lost = B.misses >= 3, wait = lost ? 5 : B.cuts >= 3 ? 5 : T.ask, t0 = now();
+        let a = null;
+        const ac = B.ac = new AbortController();
+        beat('next');
+        try { a = await call('/api/bench/next?hs=' + B.hs + '&xr=' + xrNow() + '&wait=' + wait, { ac, ms: (wait + 15) * 1000 }); } catch (e) { a = null; }
+        if (B.ac === ac) B.ac = null;
+        // (an older loop handed a job after a newer one took over, or after bench mode went off: given back, never run)
+        if (gone()) { if (a && a.status === 200 && a.j && a.j.job && a.j.job.id) send(a.j.job.id, 'back', { hs: B.hs }).catch(() => {}); break; }
+        beat('answer');
+        if (!a) {
+          if (now() - t0 > 1500 && !lost) B.cuts++; else B.misses++;   // (cut short mid-wait: a proxy's; no answer at all: the relay)
+          phaseSet(phaseNow());
+          await sleep(B.misses >= 3 ? T.lostMs : 1000);
+          continue;
+        }
+        if (a.status === 401 || a.status === 404) { B.pingOk = false; continue; }
+        B.misses = 0;
+        // (the overlay: every answer to a page names it while the relay has --bench-overlay, a 204 none)
+        if (a.status === 200 || a.status === 204) ovSeen(a.status === 200 && a.j ? a.j.ov || null : null);
+        // (v239: a job for the adb helper is never the page's; the relay never hands one to a page, and this page would refuse it)
+        if (a.status === 200 && a.j && a.j.job && a.j.job.to && a.j.job.to !== 'page') { B.cuts = 0; await send(a.j.job.id, 'result', { hs: B.hs, ok: false, why: 'a job for the adb helper reached the page: not run', t0: Date.now(), t1: Date.now(), steps: [], report: null }).catch(() => {}); continue; }
+        if (a.status === 200 && a.j && a.j.job) {
+          B.cuts = 0;
+          // (v240: no job on a stale shell. The site serves a newer one: the job handed back and the page reloaded, at most once
+          // in ten minutes; when it may not reload yet the job runs and its result says so)
+          const sv = await servedNew(true);
+          if (sv && reloadOk() && !HOST.busy && location.protocol !== 'file:') {
+            const back = await send(a.j.job.id, 'back', { hs: B.hs }).catch(() => null);
+            if (back && back.status === 200) { await hello(); G(() => HOST.live.reload('bench')); break; }
+          }
+          B.at = 'job';
+          await runJob(a.j.job, sv ? 'stale shell: runs networks-v' + G(() => HOST.shell.n, '?') + ', the site serves ' + sv : '');
+          beat('job ended');
+          B.idleSince = now(); await hello(true); continue;
+        }
+        // (no job: a 204, or with the overlay on a 200 { job: null, waiting, ov })
+        if (a.status === 204 || (a.status === 200 && a.j && !a.j.job)) { B.waiting = +a.r.headers.get('X-Bench-Waiting') || (a.j && +a.j.waiting) || 0; if (now() - t0 > (wait - 2) * 1000) B.cuts = 0; }
+        else await sleep(2000);   // (a proxy's 502 or 503 while the relay restarts, a full queue's 429: asked again)
+        phaseSet(phaseNow());
+      } catch (e) {
+        B.loopErr = String(e && e.message || e).slice(0, 200);
+        console.warn('Bench: a turn of the loop threw (asked again in 5 s): ' + B.loopErr);
+        await sleep(5000);
       }
-      // (no job: a 204, or with the overlay on a 200 { job: null, waiting, ov })
-      if (a.status === 204 || (a.status === 200 && a.j && !a.j.job)) { B.waiting = +a.r.headers.get('X-Bench-Waiting') || (a.j && +a.j.waiting) || 0; if (now() - t0 > (wait - 2) * 1000) B.cuts = 0; }
-      else await sleep(2000);
-      phaseSet(phaseNow());
     }
+  }
+  // the watchdog (v251), from the second's tick: no stage passed for T.deaf, bench mode on and no job running: the stuck
+  // loop's long poll aborted and a new loop started (the stuck one, should it ever wake, stops at its next check)
+  function watchdog() {
+    if (!B.on || B.job || !B.beat || now() - B.beat < T.deaf) return;
+    B.deaf++; B.deafAt = B.at || '?';
+    console.warn('Bench: the loop heard nothing for ' + Math.round((now() - B.beat) / 1000) + ' s (stuck at ' + B.deafAt + '): started afresh.');
+    if (B.ac) { try { B.ac.abort(); } catch (e) { /* gone */ } B.ac = null; }
+    loop();
+    bump();
   }
   async function hello(force) {
     B.helloAt = now(); B.helloSig = B.phase + B.why + xrNow();
@@ -360,19 +407,20 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (!force && B.servedAt && now() - B.servedAt < 60000) return B.served;
     B.servedAt = now();
     try {
-      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }), v = r.ok ? await r.json() : null;
+      const v = await siteJson('version.json?t=' + Date.now(), 10000);
       B.served = v && v.app === 'networks' && v.shell && typeof v.shell.id === 'string' && G(() => HOST.shell.id, '') && v.shell.id !== HOST.shell.id ? String(v.version || 'a newer shell').slice(0, 40) : '';
     } catch (e) { /* offline: asked again a minute on */ }
     return B.served;
   }
   const reloadOk = () => Date.now() - (+G(() => sessionStorage.getItem('liveReloadAt'), 0) || 0) >= 600000;
-  async function takeShell() {
+  async function takeShell(gone) {
     if (B.job || HOST.busy || location.protocol === 'file:') return false;
     const L = G(() => HOST.live.state(), null), q = L && L.ask;
     if (!(q && /^(shell|format|needs)$/.test(q.kind)) && !(await servedNew())) return false;
     // (at most once in ten minutes, as HOST.live's own: a host that still serves the old files must not reload it in a loop)
-    if (!reloadOk()) return false;
+    if (!reloadOk() || gone()) return false;
     await hello();
+    if (gone()) return true;   // (a newer loop took over meanwhile: it decides)
     G(() => HOST.live.reload('bench'));
     return true;
   }
@@ -417,7 +465,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // update folded in). At most one automatic plan: the parts of the last one
   // (benchAuto) still queued are cancelled through the relay as a newer one is posted, and what they would have measured
   // goes into it. A plan's page part as a job of its own, first (the whole plan only)
-  async function autoPlan() {
+  async function autoPlan(gone) {
     if (B.plan === 'none') return false;
     const cur = sigNow();
     if (!cur) return false;
@@ -440,6 +488,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (B.job || !B.idleSince || now() - B.idleSince < T.idle) return false;
     // (the cloud's jobs first: none queued or running for this headset, the adb helper's aside)
     const L = await call('/api/bench/jobs?state=queued,running&limit=1000', { ms: 10000 }).catch(() => null);
+    if (gone()) return true;   // (a newer loop took over meanwhile: it posts the plan, not this one)
+    beat('plan');
     if (!L || L.status !== 200 || !L.j || !Array.isArray(L.j.jobs)) return false;
     const mine = L.j.jobs.filter(r => r && r.to !== 'adb' && (!r.hs || r.hs === B.hs));
     // (v246: only a cloud's job this headset can take now holds the plan, as the relay hands them out (relay/bench.mjs fits):
@@ -447,9 +497,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const xr = xrNow(), canRun = r => r.state === 'running' || r.need === 'any' || r.need === 'page' || (r.need === 'xr' && (xr === 'vr' || xr === 'ar')) || r.need === xr;
     if (mine.some(r => r.from !== 'auto' && canRun(r))) { if (!B.auto || B.auto.err !== 'waits for the cloud\'s jobs') B.auto = { at: Date.now(), status: 0, err: 'waits for the cloud\'s jobs' }; return false; }
     // (a newer update replaces an automatic plan still queued: its parts cancelled, what they would have measured folded in)
-    const A = getJ('benchAuto') || {}, gone = [];
-    for (const r of mine) if (r.from === 'auto' && r.hs === B.hs && r.state === 'queued') { const c = await call('/api/bench/jobs/' + r.id + '/cancel', { body: {} }).catch(() => null); if (c && c.status === 200) gone.push(r.id); }
-    if (gone.length && Array.isArray(A.ids) && gone.some(id => A.ids.includes(id))) {
+    const A = getJ('benchAuto') || {}, out = [];
+    for (const r of mine) if (r.from === 'auto' && r.hs === B.hs && r.state === 'queued') { const c = await call('/api/bench/jobs/' + r.id + '/cancel', { body: {} }).catch(() => null); beat('plan'); if (c && c.status === 200) out.push(r.id); }
+    if (out.length && Array.isArray(A.ids) && out.some(id => A.ids.includes(id))) {
       if (A.full) W.all = true;
       for (const k of A.keys || []) if (!W.keys.includes(k)) W.keys.push(k);
     }
@@ -457,7 +507,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     // idle turn; only a refusal (a 4xx but a full queue's 429) drops it, v240 review)
     put('benchWant', JSON.stringify(W));
     let plan = null;
-    try { const r = await fetch('bench/plans/' + B.plan + '.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) plan = await r.json(); } catch (e) { /* no plan file */ }
+    try { plan = await siteJson('bench/plans/' + B.plan + '.json?t=' + Date.now(), 15000); } catch (e) { /* no plan file */ }
+    beat('plan');
     if (!plan || !Array.isArray(plan.steps)) { B.auto = { at: Date.now(), status: 0, err: 'the plan ' + B.plan + ' could not be read' }; B.idleSince = now(); return false; }
     // (never a script step in the plan a headset posts by itself: SPEC 14; the relay refuses one from 'auto' too)
     if ([...plan.steps, ...(Array.isArray(plan.page) ? plan.page : [])].some(x => x && x.cmd === 'script')) { put('benchWant', null); B.auto = { at: Date.now(), status: 0, err: 'the plan ' + B.plan + ' holds a script step: refused' }; B.idleSince = now(); return false; }
@@ -477,6 +528,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const parts = splitPics(full ? plan.steps : shortSteps(plan.steps, keys), AUTO_OPENS);
     for (let k = 0; k < parts.length; k++) {
       const r = went(await call('/api/bench/jobs', { body: Object.assign({}, base, { label: parts.length > 1 ? label.slice(0, 64) + ' (' + (k + 1) + ' of ' + parts.length + ')' : label.slice(0, 80), steps: parts[k] }) }).catch(() => null));
+      beat('plan');
       said(r);
       if (r && r.j && r.j.id) ids.push(r.j.id);
       if (!r || r.status >= 300) break;
@@ -490,7 +542,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   }
 
   // ------------------------------------------------------------------ the report (SPEC 5.5) --
-  async function battery() { try { if (!navigator.getBattery) return null; const b = await navigator.getBattery(); return Math.round(b.level * 100) + (b.charging ? '+' : ''); } catch (e) { return null; } }
+  async function battery() { try { if (!navigator.getBattery) return null; const b = await Promise.race([navigator.getBattery(), sleep(2000).then(() => { throw new Error('no answer'); })]); return Math.round(b.level * 100) + (b.charging ? '+' : ''); } catch (e) { return null; } }
   function where() {
     const A = app(), CH = A ? G(() => HOST.cur.peek('CH'), null) : null;
     let chapter = null;
@@ -505,7 +557,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     // id: version.json's shell is the last release that changed the shell, so a page on networks-v243 whose shell last
     // changed at v241 was shown as networks-v241, "not reloaded yet". servedShell lets bench.mjs say which is which)
     let served = '', servedShell = '';
-    try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) { const v = await r.json(); served = String(v.version || '').slice(0, 40); servedShell = v.shell && typeof v.shell.id === 'string' ? v.shell.id.slice(0, 40) : ''; } } catch (e) { /* offline */ }
+    try { const v = await siteJson('version.json?t=' + Date.now(), 10000); if (v) { served = String(v.version || '').slice(0, 40); servedShell = v.shell && typeof v.shell.id === 'string' ? v.shell.id.slice(0, 40) : ''; } } catch (e) { /* offline, or no answer in 10 s (v251: none held hello, and the loop, for good) */ }
     const sid = G(() => HOST.shell.id, ''), same = !!(served && servedShell && sid && servedShell === sid);
     const pk = {};
     for (const m of G(() => HOST.packages.all(), [])) if (m && m.key) pk[m.key] = m.fp;
@@ -517,7 +569,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       visibility: G(() => (HOST.session ? HOST.session.visibilityState : document.visibilityState), ''), hz: I.hz == null ? null : I.hz, hzList: I.hzList || '', eyeW: I.eyeW == null ? null : I.eyeW, eyeH: I.eyeH == null ? null : I.eyeH,
       fbScale: I.fbScale == null ? null : I.fbScale, fov: I.fov == null ? null : I.fov, battery: await battery(), settings: S,
     }, where(), { view: B.job && B.job.vw && B.job.vw.n ? viewOut(B.job.vw) : null, phase: B.phase, why: B.why, left: B.left ? Object.assign({}, B.left) : null, hs: B.hs, press: Object.assign({}, B.press), auto: B.auto || null, mods: G(() => HOST.mods.loaded(), []), errs, url: location.origin + location.pathname,
-      overlay: ovOut(), wake: WK.state });
+      overlay: ovOut(), wake: WK.state, deaf: B.deaf, deafAt: B.deafAt, loopErr: B.loopErr });
   }
   // (every error while bench mode is on is counted for the next report; a job's measure steps list them: perfrun.js)
   try { HOST.quietly(() => { window.addEventListener('error', () => { B.errs++; }); window.addEventListener('unhandledrejection', () => { B.errs++; }); }); } catch (e) { /* none */ }
@@ -737,7 +789,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       // page that cannot read it at all does not wait)
       const W = !v && G(() => !!HOST.live.state().watching, false), file = location.protocol === 'file:';
       if (!v && (W || file)) {
-        try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) v = await r.json(); } catch (e) { v = null; }
+        try { v = await siteJson('version.json?t=' + Date.now(), 10000); } catch (e) { v = null; }
         if (!v && file) return { build: '', unread: true };
       }
       const e = v && v.stories && v.stories.studio, build = e && typeof e.build === 'string' ? e.build : '';
@@ -1565,7 +1617,10 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (!blob || blob.size > 1000000) throw new Error('no picture: it would not fit in 1 MB');
     const n = ++J.picN;
     const R = await relay();
-    const r = await fetch(R.base + '/api/bench/jobs/' + J.id + '/pic?n=' + n, { method: 'POST', cache: 'no-store', headers: Object.assign({ 'Content-Type': 'image/jpeg' }, R.token ? { Authorization: 'Bearer ' + R.token } : {}), body: blob });
+    // (v251: with a deadline, so a picture's post never holds a connection after its step timed out)
+    const ab = new AbortController(), to = setTimeout(() => ab.abort(), 30000);
+    let r;
+    try { r = await fetch(R.base + '/api/bench/jobs/' + J.id + '/pic?n=' + n, { method: 'POST', cache: 'no-store', headers: Object.assign({ 'Content-Type': 'image/jpeg' }, R.token ? { Authorization: 'Bearer ' + R.token } : {}), body: blob, signal: ab.signal }); } finally { clearTimeout(to); }
     if (!r.ok) throw new Error('no picture: the relay answered ' + r.status);
     const o = { n, w: cv.width, h: cv.height, bytes: blob.size, xr: xrNow() };
     if (J.vw && J.vw.n) o.view = viewOut(J.vw);
@@ -1655,8 +1710,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // one line (the bar on a page; shared.js draws it in the headset, 26 degrees under the gaze, changed only between steps)
   function line() {
     if (!B.on) return '';
-    const o = ovSay();
-    return o ? line0() + ' (' + o + ')' : line0();
+    const o = ovSay(), d = B.deaf ? ' [deaf ' + B.deaf + ': asked afresh after hearing nothing, at ' + B.deafAt + ']' : '';
+    return (o ? line0() + ' (' + o + ')' : line0()) + d;
   }
   function line0() {
     if (B.phase === 'held') return 'Bench mode is on but waiting: ' + B.why + '. Switch off: menu, Debug.';
@@ -1730,6 +1785,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   setInterval(() => {
     wake();
     if (B.on && (Date.now() > B.until || !devOn())) { set(false, !devOn() ? 'developer mode was switched off' : 'twelve hours passed'); return; }
+    watchdog();
     if (B.on) { roomOut('a shared room was joined while bench mode was on'); if (B.phase !== 'held' && B.why !== leftSay()) phaseSet(B.phase); }
     if (B.on && xrNow() !== lastXr) { lastXr = xrNow(); if (!B.job && B.phase !== 'held') phaseSet(phaseNow()); bump(); }
     if (!HOST.session && B.rays) { B.rays.err = 'the headset view ended'; raysEnd(); }
@@ -1766,7 +1822,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     // (v241) the studio's dry run: while a job runs in it, nothing is saved to the relay or stored on the device (SPEC 19)
     dry: () => !!B.dry && HOST.curKey === 'studio',
     // fixed for the adb helper (SPEC 9.1)
-    state: () => ({ on: B.on, phase: B.phase, why: B.why, hs: B.hs, xr: xrNow(), want: B.want, job: B.job ? { id: B.job.id, step: B.job.i, of: B.job.of } : null, press: Object.assign({}, B.press), auto: B.auto ? Object.assign({}, B.auto) : null, rel: G(() => 'networks-v' + HOST.shell.n, ''), url: location.origin + location.pathname, now: Date.now() }),
+    state: () => ({ on: B.on, phase: B.phase, why: B.why, hs: B.hs, xr: xrNow(), want: B.want, job: B.job ? { id: B.job.id, step: B.job.i, of: B.job.of } : null, press: Object.assign({}, B.press), auto: B.auto ? Object.assign({}, B.auto) : null, rel: G(() => 'networks-v' + HOST.shell.n, ''), url: location.origin + location.pathname, now: Date.now(), deaf: B.deaf }),
     sig: () => B.sig + ':' + B.phase,
     settings: () => Object.keys(SET),
     // (tests: shorter waits)
