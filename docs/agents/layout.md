@@ -121,7 +121,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   v250 (the shorter loop, SPEC 21 to 31): `relay/overlay.mjs` (the overlay: a package's uncommitted files in the relay's
   memory, `--bench-overlay`); `tools/bench/cmd/` (the tool's commands split off: `lib`, `ab`, `budget`, `replay`,
   `checks`, `overlay`, `show`); `tools/bench/test-tool.mjs` (the tool's test, no browser); `tools/bench/budgets/` (the
-  counts baselines a device, `<device>.json`, and its `README.md`; no baseline yet).
+  counts baselines a device, `<device>.json`, and its `README.md`; no baseline yet). `bench/exp/multiview/` (1 December
+  2026, an experiment, not the app): a test page drawing hello's stand-in with r128 or a vendored three.js r187, with or
+  without WebXR multiview, measuring itself and taking bench jobs as `mvtest01` (its `README.md`; its headless test
+  `tools/bench/multiview-test.mjs`).
 - `ships.js` - the spaceships (`HOST.ships`, v132), the shell's own mini-game in headsets, loaded on demand since v226
   (`HOST.mods`: with occlusion, or when someone's ship is first heard) and linked in to `shared.js` as it comes
   (`HOST.shellLink`; see "Spaceships" below).
