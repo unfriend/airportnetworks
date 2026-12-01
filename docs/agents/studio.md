@@ -55,33 +55,33 @@
   - 1417: The ghost, Pause and placing what moves (5.4 KB)
   - 1466: A model's timeline (4.0 KB)
   - 1504: As it moves: clip by distance (3.8 KB)
-- 1536: Editing, performance and saving (68.7 KB)
+- 1536: Editing, performance and saving (71.1 KB)
   - 1538: Nothing see-through while editing (3.1 KB)
   - 1568: Performance (4.6 KB)
   - 1610: Editing without the cost (2.7 KB)
-  - 1636: Frame time while editing (v242) (46.2 KB)
-  - 2066: Editing (5.7 KB)
-  - 2120: The panes (5.3 KB)
-  - 2169: Saving (1.1 KB)
-- 2182: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2184: Example scenes (4.2 KB)
-  - 2222: Placement in a headset (3.0 KB)
-  - 2251: Shared rooms (0.7 KB)
-  - 2261: Trackers (0.5 KB)
-  - 2269: The Bliss XP room (example scene) (3.8 KB)
-  - 2302: The studio tour (example scene) (2.2 KB)
-  - 2325: Game screens (0.9 KB)
-  - 2336: The tracker guide (example scene) (2.9 KB)
-  - 2363: Untested on a headset (2.2 KB)
-- 2385: Live sound (v162) (0.9 KB)
-- 2396: Props on trackers and a character worn with them (6.5 KB)
-  - 2398: The trackers here (0.5 KB)
-  - 2405: Props (0.9 KB)
-  - 2416: A character worn with trackers (3.0 KB)
-  - 2445: Takes (0.6 KB)
-  - 2454: Mirror the visitor (1.5 KB)
-- 2471: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2527: From CLAUDE.md (1.9 KB)
+  - 1636: Frame time while editing (v242) (48.7 KB)
+  - 2096: Editing (5.7 KB)
+  - 2150: The panes (5.3 KB)
+  - 2199: Saving (1.1 KB)
+- 2212: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2214: Example scenes (4.2 KB)
+  - 2252: Placement in a headset (3.0 KB)
+  - 2281: Shared rooms (0.7 KB)
+  - 2291: Trackers (0.5 KB)
+  - 2299: The Bliss XP room (example scene) (3.8 KB)
+  - 2332: The studio tour (example scene) (2.2 KB)
+  - 2355: Game screens (0.9 KB)
+  - 2366: The tracker guide (example scene) (2.9 KB)
+  - 2393: Untested on a headset (2.2 KB)
+- 2415: Live sound (v162) (0.9 KB)
+- 2426: Props on trackers and a character worn with them (6.5 KB)
+  - 2428: The trackers here (0.5 KB)
+  - 2435: Props (0.9 KB)
+  - 2446: A character worn with trackers (3.0 KB)
+  - 2475: Takes (0.6 KB)
+  - 2484: Mirror the visitor (1.5 KB)
+- 2501: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2557: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -2021,14 +2021,10 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
     now; widths asked about 1,090 before, about 260 now (first visits; about 280 on a second, with 0.1 `measureText`); 34
     `measureText` before, 12 now; about 46 wraps remembered and 3 worked out a selection. Painting in software the largest
     paint frame of a selection went from a median of 18 ms to 11 (19 to 10 on a second visit).
-  - The pane painted in two parts (`panePart2`, `SPLIT`, `P.split`, `P.part`): after the frame it waits (`P.dfr`), a pane
-    whose content shows 500 px or more is drawn down to the block boundary nearest its middle and those rows sent; the next
-    frame draws the rest from the heights kept, clipped below that row, and sends it. Split where a block ends: a shape that
-    crosses the second part's clip is rasterised a hair otherwise near the edge (17 cube panes differed by a few pixels
-    when split at the plain middle). The regions, bars, pickers and lit rectangles are the two parts' together, each once.
-    Between the parts the lower rows of the texture show the old pane for a frame (a hover's patch there sends the new);
-    any other change starts a whole paint again. Every one of bliss-xp's 162 Item panes is split now; the card lags one
-    frame more.
+  - The pane painted in two parts (taken out in v258: the headset missed more frames with it, below): after the frame it
+    waited, a pane whose content showed 500 px or more was drawn down to the block boundary nearest its middle and sent,
+    the rest on the next frame. Split where a block ends: a shape crossing the second part's clip is rasterised a hair
+    otherwise near the edge (17 cube panes differed by a few pixels when split at the plain middle).
   - Labels of one size (`LBLX`, `labelPaint`, `labelRedraw`, `labelSend`, `labelAspect`, `e8_xr.js`): the hover's and the
     selection's label keep a 1024 x 56 canvas and texture (wider, in steps of 256 px, once for longer words, and so they
     stay), clear only what was used, send only the columns used now or before (`texSubImage2D`), show them through the
@@ -2044,24 +2040,58 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   - The kept font is forgotten also by `ctx.reset()` and by a canvas's width or height set, even to the same value (both
     reset the context's font; `fontTag` wraps `reset` and sets the canvas's own `width` and `height` accessors). A font
     string the browser refuses is never kept (`fontOK`: tried once on a canvas of its own), so `textW` then reads `ctx.font`.
-  - A pane's second part runs on the next frame whenever its pane (the signature before the hover) is unchanged: a hover
-    that changed since the first part is patched after it at its 60 ms (`panelHover`), not before it. Until v257 a moving
-    ray held the second part back behind the 60 ms rule, the lower rows showing the old pane meanwhile.
-  - Between the two parts only regions wholly above the split row may be pressed or pointed at (all of them kept for the
-    second part): the rows below still show the old pane, so a press there acted on a button nobody saw.
+  - Two fixes to the pane's two parts (the second part run first when pending; only regions above the split live between
+    the parts), gone with the two parts in v258.
   - The labels show their words' width less half a texel (`labelRep`): the quad's right edge at column `w` blended the
     plate's last column with the cleared one past it (linear, no mipmaps) and faded its edge.
-  - Left as it is: a timeline bar or an open picker does not tick on a part's frame, as on any paint frame; the part draws
-    them as they are then.
   - Left: the press's own frame (`quietFrame` and `lookKey`, `e6_items.js`, key on `STU.sel` and `STU.hover`, so a change
     visits every item and gathers every look again): gathering only the two items that changed is not plainly safe, as a
-    look also depends on groups, cut-outs, hot corners and the members of a selected group. `panelSend`'s canvas is now
-    resized twice a selection (each part's height), as before when the pane's height changed.
-  - Profile counts: `pane: paints`, `pane: parts`, `wrap: remembered`, `wrap: worked out`, `wrap: lines measured`,
-    `text: fonts read`, `labels: sent in part`, `labels: sent px`, `labels: canvas made wider`; `panel: pane paints` and
-    `P.paned` count a pane paint once, `panel: pane patches` each part sent.
+    look also depends on groups, cut-outs, hot corners and the members of a selected group.
+  - Profile counts: `pane: paints`, `wrap: remembered`, `wrap: worked out`, `wrap: lines measured`, `text: fonts read`,
+    `labels: sent in part`, `labels: sent px`, `labels: canvas made wider`; `panel: pane paints`, `P.paned` and
+    `panel: pane patches` count a pane painted and sent.
   - The lesson: reading `ctx.font` is slow in Chromium (it is written out at every read); a memo keyed on a canvas's font
     must key on the font the code set, not on what the canvas reports.
+- **What four rounds on the Quest showed** (1 December 2026; v253 to v258, bliss-xp, AR 120 Hz, the fixed view). Missed
+  frames in 10 s (cycle in 20 s), v253 / v254 / v256 (two jobs):
+
+  | Step | v253 | v254 | v256 |
+  | --- | --- | --- | --- |
+  | edit idle | 3 | 4 | 7 and 21 |
+  | edit point | 60 | 32 | 28 and 23 |
+  | edit select | 25 | 24 | 31 and 37 |
+  | edit cycle (worst frame) | 105 (42.1 ms) | 89 (41.6 ms) | 101 and 84 (34.1 and 25.4 ms) |
+  | edit cubes | 45 | 35 | 45 and 39 |
+  | edit move | 24 | 23 | 35 and 34 |
+  | viewing | 0 | 0 | 0 |
+
+  - What worked: no shader program compiled on a hover or selection change (`xrWarm` with the scene's lights; the labels
+    kept); the first-visit paint of an object's pane from about 32 ms to about 12 (widths and wraps remembered, the key
+    never read from `ctx.font`: a read costs about 10 microseconds, 1,500 times a pane); the worst frame in cycle from 42 ms
+    to about 20 to 25.
+  - What did not: the count of missed frames while selecting. Editing at rest already uses the frame: traced, the main
+    thread is busy 7.2 ms a frame (p95 8.6) editing idle against 6.3 viewing, script 4.4 against 3.8 ms, the wait for the
+    GPU's fence about 1.8 ms. With about 1 ms of slack, a pane paint of about 6 ms or a label upload of about 0.5 ms each
+    still costs frames (`texSubImage2D` from a canvas or from pixels costs the same on the main thread, 0.51 to 0.57 ms a
+    call; sending part of the texture, or no mipmaps, did not make it cheaper): a hover change about 0.3 missed frames
+    through the label, a selection about 1.6 through the panel and 0.45 through the label.
+  - The pane in two parts made it worse (interleaved A B B A, edit cycle of 20 s, job `20261201-214019-tt0a`): two parts
+    105 and 101 missed, one part (`SPLIT.h` 1e9) 72 and 58; the worst frame unchanged (19 to 24 ms). Two parts of about
+    3 ms each made two frames cross the edge where one part made one. Taken out in v258: the pane is painted and sent in
+    one part a frame after the press again (`P.dfr`), byte for byte the same panes (162 of 162).
+  - The base cuts measured alone, interleaved (job `20261201-213414-3ukd`, edit idle): the tags of moving objects frozen,
+    script 0.17 ms less, misses not shown; tags placed every fourth frame 0.08 ms; the editing lines hidden 0.15 ms;
+    picking off 0.1 to 0.17 ms; a bounding-sphere reject before the pick gains nothing (three.js's `Mesh.raycast` already
+    rejects by sphere); all three off together about 9 fewer missed in 10 s and 0.3 ms, but that is editing with no looks
+    and no picking. Even viewing has a p95 of 8.9 to 9.3 ms with 0 missed.
+  - The rules it leaves: (a) measure a change on the headset interleaved A B B A in one job: the idle count drifted from 4
+    to 6 to 14 to 21 within a day, and a comparison across jobs proved nothing; (b) an estimate from switching something
+    off is an upper bound, not a forecast: three such estimates did not hold; (c) cutting one long piece of work into two
+    medium ones costs two frames when the base leaves no slack: never split work across frames unless each part fits the
+    slack; (d) a memo's key must be something the code already holds: reading it back from the browser (`ctx.font`) can
+    cost more than the work it saves; (e) what would change the count now is taking the pane's paint and the label's
+    upload off the main thread (an `OffscreenCanvas` in a worker, `ImageBitmap` transfer) or cutting editing's base frame
+    by about 1 ms, and neither is a small change: left for later, on the owner's word.
 
 ### Editing
 

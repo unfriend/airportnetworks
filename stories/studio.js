@@ -23329,7 +23329,6 @@ function panelDepth(P, inScene) {
 function panelTick(P, now, force) {
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) return;
   const sg = P.sig(), k = sg.indexOf('\u0001'), base = (k < 0 ? sg : sg.slice(0, k)) + '|' + XR.fontOK, fade = k < 0 ? '' : sg.slice(k), s = base + fade + '|' + P.hover;
-  if (P.split && base === P.base) { panePart2(P); return; }
   if (s === P.last) { if (P.bars && P.bars.length) barsTick(P, now); if (P.pickers && P.pickers.length) pickersTick(P, now); return; }
   if (!force && now - P.t < 60) return;
   if (P.cap && !P.nd && !force && XR.landN >= 2) return;
@@ -23338,7 +23337,7 @@ function panelTick(P, now, force) {
   const R = same && P.hover === P.hov && P.fb ? panelFade(P) : null;
   const hd = !R && P.head ? P.head(P) : null, pane = hd !== null && hd === P.hd && !!P.last && P.nd > 0 && P.paneEnd > 0;
   if (pane && !P.dfr && !force) { P.dfr = 1; pC('panel: pane paints put off a frame'); return; }
-  P.dfr = 0; P.t = now; P.split = null; P.part = pane ? 1 : 0;
+  P.dfr = 0; P.t = now;
   P.last = s; P.base = base; P.fade = fade; P.hov = P.hover; P.fb = null;
   const ctx = P.ctx, y0 = pane ? P.paneY : 0, e0 = P.paneEnd, t0 = pT();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -23347,7 +23346,7 @@ function panelTick(P, now, force) {
   ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
   P.regions = []; P.bars = []; P.pickers = []; P.drawn = [];
   P.paneEnd = 0;
-  try { panelPaint(ctx, P); } finally { if (pane) ctx.restore(); P.part = 0; }
+  try { panelPaint(ctx, P); } finally { if (pane) ctx.restore(); }
   P.hd = hd;
   P.nd = (P.nd || 0) + 1;
   pC(pane ? 'panel: pane paints' : 'panel: whole paints'); pC('panel: paint ms', PRF.on ? performance.now() - t0 : 0);
@@ -23355,15 +23354,6 @@ function panelTick(P, now, force) {
   if (R) { if (R.length) panelSend(P, R); return; }
   if (pane) {
     pC('pane: paints');
-    if (P.split) {
-      const S = P.split, y1 = Math.min(P.h, S.mid);
-      S.e0 = e0; S.keep = [P.regions, P.bars, P.pickers, P.drawn];
-      P.regions = P.regions.filter(r => r.y + r.h <= S.mid);
-      P.paneEnd = Math.max(e0, P.paneEnd);
-      if (y1 > y0) panelSend(P, [[0, y0, P.w, y1 - y0]], true);
-      pC('pane: parts'); pC('panel: pane patches'); pC('panel: pane patch px', P.w * Math.max(0, y1 - y0));
-      return;
-    }
     const y1 = Math.min(P.h, Math.ceil(Math.max(e0, P.paneEnd || P.h)));
     if (y1 > y0) panelSend(P, [[0, y0, P.w, y1 - y0]], true);
     P.paned = (P.paned || 0) + 1;
@@ -23373,30 +23363,6 @@ function panelTick(P, now, force) {
   P.tex.needsUpdate = true;
   P.full = (P.full || 0) + 1;
   pC('panel: whole uploads'); pC('panel: whole upload px', P.w * P.h);
-}
-const SPLIT = { h: 500, edge: 60 };
-function panePart2(P) {
-  const S = P.split, ctx = P.ctx, y0 = S.mid, t0 = pT();
-  if (!S.keep) { P.split = null; return; }
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.save(); ctx.beginPath(); ctx.rect(0, y0, P.w, P.h - y0); ctx.clip();
-  ctx.clearRect(0, y0, P.w, P.h - y0);
-  ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
-  const [r0, b0, p0, d0] = S.keep;
-  P.regions = []; P.bars = []; P.pickers = []; P.drawn = [];
-  P.paneEnd = 0; P.part = 2;
-  try { panelPaint(ctx, P); } finally { ctx.restore(); P.part = 0; P.split = null; }
-  const once = (a, b, key) => { const seen = new Set(), out = []; for (const x of a.concat(b)) { const k = key(x); if (!seen.has(k)) { seen.add(k); out.push(x); } } return out; };
-  P.regions = once(r0, P.regions, r => r.id + '|' + r.x + '|' + r.y + '|' + r.w + '|' + r.h);
-  P.bars = once(b0, P.bars, b => b.id + '|' + b.x + '|' + b.y);
-  P.pickers = once(p0, P.pickers, p => JSON.stringify([p.id, p.x, p.y, p.w, p.h]));
-  const d = [], seen = new Set();
-  for (const a of [d0, P.drawn]) for (let k = 0; k < a.length; k += 5) { const q = a.slice(k, k + 5), key = q.join('|'); if (!seen.has(key)) { seen.add(key); d.push(...q); } }
-  P.drawn = d;
-  const y1 = Math.min(P.h, Math.ceil(Math.max(S.e0, P.paneEnd || P.h)));
-  if (y1 > y0) panelSend(P, [[0, y0, P.w, y1 - y0]], true);
-  P.paned = (P.paned || 0) + 1; P.parted = (P.parted || 0) + 1;
-  pC('pane: parts'); pC('panel: pane patches'); pC('panel: pane patch px', P.w * Math.max(0, y1 - y0)); pC('panel: paint ms', PRF.on ? performance.now() - t0 : 0);
 }
 const FADE = { pad: 8, most: 0.85 };
 let FADECV = null;
@@ -23716,8 +23682,7 @@ function drawExplorePane(ctx, P, x, y, W) {
   y += 76;
   const blocks = paneBlocks(X.tab).filter(b => !b.page);
   let bottom = P.h - 26, total = 0;
-  const S = P.part === 2 && P.split && P.split.n === blocks.length ? P.split : null;
-  const hs = S ? S.hs : blocks.map(b => drawBlock(ctx, P, b, x, 0, W, 0, 1e9, true));
+  const hs = blocks.map(b => drawBlock(ctx, P, b, x, 0, W, 0, 1e9, true));
   for (const h of hs) total += h;
   if (CPKX.reveal) {
     CPKX.reveal = false;
@@ -23731,14 +23696,7 @@ function drawExplorePane(ctx, P, x, y, W) {
   X.scrollMax[X.tab] = max; X.scrollView = bottom - y;
   ctx.save(); ctx.beginPath(); ctx.rect(x - 10, y - 4, W + 20, bottom - y + 8); ctx.clip();
   let yy = y - off;
-  let win = P.win;
-  if (!win && P.part === 1 && Math.min(total, bottom - y) >= SPLIT.h) {
-    const mid0 = (P.paneY + P.paneEnd) / 2;
-    let mid = 0, acc = y - off;
-    for (let k = 0; k < hs.length - 1; k++) { acc += hs[k]; if (acc > y + SPLIT.edge && acc < Math.min(bottom, P.paneEnd) - SPLIT.edge && Math.round(acc) === acc && Math.abs(acc - mid0) < Math.abs(mid - mid0)) mid = acc; }
-    if (mid) { P.split = { hs, n: blocks.length, mid }; win = [-Infinity, mid]; }
-  } else if (!win && S) win = [S.mid, Infinity];
-  blocks.forEach((b, k) => { yy += !win || (yy + hs[k] + 24 > win[0] && yy - 24 < win[1]) ? drawBlock(ctx, P, b, x, yy, W, y - 4, bottom + 4, false) : hs[k]; });
+  blocks.forEach((b, k) => { yy += !P.win || (yy + hs[k] + 24 > P.win[0] && yy - 24 < P.win[1]) ? drawBlock(ctx, P, b, x, yy, W, y - 4, bottom + 4, false) : hs[k]; });
   ctx.restore();
   if (more) {
     const step = Math.round((bottom - y) * 0.8), go = d => { X.scroll[X.tab] = clamp(off + d, 0, max); };
@@ -24325,7 +24283,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '99b612781718bccf';
+const STUDIO_BUILD = '135e2a0776efec9e';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

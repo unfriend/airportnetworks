@@ -5734,25 +5734,22 @@ if (runs('studio edit speed')) {
         if (P.hovPatched !== h1 + 1 || P.tex.version !== v1) out.push('pointing off the button was not a patch');
         // (v254) another pane: the header as it was, so only the pane under it painted and sent (a frame later), never the whole
         // card, and the canvas as a full redraw makes it
-        // (v256: a pane whose content shows 500 px or more in two parts, a frame each, split where a block ends)
-        X.tab = 'add'; const pd = P.paned || 0, f1 = P.full, q0 = P.parted || 0;
-        const n5 = window.__es.count(() => { tick(); tick(); tick(); }, ['texImage2D', 'texSubImage2D']), two5 = (P.parted || 0) - q0;
-        if (P.tex.version !== v1 || P.full !== f1 || (P.paned || 0) !== pd + 1 || n5.texImage2D || n5.texSubImage2D !== 1 + two5 || n5.texSubImage2DPx > P.w * (P.h - P.paneY)) out.push('another pane was not sent alone: ' + JSON.stringify({ n5, two5, version: P.tex.version - v1, full: P.full - f1, paned: (P.paned || 0) - pd }));
+        X.tab = 'add'; const pd = P.paned || 0, f1 = P.full;
+        const n5 = window.__es.count(() => { tick(); tick(); }, ['texImage2D', 'texSubImage2D']);
+        if (P.tex.version !== v1 || P.full !== f1 || (P.paned || 0) !== pd + 1 || n5.texImage2D || n5.texSubImage2D !== 1 || n5.texSubImage2DPx > P.w * (P.h - P.paneY)) out.push('another pane was not sent alone: ' + JSON.stringify({ n5, version: P.tex.version - v1, full: P.full - f1, paned: (P.paned || 0) - pd }));
         const got5 = px(), want5 = (full(), px());
         if (diff(got5, want5)) out.push('another pane, sent alone: ' + diff(got5, want5) + ' bytes differ from a full redraw');
         GL.renderer.initTexture(P.tex);
-        // (v256) an object's Item pane: painted and sent in two parts on two frames after the frame it waits (never all in one),
-        // the regions as a whole paint's, and the canvas exactly what one paint makes; a change between the parts starts again
+        // (v258) an object's Item pane: painted and sent in ONE part a frame after the press (v256's two parts taken out: the
+        // headset missed more frames with them), nothing sent the press's own frame or after; the regions and the canvas
+        // exactly what one whole paint makes
         X.tab = 'item'; select('box001'); full(); GL.renderer.initTexture(P.tex); select('fig001');
-        const pd6 = P.paned || 0, q6 = P.parted || 0, n6 = [];
+        const pd6 = P.paned || 0, n6 = [];
         for (let i = 0; i < 3; i++) n6.push(window.__es.count(tick, ['texImage2D', 'texSubImage2D']));
-        if ((P.parted || 0) !== q6 + 1 || (P.paned || 0) !== pd6 + 1 || n6[0].texSubImage2D || n6[1].texSubImage2D !== 1 || n6[2].texSubImage2D !== 1 || n6.some(n => n.texImage2D)) out.push('an object\\'s Item pane was not painted in two parts on two frames: ' + JSON.stringify({ n6, parted: (P.parted || 0) - q6, paned: (P.paned || 0) - pd6 }));
+        if ((P.paned || 0) !== pd6 + 1 || n6[0].texSubImage2D || n6[1].texSubImage2D !== 1 || n6[2].texSubImage2D || n6.some(n => n.texImage2D)) out.push('an object\\'s Item pane was not one pane patch a frame after the press: ' + JSON.stringify({ n6, paned: (P.paned || 0) - pd6 }));
         const rk = () => P.regions.map(r => [r.id, r.x, r.y, r.w, r.h].join('|')).sort().join(), got6 = px(), reg6 = rk(), want6 = (full(), px());
-        if (diff(got6, want6)) out.push('the Item pane in two parts: ' + diff(got6, want6) + ' bytes differ from one paint');
-        if (reg6 !== rk()) out.push('the Item pane in two parts: its pressable regions are not one paint\\'s');
-        GL.renderer.initTexture(P.tex);
-        select('box001'); tick(); tick(); select('fig001'); tick(); tick(); tick();   // (the box's first part, then the figure: the box's second part never painted)
-        if (P.split || diff(px(), (full(), px()))) out.push('a selection between the two parts did not start the pane again cleanly');
+        if (diff(got6, want6)) out.push('the Item pane, sent alone: ' + diff(got6, want6) + ' bytes differ from a full redraw');
+        if (reg6 !== rk()) out.push('the Item pane, sent alone: its pressable regions are not a whole paint\\'s');
         GL.renderer.initTexture(P.tex);
         // an Items card: its face pointed at lights its whole background (taller than its face): all of it drawn again
         select('cube01'); X.tab = 'items'; X.scroll = {}; P.hover = null; full(); GL.renderer.initTexture(P.tex);

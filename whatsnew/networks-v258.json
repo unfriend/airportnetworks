@@ -1,0 +1,20 @@
+{
+  "version": "networks-v258",
+  "date": "2026-12-01",
+  "new": [
+    "In the studio in a headset, pointing at things and selecting them while editing no longer builds new shaders, so the worst pauses are about half as long.",
+    "The names shown for what you point at and what is selected are kept and only their words are sent again, with a crisp right edge.",
+    "The panel remembers its words' widths and line breaks: an object's Item pane is drawn far faster the first time you select it.",
+    "Selecting something sends only the pane that changed, a frame after the press, not the whole panel.",
+    "We tried drawing a long Item pane over two frames and took it out again: the headset missed more frames with it."
+  ],
+  "test": [
+    "In the studio in a headset, turn on editing and select several objects in turn: the Item pane should look exactly as before, perhaps a frame later.",
+    "Sweep the ray across many objects: the name beside each should be the same size and wording as before.",
+    "Scroll a long Item pane and press its buttons, top and bottom: each should work as before."
+  ],
+  "untested": [
+    "Editing still misses frames while you select things: the panel's drawing and the names' sending still take more than the frame has to spare.",
+    "This release itself has not been on a Quest yet; the pane in one part was measured there only against two parts."
+  ]
+}

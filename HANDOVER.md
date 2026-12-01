@@ -60,7 +60,7 @@ in [docs/data-and-permissions.md](docs/data-and-permissions.md).
 ## Where things stand
 
 <!-- state (tools/release.mjs) -->
-The current release is `networks-v257` (shell 253), the room format `networks-63`, released 1 December 2026. (Written by `node tools/release.mjs`, checked by its `--check`.)
+The current release is `networks-v258` (shell 253), the room format `networks-63`, released 1 December 2026. (Written by `node tools/release.mjs`, checked by its `--check`.)
 <!-- /state -->
 
 **The state is read, not typed here.** The current release is `version.json` (its `version`, `shell` and `date`; `sed -n 3p
