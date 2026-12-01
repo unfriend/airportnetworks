@@ -835,8 +835,19 @@ function relayCut(e) { relayDown++; sayOnce('relay', 'The relay ' + O.relay + ' 
 
 // ---------- traces: where the time goes (SPEC 27) ----------
 
-// The categories asked for (no blink.user_timing: a page's own mark names); the browser may accept fewer.
-export const TRACE_CATS = ['devtools.timeline', 'v8', 'disabled-by-default-devtools.timeline.frame', 'gpu', 'viz'];
+// The categories asked for (no blink.user_timing: a page's own mark names); the browser may accept fewer. The second line
+// (1 December 2026, the owner: "look into what OnFrame does") names what runs nested inside the XR frame's wrapper, so its
+// self time splits by itself; headless Chromium went from about 9,500 events a second to about 16,000 (SPEC 27.2 argues each).
+export const TRACE_CATS = ['devtools.timeline', 'v8', 'disabled-by-default-devtools.timeline.frame', 'gpu', 'viz',
+  'xr', 'toplevel', 'mojom', 'disabled-by-default-mojom', 'ipc', 'input', 'base', 'blink'];
+// Recorded, so what they time is taken from their parents, but never a reason to send an unlisted name: Blink runs the
+// page's own things and is the one asked-for category whose names are not argued to be all Chromium's own (SPEC 27.2);
+// its names reach the table only through TRACE_NAMES.
+export const TRACE_RECORD_ONLY = new Set(['blink']);
+const TRACE_SEND = TRACE_CATS.filter((c) => !TRACE_RECORD_ONLY.has(c));
+// (base's `ThreadController active` spans a thread's whole waking stretch, the gaps between its tasks included: as a
+// top-level event it would turn busy into awake, so it is left out)
+const TRACE_SKIP = new Set(['ThreadController active']);
 // Only Chromium's own trace event, process and thread names are kept; any other name is summed as `other`, so nothing a
 // page names (marks, measures, its scripts' names) leaves this computer. Arguments, addresses and strings are never read.
 // (1 December 2026, the owner: "add the names to the list", after the Quest's trace put 58 % of the main thread's busy
@@ -853,6 +864,10 @@ export const TRACE_NAMES = new Set([
   'MainThreadSchedulerImpl::DidCommitFrameToCompositor', 'RendererSchedulerImpl::UpdatePolicy', 'WidgetScheduler::WillBeginFrame',
   'IdleHelper::OnIdleTaskPosted', 'IdleHelper::StartIdlePeriod', 'IdleHelper::EndIdlePeriod', 'ScheduledAction::execute', 'Closure',
   'PostTask', 'WebSchedulingTask', 'RunPostTaskCallback', 'Scheduler::FinishTask', 'Using new deadline', 'SendBeginFrameDecision',
+  // (seen in headless Chromium's toplevel and base, 1 December 2026; the waits: ScopedBlockingCall*, WaitableEvent)
+  'EpollEvent', 'BlinkScheduler_PerformMicrotaskCheckpoint', 'BlinkScheduler_OnTaskCompleted', 'cc::TaskGraphWorkQueue::ScheduleTasks',
+  'ScopedBlockingCallWithBaseSyncPrimitives', 'ScopedAllowBaseSyncPrimitivesOutsideBlockingScope', 'ScopedBlockingCall', 'WaitableEvent::Wait',
+  'WaitableEvent::TimedWait',
   // mojo and IPC
   'SimpleWatcher::OnHandleReady', 'Connector::DispatchMessage', 'Connector::ReadAllAvailableMessages', 'Connector::OnHandleReadyInternal',
   'Receive mojo message', 'Receive mojo reply', 'Send mojo message', 'Mojo::Connector::DispatchMessage', 'InterfaceEndpointClient::HandleIncomingMessage',
@@ -860,6 +875,12 @@ export const TRACE_NAMES = new Set([
   'ChannelMojo::OnMessageReceived', 'ChannelProxy::Context::OnDispatchMessage', 'ChannelProxy::Send', 'ChannelAssociatedGroupController::Accept',
   'IPC::Channel::Send', 'IPC::SyncChannel::Send', 'NodeController::OnBroadcast', 'NodeChannel::OnChannelMessage', 'Channel::OnReadComplete',
   'WatcherDispatcher::InvokeWatchCallback', 'MojoWatcher::OnHandleReady', 'mojo::SimpleWatcher::OnHandleReady',
+  // (seen in headless Chromium's mojom and disabled-by-default-mojom, 1 December 2026; the interfaces are the generated
+  // names of Chromium's .mojom files, the XR ones those its WebXR code talks through)
+  'mojo::Message::Message', 'ChannelAssociatedGroupController::AcceptOnEndpointThread', 'GpuChannel::WaitForGetOffsetInRange', 'Closed mojo endpoint',
+  'blink.mojom.DevToolsSessionHost', 'blink.mojom.LocalFrameHost', 'blink.mojom.FrameWidget', 'blink.mojom.WidgetHost', 'blink.mojom.Widget',
+  'device.mojom.XRFrameDataProvider', 'device.mojom.XRPresentationProvider', 'device.mojom.XRPresentationClient', 'device.mojom.XRSessionClient',
+  'device.mojom.XREnvironmentIntegrationProvider', 'device.mojom.XRSessionController', 'device.mojom.VRService', 'device.mojom.XRInputSourceButtonListener',
   // the page's own work: events, timers, animation frames, style, layout and paint
   'FireAnimationFrame', 'RequestAnimationFrame', 'CancelAnimationFrame', 'FunctionCall', 'EvaluateScript', 'EventDispatch', 'TimerFire',
   'TimerInstall', 'TimerRemove', 'FireIdleCallback', 'RequestIdleCallback', 'CancelIdleCallback', 'RunMicrotasks', 'XHRReadyStateChange',
@@ -877,6 +898,20 @@ export const TRACE_NAMES = new Set([
   'Document::updateStyle', 'PageAnimator::serviceScriptedAnimations', 'PageAnimator::ServiceScriptedAnimations', 'ScriptedAnimationController::ServiceScriptedAnimations',
   'WebViewImpl::BeginFrame', 'WebFrameWidgetImpl::BeginMainFrame', 'WidgetBase::BeginMainFrame', 'WidgetBase::UpdateVisualState',
   'WebFrameWidgetImpl::UpdateLifecycle', 'WidgetBase::WillBeginMainFrame', 'WidgetBase::DidCommitAndDrawCompositorFrame', 'PaintArtifactCompositor::Update', 'HTMLCanvasElement::PreFinalizeFrame', 'HTMLCanvasElement::PostFinalizeFrame',
+  // (seen in headless Chromium's blink and input, 1 December 2026: blink's are named only from this list, SPEC 27.2)
+  'AsyncTask Run', 'AsyncTask Scheduled', 'LocalFrameView::UpdateStyleAndLayout', 'LocalFrameView::RunPrePaintLifecyclePhase', 'Blink.PrePaint.UpdateTime',
+  'LocalFrameView::RunStyleAndLayoutLifecyclePhases', 'LocalFrameView::RunCompositingInputsLifecyclePhase', 'Blink.CompositingInputs.UpdateTime',
+  'RootScrollerController::PerformRootScrollerSelection', 'LocalFrameView::RunPaintLifecyclePhase', 'Blink.Paint.UpdateTime',
+  'LocalFrameView::pushPaintArtifactToCompositor', 'Blink.CompositingCommit.UpdateTime', 'DrawingBuffer::prepareMailbox', 'LocalFrameView::RunAccessibilitySteps',
+  'Blink.Accessibility.UpdateTime', 'LocalFrameView::UpdateViewportIntersectionsForSubtree', 'Blink.IntersectionObservation.UpdateTime', 'Blink.Animate.UpdateTime',
+  'AnimationTimeline::serviceAnimations', 'FrameRequestCallbackCollection::ExecuteFrameCallbacks', 'Blink.Style.UpdateTime', 'Document::recalcStyle',
+  'LocalFrameView::WillStartLifecycleUpdate', 'LocalFrameView::NotifyResizeObservers', 'CullRectUpdate', 'TimerBase::run',
+  'LocalFrameView::UpdateLifecyclePhases - start of lifecycle tasks', 'LayoutView::commitPendingSelection', 'LocalFrameView::DidFinishLifecycleUpdate',
+  'Document::updateActiveStyle', 'SerializedScriptValueFactory::create', 'Blink.ForcedStyleAndLayout.UpdateTime', 'EventHandler::handleMouseMoveEvent',
+  'LayoutView::HitTest', 'MouseEventManager::handleMouseDraggedEvent', 'Blink.UpdateViewportIntersection.UpdateTime', 'OverlayInterstitialAdDetector::MaybeFireDetection',
+  'CanvasPerformanceMonitor::RecordMetrics', 'LatencyInfo.Flow', 'RenderInputRouter::GetWidgetInputHandler', 'RenderWidgetHostImpl::ForwardMouseEvent',
+  'InputRouterImpl::FilterAndSendWebInputEvent', 'WidgetInputHandlerImpl::DispatchEvent', 'WidgetInputHandlerManager::DidHandleInputEventSentToCompositor',
+  'MainThreadEventQueue::HandleEvent', 'WebFrameWidgetImpl::HandleInputEvent', 'WidgetInputHandlerManager::DidHandleInputEventSentToMain', 'InputRouterImpl::MouseEventHandled',
   // the compositor and its frames
   'BeginFrame', 'BeginMainThreadFrame', 'ActivateLayerTree', 'DrawFrame', 'DroppedFrame', 'NeedsBeginFrameChanged', 'RequestMainThreadFrame',
   'ProxyMain::BeginMainFrame', 'ProxyMain::BeginMainFrame::commit', 'ProxyImpl::ScheduledActionDraw', 'ProxyImpl::ScheduledActionCommit',
@@ -1045,7 +1080,7 @@ export const TRACE_NAMES = new Set([
 // besides, per thread, its 12 largest by self time are named when the name is safe to send: Chromium's own identifier
 // shape (letters, digits, `: . _ -`, single spaces between words, 3 to 64 characters, a letter first; no slash, no scheme,
 // no dot and 2-to-4-letter ending such as .com or .js, no dotted number such as an address, no digit run of 5) AND the
-// event is in a category the helper asks for (TRACE_CATS), whose names
+// event is in a category the helper asks for and sends names of (TRACE_CATS less TRACE_RECORD_ONLY), whose names
 // are compiled into Chromium, any other category it also carries being one of Chromium's own internal ones (SEND_ALSO:
 // headless Chromium's trace had `gpu,toplevel.flow`, `viz,benchmark`, `devtools.timeline,disabled-by-default-v8.gc`); a
 // page's marks and console labels live in blink.user_timing and blink.console, never asked for and never accepted.
@@ -1057,14 +1092,14 @@ const SEND_SHAPE = /^[A-Za-z][A-Za-z0-9:._-]*(?: [A-Za-z0-9:._-]+)*$/;
 const SEND_SCHEME = /(?:^|[ ])[a-z][a-z0-9+.-]*:(?!:)/;
 const SEND_SCHEME_I = /(?:https?|wss?|ftp|file|data|blob|javascript|about|chrome|mailto):(?!:)/i;
 const SEND_ENDING = /\.[A-Za-z]{2,4}(?![A-Za-z0-9_])/;
-const SEND_ALSO = new Set(['toplevel', 'toplevel.flow', 'benchmark', 'rail', 'cc', 'gpu.capture', 'v8.execute', 'mojom', 'ipc', 'input',
-  'latencyInfo', 'graphics.pipeline', 'disabled-by-default-v8.gc', 'disabled-by-default-v8.compile', 'disabled-by-default-v8.runtime',
+const SEND_ALSO = new Set(['toplevel.flow', 'benchmark', 'rail', 'cc', 'gpu.capture', 'v8.execute', 'input.scrolling',
+  'latencyInfo','graphics.pipeline', 'disabled-by-default-v8.gc', 'disabled-by-default-v8.compile', 'disabled-by-default-v8.runtime',
   'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.stack', 'disabled-by-default-gpu.service',
   'disabled-by-default-gpu.device', 'disabled-by-default-viz.quads', 'disabled-by-default-cc.debug', 'disabled-by-default-cc.debug.scheduler']);
 export function traceSendable(name, cat) {
   if (typeof name !== 'string' || name.length < 3 || name.length > 64 || !SEND_SHAPE.test(name) || SEND_SCHEME.test(name) || SEND_SCHEME_I.test(name) || SEND_ENDING.test(name) || /\d{5}|\d\.\d+\.\d/.test(name)) return 1;
   const cs = typeof cat === 'string' ? cat.split(',') : [];
-  if (!cs.some((c) => TRACE_CATS.includes(c)) || !cs.every((c) => TRACE_CATS.includes(c) || SEND_ALSO.has(c))) return 2;
+  if (!cs.some((c) => TRACE_SEND.includes(c)) || !cs.every((c) => TRACE_SEND.includes(c) || SEND_ALSO.has(c))) return 2;
   return 0;
 }
 export const TRACE_UNLISTED = 12;
@@ -1082,6 +1117,25 @@ export const TRACE_SCRIPT = new Set(['FunctionCall', 'v8.callFunction', 'Evaluat
 // run had 0 FireAnimationFrame and 3609 of this in 30 s on the renderer's main thread. Its own duration is the browser's
 // hand-off, not the frame's cost: the story's script runs outside it, the Quest's second trace)
 const XR_FRAME = new Set(['XRFrameProvider::ProcessScheduledFrame']);
+// (`in`, SPEC 27.2: what runs inside a main thread's largest name, by its whole time (its own and what ran inside it, so
+// the name stays when what is inside it gets names of its own), that is neither script nor the wrapper of a task, the
+// message loop or a mojo message, which would hold the whole thread)
+const IN_NOT = new Set([...TRACE_SCRIPT, 'RunTask', 'ThreadControllerImpl::RunTask', 'ThreadControllerImpl::DoWork', 'ThreadPool_RunTask',
+  'ThreadControllerWithMessagePumpImpl::DoWork', 'ThreadControllerWithMessagePumpImpl::DoWorkImpl', 'ThreadControllerWithMessagePumpImpl::Run',
+  'ThreadController::Task', 'SequenceManager::RunTask', 'TaskAnnotator::RunTask', 'MessageLoop::RunTask', 'Scheduler::RunTask', 'EpollEvent',
+  'MessagePumpDefault::Run', 'MessagePumpLibevent::Run', 'MessagePumpEpoll::Run', 'SimpleWatcher::OnHandleReady', 'mojo::SimpleWatcher::OnHandleReady',
+  'Receive mojo message', 'Receive mojo reply', 'Connector::DispatchMessage', 'Mojo::Connector::DispatchMessage', 'Connector::ReadAllAvailableMessages',
+  'Connector::OnHandleReadyInternal', 'InterfaceEndpointClient::HandleIncomingMessage', 'MultiplexRouter::Accept', 'MultiplexRouter::ProcessIncomingMessage',
+  'MultiplexRouter::ProcessTasks', 'ChannelAssociatedGroupController::Accept', 'ChannelAssociatedGroupController::AcceptOnEndpointThread',
+  'ChannelMojo::OnMessageReceived', 'ChannelProxy::Context::OnDispatchMessage']);
+const inNot = (n) => n === 'other' || IN_NOT.has(n) || /^[a-z0-9_]+\.mojom\./.test(n);
+const IN_THREADS = new Set(['CrRendererMain', 'CrGpuMain']);
+const IN_TOP = 8, IN_MAX = 512, IN_ROWS = 3;   // (names `in` sends; distinct names a thread tallies inside one name; rows with `in`)
+const IN_UNSAFE = '\u0000', IN_OVER = '\u0001';   // (the keys of the names not sendable, and of those past IN_MAX: summed, never named)
+// CPU (thread) time, SPEC 27.2: a name's is reported when the events holding at least 90 % of its time carried it
+const CPU_COVER = 0.9;
+const cpuOf = (e) => (e[4] > 0 && e[3] >= CPU_COVER * e[0] ? r1(e[2] / 1000) : null);
+const nameRow = (n, e) => { const c = cpuOf(e), x = [n, r1(e[0] / 1000), e[1]]; if (c != null) x.push(c); return x; };
 const IV_CAP = 8192, IV_SLACK = 5e6;   // (events a thread keeps before nesting them; µs kept open behind the latest start)
 const FRAMES_MAX = 50000;
 const IV_AHEAD = 6e8;   // (µs: an event timed more than 10 min past the latest start seen is a bad timestamp, ignored)
@@ -1089,6 +1143,7 @@ const IV_AHEAD = 6e8;   // (µs: an event timed more than 10 min past the latest
 // v8.callFunction is FunctionCall's child however they were fed; any other tie by name, so a split never depends on order)
 const SCRIPT_RANK = new Map(['FunctionCall', 'v8.callFunction', 'EvaluateScript', 'v8.run', 'v8.evaluateModule', 'V8.Execute',
   'v8.compile', 'v8.compileModule', 'V8.CompileCode', 'RunMicrotasks'].map((n, i) => [n, i + 1]));
+const SKIPPED = { a: 0, b: 0 };   // (an open begin left out: TRACE_SKIP)
 const byStart = (x, y) => x.a - y.a || (x.b === y.b ? x.rk - y.rk || (x.raw < y.raw ? -1 : x.raw > y.raw ? 1 : 0) : x.b > y.b ? -1 : 1);   // (by start; at one start the longer is the parent)
 
 // Reduces trace events as they stream (fed a batch at a time; never all kept). Per thread: its busy time (its top-level
@@ -1103,14 +1158,17 @@ const byStart = (x, y) => x.a - y.a || (x.b === y.b ? x.rk - y.rk || (x.raw < y.
 // one timed far ahead of the rest. table() is the end: it nests what is left and closes events still open at the thread's
 // last time. A name outside TRACE_NAMES is summed as `other` in `top`; besides, each row names its largest sendable ones
 // (`unl`, at most TRACE_UNLISTED: traceSendable), counts the rest (`unlRest`) and the names not sendable (`unsafe`: names,
-// ms, those failing on their category alone). Exported for the test.
+// ms, those failing on their category alone). Beside each wall-clock self time the CPU self time where the events carry
+// thread time (`tdur`, or `tts` at a begin and its end): own CPU less the children's, never below 0, never past the wall
+// time; a thread's `cpuMs` over its top-level events. A main thread's row also says what ran inside its largest name that is
+// not script (`in`). Exported for the test.
 export function traceReducer() {
   const T = new Map(), procs = new Map(), cats = new Set();
   let events = 0, late = 0, cut = 0, ahead = 0, lead = -Infinity, lo = Infinity, hi = -Infinity;
   const th = (pid, tid) => {
     const k = pid + ':' + tid; let t = T.get(k);
     if (!t) T.set(k, t = { pid, name: '', buf: [], cap: IV_CAP, edge: -Infinity, max: -Infinity, last: 0, open: [], st: [], busy: 0, script: 0, gc: 0,
-      names: new Map(), unl: new Map(), bad: new Map(), over: [0, 0], raf: [], xr: [], fa: [], fx: [] });
+      names: new Map(), unl: new Map(), bad: new Map(), over: [0, 0], raf: [], xr: [], fa: [], fx: [], cpu: [0, 0, 0], ins: new Map() });
     return t;
   };
   const bucket = (list) => { const f = { s: 0, w: 0 }; if (list.length < FRAMES_MAX) list.push(f); return f; };
@@ -1123,14 +1181,33 @@ export function traceReducer() {
     if (!(end < Infinity)) end = t.last;   // (a begin never ended: closed at the thread's last time)
     const dur = Math.max(0, end - x.a), nm = x.r.n;
     const self = Math.max(0, dur - x.child);
-    const e = t.names.get(nm) || [0, 0]; e[0] += self; e[1]++; t.names.set(nm, e);
+    // (CPU: its own thread time, at most its wall time as cut; its self less its children's, at most its wall self time; null
+    // when it carried none)
+    const cpu = x.r.c == null ? null : Math.min(x.r.c, dur), cs = cpu == null ? 0 : Math.min(self, Math.max(0, cpu - x.childC)), has = cpu == null ? 0 : 1;
+    const tally = (e) => { e[0] += self; e[1]++; if (has) { e[2] += cs; e[3] += self; e[4]++; } };
+    let e = t.names.get(nm); if (!e) t.names.set(nm, e = [0, 0, 0, 0, 0]); tally(e);
     // (discovery: an unlisted name's self time under its own name, kept on this computer; only sendable ones leave it)
     if (nm === 'other') {
       const M = x.r.u ? t.bad : t.unl, u = M.get(x.raw);
-      if (u) { u[0] += self; u[1]++; } else if (M.size < UNL_MAX) M.set(x.raw, [self, 1, x.r.u]); else { t.over[0] += self; t.over[1]++; }
+      if (u) tally(u); else if (M.size < UNL_MAX) { const v = [0, 0, 0, 0, 0, x.r.u]; tally(v); M.set(x.raw, v); } else { t.over[0] += self; t.over[1]++; }
     }
-    if (par) par.child += dur;
-    else { t.busy += dur; if (x.fa) x.fa.w += dur; if (x.fx) x.fx.w += dur; }
+    // (`in`: its self time to each name it ran inside, each name once however nested; unlisted names by their own name when
+    // sendable, else under one key never sent)
+    if (x.p) {
+      const key = nm !== 'other' ? nm : x.r.u ? IN_UNSAFE : x.raw;
+      let seen = null;
+      for (let p = x.p; p; p = p.p) {
+        const an = p.r.n;
+        if (inNot(an) || an === nm || (seen && seen.includes(an))) continue;
+        (seen || (seen = [])).push(an);
+        let D = t.ins.get(an); if (!D) t.ins.set(an, D = new Map());
+        let d = D.get(key);
+        if (!d) { const k = D.size < IN_MAX ? key : IN_OVER; if (!(d = D.get(k))) D.set(k, d = [0, 0, 0, 0, 0]); }
+        tally(d);
+      }
+    }
+    if (par) { par.child += dur; if (has) par.childC += cpu; }
+    else { t.busy += dur; if (has) { t.cpu[0] += cpu; t.cpu[1] += dur; t.cpu[2]++; } if (x.fa) x.fa.w += dur; if (x.fx) x.fx.w += dur; }
     if (x.sc && !x.inSc) { t.script += dur; if (x.fa) x.fa.s += dur; if (x.fx) x.fx.s += dur; }
     if (x.gcn && !x.inGc) t.gc += dur;
     if (x.raw === 'FireAnimationFrame' && t.raf.length < FRAMES_MAX) t.raf.push(dur);
@@ -1143,7 +1220,7 @@ export function traceReducer() {
     if (r.raw === 'FireAnimationFrame') t.cfa = bucket(t.fa);
     if (XR_FRAME.has(r.raw)) t.cfx = bucket(t.fx);
     const par = st[st.length - 1];
-    st.push({ r, p: par || null, a: r.a, child: 0, raw: r.raw, sc: TRACE_SCRIPT.has(r.raw), gcn: GC_NAMES.has(r.raw), inSc: par ? par.sc || par.inSc : false, inGc: par ? par.gcn || par.inGc : false, fa: t.cfa || null, fx: t.cfx || null });
+    st.push({ r, p: par || null, a: r.a, child: 0, childC: 0, raw: r.raw, sc: TRACE_SCRIPT.has(r.raw), gcn: GC_NAMES.has(r.raw), inSc: par ? par.sc || par.inSc : false, inGc: par ? par.gcn || par.inGc : false, fa: t.cfa || null, fx: t.cfx || null });
   };
   // nests the kept events that start before the edge
   const fold = (t, edge) => {
@@ -1155,13 +1232,13 @@ export function traceReducer() {
     t.cap = Math.max(IV_CAP, 2 * t.buf.length);
   };
   // a complete event or a begin (b Infinity until its end comes); the raw name is compared with the fixed sets only
-  const add = (t, name, ts, b, cat) => {
+  const add = (t, name, ts, b, cat, c) => {
     if (!(ts >= 0) || !(b >= ts)) return null;
     if (lead > -Infinity && (ts > lead + IV_AHEAD || (b < Infinity && b > lead + IV_AHEAD))) { ahead++; return null; }
     if (ts > lead) lead = ts;
     const raw = typeof name === 'string' ? name : '';
     const n = TRACE_NAMES.has(raw) ? raw : 'other';
-    const r = { n, raw, u: n === 'other' ? traceSendable(raw, cat) : 0, rk: SCRIPT_RANK.get(raw) || 0, a: Math.max(ts, t.edge), b };
+    const r = { n, raw, u: n === 'other' ? traceSendable(raw, cat) : 0, rk: SCRIPT_RANK.get(raw) || 0, a: Math.max(ts, t.edge), b, c: c >= 0 ? c : null };
     if (b < Infinity) t.last = Math.max(t.last, b); else t.last = Math.max(t.last, ts);
     if (ts < lo) lo = ts;
     if (t.last > hi) hi = t.last;
@@ -1184,11 +1261,21 @@ export function traceReducer() {
           else if (ev.name === 'thread_name') th(ev.pid, ev.tid).name = keepThread(n);
           continue;
         }
-        if (ph === 'X') add(th(ev.pid, ev.tid), ev.name, +ev.ts, +ev.ts + +ev.dur, ev.cat);
-        else if (ph === 'B') { const t = th(ev.pid, ev.tid); if (t.open.length < 256) { const r = add(t, ev.name, +ev.ts, Infinity, ev.cat); if (r) t.open.push(r); } }
-        else if (ph === 'E') {
+        // (thread time: a complete event's tdur; a begin's tts and its end's)
+        if (ph === 'X') { if (!TRACE_SKIP.has(ev.name)) add(th(ev.pid, ev.tid), ev.name, +ev.ts, +ev.ts + +ev.dur, ev.cat, ev.tdur == null ? null : +ev.tdur); }
+        else if (ph === 'B') {
+          const t = th(ev.pid, ev.tid);
+          if (t.open.length < 256) {
+            // (a left-out begin still holds its place, so its end closes it and not the begin before)
+            const r = TRACE_SKIP.has(ev.name) ? SKIPPED : add(t, ev.name, +ev.ts, Infinity, ev.cat, null);
+            if (r) { if (r !== SKIPPED) r.tt = ev.tts == null ? null : +ev.tts; t.open.push(r); }
+          }
+        } else if (ph === 'E') {
           const t = th(ev.pid, ev.tid), r = t.open.pop(), ts = +ev.ts;
-          if (r && ts >= 0) { if (ts > lead + IV_AHEAD) ahead++; else { r.b = Math.max(r.a, ts); t.last = Math.max(t.last, ts); if (ts > hi) hi = ts; } }
+          if (r && r !== SKIPPED && ts >= 0) {
+            if (ts > lead + IV_AHEAD) ahead++;
+            else { r.b = Math.max(r.a, ts); if (r.tt >= 0 && ev.tts != null && +ev.tts >= r.tt) r.c = +ev.tts - r.tt; t.last = Math.max(t.last, ts); if (ts > hi) hi = ts; }
+          }
         }
       }
     },
@@ -1203,18 +1290,37 @@ export function traceReducer() {
         while (t.st.length) close(t, t.st.pop());
         const busy = t.busy / 1000;
         if (!(busy > 0)) continue;
-        const top = [...t.names.entries()].sort((a, b) => b[1][0] - a[1][0]).slice(0, 8).map(([n, e]) => [n, r1(e[0] / 1000), e[1]]);
+        const top = [...t.names.entries()].sort((a, b) => b[1][0] - a[1][0]).slice(0, 8).map(([n, e]) => nameRow(n, e));
         // (discovery: the largest sendable unlisted names by self time; the rest of them, and the names not sendable, only
         // counted: names and ms, and of those not sendable how many failed on their category alone)
         const un = [...t.unl.entries()].sort((a, b) => b[1][0] - a[1][0] || (a[0] < b[0] ? -1 : 1));
-        const unl = un.slice(0, TRACE_UNLISTED).map(([n, e]) => [n, r1(e[0] / 1000), e[1]]);
-        const row = { proc: procs.get(t.pid) || 'other', name: t.name || 'other', busyMs: r1(busy), pct: r1(busy * 100 / span), scriptMs: r1(t.script / 1000), top, unl };
+        const unl = un.slice(0, TRACE_UNLISTED).map(([n, e]) => nameRow(n, e));
+        const row = { proc: procs.get(t.pid) || 'other', name: t.name || 'other', busyMs: r1(busy) };
+        // (the thread's CPU time over its top-level events, when those holding 90 % of busy carried it)
+        if (t.cpu[2] && t.cpu[1] >= CPU_COVER * t.busy) row.cpuMs = r1(t.cpu[0] / 1000);
+        Object.assign(row, { pct: r1(busy * 100 / span), scriptMs: r1(t.script / 1000), top, unl });
+        // (`in`: inside the main thread's largest name that is neither script nor a task's wrapper, the 8 largest names by
+        // self time (listed, or unlisted and sendable), the rest counted, the names not sendable summed)
+        if (IN_THREADS.has(t.name)) {
+          const whole = (n, e) => { let w = e[0]; const D = t.ins.get(n); if (D) for (const d of D.values()) w += d[0]; return w; };
+          const f = [...t.names.entries()].filter(([n]) => !inNot(n)).map(([n, e]) => [n, whole(n, e)]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
+          const D = f && t.ins.get(f[0]);
+          if (D && D.size) {
+            const all = [...D.entries()].filter(([k]) => k !== IN_UNSAFE && k !== IN_OVER).sort((a, b) => b[1][0] - a[1][0] || (a[0] < b[0] ? -1 : 1)), bad = D.get(IN_UNSAFE), ov = D.get(IN_OVER);
+            row.in = { name: f[0], own: nameRow(f[0], t.names.get(f[0])).slice(1), top: all.slice(0, IN_TOP).map(([n, e]) => nameRow(n, e)) };
+            // (the rest: names past the 8, and their ms, those past IN_MAX among them though not counted as names)
+            if (all.length > IN_TOP || ov) row.in.rest = [Math.max(0, all.length - IN_TOP), r1((all.slice(IN_TOP).reduce((a, x) => a + x[1][0], 0) + (ov ? ov[0] : 0)) / 1000)];
+            if (bad) row.in.unsafe = [r1(bad[0] / 1000), bad[1]];
+          }
+        }
         if (un.length > TRACE_UNLISTED) row.unlRest = [un.length - TRACE_UNLISTED, r1(un.slice(TRACE_UNLISTED).reduce((a, x) => a + x[1][0], 0) / 1000)];
-        if (t.bad.size) { let ms = 0, byCat = 0; for (const e of t.bad.values()) { ms += e[0]; if (e[2] === 2) byCat++; } row.unsafe = [t.bad.size, r1(ms / 1000), byCat]; }
+        if (t.bad.size) { let ms = 0, byCat = 0; for (const e of t.bad.values()) { ms += e[0]; if (e[5] === 2) byCat++; } row.unsafe = [t.bad.size, r1(ms / 1000), byCat]; }
         if (t.over[1]) overNotes++;
         rows.push({ t, row });
       }
       rows.sort((a, b) => b.row.busyMs - a.row.busyMs);
+      // (`in` on the busiest IN_ROWS main threads only, so 24 rows at their largest stay within 64 KB)
+      let ins = 0; for (const x of rows) if (x.row.in && ++ins > IN_ROWS) delete x.row.in;
       // (the page's renderer: the renderer main thread with the most frames, animation or XR. Its frames are the XR frame
       // provider's when it has more of those than animation frames (an immersive session), else its animation frames;
       // kind says which were counted)

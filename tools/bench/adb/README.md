@@ -101,19 +101,26 @@ no setting is changed. Keep it charging. `wireless --phone` remembers the phone'
 
 `send trace --to adb [sec=10] [job=<id> step=<i>]` (or `--trace` on the cloud's `send` and `run`): the helper traces the
 whole browser through its DevTools connection (`Tracing.start`, categories `devtools.timeline`, `v8`,
-`disabled-by-default-devtools.timeline.frame`, `gpu`, `viz`; no `blink.user_timing`) for `sec` seconds (1 to 30), from
+`disabled-by-default-devtools.timeline.frame`, `gpu`, `viz`, and since 1 December 2026, so what runs inside the Quest
+Browser's `OnFrame` gets names, `xr`, `toplevel`, `mojom`, `disabled-by-default-mojom`, `ipc`, `input`, `base` and `blink`;
+no `blink.user_timing`) for `sec` seconds (1 to 30), from
 the moment the named page job's progress reaches `step` (connected to the page first, then polled every 500 ms; *the
 job had not reached step n in 60 s* or *the job ended before step n* otherwise; the cloud's `--trace` puts a 25 s wait
 before the traced step, so the helper takes the job in time). The events are reduced on this computer as they stream:
 per thread its busy time, its script (counted once however nested) and its eight largest names by self time (a nested
 event's time is not its parent's, so they add up to the busy time), the frames (animation frames on a page, the XR
 frame provider's in an immersive session, `frame.kind` says which) with the main thread's busy share, its script share
-and its script and busy time a frame (p95 by frame interval), GC, the GPU process's main thread and viz. Only Chromium's own event, process and thread names from a fixed list in `adb.mjs` are kept (any other is `other`);
+and its script and busy time a frame (p95 by frame interval), GC, the GPU process's main thread and viz. Beside each
+time the CPU (thread) time of the same events where the browser gives it (`tdur`, or `tts` at a begin and its end): a
+name whose CPU time is far below its time was mostly waiting. A main thread's row also says what ran inside its largest
+name by its whole time that is neither script nor a task's or message's wrapper (`in`: the 8 largest names inside it by
+self time; show prints *Inside OnFrame (...)*). Only Chromium's own event, process and thread names from a fixed list in `adb.mjs` are kept (any other is `other`);
 arguments, addresses and strings never. Besides, so the list can be completed from a real trace (the owner, 1 December
 2026), each thread's row names its 12 largest names outside the list by self time, only those safe to send: the shape
 of a Chromium identifier (letters, digits, `: . _ -`, single spaces, 3 to 64 characters; no slash, scheme, 2-to-4-letter
 ending such as `.com`, dotted number or run of 5 digits) and an event in a category the helper asks for, any other it carries one of Chromium's own
-internal ones (a page's own marks and console labels are in `blink.user_timing` and `blink.console`, never accepted);
+internal ones (a page's own marks and console labels are in `blink.user_timing` and `blink.console`, never accepted;
+`blink` is recorded but never sends a name outside the list, SPEC 27.2);
 the rest are only counted. Only that table (at most 64 KB) goes to the relay. The raw trace stays only with
 `--keep-traces <dir>` (`<dir>/<job id>.trace.json`). A trace covers every tab: close other tabs first. A traced stretch
 pays tracing's own cost: compare it with other traced stretches only.

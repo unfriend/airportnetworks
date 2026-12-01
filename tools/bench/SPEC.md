@@ -1710,21 +1710,73 @@ at most 60 s (*the job had not reached step n in 60 s*, or *the job ended before
 **armed first**: it connects to the page and asks the categories before that wait, so the trace starts within the poll's
 500 ms of the step beginning. Meanwhile
 the helper takes no other adb job (its loop runs one at a time), which is why the wait is short and the tool posts the
-trace job late (27.3). Categories: `devtools.timeline,v8,disabled-by-default-devtools.timeline.frame,gpu,viz` (no
+trace job late (27.3). Categories: `devtools.timeline,v8,disabled-by-default-devtools.timeline.frame,gpu,viz` and, since
+1 December 2026, `xr,toplevel,mojom,disabled-by-default-mojom,ipc,input,base,blink` (each argued below; no
 `blink.user_timing`: a page's own mark names); A says in its report which the browser accepted. `out` (at most 64 KB):
 
 ```json
 { "sec": 10.0, "t0": 1796100000000, "t1": 1796100010000, "events": 182345, "lost": 0, "cats": ["devtools.timeline", "..."],
   "self": true,
-  "threads": [ { "proc": "Renderer", "name": "CrRendererMain", "busyMs": 4123.4, "pct": 41.2, "scriptMs": 2900.3,
-                 "top": [["FunctionCall", 2790.1, 750], ["RunTask", 610.2, 1900], ["FireAnimationFrame", 30.4, 720], ["MajorGC", 110.3, 2], ["other", 12.0, 40]],
-                 "unl": [["XRFrameTransport::FrameSubmit", 8.1, 30]], "unlRest": [2, 1.4], "unsafe": [1, 2.5, 1] } ],
+  "threads": [ { "proc": "Renderer", "name": "CrRendererMain", "busyMs": 4123.4, "cpuMs": 2410.6, "pct": 41.2, "scriptMs": 2900.3,
+                 "top": [["FunctionCall", 2790.1, 750, 2702.3], ["OnFrame", 610.2, 1200, 98.4], ["FireAnimationFrame", 30.4, 720, 28.1], ["MajorGC", 110.3, 2, 101.9], ["other", 12.0, 40]],
+                 "unl": [["XRFrameTransport::FrameSubmit", 8.1, 30, 7.5]], "unlRest": [2, 1.4], "unsafe": [1, 2.5, 1],
+                 "in": { "name": "OnFrame", "own": [610.2, 1200, 98.4], "top": [["ScopedBlockingCallWithBaseSyncPrimitives", 400.2, 1200, 9.1]], "rest": [3, 2.5], "unsafe": [0.4, 6] } } ],
   "frame": { "kind": "animation", "anim": 720, "xr": 0, "raf": 720, "rafMs": 5.41, "rafP95": 8.1,
              "mainMs": 4123.4, "mainPct": 41.2, "scriptMs": 2900.3, "scriptPct": 29.0, "scriptFrameMs": 4.03, "scriptFrameP95": 7.2,
              "busyFrameMs": 5.73, "busyFrameP95": 9.1, "intervals": 719,
              "gcMs": 150.2, "gpuMainMs": 2100.4, "gpuPct": 21.0, "vizMs": 300.2 },
   "notes": "Quest Browser: no GPU process thread named in the trace" }
 ```
+
+**The categories, one by one** (1 December 2026, the owner: *look into what OnFrame does*, 31.4). A category is asked for
+to give names to what runs nested in the frame's wrapper, so its self time splits by itself; it may **send** an unlisted
+name (discovery, below) only when its event names are compile-time strings of Chromium, never a URL, a script's function
+name, a user-timing mark, a console label or a DOM id. Measured in headless Chromium (a WebGL page drawing every frame,
+a CSS animation, timers, `postMessage`, pointer moves; each category traced alone, 3 s): `xr` (0 events a second there:
+no session; Chromium's WebXR code names its events with literal `TRACE_EVENT` strings such as `XRFrameProvider::...`,
+sent); `toplevel` (about 3,700: `ThreadControllerImpl::RunTask`, `SimpleWatcher::OnHandleReady`, *Receive mojo message*,
+`EpollEvent`, `BlinkScheduler_PerformMicrotaskCheckpoint`; a task's posted-from place is an argument, never read; on
+Android its *Looper.dispatch: ...* names carry Java class names in brackets, which the shape refuses; sent); `mojom` (about
+600: *Receive mojo message*, `GpuChannel::WaitForGetOffsetInRange`; sent); `disabled-by-default-mojom` (about 2,600, most
+of them flow arrows the reducer ignores: `Connector::DispatchMessage`, `mojo::Message::Message` and the interfaces'
+generated names, `blink.mojom.LocalFrameHost`, which come from Chromium's `.mojom` files; sent); `ipc` (0: legacy IPC's
+message names are generated at compile time; sent); `input` (about 400 with pointer moves: `InputRouterImpl::*`,
+`WidgetInputHandlerManager::*`, `LatencyInfo.Flow`, a few with `input.scrolling`, which joins `SEND_ALSO`; sent); `base`
+(about 1,500: `ScopedBlockingCallWithBaseSyncPrimitives`, the time a thread waits on a sync call, and
+`ThreadController active`, which spans a thread's whole waking stretch with the gaps between its tasks and is left out
+(`TRACE_SKIP`), else busy would become awake; sent); `blink` (about 2,000: 61 names, all Chromium's in that trace,
+`LocalFrameView::Run...LifecyclePhase`, `FrameRequestCallbackCollection::ExecuteFrameCallbacks`, `AsyncTask Run`; no
+animation name, function name or id appeared, but Blink is where the page's own things run and its names are not argued
+to be all fixed, so it is **recorded but never sends** an unlisted name (`TRACE_RECORD_ONLY`): its time is taken from its
+parents, its listed names are named, the rest stay in `other`). Refused: `disabled-by-default-toplevel.flow` (no event of
+its own in that trace; flow arrows have no duration; asked alone it pulled in every default category, about 30,000 events
+a second), `toplevel.flow`, `cc` and `benchmark` (about 5,200, 8,600 and 7,500: flow arrows and the compositor's
+detail, which the categories asked already time), `blink.animations` (none there; its async events carry no duration).
+All together, headless Chromium's trace went from about 9,500 events a second to about 16,000 (1.7 times; the reducer
+took 0.16 s for a 4 s trace). The names it showed in the new categories were added to `TRACE_NAMES` (842 names), so
+`other` stays small: in that trace, with the new categories, the main thread's *other* went from 4,084 ms (mostly the
+wait inside `ReadPixels`) before those names were added to none after. The main thread's busy time grew by about 1 %
+(4,375 to 4,437 ms): `toplevel`'s tasks hold a little work outside `devtools.timeline`'s, so a busy time from before is
+compared with care.
+
+**CPU time** (wait or work, 1 December 2026). A self time is wall-clock (`ts`, `dur`). Beside it the reducer keeps each
+name's **CPU self time** where the events carry thread time (a complete event's `tdur`, or `tts` at a begin and at its end):
+the event's own CPU (at most its wall time as cut) less its children's, never below 0 and never above its wall self
+time. A name's CPU is sent only when the events holding at least 90 % of its time carried thread time (headless Chromium
+leaves it off some events of under 50 µs); a row is then `[name, ms, count, cpu]`, else `[name, ms, count]` as before, in
+`top`, `unl` and `in`. A thread's `cpuMs` is the CPU of its top-level events, sent on the same 90 % rule. A name whose CPU
+is far below its time was mostly waiting (in headless Chromium `CommandBufferProxyImpl::WaitForGetOffset` 4,082 ms, CPU
+12 ms). A child without thread time takes nothing from its parent's CPU, so the parent's may be a little high.
+
+**`in`: what runs inside** (1 December 2026). On a `CrRendererMain` or `CrGpuMain` row, the name with the largest
+**whole** time (its own and what ran nested in it, so the name stays when what is inside it gets names of its own) that is
+neither script (`TRACE_SCRIPT`) nor the wrapper of a task, the message loop or a mojo message (`IN_NOT` in `adb.mjs`; such
+a wrapper holds the whole thread): `in.name`, `in.own` (its own ms, count, cpu) and `in.top`, the 8 largest names that ran
+nested in it, directly or deeper, by self time (a listed name by name, an unlisted one by name when sendable; the name
+itself nested in itself is not counted again), `in.rest` (names past the 8 and their ms) and `in.unsafe` (the names not
+sendable, summed: ms, events). A thread tallies at most 512 names inside one name (the rest summed into `rest`). Only the
+3 busiest such rows carry it, so 24 rows at their largest stay within 64 KB (43 KB in the test, 27.4). The trace job gained
+no field: the relay refuses one it does not know.
 
 **Frames** (31.4): in an immersive session the page's frames are the XR frame provider's
 (`XRFrameProvider::ProcessScheduledFrame` on the renderer's main thread), not animation frames: the frames counted are
@@ -1754,8 +1806,8 @@ events, in `other`, and the raw trace stays on the owner's computer): `top` keep
 to send: the name has Chromium's identifier shape (`traceSendable`: letters, digits and `: . _ -`, single spaces between
 words as in *Receive mojo message*, 3 to 64 characters, a letter first; no slash, no lower-case word and one colon read
 as a scheme, no known scheme anywhere, no dot and a 2-to-4-letter ending such as `.com` or `.js`, no dotted number such
-as an address, no digit run of 5 or more) **and** the event is in a category the helper asks for, any other category it
-carries being one of Chromium's own
+as an address, no digit run of 5 or more) **and** the event is in a category the helper asks for and sends names of
+(not `blink`), any other category it carries being one of Chromium's own
 internal ones (`SEND_ALSO`: `toplevel.flow`, `benchmark`, `disabled-by-default-v8.gc` ...: headless Chromium's trace
 carries `gpu,toplevel.flow` and `viz,benchmark`, which "every category asked for" would have kept unnamed), never
 `blink.user_timing` or `blink.console`. The shape is a coarse filter (`nas.internal` or two plain words pass it, as
@@ -1795,7 +1847,11 @@ compared with an untraced one (27.1). (The Quest's first run, 31.4: a trace job 
 before was taken 11 s later and missed a 10 s step.)
 `show` of either prints the table (*main thread 58.7 % busy, script 31.4 % (2.6 ms a frame interval, p95 3.1, over 1203
 XR frame intervals), GC 15.8 ms, GPU process 13.9 % busy*), a script ms column and the names by self time, and a footnote saying what
-each column is and that a traced stretch pays tracing's cost. In a row the unlisted names follow the listed ones, marked
+each column is and that a traced stretch pays tracing's cost. Where the helper sent CPU time, a *cpu ms* column follows
+*busy ms* (a dash on a row without it) and each name reads *OnFrame 1832 (1197; cpu 310)*; the footnote adds that a name
+whose CPU time is far below its time was mostly waiting. A row's `in` is a line under the table: *Inside OnFrame
+(CrRendererMain; its own time 1832 ms over 1197, cpu 310): ScopedBlockingCallWithBaseSyncPrimitives 900.5 (1197; cpu
+20.2), ..., 3 more 2.5 ms, names not sendable 0.4 ms (6 events).* A table without them prints as before. In a row the unlisted names follow the listed ones, marked
 (*; UNLISTED: XRFrameTransport::FrameSubmit 8.1 (30), 2 more 1.4 ms; other (not sendable): 1 name, 2.5 ms (1 by their
 category)*), and a line after the table names every unlisted name once, largest first, to be added to `TRACE_NAMES`. An older helper's table (no `self`) is still printed: its
 main thread's busy share, said to have no script share, its names said to be inclusive, and for XR frames only their
@@ -1810,7 +1866,16 @@ reduces to self times, script and per-frame figures the test works out by hand; 
 5 s. Discovery: a stream with 17 sendable unlisted names (one holding a listed name, one a begin/end pair, one with
 spaces) and 9 that are not (a URL, a file, a long one, a digit run, a scheme, two spaces, a foreign category, one
 beside a page's own category, none) reduces to the 12 largest by self time, the rest and the unsendable counted, `other` unchanged, none of the
-nine in the table; 24 rows of 12 names of 64 characters stay within 64 KB. **The experiment on the Quest**
+nine in the table; 24 rows of 12 names of 64 characters stay within 64 KB. The categories (1 December 2026): the eight
+new ones asked, none refused or of a page's own; each but `blink` sends an unlisted name, `blink` never (alone or beside an
+asked-for one), yet its events take their time from their parents; `ThreadController active` left out, complete or a
+begin/end pair. CPU time: from `tdur` and from a begin/end pair's `tts`, own less the children's and never below 0, the
+thread's over its top-level events; no thread time leaves rows of three and no `cpuMs`; thread time on under 90 % of a
+name's time gives no figure. `in`: OnFrame holding a wait, an unlisted sendable name holding a listed one, a page's mark
+and itself, beside larger script and a task: chosen, its descendants by self time with CPU, the mark only summed; not on
+a compositor's row. 24 main-thread rows of names of 55 to 64 characters with CPU, 12 unlisted each, `in` on three: about
+43 KB. An older record (rows of three, no `in`) prints as before; a new one with the *cpu ms* column, the *Inside* line
+and the footnote (`traceMd` from the test, and `show` in `tools/bench/test-tool.mjs`). **The experiment on the Quest**
 (30.2): does Quest Browser accept `Tracing.start` during an immersive session; which processes and threads appear; how
 its GPU process time compares with VrApi's `gpuPct` for the same seconds; what tracing costs in frame time.
 
@@ -2119,5 +2184,16 @@ once read its row before the page's hello (timing).
   main thread, more than half of what *other* held. A trace with the
   longer list (the same moment, 1197 frames): the main thread's *other* 49.1 ms of a busy 5365.4 (2303.4 before), and seven
   small swap-chain names more, added too.
+- **What OnFrame does** (1 December 2026, the owner asked). Measured so far (v251, cdk5's explore mode, immersive AR, 10 s,
+  1197 XR frames): the main thread's self times `FunctionCall` 2431 ms, `OnFrame` 1832 ms (1197 events, 1.5 ms a frame),
+  `CommandBufferProxyImpl::WaitForGetOffset` 355; `OnFrame` is the Quest Browser's own wrapper of an XR frame, and its
+  self time is the same in the near-empty hello story (1813 ms) and in crowds (1666 ms), so it is not the story's; the
+  session has hand-tracking and anchors on and no depth sensing. Self time cannot say whether that is waiting or work, nor
+  what runs inside. The helper now adds (one helper change: the owner pulls and restarts it): CPU (thread) time beside
+  every wall time, so a wait shows as time with little CPU; eight more of Chromium's categories (`xr`, `toplevel`, `mojom`,
+  `disabled-by-default-mojom`, `ipc`, `input`, `base`, `blink`; 27.2 argues each), whose events nested in `OnFrame` take
+  its self time and say by name what it holds; and `in`, the names inside the main thread's largest non-script name,
+  printed as *Inside OnFrame (...)* (27.2, 27.3). Untested on the Quest: which of the categories Quest Browser accepts,
+  whether it gives thread time, and what its trace costs with them.
 - Still untested on the headset: the 25 s trace gate, the self times and script a frame on a real trace, the rows wait, the overlay's
   *running on* and the ignore rule against the real test place.

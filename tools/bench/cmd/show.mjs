@@ -28,7 +28,10 @@ const framesOf = F => (F.kind === 'xr'
   : `${cell(F.raf)} animation frames${F.xr ? ` (${F.xr} XR frames)` : ''}`);
 export function traceMd(o, i) {
   const L = [`## Trace (step ${i + 1}): ${cell(o.sec)} s, ${cell(o.events)} events${o.lost ? ', ' + o.lost + ' LOST' : ''}`, '', traceLine(o) + '.', ''];
-  const T = o.threads || [], nw = fresh(o), names = L2 => (L2 || []).map(x => `${x[0]} ${r1(x[1])} (${x[2]})`).join(', '), top = t => names(t.top);
+  // (a name: its ms and count, and its CPU (thread) time beside them when the helper sent it, SPEC 27.2: an older row is
+  // [name, ms, count])
+  const T = o.threads || [], nw = fresh(o), one = x => `${x[0]} ${r1(x[1])} (${x[2]}${x[3] != null ? `; cpu ${r1(x[3])}` : ''})`, names = L2 => (L2 || []).map(one).join(', '), top = t => names(t.top);
+  const cpu = T.some(t => t.cpuMs != null || [...(t.top || []), ...(t.unl || [])].some(x => x && x[3] != null));
   // (discovery, SPEC 27.2: after the listed names, the row's largest unlisted ones, marked, and what of other was not sent;
   // a helper before it has none)
   const disc = T.some(t => Array.isArray(t.unl));
@@ -38,8 +41,17 @@ export function traceMd(o, i) {
     if (t.unsafe) P.push(`other (not sendable): ${t.unsafe[0]} name${t.unsafe[0] === 1 ? '' : 's'}, ${r1(t.unsafe[1])} ms${t.unsafe[2] ? ` (${t.unsafe[2]} by their category)` : ''}`);
     return P.join('; ');
   };
-  if (T.length && nw) L.push(table(['process', 'thread', 'busy ms', 'busy %', 'script ms', 'largest by self time (ms, count)'], T.map(t => [t.proc, t.name, r1(t.busyMs), r1(t.pct), r1(t.scriptMs), top(t) + (unl(t) ? '; ' + unl(t) : '')])), '');
+  if (T.length && nw && cpu) L.push(table(['process', 'thread', 'busy ms', 'cpu ms', 'busy %', 'script ms', 'largest by self time (ms, count; cpu ms)'], T.map(t => [t.proc, t.name, r1(t.busyMs), t.cpuMs != null ? r1(t.cpuMs) : '-', r1(t.pct), r1(t.scriptMs), top(t) + (unl(t) ? '; ' + unl(t) : '')])), '');
+  else if (T.length && nw) L.push(table(['process', 'thread', 'busy ms', 'busy %', 'script ms', 'largest by self time (ms, count)'], T.map(t => [t.proc, t.name, r1(t.busyMs), r1(t.pct), r1(t.scriptMs), top(t) + (unl(t) ? '; ' + unl(t) : '')])), '');
   else if (T.length) L.push(table(['process', 'thread', 'busy ms', 'busy %', 'largest (ms, count)'], T.map(t => [t.proc, t.name, r1(t.busyMs), r1(t.pct), top(t)])), '');
+  // (SPEC 27.2: what ran inside a main thread's largest name that is not script nor a wrapper, its descendants by self time)
+  for (const t of T) {
+    const I = t.in;
+    if (!I || !I.name || !Array.isArray(I.top)) continue;
+    const O = Array.isArray(I.own) ? I.own : null, own = O ? `; its own time ${r1(O[0])} ms over ${O[1]}${O[2] != null ? `, cpu ${r1(O[2])}` : ''}` : '';
+    const more = [I.rest ? `${I.rest[0]} more ${r1(I.rest[1])} ms` : '', I.unsafe ? `names not sendable ${r1(I.unsafe[0])} ms (${I.unsafe[1]} events)` : ''].filter(Boolean).join(', ');
+    L.push(`Inside ${cell(I.name)} (${cell(t.name)}${own}): ${I.top.length ? I.top.map(one).map(cell).join(', ') : 'nothing named'}${more ? ', ' + more : ''}.`);
+  }
   const F = o.frame || {};
   const per = nw && F.intervals ? ` A frame: script ${cell(r1(F.scriptFrameMs))} ms (p95 ${cell(r1(F.scriptFrameP95))}), the main thread busy ${cell(r1(F.busyFrameMs))} ms (p95 ${cell(r1(F.busyFrameP95))}): the main thread's script and busy time in a frame interval, mean and p95 over the same ${cell(F.intervals)} intervals (from one frame event to the next, a task counted in the one it starts in; what runs before the first frame or after the last is in neither).` : '';
   L.push(`Frames: ${framesOf(F)}; GPU process main thread ${cell(r1(F.gpuMainMs))} ms (the CPU's side of the GPU's work), viz ${cell(r1(F.vizMs))} ms.${per}`);
@@ -52,7 +64,7 @@ export function traceMd(o, i) {
   }
   if (o.notes) L.push(cell(o.notes));
   L.push('', nw
-    ? "(Busy: the time a thread ran anything; script: its time inside script, counted once however nested, GC in it included; largest: its names by self time (what ran nested inside a name is not that name's), so they add up to busy; other: the names outside the helper's list" + (disc ? "; UNLISTED: the largest names in other that the helper could send (Chromium's own shape, in its own categories), the rest counted" : '') + ". A traced stretch pays tracing's own cost: its times are not compared with untraced ones.)"
+    ? "(Busy: the time a thread ran anything; script: its time inside script, counted once however nested, GC in it included; largest: its names by self time (what ran nested inside a name is not that name's), so they add up to busy; other: the names outside the helper's list" + (disc ? "; UNLISTED: the largest names in other that the helper could send (Chromium's own shape, in its own categories), the rest counted" : '') + (cpu ? "; cpu: the thread's own CPU time in the same events (thread time, where the browser gives it): a name whose CPU time is far below its time was mostly waiting" : '') + (T.some(t => t.in) ? "; Inside: what ran nested inside a main thread's largest name by its whole time (neither script nor a task's or message's wrapper), each by its self time" : '') + ". A traced stretch pays tracing's own cost: its times are not compared with untraced ones.)"
     : "(An older helper's table: a name's ms include what ran nested inside it, so names overlap and may pass busy, and nothing says script. A traced stretch pays tracing's own cost: its times are not compared with untraced ones.)");
   return L.join('\n');
 }

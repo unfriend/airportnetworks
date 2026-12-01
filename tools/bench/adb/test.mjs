@@ -13,7 +13,8 @@ import crypto from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets, pressPoint, parseBattery, batteryText, parseWifiIp, configFile, isNet,
-  parsePower, parseThermal, phoneFor, PHONE_COLS, traceReducer, traceSendable, TRACE_UNLISTED, TRACE_NAMES } from './adb.mjs';
+  parsePower, parseThermal, phoneFor, PHONE_COLS, traceReducer, traceSendable, TRACE_UNLISTED, TRACE_NAMES, TRACE_CATS, TRACE_RECORD_ONLY } from './adb.mjs';
+import { traceMd } from '../cmd/show.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HELPER = path.join(HERE, 'adb.mjs');
@@ -303,7 +304,7 @@ try {
       const badOut = Object.entries(bad).filter(([, n]) => S(n, 'devtools.timeline') !== 1).map(([k]) => k);
       ok(!badOut.length, 'not sendable by their name: a URL, a host, a file, a scheme, too long or short, a digit run of 5, two spaces, a leading digit, a slash (' + badOut.join() + ')');
       ok(S('ForeignName', 'blink.user_timing') === 2 && S('MixedName', 'devtools.timeline,blink.console') === 2 && S('MixedName', 'gpu,blink.user_timing') === 2 && S('NoCat', undefined) === 2 && S('NoCat', '') === 2 &&
-        S('TopLevel', 'toplevel') === 2 && S('Other', 'gpu,somethingElse') === 2,
+        S('Bench', 'benchmark') === 2 && S('Other', 'gpu,somethingElse') === 2,
         'not sendable by their category: a page\'s own (marks, console labels), alone or beside an asked-for one; Chromium\'s internal ones alone; none');
       ok(S('CommandBuffer::Flush', 'gpu,toplevel.flow') === 0 && S('DirectRenderer::DrawFrame ProcessForOverlays', 'viz,benchmark') === 0 && S('Parallel scavenge started', 'devtools.timeline,disabled-by-default-v8.gc') === 0,
         "an asked-for category beside one of Chromium's internal ones (as headless Chromium's trace has them): sendable");
@@ -347,6 +348,97 @@ try {
       const RB = traceReducer(); RB.feed(B);
       const tB = RB.table(100), nB = JSON.stringify(tB).length;
       ok(tB.threads.length === 24 && tB.threads.every((t) => t.unl.length === 12 && t.unl[0][0].length === 64) && nB < 64000, '24 rows of 12 unlisted names of 64 characters: ' + nB + ' bytes, within 64 KB');
+    }
+    // (the categories of 1 December 2026, SPEC 27.2: each asked-for one argued; blink recorded, never a reason to send)
+    {
+      const S = (n, c) => traceSendable(n, c), add = ['xr', 'toplevel', 'mojom', 'disabled-by-default-mojom', 'ipc', 'input', 'base', 'blink'];
+      ok(add.every((c) => TRACE_CATS.includes(c)) && !['blink.user_timing', 'blink.console', 'disabled-by-default-toplevel.flow', 'toplevel.flow', 'cc', 'benchmark'].some((c) => TRACE_CATS.includes(c)) &&
+        [...TRACE_RECORD_ONLY].join() === 'blink', 'the categories asked for: the eight new ones, none of a page\'s own, none refused; blink alone recorded only', TRACE_CATS.join());
+      const yes = { xr: 'XRSession::SomeFrameStep', toplevel: 'EpollEventThing', mojom: 'Receive device.mojom.XRFrameDataProvider', 'disabled-by-default-mojom': 'device.mojom.XRSessionClient',
+        ipc: 'ChannelProxy::SomeSend', input: 'InputRouterImpl::SomethingNew', base: 'ScopedBlockingCallSomething', 'input,input.scrolling': 'WidgetInputHandlerImpl::Other',
+        'toplevel,mojom': 'Receive mojo message two', 'base,toplevel.flow': 'Base::WithFlow' };
+      const yesOut = Object.entries(yes).filter(([c, n]) => S(n, c) !== 0).map(([c]) => c);
+      ok(!yesOut.length, "Chromium's own categories send their unlisted names: xr, toplevel, mojom, disabled-by-default-mojom, ipc, input, base (" + yesOut.join() + ')');
+      ok(S('LocalFrameView::SomethingNew', 'blink') === 2 && S('UpdateLayoutTree', 'blink,devtools.timeline') === 2 && S('CullRectThing', 'blink,benchmark') === 2 && S('AnimName', 'blink.animations') === 2,
+        'blink never sends an unlisted name, alone or beside an asked-for category; nor blink.animations');
+      // (recorded all the same: a blink event takes its time from its parent, and a listed blink name is named)
+      const X = (name, ts, dur, cat) => ({ ph: 'X', name, cat, pid: 1, tid: 2, ts, dur });
+      const R = traceReducer(); R.feed([{ ph: 'M', name: 'thread_name', pid: 1, tid: 2, args: { name: 'CrRendererMain' } }, X('RunTask', 0, 10000, 'devtools.timeline'),
+        X('LocalFrameView::UpdateStyleAndLayout', 1000, 3000, 'blink'), X('pageNamedThing', 5000, 2000, 'blink'), { ph: 'B', name: 'ThreadController active', cat: 'base', pid: 1, tid: 2, ts: 0 },
+        X('ThreadController active', 0, 30000, 'base'), { ph: 'X', name: 'Layout', cat: 'devtools.timeline', pid: 1, tid: 2, ts: 20000, dur: 1000 }, { ph: 'E', pid: 1, tid: 2, ts: 40000 }]);
+      const m = R.table(100).threads[0], sm = Object.fromEntries(m.top.map((x) => [x[0], x[1]]));
+      ok(m.busyMs === 11 && sm.RunTask === 5 && sm['LocalFrameView::UpdateStyleAndLayout'] === 3 && sm.other === 2 && !m.unl.length && String(m.unsafe) === '1,2,1' && !JSON.stringify(m).includes('pageNamedThing'),
+        "a blink event recorded: its time taken from its parent, a listed one named, an unlisted one in other, never sent; base's ThreadController active (complete or a begin/end pair) left out, so busy stays busy", JSON.stringify(m));
+    }
+    // (CPU self time, SPEC 27.2: tdur, or tts at a begin and its end; own less the children's, never below 0)
+    {
+      const X = (name, ts, dur, tdur, tid = 2) => { const e = { ph: 'X', name, cat: 'devtools.timeline', pid: 1, tid, ts, dur }; if (tdur != null) e.tdur = tdur; return e; };
+      const M = [{ ph: 'M', name: 'thread_name', pid: 1, tid: 2, args: { name: 'CrRendererMain' } }, { ph: 'M', name: 'thread_name', pid: 1, tid: 3, args: { name: 'Compositor' } }];
+      const R = traceReducer();
+      // (RunTask 10 ms wall, 4 ms CPU, holding a wait 6 ms wall, 1 ms CPU: RunTask's own 4 and 3; a Layout pair, 0.5 ms of
+      // CPU by its tts; a child whose CPU passes its parent's: the parent's own CPU 0, not below; on thread 3 no thread time)
+      R.feed([...M, X('RunTask', 0, 10000, 4000), X('CommandBufferProxyImpl::WaitForGetOffset', 2000, 6000, 1000),
+        { ph: 'B', name: 'Layout', cat: 'devtools.timeline', pid: 1, tid: 2, ts: 20000, tts: 100 }, { ph: 'E', pid: 1, tid: 2, ts: 22000, tts: 600 },
+        X('TimerFire', 30000, 2000, 300), X('Paint', 30500, 1000, 900),
+        X('RunTask', 0, 5000, null, 3), X('Paint', 1000, 1000, null, 3)]);
+      const tb = R.table(100), m = tb.threads.find((t) => t.name === 'CrRendererMain'), c = tb.threads.find((t) => t.name === 'Compositor');
+      const by = (t) => Object.fromEntries(t.top.map((x) => [x[0], x.slice(1)]));
+      const b = by(m);
+      ok(String(b.RunTask) === '4,1,3' && String(b['CommandBufferProxyImpl::WaitForGetOffset']) === '6,1,1' && String(b.Layout) === '2,1,0.5' && String(b.TimerFire) === '1,1,0' && String(b.Paint) === '1,1,0.9' && m.cpuMs === 4.8 && m.busyMs === 14,
+        'CPU self time beside the wall self time: own less the children\'s (never below 0), from tdur or a begin/end pair\'s tts, and the thread\'s CPU over its top-level events', JSON.stringify(m));
+      ok(c && !('cpuMs' in c) && c.top.every((x) => x.length === 3), 'no thread time in the events: rows stay [name, ms, count], no cpuMs', JSON.stringify(c));
+      // (a name whose events with thread time hold under 90 % of its time: no CPU figure rather than a part of one)
+      const R2 = traceReducer(); R2.feed([M[0], X('Paint', 0, 1000, 500), X('Paint', 2000, 9000, null)]);
+      const p2 = R2.table(100).threads[0];
+      ok(p2.top[0].length === 3 && !('cpuMs' in p2), 'thread time on under 90 % of a name\'s time: no CPU figure for it', JSON.stringify(p2));
+    }
+    // (`in`, SPEC 27.2: what ran inside the main thread's largest name by its whole time, not script, not a wrapper)
+    {
+      const X = (name, ts, dur, cat = 'devtools.timeline', tid = 2) => ({ ph: 'X', name, cat, pid: 1, tid, ts, dur, tdur: Math.round(dur / 10) });
+      const R = traceReducer();
+      const L = [{ ph: 'M', name: 'thread_name', pid: 1, tid: 2, args: { name: 'CrRendererMain' } }, { ph: 'M', name: 'thread_name', pid: 1, tid: 4, args: { name: 'Compositor' } }];
+      for (let k = 0; k < 10; k++) {
+        const b = k * 100000;
+        // (a task holding OnFrame (10 ms) holding a wait 5 ms, an unlisted sendable name 2 ms holding a listed one 1 ms, a
+        // page's name 1 ms, and OnFrame inside itself 0.5 ms (counted once); then script 30 ms, larger by its own time)
+        L.push(X('RunTask', b, 60000), { ph: 'X', name: 'OnFrame', cat: 'gpu', pid: 1, tid: 2, ts: b + 1000, dur: 10000 }, X('ScopedBlockingCallWithBaseSyncPrimitives', b + 1500, 5000, 'base'),
+          X('Quest::InnerStep', b + 7000, 2000, 'xr'), X('CommandBufferProxyImpl::WaitForGetOffset', b + 7500, 1000, 'gpu'), X(MARK, b + 9100, 800, 'blink.user_timing'),
+          { ph: 'X', name: 'OnFrame', cat: 'gpu', pid: 1, tid: 2, ts: b + 10000, dur: 500 }, X('FunctionCall', b + 20000, 30000));
+        L.push(X('OnFrame', b, 9000, 'gpu', 4), X('Paint', b + 100, 1000, 'devtools.timeline', 4));
+      }
+      R.feed(L);
+      const tb = R.table(1000), m = tb.threads.find((t) => t.name === 'CrRendererMain'), cp = tb.threads.find((t) => t.name === 'Compositor');
+      const I = m.in;
+      ok(I && I.name === 'OnFrame' && String(I.own) === '22,20' && JSON.stringify(I.top) === JSON.stringify([['ScopedBlockingCallWithBaseSyncPrimitives', 50, 10, 5], ['CommandBufferProxyImpl::WaitForGetOffset', 10, 10, 1], ['Quest::InnerStep', 10, 10, 1]]) &&
+        String(I.unsafe) === '8,10' && !('rest' in I) && !JSON.stringify(tb).includes(MARK),
+        "inside OnFrame: its descendants by self time with CPU (listed and sendable unlisted by name, a page's own name only summed), itself nested once; script and the task not chosen", JSON.stringify(I));
+      ok(!('in' in cp), 'only a main thread\'s row has in', JSON.stringify(cp));
+    }
+    // (64 KB at the worst: 24 main-thread rows, each name 64 characters with a CPU figure, 12 unlisted, in on three rows)
+    {
+      const long = [...TRACE_NAMES].filter((n) => !/^(RunTask|FunctionCall)$/.test(n)).sort((a, b) => b.length - a.length).slice(0, 9);
+      const B = [];
+      for (let th = 0; th < 30; th++) {
+        const tid = 200 + th, X = (name, ts, dur, cat = 'gpu') => ({ ph: 'X', name, cat, pid: 8, tid, ts: 1e9 + ts, dur, tdur: dur - 7 });
+        B.push({ ph: 'M', name: 'thread_name', pid: 8, tid, args: { name: 'CrRendererMain' } }, X(long[0], 0, 9e7));
+        for (let k = 1; k < 9; k++) B.push(X(long[k], k * 1e6 + 1, 123457 + k));
+        for (let k = 0; k < 20; k++) B.push(X('Q'.repeat(55) + '::Name' + String.fromCharCode(65 + k) + String.fromCharCode(65 + (th % 26)) + 'x', 2e7 + k * 1e6 + 1, 123451 + k));
+      }
+      const RB = traceReducer(); RB.feed(B);
+      const tB = RB.table(1000), nB = JSON.stringify(tB).length;
+      ok(tB.threads.length === 24 && tB.threads.filter((t) => t.in).length === 3 && tB.threads.every((t) => t.top.length === 8 && t.unl.length === 12 && t.unl[0][0].length === 64 && t.top[2][0].length >= 55 && t.top[2].length === 4) &&
+        tB.threads[0].in.top.length === 8 && nB < 64000, '24 main-thread rows of names of 55 to 64 characters with CPU, 12 unlisted each, in on three: ' + nB + ' bytes, within 64 KB');
+    }
+    // (an older record still prints: rows of [name, ms, count], no cpu, no in)
+    {
+      const old = { sec: 10, events: 5, self: true, threads: [{ proc: 'Renderer', name: 'CrRendererMain', busyMs: 100, pct: 10, scriptMs: 20, top: [['OnFrame', 50, 12], ['other', 3, 4]], unl: [] }], frame: { kind: 'xr', raf: 12, intervals: 11 } };
+      const md = traceMd(old, 0), nw = JSON.parse(JSON.stringify(old));
+      ok(/OnFrame 50 \(12\), other 3 \(4\)/.test(md) && !/cpu/.test(md) && !/Inside/.test(md), 'an older record prints as before: no cpu column, no Inside line', md.slice(0, 600));
+      nw.threads[0].cpuMs = 30; nw.threads[0].top[0].push(5); nw.threads[0].in = { name: 'OnFrame', own: [50, 12, 5], top: [['ScopedBlockingCallWithBaseSyncPrimitives', 40, 12, 1]], unsafe: [1, 2] };
+      const md2 = traceMd(nw, 0);
+      ok(/\| busy ms \| cpu ms \|/.test(md2) && /\| 100 \| 30 \|/.test(md2) && /OnFrame 50 \(12; cpu 5\), other 3 \(4\)/.test(md2) &&
+        /Inside OnFrame \(CrRendererMain; its own time 50 ms over 12, cpu 5\): ScopedBlockingCallWithBaseSyncPrimitives 40 \(12; cpu 1\), names not sendable 1 ms \(2 events\)\./.test(md2) && /was mostly waiting/.test(md2),
+        'a new record: cpu beside the time, the Inside line, the legend says what a low cpu means', md2.slice(0, 1200));
     }
   }
 

@@ -301,6 +301,18 @@ try {
       /\| CrGpuMain \|[^\n]*other 197\.6 \(15603\); UNLISTED: GLES2DecoderImpl::NewThing 150\.1 \(9000\), Receive mojo message 20 \(100\) \|/.test(z.out) &&
       /Unlisted names \(in other above; add them to TRACE_NAMES in tools\/bench\/adb\/adb\.mjs\): XRSession::SomethingNew, Receive mojo message, GLES2DecoderImpl::NewThing\./.test(z.out) && /UNLISTED: the largest names in other that the helper could send/.test(z.out),
       'a table with discovery: each row\'s unlisted names after its listed ones, marked, the rest and the names not sendable counted, and every unlisted name once to add to the list (' + z.out.slice(0, 900) + ')');
+    ok(!/cpu ms|Inside /.test(z.out), 'a table before CPU time and in: no cpu column, no Inside line');
+    // (CPU time and what ran inside OnFrame, SPEC 27.2, 1 December 2026: the Quest's v251 trace with the figures the helper
+    // now adds; rows of [name, ms, count, cpu], a row without CPU figures printed as before)
+    const cv = JSON.parse(JSON.stringify(dv)), ct = cv.result.steps[0].out.threads;
+    ct[0].cpuMs = 2650.2; ct[0].top = [['FunctionCall', 2431, 2950, 2390.4], ['OnFrame', 1832, 1197, 310], ['CommandBufferProxyImpl::WaitForGetOffset', 355, 2400, 12.1]];
+    ct[0].in = { name: 'OnFrame', own: [1832, 1197, 310], top: [['ScopedBlockingCallWithBaseSyncPrimitives', 900.5, 1197, 20.2], ['device.mojom.XRFrameDataProvider', 40, 1197]], rest: [3, 2.5], unsafe: [0.4, 6] };
+    const cz = tool(['show', write('tc.json', cv)]);
+    ok(cz.code === 0 && /\| process \| thread \| busy ms \| cpu ms \| busy % \| script ms \| largest by self time \(ms, count; cpu ms\) \|/.test(cz.out) &&
+      /\| CrRendererMain \| 5872\.1 \| 2650\.2 \| 58\.7 \|[^\n]*FunctionCall 2431 \(2950; cpu 2390\.4\), OnFrame 1832 \(1197; cpu 310\)/.test(cz.out) && /\| CrGpuMain \| 1390 \| - \|[^\n]*CommandBufferService:PutChanged 1022\.9 \(2400\)/.test(cz.out) &&
+      /Inside OnFrame \(CrRendererMain; its own time 1832 ms over 1197, cpu 310\): ScopedBlockingCallWithBaseSyncPrimitives 900\.5 \(1197; cpu 20\.2\), device\.mojom\.XRFrameDataProvider 40 \(1197\), 3 more 2\.5 ms, names not sendable 0\.4 ms \(6 events\)\./.test(cz.out) &&
+      /a name whose CPU time is far below its time was mostly waiting/.test(cz.out),
+      'CPU time beside the time where sent, a dash where not, and what ran inside OnFrame on a line of its own (' + cz.out.slice(0, 1400) + ')');
     const ph = { id: '20261201-131000-ph01', label: 'measure', state: 'done', steps: [{ cmd: 'measure' }], result: { ok: true, steps: [] }, adb: { vrapi: null, phone: { from: 1796100000000, to: 1796100060000, n: 12, cols: ['t', 'level', 'tempC', 'thermal'], rows: [], all: { tempC0: 31.5, tempC1: 36.2, thermalMax: 2, level0: 80, level1: 78 } }, notes: 'phone: 12 rows' } };
     const b = tool(['show', write('p.json', ph)]);
     ok(b.code === 0 && /The phone's own statistics/.test(b.out) && /\| start \| 31\.5 \|/.test(b.out) && /\| end \| 36\.2 \| at most 2 \| 78 \|/.test(b.out) && !/VrApi/.test(b.out), 'a phone\'s rows: start and end, its thermal status');
