@@ -2113,5 +2113,9 @@ once read its row before the page's hello (timing).
   main thread was unnamed. The owner: *add the names to the list*. `TRACE_NAMES` grew from 110 to 731 likely names (about 40 of them seen in headless Chromium's trace),
   and discovery names the largest unlisted ones that are safe to send (27.2), so the next trace says what is still
   missing (one helper change: the owner pulls and restarts it once).
+- **The Quest's names**: the first trace with discovery (cdk5's explore mode, immersive AR, v251, 1 December 2026) named 29 more, nearly
+  all the Quest Browser's own frame plumbing (`OnFrame`, `FrameProvider::*`, `AsyncSubmitThread::Submit`,
+  `XRFrameProvider::SubmitLayers`): they are in the list since. `OnFrame` alone had 1.5 ms of self time a frame on the
+  main thread, more than half of what *other* held.
 - Still untested on the headset: the 25 s trace gate, the self times and script a frame on a real trace, the rows wait, the overlay's
-  *running on* and the ignore rule against the real test place; the longer list and discovery on a real trace.
+  *running on* and the ignore rule against the real test place.

@@ -890,6 +890,14 @@ export const TRACE_NAMES = new Set([
   'LayerTreeFrameSink::SubmitCompositorFrame', 'TileManager::PrepareTiles', 'TileManager::CheckForCompletedTasks',
   'TileManager::AssignGpuMemoryToTiles', 'TaskGraphRunner::RunTask', 'ExternalBeginFrameSource::OnBeginFrame', 'BeginFrameObserverBase::OnBeginFrame',
   // WebXR and the headset's frames
+  // seen in the Quest 3's own trace (Quest Browser, immersive AR, 1 December 2026): the headset's frame plumbing
+  'OnFrame', 'AsyncSubmitThread::Submit', 'FrameProvider::sendVSync', 'XRFrameProvider::SubmitLayers', 'requestAnimationFrame',
+  'UpdatePresentationFrameState', 'FrameProvider::onLayersTransferred', 'WaitSync', 'GpuFence::TransferToSwapChain', 'FrameProvider::OnVSync',
+  'ScheduleImmersiveFrame', 'XRDeviceLayerManager::TransferLayers', 'FrameProvider::onAsyncFrameSubmitted', 'OnImmersiveFrameData',
+  'VrShellGl::SubmitFrame2', 'OnSubmitFrameTransferred', 'XRSwapChainManager::OnFrameStart', 'XRFramebufferSwapChain::OnFrameEnd',
+  'FrameProvider::synthVSync', 'XRFramebufferSwapChain::OnFrameStart', 'BindColorAttachment', 'RequestFrame', 'FrameProvider::FinishDrawFrame',
+  'FrameProvider::SubmitFrame', 'V8.GC_SCAVENGER_BACKGROUND_TRACED_HANDLES_RESET_PARALLEL', 'V8.GC_BACKGROUND_YOUNG_ARRAY_BUFFER_SWEEP',
+  'GLES2DecoderImpl::RestoreState', 'V8.GC_MINOR_MS_BACKGROUND_SWEEPING', 'ArrayBufferSweeper Finished',
   'XRFrameProvider::OnImmersiveFrameData', 'XRFrameProvider::ProcessScheduledFrame', 'XRFrameProvider::SubmitWebGLLayer',
   'XRFrameProvider::ScheduleImmersiveFrame', 'XRFrameProvider::ScheduleNonImmersiveFrame', 'XRFrameProvider::OnNonImmersiveFrameData',
   'XRFrameProvider::RequestFrame', 'XRFrameProvider::UpdateWebGLLayerViewports', 'XRFrameProvider::OnPreDispatchCallbacks',
