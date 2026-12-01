@@ -13,7 +13,7 @@ import crypto from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseLine, splitFields, summarise, vrapiFor, parseDevices, parseSockets, pressPoint, parseBattery, batteryText, parseWifiIp, configFile, isNet,
-  parsePower, parseThermal, phoneFor, PHONE_COLS, traceReducer } from './adb.mjs';
+  parsePower, parseThermal, phoneFor, PHONE_COLS, traceReducer, traceSendable, TRACE_UNLISTED, TRACE_NAMES } from './adb.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HELPER = path.join(HERE, 'adb.mjs');
@@ -290,6 +290,63 @@ try {
       const L8 = [...M]; for (let k = 0; k < 400; k++) { const p = [X('FunctionCall', k * 3500, 2000), X('v8.callFunction', k * 3500, 2000)]; if (k % 3) p.reverse(); L8.push(...p); }
       t = one(L8, 1400);
       ok(String(t.threads[0].top) === 'v8.callFunction,800,400,FunctionCall,0,400', 'FunctionCall and v8.callFunction at one extent: v8.callFunction the child however fed', JSON.stringify(t.threads[0].top));
+    }
+    // (discovery, the owner's decision of 1 December 2026: per thread the 12 largest unlisted names by self time, only those
+    // safe to send: Chromium's identifier shape and every category one the helper asks for; the rest counted)
+    {
+      const S = (n, c) => traceSendable(n, c);
+      ok(TRACE_UNLISTED === 12 && S('CommandBufferService:PutChanged', 'gpu') === 0 && S('Receive mojo message', 'devtools.timeline') === 0 && S('V8.GC_MC_MARK', 'v8') === 0 &&
+        S('Graphics.Pipeline', 'viz') === 0 && S('ThreadControllerImpl::RunTask', 'devtools.timeline,v8') === 0 && S('BlinkGC.AtomicPhase', 'disabled-by-default-devtools.timeline.frame') === 0,
+        "Chromium's own shapes are sendable: a single colon after an upper-case word, ::, spaces between words, dots before long words, several asked-for categories");
+      const bad = { url: 'https://secret.example/x', host: 'stories.example.com', file: 'secret-file.js', fileMid: 'Load main.mjs now', scheme: 'javascript:alert', about: 'about:blank', upperScheme: 'HTTPS:x',
+        long: 'A'.repeat(65), short: 'ab', digits: 'Account12345', twoSpaces: 'Two  Spaces', lead: ' Lead', trail: 'Trail ', digitFirst: '9Start', slash: 'a/b/c', at: 'me@example', quote: "it's", empty: '', notString: 42 };
+      const badOut = Object.entries(bad).filter(([, n]) => S(n, 'devtools.timeline') !== 1).map(([k]) => k);
+      ok(!badOut.length, 'not sendable by their name: a URL, a host, a file, a scheme, too long or short, a digit run of 5, two spaces, a leading digit, a slash (' + badOut.join() + ')');
+      ok(S('ForeignName', 'blink.user_timing') === 2 && S('MixedName', 'devtools.timeline,blink.console') === 2 && S('MixedName', 'gpu,blink.user_timing') === 2 && S('NoCat', undefined) === 2 && S('NoCat', '') === 2 &&
+        S('TopLevel', 'toplevel') === 2 && S('Other', 'gpu,somethingElse') === 2,
+        'not sendable by their category: a page\'s own (marks, console labels), alone or beside an asked-for one; Chromium\'s internal ones alone; none');
+      ok(S('CommandBuffer::Flush', 'gpu,toplevel.flow') === 0 && S('DirectRenderer::DrawFrame ProcessForOverlays', 'viz,benchmark') === 0 && S('Parallel scavenge started', 'devtools.timeline,disabled-by-default-v8.gc') === 0,
+        "an asked-for category beside one of Chromium's internal ones (as headless Chromium's trace has them): sendable");
+      ok(S('A'.repeat(64), 'gpu') === 0 && S('A'.repeat(64) + 'b', 'gpu') === 1 && S('Abc', 'gpu') === 0 && S('Run1234', 'gpu') === 0, '3 to 64 characters, a digit run of 4 kept');
+      const X = (name, ts, dur, cat, tid = 2, pid = 1) => ({ ph: 'X', name, cat, pid, tid, ts, dur });
+      const L = [{ ph: 'M', name: 'thread_name', pid: 1, tid: 2, args: { name: 'CrRendererMain' } }, { ph: 'M', name: 'process_name', pid: 1, args: { name: 'Renderer' } },
+        { ph: 'M', name: 'thread_name', pid: 3, tid: 4, args: { name: 'CrGpuMain' } }, { ph: 'M', name: 'process_name', pid: 3, args: { name: 'GPU Process' } },
+        X('RunTask', 0, 200000, 'devtools.timeline'),
+        // (an unlisted name holding a listed one: its self time 4 ms, the FunctionCall's 6 ms taken out)
+        X('Outer::Wrap', 1000, 10000, 'gpu'), X('FunctionCall', 3000, 6000, 'devtools.timeline'),
+        X('Some Chromium Task', 140000, 3500, 'viz'),
+        { ph: 'B', name: 'Paired::Event', cat: 'v8', pid: 1, tid: 2, ts: 170000 }, { ph: 'E', pid: 1, tid: 2, ts: 170500 },
+        X('GpuOnly::Thing', 0, 2000, 'gpu', 4, 3)];
+      // (14 sendable names, each twice, 0.2 ms to 2.8 ms in all)
+      const LET = 'ABCDEFGHIJKLMN';
+      for (let k = 0; k < 14; k++) for (const o of [0, 4000]) L.push(X('Unlisted::Name' + LET[k], 20000 + k * 8000 + o, (k + 1) * 100, 'gpu'));
+      // (9 not sendable, 1 ms each: six by their name, three by their category)
+      const unsafe = [[bad.url, 'devtools.timeline'], [bad.file, 'devtools.timeline'], ['Long' + 'x'.repeat(61) + MARK, 'v8'], [bad.digits, 'gpu'], [bad.scheme, 'viz'], [bad.twoSpaces, 'gpu'],
+        ['ForeignCategoryName', 'blink.user_timing'], ['MixedCategoryName', 'devtools.timeline,blink.console'], ['NoCategoryName', undefined]];
+      unsafe.forEach(([n, c], i) => L.push(X(n, 150000 + i * 2000, 1000, c)));
+      L.push(X('Layout', 168000, 1000, 'devtools.timeline'));   // (a listed name: in top, never in unl)
+      // (complete events fed in reverse, the begin/end pair in its order)
+      const R = traceReducer(); R.feed([...L.filter((e) => e.ph !== 'B' && e.ph !== 'E').reverse(), ...L.filter((e) => e.ph === 'B' || e.ph === 'E')]);
+      const tb = R.table(1000), tbs = JSON.stringify(tb), m = tb.threads.find((t) => t.name === 'CrRendererMain'), g = tb.threads.find((t) => t.name === 'CrGpuMain');
+      const want = [['Outer::Wrap', 4, 1], ['Some Chromium Task', 3.5, 1], ...[13, 12, 11, 10, 9, 8, 7, 6, 5, 4].map((k) => ['Unlisted::Name' + LET[k], Math.round((k + 1) * 2) / 10, 2])];
+      ok(m && JSON.stringify(m.unl) === JSON.stringify(want), 'the 12 largest sendable unlisted names by self time, ms and count (a name holding a listed one its own time only)', JSON.stringify(m && m.unl));
+      ok(m && String(m.unlRest) === '5,2.5' && String(m.unsafe) === '9,9,3', 'the rest counted: 5 sendable names not named (2.5 ms, a begin/end pair among them), 9 not sendable (9 ms, 3 by their category)', JSON.stringify(m));
+      const oth = m && m.top.find((x) => x[0] === 'other');
+      ok(oth && oth[1] === 38 && oth[2] === 40 && m.busyMs === 200 && Math.round(m.top.reduce((a, x) => a + x[1], 0) * 10) / 10 === 200 && m.top.some((x) => x[0] === 'Layout') && !m.unl.some((x) => x[0] === 'Layout'),
+        'other still sums every unlisted name (38 ms, 40 events), the names still add up to busy, a listed name only in top', JSON.stringify(m && m.top));
+      ok(g && JSON.stringify(g.unl) === '[["GpuOnly::Thing",2,1]]' && !('unsafe' in g) && !('unlRest' in g) && !m.unl.some((x) => x[0] === 'GpuOnly::Thing'), 'per thread: the GPU main thread\'s unlisted name on its own row', JSON.stringify(g));
+      const leaks = ['secret', MARK, 'javascript', '12345', 'ForeignCategoryName', 'MixedCategoryName', 'NoCategoryName', 'Two  Spaces', 'xxxxxxxx'].filter((s) => tbs.includes(s));
+      ok(!leaks.length, 'nothing not sendable in the table: no URL, file, long, digit, scheme or foreign-category name (' + leaks.join() + ')', tbs.slice(0, 600));
+      // (24 threads of 20 unlisted names of 64 characters: the table stays far inside 64 KB)
+      const B = [];
+      for (let th = 0; th < 30; th++) {
+        B.push({ ph: 'M', name: 'thread_name', pid: 7, tid: 100 + th, args: { name: 'ThreadPoolForegroundWorker' } });
+        for (let k = 0; k < 20; k++) B.push(X('W'.repeat(55) + '::Name' + LET[k % 14] + LET[th % 14] + LET[(k + th) % 14], k * 1000, 500, 'gpu', 100 + th, 7));
+        for (let k = 0; k < 8; k++) B.push(X([...TRACE_NAMES][40 + k], 30000 + k * 1000, 500, 'devtools.timeline', 100 + th, 7));
+      }
+      const RB = traceReducer(); RB.feed(B);
+      const tB = RB.table(100), nB = JSON.stringify(tB).length;
+      ok(tB.threads.length === 24 && tB.threads.every((t) => t.unl.length === 12 && t.unl[0][0].length === 64) && nB < 64000, '24 rows of 12 unlisted names of 64 characters: ' + nB + ' bytes, within 64 KB');
     }
   }
 

@@ -109,7 +109,12 @@ per thread its busy time, its script (counted once however nested) and its eight
 event's time is not its parent's, so they add up to the busy time), the frames (animation frames on a page, the XR
 frame provider's in an immersive session, `frame.kind` says which) with the main thread's busy share, its script share
 and its script and busy time a frame (p95 by frame interval), GC, the GPU process's main thread and viz. Only Chromium's own event, process and thread names from a fixed list in `adb.mjs` are kept (any other is `other`);
-arguments, addresses and strings never. Only that table (at most 64 KB) goes to the relay. The raw trace stays only with
+arguments, addresses and strings never. Besides, so the list can be completed from a real trace (the owner, 1 December
+2026), each thread's row names its 12 largest names outside the list by self time, only those safe to send: the shape
+of a Chromium identifier (letters, digits, `: . _ -`, single spaces, 3 to 64 characters; no slash, scheme, file or host
+ending, or run of 5 digits) and an event in a category the helper asks for, any other it carries one of Chromium's own
+internal ones (a page's own marks and console labels are in `blink.user_timing` and `blink.console`, never accepted);
+the rest are only counted. Only that table (at most 64 KB) goes to the relay. The raw trace stays only with
 `--keep-traces <dir>` (`<dir>/<job id>.trace.json`). A trace covers every tab: close other tabs first. A traced stretch
 pays tracing's own cost: compare it with other traced stretches only.
 
@@ -182,6 +187,7 @@ Chrome Beta, `kind=phone` asked with the page's own id, a Quest's job left alone
 `screencap`, `record` refused, the wake-up and keyguard when asleep, the rows attached as `phone`); traces (the stand-in
 page's frames with a mark of its own each: a table with `CrRendererMain` and animation frames, within 64 KB, the mark in
 nothing sent; started on a fake job's progress; *ended before step n*; *had not reached step n in 60 s*, a real minute;
-the raw trace only with `--keep-traces`); the recording (`SHIM_RECORD=ok`, `none`, `empty`: `auto` falling back to
+the raw trace only with `--keep-traces`; a stream of unlisted names, safe and not, reduced to the 12 largest sendable ones
+a thread and the rest counted, none of the unsafe ones in the table); the recording (`SHIM_RECORD=ok`, `none`, `empty`: `auto` falling back to
 `screenrecord`, the file saved and its size read back, the device file deleted after a good pull and not after an empty
 one, the still with `ffmpeg` and said without). Everything only the Quest or a phone can show stays untested.

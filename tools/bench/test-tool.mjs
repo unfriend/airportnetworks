@@ -274,6 +274,19 @@ try {
     ok(y.code === 0 && /main thread 58\.7 % busy, script 31\.4 % \(2\.6 ms a frame interval, p95 3\.1, over 1203 XR frame intervals\), GC 15\.8 ms, GPU process 13\.9 % busy/.test(y.out) && /\| script ms \| largest by self time \(ms, count\) \|/.test(y.out) &&
       /\| Renderer \| CrRendererMain \| 5872\.1 \| 58\.7 \| 3139\.4 \| v8\.callFunction 2990\.2 \(2937\)/.test(y.out) && /A frame: script 2\.6 ms \(p95 3\.1\), the main thread busy 4\.9 ms \(p95 6\.2\)/.test(y.out) && /by self time \(what ran nested/.test(y.out) && !/0\.1 ms a frame/.test(y.out),
       'a trace with self times: the main thread\'s busy share and script each named, script a frame interval (mean and p95 over the same intervals), the hand-off\'s own time not shown (' + y.out.slice(0, 400) + ')');
+    // (discovery, SPEC 27.2: the unlisted names after the listed ones, marked, and what was not sendable; a table before it
+    // prints as before)
+    ok(!/UNLISTED|Unlisted names|not sendable/.test(y.out), 'a table from before discovery: no unlisted part');
+    const dv = JSON.parse(JSON.stringify(nw)), dt = dv.result.steps[0].out.threads;
+    dt[0].unl = [['XRSession::SomethingNew', 812.4, 1200], ['Receive mojo message', 300.2, 2400]];
+    dt[0].unlRest = [7, 40.5];
+    dt[0].unsafe = [3, 12.5, 2];
+    dt.push({ proc: 'GPU Process', name: 'CrGpuMain', busyMs: 1390, pct: 13.9, scriptMs: 0, top: [['CommandBufferService:PutChanged', 1022.9, 2400], ['other', 197.6, 15603]], unl: [['GLES2DecoderImpl::NewThing', 150.1, 9000], ['Receive mojo message', 20, 100]] });
+    const z = tool(['show', write('tz.json', dv)]);
+    ok(z.code === 0 && /\| CrRendererMain \|[^\n]*v8\.callFunction 2990\.2 \(2937\)[^\n]*MinorGC 15\.8 \(6\); UNLISTED: XRSession::SomethingNew 812\.4 \(1200\), Receive mojo message 300\.2 \(2400\), 7 more 40\.5 ms; other \(not sendable\): 3 names, 12\.5 ms \(2 by their category\) \|/.test(z.out) &&
+      /\| CrGpuMain \|[^\n]*other 197\.6 \(15603\); UNLISTED: GLES2DecoderImpl::NewThing 150\.1 \(9000\), Receive mojo message 20 \(100\) \|/.test(z.out) &&
+      /Unlisted names \(in other above; add them to TRACE_NAMES in tools\/bench\/adb\/adb\.mjs\): XRSession::SomethingNew, Receive mojo message, GLES2DecoderImpl::NewThing\./.test(z.out) && /UNLISTED: the largest names in other that the helper could send/.test(z.out),
+      'a table with discovery: each row\'s unlisted names after its listed ones, marked, the rest and the names not sendable counted, and every unlisted name once to add to the list (' + z.out.slice(0, 900) + ')');
     const ph = { id: '20261201-131000-ph01', label: 'measure', state: 'done', steps: [{ cmd: 'measure' }], result: { ok: true, steps: [] }, adb: { vrapi: null, phone: { from: 1796100000000, to: 1796100060000, n: 12, cols: ['t', 'level', 'tempC', 'thermal'], rows: [], all: { tempC0: 31.5, tempC1: 36.2, thermalMax: 2, level0: 80, level1: 78 } }, notes: 'phone: 12 rows' } };
     const b = tool(['show', write('p.json', ph)]);
     ok(b.code === 0 && /The phone's own statistics/.test(b.out) && /\| start \| 31\.5 \|/.test(b.out) && /\| end \| 36\.2 \| at most 2 \| 78 \|/.test(b.out) && !/VrApi/.test(b.out), 'a phone\'s rows: start and end, its thermal status');

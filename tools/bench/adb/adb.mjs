@@ -839,30 +839,223 @@ function relayCut(e) { relayDown++; sayOnce('relay', 'The relay ' + O.relay + ' 
 export const TRACE_CATS = ['devtools.timeline', 'v8', 'disabled-by-default-devtools.timeline.frame', 'gpu', 'viz'];
 // Only Chromium's own trace event, process and thread names are kept; any other name is summed as `other`, so nothing a
 // page names (marks, measures, its scripts' names) leaves this computer. Arguments, addresses and strings are never read.
+// (1 December 2026, the owner: "add the names to the list", after the Quest's trace put 58 % of the main thread's busy
+// time in `other`; a name that never occurs costs nothing. What is still missing, discovery names: traceSendable)
 export const TRACE_NAMES = new Set([
-  'RunTask', 'ThreadControllerImpl::RunTask', 'ThreadPool_RunTask', 'TaskQueueManager::ProcessTaskFromWorkQueue',
-  'FireAnimationFrame', 'RequestAnimationFrame', 'CancelAnimationFrame', 'FunctionCall', 'EvaluateScript', 'EventDispatch',
-  'TimerFire', 'TimerInstall', 'TimerRemove', 'FireIdleCallback', 'RunMicrotasks', 'XHRReadyStateChange', 'XHRLoad',
-  'ParseHTML', 'ParseAuthorStyleSheet', 'ScheduleStyleRecalculation', 'UpdateLayoutTree', 'RecalculateStyles', 'Layout',
-  'InvalidateLayout', 'PrePaint', 'Paint', 'PaintImage', 'UpdateLayer', 'UpdateLayerTree', 'Layerize', 'CompositeLayers',
-  'Commit', 'Animation', 'HitTest', 'ScrollLayer', 'Decode Image', 'Decode LazyPixelRef', 'ResizeImage', 'GPUTask',
-  'RasterTask', 'BeginFrame', 'BeginMainThreadFrame', 'ActivateLayerTree', 'DrawFrame', 'DroppedFrame', 'NeedsBeginFrameChanged',
-  'RequestMainThreadFrame', 'ProxyMain::BeginMainFrame', 'ProxyImpl::ScheduledActionDraw', 'ProxyImpl::ScheduledActionCommit',
-  'LayerTreeHostImpl::PrepareToDraw', 'LayerTreeHostImpl::DrawLayers', 'Scheduler::BeginFrame', 'Scheduler::BeginImplFrame',
-  'Graphics.Pipeline', 'PipelineReporter', 'Frame', 'SetLayerTreeId', 'TracingStartedInBrowser', 'TracingSessionIdForWorker',
+  // tasks, the scheduler and the message loop
+  'RunTask', 'ThreadControllerImpl::RunTask', 'ThreadControllerImpl::DoWork', 'ThreadControllerWithMessagePumpImpl::DoWork',
+  'ThreadControllerWithMessagePumpImpl::DoWorkImpl', 'ThreadControllerWithMessagePumpImpl::DoIdleWork', 'ThreadControllerWithMessagePumpImpl::Run',
+  'ThreadController active', 'ThreadController::Task', 'ThreadPool_RunTask', 'ThreadPool_PostTask', 'TaskQueueManager::ProcessTaskFromWorkQueue',
+  'SequenceManager::RunTask', 'SequenceManager::DoIdleWork', 'SequenceManager DoIdleWork', 'SequenceManagerImpl::DoWork',
+  'SequenceManagerImpl::TakeTask', 'SequenceManager::TakeTask', 'TaskAnnotator::RunTask', 'MessageLoop::RunTask', 'MessagePumpForUI::ScheduleWork',
+  'MessagePumpAndroid::ScheduleWork', 'MessagePumpDefault::Run', 'MessagePumpLibevent::Run', 'MessagePumpEpoll::Run', 'Scheduler::RunTask',
+  'MainThreadSchedulerImpl::OnTaskCompleted', 'MainThreadSchedulerImpl::UpdatePolicy', 'MainThreadSchedulerImpl::WillBeginFrame',
+  'MainThreadSchedulerImpl::DidCommitFrameToCompositor', 'RendererSchedulerImpl::UpdatePolicy', 'WidgetScheduler::WillBeginFrame',
+  'IdleHelper::OnIdleTaskPosted', 'IdleHelper::StartIdlePeriod', 'IdleHelper::EndIdlePeriod', 'ScheduledAction::execute', 'Closure',
+  'PostTask', 'WebSchedulingTask', 'RunPostTaskCallback', 'Scheduler::FinishTask', 'Using new deadline', 'SendBeginFrameDecision',
+  // mojo and IPC
+  'SimpleWatcher::OnHandleReady', 'Connector::DispatchMessage', 'Connector::ReadAllAvailableMessages', 'Connector::OnHandleReadyInternal',
+  'Receive mojo message', 'Receive mojo reply', 'Send mojo message', 'Mojo::Connector::DispatchMessage', 'InterfaceEndpointClient::HandleIncomingMessage',
+  'InterfaceEndpointClient::SendMessage', 'MultiplexRouter::Accept', 'MultiplexRouter::ProcessIncomingMessage', 'MultiplexRouter::ProcessTasks',
+  'ChannelMojo::OnMessageReceived', 'ChannelProxy::Context::OnDispatchMessage', 'ChannelProxy::Send', 'ChannelAssociatedGroupController::Accept',
+  'IPC::Channel::Send', 'IPC::SyncChannel::Send', 'NodeController::OnBroadcast', 'NodeChannel::OnChannelMessage', 'Channel::OnReadComplete',
+  'WatcherDispatcher::InvokeWatchCallback', 'MojoWatcher::OnHandleReady', 'mojo::SimpleWatcher::OnHandleReady',
+  // the page's own work: events, timers, animation frames, style, layout and paint
+  'FireAnimationFrame', 'RequestAnimationFrame', 'CancelAnimationFrame', 'FunctionCall', 'EvaluateScript', 'EventDispatch', 'TimerFire',
+  'TimerInstall', 'TimerRemove', 'FireIdleCallback', 'RequestIdleCallback', 'CancelIdleCallback', 'RunMicrotasks', 'XHRReadyStateChange',
+  'XHRLoad', 'ParseHTML', 'ParseAuthorStyleSheet', 'ScheduleStyleRecalculation', 'UpdateLayoutTree', 'RecalculateStyles', 'Layout',
+  'InvalidateLayout', 'PrePaint', 'Paint', 'PaintImage', 'PaintSetup', 'UpdateLayer', 'UpdateLayerTree', 'Layerize', 'CompositeLayers', 'Commit',
+  'Animation', 'HitTest', 'ScrollLayer', 'Decode Image', 'Decode LazyPixelRef', 'Draw LazyPixelRef', 'ResizeImage', 'ImageDecodeTask',
+  'ImageUploadTask', 'GPUTask', 'RasterTask', 'TimeStamp', 'ConsoleTime', 'UpdateCounters', 'ComputeIntersections',
+  'IntersectionObserverController::computeIntersections', 'ScheduleStyleInvalidationTracking', 'StyleRecalcInvalidationTracking',
+  'StyleInvalidatorInvalidationTracking', 'LayoutInvalidationTracking', 'PaintInvalidationTracking', 'MarkDOMContent', 'MarkLoad',
+  'MarkFirstPaint', 'firstPaint', 'firstContentfulPaint', 'FrameStartedLoading', 'ResourceWillSendRequest', 'ResourceSendRequest',
+  'ResourceReceiveResponse', 'ResourceReceivedData', 'ResourceFinish', 'ResourceChangePriority', 'ResourceMarkAsCached',
+  'WebSocketCreate', 'WebSocketSendHandshakeRequest', 'WebSocketReceiveHandshakeResponse', 'WebSocketDestroy', 'WebSocketSend',
+  'WebSocketReceive', 'SchedulePostMessage', 'HandlePostMessage', 'EmbedderCallback', 'Screenshot', 'LayoutShift', 'EventTiming',
+  'LocalFrameView::UpdateAllLifecyclePhases', 'LocalFrameView::RunPostLifecycleSteps', 'Document::UpdateStyleAndLayout',
+  'Document::updateStyle', 'PageAnimator::serviceScriptedAnimations', 'PageAnimator::ServiceScriptedAnimations', 'ScriptedAnimationController::ServiceScriptedAnimations',
+  'WebViewImpl::BeginFrame', 'WebFrameWidgetImpl::BeginMainFrame', 'WidgetBase::BeginMainFrame', 'WidgetBase::UpdateVisualState',
+  'WebFrameWidgetImpl::UpdateLifecycle', 'WidgetBase::WillBeginMainFrame', 'WidgetBase::DidCommitAndDrawCompositorFrame', 'PaintArtifactCompositor::Update', 'HTMLCanvasElement::PreFinalizeFrame', 'HTMLCanvasElement::PostFinalizeFrame',
+  // the compositor and its frames
+  'BeginFrame', 'BeginMainThreadFrame', 'ActivateLayerTree', 'DrawFrame', 'DroppedFrame', 'NeedsBeginFrameChanged', 'RequestMainThreadFrame',
+  'ProxyMain::BeginMainFrame', 'ProxyMain::BeginMainFrame::commit', 'ProxyImpl::ScheduledActionDraw', 'ProxyImpl::ScheduledActionCommit',
+  'ProxyImpl::NotifyReadyToCommitOnImpl', 'ProxyImpl::ScheduledActionSendBeginMainFrame', 'SingleThreadProxy::DoCommit',
+  'LayerTreeHost::UpdateLayers', 'LayerTreeHost::DoUpdateLayers', 'LayerTreeHost::AnimateLayers', 'LayerTreeHost::WillCommit',
+  'LayerTreeHostImpl::PrepareToDraw', 'LayerTreeHostImpl::DrawLayers', 'LayerTreeHostImpl::BeginCommit', 'LayerTreeHostImpl::CommitComplete',
+  'LayerTreeHostImpl::UpdateDrawProperties', 'LayerTreeHostImpl::WillBeginImplFrame', 'LayerTreeHostImpl::FinishCommit',
+  'LayerTreeImpl::UpdateDrawProperties', 'Scheduler::BeginFrame', 'Scheduler::BeginImplFrame', 'Scheduler::BeginImplFrameWithDeadline',
+  'Scheduler::OnBeginImplFrameDeadline', 'Scheduler::ProcessScheduledActions', 'Graphics.Pipeline', 'PipelineReporter', 'Frame',
+  'SetLayerTreeId', 'TracingStartedInBrowser', 'TracingSessionIdForWorker', 'AsyncLayerTreeFrameSink::SubmitCompositorFrame',
+  'LayerTreeFrameSink::SubmitCompositorFrame', 'TileManager::PrepareTiles', 'TileManager::CheckForCompletedTasks',
+  'TileManager::AssignGpuMemoryToTiles', 'TaskGraphRunner::RunTask', 'ExternalBeginFrameSource::OnBeginFrame', 'BeginFrameObserverBase::OnBeginFrame',
+  // WebXR and the headset's frames
+  'XRFrameProvider::OnImmersiveFrameData', 'XRFrameProvider::ProcessScheduledFrame', 'XRFrameProvider::SubmitWebGLLayer',
+  'XRFrameProvider::ScheduleImmersiveFrame', 'XRFrameProvider::ScheduleNonImmersiveFrame', 'XRFrameProvider::OnNonImmersiveFrameData',
+  'XRFrameProvider::RequestFrame', 'XRFrameProvider::UpdateWebGLLayerViewports', 'XRFrameProvider::OnPreDispatchCallbacks',
+  'XRFrameProvider::OnRenderComplete', 'XRFrameProvider::SubmitFrameDrawnIntoTexture', 'XRFrameTransport::FrameSubmit',
+  'XRFrameTransport::FrameSubmitMissing', 'XRFrameTransport::WaitForPreviousTransfer', 'XRFrameTransport::WaitForPreviousRenderToFinish',
+  'XRFrameTransport::WaitForGpuFenceReceived', 'XRFrameTransport::OnSubmitFrameTransferred', 'XRFrameTransport::OnSubmitFrameRendered',
+  'XRSession::OnFrame', 'XRSession::ProcessFrame', 'XRSession::UpdatePresentationFrameState', 'XRSession::UpdateInputSourceState',
+  'XRSession::OnInputStateChange', 'XRSession::UpdateWorldUnderstandingState', 'XRSession::ApplyPendingRenderState',
+  'XRWebGLLayer::OnFrameStart', 'XRWebGLLayer::OnFrameEnd', 'XRWebGLLayer::OnResize', 'XRWebGLDrawingBuffer::OnFrameStart',
+  'XRWebGLDrawingBuffer::OnFrameEnd', 'XRWebGLDrawingBuffer::TransferToStaticBitmapImage', 'XRSystem::OnRequestSessionReturned',
+  'XRInputSource::ProcessOverlayHitTest', 'XRFrame::getViewerPose', 'XRFrame::getPose', 'VRDisplayHost::SubmitFrame', 'VRDisplay::submitFrame',
+  'XRDeviceImpl::RequestSession', 'BrowserXRRuntimeImpl::RequestSession', 'XRFrameDataProvider::GetFrameData', 'XRPresentationProvider::SubmitFrame',
+  'XRPresentationProvider::SubmitFrameDrawnIntoTexture', 'XRPresentationProvider::SubmitFrameMissing', 'XRCompositorCommon::SubmitFrame',
+  'XRCompositorCommon::GetFrameData', 'XRCompositorCommon::SubmitFrameDrawnIntoTexture', 'OpenXrRenderLoop::SubmitCompositedFrame',
+  'OpenXrRenderLoop::GetNextFrameData', 'OpenXrApiWrapper::BeginFrame', 'OpenXrApiWrapper::EndFrame', 'OpenXrApiWrapper::WaitFrame',
+  'OpenXrApiWrapper::UpdateAndGetSessionEnded', 'XRThread::RunTask', 'GvrSchedulerDelegate::SubmitFrame', 'GvrSchedulerDelegate::DrawFrame',
+  'GvrSchedulerDelegate::OnVSync', 'ArCoreGl::GetFrameData', 'ArCoreGl::SubmitFrame', 'ArCoreGl::ProcessFrame',
+  // WebGL, the drawing buffer and the command buffer's client side (the renderer)
+  'WebGLRenderingContextBase::PrepareTransferableResource', 'WebGLRenderingContextBase::MarkContextChanged', 'WebGLRenderingContextBase::FinalizeFrame',
+  'WebGLRenderingContextBase::PaintRenderingResultsToCanvas', 'WebGLRenderingContextBase::texImage2D', 'WebGLRenderingContextBase::texSubImage2D',
+  'WebGLRenderingContextBase::readPixels', 'WebGLRenderingContextBase::linkProgram', 'WebGLRenderingContextBase::compileShader',
+  'WebGLRenderingContextBase::getProgramParameter', 'WebGLRenderingContextBase::getShaderParameter', 'WebGLRenderingContextBase::finish',
+  'WebGLRenderingContextBase::flush', 'WebGLRenderingContextBase::clear', 'WebGLRenderingContextBase::TexImageHelperDOMArrayBufferView',
+  'WebGLRenderingContextBase::TexImageHelperHTMLImageElement', 'WebGLRenderingContextBase::TexImageHelperImageBitmap',
+  'WebGL2RenderingContextBase::texImage3D', 'WebGL2RenderingContextBase::bufferSubData', 'CanvasRenderingContext::DidDraw',
+  'DrawingBuffer::PrepareTransferableResource', 'DrawingBuffer::PrepareTransferableResourceInternal', 'DrawingBuffer::FinishPrepareTransferableResourceGpu',
+  'DrawingBuffer::FinishPrepareTransferableResourceSoftware', 'DrawingBuffer::CopyToPlatformTexture', 'DrawingBuffer::ResolveAndPresentSwapChainIfNeeded',
+  'DrawingBuffer::ResolveIfNeeded', 'DrawingBuffer::ResolveMultisampleFramebufferInternal', 'DrawingBuffer::CreateColorBuffer',
+  'DrawingBuffer::Resize', 'DrawingBuffer::MarkContentsChanged', 'DrawingBuffer::SwapPreviousFrameCallback',
+  'DrawingBuffer::TransferToStaticBitmapImage', 'DrawingBuffer::PaintRenderingResultsToCanvas', 'DrawingBuffer::RestoreAllState',
+  'CommandBuffer::Flush', 'CommandBuffer::FlushComplete', 'CommandBuffer::OrderingBarrier', 'ImplementationBase::WaitForCmd', 'ClientSharedImage::Map',
+  'TransferBuffer::Free', 'WebGL', 'CommandBufferHelper::Flush', 'CommandBufferHelper::OrderingBarrier', 'CommandBufferHelper::WaitForToken', 'CommandBufferHelper::WaitForAvailableEntries',
+  'CommandBufferHelper::Finish', 'CommandBufferHelper::FlushLazy', 'CommandBufferProxyImpl::Flush', 'CommandBufferProxyImpl::OrderingBarrier',
+  'CommandBufferProxyImpl::WaitForToken', 'CommandBufferProxyImpl::WaitForGetOffset', 'CommandBufferProxyImpl::WaitForTokenInRange',
+  'CommandBufferProxyImpl::WaitForGetOffsetInRange', 'CommandBufferProxyImpl::SignalSyncToken', 'CommandBufferProxyImpl::CreateTransferBuffer',
+  'CommandBufferProxyImpl::OnDisconnect', 'GpuChannelHost::Send', 'GpuChannelHost::EnqueueDeferredMessage', 'GpuChannelHost::EnsureFlush',
+  'GpuChannelHost::VerifyFlush', 'GpuChannelHost::CreateCommandBuffer', 'GLES2Implementation::Finish', 'GLES2Implementation::FinishHelper',
+  'GLES2Implementation::Flush', 'GLES2Implementation::ShallowFlushCHROMIUM', 'GLES2Implementation::ShallowFinishCHROMIUM',
+  'GLES2Implementation::ReadPixels', 'GLES2Implementation::TexImage2D', 'GLES2Implementation::TexSubImage2D', 'GLES2Implementation::TexImage3D',
+  'GLES2Implementation::TexSubImage3D', 'GLES2Implementation::BufferData', 'GLES2Implementation::BufferSubData',
+  'GLES2Implementation::GetProgramInfoCHROMIUMHelper', 'GLES2Implementation::GetUniformBlocksCHROMIUMHelper',
+  'GLES2Implementation::GetUniformsES3CHROMIUMHelper', 'GLES2Implementation::GetTransformFeedbackVaryingsCHROMIUMHelper',
+  'GLES2Implementation::GetQueryObjectuivEXT', 'GLES2Implementation::GetQueryObjectui64vEXT', 'GLES2Implementation::GetError',
+  'GLES2Implementation::GetIntegerv', 'GLES2Implementation::MapBufferRange', 'GLES2Implementation::UnmapBuffer',
+  'GLES2Implementation::GenSyncTokenCHROMIUM', 'GLES2Implementation::GenUnverifiedSyncTokenCHROMIUM', 'GLES2Implementation::VerifySyncTokensCHROMIUM',
+  'GLES2Implementation::WaitSyncTokenCHROMIUM', 'GLES2::Finish', 'GLES2::Flush', 'GLES2::ReadPixels', 'GLES2::MapBufferRange',
+  'TransferBuffer::AllocUpTo', 'TransferBuffer::ReallocateRingBuffer', 'MappedMemoryManager::Alloc', 'RingBuffer::Alloc',
+  'ClientSharedImageInterface::CreateSharedImage', 'SharedImageInterfaceProxy::CreateSharedImage', 'SharedImageInterfaceProxy::DestroySharedImage',
+  'SharedImageInterfaceProxy::UpdateSharedImage', 'ClientDiscardableManager::LockHandle', 'ContextProviderCommandBuffer::BindToCurrentSequence',
+  'WebGraphicsContext3DProviderImpl::BindToCurrentSequence', 'gpu::ContextResult', 'GpuMemoryBufferManager::CreateGpuMemoryBuffer',
+  // the GPU process: its channel, scheduler and command buffer's service side
+  'GpuChannel::ExecuteDeferredRequest', 'GpuChannel::HandleMessage', 'GpuChannel::OnMessageReceived', 'GpuChannel::HandleMessageOnQueue',
+  'GpuChannel::FlushDeferredRequests', 'GpuChannel::Flush', 'CommandBufferStub::WaitForGetOffsetInRange', 'CommandBufferStub::WaitForTokenInRange',
+  'CommandBufferStub::OnRegisterTransferBuffer', 'CommandBufferStub::OnDestroyTransferBuffer', 'SharedImageStub::CreateSharedImage',
+  'SharedImageStub::OnCreateSharedImageWithBuffer', 'GLContextEGL::MakeCurrent', 'GpuChannel::CreateCommandBuffer', 'GpuChannelMessageFilter::OnMessageReceived',
+  'GpuChannelMessageFilter::FlushDeferredRequests', 'GpuChannelManager::PerformImmediateCleanup', 'GpuChannel::OnCommandBufferScheduled',
+  'CommandBufferStub::OnAsyncFlush', 'CommandBufferStub::ExecuteDeferredRequest', 'CommandBufferStub::OnWaitForTokenInRange',
+  'CommandBufferStub::OnWaitForGetOffsetInRange', 'CommandBufferStub::OnSignalSyncToken', 'CommandBufferStub::PerformWork',
+  'CommandBufferStub::OnRescheduleAfterFinished', 'GLES2CommandBufferStub::OnSwapBuffers', 'GLES2CommandBufferStub::Initialize',
+  'CommandBufferService:PutChanged', 'CommandBufferService::Flush', 'CommandBufferService::PutChanged', 'CommandBufferService::SetGetBuffer',
+  'GLES2DecoderImpl::DoSwapBuffers', 'GLES2DecoderImpl::DoCommands', 'GLES2DecoderImpl::HandleTexImage2D', 'GLES2DecoderImpl::HandleTexSubImage2D',
+  'GLES2DecoderImpl::HandleReadPixels', 'GLES2DecoderImpl::DoFinish', 'GLES2DecoderImpl::DoFlush', 'GLES2DecoderImpl::DoDrawArrays',
+  'GLES2DecoderImpl::DoDrawElements', 'GLES2DecoderImpl::DoLinkProgram', 'GLES2DecoderImpl::DoCompileShader', 'GLES2DecoderImpl::DoClear',
+  'GLES2DecoderImpl::ProcessPendingQueries', 'GLES2DecoderImpl::PerformIdleWork', 'GLES2DecoderImpl::PerformPollingWork',
+  'GLES2DecoderImpl::DoBufferData', 'GLES2DecoderImpl::DoBufferSubData', 'GLES2DecoderImpl::DoBlitFramebufferCHROMIUM',
+  'GLES2DecoderPassthroughImpl::DoCommands', 'GLES2DecoderPassthroughImpl::DoSwapBuffers', 'GLES2DecoderPassthroughImpl::DoFinish',
+  'GLES2DecoderPassthroughImpl::DoFlush', 'GLES2DecoderPassthroughImpl::ProcessQueries', 'GLES2DecoderPassthroughImpl::PerformPollingWork',
+  'GLES2DecoderPassthroughImpl::ProcessReadPixels', 'GLES2DecoderPassthroughImpl::DoTexImage2D', 'GLES2DecoderPassthroughImpl::DoTexSubImage2D',
+  'GLES2DecoderPassthroughImpl::DoDrawArrays', 'GLES2DecoderPassthroughImpl::DoDrawElements', 'GLES2DecoderPassthroughImpl::DoLinkProgram',
+  'GLES2DecoderPassthroughImpl::DoBufferData', 'GLES2DecoderPassthroughImpl::DoBufferSubData', 'GLES2DecoderPassthroughImpl::DoReadPixels',
+  'RasterDecoderImpl::DoCommands', 'RasterDecoderImpl::DoFinish', 'RasterDecoderImpl::DoEndRasterCHROMIUM', 'RasterDecoderImpl::DoCopySubTextureINTERNAL',
+  'RasterDecoderImpl::DoRasterCHROMIUM', 'SwapBuffers', 'GLRenderer::SwapBuffers', 'NativeViewGLSurfaceEGL:SwapBuffers',
+  'NativeViewGLSurfaceEGL::SwapBuffers', 'NativeViewGLSurfaceEGL:RealSwapBuffers', 'GLSurfaceEGL::SwapBuffers', 'eglSwapBuffers',
+  'ImageTransportSurfaceOverlayMac::SwapBuffers', 'PassThroughImageTransportSurface::SwapBuffers', 'gpu::SchedulerTask',
+  'Scheduler::RunNextTask', 'GpuScheduler::PutChanged', 'gpu::Scheduler::RunNextTask', 'gpu::Scheduler::ScheduleTask',
+  'Scheduler::ScheduleTask', 'Scheduler::ScheduleTasks', 'SyncPointManager::Wait', 'SyncPointClientState::ReleaseFenceSync',
+  'SyncPointOrderData::BeginProcessingOrderNumber', 'SharedImageStub::ExecuteDeferredRequest', 'SharedImageStub::OnCreateSharedImage',
+  'SharedImageStub::OnDestroySharedImage', 'SharedImageStub::OnUpdateSharedImage', 'SharedImageFactory::CreateSharedImage',
+  'SharedImageManager::ProduceGLTexture', 'SharedImageManager::ProduceSkia', 'SharedImageRepresentation::BeginAccess',
+  'GpuWatchdogThread::OnWatchdogTimeout', 'GpuServiceImpl::PerformImmediateCleanup', 'GrDirectContext::flush', 'GrDirectContext::submit',
+  'GrDirectContext::flushAndSubmit', 'SkiaOutputSurfaceImplOnGpu::FinishPaintCurrentFrame', 'SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass',
+  'SkiaOutputSurfaceImplOnGpu::PostSubmit', 'SkiaOutputSurfaceImplOnGpu::SwapBuffers', 'SkiaOutputSurfaceImplOnGpu::CopyOutput',
+  'SkiaOutputSurfaceImplOnGpu::ReleaseImageContexts', 'SkiaOutputDeviceGL::SwapBuffers', 'SkiaOutputDeviceBufferQueue::Present',
+  'GLFence::ClientWait', 'GLFenceEGL::ClientWait', 'GpuFence::Wait', 'DrawAndSwap',
+  // viz: the display compositor
+  'Display::DrawAndSwap', 'Display::DrawAndSwap::ShouldDraw', 'DirectRenderer::DrawFrame', 'SkiaRenderer::SwapBuffers', 'SkiaRenderer::FinishDrawingFrame',
+  'SkiaRenderer::DrawQuad', 'DirectRenderer::DrawRenderPass', 'DirectRenderer::DrawFrame ProcessForOverlays', 'SoftwareRenderer::DoDrawQuad',
+  'SoftwareRenderer::SwapBuffers', 'SoftwareRenderer::BeginDrawingFrame', 'SoftwareRenderer::FinishDrawingFrame', 'DisplayScheduler::ScheduleBeginFrameDeadline',
+  'Surface::CommitFrame', 'SurfaceManager::GarbageCollectSurfaces', 'DisplayDamageTracker::SetRootFrameMissing', 'SkiaRenderer::DrawRenderPass', 'SkiaRenderer::SwapBuffersSkipped', 'DisplayScheduler::BeginFrame',
+  'DisplayScheduler::DrawAndSwap', 'DisplayScheduler::OnBeginFrameDeadline', 'DisplayScheduler::AttemptDrawAndSwap', 'SurfaceAggregator::Aggregate',
+  'SurfaceAggregator::CopyPasses', 'SurfaceAggregator::PrewalkTree', 'SurfaceAggregator::CopyUndrawnSurfaces', 'Surface::ActivateFrame',
+  'Surface::QueueFrame', 'SurfaceManager::SurfaceModified', 'CompositorFrameSinkSupport::SubmitCompositorFrame',
+  'CompositorFrameSinkSupport::MaybeSubmitCompositorFrame', 'CompositorFrameSinkSupport::OnBeginFrame', 'CompositorFrameSinkSupport::DidReceiveCompositorFrameAck',
+  'CompositorFrameSinkImpl::SubmitCompositorFrame', 'RootCompositorFrameSinkImpl::SubmitCompositorFrame', 'FrameSinkManagerImpl::OnFrameTokenChanged',
+  'BeginFrameSource::OnBeginFrame', 'DelayBasedBeginFrameSource::OnTimerTick', 'ExternalBeginFrameSourceAndroid::OnVSync',
+  'GpuVSyncBeginFrameSource::OnVSync', 'OverlayProcessor::ProcessForOverlays', 'OverlayProcessorUsingStrategy::ProcessForOverlays',
+  'DCLayerOverlayProcessor::Process', 'SkiaOutputSurfaceImpl::SwapBuffers', 'SkiaOutputSurfaceImpl::SubmitPaint',
+  'SkiaOutputSurfaceImpl::BeginPaintCurrentFrame', 'SkiaOutputSurfaceImpl::FlushGpuTasks', 'OutputSurfaceProviderImpl::CreateOutputSurface',
+  'viz::Display::DrawAndSwap', 'viz::SurfaceAggregator::Aggregate', 'Graphics.Pipeline.DrawAndSwap', 'Graphics.Presentation.Feedback',
+  'HitTestAggregator::Aggregate', 'HitTestManager::SubmitHitTestRegionList', 'BufferQueue::GetNextBuffer', 'BufferQueue::SwapBuffers',
+  // V8: script, compiling, deoptimising and the garbage collector
   'v8.compile', 'v8.compileModule', 'v8.run', 'v8.callFunction', 'v8.evaluateModule', 'v8.produceCache', 'v8.produceModuleCache',
-  'v8.parseOnBackground', 'V8.CompileCode', 'V8.Execute', 'MajorGC', 'MinorGC', 'V8.GCScavenger', 'V8.GCCompactor',
-  'V8.GCFinalizeMC', 'V8.GCIncrementalMarking', 'V8.GCIncrementalMarkingFinalize', 'V8.GCIncrementalMarkingStart',
-  'V8.GC_MC_BACKGROUND_MARKING', 'V8.GC_MC_BACKGROUND_EVACUATE_COPY', 'V8.GC_SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL',
-  'V8.GCMinorMC', 'V8.GCMarkCompactor', 'BlinkGC.AtomicPhase', 'BlinkGC.IncrementalMarkingStep', 'ThreadState::performIdleLazySweep',
-  'Display::DrawAndSwap', 'DirectRenderer::DrawFrame', 'SkiaRenderer::SwapBuffers', 'SkiaOutputSurfaceImplOnGpu::SwapBuffers',
-  'DisplayScheduler::BeginFrame', 'DisplayScheduler::DrawAndSwap', 'SurfaceAggregator::Aggregate',
-  'CompositorFrameSinkSupport::SubmitCompositorFrame', 'GpuChannel::ExecuteDeferredRequest', 'GpuChannel::HandleMessage',
-  'CommandBufferStub::OnAsyncFlush', 'CommandBufferService:PutChanged', 'CommandBufferHelper::Flush', 'GLES2DecoderImpl::DoSwapBuffers',
-  'SwapBuffers', 'GLRenderer::SwapBuffers', 'gpu::SchedulerTask', 'Scheduler::RunNextTask',
-  'SharedImageStub::ExecuteDeferredRequest', 'XRFrameProvider::OnImmersiveFrameData', 'XRSession::OnFrame',
-  'XRFrameProvider::ProcessScheduledFrame', 'XRFrameProvider::SubmitWebGLLayer', 'VRDisplayHost::SubmitFrame',
+  'v8.parseOnBackground', 'v8.compileLazy', 'v8.newInstance', 'v8.callAsConstructor', 'v8.callModuleMethodSync', 'v8.callModuleMethodAsync',
+  'v8.deserializeOnBackground', 'v8.wasm.compiledModule', 'v8.wasm.cachedModule', 'v8.wasm.streamFromResponseCallback',
+  'v8.wasm.compileConsume', 'v8.wasm.compileDigestForCreate', 'V8.CompileCode', 'V8.CompileCodeBackground', 'V8.Execute', 'V8.CompileLazy',
+  'V8.CompileIgnition', 'V8.CompileIgnitionFinalization', 'V8.CompileEval', 'V8.CompileScript', 'V8.CompileFullCode', 'V8.CompileSerialize',
+  'V8.CompileDeserialize', 'V8.ParseProgram', 'V8.ParseFunction', 'V8.PreParse', 'V8.ScriptCompiler', 'V8.FinalizeCodeBackground',
+  'V8.DeoptimizeCode', 'V8.DeoptimizeMarkedCode', 'V8.LazyDeoptimize', 'V8.OptimizeCode', 'V8.OptimizeConcurrentPrepare',
+  'V8.OptimizeConcurrentFinalize', 'V8.OptimizeFinalizePipelineJob', 'V8.OptimizeNonConcurrent', 'V8.InstallOptimizedFunctions',
+  'V8.TurbofanCompile', 'V8.TFCompile', 'V8.MaglevCompile', 'V8.MaglevPrepareJob', 'V8.MaglevFinalizeJob', 'V8.SparkplugCompile',
+  'V8.CompileBaseline', 'V8.BaselineBatchCompilation', 'V8.OSR', 'V8.Runtime', 'V8.RuntimeStats', 'V8.External', 'V8.ExternalCallback',
+  'V8.StackGuard', 'V8.HandleInterrupts', 'V8.InvokeApiInterruptCallbacks', 'V8.InvokeEmbedderCallbacks', 'V8.FinalizeMicrotasks',
+  'V8.RunMicrotasks', 'V8.NewContext', 'V8.DeserializeContext', 'V8.DeserializeIsolate', 'V8.ICStats', 'V8.Builtin',
+  'MajorGC', 'MinorGC', 'V8.GCScavenger', 'V8.GCCompactor', 'V8.GCFinalizeMC', 'V8.GCFinalizeMCReduceMemory', 'V8.GCIncrementalMarking',
+  'V8.GCIncrementalMarkingFinalize', 'V8.GCIncrementalMarkingStart', 'V8.GCIncrementalMarkingLayoutChange', 'V8.GCMinorMC', 'V8.GCMarkCompactor',
+  'V8.GCIdleNotification', 'V8.GCLowMemoryNotification', 'V8.GCDeserialize', 'V8.GCCollectGarbage', 'V8.GCEpilogue', 'V8.GCPrologue',
+  'V8.GC_MC_BACKGROUND_MARKING', 'V8.GC_MC_BACKGROUND_EVACUATE_COPY', 'V8.GC_MC_BACKGROUND_EVACUATE_UPDATE_POINTERS', 'V8.GC_MC_BACKGROUND_SWEEPING',
+  'V8.GC_SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL', 'V8.GC_SCAVENGER', 'V8.GC_SCAVENGER_SCAVENGE', 'V8.GC_SCAVENGER_SCAVENGE_PARALLEL',
+  'V8.GC_SCAVENGER_SCAVENGE_ROOTS', 'V8.GC_SCAVENGER_SCAVENGE_WEAK', 'V8.GC_SCAVENGER_SCAVENGE_UPDATE_REFS', 'V8.GC_SCAVENGER_SWEEP_ARRAY_BUFFERS',
+  'V8.GC_SCAVENGER_FREE_REMEMBERED_SET', 'V8.GC_SCAVENGER_SCAVENGE_FINALIZE', 'V8.GC_MC_INCREMENTAL', 'V8.GC_MC_INCREMENTAL_START',
+  'V8.GC_MC_INCREMENTAL_FINALIZE', 'V8.GC_MC_INCREMENTAL_LAYOUT_CHANGE', 'V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING', 'V8.GC_MC_INCREMENTAL_SWEEPING',
+  'V8.GC_MC_INCREMENTAL_EXTERNAL_PROLOGUE', 'V8.GC_MC_INCREMENTAL_EXTERNAL_EPILOGUE', 'V8.GC_MC_MARK', 'V8.GC_MC_MARK_ROOTS',
+  'V8.GC_MC_MARK_MAIN', 'V8.GC_MC_MARK_FULL_CLOSURE', 'V8.GC_MC_MARK_WEAK_CLOSURE', 'V8.GC_MC_MARK_EMBEDDER_TRACING', 'V8.GC_MC_CLEAR',
+  'V8.GC_MC_EVACUATE', 'V8.GC_MC_EVACUATE_COPY', 'V8.GC_MC_EVACUATE_UPDATE_POINTERS', 'V8.GC_MC_SWEEP', 'V8.GC_MC_COMPLETE_SWEEPING',
+  'V8.GC_MC_COMPLETE_SWEEP_ARRAY_BUFFERS', 'V8.GC_MC_FINISH', 'V8.GC_MC_PROLOGUE', 'V8.GC_MC_EPILOGUE', 'V8.GC_MINOR_MC',
+  'V8.GC_MINOR_MC_MARK', 'V8.GC_MINOR_MC_SWEEP', 'V8.GC_MINOR_MS', 'V8.GC_MINOR_MS_MARK', 'V8.GC_MINOR_MS_SWEEP',
+  'V8.GC_HEAP_PROLOGUE', 'V8.GC_HEAP_EPILOGUE', 'V8.GC_HEAP_EXTERNAL_PROLOGUE', 'V8.GC_HEAP_EXTERNAL_EPILOGUE', 'V8.GC_HEAP_EXTERNAL_WEAK_GLOBAL_HANDLES',
+  'V8.GC_HEAP_EMBEDDER_TRACING_EPILOGUE', 'V8.GC_HEAP_PROLOGUE_SAFEPOINT', 'V8.GC_HEAP_EPILOGUE_SAFEPOINT', 'V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE',
+  'V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY', 'V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_PROCESS', 'V8.GC_SCAVENGER_RESIZE_NEW_SPACE',
+  'V8.GC_SCAVENGER_SCAVENGE_COLLECT_OLD_TO_NEW_PAGES', 'V8.GC_SCAVENGER_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL', 'V8.GC_SCAVENGER_TRACED_HANDLES_RESET_PARALLEL',
+  'V8.GC_SCAVENGER_SCAVENGE_RESTORE_AND_QUARANTINE_PINNED', 'Parallel scavenge started', 'ComputeWeaknessProcessor start', 'ClearWeaknessProcessor start', 'V8.GC_TIME_TO_SAFEPOINT', 'V8.GC_TIME_TO_GLOBAL_SAFEPOINT', 'V8.GC_STOP_THE_WORLD',
+  'V8.GC_BACKGROUND_ARRAY_BUFFER_FREE', 'V8.GC_BACKGROUND_UNMAPPER', 'V8.GC_UNMAPPER', 'V8.GC_MC_BACKGROUND_EVACUATE_UPDATE_POINTERS_SLOTS',
+  'V8.ConcurrentMarking', 'V8.GCScavengerTask', 'V8.GCMemoryReducer', 'V8.GCFinalizeConcurrentMarking', 'V8.MemoryPressureNotification',
+  'BlinkGC.AtomicPhase', 'BlinkGC.IncrementalMarkingStep', 'BlinkGC.AtomicPauseMarkEpilogue', 'BlinkGC.AtomicPauseMarkPrologue',
+  'BlinkGC.AtomicPauseMarkRoots', 'BlinkGC.AtomicPauseMarkTransitiveClosure', 'BlinkGC.AtomicPauseSweepAndCompact', 'BlinkGC.CompleteSweep',
+  'BlinkGC.ConcurrentMarkingStep', 'BlinkGC.IncrementalMarkingStartMarking', 'BlinkGC.LazySweepInIdle', 'BlinkGC.LazySweepOnAllocation',
+  'BlinkGC.UnifiedMarkingStep', 'BlinkGC.MarkBailOutObjects', 'BlinkGC.MarkFlushEphemeronPairs', 'BlinkGC.MarkFlushV8References',
+  'ThreadState::performIdleLazySweep', 'ThreadState::CompleteSweep', 'ThreadState::RunScheduledGC', 'CppGC.AtomicMark', 'CppGC.AtomicSweep',
+  'CppGC.IncrementalMark', 'CppGC.IncrementalSweep', 'CppGC.ConcurrentMark', 'CppGC.ConcurrentSweep', 'CppGC.AtomicPrepareForMarking',
+  'CppGC.AtomicMarkWeak', 'CppGC.AtomicFinalizeMarking', 'CppGC.SweepInvokePreFinalizers', 'CppGC.SweepFinishIfOutOfWork',
 ]);
+// Discovery (SPEC 27.2, the owner's decision of 1 December 2026): a name outside the list is still summed as `other`, and
+// besides, per thread, its 12 largest by self time are named when the name is safe to send: Chromium's own identifier
+// shape (letters, digits, `: . _ -`, single spaces between words, 3 to 64 characters, a letter first; no slash, no scheme,
+// no file or host ending, no digit run of 5) AND the event is in a category the helper asks for (TRACE_CATS), whose names
+// are compiled into Chromium, any other category it also carries being one of Chromium's own internal ones (SEND_ALSO:
+// headless Chromium's trace had `gpu,toplevel.flow`, `viz,benchmark`, `devtools.timeline,disabled-by-default-v8.gc`); a
+// page's marks and console labels live in blink.user_timing and blink.console, never asked for and never accepted.
+// 0: sendable; 1: not, by its name; 2: not, by its category alone.
+const SEND_SHAPE = /^[A-Za-z][A-Za-z0-9:._-]*(?: [A-Za-z0-9:._-]+)*$/;
+// (a lower-case word and one colon reads as a scheme; Chromium's `CommandBufferService:PutChanged` starts upper-case)
+const SEND_SCHEME = /(?:^|[ ])[a-z][a-z0-9+.-]*:(?!:)/;
+const SEND_SCHEME_I = /(?:https?|wss?|ftp|file|data|blob|javascript|about|chrome|mailto):(?!:)/i;
+const SEND_ENDING = /\.[A-Za-z]{2,4}(?![A-Za-z0-9_])/;
+const SEND_ALSO = new Set(['toplevel', 'toplevel.flow', 'benchmark', 'rail', 'cc', 'gpu.capture', 'v8.execute', 'mojom', 'ipc', 'input',
+  'latencyInfo', 'graphics.pipeline', 'disabled-by-default-v8.gc', 'disabled-by-default-v8.compile', 'disabled-by-default-v8.runtime',
+  'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.stack', 'disabled-by-default-gpu.service',
+  'disabled-by-default-gpu.device', 'disabled-by-default-viz.quads', 'disabled-by-default-cc.debug', 'disabled-by-default-cc.debug.scheduler']);
+export function traceSendable(name, cat) {
+  if (typeof name !== 'string' || name.length < 3 || name.length > 64 || !SEND_SHAPE.test(name) || SEND_SCHEME.test(name) || SEND_SCHEME_I.test(name) || SEND_ENDING.test(name) || /\d{5}/.test(name)) return 1;
+  const cs = typeof cat === 'string' ? cat.split(',') : [];
+  if (!cs.some((c) => TRACE_CATS.includes(c)) || !cs.every((c) => TRACE_CATS.includes(c) || SEND_ALSO.has(c))) return 2;
+  return 0;
+}
+export const TRACE_UNLISTED = 12;
+const UNL_MAX = 4096;   // (distinct unlisted names a thread tallies; past it they are counted, not named)
 export const TRACE_PROCS = new Set(['Browser', 'Renderer', 'GPU Process', 'Utility', 'Network Service', 'Storage Service', 'Audio Service', 'VizCompositor', 'Zygote', 'Service']);
 const THREAD_RE = /^(CrBrowserMain|CrRendererMain|CrGpuMain|VizCompositorThread|Compositor|CompositorTileWorker|CompositorGpuThread|ThreadPoolForegroundWorker|ThreadPoolBackgroundWorker|ThreadPoolServiceThread|ThreadPoolSingleThreadForegroundBlocking|Chrome_ChildIOThread|Chrome_IOThread|Chrome_InProcGpuThread|Chrome_InProcRendererThread|DedicatedWorker thread|ServiceWorker thread|Media|AudioOutputDevice|AudioThread|GpuMemoryThread|VideoFrameCompositor|HangWatcher|GpuWatchdog|DrmThread|BrowserWatchdog)(?:\d+|\/\d+)?$/;
 const keepThread = (n) => (typeof n === 'string' && THREAD_RE.test(n) ? n.replace(/(\d+|\/\d+)$/, '') : 'other');
@@ -895,14 +1088,16 @@ const byStart = (x, y) => x.a - y.a || (x.b === y.b ? x.rk - y.rk || (x.raw < y.
 // parent counts only to the parent's end (as cut by its own parents, so every name stays within busy); a late one reaching
 // back past the nested part counts only from its edge, and one wholly behind it is dropped (both said in the notes), as is
 // one timed far ahead of the rest. table() is the end: it nests what is left and closes events still open at the thread's
-// last time. Exported for the test.
+// last time. A name outside TRACE_NAMES is summed as `other` in `top`; besides, each row names its largest sendable ones
+// (`unl`, at most TRACE_UNLISTED: traceSendable), counts the rest (`unlRest`) and the names not sendable (`unsafe`: names,
+// ms, those failing on their category alone). Exported for the test.
 export function traceReducer() {
   const T = new Map(), procs = new Map(), cats = new Set();
   let events = 0, late = 0, cut = 0, ahead = 0, lead = -Infinity, lo = Infinity, hi = -Infinity;
   const th = (pid, tid) => {
     const k = pid + ':' + tid; let t = T.get(k);
     if (!t) T.set(k, t = { pid, name: '', buf: [], cap: IV_CAP, edge: -Infinity, max: -Infinity, last: 0, open: [], st: [], busy: 0, script: 0, gc: 0,
-      names: new Map(), raf: [], xr: [], fa: [], fx: [] });
+      names: new Map(), unl: new Map(), bad: new Map(), over: [0, 0], raf: [], xr: [], fa: [], fx: [] });
     return t;
   };
   const bucket = (list) => { const f = { s: 0, w: 0 }; if (list.length < FRAMES_MAX) list.push(f); return f; };
@@ -914,7 +1109,13 @@ export function traceReducer() {
     let end = effEnd(x);
     if (!(end < Infinity)) end = t.last;   // (a begin never ended: closed at the thread's last time)
     const dur = Math.max(0, end - x.a), nm = x.r.n;
-    const e = t.names.get(nm) || [0, 0]; e[0] += Math.max(0, dur - x.child); e[1]++; t.names.set(nm, e);
+    const self = Math.max(0, dur - x.child);
+    const e = t.names.get(nm) || [0, 0]; e[0] += self; e[1]++; t.names.set(nm, e);
+    // (discovery: an unlisted name's self time under its own name, kept on this computer; only sendable ones leave it)
+    if (nm === 'other') {
+      const M = x.r.u ? t.bad : t.unl, u = M.get(x.raw);
+      if (u) { u[0] += self; u[1]++; } else if (M.size < UNL_MAX) M.set(x.raw, [self, 1, x.r.u]); else { t.over[0] += self; t.over[1]++; }
+    }
     if (par) par.child += dur;
     else { t.busy += dur; if (x.fa) x.fa.w += dur; if (x.fx) x.fx.w += dur; }
     if (x.sc && !x.inSc) { t.script += dur; if (x.fa) x.fa.s += dur; if (x.fx) x.fx.s += dur; }
@@ -941,12 +1142,13 @@ export function traceReducer() {
     t.cap = Math.max(IV_CAP, 2 * t.buf.length);
   };
   // a complete event or a begin (b Infinity until its end comes); the raw name is compared with the fixed sets only
-  const add = (t, name, ts, b) => {
+  const add = (t, name, ts, b, cat) => {
     if (!(ts >= 0) || !(b >= ts)) return null;
     if (lead > -Infinity && (ts > lead + IV_AHEAD || (b < Infinity && b > lead + IV_AHEAD))) { ahead++; return null; }
     if (ts > lead) lead = ts;
     const raw = typeof name === 'string' ? name : '';
-    const r = { n: TRACE_NAMES.has(raw) ? raw : 'other', raw, rk: SCRIPT_RANK.get(raw) || 0, a: Math.max(ts, t.edge), b };
+    const n = TRACE_NAMES.has(raw) ? raw : 'other';
+    const r = { n, raw, u: n === 'other' ? traceSendable(raw, cat) : 0, rk: SCRIPT_RANK.get(raw) || 0, a: Math.max(ts, t.edge), b };
     if (b < Infinity) t.last = Math.max(t.last, b); else t.last = Math.max(t.last, ts);
     if (ts < lo) lo = ts;
     if (t.last > hi) hi = t.last;
@@ -969,8 +1171,8 @@ export function traceReducer() {
           else if (ev.name === 'thread_name') th(ev.pid, ev.tid).name = keepThread(n);
           continue;
         }
-        if (ph === 'X') add(th(ev.pid, ev.tid), ev.name, +ev.ts, +ev.ts + +ev.dur);
-        else if (ph === 'B') { const t = th(ev.pid, ev.tid); if (t.open.length < 256) { const r = add(t, ev.name, +ev.ts, Infinity); if (r) t.open.push(r); } }
+        if (ph === 'X') add(th(ev.pid, ev.tid), ev.name, +ev.ts, +ev.ts + +ev.dur, ev.cat);
+        else if (ph === 'B') { const t = th(ev.pid, ev.tid); if (t.open.length < 256) { const r = add(t, ev.name, +ev.ts, Infinity, ev.cat); if (r) t.open.push(r); } }
         else if (ph === 'E') {
           const t = th(ev.pid, ev.tid), r = t.open.pop(), ts = +ev.ts;
           if (r && ts >= 0) { if (ts > lead + IV_AHEAD) ahead++; else { r.b = Math.max(r.a, ts); t.last = Math.max(t.last, ts); if (ts > hi) hi = ts; } }
@@ -982,13 +1184,22 @@ export function traceReducer() {
     table(ms) {
       const span = Math.max(ms > 0 ? ms : 1, hi > lo ? (hi - lo) / 1000 : 0);
       const rows = [];
+      let overNotes = 0;
       for (const t of T.values()) {
         fold(t, Infinity);
         while (t.st.length) close(t, t.st.pop());
         const busy = t.busy / 1000;
         if (!(busy > 0)) continue;
         const top = [...t.names.entries()].sort((a, b) => b[1][0] - a[1][0]).slice(0, 8).map(([n, e]) => [n, r1(e[0] / 1000), e[1]]);
-        rows.push({ t, row: { proc: procs.get(t.pid) || 'other', name: t.name || 'other', busyMs: r1(busy), pct: r1(busy * 100 / span), scriptMs: r1(t.script / 1000), top } });
+        // (discovery: the largest sendable unlisted names by self time; the rest of them, and the names not sendable, only
+        // counted: names and ms, and of those not sendable how many failed on their category alone)
+        const un = [...t.unl.entries()].sort((a, b) => b[1][0] - a[1][0] || (a[0] < b[0] ? -1 : 1));
+        const unl = un.slice(0, TRACE_UNLISTED).map(([n, e]) => [n, r1(e[0] / 1000), e[1]]);
+        const row = { proc: procs.get(t.pid) || 'other', name: t.name || 'other', busyMs: r1(busy), pct: r1(busy * 100 / span), scriptMs: r1(t.script / 1000), top, unl };
+        if (un.length > TRACE_UNLISTED) row.unlRest = [un.length - TRACE_UNLISTED, r1(un.slice(TRACE_UNLISTED).reduce((a, x) => a + x[1][0], 0) / 1000)];
+        if (t.bad.size) { let ms = 0, byCat = 0; for (const e of t.bad.values()) { ms += e[0]; if (e[2] === 2) byCat++; } row.unsafe = [t.bad.size, r1(ms / 1000), byCat]; }
+        if (t.over[1]) overNotes++;
+        rows.push({ t, row });
       }
       rows.sort((a, b) => b.row.busyMs - a.row.busyMs);
       // (the page's renderer: the renderer main thread with the most frames, animation or XR. Its frames are the XR frame
@@ -1018,6 +1229,7 @@ export function traceReducer() {
       const ev = (k) => k + (k === 1 ? ' event' : ' events');
       if (late || cut) notes.push(ev(late + cut) + ' came over 5 s behind the rest of their thread: ' + (late ? late + ' dropped' : '') + (late && cut ? ', ' : '') + (cut ? cut + ' cut at their start' : '') + ' (their time is missing)');
       if (ahead) notes.push(ev(ahead) + ' timed over 10 min past the rest ignored (a bad timestamp)');
+      if (overNotes) notes.push(overNotes + (overNotes === 1 ? ' thread' : ' threads') + ' had over ' + UNL_MAX + ' distinct unlisted names: the rest are in other, not named');
       return { events, self: true, threads: rows.slice(0, 24).map((x) => x.row), frame, seen: [...cats], notes };
     },
   };

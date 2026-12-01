@@ -1716,7 +1716,8 @@ trace job late (27.3). Categories: `devtools.timeline,v8,disabled-by-default-dev
 { "sec": 10.0, "t0": 1796100000000, "t1": 1796100010000, "events": 182345, "lost": 0, "cats": ["devtools.timeline", "..."],
   "self": true,
   "threads": [ { "proc": "Renderer", "name": "CrRendererMain", "busyMs": 4123.4, "pct": 41.2, "scriptMs": 2900.3,
-                 "top": [["FunctionCall", 2790.1, 750], ["RunTask", 610.2, 1900], ["FireAnimationFrame", 30.4, 720], ["MajorGC", 110.3, 2], ["other", 12.0, 40]] } ],
+                 "top": [["FunctionCall", 2790.1, 750], ["RunTask", 610.2, 1900], ["FireAnimationFrame", 30.4, 720], ["MajorGC", 110.3, 2], ["other", 12.0, 40]],
+                 "unl": [["XRFrameTransport::FrameSubmit", 8.1, 30]], "unlRest": [2, 1.4], "unsafe": [1, 2.5, 1] } ],
   "frame": { "kind": "animation", "anim": 720, "xr": 0, "raf": 720, "rafMs": 5.41, "rafP95": 8.1,
              "mainMs": 4123.4, "mainPct": 41.2, "scriptMs": 2900.3, "scriptPct": 29.0, "scriptFrameMs": 4.03, "scriptFrameP95": 7.2,
              "busyFrameMs": 5.73, "busyFrameP95": 9.1, "intervals": 719,
@@ -1742,8 +1743,28 @@ that overruns its parent counts only to the parent's end as the parent's own par
 busy), a late event reaching back past the nested part only from its edge and one wholly behind it not at all (`notes`
 says how many), an event timed over 10 min past the latest start is a bad timestamp and ignored (`notes` says so), and a
 begin never ended is closed at its thread's last time. **Only names from a
-fixed list of Chromium's own trace events** kept in `adb.mjs` (any other name is summed as `other`); process and thread
-names likewise from Chromium's own (`CrRendererMain`, `CrGpuMain`, `VizCompositorThread` ...), else `other`. `scriptMs`
+fixed list of Chromium's own trace events** kept in `adb.mjs` (`TRACE_NAMES`, one constant in groups: tasks and the
+scheduler, mojo and IPC, the page's own work, the compositor, WebXR, WebGL and the command buffer's client, the GPU
+process, viz, V8 and its collectors; any other name is summed as `other`); process and thread names likewise from
+Chromium's own (`CrRendererMain`, `CrGpuMain`, `VizCompositorThread` ...), else `other`. **Discovery** (the owner's
+decision of 1 December 2026, after the Quest's trace put 58 % of the main thread's busy time, 2763 ms over 39,068
+events, in `other`, and the raw trace stays on the owner's computer): `top` keeps summing every unlisted name as
+`other`, and besides each row names its 12 largest unlisted names by self time (`unl`: name, ms, count), only those safe
+to send: the name has Chromium's identifier shape (`traceSendable`: letters, digits and `: . _ -`, single spaces between
+words as in *Receive mojo message*, 3 to 64 characters, a letter first; no slash, no lower-case word and one colon read
+as a scheme, no known scheme anywhere, no dot and a 2-to-4-letter ending read as a file or host, no digit run of 5 or
+more) **and** the event is in a category the helper asks for, any other category it carries being one of Chromium's own
+internal ones (`SEND_ALSO`: `toplevel.flow`, `benchmark`, `disabled-by-default-v8.gc` ...: headless Chromium's trace
+carries `gpu,toplevel.flow` and `viz,benchmark`, which "every category asked for" would have kept unnamed), never
+`blink.user_timing` or `blink.console`. `unlRest` counts the sendable names past the 12
+(names, ms); `unsafe` the names that failed (names, ms, of them those that failed on their category alone): they stay in
+`other`, unnamed. It is always on (the relay refuses a field a trace step does not have, so no switch was added) and
+safe enough: a page's own names (`performance.mark` and `measure`, `console.time` labels) live in `blink.user_timing`
+and `blink.console`, which the helper never asks for, and the names in its own categories are compiled into Chromium;
+the shape check catches what else could carry an address, a file or an id (headless Chromium's one name that failed it
+was a C++ lambda's signature). The names headless Chromium showed this way were added to the list at once. A thread tallies at most 4,096 distinct
+unlisted names (past that they are only in `other`, said in `notes`); the table stays within 64 KB (24 rows of 12
+names of 64 characters are about 31 KB). `scriptMs`
 (a thread's) and `frame.scriptMs` (the page's main thread's): the time inside script (`TRACE_SCRIPT` in `adb.mjs`:
 `FunctionCall`, `v8.callFunction`, `EvaluateScript`, `v8.run`, `RunMicrotasks` and V8's compile and execute events),
 counted once however they nest, what they call (GC among it) included; the dispatchers around them (`TimerFire`,
@@ -1771,7 +1792,9 @@ compared with an untraced one (27.1). (The Quest's first run, 31.4: a trace job 
 before was taken 11 s later and missed a 10 s step.)
 `show` of either prints the table (*main thread 58.7 % busy, script 31.4 % (2.6 ms a frame interval, p95 3.1, over 1203
 XR frame intervals), GC 15.8 ms, GPU process 13.9 % busy*), a script ms column and the names by self time, and a footnote saying what
-each column is and that a traced stretch pays tracing's cost. An older helper's table (no `self`) is still printed: its
+each column is and that a traced stretch pays tracing's cost. In a row the unlisted names follow the listed ones, marked
+(*; UNLISTED: XRFrameTransport::FrameSubmit 8.1 (30), 2 more 1.4 ms; other (not sendable): 1 name, 2.5 ms (1 by their
+category)*), and a line after the table names every unlisted name once, largest first, to be added to `TRACE_NAMES`. An older helper's table (no `self`) is still printed: its
 main thread's busy share, said to have no script share, its names said to be inclusive, and for XR frames only their
 count.
 
@@ -1781,7 +1804,10 @@ of 2 s of the stand-in page's frames reduces to a table with `CrRendererMain` an
 in 60 s* on one that never gets there; the raw trace kept only with `--keep-traces`. A synthetic stream (script inside a task on a frame-less
 thread, begin/end pairs, an event overrunning its parent, an XR session whose script runs outside the frame event)
 reduces to self times, script and per-frame figures the test works out by hand; 80,000 tasks on a thread in well under
-5 s. **The experiment on the Quest**
+5 s. Discovery: a stream with 17 sendable unlisted names (one holding a listed name, one a begin/end pair, one with
+spaces) and 9 that are not (a URL, a file, a long one, a digit run, a scheme, two spaces, a foreign category, one
+beside a page's own category, none) reduces to the 12 largest by self time, the rest and the unsendable counted, `other` unchanged, none of the
+nine in the table; 24 rows of 12 names of 64 characters stay within 64 KB. **The experiment on the Quest**
 (30.2): does Quest Browser accept `Tracing.start` during an immersive session; which processes and threads appear; how
 its GPU process time compares with VrApi's `gpuPct` for the same seconds; what tracing costs in frame time.
 
@@ -2054,5 +2080,12 @@ once read its row before the page's hello (timing).
   (27.2, 27.3). Its review: a grandchild overrunning a cut parent is cut by the whole chain, the mean no longer counts
   script before the first frame (a second's load read *11 ms a frame, p95 1*), shares are of the events' own stretch when
   longer than the wait, and late or far-ahead events are said in `notes`.
+- **`other` named** (a third trace, 1 December 2026, Quest Browser, immersive AR, 10 s, 1200 XR frames): the main
+  thread's self times were `other` 2763 ms (39,068 events), `FunctionCall` 1849.3 (2950), `v8.callFunction` 42.9,
+  `XRFrameProvider::ProcessScheduledFrame` 30.3 (1200), `TimerFire` 19.4, `CommandBufferHelper::Flush` 15.5 (2400) of a
+  busy 4721.8; the GPU process's `CommandBufferService:PutChanged` 1022.9 (2400), `other` 197.6 (15,603). So 58 % of the
+  main thread was unnamed. The owner: *add the names to the list*. `TRACE_NAMES` grew from 110 to 731 likely names (about 40 of them seen in headless Chromium's trace),
+  and discovery names the largest unlisted ones that are safe to send (27.2), so the next trace says what is still
+  missing (one helper change: the owner pulls and restarts it once).
 - Still untested on the headset: the 25 s trace gate, the self times and script a frame on a real trace, the rows wait, the overlay's
-  *running on* and the ignore rule against the real test place.
+  *running on* and the ignore rule against the real test place; the longer list and discovery on a real trace.
