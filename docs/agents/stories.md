@@ -22,8 +22,8 @@
 - 1076: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
 - 1146: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
 - 1200: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1251: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (14.3 KB)
-- 1402: From CLAUDE.md (6.4 KB)
+- 1251: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (16.4 KB)
+- 1426: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1398,6 +1398,30 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
   Do not run these against the owner's relays while a headset is being measured there.
 - A change to a story's frame cost is untested until a Quest 3 has measured it: headless Chromium has no headset, so say
   "untested on a device" and give the plan to run. The frame time of a phone or a laptop says nothing about it.
+
+**Where a frame's script goes (1 December 2026, v251 to v253, Quest 3, AR, 120 Hz; the near-empty hello in explore mode).**
+About 1.9 ms of script a frame, timed on the headset with a bench script (`performance.now()` steps by 0.1 ms there: means
+over about 1,000 frames):
+
+- three.js drawing 17 objects in two eyes: 0.89 ms, about 50 microseconds an object for both eyes (an empty scene 0.09).
+  r128 loops object by object, then eye by eye, and sets the viewport, the lights' view and the camera matrices again for
+  every draw. Eight of the 17 are not the story's: the main and foot panels, three label sprites, two controller rays and
+  one quad of `shared.js`. So the number of objects drawn is the lever: each one fewer saves script, the GPU process's
+  CPU (about 3.5 microseconds a draw) and a little of the main thread's wait.
+- The engine's own frame work in every built story: about 0.5 ms (`xrBegin` 0.17 of which `xrPoint` 0.07 for both
+  controllers, `updateSets` 0.18, `xrUpdate` 0.09).
+- `shared.js`'s tick with no room joined: 0.24 to 0.31 ms, spread over about thirty steps with none above 0.06 ms (the
+  head pose): nothing there is worth cutting further. `HOST.collab.prf(true)` times its steps (`shared-rooms.md`).
+- three.js before the story's frame 0.10, `index.html`'s wrappers 0.12, timers between frames 0.1.
+- The bench's own `js` figure (1.35 to 1.4 ms here) leaves out `shared.js` and three.js's work before the frame.
+- v252's cuts (the pointer's kept arrays, hidden cards no longer ticked, the tick's garbage, the overlay's matrices only
+  for what shows) moved the total from 1.91 to 2.05 ms down to 1.89 ms: inside the spread. Cutting script line by line is
+  exhausted at this size.
+- After the script the main thread waits: about 1.5 ms a frame for the GPU process's fence and 0.4 ms at submit
+  (`tools/bench/SPEC.md` 31.4). It uses about 3.4 ms of CPU a frame and is done after about 5 ms of the 8.33.
+- A newer three.js does not change this at a story's size: `bench/exp/multiview/README.md` has the Quest's table (r128,
+  r187, r187 with multiview) and `docs/history.md` ("Texture size, compressed textures and three.js r128") the decision.
+
 
 ## From CLAUDE.md
 

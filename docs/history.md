@@ -816,6 +816,15 @@ narration heard from out of the circle, the locks and the People toggle in use.
   correct lights (r155) change how every story looks and must be tuned again, WebGL 1 went (r163), and WebXR changed
   (r170, r187). So r128 stays until there is a reason worth a pass over all sixteen stories, the design room and the
   studio.
+- "why are we using that old three.js version, wouldnt use a newer one get us a lot of performance improvements?" (the
+  owner, 1 December 2026). Measured on the Quest 3 with one test scene (`bench/exp/multiview/`, its `README.md` has the
+  table): at a story's size (17 objects) r128 and r187's `WebGLRenderer` cost the same script (0.87 and 0.86 ms a frame);
+  with 200 more objects r187 needs about 40 % less an object (2.51 against 3.65 ms), since it loops eye by eye. Multiview
+  exists only in r187's `WebGPURenderer` (on WebGL 2), which cannot run `ShaderMaterial` or `onBeforeCompile` (24 and 4
+  files here); it engaged on Quest Browser 157 and halved the draws, but its script was no better than r187's ordinary
+  renderer (2.86 ms), it costs 0.4 ms more before it draws anything, and the GPU's load did not change. In none of them
+  was the main thread free sooner: what script saves is spent waiting for the GPU process's fence. So: no multiview, and
+  no upgrade for speed; r128 stays until a story is bound by the script of hundreds of objects or needs a newer feature.
 
 ### The upload page
 - The owner, 4 November 2026: "the relay should offer an upload page where everything gets converted into the right formats directly and then sorted into a folder if possible".
