@@ -209,14 +209,14 @@ function labelWords(L) {
   const b = L.el.querySelector('b'), bold = b ? b.textContent : '';
   return [bold, L.el.textContent.slice(bold.length).trim(), ['mag', 'amb', 'grn', 'cyn'].find(k => L.el.classList.contains(k)) || ''];
 }
-// the label drawn on cv at its left, its plate as wide as its words; fresh: cv sized for it (a function's label with room
-// to spare), else cleared and drawn again, or false when its words no longer fit
+// the label drawn on cv at its left, its plate as wide as its words; fresh: cv sized for it, else cleared and drawn
+// again, or false when its words no longer fit
 function labelPaint(L, cv, fresh) {
   const [bold, rest, cls] = labelWords(L), ctx = cv.getContext('2d'), px = 34, H = 56, pad = 16, gap = bold && rest ? 10 : 0;
   ctx.font = vfont(px, 700); const wb = bold ? textW(ctx, bold) : 0;
   ctx.font = vfont(px); const wr = rest ? textW(ctx, rest) : 0;
   const w = Math.ceil(pad * 2 + wb + gap + wr);
-  if (fresh) { cv.width = L.fn ? Math.ceil(w * 1.3 + 40) : w; cv.height = H; }
+  if (fresh) { cv.width = w; cv.height = H; }
   else if (w > cv.width) return false;
   else ctx.clearRect(0, 0, cv.width, H);
   const [col, acc] = LBL_STYLE[cls] || LBL_STYLE[''];

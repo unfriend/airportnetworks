@@ -55,33 +55,33 @@
   - 1417: The ghost, Pause and placing what moves (5.4 KB)
   - 1466: A model's timeline (4.0 KB)
   - 1504: As it moves: clip by distance (3.8 KB)
-- 1536: Editing, performance and saving (61.2 KB)
+- 1536: Editing, performance and saving (61.4 KB)
   - 1538: Nothing see-through while editing (3.1 KB)
   - 1568: Performance (4.6 KB)
   - 1610: Editing without the cost (2.7 KB)
-  - 1636: Frame time while editing (v242) (38.7 KB)
-  - 1997: Editing (5.7 KB)
-  - 2051: The panes (5.3 KB)
-  - 2100: Saving (1.1 KB)
-- 2113: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2115: Example scenes (4.2 KB)
-  - 2153: Placement in a headset (3.0 KB)
-  - 2182: Shared rooms (0.7 KB)
-  - 2192: Trackers (0.5 KB)
-  - 2200: The Bliss XP room (example scene) (3.8 KB)
-  - 2233: The studio tour (example scene) (2.2 KB)
-  - 2256: Game screens (0.9 KB)
-  - 2267: The tracker guide (example scene) (2.9 KB)
-  - 2294: Untested on a headset (2.2 KB)
-- 2316: Live sound (v162) (0.9 KB)
-- 2327: Props on trackers and a character worn with them (6.5 KB)
-  - 2329: The trackers here (0.5 KB)
-  - 2336: Props (0.9 KB)
-  - 2347: A character worn with trackers (3.0 KB)
-  - 2376: Takes (0.6 KB)
-  - 2385: Mirror the visitor (1.5 KB)
-- 2402: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2458: From CLAUDE.md (1.9 KB)
+  - 1636: Frame time while editing (v242) (38.9 KB)
+  - 1999: Editing (5.7 KB)
+  - 2053: The panes (5.3 KB)
+  - 2102: Saving (1.1 KB)
+- 2115: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2117: Example scenes (4.2 KB)
+  - 2155: Placement in a headset (3.0 KB)
+  - 2184: Shared rooms (0.7 KB)
+  - 2194: Trackers (0.5 KB)
+  - 2202: The Bliss XP room (example scene) (3.8 KB)
+  - 2235: The studio tour (example scene) (2.2 KB)
+  - 2258: Game screens (0.9 KB)
+  - 2269: The tracker guide (example scene) (2.9 KB)
+  - 2296: Untested on a headset (2.2 KB)
+- 2318: Live sound (v162) (0.9 KB)
+- 2329: Props on trackers and a character worn with them (6.5 KB)
+  - 2331: The trackers here (0.5 KB)
+  - 2338: Props (0.9 KB)
+  - 2349: A character worn with trackers (3.0 KB)
+  - 2378: Takes (0.6 KB)
+  - 2387: Mirror the visitor (1.5 KB)
+- 2404: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2460: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1992,7 +1992,9 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   - Profile counts (`STUDIO.bench.prof`): `labels: made`, `labels: redrawn in place`, `labels: dropped`, `gl: programs
     linked`, `text: widths measured`, `text: widths remembered`, `panel: whole paints`, `panel: pane paints`, `panel: paint
     ms`, `panel: pane patches`, `panel: pane patch px`, `panel: pane paints put off a frame`, `looks: line colours sent`
-    (beside `panel: whole uploads`, `panel: patches` and their pixels).
+    (beside `panel: whole uploads`, `panel: patches` and their pixels). `gl: programs linked` counts from the last
+    program seen; a fresh start of the profile (`prof(true)`) forgets it (v255), so programs linked while it was off are
+    not counted in its first frame.
 
 ### Editing
 

@@ -1,12 +1,12 @@
 {
-  "version": "networks-v254",
+  "version": "networks-v255",
   "date": "2026-12-01",
   "new": [
     "In the studio, editing in a headset should stutter less when you point at things or select them.",
-    "The names shown for what you point at and what is selected are now drawn again in place, not made anew each time.",
+    "The names shown for what you point at and what is selected are drawn again in place, not made anew each time.",
     "Selecting something sends only the lower part of the headset panel to the graphics chip, not the whole panel.",
     "Drawing the studio's headset panel measures its words far fewer times.",
-    "The studio's frame profile now counts labels drawn, programs made, words measured and panel parts sent."
+    "After a review, the studio's frame profile no longer miscounts programs made while it was off, and some unused code is gone."
   ],
   "test": [
     "In the studio in a headset, turn on editing, sweep the ray across objects and select several in turn: the names and the Item pane should show as before.",

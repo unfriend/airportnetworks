@@ -3835,7 +3835,7 @@ function profProgs() {
   if (PRF.pid === undefined || m > PRF.pid) PRF.pid = m;
 }
 function prof(on, win) {
-  if (on === true) { PRF.win = Math.max(200, +win || 2000); PRF.last = null; profReset(); PRF.on = true; return { on: true, win: PRF.win }; }
+  if (on === true) { PRF.win = Math.max(200, +win || 2000); PRF.last = null; PRF.pid = undefined; profReset(); PRF.on = true; return { on: true, win: PRF.win }; }
   const s = PRF.last || (PRF.n ? profSnap() : null);
   if (on === false) PRF.on = false;
   return s;
@@ -22290,7 +22290,7 @@ function labelPaint(L, cv, fresh) {
   ctx.font = vfont(px, 700); const wb = bold ? textW(ctx, bold) : 0;
   ctx.font = vfont(px); const wr = rest ? textW(ctx, rest) : 0;
   const w = Math.ceil(pad * 2 + wb + gap + wr);
-  if (fresh) { cv.width = L.fn ? Math.ceil(w * 1.3 + 40) : w; cv.height = H; }
+  if (fresh) { cv.width = w; cv.height = H; }
   else if (w > cv.width) return false;
   else ctx.clearRect(0, 0, cv.width, H);
   const [col, acc] = LBL_STYLE[cls] || LBL_STYLE[''];
@@ -24195,7 +24195,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '4ae1aebfa1dc93b7';
+const STUDIO_BUILD = 'ff4e88ac57d0fcea';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

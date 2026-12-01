@@ -56,8 +56,9 @@ function profProgs() {
   if (PRF.pid === undefined || m > PRF.pid) PRF.pid = m;
 }
 // on: true starts it (a fresh window, win ms long: 2,000 by default), false stops it; either way the last window comes back
+// (a fresh start forgets the last program seen, so programs linked while it was off are not counted in its first frame)
 function prof(on, win) {
-  if (on === true) { PRF.win = Math.max(200, +win || 2000); PRF.last = null; profReset(); PRF.on = true; return { on: true, win: PRF.win }; }
+  if (on === true) { PRF.win = Math.max(200, +win || 2000); PRF.last = null; PRF.pid = undefined; profReset(); PRF.on = true; return { on: true, win: PRF.win }; }
   const s = PRF.last || (PRF.n ? profSnap() : null);
   if (on === false) PRF.on = false;
   return s;
