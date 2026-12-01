@@ -22,6 +22,7 @@ delete or edit `.claude/settings.json` (or override it in your own `.claude/sett
 | work with an AI coding agent | [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md) are written for agents too; see "Working with AI agents" below |
 | run the studio, its scenes and uploads | [tools/studio/README.md](tools/studio/README.md), [relay/README.md](relay/README.md) (scenes, R2, the upload page) |
 | set up the PC with the Vive trackers and the Index | [tools/trackers/README.md](tools/trackers/README.md), [tools/trackers/SPEC.md](tools/trackers/SPEC.md), [relay/README.md](relay/README.md) ("The PC's Vive trackers") |
+| measure on the headset from the cloud, or pick up the frame-time work | [docs/handover-bench-and-frame-time.md](docs/handover-bench-and-frame-time.md), then [tools/bench/SPEC.md](tools/bench/SPEC.md) and [CLAUDE.md](CLAUDE.md) ("The headset first", "The shorter loop") |
 | release (and write the *What is new* box) | [docs/setup-and-release.md](docs/setup-and-release.md); `whatsnew.json` is rewritten by hand at every release |
 
 ## The twenty stories
@@ -78,6 +79,11 @@ told then are in [docs/history/releases.md](docs/history/releases.md) (`^## v<N>
 [docs/history/decided.md](docs/history/decided.md).
 
 ### Open points
+
+**Newer than this list (1 December 2026, v250 to v258):** the headset bench's shorter loop, where a headset frame's time
+goes, the three.js decision and the studio's editing, with what is open from those two days, are in
+[docs/handover-bench-and-frame-time.md](docs/handover-bench-and-frame-time.md). Its "Open" section adds to the list below;
+item 1 below (the whole release run before `main`) still stands and now covers everything up to v258.
 
 One list, last checked against the code and the newer docs on 26 November 2026 (v213); nothing in it was run on that day.
 Where a line says "last recorded", the state may have changed since. Each entry's own *Untested* is in
