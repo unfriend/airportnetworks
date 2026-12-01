@@ -391,6 +391,15 @@ try {
       const R2 = traceReducer(); R2.feed([M[0], X('Paint', 0, 1000, 500), X('Paint', 2000, 9000, null)]);
       const p2 = R2.table(100).threads[0];
       ok(p2.top[0].length === 3 && !('cpuMs' in p2), 'thread time on under 90 % of a name\'s time: no CPU figure for it', JSON.stringify(p2));
+      // (a begin without tts and its end with one: no CPU (not the end's tts less 0), so no figure rather than "fully busy")
+      const R3 = traceReducer(); R3.feed([M[0], { ph: 'B', name: 'OnFrame', cat: 'gpu', pid: 1, tid: 2, ts: 1000 }, { ph: 'E', pid: 1, tid: 2, ts: 3000, tts: 5000000 }]);
+      const p3 = R3.table(100).threads[0];
+      ok(String(p3.top[0]) === 'OnFrame,2,1' && !('cpuMs' in p3), 'a begin without tts and an end with one: no CPU figure', JSON.stringify(p3));
+      // (a parent with thread time holding a child without: the child takes nothing from the parent's CPU (a wait without
+      // thread time must not wipe out its parent's), so the parent's own CPU is at most its wall self time)
+      const R4 = traceReducer(); R4.feed([M[0], X('RunTask', 0, 4000, 1500), X('CommandBufferProxyImpl::WaitForGetOffset', 1000, 2000, null)]);
+      const b4 = by(R4.table(100).threads[0]);
+      ok(String(b4.RunTask) === '2,1,1.5' && String(b4['CommandBufferProxyImpl::WaitForGetOffset']) === '2,1', 'a child without thread time takes nothing from its parent\'s CPU; the parent\'s stays within its wall self time', JSON.stringify(b4));
     }
     // (`in`, SPEC 27.2: what ran inside the main thread's largest name by its whole time, not script, not a wrapper)
     {
@@ -412,6 +421,9 @@ try {
       ok(I && I.name === 'OnFrame' && String(I.own) === '22,20' && JSON.stringify(I.top) === JSON.stringify([['ScopedBlockingCallWithBaseSyncPrimitives', 50, 10, 5], ['CommandBufferProxyImpl::WaitForGetOffset', 10, 10, 1], ['Quest::InnerStep', 10, 10, 1]]) &&
         String(I.unsafe) === '8,10' && !('rest' in I) && !JSON.stringify(tb).includes(MARK),
         "inside OnFrame: its descendants by self time with CPU (listed and sendable unlisted by name, a page's own name only summed), itself nested once; script and the task not chosen", JSON.stringify(I));
+      // (the Inside line adds up: its own time, top, rest and the names not sendable make OnFrame's whole time, 10 x 10 ms)
+      const inSum = I.own[0] + I.top.reduce((a, x) => a + x[1], 0) + (I.rest ? I.rest[1] : 0) + (I.unsafe ? I.unsafe[0] : 0);
+      ok(Math.abs(inSum - 100) < 0.01, 'inside OnFrame: its own time, top, rest and the names not sendable add up to its whole time', String(inSum));
       ok(!('in' in cp), 'only a main thread\'s row has in', JSON.stringify(cp));
     }
     // (64 KB at the worst: 24 main-thread rows, each name 64 characters with a CPU figure, 12 unlisted, in on three rows)

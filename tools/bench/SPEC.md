@@ -1766,7 +1766,10 @@ time. A name's CPU is sent only when the events holding at least 90 % of its tim
 leaves it off some events of under 50 µs); a row is then `[name, ms, count, cpu]`, else `[name, ms, count]` as before, in
 `top`, `unl` and `in`. A thread's `cpuMs` is the CPU of its top-level events, sent on the same 90 % rule. A name whose CPU
 is far below its time was mostly waiting (in headless Chromium `CommandBufferProxyImpl::WaitForGetOffset` 4,082 ms, CPU
-12 ms). A child without thread time takes nothing from its parent's CPU, so the parent's may be a little high.
+12 ms). A child without thread time takes nothing from its parent's CPU, so the parent's may be a little high (by at most
+the child's own CPU, and never past its wall self time); taking the child's wall time instead would let a wait without
+thread time wipe out its parent's CPU, the very thing the figure is for. A begin without `tts` gives no CPU, whatever its
+end carries.
 
 **`in`: what runs inside** (1 December 2026). On a `CrRendererMain` or `CrGpuMain` row, the name with the largest
 **whole** time (its own and what ran nested in it, so the name stays when what is inside it gets names of its own) that is
@@ -1870,9 +1873,11 @@ nine in the table; 24 rows of 12 names of 64 characters stay within 64 KB. The c
 new ones asked, none refused or of a page's own; each but `blink` sends an unlisted name, `blink` never (alone or beside an
 asked-for one), yet its events take their time from their parents; `ThreadController active` left out, complete or a
 begin/end pair. CPU time: from `tdur` and from a begin/end pair's `tts`, own less the children's and never below 0, the
-thread's over its top-level events; no thread time leaves rows of three and no `cpuMs`; thread time on under 90 % of a
+thread's over its top-level events; a begin without `tts` and an end with one gives none; a child without thread time
+takes nothing from its parent's; no thread time leaves rows of three and no `cpuMs`; thread time on under 90 % of a
 name's time gives no figure. `in`: OnFrame holding a wait, an unlisted sendable name holding a listed one, a page's mark
-and itself, beside larger script and a task: chosen, its descendants by self time with CPU, the mark only summed; not on
+and itself, beside larger script and a task: chosen, its descendants by self time with CPU, the mark only summed,
+its own time, top, rest and the names not sendable adding up to its whole time; not on
 a compositor's row. 24 main-thread rows of names of 55 to 64 characters with CPU, 12 unlisted each, `in` on three: about
 43 KB. An older record (rows of three, no `in`) prints as before; a new one with the *cpu ms* column, the *Inside* line
 and the footnote (`traceMd` from the test, and `show` in `tools/bench/test-tool.mjs`). **The experiment on the Quest**

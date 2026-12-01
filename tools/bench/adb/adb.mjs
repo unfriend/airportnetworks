@@ -1274,7 +1274,7 @@ export function traceReducer() {
           const t = th(ev.pid, ev.tid), r = t.open.pop(), ts = +ev.ts;
           if (r && r !== SKIPPED && ts >= 0) {
             if (ts > lead + IV_AHEAD) ahead++;
-            else { r.b = Math.max(r.a, ts); if (r.tt >= 0 && ev.tts != null && +ev.tts >= r.tt) r.c = +ev.tts - r.tt; t.last = Math.max(t.last, ts); if (ts > hi) hi = ts; }
+            else { r.b = Math.max(r.a, ts); if (r.tt != null && r.tt >= 0 && ev.tts != null && +ev.tts >= r.tt) r.c = +ev.tts - r.tt; t.last = Math.max(t.last, ts); if (ts > hi) hi = ts; }
           }
         }
       }
