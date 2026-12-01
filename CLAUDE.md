@@ -75,6 +75,11 @@ tools/bench/budgets/<device>.json` (an *OVER* row is a finding); reproduce a not
 A job sent while a push to `dev` deploys is lost when the relay restarts (it stays *running*, the headset idle: the ab
 job of 30 November 2026): after a push, wait until `bench.mjs status` shows the headset asking again, and cancel a job
 that stays running with the headset idle.
+Bench mode switches itself off twelve hours after it was put on (`status` then shows phase *off*, and a running job fails
+with *twelve hours passed*): only the person at the headset puts it on again, so look at the phase before queueing behind
+a long plan (1 December 2026: the v252 measurement waited behind the automatic plan and never ran).
+`node tools/smoke-all.mjs --blocks` with no value starts the whole suite (two agents did so by mistake on 1 December
+2026): a brief that names smoke blocks gives the ids, or says `--blocks <id,id>` and never the bare switch.
 
 **Reading and checking**
 
