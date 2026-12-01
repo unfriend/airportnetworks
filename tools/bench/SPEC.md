@@ -2189,6 +2189,16 @@ once read its row before the page's hello (timing).
   main thread, more than half of what *other* held. A trace with the
   longer list (the same moment, 1197 frames): the main thread's *other* 49.1 ms of a busy 5365.4 (2303.4 before), and seven
   small swap-chain names more, added too.
+- **What OnFrame does: it waits** (the first trace with CPU time and the wider categories, cdk5's explore mode, immersive AR,
+  v251, 1 December 2026, 1198 frames, 335,653 events): `OnFrame`'s own time fell to 74.3 ms (CPU 63.6). The 1.5 ms a frame it
+  held before is `ScopedBlockingCallWithBaseSyncPrimitives`: 2216.5 ms over 4806 calls (four a frame) with 101.5 ms of CPU,
+  the main thread blocked in synchronous calls (the earlier `WaitForGetOffset`, about 0.3 ms a frame, is among them). On
+  the browser's XR thread `BeginFrame` is 1559.4 ms with 169.3 ms of CPU: it waits too, most likely for the headset's
+  compositor to hand out the next frame. So the main thread was *busy* 6487.4 ms but used 4043 ms of CPU (3.4 ms a frame),
+  2844 of it script. Which of the four calls a frame holds the long wait is not named yet. The same thread spends about
+  0.6 ms a frame of CPU on controllers and hands (`ParseController` 395.4, `GetInputState` 288.7, `GetHandTrackingData`
+  65.8), off the main thread. The 24 names this trace found are in the list. With 2.5 times the events a traced frame
+  reads slower (script 2.6 ms a frame against 2.2): not compared with earlier traces.
 - **What OnFrame does** (1 December 2026, the owner asked). Measured so far (v251, cdk5's explore mode, immersive AR, 10 s,
   1197 XR frames): the main thread's self times `FunctionCall` 2431 ms, `OnFrame` 1832 ms (1197 events, 1.5 ms a frame),
   `CommandBufferProxyImpl::WaitForGetOffset` 355; `OnFrame` is the Quest Browser's own wrapper of an XR frame, and its
