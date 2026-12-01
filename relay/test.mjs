@@ -2123,6 +2123,14 @@ async function benchSteps() {
       await sleep(6000);
       ok((await rq(RC.port, 'GET', '/api/bench/jobs/' + OLD)).status === 404 && !fs.existsSync(path.join(T, '.bench', OLD)) && fs.existsSync(path.join(T, '.bench', jXr)), 'an ended job past its fortnight: deleted by the sweep, the others kept');
     });
+    await step('bench: one page listed is shown with the anonymous helper of its own kind only', async () => {
+      await rq(RC.port, 'POST', '/api/bench/hello', { hs: 'phon0002', report: { device: 'phone' } });
+      await rq(RC.port, 'GET', '/api/bench/next?role=adb&kind=phone&wait=0');
+      await rq(RC.port, 'GET', '/api/bench/next?role=adb&kind=quest&wait=0');   // (the Quest's helper asked last)
+      const st = (await rq(RC.port, 'GET', '/api/bench')).json(), h = st.headsets.find(x => x.hs === 'phon0002');
+      ok(st.headsets.length !== 1 || (h && h.adb && h.adb.kind === 'phone' && h.adb.as === 'adb'), 'a phone page: the phone\'s anonymous helper, not the Quest\'s seen later (' + JSON.stringify(st.headsets.map(x => [x.hs, x.adb])) + ')');
+      ok(st.headsets.length === 1, 'only that page listed on the restarted relay (' + st.headsets.length + ')');
+    });
     await step('bench: the log says ids, states and counts, never a step, a result, a report or the password', async () => {
       const all = logText + RC.out;
       ok(/bench job \S+ queued 2 steps/.test(all) && /bench job \S+ taken by abcd1234/.test(all) && /bench job \S+ failed \d+/.test(all) && /bench abcd1234 listening/.test(all), 'the lines it may say are there');

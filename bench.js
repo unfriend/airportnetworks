@@ -63,7 +63,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     misses: 0, cuts: 0, waiting: 0, auto: null, scripts: false, loop: 0, ac: null, relay: null, pingAt: 0, helloAt: 0, helloSig: '', idleSince: 0, sig: 0, errs: 0, frameN: 0, picWant: null, rays: null, dry: false, ed: null, probes: {}, loading: '', back: '', fell: null,
     ov: null, ovTok: '', ovMap: {}, ovKeys: new Set(), views: null, beat: 0, at: '', deaf: 0, deafAt: '', loopErr: '' };
   // (ov: the relay's overlay as the last next answer named it, without its token; ovTok: the token, in memory only, for the
-  // cookie; ovMap: { key: { <overlay fp>: <deploy fp> } } every overlay seen while bench mode is on, so the automatic plan
+  // cookie; ovMap: { key: { <overlay fp>: <deploy fp> } } every overlay seen, until the index read after its end, so the automatic plan
   // never takes an overlay or its end for a change; ovKeys: the keys overlaid meanwhile; views: the session's views, as
   // the last placement read them; beat, at: when the loop last moved on and where it was (the watchdog's, v251); deaf: the
   // times the watchdog started the loop afresh, deafAt where the loop stood then; loopErr: the last throw a turn caught)
@@ -245,7 +245,15 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       cookie(ov.tok);
     } else { B.ov = null; B.ovTok = ''; cookie(''); }
     const gen = x => (x ? String(x.gen) : '');
-    if (gen(was) !== gen(B.ov)) { G(() => HOST.packages.read().catch(() => {})); bump(); }
+    if (gen(was) !== gen(B.ov)) {
+      // (v251 review: read() hands back a read already in flight, which may have started before this overlay or its end, so
+      // a second read follows it; an overlay that ended is then dropped from ovMap, or a push of the very files it tried,
+      // whose deploy fingerprint is the overlay's, would count as its old base and never post the plan)
+      const ended = was ? Object.entries(was.keys).filter(([k, v]) => !(B.ov && B.ov.keys[k] && B.ov.keys[k].fp === v.fp)) : [];
+      const rd = () => HOST.packages.read();
+      G(() => rd().catch(() => {}).then(rd).catch(() => {}).then(() => { for (const [k, v] of ended) if (B.ovMap[k] && !(B.ov && B.ov.keys[k] && B.ov.keys[k].fp === v.fp)) delete B.ovMap[k][v.fp]; }));
+      bump();
+    }
   }
   // (an overlay's keys with their fingerprints cut to 8, as the report and an open's out say it; never the token)
   const ovOut = () => (B.ov ? { gen: B.ov.gen, until: B.ov.until, keys: Object.fromEntries(Object.entries(B.ov.keys).map(([k, v]) => [k, { fp: v.fp.slice(0, 8), base: v.base.slice(0, 8) }])) } : null);

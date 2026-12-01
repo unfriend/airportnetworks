@@ -1274,16 +1274,21 @@ async function traceStep(st, job) {
   const cdp = p.cdp;
   const red = traceReducer();
   let raw = null, rawFile = '', first = true, complete = null, lost = 0;
+  // (--keep-traces: a folder or file this computer refuses, or a full disk, loses the raw trace, said in notes, never the step)
+  let keepErr = '';
+  const keepLost = (e) => { keepErr = String(e.message || e); if (raw != null) { try { fs.closeSync(raw); } catch {} } raw = null; rawFile = ''; };
   if (O.keep) {
-    fs.mkdirSync(O.keep, { recursive: true });
-    rawFile = path.join(O.keep, job.id + '.trace.json');
-    raw = fs.openSync(rawFile, 'w');
-    fs.writeSync(raw, '{"traceEvents":[');
+    try {
+      fs.mkdirSync(O.keep, { recursive: true });
+      rawFile = path.join(O.keep, job.id + '.trace.json');
+      raw = fs.openSync(rawFile, 'w');
+      fs.writeSync(raw, '{"traceEvents":[');
+    } catch (e) { keepLost(e); }
   }
   const offData = cdp.on('Tracing.dataCollected', (m) => {
     const list = Array.isArray(m.value) ? m.value : [];
     red.feed(list);
-    if (raw != null && list.length) { fs.writeSync(raw, (first ? '' : ',') + list.map((e) => JSON.stringify(e)).join(',')); first = false; }
+    if (raw != null && list.length) { try { fs.writeSync(raw, (first ? '' : ',') + list.map((e) => JSON.stringify(e)).join(',')); first = false; } catch (e) { keepLost(e); } }
   });
   const ended = new Promise((ok) => { complete = ok; });
   const offDone = cdp.on('Tracing.tracingComplete', (m) => { lost = m && m.dataLossOccurred ? 1 : 0; complete(); });
@@ -1313,6 +1318,7 @@ async function traceStep(st, job) {
   if (known) { const no = TRACE_CATS.filter((c) => !known.has(c)); if (no.length) notes.push('the browser does not list ' + no.join(', ')); }
   else notes.push('the browser did not list its categories: cats are those seen in the events');
   if (lost) notes.push('the browser lost some events (its buffer filled)');
+  if (keepErr) { notes.push("the raw trace could not be kept on the owner's computer"); warn('The raw trace could not be kept in ' + O.keep + ': ' + keepErr); }
   if (rawFile) { notes.push("the raw trace is kept on the owner's computer"); say('The raw trace is kept in ' + rawFile + ' (it covers every tab: never commit or share it).'); }
   const out = { sec: r1((w1 - w0) / 1000), t0, t1, events: tb.events, lost, cats, self: tb.self, threads: tb.threads, frame: tb.frame, notes: notes.join('; ') };
   while (JSON.stringify(out).length > 64000 && out.threads.length > 1) out.threads.pop();   // (at most 64 KB)
@@ -1331,15 +1337,22 @@ async function newestVideo() {
   if (!r.ok) return '';
   return String(r.out).split(/\r?\n/).map((x) => x.trim()).find((x) => /^[\w.\-]+\.mp4$/i.test(x)) || '';
 }
-// pull the file the helper made, then delete that one file on the headset: only after a pull that gave the video
-async function pullVideo(dev, t, notes) {
-  const g = await adb(['exec-out', 'cat', dev], { binary: true, timeout: 120000 });
-  if (!g.ok) { t.err = 'the pull failed: ' + firstLine(g); return null; }
-  t.bytes = g.out.length;
-  if (g.out.length <= MIN_VIDEO) { t.err = 'the file was ' + g.out.length + ' bytes (10 KB or less: no video)'; return null; }
+// pull the file to this computer (adb pull, straight to disk: a pull into memory failed past 64 MB, about 25 s of
+// screenrecord, v251), then delete that one file on the headset: only after a pull that gave the video, and only the
+// helper's own file (del false: a file in Meta's capture folder, which may be one of the owner's own, is never deleted).
+// The file's path on this computer, or null
+async function pullVideo(dev, file, t, notes, del) {
+  const part = file + '.part', size = () => { try { return fs.statSync(part).size; } catch { return -1; } };
+  const g = await adb(['pull', dev, part], { timeout: 120000 });
+  const n = size();
+  if (!g.ok || n < 0) { t.err = 'the pull failed: ' + firstLine(g); try { fs.rmSync(part, { force: true }); } catch {} return null; }
+  t.bytes = n;
+  if (n <= MIN_VIDEO) { t.err = 'the file was ' + n + ' bytes (10 KB or less: no video)'; try { fs.rmSync(part, { force: true }); } catch {} return null; }
+  try { fs.renameSync(part, file); } catch (e) { t.err = 'the video could not be kept on this computer: ' + (e.message || e); return null; }
+  if (!del) { notes.push('the video is left on the headset as ' + dev + ' (Meta\'s capture folder: the helper deletes nothing there)'); return file; }
   const d = await adb(['shell', 'rm', dev], { timeout: 10000 });
   if (!d.ok || /No such file|denied|Read-only/i.test(String(d.out) + d.err)) notes.push('the file on the headset could not be deleted (' + dev + ': ' + firstLine(d) + ')');
-  return g.out;
+  return file;
 }
 const CAPTURE = ['shell', 'am', 'startservice', '-n', 'com.oculus.metacam/.capture.CaptureService', '-a'];
 const capRefused = (r) => !r.ok || /Error|not found|Exception/i.test(String(r.out) + r.err);
@@ -1356,7 +1369,7 @@ async function stopCapture(ms = 10000) {
 }
 const RECORDERS = {
   // Meta's capture service (both actions are guesses: a refused start is reported, not fatal; a refused stop fails the step)
-  async metacam(sec, t, notes) {
+  async metacam(sec, t, notes, file) {
     const before = await newestVideo();
     const a = await adb(CAPTURE.concat('START_CAPTURE'), { timeout: 10000 });
     if (capRefused(a)) { t.err = 'the capture service refused: ' + firstLine(a); return null; }
@@ -1368,13 +1381,13 @@ const RECORDERS = {
     for (let i = 0; i < 10 && !f; i++) { await sleep(500); const n = await newestVideo(); if (n && n !== before) f = n; }
     if (!f) { t.err = 'no new file in ' + VIDEOS; return null; }
     await sleep(500);   // (let it finish writing)
-    return await pullVideo(VIDEOS + '/' + f, t, notes);
+    return await pullVideo(VIDEOS + '/' + f, file, t, notes, false);
   },
   // Android's own recorder (it sees the system's displays)
-  async screenrecord(sec, t, notes) {
+  async screenrecord(sec, t, notes, file) {
     const a = await adb(['shell', 'screenrecord', '--time-limit', String(sec), REC_DEV], { timeout: (sec + 20) * 1000 });
     if (!a.ok || /Error|Exception|not found|inaccessible/i.test(String(a.out) + a.err)) { t.err = 'screenrecord: ' + firstLine(a); return null; }
-    return await pullVideo(REC_DEV, t, notes);
+    return await pullVideo(REC_DEV, file, t, notes, true);
   },
 };
 // a program on this computer (ffmpeg, ffprobe), no shell: { ok, missing, out, err }
@@ -1391,22 +1404,23 @@ async function recordStep(st, job) {
   const how = st.how === undefined ? 'auto' : st.how;
   if (!['auto', 'screenrecord', 'metacam'].includes(how)) throw new Error('record: how is auto, screenrecord or metacam');
   const tried = [], notes = [];
-  let buf = null, used = null;
-  for (const h of how === 'auto' ? ['metacam', 'screenrecord'] : [how]) {
+  // (the video stays on this computer: only its name goes into out; the folder made first, so a refusal fails the step
+  // before anything records)
+  const name = job.id + '.mp4', file = path.join(recDir(), name);
+  try { fs.mkdirSync(recDir(), { recursive: true }); } catch (e) { throw new Error('no folder for the video on this computer (' + recDir() + '): ' + (e.message || e)); }
+  let got = null, used = null;
+  // (auto: screenrecord first since the Quest 3's first run, where it gave 19 MB for 8 s and Meta's capture no file)
+  for (const h of how === 'auto' ? ['screenrecord', 'metacam'] : [how]) {
     const t = { how: h, ok: false, ms: 0, bytes: 0, err: '' }, s0 = Date.now();
-    try { buf = await RECORDERS[h](sec, t, notes); } catch (e) { t.err = String(e.message || e); buf = null; }
-    t.ms = Date.now() - s0; t.ok = !!buf;
+    try { got = await RECORDERS[h](sec, t, notes, file); } catch (e) { t.err = String(e.message || e); got = null; }
+    t.ms = Date.now() - s0; t.ok = !!got;
     if (t.ok) delete t.err; else if (!t.err) t.err = 'no file';
     tried.push(t);
-    if (buf) { used = h; break; }
+    if (got) { used = h; break; }
     if (capturing) throw new Error('the capture service would not stop (' + t.err + '): the headset may still be recording; stop it from its own menu');
   }
-  const out = { tried, used, bytes: buf ? buf.length : 0, file: null, w: null, h: null, sec: null, still: null, luma: null, notes: '' };
-  if (!buf) { out.notes = notes.join('; '); return out; }
-  // (the video stays on this computer: only its name goes into out)
-  fs.mkdirSync(recDir(), { recursive: true });
-  const name = job.id + '.mp4', file = path.join(recDir(), name);
-  fs.writeFileSync(file, buf);
+  const out = { tried, used, bytes: 0, file: null, w: null, h: null, sec: null, still: null, luma: null, notes: '' };
+  if (!got) { out.notes = notes.join('; '); return out; }
   out.file = name; out.bytes = fs.statSync(file).size;
   say('The recording is on this computer: ' + file + ' (' + out.bytes + ' bytes; it may show the room: delete it when done).');
   const pr = await runLocal('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration', '-of', 'json', file]);
@@ -1511,12 +1525,15 @@ async function runAdbJob(job) {
 // beside the headset while it took jobs as 'adb': its DevTools reads of the page had not given the id): the one headset the
 // relay heard from in the last minute, if there is exactly one; asked at most every 30 s
 let hsAskedAt = 0;
+// (v251: a page the relay lists that is no phone's, tablet's or desktop's by its report (an older page's says none), and
+// whose helper is not a phone's: a phone page was taken for the one headset)
+const headsetPage = (h) => { const d = h.report && h.report.device; return (!d || d === 'headset') && !(h.adb && h.adb.kind === 'phone'); };
 async function hsFromRelay() {
   if (O.phone || HS || Date.now() - hsAskedAt < 30000) return;   // (SPEC 26.3: a phone's helper reads its own page's id only)
   hsAskedAt = Date.now();
   try {
     const r = await api('/api/bench', { ms: 8000 });
-    const L = r.status === 200 && r.data && Array.isArray(r.data.headsets) ? r.data.headsets.filter((h) => h && h.ago <= 60 && /^[a-z0-9]{8}$/.test(h.hs)) : [];
+    const L = r.status === 200 && r.data && Array.isArray(r.data.headsets) ? r.data.headsets.filter((h) => h && h.ago <= 60 && /^[a-z0-9]{8}$/.test(h.hs) && headsetPage(h)) : [];
     if (L.length === 1) { HS = L[0].hs; say('The headset ' + HS + ' is the one the relay hears from: asking for its jobs as its helper.'); }
   } catch { /* asked again later */ }
 }

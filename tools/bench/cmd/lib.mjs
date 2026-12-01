@@ -46,12 +46,13 @@ export const hhmm = t => { const d = new Date(t); return String(d.getHours()).pa
 // a step's out in a record (an id at the relay or a file a show --json wrote): the first step of cmd that has one
 export const stepOut = (r, cmd) => (((r && r.result && r.result.steps) || []).find(s => s && s.cmd === cmd && s.out) || null);
 // the headset's own GPU busy (adb VrApi rows, the headset's clock) between two of its times, as a percentage; drop: leave
-// out the first and the last row inside (their clock may be up to a second off the page's, SPEC 9.5)
+// out the first and the last row inside (their clock may be up to a second off the page's, SPEC 9.5); with fewer than three
+// rows inside, every one is such an edge row: null, not measured (v251)
 export function gpuOf(r, a, b, drop = false) {
   const V = r && r.adb && r.adb.vrapi;
   if (!V || !Array.isArray(V.rows) || !Array.isArray(V.cols)) return null;
   const it = V.cols.indexOf('t'), ig = V.cols.indexOf('gpuPct');
   let rows = V.rows.filter(x => x[it] >= a && x[it] <= b && x[ig] != null).sort((x, y) => x[it] - y[it]);
-  if (drop && rows.length >= 3) rows = rows.slice(1, -1);
+  if (drop) rows = rows.length >= 3 ? rows.slice(1, -1) : [];
   return rows.length ? Math.round(rows.reduce((s, x) => s + x[ig], 0) / rows.length * 1000) / 10 : null;
 }

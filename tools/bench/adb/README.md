@@ -122,9 +122,10 @@ pays tracing's own cost: compare it with other traced stretches only.
 
 `send record --to adb [sec=8] [how=auto|screenrecord|metacam]`, the Quest's helper only. `metacam` asks Meta's capture
 service (`START_CAPTURE`, `STOP_CAPTURE`: guesses) and takes the newest new file of `/sdcard/Oculus/VideoShots`;
-`screenrecord` runs `screenrecord --time-limit <sec> /sdcard/Download/airportnetworks-bench.mp4`; `auto` tries the first,
-then the second, and keeps the first file over 10 KB. After a pull that gave the video, that one file on the headset is
-deleted. The video stays on this computer, `<the temporary folder>/airportnetworks-bench/<job id>.mp4` (the helper prints
+`screenrecord` runs `screenrecord --time-limit <sec> /sdcard/Download/airportnetworks-bench.mp4`; `auto` tries
+`screenrecord`, then `metacam`, and keeps the first file over 10 KB. The file is pulled with `adb pull` straight to disk;
+after a pull that gave the video, `screenrecord`'s one file on the headset is deleted (a `metacam` file is left: that folder
+also holds your own videos). The video stays on this computer, `<the temporary folder>/airportnetworks-bench/<job id>.mp4` (the helper prints
 the path; it may show the room: delete it when done). With `ffmpeg` and `ffprobe` on the `PATH` the step also reports its
 size and length, posts the middle frame as the job's next devshot and its mean brightness (`luma`); without them those
 are null and said. The step's `out` lists every try (`tried`), so the owner's first run says which works.

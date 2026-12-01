@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { fingerprint, sleep } from './cmd/lib.mjs';
+import { fingerprint, sleep, gpuOf } from './cmd/lib.mjs';
 import { lineId } from './cmd/checks.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(HERE, '..', '..'), TOOL = path.join(HERE, 'bench.mjs');
@@ -116,6 +116,10 @@ try {
     fs.writeFileSync(path.join(C, 'version.json'), JSON.stringify(v, null, 2) + '\n');
     const r = tool(['overlay', 'put', 'hello', '--root', C]);
     ok(r.code === 1 && /serves shell \d+ .*this checkout \d+ .*push to dev first/.test(r.err) && (await api('/api/overlay')).j.on === false, 'the copy\'s shell differs: refused, nothing on (' + r.err.slice(0, 200) + ')');
+    v.shell.n -= 2;
+    fs.writeFileSync(path.join(C, 'version.json'), JSON.stringify(v, null, 2) + '\n');
+    const rb = tool(['overlay', 'put', 'hello', '--root', C]);
+    ok(rb.code === 1 && /this checkout is behind, pull first/.test(rb.err) && !/push to dev/.test(rb.err), 'the copy\'s shell older than the test place\'s: pull first, not push (' + rb.err.slice(0, 200) + ')');
     fs.copyFileSync(path.join(REPO, 'version.json'), path.join(C, 'version.json'));
     const stale = path.join(T, 'copy-stale');
     fs.cpSync(C, stale, { recursive: true });
@@ -193,8 +197,18 @@ try {
     part.adb.vrapi.rows = part.adb.vrapi.rows.filter(x => x[0] < t0 + 36000);   // (VrApi rows for the first three stretches only: A, B, B)
     const p1 = tool(['ab', '--read', write('ab4.json', part)]);
     ok(/- GPU busy: not enough stretches measured \(A 1, B 2; two an arm at least\): no verdict/.test(p1.out), 'GPU known for one A stretch only: no verdict, said (' + p1.out.slice(p1.out.indexOf('- GPU'), p1.out.indexOf('- GPU') + 160) + ')');
+    const gr = { adb: { vrapi: { cols: ['t', 'gpuPct'], rows: [[1000, 0.5], [2000, 0.9], [3000, 0.6]] } } };
+    ok(gpuOf(gr, 1000, 3000, true) === 90 && gpuOf(gr, 1000, 2000, true) === null && gpuOf(gr, 1000, 2000) === 70, 'gpuOf: three rows inside, the middle one; two, all edge rows: not measured; without drop, both');
+    const uns = JSON.parse(JSON.stringify(rec));
+    Object.assign(uns.result.steps[1].out.segs[0], { settled: false, mean: 50, js: 20 });   // (an A stretch before the builds were done)
+    const u = tool(['ab', '--read', write('ab5.json', uns)]);
+    ok(/- Mean frame time: B is 1\.2 ms a frame slower/.test(u.out) && /\| A \(0\) \|[^\n]*\| 8\.4 \| 9 \|/.test(u.out) && /1 stretch measured before the story's builds were done \(settled: NO\): left out of the arms and the verdict/.test(u.out), 'an unsettled stretch: shown, left out of the arms and the verdict (' + u.out.slice(0, 700) + ')');
     const sh = tool(['show', write('ab3.json', rec)]);
     ok(sh.code === 0 && /## A\/B: hello\.many/.test(sh.out), 'show of the job includes the A/B section');
+    const two = JSON.parse(JSON.stringify(rec));
+    two.steps.push({ cmd: 'ab' }); two.result.steps.push(Object.assign(JSON.parse(JSON.stringify(rec.result.steps[1])), { i: 2 }));
+    const sh2 = tool(['show', write('ab6.json', two)]);
+    ok(sh2.code === 0 && (sh2.out.match(/## A\/B: hello\.many/g) || []).length === 1, 'show of a job with two ab steps: the A/B section once (it reads the first)');
   });
   await step('budget --read --against --write; a chapter list NOT COMPARABLE for the run\'s row; budget --stale', async () => {
     const dev = { device: 'quest-3', views: 2, eyeW: 2064, eyeH: 2208, scale: 1, view: 'fixed', sec: 3, settle: 2 };

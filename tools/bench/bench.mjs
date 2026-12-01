@@ -167,12 +167,14 @@ function showMd(r) {
     const errs = [];
     for (const s of steps) for (const e of ((s.out && (s.out.errlist || (s.out.seg && s.out.seg.errlist))) || [])) errs.push(`- step ${s.i + 1}: ${e.lvl} x${e.n}: ${e.msg}`);
     if (errs.length) L.push('', '## Errors and warnings', '', ...errs);
-    // (the shorter loop's outs, SPEC 23 to 29: each its own section)
+    // (the shorter loop's outs, SPEC 23 to 29: each its own section; abMd, budgetMd and replayMd read a record's first such
+    // step, so each is printed once, v251)
+    const once = new Set(), first = c => !once.has(c) && once.add(c);
     for (const s of steps) {
       if (!s || !s.out) continue;
-      if (s.cmd === 'ab') L.push('', abMd(r).md.replace(/^# /, '## ').trim());
-      if (s.cmd === 'budget') L.push('', budgetMd([r], null).md.replace(/^# /, '## ').trim());
-      if (s.cmd === 'replay') L.push('', replayMd(r).md.replace(/^# /, '## ').trim());
+      if (s.cmd === 'ab' && first('ab')) L.push('', abMd(r).md.replace(/^# /, '## ').trim());
+      if (s.cmd === 'budget' && first('budget')) L.push('', budgetMd([r], null).md.replace(/^# /, '## ').trim());
+      if (s.cmd === 'replay' && first('replay')) L.push('', replayMd(r).md.replace(/^# /, '## ').trim());
       if (s.cmd === 'trace') L.push('', traceMd(s.out, s.i));
       if (s.cmd === 'record') L.push('', recordMd(s.out, s.i, r.id));
     }

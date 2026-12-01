@@ -428,7 +428,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     N.rec = true; N.how = why || ''; N.kind = headset ? 'headset' : 'page'; N.t0 = clock(); N.at = Date.now(); N.pins = []; N.shots = [null, null]; N.cancel = false; N.pinsUntil = 0;
     N.sess = headset; N.noAudio = ''; N.denied = false; N.startP = wantShot('start');
     // (a replay snapshot as Record is pressed, 24.2; a test line's tag when the test list started it, 28.2)
-    N.snap = headset ? snap() : null; N.ck = CKV.next; CKV.next = null;
+    N.snap = headset ? snap() : null; N.ck = CKV.next; CKV.next = null; ckBump();   // (the test list's Record off while any note records)
     log('note start', { kind: N.kind, why, snap: !!N.snap, check: N.ck ? N.ck.id : undefined });
     if (headset) { if (L.sfx) L.sfx('toggleOn'); if (L.pulse && N.src) L.pulse(N.src, 0.3, 40); }
     else strip('Recording: tap or click anywhere to pin it. Press again to send.');
@@ -439,7 +439,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
         if (!headset && N.rec) { N.denied = true; N.cancel = true; stop(false); strip('The microphone is not allowed: allow it for this site in the browser\'s settings.'); return; }
         if (N.rec) notice('The microphone is not allowed here', 'Record a note once on the 2D page first (the round button at the bottom right) and allow it there.', 6000);
       });
-    } else if (!headset) { N.denied = true; N.cancel = true; N.rec = false; strip('This browser cannot record the microphone.'); return false; }
+    } else if (!headset) { N.denied = true; N.cancel = true; N.rec = false; N.ck = null; ckBump(); strip('This browser cannot record the microphone.'); return false; }
     else N.noAudio = 'no microphone';
     clearInterval(tick);
     tick = setInterval(() => { if (N.rec && (clock() - N.t0) / 1000 >= NOTE.max) stop(true); }, 250);
@@ -904,9 +904,9 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
       !v.lines.length ? 'This release has no test lines.' : 'Marks stay on this device. A fail can carry a voice note, sent to the relay as a developer note.';
     const html = (v.lines || []).map(l => {
       const rec = v.rec === l.id, ask = CKV.ask === l.id && !rec;
-      const btn = (a, t, on) => '<button class="btn" type="button" data-ck="' + a + '" data-id="' + esc(l.id) + '"' + (on === undefined ? '' : ' aria-pressed="' + !!on + '"') + '>' + t + '</button>';
+      const btn = (a, t, on, off) => '<button class="btn" type="button" data-ck="' + a + '" data-id="' + esc(l.id) + '"' + (on === undefined ? '' : ' aria-pressed="' + !!on + '"') + (off ? ' disabled' : '') + '>' + t + '</button>';
       const acts = rec ? '<span class="r fail">Recording...</span><button class="btn primary" type="button" data-ck="stop">Stop and send</button>' :
-        ask ? '<span class="r">Say what went wrong?</span>' + btn('rec', 'Record') + btn('no', 'No') :
+        ask ? '<span class="r">Say what went wrong?</span>' + btn('rec', 'Record', undefined, N.rec) + btn('no', 'No') :
         btn('pass', 'Pass', l.r === 'pass') + btn('fail', 'Fail', l.r === 'fail') + btn('skip', 'Skip', l.r === 'skip') + (l.r ? '<span class="r ' + l.r + '">' + ckWord(l.r) + (l.note ? ', note ' + esc(l.note) : '') + '</span>' : '');
       return '<li data-line="' + esc(l.id) + '"><p>' + esc(l.text) + '</p><div class="row">' + acts + '</div></li>';
     }).join('');

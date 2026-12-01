@@ -241,9 +241,16 @@ try {
     const sent0 = await D.p.evaluate(() => HOST.notes.state().sent);
     await D.p.click(`#checksCard li[data-line="${ids[1]}"] button[data-ck="rec"]`);
     await D.p.waitForFunction(() => HOST.notes.state().rec, null, { timeout: 20000 });
-    await sleep(1500);
+    // (another line's Record is off while this note records, as on the headset's page, and on again after it)
+    await D.p.click(`#checksCard li[data-line="${ids[0]}"] button[data-ck="fail"]`);
+    await D.p.waitForSelector(`#checksCard li[data-line="${ids[0]}"] button[data-ck="rec"]`, { timeout: 5000 });
+    const dis = await D.p.evaluate(id => [document.querySelector(`#checksCard li[data-line="${id}"] button[data-ck="rec"]`).disabled, HOST.notes.state().rec], ids[0]);
+    ok(dis[0] && dis[1], 'another line\'s Record is disabled while a note records (' + dis + ')');
+    await sleep(1000);
     await D.p.click('#checksCard button[data-ck="stop"]');
     await D.p.waitForFunction(b => HOST.notes.state().sent > b || HOST.notes.state().last.err, sent0, { timeout: 30000, polling: 200 });
+    ok(await D.p.evaluate(id => { const b = document.querySelector(`#checksCard li[data-line="${id}"] button[data-ck="rec"]`); return !!b && !b.disabled; }, ids[0]), 'and enabled again once it is sent');
+    await D.p.click(`#checksCard li[data-line="${ids[0]}"] button[data-ck="no"]`);
     const st = await D.p.evaluate(() => HOST.notes.state()), m1 = await D.p.evaluate(() => JSON.parse(localStorage.getItem('devChecks') || 'null'));
     const nd = st.last.id ? await api(RB.base, '/api/notes/' + st.last.id) : { j: null };
     ok(!!st.last.id && nd.j && nd.j.check && nd.j.check.version === W.version && nd.j.check.id === ids[1] && nd.j.audio, 'Fail, then Record: a voice note tagged check: { version, id } (' + (st.last.id || st.last.err) + ', ' + JSON.stringify(nd.j && nd.j.check) + ')');

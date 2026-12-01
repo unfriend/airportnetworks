@@ -7,7 +7,8 @@
 //                  screencap an error) | both (a Quest and that phone)
 //   SHIM_RECORD    ok (default: screenrecord writes a small valid MP4) | none (an error, no file) | empty (a zero-length file)
 //   SHIM_METACAM   (unset: the capture service refuses) | ok (START_CAPTURE and STOP_CAPTURE answered, no file made) | nostop
-//                  (START_CAPTURE answered, STOP_CAPTURE refused)
+//                  (START_CAPTURE answered, STOP_CAPTURE refused) | file (both answered, STOP_CAPTURE leaves a video in
+//                  /sdcard/Oculus/VideoShots, which `shell ls -t` lists)
 //   SHIM_WIFI      the headset's Wi-Fi address (default 192.168.1.23); none: on no Wi-Fi
 //   SHIM_WIFI_AUTH unauth: the headset over Wi-Fi has not allowed this computer
 //   SHIM_WIFI_SERIAL the serial number the headset gives over Wi-Fi (default: the same as on the cable)
@@ -169,8 +170,15 @@ async function main() {
   if (a[0] === 'shell' && a[1] === 'am' && a[2] === 'broadcast') return say('Broadcasting: Intent { act=' + a[4] + ' flg=0x400000 }\nBroadcast completed: result=0\n');
   if (a[0] === 'shell' && a[1] === 'am' && a[2] === 'startservice') {
     const act = a[a.indexOf('-a') + 1], m = process.env.SHIM_METACAM || '';
-    if (/CAPTURE$/.test(act) && (m === 'ok' || (m === 'nostop' && act === 'START_CAPTURE'))) return say('Starting service: Intent { act=' + act + ' cmp=com.oculus.metacam/.capture.CaptureService }\n');
+    if (m === 'file' && act === 'STOP_CAPTURE') { fs.mkdirSync(path.join(dir, 'device'), { recursive: true }); fs.writeFileSync(devFile('/sdcard/Oculus/VideoShots/com.oculus.vrshell-' + Date.now() + '.mp4'), video()); }
+    if (/CAPTURE$/.test(act) && (m === 'ok' || m === 'file' || (m === 'nostop' && act === 'START_CAPTURE'))) return say('Starting service: Intent { act=' + act + ' cmp=com.oculus.metacam/.capture.CaptureService }\n');
     return say('Error: Not found; no service started.\n');
+  }
+  if (a[0] === 'shell' && a[1] === 'ls' && a[a.length - 1] === '/sdcard/Oculus/VideoShots') {
+    // (the capture folder as device/ holds it, newest first)
+    const pre = 'sdcard__Oculus__VideoShots__', d = path.join(dir, 'device');
+    const fl = fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.startsWith(pre)).map((f) => [f.slice(pre.length), fs.statSync(path.join(d, f)).mtimeMs]) : [];
+    if (fl.length) return say(fl.sort((x, y) => y[1] - x[1]).map((x) => x[0]).join('\n') + '\n');
   }
   if (a[0] === 'shell' && a[1] === 'ls') { process.stderr.write('ls: ' + a[a.length - 1] + ': No such file or directory\n'); process.exitCode = 1; return; }
   if (a[0] === 'shell' && a[1] === 'dumpsys' && a[2] === 'battery') {
@@ -205,6 +213,13 @@ async function main() {
     if (!fs.existsSync(f)) { process.stderr.write(a[2] + ': No such file or directory\n'); process.exitCode = 1; return; }
     process.stdout.write(fs.readFileSync(f));
     return;
+  }
+  if (a[0] === 'pull') {
+    // (adb pull <remote> <local>: the file copied to this computer, a line of what it did)
+    const f = devFile(a[1]);
+    if (!fs.existsSync(f)) { process.stderr.write("adb: error: failed to stat remote object '" + a[1] + "': No such file or directory\n"); process.exitCode = 1; return; }
+    fs.copyFileSync(f, a[2]);
+    return say(a[1] + ': 1 file pulled, 0 skipped. (' + fs.statSync(f).size + ' bytes in 0.010s)\n');
   }
   if (a[0] === 'shell' && a[1] === 'rm') {
     const f = devFile(a[a.length - 1]);

@@ -40,7 +40,8 @@ function stretch(r, g, sec) {
 export function abMd(r) {
   const st = stepOut(r, 'ab'), o = st && st.out;
   if (!o || !Array.isArray(o.segs)) return { md: `No A/B out in job ${r.id || ''}: ${r.state || ''}${st && st.err ? ' (' + st.err + ')' : r.why ? ' (' + r.why + ')' : ''}`, out: null };
-  const S = o.segs.map(g => stretch(r, g, o.sec)), A = S.filter(x => x.arm === 'a'), B = S.filter(x => x.arm === 'b');
+  // (v251: a stretch measured before the story's builds were done is shown but left out of the arms and the verdict)
+  const S = o.segs.map(g => stretch(r, g, o.sec)), A = S.filter(x => x.arm === 'a' && x.settled !== false), B = S.filter(x => x.arm === 'b' && x.settled !== false);
   const col = (L, f) => L.map(f).filter(v => v !== null && v !== undefined && isFinite(v));
   const arm = (L, k, x) => ({
     mps: mean(col(L, s => s.mps)), gpu: mean(col(L, s => s.gpu)), js: mean(col(L, s => s.js)), mean: mean(col(L, s => s.mean)), p95: mean(col(L, s => s.p95)),
@@ -73,7 +74,7 @@ export function abMd(r) {
   if ((a.mps || 0) > 0 || (b.mps || 0) > 0) say('Mean frame time', 'mean', ' ms', v => String(r2(v)), v => `is ${v} ms a frame faster`, v => `is ${v} ms a frame slower`);
   const unsettled = S.filter(s => s.settled === false).length;
   L.push('Verdict:', '', ...V.map(v => v.replace(/: B '/, ': B\'')));
-  if (unsettled) L.push('', `${unsettled} stretch${unsettled > 1 ? 'es' : ''} measured before the story's builds were done (settled: NO).`);
+  if (unsettled) L.push('', `${unsettled} stretch${unsettled > 1 ? 'es' : ''} measured before the story's builds were done (settled: NO): left out of the arms and the verdict.`);
   L.push('', '(missed/s: refreshes with no new frame a second; GPU %: the headset\'s own GPU busy (adb VrApi) over each stretch, its first and last row left out; script ms: the story\'s script a frame; mean, p95, longest: ms between frames; calls an eye and tris k: what one eye draws.)');
   return { md: L.join('\n') + '\n', out: o };
 }

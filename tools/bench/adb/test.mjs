@@ -77,7 +77,7 @@ document.querySelector('#benchEnter').addEventListener('click', (e) => {
 // ---------- the stand-in relay (SPEC section 4.2, the parts the helper uses) ----------
 const jobs = new Map();
 const reqs = [];
-let seq = 0;
+let seq = 0, heads = null;   // (heads: the pages GET /api/bench lists, when a check sets them; else HS's alone)
 const newId = () => '20261128-1422' + String(10 + (seq++)).padStart(2, '0') + '-t' + crypto.randomBytes(2).toString('hex').slice(0, 3);
 const summary = (j) => ({ id: j.id, label: j.label, state: j.state, why: j.why || '', at: j.at, ended: j.ended || 0, hs: j.hs || '', steps: j.steps.length, ok: j.result ? j.result.ok : null });
 const body = (req) => new Promise((res) => { const b = []; req.on('data', (c) => b.push(c)); req.on('end', () => res(Buffer.concat(b))); });
@@ -93,7 +93,7 @@ const relay = http.createServer(async (req, res) => {
   const raw = await body(req);
   const json = () => { try { return JSON.parse(raw.toString() || '{}'); } catch { return {}; } };
   const p = u.pathname;
-  if (p === '/api/bench' && req.method === 'GET') return send(200, { now: Date.now(), headsets: [{ hs: HS, seen: Date.now(), ago: 1 }], queued: [...jobs.values()].filter((j) => j.state === 'queued').length, running: 0 });
+  if (p === '/api/bench' && req.method === 'GET') return send(200, { now: Date.now(), headsets: heads || [{ hs: HS, seen: Date.now(), ago: 1 }], queued: [...jobs.values()].filter((j) => j.state === 'queued').length, running: 0 });
   if (p === '/api/bench/next') {
     const adb = u.searchParams.get('role') === 'adb', hs = u.searchParams.get('hs') || '';
     // (as the real relay: an eight-character id, or 'adb' for a helper that has not read the page's yet)
@@ -485,6 +485,13 @@ try {
     const r = await helper(['watch', '--once', '--no-awake', '--site', site('none')]).done;
     const asks = reqs.slice(n0).filter((x) => /\/next\?role=adb/.test(x));
     ok(/The headset k3v9q2ma is the one the relay hears from/.test(r.out) && asks.length && asks.every((x) => x.includes('hs=' + HS + '&')), 'no page to read: the helper takes the one headset the relay hears from and asks for its jobs as its helper', r.out + '\n' + asks.join('\n'));
+    // (v251: a phone's page is no headset's: the one page heard is a phone's, so the helper keeps asking as adb)
+    heads = [{ hs: 'phonpg01', seen: Date.now(), ago: 1, report: { device: 'phone' } }];
+    const n1 = reqs.length;
+    const r2 = await helper(['watch', '--once', '--no-awake', '--site', site('none')]).done;
+    heads = null;
+    const asks2 = reqs.slice(n1).filter((x) => /\/next\?role=adb/.test(x));
+    ok(!/is the one the relay hears from/.test(r2.out) && asks2.length && asks2.every((x) => x.includes('hs=adb&')), "the one page heard is a phone's: not taken for the headset, the helper asks as adb", r2.out + '\n' + asks2.join('\n'));
   }
 
   console.log('A page at twice the pixels, and pinch-zoomed');
@@ -687,6 +694,13 @@ try {
     const T2 = jobs.get(tj2.id);
     const rawAnywhere = (d) => fs.readdirSync(d, { recursive: true }).some((f) => /\.trace\.json$/.test(String(f)));
     ok(T2.state === 'done' && T2.result.steps[0].out.events > 0 && !rawAnywhere(TMPD) && fs.readdirSync(KEEP).length === 1, 'a trace with no job: at once; without --keep-traces no raw trace is written', JSON.stringify(T2.result).slice(0, 400));
+    // (v251: a --keep-traces folder this computer refuses, here under a file: the trace still taken, the loss said)
+    const NOTDIR = path.join(RUN, 'a-file');
+    fs.writeFileSync(NOTDIR, 'x');
+    const tjk = await api('/api/bench/jobs', { v: 1, label: 'trace kept nowhere', to: 'adb', steps: [{ cmd: 'trace', sec: 1 }] });
+    const wk = await helper(['watch', '--once', '--no-awake', '--site', site('tr'), '--keep-traces', path.join(NOTDIR, 'traces')], { TMPDIR: TMPD }, 60000).done;
+    const TK = jobs.get(tjk.id), ok_ = TK.result && TK.result.steps[0];
+    ok(TK.state === 'done' && ok_.out.events > 0 && /the raw trace could not be kept/.test(ok_.out.notes) && /The raw trace could not be kept in /.test(wk.out), '--keep-traces refused by this computer: the trace taken, the raw trace\'s loss said', JSON.stringify(TK.result).slice(0, 400) + '\n' + wk.out);
     // a job that ended before the step
     const pj3 = await api('/api/bench/jobs', { v: 1, label: 'ends early', to: 'page', need: 'any', steps: [{ cmd: 'report' }, { cmd: 'report' }, { cmd: 'report' }] });
     await api('/api/bench/next?hs=' + HS + '&wait=1');
@@ -722,25 +736,32 @@ try {
     };
     let x = await rec({ SHIM_RECORD: 'ok' });
     const file = path.join(TMPD, 'airportnetworks-bench', x.J.id + '.mp4');
-    const iCat = x.L.indexOf('-s 2G0YC1ZF8B0123 exec-out cat /sdcard/Download/airportnetworks-bench.mp4'), iRm = x.L.indexOf('-s 2G0YC1ZF8B0123 shell rm /sdcard/Download/airportnetworks-bench.mp4');
-    ok(x.J.state === 'done' && x.o.tried.length === 2 && x.o.tried[0].how === 'metacam' && !x.o.tried[0].ok && x.o.tried[0].err && x.o.tried[1].how === 'screenrecord' && x.o.tried[1].ok && x.o.used === 'screenrecord',
-      'auto: the capture service refused, screenrecord used', JSON.stringify(x.o));
+    const iCat = x.L.findIndex((l) => l.startsWith('-s 2G0YC1ZF8B0123 pull /sdcard/Download/airportnetworks-bench.mp4 ' + file)), iRm = x.L.indexOf('-s 2G0YC1ZF8B0123 shell rm /sdcard/Download/airportnetworks-bench.mp4');
+    ok(x.J.state === 'done' && x.o.tried.length === 1 && x.o.tried[0].how === 'screenrecord' && x.o.tried[0].ok && x.o.used === 'screenrecord' && !x.L.some((l) => /CAPTURE/.test(l)),
+      'auto: screenrecord first, used; the capture service not asked', JSON.stringify(x.o));
     ok(x.o.file === x.J.id + '.mp4' && fs.existsSync(file) && fs.statSync(file).size === x.o.bytes && x.o.bytes > 10240 && x.out.includes(file), "the video saved in the temporary folder (its name only in out), its size read back, the path printed", JSON.stringify(x.o) + '\n' + x.out);
-    ok(iCat >= 0 && iRm > iCat && !fs.existsSync(DEVF), 'the file on the headset deleted after the pull, by its full name', x.L.join('\n'));
+    ok(iCat >= 0 && iRm > iCat && !fs.existsSync(DEVF) && !fs.existsSync(file + '.part'), 'pulled to disk with adb pull, then the file on the headset deleted, by its full name', x.L.join('\n'));
     if (hasFf) ok(x.o.w === 64 && x.o.h === 48 && x.o.sec > 0.5 && x.o.still === 1 && x.J.devshots && x.J.devshots[0].type === 'image/jpeg' && x.o.luma > 100 && x.o.luma < 160, 'with ffmpeg: its size and length, the middle frame posted as the job\'s devshot, its brightness', JSON.stringify(x.o) + ' ' + JSON.stringify(x.J.devshots));
     else ok(x.o.still === null && /no ffprobe/.test(x.o.notes), 'no ffmpeg here: no still, said (the still is untested on this machine)', x.o.notes);
     x = await rec({ SHIM_RECORD: 'ok', PATH: BIN0 });
     ok(x.J.state === 'done' && x.o.used === 'screenrecord' && x.o.still === null && x.o.w === null && /no ffprobe on this computer/.test(x.o.notes) && !x.J.devshots, 'no ffmpeg or ffprobe on the PATH: the video kept, no still, said', JSON.stringify(x.o));
     x = await rec({ SHIM_RECORD: 'none' }, [{ cmd: 'record', sec: 1, how: 'screenrecord' }]);
-    ok(x.J.state === 'done' && x.o.used === null && x.o.tried.length === 1 && /screenrecord: .*unable to create video encoder/.test(x.o.tried[0].err) && !x.L.some((l) => /exec-out cat|shell rm/.test(l)), 'screenrecord failing: tried and said, nothing pulled or deleted', JSON.stringify(x.o));
+    ok(x.J.state === 'done' && x.o.used === null && x.o.tried.length === 1 && /screenrecord: .*unable to create video encoder/.test(x.o.tried[0].err) && !x.L.some((l) => / pull |shell rm/.test(l)), 'screenrecord failing: tried and said, nothing pulled or deleted', JSON.stringify(x.o));
     x = await rec({ SHIM_RECORD: 'empty' }, [{ cmd: 'record', sec: 1, how: 'screenrecord' }]);
-    ok(x.o.used === null && /0 bytes/.test(x.o.tried[0].err) && x.L.some((l) => /exec-out cat/.test(l)) && !x.L.some((l) => /shell rm/.test(l)) && fs.existsSync(DEVF), 'an empty file: the pull gave no video, the device file not deleted', JSON.stringify(x.o) + '\n' + x.L.join('\n'));
+    ok(x.o.used === null && /0 bytes/.test(x.o.tried[0].err) && x.L.some((l) => / pull /.test(l)) && !x.L.some((l) => /shell rm/.test(l)) && fs.existsSync(DEVF) && !fs.readdirSync(path.join(TMPD, 'airportnetworks-bench')).some((f) => /\.part$/.test(f)), 'an empty file: the pull gave no video, the device file not deleted', JSON.stringify(x.o) + '\n' + x.L.join('\n'));
     x = await rec({ SHIM_RECORD: 'ok' }, [{ cmd: 'record', sec: 1, how: 'metacam' }]);
     ok(x.o.used === null && x.o.tried.length === 1 && x.o.tried[0].how === 'metacam' && /capture service refused/.test(x.o.tried[0].err), 'how=metacam alone: its error reported, not fatal', JSON.stringify(x.o));
     // (a capture the helper started is always stopped: a refused stop asked twice and the step failed; Ctrl+C mid-capture stops it)
-    x = await rec({ SHIM_METACAM: 'nostop' });
+    // (v251: screenrecord failing, auto falls back to Meta's capture; its file, in the folder that holds the owner's own
+    // videos, pulled and never deleted)
+    x = await rec({ SHIM_RECORD: 'none', SHIM_METACAM: 'file' });
+    const shots = fs.readdirSync(path.join(RUN, 'device')).filter((f) => /^sdcard__Oculus__VideoShots__/.test(f));
+    ok(x.J.state === 'done' && x.o.tried.length === 2 && x.o.tried[0].how === 'screenrecord' && !x.o.tried[0].ok && x.o.used === 'metacam' && x.o.bytes > 10240 && fs.existsSync(path.join(TMPD, 'airportnetworks-bench', x.J.id + '.mp4')) &&
+      x.L.some((l) => / pull \/sdcard\/Oculus\/VideoShots\//.test(l)) && !x.L.some((l) => /shell rm/.test(l)) && shots.length === 1 && /left on the headset/.test(x.o.notes),
+      "auto: screenrecord failing, Meta's capture used; its file pulled and left in VideoShots, said", JSON.stringify(x.o) + '\n' + x.L.join('\n'));
+    x = await rec({ SHIM_METACAM: 'nostop' }, [{ cmd: 'record', sec: 2, how: 'metacam' }]);
     ok(x.J.state === 'failed' && /capture service would not stop/.test(x.J.why || JSON.stringify(x.J.result)) && x.L.filter((l) => /STOP_CAPTURE/.test(l)).length >= 2 && !x.L.some((l) => /screenrecord/.test(l)),
-      'STOP_CAPTURE refused: asked again, the step failed, nothing else tried', JSON.stringify([x.J.why, x.J.result]) + '\n' + x.L.join('\n'));
+      'STOP_CAPTURE refused: asked again, the step failed', JSON.stringify([x.J.why, x.J.result]) + '\n' + x.L.join('\n'));
     const cj = await api('/api/bench/jobs', { v: 1, label: 'record stop', to: 'adb', steps: [{ cmd: 'record', sec: 30, how: 'metacam' }] });
     const nC = adbLog().length;
     const wc = helper(['watch', '--once', '--no-awake', '--site', site('none')], { TMPDIR: TMPD, SHIM_METACAM: 'ok' }, 90000);

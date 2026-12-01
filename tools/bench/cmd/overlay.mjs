@@ -13,7 +13,9 @@ const MAIN = ['main.lab.lbi-netmed.com', 'stories.lbi-netmed.com'];
 // (by the address's host, so a path, a port, upper case or http:// does not get past it)
 const hostOf = u => { try { return new URL(u).hostname.toLowerCase().replace(/\.$/, ''); } catch (e) { return String(u).toLowerCase(); } };
 const NOOV = 'This relay has no overlay: start it with --bench-overlay (the test place only).';
-// the app's files outside packages/ (relay/server.mjs's APP_FILES and APP_DIRS): a change there is the shell's, never overlaid
+// the app's files outside packages/ (relay/server.mjs's APP_FILES and APP_DIRS, less what no story's page loads: the
+// licences, README.txt and the p2p and room-test pages, whose change need not refuse an overlay): a change there is the
+// shell's, never overlaid
 const APP_TOP = new Set(['index.html', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'shared.js', 'ik.js', 'bodies.js', 'flight.js', 'sw.js', 'manifest.webmanifest', 'three.min.js',
   'peerjs.min.js', 'proteins.html', 'spatial.html', 'version.json', 'whatsnew.json', 'lowpoly.js', 'output.js']);
 const APP_DIRS = new Set(['stories', 'icons', 'notes', 'whatsnew', 'basis', 'fonts', 'bench', 'examples']);
@@ -111,7 +113,7 @@ export async function overlayCmd(sub, keys, O) {
   const mine = readJ(join(root, 'version.json')), theirs = await raw('/version.json');
   const sh = v => (v && v.shell ? v.shell : {});
   if (!theirs) die('The relay serves no version.json: it does not serve the app (--static).');
-  if (sh(mine).id !== sh(theirs).id || sh(mine).n !== sh(theirs).n) die(`The test place serves shell ${cell(sh(theirs).n)} (${String(sh(theirs).id || '-').slice(0, 8)}), this checkout ${cell(sh(mine).n)} (${String(sh(mine).id || '-').slice(0, 8)}): push to dev first.`);
+  if (sh(mine).id !== sh(theirs).id || sh(mine).n !== sh(theirs).n) die(`The test place serves shell ${cell(sh(theirs).n)} (${String(sh(theirs).id || '-').slice(0, 8)}), this checkout ${cell(sh(mine).n)} (${String(sh(mine).id || '-').slice(0, 8)}): ${+sh(theirs).n > +sh(mine).n ? 'this checkout is behind, pull first (git fetch origin dev && git merge origin/dev).' : +sh(theirs).n < +sh(mine).n ? 'push to dev first.' : 'push to dev first, or pull if the test place\'s is the newer.'}`);
   const gs = spawnSync('git', ['-C', root, 'status', '--porcelain'], { encoding: 'utf8' });
   if (gs.status === 0) {
     const changed = gs.stdout.split('\n').map(l => l.slice(3).trim().replace(/^.* -> /, '').replace(/^"|"$/g, '')).filter(Boolean)

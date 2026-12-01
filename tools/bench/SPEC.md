@@ -1439,7 +1439,7 @@ entry; a key whose entry equals the deploy's is *already served* and skipped, an
 cleared (*its overlay cleared*; `--dry`: *would be cleared*), so bench pages get the deploy's files again. **The shell must match**: it compares the
 checkout's `version.json` (`shell.id`, `shell.n`) with the relay's own and refuses (exit 1) when they differ: *the test
 place serves shell 249 (…), this checkout 250: push to dev first* (a shell change committed but not pushed is not in `git
-status`); an uncommitted changed file outside `packages/` (from `git status`) is named too: *index.html, bench.js changed
+status`; with the test place's shell the newer: *this checkout is behind, pull first*); an uncommitted changed file outside `packages/` (from `git status`) is named too: *index.html, bench.js changed
 here: shell files are not overlaid, push them*. **Never a file git ignores**:
 of the files to send, those `git check-ignore` names (a tracked file never is; a folder outside a git checkout ignores
 nothing) are left out of the entry, its `fp` and `bytes` counted again, and the output says which (*Left out, as git
@@ -1857,14 +1857,17 @@ having in the cloud, its route is designed then.
 
 **29.2 The step** (`to: 'adb'`, the Quest's helper only: on the phone it fails *not on a phone*): `{ cmd: 'record', sec
 (1 to 30, default 8), how ('auto' default, 'screenrecord', 'metacam') }`. `screenrecord`: `adb shell screenrecord
---time-limit <sec> /sdcard/Download/airportnetworks-bench.mp4`, then `adb exec-out cat` of that file. `metacam`: `am
+--time-limit <sec> /sdcard/Download/airportnetworks-bench.mp4`, then `adb pull` of that file straight to the computer's
+disk (v251: `adb exec-out cat` into memory failed past its 64 MB buffer, about 25 s). `metacam`: `am
 startservice -n com.oculus.metacam/.capture.CaptureService -a START_CAPTURE`, `sec` later `STOP_CAPTURE`, then the newest
 file of `/sdcard/Oculus/VideoShots` made after the start (both actions are guesses: a refused start is reported, not
-fatal). **A capture the helper started is always stopped**: a refused `STOP_CAPTURE` is asked once more a second later,
+fatal); that file is pulled but never deleted (v251: Meta's folder also holds the owner's own videos, and a newer
+name there need not be the helper's), said in `notes`. **A capture the helper started is always stopped**: a refused `STOP_CAPTURE` is asked once more a second later,
 and when refused again the step fails (*the capture service would not stop ...: the headset may still be recording*)
 and nothing else is tried; the helper's stop (Ctrl+C, SIGTERM) sends `STOP_CAPTURE` (twice at most) before it ends.
-`auto` tries `metacam`, then `screenrecord`, and keeps the first that gives a file over 10 KB. **After a successful pull
-the helper deletes the file it made on the headset** (that one file, by its full name; a failed delete is said in
+`auto` tries `screenrecord`, then `metacam` (v251: the Quest 3's first run, where `screenrecord` gave a video and `metacam`
+no file), and keeps the first that gives a file over 10 KB. **After a successful pull the helper deletes the file it made
+on the headset** (`screenrecord`'s) (that one file, by its full name; a failed delete is said in
 `notes`), so no copy of the room stays in the headset's shared storage. The video is saved on the owner's computer as
 `<the system's temporary folder>/airportnetworks-bench/<job id>.mp4` (the helper prints the path; `out.file` holds only
 the file's name). With `ffmpeg` and `ffprobe` on the `PATH`: `w`, `h`, `sec` read by `ffprobe`, the middle frame taken
@@ -1874,10 +1877,11 @@ notes }` (`still` the devshot's `n` or null; `luma` 0 to 255). The tool needs no
 [sec=8] [how=auto]`, and `show` prints `tried` and names the still (`devshot` fetches it).
 
 **29.3 Its test** (A): the shim answers `shell screenrecord ... <path>` by writing a small valid MP4 it carries
-(`SHIM_RECORD=ok`; `none` an error, `empty` a zero-length file), `exec-out cat <path>` and the delete; `metacam` answers
-an error, so `auto` falls back to `screenrecord`; the file saved in a scratch temporary folder (the test sets `TMPDIR`)
+(`SHIM_RECORD=ok`; `none` an error, `empty` a zero-length file), `pull <path> <local>` and the delete; `auto` uses
+`screenrecord` and never asks the capture service; with `SHIM_RECORD=none` and `SHIM_METACAM=file` (the stop leaves a video
+in `VideoShots`, which `ls -t` lists) it falls back to `metacam`, whose file is pulled and left; the file saved in a scratch temporary folder (the test sets `TMPDIR`)
 and its size read back; the device file deleted after the pull and not after a failed one; the still made when `ffmpeg`
-is there (skipped, said, when not); `record` refused under `SHIM_DEVICES=phone`; `SHIM_METACAM=nostop`: the stop asked twice and the step failed, nothing else tried;
+is there (skipped, said, when not); `record` refused under `SHIM_DEVICES=phone`; `SHIM_METACAM=nostop` with `how: 'metacam'`: the stop asked twice and the step failed;
 `SHIM_METACAM=ok` and Ctrl+C mid-capture: `STOP_CAPTURE` sent before the helper ends. **The experiment on the Quest** (30.2):
 in AR with a story on show, in VR, and with the system menu opened by hand: which `how` gave a file, its size, its
 picture (black, the page only, the compositor's view with passthrough, the menus), and its cost to the page's frame
@@ -1964,7 +1968,8 @@ The relay and the tool (R):
   reducer joins at a doubling cap and sums old intervals (27.2: 80,000 separate tasks on a thread took over two minutes
   before, under a tenth of a second now); a capture is always stopped, at the helper's stop too (29.2). Left as it
   was: a recording over the 64 MB pull buffer (about 25 s of `screenrecord` at its default rate) fails its pull and
-  leaves the helper's one file on the headset until the next run overwrites it (29.2's delete after a good pull only).
+  leaves the helper's one file on the headset until the next run overwrites it (29.2's delete after a good pull only);
+  fixed in v251 (`adb pull` to disk, below).
 
 The adb helper (A):
 
@@ -2008,8 +2013,9 @@ The page's bench (P):
   frame's divided by `views`; `callsFrame` and `triFrame` keep the frame's. `views` is null in a session before any
   placement and 1 on a page.
 - The `benchOv` cookie is also renewed by the job's 10 s heartbeat and before each open and replay (no `next` answer
-  comes during a job, and a job can outlast 90 s). `sigNow` maps every overlay fingerprint seen while bench mode is on to
-  the deploy's, so an index read just after an overlay ends is not taken for a change.
+  comes during a job, and a job can outlast 90 s). `sigNow` maps every overlay fingerprint seen to the deploy's, so an index
+  read just after an overlay ends is not taken for a change; since v251 an ended overlay's mapping is dropped after the
+  index has been read again (twice: a read already in flight may predate the end).
 - The `ab` step puts the switch back to its value from before the step as it ends; each stretch records `built`, `build`
   (seconds waited), `dur` and `views`; `w0` is counted back from the stretch's end. The build wait first waits 2 frames
   (a switch takes effect when a frame reads it). `hello.many` is read in hello's `frameFloor` hook, builds 25 cubes a
@@ -2024,6 +2030,23 @@ The page's bench (P):
   session. `#devChecks` closes the developer card, then calls the exact expression of 21.3.
 - `tools/bench/test.mjs`: Chromium's fake-microphone flags, `XR_TURN` (a turned pretend head); a missing picture now
   fails only its own check, and one round that throws no longer stops the others.
+
+- **The review's leftovers** (v251, C; low findings of v250's review checked against the code): the relay shows one
+  listed page beside an anonymous helper of its own kind only (a phone page's report says `device: 'phone'`, a headset's
+  `'headset'`), never a phone's helper beside a Quest; the Quest's helper takes the one page the relay hears for its own
+  only when that page is no phone's, tablet's or desktop's (an older page's report names none) and its helper is no
+  phone's; the page drops an ended overlay's fingerprint map after reading the index again, and reads it twice, as
+  `HOST.packages.read()` hands back a read already in flight; the page's test-list dialog disables Record while any note
+  records, as the headset's page does; a recording is pulled with `adb pull` to the computer's disk (`.part`, then
+  renamed) before the device file is deleted, `auto` tries `screenrecord` first, and a `metacam` file (in the folder of
+  the owner's own videos) is never deleted; a `--keep-traces` folder or file this computer refuses, or a full disk, loses
+  only the raw trace (said in `notes` and on the console), and the video's folder is made before anything records; `ab`
+  leaves a stretch with `settled: false` out of the arms and the verdict (still in the stretch table); `overlay put`
+  says *pull first* when the test place's shell is newer; `show` prints the A/B, budget and replay sections once each
+  (they read a record's first such step); `gpuOf` with `drop` gives null (not measured) when fewer than three VrApi rows
+  lie inside a stretch. Not changed: `overlay put`'s list of shell files leaves out the relay's licences, `README.txt`
+  and the `p2p` and `room-test` pages on purpose (no story's page loads them; the comment says so). Untested on the
+  headset: `adb pull` of a long recording, the fallback's id with a phone page beside.
 
 **31.2 Pre-existing failures in `tools/bench/test.mjs`'s main flow** (seen by P on the merged base before its own work;
 for whoever owns them next, not chased on `dev`): the lying headset's *asis* picture times out after 35 s (and the
