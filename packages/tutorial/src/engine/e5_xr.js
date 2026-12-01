@@ -33,14 +33,20 @@ function xrPoint(c, dt) {
   let hit = null, dist = 2.5;
   // panels first: they are drawn on top of everything
   XR.raycaster.set(c.o, c.d);
-  const hs = XR.raycaster.intersectObjects(XR.panelMeshes.filter(m => m.visible), false);
+  // (the panels on show gathered into one kept array and their hits into another, each frame: no new arrays or closures)
+  const pv = XR.pvis || (XR.pvis = []), hs = XR.phits || (XR.phits = []);
+  pv.length = 0; hs.length = 0;
+  for (const m of XR.panelMeshes) if (m.visible) pv.push(m);
+  XR.raycaster.intersectObjects(pv, false, hs);
   // then the shared room's own things (its panel, the other stations, a calibration), if nearer than a panel
   const sh = HOST.collab.ray(c.i, c.o, c.d, hs.length ? hs[0].distance : Infinity);
   if (sh && sh.panel && XR[sh.panel]) { const P = XR[sh.panel]; hit = { kind: 'panel', P, x: sh.u * P.w, y: (1 - sh.v) * P.h, point: sh.point, menu: true }; dist = sh.dist; }   // (this panel in the shell's menu, its Story tab)
   else if (sh) { hit = sh; dist = sh.dist; }
   else if (xrAway()) hit = null;   // away from its station in a shared room: nothing of the story to point at
   else if (hs.length) {
-    const h = hs[0], P = XR.panels.find(q => q.mesh === h.object);
+    const h = hs[0];
+    let P = null;
+    for (const q of XR.panels) if (q.mesh === h.object) { P = q; break; }
     hit = { kind: 'panel', P, x: h.uv.x * P.w, y: (1 - h.uv.y) * P.h, point: h.point };
     dist = h.distance;
   } else if (!XR.stories && GL.sets.guide) {

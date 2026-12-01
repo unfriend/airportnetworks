@@ -22,8 +22,8 @@
 - 1076: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
 - 1146: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
 - 1200: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1251: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (13.4 KB)
-- 1395: From CLAUDE.md (6.4 KB)
+- 1251: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (14.3 KB)
+- 1402: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1370,6 +1370,13 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
   a 48 ms frame). Reuse arrays, vectors, canvases and typed arrays in `update`, panel and pick code; build once at load.
   Load garbage lands a few seconds after a story opens (a 37 ms frame at 4 to 8 s): keep load steps small and drop big
   temporaries before the last step.
+- The engine's own frame work (measured on hello in explore, 1 December 2026, v251: script 2.0 ms a frame, of which
+  `xrBegin` 0.19, `xrPoint` for two controllers 0.085, `xrUpdate` 0.11). `xrPoint` gathers the panels on show into a kept
+  array (`XR.pvis`) and their hits into another (`XR.phits`) instead of a `filter` and a new hits array a controller a
+  frame, and finds the hit panel with a loop, not `find`; `xrUpdate` calls `panelTick` only for panels it does not keep
+  hidden (`P.want !== false`) and the story's two, which is exactly where `panelTick` did anything. The same lines are in
+  the engine, flock's, robots' and tutorial's own `xrPoint` and the three hand-written stories. Still a ray a controller
+  every frame (input edges, hover, drag, scroll and the tip's 100 ms stay as they were), labels still placed every frame.
 - A seek's own frame cost 23 ms (`compileLate` 3.2 ms, six `labelTex`). Do the work in load steps, never in the first frame
   of a chapter or in the frame that opens explore (ppicell's explore entry built the cell 4.5 ms a frame for 200 ms). A
   load step never runs long: this is the rule behind both.

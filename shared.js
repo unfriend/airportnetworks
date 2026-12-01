@@ -3819,11 +3819,12 @@
     OV.areaMarks.add(P.g);
     return P;
   }
+  const NO_AREAS = Object.freeze([]);
   function areaMarks(eye, drawn, t) {
     const G = OV.areaMarks;
     if (!G) return;
     const on = !!(OV.room.visible && R.aligned && !eye && !tipMode() && (PNL.open || t < R.showUntil));
-    const list = on ? areasAll().filter(A => !(drawn && drawn.k === A.id)) : [];
+    const list = on ? areasAll().filter(A => !(drawn && drawn.k === A.id)) : NO_AREAS;   // (none: a kept empty list, nothing made a frame)
     G.visible = !!list.length;
     for (let i = 0; i < Math.max(list.length, OV.areaPairs.length); i++) {
       const A = list[i];
@@ -4686,6 +4687,9 @@
     return !!(L && L.story === STUDIO && HOST.session);
   }
   const HOV = [];   // what the controllers point at, this frame
+  // (drawOverlay fills it: C.hov's entries pointed within the last 250 ms, as hovOf; atMenu: one at the menu)
+  const HOVT = { t: 0 }, hovPush = h => { if (h && HOVT.t - h.at < 250) HOV.push(h); };
+  const atMenu = h => h.target.kind === 'panel' || h.target.kind === 'storypanel';
   const PEEK = { hold: 2000, in: 12, out: 5 };   // (ms shown after the pointing stops; how fast it comes and goes, per s)
   const RING = { y: 0.5, near: 2, far: 2.2, in: 6, out: 4 };   // (its height over the floor; m from its spot: in a circle a ring shows within near and goes beyond far; how fast)
   const CARD_Y = 1.45;   // a station's card: its middle over the floor (its top edge at 1.6 m, under the icon at ICON.y)
@@ -4879,10 +4883,11 @@
   }
   // each frame: the Story tab's planes over the menu's canvas where drawPanel left room for them (PNL.mirror), showing
   // the story's own panel textures; hidden on any other tab, page, or with the menu closed
+  const MIRROR_KEYS = ['main', 'foot'];
   function mirrorStep() {
     const g = PNL.mirror, sp = OV.panelG.visible && PNL.tab === 'story' && g ? storyPanels() : null, k = OV.panel.mw / OV.panel.w;
-    for (const which of ['main', 'foot']) {
-      const m = OV.mirror[which], P = sp && sp[which];
+    for (let i = 0; i < 2; i++) {
+      const which = MIRROR_KEYS[i], m = OV.mirror[which], P = sp && sp[which];
       if (!P) { m.visible = false; continue; }
       if (m.material.map !== P.tex) { m.material.map = P.tex; m.material.needsUpdate = true; }
       const h = which === 'main' ? g.hm : g.hf, top = which === 'main' ? g.y0 : g.y0 + g.hm + g.gap;
@@ -7355,8 +7360,9 @@
   // question is; and its read-out, one line low in the view, 22 degrees under the gaze and 14 to the right (the frame
   // rate's is to the left), drawn again only when its line changes, which perfrun.js does only as a segment begins
   const PERF = { n: -1, poke: { armed: true, hov: null }, down: 26 * Math.PI / 180, right: -14 * Math.PI / 180 };
+  const perfView = () => HOST.perfRun.view(), benchLine = () => HOST.bench.line();   // (made once: nz() takes them each frame)
   function drawPerf() {
-    const P = HOST.perfRun, V = P && P.view ? nz(() => P.view(), null) : null, c = V && V.card, S = OV.perf, H = OV.perfHud;
+    const P = HOST.perfRun, V = P && P.view ? nz(perfView, null) : null, c = V && V.card, S = OV.perf, H = OV.perfHud;
     const on = !!c && !!HOST.session && HD.ok && !CAM.on;
     S.mesh.visible = on;
     if (!on) { PERF.n = -1; S.regions = []; }
@@ -7407,7 +7413,7 @@
   // The headset bench's line (bench.js, v232): while bench mode is on, in a headset session, one line low in the view as the
   // performance run's read-out is (its text changed only between a job's steps), so nobody puts the headset on unaware
   function drawBench() {
-    const Bn = HOST.bench, H = OV.benchHud, t = Bn && Bn.line ? nz(() => Bn.line(), '') : '';
+    const Bn = HOST.bench, H = OV.benchHud, t = Bn && Bn.line ? nz(benchLine, '') : '';
     const on = !!t && !!HOST.session && HD.ok && !CAM.on && !OV.perfHud.mesh.visible;
     H.mesh.visible = on;
     if (!on) return;
@@ -8339,7 +8345,7 @@
     let src = null;
     POKE.ok = false;
     if (R.session && f && local) {
-      try { for (const x of R.session.inputSources) if (x && x.handedness === 'right') { src = x; break; } } catch (e) { /* gone */ }
+      try { const L = R.session.inputSources; for (let i = 0; i < L.length; i++) { const x = L[i]; if (x && x.handedness === 'right') { src = x; break; } } } catch (e) { /* gone */ }   // (by index: no iterator made a frame)
       if (src && src.hand) {
         let jp = null;
         try { jp = f.getJointPose(src.hand.get('index-finger-tip'), local); } catch (e) { /* not tracked now */ }
@@ -8364,7 +8370,9 @@
   // as a click (the menu's, both at once, the double click that lands) only with the stick within SHIPCLK.mid of its middle
   // as it goes down; pushed further it is a steer that clicked, and counts for nothing (logged at most once a second)
   const STK = new WeakMap(), BY = { m: new WeakMap(), gap: 400 }, CLK = { src: null, at: 0, gap: 400 }, SHIPCLK = { mid: 0.5, logAt: -Infinity };   // (-Infinity: an ignored click is logged in a page's first second too)
-  const STKS = { s: null, list: [] };   // the session and input sources sticks() saw last (a source gone: its stick and click forgotten)
+  // the session and input sources sticks() saw last (a source gone: its stick and click forgotten); v252: the lists are two
+  // kept arrays used in turn, and the frame's clicks one more, so a frame makes no new array
+  const STKS = { s: null, list: [], buf: [[], []], k: 0, clicks: [] };
   const pressed = (gp, i) => !!(gp && gp.buttons && gp.buttons[i] && gp.buttons[i].pressed);
   // why moving with the sticks does not apply here (HOST.xr.walkWhy), for the notice and the menu's note. In a shared room
   // it applies to a headset elsewhere (v128; the owner, 9 November 2026: "should also work in shared rooms everywhere when
@@ -8411,19 +8419,22 @@
     changed();
   }
   function sticks() {
-    let list = [];
-    try { list = R.session ? [...R.session.inputSources] : []; } catch (e) { /* gone */ }
+    STKS.k ^= 1;
+    const list = STKS.buf[STKS.k];
+    list.length = 0;
+    try { const L = R.session ? R.session.inputSources : null; if (L) for (let i = 0; i < L.length; i++) list.push(L[i]); } catch (e) { list.length = 0; /* gone */ }
     newsStick(list, performance.now());   // (What is new's lists scrolled by a stick, v144)
     // (a new session, or a controller gone: a click it left waiting is dropped and its stick forgotten, so a stick down as it
     // went never holds the next clicks back)
-    if (STKS.s !== R.session) { STKS.s = R.session; STKS.list = []; CLK.src = null; holdReset(); }
+    if (STKS.s !== R.session) { STKS.s = R.session; STKS.list.length = 0; CLK.src = null; holdReset(); }
     for (const src of STKS.list) if (!list.includes(src)) { STK.delete(src); if (CLK.src === src) CLK.src = null; if (HOLD.src === src) HOLD.src = null; }
     STKS.list = list;
-    const clicks = [];
+    const clicks = STKS.clicks;
+    clicks.length = 0;
     let twice2 = false, down = 0;
     const t = performance.now();
     for (const src of list) {
-      const gp = src && !src.hand && src.gamepad, b = pressed(gp, 3);
+      const gp = src && !src.hand && src.gamepad, bs = gp && gp.buttons, b = !!(bs && bs[3] && bs[3].pressed);   // (the buttons read once a source: as pressed())
       if (!src) continue;
       const was = STK.get(src);
       STK.set(src, b);
@@ -8435,7 +8446,7 @@
           if (t - SHIPCLK.logAt > 1000) { SHIPCLK.logAt = t; log('ship stick click ignored', { x: +ax[0].toFixed(2), y: +ax[1].toFixed(2) }); }
         } else clicks.push(src);
       }
-      const y = pressed(gp, 5), w = BY.m.get(src) || { b: undefined, at: 0, dn: 0, held: false };
+      const y = !!(bs && bs[5] && bs[5].pressed), w = BY.m.get(src) || { b: undefined, at: 0, dn: 0, held: false };
       if (HOST.notes && HOST.notes.can && HOST.notes.can(src)) {
         // developer mode (v142, the developer notebook, notes.js): B or Y held 0.45 s records a note and never counts towards the
         // double press; a short press is judged as it is let go (a press that turned into a hold must not have counted)
@@ -8527,29 +8538,19 @@
     return p;
   }
   const _hv = new THREE.Vector3(), _hq = new THREE.Quaternion(), _mr = new THREE.Matrix4();
-  // the left controller (or hand) in the story's space: whether it is a tracked hand (how the menu opens, and the notices
-  // say so) and where its wrist is (a pose only guessed, or none for a moment, keeps the last one for half a second)
-  const HAND = { m: new THREE.Matrix4(), c: new THREE.Vector3(), ok: false, at: 0, i: -1, src: null, hand: false };
+  // the left controller (or hand): whether it is a tracked hand (how the menu opens, and the notices say so). (v252: its
+  // wrist's pose, read every frame for the watch the menu once hung there, went: nothing read it any more, and asking
+  // the frame for a pose each frame cost the headset's tick. The input sources walked by index: nothing made a frame)
+  const HAND = { i: -1, src: null, hand: false };
   function leftHand(f, local) {
-    const s = R.session, t = performance.now();
-    let src = null, p = null;
+    const s = R.session;
+    let src = null;
     HAND.i = -1;
     if (s && f && local) {
-      try { [...s.inputSources].forEach((x, k) => { if (!src && x && x.handedness === 'left') { src = x; HAND.i = k; } }); } catch (e) { /* gone */ }
-      if (src && src.hand) try { p = f.getJointPose(src.hand.get('wrist'), local); } catch (e) { /* not tracked now */ }
-      else if (src) try { p = f.getPose(src.gripSpace || src.targetRaySpace, local); } catch (e) { /* not tracked now */ }
+      try { const L = s.inputSources; for (let k = 0; k < L.length; k++) { const x = L[k]; if (x && x.handedness === 'left') { src = x; HAND.i = k; break; } } } catch (e) { /* gone */ }
     }
     HAND.src = src;
     HAND.hand = !!(src && src.hand);
-    if (p && !p.emulatedPosition) {
-      HAND.m.fromArray(p.transform.matrix); HAND.at = t;
-      // like a watch: off the back of a hand's wrist (its +y leaves the back of the hand, +z runs up the forearm, for
-      // either hand: the Hand Input spec has a joint's -y go into the palm and its -z along the bone, away from the wrist);
-      // with a controller a little behind the grip (+z runs back to the wrist) and above it
-      if (HAND.hand) HAND.c.set(0, 0.03, 0.035).applyMatrix4(HAND.m);
-      else { HAND.c.set(0, 0, 0.05).applyMatrix4(HAND.m); HAND.c.y += 0.05; }
-    }
-    HAND.ok = !!src && t - HAND.at < 500;
   }
   // the shell's frame times (HOST.xr.frameTimes: the last 10 s of the session's frames, v137) logged every 10 s of a session, so
   // a headset's log in a room (and the page's, `window.__collabLog`) says how its frames went; sample() has the same as `pf`
@@ -8562,8 +8563,25 @@
     try { F = HOST.xr.frameTimes ? HOST.xr.frameTimes() : null; } catch (e) { /* an older shell */ }
     if (F) log('frame times', F);
   }
+  // The tick's profile (v252; HOST.collab.prf): while on, the whole tick timed each frame (tot) and, with its steps, also
+  // performance.now() at each step's end, the time since the last mark summed under the step's name (tpm: a step that
+  // marks inside itself, drawOverlay, splits its own time). Read as ms a frame. Closures cannot be timed from outside,
+  // hence this. Off: one test of TP.on a frame, and one of a local (P) or of TP.s a step. The marks cost a little each
+  // (about 30 performance.now() a frame): the whole tick timed without them (steps false) is the truer total
+  const TP = { on: false, s: false, n: 0, t0: 0, at: 0, tot: 0, ms: Object.create(null) };
+  function tpm(k) { const n = performance.now(); TP.ms[k] = (TP.ms[k] || 0) + n - TP.at; TP.at = n; }
+  function tickPrf(on, steps) {
+    if (on === true) { TP.ms = Object.create(null); TP.n = 0; TP.tot = 0; TP.t0 = performance.now(); TP.on = true; TP.s = steps !== false; return { on: true, steps: TP.s }; }
+    const n = Math.max(1, TP.n), r = v => Math.round(v * 10000) / 10000, out = {};
+    let all = 0;
+    for (const k of Object.keys(TP.ms).sort((a, b) => TP.ms[b] - TP.ms[a])) { out[k] = r(TP.ms[k] / n); all += TP.ms[k]; }
+    const res = { on: TP.on, steps: TP.s, frames: TP.n, sec: TP.t0 ? r((performance.now() - TP.t0) / 1000) : 0, tick: r(TP.tot / n), marked: r(all / n), ms: out };
+    if (on === false) TP.on = TP.s = false;
+    return res;
+  }
   function tick(f) {
-    const t = performance.now(), dt = Math.min(0.1, (t - (C.tickAt || t)) / 1000);
+    const t = performance.now(), dt = Math.min(0.1, (t - (C.tickAt || t)) / 1000), Q = TP.on, P = TP.s;
+    if (Q) { TP.n++; TP.at = t; }
     C.tickAt = t; C.frameN = (C.frameN || 0) + 1;
     // (the frame rate, and the time between frames: the mean and the worst of each second, for the Debug tab and the
     // frame-rate read-out)
@@ -8578,8 +8596,10 @@
       }
       frameTimesLog(t);
     } else { FPS.t0 = FPS.last = 0; FTL.at = 0; }
+    if (P) tpm('frame rate');
     if (C.code) renderStep();   // (the time others' moves are drawn at, smoothed)
     attachCheck();
+    if (P) tpm('renderStep, attachCheck');
     const local = refSpace();
     HD.ok = false; HD.views = null;
     if (f && local) {
@@ -8587,15 +8607,20 @@
       try { vp = f.getViewerPose(local); } catch (e) { /* not in this frame */ }
       if (vp) { const p = vp.transform.position, q = vp.transform.orientation; HD.p.set(p.x, p.y, p.z); HD.q.set(q.x, q.y, q.z, q.w); HD.ok = true; HD.views = vp.views || null; }
     }
+    if (P) tpm('head pose');
     if (HD.ok && HOST.sfx) HOST.sfx.listen(HD.p, HD.q);   // (the sound effects hear from your head)
     if (HOST.collab && TH.talkers.size) talkPlace(t);   // (Talk's voices from the talkers' heads, v178)
+    if (P) tpm('sfx listen, talkPlace');
     if (C.code && R.session) trkHere();   // (the Index on the PC: in the room, as the PC's trackers see it, before its frame is decided)
     if (C.code) R.update(f);
     if (C.code && R.session && R.lfOK && HD.ok) { if (!CAM.pc) R.originCheck(t); R.sample(t); }   // (the preview camera's jumps are moves by hand)
     if (C.code && R.session) R.upload(t);
+    if (P) tpm('room frame (trkHere, R.update, sample, upload)');
     if (HOST.session) placesStep(f, t, local);   // (where this headset is: the places' anchors, in a room or in none)
+    if (P) tpm('placesStep');
     if (C.code && R.session) gripStep(f, local);   // (the grips in room coordinates: presence's g, HOST.collab.body)
     selfGrips(f, local);   // (My body: your grips in the world's frame, in a room or not)
+    if (P) tpm('gripStep, selfGrips');
     R.headOK = false;
     if (C.code && R.aligned && HD.ok) {
       R.hr.copy(HD.p).applyMatrix4(R.mi);
@@ -8607,11 +8632,17 @@
     } else if (C.code && R.session) statusOut(t);   // (not lined up yet, or no head pose: the pages' list still hears how it goes)
     if (C.code && R.session && !CAM.on) { guideStep(t); eyeStep(t); }   // (never a camera's: it lines up from its overlay)
     if (CAM.on) { if (CAM.pc) pcStep(t); else camStep(f, t); }   // (the desktop preview camera: the preview camera, below)
+    if (P) tpm('room steps (zone, arc, presence, guide, eye, camera)');
     phStep();   // (a phone's AR: its menu button and sheet)
+    if (P) tpm('phStep');
     welStep(t);   // (Getting around, once a session; never a camera's: welCan)
+    if (P) tpm('welStep');
     devStep(t);   // (developer mode: what is new, after the startup flow and the welcome; never a camera's: devCan)
+    if (P) tpm('devStep');
     notesStep();   // (the notebook's Notes page: its note let go and its sound stopped when the page goes or a note records)
+    if (P) tpm('notesStep');
     soundZone();
+    if (P) tpm('soundZone');
     // in VR, once per room: the shell's panel opens with its question (in the room with the others, or elsewhere?)
     if (HOST.session && askHere() && PNL.asked !== C.code && OV.root && OV.root.visible) {
       PNL.asked = C.code; menuOpen(true, 'question');
@@ -8622,13 +8653,22 @@
     if (HOST.session && C.code && C.welcomed && !C.st.length && PNL.empty !== C.code && OV.root && OV.root.visible && !(C.autoAll && here() && val('allp') === undefined)) { PNL.empty = C.code; if (!menuLimited()) menuOpen(true, 'empty'); }   // (not when this headset makes the room's arc in a moment; v214: a limited menu has no Arrange all to show)
     if (MV.src && f) carryStation(f, t);
     if (C.code) { placeSync(dt, t); viewSync(t); }
+    if (P) tpm('menu questions, carry, placeSync, viewSync');
     leftHand(f, local);
+    if (P) tpm('leftHand');
     sticks();
+    if (P) tpm('sticks');
     touch(f, local);
+    if (P) tpm('touch');
     easeStations(dt);
+    if (P) tpm('easeStations');
     drawOverlay(dt);
+    if (P) tpm('overlay: rest');
     menuShareStep(performance.now());   // (your menu shown to your circle: where it now floats)
+    if (P) tpm('menuShareStep');
     pump();
+    if (P) tpm('pump');
+    if (Q) TP.tot += performance.now() - t;
   }
   // your station by where you stand: the nearest within 1.1 m for a second. You stay in its story wherever you walk
   // (the owner, 29 October 2026, after ten headsets: "one should only exit a story when walking into a new circle"): it
@@ -8840,7 +8880,8 @@
     if (!xr) return;
     OV.room.visible = !!C.code && R.aligned;
     HOV.length = 0;
-    for (const i of C.hov.keys()) { const h = hovOf(i); if (h) HOV.push(h); }
+    HOVT.t = performance.now(); C.hov.forEach(hovPush);   // (hovOf's test, with no iterator or closure made a frame)
+    if (TP.s) tpm('overlay: hovers');
     bodiesBegin();   // (people's bodies: theirs in drawPeople, then yours, in one draw)
     if (OV.room.visible) {
       OV.room.matrix.copy(R.m);
@@ -8850,12 +8891,14 @@
     }
     drawSelf(dt);   // (My body: in VR, in a room or not)
     bodiesEnd();
+    if (TP.s) tpm('overlay: room, people, bodies');
     drawTrackers();   // (the PC's trackers as small pucks, Trackers: shown on the Debug tab)
     drawMarks();
     camDraw();   // (camera mode: where the phone's aim meets the floor, while it lines up)
+    if (TP.s) tpm('overlay: trackers, marks, camera');
     // the menu floats in front of you (FLOAT, floatMenu; carried by the grip, MG). It is drawn first, so it is placed by
     // its height this frame. Without a relay too: a room on this headset places the stories
-    const t = performance.now(), atMenu = h => h.target.kind === 'panel' || h.target.kind === 'storypanel';
+    const t = performance.now();
     OV.panelG.visible = PNL.open && (HD.ok || FLOAT.placed);
     const inUse = OV.panelG.visible && (POKE.near || HOV.some(atMenu) || !!MG.src);
     if (OV.panelG.visible) {
@@ -8872,10 +8915,13 @@
       else if (t - PNL.used > IDLE.ms) menuOpen(false, 'idle');
     } else if (OV.panel.regions.length) { OV.panel.regions = []; OV.panel.sig = ''; }   // (closed: nothing on it to press)
     if (OV.panelG.visible) { if (MG.src) carryMenu(); else floatMenu(dt, inUse); }
+    if (TP.s) tpm('overlay: menu');
     mirrorStep();
+    if (TP.s) tpm('overlay: mirrorStep');
     drawNote(HD.ok ? HD.p : null, HD.q);
     drawWelcome();
     drawSubs(dt);
+    if (TP.s) tpm('overlay: note, welcome, subtitles');
     // the question whether to go into a circle (its hover: the ray's, else the fingertip's), and the frame rate
     OV.ask.hover = ASK.poke.hov; OV.eye.hover = EYEQ.poke.hov; OV.perf.hover = PERF.poke.hov;
     for (const h of HOV) if (h.target.kind === 'ask' || h.target.kind === 'eye' || h.target.kind === 'perf') { const S = OV[h.target.kind], r = S.at(h.x, h.y); if (r) S.hover = r.id; }
@@ -8885,6 +8931,7 @@
     drawRec();
     drawPerf();
     drawBench();
+    if (TP.s) tpm('overlay: ask, eye, fps, rec, perf, bench');
     // what the controllers can point at
     OV.hit.length = 0;
     if (OV.perf.mesh.visible) OV.hit.push(OV.perf.mesh);   // (the performance run's card: perfrun.js)
@@ -8892,7 +8939,8 @@
     if (OV.eye.mesh.visible) OV.hit.push(OV.eye.mesh);
     if (OV.wel.mesh.visible) OV.hit.push(OV.wel.mesh);   // (Getting around: pressed, it closes)
     if (OV.panelG.visible) OV.hit.push(OV.panel.mesh);
-    for (const m of Object.values(OV.mirror)) if (m.visible) OV.hit.push(m);   // (the Story tab's: the story's panels)
+    if (OV.mirror.main.visible) OV.hit.push(OV.mirror.main);   // (the Story tab's: the story's panels)
+    if (OV.mirror.foot.visible) OV.hit.push(OV.mirror.foot);
     if (OV.room.visible) {
       for (const o of OV.cards.values()) if (o.mesh.visible) { OV.hit.push(o.mesh); if (o.back.visible) OV.hit.push(o.back); }
       for (const o of OV.rings.values()) {
@@ -8900,7 +8948,25 @@
         if (o.icon.g.visible && o.icon.k > 0.5 && !o.hid) OV.hit.push(o.ball);
       }
     }
-    OV.root.updateMatrixWorld(true);
+    if (TP.s) tpm('overlay: hit list');
+    shownMatrices(OV.root, true);
+    if (TP.s) tpm('overlay: updateMatrixWorld');
+  }
+  // the overlay's world matrices (v252): as three.js's updateMatrixWorld(force) does them, but not into what is hidden (in no
+  // room with the menu closed nearly all of it: about 40 objects walked each frame for nothing). What is hidden is never
+  // pointed at (OV.hit lists only what is shown) and is shown again only here in the tick, which walks it then; the
+  // renderer's own walk of the scene still places all of it before each draw. A node with a walk of its own keeps it
+  const _UMW = THREE.Object3D.prototype.updateMatrixWorld;
+  function shownMatrices(o, force) {
+    if (!o.visible) return;
+    if (o.updateMatrixWorld !== _UMW) { o.updateMatrixWorld(force); return; }
+    if (o.matrixAutoUpdate) o.updateMatrix();
+    if (o.matrixWorldNeedsUpdate || force) {
+      if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+      o.matrixWorldNeedsUpdate = false; force = true;
+    }
+    const ch = o.children;
+    for (let i = 0; i < ch.length; i++) shownMatrices(ch[i], force);
   }
   // the menu floats in front of you (the owner, 31 October 2026: "just make it float in front of the headset"; 1 November:
   // "further away from the face by default"): put there as it opens (its middle FLOAT.pos.d ahead of your eyes along the
@@ -14301,6 +14367,10 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // for tests (v136): the frame rate as measured (FPS.v set as a second's count would set it), and the Debug tab's
     // read-outs drawn on their own (rows drawn again, rows sent to the menu's texture alone, the lines shown, the
     // texture's version: a whole upload moves it on; at: their row's top on the canvas)
+    // the headset tick's own profile (v252): prf(true) starts it (prf(true, false): the whole tick timed alone, without the
+    // steps' marks), prf() reads it ({ on, steps, frames, sec, tick: the whole tick's ms a frame, marked: the steps' sum, ms:
+    // { step: ms a frame }, the costliest first }), prf(false) reads it and stops it. Off, it costs one test a step
+    prf: (on, steps) => tickPrf(on, steps),
     fpsTest: v => { if (v !== undefined) { FPS.v = +v; FPS.t0 = FPS.last = performance.now(); FPS.n = FPS.k = FPS.sum = FPS.wmax = 0; } return FPS.v; },
     // true while the menu's Story tab shows the story's own panels on its planes (v137: the story keeps drawing them then)
     mirroring: () => !!(OV.panelG && OV.panelG.visible && OV.mirror && Object.values(OV.mirror).some(m => m.visible)),
