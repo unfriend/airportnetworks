@@ -55,33 +55,33 @@
   - 1417: The ghost, Pause and placing what moves (5.4 KB)
   - 1466: A model's timeline (4.0 KB)
   - 1504: As it moves: clip by distance (3.8 KB)
-- 1536: Editing, performance and saving (71.1 KB)
+- 1536: Editing, performance and saving (71.6 KB)
   - 1538: Nothing see-through while editing (3.1 KB)
   - 1568: Performance (4.6 KB)
   - 1610: Editing without the cost (2.7 KB)
   - 1636: Frame time while editing (v242) (48.7 KB)
-  - 2096: Editing (5.7 KB)
-  - 2150: The panes (5.3 KB)
-  - 2199: Saving (1.1 KB)
-- 2212: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2214: Example scenes (4.2 KB)
-  - 2252: Placement in a headset (3.0 KB)
-  - 2281: Shared rooms (0.7 KB)
-  - 2291: Trackers (0.5 KB)
-  - 2299: The Bliss XP room (example scene) (3.8 KB)
-  - 2332: The studio tour (example scene) (2.2 KB)
-  - 2355: Game screens (0.9 KB)
-  - 2366: The tracker guide (example scene) (2.9 KB)
-  - 2393: Untested on a headset (2.2 KB)
-- 2415: Live sound (v162) (0.9 KB)
-- 2426: Props on trackers and a character worn with them (6.5 KB)
-  - 2428: The trackers here (0.5 KB)
-  - 2435: Props (0.9 KB)
-  - 2446: A character worn with trackers (3.0 KB)
-  - 2475: Takes (0.6 KB)
-  - 2484: Mirror the visitor (1.5 KB)
-- 2501: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2557: From CLAUDE.md (1.9 KB)
+  - 2096: Editing (6.1 KB)
+  - 2154: The panes (5.3 KB)
+  - 2203: Saving (1.1 KB)
+- 2216: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2218: Example scenes (4.2 KB)
+  - 2256: Placement in a headset (3.0 KB)
+  - 2285: Shared rooms (0.7 KB)
+  - 2295: Trackers (0.5 KB)
+  - 2303: The Bliss XP room (example scene) (3.8 KB)
+  - 2336: The studio tour (example scene) (2.2 KB)
+  - 2359: Game screens (0.9 KB)
+  - 2370: The tracker guide (example scene) (2.9 KB)
+  - 2397: Untested on a headset (2.2 KB)
+- 2419: Live sound (v162) (0.9 KB)
+- 2430: Props on trackers and a character worn with them (6.5 KB)
+  - 2432: The trackers here (0.5 KB)
+  - 2439: Props (0.9 KB)
+  - 2450: A character worn with trackers (3.0 KB)
+  - 2479: Takes (0.6 KB)
+  - 2488: Mirror the visitor (1.5 KB)
+- 2505: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2561: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -2095,6 +2095,10 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
 
 ### Editing
 
+  v258 on the Quest afterwards (the plan twice, the fixed view; missed in 10 s, cycle in 20 s): select 13 and 5, cycle 74 and 53
+  (worst frame 40.9 and 29.7 ms), point 37 and 18, cubes 24 and 28, move 34 and 22, idle 28 and 28, viewing 0 to 5. The
+  headset's base had drifted further that evening (script when only viewing 3.1 to 3.5 ms against 2.7 to 2.9 in the
+  afternoon, on the same code), so idle's 28 is the base, not v258: only interleaved stretches compare.
 - **Editing**: off by default; *Edit* on the Scene pane turns it on for this device (`studioEdit`; `&edit` too), never
   in `state()`; refused (greyed, *This scene is locked*) while the station's story is locked (`HOST.anchor.locked`
   there: *Lock this story*); not offered at all with `&visit` (a visitor's kiosk: no Edit, no Upload, also with
