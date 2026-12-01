@@ -1,0 +1,18 @@
+{
+  "version": "networks-v252",
+  "date": "2026-12-01",
+  "new": [
+    "In a headset with no shared room joined, the shell spends less time on its own work each frame.",
+    "Pointing at a story's panels in a headset makes no new lists each frame, and hidden cards on the Stories screen are no longer checked every frame.",
+    "The shell's work each headset frame can now be timed step by step, for the bench."
+  ],
+  "test": [
+    "In a headset, point at a story's panels, press buttons, drag a slider and scroll with the stick: all should work as before.",
+    "Open and close the menu, click both sticks, hold both sticks for 2 seconds and press B or Y: all should behave as before.",
+    "Join a shared room with two headsets and check that the menu, the circles and people's bodies still show and move as before."
+  ],
+  "untested": [
+    "Everything on a real headset: the frame time saved has been measured only in a pretend headset in a browser so far.",
+    "Hands, controllers, the menu and shared rooms on a real Quest, until they are tried there."
+  ]
+}
