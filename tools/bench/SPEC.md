@@ -2116,6 +2116,8 @@ once read its row before the page's hello (timing).
 - **The Quest's names**: the first trace with discovery (cdk5's explore mode, immersive AR, v251, 1 December 2026) named 29 more, nearly
   all the Quest Browser's own frame plumbing (`OnFrame`, `FrameProvider::*`, `AsyncSubmitThread::Submit`,
   `XRFrameProvider::SubmitLayers`): they are in the list since. `OnFrame` alone had 1.5 ms of self time a frame on the
-  main thread, more than half of what *other* held.
+  main thread, more than half of what *other* held. A trace with the
+  longer list (the same moment, 1197 frames): the main thread's *other* 49.1 ms of a busy 5365.4 (2303.4 before), and seven
+  small swap-chain names more, added too.
 - Still untested on the headset: the 25 s trace gate, the self times and script a frame on a real trace, the rows wait, the overlay's
   *running on* and the ignore rule against the real test place.

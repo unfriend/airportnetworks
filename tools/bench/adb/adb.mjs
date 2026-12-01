@@ -891,6 +891,8 @@ export const TRACE_NAMES = new Set([
   'TileManager::AssignGpuMemoryToTiles', 'TaskGraphRunner::RunTask', 'ExternalBeginFrameSource::OnBeginFrame', 'BeginFrameObserverBase::OnBeginFrame',
   // WebXR and the headset's frames
   // seen in the Quest 3's own trace (Quest Browser, immersive AR, 1 December 2026): the headset's frame plumbing
+  'XRFramebufferSwapChain::Bind', 'XRTextureSwapChain::OnFrameEnd', 'OnSubmitFrameRendered', 'waitForFrameToRender',
+  'XRSwapChainManager::OnFrameEnd', 'XRSwapChainBase::OnFrameEnd', 'XRSwapChainBase::OnFrameStart',
   'OnFrame', 'AsyncSubmitThread::Submit', 'FrameProvider::sendVSync', 'XRFrameProvider::SubmitLayers', 'requestAnimationFrame',
   'UpdatePresentationFrameState', 'FrameProvider::onLayersTransferred', 'WaitSync', 'GpuFence::TransferToSwapChain', 'FrameProvider::OnVSync',
   'ScheduleImmersiveFrame', 'XRDeviceLayerManager::TransferLayers', 'FrameProvider::onAsyncFrameSubmitted', 'OnImmersiveFrameData',
