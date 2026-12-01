@@ -316,16 +316,16 @@ function drawPicker(ctx, P, b, x, y, W, dry, live, strip) {
   const o = CPK.orig;
   vButton(ctx, P, 'cpk:old', rx, y + 66, 120, 36, '', f && o !== null ? () => { cpkHex(o || '#ffffff'); cpkCommit(o); } : null, { r: 8 });
   if (o) { rr(ctx, rx + 4, y + 70, 112, 28, 5); ctx.fillStyle = o; ctx.fill(); }
-  else { ctx.font = vfont(19); ctx.fillStyle = VC.muted; ctx.textBaseline = 'middle'; ctx.fillText(o === null ? 'they differ' : 'none', rx + 12, y + 85); ctx.textBaseline = 'top'; }
-  ctx.font = vfont(26, 700); ctx.fillStyle = VC.ink; ctx.fillText(now, rx + 140, y + 16);
-  ctx.font = vfont(18); ctx.fillStyle = VC.faint; ctx.fillText('now / opened with', rx + 140, y + 56);
+  else { setFont(ctx, vfont(19)); ctx.fillStyle = VC.muted; ctx.textBaseline = 'middle'; ctx.fillText(o === null ? 'they differ' : 'none', rx + 12, y + 85); ctx.textBaseline = 'top'; }
+  setFont(ctx, vfont(26, 700)); ctx.fillStyle = VC.ink; ctx.fillText(now, rx + 140, y + 16);
+  setFont(ctx, vfont(18)); ctx.fillStyle = VC.faint; ctx.fillText('now / opened with', rx + 140, y + 56);
   const sw = (c, px, py, id) => {
     vButton(ctx, P, id, px, py, 48, 48, '', f ? () => { cpkHex(c); cpkCommit(c); } : null, { r: 8, on: c === now });
     swatch(ctx, px + 6, py + 6, 36, c);
   };
   SHAPE_COLS.forEach(([c], i) => sw(c, rx + (i % 5) * 56, y + 116 + Math.floor(i / 5) * 56, 'cpk:sw:' + c));
   const rc = cpkRecents();
-  ctx.font = vfont(20, 700); ctx.fillStyle = VC.muted; ctx.fillText(rc.length ? 'Recent' : 'No recent colours yet', rx, y + 234);
+  setFont(ctx, vfont(20, 700)); ctx.fillStyle = VC.muted; ctx.fillText(rc.length ? 'Recent' : 'No recent colours yet', rx, y + 234);
   rc.slice(0, 8).forEach((c, i) => sw(c, rx + (i % 4) * 56, y + 262 + Math.floor(i / 4) * 56, 'cpk:rc:' + i));
   vButton(ctx, P, 'cpk:done', rx + 240, y + 362, 200, 48, 'Done', f ? () => cpkCancel() : null, { primary: true, px: 24 });
   if (live && !strip) P.pickers = (P.pickers || []).concat({ x, y, w: W, id: 'cpk', q: cpkQ(P), cx, cy });

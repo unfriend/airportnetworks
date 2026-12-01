@@ -5,7 +5,9 @@
 const VC = { bg: 'rgba(8,15,28,0.95)', ink: '#e7eef8', muted: '#95a6bd', faint: '#6c7d94', line: 'rgba(149,166,189,0.22)',
   chip: 'rgba(149,166,189,0.13)', chipHi: 'rgba(149,166,189,0.30)', on: 'rgba(70,217,255,0.20)', cyan: '#46d9ff',
   magenta: '#ff5ad9', amber: '#ffb43b', red: '#ff5a4b', green: '#3ee08f' };
-const vfont = (px, w) => `${w || 400} ${px}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
+// (v256) the same string for the same size and weight: setFont compares it with what it set last, and the memos key on it
+const VFONT = new Map();
+const vfont = (px, w) => { const k = px * 1000 + (+w || 400); let f = VFONT.get(k); if (f === undefined) VFONT.set(k, f = `${w || 400} ${px}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`); return f; };
 const cssColor = s => { const m = /var\(--(\w+)\)/.exec(s || ''); return m ? VC[m[1]] || VC.ink : s || VC.ink; };
 function rr(ctx, x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);
@@ -18,31 +20,80 @@ function rr(ctx, x, y, w, h, r) {
 // (v254) a text's width remembered by the canvas's font and the words: a card's paint measured the same words again and
 // again (the Item card: about 1,600 measureText calls a paint, 18,513 in 24 paints on the Quest, half its 9 ms), and a
 // title at every size and a cut one character at a time. The same width measureText gives (so the same pixels); forgotten
-// when a font loads (TXW.clear: document.fonts' loadingdone, the headset's font check) and past 20,000 words
-const TXW = { m: new Map(), clear: () => TXW.m.clear() };
+// when a font loads (TXW.clear: document.fonts' loadingdone, the headset's font check) and past 20,000 words.
+// (v256) Keyed on the font the code set (setFont), not on ctx.font: reading ctx.font makes Chromium write the font out
+// again at every read (about 10 microseconds for vfont's long string on the Quest), and that read, its key's concatenation
+// and lookup were 60 % of an Item pane's paint (13 to 22 ms) even when every width was remembered. Every ctx.font of the
+// panels and the labels goes through setFont, which keeps the string on the context (__vf) with the canvas's size then
+// (a canvas resized forgets its font); a font set any other way (the context's own font setter, tagged by setFont),
+// ctx.restore() and a resize forget it, and textW then reads ctx.font once, as before: never a wrong width
+const TXW = { m: new Map(), n: 0, w: new Map(), wn: 0, clear: () => { TXW.m.clear(); TXW.n = 0; TXW.w.clear(); TXW.wn = 0; } };
 if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', TXW.clear);
+const FONTD = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
+function fontTag(ctx) {
+  ctx.__vt = 1;
+  // (own properties of this context only: a font set past setFont, or a restore, forgets the one kept)
+  Object.defineProperty(ctx, 'font', { configurable: true, get() { return Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font').get.call(this); }, set(v) { FONTD.set.call(this, v); this.__vf = undefined; } });
+  ctx.restore = function () { CanvasRenderingContext2D.prototype.restore.call(this); this.__vf = undefined; };
+}
+function setFont(ctx, f) {
+  if (!ctx.__vt) fontTag(ctx);
+  const c = ctx.canvas;
+  if (ctx.__vf === f && ctx.__vw === c.width && ctx.__vh === c.height) return;
+  FONTD.set.call(ctx, f); ctx.__vf = f; ctx.__vw = c.width; ctx.__vh = c.height;
+}
+function fontOf(ctx) {
+  const c = ctx.canvas;
+  let f = ctx.__vf;
+  if (f !== undefined && ctx.__vw === c.width && ctx.__vh === c.height) return f;
+  f = ctx.font; pC('text: fonts read');
+  if (ctx.__vt) { ctx.__vf = f; ctx.__vw = c.width; ctx.__vh = c.height; }
+  return f;
+}
 function textW(ctx, s) {
-  const k = ctx.font + '\u0000' + s;
-  let w = TXW.m.get(k);
+  const f = fontOf(ctx);
+  let m = TXW.m.get(f);
+  if (m === undefined) TXW.m.set(f, m = new Map());
+  let w = m.get(s);
   if (w !== undefined) { pC('text: widths remembered'); return w; }
   w = ctx.measureText(s).width;
-  if (TXW.m.size >= 20000) TXW.m.clear();
-  TXW.m.set(k, w); pC('text: widths measured');
+  if (TXW.n >= 20000) { TXW.m.clear(); TXW.n = 0; TXW.m.set(f, m = new Map()); }
+  m.set(s, w); TXW.n++; pC('text: widths measured');
   return w;
 }
+// (v256) a text's lines remembered by its font, the width and the words (TXW.w, cleared with the widths; past 3,000): a
+// pane's dry pass (its blocks' heights) and its drawing wrap the same texts, and a second visit to an item wraps them again.
+// The lines are kept frozen (callers slice them). A line's width is worked out as its words' widths and a space's added up;
+// only where that sum is within WRAP.m px of the limit is the whole line measured, as before (the sum is not exact where a
+// font kerns across a space), so the breaks are the same as measuring every line
+const WRAP = { m: 3 };
 function wrapLines(ctx, text, maxW) {
-  const words = String(text).split(/\s+/).filter(Boolean), lines = [];
-  let cur = '';
+  const f = fontOf(ctx), s = String(text);
+  let M = TXW.w.get(f);
+  if (M === undefined) TXW.w.set(f, M = new Map());
+  const k = maxW + '\u0000' + s;
+  let lines = M.get(k);
+  if (lines !== undefined) { pC('wrap: remembered'); return lines; }
+  pC('wrap: worked out');
+  const words = s.split(/\s+/).filter(Boolean), sp = words.length > 1 ? textW(ctx, ' ') : 0;
+  lines = [];
+  let cur = '', cw = 0;
   for (const w of words) {
-    const t = cur ? cur + ' ' + w : w;
-    if (cur && textW(ctx, t) > maxW) { lines.push(cur); cur = w; } else cur = t;
+    const ww = textW(ctx, w);
+    if (!cur) { cur = w; cw = ww; continue; }
+    const t = cur + ' ' + w;
+    let tw = cw + sp + ww;
+    if (tw > maxW - WRAP.m && tw <= maxW + WRAP.m) { tw = ctx.measureText(t).width; pC('wrap: lines measured'); }
+    if (tw > maxW) { lines.push(cur); cur = w; cw = ww; } else { cur = t; cw = tw; }
   }
   if (cur) lines.push(cur);
+  if (TXW.wn >= 3000) { TXW.w.clear(); TXW.wn = 0; TXW.w.set(f, M = new Map()); }
+  M.set(k, Object.freeze(lines)); TXW.wn++;
   return lines;
 }
 // draws wrapped text (textBaseline top), returns its height
 function textBlock(ctx, text, x, y, maxW, px, lh, color, weight, maxLines) {
-  ctx.font = vfont(px, weight);
+  setFont(ctx, vfont(px, weight));
   ctx.fillStyle = color || VC.ink;
   let L = wrapLines(ctx, text, maxW);
   if (maxLines && L.length > maxLines) { L = L.slice(0, maxLines); L[maxLines - 1] += '…'; }
@@ -66,16 +117,16 @@ function fitText(ctx, text, maxW) {
 function fitTitle(ctx, text, x, y, maxW, px, lh, color, weight, min, two) {
   text = String(text); ctx.fillStyle = color || VC.ink;
   const size = L => {   // the largest size from px down to min at which every line fits, else 0
-    ctx.font = vfont(px, weight);
+    setFont(ctx, vfont(px, weight));
     let s = Math.min(px, Math.floor(px * maxW / Math.max(...L.map(l => textW(ctx, l)))));
-    for (; s >= min; s--) { ctx.font = vfont(s, weight); if (L.every(l => textW(ctx, l) <= maxW)) return s; }
+    for (; s >= min; s--) { setFont(ctx, vfont(s, weight)); if (L.every(l => textW(ctx, l) <= maxW)) return s; }
     return 0;
   };
   let s = size([text]);
   if (!s && two) {
     const wd = text.split(' ');
     let L = null, m = Infinity;
-    ctx.font = vfont(px, weight);
+    setFont(ctx, vfont(px, weight));
     for (let k = 1; k < wd.length; k++) {
       const p = [wd.slice(0, k).join(' '), wd.slice(k).join(' ')], v = Math.max(...p.map(l => textW(ctx, l)));
       if (v < m) { m = v; L = p; }
@@ -86,7 +137,7 @@ function fitTitle(ctx, text, x, y, maxW, px, lh, color, weight, min, two) {
       return lh + l2;
     }
   }
-  s = s || min; ctx.font = vfont(s, weight);
+  s = s || min; setFont(ctx, vfont(s, weight));
   ctx.fillText(fitText(ctx, text, maxW), x, y + Math.round((px - s) * 0.8));   // (B612's baseline is 0.8 of its size down)
   return lh;
 }
@@ -98,7 +149,7 @@ function vButton(ctx, P, id, x, y, w, h, label, fn, o = {}) {
   ctx.fill();
   if (o.on || (hov && !o.primary)) { ctx.lineWidth = 2; ctx.strokeStyle = o.on ? VC.cyan : 'rgba(149,166,189,0.55)'; ctx.stroke(); }
   if (label) {
-    ctx.font = vfont(o.px || 25, o.bold || o.on || o.primary ? 700 : 400);
+    setFont(ctx, vfont(o.px || 25, o.bold || o.on || o.primary ? 700 : 400));
     ctx.fillStyle = o.primary ? '#04131c' : o.color || VC.ink;
     ctx.textBaseline = 'middle';
     if (o.left) ctx.fillText(fitText(ctx, label, w - 28), x + 16, y + h / 2 + 1);
@@ -146,7 +197,7 @@ function panelDepth(P, inScene) {
 function panelTick(P, now, force) {
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) return;
   const sg = P.sig(), k = sg.indexOf('\u0001'), base = (k < 0 ? sg : sg.slice(0, k)) + '|' + XR.fontOK, fade = k < 0 ? '' : sg.slice(k), s = base + fade + '|' + P.hover;
-  if (s === P.last) { if (P.bars && P.bars.length) barsTick(P, now); if (P.pickers && P.pickers.length) pickersTick(P, now); return; }
+  if (s === P.last) { if (P.split) { panePart2(P); return; } if (P.bars && P.bars.length) barsTick(P, now); if (P.pickers && P.pickers.length) pickersTick(P, now); return; }
   if (!force && now - P.t < 60) return;
   if (P.cap && !P.nd && !force && XR.landN >= 2) return;
   const same = P.last && base === P.base;
@@ -160,7 +211,7 @@ function panelTick(P, now, force) {
   // paint's are then two frames, the card a frame (8 ms) later, which nobody sees beside the 60 ms a card may lag anyway
   const hd = !R && P.head ? P.head(P) : null, pane = hd !== null && hd === P.hd && !!P.last && P.nd > 0 && P.paneEnd > 0;   // (P.last emptied: the whole card asked for)
   if (pane && !P.dfr && !force) { P.dfr = 1; pC('panel: pane paints put off a frame'); return; }
-  P.dfr = 0; P.t = now;
+  P.dfr = 0; P.t = now; P.split = null; P.part = pane ? 1 : 0;   // (a paint in two parts not yet done is dropped: this one is whole)
   P.last = s; P.base = base; P.fade = fade; P.hov = P.hover; P.fb = null;
   const ctx = P.ctx, y0 = pane ? P.paneY : 0, e0 = P.paneEnd, t0 = pT();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -169,13 +220,22 @@ function panelTick(P, now, force) {
   ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
   P.regions = []; P.bars = []; P.pickers = []; P.drawn = [];
   P.paneEnd = 0;   // (drawExplorePane says where its content ends; nothing said: none of it is sent alone)
-  try { panelPaint(ctx, P); } finally { if (pane) ctx.restore(); }
+  try { panelPaint(ctx, P); } finally { if (pane) ctx.restore(); P.part = 0; }
   P.hd = hd;
   P.nd = (P.nd || 0) + 1;
   pC(pane ? 'panel: pane paints' : 'panel: whole paints'); pC('panel: paint ms', PRF.on ? performance.now() - t0 : 0);
   if (P.cap && P.nd === 1) { XR.landN++; P.mesh.visible = P.want !== false; }   // (shown at its first draw even while the frame idles: xrUpdate, which shows it, does not run then)
   if (R) { if (R.length) panelSend(P, R); return; }
   if (pane) {
+    pC('pane: paints');
+    if (P.split) {   // (v256: its first part, sent; the rest next frame, panePart2)
+      const S = P.split, y1 = Math.min(P.h, S.mid);
+      S.e0 = e0; S.keep = [P.regions, P.bars, P.pickers, P.drawn];
+      P.paneEnd = Math.max(e0, P.paneEnd);   // (what the texture may still show below: a paint that starts again sends that far)
+      if (y1 > y0) panelSend(P, [[0, y0, P.w, y1 - y0]], true);
+      pC('pane: parts'); pC('panel: pane patches'); pC('panel: pane patch px', P.w * Math.max(0, y1 - y0));
+      return;
+    }
     const y1 = Math.min(P.h, Math.ceil(Math.max(e0, P.paneEnd || P.h)));
     if (y1 > y0) panelSend(P, [[0, y0, P.w, y1 - y0]], true);
     P.paned = (P.paned || 0) + 1;
@@ -185,6 +245,41 @@ function panelTick(P, now, force) {
   P.tex.needsUpdate = true;
   P.full = (P.full || 0) + 1;
   pC('panel: whole uploads'); pC('panel: whole upload px', P.w * P.h);
+}
+// (v256) a pane's paint in two parts on two frames: an Item pane of an object was 5 to 31 ms of painting in one frame on the
+// Quest (and its first visit after a scene opens 30 to 38 ms). When the pane's content shows at least SPLIT.h px of rows,
+// drawExplorePane works out its blocks' heights and draws only the blocks from its top to about its middle (S.mid, where one
+// block ends and the next begins, as a hover's patch draws only its rows: P.win), and panelTick sends those rows; the next frame (the same signature) draws the
+// rest from the heights kept, clipped to the rows below the middle, and sends them. The canvas is then exactly what one paint
+// makes (each part's rows drawn by the same draws; the 24 px each block may reach past its rows drawn in both). The regions,
+// bars, pickers and lit rectangles are the two parts' together (the header's, tabs' and scroll buttons' drawn by both, kept
+// once). Between the two the lower rows of the texture still show the pane before it, a frame: a hover's patch there sends
+// what it draws (the new pane), and anything else that changes the card starts a whole paint again (P.split dropped). The
+// card lags a frame more (it may lag 60 ms)
+const SPLIT = { h: 500, edge: 60 };
+function panePart2(P) {
+  const S = P.split, ctx = P.ctx, y0 = S.mid, t0 = pT();
+  if (!S.keep) { P.split = null; return; }   // (its first part did not finish)
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, y0, P.w, P.h - y0); ctx.clip();
+  ctx.clearRect(0, y0, P.w, P.h - y0);
+  ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+  const [r0, b0, p0, d0] = S.keep;
+  P.regions = []; P.bars = []; P.pickers = []; P.drawn = [];
+  P.paneEnd = 0; P.part = 2;
+  try { panelPaint(ctx, P); } finally { ctx.restore(); P.part = 0; P.split = null; }
+  // the two parts' together, each once (the same id at the same place), in the order a whole paint lists them
+  const once = (a, b, key) => { const seen = new Set(), out = []; for (const x of a.concat(b)) { const k = key(x); if (!seen.has(k)) { seen.add(k); out.push(x); } } return out; };
+  P.regions = once(r0, P.regions, r => r.id + '|' + r.x + '|' + r.y + '|' + r.w + '|' + r.h);
+  P.bars = once(b0, P.bars, b => b.id + '|' + b.x + '|' + b.y);
+  P.pickers = once(p0, P.pickers, p => JSON.stringify([p.id, p.x, p.y, p.w, p.h]));
+  const d = [], seen = new Set();
+  for (const a of [d0, P.drawn]) for (let k = 0; k < a.length; k += 5) { const q = a.slice(k, k + 5), key = q.join('|'); if (!seen.has(key)) { seen.add(key); d.push(...q); } }
+  P.drawn = d;
+  const y1 = Math.min(P.h, Math.ceil(Math.max(S.e0, P.paneEnd || P.h)));
+  if (y1 > y0) panelSend(P, [[0, y0, P.w, y1 - y0]], true);
+  P.paned = (P.paned || 0) + 1; P.parted = (P.parted || 0) + 1;
+  pC('pane: parts'); pC('panel: pane patches'); pC('panel: pane patch px', P.w * Math.max(0, y1 - y0)); pC('panel: paint ms', PRF.on ? performance.now() - t0 : 0);
 }
 // text fades alone (v137; the part of a signature after \u0001, see sigMain): drawStoryPane keeps each element's band of
 // rows and the fades it follows (P.fb). The card is drawn whole into its canvas as ever (so it is exactly what a full
@@ -347,7 +442,7 @@ function xrLandingClose() {
   if (APP.mode === 'story' && !xrRoomOnly()) APP.playing = true;
 }
 function drawLandHead(ctx, P) {
-  ctx.font = vfont(58, 700); ctx.fillStyle = VC.ink; ctx.fillText(xrLandTitle(), 48, 44);
+  setFont(ctx, vfont(58, 700)); ctx.fillStyle = VC.ink; ctx.fillText(xrLandTitle(), 48, 44);
   // anchored: where the place stands, in place of the hint
   const an = HOST.anchor.status();
   textBlock(ctx, an || 'The same ideas, very different networks. Point at a story and pull the trigger (or pinch).', 48, 128, 860, 27, 38, an ? VC.ink : VC.muted, 400, 2);
@@ -364,7 +459,7 @@ function drawLandCard(ctx, P, s) {
   // a long title shrinks a little, else takes two lines and the description moves down (ending above the length)
   const dy = 112 + fitTitle(ctx, s.title, 46, 112, P.w - 94, 72, 78, VC.ink, 700, 58, true) + 32;
   textBlock(ctx, s.desc, 48, dy, P.w - 96, 31, 45, VC.muted, 400, Math.min(7, Math.floor((P.h - 243 - dy) / 45) + 1));
-  ctx.font = vfont(26); ctx.fillStyle = VC.faint; ctx.fillText(fitText(ctx, s.len, P.w - 96), 48, P.h - 196);
+  setFont(ctx, vfont(26)); ctx.fillStyle = VC.faint; ctx.fillText(fitText(ctx, s.len, P.w - 96), 48, P.h - 196);
   const label = s.menu ? 'Open' : here && XR.inStory ? 'Resume' : 'Start';   // (a card of the shell's other set: HOST.go opens it)
   vButton(ctx, P, 'go', 48, P.h - 140, P.w - 96, 92, label, null, { primary: true, px: 34 });
   P.regions.push({ id, x: 0, y: 0, w: P.w, h: P.h, fn: () => (here && !xrCards() ? xrLandingClose() : HOST.go(s.key)) });
@@ -378,7 +473,7 @@ function drawStoriesPane(ctx, P, x, y, W) {
     const here = k === XR_HERE;
     vButton(ctx, P, 'story:' + k, x, y, W, h, '', () => { if (here && !xrCards()) XR.stories = false; else HOST.go(k); }, { on: here, r: 14 });
     let yw = 0;   // the kicker stops short of 'You are here' beside it
-    if (here) { ctx.font = vfont(22); ctx.fillStyle = VC.cyan; ctx.textAlign = 'right'; ctx.fillText('You are here', x + W - 26, y + 26); ctx.textAlign = 'left'; yw = textW(ctx, 'You are here') + 20; }
+    if (here) { setFont(ctx, vfont(22)); ctx.fillStyle = VC.cyan; ctx.textAlign = 'right'; ctx.fillText('You are here', x + W - 26, y + 26); ctx.textAlign = 'left'; yw = textW(ctx, 'You are here') + 20; }
     fitTitle(ctx, kick.toUpperCase(), x + 26, y + 22, W - 52 - yw, 21, 26, col, 700, 17);
     fitTitle(ctx, title, x + 26, y + 54, W - 52, 38, 44, VC.ink, 700, 30);
     textBlock(ctx, desc, x + 26, y + 100, W - 52, 24, 33, VC.muted, 400, 2);
@@ -469,9 +564,9 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     const col = ['magenta', 'cyan', 'green', 'amber', 'red'].find(c => cl.contains(c));
     const small = el.querySelector('small'), all = el.textContent;
     const main = (small ? all.slice(0, all.length - small.textContent.length) : all).trim();
-    ctx.font = vfont(96, 700); ctx.fillStyle = col ? VC[col] : VC.ink;
+    setFont(ctx, vfont(96, 700)); ctx.fillStyle = col ? VC[col] : VC.ink;
     ctx.fillText(main, x, y + 2);
-    if (small) { const w = textW(ctx, main); ctx.font = vfont(32); ctx.fillStyle = VC.muted; ctx.fillText(small.textContent, x + w + 16, y + 52); }
+    if (small) { const w = textW(ctx, main); setFont(ctx, vfont(32)); ctx.fillStyle = VC.muted; ctx.fillText(small.textContent, x + w + 16, y + 52); }
     h = 112;
   } else if (cl.contains('bars')) {
     const bars = [...el.children], n = bars.length, gap = 8, bw = (W - gap * (n - 1)) / n, top = y + 28, bh = 150;
@@ -481,7 +576,7 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
       const s = m ? Math.round(parseFloat(m[1]) * 6) / 6 : 1, full = bh * hp / 100, bx = x + k * (bw + gap);
       ctx.fillStyle = cssColor(f.style.background || f.style.backgroundColor);
       if (s > 0) ctx.fillRect(bx, top + bh - full * s, bw, full * s);
-      ctx.font = vfont(21); ctx.textAlign = 'center';
+      setFont(ctx, vfont(21)); ctx.textAlign = 'center';
       ctx.fillStyle = VC.ink;
       if (v && v.textContent) ctx.fillText(v.textContent, bx + bw / 2, top + bh - full - 24);
       ctx.fillStyle = b.classList.contains('hl') ? VC.ink : VC.muted;
@@ -495,7 +590,7 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
       ctx.globalAlpha = a * storyOpacity(li);
       const sw = li.querySelector('.sw');
       swatch(ctx, x, yy + 10, 24, sw ? cssColor(sw.style.background) : VC.ink);
-      ctx.font = vfont(30); ctx.fillStyle = VC.ink;
+      setFont(ctx, vfont(30)); ctx.fillStyle = VC.ink;
       ctx.fillText(li.textContent.trim(), x + 40, yy + 5);
       yy += 46;
     }
@@ -506,7 +601,7 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     cells.forEach((c, k) => {
       ctx.globalAlpha = a * storyOpacity(c);
       const b = c.querySelector('b'), sm = c.querySelector('small');
-      ctx.font = vfont(50, 700); ctx.fillStyle = VC.amber; ctx.fillText(fitText(ctx, b ? b.textContent : '', cw - 16), x + k * cw, y);
+      setFont(ctx, vfont(50, 700)); ctx.fillStyle = VC.amber; ctx.fillText(fitText(ctx, b ? b.textContent : '', cw - 16), x + k * cw, y);
       if (sm) textBlock(ctx, sm.textContent, x + k * cw, y + 68, cw - 16, 25, 32, VC.muted, 400, 2);
     });
     h = 68 + 64 + 18;
@@ -518,13 +613,13 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
       const b = li.querySelector('b'), bold = b ? b.textContent : '', rest = li.textContent.slice(bold.length).trim();
       const hh = 36 + textBlock(ctx, rest, x + 22, yy + 40, W - 22, 28, 38, VC.ink, 400, 3);
       ctx.fillStyle = VC.amber; ctx.fillRect(x, yy + 4, 5, hh);
-      ctx.font = vfont(30, 700); ctx.fillStyle = VC.amber; ctx.fillText(bold, x + 22, yy);
+      setFont(ctx, vfont(30, 700)); ctx.fillStyle = VC.amber; ctx.fillText(bold, x + 22, yy);
       yy += hh + 16;
     }
     h = yy - y + 8;
   } else if (tag === 'UL' && cl.contains('concepts')) {
     let cx = x, cy = y;
-    ctx.font = vfont(27);
+    setFont(ctx, vfont(27));
     for (const li of el.children) {
       const t = li.textContent, w = textW(ctx, t) + 28;
       if (cx + w > x + W) { cx = x; cy += 54; }
@@ -558,7 +653,8 @@ function drawExplorePane(ctx, P, x, y, W) {
   y += 76;
   const blocks = paneBlocks(X.tab).filter(b => !b.page);
   let bottom = P.h - 26, total = 0;
-  const hs = blocks.map(b => drawBlock(ctx, P, b, x, 0, W, 0, 1e9, true));
+  const S = P.part === 2 && P.split && P.split.n === blocks.length ? P.split : null;   // (v256: the second part, its heights kept)
+  const hs = S ? S.hs : blocks.map(b => drawBlock(ctx, P, b, x, 0, W, 0, 1e9, true));
   for (const h of hs) total += h;
   if (CPKX.reveal) {   // (a picker just opened: scrolled into view, its button above it)
     CPKX.reveal = false;
@@ -573,15 +669,26 @@ function drawExplorePane(ctx, P, x, y, W) {
   ctx.save(); ctx.beginPath(); ctx.rect(x - 10, y - 4, W + 20, bottom - y + 8); ctx.clip();
   let yy = y - off;
   // (v254) a hover's patch (panelHover, P.win: the rows it shows) draws only the blocks within reach of its rows, the rest
-  // stepped over by their heights (each block draws within its own rows; 24 px spare for strokes and glyphs)
-  blocks.forEach((b, k) => { yy += !P.win || (yy + hs[k] + 24 > P.win[0] && yy - 24 < P.win[1]) ? drawBlock(ctx, P, b, x, yy, W, y - 4, bottom + 4, false) : hs[k]; });
+  // stepped over by their heights (each block draws within its own rows; 24 px spare for strokes and glyphs). (v256) A
+  // pane whose content shows SPLIT.h px or more is painted in two parts (panePart2): the rows down to S.mid now, the rest
+  // next frame
+  let win = P.win;
+  if (!win && P.part === 1 && Math.min(total, bottom - y) >= SPLIT.h) {
+    // (split where one block ends and the next begins, the nearest such row to the middle of what shows: a shape crossing
+    // the second part's clip is rasterised a hair otherwise near its edge, so none may)
+    const mid0 = (P.paneY + P.paneEnd) / 2;
+    let mid = 0, acc = y - off;
+    for (let k = 0; k < hs.length - 1; k++) { acc += hs[k]; if (acc > y + SPLIT.edge && acc < Math.min(bottom, P.paneEnd) - SPLIT.edge && Math.round(acc) === acc && Math.abs(acc - mid0) < Math.abs(mid - mid0)) mid = acc; }
+    if (mid) { P.split = { hs, n: blocks.length, mid }; win = [-Infinity, mid]; }
+  } else if (!win && S) win = [S.mid, Infinity];
+  blocks.forEach((b, k) => { yy += !win || (yy + hs[k] + 24 > win[0] && yy - 24 < win[1]) ? drawBlock(ctx, P, b, x, yy, W, y - 4, bottom + 4, false) : hs[k]; });
   ctx.restore();
   if (more) {
     const step = Math.round((bottom - y) * 0.8), go = d => { X.scroll[X.tab] = clamp(off + d, 0, max); };
     ctx.fillStyle = VC.line; ctx.fillRect(x, bottom + 8, W, 2);
     vButton(ctx, P, 'scroll:up', x + W - 380, bottom + 18, 180, 50, '▲ Up', off > 0 ? () => go(-step) : null, { px: 22, color: off > 0 ? VC.ink : VC.faint });
     vButton(ctx, P, 'scroll:down', x + W - 188, bottom + 18, 188, 50, '▼ More', off < max ? () => go(step) : null, { px: 22, color: off < max ? VC.ink : VC.faint });
-    ctx.font = vfont(20); ctx.fillStyle = VC.faint; ctx.fillText(`${Math.round(100 * (off + bottom - y) / total)} % of this pane`, x, bottom + 32);
+    setFont(ctx, vfont(20)); ctx.fillStyle = VC.faint; ctx.fillText(`${Math.round(100 * (off + bottom - y) / total)} % of this pane`, x, bottom + 32);
   }
 }
 const BC = { muted: 'muted', faint: 'faint', amber: 'amber', red: 'red', green: 'green' };
@@ -589,7 +696,7 @@ const BC = { muted: 'muted', faint: 'faint', amber: 'amber', red: 'red', green: 
 function drawBlock(ctx, P, b, x, y, W, top, bottom, dry) {
   const inView = (yy, h) => !dry && yy >= top && yy + h <= bottom;
   const text = (t, px, lh, col, wt, max) => {
-    ctx.font = vfont(px, wt);
+    setFont(ctx, vfont(px, wt));
     const L = wrapLines(ctx, t, W);
     const n = max ? Math.min(max, L.length) : L.length;
     if (!dry) { ctx.fillStyle = col; L.slice(0, n).forEach((l, k) => { if (y + k * lh + lh > top && y + k * lh < bottom) ctx.fillText(k === n - 1 && n < L.length ? l + '…' : l, x, y + k * lh); }); }
@@ -597,23 +704,23 @@ function drawBlock(ctx, P, b, x, y, W, top, bottom, dry) {
   };
   if (b.h !== undefined) {
     let h = 0;
-    if (b.sub) { ctx.font = vfont(20, 700); if (!dry) { ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, b.sub.toUpperCase(), W), x, y); } h += 30; }
-    ctx.font = vfont(44, 700);
+    if (b.sub) { setFont(ctx, vfont(20, 700)); if (!dry) { ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, b.sub.toUpperCase(), W), x, y); } h += 30; }
+    setFont(ctx, vfont(44, 700));
     if (!dry) { ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, b.h, W), x, y + h); }
     return h + 62;
   }
   if (b.p !== undefined) return text(b.p, b.c === 'faint' ? 21 : 24, b.c === 'faint' ? 29 : 33, VC[BC[b.c]] || VC.ink, 400) + 12;
   if (b.code !== undefined) {
-    ctx.font = '400 21px ui-monospace, Menlo, monospace';
+    setFont(ctx, '400 21px ui-monospace, Menlo, monospace');
     if (!dry) { rr(ctx, x, y, W, 44, 6); ctx.fillStyle = VC.chip; ctx.fill(); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, b.code, W - 24), x + 12, y + 11); }
     return 56;
   }
   if (b.kv) {
     let h = 0;
     for (const [k, v] of b.kv) {
-      ctx.font = vfont(20);
+      setFont(ctx, vfont(20));
       if (!dry && y + h > top && y + h < bottom) { ctx.fillStyle = VC.faint; ctx.fillText(k, x, y + h + 3); }
-      ctx.font = vfont(22);
+      setFont(ctx, vfont(22));
       const L = wrapLines(ctx, String(v), W - 190).slice(0, 4);
       if (!dry) { ctx.fillStyle = VC.ink; L.forEach((l, i) => { const yy = y + h + i * 30; if (yy > top && yy + 30 < bottom) ctx.fillText(l, x + 190, yy); }); }
       h += Math.max(1, L.length) * 30 + 6;
@@ -633,12 +740,12 @@ function drawBlock(ctx, P, b, x, y, W, top, bottom, dry) {
   }
   if (b.picker) return drawPicker(ctx, P, b.picker, x, y, W, dry, inView(y, CPKX.h));   // (the colour picker's block: e7h_colour.js)
   let h = 0;
-  if (b.label) { ctx.font = vfont(20, 700); if (!dry && y > top && y + 28 < bottom) { ctx.fillStyle = VC.muted; ctx.fillText(b.label, x, y); } h += 32; }
+  if (b.label) { setFont(ctx, vfont(20, 700)); if (!dry && y > top && y + 28 < bottom) { ctx.fillStyle = VC.muted; ctx.fillText(b.label, x, y); } h += 32; }
   if (b.row) {
     let cx = x, cy = y + h;
     const bh = 54;
     for (const t of b.row.filter(q => !q.page)) {
-      ctx.font = vfont(22, t.on || t.primary ? 700 : 400);
+      setFont(ctx, vfont(22, t.on || t.primary ? 700 : 400));
       const w = Math.min(W, Math.max(110, Math.ceil(textW(ctx, t.label)) + 40 + (t.sw ? 34 : 0)));
       if (cx + w > x + W && cx > x) { cx = x; cy += bh + 10; }
       if (!dry) {
@@ -647,7 +754,7 @@ function drawBlock(ctx, P, b, x, y, W, top, bottom, dry) {
         // (a colour's button: its swatch, then its name)
         if (t.sw) {
           swatch(ctx, cx + 14, cy + 15, 24, t.sw); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(232,238,248,0.55)'; ctx.stroke();
-          ctx.font = vfont(22, t.on ? 700 : 400); ctx.fillStyle = color || VC.ink; ctx.textBaseline = 'middle';
+          setFont(ctx, vfont(22, t.on ? 700 : 400)); ctx.fillStyle = color || VC.ink; ctx.textBaseline = 'middle';
           ctx.fillText(fitText(ctx, t.label, w - 62), cx + 48, cy + bh / 2 + 1); ctx.textBaseline = 'top';
         }
       }
@@ -662,9 +769,9 @@ function drawBlock(ctx, P, b, x, y, W, top, bottom, dry) {
       vButton(ctx, P, t.id, x, gy, W, hh, '', inView(gy, hh) && !t.dis ? () => act(t.act, t.v) : null, { on: t.on, r: 10 });
       if (t.sel) { rr(ctx, x + 1, gy + 1, W - 2, hh - 2, 10); ctx.lineWidth = 4; ctx.strokeStyle = VC.cyan; ctx.stroke(); }
       if (t.col) { ctx.fillStyle = t.col; ctx.fillRect(x + 8, gy + 12, 6, hh - 24); }
-      ctx.font = vfont(19); const sw = Math.min(W * 0.4, textW(ctx, t.sub || ''));
+      setFont(ctx, vfont(19)); const sw = Math.min(W * 0.4, textW(ctx, t.sub || ''));
       ctx.fillStyle = VC.muted; ctx.textAlign = 'right'; ctx.fillText(fitText(ctx, t.sub || '', W * 0.4), x + W - 18, gy + 20); ctx.textAlign = 'left';
-      ctx.font = vfont(25, 700); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, t.label + (t.lock ? '  🔒' : ''), W - sw - 70), x + 26, gy + 17);
+      setFont(ctx, vfont(25, 700)); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, t.label + (t.lock ? '  🔒' : ''), W - sw - 70), x + 26, gy + 17);
     }
     return h + hh + 12;
   }
@@ -683,10 +790,10 @@ function drawBlock(ctx, P, b, x, y, W, top, bottom, dry) {
       const px = cx + 8, py = cy + 8, pic = cardPic(t);
       ctx.save(); rr(ctx, px, py, ph, ph, 7); ctx.fillStyle = '#0b1322'; ctx.fill(); ctx.clip();
       if (pic && pic.img) ctx.drawImage(pic.img, px, py, ph, ph);
-      else { ctx.font = vfont(34, 700); ctx.fillStyle = VC.faint; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.kind || '', px + ph / 2, py + ph / 2); }
+      else { setFont(ctx, vfont(34, 700)); ctx.fillStyle = VC.faint; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.kind || '', px + ph / 2, py + ph / 2); }
       ctx.restore(); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      ctx.font = vfont(22, 700); ctx.fillStyle = t.dis ? VC.faint : VC.ink; ctx.fillText(fitText(ctx, t.label + (t.warn ? '  ⚠' : ''), cw - 20), cx + 10, py + ph + 10);
-      ctx.font = vfont(18); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, t.sub || '', cw - 20), cx + 10, py + ph + 40);
+      setFont(ctx, vfont(22, 700)); ctx.fillStyle = t.dis ? VC.faint : VC.ink; ctx.fillText(fitText(ctx, t.label + (t.warn ? '  ⚠' : ''), cw - 20), cx + 10, py + ph + 10);
+      setFont(ctx, vfont(18)); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, t.sub || '', cw - 20), cx + 10, py + ph + 40);
       if (t.sub2) { ctx.fillStyle = VC.faint; ctx.fillText(fitText(ctx, t.sub2, cw - 20), cx + 10, py + ph + 64); }
       ctx.globalAlpha = 1;
     });
@@ -700,10 +807,10 @@ function drawBlock(ctx, P, b, x, y, W, top, bottom, dry) {
         const live = inView(ry, rh) && !t.dis, w = W;
         vButton(ctx, P, t.id, x, ry, w, rh - 6, '', live ? () => act(t.act, t.v) : null, { on: t.on, r: 8 });
         if (t.col) { ctx.fillStyle = t.col; ctx.fillRect(x + 4, ry + 8, 5, rh - 22); }
-        ctx.font = vfont(23, t.on ? 700 : 400); ctx.fillStyle = t.dis ? VC.faint : VC.ink;
+        setFont(ctx, vfont(23, t.on ? 700 : 400)); ctx.fillStyle = t.dis ? VC.faint : VC.ink;
         const sub = t.sub || '';
         ctx.fillText(fitText(ctx, t.label + (t.warn ? '  ⚠' : ''), w * 0.6 - 24), x + 20, ry + 14);
-        ctx.font = vfont(19); ctx.fillStyle = VC.muted; ctx.textAlign = 'right'; ctx.fillText(fitText(ctx, sub, w * 0.4 - 16), x + W - 14, ry + 17); ctx.textAlign = 'left';
+        setFont(ctx, vfont(19)); ctx.fillStyle = VC.muted; ctx.textAlign = 'right'; ctx.fillText(fitText(ctx, sub, w * 0.4 - 16), x + W - 14, ry + 17); ctx.textAlign = 'left';
       }
       h += rh;
     }
@@ -739,15 +846,15 @@ function drawItemCard(ctx, P, t, cx, cy, cw, ph, base, ch, inView) {
   ctx.save(); rr(ctx, px, py, ph, ph, 7); ctx.fillStyle = '#0b1322'; ctx.fill(); ctx.clip();
   if (pic && pic.img) ctx.drawImage(pic.img, px, py, ph, ph);
   else if (t.tile) ctx.drawImage(tileFor(t.tile), px, py, ph, ph);
-  else { ctx.font = vfont(34, 700); ctx.fillStyle = VC.faint; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.kind || '', px + ph / 2, py + ph / 2); }
+  else { setFont(ctx, vfont(34, 700)); ctx.fillStyle = VC.faint; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.kind || '', px + ph / 2, py + ph / 2); }
   ctx.restore(); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   // its marks, at the picture's top right: locked in place, and moving (a motion, a recorded path or a behaviour)
   let mx = px + ph - 8;
-  const mark = (s, col) => { ctx.font = vfont(19, 700); const w = Math.ceil(textW(ctx, s)) + 18; mx -= w; rr(ctx, mx, py + 8, w, 34, 8); ctx.fillStyle = 'rgba(4,10,20,0.8)'; ctx.fill(); ctx.fillStyle = col; ctx.fillText(s, mx + 9, py + 16); mx -= 6; };
+  const mark = (s, col) => { setFont(ctx, vfont(19, 700)); const w = Math.ceil(textW(ctx, s)) + 18; mx -= w; rr(ctx, mx, py + 8, w, 34, 8); ctx.fillStyle = 'rgba(4,10,20,0.8)'; ctx.fill(); ctx.fillStyle = col; ctx.fillText(s, mx + 9, py + 16); mx -= 6; };
   if (t.moves) mark('moves', VC.cyan);
   if (t.lock) mark('🔒', VC.ink);
-  ctx.font = vfont(22, 700); ctx.fillStyle = t.dis ? VC.faint : VC.ink; ctx.fillText(fitText(ctx, t.label, cw - 20), cx + 10, py + ph + 10);
-  ctx.font = vfont(18); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, t.sub || '', cw - 20), cx + 10, py + ph + 40);
+  setFont(ctx, vfont(22, 700)); ctx.fillStyle = t.dis ? VC.faint : VC.ink; ctx.fillText(fitText(ctx, t.label, cw - 20), cx + 10, py + ph + 10);
+  setFont(ctx, vfont(18)); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, t.sub || '', cw - 20), cx + 10, py + ph + 40);
   if (t.sub2) { ctx.fillStyle = VC.faint; ctx.fillText(fitText(ctx, t.sub2, cw - 20), cx + 10, py + ph + 64); }
   // Shows and Hides (a cube selected): two toggles side by side, the card's under its tags, a tag's under the tag
   const toggles = (L, v, tx, ty, tw, th, px2) => {
@@ -786,10 +893,10 @@ function drawBar(ctx, P, b, x, y, W, dry) {
   ctx.beginPath(); ctx.arc(xp, ty, P.hover === b.id ? 18 : 15, 0, 7); ctx.fillStyle = col; ctx.fill();
   if (S.held) { ctx.lineWidth = 3; ctx.strokeStyle = VC.ink; ctx.stroke(); }
   if (S.held && !S.p) { ctx.fillStyle = '#04131c'; ctx.fillRect(xp - 5, ty - 6, 3, 12); ctx.fillRect(xp + 2, ty - 6, 3, 12); }
-  ctx.font = vfont(22, 700); ctx.fillStyle = col;
+  setFont(ctx, vfont(22, 700)); ctx.fillStyle = col;
   const tt = S.t.toFixed(1) + ' s', tw = textW(ctx, tt);
   ctx.fillText(tt, clamp(xp - tw / 2, x, x + W - tw), y + 2);
-  ctx.font = vfont(19); ctx.fillStyle = VC.muted; ctx.fillText('0 s', x0 - 6, ty + 24);
+  setFont(ctx, vfont(19)); ctx.fillStyle = VC.muted; ctx.fillText('0 s', x0 - 6, ty + 24);
   ctx.textAlign = 'right'; ctx.fillText(d.toFixed(1) + ' s', x1 + 6, ty + 24); ctx.textAlign = 'left';
   return BAR.h + 14;
 }
@@ -858,13 +965,13 @@ function drawFoot(ctx, P) {
     ctx.fillStyle = VC.ink; tri(262, 88, 1); ctx.fillRect(271, 75, 5, 26);
     const x0 = 344, x1 = P.w - 40, ty = 100;
     const m = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-    ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.textAlign = 'right'; ctx.fillText(m(t) + ' / ' + m(T_END), x1, 44); ctx.textAlign = 'left';
+    setFont(ctx, vfont(22)); ctx.fillStyle = VC.muted; ctx.textAlign = 'right'; ctx.fillText(m(t) + ' / ' + m(T_END), x1, 44); ctx.textAlign = 'left';
     // this story's Slideshow switch, left of the clock (placed for the longest clock, so it never shifts)
     const sx = x1 - textW(ctx, m(T_END) + ' / ' + m(T_END)) - 220;
     if (HOST.slides) vButton(ctx, P, 'slides', sx, 26, 198, 42, 'Slideshow: ' + (slidesOn() ? 'on' : 'off'), slideToggle, { on: slidesOn(), px: 20 });
     // slideshow: waiting at the end of a chapter, Next in the place of the chapter's name (the panel above has it)
     if (SLIDE.at >= 0) vButton(ctx, P, 'slideNext', x0, 16, 180, 48, 'Next', slideNext, { primary: true, px: 28 });
-    else { ctx.font = vfont(27, 700); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, CH[ci].name, (HOST.slides ? sx : x1 - 160) - 16 - x0), x0, 40); }
+    else { setFont(ctx, vfont(27, 700)); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, CH[ci].name, (HOST.slides ? sx : x1 - 160) - 16 - x0), x0, 40); }
     rr(ctx, x0, ty, x1 - x0, 6, 3); ctx.fillStyle = 'rgba(160,178,202,0.28)'; ctx.fill();
     rr(ctx, x0, ty, (x1 - x0) * t / T_END, 6, 3); ctx.fillStyle = VC.cyan; ctx.fill();
     ctx.fillStyle = 'rgba(160,178,202,0.6)';

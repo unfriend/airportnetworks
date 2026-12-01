@@ -1,20 +1,21 @@
 {
-  "version": "networks-v255",
+  "version": "networks-v256",
   "date": "2026-12-01",
   "new": [
-    "In the studio, editing in a headset should stutter less when you point at things or select them.",
-    "The names shown for what you point at and what is selected are drawn again in place, not made anew each time.",
-    "Selecting something sends only the lower part of the headset panel to the graphics chip, not the whole panel.",
-    "Drawing the studio's headset panel measures its words far fewer times.",
-    "After a review, the studio's frame profile no longer miscounts programs made while it was off, and some unused code is gone."
+    "In the studio, selecting something in a headset should stutter less: the panel works out its words' widths and line breaks far faster.",
+    "A long Item pane is now drawn over two frames, its top half first, so no single frame carries all of it.",
+    "The names shown for what you point at and what is selected keep one picture size and send only the part their words use.",
+    "Those names are drawn without blurred smaller copies: they look a little sharper.",
+    "The studio's frame profile counts the pane's paints, its parts and the remembered line breaks."
   ],
   "test": [
-    "In the studio in a headset, turn on editing, sweep the ray across objects and select several in turn: the names and the Item pane should show as before.",
-    "Change tabs on the studio's headset panel and point at its buttons: they should light and work as before.",
-    "Switch labels between on top and in 3D in the headset settings, then point at things again: the names should look the same size as before."
+    "In the studio in a headset, turn on editing and select several objects in turn: the Item pane should look exactly as before, perhaps a frame later.",
+    "Sweep the ray across many objects: the name beside each should be the same size and wording as before, with no flicker.",
+    "Move your head slowly while a name is shown: say whether its letters shimmer more than before.",
+    "Scroll a long Item pane and press its buttons, top and bottom: each should work as before."
   ],
   "untested": [
     "The frame time gained on a real Quest: measured only in a pretend headset in a browser so far.",
-    "How the panel and the labels look in a real headset, until they are tried there."
+    "How the names look without their smaller copies in a real headset, until they are tried there."
   ]
 }

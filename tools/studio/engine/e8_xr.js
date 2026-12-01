@@ -209,54 +209,94 @@ function labelWords(L) {
   const b = L.el.querySelector('b'), bold = b ? b.textContent : '';
   return [bold, L.el.textContent.slice(bold.length).trim(), ['mag', 'amb', 'grn', 'cyn'].find(k => L.el.classList.contains(k)) || ''];
 }
-// the label drawn on cv at its left, its plate as wide as its words; fresh: cv sized for it, else cleared and drawn
-// again, or false when its words no longer fit
-function labelPaint(L, cv, fresh) {
-  const [bold, rest, cls] = labelWords(L), ctx = cv.getContext('2d'), px = 34, H = 56, pad = 16, gap = bold && rest ? 10 : 0;
-  ctx.font = vfont(px, 700); const wb = bold ? textW(ctx, bold) : 0;
-  ctx.font = vfont(px); const wr = rest ? textW(ctx, rest) : 0;
-  const w = Math.ceil(pad * 2 + wb + gap + wr);
-  if (fresh) { cv.width = w; cv.height = H; }
-  else if (w > cv.width) return false;
-  else ctx.clearRect(0, 0, cv.width, H);
+// the label drawn on cv at its left, its plate as wide as its words; fit: cv sized for it (a label made once), else (the
+// hover's and the selection's, LBLX) drawn on the canvas as it is, cleared as far as it was used before, made wider only
+// when the words do not fit it. Returns its class and the width it uses
+// (v256) The hover's and the selection's label keep a canvas and a texture of one size (LBLX.w wide, wider once for words
+// longer than that, and so it stays), show only the part their words use (the texture's repeat, which the sprite and the
+// sign both read; their proportions from that width, so the words are as large to the eye as before) and send only that
+// part (texSubImage2D, labelSend), with no mipmaps. Until v256 each new word on them resized the canvas and sent the whole
+// texture again at its new size with its mipmaps (0.6 to 1.2 ms of script on the Quest at each change of what the ray
+// points at: about 0.2 missed frames a change)
+// (mip: false, no mipmaps: measured headless at 18 to 22 px tall, about its size in a Quest at any distance, the words are
+// sharper than mipmapped and change 2 to 3 % in their edges' contrast as they move a fraction of a pixel, against 1 %
+// mipmapped; true makes the mipmaps again after each part sent, the canvas and texture still never resized)
+const LBLX = { w: 1024, step: 256, H: 56, mip: false };
+function labelPaint(L, cv, fit) {
+  const [bold, rest, cls] = labelWords(L), ctx = cv.getContext('2d'), px = 34, H = LBLX.H, pad = 16, gap = bold && rest ? 10 : 0;
+  setFont(ctx, vfont(px, 700)); const wb = bold ? textW(ctx, bold) : 0;
+  setFont(ctx, vfont(px)); const wr = rest ? textW(ctx, rest) : 0;
+  const w = Math.ceil(pad * 2 + wb + gap + wr), o = L.ltex;
+  if (fit) { cv.width = w; cv.height = H; ctx.__vf = undefined; }   // (a canvas sized afresh forgets its font: setFont)
+  else if (w > cv.width || cv.height !== H) { cv.width = Math.max(LBLX.w, Math.ceil(w / LBLX.step) * LBLX.step); cv.height = H; ctx.__vf = undefined; pC('labels: canvas made wider'); }
+  else {   // (the state a fresh canvas has, where the label sets none; what it used before cleared, two columns past it)
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.textAlign = 'start';
+    ctx.clearRect(0, 0, Math.min(cv.width, Math.max(w, o && o.uw || 0) + 2), H);
+  }
   const [col, acc] = LBL_STYLE[cls] || LBL_STYLE[''];
   ctx.save(); rr(ctx, 0, 0, w, H, 8); ctx.clip();
   ctx.fillStyle = cls === 'tip' ? 'rgba(10,19,34,0.97)' : 'rgba(3,8,16,0.82)'; ctx.fillRect(0, 0, w, H);
   if (acc) { ctx.fillStyle = acc; ctx.fillRect(0, 0, 5, H); }
   ctx.restore();
   ctx.textBaseline = 'middle'; ctx.fillStyle = col;
-  ctx.font = vfont(px, 700); ctx.fillText(bold, pad, H / 2 + 1);
-  ctx.font = vfont(px); ctx.fillText(rest, pad + wb + gap, H / 2 + 1);
-  return { cls };
+  setFont(ctx, vfont(px, 700)); ctx.fillText(bold, pad, H / 2 + 1);
+  setFont(ctx, vfont(px)); ctx.fillText(rest, pad + wb + gap, H / 2 + 1);
+  return { cls, w };
 }
 function labelTex(L) {
   if (L.ltex) return L.ltex;
   // (v235) drawn on the CPU (willReadFrequently): its upload to the card is then a plain copy, as the stories' labelTex
-  const cv = document.createElement('canvas');
+  const cv = document.createElement('canvas'), fixed = L.kind === 'extra';
   cv.getContext('2d', { willReadFrequently: true });
-  const p = labelPaint(L, cv, true), tex = new THREE.CanvasTexture(cv);
+  if (fixed) { cv.width = LBLX.w; cv.height = LBLX.H; }
+  const p = labelPaint(L, cv, !fixed), tex = new THREE.CanvasTexture(cv);
   tex.anisotropy = 4;
+  if (fixed) { if (!LBLX.mip) { tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; } tex.repeat.set(p.w / cv.width, 1); }
   pC('labels: made');
-  return (L.ltex = { tex, cv, aspect: cv.width / cv.height, tip: p.cls === 'tip' });
+  return (L.ltex = { tex, cv, fixed, uw: p.w, cw: cv.width, aspect: p.w / cv.height, tip: p.cls === 'tip' });
 }
-// a label whose words changed (labelSet): its picture drawn again in place (v254), on its own canvas sized to the new
-// words as a new label's is (so the same picture), sent to its own texture; its sprite, sign and their materials kept, so
-// no shader program is let go and linked again. Until v254 the studio's hover and selection labels were dropped and made
-// anew at every change of words: when the old sprite was the last user of its program, three.js deleted it and linked it
-// again in the next render (2 to 5 ms on the Quest, besides the new canvas, texture and material). Emptied (nothing
+// a label whose words changed (labelSet): its picture drawn again in place (v254), sent to its own texture; its sprite, sign
+// and their materials kept, so no shader program is let go and linked again. Until v254 the studio's hover and selection
+// labels were dropped and made anew at every change of words: when the old sprite was the last user of its program,
+// three.js deleted it and linked it again in the next render (2 to 5 ms on the Quest, besides the new canvas, texture and
+// material). (v256) On its canvas as it is (labelPaint, LBLX), only the part used now or before sent. Emptied (nothing
 // pointed at or selected), the label is only hidden (xrUpdate) and keeps its last picture until new words come
 function labelRedraw(L) {
   const o = L.ltex;
   if (!o || !L.txt) return;
-  const w0 = o.cv.width;
-  labelPaint(L, o.cv, true);
-  o.tex.needsUpdate = true;
-  if (o.cv.width !== w0) labelAspect(L);
+  if (!o.fixed) {   // (a label of its own size: drawn again at the words' width, sent whole)
+    const w0 = o.cv.width;
+    labelPaint(L, o.cv, true); o.uw = o.cv.width;
+    o.tex.needsUpdate = true;
+    if (o.cv.width !== w0) labelAspect(L);
+    pC('labels: redrawn in place');
+    return;
+  }
+  const u0 = o.uw, p = labelPaint(L, o.cv, false);
+  o.uw = p.w;
+  if (o.cv.width !== o.cw) { o.cw = o.cv.width; o.tex.needsUpdate = true; }   // (made wider: sent whole, once)
+  else labelSend(o, Math.min(o.cv.width, Math.max(p.w, u0) + 2));
+  o.tex.repeat.set(p.w / o.cv.width, 1);
+  if (p.w !== u0) labelAspect(L);
   pC('labels: redrawn in place');
 }
-// its sprite's and sign's proportions follow its canvas (the words' width at the same height: the same size to the eye)
+// the columns 0 to x1 of a label's canvas sent into its texture as they are (WebGL 2; else, or before its first upload, sent whole)
+function labelSend(o, x1) {
+  const R = GL.renderer, T = o.tex;
+  try {
+    const pr = R.properties.get(T), wt = pr && pr.__webglTexture;
+    if (!wt || pr.__version !== T.version || !R.capabilities.isWebGL2) { T.needsUpdate = true; return; }
+    const gl = R.getContext();
+    R.state.bindTexture(gl.TEXTURE_2D, wt);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, x1, o.cv.height, gl.RGBA, gl.UNSIGNED_BYTE, o.cv);
+    if (T.generateMipmaps && T.minFilter !== THREE.NearestFilter && T.minFilter !== THREE.LinearFilter) gl.generateMipmap(gl.TEXTURE_2D);
+    pC('labels: sent in part'); pC('labels: sent px', x1 * o.cv.height);
+  } catch (e) { T.needsUpdate = true; }
+}
+// its sprite's and sign's proportions follow the width its words use (the same height: the same size to the eye)
 function labelAspect(L) {
-  const o = L.ltex, a = (o.aspect = o.cv.width / o.cv.height);
+  const o = L.ltex, a = (o.aspect = o.uw / o.cv.height);
   if (L.sprite) { L.sprite.userData.aspect = a; L.sprite.center.set(-0.35 / a, 0.5); }
   if (L.sign) {
     const x0 = 0.35 / a, x1 = x0 + 1, P = L.sign.geometry.attributes.position;
@@ -1108,7 +1148,7 @@ function xrEnterScene() {
   for (const L of [...ST.labels, ...LBL.sets, ...LBL.extra]) L.el.style.opacity = 0;
   if (document.fonts && !XR.fontOK) {
     Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => {
-      XR.fontOK = 1;
+      XR.fontOK = 1; TXW.clear();
       [...ST.labels, ...LBL.sets, ...LBL.extra].forEach(dropSprite);
     }).catch(() => {});
   }

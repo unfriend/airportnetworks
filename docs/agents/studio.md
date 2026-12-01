@@ -55,33 +55,33 @@
   - 1417: The ghost, Pause and placing what moves (5.4 KB)
   - 1466: A model's timeline (4.0 KB)
   - 1504: As it moves: clip by distance (3.8 KB)
-- 1536: Editing, performance and saving (61.4 KB)
+- 1536: Editing, performance and saving (67.4 KB)
   - 1538: Nothing see-through while editing (3.1 KB)
   - 1568: Performance (4.6 KB)
   - 1610: Editing without the cost (2.7 KB)
-  - 1636: Frame time while editing (v242) (38.9 KB)
-  - 1999: Editing (5.7 KB)
-  - 2053: The panes (5.3 KB)
-  - 2102: Saving (1.1 KB)
-- 2115: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2117: Example scenes (4.2 KB)
-  - 2155: Placement in a headset (3.0 KB)
-  - 2184: Shared rooms (0.7 KB)
-  - 2194: Trackers (0.5 KB)
-  - 2202: The Bliss XP room (example scene) (3.8 KB)
-  - 2235: The studio tour (example scene) (2.2 KB)
-  - 2258: Game screens (0.9 KB)
-  - 2269: The tracker guide (example scene) (2.9 KB)
-  - 2296: Untested on a headset (2.2 KB)
-- 2318: Live sound (v162) (0.9 KB)
-- 2329: Props on trackers and a character worn with them (6.5 KB)
-  - 2331: The trackers here (0.5 KB)
-  - 2338: Props (0.9 KB)
-  - 2349: A character worn with trackers (3.0 KB)
-  - 2378: Takes (0.6 KB)
-  - 2387: Mirror the visitor (1.5 KB)
-- 2404: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2460: From CLAUDE.md (1.9 KB)
+  - 1636: Frame time while editing (v242) (44.9 KB)
+  - 2053: Editing (5.7 KB)
+  - 2107: The panes (5.3 KB)
+  - 2156: Saving (1.1 KB)
+- 2169: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2171: Example scenes (4.2 KB)
+  - 2209: Placement in a headset (3.0 KB)
+  - 2238: Shared rooms (0.7 KB)
+  - 2248: Trackers (0.5 KB)
+  - 2256: The Bliss XP room (example scene) (3.8 KB)
+  - 2289: The studio tour (example scene) (2.2 KB)
+  - 2312: Game screens (0.9 KB)
+  - 2323: The tracker guide (example scene) (2.9 KB)
+  - 2350: Untested on a headset (2.2 KB)
+- 2372: Live sound (v162) (0.9 KB)
+- 2383: Props on trackers and a character worn with them (6.5 KB)
+  - 2385: The trackers here (0.5 KB)
+  - 2392: Props (0.9 KB)
+  - 2403: A character worn with trackers (3.0 KB)
+  - 2432: Takes (0.6 KB)
+  - 2441: Mirror the visitor (1.5 KB)
+- 2458: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2514: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1995,6 +1995,60 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
     (beside `panel: whole uploads`, `panel: patches` and their pixels). `gl: programs linked` counts from the last
     program seen; a fresh start of the profile (`prof(true)`) forgets it (v255), so programs linked while it was off are
     not counted in its first frame.
+- **v254 on the Quest, and what was left** (1 December 2026; bliss-xp, AR 120 Hz, the fixed view; missed frames in 10 s,
+  v253 then v254): edit point 60 then 32, select 25 then 24, cycle (20 s) 105 then 89 (worst frame still 42 ms), cubes 45
+  then 35, move 24 then 23, idle 3 then 4, viewing 0. An investigator measured v255 on the headset: the panel's upload and
+  its mipmaps were not the cost (its `texSubImage2D` 0.0 to 0.2 ms, `generateMipmap` about 0; no mipmaps, or a pane painted
+  and never sent, gained nothing), the script at each change was. An object's Item pane still took 5 to 31 ms to paint
+  (groups 4.5 to 7, sounds and cubes 5 to 14), about 60 % of it in v254's own `textW`: its key read `ctx.font`, and
+  Chromium writes the font string out again at every read (about 10 microseconds for `vfont`'s long string), about 1,500
+  times a pane even with every width remembered; most calls were `wrapLines` measuring each word's prefix, twice, as
+  `drawExplorePane` runs every block dry (the heights) and then draws it. The worst frame, 40 to 50 ms, was the first paint
+  of an object's pane after the scene opened (the width memo starts empty: 686 `measureText` calls). A hover change cost
+  about 0.2 to 0.25 missed frames, 0.2 of it the label: drawn again on a canvas resized to its words and sent whole at the
+  new size with its mipmaps (0.6 to 1.2 ms of script). With the panel and labels off, cycle still missed 33 in 20 s (about
+  1.6 a selection: the press's own frame, `pressItem` 0.9 to 1.7 ms and the looks gathered again for `STU.sel`).
+- **What v256 changed** (untested on the Quest until the bench measures it):
+  - Fonts known, not read (`setFont`, `fontOf`, `textW`, `e9_panels.js`): every `ctx.font` of the panels, the colour
+    picker's block and the labels goes through `setFont`, which keeps the string on the context (`__vf`, with the canvas's
+    size then); `textW` keys its memo on that (a map a font, no concatenation). A font set any other way (the context's own
+    setter, which `setFont` tags), `ctx.restore()` and a resize forget it, and `textW` reads `ctx.font` once as before: never
+    a wrong width. `vfont` hands back the same string for the same size and weight.
+  - Wraps remembered (`wrapLines`, `TXW.w`): by font, width and words, so the dry pass and the drawing share them and a
+    second visit wraps nothing; frozen, past 3,000 forgotten, cleared with the widths (also at the headset's font check).
+    A line's width is its words' widths and a space's added up; only within `WRAP.m` (3 px) of the limit is the line
+    measured whole. Headless (bliss-xp, 162 items, a selection change): `ctx.font` read about 1,090 times before, none
+    now; widths asked about 1,090 before, about 260 now (first visits; about 280 on a second, with 0.1 `measureText`); 34
+    `measureText` before, 12 now; about 46 wraps remembered and 3 worked out a selection. Painting in software the largest
+    paint frame of a selection went from a median of 18 ms to 11 (19 to 10 on a second visit).
+  - The pane painted in two parts (`panePart2`, `SPLIT`, `P.split`, `P.part`): after the frame it waits (`P.dfr`), a pane
+    whose content shows 500 px or more is drawn down to the block boundary nearest its middle and those rows sent; the next
+    frame draws the rest from the heights kept, clipped below that row, and sends it. Split where a block ends: a shape that
+    crosses the second part's clip is rasterised a hair otherwise near the edge (17 cube panes differed by a few pixels
+    when split at the plain middle). The regions, bars, pickers and lit rectangles are the two parts' together, each once.
+    Between the parts the lower rows of the texture show the old pane for a frame (a hover's patch there sends the new);
+    any other change starts a whole paint again. Every one of bliss-xp's 162 Item panes is split now; the card lags one
+    frame more.
+  - Labels of one size (`LBLX`, `labelPaint`, `labelRedraw`, `labelSend`, `labelAspect`, `e8_xr.js`): the hover's and the
+    selection's label keep a 1024 x 56 canvas and texture (wider, in steps of 256 px, once for longer words, and so they
+    stay), clear only what was used, send only the columns used now or before (`texSubImage2D`), show them through the
+    texture's repeat (the sprite and the sign read it) and take their proportions from that width, so the words are as
+    large as before. No mipmaps (`LBLX.mip` false; true makes them after each send): headless at 18 to 22 px tall, about a
+    label's size in a Quest at any distance, the words are sharper than mipmapped and their edges change 2 to 3 % as they
+    move a fraction of a pixel, against 1 % mipmapped; at 1:1 the new sprite draws the same pixels as v255's (within 1).
+    Headless, 162 hover changes: 156 `texImage2D` (6.6 MP) and 324 canvas resizes before; 3 `texImage2D` (the hover label
+    made, or made wider) and 6 resizes now, one `texSubImage2D` of about 45,000 px a change, no mipmaps.
+  - Byte for byte: the 162 Item panes, both labels' words, the panel's regions, lit rectangles, bars and pickers after a
+    selection are the same as v255's (`h2.mjs` harness, kept outside the repository).
+  - Left: the press's own frame (`quietFrame` and `lookKey`, `e6_items.js`, key on `STU.sel` and `STU.hover`, so a change
+    visits every item and gathers every look again): gathering only the two items that changed is not plainly safe, as a
+    look also depends on groups, cut-outs, hot corners and the members of a selected group. `panelSend`'s canvas is now
+    resized twice a selection (each part's height), as before when the pane's height changed.
+  - Profile counts: `pane: paints`, `pane: parts`, `wrap: remembered`, `wrap: worked out`, `wrap: lines measured`,
+    `text: fonts read`, `labels: sent in part`, `labels: sent px`, `labels: canvas made wider`; `panel: pane paints` and
+    `P.paned` count a pane paint once, `panel: pane patches` each part sent.
+  - The lesson: reading `ctx.font` is slow in Chromium (it is written out at every read); a memo keyed on a canvas's font
+    must key on the font the code set, not on what the canvas reports.
 
 ### Editing
 
