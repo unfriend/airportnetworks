@@ -85,3 +85,35 @@ whether multiview works in immersive AR there, only the Quest can say.
 - `three.webgpu.js` eafead3154ec06093f3108bddceab360f048a6fcebd7c085d5aae0ab5404bd25
 - `three.tsl.js` d8f3cdb8b85b799a5631bd9a8d77e185d88ce1eb1bb051f48b332728a5423e3f
 - `LICENSE.txt` 8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc
+
+## What the Quest 3 said (1 December 2026)
+
+Quest Browser 157 (Chrome 157), immersive AR at 120 Hz, 3360 x 1760, antialias on, 20 s a row (about 2400 frames), jobs
+`20261201-144532-y8mu` to `20261201-145442-1ylm`. Script is the whole XR frame callback (the timer steps by 0.1 ms).
+`OVR_multiview2` is offered without a flag, with the multisampled call three.js needs; multiview engaged (a texture
+array of 2, one draw an object, 10 shaders with the declaration).
+
+| Variant | script ms, 0 cubes | script ms, 200 cubes | an extra cube | draws at 200 | GL calls at 200 | missed in 20 s at 200 |
+|---|---:|---:|---:|---:|---:|---:|
+| r128 `WebGLRenderer` | 0.87 (again 0.85) | 3.65 | 14 µs | 434 | 2835 | 3 |
+| r187 `WebGLRenderer` | 0.86 (base layer 0.85) | 2.51 | 8 µs | 434 | 1422 | 4 |
+| r187 `WebGPURenderer` on WebGL 2 | 1.28 | 3.16 | 9 µs | 434 | 1836 | 74 |
+| the same with multiview | 1.23 | 2.86 | 8 µs | 217 | 532 | 3 |
+
+Traces at 200 cubes (10 s each, traced times read higher), a frame:
+
+| | r128 | r187 `WebGLRenderer` | multiview |
+|---|---:|---:|---:|
+| script | 3.6 ms | 2.6 ms | 2.7 ms |
+| main thread waiting for the GPU's fence | 1.35 ms | 2.1 ms | 1.9 ms |
+| main thread busy in all | 5.9 ms | 5.8 ms | 5.7 ms |
+| GPU process's main thread | 1.8 ms | 2.05 ms | 1.6 ms |
+| the headset's CPU busy (VrApi) | 41 % | 35 % | 32 % |
+| the headset's GPU busy (VrApi) | 58 % | 58 % | 60 % |
+
+Read: at hello's size (17 objects) no version is cheaper, and the new renderer costs 0.4 ms more before it draws
+anything. With many objects r187's ordinary renderer needs about 40 % less script an object than r128; multiview on the
+new renderer is no better than that in script, and saves about a fifth of the GPU process's CPU. The GPU's own load does
+not change. The main thread is not free sooner in any of them: the time script saves is spent waiting for the fence.
+Not measured: transparency sorting, the sharp layer, occlusion and post-processing with multiview; a real story's
+shaders (they would have to be rewritten as node materials first).
