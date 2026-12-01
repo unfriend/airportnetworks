@@ -15,12 +15,27 @@ function rr(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
+// (v254) a text's width remembered by the canvas's font and the words: a card's paint measured the same words again and
+// again (the Item card: about 1,600 measureText calls a paint, 18,513 in 24 paints on the Quest, half its 9 ms), and a
+// title at every size and a cut one character at a time. The same width measureText gives (so the same pixels); forgotten
+// when a font loads (TXW.clear: document.fonts' loadingdone, the headset's font check) and past 20,000 words
+const TXW = { m: new Map(), clear: () => TXW.m.clear() };
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', TXW.clear);
+function textW(ctx, s) {
+  const k = ctx.font + '\u0000' + s;
+  let w = TXW.m.get(k);
+  if (w !== undefined) { pC('text: widths remembered'); return w; }
+  w = ctx.measureText(s).width;
+  if (TXW.m.size >= 20000) TXW.m.clear();
+  TXW.m.set(k, w); pC('text: widths measured');
+  return w;
+}
 function wrapLines(ctx, text, maxW) {
   const words = String(text).split(/\s+/).filter(Boolean), lines = [];
   let cur = '';
   for (const w of words) {
     const t = cur ? cur + ' ' + w : w;
-    if (cur && ctx.measureText(t).width > maxW) { lines.push(cur); cur = w; } else cur = t;
+    if (cur && textW(ctx, t) > maxW) { lines.push(cur); cur = w; } else cur = t;
   }
   if (cur) lines.push(cur);
   return lines;
@@ -34,11 +49,16 @@ function textBlock(ctx, text, x, y, maxW, px, lh, color, weight, maxLines) {
   L.forEach((l, k) => ctx.fillText(l, x, y + k * lh));
   return L.length * lh;
 }
+// cut short to fit with an ellipsis: the longest start of it (one character at least) that fits so, found by halving (v254;
+// a character at a time before, a measure each), the same cut as the old loop from the end (should a longer start fit
+// after a shorter one did not, that loop is run instead)
 function fitText(ctx, text, maxW) {
-  if (ctx.measureText(text).width <= maxW) return text;
-  let t = text;
-  while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
-  return t + '…';
+  if (textW(ctx, text) <= maxW) return text;
+  const fits = n => textW(ctx, text.slice(0, n) + '…') <= maxW;
+  let lo = 1, hi = text.length;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (fits(m)) lo = m; else hi = m - 1; }
+  if (lo < text.length && fits(lo + 1)) { lo = text.length; while (lo > 1 && !fits(lo)) lo--; }
+  return text.slice(0, lo) + '…';
 }
 // a title (textBaseline top): its own size when it fits, else smaller to fit, down to min, on the same baseline;
 // below that, with two, on two lines split where they are most even (as large as fits); else cut short at min.
@@ -47,8 +67,8 @@ function fitTitle(ctx, text, x, y, maxW, px, lh, color, weight, min, two) {
   text = String(text); ctx.fillStyle = color || VC.ink;
   const size = L => {   // the largest size from px down to min at which every line fits, else 0
     ctx.font = vfont(px, weight);
-    let s = Math.min(px, Math.floor(px * maxW / Math.max(...L.map(l => ctx.measureText(l).width))));
-    for (; s >= min; s--) { ctx.font = vfont(s, weight); if (L.every(l => ctx.measureText(l).width <= maxW)) return s; }
+    let s = Math.min(px, Math.floor(px * maxW / Math.max(...L.map(l => textW(ctx, l)))));
+    for (; s >= min; s--) { ctx.font = vfont(s, weight); if (L.every(l => textW(ctx, l) <= maxW)) return s; }
     return 0;
   };
   let s = size([text]);
@@ -57,7 +77,7 @@ function fitTitle(ctx, text, x, y, maxW, px, lh, color, weight, min, two) {
     let L = null, m = Infinity;
     ctx.font = vfont(px, weight);
     for (let k = 1; k < wd.length; k++) {
-      const p = [wd.slice(0, k).join(' '), wd.slice(k).join(' ')], v = Math.max(...p.map(l => ctx.measureText(l).width));
+      const p = [wd.slice(0, k).join(' '), wd.slice(k).join(' ')], v = Math.max(...p.map(l => textW(ctx, l)));
       if (v < m) { m = v; L = p; }
     }
     if (L && (s = size(L))) {
@@ -129,20 +149,39 @@ function panelTick(P, now, force) {
   if (s === P.last) { if (P.bars && P.bars.length) barsTick(P, now); if (P.pickers && P.pickers.length) pickersTick(P, now); return; }
   if (!force && now - P.t < 60) return;
   if (P.cap && !P.nd && !force && XR.landN >= 2) return;
-  P.t = now;
   const same = P.last && base === P.base;
-  if (same && fade === P.fade && panelHover(P, P.hov, P.hover)) { P.last = s; P.hov = P.hover; return; }
+  if (same && fade === P.fade && panelHover(P, P.hov, P.hover)) { P.t = now; P.last = s; P.hov = P.hover; return; }
   const R = same && P.hover === P.hov && P.fb ? panelFade(P) : null;   // (text fades alone: only the rows that moved are sent)
+  // (v254) the header as it stands (P.head: the main card's, explore mode only): unchanged since it was painted, only the
+  // pane under it is painted again (clipped) and only its rows down to where its content ends, now or before, are sent
+  // (panelSend: texSubImage2D, then the mipmaps), not the whole card: a selection (the Item pane), a tab, the pane's own
+  // content. A selection's frame was a whole paint and a whole-card upload with its mipmaps on the Quest (17 to 37 ms
+  // frames). Such a paint waits one frame (P.dfr): the press's own frame (the selection, its label, its outline) and the
+  // paint's are then two frames, the card a frame (8 ms) later, which nobody sees beside the 60 ms a card may lag anyway
+  const hd = !R && P.head ? P.head(P) : null, pane = hd !== null && hd === P.hd && !!P.last && P.nd > 0 && P.paneEnd > 0;   // (P.last emptied: the whole card asked for)
+  if (pane && !P.dfr && !force) { P.dfr = 1; pC('panel: pane paints put off a frame'); return; }
+  P.dfr = 0; P.t = now;
   P.last = s; P.base = base; P.fade = fade; P.hov = P.hover; P.fb = null;
-  const ctx = P.ctx;
+  const ctx = P.ctx, y0 = pane ? P.paneY : 0, e0 = P.paneEnd, t0 = pT();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, P.w, P.h);
+  if (pane) { ctx.save(); ctx.beginPath(); ctx.rect(0, y0, P.w, P.h - y0); ctx.clip(); }
+  ctx.clearRect(0, y0, P.w, P.h - y0);
   ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
   P.regions = []; P.bars = []; P.pickers = []; P.drawn = [];
-  panelPaint(ctx, P);
+  P.paneEnd = 0;   // (drawExplorePane says where its content ends; nothing said: none of it is sent alone)
+  try { panelPaint(ctx, P); } finally { if (pane) ctx.restore(); }
+  P.hd = hd;
   P.nd = (P.nd || 0) + 1;
+  pC(pane ? 'panel: pane paints' : 'panel: whole paints'); pC('panel: paint ms', PRF.on ? performance.now() - t0 : 0);
   if (P.cap && P.nd === 1) { XR.landN++; P.mesh.visible = P.want !== false; }   // (shown at its first draw even while the frame idles: xrUpdate, which shows it, does not run then)
   if (R) { if (R.length) panelSend(P, R); return; }
+  if (pane) {
+    const y1 = Math.min(P.h, Math.ceil(Math.max(e0, P.paneEnd || P.h)));
+    if (y1 > y0) panelSend(P, [[0, y0, P.w, y1 - y0]], true);
+    P.paned = (P.paned || 0) + 1;
+    pC('panel: pane patches'); pC('panel: pane patch px', P.w * Math.max(0, y1 - y0));
+    return;
+  }
   P.tex.needsUpdate = true;
   P.full = (P.full || 0) + 1;
   pC('panel: whole uploads'); pC('panel: whole upload px', P.w * P.h);
@@ -166,7 +205,7 @@ function panelFade(P) {
   return R.reduce((n, r) => n + r[3], 0) > FADE.most * P.h ? null : R;
 }
 // the rows panelFade found, copied from the card's canvas to a small one and sent as they are
-function panelSend(P, R) {
+function panelSend(P, R, pane) {
   const cv = FADECV = FADECV || document.createElement('canvas');
   R.forEach((r, k) => {
     if (cv.width !== r[2] || cv.height !== r[3]) { cv.width = r[2]; cv.height = r[3]; }
@@ -174,7 +213,7 @@ function panelSend(P, R) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, r[2], r[3]); c.drawImage(P.cv, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]);
     panelPatch(P, cv, r[0], r[1], k < R.length - 1);   // (its mipmaps made once, after the last)
   });
-  P.faded = (P.faded || 0) + 1;
+  if (!pane) P.faded = (P.faded || 0) + 1;
 }
 function panelPaint(ctx, P) {
   rr(ctx, 0, 0, P.w, P.h, 26);
@@ -217,13 +256,14 @@ function panelHover(P, a, b) {
       const c = cv.getContext('2d');
       c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, rw, rh); c.globalAlpha = 1; c.textBaseline = 'top'; c.textAlign = 'left';
       c.save(); c.beginPath(); c.rect(0, 0, rw, rh); c.clip(); c.setTransform(1, 0, 0, 1, -rx, -ry);
-      P.regions = []; P.bars = []; P.drawn = null; P.pickers = [];
+      P.regions = []; P.bars = []; P.drawn = null; P.pickers = []; P.win = [ry, ry + rh];
       panelPaint(c, P);
+      P.win = null;
       c.restore();
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(rx, ry, rw, rh); ctx.drawImage(cv, rx, ry); ctx.restore();
       panelPatch(P, cv, rx, ry, k < R.length - 1);   // (its mipmaps made once, after the last)
     });
-  } finally { [P.regions, P.bars, P.drawn, P.pickers] = keep; }
+  } finally { [P.regions, P.bars, P.drawn, P.pickers] = keep; P.win = null; }
   P.hovPatched = (P.hovPatched || 0) + 1; P.hovRects = R;
   return true;
 }
@@ -243,6 +283,13 @@ function sigMain() {
     return s;
   }
   return ['x', audioLabel(), xrSig(), PSIG.on ? PSIG.s : paneSig(), animSig(true), X.scroll[X.tab] || 0, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : ''].join('|');   // (not the item pointed at in the scene: nothing on the panel shows it; v136, it redrew the whole card as a ray moved between items)
+}
+// (v254) the main card's header, explore mode only (else null: the whole card): what drawMain draws above its line at
+// y 104 (the buttons, the scene's name, the card's colour), so a change below it is painted and sent alone (panelTick)
+const HEAD_IDS = ['sound', 'recenter', 'stories', 'mode'];
+function sigHead(P) {
+  if (XR.stories || APP.mode === 'story') return null;
+  return [AUD && AUD.state !== 'none' ? audioLabel() + AUD.on() : '-', HOST.anchor.on, !!(HOST.room && HOST.room.placing()), xrRoomOnly(), xrAllHere(), STU.scene, XR.clear, XR.fontOK, HEAD_IDS.includes(P.hover) ? P.hover : ''].join('|');
 }
 const XR_HERE = 'studio';
 const XR_STORIES = HOST.list;
@@ -331,7 +378,7 @@ function drawStoriesPane(ctx, P, x, y, W) {
     const here = k === XR_HERE;
     vButton(ctx, P, 'story:' + k, x, y, W, h, '', () => { if (here && !xrCards()) XR.stories = false; else HOST.go(k); }, { on: here, r: 14 });
     let yw = 0;   // the kicker stops short of 'You are here' beside it
-    if (here) { ctx.font = vfont(22); ctx.fillStyle = VC.cyan; ctx.textAlign = 'right'; ctx.fillText('You are here', x + W - 26, y + 26); ctx.textAlign = 'left'; yw = ctx.measureText('You are here').width + 20; }
+    if (here) { ctx.font = vfont(22); ctx.fillStyle = VC.cyan; ctx.textAlign = 'right'; ctx.fillText('You are here', x + W - 26, y + 26); ctx.textAlign = 'left'; yw = textW(ctx, 'You are here') + 20; }
     fitTitle(ctx, kick.toUpperCase(), x + 26, y + 22, W - 52 - yw, 21, 26, col, 700, 17);
     fitTitle(ctx, title, x + 26, y + 54, W - 52, 38, 44, VC.ink, 700, 30);
     textBlock(ctx, desc, x + 26, y + 100, W - 52, 24, 33, VC.muted, 400, 2);
@@ -424,7 +471,7 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     const main = (small ? all.slice(0, all.length - small.textContent.length) : all).trim();
     ctx.font = vfont(96, 700); ctx.fillStyle = col ? VC[col] : VC.ink;
     ctx.fillText(main, x, y + 2);
-    if (small) { const w = ctx.measureText(main).width; ctx.font = vfont(32); ctx.fillStyle = VC.muted; ctx.fillText(small.textContent, x + w + 16, y + 52); }
+    if (small) { const w = textW(ctx, main); ctx.font = vfont(32); ctx.fillStyle = VC.muted; ctx.fillText(small.textContent, x + w + 16, y + 52); }
     h = 112;
   } else if (cl.contains('bars')) {
     const bars = [...el.children], n = bars.length, gap = 8, bw = (W - gap * (n - 1)) / n, top = y + 28, bh = 150;
@@ -479,7 +526,7 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     let cx = x, cy = y;
     ctx.font = vfont(27);
     for (const li of el.children) {
-      const t = li.textContent, w = ctx.measureText(t).width + 28;
+      const t = li.textContent, w = textW(ctx, t) + 28;
       if (cx + w > x + W) { cx = x; cy += 54; }
       rr(ctx, cx, cy, w, 46, 6); ctx.fillStyle = VC.chip; ctx.fill();
       ctx.fillStyle = VC.ink; ctx.fillText(t, cx + 14, cy + 9);
@@ -511,7 +558,8 @@ function drawExplorePane(ctx, P, x, y, W) {
   y += 76;
   const blocks = paneBlocks(X.tab).filter(b => !b.page);
   let bottom = P.h - 26, total = 0;
-  for (const b of blocks) total += drawBlock(ctx, P, b, x, 0, W, 0, 1e9, true);
+  const hs = blocks.map(b => drawBlock(ctx, P, b, x, 0, W, 0, 1e9, true));
+  for (const h of hs) total += h;
   if (CPKX.reveal) {   // (a picker just opened: scrolled into view, its button above it)
     CPKX.reveal = false;
     let acc = 0;
@@ -519,11 +567,14 @@ function drawExplorePane(ctx, P, x, y, W) {
   }
   const more = total > bottom - y;
   if (more) bottom -= 72;
+  P.paneEnd = more ? P.h : Math.min(P.h, Math.ceil(y + total + 16));   // (v254: where its content ends, its strokes' padding with it: panelTick)
   const max = Math.max(0, total - (bottom - y)), off = X.scroll[X.tab] = clamp(X.scroll[X.tab] || 0, 0, max);
   X.scrollMax[X.tab] = max; X.scrollView = bottom - y;   // (how far the sticks may scroll it: stickScroll)
   ctx.save(); ctx.beginPath(); ctx.rect(x - 10, y - 4, W + 20, bottom - y + 8); ctx.clip();
   let yy = y - off;
-  for (const b of blocks) yy += drawBlock(ctx, P, b, x, yy, W, y - 4, bottom + 4, false);
+  // (v254) a hover's patch (panelHover, P.win: the rows it shows) draws only the blocks within reach of its rows, the rest
+  // stepped over by their heights (each block draws within its own rows; 24 px spare for strokes and glyphs)
+  blocks.forEach((b, k) => { yy += !P.win || (yy + hs[k] + 24 > P.win[0] && yy - 24 < P.win[1]) ? drawBlock(ctx, P, b, x, yy, W, y - 4, bottom + 4, false) : hs[k]; });
   ctx.restore();
   if (more) {
     const step = Math.round((bottom - y) * 0.8), go = d => { X.scroll[X.tab] = clamp(off + d, 0, max); };
@@ -588,7 +639,7 @@ function drawBlock(ctx, P, b, x, y, W, top, bottom, dry) {
     const bh = 54;
     for (const t of b.row.filter(q => !q.page)) {
       ctx.font = vfont(22, t.on || t.primary ? 700 : 400);
-      const w = Math.min(W, Math.max(110, Math.ceil(ctx.measureText(t.label).width) + 40 + (t.sw ? 34 : 0)));
+      const w = Math.min(W, Math.max(110, Math.ceil(textW(ctx, t.label)) + 40 + (t.sw ? 34 : 0)));
       if (cx + w > x + W && cx > x) { cx = x; cy += bh + 10; }
       if (!dry) {
         const live = inView(cy, bh) && !t.dis, color = t.dis ? VC.faint : t.col === 'red' ? VC.red : t.warn ? VC.amber : undefined;
@@ -611,7 +662,7 @@ function drawBlock(ctx, P, b, x, y, W, top, bottom, dry) {
       vButton(ctx, P, t.id, x, gy, W, hh, '', inView(gy, hh) && !t.dis ? () => act(t.act, t.v) : null, { on: t.on, r: 10 });
       if (t.sel) { rr(ctx, x + 1, gy + 1, W - 2, hh - 2, 10); ctx.lineWidth = 4; ctx.strokeStyle = VC.cyan; ctx.stroke(); }
       if (t.col) { ctx.fillStyle = t.col; ctx.fillRect(x + 8, gy + 12, 6, hh - 24); }
-      ctx.font = vfont(19); const sw = Math.min(W * 0.4, ctx.measureText(t.sub || '').width);
+      ctx.font = vfont(19); const sw = Math.min(W * 0.4, textW(ctx, t.sub || ''));
       ctx.fillStyle = VC.muted; ctx.textAlign = 'right'; ctx.fillText(fitText(ctx, t.sub || '', W * 0.4), x + W - 18, gy + 20); ctx.textAlign = 'left';
       ctx.font = vfont(25, 700); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, t.label + (t.lock ? '  🔒' : ''), W - sw - 70), x + 26, gy + 17);
     }
@@ -692,7 +743,7 @@ function drawItemCard(ctx, P, t, cx, cy, cw, ph, base, ch, inView) {
   ctx.restore(); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   // its marks, at the picture's top right: locked in place, and moving (a motion, a recorded path or a behaviour)
   let mx = px + ph - 8;
-  const mark = (s, col) => { ctx.font = vfont(19, 700); const w = Math.ceil(ctx.measureText(s).width) + 18; mx -= w; rr(ctx, mx, py + 8, w, 34, 8); ctx.fillStyle = 'rgba(4,10,20,0.8)'; ctx.fill(); ctx.fillStyle = col; ctx.fillText(s, mx + 9, py + 16); mx -= 6; };
+  const mark = (s, col) => { ctx.font = vfont(19, 700); const w = Math.ceil(textW(ctx, s)) + 18; mx -= w; rr(ctx, mx, py + 8, w, 34, 8); ctx.fillStyle = 'rgba(4,10,20,0.8)'; ctx.fill(); ctx.fillStyle = col; ctx.fillText(s, mx + 9, py + 16); mx -= 6; };
   if (t.moves) mark('moves', VC.cyan);
   if (t.lock) mark('🔒', VC.ink);
   ctx.font = vfont(22, 700); ctx.fillStyle = t.dis ? VC.faint : VC.ink; ctx.fillText(fitText(ctx, t.label, cw - 20), cx + 10, py + ph + 10);
@@ -736,7 +787,7 @@ function drawBar(ctx, P, b, x, y, W, dry) {
   if (S.held) { ctx.lineWidth = 3; ctx.strokeStyle = VC.ink; ctx.stroke(); }
   if (S.held && !S.p) { ctx.fillStyle = '#04131c'; ctx.fillRect(xp - 5, ty - 6, 3, 12); ctx.fillRect(xp + 2, ty - 6, 3, 12); }
   ctx.font = vfont(22, 700); ctx.fillStyle = col;
-  const tt = S.t.toFixed(1) + ' s', tw = ctx.measureText(tt).width;
+  const tt = S.t.toFixed(1) + ' s', tw = textW(ctx, tt);
   ctx.fillText(tt, clamp(xp - tw / 2, x, x + W - tw), y + 2);
   ctx.font = vfont(19); ctx.fillStyle = VC.muted; ctx.fillText('0 s', x0 - 6, ty + 24);
   ctx.textAlign = 'right'; ctx.fillText(d.toFixed(1) + ' s', x1 + 6, ty + 24); ctx.textAlign = 'left';
@@ -809,7 +860,7 @@ function drawFoot(ctx, P) {
     const m = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
     ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.textAlign = 'right'; ctx.fillText(m(t) + ' / ' + m(T_END), x1, 44); ctx.textAlign = 'left';
     // this story's Slideshow switch, left of the clock (placed for the longest clock, so it never shifts)
-    const sx = x1 - ctx.measureText(m(T_END) + ' / ' + m(T_END)).width - 220;
+    const sx = x1 - textW(ctx, m(T_END) + ' / ' + m(T_END)) - 220;
     if (HOST.slides) vButton(ctx, P, 'slides', sx, 26, 198, 42, 'Slideshow: ' + (slidesOn() ? 'on' : 'off'), slideToggle, { on: slidesOn(), px: 20 });
     // slideshow: waiting at the end of a chapter, Next in the place of the chapter's name (the panel above has it)
     if (SLIDE.at >= 0) vButton(ctx, P, 'slideNext', x0, 16, 180, 48, 'Next', slideNext, { primary: true, px: 28 });

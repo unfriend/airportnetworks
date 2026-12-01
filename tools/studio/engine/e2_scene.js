@@ -44,7 +44,17 @@ function profCensus() {
   PRF.scene = out;
 }
 // (a frame begins: the window rolled over when it is full)
-function profFrame() { if (!PRF.on) return 0; const t = performance.now(); if (t - PRF.t0 >= PRF.win && PRF.n) { PRF.last = profSnap(); profReset(); } PRF.n++; return t; }
+function profFrame() { if (!PRF.on) return 0; const t = performance.now(); if (t - PRF.t0 >= PRF.win && PRF.n) { PRF.last = profSnap(); profReset(); } PRF.n++; profProgs(); return t; }
+// (v254) shader programs linked since the last frame: three.js numbers its programs as it makes them, so the newest
+// number past the last one seen counts each made (one made and let go within a frame still counts once a later one comes)
+function profProgs() {
+  const L = GL.renderer && GL.renderer.info.programs;
+  if (!L) return;
+  let m = 0;
+  for (const p of L) if (p.id > m) m = p.id;
+  if (PRF.pid !== undefined && m > PRF.pid) pC('gl: programs linked', m - PRF.pid);
+  if (PRF.pid === undefined || m > PRF.pid) PRF.pid = m;
+}
 // on: true starts it (a fresh window, win ms long: 2,000 by default), false stops it; either way the last window comes back
 function prof(on, win) {
   if (on === true) { PRF.win = Math.max(200, +win || 2000); PRF.last = null; profReset(); PRF.on = true; return { on: true, win: PRF.win }; }

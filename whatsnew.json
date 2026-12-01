@@ -1,19 +1,20 @@
 {
-  "version": "networks-v253",
+  "version": "networks-v254",
   "date": "2026-12-01",
   "new": [
-    "This release carries v252's cheaper headset frame with the review's fixes.",
-    "In a headset with no shared room joined, the shell spends less time on its own work each frame.",
-    "Pointing at a story's panels in a headset makes no new lists each frame, and hidden cards on the Stories screen are no longer checked every frame.",
-    "A test hook for the check-by-eye spots now reads a fresh position even while the spots are hidden."
+    "In the studio, editing in a headset should stutter less when you point at things or select them.",
+    "The names shown for what you point at and what is selected are now drawn again in place, not made anew each time.",
+    "Selecting something sends only the lower part of the headset panel to the graphics chip, not the whole panel.",
+    "Drawing the studio's headset panel measures its words far fewer times.",
+    "The studio's frame profile now counts labels drawn, programs made, words measured and panel parts sent."
   ],
   "test": [
-    "In a headset, point at a story's panels, press buttons, drag a slider and scroll with the stick: all should work as before.",
-    "Open and close the menu, click both sticks, hold both sticks for 2 seconds and press B or Y: all should behave as before.",
-    "Join a shared room with two headsets and check that the menu, the circles and people's bodies still show and move as before."
+    "In the studio in a headset, turn on editing, sweep the ray across objects and select several in turn: the names and the Item pane should show as before.",
+    "Change tabs on the studio's headset panel and point at its buttons: they should light and work as before.",
+    "Switch labels between on top and in 3D in the headset settings, then point at things again: the names should look the same size as before."
   ],
   "untested": [
-    "Everything on a real headset: the frame time saved has been measured only in a pretend headset in a browser so far.",
-    "Hands, controllers, the menu and shared rooms on a real Quest, until they are tried there."
+    "The frame time gained on a real Quest: measured only in a pretend headset in a browser so far.",
+    "How the panel and the labels look in a real headset, until they are tried there."
   ]
 }

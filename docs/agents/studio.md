@@ -55,33 +55,33 @@
   - 1417: The ghost, Pause and placing what moves (5.4 KB)
   - 1466: A model's timeline (4.0 KB)
   - 1504: As it moves: clip by distance (3.8 KB)
-- 1536: Editing, performance and saving (56.5 KB)
+- 1536: Editing, performance and saving (61.2 KB)
   - 1538: Nothing see-through while editing (3.1 KB)
   - 1568: Performance (4.6 KB)
   - 1610: Editing without the cost (2.7 KB)
-  - 1636: Frame time while editing (v242) (34.0 KB)
-  - 1952: Editing (5.7 KB)
-  - 2006: The panes (5.3 KB)
-  - 2055: Saving (1.1 KB)
-- 2068: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2070: Example scenes (4.2 KB)
-  - 2108: Placement in a headset (3.0 KB)
-  - 2137: Shared rooms (0.7 KB)
-  - 2147: Trackers (0.5 KB)
-  - 2155: The Bliss XP room (example scene) (3.8 KB)
-  - 2188: The studio tour (example scene) (2.2 KB)
-  - 2211: Game screens (0.9 KB)
-  - 2222: The tracker guide (example scene) (2.9 KB)
-  - 2249: Untested on a headset (2.2 KB)
-- 2271: Live sound (v162) (0.9 KB)
-- 2282: Props on trackers and a character worn with them (6.5 KB)
-  - 2284: The trackers here (0.5 KB)
-  - 2291: Props (0.9 KB)
-  - 2302: A character worn with trackers (3.0 KB)
-  - 2331: Takes (0.6 KB)
-  - 2340: Mirror the visitor (1.5 KB)
-- 2357: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2413: From CLAUDE.md (1.9 KB)
+  - 1636: Frame time while editing (v242) (38.7 KB)
+  - 1997: Editing (5.7 KB)
+  - 2051: The panes (5.3 KB)
+  - 2100: Saving (1.1 KB)
+- 2113: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2115: Example scenes (4.2 KB)
+  - 2153: Placement in a headset (3.0 KB)
+  - 2182: Shared rooms (0.7 KB)
+  - 2192: Trackers (0.5 KB)
+  - 2200: The Bliss XP room (example scene) (3.8 KB)
+  - 2233: The studio tour (example scene) (2.2 KB)
+  - 2256: Game screens (0.9 KB)
+  - 2267: The tracker guide (example scene) (2.9 KB)
+  - 2294: Untested on a headset (2.2 KB)
+- 2316: Live sound (v162) (0.9 KB)
+- 2327: Props on trackers and a character worn with them (6.5 KB)
+  - 2329: The trackers here (0.5 KB)
+  - 2336: Props (0.9 KB)
+  - 2347: A character worn with trackers (3.0 KB)
+  - 2376: Takes (0.6 KB)
+  - 2385: Mirror the visitor (1.5 KB)
+- 2402: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2458: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1948,6 +1948,51 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   frame); the render's 59 objects of 56 materials (each model's materials its own: cut-outs and tints are per material;
   sharing them, `sortObjects`, merging static models are left); the looks' key (`hkKey`) still reads every root's shown
   each frame (some 400 roots, numbers only).
+- **v253 on the Quest: spikes when what is pointed at or selected changes** (1 December 2026; bliss-xp, AR 120 Hz,
+  `bench/plans/studio-edit.json`). The means were fine, the GPU half idle, but frames were missed in spikes: edit point 60
+  missed in 10 s (worst frame 26 ms), select 25, cycle 105 in 20 s (worst 42 ms), cubes 45, move 24, idle 3, viewing 0.
+  An investigator's GL trace found three whole-thing rebuilds in the studio's own script:
+  1. **The headset panel on a selection**: `select` sets the Item tab, the main card's signature changed, and `panelTick`
+     painted the whole 1024 x 1200 card (4.8 to 24 ms, about half of it `measureText`: 18,513 calls in 24 paints) and
+     sent it whole with its mipmaps. With the panel switched off (`panel: false`) the worst frame after a selection fell
+     from 17-30 ms to 10.4-14.9 ms.
+  2. **The pointer's and the selection's labels made anew**: `labelSet` dropped the sprite at every change of words
+     (`dropSprite`: material, texture, canvas), and when that sprite was its program's last user three.js deleted the
+     program and linked it again in the next render (2 to 5.5 ms in `getProgramInfoLog` and `getShaderInfoLog`). `xrWarm`
+     had compiled that program in a scene without lights, and three.js keys a program by the scene's lights even for an
+     unlit material, so the warmed one was never used.
+  3. **A hover's patch** (`panelHover`) painted the whole card clipped (up to 14.7 ms): the same measuring as a full paint.
+- **What v254 changed** (untested on the Quest until the bench measures it):
+  - Labels kept (`labelRedraw`, `labelAspect`, `e8_xr.js`; `labelSet`, `e3_story.js`): new words are drawn on the label's
+    own canvas, sized to them as a new label's is (the same picture, the same size to the eye), and sent to its own
+    texture; the sprite, the sign and their materials stay, so no program is let go or linked. Emptied, the label is only
+    hidden. `xrWarm` compiles with the scene's lights beside its objects, and `warmEdit` adds the labels' sprite and sign
+    materials to what it compiles a frame at a time in a session. Headless, per hover or selection change (bliss-xp, 162
+    items): one program linked and one deleted before, none now.
+  - Words measured once (`textW`, `TXW`, `e9_panels.js`): widths remembered by the canvas's font and the words, forgotten
+    when a font loads (`document.fonts` `loadingdone`) and past 20,000; `fitText` cuts by halving (the same cut as the old
+    loop from the end, which it runs should a longer start fit after a shorter one did not). Headless, `measureText` a
+    selection change: about 1,090 (1,600 on the first 40 items) before, about 34 now. The 162 Item cards painted are
+    byte for byte the same canvases before and after, and the labels' too.
+  - The pane alone (`panelTick`, `sigHead`, `XR.main.head`, `paneY` 110, `P.paneEnd`): while the main card's header is as
+    it was painted (explore mode: its buttons, the scene's name, the card's colour, a header button pointed at), a change
+    below it (a selection, a tab, the pane's content) paints only the pane, clipped, and sends its rows down to where its
+    content ends, now or before (`panelSend`: `texSubImage2D`, then the mipmaps); a whole upload stays for the first draw,
+    the header, story mode and the Stories screen. Such a paint waits one frame (`P.dfr`), so a press's frame and the
+    paint's are two. On bliss-xp the Item pane fills the card (it scrolls), so a selection still sends 1024 x 1090 of the
+    1024 x 1200: the gain there is the paint, not the pixels.
+  - A hover's patch draws only the pane's blocks within reach of its rows (`P.win` in `drawExplorePane`), the rest stepped
+    over by their measured heights.
+  - The batched lines' colours are sent only where a colour or a line's place changed (`LOOKS.fill`, `sets/looks.js`):
+    the batch is in the world's frame, so while the rig moves (an anchored rig moves a hair every headset frame) every
+    line's points were sent with their colours. Headless with the rig nudged 0.1 mm a frame: about 45 KB a frame, half of
+    it colours; still, under 1 KB. Left: the points themselves (writing the batch in the scene's frame is a change of its
+    own), and the three instanced kinds' matrices likewise.
+  - The second session frame callback is shared.js's room loop (`loop`, `tick`), as expected; left.
+  - Profile counts (`STUDIO.bench.prof`): `labels: made`, `labels: redrawn in place`, `labels: dropped`, `gl: programs
+    linked`, `text: widths measured`, `text: widths remembered`, `panel: whole paints`, `panel: pane paints`, `panel: paint
+    ms`, `panel: pane patches`, `panel: pane patch px`, `panel: pane paints put off a frame`, `looks: line colours sent`
+    (beside `panel: whole uploads`, `panel: patches` and their pixels).
 
 ### Editing
 

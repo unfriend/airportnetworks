@@ -1371,7 +1371,8 @@ function warmEdit(what) {
     }
     const G = EW.geo;
     const mk = [() => new THREE.MeshBasicMaterial({ map: G.tex, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }), () => new THREE.MeshBasicMaterial({ color: 0x46d9ff }), () => new THREE.MeshBasicMaterial({ color: 0x46d9ff, side: THREE.DoubleSide })];
-    if (edit) mk.push(() => new THREE.LineBasicMaterial({ vertexColors: true }), () => LOOKS.warmTag(), () => new THREE.MeshLambertMaterial({ color: GHOST.col }), () => LOOKS.warmInst(false), () => LOOKS.warmInst(true));   // (the batched lines, the tags and a ghost's Lambert: what editing a moving model draws; the flat Phong of a model with no normals waits for its first ghost)
+    if (edit) mk.push(() => new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex, transparent: true, depthTest: false, depthWrite: false })), () => new THREE.MeshBasicMaterial({ map: G.tex, transparent: true, alphaTest: 0.1 }),   // (v254: the hover's and the selection's labels, on top and in 3D: labelSprite, labelSign)
+      () => new THREE.LineBasicMaterial({ vertexColors: true }), () => LOOKS.warmTag(), () => new THREE.MeshLambertMaterial({ color: GHOST.col }), () => LOOKS.warmInst(false), () => LOOKS.warmInst(true));   // (the batched lines, the tags and a ghost's Lambert: what editing a moving model draws; the flat Phong of a model with no normals waits for its first ghost)
     EW.q.push(...mk);
   } catch (e) { /* compiled when first drawn */ }
 }

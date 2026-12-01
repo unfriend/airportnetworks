@@ -477,10 +477,11 @@ const LOOKS = (function () {
       let rec = B.rec, full = !rec || B.cap !== cap0 || rec.length !== list.length;
       if (!full) for (let i = 0; i < list.length; i++) if (rec[i].o !== list[i] || rec[i].pts !== pts[i]) { full = true; break; }
       if (full) rec = B.rec = list.map((o, i) => ({ o, pts: pts[i], n: -1, start: -1, mw: new Float64Array(16), pv: -1, cv: -1, cr: -1, cg: -1, cb: -1 }));
-      let v = 0, lo = Infinity, hi = 0;
+      let v = 0, lo = Infinity, hi = 0, clo = Infinity, chi = 0;
       list.forEach((o, i) => {
         const m = o.material, P = pts[i], G = o.geometry.attributes.position, VC = m.vertexColors && o.geometry.attributes.color, R = rec[i], n = P instanceof Float32Array ? P.length / 3 : P.length, e = o.matrixWorld.elements;
-        let ch = full || R.start !== v || R.n !== n || R.pv !== G.version || R.cv !== (VC ? VC.version : -1) || R.cr !== m.color.r || R.cg !== m.color.g || R.cb !== m.color.b;
+        const cch = full || R.start !== v || R.n !== n || R.cv !== (VC ? VC.version : -1) || R.cr !== m.color.r || R.cg !== m.color.g || R.cb !== m.color.b;
+        let ch = cch || R.pv !== G.version;
         for (let q = 0; !ch && q < 16; q++) if (e[q] !== R.mw[q]) ch = true;
         if (!ch) { v += n; return; }
         const v0 = v;
@@ -495,9 +496,14 @@ const LOOKS = (function () {
         else for (const k2 of P) put(G.getX(k2), G.getY(k2), G.getZ(k2), k2);
         R.start = v0; R.n = n; R.mw.set(e); R.pv = G.version; R.cv = VC ? VC.version : -1; R.cr = m.color.r; R.cg = m.color.g; R.cb = m.color.b;
         lo = Math.min(lo, v0); hi = Math.max(hi, v);
+        if (cch) { clo = Math.min(clo, v0); chi = Math.max(chi, v); }
       });
       B.mesh.geometry.setDrawRange(0, v);
-      if (hi > lo) { BT.stats.sent += (hi - lo) * 2; pC('looks: line sends'); pC('looks: line points sent', hi - lo); for (const a of [pos, col]) { a.updateRange.offset = lo * 3; a.updateRange.count = (hi - lo) * 3; a.needsUpdate = true; } }
+      // (v254) the colours sent only where a colour (or a line's place) changed: a line that only moved, every line while the
+      // rig moves (the batch is in the world's frame, and an anchored rig moves a hair every headset frame), sent its colours
+      // with its points (about half of the 118 KB a frame the Quest sent while editing stood still)
+      if (hi > lo) { BT.stats.sent += (hi - lo) * 2; pC('looks: line sends'); pC('looks: line points sent', hi - lo); pos.updateRange.offset = lo * 3; pos.updateRange.count = (hi - lo) * 3; pos.needsUpdate = true; }
+      if (chi > clo) { pC('looks: line colours sent', chi - clo); col.updateRange.offset = clo * 3; col.updateRange.count = (chi - clo) * 3; col.needsUpdate = true; }
       B.mesh.visible = v > 0;
       if (v) BT.stats.draws++;
     }

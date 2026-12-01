@@ -124,7 +124,10 @@ function xrIdle(xr, dt) {
 }
 // the headset's own materials compiled in the load, not in the frame that first shows one (v137): a label's sprite, a 3D
 // sign or panel, a panel on top, a controller's dot and ray. Kept (never disposed: a compiled program goes when the last
-// material that uses it does), a handful of objects
+// material that uses it does), a handful of objects. (v254) Compiled with the scene's own lights beside them: three.js
+// keys a program by the lights in the scene even for an unlit material, so warmed in a scene without them they were
+// another program than the one a label's sprite drew with (two directional lights and a sky light), and the first label
+// in a session, and every label made again after, linked its own
 function xrWarm() {
   try {
     const sc = new THREE.Scene(), t = new THREE.Texture(), g = new THREE.BufferGeometry();
@@ -134,7 +137,9 @@ function xrWarm() {
       new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.1 })),
       new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthTest: false, depthWrite: false })),
       new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x9fe8ff, transparent: true, depthTest: false, depthWrite: false })));
-    GL.renderer.compile(sc, GL.camera);
+    const own = sc.children;
+    sc.children = GL.scene.children.filter(x => x.isLight).concat(own);
+    try { GL.renderer.compile(sc, GL.camera); } finally { sc.children = own; }
     XR.warmed = sc;
   } catch (e) { /* compiled on first use instead */ }
 }
@@ -208,8 +213,8 @@ function labelWords(L) {
 // to spare), else cleared and drawn again, or false when its words no longer fit
 function labelPaint(L, cv, fresh) {
   const [bold, rest, cls] = labelWords(L), ctx = cv.getContext('2d'), px = 34, H = 56, pad = 16, gap = bold && rest ? 10 : 0;
-  ctx.font = vfont(px, 700); const wb = bold ? ctx.measureText(bold).width : 0;
-  ctx.font = vfont(px); const wr = rest ? ctx.measureText(rest).width : 0;
+  ctx.font = vfont(px, 700); const wb = bold ? textW(ctx, bold) : 0;
+  ctx.font = vfont(px); const wr = rest ? textW(ctx, rest) : 0;
   const w = Math.ceil(pad * 2 + wb + gap + wr);
   if (fresh) { cv.width = L.fn ? Math.ceil(w * 1.3 + 40) : w; cv.height = H; }
   else if (w > cv.width) return false;
@@ -231,14 +236,34 @@ function labelTex(L) {
   cv.getContext('2d', { willReadFrequently: true });
   const p = labelPaint(L, cv, true), tex = new THREE.CanvasTexture(cv);
   tex.anisotropy = 4;
+  pC('labels: made');
   return (L.ltex = { tex, cv, aspect: cv.width / cv.height, tip: p.cls === 'tip' });
 }
-// a label whose words changed (labelText): its picture drawn again in place; too long for its canvas, dropped and made again
+// a label whose words changed (labelSet): its picture drawn again in place (v254), on its own canvas sized to the new
+// words as a new label's is (so the same picture), sent to its own texture; its sprite, sign and their materials kept, so
+// no shader program is let go and linked again. Until v254 the studio's hover and selection labels were dropped and made
+// anew at every change of words: when the old sprite was the last user of its program, three.js deleted it and linked it
+// again in the next render (2 to 5 ms on the Quest, besides the new canvas, texture and material). Emptied (nothing
+// pointed at or selected), the label is only hidden (xrUpdate) and keeps its last picture until new words come
 function labelRedraw(L) {
   const o = L.ltex;
-  if (!o) return;
-  pC('label redraws (upload)');
-  if (labelPaint(L, o.cv, false)) o.tex.needsUpdate = true; else dropSprite(L);
+  if (!o || !L.txt) return;
+  const w0 = o.cv.width;
+  labelPaint(L, o.cv, true);
+  o.tex.needsUpdate = true;
+  if (o.cv.width !== w0) labelAspect(L);
+  pC('labels: redrawn in place');
+}
+// its sprite's and sign's proportions follow its canvas (the words' width at the same height: the same size to the eye)
+function labelAspect(L) {
+  const o = L.ltex, a = (o.aspect = o.cv.width / o.cv.height);
+  if (L.sprite) { L.sprite.userData.aspect = a; L.sprite.center.set(-0.35 / a, 0.5); }
+  if (L.sign) {
+    const x0 = 0.35 / a, x1 = x0 + 1, P = L.sign.geometry.attributes.position;
+    P.array.set([x0, -0.5, 0, x1, -0.5, 0, x1, 0.5, 0, x0, 0.5, 0, x0, -0.5, 0, x1, -0.5, 0, x1, 0.5, 0, x0, 0.5, 0]);
+    P.needsUpdate = true; L.sign.geometry.boundingSphere = null; L.sign.geometry.boundingBox = null;
+    L.sign.userData.aspect = a;
+  }
 }
 // labels on top: a sprite turned to you, drawn over everything, beside its point
 function labelSprite(L) {
@@ -277,7 +302,7 @@ function dropSprite(L) {
     o.material.dispose();
     L[k] = null;
   }
-  if (L.ltex) { L.ltex.tex.dispose(); L.ltex = null; }
+  if (L.ltex) { L.ltex.tex.dispose(); L.ltex = null; pC('labels: dropped'); }
 }
 function hideLabelXR(L) { if (L.sprite) L.sprite.visible = false; if (L.sign) L.sign.visible = false; }
 function placeLabelXR(L, alpha, S) {
@@ -1171,6 +1196,7 @@ function xrSetup() {
   // panel 0.62 m wide, about 40 degrees to the left and facing you
   const mw = 0.62, px = -0.56, py = 0.04, pz = -0.86, yaw = Math.atan2(-px, -pz);
   XR.main = makePanel(1024, 1200, mw, drawMain, sigMain);
+  XR.main.head = sigHead; XR.main.paneY = 110;   // (v254: the pane under the header, y 110 on, painted and sent alone: panelTick)
   XR.foot = makePanel(1024, 176, mw, drawFoot, sigFoot);
   XR.panelGroup = new THREE.Group();
   XR.panelHome = { p: new THREE.Vector3(px, py, pz), yaw };

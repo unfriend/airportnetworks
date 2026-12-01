@@ -3420,10 +3420,11 @@ const LOOKS = (function () {
       let rec = B.rec, full = !rec || B.cap !== cap0 || rec.length !== list.length;
       if (!full) for (let i = 0; i < list.length; i++) if (rec[i].o !== list[i] || rec[i].pts !== pts[i]) { full = true; break; }
       if (full) rec = B.rec = list.map((o, i) => ({ o, pts: pts[i], n: -1, start: -1, mw: new Float64Array(16), pv: -1, cv: -1, cr: -1, cg: -1, cb: -1 }));
-      let v = 0, lo = Infinity, hi = 0;
+      let v = 0, lo = Infinity, hi = 0, clo = Infinity, chi = 0;
       list.forEach((o, i) => {
         const m = o.material, P = pts[i], G = o.geometry.attributes.position, VC = m.vertexColors && o.geometry.attributes.color, R = rec[i], n = P instanceof Float32Array ? P.length / 3 : P.length, e = o.matrixWorld.elements;
-        let ch = full || R.start !== v || R.n !== n || R.pv !== G.version || R.cv !== (VC ? VC.version : -1) || R.cr !== m.color.r || R.cg !== m.color.g || R.cb !== m.color.b;
+        const cch = full || R.start !== v || R.n !== n || R.cv !== (VC ? VC.version : -1) || R.cr !== m.color.r || R.cg !== m.color.g || R.cb !== m.color.b;
+        let ch = cch || R.pv !== G.version;
         for (let q = 0; !ch && q < 16; q++) if (e[q] !== R.mw[q]) ch = true;
         if (!ch) { v += n; return; }
         const v0 = v;
@@ -3438,9 +3439,11 @@ const LOOKS = (function () {
         else for (const k2 of P) put(G.getX(k2), G.getY(k2), G.getZ(k2), k2);
         R.start = v0; R.n = n; R.mw.set(e); R.pv = G.version; R.cv = VC ? VC.version : -1; R.cr = m.color.r; R.cg = m.color.g; R.cb = m.color.b;
         lo = Math.min(lo, v0); hi = Math.max(hi, v);
+        if (cch) { clo = Math.min(clo, v0); chi = Math.max(chi, v); }
       });
       B.mesh.geometry.setDrawRange(0, v);
-      if (hi > lo) { BT.stats.sent += (hi - lo) * 2; pC('looks: line sends'); pC('looks: line points sent', hi - lo); for (const a of [pos, col]) { a.updateRange.offset = lo * 3; a.updateRange.count = (hi - lo) * 3; a.needsUpdate = true; } }
+      if (hi > lo) { BT.stats.sent += (hi - lo) * 2; pC('looks: line sends'); pC('looks: line points sent', hi - lo); pos.updateRange.offset = lo * 3; pos.updateRange.count = (hi - lo) * 3; pos.needsUpdate = true; }
+      if (chi > clo) { pC('looks: line colours sent', chi - clo); col.updateRange.offset = clo * 3; col.updateRange.count = (chi - clo) * 3; col.needsUpdate = true; }
       B.mesh.visible = v > 0;
       if (v) BT.stats.draws++;
     }
@@ -3822,7 +3825,15 @@ function profCensus() {
   try { out.programs = R.info.programs ? R.info.programs.length : null; out.textures = R.info.memory.textures; out.geometries = R.info.memory.geometries; } catch (e) {   }
   PRF.scene = out;
 }
-function profFrame() { if (!PRF.on) return 0; const t = performance.now(); if (t - PRF.t0 >= PRF.win && PRF.n) { PRF.last = profSnap(); profReset(); } PRF.n++; return t; }
+function profFrame() { if (!PRF.on) return 0; const t = performance.now(); if (t - PRF.t0 >= PRF.win && PRF.n) { PRF.last = profSnap(); profReset(); } PRF.n++; profProgs(); return t; }
+function profProgs() {
+  const L = GL.renderer && GL.renderer.info.programs;
+  if (!L) return;
+  let m = 0;
+  for (const p of L) if (p.id > m) m = p.id;
+  if (PRF.pid !== undefined && m > PRF.pid) pC('gl: programs linked', m - PRF.pid);
+  if (PRF.pid === undefined || m > PRF.pid) PRF.pid = m;
+}
 function prof(on, win) {
   if (on === true) { PRF.win = Math.max(200, +win || 2000); PRF.last = null; profReset(); PRF.on = true; return { on: true, win: PRF.win }; }
   const s = PRF.last || (PRF.n ? profSnap() : null);
@@ -4288,7 +4299,7 @@ function labelSet(L, txt) {
   L.txt = txt ? [txt[0], txt[1], L.el.classList.contains('cyn') ? 'cyn' : ''] : null;
   L.el.innerHTML = txt ? `<b>${esc(txt[0])}</b> ${esc(txt[1])}` : '';
   L.w = 0;
-  dropSprite(L);
+  labelRedraw(L);
 }
 const setLabelAlpha = (L, S) => {
   const a = S[L.set + '_a'] || 0;
@@ -9055,7 +9066,8 @@ function warmEdit(what) {
     }
     const G = EW.geo;
     const mk = [() => new THREE.MeshBasicMaterial({ map: G.tex, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }), () => new THREE.MeshBasicMaterial({ color: 0x46d9ff }), () => new THREE.MeshBasicMaterial({ color: 0x46d9ff, side: THREE.DoubleSide })];
-    if (edit) mk.push(() => new THREE.LineBasicMaterial({ vertexColors: true }), () => LOOKS.warmTag(), () => new THREE.MeshLambertMaterial({ color: GHOST.col }), () => LOOKS.warmInst(false), () => LOOKS.warmInst(true));
+    if (edit) mk.push(() => new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex, transparent: true, depthTest: false, depthWrite: false })), () => new THREE.MeshBasicMaterial({ map: G.tex, transparent: true, alphaTest: 0.1 }),
+      () => new THREE.LineBasicMaterial({ vertexColors: true }), () => LOOKS.warmTag(), () => new THREE.MeshLambertMaterial({ color: GHOST.col }), () => LOOKS.warmInst(false), () => LOOKS.warmInst(true));
     EW.q.push(...mk);
   } catch (e) {   }
 }
@@ -22221,7 +22233,9 @@ function xrWarm() {
       new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.1 })),
       new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthTest: false, depthWrite: false })),
       new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x9fe8ff, transparent: true, depthTest: false, depthWrite: false })));
-    GL.renderer.compile(sc, GL.camera);
+    const own = sc.children;
+    sc.children = GL.scene.children.filter(x => x.isLight).concat(own);
+    try { GL.renderer.compile(sc, GL.camera); } finally { sc.children = own; }
     XR.warmed = sc;
   } catch (e) {   }
 }
@@ -22273,8 +22287,8 @@ function labelWords(L) {
 }
 function labelPaint(L, cv, fresh) {
   const [bold, rest, cls] = labelWords(L), ctx = cv.getContext('2d'), px = 34, H = 56, pad = 16, gap = bold && rest ? 10 : 0;
-  ctx.font = vfont(px, 700); const wb = bold ? ctx.measureText(bold).width : 0;
-  ctx.font = vfont(px); const wr = rest ? ctx.measureText(rest).width : 0;
+  ctx.font = vfont(px, 700); const wb = bold ? textW(ctx, bold) : 0;
+  ctx.font = vfont(px); const wr = rest ? textW(ctx, rest) : 0;
   const w = Math.ceil(pad * 2 + wb + gap + wr);
   if (fresh) { cv.width = L.fn ? Math.ceil(w * 1.3 + 40) : w; cv.height = H; }
   else if (w > cv.width) return false;
@@ -22295,13 +22309,27 @@ function labelTex(L) {
   cv.getContext('2d', { willReadFrequently: true });
   const p = labelPaint(L, cv, true), tex = new THREE.CanvasTexture(cv);
   tex.anisotropy = 4;
+  pC('labels: made');
   return (L.ltex = { tex, cv, aspect: cv.width / cv.height, tip: p.cls === 'tip' });
 }
 function labelRedraw(L) {
   const o = L.ltex;
-  if (!o) return;
-  pC('label redraws (upload)');
-  if (labelPaint(L, o.cv, false)) o.tex.needsUpdate = true; else dropSprite(L);
+  if (!o || !L.txt) return;
+  const w0 = o.cv.width;
+  labelPaint(L, o.cv, true);
+  o.tex.needsUpdate = true;
+  if (o.cv.width !== w0) labelAspect(L);
+  pC('labels: redrawn in place');
+}
+function labelAspect(L) {
+  const o = L.ltex, a = (o.aspect = o.cv.width / o.cv.height);
+  if (L.sprite) { L.sprite.userData.aspect = a; L.sprite.center.set(-0.35 / a, 0.5); }
+  if (L.sign) {
+    const x0 = 0.35 / a, x1 = x0 + 1, P = L.sign.geometry.attributes.position;
+    P.array.set([x0, -0.5, 0, x1, -0.5, 0, x1, 0.5, 0, x0, 0.5, 0, x0, -0.5, 0, x1, -0.5, 0, x1, 0.5, 0, x0, 0.5, 0]);
+    P.needsUpdate = true; L.sign.geometry.boundingSphere = null; L.sign.geometry.boundingBox = null;
+    L.sign.userData.aspect = a;
+  }
 }
 function labelSprite(L) {
   if (L.sprite) return L.sprite;
@@ -22336,7 +22364,7 @@ function dropSprite(L) {
     o.material.dispose();
     L[k] = null;
   }
-  if (L.ltex) { L.ltex.tex.dispose(); L.ltex = null; }
+  if (L.ltex) { L.ltex.tex.dispose(); L.ltex = null; pC('labels: dropped'); }
 }
 function hideLabelXR(L) { if (L.sprite) L.sprite.visible = false; if (L.sign) L.sign.visible = false; }
 function placeLabelXR(L, alpha, S) {
@@ -23066,6 +23094,7 @@ function xrSetup() {
   XR.raycaster = new THREE.Raycaster();
   const mw = 0.62, px = -0.56, py = 0.04, pz = -0.86, yaw = Math.atan2(-px, -pz);
   XR.main = makePanel(1024, 1200, mw, drawMain, sigMain);
+  XR.main.head = sigHead; XR.main.paneY = 110;
   XR.foot = makePanel(1024, 176, mw, drawFoot, sigFoot);
   XR.panelGroup = new THREE.Group();
   XR.panelHome = { p: new THREE.Vector3(px, py, pz), yaw };
@@ -23102,12 +23131,23 @@ function rr(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
+const TXW = { m: new Map(), clear: () => TXW.m.clear() };
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', TXW.clear);
+function textW(ctx, s) {
+  const k = ctx.font + '\u0000' + s;
+  let w = TXW.m.get(k);
+  if (w !== undefined) { pC('text: widths remembered'); return w; }
+  w = ctx.measureText(s).width;
+  if (TXW.m.size >= 20000) TXW.m.clear();
+  TXW.m.set(k, w); pC('text: widths measured');
+  return w;
+}
 function wrapLines(ctx, text, maxW) {
   const words = String(text).split(/\s+/).filter(Boolean), lines = [];
   let cur = '';
   for (const w of words) {
     const t = cur ? cur + ' ' + w : w;
-    if (cur && ctx.measureText(t).width > maxW) { lines.push(cur); cur = w; } else cur = t;
+    if (cur && textW(ctx, t) > maxW) { lines.push(cur); cur = w; } else cur = t;
   }
   if (cur) lines.push(cur);
   return lines;
@@ -23121,17 +23161,19 @@ function textBlock(ctx, text, x, y, maxW, px, lh, color, weight, maxLines) {
   return L.length * lh;
 }
 function fitText(ctx, text, maxW) {
-  if (ctx.measureText(text).width <= maxW) return text;
-  let t = text;
-  while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
-  return t + '…';
+  if (textW(ctx, text) <= maxW) return text;
+  const fits = n => textW(ctx, text.slice(0, n) + '…') <= maxW;
+  let lo = 1, hi = text.length;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (fits(m)) lo = m; else hi = m - 1; }
+  if (lo < text.length && fits(lo + 1)) { lo = text.length; while (lo > 1 && !fits(lo)) lo--; }
+  return text.slice(0, lo) + '…';
 }
 function fitTitle(ctx, text, x, y, maxW, px, lh, color, weight, min, two) {
   text = String(text); ctx.fillStyle = color || VC.ink;
   const size = L => {
     ctx.font = vfont(px, weight);
-    let s = Math.min(px, Math.floor(px * maxW / Math.max(...L.map(l => ctx.measureText(l).width))));
-    for (; s >= min; s--) { ctx.font = vfont(s, weight); if (L.every(l => ctx.measureText(l).width <= maxW)) return s; }
+    let s = Math.min(px, Math.floor(px * maxW / Math.max(...L.map(l => textW(ctx, l)))));
+    for (; s >= min; s--) { ctx.font = vfont(s, weight); if (L.every(l => textW(ctx, l) <= maxW)) return s; }
     return 0;
   };
   let s = size([text]);
@@ -23140,7 +23182,7 @@ function fitTitle(ctx, text, x, y, maxW, px, lh, color, weight, min, two) {
     let L = null, m = Infinity;
     ctx.font = vfont(px, weight);
     for (let k = 1; k < wd.length; k++) {
-      const p = [wd.slice(0, k).join(' '), wd.slice(k).join(' ')], v = Math.max(...p.map(l => ctx.measureText(l).width));
+      const p = [wd.slice(0, k).join(' '), wd.slice(k).join(' ')], v = Math.max(...p.map(l => textW(ctx, l)));
       if (v < m) { m = v; L = p; }
     }
     if (L && (s = size(L))) {
@@ -23203,20 +23245,33 @@ function panelTick(P, now, force) {
   if (s === P.last) { if (P.bars && P.bars.length) barsTick(P, now); if (P.pickers && P.pickers.length) pickersTick(P, now); return; }
   if (!force && now - P.t < 60) return;
   if (P.cap && !P.nd && !force && XR.landN >= 2) return;
-  P.t = now;
   const same = P.last && base === P.base;
-  if (same && fade === P.fade && panelHover(P, P.hov, P.hover)) { P.last = s; P.hov = P.hover; return; }
+  if (same && fade === P.fade && panelHover(P, P.hov, P.hover)) { P.t = now; P.last = s; P.hov = P.hover; return; }
   const R = same && P.hover === P.hov && P.fb ? panelFade(P) : null;
+  const hd = !R && P.head ? P.head(P) : null, pane = hd !== null && hd === P.hd && !!P.last && P.nd > 0 && P.paneEnd > 0;
+  if (pane && !P.dfr && !force) { P.dfr = 1; pC('panel: pane paints put off a frame'); return; }
+  P.dfr = 0; P.t = now;
   P.last = s; P.base = base; P.fade = fade; P.hov = P.hover; P.fb = null;
-  const ctx = P.ctx;
+  const ctx = P.ctx, y0 = pane ? P.paneY : 0, e0 = P.paneEnd, t0 = pT();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, P.w, P.h);
+  if (pane) { ctx.save(); ctx.beginPath(); ctx.rect(0, y0, P.w, P.h - y0); ctx.clip(); }
+  ctx.clearRect(0, y0, P.w, P.h - y0);
   ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
   P.regions = []; P.bars = []; P.pickers = []; P.drawn = [];
-  panelPaint(ctx, P);
+  P.paneEnd = 0;
+  try { panelPaint(ctx, P); } finally { if (pane) ctx.restore(); }
+  P.hd = hd;
   P.nd = (P.nd || 0) + 1;
+  pC(pane ? 'panel: pane paints' : 'panel: whole paints'); pC('panel: paint ms', PRF.on ? performance.now() - t0 : 0);
   if (P.cap && P.nd === 1) { XR.landN++; P.mesh.visible = P.want !== false; }
   if (R) { if (R.length) panelSend(P, R); return; }
+  if (pane) {
+    const y1 = Math.min(P.h, Math.ceil(Math.max(e0, P.paneEnd || P.h)));
+    if (y1 > y0) panelSend(P, [[0, y0, P.w, y1 - y0]], true);
+    P.paned = (P.paned || 0) + 1;
+    pC('panel: pane patches'); pC('panel: pane patch px', P.w * Math.max(0, y1 - y0));
+    return;
+  }
   P.tex.needsUpdate = true;
   P.full = (P.full || 0) + 1;
   pC('panel: whole uploads'); pC('panel: whole upload px', P.w * P.h);
@@ -23235,7 +23290,7 @@ function panelFade(P) {
   }
   return R.reduce((n, r) => n + r[3], 0) > FADE.most * P.h ? null : R;
 }
-function panelSend(P, R) {
+function panelSend(P, R, pane) {
   const cv = FADECV = FADECV || document.createElement('canvas');
   R.forEach((r, k) => {
     if (cv.width !== r[2] || cv.height !== r[3]) { cv.width = r[2]; cv.height = r[3]; }
@@ -23243,7 +23298,7 @@ function panelSend(P, R) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, r[2], r[3]); c.drawImage(P.cv, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]);
     panelPatch(P, cv, r[0], r[1], k < R.length - 1);
   });
-  P.faded = (P.faded || 0) + 1;
+  if (!pane) P.faded = (P.faded || 0) + 1;
 }
 function panelPaint(ctx, P) {
   rr(ctx, 0, 0, P.w, P.h, 26);
@@ -23278,13 +23333,14 @@ function panelHover(P, a, b) {
       const c = cv.getContext('2d');
       c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, rw, rh); c.globalAlpha = 1; c.textBaseline = 'top'; c.textAlign = 'left';
       c.save(); c.beginPath(); c.rect(0, 0, rw, rh); c.clip(); c.setTransform(1, 0, 0, 1, -rx, -ry);
-      P.regions = []; P.bars = []; P.drawn = null; P.pickers = [];
+      P.regions = []; P.bars = []; P.drawn = null; P.pickers = []; P.win = [ry, ry + rh];
       panelPaint(c, P);
+      P.win = null;
       c.restore();
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(rx, ry, rw, rh); ctx.drawImage(cv, rx, ry); ctx.restore();
       panelPatch(P, cv, rx, ry, k < R.length - 1);
     });
-  } finally { [P.regions, P.bars, P.drawn, P.pickers] = keep; }
+  } finally { [P.regions, P.bars, P.drawn, P.pickers] = keep; P.win = null; }
   P.hovPatched = (P.hovPatched || 0) + 1; P.hovRects = R;
   return true;
 }
@@ -23302,6 +23358,11 @@ function sigMain() {
     return s;
   }
   return ['x', audioLabel(), xrSig(), PSIG.on ? PSIG.s : paneSig(), animSig(true), X.scroll[X.tab] || 0, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : ''].join('|');
+}
+const HEAD_IDS = ['sound', 'recenter', 'stories', 'mode'];
+function sigHead(P) {
+  if (XR.stories || APP.mode === 'story') return null;
+  return [AUD && AUD.state !== 'none' ? audioLabel() + AUD.on() : '-', HOST.anchor.on, !!(HOST.room && HOST.room.placing()), xrRoomOnly(), xrAllHere(), STU.scene, XR.clear, XR.fontOK, HEAD_IDS.includes(P.hover) ? P.hover : ''].join('|');
 }
 const XR_HERE = 'studio';
 const XR_STORIES = HOST.list;
@@ -23368,7 +23429,7 @@ function drawStoriesPane(ctx, P, x, y, W) {
     const here = k === XR_HERE;
     vButton(ctx, P, 'story:' + k, x, y, W, h, '', () => { if (here && !xrCards()) XR.stories = false; else HOST.go(k); }, { on: here, r: 14 });
     let yw = 0;
-    if (here) { ctx.font = vfont(22); ctx.fillStyle = VC.cyan; ctx.textAlign = 'right'; ctx.fillText('You are here', x + W - 26, y + 26); ctx.textAlign = 'left'; yw = ctx.measureText('You are here').width + 20; }
+    if (here) { ctx.font = vfont(22); ctx.fillStyle = VC.cyan; ctx.textAlign = 'right'; ctx.fillText('You are here', x + W - 26, y + 26); ctx.textAlign = 'left'; yw = textW(ctx, 'You are here') + 20; }
     fitTitle(ctx, kick.toUpperCase(), x + 26, y + 22, W - 52 - yw, 21, 26, col, 700, 17);
     fitTitle(ctx, title, x + 26, y + 54, W - 52, 38, 44, VC.ink, 700, 30);
     textBlock(ctx, desc, x + 26, y + 100, W - 52, 24, 33, VC.muted, 400, 2);
@@ -23454,7 +23515,7 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     const main = (small ? all.slice(0, all.length - small.textContent.length) : all).trim();
     ctx.font = vfont(96, 700); ctx.fillStyle = col ? VC[col] : VC.ink;
     ctx.fillText(main, x, y + 2);
-    if (small) { const w = ctx.measureText(main).width; ctx.font = vfont(32); ctx.fillStyle = VC.muted; ctx.fillText(small.textContent, x + w + 16, y + 52); }
+    if (small) { const w = textW(ctx, main); ctx.font = vfont(32); ctx.fillStyle = VC.muted; ctx.fillText(small.textContent, x + w + 16, y + 52); }
     h = 112;
   } else if (cl.contains('bars')) {
     const bars = [...el.children], n = bars.length, gap = 8, bw = (W - gap * (n - 1)) / n, top = y + 28, bh = 150;
@@ -23507,7 +23568,7 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     let cx = x, cy = y;
     ctx.font = vfont(27);
     for (const li of el.children) {
-      const t = li.textContent, w = ctx.measureText(t).width + 28;
+      const t = li.textContent, w = textW(ctx, t) + 28;
       if (cx + w > x + W) { cx = x; cy += 54; }
       rr(ctx, cx, cy, w, 46, 6); ctx.fillStyle = VC.chip; ctx.fill();
       ctx.fillStyle = VC.ink; ctx.fillText(t, cx + 14, cy + 9);
@@ -23533,7 +23594,8 @@ function drawExplorePane(ctx, P, x, y, W) {
   y += 76;
   const blocks = paneBlocks(X.tab).filter(b => !b.page);
   let bottom = P.h - 26, total = 0;
-  for (const b of blocks) total += drawBlock(ctx, P, b, x, 0, W, 0, 1e9, true);
+  const hs = blocks.map(b => drawBlock(ctx, P, b, x, 0, W, 0, 1e9, true));
+  for (const h of hs) total += h;
   if (CPKX.reveal) {
     CPKX.reveal = false;
     let acc = 0;
@@ -23541,11 +23603,12 @@ function drawExplorePane(ctx, P, x, y, W) {
   }
   const more = total > bottom - y;
   if (more) bottom -= 72;
+  P.paneEnd = more ? P.h : Math.min(P.h, Math.ceil(y + total + 16));
   const max = Math.max(0, total - (bottom - y)), off = X.scroll[X.tab] = clamp(X.scroll[X.tab] || 0, 0, max);
   X.scrollMax[X.tab] = max; X.scrollView = bottom - y;
   ctx.save(); ctx.beginPath(); ctx.rect(x - 10, y - 4, W + 20, bottom - y + 8); ctx.clip();
   let yy = y - off;
-  for (const b of blocks) yy += drawBlock(ctx, P, b, x, yy, W, y - 4, bottom + 4, false);
+  blocks.forEach((b, k) => { yy += !P.win || (yy + hs[k] + 24 > P.win[0] && yy - 24 < P.win[1]) ? drawBlock(ctx, P, b, x, yy, W, y - 4, bottom + 4, false) : hs[k]; });
   ctx.restore();
   if (more) {
     const step = Math.round((bottom - y) * 0.8), go = d => { X.scroll[X.tab] = clamp(off + d, 0, max); };
@@ -23607,7 +23670,7 @@ function drawBlock(ctx, P, b, x, y, W, top, bottom, dry) {
     const bh = 54;
     for (const t of b.row.filter(q => !q.page)) {
       ctx.font = vfont(22, t.on || t.primary ? 700 : 400);
-      const w = Math.min(W, Math.max(110, Math.ceil(ctx.measureText(t.label).width) + 40 + (t.sw ? 34 : 0)));
+      const w = Math.min(W, Math.max(110, Math.ceil(textW(ctx, t.label)) + 40 + (t.sw ? 34 : 0)));
       if (cx + w > x + W && cx > x) { cx = x; cy += bh + 10; }
       if (!dry) {
         const live = inView(cy, bh) && !t.dis, color = t.dis ? VC.faint : t.col === 'red' ? VC.red : t.warn ? VC.amber : undefined;
@@ -23628,7 +23691,7 @@ function drawBlock(ctx, P, b, x, y, W, top, bottom, dry) {
       vButton(ctx, P, t.id, x, gy, W, hh, '', inView(gy, hh) && !t.dis ? () => act(t.act, t.v) : null, { on: t.on, r: 10 });
       if (t.sel) { rr(ctx, x + 1, gy + 1, W - 2, hh - 2, 10); ctx.lineWidth = 4; ctx.strokeStyle = VC.cyan; ctx.stroke(); }
       if (t.col) { ctx.fillStyle = t.col; ctx.fillRect(x + 8, gy + 12, 6, hh - 24); }
-      ctx.font = vfont(19); const sw = Math.min(W * 0.4, ctx.measureText(t.sub || '').width);
+      ctx.font = vfont(19); const sw = Math.min(W * 0.4, textW(ctx, t.sub || ''));
       ctx.fillStyle = VC.muted; ctx.textAlign = 'right'; ctx.fillText(fitText(ctx, t.sub || '', W * 0.4), x + W - 18, gy + 20); ctx.textAlign = 'left';
       ctx.font = vfont(25, 700); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, t.label + (t.lock ? '  🔒' : ''), W - sw - 70), x + 26, gy + 17);
     }
@@ -23698,7 +23761,7 @@ function drawItemCard(ctx, P, t, cx, cy, cw, ph, base, ch, inView) {
   else { ctx.font = vfont(34, 700); ctx.fillStyle = VC.faint; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t.kind || '', px + ph / 2, py + ph / 2); }
   ctx.restore(); ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   let mx = px + ph - 8;
-  const mark = (s, col) => { ctx.font = vfont(19, 700); const w = Math.ceil(ctx.measureText(s).width) + 18; mx -= w; rr(ctx, mx, py + 8, w, 34, 8); ctx.fillStyle = 'rgba(4,10,20,0.8)'; ctx.fill(); ctx.fillStyle = col; ctx.fillText(s, mx + 9, py + 16); mx -= 6; };
+  const mark = (s, col) => { ctx.font = vfont(19, 700); const w = Math.ceil(textW(ctx, s)) + 18; mx -= w; rr(ctx, mx, py + 8, w, 34, 8); ctx.fillStyle = 'rgba(4,10,20,0.8)'; ctx.fill(); ctx.fillStyle = col; ctx.fillText(s, mx + 9, py + 16); mx -= 6; };
   if (t.moves) mark('moves', VC.cyan);
   if (t.lock) mark('🔒', VC.ink);
   ctx.font = vfont(22, 700); ctx.fillStyle = t.dis ? VC.faint : VC.ink; ctx.fillText(fitText(ctx, t.label, cw - 20), cx + 10, py + ph + 10);
@@ -23737,7 +23800,7 @@ function drawBar(ctx, P, b, x, y, W, dry) {
   if (S.held) { ctx.lineWidth = 3; ctx.strokeStyle = VC.ink; ctx.stroke(); }
   if (S.held && !S.p) { ctx.fillStyle = '#04131c'; ctx.fillRect(xp - 5, ty - 6, 3, 12); ctx.fillRect(xp + 2, ty - 6, 3, 12); }
   ctx.font = vfont(22, 700); ctx.fillStyle = col;
-  const tt = S.t.toFixed(1) + ' s', tw = ctx.measureText(tt).width;
+  const tt = S.t.toFixed(1) + ' s', tw = textW(ctx, tt);
   ctx.fillText(tt, clamp(xp - tw / 2, x, x + W - tw), y + 2);
   ctx.font = vfont(19); ctx.fillStyle = VC.muted; ctx.fillText('0 s', x0 - 6, ty + 24);
   ctx.textAlign = 'right'; ctx.fillText(d.toFixed(1) + ' s', x1 + 6, ty + 24); ctx.textAlign = 'left';
@@ -23801,7 +23864,7 @@ function drawFoot(ctx, P) {
     const x0 = 344, x1 = P.w - 40, ty = 100;
     const m = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
     ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.textAlign = 'right'; ctx.fillText(m(t) + ' / ' + m(T_END), x1, 44); ctx.textAlign = 'left';
-    const sx = x1 - ctx.measureText(m(T_END) + ' / ' + m(T_END)).width - 220;
+    const sx = x1 - textW(ctx, m(T_END) + ' / ' + m(T_END)) - 220;
     if (HOST.slides) vButton(ctx, P, 'slides', sx, 26, 198, 42, 'Slideshow: ' + (slidesOn() ? 'on' : 'off'), slideToggle, { on: slidesOn(), px: 20 });
     if (SLIDE.at >= 0) vButton(ctx, P, 'slideNext', x0, 16, 180, 48, 'Next', slideNext, { primary: true, px: 28 });
     else { ctx.font = vfont(27, 700); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, CH[ci].name, (HOST.slides ? sx : x1 - 160) - 16 - x0), x0, 40); }
@@ -24132,7 +24195,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'f705a84ec3a8c496';
+const STUDIO_BUILD = '4ae1aebfa1dc93b7';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

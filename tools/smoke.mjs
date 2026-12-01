@@ -5614,7 +5614,7 @@ if (runs('studio edit speed')) {
       try { f(); } finally { for (const k of keys) gl[k] = keep[k]; }
       return n; },
   }`;
-  await step('studio edit speed: a hover and a selection held 60 frames make no label again (no texture, no program linked, the same sprites and HTML); new words make it once', async () => {
+  await step('studio edit speed: a hover and a selection held 60 frames make no label again (no texture, no program linked, the same sprites and HTML); new words draw it again in place (v254: the same sprite, one upload, no program), emptied and filled again too', async () => {
     await ep.goto(base + 'index.html#studio&scenes=tools/studio/test/scenes&scene=test&edit');
     await ep.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'studio' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 });
     if (!await until(`STUDIO.ready() && !!STU.items.get('box001').model && !!STU.items.get('fig001').model`, 120000)) { errors.push('studio edit speed: the test scene did not load'); return; }
@@ -5634,11 +5634,14 @@ if (runs('studio edit speed')) {
         if (Lh.el.firstChild !== b0[0] || Ls.el.firstChild !== b0[1]) out.push('a label\\'s HTML was written again');
         if (GL.renderer.info.programs.map(p => p.id).join() !== p0) out.push('the shader programs changed');
         if (!/^Figure$/.test(Lh.txt[0]) || !/^Box$/.test(Ls.txt[0]) || !/selected$/.test(Ls.txt[1])) out.push('the labels\\' words: ' + JSON.stringify([Lh.txt, Ls.txt]));
-        // new words (the hover on another item): made again once, then held
+        // new words (the hover on another item): drawn again in place once (v254: its sprite, material and texture kept), then held
         STU.hover = 'snd001';
-        const n2 = window.__es.count(() => { step(); }, ['texImage2D']), s1 = Lh.sprite;
+        const n2 = window.__es.count(() => { step(); }, ['texImage2D', 'linkProgram', 'deleteProgram']), s1 = Lh.sprite;
         const n3 = window.__es.count(() => { for (let i = 0; i < 10; i++) step(); }, ['texImage2D']);
-        if (!/^Tone$/.test(Lh.txt[0]) || s1 === s0[0] || n2.texImage2D !== 1 || n3.texImage2D || Lh.sprite !== s1 || Ls.sprite !== s0[1]) out.push('the hover on the sound: ' + JSON.stringify({ txt: Lh.txt, n2, n3, again: s1 === s0[0], held: Lh.sprite === s1 }));
+        if (!/^Tone$/.test(Lh.txt[0]) || s1 !== s0[0] || s1.material.map !== m0[0] || n2.texImage2D !== 1 || n2.linkProgram || n2.deleteProgram || n3.texImage2D || Lh.sprite !== s1 || Ls.sprite !== s0[1]) out.push('the hover on the sound: ' + JSON.stringify({ txt: Lh.txt, n2, n3, made: s1 !== s0[0], held: Lh.sprite === s1 }));
+        // pointing at nothing (hidden, kept), then at the figure again: no program let go or linked, the same sprite
+        const n4 = window.__es.count(() => { STU.hover = ''; step(); step(); STU.hover = 'fig001'; step(); step(); }, ['texImage2D', 'linkProgram', 'deleteProgram']);
+        if (Lh.sprite !== s0[0] || !Lh.sprite.visible || n4.linkProgram || n4.deleteProgram || n4.texImage2D !== 1 || !/^Figure$/.test(Lh.txt[0])) out.push('the hover emptied and filled again: ' + JSON.stringify({ n4, same: Lh.sprite === s0[0], txt: Lh.txt }));
       } finally { XR.on = false; STU.hover = ''; select(''); for (const L of LBL.extra) hideLabelXR(L); GL.renderer.setAnimationLoop(frame); }
       return out;
     })())`);
@@ -5724,8 +5727,14 @@ if (runs('studio edit speed')) {
         // off the button: its rectangle again; another signature: the whole card
         P.hover = null; const v1 = P.tex.version, h1 = P.hovPatched; tick();
         if (P.hovPatched !== h1 + 1 || P.tex.version !== v1) out.push('pointing off the button was not a patch');
-        X.tab = 'add'; tick();
-        if (P.tex.version === v1) out.push('another pane did not draw the whole card again');
+        // (v254) another pane: the header as it was, so only the pane under it painted and sent (a frame later), never the whole
+        // card, and the canvas as a full redraw makes it
+        X.tab = 'add'; const pd = P.paned || 0, f1 = P.full;
+        const n5 = window.__es.count(() => { tick(); tick(); }, ['texImage2D', 'texSubImage2D']);
+        if (P.tex.version !== v1 || P.full !== f1 || (P.paned || 0) !== pd + 1 || n5.texImage2D || n5.texSubImage2D !== 1 || n5.texSubImage2DPx > P.w * (P.h - P.paneY)) out.push('another pane was not sent alone: ' + JSON.stringify({ n5, version: P.tex.version - v1, full: P.full - f1, paned: (P.paned || 0) - pd }));
+        const got5 = px(), want5 = (full(), px());
+        if (diff(got5, want5)) out.push('another pane, sent alone: ' + diff(got5, want5) + ' bytes differ from a full redraw');
+        GL.renderer.initTexture(P.tex);
         // an Items card: its face pointed at lights its whole background (taller than its face): all of it drawn again
         select('cube01'); X.tab = 'items'; X.scroll = {}; P.hover = null; full(); GL.renderer.initTexture(P.tex);
         const face = P.regions.find(r => r.id === 'sel:box001');

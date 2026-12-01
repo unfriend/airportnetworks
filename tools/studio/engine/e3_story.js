@@ -142,7 +142,7 @@ function labelSet(L, txt) {
   L.txt = txt ? [txt[0], txt[1], L.el.classList.contains('cyn') ? 'cyn' : ''] : null;
   L.el.innerHTML = txt ? `<b>${esc(txt[0])}</b> ${esc(txt[1])}` : '';
   L.w = 0;
-  dropSprite(L);
+  labelRedraw(L);   // (v254: drawn again in place, never dropped: labelRedraw)
 }
 const setLabelAlpha = (L, S) => {
   const a = S[L.set + '_a'] || 0;
