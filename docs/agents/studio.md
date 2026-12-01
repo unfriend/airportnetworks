@@ -55,33 +55,33 @@
   - 1417: The ghost, Pause and placing what moves (5.4 KB)
   - 1466: A model's timeline (4.0 KB)
   - 1504: As it moves: clip by distance (3.8 KB)
-- 1536: Editing, performance and saving (67.4 KB)
+- 1536: Editing, performance and saving (68.7 KB)
   - 1538: Nothing see-through while editing (3.1 KB)
   - 1568: Performance (4.6 KB)
   - 1610: Editing without the cost (2.7 KB)
-  - 1636: Frame time while editing (v242) (44.9 KB)
-  - 2053: Editing (5.7 KB)
-  - 2107: The panes (5.3 KB)
-  - 2156: Saving (1.1 KB)
-- 2169: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2171: Example scenes (4.2 KB)
-  - 2209: Placement in a headset (3.0 KB)
-  - 2238: Shared rooms (0.7 KB)
-  - 2248: Trackers (0.5 KB)
-  - 2256: The Bliss XP room (example scene) (3.8 KB)
-  - 2289: The studio tour (example scene) (2.2 KB)
-  - 2312: Game screens (0.9 KB)
-  - 2323: The tracker guide (example scene) (2.9 KB)
-  - 2350: Untested on a headset (2.2 KB)
-- 2372: Live sound (v162) (0.9 KB)
-- 2383: Props on trackers and a character worn with them (6.5 KB)
-  - 2385: The trackers here (0.5 KB)
-  - 2392: Props (0.9 KB)
-  - 2403: A character worn with trackers (3.0 KB)
-  - 2432: Takes (0.6 KB)
-  - 2441: Mirror the visitor (1.5 KB)
-- 2458: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2514: From CLAUDE.md (1.9 KB)
+  - 1636: Frame time while editing (v242) (46.2 KB)
+  - 2066: Editing (5.7 KB)
+  - 2120: The panes (5.3 KB)
+  - 2169: Saving (1.1 KB)
+- 2182: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2184: Example scenes (4.2 KB)
+  - 2222: Placement in a headset (3.0 KB)
+  - 2251: Shared rooms (0.7 KB)
+  - 2261: Trackers (0.5 KB)
+  - 2269: The Bliss XP room (example scene) (3.8 KB)
+  - 2302: The studio tour (example scene) (2.2 KB)
+  - 2325: Game screens (0.9 KB)
+  - 2336: The tracker guide (example scene) (2.9 KB)
+  - 2363: Untested on a headset (2.2 KB)
+- 2385: Live sound (v162) (0.9 KB)
+- 2396: Props on trackers and a character worn with them (6.5 KB)
+  - 2398: The trackers here (0.5 KB)
+  - 2405: Props (0.9 KB)
+  - 2416: A character worn with trackers (3.0 KB)
+  - 2445: Takes (0.6 KB)
+  - 2454: Mirror the visitor (1.5 KB)
+- 2471: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2527: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -2040,6 +2040,19 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
     made, or made wider) and 6 resizes now, one `texSubImage2D` of about 45,000 px a change, no mipmaps.
   - Byte for byte: the 162 Item panes, both labels' words, the panel's regions, lit rectangles, bars and pickers after a
     selection are the same as v255's (`h2.mjs` harness, kept outside the repository).
+- **What v257 changed** (the review of v256):
+  - The kept font is forgotten also by `ctx.reset()` and by a canvas's width or height set, even to the same value (both
+    reset the context's font; `fontTag` wraps `reset` and sets the canvas's own `width` and `height` accessors). A font
+    string the browser refuses is never kept (`fontOK`: tried once on a canvas of its own), so `textW` then reads `ctx.font`.
+  - A pane's second part runs on the next frame whenever its pane (the signature before the hover) is unchanged: a hover
+    that changed since the first part is patched after it at its 60 ms (`panelHover`), not before it. Until v257 a moving
+    ray held the second part back behind the 60 ms rule, the lower rows showing the old pane meanwhile.
+  - Between the two parts only regions wholly above the split row may be pressed or pointed at (all of them kept for the
+    second part): the rows below still show the old pane, so a press there acted on a button nobody saw.
+  - The labels show their words' width less half a texel (`labelRep`): the quad's right edge at column `w` blended the
+    plate's last column with the cleared one past it (linear, no mipmaps) and faded its edge.
+  - Left as it is: a timeline bar or an open picker does not tick on a part's frame, as on any paint frame; the part draws
+    them as they are then.
   - Left: the press's own frame (`quietFrame` and `lookKey`, `e6_items.js`, key on `STU.sel` and `STU.hover`, so a change
     visits every item and gathers every look again): gathering only the two items that changed is not plainly safe, as a
     look also depends on groups, cut-outs, hot corners and the members of a selected group. `panelSend`'s canvas is now

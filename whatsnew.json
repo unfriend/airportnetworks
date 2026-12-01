@@ -1,17 +1,17 @@
 {
-  "version": "networks-v256",
+  "version": "networks-v257",
   "date": "2026-12-01",
   "new": [
     "In the studio, selecting something in a headset should stutter less: the panel works out its words' widths and line breaks far faster.",
-    "A long Item pane is now drawn over two frames, its top half first, so no single frame carries all of it.",
+    "A long Item pane is drawn over two frames, its top half first; its lower half now follows a frame later even while the ray moves.",
+    "Until the lower half is drawn, only the buttons in the top half answer a press: no press acts on a button you cannot see.",
     "The names shown for what you point at and what is selected keep one picture size and send only the part their words use.",
-    "Those names are drawn without blurred smaller copies: they look a little sharper.",
-    "The studio's frame profile counts the pane's paints, its parts and the remembered line breaks."
+    "Those names are drawn without blurred smaller copies, and their right edge no longer fades."
   ],
   "test": [
     "In the studio in a headset, turn on editing and select several objects in turn: the Item pane should look exactly as before, perhaps a frame later.",
-    "Sweep the ray across many objects: the name beside each should be the same size and wording as before, with no flicker.",
-    "Move your head slowly while a name is shown: say whether its letters shimmer more than before.",
+    "Select an object while sweeping the ray across the panel: the lower half of the pane should catch up at once.",
+    "Sweep the ray across many objects: the name beside each should be the same size and wording as before, with a crisp right edge.",
     "Scroll a long Item pane and press its buttons, top and bottom: each should work as before."
   ],
   "untested": [

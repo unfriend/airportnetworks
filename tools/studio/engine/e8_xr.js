@@ -243,6 +243,9 @@ function labelPaint(L, cv, fit) {
   setFont(ctx, vfont(px)); ctx.fillText(rest, pad + wb + gap, H / 2 + 1);
   return { cls, w };
 }
+// (v257) the part shown ends half a texel inside the words' width: the quad's right edge at column w would blend the
+// plate's last column with the cleared one past it (no mipmaps, linear), its edge faded
+const labelRep = (w, cw) => Math.max(0, w - 0.5) / cw;
 function labelTex(L) {
   if (L.ltex) return L.ltex;
   // (v235) drawn on the CPU (willReadFrequently): its upload to the card is then a plain copy, as the stories' labelTex
@@ -251,7 +254,7 @@ function labelTex(L) {
   if (fixed) { cv.width = LBLX.w; cv.height = LBLX.H; }
   const p = labelPaint(L, cv, !fixed), tex = new THREE.CanvasTexture(cv);
   tex.anisotropy = 4;
-  if (fixed) { if (!LBLX.mip) { tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; } tex.repeat.set(p.w / cv.width, 1); }
+  if (fixed) { if (!LBLX.mip) { tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; } tex.repeat.set(labelRep(p.w, cv.width), 1); }
   pC('labels: made');
   return (L.ltex = { tex, cv, fixed, uw: p.w, cw: cv.width, aspect: p.w / cv.height, tip: p.cls === 'tip' });
 }
@@ -276,7 +279,7 @@ function labelRedraw(L) {
   o.uw = p.w;
   if (o.cv.width !== o.cw) { o.cw = o.cv.width; o.tex.needsUpdate = true; }   // (made wider: sent whole, once)
   else labelSend(o, Math.min(o.cv.width, Math.max(p.w, u0) + 2));
-  o.tex.repeat.set(p.w / o.cv.width, 1);
+  o.tex.repeat.set(labelRep(p.w, o.cv.width), 1);
   if (p.w !== u0) labelAspect(L);
   pC('labels: redrawn in place');
 }

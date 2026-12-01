@@ -22307,6 +22307,7 @@ function labelPaint(L, cv, fit) {
   setFont(ctx, vfont(px)); ctx.fillText(rest, pad + wb + gap, H / 2 + 1);
   return { cls, w };
 }
+const labelRep = (w, cw) => Math.max(0, w - 0.5) / cw;
 function labelTex(L) {
   if (L.ltex) return L.ltex;
   const cv = document.createElement('canvas'), fixed = L.kind === 'extra';
@@ -22314,7 +22315,7 @@ function labelTex(L) {
   if (fixed) { cv.width = LBLX.w; cv.height = LBLX.H; }
   const p = labelPaint(L, cv, !fixed), tex = new THREE.CanvasTexture(cv);
   tex.anisotropy = 4;
-  if (fixed) { if (!LBLX.mip) { tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; } tex.repeat.set(p.w / cv.width, 1); }
+  if (fixed) { if (!LBLX.mip) { tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; } tex.repeat.set(labelRep(p.w, cv.width), 1); }
   pC('labels: made');
   return (L.ltex = { tex, cv, fixed, uw: p.w, cw: cv.width, aspect: p.w / cv.height, tip: p.cls === 'tip' });
 }
@@ -22333,7 +22334,7 @@ function labelRedraw(L) {
   o.uw = p.w;
   if (o.cv.width !== o.cw) { o.cw = o.cv.width; o.tex.needsUpdate = true; }
   else labelSend(o, Math.min(o.cv.width, Math.max(p.w, u0) + 2));
-  o.tex.repeat.set(p.w / o.cv.width, 1);
+  o.tex.repeat.set(labelRep(p.w, o.cv.width), 1);
   if (p.w !== u0) labelAspect(L);
   pC('labels: redrawn in place');
 }
@@ -23168,12 +23169,31 @@ function fontTag(ctx) {
   ctx.__vt = 1;
   Object.defineProperty(ctx, 'font', { configurable: true, get() { return Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font').get.call(this); }, set(v) { FONTD.set.call(this, v); this.__vf = undefined; } });
   ctx.restore = function () { CanvasRenderingContext2D.prototype.restore.call(this); this.__vf = undefined; };
+  if (typeof ctx.reset === 'function') ctx.reset = function () { CanvasRenderingContext2D.prototype.reset.call(this); this.__vf = undefined; };
+  const c = ctx.canvas;
+  if (typeof HTMLCanvasElement !== 'undefined' && c instanceof HTMLCanvasElement) for (const k of ['width', 'height']) {
+    const d = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, k);
+    Object.defineProperty(c, k, { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, v); ctx.__vf = undefined; } });
+  }
+}
+const FONTOK = new Map();
+let FONTCX = null;
+function fontOK(f) {
+  let ok = FONTOK.get(f);
+  if (ok === undefined) {
+    const c = FONTCX || (FONTCX = document.createElement('canvas').getContext('2d'));
+    FONTD.set.call(c, '1px vfprobe'); const a = FONTD.get.call(c);
+    FONTD.set.call(c, f); ok = FONTD.get.call(c) !== a;
+    if (FONTOK.size < 500) FONTOK.set(f, ok);
+  }
+  return ok;
 }
 function setFont(ctx, f) {
   if (!ctx.__vt) fontTag(ctx);
   const c = ctx.canvas;
   if (ctx.__vf === f && ctx.__vw === c.width && ctx.__vh === c.height) return;
-  FONTD.set.call(ctx, f); ctx.__vf = f; ctx.__vw = c.width; ctx.__vh = c.height;
+  FONTD.set.call(ctx, f);
+  if (fontOK(f)) { ctx.__vf = f; ctx.__vw = c.width; ctx.__vh = c.height; } else ctx.__vf = undefined;
 }
 function fontOf(ctx) {
   const c = ctx.canvas;
@@ -23309,7 +23329,8 @@ function panelDepth(P, inScene) {
 function panelTick(P, now, force) {
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) return;
   const sg = P.sig(), k = sg.indexOf('\u0001'), base = (k < 0 ? sg : sg.slice(0, k)) + '|' + XR.fontOK, fade = k < 0 ? '' : sg.slice(k), s = base + fade + '|' + P.hover;
-  if (s === P.last) { if (P.split) { panePart2(P); return; } if (P.bars && P.bars.length) barsTick(P, now); if (P.pickers && P.pickers.length) pickersTick(P, now); return; }
+  if (P.split && base === P.base) { panePart2(P); return; }
+  if (s === P.last) { if (P.bars && P.bars.length) barsTick(P, now); if (P.pickers && P.pickers.length) pickersTick(P, now); return; }
   if (!force && now - P.t < 60) return;
   if (P.cap && !P.nd && !force && XR.landN >= 2) return;
   const same = P.last && base === P.base;
@@ -23337,6 +23358,7 @@ function panelTick(P, now, force) {
     if (P.split) {
       const S = P.split, y1 = Math.min(P.h, S.mid);
       S.e0 = e0; S.keep = [P.regions, P.bars, P.pickers, P.drawn];
+      P.regions = P.regions.filter(r => r.y + r.h <= S.mid);
       P.paneEnd = Math.max(e0, P.paneEnd);
       if (y1 > y0) panelSend(P, [[0, y0, P.w, y1 - y0]], true);
       pC('pane: parts'); pC('panel: pane patches'); pC('panel: pane patch px', P.w * Math.max(0, y1 - y0));
@@ -24303,7 +24325,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '78742b139287f060';
+const STUDIO_BUILD = '99b612781718bccf';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

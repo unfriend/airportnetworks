@@ -35,12 +35,34 @@ function fontTag(ctx) {
   // (own properties of this context only: a font set past setFont, or a restore, forgets the one kept)
   Object.defineProperty(ctx, 'font', { configurable: true, get() { return Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font').get.call(this); }, set(v) { FONTD.set.call(this, v); this.__vf = undefined; } });
   ctx.restore = function () { CanvasRenderingContext2D.prototype.restore.call(this); this.__vf = undefined; };
+  // (v257) ctx.reset() and a canvas's width or height set, even to the same value, reset the context's font: they forget it too
+  if (typeof ctx.reset === 'function') ctx.reset = function () { CanvasRenderingContext2D.prototype.reset.call(this); this.__vf = undefined; };
+  const c = ctx.canvas;
+  if (typeof HTMLCanvasElement !== 'undefined' && c instanceof HTMLCanvasElement) for (const k of ['width', 'height']) {
+    const d = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, k);
+    Object.defineProperty(c, k, { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, v); ctx.__vf = undefined; } });
+  }
+}
+// (v257) a font string the browser refuses leaves the context's font as it was: such a string is never kept (tried once
+// each on a canvas of its own: the context's font after it differs from a known one before it only if it was taken)
+const FONTOK = new Map();
+let FONTCX = null;
+function fontOK(f) {
+  let ok = FONTOK.get(f);
+  if (ok === undefined) {
+    const c = FONTCX || (FONTCX = document.createElement('canvas').getContext('2d'));
+    FONTD.set.call(c, '1px vfprobe'); const a = FONTD.get.call(c);
+    FONTD.set.call(c, f); ok = FONTD.get.call(c) !== a;
+    if (FONTOK.size < 500) FONTOK.set(f, ok);
+  }
+  return ok;
 }
 function setFont(ctx, f) {
   if (!ctx.__vt) fontTag(ctx);
   const c = ctx.canvas;
   if (ctx.__vf === f && ctx.__vw === c.width && ctx.__vh === c.height) return;
-  FONTD.set.call(ctx, f); ctx.__vf = f; ctx.__vw = c.width; ctx.__vh = c.height;
+  FONTD.set.call(ctx, f);
+  if (fontOK(f)) { ctx.__vf = f; ctx.__vw = c.width; ctx.__vh = c.height; } else ctx.__vf = undefined;
 }
 function fontOf(ctx) {
   const c = ctx.canvas;
@@ -197,7 +219,10 @@ function panelDepth(P, inScene) {
 function panelTick(P, now, force) {
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) return;
   const sg = P.sig(), k = sg.indexOf('\u0001'), base = (k < 0 ? sg : sg.slice(0, k)) + '|' + XR.fontOK, fade = k < 0 ? '' : sg.slice(k), s = base + fade + '|' + P.hover;
-  if (s === P.last) { if (P.split) { panePart2(P); return; } if (P.bars && P.bars.length) barsTick(P, now); if (P.pickers && P.pickers.length) pickersTick(P, now); return; }
+  // (v257) a pane's second part waits for nothing but its pane: a hover that changed since its first part is patched after it
+  // (panelHover, at its 60 ms), not put before it, so the rows below stay the old pane's no longer than a frame
+  if (P.split && base === P.base) { panePart2(P); return; }
+  if (s === P.last) { if (P.bars && P.bars.length) barsTick(P, now); if (P.pickers && P.pickers.length) pickersTick(P, now); return; }
   if (!force && now - P.t < 60) return;
   if (P.cap && !P.nd && !force && XR.landN >= 2) return;
   const same = P.last && base === P.base;
@@ -231,6 +256,9 @@ function panelTick(P, now, force) {
     if (P.split) {   // (v256: its first part, sent; the rest next frame, panePart2)
       const S = P.split, y1 = Math.min(P.h, S.mid);
       S.e0 = e0; S.keep = [P.regions, P.bars, P.pickers, P.drawn];
+      // (v257) until the second part, only what lies wholly above the middle may be pressed: the rows below still show the
+      // pane before it, so a press there would act on a button nobody sees
+      P.regions = P.regions.filter(r => r.y + r.h <= S.mid);
       P.paneEnd = Math.max(e0, P.paneEnd);   // (what the texture may still show below: a paint that starts again sends that far)
       if (y1 > y0) panelSend(P, [[0, y0, P.w, y1 - y0]], true);
       pC('pane: parts'); pC('panel: pane patches'); pC('panel: pane patch px', P.w * Math.max(0, y1 - y0));
