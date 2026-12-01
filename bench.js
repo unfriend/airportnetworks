@@ -231,7 +231,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // (the cookie set again while the overlay it names holds: a job's heartbeat, every 10 s, as no next answer comes meanwhile)
   const ovRenew = () => { if (B.ovTok && B.ov && !(B.ov.until > 0 && Date.now() > B.ov.until)) cookie(B.ovTok); };
   function ovSeen(ov) {
-    const was = B.ov, ok = !!(ov && typeof ov === 'object' && OVTOK.test(String(ov.tok || '')) && ov.keys && typeof ov.keys === 'object' && bars());
+    const was = B.ov, wasTok = B.ovTok, ok = !!(ov && typeof ov === 'object' && OVTOK.test(String(ov.tok || '')) && ov.keys && typeof ov.keys === 'object' && bars());
     if (ok) {
       const keys = {};
       for (const [k, v] of Object.entries(ov.keys)) {
@@ -244,8 +244,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       B.ovTok = ov.tok;
       cookie(ov.tok);
     } else { B.ov = null; B.ovTok = ''; cookie(''); }
-    const gen = x => (x ? String(x.gen) : '');
-    if (gen(was) !== gen(B.ov)) {
+    // (gen and token: a restarted relay counts gen from 1 again, its new overlay's token is new; v251 review)
+    const gen = (x, t) => (x ? x.gen + ':' + t : '');
+    if (gen(was, wasTok) !== gen(B.ov, B.ovTok)) {
       // (v251 review: read() hands back a read already in flight, which may have started before this overlay or its end, so
       // a second read follows it; an overlay that ended is then dropped from ovMap, or a push of the very files it tried,
       // whose deploy fingerprint is the overlay's, would count as its old base and never post the plan)
@@ -663,6 +664,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       if (giveBack() && !out.why) out.put = 'borrowed settings put back';
       out.t1 = Date.now();
       put('benchJob', null);
+      // (v251 review: the loop's last beat is from before the job; marked now, or the watchdog's tick during the result's
+      // send, B.job already null, would call a long job's end deaf and start a second loop)
+      B.beat = now(); B.at = 'job result';
       B.job = null;
       phaseSet(B.on ? phaseNow() : 'off');
       await send(J.id, 'result', out).catch(() => {});

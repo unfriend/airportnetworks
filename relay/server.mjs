@@ -3180,9 +3180,9 @@ async function benchApi(req, res, url) {
       // said as such, so status does not show none while it takes jobs)
       const listed = [...BH.heads.values()].filter(h => now - h.seen <= 600000), helpers = [...BH.adb.values()].filter(a => now - a.seen <= 600000);
       // (v251: an anonymous helper of the page's own kind only, a phone page's a phone helper, a headset's a Quest's: a phone's
-      // helper was shown beside a Quest)
-      const kindOf = h => { const d = h.report && h.report.device; return d === 'phone' || d === 'tablet' ? 'phone' : d === 'headset' ? 'quest' : ''; };
-      const anonFor = k => helpers.filter(a => a.hs === 'adb' && (!k || a.kind === k)).sort((x, y) => y.seen - x.seen)[0] || null;
+      // helper was shown beside a Quest; a desktop page none, any helper only for a page that names no device, an older one)
+      const kindOf = h => { const d = h.report && h.report.device; return d === 'phone' || d === 'tablet' ? 'phone' : d === 'headset' ? 'quest' : d ? null : ''; };
+      const anonFor = k => k === null ? null : helpers.filter(a => a.hs === 'adb' && (!k || a.kind === k)).sort((x, y) => y.seen - x.seen)[0] || null;
       for (const h of listed) {
         const own = helpers.filter(a => a.hs === h.hs).sort((x, y) => y.seen - x.seen)[0], a = own || (listed.length === 1 ? anonFor(kindOf(h)) : null);
         heads.push({ hs: h.hs, seen: h.seen, ago: Math.round((now - h.seen) / 1000), phase: h.phase, why: h.why, xr: h.xr, job: h.job, adb: a ? Object.assign({ seen: a.seen, ago: Math.round((now - a.seen) / 1000), kind: a.kind }, own ? {} : { as: 'adb' }) : null, report: h.report });

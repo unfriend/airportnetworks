@@ -1753,11 +1753,13 @@ events, in `other`, and the raw trace stays on the owner's computer): `top` keep
 `other`, and besides each row names its 12 largest unlisted names by self time (`unl`: name, ms, count), only those safe
 to send: the name has Chromium's identifier shape (`traceSendable`: letters, digits and `: . _ -`, single spaces between
 words as in *Receive mojo message*, 3 to 64 characters, a letter first; no slash, no lower-case word and one colon read
-as a scheme, no known scheme anywhere, no dot and a 2-to-4-letter ending read as a file or host, no digit run of 5 or
-more) **and** the event is in a category the helper asks for, any other category it carries being one of Chromium's own
+as a scheme, no known scheme anywhere, no dot and a 2-to-4-letter ending such as `.com` or `.js`, no dotted number such
+as an address, no digit run of 5 or more) **and** the event is in a category the helper asks for, any other category it
+carries being one of Chromium's own
 internal ones (`SEND_ALSO`: `toplevel.flow`, `benchmark`, `disabled-by-default-v8.gc` ...: headless Chromium's trace
 carries `gpu,toplevel.flow` and `viz,benchmark`, which "every category asked for" would have kept unnamed), never
-`blink.user_timing` or `blink.console`. `unlRest` counts the sendable names past the 12
+`blink.user_timing` or `blink.console`. The shape is a coarse filter (`nas.internal` or two plain words pass it, as
+`CppGC.AtomicMark` does): the category is the guard. `unlRest` counts the sendable names past the 12
 (names, ms); `unsafe` the names that failed (names, ms, of them those that failed on their category alone): they stay in
 `other`, unnamed. It is always on (the relay refuses a field a trace step does not have, so no switch was added) and
 safe enough: a page's own names (`performance.mark` and `measure`, `console.time` labels) live in `blink.user_timing`

@@ -111,8 +111,8 @@ frame provider's in an immersive session, `frame.kind` says which) with the main
 and its script and busy time a frame (p95 by frame interval), GC, the GPU process's main thread and viz. Only Chromium's own event, process and thread names from a fixed list in `adb.mjs` are kept (any other is `other`);
 arguments, addresses and strings never. Besides, so the list can be completed from a real trace (the owner, 1 December
 2026), each thread's row names its 12 largest names outside the list by self time, only those safe to send: the shape
-of a Chromium identifier (letters, digits, `: . _ -`, single spaces, 3 to 64 characters; no slash, scheme, file or host
-ending, or run of 5 digits) and an event in a category the helper asks for, any other it carries one of Chromium's own
+of a Chromium identifier (letters, digits, `: . _ -`, single spaces, 3 to 64 characters; no slash, scheme, 2-to-4-letter
+ending such as `.com`, dotted number or run of 5 digits) and an event in a category the helper asks for, any other it carries one of Chromium's own
 internal ones (a page's own marks and console labels are in `blink.user_timing` and `blink.console`, never accepted);
 the rest are only counted. Only that table (at most 64 KB) goes to the relay. The raw trace stays only with
 `--keep-traces <dir>` (`<dir>/<job id>.trace.json`). A trace covers every tab: close other tabs first. A traced stretch

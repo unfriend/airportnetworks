@@ -1034,10 +1034,13 @@ export const TRACE_NAMES = new Set([
 // Discovery (SPEC 27.2, the owner's decision of 1 December 2026): a name outside the list is still summed as `other`, and
 // besides, per thread, its 12 largest by self time are named when the name is safe to send: Chromium's own identifier
 // shape (letters, digits, `: . _ -`, single spaces between words, 3 to 64 characters, a letter first; no slash, no scheme,
-// no file or host ending, no digit run of 5) AND the event is in a category the helper asks for (TRACE_CATS), whose names
+// no dot and 2-to-4-letter ending such as .com or .js, no dotted number such as an address, no digit run of 5) AND the
+// event is in a category the helper asks for (TRACE_CATS), whose names
 // are compiled into Chromium, any other category it also carries being one of Chromium's own internal ones (SEND_ALSO:
 // headless Chromium's trace had `gpu,toplevel.flow`, `viz,benchmark`, `devtools.timeline,disabled-by-default-v8.gc`); a
 // page's marks and console labels live in blink.user_timing and blink.console, never asked for and never accepted.
+// The shape is a coarse filter only: `nas.internal` or `Alice Smith` has an identifier's shape (as `CppGC.AtomicMark`
+// does), so the category is the guard that keeps a page's or person's text out (v251 review).
 // 0: sendable; 1: not, by its name; 2: not, by its category alone.
 const SEND_SHAPE = /^[A-Za-z][A-Za-z0-9:._-]*(?: [A-Za-z0-9:._-]+)*$/;
 // (a lower-case word and one colon reads as a scheme; Chromium's `CommandBufferService:PutChanged` starts upper-case)
@@ -1049,7 +1052,7 @@ const SEND_ALSO = new Set(['toplevel', 'toplevel.flow', 'benchmark', 'rail', 'cc
   'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.stack', 'disabled-by-default-gpu.service',
   'disabled-by-default-gpu.device', 'disabled-by-default-viz.quads', 'disabled-by-default-cc.debug', 'disabled-by-default-cc.debug.scheduler']);
 export function traceSendable(name, cat) {
-  if (typeof name !== 'string' || name.length < 3 || name.length > 64 || !SEND_SHAPE.test(name) || SEND_SCHEME.test(name) || SEND_SCHEME_I.test(name) || SEND_ENDING.test(name) || /\d{5}/.test(name)) return 1;
+  if (typeof name !== 'string' || name.length < 3 || name.length > 64 || !SEND_SHAPE.test(name) || SEND_SCHEME.test(name) || SEND_SCHEME_I.test(name) || SEND_ENDING.test(name) || /\d{5}|\d\.\d+\.\d/.test(name)) return 1;
   const cs = typeof cat === 'string' ? cat.split(',') : [];
   if (!cs.some((c) => TRACE_CATS.includes(c)) || !cs.every((c) => TRACE_CATS.includes(c) || SEND_ALSO.has(c))) return 2;
   return 0;
