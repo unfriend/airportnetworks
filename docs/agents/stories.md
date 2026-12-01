@@ -22,8 +22,8 @@
 - 1076: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
 - 1146: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
 - 1200: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1251: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (16.4 KB)
-- 1426: From CLAUDE.md (6.4 KB)
+- 1251: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (17.2 KB)
+- 1433: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1421,6 +1421,13 @@ over about 1,000 frames):
   (`tools/bench/SPEC.md` 31.4). It uses about 3.4 ms of CPU a frame and is done after about 5 ms of the 8.33.
 - A newer three.js does not change this at a story's size: `bench/exp/multiview/README.md` has the Quest's table (r128,
   r187, r187 with multiview) and `docs/history.md` ("Texture size, compressed textures and three.js r128") the decision.
+- No story is bound by its object count (the same day, from the Quest's budget baseline of v250 and the automatic plan's
+  41 measured stretches on v253): the most any chapter draws is 34 calls an eye (the tour's chapter 8; 173 chapters and
+  23 explore modes), script is 0.85 to 2.51 ms a frame (`js`, the tour's chapter 1 the highest) and every stretch holds
+  120 Hz. Across the stretches script goes with calls an eye at about 52 microseconds a call (r 0.81, between 7 and 33
+  calls; stories with more objects also do more set work, so the A/B's 19 microseconds is the lower bound). Halving the
+  draws of the five heaviest chapters would save 0.25 to 0.9 ms each. The slow chapters found so far were fill, not
+  objects. The plan measures only chapter 1 of each story: script for later chapters and explore needs whole-story runs.
 
 
 ## From CLAUDE.md
