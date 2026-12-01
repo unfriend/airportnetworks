@@ -2259,6 +2259,13 @@ once read its row before the page's hello (timing).
   directly. The pacing is on the browser's XR thread: `BeginFrame` waits 1.85 ms a frame from 5.4 ms into the frame.
   Not yet tried: whether the fence wait grows with the number of GL commands (hello, cdk5 and crowds gave 1.5, 1.5 and
   1.4 ms a frame before the chains existed, which speaks against it).
+- **The fence wait against what is drawn** (hello in AR, the switch `hello.many` held at 0 and at 200 by a script job, a
+  10 s adb trace beside it, 1 December 2026): the wait for the fence 1.55 ms a frame at 0 and 2.14 at 200 (400 more
+  draws), the wait at submit 0.35 and 0.29, the GPU process's main thread 1.26 and 2.68 ms a frame, script 2.3 and 5.8.
+  So about 1.5 ms of the fence wait is there whatever is drawn and the rest grows by about 1.5 microseconds a draw; a
+  draw is paid for in script, on the GPU process's CPU and in that wait. The 200 figures are inflated: traced, the main
+  thread needed 9 ms a frame and the headset fell to 97 frames a second. `bench.mjs ab` takes `--trace` without a word
+  and traces nothing: hold the switch with `api.ab` in a script step and send `trace --to adb` beside it.
 - **What OnFrame does** (1 December 2026, the owner asked). Measured so far (v251, cdk5's explore mode, immersive AR, 10 s,
   1197 XR frames): the main thread's self times `FunctionCall` 2431 ms, `OnFrame` 1832 ms (1197 events, 1.5 ms a frame),
   `CommandBufferProxyImpl::WaitForGetOffset` 355; `OnFrame` is the Quest Browser's own wrapper of an XR frame, and its
