@@ -2250,6 +2250,15 @@ once read its row before the page's hello (timing).
   0.6 ms a frame of CPU on controllers and hands (`ParseController` 395.4, `GetInputState` 288.7, `GetHandTrackingData`
   65.8), off the main thread. The 24 names this trace found are in the list. With 2.5 times the events a traced frame
   reads slower (script 2.6 ms a frame against 2.2): not compared with earlier traces.
+- **Which calls block** (the first trace with the blocked chains, the same moment, v253, 1 December 2026, 1202 frames): the
+  main thread waited 2282.5 ms. `OnFrame > CommandBuffer::GetGpuFenceHandle` holds 1808.8 ms (1.5 ms a frame, the longest
+  2.32 ms, CPU 50.3): after the page has drawn, the browser asks the GPU process for the frame's fence and waits until
+  that process has worked through the frame's commands. `XRFrameProvider::SubmitLayers > ... WaitForGetOffset` holds
+  459.3 ms (0.38 ms a frame), the same kind of wait at submit. Both come after the page's script (from 2.4 ms and 4.1 ms
+  into the frame), so they are the handing over of the frame, not pacing before it and not a wait our script causes
+  directly. The pacing is on the browser's XR thread: `BeginFrame` waits 1.85 ms a frame from 5.4 ms into the frame.
+  Not yet tried: whether the fence wait grows with the number of GL commands (hello, cdk5 and crowds gave 1.5, 1.5 and
+  1.4 ms a frame before the chains existed, which speaks against it).
 - **What OnFrame does** (1 December 2026, the owner asked). Measured so far (v251, cdk5's explore mode, immersive AR, 10 s,
   1197 XR frames): the main thread's self times `FunctionCall` 2431 ms, `OnFrame` 1832 ms (1197 events, 1.5 ms a frame),
   `CommandBufferProxyImpl::WaitForGetOffset` 355; `OnFrame` is the Quest Browser's own wrapper of an XR frame, and its
