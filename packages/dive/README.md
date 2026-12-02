@@ -87,7 +87,8 @@ file today is `diveStub(K, '<key>')` (`src/sets/dive.js`): read it as a worked e
 
 Rules for every set: no `keepClear`, no `keepOut`, never move `GL.rig`, never set a group's position, no `getWorld*` on a
 camera, no `Math.random()` (`K.rng(seed)`), no geometry, material or texture made after load (test E). Clip every material
-with `diveClip(mat)` (points, lines: thrown outside clip space above the section plane and outside the headset's core) or
+with `diveClip(mat)` (points, lines: thrown outside clip space above the section plane and outside the headset's core;
+around you only points are, lines and triangles discard by the fragment, `{ points }` overrides the guess) or
 `diveClip(mat, { shell: true })` (skin, capsule, membranes, envelope: discard; at most two such drawn at once); for an
 `InstancedMesh` pass `{ pos: '(instanceMatrix * vec4(position, 1.0)).xyz' }`. Solid textures use the `DIVE_OCTAVE` GLSL
 chunk, `diveOctave(xp, lam0, pxu)` with xp focus-relative and pxu = `divePxu(s)`. Point sizes: the kit's `uPx` is
@@ -199,6 +200,30 @@ reworded spoken lines and the calm ladder (commits 2c23e61 to 34fefb0 on `dev`).
   the rooms' lattice; with `dive.off faces,rooms` the cells' stretch is 8.35 ms), the cell, the nucleus and the
   chromatin. Next knobs: the floor's full-detail disc and the rooms' lattice (a cheaper far look), the ground's own
   octaves in bands 2 and 3, the nucleus's cloud sprites; a GPU trace (`send trace --to adb`) before guessing further.
+- The glitch round around you (2 December 2026, after the owner in the Quest: "things cut in the wrong place, things
+  edges stretching into infinity"; a headless hunt of six looks every 0.1 decades and a headset hunt of 98 pictures on
+  e24186a). Fixed at the cause: (1) the mitochondria, open at the bottom and lowered vertex by vertex into the clear room,
+  showed as flaps and shards from below and as slabs stretched up through the cell (Z -5.5 to -6.8): now closed prisms
+  that stand whole around you, cut by the fragment, their inside painted as the cut where the room opens them; (2)
+  every element of lines or triangles (nucleosome cores and beads, linker cylinders, pore rings, the helix's tube, the
+  organs, the hairlines) was thrown out of clip space vertex by vertex, so a triangle across the room's wall drew a
+  sliver to the corner of the view (the zigzag ribbons, blades, lilac spikes, the line to a cyan dot; Z -6.3 to -8.4):
+  around you only points keep the vertex cut, the rest is cut by the fragment (`DIVE_CLIP_BIG`), an instance past the
+  far sphere dropped whole by its centre; the nucleosomes' cores, beads and links are drawn both sides and their inside
+  shows as a plain darker cut, so a core cut by the room reads solid (the back drawn only for an instance the room
+  reaches, `vDCap`); (3) the rooms' steep foot ran the plane-painted lattice up the wall in streaks (a bristly fringe,
+  Z -2.0 to -2.8) and met the floor's flat colour at a hard line (Z -3 to -5.3): the foot now takes the level's flat
+  mean (`vDRoomNy`), so wall and floor meet without a seam, the foot a little hazy. "In a ball" and the page are pixel
+  for pixel as before (23 page pictures from Z 7 to -8.4). Not faults: the disc on the liver's floor at Z -1.7 to -2.0
+  is the liver's own cut section inside the body wall's layers (it stays with the lobules switched off); the cell's box,
+  the Alps' pale outline and the red blood cells' bow ties (a biconcave disc in section) are drawn as meant; a
+  nucleosome cut edge-on by the room's cone stays a thin cut. Headless: `test-dive.mjs` 19 passed, K at 0.02 and at
+  0.0617 with `--lean` pass. On the Quest 3 (bench overlays, the same session): e24186a 10.41 ms mean, 21.0 missed
+  frames a second; with the fixes 10.50 ms, 22.1: by chapter 8.40, 10.21, 11.51, 8.61, 11.36, 9.59, 13.63, 13.36,
+  10.55, 12.54, 11.46, 8.38 against 8.38, 9.57, 11.67, 8.52, 11.35, 9.77, 13.65, 13.28, 10.04, 12.23, 11.05, 8.41 (the
+  cell, the nucleus and the chromatin about 0.3 to 0.5 ms dearer: the closed, two-sided mitochondria and cores and the
+  fragment cut; the run-to-run spread is about 0.5 ms a chapter). The headset's pictures at the hunt's times show the
+  slabs, slivers and spikes gone, looking ahead only (the bench cannot turn the head).
 - Untested around you (only a worn headset shows it): comfort over four minutes surrounded, the clear room's size and
   the head's ball as worn and leaning, the still ring, stereo, the room hidden in AR while the story plays and shown in
   explore (the shell's occlusion against it), both twins of the switch, explore's stick and ladder around you, a shared

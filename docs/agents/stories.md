@@ -22,10 +22,10 @@
 - 1078: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
 - 1148: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
 - 1202: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1229: All the way in (`packages/dive/`, a story package on the Experiments set) (6.1 KB)
-- 1288: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1339: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (17.2 KB)
-- 1521: From CLAUDE.md (6.4 KB)
+- 1229: All the way in (`packages/dive/`, a story package on the Experiments set) (6.4 KB)
+- 1291: The design room (`stories/design.js`) is built the same way (5.0 KB)
+- 1342: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (17.2 KB)
+- 1524: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1278,7 +1278,10 @@ builds and the tests are its `README.md`.
   The body's wall, the liver and the lobules are rooms (`diveRoom`: their face's material on the clear room's dome,
   handed over by a ball growing about the focus, `uDRoomB`, `uDRoomS`); from Z -1.5 the backdrop is the medium
   (`diveMed`, `DIVE.bg`: tissue, cytoplasm, nucleoplasm, a still grain). A level keeps drawing while its child's
-  boundary over the focus is near (`surKeep`: the body's wall over the capsule, the cytoplasm over the envelope). "In a
+  boundary over the focus is near (`surKeep`: the body's wall over the capsule, the cytoplasm over the envelope). Around
+  you only points are cut by the vertex: lines and triangles are cut by the fragment (`diveClip`, `DIVE_CLIP_BIG`), and
+  no shader lowers or kills some vertices of an element and not others (slivers to the view's corner, stretched
+  mitochondria: the glitch hunt of e24186a). "In a
   ball" keeps the old look (pixel for pixel). The switch is per device (`localStorage` `dive.around`, never in
   `state()`): `diveSurButtons` on the canvas, the read-out strip and explore's pane in HTML only where the device can open
   a VR session (`DSUR.vr`). In AR the room is hidden while the story plays and shows again in explore where the dive

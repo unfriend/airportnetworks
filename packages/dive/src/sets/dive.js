@@ -325,9 +325,11 @@ uniform vec2 uDFade;
 float diveFade() { return uDFade.y > 0.0 ? smoothstep(uDFade.x, uDFade.y, length(vDiveP)) : 0.0; }
 `;
 const DIVE_CLIP_DISCARD = 'if (diveOut(vDiveP)) discard;';
-// (a big element, { big: true }: cut by the vertex as the rest and, around you, also where a fragment is in the clear
-// room: an instance larger than the room's margin, e.g. a pore or a mitochondrion a third of a metre across)
-const DIVE_CLIP_BIG = 'if (uDSur > 0.5 && diveCh(vDiveP)) discard;';
+// (around you every element drawn of triangles or lines is cut by the fragment, never by the vertex: an element larger
+// than the room's margin (a pore ring, a nucleosome, a linker's cylinder, the helix's tube, a line) had its vertices in
+// the room thrown out of clip space one by one, and the triangle left drew a sliver to the corner of the view, the
+// owner's "edges stretching into infinity" (the glitch hunt of e24186a); in a ball and on a page the vertex cut stays)
+const DIVE_CLIP_BIG = 'if (uDSur > 0.5 && diveOut(vDiveP)) discard;';
 // a cut face's quad (12 view units square at the plane) reaching out to the far sphere around you, and its fragments
 // cut to the chamber's floor ... the far sphere (uDSur) or the core (a ball): DIVE_FACE_V in its vertex shader
 // (vP = diveFaceP(position)), DIVE_FACE_F's diveFaceCut(vP) first in its fragment shader
@@ -346,15 +348,20 @@ float diveLodAt(vec3 p) { return uDSur > 0.5 ? smoothstep(uDLod.x, uDLod.y, leng
 // 1 m to 1.4 m from the focus): the bench's A/B among the cells had the floor at 6 to 7 ms with its lattice; a room's
 // dome keeps its lattice, without grain)
 #ifdef DIVE_ROOM
-float diveFlatAt(vec3 p) { return 0.0; }   // (a room keeps its lattice, without grain: the tissue round and over you)
+// (a room keeps its lattice, without grain: the tissue round and over you; but a face's lattice is painted in the plane,
+// so on the dome's steep foot, wall steeper than about 60 degrees, it ran up the wall in streaks (the glitch hunt of
+// e24186a): there the room takes the level's flat mean, the floor's colour at its rim, so wall and floor meet unseen)
+varying float vDRoomNy;
+float diveFlatAt(vec3 p) { return 1.0 - smoothstep(0.08, 0.3, vDRoomNy); }
 #else
 float diveFlatAt(vec3 p) { return uDSur > 0.5 ? smoothstep(uDLod.y, 1.35 * uDLod.y, length(p.xz)) : 0.0; }
 #endif
 float diveFaceFade(vec3 p) { return uDSur > 0.5 ? smoothstep(uDFar * ${(1 - DIVE.sur.fade).toFixed(3)}, uDFar, length(p)) : 0.0; }
 // detail by distance around you: the octaves' pixels shrink with the eye's distance (1 at the focus's)
 float diveFarK(vec3 p) { return uDSur > 0.5 ? clamp(length(uDEye) / max(length(uDEye - p), 1e-3), 0.05, 4.0) : 1.0; }`;
-// Clip a material by the section plane and the core (one chunk for all, section 4): points and lines are moved outside
-// clip space in the vertex shader (no discard, no fill); a shell ({ shell: true }: skin, capsule, membranes, envelope)
+// Clip a material by the section plane and the core (one chunk for all, section 4): points (and, in a ball and on a page,
+// lines and triangles) are moved outside clip space in the vertex shader (no discard, no fill); around you lines and
+// triangles discard in the fragment shader (DIVE_CLIP_BIG); a shell ({ shell: true }: skin, capsule, membranes, envelope)
 // discards in the fragment shader. A ShaderMaterial's shaders are edited (the vertex code goes at the end of main, its
 // position from opts.pos, default 'position'; for an InstancedMesh pass '(instanceMatrix * vec4(position, 1.0)).xyz');
 // a built-in material gets an onBeforeCompile. Returns mat.
@@ -363,11 +370,19 @@ float diveFarK(vec3 p) { return uDSur > 0.5 ? clamp(length(uDEye) / max(length(u
 // alpha): what crosses the far sphere is gone by then, never cut off. (An instanced shell, opts.pos given, is a crowd of
 // elements, not one surface: it fades.)
 function diveClip(mat, opts = {}) {
-  const shell = !!opts.shell, pos = opts.pos || 'position', big = !shell && !!opts.big, fd = shell ? DIVE_CLIP_DISCARD : DIVE_CLIP_BIG;
+  // (points: one vertex is the whole element, so the vertex cut is exact and stays everywhere; opts.points overrides the
+  // guess from the material)
+  const pts = opts.points !== undefined ? !!opts.points : !!(mat.isPointsMaterial || (mat.isShaderMaterial && /gl_PointSize/.test(mat.vertexShader)));
+  const shell = !!opts.shell, pos = opts.pos || 'position', big = !shell && !pts, fd = shell ? DIVE_CLIP_DISCARD : DIVE_CLIP_BIG;
   const dome = shell && !opts.pos;
+  // (around you an instance whose centre is past the far sphere is dropped whole by the vertex: it is faded out by then)
+  const inst = /instanceMatrix/.test(pos) ? 'instanceMatrix[3].xyz' : null;
+  const vcut = shell ? '' : pts ? ' if (diveOut(vDiveP)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);'
+    : ' if (uDSur < 0.5 && diveOut(vDiveP)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);'
+      + (inst ? ` if (uDSur > 0.5) { vec3 dc0 = diveCP(${inst}); if (dot(dc0, dc0) > uDFar * uDFar) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }` : '');
   // (a pulled-in surface fades to the medium as its true distance goes from 1.2 to 2 far spheres: a level is dropped
   // only once its child's ball is past 2 (diveTMax), so nothing of it is left to vanish then; the ground hazes to the sky)
-  const tail = `vDiveP = diveCP(${pos});${shell ? '' : ' if (diveOut(vDiveP)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);'}`
+  const tail = `vDiveP = diveCP(${pos});${vcut}`
     + (dome ? ' vDiveK = 0.0; if (uDSur > 0.5) { float dl = length(vDiveP), dr = diveDomeR(); vDiveK = smoothstep(1.2 * uDFar, 2.0 * uDFar, dl); if (dl > dr) { vDiveP *= dr / dl; gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vDiveP, 1.0); } }' : '');
   const fade = dome ? 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uDFog, vDiveK);' : mat.blending === THREE.AdditiveBlending ? 'gl_FragColor.rgb *= 1.0 - diveFade();'
     : mat.transparent ? 'gl_FragColor.a *= 1.0 - diveFade();' : 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uDFog, diveFade());';
@@ -658,8 +673,11 @@ function diveRoom(K, set, face, cut = null) {
   }
   const m = face.material.clone();
   m.uniforms = Object.assign({}, face.material.uniforms, { uDRoomB: { value: new THREE.Vector3(0, 0, 0) }, uDRoomS: { value: new THREE.Vector4(0, 0, 0, 0) } });   // (the face's own uniform objects)
-  m.vertexShader = `uniform mat4 uRootW; uniform float uPlane, uCoreR, uDCeil; varying vec3 vP;
-void main() { vP = vec3(position.x * uCoreR, mix(uPlane, uDCeil, position.y), position.z * uCoreR); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`;
+  // (vDRoomNy: how level the dome is there, the up part of the half ellipsoid's normal: 0 at its foot, 1 at its top)
+  m.vertexShader = `uniform mat4 uRootW; uniform float uPlane, uCoreR, uDCeil; varying vec3 vP; varying float vDRoomNy;
+void main() { vP = vec3(position.x * uCoreR, mix(uPlane, uDCeil, position.y), position.z * uCoreR);
+  vec2 g = vec2(length(position.xz) / uCoreR, position.y / max(uDCeil - uPlane, 1e-9)); vDRoomNy = g.y / max(length(g), 1e-9);
+  gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`;
   // (uDRoomB: the plane's height, the ball's radius, its side: its own name, so no face's uniforms collide)
   // (and a room is far detail throughout, diveLodW 1, the face's own diveLodAt left out: its rim meets the floor's, 1 there)
   m.fragmentShader = '#define DIVE_ROOM\nuniform vec3 uDRoomB; uniform vec4 uDRoomS;\n' + m.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, x => x + `

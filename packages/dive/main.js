@@ -2241,9 +2241,11 @@ uniform vec2 uDFade;
 float diveFade() { return uDFade.y > 0.0 ? smoothstep(uDFade.x, uDFade.y, length(vDiveP)) : 0.0; }
 `;
 const DIVE_CLIP_DISCARD = 'if (diveOut(vDiveP)) discard;';
-// (a big element, { big: true }: cut by the vertex as the rest and, around you, also where a fragment is in the clear
-// room: an instance larger than the room's margin, e.g. a pore or a mitochondrion a third of a metre across)
-const DIVE_CLIP_BIG = 'if (uDSur > 0.5 && diveCh(vDiveP)) discard;';
+// (around you every element drawn of triangles or lines is cut by the fragment, never by the vertex: an element larger
+// than the room's margin (a pore ring, a nucleosome, a linker's cylinder, the helix's tube, a line) had its vertices in
+// the room thrown out of clip space one by one, and the triangle left drew a sliver to the corner of the view, the
+// owner's "edges stretching into infinity" (the glitch hunt of e24186a); in a ball and on a page the vertex cut stays)
+const DIVE_CLIP_BIG = 'if (uDSur > 0.5 && diveOut(vDiveP)) discard;';
 // a cut face's quad (12 view units square at the plane) reaching out to the far sphere around you, and its fragments
 // cut to the chamber's floor ... the far sphere (uDSur) or the core (a ball): DIVE_FACE_V in its vertex shader
 // (vP = diveFaceP(position)), DIVE_FACE_F's diveFaceCut(vP) first in its fragment shader
@@ -2262,15 +2264,20 @@ float diveLodAt(vec3 p) { return uDSur > 0.5 ? smoothstep(uDLod.x, uDLod.y, leng
 // 1 m to 1.4 m from the focus): the bench's A/B among the cells had the floor at 6 to 7 ms with its lattice; a room's
 // dome keeps its lattice, without grain)
 #ifdef DIVE_ROOM
-float diveFlatAt(vec3 p) { return 0.0; }   // (a room keeps its lattice, without grain: the tissue round and over you)
+// (a room keeps its lattice, without grain: the tissue round and over you; but a face's lattice is painted in the plane,
+// so on the dome's steep foot, wall steeper than about 60 degrees, it ran up the wall in streaks (the glitch hunt of
+// e24186a): there the room takes the level's flat mean, the floor's colour at its rim, so wall and floor meet unseen)
+varying float vDRoomNy;
+float diveFlatAt(vec3 p) { return 1.0 - smoothstep(0.08, 0.3, vDRoomNy); }
 #else
 float diveFlatAt(vec3 p) { return uDSur > 0.5 ? smoothstep(uDLod.y, 1.35 * uDLod.y, length(p.xz)) : 0.0; }
 #endif
 float diveFaceFade(vec3 p) { return uDSur > 0.5 ? smoothstep(uDFar * ${(1 - DIVE.sur.fade).toFixed(3)}, uDFar, length(p)) : 0.0; }
 // detail by distance around you: the octaves' pixels shrink with the eye's distance (1 at the focus's)
 float diveFarK(vec3 p) { return uDSur > 0.5 ? clamp(length(uDEye) / max(length(uDEye - p), 1e-3), 0.05, 4.0) : 1.0; }`;
-// Clip a material by the section plane and the core (one chunk for all, section 4): points and lines are moved outside
-// clip space in the vertex shader (no discard, no fill); a shell ({ shell: true }: skin, capsule, membranes, envelope)
+// Clip a material by the section plane and the core (one chunk for all, section 4): points (and, in a ball and on a page,
+// lines and triangles) are moved outside clip space in the vertex shader (no discard, no fill); around you lines and
+// triangles discard in the fragment shader (DIVE_CLIP_BIG); a shell ({ shell: true }: skin, capsule, membranes, envelope)
 // discards in the fragment shader. A ShaderMaterial's shaders are edited (the vertex code goes at the end of main, its
 // position from opts.pos, default 'position'; for an InstancedMesh pass '(instanceMatrix * vec4(position, 1.0)).xyz');
 // a built-in material gets an onBeforeCompile. Returns mat.
@@ -2279,11 +2286,19 @@ float diveFarK(vec3 p) { return uDSur > 0.5 ? clamp(length(uDEye) / max(length(u
 // alpha): what crosses the far sphere is gone by then, never cut off. (An instanced shell, opts.pos given, is a crowd of
 // elements, not one surface: it fades.)
 function diveClip(mat, opts = {}) {
-  const shell = !!opts.shell, pos = opts.pos || 'position', big = !shell && !!opts.big, fd = shell ? DIVE_CLIP_DISCARD : DIVE_CLIP_BIG;
+  // (points: one vertex is the whole element, so the vertex cut is exact and stays everywhere; opts.points overrides the
+  // guess from the material)
+  const pts = opts.points !== undefined ? !!opts.points : !!(mat.isPointsMaterial || (mat.isShaderMaterial && /gl_PointSize/.test(mat.vertexShader)));
+  const shell = !!opts.shell, pos = opts.pos || 'position', big = !shell && !pts, fd = shell ? DIVE_CLIP_DISCARD : DIVE_CLIP_BIG;
   const dome = shell && !opts.pos;
+  // (around you an instance whose centre is past the far sphere is dropped whole by the vertex: it is faded out by then)
+  const inst = /instanceMatrix/.test(pos) ? 'instanceMatrix[3].xyz' : null;
+  const vcut = shell ? '' : pts ? ' if (diveOut(vDiveP)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);'
+    : ' if (uDSur < 0.5 && diveOut(vDiveP)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);'
+      + (inst ? ` if (uDSur > 0.5) { vec3 dc0 = diveCP(${inst}); if (dot(dc0, dc0) > uDFar * uDFar) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }` : '');
   // (a pulled-in surface fades to the medium as its true distance goes from 1.2 to 2 far spheres: a level is dropped
   // only once its child's ball is past 2 (diveTMax), so nothing of it is left to vanish then; the ground hazes to the sky)
-  const tail = `vDiveP = diveCP(${pos});${shell ? '' : ' if (diveOut(vDiveP)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);'}`
+  const tail = `vDiveP = diveCP(${pos});${vcut}`
     + (dome ? ' vDiveK = 0.0; if (uDSur > 0.5) { float dl = length(vDiveP), dr = diveDomeR(); vDiveK = smoothstep(1.2 * uDFar, 2.0 * uDFar, dl); if (dl > dr) { vDiveP *= dr / dl; gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vDiveP, 1.0); } }' : '');
   const fade = dome ? 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uDFog, vDiveK);' : mat.blending === THREE.AdditiveBlending ? 'gl_FragColor.rgb *= 1.0 - diveFade();'
     : mat.transparent ? 'gl_FragColor.a *= 1.0 - diveFade();' : 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uDFog, diveFade());';
@@ -2574,8 +2589,11 @@ function diveRoom(K, set, face, cut = null) {
   }
   const m = face.material.clone();
   m.uniforms = Object.assign({}, face.material.uniforms, { uDRoomB: { value: new THREE.Vector3(0, 0, 0) }, uDRoomS: { value: new THREE.Vector4(0, 0, 0, 0) } });   // (the face's own uniform objects)
-  m.vertexShader = `uniform mat4 uRootW; uniform float uPlane, uCoreR, uDCeil; varying vec3 vP;
-void main() { vP = vec3(position.x * uCoreR, mix(uPlane, uDCeil, position.y), position.z * uCoreR); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`;
+  // (vDRoomNy: how level the dome is there, the up part of the half ellipsoid's normal: 0 at its foot, 1 at its top)
+  m.vertexShader = `uniform mat4 uRootW; uniform float uPlane, uCoreR, uDCeil; varying vec3 vP; varying float vDRoomNy;
+void main() { vP = vec3(position.x * uCoreR, mix(uPlane, uDCeil, position.y), position.z * uCoreR);
+  vec2 g = vec2(length(position.xz) / uCoreR, position.y / max(uDCeil - uPlane, 1e-9)); vDRoomNy = g.y / max(length(g), 1e-9);
+  gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`;
   // (uDRoomB: the plane's height, the ball's radius, its side: its own name, so no face's uniforms collide)
   // (and a room is far detail throughout, diveLodW 1, the face's own diveLodAt left out: its rim meets the floor's, 1 there)
   m.fragmentShader = '#define DIVE_ROOM\nuniform vec3 uDRoomB; uniform vec4 uDRoomS;\n' + m.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, x => x + `
@@ -6049,7 +6067,7 @@ void main() {
     // ------------------------------------------------------------------------------------------ mitochondria --
     // one to a grid cube (lobule µm, DLOB.MG), kept by dlobKeep (in the box clear of
     // the walls, the top, the floor and the nucleus, as lobule.js paints its neighbours'): a lozenge prism, its
-    // ends pointed, no floor (never seen: it is dropped whole once its floor is above the plane)
+    // ends pointed, closed (around you the cell hangs over your head, and a mitochondrion is seen from below)
     const ms = [], toCell = m => [(m[0] - D.RC) / Uc, (m[1] - D.YC) / Uc, m[2] / Uc];
     const lo = [D.RC - D.BX, D.YC - D.BY, -D.BZ].map(x => Math.floor(x / D.MG) - 1), hi = [D.RC + D.BX, D.YC + D.BY, D.BZ].map(x => Math.floor(x / D.MG) + 1);
     for (let a = lo[0]; a <= hi[0]; a++) for (let b = lo[1]; b <= hi[1]; b++) for (let c = lo[2]; c <= hi[2]; c++) {
@@ -6066,6 +6084,9 @@ void main() {
     const t0 = mp.length / 3;
     for (const v of ring) { mp.push(v[0], H, v[1]); mn.push(0, 1, 0); }
     mi.push(t0, t0 + 2, t0 + 1, t0, t0 + 3, t0 + 2, t0, t0 + 5, t0 + 3, t0 + 3, t0 + 5, t0 + 4);
+    const f0 = mp.length / 3;   // (the floor: in a ball and on a page it faces away, never drawn)
+    for (const v of ring) { mp.push(v[0], -H, v[1]); mn.push(0, -1, 0); }
+    mi.push(f0, f0 + 2, f0 + 1, f0, f0 + 3, f0 + 2, f0, f0 + 5, f0 + 3, f0 + 3, f0 + 5, f0 + 4);
     // (the winding is fixed below: each triangle faces its normal)
     for (let k = 0; k < mi.length; k += 3) {
       const p = j => [mp[3 * mi[j]], mp[3 * mi[j] + 1], mp[3 * mi[j] + 2]], a = p(k), b = p(k + 1), c = p(k + 2);
@@ -6080,32 +6101,41 @@ void main() {
     const mm = new THREE.ShaderMaterial({
       uniforms: Object.assign({ uH: { value: H } }, mk.u),
       vertexShader: `${DCELL_FLAT}
-uniform float uH; varying vec3 vC, vN, vL;
+uniform float uH; varying vec3 vC, vN, vL; varying float vDCap;
 void main() {
   mat4 m = modelMatrix * instanceMatrix;
   vec3 c = (uCI * m * vec4(position, 1.0)).xyz;
   vec3 c0 = (uCI * m * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   float bot = (uCI * m * vec4(0.0, -uH, 0.0, 1.0)).y, top = (uCI * m * vec4(0.0, uH, 0.0, 1.0)).y;
-  // (cut below its middle it narrows to nothing at its floor, as lobule.js paints it: nothing vanishes at once)
-  bool cin = dcellIn(c0);
-  if (cin && uPlane < c0.y) { float x = (c0.y - uPlane) / max(top - c0.y, 1e-9); c.xz = c0.xz + (c.xz - c0.xz) * sqrt(max(0.0, 1.0 - x * x)); }
+  // (cut below its middle it narrows to nothing at its floor, as lobule.js paints it: nothing vanishes at once; around
+  // you it stands whole and the clear room cuts it by the fragment: lowered vertex by vertex into the room, a prism
+  // across the room's wall was stretched into a slab, the glitch hunt of e24186a)
+  bool sur = uDSur > 0.5;
+  if (!sur && uPlane < c0.y) { float x = (c0.y - uPlane) / max(top - c0.y, 1e-9); c.xz = c0.xz + (c.xz - c0.xz) * sqrt(max(0.0, 1.0 - x * x)); }
   vL = position; vN = normalize((uCI * m * vec4(normal, 0.0)).xyz);
-  c = dcellFlat(c); vC = c;
+  if (!sur) c = dcellFlat(c);
+  vC = c;
+  // (vDCap > 0: the room is farther from its centre than its corners, so it is whole and its inside never shows)
+  vDCap = sur ? diveChD(c0) - 1.2 * length(c - c0) : 1.0;
   gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0);
-  if ((cin && bot > uPlane) || top < uCoreB || (uDSur > 0.5 && dot(c0, c0) > uDFar * uDFar)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  if ((!sur && bot > uPlane) || top < uCoreB || (sur && dot(c0, c0) > uDFar * uDFar)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
       fragmentShader: `${fogF}
-uniform float uPxum, uDSur, uDCeil, uCoreR; varying vec3 vN, vL;
+uniform float uPxum, uDSur, uDCeil, uCoreR; varying vec3 vN, vL; varying float vDCap;
 uniform vec3 uDFog; uniform vec2 uDFade;
 ${DIVE_CH}
 void main() {
   // (around you a mitochondrion can be larger than the clear room's margin: cut where it reaches in, as a shell)
   if (uDSur > 0.5 && diveCh(vC + vec3(0.0, -1e-4, 0.0))) discard;
-  vec3 n = normalize(vN); float l = 0.5 + 0.5 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
+  // (its inside, seen only where the room opens it, around you: painted as the cut, so the opened prism reads solid, as
+  // the plane's cut does in a ball; there the closed prism hides it)
+  vec3 n = normalize(vN);
+  if (!gl_FrontFacing) { if (uDSur < 0.5 || vDCap > 0.0) discard; n = vec3(0.0, 1.0, 0.0); }
+  float l = 0.5 + 0.5 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
   vec3 c = vec3(0.86, 0.50, 0.30) * l;
   if (n.y > 0.5) {
     // the cut (or the top): cristae across, a paler rim, as lobule.js paints its neighbours'
-    float de = min(${C.toFixed(6)} - abs(vL.z), (${A.toFixed(6)} - abs(vL.x) - abs(vL.z)) * 0.7071), aa = 1.0 / max(uPxum, 1e-4);
+    float de = gl_FrontFacing ? min(${C.toFixed(6)} - abs(vL.z), (${A.toFixed(6)} - abs(vL.x) - abs(vL.z)) * 0.7071) : 1.0, aa = 1.0 / max(uPxum, 1e-4);
     float st = abs(fract(vL.x * 3.0) - 0.5);
     float cr = max((1.0 - smoothstep(0.1, 0.18, st)) * smoothstep(0.08, 0.16, de), 1.0 - smoothstep(0.04, 0.04 + aa, de)) * smoothstep(4.0, 9.0, 0.33 * uPxum);
     c = mix(vec3(0.86, 0.50, 0.30), vec3(1.0, 0.80, 0.58), cr);
@@ -6114,6 +6144,7 @@ void main() {
   if (uDFade.y > 0.0) c = mix(c, uDFog, smoothstep(uDFade.x, uDFade.y, length(vC)));   // (around you: gone by the far sphere)
   gl_FragColor = vec4(c, 1.0);
 }`,
+      side: THREE.DoubleSide,
     });
     mk.mito = new THREE.InstancedMesh(mg, mm, ms.length);
     // nearest the focus first (the rings), each placed less the focus, turned about up (three's turn is the other way)
@@ -6285,17 +6316,20 @@ vec4 dnucFace(vec3 xr, float pxu) {
 // a lit surface (instanced or not; colour from instanceColor, a vertex colour with o.vcol, or o.color); o.frag may change
 // base (vL: the model's own position); alpha uW
 function dnucLit(K, set, o = {}) {
-  const { THREE } = K;
+  const { THREE } = K, cap = !!o.inst && !o.side && !o.shell;
   const m = new THREE.ShaderMaterial({
     uniforms: Object.assign({ uC: { value: new THREE.Color(...K.rgb(o.color || '#ffffff')) }, uW: { value: 1 } }, o.uniforms || {}),
-    side: o.side || THREE.FrontSide,
+    // (an instanced element is drawn both sides: around you, where the clear room cuts it open, its inside shows as a
+    // plain cut, darker, so a nucleosome cut by the room reads solid, not as a lilac sheet; in a ball the back is left out)
+    side: o.side || (o.inst ? THREE.DoubleSide : THREE.FrontSide),
     vertexShader: `${o.vcol ? 'attribute vec3 color;' : ''}
-uniform vec3 uC; varying vec3 vC, vN, vV, vL;
+uniform vec3 uC; varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}
 void main() {
   vec4 p = vec4(position, 1.0); vec3 n = normal; vC = uC; vL = position;
 #ifdef USE_INSTANCING
   p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
 #endif
+  ${cap ? '{ vec3 dc = diveCP(instanceMatrix[3].xyz); vDCap = uDSur > 0.5 ? diveChD(dc) - 1.2 * length(diveCP(p.xyz) - dc) : 1.0; }' : ''}
 #ifdef USE_INSTANCING_COLOR
   vC = instanceColor;
 #endif
@@ -6303,13 +6337,15 @@ void main() {
   vec4 mv = modelViewMatrix * p; vN = normalize(normalMatrix * n); vV = -mv.xyz; gl_Position = projectionMatrix * mv;
 }`,
     fragmentShader: `uniform float uW; ${o.fhead || ''}
-varying vec3 vC, vN, vV, vL;
+varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}
 void main() {
+  ${cap ? 'if (!gl_FrontFacing && (uDSur < 0.5 || vDCap > 0.0)) discard;' : ''}
   vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
   if (dot(n, v) < 0.0) n = -n;
   vec3 base = vC; ${o.frag || ''}
   float df = max(dot(n, l), 0.0), fr = pow(1.0 - max(dot(n, v), 0.0), 2.2), sp = pow(max(dot(reflect(-l, n), v), 0.0), 24.0);
   gl_FragColor = vec4(base * (0.34 + 0.72 * df) + mix(base, vec3(1.0), 0.5) * fr * 0.28 + sp * 0.16, uW);
+  ${cap ? 'if (!gl_FrontFacing) gl_FragColor.rgb = base * 0.6;' : ''}
 }`,
   });
   diveClip(m, o.shell ? { shell: true } : o.inst ? { pos: '(instanceMatrix * vec4(position, 1.0)).xyz', big: true } : {});

@@ -157,7 +157,7 @@ void main() {
     // ------------------------------------------------------------------------------------------ mitochondria --
     // one to a grid cube (lobule µm, DLOB.MG), kept by dlobKeep (in the box clear of
     // the walls, the top, the floor and the nucleus, as lobule.js paints its neighbours'): a lozenge prism, its
-    // ends pointed, no floor (never seen: it is dropped whole once its floor is above the plane)
+    // ends pointed, closed (around you the cell hangs over your head, and a mitochondrion is seen from below)
     const ms = [], toCell = m => [(m[0] - D.RC) / Uc, (m[1] - D.YC) / Uc, m[2] / Uc];
     const lo = [D.RC - D.BX, D.YC - D.BY, -D.BZ].map(x => Math.floor(x / D.MG) - 1), hi = [D.RC + D.BX, D.YC + D.BY, D.BZ].map(x => Math.floor(x / D.MG) + 1);
     for (let a = lo[0]; a <= hi[0]; a++) for (let b = lo[1]; b <= hi[1]; b++) for (let c = lo[2]; c <= hi[2]; c++) {
@@ -174,6 +174,9 @@ void main() {
     const t0 = mp.length / 3;
     for (const v of ring) { mp.push(v[0], H, v[1]); mn.push(0, 1, 0); }
     mi.push(t0, t0 + 2, t0 + 1, t0, t0 + 3, t0 + 2, t0, t0 + 5, t0 + 3, t0 + 3, t0 + 5, t0 + 4);
+    const f0 = mp.length / 3;   // (the floor: in a ball and on a page it faces away, never drawn)
+    for (const v of ring) { mp.push(v[0], -H, v[1]); mn.push(0, -1, 0); }
+    mi.push(f0, f0 + 2, f0 + 1, f0, f0 + 3, f0 + 2, f0, f0 + 5, f0 + 3, f0 + 3, f0 + 5, f0 + 4);
     // (the winding is fixed below: each triangle faces its normal)
     for (let k = 0; k < mi.length; k += 3) {
       const p = j => [mp[3 * mi[j]], mp[3 * mi[j] + 1], mp[3 * mi[j] + 2]], a = p(k), b = p(k + 1), c = p(k + 2);
@@ -188,32 +191,41 @@ void main() {
     const mm = new THREE.ShaderMaterial({
       uniforms: Object.assign({ uH: { value: H } }, mk.u),
       vertexShader: `${DCELL_FLAT}
-uniform float uH; varying vec3 vC, vN, vL;
+uniform float uH; varying vec3 vC, vN, vL; varying float vDCap;
 void main() {
   mat4 m = modelMatrix * instanceMatrix;
   vec3 c = (uCI * m * vec4(position, 1.0)).xyz;
   vec3 c0 = (uCI * m * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   float bot = (uCI * m * vec4(0.0, -uH, 0.0, 1.0)).y, top = (uCI * m * vec4(0.0, uH, 0.0, 1.0)).y;
-  // (cut below its middle it narrows to nothing at its floor, as lobule.js paints it: nothing vanishes at once)
-  bool cin = dcellIn(c0);
-  if (cin && uPlane < c0.y) { float x = (c0.y - uPlane) / max(top - c0.y, 1e-9); c.xz = c0.xz + (c.xz - c0.xz) * sqrt(max(0.0, 1.0 - x * x)); }
+  // (cut below its middle it narrows to nothing at its floor, as lobule.js paints it: nothing vanishes at once; around
+  // you it stands whole and the clear room cuts it by the fragment: lowered vertex by vertex into the room, a prism
+  // across the room's wall was stretched into a slab, the glitch hunt of e24186a)
+  bool sur = uDSur > 0.5;
+  if (!sur && uPlane < c0.y) { float x = (c0.y - uPlane) / max(top - c0.y, 1e-9); c.xz = c0.xz + (c.xz - c0.xz) * sqrt(max(0.0, 1.0 - x * x)); }
   vL = position; vN = normalize((uCI * m * vec4(normal, 0.0)).xyz);
-  c = dcellFlat(c); vC = c;
+  if (!sur) c = dcellFlat(c);
+  vC = c;
+  // (vDCap > 0: the room is farther from its centre than its corners, so it is whole and its inside never shows)
+  vDCap = sur ? diveChD(c0) - 1.2 * length(c - c0) : 1.0;
   gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0);
-  if ((cin && bot > uPlane) || top < uCoreB || (uDSur > 0.5 && dot(c0, c0) > uDFar * uDFar)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  if ((!sur && bot > uPlane) || top < uCoreB || (sur && dot(c0, c0) > uDFar * uDFar)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
       fragmentShader: `${fogF}
-uniform float uPxum, uDSur, uDCeil, uCoreR; varying vec3 vN, vL;
+uniform float uPxum, uDSur, uDCeil, uCoreR; varying vec3 vN, vL; varying float vDCap;
 uniform vec3 uDFog; uniform vec2 uDFade;
 ${DIVE_CH}
 void main() {
   // (around you a mitochondrion can be larger than the clear room's margin: cut where it reaches in, as a shell)
   if (uDSur > 0.5 && diveCh(vC + vec3(0.0, -1e-4, 0.0))) discard;
-  vec3 n = normalize(vN); float l = 0.5 + 0.5 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
+  // (its inside, seen only where the room opens it, around you: painted as the cut, so the opened prism reads solid, as
+  // the plane's cut does in a ball; there the closed prism hides it)
+  vec3 n = normalize(vN);
+  if (!gl_FrontFacing) { if (uDSur < 0.5 || vDCap > 0.0) discard; n = vec3(0.0, 1.0, 0.0); }
+  float l = 0.5 + 0.5 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
   vec3 c = vec3(0.86, 0.50, 0.30) * l;
   if (n.y > 0.5) {
     // the cut (or the top): cristae across, a paler rim, as lobule.js paints its neighbours'
-    float de = min(${C.toFixed(6)} - abs(vL.z), (${A.toFixed(6)} - abs(vL.x) - abs(vL.z)) * 0.7071), aa = 1.0 / max(uPxum, 1e-4);
+    float de = gl_FrontFacing ? min(${C.toFixed(6)} - abs(vL.z), (${A.toFixed(6)} - abs(vL.x) - abs(vL.z)) * 0.7071) : 1.0, aa = 1.0 / max(uPxum, 1e-4);
     float st = abs(fract(vL.x * 3.0) - 0.5);
     float cr = max((1.0 - smoothstep(0.1, 0.18, st)) * smoothstep(0.08, 0.16, de), 1.0 - smoothstep(0.04, 0.04 + aa, de)) * smoothstep(4.0, 9.0, 0.33 * uPxum);
     c = mix(vec3(0.86, 0.50, 0.30), vec3(1.0, 0.80, 0.58), cr);
@@ -222,6 +234,7 @@ void main() {
   if (uDFade.y > 0.0) c = mix(c, uDFog, smoothstep(uDFade.x, uDFade.y, length(vC)));   // (around you: gone by the far sphere)
   gl_FragColor = vec4(c, 1.0);
 }`,
+      side: THREE.DoubleSide,
     });
     mk.mito = new THREE.InstancedMesh(mg, mm, ms.length);
     // nearest the focus first (the rings), each placed less the focus, turned about up (three's turn is the other way)

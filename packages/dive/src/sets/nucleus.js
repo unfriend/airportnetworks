@@ -60,17 +60,20 @@ vec4 dnucFace(vec3 xr, float pxu) {
 // a lit surface (instanced or not; colour from instanceColor, a vertex colour with o.vcol, or o.color); o.frag may change
 // base (vL: the model's own position); alpha uW
 function dnucLit(K, set, o = {}) {
-  const { THREE } = K;
+  const { THREE } = K, cap = !!o.inst && !o.side && !o.shell;
   const m = new THREE.ShaderMaterial({
     uniforms: Object.assign({ uC: { value: new THREE.Color(...K.rgb(o.color || '#ffffff')) }, uW: { value: 1 } }, o.uniforms || {}),
-    side: o.side || THREE.FrontSide,
+    // (an instanced element is drawn both sides: around you, where the clear room cuts it open, its inside shows as a
+    // plain cut, darker, so a nucleosome cut by the room reads solid, not as a lilac sheet; in a ball the back is left out)
+    side: o.side || (o.inst ? THREE.DoubleSide : THREE.FrontSide),
     vertexShader: `${o.vcol ? 'attribute vec3 color;' : ''}
-uniform vec3 uC; varying vec3 vC, vN, vV, vL;
+uniform vec3 uC; varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}
 void main() {
   vec4 p = vec4(position, 1.0); vec3 n = normal; vC = uC; vL = position;
 #ifdef USE_INSTANCING
   p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
 #endif
+  ${cap ? '{ vec3 dc = diveCP(instanceMatrix[3].xyz); vDCap = uDSur > 0.5 ? diveChD(dc) - 1.2 * length(diveCP(p.xyz) - dc) : 1.0; }' : ''}
 #ifdef USE_INSTANCING_COLOR
   vC = instanceColor;
 #endif
@@ -78,13 +81,15 @@ void main() {
   vec4 mv = modelViewMatrix * p; vN = normalize(normalMatrix * n); vV = -mv.xyz; gl_Position = projectionMatrix * mv;
 }`,
     fragmentShader: `uniform float uW; ${o.fhead || ''}
-varying vec3 vC, vN, vV, vL;
+varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}
 void main() {
+  ${cap ? 'if (!gl_FrontFacing && (uDSur < 0.5 || vDCap > 0.0)) discard;' : ''}
   vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
   if (dot(n, v) < 0.0) n = -n;
   vec3 base = vC; ${o.frag || ''}
   float df = max(dot(n, l), 0.0), fr = pow(1.0 - max(dot(n, v), 0.0), 2.2), sp = pow(max(dot(reflect(-l, n), v), 0.0), 24.0);
   gl_FragColor = vec4(base * (0.34 + 0.72 * df) + mix(base, vec3(1.0), 0.5) * fr * 0.28 + sp * 0.16, uW);
+  ${cap ? 'if (!gl_FrontFacing) gl_FragColor.rgb = base * 0.6;' : ''}
 }`,
   });
   diveClip(m, o.shell ? { shell: true } : o.inst ? { pos: '(instanceMatrix * vec4(position, 1.0)).xyz', big: true } : {});

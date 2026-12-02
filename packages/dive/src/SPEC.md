@@ -404,9 +404,13 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
 - **Surfaces we pass through** (skin, the liver's capsule, the cell membrane, the nuclear envelope; the box of our cell):
   a shell sweeps outwards through the chamber: inside it is cut (fragment discard, as before), outside it stands whole.
   The eye sees an opening round itself that grows with the zoom, the rest of the surface a dome round, over and behind
-  you, until it has passed beyond the far sphere. Nothing pops: the cut is a fixed place in the room. Points, lines and
-  instances are cut by the vertex as before; an element larger than the chamber's margin (pores, mitochondria, the
-  nucleus's clouds) is cut by the fragment (`diveClip(m, { big: true })`) or fades as its ball nears the chamber.
+  you, until it has passed beyond the far sphere. Nothing pops: the cut is a fixed place in the room. Points are cut by
+  the vertex as before (one vertex is the whole element); everything drawn of lines or triangles is cut by the fragment
+  (`DIVE_CLIP_BIG`; an instance past the far sphere is dropped whole by its centre), never vertex by vertex: an element
+  larger than the chamber's margin, cut by the vertex, drew a sliver to the corner of the view (the glitch hunt of
+  e24186a). A mitochondrion stands whole (closed, its inside painted as the cut where the room opens it), never lowered
+  vertex by vertex. A room's steep foot takes its level's flat mean (`vDRoomNy`): a face's lattice is painted in the
+  plane and ran up a steep wall in streaks.
 - **Solid levels are a room** (`diveRoom`): the body's wall, the liver and the lobules are solid, so their cut is not
   only the floor but also the clear room's dome, drawn with the same face material (its solid texture taken at each
   point's own place): standing in them the tissue rises round and closes over you. Where a face leaves its level out
