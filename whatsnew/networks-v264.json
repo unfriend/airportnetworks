@@ -1,0 +1,22 @@
+{
+  "version": "networks-v264",
+  "date": "2026-12-02",
+  "new": [
+    "The cell map story is now built on the shared engine, like most other stories.",
+    "Its sounds come from the protein or the part of the cell they belong to again, not from the cell's middle.",
+    "In a headset its title arc and the step count in Signals are teal again.",
+    "Take all stories in the headset menu no longer stays stuck on Taking all when a take cannot start.",
+    "Beside Frame rate, the button now says why it is greyed or why a take stopped."
+  ],
+  "test": [
+    "On the Quest: open the cell map and listen in the Meeting and Signals chapters: sounds should come from where the proteins are.",
+    "Look at the title arc and the Signals step count: both teal.",
+    "In explore mode, drag the cell with the grip, also near its top and bottom.",
+    "Open the menu, Settings, and press Take all stories: it counts up in steps of five percent, then says All stories here."
+  ],
+  "untested": [
+    "Where the cell map's sounds seem to come from in a headset (unheard).",
+    "Dragging the cell near its poles: it may now lag the ray a little.",
+    "The Take all stories button's reasons on a real headset: too little room, offline, files left."
+  ]
+}
