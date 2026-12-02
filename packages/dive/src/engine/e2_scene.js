@@ -39,7 +39,9 @@ function sceneJoin() { DIVE.check = diveCheck(); }
 // story (xrPlace) and the dive scales the levels inside it, about the focus.
 const DIVE_XR_EYE = [0, 0.17, 0.985], _dEye = [0, 0, 1], _dSky = new THREE.Color();
 function updateSets(S, t, dt, story) {
-  const xr = GL.renderer.xr.isPresenting, Z = story ? diveZ(t) : X.z;
+  const xr = GL.renderer.xr.isPresenting;
+  if (xr && !story) diveSticks(dt);
+  const Z = story ? diveZ(t) : X.z;
   diveFacing();
   if (!xr) { const p = GL.camera.position; _dEye[0] = p.x; _dEye[1] = p.y; _dEye[2] = p.z; }
   diveApply(Z, t, S, { xr, eye: xr ? DIVE_XR_EYE : _dEye, az: story ? 0 : X.az, dE: story ? 0 : X.dE });
@@ -53,6 +55,21 @@ function updateSets(S, t, dt, story) {
   for (const k of SET_ORDER) { const s = GL.sets[k]; if (!s.primed) { primeCheck(s); if (s.primed) primeSmall(s); } }
   primeStep(dt);
   divePanel();
+}
+// explore in a headset: the right stick's up and down moves the target at up to 0.5 decades a second (up: in), held
+// while the stick is off its rest (the room's h: 1), never while the sticks move you (xrWalking), a spaceship flies
+// with that hand, or the controller holds or presses something; never A or X (src/SPEC.md, section 8)
+const DSTK = { on: false };
+function diveSticks(dt) {
+  let on = false;
+  for (const c of XR.ctrls) {
+    const gp = c.src && c.src.gamepad;
+    if (!gp || c.src.handedness !== 'right' || gp.axes.length < 4 || c.press || c.grab || xrWalking() || (HOST.ships && HOST.ships.claims(c.src))) continue;
+    const ay = gp.axes[3];
+    if (Math.abs(ay) > 0.2) { on = true; diveTarget(X.ze + 0.5 * dt * Math.sign(ay) * Math.min(1, (Math.abs(ay) - 0.2) / 0.7), 2); }
+  }
+  if (DSTK.on && !on) diveTarget(X.ze, 1);   // (let go: no longer held)
+  DSTK.on = on;
 }
 // the rest of a set to the card too, one thing a frame (primeStep): primeCheck sends only its big buffers, the small ones
 // go here (zoom's primeSmall: a first showing never uploads)

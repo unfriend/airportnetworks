@@ -76,7 +76,10 @@ if (want('A')) {
 // ----------------------------------------------------------------------------------------------- B coverage --
 // Every 0.005 decades over the story's Z: the largest cover(Z, view) of the levels drawn there (diveDrawn) is at least
 // 0.95, for the page's view (its disc, radius 1 view unit) and, separately, the headset's core (radius DIVE.core.r).
-// A shortfall is printed as Z ranges with the least cover in each and the level that covered most there.
+// A shortfall is printed as Z ranges with the least cover in each and the level that covered most there. While the
+// Earth's whole disc lies inside the view (its radius 10^(L - Z) view units at most the view's), the space round it
+// counts as seen: the whole planet against the stars is the first picture, not an empty view (the integrator's
+// decision, WP9; the globe's own cover() stays honest).
 if (want('B')) {
   const drawnAt = G('diveDrawn'), coreR = G('DIVE.core.r'), noCover = new Set();
   for (const [name, view] of [['page', 1], ['core', coreR]]) {
@@ -88,7 +91,8 @@ if (want('B')) {
       let best = 0, bk = '';
       for (const k of drawnAt(z)) {
         if (typeof sets[k].cover !== 'function') { noCover.add(k); continue; }
-        const c = sets[k].cover(z, view);
+        let c = sets[k].cover(z, view);
+        if (k === 'globe' && Math.pow(10, sets.globe.L - z) <= view) c = 1;
         if (c > best) { best = c; bk = k; }
       }
       low = Math.min(low, best);
@@ -110,7 +114,10 @@ if (want('B')) {
 // f = 10^-0.8; and what the engine really leaves on (diveApply, then the set's own update) agrees: from f = 10^-2 to
 // 10^-0.8, every 0.05 decades, the child's group is visible with at least one drawable (a mesh, points or lines with a
 // non-empty draw range or instance count, its material visible), and at f = 10^-0.8 its counts(Z) draw more than one
-// point. A child already past f = 10^-2 when the story starts (Z 7.3) is checked from Z 7.3. (Whether a parent hides it
+// point. A child already past f = 10^-2 when the story starts (Z 7.3) is checked from Z 7.3. A child its parent paints
+// (paintedBy: { set, f: [lo, hi] }, log10 f: the city as the region's glow of Vienna, our lobule as one cell of the
+// liver's honeycomb, our cell as one of the lobule's plates) counts as drawn over that range when the parent draws
+// there, and needs no speck or shape of its own inside it (the integrator's decision, WP9). (Whether a parent hides it
 // on screen is the pictures' test, I.)
 const drawables = g => {
   let n = 0, kinds = new Set();
@@ -135,15 +142,16 @@ if (want('C')) {
     const sp = w(0.01, ti.speck);
     let sh = 0;
     for (let lf = -2; lf <= -0.8 + 1e-9; lf += 0.01) sh = Math.max(sh, w(Math.pow(10, lf), ti.shape) || 0, w(Math.pow(10, lf), ti.detail) || 0);
-    const early = zS > 7.3;
-    if (!early && sp === null) msgs.push('no speck tier declared');
-    else if (!early && sp < 0.5) msgs.push(`speck alpha ${sp.toFixed(2)} at f = 10^-2`);
-    if (sh < 0.5) msgs.push(`shape tier ${sh.toFixed(2)} at f = 10^-0.8`);
+    const early = zS > 7.3, pb = s.paintedBy, pIn = lf => !!pb && lf >= pb.f[0] - 1e-9 && lf <= pb.f[1] + 1e-9;
+    if (!early && !pIn(-2) && sp === null) msgs.push('no speck tier declared');
+    else if (!early && !pIn(-2) && sp < 0.5) msgs.push(`speck alpha ${sp.toFixed(2)} at f = 10^-2`);
+    if (sh < 0.5 && !pIn(-0.8)) msgs.push(`shape tier ${sh.toFixed(2)} at f = 10^-0.8`);
     // what the engine leaves on, from f = 10^-2 (or the story's start) to 10^-0.8
     const gaps = [];
     for (let z = Math.min(zS, 7.3); z >= zH - 1e-9; z -= 0.05) {
       apply(z, diveTAt(z), S, { eye: [0, 0, 1] });
-      const d = s.group.visible ? drawables(s.group) : { n: 0 };
+      let d = s.group.visible ? drawables(s.group) : { n: 0 };
+      if (!d.n && pIn(s.L - z)) { const P = sets[pb.set]; d = P.group.visible ? drawables(P.group) : { n: 0 }; }
       if (!d.n) gaps.push(z.toFixed(2));
     }
     if (gaps.length) msgs.push(`nothing of it drawn at Z ${gaps.slice(0, 4).join(', ')}${gaps.length > 4 ? ` (+${gaps.length - 4})` : ''} (f 10^${(s.L - +gaps[0]).toFixed(2)})`);
@@ -151,9 +159,9 @@ if (want('C')) {
     const dS = s.group.visible ? drawables(s.group) : { n: 0, kinds: '' };
     apply(zH, diveTAt(zH), S, { eye: [0, 0, 1] });
     const dH = s.group.visible ? drawables(s.group) : { n: 0, kinds: '' }, cH = s.counts ? s.counts(zH) : null;
-    if (cH && !((cH.tris || 0) + (cH.segs || 0) > 0 || (cH.points || 0) > 1)) msgs.push(`counts at f = 10^-0.8 draw ${JSON.stringify(cH)}: no shape`);
+    if (cH && !pIn(-0.8) && !((cH.tris || 0) + (cH.segs || 0) > 0 || (cH.points || 0) > 1)) msgs.push(`counts at f = 10^-0.8 draw ${JSON.stringify(cH)}: no shape`);
     if (msgs.length) { okAll = false; bad('C seen', `${k}: ${msgs.join('; ')}`); }
-    rows.push(`${k} ${early ? '(past 10^-2 at the start) ' : `speck ${sp === null ? '-' : sp.toFixed(2)} ${dS.kinds || 'none'}, `}shape ${sh.toFixed(2)} ${dH.kinds || 'none'}`);
+    rows.push(`${k} ${pb ? `(painted by ${pb.set} for f 10^${pb.f[0]} to 10^${pb.f[1]}) ` : ''}${early ? '(past 10^-2 at the start) ' : `speck ${sp === null ? '-' : sp.toFixed(2)} ${dS.kinds || 'none'}, `}shape ${sh.toFixed(2)} ${dH.kinds || 'none'}`);
   }
   if (okAll) ok('C seen', `every child a speck by f = 10^-2 and a shape by 10^-0.8, drawn all the way between: ${rows.join('; ')}`);
   else console.log(`--   C: ${rows.join('; ')}`);
@@ -296,7 +304,9 @@ if (want('H')) {
         const c = cnt(k, z);
         if (!c) { missing.add(k); continue; }
         for (const f in sum) sum[f] += c[f] || 0;
-        const i = CHAIN.indexOf(k), L = i === ci ? lim.cur : i === ci + 1 ? lim.child : i === ci - 1 ? lim.ctx : null;
+        // (band 4 has two levels in detail, the park and the picnic (src/SPEC.md, section 2): both count as current)
+        const cur = i => i === ci || (b.key === 'park' && CHAIN[i] === 'picnic');
+        const i = CHAIN.indexOf(k), L = cur(i) ? lim.cur : i === ci + 1 ? lim.child : i === ci - 1 ? lim.ctx : null;
         if (L) for (const f in L) if ((c[f] || 0) > L[f]) over.push(`${b.key} Z ${z.toFixed(2)}: ${k} ${f} ${c[f]} > ${L[f]}`);
       }
       for (const f in lim.all) if (sum[f] > lim.all[f]) over.push(`${b.key} Z ${z.toFixed(2)}: all ${f} ${sum[f]} > ${lim.all[f]}`);

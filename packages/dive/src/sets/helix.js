@@ -37,6 +37,7 @@ SETS.helix = function (K) {
       mk.tm.transparent = w.wB < 0.999 || (w.wD > 0.003 && w.wD < 0.999); mk.tm.depthWrite = !mk.tm.transparent;
       dnucFade(mk.cm, w.wB);
       mk.det.visible = w.wD > 0.003; dnucFade(mk.dm, w.wD);
+      mk.dm.depthWrite = true;   // (the 3D helix hides its own far side while it fades in too: no change of look when it turns opaque, WP9)
     },
     // the fraction of the view the DNA covers: about its width over the view's along two view units of it, at most 0.6
     cover(Z, view = 1) {

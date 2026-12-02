@@ -15,26 +15,43 @@ function audioInit() {
     APP[name] = function (...args) { const r = f.apply(APP, args); if (AUD) { AUD.seeked(); audioSync(); } return r; };   // (AUD: a copy's recording may come and go)
   }
 }
-//#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
-//#use slideNext slideToggle slideSig SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
+//#use audioSync
+// While the narration plays it is the clock, but only by nudging the story's pace, never by a jump or a hold: the zoom
+// never stops or skips while the voice lags or runs ahead (src/SPEC.md, section 1; the engine's audioFollow jumps the
+// clock to the sound 0.6 s away and holds it with a stalled one). AUD.follow(t) gives t + 0.2 d for a sound d seconds
+// off within 0.6 s, else the sound's place: d is read back from it. While the sound is known to play, the clock also
+// keeps the time a slow frame lost to the frame's 0.1 s cap (the sound does not wait for frames; up to 0.5 s a frame),
+// then closes what is left at most 25 % faster or slower. A sound more than 4 s off (it stalled, or came back after a
+// pause) is moved to the story instead (AUD.seeked: the next sync plays it from the story's place).
+const DAF = { at: 0 };
+function audioFollow() {
+  const now = performance.now(), real = DAF.at ? Math.min(0.5, Math.max(0, (now - DAF.at) / 1000)) : 0, dt = Math.min(0.1, real);
+  DAF.at = now;
+  if (!AUD || SLIDE.tail) return;
+  if (ARR.R) { APP.t = arrFollow(APP.t); return; }   // (an arrangement's own recording: as every story)
+  const g = AUD.follow(APP.t) - APP.t;
+  if (!g) return;
+  APP.t += real - dt;
+  const d = (Math.abs(g) < 0.13 ? g / 0.2 : g) - (real - dt);
+  if (Math.abs(d) > 4) { AUD.seeked(); return; }
+  APP.t += clamp(0.5 * d, -0.25, 0.25) * dt;
+}
+//#use audioLabel audioToggle SLIDE
+// No slideshow here: the story never waits at a chapter's end (src/SPEC.md, section 11, item 6: one shot, no stop). The
+// switch reads off and does nothing in this story; the page's row with Next and the switch is hidden (slideDOM).
+const slidesOn = () => false;
+//#use slideStop slideVoice slideStep slideTail slideSound slideNext
+function slideToggle() {}
+//#use slideSig SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
 //#use sfxPos
-// the engine's slideDOM, with the chapter's top kept below the read-out held at the panel's top (diveClearTop), not
-// under it: Next while the story waits (index.html's row at the foot of the panel, brought into sight as far as the
-// chapter's top allows; on a phone, beside Play in the bar instead) and the switch
+// the page's slideshow row (Next and the switch): hidden in this story, which never waits (slidesOn); its mark is left
+// so the next story's slideDOM shows the row again
 function slideDOM() {
   const row = $('#slides');
-  if (!row || !HOST.slides) return;
-  const on = slidesOn(), s = SLIDE.at + '' + on, nb = $('#btnNext'), bar = $('#btnNextBar');
-  if (row.dataset.s === s) return;
-  row.dataset.s = s; row.hidden = false;
-  nb.hidden = SLIDE.at < 0;
-  if (bar) bar.hidden = SLIDE.at < 0;
-  const b = $('#btnSlides');
-  b.textContent = 'Slideshow: ' + (on ? 'on' : 'off'); b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  if (SLIDE.at < 0 || !nb.offsetParent) return;
-  const p = $('#panel'), r = p.getBoundingClientRect(), cs = getComputedStyle(p), sec = $('#story .ch.on');
-  const over = Math.min(row.getBoundingClientRect().bottom - (r.bottom - parseFloat(cs.paddingBottom)), sec ? sec.getBoundingClientRect().top - diveClearTop(p, r) - 6 : 0);
-  if (over > 0) p.scrollTo({ top: p.scrollTop + over, behavior: 'smooth' });
+  if (!row || row.dataset.s === 'dive') return;
+  row.dataset.s = 'dive'; row.hidden = true;
+  const bar = $('#btnNextBar');
+  if (bar) bar.hidden = true;
 }
 // ================================================================== APP ==
 const APP = {

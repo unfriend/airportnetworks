@@ -105,6 +105,11 @@ main set; #experiments opens it too. In it:
      city, a person, the liver, one cell and its proteins, a mitochondrion
      and its machine, to one gene, ATP5F1A, and back out, one lit thread
      followed all the way  (packages/zoom/main.js; not yet tried on a headset)
+  - All the way in: one unbroken zoom from the whole Earth to a city, one
+     person, the liver, a lobule, one liver cell, its nucleus, chromatin and
+     the double helix, with a ruler and a ladder of powers of ten always on
+     screen; narrated by a synthetic voice  (packages/dive/main.js; tried on a
+     headset only in its first minute)
   - Six handshakes: the example story package  (packages/hello/main.js)
   Each opens by its address too (#proteins, #flock ...). In a shared room an
   experiment can be a circle (Add places it); Arrange all leaves them out.
@@ -1071,6 +1076,9 @@ packages/cdk5/src/ (sources of the CDK5 story; node packages/cdk5/src/build.mjs 
 clone of the Menche lab's public CDK5_data repository, not in this one),
 packages/zoom/src/ (sources of One thread; node packages/zoom/src/build.mjs writes packages/zoom/main.js, also from the tour's
 globe, body and ATP synthase, the microanatomy story's organs and the cell story's model cell and data, pasted unchanged),
+packages/dive/src/ (sources of All the way in; node packages/dive/src/build.mjs writes packages/dive/main.js, also from the
+tour's globe (its airports), the microanatomy story's organs and One thread's nucleus constants, pasted unchanged; its map
+data from Natural Earth, written by src/data/gen_geo.mjs),
 packages/exposome/src/ (sources of the exposome story; node packages/exposome/src/build.mjs writes packages/exposome/main.js,
 also from the cell story's model cell and the airports story's globe; its data from the authors' Zenodo deposit, not in the
 repository),

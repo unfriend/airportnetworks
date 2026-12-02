@@ -47,6 +47,8 @@ SETS.cell = function (K) {
     L, Lkey, child, childKey: 'nucleus', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
     // (shape: painted by lobule.js's face, among its neighbours; detail: from the moment the plane is in it)
     tiers: { speck: DIVE_TIER.speck, shape: [-1.7, 0.1], detail: [0.1, 2.5], context: [0.6, 2.5] }, prime: [],
+    // (until the plane enters it, our cell is one cell of the plate painted by lobule.js's cut face: test C)
+    paintedBy: { set: 'lobule', f: [-1.6, 0] },
     build(K2, F) { set.F = F; makeAll(F); return false; },
     update(P) {
       if (!mk.box) return;

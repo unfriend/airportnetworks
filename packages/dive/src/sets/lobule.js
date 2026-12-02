@@ -206,6 +206,8 @@ SETS.lobule = function (K) {
   Object.assign(set, {
     L, Lkey, child, childKey: 'cell', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
     tiers: { speck: DIVE_TIER.speck, shape: [-1, -0.5], detail: [-0.8, 2.5], context: [0, 2.5] }, prime: [],
+    // (between its speck and its own face, our lobule is one cell of the liver's honeycomb, painted by liver.js: test C)
+    paintedBy: { set: 'liver', f: [-1.6, -0.9] },
     build(K2, F) { set.F = F; makeAll(F); return false; },
     update(P, t) {
       if (!mk.face) return;

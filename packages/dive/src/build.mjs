@@ -27,10 +27,9 @@ const outArg = oi >= 0 ? path.resolve(args[oi + 1]) : null;
 const SET_FILES = ['facts', 'dive', 'scale', 'geodata', 'globe', 'region', 'city', 'park', 'picnic', 'body', 'liver', 'lobule', 'cell', 'nucleus', 'chromatin', 'helix'];
 const ENGINE = ['e2_scene', 'e3_story', 'e4_explore', 'e5_xr', 'e6_panels', 'e7_app'];
 // other stories' files, pasted unchanged (src/SPEC.md, section 5): name, the files (from the app's folder), what the
-// function gives back
+// function gives back (lbi's body.js is not among them: the person is body.js's own, from its proportions only, WP5)
 const REUSE = [
   { name: 'LBI_WEB', files: ['packages/lbi/src/sets/web.js'], give: 'SETS' },
-  { name: 'LBI_BODY', files: ['packages/lbi/src/sets/body.js'], give: 'SETS' },
   { name: 'MICRO_ORGANS', files: ['packages/micro/src/sets/organs.js'], give: 'ORGAN3D', cut: "\n// the harness's gallery of the models" },
   { name: 'ZOOM_NUCLEUS', files: ['packages/zoom/src/sets/nucleus.js'], give: '{ ZN_MB, ZN_RADIAL, ZN_NOR, ZN_DIM, ZN_NAME }' },
 ];

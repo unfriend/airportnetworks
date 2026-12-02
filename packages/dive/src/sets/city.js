@@ -447,6 +447,8 @@ SETS.city = function (K) {
   Object.assign(set, {
     L, Lkey, child, childKey: 'park', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
     tiers: { shape: [-1.7, -0.5], detail: [-0.8, 2.5], context: [0, 2.5] }, prime: [],
+    // (until its own ground and lights come, the city is the region's glow of Vienna, drawn by region.js: test C)
+    paintedBy: { set: 'region', f: [-2.3, -0.6] },
     build(K2, F) {
       set.F = F;
       dgrU(THREE);

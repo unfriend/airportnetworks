@@ -9,9 +9,11 @@ your own control. The builders' brief is `src/SPEC.md`; this file is the map eve
 
 - Made by: the app's authors (from 2 December 2026, for the owner). On the Experiments set (`list: "experiments"`); not in
   `packages/order.json`, so `tools/engine/all.mjs` does not build it: rebuild it by hand after a change to a reused file.
-- State (WP0, the foundation): the clock, the frames, the engine, the helpers, the tests and the harness are in place;
-  every level is a placeholder (a ball of its true size at its true place, cut open by the section plane, with a textured
-  cut face), the scale a bare ruler and ladder without labels, the panel placeholders, no narration.
+- State (WP9, the integration, 2 December 2026): every level built (WP1 to WP7), the narration spoken (a synthetic voice,
+  Kokoro's af_heart: `audio/narration.mp3`, 4:11), the panels, explore mode and the room's state in place. The bands'
+  lengths come from the voice (`src/engine/e3_story.js`, `DIVE_SAY` and `DIVE_CUES`; `src/sets/dive.js`, `DIVE_BANDS`),
+  so `NARRATION_SYNC` is one straight line; the story never waits (no slideshow stops; the narration only nudges the
+  pace). Untested in a headset beyond WP3's first minute; the voice unheard.
 
 ## Building, pictures, tests
 
@@ -27,9 +29,15 @@ your own control. The builders' brief is `src/SPEC.md`; this file is the map eve
   levels); `&noscale`; `&xr` (the headset's core, no page turn); `&az=20&dE=-10` (turn and tilt by hand); `&anim=1`;
   `&nofocus`. The harness draws exactly what the engine draws (`diveApply`), with the story's camera (fov 32, the focus
   3.5 units ahead, near 0.05, far 50); `window.__stats` holds the draw counts.
-- **Test**: `node packages/dive/src/test-dive.mjs [--bundle <file>] [--only A,D,E]` (node, no browser): A the clock, D
-  containment, E purity, F precision, G prewarm, H budget (src/SPEC.md, section 10). B and C (coverage, seen before it
-  fills) and the picture tests I and J are WP8's.
+- **Test**: `node packages/dive/src/test-dive.mjs [--bundle <file>] [--only A,D,E]` (node, no browser): A the clock, B
+  coverage, C seen before it fills, D containment, E purity, F precision, G prewarm, H budget (src/SPEC.md, section 10).
+  The integrator's rulings: in B, the space round the whole Earth counts as covered while its disc is inside the view;
+  in C, a child its parent paints (`paintedBy: { set, f: [lo, hi] }`, log10 f: the city as the region's glow of Vienna,
+  our lobule in the liver's honeycomb, our cell in the lobule's plates) counts as drawn there; in H, the park and the
+  picnic are both current in band 4.
+- **Picture tests** (`src/shot.mjs`, Playwright at 320 x 200, the scale masked): `--band <key|1..12|all>` or `--sweep
+  z0:z1[:step]` (I, the pop sweep: each frame magnified about the focus predicts the next), `--swaps <z0:z1|key|all>` (J,
+  the tier swaps), with `--xr`, `--only`, `--pics n`, `--bundle <file>`.
 - The package's own check: `node tools/packages/check.mjs packages/dive --load`.
 
 ## How a frame is made (`src/sets/dive.js`, the engine's `e2_scene.js`)
@@ -103,12 +111,16 @@ and below the section plane until it fills the view). The globe's frame conventi
 choose another, as long as `child.q` turns the region so +y is Vienna's up and -z north.
 
 Pasted files (`build.mjs` `REUSE`, each run once when first asked): `DUSE_LBI_WEB()` (lbi's `web.js`: its `SETS`, for the
-airport lights), `DUSE_LBI_BODY()` (lbi's `body.js`), `DUSE_MICRO_ORGANS()` (micro's `ORGAN3D`), `DUSE_ZOOM_NUCLEUS()`
+airport lights), `DUSE_MICRO_ORGANS()` (micro's `ORGAN3D`), `DUSE_ZOOM_NUCLEUS()`
 (zoom's `{ ZN_MB, ZN_RADIAL, ZN_NOR, ZN_DIM, ZN_NAME }` only).
 
 ## Data and permissions
 
-- Map data (WP2, to come): Natural Earth (public domain), derived numbers only.
+- Map data: Natural Earth (public domain; <https://www.naturalearthdata.com/>), derived numbers only (`src/sets/geodata.js`,
+  written by `src/data/gen_geo.mjs`: a land mask, a patch round Vienna, the Danube, Lake Neusiedl, the Alps' outline,
+  seven cities' points). Credited in the river band's small print.
+- The airport lights: the airports of the network story (lbi's `web.js`, read as text).
+- The narration: a synthetic voice (Kokoro-82M, Apache-2.0, voice af_heart), credited in the last chapter's small print.
 - The albumin gene's coordinates and first letters (`ALB_EXONS`): Ensembl REST, release 116, GRCh38 (public); reference
   genome only, no variant or patient data.
 - No patient data, no real likeness, no histology photographs, no real street plan (src/SPEC.md, section 9).

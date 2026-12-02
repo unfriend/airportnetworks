@@ -253,6 +253,7 @@ function dnucPath() {
   return DNUC.path;
 }
 
+const diveSmooth01 = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 SETS.nucleus = function (K) {
   const { THREE } = K, set = K.newSet('nucleus'), Lkey = DIVE_LKEY.nucleus, L = ZL(Lkey), Fn = DNUC.Fn;
   const kc = Math.pow(10, ZL(DIVE_LKEY.chromatin) - L);
@@ -262,9 +263,11 @@ SETS.nucleus = function (K) {
     const f = Math.pow(10, L - Z), lf = L - Z;
     const wS = diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB = diveTier(f, -1.7, null);
     const yp = Fn[1] + 0.4 / f, cut = yp < 1, env = wB > 0.003 && (1 - rF) * f < 0.75 * DIVE.lim;
+    // (the envelope and its pores fade out as they near that reach, rather than all going at once: WP9)
+    const wE = env ? 1 - diveSmooth01(((1 - rF) * f / DIVE.lim - 0.5) / 0.25) : 0;
     const wP = env ? diveTier(f, 0.5, null) : 0, terr = cut && wB > 0.003 && lf < 1.75;
     const face = cut && wB > 0.003 && Z > DNUC.faceZ;
-    return { f, lf, wS, wB, yp, cut, env, wP, terr, face };
+    return { f, lf, wS, wB, yp, cut, env, wE, wP, terr, face };
   };
   // the points drawn: [near pores (two copies each) | far pores | the territories and nucleoli]
   const range = w => {
@@ -285,11 +288,14 @@ SETS.nucleus = function (K) {
       if (!mk.env) return;
       const w = st(P.dz), s = w.f, pxu = divePxu(s);
       mk.speck.obj.visible = w.wS > 0.003; mk.speck.mat.uniforms.uW.value = w.wS;
-      mk.env.visible = w.env; dnucFade(mk.em, w.wB); mk.em.uniforms.uPxu.value = pxu;
+      mk.env.visible = w.env; dnucFade(mk.em, w.wB * w.wE); if (w.wB >= 0.999) mk.em.depthWrite = true;   // (as before the reach's fade: WP9) mk.em.uniforms.uPxu.value = pxu;
       const [a, n] = range(w);
       mk.pts.visible = n > 0 && w.wB > 0.003; mk.pg.setDrawRange(a, n);
       mk.pm.uniforms.uW.value = w.wB; mk.pm.uniforms.uNear.value = 1 - w.wP;
-      mk.pores.visible = w.wP > 0.003; dnucFade(mk.prm, w.wP);
+      // (the clouds and nucleoli fade out over the last 0.3 decades before terr ends at lf 1.75: no pop, integrator WP9)
+      mk.pm.uniforms.uPore.value = w.wE;
+      mk.pm.uniforms.uTerr.value = w.terr ? 1 - diveSmooth01((w.lf - 1.45) / 0.3) : 0;
+      mk.pores.visible = w.wP * w.wE > 0.003; dnucFade(mk.prm, w.wP * w.wE); mk.prm.depthWrite = true;   // (no change of look when the fade starts: WP9)
       mk.face.visible = w.face;
       if (w.face) { const u = mk.fm.uniforms; u.uK.value = 1 / s; u.uPxu.value = pxu; }
     },
@@ -372,13 +378,14 @@ void main() {
     pg.setAttribute('aK', new THREE.BufferAttribute(PK, 1));
     pg.computeBoundingSphere();
     mk.pm = new THREE.ShaderMaterial({
-      uniforms: { uPx: K.U.uPx, uW: { value: 1 }, uNear: { value: 1 } },
-      vertexShader: `uniform float uPx, uW, uNear; attribute vec3 aCol; attribute float aSize, aA, aK; varying vec3 vC; varying float vA, vK;
+      uniforms: { uPx: K.U.uPx, uW: { value: 1 }, uNear: { value: 1 }, uTerr: { value: 1 }, uPore: { value: 1 } },
+      vertexShader: `uniform float uPx, uW, uNear, uTerr, uPore; attribute vec3 aCol; attribute float aSize, aA, aK; varying vec3 vC; varying float vA, vK;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
   float px = aSize * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6), a = aA * uW * min(1.0, px * px);
   if (aK > 1.5 && aK < 2.5) a *= uNear;
-  if (aK < 0.5 || (aK > 2.5 && aK < 3.5) || aK > 3.5) a *= 1.0 - smoothstep(35.0, 90.0, px);   // (dissolving into the grain)
+  if (aK > 0.5 && aK < 2.5) a *= uPore;
+  if (aK < 0.5 || (aK > 2.5 && aK < 3.5) || aK > 3.5) a *= (1.0 - smoothstep(35.0, 90.0, px)) * uTerr;   // (dissolving into the grain; all gone before they stop drawing)
   vC = aCol; vA = a; vK = aK; gl_PointSize = clamp(px, 1.0, 256.0);
   if (a < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,

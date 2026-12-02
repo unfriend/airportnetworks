@@ -889,680 +889,6 @@ void main() {
 };
 return SETS;
 });
-// Generated at build time from packages/lbi/src/sets/body.js, unchanged: never edit it here.
-const DUSE_LBI_BODY = dOnce(function () {
-const SETS = {};
-// ---- packages/lbi/src/sets/body.js
-// Whole-body networks (slides 34-35): a standing figure, arms raised, as a total-body PET scan (a dense point
-// cloud drawn as a maximum-intensity projection in the 'hot iron' colour map), the tracer sugar arriving through
-// the blood and settling in the organs, then a network of 12 organs whose links rewire in disease.
-SETS.body = function (K) {
-  const { THREE, clamp, rng, v3 } = K;
-  const set = K.newSet('body');
-  const R = rng(34);
-  const PI = Math.PI;
-
-  // ------------------------------------------------------------ helpers --
-  // smooth value noise (deterministic) for tissue texture
-  const hash = (i, j, k) => {
-    let h = (i * 374761393 + j * 668265263 + k * 1274126177) | 0;
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-  };
-  const fade3 = x => x * x * (3 - 2 * x);
-  function noise(x, y, z) {
-    const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z);
-    const u = fade3(x - i), v = fade3(y - j), w = fade3(z - k);
-    const a = (di, dj) => hash(i + di, j + dj, k) * (1 - w) + hash(i + di, j + dj, k + 1) * w;
-    return (a(0, 0) * (1 - v) + a(0, 1) * v) * (1 - u) + (a(1, 0) * (1 - v) + a(1, 1) * v) * u;
-  }
-  // organ edges fall off smoothly (white core, yellow and orange rim), as the scanner's blur does
-  const soft = (fn, k) => (p, q, a) => fn(p, q, a) * (1 - k * K.smooth((q - 0.78) / 0.22));
-  // smooth union of two distances
-  const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
-  // distance to a tapered capsule from a to b (radii ra, rb)
-  function cone(x, y, z, c) {
-    const px = x - c[0], py = y - c[1], pz = z - c[2];
-    let h = (px * c[3] + py * c[4] + pz * c[5]) * c[6];
-    h = h < 0 ? 0 : h > 1 ? 1 : h;
-    const dx = px - c[3] * h, dy = py - c[4] * h, dz = pz - c[5] * h;
-    return Math.sqrt(dx * dx + dy * dy + dz * dz) - (c[7] + (c[8] - c[7]) * h);
-  }
-  const mkCone = (a, b, ra, rb) => { const d = v3.sub(b, a); return [a[0], a[1], a[2], d[0], d[1], d[2], 1 / v3.dot(d, d), ra, rb]; };
-  // approximate distance to an ellipsoid
-  function ell(x, y, z, c, r) {
-    const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2];
-    return (Math.sqrt(a * a + b * b + d * d) - 1) * Math.min(r[0], r[1], r[2]);
-  }
-
-  // ------------------------------------------------------ the body shape --
-  // y up, the figure faces +z, the person's left is +x; feet at y -0.95, hands at about +0.95
-  const SIDES = [1, -1];
-  const torsoRings = [   // y, half width, half depth, z centre
-    [-0.135, 0.145, 0.092, -0.012], [-0.08, 0.158, 0.104, -0.012], [-0.01, 0.160, 0.102, -0.002], [0.08, 0.142, 0.097, 0.008],
-    [0.18, 0.140, 0.100, 0.010], [0.30, 0.153, 0.108, 0.006], [0.40, 0.160, 0.104, 0.0], [0.47, 0.150, 0.088, -0.010],
-    [0.53, 0.090, 0.060, -0.016],
-  ];
-  function torso(x, y, z) {
-    const T = torsoRings, y0 = T[0][0], y1 = T[T.length - 1][0], yy = clamp(y, y0, y1);
-    let i = 0;
-    while (i < T.length - 2 && yy > T[i + 1][0]) i++;
-    const f = fade3((yy - T[i][0]) / (T[i + 1][0] - T[i][0]));
-    const at = c => T[i][c] + (T[i + 1][c] - T[i][c]) * f, w = at(1), d = at(2), zc = at(3);
-    const q = Math.hypot(x / w, (z - zc) / d), e = (q - 1) * Math.min(w, d);
-    const dy = y < y0 ? y0 - y : y > y1 ? y - y1 : 0;
-    return dy > 0 ? Math.hypot(Math.max(e, 0), dy) : e;
-  }
-  // joints of the pose (left side; the right side mirrors x)
-  const J = {
-    shoulder: [0.172, 0.468, -0.012], elbow: [0.33, 0.79, -0.002],
-    hip: [0.086, -0.07, 0.0], knee: [0.094, -0.47, 0.012], ankle: [0.100, -0.872, -0.014],
-    heel: [0.100, -0.918, -0.036], toe: [0.126, -0.93, 0.165],
-  };
-  const mir = (p, s) => [p[0] * s, p[1], p[2]];
-  // hands rest crossed above the head: the left hand a little in front of the right
-  const tips = { 1: [-0.045, 0.93, 0.038], [-1]: [0.045, 0.925, 0.004] };
-  const wrists = { 1: [0.108, 0.902, 0.026], [-1]: [-0.108, 0.898, 0.006] };
-  // limbs: [cone, blend radius, bounding sphere x, y, z, r]
-  const limbs = [];
-  const limb = (a, b, ra, rb, k) => {
-    const m = v3.lerp(a, b, 0.5);
-    limbs.push([mkCone(a, b, ra, rb), k, m[0], m[1], m[2], v3.dist(a, b) / 2 + Math.max(ra, rb)]);
-  };
-  for (const s of SIDES) {
-    limb(mir(J.shoulder, s), mir(J.elbow, s), 0.048, 0.037, 0.05);
-    limb(mir(J.elbow, s), wrists[s], 0.035, 0.024, 0.025);
-    limb(wrists[s], v3.lerp(wrists[s], tips[s], 0.82), 0.024, 0.02, 0.012);
-    limb(mir(J.hip, s), mir(J.knee, s), 0.084, 0.049, 0.06);
-    limb(mir(J.knee, s), mir(J.ankle, s), 0.047, 0.027, 0.025);
-    limb(mir(J.heel, s), mir(J.toe, s), 0.032, 0.022, 0.025);
-  }
-  const neck = mkCone([0, 0.49, -0.014], [0, 0.645, -0.004], 0.05, 0.046);
-  function bodySDF(x, y, z) {
-    let d = torso(x, y, z);
-    if (y > 0.4) {
-      d = smin(d, cone(x, y, z, neck), 0.04);
-      d = smin(d, ell(x, y, z, [0, 0.712, 0.002], [0.077, 0.112, 0.097]), 0.03);
-      d = smin(d, ell(x, y, z, [0, 0.632, 0.03], [0.058, 0.045, 0.066]), 0.02);
-    }
-    for (let i = 0; i < limbs.length; i++) {
-      // skip a limb when even its bounding sphere is too far to change the blend
-      const L = limbs[i], dx = x - L[2], dy = y - L[3], dz = z - L[4], m = Math.max(0, d + L[1] + L[5]);
-      if (dx * dx + dy * dy + dz * dz > m * m) continue;
-      d = smin(d, cone(x, y, z, L[0]), L[1]);
-    }
-    if (y < -0.4) d = smin(d, ell(Math.abs(x), y, z, [0.097, -0.59, -0.022], [0.046, 0.11, 0.05]), 0.03);   // calves
-    return d;
-  }
-
-  // ------------------------------------------------------ point storage --
-  // every point: position, steady intensity aI, uptake window aU (tracer progress), blood transient aB
-  // (amplitude, arrival), size, and its response aK (see RESP)
-  const MAX = 60000, XS = 0.9;   // XS: the figure is modelled a little broad, then slimmed across
-  // (let: the staging arrays, 2.9 MB, are let go once the scan's geometry holds its copies: v225)
-  let P = new Float32Array(MAX * 3), AI = new Float32Array(MAX), AU = new Float32Array(MAX * 2);
-  let AB = new Float32Array(MAX * 2), AS = new Float32Array(MAX), AK = new Float32Array(MAX * 3);
-  let N = 0, resp = [0, 0, 0];
-  function put(p, I, up, size, bAmp, bArr) {
-    if (N >= MAX) return;
-    P[3 * N] = p[0] * XS; P[3 * N + 1] = p[1]; P[3 * N + 2] = p[2];
-    AI[N] = I; AU[2 * N] = up[0]; AU[2 * N + 1] = up[1];
-    AB[2 * N] = bAmp || 0; AB[2 * N + 1] = bArr || 0; AS[N] = size;
-    AK.set(resp, 3 * N);
-    N++;
-  }
-  // how a kind of tissue responds: [early floor (soft tissue shows faintly from the first seconds, while the
-  // blood spreads the tracer), relative change in disease, extra uptake in disease]. The disease scan (slide 35)
-  // has more diffuse uptake in tissue and muscle and less in the heart and the urinary tract.
-  const RESP = { none: [0, 0, 0], heart: [0, -0.45, 0], urine: [0, -0.18, 0] };
-  const tissueResp = m => [0.25, 0, 0.02 + 0.08 * m];
-  // when the tracer reaches each kind of tissue: [start, end] of uptake in body_pet units (0 injection, 1 steady scan)
-  const UP = {
-    tissue: [0.14, 0.6], bone: [0.2, 0.7], brain: [0.16, 0.72], heart: [0.12, 0.5], liver: [0.08, 0.32], spleen: [0.1, 0.38],
-    kidney: [0.1, 0.3], pelvis: [0.26, 0.55], ureter: [0.42, 0.8], bladder: [0.5, 0.96], gut: [0.24, 0.78], gland: [0.18, 0.66],
-  };
-  const jit = a => 1 + (R() * 2 - 1) * a;
-  // n points uniformly inside an ellipsoid (optionally on rotated axes); fn(p, q, a) gives the intensity (q radius 0..1)
-  function ellFill(c, r, n, fn, up, size, axes, bA, bT) {
-    for (let k = 0, guard = 0; k < n && guard < n * 4; guard++) {
-      const a = [R() * 2 - 1, R() * 2 - 1, R() * 2 - 1], q = Math.hypot(a[0], a[1], a[2]);
-      if (q > 1) continue;
-      let o = [a[0] * r[0], a[1] * r[1], a[2] * r[2]];
-      if (axes) o = v3.add(v3.add(v3.mul(axes[0], o[0]), v3.mul(axes[1], o[1])), v3.mul(axes[2], o[2]));
-      const p = v3.add(c, o), I = fn(p, q, a);
-      if (I <= 0) continue;
-      put(p, I, up, size, bA, bT);
-      k++;
-    }
-  }
-  // an orthonormal frame whose first axis points along d
-  function frame(d) {
-    const u = v3.norm(d), ref = Math.abs(u[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
-    const w = v3.norm(v3.cross(u, ref)), v = v3.cross(w, u);
-    return [u, v, w];
-  }
-  // axes for an ellipsoid whose second (y) radius lies along d
-  const along = d => { const f = frame(d); return [f[1], f[0], f[2]]; };
-  // a smooth curve through points; returns { at(s), len }
-  function curve(pts) {
-    const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
-    const len = c.getLength(), tmp = new THREE.Vector3();
-    return { len, at: s => { c.getPointAt(clamp(s, 0, 1), tmp); return [tmp.x, tmp.y, tmp.z]; } };
-  }
-  // n points inside a tube of radius rad(s) along a curve; fn(s, p) gives the intensity
-  function tubeFill(pts, rad, n, fn, up, size) {
-    const c = curve(pts);
-    for (let k = 0; k < n; k++) {
-      const s = R(), u = K.unit(R), rr = (typeof rad === 'function' ? rad(s) : rad) * Math.cbrt(R());
-      const p = v3.add(c.at(s), v3.mul(u, rr)), I = fn(s, p);
-      if (I > 0) put(p, I, up, size);
-    }
-  }
-
-  // ------------------------------------------------------ soft tissue --
-  // uniform fill of the body: sample cells of a coarse grid that touch the body, keep points inside
-  const lungs = [[-0.088, 0.365, -0.01, 0.068, 0.135, 0.088], [0.09, 0.375, -0.016, 0.058, 0.125, 0.083]];
-  const inLung = p => lungs.some(L => ell(p[0], p[1], p[2], L, [L[3], L[4], L[5]]) < 0);
-  // the body part a point belongs to: [muscle pattern 0..1, thickness of the part]. The pattern is low-frequency
-  // and drawn out along the limb (or the trunk), so muscles show as long faint bundles.
-  function part(p) {
-    let best = torso(p[0], p[1], p[2]), ax = [0, 1, 0], th = 0.2;
-    if (p[1] > 0.5 && Math.abs(p[0]) < 0.1) th = 0.17;   // neck and head
-    for (const L of limbs) {
-      const d = cone(p[0], p[1], p[2], L[0]);
-      if (d < best) { best = d; ax = [L[0][3], L[0][4], L[0][5]]; th = L[0][7] + L[0][8]; }
-    }
-    const u = v3.norm(ax), a = v3.dot(p, u), q = v3.sub(p, v3.mul(u, a));
-    return [noise(a * 5 + 11, (q[0] + 0.6 * q[2]) * 22, (q[1] - 0.6 * q[2] + 0.3 * q[0]) * 22 + 5), th];
-  }
-  {
-    const G = 0.05, X0 = -0.425, Y0 = -0.975, Z0 = -0.175, NX = 17, NY = 39, NZ = 8, cells = [];
-    for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) for (let k = 0; k < NZ; k++) {
-      const dc = bodySDF(X0 + (i + 0.5) * G, Y0 + (j + 0.5) * G, Z0 + (k + 0.5) * G);
-      // cells wholly inside need no test per point (their centre's depth stands in for the depth term)
-      if (dc < G * 0.9) cells.push([X0 + i * G, Y0 + j * G, Z0 + k * G, dc < -G * 0.88 ? dc : 0]);
-    }
-    const NT = 24000;
-    for (let k = 0, guard = 0; k < NT && guard < NT * 8; guard++) {
-      const c = cells[Math.floor(R() * cells.length)], p = [c[0] + R() * G, c[1] + R() * G, c[2] + R() * G];
-      const d = c[3] || bodySDF(p[0], p[1], p[2]);
-      if (d > 0) continue;
-      // Under max blending, tissue deeper than 0.045 adds little that shallower tissue does not (it is no brighter):
-      // keep a third of it. That thins the thick trunk, so the limbs get relatively more points and every part
-      // ends up with a similar number of points along a ray (smooth projection at a low fill cost).
-      if (d < -0.045 && R() < 0.67) continue;
-      k++;
-      // deeper tissue (muscle) takes up a little more than skin and fat; the chest is darker (air in the lungs)
-      const [m, th] = part(p);
-      let I = 0.13 + 0.045 * K.smooth(-d / 0.03) + 0.04 * (noise(p[0] * 14, p[1] * 14, p[2] * 14) - 0.5) + 0.06 * (m - 0.5);
-      if (inLung(p)) I *= 0.6;
-      else if (p[1] > -0.12 && p[1] < 0.2 && Math.abs(p[0]) < 0.12) I += 0.015;
-      resp = tissueResp(m);
-      // thin parts (forearms, hands, feet) have fewer points along each ray: larger sprites keep them as smooth as the trunk
-      put(p, I, UP.tissue, 0.021 * clamp(Math.sqrt(0.09 / th), 0.9, 1.4));
-      // a soft glow just under the skin, so the outline fades like a real scan rather than ending in dots
-      if (d > -0.008 && R() < 0.5) put(p, 0.05 * jit(0.05), UP.tissue, 0.03);
-    }
-    resp = RESP.none;
-  }
-
-  // ------------------------------------------------------------ skeleton --
-  const BONE = 0.22, LONG = 0.26, MARROW = 0.26, bs = 0.013;   // LONG: the long bones of the limbs read as faint lines
-  const bone = (I, j) => () => I * jit(j || 0.08);
-  // spine: vertebral bodies with discs between them (marrow lights them up), and spinous processes behind
-  const spine = curve([[0, 0.63, -0.026], [0, 0.55, -0.026], [0, 0.48, -0.046], [0, 0.38, -0.066], [0, 0.27, -0.066],
-    [0, 0.18, -0.052], [0, 0.08, -0.034], [0, 0.0, -0.04]]);
-  for (let v = 0; v < 24; v++) {
-    const s = (v + 0.5) / 24, c = spine.at(s), r = 0.011 + 0.012 * s;
-    ellFill(c, [r * 1.15, 0.0085 + 0.006 * s, r], 34 + Math.round(30 * s), bone(MARROW), UP.bone, bs);
-    ellFill(v3.add(c, [0, -0.004, -0.03 - 0.008 * s]), [0.005, 0.006, 0.014], 8, bone(BONE), UP.bone, bs);
-  }
-  // sacrum and pelvis (iliac wings as curved plates, pubic and ischial rami)
-  tubeFill([[0, -0.01, -0.05], [0, -0.06, -0.072], [0, -0.11, -0.082], [0, -0.135, -0.07]], s => 0.03 * (1 - s) + 0.008, 260,
-    bone(MARROW), UP.bone, bs);
-  for (const s of SIDES) {
-    const c = [0.072 * s, -0.012, -0.02];
-    for (let k = 0, g = 0; k < 420 && g < 4000; g++) {
-      const u = K.unit(R);
-      if (u[1] < -0.15 || u[0] * s < -0.25 || u[2] > 0.75) continue;
-      const p = v3.add(c, [u[0] * 0.07, u[1] * 0.07, u[2] * 0.055]);
-      put(p, (p[1] > 0.035 ? MARROW + 0.03 : MARROW) * jit(0.15), UP.bone, bs);
-      k++;
-    }
-    tubeFill([[0.02 * s, -0.095, 0.055], [0.06 * s, -0.09, 0.035], [0.088 * s, -0.068, 0.006]], 0.008, 70, bone(BONE), UP.bone, bs);
-    tubeFill([[0.025 * s, -0.11, 0.045], [0.06 * s, -0.13, 0.0], [0.09 * s, -0.08, -0.01]], 0.009, 70, bone(BONE), UP.bone, bs);
-  }
-  // ribs: 12 pairs curving forward and down from the spine; the upper seven reach the sternum
-  for (let i = 0; i < 12; i++) {
-    const yb = 0.488 - i * 0.0245, f = Math.min(1, (i + 1) / 8);
-    const W = 0.07 + 0.075 * Math.sin(f * PI / 2) - (i > 8 ? 0.012 * (i - 8) : 0);
-    const D = 0.07 + 0.03 * f, tmax = i < 7 ? 0.9 : i < 10 ? 0.82 - 0.04 * (i - 7) : 0.5 - 0.1 * (i - 10);
-    for (const s of SIDES) {
-      const pts = [];
-      for (let k = 0; k <= 8; k++) {
-        const th = 0.12 + (tmax * PI - 0.12) * k / 8;
-        pts.push([s * (0.018 + W * Math.sin(th)), yb - 0.085 * (th / PI) - 0.02 * Math.sin(th), 0.004 - D * Math.cos(th)]);
-      }
-      tubeFill(pts, 0.0045, 140, bone(BONE + 0.02, 0.08), UP.bone, bs);
-    }
-  }
-  tubeFill([[0, 0.475, 0.092], [0, 0.4, 0.103], [0, 0.31, 0.104]], 0.011, 160, bone(MARROW), UP.bone, bs);   // sternum
-  for (const s of SIDES) {
-    // clavicle
-    tubeFill([[0.016 * s, 0.488, 0.075], [0.09 * s, 0.505, 0.058], [0.16 * s, 0.52, -0.002]], 0.0065, 80, bone(BONE), UP.bone, bs);
-    // scapula: a thin triangle on the back, turned up with the raised arm
-    const A = [0.055 * s, 0.45, -0.095], B = [0.155 * s, 0.505, -0.06], C = [0.125 * s, 0.32, -0.088];
-    for (let k = 0; k < 200; k++) {
-      let a = R(), b = R();
-      if (a + b > 1) { a = 1 - a; b = 1 - b; }
-      put(v3.add(A, v3.add(v3.mul(v3.sub(B, A), a), v3.mul(v3.sub(C, A), b))), BONE * 0.9 * jit(0.15), UP.bone, bs);
-    }
-    // arm: humerus, radius and ulna, and the bones of the hand fanning out to the fingers
-    const sh = mir(J.shoulder, s), el = mir(J.elbow, s), wr = wrists[s], tp = tips[s];
-    ellFill(sh, [0.02, 0.02, 0.02], 40, bone(MARROW), UP.bone, bs);
-    tubeFill([sh, el], 0.0095, 210, bone(LONG), UP.bone, bs);
-    const fw = frame(v3.sub(wr, el));
-    for (const o of [-0.008, 0.008]) {
-      tubeFill([v3.add(el, v3.mul(fw[2], o)), v3.add(wr, v3.mul(fw[2], o * 1.4))], 0.0055, 90, bone(BONE), UP.bone, bs);
-    }
-    const fh = frame(v3.sub(tp, wr));
-    for (let f = 0; f < 5; f++) {
-      const o = (f - 2) * 0.016, a = v3.add(wr, v3.mul(fh[2], o * 0.4));
-      const b = v3.add(tp, v3.add(v3.mul(fh[2], o), v3.mul(fh[0], f === 2 ? 0.012 : -Math.abs(f - 2) * 0.01)));
-      tubeFill([a, b], 0.0035, 28, bone(BONE), UP.bone, 0.012);
-    }
-    // leg: femoral head and neck, femur, knee, patella, tibia, fibula, foot
-    const hp = mir(J.hip, s), kn = mir(J.knee, s), an = mir(J.ankle, s);
-    ellFill(v3.add(hp, [0.002 * s, 0.002, 0]), [0.022, 0.022, 0.022], 50, bone(MARROW), UP.bone, bs);
-    tubeFill([hp, [0.135 * s, -0.09, -0.004], [0.13 * s, -0.12, 0.0]], 0.012, 70, bone(MARROW), UP.bone, bs);
-    tubeFill([[0.13 * s, -0.11, 0.0], [0.115 * s, -0.3, 0.008], kn], 0.011, 360, bone(LONG), UP.bone, bs);
-    // the knee joint: a soft glow (the joint takes up a little more than the shafts), not a cluster of beads
-    ellFill(v3.add(kn, [0, 0.002, -0.004]), [0.038, 0.024, 0.032], 110, soft(() => 0.27 * jit(0.06), 0.4), UP.bone, 0.018);
-    ellFill(v3.add(kn, [0, 0.008, 0.045]), [0.016, 0.02, 0.008], 30, bone(BONE + 0.04), UP.bone, bs);
-    tubeFill([v3.add(kn, [0, -0.02, 0.0]), v3.add(an, [0, 0.01, 0.004])], s2 => 0.013 - 0.004 * s2, 320, bone(LONG), UP.bone, bs);
-    tubeFill([v3.add(kn, [0.032 * s, -0.03, -0.018]), v3.add(an, [0.024 * s, 0.0, -0.01])], 0.0055, 110, bone(BONE * 0.95), UP.bone,
-      bs);
-    ellFill(v3.add(an, [0, -0.02, -0.004]), [0.022, 0.016, 0.026], 50, bone(BONE + 0.04), UP.bone, bs);
-    const hl = mir(J.heel, s), to = mir(J.toe, s);
-    for (let f = 0; f < 5; f++) {
-      const a = v3.add(hl, [0.004 * s * (f - 2), 0.012, 0.03]), b = v3.add(to, [0.011 * s * (f - 2), 0.002, -0.004 * Math.abs(f - 2)]);
-      tubeFill([a, b], 0.004, 30, bone(BONE), UP.bone, 0.012);
-    }
-  }
-  // skull (faint behind the bright brain) and jaw
-  ellFill([0, 0.722, -0.004], [0.074, 0.105, 0.094], 450, (p, q) => (q > 0.88 ? 0.24 * jit(0.15) : 0), UP.bone, bs);
-  tubeFill([[-0.055, 0.66, -0.01], [-0.045, 0.6, 0.04], [0, 0.585, 0.075], [0.045, 0.6, 0.04], [0.055, 0.66, -0.01]], 0.006, 140,
-    bone(0.26), UP.bone, bs);
-
-  // -------------------------------------------------------------- organs --
-  const os = 0.021;
-  // brain: grey matter (cortex, deep nuclei) brightest of all; cerebellum just below
-  ellFill([0, 0.738, -0.008], [0.066, 0.06, 0.084], 1500, soft((p, q) => {
-    const folds = noise(p[0] * 70, p[1] * 70, p[2] * 70);
-    if (q > 0.72) return 1.0 + 0.12 * folds;
-    return Math.hypot(Math.abs(p[0]) - 0.02, p[1] - 0.728, p[2] + 0.004) < 0.02 ? 0.95 : 0.62 + 0.1 * folds;
-  }, 0.4), UP.brain, 0.02);
-  ellFill([0, 0.668, -0.058], [0.05, 0.027, 0.032], 260, soft(() => 0.8, 0.3), UP.brain, 0.02);
-  // glands and muscles of the head and neck: eyes' muscles, tonsils, salivary glands, larynx, thyroid
-  for (const s of SIDES) {
-    ellFill([0.03 * s, 0.705, 0.072], [0.011, 0.009, 0.012], 24, soft(() => 0.42, 0.5), UP.gland, 0.014);
-    ellFill([0.017 * s, 0.618, 0.02], [0.01, 0.012, 0.01], 30, soft(() => 0.62, 0.5), UP.gland, 0.014);
-    ellFill([0.06 * s, 0.645, -0.002], [0.012, 0.024, 0.018], 40, soft(() => 0.38, 0.5), UP.gland, 0.014);
-    ellFill([0.035 * s, 0.6, 0.03], [0.011, 0.01, 0.011], 24, soft(() => 0.45, 0.5), UP.gland, 0.014);
-    ellFill([0.017 * s, 0.548, 0.042], [0.009, 0.019, 0.009], 40, soft(() => 0.42, 0.5), UP.gland, 0.014);
-  }
-  ellFill([0, 0.57, 0.04], [0.012, 0.012, 0.01], 24, soft(() => 0.48, 0.5), UP.gland, 0.014);
-  // heart: the left ventricle's thick wall burns white-hot, the right ventricle less; blood in the chambers flashes early
-  const lvAxes = frame([0.646, -0.57, 0.494]), rvAxes = frame([0.5, -0.6, 0.62]);
-  resp = RESP.heart;
-  ellFill([0.042, 0.293, 0.052], [0.062, 0.041, 0.041], 750, soft((p, q) => (q > 0.6 ? 1.05 : 0.3), 0.4), UP.heart, os, lvAxes);
-  ellFill([-0.004, 0.285, 0.074], [0.05, 0.036, 0.022], 260, (p, q) => (q > 0.72 ? 0.55 : 0), UP.heart, os, rvAxes);
-  resp = RESP.none;
-  ellFill([0.042, 0.293, 0.052], [0.04, 0.024, 0.024], 220, () => 0.26, [0.08, 0.14], os, lvAxes, 0.85, 0.08);
-  ellFill([-0.004, 0.285, 0.074], [0.04, 0.028, 0.016], 160, () => 0.24, [0.05, 0.1], os, rvAxes, 0.95, 0.04);
-  ellFill([-0.036, 0.315, 0.03], [0.026, 0.03, 0.024], 140, () => 0.22, [0.04, 0.1], os, null, 0.95, 0.03);   // right atrium
-  ellFill([0.018, 0.335, -0.002], [0.026, 0.022, 0.02], 120, () => 0.22, [0.08, 0.14], os, null, 0.8, 0.075);   // left atrium
-  // lungs: little uptake, but the blood passes through them early
-  for (const L of lungs) ellFill(L, [L[3], L[4], L[5]], 480, () => 0.05, [0.06, 0.12], 0.022, null, 0.36, 0.055);
-  // liver: a big wedge under the right diaphragm, medium (orange); spleen beside the stomach
-  const liverI = p => 0.44 + 0.08 * (noise(p[0] * 30, p[1] * 30, p[2] * 30) - 0.5);
-  ellFill([-0.082, 0.205, 0.012], [0.082, 0.088, 0.085], 1050, (p, q, a) => (a[1] < -0.55 + 0.5 * a[0] ? 0 : liverI(p)), UP.liver,
-    0.022, null, 0.22, 0.12);
-  ellFill([0.005, 0.232, 0.035], [0.075, 0.042, 0.055], 430, (p, q, a) => (a[1] < -0.3 - 0.5 * a[0] ? 0 : liverI(p)), UP.liver,
-    0.022, null, 0.22, 0.12);
-  const n40 = p => noise(p[0] * 40, p[1] * 40, p[2] * 40);
-  ellFill([0.12, 0.2, -0.056], [0.03, 0.056, 0.03], 300, soft(p => 0.46 + 0.04 * n40(p), 0.15), UP.spleen, os, along([0.35, 1, -0.2]));
-  // stomach (with the gullet) and pancreas
-  tubeFill([[0.004, 0.56, 0.0], [0.006, 0.42, -0.035], [0.02, 0.33, -0.03], [0.055, 0.29, -0.005]], 0.006, 140, () => 0.3 * jit(0.1),
-    UP.gut, 0.016);
-  tubeFill([[0.06, 0.29, -0.004], [0.104, 0.24, 0.02], [0.1, 0.17, 0.05], [0.05, 0.13, 0.07], [0.0, 0.142, 0.062],
-    [-0.026, 0.162, 0.046]], s => 0.034 - 0.018 * s, 460, (s, p) => 0.27 + 0.06 * n40(p), UP.gut, os);
-  tubeFill([[-0.036, 0.116, 0.02], [0.02, 0.135, -0.006], [0.07, 0.15, -0.026], [0.106, 0.166, -0.04]], s => 0.016 - 0.006 * s, 240,
-    (s, p) => 0.3 + 0.06 * n40(p), UP.liver, os);
-  // kidneys (bright cortex, white-hot collecting system as the tracer is cleared into the urine), ureters, bladder
-  resp = RESP.urine;
-  for (const s of SIDES) {
-    const c = [0.072 * s, s > 0 ? 0.115 : 0.098, -0.066], ax = along([-0.24 * s, 1, 0.12]);
-    ellFill(c, [0.026, 0.052, 0.022], 400, soft(p => 0.72 + 0.18 * noise(p[0] * 110, p[1] * 110, p[2] * 110), 0.3), UP.kidney, os, ax,
-      0.3, 0.12);
-    // calyces collecting the urine, and the renal pelvis
-    for (let k = 0; k < 5; k++) {
-      const u = (k - 2) / 2.2, cc = v3.add(c, [(-0.004 - 0.006 * (1 - u * u)) * s, u * 0.034, 0.003]);
-      ellFill(cc, [0.007, 0.007, 0.006], 26, () => 0.98, UP.pelvis, 0.014);
-    }
-    ellFill(v3.add(c, [-0.016 * s, -0.004, 0.003]), [0.007, 0.012, 0.006], 40, () => 1.0, UP.pelvis, 0.015);
-    const ureter = [[0.06 * s, c[1] - 0.008, -0.058], [0.05 * s, 0.03, -0.046], [0.056 * s, -0.04, -0.03], [0.046 * s, -0.094, 0.0],
-      [0.024 * s, -0.11, 0.03]];
-    // urine moves down the ureters in waves (peristalsis), so they show in segments
-    tubeFill(ureter, 0.0045, 170, u => 0.82 * (0.45 + 0.55 * Math.pow(Math.sin(u * 9 + s), 2)), UP.ureter, 0.015);
-  }
-  ellFill([0, -0.112, 0.045], [0.048, 0.036, 0.04], 400, soft(() => 1.0, 0.4), UP.bladder, 0.022);
-  resp = RESP.none;
-  // bowel: small intestine coiled in the middle, the colon framing it; uptake patchy
-  {
-    const pts = [], r = rng(5);
-    let p = [0, 0.03, 0.03], dir = [1, 0, 0];
-    for (let k = 0; k < 46; k++) {
-      dir = v3.norm(v3.add(v3.mul(dir, 0.55), v3.add(K.unit(r), v3.mul(v3.sub([0, 0.02, 0.035], p), 6))));
-      p = v3.add(p, v3.mul(dir, 0.026));
-      pts.push([clamp(p[0], -0.085, 0.085), clamp(p[1], -0.05, 0.1), clamp(p[2], -0.02, 0.08)]);
-    }
-    tubeFill(pts, 0.011, 1050, (s, q) => 0.22 + 0.14 * Math.pow(noise(q[0] * 30, q[1] * 30, q[2] * 30), 2), UP.gut, 0.018);
-    const colon = [[-0.104, -0.065, 0.024], [-0.11, 0.04, 0.004], [-0.098, 0.13, 0.02], [-0.03, 0.104, 0.074],
-      [0.04, 0.104, 0.074], [0.11, 0.152, 0.004], [0.116, 0.05, -0.012], [0.104, -0.04, 0.004], [0.06, -0.085, 0.034],
-      [0.0, -0.08, -0.03], [0.0, -0.13, -0.064]];
-    tubeFill(colon, 0.019, 820, (s, q) => 0.24 + 0.5 * Math.pow(noise(q[0] * 18 + 3, q[1] * 18, q[2] * 18), 3), UP.gut, 0.02);
-  }
-
-  // ------------------------------------------------------- blood vessels --
-  // the tracer is injected into a vein of the right arm, passes the right heart and the lungs, then the arteries
-  const BLOOD = 0.23, vs = 0.014;
-  // the tracer shows in a vessel once the bolus arrives (a bright flash), then settles to the blood level
-  const flow = (pts, rad, n, arrive, amp) => {
-    const c = curve(pts);
-    for (let k = 0; k < n; k++) {
-      const s = R(), p = v3.add(c.at(s), v3.mul(K.unit(R), rad * Math.cbrt(R()))), arr = Math.min(0.62, arrive(s, c.len));
-      put(p, BLOOD * jit(0.1), [arr, arr + 0.06], vs, amp, arr);
-    }
-    return c.len;
-  };
-  const vessel = (pts, rad, n, a0, amp, speed) => flow(pts, rad, n, (s, len) => a0 + s * len * speed, amp);
-  const vein = (pts, rad, n, a0, a1) => flow(pts, rad, n, s => a0 + (a1 - a0) * s, 1.0);
-  const INJ = [-0.21, 0.83, 0.03];   // the injection site, in a vein of the right forearm
-  vein([INJ, mir(J.elbow, -1), [-0.24, 0.62, 0.01], [-0.17, 0.48, 0.0], [-0.08, 0.465, 0.03], [-0.026, 0.42, 0.024],
-    [-0.034, 0.33, 0.03]], 0.006, 600, 0.0, 0.045);
-  vein([[-0.026, -0.02, -0.02], [-0.024, 0.15, -0.02], [-0.03, 0.29, 0.02]], 0.008, 160, 0.28, 0.32);
-  const sp = 0.22;
-  const aorta = [[0.03, 0.31, 0.04], [0.015, 0.4, 0.035], [0.0, 0.43, 0.0], [0.016, 0.4, -0.04], [0.016, 0.25, -0.04],
-    [0.01, 0.1, -0.022], [0.0, -0.01, -0.016]];
-  const aLen = vessel(aorta, 0.009, 420, 0.09, 0.9, sp);
-  for (const s of SIDES) {
-    const kn = mir(J.knee, s), an = mir(J.ankle, s), el = mir(J.elbow, s), sh = mir(J.shoulder, s);
-    // leg, neck and arm arteries
-    vessel([[0.004 * s, -0.01, -0.016], [0.045 * s, -0.07, 0.01], [0.08 * s, -0.12, 0.04], [0.088 * s, -0.3, 0.02],
-      v3.add(kn, [0, 0, -0.03]), v3.add(an, [0, 0.03, -0.005]), mir(J.toe, s)], 0.005, 520, 0.09 + aLen * sp, 0.75, sp);
-    vessel([[0.008 * s, 0.43, 0.0], [0.025 * s, 0.55, 0.022], [0.03 * s, 0.66, 0.0], [0.03 * s, 0.72, -0.02]], 0.0042, 120,
-      0.11, 0.8, sp);
-    vessel([[0.01 * s, 0.43, 0.0], [0.09 * s, 0.48, 0.0], v3.add(sh, [0, 0.01, 0.01]), v3.add(el, [-0.012 * s, -0.01, 0.012]),
-      v3.add(wrists[s], [0, -0.006, 0])], 0.0042, 380, 0.11, 0.75, sp);
-    vessel([[0.01 * s, 0.11, -0.022], [0.06 * s, 0.1, -0.05]], 0.004, 40, 0.13, 0.7, sp);   // renal arteries
-  }
-  const NB = N;
-
-  // ----------------------------------------------- the scan, as a MIP --
-  // Each point glows in the hot-iron map; blending keeps the maximum (not the sum) of what lies along each ray,
-  // which is exactly how PET scans are shown as maximum-intensity projections.
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(P.slice(0, 3 * NB), 3));
-  geo.setAttribute('aI', new THREE.BufferAttribute(AI.slice(0, NB), 1));
-  geo.setAttribute('aU', new THREE.BufferAttribute(AU.slice(0, 2 * NB), 2));
-  geo.setAttribute('aB', new THREE.BufferAttribute(AB.slice(0, 2 * NB), 2));
-  geo.setAttribute('aSz', new THREE.BufferAttribute(AS.slice(0, NB), 1));
-  geo.setAttribute('aK', new THREE.BufferAttribute(AK.slice(0, 3 * NB), 3));
-  P = AI = AU = AB = AS = AK = null;
-  const scanMat = new THREE.ShaderMaterial({
-    uniforms: { uA: set.uA, uPx: K.U.uPx, uTime: K.U.uTime, uP: { value: 1 }, uS: { value: 0 }, uK: { value: 1 },
-      uDim: { value: 1 } },
-    transparent: true, depthWrite: false, depthTest: true,
-    blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
-    vertexShader: K.GLSL + `
-attribute float aI, aSz; attribute vec2 aU, aB; attribute vec3 aK;
-uniform float uA, uP, uS;
-varying float vI, vSoft;
-void main() {
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  gl_Position = projectionMatrix * mv;
-  // steady uptake rises over the tissue's window (soft tissue shows faintly from the start); in disease some
-  // organs take up less and tissue more; blood glows as the bolus passes, then settles
-  float up = max(smoothstep(aU.x, aU.y, uP), aK.x * smoothstep(0.0, 0.05, uP));
-  float I = (aI * (1.0 + aK.y * uS) + aK.z * uS) * up
-    + aB.x * smoothstep(aB.y, aB.y + 0.04, uP) * (1.0 - smoothstep(aB.y + 0.06, aB.y + 0.38, uP));
-  vI = I;
-  // Fill rate: sprites are sized in local units, so up close (as in a headset) they would grow into huge
-  // overlapping discs. Below 1.6 units they shrink with distance (down to half their size), and never
-  // exceed about 1.4 degrees on screen.
-  float sc = length(modelViewMatrix[0].xyz), dl = -mv.z / sc;
-  gl_PointSize = min(pointPx(aSz * clamp(dl / 1.6, 0.5, 1.0), mv), 0.025 * uPx * projectionMatrix[1][1] / sc);
-  // big sprites (seen up close) get a soft, peaked footprint, so they merge into a mottled glow, not discs
-  vSoft = smoothstep(7.0, 15.0, gl_PointSize);
-  if (I < 0.01 || uA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-}`,
-    fragmentShader: `
-uniform float uA, uK, uDim;
-varying float vI, vSoft;
-// hot iron: black, dark red, red, orange, yellow, white
-// (each channel rises with intensity, so the max blend stays on the map)
-vec3 hot(float x) {
-  return vec3(pow(clamp(x * 2.0, 0.0, 1.0), 0.9), pow(clamp((x - 0.15) / 0.8, 0.0, 1.0), 1.5),
-    clamp((x - 0.76) * 4.2, 0.0, 1.0) * 0.95);
-}
-void main() {
-  float d = length(gl_PointCoord - 0.5) * 2.0;
-  if (d > 1.0) discard;
-  // small sprites: a flat top and a soft edge, so overlapping points of similar intensity merge into smooth
-  // regions; big ones (up close) fade from the middle, so they read as soft grains rather than flat discs
-  float f = 1.0 - smoothstep(mix(0.45, 0.15, vSoft), 1.0, d);
-  vec3 c = hot(vI * f * uK) * uA * uDim;
-  gl_FragColor = vec4(c, max(c.r, max(c.g, c.b)));
-}`,
-  });
-  set.mats.push(scanMat);
-  const scan = new THREE.Points(geo, scanMat);
-  scan.frustumCulled = false;
-  set.group.add(scan);
-
-  // ------------------------------------------------------ organ network --
-  // Each organ's node rises out of the organ (a thin tether stays) onto a cage around the body near the organ's
-  // side and height, so all 12 stay apart and readable from any side; bands wind around the body between them.
-  // Angles, heights and radii come from a search (tools/body_cage.cjs) that projects the label boxes from the
-  // story's usual views (front half, both sides, back) so no label covers another or another node.
-  // [key, label, organ position, angle around the body (degrees, 0 = front, +90 = the person's left),
-  //  cage height, cage radius]
-  const ORG = [
-    ['brain', 'Brain', [0, 0.745, 0.0], 0, 0.8, 0.3], ['thyroid', 'Thyroid', [0, 0.548, 0.045], -36, 0.68, 0.42],
-    ['lungs', 'Lungs', [-0.09, 0.375, -0.005], -60, 0.43, 0.42], ['heart', 'Heart', [0.045, 0.29, 0.06], 38, 0.55, 0.34],
-    ['liver', 'Liver', [-0.085, 0.215, 0.025], -60, 0.34, 0.46], ['stomach', 'Stomach', [0.085, 0.2, 0.05], 110, 0.26, 0.4],
-    ['spleen', 'Spleen', [0.12, 0.2, -0.056], 120, -0.08, 0.46], ['pancreas', 'Pancreas', [0.03, 0.14, -0.008], -10, 0.2, 0.46],
-    ['kidneys', 'Kidneys', [-0.072, 0.098, -0.066], -129, -0.07, 0.46],
-    ['intestine', 'Intestine', [-0.01, 0.02, 0.05], -39, -0.09, 0.46],
-    ['marrow', 'Bone marrow', [0.09, -0.005, -0.045], 99, -0.42, 0.45], ['bladder', 'Bladder', [0, -0.112, 0.045], 2, -0.38, 0.46],
-  ];
-  const NO = ORG.length, oi = {};
-  const cageAt = (th, y, r) => [r * Math.sin(th), y, r * Math.cos(th)];
-  const CAGE = ORG.map(o => cageAt(o[3] * PI / 180, o[4], o[5]));
-  ORG.forEach((o, i) => { oi[o[0]] = i; o[2][0] *= XS; });
-  // links: [a, b, healthy strength, disease strength]
-  // (illustrative, after slide 35: the disease network is sparser and rewired)
-  const LINKS = [
-    ['thyroid', 'heart', 0.85, 0], ['heart', 'lungs', 0.6, 0.25], ['thyroid', 'brain', 0.4, 0], ['brain', 'heart', 0.45, 0],
-    ['liver', 'pancreas', 0.95, 0], ['stomach', 'pancreas', 0.55, 0], ['kidneys', 'intestine', 0.8, 0], ['kidneys', 'liver', 0.55, 0],
-    ['thyroid', 'pancreas', 0.5, 0], ['heart', 'liver', 0.5, 0], ['marrow', 'spleen', 0.4, 0.75], ['kidneys', 'bladder', 0.7, 0.35],
-    ['stomach', 'intestine', 0.5, 0], ['pancreas', 'marrow', 0.3, 0],
-    ['pancreas', 'intestine', 0, 1.0], ['brain', 'marrow', 0, 0.5], ['spleen', 'kidneys', 0, 0.3], ['kidneys', 'marrow', 0, 0.65],
-    ['liver', 'lungs', 0, 0.4],
-  ].map(([a, b, h, d]) => [oi[a], oi[b], h, d]);
-  // bands: glowing tubes that wind around the body (angle, height and radius interpolated, bulging outwards),
-  // built with unit radius; the shader scales them by the link's strength in the current state
-  const SEG = 40, RAD = 8, vpb = (SEG + 1) * (RAD + 1), NL = LINKS.length;
-  const bp = new Float32Array(NL * vpb * 3), bc = new Float32Array(NL * vpb * 3), bn = new Float32Array(NL * vpb * 3);
-  const bS = new Float32Array(NL * vpb), bE = new Float32Array(NL * vpb * 4), bIdx = [];
-  LINKS.forEach(([a, b, h, d], e) => {
-    const A = ORG[a], B = ORG[b], ta = A[3] * PI / 180;
-    let dt = (B[3] - A[3]) * PI / 180;
-    if (dt > PI) dt -= 2 * PI;
-    if (dt < -PI) dt += 2 * PI;
-    const bulge = 0.03 + 0.06 * Math.abs(dt) / PI + 0.08 * Math.abs(B[4] - A[4]);
-    const at = u => cageAt(ta + dt * u, K.lerp(A[4], B[4], u), K.lerp(A[5], B[5], u) + bulge * Math.sin(PI * u));
-    const seed = R();
-    for (let i = 0; i <= SEG; i++) {
-      const u = i / SEG, c = at(u), F = frame(v3.sub(at(Math.min(1, u + 0.01)), at(Math.max(0, u - 0.01))));
-      for (let j = 0; j <= RAD; j++) {
-        const th = j / RAD * 2 * PI, k = e * vpb + i * (RAD + 1) + j;
-        const n = v3.add(v3.mul(F[1], Math.cos(th)), v3.mul(F[2], Math.sin(th)));
-        bp.set(v3.add(c, n), 3 * k); bc.set(c, 3 * k); bn.set(n, 3 * k);
-        bS[k] = u; bE.set([h, d, e / NL, seed], 4 * k);
-      }
-    }
-    for (let i = 0; i < SEG; i++) for (let j = 0; j < RAD; j++) {
-      const k = e * vpb + i * (RAD + 1) + j;
-      bIdx.push(k, k + RAD + 1, k + 1, k + 1, k + RAD + 1, k + RAD + 2);
-    }
-  });
-  const bgeo = new THREE.BufferGeometry();
-  bgeo.setAttribute('position', new THREE.BufferAttribute(bp, 3));
-  bgeo.setAttribute('aC', new THREE.BufferAttribute(bc, 3));
-  bgeo.setAttribute('normal', new THREE.BufferAttribute(bn, 3));
-  bgeo.setAttribute('aS', new THREE.BufferAttribute(bS, 1));
-  bgeo.setAttribute('aE', new THREE.BufferAttribute(bE, 4));
-  bgeo.setIndex(bIdx);
-  const bandMat = new THREE.ShaderMaterial({
-    uniforms: { uA: set.uA, uTime: K.U.uTime, uNet: { value: 0 }, uState: { value: 0 } },
-    // premultiplied additive (One, One): the fragment's brightness is exactly its alpha times its colour
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
-    vertexShader: `
-attribute vec3 aC; attribute float aS; attribute vec4 aE;
-uniform float uNet, uState, uTime;
-varying float vS, vG, vW, vK, w; varying vec3 vN, vV, vCol;
-void main() {
-  w = mix(aE.x, aE.y, uState);
-  // links that exist in only one state draw on (or retract) along their length as the state changes
-  float ext = aE.x > 0.0 && aE.y > 0.0 ? 1.0
-    : aE.x > 0.0 ? 1.0 - smoothstep(0.0, 0.85, uState) : smoothstep(0.15, 1.0, uState);
-  vG = min(clamp((uNet - 0.42) * 2.7 - aE.z * 0.55, 0.0, 1.0), ext);
-  vW = smoothstep(0.0, 0.12, w);
-  float r = (0.0014 + 0.0105 * w * w) * vW;
-  vec3 p = aC + (position - aC) * r;
-  vec4 wp = modelMatrix * vec4(p, 1.0);
-  vN = normalize(mat3(modelMatrix) * normal); vV = cameraPosition - wp.xyz;
-  vS = aS;
-  // bright pulses travel along each band
-  vK = pow(0.5 + 0.5 * cos(6.2832 * (aS * 2.0 - uTime * 0.3 + aE.w)), 12.0);
-  vCol = mix(vec3(1.0, 0.95, 0.88), vec3(1.0, 0.7, 0.36), aE.x == 0.0 ? 0.75 * uState : 0.0);
-  gl_Position = projectionMatrix * viewMatrix * wp;
-}`,
-    fragmentShader: `
-uniform float uA;
-varying float vS, vG, vW, vK, w; varying vec3 vN, vV, vCol;
-void main() {
-  if (vS > vG || vW < 0.01) discard;
-  float f = abs(dot(normalize(vN), normalize(vV)));
-  // bright along the axis, faint at the silhouette (a glowing tube); pulses, strength and the drawing front scale it
-  float a = (0.06 + 0.42 * pow(f, 1.5)) * (0.75 + 0.9 * vK) * (0.5 + 0.5 * w) * vW * smoothstep(vG, vG - 0.03, vS) * uA;
-  gl_FragColor = vec4(vCol * a, a);
-}`,
-  });
-  set.mats.push(bandMat);
-  const bands = new THREE.Mesh(bgeo, bandMat);
-  bands.renderOrder = 2; bands.frustumCulled = false;
-  set.group.add(bands);
-  // nodes: a warm halo and a white-hot core per organ; tethers back to the organ
-  const ng = K.pointsGeo(NO * 2);
-  for (let i = 0; i < NO; i++) {
-    ng.attributes.aCol.array.set([1, 0.5, 0.16], 6 * i);
-    ng.attributes.aCol.array.set([1, 0.97, 0.9], 6 * i + 3);
-  }
-  const nodes = new THREE.Points(ng, K.points(set));
-  nodes.renderOrder = 3; nodes.frustumCulled = false;
-  set.group.add(nodes);
-  const tg = K.linesGeo(NO);
-  for (let i = 0; i < NO; i++) {
-    tg.attributes.aCol.array.set([1, 0.62, 0.3, 1, 0.85, 0.65], 6 * i);
-    tg.attributes.aA.array.set([0.25, 0.5], 2 * i);
-  }
-  const tethers = new THREE.LineSegments(tg, K.lines(set));
-  tethers.renderOrder = 2; tethers.frustumCulled = false;
-  set.group.add(tethers);
-  // weighted degree of each organ in each state (node size)
-  const deg = ORG.map(() => [0, 0]);
-  for (const [a, b, h, d] of LINKS) { deg[a][0] += h; deg[b][0] += h; deg[a][1] += d; deg[b][1] += d; }
-  // where node i is when the network is at net (the anchors follow it)
-  const lift = (i, net) => K.prog(net, 0.02 * i, 0.2 + 0.02 * i);
-  const nodePos = (i, net) => v3.lerp(ORG[i][2], CAGE[i], lift(i, net));
-  let netNow = 0;
-
-  // ------------------------------------------------------------- update --
-  const sizeA = ng.attributes.aSize, alphaA = ng.attributes.aA, posA = ng.attributes.position;
-  const tpos = tg.attributes.position, ta = tg.attributes.aA;
-  function update(S, t) {
-    const net = clamp(S.body_net, 0, 1), st = clamp(S.body_state, 0, 1), sn = K.smooth(net);
-    netNow = net;
-    scanMat.uniforms.uP.value = clamp(S.body_pet, 0, 1);
-    scanMat.uniforms.uS.value = K.smooth(st);
-    // the scan cools and dims to a ghost while the network is up
-    scanMat.uniforms.uK.value = 1 - 0.42 * sn;
-    scanMat.uniforms.uDim.value = (1 - 0.25 * sn) * (1 - clamp(S.body_blank || 0, 0, 1));
-    bandMat.uniforms.uNet.value = net; bandMat.uniforms.uState.value = st;
-    const on = net > 0.001;
-    bands.visible = on; nodes.visible = on; tethers.visible = on;
-    if (!on) return;
-    for (let i = 0; i < NO; i++) {
-      const pop = K.prog(net, 0.02 * i, 0.08 + 0.02 * i), w = K.lerp(deg[i][0], deg[i][1], st), p = nodePos(i, net);
-      const beat = 1 + 0.07 * Math.sin(t * 2.2 + i * 1.7);
-      posA.array.set(p, 6 * i); posA.array.set(p, 6 * i + 3);
-      sizeA.array[2 * i] = (0.06 + 0.035 * Math.sqrt(w)) * pop * beat;
-      sizeA.array[2 * i + 1] = (0.02 + 0.01 * Math.sqrt(w)) * pop;
-      alphaA.array[2 * i] = 0.4 * (0.45 + 0.55 * Math.min(1, w)) * pop;
-      alphaA.array[2 * i + 1] = (0.6 + 0.4 * Math.min(1, w)) * pop;
-      tpos.array.set(ORG[i][2], 6 * i); tpos.array.set(p, 6 * i + 3);
-      ta.array[2 * i] = 0.3 * pop; ta.array[2 * i + 1] = 0.55 * pop;
-    }
-    posA.needsUpdate = true; sizeA.needsUpdate = true; alphaA.needsUpdate = true; tpos.needsUpdate = true; ta.needsUpdate = true;
-  }
-
-  // ------------------------------------------------------------ exports --
-  // organ anchors sit on the organ during the scan and follow the node once the network is up
-  // injection: where the tracer goes in (right forearm); aorta: its arch above the heart (arteries light up from here)
-  const anchors = { head: [0, 0.745, 0.04], feet: [0, -0.93, 0.05], injection: [INJ[0] * XS, INJ[1], INJ[2]], aorta: [0, 0.43, 0] };
-  ORG.forEach((o, i) => { anchors[o[0]] = () => nodePos(i, netNow); });
-  const labels = ORG.map(o => ({ text: [o[1], ''], at: o[0], cls: '', alpha: S => K.prog(S.body_net, 0.5, 0.8) }));
-  return Object.assign(set, {
-    params: { body_a: 1, body_pet: 1, body_net: 0, body_state: 0, body_blank: 0 },
-    update,
-    anchors,
-    labels,
-    organs: ORG.map(o => ({ key: o[0], name: o[1] })),
-    // the cage with its labels is about 1.3 units wide: netTall frames it on a portrait screen (phone)
-    cam: { default: [0, 4, 3.75, 0, 0, 0], front: [0, 4, 3.75, 0, 0, 0], side: [90, 4, 3.75, 0, 0, 0],
-      net: [14, 6, 3.0, 0, 0.17, 0], netTall: [14, 6, 5.8, 0.1, 0.17, 0] },
-    controls: [
-      { key: 'view', label: 'View', options: [['scan', 'Scan'], ['net', 'Network']] },
-      { key: 'state', label: 'State', options: [['healthy', 'Healthy'], ['disease', 'Disease']] },
-      { key: 'tracer', label: 'Tracer', options: [['up', 'Taken up'], ['live', 'Arriving']] },
-    ],
-    // Arriving loops every 12 s: 7 s of arrival, a hold on the steady scan, then the scan blanks out while the
-    // tracer clock rewinds (the engine eases the jump back, which would otherwise play the arrival backwards)
-    explore(c) {
-      const u = (c.t || 0) % 12, live = c.tracer === 'live';
-      return {
-        body_pet: live ? clamp((u - 1) / 7, 0, 1) : 1, body_blank: live && (u < 1 || u > 11.2) ? 1 : 0,
-        body_net: c.view === 'net' ? 1 : 0, body_state: c.state === 'disease' ? 1 : 0,
-      };
-    },
-  });
-};
-return SETS;
-});
 // Generated at build time from packages/micro/src/sets/organs.js, unchanged: never edit it here.
 const DUSE_MICRO_ORGANS = dOnce(function () {
 const SETS = {};
@@ -2451,136 +1777,140 @@ SETS.nucleus = function (K) {
 return { ZN_MB, ZN_RADIAL, ZN_NOR, ZN_DIM, ZN_NAME };
 });
 
-// STUB (WP0): a copy of zoom's facts.js (packages/zoom/src/sets/facts.js, 2 December 2026) with the dive's frame sizes and
-// ALB_EXONS added; the facts builder (WP2) corrects and extends it from src/SPEC.md, section 9. Until then the zoom's
-// ATP5F1A table stays (its FACTS entries are computed from it).
-// Every number the story speaks or shows (src/SPEC.md, "Numbers"): FACTS[key] = { n, text, say, src, illustrative,
-// memory }. n is the number itself (sizes in metres, counts as counts); text is how the panel and the read-out show it
-// (a short phrase: the panel puts it inside its sentences); say is how the voice says it, where that differs; src is
-// where it comes from; illustrative is true for a number that is a rough guide or a convention, not a measurement;
-// memory is true where the facts checker (1 December 2026) gave it from memory or a search summary without fetching the
-// source. No set types a number of its own: it reads FACTS[key].n or .text.
-// The checked table (1 December 2026): the gene (ATP5F1A_EXONS below), the other ATP synthase genes and the chromosome
-// lengths were fetched live from Ensembl's REST service (release 116, GRCh38); UniProt P25705's transit peptide was
-// fetched; the papers named with a PMID or DOI were confirmed by search. The sizes of the Earth, the city, a person, the
-// liver, a mitochondrion, a nucleus and the two drawn sizes (chromatin, the gene's coil) were not in the checker's table:
-// they are marked memory.
-// ATP5F1A's exons, from public annotation: Ensembl REST, release 116, GRCh38 (fetched 1 December 2026). The gene is on
-// the minus strand of chromosome 18, so its first exon has the highest coordinates: exons in reading order (exon 1
-// first), each [start, end] in 1-based genomic coordinates. tss: where the transcript starts (its exon 1's end); cds:
-// the coding part, genomic [low, high] (the ATG at the high end); aa: the precursor's length; mts: its targeting tag
-// (UniProt P25705, transit peptide 1 to 43). seq: the gene's own strand from 40 letters before the start to 100 after
-// (Ensembl REST, 18:46098197..46098336:-1), for the close view's coloured rungs: letter i is at tss - 40 + i in the
-// transcript's direction; its ATG is letters 105 to 107.
-const ATP5F1A_EXONS = {
-  gene: 'ATP5F1A', gene_id: 'ENSG00000152234', assembly: 'GRCh38', release: 116, chrom: '18', band: 'q21.1', strand: -1,
-  start: 46080248, end: 46104334, transcript: 'ENST00000398752.11', tss: 46098296,
-  exons: [[46098172, 46098296], [46095053, 46095131], [46091682, 46091851], [46089823, 46089996], [46089566, 46089732],
-    [46088109, 46088257], [46087341, 46087492], [46087008, 46087232], [46086387, 46086494], [46086113, 46086257],
-    [46084504, 46084654], [46080248, 46084363]],
-  cds: [46084282, 46098231], aa: 553, mts: 43,
-  seq: { from: -40, s: 'TCAGGTGGGCCGGCTGTCTTGACCTTCTTTGCGGCTCGGCCATTTTGTCCCAGTCAGTCCGGAGGCTGCGGCTGCAGAAGTACCGCCTGCGGAGTAACTGCAAAGATGCTGTCCGTGCGCGTTGCTGCGGCCGTGGTCCG' },
-  src: 'Ensembl REST release 116 (GRCh38): lookup ENST00000398752 and sequence 18:46098197..46098336:-1',
-};
-// ALB, the albumin gene (src/SPEC.md, section 9): Ensembl REST release 116, GRCh38, fetched 2 December 2026 (the facts
-// builder re-fetches it once to confirm). Plus strand of chromosome 4 (q13.3); exons [start, end] in 1-based genomic
-// coordinates; seq: 4:73404247..73404406, letter 40 the transcript's start (the dive's focus), "TATATTA" at 10 to 16,
-// the ATG at 81 to 83. Reference genome only: no variant or patient sequence.
+// Every number the dive speaks or shows (src/SPEC.md, section 9): FACTS[key] = { n, text, say, src, illustrative,
+// unchecked }. n is the number itself (sizes in metres across, counts as counts); text is how the panel and the read-outs
+// show it (a short phrase the panel puts inside its sentences); say is how the voice says it, where that differs (the
+// main conversation's script, 2 December 2026); src is where it comes from; illustrative is true for a rough guide, a
+// convention or a drawing size, not a measurement; unchecked is true where the facts builder (WP2, 2 December 2026) gave
+// it from a textbook or memory without fetching the source. No set types a number of its own: it reads ZF(key) or
+// FACTS[key].text. Computed entries (dna_length, n_bp_diploid, n_nucleosomes, thread_ball, vie_bts, decades) follow
+// from the tables below at load.
+// Started from a copy of zoom's facts.js (packages/zoom/src/sets/facts.js, 2 December 2026); its ATP synthase entries
+// and the ATP5F1A table are left out (the dive does not show them).
+// Fetched live on 2 December 2026 (Ensembl REST, release 116, GRCh38): ALB_EXONS (lookup ENST00000295897 with its exons
+// and translation; sequence 4:73404247..73404406:1, letter for letter as below) and CHROM_BP (info/assembly).
+// ALB, the albumin gene: plus strand of chromosome 4 (q13.3); exons [start, end] in 1-based genomic coordinates; tss
+// the transcript's start; atg the coding start; cds [atg, the stop's last letter]; aa the preproalbumin's length.
+// seq: 4:73404247..73404406, letter 40 the transcript's start (the dive's focus), "TATATTA" at 10 to 16, the ATG at 81
+// to 83. Reference genome only: no variant or patient sequence.
 const ALB_EXONS = {
   gene: 'ALB', gene_id: 'ENSG00000163631', assembly: 'GRCh38', release: 116, chrom: '4', band: 'q13.3', strand: 1,
-  start: 73404287, end: 73421482, transcript: 'ENST00000295897.9', tss: 73404287, atg: 73404328,
+  start: 73404287, end: 73421482, transcript: 'ENST00000295897.9', tss: 73404287, atg: 73404328, cds: [73404328, 73420298], aa: 609,
   exons: [[73404287, 73404406], [73405116, 73405173], [73406629, 73406761], [73408594, 73408805], [73409355, 73409487],
     [73410312, 73410409], [73411996, 73412125], [73413420, 73413634], [73415035, 73415167], [73416256, 73416353],
     [73417531, 73417669], [73418088, 73418311], [73419507, 73419639], [73420254, 73420321], [73421092, 73421482]],
   seq: { from: -40, focus: 40, tata: [10, 16], atg: [81, 83], s: 'GTTAAAGAAGTATATTAGTGCTAATTTCCCTCCGTTTGTCCTAGCTTTTCTCTTCTGTCAACCCCACACGCCTTTGGCACAATGAAGTGGGTAACCTTTATTTCCCTTCTTTTTCTCTTTAGCTCGGCTTATTCCAGGGGTGTGTTTCGTCGAGATGCAC' },
-  src: 'Ensembl REST release 116 (GRCh38): lookup ENST00000295897 and sequence 4:73404247..73404406:1',
+  src: 'Ensembl REST release 116 (GRCh38): lookup ENST00000295897 (expand) and sequence 4:73404247..73404406:1, fetched 2 December 2026',
 };
-// GRCh38 chromosome lengths in letters (Ensembl 116), 1 to 22, X, Y: for any set that sizes chromosomes from data
+// GRCh38 chromosome lengths in letters (Ensembl 116, info/assembly, fetched 2 December 2026), 1 to 22, X, Y
 const CHROM_BP = [248956422, 242193529, 198295559, 190214555, 181538259, 170805979, 159345973, 145138636, 138394717, 133797422,
   135086622, 133275309, 114364328, 107043718, 101991189, 90338345, 83257441, 80373285, 58617616, 64444167, 46709983, 50818468,
   156040895, 57227415];
+// two city points for the distance between them (Natural Earth's populated places, public domain: the same values
+// src/data/gen_geo.mjs writes into GEO.places; it warns when they differ), [lat, lon] in degrees
+const DIVE_PLACES = { Vienna: [48.202, 16.3647], Bratislava: [48.15, 17.117] };
 const FACTS = (() => {
-  const M = true;   // (memory: not fetched)
+  const U = true;   // (unchecked: from a textbook or memory, the source not fetched)
   const fmt = n => Math.round(n).toLocaleString('en-GB');
-  // ATP5F1A, from the exon table below (computed, not typed)
-  const G = ATP5F1A_EXONS, ex = G.exons, txLen = ex[0][1] - ex[ex.length - 1][0] + 1, geneLen = G.end - G.start + 1;
-  const exonic = ex.reduce((s, e) => s + e[1] - e[0] + 1, 0);
-  const coding = ex.reduce((s, e) => s + Math.max(0, Math.min(e[1], G.cds[1]) - Math.max(e[0], G.cds[0]) + 1), 0);
+  // computed from the tables above
+  const auto = CHROM_BP.slice(0, 22).reduce((s, n) => s + n, 0), X = CHROM_BP[22], Y = CHROM_BP[23];
+  const bp2 = 2 * auto + X + Y;   // a man's diploid nucleus as the reference genome counts it (a woman's: 2 X, about 1.6 % more)
+  const RISE = 3.4e-10, NUC_REPEAT = 200, EARTH = 1.2742e7, HELIX = 2.0e-9, NUCLEUS = 8.0e-6, BALL = 0.067;
+  const dnaLen = bp2 * RISE, nNuc = bp2 / NUC_REPEAT, thread = dnaLen * BALL / NUCLEUS;
+  const hav = (a, b) => { const d = Math.PI / 180, s1 = Math.sin((b[0] - a[0]) * d / 2), s2 = Math.sin((b[1] - a[1]) * d / 2); return EARTH * Math.asin(Math.sqrt(s1 * s1 + Math.cos(a[0] * d) * Math.cos(b[0] * d) * s2 * s2)); };
+  const vieBts = hav(DIVE_PLACES.Vienna, DIVE_PLACES.Bratislava);
+  const exonic = ALB_EXONS.exons.reduce((s, e) => s + e[1] - e[0] + 1, 0);
   return {
-    // ---- sizes (metres across: the ladder's L is log10 of these, src/sets/zoom.js)
-    size_earth: { n: 1.2742e7, text: '12,742 km', say: 'twelve thousand kilometres', src: 'mean diameter of the Earth (IUGG mean radius 6,371 km)', memory: M },
-    size_city: { n: 3.0e4, text: 'about 30 km', src: 'Vienna, about 415 km² (Statistik Austria): roughly 30 km across', memory: M },
-    size_person: { n: 1.7, text: '1.7 m', src: 'an adult\'s height, rounded', memory: M },
-    size_liver: { n: 0.2, text: 'about 20 cm', src: 'an adult liver, about 15 to 20 cm across (anatomy texts)', memory: M },
+    // ---- sizes (metres across: a level's L is log10 of its size key, DIVE_LKEY in src/sets/dive.js)
+    size_earth: { n: EARTH, text: '12,742 km', say: 'twelve thousand seven hundred kilometres', src: 'mean diameter of the Earth (IUGG mean radius 6,371.0 km; NASA Earth fact sheet)', unchecked: U },
+    size_city: { n: 3.0e4, text: 'about 30 km', say: 'thirty kilometres', src: 'Vienna, 415 km² (Statistik Austria): about 30 km at its widest, east to west', unchecked: U },
+    size_person: { n: 1.7, text: '1.7 m', src: 'an adult\'s height, rounded', unchecked: U },
+    size_liver: { n: 0.2, text: 'about 20 cm', src: 'an adult liver, about 15 to 20 cm across (anatomy texts)', unchecked: U },
     size_lobule: { n: 1.0e-3, text: 'about 1 mm', say: 'about a millimetre', src: 'a classic liver lobule, about 1 to 1.5 mm across (Britannica; Sci Rep 2021, doi 10.1038/s41598-021-88699-2: median 1.3 mm, mean area 0.89 mm²)' },
-    size_hepatocyte: { n: 2.5e-5, text: '25 µm', say: 'a fortieth of a millimetre', src: 'a hepatocyte, 20 to 30 µm across (histology texts)', memory: M },
-    size_mito: { n: 1.0e-6, text: '1 µm', src: 'a mitochondrion, about 0.5 by 1 to 2 µm (cell biology texts)', memory: M },
-    size_atp: { n: 2.0e-8, text: 'about 20 nm', say: 'twenty millionths of a millimetre', src: 'ATP synthase, about 20 nm tall with its stalk (cryo-EM structures; Walker and colleagues, eLife 2015, doi 10.7554/eLife.10180)', memory: M },
-    size_nucleus: { n: 8.5e-6, text: 'about 8 µm', src: 'a hepatocyte nucleus, about 7 to 10 µm (histology texts)', memory: M },
-    size_chromatin: { n: 1.0e-6, text: 'about 1 µm', src: 'a stretch of a chromosome territory (drawn: a sketch)', illustrative: true, memory: M },
-    size_helix: { n: 2.0e-9, text: '2 nm', say: 'two millionths of a millimetre', src: 'B-DNA, about 2 nm wide (Watson and Crick 1953; structures in the PDB)' },
-    size_gene: { n: 5.0e-7, text: 'about 0.5 µm, coiled', src: 'the gene\'s DNA (about 6 µm long stretched out) laid in a loose coil for the picture (drawn)', illustrative: true },
-    // ---- the dive's frame sizes (src/SPEC.md, sections 3 and 5): each level's unit ball, log10 of it its L (drawing
-    // sizes, not numbers shown; the facts builder may give them better sources)
-    size_region: { n: 1.26e6, text: 'about 1,300 km', src: 'the region about Vienna drawn as one level (the Alps\' arc is about 1,200 km)', illustrative: true, unchecked: true },
-    size_park: { n: 1.0e3, text: 'about 1 km', src: 'the stretch of park about the meadow drawn as one level', illustrative: true, unchecked: true },
-    size_picnic: { n: 10, text: 'about 10 m', src: 'the blanket and the people about it drawn as one level', illustrative: true, unchecked: true },
-    size_chromatin_view: { n: 2.5e-7, text: 'about 250 nm', src: 'the stretch of chromatin drawn as one level (a sketch)', illustrative: true, unchecked: true },
-    size_helix_view: { n: 1.26e-8, text: 'about 13 nm', src: 'the stretch of DNA drawn as one level: a nucleosome and the bare promoter', illustrative: true, unchecked: true },
-    // ---- the Earth and the city
-    n_people: { n: 8.3e9, text: 'over 8 billion people', say: 'more than eight billion', src: 'UN World Population Prospects 2024: about 8.2 to 8.3 billion at the end of 2026', memory: M },
-    n_friends: { n: 150, text: '150 (roughly 100 to 250)', say: 'about a hundred and fifty', src: 'Dunbar\'s number, stable relationships (Dunbar 1992, J Hum Evol 22:469): a rough guide', illustrative: true },
-    n_close: { n: 5, text: 'about 5', say: 'five', src: 'the innermost circle of close ties (Dunbar\'s circles)', illustrative: true, memory: M },
-    n_handshakes: { n: 4.57, text: 'about 4.6 (3.6 people in between)', say: 'a handful', src: 'Facebook 2016 (Edunov, Diuk, Filiz, Bhagat and Burke, research blog; 1.59 billion users): 4.57 steps on average, 3.57 people in between; Travers and Milgram 1969 (Sociometry 32:425): about 5 to 6 in the chains that arrived. "Six degrees" is the popular version', illustrative: true },
-    n_vienna: { n: 2.0e6, text: 'about 2 million people', say: 'about two million', src: 'Statistik Austria: about 2.0 million in 2024', memory: M },
-    // ---- the person
-    n_cells_body: { n: 3.0e13, text: 'about 30 trillion cells', say: 'about thirty trillion', src: 'Sender, Fuchs and Milo, PLoS Biol 2016 (PMID 27541692): 3.0 × 10¹³ for a 70 kg man; Hatton and colleagues, PNAS 2023 (doi 10.1073/pnas.2303077120): about 36 trillion (man), 28 (woman), 17 (child)' },
-    n_bacteria: { n: 3.8e13, text: 'about 38 trillion bacteria', say: 'roughly as many', src: 'Sender, Fuchs and Milo, PLoS Biol 2016: about 1.3 bacteria to each human cell' },
-    share_rbc: { n: 0.84, text: 'about 84 %', src: 'red blood cells among the body\'s cells by number (Sender et al. 2016: about 2.5 × 10¹³)', memory: M },
-    n_organs: { n: 80, text: 'about 80', say: 'some eighty', src: 'a common count of named organs (78 in some lists): a convention that depends on who counts', illustrative: true, memory: M },
-    // ---- the liver
-    liver_mass: { n: 1.5, text: 'about 1.5 kg', say: 'about a kilo and a half', src: 'adult liver mass (anatomy texts)' },
-    liver_flow: { n: 0.25, text: 'about a quarter of the blood the heart pumps', say: 'a quarter of the blood your heart pumps', src: 'hepatic blood flow, about 1.5 of the heart\'s 5 litres a minute: 25 to 30 % of cardiac output (physiology texts)', memory: M },
-    n_lobules: { n: 1.0e6, text: 'roughly a million', say: 'about a million, depending on how you count', src: 'lobules in a human liver: older texts give 50,000 to 100,000, others about a million; in people the lobule\'s edges are a convention (not confirmed by a source here)', illustrative: true, memory: M },
-    n_hepatocytes: { n: 2.0e11, text: 'about 200 billion', say: 'around two hundred billion', src: 'hepatocytes in an adult liver (an estimate; not sourced here)', illustrative: true, memory: M },
-    // ---- the cell
-    n_protein_molecules: { n: 1.0e9, text: 'billions', say: 'billions', src: 'protein molecules in a typical mammalian cell, about 10⁹ (Milo and Phillips, Cell Biology by the Numbers)', memory: M },
-    n_protein_kinds: { n: 1.0e4, text: 'about 10,000 kinds', say: 'about ten thousand', src: 'proteins expressed in one cell type (proteomics: Beck 2011, Schwanhäusser 2011)', memory: M },
-    n_mito: { n: 1500, text: 'about 1,000 to 2,000', say: 'a thousand or two', src: 'mitochondria in a hepatocyte (widely cited; 500 to 4,000 in other counts)', memory: M },
-    // ---- the mitochondrion and the machine
-    mtdna_bp: { n: 16569, text: '16,569 letters', src: 'the human mitochondrial genome (Anderson 1981; Andrews 1999, the revised Cambridge Reference Sequence; length as in Ensembl)' },
-    mtdna_genes: { n: 37, text: '37 genes (13 proteins, 22 tRNAs, 2 rRNAs)', src: 'the human mitochondrial genome (Anderson 1981; Andrews 1999)' },
-    n_atp_per_mito: { n: 3000, text: 'thousands (a rough estimate)', say: 'thousands', src: 'ATP synthases in one mitochondrion: no sourced number found; a rough guide only', illustrative: true },
-    atp_rate: { n: 100, text: 'up to about 100 turns a second', say: 'up to about a hundred times a second', src: 'the central stalk\'s rotation, about 100 a second (Walker and colleagues, eLife 2015, doi 10.7554/eLife.10180): a laboratory maximum' },
-    atp_per_turn: { n: 3, text: '3 ATP a turn', say: 'three', src: 'one ATP at each of the three catalytic sites per turn (Boyer)' },
-    atp_protons_turn: { n: 8, text: '8 protons a turn', say: 'eight', src: 'the mammalian c-ring has 8 subunits (Walker and colleagues, eLife 2015)' },
-    atp_daily: { n: 1, text: 'about your own body weight a day', say: 'about your own body weight', src: 'ATP turned over each day, roughly 50 to 70 kg (Rich 2003, Nature)', memory: M },
-    n_atp_chains: { n: 29, text: 'about 29 to 31 chains', say: 'about thirty', src: 'mammalian ATP synthase: about 29 to 31 chains of 17 to 18 kinds (cryo-EM structures; the count was not confirmed here); F1 is alpha3 beta3 gamma delta epsilon', memory: M },
-    n_atp_mt_genes: { n: 2, text: '2 (MT-ATP6, MT-ATP8)', say: 'two', src: 'subunits a (MT-ATP6) and A6L (MT-ATP8), coded by mitochondrial DNA (mtDNA 8,527 to 9,207 and 8,366 to 8,572, overlapping; Ensembl)' },
-    // ---- the nucleus and the DNA
-    n_pores: { n: 3000, text: 'a few thousand', say: 'a few thousand', src: 'nuclear pores in a human nucleus, about 2,000 to 5,000 (BioNumbers: 3,934 in one cervical cell line)' },
-    dna_length: { n: 2, text: 'about 2 m', say: 'two metres', src: 'the DNA of one diploid nucleus laid end to end (6.4 billion letters at 0.34 nm each)' },
+    size_hepatocyte: { n: 2.5e-5, text: '25 µm', say: 'twenty-five thousandths of a millimetre', src: 'a hepatocyte, 20 to 30 µm across (histology texts)', unchecked: U },
+    size_mito: { n: 1.0e-6, text: '1 µm', src: 'a mitochondrion, about 0.5 by 1 to 2 µm (cell biology texts)', unchecked: U },
+    size_nucleus: { n: NUCLEUS, text: 'about 8 µm', say: 'less than a hundredth of a millimetre', src: 'a hepatocyte nucleus, about 7 to 10 µm (histology texts)', unchecked: U },
+    size_helix: { n: HELIX, text: '2 nm', say: 'two millionths of a millimetre', src: 'B-DNA, about 2 nm wide (Watson and Crick 1953; Drew and Dickerson 1981, PDB 1BNA)' },
+    // ---- the dive's frame sizes (src/SPEC.md, sections 3 and 5): each level's unit ball; drawing sizes, never shown
+    size_region: { n: 1.26e6, text: 'about 1,300 km', src: 'the region about Vienna drawn as one level (the Alps\' arc is about 1,200 km)', illustrative: true },
+    size_park: { n: 1.0e3, text: 'about 1 km', src: 'the stretch of park about the meadow drawn as one level', illustrative: true },
+    size_picnic: { n: 10, text: 'about 10 m', src: 'the blanket and the people about it drawn as one level', illustrative: true },
+    size_chromatin_view: { n: 2.5e-7, text: 'about 250 nm', src: 'the stretch of chromatin drawn as one level (a sketch)', illustrative: true },
+    size_helix_view: { n: 1.26e-8, text: 'about 13 nm', src: 'the stretch of DNA drawn as one level: a nucleosome and the bare promoter', illustrative: true },
+    decades: { n: Math.log10(EARTH / HELIX), text: `about ${Math.round(Math.log10(EARTH / HELIX))} powers of ten`, say: 'sixteen powers of ten', src: 'computed: log10 of the Earth\'s width over the double helix\'s (size_earth / size_helix)' },
+    // ---- 1 the Earth
+    n_people: { n: 8.3e9, text: 'over 8 billion people', say: 'more than eight billion', src: 'UN World Population Prospects 2024: about 8.2 to 8.3 billion at the end of 2026', unchecked: U },
+    // ---- 2 a river in Europe
+    danube_len: { n: 2.85e6, text: 'about 2,850 km', src: 'the Danube, 2,857 km (ICPDR, the International Commission for the Protection of the Danube River)', unchecked: U },
+    danube_countries: { n: 10, text: '10 countries', say: 'ten countries', src: 'Germany, Austria, Slovakia, Hungary, Croatia, Serbia, Romania, Bulgaria, Moldova, Ukraine (ICPDR: more than any other river)', unchecked: U },
+    alps_arc: { n: 1.2e6, text: 'about 1,200 km', src: 'the Alps\' arc from Nice to Vienna, about 1,200 km (Britannica)', unchecked: U },
+    vie_bts: { n: vieBts, text: `about ${Math.round(vieBts / 5e3) * 5} km`, src: 'computed: the great circle between Vienna\'s and Bratislava\'s centres (Natural Earth\'s populated places)' },
+    // ---- 3 the city
+    n_vienna: { n: 2.0e6, text: 'about 2 million people', say: 'two million', src: 'Statistik Austria: about 2.0 million (2,028,399 on 1 January 2025)', unchecked: U },
+    size_city_area: { n: 4.15e8, text: 'about 415 km²', src: 'Vienna\'s area, 414.9 km² (Statistik Austria)', unchecked: U },
+    ring_len: { n: 5.3e3, text: 'about 5 km', src: 'the Ringstrasse round the old town, about 5.3 km (wien.gv.at)', unchecked: U },
+    // ---- 4 a park, one person
+    wheel_h: { n: 65, text: 'about 65 m', say: 'sixty-five metres', src: 'the Giant Ferris Wheel in the Prater (1897), 64.75 m (wien.gv.at; Wiener Riesenrad)', unchecked: U },
+    park_area: { n: 6.0e6, text: 'about 6 km²', src: 'the Prater, about 6 km² (to be checked: wien.gv.at gives the green Prater as about 6 km²)', unchecked: U },
+    n_cells_body: { n: 3.0e13, text: 'about 30 trillion cells', say: 'about thirty trillion', src: 'Sender, Fuchs and Milo, PLoS Biol 2016, 14:e1002533 (PMID 27541692): 3.0 × 10¹³ for a 70 kg man; Hatton and colleagues, PNAS 2023: about 36 trillion (man), 28 (woman)' },
+    share_rbc: { n: 0.84, text: 'about 84 %', src: 'red blood cells among the body\'s cells by number (Sender et al. 2016: about 2.5 × 10¹³)', unchecked: U },
+    n_organs: { n: 80, text: 'about 80', src: 'a common count of named organs (78 in some lists): a convention that depends on who counts; never spoken', illustrative: true, unchecked: U },
+    // ---- 5 through the skin
+    skin_area: { n: 1.8, text: 'about 1.8 m²', say: 'nearly two square metres', src: 'an adult\'s skin, 1.5 to 2 m² (physiology texts)', unchecked: U },
+    skin_mass: { n: 4, text: 'about 4 kg', src: 'an adult\'s skin without the fat under it, 3.5 to 5 kg (textbooks vary)', illustrative: true, unchecked: U },
+    epidermis: { n: 1.0e-4, text: 'about 0.1 mm', src: 'the epidermis, 0.05 to 1.5 mm, about 0.1 mm over the belly (histology texts)', unchecked: U },
+    dermis: { n: 2.0e-3, text: 'about 2 mm', src: 'the dermis, 1 to 4 mm (histology texts)', unchecked: U },
+    wall_depth: { n: 0.06, text: 'about 6 cm', src: 'skin to liver under the right ribs in a lean adult (drawn; it varies widely)', illustrative: true, unchecked: U },
+    // ---- 6 the liver
+    liver_mass: { n: 1.5, text: 'about 1.5 kg', say: 'a kilo and a half', src: 'adult liver mass (anatomy texts)', unchecked: U },
+    liver_lpm: { n: 1.5, text: 'about 1.5 litres a minute', say: 'a litre and a half', src: 'hepatic blood flow, about 1.5 l a minute (Guyton and Hall, Textbook of Medical Physiology)', unchecked: U },
+    liver_flow: { n: 0.25, text: 'about a quarter of the blood the heart pumps', say: 'a quarter of the blood your heart pumps', src: 'hepatic blood flow, 25 to 30 % of cardiac output (physiology texts)', unchecked: U },
+    // ---- 7 lobules (no count is said: Guyton and Hall give 50,000 to 100,000, counts by volume near a million)
+    n_lobules: { n: 1.0e5, text: 'tens of thousands or more (no agreed count)', src: 'lobules in a human liver: 50,000 to 100,000 (Guyton and Hall), near a million by volume; in people the lobule\'s edges are a convention: never spoken', illustrative: true, unchecked: U },
+    // ---- 8 among the cells
+    n_hepatocytes: { n: 2.4e11, text: 'about 240 billion', say: 'around a quarter of a trillion', src: 'hepatocytes in an adult liver (Sender, Fuchs and Milo 2016, the table of cell counts)', unchecked: U },
+    hair: { n: 7.0e-5, text: 'about 0.07 mm', src: 'a human hair, 0.02 to 0.18 mm, about 0.07 mm typical', unchecked: U },
+    eye_limit: { n: 1.0e-4, text: 'about 0.1 mm', say: 'a tenth of a millimetre', src: 'the smallest thing the naked eye can make out at reading distance (about one minute of arc at 25 cm: 0.07 to 0.1 mm)', unchecked: U },
+    rbc: { n: 8.0e-6, text: 'about 8 µm (2 µm thick)', src: 'a red blood cell, a disc 7 to 8 µm across and about 2 µm thick (haematology texts)', unchecked: U },
+    sinusoid: { n: 1.0e-5, text: 'about 10 µm', src: 'a liver sinusoid, 7 to 15 µm wide (histology texts)', unchecked: U },
+    // ---- 9 inside one cell
+    n_mito: { n: 1700, text: 'about 1,000 to 2,000', say: 'well over a thousand', src: 'mitochondria in a hepatocyte: about 1,700 (Alberts, Molecular Biology of the Cell, the liver cell\'s table)', unchecked: U },
+    mito_share: { n: 0.22, text: 'about a fifth of the cell', src: 'mitochondria\'s share of a liver cell\'s volume, 22 % (Alberts, the liver cell\'s table)', unchecked: U },
+    nucleus_share: { n: 0.06, text: 'about 6 % of the cell', src: 'the nucleus\'s share of a liver cell\'s volume, 6 % (Alberts, the liver cell\'s table)', unchecked: U },
+    n_protein_molecules: { n: 1.0e10, text: 'about ten billion', say: 'billions', src: 'protein molecules in a liver cell: about 2 to 4 million per cubic micrometre (Milo 2013, BioEssays 35:1050) times a liver cell\'s volume (illustrative)', illustrative: true, unchecked: U },
+    // ---- 10 the nucleus
+    n_pores: { n: 3000, text: 'a few thousand', say: 'a few thousand', src: 'nuclear pores in a human nucleus, about 2,000 to 5,000 (BioNumbers: 3,934 in one cervical cell line)', unchecked: U },
+    pore_w: { n: 1.2e-7, text: 'about 120 nm', src: 'a nuclear pore complex, about 120 nm across (Alberts; Mosalaganti et al. 2022, Science 376:eabm9506)', unchecked: U },
+    pore_kinds: { n: 30, text: 'about 30 kinds of protein', src: 'nucleoporins, about 30 kinds (Alberts; Mosalaganti et al. 2022)', unchecked: U },
+    envelope_gap: { n: 4.0e-8, text: 'about 40 nm', src: 'the space between the envelope\'s two membranes, 20 to 40 nm (cell biology texts)', unchecked: U },
+    light_limit: { n: 2.0e-7, text: 'about 200 nm', src: 'the limit of a light microscope, d = λ / 2NA (Abbe 1873): about 200 nm for visible light', unchecked: U },
     n_chromosomes: { n: 46, text: '46', say: 'forty-six', src: 'the human karyotype' },
-    chr18_mb: { n: 80.4, text: '80 million letters', src: 'chromosome 18: 80,373,285 letters (GRCh38, Ensembl); 17th of 24 by size, gene-poor' },
-    chr18_edge: { n: 1, text: 'usually near the edge (a tendency)', src: 'Croft and colleagues 1999, J Cell Biol 145:1119 (PMC2133153): chromosome 18 tends to the nuclear edge, 19 to the middle' },
-    n_nucleosomes: { n: 3.0e7, text: 'about 30 million', say: 'about thirty million', src: 'nucleosomes in a diploid nucleus: 6.4 billion letters at one per about 200 (an estimate)', illustrative: true },
-    nuc_turns: { n: 1.65, text: '1.65 turns', src: 'DNA wrapped round one nucleosome: 147 letters in about 1.65 left-handed turns (Luger and colleagues, Nature 1997)', memory: M },
-    dna_rise: { n: 3.4e-10, text: '0.34 nm a letter', src: 'B-DNA\'s rise per base pair (Watson and Crick 1953; fibre and crystal structures)', memory: M },
-    dna_bp_turn: { n: 10.5, text: '10.5 letters a turn', src: 'B-DNA in solution, about 10.5 base pairs a turn (Wang 1979)', memory: M },
-    n_bp_diploid: { n: 6.4e9, text: 'about 6.4 billion letters', say: 'six billion', src: 'base pairs in a diploid human nucleus, 6.2 to 6.4 billion' },
-    // ---- the gene (computed from ATP5F1A_EXONS)
-    atp5f1a_len: { n: txLen, text: `${fmt(txLen)} letters`, say: 'about eighteen thousand', src: `ATP5F1A's main transcript, ${G.transcript} (Ensembl ${G.release}, ${G.assembly}); the gene with every variant spans ${fmt(geneLen)}` },
-    atp5f1a_gene_len: { n: geneLen, text: `${fmt(geneLen)} letters`, src: `ATP5F1A (${G.gene_id}), every transcript (Ensembl ${G.release})` },
-    atp5f1a_exons: { n: ex.length, text: `${ex.length} exons`, say: 'twelve', src: `${G.transcript}, Ensembl's canonical transcript (MANE Select, NM_004046: from memory); the variant ENST00000282050 has one more, in the part before the recipe` },
-    atp5f1a_mrna: { n: exonic, text: `${fmt(exonic)} letters`, src: `the exons of ${G.transcript} joined (Ensembl ${G.release})` },
-    atp5f1a_coding: { n: coding, text: `${fmt(coding)} letters`, src: `the coding part of ${G.transcript}: ${G.aa} amino acids and a stop, 3 letters each` },
-    atp5f1a_aa: { n: G.aa, text: `${G.aa} amino acids`, say: 'about five hundred and fifty', src: 'UniProt P25705 (ATPA_HUMAN), the precursor' },
-    atp5f1a_mts: { n: G.mts, text: `the first ${G.mts}`, say: 'the first forty-three', src: 'UniProt P25705: transit peptide 1 to 43, the delivery tag cut off in the mitochondrion' },
-    atp5f1a_mature: { n: G.aa - G.mts, text: `${G.aa - G.mts} amino acids`, src: 'UniProt P25705: the chain after its tag is cut off' },
-    n_coding_genes: { n: 19442, text: 'about 19,400', say: 'nearly twenty thousand', src: 'protein-coding genes, GENCODE release 50 (48: 19,435)' },
-    coding_share: { n: 0.012, text: 'about 1.2 %', say: 'just over one per cent', src: 'share of the genome in protein-coding exons, about 1.2 to 1.5 %', memory: M },
-    n_ribosomes: { n: 1.0e7, text: 'about 10 million', say: 'ten million', src: 'ribosomes in a HeLa cell, about 9.5 million (BioNumbers, 1977); a rough guide for a liver cell', illustrative: true },
-    // ---- the model of the machine (lbi's atp.js: its parts are counted from the set at load, not here)
+    chr4_edge: { n: 1, text: 'usually near the edge (a tendency)', src: 'gene-poor chromosomes tend to the nuclear edge (Croft et al. 1999, J Cell Biol 145:1119; Cremer and Cremer 2001, Nat Rev Genet 2:292); chromosome 4 among them in lymphocytes (Boyle et al. 2001, Hum Mol Genet 10:211)', illustrative: true, unchecked: U },
+    chr4_bp: { n: CHROM_BP[3], text: `${fmt(CHROM_BP[3] / 1e6)} million letters`, src: `chromosome 4: ${fmt(CHROM_BP[3])} letters (GRCh38, Ensembl 116)` },
+    n_bp_diploid: { n: bp2, text: `about ${(bp2 / 1e9).toFixed(1)} billion letters`, say: 'six billion', src: 'computed: the reference genome\'s chromosomes 1 to 22 twice, X and Y once (GRCh38, Ensembl 116)' },
+    dna_length: { n: dnaLen, text: `about ${Math.round(dnaLen)} m`, say: 'two metres', src: 'computed: n_bp_diploid letters at 0.34 nm each (dna_rise)' },
+    tennis_ball: { n: BALL, text: 'about 6.7 cm', src: 'a tennis ball, 6.54 to 6.86 cm (ITF Rules of Tennis, appendix I)', unchecked: U },
+    thread_ball: { n: thread, text: `about ${Math.round(thread / 1e3)} km of thread in a tennis ball`, say: 'well over ten kilometres of fine thread', src: 'computed: dna_length scaled by a tennis ball over the nucleus (tennis_ball / size_nucleus); Alberts\' image, with its own sizes, says about 40 km', illustrative: true },
+    // ---- 11 chromatin
+    loops_n: { n: 1.0e4, text: 'about 10,000 loops', say: 'about ten thousand', src: 'loops anchored by CTCF in a human cell, about 10,000 (Rao et al. 2014, Cell 159:1665)', unchecked: U },
+    loop_bp: { n: 1.85e5, text: 'about 185,000 letters', src: 'a loop\'s median length, 185 kb (Rao et al. 2014)', unchecked: U },
+    tad_bp: { n: 1.0e6, text: '100,000 to a million letters', src: 'a topologically associating domain, 100 kb to 1 Mb (Dixon et al. 2012, Nature 485:376)', unchecked: U },
+    n_nucleosomes: { n: nNuc, text: `about ${Math.round(nNuc / 1e6)} million`, say: 'about thirty million', src: 'computed: n_bp_diploid letters at one nucleosome per about 200 (a repeat of 147 wrapped and about 50 of linker)', illustrative: true },
+    nuc_bp: { n: 147, text: '147 letters', src: 'DNA wrapped round one nucleosome (Luger et al. 1997, Nature 389:251, PDB 1AOI)' },
+    nuc_turns: { n: 1.65, text: '1.65 turns', say: 'not quite twice', src: 'DNA round one nucleosome: about 1.65 left-handed turns (Luger et al. 1997)' },
+    nuc_w: { n: 1.1e-8, text: 'about 11 nm', src: 'a nucleosome, about 11 nm across (Luger et al. 1997)' },
+    nuc_h: { n: 5.7e-9, text: 'about 6 nm', src: 'a nucleosome, about 5.7 nm high (Luger et al. 1997)' },
+    // ---- 12 the double helix
+    dna_rise: { n: RISE, text: '0.34 nm a letter', src: 'B-DNA\'s rise per base pair (Watson and Crick 1953; fibre and crystal structures)', unchecked: U },
+    dna_bp_turn: { n: 10.5, text: '10.5 letters a turn', src: 'B-DNA in solution, about 10.5 base pairs a turn (Wang 1979, PNAS 76:200)' },
+    groove_major: { n: 2.2e-9, text: 'about 2.2 nm', src: 'B-DNA\'s major groove, about 2.2 nm wide (structure texts)', unchecked: U },
+    groove_minor: { n: 1.2e-9, text: 'about 1.2 nm', src: 'B-DNA\'s minor groove, about 1.2 nm wide (structure texts)', unchecked: U },
+    alb_plasma: { n: 0.5, text: 'about half the protein in blood plasma', src: 'albumin, about 35 to 50 g/l, about half of plasma protein (Levitt and Levitt 2016, Int J Gen Med 9:229)', unchecked: U },
+    alb_daily: { n: 12.5, text: '10 to 15 g a day', src: 'albumin made by the liver each day (Levitt and Levitt 2016)', unchecked: U },
+    alb_exons: { n: ALB_EXONS.exons.length, text: `${ALB_EXONS.exons.length} exons`, src: `ALB's canonical transcript ${ALB_EXONS.transcript} (Ensembl ${ALB_EXONS.release}, ${ALB_EXONS.assembly})` },
+    alb_mrna: { n: exonic, text: `${fmt(exonic)} letters`, src: `the exons of ${ALB_EXONS.transcript} joined (Ensembl ${ALB_EXONS.release})` },
+    alb_aa: { n: ALB_EXONS.aa, text: `${ALB_EXONS.aa} amino acids`, src: `preproalbumin, ${ALB_EXONS.transcript}'s protein (Ensembl ${ALB_EXONS.release}); the mature albumin is 585` },
+    alb_gene_len: { n: ALB_EXONS.end - ALB_EXONS.start + 1, text: `${fmt(ALB_EXONS.end - ALB_EXONS.start + 1)} letters`, src: `ALB from its start to its end (${ALB_EXONS.transcript}, Ensembl ${ALB_EXONS.release})` },
   };
 })();
 
@@ -2596,22 +1926,25 @@ const FACTS = (() => {
 //   on a page, a slow turn about up (diveAz). The scale (sets/scale.js) hangs in GL.world beside it, in view units.
 
 // ------------------------------------------------------------------------------------------------- the bands --
-// The bands (section 2): Z from z0 to z1 over story seconds t0 to t1 (defaults: 240 s in all, until the narration's
-// sentence marks move them; diveCheck must still pass). key: the chapter's key; name: the chapter's name (the timeline,
+// The bands (section 2): Z from z0 to z1 over story seconds t0 to t1. The times are the narration's (WP9): each band as
+// long as its spoken lines need at narrate.mjs's even pace (engine/e3_story.js, DIVE_SAY and DIVE_CUES), plus a little
+// quiet (2.5 s more for the Earth, so the first ramp stays gentle; 2 s for the park; 0.5 s for the helix); the chromatin
+// and helix bands meet at -7.6, not -7.7 (an anchor moved by 0.1, never the words), so the helix band's rate stays above
+// 0.033 a second (0.03 on the recording's clock). diveCheck must still pass. key: the chapter's key; name: the chapter's name (the timeline,
 // the scale's read-out); set: the level in detail.
 const DIVE_BANDS = [
-  { key: 'earth', name: 'The Earth', z0: 7.3, z1: 6.0, t0: 0, t1: 22, set: 'globe' },
-  { key: 'river', name: 'A river in Europe', z0: 6.0, z1: 4.6, t0: 22, t1: 38, set: 'region' },
-  { key: 'city', name: 'The city', z0: 4.6, z1: 3.0, t0: 38, t1: 58, set: 'city' },
-  { key: 'park', name: 'A park, one person', z0: 3.0, z1: 0.3, t0: 58, t1: 82, set: 'park' },
-  { key: 'skin', name: 'Through the skin', z0: 0.3, z1: -1.0, t0: 82, t1: 106, set: 'body' },
-  { key: 'liver', name: 'The liver', z0: -1.0, z1: -2.0, t0: 106, t1: 122, set: 'liver' },
-  { key: 'lobules', name: 'Lobules', z0: -2.0, z1: -3.4, t0: 122, t1: 142, set: 'lobule' },
-  { key: 'cells', name: 'Among the cells', z0: -3.4, z1: -4.5, t0: 142, t1: 160, set: 'lobule' },
-  { key: 'cell', name: 'Inside one cell', z0: -4.5, z1: -5.3, t0: 160, t1: 178, set: 'cell' },
-  { key: 'nucleus', name: 'The nucleus', z0: -5.3, z1: -6.6, t0: 178, t1: 200, set: 'nucleus' },
-  { key: 'chromatin', name: 'Chromatin', z0: -6.6, z1: -7.7, t0: 200, t1: 222, set: 'chromatin' },
-  { key: 'helix', name: 'The double helix', z0: -7.7, z1: -8.4, t0: 222, t1: 240, set: 'helix' },
+  { key: 'earth', name: 'The Earth', z0: 7.3, z1: 6.0, t0: 0, t1: 20, set: 'globe' },
+  { key: 'river', name: 'A river in Europe', z0: 6.0, z1: 4.6, t0: 20, t1: 34, set: 'region' },
+  { key: 'city', name: 'The city', z0: 4.6, z1: 3.0, t0: 34, t1: 51.5, set: 'city' },
+  { key: 'park', name: 'A park, one person', z0: 3.0, z1: 0.3, t0: 51.5, t1: 74, set: 'park' },
+  { key: 'skin', name: 'Through the skin', z0: 0.3, z1: -1.0, t0: 74, t1: 93, set: 'body' },
+  { key: 'liver', name: 'The liver', z0: -1.0, z1: -2.0, t0: 93, t1: 107, set: 'liver' },
+  { key: 'lobules', name: 'Lobules', z0: -2.0, z1: -3.4, t0: 107, t1: 126, set: 'lobule' },
+  { key: 'cells', name: 'Among the cells', z0: -3.4, z1: -4.5, t0: 126, t1: 142.5, set: 'lobule' },
+  { key: 'cell', name: 'Inside one cell', z0: -4.5, z1: -5.3, t0: 142.5, t1: 160.5, set: 'cell' },
+  { key: 'nucleus', name: 'The nucleus', z0: -5.3, z1: -6.6, t0: 160.5, t1: 185, set: 'nucleus' },
+  { key: 'chromatin', name: 'Chromatin', z0: -6.6, z1: -7.6, t0: 185, t1: 205, set: 'chromatin' },
+  { key: 'helix', name: 'The double helix', z0: -7.6, z1: -8.4, t0: 205, t1: 228.5, set: 'helix' },
 ];
 // the comfort band (section 1): decades a second, decades a second squared; the end ramps' length (s)
 const DIVE_RATE = { min: 0.03, max: 0.15, acc: 0.02, accEnd: 0.04, end: 3, slope: 0.08 };
@@ -2724,7 +2057,7 @@ function diveCheck(C = DIVE_CLOCK, dt = 0.01, warn = true) {
   let rMin = Infinity, rMax = 0, aMax = 0, aEnd = 0, pos = true;
   for (let t = dt; t < T; t += dt) {
     const r = diveRate(t, C), a = Math.abs(diveAccel(t, C));
-    if (!(r > 0)) pos = false;
+    if (!(r > 0) && t < T - dt / 2) pos = false;   // (the sampling's own sum can land on T itself, where r is 0)
     if (t >= E && t <= T - E) { rMin = Math.min(rMin, r); rMax = Math.max(rMax, r); aMax = Math.max(aMax, a); } else aEnd = Math.max(aEnd, a);
   }
   let miss = 0;
@@ -3134,139 +2467,4276 @@ function diveDiscCover(c, rho, v = 1) {
 }
 const clampD = x => (x < -1 ? -1 : x > 1 ? 1 : x);
 
-// STUB (WP0): the scale (src/SPEC.md, section 6), always on screen, until its builder (WP1) replaces this file: the
-// sliding tick ruler (one LineSegments, its ticks placed in the shader from one uniform, uLogL) and the ladder of powers
-// of ten with its bead (one Points). No labels yet (WP1: the atlas's ruler values and landmark names, the label meshes,
-// the AR plate). Drawn in view units in GL.world (not in DIVE.root: it never tilts), facing you by yaw, over everything.
-// scaleReadout(Z) gives the HTML and canvas twins their words (engine/e2_scene.js, divePanel; e5_xr.js, xrHint).
-const SCALE = { win: 0.8, y: -0.74, x0: -0.8, x1: 0.8, ladX: 1.05, ladTop: 0.8, ladBot: -0.7, nTop: 7, nBot: -9 };   // (view units: inside the page's 3D area beside the side panel and above the timeline; WP1 places them for good)
-// the ladder's height of a power of ten (view units)
-const scaleLadY = n => SCALE.ladTop - (SCALE.nTop - n) * (SCALE.ladTop - SCALE.ladBot) / (SCALE.nTop - SCALE.nBot);
-// the read-out: [the band's name, 'the view: about 3 km'] (at most 10 Hz on a page: the engine asks)
+// The scale (src/SPEC.md, section 6), always on screen, in the scene: children of GL.world (not of DIVE.root: it never
+// tilts), in view units, facing you by yaw (the engine turns its group, diveFacing), over everything. Three draws (a
+// fourth, the dark plate, only in AR), no uploads after the load, nothing allocated a frame:
+//   1. one LineSegments: the sliding tick ruler (18 decades x 9 ticks, 10^7 to 10^-10 m, placed in the shader from one
+//      number, uLogL = log10 of the metres the ruler's window spans), its base, the ladder's spine and its 17 ticks;
+//   2. one Points: the ladder's landmarks at their true log10 size and the bead at Z;
+//   3. one Mesh of quads from the scale's own label texture (made once at load): the ruler's 18 values (at most two
+//      shown, one decade apart), the ladder's 10^n m and the landmarks' names with their round sizes.
+// Everything is placed in the vertex shaders from a handful of uniforms (the layout and Z): a page's layout follows its
+// camera (the right edge of the view at the focus's depth, so a phone keeps the ladder on screen), a headset's is fixed.
+// The ruler is true at any layout: its window is uLen view units long and uLogL = Z + log10(uLen / 2) (2 view units are
+// 10^Z metres). Labels are text drawn once in a canvas; the shell's labels setting 'hidden' (a headset) hides the
+// landmarks' names only. scaleReadout(Z) gives the HTML and canvas twins their words (engine/e2_scene.js, divePanel;
+// e4_explore.js; e6_panels.js, xrHint).
+//   SCALE: the nominal layout (view units); SCALE.lay the one drawn now ({ len, ry, lx, top, per, phone }, written each
+//   frame by update). SCALE_MARKS: the landmarks ({ name, key, L, size, grey, off }), from FACTS (a key FACTS lacks is
+//   left out, with a console warning). scaleLadY(L) and scaleLadZ(y): the ladder's height of a log10 size in the current
+//   layout, and back (explore's bead drag and landmark clicks: WP9).
+const SCALE = {
+  win: 0.8, y: -0.74, nTop: 7, nBot: -9, top: 0.82, bot: -0.52,   // (the nominal page: ruler 0.8 of the view's 2 units, under the focus)
+  xr: { len: 1.6, ry: -0.74, lx: 1.75, top: 0.85, bot: -0.75, ts: 1.3 },   // (a headset: the ladder beside the core, radius 1.5)
+  rulerH: 0.06, powH: 0.04, nameH: 0.045, gap: 0.5,  // (label heights, view units; gap: the names' least spacing, decades)
+  lay: { len: 1.6, ry: -0.74, lx: 1.05, top: 0.82, per: 1.54 / 16, phone: 0, ts: 1 },
+};
+// the landmarks (section 6): name, FACTS key, grey (a mark off the path)
+const SCALE_MARK_KEYS = [['the Earth', 'size_earth'], ['the Alps’ arc', 'alps_arc'], ['Vienna', 'size_city'],
+  ['the ring road', 'ring_len'], ['the Ferris wheel', 'wheel_h'], ['a person', 'size_person'], ['the liver', 'size_liver'],
+  ['a lobule', 'size_lobule'], ['a hair', 'hair', 1], ['the eye’s limit', 'eye_limit', 1], ['a liver cell', 'size_hepatocyte'],
+  ['a red blood cell', 'rbc'], ['the nucleus', 'size_nucleus'], ['a mitochondrion', 'size_mito'],
+  ['the limit of light', 'light_limit', 1], ['a nuclear pore', 'pore_w'], ['a nucleosome', 'nuc_w'], ['the double helix', 'size_helix']];
+// a length in round words for the ladder: 2 significant figures (3 from 1,000 on), in the unit that keeps it >= 1
+function scaleRound(m) {
+  const U = [[1e3, 'km'], [1, 'm'], [1e-2, 'cm'], [1e-3, 'mm'], [1e-6, 'µm'], [1e-9, 'nm']];
+  const u = U.find(x => m >= x[0] * 0.999) || U[U.length - 1], v = m / u[0], r = +v.toPrecision(v >= 1000 ? 3 : 2);
+  return r.toLocaleString('en-GB') + ' ' + u[1];
+}
+// the names spread apart so none overlaps (at least gap decades between neighbours), each moved as little as it can;
+// the dots stay at their true sizes. o: the offsets (decades), written into the given array (no allocation: a page
+// re-spreads them on a resize, when its letters take more or fewer decades of the ladder)
+function scaleSpread(M, gap, o) {
+  const n = M.length, ord = scaleSpread.ord && scaleSpread.ord.length === n ? scaleSpread.ord : (scaleSpread.ord = M.map((m, i) => i).sort((a, b) => M[b].L - M[a].L));
+  const p = scaleSpread.p && scaleSpread.p.length === n ? scaleSpread.p : (scaleSpread.p = new Float64Array(n));
+  for (let j = 0; j < n; j++) p[j] = M[ord[j]].L;
+  for (let it = 0; it < 2000; it++) {
+    let moved = 0;
+    for (let j = 0; j + 1 < n; j++) {
+      const d = gap - (p[j] - p[j + 1]);
+      if (d > 1e-9) { p[j] += d / 2; p[j + 1] -= d / 2; moved = 1; }
+    }
+    if (n && p[n - 1] < SCALE.nBot - 0.2) { p[n - 1] = SCALE.nBot - 0.2; moved = 1; }   // (none below the ladder's foot: over the ruler's values)
+    if (!moved) break;
+  }
+  for (let j = 0; j < n; j++) o[ord[j]] = p[j] - M[ord[j]].L;
+  scaleSpread.o = o;
+  return o;
+}
+const SCALE_MARKS = (() => {
+  const out = [];
+  for (const [name, key, grey] of SCALE_MARK_KEYS) {
+    const f = FACTS[key];
+    if (!f || !(f.n > 0)) { if (typeof console !== 'undefined') console.warn('dive scale: no FACTS.' + key + ' (' + name + ' left off the ladder)'); continue; }
+    out.push({ name, key, L: Math.log10(f.n), size: scaleRound(f.n), grey: grey ? 1 : 0, off: 0 });
+  }
+  scaleSpread(out, SCALE.gap, out.map(() => 0));
+  out.forEach((m, i) => { m.off = scaleSpread.o[i]; });
+  return out;
+})();
+// the ladder's height (view units) of a log10 size, and back, in the layout drawn now
+const scaleLadY = L => SCALE.lay.top - (SCALE.nTop - L) * SCALE.lay.per;
+const scaleLadZ = y => SCALE.nTop - (SCALE.lay.top - y) / SCALE.lay.per;
+// the read-out: [the band's name, 'the view: about 3 km across'] (at most 10 Hz on a page: the engine asks)
 const scaleReadout = Z => [diveBandAtZ(Z).name, 'the view: ' + diveSize(Math.pow(10, Z)) + ' across'];
+
 SETS.scale = function (K) {
-  const { THREE } = K, set = K.newSet('scale'), col = K.rgb(DCOL.scale);
-  const uLogL = { value: 7.3 + Math.log10(SCALE.win) }, uZ = DIVE.u.uZ;
-  // the ruler: 18 decades x 9 ticks (n 7 to -10, k 1 to 9), each a segment, and the base
-  const ND = 18, nSeg = ND * 9 + 1, pos = new Float32Array(nSeg * 6), nk = new Float32Array(nSeg * 4);
+  const { THREE } = K, set = K.newSet('scale'), col = K.rgb(DCOL.scale), lit = K.rgb(DCOL.lit), faint = K.rgb(DCOL.faint);
+  const NT = SCALE.nTop, ND = 18, NP = SCALE.nTop - SCALE.nBot + 1, MK = SCALE_MARKS;
+  // the layout and Z: every shader reads these (written by update; nothing else changes a frame)
+  const U = {
+    uLogL: { value: 7.3 + Math.log10(0.8) }, uZ: DIVE.u.uZ, uLen: { value: 1.6 }, uRY: { value: SCALE.y }, uLX: { value: 1.05 },
+    uTop: { value: SCALE.top }, uPer: { value: (SCALE.top - SCALE.bot) / 16 }, uD3: { value: 9 }, uNames: { value: 1 }, uPhone: { value: 0 }, uTS: { value: 1 }, uOff: { value: new Float32Array(Math.max(1, MK.length)) },
+    uCol: { value: new THREE.Color(col[0], col[1], col[2]) }, uLit: { value: new THREE.Color(lit[0], lit[1], lit[2]) },
+    uGrey: { value: new THREE.Color(faint[0], faint[1], faint[2]) }, uA: set.uA, uPx: K.U.uPx,
+  };
+  const LAD = `uniform float uLogL, uZ, uLen, uRY, uLX, uTop, uPer, uD3, uNames, uPhone, uTS;
+uniform float uOff[${Math.max(1, MK.length)}];
+float ladY(float L) { return uTop - (${NT.toFixed(1)} - L) * uPer; }
+const vec4 OUT = vec4(2.0, 2.0, 2.0, 1.0);
+`;
+  const mat = (vs, fs, extra) => new THREE.ShaderMaterial(Object.assign({ uniforms: U, vertexShader: LAD + vs, fragmentShader: fs, transparent: true, depthTest: false, depthWrite: false }, extra || {}));
+
+  // ---- 1. the lines: aA = (kind, a, b); position.y the tick's height (ruler ticks)
+  //   kind 0 a ruler tick: a = n, b = k (k x 10^n m); 1 the ruler's base: a = 0 or 1 (its ends); 2 the ladder's spine:
+  //   a = its end's log10 size; 3 a ladder tick: a = n, b = 0 or 1 (its ends)
+  const nSeg = ND * 9 + 1 + 1 + NP, lpos = new Float32Array(nSeg * 6), la = new Float32Array(nSeg * 6);
   let s = 0;
-  for (let i = 0; i < ND; i++) for (let k = 1; k <= 9; k++, s++) {
-    const h = k === 1 ? 0.07 : k === 5 ? 0.05 : 0.035;
-    pos.set([0, SCALE.y, 0, 0, SCALE.y + h, 0], 6 * s);
-    nk.set([7 - i, k, 7 - i, k], 4 * s);
-  }
-  pos.set([SCALE.x0, SCALE.y, 0, SCALE.x1, SCALE.y, 0], 6 * s); nk.set([-99, 0, -99, 0], 4 * s);
-  const rg = new THREE.BufferGeometry();
-  rg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  rg.setAttribute('aNK', new THREE.BufferAttribute(nk, 2));
-  const rm = new THREE.ShaderMaterial({
-    uniforms: { uLogL, uCol: { value: new THREE.Color(col[0], col[1], col[2]) }, uA: set.uA },
-    vertexShader: `attribute vec2 aNK; uniform float uLogL; varying float vA;
-void main() {
-  vec3 p = position; vA = 1.0;
-  if (aNK.x > -50.0) {
-    float u = pow(10.0, aNK.x - uLogL), x = aNK.y * u;
-    vA = smoothstep(0.015, 0.04, u) * (aNK.y > 1.5 ? 0.6 : 1.0);
-    p.x = ${SCALE.x0.toFixed(3)} + ${(SCALE.x1 - SCALE.x0).toFixed(3)} * x;
-    if (x > 1.0 || vA < 0.002) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  }
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-}`,
-    fragmentShader: `uniform vec3 uCol; uniform float uA; varying float vA; void main() { gl_FragColor = vec4(uCol, vA * uA); }`,
-    transparent: true, depthTest: false, depthWrite: false,
-  });
-  const ruler = new THREE.LineSegments(rg, rm);
-  // the ladder: a tick a power of ten (n 7 to -9) and the bead at Z (aNK.x 99: placed by uZ)
-  const NL = SCALE.nTop - SCALE.nBot + 1, lp = new Float32Array((NL + 1) * 3), la = new Float32Array(NL + 1);
-  for (let i = 0; i < NL; i++) { lp.set([SCALE.ladX, scaleLadY(SCALE.nTop - i), 0], 3 * i); la[i] = SCALE.nTop - i; }
-  lp.set([SCALE.ladX, 0, 0], 3 * NL); la[NL] = 99;
+  const seg = (y0, y1, a0, a1) => { lpos.set([0, y0, 0, 0, y1, 0], 6 * s); la.set(a0.concat(a1), 6 * s); s++; };
+  for (let i = 0; i < ND; i++) for (let k = 1; k <= 9; k++) seg(0, k === 1 ? 0.07 : k === 5 ? 0.05 : 0.035, [0, NT - i, k], [0, NT - i, k]);
+  seg(0, 0, [1, 0, 0], [1, 1, 0]);
+  seg(0, 0, [2, NT + 0.5, 0], [2, SCALE.nBot - 0.2, 0]);
+  for (let i = 0; i < NP; i++) seg(0, 0, [3, NT - i, 0], [3, NT - i, 1]);
   const lg = new THREE.BufferGeometry();
-  lg.setAttribute('position', new THREE.BufferAttribute(lp, 3));
-  lg.setAttribute('aN', new THREE.BufferAttribute(la, 1));
-  const lm = new THREE.ShaderMaterial({
-    uniforms: { uZ, uCol: { value: new THREE.Color(col[0], col[1], col[2]) }, uLit: { value: new THREE.Color(DCOL.lit) }, uA: set.uA, uPx: K.U.uPx },
-    vertexShader: `attribute float aN; uniform float uZ, uPx; varying float vA; varying float vB;
+  lg.setAttribute('position', new THREE.BufferAttribute(lpos, 3));
+  lg.setAttribute('aA', new THREE.BufferAttribute(la, 3));
+  const lm = mat(`attribute vec3 aA; varying float vA;
 void main() {
-  vec3 p = position; vB = aN > 50.0 ? 1.0 : 0.0;
-  if (vB > 0.5) p.y = ${SCALE.ladTop.toFixed(4)} - (${SCALE.nTop.toFixed(1)} - uZ) * ${((SCALE.ladTop - SCALE.ladBot) / (SCALE.nTop - SCALE.nBot)).toFixed(5)};
-  vA = vB > 0.5 ? 1.0 : (aN >= uZ ? 0.85 : 0.4);
-  vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
-  gl_PointSize = (vB > 0.5 ? 0.05 : 0.022) * uPx * projectionMatrix[1][1] / max(-mv.z, 0.01);
-}`,
-    fragmentShader: `uniform vec3 uCol, uLit; uniform float uA; varying float vA; varying float vB;
-void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(mix(uCol, uLit, vB), vA * uA); }`,
-    transparent: true, depthTest: false, depthWrite: false,
+  vec3 p = vec3(0.0); vA = 1.0;
+  if (aA.x < 0.5) {
+    // (10^n m sits at u = 10^(n - uLogL) of the window; k x 10^n at k u: born at the zero end, sliding right)
+    float u = pow(10.0, aA.y - uLogL), x = aA.z * u;
+    vA = aA.z > 1.5 ? 0.6 * smoothstep(0.015, 0.04, u) : smoothstep(0.003, 0.012, u);
+    if (x > 1.0 || vA < 0.002) { gl_Position = OUT; return; }
+    p = vec3(-0.5 * uLen + uLen * x, uRY + position.y, 0.0);
+  } else if (aA.x < 1.5) { p = vec3(-0.5 * uLen + uLen * aA.y, uRY, 0.0); vA = 0.9; }
+  else if (aA.x < 2.5) { p = vec3(uLX, ladY(aA.y), 0.0); vA = 0.45; }
+  else { p = vec3(uLX + 0.024 * aA.z, ladY(aA.y), 0.0); vA = 0.7; }
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}`, `uniform vec3 uCol; uniform float uA; varying float vA; void main() { gl_FragColor = vec4(uCol, vA * uA); }`);
+  const lines = new THREE.LineSegments(lg, lm);
+
+  // ---- 2. the points: aP = (kind, L, grey): kind 0 a landmark at its L, 1 the bead at Z
+  const NPt = MK.length + 1, ppos = new Float32Array(NPt * 3), pa = new Float32Array(NPt * 3);
+  MK.forEach((m, i) => pa.set([0, m.L, m.grey], 3 * i));
+  pa.set([1, 0, 0], 3 * MK.length);
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(ppos, 3));
+  pg.setAttribute('aP', new THREE.BufferAttribute(pa, 3));
+  const pm = mat(`attribute vec3 aP; uniform float uPx; varying vec4 vC; uniform vec3 uCol, uLit, uGrey;
+void main() {
+  float bead = aP.x, L = bead > 0.5 ? uZ : aP.y, d = abs(uZ - aP.y), near = bead > 0.5 ? 1.0 : exp(-d * d / 0.12);
+  float a = aP.z > 0.5 ? 0.6 : (aP.y > uZ ? 0.9 : 0.45);   // (passed ones stay lit, coming ones dim; grey marks off the path)
+  vec3 c = aP.z > 0.5 ? uGrey : mix(uCol, uLit, near);
+  vC = vec4(bead > 0.5 ? uLit : c, bead > 0.5 ? 1.0 : max(a, near));
+  vec4 mv = modelViewMatrix * vec4(uLX, ladY(L), 0.0, 1.0); gl_Position = projectionMatrix * mv;
+  gl_PointSize = (bead > 0.5 ? 0.045 : 0.017 + 0.012 * near) * uPx * projectionMatrix[1][1] / max(-mv.z, 0.01);
+}`, `uniform float uA; varying vec4 vC;
+void main() { vec2 c = gl_PointCoord - 0.5; float r = dot(c, c); if (r > 0.25) discard; gl_FragColor = vec4(r > 0.13 ? vC.rgb * 0.25 : vC.rgb, vC.a * uA); }`);
+  const points = new THREE.Points(pg, pm);
+
+  // ---- 3. the labels: one texture of every text (drawn once here), one quad each
+  //   aL = (kind, n or L, a landmark's index into uOff (its name's offset, decades), grey); kind 0 a ruler value, 1 a
+  //   ladder 10^n m, 2 a landmark
+  const texts = [];
+  DIVE_RULER.forEach((t, i) => texts.push({ t, kind: 0, n: NT - i, h: SCALE.rulerH }));
+  for (let i = 0; i < NP; i++) texts.push({ pow: NT - i, kind: 1, n: NT - i, h: SCALE.powH });
+  MK.forEach((m, i) => texts.push({ t: m.name + ' · ' + m.size, kind: 2, n: m.L, off: i, grey: m.grey, h: SCALE.nameH }));
+  const TW = 1024, TH = 512, RH = 40, PAD = 8, doc = typeof document !== 'undefined' && document.createElement ? document : null;
+  let cv = null, cx = null;
+  if (doc) { cv = doc.createElement('canvas'); cv.width = TW; cv.height = TH; cx = cv.getContext('2d'); }
+  const FONT = (px, w) => `${w || 600} ${px}px B612, system-ui, sans-serif`;
+  const SUP = String.fromCharCode(8315), measure = (str, px) => (cx ? (cx.font = FONT(px), cx.measureText(str).width) : str.length * px * 0.55);
+  const ink = (str, x, y, px) => { cx.font = FONT(px); cx.strokeText(str, x, y); cx.fillText(str, x, y); };
+  if (cx) { cx.textBaseline = 'middle'; cx.lineJoin = 'round'; cx.lineWidth = 6; cx.strokeStyle = 'rgba(0,0,0,0.75)'; cx.fillStyle = '#ffffff'; }
+  let x = 0, y = 0;
+  for (const L of texts) {
+    // (10^n m: the exponent drawn small and raised, a real minus)
+    const ex = L.pow !== undefined ? (L.pow < 0 ? SUP : '') + Math.abs(L.pow) : '';
+    const w = Math.ceil(L.pow !== undefined ? measure('10', 28) + measure(ex, 19) + measure(' m', 28) + 2 : measure(L.t, 28)) + 2 * PAD;
+    if (x + w > TW) { x = 0; y += RH; }
+    if (cx) {
+      if (L.pow !== undefined) {
+        const w10 = measure('10', 28), we = measure(ex, 19);
+        ink('10', x + PAD, y + RH / 2 + 2, 28); ink(ex, x + PAD + w10 + 1, y + RH / 2 - 7, 19); ink(' m', x + PAD + w10 + we + 2, y + RH / 2 + 2, 28);
+      } else ink(L.t, x + PAD, y + RH / 2 + 1, 28);
+    }
+    L.uv = [x / TW, 1 - (y + RH) / TH, (x + w) / TW, 1 - y / TH]; L.asp = w / RH;
+    x += w;
+  }
+  if (y + RH > TH && typeof console !== 'undefined') console.warn('dive scale: the label texture is too small');
+  const tex = cv ? new THREE.CanvasTexture(cv) : new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat);
+  tex.generateMipmaps = !!cv; tex.minFilter = cv ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; tex.needsUpdate = true;
+  U.uMap = { value: tex };
+  const NQ = texts.length, qpos = new Float32Array(NQ * 12), quv = new Float32Array(NQ * 8), qa = new Float32Array(NQ * 16), qw = new Float32Array(NQ * 8), qi = [];
+  texts.forEach((L, i) => {
+    const [u0, v0, u1, v1] = L.uv;
+    qpos.set([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 12 * i);
+    quv.set([u0, v0, u1, v0, u1, v1, u0, v1], 8 * i);
+    for (let j = 0; j < 4; j++) { qa.set([L.kind, L.n, L.off || 0, L.grey || 0], 16 * i + 4 * j); qw.set([L.asp, L.h], 8 * i + 2 * j); }
+    qi.push(4 * i, 4 * i + 1, 4 * i + 2, 4 * i, 4 * i + 2, 4 * i + 3);
   });
-  const ladder = new THREE.Points(lg, lm);
-  // the line of the ladder itself
-  const sp = new THREE.BufferGeometry();
-  sp.setAttribute('position', new THREE.BufferAttribute(new Float32Array([SCALE.ladX, SCALE.ladTop, 0, SCALE.ladX, SCALE.ladBot, 0]), 3));
-  sp.setAttribute('aNK', new THREE.BufferAttribute(new Float32Array([-99, 0, -99, 0]), 2));
-  const spine = new THREE.LineSegments(sp, rm);
-  ruler.renderOrder = spine.renderOrder = ladder.renderOrder = 20;
-  ruler.frustumCulled = spine.frustumCulled = ladder.frustumCulled = false;
-  set.mats.push(rm, lm);
-  set.group.add(ruler, spine, ladder);
+  const qg = new THREE.BufferGeometry();
+  qg.setAttribute('position', new THREE.BufferAttribute(qpos, 3));
+  qg.setAttribute('uv', new THREE.BufferAttribute(quv, 2));
+  qg.setAttribute('aL', new THREE.BufferAttribute(qa, 4));
+  qg.setAttribute('aW', new THREE.BufferAttribute(qw, 2));
+  qg.setIndex(qi);
+  const qm = mat(`attribute vec4 aL; attribute vec2 aW; varying vec2 vUv; varying vec4 vC; uniform vec3 uCol, uLit, uGrey;
+void main() {
+  vUv = uv; float h = aW.y * uTS, w = aW.x * h, a = 1.0; vec3 c = uCol, p;
+  if (aL.x < 0.5) {
+    // (a ruler value over its tick: in while the tick is 0.08 to 0.15 along, out from 0.85 to its end)
+    float u = pow(10.0, aL.y - uLogL);
+    a = smoothstep(0.08, 0.15, u) * (1.0 - smoothstep(0.85, 1.0, u));
+    p = vec3(-0.5 * uLen + uLen * u + (position.x - 0.5) * w, uRY + 0.075 + 0.007 * uTS + position.y * h, 0.0);
+  } else if (aL.x < 1.5) {
+    a = 0.6; c = uGrey;
+    p = vec3(uLX + 0.03 * uTS + position.x * w, ladY(aL.y) + (position.y - 0.5) * h, 0.0);
+  } else {
+    // (a landmark's name: the nearest brightest, passed ones lit, coming ones dim; on a phone the two nearest only)
+    float d = abs(uZ - aL.y), near = exp(-d * d / 0.12);
+    a = max(aL.w > 0.5 ? 0.6 : (aL.y > uZ ? 0.85 : 0.42), near) * uNames;
+    a *= mix(1.0, clamp((uD3 - d) / 0.15, 0.0, 1.0), uPhone);
+    c = aL.w > 0.5 ? uGrey : mix(uCol, uLit, near);
+    p = vec3(uLX - 0.03 * uTS - w + position.x * w, ladY(aL.y + uOff[int(aL.z + 0.5)]) + (position.y - 0.5) * h, 0.0);
+  }
+  if (a < 0.002) { gl_Position = OUT; return; }
+  vC = vec4(c, a);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}`, `uniform sampler2D uMap; uniform float uA; varying vec2 vUv; varying vec4 vC;
+void main() { vec4 t = texture2D(uMap, vUv); float l = max(t.r, max(t.g, t.b)); if (t.a < 0.02) discard; gl_FragColor = vec4(vC.rgb * l, t.a * vC.a * uA); }`);
+  const labels = new THREE.Mesh(qg, qm);
+
+  // ---- the AR plate: two dark rectangles behind the ruler and the ladder (aR = (which, corner x, corner y)), only in AR
+  const ra = new Float32Array([0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1]);
+  const rg = new THREE.BufferGeometry();
+  rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24), 3));
+  rg.setAttribute('aR', new THREE.BufferAttribute(ra, 3));
+  rg.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+  const rm = mat(`attribute vec3 aR;
+void main() {
+  vec2 lo = aR.x < 0.5 ? vec2(-0.5 * uLen - 0.06, uRY - 0.05) : vec2(uLX - 0.55 * uTS, ladY(${SCALE.nBot.toFixed(1)}) - 0.06);
+  vec2 hi = aR.x < 0.5 ? vec2(0.5 * uLen + 0.06, uRY + 0.16) : vec2(uLX + 0.18 * uTS, ladY(${(SCALE.nTop + 0.5).toFixed(1)}) + 0.04);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(mix(lo, hi, aR.yz), 0.0, 1.0);
+}`, `uniform float uA; void main() { gl_FragColor = vec4(0.035, 0.045, 0.065, uA); }`, { transparent: false });
+  const plate = new THREE.Mesh(rg, rm);
+  plate.visible = false;
+
+  plate.renderOrder = 100; lines.renderOrder = 101; points.renderOrder = 102; labels.renderOrder = 103;
+  for (const o of [plate, lines, points, labels]) o.frustumCulled = false;
+  set.mats.push(lm, pm, qm, rm);
+  set.group.add(plate, lines, points, labels);
+  const dist = new Float64Array(MK.length);
+  let lastGap = -1;
+  const _sm = new THREE.Matrix4(), _s0 = new THREE.Vector3(), _s1 = new THREE.Vector3(), _s2 = new THREE.Vector3();
+  // the layout: a headset's is fixed; a page's follows its camera (the view's right edge at the focus's depth, so the
+  // ladder stays on screen beside the panel or on a phone; a narrow view shortens the ruler, which stays true)
+  function layout() {
+    const Ly = SCALE.lay, c = typeof GL !== 'undefined' && GL.camera, xr = DIVE.xr;
+    if (xr || !c || !c.projectionMatrix) {
+      const X = SCALE.xr;
+      Ly.len = X.len; Ly.ry = X.ry; Ly.lx = xr ? X.lx : 1.05; Ly.top = xr ? X.top : SCALE.top; Ly.per = ((xr ? X.top - X.bot : SCALE.top - SCALE.bot)) / (NT - SCALE.nBot); Ly.phone = 0; Ly.ts = xr ? X.ts : 1;
+      return;
+    }
+    // (the view's edges at the focus's depth, in the scale's own units: the focus and a unit right and up projected, with
+    // this frame's matrices: the engine has updated the page camera's matrixWorld; a page at rest draws nothing more, so
+    // last frame's would leave a resize half done; nothing asked of a headset's eyes: this is the page's branch)
+    set.group.updateWorldMatrix(true, false);
+    _sm.copy(c.matrixWorld).invert().premultiply(c.projectionMatrix).multiply(set.group.matrixWorld);
+    _s0.set(0, 0, 0).applyMatrix4(_sm); _s1.set(1, 0, 0).applyMatrix4(_sm); _s2.set(0, 1, 0).applyMatrix4(_sm);
+    const bx = _s1.x - _s0.x, by = _s2.y - _s0.y;
+    if (!(bx > 1e-6 && by > 1e-6)) return;
+    const xR = (1 - _s0.x) / bx, yT = (1 - _s0.y) / by;
+    // (a name's cell at least 20 px tall, its letters about half that: a phone's view units are few pixels; a phone shows only the two nearest names)
+    const hpx = typeof innerHeight === 'number' ? innerHeight : 800, pxu = by * hpx / 2;
+    const ts = Math.max(1, Math.min(2.4, 20 / (SCALE.nameH * pxu))), phone = typeof innerWidth === 'number' && innerWidth < 640 ? 1 : 0;
+    const lx = Math.min(1.05, xR - 0.2 * ts);
+    Ly.lx = lx; Ly.phone = phone; Ly.ry = SCALE.y; Ly.ts = ts;
+    Ly.len = Math.max(0.6, Math.min(2 * SCALE.win, 2 * (lx - 0.12)));
+    Ly.top = phone ? yT - 72 / pxu : Math.min(SCALE.top, yT - 0.14);   // (a phone: the ladder as tall as the strip under the top bar lets it)
+    const bot = SCALE.y + 0.14 + (SCALE.rulerH + SCALE.nameH / 2) * ts;   // (the ladder's foot and its names above the ruler's values)
+    Ly.per = Math.max(0.02, (Ly.top - bot) / (NT - SCALE.nBot));
+  }
   return Object.assign(set, {
-    stub: true, params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
+    params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
     cam: { default: [0, 0, 3.5, 0, 0, 0] },
-    prime: [rg, lg, sp],
-    update(S) { uLogL.value = S.dz + Math.log10(SCALE.win); },
-    counts() { return { draws: 3, tris: 0, points: NL + 1, segs: nSeg + 1 }; },
+    prime: [lg, pg, qg, rg, tex],
+    update(S) {
+      const Z = S.dz, Ly = SCALE.lay;
+      layout();
+      U.uLen.value = Ly.len; U.uLogL.value = Z + Math.log10(Ly.len / 2);   // (2 view units are 10^Z m: the window spans len / 2 of that)
+      U.uRY.value = Ly.ry; U.uLX.value = Ly.lx; U.uTS.value = Ly.ts;
+      // (the names' least spacing: their letters' height in decades of the ladder drawn now, never under SCALE.gap)
+      const gap = Math.max(SCALE.gap, 0.62 * SCALE.nameH * Ly.ts / Ly.per);
+      if (Math.abs(gap - lastGap) > 0.005) { lastGap = gap; scaleSpread(MK, gap, U.uOff.value); }
+      U.uTop.value = Ly.top; U.uPer.value = Ly.per; U.uPhone.value = Ly.phone;
+      // (the third-nearest landmark's distance in decades: a phone shows the names nearer than it, fading as it passes)
+      for (let i = 0; i < MK.length; i++) dist[i] = Math.abs(Z - MK[i].L);
+      let a = 1e9, b = 1e9, c3 = 1e9;
+      for (let i = 0; i < MK.length; i++) { const d = dist[i]; if (d < a) { c3 = b; b = a; a = d; } else if (d < b) { c3 = b; b = d; } else if (d < c3) c3 = d; }
+      U.uD3.value = Math.min(c3, 9);
+      const lm2 = typeof XR !== 'undefined' && XR && XR.lm;
+      U.uNames.value = DIVE.xr && lm2 === 'hidden' ? 0 : 1;
+      plate.visible = !!(DIVE.xr && typeof XR !== 'undefined' && XR && XR.clear);
+    },
+    counts() { return { draws: plate.visible ? 4 : 3, tris: 2 * NQ + (plate.visible ? 4 : 0), points: NPt, segs: nSeg }; },
   });
 };
 
-// STUB (WP0): the map data (src/SPEC.md, section 9, "Map data"), written by src/data/gen_geo.mjs (WP2) from Natural Earth
-// (public domain): derived numbers only. Until then empty: the globe and region sets draw stylised land without it.
-const GEO = { land: null, patch: null, danube: null, neusiedl: null, credit: 'Natural Earth (public domain)' };
+// GENERATED by src/data/gen_geo.mjs from Natural Earth (public domain, naturalearthdata.com): do not edit by hand.
+// Derived numbers only (src/SPEC.md, section 9, "Map data"); what each field is: the generator's header.
+// Frames: geoUnit(lat, lon) is the globe's (+y the north pole, +z longitude 0, +x 90 E), radius 1; geoLocal(lat, lon) is
+// the azimuthal equidistant plane about GEO.ref, [east, north] in km (the region's frame: +x east, -z north, +y up);
+// geoMask(m) decodes a mask (land, patch) to a Uint8Array of m.w x m.h, row 0 at the north.
+const GEO = {
+  credit: 'Natural Earth (public domain)',
+  ref: [48.202,16.3647],
+  places: {"Ljubljana":[46.0553,14.515],"Bratislava":[48.15,17.117],"Zagreb":[45.8,16],"Budapest":[47.502,19.0814],"Munich":[48.1319,11.573],"Prague":[50.0853,14.464],"Vienna":[48.202,16.3647]},
+  land: { w: 1024, h: 512, proj: 'equirect', rle: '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' },
+  patch: { w: 512, h: 512, km: 3, proj: 'aeqd', rle: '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' },
+  danube: [48.0935,8.1792,47.9342,8.4553,47.9491,8.5309,47.9171,8.6143,47.9382,8.7644,48.0406,8.8948,48.0126,8.9146,48.0233,8.9568,48.0909,9.0501,48.0731,9.3771,48.2454,9.5527,48.2396,9.6967,48.3279,9.9158,48.4378,10.0462,48.4982,10.3701,48.5704,10.4296,48.6009,10.5708,48.7158,10.8056,48.7474,11.3803,48.7742,11.4406,48.782,11.6482,48.8347,11.7494,48.8966,11.7935,48.9344,12.0213,48.9598,11.9982,48.994,12.0396,49.0275,12.033,49.0064,12.1906,49.0218,12.2651,49.0002,12.3489,48.9722,12.3285,48.9654,12.465,48.9449,12.527,48.9197,12.5134,48.9177,12.5537,48.904,12.5408,48.8902,12.5754,48.9091,12.6543,48.8799,12.7482,48.8357,12.7702,48.8282,12.8213,48.8494,12.8622,48.8357,12.955,48.7674,13.0274,48.7249,13.0107,48.7192,13.0833,48.6743,13.1155,48.6092,13.2595,48.5656,13.6238,48.5091,13.7461,48.4679,13.8012,48.4588,13.8716,48.4274,13.9413,48.4217,13.9999,48.3385,14.0375,48.3248,14.0624,48.3229,14.1167,48.3354,14.1682,48.3115,14.278,48.3279,14.3078,48.2938,14.3427,48.2663,14.3959,48.2454,14.4592,48.2401,14.582,48.197,14.6374,48.1823,14.6753,48.2055,14.8185,48.2369,14.8618,48.2438,14.9294,48.2369,14.9526,48.2091,14.9878,48.2,15.0512,48.1831,15.0877,48.1868,15.1043,48.212,15.1337,48.2181,15.155,48.2255,15.2407,48.244,15.3237,48.2585,15.3565,48.2808,15.384,48.3067,15.3979,48.3662,15.4121,48.388,15.4292,48.4234,15.4894,48.4244,15.5087,48.414,15.5247,48.4272,15.6084,48.4178,15.7101,48.4029,15.7631,48.409,15.8112,48.4044,15.8564,48.3724,15.9118,48.3634,15.9457,48.3593,16.0942,48.3698,16.2089,48.3837,16.2549,48.386,16.283,48.385,16.2974,48.3817,16.3107,48.3749,16.3211,48.3296,16.3521,48.2808,16.3716,48.2508,16.3933,48.2273,16.4187,48.1846,16.4871,48.1551,16.5496,48.1433,16.5864,48.129,16.7497,48.1369,16.8647,48.1553,16.9141,48.1567,16.947,48.1772,16.9607,48.1774,16.9876,48.1526,17.032,48.1436,17.0563,48.1448,17.1327,48.1362,17.1519,48.108,17.1462,48.0857,17.1579,48.0699,17.1802,48.0413,17.2429,48.0281,17.2565,48.0093,17.2617,47.999,17.3374,47.9815,17.3691,47.8829,17.4815,47.8724,17.5261,47.8298,17.572,47.8345,17.6038,47.8295,17.6186,47.7894,17.676,47.7657,17.7415,47.7503,17.8252,47.7627,18.1122,47.7542,18.2354,47.777,18.3473,47.7932,18.552,47.7782,18.6924,47.8266,18.7898,47.8238,18.8981,47.8028,18.9279,47.829,19.0138,47.8265,19.0632,47.8028,19.1069,47.7364,19.1283,47.6541,19.112,47.5404,19.0545,47.4685,19.0623,47.4125,19.0364,47.3795,18.9744,47.3285,18.935,47.169,18.8789,47.0903,18.8969,47.0332,18.968,47.0053,18.9544,46.9173,18.9666,46.8772,18.9309,46.8353,18.926,46.7757,18.9848,46.7085,19.0017,46.6562,18.9529,46.6149,18.8582,46.4988,18.9202,46.3784,18.8923,46.1953,18.915,46.173,18.9036,46.1835,18.8723,46.0185,18.6917,45.8955,18.8315,45.8098,18.8482,45.7652,18.8997,45.7069,18.9168,45.6833,18.9621,45.5733,18.9031,45.5393,18.9413,45.5676,19.0176,45.5119,19.1057,45.4919,19.0766,45.4989,19.009,45.4556,19.0025,45.4226,19.0368,45.3952,18.9754,45.3795,18.9883,45.3503,19.0913,45.2984,19.1243,45.2485,19.3627,45.2669,19.5296,45.2279,19.5986,45.2467,19.6985,45.2279,19.8108,45.2823,19.8809,45.1898,19.9856,45.1755,20.2224,45.0731,20.3459,45.0345,20.3569,44.9775,20.2907,44.9344,20.3189,44.8403,20.4551,44.8494,20.6364,44.7652,20.6333,44.6684,20.7637,44.6727,20.8832,44.8267,21.3601,44.7851,21.4116,44.7779,21.5776,44.6879,21.6557,44.6988,21.855,44.6588,21.9938,44.522,22.0864,44.5012,22.1477,44.6776,22.3045,44.7304,22.4684,44.5831,22.7648,44.5421,22.6995,44.5657,22.5798,44.512,22.5479,44.5,22.4836,44.3753,22.5222,44.3055,22.6811,44.2292,22.6901,44.0933,23.0305,44.0318,23.0225,43.9947,22.8854,43.8972,22.85,43.8398,22.8882,43.8808,23.4841,43.7532,24.1589,43.8027,24.4657,43.744,24.7051,43.7121,25.2107,43.6503,25.4026,43.7322,25.7805,43.9991,26.1157,44.0528,26.31,44.1773,27.0269,44.1209,27.2262,44.134,27.4448,44.2804,27.9673,44.4577,28.1088,44.5318,28.0069,44.6369,28.0305,44.8128,27.8147,45.402,28.0344,45.4523,28.2371,45.3127,28.3526,45.2307,28.747],
+  neusiedl: [47.8403,16.8001,47.8045,16.7688,47.7808,16.7525,47.7698,16.7461,47.7388,16.7372,47.7114,16.7412,47.712,16.7619,47.7181,16.7819,47.7042,16.8008,47.6884,16.8062,47.6784,16.8004,47.6737,16.7937,47.682,16.7807,47.6841,16.7676,47.6904,16.7444,47.7154,16.7295,47.7382,16.7178,47.7418,16.705,47.7248,16.7068,47.713,16.7011,47.7251,16.6904,47.7434,16.695,47.7501,16.7074,47.7571,16.7111,47.7643,16.7031,47.7886,16.7022,47.8175,16.7135,47.8367,16.7241,47.8665,16.7286,47.8838,16.7335,47.9023,16.747,47.9221,16.7725,47.9318,16.8071,47.9367,16.8372,47.9293,16.8511,47.9078,16.8496,47.8804,16.8394,47.861,16.8237,47.8525,16.815,47.8403,16.8001],
+  alps: [46.4316,15.3148,46.3059,14.9011,46.4153,14.0529,46.4072,13.7157,46.3416,13.3997,45.864,11.6028,45.5621,11.2129,45.9152,9.3219,45.93,8.7683,45.8074,8.3152,45.4186,7.6541,45.1949,7.4683,44.9049,7.4118,44.3089,7.5374,44.0794,7.5103,43.9058,7.2966,43.7248,6.778,43.6658,6.4005,43.6701,6.0553,43.7643,5.7241,43.975,5.3884,44.3085,5.1727,44.6982,5.157,45.3156,5.3884,45.7943,5.7903,46.4177,6.5155,47.0089,7.4346,47.2675,8.0111,47.5837,9.0776,47.968,11.1181,48.0898,15.1152,48.1549,15.8263,48.0038,16.146,47.8495,16.1618,47.5595,16.0123,47.1279,15.3264,46.6469,15.3733,46.4316,15.3148],
+};
+// a mask's values, row by row from the north (decoded once per call: keep the result)
+function geoMask(m) {
+  const b = atob(m.rle), out = new Uint8Array(m.w * m.h);
+  let o = 0, v = 0, sh = 1;
+  for (let i = 0; i < b.length; i++) {
+    const c = b.charCodeAt(i);
+    v += (c & 127) * sh;
+    if (c & 128) { sh *= 128; continue; }
+    const n = Math.floor(v / 4), x = v % 4;
+    if (x) out.fill(x, o, o + n);
+    o += n; v = 0; sh = 1;
+  }
+  return out;
+}
+// a point on the unit sphere in the globe's frame
+function geoUnit(lat, lon) {
+  const p = lat * Math.PI / 180, l = lon * Math.PI / 180;
+  return [Math.cos(p) * Math.sin(l), Math.sin(p), Math.cos(p) * Math.cos(l)];
+}
+// [east, north] km on the plane about GEO.ref (azimuthal equidistant, the Earth's radius from FACTS size_earth)
+function geoLocal(lat, lon) {
+  const Rk = ZF('size_earth') / 2000, d = Math.PI / 180, p0 = GEO.ref[0] * d, p = lat * d, dl = (lon - GEO.ref[1]) * d;
+  const c = Math.acos(Math.max(-1, Math.min(1, Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(dl))));
+  const k = c < 1e-12 ? 1 : c / Math.sin(c);
+  return [Rk * k * Math.cos(p) * Math.sin(dl), Rk * k * (Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(dl))];
+}
+// the inverse: lat, lon of a point [east, north] km on that plane
+function geoLatLon(e, n) {
+  const Rk = ZF('size_earth') / 2000, d = Math.PI / 180, p0 = GEO.ref[0] * d, c = Math.hypot(e, n) / Rk;
+  if (c < 1e-12) return [GEO.ref[0], GEO.ref[1]];
+  const p = Math.asin(Math.cos(c) * Math.sin(p0) + n * Math.sin(c) * Math.cos(p0) / (c * Rk));
+  const l = Math.atan2(e * Math.sin(c), c * Rk * Math.cos(p0) * Math.cos(c) - n * Math.sin(p0) * Math.sin(c));
+  return [p / d, GEO.ref[1] + l / d];
+}
 
-// STUB (WP0): the globe level as a placeholder, a ball of its true size at its true place (sets/dive.js, diveStub), until its
-// builder (WP3, src/SPEC.md section 12) replaces this file. Its interface: README.md, "The sets".
-SETS.globe = function (K) { return diveStub(K, 'globe'); };
+// The Earth (WP3; src/SPEC.md sections 2 to 5): the whole night Earth with Europe at dusk, seen straight down on Vienna.
+// Its frame is geodata.js's: Earth-centred, one unit the Earth's radius (L = log10 size_earth: the unit ball's width),
+// +y the north pole, +z longitude 0, +x 90 E. Its child, the region, sits under Vienna (GEO.ref): the region's +y is the
+// local up there, -z north, +x east, and the region's ground lies DGEO.gy of its units over the region's origin.
+// What it draws (each focus-relative, float32; only the ground writes depth, pushed back: DGEO_OFFSET):
+//   the atmosphere  a thin blue rim, gold along the dusk line (only while the whole Earth is in view, Z >= 6.3)
+//   the ground      a sphere as a polar grid about Vienna (rings finer towards it), coloured by one shader shared with the
+//                   region's ground (dgeoGroundMat): ocean, land from Natural Earth's mask, the Alps lit last, the night
+//                   side dark; a slow noise in km about the focus, each octave weighted by its size on screen
+//   the lights      every airport of the airports story (lbi's web.js) and the named places as glowing discs of a true
+//                   size on the ground (illustrative), lit only on the night side; under 1.5 px a disc keeps 1.5 px and
+//                   its light is spread over it (a city's light is far brighter than the ground: under a pixel it
+//                   is drawn up to 11 times the glow of a large one; never a pop)
+// The region (region.js) draws the same ground and lights, finer, from Z 5.95 in: the same shader, the same data and the
+// same colours, so the swap is not seen (test J). The globe stops drawing below Z 5.9.
+// Shared with region.js (pasted right after this file): DGEO, the dgeo* helpers and the shaders.
 
-// STUB (WP0): the region level as a placeholder, a ball of its true size at its true place (sets/dive.js, diveStub), until its
-// builder (WP3, src/SPEC.md section 12) replaces this file. Its interface: README.md, "The sets".
-SETS.region = function (K) { return diveStub(K, 'region'); };
+const DGEO = {
+  gy: 0.8,        // the region's ground over the region's origin (region units: its ball's centre lies under Vienna, test D)
+  cityGy: 0.8,    // the city's ground over the city's origin (city units): region.js puts the city's origin that far under
+                  // GEO.ref's ground, the city's axes the region's (x east, y up, -z north); dgeoCity gives a place there
+  sunEl: 1.5, sunAz: 240,   // the sun seen from GEO.ref: degrees over the horizon, its azimuth from north (ours: dusk, the
+                            // last sun on the park while the lights come on to the east)
+  swap: 5.95,     // Z where the region's ground and lights take over from the globe's (the same pixels within 1 px)
+  globeMin: 5.9,  // the globe draws for Z >= this (its ground under the region's for 0.05 decades: no seam)
+  atmMin: 6.3,    // the atmosphere's rim, only while the Earth's edge can be in view
+  vieFade: [-0.3, 0],   // Vienna's own glow hands over to the city's lights: out from f_city 10^-0.3 to 10^0 (Z 4.78 to 4.48)
+  // drawing constants (illustrative, not facts of the world: nothing here is read out)
+  lightR: [3, 20, 150],   // an airport's glow radius, km: a + b exp(-rank / c) (the airports story's list is by routes)
+  placeNear: 50,          // km: an airport this near a named place is drawn as that place's light
+  riverGlow: 1.5,         // km: half the width of the river's lit band (its water: half its true width, river_half)
+  riverHalf: 0.175,       // km: half the Danube's width at Vienna (about 350 m; drawn, unchecked)
+  tex: null, lightList: null,
+};
 
-// STUB (WP0): the city level as a placeholder, a ball of its true size at its true place (sets/dive.js, diveStub), until its
-// builder (WP4, src/SPEC.md section 12) replaces this file. Its interface: README.md, "The sets".
-SETS.city = function (K) { return diveStub(K, 'city'); };
+// (geodata.js's geoMask needs atob; the node tests run the sets in a vm without one: this stand-in is used only there)
+if (typeof atob !== 'function') {
+  globalThis.atob = s => {
+    const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    let o = '', b = 0, n = 0;
+    for (const c of s.replace(/=+$/, '')) { b = (b << 6) | A.indexOf(c); n += 6; if (n >= 8) { n -= 8; o += String.fromCharCode((b >> n) & 255); } }
+    return o;
+  };
+}
 
-// STUB (WP0): the park level as a placeholder, a ball of its true size at its true place (sets/dive.js, diveStub), until its
-// builder (WP4, src/SPEC.md section 12) replaces this file. Its interface: README.md, "The sets".
-SETS.park = function (K) { return diveStub(K, 'park'); };
+// ------------------------------------------------------------------------------------------------- the frame --
+// GEO.ref's local axes in the globe's frame (unit vectors): V up, E east, N north
+const dgeoAxes = (() => { let a = null; return () => {
+  if (a) return a;
+  const V = geoUnit(GEO.ref[0], GEO.ref[1]), d = Math.PI / 180, lo = GEO.ref[1] * d, la = GEO.ref[0] * d;
+  const E = [Math.cos(lo), 0, -Math.sin(lo)], N = [-Math.sin(la) * Math.sin(lo), Math.cos(la), -Math.sin(la) * Math.cos(lo)];
+  return (a = { V, E, N });
+}; })();
+const dgeoDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+// a unit direction (globe frame) at angle th from GEO.ref, towards azimuth ph (radians from east, counter-clockwise: north
+// is pi / 2); with its [east, north] km on geodata's azimuthal equidistant plane (exact on this grid)
+function dgeoPolar(th, ph) {
+  const { V, E, N } = dgeoAxes(), c = Math.cos(th), s = Math.sin(th), h = [Math.cos(ph), Math.sin(ph)];
+  const d = [0, 1, 2].map(i => c * V[i] + s * (h[0] * E[i] + h[1] * N[i]));
+  const Rk = ZF('size_earth') / 2000;
+  return { d, en: [th * Rk * h[0], th * Rk * h[1]] };
+}
+// a globe-frame direction in the region's axes (x east, y up, z south)
+const dgeoLocal = d => { const { V, E, N } = dgeoAxes(); return [dgeoDot(d, E), dgeoDot(d, V), -dgeoDot(d, N)]; };
+// the Earth's radius in region units, and a point on the ground (globe-frame direction d) in the region's frame
+const dgeoRe = () => Math.pow(10, ZL('size_earth') - ZL('size_region'));
+function dgeoRegion(d) { const l = dgeoLocal(d), Re = dgeoRe(); return [Re * l[0], DGEO.gy - Re + Re * l[1], Re * l[2]]; }
+// for the city's builder: a place's [x, y, z] in the city's frame (units of size_city / 2; the ground y = DGEO.cityGy, a
+// plane tangent at GEO.ref; x east, -z north), from geodata's local plane
+function dgeoCity(lat, lon) { const en = geoLocal(lat, lon), u = ZF('size_city') / 2000; return [en[0] / u, DGEO.cityGy, -en[1] / u]; }
+// the sun (globe frame): DGEO.sunEl over GEO.ref's horizon at azimuth DGEO.sunAz
+function dgeoSun() {
+  const { V, E, N } = dgeoAxes(), d = Math.PI / 180, el = DGEO.sunEl * d, az = DGEO.sunAz * d;
+  return [0, 1, 2].map(i => Math.sin(el) * V[i] + Math.cos(el) * (Math.cos(az) * N[i] + Math.sin(az) * E[i]));
+}
+// km in the content frame from a set's focus-relative units: a mat3 (the set's turn DIVE.Q[key], times its unit in km)
+function dgeoKm(THREE, key, unitKm) {
+  const q = DIVE.Q[key], m4 = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion(q[0], q[1], q[2], q[3]));
+  return new THREE.Matrix3().setFromMatrix4(m4).multiplyScalar(unitKm);
+}
 
-// STUB (WP0): the picnic level as a placeholder, a ball of its true size at its true place (sets/dive.js, diveStub), until its
-// builder (WP4, src/SPEC.md section 12) replaces this file. Its interface: README.md, "The sets".
-SETS.picnic = function (K) { return diveStub(K, 'picnic'); };
+// ----------------------------------------------------------------------------------------------- the masks --
+// The textures (once, shared with the region): the whole Earth (1024 x 512 equirectangular: r land, g the Alps, softened)
+// and the patch about Vienna (512 x 512 at 3 km a pixel on the local plane: r land, g lake, b the Alps). Linear filtered,
+// no mipmaps; the shader draws the coast where a mask crosses one half.
+function dgeoPip(px, py, P) {   // point in polygon (P: [x, y, ...])
+  let c = false;
+  for (let i = 0, j = P.length - 2; i < P.length; j = i, i += 2) {
+    const xi = P[i], yi = P[i + 1], xj = P[j], yj = P[j + 1];
+    if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+function dgeoBlur(a, w, h, ch, r, x0, y0, x1, y1) {   // a box blur of channel ch (stride 4) over a window, twice
+  const t = new Float32Array(w * h);
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      let s = 0, n = 0;
+      for (let k = -r; k <= r; k++) { const xx = x + k; if (xx >= 0 && xx < w) { s += a[4 * (y * w + xx) + ch]; n++; } }
+      t[y * w + x] = s / n;
+    }
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      let s = 0, n = 0;
+      for (let k = -r; k <= r; k++) { const yy = y + k; if (yy >= 0 && yy < h) { s += t[yy * w + x]; n++; } }
+      a[4 * (y * w + x) + ch] = Math.round(s / n);
+    }
+  }
+}
+function dgeoTexMake(THREE, data, w, h) {
+  const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
+  t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+  t.needsUpdate = true;
+  return t;
+}
+// in two parts (each a load step of its own): part 0 the whole Earth, part 1 the patch; dgeoTex(THREE) gives both
+function dgeoTex(THREE, part) {
+  const T = DGEO.tex || (DGEO.tex = { land: null, patch: null, patchKm: GEO.patch.w * GEO.patch.km, landKm: 2 * Math.PI * ZF('size_earth') / 2000 / GEO.land.w });
+  const A = GEO.alps;
+  if (!T.land && (part === 0 || part === undefined)) {
+    // the whole Earth
+    const L = GEO.land, lm = geoMask(L), W = L.w, H = L.h, g = new Uint8Array(W * H * 4);
+    for (let i = 0; i < W * H; i++) { g[4 * i] = lm[i] ? 255 : 0; g[4 * i + 3] = 255; }
+    // the Alps in the equirectangular frame: inside the outline, softened (a few pixels: about 100 km)
+    const AP = [];
+    for (let i = 0; i < A.length; i += 2) AP.push((A[i + 1] + 180) / 360 * W, (90 - A[i]) / 180 * H);
+    let bx0 = W, by0 = H, bx1 = 0, by1 = 0;
+    for (let i = 0; i < AP.length; i += 2) { bx0 = Math.min(bx0, AP[i]); bx1 = Math.max(bx1, AP[i]); by0 = Math.min(by0, AP[i + 1]); by1 = Math.max(by1, AP[i + 1]); }
+    const X0 = Math.max(0, Math.floor(bx0) - 6), X1 = Math.min(W, Math.ceil(bx1) + 6), Y0 = Math.max(0, Math.floor(by0) - 6), Y1 = Math.min(H, Math.ceil(by1) + 6);
+    for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) if (dgeoPip(x + 0.5, y + 0.5, AP)) g[4 * (y * W + x) + 1] = 255;
+    dgeoBlur(g, W, H, 1, 1, X0, Y0, X1, Y1);
+    dgeoBlur(g, W, H, 0, 1, 0, 0, W, H);   // (the coast softened a pixel: its half-line then runs smooth, not in steps)
+    T.land = dgeoTexMake(THREE, g, W, H);
+  }
+  if (!T.patch && (part === 1 || part === undefined)) {
+    // the patch: land, lakes, the Alps at 3 km a pixel (softened over about 15 km)
+    const P = GEO.patch, pm = geoMask(P), PW = P.w, PH = P.h, p = new Uint8Array(PW * PH * 4), half = PW * P.km / 2;
+    for (let i = 0; i < PW * PH; i++) { p[4 * i] = pm[i] >= 1 ? 255 : 0; p[4 * i + 1] = pm[i] === 2 ? 255 : 0; p[4 * i + 3] = 255; }
+    const AQ = [];
+    for (let i = 0; i < A.length; i += 2) { const en = geoLocal(A[i], A[i + 1]); AQ.push((en[0] + half) / P.km, (half - en[1]) / P.km); }
+    let qx0 = PW, qy0 = PH, qx1 = 0, qy1 = 0;
+    for (let i = 0; i < AQ.length; i += 2) { qx0 = Math.min(qx0, AQ[i]); qx1 = Math.max(qx1, AQ[i]); qy0 = Math.min(qy0, AQ[i + 1]); qy1 = Math.max(qy1, AQ[i + 1]); }
+    for (let y = Math.max(0, Math.floor(qy0)); y < Math.min(PH, Math.ceil(qy1)); y++) for (let x = Math.max(0, Math.floor(qx0)); x < Math.min(PW, Math.ceil(qx1)); x++) if (dgeoPip(x + 0.5, y + 0.5, AQ)) p[4 * (y * PW + x) + 2] = 255;
+    dgeoBlur(p, PW, PH, 0, 1, 0, 0, PW, PH); dgeoBlur(p, PW, PH, 1, 1, 0, 0, PW, PH);
+    dgeoBlur(p, PW, PH, 2, 3, Math.max(0, Math.floor(qx0) - 8), Math.max(0, Math.floor(qy0) - 8), Math.min(PW, Math.ceil(qx1) + 8), Math.min(PH, Math.ceil(qy1) + 8));
+    T.patch = dgeoTexMake(THREE, p, PW, PH);
+  }
+  return T;
+}
 
-// STUB (WP0): the body level as a placeholder, a ball of its true size at its true place (sets/dive.js, diveStub), until its
-// builder (WP5, src/SPEC.md section 12) replaces this file. Its interface: README.md, "The sets".
-SETS.body = function (K) { return diveStub(K, 'body'); };
+// ----------------------------------------------------------------------------------------------- the lights --
+// The lights (once, shared): every airport of the airports story (lbi's web.js, its own list: read from its source text,
+// nothing of it is run) as a glow about its city, ranked by routes (the list's order), less those within placeNear km of a
+// named place (GEO.places), which glow instead; Vienna's from the city's size (size_city), the others from their largest
+// airport's. Each: { d (globe direction), r (km), vie (Vienna's) }, sorted by distance from GEO.ref.
+function dgeoLights() {
+  if (DGEO.lightList) return DGEO.lightList;
+  const src = String(DUSE_LBI_WEB().web), m = /function airports\(\)\s*\{\s*return '([A-Za-z0-9+\/]+)'/.exec(src);
+  const AL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', s = m ? m[1] : '';
+  const v = k => AL.indexOf(s[k]) * 64 + AL.indexOf(s[k + 1]), n = s.length / 4, Rk = ZF('size_earth') / 2000;
+  const [a, b, c] = DGEO.lightR, names = Object.keys(GEO.places), pd = names.map(k => geoUnit(...GEO.places[k])), pr = names.map(() => a);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const la = (v(4 * i) - 900) / 10, lo = (v(4 * i + 2) - 1800) / 10, d = geoUnit(la, lo), r = a + b * Math.exp(-i / c);
+    let near = -1;
+    pd.forEach((q, j) => { if (Math.acos(Math.min(1, dgeoDot(q, d))) * Rk < DGEO.placeNear) near = j; });
+    if (near >= 0) { pr[near] = Math.max(pr[near], r); continue; }
+    out.push({ d, r, vie: 0 });
+  }
+  names.forEach((k, j) => out.push({ d: pd[j], r: k === 'Vienna' ? ZF('size_city') / 2000 : pr[j], vie: k === 'Vienna' ? 1 : 0 }));
+  const V = dgeoAxes().V;
+  for (const o of out) o.th = Math.acos(Math.max(-1, Math.min(1, dgeoDot(o.d, V))));
+  out.sort((x, y) => x.th - y.th);
+  DGEO.lightList = out;
+  return out;
+}
 
-// STUB (WP0): the liver level as a placeholder, a ball of its true size at its true place (sets/dive.js, diveStub), until its
-// builder (WP5, src/SPEC.md section 12) replaces this file. Its interface: README.md, "The sets".
-SETS.liver = function (K) { return diveStub(K, 'liver'); };
+// ----------------------------------------------------------------------------------------------- the shaders --
+// The grounds write depth, pushed back (src/SPEC.md, section 3: coplanar things use polygonOffset): the lights and the
+// river, at their true depth, draw over them, and the atmosphere's far side is hidden. A deeper level's ground at the
+// same height draws over the region's ground too; over its river and lights only if it is pulled forward a little.
+const DGEO_OFFSET = { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 };
+// octaves of value noise (sets/dive.js's diveNoise) about the focus, in km of the content frame, each weighted by its
+// wavelength on screen (lo to hi px): the same picture from either set at the same Z. n: the octaves that can weigh,
+// log2(hi / lo) + 1 (fewer octaves, less fill: the headset's GPU ran at 90 % on the ground)
+const DGEO_OCT = `
+float dgOct(vec3 x, float pxkm, float lo, float hi, int n) {
+  float k0 = floor(log2(hi / max(pxkm, 1e-9))), s = 0.0, w = 0.0;
+  for (int i = 0; i < 9; i++) {
+    if (i >= n) break;
+    float k = k0 - float(i), lam = exp2(k), px = lam * pxkm;
+    float a = smoothstep(lo, 2.0 * lo, px) * (1.0 - smoothstep(0.5 * hi, hi, px));
+    s += a * diveNoise(x / lam + k * 7.31); w += a;
+  }
+  return w > 0.0 ? s / w : 0.5;
+}
+`;
+// The ground: ocean, land, lakes, the Alps; day, dusk and night from the sun. aDir: the globe-frame direction (lat, lon,
+// light), aEN: km on the local plane (the patch). uWater 1: all water (the lake's own mesh).
+const DGEO_GROUND_V = `
+attribute vec3 aDir; attribute vec2 aEN;
+uniform mat3 uKm;
+varying vec3 vDir, vKm; varying vec2 vEN;
+void main() {
+  vDir = aDir; vEN = aEN; vKm = uKm * position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+const DGEO_GROUND_F = `
+uniform sampler2D uLand, uPatch;
+uniform vec3 uSun;
+uniform float uPxKm, uPatchKm, uLandKm, uWater;
+varying vec3 vDir, vKm; varying vec2 vEN;
+${DIVE_OCTAVE}
+${DGEO_OCT}
+void main() {
+  vec3 d = normalize(vDir);
+  float lat = asin(clamp(d.y, -1.0, 1.0)), lon = atan(d.x, d.z);
+  vec4 g = texture2D(uLand, vec2(lon / 6.2831853 + 0.5, 0.5 - lat / 3.1415927));
+  vec2 pu = vec2(0.5 + vEN.x / uPatchKm, 0.5 - vEN.y / uPatchKm);
+  float inP = 1.0 - smoothstep(0.44, 0.49, max(abs(pu.x - 0.5), abs(pu.y - 0.5)));
+  vec4 p = texture2D(uPatch, clamp(pu, 0.0, 1.0));
+  float n = dgOct(vKm, uPxKm, 4.0, 256.0, 7), fine = dgOct(vKm * 1.7 + 3.1, uPxKm, 3.0, 48.0, 5);
+  // the coast: the mask's half, softened by its texel on screen, roughened once a texel is several pixels
+  float tpx = mix(uLandKm, 3.0, inP) * uPxKm, e = clamp(0.6 / max(tpx, 1e-3), 0.03, 0.5);
+  float rough = (n - 0.5) * 0.7 * smoothstep(2.0, 8.0, tpx);
+  float land = smoothstep(0.5 - e, 0.5 + e, mix(g.r, p.r, inP) + rough);
+  float lake = smoothstep(0.5 - e, 0.5 + e, p.g * inP + rough * 0.6);
+  land *= (1.0 - lake) * (1.0 - uWater);
+  float alps = mix(g.g, p.b, inP) * land;
+  float sd = dot(d, uSun);
+  float day = smoothstep(-0.04, 0.32, sd), dayA = smoothstep(-0.07, 0.25, sd + 0.05 * alps);
+  float dusk = exp(-(sd - 0.015) * (sd - 0.015) / 0.0025);
+  vec3 seaN = vec3(0.025, 0.045, 0.10), seaD = vec3(0.05, 0.15, 0.32);
+  vec3 landN = vec3(0.075, 0.08, 0.085) * (0.8 + 0.4 * n), landD = mix(vec3(0.15, 0.19, 0.11), vec3(0.24, 0.21, 0.14), n) * (0.85 + 0.3 * fine);
+  float peak = smoothstep(0.42, 0.72, n * 0.45 + fine * 0.55), relief = smoothstep(0.2, 0.8, alps);
+  vec3 rock = mix(vec3(0.09, 0.085, 0.09), vec3(0.36, 0.33, 0.34), dayA), snow = mix(vec3(0.12, 0.11, 0.14), vec3(0.86, 0.74, 0.76), dayA);
+  vec3 col = mix(mix(seaN, seaD, day), mix(landN, landD, day), land);
+  col = mix(col, mix(rock, snow, peak * relief) + vec3(1.0, 0.5, 0.42) * dusk * 0.25 * peak, relief * land * 0.9);
+  col += vec3(0.55, 0.28, 0.12) * dusk * 0.18 * (0.6 + 0.4 * land);
+  col *= 0.92 + 0.16 * fine * (1.0 - day * 0.5);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+function dgeoGroundMat(K, set, unitKm) {
+  const { THREE } = K, T = dgeoTex(THREE), S = dgeoSun();
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uLand: { value: T.land }, uPatch: { value: T.patch }, uSun: { value: new THREE.Vector3(S[0], S[1], S[2]) },
+      uPxKm: { value: 1 }, uPatchKm: { value: T.patchKm }, uLandKm: { value: T.landKm }, uWater: { value: 0 },
+      uKm: { value: dgeoKm(THREE, set.key, unitKm) } },
+    vertexShader: DGEO_GROUND_V, fragmentShader: DGEO_GROUND_F,
+  });
+  Object.assign(m, DGEO_OFFSET);
+  diveClip(m, { shell: true });
+  set.mats.push(m);
+  return m;
+}
+// A polar grid about GEO.ref: rings at angles TH (radians, rising), nSeg a ring; pos(d) gives a point (the set's frame,
+// float64) for a globe-frame direction d. Returns { geo, ringIdx: [index count through ring i] }: ring i's annulus is
+// drawn while TH[i - 1] is inside the view (draw ranges, rings x ... apart).
+function dgeoGrid(THREE, TH, nSeg, pos, F) {
+  const nV = 1 + TH.length * nSeg, P = new Float32Array(nV * 3), D = new Float32Array(nV * 3), EN = new Float32Array(nV * 2);
+  const put = (i, d, en) => { const q = pos(d); P[3 * i] = q[0] - F[0]; P[3 * i + 1] = q[1] - F[1]; P[3 * i + 2] = q[2] - F[2]; D.set(d, 3 * i); EN[2 * i] = en[0]; EN[2 * i + 1] = en[1]; };
+  put(0, dgeoAxes().V, [0, 0]);
+  TH.forEach((th, r) => { for (let j = 0; j < nSeg; j++) { const o = dgeoPolar(th, 2 * Math.PI * j / nSeg); put(1 + r * nSeg + j, o.d, o.en); } });
+  const idx = [], ringIdx = [];
+  for (let j = 0; j < nSeg; j++) idx.push(0, 1 + j, 1 + (j + 1) % nSeg);
+  ringIdx.push(idx.length);
+  for (let r = 0; r + 1 < TH.length; r++) {
+    for (let j = 0; j < nSeg; j++) {
+      const a = 1 + r * nSeg + j, b = 1 + r * nSeg + (j + 1) % nSeg, c = a + nSeg, d = b + nSeg;
+      idx.push(a, c, d, a, d, b);
+    }
+    ringIdx.push(idx.length);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  geo.setAttribute('aDir', new THREE.BufferAttribute(D, 3));
+  geo.setAttribute('aEN', new THREE.BufferAttribute(EN, 2));
+  geo.setIndex(nV > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+  geo.computeBoundingSphere();
+  return { geo, ringIdx, TH };
+}
+// how many indices of a grid draw at scale s (set units to view units; Re the sphere's radius in set units)
+// (off: the focus's own angle from GEO.ref, radians: the view is about the focus)
+function dgeoGridCount(G, s, Re, off = 0) {
+  const lim = DIVE.lim / (Re * s) + off;
+  let n = G.ringIdx[0];
+  for (let i = 1; i < G.ringIdx.length; i++) { if (G.TH[i - 1] >= lim) break; n = G.ringIdx[i]; }
+  return n;
+}
 
-// STUB (WP0): the lobule level as a placeholder, a ball of its true size at its true place (sets/dive.js, diveStub), until its
-// builder (WP6, src/SPEC.md section 12) replaces this file. Its interface: README.md, "The sets".
-SETS.lobule = function (K) { return diveStub(K, 'lobule'); };
+// The lights' discs: one quad each, flat on the ground, additive. Under 1.5 px a disc is drawn 1.5 px wide with its light
+// spread over it (alpha falls as the square), so a city is seen as a point long before it is a patch, and never pops.
+const DGEO_LIGHT_V = `
+attribute vec3 aOff, aDir; attribute vec2 aC; attribute float aR, aV;
+uniform float uPx, uFar, uVie;
+uniform vec3 uSun;
+uniform mat3 uKm;
+varying vec2 vQ; varying float vA; varying vec3 vKm;
+void main() {
+  vec4 mc = modelViewMatrix * vec4(position, 1.0);
+  float px = aR * uPx * projectionMatrix[1][1] / max(-mc.z, 1e-6);
+  float k = max(1.0, 1.5 / max(px, 1e-4));
+  vec3 p = position + aOff * k;
+  float sd = dot(aDir, uSun);
+  vA = (1.0 - smoothstep(0.03, 0.09, sd)) * (0.85 + 10.0 * (1.0 - smoothstep(0.1, 1.5, px))) / (k * k) * mix(1.0, uVie, aV);
+  vQ = aC; vKm = uKm * p;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  vec3 wn = normalize((modelMatrix * vec4(aDir, 0.0)).xyz), wp = (modelMatrix * vec4(position, 1.0)).xyz;
+  if (uFar > 0.5 && dot(wn, cameraPosition - wp) < 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}`;
+const DGEO_LIGHT_F = `
+uniform float uPxKm;
+varying vec2 vQ; varying float vA; varying vec3 vKm;
+${DIVE_OCTAVE}
+${DGEO_OCT}
+void main() {
+  float q2 = dot(vQ, vQ), g = max(0.0, exp(-q2 * 3.2) - 0.0408) / 0.9592;
+  float sp = dgOct(vKm, uPxKm, 3.0, 40.0, 5);
+  float lit = g * (0.5 + 0.9 * smoothstep(0.48, 0.72, sp));
+  gl_FragColor = vec4(vec3(1.0, 0.72, 0.38) * min(lit * vA, 1.6), 1.0);
+}`;
+// lights (list as dgeoLights) as quads in a set's frame: pos(d) the ground point, axes(d) the ground's east and north
+// (set units) there, unit the set's unit in km. Returns { geo, th: each light's angle from GEO.ref (sorted) }.
+function dgeoLightGeo(THREE, list, pos, axes, unit, F) {
+  const n = list.length, P = new Float32Array(n * 12), O = new Float32Array(n * 12), D = new Float32Array(n * 12), C = new Float32Array(n * 8);
+  const R = new Float32Array(n * 4), V = new Float32Array(n * 4), idx = [], cs = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  list.forEach((o, i) => {
+    const q = pos(o.d), ax = axes(o.d), r = o.r / unit;
+    for (let c = 0; c < 4; c++) {
+      const v = 4 * i + c, [cx, cy] = cs[c];
+      for (let j = 0; j < 3; j++) { P[3 * v + j] = q[j] - F[j]; O[3 * v + j] = r * (cx * ax.e[j] + cy * ax.n[j]); D[3 * v + j] = o.d[j]; }
+      C[2 * v] = cx; C[2 * v + 1] = cy; R[v] = r; V[v] = o.vie;
+    }
+    idx.push(4 * i, 4 * i + 1, 4 * i + 2, 4 * i, 4 * i + 2, 4 * i + 3);
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  geo.setAttribute('aOff', new THREE.BufferAttribute(O, 3));
+  geo.setAttribute('aDir', new THREE.BufferAttribute(D, 3));
+  geo.setAttribute('aC', new THREE.BufferAttribute(C, 2));
+  geo.setAttribute('aR', new THREE.BufferAttribute(R, 1));
+  geo.setAttribute('aV', new THREE.BufferAttribute(V, 1));
+  geo.setIndex(4 * n > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+  geo.computeBoundingSphere();
+  return { geo, th: list.map(o => o.th), r: list.map(o => o.r) };
+}
+function dgeoLightMat(K, set, unitKm, far) {
+  const { THREE } = K, S = dgeoSun();
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uPx: K.U.uPx, uFar: { value: far ? 1 : 0 }, uVie: { value: 1 }, uSun: { value: new THREE.Vector3(S[0], S[1], S[2]) },
+      uKm: { value: dgeoKm(THREE, set.key, unitKm) }, uPxKm: { value: 1 } },
+    vertexShader: DGEO_LIGHT_V, fragmentShader: DGEO_LIGHT_F,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  diveClip(m);
+  set.mats.push(m);
+  return m;
+}
+// how many lights draw at scale s: those whose angle from GEO.ref (less the focus's, off, and a margin for their size) is
+// inside the view (they are sorted by angle)
+function dgeoLightCount(LG, s, Re, off = 0) {
+  const lim = DIVE.lim / (s * Re) + off + 0.01, th = LG.th;
+  let lo = 0, hi = th.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (th[m] < lim) lo = m + 1; else hi = m; }
+  return lo;
+}
 
-// STUB (WP0): the cell level as a placeholder, a ball of its true size at its true place (sets/dive.js, diveStub), until its
-// builder (WP6, src/SPEC.md section 12) replaces this file. Its interface: README.md, "The sets".
-SETS.cell = function (K) { return diveStub(K, 'cell'); };
+// --------------------------------------------------------------------------------------------------- the set --
+SETS.globe = function (K) {
+  const { THREE } = K, set = K.newSet('globe'), Lkey = DIVE_LKEY.globe, L = ZL(Lkey), unitKm = ZF('size_earth') / 2000;
+  // the child: the region, its origin DGEO.gy region units under Vienna's ground, turned so its +y is the local up and
+  // -z north (its +x east)
+  const { V, E, N } = dgeoAxes(), rc = Math.pow(10, ZL(DIVE_LKEY.region) - L);
+  const child = { at: V.map(x => x * (1 - DGEO.gy * rc)), q: dqBasis(E, V, N.map(x => -x)) };
+  // the ground's rings: about 13 km round Vienna, growing by 1.1 until a ring is 1/48 of a half turn, then even to 3 rad
+  const TH = [];
+  for (let t = 0.002; t < 3.0; ) { TH.push(t); t = Math.min(t * 1.1, t + Math.PI / 48); }
+  TH.push(3.0);
+  const S = {};
+  const st = Z => {   // what draws at Z (pure)
+    const on = Z >= DGEO.globeMin;
+    return { on, ground: on, atm: on && Z >= DGEO.atmMin, lights: on && Z >= DGEO.swap };
+  };
+  Object.assign(set, {
+    L, Lkey, child, childKey: 'region', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
+    tiers: { detail: [-0.2, 2.5], context: [0, 2.5] }, prime: [],
+    drawn: Z => st(Z).on,
+    build(K2, F) {
+      set.F = F;
+      S.off = Math.acos(Math.min(1, dgeoDot(F, V) / Math.hypot(F[0], F[1], F[2])));
+      if (!S.tex0) { dgeoTex(THREE, 0); S.tex0 = true; return true; }
+      if (!S.tex) { S.tex = dgeoTex(THREE, 1); return true; }
+      if (!S.ground) {
+        S.grid = dgeoGrid(THREE, TH, 64, d => d, F);
+        S.gm = dgeoGroundMat(K, set, unitKm);
+        S.ground = new THREE.Mesh(S.grid.geo, S.gm);
+        S.ground.renderOrder = 10.4; S.ground.frustumCulled = false;
+        set.group.add(S.ground);
+        return true;
+      }
+      // the atmosphere: a thin shell, seen only at the Earth's edge (back faces, added light)
+      const ag = new THREE.SphereGeometry(1.04, 64, 32);
+      ag.translate(-F[0], -F[1], -F[2]); ag.computeBoundingSphere();
+      const Sun = dgeoSun();
+      S.am = new THREE.ShaderMaterial({
+        uniforms: { uSun: { value: new THREE.Vector3(Sun[0], Sun[1], Sun[2]) }, uW: { value: 1 } },
+        vertexShader: `varying vec3 vN, vW, vD;
+void main() { vD = normal; vN = normalize((modelMatrix * vec4(normal, 0.0)).xyz); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+        fragmentShader: `uniform vec3 uSun; uniform float uW; varying vec3 vN, vW, vD;
+void main() { float c = abs(dot(normalize(vN), normalize(cameraPosition - vW))), g = smoothstep(0.0, 0.27, c);
+  float sd = dot(normalize(vD), uSun), day = smoothstep(-0.15, 0.3, sd), dusk = exp(-(sd - 0.02) * (sd - 0.02) / 0.006);
+  gl_FragColor = vec4((vec3(0.25, 0.5, 1.0) * day + vec3(1.0, 0.5, 0.2) * dusk * 0.6) * g * 0.9 * uW, 1.0); }`,
+        side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      });
+      diveClip(S.am);
+      set.mats.push(S.am);
+      S.atm = new THREE.Mesh(ag, S.am); S.atm.renderOrder = 10.2; S.atm.frustumCulled = false;
+      // the lights on the whole Earth
+      const list = dgeoLights();
+      S.LG = dgeoLightGeo(THREE, list, d => d, d => { const v = d, nx = Math.hypot(v[0], v[2]) || 1, e = [v[2] / nx, 0, -v[0] / nx], n = [v[1] * e[2] - v[2] * e[1], v[2] * e[0] - v[0] * e[2], v[0] * e[1] - v[1] * e[0]]; return { e, n }; }, unitKm, F);
+      S.lm = dgeoLightMat(K, set, unitKm, true);
+      S.lights = new THREE.Mesh(S.LG.geo, S.lm); S.lights.renderOrder = 11; S.lights.frustumCulled = false;
+      set.group.add(S.atm, S.lights);
+      S.ground.visible = S.atm.visible = S.lights.visible = false;
+      set.prime = [S.tex.land, S.tex.patch, S.grid.geo, S.LG.geo, ag];
+      return false;
+    },
+    update(P) {
+      const Z = P.dz, s = Math.pow(10, L - Z), w = st(Z);
+      if (!S.ground) return;
+      const pxkm = divePxu(s) / unitKm;
+      S.ground.visible = w.ground; S.atm.visible = w.atm; S.lights.visible = w.lights;
+      S.gm.uniforms.uPxKm.value = pxkm; S.lm.uniforms.uPxKm.value = pxkm;
+      S.grid.geo.setDrawRange(0, dgeoGridCount(S.grid, s, 1, S.off));
+      S.LG.geo.setDrawRange(0, 6 * dgeoLightCount(S.LG, s, 1, S.off));
+      S.am.uniforms.uW.value = Math.min(1, Math.max(0, (Z - DGEO.atmMin) / 0.3));
+    },
+    // the Earth's disc in the view's disc (it lies straight under the focus while it draws: the tilt starts at Z 6)
+    cover(Z, view = 1) { return st(Z).on ? diveDiscCover(0, Math.pow(10, L - Z), view) : 0; },
+    sdf: p => Math.hypot(p[0], p[1], p[2]) - 1.025,   // (with its air)
+    contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
+    counts(Z) {
+      const w = st(Z), s = Math.pow(10, L - Z);
+      if (!w.on || !S.ground) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      const tris = dgeoGridCount(S.grid, s, 1, S.off) / 3 + (w.atm ? S.atm.geometry.index.count / 3 : 0) + (w.lights ? 2 * dgeoLightCount(S.LG, s, 1, S.off) : 0);
+      return { draws: 1 + (w.atm ? 1 : 0) + (w.lights ? 1 : 0), tris: Math.round(tris), points: 0, segs: 0 };
+    },
+  });
+  return set;
+};
 
-// STUB (WP0): the nucleus level as a placeholder, a ball of its true size at its true place (sets/dive.js, diveStub), until its
-// builder (WP7, src/SPEC.md section 12) replaces this file. Its interface: README.md, "The sets".
-SETS.nucleus = function (K) { return diveStub(K, 'nucleus'); };
+// The region about Vienna (WP3; src/SPEC.md sections 2 to 5): the Alps ending at Vienna, the Danube, the Vienna basin,
+// Lake Neusiedl, Bratislava's light. Its frame is the content frame (DIVE_REF): +y up at Vienna (GEO.ref), +x east, -z
+// north, one unit half of size_region; the ground (a sphere of the Earth's true radius) touches y = DGEO.gy at GEO.ref.
+// Its child, the city, has its origin DGEO.cityGy city units under GEO.ref's ground, its axes these (globe.js, DGEO).
+// What it draws (focus-relative, float32, depth never written, in this order):
+//   the ground   a polar grid about Vienna (64 a ring, each ring 1.1 times the last, from 100 m to 2,500 km), the globe's
+//                ground shader (dgeoGroundMat): the same colours as the globe's, finer; the rings outside the view are not
+//                drawn (draw range). From Z 5.95 in (DGEO.swap), when it takes over from the globe's. Lakes (Neusiedl,
+//                Balaton) come from geodata's patch, in the shader. It writes depth, pushed back (DGEO_OFFSET): whatever
+//                a deeper level lays at the same height draws over it.
+//   the river    the Danube from its source to Galati (Natural Earth) as a band on the ground: its lit floodplain
+//                (DGEO.riverGlow, illustrative) and its water, each drawn at least 1.5 px wide with its light spread
+//                over it, so it is there, faint, from the first frame and never pops
+//   the lights   the globe's lights within 2,500 km (the same discs, the same shader), from the same swap; Vienna's own
+//                glow hands over to the city's lights (DGEO.vieFade)
 
-// STUB (WP0): the chromatin level as a placeholder, a ball of its true size at its true place (sets/dive.js, diveStub), until its
-// builder (WP7, src/SPEC.md section 12) replaces this file. Its interface: README.md, "The sets".
-SETS.chromatin = function (K) { return diveStub(K, 'chromatin'); };
+SETS.region = function (K) {
+  const { THREE } = K, set = K.newSet('region'), Lkey = DIVE_LKEY.region, L = ZL(Lkey), unitKm = ZF('size_region') / 2000;
+  const Lc = ZL(DIVE_LKEY.city), rcc = Math.pow(10, Lc - L);
+  const child = { at: [0, DGEO.gy - DGEO.cityGy * rcc, 0], q: [0, 0, 0, 1] };
+  const Re = dgeoRe(), Rk = ZF('size_earth') / 2000;
+  // the ground's rings: 100 m to 2,500 km about Vienna, as angles
+  const TH = [];
+  for (let t = 0.1 / Rk; t < 2500 / Rk; t *= 1.103) TH.push(t);
+  const MAXTH = TH[TH.length - 1];
+  const S = {};
+  const st = Z => {
+    const on = Z < DGEO.swap;
+    return { ground: on, lights: on, river: true };
+  };
+  // the ground's east and north at a direction (region units, unit vectors)
+  const axes = d => {
+    const nx = Math.hypot(d[0], d[2]) || 1, e = [d[2] / nx, 0, -d[0] / nx], n = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]];
+    return { e: dgeoLocal(e), n: dgeoLocal(n) };
+  };
+  Object.assign(set, {
+    L, Lkey, child, childKey: 'city', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
+    tiers: { shape: [-1.7, -0.5], detail: [-0.8, 2.5], context: [0, 2.5] }, prime: [],
+    build(K2, F) {
+      set.F = F;
+      S.off = Math.hypot(F[0], F[2]) / Re;   // the focus's angle from GEO.ref (its ground is at GEO.ref's height to 1 m)
+      if (!S.ground) {
+        S.grid = dgeoGrid(THREE, TH, 64, dgeoRegion, F);
+        S.gm = dgeoGroundMat(K, set, unitKm);
+        S.ground = new THREE.Mesh(S.grid.geo, S.gm);
+        S.ground.renderOrder = 13; S.ground.frustumCulled = false;
+        set.group.add(S.ground);
+        return true;
+      }
+      // the Danube: a band on the ground, its centre line and its sideways direction (flat on the ground) at each point
+      const DA = GEO.danube, m = DA.length / 2, C = [], U = [];
+      for (let i = 0; i < m; i++) { const d = geoUnit(DA[2 * i], DA[2 * i + 1]); C.push(dgeoRegion(d)); U.push(dgeoLocal(d)); }
+      // (each point lifted by its longer segment's sag under the sphere, so the straight band never dips under the ground)
+      const seg = i => (i < 0 || i + 1 >= m ? 0 : Math.hypot(C[i + 1][0] - C[i][0], C[i + 1][1] - C[i][1], C[i + 1][2] - C[i][2]));
+      for (let i = 0; i < m; i++) { const l = Math.max(seg(i - 1), seg(i)), h = l * l / (8 * Re) + 0.5e-3 / unitKm; for (let j = 0; j < 3; j++) C[i][j] += U[i][j] * h; }
+      const P = new Float32Array(m * 6), SD = new Float32Array(m * 6), SG = new Float32Array(m * 2), idx = [];
+      for (let i = 0; i < m; i++) {
+        const a = C[Math.max(0, i - 1)], b = C[Math.min(m - 1, i + 1)], t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], u = U[i];
+        let sd = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]];
+        const l = Math.hypot(...sd) || 1; sd = sd.map(x => x / l);
+        for (let k = 0; k < 2; k++) {
+          const v = 2 * i + k;
+          for (let j = 0; j < 3; j++) { P[3 * v + j] = C[i][j] - F[j]; SD[3 * v + j] = sd[j]; }
+          SG[v] = k ? 1 : -1;
+        }
+        if (i + 1 < m) idx.push(2 * i, 2 * i + 1, 2 * i + 3, 2 * i, 2 * i + 3, 2 * i + 2);
+      }
+      const rg = new THREE.BufferGeometry();
+      rg.setAttribute('position', new THREE.BufferAttribute(P, 3));
+      rg.setAttribute('aSide', new THREE.BufferAttribute(SD, 3));
+      rg.setAttribute('aS', new THREE.BufferAttribute(SG, 1));
+      rg.setIndex(idx); rg.computeBoundingSphere();
+      S.rm = new THREE.ShaderMaterial({
+        uniforms: { uHalf: { value: 0.01 }, uA: { value: 1 }, uCore: { value: 0.1 }, uCoreA: { value: 0 } },
+        vertexShader: `attribute vec3 aSide; attribute float aS; uniform float uHalf; varying float vX;
+void main() { vX = aS; gl_Position = projectionMatrix * modelViewMatrix * vec4(position + aSide * aS * uHalf, 1.0); }`,
+        fragmentShader: `uniform float uA, uCore, uCoreA; varying float vX;
+void main() { float x = abs(vX), glow = (1.0 - smoothstep(0.25, 1.0, x)) * uA, core = (1.0 - smoothstep(0.8 * uCore, uCore, x)) * uCoreA;
+  gl_FragColor = vec4(vec3(0.30, 0.36, 0.48) * glow * 0.5 + vec3(0.13, 0.17, 0.25) * core, 1.0); }`,
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      });
+      diveClip(S.rm);
+      set.mats.push(S.rm);
+      S.river = new THREE.Mesh(rg, S.rm); S.river.renderOrder = 13.5; S.river.frustumCulled = false;
+      // the lights within the grid
+      const list = dgeoLights().filter(o => o.th < MAXTH);
+      S.LG = dgeoLightGeo(THREE, list, dgeoRegion, axes, unitKm, F);
+      S.lm = dgeoLightMat(K, set, unitKm, false);
+      S.lights = new THREE.Mesh(S.LG.geo, S.lm); S.lights.renderOrder = 14; S.lights.frustumCulled = false;
+      set.group.add(S.river, S.lights);
+      S.ground.visible = S.river.visible = S.lights.visible = false;
+      set.prime = [S.grid.geo, rg, S.LG.geo];
+      return false;
+    },
+    update(P) {
+      const Z = P.dz, s = Math.pow(10, L - Z), w = st(Z);
+      if (!S.lights) return;
+      const pxkm = divePxu(s) / unitKm;
+      S.ground.visible = w.ground; S.lights.visible = w.lights; S.river.visible = w.river;
+      S.gm.uniforms.uPxKm.value = S.lm.uniforms.uPxKm.value = pxkm;
+      S.grid.geo.setDrawRange(0, dgeoGridCount(S.grid, s, Re, S.off));
+      S.LG.geo.setDrawRange(0, 6 * dgeoLightCount(S.LG, s, Re, S.off));
+      // Vienna's glow gives way to the city's own lights
+      S.lm.uniforms.uVie.value = 1 - diveTier(Math.pow(10, Lc - Z), DGEO.vieFade[0], null);
+      // the river: drawn at least 1.5 px wide (half: 0.75 px), its light spread over that width
+      const G = DGEO.riverGlow, Hd = Math.max(G, 0.75 / pxkm), r = DGEO.riverHalf;
+      S.rm.uniforms.uHalf.value = Hd / unitKm;
+      // (once the water itself is wider than 1.5 px the lit band gives way to it, over about 0.3 decades)
+      const wpx = 2 * r * pxkm, cw = Math.min(1, Math.max(0, wpx - 0.5)), gw = 1 - Math.min(1, Math.max(0, (wpx - 1.5) / 1.5));
+      S.rm.uniforms.uA.value = G / Hd * gw;
+      const rc = Math.max(r, 0.5 / pxkm);   // (the water at least 1 px wide, its light spread: no dashes)
+      S.rm.uniforms.uCore.value = rc / Hd;
+      S.rm.uniforms.uCoreA.value = cw * r / rc;
+    },
+    // the ground fills the view and the core once it draws (the tilt never reaches the horizon: 55 degrees at most)
+    cover(Z) { return st(Z).ground ? 1 : 0; },
+    sdf: p => Math.hypot(p[0], p[1], p[2]) - 1,
+    contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
+    counts(Z) {
+      const w = st(Z), s = Math.pow(10, L - Z), lf = L - Z;
+      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !S.lights) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      let draws = 1, tris = S.river.geometry.index.count / 3;
+      if (w.ground) { draws += 2; tris += dgeoGridCount(S.grid, s, Re, S.off) / 3 + 2 * dgeoLightCount(S.LG, s, Re, S.off); }
+      return { draws, tris: Math.round(tris), points: 0, segs: 0 };
+    },
+  });
+  return set;
+};
 
-// STUB (WP0): the helix level as a placeholder, a ball of its true size at its true place (sets/dive.js, diveStub), until its
-// builder (WP7, src/SPEC.md section 12) replaces this file. Its interface: README.md, "The sets".
-SETS.helix = function (K) { return diveStub(K, 'helix'); };
+// The city (WP4; src/SPEC.md sections 2 to 5): a city drawn after Vienna's shape, not a map: the Danube laid on the real
+// river's line (geodata.js, as the region draws it), the New Danube and its island, the canal arm, the ring road round the
+// old town, the outer belt and the roads out, the districts as lights, then as blocks; the Prater, green between the canal
+// and the river, with the meadow by the wheel where the park sits. No streets, no addresses, no real people.
+// Its frame is the region's (x east, y up, -z north), one unit half of size_city, its origin DGEO.cityGy units under
+// GEO.ref's ground (region.js). Its child, the park, sits under the picnic's spot (DGR.spot).
+// What it draws (focus-relative, float32):
+//   the ground   a plane about the focus (a polar grid, 1.5 m to 60 km), one shader for the city, the park and the picnic
+//                (dgrGroundMat): at first the region's own colours (globe.js's ground shader, pasted in), giving way to
+//                the city's over 0.6 decades; the city's classes come from two textures made at load from one classifier
+//                (dgrCls: water, meadow, built, road; the rest is wood): 48 km at 47 m a texel, 3 km at 3 m about the
+//                spot, the finer one taking over as the coarse texel passes 1 to 3 px (the same classifier: they agree).
+//                Its lights start as the region's glow of Vienna (the same pattern, the same noise) and gather where
+//                people live. It writes no depth while the region's ground still draws (so the region's lights show).
+//   the blocks   instanced boxes (perimeter blocks with a court) in the districts about the Prater, nearest first by focus
+//                rings; they rise out of the ground (their roofs drawn first in the ground's own colour, so nothing pops)
+// Shared with park.js and picnic.js (pasted right after this file): DGR, the dgr* helpers and shaders.
+
+const DGR = {
+  // places (illustrative: the meadow by the wheel, the wheel, the ring road's centre), lat and lon
+  spot: [48.21550, 16.39464],     // the picnic on the meadow south-west of the wheel (150 m): the park's and the picnic's frames
+  wheel: [48.2166, 16.3958],      // the Giant Ferris Wheel (its foot)
+  ringC: [48.2088, 16.3690],      // the ring road's centre (the old town)
+  gy: 0.8,          // the park's and the picnic's ground over their origins (their units: each ball's centre lies under it)
+  // the person on the blanket (body.js's): the blanket's top lies DGR.bodyGy body units over the body's origin, the
+  // blanket centred under it, its long side from the head (north-west, bearing DGR.head) to the feet
+  bodyGy: 0.5, head: 315,
+  blanket: [2.0, 1.6, 0.012],     // m: long, wide, thick (drawn, illustrative)
+  // the textures: half-widths (m) about the spot, texels a side; texture rows built a load step at most (ms)
+  cityHalf: 24000, parkHalf: 1500, texN: 1024, stepMs: 45,
+  treeR: 1000,      // m about the spot: the park's trees drawn one by one; beyond, the ground holds their average colour
+  crownCover: 0.6, crownLight: 0.73,   // the wood's crowns cover this share of it; a crown's mean shading (park.js)
+  base: [4.5, 3.9],               // Z: the region's colours give way to the city's (uBaseW 1 to 0)
+  lightsMorph: [4.45, 4.05],      // Z: the lights leave the region's glow of Vienna for where people live
+  lightsDim: [4.05, 3.4],         // Z: then dim to street lights as the blocks come
+  day: [3.8, 2.5], dayMax: 0.85,  // Z: dusk over the city to the last sun on the park (uDay 0 to dayMax)
+  blocksUp: [3.66, 3.36], blockR: 4600, blockClear: 380,   // Z the blocks rise over; m about the spot they stand in and keep clear
+  swapPark: 2.3, swapPicnic: 0.8, // Z where the park's ground, then the picnic's, takes over (the same shader: the same pixels)
+  map: null, tex: null, U: null,
+};
+
+// ------------------------------------------------------------------------------------------------ small tools --
+const dgrClamp = x => (x < 0 ? 0 : x > 1 ? 1 : x);
+const dgrSmooth = (a, b, x) => { const t = dgrClamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+// a ramp over Z from z0 (0) to z1 (1), z0 > z1 (zooming in)
+const dgrRamp = (Z, r) => dgrSmooth(r[0], r[1], Z);
+function dgrRng(seed) {   // mulberry32: seeded, never Math.random
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function dgrHash(i, j) { let h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function dgrNoise(x, y) {
+  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = dgrHash(i, j), b = dgrHash(i + 1, j), c = dgrHash(i, j + 1), d = dgrHash(i + 1, j + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+// metres [east, north] about the spot, of a place
+function dgrM(la, lo) { const a = geoLocal(la, lo), b = geoLocal(DGR.spot[0], DGR.spot[1]); return [(a[0] - b[0]) * 1000, (a[1] - b[1]) * 1000]; }
+// a polyline of [e, n] metres with half-width h: { p: flat, bb, h }
+function dgrLine(pts, h) {
+  const p = [].concat(...pts);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); }
+  return { p, bb: [x0, y0, x1, y1], h };
+}
+function dgrSeg(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy, t = l > 0 ? dgrClamp(((px - ax) * dx + (py - ay) * dy) / l) : 0;
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+}
+// the distance from a polyline, or Infinity when farther than m from its box
+function dgrDist(L, x, y, m) {
+  const b = L.bb;
+  if (x < b[0] - m || x > b[2] + m || y < b[1] - m || y > b[3] + m) return Infinity;
+  let d = Infinity;
+  for (let i = 0; i + 3 < L.p.length; i += 2) d = Math.min(d, dgrSeg(x, y, L.p[i], L.p[i + 1], L.p[i + 2], L.p[i + 3]));
+  return d;
+}
+// refine a polyline by seeded midpoint subdivision (each finer pass goes through the coarser one's points)
+function dgrRefine(pts, passes, amp, seed) {
+  const r = dgrRng(seed);
+  let P = pts.map(p => p.slice());
+  for (let k = 0; k < passes; k++) {
+    const Q = [P[0]];
+    for (let i = 0; i + 1 < P.length; i++) {
+      const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), o = (r() - 0.5) * amp * l;
+      Q.push([(a[0] + b[0]) / 2 - dy / (l || 1) * o, (a[1] + b[1]) / 2 + dx / (l || 1) * o], b);
+    }
+    P = Q; amp *= 0.6;
+  }
+  return P;
+}
+const dgrPoly = list => [].concat(...list.map(q => dgrM(q[0], q[1])));
+
+// ------------------------------------------------------------------------------------------------ the classifier --
+// The city drawn after Vienna (illustrative): every feature in metres about the spot. Made once.
+function dgrMap() {
+  if (DGR.map) return DGR.map;
+  const M = {}, LL = list => list.map(q => dgrM(q[0], q[1]));
+  // the Danube: geodata's line (Natural Earth), as the region draws it, at the region's half-width
+  const D = [], G = GEO.danube;
+  for (let i = 0; i < G.length; i += 2) { const p = dgrM(G[i], G[i + 1]); if (Math.hypot(p[0], p[1]) < 90000) D.push(p); }
+  M.danube = dgrLine(D, DGEO.riverHalf * 1000);
+  // the New Danube and the island between (Vienna's stretch): the river's line moved to its left (north-east) bank
+  const st = [];
+  for (let i = 0; i < G.length; i += 2) if (G[i] < 48.30 && G[i] > 48.15 && G[i + 1] > 16.33 && G[i + 1] < 16.56) st.push(dgrM(G[i], G[i + 1]));
+  const off = (P, o) => P.map((p, i) => {
+    const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    return [p[0] - dy / l * o, p[1] + dx / l * o];
+  });
+  M.neue = dgrLine(off(st, 480), 100);
+  M.island = dgrLine(off(st, 280), 100);
+  // the canal arm, the old arm (Alte Donau): drawn after them
+  M.canal = dgrLine(dgrRefine(LL([[48.2590, 16.3675], [48.2440, 16.3600], [48.2330, 16.3590], [48.2220, 16.3650], [48.2140, 16.3740], [48.2115, 16.3830],
+    [48.2060, 16.3940], [48.1960, 16.4090], [48.1870, 16.4230], [48.1800, 16.4420], [48.1720, 16.4650], [48.1640, 16.4880]]), 2, 0.15, 11), 30);
+  M.alte = dgrLine(dgrRefine(LL([[48.2470, 16.4050], [48.2420, 16.4230], [48.2350, 16.4350], [48.2260, 16.4400], [48.2200, 16.4380]]), 2, 0.12, 12), 110);
+  // the ring road (FACTS ring_len round its centre), the outer belt (west of the canal), the roads out
+  M.ringC = dgrM(DGR.ringC[0], DGR.ringC[1]); M.ringR = ZF('ring_len') / (2 * Math.PI);
+  M.radials = [0, 35, 70, 120, 155, 185, 215, 250, 285, 320].map((b, i) => {
+    const r = b * Math.PI / 180, dx = Math.sin(r), dy = Math.cos(r), far = b === 70 ? 2050 : 9500, pts = [];
+    for (let k = 0; k <= 6; k++) { const s = M.ringR + (far - M.ringR) * k / 6, w = k ? (dgrHash(i, k) - 0.5) * 220 : 0; pts.push([M.ringC[0] + dx * s - dy * w, M.ringC[1] + dy * s + dx * w]); }
+    return dgrLine(pts, 16);
+  });
+  // the Prater: green between the canal and the river, wood with meadows; its avenue; paths; the fair by the wheel
+  M.prater = dgrPoly([[48.2195, 16.3925], [48.2172, 16.4005], [48.2130, 16.4120], [48.2080, 16.4250], [48.2020, 16.4380], [48.1930, 16.4560],
+    [48.1820, 16.4760], [48.1700, 16.4930], [48.1690, 16.4800], [48.1760, 16.4600], [48.1850, 16.4400], [48.1940, 16.4210], [48.2020, 16.4080],
+    [48.2085, 16.3975], [48.2160, 16.3880]]);
+  M.meadows = [[48.2150, 16.3948, 200], [48.2095, 16.4075, 230], [48.2040, 16.4200, 170], [48.1965, 16.4370, 200], [48.1880, 16.4560, 160]]
+    .map(q => { const p = dgrM(q[0], q[1]); return [p[0], p[1], q[2]]; });
+  M.allee = dgrLine([dgrM(48.2170, 16.3950), dgrM(48.1981, 16.4437)], 9);
+  M.paths = [
+    [[48.2178, 16.3930], [48.2160, 16.3975], [48.2120, 16.4010], [48.2100, 16.4040], [48.2075, 16.4110]],
+    [[48.2128, 16.3905], [48.2118, 16.3960], [48.2126, 16.4002]],
+    [[48.2158, 16.3905], [48.2166, 16.3930]],
+    [[48.2060, 16.4130], [48.2025, 16.4160], [48.2000, 16.4235], [48.1975, 16.4300]],
+  ].map((l, i) => dgrLine(dgrRefine(LL(l), 3, 0.25, 30 + i), 2.5));
+  M.fair = dgrM(48.2175, 16.3985).concat([250]);
+  // Vienna's edge (drawn), the woods to the west, the game park, the wetland wood east of the river, smaller parks
+  M.edge = dgrPoly([[48.3230, 16.3500], [48.3100, 16.4200], [48.2900, 16.4900], [48.2600, 16.5500], [48.2200, 16.5770], [48.1600, 16.5500],
+    [48.1250, 16.4700], [48.1180, 16.3800], [48.1250, 16.3000], [48.1450, 16.2200], [48.1900, 16.1820], [48.2400, 16.2000], [48.2800, 16.2400], [48.3100, 16.2900]]);
+  M.woods = dgrPoly([[48.3400, 16.2000], [48.3050, 16.3250], [48.2700, 16.3180], [48.2500, 16.2950], [48.2250, 16.2750], [48.2000, 16.2600],
+    [48.1800, 16.2500], [48.1500, 16.2300], [48.1300, 16.2000], [48.1200, 16.0500], [48.3400, 16.0500]]);
+  M.lobau = dgrPoly([[48.2050, 16.4800], [48.1950, 16.5200], [48.1700, 16.5600], [48.1550, 16.5600], [48.1650, 16.5100], [48.1850, 16.4900]]);
+  M.parks = [[48.1680, 16.2300, 2200, 0.1], [48.1845, 16.3120, 650, 0.45], [48.2245, 16.3755, 320, 0.4], [48.2045, 16.3795, 200, 0.5],
+    [48.1520, 16.4400, 1100, 0.3], [48.2400, 16.4100, 450, 0.6]].map(q => { const p = dgrM(q[0], q[1]); return [p[0], p[1], q[2], q[3]]; });
+  M.lines = [M.danube, M.neue, M.island, M.canal, M.alte, M.allee].concat(M.radials, M.paths);
+  // the lookup grid (speed only: the same answers): cells DGR_G.cs metres a side over DGR_G.half about the spot, each with
+  // the segments within reach of it (by kind) and, for each area, whether the whole cell is inside (1), outside (0) or
+  // crossed by its edge (-1: tested point by point)
+  const Gr = M.grid = { cs: DGR_G.cs, half: DGR_G.half, nx: Math.ceil(2 * DGR_G.half / DGR_G.cs), cells: [] }, nx = Gr.nx, cs = Gr.cs, x0 = -Gr.half;
+  for (let i = 0; i < nx * nx; i++) Gr.cells.push({ s: [], a: [0, 0, 0, 0, 0, 0] });
+  const kinds = [[M.danube], [M.neue], [M.island], [M.canal], [M.alte], [M.allee], M.paths, M.radials];
+  const reach = cs * 0.7072 + 60;
+  kinds.forEach((Ls, k) => { for (const L of Ls) for (let i = 0; i + 3 < L.p.length; i += 2) {
+    const ax = L.p[i], ay = L.p[i + 1], bx = L.p[i + 2], by = L.p[i + 3], r = reach + L.h;
+    const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - r - x0) / cs)), i1 = Math.min(nx - 1, Math.floor((Math.max(ax, bx) + r - x0) / cs));
+    const j0 = Math.max(0, Math.floor((Math.min(ay, by) - r - x0) / cs)), j1 = Math.min(nx - 1, Math.floor((Math.max(ay, by) + r - x0) / cs));
+    for (let j = j0; j <= j1; j++) for (let ii = i0; ii <= i1; ii++) {
+      if (dgrSeg(x0 + (ii + 0.5) * cs, x0 + (j + 0.5) * cs, ax, ay, bx, by) <= r) Gr.cells[j * nx + ii].s.push(ax, ay, bx, by, L.h, k);
+    }
+  } });
+  M.areas = [M.prater, M.edge, M.woods, M.lobau];
+  M.areas.forEach((A, k) => {
+    // inside or out by each row's crossings at the cells' centres, then the cells an edge passes near: tested point by point
+    for (let j = 0; j < nx; j++) {
+      const cy = x0 + (j + 0.5) * cs, X = [];
+      for (let q = 0, w = A.length - 2; q < A.length; w = q, q += 2) { const ya = A[w + 1], yb = A[q + 1]; if ((ya > cy) !== (yb > cy)) X.push(A[w] + (cy - ya) / (yb - ya) * (A[q] - A[w])); }
+      X.sort((u, v) => u - v);
+      for (let ii = 0, c = 0; ii < nx; ii++) { const cx = x0 + (ii + 0.5) * cs; while (c < X.length && X[c] < cx) c++; Gr.cells[j * nx + ii].a[k] = c % 2; }
+    }
+    const r = cs * 0.7072 + 1;
+    for (let q = 0, w = A.length - 2; q < A.length; w = q, q += 2) {
+      const ax = A[w], ay = A[w + 1], bx = A[q], by = A[q + 1];
+      const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - r - x0) / cs)), i1 = Math.min(nx - 1, Math.floor((Math.max(ax, bx) + r - x0) / cs));
+      const j0 = Math.max(0, Math.floor((Math.min(ay, by) - r - x0) / cs)), j1 = Math.min(nx - 1, Math.floor((Math.max(ay, by) + r - x0) / cs));
+      for (let j = j0; j <= j1; j++) for (let ii = i0; ii <= i1; ii++) if (dgrSeg(x0 + (ii + 0.5) * cs, x0 + (j + 0.5) * cs, ax, ay, bx, by) <= r) Gr.cells[j * nx + ii].a[k] = -1;
+    }
+  });
+  return (DGR.map = M);
+}
+// The classes at a point (metres about the spot) for a texel tx metres wide: out [water, meadow, built, road] (each
+// 0..1, the rest wood: gardens, woods, the Prater's trees). Bands are drawn by the share of the texel they cover.
+const DGR_G = { cs: 250, half: 26000 };
+const DGR_CV = new Float64Array(8);
+function dgrCls(e, n, tx, o) {
+  const M = dgrMap(), G = M.grid, cov = (d, h) => dgrClamp(0.5 + (h - d) / tx);
+  // each kind of line's cover here: danube, neue, island, canal, alte, allee, paths, radials (each with its half-width)
+  const ci = Math.floor((e + G.half) / G.cs), cj = Math.floor((n + G.half) / G.cs), cell = ci >= 0 && cj >= 0 && ci < G.nx && cj < G.nx ? G.cells[cj * G.nx + ci] : null;
+  const cv = DGR_CV.fill(0);
+  if (cell && tx < 100) {
+    const S = cell.s;
+    for (let i = 0; i < S.length; i += 6) { const k = S[i + 5], c = cov(dgrSeg(e, n, S[i], S[i + 1], S[i + 2], S[i + 3]), S[i + 4]); if (c > cv[k]) cv[k] = c; }
+  } else {
+    const kinds = [[M.danube], [M.neue], [M.island], [M.canal], [M.alte], [M.allee], M.paths, M.radials];
+    kinds.forEach((Ls, k) => { for (const L of Ls) cv[k] = Math.max(cv[k], cov(dgrDist(L, e, n, tx + 600), L.h)); });
+  }
+  const area = k => { const a = cell ? cell.a[k] : -1; return a < 0 ? dgeoPip(e, n, M.areas[k]) : a === 1; };
+  const w = Math.max(cv[0], cv[1], cv[3], cv[4]), isl = cv[2];
+  const inP = area(0), inE = area(1);
+  // roads (outside the Prater) and the Prater's avenue and paths
+  let a = 0;
+  if (inP) a = Math.max(cv[5], cv[6]);
+  else if (inE || Math.hypot(e - M.ringC[0], n - M.ringC[1]) < 9600) {
+    const rx = e - M.ringC[0], ry = n - M.ringC[1], rr = Math.hypot(rx, ry), ph = Math.atan2(ry, rx) * 180 / Math.PI;
+    a = Math.max(cov(Math.abs(rr - M.ringR), 30), cv[7]);
+    if (ph > 60 || ph < -60) a = Math.max(a, cov(Math.abs(rr - 2800), 24));
+  }
+  a *= 1 - w;
+  const rest = Math.max(0, 1 - w - a);
+  let g = 0, b = 0;
+  if (inP) {
+    // the Prater: wood, its meadows open (their edges roughened), the fair by the wheel built low and lit
+    let mw = 0;
+    const nz = 0.18 * (dgrNoise(e / 90, n / 90) - 0.5);
+    for (const q of M.meadows) { const d = Math.hypot(e - q[0], n - q[1]) / q[2] + nz; mw = Math.max(mw, dgrClamp(0.5 + (1 - d) * q[2] / tx)); }
+    const fd = Math.hypot(e - M.fair[0], n - M.fair[1]);
+    const fair = fd < M.fair[2] && Math.hypot(e, n) > 170 ? 0.55 : 0;
+    b = rest * fair; g = (rest - b) * mw;
+  } else if (isl > 0 && w < 1) {
+    g = rest * isl * 0.8; b = 0;
+    if (inE) b = (rest - g) * 0.3;
+  } else if (inE) {
+    // the city: built, densest in the old town, thinning outwards and over the river; parks and the woods in it
+    const rc = Math.hypot(e - M.ringC[0], n - M.ringC[1]);
+    let bd = rc < M.ringR ? 0.95 : rc < 2800 ? 0.88 : 0.88 * Math.exp(-(rc - 2800) / 7000);
+    bd *= 0.75 + 0.5 * dgrNoise(e / 900, n / 900);
+    if ((e - M.ringC[0]) * 0.6 + (n - M.ringC[1]) * 0.8 > 2600) bd *= 0.7;   // (across the river: lower)
+    let green = 0, gm = 0;
+    if (area(2) || area(3)) { green = 1; gm = 0.08; }
+    for (const q of M.parks) { const d = Math.hypot(e - q[0], n - q[1]); if (d < q[2]) { green = Math.max(green, dgrClamp((q[2] - d) / tx + 0.5)); gm = q[3]; } }
+    b = rest * dgrClamp(bd) * (1 - green); g = rest * green * gm;
+  } else {
+    // outside: fields, villages, the woods
+    const v = dgrNoise(e / 2500 + 7.3, n / 2500 + 1.9), vb = dgrSmooth(0.64, 0.78, v) * 0.45;
+    const wood = area(2) || area(3) ? 1 : dgrSmooth(0.62, 0.7, dgrNoise(e / 1800 + 3.1, n / 1800 + 8.7)) * 0.8;
+    b = rest * vb; g = (rest - b) * (1 - wood);
+  }
+  o[0] = w; o[1] = g; o[2] = b; o[3] = a;
+  return o;
+}
+// the wood's share at a point (the rest of the classes): where the park's trees stand
+function dgrWood(e, n, tx) { const o = dgrCls(e, n, tx, [0, 0, 0, 0]); return Math.max(0, 1 - o[0] - o[1] - o[2] - o[3]); }
+// a texture of the classes, half metres a side about the spot, N texels: made a few rows a call (true while more)
+function dgrTexStep(THREE, T, half, N) {
+  if (!T.data) { T.data = new Uint8Array(N * N * 4); T.row = 0; }
+  const tx = 2 * half / N, o = [0, 0, 0, 0], now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()), t0 = now();
+  while (T.row < N && now() - t0 < DGR.stepMs) {
+    const j = T.row++, n = -half + (j + 0.5) * tx;
+    for (let i = 0; i < N; i++) {
+      dgrCls(-half + (i + 0.5) * tx, n, tx, o);
+      const k = 4 * (j * N + i);
+      T.data[k] = Math.round(o[0] * 255); T.data[k + 1] = Math.round(o[1] * 255); T.data[k + 2] = Math.round(o[2] * 255); T.data[k + 3] = Math.round(o[3] * 255);
+    }
+  }
+  if (T.row < N) return true;
+  const t = new THREE.DataTexture(T.data, N, N, THREE.RGBAFormat);
+  t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  t.needsUpdate = true;
+  T.tex = t;
+  return false;
+}
+
+// ------------------------------------------------------------------------------------------------- the shaders --
+// The uniforms the three grounds and everything coloured like the ground share (one object: a frame writes them once)
+function dgrU(THREE) {
+  if (DGR.U) return DGR.U;
+  const sp = geoLocal(DGR.spot[0], DGR.spot[1]);
+  DGR.U = {
+    uCT: { value: null }, uPT: { value: null }, uCH: { value: DGR.cityHalf }, uPH: { value: DGR.parkHalf },
+    uPxM: { value: 1 }, uDay: { value: 0 }, uLit: { value: 0 }, uLs: { value: 0 }, uLk: { value: 1 }, uTR: { value: DGR.treeR },
+    uCov: { value: DGR.crownCover * DGR.crownLight }, uOff: { value: new THREE.Vector2() },
+    uSpot: { value: new THREE.Vector2(sp[0] * 1000, sp[1] * 1000) }, uVR: { value: ZF('size_city') / 2 },
+  };
+  return DGR.U;
+}
+const DGR_UNI = `
+uniform sampler2D uCT, uPT;
+uniform float uCH, uPH, uPxM, uDay, uLit, uLs, uLk, uTR, uCov, uVR;
+uniform vec2 uOff, uSpot;
+vec3 dgrCrown() { return mix(vec3(0.065, 0.095, 0.055), vec3(0.15, 0.27, 0.08), uDay); }
+`;
+// the ground's colour at en (metres east and north of the spot), km (the same point, km about the focus, content frame),
+// pxm (pixels a metre at the focus): its classes from the textures, sharpened as a texel grows on screen and roughened by
+// noise weighted by its size on screen; dusk to day by uDay; the lights (first as the region's glow of Vienna)
+const DGR_FINE = `
+const float DGR_N = ${DGR.texN}.0;
+vec3 dgrFine(vec2 en, vec3 km, float pxm, out float here) {
+  vec2 cu = en / (2.0 * uCH) + 0.5, pu = en / (2.0 * uPH) + 0.5;
+  vec4 c = texture2D(uCT, cu);
+  float inP = 1.0 - smoothstep(0.42, 0.48, max(abs(pu.x - 0.5), abs(pu.y - 0.5)));
+  float wP = inP * smoothstep(1.0, 3.0, 2.0 * uCH / DGR_N * pxm);
+  if (wP > 0.0) c = mix(c, texture2D(uPT, pu), wP);
+  float tpx = mix(2.0 * uCH, 2.0 * uPH, wP) / DGR_N * pxm;
+  vec3 g3 = vec3(en.x, 0.0, -en.y);
+  float n1 = dgOct(g3, pxm, 4.0, 256.0, 6), n2 = dgOct(g3 * 1.7 + 3.1, pxm, 3.0, 24.0, 3);
+  float e = clamp(0.6 / max(tpx, 1e-3), 0.03, 0.5), rough = (n1 - 0.5) * 0.6 * smoothstep(2.0, 8.0, tpx);
+  float W = smoothstep(0.5 - e, 0.5 + e, c.r + rough);
+  float A = smoothstep(0.5 - e, 0.5 + e, c.a + rough * 0.5) * (1.0 - W);
+  float G = c.g, B = c.b, Fo = max(0.0, 1.0 - c.r - c.g - c.b - c.a), sum = max(G + B + Fo, 1e-4), rest = 1.0 - W - A;
+  G *= rest / sum; B *= rest / sum; Fo *= rest / sum;
+  vec3 meadow = mix(vec3(0.095, 0.125, 0.07), vec3(0.34, 0.44, 0.15), uDay) * (0.78 + 0.44 * n2);
+  meadow = mix(meadow, mix(vec3(0.12, 0.12, 0.07), vec3(0.46, 0.44, 0.20), uDay), smoothstep(0.55, 0.8, n1) * 0.45);
+  vec3 under = mix(vec3(0.07, 0.09, 0.055), vec3(0.17, 0.24, 0.09), uDay) * (0.8 + 0.4 * n1);
+  float far = smoothstep(0.8 * uTR, uTR, length(en));
+  vec3 wood = mix(under, dgrCrown() * (0.85 + 0.3 * n2), uCov * far);
+  vec3 built = mix(vec3(0.10, 0.09, 0.085), vec3(0.36, 0.33, 0.30), uDay) * (0.8 + 0.4 * n2);
+  vec3 water = mix(vec3(0.03, 0.045, 0.075), vec3(0.13, 0.23, 0.27), uDay) * (0.9 + 0.2 * n1);
+  float path = step(c.b + 0.05, c.g + max(0.0, 1.0 - c.r - c.g - c.b - c.a));
+  vec3 road = mix(mix(vec3(0.11, 0.105, 0.10), vec3(0.40, 0.39, 0.37), uDay), mix(vec3(0.15, 0.13, 0.10), vec3(0.58, 0.52, 0.40), uDay), path);
+  here = B * 1.15 + A * (1.0 - path) * 1.8;
+  return W * water + A * road + G * meadow + Fo * wood + B * built;
+}
+// the lights: as the region's glow of Vienna at first (its pattern, its noise), then where people live (here)
+vec3 dgrLit(vec2 en, vec3 km, float pxm, float here) {
+  if (uLit < 0.001 || (uLs > 0.999 && here < 0.001)) return vec3(0.0);
+  float s = 0.0;
+  if (uLs < 0.999) s = smoothstep(0.48, 0.72, dgOct(km, pxm * 1000.0, 3.0, 40.0, 5));
+  if (uLs > 0.999) s = smoothstep(0.5, 0.74, dgOct(km * 1.3 + 5.7, pxm * 1300.0, 1.5, 12.0, 4));
+  else if (uLs > 0.001) s = mix(s, smoothstep(0.5, 0.74, dgOct(km * 1.3 + 5.7, pxm * 1300.0, 1.5, 12.0, 4)), uLs);
+  vec2 er = (en + uSpot) / uVR;
+  float g = max(0.0, exp(-dot(er, er) * 3.2) - 0.0408) / 0.9592;
+  float lit = mix(g, here * uLk, uLs) * (0.5 + 0.9 * s) * 0.85 * uLit * (1.0 - 0.65 * uDay / ${DGR.dayMax.toFixed(2)});
+  return vec3(1.0, 0.72, 0.38) * min(lit, 1.6);
+}
+`;
+// the region's ground colour (globe.js's shader as a function), for the city's ground while it hands over
+function dgrRegionSrc() {
+  const s = String(typeof DGEO_GROUND_F === 'string' ? DGEO_GROUND_F : '');
+  const r = s.replace(/void\s+main\s*\(\s*\)\s*\{/, 'vec3 dgrRegionCol() {').replace('gl_FragColor = vec4(col, 1.0);', 'return col;');
+  if (r !== s && r.includes('vec3 dgrRegionCol()') && r.includes('return col;')) return r;
+  // (globe.js's shader changed shape: a plain dusk colour instead, and the noise the fine colours need)
+  return `uniform sampler2D uLand, uPatch; uniform vec3 uSun; uniform float uPxKm, uPatchKm, uLandKm, uWater;
+varying vec3 vDir, vKm; varying vec2 vEN;
+${DIVE_OCTAVE}
+${DGEO_OCT}
+vec3 dgrRegionCol() { return vec3(0.17, 0.13, 0.10); }`;
+}
+const DGR_GROUND_V = `
+attribute vec3 aDir; attribute vec2 aEN;
+uniform float uMU;
+varying vec3 vDir, vKm, vM; varying vec2 vEN;
+void main() {
+  vDir = aDir; vEN = aEN; vM = position * uMU; vKm = vM * 0.001;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+// The ground's material: one shader for the three grounds (uMU: metres a set unit). uBaseW: the region's colours' weight
+// (the city's ground only), and the region's again past the city's texture.
+function dgrGroundMat(K, set, unitM) {
+  const { THREE } = K, U = dgrU(THREE), T = dgeoTex(THREE), Sn = dgeoSun();
+  const m = new THREE.ShaderMaterial({
+    uniforms: Object.assign({}, U, { uMU: { value: unitM }, uBaseW: { value: 0 },
+      uLand: { value: T.land }, uPatch: { value: T.patch }, uSun: { value: new THREE.Vector3(Sn[0], Sn[1], Sn[2]) },
+      uPxKm: { value: 1 }, uPatchKm: { value: T.patchKm }, uLandKm: { value: T.landKm }, uWater: { value: 0 } }),
+    vertexShader: DGR_GROUND_V,
+    fragmentShader: `${dgrRegionSrc()}
+${DGR_UNI}
+uniform float uBaseW;
+varying vec3 vM;
+${DGR_FINE}
+void main() {
+  vec2 en = vec2(vM.x, -vM.z) + uOff;
+  float edge = smoothstep(0.86, 0.96, max(abs(en.x), abs(en.y)) / uCH), wb = max(uBaseW, edge);
+  float here = 0.0;
+  vec3 col = wb < 0.999 ? dgrFine(en, vKm, uPxM, here) : vec3(0.0);
+  if (wb > 0.001) col = mix(col, dgrRegionCol(), wb);
+  gl_FragColor = vec4(col + dgrLit(en, vKm, uPxM, here), 1.0);
+}`,
+  });
+  // (pushed back, as the region's ground, but by less: it lies on the region's ground's tangent plane, so over it; what
+  // a level lays on it draws over it)
+  Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 });
+  diveClip(m, { shell: true });
+  set.mats.push(m);
+  return m;
+}
+// A ground: a polar grid about the focus's foot (its rings r0 to r1 in set units, x q apart, nSeg a ring) on the plane y =
+// gy of a set's frame, unitM metres a unit; S the spot in the set's units (the plane's en about the spot). Each vertex
+// carries its globe direction and its km about GEO.ref (for the region's colours). Stored less the focus F.
+function dgrGround(THREE, F, gy, unitM, S, r0, r1, q = 1.22, nSeg = 48) {
+  const R = [0];
+  for (let r = r0; r < r1 * q; r *= q) R.push(Math.min(r, r1));
+  const nV = 1 + (R.length - 1) * nSeg, P = new Float32Array(nV * 3), D = new Float32Array(nV * 3), EN = new Float32Array(nV * 2);
+  const sp = geoLocal(DGR.spot[0], DGR.spot[1]);
+  const put = (i, x, z) => {
+    P[3 * i] = x - F[0]; P[3 * i + 1] = gy - F[1]; P[3 * i + 2] = z - F[2];
+    const e = sp[0] + (x - S[0]) * unitM / 1000, n = sp[1] - (z - S[2]) * unitM / 1000, ll = geoLatLon(e, n), d = geoUnit(ll[0], ll[1]);
+    D[3 * i] = d[0]; D[3 * i + 1] = d[1]; D[3 * i + 2] = d[2]; EN[2 * i] = e; EN[2 * i + 1] = n;
+  };
+  put(0, F[0], F[2]);
+  for (let k = 1; k < R.length; k++) for (let j = 0; j < nSeg; j++) { const a = 2 * Math.PI * j / nSeg; put(1 + (k - 1) * nSeg + j, F[0] + R[k] * Math.cos(a), F[2] + R[k] * Math.sin(a)); }
+  const idx = [], ring = [];
+  for (let j = 0; j < nSeg; j++) idx.push(0, 1 + (j + 1) % nSeg, 1 + j);
+  ring.push(idx.length);
+  for (let k = 1; k + 1 < R.length; k++) {
+    for (let j = 0; j < nSeg; j++) {
+      const a = 1 + (k - 1) * nSeg + j, b = 1 + (k - 1) * nSeg + (j + 1) % nSeg, c = a + nSeg, d = b + nSeg;
+      idx.push(a, b, d, a, d, c);
+    }
+    ring.push(idx.length);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('aDir', new THREE.BufferAttribute(D, 3));
+  g.setAttribute('aEN', new THREE.BufferAttribute(EN, 2));
+  g.setIndex(nV > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+  g.computeBoundingSphere();
+  g.userData.dgr = { R, ring };
+  return g;
+}
+// how many of a ground's indices draw at scale s: the rings whose inner radius is inside the view (or the core)
+function dgrGroundCount(g, s) {
+  const { R, ring } = g.userData.dgr, lim = DIVE.lim * 1.2 / s;
+  let n = ring[0];
+  for (let k = 1; k < ring.length; k++) { if (R[k] >= lim) break; n = ring[k]; }
+  return n;
+}
+// the shared uniforms at Z (each frame, from whichever ground draws: pure in Z)
+function dgrFrame(Z) {
+  const U = DGR.U;
+  if (!U) return;
+  U.uPxM.value = divePxu(1) / Math.pow(10, Z) * 2;   // (the view's 2 units are 10^Z metres)
+  U.uDay.value = DGR.dayMax * dgrRamp(Z, DGR.day);
+  U.uLit.value = diveTier(Math.pow(10, ZL(DIVE_LKEY.city) - Z), DGEO.vieFade[0], null);
+  U.uLs.value = dgrRamp(Z, DGR.lightsMorph);
+  U.uLk.value = 1 - 0.55 * dgrRamp(Z, DGR.lightsDim);
+}
+// the light from the sun on things (content frame): low in the west-south-west as globe.js's sun, raised for the shading
+const DGR_SUN = (() => { const az = DGEO.sunAz * Math.PI / 180, el = 28 * Math.PI / 180; return [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)]; })();
+const DGR_LAMBERT = `
+vec3 dgrLight(vec3 n) { float d = max(0.0, dot(normalize(n), normalize(vec3(${DGR_SUN.map(x => x.toFixed(4)).join(', ')}))));
+  return mix(vec3(0.16, 0.17, 0.24), vec3(0.42, 0.44, 0.55), 0.5 + 0.5 * n.y) * mix(0.55, 1.0, uDay) + vec3(1.0, 0.82, 0.62) * d * mix(0.35, 1.0, uDay); }
+`;
+
+// --------------------------------------------------------------------------------------------------- the set --
+SETS.city = function (K) {
+  const { THREE } = K, set = K.newSet('city'), Lkey = DIVE_LKEY.city, L = ZL(Lkey), unitM = ZF('size_city') / 2;
+  const Lp = ZL(DIVE_LKEY.park), rp = Math.pow(10, Lp - L);
+  const SP = dgeoCity(DGR.spot[0], DGR.spot[1]);   // the spot on the city's ground
+  const child = { at: [SP[0], DGEO.cityGy - DGR.gy * rp, SP[2]], q: [0, 0, 0, 1] };
+  const regionGone = ZL(DIVE_LKEY.region) - DIVE_TIER.max;   // Z under which the region no longer draws (its ground: gone)
+  const S = { T1: {}, T2: {} };
+  const st = Z => ({
+    ground: Z >= DGR.swapPark && Z <= DGR.base[0] + 0.4,
+    base: 1 - dgrRamp(Z, DGR.base),
+    depth: Z < regionGone + 0.01,
+    blocks: Z < DGR.blocksUp[0], up: dgrRamp(Z, DGR.blocksUp),
+  });
+  Object.assign(set, {
+    L, Lkey, child, childKey: 'park', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
+    tiers: { shape: [-1.7, -0.5], detail: [-0.8, 2.5], context: [0, 2.5] }, prime: [],
+    // (until its own ground and lights come, the city is the region's glow of Vienna, drawn by region.js: test C)
+    paintedBy: { set: 'region', f: [-2.3, -0.6] },
+    build(K2, F) {
+      set.F = F;
+      dgrU(THREE);
+      if (!DGR.map) { dgrMap(); return true; }
+      if (!S.T1.tex) { dgrTexStep(THREE, S.T1, DGR.cityHalf, DGR.texN); if (S.T1.tex) DGR.U.uCT.value = S.T1.tex; return true; }
+      if (!S.T2.tex) { dgrTexStep(THREE, S.T2, DGR.parkHalf, DGR.texN); if (S.T2.tex) { DGR.U.uPT.value = S.T2.tex; DGR.tex = [S.T1.tex, S.T2.tex]; } return true; }
+      // the focus's offset from the spot (metres, east and north): every ground's textures sit about the spot
+      DGR.U.uOff.value.set((F[0] - SP[0]) * unitM, -(F[2] - SP[2]) * unitM);
+      if (!S.ground) {
+        S.geo = dgrGround(THREE, F, DGEO.cityGy, unitM, SP, 1e-4, 4, 1.3, 48);
+        S.gm = dgrGroundMat(K, set, unitM);
+        S.ground = new THREE.Mesh(S.geo, S.gm);
+        S.ground.renderOrder = 16; S.ground.frustumCulled = false;
+        set.group.add(S.ground);
+        return true;
+      }
+      dgrBlocks(K, set, S, F, SP, unitM);
+      S.ground.visible = S.blocks.visible = false;
+      set.prime = [S.T1.tex, S.T2.tex, S.geo, S.bgeo];
+      return false;
+    },
+    update(P) {
+      const Z = P.dz, w = st(Z), s = Math.pow(10, L - Z);
+      if (!S.blocks) return;
+      dgrFrame(Z);
+      S.ground.visible = w.ground;
+      S.geo.setDrawRange(0, dgrGroundCount(S.geo, s));
+      S.gm.uniforms.uBaseW.value = w.base;
+      S.gm.uniforms.uPxKm.value = DGR.U.uPxM.value * 1000;
+      S.gm.depthWrite = w.depth;
+      const n = w.blocks ? diveRingCount(S.rings, s) : 0;
+      S.blocks.visible = w.blocks && n > 0;
+      S.blocks.count = n;
+      S.bm.uniforms.uH.value = w.up;
+    },
+    // the ground fills the view once the region's colours begin to give way (before, the region's ground does)
+    cover(Z) { return st(Z).ground && Z <= DGR.base[0] ? 1 : 0; },
+    sdf: p => Math.hypot(p[0], p[1], p[2]) - 1,
+    contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
+    counts(Z) {
+      const lf = L - Z;
+      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !S.blocks) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      const w = st(Z), nb = w.blocks ? diveRingCount(S.rings, Math.pow(10, lf)) : 0;
+      return { draws: (w.ground ? 1 : 0) + (nb ? 1 : 0), tris: (w.ground ? dgrGroundCount(S.geo, Math.pow(10, lf)) / 3 : 0) + nb * 10, points: 0, segs: 0 };
+    },
+  });
+  return set;
+};
+
+// The blocks: perimeter blocks with a court, in districts (each its own street grid, turned), where the classifier says
+// built; none within DGR.blockClear of the spot nor in the fair; sorted into focus rings, drawn nearest first.
+function dgrBlocks(K, set, S, F, SP, unitM) {
+  const { THREE } = K, r = dgrRng(4242), M = dgrMap(), R = DGR.blockR, o = [0, 0, 0, 0];
+  // the districts: seeded centres, each a grid angle
+  const C = [];
+  for (let i = 0; i < 40; i++) { const a = r() * 2 * Math.PI, d = Math.sqrt(r()) * (R + 600); C.push([Math.cos(a) * d, Math.sin(a) * d, r() * Math.PI / 2]); }
+  C.push([M.ringC[0], M.ringC[1], 0.35]);
+  const near = (e, n) => { let b = 0, bd = Infinity; C.forEach((c, i) => { const d = (e - c[0]) ** 2 + (n - c[1]) ** 2; if (d < bd) { bd = d; b = i; } }); return b; };
+  const B = [], pitch = 104;
+  C.forEach((c, ci) => {
+    const ca = Math.cos(c[2]), sa = Math.sin(c[2]), ext = 1700;
+    for (let u = -ext; u <= ext; u += pitch) for (let v = -ext; v <= ext; v += pitch) {
+      const e = c[0] + u * ca - v * sa, n = c[1] + u * sa + v * ca, rr = Math.hypot(e, n);
+      if (rr > R || rr < DGR.blockClear || near(e, n) !== ci) continue;
+      if (Math.hypot(e - M.fair[0], n - M.fair[1]) < M.fair[2] + 60) continue;
+      dgrCls(e, n, 40, o);
+      if (o[2] < 0.5 || o[0] > 0.02 || o[3] > 0.3 || r() > o[2]) continue;
+      const w = 62 + 24 * r(), d = 58 + 26 * r(), h = 11 + 13 * o[2] + 5 * r();
+      B.push({ e, n, a: c[2], w, d, h, t: r() });
+    }
+  });
+  // one box less its floor, y from 0 to 1, x and z from -0.5 to 0.5
+  const pos = [], nor = [], loc = [];
+  const face = (n, a, b, c, d) => { for (const p of [a, b, c, a, c, d]) { pos.push(...p); nor.push(...n); loc.push(p[0], p[1], p[2]); } };
+  const h = 0.5;
+  face([0, 1, 0], [-h, 1, -h], [-h, 1, h], [h, 1, h], [h, 1, -h]);
+  face([1, 0, 0], [h, 0, -h], [h, 1, -h], [h, 1, h], [h, 0, h]);
+  face([-1, 0, 0], [-h, 0, h], [-h, 1, h], [-h, 1, -h], [-h, 0, -h]);
+  face([0, 0, 1], [h, 0, h], [h, 1, h], [-h, 1, h], [-h, 0, h]);
+  face([0, 0, -1], [-h, 0, -h], [-h, 1, -h], [h, 1, -h], [h, 0, -h]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  // per block: its size in metres (for the windows) and a tint
+  const n = B.length, cen = new Float64Array(n * 3);
+  B.forEach((b, i) => { cen[3 * i] = SP[0] + b.e / unitM; cen[3 * i + 1] = DGEO.cityGy; cen[3 * i + 2] = SP[2] - b.n / unitM; });
+  S.rings = diveRings(cen, F, 300 / unitM);
+  const aS = new Float32Array(n * 4);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), ax = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  Array.from(S.rings.order).forEach((bi, i) => {
+    const b = B[bi];
+    aS[4 * i] = b.w; aS[4 * i + 1] = b.h; aS[4 * i + 2] = b.d; aS[4 * i + 3] = b.t;
+  });
+  g.setAttribute('aS', new THREE.InstancedBufferAttribute(aS, 4));
+  g.computeBoundingSphere();
+  const U = dgrU(THREE);
+  const bm = new THREE.ShaderMaterial({
+    uniforms: Object.assign({}, U, { uMU: { value: unitM }, uH: { value: 0 } }),
+    vertexShader: `attribute vec4 aS; uniform float uMU, uH;
+varying vec3 vM, vN, vL; varying vec4 vS;
+void main() {
+  vec3 p = position; p.y *= uH;
+  vec4 w = instanceMatrix * vec4(p, 1.0);
+  vM = w.xyz * uMU; vN = normalize(mat3(instanceMatrix) * normal); vL = position; vS = aS;
+  gl_Position = projectionMatrix * modelViewMatrix * w;
+}`,
+    fragmentShader: `${DIVE_OCTAVE}
+${DGEO_OCT}
+${DGR_UNI}
+uniform float uH;
+varying vec3 vM, vN, vL; varying vec4 vS;
+${DGR_FINE}
+${DGR_LAMBERT}
+void main() {
+  vec2 en = vec2(vM.x, -vM.z) + uOff;
+  float k = smoothstep(0.0, 0.35, uH), here = 0.0;
+  vec3 g = vec3(0.0);
+  if (k < 0.999) { g = dgrFine(en, vM * 0.001, uPxM, here); g += dgrLit(en, vM * 0.001, uPxM, here); }
+  vec3 n = normalize(vN), lt = dgrLight(n);
+  float court = step(max(abs(vL.x), abs(vL.z)), 0.5 - 14.0 / max(vS.x, vS.z));
+  vec3 roof = mix(vec3(0.42, 0.22, 0.16), vec3(0.34, 0.33, 0.33), step(0.55, vS.w)) * (0.85 + 0.3 * fract(vS.w * 7.3));
+  roof = mix(roof * lt, vec3(0.08, 0.10, 0.07) * lt, court);
+  vec3 wall = mix(vec3(0.62, 0.55, 0.45), vec3(0.70, 0.66, 0.60), fract(vS.w * 3.1)) * lt;
+  float u = (abs(n.x) > 0.5 ? vL.z * vS.z : vL.x * vS.x), fl = vL.y * vS.y * uH;
+  vec2 cell = vec2(floor(u / 3.6), floor(fl / 3.3)), fc = vec2(fract(u / 3.6), fract(fl / 3.3));
+  float win = step(0.3, fc.x) * step(fc.x, 0.75) * step(0.3, fc.y) * step(fc.y, 0.8) * step(0.8, fl);
+  float on = step(0.55, fract(sin(dot(cell + vS.w * 17.0, vec2(12.9898, 78.233))) * 43758.5453));
+  wall += vec3(1.0, 0.75, 0.45) * win * on * uLit * (1.0 - 0.6 * uDay) * 0.9;
+  vec3 col = n.y > 0.5 ? roof : wall;
+  gl_FragColor = vec4(mix(g, col, k), 1.0);
+}`,
+  });
+  diveClip(bm, { shell: true, pos: 'w.xyz' });
+  set.mats.push(bm);
+  const mesh = new THREE.InstancedMesh(g, bm, n);
+  Array.from(S.rings.order).forEach((bi, i) => {
+    const b = B[bi];
+    v.set(cen[3 * bi] - F[0], cen[3 * bi + 1] - F[1], cen[3 * bi + 2] - F[2]);
+    q.setFromAxisAngle(ax, b.a); sc.set(b.w / unitM, b.h / unitM, b.d / unitM);
+    m4.compose(v, q, sc); mesh.setMatrixAt(i, m4);
+  });
+  mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 17;
+  set.group.add(mesh);
+  S.blocks = mesh; S.bm = bm; S.bgeo = g; S.nBlocks = n;
+}
+
+// The park (WP4; src/SPEC.md sections 2 to 5): the Prater about the meadow by the wheel: the ground (city.js's shader, its
+// finer texture), the wood as single trees within DGR.treeR of the spot, the avenue's chestnuts, the Giant Ferris Wheel at
+// its true height (FACTS wheel_h) and a few dozen people on the meadows. Generic people, no faces, no likeness.
+// Its frame: the city's axes (x east, y up, -z north), one unit half of size_park, its origin DGR.gy units under the
+// spot's ground (the spot: the picnic, its child).
+// What it draws (focus-relative, float32):
+//   the ground   from Z DGR.swapPark to DGR.swapPicnic (before, the city's ground; after, the picnic's: the same shader)
+//   the trees    one point each (a shaded ball, its crown's true size; under a pixel its alpha is the area it covers, so
+//                the wood keeps its mean colour from the first frame; they fade out towards DGR.treeR, where the ground's
+//                own mean of them takes over)
+//   the wheel    lines (rims, spokes, legs; each under a pixel drawn at one with alpha its true width) and its cabins as
+//                points while small, then one mesh (rims, cabins, towers) once a metre is a pixel; its glow the park's speck
+//   the people   points while a person is under 4 px, then three instanced meshes (standing, sitting, lying)
+// Shared with picnic.js (pasted right after this file): DPARK, dgrPeople.
+
+const DPARK = {
+  wheelDiam: 0.94,          // the wheel's diameter as a share of its height (FACTS wheel_h; drawn)
+  cabins: 15, rimGap: 5.2, rimW: 0.8,   // cabins; metres between the rims; a rim's width (drawn, illustrative)
+  axle: 215,                // the axle's bearing (degrees from north): its face towards the meadow
+  crown: [4.5, 7.5],        // a tree's crown radius, m (from, to); the trunk's height under it, m
+  trunk: 4,
+  allee: 13, alleeStep: 9,  // the avenue's chestnuts: m either side of its line, m apart
+  people: 44, near: 40, far: 460,   // the park's people: how many, m from the spot (the picnic's own within DPARK.near)
+  meshPx: 4,                // a person, a cabin, a rim: points or lines under this many pixels, meshes over
+};
+
+// ----------------------------------------------------------------------------------------------- the people --
+// A generic person, three ways (standing, sitting, lying on the back), built from boxes in metres, +z ahead, feet at y 0:
+// position, normal, aPart (0 skin, 1 shirt, 2 trousers). No face, no likeness: a shape and three colours.
+function dgrFigure(THREE, pose) {
+  const P = [], N = [], A = [];
+  const box = (x0, y0, z0, x1, y1, z1, part) => {
+    const v = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
+    const F = [[[0, 0, -1], 1, 0, 3, 2], [[0, 0, 1], 4, 5, 6, 7], [[-1, 0, 0], 0, 4, 7, 3], [[1, 0, 0], 5, 1, 2, 6], [[0, 1, 0], 3, 7, 6, 2], [[0, -1, 0], 0, 1, 5, 4]];
+    for (const f of F) for (const i of [f[1], f[2], f[3], f[1], f[3], f[4]]) { P.push(...v[i]); N.push(...f[0]); A.push(part); }
+  };
+  const head = (cx, cy, cz) => {
+    const g = new THREE.SphereGeometry(0.105, 6, 4).toNonIndexed();
+    g.scale(1, 1.15, 1.05); g.translate(cx, cy, cz);
+    const p = g.attributes.position.array, n = g.attributes.normal.array;
+    for (let i = 0; i < p.length; i++) { P.push(p[i]); N.push(n[i]); }
+    for (let i = 0; i < p.length / 3; i++) A.push(0);
+  };
+  if (pose === 0) {
+    box(-0.16, 0, -0.07, -0.03, 0.82, 0.08, 2); box(0.03, 0, -0.07, 0.16, 0.82, 0.08, 2);
+    box(-0.19, 0.82, -0.11, 0.19, 1.44, 0.11, 1);
+    box(-0.29, 0.86, -0.05, -0.20, 1.42, 0.05, 1); box(0.20, 0.86, -0.05, 0.29, 1.42, 0.05, 1);
+    box(-0.285, 0.74, -0.04, -0.205, 0.86, 0.04, 0); box(0.205, 0.74, -0.04, 0.285, 0.86, 0.04, 0);
+    head(0, 1.585, 0);
+  } else if (pose === 1) {
+    box(-0.16, 0, 0.02, -0.03, 0.14, 0.88, 2); box(0.03, 0, 0.02, 0.16, 0.14, 0.88, 2);
+    box(-0.19, 0.06, -0.12, 0.19, 0.66, 0.10, 1);
+    box(-0.29, 0.12, -0.06, -0.20, 0.62, 0.05, 1); box(0.20, 0.12, -0.06, 0.29, 0.62, 0.05, 1);
+    box(-0.285, 0.06, -0.05, -0.205, 0.14, 0.05, 0); box(0.205, 0.06, -0.05, 0.285, 0.14, 0.05, 0);
+    head(0, 0.80, -0.01);
+  } else {
+    box(-0.16, 0, 0, -0.03, 0.14, 0.82, 2); box(0.03, 0, 0, 0.16, 0.14, 0.82, 2);
+    box(-0.19, 0, 0.82, 0.19, 0.22, 1.44, 1);
+    box(-0.29, 0, 0.86, -0.20, 0.10, 1.42, 1); box(0.20, 0, 0.86, 0.29, 0.10, 1.42, 1);
+    box(-0.285, 0, 0.74, -0.205, 0.08, 0.86, 0); box(0.205, 0, 0.74, 0.285, 0.08, 0.86, 0);
+    head(0, 0.12, 1.585);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute('aPart', new THREE.Float32BufferAttribute(A, 1));
+  return g;
+}
+// people's colours (ours): skin tones of every kind, summer shirts, trousers
+const DGR_SKIN = ['#f1c7a5', '#e0ac85', '#c68863', '#a86b47', '#8a5434', '#6b3f26', '#4e2c1b', '#d9a07a'];
+const DGR_SHIRT = ['#e04f3f', '#f2c14e', '#3f8fd2', '#ffffff', '#5bb36a', '#d46fb0', '#2e3a55', '#f08a3c', '#8e6fd8', '#45b5aa'];
+const DGR_PANTS = ['#2f4a72', '#3a3a40', '#c7b28a', '#5a4a3a', '#7d8fa6', '#1f2730'];
+// Dots: one Points draw a level for everything it draws as points (trees, cabins, people while small, its speck). Each
+// dot: position (set units, less the focus), aCol, aSz (its diameter, set units), aK (0 a flat disc in aCol, dimmed at
+// dusk; 1 a tree: a shaded ball in the crown's colour, aCol.r its tint, fading out towards DGR.treeR; 2 the speck: a
+// glow in aCol, times uW; 3 a cabin: lit at dusk; 4 a flat disc times uW), aHide (hidden once a metre is this many pixels: its mesh then draws).
+// Under a pixel a dot draws at one with alpha the area it covers.
+function dgrDots(K, set, D, unitM, ro) {
+  const { THREE } = K, U = dgrU(THREE), n = D.length;
+  const P = new Float32Array(n * 3), C = new Float32Array(n * 3), Sz = new Float32Array(n), Kk = new Float32Array(n), Hd = new Float32Array(n);
+  D.forEach((d, i) => { P.set(d.p, 3 * i); C.set(d.c, 3 * i); Sz[i] = d.sz; Kk[i] = d.k; Hd[i] = d.hide || 1e9; });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('aCol', new THREE.BufferAttribute(C, 3));
+  g.setAttribute('aSz', new THREE.BufferAttribute(Sz, 1));
+  g.setAttribute('aK', new THREE.BufferAttribute(Kk, 1));
+  g.setAttribute('aHide', new THREE.BufferAttribute(Hd, 1));
+  g.computeBoundingSphere();
+  const m = new THREE.ShaderMaterial({
+    uniforms: Object.assign({}, U, { uPx: K.U.uPx, uMU: { value: unitM }, uW: { value: 0 } }),
+    vertexShader: `attribute vec3 aCol; attribute float aSz, aK, aHide; uniform float uPx, uMU, uTR, uPxM; uniform vec2 uOff;
+varying vec3 vC; varying float vA, vK;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+  float px = aSz * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6);
+  vA = clamp(px * px, 0.0, 1.0); vC = aCol; vK = aK;
+  if (aK > 0.5 && aK < 1.5) vA *= 1.0 - smoothstep(0.8 * uTR, uTR, length(vec2(position.x, -position.z) * uMU + uOff));
+  if (uPxM >= aHide) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  gl_PointSize = clamp(px, 1.0, 512.0); }`,
+    fragmentShader: `${DGR_UNI}
+uniform float uW;
+varying vec3 vC; varying float vA, vK;
+void main() { vec2 c = gl_PointCoord * 2.0 - 1.0; float r2 = dot(c, c); if (r2 > 1.0) discard;
+  vec3 col = vC * mix(0.45, 1.0, uDay); float a = vA;
+  if (vK > 0.5 && vK < 1.5) { vec3 nr = vec3(c.x, -c.y, sqrt(1.0 - r2)); col = dgrCrown() * (0.85 + 0.3 * vC.r) * (0.55 + 0.45 * dot(nr, normalize(vec3(-0.5, 0.6, 0.6)))); }
+  else if (vK > 1.5 && vK < 2.5) { col = vC; a *= uW * (1.0 - r2); }
+  else if (vK > 3.5) a *= uW;
+  else if (vK > 2.5) col = mix(vec3(0.95, 0.45, 0.28), vec3(0.72, 0.16, 0.12), uDay);
+  gl_FragColor = vec4(col, a); }`,
+    transparent: true, depthWrite: false,
+  });
+  diveClip(m);
+  set.mats.push(m);
+  const pts = new THREE.Points(g, m); pts.renderOrder = ro; pts.frustumCulled = false;
+  set.group.add(pts);
+  return { pts, geo: g, mat: m, n };
+}
+// A list of people { e, n (m about the spot), pose, yaw (rad), skin, shirt, pants } in a set's frame (unitM metres a unit,
+// its ground at y = gy, F the focus): their dots (for dgrDots: hidden once a person is DPARK.meshPx pixels tall) and one
+// instanced mesh holding the three poses (each instance draws its own: the others fold away). Returns { dots, mesh, geo,
+// update(pxm), counts(pxm) }.
+function dgrPeople(K, set, list, unitM, gy, F, ro) {
+  const { THREE } = K, U = dgrU(THREE), n = list.length, col = h => K.rgb(h), hide = DPARK.meshPx / 1.7;
+  const dots = list.map(p => ({ p: [p.e / unitM - F[0], gy + (p.pose === 0 ? 0.85 : p.pose === 1 ? 0.45 : 0.12) / unitM - F[1], -p.n / unitM - F[2]],
+    c: col(p.shirt), sz: (p.pose === 0 ? 1.0 : p.pose === 1 ? 0.7 : 0.9) / unitM, k: 0, hide }));
+  // the three poses in one geometry, aP the pose of each vertex
+  const parts = [0, 1, 2].map(k => dgrFigure(THREE, k)), cat = (name, sz) => { const out = []; for (const g of parts) out.push(...g.attributes[name].array); return new THREE.Float32BufferAttribute(out, sz); };
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', cat('position', 3)); g.setAttribute('normal', cat('normal', 3)); g.setAttribute('aPart', cat('aPart', 1));
+  const aP = []; parts.forEach((q, k) => { for (let i = 0; i < q.attributes.position.count; i++) aP.push(k); });
+  g.setAttribute('aP', new THREE.Float32BufferAttribute(aP, 1));
+  const triPose = parts.map(q => q.attributes.position.count / 3);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: Object.assign({}, U),
+    vertexShader: `attribute float aPart, aP, aPose; attribute vec3 aC0, aC1, aC2; varying vec3 vN, vC;
+void main() { vec4 w = instanceMatrix * vec4(position, 1.0); vN = mat3(instanceMatrix) * normal;
+  vC = aPart < 0.5 ? aC0 : aPart < 1.5 ? aC1 : aC2; gl_Position = projectionMatrix * modelViewMatrix * w;
+  if (abs(aP - aPose) > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
+    fragmentShader: `${DGR_UNI}
+varying vec3 vN, vC;
+${DGR_LAMBERT}
+void main() { gl_FragColor = vec4(vC * dgrLight(normalize(vN)), 1.0); }`,
+  });
+  diveClip(mat, { shell: true, pos: '(instanceMatrix * vec4(position, 1.0)).xyz' });
+  set.mats.push(mat);
+  const c0 = new Float32Array(n * 3), c1 = new Float32Array(n * 3), c2 = new Float32Array(n * 3), ps = new Float32Array(n);
+  const im = new THREE.InstancedMesh(g, mat, n), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(1 / unitM, 1 / unitM, 1 / unitM), ax = new THREE.Vector3(0, 1, 0);
+  list.forEach((p, i) => {
+    v.set(p.e / unitM - F[0], gy - F[1], -p.n / unitM - F[2]); q.setFromAxisAngle(ax, p.yaw);
+    m4.compose(v, q, sc); im.setMatrixAt(i, m4);
+    c0.set(col(p.skin), 3 * i); c1.set(col(p.shirt), 3 * i); c2.set(col(p.pants), 3 * i); ps[i] = p.pose;
+  });
+  g.setAttribute('aC0', new THREE.InstancedBufferAttribute(c0, 3)); g.setAttribute('aC1', new THREE.InstancedBufferAttribute(c1, 3));
+  g.setAttribute('aC2', new THREE.InstancedBufferAttribute(c2, 3)); g.setAttribute('aPose', new THREE.InstancedBufferAttribute(ps, 1));
+  g.computeBoundingSphere();
+  im.renderOrder = ro; im.frustumCulled = false; im.visible = false;
+  set.group.add(im);
+  const tri = list.reduce((s, p) => s + triPose[p.pose], 0);
+  // a person is a mesh once its height is DPARK.meshPx pixels (at the focus: a function of Z alone)
+  const big = pxm => pxm >= hide;
+  return {
+    dots, mesh: im, geo: g,
+    update(pxm) { im.visible = big(pxm); },
+    counts(pxm) { const b = big(pxm); return { draws: b ? 1 : 0, tris: b ? tri : 0, points: b ? 0 : n }; },
+  };
+}
+// n people about the spot, from r0 to r1 m, standing only where ok(e, n) (a meadow, no path): seeded
+function dgrCrowd(seed, count, r0, r1, ok) {
+  const r = dgrRng(seed), out = [], pick = a => a[Math.floor(r() * a.length)];
+  for (let t = 0; out.length < count && t < count * 200; t++) {
+    const a = r() * 2 * Math.PI, d = r0 + (r1 - r0) * Math.sqrt(r()), e = Math.cos(a) * d, n = Math.sin(a) * d;
+    if (!ok(e, n)) continue;
+    const pose = r() < 0.4 ? 0 : r() < 0.6 ? 1 : 2, base = { e, n, pose, yaw: r() * 2 * Math.PI, skin: pick(DGR_SKIN), shirt: pick(DGR_SHIRT), pants: pick(DGR_PANTS) };
+    out.push(base);
+    // (some sit or lie in twos)
+    if (pose && r() < 0.45 && out.length < count) out.push({ e: e + 0.9 * Math.cos(base.yaw), n: n - 0.9 * Math.sin(base.yaw), pose: r() < 0.5 ? 1 : 2, yaw: base.yaw + (r() - 0.5) * 0.6, skin: pick(DGR_SKIN), shirt: pick(DGR_SHIRT), pants: pick(DGR_PANTS) });
+  }
+  return out;
+}
+
+// --------------------------------------------------------------------------------------------------- the set --
+SETS.park = function (K) {
+  const { THREE } = K, set = K.newSet('park'), Lkey = DIVE_LKEY.park, L = ZL(Lkey), unitM = ZF('size_park') / 2, gy = DGR.gy;
+  const rp = Math.pow(10, ZL(DIVE_LKEY.picnic) - L);
+  const child = { at: [0, gy - gy * rp, 0], q: [0, 0, 0, 1] };
+  const SP = [0, gy, 0], S = {};
+  const Hw = ZF('wheel_h'), D = DPARK.wheelDiam * Hw, axY = Hw - D / 2;
+  const st = Z => {
+    const pxm = divePxu(1) / Math.pow(10, Z) * 2, lf = L - Z;
+    return {
+      pxm, ground: Z <= DGR.swapPark && Z > DGR.swapPicnic,
+      speck: diveTier(Math.pow(10, lf), DIVE_TIER.speck[0], DIVE_TIER.speck[1] + 0.3) * (1 - dgrSmooth(0.8, 2.5, D * pxm)),
+      mesh: pxm >= 1,
+    };
+  };
+  Object.assign(set, {
+    L, Lkey, child, childKey: 'picnic', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
+    tiers: { speck: DIVE_TIER.speck, shape: [-1.7, -0.5], detail: [-0.8, 2.5], context: [0, 2.5] }, prime: [],
+    build(K2, F) {
+      set.F = F;
+      const U = dgrU(THREE);
+      if (!S.ground) {
+        S.geo = dgrGround(THREE, F, gy, unitM, SP, 2e-5, 3, 1.3, 48);
+        S.gm = dgrGroundMat(K, set, unitM);
+        S.ground = new THREE.Mesh(S.geo, S.gm); S.ground.renderOrder = 19; S.ground.frustumCulled = false;
+        set.group.add(S.ground);
+        return true;
+      }
+      if (!S.tdots) { S.tdots = dgrTrees(F, unitM, gy); return true; }
+      if (!S.wheel) { dgrWheel(K, set, S, F, unitM, gy, Hw, D, axY, U); return true; }
+      const Mx = dgrMap();
+      S.people = dgrPeople(K, set, dgrCrowd(77, DPARK.people, DPARK.near, DPARK.far, (e, n) => {
+        const o = dgrCls(e, n, 3, [0, 0, 0, 0]);
+        return o[1] > 0.9 && Math.hypot(e - Mx.fair[0], n - Mx.fair[1]) > Mx.fair[2];
+      }), unitM, gy, F, 21);
+      // (trees nearest the focus last, so the nearer draw over the farther)
+      const all = S.tdots.concat(S.wdots, S.people.dots), fd = d => d.p[0] * d.p[0] + d.p[1] * d.p[1] + d.p[2] * d.p[2];
+      all.sort((a, b) => fd(b) - fd(a));
+      S.dots = dgrDots(K, set, all, unitM, 20);
+      S.ground.visible = S.dots.pts.visible = false;
+      set.prime = [S.geo, S.dots.geo, S.wgeo, S.lgeo, S.people.geo];
+      return false;
+    },
+    update(P) {
+      const Z = P.dz, w = st(Z);
+      if (!S.people) return;
+      dgrFrame(Z);
+      S.ground.visible = w.ground;
+      S.geo.setDrawRange(0, dgrGroundCount(S.geo, Math.pow(10, L - Z)));
+      S.dots.pts.visible = true; S.dots.mat.uniforms.uW.value = w.speck;
+      S.lines.visible = true;
+      S.lm.uniforms.uMesh.value = w.mesh ? 1 : 0;
+      S.wheel.visible = w.mesh;
+      S.people.update(w.pxm);
+    },
+    // the ground fills the view while it draws
+    cover(Z) { return st(Z).ground ? 1 : 0; },
+    sdf: p => Math.hypot(p[0], p[1], p[2]) - 1,
+    contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
+    counts(Z) {
+      const lf = L - Z;
+      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !S.people) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      const w = st(Z), pc = S.people.counts(w.pxm);
+      return {
+        draws: (w.ground ? 1 : 0) + 2 + (w.mesh ? 1 : 0) + pc.draws,
+        tris: (w.ground ? dgrGroundCount(S.geo, Math.pow(10, lf)) / 3 : 0) + (w.mesh ? S.wgeo.attributes.position.count / 3 : 0) + pc.tris,
+        points: S.dots.n - (w.mesh ? DPARK.cabins : 0) - (pc.draws ? S.people.dots.length : 0),
+        segs: S.lgeo.attributes.position.count / 2,
+      };
+    },
+  });
+  return set;
+};
+
+// The trees: the wood (the classifier's rest) within DGR.treeR of the spot as single trees on a jittered grid, so their
+// crowns cover DGR.crownCover of it; the avenue's chestnuts. One dot each (dgrDots: a shaded ball).
+function dgrTrees(F, unitM, gy) {
+  const r = dgrRng(9191), M = dgrMap(), R = DGR.treeR, [c0, c1] = DPARK.crown, cm = (c0 + c1) / 2;
+  const cell = Math.sqrt(Math.PI * cm * cm / DGR.crownCover), T = [];
+  for (let y = -R; y < R; y += cell) for (let x = -R; x < R; x += cell) {
+    const e = x + r() * cell, n = y + r() * cell, cr = c0 + (c1 - c0) * r(), p = r(), t = r();
+    if (Math.hypot(e, n) > R) continue;
+    if (p > dgrWood(e, n, 4)) continue;
+    T.push([e, n, cr, t]);
+  }
+  // the avenue's chestnuts, both sides
+  const a = M.allee.p, dx = a[2] - a[0], dy = a[3] - a[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l;
+  for (let s = 0; s < l; s += DPARK.alleeStep) for (const side of [-1, 1]) {
+    const e = a[0] + ux * s - uy * DPARK.allee * side, n = a[1] + uy * s + ux * DPARK.allee * side;
+    if (Math.hypot(e, n) < R && dgrCls(e, n, 4, [0, 0, 0, 0])[0] < 0.1) T.push([e, n, 4.2 + r(), r()]);
+  }
+  return T.map(q => ({ p: [q[0] / unitM - F[0], gy + (DPARK.trunk + q[2]) / unitM - F[1], -q[1] / unitM - F[2]], c: [q[3], 0, 0], sz: 2 * q[2] / unitM, k: 1 }));
+}
+
+// The Giant Ferris Wheel (drawn after it: FACTS wheel_h; its cabins, rims and towers illustrative): built in metres about
+// its foot (u along its face, y up, w along the axle), then set into the park's units.
+function dgrWheel(K, set, S, F, unitM, gy, Hw, D, axY, U) {
+  const { THREE } = K, wp = dgrM(DGR.wheel[0], DGR.wheel[1]), b = DPARK.axle * Math.PI / 180;
+  const W = [Math.sin(b), 0, -Math.cos(b)], Uu = [-W[2], 0, W[0]];   // the axle (east, up, south), across its face
+  const at = (u, y, w) => [wp[0] / unitM + (u * Uu[0] + w * W[0]) / unitM - F[0], gy + y / unitM - F[1], -wp[1] / unitM + (u * Uu[2] + w * W[2]) / unitM - F[2]];
+  const R = D / 2, g2 = DPARK.rimGap / 2, NS = 96, NC = DPARK.cabins;
+  // the lines: rims (aW the rim's width), spokes (cables), the towers' legs; aM 1: drawn by the mesh once it shows
+  const LP = [], LW = [], LM = [];
+  const seg = (a, c, wd, m) => { LP.push(...a, ...c); LW.push(wd, wd); LM.push(m, m); };
+  for (const w of [-g2, g2]) for (let i = 0; i < NS; i++) {
+    const a0 = 2 * Math.PI * i / NS, a1 = 2 * Math.PI * (i + 1) / NS;
+    seg(at(R * Math.cos(a0), axY + R * Math.sin(a0), w), at(R * Math.cos(a1), axY + R * Math.sin(a1), w), DPARK.rimW, 1);
+  }
+  for (const w of [-g2, g2]) for (let i = 0; i < 60; i++) { const a = 2 * Math.PI * (i + 0.5) / 60; seg(at(0, axY, w * 0.4), at(R * Math.cos(a), axY + R * Math.sin(a), w), 0.12, 0); }
+  const legs = [];
+  for (const sw of [-1, 1]) for (const su of [-1, 1]) legs.push([at(0, axY, sw * (g2 + 1.2)), at(su * 13, 0, sw * (g2 + 6))]);
+  for (const l of legs) seg(l[0], l[1], 0.9, 1);
+  const lg = new THREE.BufferGeometry();
+  lg.setAttribute('position', new THREE.Float32BufferAttribute(LP, 3));
+  lg.setAttribute('aW', new THREE.Float32BufferAttribute(LW, 1));
+  lg.setAttribute('aM', new THREE.Float32BufferAttribute(LM, 1));
+  lg.computeBoundingSphere();
+  const lm = new THREE.ShaderMaterial({
+    uniforms: Object.assign({}, U, { uPx: K.U.uPx, uMU: { value: unitM }, uMesh: { value: 0 } }),
+    vertexShader: `attribute float aW, aM; uniform float uPx, uMU, uMesh; varying float vA;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+  float px = aW / uMU * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6); vA = clamp(px * 2.5, 0.0, 1.0) * (1.0 - aM * uMesh); }`,
+    fragmentShader: `${DGR_UNI}
+varying float vA;
+void main() { gl_FragColor = vec4(mix(vec3(0.85, 0.55, 0.36), vec3(0.62, 0.30, 0.24), uDay), vA); }`,
+    transparent: true, depthWrite: false,
+  });
+  diveClip(lm, { shell: true });
+  // the mesh: rims as square tubes, cabins, the axle, the towers' legs (vertex colours, a glow for the lit cabins)
+  const MP = [], MN = [], MC = [], MG = [];
+  const quad = (a, b2, c, d, n, col, gl) => { for (const p of [a, b2, c, a, c, d]) { MP.push(...p); MN.push(...n); MC.push(...col); MG.push(gl); } };
+  const rimC = [0.62, 0.20, 0.16], steel = [0.30, 0.28, 0.27], cab = [0.72, 0.12, 0.10];
+  const hw = DPARK.rimW / 2;
+  for (const w of [-g2, g2]) for (let i = 0; i < NS; i++) {
+    const a0 = 2 * Math.PI * i / NS, a1 = 2 * Math.PI * (i + 1) / NS, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+    const p = (c, s, dr, dw) => at((R + dr) * c, axY + (R + dr) * s, w + dw);
+    const nO0 = [c0 * Uu[0], s0, c0 * Uu[2]];
+    quad(p(c0, s0, hw, -hw), p(c1, s1, hw, -hw), p(c1, s1, hw, hw), p(c0, s0, hw, hw), nO0, rimC, 0);
+    quad(p(c0, s0, -hw, hw), p(c1, s1, -hw, hw), p(c1, s1, -hw, -hw), p(c0, s0, -hw, -hw), nO0.map(x => -x), rimC, 0);
+    quad(p(c0, s0, -hw, hw), p(c0, s0, hw, hw), p(c1, s1, hw, hw), p(c1, s1, -hw, hw), W, rimC, 0);
+    quad(p(c1, s1, -hw, -hw), p(c1, s1, hw, -hw), p(c0, s0, hw, -hw), p(c0, s0, -hw, -hw), W.map(x => -x), rimC, 0);
+  }
+  // a box in the wheel's frame (u, y, w), lengths du, dy, dw
+  const box = (u, y, w, du, dy, dw, col, gl) => {
+    const c = (a, b2, d) => at(u + a * du / 2, y + b2 * dy / 2, w + d * dw / 2);
+    quad(c(-1, 1, -1), c(-1, 1, 1), c(1, 1, 1), c(1, 1, -1), [0, 1, 0], col, gl * 0.3);
+    quad(c(-1, -1, 1), c(-1, -1, -1), c(1, -1, -1), c(1, -1, 1), [0, -1, 0], col, 0);
+    quad(c(1, -1, -1), c(1, 1, -1), c(1, 1, 1), c(1, -1, 1), Uu, col, gl);
+    quad(c(-1, -1, 1), c(-1, 1, 1), c(-1, 1, -1), c(-1, -1, -1), Uu.map(x => -x), col, gl);
+    quad(c(-1, -1, -1), c(-1, 1, -1), c(1, 1, -1), c(1, -1, -1), W.map(x => -x), col, gl);
+    quad(c(1, -1, 1), c(1, 1, 1), c(-1, 1, 1), c(-1, -1, 1), W, col, gl);
+  };
+  const CP = [];
+  for (let i = 0; i < NC; i++) {
+    const a = 2 * Math.PI * i / NC + 0.1, u = R * Math.cos(a), y = axY + R * Math.sin(a) - 1.6;
+    box(u, y, 0, 2.6, 2.4, DPARK.rimGap - 0.6, cab, 1); CP.push(at(u, y, 0));
+  }
+  box(0, axY, 0, 1.6, 1.6, DPARK.rimGap + 4, steel, 0);
+  // the towers: each leg a thin box along it (from the axle's end to the ground)
+  const legBox = (p0, p1) => {
+    const d = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], l = Math.hypot(...d), t = d.map(x => x / l), up = Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+    let s = [t[1] * up[2] - t[2] * up[1], t[2] * up[0] - t[0] * up[2], t[0] * up[1] - t[1] * up[0]]; const sl = Math.hypot(...s); s = s.map(x => x / sl);
+    const o = [t[1] * s[2] - t[2] * s[1], t[2] * s[0] - t[0] * s[2], t[0] * s[1] - t[1] * s[0]], k = 0.45 / unitM;
+    const c = (p, a, b2) => [p[0] + (s[0] * a + o[0] * b2) * k, p[1] + (s[1] * a + o[1] * b2) * k, p[2] + (s[2] * a + o[2] * b2) * k];
+    quad(c(p0, -1, -1), c(p1, -1, -1), c(p1, 1, -1), c(p0, 1, -1), o.map(x => -x), steel, 0);
+    quad(c(p0, 1, 1), c(p1, 1, 1), c(p1, -1, 1), c(p0, -1, 1), o, steel, 0);
+    quad(c(p0, 1, -1), c(p1, 1, -1), c(p1, 1, 1), c(p0, 1, 1), s, steel, 0);
+    quad(c(p0, -1, 1), c(p1, -1, 1), c(p1, -1, -1), c(p0, -1, -1), s.map(x => -x), steel, 0);
+  };
+  for (const l of legs) legBox(l[0], l[1]);
+  const wg = new THREE.BufferGeometry();
+  wg.setAttribute('position', new THREE.Float32BufferAttribute(MP, 3));
+  wg.setAttribute('normal', new THREE.Float32BufferAttribute(MN, 3));
+  wg.setAttribute('aCol', new THREE.Float32BufferAttribute(MC, 3));
+  wg.setAttribute('aG', new THREE.Float32BufferAttribute(MG, 1));
+  wg.computeBoundingSphere();
+  const wm = new THREE.ShaderMaterial({
+    uniforms: Object.assign({}, U),
+    vertexShader: `attribute vec3 aCol; attribute float aG; varying vec3 vN, vC; varying float vG;
+void main() { vN = normal; vC = aCol; vG = aG; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `${DGR_UNI}
+varying vec3 vN, vC; varying float vG;
+${DGR_LAMBERT}
+void main() { gl_FragColor = vec4(vC * dgrLight(normalize(vN)) + vec3(1.0, 0.8, 0.5) * vG * 0.35 * (1.0 - 0.7 * uDay), 1.0); }`,
+    side: THREE.DoubleSide,
+  });
+  diveClip(wm, { shell: true });
+  // the cabins as dots while small (lit), and the wheel's glow (the park's speck) while it is under a few pixels
+  S.wdots = CP.map(p => ({ p, c: [1, 1, 1], sz: 3.2 / unitM, k: 3, hide: 1 })).concat([{ p: at(0, axY, 0), c: [1.0, 0.62, 0.36], sz: D / unitM, k: 2 }]);
+  set.mats.push(lm, wm);
+  S.lines = new THREE.LineSegments(lg, lm); S.lines.renderOrder = 20.4;
+  S.wheel = new THREE.Mesh(wg, wm); S.wheel.renderOrder = 20.2;
+  for (const o of [S.lines, S.wheel]) { o.frustumCulled = false; o.visible = false; }
+  set.group.add(S.lines, S.wheel);
+  S.lm = lm; S.wgeo = wg; S.lgeo = lg;
+}
+
+// The picnic (WP4; src/SPEC.md sections 2 to 5): the blanket on the meadow and what lies on it, the grass about it blade
+// by blade, and about twenty people near by (generic, no faces). The person on the blanket is body.js's: it lies on its
+// back with its head to the north-west (DGR.head), on the blanket's top (DGR.bodyGy body units over the body's origin).
+// Its frame: the park's axes (x east, y up, -z north), one unit half of size_picnic, its origin DGR.gy units under the
+// spot's ground: the blanket's middle. Its child, the body, has its origin under the blanket's middle.
+// What it draws (focus-relative, float32):
+//   the ground   from Z DGR.swapPicnic in (city.js's shader: the same pixels as the park's at the swap)
+//   the grass    blades within DPIC.grassR of the spot, each coloured as the ground under it until it is a few pixels
+//                long, fading out towards DPIC.grassR (the ground's own grain beyond)
+//   the blanket  and a basket, a bottle, a book: one mesh (a tartan of ours); a point of the blanket's colour while it is
+//                under DPIC.meshPx pixels (the picnic's speck)
+//   the people   dgrPeople (park.js): points, then meshes
+
+const DPIC = {
+  grassR: 3.2, grassN: 14000, blade: [0.05, 0.11],   // m: the grass's reach about the spot; blades; their height (drawn)
+  people: 20, near: 4, far: 30,                       // the picnic's people, m from the spot
+  meshPx: 3,                                          // the blanket: a point under this many pixels long
+};
+
+SETS.picnic = function (K) {
+  const { THREE } = K, set = K.newSet('picnic'), Lkey = DIVE_LKEY.picnic, L = ZL(Lkey), unitM = ZF('size_picnic') / 2, gy = DGR.gy;
+  const rb = Math.pow(10, ZL(DIVE_LKEY.body) - L), [bl, bw, bt] = DGR.blanket;
+  const child = { at: [0, gy + bt / unitM - DGR.bodyGy * rb, 0], q: [0, 0, 0, 1] };
+  const SP = [0, gy, 0], S = {};
+  // the blanket's long axis (feet to head: towards DGR.head) and across it, in [east, north]
+  const hb = DGR.head * Math.PI / 180, ax = [Math.sin(hb), Math.cos(hb)], ac = [ax[1], -ax[0]];
+  const onBlanket = (e, n, m) => Math.abs(e * ax[0] + n * ax[1]) < bl / 2 + m && Math.abs(e * ac[0] + n * ac[1]) < bw / 2 + m;
+  const st = Z => {
+    const pxm = divePxu(1) / Math.pow(10, Z) * 2;
+    return { pxm, ground: Z <= DGR.swapPicnic, grass: Z <= DGR.swapPicnic + 0.4, blanket: bl * pxm >= DPIC.meshPx };
+  };
+  Object.assign(set, {
+    L, Lkey, child, childKey: 'body', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
+    tiers: { speck: DIVE_TIER.speck, shape: [-1.7, -0.5], detail: [-0.8, 2.5], context: [0, 2.5] }, prime: [],
+    build(K2, F) {
+      set.F = F;
+      const U = dgrU(THREE);
+      // (the metres of a point of this frame, less the focus, as [x, y, z] units)
+      const at = (e, h, n) => [e / unitM - F[0], gy + h / unitM - F[1], -n / unitM - F[2]];
+      if (!S.ground) {
+        S.geo = dgrGround(THREE, F, gy, unitM, SP, 2e-5, 40, 1.3, 48);
+        S.gm = dgrGroundMat(K, set, unitM);
+        S.ground = new THREE.Mesh(S.geo, S.gm); S.ground.renderOrder = 22; S.ground.frustumCulled = false;
+        set.group.add(S.ground);
+        return true;
+      }
+      if (!S.mesh) {
+        // One mesh (one draw) for the grass, the blanket and what lies on it: aK 0 a thing in its vertex colour, 1 the
+        // blanket's tartan (aUV its u, v in metres), 2 a blade of grass (aB its foot, m east and north of the spot; aH 0 at
+        // the foot, 1 at the tip; aT a tint). The grass and the blanket show by turns of their own (uG, uB: the others
+        // fold away in the vertex shader).
+        const MP = [], MN = [], MC = [], MK = [], MUV = [], MB = [], MH = [];
+        const put = (p, n, c, k, uv, b, h) => { MP.push(...p); MN.push(...n); MC.push(...c); MK.push(k); MUV.push(...uv); MB.push(...b); MH.push(h); };
+        // the grass: blades on a jittered disc about the spot, none under the blanket
+        const r = dgrRng(515), N = DPIC.grassN;
+        let nG = 0;
+        for (let i = 0; nG < N && i < N * 4; i++) {
+          const a = r() * 2 * Math.PI, d = DPIC.grassR * Math.sqrt(r()), e = Math.cos(a) * d, n = Math.sin(a) * d;
+          if (onBlanket(e, n, 0.03)) continue;
+          const h = DPIC.blade[0] + (DPIC.blade[1] - DPIC.blade[0]) * r(), yaw = r() * 2 * Math.PI, lean = (r() - 0.5) * 0.6, wd = 0.0025 + 0.002 * r(), t = r();
+          const cx = Math.cos(yaw) * wd, cy = Math.sin(yaw) * wd, lx = Math.cos(yaw + 1.57) * lean * h, ly = Math.sin(yaw + 1.57) * lean * h;
+          put(at(e - cx, 0, n - cy), [0, 1, 0], [t, 0, 0], 2, [0, 0], [e, n], 0);
+          put(at(e + cx, 0, n + cy), [0, 1, 0], [t, 0, 0], 2, [0, 0], [e, n], 0);
+          put(at(e + lx, h, n + ly), [0, 1, 0], [t, 0, 0], 2, [0, 0], [e, n], 1);
+          nG++;
+        }
+        S.nG = nG;
+        // the blanket (a little crumpled), its edge down to the grass
+        const nu = 24, nv = 20, crumple = (u, v) => 0.004 * (dgrNoise(u * 3.1 + 1.7, v * 3.1 + 4.2) - 0.5) + 0.003 * Math.max(0, 1 - Math.abs(Math.abs(u) - bl / 2) * 12);
+        const en = (u, v) => [u * ax[0] + v * ac[0], u * ax[1] + v * ac[1]];
+        const bp = (u, v) => { const q = en(u, v); return at(q[0], bt + crumple(u, v), q[1]); };
+        const Z0 = [0, 0];
+        for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+          const u0 = -bl / 2 + bl * i / nu, u1 = -bl / 2 + bl * (i + 1) / nu, v0 = -bw / 2 + bw * j / nv, v1 = -bw / 2 + bw * (j + 1) / nv;
+          for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v0], [u1, v1], [u0, v1]]) put(bp(u, v), [0, 1, 0], [1, 1, 1], 1, [u, v], Z0, 0);
+        }
+        const edge = (u0, v0, u1, v1) => { const a = bp(u0, v0), c = bp(u1, v1), p0 = en(u0, v0), p1 = en(u1, v1), a0 = at(p0[0], 0, p0[1]), c0 = at(p1[0], 0, p1[1]);
+          for (const p of [a0, c0, c, a0, c, a]) put(p, [0, 1, 0], [0.5, 0.15, 0.12], 0, [0, 0], Z0, 0); };
+        for (let i = 0; i < nu; i++) { const u0 = -bl / 2 + bl * i / nu, u1 = u0 + bl / nu; edge(u0, -bw / 2, u1, -bw / 2); edge(u1, bw / 2, u0, bw / 2); }
+        for (let j = 0; j < nv; j++) { const v0 = -bw / 2 + bw * j / nv, v1 = v0 + bw / nv; edge(bl / 2, v0, bl / 2, v1); edge(-bl / 2, v1, -bl / 2, v0); }
+        // a box on the blanket or the grass: centre (u, v along the blanket), its foot at h, sizes, turned by a about up
+        const box = (u, v, h, du, dh, dv, a, col) => {
+          const ca = Math.cos(a), sa = Math.sin(a);
+          const c = (x, y, z) => { const q = en(u + x * du / 2 * ca - z * dv / 2 * sa, v + x * du / 2 * sa + z * dv / 2 * ca); return at(q[0], h + (y + 1) * dh / 2, q[1]); };
+          const dir = (x, z) => { const q = en(x * ca - z * sa, x * sa + z * ca); return [q[0], 0, -q[1]]; };
+          const F4 = [[[0, 1, 0], [-1, 1, -1], [-1, 1, 1], [1, 1, 1], [1, 1, -1]], [dir(1, 0), [1, -1, -1], [1, 1, -1], [1, 1, 1], [1, -1, 1]],
+            [dir(-1, 0), [-1, -1, 1], [-1, 1, 1], [-1, 1, -1], [-1, -1, -1]], [dir(0, 1), [1, -1, 1], [1, 1, 1], [-1, 1, 1], [-1, -1, 1]], [dir(0, -1), [-1, -1, -1], [-1, 1, -1], [1, 1, -1], [1, -1, -1]]];
+          for (const f of F4) for (const q of [f[1], f[2], f[3], f[1], f[3], f[4]]) put(c(...q), f[0], col, 0, [0, 0], Z0, 0);
+        };
+        box(-0.75, 1.05, 0, 0.44, 0.27, 0.30, 0.2, [0.55, 0.40, 0.22]);         // a basket, on the grass by the feet
+        box(-0.75, 1.05, 0.27, 0.46, 0.03, 0.32, 0.2, [0.48, 0.34, 0.18]);      // its lid
+        box(0.55, 0.62, bt, 0.21, 0.035, 0.15, -0.4, [0.20, 0.36, 0.62]);       // a book
+        box(-0.35, 0.95, 0, 0.075, 0.30, 0.075, 0, [0.30, 0.55, 0.40]);          // a bottle
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(MP, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(MN, 3));
+        g.setAttribute('aCol', new THREE.Float32BufferAttribute(MC, 3));
+        g.setAttribute('aK', new THREE.Float32BufferAttribute(MK, 1));
+        g.setAttribute('aUV', new THREE.Float32BufferAttribute(MUV, 2));
+        g.setAttribute('aB', new THREE.Float32BufferAttribute(MB, 2));
+        g.setAttribute('aH', new THREE.Float32BufferAttribute(MH, 1));
+        g.computeBoundingSphere();
+        S.nB = MK.length / 3 - nG;
+        const m = new THREE.ShaderMaterial({
+          uniforms: Object.assign({}, U, { uPx: K.U.uPx, uMU: { value: unitM }, uGR: { value: DPIC.grassR }, uG: { value: 0 }, uB: { value: 0 } }),
+          vertexShader: `attribute vec3 aCol; attribute float aK, aH; attribute vec2 aUV, aB; uniform float uPx, uMU, uG, uB;
+varying vec3 vN, vC; varying vec2 vUV, vB; varying float vK, vH, vL;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+  vN = normal; vC = aCol; vK = aK; vUV = aUV; vB = aB; vH = aH;
+  vL = ${((DPIC.blade[0] + DPIC.blade[1]) / 2).toFixed(3)} / uMU * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6);
+  if ((aK > 1.5 && uG < 0.5) || (aK < 1.5 && uB < 0.5)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
+          fragmentShader: `${DIVE_OCTAVE}
+${DGEO_OCT}
+${DGR_UNI}
+uniform float uGR;
+varying vec3 vN, vC; varying vec2 vUV, vB; varying float vK, vH, vL;
+${DGR_FINE}
+${DGR_LAMBERT}
+void main() {
+  if (vK > 1.5) {
+    // a blade: the ground's own colour under it until it is a few pixels long, fading out towards the grass's reach
+    float here = 0.0;
+    vec3 g = dgrFine(vB, vec3(vB.x, 0.0, -vB.y) * 0.001, uPxM, here);
+    vec3 b = mix(vec3(0.06, 0.09, 0.04), vec3(0.26, 0.40, 0.10), uDay) * mix(0.55, 1.15, vH) * (0.8 + 0.4 * vC.r);
+    float w = smoothstep(2.0, 7.0, vL) * (1.0 - smoothstep(0.6 * uGR, uGR, length(vB)));
+    gl_FragColor = vec4(mix(g, b, w), 1.0);
+    return;
+  }
+  vec3 c = vC;
+  if (vK > 0.5) {
+    // the tartan (ours): red ground, cream and green bands both ways, a fine dark line
+    vec2 q = fract(vUV / 0.32);
+    float a = step(0.62, q.x) * step(q.x, 0.86), b = step(0.62, q.y) * step(q.y, 0.86), l = step(abs(q.x - 0.3), 0.012) + step(abs(q.y - 0.3), 0.012);
+    c = mix(vec3(0.70, 0.13, 0.12), vec3(0.93, 0.86, 0.70), 0.5 * (a + b));
+    c = mix(c, vec3(0.16, 0.38, 0.22), a * b * 0.7);
+    c = mix(c, vec3(0.08, 0.08, 0.10), min(l, 1.0) * 0.6);
+  }
+  gl_FragColor = vec4(c * dgrLight(normalize(vN)), 1.0);
+}`,
+          side: THREE.DoubleSide,
+        });
+        diveClip(m, { shell: true });
+        set.mats.push(m);
+        S.mesh = new THREE.Mesh(g, m); S.mesh.renderOrder = 22.5; S.mesh.frustumCulled = false; S.mesh.visible = false;
+        set.group.add(S.mesh);
+        S.mgeo = g; S.mm = m;
+        return true;
+      }
+      // the people near by, on the meadow, never on the blanket; their dots and the blanket's (the speck) in one draw
+      S.people = dgrPeople(K, set, dgrCrowd(303, DPIC.people, DPIC.near, DPIC.far, (e, n) => !onBlanket(e, n, 1.5) && dgrCls(e, n, 1, [0, 0, 0, 0])[1] > 0.9), unitM, gy, F, 24);
+      S.dots = dgrDots(K, set, S.people.dots.concat([{ p: at(0, bt, 0), c: [0.78, 0.40, 0.32], sz: Math.sqrt(bl * bw) / unitM, k: 4 }]), unitM, 23.5);
+      S.ground.visible = S.dots.pts.visible = false;
+      set.prime = [S.geo, S.mgeo, S.dots.geo, S.people.geo];
+      return false;
+    },
+    update(P) {
+      const Z = P.dz, w = st(Z);
+      if (!S.people) return;
+      dgrFrame(Z);
+      S.ground.visible = w.ground;
+      S.geo.setDrawRange(0, dgrGroundCount(S.geo, Math.pow(10, L - Z)));
+      S.mm.uniforms.uG.value = w.grass ? 1 : 0; S.mm.uniforms.uB.value = w.blanket ? 1 : 0;
+      S.mesh.visible = w.grass || w.blanket;
+      S.dots.pts.visible = true; S.dots.mat.uniforms.uW.value = w.blanket ? 0 : 1;
+      S.people.update(w.pxm);
+    },
+    // the ground fills the view while it draws
+    cover(Z) { return st(Z).ground ? 1 : 0; },
+    sdf: p => Math.hypot(p[0], p[1], p[2]) - 1,
+    contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
+    counts(Z) {
+      const lf = L - Z;
+      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !S.people) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      const w = st(Z), pc = S.people.counts(w.pxm);
+      return {
+        draws: (w.ground ? 1 : 0) + (w.grass || w.blanket ? 1 : 0) + 1 + pc.draws,
+        tris: (w.ground ? dgrGroundCount(S.geo, Math.pow(10, lf)) / 3 : 0) + (w.grass ? S.nG : 0) + (w.blanket ? S.nB : 0) + pc.tris,
+        points: (w.blanket ? 0 : 1) + (pc.draws ? 0 : S.people.dots.length), segs: 0,
+      };
+    },
+  });
+  return set;
+};
+
+// The person (WP5; src/SPEC.md sections 2 to 5, band 5 "Through the skin"): one generic figure lying on its back on the
+// blanket, head to the north-west, no face; its skin turns to glass at the middle once it is over a third of the view
+// (a fresnel rim stays: the outline never goes) and shows micro's organ models inside (ORGAN3D: lungs, heart, stomach,
+// spleen, pancreas, kidneys, bowel, bladder; the liver is liver.js's own); then the section plane comes down through the
+// wall of the right upper abdomen, and its cut face shows the wall's layers by their depth under the skin (skin, fat,
+// muscle, the fat and the peritoneum under it), leaving open where the liver lies (liver.js).
+//   The figure: our own, in the proportions of lbi's body.js figure (its torso rings, joints and limb radii, re-posed
+// lying with the arms along the sides), one closed surface (a distance field polygonised by surface nets here, so the
+// glass skin has no inner faces), at two levels of detail. lbi's body.js itself (DUSE_LBI_BODY) is not used: its figure
+// is a standing PET scan with the arms raised.
+//   Frames. DBODY.P (metres, as drawn for a 1.7 m person and scaled by FACTS size_person): x the person's left, y towards
+// the crown, z forwards (anterior); lying on the back, so P's z is the content's up, P's y points north-west and P's x
+// north-east (DBODY.R). The body frame: one unit is size_person / 2, axes the content's (the picnic's child.q is the
+// identity; the person is turned here), its origin straight under the person's middle, DBODY.d0 under the blanket (so
+// the body's ball is under the section plane until the person fills the view: test D). DBODY.blanket: the blanket's top
+// under the person's middle, in body units (the picnic places the body by it).
+//   The focus (src/SPEC.md section 3): straight under the top of the liver's dome (liver.js), DBODY.Dl (six lobules)
+// under its capsule, about wall_depth (FACTS) under the skin of the right upper abdomen. The liver's origin (the body's
+// child) is the centre of that dome, DBODY.Rd under its top: the liver's ball sits inside the trunk.
+// Drawing numbers below (the rings, joints, organ places and sizes, the layers' shares of the wall) are illustrative.
+
+const DBODY = (() => {
+  const H = ZF('size_person'), k = H / 1.7, Ub = H / 2, Ul = ZF('size_liver') / 2, lob = ZF('size_lobule');
+  // the trunk: rings [y, half width, half depth, centre z] (lbi's body.js torso, a little fuller), eased between them
+  const RING = [[-0.10, 0.160, 0.105, -0.010], [-0.02, 0.170, 0.112, -0.008], [0.08, 0.155, 0.114, 0.000], [0.17, 0.158, 0.122, 0.000],
+    [0.25, 0.162, 0.125, 0.000], [0.33, 0.165, 0.125, 0.000], [0.42, 0.170, 0.118, 0.000], [0.50, 0.172, 0.100, -0.008], [0.56, 0.110, 0.072, -0.012]]
+    .map(r => r.map(x => x * k));
+  const fade3 = x => x * x * (3 - 2 * x), hyp = Math.hypot;
+  function ringAt(y) {
+    const R = RING, yy = Math.min(R[R.length - 1][0], Math.max(R[0][0], y));
+    let i = 0;
+    while (i < R.length - 2 && yy > R[i + 1][0]) i++;
+    const f = fade3((yy - R[i][0]) / (R[i + 1][0] - R[i][0]));
+    return [1, 2, 3].map(c => R[i][c] + (R[i + 1][c] - R[i][c]) * f);
+  }
+  // the signed distance to an ellipse x²/a² + z²/b² = 1 (three steps of the 0xfaded iteration: close enough for contains)
+  function ellD(px, pz, a, b) {
+    const x0 = Math.abs(px), z0 = Math.abs(pz);
+    let tx = 0.7071, tz = 0.7071;
+    for (let i = 0; i < 3; i++) {
+      const x = a * tx, z = b * tz, ex = (a * a - b * b) * tx * tx * tx / a, ez = (b * b - a * a) * tz * tz * tz / b;
+      const rx = x - ex, rz = z - ez, qx = x0 - ex, qz = z0 - ez, r = hyp(rx, rz), q = hyp(qx, qz) || 1e-12;
+      tx = Math.min(1, Math.max(0, (qx * r / q + ex) / a)); tz = Math.min(1, Math.max(0, (qz * r / q + ez) / b));
+      const t = hyp(tx, tz) || 1; tx /= t; tz /= t;
+    }
+    const d = hyp(x0 - a * tx, z0 - b * tz);
+    return (x0 * x0) / (a * a) + (z0 * z0) / (b * b) < 1 ? -d : d;
+  }
+  function trunk(x, y, z) {
+    const R = RING, y0 = R[0][0], y1 = R[R.length - 1][0], [a, b, zc] = ringAt(y), e = ellD(x, z - zc, a, b);
+    const dy = y < y0 ? y0 - y : y > y1 ? y - y1 : 0;
+    return dy > 0 ? hyp(Math.max(e, 0), dy) : e;
+  }
+  const smin = (a, b, kk) => { const h = Math.max(kk - Math.abs(a - b), 0) / kk; return Math.min(a, b) - h * h * kk * 0.25; };
+  const capD = (c, x, y, z) => {   // a round cone from c.a (radius c.ra) to c.b (radius c.rb)
+    const px = x - c.a[0], py = y - c.a[1], pz = z - c.a[2];
+    let h = (px * c.d[0] + py * c.d[1] + pz * c.d[2]) * c.il;
+    h = h < 0 ? 0 : h > 1 ? 1 : h;
+    return hyp(px - c.d[0] * h, py - c.d[1] * h, pz - c.d[2] * h) - (c.ra + (c.rb - c.ra) * h);
+  };
+  const cap = (a, b, ra, rb, kk) => {
+    a = a.map(v => v * k); b = b.map(v => v * k);
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+    return { a, d, il: 1 / (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]), ra: ra * k, rb: rb * k, kk: kk * k, m, br: hyp(...d) / 2 + Math.max(ra, rb) * k };
+  };
+  const ellE = (c, r) => (x, y, z) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2]; return (Math.sqrt(a * a + b * b + d * d) - 1) * Math.min(r[0], r[1], r[2]); };
+  // the limbs, lying: arms along the sides, palms down, legs straight; [from, to, radius, radius, blend]
+  const LIMB = [];
+  for (const s of [1, -1]) {
+    LIMB.push(cap([0.178 * s, 0.50, -0.035], [0.222 * s, 0.23, -0.075], 0.048, 0.037, 0.05));
+    LIMB.push(cap([0.222 * s, 0.23, -0.075], [0.246 * s, -0.01, -0.085], 0.036, 0.025, 0.025));
+    LIMB.push(cap([0.246 * s, -0.01, -0.088], [0.254 * s, -0.16, -0.092], 0.025, 0.018, 0.012));
+    LIMB.push(cap([0.088 * s, -0.04, -0.035], [0.100 * s, -0.42, -0.068], 0.086, 0.050, 0.06));
+    LIMB.push(cap([0.100 * s, -0.42, -0.068], [0.108 * s, -0.80, -0.090], 0.048, 0.028, 0.025));
+    LIMB.push(cap([0.108 * s, -0.83, -0.098], [0.130 * s, -0.86, 0.060], 0.034, 0.022, 0.025));
+  }
+  const NECK = cap([0, 0.54, -0.035], [0, 0.67, -0.04], 0.052, 0.047, 0.04);
+  const HEAD = ellE([0, 0.76 * k, -0.03 * k], [0.077 * k, 0.105 * k, 0.095 * k]);
+  const CALF = [1, -1].map(s => ellE([0.099 * s * k, -0.59 * k, -0.075 * k], [0.046 * k, 0.11 * k, 0.05 * k]));
+  // the whole figure's signed distance (metres, frame P)
+  function sdfP(x, y, z) {
+    let d = trunk(x, y, z);
+    if (y > 0.45 * k) { d = smin(d, capD(NECK, x, y, z), NECK.kk); d = smin(d, HEAD(x, y, z), 0.03 * k); }
+    for (const L of LIMB) {
+      const dx = x - L.m[0], dy = y - L.m[1], dz = z - L.m[2], m = Math.max(0, d + L.kk + L.br);
+      if (dx * dx + dy * dy + dz * dz > m * m) continue;
+      d = smin(d, capD(L, x, y, z), L.kk);
+    }
+    if (y < -0.4 * k) for (const c of CALF) d = smin(d, c(x, y, z), 0.03 * k);
+    return d;
+  }
+  // P to the content frame: x_P (the left) north-east, y_P (the crown) north-west, z_P up (rows: content x, y, z)
+  const s2 = Math.SQRT1_2, R = [[s2, -s2, 0], [0, 0, 1], [-s2, -s2, 0]];
+  const rotP = v => [R[0][0] * v[0] + R[0][1] * v[1] + R[0][2] * v[2], R[1][0] * v[0] + R[1][1] * v[1] + R[1][2] * v[2], R[2][0] * v[0] + R[2][1] * v[1] + R[2][2] * v[2]];
+  const unrotP = v => [R[0][0] * v[0] + R[1][0] * v[1] + R[2][0] * v[2], R[0][1] * v[0] + R[1][1] * v[1] + R[2][1] * v[2], R[0][2] * v[0] + R[1][2] * v[1] + R[2][2] * v[2]];
+  // the wall over the liver and the liver's dome (liver.js draws it): the skin above the spot S, the wall Tw thick
+  // (wall_depth less the lobules under the capsule), the dome (radius Rd, illustrative) touching the wall's inside there
+  const Dl = 6 * lob, T = ZF('wall_depth'), Tw = T - Dl, Rd = 0.07 * k;
+  const xs = -0.05 * k, ys = 0.245 * k, [ra, rb, rz] = ringAt(ys), zs = rz + rb * Math.sqrt(1 - (xs / ra) * (xs / ra));
+  const nn = [xs / (ra * ra), (zs - rz) / (rb * rb)], nl = hyp(...nn), n = [nn[0] / nl, nn[1] / nl];
+  const Wc = [xs, ys, zs - Tw], C = [Wc[0] - Rd * n[0], ys, Wc[2] - Rd * n[1]], A = [C[0], ys, C[2] + Rd], Fo = [A[0], ys, A[2] - Dl];
+  // (the origin half a unit under the blanket, as the picnic expects it (DGR.bodyGy), and deep enough for test D)
+  const zBack = Math.min(...RING.map(r => r[3] - r[2])), d0 = Math.max(0.5 * Ub, 0.62 * Ub - (Fo[2] - zBack)), O = [0, 0, zBack - d0];
+  const toBody = p => rotP([p[0] - O[0], p[1] - O[1], p[2] - O[2]]).map(v => v / Ub);
+  const fromBody = p => { const q = unrotP(p); return [q[0] * Ub + O[0], q[1] * Ub + O[1], q[2] * Ub + O[2]]; };
+  // the anterior skin's height over (x, y) (the trunk's ellipse; NaN off the trunk)
+  const skinTop = (x, y) => { const [a, b, zc] = ringAt(y); return Math.abs(x) < a ? zc + b * Math.sqrt(1 - (x / a) * (x / a)) : NaN; };
+  return { H, k, Ub, Ul, lob, RING, ringAt, trunk, sdfP, R, rotP, unrotP, toBody, fromBody, skinTop, Dl, T, Tw, Rd, C, A, Fo, O, d0, zBack,
+    blanket: rotP([0, 0, d0]).map(v => v / Ub), lobule0: [A[0], ys, A[2] - Dl],
+    topOver: (Math.max(...RING.map(r => r[3] + r[2])) - Fo[2]) / Ub };   // (the trunk's highest skin over the focus, body units)
+})();
+
+// Surface nets (as micro's organs.js polygonises its models): the distance field f sampled on a grid of cell h over the
+// box lo..hi; a vertex in every cell the surface crosses (the mean of the crossings, pulled onto the surface), a quad
+// round every crossed edge; normals from the field's gradient. A generator: it yields often, so a load step stays short.
+function* dbodyNets(f, lo, hi, h) {
+  const nx = Math.ceil((hi[0] - lo[0]) / h) + 1, ny = Math.ceil((hi[1] - lo[1]) / h) + 1, nz = Math.ceil((hi[2] - lo[2]) / h) + 1;
+  const id3 = (i, j, kk) => (i * ny + j) * nz + kk, F = new Float32Array(nx * ny * nz);
+  for (let i = 0; i < nx; i++) {
+    for (let j = 0; j < ny; j++) for (let kk = 0; kk < nz; kk++) F[id3(i, j, kk)] = f(lo[0] + i * h, lo[1] + j * h, lo[2] + kk * h);
+    yield;
+  }
+  const VI = new Int32Array(nx * ny * nz).fill(-1), P = [], N = [], e = h * 0.05;
+  const EG = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], cv = new Float64Array(8);
+  for (let i = 0; i < nx - 1; i++) {
+    for (let j = 0; j < ny - 1; j++) for (let kk = 0; kk < nz - 1; kk++) {
+      let neg = 0;
+      for (let c = 0; c < 8; c++) { cv[c] = F[id3(i + (c & 1), j + (c >> 1 & 1), kk + (c >> 2 & 1))]; if (cv[c] < 0) neg++; }
+      if (neg === 0 || neg === 8) continue;
+      let sx = 0, sy = 0, sz = 0, ne = 0;
+      for (const [a, b] of EG) {
+        if ((cv[a] < 0) === (cv[b] < 0)) continue;
+        const t = cv[a] / (cv[a] - cv[b]);
+        sx += (a & 1) + ((b & 1) - (a & 1)) * t; sy += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; sz += (a >> 2 & 1) + ((b >> 2 & 1) - (a >> 2 & 1)) * t; ne++;
+      }
+      let x = lo[0] + (i + sx / ne) * h, y = lo[1] + (j + sy / ne) * h, z = lo[2] + (kk + sz / ne) * h;
+      for (let it = 0; it < 2; it++) {   // (pulled onto the surface along the gradient, twice)
+        const d = f(x, y, z), gx = f(x + e, y, z) - f(x - e, y, z), gy = f(x, y + e, z) - f(x, y - e, z), gz = f(x, y, z + e) - f(x, y, z - e), gl = Math.hypot(gx, gy, gz) || 1;
+        const pull = Math.max(-h * 0.5, Math.min(h * 0.5, d));
+        x -= gx / gl * pull; y -= gy / gl * pull; z -= gz / gl * pull;
+      }
+      const gx = f(x + e, y, z) - f(x - e, y, z), gy = f(x, y + e, z) - f(x, y - e, z), gz = f(x, y, z + e) - f(x, y, z - e), gl = Math.hypot(gx, gy, gz) || 1;
+      VI[id3(i, j, kk)] = P.length / 3; P.push(x, y, z); N.push(gx / gl, gy / gl, gz / gl);
+    }
+    yield;
+  }
+  const I = [];
+  const quad = (a, b, c, d, dir, axis) => {
+    if (a < 0 || b < 0 || c < 0 || d < 0) return;
+    const ux = P[3 * c] - P[3 * a], uy = P[3 * c + 1] - P[3 * a + 1], uz = P[3 * c + 2] - P[3 * a + 2], vx = P[3 * d] - P[3 * b], vy = P[3 * d + 1] - P[3 * b + 1], vz = P[3 * d + 2] - P[3 * b + 2];
+    const nv = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx][axis];
+    if (nv * dir >= 0) I.push(a, b, c, a, c, d); else I.push(a, c, b, a, d, c);
+  };
+  for (let i = 1; i < nx - 1; i++) {
+    for (let j = 1; j < ny - 1; j++) for (let kk = 1; kk < nz - 1; kk++) {
+      const v0 = F[id3(i, j, kk)];
+      if ((v0 < 0) !== (F[id3(i + 1, j, kk)] < 0)) quad(VI[id3(i, j - 1, kk - 1)], VI[id3(i, j, kk - 1)], VI[id3(i, j, kk)], VI[id3(i, j - 1, kk)], v0 < 0 ? 1 : -1, 0);
+      if ((v0 < 0) !== (F[id3(i, j + 1, kk)] < 0)) quad(VI[id3(i - 1, j, kk - 1)], VI[id3(i - 1, j, kk)], VI[id3(i, j, kk)], VI[id3(i, j, kk - 1)], v0 < 0 ? 1 : -1, 1);
+      if ((v0 < 0) !== (F[id3(i, j, kk + 1)] < 0)) quad(VI[id3(i - 1, j - 1, kk)], VI[id3(i, j - 1, kk)], VI[id3(i, j, kk)], VI[id3(i - 1, j, kk)], v0 < 0 ? 1 : -1, 2);
+    }
+    if (i % 8 === 0) yield;
+  }
+  return { pos: P, nrm: N, idx: I };
+}
+
+// the GLSL of the trunk's rings (P metres): bodyRing(y) = (half width, half depth, centre z), eased as DBODY.ringAt
+const DBODY_RING_GLSL = `
+uniform vec4 uRing[9];
+vec3 bodyRing(float y) {
+  float yy = clamp(y, uRing[0].x, uRing[8].x);
+  vec4 r0 = uRing[0], r1 = uRing[1];
+  for (int i = 1; i < 8; i++) { if (yy > uRing[i].x) { r0 = uRing[i]; r1 = uRing[i + 1]; } }
+  float f = clamp((yy - r0.x) / (r1.x - r0.x), 0.0, 1.0); f = f * f * (3.0 - 2.0 * f);
+  return mix(r0.yzw, r1.yzw, f);
+}
+`;
+
+// micro's organ models in the body (ORGAN3D ids; P metres: centre, the model's radius, a turn about y_P), illustrative
+const DBODY_ORG = [
+  ['lungs', [0, 0.405, -0.005], 0.15, 0], ['heart', [0.03, 0.335, 0.035], 0.064, 0], ['stomach', [0.078, 0.205, 0.03], 0.082, 0],
+  ['spleen', [0.112, 0.235, -0.06], 0.058, 0], ['pancreas', [0.012, 0.165, -0.035], 0.072, 0], ['kidney', [0.068, 0.13, -0.078], 0.056, 0],
+  ['kidney', [-0.068, 0.112, -0.078], 0.056, Math.PI], ['colon', [0, 0.055, 0.012], 0.14, 0], ['smallint', [0, 0.04, 0.035], 0.105, 0],
+  ['bladder', [0, -0.085, 0.015], 0.045, 0],
+];
+
+SETS.body = function (K) {
+  const { THREE } = K, set = K.newSet('body'), B = DBODY, Lkey = DIVE_LKEY.body, L = ZL(Lkey);
+  const child = { at: B.toBody(B.C), q: [0, 0, 0, 1] };
+  const S = { job: null, step: 0 };
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const col = K.rgb(DCOL.body);
+  // what draws at Z (f: the person's screen fraction): speck, the figure (coarse below f 10^-1, fine above), glass, organs,
+  // the cut face
+  const st = Z => {
+    const f = Math.pow(10, L - Z), lf = L - Z, plane = 0.4 / f;   // (the plane over the focus, body units)
+    const wS = diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB = diveTier(f, -1.7, null);
+    // the glass: from a third of the view, over half a decade; back to skin as the section comes into the wall (its cut
+    // face shows the way in from there, and the flank's glass would show organs from the side)
+    const glass = sm(-0.52, -0.02, lf) * (1 - sm(0.73, 1.03, lf));
+    return { f, lf, plane, wS, wB, fine: lf > -1.0, glass, cut: plane < B.topOver };
+  };
+  const mk = {};
+  Object.assign(set, {
+    L, Lkey, child, childKey: 'liver', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
+    tiers: { speck: DIVE_TIER.speck, shape: [-1.7, -1.0], detail: [-1.0, 2.5], context: [-0.5, 2.5] }, prime: [],
+    build(K2, F) {
+      set.F = F;
+      const until = performance.now() + 60;
+      // 1-2: the figure, fine (1.6 cm cells) and coarse (4.5 cm), as one closed surface each
+      const nets = (key, h) => {
+        if (mk[key]) return true;
+        if (!S.job) S.job = dbodyNets(B.sdfP, [-0.34 * B.k, -0.9 * B.k, -0.16 * B.k], [0.34 * B.k, 0.9 * B.k, 0.17 * B.k], h * B.k);
+        for (;;) { const r = S.job.next(); if (r.done) { mk[key] = r.value; S.job = null; return true; } if (performance.now() > until) return false; }
+      };
+      if (!nets('fine', 0.016)) return true;
+      if (!nets('coarse', 0.045)) return true;
+      // 3: micro's organ models
+      const O = DUSE_MICRO_ORGANS(), ids = [...new Set(DBODY_ORG.map(o => o[0]))];
+      if (!O.build(ids, Math.max(1, until - performance.now()))) return true;
+      if (S.step === 0) { S.step = 1; return true; }
+      makeAll(F, O);
+      return false;
+    },
+    update(P) {
+      const w = st(P.dz), s = w.f;
+      if (!mk.skin) return;
+      // the speck
+      mk.speck.visible = w.wS > 0.003; mk.pm.uniforms.uW.value = w.wS;
+      // the figure: shown from the shape tier on (coarse while small), see-through at the middle from a third of the view
+      const on = w.wB > 0.003;
+      mk.skin.visible = on && w.fine; mk.skinC.visible = on && !w.fine;
+      const u = mk.sm.uniforms;
+      u.uW.value = w.wB; u.uGlass.value = w.glass; u.uPxm.value = divePxu(s) / B.Ub;
+      const see = w.wB < 0.999 || w.glass > 0.001;
+      mk.sm.transparent = see; mk.sm.depthWrite = !see;
+      // the organs: while the glass shows them; each hidden once the plane comes down to its top (it is under the cut
+      // face then) or once it leaves the view (a headset: the core)
+      const og = w.glass > 0.003 && on;
+      mk.organs.visible = og;
+      if (og) {
+        const lim = DIVE.lim, q = mk.om.uniforms.uQ.value;
+        for (let i = 0; i < mk.otop.length; i++) q[i].x = mk.otop[i] < w.plane && mk.ofar[i] * s < lim ? w.glass : 0;
+      }
+      // the cut face: once the plane is under the skin's top
+      mk.face.visible = on && w.cut;
+      if (mk.face.visible) {
+        const c = mk.fm.uniforms;
+        c.uK.value = B.Ub / s; c.uPxm.value = divePxu(s) / B.Ub;
+      }
+    },
+    // the fraction of the view the person covers: its trunk as a band across the view (cut open, the same band)
+    cover(Z, view = 1) {
+      const w = st(Z);
+      if (w.wB <= 0.003) return 0;
+      const half = (2 * 0.16 * B.k / B.Ub) * w.f / 2, v = view, Af = t => { const x = Math.max(-v, Math.min(v, t)); return v * v * Math.acos(-x / v) + x * Math.sqrt(v * v - x * x); };
+      return Math.min(1, (Af(half) - Af(-half)) / (Math.PI * v * v));
+    },
+    sdf: p => B.sdfP(...B.fromBody(p)) / B.Ub,
+    contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
+    counts(Z) {
+      const w = st(Z), lf = L - Z;
+      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.skin) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      let draws = 0, tris = 0, points = 0;
+      if (w.wS > 0.003) { draws++; points++; }
+      if (w.wB > 0.003) { draws++; tris += (w.fine ? mk.skin : mk.skinC).geometry.index.count / 3; }
+      if (w.glass > 0.003 && w.wB > 0.003) { draws++; tris += mk.otris; }
+      if (w.cut && w.wB > 0.003) { draws++; tris += 2; }
+      return { draws, tris: Math.round(tris), points, segs: 0 };
+    },
+  });
+
+  function makeAll(F, O) {
+    const Fp = B.fromBody(F);   // (the focus, P metres: the chain's own, a lobule's width from DBODY.Fo at most)
+    // ---------------------------------------------------------------------------------------------- the figure --
+    const figGeo = m => {
+      const nv = m.pos.length / 3, pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), cl = new Float32Array(nv);
+      for (let v = 0; v < nv; v++) {
+        const p = [m.pos[3 * v], m.pos[3 * v + 1], m.pos[3 * v + 2]], q = B.toBody(p), nr = B.rotP([m.nrm[3 * v], m.nrm[3 * v + 1], m.nrm[3 * v + 2]]);
+        for (let c = 0; c < 3; c++) { pos[3 * v + c] = q[c] - F[c]; nrm[3 * v + c] = nr[c]; }
+        // the shorts (over the hips and the tops of the thighs): a cloth colour, illustrative
+        cl[v] = p[1] > -0.17 * B.k && p[1] < 0.055 * B.k ? 1 : 0;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+      g.setAttribute('aCloth', new THREE.BufferAttribute(cl, 1));
+      g.setIndex(nv > 65535 ? new THREE.Uint32BufferAttribute(m.idx, 1) : new THREE.Uint16BufferAttribute(m.idx, 1));
+      g.computeBoundingSphere();
+      return g;
+    };
+    const gF = figGeo(mk.fine), gC = figGeo(mk.coarse);
+    mk.fine = mk.coarse = null;
+    // the skin: lit and matte; at the middle (within about 0.3 m of the focus) it turns to glass as uGlass comes in: a
+    // cool fresnel rim, near side only, one blended layer (alpha a(2 - a))
+    mk.sm = new THREE.ShaderMaterial({
+      uniforms: { uW: { value: 1 }, uGlass: { value: 0 }, uUb: { value: B.Ub }, uPxm: { value: 1 }, uSkin: { value: new THREE.Color(0.80, 0.62, 0.52) }, uCloth: { value: new THREE.Color(0.20, 0.34, 0.58) } },
+      vertexShader: `attribute float aCloth; varying vec3 vN, vV, vX; varying float vCl;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; vX = position; vCl = aCloth; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform float uW, uGlass, uUb, uPxm; uniform vec3 uSkin, uCloth; varying vec3 vN, vV, vX; varying float vCl;
+${DIVE_OCTAVE}
+void main() {
+  vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
+  float mid = 1.0 - smoothstep(0.2, 0.42, length(vX) * uUb), g = uGlass * mid;
+  // (the inside of the body wall, seen through the cut once the skin is opaque again; never while any of it is see-through:
+  // it writes no depth then)
+  if (!gl_FrontFacing) { if (uGlass > 0.001 || uW < 0.999) discard; n = -n; }
+  float df = max(dot(n, l), 0.0), hemi = 0.5 + 0.5 * n.y, fr = pow(1.0 - max(dot(n, v), 0.0), 2.0);
+  float tx = diveOctave(vX * uUb, 0.02, uPxm);
+  vec3 base = gl_FrontFacing ? mix(uSkin, uCloth, step(0.5, vCl)) * (0.92 + 0.16 * tx) : vec3(0.42, 0.12, 0.11) * (0.8 + 0.3 * tx);
+  vec3 lit = base * (0.22 + 0.24 * hemi + 0.62 * df) + vec3(0.45, 0.55, 0.7) * fr * 0.18;
+  float ag = 0.05 + 0.55 * fr * fr;
+  vec3 glassC = vec3(0.55, 0.75, 1.0) * (0.35 + 0.9 * fr);
+  float a = mix(1.0, ag * (2.0 - ag), g) * uW;
+  if (a < 0.004) discard;
+  gl_FragColor = vec4(mix(lit, glassC, g), a);
+}`,
+      side: THREE.DoubleSide,
+    });
+    diveClip(mk.sm, { shell: true });
+    mk.skin = new THREE.Mesh(gF, mk.sm); mk.skinC = new THREE.Mesh(gC, mk.sm);
+    // ---------------------------------------------------------------------------------------------- the organs --
+    const list = DBODY_ORG.map(o => o[0]), M = O.merged(list, { lite: true }), nv = M.pos.length / 3;
+    const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), placed = DBODY_ORG.map(o => ({ c: o[1].map(x => x * B.k), r: o[2] * B.k, t: o[3] }));
+    const top = placed.map(() => -Infinity), far = placed.map(() => 0);
+    for (let v = 0; v < nv; v++) {
+      const o = placed[M.slot[v]], ct = Math.cos(o.t), stt = Math.sin(o.t), x = M.pos[3 * v], z = M.pos[3 * v + 2];
+      const m = [x * ct + z * stt, M.pos[3 * v + 1], -x * stt + z * ct], nm = [M.nrm[3 * v] * ct + M.nrm[3 * v + 2] * stt, M.nrm[3 * v + 1], -M.nrm[3 * v] * stt + M.nrm[3 * v + 2] * ct];
+      const q = B.toBody([o.c[0] + m[0] * o.r, o.c[1] + m[1] * o.r, o.c[2] + m[2] * o.r]), nr = B.rotP(nm);
+      for (let c = 0; c < 3; c++) { pos[3 * v + c] = q[c] - F[c]; nrm[3 * v + c] = nr[c]; }
+      const sl = M.slot[v];
+      top[sl] = Math.max(top[sl], q[1] - F[1]); far[sl] = Math.max(far[sl], Math.hypot(q[0] - F[0], q[2] - F[2]));
+    }
+    const og = new THREE.BufferGeometry();
+    og.setAttribute('position', new THREE.BufferAttribute(pos, 3)); og.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+    og.setAttribute('aCol', new THREE.BufferAttribute(M.col, 3)); og.setAttribute('aSlot', new THREE.BufferAttribute(M.slot, 1));
+    og.setIndex(new THREE.BufferAttribute(M.idx, 1)); og.computeBoundingSphere();
+    const n = list.length, osh = O.shader(n);
+    mk.om = new THREE.ShaderMaterial({
+      uniforms: { uP: { value: Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, 1)) }, uQ: { value: Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, 0)) },
+        uTint: { value: new THREE.Color(1, 1, 1) }, uA: { value: 1 } },
+      vertexShader: osh.vertex, fragmentShader: osh.fragment,
+    });
+    diveClip(mk.om);
+    mk.organs = new THREE.Mesh(og, mk.om);
+    mk.otop = top; mk.ofar = far; mk.otris = M.tris;
+    // ------------------------------------------------------------------------------------------- the cut face --
+    // where the plane is in the wall: the layers by their depth under the skin straight above (metres): epidermis,
+    // dermis (FACTS), fat, muscle, the fat under it and the peritoneum (shares of the wall: illustrative); deeper, the
+    // belly is open (the liver lies there: liver.js). One quad at the plane, as every level's cut face; it writes depth,
+    // pushed back a little, so a deeper level's cut face (the same quad) still draws over it.
+    const Qb = DIVE.Q.body, rq = new THREE.Matrix3(), qi = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion(...Qb).invert());
+    const Rt = new THREE.Matrix3().set(B.R[0][0], B.R[1][0], B.R[2][0], B.R[0][1], B.R[1][1], B.R[2][1], B.R[0][2], B.R[1][2], B.R[2][2]);
+    rq.setFromMatrix4(qi).premultiply(Rt);   // (content -> body -> P)
+    const ep = ZF('epidermis'), de = ZF('dermis'), Tw = B.Tw;
+    const fg = new THREE.PlaneGeometry(12, 12, 1, 1).rotateX(-Math.PI / 2);
+    mk.fm = new THREE.ShaderMaterial({
+      uniforms: { uRt: { value: rq }, uFP: { value: new THREE.Vector3(...Fp) }, uK: { value: 1 }, uPxm: { value: 1 }, uRing: { value: B.RING.map(r => new THREE.Vector4(...r)) },
+        uL: { value: new THREE.Vector4(ep, ep + de, ep + de + 0.42 * (Tw - ep - de), Tw * 0.96) }, uT: { value: Tw } },
+      vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
+void main() { vP = vec3(position.x, uPlane, position.z); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
+      fragmentShader: `uniform mat3 uRt; uniform vec3 uFP; uniform float uK, uPxm, uT; uniform vec4 uL; varying vec3 vP;
+${DBODY_RING_GLSL}
+${DIVE_OCTAVE}
+void main() {
+  vec3 d = uRt * vP * uK, p = uFP + d;
+  vec3 r = bodyRing(p.y);
+  float u = p.x / r.x;
+  if (abs(u) >= 1.0 || p.y < uRing[0].x || p.y > uRing[8].x) discard;
+  float dv = r.z + r.y * sqrt(1.0 - u * u) - p.z;
+  if (dv < 0.0 || dv > uT) discard;
+  float px = 1.0 / uPxm, e = 1.2 * px;
+  float n = diveOctave(d, 0.03, uPxm), nf = diveOctave(vec3(d.x * 3.0, d.y * 0.25, d.z * 3.0), 0.012, uPxm * 3.0);
+  vec3 cEp = vec3(0.93, 0.80, 0.72), cDe = vec3(0.86, 0.58, 0.54) * (0.9 + 0.2 * n), cFat = vec3(0.96, 0.84, 0.46) * (0.82 + 0.3 * n);
+  vec3 cMu = vec3(0.60, 0.15, 0.14) * (0.72 + 0.5 * nf), cXf = vec3(0.93, 0.85, 0.55) * (0.9 + 0.2 * n), cPe = vec3(0.92, 0.88, 0.84);
+  vec3 c = mix(cEp, cDe, smoothstep(uL.x - e, uL.x + e, dv));
+  c = mix(c, cFat, smoothstep(uL.y - e, uL.y + e, dv));
+  c = mix(c, cMu, smoothstep(uL.z - e, uL.z + e, dv));
+  c = mix(c, cXf, smoothstep(uL.w - e, uL.w + e, dv));
+  c = mix(c, cPe, 0.6 * smoothstep(uT - max(0.0002, 2.0 * e), uT - max(0.0001, e), dv));   // (the peritoneum: a sheen)
+  gl_FragColor = vec4(c, 1.0);
+}`,
+      side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
+    });
+    Object.assign(mk.fm.uniforms, DIVE.u);
+    mk.face = new THREE.Mesh(fg, mk.fm); mk.face.frustumCulled = false;
+    // ------------------------------------------------------------------------------------------------ the speck --
+    const pg = new THREE.BufferGeometry();
+    pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(B.toBody([0, 0, 0.0]).map((x, i) => x - F[i])), 3));
+    mk.pm = new THREE.ShaderMaterial({
+      uniforms: { uCol: { value: new THREE.Color(col[0], col[1], col[2]) }, uW: { value: 1 }, uD: { value: 0.5 }, uPx: K.U.uPx },
+      vertexShader: `uniform float uD, uPx; varying float vA;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+  float px = uD * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6); vA = clamp(px * px, 0.0, 1.0); gl_PointSize = clamp(px, 1.0, 64.0); }`,
+      fragmentShader: `uniform vec3 uCol; uniform float uW; varying float vA;
+void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(uCol, uW * vA); }`,
+      transparent: true, depthWrite: false,
+    });
+    diveClip(mk.pm);
+    mk.speck = new THREE.Points(pg, mk.pm);
+    // (outer levels first: the organs, the skin, the cut face, the speck)
+    const i = DIVE_CHAIN.indexOf('body');
+    mk.organs.renderOrder = 10 + 3 * i; mk.skin.renderOrder = mk.skinC.renderOrder = 10.5 + 3 * i; mk.face.renderOrder = 11 + 3 * i; mk.speck.renderOrder = 12 + 3 * i;
+    set.mats.push(mk.sm, mk.om, mk.fm, mk.pm);
+    mk.skin.visible = mk.skinC.visible = mk.organs.visible = mk.face.visible = mk.speck.visible = false;
+    set.group.add(mk.organs, mk.skin, mk.skinC, mk.face, mk.speck);
+    set.prime = [pg, gC, gF, og, fg];
+  }
+  return set;
+};
+
+// The liver (WP5; src/SPEC.md sections 2 to 5, band 6 "The liver"): micro's liver model (ORGAN3D 'liver', with the
+// gallbladder's edge under it) where it lies in the person (body.js), its capsule glossy, its surface showing the
+// honeycomb of lobules through it; near the focus its top is a dome (radius DBODY.Rd) drawn finely (a polar patch about
+// the dome's top, rings 1.15 times apart, drawn only where they are between about 2 px and the view), and the model's
+// own vertices near it are laid onto that dome, so the two agree. Once the section plane comes under the dome's top
+// its cut face shows the lobules: hexagons of size_lobule (FACTS) with a central vein in each and portal triads (a
+// vein, an artery, a bile duct) at the corners, plates of cells running like spokes once they are large on screen, the
+// hexagons rougher further from the focus (the neat hexagon is the textbook's drawing).
+//   Frame: one unit is size_liver / 2 (the model's own radius), axes the content's (body.js's child.q is the identity),
+// the origin the dome's centre (DBODY.C). Child: the lobule, its origin DBODY.Dl (six lobules) under the dome's top,
+// straight under it; the honeycomb's lattice has a cell centred there (flat sides to +x and -x, corners to +z and -z of
+// the lobule's frame, centres size_lobule apart), so the lobule level's own hexagon (lobule.js) sits on one of these.
+// Illustrative: the dome's radius, the depth of the lobule, the triads' layout, the colours (ours: below the limit of light
+// nothing has colour, and the cut face is not a stain).
+
+// the honeycomb in GLSL: q in lattice units (size_lobule) about the child lobule's centre, in the liver frame's x, z
+const DLIVER_HEX = `
+vec2 dlHexC(vec2 q) {
+  float r = q.y / 0.8660254, c = q.x - 0.5 * r, x = c, z = r, y = -x - z;
+  float rx = floor(x + 0.5), ry = floor(y + 0.5), rz = floor(z + 0.5);
+  float dx = abs(rx - x), dy = abs(ry - y), dz = abs(rz - z);
+  if (dx > dy && dx > dz) rx = -ry - rz; else if (dy > dz) ry = -rx - rz; else rz = -rx - ry;
+  return vec2(rx + 0.5 * rz, 0.8660254 * rz);
+}
+// the warp that roughens the lattice away from the focus's lobule (none within a cell or so of it)
+vec2 dlWarp(vec2 q) {
+  float a = 0.24 * smoothstep(1.2, 3.2, length(q));
+  return q + a * (vec2(diveNoise(vec3(q * 0.55, 1.7)), diveNoise(vec3(q * 0.55, 8.3))) - 0.5) * 2.0;
+}
+// x: distance to the cell's edge (0.5 at its centre), y: distance to its centre, z: to its nearest corner; w: the corner's
+// angle (radians)
+vec4 dlHex(vec2 q) {
+  vec2 w = dlWarp(q), c = dlHexC(w), l = w - c;
+  float e = 0.5 - max(abs(l.x), max(abs(dot(l, vec2(0.5, 0.8660254))), abs(dot(l, vec2(-0.5, 0.8660254)))));
+  float an = atan(l.y, l.x), k = floor((an - 0.5235988) / 1.0471976 + 0.5), ca = 0.5235988 + 1.0471976 * k;
+  return vec4(e, length(l), length(l - vec2(cos(ca), sin(ca)) * 0.5773503), ca);
+}
+`;
+
+SETS.liver = function (K) {
+  const { THREE } = K, set = K.newSet('liver'), B = DBODY, Lkey = DIVE_LKEY.liver, L = ZL(Lkey), Ul = ZF('size_liver') / 2;
+  const toL = p => B.rotP([p[0] - B.C[0], p[1] - B.C[1], p[2] - B.C[2]]).map(v => v / Ul);   // (P metres -> liver units)
+  const child = { at: toL(B.lobule0), q: [0, 0, 0, 1] };
+  const Rd = B.Rd / Ul, D = ZF('size_lobule') / Ul, topY = Rd;   // (the dome's radius and top over the origin, liver units)
+  const col = K.rgb(DCOL.liver), mk = {};
+  // the patch's rings: radii about the dome's top (liver units), 1.15 apart, from about 20 µm to 5 cm
+  const RR = [0];
+  for (let r = 2e-5 / Ul; r < 0.05 / Ul; r *= 1.15) RR.push(r);
+  const NA = 64;
+  const st = Z => {
+    const f = Math.pow(10, L - Z), lf = L - Z, plane = 0.4 / f;   // (the plane over the focus, liver units)
+    const F = set.F || [0, topY - B.Dl / Ul, 0], above = topY - F[1];   // (the dome's top over the focus)
+    const wS = diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB = diveTier(f, -1.7, null);
+    const h = above - plane;   // (how far the plane is under the dome's top)
+    const cutR = h > 0 ? Math.sqrt(Math.max(0, h * (2 * Rd - h))) * f : 0;   // (the cut disc's radius, view units)
+    // the capsule is all under the cut face once the cut disc covers the view (or the core) with room to spare
+    const capsule = wB > 0.003 && cutR < 1.6 * DIVE.lim;
+    return { f, lf, plane, wS, wB, h, cutR, cut: h > 0, capsule, patch: capsule && f > 3 };   // (the patch: once the wall above opens, Z under -1.2)
+  };
+  // the patch's rings drawn at scale s: between about 2 px wide and the view (or the core)
+  const rings = s => {
+    const pxu = divePxu(s);
+    let i0 = 0, i1 = RR.length - 1;
+    while (i0 < RR.length - 2 && RR[i0 + 1] * pxu < 2) i0++;
+    while (i1 > i0 + 1 && RR[i1 - 1] * s > DIVE.lim * 1.2) i1--;
+    return [i0, i1];
+  };
+  Object.assign(set, {
+    L, Lkey, child, childKey: 'lobule', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
+    tiers: { speck: DIVE_TIER.speck, shape: [-1.7, -0.8], detail: [-0.8, 2.5], context: [0.3, 2.5] }, prime: [],
+    build(K2, F) {
+      set.F = F;
+      const O = DUSE_MICRO_ORGANS();
+      if (!O.build(['liver'], 60)) return true;
+      makeAll(F, O);
+      return false;
+    },
+    update(P) {
+      const w = st(P.dz), s = w.f;
+      if (!mk.coarse) return;
+      mk.speck.visible = w.wS > 0.003; mk.pm.uniforms.uW.value = w.wS;
+      mk.coarse.visible = w.capsule; mk.patch.visible = w.patch;
+      const pxu = divePxu(s), u = mk.lm.uniforms;
+      u.uW.value = w.wB; u.uPxl.value = pxu * D;
+      mk.lm.transparent = mk.lm2.transparent = w.wB < 0.999; mk.lm.depthWrite = mk.lm2.depthWrite = w.wB >= 0.999;
+      if (w.patch) { const [i0, i1] = rings(s); mk.pg.setDrawRange(i0 * NA * 6, (i1 - i0) * NA * 6); }
+      mk.face.visible = w.cut && w.wB > 0.003;
+      if (mk.face.visible) { const c = mk.fm.uniforms; c.uK.value = 1 / s; c.uPxl.value = pxu * D; }
+    },
+    // the fraction of the view the liver covers: its cut disc, or (under the opened wall) the dome about the focus
+    cover(Z, view = 1) {
+      const w = st(Z);
+      if (w.wB <= 0.003) return 0;
+      if (w.cut) return Math.max(diveDiscCover(0, w.cutR, view), w.f > 10 ? 1 : 0);
+      return w.f > 10 ? 1 : diveDiscCover(0, Math.min(1, w.f) * 0.8, view);
+    },
+    sdf: p => Math.hypot(p[0], p[1], p[2]) - Rd,   // (the dome: the liver about the focus)
+    contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
+    counts(Z) {
+      const w = st(Z), lf = L - Z;
+      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.coarse) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      let draws = 0, tris = 0, points = 0;
+      if (w.wS > 0.003) { draws++; points++; }
+      if (w.capsule) { draws++; tris += mk.coarse.geometry.index.count / 3; }
+      if (w.patch) { const [i0, i1] = rings(w.f); draws++; tris += 2 * NA * (i1 - i0); }
+      if (w.cut && w.wB > 0.003) { draws++; tris += 2; }
+      return { draws, tris: Math.round(tris), points, segs: 0 };
+    },
+  });
+
+  function makeAll(F, O) {
+    const g0 = O.lite('liver'), nv = g0.pos.length / 3;   // (the lighter copy: the patch draws the dome near the focus)
+    // the model where it lies (P metres): centre cx, cy and the radius size_liver / 2; its front surface over the dome's
+    // top is found, and the model raised or lowered so that surface is at the dome's top
+    const r = Ul, cx = -0.035 * B.k, cy = 0.235 * B.k, A = B.A;
+    let best = -Infinity;
+    for (let v = 0; v < nv; v++) {
+      const x = cx + g0.pos[3 * v] * r, y = cy + g0.pos[3 * v + 1] * r;
+      if (Math.hypot(x - A[0], y - A[1]) < 0.012 * B.k && g0.nrm[3 * v + 2] > 0) best = Math.max(best, g0.pos[3 * v + 2] * r);
+    }
+    const cz = A[2] - (isFinite(best) ? best : 0.5 * r);
+    // laid onto the dome near its top (fully within 5 cm, where the patch is, blending out by 6.5 cm): z and the normal,
+    // front faces only
+    const C = B.C, rho0 = 0.05 * B.k, rho1 = 0.065 * B.k, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3);
+    for (let v = 0; v < nv; v++) {
+      const p = [cx + g0.pos[3 * v] * r, cy + g0.pos[3 * v + 1] * r, cz + g0.pos[3 * v + 2] * r];
+      let n = [g0.nrm[3 * v], g0.nrm[3 * v + 1], g0.nrm[3 * v + 2]];
+      const rh = Math.hypot(p[0] - C[0], p[1] - C[1]), wv = n[2] > 0.1 && rh < B.Rd ? 1 - sm(rho0, rho1, rh) : 0;
+      if (wv > 0) {
+        const zd = C[2] + Math.sqrt(B.Rd * B.Rd - rh * rh), nd = [(p[0] - C[0]) / B.Rd, (p[1] - C[1]) / B.Rd, (zd - C[2]) / B.Rd];
+        p[2] += (zd - p[2]) * wv;
+        n = n.map((x, i) => x + (nd[i] - x) * wv);
+        const l = Math.hypot(...n) || 1; n = n.map(x => x / l);
+      }
+      const q = toL(p), nr = B.rotP(n);
+      for (let c = 0; c < 3; c++) { pos[3 * v + c] = q[c] - F[c]; nrm[3 * v + c] = nr[c]; }
+    }
+    const cg = new THREE.BufferGeometry();
+    cg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); cg.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+    cg.setAttribute('color', new THREE.BufferAttribute(g0.col, 3));
+    cg.setIndex(new THREE.BufferAttribute(g0.idx, 1)); cg.computeBoundingSphere();
+    // the patch: a polar grid on the dome about its top (liver frame: the top is straight over the origin), one colour
+    const np = RR.length * NA, pp = new Float32Array(np * 3), pn = new Float32Array(np * 3), pc = new Float32Array(np * 3), idx = [];
+    const lc = [0.56, 0.22, 0.16];
+    for (let i = 0; i < RR.length; i++) for (let j = 0; j < NA; j++) {
+      const a = (j + 0.5 * (i & 1)) / NA * Math.PI * 2, x = RR[i] * Math.cos(a), z = RR[i] * Math.sin(a), y = Math.sqrt(Math.max(0, Rd * Rd - x * x - z * z)), v = i * NA + j;
+      pp[3 * v] = x - F[0]; pp[3 * v + 1] = y - F[1]; pp[3 * v + 2] = z - F[2];
+      pn[3 * v] = x / Rd; pn[3 * v + 1] = y / Rd; pn[3 * v + 2] = z / Rd;
+      pc[3 * v] = lc[0]; pc[3 * v + 1] = lc[1]; pc[3 * v + 2] = lc[2];
+    }
+    for (let i = 0; i + 1 < RR.length; i++) for (let j = 0; j < NA; j++) {
+      const a = i * NA + j, b = i * NA + (j + 1) % NA, c = (i + 1) * NA + j, d = (i + 1) * NA + (j + 1) % NA;
+      idx.push(a, c, b, b, c, d);
+    }
+    mk.pg = new THREE.BufferGeometry();
+    mk.pg.setAttribute('position', new THREE.BufferAttribute(pp, 3)); mk.pg.setAttribute('normal', new THREE.BufferAttribute(pn, 3));
+    mk.pg.setAttribute('color', new THREE.BufferAttribute(pc, 3));
+    mk.pg.setIndex(np > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1)); mk.pg.computeBoundingSphere();
+    // the capsule's look (the model and the patch alike): lit, glossy, the lobules faint under it once each is over a few
+    // pixels (lighter edges, a darker dot at each centre); q: the honeycomb's lattice about the child lobule
+    const hexO = [child.at[0] - F[0], child.at[2] - F[2]];
+    const lv = `attribute vec3 color; varying vec3 vN, vV, vX, vC;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; vX = position; vC = color; gl_Position = projectionMatrix * mv; }`;
+    const lf = `uniform float uW, uPxl, uD; uniform vec2 uHex; varying vec3 vN, vV, vX, vC;
+${DIVE_OCTAVE}
+${DLIVER_HEX}
+void main() {
+  vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
+  if (dot(n, v) < 0.0) n = -n;
+  float df = max(dot(n, l), 0.0), hemi = 0.5 + 0.5 * n.y, fr = pow(1.0 - max(dot(n, v), 0.0), 2.4), sp = pow(max(dot(reflect(-l, n), v), 0.0), 40.0);
+  vec2 q = (vX.xz - uHex) / uD;
+  float see = smoothstep(4.0, 12.0, uPxl);
+  vec4 h = see > 0.0 ? dlHex(q) : vec4(0.5, 0.5, 1.0, 0.0);
+  float edge = (1.0 - smoothstep(0.0, max(0.02, 1.5 / uPxl), h.x)) * see, dot0 = (1.0 - smoothstep(0.05, 0.05 + max(0.01, 1.5 / uPxl), h.y)) * see;
+  vec3 c = vC * (0.9 + 0.2 * diveOctave(vX / uD, 4.0, uPxl)) * (1.0 + 0.22 * edge - 0.35 * dot0);
+  vec3 col = c * (0.24 + 0.24 * hemi + 0.7 * df) + vec3(0.9, 0.85, 0.8) * (fr * 0.25 + sp * 0.55);
+  gl_FragColor = vec4(col, uW);
+}`;
+    const U = { uW: { value: 1 }, uPxl: { value: 1 }, uD: { value: D }, uHex: { value: new THREE.Vector2(hexO[0], hexO[1]) } };
+    mk.lm = new THREE.ShaderMaterial({ uniforms: U, vertexShader: lv, fragmentShader: lf });
+    mk.lm2 = new THREE.ShaderMaterial({ uniforms: U, vertexShader: lv, fragmentShader: lf, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+    diveClip(mk.lm, { shell: true }); diveClip(mk.lm2, { shell: true });
+    mk.coarse = new THREE.Mesh(cg, mk.lm); mk.patch = new THREE.Mesh(mk.pg, mk.lm2);
+    mk.coarse.frustumCulled = mk.patch.frustumCulled = false;
+    // ------------------------------------------------------------------------------------------- the cut face --
+    // inside the dome under the plane: the lobules. The same quad as every level's cut face, writing depth, pushed back
+    // a little, so the lobule level's cut face still draws over it
+    const qi = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion(...DIVE.Q.liver).invert()));
+    const fg = new THREE.PlaneGeometry(12, 12, 1, 1).rotateX(-Math.PI / 2);
+    mk.fm = new THREE.ShaderMaterial({
+      uniforms: { uQi: { value: qi }, uK: { value: 1 }, uPxl: { value: 1 }, uD: { value: D }, uHex: { value: new THREE.Vector2(hexO[0], hexO[1]) },
+        uCd: { value: new THREE.Vector3(-F[0], -F[1], -F[2]) }, uRd: { value: Rd } },
+      vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
+void main() { vP = vec3(position.x, uPlane, position.z); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
+      fragmentShader: `uniform mat3 uQi; uniform float uK, uPxl, uD, uRd; uniform vec2 uHex; uniform vec3 uCd; varying vec3 vP;
+${DIVE_OCTAVE}
+${DLIVER_HEX}
+void main() {
+  vec3 p = uQi * vP * uK, pc = p - uCd;
+  if (dot(pc, pc) > uRd * uRd) discard;
+  vec2 q = (p.xz - uHex) / uD;
+  float px = 1.0 / max(uPxl, 1e-6), aa = 1.2 * px;
+  float tx = diveOctave(p / uD, 0.6, uPxl);
+  vec3 base = vec3(0.54, 0.19, 0.15) * (0.85 + 0.3 * tx);
+  float see = smoothstep(3.0, 8.0, uPxl);
+  vec3 c = base;
+  if (see > 0.0) {
+    vec4 h = dlHex(q);
+    // zone 3 about the central vein a little darker; the plates of cells as spokes once a lobule spans 150 px
+    float rr = h.y / 0.55;
+    c *= mix(1.0, 0.86 + 0.14 * smoothstep(0.1, 0.8, rr), see);
+    vec2 w = dlWarp(q), lc = w - dlHexC(w);
+    float spk = smoothstep(150.0, 400.0, uPxl) * smoothstep(0.08, 0.16, h.y);
+    float ang = atan(lc.y, lc.x), cords = abs(sin(ang * 22.0 + 2.5 * diveNoise(vec3(w * 4.0, 3.1)) + 6.0 * h.y));
+    c = mix(c, c * mix(1.0, 0.55, smoothstep(0.8, 0.96, cords)), spk);
+    // the faint edge (human lobules have no walls), the central vein, the triads at the corners
+    c = mix(c, vec3(0.74, 0.50, 0.46), 0.4 * see * (1.0 - smoothstep(0.01, 0.01 + aa, h.x)));
+    float cv = 1.0 - smoothstep(0.065 - aa, 0.065 + aa, h.y), cvr = 1.0 - smoothstep(0.074 - aa, 0.074 + aa, h.y);
+    c = mix(c, vec3(0.78, 0.56, 0.54), 0.7 * see * (cvr - cv));
+    c = mix(c, vec3(0.30, 0.04, 0.05), see * cv);
+    vec2 cn = lc - vec2(cos(h.w), sin(h.w)) * 0.5773503;
+    float tri = 1.0 - smoothstep(0.085 - aa, 0.085 + aa, length(cn));
+    c = mix(c, vec3(0.76, 0.54, 0.50), see * tri);
+    vec2 t1 = vec2(-sin(h.w), cos(h.w));
+    float pv = 1.0 - smoothstep(0.034 - aa, 0.034 + aa, length(cn + t1 * 0.03)),
+          ha = 1.0 - smoothstep(0.014 - aa, 0.014 + aa, length(cn - t1 * 0.035 + vec2(cos(h.w), sin(h.w)) * 0.02)),
+          bd = abs(length(cn - t1 * 0.03 - vec2(cos(h.w), sin(h.w)) * 0.03) - 0.012);
+    c = mix(c, vec3(0.36, 0.08, 0.14), see * pv);
+    c = mix(c, vec3(0.82, 0.10, 0.10), see * ha);
+    c = mix(c, vec3(0.45, 0.62, 0.30), see * (1.0 - smoothstep(0.004, 0.004 + aa, bd)));
+  }
+  gl_FragColor = vec4(c, 1.0);
+}`,
+      side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
+    });
+    Object.assign(mk.fm.uniforms, DIVE.u);
+    mk.face = new THREE.Mesh(fg, mk.fm); mk.face.frustumCulled = false;
+    // the speck: one point at the liver's middle
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(toL([cx, cy, cz]).map((x, i) => x - F[i])), 3));
+    mk.pm = new THREE.ShaderMaterial({
+      uniforms: { uCol: { value: new THREE.Color(col[0], col[1], col[2]) }, uW: { value: 1 }, uD: { value: 1.6 }, uPx: K.U.uPx },
+      vertexShader: `uniform float uD, uPx; varying float vA;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+  float px = uD * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6); vA = clamp(px * px, 0.0, 1.0); gl_PointSize = clamp(px, 1.0, 64.0); }`,
+      fragmentShader: `uniform vec3 uCol; uniform float uW; varying float vA;
+void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(uCol, uW * vA); }`,
+      transparent: true, depthWrite: false,
+    });
+    diveClip(mk.pm);
+    mk.speck = new THREE.Points(sg, mk.pm);
+    const i = DIVE_CHAIN.indexOf('liver');
+    mk.coarse.renderOrder = 10 + 3 * i; mk.patch.renderOrder = 10.5 + 3 * i; mk.face.renderOrder = 11 + 3 * i; mk.speck.renderOrder = 12 + 3 * i;
+    set.mats.push(mk.lm, mk.lm2, mk.fm, mk.pm);
+    mk.coarse.visible = mk.patch.visible = mk.face.visible = mk.speck.visible = false;
+    set.group.add(mk.coarse, mk.patch, mk.face, mk.speck);
+    set.prime = [sg, cg, mk.pg, fg];
+  }
+  return set;
+};
+
+// The lobule (WP6; src/SPEC.md sections 2 to 5, bands 7 "Lobules" and 8 "Among the cells"): one lobule of the liver and
+// its neighbours as the section plane cuts them, painted by one analytic function of the position (no photograph, no
+// stain: the colours are ours). From afar it is the liver's own honeycomb (liver.js's cut face, the same lattice and the
+// same colours, so the hand-over is not seen); as a lobule grows past about 150 px its plates of cells come in: single
+// rows of liver cells (size_hepatocyte) running like spokes from the central vein, the plates branching as they go out,
+// sinusoids (FACTS sinusoid) between them with red blood cells (FACTS rbc) drifting towards the central vein, a Kupffer
+// cell now and then on a sinusoid's wall; each cell with its nucleus where the plane cuts it, its mitochondria and a
+// grain of glycogen once they are a few pixels. The same function places our cell (DLOB: one cell in a plate, about a
+// third of the way out), and cell.js draws that cell's inside from the moment the plane comes into it, through a hole
+// in this face (a second material, the only one here that discards).
+//   Frame: one unit is size_lobule / 2 (the hexagon's inradius), axes the content's (liver.js's child.q is the identity),
+// the origin on the central vein's axis, DBODY.Dl under the liver's capsule (liver.js). The hexagon has flat sides to +x
+// and -x and corners to +z and -z, as liver.js's lattice. Child: our cell, its middle DLOB.RC out along +x and DLOB.YC
+// up, its frame the lobule's (cell.js).
+//   Illustrative (src/SPEC.md section 9): the neat hexagon (human lobules have no walls), the plates' count and branching,
+// the cells' arrangement in rows and layers, the red cells' speed (a calm 6 µm a second: blood runs about thirty times
+// faster), the Kupffer cells' places, the triads' layout (liver.js's), every colour.
+
+// Our cell and the plates (µm unless named), from FACTS where FACTS has the number; shared with cell.js
+const DLOB = (() => {
+  const um = 1e6, LOB = ZF('size_lobule') * um, HEP = ZF('size_hepatocyte') * um, cl = x => Math.min(1, Math.max(0, x));
+  const U = LOB / 2, Uc = HEP / 2, R0 = 0.074 * LOB, CV = 0.065 * LOB, N0 = 14, WS = ZF('sinusoid') * um, GROW = 40, SPLIT = 42;
+  const CR = HEP, CY = HEP, RC = 0.34 * LOB, YC = 0.32 * LOB;
+  // the plates: N0 at the vein's wall, doubling at R0 2^g (g 0 to 3); a newly born sinusoid opens over GROW µm
+  const GC = Math.min(3, Math.max(0, Math.floor(Math.log2(RC / R0)))), N = N0 * Math.pow(2, GC), rg = R0 * Math.pow(2, GC);
+  const arc = 2 * Math.PI * RC / N, wl = WS, wr = GC > 0 ? WS * cl((RC - rg) / GROW) : WS;
+  const cw = arc - (wl + wr) / 2, tc = (wl / 2 + arc - wr / 2) / 2;
+  const frac = x => x - Math.floor(x);
+  const OPC = frac((RC - CR / 2 - R0) / CR), IC = Math.floor((RC - R0) / CR - OPC), OVC = frac((YC - CY / 2) / CY);
+  // our cell: a box, BX radially, BZ across the plate, BY up (half sizes); its nucleus NY cell units over its middle
+  const BX = CR / 2, BY = CY / 2, BZ = cw / 2, NY = 0.42, RN = ZF('size_nucleus') * um / 2;
+  // mitochondria (one to a cube of side MG, so n_mito fill our cell; each a lozenge MA long each way from its middle, MC
+  // wide, MH high, half sizes: illustrative within size_mito's "0.5 by 1 to 2 µm")
+  const MG = Math.cbrt((CR * CY * cw - 4 / 3 * Math.PI * RN * RN * RN) / ZF('n_mito'));
+  const MA = ZF('size_mito') * um, MC = 0.35 * MA, MH = 0.35 * MA;
+  // red cells in a sinusoid: one every RSP µm along it (65 % filled), a layer every RLY µm up, RV µm a second inwards
+  const RB = ZF('rbc') * um / 2, RT = 2.0, RSP = 12, RLY = 10, RV = 6;
+  return { U, Uc, LOB, HEP, R0, CV, N0, WS, GROW, SPLIT, CR, CY, RC, YC, GC, N, cw, WC: tc / RC, OPC, IC, OVC, BX, BY, BZ, NY, RN,
+    MG, MA, MC, MH, RB, RT, RSP, RLY, RV, HL: 3 };
+})();
+// the same small hash in JS and GLSL (exact in float32: integers below 2^24), 0..1
+const dlobMod = (x, y) => x - y * Math.floor(x / y);
+function dlobHash(i, s) {
+  const a = dlobMod(i[0] * 73 + i[1] * 151 + i[2] * 197 + s, 1021), b = dlobMod(a * a + 7, 1021);
+  return dlobMod(b * (a + 1) + 11, 1021) / 1021;
+}
+// the mitochondrion of grid cube id (lobule µm): its middle and its angle about up
+const dlobMitoC = id => [0, 1, 2].map(k => (id[k] + 0.2 + 0.6 * dlobHash(id, k + 1)) * DLOB.MG);
+const dlobMitoA = id => Math.PI * dlobHash(id, 4);
+// whether our cell keeps a mitochondrion whose middle is m (lobule µm): inside the box, clear of the nucleus
+function dlobKeep(m) {
+  const D = DLOB, x = m[0] - D.RC, y = m[1] - D.YC, z = m[2];
+  return Math.abs(x) < D.BX - D.MA && Math.abs(z) < D.BZ - D.MA && Math.abs(y) < D.BY - D.MH - 0.1 && Math.hypot(x, y - D.NY * D.Uc, z) > D.RN + 0.7 * D.MA;
+}
+// the plane's height in our cell's units at Z (content up is every level's +y), and whether it is inside the cell
+function dlobPlane(Z) {
+  const c = DIVE.sets && DIVE.sets.cell, F = (c && c.F) || [0, 0.68, 0], s = Math.pow(10, ZL('size_hepatocyte') - Z);
+  return F[1] + DIVE.u.uPlane.value / s;
+}
+const dlobOpen = Z => dlobPlane(Z) < 1;
+
+// GLSL: the hash, our cell's numbers, the look of a cut liver cell (also cell.js's cut face); needs DIVE_OCTAVE
+const DLOB_GLSL = (() => {
+  const D = DLOB, f = x => (+x).toFixed(6);
+  return `
+const float DL_U = ${f(D.U)}, DL_LOB = ${f(D.LOB)}, DL_R0 = ${f(D.R0)}, DL_N0 = ${f(D.N0)}, DL_WS = ${f(D.WS)}, DL_GROW = ${f(D.GROW)}, DL_SPLIT = ${f(D.SPLIT)};
+const float DL_CR = ${f(D.CR)}, DL_CY = ${f(D.CY)}, DL_RC = ${f(D.RC)}, DL_YC = ${f(D.YC)}, DL_GC = ${f(D.GC)}, DL_WC = ${f(D.WC)};
+const float DL_OPC = ${f(D.OPC)}, DL_IC = ${f(D.IC)}, DL_OVC = ${f(D.OVC)}, DL_BX = ${f(D.BX)}, DL_BY = ${f(D.BY)}, DL_BZ = ${f(D.BZ)};
+const float DL_NYU = ${f(D.NY * D.Uc)}, DL_RN = ${f(D.RN)}, DL_MG = ${f(D.MG)}, DL_MA = ${f(D.MA)}, DL_MC = ${f(D.MC)}, DL_MH = ${f(D.MH)};
+const float DL_RB = ${f(D.RB)}, DL_RT = ${f(D.RT)}, DL_RSP = ${f(D.RSP)}, DL_RLY = ${f(D.RLY)}, DL_RV = ${f(D.RV)};
+float dlobHash(vec3 i, float s) {
+  float a = mod(i.x * 73.0 + i.y * 151.0 + i.z * 197.0 + s, 1021.0), b = mod(a * a + 7.0, 1021.0);
+  return mod(b * (a + 1.0) + 11.0, 1021.0) / 1021.0;
+}
+// mitochondria cut by the plane at P (lobule µm): x coverage, y cristae. Painted as rounded lozenges (the cut shrinks to
+// nothing at their top and floor, so none pops), clear of the membranes and the nucleus, none within a mitochondrion's
+// height of a cell's top or floor (so passing from one cell to the one under it changes nothing); none in our cell
+// (focus 1: cell.js draws its own, in depth)
+vec2 dlobMito(vec3 P, float pxum, float focus, vec3 pc, float e, vec3 nc, float nr) {
+  float vis = smoothstep(1.0, 3.0, 2.0 * DL_MA * pxum);
+  if (vis <= 0.0 || focus > 0.5) return vec2(0.0);
+  if (e < 0.35 || length(pc - nc) < nr + 0.3) return vec2(0.0);
+  vec3 b = floor(P / DL_MG);
+  float cov = 0.0, cr = 0.0, aa = 1.0 / pxum;
+  for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+    vec3 id = b + vec3(float(dx), 0.0, float(dz));
+    vec3 m = (id + 0.2 + 0.6 * vec3(dlobHash(id, 1.0), dlobHash(id, 2.0), dlobHash(id, 3.0))) * DL_MG;
+    float dy = P.y - m.y;
+    if (abs(dy) > DL_MH || abs(pc.y - dy) > DL_BY - DL_MH - 0.1) continue;
+    float ph = 3.14159265 * dlobHash(id, 4.0), tp = sqrt(max(1e-4, 1.0 - dy * dy / (DL_MH * DL_MH)));
+    vec2 d = (P.xz - m.xz) / tp, ax = vec2(cos(ph), sin(ph));
+    float u = dot(d, ax), v = dot(d, vec2(-ax.y, ax.x));
+    float de = min(DL_MC - abs(v), (DL_MA - abs(u) - abs(v)) * 0.7071);
+    float k = smoothstep(-0.5 * aa, 0.5 * aa, de);
+    if (k > cov) {
+      cov = k;
+      float st = abs(fract(u * 3.0) - 0.5);
+      cr = max((1.0 - smoothstep(0.1, 0.18, st)) * smoothstep(0.08, 0.16, de), 1.0 - smoothstep(0.04, 0.04 + aa, de)) * smoothstep(4.0, 9.0, 0.33 * pxum);
+    }
+  }
+  return vec2(cov * vis, cr);
+}
+// a cut liver cell at P (lobule µm): pc the point from the cell's middle (x out from the vein, y up, z across the plate),
+// e how far to its side walls, nc and nr its nucleus (from the middle), pxum pixels a µm; focus 1 for our cell. The
+// alpha is how much of the point is not our nucleus (cell.js leaves our nucleus to nucleus.js)
+vec4 dlobCell(vec3 P, vec3 pc, float e, vec3 nc, float nr, float pxum, float focus) {
+  float aa = 1.0 / max(pxum, 1e-4);
+  vec3 c = vec3(0.74, 0.42, 0.40) * (0.84 + 0.32 * diveOctave(P, 6.0, pxum));
+  // glycogen, a pale grain
+  c = mix(c, vec3(0.90, 0.70, 0.78), 0.3 * smoothstep(0.58, 0.78, diveOctave(P + 31.0, 0.8, pxum)));
+  vec2 m = dlobMito(P, pxum, focus, pc, e, nc, nr);
+  c = mix(c, mix(vec3(0.86, 0.50, 0.30), vec3(1.0, 0.80, 0.58), m.y), m.x);
+  // the nucleus, where the plane cuts it: its envelope darker, a nucleolus
+  vec3 dn = pc - nc;
+  float rs2 = nr * nr - dn.y * dn.y, inN = 0.0;
+  if (rs2 > 0.0) {
+    float rs = sqrt(rs2), d = length(dn.xz);
+    inN = (1.0 - smoothstep(rs - 0.5 * aa, rs + 0.5 * aa, d)) * smoothstep(0.5, 2.0, 2.0 * rs * pxum);
+    vec3 nu = vec3(0.42, 0.30, 0.58) * (0.78 + 0.44 * diveOctave(P + 17.0, 1.5, pxum));
+    nu = mix(nu, vec3(0.26, 0.16, 0.38), 0.8 * smoothstep(rs - 0.45 - aa, rs - 0.15, d));
+    vec3 o = dn - vec3(0.3, -0.2, 0.25) * nr;
+    float ro2 = 0.09 * nr * nr - o.y * o.y;
+    if (ro2 > 0.0) nu = mix(nu, vec3(0.30, 0.18, 0.42), 1.0 - smoothstep(sqrt(ro2) - 0.5 * aa, sqrt(ro2) + 0.5 * aa, length(o.xz)));
+    c = mix(c, nu, inN);
+  }
+  // the membrane between cells (no membrane drawn where the plane runs along one: nothing flashes)
+  c = mix(c, vec3(0.44, 0.20, 0.22), clamp(0.6 * pxum, 0.0, 1.0) * (1.0 - smoothstep(0.3, 0.3 + aa, e)));
+  return vec4(c, 1.0 - inN * focus);
+}`;
+})();
+
+// the face's look beyond the liver's: plates, sinusoids, red cells, cells (lc: from the lobule's middle, lattice units)
+const DLOB_TISSUE = `
+vec3 dlobSinus(vec3 P, float r, float sl, float ws, vec3 sid, float pxum, float t) {
+  float aa = 1.0 / max(pxum, 1e-4);
+  vec3 c = vec3(0.86, 0.68, 0.62) * (0.92 + 0.16 * diveOctave(P + 5.0, 4.0, pxum));
+  // the lining, at the walls
+  c = mix(c, vec3(0.55, 0.30, 0.32), clamp(0.6 * pxum, 0.0, 1.0) * (1.0 - smoothstep(0.3, 0.3 + aa, ws * 0.5 - sl)));
+  if (ws < 5.0) return c;
+  // a Kupffer cell now and then, on the walls
+  float ks = floor(r / 60.0), kl = floor(P.y / 20.0);
+  vec3 kid = sid + vec3(ks, kl * 5.0, 0.0);
+  if (dlobHash(kid, 31.0) < 0.12) {
+    float ka = (r - (ks + 0.5) * 60.0) / 9.0, ky = (P.y - (kl + 0.5) * 20.0) / 5.0;
+    float kk = 1.0 - smoothstep(0.8, 1.0, ka * ka + ky * ky);
+    c = mix(c, vec3(0.50, 0.34, 0.46) * (0.85 + 0.3 * diveOctave(P + 9.0, 2.0, pxum)), kk * smoothstep(ws * 0.5 - 3.6, ws * 0.5 - 3.2, sl));
+  }
+  // red cells, discs on edge in the sinusoid's sheet, drifting towards the central vein (a function of t alone)
+  float s = (r + DL_RV * t) / DL_RSP, idx = floor(s), al = (fract(s) - 0.5) * DL_RSP, lay = floor(P.y / DL_RLY);
+  vec3 id = sid + vec3(0.0, lay * 3.0, idx);
+  if (dlobHash(id, 21.0) < 0.65) {
+    float dy = P.y - (lay + 0.5 + 0.4 * (dlobHash(id, 22.0) - 0.5)) * DL_RLY, rho = sqrt(al * al + dy * dy) / DL_RB;
+    float th = DL_RT * (0.45 + 0.55 * rho * rho);
+    float k = (1.0 - smoothstep(1.0 - 0.5 * aa / DL_RB, 1.0, rho)) * (1.0 - smoothstep(0.5 * th - 0.5 * aa, 0.5 * th + 0.5 * aa, sl));
+    c = mix(c, vec3(0.80, 0.12, 0.12) * (0.8 + 0.35 * rho), k * clamp(DL_RT * pxum, 0.0, 1.0));
+  }
+  return c;
+}
+vec3 dlobTissue(vec3 P, vec2 lc, vec2 cid, float pxum, float t) {
+  float r = length(lc) * DL_LOB;
+  float iz = floor(cid.y / 0.8660254 + 0.5), ix = floor(cid.x - 0.5 * iz + 0.5), isF = step(abs(ix) + abs(iz), 0.5);
+  vec3 cr = P - vec3(DL_RC, DL_YC, 0.0);
+  if (isF > 0.5 && abs(cr.x) < DL_BX && abs(cr.z) < DL_BZ && abs(cr.y) < DL_BY)
+    return dlobCell(P, cr, min(DL_BX - abs(cr.x), DL_BZ - abs(cr.z)), vec3(0.0, DL_NYU, 0.0), DL_RN, pxum, 1.0).rgb;
+  if (r < DL_R0) return vec3(0.30, 0.04, 0.05);
+  vec2 ci = vec2(ix + 300.0, iz + 300.0);
+  float th = atan(lc.y, lc.x);
+  float g = clamp(floor(log2(r / DL_R0)), 0.0, 3.0), N = DL_N0 * exp2(g), rg = DL_R0 * exp2(g);
+  float ph = isF > 0.5 ? 0.0 : 6.2831853 * dlobHash(vec3(ci, 3.0), 5.0);
+  float W = (isF > 0.5 ? DL_WC : 6.2831853 * dlobHash(vec3(ci, 4.0), 6.0) / DL_N0) + 0.06 * (cos((r - DL_RC) / 80.0 + ph) - 1.0);
+  float ua = (th + W) * N / 6.2831853, j = mod(floor(ua), N), a = fract(ua), arc = 6.2831853 * r / N;
+  float ramp = clamp((r - rg) / DL_GROW, 0.0, 1.0);
+  float wl = (g > 0.5 && mod(j, 2.0) > 0.5) ? DL_WS * ramp : DL_WS, wr = (g > 0.5 && mod(j, 2.0) < 0.5) ? DL_WS * ramp : DL_WS;
+  float xl = a * arc, xr = (1.0 - a) * arc;
+  if (xl < 0.5 * wl) return dlobSinus(P, r, xl, wl, vec3(ci, g * 128.0 + j), pxum, t);
+  if (xr < 0.5 * wr) return dlobSinus(P, r, xr, wr, vec3(ci, g * 128.0 + mod(j + 1.0, N)), pxum, t);
+  float x0 = 0.5 * wl, x1 = arc - 0.5 * wr, tc = 0.5 * (x0 + x1), e = min(xl - x0, x1 - xl), sub = 0.0;
+  if (x1 - x0 > DL_SPLIT) { sub = step(tc, xl); e = min(e, abs(xl - tc)); tc = sub > 0.5 ? 0.5 * (tc + x1) : 0.5 * (x0 + tc); }
+  vec3 pid = vec3(ci, g * 128.0 + j);
+  bool fp = isF > 0.5 && abs(g - DL_GC) < 0.5 && j < 0.5;
+  float op = fp ? DL_OPC : dlobHash(pid, 7.0), ur = (r - DL_R0) / DL_CR - op, i = floor(ur), fr = fract(ur);
+  e = min(e, min(fr, 1.0 - fr) * DL_CR);
+  vec3 rid = pid + vec3(i * 3.0 + sub + 7.0, 0.0, 0.0);
+  float ov = (fp && abs(i - DL_IC) < 0.5) ? DL_OVC : dlobHash(rid, 8.0), uy = P.y / DL_CY - ov, k = floor(uy);
+  vec3 pc = vec3((fr - 0.5) * DL_CR, (fract(uy) - 0.5) * DL_CY, xl - tc), cv = rid + vec3(0.0, k + 60.0, 0.0);
+  vec3 nc = (vec3(dlobHash(cv, 11.0), dlobHash(cv, 12.0), dlobHash(cv, 13.0)) - 0.5) * vec3(6.0, 9.0, 4.0);
+  return dlobCell(P, pc, e, nc, DL_RN * (0.88 + 0.24 * dlobHash(cv, 14.0)), pxum, 0.0).rgb;
+}`;
+
+SETS.lobule = function (K) {
+  const { THREE } = K, set = K.newSet('lobule'), D = DLOB, Lkey = DIVE_LKEY.lobule, L = ZL(Lkey);
+  const child = { at: [D.RC / D.U, D.YC / D.U, 0], q: [0, 0, 0, 1] };
+  const RF = 12;   // the face's reach about the focus (lobule units): past it liver.js's face, the same picture, shows
+  const col = K.rgb(DCOL.lobule), mk = {};
+  const st = Z => {
+    const s = Math.pow(10, L - Z), lf = L - Z;
+    const wS = diveTier(s, DIVE_TIER.speck[0], DIVE_TIER.speck[1]);
+    const face = lf >= -1;   // (from f = 0.1: the plane is then well inside the liver, under its capsule)
+    // our cell's inside is cell.js's once the plane is in it: a hole here; past the point where our cell's walls are out
+    // of the view (or the core) the face is not needed
+    const open = dlobOpen(Z), c = DIVE.sets && DIVE.sets.cell, Fc = (c && c.F) || [0, 0, 0];
+    const sc = Math.pow(10, ZL('size_hepatocyte') - Z), dmin = Math.min(1 - Math.abs(Fc[0]), D.BZ / D.Uc - Math.abs(Fc[2]));
+    const gone = open && dmin * sc > DIVE.lim * 1.1;
+    return { s, lf, wS, face: face && !gone, open };
+  };
+  Object.assign(set, {
+    L, Lkey, child, childKey: 'cell', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
+    tiers: { speck: DIVE_TIER.speck, shape: [-1, -0.5], detail: [-0.8, 2.5], context: [0, 2.5] }, prime: [],
+    // (between its speck and its own face, our lobule is one cell of the liver's honeycomb, painted by liver.js: test C)
+    paintedBy: { set: 'liver', f: [-1.6, -0.9] },
+    build(K2, F) { set.F = F; makeAll(F); return false; },
+    update(P, t) {
+      if (!mk.face) return;
+      const w = st(P.dz), s = w.s;
+      mk.speck.visible = w.wS > 0.003; mk.pm.uniforms.uW.value = w.wS;
+      const on = w.face;
+      mk.face.visible = on && !w.open; mk.hole.visible = on && w.open;
+      if (on) {
+        const u = mk.fu;
+        u.uK.value = 1 / s; u.uPxl.value = divePxu(s) * 2; u.uRad.value = Math.min(8, RF * s); u.uT.value = t || 0;
+      }
+    },
+    // the face covers the view while it draws (with our cell's inside, through the hole, cell.js's)
+    cover(Z, view = 1) {
+      const w = st(Z);
+      return w.face ? diveDiscCover(0, Math.min(8, RF * w.s), view) : 0;
+    },
+    // the hexagonal prism (inradius 1, flat sides to +x and -x), D.HL units up and down
+    sdf: p => Math.max(Math.max(Math.abs(p[0]), 0.5 * Math.abs(p[0]) + 0.8660254 * Math.abs(p[2])) - 1, Math.abs(p[1]) - D.HL),
+    contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
+    counts(Z) {
+      const w = st(Z), lf = L - Z;
+      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      return { draws: (w.wS > 0.003 ? 1 : 0) + (w.face ? 1 : 0), tris: w.face ? 64 : 0, points: w.wS > 0.003 ? 1 : 0, segs: 0 };
+    },
+  });
+
+  function makeAll(F) {
+    const i = DIVE_CHAIN.indexOf('lobule');
+    // the face: a disc at the plane (content frame) about the focus, radius uRad view units (as far as RF lobule units, or
+    // 8 units: past the page's view), cut to the core in a headset; the liver's face lies under it, pushed back
+    const fg = new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2);
+    const qi = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion(...DIVE.Q.lobule).invert()));
+    mk.fu = { uQi: { value: qi }, uK: { value: 1 }, uPxl: { value: 1 }, uRad: { value: 1 }, uT: { value: 0 }, uFl: { value: new THREE.Vector3(F[0], F[1], F[2]) } };
+    Object.assign(mk.fu, DIVE.u);
+    const vs = `uniform mat4 uRootW; uniform float uPlane, uRad, uCoreR; varying vec3 vP;
+void main() { float r = min(uRad, uCoreR); vP = vec3(position.x * r, uPlane, position.z * r); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`;
+    const fs = hole => `uniform mat3 uQi; uniform float uK, uPxl, uT; uniform vec3 uFl; varying vec3 vP;
+${DIVE_OCTAVE}
+${DLIVER_HEX}
+${DLOB_GLSL}
+${DLOB_TISSUE}
+void main() {
+  vec3 p = uQi * vP * uK, pl = p + uFl, P = pl * DL_U;
+  ${hole ? 'vec3 cr = P - vec3(DL_RC, DL_YC, 0.0); if (abs(cr.x) < DL_BX && abs(cr.z) < DL_BZ && abs(cr.y) < DL_BY) discard;' : ''}
+  vec2 q = pl.xz * 0.5;
+  float px = 1.0 / max(uPxl, 1e-6), aa = 1.2 * px;
+  // liver.js's cut face, the same lattice and colours (so the hand-over is not seen) ...
+  float tx = diveOctave(p * 0.5, 0.6, uPxl);
+  vec3 c = vec3(0.54, 0.19, 0.15) * (0.85 + 0.3 * tx);
+  float see = smoothstep(3.0, 8.0, uPxl);
+  vec4 h = dlHex(q);
+  c *= mix(1.0, 0.86 + 0.14 * smoothstep(0.1, 0.8, h.y / 0.55), see);
+  vec2 w = dlWarp(q), cid = dlHexC(w), lc = w - cid;
+  // ... then the plates of cells, once a lobule spans 150 px (liver.js's spokes, which come in at 150 px, are never seen:
+  // this face lies over them from 40 px)
+  float fine = smoothstep(150.0, 400.0, uPxl);
+  if (fine > 0.0) c = mix(c, dlobTissue(P, lc, cid, uPxl / DL_LOB, uT), fine);
+  c = mix(c, vec3(0.74, 0.50, 0.46), 0.4 * see * (1.0 - smoothstep(0.01, 0.01 + aa, h.x)));
+  float cv = 1.0 - smoothstep(0.065 - aa, 0.065 + aa, h.y), cvr = 1.0 - smoothstep(0.074 - aa, 0.074 + aa, h.y);
+  c = mix(c, vec3(0.78, 0.56, 0.54), 0.7 * see * (cvr - cv));
+  c = mix(c, vec3(0.30, 0.04, 0.05), see * cv);
+  vec2 cn = lc - vec2(cos(h.w), sin(h.w)) * 0.5773503;
+  float tri = 1.0 - smoothstep(0.085 - aa, 0.085 + aa, length(cn));
+  c = mix(c, vec3(0.76, 0.54, 0.50), see * tri);
+  vec2 t1 = vec2(-sin(h.w), cos(h.w));
+  float pv = 1.0 - smoothstep(0.034 - aa, 0.034 + aa, length(cn + t1 * 0.03)),
+        ha = 1.0 - smoothstep(0.014 - aa, 0.014 + aa, length(cn - t1 * 0.035 + vec2(cos(h.w), sin(h.w)) * 0.02)),
+        bd = abs(length(cn - t1 * 0.03 - vec2(cos(h.w), sin(h.w)) * 0.03) - 0.012);
+  c = mix(c, vec3(0.36, 0.08, 0.14), see * pv);
+  c = mix(c, vec3(0.82, 0.10, 0.10), see * ha);
+  c = mix(c, vec3(0.45, 0.62, 0.30), see * (1.0 - smoothstep(0.004, 0.004 + aa, bd)));
+  gl_FragColor = vec4(c, 1.0);
+}`;
+    mk.fm = new THREE.ShaderMaterial({ uniforms: mk.fu, vertexShader: vs, fragmentShader: fs(false), side: THREE.DoubleSide });
+    mk.hm = new THREE.ShaderMaterial({ uniforms: mk.fu, vertexShader: vs, fragmentShader: fs(true), side: THREE.DoubleSide });
+    mk.face = new THREE.Mesh(fg, mk.fm); mk.hole = new THREE.Mesh(fg, mk.hm);
+    mk.face.frustumCulled = mk.hole.frustumCulled = false;
+    // the speck: one point at the lobule's middle (under the capsule: the liver hides it, as it should)
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-F[0], -F[1], -F[2]]), 3));
+    mk.pm = new THREE.ShaderMaterial({
+      uniforms: { uCol: { value: new THREE.Color(col[0], col[1], col[2]) }, uW: { value: 1 }, uD: { value: 2 }, uPx: K.U.uPx },
+      vertexShader: `uniform float uD, uPx; varying float vA;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+  float px = uD * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6); vA = clamp(px * px, 0.0, 1.0); gl_PointSize = clamp(px, 1.0, 64.0); }`,
+      fragmentShader: `uniform vec3 uCol; uniform float uW; varying float vA;
+void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(uCol, uW * vA); }`,
+      transparent: true, depthWrite: false,
+    });
+    diveClip(mk.pm);
+    mk.speck = new THREE.Points(sg, mk.pm);
+    mk.face.renderOrder = mk.hole.renderOrder = 11 + 3 * i; mk.speck.renderOrder = 12 + 3 * i;
+    mk.face.visible = mk.hole.visible = mk.speck.visible = false;
+    set.mats.push(mk.fm, mk.hm, mk.pm);
+    set.group.add(mk.face, mk.hole, mk.speck);
+    set.prime = [sg, fg];
+  }
+  return set;
+};
+
+// Our liver cell (WP6; src/SPEC.md sections 2 to 5, band 9 "Inside one cell"): the one cell of a plate (lobule.js's DLOB)
+// that the focus lies in. While the section plane is above it, lobule.js paints it with its neighbours; from the moment the
+// plane comes into its top, this set draws it through a hole in lobule.js's face: the cut (the same look as the lobule's
+// painting, so nothing changes at that moment), which then clears over 0.3 decades to a tinted glass, and below it the
+// cell's inside in depth: the membrane's inner walls and floor, its mitochondria (FACTS n_mito, instanced lozenges placed
+// by the same function that paints them in the cut), folded sheets of rough endoplasmic reticulum around the nucleus, and
+// grains of glycogen. The nucleus itself is nucleus.js's (the glass leaves its cut alone). Before that, a soft speck marks
+// where our cell lies, until it is a dozen pixels wide.
+//   Every body here is a prism standing upright (the box, the lozenges): its vertices above the plane are lowered onto it,
+// which cuts a prism exactly with no discard, and one whose floor is above the plane is dropped whole; in a headset the
+// same lowering, sideways, keeps them inside the core. Lines (the reticulum) are dropped whole by their middle.
+//   Frame: one unit is size_hepatocyte / 2, axes the lobule's (x out from the central vein, z across the plate, y up), the
+// origin the cell's middle. Child: the nucleus, DLOB.NY units over the middle (the focus must be in the top 0.4 of each
+// child's ball: test D), its frame the cell's.
+//   Illustrative: the box (liver cells are many-sided), the nucleus off the middle, one nucleus (about a quarter of liver
+// cells have two), the mitochondria's shape and size, the reticulum's sheets, the glycogen's places, the colours.
+
+// the shared vertex chunk: the content frame (DIVE.u's uCI), lowered onto the plane and into the core
+const DCELL_FLAT = `
+uniform float uPlane, uCoreR, uCoreB;
+uniform mat4 uCI, uRootW;
+vec3 dcellFlat(vec3 c) {
+  c.y = min(c.y, uPlane);
+  float r2 = dot(c.xz, c.xz);
+  if (r2 > uCoreR * uCoreR) c.xz *= uCoreR / sqrt(r2);
+  return c;
+}`;
+
+SETS.cell = function (K) {
+  const { THREE } = K, set = K.newSet('cell'), D = DLOB, Lkey = DIVE_LKEY.cell, L = ZL(Lkey), Uc = D.Uc;
+  const child = { at: [0, D.NY, 0], q: [0, 0, 0, 1] };
+  const HX = D.BX / Uc, HY = D.BY / Uc, HZ = D.BZ / Uc, RNc = D.RN / Uc;   // (the box's half sizes and the nucleus, cell units)
+  const col = K.rgb(DCOL.cell), mk = {};
+  const st = Z => {
+    const s = Math.pow(10, L - Z), lf = L - Z, F = set.F || [0, 0.68, 0], plane = F[1] + DIVE.u.uPlane.value / s;
+    const wS = diveTier(s, DIVE_TIER.speck[0], DIVE_TIER.speck[1]);
+    const open = plane < HY;
+    // the cut clears to glass over 0.3 decades from the moment it opens
+    const zOpen = L - Math.log10(DIVE.u.uPlane.value / Math.max(1e-6, HY - F[1])), x = Math.min(1, Math.max(0, (zOpen - Z) / 0.3));
+    const glass = 1 - 0.62 * x * x * (3 - 2 * x);
+    // our nucleus's cut (nucleus.js draws it): once it covers the view (or the core), the cell's inside is out of sight
+    const dn = plane - D.NY, rs = dn < RNc ? Math.sqrt(RNc * RNc - dn * dn) : 0, dF = Math.hypot(F[0], F[2]);
+    const hid = (rs - dF) * s > DIVE.lim * 1.1;
+    return { s, lf, F, plane, wS, open, glass, inside: open && !hid };
+  };
+  Object.assign(set, {
+    L, Lkey, child, childKey: 'nucleus', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
+    // (shape: painted by lobule.js's face, among its neighbours; detail: from the moment the plane is in it)
+    tiers: { speck: DIVE_TIER.speck, shape: [-1.7, 0.1], detail: [0.1, 2.5], context: [0.6, 2.5] }, prime: [],
+    // (until the plane enters it, our cell is one cell of the plate painted by lobule.js's cut face: test C)
+    paintedBy: { set: 'lobule', f: [-1.6, 0] },
+    build(K2, F) { set.F = F; makeAll(F); return false; },
+    update(P) {
+      if (!mk.box) return;
+      const w = st(P.dz), s = w.s;
+      mk.speck.visible = w.wS > 0.003; mk.pm.uniforms.uW.value = w.wS;
+      const on = w.inside;
+      mk.box.visible = mk.cap.visible = on;
+      const lim = DIVE.lim * 1.2;
+      const nm = on ? diveRingCount(mk.RM, s, lim) : 0, ne = on ? diveRingCount(mk.RE, s, lim) : 0, ng = on ? diveRingCount(mk.RG, s, lim) : 0;
+      mk.mito.visible = nm > 0; mk.mito.count = nm;
+      mk.er.visible = ne > 0; mk.eg.setDrawRange(0, ne * 2);
+      mk.gly.visible = ng > 0; mk.gg.setDrawRange(0, ng);
+      if (on) {
+        const u = mk.u;
+        u.uK.value = 1 / s; u.uPxum.value = divePxu(s) / Uc; u.uGlass.value = w.glass;
+        u.uFog.value = 1 / (6 / Uc * s);   // (fog over about 6 µm under the plane)
+      }
+    },
+    // the cut covers the view from the moment it opens: the box about the focus
+    cover(Z, view = 1) {
+      const w = st(Z);
+      if (!w.open) return 0;
+      const d = Math.min(HX - Math.abs(w.F[0]), HZ - Math.abs(w.F[2])) * w.s;
+      return d >= view ? 1 : diveDiscCover(0, d, view);
+    },
+    sdf: p => Math.max(Math.abs(p[0]) - HX, Math.abs(p[1]) - HY, Math.abs(p[2]) - HZ),
+    contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
+    counts(Z) {
+      const w = st(Z), lf = L - Z;
+      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.box) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      const r = { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (w.wS > 0.003) { r.draws++; r.points++; }
+      if (w.inside) {
+        const lim = DIVE.lim * 1.2, nm = diveRingCount(mk.RM, w.s, lim), ne = diveRingCount(mk.RE, w.s, lim), ng = diveRingCount(mk.RG, w.s, lim);
+        r.draws += 2 + (nm > 0) + (ne > 0) + (ng > 0);
+        r.tris += 10 + 2 + nm * mk.mtri; r.segs += ne; r.points += ng;
+      }
+      return r;
+    },
+  });
+
+  function makeAll(F) {
+    const i = DIVE_CHAIN.indexOf('cell'), rnd = K.rng(4601);
+    const qi = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion(...DIVE.Q.cell).invert()));
+    // the shared uniforms: uK (cell units a view unit), uPxum (pixels a µm), uGlass (the cut's alpha), uFog, uO (the focus
+    // in lobule µm, where lobule.js's painting takes its coordinates)
+    const O = [D.RC + F[0] * Uc, D.YC + F[1] * Uc, F[2] * Uc];
+    mk.u = { uQi: { value: qi }, uK: { value: 1 }, uPxum: { value: 1 }, uGlass: { value: 1 }, uFog: { value: 1 }, uO: { value: new THREE.Vector3(...O) } };
+    Object.assign(mk.u, DIVE.u);
+    const fogF = `uniform float uFog, uPlane; varying vec3 vC;
+vec3 dcellFog(vec3 c) { float d = max(0.0, uPlane - vC.y) * uFog; return mix(c, vec3(0.40, 0.20, 0.22), 1.0 - exp(-d)); }`;
+    // ------------------------------------------------------------------------- the membrane's walls and floor --
+    // a box (cell units, focus-relative), seen from inside: back faces only
+    const bg = new THREE.BoxGeometry(2 * HX, 2 * HY, 2 * HZ).translate(-F[0], -F[1], -F[2]);
+    const bm = new THREE.ShaderMaterial({
+      uniforms: mk.u,
+      vertexShader: `${DCELL_FLAT}
+varying vec3 vC, vN;
+void main() { vec3 c = dcellFlat((uCI * modelMatrix * vec4(position, 1.0)).xyz); vC = c; vN = normalize((uCI * modelMatrix * vec4(normal, 0.0)).xyz);
+  gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0); }`,
+      fragmentShader: `${fogF}
+varying vec3 vN;
+void main() { vec3 n = -normalize(vN); float l = 0.55 + 0.45 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
+  gl_FragColor = vec4(dcellFog(vec3(0.80, 0.56, 0.56) * l), 1.0); }`,
+      side: THREE.BackSide,
+    });
+    mk.box = new THREE.Mesh(bg, bm);
+    // ----------------------------------------------------------------------------------------------- the cut --
+    // the box's top, lowered onto the plane: the cut through our cell, lobule.js's look (DLOB_GLSL), clearing to glass;
+    // pushed back a little, so the mitochondria cut by the plane show bare
+    const cg = new THREE.PlaneGeometry(2 * HX, 2 * HZ).rotateX(-Math.PI / 2).translate(-F[0], HY - F[1], -F[2]);
+    const cm = new THREE.ShaderMaterial({
+      uniforms: mk.u,
+      vertexShader: `${DCELL_FLAT}
+varying vec3 vC;
+void main() { vec3 c = dcellFlat((uCI * modelMatrix * vec4(position, 1.0)).xyz); vC = c; gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0); }`,
+      fragmentShader: `uniform mat3 uQi; uniform float uK, uPxum, uGlass; uniform vec3 uO; varying vec3 vC;
+${DIVE_OCTAVE}
+${DLOB_GLSL}
+void main() {
+  vec3 P = uO + uQi * vC * uK * ${Uc.toFixed(6)}, cr = P - vec3(DL_RC, DL_YC, 0.0);
+  vec4 c = dlobCell(P, cr, min(DL_BX - abs(cr.x), DL_BZ - abs(cr.z)), vec3(0.0, DL_NYU, 0.0), DL_RN, uPxum, 1.0);
+  gl_FragColor = vec4(c.rgb, c.a * uGlass);
+}`,
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
+    });
+    mk.cap = new THREE.Mesh(cg, cm);
+    // ------------------------------------------------------------------------------------------ mitochondria --
+    // one to a grid cube (lobule µm, DLOB.MG), kept by dlobKeep (in the box clear of
+    // the walls, the top, the floor and the nucleus, as lobule.js paints its neighbours'): a lozenge prism, its
+    // ends pointed, no floor (never seen: it is dropped whole once its floor is above the plane)
+    const ms = [], toCell = m => [(m[0] - D.RC) / Uc, (m[1] - D.YC) / Uc, m[2] / Uc];
+    const lo = [D.RC - D.BX, D.YC - D.BY, -D.BZ].map(x => Math.floor(x / D.MG) - 1), hi = [D.RC + D.BX, D.YC + D.BY, D.BZ].map(x => Math.floor(x / D.MG) + 1);
+    for (let a = lo[0]; a <= hi[0]; a++) for (let b = lo[1]; b <= hi[1]; b++) for (let c = lo[2]; c <= hi[2]; c++) {
+      const id = [a, b, c], m = dlobMitoC(id);
+      if (dlobKeep(m)) ms.push({ p: toCell(m), a: dlobMitoA(id) });
+    }
+    const A = D.MA, C = D.MC, H = D.MH, ring = [[A, 0], [A - C, C], [-(A - C), C], [-A, 0], [-(A - C), -C], [A - C, -C]];
+    const mp = [], mn = [], mi = [];
+    ring.forEach((v, k) => {   // the sides: a quad each
+      const w = ring[(k + 1) % 6], nx = w[1] - v[1], nz = -(w[0] - v[0]), nl = Math.hypot(nx, nz), b0 = mp.length / 3;
+      for (const [x, z, y] of [[v[0], v[1], -H], [w[0], w[1], -H], [w[0], w[1], H], [v[0], v[1], H]]) { mp.push(x, y, z); mn.push(nx / nl, 0, nz / nl); }
+      mi.push(b0, b0 + 2, b0 + 1, b0, b0 + 3, b0 + 2);
+    });
+    const t0 = mp.length / 3;
+    for (const v of ring) { mp.push(v[0], H, v[1]); mn.push(0, 1, 0); }
+    mi.push(t0, t0 + 2, t0 + 1, t0, t0 + 3, t0 + 2, t0, t0 + 5, t0 + 3, t0 + 3, t0 + 5, t0 + 4);
+    // (the winding is fixed below: each triangle faces its normal)
+    for (let k = 0; k < mi.length; k += 3) {
+      const p = j => [mp[3 * mi[j]], mp[3 * mi[j] + 1], mp[3 * mi[j] + 2]], a = p(k), b = p(k + 1), c = p(k + 2);
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const N = [mn[3 * mi[k]], mn[3 * mi[k] + 1], mn[3 * mi[k] + 2]];
+      if (n[0] * N[0] + n[1] * N[1] + n[2] * N[2] < 0) { const x = mi[k + 1]; mi[k + 1] = mi[k + 2]; mi[k + 2] = x; }
+    }
+    mk.mtri = mi.length / 3;
+    const mg = new THREE.BufferGeometry();
+    mg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(mp), 3)); mg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(mn), 3));
+    mg.setIndex(mi); mg.computeBoundingSphere();
+    const mm = new THREE.ShaderMaterial({
+      uniforms: Object.assign({ uH: { value: H } }, mk.u),
+      vertexShader: `${DCELL_FLAT}
+uniform float uH; varying vec3 vC, vN, vL;
+void main() {
+  mat4 m = modelMatrix * instanceMatrix;
+  vec3 c = (uCI * m * vec4(position, 1.0)).xyz;
+  vec3 c0 = (uCI * m * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  float bot = (uCI * m * vec4(0.0, -uH, 0.0, 1.0)).y, top = (uCI * m * vec4(0.0, uH, 0.0, 1.0)).y;
+  // (cut below its middle it narrows to nothing at its floor, as lobule.js paints it: nothing vanishes at once)
+  if (uPlane < c0.y) { float x = (c0.y - uPlane) / max(top - c0.y, 1e-9); c.xz = c0.xz + (c.xz - c0.xz) * sqrt(max(0.0, 1.0 - x * x)); }
+  vL = position; vN = normalize((uCI * m * vec4(normal, 0.0)).xyz);
+  c = dcellFlat(c); vC = c;
+  gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0);
+  if (bot > uPlane || top < uCoreB) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}`,
+      fragmentShader: `${fogF}
+uniform float uPxum; varying vec3 vN, vL;
+void main() {
+  vec3 n = normalize(vN); float l = 0.5 + 0.5 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
+  vec3 c = vec3(0.86, 0.50, 0.30) * l;
+  if (n.y > 0.5) {
+    // the cut (or the top): cristae across, a paler rim, as lobule.js paints its neighbours'
+    float de = min(${C.toFixed(6)} - abs(vL.z), (${A.toFixed(6)} - abs(vL.x) - abs(vL.z)) * 0.7071), aa = 1.0 / max(uPxum, 1e-4);
+    float st = abs(fract(vL.x * 3.0) - 0.5);
+    float cr = max((1.0 - smoothstep(0.1, 0.18, st)) * smoothstep(0.08, 0.16, de), 1.0 - smoothstep(0.04, 0.04 + aa, de)) * smoothstep(4.0, 9.0, 0.33 * uPxum);
+    c = mix(vec3(0.86, 0.50, 0.30), vec3(1.0, 0.80, 0.58), cr);
+  }
+  gl_FragColor = vec4(dcellFog(c), 1.0);
+}`,
+    });
+    mk.mito = new THREE.InstancedMesh(mg, mm, ms.length);
+    // nearest the focus first (the rings), each placed less the focus, turned about up (three's turn is the other way)
+    const mc = new Float64Array(ms.length * 3);
+    ms.forEach((o, k) => { mc[3 * k] = o.p[0]; mc[3 * k + 1] = o.p[1]; mc[3 * k + 2] = o.p[2]; });
+    mk.RM = diveRings(mc, F, 0.05);
+    const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), V3 = new THREE.Vector3(), S3 = new THREE.Vector3(1 / Uc, 1 / Uc, 1 / Uc), Y = new THREE.Vector3(0, 1, 0);
+    mk.RM.order.forEach((k, j) => {
+      const o = ms[k];
+      M4.compose(V3.set(o.p[0] - F[0], o.p[1] - F[1], o.p[2] - F[2]), Q4.setFromAxisAngle(Y, -o.a), S3);
+      mk.mito.setMatrixAt(j, M4);
+    });
+    mk.mito.instanceMatrix.needsUpdate = true;
+    // --------------------------------------------------------------------------- the endoplasmic reticulum --
+    // rough sheets in stacks beside the nucleus: each sheet part of a sphere about the nucleus's middle, drawn as its
+    // level lines (horizontal, so the plane drops a segment whole; each carries its middle for the core)
+    const nC = [0, D.NY, 0], segs = [];
+    for (let st2 = 0; st2 < 7; st2++) {
+      const az = rnd() * Math.PI * 2, el = (rnd() - 0.6) * 1.2, span = 0.5 + 0.3 * rnd(), spanE = 0.35 + 0.25 * rnd();
+      for (let sh = 0; sh < 3; sh++) {
+        const R = RNc + (1.1 + 0.6 * sh + 0.15 * (st2 % 3)) / Uc;
+        for (let e = el - spanE; e <= el + spanE; e += 0.42 / Uc / R) {
+          const y = nC[1] + R * Math.sin(e), rr = R * Math.cos(e), n = Math.max(3, Math.round(span * rr * Uc / 0.3));
+          for (let k = 0; k < n; k++) {
+            const a0 = az - span / 2 + span * k / n, a1 = a0 + span / n, wob = 0.15 / Uc * Math.sin(5 * a0 + sh);
+            const p0 = [rr * Math.cos(a0) + wob, y, rr * Math.sin(a0)], p1 = [rr * Math.cos(a1) + wob, y, rr * Math.sin(a1)];
+            if (set.sdf(p0) < -0.06 && set.sdf(p1) < -0.06) segs.push(p0, p1);
+          }
+        }
+      }
+    }
+    const mids = new Float64Array(segs.length / 2 * 3);
+    for (let k = 0; k < segs.length / 2; k++) for (let c = 0; c < 3; c++) mids[3 * k + c] = (segs[2 * k][c] + segs[2 * k + 1][c]) / 2;
+    mk.RE = diveRings(mids, F, 0.05);
+    const ep = new Float32Array(segs.length * 3), em = new Float32Array(segs.length * 3);
+    mk.RE.order.forEach((k, j) => {
+      for (let v = 0; v < 2; v++) for (let c = 0; c < 3; c++) { ep[3 * (2 * j + v) + c] = segs[2 * k + v][c] - F[c]; em[3 * (2 * j + v) + c] = mids[3 * k + c] - F[c]; }
+    });
+    mk.eg = new THREE.BufferGeometry();
+    mk.eg.setAttribute('position', new THREE.BufferAttribute(ep, 3)); mk.eg.setAttribute('aM', new THREE.BufferAttribute(em, 3));
+    mk.eg.computeBoundingSphere();
+    const lm = new THREE.ShaderMaterial({
+      uniforms: mk.u,
+      vertexShader: `${DCELL_FLAT}
+attribute vec3 aM; varying vec3 vC;
+bool dcOut(vec3 c) { return c.y > uPlane || c.y < uCoreB || dot(c.xz, c.xz) > uCoreR * uCoreR; }
+void main() { vC = (uCI * modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  if (dcOut((uCI * modelMatrix * vec4(aM, 1.0)).xyz)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
+      fragmentShader: `${fogF}
+void main() { gl_FragColor = vec4(dcellFog(vec3(0.62, 0.74, 0.92)), 1.0); }`,
+    });
+    mk.er = new THREE.LineSegments(mk.eg, lm);
+    // ------------------------------------------------------------------------------------------------ glycogen --
+    // rosettes in patches away from the nucleus: points of their true size (about 0.15 µm), under a pixel faint
+    const gp = [];
+    for (let n = 0; n < 70 && gp.length < 5600 * 3; n++) {
+      const c = [(rnd() * 2 - 1) * (HX - 0.15), (rnd() * 2 - 1) * (HY - 0.15), (rnd() * 2 - 1) * (HZ - 0.15)];
+      if (Math.hypot(c[0] - nC[0], c[1] - nC[1], c[2] - nC[2]) < RNc + 0.25) continue;
+      for (let k = 0; k < 80; k++) {
+        const p = [c[0] + K.gauss(rnd) * 0.07, c[1] + K.gauss(rnd) * 0.07, c[2] + K.gauss(rnd) * 0.07];
+        if (set.sdf(p) < -0.02 && Math.hypot(p[0] - nC[0], p[1] - nC[1], p[2] - nC[2]) > RNc + 0.05) gp.push(p);
+      }
+    }
+    const gc = new Float64Array(gp.length * 3);
+    gp.forEach((p, k) => { gc[3 * k] = p[0]; gc[3 * k + 1] = p[1]; gc[3 * k + 2] = p[2]; });
+    mk.RG = diveRings(gc, F, 0.05);
+    const ga = new Float32Array(gp.length * 3);
+    mk.RG.order.forEach((k, j) => { for (let c = 0; c < 3; c++) ga[3 * j + c] = gp[k][c] - F[c]; });
+    mk.gg = new THREE.BufferGeometry();
+    mk.gg.setAttribute('position', new THREE.BufferAttribute(ga, 3)); mk.gg.computeBoundingSphere();
+    const gm = new THREE.ShaderMaterial({
+      uniforms: Object.assign({ uD: { value: 0.15 / Uc }, uPx: K.U.uPx }, mk.u),
+      vertexShader: `uniform float uD, uPx; varying float vA; varying vec3 vC;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; vC = (uCI * modelMatrix * vec4(position, 1.0)).xyz;
+  float px = uD * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6); vA = clamp(px * px, 0.0, 1.0); gl_PointSize = clamp(px, 1.0, 48.0); }`,
+      fragmentShader: `${fogF}
+varying float vA;
+void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(dcellFog(vec3(0.95, 0.78, 0.88)), vA); }`,
+      transparent: true, depthWrite: false,
+    });
+    diveClip(gm);
+    mk.gly = new THREE.Points(mk.gg, gm);
+    // ------------------------------------------------------------------------------------------------ the speck --
+    // where our cell lies, under the cut, until it is a dozen pixels wide: soft, over the tissue (no depth test)
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-F[0], -F[1], -F[2]]), 3));
+    mk.pm = new THREE.ShaderMaterial({
+      uniforms: { uCol: { value: new THREE.Color(Math.min(1, col[0] * 1.15), Math.min(1, col[1] * 1.2), Math.min(1, col[2] * 1.2)) }, uW: { value: 1 }, uD: { value: 2 }, uPx: K.U.uPx },
+      vertexShader: `uniform float uD, uPx; varying float vA;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+  float px = uD * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6); vA = clamp(px * px, 0.0, 1.0); gl_PointSize = clamp(px, 1.0, 64.0); }`,
+      fragmentShader: `uniform vec3 uCol; uniform float uW; varying float vA;
+void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c); if (d > 0.25) discard; gl_FragColor = vec4(uCol, uW * vA * 0.7 * (1.0 - smoothstep(0.12, 0.25, d))); }`,
+      transparent: true, depthWrite: false, depthTest: false,
+    });
+    diveClip(mk.pm);
+    mk.speck = new THREE.Points(sg, mk.pm);
+    // (inside first, then the glass; the speck last)
+    mk.box.renderOrder = 10 + 3 * i; mk.mito.renderOrder = 10.3 + 3 * i; mk.er.renderOrder = 10.5 + 3 * i; mk.gly.renderOrder = 10.7 + 3 * i;
+    mk.cap.renderOrder = 11 + 3 * i; mk.speck.renderOrder = 12 + 3 * i;
+    for (const o of [mk.box, mk.cap, mk.mito, mk.er, mk.gly, mk.speck]) { o.frustumCulled = false; o.visible = false; }
+    set.mats.push(bm, cm, mm, lm, gm, mk.pm);
+    set.group.add(mk.box, mk.mito, mk.er, mk.gly, mk.cap, mk.speck);
+    set.prime = [sg, bg, cg, mg, mk.eg, mk.gg];
+  }
+  return set;
+};
+
+// The nucleus (WP7; src/SPEC.md sections 2 to 5; band 9 sees it ahead, band 10 "The nucleus" goes in). DRAWN, not data:
+// the envelope (one shell, violet; seen from inside it is the lamina, darker) dotted with FACTS n_pores pores (points, a
+// ring each; the nearest DNUC.pores ones as 3D rings once they are large), 46 chromosome territories as soft clouds of
+// points (zoom's tables, DUSE_ZOOM_NUCLEUS: each a confined walk, its volume in proportion to its length, gene-poor ones
+// nearer the edge, the ribosomal-gene carriers round the nucleolus), chromosome 4 lit near the edge (its walk passes
+// through the focus: the chromatin level refines it), two nucleoli, and the cut face (the nucleoplasm, a denser rim, the
+// two membranes, the nucleolus) where the section plane cuts it.
+//   Frame: the origin the nucleus's centre, one unit its radius (size_nucleus / 2), axes the content's (the cell's
+// child.q is the identity). The focus sits near the edge, DNUC.Fn: about 200 nm under the envelope, on the side away
+// from the page's camera in band 10 (+x), 0.62 over the centre (so the nucleus's top is 0.38 view units over the focus
+// at f = 1, under the plane: test D). Child: the chromatin level, its centre DNUC.fy of its units under the focus.
+// The territories' clouds dissolve as their points grow past about 35 to 90 pixels, while the chromatin level's grain
+// (its beads, sets/chromatin.js) grows inside chromosome 4's cloud: the tangle grows grain.
+// Illustrative: every place and colour, the clouds' shapes, the nucleoli, the focus's depth (the tendency of gene-poor
+// chromosomes, 4 among them, to lie near the edge: Croft et al. 1999; Cremer and Cremer 2001).
+// This file also holds what WP7's three levels share (DNUC, dnuc*): the chain of chromosome 4, the DNA's path through
+// the focus, the look of a nucleosome, the nucleoplasm's GLSL.
+
+const DNUC = {
+  Fn: [0.72, 0.62, 0],   // the focus in the nucleus's units (centre 0, radius 1)
+  fy: 0.62,              // the focus over the chromatin's and the helix's ball centres, in their units (test D: >= 0.6)
+  Rb: 2.8e-7,            // the chromatin's grain: beads within this of the focus (m)
+  NB: 8000,              // beads at most (the chromatin level's budget)
+  NM: 280,               // beads drawn as 3D nucleosomes at most (the nearest)
+  dom: 1900,             // beads a domain near the focus (so that about NB fall within Rb)
+  NL: 5500,              // beads with hairline links at most (the nearest: the segment budget)
+  bare: [-120, 50],      // the bare promoter, letters from the transcription start (the focus): the -1 nucleosome's exit
+                         // and the +1 nucleosome's entry (illustrative: a nucleosome-depleted stretch of about 170 letters)
+  stub: 20,              // letters of linker the helix level draws past each nucleosome
+  bend: 6.0e-8,          // the bare stretch's bend radius (m; illustrative, under DNA's 50 nm persistence length)
+  nearPores: 150,        // pores drawn as 3D rings once large (the nearest to the focus)
+  ppm: 3,                // the territories' points a million letters
+  faceZ: -7.3,           // the nucleus's cut face hands over to the chromatin's (identical there) at this Z
+  lit: '#ffb25e',        // chromosome 4 and its chromatin (ours)
+  core: '#b7a8dc',       // a nucleosome's protein core (ours)
+  LET: { A: [0.36, 0.80, 0.42], T: [0.93, 0.38, 0.36], G: [0.98, 0.80, 0.30], C: [0.36, 0.62, 0.98], N: [0.55, 0.55, 0.62] },
+  COMP: { A: 'T', T: 'A', G: 'C', C: 'G', N: 'N' },
+};
+// metres a unit of each WP7 level
+const dnucU = k => ZF(DIVE_LKEY[k]) / 2;
+// the shared GLSL: the nucleoplasm at the cut (xr: focus-relative, nucleus units; pxu: pixels a nucleus unit). Both the
+// nucleus's and the chromatin's cut faces call it, so the hand-over between them changes nothing. Returns rgb, and
+// alpha 0 outside the nucleus.
+const DNUC_FACE = `
+uniform vec3 uFn, uNc;
+uniform float uNr, uGap;
+vec4 dnucFace(vec3 xr, float pxu) {
+  vec3 p = xr + uFn; float r = length(p);
+  if (r > 1.0) return vec4(0.0);
+  float n1 = diveOctave(xr, 0.12, pxu), n2 = diveOctave(xr + 3.7, 0.012, pxu);
+  vec3 c = vec3(0.20, 0.16, 0.30) * (0.72 + 0.45 * n1) + vec3(0.10, 0.07, 0.12) * smoothstep(0.55, 0.8, n2);
+  float e = 1.0 - r, px = 1.0 / max(pxu, 1e-6), mw = max(1.2 * px, 0.0012);
+  c *= mix(0.62, 1.0, smoothstep(0.0, 0.07, e));
+  float m1 = 1.0 - smoothstep(mw * 0.5, mw, e), m2 = 1.0 - smoothstep(mw * 0.5, mw, abs(e - uGap));
+  c = mix(c, vec3(0.62, 0.54, 0.86), max(m1, m2) * 0.9);
+  float dn = length(p - uNc) - uNr;
+  if (dn < 0.0) c = mix(c, vec3(0.55, 0.47, 0.66) * (0.75 + 0.4 * diveOctave(xr + 9.1, 0.03, pxu)), smoothstep(0.0, max(2.0 * px, 0.004), -dn));
+  return vec4(c, 1.0);
+}`;
+// a lit surface (instanced or not; colour from instanceColor, a vertex colour with o.vcol, or o.color); o.frag may change
+// base (vL: the model's own position); alpha uW
+function dnucLit(K, set, o = {}) {
+  const { THREE } = K;
+  const m = new THREE.ShaderMaterial({
+    uniforms: Object.assign({ uC: { value: new THREE.Color(...K.rgb(o.color || '#ffffff')) }, uW: { value: 1 } }, o.uniforms || {}),
+    side: o.side || THREE.FrontSide,
+    vertexShader: `${o.vcol ? 'attribute vec3 color;' : ''}
+uniform vec3 uC; varying vec3 vC, vN, vV, vL;
+void main() {
+  vec4 p = vec4(position, 1.0); vec3 n = normal; vC = uC; vL = position;
+#ifdef USE_INSTANCING
+  p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
+#endif
+#ifdef USE_INSTANCING_COLOR
+  vC = instanceColor;
+#endif
+  ${o.vcol ? 'vC = color;' : ''}
+  vec4 mv = modelViewMatrix * p; vN = normalize(normalMatrix * n); vV = -mv.xyz; gl_Position = projectionMatrix * mv;
+}`,
+    fragmentShader: `uniform float uW; ${o.fhead || ''}
+varying vec3 vC, vN, vV, vL;
+void main() {
+  vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
+  if (dot(n, v) < 0.0) n = -n;
+  vec3 base = vC; ${o.frag || ''}
+  float df = max(dot(n, l), 0.0), fr = pow(1.0 - max(dot(n, v), 0.0), 2.2), sp = pow(max(dot(reflect(-l, n), v), 0.0), 24.0);
+  gl_FragColor = vec4(base * (0.34 + 0.72 * df) + mix(base, vec3(1.0), 0.5) * fr * 0.28 + sp * 0.16, uW);
+}`,
+  });
+  diveClip(m, o.shell ? { shell: true } : o.inst ? { pos: '(instanceMatrix * vec4(position, 1.0)).xyz' } : {});
+  set.mats.push(m);
+  return m;
+}
+// see-through only while fading (nothing written to depth then)
+const dnucFade = (m, w) => { m.uniforms.uW.value = w; m.transparent = w < 0.999; m.depthWrite = w >= 0.999; };
+// a speck (section 4): one point of the level's colour, its area f^2, under a pixel its alpha the area it covers
+function dnucSpeck(K, set, key, at, d) {
+  const { THREE } = K, col = K.rgb(DCOL[key]), g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(at), 3));
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uCol: { value: new THREE.Color(col[0], col[1], col[2]) }, uW: { value: 1 }, uD: { value: d }, uPx: K.U.uPx },
+    vertexShader: `uniform float uD, uPx; varying float vA;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+  float px = uD * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6); vA = clamp(px * px, 0.0, 1.0); gl_PointSize = clamp(px, 1.0, 64.0); }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uW; varying float vA;
+void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(uCol, uW * vA); }`,
+    transparent: true, depthWrite: false,
+  });
+  diveClip(m);
+  set.mats.push(m);
+  const p = new THREE.Points(g, m);
+  p.frustumCulled = false; p.visible = false;
+  return { obj: p, geo: g, mat: m };
+}
+// sorted distances: how many of them are under r (binary search)
+function dnucUnder(D, r) { let lo = 0, hi = D.length; while (lo < hi) { const m = (lo + hi) >> 1; if (D[m] < r) lo = m + 1; else hi = m; } return lo; }
+
+// ------------------------------------------------------------------------------------------- the territories --
+// (made once, when first asked: the nucleus's and the chromatin's builds). Positions in the nucleus's units, centre 0.
+function dnucTerr(K) {
+  if (DNUC.terr) return DNUC.terr;
+  const { clamp, v3 } = K, Z = DUSE_ZOOM_NUCLEUS(), R = K.rng(4004), NCH = Z.ZN_MB.length;
+  // the nucleoli (illustrative): the big one high on the far side from the focus, so the plane cuts it in band 10
+  const NUCL = [{ c: [-0.36, 0.6, 0.12], r: 0.2 }, { c: [-0.2, -0.42, -0.3], r: 0.12 }];
+  const CH = [];
+  for (let i = 0; i < NCH; i++) for (let c = 0; c < (i < 22 ? 2 : 1); c++) CH.push({ i, name: Z.ZN_NAME(i), mb: Z.ZN_MB[i], copy: c });
+  if (CH.length !== ZF('n_chromosomes')) console.warn('dive nucleus: the chromosome table does not give FACTS n_chromosomes');
+  const MBT = CH.reduce((s, c) => s + c.mb, 0), FILL = 0.5;
+  for (const c of CH) {
+    c.r = Math.cbrt(FILL * c.mb / MBT) * 0.97;
+    const t = Z.ZN_RADIAL[c.name] || 0;
+    c.tr = clamp(0.47 - 0.24 * t, 0.15, 0.95 - c.r);
+    c.nor = Z.ZN_NOR.has(c.name);
+    c.p = v3.mul(K.unit(R), 0.3 + 0.4 * R());
+  }
+  // chromosome 4's lit copy: at the edge by the focus, the focus at its surface (a loop at the territory's surface)
+  const lit = CH.find(c => c.name === '4' && c.copy === 0), Fn = DNUC.Fn, uf = v3.norm(Fn);
+  lit.p = v3.mul(uf, v3.len(Fn) - 0.17); lit.fixed = true; lit.lit = true;
+  for (let it = 0; it < 260; it++) {
+    for (let a = 0; a < CH.length; a++) for (let b = a + 1; b < CH.length; b++) {
+      const A = CH[a], B = CH[b], d = v3.sub(B.p, A.p), l = v3.len(d) || 1e-6, m = 0.92 * (A.r + B.r);
+      if (l >= m) continue;
+      const push = (m - l) * 0.5, wa = A.fixed ? 0 : B.fixed ? 1 : 0.5, wb = 1 - wa;
+      A.p = v3.sub(A.p, v3.mul(d, push * 2 * wa / l)); B.p = v3.add(B.p, v3.mul(d, push * 2 * wb / l));
+    }
+    for (const c of CH) {
+      if (c.fixed) continue;
+      for (const n of NUCL) {
+        const d = v3.sub(c.p, n.c), l = v3.len(d) || 1e-6, m = n.r + 0.55 * c.r;
+        if (l < m) c.p = v3.add(n.c, v3.mul(d, m / l));
+        else if (c.nor && n === NUCL[0]) c.p = v3.add(c.p, v3.mul(d, -0.06 * (l - m) / l));
+      }
+      const l = v3.len(c.p) || 1e-6;
+      if (!c.nor) c.p = v3.mul(c.p, 1 + 0.05 * (c.tr - l) / l);
+      const lm = 0.97 - 0.8 * c.r;
+      if (v3.len(c.p) > lm) c.p = v3.mul(c.p, lm / v3.len(c.p));
+    }
+  }
+  // each a confined walk (a tilted ellipsoid, inside the nucleus); the lit copy's walk starts at the focus, two halves
+  // (forward along +x, the bare DNA's way, and back along -x), so the chromatin level's chain refines it there
+  const PPM = DNUC.ppm, walks = [];
+  let w4 = null, j4 = 0;
+  for (const c of CH) {
+    const n = Math.round(c.mb * PPM);
+    const e1 = K.unit(R), e2 = v3.norm(v3.cross(e1, K.unit(R))), e3 = v3.cross(e1, e2);
+    const sa = 0.75 + 0.55 * R(), sb = 0.75 + 0.55 * R(), sc = 1 / (sa * sb);
+    const ax = [[e1, sa * c.r], [e2, sb * c.r], [e3, Math.max(0.7, Math.min(1.4, sc)) * c.r]];
+    const step = c.r * 0.085 * Math.sqrt(10 / PPM) * 0.85;
+    const walk = (p, d, m) => {
+      const out = [];
+      for (let k = 0; k < m; k++) {
+        const u = K.unit(R), q = v3.sub(p, c.p);
+        let e = 0;
+        for (const [ev, s] of ax) { const x = v3.dot(q, ev) / s; e += x * x; }
+        e = Math.sqrt(e);
+        d = v3.norm(v3.add(v3.mul(d, 0.8), v3.mul(u, 0.6)));
+        if (e > 0.8) d = v3.norm(v3.sub(d, v3.mul(v3.norm(q), 2.5 * (e - 0.8))));
+        const lp = v3.len(p);
+        if (lp > 0.94) d = v3.norm(v3.sub(d, v3.mul(p, 3 * (lp - 0.94) / lp)));
+        p = v3.add(p, v3.mul(d, step));
+        out.push(p);
+      }
+      return out;
+    };
+    let pts;
+    if (c.lit) {
+      const fw = walk(Fn.slice(), [1, 0, 0], Math.ceil(n / 2)), bw = walk(Fn.slice(), [-1, 0, 0], Math.floor(n / 2));
+      pts = bw.reverse().concat([Fn.slice()], fw);
+      w4 = pts; j4 = bw.length;
+    } else pts = walk(v3.add(c.p, v3.mul(K.unit(R), 0.3 * c.r)), K.unit(R), n);
+    walks.push({ c, pts });
+  }
+  DNUC.terr = { CH, NUCL, walks, w4, j4, R };
+  return DNUC.terr;
+}
+
+// --------------------------------------------------------------------------------------------- the DNA's path --
+// The DNA through the focus, in metres from the focus (content axes): the bare promoter (DNUC.bare, letters from the
+// focus) on an arc of radius DNUC.bend bending down away from the focus, the axis along +x at the focus; the +1 and the
+// -1 nucleosomes, each FACTS nuc_bp letters wrapped in nuc_turns left-handed turns (superhelix radius nuc_w / 2 less
+// the helix's radius, pitch from nuc_h), their cores under the DNA; a stub of DNUC.stub letters past each. at(s) gives
+// { p, t } at letter s (a float); also each nucleosome's centre and axis.
+function dnucPath() {
+  if (DNUC.path) return DNUC.path;
+  const rise = ZF('dna_rise'), nbp = ZF('nuc_bp'), turns = ZF('nuc_turns'), hr = ZF('size_helix') / 2;
+  const Rs = ZF('nuc_w') / 2 - hr, h = (ZF('nuc_h') - 2 * hr) / turns, Rc = DNUC.bend, [S0, S1] = DNUC.bare, SB = DNUC.stub;
+  const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], nrm = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const bare = s => { const u = s * rise, a = u / Rc; return { p: [Rc * Math.sin(a), -Rc * (1 - Math.cos(a)), 0], t: [Math.cos(a), -Math.sin(a), 0] }; };
+  // a nucleosome entered at E going along T (the direction of travel), its core below: { at(k) for k letters in, C, A }
+  const nuc = (E, T) => {
+    const dn = [0, -1, 0], Nn = nrm(add(dn, T, -dot(dn, T))), C = add(E, Nn, Rs), u0 = Nn.map(x => -x), A = cross(T, u0);   // (left-handed: along -(u0 x T))
+    const th = 2 * Math.PI * turns;
+    const at = k => {
+      const a = th * k / nbp, c = Math.cos(a), s = Math.sin(a);
+      const p = add(add(add(C, u0, Rs * c), T, Rs * s), A, h * a / (2 * Math.PI));
+      const t = nrm(add(add(u0.map(x => -x * Rs * s), T, Rs * c), A, h / (2 * Math.PI)));
+      return { p, t };
+    };
+    return { at, C: add(C, A, h * th / (4 * Math.PI)), A };
+  };
+  const e1 = bare(S1), N1 = nuc(e1.p, e1.t), x1 = N1.at(nbp);
+  const e0 = bare(S0), N0 = nuc(e0.p, e0.t.map(x => -x)), x0 = N0.at(nbp);
+  const sMin = S0 - nbp - SB, sMax = S1 + nbp + SB;
+  const at = s => {
+    if (s >= S0 && s <= S1) return bare(s);
+    if (s > S1 && s <= S1 + nbp) return N1.at(s - S1);
+    if (s > S1 + nbp) return { p: add(x1.p, x1.t, (s - S1 - nbp) * rise), t: x1.t };
+    if (s < S0 && s >= S0 - nbp) { const q = N0.at(S0 - s); return { p: q.p, t: q.t.map(x => -x) }; }
+    return { p: add(x0.p, x0.t, (S0 - nbp - s) * rise), t: x0.t.map(x => -x) };
+  };
+  // parallel-transported frames every third of a letter (the tube's and the double helix's: they agree)
+  const STEP = 1 / 3, n = Math.round((sMax - sMin) / STEP) + 1, FR = [];
+  let N = null;
+  for (let i = 0; i < n; i++) {
+    const s = sMin + i * STEP, q = at(s);
+    if (!N) { const up = [0, 0, 1]; N = nrm(add(up, q.t, -dot(up, q.t))); } else N = nrm(add(N, q.t, -dot(N, q.t)));
+    FR.push({ s, p: q.p, t: q.t, n: N, b: cross(q.t, N) });
+  }
+  const frame = s => FR[Math.max(0, Math.min(FR.length - 1, Math.round((s - sMin) / STEP)))];
+  // the exclusion (m): what the chromatin's other beads keep clear of: the bare stretch, both nucleosomes and their
+  // stubs, and a chimney over the focus (so the reading is seen from above)
+  const keep = [];
+  for (let s = sMin; s <= sMax; s += 6) keep.push(at(s).p);
+  const reach = keep.reduce((m, q) => Math.max(m, Math.hypot(...q)), 0) + 1e-8;
+  const clear = (p, r) => {
+    if (p[1] > -2e-9 && Math.hypot(p[0], p[2]) < 0.85 * Math.max(0, p[1]) + 1.2e-8) return false;
+    if (Math.hypot(p[0], p[1], p[2]) > reach + r) return true;
+    for (const q of keep) { const dx = p[0] - q[0], dy = p[1] - q[1], dz = p[2] - q[2]; if (dx * dx + dy * dy + dz * dz < r * r) return false; }
+    return true;
+  };
+  DNUC.path = { at, frame, sMin, sMax, STEP, FR, N0, N1, x0: add(x0.p, x0.t, SB * rise), x1: add(x1.p, x1.t, SB * rise), t0: x0.t, t1: x1.t, Rs, h, hr, rise, clear };
+  return DNUC.path;
+}
+
+const diveSmooth01 = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+SETS.nucleus = function (K) {
+  const { THREE } = K, set = K.newSet('nucleus'), Lkey = DIVE_LKEY.nucleus, L = ZL(Lkey), Fn = DNUC.Fn;
+  const kc = Math.pow(10, ZL(DIVE_LKEY.chromatin) - L);
+  const child = { at: [Fn[0], Fn[1] - DNUC.fy * kc, Fn[2]], q: [0, 0, 0, 1] };
+  const NP = Math.round(ZF('n_pores')), NN = DNUC.nearPores, rF = Math.hypot(...Fn), mk = {};
+  const st = Z => {
+    const f = Math.pow(10, L - Z), lf = L - Z;
+    const wS = diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB = diveTier(f, -1.7, null);
+    const yp = Fn[1] + 0.4 / f, cut = yp < 1, env = wB > 0.003 && (1 - rF) * f < 0.75 * DIVE.lim;
+    // (the envelope and its pores fade out as they near that reach, rather than all going at once: WP9)
+    const wE = env ? 1 - diveSmooth01(((1 - rF) * f / DIVE.lim - 0.5) / 0.25) : 0;
+    const wP = env ? diveTier(f, 0.5, null) : 0, terr = cut && wB > 0.003 && lf < 1.75;
+    const face = cut && wB > 0.003 && Z > DNUC.faceZ;
+    return { f, lf, wS, wB, yp, cut, env, wE, wP, terr, face };
+  };
+  // the points drawn: [near pores (two copies each) | far pores | the territories and nucleoli]
+  const range = w => {
+    if (!mk.pts) return [0, 0];
+    const a = w.env ? (w.wP >= 0.999 ? 2 * NN : 0) : 2 * NP, b = w.terr ? mk.nPts : w.env ? 2 * NP : 0;
+    return [a, Math.max(0, b - a)];
+  };
+  Object.assign(set, {
+    L, Lkey, child, childKey: 'chromatin', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
+    tiers: { speck: DIVE_TIER.speck, shape: [-1.7, 0.5], detail: [0.5, 2.5], context: [1.2, 2.5] }, prime: [],
+    build(K2, F) {
+      set.F = F;
+      if (!mk.T) { mk.T = dnucTerr(K); return true; }
+      makeAll(F);
+      return false;
+    },
+    update(P) {
+      if (!mk.env) return;
+      const w = st(P.dz), s = w.f, pxu = divePxu(s);
+      mk.speck.obj.visible = w.wS > 0.003; mk.speck.mat.uniforms.uW.value = w.wS;
+      mk.env.visible = w.env; dnucFade(mk.em, w.wB * w.wE); if (w.wB >= 0.999) mk.em.depthWrite = true;   // (as before the reach's fade: WP9) mk.em.uniforms.uPxu.value = pxu;
+      const [a, n] = range(w);
+      mk.pts.visible = n > 0 && w.wB > 0.003; mk.pg.setDrawRange(a, n);
+      mk.pm.uniforms.uW.value = w.wB; mk.pm.uniforms.uNear.value = 1 - w.wP;
+      // (the clouds and nucleoli fade out over the last 0.3 decades before terr ends at lf 1.75: no pop, integrator WP9)
+      mk.pm.uniforms.uPore.value = w.wE;
+      mk.pm.uniforms.uTerr.value = w.terr ? 1 - diveSmooth01((w.lf - 1.45) / 0.3) : 0;
+      mk.pores.visible = w.wP * w.wE > 0.003; dnucFade(mk.prm, w.wP * w.wE); mk.prm.depthWrite = true;   // (no change of look when the fade starts: WP9)
+      mk.face.visible = w.face;
+      if (w.face) { const u = mk.fm.uniforms; u.uK.value = 1 / s; u.uPxu.value = pxu; }
+    },
+    // the fraction of the view the nucleus covers: the ball (its centre off the focus), or once the envelope is out of
+    // reach the cut disc
+    cover(Z, view = 1) {
+      const w = st(Z), c = Math.hypot(Fn[0], Fn[2]) * w.f;
+      if (w.wB <= 0.003) return 0;
+      if (w.env) return w.wB * diveDiscCover(c, w.f, view);
+      return w.face ? diveDiscCover(c, Math.sqrt(Math.max(0, 1 - w.yp * w.yp)) * w.f, view) : 0;
+    },
+    sdf: p => Math.hypot(p[0], p[1], p[2]) - 1,
+    contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
+    counts(Z) {
+      const w = st(Z), lf = L - Z;
+      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.env) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      let draws = 0, tris = 0, points = 0;
+      if (w.wS > 0.003) { draws++; points++; }
+      if (w.env) { draws++; tris += mk.eg.index.count / 3; }
+      const [, n] = range(w);
+      if (n > 0 && w.wB > 0.003) { draws++; points += n; }
+      if (w.wP > 0.003) { draws++; tris += NN * mk.rg.index.count / 3; }
+      if (w.face) { draws++; tris += 2; }
+      return { draws, tris, points, segs: 0 };
+    },
+  });
+
+  function makeAll(F) {
+    const T = mk.T, R = K.rng(4071), i9 = DIVE_CHAIN.indexOf('nucleus');
+    // ---------------------------------------------------------------------------------------- the envelope --
+    mk.eg = new THREE.SphereGeometry(1, 48, 32).translate(-F[0], -F[1], -F[2]);
+    mk.em = new THREE.ShaderMaterial({
+      uniforms: { uW: { value: 1 }, uF: { value: new THREE.Vector3(...F) }, uPxu: { value: 1 } },
+      vertexShader: `uniform vec3 uF; varying vec3 vN, vV, vX;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normalize(position + uF)); vV = -mv.xyz; vX = position; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform float uW, uPxu; varying vec3 vN, vV, vX;
+${DIVE_OCTAVE}
+void main() {
+  vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
+  float g = 0.85 + 0.3 * diveOctave(vX, 0.1, uPxu);
+  vec3 c;
+  if (gl_FrontFacing) { float df = max(dot(n, l), 0.0), fr = pow(1.0 - abs(dot(n, v)), 2.5); c = vec3(0.50, 0.42, 0.78) * g * (0.36 + 0.7 * df) + vec3(0.75, 0.7, 1.0) * fr * 0.3; }
+  else { float df = abs(dot(n, v)); c = vec3(0.30, 0.24, 0.42) * g * (0.45 + 0.4 * df); }
+  gl_FragColor = vec4(c, uW);
+}`,
+      side: THREE.DoubleSide,
+    });
+    diveClip(mk.em, { shell: true });
+    mk.env = new THREE.Mesh(mk.eg, mk.em);
+    // --------------------------------------------------------------------------------- the pores, the clouds --
+    // pores: a seeded, jittered Fibonacci sphere, sorted nearest the focus first; two copies each, just outside and just
+    // inside the shell (each copy hidden by the shell from the other side), so they show from outside and from within
+    const pw = ZF('pore_w') / 2 / (ZF('size_nucleus') / 2), PO = [];
+    for (let i = 0; i < NP; i++) {
+      const y = 1 - 2 * (i + 0.5) / NP, r = Math.sqrt(1 - y * y), a = i * 2.39996323 + 0.35 * (R() - 0.5);
+      const p = [r * Math.cos(a), y + 0.004 * (R() - 0.5), r * Math.sin(a)], l = Math.hypot(...p);
+      PO.push(p.map(x => x / l));
+    }
+    PO.sort((a, b) => Math.hypot(a[0] - Fn[0], a[1] - Fn[1], a[2] - Fn[2]) - Math.hypot(b[0] - Fn[0], b[1] - Fn[1], b[2] - Fn[2]));
+    const tw = T.walks.reduce((s, w) => s + w.pts.length, 0), NNL = [900, 300];
+    const NT = 2 * NP + tw + NNL[0] + NNL[1];
+    mk.nPts = NT;
+    const pg = mk.pg = K.pointsGeo(NT), PP = pg.attributes.position.array, PC = pg.attributes.aCol.array, PS = pg.attributes.aSize.array, PA = pg.attributes.aA.array;
+    const PK = new Float32Array(NT);
+    let o = 0;
+    const put = (p, col, size, a, k) => { PP[3 * o] = p[0] - F[0]; PP[3 * o + 1] = p[1] - F[1]; PP[3 * o + 2] = p[2] - F[2]; PC[3 * o] = col[0]; PC[3 * o + 1] = col[1]; PC[3 * o + 2] = col[2]; PS[o] = size; PA[o] = a; PK[o] = k; o++; };
+    const pc = [0.86, 0.82, 1.0];
+    PO.forEach((p, i) => { for (const r of [1.0015, 0.996]) put(p.map(x => x * r), pc, 2 * pw, 1, i < NN ? 2 : 1); });
+    const lit = K.rgb(DNUC.lit);
+    for (const { c, pts } of T.walks) {
+      const h = 0.18 + ((c.i * 0.6180339) % 1) * 0.75, col = c.lit ? lit : c.name === '4' ? lit.map(x => x * 0.7) : dnucHue(h, c.i % 2 ? 0.5 : 0.44);
+      for (const p of pts) { const b = 0.85 + 0.3 * R(); put(p, col.map(x => Math.min(1, x * b)), 0.018 * (0.8 + 0.4 * R()) * (c.lit ? 1.15 : 1), c.lit ? 1 : 0.85, c.lit ? 3 : 0); }
+    }
+    T.NUCL.forEach((nu, j) => {
+      for (let k = 0; k < NNL[j]; k++) {
+        const u = K.unit(R), r = nu.r * Math.cbrt(R());
+        put([nu.c[0] + u[0] * r, nu.c[1] + u[1] * r, nu.c[2] + u[2] * r], [0.84, 0.74, 0.96].map(x => x * (0.8 + 0.3 * R())), 0.022 + 0.012 * R(), 0.9, 4);
+      }
+    });
+    pg.setAttribute('aK', new THREE.BufferAttribute(PK, 1));
+    pg.computeBoundingSphere();
+    mk.pm = new THREE.ShaderMaterial({
+      uniforms: { uPx: K.U.uPx, uW: { value: 1 }, uNear: { value: 1 }, uTerr: { value: 1 }, uPore: { value: 1 } },
+      vertexShader: `uniform float uPx, uW, uNear, uTerr, uPore; attribute vec3 aCol; attribute float aSize, aA, aK; varying vec3 vC; varying float vA, vK;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+  float px = aSize * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6), a = aA * uW * min(1.0, px * px);
+  if (aK > 1.5 && aK < 2.5) a *= uNear;
+  if (aK > 0.5 && aK < 2.5) a *= uPore;
+  if (aK < 0.5 || (aK > 2.5 && aK < 3.5) || aK > 3.5) a *= (1.0 - smoothstep(35.0, 90.0, px)) * uTerr;   // (dissolving into the grain; all gone before they stop drawing)
+  vC = aCol; vA = a; vK = aK; gl_PointSize = clamp(px, 1.0, 256.0);
+  if (a < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}`,
+      fragmentShader: `varying vec3 vC; varying float vA, vK;
+void main() {
+  vec2 c = (gl_PointCoord - 0.5) * 2.0; float r2 = dot(c, c);
+  if (r2 > 1.0) discard;
+  vec3 col;
+  if (vK > 0.5 && vK < 2.5) { float r = sqrt(r2); col = vC * mix(0.28, 1.0, smoothstep(0.42, 0.55, r)) * (1.0 - 0.25 * smoothstep(0.85, 1.0, r)); }
+  else { vec3 n = vec3(c.x, -c.y, sqrt(1.0 - r2)); col = vC * (0.42 + 0.68 * max(dot(n, normalize(vec3(-0.45, 0.6, 0.65))), 0.0)); }
+  gl_FragColor = vec4(col, vA);
+}`,
+      transparent: true,
+    });
+    diveClip(mk.pm);
+    mk.pts = new THREE.Points(pg, mk.pm);
+    // -------------------------------------------------------------------- the near pores in 3D (eightfold rings) --
+    mk.rg = new THREE.TorusGeometry(0.33 * 2 * pw, 0.17 * 2 * pw, 5, 8);
+    mk.prm = dnucLit(K, set, { color: '#d9d0ff', inst: true, side: THREE.DoubleSide });
+    mk.pores = new THREE.InstancedMesh(mk.rg, mk.prm, NN);
+    const M = new THREE.Matrix4(), Qt = new THREE.Quaternion(), V = new THREE.Vector3(), Zv = new THREE.Vector3(0, 0, 1), S1 = new THREE.Vector3(1, 1, 1);
+    for (let i = 0; i < NN; i++) {
+      const p = PO[i];
+      Qt.setFromUnitVectors(Zv, V.set(p[0], p[1], p[2]));
+      M.compose(new THREE.Vector3(p[0] - F[0], p[1] - F[1], p[2] - F[2]), Qt, S1);
+      mk.pores.setMatrixAt(i, M);
+    }
+    mk.pores.instanceMatrix.needsUpdate = true;
+    // ------------------------------------------------------------------------------------------- the cut face --
+    const qi = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion(...DIVE.Q.nucleus).invert()));
+    const fg = new THREE.PlaneGeometry(12, 12, 1, 1).rotateX(-Math.PI / 2);
+    mk.fm = new THREE.ShaderMaterial({
+      uniforms: Object.assign(dnucFaceU(THREE, T), { uQi: { value: qi }, uK: { value: 1 }, uPxu: { value: 1 } }),
+      vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
+void main() { vP = vec3(position.x, uPlane, position.z); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
+      fragmentShader: `uniform mat3 uQi; uniform float uK, uPxu, uCoreR; varying vec3 vP;
+${DIVE_OCTAVE}
+${DNUC_FACE}
+void main() { if (dot(vP.xz, vP.xz) > uCoreR * uCoreR) discard; vec4 c = dnucFace(uQi * vP * uK, uPxu); if (c.a < 0.5) discard; gl_FragColor = vec4(c.rgb, 1.0); }`,
+      side: THREE.DoubleSide, depthWrite: false,
+    });
+    Object.assign(mk.fm.uniforms, DIVE.u);
+    mk.face = new THREE.Mesh(fg, mk.fm);
+    mk.speck = dnucSpeck(K, set, 'nucleus', [-F[0], -F[1], -F[2]], 2);
+    set.mats.push(mk.em, mk.pm, mk.fm);
+    mk.env.renderOrder = 10 + 3 * i9; mk.face.renderOrder = 11 + 3 * i9; mk.pts.renderOrder = mk.pores.renderOrder = mk.speck.obj.renderOrder = 12 + 3 * i9;
+    for (const ob of [mk.env, mk.pts, mk.pores, mk.face]) { ob.frustumCulled = false; ob.visible = false; }
+    set.group.add(mk.env, mk.face, mk.pts, mk.pores, mk.speck.obj);
+    set.prime = [mk.speck.geo, mk.eg, pg, mk.rg, fg];
+  }
+  return set;
+};
+// the cut face's shared uniforms (both cut faces: the same values, so they agree)
+function dnucFaceU(THREE, T) {
+  const n = T.NUCL[0];
+  return { uFn: { value: new THREE.Vector3(...DNUC.Fn) }, uNc: { value: new THREE.Vector3(...n.c) }, uNr: { value: n.r }, uGap: { value: ZF('envelope_gap') / (ZF('size_nucleus') / 2) } };
+}
+// a muted colour of hue h (0..1, kept off chromosome 4's orange), lightness l
+function dnucHue(h, l) {
+  const s = 0.36, f = n => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+  return [f(0), f(8), f(4)];
+}
+
+// Chromatin (WP7; src/SPEC.md sections 2 to 5, band 11 "Chromatin"; band 10 sees its grain grow). A SKETCH, not data:
+// chromosome 4's walk (sets/nucleus.js, dnucTerr) refined near the focus into a disordered chain of nucleosomes (beads
+// FACTS nuc_w across, about 13 nm apart), each walk point a loop domain the chain winds about before it moves to the next
+// (loops: Rao et al. 2014), not the tidy 30 nm coil of old textbooks (Ou et al. 2017). The chain passes through the -1
+// nucleosome, the bare promoter and the +1 nucleosome of the albumin gene (dnucPath: drawn by the helix level once they
+// are a few pixels; here only before that, and the bare stretch as a thread), and keeps clear of them and of a chimney
+// over the focus, so the reading is seen from above.
+//   Tiers by screen size: the speck; then every bead as a shaded point (its alpha its area under a pixel) and the linker
+// as hairlines (alpha their true width under a pixel); from f = 1 the nearest DNUC.NM beads as 3D nucleosomes (a core
+// with the DNA's left-handed gyres painted on) joined by 3D linkers, the points fading where they come; from Z
+// DNUC.faceZ the cut face, the nucleoplasm, as the nucleus's own (DNUC_FACE), which it then replaces.
+//   Frame: one unit is size_chromatin_view / 2 (125 nm), axes the content's, the origin DNUC.fy units under the focus.
+// Child: the helix level, its centre DNUC.fy of its units under the focus.
+// Illustrative: the chain, its loops and spacing, the beads' turns, the colours, the clear chimney.
+
+SETS.chromatin = function (K) {
+  const { THREE } = K, set = K.newSet('chromatin'), Lkey = DIVE_LKEY.chromatin, L = ZL(Lkey), U = dnucU('chromatin');
+  const kh = Math.pow(10, ZL(DIVE_LKEY.helix) - L), fy = DNUC.fy;
+  const child = { at: [0, fy - fy * kh, 0], q: [0, 0, 0, 1] };
+  const mk = {};
+  const st = Z => {
+    const f = Math.pow(10, L - Z), lf = L - Z;
+    const wS = diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB = diveTier(f, -1.7, null), wM = diveTier(f, 0, null);
+    // the helix level's own nucleosomes (the -1 and +1) take over these two beads once they are a few pixels
+    const hx = diveTier(Math.pow(10, ZL(DIVE_LKEY.helix) - Z), -2.0, null) >= 0.5;
+    const face = Z <= DNUC.faceZ;
+    return { f, lf, wS, wB, wM, hx, face };
+  };
+  // what draws at a state: beads within the view's reach (rank order), the 3D ones, their links, the points' range
+  const parts = w => {
+    if (!mk.D) return null;
+    const reach = 0.9 * DIVE.lim / w.f, n = dnucUnder(mk.D, reach);
+    const m = w.wM > 0.003 ? Math.max(0, Math.min(DNUC.NM, n - 2)) : 0;
+    const l = m ? dnucUnder(mk.LR, 2 + m) : 0;
+    const a = Math.max(w.hx ? 2 : 0, w.wM >= 0.999 ? 2 + m : 0);
+    // hairlines: the bare stretch's, then the links whose both beads are within reach (at most DNUC.NL)
+    const lb = mk.nBare + dnucUnder(mk.LLR, Math.min(n, DNUC.NL)), la = w.hx ? mk.nBare : 0;
+    return { n, m, l, a, pn: Math.max(0, n - a), la: 2 * la, lc: 2 * (lb - la) };
+  };
+  Object.assign(set, {
+    L, Lkey, child, childKey: 'helix', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
+    tiers: { speck: DIVE_TIER.speck, shape: [-1.7, 0.3], detail: [0, 2.5], context: [1.5, 2.5] }, prime: [],
+    build(K2, F) {
+      set.F = F;
+      if (!mk.B) { mk.B = dnucChain(K); if (!mk.B) return true; }
+      makeAll(F);
+      return false;
+    },
+    update(P) {
+      if (!mk.pg) return;
+      const w = st(P.dz), s = w.f, q = parts(w);
+      mk.speck.obj.visible = w.wS > 0.003; mk.speck.mat.uniforms.uW.value = w.wS;
+      mk.pts.visible = w.wB > 0.003 && q.pn > 0; mk.pg.setDrawRange(q.a, q.pn);
+      const u = mk.pm.uniforms; u.uW.value = w.wB; u.uMR.value = 2 + q.m; u.uMW.value = 1 - w.wM;
+      mk.lines.visible = w.wB > 0.003 && q.lc > 0; mk.lg.setDrawRange(q.la, q.lc); mk.lm.uniforms.uW.value = w.wB;
+      mk.beads.visible = q.m > 0; mk.beads.count = q.m; dnucFade(mk.bm, w.wM);
+      mk.links.visible = q.l > 0; mk.links.count = q.l; dnucFade(mk.km, w.wM);
+      mk.face.visible = w.face;
+      if (w.face) { const c = mk.fm.uniforms; c.uK.value = 1 / s; c.uPxu.value = divePxu(s); }
+    },
+    // the fraction of the view it covers: the cut face (all of it), or the grain's ball, about two thirds filled
+    cover(Z, view = 1) {
+      const w = st(Z);
+      if (w.face) return 1;
+      return w.wB * 0.65 * diveDiscCover(0, DNUC.Rb / U * w.f, view);
+    },
+    sdf: p => Math.hypot(p[0], p[1], p[2]) - 1,
+    contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
+    counts(Z) {
+      const w = st(Z), lf = L - Z;
+      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.pg) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      const q = parts(w);
+      let draws = 0, tris = 0, points = 0, segs = 0;
+      if (w.wS > 0.003) { draws++; points++; }
+      if (w.wB > 0.003 && q.pn > 0) { draws++; points += q.pn; }
+      if (w.wB > 0.003 && q.lc > 0) { draws++; segs += q.lc / 2; }
+      if (q.m > 0) { draws++; tris += q.m * mk.bg.index.count / 3; }
+      if (q.l > 0) { draws++; tris += q.l * mk.kg.index.count / 3; }
+      if (w.face) { draws++; tris += 2; }
+      return { draws, tris, points, segs };
+    },
+  });
+
+  function makeAll(F) {
+    const B = mk.B, i10 = DIVE_CHAIN.indexOf('chromatin'), nb = B.P.length / 3;
+    // (positions: metres from the focus over U are already x - F: the focus is the origin as drawn)
+    const lit = K.rgb(DNUC.lit), core = K.rgb(DNUC.core), R = K.rng(6602);
+    // ------------------------------------------------------------------------------- the beads as points --
+    mk.pg = K.pointsGeo(nb);
+    const PP = mk.pg.attributes.position.array, PC = mk.pg.attributes.aCol.array, PS = mk.pg.attributes.aSize.array, PR = new Float32Array(nb);
+    const bs = ZF('nuc_w') / U;
+    for (let i = 0; i < nb; i++) {
+      PP[3 * i] = B.P[3 * i] / U; PP[3 * i + 1] = B.P[3 * i + 1] / U; PP[3 * i + 2] = B.P[3 * i + 2] / U;
+      const b = 0.88 + 0.22 * R();
+      for (let c = 0; c < 3; c++) PC[3 * i + c] = Math.min(1, (0.62 * lit[c] + 0.38 * core[c]) * b);
+      PS[i] = bs; PR[i] = i;
+    }
+    mk.pg.setAttribute('aR', new THREE.BufferAttribute(PR, 1));
+    // the beads' distances from the focus in rank order (units), kept rising (the two specials first), for the reach
+    mk.D = new Float64Array(nb);
+    for (let i = 0; i < nb; i++) mk.D[i] = Math.max(i ? mk.D[i - 1] : 0, Math.hypot(PP[3 * i], PP[3 * i + 1], PP[3 * i + 2]));
+    mk.pg.computeBoundingSphere();
+    mk.pm = new THREE.ShaderMaterial({
+      uniforms: { uPx: K.U.uPx, uW: { value: 1 }, uMR: { value: 0 }, uMW: { value: 1 }, uRb: { value: DNUC.Rb / U } },
+      vertexShader: `uniform float uPx, uW, uMR, uMW, uRb; attribute vec3 aCol; attribute float aSize, aR; varying vec3 vC; varying float vA;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+  float px = aSize * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6), a = uW * min(1.0, px * px);
+  if (aR >= 2.0 && aR < uMR) a *= uMW;   // (where the 3D nucleosomes come)
+  a *= 1.0 - smoothstep(0.6 * uRb, uRb, length(position));   // (the grain's ball has no edge: it thins out)
+  vC = aCol; vA = a; gl_PointSize = clamp(px, 1.0, 400.0);
+  if (a < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}`,
+      fragmentShader: `varying vec3 vC; varying float vA;
+void main() {
+  vec2 c = (gl_PointCoord - 0.5) * 2.0; float r2 = dot(c, c);
+  if (r2 > 1.0) discard;
+  vec3 n = vec3(c.x, -c.y, sqrt(1.0 - r2));
+  float df = max(dot(n, normalize(vec3(-0.45, 0.6, 0.65))), 0.0), band = smoothstep(0.55, 0.75, sqrt(r2));
+  gl_FragColor = vec4(vC * (0.4 + 0.7 * df) * (1.0 - 0.18 * band), vA);
+}`,
+      transparent: true,
+    });
+    diveClip(mk.pm);
+    mk.pts = new THREE.Points(mk.pg, mk.pm);
+    // ----------------------------------------------------------------------- the linker as hairlines --
+    const S = B.S, nSeg = mk.nSeg = S.length / 6;
+    mk.nBare = B.nBare; mk.LLR = Float64Array.from(B.LLR);
+    mk.lg = K.linesGeo(nSeg);
+    const LP = mk.lg.attributes.position.array, LC = mk.lg.attributes.aCol.array;
+    for (let i = 0; i < S.length; i++) LP[i] = S[i] / U;
+    for (let i = 0; i < nSeg * 2; i++) { LC[3 * i] = lit[0] * 0.95; LC[3 * i + 1] = lit[1] * 0.9; LC[3 * i + 2] = lit[2] * 0.85; }
+    mk.lg.computeBoundingSphere();
+    mk.lm = new THREE.ShaderMaterial({
+      uniforms: { uPx: K.U.uPx, uW: { value: 1 }, uD: { value: ZF('size_helix') / U } },
+      vertexShader: `uniform float uPx, uW, uD; attribute vec3 aCol; varying vec3 vC; varying float vA;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+  float px = uD * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6); vA = uW * clamp(px, 0.0, 1.0); vC = aCol; }`,
+      fragmentShader: `varying vec3 vC; varying float vA;
+void main() { if (vA < 0.004) discard; gl_FragColor = vec4(vC, vA); }`,
+      transparent: true, depthWrite: false,
+    });
+    diveClip(mk.lm);
+    mk.lines = new THREE.LineSegments(mk.lg, mk.lm);
+    // --------------------------------------------------------------- the nearest beads in 3D, and their links --
+    const NM = Math.min(DNUC.NM, Math.max(0, nb - 2));
+    mk.bg = new THREE.CylinderGeometry(bs / 2, bs / 2, ZF('nuc_h') / U, 14, 1);
+    mk.bm = dnucNucMat(K, set, bs / 2, ZF('nuc_h') / U, true);
+    mk.beads = new THREE.InstancedMesh(mk.bg, mk.bm, Math.max(1, NM));
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), One = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
+    for (let i = 0; i < NM; i++) {
+      const j = i + 2;
+      Q.setFromUnitVectors(Y, V.set(...K.unit(R)));
+      M.compose(new THREE.Vector3(PP[3 * j], PP[3 * j + 1], PP[3 * j + 2]), Q, One);
+      mk.beads.setMatrixAt(i, M);
+      const b = 0.9 + 0.2 * R(); mk.beads.setColorAt(i, C.setRGB(lit[0] * b, lit[1] * b, lit[2] * b));
+    }
+    mk.beads.instanceMatrix.needsUpdate = true; if (mk.beads.instanceColor) mk.beads.instanceColor.needsUpdate = true;
+    // links between consecutive 3D beads, sorted by the larger rank of their two ends (mk.LR: so `count` draws exactly
+    // the links whose both beads draw)
+    const LK = B.links.filter(([a, b]) => a >= 2 && b >= 2 && a < 2 + NM && b < 2 + NM).map(([a, b]) => [a, b, Math.max(a, b)]).sort((x, y) => x[2] - y[2]);
+    mk.LR = Float64Array.from(LK.map(x => x[2] + 0.5));
+    mk.kg = new THREE.CylinderGeometry(ZF('size_helix') / U / 2, ZF('size_helix') / U / 2, 1, 6, 1, true);
+    mk.km = dnucLit(K, set, { color: DNUC.lit, inst: true });
+    mk.links = new THREE.InstancedMesh(mk.kg, mk.km, Math.max(1, LK.length));
+    LK.forEach(([a, b], i) => {
+      const pa = new THREE.Vector3(PP[3 * a], PP[3 * a + 1], PP[3 * a + 2]), pb = new THREE.Vector3(PP[3 * b], PP[3 * b + 1], PP[3 * b + 2]), d = pb.clone().sub(pa), l = d.length();
+      Q.setFromUnitVectors(Y, d.normalize());
+      M.compose(pa.add(pb).multiplyScalar(0.5), Q, new THREE.Vector3(1, l, 1));
+      mk.links.setMatrixAt(i, M);
+    });
+    mk.links.instanceMatrix.needsUpdate = true;
+    // ---------------------------------------------------------------------------------------- the cut face --
+    const qi = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion(...DIVE.Q.chromatin).invert()));
+    const fg = new THREE.PlaneGeometry(12, 12, 1, 1).rotateX(-Math.PI / 2);
+    mk.fm = new THREE.ShaderMaterial({
+      uniforms: Object.assign(dnucFaceU(THREE, dnucTerr(K)), { uQi: { value: qi }, uK: { value: 1 }, uPxu: { value: 1 }, uKn: { value: U / dnucU('nucleus') } }),
+      vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
+void main() { vP = vec3(position.x, uPlane, position.z); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
+      fragmentShader: `uniform mat3 uQi; uniform float uK, uPxu, uKn, uCoreR; varying vec3 vP;
+${DIVE_OCTAVE}
+${DNUC_FACE}
+void main() { if (dot(vP.xz, vP.xz) > uCoreR * uCoreR) discard; vec4 c = dnucFace(uQi * vP * uK * uKn, uPxu / uKn); gl_FragColor = vec4(c.rgb, 1.0); }`,
+      side: THREE.DoubleSide, depthWrite: false,
+    });
+    Object.assign(mk.fm.uniforms, DIVE.u);
+    mk.face = new THREE.Mesh(fg, mk.fm);
+    mk.speck = dnucSpeck(K, set, 'chromatin', [0, -DNUC.fy, 0], 2);
+    set.mats.push(mk.pm, mk.lm, mk.fm);
+    mk.face.renderOrder = 11 + 3 * i10;
+    mk.lines.renderOrder = mk.pts.renderOrder = mk.beads.renderOrder = mk.links.renderOrder = mk.speck.obj.renderOrder = 12 + 3 * i10;
+    for (const ob of [mk.pts, mk.lines, mk.beads, mk.links, mk.face]) { ob.frustumCulled = false; ob.visible = false; }
+    set.group.add(mk.face, mk.lines, mk.pts, mk.beads, mk.links, mk.speck.obj);
+    set.prime = [mk.speck.geo, mk.pg, mk.lg, mk.bg, mk.kg, fg];
+  }
+  return set;
+};
+// a nucleosome's look (the chromatin's 3D beads; the helix's cores with paint false): a protein core, and with paint the
+// DNA's gyres (nuc_turns left-handed turns of the helix's width) painted on its side in the instance's colour
+function dnucNucMat(K, set, r, h, paint) {
+  const t = ZF('nuc_turns');
+  return dnucLit(K, set, {
+    color: DNUC.core, inst: true,
+    fhead: `uniform vec3 uCore;`, uniforms: { uCore: { value: new K.THREE.Color(...K.rgb(DNUC.core)) } },
+    frag: paint ? `float side = step(${(0.97 * r).toFixed(6)}, length(vL.xz));
+  float ph = (vL.y / ${h.toFixed(6)} + 0.5) * ${t.toFixed(3)} + atan(vL.z, vL.x) / 6.2831853, k = fract(ph);
+  float g = smoothstep(0.0, 0.14, k) * (1.0 - smoothstep(0.86, 1.0, k));
+  base = side > 0.5 ? vC * (0.5 + 0.5 * g) : uCore * 0.9;` : 'base = uCore;',
+  });
+}
+
+// ----------------------------------------------------------------------------------------------- the chain --
+// Chromosome 4's walk near the focus refined into beads (metres from the focus, content axes): from the +1 nucleosome's
+// stub forward, and from the -1's back, a walk of steps about 13 nm, winding about each walk point in turn (a domain of
+// about 90 nm) before moving to the next; steps that would enter the cleared zone or leave the nucleus are tried again.
+// The domains' bead count is DNUC.dom (about DNUC.NB then fall within DNUC.Rb). Kept: the beads within DNUC.Rb, at most DNUC.NB, sorted by distance (ranks 0 and 1: the -1 and +1 nucleosomes).
+// Returns { P (Float64, 3 a bead), S (line segments, the bare stretch's first: nBare), links ([rank, rank]) }.
+function dnucChain(K) {
+  if (DNUC.chain) return DNUC.chain;
+  const T = dnucTerr(K), Pth = dnucPath(), v3 = K.v3, Un = dnucU('nucleus'), Fn = DNUC.Fn, Rb = DNUC.Rb;
+  const toM = p => [(p[0] - Fn[0]) * Un, (p[1] - Fn[1]) * Un, (p[2] - Fn[2]) * Un];
+  const W = T.w4.map(toM), j0 = T.j4;
+  const inside = p => Math.hypot(p[0] / Un + Fn[0], p[1] / Un + Fn[1], p[2] / Un + Fn[2]) < 0.975;
+  // one half of the chain, resumable: run(h, n) takes at most n more steps (a load step stays short)
+  const M = DNUC.dom;
+  const half = (dir, seed) => { const t0 = dir > 0 ? Pth.t1 : Pth.t0.map(x => -x), p = v3.add(dir > 0 ? Pth.x1 : Pth.x0, v3.mul(t0, 7e-9)); return { dir, R: K.rng(seed), out: [p], p, d: t0.slice(), j: j0 + dir, k: 0, m: 0, done: false }; };
+  const run = (h, n) => {
+    while (!h.done && n > 0) {
+      const v = W[h.j];
+      if (h.j < 0 || h.j >= W.length || h.k >= 12 || v3.len(v) > 6e-7) { h.done = true; break; }
+      const Mk = v3.len(v) > Rb + 9e-8 ? Math.ceil(M / 8) : M;   // (a far domain's beads are dropped: only travel there)
+      if (h.m >= Mk) { h.j += h.dir; h.k++; h.m = 0; continue; }
+      h.m++; n--;
+      const R = h.R;
+      let ok = false, q = null, nd = null;
+      for (let tr = 0; tr < 10 && !ok; tr++) {
+        const dv = v3.sub(v, h.p), l = v3.len(dv), pull = 0.9 * Math.min(1.5, Math.max(0, (l - 6e-8) / 6e-8));
+        nd = v3.norm(v3.add(v3.add(v3.mul(h.d, tr ? 0.3 : 0.6), v3.mul(K.unit(R), 0.75)), v3.mul(dv, pull / (l || 1))));
+        q = v3.add(h.p, v3.mul(nd, 1.3e-8 * (0.85 + 0.3 * R())));
+        if (Pth.clear(q, 9.5e-9) && inside(q)) ok = true;
+      }
+      if (!ok) { h.d = K.unit(R); continue; }
+      h.p = q; h.d = nd; h.out.push(q);
+    }
+    return h.done;
+  };
+  const C0 = DNUC.cs || (DNUC.cs = { f: half(1, 6600), b: half(-1, 6601) });
+  if (!run(C0.f, 6000) || !run(C0.b, 6000 - 0)) return null;
+  const c = { f: C0.f.out, b: C0.b.out };
+  // the specials first: the -1 and +1 nucleosomes' centres
+  const chain = c.b.slice().reverse().map(p => ({ p })).concat([{ p: Pth.N0.C, sp: 0 }, { p: Pth.N1.C, sp: 1 }], c.f.map(p => ({ p })));
+  const kept = chain.filter(e => e.sp !== undefined || v3.len(e.p) < Rb);
+  const others = kept.filter(e => e.sp === undefined).sort((a, b) => v3.len(a.p) - v3.len(b.p)).slice(0, DNUC.NB - 2);
+  const order = [kept.find(e => e.sp === 0), kept.find(e => e.sp === 1)].concat(others);
+  order.forEach((e, i) => { e.rank = i; });
+  const P = new Float64Array(order.length * 3);
+  order.forEach((e, i) => { P[3 * i] = e.p[0]; P[3 * i + 1] = e.p[1]; P[3 * i + 2] = e.p[2]; });
+  // segments: the bare stretch first (-1's centre, the promoter every 10 letters, +1's centre), then the chain's links
+  // between consecutive kept beads (not across the two specials: the bare stretch is that link)
+  const S = [], seg = (a, b) => S.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+  const [S0, S1] = DNUC.bare;
+  let prev = Pth.N0.C;
+  for (let s = S0; s <= S1; s += 10) { const q = Pth.at(s).p; seg(prev, q); prev = q; }
+  seg(prev, Pth.N1.C);
+  const nBare = S.length / 6, links = [];
+  for (let i = 1; i < chain.length; i++) {
+    const a = chain[i - 1], b = chain[i];
+    if (a.rank === undefined || b.rank === undefined || (a.sp === 0 && b.sp === 1)) continue;
+    links.push([a.rank, b.rank, a.p, b.p]);
+  }
+  // the links in the order of their farther bead's rank (so a draw count takes exactly those within reach)
+  links.sort((x, y) => Math.max(x[0], x[1]) - Math.max(y[0], y[1]));
+  for (const k of links) seg(k[2], k[3]);
+  const LLR = links.map(k => Math.max(k[0], k[1]) + 0.5);
+  DNUC.chain = { P, S, nBare, links: links.map(k => [k[0], k[1]]), LLR, M, n: c.f.length + c.b.length };
+  return DNUC.chain;
+}
+
+// The double helix (WP7; src/SPEC.md sections 2 to 5, band 12 "The double helix"; band 11 sees it as the chromatin's
+// thread). The start of the albumin gene (ALB_EXONS, the reference genome: no variant or patient sequence): the bare
+// promoter through the focus (the base pair at ALB_EXONS.seq.focus, the transcription start), the -1 and +1 nucleosomes
+// (dnucPath: FACTS nuc_bp letters in nuc_turns left-handed turns about a protein core), and a stub of linker past each.
+//   Tiers by screen size: the speck; then the DNA as one tube FACTS size_helix across with its double helix painted on
+// (FACTS dna_bp_turn letters a turn, the two backbones, the major and minor grooves in the ratio of groove_major to
+// groove_minor, each base pair's two halves coloured by its letters where ALB_EXONS.seq has them, grey beyond) and the
+// two nucleosomes' cores; from f = 10^-0.2 (band 12) the double helix in 3D within DNUC.detail letters of the focus (two
+// backbones, rungs in two halves coloured by their letters), the painted tube there fading as it comes. Both take their
+// turn from the same parallel-transported frames (dnucPath().FR), so the paint and the 3D agree.
+//   Frame: one unit is size_helix_view / 2 (about 6.3 nm), axes the content's (the helix axis horizontal at the focus,
+// along +x), the origin DNUC.fy units under the focus. child.at: the focus itself.
+// Illustrative: the colours (below the limit of light nothing has colour), the nucleosomes' places, the path's bend.
+
+SETS.helix = function (K) {
+  const { THREE } = K, set = K.newSet('helix'), Lkey = DIVE_LKEY.helix, L = ZL(Lkey), U = dnucU('helix'), fy = DNUC.fy;
+  const child = { at: [0, fy, 0], q: [0, 0, 0, 1] };
+  const DET = 60, mk = {};
+  const st = Z => {
+    const f = Math.pow(10, L - Z), lf = L - Z;
+    return { f, lf, wS: diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB: diveTier(f, -2.0, null), wD: diveTier(f, -0.2, null) };
+  };
+  Object.assign(set, {
+    L, Lkey, child, childKey: null, params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
+    tiers: { speck: DIVE_TIER.speck, shape: [-2.0, -0.2], detail: [-0.2, 2.5], context: [2.5, 2.5] }, prime: [],
+    build(K2, F) {
+      set.F = F;
+      makeAll(F);
+      return false;
+    },
+    update(P) {
+      if (!mk.tube) return;
+      const w = st(P.dz);
+      mk.speck.obj.visible = w.wS > 0.003; mk.speck.mat.uniforms.uW.value = w.wS;
+      mk.tube.visible = mk.cores.visible = w.wB > 0.003;
+      const u = mk.tm.uniforms; u.uW.value = w.wB; u.uHide.value = w.wD;
+      mk.tm.transparent = w.wB < 0.999 || (w.wD > 0.003 && w.wD < 0.999); mk.tm.depthWrite = !mk.tm.transparent;
+      dnucFade(mk.cm, w.wB);
+      mk.det.visible = w.wD > 0.003; dnucFade(mk.dm, w.wD);
+      mk.dm.depthWrite = true;   // (the 3D helix hides its own far side while it fades in too: no change of look when it turns opaque, WP9)
+    },
+    // the fraction of the view the DNA covers: about its width over the view's along two view units of it, at most 0.6
+    cover(Z, view = 1) {
+      const w = st(Z);
+      if (w.wB <= 0.003) return 0;
+      const wv = ZF('size_helix') / U * w.f;
+      return w.wB * Math.min(0.6, 1.3 * wv / view);
+    },
+    sdf: p => Math.hypot(p[0], p[1], p[2]) - 1,
+    contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
+    counts(Z) {
+      const w = st(Z), lf = L - Z;
+      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.tube) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      let draws = 0, tris = 0, points = 0;
+      if (w.wS > 0.003) { draws++; points++; }
+      if (w.wB > 0.003) { draws += 2; tris += mk.tg.index.count / 3 + 2 * mk.cg.index.count / 3; }
+      if (w.wD > 0.003) { draws++; tris += mk.dg.attributes.position.count / 3; }
+      return { draws, tris, points, segs: 0 };
+    },
+  });
+
+  function makeAll(F) {
+    const Pth = dnucPath(), FR = Pth.FR, i11 = DIVE_CHAIN.indexOf('helix'), sq = ALB_EXONS.seq, s0 = sq.focus;
+    const turn = ZF('dna_bp_turn'), del = 2 * Math.PI * ZF('groove_minor') / (ZF('groove_major') + ZF('groove_minor')), hr = Pth.hr;
+    const letter = s => { const i = Math.round(s) + s0; return i >= 0 && i < sq.s.length ? sq.s[i] : 'N'; };
+    const bbCol = K.rgb('#f2dca8');
+    // ------------------------------------------------------------------------- the letters, as a texture --
+    const LT = new Uint8Array(256 * 2 * 4);
+    for (let i = 0; i < 256; i++) {
+      const a = i < sq.s.length ? sq.s[i] : 'N', b = DNUC.COMP[a] || 'N';
+      [DNUC.LET[a] || DNUC.LET.N, DNUC.LET[b] || DNUC.LET.N].forEach((c, row) => { for (let k = 0; k < 3; k++) LT[(row * 256 + i) * 4 + k] = Math.round(c[k] * 255); LT[(row * 256 + i) * 4 + 3] = 255; });
+    }
+    mk.lt = new THREE.DataTexture(LT, 256, 2, THREE.RGBAFormat);
+    mk.lt.magFilter = mk.lt.minFilter = THREE.NearestFilter; mk.lt.needsUpdate = true;
+    // ------------------------------------------------------------------------- the painted tube, every 2 letters --
+    const RAD = 8, rings = FR.filter((_, i) => i % 6 === 0), nr = rings.length, nv = nr * (RAD + 1);
+    const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), bp = new Float32Array(nv), ang = new Float32Array(nv), idx = [];
+    const rt = hr * 0.97;
+    rings.forEach((fr, i) => {
+      for (let j = 0; j <= RAD; j++) {
+        const a = j / RAD * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), v = i * (RAD + 1) + j;
+        for (let k = 0; k < 3; k++) { const n = fr.n[k] * c + fr.b[k] * s; nrm[3 * v + k] = n; pos[3 * v + k] = (fr.p[k] + rt * n) / U; }
+        bp[v] = fr.s; ang[v] = a;
+      }
+    });
+    for (let i = 0; i + 1 < nr; i++) for (let j = 0; j < RAD; j++) {
+      const a = i * (RAD + 1) + j, b = a + 1, c = a + RAD + 1, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+    mk.tg = new THREE.BufferGeometry();
+    mk.tg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); mk.tg.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+    mk.tg.setAttribute('aBp', new THREE.BufferAttribute(bp, 1)); mk.tg.setAttribute('aAng', new THREE.BufferAttribute(ang, 1));
+    mk.tg.setIndex(new THREE.Uint16BufferAttribute(idx, 1)); mk.tg.computeBoundingSphere();
+    mk.tm = new THREE.ShaderMaterial({
+      uniforms: { uW: { value: 1 }, uHide: { value: 0 }, uHideS: { value: DET }, uLet: { value: mk.lt }, uTurn: { value: turn }, uDel: { value: del },
+        uS0: { value: s0 }, uN: { value: sq.s.length }, uBB: { value: new THREE.Color(...bbCol) } },
+      vertexShader: `attribute float aBp, aAng; varying float vBp, vAng; varying vec3 vN, vV;
+void main() { vBp = aBp; vAng = aAng; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform sampler2D uLet; uniform float uW, uHide, uHideS, uTurn, uDel, uS0, uN; uniform vec3 uBB; varying float vBp, vAng; varying vec3 vN, vV;
+float ad(float a, float b) { return abs(mod(a - b + 3.14159265, 6.2831853) - 3.14159265); }
+void main() {
+  float a = uW * (abs(vBp) < uHideS ? 1.0 - uHide : 1.0);
+  if (a < 0.004) discard;
+  float ph = 6.2831853 * vBp / uTurn, dA = ad(vAng, ph), dB = ad(vAng, ph + uDel), rel = mod(vAng - ph, 6.2831853);
+  float bb = 1.0 - smoothstep(0.36, 0.52, min(dA, dB));
+  float i = floor(vBp + uS0 + 0.5), u = (i + 0.5) / 256.0;
+  bool known = i >= 0.0 && i < uN;
+  vec3 la = known ? texture2D(uLet, vec2(u, 0.25)).rgb : vec3(0.55, 0.55, 0.62), lb = known ? texture2D(uLet, vec2(u, 0.75)).rgb : vec3(0.55, 0.55, 0.62);
+  vec3 base = (dA < dB ? la : lb) * (rel < uDel ? 0.55 : 0.78);
+  base = mix(base, uBB, bb);
+  vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
+  if (dot(n, v) < 0.0) n = -n;
+  float df = max(dot(n, l), 0.0), fr = pow(1.0 - max(dot(n, v), 0.0), 2.2);
+  gl_FragColor = vec4(base * (0.36 + 0.7 * df) + base * fr * 0.25, a);
+}`,
+    });
+    diveClip(mk.tm);
+    mk.tube = new THREE.Mesh(mk.tg, mk.tm);
+    // ----------------------------------------------------------------------------- the two nucleosomes' cores --
+    const cr = Pth.Rs - hr * 0.75, ch = ZF('nuc_h') * 0.82;
+    mk.cg = new THREE.CylinderGeometry(cr / U, cr / U, ch / U, 16, 1);
+    mk.cm = dnucNucMat(K, set, cr / U, ch / U, false);
+    mk.cores = new THREE.InstancedMesh(mk.cg, mk.cm, 2);
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), One = new THREE.Vector3(1, 1, 1);
+    [Pth.N0, Pth.N1].forEach((N, i) => {
+      Q.setFromUnitVectors(Y, new THREE.Vector3(...N.A));
+      M.compose(new THREE.Vector3(N.C[0] / U, N.C[1] / U, N.C[2] / U), Q, One);
+      mk.cores.setMatrixAt(i, M);
+    });
+    mk.cores.instanceMatrix.needsUpdate = true;
+    // --------------------------------------------------------------------- the double helix in 3D near the focus --
+    const P = [], NN = [], C = [];
+    const tri = (a, b, c, n, col) => { P.push(...a, ...b, ...c); for (let k = 0; k < 3; k++) { NN.push(...n); C.push(...col); } };
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], addv = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nz = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); };
+    const rtb = 0.28 * hr, rb = hr - rtb;
+    const strand = (fr, off) => { const a = 2 * Math.PI * fr.s / turn + off, c = Math.cos(a), s = Math.sin(a); return [0, 1, 2].map(k => fr.p[k] + rb * (fr.n[k] * c + fr.b[k] * s)); };
+    const fr0 = FR.filter(fr => Math.abs(fr.s) <= DET + 1e-9);
+    for (const off of [0, del]) {
+      const Q3 = fr0.map(fr => strand(fr, off)), RS = 6, ringsB = [];
+      Q3.forEach((q, i) => {
+        const tq = nz(sub(Q3[Math.min(i + 1, Q3.length - 1)], Q3[Math.max(i - 1, 0)])), e1 = nz(cross(tq, fr0[i].t)), e2 = cross(tq, e1);
+        ringsB.push(Array.from({ length: RS }, (_, j) => { const a = j / RS * Math.PI * 2, n = addv(e1.map(x => x * Math.cos(a)), e2, Math.sin(a)); return { p: addv(q, n, rtb), n }; }));
+      });
+      for (let i = 0; i + 1 < ringsB.length; i++) for (let j = 0; j < RS; j++) {
+        const a = ringsB[i][j], b = ringsB[i][(j + 1) % RS], c = ringsB[i + 1][j], d = ringsB[i + 1][(j + 1) % RS];
+        P.push(...a.p, ...c.p, ...b.p, ...b.p, ...c.p, ...d.p); NN.push(...a.n, ...c.n, ...b.n, ...b.n, ...c.n, ...d.n);
+        for (let k = 0; k < 6; k++) C.push(...bbCol);
+      }
+    }
+    // the rungs: each letter's half from its backbone to the middle, a flat bar (0.55 nm wide, a third of the rise thick)
+    for (let s = -DET; s <= DET; s++) {
+      const fr = Pth.frame(s), qa = strand(fr, 0), qb = strand(fr, del), m = [0, 1, 2].map(k => (qa[k] + qb[k]) / 2), A = letter(s);
+      [[qa, DNUC.LET[A] || DNUC.LET.N], [qb, DNUC.LET[DNUC.COMP[A] || 'N'] || DNUC.LET.N]].forEach(([q, col]) => {
+        const d = nz(sub(m, q)), q0 = addv(q, d, rtb * 0.6), ew = nz(cross(d, fr.t)), et = cross(ew, d), hw = 0.275e-9, ht = ZF('dna_rise') * 0.33;
+        const cn = (u, v, e) => addv(addv(e, ew, u * hw), et, v * ht), V = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+        for (let k = 0; k < 4; k++) {
+          const [u0, v0] = V[k], [u1, v1] = V[(k + 1) % 4], n = nz(addv(ew.map(x => x * (u0 + u1)), et, v0 + v1));
+          const a = cn(u0, v0, q0), b = cn(u1, v1, q0), c = cn(u1, v1, m), dd = cn(u0, v0, m);
+          tri(a, b, c, n, col); tri(a, c, dd, n, col);
+        }
+      });
+    }
+    mk.dg = new THREE.BufferGeometry();
+    mk.dg.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(P, x => x / U), 3));
+    mk.dg.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(NN), 3));
+    mk.dg.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(C), 3));
+    mk.dg.computeBoundingSphere();
+    mk.dm = dnucLit(K, set, { vcol: true, shell: true, side: THREE.DoubleSide });
+    mk.det = new THREE.Mesh(mk.dg, mk.dm);
+    mk.speck = dnucSpeck(K, set, 'helix', [0, 0, 0], 2);
+    set.mats.push(mk.tm);
+    mk.tube.renderOrder = mk.cores.renderOrder = mk.det.renderOrder = 10 + 3 * i11; mk.speck.obj.renderOrder = 12 + 3 * i11;
+    for (const ob of [mk.tube, mk.cores, mk.det]) { ob.frustumCulled = false; ob.visible = false; }
+    set.group.add(mk.tube, mk.cores, mk.det, mk.speck.obj);
+    set.prime = [mk.speck.geo, mk.lt, mk.tg, mk.cg, mk.dg];
+  }
+  return set;
+};
 
 
 // ================================================================= SCENE ==
@@ -3454,7 +6924,9 @@ function sceneJoin() { DIVE.check = diveCheck(); }
 // story (xrPlace) and the dive scales the levels inside it, about the focus.
 const DIVE_XR_EYE = [0, 0.17, 0.985], _dEye = [0, 0, 1], _dSky = new THREE.Color();
 function updateSets(S, t, dt, story) {
-  const xr = GL.renderer.xr.isPresenting, Z = story ? diveZ(t) : X.z;
+  const xr = GL.renderer.xr.isPresenting;
+  if (xr && !story) diveSticks(dt);
+  const Z = story ? diveZ(t) : X.z;
   diveFacing();
   if (!xr) { const p = GL.camera.position; _dEye[0] = p.x; _dEye[1] = p.y; _dEye[2] = p.z; }
   diveApply(Z, t, S, { xr, eye: xr ? DIVE_XR_EYE : _dEye, az: story ? 0 : X.az, dE: story ? 0 : X.dE });
@@ -3468,6 +6940,21 @@ function updateSets(S, t, dt, story) {
   for (const k of SET_ORDER) { const s = GL.sets[k]; if (!s.primed) { primeCheck(s); if (s.primed) primeSmall(s); } }
   primeStep(dt);
   divePanel();
+}
+// explore in a headset: the right stick's up and down moves the target at up to 0.5 decades a second (up: in), held
+// while the stick is off its rest (the room's h: 1), never while the sticks move you (xrWalking), a spaceship flies
+// with that hand, or the controller holds or presses something; never A or X (src/SPEC.md, section 8)
+const DSTK = { on: false };
+function diveSticks(dt) {
+  let on = false;
+  for (const c of XR.ctrls) {
+    const gp = c.src && c.src.gamepad;
+    if (!gp || c.src.handedness !== 'right' || gp.axes.length < 4 || c.press || c.grab || xrWalking() || (HOST.ships && HOST.ships.claims(c.src))) continue;
+    const ay = gp.axes[3];
+    if (Math.abs(ay) > 0.2) { on = true; diveTarget(X.ze + 0.5 * dt * Math.sign(ay) * Math.min(1, (Math.abs(ay) - 0.2) / 0.7), 2); }
+  }
+  if (DSTK.on && !on) diveTarget(X.ze, 1);   // (let go: no longer held)
+  DSTK.on = on;
 }
 // the rest of a set to the card too, one thing a frame (primeStep): primeCheck sends only its big buffers, the small ones
 // go here (zoom's primeSmall: a first showing never uploads)
@@ -3556,12 +7043,27 @@ function diveHeadClear() {
 // The chapters, on story time (seconds): one a band (src/sets/dive.js, DIVE_BANDS), named as its band, from its t0. They
 // are markers for jumping only: a jump seeks t, nothing waits there, nothing is keyed at them (src/SPEC.md, section 2).
 const CH = DIVE_BANDS.map(b => ({ key: b.key, name: b.name, a: b.t0, b: b.t1 }));
-// Narration timing: [time in the recording, story time] pairs. No recording yet: the story keeps its own clock. When the
-// voice exists the bands' t0/t1 move onto its sentence marks (DIVE_BANDS) and these pairs stay the identity, so story
-// time never holds while the narration lags (src/SPEC.md, section 1).
-const NARRATION_SYNC = [[0, 0], [DIVE_CLOCK.T, DIVE_CLOCK.T]];
-// where each chapter's words end in the recording (seconds by chapter key): none yet
-const NARRATION_ENDS = {};
+// Narration timing: [time in the recording, story time] pairs, written by tools/voice/narrate.mjs dive. The bands
+// (DIVE_BANDS) and the lines' cues (DIVE_CUES) were sized from the rendered voice so that every line fits at the even
+// pace, so the table is one straight line (the recording runs 1.1 x story time throughout: the zoom's rate is never
+// bent by the voice). Story time never holds while the narration lags: audioFollow only nudges the pace (e7_app.js),
+// and there is no slideshow stop (src/SPEC.md, sections 1 and 11).
+const NARRATION_SYNC = [
+  [0, 0],                                             // The Earth
+  [22, 20],                                           // A river in Europe
+  [37.4, 34],                                         // The city
+  [56.65, 51.5],                                      // A park, one person
+  [81.4, 74],                                         // Through the skin
+  [102.3, 93],                                        // The liver
+  [117.7, 107],                                       // Lobules
+  [138.6, 126],                                       // Among the cells
+  [156.75, 142.5],                                    // Inside one cell
+  [176.55, 160.5],                                    // The nucleus
+  [203.5, 185],                                       // Chromatin
+  [225.5, 205], [251.35, 228.5],                      // The double helix
+];
+// where each chapter's words end in the recording (seconds by chapter key; no slideshow stops here, so only for the checks)
+const NARRATION_ENDS = { earth: 17.15, river: 35.2, city: 54.4, park: 77.35, skin: 100.4, liver: 115.55, lobules: 136.5, cells: 154.85, cell: 174.35, nucleus: 201.6, chromatin: 223.4, helix: 248.6 };
 // recording time -> original story time
 function storyT(t) {
   const W = NARRATION_SYNC;
@@ -3652,31 +7154,103 @@ const swCol = c => c;   // a swatch or a bar in the same colour
 // a fact's words for the panel (FACTS[key].text), escaped
 const FT = k => esc(FACTS[k] ? FACTS[k].text : '?');
 
+// The spoken script (the main conversation's words, verbatim; src/SPEC.md section 2's bands): one paragraph a band, cut
+// at sentence ends into the lines the voice says (data-say, on the panel's points; tools/voice/narrate.mjs speaks them,
+// the headset's subtitles show them). Each line's cue (seconds into its band, DIVE_CUES) and each band's length
+// (DIVE_BANDS, src/sets/dive.js) come from the rendered voice: every line fits before the next cue at the narration's
+// even pace (1.1 x story time, narrate.mjs's SLOW), so NARRATION_SYNC stays one straight line and the zoom's rate is
+// never bent by the voice (src/SPEC.md, section 1).
+const DIVE_SAY = {
+  earth: ['This is home, seen whole. Twelve thousand seven hundred kilometres across, and more than eight billion of us on it.',
+    'We are going to fall towards one of them, and we will not stop on the way. Keep an eye on the ruler. It will tell you how small we have become.'],
+  river: ['Europe, at dusk. That bright arc of mountains is the Alps, and the river that slips around them is the Danube, on its way through ten countries.',
+    'We follow it to one patch of light.'],
+  city: ['The light is a city: Vienna, or our drawing of it. Two million people, thirty kilometres from edge to edge.',
+    'The river, the canal, the ring road around the old town. From up here you still cannot see a single one of the people it was built for.'],
+  park: ['A park. Trees, a meadow, the old Ferris wheel, sixty-five metres tall, and at last, people.',
+    'We pick one, lying on a blanket in the sun. The ruler now reads in metres. This is the scale you live at.',
+    'Everything so far was bigger than you. Everything from here on is inside you.'],
+  skin: ['One person, a little under two metres long. And about thirty trillion cells, though you would never guess it from here.',
+    'The skin is the largest organ, nearly two square metres of it. We go straight through, under the ribs on the right, towards the largest organ inside: the liver.'],
+  liver: ['Skin, fat, muscle, and then the liver itself. A kilo and a half, and every minute, a litre and a half of blood runs through it.',
+    'Look at its surface: it is not smooth. It is a honeycomb.'],
+  lobules: ['Each cell of the honeycomb is a lobule, about a millimetre across. Blood comes in at the six corners and drains to the vein in the middle, past walls of cells.',
+    'The neat hexagon is the textbook\'s drawing; the real thing is rougher. We are now at the size of a grain of sand.'],
+  cells: ['A tenth of a millimetre. This is where your eye gives up, and the walls turn out to be single cells. Red blood cells squeeze past in single file.',
+    'We choose one liver cell, twenty-five thousandths of a millimetre across, and go in.'],
+  cell: ['Inside, it is crowded. Well over a thousand mitochondria, burning fuel. Folded membranes, stores of sugar, and billions of proteins we cannot see yet.',
+    'Ahead, the largest thing in the cell: the nucleus, its surface dotted with pores.'],
+  nucleus: ['The nucleus is less than a hundredth of a millimetre across, and it holds two metres of DNA. That is like packing well over ten kilometres of fine thread into a tennis ball.',
+    'Each chromosome keeps to its own territory. We head for chromosome four, near the edge.',
+    'Around here, light itself becomes too coarse to see with. From now on, this is a model.'],
+  chromatin: ['The thread, close up. It is not neatly coiled, as old textbooks drew it. It is a loose tangle, and along it, beads: DNA wrapped not quite twice around a spool of protein, about thirty million times over in this one nucleus.',
+    'Just ahead, a stretch lies bare. The cell is reading it.'],
+  helix: ['And here it is. The double helix, two millionths of a millimetre wide. Ten letters to every turn.',
+    'This stretch is the start of the gene for albumin, the commonest protein in your blood, and this liver cell is making it now.',
+    'From the whole Earth to here: sixteen powers of ten, and we never left one person, on a blanket, in a park.'],
+};
+// each line's cue, seconds into its band (from the rendered voice: see DIVE_SAY)
+const DIVE_CUES = {
+  earth: [0.8, 8.2], river: [0.8, 10], city: [0.8, 8.2], park: [0.8, 7.2, 14.5], skin: [0.8, 8], liver: [0.8, 8.8],
+  lobules: [0.8, 10.8], cells: [0.8, 10], cell: [0.8, 11.5], nucleus: [0.8, 11.8, 18], chromatin: [0.8, 14.9], helix: [0.8, 7.3, 15],
+};
+
 function buildStory() {
   // ------------------------------------------------------------ panel copy
-  // Placeholders (WP0): one short section a band, its name and what is on screen; the panel's points, FACTS numbers and
-  // the hedges are the integrator's (WP9), the spoken words the main conversation's (data-say). Nothing is spoken yet.
-  const mute = ' data-say=""';
-  const ON = {
-    earth: 'The night Earth; Europe at dusk; Vienna\'s light at the centre.',
-    river: 'The Alps ending at Vienna, the Danube, Lake Neusiedl.',
-    city: 'A city drawn after Vienna\'s shape; the view tilts.',
-    park: 'A park, a few dozen people; one lying on a blanket.',
-    skin: 'The person whole; the skin turns to glass; the liver.',
-    liver: 'Through the body wall to the liver\'s capsule and its honeycomb.',
-    lobules: 'Lobules about 1 mm: the central vein, plates of cells.',
-    cells: 'Plates one cell thick, sinusoids, red blood cells.',
-    cell: 'Inside one cell: mitochondria, the nucleus ahead.',
-    nucleus: 'The nucleus: pores, the nucleolus, 46 territories.',
-    chromatin: 'Chromatin: a tangle, then beads on a string.',
-    helix: 'The albumin gene\'s start: the double helix.',
+  // One short section a band (src/SPEC.md, section 6, "The panel"): its name, its points with the exact numbers (FACTS),
+  // each point carrying its spoken line (data-say), and the hedges as small print (section 9: silent, never read).
+  // Nothing is keyed at a chapter: its points only fade in at their cues.
+  const sy = s => ` data-say="${esc(s)}"`, mute = ' data-say=""';
+  const P = {
+    earth: [`<b>The Earth</b>: ${FT('size_earth')} across; ${FT('n_people')}.`,
+      'One zoom that never stops: the ruler under the view and the ladder of powers of ten beside it say how small we have become.'],
+    river: [`<b>Europe at dusk</b>: the Alps\' arc, ${FT('alps_arc')}; the Danube, ${FT('danube_len')}, through ${FT('danube_countries')}.`,
+      `Vienna\'s light, with Bratislava ${FT('vie_bts')} to the east.`],
+    city: [`<b>Vienna</b>, or our drawing of it: ${FT('n_vienna')}, ${FT('size_city_area')}, ${FT('size_city')} across.`,
+      `The Danube and its canal; the ring road (${FT('ring_len')}) round the old town.`],
+    park: [`<b>A park</b>: the Giant Ferris Wheel, ${FT('wheel_h')} tall.`,
+      `One person on a blanket, ${FT('size_person')} tall: the scale you live at.`,
+      'Bigger than you so far; from here on, inside you.'],
+    skin: [`<b>One person</b>: ${FT('n_cells_body')}, ${FT('share_rbc')} of them red blood cells.`,
+      `The skin, the largest organ: ${FT('skin_area')}. Under the right ribs, the largest organ inside: the liver.`],
+    liver: [`<b>The liver</b>: ${FT('liver_mass')}; blood through it, ${FT('liver_lpm')}.`,
+      'Under the wall (skin, fat, muscle), its capsule shows a honeycomb of lobules.'],
+    lobules: [`<b>A lobule</b>: ${FT('size_lobule')} across. Blood comes in at the corners and drains to the central vein; bile flows the other way.`,
+      'The hexagon is a textbook picture: human lobules have no walls.'],
+    cells: [`<b>The eye\'s limit</b>: ${FT('eye_limit')} (a hair: ${FT('hair')}). Red blood cells, ${FT('rbc')}, in sinusoids of ${FT('sinusoid')}.`,
+      `<b>A liver cell</b>: ${FT('size_hepatocyte')} across, one of ${FT('n_hepatocytes')}.`],
+    cell: [`<b>Inside the cell</b>: mitochondria, ${FT('n_mito')} (${FT('mito_share')}); ${FT('n_protein_molecules')} protein molecules.`,
+      `The nucleus ahead: ${FT('n_pores')} pores, each ${FT('pore_w')} across.`],
+    nucleus: [`<b>The nucleus</b>: ${FT('size_nucleus')}, holding ${FT('dna_length')} of DNA (${FT('n_bp_diploid')}): like ${FT('thread_ball')}.`,
+      `${FT('n_chromosomes')} chromosomes, each in its own territory; chromosome 4 near the edge.`,
+      `Light gives out at ${FT('light_limit')}: from here on, a model. Colours are ours; below the limit of light nothing has colour.`],
+    chromatin: [`<b>Chromatin</b>: a loose chain of nucleosomes, each ${FT('nuc_bp')} in ${FT('nuc_turns')} round a spool ${FT('nuc_w')} across; ${FT('n_nucleosomes')} in this nucleus.`,
+      'A bare stretch: the cell is reading it.'],
+    helix: [`<b>The double helix</b>: ${FT('size_helix')} wide, ${FT('dna_bp_turn')}, ${FT('dna_rise')}.`,
+      `The start of the albumin gene on chromosome 4. Albumin: ${FT('alb_plasma')}, made only in the liver.`,
+      `From the Earth to here: ${FT('decades')}.`],
+  };
+  // the hedges (src/SPEC.md, section 9), small print at the foot of their band
+  const SMALL = {
+    river: 'Coastlines, the Danube, Lake Neusiedl and the Alps: Natural Earth (public domain). The lights are the airports of the network story and the cities near Vienna.',
+    city: 'Drawn after Vienna, not a map: no streets, no addresses, no real people.',
+    park: 'The people are generic figures: no faces, no real likeness.',
+    skin: 'See-through skin is our convention; the organs\' places and the layers\' thickness are typical, not one person\'s.',
+    liver: `The wall\'s layers are drawn at a typical thickness (epidermis ${FT('epidermis')}, dermis ${FT('dermis')}), not measured.`,
+    cells: 'Colours are ours. About a quarter of liver cells have two nuclei: ours has one.',
+    nucleus: 'Chromosome places are tendencies (Croft et al. 1999; Cremer and Cremer 2001).',
+    chromatin: 'The tangle and the loops are a sketch. The tidy 30 nm coil of old textbooks forms in a test tube; in a living cell chromatin is a looser chain (Ou et al. 2017).',
+    helix: 'The letters are the real start of the albumin gene (Ensembl 116, GRCh38: the reference genome, no one person\'s). The narration is a synthetic voice (Kokoro).',
   };
   const html = {};
   CH.forEach((c, i) => {
+    const say = DIVE_SAY[c.key] || [], cue = DIVE_CUES[c.key] || [], pts = P[c.key] || [], last = i === CH.length - 1;
+    const lastCue = cue[cue.length - 1] || 1;
     html[c.key] = `<${i ? 'h2' : 'h1'} data-at="0.4"${mute}>${esc(i ? c.name : XR_TITLE)}</${i ? 'h2' : 'h1'}>
-      ${i ? '' : `<p class="lede" data-at="1"${mute}>From the planet to DNA in one zoom</p>`}
-      <p data-at="1.5"${mute}>${esc(ON[c.key] || '')} <span style="color:var(--muted)">(placeholder)</span></p>
-      ${i === CH.length - 1 ? `<p data-at="10"${mute}><button class="btn primary" id="btnGoExplore" type="button">Explore</button></p>` : ''}`;
+      ${i ? '' : `<p class="lede" data-at="0.6"${mute}>From the planet to DNA in one zoom</p>`}
+      ${pts.map((p, j) => `<p data-at="${cue[j] !== undefined ? cue[j] : lastCue + j}"${say[j] ? sy(say[j]) : mute}>${p}</p>`).join('\n      ')}
+      ${SMALL[c.key] ? `<p class="credits" data-at="${(lastCue + 1).toFixed(1)}"${mute}>${esc(SMALL[c.key])}</p>` : ''}
+      ${last ? `<p data-at="${(lastCue + 2).toFixed(1)}"${mute}><button class="btn primary" id="btnGoExplore" type="button">Explore</button></p>` : ''}`;
   });
   const story = $('#story');
   story.innerHTML = CH.map(c => `<section class="ch" data-ch="${c.key}">${html[c.key]}</section>`).join('');
@@ -3873,13 +7447,6 @@ function placeLabels(list, alphaOf) {
 
 // ------------------------------------------------------------ panel update --
 let curCh = null;
-// ------------------------------------------------------------- timeline UI --
-function trackHTML() {
-  const tr = $('#track');
-  tr.innerHTML = '<div class="rail"></div><div class="done"></div>' + CH.slice(1).map(c =>
-    `<div class="tick" data-k="${c.key}" style="left:${(100 * c.na / T_END).toFixed(2)}%"></div><div class="name" data-k="${c.key}" style="left:${(100 * c.na / T_END).toFixed(2)}%">${c.name}</div>`).join('') + '<div class="knob"></div>';
-  tr.setAttribute('aria-valuemax', Math.round(T_END));
-}
 // (the track's ticks and names: trackHTML, the story's own where it makes them again)
 function buildTimeline() {
   const tr = $('#track');
@@ -3922,6 +7489,16 @@ function updateTimeline(t, playing) {
   slideDOM();
 }
 
+// the timeline's ticks and names (the engine's trackHTML): the chapters are short (twelve in four minutes), so the track
+// names each by a short word (its full name in the tooltip and everywhere else)
+const DIVE_SHORT = { river: 'River', city: 'City', park: 'Park', skin: 'Skin', liver: 'Liver', lobules: 'Lobules', cells: 'Cells',
+  cell: 'Cell', nucleus: 'Nucleus', chromatin: 'Chromatin', helix: 'Helix' };
+function trackHTML() {
+  const tr = $('#track');
+  tr.innerHTML = '<div class="rail"></div><div class="done"></div>' + CH.slice(1).map(c =>
+    `<div class="tick" data-k="${c.key}" style="left:${(100 * c.na / T_END).toFixed(2)}%"></div><div class="name" data-k="${c.key}" title="${esc(c.name)}" style="left:${(100 * c.na / T_END).toFixed(2)}%;font-size:11px">${esc(DIVE_SHORT[c.key] || c.name)}</div>`).join('') + '<div class="knob"></div>';
+  tr.setAttribute('aria-valuemax', Math.round(T_END));
+}
 // the engine's updateStoryDOM, with the panel's top taken as the read-out's foot (diveClearTop): the read-out is held at
 // the panel's top, so a chapter's heading scrolled to the panel's edge would sit half under it
 function updateStoryDOM(t) {
@@ -3960,7 +7537,9 @@ function updateStoryDOM(t) {
 // and the frames are the same functions of Z as the story's, so explore is the story's own path. Inputs on a page: the
 // wheel (0.1 decade a notch), a pinch on a phone, keys + and -, the slider and buttons in the pane ("Out to the Earth",
 // "In to the helix", one per band); dragging the scene turns it about the focus (az) and tilts it (dE, within 30 to 80
-// degrees at rest). (WP9: dragging the ladder's bead, a click on a landmark, the headset's ray and right stick.)
+// degrees at rest); dragging the ladder's bead (or anywhere on its spine) sets the target, a click on a landmark's name
+// glides there (diveLadderHit). In a headset the same with the ray and the trigger, and the right stick's up and down
+// moves the target at up to 0.5 decades a second (diveSticks, e2_scene.js; never A or X, never while the sticks move you).
 const SCENES = [['scale', 'The dive', 'One zoom from the Earth to the double helix.']];
 const TABS = [['zoom', 'Zoom']];
 const Z_TOP = DIVE_BANDS[0].z0, Z_BOT = DIVE_BANDS[DIVE_BANDS.length - 1].z1;
@@ -3970,7 +7549,9 @@ const ctlsOf = k => GL.sets[k].controls || [];
 // shared state keeps every control (ctlsOf) all the same
 const ctlShown = (k, c) => !c.when || c.when(Object.fromEntries(ctlsOf(k).map(x => [x.key, ctlValue(k, x)])));
 // z: the Z shown, ze: the target, v: the walk's speed; az, dE: the turn and the tilt added by hand (a page's own)
-const X = { tab: 'zoom', scene: 'scale', ctl: {}, t0: 0, turn: 'off', z: Z_BOT, ze: Z_BOT, v: 0, az: 0, dE: 0, zt: 0 };
+// zts, zh: the relay's time of the last move of the target by hand (whole ms) and whether it is still held (the room's
+// ts and h: 1, src/SPEC.md section 8)
+const X = { tab: 'zoom', scene: 'scale', ctl: {}, t0: 0, turn: 'off', z: Z_BOT, ze: Z_BOT, v: 0, az: 0, dE: 0, zt: 0, zts: 0, zh: 0 };
 const XS = {};
 // params that pick something by number jump to their new value instead of easing through the ones in between
 const STEP = new Set();
@@ -4000,10 +7581,12 @@ function diveWalk(dt) {
   X.z += Math.sign(d) * Math.min(Math.abs(d), X.v * dt);
   return false;
 }
-// a new target (clamped to the story's range)
-function diveTarget(z) {
+// a new target (clamped to the story's range); hand: 1 a move by hand, 2 one still held (a drag, the stick), else none
+// (the room's own, or the story's end)
+function diveTarget(z, hand) {
   if (!isFinite(z)) return;
   X.ze = clamp(z, Z_BOT, Z_TOP);
+  if (hand) { X.zts = Math.round(HOST.collab && HOST.collab.now ? HOST.collab.now() : Date.now()); X.zh = hand === 2 ? 1 : 0; }
   const sl = $('#dzSlider');
   if (sl && document.activeElement !== sl) sl.value = String(X.ze);
 }
@@ -4070,9 +7653,10 @@ function sceneCtl(k, key, v) {
 
 // ------------------------------------------------------- shared rooms --
 // What everyone at a station sees alike in explore mode: the target (3 decimals), an outcome of a move by hand; followers
-// glide there at the cap, never jump. The walk, the camera, the turn and tilt by hand are each person's own. v: the shape
-// of this state. (WP9: the write's ts and h: 1 while dragging, src/SPEC.md section 8.)
-const COLLAB_V = 1;
+// glide there at the cap, never jump. The walk, the camera, the turn and tilt by hand, the stick's rate are each
+// person's own. A move by hand carries ts (the relay's time of the move, whole ms) and h: 1 while still held (a drag of
+// the bead, the stick); comparisons leave both out. v: the shape of this state (2: ts and h).
+const COLLAB_V = 2;
 // shared rooms: the scene's view in a headset at a station (explore mode), which turns and sizes it in the room:
 // shared (HOST.collab), so everyone there sees it alike; null while it flies somewhere (a pick, a view arriving)
 function collabView() {
@@ -4087,11 +7671,19 @@ function collabSetView(v, now) {
   if (now) { orbit.cur = to; orbit.to = null; return; }   // someone else turning it: there at once (shared.js smooths it)
   Object.assign(orbit, { from: c.slice(), to, t0: performance.now(), fast: true });   // a short glide there
 }
-function collabState() { return { v: COLLAB_V, z: Math.round(X.ze * 1000) / 1000 }; }
-// every field is checked; unknown ones are ignored; only the target is set; nothing is published
+function collabState() {
+  const o = { v: COLLAB_V, z: Math.round(X.ze * 1000) / 1000 };
+  if (X.zts) o.ts = X.zts;
+  if (X.zh) o.h = 1;
+  return o;
+}
+// every field is checked; unknown ones are ignored; only the target is set (ts and h kept, so state() gives the same
+// back); nothing is published
 function collabApply(v) {
   if (!v || typeof v !== 'object' || v.v !== COLLAB_V) return;
   if (typeof v.z !== 'number' || !isFinite(v.z) || v.z < Z_BOT - 1e-9 || v.z > Z_TOP + 1e-9) return;
+  X.zts = typeof v.ts === 'number' && isFinite(v.ts) && v.ts > 0 ? Math.round(v.ts) : 0;
+  X.zh = v.h === 1 ? 1 : 0;
   if (Math.abs(v.z - X.ze) < 5e-4) return;
   diveTarget(v.z);
   renderAll();
@@ -4109,9 +7701,10 @@ function buildExplore() {
   $('#explore').addEventListener('click', ev => {
     const b = ev.target.closest('[data-act]');
     if (!b) return;
-    if (b.dataset.act === 'z') { diveTarget(parseFloat(b.dataset.v)); sfxAct('whoosh', 'scale', null, { dur: 0.8 }); renderAll(); }
+    if (b.dataset.act === 'z') { diveTarget(parseFloat(b.dataset.v), 1); sfxAct('whoosh', 'scale', null, { dur: 0.8 }); renderAll(); }
   });
-  $('#explore').addEventListener('input', ev => { if (ev.target.id === 'dzSlider') diveTarget(parseFloat(ev.target.value)); });
+  $('#explore').addEventListener('input', ev => { if (ev.target.id === 'dzSlider') diveTarget(parseFloat(ev.target.value), 2); });
+  $('#explore').addEventListener('change', ev => { if (ev.target.id === 'dzSlider') { diveTarget(parseFloat(ev.target.value), 1); renderAll(); } });
   renderAll();
   $('#viewctl').innerHTML = '';
   showTab(X.tab);
@@ -4138,8 +7731,9 @@ function renderZoom() {
   const b = diveBandAtZ(X.ze);
   pane.innerHTML = `<div class="chips">${chip(`data-act="z" data-v="${Z_TOP}"`, '↑ Out to the Earth', false)}${chip(`data-act="z" data-v="${Z_BOT}"`, '↓ In to the helix', false)}</div>
     <div class="chips">${DIVE_BANDS.map(c => chip(`data-act="z" data-v="${((c.z0 + c.z1) / 2).toFixed(3)}"`, esc(c.name), c === b)).join('')}</div>
-    <p class="grp-h">Zoom</p><input id="dzSlider" type="range" min="${Z_BOT}" max="${Z_TOP}" step="0.01" value="${X.ze}" aria-label="Zoom: log10 of the view's width in metres" style="width:100%">
-    <p class="sub">${esc(scaleReadout(X.ze).join(': '))}</p>`;
+    <p class="grp-h">Zoom: the Earth at the top, the helix at the foot</p>
+    <div style="display:flex;gap:14px;align-items:stretch"><input id="dzSlider" type="range" min="${Z_BOT}" max="${Z_TOP}" step="0.01" value="${X.ze}" aria-label="Zoom: log10 of the view's width in metres" aria-orientation="vertical" style="writing-mode:vertical-lr;direction:rtl;height:200px;width:28px;margin:0">
+    <p class="sub" style="margin:0">${esc(scaleReadout(X.ze).join(': '))}<br><br>The wheel, + and − zoom; drag the bead on the ladder, or click a landmark's name to glide there.</p></div>`;
 }
 // labels the panes add (none: the sets label their own picks)
 function updateExtraLabels() {}
@@ -4147,9 +7741,39 @@ function updateExtraLabels() {}
 
 // ----------------------------------------------------------- canvas input --
 const _rc = new THREE.Raycaster(), _m2 = new THREE.Vector2();
-// what a ray (a THREE.Raycaster in world coordinates) points at in the scene, or null: nothing to pick yet (WP9: the
-// ladder's landmarks)
-function pickWith(rc) { return null; }
+// what a ray (a THREE.Raycaster in world coordinates) points at in the scene: the ladder (diveLadderHit), or null
+function pickWith(rc) { return diveLadderHit(rc.ray.origin, rc.ray.direction); }
+// The ladder of powers of ten (sets/scale.js) as something to point at: a ray (world coordinates) taken into the scale's
+// own frame (its group in GL.world) meets its plane (z = 0); a point beside the spine, from its names on the left to a
+// little right of it, between its foot and its top, is on the ladder. Returns { kind: 'ladder', z: the Z of that height,
+// mark: the landmark whose name is there (its index in SCALE_MARKS) or -1, point: the world point } or null.
+const _dlm = new THREE.Matrix4(), _dlo = new THREE.Vector3(), _dld = new THREE.Vector3();
+const DLAD = { loose: false };   // (loose: while the bead is dragged, any height counts, beside the ladder or not)
+function diveLadderHit(o, d) {
+  const g = GL.sets.scale && GL.sets.scale.group;
+  if (!g || !g.visible) return null;
+  g.updateWorldMatrix(true, false);
+  _dlm.copy(g.matrixWorld).invert();
+  _dlo.copy(o).applyMatrix4(_dlm); _dld.copy(d).transformDirection(_dlm);
+  if (Math.abs(_dld.z) < 1e-6) return null;
+  const t = -_dlo.z / _dld.z;
+  if (!(t > 0)) return null;
+  const x = _dlo.x + _dld.x * t, y = _dlo.y + _dld.y * t, Ly = SCALE.lay, ts = Ly.ts || 1;
+  if (!DLAD.loose && (x < Ly.lx - 0.6 * ts || x > Ly.lx + 0.2 * ts || y < scaleLadY(SCALE.nBot) - 0.08 || y > scaleLadY(SCALE.nTop + 0.5) + 0.05)) return null;
+  const z = scaleLadZ(y), off = scaleSpread.o || [];
+  let mark = -1;
+  if (x < Ly.lx - 0.04 * ts) {   // (on the names: the nearest name's landmark, within half a name's spacing)
+    let best = 0.5 * SCALE.gap;
+    SCALE_MARKS.forEach((m, i) => { const e = Math.abs(z - (m.L + (off[i] || 0))); if (e < best) { best = e; mark = i; } });
+  }
+  return { kind: 'ladder', z, mark, point: _dlo.clone().addScaledVector(_dld, t).applyMatrix4(g.matrixWorld) };
+}
+// a press let go on the ladder without moving: a landmark's name glides there, the spine sets the target at its height
+function diveLadderClick(h) {
+  diveTarget(h.mark >= 0 ? SCALE_MARKS[h.mark].L : h.z, 1);
+  sfxAct('whoosh', 'scale', null, { dur: 0.8 });
+  renderAll();
+}
 // what is under the mouse, in explore mode
 function pickAt(mx, my) {
   _m2.set(mx / window.innerWidth * 2 - 1, -(my / window.innerHeight) * 2 + 1);
@@ -4166,20 +7790,27 @@ function bindCanvas() {
   cv.addEventListener('pointerdown', ev => {
     pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
     cv.setPointerCapture(ev.pointerId);
-    down = { x: ev.clientX, y: ev.clientY, moved: false };
-    orbit.held = true;
+    // (on the ladder in explore mode: the bead follows the pointer; else the scene turns)
+    const lad = APP.mode === 'explore' && pts.size === 1 ? pickAt(ev.clientX, ev.clientY) : null;
+    down = { x: ev.clientX, y: ev.clientY, moved: false, lad };
+    orbit.held = !lad;
     if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); }
   });
   cv.addEventListener('pointermove', ev => {
-    if (!pts.has(ev.pointerId) || APP.mode !== 'explore') return;
+    if (!pts.has(ev.pointerId)) { if (APP.mode === 'explore' && !ev.buttons) cv.style.cursor = pickAt(ev.clientX, ev.clientY) ? 'ns-resize' : ''; return; }
+    if (APP.mode !== 'explore') return;
     const p = pts.get(ev.pointerId), dx = ev.clientX - p[0], dy = ev.clientY - p[1];
     pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
     if (pts.size === 2) {
       const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      if (pinch > 0 && d > 0) diveTarget(X.ze - Math.log10(d / pinch));
+      if (pinch > 0 && d > 0) diveTarget(X.ze - Math.log10(d / pinch), 2);
       pinch = d; down.moved = true; return;
     }
     if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 4) down.moved = true;
+    if (down && down.lad) {
+      if (down.moved) { DLAD.loose = true; const h = pickAt(ev.clientX, ev.clientY); DLAD.loose = false; if (h) diveTarget(h.z, 2); }
+      return;
+    }
     if (down && down.moved) {
       X.az -= dx * 0.25;
       const E0 = diveTilt(X.z);
@@ -4187,8 +7818,9 @@ function bindCanvas() {
     }
   });
   const end = ev => {
+    if (down && down.lad && pts.size === 1 && ev.type === 'pointerup') { if (down.moved) { diveTarget(X.ze, 1); renderAll(); } else diveLadderClick(down.lad); }
     pts.delete(ev.pointerId);
-    if (pts.size < 2) pinch = 0;
+    if (pts.size < 2 && pinch) { pinch = 0; diveTarget(X.ze, 1); }   // (a pinch let go: no longer held)
     if (!pts.size) { down = null; orbit.held = false; }
   };
   cv.addEventListener('pointerup', end);
@@ -4196,12 +7828,12 @@ function bindCanvas() {
   cv.addEventListener('wheel', ev => {
     if (APP.mode !== 'explore') return;
     ev.preventDefault();
-    diveTarget(X.ze + Math.sign(ev.deltaY) * 0.1);
+    diveTarget(X.ze + Math.sign(ev.deltaY) * 0.1, 1);
   }, { passive: false });
   document.addEventListener('keydown', ev => {
     if (APP.mode !== 'explore' || ev.target.closest('input, textarea')) return;
-    if (ev.key === '+' || ev.key === '=') diveTarget(X.ze - 0.1);
-    else if (ev.key === '-' || ev.key === '_') diveTarget(X.ze + 0.1);
+    if (ev.key === '+' || ev.key === '=') diveTarget(X.ze - 0.1, 1);
+    else if (ev.key === '-' || ev.key === '_') diveTarget(X.ze + 0.1, 1);
   });
 }
 // ================================================================= WEBXR ==
@@ -4629,8 +8261,12 @@ function xrPress(c) {
     if (r.drag) { r.drag(h.x, h.y); buzz(c, 0.2, 12); }
   } else xrPressScene(c, h);
 }
-// the trigger on the scene: dragging it turns it (explore mode); let go unmoved, it clicks what it was on
-function xrPressScene(c, h) { c.press = Object.assign(startDrag(c), { kind: 'globe', i: h.i, pk: h.pk }); orbit.held = true; }
+// the trigger on the ladder of powers of ten (explore mode): held, the bead follows the ray; let go unmoved, a
+// landmark's name glides there (diveLadderHit, e4_explore.js); anywhere else as every story (dragging turns the scene)
+function xrPressScene(c, h) {
+  if (h.kind === 'ladder') { if (APP.mode === 'explore') { c.press = { kind: 'ladder', h, y0: h.z, moved: false }; buzz(c, 0.2, 12); } return; }
+  c.press = Object.assign(startDrag(c), { kind: 'globe', i: h.i, pk: h.pk }); orbit.held = true;
+}
 function xrRelease(c) {
   const p = c.press;
   c.press = null;
@@ -4646,6 +8282,7 @@ function xrRelease(c) {
   } else xrReleaseScene(c, p);
 }
 function xrReleaseScene(c, p) {
+  if (p.kind === 'ladder') { if (p.moved) { diveTarget(X.ze, 1); renderAll(); } else { buzz(c); diveLadderClick(p.h); } return; }
   if (p.kind === 'globe') orbit.held = false;
   if (!p.moved && p.pk) { buzz(c); xrClickPick(p.pk); }
 }
@@ -4778,12 +8415,19 @@ function xrBallHit(c) {
   else _xp.copy(dL).multiplyScalar(t > 0 ? t : Math.max(0, _xc.copy(XR.target).sub(oL).dot(dL))).add(oL).applyMatrix4(GL.world.matrixWorld);
   return { kind: 'globe', i: -1, pk, point: _xp.clone() };
 }
-// what of the scene a controller points at (xrPoint, once no panel is nearer), or null
-function xrSceneHit(c) { return xrBallHit(c); }
-// a press on the scene held: dragging turns it
-function xrDrag(c) { if (c.press && c.press.kind === 'globe') dragGlobe(c, c.press); }
-// whether the thumbstick spins and zooms the scene now (explore mode, nothing held)
-function xrSticks() { return true; }
+// what a controller points at: the ladder (beside the core), else the scene as every story
+function xrSceneHit(c) { return diveLadderHit(c.o, c.d) || xrBallHit(c); }
+function xrDrag(c) {
+  const p = c.press;
+  if (p && p.kind === 'globe') dragGlobe(c, p);
+  if (p && p.kind === 'ladder') {
+    DLAD.loose = true; const h = diveLadderHit(c.o, c.d); DLAD.loose = false;
+    if (h && Math.abs(h.z - p.y0) > 0.03) p.moved = true;
+    if (h && p.moved) diveTarget(h.z, 2);
+  }
+}
+// the right stick zooms the target here (diveSticks, e2_scene.js), not the engine's orbit
+function xrSticks() { return false; }
 // ---------------------------------------------------------------- frames --
 const _xUp = new THREE.Vector3(0, 1, 0);
 function xrBegin(frame, dt) {
@@ -5736,8 +9380,26 @@ function audioInit() {
 // the narration plays while the story plays (at a slideshow stop, a voice may finish its chapter: slideSound)
 // (an arrangement whose chapters are longer or shorter plays each line from its cue: arrSync)
 function audioSync() { if (AUD) { const [w, t] = slideSound(); if (ARR.R) arrSync(w, t); else AUD.sync(w, t); } }
-// while it plays, the narration is the clock: the story follows it
-function audioFollow() { if (AUD && !SLIDE.tail) APP.t = ARR.R ? arrFollow(APP.t) : AUD.follow(APP.t); }
+// While the narration plays it is the clock, but only by nudging the story's pace, never by a jump or a hold: the zoom
+// never stops or skips while the voice lags or runs ahead (src/SPEC.md, section 1; the engine's audioFollow jumps the
+// clock to the sound 0.6 s away and holds it with a stalled one). AUD.follow(t) gives t + 0.2 d for a sound d seconds
+// off within 0.6 s, else the sound's place: d is read back from it. While the sound is known to play, the clock also
+// keeps the time a slow frame lost to the frame's 0.1 s cap (the sound does not wait for frames; up to 0.5 s a frame),
+// then closes what is left at most 25 % faster or slower. A sound more than 4 s off (it stalled, or came back after a
+// pause) is moved to the story instead (AUD.seeked: the next sync plays it from the story's place).
+const DAF = { at: 0 };
+function audioFollow() {
+  const now = performance.now(), real = DAF.at ? Math.min(0.5, Math.max(0, (now - DAF.at) / 1000)) : 0, dt = Math.min(0.1, real);
+  DAF.at = now;
+  if (!AUD || SLIDE.tail) return;
+  if (ARR.R) { APP.t = arrFollow(APP.t); return; }   // (an arrangement's own recording: as every story)
+  const g = AUD.follow(APP.t) - APP.t;
+  if (!g) return;
+  APP.t += real - dt;
+  const d = (Math.abs(g) < 0.13 ? g / 0.2 : g) - (real - dt);
+  if (Math.abs(d) > 4) { AUD.seeked(); return; }
+  APP.t += clamp(0.5 * d, -0.25, 0.25) * dt;
+}
 function audioLabel() { return AUD ? AUD.label() : ''; }
 function audioToggle() { HOST.audio.toggle(); }
 
@@ -5746,7 +9408,9 @@ function audioToggle() { HOST.audio.toggle(); }
 // shown, until Next (or Play) goes on. The stop is a pause and a seek, Next a play, so in a shared room they reach
 // the station's clock like a pause and a play by hand, at the same t on every device.
 const SLIDE = { at: -1, go: -1, last: 0, lt: 0, lp: false, tail: null, from: 0 };
-const slidesOn = () => !!(HOST.slides && HOST.slides.on(XR_HERE));
+// No slideshow here: the story never waits at a chapter's end (src/SPEC.md, section 11, item 6: one shot, no stop). The
+// switch reads off and does nothing in this story; the page's row with Next and the switch is hidden (slideDOM).
+const slidesOn = () => false;
 // where chapter i waits: just before its text starts to fade out (0.65 s before its end in story time), on the
 // recording's clock; the same on every device
 const slideStop = i => narrT(CH[i].b - 0.7);
@@ -5799,7 +9463,7 @@ function slideSound() {
   return T ? [APP.mode === 'story' && v < T.v, Math.min(v, T.v)] : [APP.mode === 'story' && APP.playing, APP.t];
 }
 function slideNext() { if (SLIDE.at >= 0) APP.togglePlay(); }
-function slideToggle() { if (HOST.slides) HOST.slides.set(XR_HERE, !slidesOn()); }
+function slideToggle() {}
 const slideSig = () => (HOST.slides ? HOST.slides.sig() : '') + SLIDE.at;
 // ---------------------------------------------------------- sound effects --
 // Sounds inside the story (the shell's HOST.sfx, sfx.js; phase 2). Cues are set beside the keys in buildStory, in story
@@ -5861,23 +9525,14 @@ function sfxPos(set, at, out) {
   return isFinite(out.x + out.y + out.z);
 }
 
-// the engine's slideDOM, with the chapter's top kept below the read-out held at the panel's top (diveClearTop), not
-// under it: Next while the story waits (index.html's row at the foot of the panel, brought into sight as far as the
-// chapter's top allows; on a phone, beside Play in the bar instead) and the switch
+// the page's slideshow row (Next and the switch): hidden in this story, which never waits (slidesOn); its mark is left
+// so the next story's slideDOM shows the row again
 function slideDOM() {
   const row = $('#slides');
-  if (!row || !HOST.slides) return;
-  const on = slidesOn(), s = SLIDE.at + '' + on, nb = $('#btnNext'), bar = $('#btnNextBar');
-  if (row.dataset.s === s) return;
-  row.dataset.s = s; row.hidden = false;
-  nb.hidden = SLIDE.at < 0;
-  if (bar) bar.hidden = SLIDE.at < 0;
-  const b = $('#btnSlides');
-  b.textContent = 'Slideshow: ' + (on ? 'on' : 'off'); b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  if (SLIDE.at < 0 || !nb.offsetParent) return;
-  const p = $('#panel'), r = p.getBoundingClientRect(), cs = getComputedStyle(p), sec = $('#story .ch.on');
-  const over = Math.min(row.getBoundingClientRect().bottom - (r.bottom - parseFloat(cs.paddingBottom)), sec ? sec.getBoundingClientRect().top - diveClearTop(p, r) - 6 : 0);
-  if (over > 0) p.scrollTo({ top: p.scrollTop + over, behavior: 'smooth' });
+  if (!row || row.dataset.s === 'dive') return;
+  row.dataset.s = 'dive'; row.hidden = true;
+  const bar = $('#btnNextBar');
+  if (bar) bar.hidden = true;
 }
 // ================================================================== APP ==
 const APP = {

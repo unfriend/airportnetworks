@@ -10,22 +10,25 @@
 //   on a page, a slow turn about up (diveAz). The scale (sets/scale.js) hangs in GL.world beside it, in view units.
 
 // ------------------------------------------------------------------------------------------------- the bands --
-// The bands (section 2): Z from z0 to z1 over story seconds t0 to t1 (defaults: 240 s in all, until the narration's
-// sentence marks move them; diveCheck must still pass). key: the chapter's key; name: the chapter's name (the timeline,
+// The bands (section 2): Z from z0 to z1 over story seconds t0 to t1. The times are the narration's (WP9): each band as
+// long as its spoken lines need at narrate.mjs's even pace (engine/e3_story.js, DIVE_SAY and DIVE_CUES), plus a little
+// quiet (2.5 s more for the Earth, so the first ramp stays gentle; 2 s for the park; 0.5 s for the helix); the chromatin
+// and helix bands meet at -7.6, not -7.7 (an anchor moved by 0.1, never the words), so the helix band's rate stays above
+// 0.033 a second (0.03 on the recording's clock). diveCheck must still pass. key: the chapter's key; name: the chapter's name (the timeline,
 // the scale's read-out); set: the level in detail.
 const DIVE_BANDS = [
-  { key: 'earth', name: 'The Earth', z0: 7.3, z1: 6.0, t0: 0, t1: 22, set: 'globe' },
-  { key: 'river', name: 'A river in Europe', z0: 6.0, z1: 4.6, t0: 22, t1: 38, set: 'region' },
-  { key: 'city', name: 'The city', z0: 4.6, z1: 3.0, t0: 38, t1: 58, set: 'city' },
-  { key: 'park', name: 'A park, one person', z0: 3.0, z1: 0.3, t0: 58, t1: 82, set: 'park' },
-  { key: 'skin', name: 'Through the skin', z0: 0.3, z1: -1.0, t0: 82, t1: 106, set: 'body' },
-  { key: 'liver', name: 'The liver', z0: -1.0, z1: -2.0, t0: 106, t1: 122, set: 'liver' },
-  { key: 'lobules', name: 'Lobules', z0: -2.0, z1: -3.4, t0: 122, t1: 142, set: 'lobule' },
-  { key: 'cells', name: 'Among the cells', z0: -3.4, z1: -4.5, t0: 142, t1: 160, set: 'lobule' },
-  { key: 'cell', name: 'Inside one cell', z0: -4.5, z1: -5.3, t0: 160, t1: 178, set: 'cell' },
-  { key: 'nucleus', name: 'The nucleus', z0: -5.3, z1: -6.6, t0: 178, t1: 200, set: 'nucleus' },
-  { key: 'chromatin', name: 'Chromatin', z0: -6.6, z1: -7.7, t0: 200, t1: 222, set: 'chromatin' },
-  { key: 'helix', name: 'The double helix', z0: -7.7, z1: -8.4, t0: 222, t1: 240, set: 'helix' },
+  { key: 'earth', name: 'The Earth', z0: 7.3, z1: 6.0, t0: 0, t1: 20, set: 'globe' },
+  { key: 'river', name: 'A river in Europe', z0: 6.0, z1: 4.6, t0: 20, t1: 34, set: 'region' },
+  { key: 'city', name: 'The city', z0: 4.6, z1: 3.0, t0: 34, t1: 51.5, set: 'city' },
+  { key: 'park', name: 'A park, one person', z0: 3.0, z1: 0.3, t0: 51.5, t1: 74, set: 'park' },
+  { key: 'skin', name: 'Through the skin', z0: 0.3, z1: -1.0, t0: 74, t1: 93, set: 'body' },
+  { key: 'liver', name: 'The liver', z0: -1.0, z1: -2.0, t0: 93, t1: 107, set: 'liver' },
+  { key: 'lobules', name: 'Lobules', z0: -2.0, z1: -3.4, t0: 107, t1: 126, set: 'lobule' },
+  { key: 'cells', name: 'Among the cells', z0: -3.4, z1: -4.5, t0: 126, t1: 142.5, set: 'lobule' },
+  { key: 'cell', name: 'Inside one cell', z0: -4.5, z1: -5.3, t0: 142.5, t1: 160.5, set: 'cell' },
+  { key: 'nucleus', name: 'The nucleus', z0: -5.3, z1: -6.6, t0: 160.5, t1: 185, set: 'nucleus' },
+  { key: 'chromatin', name: 'Chromatin', z0: -6.6, z1: -7.6, t0: 185, t1: 205, set: 'chromatin' },
+  { key: 'helix', name: 'The double helix', z0: -7.6, z1: -8.4, t0: 205, t1: 228.5, set: 'helix' },
 ];
 // the comfort band (section 1): decades a second, decades a second squared; the end ramps' length (s)
 const DIVE_RATE = { min: 0.03, max: 0.15, acc: 0.02, accEnd: 0.04, end: 3, slope: 0.08 };
@@ -138,7 +141,7 @@ function diveCheck(C = DIVE_CLOCK, dt = 0.01, warn = true) {
   let rMin = Infinity, rMax = 0, aMax = 0, aEnd = 0, pos = true;
   for (let t = dt; t < T; t += dt) {
     const r = diveRate(t, C), a = Math.abs(diveAccel(t, C));
-    if (!(r > 0)) pos = false;
+    if (!(r > 0) && t < T - dt / 2) pos = false;   // (the sampling's own sum can land on T itself, where r is 0)
     if (t >= E && t <= T - E) { rMin = Math.min(rMin, r); rMax = Math.max(rMax, r); aMax = Math.max(aMax, a); } else aEnd = Math.max(aEnd, a);
   }
   let miss = 0;
