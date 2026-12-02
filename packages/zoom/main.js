@@ -10783,7 +10783,7 @@ function xrCap(R0, gx, gy, gz) {
 // canvas texture. Each draw records clickable regions for the controller ray.
 const VC = { bg: 'rgba(8,15,28,0.95)', ink: '#e7eef8', muted: '#95a6bd', faint: '#6c7d94', line: 'rgba(149,166,189,0.22)',
   chip: 'rgba(149,166,189,0.13)', chipHi: 'rgba(149,166,189,0.30)', on: 'rgba(70,217,255,0.20)', cyan: '#46d9ff',
-  magenta: '#ff5ad9', amber: '#ffb43b', red: '#ff5a4b', green: '#3ee08f' };
+  magenta: '#ff5ad9', teal: '#38e6c7', amber: '#ffb43b', red: '#ff5a4b', green: '#3ee08f' };
 const vfont = (px, w) => `${w || 400} ${px}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
 const cssColor = s => { const m = /var\(--(\w+)\)/.exec(s || ''); return m ? VC[m[1]] || VC.ink : s || VC.ink; };
 function rr(ctx, x, y, w, h, r) {
@@ -11154,7 +11154,8 @@ function drawStoryPane(ctx, P, x, y, W) {
 }
 // one element of the story's HTML on the headset's panel. Each story says how its points (ul.steps) look there:
 // XR_STEP_LINES, a point's lines of text at most, and XR_STEP_COL, the colour of a point without one of its own (a CSS
-// colour; '' is ink). A paragraph's data-xr, where it has one, is its text in a headset (the robots' room).
+// colour; '' is ink). A paragraph's data-xr, where it has one, is its text in a headset (the robots' room). A story may
+// name the title arc's colour, XR_ARC_COL (a key of VC, such as 'teal', or a CSS colour); without one it is amber.
 function drawStoryEl(ctx, P, el, x, y, W, pa) {
   const a = pa * storyOpacity(el), tag = el.tagName.toUpperCase(), cl = el.classList;
   ctx.globalAlpha = a;
@@ -11166,13 +11167,14 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     const dA = dot ? parseFloat(dot.getAttribute('opacity') || '0') : 1;
     const p0 = [x + 8 * k, y + 36 * k], c1 = [x + 180 * k, y - 16 * k], p1 = [x + 352 * k, y + 36 * k];
     const bz = (s, j) => (1 - s) * (1 - s) * p0[j] + 2 * (1 - s) * s * c1[j] + s * s * p1[j];
-    ctx.strokeStyle = VC.amber; ctx.lineWidth = 3.3; ctx.lineCap = 'round';
+    const ac = typeof XR_ARC_COL === 'string' ? VC[XR_ARC_COL] || XR_ARC_COL : VC.amber;
+    ctx.strokeStyle = ac; ctx.lineWidth = 3.3; ctx.lineCap = 'round';
     if (prog > 0.002) {
       ctx.beginPath(); ctx.moveTo(p0[0], p0[1]);
       for (let n = 1; n <= 48; n++) { const s = prog * n / 48; ctx.lineTo(bz(s, 0), bz(s, 1)); }
       ctx.stroke();
     }
-    ctx.fillStyle = VC.amber;
+    ctx.fillStyle = ac;
     ctx.beginPath(); ctx.arc(p0[0], p0[1], 4.5 * k, 0, 7); ctx.fill();
     ctx.globalAlpha = a * Math.round(dA * 4) / 4;
     ctx.beginPath(); ctx.arc(p1[0], p1[1], 4.5 * k, 0, 7); ctx.fill();
@@ -11188,11 +11190,11 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     } else {
       const s = cl.contains('lede') ? STY.lede : cl.contains('note') ? STY.note : cl.contains('caption') ? STY.caption
         : cl.contains('credits') ? STY.credits : cl.contains('step') ? STY.step : STY.p;
-      const col = ['amber', 'magenta', 'green', 'red', 'cyan'].find(c => cl.contains(c));
+      const col = ['amber', 'magenta', 'teal', 'green', 'red', 'cyan'].find(c => cl.contains(c));
       h = textBlock(ctx, el.dataset.xr || el.textContent, x, y, W, s.px, s.lh, col ? VC[col] : VC[s.c], s.w) + s.mb;
     }
   } else if (cl.contains('big')) {
-    const col = ['magenta', 'cyan', 'green', 'amber', 'red'].find(c => cl.contains(c));
+    const col = ['magenta', 'teal', 'cyan', 'green', 'amber', 'red'].find(c => cl.contains(c));
     const small = el.querySelector('small'), all = el.textContent;
     const main = (small ? all.slice(0, all.length - small.textContent.length) : all).trim();
     ctx.font = vfont(96, 700); ctx.fillStyle = col ? VC[col] : VC.ink;
