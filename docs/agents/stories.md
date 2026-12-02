@@ -1,31 +1,31 @@
 # The built stories (tour, muscle, endotype, PET, microanatomy, ovary, qubits, mutation, tissue topology, soil, CDK5, pass, flock, robots, tutorial, design room)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 36: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (11.9 KB)
-- 150: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (9.6 KB)
-- 243: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 283: The muscle story (`packages/nmd/main.js`) is built the same way (5.5 KB)
-- 353: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 375: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 423: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 446: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 493: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 523: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 571: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 635: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 707: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.4 KB)
-- 805: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 891: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 974: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1042: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1092: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1146: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
-- 1216: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1270: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1297: All the way in (`packages/dive/`, a story package on the Experiments set) (6.4 KB)
-- 1359: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1410: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (17.3 KB)
-- 1592: From CLAUDE.md (6.4 KB)
+- 36: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (12.0 KB)
+- 151: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (9.6 KB)
+- 244: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 284: The muscle story (`packages/nmd/main.js`) is built the same way (5.5 KB)
+- 354: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 376: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 424: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 447: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 494: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 524: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 572: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 636: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
+- 708: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.4 KB)
+- 806: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 892: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 975: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1043: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1093: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1147: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
+- 1217: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1271: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1298: All the way in (`packages/dive/`, a story package on the Experiments set) (6.4 KB)
+- 1360: The design room (`stories/design.js`) is built the same way (5.0 KB)
+- 1411: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (17.3 KB)
+- 1593: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -91,7 +91,8 @@ bar, `collab.state()`'s shape and the shared view's shape (no `FORMAT` change), 
 The camera keeps the old tilt (up to 45 degrees in Degree, Hubs and Betweenness): its own `applyCamera` (the old
 `cameraPose`) reads the tilt and heading from `v[12]`, `v[13]` of the story's view and `orbit.cur[6]`, `[7]` in explore
 mode; with them 0 the view is the engine's own (`[lon + 90, lat, distance from the middle, 0, 0, 0]`), which is all the
-headset's `xrPlace` reads. Its labels stand on top of their pillars (`at` a function: the set's `top`) and fade as they
+headset's `xrPlace` reads (tilted, `storyCam` turns it to the camera's own direction, as the old headset turned the globe:
+facing the surface point instead cost the Degree chapter 0.4 ms a frame on the Quest 3). Its labels stand on top of their pillars (`at` a function: the set's `top`) and fade as they
 slip behind the globe, on a page (its own `placeLabels`, the engine's plus that) and in a headset (its own
 `placeLabelXR`). Violet (the shortest paths: `VC.violet`, `LBL_STYLE.vio`, the label class `vio`, the 'big violet' flights
 counter) is in the shared colour lists since v264, and the title arc is magenta in a headset as before (`XR_ARC_COL = 'magenta'`).

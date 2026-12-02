@@ -1268,25 +1268,30 @@ function sceneJoin() { GL.sets.globe.prime(); }
 // The hand-written story's camera, kept: [lat, lon, distance above the surface, tilt, heading] looks at the point of the
 // globe's surface at [lat, lon] from that distance, leaning back by the tilt (towards the south at heading 0) and turned
 // by the heading. The engine's views hold it as [lon + 90, lat, distance from the middle, 0, 0, 0 ...] (e3_story.js,
-// toView) and the tilt and heading in v[12] and v[13] (or, for explore mode's view, EXV, in orbit.cur[6] and [7]): with
-// them 0 it is the engine's own picture of the globe's middle (the headset's xrPlace turns and sizes the globe from v[0]
-// to v[2] alone)
+// toView); the story's views carry the old camera whole in v[12] to v[16] (storyCam), explore mode's its tilt and heading
+// in orbit.cur[6] and [7] (EXV is drawn from them): with them 0 it is the engine's own picture of the globe's middle
+// (the headset's xrPlace turns and sizes the globe from v[0] to v[2] alone)
+// (its vectors and the answer kept: it runs every frame; the callers copy what they need at once)
+const _cpU = new THREE.Vector3(), _cpN = new THREE.Vector3(), _cpE = new THREE.Vector3(), _cpF = new THREE.Vector3(), _cpP = { C: new THREE.Vector3(), T: new THREE.Vector3(), up: new THREE.Vector3() };
 function cameraPose(lat, lon, dist, tilt, heading) {
   const la = lat * D2R, lo = lon * D2R, ti = tilt * D2R, he = heading * D2R;
-  const U = new THREE.Vector3(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo));
-  const Nn = new THREE.Vector3(-Math.sin(la) * Math.cos(lo), Math.cos(la), Math.sin(la) * Math.sin(lo));
-  const E = new THREE.Vector3(-Math.sin(lo), 0, -Math.cos(lo));
+  const U = _cpU.set(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo));
+  const Nn = _cpN.set(-Math.sin(la) * Math.cos(lo), Math.cos(la), Math.sin(la) * Math.sin(lo));
+  const E = _cpE.set(-Math.sin(lo), 0, -Math.cos(lo));
   const hint = Nn.multiplyScalar(Math.cos(he)).add(E.multiplyScalar(Math.sin(he)));
-  const T = U.clone();
-  const Cp = T.clone().addScaledVector(U, Math.cos(ti) * dist).addScaledVector(hint, -Math.sin(ti) * dist);
-  const F = T.clone().sub(Cp).normalize();
-  const up = hint.clone().addScaledVector(F, -hint.dot(F)).normalize();
-  return { C: Cp, T, up };
+  const T = _cpP.T.copy(U);
+  const Cp = _cpP.C.copy(T).addScaledVector(U, Math.cos(ti) * dist).addScaledVector(hint, -Math.sin(ti) * dist);
+  const F = _cpF.copy(T).sub(Cp).normalize();
+  _cpP.up.copy(hint).addScaledVector(F, -hint.dot(F)).normalize();
+  return _cpP;
 }
 // (no narrow factor, FIT or LOW in this story: GL.fit alone, as the hand-written story had it)
+const _acC = [0, 0, 0, 0, 0];   // (kept: no array a frame)
 function applyCamera(v) {
-  const x = v === EXV, tilt = (x ? orbit.cur[6] : v[12]) || 0, heading = (x ? orbit.cur[7] : v[13]) || 0;
-  const { C, T, up } = cameraPose(v[1], v[0] - 90, v[2] * (GL.fit || 1) - 1, tilt, heading);
+  const c = _acC;
+  if (v.length > 16 && v !== EXV) for (let k = 0; k < 5; k++) c[k] = v[12 + k];
+  else { c[0] = v[1]; c[1] = v[0] - 90; c[2] = v[2] - 1; c[3] = v === EXV ? orbit.cur[6] || 0 : 0; c[4] = v === EXV ? orbit.cur[7] || 0 : 0; }
+  const { C, T, up } = cameraPose(c[0], c[1], (c[2] + 1) * (GL.fit || 1) - 1, c[3], c[4]);
   GL.camera.position.copy(C); GL.camera.up.copy(up); GL.camera.lookAt(T);
 }
 // the engine's resize with the hand-written story's framing: no strip fit on a small screen held sideways (its fit is
@@ -1661,11 +1666,21 @@ function camPut(o, w) { for (let k = 0; k < 5; k++) o[k] = w[k + 1]; return o; }
 // (into o where given, storyCam's kept array)
 const toView = (c, o) => { o = o || new Array(6); o[0] = c[1] + 90; o[1] = c[0]; o[2] = c[2] + 1; o[3] = o[4] = o[5] = 0; return o; };
 const fromView = v => [v[1], v[0] - 90, v[2] - 1, v[6] || 0, v[7] || 0];
-// the story's view at time t (frame, enterExplore, the headset's xrPlace): then the narrow factor (1), FIT's shift and
-// LOW's (none), and the tilt and heading (v[12], v[13]: the page's applyCamera, e2_scene.js)
+// the story's view at time t (frame, the headset's xrPlace): then the narrow factor (1), FIT's shift and LOW's (none),
+// and the hand-written story's [lat, lon, distance, tilt, heading] (v[12] to v[16]: the page's applyCamera,
+// e2_scene.js). Tilted, the view's turn is the camera's own direction from the globe's middle, as the hand-written
+// story's headset turned the globe (the side the camera looks from faces you; its size from the distance alone).
 // (one kept array, written every frame: its users read it at once or copy it)
-const _camC = [0, 0, 0, 0, 0], _camV = [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
-function storyCam(t) { const c = camAt(t, _camC), v = toView(c, _camV); v[12] = c[3]; v[13] = c[4]; return v; }
+const _scC = new THREE.Vector3(), _camC = [0, 0, 0, 0, 0], _camV = [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0];
+function storyCam(t) {
+  const c = camAt(t, _camC), v = toView(c, _camV);
+  if (c[3] || c[4]) {
+    _scC.copy(cameraPose(c[0], c[1], c[2], c[3], c[4]).C).normalize();
+    v[0] = Math.atan2(_scC.x, _scC.z) / D2R; v[1] = Math.asin(clamp(_scC.y, -1, 1)) / D2R;
+  }
+  for (let k = 0; k < 5; k++) v[12 + k] = c[k];
+  return v;
+}
 // the globe never turns to meet the camera (it is the only set)
 const setYaw = () => 0;
 
@@ -4346,8 +4361,8 @@ const APP = {
     $('#btnMode').textContent = 'Replay story';
     // carry on from the story's camera (its tilt and heading too) and look: every airport and route shown, the story's
     // highlights gone, explore's closures and path on the globe
-    const v = storyCam(storyT(this.t));
-    orbit.cur = v.slice(0, 6).concat([v[12], v[13]]); orbit.to = null;
+    const c = camAt(storyT(this.t));
+    orbit.cur = toView(c).concat([c[3], c[4]]); orbit.to = null;
     const S = storyState(storyT(this.t));
     for (const n in DEF) XS[n] = S[n];
     Object.assign(XS, { globe_nodes: 1, globe_routes: 1, globe_xrm: 1, globe_focus: 0, globe_path: 0, globe_selp: 0, globe_x: 1, globe_a: 1 });

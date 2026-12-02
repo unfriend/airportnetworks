@@ -272,11 +272,21 @@ function camPut(o, w) { for (let k = 0; k < 5; k++) o[k] = w[k + 1]; return o; }
 // (into o where given, storyCam's kept array)
 const toView = (c, o) => { o = o || new Array(6); o[0] = c[1] + 90; o[1] = c[0]; o[2] = c[2] + 1; o[3] = o[4] = o[5] = 0; return o; };
 const fromView = v => [v[1], v[0] - 90, v[2] - 1, v[6] || 0, v[7] || 0];
-// the story's view at time t (frame, enterExplore, the headset's xrPlace): then the narrow factor (1), FIT's shift and
-// LOW's (none), and the tilt and heading (v[12], v[13]: the page's applyCamera, e2_scene.js)
+// the story's view at time t (frame, the headset's xrPlace): then the narrow factor (1), FIT's shift and LOW's (none),
+// and the hand-written story's [lat, lon, distance, tilt, heading] (v[12] to v[16]: the page's applyCamera,
+// e2_scene.js). Tilted, the view's turn is the camera's own direction from the globe's middle, as the hand-written
+// story's headset turned the globe (the side the camera looks from faces you; its size from the distance alone).
 // (one kept array, written every frame: its users read it at once or copy it)
-const _camC = [0, 0, 0, 0, 0], _camV = [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
-function storyCam(t) { const c = camAt(t, _camC), v = toView(c, _camV); v[12] = c[3]; v[13] = c[4]; return v; }
+const _scC = new THREE.Vector3(), _camC = [0, 0, 0, 0, 0], _camV = [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0];
+function storyCam(t) {
+  const c = camAt(t, _camC), v = toView(c, _camV);
+  if (c[3] || c[4]) {
+    _scC.copy(cameraPose(c[0], c[1], c[2], c[3], c[4]).C).normalize();
+    v[0] = Math.atan2(_scC.x, _scC.z) / D2R; v[1] = Math.asin(clamp(_scC.y, -1, 1)) / D2R;
+  }
+  for (let k = 0; k < 5; k++) v[12 + k] = c[k];
+  return v;
+}
 // the globe never turns to meet the camera (it is the only set)
 const setYaw = () => 0;
 

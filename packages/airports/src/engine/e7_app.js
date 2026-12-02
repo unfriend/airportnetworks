@@ -39,8 +39,8 @@ const APP = {
     $('#btnMode').textContent = 'Replay story';
     // carry on from the story's camera (its tilt and heading too) and look: every airport and route shown, the story's
     // highlights gone, explore's closures and path on the globe
-    const v = storyCam(storyT(this.t));
-    orbit.cur = v.slice(0, 6).concat([v[12], v[13]]); orbit.to = null;
+    const c = camAt(storyT(this.t));
+    orbit.cur = toView(c).concat([c[3], c[4]]); orbit.to = null;
     const S = storyState(storyT(this.t));
     for (const n in DEF) XS[n] = S[n];
     Object.assign(XS, { globe_nodes: 1, globe_routes: 1, globe_xrm: 1, globe_focus: 0, globe_path: 0, globe_selp: 0, globe_x: 1, globe_a: 1 });
