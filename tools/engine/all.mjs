@@ -6,7 +6,8 @@
 // 'engine', 'parts.mjs')): those packages/order.json names first, in its order, then the rest (cellstress, crowds, dive,
 // hello, zoom ...) by name. Last, the miniatures (tools/lowpoly/build.mjs: lowpoly.js and every package's minis.js).
 // A build that reads another package's BUILT file (its main.js) must come after that package's build here; today none
-// does: pass and exposome paste airports' main.js (hand-written today: a source) and spatial's and ppicell's src/ files.
+// does: pass pastes airports' and spatial's src/sets/model.js, the exposome airports' src/sets/model.js (cut by c-cut.mjs)
+// and ppicell's src/sets/cell.js: all sources, not built files.
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';

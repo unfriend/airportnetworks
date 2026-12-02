@@ -28,6 +28,8 @@ export function stories(root = HERE) {
   const L = Array.isArray(ctx.self.STORY_LIST) ? ctx.self.STORY_LIST : [], X = Array.isArray(ctx.self.STORY_EXTRA) ? ctx.self.STORY_EXTRA : [];
   const oj = json(at('packages', 'order.json')), order = oj && Array.isArray(oj.order) ? oj.order.filter(k => typeof k === 'string') : [];
   const pkgMeta = k => json(at('packages', k, 'story.json'));
+  // (the branches for a story that is not a package, `stories/<key>.js` and the old `audio/` narrations, stay for old trees:
+  // tools/update.mjs reads an old commit's tree through this file; no story in today's tree takes them)
   function one(key, meta, pkg) {
     const file = pkg ? `packages/${key}/main.js` : `stories/${key}.js`;
     const src = pkg ? (has('packages', key, 'src', 'build.mjs') ? `packages/${key}/src` : null) : (has('tools', key, 'build.mjs') ? `tools/${key}` : null);

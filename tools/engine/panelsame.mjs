@@ -1,4 +1,4 @@
-// Does a refactor change the built stories' headset panels? Draws each story's main panel and footer (XR.main, XR.foot:
+// Does a refactor change the stories' headset panels (every story is built; the default keys include airports, proteins and spatial)? Draws each story's main panel and footer (XR.main, XR.foot:
 // drawMain/sigMain, drawFoot/sigFoot) off-headset on their canvases, in two copies of the app, at 24 paused story
 // moments, one playing moment (50 ms of real time: it may differ by itself), explore mode, every tab and scene and the
 // Stories screen, and compares the change signature, the clickable regions and the pixels exactly. Written for step 1b
@@ -7,7 +7,7 @@
 import fs from 'fs'; import http from 'http'; import path from 'path'; import crypto from 'crypto';
 const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); return i >= 0 ? ARGS[i + 1] : null; };
 const A = path.resolve(ARGS[0]), B = path.resolve(ARGS[1]);
-const KEYS = (opt('--keys') || 'lbi,nmd,endo,pet,micro,ovary,qubits,mutation,topo,soil,pass,flock,robots,tutorial').split(',');   // (the design room's 'design' until v217: parked)
+const KEYS = (opt('--keys') || 'airports,proteins,spatial,lbi,nmd,endo,pet,micro,ovary,qubits,mutation,topo,soil,pass,flock,robots,tutorial').split(',');   // (the design room's 'design' until v217: parked)
 const OUT = opt('--out');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
 const serve = dir => new Promise(res => { const s = http.createServer((q, r) => {

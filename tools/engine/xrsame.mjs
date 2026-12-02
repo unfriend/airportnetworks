@@ -1,4 +1,4 @@
-// Does a refactor change what the built stories' headset code does? Drives each story's headset code by hand in two
+// Does a refactor change what the stories' headset code does (every story is built, airports, proteins and spatial since December 2026; the default keys name them first)? Drives each story's headset code by hand in two
 // copies of the app (a pretend session object, controllers aimed by setting their matrices, xrEnterScene, xrRecenter,
 // xrPlace, xrBegin in nine directions, xrUpdate, a trigger press and release, three grip-and-carry runs, a panel grip,
 // xrFreshStart, xrEnded; nmd, endo and pet once more life size) and compares the recorded state, value by value.
@@ -12,7 +12,7 @@ import path from 'path';
 const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); return i >= 0 ? ARGS[i + 1] : null; };
 const A = path.resolve(ARGS[0]), B = path.resolve(ARGS[1]);
 const OUT = opt('--out');
-const KEYS = (opt('--keys') || 'lbi,nmd,endo,pet,micro,ovary,qubits,mutation,topo,soil,pass,flock,robots,tutorial').split(',');   // (the design room's 'design' until v217: parked)
+const KEYS = (opt('--keys') || 'airports,proteins,spatial,lbi,nmd,endo,pet,micro,ovary,qubits,mutation,topo,soil,pass,flock,robots,tutorial').split(',');   // (the design room's 'design' until v217: parked)
 const PRE = { nmd: 'X.room = true; X.scene = "tower";', endo: 'X.gap = true; X.scene = "syn";', pet: 'X.life = true; X.scene = "scan";' };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
 const serve = dir => new Promise(res => {

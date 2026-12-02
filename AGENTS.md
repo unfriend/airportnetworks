@@ -134,8 +134,8 @@ file gets at most a line per feature, and only when an agent needs it before it 
   GitHub Pages from `main` (`https://stories.lbi-netmed.com/`); `dev` is the test place on the owner's Coolify
   (`https://stories.lab.lbi-netmed.com/`), and `main` also runs there as the main site's relay. Work goes to
   `dev` first, then `main` once the owner has tried it.
-- Left for later (the owner, 23 November 2026): the shared library (rewriting the three hand-written stories onto the
-  shared engine done December 2026: spatial R1, proteins R2, airports R3); (26 November 2026) a headset's Stories screen drawn by the shell with no story loaded
+- Left for later: (the owner, 23 November 2026) the shared library, moving the shared sets into `tools/lib/`;
+  (26 November 2026) a headset's Stories screen drawn by the shell with no story loaded
   (`docs/packages-migration.md`, "Left for later").
 
 ## Rules every change must keep

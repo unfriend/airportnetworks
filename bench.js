@@ -1550,7 +1550,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   }
   // a built story's explore control by its key (v238; crowds' Balls among them): the key and the value checked against the
   // scene's own list (ctlsOf), then the story's own setCtl with the story's own value, as a press on its chip; a story without
-  // them (the two hand-written stories, airports and proteins; the studio) refuses
+  // them (the studio) refuses
   async function ctl(s, J) {
     const A = need(app());
     if (A.mode !== 'explore') throw new Error('ctl needs explore mode (an explore step first)');

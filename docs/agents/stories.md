@@ -1,7 +1,7 @@
 # The built stories (tour, muscle, endotype, PET, microanatomy, ovary, qubits, mutation, tissue topology, soil, CDK5, pass, flock, robots, tutorial, design room)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 36: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (12.7 KB)
+- 36: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (12.9 KB)
 - 156: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (9.6 KB)
 - 249: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
 - 289: The muscle story (`packages/nmd/main.js`) is built the same way (5.5 KB)
@@ -49,9 +49,9 @@ topo's look, lbi's web), resolved through the moved build's `src()`; its harness
 `src/data/`). The pass story's build takes the airports' globe whole from `packages/airports/src/sets/model.js` and the cell map's
 cell whole from `packages/spatial/src/sets/model.js` (`ORIGINALS`; build airports and spatial first, then pass). The sections below give each story's old notes with the new paths.
 
-The three hand-written stories (airports, proteins, spatial) were wrapped in v187: `packages/<key>/main.js` is the old
+The three hand-written stories (airports, proteins, spatial) were wrapped in v187: `packages/<key>/main.js` was the old
 `stories/<key>.js` (the narration literal through `HOST.pkgUrl` and the comments naming it the only changes), with no
-build; edit it, then `node tools/packages/scan.mjs`. None is any more: all three are built since December 2026 (below).
+build. All three are built since December 2026: their sources are `packages/<key>/src/` (`build.mjs`, below).
 
 The cell map (`spatial`) is built since December 2026 (R1 of the packages migration, `docs/packages-migration.md` (b)):
 `packages/spatial/src/` (`README.md` says what is where, `SPEC.md` the brief), `node packages/spatial/src/build.mjs`
@@ -91,7 +91,7 @@ The camera keeps the old tilt (up to 45 degrees in Degree, Hubs and Betweenness)
 `cameraPose`) reads the tilt and heading from `v[12]`, `v[13]` of the story's view and `orbit.cur[6]`, `[7]` in explore
 mode; with them 0 the view is the engine's own (`[lon + 90, lat, distance from the middle, 0, 0, 0]`), which is all the
 headset's `xrPlace` reads (tilted, `storyCam` turns it to the camera's own direction, as the old headset turned the globe:
-facing the surface point instead cost the Degree chapter 0.4 ms a frame on the Quest 3). Its labels stand on top of their pillars (`at` a function: the set's `top`) and fade as they
+facing the surface point instead cost the Degree chapter 0.4 ms a frame on the Quest 3). In a headset session, pressing Explore in a tilted moment keeps that turn: it copies the story camera's direction into `orbit.cur[0..1]` and sets the tilt and heading to 0 (a page keeps lat, lon and the tilt), so a room then sees that direction with tilt 0. Its labels stand on top of their pillars (`at` a function: the set's `top`) and fade as they
 slip behind the globe, on a page (its own `placeLabels`, the engine's plus that) and in a headset (its own
 `placeLabelXR`). Violet (the shortest paths: `VC.violet`, `LBL_STYLE.vio`, the label class `vio`, the 'big violet' flights
 counter) is in the shared colour lists since v264, and the title arc is magenta in a headset as before (`XR_ARC_COL = 'magenta'`).
@@ -172,8 +172,8 @@ file is exactly what it was (every build's `--check` passed unchanged when the p
   story's own files: `tools/voice/narrate.mjs` and `tools/pace.mjs` write the narration tables there as before.
 - The relay's `--build` sees `'../engine/` in each `build.mjs` and rebuilds every story when a part changes.
   `tools/engine/` has no `build.mjs` on purpose (the relay would take it for a story's).
-- The studio (`tools/studio/engine/`) does not use the parts yet (airports, proteins and spatial, the old hand-written
-  stories, do since December 2026).
+- The studio (`tools/studio/engine/`) does not use the parts yet (every story, the old hand-written ones too, uses `tools/engine/`
+  since December 2026; the studio keeps its own copy).
 - Protein models (`tools/mol/`): the parts `MOLS molLoad molParse molMaterial molMesh molInstanced` draw the `.mol`
   files `tools/mol/build.py` makes from a story's `models.json` (`tools/mol/README.md`). A built story that uses them
   keeps its models in a folder of its own, which goes into `sw.js` `SHELL` (each file) and `relay/server.mjs`
@@ -1540,7 +1540,7 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
   array (`XR.pvis`) and their hits into another (`XR.phits`) instead of a `filter` and a new hits array a controller a
   frame, and finds the hit panel with a loop, not `find`; `xrUpdate` calls `panelTick` only for panels it does not keep
   hidden (`P.want !== false`) and the story's two, which is exactly where `panelTick` did anything. The same lines are in
-  the engine, flock's, robots' and tutorial's own `xrPoint` (airports and proteins, hand-written then, too; since December 2026 they take the engine's). Still a ray a controller
+  the engine, flock's, robots' and tutorial's own `xrPoint` (airports and proteins had their own then; since December 2026 they use the engine's). Still a ray a controller
   every frame (input edges, hover, drag, scroll and the tip's 100 ms stay as they were), labels still placed every frame.
 - A seek's own frame cost 23 ms (`compileLate` 3.2 ms, six `labelTex`). Do the work in load steps, never in the first frame
   of a chapter or in the frame that opens explore (ppicell's explore entry built the cell 4.5 ms a frame for 200 ms). A

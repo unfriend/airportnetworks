@@ -26,8 +26,7 @@ experimental *shared spaces* below.
   coordinates saved in `local-floor` are stale next session and after a recentre: keep a room frame on
   anchors, or calibrate again.
 - **How this app solved it** (reworded 26 November 2026; what stood here was written before the shell had its own space):
-  the stories still draw in `local` (`setReferenceSpaceType('local')` in `tools/engine/e5_xr.js` and in the two
-  hand-written stories, airports and proteins) and treat the floor as 1.6 m below the head, but nothing shared or saved is kept in `local`. The
+  the stories still draw in `local` (`setReferenceSpaceType('local')` in `tools/engine/e5_xr.js`) and treat the floor as 1.6 m below the head, but nothing shared or saved is kept in `local`. The
   shell asks the session for its own `local-floor` space (and the `shared` one) beside it (`HOST.room`, `shared.js`; a
   refusal is logged as *space refused* and the room then goes without) and keeps the room frame on tape-mark
   calibrations and anchors, with the room's height taken from the marks (sections 3, 4 and the closing paragraph of

@@ -211,6 +211,5 @@ parts (`tools/engine/`) and its own sets and story, as the built stories are mad
 again. `packages/hello/` is the example (on the Experiments set, or `#hello`).
 
 A hand-written package is allowed too: `main.js` written by hand, no `src/` build (`src/` is optional; the checks are
-the same, on `main.js` itself). The app's airports, proteins and spatial stories are such packages (v187, wrapped as they
-were in `stories/`): edit `main.js`, then `node tools/packages/scan.mjs`. Their `src/` holds only their miniatures'
+the same, on `main.js` itself). Edit `main.js`, then `node tools/packages/scan.mjs`. A `src/` may still hold miniatures'
 sources (`src/minis.js`, `src/props.json`: `node tools/lowpoly/build.mjs`).

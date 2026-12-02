@@ -65,4 +65,6 @@ For the owner to judge on the headset; each is left as the shared engine does it
   than the thumbstick brings it (`XR_MIN_PLACE`: a view shared from a page may be closer), and a shared view's
   distance is kept within 0.35 to 5 above the surface (`collabSetView`).
 - A tilted story view (Degree, Hubs, Betweenness) turns the globe in a headset to the camera's own direction, as the
-  hand-written story's headset did (v264).
+  hand-written story's headset did (v264). In a headset session, pressing Explore in a tilted moment keeps that
+  turn: it copies the story camera's direction into `orbit.cur[0..1]` and sets the tilt and heading to 0 (a page keeps
+  its lat, lon and tilt), so a room then sees that direction with tilt 0.

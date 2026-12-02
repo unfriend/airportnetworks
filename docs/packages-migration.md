@@ -14,8 +14,9 @@ These decisions override the plan of v184 (the record) where they differ.
 - **Lean** (the review's, `docs/packages-migration-review.md`): no `FORMAT` bump and no per-station copy record (**G4
   dropped**: `needs`, `HOST.unknown` and `HOST.live` cover mixed copies). **G3 deferred**: shared sources stay where
   they are (`tools/lbi/sets/body.js` ...); a moved story's build finds them by path; a shared library comes later.
-- **The three hand-written stories** (airports, proteins, spatial) are **wrapped** as packages later in the migration
-  (the file moved, its paths patched), not rewritten (R1 to R3 dropped for now; a later rewrite may take the unified look).
+- **The three hand-written stories** (airports, proteins, spatial) were to be **wrapped** as packages later in the migration
+  (the file moved, its paths patched), not rewritten (R1 to R3 dropped on 23 November; a later rewrite may take the unified look).
+  Done: wrapped in v187, then rewritten onto the shared engine (done 2 December 2026, v264 and v265: all three are built on the shared engine).
 - **Order**: one hand-written list, `packages/order.json` (every story, moved or not, in the Stories screen's order;
   the tutorial last, `intro` kept). The scan copies it into the index (`order`), the shell sorts `HOST.list` by it.
 - **Sources** are served alongside each package (`packages/<key>/src/`, as ppicell).
@@ -30,7 +31,7 @@ These decisions override the plan of v184 (the record) where they differ.
   Storage is checked (`navigator.storage.estimate`, `persist`) and a failure is soft.
 - **First slice:** G2 (`tools/stories.mjs`), G1-lite and G7-lite, the offline download, the pilot **robots** (not flock:
   flock is collab's `HEADSET_STORY`) and `tools/packages/move.mjs` for the next moves. Then the built stories tail first
-  in batches, the tutorial last of them, then the three wrapped, airports last; cleanup (Z) at the end.
+  in batches, the tutorial last of them, then the three wrapped (v187; since rebuilt on the engine, 2 December 2026), airports last; cleanup (Z) at the end.
 
 ### Status (v185 to v264) and how the next stories move
 
@@ -60,8 +61,7 @@ order, then the rest by name. Also at v264: proteins and airports rebuilt the sa
 hand-written any more.
 
 What is still left: `stories/list.js`, once `main` has carried v187 or later for a while (above; not yet);
-`stories/design.js` stays as it is (the parked design room); the rewrites of the three hand-written stories ("Left
-for later" below) were done on 2 December 2026 (spatial R1, proteins R2, airports R3: `packages/<key>/src/`); the shared library (G3); and `collab.mjs`'s
+`stories/design.js` stays as it is (the parked design room); the shared library (G3); and `collab.mjs`'s
 per-story expressions for the three (they run in the page; their names kept, but the shared-view rounds turn the engine's
 azimuth, `orbit.cur[0]`, since v264: `orbit.cur[1]` is the elevation now).
 
@@ -108,7 +108,9 @@ owner's set by path breaks (none does today; `SPEC.md` should say the library is
 owners' own `README`s describe their sets as theirs (say where they went); `move.mjs`'s readers logic becomes dead code.
 Cost, by the plan's own numbers: about 0.5M on the strongest model plus 0.2M for checks, one session.
 
-### (b) Rewriting airports, proteins and spatial onto the shared engine (R1 to R3)
+### (b) Rewriting airports, proteins and spatial onto the shared engine (R1 to R3): done 2 December 2026, v264 and v265
+
+Nothing of (b) is left: the decision of 23 November stays below as a record, and all three are built on the shared engine.
 
 **Spatial: done (R1, 2 December 2026).** The cell map is a built package (`packages/spatial/src/`, its `README.md`
 and `SPEC.md`; `docs/agents/stories.md`). Its model cell is a source file, `src/sets/model.js`, which its build and the

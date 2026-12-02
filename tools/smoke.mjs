@@ -410,7 +410,7 @@ for (const key of STORY_KEYS.filter(k => runs(k) || runs('load ' + k))) {
     })()`));
     if (bad.length) errors.push(`${key}: a draw hook moved the eye camera it was given (in a headset: the scene stuck to the head): ${bad.join(', ')}`);
   });
-  // (v265) the three oldest stories' camera [lat, lon, dist, tilt, heading]: in a headset a tilted chapter's globe or cell
+  // (v265) airports' and proteins' camera (spatial's view is never tilted) [lat, lon, dist, tilt, heading]: in a headset a tilted chapter's globe or cell
   // is turned by the camera's own direction (storyCam), and Explore pressed there must not turn it (airports, v264: 27
   // degrees in the Degree chapter, the tilt dropped). Every tilted moment, a pretend session: xrPlace before and after
   if (key === 'airports' || key === 'proteins') await step(`${key}: Explore in a tilted chapter leaves the headset's globe as it is`, async () => {
@@ -13944,7 +13944,7 @@ for (const key of STORY_KEYS) if (inGroup(key)) await step(`${key}: anchored pla
 // mode; A or X does nothing since v125, the menu's Story tab plays); and free moving (the grip holds the scene and the
 // panel like a real object, what you hold staying in your hand). Kept across a reload (a device's old labels choice, under the old key, left behind), set by a
 // link. In a page of its own (its own storage, as a new device), with a pretend headset whose frames the test drives: a
-// scene story (qubits), a life-size one (flock) and a hand-written one (airports)
+// scene story (qubits), a life-size one (flock) and the globe story (airports)
 // (its steps have mixed names: it runs without --only, with --block or --only 'headset settings', every step then)
 if (inGroup('headset settings') && (BLOCK || !ONLY || ONLY === 'headset settings')) {
   const step = (name, fn) => smokeStep(name, fn, true);
@@ -13982,7 +13982,7 @@ if (inGroup('headset settings') && (BLOCK || !ONLY || ONLY === 'headset settings
         for (let i = 0; i < n; i++) {
           HOST.cur.peek(`(() => {
             xrBegin(window.__frame, 0.016);
-            const hand = typeof xrPlaceGlobe === 'function', pn = performance.now();   // (the hand-written stories place their scene so)
+            const hand = typeof xrPlaceGlobe === 'function', pn = performance.now();   // (the globe stories, airports and proteins, place their scene so)
             let S;
             if (APP.mode === 'story') { const ts = storyT(APP.t); S = storyState(ts); if (hand) xrPlaceGlobe(storyCam(ts)); else { xrPlace(storyCam(ts)); K.U.uTime.value = ts; updateSets(S, ts, 0.016, true); } }
             else { S = hand ? exploreStep(0.016) : exploreStep(0.016, pn); orbitStep(pn); if (hand) xrPlaceGlobe(orbit.cur); else { xrPlace(orbit.cur); updateSets(S, pn / 1000, 0.016, false); } }
@@ -14320,7 +14320,7 @@ if (inGroup('headset settings') && (BLOCK || !ONLY || ONLY === 'headset settings
     if (!(de === 'de' && d1.vis && await sx('(setLang("de", false), 0)') === 0 && d1.text && e1.text && d1.text !== e1.text)) bad.push(`the pass story: German ${JSON.stringify(d1.text)}, English ${JSON.stringify(e1.text)}`);
     await sx('setLang("de", false)'); await settle(2);
     if (!await inPanel(d1.text)) bad.push('the pass story\'s German caption is not its panel\'s words: ' + d1.text);
-    // a hand-written story too, and the hook in all sixteen
+    // the globe stories too, and the hook in all sixteen
     await openXR('airports');
     const a1 = await at(140);
     if (!(a1.vis && await inPanel(a1.text))) bad.push('the airports at 140 s: no caption of its line: ' + JSON.stringify(a1));
@@ -14420,7 +14420,7 @@ if (inGroup('headset settings') && (BLOCK || !ONLY || ONLY === 'headset settings
     await sp.reload(); await ready('flock');
     const kept = await sp.evaluate(() => ['qubits', 'flock', 'airports', 'soil'].map(k => HOST.panels.get(k)).join());
     if (kept !== 'controls,hidden,shown,shown') bad.push('not kept per story across a reload: ' + kept);
-    // a link sets it for the story it opens (a hand-written story and a built one read it as the others do; the design
+    // a link sets it for the story it opens (a globe story and the others read it alike; the design
     // room here until v217, parked)
     await openXR('airports', '&panels=controls');
     const al = [await sp.evaluate(() => ['airports', 'qubits', 'flock'].map(k => HOST.panels.get(k)).join()), await vis()];
@@ -14771,6 +14771,7 @@ if (runs('take all')) {
   await step('take all: with the worker\'s registration refused, a take ends and the button can be pressed again', async () => {
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 } }), tp = await ctx.newPage(), out = [];
     tp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message)));
+    await tp.addInitScript(() => { try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('collabAskDefault', 'walk'); } catch (e) { /* storage blocked */ } });
     await tp.addInitScript(() => { if (navigator.serviceWorker) navigator.serviceWorker.register = () => Promise.reject(new DOMException('refused by the test', 'SecurityError')); });
     try {
       await tp.goto(base + 'index.html');
@@ -15795,7 +15796,7 @@ if (runs('sharp text')) {
 // story hidden, paused and silent, and once it has been away a second (its fades done) the story's frame works nothing
 // of it out: xrIdle, the same lines in every story and every page in STORY_EXTRA, right after xrBegin in frame. In a
 // page of its own with a pretend VR headset driving the story's real frame function (three.js's ArrayCamera path), the
-// shell's HOST.room.away and inRoom stubbed: a hand-written story, one built from sets and a live simulation
+// shell's HOST.room.away and inRoom stubbed: a globe story, one built from sets and a live simulation
 if (runs('away idle')) {
   await step('away idle: every story and page keeps the away lines (xrIdle after xrBegin in frame)', async () => {
     const lines = ['function xrIdle(xr, dt) {', "  XR.awayT = kind ? (XR.awayT || 0) + dt : 0;", '  const idle = XR.awayT > 1;',

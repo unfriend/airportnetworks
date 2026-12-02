@@ -4,7 +4,7 @@
 - 32: The folder (1.4 KB)
 - 55: The index: `tools/packages/scan.mjs` (1.3 KB)
 - 71: The shell (`index.html`, `HOST.packages`) (4.2 KB)
-- 113: The service worker (`sw.js`) (6.3 KB)
+- 113: The service worker (`sw.js`) (6.4 KB)
 - 176: The relay (`relay/server.mjs`) (0.8 KB)
 - 187: Shared rooms (1.2 KB)
 - 201: Miniatures (v190) (1.3 KB)
@@ -170,7 +170,7 @@ start on an installed app (standalone display) or a device that took them once (
 `appinstalled`; asked again when a take stops moving for 45 s and whenever the packages' index changes. Since v263 the
 headset menu's Settings tab has the same button, beside *Frame rate* (`shared.js` `takeRow`, from `HOST.offline.state()` and `can()`;
 its percent in steps of 5, so the menu is redrawn at most 20 times a take; a take whose `post()` found no worker clears
-`want` and sets `none`, so neither button is left on *Taking all* and a press works again (v264); the docs:
+`want` and sets `none`, so neither button is left on *Taking all* and a press works again (v264); `HOST.swFailed` resolves when `register()` is refused or a first install becomes redundant with no worker active, never rejects, and `post()` races it against `navigator.serviceWorker.ready`; the docs:
 `docs/agents/shared-rooms.md`, "The menu: Settings tab"). It is this device's own: never in `state()` or the room.
 
 ## The relay (`relay/server.mjs`)
@@ -245,8 +245,8 @@ The plan and its decided route: `docs/packages-migration.md`. What is in place:
   reader's notes name the new place, and the readers are built again. The relay's `--build` maps each build to the
   packages whose sources it names (`packages/<key>/src/`), so a change there rebuilds its readers too;
   `tools/engine/all.mjs` builds every one.
-- **Wrapping a hand-written story** (v187: airports, proteins, spatial): the same command, for a story with no
-  `tools/<key>/build.mjs`. Its file moves as it is to `packages/<key>/main.js` (it is its own source: no `src/`, no build),
+- **Wrapping a hand-written story** (history, v187: airports, proteins, spatial; all three are built since December 2026 and their sources are `packages/<key>/src/`): the same command, for a story with no
+  `tools/<key>/build.mjs`. Its file moves as it is to `packages/<key>/main.js` (then its own source: no `src/`, no build),
   its narration to `packages/<key>/audio/narration.mp3` (the airports' `audio/narration.mp3` too) and its
   `HOST.audio.narration(...)` literal through `HOST.pkgUrl`; every source folder that names `stories/<key>.js` (the pass
   story's `ORIGINALS`, the tour's data scripts) names the new place and is built again.
