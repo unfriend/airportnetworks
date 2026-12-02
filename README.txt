@@ -1085,8 +1085,11 @@ also from the cell story's model cell and the airports story's globe; its data f
 repository),
 packages/pass/src/ (sources of the pass story; node
 packages/pass/src/build.mjs writes packages/pass/main.js from them and from the airports and cell map stories;
-packages/airports/ and proteins/ are hand-written: main.js is their source; packages/spatial/src/ holds the
-sources of the cell map: node packages/spatial/src/build.mjs writes its main.js), packages/flock/src/ (sources of the flock; node packages/flock/src/build.mjs
+packages/proteins/src/ holds the sources of Network medicine: node packages/proteins/src/build.mjs writes its
+main.js; packages/spatial/src/ holds the
+sources of the cell map: node packages/spatial/src/build.mjs writes its main.js; packages/airports/src/ holds the
+sources of Network theory: node packages/airports/src/build.mjs writes its main.js, and its globe, src/sets/model.js,
+is pasted by the pass story and the exposome too), packages/flock/src/ (sources of the flock; node packages/flock/src/build.mjs
 writes packages/flock/main.js), packages/robots/src/ (sources of the robot gang,
 a story package: node packages/robots/src/build.mjs writes packages/robots/main.js), packages/tutorial/src/ (sources of the tutorial; node
 packages/tutorial/src/build.mjs writes packages/tutorial/main.js, node packages/tutorial/src/test-script.mjs checks the guide's script), tools/design/ (sources of the design room, parked since v217; node

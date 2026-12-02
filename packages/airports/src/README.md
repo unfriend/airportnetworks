@@ -1,0 +1,50 @@
+# Network theory (`airports`): its sources
+
+`node packages/airports/src/build.mjs` writes `packages/airports/main.js` (`--check`: is it current?) from the app's kit
+(`tools/engine/kit.js`), the shared engine parts (`tools/engine/`) and the files here, as every built story is made
+(`docs/agents/stories.md`); then `node tools/packages/scan.mjs`. Until December 2026 the story was hand-written: its
+`main.js` was its source, with 1,500 lines of headset code of its own. Its globe, chapters, human narration, words and
+explore features are those it had; the headset's panels, menus, landing cards, framing and the shared hooks are now the
+engine's, as in the other built stories. It is the first card and the default start.
+
+## What is where
+
+- `sets/model.js`: the globe, kept byte for byte as the hand-written story had it: the routes, the land and the lakes
+  (`NET_B64`, `LAND_B64`, `LAKES_B64`: never edited by hand), `HOP_DIST`, the network (`NET`) and its maths (`bfs`,
+  `bestPath`, `connectivity`, `permutation`, `km`), the communities, `STATS` (NetworkX on the full graph), the geometry,
+  the shaders, the globe's scene (`buildScene`), the highlights, the closures' and the path's marks, and the search
+  (`matches`, `findAirport`). It is not a set: `build.mjs` pastes it, from its line `const NET_B64=` on, inside a function
+  of its own (`AIRPORTS_GLOBE`); `packages/pass/src/build.mjs` pastes the same lines as `PASS_AIRPORTS`, and
+  `packages/exposome/src/c-cut.mjs` takes the land, the lakes, their decoders and the two globe shaders by name
+  (`EXPO_GLOBE`). Its header says so; never edit it without rebuilding all three (this story, pass, the exposome).
+- `sets/globe.js`: the story's one set (`SETS.globe`): the globe's scene in the set's group, faded with it, lit, its
+  atmosphere placed and its airports sized by a draw hook (the camera read from its `matrixWorld`), and what the
+  hand-written frame did to the globe (its `applyUniforms`) done from the set's params (`globe_nodes` ... `globe_selp`; the
+  list is in its header) in `update(S)`. An airport on top of its pillar (`top`: labels, the headset's pointer), how far a
+  point shows before it slips behind the globe (`shows`), the headset's pick (`pick`), and the routes sent to the
+  graphics card in the load (`prime`, the old `primeRoutes`).
+- `engine/e1_head.js`: the head (the shared parts).
+- `engine/e2_scene.js`: the globe made once (`AM`), the names the story uses taken from it, the shared scene parts, and
+  the hand-written story's camera (`cameraPose`, kept: [lat, lon, distance above the surface, tilt, heading]) behind the
+  engine's views (its own `applyCamera`: the tilt and heading in `v[12]`, `v[13]`, or `orbit.cur[6]`, `[7]` in explore
+  mode), and `resize` with the hand-written story's framing (no strip fit).
+- `engine/e3_story.js`: the narration's timing (`NARRATION_SYNC`, `NARRATION_ENDS`: the human recording's, measured, never
+  written by `tools/voice/narrate.mjs`), the chapters (`CH`), `buildStory` (the panel's words, the params' keys, labels,
+  sound cues, highlights, the camera's waypoints), `camAt` (the old `storyCam`) and the engine's `storyCam`/`toView`,
+  the labels (on top of their pillars, faded as they slip behind the globe: `placeLabels`), `updateStoryDOM`.
+- `engine/e4_explore.js`: explore mode: the five tabs (Airport, Paths, Hubs, Communities, Closures), the search, the bar's
+  Color, Pillars and Route lines, the shared state (`collabState`, `collabApply`, `collabView`: the shapes the
+  hand-written story shared, so a room's `FORMAT` did not change), the page's picking and dragging, and the headset's
+  picks (`pickWith`, `choosePick`: in the Paths tab a press fills From, then To).
+- `engine/e5_xr.js`: the shared headset code, and the story's own few lines (the Paths tab's ends, the zoom's limits,
+  thicker highlights in a headset, violet labels, labels faded behind the globe: `placeLabelXR`).
+- `engine/e6_panels.js`: the shared panels, and each tab's pane drawn for the headset (`drawTabPane`: the twins of the
+  `render*` panes, with the on-panel keyboard) and the explore footer (`drawFootX`).
+- `engine/e7_app.js`: the narration, the sound effects' places (`sfxPos`: an airport by index or code), `APP` (entering
+  explore mode and the story), the start and a link's
+  `#airports&explore&tab=...&color=...&pillars=...&k=...&iso=...&q=...&nofly`.
+- `test-globe.mjs`: the globe's counts, London to New York, Ushuaia to Tiksi, the chapters and the narration's timing
+  against the hand-written story's table to the millisecond, and the globe pasted unchanged into `main.js`
+  (`node packages/airports/src/test-globe.mjs`, no browser).
+- `minis.js`, `props.json`: the miniature (`airports.globe`, kit b; `node tools/lowpoly/build.mjs`).
+- `SPEC.md`: the brief of the rewrite.

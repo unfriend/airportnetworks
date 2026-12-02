@@ -326,9 +326,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   (built), `minis.js`, `icon.png`, `audio/`, `data/` (derived numbers, `targets.bin`, `ppi.bin`, `diseases.bin`,
   `names.json`), `README.md`, and `src/` its sources (`build.mjs`, `c-cut.mjs`, `engine/`, `sets/`, the data generator
   `data/gen_data.py`, `test-data.mjs`, `SPEC.md`, `SCRIPT.md`); `docs/agents/stories.md`, "Invisible threads". It reads
-  `packages/airports/main.js` and `packages/ppicell/src/sets/cell.js` at build time.
+  `packages/airports/src/sets/model.js` and `packages/ppicell/src/sets/cell.js` at build time.
 - `packages/pass/src/` - the sources of `packages/pass/main.js` (the build that cuts the airports story's globe and the cell map
-  story's cell out of `packages/airports/main.js` and `packages/spatial/src/sets/model.js` (whole), unchanged; three sets, `fish`, `globe` and `cell`;
+  story's cell from `packages/airports/src/sets/model.js` and `packages/spatial/src/sets/model.js` (each whole), unchanged; three sets, `fish`, `globe` and `cell`;
   the story's words in two languages; engine parts adapted from the qubits and flock stories'; set checks, harness); see
   its `README.md` and `SPEC.md`.
 - `packages/lbi/src/` - the sources of `packages/lbi/main.js` (kit, sets, engine parts,
@@ -343,9 +343,12 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   v186, and `micro/`, `topo/`, `nmd/`, `lbi/`, `pass/` in v187 (each `story.json`, `main.js`, `audio/narration.mp3` (pass:
   `narration-de.mp3` too), `README.md`, `src/`); the entries above and below give their sources' contents. A build reads
   another story's shared set from that story's `src/` (`'../../packages/lbi/src/sets/body'`).
-- `packages/airports/`, `proteins/` - the two hand-written stories, wrapped in v187: `story.json`, `main.js` (the old
-  `stories/<key>.js` as it was: its own source, no build), `audio/narration.mp3` (the airports' the human recording),
-  `README.md`.
+- `packages/proteins/` - Network medicine, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes
+  `main.js` from `src/` (its `README.md` says what is where).
+- `packages/airports/` - Network theory, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes
+  `main.js` from `src/engine/`, `src/sets/globe.js` and `src/sets/model.js` (the globe and its data, also pasted by the
+  pass story and, six declarations of it, the exposome); `src/test-globe.mjs`, `src/README.md`, `src/SPEC.md`, the
+  miniature's `src/minis.js` and `props.json`; `audio/narration.mp3` (the human recording).
 - `packages/spatial/` - the cell map, hand-written until December 2026, now built: `src/build.mjs` (`--check`) writes
   `main.js` from `src/engine/`, `src/sets/cell.js` and `src/sets/model.js` (the model cell, also pasted by the pass
   story); `src/layout.mjs` (v225) runs `solveLayout()` in headless Chromium and writes `model.js`'s `LAYOUT_DATA`

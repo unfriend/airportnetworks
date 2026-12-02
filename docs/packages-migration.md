@@ -55,9 +55,9 @@ key is the package's narration); `tools/packages/move.mjs` is kept as a record a
 compares an old commit, which has it.
 
 What is still left: `stories/list.js`, once `main` has carried v187 or later for a while (above; not yet);
-`stories/design.js` stays as it is (the parked design room); the rewrite of airports (R3, "Left
-for later" below; spatial's, R1, and proteins', R2, were done on 2 December 2026: `packages/<key>/src/`); the shared library (G3); and `collab.mjs`'s
-per-story expressions for the wrapped two and spatial (unchanged: they run in the page; spatial's names kept).
+`stories/design.js` stays as it is (the parked design room); the rewrites of the three hand-written stories ("Left
+for later" below) were done on 2 December 2026 (spatial R1, proteins R2, airports R3: `packages/<key>/src/`); the shared library (G3); and `collab.mjs`'s
+per-story expressions for the three (unchanged: they run in the page; their names kept).
 
 ## Left for later (the owner, 23 November 2026: "leave for later for now, add to docs")
 
@@ -75,7 +75,7 @@ paste them in by path (`'../../packages/<owner>/src/...'`, rewritten by `tools/p
 | `packages/nmd/src/sets/motor.js` (the motor unit) | nmd | endo | 93 KB |
 | `packages/nmd/src/sets/data.js` (NMD_DATA, generated) | nmd | endo (read at build time) | 436 KB |
 | `packages/topo/src/sets/look.js` (the shared looks) | topo | soil, cdk5 | 54 KB |
-| `packages/airports/main.js` (hand-written), `packages/spatial/src/sets/model.js` (since R1) | airports, spatial | pass (its globe cut out by line markers, the cell's file taken whole: `ORIGINALS` in `packages/pass/src/build.mjs`) | 700 KB, 270 KB |
+| `packages/airports/src/sets/model.js` (since R3), `packages/spatial/src/sets/model.js` (since R1) | airports, spatial | pass (each file taken whole: `ORIGINALS` in `packages/pass/src/build.mjs`); the exposome (six declarations of the globe by name: `src/c-cut.mjs`) | 515 KB, 270 KB |
 | `tools/engine/kit.js`, `tools/engine/e*.js` (the kit and the engine parts) | the shell's tools | every built story (and the design room, the studio's kit) | |
 | `tools/lowpoly/kit-a.js`, `kit-b.js` (v190: the miniatures' helpers, with the airports' globe and the cell for kit b) | the shell's tools | every package's `minis.js` of that kit, `lowpoly.js` | 25 KB, 16 KB |
 
@@ -110,6 +110,15 @@ pass story's both paste (pass's `ORIGINALS` now takes that file whole, not cuts 
 pass; pass came out the same, its `main.js` differing only in the two comment lines that name the source). Its
 `collab.state()` and shared view kept their shapes (no `FORMAT` change). The headset's panels, menus, landing cards,
 framing and hooks are the engine's; what a person can see differ is listed in that story's section of `stories.md`.
+**Airports: done (R3, 2 December 2026).** Network theory is a built package too (`packages/airports/src/`, its
+`README.md` and `SPEC.md`). Its globe is a source file, `src/sets/model.js`: byte for byte the parts of the old
+`main.js` that pass cut out (data, network, maths, geometry, shaders, `buildScene`, highlights, closures, the search);
+its build, pass's `ORIGINALS` (whole, from `const NET_B64=`) and the exposome's `c-cut.mjs` (six declarations by name)
+paste it. Pass's and the exposome's `main.js` came out the same but for the comment lines naming the source. The human
+recording, `CH`, `NARRATION_SYNC` and `NARRATION_ENDS` are copied (every chapter's start and end to the millisecond:
+`src/test-globe.mjs`); `collab.state()` and the shared view kept their shapes (no `FORMAT` change). The camera keeps the
+old tilt through the story's own `applyCamera`. The headset is the engine's; the differences are listed in its section
+of `stories.md`.
 **Proteins: done (R2, 2 December 2026).** Network medicine is a built package too (`packages/proteins/src/`, its
 `README.md` and `SPEC.md`). Its model is a source file, `src/sets/model.js`: byte for byte the top of the old `main.js`
 (data, network, maths, geometry, shaders, `buildScene`, highlights, the marks on the proteins) but for the narration's
@@ -117,7 +126,7 @@ table, the chapters, the camera and `resize`; only its own build pastes it. The 
 `NARRATION_SYNC` and `NARRATION_ENDS` are copied (`src/test-proteins.mjs`); `collab.state()` and the shared view kept
 their shapes (no `FORMAT` change). The camera keeps the old tilt through the story's `toView` (a view looking along the
 old line of sight). The headset is the engine's; the differences are listed in its section of `stories.md`.
-The rest of this section is about airports, and was written for all three.
+The rest of this section was written before the three rewrites, for all three, and is kept as the plan they followed.
 
 **Today.** The three are wrapped, not rewritten (v187): each `packages/<key>/main.js` is its old hand-written file, its
 own source (no `src/` build; since v190 `src/` holds only its miniatures). They keep their own headset code (about

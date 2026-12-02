@@ -1,9 +1,9 @@
 // Assembles packages/pass/main.js from the tour's kit (tools/engine/kit.js), the airports story's globe and the cell map story's
-// cell (taken from packages/airports/main.js and packages/spatial/src/sets/model.js as they are, see ORIGINALS), the sets and the
-// engine parts in this folder.
+// cell (taken from packages/airports/src/sets/model.js and packages/spatial/src/sets/model.js as they are, see ORIGINALS), the
+// sets and the engine parts in this folder.
 // usage (from the repository root): node packages/pass/src/build.mjs        -> writes packages/pass/main.js (and gen/, for the harness)
 //                                   node packages/pass/src/build.mjs --check -> exits 1 if packages/pass/main.js is out of date
-// Rebuild after any change to packages/airports/main.js or packages/spatial/src/sets/model.js too: the globe and the cell come from there.
+// Rebuild after any change to packages/airports/src/sets/model.js or packages/spatial/src/sets/model.js too: the globe and the cell come from there.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -21,16 +21,14 @@ const ENGINE = ['e2_scene', 'e2_text', 'e3_story', 'e4_explore', 'e5_xr', 'e6_pa
 // `to`, not included) and whole top-level declarations by name (`function name` or `const name`), pasted in its own
 // order inside a function of their own, so their names (GL, NET, buildScene ...) never meet the engine's or each
 // other's. Nothing in them is changed: the sets wrap them (see sets/globe.js and sets/cell.js). `glue` is the little
-// the cut-out code still needs from the parts left out, and `out` what the function returns. The cell map's cell is a
-// source file of that story's own (since its rewrite on the shared engine, December 2026): `rest` takes it whole, from
-// the line that starts with it to the end (its own header above that line left out), as that story's build does.
+// the cut-out code still needs from the parts left out, and `out` what the function returns. The airports story's globe and
+// the cell map's cell are source files of those stories' own (since their rewrites on the shared engine, December 2026):
+// `rest` takes each whole, from the line that starts with it to the end (its own header above that line left out), as
+// those stories' builds do.
 const ORIGINALS = [
-  { name: 'PASS_AIRPORTS', file: 'packages/airports/main.js', what: "the airports story's globe: its data, airports, pillars, routes, shaders and scene",
-    sections: [
-      ['const NET_B64=', '// Narration timing'],                     // the routes, the land and the lakes; D2R, LIFT
-      ['const COMM_NAMES', '// ------------------------------------------------------------------ camera --'],   // network, maths, geometry, shaders, scene
-    ],
-    names: ['matches', 'findAirport'],
+  { name: 'PASS_AIRPORTS', file: 'packages/airports/src/sets/model.js', what: "the airports story's globe: its data, airports, pillars, routes, shaders and scene",
+    // the routes, the land and the lakes; D2R, LIFT; network, maths, geometry, shaders, scene; matches, findAirport
+    rest: 'const NET_B64=', sections: [], names: [],
     glue: '',
     out: 'NET, A, GL, buildScene, matches, findAirport, setHighlight, setPathAttribute, arcPoints, tubeGeometry, mulberry, bfs, bestPath, connectivity, km, LIFT, D2R, STATS, HOP_DIST, COMM_NAMES, COMM_COLORS, INTER_COLOR, PATH_COL, PATH_A' },
   { name: 'PASS_SPATIAL', file: 'packages/spatial/src/sets/model.js', what: "the cell map story's cell: its places, proteins, links, moves, layout, shaders and scene",

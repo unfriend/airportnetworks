@@ -3,7 +3,7 @@
 //  - EXPO_CELL: Back into the cell's model cell (packages/ppicell/src/sets/cell.js, the section from "the cell (the cell
 //    map's CELL ..." up to "places, spaces and faces": CELL, shellMaterial, mergeCopies and the skins' group `shells`),
 //    called by sets/cell.js with what that section reads (K, THREE, clamp, v3, set, mul, perp);
-//  - EXPO_GLOBE: the airports story's globe (packages/airports/main.js): the land and lakes (LAND_B64, LAKES_B64), their
+//  - EXPO_GLOBE: the airports story's globe (packages/airports/src/sets/model.js): the land and lakes (LAND_B64, LAKES_B64), their
 //    decoders (bytes, decodeRings) and the globe's two shaders (globeMaterial, atmosphereMaterial); not its routes.
 // A marker that is missing or no longer unique fails the build loudly. Rebuild this story after either source changes.
 import fs from 'fs';
@@ -55,7 +55,7 @@ export function cuts(root) {
   const cf = 'packages/ppicell/src/sets/cell.js', cs = fs.readFileSync(path.join(root, cf), 'utf8');
   const i = lineStart(cs, CELL_FROM, cf), j = lineStart(cs, CELL_TO, cf);
   if (j <= i) throw new Error(`${cf}: the cell's section ends before it starts`);
-  const gf = 'packages/airports/main.js', gs = fs.readFileSync(path.join(root, gf), 'utf8');
+  const gf = 'packages/airports/src/sets/model.js', gs = fs.readFileSync(path.join(root, gf), 'utf8');
   const parts = GLOBE_NAMES.map(n => { const k = lineStart(gs, n, gf); return gs.slice(k, declEnd(gs, k)) + '\n'; });
   return `// Generated at build time by src/c-cut.mjs from ${cf} (the model cell's skins), unchanged: never edit it here.
 const EXPO_CELL = function (K, THREE, clamp, v3, set, mul, perp) {
