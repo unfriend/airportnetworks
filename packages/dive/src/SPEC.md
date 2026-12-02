@@ -179,7 +179,10 @@ names).
 - **The ladder of powers of ten.** A fixed column beside the view (right), 10^7 m at the top to 10^-9 m at the foot,
   ticks labelled 10^7 m ... 10^-9 m. It never scrolls; a bead at Z slides down it (about 0.6 m in four minutes in a
   headset). Landmarks at their true L with name and round size; the one nearest the bead brightens (alpha from |Z - L|
-  in the shader); passed ones stay lit, coming ones dim. Grey marks off the path: the eye's limit (0.1 mm) and the limit
+  in the shader); passed ones stay lit, coming ones dim. Calm (the owner's review, December 2026): a name is at full
+  strength only within about 1.5 decades of the bead and fades out by 3 (by Z, never by time), so far off the ladder is
+  its ticks and the bead; the 10^n m labels and the landmarks' dots dim likewise but stay faint (`SCALE.calm`). On AR's
+  opaque plate the fade is by colour, into the plate's. A headset's ruler values are drawn 1.5 x larger again (`rs`). Grey marks off the path: the eye's limit (0.1 mm) and the limit
   of light (about 200 nm), and a hair (0.07 mm). One `Points` draw (ticks, marks, bead by uniform) and one label mesh.
   Landmarks (all from FACTS): the Earth 7.11; the Alps' arc 6.08; Vienna 4.48; the ring road 3.7; the Ferris wheel 1.81;
   a person 0.23; the liver -0.7; a lobule -3.0; a hair -4.15; the eye's limit -4.0; a liver cell -4.6; a red blood cell

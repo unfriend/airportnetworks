@@ -18,9 +18,10 @@
 //   layout, and back (explore's bead drag and landmark clicks: WP9).
 const SCALE = {
   win: 0.8, y: -0.74, nTop: 7, nBot: -9, top: 0.82, bot: -0.52,   // (the nominal page: ruler 0.8 of the view's 2 units, under the focus)
-  xr: { len: 1.6, ry: -0.74, lx: 1.75, top: 0.85, bot: -0.75, ts: 1.3 },   // (a headset: the ladder beside the core, radius 1.5)
+  xr: { len: 1.6, ry: -0.74, lx: 1.75, top: 0.85, bot: -0.75, ts: 1.3, rs: 1.5 },   // (a headset: the ladder beside the core, radius 1.5; rs: the ruler's values larger again, barely readable at 1.3)
   rulerH: 0.06, powH: 0.04, nameH: 0.045, gap: 0.5,  // (label heights, view units; gap: the names' least spacing, decades)
-  lay: { len: 1.6, ry: -0.74, lx: 1.05, top: 0.82, per: 1.54 / 16, phone: 0, ts: 1 },
+  calm: [1.5, 3],   // (the ladder's text by its distance from the bead, decades: full within calm[0], down to ticks only past calm[1])
+  lay: { len: 1.6, ry: -0.74, lx: 1.05, top: 0.82, per: 1.54 / 16, phone: 0, ts: 1, rs: 1 },
 };
 // the landmarks (section 6): name, FACTS key, grey (a mark off the path)
 const SCALE_MARK_KEYS = [['the Earth', 'size_earth'], ['the Alps’ arc', 'alps_arc'], ['Vienna', 'size_city'],
@@ -77,13 +78,16 @@ SETS.scale = function (K) {
   // the layout and Z: every shader reads these (written by update; nothing else changes a frame)
   const U = {
     uLogL: { value: 7.3 + Math.log10(0.8) }, uZ: DIVE.u.uZ, uLen: { value: 1.6 }, uRY: { value: SCALE.y }, uLX: { value: 1.05 },
-    uTop: { value: SCALE.top }, uPer: { value: (SCALE.top - SCALE.bot) / 16 }, uD3: { value: 9 }, uNames: { value: 1 }, uPhone: { value: 0 }, uTS: { value: 1 }, uOff: { value: new Float32Array(Math.max(1, MK.length)) },
+    uTop: { value: SCALE.top }, uPer: { value: (SCALE.top - SCALE.bot) / 16 }, uD3: { value: 9 }, uNames: { value: 1 }, uPhone: { value: 0 }, uTS: { value: 1 }, uRS: { value: 1 }, uOpq: { value: 0 }, uOff: { value: new Float32Array(Math.max(1, MK.length)) },
     uCol: { value: new THREE.Color(col[0], col[1], col[2]) }, uLit: { value: new THREE.Color(lit[0], lit[1], lit[2]) },
     uGrey: { value: new THREE.Color(faint[0], faint[1], faint[2]) }, uA: set.uA, uPx: K.U.uPx,
   };
-  const LAD = `uniform float uLogL, uZ, uLen, uRY, uLX, uTop, uPer, uD3, uNames, uPhone, uTS;
+  const LAD = `uniform float uLogL, uZ, uLen, uRY, uLX, uTop, uPer, uD3, uNames, uPhone, uTS, uRS, uOpq;
 uniform float uOff[${Math.max(1, MK.length)}];
 float ladY(float L) { return uTop - (${NT.toFixed(1)} - L) * uPer; }
+// (calm: 1 within ${SCALE.calm[0]} decades of the bead, down to 0 past ${SCALE.calm[1]}: by Z, never by time)
+float calm(float L) { return 1.0 - smoothstep(${SCALE.calm[0].toFixed(2)}, ${SCALE.calm[1].toFixed(2)}, abs(uZ - L)); }
+const vec3 PLATE = vec3(0.035, 0.045, 0.065);   // (the AR plate's colour, as its fragment shader's)
 const vec4 OUT = vec4(2.0, 2.0, 2.0, 1.0);
 `;
   const mat = (vs, fs, extra) => new THREE.ShaderMaterial(Object.assign({ uniforms: U, vertexShader: LAD + vs, fragmentShader: fs, transparent: true, depthTest: false, depthWrite: false }, extra || {}));
@@ -129,7 +133,10 @@ void main() {
   float bead = aP.x, L = bead > 0.5 ? uZ : aP.y, d = abs(uZ - aP.y), near = bead > 0.5 ? 1.0 : exp(-d * d / 0.12);
   float a = aP.z > 0.5 ? 0.6 : (aP.y > uZ ? 0.9 : 0.45);   // (passed ones stay lit, coming ones dim; grey marks off the path)
   vec3 c = aP.z > 0.5 ? uGrey : mix(uCol, uLit, near);
-  vC = vec4(bead > 0.5 ? uLit : c, bead > 0.5 ? 1.0 : max(a, near));
+  // (far from the bead a landmark's dot is a faint tick: dimmed by colour on AR's opaque plate, by alpha elsewhere)
+  float f = mix(0.4, 1.0, calm(aP.y)); a = max(a, near);
+  if (uOpq > 0.5) c = mix(PLATE, c, f); else a *= f;
+  vC = vec4(bead > 0.5 ? uLit : c, bead > 0.5 ? 1.0 : a);
   vec4 mv = modelViewMatrix * vec4(uLX, ladY(L), 0.0, 1.0); gl_Position = projectionMatrix * mv;
   gl_PointSize = (bead > 0.5 ? 0.045 : 0.017 + 0.012 * near) * uPx * projectionMatrix[1][1] / max(-mv.z, 0.01);
 }`, `uniform float uA; varying vec4 vC;
@@ -192,16 +199,22 @@ void main() {
     // is always on the ruler at full strength, never a dip at the relabel)
     float u = pow(10.0, aL.y - uLogL);
     a = smoothstep(0.08, 0.1, u) * (1.0 - smoothstep(0.8, 1.0, u));
+    h *= uRS; w *= uRS;   // (a headset's ruler values larger again)
     p = vec3(-0.5 * uLen + uLen * u + (position.x - 0.5) * w, uRY + 0.075 + 0.007 * uTS + position.y * h, 0.0);
   } else if (aL.x < 1.5) {
-    a = 0.6; c = uGrey;
+    // (10^n m: full near the bead, faint far from it)
+    float f = mix(0.25, 1.0, calm(aL.y)); a = 0.6; c = uGrey;
+    if (uOpq > 0.5) c = mix(PLATE, c, f); else a *= f;
     p = vec3(uLX + 0.03 * uTS + position.x * w, ladY(aL.y) + (position.y - 0.5) * h, 0.0);
   } else {
-    // (a landmark's name: the nearest brightest, passed ones lit, coming ones dim; on a phone the two nearest only)
-    float d = abs(uZ - aL.y), near = exp(-d * d / 0.12);
+    // (a landmark's name: the nearest brightest, passed ones lit, coming ones dim; full only near the bead, gone past
+    // calm[1] decades (the ladder calm: ticks and the bead only far off); on a phone the two nearest only. On AR's opaque
+    // plate the fade is by colour, into the plate's, and only the gone ones are left out)
+    float d = abs(uZ - aL.y), near = exp(-d * d / 0.12), f = calm(aL.y);
     a = max(aL.w > 0.5 ? 0.6 : (aL.y > uZ ? 0.85 : 0.42), near) * uNames;
     a *= mix(1.0, clamp((uD3 - d) / 0.15, 0.0, 1.0), uPhone);
     c = aL.w > 0.5 ? uGrey : mix(uCol, uLit, near);
+    if (uOpq > 0.5) { c = mix(PLATE, c, f); if (f < 0.002) a = 0.0; } else a *= f;
     p = vec3(uLX - 0.03 * uTS - w + position.x * w, ladY(aL.y + uOff[int(aL.z + 0.5)]) + (position.y - 0.5) * h, 0.0);
   }
   if (a < 0.002) { gl_Position = OUT; return; }
@@ -220,7 +233,7 @@ void main() { vec4 t = texture2D(uMap, vUv); float l = max(t.r, max(t.g, t.b)); 
   const rm = mat(`attribute vec3 aR;
 void main() {
   vec2 lo = aR.x < 0.5 ? vec2(-0.5 * uLen - 0.06, uRY - 0.05) : vec2(uLX - 0.55 * uTS, ladY(${SCALE.nBot.toFixed(1)}) - 0.06);
-  vec2 hi = aR.x < 0.5 ? vec2(0.5 * uLen + 0.06, uRY + 0.16) : vec2(uLX + 0.18 * uTS, ladY(${(SCALE.nTop + 0.5).toFixed(1)}) + 0.04);
+  vec2 hi = aR.x < 0.5 ? vec2(0.5 * uLen + 0.06, uRY + 0.1 + ${SCALE.rulerH.toFixed(3)} * uTS * uRS) : vec2(uLX + 0.18 * uTS, ladY(${(SCALE.nTop + 0.5).toFixed(1)}) + 0.04);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(mix(lo, hi, aR.yz), 0.0, 1.0);
 }`, `uniform float uA; void main() { gl_FragColor = vec4(0.035, 0.045, 0.065, uA); }`, { transparent: false });
   const plate = new THREE.Mesh(rg, rm);
@@ -239,7 +252,7 @@ void main() {
     const Ly = SCALE.lay, c = typeof GL !== 'undefined' && GL.camera, xr = DIVE.xr;
     if (xr || !c || !c.projectionMatrix) {
       const X = SCALE.xr;
-      Ly.len = X.len; Ly.ry = X.ry; Ly.lx = xr ? X.lx : 1.05; Ly.top = xr ? X.top : SCALE.top; Ly.per = ((xr ? X.top - X.bot : SCALE.top - SCALE.bot)) / (NT - SCALE.nBot); Ly.phone = 0; Ly.ts = xr ? X.ts : 1;
+      Ly.len = X.len; Ly.ry = X.ry; Ly.lx = xr ? X.lx : 1.05; Ly.top = xr ? X.top : SCALE.top; Ly.per = ((xr ? X.top - X.bot : SCALE.top - SCALE.bot)) / (NT - SCALE.nBot); Ly.phone = 0; Ly.ts = xr ? X.ts : 1; Ly.rs = xr ? X.rs : 1;
       return;
     }
     // (the view's edges at the focus's depth, in the scale's own units: the focus and a unit right and up projected, with
@@ -255,7 +268,7 @@ void main() {
     const hpx = typeof innerHeight === 'number' ? innerHeight : 800, pxu = by * hpx / 2;
     const ts = Math.max(1, Math.min(2.4, 20 / (SCALE.nameH * pxu))), phone = typeof innerWidth === 'number' && innerWidth < 640 ? 1 : 0;
     const lx = Math.min(1.05, xR - 0.2 * ts);
-    Ly.lx = lx; Ly.phone = phone; Ly.ry = SCALE.y; Ly.ts = ts;
+    Ly.lx = lx; Ly.phone = phone; Ly.ry = SCALE.y; Ly.ts = ts; Ly.rs = 1;
     Ly.len = Math.max(0.6, Math.min(2 * SCALE.win, 2 * (lx - 0.12)));
     Ly.top = phone ? yT - 72 / pxu : Math.min(SCALE.top, yT - 0.14);   // (a phone: the ladder as tall as the strip under the top bar lets it)
     const bot = SCALE.y + 0.14 + (SCALE.rulerH + SCALE.nameH / 2) * ts;   // (the ladder's foot and its names above the ruler's values)
@@ -269,7 +282,7 @@ void main() {
       const Z = S.dz, Ly = SCALE.lay;
       layout();
       U.uLen.value = Ly.len; U.uLogL.value = Z + Math.log10(Ly.len / 2);   // (2 view units are 10^Z m: the window spans len / 2 of that)
-      U.uRY.value = Ly.ry; U.uLX.value = Ly.lx; U.uTS.value = Ly.ts;
+      U.uRY.value = Ly.ry; U.uLX.value = Ly.lx; U.uTS.value = Ly.ts; U.uRS.value = Ly.rs;
       // (the names' least spacing: their letters' height in decades of the ladder drawn now, never under SCALE.gap)
       const gap = Math.max(SCALE.gap, 0.62 * SCALE.nameH * Ly.ts / Ly.per);
       if (Math.abs(gap - lastGap) > 0.005) { lastGap = gap; scaleSpread(MK, gap, U.uOff.value); }
@@ -282,6 +295,7 @@ void main() {
       const lm2 = typeof XR !== 'undefined' && XR && XR.lm;
       U.uNames.value = DIVE.xr && lm2 === 'hidden' ? 0 : 1;
       plate.visible = !!(DIVE.xr && typeof XR !== 'undefined' && XR && !XR.clear);   // (AR: XR.clear is false there, the room shows)
+      U.uOpq.value = plate.visible ? 1 : 0;
     },
     counts() { return { draws: plate.visible ? 4 : 3, tris: 2 * NQ + (plate.visible ? 4 : 0), points: NPt, segs: nSeg }; },
   });

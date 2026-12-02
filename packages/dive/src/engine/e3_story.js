@@ -11,19 +11,19 @@ const CH = DIVE_BANDS.map(b => ({ key: b.key, name: b.name, a: b.t0, b: b.t1 }))
 const NARRATION_SYNC = [
   [0, 0],                                             // The Earth
   [22, 20],                                           // A river in Europe
-  [37.4, 34],                                         // The city
-  [56.65, 51.5],                                      // A park, one person
-  [81.4, 74],                                         // Through the skin
+  [36.85, 33.5],                                      // The city
+  [56.1, 51],                                         // A park, one person
+  [80.85, 73.5],                                      // Through the skin
   [102.3, 93],                                        // The liver
-  [117.7, 107],                                       // Lobules
-  [138.6, 126],                                       // Among the cells
-  [156.75, 142.5],                                    // Inside one cell
-  [176.55, 160.5],                                    // The nucleus
-  [203.5, 185],                                       // Chromatin
-  [225.5, 205], [251.35, 228.5],                      // The double helix
+  [120.45, 109.5],                                    // Lobules
+  [141.35, 128.5],                                    // Among the cells
+  [160.05, 145.5],                                    // Inside one cell
+  [179.85, 163.5],                                    // The nucleus
+  [206.8, 188],                                       // Chromatin
+  [228.8, 208], [255.75, 232.5],                      // The double helix
 ];
 // where each chapter's words end in the recording (seconds by chapter key; no slideshow stops here, so only for the checks)
-const NARRATION_ENDS = { earth: 17.15, river: 35.2, city: 54.4, park: 77.35, skin: 100.4, liver: 115.55, lobules: 136.5, cells: 154.85, cell: 174.35, nucleus: 201.6, chromatin: 223.4, helix: 248.6 };
+const NARRATION_ENDS = { earth: 17.15, river: 34.9, city: 53.85, park: 76.8, skin: 100, liver: 118.15, lobules: 139.25, cells: 157.85, cell: 177.65, nucleus: 204.9, chromatin: 226.7, helix: 253.3 };
 //#use storyT narrT T_END
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on the recording's clock
 // the engine's own param beside the sets': dz, the zoom (log10 of the view's width in metres), written each frame from
@@ -48,20 +48,20 @@ const FT = k => esc(FACTS[k] ? FACTS[k].text : '?');
 const DIVE_SAY = {
   earth: ['This is home, seen whole. Twelve thousand seven hundred kilometres across, and more than eight billion of us on it.',
     'We are going to fall towards one of them, and we will not stop on the way. Keep an eye on the ruler. It will tell you how small we have become.'],
-  river: ['Europe, at dusk. That bright arc of mountains is the Alps, and the river that slips around them is the Danube, on its way through ten countries.',
+  river: ['Europe, at dusk. That arc of mountains is the Alps, and the river that slips around them is the Danube, on its way through ten countries.',
     'We follow it to one patch of light.'],
   city: ['The light is a city: Vienna, or our drawing of it. Two million people, thirty kilometres from edge to edge.',
     'The river, the canal, the ring road around the old town. From up here you still cannot see a single one of the people it was built for.'],
   park: ['A park. Trees, a meadow, the old Ferris wheel, sixty-five metres tall, and at last, people.',
     'We pick one, lying on a blanket in the sun. The ruler now reads in metres. This is the scale you live at.',
     'Everything so far was bigger than you. Everything from here on is inside you.'],
-  skin: ['One person, a little under two metres long. And about thirty trillion cells, though you would never guess it from here.',
+  skin: ['One person, about one metre seventy long. And about thirty trillion cells, though you would never guess it from here.',
     'The skin is the largest organ, nearly two square metres of it. We go straight through, under the ribs on the right, towards the largest organ inside: the liver.'],
   liver: ['Skin, fat, muscle, and then the liver itself. A kilo and a half, and every minute, a litre and a half of blood runs through it.',
-    'Look at its surface: it is not smooth. It is a honeycomb.'],
+    'Its surface is smooth and glossy. But just under it, in our drawing, a honeycomb begins to show.'],
   lobules: ['Each cell of the honeycomb is a lobule, about a millimetre across. Blood comes in at the six corners and drains to the vein in the middle, past walls of cells.',
     'The neat hexagon is the textbook\'s drawing; the real thing is rougher. We are now at the size of a grain of sand.'],
-  cells: ['A tenth of a millimetre. This is where your eye gives up, and the walls turn out to be single cells. Red blood cells squeeze past in single file.',
+  cells: ['Now the walls turn out to be single cells, and red blood cells squeeze past in single file. A tenth of a millimetre: this is where your eye gives up.',
     'We choose one liver cell, twenty-five thousandths of a millimetre across, and go in.'],
   cell: ['Inside, it is crowded. Well over a thousand mitochondria, burning fuel. Folded membranes, stores of sugar, and billions of proteins we cannot see yet.',
     'Ahead, the largest thing in the cell: the nucleus, its surface dotted with pores.'],
@@ -70,14 +70,14 @@ const DIVE_SAY = {
     'Around here, light itself becomes too coarse to see with. From now on, this is a model.'],
   chromatin: ['The thread, close up. It is not neatly coiled, as old textbooks drew it. It is a loose tangle, and along it, beads: DNA wrapped not quite twice around a spool of protein, about thirty million times over in this one nucleus.',
     'Just ahead, a stretch lies bare. The cell is reading it.'],
-  helix: ['And here it is. The double helix, two millionths of a millimetre wide. Ten letters to every turn.',
-    'This stretch is the start of the gene for albumin, the commonest protein in your blood, and this liver cell is making it now.',
+  helix: ['And here it is. The double helix, two millionths of a millimetre wide. About ten letters to every turn.',
+    'This stretch is the start of the gene for albumin, the commonest protein in the fluid part of your blood, and this liver cell is making it now.',
     'From the whole Earth to here: sixteen powers of ten, and we never left one person, on a blanket, in a park.'],
 };
 // each line's cue, seconds into its band (from the rendered voice: see DIVE_SAY)
 const DIVE_CUES = {
-  earth: [0.8, 8.2], river: [0.8, 10], city: [0.8, 8.2], park: [0.8, 7.2, 14.5], skin: [0.8, 8], liver: [0.8, 8.8],
-  lobules: [0.8, 10.8], cells: [0.8, 10], cell: [0.8, 11.5], nucleus: [0.8, 11.8, 18], chromatin: [0.8, 14.9], helix: [0.8, 7.3, 15],
+  earth: [0.8, 8.2], river: [0.8, 9.7], city: [0.8, 8.2], park: [0.8, 7.2, 14.5], skin: [0.8, 8.1], liver: [0.8, 8.8],
+  lobules: [0.8, 10.8], cells: [0.8, 10.2], cell: [0.8, 11.5], nucleus: [0.8, 11.8, 18], chromatin: [0.8, 14.9], helix: [0.8, 7.7, 16.3],
 };
 
 function buildStory() {

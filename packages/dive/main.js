@@ -1934,17 +1934,17 @@ const FACTS = (() => {
 // the scale's read-out); set: the level in detail.
 const DIVE_BANDS = [
   { key: 'earth', name: 'The Earth', z0: 7.3, z1: 6.0, t0: 0, t1: 20, set: 'globe' },
-  { key: 'river', name: 'A river in Europe', z0: 6.0, z1: 4.6, t0: 20, t1: 34, set: 'region' },
-  { key: 'city', name: 'The city', z0: 4.6, z1: 3.0, t0: 34, t1: 51.5, set: 'city' },
-  { key: 'park', name: 'A park, one person', z0: 3.0, z1: 0.3, t0: 51.5, t1: 74, set: 'park' },
-  { key: 'skin', name: 'Through the skin', z0: 0.3, z1: -1.0, t0: 74, t1: 93, set: 'body' },
-  { key: 'liver', name: 'The liver', z0: -1.0, z1: -2.0, t0: 93, t1: 107, set: 'liver' },
-  { key: 'lobules', name: 'Lobules', z0: -2.0, z1: -3.4, t0: 107, t1: 126, set: 'lobule' },
-  { key: 'cells', name: 'Among the cells', z0: -3.4, z1: -4.5, t0: 126, t1: 142.5, set: 'lobule' },
-  { key: 'cell', name: 'Inside one cell', z0: -4.5, z1: -5.3, t0: 142.5, t1: 160.5, set: 'cell' },
-  { key: 'nucleus', name: 'The nucleus', z0: -5.3, z1: -6.6, t0: 160.5, t1: 185, set: 'nucleus' },
-  { key: 'chromatin', name: 'Chromatin', z0: -6.6, z1: -7.6, t0: 185, t1: 205, set: 'chromatin' },
-  { key: 'helix', name: 'The double helix', z0: -7.6, z1: -8.4, t0: 205, t1: 228.5, set: 'helix' },
+  { key: 'river', name: 'A river in Europe', z0: 6.0, z1: 4.6, t0: 20, t1: 33.5, set: 'region' },
+  { key: 'city', name: 'The city', z0: 4.6, z1: 3.0, t0: 33.5, t1: 51, set: 'city' },
+  { key: 'park', name: 'A park, one person', z0: 3.0, z1: 0.3, t0: 51, t1: 73.5, set: 'park' },
+  { key: 'skin', name: 'Through the skin', z0: 0.3, z1: -1.0, t0: 73.5, t1: 93, set: 'body' },
+  { key: 'liver', name: 'The liver', z0: -1.0, z1: -2.0, t0: 93, t1: 109.5, set: 'liver' },
+  { key: 'lobules', name: 'Lobules', z0: -2.0, z1: -3.4, t0: 109.5, t1: 128.5, set: 'lobule' },
+  { key: 'cells', name: 'Among the cells', z0: -3.4, z1: -4.5, t0: 128.5, t1: 145.5, set: 'lobule' },
+  { key: 'cell', name: 'Inside one cell', z0: -4.5, z1: -5.3, t0: 145.5, t1: 163.5, set: 'cell' },
+  { key: 'nucleus', name: 'The nucleus', z0: -5.3, z1: -6.6, t0: 163.5, t1: 188, set: 'nucleus' },
+  { key: 'chromatin', name: 'Chromatin', z0: -6.6, z1: -7.6, t0: 188, t1: 208, set: 'chromatin' },
+  { key: 'helix', name: 'The double helix', z0: -7.6, z1: -8.4, t0: 208, t1: 232.5, set: 'helix' },
 ];
 // the comfort band (section 1): decades a second, decades a second squared; the end ramps' length (s)
 const DIVE_RATE = { min: 0.03, max: 0.15, acc: 0.02, accEnd: 0.04, end: 3, slope: 0.08 };
@@ -2472,9 +2472,10 @@ const clampD = x => (x < -1 ? -1 : x > 1 ? 1 : x);
 //   layout, and back (explore's bead drag and landmark clicks: WP9).
 const SCALE = {
   win: 0.8, y: -0.74, nTop: 7, nBot: -9, top: 0.82, bot: -0.52,   // (the nominal page: ruler 0.8 of the view's 2 units, under the focus)
-  xr: { len: 1.6, ry: -0.74, lx: 1.75, top: 0.85, bot: -0.75, ts: 1.3 },   // (a headset: the ladder beside the core, radius 1.5)
+  xr: { len: 1.6, ry: -0.74, lx: 1.75, top: 0.85, bot: -0.75, ts: 1.3, rs: 1.5 },   // (a headset: the ladder beside the core, radius 1.5; rs: the ruler's values larger again, barely readable at 1.3)
   rulerH: 0.06, powH: 0.04, nameH: 0.045, gap: 0.5,  // (label heights, view units; gap: the names' least spacing, decades)
-  lay: { len: 1.6, ry: -0.74, lx: 1.05, top: 0.82, per: 1.54 / 16, phone: 0, ts: 1 },
+  calm: [1.5, 3],   // (the ladder's text by its distance from the bead, decades: full within calm[0], down to ticks only past calm[1])
+  lay: { len: 1.6, ry: -0.74, lx: 1.05, top: 0.82, per: 1.54 / 16, phone: 0, ts: 1, rs: 1 },
 };
 // the landmarks (section 6): name, FACTS key, grey (a mark off the path)
 const SCALE_MARK_KEYS = [['the Earth', 'size_earth'], ['the Alps’ arc', 'alps_arc'], ['Vienna', 'size_city'],
@@ -2531,13 +2532,16 @@ SETS.scale = function (K) {
   // the layout and Z: every shader reads these (written by update; nothing else changes a frame)
   const U = {
     uLogL: { value: 7.3 + Math.log10(0.8) }, uZ: DIVE.u.uZ, uLen: { value: 1.6 }, uRY: { value: SCALE.y }, uLX: { value: 1.05 },
-    uTop: { value: SCALE.top }, uPer: { value: (SCALE.top - SCALE.bot) / 16 }, uD3: { value: 9 }, uNames: { value: 1 }, uPhone: { value: 0 }, uTS: { value: 1 }, uOff: { value: new Float32Array(Math.max(1, MK.length)) },
+    uTop: { value: SCALE.top }, uPer: { value: (SCALE.top - SCALE.bot) / 16 }, uD3: { value: 9 }, uNames: { value: 1 }, uPhone: { value: 0 }, uTS: { value: 1 }, uRS: { value: 1 }, uOpq: { value: 0 }, uOff: { value: new Float32Array(Math.max(1, MK.length)) },
     uCol: { value: new THREE.Color(col[0], col[1], col[2]) }, uLit: { value: new THREE.Color(lit[0], lit[1], lit[2]) },
     uGrey: { value: new THREE.Color(faint[0], faint[1], faint[2]) }, uA: set.uA, uPx: K.U.uPx,
   };
-  const LAD = `uniform float uLogL, uZ, uLen, uRY, uLX, uTop, uPer, uD3, uNames, uPhone, uTS;
+  const LAD = `uniform float uLogL, uZ, uLen, uRY, uLX, uTop, uPer, uD3, uNames, uPhone, uTS, uRS, uOpq;
 uniform float uOff[${Math.max(1, MK.length)}];
 float ladY(float L) { return uTop - (${NT.toFixed(1)} - L) * uPer; }
+// (calm: 1 within ${SCALE.calm[0]} decades of the bead, down to 0 past ${SCALE.calm[1]}: by Z, never by time)
+float calm(float L) { return 1.0 - smoothstep(${SCALE.calm[0].toFixed(2)}, ${SCALE.calm[1].toFixed(2)}, abs(uZ - L)); }
+const vec3 PLATE = vec3(0.035, 0.045, 0.065);   // (the AR plate's colour, as its fragment shader's)
 const vec4 OUT = vec4(2.0, 2.0, 2.0, 1.0);
 `;
   const mat = (vs, fs, extra) => new THREE.ShaderMaterial(Object.assign({ uniforms: U, vertexShader: LAD + vs, fragmentShader: fs, transparent: true, depthTest: false, depthWrite: false }, extra || {}));
@@ -2583,7 +2587,10 @@ void main() {
   float bead = aP.x, L = bead > 0.5 ? uZ : aP.y, d = abs(uZ - aP.y), near = bead > 0.5 ? 1.0 : exp(-d * d / 0.12);
   float a = aP.z > 0.5 ? 0.6 : (aP.y > uZ ? 0.9 : 0.45);   // (passed ones stay lit, coming ones dim; grey marks off the path)
   vec3 c = aP.z > 0.5 ? uGrey : mix(uCol, uLit, near);
-  vC = vec4(bead > 0.5 ? uLit : c, bead > 0.5 ? 1.0 : max(a, near));
+  // (far from the bead a landmark's dot is a faint tick: dimmed by colour on AR's opaque plate, by alpha elsewhere)
+  float f = mix(0.4, 1.0, calm(aP.y)); a = max(a, near);
+  if (uOpq > 0.5) c = mix(PLATE, c, f); else a *= f;
+  vC = vec4(bead > 0.5 ? uLit : c, bead > 0.5 ? 1.0 : a);
   vec4 mv = modelViewMatrix * vec4(uLX, ladY(L), 0.0, 1.0); gl_Position = projectionMatrix * mv;
   gl_PointSize = (bead > 0.5 ? 0.045 : 0.017 + 0.012 * near) * uPx * projectionMatrix[1][1] / max(-mv.z, 0.01);
 }`, `uniform float uA; varying vec4 vC;
@@ -2646,16 +2653,22 @@ void main() {
     // is always on the ruler at full strength, never a dip at the relabel)
     float u = pow(10.0, aL.y - uLogL);
     a = smoothstep(0.08, 0.1, u) * (1.0 - smoothstep(0.8, 1.0, u));
+    h *= uRS; w *= uRS;   // (a headset's ruler values larger again)
     p = vec3(-0.5 * uLen + uLen * u + (position.x - 0.5) * w, uRY + 0.075 + 0.007 * uTS + position.y * h, 0.0);
   } else if (aL.x < 1.5) {
-    a = 0.6; c = uGrey;
+    // (10^n m: full near the bead, faint far from it)
+    float f = mix(0.25, 1.0, calm(aL.y)); a = 0.6; c = uGrey;
+    if (uOpq > 0.5) c = mix(PLATE, c, f); else a *= f;
     p = vec3(uLX + 0.03 * uTS + position.x * w, ladY(aL.y) + (position.y - 0.5) * h, 0.0);
   } else {
-    // (a landmark's name: the nearest brightest, passed ones lit, coming ones dim; on a phone the two nearest only)
-    float d = abs(uZ - aL.y), near = exp(-d * d / 0.12);
+    // (a landmark's name: the nearest brightest, passed ones lit, coming ones dim; full only near the bead, gone past
+    // calm[1] decades (the ladder calm: ticks and the bead only far off); on a phone the two nearest only. On AR's opaque
+    // plate the fade is by colour, into the plate's, and only the gone ones are left out)
+    float d = abs(uZ - aL.y), near = exp(-d * d / 0.12), f = calm(aL.y);
     a = max(aL.w > 0.5 ? 0.6 : (aL.y > uZ ? 0.85 : 0.42), near) * uNames;
     a *= mix(1.0, clamp((uD3 - d) / 0.15, 0.0, 1.0), uPhone);
     c = aL.w > 0.5 ? uGrey : mix(uCol, uLit, near);
+    if (uOpq > 0.5) { c = mix(PLATE, c, f); if (f < 0.002) a = 0.0; } else a *= f;
     p = vec3(uLX - 0.03 * uTS - w + position.x * w, ladY(aL.y + uOff[int(aL.z + 0.5)]) + (position.y - 0.5) * h, 0.0);
   }
   if (a < 0.002) { gl_Position = OUT; return; }
@@ -2674,7 +2687,7 @@ void main() { vec4 t = texture2D(uMap, vUv); float l = max(t.r, max(t.g, t.b)); 
   const rm = mat(`attribute vec3 aR;
 void main() {
   vec2 lo = aR.x < 0.5 ? vec2(-0.5 * uLen - 0.06, uRY - 0.05) : vec2(uLX - 0.55 * uTS, ladY(${SCALE.nBot.toFixed(1)}) - 0.06);
-  vec2 hi = aR.x < 0.5 ? vec2(0.5 * uLen + 0.06, uRY + 0.16) : vec2(uLX + 0.18 * uTS, ladY(${(SCALE.nTop + 0.5).toFixed(1)}) + 0.04);
+  vec2 hi = aR.x < 0.5 ? vec2(0.5 * uLen + 0.06, uRY + 0.1 + ${SCALE.rulerH.toFixed(3)} * uTS * uRS) : vec2(uLX + 0.18 * uTS, ladY(${(SCALE.nTop + 0.5).toFixed(1)}) + 0.04);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(mix(lo, hi, aR.yz), 0.0, 1.0);
 }`, `uniform float uA; void main() { gl_FragColor = vec4(0.035, 0.045, 0.065, uA); }`, { transparent: false });
   const plate = new THREE.Mesh(rg, rm);
@@ -2693,7 +2706,7 @@ void main() {
     const Ly = SCALE.lay, c = typeof GL !== 'undefined' && GL.camera, xr = DIVE.xr;
     if (xr || !c || !c.projectionMatrix) {
       const X = SCALE.xr;
-      Ly.len = X.len; Ly.ry = X.ry; Ly.lx = xr ? X.lx : 1.05; Ly.top = xr ? X.top : SCALE.top; Ly.per = ((xr ? X.top - X.bot : SCALE.top - SCALE.bot)) / (NT - SCALE.nBot); Ly.phone = 0; Ly.ts = xr ? X.ts : 1;
+      Ly.len = X.len; Ly.ry = X.ry; Ly.lx = xr ? X.lx : 1.05; Ly.top = xr ? X.top : SCALE.top; Ly.per = ((xr ? X.top - X.bot : SCALE.top - SCALE.bot)) / (NT - SCALE.nBot); Ly.phone = 0; Ly.ts = xr ? X.ts : 1; Ly.rs = xr ? X.rs : 1;
       return;
     }
     // (the view's edges at the focus's depth, in the scale's own units: the focus and a unit right and up projected, with
@@ -2709,7 +2722,7 @@ void main() {
     const hpx = typeof innerHeight === 'number' ? innerHeight : 800, pxu = by * hpx / 2;
     const ts = Math.max(1, Math.min(2.4, 20 / (SCALE.nameH * pxu))), phone = typeof innerWidth === 'number' && innerWidth < 640 ? 1 : 0;
     const lx = Math.min(1.05, xR - 0.2 * ts);
-    Ly.lx = lx; Ly.phone = phone; Ly.ry = SCALE.y; Ly.ts = ts;
+    Ly.lx = lx; Ly.phone = phone; Ly.ry = SCALE.y; Ly.ts = ts; Ly.rs = 1;
     Ly.len = Math.max(0.6, Math.min(2 * SCALE.win, 2 * (lx - 0.12)));
     Ly.top = phone ? yT - 72 / pxu : Math.min(SCALE.top, yT - 0.14);   // (a phone: the ladder as tall as the strip under the top bar lets it)
     const bot = SCALE.y + 0.14 + (SCALE.rulerH + SCALE.nameH / 2) * ts;   // (the ladder's foot and its names above the ruler's values)
@@ -2723,7 +2736,7 @@ void main() {
       const Z = S.dz, Ly = SCALE.lay;
       layout();
       U.uLen.value = Ly.len; U.uLogL.value = Z + Math.log10(Ly.len / 2);   // (2 view units are 10^Z m: the window spans len / 2 of that)
-      U.uRY.value = Ly.ry; U.uLX.value = Ly.lx; U.uTS.value = Ly.ts;
+      U.uRY.value = Ly.ry; U.uLX.value = Ly.lx; U.uTS.value = Ly.ts; U.uRS.value = Ly.rs;
       // (the names' least spacing: their letters' height in decades of the ladder drawn now, never under SCALE.gap)
       const gap = Math.max(SCALE.gap, 0.62 * SCALE.nameH * Ly.ts / Ly.per);
       if (Math.abs(gap - lastGap) > 0.005) { lastGap = gap; scaleSpread(MK, gap, U.uOff.value); }
@@ -2736,6 +2749,7 @@ void main() {
       const lm2 = typeof XR !== 'undefined' && XR && XR.lm;
       U.uNames.value = DIVE.xr && lm2 === 'hidden' ? 0 : 1;
       plate.visible = !!(DIVE.xr && typeof XR !== 'undefined' && XR && !XR.clear);   // (AR: XR.clear is false there, the room shows)
+      U.uOpq.value = plate.visible ? 1 : 0;
     },
     counts() { return { draws: plate.visible ? 4 : 3, tris: 2 * NQ + (plate.visible ? 4 : 0), points: NPt, segs: nSeg }; },
   });
@@ -7087,19 +7101,19 @@ const CH = DIVE_BANDS.map(b => ({ key: b.key, name: b.name, a: b.t0, b: b.t1 }))
 const NARRATION_SYNC = [
   [0, 0],                                             // The Earth
   [22, 20],                                           // A river in Europe
-  [37.4, 34],                                         // The city
-  [56.65, 51.5],                                      // A park, one person
-  [81.4, 74],                                         // Through the skin
+  [36.85, 33.5],                                      // The city
+  [56.1, 51],                                         // A park, one person
+  [80.85, 73.5],                                      // Through the skin
   [102.3, 93],                                        // The liver
-  [117.7, 107],                                       // Lobules
-  [138.6, 126],                                       // Among the cells
-  [156.75, 142.5],                                    // Inside one cell
-  [176.55, 160.5],                                    // The nucleus
-  [203.5, 185],                                       // Chromatin
-  [225.5, 205], [251.35, 228.5],                      // The double helix
+  [120.45, 109.5],                                    // Lobules
+  [141.35, 128.5],                                    // Among the cells
+  [160.05, 145.5],                                    // Inside one cell
+  [179.85, 163.5],                                    // The nucleus
+  [206.8, 188],                                       // Chromatin
+  [228.8, 208], [255.75, 232.5],                      // The double helix
 ];
 // where each chapter's words end in the recording (seconds by chapter key; no slideshow stops here, so only for the checks)
-const NARRATION_ENDS = { earth: 17.15, river: 35.2, city: 54.4, park: 77.35, skin: 100.4, liver: 115.55, lobules: 136.5, cells: 154.85, cell: 174.35, nucleus: 201.6, chromatin: 223.4, helix: 248.6 };
+const NARRATION_ENDS = { earth: 17.15, river: 34.9, city: 53.85, park: 76.8, skin: 100, liver: 118.15, lobules: 139.25, cells: 157.85, cell: 177.65, nucleus: 204.9, chromatin: 226.7, helix: 253.3 };
 // recording time -> original story time
 function storyT(t) {
   const W = NARRATION_SYNC;
@@ -7199,20 +7213,20 @@ const FT = k => esc(FACTS[k] ? FACTS[k].text : '?');
 const DIVE_SAY = {
   earth: ['This is home, seen whole. Twelve thousand seven hundred kilometres across, and more than eight billion of us on it.',
     'We are going to fall towards one of them, and we will not stop on the way. Keep an eye on the ruler. It will tell you how small we have become.'],
-  river: ['Europe, at dusk. That bright arc of mountains is the Alps, and the river that slips around them is the Danube, on its way through ten countries.',
+  river: ['Europe, at dusk. That arc of mountains is the Alps, and the river that slips around them is the Danube, on its way through ten countries.',
     'We follow it to one patch of light.'],
   city: ['The light is a city: Vienna, or our drawing of it. Two million people, thirty kilometres from edge to edge.',
     'The river, the canal, the ring road around the old town. From up here you still cannot see a single one of the people it was built for.'],
   park: ['A park. Trees, a meadow, the old Ferris wheel, sixty-five metres tall, and at last, people.',
     'We pick one, lying on a blanket in the sun. The ruler now reads in metres. This is the scale you live at.',
     'Everything so far was bigger than you. Everything from here on is inside you.'],
-  skin: ['One person, a little under two metres long. And about thirty trillion cells, though you would never guess it from here.',
+  skin: ['One person, about one metre seventy long. And about thirty trillion cells, though you would never guess it from here.',
     'The skin is the largest organ, nearly two square metres of it. We go straight through, under the ribs on the right, towards the largest organ inside: the liver.'],
   liver: ['Skin, fat, muscle, and then the liver itself. A kilo and a half, and every minute, a litre and a half of blood runs through it.',
-    'Look at its surface: it is not smooth. It is a honeycomb.'],
+    'Its surface is smooth and glossy. But just under it, in our drawing, a honeycomb begins to show.'],
   lobules: ['Each cell of the honeycomb is a lobule, about a millimetre across. Blood comes in at the six corners and drains to the vein in the middle, past walls of cells.',
     'The neat hexagon is the textbook\'s drawing; the real thing is rougher. We are now at the size of a grain of sand.'],
-  cells: ['A tenth of a millimetre. This is where your eye gives up, and the walls turn out to be single cells. Red blood cells squeeze past in single file.',
+  cells: ['Now the walls turn out to be single cells, and red blood cells squeeze past in single file. A tenth of a millimetre: this is where your eye gives up.',
     'We choose one liver cell, twenty-five thousandths of a millimetre across, and go in.'],
   cell: ['Inside, it is crowded. Well over a thousand mitochondria, burning fuel. Folded membranes, stores of sugar, and billions of proteins we cannot see yet.',
     'Ahead, the largest thing in the cell: the nucleus, its surface dotted with pores.'],
@@ -7221,14 +7235,14 @@ const DIVE_SAY = {
     'Around here, light itself becomes too coarse to see with. From now on, this is a model.'],
   chromatin: ['The thread, close up. It is not neatly coiled, as old textbooks drew it. It is a loose tangle, and along it, beads: DNA wrapped not quite twice around a spool of protein, about thirty million times over in this one nucleus.',
     'Just ahead, a stretch lies bare. The cell is reading it.'],
-  helix: ['And here it is. The double helix, two millionths of a millimetre wide. Ten letters to every turn.',
-    'This stretch is the start of the gene for albumin, the commonest protein in your blood, and this liver cell is making it now.',
+  helix: ['And here it is. The double helix, two millionths of a millimetre wide. About ten letters to every turn.',
+    'This stretch is the start of the gene for albumin, the commonest protein in the fluid part of your blood, and this liver cell is making it now.',
     'From the whole Earth to here: sixteen powers of ten, and we never left one person, on a blanket, in a park.'],
 };
 // each line's cue, seconds into its band (from the rendered voice: see DIVE_SAY)
 const DIVE_CUES = {
-  earth: [0.8, 8.2], river: [0.8, 10], city: [0.8, 8.2], park: [0.8, 7.2, 14.5], skin: [0.8, 8], liver: [0.8, 8.8],
-  lobules: [0.8, 10.8], cells: [0.8, 10], cell: [0.8, 11.5], nucleus: [0.8, 11.8, 18], chromatin: [0.8, 14.9], helix: [0.8, 7.3, 15],
+  earth: [0.8, 8.2], river: [0.8, 9.7], city: [0.8, 8.2], park: [0.8, 7.2, 14.5], skin: [0.8, 8.1], liver: [0.8, 8.8],
+  lobules: [0.8, 10.8], cells: [0.8, 10.2], cell: [0.8, 11.5], nucleus: [0.8, 11.8, 18], chromatin: [0.8, 14.9], helix: [0.8, 7.7, 16.3],
 };
 
 function buildStory() {
