@@ -84,7 +84,7 @@ chapters start at 0:00, 0:21, 0:50, 1:21, 1:49, 2:25, 3:20, 3:54, 4:34 and
 
 The cell map story (#spatial) has packages/spatial/audio/narration.mp3. Its chapters start at
 0:00, 0:21, 0:59, 1:31, 2:10, 2:45, 3:25, 4:04, 4:40 and 5:19, ending at 5:41;
-its tables are in packages/spatial/main.js.
+its tables are in packages/spatial/src/sets/model.js (built into packages/spatial/main.js).
 
 The flock (#flock, a story package since v186) has packages/flock/audio/narration.mp3. Its chapters start at 0:00, 0:23,
 0:53 and 1:20, ending at 1:36 (after that the flock flies on in explore mode);

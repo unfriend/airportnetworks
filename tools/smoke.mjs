@@ -14678,19 +14678,37 @@ if (runs('packages order')) {
 // take all (v190; sw.js takeAll, HOST.offline): in a page of its own (its own service worker and caches), *Take all
 // stories* takes every file of every listed package (each main.js, minis.js, narration and data, at the addresses the
 // app asks for) into the packages' cache; then, offline, a story never opened here starts and its narration and
-// miniatures are answered from the cache
+// miniatures are answered from the cache. Since v264 the take is started from the headset menu's Settings tab (takeall,
+// v263) in a pretend Quest (FPS_FAKE, at its seat): its idle label, a press greys it (Taking all) or ends on All stories
+// here; the page's own button only if that press found nothing
 if (runs('take all')) {
-  await step('take all: Take all stories takes every package\'s files and narration; then a story opens offline', async () => {
+  await step('take all: Take all stories (pressed in the headset menu) takes every package\'s files and narration; then a story opens offline', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 } }), tp = await ctx.newPage(), out = [];
     tp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message)));
+    await tp.addInitScript(FPS_FAKE);
     try {
       await tp.goto(base + 'index.html');
       await tp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.offline && navigator.serviceWorker && navigator.serviceWorker.controller !== undefined, null, { timeout: 60000 });
       await tp.evaluate(() => navigator.serviceWorker.ready);
-      await tp.reload();
-      await tp.waitForFunction(() => typeof HOST !== 'undefined' && !!navigator.serviceWorker.controller && HOST.packages.state().read, null, { timeout: 60000 });
-      await tp.click('#btnTakeAll').catch(() => tp.evaluate(() => HOST.offline.take(true)));
+      await tp.goto(base + 'index.html#airports');
+      await tp.waitForFunction(() => typeof HOST !== 'undefined' && !!navigator.serviceWorker.controller && HOST.packages.state().read && HOST.curKey === 'airports' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 });
+      await tp.evaluate(() => HOST.cur.peek('xrStart("immersive-vr")'));
+      await tp.waitForFunction(() => window.__fp.session && window.__fp.session.cbs.size && HOST.session === window.__fp.session, null, { timeout: 20000 });
+      const hs = await tp.evaluate(async () => {
+        await window.__fp.runUntil(null, 300);
+        HOST.collab.panelOpen(true); HOST.collab.menuIdle(1e9); HOST.collab.menuTab('settings');
+        const r0 = HOST.collab.menuFind('takeall'), idle = r0 ? r0.label : null, tab = HOST.collab.menuTab();
+        if (r0 && r0.fn) r0.fn();
+        await window.__fp.runUntil(null, 200);
+        const r1 = HOST.collab.menuFind('takeall');
+        return { idle, tab, pressed: !!(r0 && r0.fn), after: r1 ? r1.label : null, want: HOST.offline.state().want };
+      });
+      // (taking, the button is greyed: menuFind finds no region for it; done already, it says so)
+      if (hs.idle !== 'Take all stories' || hs.tab !== 'settings' || !hs.pressed || !((hs.after === null && hs.want) || hs.after === 'All stories here')) out.push('headset menu: ' + JSON.stringify(hs));
+      if (!hs.pressed) await tp.click('#btnTakeAll').catch(() => tp.evaluate(() => HOST.offline.take(true)));
       await tp.waitForFunction(() => { const m = HOST.offline.state().msg; return !!m && (m.state === 'done' || m.state === 'full' || m.state === 'off'); }, null, { timeout: 600000, polling: 1000 });
+      const hs2 = await tp.evaluate(async () => { await window.__fp.runUntil(null, 120); const r = HOST.collab.menuFind('takeall'); const s = HOST.session; if (s) { await s.end(); await window.__fp.runUntil(() => !HOST.session, 2000).catch(() => 0); } return r ? r.label : null; });
+      if (hs2 !== 'All stories here') out.push('headset menu, after the take: ' + JSON.stringify(hs2));
       const r = await tp.evaluate(async () => {
         const m = HOST.offline.state().msg, ix = await (await fetch('packages/index.json', { cache: 'no-store' })).json(), c = await caches.open('networks-packages');
         const miss = [], keys = [];

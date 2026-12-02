@@ -657,7 +657,7 @@ panel and play bar of the story on show, usable there as on the story itself,
 so the story's controls are at hand even when its panels are hidden or out of
 sight), Settings (Exit, which leaves VR or AR, as the story panels have none;
 Recenter; Anchor; Slideshow and Repeat for every story; four headset settings
-for every story; Frame rate, My body, Developer mode, My menu and Real world hides, this headset's own; Sound, this headset's own on or
+for every story; Frame rate and beside it Take all stories, My body, Developer mode, My menu and Real world hides, this headset's own; Sound, this headset's own on or
 off; the sound switches; the studio), Circles (the shared
 room: rooms to join, a room by its code, Room setup, the stations, the locks,
 Show all rings, circles walked into or asked first, the people, your name) and Debug (calibration and alignment, Check here, People, Bodies, Sound check, Trackers, Refresh rate, Foveation and Resolution, What is new, the version,
@@ -882,7 +882,8 @@ its shell files fresh (the cache is for offline use). Each story's file and
 miniatures are taken when the app is installed or updated, only the ones
 that changed, so every story opens offline; a story's other files and its
 narration are kept once it has opened or played on the device, so offline
-you have the narrations you have heard (Take all stories takes the rest). A copy that is open picks up
+you have the narrations you have heard (Take all stories, on the Stories screen and in a headset's
+menu under Settings beside Frame rate, takes the rest). A copy that is open picks up
 a release by itself, about once a minute: new and changed stories are taken
 without losing your place (the story on show is swapped at a quiet moment),
 and a new shell asks first (Reload now or Later; on the Stories screen it

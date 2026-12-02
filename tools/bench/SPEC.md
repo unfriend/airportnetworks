@@ -326,7 +326,7 @@ quality on *NOT COMPARABLE* and names them under the table.
 ## 7. Pretend rays: the seam
 
 **What stories read** (read before deciding): every story's controller is `GL.renderer.xr.getController(i)` (three.js's
-`Group`, `tools/engine/e5_xr.js` `xrController`; the three hand-written stories and the studio likewise). A ray is
+`Group`, `tools/engine/e5_xr.js` `xrController`; the two hand-written stories (airports, proteins) and the studio likewise). A ray is
 read from that group's `matrix` (`xrPoint`: `c.o.setFromMatrixPosition(g.matrix)`, `c.d ... transformDirection(g.matrix)`),
 only while `c.src` is set and `g.visible`. `c.src` comes from the group's `connected` event (or `HOST.inputs` in
 `xrAdopt`); presses come from the group's `selectstart` and `selectend` events, the grip from `squeezestart` and
@@ -2144,8 +2144,8 @@ The page's bench (P):
   (a switch takes effect when a frame reads it). `hello.many` is read in hello's `frameFloor` hook, builds 25 cubes a
   frame under `GL.jobPend`, and draws them without culling.
 - Budget on a page wakes a paused built story with its `pageWake()` twice a second; `out.view` is `'page'`; rows carry
-  `settled`; `progs` is the number of `linkProgram` calls during the step. The hand-written stories (airports, proteins,
-  spatial) have no `pageWake()` and are measured as they draw.
+  `settled`; `progs` is the number of `linkProgram` calls during the step. The two hand-written stories (airports,
+  proteins) have no `pageWake()` and are measured as they draw.
 - Replay: the snapshot's head is three.js's XR camera, which sits about 29 mm behind the pretend viewer with a 96-degree
   field; the viewer is placed so that the camera lands on the snapshot's pose (the offset read at replay time) and `err`
   is measured on the camera. A snapshot with `big: true` gives `same: false` and a `diff` saying why.

@@ -4,7 +4,7 @@
 - 55: The font, the story list and the cards (7.6 KB)
 - 124: Starting a story: listeners and the renderer (5.5 KB)
   - 144: The headset's eyes are the shell's (v228) (4.2 KB)
-- 185: The shell's modules on demand (`HOST.mods`, v226) (4.9 KB)
+- 185: The shell's modules on demand (`HOST.mods`, v226) (5.0 KB)
 - 234: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
 - 279: Loading, and taking over a headset session (2.0 KB)
 - 301: The start screen and the address (4.8 KB)
@@ -226,7 +226,7 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
   its state and some fifteen helpers with the copy's runtime, which every device at a station needs as a story loads
   (`HOST.arrange.current`, called at once by every built story).
 - The headset's canvases (v226): a story panel's or a Stories card's canvas (`makePanel` in `tools/engine/e6_panels.js`,
-  the three hand-written stories and the studio's `e9_panels.js`) and each of `shared.js`'s sheets (the menu, the
+  the two hand-written stories (airports, proteins) and the studio's `e9_panels.js`) and each of `shared.js`'s sheets (the menu, the
   notices, the subtitles, the welcome ...: `sheet()`) get their 2D context, and so their memory, at their first draw
   (`P.ctx` is a getter). The meshes and textures are made as before; a page that never enters a headset draws none
   (airports on a desktop: 27 canvases, 51 MB, before; one empty canvas after).
@@ -1306,8 +1306,8 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
 
 - Sounds inside the stories (phase 2; every story, the design room and the studio keep the same lines, the flock's
   `packages/flock/src/engine/` and the airports' the references): the story's cues are set beside its keys in
-  `buildStory`, `sfxCue(t, name, set, at, o)` (story time; a set and one of its anchors, or for the hand-written three
-  an item: an airport, a protein, a copy or an organelle; `o` play's options and `seq: true` for a marked sequence), and
+  `buildStory`, `sfxCue(t, name, set, at, o)` (story time; a set and one of its anchors, or for the two hand-written
+  stories (airports, proteins) and the cell map (its own `sfxPos`, v264) an item: an airport, a protein, a copy or an organelle; `o` play's options and `seq: true` for a marked sequence), and
   spans of a continuous sound `sfxHold(t0, t1, name, set, at, o)`. The block after the slideshow block (`SFXQ`,
   `sfxCue`, `sfxHold`, `sfxN`, `sfxWhere`, `sfxPlay`, `sfxHidden`, `sfxAct`, `sfxStep`; `sfxPos` after it, identical in
   every built engine) plays a cue as the clock crosses it while the story plays, by the slideshow's crossing rule
@@ -2352,7 +2352,7 @@ the same path through their index, read again at every check: `docs/agents/packa
 - Data at the top (airports and proteins: precomputed constants; spatial: the
   editable `PLACES`, `PROTEINS`, `LINKS`, `TOGETHER`, `MOVES` lists, laid out
   at load time by `LAYOUT`).
-- The start runs in steps (`LOAD`, the same lines in every built engine's `e7_app.js`; the hand-written three keep the
+- The start runs in steps (`LOAD`, the same lines in every built engine's `e7_app.js`; the two hand-written stories (airports, proteins) keep the
   same `loadStep` and `warm` with their own list): `init` (from `setTimeout(init, 40)` as before) lists the steps
   `[label, fn, scene]` and runs them one by one (`loadStep`), calling `HOST.progress` after each; short steps run on
   in one task, and after 40 ms, or a step left half done (a step that returns true runs again), the next runs from a
@@ -2361,7 +2361,7 @@ the same path through their index, read again at every check: `docs/agents/packa
   tissue topology story's liver, the design room's plates and first view; empty elsewhere) and `warm(GL.scene)`, then
   the story (`resize`, `buildDefaults`, `buildStory`, labels, timeline), explore mode (`buildExplore`, `bindCanvas`)
   and the panels (`audioInit`, `xrSetup`, `LOAD.done`, then `initEnd`: the old start's rest, listeners, a link's
-  place, the frame loop). The hand-written three: `buildScene`, `warm(GL.scene)`, story, explore, panels. `warm`
+  place, the frame loop). The two hand-written stories: `buildScene`, `warm(GL.scene)`, story, explore, panels. `warm`
   compiles each material once (`LOAD.seen`) with the scene's lights, as when drawn (`renderer.compile` on a stand-in
   scene holding the lights and one object without its children), until a slice has taken 50 ms; its floor is one
   shader program (in SwiftShader up to about 0.5 s on a quiet machine, more on a loaded one; three.js r128 cannot use
@@ -2370,7 +2370,7 @@ the same path through their index, read again at every check: `docs/agents/packa
   frame, so a story picked meanwhile keeps it). `LOAD.ms` keeps each step's time (`HOST.cur.peek('LOAD.ms')`).
   Nothing else changed: the sets, the first frame, seeking, the clock and the shared-room hooks are as they were.
 - Frame costs (v224, audit row F): the built stories' `pickMemo`, `compileLate` and `pageIdle` (docs/agents/stories.md,
-  "Shared engine parts") are pasted by hand into the hand-written three, and their `frame` returns early on a page at
+  "Shared engine parts") are pasted by hand into the two hand-written stories (airports, proteins), and their `frame` returns early on a page at
   rest (after `audioSync()`, as the built ones); pass and the tutorial have no `pageIdle` (pass's fish are a live simulation, the tutorial's guide lives on the clock).
 - `CH` lists chapters with story-time ranges; `buildStory()` writes the panel
   HTML (elements with `data-at` fade in at that second of the chapter) and the

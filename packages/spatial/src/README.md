@@ -42,3 +42,16 @@ as in the other built stories.
   millisecond, and the model pasted unchanged into `main.js` (`node packages/spatial/src/test-cell.mjs`, no browser).
 - `minis.js`, `props.json`: the miniature (`spatial.cell`, kit b; `node tools/lowpoly/build.mjs`).
 - `SPEC.md`: the brief of the rewrite.
+
+## Known differences from the hand-written story
+
+For the owner to judge on the headset; each is left as the shared engine does it.
+
+- Dragging the cell with the grip in explore mode (the engine's `dragGlobe`, `tools/engine/e5_xr.js`): the azimuth
+  turns by the ray's own angle. The hand-written story divided that turn by cos(latitude) (at least 0.3), so near the
+  cell's poles a drag now lags the ray where it used to keep up with it.
+
+Put back in v264 (found in the rebuild's review): the sound effects' places (`sfxPos` in `engine/e7_app.js` is the
+story's own again: a protein's copy, an organelle's anchor; the shared one put every sound in the cell's middle,
+`test-cell.mjs` checks it), and the title arc and the Signals chapter's step count drawn teal in a headset
+(`XR_ARC_COL`, the shared colour list's `teal`).

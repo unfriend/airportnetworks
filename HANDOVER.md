@@ -34,7 +34,7 @@ The order on the Stories screen is `packages/order.json`; five stories sit on th
 | --- | --- | --- | --- | --- |
 | Network theory: Airports | `airports` | `packages/airports/main.js` (hand-written) | recorded | real (OpenFlights routes) |
 | Network medicine: Proteins | `proteins` | `packages/proteins/main.js` (hand-written) | synthetic (Kokoro, `af_heart`) | curated proteins and interactions |
-| Spatial interactome: Cell map | `spatial` | `packages/spatial/main.js` (hand-written) | synthetic (Kokoro, `af_heart`) | curated, laid out at load time |
+| Spatial interactome: Cell map | `spatial` | `packages/spatial/src/` (built on the shared engine since December 2026) | synthetic (Kokoro, `af_heart`) | curated, laid out at load time |
 | LBI Network Medicine: The future | `lbi` | `packages/lbi/src/` (built) | synthetic (Kokoro, `af_heart`) | illustrative scenes, some real data |
 | Rare muscle diseases: Muscle and heart | `nmd` | `packages/nmd/src/` (built) | synthetic (Kokoro, `af_heart`) | the authors' files (kept out of the repository since 3 November 2026), some stand-ins |
 | Disease endotypes: Endotypes | `endo` | `packages/endo/src/` (built) | synthetic (Kokoro, `af_heart`) | the authors' EndotypY run (kept out of the repository) |
@@ -46,7 +46,7 @@ The order on the Stories screen is `packages/order.json`; five stories sit on th
 | Tissue topology: The shape of tissue | `topo` | `packages/topo/src/` (built) | synthetic (Kokoro, `af_heart`) | every number computed by the authors' package topocyte on their GTEx liver cohort (the files kept out of the repository; only the numbers in it); the poster's numbers all reproduced; the genes and proteins of the last chapter are sketches |
 | Soil microbes: Holding on to nitrogen | `soil` | `packages/soil/src/` (built) | synthetic (Kokoro, `af_heart`) | the field trial's data (16S read counts, their taxonomy, the field metadata; the files kept out of the repository, only the numbers in it); the slides' charts read off (approximate); the soil block, its flows and the field's layout illustrative; the co-occurrence network built for this story |
 | Brain kinase: The switch that sticks (on the Experiments set since v189; written by Christiane Hütter on a fork) | `cdk5` | `packages/cdk5/src/` (built) | synthetic (Kokoro, `af_heart`) | real (the Menche lab's public CDK5_data: the interactome, every layout, colour and link decoded from its VR project's textures, through `CDATA`; never laid out again in the app); the close-ups, tags and the process knots' names ours, said so |
-| Networks for everyone: Pass it on | `pass` | `packages/pass/src/` (built; its globe and cell cut out of `packages/airports/main.js` and `packages/spatial/main.js` at build time) | synthetic (Kokoro `af_heart`; German: Piper, Thorsten) | the airports' routes and the cell map's proteins as in those stories; the fish and the outbreak are simulations; English and German |
+| Networks for everyone: Pass it on | `pass` | `packages/pass/src/` (built; its globe cut out of `packages/airports/main.js`, its cell taken from `packages/spatial/src/sets/model.js` at build time) | synthetic (Kokoro `af_heart`; German: Piper, Thorsten) | the airports' routes and the cell map's proteins as in those stories; the fish and the outbreak are simulations; English and German |
 | Collective motion: Flock | `flock` | `packages/flock/src/` (built) | synthetic (Kokoro, `af_heart`) | a live simulation |
 | Swarm robotics: Robot gang | `robots` | `packages/robots/` (a story package, built from its `src/`) | synthetic (Kokoro, `af_heart`) | a live simulation |
 | Spatial interactome: Back into the cell (on the main cards since v188) | `ppicell` | `packages/ppicell/src/` (built) | synthetic (Kokoro, `af_heart`; 15:08, the longest) | the interactome of Menche et al. 2015 (13,460 proteins, 141,296 links), the Human Protein Atlas's places, since v205 UniProt's membrane sides and the Complex Portal's complexes (its terms to confirm before `main`); the judgement is the story's own method; the model cell is illustrative; since v207 your own network in explore |
@@ -55,7 +55,7 @@ The order on the Stories screen is `packages/order.json`; five stories sit on th
 
 "Built" stories are generated: edit `packages/<key>/src/` and run `node packages/<key>/src/build.mjs`, then `node
 tools/packages/scan.mjs` (`--check` says whether the built file is in step); never edit a built `packages/<key>/main.js`
-by hand (airports, proteins and spatial are hand-written: their `main.js` is the source). What is real and what is a stand-in, story by story, is
+by hand (the two hand-written stories, airports and proteins: their `main.js` is the source). What is real and what is a stand-in, story by story, is
 in [docs/data-and-permissions.md](docs/data-and-permissions.md).
 
 ## Where things stand
@@ -504,8 +504,8 @@ one review round); building the tour with the strongest model throughout took ab
 [docs/agents/layout.md](docs/agents/layout.md) (summed up under "Layout" in [AGENTS.md](AGENTS.md)) lists every file and folder. In short:
 
 - The shell: `index.html`, `shared.js` (shared rooms, the menu, the trackers), `sfx.js`, `sw.js`, and three modules loaded on demand, `occlusion.js`, `ships.js` and `notes.js` (`docs/agents/shell.md`, "The shell's modules on demand").
-- `packages/`: one folder a story (v187: all of them), `packages/<key>/main.js` built from `packages/<key>/src/` (airports,
-  proteins and spatial hand-written), its narration `packages/<key>/audio/narration.mp3`; `packages/order.json` (by hand) their order.
+- `packages/`: one folder a story (v187: all of them), `packages/<key>/main.js` built from `packages/<key>/src/` (the two
+  hand-written stories, airports and proteins, excepted), its narration `packages/<key>/audio/narration.mp3`; `packages/order.json` (by hand) their order.
 - `stories/`: the studio (`studio.js` and its two parts `studio-convert.js` and `studio-edit.js`, built from `tools/studio/`) and `list.js` (by hand; it lists only the studio). The design room (`design.js`, from `tools/design/`) is parked since v217: out of the app, its sources kept.
 - `tools/`: the shared engine (`tools/engine/`), `tools/packages/` (the packages' contract, scan and checks); `tools/studio/` (the studio, its test scenes), `tools/trackers/`
   (the bridge and the fake), `tools/voice/` (the narrations), `tools/lowpoly/` (the miniatures' kits and build; each story's miniatures are in its package since v190); the test scripts.

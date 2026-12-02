@@ -6367,7 +6367,7 @@ HOST.reloadIfUpdated = function () {
 // stories, which shows the progress, and since v263 the headset menu's Settings tab (shared.js, takeRow: can, state). The browser is asked to keep it (navigator.storage.persist); the worker checks
 // the room first (estimate) and says when there is too little. Untested on a headset: Quest Browser's storage
 HOST.offline = (function () {
-  const O = { msg: null, at: 0, want: false };
+  const O = { msg: null, at: 0, want: false, none: 0 };
   const SW = 'serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:' ? navigator.serviceWorker : null;
   const on = () => { try { return localStorage.getItem('pkgAll') === 'on'; } catch (e) { return false; } };
   const installed = () => { try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch (e) { return false; } };
@@ -6404,7 +6404,11 @@ HOST.offline = (function () {
     }
     O.want = true; O.at = Date.now();
     show();
-    return post();
+    // (no worker to ask, v264: the take never starts, so the button is not left on Taking all, and a press works again)
+    const ok = await post().catch(() => false);
+    if (!ok) { O.want = false; O.none = Date.now(); show(); }
+    else O.none = 0;
+    return ok;
   }
   if (SW) {
     SW.addEventListener('message', ev => { const d = ev.data; if (d && d.type === 'take') { O.msg = d; O.at = Date.now(); show(); } });

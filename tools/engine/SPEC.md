@@ -6,8 +6,8 @@ numbers computed from the data staying live (`{tokens}`).
 
 An *arrangement* is plain data laid over a story's own timeline: never code. The story still runs from its own file
 (`stories/<key>.js`, or a package's `main.js`); with an arrangement it plays the same sets, chapters and explore mode,
-retimed and rearranged. Every story built with the shared engine parts (the fourteen built stories, and every package
-made from the template) can be arranged; the hand-written ones (airports, proteins, cell map) and the studio cannot (no
+retimed and rearranged. Every story built with the shared engine parts (the built stories, and every package
+made from the template) can be arranged; the two hand-written ones (airports, proteins) and the studio cannot (no
 *Copy to relay* there).
 
 ## Where it lives

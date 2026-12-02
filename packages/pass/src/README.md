@@ -3,7 +3,7 @@
 An outreach story of the Ludwig Boltzmann Institute for Network Medicine (LBI-NetMed) for a general audience (about 12
 and up): how warnings, viruses and signals spread through networks, at three scales: a school of fish, the airports'
 globe with an outbreak on its routes, and the cell map's cell. English and German. The globe and the cell are the
-airports story's and the cell map story's own, taken unchanged from `packages/airports/main.js` and `packages/spatial/main.js` when
+airports story's and the cell map story's own, taken unchanged from `packages/airports/main.js` and `packages/spatial/src/sets/model.js` when
 the story is built; the fish are new, after the flock. Never edit `packages/pass/main.js` by hand.
 
 ```sh
@@ -14,7 +14,7 @@ node packages/pass/src/test-sets.mjs      # the sets without a browser: the outb
 
 | Path | What it is |
 | --- | --- |
-| `build.mjs` | the assembler; `ORIGINALS` says which sections and declarations of the two hand-written stories are taken (whole, unchanged) and what they hand the sets |
+| `build.mjs` | the assembler; `ORIGINALS` says which sections and declarations of the airports story's main.js (hand-written) and the cell map's model cell (`packages/spatial/src/sets/model.js`, a source since December 2026) are taken (whole, unchanged) and what they hand the sets |
 | `gen/` | the cut-out originals (`airports.js`: `PASS_AIRPORTS`, `spatial.js`: `PASS_SPATIAL`), written by the build for the harness; not committed |
 | `sets/fish.js` | the school of fish in deep water: a live simulation after the flock's (neighbours watched 1-12, links, a shark of its own that swims heavily and, while you are the shark, stays and cruises round the school, the warning flashing from fish to fish) |
 | `sets/globe.js` | the airports' globe behind the set contract, and a seeded S/E/I/R outbreak on its route network |

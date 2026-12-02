@@ -255,7 +255,7 @@ from its words until it is narrated: `node tools/pace.mjs <url> --write <key>`.
   they share. Places follow the Human Protein Atlas and UniProt. Seven moves
   (NF-κB, apoptosis, TFEB, GLUT4, NRF2, and the disease cases ALS and cystic
   fibrosis) switch copies on and off. The lists `PROTEINS`, `LINKS`,
-  `TOGETHER` and `MOVES` at the top of `packages/spatial/main.js` can be edited; the
+  `TOGETHER` and `MOVES` at the top of `packages/spatial/src/sets/model.js` can be edited (then rebuild it and pass); the
   cell model and the protein positions are built when the story loads.
 
 - **The tour** (`packages/lbi/main.js`), after the welcome talk of the Ludwig
@@ -434,8 +434,8 @@ microanatomy story (`packages/micro/main.js`) from `packages/micro/src/`, the ag
 `packages/qubits/src/`, the mutation story (`packages/mutation/main.js`) from `packages/mutation/src/`, the tissue topology story (`packages/topo/main.js`) from `packages/topo/src/`, the soil story (`packages/soil/main.js`) from `packages/soil/src/`, the pass story (`packages/pass/main.js`) from `packages/pass/src/` (with the airports' globe and the cell map's
 cell taken from their stories at build time), the flock
 (`packages/flock/main.js`) from `packages/flock/src/`, and the robot gang (`packages/robots/main.js`) from
-`packages/robots/src/`, each with `node packages/<key>/src/build.mjs` (then `node tools/packages/scan.mjs`); airports,
-proteins and spatial are hand-written (`packages/<key>/main.js` is the source)
+`packages/robots/src/`, each with `node packages/<key>/src/build.mjs` (then `node tools/packages/scan.mjs`); the two
+hand-written stories, airports and proteins, are their own source (`packages/<key>/main.js`)
 (`--check` says whether the built file is out of step).
 `AGENTS.md` also has advice on working economically with AI coding agents.
 

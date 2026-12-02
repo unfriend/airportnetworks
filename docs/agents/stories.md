@@ -1,31 +1,31 @@
 # The built stories (tour, muscle, endotype, PET, microanatomy, ovary, qubits, mutation, tissue topology, soil, CDK5, pass, flock, robots, tutorial, design room)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 36: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (6.3 KB)
-- 101: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (9.4 KB)
-- 193: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 233: The muscle story (`packages/nmd/main.js`) is built the same way (5.5 KB)
-- 303: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 325: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 373: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 396: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 443: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 473: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 521: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 585: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 657: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.4 KB)
-- 755: The pass story (`packages/pass/main.js`) is built the same way (9.3 KB)
-- 841: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 924: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 992: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1042: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1096: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
-- 1166: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1220: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1247: All the way in (`packages/dive/`, a story package on the Experiments set) (6.4 KB)
-- 1309: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1360: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (17.2 KB)
-- 1542: From CLAUDE.md (6.4 KB)
+- 36: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (6.9 KB)
+- 106: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (9.6 KB)
+- 199: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 239: The muscle story (`packages/nmd/main.js`) is built the same way (5.5 KB)
+- 309: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 331: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 379: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 402: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 449: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 479: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 527: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 591: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
+- 663: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.4 KB)
+- 761: The pass story (`packages/pass/main.js`) is built the same way (9.3 KB)
+- 847: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 930: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 998: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1048: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1102: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
+- 1172: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1226: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1253: All the way in (`packages/dive/`, a story package on the Experiments set) (6.4 KB)
+- 1315: The design room (`stories/design.js`) is built the same way (5.0 KB)
+- 1366: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (17.2 KB)
+- 1548: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -70,7 +70,12 @@ What is the engine's now: the headset's panels, menus, landing cards, placement 
 placement point, sized by the view's distance), labels, ray, keyboard state, the footer's story half, arrangements
 (it can be copied to the relay now), `placeLabels` (labels behind the panel hidden). Its own: the explore footer
 (`drawFootX`), the panes' twins with the keyboard (`drawTabPane`), `xrHint` (the cell's words), `xrZoom` and `xrMinD`
-(0.9 to 5 above the surface).
+(0.9 to 5 above the surface), and `sfxPos` (v264, `e7_app.js`: a cue's place is a protein's copy, `'SYM'` or
+`'SYM@place'`, or an organelle, `{ org: k }`, never a set's anchor; the shared one put every sound in the cell's middle).
+The title arc and the Signals chapter's step count are teal in a headset as before (v264: `XR_ARC_COL = 'teal'`, read
+by the shared `drawStoryEl`, and `teal` in its colour list). A difference left for the owner to judge on the headset:
+the engine's `dragGlobe` turns the azimuth by the ray's angle without the old division by cos(latitude), so near the
+poles a drag lags the ray (`packages/spatial/src/README.md`).
 
 Airports' routes (28 November 2026, the owner's Quest run: about 3 ms more a frame from 'edges' on): the 18,858 routes
 (one `LineSegments`) take as few segments as keep each within `ROUTE_TOL` (0.0015 globe radii) of its curve
@@ -100,7 +105,8 @@ Browser, Safari, Firefox) made a slightly different cell before v225 and now sho
 
 ## Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026)
 
-The fourteen built stories each have their own engine files (`packages/<key>/src/engine/e1_head.js` ... `e7_app.js`), copied
+The built stories (fourteen when the parts were made; every package with a `src/build.mjs` now, spatial among them since
+December 2026) each have their own engine files (`packages/<key>/src/engine/e1_head.js` ... `e7_app.js`), copied
 from one story to the next and drifted by generation (lbi, nmd, endo, flock older; micro, ovary, qubits, mutation, topo,
 soil newest). What was the same, byte for byte, in two or more stories now lives once in `tools/engine/<the same file
 name>.js` (340 parts: a declaration with the comment block above it; a name with more than one shared version has the
@@ -116,8 +122,8 @@ file is exactly what it was (every build's `--check` passed unchanged when the p
   story's own files: `tools/voice/narrate.mjs` and `tools/pace.mjs` write the narration tables there as before.
 - The relay's `--build` sees `'../engine/` in each `build.mjs` and rebuilds every story when a part changes.
   `tools/engine/` has no `build.mjs` on purpose (the relay would take it for a story's).
-- The studio (`tools/studio/engine/`) and the hand-written stories (airports, proteins, spatial) do not use the parts
-  yet.
+- The studio (`tools/studio/engine/`) and the two hand-written stories (airports, proteins) do not use the parts
+  yet (spatial does since December 2026).
 - Protein models (`tools/mol/`): the parts `MOLS molLoad molParse molMaterial molMesh molInstanced` draw the `.mol`
   files `tools/mol/build.py` makes from a story's `models.json` (`tools/mol/README.md`). A built story that uses them
   keeps its models in a folder of its own, which goes into `sw.js` `SHELL` (each file) and `relay/server.mjs`
@@ -174,7 +180,7 @@ lbi and nmd's index-based picking; pass's languages). `node tools/engine/parts.m
   changing `pickSig`'s key. `labelRead()` (in the `_placed` part) reads the panel's and the bar's places at the start of
   the frame, before anything is written; `placeLabels` reads them itself when the frame did not.
 - The same, by hand and in the sets (v224, row F's second part): `compileLate` also sends a shader's own textures (its
-  `uniforms`), not only `map`. The three hand-written stories carry copies of `compileLate` (`xrWarm`, `labelSprite`,
+  `uniforms`), not only `map`. The hand-written stories (three then; two, airports and proteins, since spatial was rebuilt) carry copies of `compileLate` (`xrWarm`, `labelSprite`,
   `labelSign`), `pickMemo` (without the sets' matrices; `pickSig`: airports and proteins the pillars' heights, spatial
   `X.iso` and the scenarios `s0..`) wrapped round `pickAirportRay`/`pickCopyRay` (the tests themselves are now
   `pickAirportWith`/`pickCopyWith`), and `pageIdle` (with `pageBusy = () => false`: they build everything in the load);
@@ -1484,7 +1490,7 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
   array (`XR.pvis`) and their hits into another (`XR.phits`) instead of a `filter` and a new hits array a controller a
   frame, and finds the hit panel with a loop, not `find`; `xrUpdate` calls `panelTick` only for panels it does not keep
   hidden (`P.want !== false`) and the story's two, which is exactly where `panelTick` did anything. The same lines are in
-  the engine, flock's, robots' and tutorial's own `xrPoint` and the three hand-written stories. Still a ray a controller
+  the engine, flock's, robots' and tutorial's own `xrPoint` and the two hand-written stories (airports, proteins). Still a ray a controller
   every frame (input edges, hover, drag, scroll and the tip's 100 ms stay as they were), labels still placed every frame.
 - A seek's own frame cost 23 ms (`compileLate` 3.2 ms, six `labelTex`). Do the work in load steps, never in the first frame
   of a chapter or in the frame that opens explore (ppicell's explore entry built the cell 4.5 ms a frame for 200 ms). A

@@ -10408,15 +10408,18 @@ try {
   for (let k = 0; k < 20 && !v0; k++) { await frames(H, 250); v0 = await H.evaluate(() => HOST.cur.collab.view()); }
   for (let k = 0; k < 12 && JSON.stringify(viewV((await roomInfo(code)).keys[kv])) !== JSON.stringify(v0); k++) await frames(H, 250);
   const pub0 = viewV((await roomInfo(code)).keys[kv]);
-  const v1 = [v0[0] > 0 ? v0[0] - 12 : v0[0] + 12, Math.round(((v0[1] + 220) % 360 - 180) * 10) / 10, Math.round(v0[2] * 0.8 * 100) / 100, v0[3], v0[4]];
+  // (v264: spatial is built on the shared engine, its orbit.cur [azimuth, elevation, distance, ...] and its shared view
+  // [lat, lon, ...] with lon = azimuth - 90: the view glides to a longitude of 170 (160 if it is there already) and the
+  // turn here is 25 degrees of azimuth, so the longitude goes past 180 and the shared value wraps to -165 or -175)
+  const v1 = [v0[0] > 0 ? v0[0] - 12 : v0[0] + 12, Math.abs(v0[1] - 170) < 1 ? 160 : 170, Math.round(v0[2] * 0.8 * 100) / 100, v0[3], v0[4]];
   await A.evaluate(([k, v]) => HOST.collab.publish([[k, v]]), [kv, { v: v1, story: OTHER_STORY }]);   // (no ts: it glides in)
   const got1 = await viewIs(v1);
-  await H.evaluate(() => { const o = HOST.cur.peek('orbit'); o.to = null; o.cur[1] += 25; });
+  await H.evaluate(() => { const o = HOST.cur.peek('orbit'); o.to = null; o.cur[0] += 25; });
   const v2 = await H.evaluate(() => HOST.cur.collab.view());
   for (let k = 0; k < 12 && JSON.stringify(viewV((await roomInfo(code)).keys[kv])) !== JSON.stringify(v2); k++) await frames(H, 250);
   const pub2 = viewV((await roomInfo(code)).keys[kv]);
   check(`headset: in explore mode at a station the scene's view is shared (${OTHER_STORY}: published, followed, a turn here goes out)`,
-    !!v0 && JSON.stringify(pub0) === JSON.stringify(v0) && got1 && JSON.stringify(pub2) === JSON.stringify(v2), JSON.stringify({ v0, pub0, v1, got1, v2, pub2 }));
+    !!v0 && JSON.stringify(pub0) === JSON.stringify(v0) && got1 && !!v2 && v2[1] < 0 && v2[0] === v1[0] && JSON.stringify(pub2) === JSON.stringify(v2), JSON.stringify({ v0, pub0, v1, got1, v2, pub2 }));
   // in a shared room the story panel has no Stories button (at a station too), and a Stories screen left open closes by
   // itself (the story goes on as the room has it)
   const sb = await H.evaluate(async () => {

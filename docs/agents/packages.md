@@ -4,19 +4,19 @@
 - 32: The folder (1.4 KB)
 - 55: The index: `tools/packages/scan.mjs` (1.3 KB)
 - 71: The shell (`index.html`, `HOST.packages`) (4.2 KB)
-- 113: The service worker (`sw.js`) (6.0 KB)
-- 174: The relay (`relay/server.mjs`) (0.8 KB)
-- 185: Shared rooms (1.2 KB)
-- 199: Miniatures (v190) (1.3 KB)
-- 213: The rules a package keeps (0.3 KB)
-- 219: The app's own stories as packages (v185) (3.7 KB)
-- 256: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.3 KB)
-- 336: Writing one (12.4 KB)
-  - 347: The template (`tools/packages/template/`) (3.1 KB)
-  - 381: The example (`packages/hello/`) (2.5 KB)
-  - 410: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 433: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 462: Checking one (`tools/packages/check.mjs`) (0.5 KB)
+- 113: The service worker (`sw.js`) (6.3 KB)
+- 176: The relay (`relay/server.mjs`) (0.8 KB)
+- 187: Shared rooms (1.2 KB)
+- 201: Miniatures (v190) (1.3 KB)
+- 215: The rules a package keeps (0.3 KB)
+- 221: The app's own stories as packages (v185) (3.7 KB)
+- 258: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.3 KB)
+- 338: Writing one (12.4 KB)
+  - 349: The template (`tools/packages/template/`) (3.1 KB)
+  - 383: The example (`packages/hello/`) (2.5 KB)
+  - 412: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 435: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 464: Checking one (`tools/packages/check.mjs`) (0.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -168,7 +168,9 @@ little says so (`state: 'full'`). Two files at a time, each tried twice; progres
 Stories screen's row (its label the progress), `navigator.storage.persist()` asked on a press; automatic 20 s after the
 start on an installed app (standalone display) or a device that took them once (`localStorage.pkgAll`), and 3 s after
 `appinstalled`; asked again when a take stops moving for 45 s and whenever the packages' index changes. Since v263 the
-headset menu's Settings tab has the same button, beside *Frame rate* (`shared.js` `takeRow`, from `HOST.offline.state()` and `can()`; the docs:
+headset menu's Settings tab has the same button, beside *Frame rate* (`shared.js` `takeRow`, from `HOST.offline.state()` and `can()`;
+its percent in steps of 5, so the menu is redrawn at most 20 times a take; a take whose `post()` found no worker clears
+`want` and sets `none`, so neither button is left on *Taking all* and a press works again (v264); the docs:
 `docs/agents/shared-rooms.md`, "The menu: Settings tab"). It is this device's own: never in `state()` or the room.
 
 ## The relay (`relay/server.mjs`)

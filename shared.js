@@ -5284,19 +5284,23 @@
   function takeRow() {
     const O = HOST.offline;
     if (!O || !O.take || !O.state) return null;
-    if (O.can && !O.can()) return { label: 'Take all stories', fn: null, on: false, note: 'Not here: it needs the app over HTTPS' };
+    if (O.can && !O.can()) return { label: 'Take all stories', fn: null, on: false, note: 'Take all stories: not here, it needs the app over HTTPS', why: true };
     // (the label within half a row at 22 px: about 20 characters)
     const s = O.state(), m = s.msg, mb = b => Math.max(1, Math.round((+b || 0) / 1048576)), go = () => O.take(true);
-    if (m && m.state === 'run') return { label: 'Taking all: ' + (m.total ? Math.floor(100 * m.done / m.total) : 0) + '%', fn: null, on: true, note: `${m.done} of ${m.total} files, ${mb(m.bytes)} of about ${mb(m.need)} MB` };
-    if (m && m.state === 'full') return { label: 'Too little room', fn: go, on: false, note: `Too little room on this headset (about ${mb(m.need)} MB)` };
-    if (m && m.state === 'off') return { label: 'Offline: try again', fn: go, on: false, note: 'Offline now: press again once online' };
-    if (m && m.state === 'done') return m.failed ? { label: 'Take again: ' + m.failed + ' left', fn: go, on: false, note: `All but ${m.failed} files on this headset` }
+    // (the percent in steps of 5, v264: the menu is drawn again at most 20 times a take, not at each file's message)
+    if (m && m.state === 'run') return { label: 'Taking all: ' + (m.total ? 5 * Math.floor(20 * m.done / m.total) : 0) + '%', fn: null, on: true, note: `${m.done} of ${m.total} files, ${mb(m.bytes)} of about ${mb(m.need)} MB` };
+    // (why: a take that could not start or ended short; drawn beside Frame rate too, v264)
+    if (m && m.state === 'full') return { label: 'Too little room', fn: go, on: false, note: `Too little room on this headset (about ${mb(m.need)} MB)`, why: true };
+    if (m && m.state === 'off') return { label: 'Offline: try again', fn: go, on: false, note: 'Offline now: press again once online', why: true };
+    if (m && m.state === 'done') return m.failed ? { label: 'Take again: ' + m.failed + ' left', fn: go, on: false, note: `All but ${m.failed} files on this headset`, why: true }
       : { label: 'All stories here', fn: go, on: true, note: 'For use offline; new files come by themselves' };
     if (s.want) return { label: 'Taking all…', fn: null, on: true, note: 'Starting' };
+    if (s.none) return { label: 'Take all stories', fn: go, on: false, note: 'It could not start here: press again', why: true };
     return { label: 'Take all stories', fn: go, on: false, note: 'Every story and its narration on this headset, for use offline' };
   }
-  // (the label and whether it presses: the menu is drawn again at most once a percent, not at each file's message)
-  const takeSig = () => { const r = takeRow(); return r ? r.label + !!r.fn + (HOST.xr.setFps ? '' : r.note) : ''; };
+  // (the label, whether it presses and a reason: the note's file counts change with every file, so they are drawn only
+  // when the menu is redrawn anyway)
+  const takeSig = () => { const r = takeRow(); return r ? r.label + !!r.fn + (r.why ? r.note : '') : ''; };
   function pageRow(key) {
     const m = meta(key), w = PAGE_ROW[key];
     if (!m || m.unknown) return { label: w.open, fn: null, note: 'Not in this version of the app', col: '' };
@@ -5535,9 +5539,12 @@
       if (HOST.xr.setFps) {
         const fo = fpsOn();
         button(S, 'fps', x, y, bw, 60, fo ? 'Frame rate: on' : 'Frame rate: off', () => HOST.xr.setFps(!fo), { on: fo });
-        if (ta) button(S, 'takeall', x + bw + 16, y, bw, 60, ta.label, ta.fn, { on: ta.on, px: 22 });
+        // (v264: greyed for a reason, its reason in the button's place; a take that failed, its reason on a line below)
+        if (ta && !ta.fn && ta.why) note(ta.note, y);
+        else if (ta) button(S, 'takeall', x + bw + 16, y, bw, 60, ta.label, ta.fn, { on: ta.on, px: 22 });
         else note('This headset\'s own: frames a second, triangles and draw calls', y);
         y += 76;
+        if (ta && ta.fn && ta.why) { ctx.font = FONT(21); ctx.fillStyle = MUTED; ctx.fillText(fit(ctx, ta.note, w - 8), x + 4, y + 2); y += 30; }
       } else if (ta) {
         button(S, 'takeall', x, y, bw, 60, ta.label, ta.fn, { on: ta.on, px: 22 });
         note(ta.note, y);

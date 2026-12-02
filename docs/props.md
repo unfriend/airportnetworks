@@ -76,7 +76,7 @@ Data kinds: **real** = the authors' or a public dataset; **figures** = numbers t
 - `nmd/motor` (the motor unit and the heart) is used unchanged by the endotype story.
 - `topo/slide` and `topo/map` share the slide's frame (the window of 6,716 cells); `mutation/tree` and `mutation/stem` share the tree's frame; `micro/atlas` hands over to `micro/hier` (`atlas_net` with `hier_grow`, keyed at the same times).
 - `soil/net` is drawn in `soil/field`'s frame (the cloud and the network over the field, centred at (0, 1.3, 0)); the soil story also uses `lbi/web` unchanged, only its globe (with the engine's hop from Vienna to Japan). `soil/net` adapts the endotype story's `net` set, and `soil/field` the flock's swaying reeds (its wheat) and the ovary charts' stacking movement (its cores); the soil story pastes the topology story's look (`TLOOK`) unchanged.
-- `pass/globe` and `pass/cell` are the airports story's globe and the cell map story's cell, cut unchanged out of `packages/airports/main.js` and `packages/spatial/main.js` at build time by `packages/pass/src/build.mjs` (rebuild the pass story after changing either) and wrapped as sets (`packages/pass/src/sets/globe.js`, `cell.js`). `pass/fish` adapts the flock's simulation. The flock and the robots are life size (1 unit = 1 m); so are `pass/fish` and the PET scanner.
+- `pass/globe` and `pass/cell` are the airports story's globe and the cell map story's cell, taken unchanged from `packages/airports/main.js` (cut out) and `packages/spatial/src/sets/model.js` (whole) at build time by `packages/pass/src/build.mjs` (rebuild the pass story after changing either) and wrapped as sets (`packages/pass/src/sets/globe.js`, `cell.js`). `pass/fish` adapts the flock's simulation. The flock and the robots are life size (1 unit = 1 m); so are `pass/fish` and the PET scanner.
 - `tutorial/guide` is drawn by the people's bodies (`bodies.js`, a draw set of its own) and props of its own; its script, `packages/tutorial/src/sets/script.js`, is a shared part, not a prop.
 - `packages/lbi/src/sets/demo.js` is a tiny example set (points on a sphere) used by the harness; no story uses it, so it is not listed.
 
@@ -1961,11 +1961,11 @@ Other exports: `setLang`.
 The cell map story's cell exactly as it is (249 proteins in 13 places, 252 links, 10 organelles, 7 moves): organelles appear one by one, proteins and links by place or colour, the growth signal from EGF to SRF, the TNF to NF-kB relay, and the moves that go wrong (CFTR in the ER, TDP-43 leaving the nucleus).
 
 - **File:** `packages/pass/src/sets/cell.js`; manifest `packages/pass/src/sets/cell.md`.
-- **Belongs to:** the pass story; reuses packages/spatial/main.js (cell cut out unchanged).
+- **Belongs to:** the pass story; reuses packages/spatial/src/sets/model.js (the cell taken whole, unchanged).
 - **Frame:** Radius 1, centred on the origin; a cell about 20 micrometres across, the membrane a slightly flattened ellipsoid.
 - **Size:** radius 1.
-- **Data (illustrative):** reads PASS_SPATIAL (cut out of packages/spatial/main.js at build). Curated protein locations and links (complexes, textbook pathways, Human Protein Atlas / UniProt); the layout is illustrative.
-- **Cost and notes:** Cut unchanged out of packages/spatial/main.js by packages/pass/src/build.mjs. 541 anchors (one per protein copy and organelle). cell_cue and the moves ease at a limited rate (MOVE_P). English and German (roles in ROLE_DE). Exports api (pick, info, select, moveDelta, protein, copyOf, pos, search, moves, move, path, highlight, setFocus, isolate, places, growthPath, relay, counts). Node cold build 306 ms.
+- **Data (illustrative):** reads PASS_SPATIAL (packages/spatial/src/sets/model.js, taken whole at build). Curated protein locations and links (complexes, textbook pathways, Human Protein Atlas / UniProt); the layout is illustrative.
+- **Cost and notes:** Taken whole and unchanged from packages/spatial/src/sets/model.js by packages/pass/src/build.mjs. 541 anchors (one per protein copy and organelle). cell_cue and the moves ease at a limited rate (MOVE_P). English and German (roles in ROLE_DE). Exports api (pick, info, select, moveDelta, protein, copyOf, pos, search, moves, move, path, highlight, setFocus, isolate, places, growthPath, relay, counts). Node cold build 306 ms.
 
 | param | range | default | eased | what it does |
 | --- | --- | --- | --- | --- |

@@ -32,7 +32,7 @@ These decisions override the plan of v184 (the record) where they differ.
   flock is collab's `HEADSET_STORY`) and `tools/packages/move.mjs` for the next moves. Then the built stories tail first
   in batches, the tutorial last of them, then the three wrapped, airports last; cleanup (Z) at the end.
 
-### Status (v185 to v263) and how the next stories move
+### Status (v185 to v264) and how the next stories move
 
 What was done at v185, v186, v187 and v190, release by release, is in `docs/history/plans/packages-migration-plan.md` ("What was done"); the plan as written at v184 (sections 0 to 12, the old "Moving a built story" steps) is there too, a record.
 
@@ -54,10 +54,15 @@ key is the package's narration); `tools/packages/move.mjs` is kept as a record a
 `tools/update.mjs` still know the old tree (`stories/<key>.js`, `audio/narration-<key>.mp3`) on purpose: `update.mjs`
 compares an old commit, which has it.
 
+Done at v264: spatial rebuilt on the shared engine (R1, `packages/spatial/src/`), with the review's fixes (its sound
+effects' places, teal in a headset, `collab.mjs`'s shared-view turn); `tools/engine/all.mjs` builds in `packages/order.json`'s
+order, then the rest by name. Under way (not in this tree yet): the rewrites of proteins and airports (R3, R2).
+
 What is still left: `stories/list.js`, once `main` has carried v187 or later for a while (above; not yet);
 `stories/design.js` stays as it is (the parked design room); the rewrites of airports and proteins (R2, R3, "Left
 for later" below; spatial's, R1, was done on 2 December 2026: `packages/spatial/src/`); the shared library (G3); and `collab.mjs`'s
-per-story expressions for the wrapped two and spatial (unchanged: they run in the page; spatial's names kept).
+per-story expressions for the wrapped two and spatial (they run in the page; spatial's names kept, but its shared-view
+round turns the engine's azimuth, `orbit.cur[0]`, since v264: `orbit.cur[1]` is the elevation now).
 
 ## Left for later (the owner, 23 November 2026: "leave for later for now, add to docs")
 

@@ -1,7 +1,8 @@
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
-// (the path pane's steps and the step counter in teal, as the hand-written story drew them)
-VC.teal = '#38e6c7';
+// (the title arc in teal, as the hand-written story drew it; the step counter's class teal and the path pane's steps in
+// VC.teal, the shared colour list's since v264)
+const XR_ARC_COL = 'teal';
 //#use sigMain
 // the story's own part of the main panel's signature (sigMain): the growth signal's steps as they are counted
 const sigMainS = () => (curCh && curCh.key === 'signal' ? $('#steps').textContent : '');

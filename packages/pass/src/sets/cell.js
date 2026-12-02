@@ -1,5 +1,5 @@
-// The cell map story's cell (packages/spatial/main.js: its compartments, 249 proteins in their places, their links, the
-// dotted links between copies of one protein, its moves and signals and the wrong-place cases, cut out of that story at
+// The cell map story's cell (packages/spatial/src/sets/model.js: its compartments, 249 proteins in their places, their
+// links, the dotted links between copies of one protein, its moves and signals and the wrong-place cases, taken whole at
 // build time as PASS_SPATIAL and built by its own buildScene, unchanged) behind the set contract. What the cell map's
 // story and explore mode drive (applyUniforms, exploreStep's travelling proteins, updateLight) is redone here from
 // params, in that story's own words where it can be. Radius 1 (a cell about 20 micrometres across), centred on the

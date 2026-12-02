@@ -269,7 +269,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   languages (the pass story) gets a recording per language on one timeline: English with `af_heart`, German with
   Piper's Thorsten voice (`de_DE-thorsten-high`, the owner's choice), `packages/pass/audio/narration.mp3` and
   `packages/pass/audio/narration-de.mp3`.
-- `tools/engine/` - the engine parts the fourteen built stories share (`e1_head.js` ... `e7_app.js`: each part a
+- `tools/engine/` - the engine parts every built story shares (`e1_head.js` ... `e7_app.js`: each part a
   declaration, named in a story's engine file by a `//#use` line), `parts.mjs` (the builds' `expand`; run alone it
   lists who uses what), `all.mjs` (rebuilds, or `--check`s, every story that uses them) and three before/after
   comparisons for refactors, `same.mjs`, `xrsame.mjs`, `panelsame.mjs` (`docs/agents/testing.md`); see

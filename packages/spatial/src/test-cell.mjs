@@ -45,6 +45,21 @@ check(!off.length, `each chapter starts on the recording's clock where it did ($
 check(sync.length === 62 && sync[sync.length - 1][0] === 341.12 && sync[sync.length - 1][1] === 220, `NARRATION_SYNC: 62 pairs, ending at 341.12 s (${sync.length})`);
 check(ends.outro === 336.85 && Object.keys(ends).length === 10, 'NARRATION_ENDS: each chapter\'s words end where they did');
 
+// ---- a sound's place (v264): the story's own sfxPos (e7_app.js), not the shared one, which knows only a set's anchors
+// and put every cue in the cell's middle; a protein's copy where the copy is, an organelle at its anchor
+const e7 = fs.readFileSync(path.join(here, 'engine/e7_app.js'), 'utf8'), sp = e7.match(/\nfunction sfxPos\(set, at, out\) \{[\s\S]*?\n\}/);
+check(!/^\/\/#use[^\n]*\bsfxPos\b/m.test(e7) && !!sp, 'e7_app.js defines its own sfxPos (not the shared one by //#use)');
+if (sp) {
+  const V = () => { const v = { x: 0, y: 0, z: 0, set(x, y, z) { v.x = x; v.y = y; v.z = z; return v; }, fromArray(a) { return v.set(a[0], a[1], a[2]); }, applyMatrix4() { return v; } }; return v; };
+  const nodePos = (c, h, out) => out.set(M.POS[3 * c], M.POS[3 * c + 1], M.POS[3 * c + 2]);
+  const GL = { world: { matrixWorld: null }, orgAnchor: [[0.52, 0.72, 0.36]] };
+  const f = vm.runInNewContext(`(${sp[0].trim()})`, { CP: M.CP, NET, nodePos, GL, isFinite });
+  const c = M.CP('EGFR@pm'), a = V(), b = V(), o = V();
+  f(null, 'EGFR@pm', a); f(null, { org: 0 }, b); f(null, null, o);
+  check(Number.isInteger(c) && a.x === M.POS[3 * c] && a.y === M.POS[3 * c + 1] && Math.hypot(a.x, a.y, a.z) > 0.1 && b.x === 0.52 && o.x === 0 && o.y === 0 && o.z === 0,
+    `sfxPos: EGFR@pm at its copy (${[a.x, a.y, a.z].map(v => v.toFixed(2))}), an organelle at its anchor, none at the middle`);
+}
+
 // ---- the built file holds the model as it is
 const main = fs.readFileSync(path.join(here, '../main.js'), 'utf8');
 check(main.includes(src.slice(at).trimEnd()), 'main.js holds sets/model.js unchanged (node packages/spatial/src/build.mjs if not)');

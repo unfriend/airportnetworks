@@ -17,7 +17,18 @@ function audioInit() {
 }
 //#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
 //#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
-//#use sfxPos
+// a sound's place (sound effects): a protein's copy (its index, or 'SYM' or 'SYM@place') or an organelle ({ org: k }: its
+// anchor) in the cell, or [x, y, z] in the cell's frame; none: the cell's middle. The story's own, as before the rebuild
+// (the shared sfxPos knows only a set's anchors, and this story's cues name a protein or an organelle, never a set)
+function sfxPos(set, at, out) {
+  const c = typeof at === 'string' ? CP(at) : at;
+  if (Number.isInteger(c) && c >= 0 && c < NET.NC) nodePos(c, 0, out);
+  else if (at && at.org !== undefined && GL.orgAnchor && GL.orgAnchor[at.org]) out.fromArray(GL.orgAnchor[at.org]);
+  else if (Array.isArray(at)) out.fromArray(at);
+  else out.set(0, 0, 0);
+  out.applyMatrix4(GL.world.matrixWorld);
+  return isFinite(out.x + out.y + out.z);
+}
 // ================================================================== APP ==
 const APP = {
   mode: 'story', t: 0, playing: true,
