@@ -1,16 +1,25 @@
 {
-  "version": "networks-v266",
+  "version": "networks-v267",
   "date": "2026-12-02",
   "new": [
+    "Enter VR or AR from the start page now opens the Stories screen on its own, with no story loaded behind it.",
+    "Every card there says Start, and the story you pick opens in the same headset view, where the cards stood.",
+    "Leave the headset view from that screen and you are back on the start page, with nothing loaded.",
     "The three oldest stories, Network theory, Network medicine and Spatial interactome, now run on the same engine as the others.",
     "So their headset panels, menus, Stories cards and placement are the shared ones, and one fix reaches every story.",
     "Their words, recordings, sounds and explore tabs are as before; sounds come from the airport, protein or part of the cell they belong to.",
     "In a headset the title arcs keep their colours: magenta for the airports and the proteins, teal for the cell map; the shortest paths stay violet.",
     "Network theory in a headset: pressing Explore while the globe leans over (Degree, Hubs, Betweenness) no longer turns it.",
     "Take all stories in the headset menu no longer stays stuck on Taking all when a take cannot start, also where no service worker can ever start, and says why it is greyed or why it stopped.",
-    "This release (v266) only corrects texts and test tools."
+    "v266 only corrected texts and test tools; v264 to v266 come together with this release."
   ],
   "test": [
+    "On the Quest, on the start page, press VR: the loading card, then the arch of story cards, with stars behind them and no Back to the story.",
+    "The same with AR: the cards float in your room.",
+    "The first card (Network theory) now loads where it used to resume at once: press it and wait for its loading card.",
+    "Press another card, then the Stories button in that story: its own Stories screen, with Resume and Back to the story as before.",
+    "Open the menu on the Stories screen (a stick's click): Settings, Anchor, Recenter and Exit work; Experiments and back work.",
+    "Exit from the Stories screen: the start page again, VR offered, nothing loaded.",
     "On the Quest, play each of the three stories for a few chapters: the panel, the subtitles and the scene where you expect them.",
     "Network theory: the title arc magenta, the flights counter and the shortest path's labels violet in the Paths chapter.",
     "Network theory: in the Hubs chapter press Explore: the globe should stay exactly where it is.",
@@ -24,6 +33,11 @@
     "Open the menu, Settings, and press Take all stories: it counts up in steps of five percent, then says All stories here."
   ],
   "untested": [
+    "The new Stories screen in a real headset: the trigger and pinch on a card, the menu, placement and comfort (checked with a pretend headset only).",
+    "Taking the headset off for more than three seconds on the new Stories screen (a new wearer).",
+    "Joining a shared room from the new Stories screen.",
+    "How long the new Stories screen takes to appear on the Quest, and its frame time.",
+    "The hover ticks on its cards (unheard).",
     "How the three stories look and feel in a headset: panels, menus, placement, the thumbstick, the trigger's drag and the grip.",
     "The thumbstick now spins at a steady speed and zooms by the distance from the middle: it may feel a little different close up.",
     "The globe staying still at Explore was checked with a pretend headset only.",
