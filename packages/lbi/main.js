@@ -10168,7 +10168,9 @@ const _xa = new THREE.Vector3(), _xb = new THREE.Vector3(), _xc = new THREE.Vect
 const _xX = new THREE.Vector3(1, 0, 0), _xY = new THREE.Vector3(0, 1, 0);
 function xrPlace(v, dt) {
   if (xrPlaceLife(v)) return;   // (life size round you: the story's own placing)
-  const d = Math.max(v[2], 0.05);
+  // (explore mode's view no nearer than a story's XR_MIN_PLACE where it names one: a view shared from a page may come
+  // closer than the headset's own zoom; only the placing, the view and what it publishes stay as they are)
+  const d = Math.max(v[2], typeof XR_MIN_PLACE === 'number' && typeof orbit !== 'undefined' && v === orbit.cur ? XR_MIN_PLACE : 0.05);
   _xq.setFromAxisAngle(_xX, clamp(v[1], -85, 85) * D2R).multiply(_xq2.setFromAxisAngle(_xY, -v[0] * D2R));
   const R0 = XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10) * XR.size;   // (times the size your hands or the room gave it)
   XR.hitR = 1.15 * d / 3.6;
@@ -10433,7 +10435,8 @@ function placeLabelXR(L, alpha, S) {
   const m = L === XR.tip ? 'face' : XR.lm, fixed = m === 'fixed';
   if (alpha <= 0.001 || m === 'hidden') { hideLabelXR(L); return; }
   if (fixed ? L.sprite : L.sign) (fixed ? L.sprite : L.sign).visible = false;
-  const sp = fixed ? labelSign(L) : labelSprite(L), o = alpha;
+  // (a story's labelFade, where it has one, fades a label too, not the pointer's tip: XR.camLocal is your head in the scene's frame)
+  const sp = fixed ? labelSign(L) : labelSprite(L), o = L !== XR.tip && typeof labelFade === 'function' ? alpha * labelFade(L, XR.camLocal) : alpha;
   sp.visible = o > 0.01;
   sp.material.opacity = o;
   labelPos(L, sp.position);
@@ -10515,7 +10518,9 @@ function startDrag(c) {
   const [az, el] = rayAngles(c), centre = _xp.setFromMatrixPosition(GL.world.matrixWorld);
   return { az, el, az0: az, el0: el, moved: false, k: Math.max(0.6, (c.o.distanceTo(centre) - XR.R) / XR.R) };
 }
-// dragging moves the globe surface along with the ray (explore mode only)
+// dragging moves the globe surface along with the ray (explore mode only). A story that says XR_DRAG_LAT = true turns
+// east-west by the ray's angle over max(0.3, cos(latitude)), as the three once hand-written stories did, so the surface
+// point stays under the ray near the poles too; without it the turn is the ray's angle (every other story)
 function dragGlobe(c, st) {
   const [az, el] = rayAngles(c);
   if (!st.moved) {
@@ -10529,7 +10534,7 @@ function dragGlobe(c, st) {
   if (APP.mode !== 'explore') return;
   orbit.to = null;
   const kd = st.k / D2R;
-  orbit.cur[0] -= da * kd;
+  orbit.cur[0] -= da * kd / (typeof XR_DRAG_LAT !== 'undefined' && XR_DRAG_LAT ? Math.max(0.3, Math.cos(orbit.cur[1] * D2R)) : 1);
   orbit.cur[1] = clamp(orbit.cur[1] - de * kd, -80, 80);
 }
 function xrPress(c) {

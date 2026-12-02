@@ -2407,7 +2407,7 @@ SETS.ppi = function (K) {
 SETS.ppi.prep = () => XDATA.need(['ppi', 'targets', 'diseases'], pkgUrl) && ppiPrep();
 
 // The airports story's globe (its land and lakes, LAND_B64 and LAKES_B64, and its two shaders, cut at build time from
-// packages/airports/main.js by src/c-cut.mjs: EXPO_GLOBE, unchanged; the land texture made as that story makes it; not
+// packages/airports/src/sets/model.js by src/c-cut.mjs: EXPO_GLOBE, unchanged; the land texture made as that story makes it; not
 // its routes), turned to Europe. On it the 32 countries with data (EEA E-PRTR, 2007-2020); above each, its substances
 // far above the European level rising as two columns of dots, to air (light) and to water (deep blue); one country and
 // one substance picked, threads down from it to the diseases close to it in the map (laid round the country's foot);
@@ -3279,13 +3279,18 @@ function labelRead() {
   LRECT.f = window.__frames || 0;
   LRECT.pr = $('#panel').getBoundingClientRect(); LRECT.bar = $('#bar').getBoundingClientRect().top || window.innerHeight;
 }
+// A story may fade labels itself (the airports: behind the globe): labelFade(null) once a frame gives what it needs (fc),
+// labelFade(L, fc) a label's factor; without it every label is as alphaOf says. The rows are kept (no arrays a frame)
+const _lvis = [], _lrow = [], _lbox = [], _lvisBy = (p, q) => p[2] - q[2];
 function placeLabels(list, alphaOf) {
-  _placed.length = 0;
-  const vis = [], W = window.innerWidth, H = window.innerHeight;
+  _placed.length = 0; _lvis.length = 0;
+  const W = window.innerWidth, H = window.innerHeight, fade = typeof labelFade === 'function', fc = fade ? labelFade(null) : null;
   if (LRECT.f !== (window.__frames || 0)) labelRead();
   const pr = LRECT.pr, barTop = LRECT.bar;
   for (const L of list) {
-    let o = Math.round(alphaOf(L) * 100) / 100, x = 0, y = 0;
+    let o = alphaOf(L), x = 0, y = 0;
+    if (fade && o > 0.001) o *= labelFade(L, fc);
+    o = Math.round(o * 100) / 100;
     if (o > 0) {
       labelPos(L, _v).applyMatrix4(GL.world.matrixWorld).project(GL.camera);
       if (_v.z > 1 || Math.abs(_v.x) > 1.2 || Math.abs(_v.y) > 1.2) o = 0;
@@ -3305,18 +3310,23 @@ function placeLabels(list, alphaOf) {
     }
     if (o !== L.o) { L.el.style.opacity = o; L.o = o; }
     if (o <= 0) continue;
-    vis.push([L, x, y]);
+    const r = _lrow[_lvis.length] || (_lrow[_lvis.length] = [null, 0, 0]);
+    r[0] = L; r[1] = x; r[2] = y; _lvis.push(r);
   }
-  vis.sort((p, q) => p[2] - q[2]);
-  for (const [L, x, y0] of vis) {
-    let y = y0;
+  _lvis.sort(_lvisBy);
+  for (const r of _lvis) {
+    const L = r[0], x = r[1];
+    let y = r[2];
     for (let pass = 0; pass < 6; pass++) {
-      const hit = _placed.find(r => x < r[0] + r[2] && r[0] < x + L.w && y < r[1] + r[3] && r[1] < y + L.h);
+      let hit = null;
+      for (const b of _placed) if (x < b[0] + b[2] && b[0] < x + L.w && y < b[1] + b[3] && b[1] < y + L.h) { hit = b; break; }
       if (!hit) break;
       y = hit[1] + hit[3] + 2;
     }
-    _placed.push([x, y, L.w, L.h]);
+    const b = _lbox[_placed.length] || (_lbox[_placed.length] = [0, 0, 0, 0]);
+    b[0] = x; b[1] = y; b[2] = L.w; b[3] = L.h; _placed.push(b);
     L.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    r[0] = null;
   }
 }
 
@@ -4827,7 +4837,8 @@ function placeLabelXR(L, alpha, S) {
   const m = L === XR.tip ? 'face' : XR.lm, fixed = m === 'fixed';
   if (alpha <= 0.001 || m === 'hidden') { hideLabelXR(L); return; }
   if (fixed ? L.sprite : L.sign) (fixed ? L.sprite : L.sign).visible = false;
-  const sp = fixed ? labelSign(L) : labelSprite(L), o = alpha;
+  // (a story's labelFade, where it has one, fades a label too, not the pointer's tip: XR.camLocal is your head in the scene's frame)
+  const sp = fixed ? labelSign(L) : labelSprite(L), o = L !== XR.tip && typeof labelFade === 'function' ? alpha * labelFade(L, XR.camLocal) : alpha;
   sp.visible = o > 0.01;
   sp.material.opacity = o;
   labelPos(L, sp.position);
@@ -4933,7 +4944,9 @@ function startDrag(c) {
   const [az, el] = rayAngles(c), centre = _xp.setFromMatrixPosition(GL.world.matrixWorld);
   return { az, el, az0: az, el0: el, moved: false, k: Math.max(0.6, (c.o.distanceTo(centre) - XR.R) / XR.R) };
 }
-// dragging moves the globe surface along with the ray (explore mode only)
+// dragging moves the globe surface along with the ray (explore mode only). A story that says XR_DRAG_LAT = true turns
+// east-west by the ray's angle over max(0.3, cos(latitude)), as the three once hand-written stories did, so the surface
+// point stays under the ray near the poles too; without it the turn is the ray's angle (every other story)
 function dragGlobe(c, st) {
   const [az, el] = rayAngles(c);
   if (!st.moved) {
@@ -4947,7 +4960,7 @@ function dragGlobe(c, st) {
   if (APP.mode !== 'explore') return;
   orbit.to = null;
   const kd = st.k / D2R;
-  orbit.cur[0] -= da * kd;
+  orbit.cur[0] -= da * kd / (typeof XR_DRAG_LAT !== 'undefined' && XR_DRAG_LAT ? Math.max(0.3, Math.cos(orbit.cur[1] * D2R)) : 1);
   orbit.cur[1] = clamp(orbit.cur[1] - de * kd, -80, 80);
 }
 function xrPress(c) {

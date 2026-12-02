@@ -3672,7 +3672,8 @@ function placeLabelXR(L, alpha, S) {
   const m = L === XR.tip ? 'face' : XR.lm, fixed = m === 'fixed';
   if (alpha <= 0.001 || m === 'hidden') { hideLabelXR(L); return; }
   if (fixed ? L.sprite : L.sign) (fixed ? L.sprite : L.sign).visible = false;
-  const sp = fixed ? labelSign(L) : labelSprite(L), o = alpha;
+  // (a story's labelFade, where it has one, fades a label too, not the pointer's tip: XR.camLocal is your head in the scene's frame)
+  const sp = fixed ? labelSign(L) : labelSprite(L), o = L !== XR.tip && typeof labelFade === 'function' ? alpha * labelFade(L, XR.camLocal) : alpha;
   sp.visible = o > 0.01;
   sp.material.opacity = o;
   labelPos(L, sp.position);

@@ -1339,7 +1339,6 @@ const NARRATION_SYNC = [
   [179.8, 166], [181, 167.2], [189, 172], [197, 176], [203, 184], [210, 196], [213, 197.2],  // robustness
   [220, 204.6], [231.4, 216],                        // recap
 ];
-// recording time -> original story time
 // where each chapter's voice ends in packages/airports/audio/narration.mp3 (seconds; measured with ffmpeg's silencedetect at -38 dB,
 // plus 0.1 s: the end of the words, not of the chapter, which can come earlier). A slideshow stop lets the voice
 // finish there before the story waits (slideVoice). Betweenness's words end before its stop and the Recap has
@@ -1741,19 +1740,17 @@ function labelRead() {
   LRECT.f = window.__frames || 0;
   LRECT.pr = $('#panel').getBoundingClientRect(); LRECT.bar = $('#bar').getBoundingClientRect().top || window.innerHeight;
 }
-// how far a label shows from a camera at c in the globe's frame: it fades out as it slips behind the globe
-const labelShows = (L, c) => GL.sets.globe.shows(anchorOf(L.set, L.at), c);
-// the engine's placeLabels, and each label faded as it slips behind the globe (the camera in the globe's frame: _lc)
-const _lc = new THREE.Vector3(), _lm = new THREE.Matrix4();
+// A story may fade labels itself (the airports: behind the globe): labelFade(null) once a frame gives what it needs (fc),
+// labelFade(L, fc) a label's factor; without it every label is as alphaOf says. The rows are kept (no arrays a frame)
+const _lvis = [], _lrow = [], _lbox = [], _lvisBy = (p, q) => p[2] - q[2];
 function placeLabels(list, alphaOf) {
-  _placed.length = 0;
-  const vis = [], W = window.innerWidth, H = window.innerHeight;
+  _placed.length = 0; _lvis.length = 0;
+  const W = window.innerWidth, H = window.innerHeight, fade = typeof labelFade === 'function', fc = fade ? labelFade(null) : null;
   if (LRECT.f !== (window.__frames || 0)) labelRead();
   const pr = LRECT.pr, barTop = LRECT.bar;
-  _lc.setFromMatrixPosition(GL.camera.matrixWorld).applyMatrix4(_lm.copy(GL.sets.globe.group.matrixWorld).invert());
   for (const L of list) {
     let o = alphaOf(L), x = 0, y = 0;
-    if (o > 0.001) o *= labelShows(L, _lc);
+    if (fade && o > 0.001) o *= labelFade(L, fc);
     o = Math.round(o * 100) / 100;
     if (o > 0) {
       labelPos(L, _v).applyMatrix4(GL.world.matrixWorld).project(GL.camera);
@@ -1774,19 +1771,32 @@ function placeLabels(list, alphaOf) {
     }
     if (o !== L.o) { L.el.style.opacity = o; L.o = o; }
     if (o <= 0) continue;
-    vis.push([L, x, y]);
+    const r = _lrow[_lvis.length] || (_lrow[_lvis.length] = [null, 0, 0]);
+    r[0] = L; r[1] = x; r[2] = y; _lvis.push(r);
   }
-  vis.sort((p, q) => p[2] - q[2]);
-  for (const [L, x, y0] of vis) {
-    let y = y0;
+  _lvis.sort(_lvisBy);
+  for (const r of _lvis) {
+    const L = r[0], x = r[1];
+    let y = r[2];
     for (let pass = 0; pass < 6; pass++) {
-      const hit = _placed.find(r => x < r[0] + r[2] && r[0] < x + L.w && y < r[1] + r[3] && r[1] < y + L.h);
+      let hit = null;
+      for (const b of _placed) if (x < b[0] + b[2] && b[0] < x + L.w && y < b[1] + b[3] && b[1] < y + L.h) { hit = b; break; }
       if (!hit) break;
       y = hit[1] + hit[3] + 2;
     }
-    _placed.push([x, y, L.w, L.h]);
+    const b = _lbox[_placed.length] || (_lbox[_placed.length] = [0, 0, 0, 0]);
+    b[0] = x; b[1] = y; b[2] = L.w; b[3] = L.h; _placed.push(b);
     L.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    r[0] = null;
   }
+}
+
+// how far a label shows: it fades out as it slips behind the globe (the engine's placeLabels and placeLabelXR ask;
+// labelFade(null), once a page's frame: the camera in the globe's frame; labelFade(L, c): label L seen from c there)
+const _lc = new THREE.Vector3(), _lm = new THREE.Matrix4();
+function labelFade(L, c) {
+  if (!L) return _lc.setFromMatrixPosition(GL.camera.matrixWorld).applyMatrix4(_lm.copy(GL.sets.globe.group.matrixWorld).invert());
+  return GL.sets.globe.shows(anchorOf(L.set, L.at), c);
 }
 
 // ------------------------------------------------------------ panel update --
@@ -2237,6 +2247,7 @@ function collabView() {
 // (the shape the hand-written story shared: [lat, lon, dist above the surface, tilt, heading]; the camera is a view here)
 function collabSetView(v, now) {
   if (APP.mode !== 'explore' || !Array.isArray(v) || v.length !== 5 || !v.every(Number.isFinite)) return;
+  if (v[2] < 0.35 || v[2] > 5) v = [v[0], v[1], clamp(v[2], 0.35, 5), v[3], v[4]];   // (the distance above the surface within the hand-written story's range)
   const c = orbit.cur, to = toView(v).concat([v[3], v[4]]);
   to[0] += 360 * Math.round((c[0] - to[0]) / 360);
   if (now) { orbit.cur = to; orbit.to = null; return; }   // someone else turning it: there at once (shared.js smooths it)
@@ -2481,7 +2492,9 @@ const _xa = new THREE.Vector3(), _xb = new THREE.Vector3(), _xc = new THREE.Vect
 const _xX = new THREE.Vector3(1, 0, 0), _xY = new THREE.Vector3(0, 1, 0);
 function xrPlace(v, dt) {
   if (xrPlaceLife(v)) return;   // (life size round you: the story's own placing)
-  const d = Math.max(v[2], 0.05);
+  // (explore mode's view no nearer than a story's XR_MIN_PLACE where it names one: a view shared from a page may come
+  // closer than the headset's own zoom; only the placing, the view and what it publishes stay as they are)
+  const d = Math.max(v[2], typeof XR_MIN_PLACE === 'number' && typeof orbit !== 'undefined' && v === orbit.cur ? XR_MIN_PLACE : 0.05);
   _xq.setFromAxisAngle(_xX, clamp(v[1], -85, 85) * D2R).multiply(_xq2.setFromAxisAngle(_xY, -v[0] * D2R));
   const R0 = XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10) * XR.size;   // (times the size your hands or the room gave it)
   XR.hitR = 1.15 * d / 3.6;
@@ -2741,14 +2754,13 @@ function dropSprite(L) {
   if (L.ltex) { L.ltex.tex.dispose(); L.ltex = null; }
 }
 function hideLabelXR(L) { if (L.sprite) L.sprite.visible = false; if (L.sign) L.sign.visible = false; }
-// the engine's placeLabelXR, and each label (not the pointer's tip) faded as it slips behind the globe, as on a screen
-// (XR.camLocal: your head in the globe's frame)
 function placeLabelXR(L, alpha, S) {
   // on top (a sprite), in 3D (a sign) or hidden, as the shell's setting says; the pointer's tip is always a sprite
   const m = L === XR.tip ? 'face' : XR.lm, fixed = m === 'fixed';
   if (alpha <= 0.001 || m === 'hidden') { hideLabelXR(L); return; }
   if (fixed ? L.sprite : L.sign) (fixed ? L.sprite : L.sign).visible = false;
-  const sp = fixed ? labelSign(L) : labelSprite(L), o = L === XR.tip ? alpha : alpha * labelShows(L, XR.camLocal);
+  // (a story's labelFade, where it has one, fades a label too, not the pointer's tip: XR.camLocal is your head in the scene's frame)
+  const sp = fixed ? labelSign(L) : labelSprite(L), o = L !== XR.tip && typeof labelFade === 'function' ? alpha * labelFade(L, XR.camLocal) : alpha;
   sp.visible = o > 0.01;
   sp.material.opacity = o;
   labelPos(L, sp.position);
@@ -2854,7 +2866,9 @@ function startDrag(c) {
   const [az, el] = rayAngles(c), centre = _xp.setFromMatrixPosition(GL.world.matrixWorld);
   return { az, el, az0: az, el0: el, moved: false, k: Math.max(0.6, (c.o.distanceTo(centre) - XR.R) / XR.R) };
 }
-// dragging moves the globe surface along with the ray (explore mode only)
+// dragging moves the globe surface along with the ray (explore mode only). A story that says XR_DRAG_LAT = true turns
+// east-west by the ray's angle over max(0.3, cos(latitude)), as the three once hand-written stories did, so the surface
+// point stays under the ray near the poles too; without it the turn is the ray's angle (every other story)
 function dragGlobe(c, st) {
   const [az, el] = rayAngles(c);
   if (!st.moved) {
@@ -2868,7 +2882,7 @@ function dragGlobe(c, st) {
   if (APP.mode !== 'explore') return;
   orbit.to = null;
   const kd = st.k / D2R;
-  orbit.cur[0] -= da * kd;
+  orbit.cur[0] -= da * kd / (typeof XR_DRAG_LAT !== 'undefined' && XR_DRAG_LAT ? Math.max(0.3, Math.cos(orbit.cur[1] * D2R)) : 1);
   orbit.cur[1] = clamp(orbit.cur[1] - de * kd, -80, 80);
 }
 function xrPress(c) {
@@ -3144,6 +3158,9 @@ const xrMinD = () => 1.9;
 // and how far: 5 above its surface, as the hand-written story's thumbstick (the engine's default, 40 from the middle, is far
 // beyond it)
 const XR_MAX_D = 6;
+// explore mode's view placed no nearer than the thumbstick brings it (a view shared from a page may be closer: the
+// globe would come to your face), and a drag turning east-west over cos(latitude), as the hand-written story's
+const XR_MIN_PLACE = 1.9, XR_DRAG_LAT = true;
 // the footer's Zoom: the distance above the surface times f, within 0.9 and 5 (the hand-written story's)
 function xrZoom(f) {
   const c = orbit.cur;
@@ -4187,8 +4204,8 @@ const AUD_HOOKS = {
   error() { xrMsg('The narration file could not be played. Export it as a standard MP3 and upload it again.'); },
 };
 // ------------------------------------------------------------- narration --
-// The story's recording, audio/narration.mp3 (a human voice, recorded for this story: its clock is the story's;
-// NARRATION_SYNC in e3_story.js matches it), played as soon as the index lists it (node tools/packages/scan.mjs).
+// The story's recording, audio/narration.mp3 (a human voice, recorded for this story: the clock runs on the recording's
+// time, and NARRATION_SYNC in e3_story.js maps it to story time, piecewise, 38 pairs, as in the hand-written story), played as soon as the index lists it (node tools/packages/scan.mjs).
 const narrationFile = () => pkgUrl('audio/narration.mp3');
 const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
 // (the shared audioInit, only when there is a recording: AUD stays null without one, and the lines that would play it
