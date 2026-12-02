@@ -118,10 +118,13 @@ void main() { float x = abs(vX), glow = (1.0 - smoothstep(0.25, 1.0, x)) * uA, c
       S.rm.uniforms.uHalf.value = Hd / unitKm;
       // (once the water itself is wider than 1.5 px the lit band gives way to it, over about 0.3 decades)
       const wpx = 2 * r * pxkm, cw = Math.min(1, Math.max(0, wpx - 0.5)), gw = 1 - Math.min(1, Math.max(0, (wpx - 1.5) / 1.5));
-      S.rm.uniforms.uA.value = G / Hd * gw;
+      // (the ribbon gives way to the city's painted Danube before the region stops drawing, ZL(region) - DIVE_TIER.max:
+      // brighter since the review of the look, it showed as a step at Z 3.6, picture test I)
+      const gone = L - DIVE_TIER.max, rf = Math.min(1, Math.max(0, (Z - gone - 0.02) / 0.3)), rff = rf * rf * (3 - 2 * rf);
+      S.rm.uniforms.uA.value = G / Hd * gw * rff;
       const rc = Math.max(r, 0.5 / pxkm);   // (the water at least 1 px wide, its light spread: no dashes)
       S.rm.uniforms.uCore.value = rc / Hd;
-      S.rm.uniforms.uCoreA.value = cw * r / rc;
+      S.rm.uniforms.uCoreA.value = cw * r / rc * rff;
     },
     // the ground fills the view and the core once it draws (the tilt never reaches the horizon: 55 degrees at most)
     cover(Z) { return st(Z).ground ? 1 : 0; },
