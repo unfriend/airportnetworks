@@ -1,0 +1,15 @@
+{
+  "key": "landing",
+  "api": 1,
+  "version": "1.0.0",
+  "title": "Stories",
+  "kick": "Network stories",
+  "col": "#46d9ff",
+  "desc": "The headset's Stories screen with no story loaded: the shell opens it when a headset session starts from the start page.",
+  "aria": "The Stories screen in a headset",
+  "thing": "stories",
+  "loading": "Opening the stories",
+  "authors": "The app's authors",
+  "life": false,
+  "list": "hidden"
+}
