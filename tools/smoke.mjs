@@ -1419,7 +1419,8 @@ if (runs('headset')) {
 //  (d) only the landing failing to load: the first story instead, on its Stories screen, the session kept;
 //  (e) every story failing (the landing and the first): the session ends and the start page says why (v220);
 //  (f) the session ended while the landing still loads: the start page with no story;
-//  (g) #landing on a page: the start page, no story, and developer mode's cards never show the landing
+//  (g) #landing on a page: the start page, no story, and developer mode's cards never show the landing;
+//  (h) a card pressed there, the session ended while its story loads, and that load failing: the start page too
 if (runs('start page headset')) {
   await step('start page headset: Enter VR from the start page opens the landing, a card starts its story in the session, leaving it or failing is the start page or the first story', async () => {
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), out = [];
@@ -1444,8 +1445,10 @@ if (runs('start page headset')) {
     // the start page as it is with no story: what (c), (f) and (g) must come back to
     const startPage = () => sp.evaluate(() => ({ key: HOST.curKey, cur: !!HOST.cur, session: !!HOST.session, picking: HOST.picking, vr: !document.getElementById('btnVR').hidden,
       gone: document.getElementById('loading').classList.contains('gone'), hash: location.hash, nostory: document.body.classList.contains('nostory'), landingVR: !!HOST.landingVR,
-      inputs: HOST.inputs.length, here: document.querySelectorAll('#picker .card.here').length }));
-    const isStart = r => !r.key && !r.cur && !r.session && r.picking && r.vr && r.gone && (r.hash === '#stories' || r.hash === '') && r.nostory && !r.landingVR && !r.inputs && !r.here;
+      inputs: HOST.inputs.length, here: document.querySelectorAll('#picker .card.here').length,
+      words: [document.getElementById('btnAR').title, document.getElementById('gl').getAttribute('aria-label'), document.getElementById('nogl').textContent].join(' | ') }));
+    const isStart = r => !r.key && !r.cur && !r.session && r.picking && r.vr && r.gone && (r.hash === '#stories' || r.hash === '') && r.nostory && !r.landingVR && !r.inputs && !r.here
+      && r.words === 'Mixed reality: the network floats in your room | Interactive 3D network | This app needs WebGL, which this browser has turned off.';   // (the start page's own words: HOST.bare's leave)
     try {
       // (a) the landing, from the start page
       await fresh();
@@ -1494,6 +1497,34 @@ if (runs('start page headset')) {
       if (!isStart(c)) out.push('(c) the session ended on the landing: ' + JSON.stringify(c));
       await sp.mouse.move(0, 0);
       await shot(sp, 'start-page-after-landing');
+      // (h) a card pressed on the landing, the session ended while that story loads, and its load failing: the landing goes
+      // too, the start page with no story (the review of v267: leave waited on HOST.busy and nobody asked again)
+      let let1 = null;
+      await sp.route('**/packages/airports/main.js*', async r => { await new Promise(ok => { let1 = ok; }); await r.abort(); });
+      await fresh();
+      await sp.click('#btnVR');
+      await sp.waitForFunction(() => HOST.curKey === 'landing' && HOST.cur && HOST.loading.built() && HOST.cur.peek('XR.on'), null, { timeout: 90000 });
+      const h0 = await sp.evaluate(async () => {
+        const P = HOST.cur.peek('XR.land[1]');
+        for (let i = 0; i < 100 && !P.regions.some(r => r.id === 'card'); i++) await new Promise(r => setTimeout(r, 30));
+        const r = P.regions.find(q => q.id === 'card');
+        if (!r) return 'no card region drawn';
+        if (HOST.menu.cards()[0].key !== 'airports') return 'the first card is not airports: ' + HOST.menu.cards()[0].key;
+        r.fn();
+        return '';
+      });
+      if (h0) out.push('(h) ' + h0);
+      else {
+        await sp.waitForFunction(() => HOST.busy, null, { timeout: 10000 }).catch(() => {});
+        for (let i = 0; i < 100 && !let1; i++) await sp.waitForTimeout(50);
+        await sp.evaluate(async () => { if (HOST.session) await HOST.session.end(); });
+        if (let1) let1();
+        await sp.waitForFunction(() => !HOST.busy && !HOST.curKey && !HOST.session, null, { timeout: 30000 }).catch(() => {});
+        await sp.waitForTimeout(4500);   // (the failed load's line goes after 4 s)
+        const h = await startPage();
+        if (!isStart(h)) out.push('(h) a card pressed, the session ended, its story failing: ' + JSON.stringify(h));
+      }
+      await sp.unroute('**/packages/airports/main.js*');
       // (d) only the landing fails to load: the first story, on its Stories screen, in the same session
       await sp.route('**/packages/landing/main.js*', r => r.abort());
       await fresh();

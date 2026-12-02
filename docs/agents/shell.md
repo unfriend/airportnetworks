@@ -7,7 +7,7 @@
 - 185: The shell's modules on demand (`HOST.mods`, v226) (4.9 KB)
 - 234: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
 - 279: Loading, and taking over a headset session (2.0 KB)
-- 301: The start screen and the address (7.0 KB)
+- 301: The start screen and the address (7.1 KB)
 - 369: Repeat and the slideshow (3.6 KB)
 - 407: Placement in the headset (4.4 KB)
 - 450: Labels, cards, free moving and subtitles (3.9 KB)
@@ -326,8 +326,8 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
     now loads where it used to resume. The landing missing, refused or failing to load: `HOST.bare.failed` starts the
     first story in the same session (its loading card kept); only when that fails too does the session end as above.
     The session ended on the landing (`xrEnded` calls `HOST.openPicker`, whose first line defers `HOST.bare.leave`; the
-    bare session's `end` listener defers it too), or ended while the landing still loaded (`HOST.start` after `run`):
-    `leave` tears it down, clears the canvas, sets `curKey` `''`, `inputs`, `xrPose`, `landingVR` back, hides the
+    bare session's `end` listener defers it too), or ended while the landing still loaded (the end of `HOST.run`, so a start, a swap or a rerun) or while a story picked there loaded and then failed (`HOST.start`'s catch):
+    `leave` tears it down, clears the canvas, sets `curKey` `''`, `inputs`, `xrPose`, `landingVR` back, puts the start page's own words back on `#btnAR`, `#gl` and `#nogl`, hides the
     loading line, clears the cards' *here* marks and shows the v219 start page with Enter VR again. The landing is never a
     page story (`HOST.start('landing')` with no session opens the Stories screen; `#landing` and a reload that kept it are
     the start page, the latter offering *Enter VR to continue*), never a card (developer mode's hidden cards leave it

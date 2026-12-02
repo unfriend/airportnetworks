@@ -136,7 +136,7 @@ function takeAll(hidden) {
     const pc = await caches.open(PKG), want = [];
     // what is missing, in bytes: the index's (each file's share is not listed: the package's bytes spread by its files'
     // count is close enough)
-    for (const m of listedPkgs(j, hidden)) {
+    for (const m of listedPkgs(j, true).filter(m => hidden || m.list !== 'hidden' || m.key === 'landing')) {   // (v267: the landing too, as takeMains)
       const size = (+m.bytes || 0) / Math.max(1, Object.keys(m.files).length);
       for (const f of Object.keys(m.files)) { const u = pkgAddr(m, f); if (!(await pc.match(u))) want.push({ u, c: pc, size, f, want: m.files[f] }); }
     }

@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 267, id: '162c645c81f692d8', format: 'networks-64' },
+  shell: { n: 267, id: '54f07ce383d807b4', format: 'networks-64' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -3867,13 +3867,13 @@ HOST.start = async function (key, keepHash, place) {
     // (v220: the first story asked for by Enter VR or AR on the start page, HOST.bare: no story will take the session
     // over, so it ends here, not left on the loading card; the start page shows again and says why)
     if (!this.cur && this.session) this.bare.failed(meta, e.message);
+    // (v267: a story picked on the landing that failed after its session ended: the landing goes, the start page; HOST.bare)
+    if (this.curKey === 'landing' && !this.session) setTimeout(() => this.bare.leave(), 0);
     return;
   }
   if (typeof keepHash === 'string') this.hist.replace(keepHash);
   this.run(meta, keepHash, place);
   this.closePicker();
-  // (v267: the session ended while the landing loaded: unloaded again, the start page; HOST.bare)
-  if (meta.key === 'landing' && !this.session) setTimeout(() => this.bare.leave(), 0);
   this.next();
 };
 // the story's factory runs (the old story torn down first); a place given goes back once the story is built
@@ -3902,6 +3902,9 @@ HOST.run = function (meta, keepHash, place) {
   // loaded here and fetches it fresh when it is opened again)
   const rc = this.recent = [meta.key, ...(this.recent || []).filter(k => k !== meta.key)].slice(0, 3);
   for (const k of Object.keys(this.factories)) if (!rc.includes(k) && !(this.live && this.live.pinned && this.live.pinned(k))) { delete this.factories[k]; delete this.loaded[k]; }
+  // (v267: the landing run, started, swapped or run again, after its session ended meanwhile: unloaded, the start page;
+  // HOST.bare)
+  if (meta.key === 'landing' && !this.session) setTimeout(() => this.bare.leave(), 0);
 };
 // a story asked for while another was loading
 HOST.next = function () {
@@ -6140,6 +6143,8 @@ HOST.arrange = (function () {
 HOST.bare = (function () {
   const B = { busy: false }, LAND = 'landing';
   const el = id => document.getElementById(id);
+  // the start page's own words where HOST.run puts a story's (leave puts them back)
+  const PAGE = { ar: el('btnAR').title, gl: el('gl').getAttribute('aria-label'), nogl: el('nogl').textContent };
   const first = () => { const f = HOST.list.find(s => !s.intro) || HOST.list[0]; return f ? f.key : ''; };
   // the landing, when this shell has it in its index and may run it (needs: an older shell refuses it), outside a room
   const useLand = () => { const m = HOST.packages && HOST.packages.get(LAND); return !!(m && !m.refused && !(HOST.collab && HOST.collab.joined)); };
@@ -6218,6 +6223,7 @@ HOST.bare = (function () {
     const r = HOST.renderer;
     if (r) { r.setAnimationLoop(null); try { r.setRenderTarget(null); r.clear(); } catch (e) { /* nothing drawn */ } }   // (the page's canvas shows no stars left behind)
     HOST.curKey = ''; HOST.inputs = []; HOST.xrPose = null; HOST.landingVR = false;
+    el('btnAR').title = PAGE.ar; el('gl').setAttribute('aria-label', PAGE.gl); el('nogl').textContent = PAGE.nogl;
     el('loading').classList.add('gone');
     document.querySelectorAll('#picker .card.here').forEach(c => c.classList.remove('here'));
     if (el('picker').hidden) HOST.openPicker(); else HOST.setUrl(true);

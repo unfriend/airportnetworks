@@ -4,8 +4,8 @@
 - 25: When the suites run (1.7 KB)
 - 42: Which suite after which change (2.3 KB)
 - 70: Listing the tests and the docs' tools (3.0 KB)
-- 106: The smoke test (`tools/smoke.mjs`) (24.4 KB)
-  - 153: Smoke blocks (11.3 KB)
+- 106: The smoke test (`tools/smoke.mjs`) (24.5 KB)
+  - 153: Smoke blocks (11.5 KB)
   - 226: `--only <words>` and `--block <id>` (1.7 KB)
   - 245: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 255: The headset bench: testing on the real Quest from the cloud (v232) (6.0 KB)
@@ -163,7 +163,7 @@ tablets, iPhone) and `old links`.
 | Block (`--only ...`) | Page and time | What it protects; traps |
 | --- | --- | --- |
 | `start page` | a few seconds | the start page asks for no story's `main.js` and no narration; the worker's install has cached every listed `main.js` and miniature |
-| `start page headset` | own page, about 30 s | Enter VR from the start page with a pretend Quest (v267): (a) the landing opens on its Stories screen and a real `selectstart` reaches its controller; (b) its first card loads that story into the same session, controllers and place kept; (c) the session ended there gives the start page with no story (`SHOTS`: `start-page-fresh`, `start-page-after-landing`); (d) only the landing failing falls back to the first story in the session; (e) every `main.js` failing ends the session and says why; (f) the session ended while the landing loads; (g) `#landing` on a page and developer mode's cards. Runs alone, not with the main page |
+| `start page headset` | own page, about 30 s | Enter VR from the start page with a pretend Quest (v267): (a) the landing opens on its Stories screen and a real `selectstart` reaches its controller; (b) its first card loads that story into the same session, controllers and place kept; (c) the session ended there gives the start page with no story (`SHOTS`: `start-page-fresh`, `start-page-after-landing`); (d) only the landing failing falls back to the first story in the session; (e) every `main.js` failing ends the session and says why; (f) the session ended while the landing loads; (g) `#landing` on a page and developer mode's cards; (h) a card pressed, the session ended while its story loads and that load failing; the start page's own words back on `#btnAR`, `#gl` and `#nogl`. Runs alone, not with the main page |
 | `headset` (also `focus mode`, `phones`, `tablets`, `iPhone`) | mixed pages | the headset settings, focus mode, phone and tablet bars. The mixed block runs only without `--only`; the other four words run alone |
 | `packages order` | seconds | both Stories screens follow `packages/order.json` (main set, Experiments set, link cards, tutorial last) |
 | `take all` | own page, 1-2 min, about 100 MB | *Take all stories* fills the packages' cache; a story never opened answers offline |
