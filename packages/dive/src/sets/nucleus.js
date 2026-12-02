@@ -36,6 +36,12 @@ const DNUC = {
   LET: { A: [0.36, 0.80, 0.42], T: [0.93, 0.38, 0.36], G: [0.98, 0.80, 0.30], C: [0.36, 0.62, 0.98], N: [0.55, 0.55, 0.62] },
   COMP: { A: 'T', T: 'A', G: 'C', C: 'G', N: 'N' },
 };
+// the envelope's thinning before the cut: the share of its outside left open at the plane, and how far under the plane
+// it thins (nucleus units: from about 3 s before the cut; a stipple, the envelope's fragment)
+const DNUC_THIN = [0.55, 0.15];
+// the territories' look: the nucleoplasm their limbs melt into, and the grain they crumble into (chromosome 4's: the
+// chromatin's beads' colour)
+const DNUC_MED = [0.20, 0.16, 0.30], DNUC_GRAIN = K => { const l = K.rgb(DNUC.lit), c = K.rgb(DNUC.core); return l.map((x, i) => 0.62 * x + 0.38 * c[i]); };
 // metres a unit of each WP7 level
 const dnucU = k => ZF(DIVE_LKEY[k]) / 2;
 // the shared GLSL: the nucleoplasm at the cut (xr: focus-relative, nucleus units; pxu: pixels a nucleus unit). Both the
@@ -52,7 +58,7 @@ vec4 dnucFace(vec3 xr, float pxu) {
   float e = 1.0 - r, px = 1.0 / max(pxu, 1e-6), mw = max(1.2 * px, 0.0012);
   c *= mix(0.62, 1.0, smoothstep(0.0, 0.07, e));
   float m1 = 1.0 - smoothstep(mw * 0.5, mw, e), m2 = 1.0 - smoothstep(mw * 0.5, mw, abs(e - uGap));
-  c = mix(c, vec3(0.62, 0.54, 0.86), max(m1, m2) * 0.9);
+  c = mix(c, vec3(0.80, 0.72, 1.0), max(m1, m2) * 0.95);   // (the envelope's two membranes: a pale glowing edge)
   float dn = length(p - uNc) - uNr;
   if (dn < 0.0) c = mix(c, vec3(0.55, 0.47, 0.66) * (0.75 + 0.4 * diveOctave(xr + 9.1, 0.03, pxu)), smoothstep(0.0, max(2.0 * px, 0.004), -dn));
   return vec4(c, 1.0);
@@ -270,7 +276,8 @@ SETS.nucleus = function (K) {
     const yp = Fn[1] + 0.4 / f, cut = yp < 1, env = wB > 0.003 && (1 - rF) * f < 0.75 * DIVE.lim;
     // (the envelope and its pores fade out as they near that reach, rather than all going at once: WP9)
     const wE = env ? 1 - diveSmooth01(((1 - rF) * f / DIVE.lim - 0.5) / 0.25) : 0;
-    const wP = env ? diveTier(f, 0.5, null) : 0, terr = cut && wB > 0.003 && lf < 1.75;
+    // (the territories draw from DNUC_THIN[1] before the cut: the envelope's top thins over them)
+    const wP = env ? diveTier(f, 0.5, null) : 0, terr = (cut || yp - 1 < DNUC_THIN[1]) && wB > 0.003 && lf < 1.75;
     const face = cut && wB > 0.003 && Z > DNUC.faceZ;
     return { f, lf, wS, wB, yp, cut, env, wE, wP, terr, face };
   };
@@ -294,7 +301,7 @@ SETS.nucleus = function (K) {
       const w = st(P.dz), s = w.f, pxu = divePxu(s);
       mk.speck.obj.visible = w.wS > 0.003; mk.speck.mat.uniforms.uW.value = w.wS;
       mk.env.visible = w.env; dnucFade(mk.em, w.wB * w.wE); if (w.wB >= 0.999) mk.em.depthWrite = true;   // (as before the reach's fade: WP9)
-      mk.em.uniforms.uPxu.value = pxu;
+      mk.em.uniforms.uPxu.value = pxu; mk.em.uniforms.uNf.value = s;
       const rg = range(w), a = rg[0], n = rg[1];
       mk.pts.visible = n > 0 && w.wB > 0.003; mk.pg.setDrawRange(a, n);
       mk.pm.uniforms.uW.value = w.wB; mk.pm.uniforms.uNear.value = 1 - w.wP;
@@ -334,12 +341,17 @@ SETS.nucleus = function (K) {
     // ---------------------------------------------------------------------------------------- the envelope --
     mk.eg = new THREE.SphereGeometry(1, 48, 32).translate(-F[0], -F[1], -F[2]);
     mk.em = new THREE.ShaderMaterial({
-      uniforms: { uW: { value: 1 }, uF: { value: new THREE.Vector3(...F) }, uPxu: { value: 1 } },
+      uniforms: { uW: { value: 1 }, uF: { value: new THREE.Vector3(...F) }, uPxu: { value: 1 }, uNf: { value: 1 } },
       vertexShader: `uniform vec3 uF; varying vec3 vN, vV, vX;
 void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normalize(position + uF)); vV = -mv.xyz; vX = position; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `uniform float uW, uPxu; varying vec3 vN, vV, vX;
+      fragmentShader: `uniform float uW, uPxu, uNf; varying vec3 vN, vV, vX;
 ${DIVE_OCTAVE}
 void main() {
+  // (it thins before it is cut: within DNUC_THIN[1] under the plane its outside is an opaque stipple, up to DNUC_THIN[0]
+  // of it open, so the territories glow through first and no see-through layer is sorted; on a page and in the
+  // headset's ball, not around you)
+  if (uDSur < 0.5 && gl_FrontFacing) { float k = ${DNUC_THIN[0].toFixed(3)} * (1.0 - smoothstep(0.0, ${DNUC_THIN[1].toFixed(3)}, (uPlane - vDiveP.y) / uNf));
+    if (k > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < k) discard; }
   vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
   float g = 0.85 + 0.3 * diveOctave(vX, 0.1, uPxu);
   vec3 c;
@@ -369,45 +381,73 @@ void main() {
     let o = 0;
     const put = (p, col, size, a, k) => { PP[3 * o] = p[0] - F[0]; PP[3 * o + 1] = p[1] - F[1]; PP[3 * o + 2] = p[2] - F[2]; PC[3 * o] = col[0]; PC[3 * o + 1] = col[1]; PC[3 * o + 2] = col[2]; PS[o] = size; PA[o] = a; PK[o] = k; o++; };
     const pc = [0.86, 0.82, 1.0];
-    PO.forEach((p, i) => { for (const r of [1.0015, 0.996]) put(p.map(x => x * r), pc, 2 * pw, 1, i < NN ? 2 : 1); });
+    // (the inside copy's kind ends in .4: drawn at half strength in the lamina's tone)
+    PO.forEach((p, i) => { for (const r of [1.0015, 0.996]) put(p.map(x => x * r), pc, 2 * pw, 1, (i < NN ? 2 : 1) + (r < 1 ? 0.4 : 0)); });
     const lit = K.rgb(DNUC.lit);
     for (const { c, pts } of T.walks) {
-      const h = 0.18 + ((c.i * 0.6180339) % 1) * 0.75, col = c.lit ? lit : c.name === '4' ? lit.map(x => x * 0.7) : dnucHue(h, c.i % 2 ? 0.5 : 0.44);
-      for (const p of pts) { const b = 0.85 + 0.3 * R(); put(p, col.map(x => Math.min(1, x * b)), 0.018 * (0.8 + 0.4 * R()) * (c.lit ? 1.15 : 1), c.lit ? 1 : 0.85, c.lit ? 3 : 0); }
+      // (a cool crowd, teal to violet in two lightnesses; chromosome 4 the one warm light, its other copy a dim amber)
+      const h = 0.5 + ((c.i * 0.6180339) % 1) * 0.3, col = c.lit ? lit : c.name === '4' ? lit.map(x => x * 0.62) : dnucHue(h, c.i % 2 ? 0.5 : 0.4);
+      for (const p of pts) { const b = 0.85 + 0.3 * R(); put(p, col.map(x => Math.min(1, x * b)), 0.018 * (0.8 + 0.4 * R()) * (c.lit ? 1.15 : 1), 1, c.lit ? 3 : 0); }
     }
     T.NUCL.forEach((nu, j) => {
       for (let k = 0; k < NNL[j]; k++) {
         const u = K.unit(R), r = nu.r * Math.cbrt(R());
-        put([nu.c[0] + u[0] * r, nu.c[1] + u[1] * r, nu.c[2] + u[2] * r], [0.84, 0.74, 0.96].map(x => x * (0.8 + 0.3 * R())), 0.022 + 0.012 * R(), 0.9, 4);
+        put([nu.c[0] + u[0] * r, nu.c[1] + u[1] * r, nu.c[2] + u[2] * r], [0.84, 0.74, 0.96].map(x => x * (0.8 + 0.3 * R())), 0.022 + 0.012 * R(), 1, 4);
       }
     });
     pg.setAttribute('aK', new THREE.BufferAttribute(PK, 1));
     pg.computeBoundingSphere();
     mk.pm = new THREE.ShaderMaterial({
-      uniforms: { uPx: K.U.uPx, uW: { value: 1 }, uNear: { value: 1 }, uTerr: { value: 1 }, uPore: { value: 1 } },
-      vertexShader: `uniform float uPx, uW, uNear, uTerr, uPore; attribute vec3 aCol; attribute float aSize, aA, aK; varying vec3 vC; varying float vA, vK;
+      uniforms: { uPx: K.U.uPx, uW: { value: 1 }, uNear: { value: 1 }, uTerr: { value: 1 }, uPore: { value: 1 }, uGrain: { value: new THREE.Color(...DNUC_GRAIN(K)) } },
+      vertexShader: `uniform float uPx, uW, uNear, uTerr, uPore; attribute vec3 aCol; attribute float aSize, aA, aK; varying vec3 vC; varying float vA, vK, vPx, vDis;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
   float px = aSize * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6), a = aA * uW * min(1.0, px * px);
   if (aK > 1.5 && aK < 2.5) a *= uNear;
   if (aK > 0.5 && aK < 2.5) a *= uPore;
-  if (aK < 0.5 || (aK > 2.5 && aK < 3.5) || aK > 3.5) a *= (1.0 - smoothstep(35.0, 90.0, px)) * uTerr;   // (dissolving into the grain; all gone before they stop drawing)
+  // (a cloud crumbles into grain as its point grows past 35 to 90 pixels, and as the clouds end (uTerr): opaque, so no
+  // see-through disc writes depth over another; all gone before they stop drawing)
+  float dis = 0.0;
+  if (aK < 0.5 || aK > 2.5) dis = max(smoothstep(35.0, 90.0, px), 1.0 - uTerr);
   // (around you a cloud as big as the clear room's margin fades as its ball nears the room: nothing reaches your head)
   if (uDSur > 0.5) { vec3 cc = (uCI * modelMatrix * vec4(position, 1.0)).xyz; float r = 0.5 * aSize * length((uCI * modelMatrix)[0].xyz);
     a *= smoothstep(r, 2.0 * r, diveChD(cc));
     // (a point is a flat sprite facing the eye at its centre's depth: it comes as near as that depth, so it fades by it
     // too, from 1.5 to 1 times the clear ball's radius)
     float hw = uDHead.w * length((viewMatrix * uRootW)[0].xyz); a *= smoothstep(hw, 1.5 * hw, -mv.z); }
-  vC = aCol; vA = a; vK = aK; gl_PointSize = clamp(px, 1.0, 256.0);
-  if (a < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  vC = aCol; vA = a; vK = aK; vPx = px; vDis = dis; gl_PointSize = clamp(px, 1.0, 256.0);
+  if (a < 0.004 || dis > 0.999) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
-      fragmentShader: `varying vec3 vC; varying float vA, vK;
+      fragmentShader: `uniform vec3 uGrain; varying vec3 vC; varying float vA, vK, vPx, vDis;
 void main() {
   vec2 c = (gl_PointCoord - 0.5) * 2.0; float r2 = dot(c, c);
   if (r2 > 1.0) discard;
-  vec3 col;
-  if (vK > 0.5 && vK < 2.5) { float r = sqrt(r2); col = vC * mix(0.28, 1.0, smoothstep(0.42, 0.55, r)) * (1.0 - 0.25 * smoothstep(0.85, 1.0, r)); }
-  else { vec3 n = vec3(c.x, -c.y, sqrt(1.0 - r2)); col = vC * (0.42 + 0.68 * max(dot(n, normalize(vec3(-0.45, 0.6, 0.65))), 0.0)); }
+  vec3 col; const vec3 med = vec3(${DNUC_MED.join(', ')});
+  if (vK > 0.5 && vK < 2.5) {
+    // a pore: a ring of eight subunits (once it is a dozen pixels wide) round a dim channel with its plug, its rim melting
+    // into the envelope; the inside copy at half strength in the lamina's tone
+    float r = sqrt(r2), th = atan(c.y, c.x);
+    float ring = smoothstep(0.40, 0.52, r) * (1.0 - smoothstep(0.86, 1.0, r));
+    float lobes = 0.82 + 0.18 * cos(8.0 * th) * smoothstep(6.0, 14.0, vPx), plug = (1.0 - smoothstep(0.10, 0.20, r)) * smoothstep(8.0, 16.0, vPx);
+    col = mix(vC * 0.5, vC, ring * lobes) + vC * 0.22 * plug;
+    col = mix(col, vec3(0.50, 0.42, 0.78), smoothstep(0.86, 1.0, r));
+    if (fract(vK) > 0.2) col = mix(vec3(0.30, 0.24, 0.42), col, 0.5);
+  } else {
+    // a cloud: soft light, its limb melting into the nucleoplasm, so neighbours merge
+    vec3 n = vec3(c.x, -c.y, sqrt(1.0 - r2));
+    col = vC * (0.66 + 0.40 * max(dot(n, normalize(vec3(-0.45, 0.6, 0.65))), 0.0));
+    col = mix(col, med, 0.55 * smoothstep(0.3, 1.0, r2));
+    if (vDis > 0.0) {
+      // crumbling: bead-sized grains (a sixth of the point), the gaps between them open first, then grains drop out;
+      // chromosome 4's turn to the chromatin's grain colour
+      vec2 g = c * 3.2, id = floor(g);
+      float h = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5453), h2 = fract(h * 91.7 + 0.37);
+      float o = smoothstep(0.0, 0.35, vDis), rr = mix(0.78, 0.36 + 0.12 * h2, o);
+      vec2 q = fract(g) - 0.5 - 0.22 * o * (vec2(h, h2) - 0.5);   // (each grain off its cell's middle, its own size: no grid)
+      if (dot(q, q) > rr * rr || h + 0.35 * (1.0 - r2) < 1.75 * (vDis - 0.2)) discard;   // (the rim's grains go first)
+      col = mix(col, vK > 2.5 && vK < 3.5 ? uGrain : col * 0.9, smoothstep(0.0, 0.6, vDis)) * (0.82 + 0.5 * (0.25 - dot(q, q)));
+    }
+  }
   gl_FragColor = vec4(col, vA);
 }`,
       transparent: true,
@@ -415,8 +455,10 @@ void main() {
     diveClip(mk.pm);
     mk.pts = new THREE.Points(pg, mk.pm);
     // -------------------------------------------------------------------- the near pores in 3D (eightfold rings) --
-    mk.rg = new THREE.TorusGeometry(0.33 * 2 * pw, 0.17 * 2 * pw, 5, 8);
-    mk.prm = dnucLit(K, set, { color: '#d9d0ff', inst: true, side: THREE.DoubleSide });
+    // (sunk by half its tube's radius, so seen from inside, as the nucleus is once cut, the whole ring shows above the
+    // lamina, not a C; its eight corners lit as the eight subunits)
+    mk.rg = new THREE.TorusGeometry(0.33 * 2 * pw, 0.17 * 2 * pw, 5, 8).translate(0, 0, -0.5 * 0.17 * 2 * pw);
+    mk.prm = dnucLit(K, set, { color: '#d9d0ff', inst: true, side: THREE.DoubleSide, frag: 'base *= 0.86 + 0.2 * cos(8.0 * atan(vL.y, vL.x));' });
     mk.pores = new THREE.InstancedMesh(mk.rg, mk.prm, NN);
     const M = new THREE.Matrix4(), Qt = new THREE.Quaternion(), V = new THREE.Vector3(), Zv = new THREE.Vector3(0, 0, 1), S1 = new THREE.Vector3(1, 1, 1);
     for (let i = 0; i < NN; i++) {

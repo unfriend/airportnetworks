@@ -15,6 +15,11 @@
 //   Illustrative: the box (liver cells are many-sided), the nucleus off the middle, one nucleus (about a quarter of liver
 // cells have two), the mitochondria's shape and size, the reticulum's sheets, the glycogen's places, the colours.
 
+// the look's knobs: the fog under the plane (µm to fade, its colour: a deep wine, the stage the cell's inside hangs in);
+// DX_MITO_ROUND: the mitochondria as rounded capsules (that many sides round, 64 triangles at 8) with cristae on the cut;
+// 0 draws the old lozenge prism (20 triangles; the shading stays rounded): the headset's measure decides
+const DCELL_FOGD = 8, DCELL_FOGC = 'vec3(0.24, 0.10, 0.14)', DX_MITO_ROUND = 8;
+
 // the shared vertex chunk: the content frame (DIVE.u's uCI), lowered onto the plane and into the core
 // (around you, uDSur: lowered only inside the clear room, diveCh; outside it the cell stands whole)
 const DCELL_FLAT = `
@@ -39,9 +44,11 @@ SETS.cell = function (K) {
     const s = Math.pow(10, L - Z), lf = L - Z, F = set.F || [0, 0.68, 0], plane = F[1] + DIVE.u.uPlane.value / s;
     const wS = diveTier(s, DIVE_TIER.speck[0], DIVE_TIER.speck[1]);
     const open = plane < HY;
-    // the cut clears to glass over 0.3 decades from the moment it opens
-    const zOpen = L - Math.log10(DIVE.u.uPlane.value / Math.max(1e-6, HY - F[1])), x = Math.min(1, Math.max(0, (zOpen - Z) / 0.3));
-    const glass = 1 - 0.62 * x * x * (3 - 2 * x);
+    // the cut clears to glass from the moment it opens: at once (an ease-out over 0.2 decades, to 0.28), then thinner
+    // over the next half decade (to 0.14), so we look into the cell, not at a lid
+    const zOpen = L - Math.log10(DIVE.u.uPlane.value / Math.max(1e-6, HY - F[1])), x = Math.min(1, Math.max(0, (zOpen - Z) / 0.2));
+    const x2 = Math.min(1, Math.max(0, (zOpen - 0.2 - Z) / 0.5));
+    const glass = 1 - 0.72 * x * (2 - x) - 0.14 * x2 * x2 * (3 - 2 * x2);
     // our nucleus's cut (nucleus.js draws it): once it covers the view (or the core), the cell's inside is out of sight
     const dn = plane - D.NY, rs = dn < RNc ? Math.sqrt(RNc * RNc - dn * dn) : 0, dF = Math.hypot(F[0], F[2]);
     const hid = (rs - dF) * s > DIVE.lim * 1.1;
@@ -68,7 +75,7 @@ SETS.cell = function (K) {
       if (on) {
         const u = mk.u;
         u.uK.value = 1 / s; u.uPxum.value = divePxu(s) / Uc; u.uGlass.value = w.glass;
-        u.uFog.value = 1 / (6 / Uc * s);   // (fog over about 6 µm under the plane)
+        u.uFog.value = 1 / (DCELL_FOGD / Uc * s);   // (fog over about DCELL_FOGD µm under the plane)
       }
     },
     // around you, drawn while the nuclear envelope straight over the focus is under one and a half times the clear
@@ -106,7 +113,7 @@ SETS.cell = function (K) {
     mk.u = { uQi: { value: qi }, uK: { value: 1 }, uPxum: { value: 1 }, uGlass: { value: 1 }, uFog: { value: 1 }, uO: { value: new THREE.Vector3(...O) } };
     Object.assign(mk.u, DIVE.u);
     const fogF = `uniform float uFog, uPlane; varying vec3 vC;
-vec3 dcellFog(vec3 c) { float d = max(0.0, uPlane - vC.y) * uFog; return mix(c, vec3(0.40, 0.20, 0.22), 1.0 - exp(-d)); }`;
+vec3 dcellFog(vec3 c) { float d = max(0.0, uPlane - vC.y) * uFog; return mix(c, ${DCELL_FOGC}, 1.0 - exp(-d)); }`;
     // ------------------------------------------------------------------------- the membrane's walls and floor --
     // a box (cell units, focus-relative), seen from inside: back faces only
     const bg = new THREE.BoxGeometry(2 * HX, 2 * HY, 2 * HZ).translate(-F[0], -F[1], -F[2]);
@@ -127,7 +134,7 @@ ${DIVE_OCTAVE}
 varying vec3 vN;
 void main() { if (uDSur > 0.5 && (diveCh(vC) || dot(vC, vC) > uDFar * uDFar)) discard; vec3 n = -normalize(vN); float l = 0.55 + 0.45 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
   if (uDSur > 0.5) { diveOctK = clamp(length(uDEye) / max(length(uDEye - vC), 1e-3), 0.05, 4.0); l *= 0.7 + 0.6 * diveOctave(uQi * vC * uK, 0.25, uPxum * ${Uc.toFixed(6)}); }
-  vec3 col = dcellFog(vec3(0.80, 0.56, 0.56) * l);
+  vec3 col = dcellFog(vec3(0.68, 0.46, 0.47) * l);
   if (uDFade.y > 0.0) col = mix(col, uDFog, smoothstep(uDFade.x, uDFade.y, length(vC)));
   gl_FragColor = vec4(col, 1.0); }`,
       side: THREE.BackSide,
@@ -148,50 +155,84 @@ ${DIVE_OCTAVE}
 ${DLOB_GLSL}
 void main() {
   vec3 P = uO + uQi * vC * uK * ${Uc.toFixed(6)}, cr = P - vec3(DL_RC, DL_YC, 0.0);
-  vec4 c = dlobCell(P, cr, min(DL_BX - abs(cr.x), DL_BZ - abs(cr.z)), vec3(0.0, DL_NYU, 0.0), DL_RN, uPxum, 1.0);
-  gl_FragColor = vec4(c.rgb, c.a * uGlass);
+  float e = min(DL_BX - abs(cr.x), DL_BZ - abs(cr.z)), aa = 1.0 / max(uPxum, 1e-4), op = 1.0 - uGlass;
+  vec4 c = dlobCell(P, cr, e, vec3(0.0, DL_NYU, 0.0), DL_RN, uPxum, 1.0);
+  // (as the film thins, the membrane's cut keeps its body and gains a pale lit line just inside it, the cut edge; the
+  // inside clears: at the moment of opening, uGlass 1, this is lobule.js's painting exactly)
+  float rim = 1.0 - smoothstep(0.3, 1.2, e), ln = smoothstep(0.3, 0.3 + aa, e) * (1.0 - smoothstep(0.42, 0.42 + 2.0 * aa, e));
+  c.rgb = mix(c.rgb, vec3(1.0, 0.80, 0.78), 0.7 * ln * op);
+  gl_FragColor = vec4(c.rgb, c.a * mix(uGlass, max(uGlass, 0.62), max(rim, ln)));
 }`,
       transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
     });
     mk.cap = new THREE.Mesh(cg, cm);
     // ------------------------------------------------------------------------------------------ mitochondria --
-    // one to a grid cube (lobule µm, DLOB.MG), kept by dlobKeep (in the box clear of
-    // the walls, the top, the floor and the nucleus, as lobule.js paints its neighbours'): a lozenge prism, its
-    // ends pointed, closed (around you the cell hangs over your head, and a mitochondrion is seen from below)
+    // one to a grid cube (lobule µm, DLOB.MG), kept by dlobKeep (in the box clear of the walls, the top, the floor and the
+    // nucleus, as lobule.js paints its neighbours'): a capsule along its length (DX_MITO_ROUND sides round, smooth
+    // normals; or the old lozenge prism), closed (around you the cell hangs over your head, and a mitochondrion is seen
+    // from below)
     const ms = [], toCell = m => [(m[0] - D.RC) / Uc, (m[1] - D.YC) / Uc, m[2] / Uc];
     const lo = [D.RC - D.BX, D.YC - D.BY, -D.BZ].map(x => Math.floor(x / D.MG) - 1), hi = [D.RC + D.BX, D.YC + D.BY, D.BZ].map(x => Math.floor(x / D.MG) + 1);
     for (let a = lo[0]; a <= hi[0]; a++) for (let b = lo[1]; b <= hi[1]; b++) for (let c = lo[2]; c <= hi[2]; c++) {
       const id = [a, b, c], m = dlobMitoC(id);
       if (dlobKeep(m)) ms.push({ p: toCell(m), a: dlobMitoA(id) });
     }
-    const A = D.MA, C = D.MC, H = D.MH, ring = [[A, 0], [A - C, C], [-(A - C), C], [-A, 0], [-(A - C), -C], [A - C, -C]];
+    const A = D.MA, C = D.MC, H = D.MH, NR = DX_MITO_ROUND;
     const mp = [], mn = [], mi = [];
-    ring.forEach((v, k) => {   // the sides: a quad each
-      const w = ring[(k + 1) % 6], nx = w[1] - v[1], nz = -(w[0] - v[0]), nl = Math.hypot(nx, nz), b0 = mp.length / 3;
-      for (const [x, z, y] of [[v[0], v[1], -H], [w[0], w[1], -H], [w[0], w[1], H], [v[0], v[1], H]]) { mp.push(x, y, z); mn.push(nx / nl, 0, nz / nl); }
-      mi.push(b0, b0 + 2, b0 + 1, b0, b0 + 3, b0 + 2);
-    });
-    const t0 = mp.length / 3;
-    for (const v of ring) { mp.push(v[0], H, v[1]); mn.push(0, 1, 0); }
-    mi.push(t0, t0 + 2, t0 + 1, t0, t0 + 3, t0 + 2, t0, t0 + 5, t0 + 3, t0 + 3, t0 + 5, t0 + 4);
-    const f0 = mp.length / 3;   // (the floor: in a ball and on a page it faces away, never drawn)
-    for (const v of ring) { mp.push(v[0], -H, v[1]); mn.push(0, -1, 0); }
-    mi.push(f0, f0 + 2, f0 + 1, f0, f0 + 3, f0 + 2, f0, f0 + 5, f0 + 3, f0 + 3, f0 + 5, f0 + 4);
+    if (NR) {
+      // rings along x: the pole, a shoulder (0.7 of the way round the end's ball), the body's two ends, a shoulder, the
+      // pole; a vertex at the widest (z) and one at the top (y H), so the cut and the silhouette keep the full width
+      const xs = [[-A, 0, -(A - C)], [-(A - 0.3 * C), 0.714, -(A - C)], [-(A - C), 1, null], [A - C, 1, null], [A - 0.3 * C, 0.714, A - C], [A, 0, A - C]];
+      const idx = [];
+      xs.forEach(([x, r, xc], j) => {
+        idx.push([]);
+        const n = r ? NR : 1;
+        for (let k = 0; k < n; k++) {
+          const th = 2 * Math.PI * k / NR, y = r * H * Math.sin(th), z = r * C * Math.cos(th);
+          idx[j].push(mp.length / 3); mp.push(x, y, z);
+          const nn = xc === null ? [0, y / H, z / C] : [(x - xc) / C, y / H, z / C], nl = Math.hypot(...nn) || 1;
+          mn.push(nn[0] / nl, nn[1] / nl, nn[2] / nl);
+        }
+      });
+      for (let j = 0; j + 1 < xs.length; j++) {
+        const P = idx[j], Q = idx[j + 1];
+        for (let k = 0; k < NR; k++) {
+          const k1 = (k + 1) % NR;
+          if (P.length === 1) mi.push(P[0], Q[k], Q[k1]);
+          else if (Q.length === 1) mi.push(P[k], Q[0], P[k1]);
+          else mi.push(P[k], Q[k], Q[k1], P[k], Q[k1], P[k1]);
+        }
+      }
+    } else {
+      const ring = [[A, 0], [A - C, C], [-(A - C), C], [-A, 0], [-(A - C), -C], [A - C, -C]];
+      ring.forEach((v, k) => {   // the sides: a quad each
+        const w = ring[(k + 1) % 6], nx = w[1] - v[1], nz = -(w[0] - v[0]), nl = Math.hypot(nx, nz), b0 = mp.length / 3;
+        for (const [x, z, y] of [[v[0], v[1], -H], [w[0], w[1], -H], [w[0], w[1], H], [v[0], v[1], H]]) { mp.push(x, y, z); mn.push(nx / nl, 0, nz / nl); }
+        mi.push(b0, b0 + 2, b0 + 1, b0, b0 + 3, b0 + 2);
+      });
+      const t0 = mp.length / 3;
+      for (const v of ring) { mp.push(v[0], H, v[1]); mn.push(0, 1, 0); }
+      mi.push(t0, t0 + 2, t0 + 1, t0, t0 + 3, t0 + 2, t0, t0 + 5, t0 + 3, t0 + 3, t0 + 5, t0 + 4);
+      const f0 = mp.length / 3;   // (the floor: in a ball and on a page it faces away, never drawn)
+      for (const v of ring) { mp.push(v[0], -H, v[1]); mn.push(0, -1, 0); }
+      mi.push(f0, f0 + 2, f0 + 1, f0, f0 + 3, f0 + 2, f0, f0 + 5, f0 + 3, f0 + 3, f0 + 5, f0 + 4);
+    }
     // (the winding is fixed below: each triangle faces its normal)
     for (let k = 0; k < mi.length; k += 3) {
       const p = j => [mp[3 * mi[j]], mp[3 * mi[j] + 1], mp[3 * mi[j] + 2]], a = p(k), b = p(k + 1), c = p(k + 2);
       const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-      const N = [mn[3 * mi[k]], mn[3 * mi[k] + 1], mn[3 * mi[k] + 2]];
+      const N = [0, 1, 2].map(q => mn[3 * mi[k] + q] + mn[3 * mi[k + 1] + q] + mn[3 * mi[k + 2] + q]);
       if (n[0] * N[0] + n[1] * N[1] + n[2] * N[2] < 0) { const x = mi[k + 1]; mi[k + 1] = mi[k + 2]; mi[k + 2] = x; }
     }
     mk.mtri = mi.length / 3;
     const mg = new THREE.BufferGeometry();
     mg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(mp), 3)); mg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(mn), 3));
     mg.setIndex(mi); mg.computeBoundingSphere();
+    const f6 = x => (+x).toFixed(6);
     const mm = new THREE.ShaderMaterial({
       uniforms: Object.assign({ uH: { value: H } }, mk.u),
       vertexShader: `${DCELL_FLAT}
-uniform float uH; varying vec3 vC, vN, vL; varying float vDCap;
+uniform float uH; varying vec3 vC, vN, vL, vNV, vVV; varying float vDCap, vCut;
 void main() {
   mat4 m = modelMatrix * instanceMatrix;
   vec3 c = (uCI * m * vec4(position, 1.0)).xyz;
@@ -203,32 +244,46 @@ void main() {
   bool sur = uDSur > 0.5;
   if (!sur && uPlane < c0.y) { float x = (c0.y - uPlane) / max(top - c0.y, 1e-9); c.xz = c0.xz + (c.xz - c0.xz) * sqrt(max(0.0, 1.0 - x * x)); }
   vL = position; vN = normalize((uCI * m * vec4(normal, 0.0)).xyz);
+  // (1 on the part lowered onto the plane: the cut)
+  vCut = !sur && c.y > uPlane ? 1.0 : 0.0;
   if (!sur) c = dcellFlat(c);
   vC = c;
+  // (the view's normal and position, for the rim)
+  mat4 vw = viewMatrix * uRootW; vNV = mat3(vw) * vN; vVV = -(vw * vec4(c, 1.0)).xyz;
   // (vDCap > 0: the room is farther from its centre than its corners, so it is whole and its inside never shows)
   vDCap = sur ? diveChD(c0) - 1.2 * length(c - c0) : 1.0;
-  gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0);
+  gl_Position = projectionMatrix * vw * vec4(c, 1.0);
   if ((!sur && bot > uPlane) || top < uCoreB || (sur && dot(c0, c0) > uDFar * uDFar)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
       fragmentShader: `${fogF}
-uniform float uPxum, uDSur, uDCeil, uCoreR; varying vec3 vN, vL; varying float vDCap;
+uniform float uPxum, uDSur, uDCeil, uCoreR; varying vec3 vN, vL, vNV, vVV; varying float vDCap, vCut;
 uniform vec3 uDFog; uniform vec2 uDFade;
 ${DIVE_CH}
 void main() {
   // (around you a mitochondrion can be larger than the clear room's margin: cut where it reaches in, as a shell)
   if (uDSur > 0.5 && diveCh(vC + vec3(0.0, -1e-4, 0.0))) discard;
-  // (its inside, seen only where the room opens it, around you: painted as the cut, so the opened prism reads solid, as
-  // the plane's cut does in a ball; there the closed prism hides it)
+  // (its inside, seen only where the room opens it, around you: painted as the cut, so the opened body reads solid, as
+  // the plane's cut does in a ball; there the closed body hides it)
   vec3 n = normalize(vN);
-  if (!gl_FrontFacing) { if (uDSur < 0.5 || vDCap > 0.0) discard; n = vec3(0.0, 1.0, 0.0); }
-  float l = 0.5 + 0.5 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
-  vec3 c = vec3(0.86, 0.50, 0.30) * l;
-  if (n.y > 0.5) {
-    // the cut (or the top): cristae across, a paler rim, as lobule.js paints its neighbours'
-    float de = gl_FrontFacing ? min(${C.toFixed(6)} - abs(vL.z), (${A.toFixed(6)} - abs(vL.x) - abs(vL.z)) * 0.7071) : 1.0, aa = 1.0 / max(uPxum, 1e-4);
-    float st = abs(fract(vL.x * 3.0) - 0.5);
-    float cr = max((1.0 - smoothstep(0.1, 0.18, st)) * smoothstep(0.08, 0.16, de), 1.0 - smoothstep(0.04, 0.04 + aa, de)) * smoothstep(4.0, 9.0, 0.33 * uPxum);
-    c = mix(vec3(0.86, 0.50, 0.30), vec3(1.0, 0.80, 0.58), cr);
+  bool back = !gl_FrontFacing;
+  if (back) { if (uDSur < 0.5 || vDCap > 0.0) discard; n = vec3(0.0, 1.0, 0.0); }
+  // the outside: a grown, rounded body (smooth normals): lit orange turning to a violet shade (it sits with the
+  // nucleus), a little light of its own, a pale apricot rim
+  float df = max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5)))), ndv = abs(dot(normalize(vNV), normalize(vVV)));
+  vec3 base = vec3(0.88, 0.52, 0.32);
+  vec3 c = mix(vec3(0.40, 0.19, 0.33), base, 0.15 + 0.85 * df) * 0.86 + base * 0.14 + vec3(1.0, 0.80, 0.60) * 0.35 * pow(1.0 - ndv, 2.5);
+  if (back || ${NR ? 'vCut > 0.999' : 'n.y > 0.5'}) {
+    // the cut: a dark matrix, the outer membrane, a gap, the inner membrane, and cristae as curved lamellae reaching in
+    // from alternate sides, each its own length (µm: vL, the body's own frame; the detail comes in by size)
+    float aa = 1.0 / max(uPxum, 1e-4);
+    float de = back ? 1.0 : ${NR ? `${f6(C)} - length(vec2(max(abs(vL.x) - ${f6(A - C)}, 0.0), vL.z))` : `min(${f6(C)} - abs(vL.z), (${f6(A)} - abs(vL.x) - abs(vL.z)) * 0.7071)`};
+    float om = 1.0 - smoothstep(0.035, 0.035 + aa, de), im = smoothstep(0.075, 0.075 + aa, de) * (1.0 - smoothstep(0.105, 0.105 + aa, de));
+    float zc = vL.z / ${f6(C)}, u = vL.x * 3.0 + 0.3 * zc * zc, k = floor(u), st = abs(fract(u) - 0.5), sd = mod(k, 2.0) * 2.0 - 1.0;
+    float reach = 0.55 + 0.3 * fract(sin(k * 12.9898 + 4.1) * 43758.5453);
+    float bar = (1.0 - smoothstep(0.07, 0.07 + max(0.06, 3.0 * aa), st)) * smoothstep(-0.08, 0.04, sd * zc - (1.0 - 2.0 * reach)) * smoothstep(0.09, 0.12, de);
+    float vis = smoothstep(4.0, 9.0, 0.33 * uPxum);
+    vec3 cut = mix(vec3(0.62, 0.30, 0.30), vec3(1.0, 0.82, 0.62), max(bar, max(om, im)));
+    c = mix(base, cut, vis);
   }
   c = dcellFog(c);
   if (uDFade.y > 0.0) c = mix(c, uDFog, smoothstep(uDFade.x, uDFade.y, length(vC)));   // (around you: gone by the far sphere)
@@ -333,9 +388,11 @@ void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c); if (d > 0.25) d
     });
     diveClip(mk.pm);
     mk.speck = new THREE.Points(sg, mk.pm);
-    // (inside first, then the glass; the speck last)
+    // (inside first, then the nucleus (nucleus.js, 10 to 12 + 3 (i + 1)), then the glass over both, so the dome under the
+    // plane is veiled as the mitochondria are and no pore shows through a mitochondrion still unseen; the glass is clear
+    // over our nucleus's own cut (dlobCell's alpha); the speck, drawn only before the cut opens, where it was)
     mk.box.renderOrder = 10 + 3 * i; mk.mito.renderOrder = 10.3 + 3 * i; mk.er.renderOrder = 10.5 + 3 * i; mk.gly.renderOrder = 10.7 + 3 * i;
-    mk.cap.renderOrder = 11 + 3 * i; mk.speck.renderOrder = 12 + 3 * i;
+    mk.cap.renderOrder = 12.5 + 3 * (i + 1); mk.speck.renderOrder = 12 + 3 * i;
     for (const o of [mk.box, mk.cap, mk.mito, mk.er, mk.gly, mk.speck]) { o.frustumCulled = false; o.visible = false; }
     set.mats.push(bm, cm, mm, lm, gm, mk.pm);
     set.group.add(mk.box, mk.mito, mk.er, mk.gly, mk.cap, mk.speck);
