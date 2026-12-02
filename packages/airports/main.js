@@ -4380,6 +4380,9 @@ const APP = {
     // highlights gone, explore's closures and path on the globe
     const c = camAt(storyT(this.t));
     orbit.cur = toView(c).concat([c[3], c[4]]); orbit.to = null;
+    // (in a headset a tilted chapter's globe was turned by the camera's own direction, storyCam, and xrPlace reads no
+    // tilt: that turn kept, untilted, or the globe turns at the press; a page keeps lat, lon and the tilt, its picture)
+    if (XR.on && GL.renderer.xr.isPresenting && (c[3] || c[4])) { const v = storyCam(storyT(this.t)); orbit.cur[0] = v[0]; orbit.cur[1] = v[1]; orbit.cur[6] = orbit.cur[7] = 0; }
     const S = storyState(storyT(this.t));
     for (const n in DEF) XS[n] = S[n];
     Object.assign(XS, { globe_nodes: 1, globe_routes: 1, globe_xrm: 1, globe_focus: 0, globe_path: 0, globe_selp: 0, globe_x: 1, globe_a: 1 });
