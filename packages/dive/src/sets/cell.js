@@ -71,6 +71,7 @@ SETS.cell = function (K) {
       const on = w.inside;
       mk.box.visible = mk.cap.visible = on;
       const lim = DIVE.lim * 1.2;
+      if (mk.uMLim) mk.uMLim.value = lim;
       const nm = on ? diveRingCount(mk.RM, s, lim) : 0, ne = on ? diveRingCount(mk.RE, s, lim) : 0, ng = on ? diveRingCount(mk.RG, s, lim) : 0;
       mk.mito.visible = nm > 0; mk.mito.count = nm;
       mk.er.visible = ne > 0; mk.eg.setDrawRange(0, ne * 2);
@@ -175,6 +176,7 @@ void main() {
     // normals; or the old lozenge prism), closed (around you the cell hangs over your head, and a mitochondrion is seen
     // from below)
     const ms = [], toCell = m => [(m[0] - D.RC) / Uc, (m[1] - D.YC) / Uc, m[2] / Uc];
+    mk.uMLim = { value: 3 };
     const lo = [D.RC - D.BX, D.YC - D.BY, -D.BZ].map(x => Math.floor(x / D.MG) - 1), hi = [D.RC + D.BX, D.YC + D.BY, D.BZ].map(x => Math.floor(x / D.MG) + 1);
     for (let a = lo[0]; a <= hi[0]; a++) for (let b = lo[1]; b <= hi[1]; b++) for (let c = lo[2]; c <= hi[2]; c++) {
       const id = [a, b, c], m = dlobMitoC(id);
@@ -235,7 +237,7 @@ void main() {
     mg.setIndex(mi); mg.computeBoundingSphere();
     const f6 = x => (+x).toFixed(6);
     const mm = new THREE.ShaderMaterial({
-      uniforms: Object.assign({ uH: { value: H } }, mk.u),
+      uniforms: Object.assign({ uH: { value: H }, uMLim: mk.uMLim }, mk.u),
       vertexShader: `${DCELL_FLAT}
 uniform float uH; varying vec3 vC, vN, vL, vNV, vVV; varying float vDCap, vCut;
 void main() {
@@ -261,7 +263,7 @@ void main() {
   if ((!sur && bot > uPlane) || top < uCoreB || (sur && dot(c0, c0) > uDFar * uDFar)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
       fragmentShader: `${fogF}
-uniform float uPxum, uDSur, uDCeil, uCoreR; varying vec3 vN, vL, vNV, vVV; varying float vDCap, vCut;
+uniform float uPxum, uDSur, uDCeil, uCoreR, uMLim; varying vec3 vN, vL, vNV, vVV; varying float vDCap, vCut;
 uniform vec3 uDFog; uniform vec2 uDFade;
 ${DIVE_CH}
 void main() {
@@ -291,6 +293,8 @@ void main() {
     c = mix(base, cut, vis);
   }
   c = dcellFog(c);
+  // (in a ball the far ones sink into the deep fog before their ring stops drawing, uMLim view units out: no step)
+  if (uDSur < 0.5) c = mix(c, ${DCELL_FOGC}, smoothstep(0.55, 0.85, length(vC) / uMLim));
   if (uDFade.y > 0.0) c = mix(c, uDFog, smoothstep(uDFade.x, uDFade.y, length(vC)));   // (around you: gone by the far sphere)
   gl_FragColor = vec4(c, 1.0);
 }`,

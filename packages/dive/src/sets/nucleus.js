@@ -39,9 +39,9 @@ const DNUC = {
 // the envelope's thinning before the cut: the share of its outside left open at the plane, and how far under the plane
 // it thins (nucleus units: from about 3 s before the cut; a stipple, the envelope's fragment)
 const DNUC_THIN = [0.55, 0.15];
-// the territories' look: the nucleoplasm their limbs melt into, and the grain they crumble into (chromosome 4's: DNA's
-// one colour, the chromatin's beads')
-const DNUC_MED = DPAL.nucleoplasm, DNUC_GRAIN = () => dpalRGB(DPAL.dna);
+// the territories' look: the nucleoplasm their limbs melt into, and the grain they crumble into (chromosome 4's: the
+// chromatin's grown beads', DNA's one colour on the core's lilac)
+const DNUC_MED = DPAL.nucleoplasm, DNUC_GRAIN = () => { const d = dpalRGB(DPAL.dna), c = dpalRGB(DPAL.core); return d.map((x, i) => 0.62 * x + 0.38 * c[i]); };
 // metres a unit of each WP7 level
 const dnucU = k => ZF(DIVE_LKEY[k]) / 2;
 // the shared GLSL: the nucleoplasm at the cut (xr: focus-relative, nucleus units; pxu: pixels a nucleus unit). Both the
