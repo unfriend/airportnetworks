@@ -230,6 +230,7 @@ function frame(now, xrFrame) {
   itemsStep(dt, performance.now());   // (its own sections: items: ...)
   q = pT();
   netStep();   // (the networks: their referee here, their events, rings, threads, sparks and crown; e6zn_net.js)
+  netBoardStep();   // (their boards' pictures, drawn again only when their words or timer bar change: e6zo_board.js)
   q = pA('networks', q);
   if (DEV.loops.trails) trailStep();   // (the items' and hands' trails, from where they are drawn this frame: e6x_trails.js)
   q = pA('trails', q);
@@ -575,6 +576,7 @@ const STUDIO = {
   nets: () => netStates(),
   netForget: id => netForget(id),
   netBoard: id => netBoard(id),
+  netBoardPics: () => netBoardPics(),   // (what each board shows: its target, picture size, words drawn, bar step, draws; e6zo_board.js)
   netFake: o => { if (o && 'me' in o) NET.me = o.me; if (o && 'ref' in o) NET.ref = o.ref; return { me: netMe(), ref: NET.ref }; },
   get netClock() { return netClock; },
   set netClock(f) { netClock = f; },
@@ -664,6 +666,7 @@ return {
     try { paintDispose(); } catch (e) { /* none */ }   // (paint mode ended, its preview and tip let go: e6r_paint.js)
     try { screensDispose(); } catch (e) { /* none */ }   // (the screens' elements let go: e6q_screens.js)
     try { netDispose(); } catch (e) { /* none */ }   // (the networks' meshes: e6zn_net.js)
+    try { netbDispose(); } catch (e) { /* none */ }   // (their boards' pictures: e6zo_board.js)
     try { emitAll(true); if (EM.ctx && EM.lis) listen(EM.ctx, new THREE.Vector3(), new THREE.Quaternion()); } catch (e) { /* closed */ }
     if (GL.tc) { try { GL.tc.detach(); GL.tc.dispose(); } catch (e) { /* gone */ } }
     for (const it of STU.items.values()) if (it.kind === 'o') dropModel(it);

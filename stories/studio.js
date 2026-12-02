@@ -9568,7 +9568,7 @@ function duplicateItem(id) {
   if (it.kind === 'x') return duplicateCut(it);
   if (it.kind === 'g') return duplicateGroup(it);
   if (it.kind === 'q') return duplicateSequence(it);
-  if (it.kind === 'n') return '';
+  if (it.kind === 'n') return duplicateNetwork(it);
   if (it.kind === 'd') return duplicatePainting(it);
   const pw = pathCopyWhy([it.rec]);
   if (pw) { recSay(it.id, pw, 'amber'); return ''; }
@@ -14156,7 +14156,7 @@ function screensStep(editing, now, dt) {
   for (const it of list) {
     const L = it.look, r = it.rec, S = scrState(it), audio = r.look === 'audio';
     it.fa = it.sa;
-    const sv0 = it.sv, asp = !audio && sv0 && sv0.drawn && sv0.el.videoHeight ? sv0.el.videoWidth / sv0.el.videoHeight : 16 / 9;
+    const sv0 = it.sv, asp = !audio && !it.netBoard && sv0 && sv0.drawn && sv0.el.videoHeight ? sv0.el.videoWidth / sv0.el.videoHeight : 16 / 9;
     const pw = audio ? 0.3 : r.w, ph = audio ? 0.3 : r.w / asp, s = audio ? 0.3 / r.w : 1;
     L.ext[0] = pw; L.ext[1] = ph;
     for (const m of [L.panel, L.back, L.hit, L.line]) m.scale.set(s, audio ? s : s / asp, 1);
@@ -14165,7 +14165,7 @@ function screensStep(editing, now, dt) {
     L.look({ a: it.a, hid: it.hid, editing, hot: editing && STU.hover === it.id, selected: editing && STU.sel === it.id });
     L.deco.visible = editing && it.holder.visible;
     if (L.deco.visible) { L.deco.position.copy(it.holder.position); L.deco.quaternion.copy(it.holder.quaternion); L.name.position.set(0, ph / 2 + 0.05, 0); decoChk(L); }
-    const allowed = can.includes(it) && !over.has(it);
+    const allowed = can.includes(it) && !over.has(it) && !it.netBoard;
     it.over = over.has(it);
     const path = scrPath(r, S.i), url = fileUrl(path, true);
     let sv = it.sv;
@@ -14224,11 +14224,14 @@ function screensStep(editing, now, dt) {
           if (want > 0) any = true;
         } else { el.muted = true; if (sv.ctx && sv.gt !== 0) { try { sv.gain.gain.value = 0; } catch (e) {   } sv.gt = 0; } }
       }
-      if (sv.drawn && L.mat.map !== sv.tex) { L.mat.map = sv.tex; L.mat.needsUpdate = true; }
+      if (it.netBoard) {   }
+      else if (sv.drawn && L.mat.map !== sv.tex) { L.mat.map = sv.tex; L.mat.needsUpdate = true; }
       else if (!sv.drawn && it.svOld && it.svOld.drawn) { if (L.mat.map !== it.svOld.tex) { L.mat.map = it.svOld.tex; L.mat.needsUpdate = true; } }
       else if (!sv.drawn && L.mat.map !== L.cardTex) { L.mat.map = L.cardTex; L.mat.needsUpdate = true; }
-    } else if (it.svOld && it.svOld.drawn) { if (L.mat.map !== it.svOld.tex) { L.mat.map = it.svOld.tex; L.mat.needsUpdate = true; } }
+    } else if (it.netBoard) {   }
+    else if (it.svOld && it.svOld.drawn) { if (L.mat.map !== it.svOld.tex) { L.mat.map = it.svOld.tex; L.mat.needsUpdate = true; } }
     else if (L.mat.map !== L.cardTex) { L.mat.map = L.cardTex; L.mat.needsUpdate = true; }
+    if (it.netBoard && L.mat.map !== it.netBoard) { L.mat.map = it.netBoard; L.mat.needsUpdate = true; }
     scrCard(it, S, path);
     scrBar(it, S, path, editing, now, ph, pw);
   }
@@ -14265,7 +14268,7 @@ function clip(x, text, w) {
 }
 function scrBar(it, S, path, editing, now, ph, pw) {
   const L = it.look, r = it.rec, bar = L.bar;
-  const vis = scrCan(it) && it.holder.visible && it.a > 0.5 && !it.hid && ((editing && STU.sel === it.id) || now - (it.hotAt || 0) < SCR_BAR_SHOW);
+  const vis = !it.netBoard && scrCan(it) && it.holder.visible && it.a > 0.5 && !it.hid && ((editing && STU.sel === it.id) || now - (it.hotAt || 0) < SCR_BAR_SHOW);
   bar.visible = vis;
   if (!vis) return;
   const bw = scrBarW(r), audio = r.look === 'audio';
@@ -17773,19 +17776,10 @@ function gogState() {
   return { loaded: !!F, on: gogOn(), hide: gogHide(), items: [...STU.items.values()].filter(isGoggles).map(it => ({ id: it.id, wearable: wearable(it), p: it.rec.p.slice(), size: it.rec.size.slice() })), flight: F ? F.state() : null,
     screen: { mats: GOGS.n, shows: GOGS.shows, lines: GOGS.lines.slice(), heard: GOGS.heard.size, sent: GOGS.sentN, err: GOGS.err } };
 }
-const GOGS = { cv: null, tex: null, sig: '', lines: [], shows: '', heard: new Map(), sent: '', sentAt: 0, sentN: 0, wasOn: false, mine: null, last: null, mats: new WeakMap(), n: 0, err: '',
+const GOGS = { scr: null, sig: '', lines: [], shows: '', heard: new Map(), sent: '', sentAt: 0, sentN: 0, wasOn: false, mine: null, last: null, mats: new WeakMap(), n: 0, err: '',
   keep: 3000, fresh: 8000, gap: 500 };
 const GOG_NAME = /^gamescreen$/i;
-function gogScreenMats(it) {
-  const m = it.model;
-  if (!m || !m.meshes) return [];
-  let L = GOGS.mats.get(m);
-  if (L) return L;
-  L = [];
-  for (const n of m.meshes) for (const k of ['lit', 'scan']) for (const x of [].concat(n.userData[k] || [])) if (x && GOG_NAME.test(x.name || '') && !L.includes(x)) L.push(x);
-  GOGS.mats.set(m, L);
-  return L;
-}
+const gogScreenMats = it => cvsModelMats(it, GOG_NAME, GOGS.mats);
 function gogOwn() {
   const F = HOST.flight;
   if (!F || F.owner() !== 'studio' || !F.on() || !F.status) return null;
@@ -17827,8 +17821,8 @@ function gogScreens(now) {
     if (it.kind !== 'o' || !it.model) continue;
     for (const m of gogScreenMats(it)) {
       n++;
-      if (!GOGS.tex) { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; GOGS.cv = c; GOGS.tex = scrTex(c); }
-      if (m.map !== GOGS.tex) { m.map = GOGS.tex; m.needsUpdate = true; }
+      if (!GOGS.scr) GOGS.scr = cvsMake(1024, 512);
+      cvsPut(m, GOGS.scr.tex);
     }
   }
   GOGS.n = n;
@@ -17855,16 +17849,16 @@ function gogDraw(own) {
   const sig = L.join('|');
   if (sig === GOGS.sig) return;
   GOGS.sig = sig; GOGS.lines = L; GOGS.shows = d ? (own ? 'own' : 'heard') : 'nobody';
-  const x = GOGS.cv.getContext('2d'), W = 1024, H = 512, F = '"Segoe UI", Arial, sans-serif';
+  const x = GOGS.scr.cv.getContext('2d'), W = 1024, H = 512;
   const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#1b2740'); g.addColorStop(1, '#0a101c');
   x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.fillStyle = '#7a4fd0'; x.fillRect(0, 0, W, 70);
   x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-  const fit = (s, px, wt, col, y) => { let f = px; x.font = `${wt} ${f}px B612, ${F}`; while (x.measureText(s).width > W - 80 && f > 18) { f -= 2; x.font = `${wt} ${f}px B612, ${F}`; } x.fillStyle = col; x.fillText(s, 40, y); };
+  const fit = (s, px, wt, col, y) => cvsFit(x, s, px, wt, col, 40, y, W - 80, 18);
   fit('VR goggles: the flight through the cell', 34, '700', '#ffffff', 47);
   if (d) { fit(L[0], 52, '700', '#f2f6fc', 150); fit(L[1], 40, '700', '#ffd27a', 230); fit(L[2], 34, '600', '#dfe8f4', 310); fit(L[3], 34, '600', '#8ff0b4', 380); fit(L[4], 28, '600', '#9fb0c4', 460); }
   else { fit(L[0], 52, '700', '#f2f6fc', 170); fit(L[1], 34, '600', '#ffd27a', 250); fit(L[2], 36, '400', '#b8c6dc', 340); fit(L[3], 36, '400', '#b8c6dc', 390); }
-  GOGS.tex.needsUpdate = true;
+  GOGS.scr.tex.needsUpdate = true; GOGS.scr.draws++;
 }
 const NET_MAX = 12, NET_LINKS = 66, NET_ON_MAX = 16, NET_EV = ['link', 'merge', 'one', 'count', 'spark', 'hop', 'far', 'end'];
 const NET_NODE_KINDS = ['o', 'p', 'e'], NET_BOARD_KINDS = ['o', 'p', 'v'];
@@ -18405,9 +18399,14 @@ function netBlocks(it, B, dis, ed) {
   const D = netDerive(it), Tr = netClock(), ph = netPhase(D, Tr), r = it.rec;
   B.push({ h: r.name, sub: 'Network' + (r.locked ? ' · locked' : '') });
   B.push({ p: `${D.N} node${D.N === 1 ? '' : 's'} · ${D.links.length} thread${D.links.length === 1 ? '' : 's'} · ${D.ncomp} island${D.ncomp === 1 ? '' : 's'}` + (ph === 'idle' ? '' : ' · game: ' + ph), c: 'muted' });
-  B.push({ row: [{ id: 'netForget', label: 'Forget', act: 'netForget', v: it.id, dis: editLocked() || (!D.links.length && !D.at) }] });
-  B.push({ p: 'Forget clears every thread here for everyone at this circle and ends a game under way.', c: 'faint' });
-  if (ed) B.push({ row: [{ id: 'del', label: 'Delete', act: 'i:del', dis: dis || !!r.locked }] });
+  B.push({ row: [{ id: 'netStart', label: '▶ Start a game', act: 'netStart', v: it.id, dis: editLocked() || !netCanStart(it) }, { id: 'netForget', label: 'Forget', act: 'netForget', v: it.id, dis: editLocked() || (!D.links.length && !D.at) }] });
+  B.push({ p: 'Start presses its stone (as anyone may). Forget clears every thread here for everyone at this circle and ends a game under way.', c: 'faint' });
+  if (!ed) return;
+  netEditBlocks(it, B, dis);
+  B.push(...lockBlocks(it, dis));
+  B.push({ row: [{ id: 'dup', label: 'Duplicate', act: 'i:dup', dis: dis || !canAdd('n') }, { id: 'del', label: 'Delete', act: 'i:del', dis: dis || !!r.locked, col: 'red' }] });
+  B.push({ p: 'Duplicate copies its settings only: pick the copy\'s stand-ins and parts on its card.', c: 'faint' });
+  B.splice(1, 0, ...lockTop(it));
 }
 const NET_ACT = { netForget: v => netForget(v) };
 function netState(id) {
@@ -18427,6 +18426,229 @@ function netState(id) {
   };
 }
 const netStates = () => Object.fromEntries(netItems().map(it => [it.id, netState(it.id)]));
+function cvsMake(w, h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return { cv, tex: scrTex(cv), draws: 0 }; }
+function cvsSize(S, w, h) {
+  if (S.cv.width === w && S.cv.height === h) return false;
+  S.tex.dispose();
+  const c = cvsMake(w, h); S.cv = c.cv; S.tex = c.tex;
+  return true;
+}
+function cvsModelMats(it, re, cache) {
+  const m = it.model;
+  if (!m || !m.meshes) return NET_NONE;
+  let L = cache.get(m);
+  if (L) return L;
+  L = [];
+  for (const n of m.meshes) for (const k of ['lit', 'scan']) for (const x of [].concat(n.userData[k] || [])) if (x && re.test(x.name || '') && !L.includes(x)) L.push(x);
+  cache.set(m, L);
+  return L;
+}
+const cvsPut = (m, tex) => { if (m.map !== tex) { m.map = tex; m.needsUpdate = true; } };
+const CVS_FONT = '"Segoe UI", Arial, sans-serif';
+function cvsFit(x, s, px, wt, col, at, y, w, min) {
+  let f = px;
+  x.font = `${wt} ${f}px B612, ${CVS_FONT}`;
+  while (x.measureText(s).width > w && f > (min || 18)) { f -= 2; x.font = `${wt} ${f}px B612, ${CVS_FONT}`; }
+  x.fillStyle = col; x.fillText(s, at, y);
+  return f;
+}
+function cvsWrap(x, s, w) {
+  const out = [];
+  let cur = '';
+  for (const word of s.split(' ')) {
+    const t = cur ? cur + ' ' + word : word;
+    if (cur && x.measureText(t).width > w) { out.push(cur); cur = word; } else cur = t;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+const NETB = new Map();
+const NETB_NAME = /^board$/i, NETB_MATS = new WeakMap(), NETB_BAR = 500;
+const NETB_COL = { idle: '#46d9ff', count: '#ffd166', weave: '#7ae582', one: '#ffc933', spark: '#ffffff', shortcut: '#ff6b6b', spark2: '#ffffff', end: '#b388ff' };
+function netbSize(t) {
+  let a = 2;
+  if (t.kind === 'p') a = t.rec.shape === 'sphere' || t.rec.shape === 'cylinder' ? 2 : t.rec.size[0] / Math.max(1e-3, t.rec.size[1]);
+  else if (t.kind === 'v') a = 16 / 9;
+  a = clamp(a, 0.5, 4);
+  const w = a >= 1 ? 1024 : Math.round(1024 * a / 8) * 8, h = a >= 1 ? Math.round(1024 / a / 8) * 8 : 1024;
+  return [Math.max(256, w), Math.max(256, h)];
+}
+function netbMat(tex) {
+  const m = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, toneMapped: false });
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\nvec4 texelColor = texture2D( map, gl_FrontFacing ? vUv : vec2( 1.0 - vUv.x, vUv.y ) );\ntexelColor = mapTexelToLinear( texelColor );\ndiffuseColor *= texelColor;\n#endif'); };
+  m.customProgramCacheKey = () => 'netboard';
+  return m;
+}
+function netbRelease(B) {
+  const t = B.target;
+  if (t && t.kind === 'p' && t.look && t.look.mesh.material === B.mat) t.look.mesh.material = B.prev || t.look.mesh.material;
+  if (t && t.kind === 'v' && t.netBoard === B.S.tex) { t.netBoard = null; t.look.cardSig = ''; }
+  if (B.mats) for (const [m, map] of B.mats) if (m.map === B.S.tex) { m.map = map; m.needsUpdate = true; }
+  B.target = null; B.mats = null; B.prev = null; B.kind = '';
+}
+function netbDrop(id) {
+  const B = NETB.get(id);
+  if (!B) return;
+  netbRelease(B);
+  B.S.tex.dispose(); if (B.mat) B.mat.dispose();
+  NETB.delete(id);
+}
+function netBoardStep() {
+  if (!NETB.size && !netItems().length) return;
+  for (const id of NETB.keys()) if (!netRec(id)) netbDrop(id);
+  const Tr = netClock();
+  for (const it of netItems()) {
+    const t = it.rec.board ? STU.items.get(it.rec.board) : null, ok = t && NET_BOARD_KINDS.includes(t.kind) && !(t.kind === 'p' && t.rec.look === 'hide');
+    let B = NETB.get(it.id);
+    if (!ok) { if (B) netbDrop(it.id); continue; }
+    if (!B) { const [w, h] = netbSize(t); B = { S: cvsMake(w, h), mat: null, target: null, kind: '', mats: null, prev: null, rev: -1, bar: -2, tick: -1, nd: null, words: null, draws: 0 }; NETB.set(it.id, B); }
+    if (B.target !== t) { netbRelease(B); B.target = t; B.kind = t.kind; B.rev = -1; }
+    const [w, h] = netbSize(t);
+    if (cvsSize(B.S, w, h)) { if (B.mat) { B.mat.map = B.S.tex; B.mat.needsUpdate = true; } if (t.kind === 'v') t.netBoard = null; if (B.mats) for (const m of B.mats.keys()) cvsPut(m, B.S.tex); B.rev = -1; }
+    if (t.kind === 'p') {
+      if (!B.mat) B.mat = netbMat(B.S.tex);
+      const mesh = t.look.mesh;
+      if (mesh.material !== B.mat) { B.prev = mesh.material; mesh.material = B.mat; }
+    } else if (t.kind === 'v') { if (t.netBoard !== B.S.tex) t.netBoard = B.S.tex; }
+    else {
+      const L = cvsModelMats(t, NETB_NAME, NETB_MATS);
+      if (L.length) { if (!B.mats) B.mats = new Map(); for (const m of L) { if (!B.mats.has(m)) B.mats.set(m, m.map); cvsPut(m, B.S.tex); } }
+    }
+    const D = netDerive(it), tick = Math.floor(Tr / 250), ph = netPhase(D, Tr);
+    const bar = ph === 'weave' ? Math.ceil((D.s1 - Tr) / NETB_BAR) : ph === 'shortcut' ? Math.ceil((D.s2 - Tr) / NETB_BAR) : -1;
+    if (B.nd !== D || B.tick !== tick || B.bar !== bar) { B.nd = D; B.tick = tick; B.words = netBoard(it.id, Tr); }
+    if (B.words && (B.rev !== B.words.rev || B.bar !== bar)) { B.rev = B.words.rev; B.bar = bar; netbDraw(B, it, D, ph, Tr); }
+  }
+}
+function netbDraw(B, it, D, ph, Tr) {
+  const c = B.S.cv, x = c.getContext('2d'), W = c.width, H = c.height, S = Math.min(W, 2 * H) / 1024, m = Math.round(48 * S);
+  let L = B.words.lines.slice();
+  const col = L[0] === 'ONE WORLD' ? NETB_COL.one : NETB_COL[ph] || NETB_COL.idle;
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#111c30'); g.addColorStop(1, '#060a12');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = col; x.fillRect(0, 0, W, Math.round(14 * S));
+  x.textBaseline = 'alphabetic';
+  if (ph === 'count') {
+    x.textAlign = 'center';
+    cvsFit(x, L[0], Math.round(Math.min(H * 0.72, 380 * S)), '700', col, W / 2, H / 2 + Math.min(H * 0.72, 380 * S) * 0.36, W - 2 * m);
+    B.S.tex.needsUpdate = true; B.draws++; B.S.draws++;
+    return;
+  }
+  const timer = netbTime(L[L.length - 1]) ? L.pop() : '';
+  const hp = Math.round(118 * S);
+  x.textAlign = 'left';
+  const hf = cvsFit(x, L[0], hp, '700', col, m, m + hp * 0.9, W - 2 * m - (timer ? 220 * S : 0), 40 * S);
+  if (timer) { x.textAlign = 'right'; cvsFit(x, timer, Math.round(84 * S), '700', '#f2f6fc', W - m, m + hp * 0.82, 260 * S); }
+  const top = m + hf * 0.9 + 40 * S, foot = H - m - (timer ? 40 * S : 0);
+  let fs = Math.round(56 * S), rows;
+  for (;;) {
+    x.font = `600 ${fs}px B612, ${CVS_FONT}`;
+    rows = [];
+    L.slice(1).forEach((s, k) => { for (const r of cvsWrap(x, s, W - 2 * m)) rows.push([r, k]); rows.push(null); });
+    rows.pop();
+    const hh = rows.reduce((a, r) => a + (r ? fs * 1.22 : fs * 0.45), 0);
+    if (top + hh <= foot || fs <= 26 * S) break;
+    fs -= 2;
+  }
+  x.textAlign = 'left';
+  let y = top + fs;
+  for (const r of rows) {
+    if (!r) { y += fs * 0.45; continue; }
+    x.fillStyle = /^Room best/.test(r[0]) ? '#ffc933' : r[1] === 0 ? '#eef4fc' : '#b8c6dc';
+    x.fillText(r[0], m, y);
+    y += fs * 1.22;
+  }
+  if (timer) {
+    const len = (ph === 'weave' ? it.rec.weave : it.rec.shortcut) * 1000, f = clamp(B.bar * NETB_BAR / len, 0, 1), bh = Math.round(16 * S), by = H - m - bh;
+    x.fillStyle = '#1f2c42'; x.fillRect(m, by, W - 2 * m, bh);
+    x.fillStyle = col; x.fillRect(m, by, Math.round((W - 2 * m) * f), bh);
+  }
+  B.S.tex.needsUpdate = true; B.draws++; B.S.draws++;
+}
+const netbTime = s => typeof s === 'string' && /^\d+:\d\d$/.test(s);
+function netbDispose() { for (const id of [...NETB.keys()]) netbDrop(id); }
+const netBoardPics = () => Object.fromEntries([...NETB].map(([id, B]) => [id, { target: B.target ? B.target.id : '', kind: B.kind, w: B.S.cv.width, h: B.S.cv.height, rev: B.rev, bar: B.bar, lines: B.words ? B.words.lines.slice() : [], draws: B.draws, mats: B.mats ? B.mats.size : 0 }]));
+const NETC = { pick: null, page: 0 };
+const NET_ROLES = [['start', 'Stone'], ['board', 'Board'], ['arch', 'Arch'], ['bench', 'Bench'], ['nodes', 'Stand-ins']];
+const netRoleKinds = role => netKinds(role);
+function netCanStart(it) {
+  const st = it.rec.start && STU.items.get(it.rec.start), p = st && st.rec.press;
+  if (!st || !PRESS_KINDS.includes(st.kind) || !p || !(p.do && p.do.length) || p.who === 'own') return false;
+  const ph = netPhase(netDerive(it), netClock());
+  return ph === 'idle' || ph === 'end';
+}
+function netStart(id) { const it = netRec(id); if (!it || editLocked() || !netCanStart(it)) return false; return pressFire(it.rec.start); }
+function netEditBlocks(it, B, dis) {
+  const r = it.rec, ld = dis || !!r.locked, st = (k, d, l) => ({ id: `net${k}:${d}`, label: l, act: 'i:net' + k, v: d, dis: ld });
+  B.push({ label: `Near: ${r.near.toFixed(1)} m (how close two must stand)`, row: [st('Near', -0.5, '−0.5'), st('Near', -0.1, '−0.1'), st('Near', 0.1, '+0.1'), st('Near', 0.5, '+0.5')] });
+  B.push({ label: `Hold: ${r.hold.toFixed(1)} s (how long they linger for a thread)`, row: [st('Hold', -0.5, '−0.5'), st('Hold', -0.1, '−0.1'), st('Hold', 0.1, '+0.1'), st('Hold', 0.5, '+0.5')] });
+  B.push({ label: `Fill: ${r.fill} node${r.fill === 1 ? '' : 's'} (stand-ins make up the rest)`, row: [st('Fill', -1, '−1'), st('Fill', 1, '+1')] });
+  const nm = i => { const t = i && STU.items.get(i); return t ? t.rec.name : 'none'; };
+  B.push({ label: 'Parts', kv: [['Stone', nm(r.start)], ['Board', nm(r.board)], ['Arch', nm(r.arch)], ['Bench', nm(r.bench)], ['Stand-ins', `${r.nodes.length} of ${NET_MAX}`]] });
+  const P = NETC.pick && NETC.pick.id === it.id ? NETC.pick : null;
+  B.push({ row: NET_ROLES.map(([k, l]) => ({ id: 'netpick:' + k, label: l + '...', act: 'i:netPick', v: k, on: !!P && P.role === k, dis: ld })) });
+  if (P) {
+    const kinds = netRoleKinds(P.role), cands = [...STU.items.values()].filter(t => t.id !== it.id && kinds.includes(t.kind));
+    if (P.role === 'nodes') {
+      const full = r.nodes.length >= NET_MAX;
+      sqPaged(B, `Stand-ins: objects, shapes, empties (${cands.length})`, cands.map(t => { const k = r.nodes.indexOf(t.id); return { id: 'netn:' + t.id, label: (k >= 0 ? `✓ ${k + 1}. ` : '') + t.rec.name, sub: KIND_NAME[t.kind], act: 'i:netNode', v: t.id, on: k >= 0, dis: ld || (k < 0 && full) }; }), NETC.page, 'netPg');
+      B.push({ p: 'Press to add or take out. They are used in this order: the first fill of them stand in while nobody else is there.', c: 'faint' });
+    } else {
+      const rows = [{ id: 'netr:', label: 'None', sub: '', act: 'i:netRole', v: '', on: !r[P.role], dis: ld }].concat(cands.map(t => ({ id: 'netr:' + t.id, label: t.rec.name, sub: KIND_NAME[t.kind], act: 'i:netRole', v: t.id, on: r[P.role] === t.id, dis: ld })));
+      sqPaged(B, { start: 'The stone: a shape or object pressed to play', board: 'The board: a shape, screen or object (its materials named Board)', arch: 'The arch: a trigger cube walked through to join', bench: 'The bench: a trigger cube to watch from' }[P.role] + ` (${cands.length})`, rows, NETC.page, 'netPg');
+    }
+  }
+  const s = r.start && STU.items.get(r.start), p = s && s.rec.press;
+  if (s && (!p || !(p.do && p.do.length) || p.who === 'own')) B.push({ p: `${s.rec.name} needs a press for everyone with at least one entry (its own card, Press) to start a game.`, c: 'amber' });
+  if (!r.start) B.push({ p: 'No stone: threads still form, but no game can start.', c: 'faint' });
+  if (!r.arch) B.push({ p: 'No arch: everyone at the circle is a node (unless on the bench).', c: 'faint' });
+  const b = r.board && STU.items.get(r.board);
+  if (b && b.kind === 'o' && b.model && !cvsModelMats(b, NETB_NAME, NETB_MATS).length) B.push({ p: `${b.rec.name} has no material named Board: the board's words show on none of it.`, c: 'amber' });
+  if (b && b.kind === 'p' && b.rec.look === 'hide') B.push({ p: `${b.rec.name} hides things: the board's words do not show on it.`, c: 'amber' });
+}
+const netNudge = (it, k, d, lo, hi) => { if (it.kind === 'n' && !it.rec.locked) setRec(it.id, { [k]: clamp(it.rec[k] + (+d || 0), lo, hi) }); };
+Object.assign(ITEM_ACT, {
+  netNear: (it, d) => netNudge(it, 'near', d, 0.3, 3),
+  netHold: (it, d) => netNudge(it, 'hold', d, 0.3, 10),
+  netFill: (it, d) => netNudge(it, 'fill', d, 0, NET_MAX),
+  netPick: (it, v) => { if (it.kind !== 'n') return; NETC.pick = NETC.pick && NETC.pick.id === it.id && NETC.pick.role === v ? null : NET_ROLES.some(([k]) => k === v) ? { id: it.id, role: v } : null; NETC.page = 0; },
+  netPg: (it, d) => { NETC.page = Math.max(0, NETC.page + (+d || 0)); },
+  netRole: (it, v) => {
+    const P = NETC.pick;
+    if (it.kind !== 'n' || it.rec.locked || !P || P.id !== it.id || P.role === 'nodes') return;
+    const t = v && STU.items.get(v);
+    if (v && (!t || !netRoleKinds(P.role).includes(t.kind) || v === it.id)) return;
+    setRec(it.id, { [P.role]: v || undefined });
+    NETC.pick = null;
+  },
+  netNode: (it, v) => {
+    const t = STU.items.get(v);
+    if (it.kind !== 'n' || it.rec.locked || !t || !NET_NODE_KINDS.includes(t.kind)) return;
+    const n = it.rec.nodes, k = n.indexOf(v);
+    if (k < 0 && n.length >= NET_MAX) return;
+    setRec(it.id, { nodes: k >= 0 ? n.filter(i => i !== v) : n.concat([v]) });
+  },
+});
+PANE_ONLY.push('netPick', 'netPg');
+Object.assign(NET_ACT, { netStart: v => netStart(v) });
+function addNetwork() {
+  if (!canAdd('n')) return '';
+  const id = newId();
+  change(() => putItem(id, 'n', norm('n', { name: nameFor('Network') }, id)));
+  select(id);
+  NETC.pick = null;
+  sfxAct('place', 'world', null);
+  return id;
+}
+function duplicateNetwork(it) {
+  if (!canAdd('n')) return '';
+  const r = it.rec, nid = newId();
+  change(() => putItem(nid, 'n', norm('n', { name: nameFor(r.name.replace(/ \d+$/, '')), near: r.near, hold: r.hold, fill: r.fill, beat: r.beat, weave: r.weave, shortcut: r.shortcut }, nid)));
+  select(nid);
+  sfxAct('place', 'world', null);
+  return nid;
+}
+const NET_ADD = 'People become a network: two who linger close get a thread, islands take colours, and a game (its stone pressed) sends a spark along the threads. Pick its stand-ins, stone, board, arch and bench on its card. Who stands close to whom is shared with this room until the next game.';
 const TABS = [['scene', 'Scene'], ['add', 'Add'], ['item', 'Item'], ['items', 'Items'], ['upload', 'Upload'], ['paint', 'Paint']];
 const X = { tab: 'scene', view: 'orbit', tcMode: 'translate', dirty: false, drawn: 0, tcDrag: false, tcUp: 0, scroll: {}, scrollMax: {}, scrollView: 0, scrollF: { tab: '', v: 0, at: -1 }, orig: false, texAdd: null, texFor: null, sliding: false };
 const XS = {};
@@ -18626,6 +18848,7 @@ function paneBlocks(tab) {
     paintAddBlocks(B, full);
     B.push({ label: 'Sequence', row: [{ id: 'seqadd', label: 'Sequence', act: 'seqadd', dis: full('q') }] },
       { p: 'A timeline of events: play a clip, a sound, a recorded path or a motion on items, show or hide them, change a picture, start another sequence. It plays for everyone at the circle on the room\'s clock.', c: 'faint' });
+    B.push({ label: 'Network', row: [{ id: 'netadd', label: 'Network', act: 'netadd', dis: full('n') }] }, { p: NET_ADD, c: 'faint' });
     B.push({ label: 'Shapes', row: SHAPE_PRIMS.map(k => ({ id: 'shape:' + k, label: SHAPE_WORD[k], act: 'shape', v: k, dis: full('p') })) },
       { p: 'A plain shape in a colour, or one that hides things: invisible, it hides the scene behind it (in AR your room shows through it), as a real table or wall would.', c: 'faint' },
       { label: 'VR goggles', row: [{ id: 'shape:goggles', label: 'VR goggles', act: 'shape', v: 'goggles', dis: full('p') }] },
@@ -18637,7 +18860,7 @@ function paneBlocks(tab) {
       { p: 'A box that hides the part of a model inside it (a door in a wall), without changing the model\'s file.', c: 'faint' });
     if (so && cutsOn(so.id).length >= CUT_MAX) B.push({ p: `${so.rec.name} has ${CUT_MAX} cut-outs: the most one model takes.`, c: 'amber' });
     if (so && so.rec.cutsLocked) B.push({ p: `${so.rec.name}'s cut-outs are locked: unlock them on its card to add one.`, c: 'amber' });
-    for (const k of ['o', 'c', 's', 'x', 'p', 'e', 'v', 'd', 'q']) if (full(k)) B.push({ p: `The scene has ${LIMITS[k]} ${KIND_PLURAL[k]}: the most it can hold.`, c: 'amber' });
+    for (const k of ['o', 'c', 's', 'x', 'p', 'e', 'v', 'd', 'q', 'n']) if (full(k)) B.push({ p: `The scene has ${LIMITS[k]} ${KIND_PLURAL[k]}: the most it can hold.`, c: 'amber' });
   } else if (tab === 'upload') {
     uploadBlocks(B);
   } else if (tab === 'paint') {
@@ -19151,6 +19374,7 @@ function act(a, v) {
     addv: () => addScreen('screen', v),
     empty: () => addEmpty(),
     seqadd: () => addSequence(),
+    netadd: () => addNetwork(),
     setting: () => setSetting(v),
     circle: () => sceneToCircle(),
     pause: () => pauseSet(!MPAUSE.on),
@@ -24725,6 +24949,7 @@ function frame(now, xrFrame) {
   itemsStep(dt, performance.now());
   q = pT();
   netStep();
+  netBoardStep();
   q = pA('networks', q);
   if (DEV.loops.trails) trailStep();
   q = pA('trails', q);
@@ -24869,7 +25094,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'fcb55f906ee02c95';
+const STUDIO_BUILD = 'c6da2c6c87c5722c';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
@@ -24991,6 +25216,7 @@ const STUDIO = {
   nets: () => netStates(),
   netForget: id => netForget(id),
   netBoard: id => netBoard(id),
+  netBoardPics: () => netBoardPics(),
   netFake: o => { if (o && 'me' in o) NET.me = o.me; if (o && 'ref' in o) NET.ref = o.ref; return { me: netMe(), ref: NET.ref }; },
   get netClock() { return netClock; },
   set netClock(f) { netClock = f; },
@@ -25056,6 +25282,7 @@ return {
     try { paintDispose(); } catch (e) {   }
     try { screensDispose(); } catch (e) {   }
     try { netDispose(); } catch (e) {   }
+    try { netbDispose(); } catch (e) {   }
     try { emitAll(true); if (EM.ctx && EM.lis) listen(EM.ctx, new THREE.Vector3(), new THREE.Quaternion()); } catch (e) {   }
     if (GL.tc) { try { GL.tc.detach(); GL.tc.dispose(); } catch (e) {   } }
     for (const it of STU.items.values()) if (it.kind === 'o') dropModel(it);

@@ -44,46 +44,46 @@
   - 1066: Sends to the output page (MIDI and OSC) (2.5 KB)
   - 1073: The dub techno demo (0.9 KB)
   - 1084: Streams, trails and loops on the beat (2.7 KB)
-- 1108: Networks (10.3 KB)
-  - 1110: Networks (Small World): the contract (10.2 KB)
-- 1205: Shapes, locks, goggles and behaviours (17.3 KB)
-  - 1207: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
-  - 1264: VR goggles (2.3 KB)
-  - 1285: Behaviours (5.0 KB)
-  - 1328: Things on walls (3.7 KB)
-- 1361: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 1363: Motions (3.7 KB)
-  - 1398: Recorded paths (13.7 KB)
-  - 1516: The ghost, Pause and placing what moves (5.4 KB)
-  - 1565: A model's timeline (4.0 KB)
-  - 1603: As it moves: clip by distance (3.8 KB)
-- 1635: Editing, performance and saving (71.6 KB)
-  - 1637: Nothing see-through while editing (3.1 KB)
-  - 1667: Performance (4.6 KB)
-  - 1709: Editing without the cost (2.7 KB)
-  - 1735: Frame time while editing (v242) (48.7 KB)
-  - 2195: Editing (6.1 KB)
-  - 2253: The panes (5.3 KB)
-  - 2302: Saving (1.1 KB)
-- 2315: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2317: Example scenes (4.2 KB)
-  - 2355: Placement in a headset (3.0 KB)
-  - 2384: Shared rooms (0.7 KB)
-  - 2394: Trackers (0.5 KB)
-  - 2402: The Bliss XP room (example scene) (3.8 KB)
-  - 2435: The studio tour (example scene) (2.2 KB)
-  - 2458: Game screens (0.9 KB)
-  - 2469: The tracker guide (example scene) (2.9 KB)
-  - 2496: Untested on a headset (2.2 KB)
-- 2518: Live sound (v162) (0.9 KB)
-- 2529: Props on trackers and a character worn with them (6.5 KB)
-  - 2531: The trackers here (0.5 KB)
-  - 2538: Props (0.9 KB)
-  - 2549: A character worn with trackers (3.0 KB)
-  - 2578: Takes (0.6 KB)
-  - 2587: Mirror the visitor (1.5 KB)
-- 2604: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2660: From CLAUDE.md (1.9 KB)
+- 1108: Networks (12.9 KB)
+  - 1110: Networks (Small World): the contract (12.8 KB)
+- 1227: Shapes, locks, goggles and behaviours (17.3 KB)
+  - 1229: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
+  - 1286: VR goggles (2.3 KB)
+  - 1307: Behaviours (5.0 KB)
+  - 1350: Things on walls (3.7 KB)
+- 1383: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 1385: Motions (3.7 KB)
+  - 1420: Recorded paths (13.7 KB)
+  - 1538: The ghost, Pause and placing what moves (5.4 KB)
+  - 1587: A model's timeline (4.0 KB)
+  - 1625: As it moves: clip by distance (3.8 KB)
+- 1657: Editing, performance and saving (71.6 KB)
+  - 1659: Nothing see-through while editing (3.1 KB)
+  - 1689: Performance (4.6 KB)
+  - 1731: Editing without the cost (2.7 KB)
+  - 1757: Frame time while editing (v242) (48.7 KB)
+  - 2217: Editing (6.1 KB)
+  - 2275: The panes (5.3 KB)
+  - 2324: Saving (1.1 KB)
+- 2337: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2339: Example scenes (4.2 KB)
+  - 2377: Placement in a headset (3.0 KB)
+  - 2406: Shared rooms (0.7 KB)
+  - 2416: Trackers (0.5 KB)
+  - 2424: The Bliss XP room (example scene) (3.8 KB)
+  - 2457: The studio tour (example scene) (2.2 KB)
+  - 2480: Game screens (0.9 KB)
+  - 2491: The tracker guide (example scene) (2.9 KB)
+  - 2518: Untested on a headset (2.2 KB)
+- 2540: Live sound (v162) (0.9 KB)
+- 2551: Props on trackers and a character worn with them (6.5 KB)
+  - 2553: The trackers here (0.5 KB)
+  - 2560: Props (0.9 KB)
+  - 2571: A character worn with trackers (3.0 KB)
+  - 2600: Takes (0.6 KB)
+  - 2609: Mirror the visitor (1.5 KB)
+- 2626: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2682: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1185,9 +1185,31 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   its own motion once] }`; the keepers objects with recorded paths (`play: 'loop'`, `start: 'always'`), one with `behaviour
   { kind: 'avoid' }`, one with `{ kind: 'follow' }`; the welcome a personal cube at the entrance whose `plays` starts the
   voice. The scene opts in to sharing by holding a network: say so on the arch's sign.
-- **The card** (`netBlocks`, page and headset twins; the cards builder adds the editing rows): its heading, nodes, threads,
-  islands and the game's phase, *Forget* (anyone; greyed while the circle's story is locked) and Delete. The Items pane
-  lists *Networks*; the page's arrows never attach to one; it is not duplicated.
+- **The card** (`netBlocks`, page and headset twins: the same blocks, drawn by both; `engine/e6zo_board.js`): its heading,
+  nodes, threads, islands and the game's phase; *Start a game* (anyone, as the stone may be pressed: `netStart` fires the
+  stone's press, `pressFire`, which the referee takes; greyed with no stone that has a press for everyone, during a game
+  or while the circle's story is locked) and *Forget* (likewise). Editing only (never with `&visit`: `editOn`), each an
+  Undo step through `setRec`: steppers for `near` (±0.1, ±0.5 m), `hold` (±0.1, ±0.5 s) and `fill` (±1), held at the
+  record's limits; its parts (*Stone*, *Board*, *Arch*, *Bench*: a list of the items of the kinds each takes and *None*;
+  *Stand-ins*: objects, shapes and empties pressed in or out, used in the order added, 12 at most), with a note when the
+  stone has no press for everyone, there is no stone or arch, or the board cannot show the words; Lock; *Duplicate* (its
+  numbers only, a new name: the copy picks its own stand-ins and parts, so two networks never show and hide the same
+  stand-ins) and Delete. *Add > Network* makes one with the defaults (`addNetwork`, `canAdd('n')`, two a scene). The
+  picking (`NETC`) is this device's own. The Items pane lists *Networks*; the page's arrows never attach to one.
+- **The board's picture** (`netBoardStep`, after `netStep`, `e6zo_board.js`): each network's `board` shows its words on a
+  canvas of its own (the long side 1024 px, the other by the shape's front (x by y size), a screen's 16:9, an object 2:1),
+  drawn again only when `netBoard`'s `rev` moves on (the words are asked for only when the outcome changes, every 250 ms or
+  as the bar steps: nothing made a frame otherwise) and, while weaving or shortcutting, as the time left (a thin bar along
+  the foot, in half seconds that step with the timer's whole seconds) changes: at most two drawings a second, none while
+  idle. The heading in B612 at 118 px a 1,024 (about 23 cm on a 2 m board), the lines at 56 px wrapped and smaller until
+  they fit, the count's number filling it, a band and the heading in the phase's colour (*ONE WORLD* gold), the timer at
+  the top right. On a shape its body takes an unlit material with the picture (read the right way round from behind; not
+  a shape that hides things, which keeps its own); on a screen its panel (`it.netBoard`: its playlist paused, its bar
+  hidden); on an object its materials named *Board* (as the goggles' *GameScreen*). Let go (the target's own material or
+  map back) when the record names another, the item or the network goes, or the scene closes. Each device draws its own;
+  nothing is sent. The canvas helpers (`cvsMake`, `cvsSize`, `cvsModelMats`, `cvsPut`, `cvsFit`, `cvsWrap`) are shared
+  with the goggles' GameScreen. Tests: `STUDIO.netBoardPics()` (each board's target, kind, size, rev and bar drawn, lines,
+  drawings, materials). Measured headless: 8 drawings in 4 s of weaving, none in 2 s idle.
 - **For tests**: `STUDIO.net(id)` (`rec`, `out`, `phase`, `now`, `times` `{ at, s1, x1, s2, e, done }`, `nodes` `[{ id,
   kind, comp, deg, here, at, far }]`, `links`, `comps`, `hub`, `referee`, `me`, `keepers`, `hidden`, `board`, `spark1`
   and `spark2` `{ start, h, n, N, d }`, `best`, `bestNew`, `drawn` `{ rings, threads, sparks, crown }`, `chimes`, `heard`,

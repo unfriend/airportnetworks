@@ -1967,7 +1967,7 @@ function duplicateItem(id) {
   if (it.kind === 'x') return duplicateCut(it);   // (beside it, on the same object: e6b_cuts.js)
   if (it.kind === 'g') return duplicateGroup(it);   // (every member, as a new group beside it: e6c_groups.js)
   if (it.kind === 'q') return duplicateSequence(it);   // (its events, not playing: e6s_seq.js)
-  if (it.kind === 'n') return '';   // (a network is not copied: two a scene, each its own game)
+  if (it.kind === 'n') return duplicateNetwork(it);   // (its settings only: two a scene, each its own game; e6zo_board.js)
   if (it.kind === 'd') return duplicatePainting(it);   // (its strokes copied, in the record or a new file: e6r_paint.js)
   const pw = pathCopyWhy([it.rec]);   // (its recorded path: the scene's 6,000 keys and the shared state's room; e6f_path.js)
   if (pw) { recSay(it.id, pw, 'amber'); return ''; }

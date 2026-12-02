@@ -80,21 +80,13 @@ function gogState() {
 // the protein scanned last, the next partner and their places, how far: never a pose, never in state() or the layout): on
 // a change at most every GOGS.gap ms, again every GOGS.keep ms while on, and { on: 0 } as they come off; one not heard
 // for GOGS.fresh ms is gone. Every such material on this device shares one picture, drawn again only when what it says
-// changes (mipmapped, as a screen's card: e6q_screens.js scrTex). Older versions ignore the effect: nothing else changes.
-const GOGS = { cv: null, tex: null, sig: '', lines: [], shows: '', heard: new Map(), sent: '', sentAt: 0, sentN: 0, wasOn: false, mine: null, last: null, mats: new WeakMap(), n: 0, err: '',
+// changes (mipmapped, as a screen's card: e6q_screens.js scrTex; the canvas screens' helpers, e6zo_board.js, also draw a
+// network's board). Older versions ignore the effect: nothing else changes.
+const GOGS = { scr: null, sig: '', lines: [], shows: '', heard: new Map(), sent: '', sentAt: 0, sentN: 0, wasOn: false, mine: null, last: null, mats: new WeakMap(), n: 0, err: '',
   keep: 3000, fresh: 8000, gap: 500 };
 const GOG_NAME = /^gamescreen$/i;
 // a model's GameScreen materials (its own clone's, lit and as scanned), found once a model
-function gogScreenMats(it) {
-  const m = it.model;
-  if (!m || !m.meshes) return [];
-  let L = GOGS.mats.get(m);
-  if (L) return L;
-  L = [];
-  for (const n of m.meshes) for (const k of ['lit', 'scan']) for (const x of [].concat(n.userData[k] || [])) if (x && GOG_NAME.test(x.name || '') && !L.includes(x)) L.push(x);
-  GOGS.mats.set(m, L);
-  return L;
-}
+const gogScreenMats = it => cvsModelMats(it, GOG_NAME, GOGS.mats);
 // the status this device sends and shows: its own flight's (the shell's game worn by this page), or null
 function gogOwn() {
   const F = HOST.flight;
@@ -142,8 +134,8 @@ function gogScreens(now) {
     if (it.kind !== 'o' || !it.model) continue;
     for (const m of gogScreenMats(it)) {
       n++;
-      if (!GOGS.tex) { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; GOGS.cv = c; GOGS.tex = scrTex(c); }
-      if (m.map !== GOGS.tex) { m.map = GOGS.tex; m.needsUpdate = true; }
+      if (!GOGS.scr) GOGS.scr = cvsMake(1024, 512);
+      cvsPut(m, GOGS.scr.tex);
     }
   }
   GOGS.n = n;
@@ -171,14 +163,14 @@ function gogDraw(own) {
   const sig = L.join('|');
   if (sig === GOGS.sig) return;
   GOGS.sig = sig; GOGS.lines = L; GOGS.shows = d ? (own ? 'own' : 'heard') : 'nobody';
-  const x = GOGS.cv.getContext('2d'), W = 1024, H = 512, F = '"Segoe UI", Arial, sans-serif';
+  const x = GOGS.scr.cv.getContext('2d'), W = 1024, H = 512;
   const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#1b2740'); g.addColorStop(1, '#0a101c');
   x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.fillStyle = '#7a4fd0'; x.fillRect(0, 0, W, 70);
   x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-  const fit = (s, px, wt, col, y) => { let f = px; x.font = `${wt} ${f}px B612, ${F}`; while (x.measureText(s).width > W - 80 && f > 18) { f -= 2; x.font = `${wt} ${f}px B612, ${F}`; } x.fillStyle = col; x.fillText(s, 40, y); };
+  const fit = (s, px, wt, col, y) => cvsFit(x, s, px, wt, col, 40, y, W - 80, 18);
   fit('VR goggles: the flight through the cell', 34, '700', '#ffffff', 47);
   if (d) { fit(L[0], 52, '700', '#f2f6fc', 150); fit(L[1], 40, '700', '#ffd27a', 230); fit(L[2], 34, '600', '#dfe8f4', 310); fit(L[3], 34, '600', '#8ff0b4', 380); fit(L[4], 28, '600', '#9fb0c4', 460); }
   else { fit(L[0], 52, '700', '#f2f6fc', 170); fit(L[1], 34, '600', '#ffd27a', 250); fit(L[2], 36, '400', '#b8c6dc', 340); fit(L[3], 36, '400', '#b8c6dc', 390); }
-  GOGS.tex.needsUpdate = true;
+  GOGS.scr.tex.needsUpdate = true; GOGS.scr.draws++;
 }

@@ -266,7 +266,7 @@ function screensStep(editing, now, dt) {
     const L = it.look, r = it.rec, S = scrState(it), audio = r.look === 'audio';
     it.fa = it.sa;
     // the pose of the panel (its height from the video's shape) and where the bar, the tag and the edges stand
-    const sv0 = it.sv, asp = !audio && sv0 && sv0.drawn && sv0.el.videoHeight ? sv0.el.videoWidth / sv0.el.videoHeight : 16 / 9;
+    const sv0 = it.sv, asp = !audio && !it.netBoard && sv0 && sv0.drawn && sv0.el.videoHeight ? sv0.el.videoWidth / sv0.el.videoHeight : 16 / 9;
     const pw = audio ? 0.3 : r.w, ph = audio ? 0.3 : r.w / asp, s = audio ? 0.3 / r.w : 1;
     L.ext[0] = pw; L.ext[1] = ph;
     for (const m of [L.panel, L.back, L.hit, L.line]) m.scale.set(s, audio ? s : s / asp, 1);
@@ -276,7 +276,7 @@ function screensStep(editing, now, dt) {
     L.deco.visible = editing && it.holder.visible;
     if (L.deco.visible) { L.deco.position.copy(it.holder.position); L.deco.quaternion.copy(it.holder.quaternion); L.name.position.set(0, ph / 2 + 0.05, 0); decoChk(L); }   // (v247: walked when it changed)
     // its element: wanted while allowed to play (or paused showing its picture), dropped on a new context
-    const allowed = can.includes(it) && !over.has(it);
+    const allowed = can.includes(it) && !over.has(it) && !it.netBoard;   // (a network's board shows its words instead: e6zo_board.js)
     it.over = over.has(it);
     const path = scrPath(r, S.i), url = fileUrl(path, true);
     let sv = it.sv;
@@ -340,11 +340,14 @@ function screensStep(editing, now, dt) {
           if (want > 0) any = true;
         } else { el.muted = true; if (sv.ctx && sv.gt !== 0) { try { sv.gain.gain.value = 0; } catch (e) { /* closed */ } sv.gt = 0; } }   // (no context now: silent, the element kept)
       }
-      if (sv.drawn && L.mat.map !== sv.tex) { L.mat.map = sv.tex; L.mat.needsUpdate = true; }
+      if (it.netBoard) { /* its picture below */ }
+      else if (sv.drawn && L.mat.map !== sv.tex) { L.mat.map = sv.tex; L.mat.needsUpdate = true; }
       else if (!sv.drawn && it.svOld && it.svOld.drawn) { if (L.mat.map !== it.svOld.tex) { L.mat.map = it.svOld.tex; L.mat.needsUpdate = true; } }
       else if (!sv.drawn && L.mat.map !== L.cardTex) { L.mat.map = L.cardTex; L.mat.needsUpdate = true; }
-    } else if (it.svOld && it.svOld.drawn) { if (L.mat.map !== it.svOld.tex) { L.mat.map = it.svOld.tex; L.mat.needsUpdate = true; } }
+    } else if (it.netBoard) { /* its picture below */ }
+    else if (it.svOld && it.svOld.drawn) { if (L.mat.map !== it.svOld.tex) { L.mat.map = it.svOld.tex; L.mat.needsUpdate = true; } }
     else if (L.mat.map !== L.cardTex) { L.mat.map = L.cardTex; L.mat.needsUpdate = true; }
+    if (it.netBoard && L.mat.map !== it.netBoard) { L.mat.map = it.netBoard; L.mat.needsUpdate = true; }   // (a network's board: e6zo_board.js)
     scrCard(it, S, path);
     scrBar(it, S, path, editing, now, ph, pw);
   }
@@ -385,7 +388,7 @@ function clip(x, text, w) {
 // what it shows changes (its time at most twice a second)
 function scrBar(it, S, path, editing, now, ph, pw) {
   const L = it.look, r = it.rec, bar = L.bar;
-  const vis = scrCan(it) && it.holder.visible && it.a > 0.5 && !it.hid && ((editing && STU.sel === it.id) || now - (it.hotAt || 0) < SCR_BAR_SHOW);
+  const vis = !it.netBoard && scrCan(it) && it.holder.visible && it.a > 0.5 && !it.hid && ((editing && STU.sel === it.id) || now - (it.hotAt || 0) < SCR_BAR_SHOW);
   bar.visible = vis;
   if (!vis) return;
   const bw = scrBarW(r), audio = r.look === 'audio';

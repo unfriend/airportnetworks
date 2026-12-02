@@ -227,6 +227,7 @@ function paneBlocks(tab) {
     paintAddBlocks(B, full);   // (paint mode, strokes drawn in the air: e6r_paint.js)
     B.push({ label: 'Sequence', row: [{ id: 'seqadd', label: 'Sequence', act: 'seqadd', dis: full('q') }] },
       { p: 'A timeline of events: play a clip, a sound, a recorded path or a motion on items, show or hide them, change a picture, start another sequence. It plays for everyone at the circle on the room\'s clock.', c: 'faint' });
+    B.push({ label: 'Network', row: [{ id: 'netadd', label: 'Network', act: 'netadd', dis: full('n') }] }, { p: NET_ADD, c: 'faint' });   // (Small World: e6zo_board.js)
     // shapes and empties (e6d_shapes.js)
     B.push({ label: 'Shapes', row: SHAPE_PRIMS.map(k => ({ id: 'shape:' + k, label: SHAPE_WORD[k], act: 'shape', v: k, dis: full('p') })) },
       { p: 'A plain shape in a colour, or one that hides things: invisible, it hides the scene behind it (in AR your room shows through it), as a real table or wall would.', c: 'faint' },
@@ -240,7 +241,7 @@ function paneBlocks(tab) {
       { p: 'A box that hides the part of a model inside it (a door in a wall), without changing the model\'s file.', c: 'faint' });
     if (so && cutsOn(so.id).length >= CUT_MAX) B.push({ p: `${so.rec.name} has ${CUT_MAX} cut-outs: the most one model takes.`, c: 'amber' });
     if (so && so.rec.cutsLocked) B.push({ p: `${so.rec.name}'s cut-outs are locked: unlock them on its card to add one.`, c: 'amber' });
-    for (const k of ['o', 'c', 's', 'x', 'p', 'e', 'v', 'd', 'q']) if (full(k)) B.push({ p: `The scene has ${LIMITS[k]} ${KIND_PLURAL[k]}: the most it can hold.`, c: 'amber' });
+    for (const k of ['o', 'c', 's', 'x', 'p', 'e', 'v', 'd', 'q', 'n']) if (full(k)) B.push({ p: `The scene has ${LIMITS[k]} ${KIND_PLURAL[k]}: the most it can hold.`, c: 'amber' });
   } else if (tab === 'upload') {
     uploadBlocks(B);
   } else if (tab === 'paint') {
@@ -827,6 +828,7 @@ function act(a, v) {
     addv: () => addScreen('screen', v),
     empty: () => addEmpty(),
     seqadd: () => addSequence(),
+    netadd: () => addNetwork(),
     setting: () => setSetting(v),
     circle: () => sceneToCircle(),
     pause: () => pauseSet(!MPAUSE.on),

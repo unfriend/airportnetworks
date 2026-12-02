@@ -655,9 +655,14 @@ function netBlocks(it, B, dis, ed) {
   const D = netDerive(it), Tr = netClock(), ph = netPhase(D, Tr), r = it.rec;
   B.push({ h: r.name, sub: 'Network' + (r.locked ? ' · locked' : '') });
   B.push({ p: `${D.N} node${D.N === 1 ? '' : 's'} · ${D.links.length} thread${D.links.length === 1 ? '' : 's'} · ${D.ncomp} island${D.ncomp === 1 ? '' : 's'}` + (ph === 'idle' ? '' : ' · game: ' + ph), c: 'muted' });
-  B.push({ row: [{ id: 'netForget', label: 'Forget', act: 'netForget', v: it.id, dis: editLocked() || (!D.links.length && !D.at) }] });
-  B.push({ p: 'Forget clears every thread here for everyone at this circle and ends a game under way.', c: 'faint' });
-  if (ed) B.push({ row: [{ id: 'del', label: 'Delete', act: 'i:del', dis: dis || !!r.locked }] });
+  B.push({ row: [{ id: 'netStart', label: '▶ Start a game', act: 'netStart', v: it.id, dis: editLocked() || !netCanStart(it) }, { id: 'netForget', label: 'Forget', act: 'netForget', v: it.id, dis: editLocked() || (!D.links.length && !D.at) }] });
+  B.push({ p: 'Start presses its stone (as anyone may). Forget clears every thread here for everyone at this circle and ends a game under way.', c: 'faint' });
+  if (!ed) return;
+  netEditBlocks(it, B, dis);   // (the steppers and its parts: e6zo_board.js)
+  B.push(...lockBlocks(it, dis));
+  B.push({ row: [{ id: 'dup', label: 'Duplicate', act: 'i:dup', dis: dis || !canAdd('n') }, { id: 'del', label: 'Delete', act: 'i:del', dis: dis || !!r.locked, col: 'red' }] });
+  B.push({ p: 'Duplicate copies its settings only: pick the copy\'s stand-ins and parts on its card.', c: 'faint' });
+  B.splice(1, 0, ...lockTop(it));
 }
 const NET_ACT = { netForget: v => netForget(v) };
 
