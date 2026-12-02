@@ -1,0 +1,51 @@
+{
+  "studio": 1,
+  "scene": "small-world",
+  "saved": "2026-12-02T12:00:00.000Z",
+  "objects": [
+    {"id":"flr001","name":"Dusk floor (VR only)","file":"models/floor.glb","p":[0,0,-4.6],"q":[0,0,0,1],"s":1,"light":"lit","clip":"","anim":"loop","start":"always","shows":"vr"},
+    {"id":"rng001","name":"Ring (where the game is played)","file":"models/ring.glb","p":[0,0,-4.6],"q":[0,0,0,1],"s":1,"light":"lit","clip":"","anim":"loop","start":"always"},
+    {"id":"arc001","name":"Arch","file":"models/arch.glb","p":[0,0,-1.6],"q":[0,0,0,1],"s":1,"light":"lit","clip":"","anim":"loop","start":"always"},
+    {"id":"sga001","name":"Sign: the arch","file":"signs/arch.glb","p":[1.5,0,-1.15],"q":[0,-0.4425,0,0.8968],"s":1,"light":"lit","clip":"","anim":"loop","start":"always"},
+    {"id":"bnc001","name":"Bench","file":"models/bench.glb","p":[-3.6,0,-4.2],"q":[0,0.7071,0,0.7071],"s":1,"light":"lit","clip":"","anim":"loop","start":"always"},
+    {"id":"sgb001","name":"Sign: the bench","file":"signs/bench.glb","p":[-3.5,0,-3.1],"q":[0,0.4105,0,0.9119],"s":1,"light":"lit","clip":"","anim":"loop","start":"always"},
+    {"id":"stn001","name":"Stone (press to play)","file":"models/stone.glb","p":[0,0,-4.6],"q":[0,0,0,1],"s":1,"light":"lit","clip":"","anim":"loop","start":"always","motion":{"kind":"pulse","speed":60,"amount":0.06,"axis":"y","start":"always"},"press":{"do":[{"on":"stn001","what":"motion","how":"once"}],"hover":[{"on":"stn001","what":"motion","how":"loop"}]}},
+    {"id":"sgs001","name":"Sign: the stone","file":"signs/stone.glb","p":[0,0,-3.85],"q":[0,0,0,1],"s":1,"light":"lit","clip":"","anim":"loop","start":"always"},
+    {"id":"brd001","name":"Board","file":"models/board.glb","p":[0,0,-8.05],"q":[0,0,0,1],"s":1,"light":"lit","clip":"","anim":"loop","start":"always"},
+    {"id":"kpw001","name":"Keeper: walker 1","file":"models/keeper-teal.glb","p":[-1.7,0,-6.2],"q":[0,0,0,1],"s":1,"light":"lit","clip":"Walk","anim":"move","start":"always","idle":"Idle","path":{"k":[[0,0,0,0,0,-0.2567,0,0.9665],[4.8,0,0,0,0,-0.2567,0,0.9665],[5.15,0,0,0,0,0.3827,0,0.9239],[7.193,0.65,0,0.65,0,0.3827,0,0.9239],[7.543,0.65,0,0.65,0,0.9938,0,0.1115],[10.05,0.9,0,-0.45,0,0.9938,0,0.1115],[10.4,0.9,0,-0.45,0,0.7337,0,0.6794],[15.9,0.9,0,-0.45,0,0.7337,0,0.6794],[16.25,0.9,0,-0.45,0,-0.8599,0,0.5105],[17.642,0.35,0,-0.75,0,-0.8599,0,0.5105],[17.992,0.35,0,-0.75,0,-0.2166,0,0.9763],[19.831,0,0,0,0,-0.2166,0,0.9763],[20.181,0,0,0,0,-0.2567,0,0.9665],[30,0,0,0,0,-0.2567,0,0.9665]],"play":"loop","start":"always","speed":1}},
+    {"id":"kpw002","name":"Keeper: walker 2","file":"models/keeper-ochre.glb","p":[-0.15,0,-6.7],"q":[0,0,0,1],"s":1,"light":"lit","clip":"Walk","anim":"move","start":"always","idle":"Idle","path":{"k":[[0,0,0,0,0,0.331,0,0.9436],[0.35,0,0,0,0,-0.6794,0,0.7337],[15.503,0,0,0,0,-0.6794,0,0.7337],[15.853,0,0,0,0,0.9871,0,0.1602],[17.258,0.2,0,-0.6,0,0.9871,0,0.1602],[17.608,0.2,0,-0.6,0,0.0825,0,0.9966],[18.96,0.3,0,0,0,0.0825,0,0.9966],[19.31,0.3,0,0,0,0.6794,0,0.7337],[23.66,0.3,0,0,0,0.6794,0,0.7337],[24.01,0.3,0,0,0,0.9436,0,0.331],[25.433,0.7,0,-0.5,0,0.9436,0,0.331],[25.783,0.7,0,-0.5,0,-0.7071,0,0.7071],[28.227,-0.4,0,-0.5,0,-0.7071,0,0.7071],[28.577,-0.4,0,-0.5,0,0.331,0,0.9436],[30,0,0,0,0,0.331,0,0.9436]],"play":"loop","start":"always","speed":1}},
+    {"id":"kpw003","name":"Keeper: walker 3","file":"models/keeper-plum.glb","p":[1.7,0,-6.2],"q":[0,0,0,1],"s":1,"light":"lit","clip":"Walk","anim":"move","start":"always","idle":"Idle","path":{"k":[[0,0,0,0,0,0.2567,0,0.9665],[9.5,0,0,0,0,0.2567,0,0.9665],[14.3,0,0,0,0,0.2567,0,0.9665],[14.65,0,0,0,0,-0.3827,0,0.9239],[16.693,-0.65,0,0.65,0,-0.3827,0,0.9239],[17.043,-0.65,0,0.65,0,-0.9938,0,0.1115],[19.55,-0.9,0,-0.45,0,-0.9938,0,0.1115],[19.9,-0.9,0,-0.45,0,-0.7337,0,0.6794],[25.4,-0.9,0,-0.45,0,-0.7337,0,0.6794],[25.75,-0.9,0,-0.45,0,0.8599,0,0.5105],[27.142,-0.35,0,-0.75,0,0.8599,0,0.5105],[27.492,-0.35,0,-0.75,0,0.2166,0,0.9763],[29.331,0,0,0,0,0.2166,0,0.9763],[29.681,0,0,0,0,0.2567,0,0.9665],[30,0,0,0,0,0.2567,0,0.9665]],"play":"loop","start":"always","speed":1}},
+    {"id":"kpf001","name":"Keeper: follows you","file":"models/keeper-moss.glb","p":[0.75,0,-2.4],"q":[0,-0.9865,0,0.1635],"s":1,"light":"lit","clip":"Walk","anim":"move","start":"always","idle":"Idle","behaviour":{"kind":"follow","who":"nearest","range":3,"dist":0.8,"speed":0.6,"side":"left"}},
+    {"id":"kps001","name":"Keeper 1 (stands)","file":"models/keeper-plum.glb","p":[-2.1,0,-5.5],"q":[0,0.5505,0,0.8348],"s":1,"light":"lit","clip":"Idle","anim":"loop","start":"always"},
+    {"id":"kps002","name":"Keeper 2 (stands)","file":"models/keeper-teal.glb","p":[2.1,0,-5.5],"q":[0,-0.5505,0,0.8348],"s":1,"light":"lit","clip":"Idle","anim":"loop","start":"always"},
+    {"id":"kpy001","name":"Keeper: shy (keeps away)","file":"models/keeper-ochre.glb","p":[1.85,0,-3.4],"q":[0,-0.8787,0,0.4774],"s":1,"light":"lit","clip":"Walk","anim":"move","start":"always","idle":"Idle","behaviour":{"kind":"avoid","who":"nearest","range":2.5,"dist":1.4,"speed":0.7,"area":0.9}},
+    {"id":"kps003","name":"Keeper 3 (stands alone)","file":"models/keeper-moss.glb","p":[-1.75,0,-3.05],"q":[0,0.9119,0,0.4105],"s":1,"light":"lit","clip":"Idle","anim":"loop","start":"always"}
+  ],
+  "cubes": [
+    {"id":"cba001","name":"Arch: walk through to become a node","p":[0,1.2,-1.6],"yaw":0,"size":[1.4,2.4,0.5],"mode":"while","show":[],"hide":[]},
+    {"id":"cbb001","name":"Bench: watch from here (not a node)","p":[-3.6,1.3,-4.2],"yaw":0,"size":[1.2,1.4,2],"mode":"while","show":[],"hide":[]},
+    {"id":"cbw001","name":"Welcome: plays the voice once","p":[0,1.1,0.2],"yaw":0,"size":[2,2.2,1.6],"mode":"while","show":[],"hide":[],"plays":[{"on":"snvoc0","what":"sound","how":"once"}]},
+    {"id":"cbx001","name":"Walked in: the welcome is off","p":[0,1.2,-4.9],"yaw":0,"size":[6.4,2.4,6],"mode":"stay","show":[],"hide":["cbw001"]}
+  ],
+  "sounds": [
+    {"id":"snvoc0","name":"Voice: the welcome","file":"sounds/voice-00.mp3","p":[0,2.2,-1.6],"vol":1,"r":4,"loop":false,"start":"always"},
+    {"id":"snmrg1","name":"Sound: islands join (swell)","file":"sounds/merge-swell.wav","p":[0,1.4,-4.6],"vol":0.7,"r":3.5,"loop":false,"start":"always"},
+    {"id":"snone1","name":"Sound: one world (shimmer)","file":"sounds/one-world.wav","p":[0,1.4,-4.6],"vol":0.8,"r":3.5,"loop":false,"start":"always"},
+    {"id":"snspk1","name":"Sound: the spark sets off (crackle)","file":"sounds/spark-crackle.wav","p":[0,1.4,-4.6],"vol":0.8,"r":3.5,"loop":false,"start":"always"},
+    {"id":"snfar1","name":"Sound: the shortcuts begin (far call)","file":"sounds/far-call.wav","p":[0,1.4,-4.6],"vol":0.7,"r":3.5,"loop":false,"start":"always"},
+    {"id":"snend1","name":"Sound: the end (chord)","file":"sounds/end-chord.wav","p":[0,1.4,-4.6],"vol":0.8,"r":3.5,"loop":false,"start":"always"}
+  ],
+  "cuts": [],
+  "groups": [
+    {"id":"gsmall","name":"Small World (everything)","items":["flr001","rng001","arc001","sga001","bnc001","sgb001","stn001","sgs001","brd001","kpw001","kpw002","kpw003","kpf001","kps001","kps002","kpy001","kps003","cba001","cbb001","cbw001","cbx001","snvoc0","snmrg1","snone1","snspk1","snfar1","snend1"]}
+  ],
+  "shapes": [],
+  "empties": [],
+  "sequences": [],
+  "screens": [],
+  "paintings": [],
+  "networks": [
+    {"id":"net001","name":"Small World","near":1.1,"hold":1.5,"fill":8,"beat":1.2,"weave":45,"shortcut":25,"nodes":["kpw001","kpw002","kpw003","kpf001","kps001","kps002","kpy001","kps003"],"start":"stn001","board":"brd001","arch":"cba001","bench":"cbb001","on":[{"ev":"count","on":"stn001","what":"motion","how":"once"},{"ev":"merge","on":"snmrg1","what":"sound","how":"once"},{"ev":"one","on":"snone1","what":"sound","how":"once"},{"ev":"spark","on":"snspk1","what":"sound","how":"once"},{"ev":"far","on":"snfar1","what":"sound","how":"once"},{"ev":"end","on":"snend1","what":"sound","how":"once"},{"ev":"one","on":"kpw001","what":"clip","clip":"Cheer","how":"once"},{"ev":"one","on":"kpw002","what":"clip","clip":"Cheer","how":"once"},{"ev":"one","on":"kpw003","what":"clip","clip":"Cheer","how":"once"},{"ev":"one","on":"kpf001","what":"clip","clip":"Cheer","how":"once"},{"ev":"one","on":"kps001","what":"clip","clip":"Cheer","how":"once"},{"ev":"one","on":"kps002","what":"clip","clip":"Cheer","how":"once"},{"ev":"one","on":"kpy001","what":"clip","clip":"Cheer","how":"once"},{"ev":"one","on":"kps003","what":"clip","clip":"Cheer","how":"once"}]}
+  ],
+  "settings": {"others":"shown","real":"device","grid":"hidden"}
+}
