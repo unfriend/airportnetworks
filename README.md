@@ -232,7 +232,7 @@ fails. A link ending in `#soundcheck` opens it directly.
 Chapter timings and how to record and re-sync a new recording are in
 `docs/narration-timings.txt`. `NARRATION_SYNC` is in
 `packages/<key>/src/engine/e3_story.js` for the built stories (rebuild after
-changing it) and in `packages/<key>/main.js` for airports, proteins and spatial.
+changing it); since December 2026 that is every story, airports, proteins and spatial among them.
 After a narrated story's text changes, `node tools/voice/narrate.mjs <key>`
 speaks the changed lines again and re-times the story from the audio, then
 `node tools/voice/check.mjs <key>` checks it (the models and their Python stay
@@ -434,8 +434,8 @@ microanatomy story (`packages/micro/main.js`) from `packages/micro/src/`, the ag
 `packages/qubits/src/`, the mutation story (`packages/mutation/main.js`) from `packages/mutation/src/`, the tissue topology story (`packages/topo/main.js`) from `packages/topo/src/`, the soil story (`packages/soil/main.js`) from `packages/soil/src/`, the pass story (`packages/pass/main.js`) from `packages/pass/src/` (with the airports' globe and the cell map's
 cell taken from their stories at build time), the flock
 (`packages/flock/main.js`) from `packages/flock/src/`, and the robot gang (`packages/robots/main.js`) from
-`packages/robots/src/`, each with `node packages/<key>/src/build.mjs` (then `node tools/packages/scan.mjs`); the two
-hand-written stories, airports and proteins, are their own source (`packages/<key>/main.js`)
+`packages/robots/src/`, each with `node packages/<key>/src/build.mjs` (then `node tools/packages/scan.mjs`); airports, proteins and spatial,
+hand-written until December 2026, are built the same way (`packages/<key>/src/`)
 (`--check` says whether the built file is out of step).
 `AGENTS.md` also has advice on working economically with AI coding agents.
 

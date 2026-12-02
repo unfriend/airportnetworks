@@ -1,0 +1,27 @@
+//#use WEBXR XR
+// the Paths tab's two ends picked in the cell (pf, pt; pick: the one the next press fills), a protein's partners and reach
+// worked out once for the pane while the knockouts stay as they are (aiKey, ai), and the knockouts' outcome (ccKey, cc)
+Object.assign(XR, { pf: -1, pt: -1, pick: 'from', aiKey: '', ai: null, ccKey: '', cc: null });
+//#use _xd _xq2 _xa _xX xrPlace xrPlaceLife xrCap xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode
+//#use xrFreeOn xrSig xrWalking xrPanels xrRoomOnly xrAway _xrNoWalk xrIdle compileLate xrWarm xrCards xrAllHere xrCaption _fq yawOf
+//#use xrQ xrSceneRot xrPanelPose xrRigTurn xrFace xrSettings LBL_STYLE labelWords labelPaint labelTex labelRedraw
+//#use labelSprite labelSign dropSprite hideLabelXR placeLabelXR xrLabelH xrTip _prc pickMemo pickRay xrController xrLetGo buzz
+//#use rayAngles startDrag dragGlobe xrPress xrPressScene xrRelease xrReleaseScene xrGrab xrGrabScene _gq carry
+//#use xrCarryScene xrResize xrPoint xrBallHit xrSceneHit xrDrag xrSticks _xUp xrBegin xrPosed xrPointed xrUpdate
+//#use xrExtraAlpha xrClickPick
+// how close the thumbstick brings the cell (the engine's xrPoint): 0.9 above its surface, as the hand-written story's
+const xrMinD = () => 1.9;
+// the footer's Zoom: the distance above the surface times f, within 0.9 and 5 (the hand-written story's)
+function xrZoom(f) {
+  const c = orbit.cur;
+  orbit.from = c.slice();
+  orbit.to = c.slice(); orbit.to[2] = 1 + clamp((c[2] - 1) * f, 0.9, 5);
+  orbit.t0 = performance.now();
+}
+//#use xrMsg xrStart xrOnReset xrEnterScene
+// a headset session begins: the highlights' tubes thicker
+function xrOnEnter() { GL.sets.cell.hlScale(1.4); }
+//#use xrStars XR_AWAY_MS xrVisibility xrFreshStart xrAdopt xrEnded
+// the session is over: the tubes as thin as the page has them
+function xrOnEnd() { GL.sets.cell.hlScale(1); }
+//#use xrSetup

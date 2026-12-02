@@ -253,13 +253,13 @@ is GitHub Pages' custom domain for `main`.
 
 1. **Start up to date.** Run `git fetch origin`, then `git merge-base --is-ancestor origin/main HEAD && echo ok`. If
    it prints nothing, merge `origin/main` into your branch first.
-2. **Edit the sources, never a built story.** Every story but airports, proteins and spatial is built from
+2. **Edit the sources, never a built story.** Every story is built from
    `packages/<key>/src/` (since v187; `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs`; pass also
-   takes its globe and cell from `packages/airports/main.js` and `packages/spatial/src/sets/model.js`: rebuild it after changing
+   takes its globe and cell from `packages/airports/src/sets/model.js` and `packages/spatial/src/sets/model.js`: rebuild it after changing
    either). So are the miniatures (the design room, `stories/design.js` from `tools/design/`, is parked since v217: built only by hand) (since v190 each
    story's `packages/<key>/minis.js` from its `src/minis.js` and `src/props.json`, and the shell's own `lowpoly.js` from
    `tools/lowpoly/shell.js`, all by `node tools/lowpoly/build.mjs`), and the studio (`stories/studio.js`, `stories/studio-convert.js` and `stories/studio-edit.js` from `tools/studio/`; commit all three, with three.js
-   r128's own add-ons from `tools/studio/vendor/`, never edited). `packages/airports/main.js` and `packages/proteins/main.js` are edited by hand (`packages/spatial/main.js` is built since December 2026).
+   r128's own add-ons from `tools/studio/vendor/`, never edited). (`packages/airports/main.js`, `packages/proteins/main.js` and `packages/spatial/main.js`, hand-written until December 2026, are built too.)
    Search them rather than reading them whole, because they are large.
 3. **Rebuild.** If the data changed, run the data generator first (see the story's README), then rebuild the
    stories. Which source feeds which stories is the table under "Built files and data" in `AGENTS.md` (a shared part

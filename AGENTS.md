@@ -17,7 +17,7 @@ and its authors: `docs/agents/stories.md` and `docs/data-and-permissions.md`.
 
 | Key | Title | `main.js` | Notes |
 | --- | --- | --- | --- |
-| `airports` | Network theory | hand-written | pass and exposome take its globe at build time |
+| `airports` | Network theory | built | its globe (`src/sets/model.js`) is pasted by pass and the exposome at build time |
 | `lbi` | LBI Network Medicine tour | built | its `sets/body.js`, `tissue.js`, `web.js` are read by other stories |
 | `nmd` | Rare muscle diseases | built | the authors' data stays out of the repository; endo reads `motor.js`, `data.js` |
 | `endo` | Disease endotypes | built | reads nmd |
@@ -27,11 +27,11 @@ and its authors: `docs/agents/stories.md` and `docs/data-and-permissions.md`.
 | `qubits` | Quantum network compression | built | American spelling; example networks only (`QMATH`) |
 | `mutation` | Quantum phylogenetics | built | |
 | `topo` | Tissue topology | built | looks numbers up in `TOPO_DATA` (`TDATA`); its `look.js` is read by soil and cdk5 |
-| `pass` | Networks for everyone | built | English and German; takes airports unchanged and spatial's cell (`src/sets/model.js`) |
+| `pass` | Networks for everyone | built | English and German; takes airports' globe and spatial's cell (each its `src/sets/model.js`) unchanged |
 | `soil` | Soil microbes | built | looks numbers up in `SOIL_DATA` (`SDATA`); reads topo's look, lbi's web |
 | `cdk5` | Brain kinase | built | Experiments; `CDK5_DATA` (`CDATA`), the authors' layouts; written on a fork |
 | `exposome` | Invisible threads | built | Experiments; reads airports and ppicell's `cell.js` |
-| `proteins` | Network medicine | hand-written | Experiments |
+| `proteins` | Network medicine | built | Experiments; its network and cell are `src/sets/model.js` |
 | `spatial` | Spatial interactome | built | its cell `src/sets/model.js` is pasted by pass too (December 2026: rebuilt on the shared engine) |
 | `ppicell` | Back into the cell | built | main cards |
 | `flock` | Flock | built | Experiments; a live simulation |
@@ -134,8 +134,8 @@ file gets at most a line per feature, and only when an agent needs it before it 
   GitHub Pages from `main` (`https://stories.lbi-netmed.com/`); `dev` is the test place on the owner's Coolify
   (`https://stories.lab.lbi-netmed.com/`), and `main` also runs there as the main site's relay. Work goes to
   `dev` first, then `main` once the owner has tried it.
-- Left for later (the owner, 23 November 2026): the shared library and rewriting airports and proteins onto the
-  shared engine (spatial's rewrite, R1, done December 2026); (26 November 2026) a headset's Stories screen drawn by the shell with no story loaded
+- Left for later (the owner, 23 November 2026): the shared library (rewriting the three hand-written stories onto the
+  shared engine done December 2026: spatial R1, proteins R2, airports R3); (26 November 2026) a headset's Stories screen drawn by the shell with no story loaded
   (`docs/packages-migration.md`, "Left for later").
 
 ## Rules every change must keep
@@ -178,8 +178,7 @@ The detail files hold the reasons and the exact lines; these are the rules that 
   `collab.state()`.
 - Real-world occlusion never pauses depth sensing in an AR session.
 - When a change touches the headset code, apply it to every story: their XR, panel and landing-screen code is
-  meant to stay identical apart from story-specific panes (the built stories through `tools/engine/`, the two
-  hand-written ones, airports and proteins, by hand).
+  meant to stay identical apart from story-specific panes (every story through `tools/engine/`).
 
 ### Sound
 
@@ -246,15 +245,15 @@ of step).
 | `version.json`, `whatsnew/` | `sw.js` `VERSION`, `whatsnew.json` | `node tools/release.mjs` |
 | `docs/narration.md` | the running stories | `node tools/narration.mjs` |
 
-- airports and proteins are hand-written: their `main.js` is the source; after editing one, run the scan (and the
-  pass story's and the exposome's builds for airports). spatial's cell is `packages/spatial/src/sets/model.js`, its
+- No story is hand-written any more (December 2026). airports' globe is
+  `packages/airports/src/sets/model.js`: after editing it, run airports', the pass story's and the exposome's builds. spatial's cell is `packages/spatial/src/sets/model.js`, its
   layout stored there (`LAYOUT_DATA`): after editing its lists, its cell or `solveLayout()`, run
   `node packages/spatial/src/layout.mjs` (`--check`), then spatial's build and the pass build.
 - Rebuild the dependants after a shared source changes (`node tools/engine/all.mjs` builds them all):
   `tools/engine/*.js` and `kit.js` (every built story; `kit.js` also the studio), `packages/lbi/src/sets/body.js`
   (pet, micro, ovary, topo), `tissue.js` (micro), `web.js` (soil), `packages/micro/src/sets/organs.js` (pet,
   micro, topo), `packages/nmd/src/sets/motor.js` and `data.js` (endo), `packages/topo/src/sets/look.js` (soil,
-  cdk5), `packages/airports/main.js` and `packages/spatial/src/sets/model.js` (pass; model.js also spatial), `packages/airports/main.js` and
+  cdk5), `packages/airports/src/sets/model.js` and `packages/spatial/src/sets/model.js` (pass; each also its own story), airports' model.js and
   `packages/ppicell/src/sets/cell.js` (exposome), its `structs.js`, `balls.js` and `crowd.js` (crowds; `balls.js` also cdk5);
   zoom pastes lbi's `web.js`, `body.js`, `atp.js`, micro's `organs.js` and ppicell's `data.js`, `pdata.js`, `sides.js`, `psides.js`,
   `pnet.js`, `pathways.js`, `cell.js`; dive pastes lbi's `web.js`, micro's `organs.js` and zoom's `nucleus.js`. `all.mjs`
@@ -282,7 +281,7 @@ of step).
   real run's numbers only as "in the real network".
 - The qubits and aging ovary stories use American spelling; every other story British. The pass story is in
   English and German, every string in both; its language is per device; never change
-  `packages/airports/main.js` or `packages/spatial/src/sets/model.js` for its sake.
+  `packages/airports/src/sets/model.js` or `packages/spatial/src/sets/model.js` for its sake.
 - No 2D charts as chapters (the owner's rule); the ovary story draws no trend, comparison or score charts. In
   the ovary story one model fades out before the next comes in, and a set writes no depth while it fades
   (`fadeDepth`).

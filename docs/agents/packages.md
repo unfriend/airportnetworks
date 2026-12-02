@@ -296,7 +296,7 @@ In order, stopping with a plain sentence at the first problem:
    writes (`packages/index.json`, `version.json`, the built files of the builds that read its sources). New untracked
    files outside the package are left alone, never committed.
 2. `git fetch origin dev` (a dry run goes on without GitHub).
-3. Builds `packages/<key>/src/build.mjs` (none: `main.js` is hand-written), the miniatures (`tools/lowpoly/build.mjs
+3. Builds `packages/<key>/src/build.mjs` (a package without one: `main.js` is hand-written; none is since December 2026), the miniatures (`tools/lowpoly/build.mjs
    --only <key>`) when `src/minis.js` or `src/props.json` changed, every build that names `packages/<key>/src/` (as the
    relay's `--build` finds readers); runs `src/test-*.mjs`; `node --check` on the built files; the scan (stops if it left
    the package out); `node tools/release.mjs` with the same `VERSION` (if it would also write `index.html`, `sw.js` or
