@@ -51,9 +51,8 @@ const e7 = fs.readFileSync(path.join(here, 'engine/e7_app.js'), 'utf8'), sp = e7
 check(!/^\/\/#use[^\n]*\bsfxPos\b/m.test(e7) && !!sp, 'e7_app.js defines its own sfxPos (not the shared one by //#use)');
 if (sp) {
   const V = () => { const v = { x: 0, y: 0, z: 0, set(x, y, z) { v.x = x; v.y = y; v.z = z; return v; }, fromArray(a) { return v.set(a[0], a[1], a[2]); }, applyMatrix4() { return v; } }; return v; };
-  const nodePos = (c, h, out) => out.set(M.POS[3 * c], M.POS[3 * c + 1], M.POS[3 * c + 2]);
-  const GL = { world: { matrixWorld: null }, orgAnchor: [[0.52, 0.72, 0.36]] };
-  const f = vm.runInNewContext(`(${sp[0].trim()})`, { CP: M.CP, NET, nodePos, GL, isFinite });
+  const GL = { world: { matrixWorld: null } }, CM = { GL: { world: { matrixWorld: null }, orgAnchor: [[0.52, 0.72, 0.36]] } };
+  const f = vm.runInNewContext(`(${sp[0].trim()})`, { CP: M.CP, NET, POS: M.POS, CM, GL, isFinite });
   const c = M.CP('EGFR@pm'), a = V(), b = V(), o = V();
   f(null, 'EGFR@pm', a); f(null, { org: 0 }, b); f(null, null, o);
   check(Number.isInteger(c) && a.x === M.POS[3 * c] && a.y === M.POS[3 * c + 1] && Math.hypot(a.x, a.y, a.z) > 0.1 && b.x === 0.52 && o.x === 0 && o.y === 0 && o.z === 0,
