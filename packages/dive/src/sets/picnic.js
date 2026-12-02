@@ -15,6 +15,7 @@ const DPIC = {
   grassR: 3.2, grassN: 14000, blade: [0.05, 0.11],   // m: the grass's reach about the spot; blades; their height (drawn)
   people: 20, near: 4, far: 30,                       // the picnic's people, m from the spot
   meshPx: 3,                                          // the blanket: a point under this many pixels long
+  stage: 0.55,                                        // how far the stage dims as the body turns to glass (the look review)
 };
 
 SETS.picnic = function (K) {
@@ -102,7 +103,7 @@ SETS.picnic = function (K) {
         g.computeBoundingSphere();
         S.nB = MK.length / 3 - nG;
         const m = new THREE.ShaderMaterial({
-          uniforms: Object.assign({}, U, { uPx: K.U.uPx, uMU: { value: unitM }, uGR: { value: DPIC.grassR }, uG: { value: 0 }, uB: { value: 0 } }),
+          uniforms: Object.assign({}, U, { uPx: K.U.uPx, uMU: { value: unitM }, uGR: { value: DPIC.grassR }, uG: { value: 0 }, uB: { value: 0 }, uStage: { value: 1 } }),
           vertexShader: `attribute vec3 aCol; attribute float aK, aH; attribute vec2 aUV, aB; uniform float uPx, uMU, uG, uB;
 varying vec3 vN, vC; varying vec2 vUV, vB; varying float vK, vH, vL;
 void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
@@ -112,8 +113,19 @@ void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = pro
           fragmentShader: `${DIVE_OCTAVE}
 ${DGEO_OCT}
 ${DGR_UNI}
-uniform float uGR;
+uniform float uGR, uStage;
 varying vec3 vN, vC; varying vec2 vUV, vB; varying float vK, vH, vL;
+// (the person's contact shadow on the blanket: soft capsules under the trunk, head, arms and legs, in the blanket's u, v
+// metres; body.js's figure lies along the blanket's long axis, P's y along u, P's x along v)
+float dpSeg(vec2 p, vec2 a, vec2 b, float r) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)) - r; }
+float dpShade(vec2 q) {
+  vec2 p = vec2(abs(q.y), q.x);
+  float d = dpSeg(p, vec2(0.0, ${(-0.08 * DBODY.k).toFixed(4)}), vec2(0.0, ${(0.50 * DBODY.k).toFixed(4)}), ${(0.15 * DBODY.k).toFixed(4)});
+  d = min(d, dpSeg(p, vec2(0.0, ${(0.72 * DBODY.k).toFixed(4)}), vec2(0.0, ${(0.80 * DBODY.k).toFixed(4)}), ${(0.075 * DBODY.k).toFixed(4)}));
+  d = min(d, dpSeg(p, vec2(${(0.20 * DBODY.k).toFixed(4)}, ${(0.48 * DBODY.k).toFixed(4)}), vec2(${(0.25 * DBODY.k).toFixed(4)}, ${(-0.16 * DBODY.k).toFixed(4)}), ${(0.03 * DBODY.k).toFixed(4)}));
+  d = min(d, dpSeg(p, vec2(${(0.09 * DBODY.k).toFixed(4)}, ${(-0.04 * DBODY.k).toFixed(4)}), vec2(${(0.11 * DBODY.k).toFixed(4)}, ${(-0.84 * DBODY.k).toFixed(4)}), ${(0.055 * DBODY.k).toFixed(4)}));
+  return 1.0 - 0.38 * (1.0 - smoothstep(-0.03, 0.07, d));
+}
 ${DGR_FINE}
 ${DGR_LAMBERT}
 void main() {
@@ -123,7 +135,9 @@ void main() {
     vec3 g = dgrFine(vB, vec3(vB.x, 0.0, -vB.y) * 0.001, uPxM, here);
     vec3 b = mix(vec3(0.06, 0.09, 0.04), vec3(0.26, 0.40, 0.10), uDay) * mix(0.55, 1.15, vH) * (0.8 + 0.4 * vC.r);
     float w = smoothstep(2.0, 7.0, vL) * (1.0 - smoothstep(0.6 * uGR, uGR, length(vB)));
-    gl_FragColor = vec4(mix(g, b, w), 1.0);
+    // (the stage dims about the glass body, back to the ground's own brightness towards the grass's reach: no ring)
+    float sg = mix(uStage, 1.0, smoothstep(0.35 * uGR, uGR, length(vB)));
+    gl_FragColor = vec4(mix(g, b, w) * sg, 1.0);
     return;
   }
   vec3 c = vC;
@@ -131,11 +145,18 @@ void main() {
     // the tartan (ours): red ground, cream and green bands both ways, a fine dark line
     vec2 q = fract(vUV / 0.32);
     float a = step(0.62, q.x) * step(q.x, 0.86), b = step(0.62, q.y) * step(q.y, 0.86), l = step(abs(q.x - 0.3), 0.012) + step(abs(q.y - 0.3), 0.012);
-    c = mix(vec3(0.70, 0.13, 0.12), vec3(0.93, 0.86, 0.70), 0.5 * (a + b));
+    c = mix(vec3(0.70, 0.13, 0.12), vec3(0.93, 0.86, 0.70), 0.5 * (a + b) * (0.45 + 0.55 * uStage));   // (the cream softens as it dims)
     c = mix(c, vec3(0.16, 0.38, 0.22), a * b * 0.7);
     c = mix(c, vec3(0.08, 0.08, 0.10), min(l, 1.0) * 0.6);
+    // a weave once a thread spans pixels; the person's contact shadow
+    c *= 1.0 + 0.07 * sin(vUV.x * 900.0) * sin(vUV.y * 900.0) * smoothstep(3.0, 8.0, vL);
+    c *= dpShade(vUV);
   }
-  gl_FragColor = vec4(c * dgrLight(normalize(vN)), 1.0);
+  // the stage dims as the body turns to glass (uStage 1 at rest): value down, saturation down, so the glass body and its
+  // organs stand lit on a dark wine ground (the synapse's navy)
+  vec3 o = c * dgrLight(normalize(vN));
+  float gy = dot(o, vec3(0.3, 0.6, 0.1));
+  gl_FragColor = vec4(mix(vec3(gy), o, 0.35 + 0.65 * uStage) * uStage, 1.0);
 }`,
           side: THREE.DoubleSide,
         });
@@ -160,6 +181,9 @@ void main() {
       S.ground.visible = w.ground;
       S.geo.setDrawRange(0, dgrGroundCount(S.geo, Math.pow(10, L - Z)));
       S.mm.uniforms.uG.value = w.grass ? 1 : 0; S.mm.uniforms.uB.value = w.blanket ? 1 : 0;
+      // (from Z alone: body.js's glass window, its coming in; 1 exactly until the glass starts)
+      const gl = DBODY.glass, lb = ZL(DIVE_LKEY.body) - Z, gt = Math.min(1, Math.max(0, (lb - gl[0]) / (gl[1] - gl[0])));
+      S.mm.uniforms.uStage.value = 1 - DPIC.stage * gt * gt * (3 - 2 * gt);
       S.mesh.visible = w.grass || w.blanket;
       S.dots.pts.visible = true; S.dots.mat.uniforms.uW.value = w.blanket ? 0 : 1;
       S.people.update(w.pxm);
