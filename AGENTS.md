@@ -239,7 +239,7 @@ of step).
 | `packages/<key>/main.js` of a built story | `packages/<key>/src/` | `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs` |
 | `packages/index.json` | `packages/*/` and `packages/order.json` | `node tools/packages/scan.mjs` |
 | `lowpoly.js`, `packages/<key>/minis.js` | `tools/lowpoly/`, `packages/<key>/src/minis.js`, `src/props.json` | `node tools/lowpoly/build.mjs` (each miniature under 1,200 triangles, `tris` exact) |
-| `examples/<name>` | `tools/studio/xp/`, `tour/`, `tracker-guide/`, `dub/` | that folder's `make.mjs` (`--check`; the guide's voice: `voice.mjs` first) |
+| `examples/<name>` | `tools/studio/xp/`, `tour/`, `tracker-guide/`, `dub/`, `smallworld/` | that folder's `make.mjs` (`--check`; the guide's voice: `voice.mjs` first) |
 | `tools/studio/test/scenes/` | `tools/studio/test/make.mjs` | the same, then `node tools/studio/scan.mjs tools/studio/test/scenes --check` |
 | `tools/output/cardinal/dub-techno.vcv` | `tools/output/cardinal/make.mjs` | the same (`--check`) |
 | `version.json`, `whatsnew/` | `sw.js` `VERSION`, `whatsnew.json` | `node tools/release.mjs` |
@@ -300,6 +300,8 @@ of step).
   `layout.json` or Undo.
 - Locked items refuse every move, size and delete; a copy is never locked; the room's records and Undo are
   never refused.
+- A network's who-met-whom (`nr.<id>`) is in the room only for a scene that holds a network item, until the next game
+  or Forget; never in `layout.json`, Undo, the draft or a log line (`docs/agents/studio.md`, "Networks").
 - Editing, Upload and conversion are never offered with `&visit`. Convert to GLB and adding textures are page
   only (a headset says *Convert on a laptop*), except the saves of Fewer triangles and Change texture.
 
@@ -362,7 +364,7 @@ once (`--only`).
 | a story's cues or a sound | `node tools/sfx-cues.mjs <url> <key\|all>`, then `tools/sfx-render.mjs` (report how it sounds as unheard) |
 | `HOST.live`, `HOST.swap`, `HOST.load`, `tools/release.mjs`, the relay's `--watch` | `node tools/live.mjs` |
 | `sw.js` or how files load | `git worktree add /tmp/old <commit> && node tools/update.mjs /tmp/old .` |
-| `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 26 rounds; a throw ends only its round; one round with its flag) |
+| `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 27 rounds; a throw ends only its round; one round with its flag) |
 | `output.js` | `node tools/output/test-page.mjs` |
 | a story's maths, data or sets | its `packages/<key>/src/test-*.mjs`; a changed set: its harness (`src/shot.mjs`), then `sweep.mjs` |
 | spatial's lists, cell or `solveLayout()` | `node packages/spatial/src/layout.mjs --check` |

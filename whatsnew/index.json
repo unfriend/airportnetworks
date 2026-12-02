@@ -1,5 +1,6 @@
 {
   "versions": [
+    "networks-v259",
     "networks-v258",
     "networks-v257",
     "networks-v256",
@@ -133,5 +134,5 @@
     "networks-v128",
     "networks-v127"
   ],
-  "at": "2026-12-01"
+  "at": "2026-12-02"
 }

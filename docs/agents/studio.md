@@ -44,46 +44,46 @@
   - 1066: Sends to the output page (MIDI and OSC) (2.5 KB)
   - 1073: The dub techno demo (0.9 KB)
   - 1084: Streams, trails and loops on the beat (2.7 KB)
-- 1108: Networks (12.9 KB)
-  - 1110: Networks (Small World): the contract (12.8 KB)
-- 1227: Shapes, locks, goggles and behaviours (17.3 KB)
-  - 1229: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
-  - 1286: VR goggles (2.3 KB)
-  - 1307: Behaviours (5.0 KB)
-  - 1350: Things on walls (3.7 KB)
-- 1383: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 1385: Motions (3.7 KB)
-  - 1420: Recorded paths (13.7 KB)
-  - 1538: The ghost, Pause and placing what moves (5.4 KB)
-  - 1587: A model's timeline (4.0 KB)
-  - 1625: As it moves: clip by distance (3.8 KB)
-- 1657: Editing, performance and saving (71.6 KB)
-  - 1659: Nothing see-through while editing (3.1 KB)
-  - 1689: Performance (4.6 KB)
-  - 1731: Editing without the cost (2.7 KB)
-  - 1757: Frame time while editing (v242) (48.7 KB)
-  - 2217: Editing (6.1 KB)
-  - 2275: The panes (5.3 KB)
-  - 2324: Saving (1.1 KB)
-- 2337: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2339: Example scenes (4.2 KB)
-  - 2377: Placement in a headset (3.0 KB)
-  - 2406: Shared rooms (0.7 KB)
-  - 2416: Trackers (0.5 KB)
-  - 2424: The Bliss XP room (example scene) (3.8 KB)
-  - 2457: The studio tour (example scene) (2.2 KB)
-  - 2480: Game screens (0.9 KB)
-  - 2491: The tracker guide (example scene) (2.9 KB)
-  - 2518: Untested on a headset (2.2 KB)
-- 2540: Live sound (v162) (0.9 KB)
-- 2551: Props on trackers and a character worn with them (6.5 KB)
-  - 2553: The trackers here (0.5 KB)
-  - 2560: Props (0.9 KB)
-  - 2571: A character worn with trackers (3.0 KB)
-  - 2600: Takes (0.6 KB)
-  - 2609: Mirror the visitor (1.5 KB)
-- 2626: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2682: From CLAUDE.md (1.9 KB)
+- 1108: Networks (14.2 KB)
+  - 1110: Networks (Small World): the contract (14.2 KB)
+- 1240: Shapes, locks, goggles and behaviours (17.3 KB)
+  - 1242: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
+  - 1299: VR goggles (2.3 KB)
+  - 1320: Behaviours (5.0 KB)
+  - 1363: Things on walls (3.7 KB)
+- 1396: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 1398: Motions (3.7 KB)
+  - 1433: Recorded paths (13.7 KB)
+  - 1551: The ghost, Pause and placing what moves (5.4 KB)
+  - 1600: A model's timeline (4.0 KB)
+  - 1638: As it moves: clip by distance (3.8 KB)
+- 1670: Editing, performance and saving (71.6 KB)
+  - 1672: Nothing see-through while editing (3.1 KB)
+  - 1702: Performance (4.6 KB)
+  - 1744: Editing without the cost (2.7 KB)
+  - 1770: Frame time while editing (v242) (48.7 KB)
+  - 2230: Editing (6.1 KB)
+  - 2288: The panes (5.3 KB)
+  - 2337: Saving (1.1 KB)
+- 2350: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2352: Example scenes (4.2 KB)
+  - 2390: Placement in a headset (3.0 KB)
+  - 2419: Shared rooms (0.7 KB)
+  - 2429: Trackers (0.5 KB)
+  - 2437: The Bliss XP room (example scene) (3.8 KB)
+  - 2470: The studio tour (example scene) (2.2 KB)
+  - 2493: Game screens (0.9 KB)
+  - 2504: The tracker guide (example scene) (2.9 KB)
+  - 2531: Untested on a headset (2.2 KB)
+- 2553: Live sound (v162) (0.9 KB)
+- 2564: Props on trackers and a character worn with them (6.5 KB)
+  - 2566: The trackers here (0.5 KB)
+  - 2573: Props (0.9 KB)
+  - 2584: A character worn with trackers (3.0 KB)
+  - 2613: Takes (0.6 KB)
+  - 2622: Mirror the visitor (1.5 KB)
+- 2639: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2695: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1219,6 +1219,19 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   and sit on the bench, threads after `hold`, a game's phases and board words on a held clock, the room's outcome and
   `apply(state())`; a collab round: one referee among two pretend headsets and the hand-over as it leaves, the same
   phases and threads on both, Forget from the other device, a late joiner seeing the game where it is.
+- **The arch and the bench every frame** (v259, the integration): the referee looks at the heads in the arch and the bench
+  on every frame (`netGate`, nothing made), not only on the frames it may write, so a head that passes through the arch
+  in under 250 ms still joins. The rings stand at `NET_RING_Y` 3.6 cm, clear of a scene's floor ring (Small World's at
+  2.4 cm; `checks.mjs` asks 1 cm between faces).
+- **The example scene, Small World** (`examples/small-world/`, `tools/studio/smallworld/make.mjs`, its `README.md`; Scene
+  pane, Examples, `#studio&scenes=examples&scene=small-world`): a dusk floor (VR only), the arch and its sign, the bench
+  and its sign, the stone and its plaque, the board (an object whose screen material is `NetBoard`), eight lantern-keepers
+  (442 triangles and 2 draws each, clips Idle, Walk, Cheer): three walkers whose 30 s loops make one chain within 24.5 s of
+  any weave's start (`walkCheck` replays the referee's rule), the follower, the shy one (`avoid`) and three standers; the
+  network `net001` wired to five synthesised sounds and the keepers' Cheer; the spoken welcome (Kokoro, 24.6 s) played
+  once by a personal cube at the entrance (a second cube switches the first off). 17 objects, 5,428 triangles and 28
+  draws as placed, the network 3 more. Tests: the smoke block `studio network` and the collab round `--smallworld`
+  (`docs/agents/testing.md`).
 - FORMAT: the room's keys change shape (`n.<id>`, `nr.<id>`): `shared.js`'s FORMAT is bumped with this release.
   Untested on a headset: all of it with real people (lingering at real distances, the arch and bench with real heads,
   the referee's hand-over over Wi-Fi, how the threads, rings and constellation read over passthrough, the crown's hop,

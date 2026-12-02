@@ -279,6 +279,18 @@ its circle) moves every item there again, for everyone (one Undo step).
   with the performer: step into it, or with no headset it comes to you; each
   device is tied to the part it is nearest to, shown as a line before it is
   taken).
+- Small World (Examples, small-world): a room where the people become a
+  network. Walk through the arch to become a node (a ring at your feet), or
+  watch from the bench. Stand close to someone for a moment and a thread joins
+  you; each group has its own colour and the best-linked node wears a crown.
+  Lantern-keepers stand in, so one person can play alone. Press the stone for a
+  two-minute game: weave the room into one colour, watch a spark travel only
+  along the threads, add one shortcut each to someone glowing red (far from you
+  in the web), and see how much faster the spark goes. In a shared room, who
+  stood close to whom is shared with that room only, until the next game
+  (#studio&scenes=examples&scene=small-world opens it directly). A network is
+  a studio item of its own (Add > Network) with its stone, board, arch, bench
+  and stand-ins picked on its card.
 - A sound can follow a model, or one of its bones: on the sound's card Follow
   an object..., point at the figure (or click it), then pick a bone (Head,
   Chest, a hand...; More bones... lists them all). A voice placed at her mouth

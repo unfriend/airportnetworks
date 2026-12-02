@@ -17863,7 +17863,7 @@ function gogDraw(own) {
 const NET_MAX = 12, NET_LINKS = 66, NET_ON_MAX = 16, NET_EV = ['link', 'merge', 'one', 'count', 'spark', 'hop', 'far', 'end'];
 const NET_NODE_KINDS = ['o', 'p', 'e'], NET_BOARD_KINDS = ['o', 'p', 'v'];
 const NET_COUNT = 3000, NET_TAIL = 1000, NET_SPARK_MAX = 15000, NET_END = 20000, NET_RISE = 2000, NET_WRITE = 250, NET_LATE = 1500;
-const NET_CHEST = 1.3, NET_SKY = 2.3, NET_RING_Y = 0.02, NET_RING_R = 0.3, NET_BAND = 0.055, NET_GAP = 0.15;
+const NET_CHEST = 1.3, NET_SKY = 2.3, NET_RING_Y = 0.036, NET_RING_R = 0.3, NET_BAND = 0.055, NET_GAP = 0.15;
 const NET_RINGS = NET_MAX * (NET_MAX + 2);
 const NET_PAL = ['#46d9ff', '#ff6b8b', '#ffd166', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
 const NET_PENTA = [0, 2, 4, 7, 9], NET_BASE = 261.63;
@@ -18074,7 +18074,7 @@ function netPlaces(it, D, hs) {
     }
   }
 }
-function netPeople(it, hs, nodes, Tr) {
+function netGate(it, hs, nodes, Tr) {
   const R = it.nt, arch = STU.items.get(it.rec.arch), bench = STU.items.get(it.rec.bench);
   const A = arch && arch.kind === 'c' ? arch : null, B = bench && bench.kind === 'c' ? bench : null;
   for (const n of nodes) if (n[0] === '@' && !R.inn.has(n)) R.inn.set(n, Tr);
@@ -18083,6 +18083,10 @@ function netPeople(it, hs, nodes, Tr) {
     if (B && inCube(B.rec, h.p)) R.inn.delete(id);
     else if (R.inn.has(id) || !A || inCube(A.rec, h.p)) R.inn.set(id, Tr);
   }
+}
+function netPeople(it, hs, nodes, Tr) {
+  const R = it.nt;
+  netGate(it, hs, nodes, Tr);
   for (const [id, t] of [...R.inn]) if (Tr - t > 10000) R.inn.delete(id);
   return [...R.inn.keys()];
 }
@@ -18098,7 +18102,7 @@ function netReferee1(it, D, hs, Tr) {
   const nl = cur ? cur.links.length : 0;
   if (!nl && R.nl) R.clrAt = Tr;
   R.nl = nl;
-  if (Tr - R.wAt < NET_WRITE) return;
+  if (Tr - R.wAt < NET_WRITE) { netGate(it, hs, D.nodes, Tr); return; }
   let g = cur ? cur.g : 0, at = cur ? cur.at : 0, pn = cur && cur.pn !== undefined ? cur.pn : -1, nodes = D.nodes, links = cur ? cur.links : NET_NONE, best = cur && cur.best !== undefined ? cur.best : -1, ch = !cur;
   const stone = rec.start && STU.items.get(rec.start), st = stone && PRESS_KINDS.includes(stone.kind) ? STU.pr.get(rec.start) : null;
   if (st && st.n !== pn) {
@@ -25094,7 +25098,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'c6da2c6c87c5722c';
+const STUDIO_BUILD = 'ab19c93bc3f6c64b';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

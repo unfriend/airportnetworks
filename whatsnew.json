@@ -1,20 +1,24 @@
 {
-  "version": "networks-v258",
-  "date": "2026-12-01",
+  "version": "networks-v259",
+  "date": "2026-12-02",
   "new": [
-    "In the studio in a headset, pointing at things and selecting them while editing no longer builds new shaders, so the worst pauses are about half as long.",
-    "The names shown for what you point at and what is selected are kept and only their words are sent again, with a crisp right edge.",
-    "The panel remembers its words' widths and line breaks: an object's Item pane is drawn far faster the first time you select it.",
-    "Selecting something sends only the pane that changed, a frame after the press, not the whole panel.",
-    "We tried drawing a long Item pane over two frames and took it out again: the headset missed more frames with it."
+    "A new example scene in the studio, Small World: a room where the people become a network, and a game to play in it.",
+    "Walk through the arch to become a node; stay on the bench to watch. Lantern-keepers stand in, so you can play alone.",
+    "Stand close to someone for a moment and a thread joins you. Each group has its own colour; the best-linked wears a crown.",
+    "Press the stone for a two-minute game: weave the room into one colour, watch a spark travel the threads, add one shortcut each, and see the spark again.",
+    "The studio has a new kind of item, a network, with its own card: Start, Forget, and its stone, board, arch, bench and stand-ins.",
+    "In a shared room, who stands close to whom is shared only in a scene that holds a network, and only until the next game."
   ],
   "test": [
-    "In the studio in a headset, turn on editing and select several objects in turn: the Item pane should look exactly as before, perhaps a frame later.",
-    "Sweep the ray across many objects: the name beside each should be the same size and wording as before.",
-    "Scroll a long Item pane and press its buttons, top and bottom: each should work as before."
+    "On the Quest alone: open the Studio, then Small World in its Scene pane. The welcome should play once as you come in.",
+    "Walk through the arch: a ring should appear at your feet and one keeper should go.",
+    "Stand by a keeper for two seconds: a thread should join you, and the walking keepers should link up among themselves.",
+    "Press the stone and play a whole game: the board should count, time the weave, report the spark's hops, and end with the web overhead.",
+    "Sit on the bench: your ring should go, and a keeper should come back."
   ],
   "untested": [
-    "Editing still misses frames while you select things: the panel's drawing and the names' sending still take more than the frame has to spare.",
-    "This release itself has not been on a Quest yet; the pane in one part was measured there only against two parts."
+    "Everything with several headsets: real people lingering, the referee handing over when it leaves, and late joiners.",
+    "How the rings, threads, crown and the web overhead read over passthrough, and the frame time with twelve nodes.",
+    "The chimes, the five sounds and the spoken welcome are unheard."
   ]
 }
