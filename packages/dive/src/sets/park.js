@@ -13,6 +13,9 @@
 //   the people   points while a person is under 4 px, then three instanced meshes (standing, sitting, lying)
 // Shared with picnic.js (pasted right after this file): DPARK, dgrPeople.
 
+// Switches for the review of the look (2 December 2026), each a line: false gives the earlier way
+const DX_SHADOWS = true;   // the trees' and the people's shadows on the lawn, in the sun the narration speaks of: one more
+                           // dot each in the same Points draw (no new draw; about twice the wood's dots' fill: measure)
 const DPARK = {
   wheelDiam: 0.94,          // the wheel's diameter as a share of its height (FACTS wheel_h; drawn)
   cabins: 15, rimGap: 5.2, rimW: 0.8,   // cabins; metres between the rims; a rim's width (drawn, illustrative)
@@ -73,8 +76,11 @@ const DGR_PANTS = ['#2f4a72', '#3a3a40', '#c7b28a', '#5a4a3a', '#7d8fa6', '#1f27
 // Dots: one Points draw a level for everything it draws as points (trees, cabins, people while small, its speck). Each
 // dot: position (set units, less the focus), aCol, aSz (its diameter, set units), aK (0 a flat disc in aCol, dimmed at
 // dusk; 1 a tree: a shaded ball in the crown's colour, aCol.r its tint, fading out towards DGR.treeR; 2 the speck: a
-// glow in aCol, times uW; 3 a cabin: lit at dusk; 4 a flat disc times uW), aHide (hidden once a metre is this many pixels: its mesh then draws).
-// Under a pixel a dot draws at one with alpha the area it covers.
+// glow in aCol, times uW; 3 a cabin: lit at dusk; 4 a flat disc times uW; 5 a shadow: a soft dark ellipse flat on the
+// ground, aCol its half-length along the sun's way and half-width (set units) and its darkness), aHide (hidden once a
+// metre is this many pixels: its mesh then draws). Under a pixel a dot draws at one with alpha the area it covers.
+// The shadows come first in a draw (dgrShadow), so whatever stands on them draws over them; each is drawn at the depth
+// of the ground's nearest point under its sprite, so the ground never hides part of it.
 function dgrDots(K, set, D, unitM, ro) {
   const { THREE } = K, U = dgrU(THREE), n = D.length;
   const P = new Float32Array(n * 3), C = new Float32Array(n * 3), Sz = new Float32Array(n), Kk = new Float32Array(n), Hd = new Float32Array(n);
@@ -88,20 +94,46 @@ function dgrDots(K, set, D, unitM, ro) {
   g.computeBoundingSphere();
   const m = new THREE.ShaderMaterial({
     uniforms: Object.assign({}, U, { uPx: K.U.uPx, uMU: { value: unitM }, uW: { value: 0 } }),
-    vertexShader: `attribute vec3 aCol; attribute float aSz, aK, aHide; uniform float uPx, uMU, uTR, uPxM; uniform vec2 uOff;
-varying vec3 vC; varying float vA, vK;
+    vertexShader: `attribute vec3 aCol; attribute float aSz, aK, aHide; uniform float uPx, uMU, uTR, uPxM, uDay; uniform vec2 uOff;
+${DGR_CLOUD}
+varying vec3 vC; varying float vA, vK, vPx, vCl; varying vec4 vE;
 void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
-  float px = aSz * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6);
-  vA = clamp(px * px, 0.0, 1.0); vC = aCol; vK = aK;
-  if (aK > 0.5 && aK < 1.5) vA *= 1.0 - smoothstep(0.8 * uTR, uTR, length(vec2(position.x, -position.z) * uMU + uOff));
+  float kp = uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6), px = aSz * kp;
+  vec2 en = vec2(position.x, -position.z) * uMU + uOff;
+  vA = clamp(px * px, 0.0, 1.0); vC = aCol; vK = aK; vE = vec4(0.0); vCl = dgrCloud(en);
+  if (aK > 0.5 && aK < 1.5 || aK > 4.5) vA *= 1.0 - smoothstep(0.8 * uTR, uTR, length(en));
+  if (aK > 4.5) {
+    // a shadow: its two half-axes on screen (pixels), each at least 0.7 px with its darkness spread; the sprite holds the
+    // ellipse; vE maps the sprite's square to the ellipse's own unit disc
+    vec3 ua = mat3(modelViewMatrix) * (vec3(${DGR_SHADOW.map(x => x.toFixed(4)).join(', ')}) * aCol.x);
+    vec3 ub = mat3(modelViewMatrix) * (vec3(${[-DGR_SHADOW[2], 0, DGR_SHADOW[0]].map(x => x.toFixed(4)).join(', ')}) * aCol.y);
+    float sc = length(mat3(modelViewMatrix) * vec3(1.0, 0.0, 0.0));   // (kp is pixels a set unit; ua, ub in view units)
+    vec2 A = ua.xy * kp / sc, B = ub.xy * kp / sc;
+    float fa = max(1.0, 0.7 / max(length(A), 1e-5)), fb = max(1.0, 0.7 / max(length(B), 1e-5));
+    A *= fa; B *= fb; px = 2.0 * sqrt(dot(A, A) + dot(B, B));
+    float det = A.x * B.y - A.y * B.x;
+    vE = vec4(B.y, -B.x, -A.y, A.x) * (0.5 * px / (abs(det) > 1e-6 ? det : 1e-6));
+    // (darker in full sun, none under a cloud or at dusk; out as it outgrows the largest sprite)
+    vA = aCol.z / (fa * fb) * (1.0 - vCl) * (uDay / ${DGR.dayMax.toFixed(2)}) * (1.0 - smoothstep(320.0, 500.0, px)) * (1.0 - smoothstep(0.8 * uTR, uTR, length(en)));
+    // (its depth: the ground's nearest under the whole sprite, from the ground's slope in view: never behind the ground)
+    vec3 gn = normalize(mat3(modelViewMatrix) * vec3(0.0, 1.0, 0.0));
+    vec4 cn = projectionMatrix * vec4(mv.xy, mv.z + min(0.5 * px / kp * sc * length(gn.xy) / max(abs(gn.z), 0.05), -0.3 * mv.z), 1.0);
+    gl_Position.z = cn.z / cn.w * gl_Position.w;
+  }
   if (uPxM >= aHide) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-  gl_PointSize = clamp(px, 1.0, 512.0); }`,
+  vPx = clamp(px, 1.0, 512.0); gl_PointSize = vPx; }`,
     fragmentShader: `${DGR_UNI}
 uniform float uW;
-varying vec3 vC; varying float vA, vK;
+varying vec3 vC; varying float vA, vK, vPx, vCl; varying vec4 vE;
 void main() { vec2 c = gl_PointCoord * 2.0 - 1.0; float r2 = dot(c, c); if (r2 > 1.0) discard;
+  if (vK > 4.5) { vec2 q = vec2(c.x, -c.y), st = vec2(dot(vE.xy, q), dot(vE.zw, q)); float e = dot(st, st); if (e > 1.0) discard;
+    gl_FragColor = vec4(0.02, 0.035, 0.05, vA * (1.0 - smoothstep(0.3, 1.0, e))); return; }
   vec3 col = vC * mix(0.45, 1.0, uDay); float a = vA;
-  if (vK > 0.5 && vK < 1.5) { vec3 nr = vec3(c.x, -c.y, sqrt(1.0 - r2)); col = dgrCrown() * (0.85 + 0.3 * vC.r) * (0.55 + 0.45 * dot(nr, normalize(vec3(-0.5, 0.6, 0.6)))); }
+  if (vK > 0.5 && vK < 1.5) { vec3 nr = vec3(c.x, -c.y, sqrt(1.0 - r2)); col = dgrCrown() * (0.85 + 0.3 * vC.r) * (0.55 + 0.45 * dot(nr, normalize(vec3(-0.5, 0.6, 0.6))));
+    // (in a cloud's shadow; the limb softened by colour over its last 2.5 px, towards the wood's shade, as DIVE_BALL's
+    // limb: the crowns write no depth but a hard disc's edge flickers in a headset)
+    col *= 1.0 - 0.25 * vCl;
+    col = mix(col, dgrCrown() * 0.55, 0.6 * smoothstep(3.0, 8.0, vPx) * smoothstep(1.0 - 2.5 / max(vPx, 3.0), 1.0, sqrt(r2))); }
   else if (vK > 1.5 && vK < 2.5) { col = vC; a *= uW * (1.0 - r2); }
   else if (vK > 3.5) a *= uW;
   else if (vK > 2.5) col = mix(vec3(0.95, 0.45, 0.28), vec3(0.72, 0.16, 0.12), uDay);
@@ -114,14 +146,27 @@ void main() { vec2 c = gl_PointCoord * 2.0 - 1.0; float r2 = dot(c, c); if (r2 >
   set.group.add(pts);
   return { pts, geo: g, mat: m, n };
 }
+// The shadows (the sun of DGR_SUN, the one the things are lit by): the way a shadow falls on the ground (unit, the sets'
+// frame: x east, -z north), and the shadow's dot of a thing standing at e, n (m about the spot) on a ground at y = gy of a
+// frame of unitM metres a unit (F the focus): a ball of radius r whose middle is h over the ground, or a figure h tall
+// (r its half-width) when fig; k its darkness
+const DGR_SHADOW = (() => { const l = Math.hypot(DGR_SUN[0], DGR_SUN[2]); return [-DGR_SUN[0] / l, 0, -DGR_SUN[2] / l]; })();
+function dgrShadow(e, n, h, r, k, unitM, gy, F, fig) {
+  const sl = Math.hypot(DGR_SUN[0], DGR_SUN[2]), tn = DGR_SUN[1] / sl, sn = DGR_SUN[1];
+  const off = fig ? h / tn / 2 : h / tn, a = fig ? h / tn / 2 + r : r / sn, d = DGR_SHADOW;
+  const pe = e + d[0] * off, pn = n - d[2] * off;
+  return { p: [pe / unitM - F[0], gy + 0.01 / unitM - F[1], -pn / unitM - F[2]], c: [a / unitM, r / unitM, k], sz: 2 * a / unitM, k: 5 };
+}
 // A list of people { e, n (m about the spot), pose, yaw (rad), skin, shirt, pants } in a set's frame (unitM metres a unit,
 // its ground at y = gy, F the focus): their dots (for dgrDots: hidden once a person is DPARK.meshPx pixels tall) and one
 // instanced mesh holding the three poses (each instance draws its own: the others fold away). Returns { dots, mesh, geo,
 // update(pxm), counts(pxm) }.
 function dgrPeople(K, set, list, unitM, gy, F, ro) {
   const { THREE } = K, U = dgrU(THREE), n = list.length, col = h => K.rgb(h), hide = DPARK.meshPx / 1.7;
-  const dots = list.map(p => ({ p: [p.e / unitM - F[0], gy + (p.pose === 0 ? 0.85 : p.pose === 1 ? 0.45 : 0.12) / unitM - F[1], -p.n / unitM - F[2]],
-    c: col(p.shirt), sz: (p.pose === 0 ? 1.0 : p.pose === 1 ? 0.7 : 0.9) / unitM, k: 0, hide }));
+  // (the shadows first: dgrDots draws in order; shadowN of them; a person standing, sitting or lying)
+  const shadows = DX_SHADOWS ? list.map(p => dgrShadow(p.e, p.n, [1.7, 0.9, 0.25][p.pose], [0.24, 0.32, 0.4][p.pose], 0.42, unitM, gy, F, true)) : [];
+  const dots = shadows.concat(list.map(p => ({ p: [p.e / unitM - F[0], gy + (p.pose === 0 ? 0.85 : p.pose === 1 ? 0.45 : 0.12) / unitM - F[1], -p.n / unitM - F[2]],
+    c: col(p.shirt), sz: (p.pose === 0 ? 1.0 : p.pose === 1 ? 0.7 : 0.9) / unitM, k: 0, hide })));
   // the three poses in one geometry, aP the pose of each vertex
   const parts = [0, 1, 2].map(k => dgrFigure(THREE, k)), cat = (name, sz) => { const out = []; for (const g of parts) out.push(...g.attributes[name].array); return new THREE.Float32BufferAttribute(out, sz); };
   const g = new THREE.BufferGeometry();
@@ -158,7 +203,7 @@ void main() { gl_FragColor = vec4(vC * dgrLight(normalize(vN)), 1.0); }`,
   // a person is a mesh once its height is DPARK.meshPx pixels (at the focus: a function of Z alone)
   const big = pxm => pxm >= hide;
   return {
-    dots, mesh: im, geo: g,
+    dots, shadowN: shadows.length, mesh: im, geo: g,
     update(pxm) { im.visible = big(pxm); },
     counts(pxm) { const b = big(pxm); return { draws: b ? 1 : 0, tris: b ? tri : 0, points: b ? 0 : n }; },
   };
@@ -213,17 +258,18 @@ SETS.park = function (K) {
         return o[1] > 0.9 && Math.hypot(e - Mx.fair[0], n - Mx.fair[1]) > Mx.fair[2];
       }), unitM, gy, F, 21);
       // (trees nearest the focus last, so the nearer draw over the farther)
+      // (the shadows first, under everything)
       const all = S.tdots.concat(S.wdots, S.people.dots), fd = d => d.p[0] * d.p[0] + d.p[1] * d.p[1] + d.p[2] * d.p[2];
-      all.sort((a, b) => fd(b) - fd(a));
+      all.sort((a, b) => (b.k === 5) - (a.k === 5) || fd(b) - fd(a));
       S.dots = dgrDots(K, set, all, unitM, 20);
       S.ground.visible = S.dots.pts.visible = false;
       set.prime = [S.geo, S.dots.geo, S.wgeo, S.lgeo, S.people.geo];
       return false;
     },
-    update(P) {
+    update(P, t) {
       const Z = P.dz, w = st(Z);
       if (!S.people) return;
-      dgrFrame(Z);
+      dgrFrame(Z, t);
       S.ground.visible = w.ground;
       S.geo.setDrawRange(0, dgrGroundCount(S.geo, Math.pow(10, L - Z)));
       S.dots.pts.visible = true; S.dots.mat.uniforms.uW.value = w.speck;
@@ -243,7 +289,7 @@ SETS.park = function (K) {
       return {
         draws: (w.ground ? 1 : 0) + 2 + (w.mesh ? 1 : 0) + pc.draws,
         tris: (w.ground ? dgrGroundCount(S.geo, Math.pow(10, lf)) / 3 : 0) + (w.mesh ? S.wgeo.attributes.position.count / 3 : 0) + pc.tris,
-        points: S.dots.n - (w.mesh ? DPARK.cabins : 0) - (pc.draws ? S.people.dots.length : 0),
+        points: S.dots.n - (w.mesh ? DPARK.cabins : 0) - (pc.draws ? S.people.dots.length - S.people.shadowN : 0),
         segs: S.lgeo.attributes.position.count / 2,
       };
     },
@@ -268,7 +314,8 @@ function dgrTrees(F, unitM, gy) {
     const e = a[0] + ux * s - uy * DPARK.allee * side, n = a[1] + uy * s + ux * DPARK.allee * side;
     if (Math.hypot(e, n) < R && dgrCls(e, n, 4, [0, 0, 0, 0])[0] < 0.1) T.push([e, n, 4.2 + r(), r()]);
   }
-  return T.map(q => ({ p: [q[0] / unitM - F[0], gy + (DPARK.trunk + q[2]) / unitM - F[1], -q[1] / unitM - F[2]], c: [q[3], 0, 0], sz: 2 * q[2] / unitM, k: 1 }));
+  const out = T.map(q => ({ p: [q[0] / unitM - F[0], gy + (DPARK.trunk + q[2]) / unitM - F[1], -q[1] / unitM - F[2]], c: [q[3], 0, 0], sz: 2 * q[2] / unitM, k: 1 }));
+  return DX_SHADOWS ? out.concat(T.map(q => dgrShadow(q[0], q[1], DPARK.trunk + q[2], q[2], 0.36, unitM, gy, F, false))) : out;
 }
 
 // The Giant Ferris Wheel (drawn after it: FACTS wheel_h; its cabins, rims and towers illustrative): built in metres about

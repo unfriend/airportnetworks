@@ -205,18 +205,21 @@ float dgOct(vec3 x, float pxkm, float lo, float hi, int n) {
 // light), aEN: km on the local plane (the patch). uWater 1: all water (the lake's own mesh).
 const DGEO_GROUND_V = `
 attribute vec3 aDir; attribute vec2 aEN;
-uniform mat3 uKm;
-varying vec3 vDir, vKm; varying vec2 vEN;
+uniform mat3 uKm; uniform vec3 uSun;
+varying vec3 vDir, vKm, vWN, vWV, vWS; varying vec2 vEN;
 void main() {
   vDir = aDir; vEN = aEN; vKm = uKm * position;
+  // (the limb and the glint, the globe's only, uLimb: the ground's normal, the eye and the sun in the world, so the
+  // Earth's edge is where the eye grazes the ground, in either eye)
+  vWN = mat3(modelMatrix) * aDir; vWV = cameraPosition - (modelMatrix * vec4(position, 1.0)).xyz; vWS = mat3(modelMatrix) * uSun;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 const DGEO_GROUND_F = `
 uniform sampler2D uLand, uPatch;
 uniform vec3 uSun;
-uniform float uPxKm, uPatchKm, uLandKm, uWater;
+uniform float uPxKm, uPatchKm, uLandKm, uWater, uLimb;
 uniform vec3 uHole;
-varying vec3 vDir, vKm; varying vec2 vEN;
+varying vec3 vDir, vKm, vWN, vWV, vWS; varying vec2 vEN;
 ${DIVE_OCTAVE}
 ${DGEO_OCT}
 void main() {
@@ -237,18 +240,35 @@ void main() {
   float land = smoothstep(0.5 - e, 0.5 + e, mix(g.r, p.r, inP) + rough);
   float lake = smoothstep(0.5 - e, 0.5 + e, p.g * inP + rough * 0.6);
   land *= (1.0 - lake) * (1.0 - uWater);
+  float sheen = lake * inP;   // (a lake keeps a faint sheen of the dusk sky, as the river does: not a dark blot)
   float alps = mix(g.g, p.b, inP) * land;
   float sd = dot(d, uSun);
   float day = smoothstep(-0.04, 0.32, sd), dayA = smoothstep(-0.07, 0.25, sd + 0.05 * alps);
   float dusk = exp(-(sd - 0.015) * (sd - 0.015) / 0.0025);
   vec3 seaN = vec3(0.025, 0.045, 0.10), seaD = vec3(0.05, 0.15, 0.32);
-  vec3 landN = vec3(0.075, 0.08, 0.085) * (0.8 + 0.4 * n), landD = mix(vec3(0.15, 0.19, 0.11), vec3(0.24, 0.21, 0.14), n) * (0.85 + 0.3 * fine);
-  float peak = smoothstep(0.42, 0.72, n * 0.45 + fine * 0.55), relief = smoothstep(0.2, 0.8, alps);
-  vec3 rock = mix(vec3(0.09, 0.085, 0.09), vec3(0.36, 0.33, 0.34), dayA), snow = mix(vec3(0.12, 0.11, 0.14), vec3(0.86, 0.74, 0.76), dayA);
+  // (the night land cool slate, so the lights are the only warm thing on it: the review of the look)
+  vec3 landN = vec3(0.05, 0.065, 0.095) * (0.8 + 0.4 * n), landD = mix(vec3(0.15, 0.19, 0.11), vec3(0.24, 0.21, 0.14), n) * (0.85 + 0.3 * fine);
+  // the Alps as relief, not a patch: the mask's edge broken by the same noise, snow only on the highest of it, rock
+  // elsewhere, each ridge lit on one side and blue-dark on the other by the noise's slope on screen (no new taps)
+  float h = n * 0.45 + fine * 0.55, peak = smoothstep(0.42, 0.72, h), relief = smoothstep(0.25, 0.75, alps + (h - 0.5) * 0.6);
+  float rg = clamp(dot(vec2(dFdx(h), dFdy(h)), vec2(-0.6, 0.8)) * 14.0, -1.0, 1.0);
+  vec3 rock = mix(vec3(0.07, 0.075, 0.09), vec3(0.30, 0.28, 0.27), dayA), snow = mix(vec3(0.12, 0.11, 0.14), vec3(0.86, 0.80, 0.82), dayA);
+  // (valleys keep the land's own colour, ridges rock, the highest snow)
+  vec3 alp = mix(mix(landN, landD, day) * 0.85, mix(rock, snow, smoothstep(0.58, 0.8, h)), smoothstep(0.3, 0.6, h)) * mix(vec3(0.6, 0.68, 0.95), vec3(1.2, 1.06, 0.9), 0.5 + 0.5 * rg)
+    + vec3(1.0, 0.5, 0.42) * dusk * 0.25 * peak * (0.6 + 0.6 * max(rg, 0.0));
   vec3 col = mix(mix(seaN, seaD, day), mix(landN, landD, day), land);
-  col = mix(col, mix(rock, snow, peak * relief) + vec3(1.0, 0.5, 0.42) * dusk * 0.25 * peak, relief * land * 0.9);
-  col += vec3(0.55, 0.28, 0.12) * dusk * 0.18 * (0.6 + 0.4 * land);
+  col = mix(col, alp, relief * land * 0.9);
+  col += vec3(0.07, 0.09, 0.14) * sheen * (0.35 + 0.65 * dusk);
+  // (the dusk's warmth: faint on the land, the last light on the peaks)
+  col += vec3(0.55, 0.28, 0.12) * dusk * mix(0.108, 0.07 + 0.11 * peak * relief, land);
   col *= 0.92 + 0.16 * fine * (1.0 - day * 0.5);
+  // the limb: the air glows inwards from the Earth's edge (on the day side blue, gold along the dusk) and the low sun
+  // glints on the sea; the globe's only (uLimb, out by the time the region takes over: the swap's pixels are unchanged)
+  if (uLimb > 0.0) {
+    vec3 wn = normalize(vWN), wv = normalize(vWV);
+    float limb = pow(1.0 - max(dot(wn, wv), 0.0), 3.0), gn = pow(max(dot(wn, normalize(normalize(vWS) + wv)), 0.0), 60.0) * (1.0 - land) * day;
+    col += (vec3(0.20, 0.42, 0.95) * 0.30 * limb * day + vec3(1.0, 0.5, 0.2) * 0.12 * limb * dusk + vec3(1.0, 0.78, 0.55) * 0.30 * gn) * uLimb;
+  }
   gl_FragColor = vec4(col, 1.0);
 }`;
 function dgeoGroundMat(K, set, unitKm) {
@@ -256,8 +276,8 @@ function dgeoGroundMat(K, set, unitKm) {
   const m = new THREE.ShaderMaterial({
     uniforms: { uLand: { value: T.land }, uPatch: { value: T.patch }, uSun: { value: new THREE.Vector3(S[0], S[1], S[2]) },
       uPxKm: { value: 1 }, uPatchKm: { value: T.patchKm }, uLandKm: { value: T.landKm }, uWater: { value: 0 },
-      uKm: { value: dgeoKm(THREE, set.key, unitKm) }, uHole: { value: new THREE.Vector3() } },
-    vertexShader: DGEO_GROUND_V, fragmentShader: DGEO_GROUND_F,
+      uKm: { value: dgeoKm(THREE, set.key, unitKm) }, uHole: { value: new THREE.Vector3() }, uLimb: { value: 0 } },
+    vertexShader: DGEO_GROUND_V, fragmentShader: DGEO_GROUND_F, extensions: { derivatives: true },
   });
   Object.assign(m, DGEO_OFFSET);
   diveClip(m, { shell: true });
@@ -420,9 +440,14 @@ void main() { vD = normal; vN = normalize((modelMatrix * vec4(normal, 0.0)).xyz)
         fragmentShader: `uniform vec3 uSun; uniform float uW; varying vec3 vN, vW, vD;
 void main() { float c = abs(dot(normalize(vN), normalize(cameraPosition - vW))), g = smoothstep(0.0, 0.27, c);
   float sd = dot(normalize(vD), uSun), day = smoothstep(-0.15, 0.3, sd), dusk = exp(-(sd - 0.02) * (sd - 0.02) / 0.006);
-  gl_FragColor = vec4((vec3(0.25, 0.5, 1.0) * day + vec3(1.0, 0.5, 0.2) * dusk * 0.6) * g * 0.9 * uW, 1.0); }`,
-        side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vec3 o = (vec3(0.25, 0.5, 1.0) * day + vec3(1.0, 0.5, 0.2) * dusk * 0.6) * g * 0.7 * uW;
+  gl_FragColor = vec4(o, min(0.85, 1.4 * max(o.r, max(o.g, o.b)))); }`,
+        // (added light whose alpha is only as much as it glows: in passthrough a faint glow is not a dark ring, the
+        // synapse's lesson; the colour adds exactly as before)
+        side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+        blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
       });
+      S.am.userData.diveAdd = true;
       diveClip(S.am);
       set.mats.push(S.am);
       S.atm = new THREE.Mesh(ag, S.am); S.atm.renderOrder = 10.2; S.atm.frustumCulled = false;
@@ -444,7 +469,7 @@ void main() { float c = abs(dot(normalize(vN), normalize(cameraPosition - vW))),
       S.gm.uniforms.uPxKm.value = pxkm; S.lm.uniforms.uPxKm.value = pxkm;
       S.grid.geo.setDrawRange(0, dgeoGridCount(S.grid, s, 1, S.off));
       S.LG.geo.setDrawRange(0, 6 * dgeoLightCount(S.LG, s, 1, S.off));
-      S.am.uniforms.uW.value = Math.min(1, Math.max(0, (Z - DGEO.atmMin) / 0.3));
+      S.am.uniforms.uW.value = S.gm.uniforms.uLimb.value = Math.min(1, Math.max(0, (Z - DGEO.atmMin) / 0.3));
     },
     // the Earth's disc in the view's disc (it lies straight under the focus while it draws: the tilt starts at Z 6)
     cover(Z, view = 1) { return st(Z).on ? diveDiscCover(0, Math.pow(10, L - Z), view) : 0; },
