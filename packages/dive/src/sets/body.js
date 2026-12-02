@@ -412,9 +412,11 @@ void main() {
   // (the wall is thinnest straight over the focus and thickens away from it, up to 1.6 times: its inner face ran almost
   // level with the plane, so a wall of one thickness opened a tenth of the view in one step; now the opening starts as
   // a point over the focus and grows steadily outwards, a cone, not a lid; review of the one shot)
-  // (the cone's length scales with the view and it is steeper (to 2.6 times): two or three layers always show as nested
-  // rings about the focus, never one colour filling the view; the look review)
-  float rl = sqrt(dot(d.xy, d.xy) + 4e-6), kT = 1.0 + 1.6 * (1.0 - exp(-(rl - 0.002) / (0.6 * uK)));
+  // (on the page and in a ball the cone's length scales with the view and it is steeper (to 2.6 times): two or three
+  // layers always show as nested rings about the focus, never one colour filling the view; the look review. Around you
+  // the floor runs far past the view: the cone stays as it was there, 1.6 times over 0.021 m)
+  float rl = sqrt(dot(d.xy, d.xy) + 4e-6), sur = step(0.5, uDSur);
+  float kT = 1.0 + mix(1.6, 0.6, sur) * (1.0 - exp(-(rl - 0.002) / mix(0.6 * uK, 0.021, sur)));
   float dv = (r.z + r.y * sqrt(1.0 - u * u) - p.z) / kT;
 #ifdef DIVE_ROOM
   // (around you, the room over the liver's capsule: the thin space between the wall's inner face and the capsule, where
@@ -434,7 +436,7 @@ void main() {
   cMu *= mix(1.0, (0.80 + 0.22 * smoothstep(0.0, 0.0011, fds)) * (1.0 + 0.2 * (fract(fw) - 0.5) * (1.0 - smoothstep(0.0003, 0.0012, fds))), vis);
   cMu = mix(cMu, vec3(0.80, 0.50, 0.46), 0.3 * sep * vis);
   // the fat: an ochre, not a custard yellow (the frame's flash), in lobules with pale septa once they span pixels
-  vec3 cFat = vec3(0.68, 0.53, 0.30) * (0.84 + 0.26 * n);
+  vec3 cFat = vec3(0.74, 0.58, 0.33) * (0.84 + 0.26 * n);
 #ifdef DBODY_FAT
   vec2 fq = vec2(d.x * 0.8 + d.z * 0.6, d.y * 0.8 - d.x * 0.3) / 0.006;
   float fc = pow(abs(sin(fq.x * 3.1416 + 1.7 * sin(fq.y * 1.7)) * sin(fq.y * 3.1416 + 1.3 * sin(fq.x * 1.3))), 0.6);
