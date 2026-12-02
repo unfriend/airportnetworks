@@ -44,6 +44,14 @@ session and every agent and workflow it starts avoid them, and every agent promp
   explicit path, and only one of them touches `sw.js`, `version.json`, `whatsnew.json` and `index.html`.
 - A release under review is pushed once its review and fix round are in, not before, so the test site does not take a
   version that changes again under the same number.
+- A brief never tells an agent which `Co-Authored-By` line to write: an agent's commit with a line other than its own
+  session's was refused twice by the permission check (2 December 2026, the dive's last round), and its work stayed
+  uncommitted. The brief says "end the commit as your session's attribution says"; the main conversation reads the
+  diff and commits what an agent could not.
+- `tools/studio/test/make.mjs` and an example's `make.mjs` rewrite the other scenes' `files.json` and `index.json`
+  with new file times only: commit them with the change (the scan's `--check` calls them current), do not leave them.
+- `--block <id>` belongs to `tools/smoke.mjs <url>`; `tools/smoke-all.mjs` takes `--blocks <id,id>` (given `--block`
+  it reads the id as the address and fails every block in 0 s).
 
 **The machine and the checkout**
 

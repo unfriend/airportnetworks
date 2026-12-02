@@ -70,3 +70,18 @@ To speak the welcome again (once the voice is set up as `tools/voice/README.md` 
 export VOICE_PYTHON=~/kokoro/venv/bin/python KOKORO_DIR=~/kokoro
 node tools/studio/smallworld/voice.mjs && node tools/studio/smallworld/make.mjs
 ```
+
+## Status (2 December 2026)
+
+Released as networks-v259 to v262 on `dev` (FORMAT networks-64). The smoke block `studio network` and the collab round
+`--smallworld` pass on v262.
+
+- On the Quest 3 (v261, AR, 120 Hz, the keepers alone, nobody wearing it): every stretch at 8.33 to 8.36 ms, GPU 48 to
+  50 % busy; one 18.6 ms frame at the first frame of the end, when the constellation is laid out. The board's words read
+  from 2.5 m. v262's shrunk sky rings and "Watch the shortcuts." have not been on a headset.
+- Open: in a room with no headset at the circle there is no referee, so no new threads form there; catching the shy
+  keeper alone within the 45 s weave is tight; "Room best" does not say how many nodes it was set with (that would
+  change the room's state); with the keepers alone the web is a chain, so the constellation draws as a line.
+- Untested: real people as nodes and linking by standing close, the arch and the bench with real heads, several
+  headsets and the referee's hand-over, comfort, the rings and the constellation over passthrough. Unheard: every chime
+  and sound, the keepers' cheers, the spoken welcome.

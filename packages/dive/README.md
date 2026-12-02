@@ -124,3 +124,35 @@ airport lights), `DUSE_MICRO_ORGANS()` (micro's `ORGAN3D`), `DUSE_ZOOM_NUCLEUS()
 - The albumin gene's coordinates and first letters (`ALB_EXONS`): Ensembl REST, release 116, GRCh38 (public); reference
   genome only, no variant or patient data.
 - No patient data, no real likeness, no histology photographs, no real street plan (src/SPEC.md, section 9).
+
+## Status (2 December 2026)
+
+Built in one session from `src/SPEC.md`: the foundation, eight set builders side by side, the integration with the
+voice, a headset run, three reviews (the one shot, the science, the code), one fix round and a last round for six
+reworded spoken lines and the calm ladder (commits 2c23e61 to 34fefb0 on `dev`). The recording runs 4:15, the story
+232.5 s.
+
+- The one shot: `test-dive.mjs` passes (17 checks; the rate 0.0345 to 0.1215 decades a second, never zero between the
+  end ramps). The picture sweep (`shot.mjs --band all`) still flags five bands (skin, liver, cell, nucleus, chromatin):
+  a ball cut by the section plane opens at the square-root rate at the skin, the liver's capsule, the cell membrane and
+  the nuclear envelope (the body wall's hard pop at Z -1.32 is fixed, the others are left), and four tier blends
+  (chromatin -6.75, nucleus -5.75, helix -7.85 among them) are slow morphs over about 0.3 decades, a little over the
+  0.02 bound.
+- On the Quest 3 (AR, 120 Hz, nobody wearing it; the last whole run on an overlay of the final files): mean 8.42 ms,
+  0.39 missed frames a second, GPU 80 % busy. Eleven chapters hold the refresh. The liver chapter does not: 8.97 ms
+  mean, its first five seconds 10.3 ms, GPU 97 to 98 % busy, the skin-to-liver edge about 9.5 ms. Two shader changes
+  tried on the headset (branches that leave the picture alike; fewer noise octaves in the capsule and cut face) moved
+  nothing and were dropped: it needs a GPU trace (the adb helper), not shader arithmetic. Single long frames remain
+  (about 30 ms at the globe-to-region change, Z 6.0, and in the nucleus near Z -6.2).
+- Open: the surface openings and the tier blends above; the liver chapter; the headset's load time (not measured; the
+  city's two 1024 x 1024 textures take about 5 s to build on a desktop); the VR floor ring (the session's space has its
+  origin at the head, so the floor's height is not known); `tools/voice/check.mjs dive` reports 12 failures, all its
+  per-chapter stop checks, which this story has none of by design (the tool needs a no-stops mode); the central vein's
+  radius is unverified and the promoter's layout is labelled illustrative; `docs/narration.md` does not list dive yet;
+  the full smoke, collab and audio suites are not run (before `main`); nobody has confirmed that the headset runs the
+  pushed fingerprint of 34fefb0 (the overlay of the same files was 2008ec8f).
+- Untested (only a worn headset shows it): comfort over four minutes, stereo size, the cut opening near the head, the
+  calm ladder and the larger ruler values, the AR plate's fade by colour, explore's right stick and the ladder's ray,
+  `xrCap` at 2.1, a shared room's `ts` and `h`. Unheard: the narration and the rate's nudge that follows it.
+- Defaults taken without asking the owner (SPEC section 13): the person lies on a blanket; the zoom ends at 4 nm; the
+  gene is albumin on chromosome 4; 1,000 km to 30 km is Natural Earth's data.
