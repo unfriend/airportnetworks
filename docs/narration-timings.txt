@@ -134,3 +134,7 @@ synthetic one. A synthetic voice for a new story: see tools/voice/README.md
    in a headset can only be checked there (Sound check on the Stories screen).
 
 Keep this note: README.md and docs/narration.md point to it.
+
+Zoom (#zoom, a story package) has packages/zoom/audio/narration.mp3, a synthetic voice (Kokoro), 7:48. Chapters start at
+0:00, 0:39, 1:08, 1:41, 2:09, 2:38, 3:18, 3:53, 4:43, 5:21, 5:49, 6:23 and 7:02 (slideshow stops 38.8, 67.4, 100.4, 129.0,
+157.6, 197.2, 232.4, 283.0, 320.4, 349.0, 383.1, 421.6, 467.8 s). Re-time with node tools/voice/narrate.mjs zoom.

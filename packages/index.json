@@ -742,7 +742,7 @@
       "kick": "Across scales",
       "col": "#ffc46b",
       "desc": "One continuous zoom from the Earth's friendships to a city, a person, the liver, one cell, a mitochondrion, its machine and the gene that makes it, following one thread down and back.",
-      "len": "Story 7:06",
+      "len": "Story 7:48",
       "sub": "from the planet to a gene and back",
       "aria": "Interactive 3D story: one zoom from the whole Earth down to a gene, following one thread through networks at every scale",
       "thing": "thread",
@@ -750,11 +750,12 @@
       "life": false,
       "list": "experiments",
       "needs": 253,
-      "fp": "af009e10dfcc7bab",
-      "bytes": 2338600,
+      "fp": "d6077330e9886fb5",
+      "bytes": 6080279,
       "files": {
-        "main.js": "f95f5714b911d70f",
-        "story.json": "715e95d4c1d24673"
+        "audio/narration.mp3": "ec032d0d1e95349e",
+        "main.js": "624a48c3414b885b",
+        "story.json": "e962c3c66d01808d"
       }
     }
   ]

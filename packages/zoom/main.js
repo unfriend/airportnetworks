@@ -8966,7 +8966,23 @@ const CH = [
 // each cue lands on its sentence. Without a recording (the default: captions only) the story keeps its own clock.
 // With one (audio/narration.mp3 in the package: e7_app.js, narrationFile) put the pairs here, and where each chapter's
 // words end in it as NARRATION_ENDS = { earth: 31.5, ... } (the slideshow lets the voice finish there).
-const NARRATION_SYNC = [[0, 0], [CH[CH.length - 1].b, CH[CH.length - 1].b]];
+const NARRATION_SYNC = [
+  [0, 0],                                             // Everyone
+  [39.6, 36],                                         // One city
+  [68.2, 62],                                         // One person
+  [101.2, 92],                                        // The liver
+  [129.8, 118],                                       // A lobule
+  [158.4, 144],                                       // One cell
+  [198, 180],                                         // Power station
+  [233.2, 212],                                       // The machine
+  [283.8, 258],                                       // The nucleus
+  [321.2, 292],                                       // Chromatin
+  [349.8, 318],                                       // One gene
+  [383.9, 349],                                       // The way back
+  [422.4, 384], [468.6, 426],                         // One thread
+];
+// where each chapter's words end in the recording (seconds by chapter key): the slideshow lets the voice finish there
+const NARRATION_ENDS = { earth: 34.15, city: 65.2, person: 97.25, liver: 124.8, tissue: 152.1, cell: 193.15, mito: 226.8, atp: 276, nucleus: 317.6, chromatin: 344.5, gene: 378.45, return: 417.05, out: 456.05 };
 // recording time -> original story time
 function storyT(t) {
   const W = NARRATION_SYNC;
@@ -9171,7 +9187,7 @@ function buildStory() {
         ${step(27, 0, ZCOL.illustrative, 'Touches', ' cell neighbours: drawn', '')}
         ${step(28, 0, ZCOL.measured, 'Binds', ' protein contacts: measured', '')}
         ${step(29, 0, '#95a6bd', 'Codes for', ' the gene makes the chain', '')}</ul>
-        <p data-at="34"${sy('Now it is yours. Stop anywhere, and look around.')}><button class="btn primary" id="btnGoExplore" type="button">Explore</button></p>
+        <p data-at="34"${mute}><button class="btn primary" id="btnGoExplore" type="button">Explore</button></p>
         <p class="credits" data-at="35"${mute}>Simplified: the cell's proteins are placed by compartment, not at measured positions; ${FT('share_rbc')} of the ${FT('n_cells_body')} are red blood cells, with neither nucleus nor mitochondria; ${FT('atp_rate')} is a laboratory maximum; the chromatin's ladder is a textbook sketch.</p>`)}`,
   };
 

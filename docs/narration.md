@@ -8,8 +8,8 @@ stay as they are (they come from the data).
 
 How to record and fit a narration: see "Recording a narration" in `docs/narration-timings.txt`. In short, put the
 MP3 at the file named under each story; if your chapters start at other times, change NARRATION_SYNC (pairs of
-[time in the recording, story time]) in the story's source (`tools/<story>/engine/e3_story.js`, then rebuild; in
-`stories/<story>.js` for the airports, proteins and spatial stories) and run the smoke test.
+[time in the recording, story time]) in the story's source (`packages/<key>/src/engine/e3_story.js`, then rebuild; in
+`packages/<key>/main.js` for the airports, proteins and spatial stories) and run the smoke test.
 
 | Story | File | Narration | Length |
 | --- | --- | --- | --- |
@@ -68,7 +68,6 @@ File: `packages/airports/audio/narration.mp3` (recorded). Chapters: 0:00 Intro, 
 - **1:18** Hubs and heavy tails
 - **1:19** Degrees are wildly unequal. 1,364 airports have only one or two routes, while 39 hubs have more than 128 each and take part in 32% of all routes.
 - **1:24** Airports by number of routes
-- **1:24** 718 1646 2610 3–4424 5–8287 9–16228 17–32168 33–6494 65–12839 129+
 - **1:35** Few hubs, many spokes: a heavy-tailed degree distribution, a signature shared by many real networks, from the web to protein interactions.
 
 ### 1:44 Shortest paths
@@ -77,7 +76,6 @@ File: `packages/airports/audio/narration.mp3` (recorded). Chapters: 0:00 Intro, 
 - **1:46** A shortest path uses the fewest edges between two nodes. Ushuaia to Tiksi: 17,970 km apart, yet only 5 flights.
 - **1:51** 0 flights
 - **2:01** Share of all airport pairs, by flights needed
-- **2:01** <1% 16% 229% 338% 418% 56% 62% 7<1% 8<1% 9<1% 10
 - **2:02** On average any two airports are 3.96 flights apart, and 98% of pairs need 6 or fewer: a small world. Even the most remote pair, Salluit, Quebec to Peawanuck, Ontario, needs only 12.
 
 ### 2:17 Betweenness
