@@ -18,7 +18,7 @@
 
 // Switches for the review of the look (2 December 2026), each a line: false gives the earlier way
 const DX_BLOCKLIGHT = true;   // the blocks' footprints keep the city's lights as the ground dims to its streets (medium:
-                              // the blocks draw from Z 3.95, DGR.blocksUp, over the ground they lie on)
+                              // the blocks draw from DGR.blocksUp[0] over the ground they lie on)
 const DGR = {
   // places (illustrative: the meadow by the wheel, the wheel, the ring road's centre), lat and lon
   spot: [48.21550, 16.39464],     // the picnic on the meadow south-west of the wheel (150 m): the park's and the picnic's frames
@@ -39,7 +39,7 @@ const DGR = {
   lightsMorph: [4.65, 3.95],      // Z: the lights leave the region's glow of Vienna for where people live
   lightsDim: [4.05, 3.4],         // Z: then dim to street lights as the blocks come
   day: [4.1, 2.5], dayMax: 0.85,  // Z: dusk over the city to the last sun on the park (uDay 0 to dayMax)
-  blocksUp: [3.95, 3.35], blockR: 4600, blockClear: 380,   // Z the blocks rise over; m about the spot they stand in and keep clear
+  blocksUp: [3.66, 3.35], blockR: 4600, blockClear: 380,   // Z the blocks rise over (from 3.66 as before, not 3.95: an earlier start drew one more call and 20,000 more triangles around you at Z 3.8); m about the spot they stand in and keep clear
   cloud: [2.7, 2.3, 0.8, 0.5],    // Z: the clouds' shadows drift over the park in, then out (dgrFrame: while the park draws)
   swapPark: 2.3, swapPicnic: 0.8, // Z where the park's ground, then the picnic's, takes over (the same shader: the same pixels)
   map: null, tex: null, U: null,

@@ -48,14 +48,14 @@ const DCOL = { globe: '#2f6db0', region: '#4f8f68', city: '#c9a86a', park: '#6aa
   scale: '#e8f1ff', faint: '#8fa3bd', lit: '#ffd27a' };
 // One palette for the thread and the stage (src/README.md, "Shared look chunks"; ours, as DCOL): read by the sets that opt
 // in, nothing reads it by itself. dna: DNA from the grain to the helix (one cream thread); dnaWarm: chromosome 4's
-// territory light; core: a nucleosome's protein; rim and rimWarm: DIVE_LIT's rim colours (cool on warm things, warm on
+// territory light (nucleus.js's DNUC.lit amber: the paler #ffcf8a read khaki under DIVE_BALL's cool rim); core: a nucleosome's protein; rim and rimWarm: DIVE_LIT's rim colours (cool on warm things, warm on
 // the cool violet stage); mito/mitoIn: the mitochondria and their cristae (amber, as now), mitoSea/mitoSeaIn the owner's
 // alternative (sea green, the pink cytoplasm's complement: show both before choosing); the stage: nucleoplasm and
 // cytoplasm as they are drawn now, and tissue {}, the re-keyed inside of the body (the art review's top 1: dark cells,
 // luminous blood, violet nuclei; DIVE.medKey turns the medium to match); let: calmer base letters (equal lightness).
 // Colours as [r, g, b] 0..1 or '#rrggbb'; dpalV3(c) writes either as a GLSL vec3 literal.
 const DPAL = {
-  dna: '#f2dca8', dnaWarm: '#ffcf8a', core: '#b7a8dc', rim: [0.62, 0.80, 1.0], rimWarm: [1.0, 0.86, 0.62],
+  dna: '#f2dca8', dnaWarm: '#ffb25e', core: '#b7a8dc', rim: [0.62, 0.80, 1.0], rimWarm: [1.0, 0.86, 0.62],
   mito: [0.86, 0.50, 0.30], mitoIn: [1.0, 0.80, 0.58], mitoSea: [0.30, 0.62, 0.52], mitoSeaIn: [0.78, 0.93, 0.80],
   nucleoplasm: [0.20, 0.16, 0.30], cytoplasm: [0.40, 0.20, 0.22],
   tissue: { cyto: [0.48, 0.21, 0.25], membrane: [0.78, 0.50, 0.52], nucleus: [0.60, 0.48, 0.86], blood: [0.86, 0.16, 0.14] },

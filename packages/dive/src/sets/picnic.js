@@ -199,7 +199,8 @@ void main() {
       return {
         draws: (w.ground ? 1 : 0) + (w.grass || w.blanket ? 1 : 0) + 1 + pc.draws,
         tris: (w.ground ? dgrGroundCount(S.geo, Math.pow(10, lf)) / 3 : 0) + (w.grass ? S.nG : 0) + (w.blanket ? S.nB : 0) + pc.tris,
-        points: (w.blanket ? 0 : 1) + (pc.draws ? 0 : S.people.dots.length), segs: 0,
+        // (the people's shadow dots, park.js's dgrPeople, stay drawn once the people are meshes: only the people's own hide)
+        points: (w.blanket ? 0 : 1) + S.people.dots.length - (pc.draws ? S.people.dots.length - S.people.shadowN : 0), segs: 0,
       };
     },
   });

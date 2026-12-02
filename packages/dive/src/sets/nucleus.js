@@ -39,6 +39,9 @@ const DNUC = {
 // the envelope's thinning before the cut: the share of its outside left open at the plane, and how far under the plane
 // it thins (nucleus units: from about 3 s before the cut; a stipple, the envelope's fragment)
 const DNUC_THIN = [0.55, 0.15];
+// the territories crumble into opaque grain as they grow (true), or fade out see-through as before (false: the pop
+// sweep's chromatin start, Z -6.56 to -6.72, 0.075 against 0.054 before; the grain is cheaper, the fade blends)
+const DX_CRUMBLE = true;
 // the territories' look: the nucleoplasm their limbs melt into, and the grain they crumble into (chromosome 4's: the
 // chromatin's grown beads', DNA's one colour on the core's lilac)
 const DNUC_MED = DPAL.nucleoplasm, DNUC_GRAIN = () => { const d = dpalRGB(DPAL.dna), c = dpalRGB(DPAL.core); return d.map((x, i) => 0.62 * x + 0.38 * c[i]); };
@@ -392,7 +395,7 @@ void main() {
     const pc = [0.86, 0.82, 1.0];
     // (the inside copy's kind ends in .4: drawn at half strength in the lamina's tone)
     PO.forEach((p, i) => { for (const r of [1.0015, 0.996]) put(p.map(x => x * r), pc, 2 * pw, 1, (i < NN ? 2 : 1) + (r < 1 ? 0.4 : 0)); });
-    // (chromosome 4 in DNUC.lit's amber: DPAL.dnaWarm reads khaki under the ball's cool rim)
+    // (chromosome 4 in DNUC.lit's amber, which DPAL.dnaWarm now names too: the paler amber read khaki under the ball's cool rim)
     const lit = K.rgb(DNUC.lit);
     for (const { c, pts } of T.walks) {
       // (a cool crowd, teal to violet in two lightnesses; chromosome 4 the one warm light, its other copy a dim amber)
@@ -418,7 +421,7 @@ void main() {
   // (a cloud crumbles into grain as its point grows past 35 to 90 pixels, and as the clouds end (uTerr): opaque, so no
   // see-through disc writes depth over another; all gone before they stop drawing)
   float dis = 0.0;
-  if (aK < 0.5 || aK > 2.5) dis = max(smoothstep(35.0, 90.0, px), 1.0 - uTerr);
+  if (aK < 0.5 || aK > 2.5) ${DX_CRUMBLE ? 'dis = max(smoothstep(35.0, 90.0, px), 1.0 - uTerr);' : 'a *= (1.0 - smoothstep(35.0, 90.0, px)) * uTerr;'}
   // (around you a cloud as big as the clear room's margin fades as its ball nears the room: nothing reaches your head)
   if (uDSur > 0.5) { vec3 cc = (uCI * modelMatrix * vec4(position, 1.0)).xyz; float r = 0.5 * aSize * length((uCI * modelMatrix)[0].xyz);
     a *= smoothstep(r, 2.0 * r, diveChD(cc));

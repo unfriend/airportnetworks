@@ -22,10 +22,10 @@
 - 1152: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
 - 1222: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
 - 1276: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1303: All the way in (`packages/dive/`, a story package on the Experiments set) (6.4 KB)
-- 1365: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1416: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (17.3 KB)
-- 1598: From CLAUDE.md (6.4 KB)
+- 1303: All the way in (`packages/dive/`, a story package on the Experiments set) (7.2 KB)
+- 1372: The design room (`stories/design.js`) is built the same way (5.0 KB)
+- 1423: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (17.3 KB)
+- 1605: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1361,6 +1361,13 @@ builds and the tests are its `README.md`.
   a VR session (`DSUR.vr`). In AR the room is hidden while the story plays and shows again in explore where the dive
   draws nothing. Tests: B "cover around", H "budget around", `shot.mjs --sur` and K (`--clear [--lean]`: nothing within
   0.35 m of the eyes, the head moved too).
+- The look round (2 December 2026, the owner: "make sure everything looks as good as it can ... a good example for great
+  look is the endotype synapse"): every band reworked against endo's synapse with no new draw call, see-through layer or
+  upload (the dive was already over 8.33 ms around you). Shared chunks in `src/sets/dive.js` (`DIVE_LIT`, `DIVE_HAZE`,
+  `DIVE_BALL`, the palette `DPAL`, the re-keyed wine medium `DIVE.medKey`, `diveClip(mat, { plane: false })`) and
+  `dnucLit`'s self, rim, gloss and haze (`src/README.md`, "Shared look chunks"); the scale's names carry a soft shadow
+  each. Every costly change sits behind a `DX_...` constant at the top of its set (the list and the tests' state:
+  `packages/dive/README.md`, the look round): A/B them on the headset before keeping them.
 
 ## The design room (`stories/design.js`) is built the same way
 

@@ -161,7 +161,9 @@ sets are tied to its hand-over contract (`_in`, `_out`, the thread): look at the
 `diveFrames`, `diveTier(f, lo, hi)` (the blend weights), `diveClip`, `diveOctave` (the shader chunk for solid textures),
 `diveRings(points, F)`, `divePx(s)` (point sizes from the scale, as zoom's `zPx`), `DIVE.u`, `DCOL` (colours), the label
 atlas `DIVE_ATLAS` (one 1024^2 canvas made in a load step, uploaded once: ruler values, view widths, landmark names, band
-names).
+names). The shared look chunks (December 2026: `DIVE_LIT`, `DIVE_HAZE`, `DIVE_BALL`, `DPAL`, `DIVE.medKey`,
+`diveClip(mat, { plane: false })`, `dnucLit`'s options) are in `src/README.md`, "Shared look chunks". The ground's shared
+uniforms take the story time too: `dgrFrame(Z, t)` (city.js; the cloud shadows' drift, held at 0 where `DGR.cloud` is out).
 
 ## 6. The scale (always on screen)
 
@@ -191,7 +193,9 @@ names).
 - **Where.** The same objects on page, phone and headset, in the scene (children of `GL.world`, beside the view, facing
   you by yaw as `zoomFacing`), so `xrCap`, `XR.size` and resizing by hand never make the ruler lie. Phone width: the
   ladder shows its ticks, the bead and the two nearest names. The shell's labels setting 'hidden' hides landmark names
-  only; ruler and ladder always show. In AR they sit on a small opaque dark plate.
+  only; ruler and ladder always show. In AR they sit on a small opaque dark plate. On a page each name and value has a
+  soft dark shadow in its own quad, by Z where the scene behind is light (`SCALE.plate`, peak alpha 0.3; `DX_PLATE_PAGE`,
+  `DX_PLATE_VR` off).
 - **HTML twin (`render*`).** A sticky strip at the panel's top (as zoom's `#zscale`): the band's name and round size;
   "the view: about 3 km across" on a 1-2-5 ladder, at most 10 Hz, text only, `aria-live` off; a small CSS ruler bar
   (`transform: scaleX`) at the same values.

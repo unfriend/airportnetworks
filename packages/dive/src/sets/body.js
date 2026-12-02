@@ -464,8 +464,9 @@ void main() {
   vec2 dq = p.xy - uDC.xy; float r2 = uDR * uDR - dot(dq, dq);
   if (r2 > 0.0) {
     float zt = sqrt(r2), g = p.z - uDC.z - zt;
-    vec3 nd = vec3(dq, zt) / uDR, l = vec3(-0.4536, 0.6048, 0.6552), hv = normalize(l + vec3(0.0, 0.0, 1.0));
-    vec3 cap = vec3(0.56, 0.22, 0.16) * (0.24 + 0.24 * (0.5 + 0.5 * nd.y) + 0.7 * max(dot(nd, l), 0.0)) + vec3(0.9, 0.85, 0.8) * 0.12 * pow(max(dot(nd, hv), 0.0), 6.0);
+    vec3 nd = vec3(dq, zt) / uDR, l = vec3(-0.4536, 0.6048, 0.6552);
+    // (liver.js's mk.lm: ambient 0.31, the broad highlight 0.10 with exponent 8 about the reflected light)
+    vec3 cap = vec3(0.56, 0.22, 0.16) * (0.31 + 0.24 * (0.5 + 0.5 * nd.y) + 0.7 * max(dot(nd, l), 0.0)) + vec3(0.9, 0.85, 0.8) * 0.10 * pow(max(reflect(-l, nd).z, 0.0), 8.0);
     c = mix(c, cap, 1.0 - smoothstep(0.0, 0.2 * uK, g));
   }
 #endif

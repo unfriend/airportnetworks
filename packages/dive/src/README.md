@@ -29,11 +29,13 @@ direction `(-0.45, 0.6, 0.65)` in view space.
 - **`DPAL`** (S4): `{ dna, dnaWarm, core, rim, rimWarm, mito, mitoIn, mitoSea, mitoSeaIn, nucleoplasm, cytoplasm,
   tissue: { cyto, membrane, nucleus, blood }, let: { A, T, G, C, N } }`, colours `[r, g, b]` or `'#rrggbb'`.
   `dpalRGB(c)` gives `[r, g, b]`, `dpalV3(c)` a GLSL `vec3(...)` literal. `dna` is DNA's one colour from the grain to the
-  helix; `dnaWarm` chromosome 4's territory; `let` calmer letters of equal lightness; `mitoSea*` the owner's alternative
+  helix; `dnaWarm` chromosome 4's territory (`#ffb25e`, nucleus.js's `DNUC.lit`: the first `#ffcf8a` read khaki under
+  `DIVE_BALL`'s cool rim); `let` calmer letters of equal lightness; `mitoSea*` the owner's alternative
   (show both); `tissue` the re-keyed inside of the body (dark cells, luminous blood, violet nuclei).
 - **`DIVE.medKey`** (the art review's top 1): false; a set that re-keys the body's inside (lobule, liver, cell) sets
   `DIVE.medKey = true` in its factory, and `diveMed` then reads `DIVE_MED_KEY` (a deep wine, -2.6 to -6.45, darker than
-  `DPAL.tissue.cyto`) for the backdrop, the clear colour, `uDFog` and `uDMed`. One switch for all three sets.
+  `DPAL.tissue.cyto`) for the backdrop, the clear colour, `uDFog` and `uDMed`. One switch for all three sets; every
+  set's factory runs at load, so in the story (and the harness) it is always on.
 - **`diveClip(mat, { plane: false })`**: no section plane and, around you, no clear room: only the clear ball about your
   head and the far sphere there, the core's radius and floor in a ball. For the leaf (the helix), which nothing lies
   under. Mixes with the other options (`shell`, `pos`, `points`). Run `shot.mjs --clear` after using it.
@@ -44,3 +46,11 @@ direction `(-0.45, 0.6, 0.65)` in view space.
   `uDMed` by `diveHaze`. Their uniforms `uLit` (Vector4: self, rimK, gloss, haze) and `uLitC` (Color) may be driven in
   `update`. `o.frag` may change `base` and `n`; `o.clip` adds diveClip options (`{ plane: false }`). None of these
   given: lit exactly as before. Do not paste `DIVE_LIT` or `DIVE_HAZE` in `o.fhead` of an opted-in call (already there).
+- **`dgrFrame(Z, t)`** (city.js): the ground's shared uniforms; `t` the story time for the cloud shadows (`DGR_CLOUD`,
+  `dgrCloud(en)` in `DGR_UNI`: two noise taps drifting at 4.3 m/s, darkening the ground up to a quarter), only while
+  `DGR.cloud` lets them show (Z 2.7 to 2.3 in, 0.8 to 0.5 out); elsewhere `uT` stays 0, so a call without `t` (the
+  picnic's) changes nothing.
+- **Telling a cut's inside**: in a frame that turns the winding over (the helix's), `gl_FrontFacing` is false on every
+  face you see; tell the inside by the normal facing away from the eye (`dot(vN, vV) < 0.0` in `dnucLit`'s `o.frag`).
+- **The labels' shadow** (scale.js): no plate quads; each label's fragment lays a soft dark lozenge under its text,
+  strength `uPlA` (by Z, `SCALE.plate`) times the label's alpha squared.
