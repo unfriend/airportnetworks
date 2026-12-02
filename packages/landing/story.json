@@ -11,5 +11,6 @@
   "loading": "Opening the stories",
   "authors": "The app's authors",
   "life": false,
-  "list": "hidden"
+  "list": "hidden",
+  "needs": 267
 }

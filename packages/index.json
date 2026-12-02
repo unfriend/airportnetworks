@@ -772,11 +772,12 @@
       "authors": "The app's authors",
       "life": false,
       "list": "hidden",
-      "fp": "2f3dd87c719a9350",
-      "bytes": 205527,
+      "needs": 267,
+      "fp": "c4fad73cb5e8829e",
+      "bytes": 205543,
       "files": {
         "main.js": "1ab2709e8d5e82be",
-        "story.json": "916ca590482e5d50"
+        "story.json": "4be8d0a88cb6147d"
       }
     },
     {

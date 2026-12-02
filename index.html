@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 266, id: 'cf4b16af086fe475', format: 'networks-64' },
+  shell: { n: 267, id: '162c645c81f692d8', format: 'networks-64' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -3232,7 +3232,7 @@ HOST.packages = (function () {
       // package published with no new release, which no worker install takes, v220 review): only what changed is fetched)
       if (changed && reread && HOST.offline) HOST.offline.again();
       if (!reread && j && HOST.offline) {
-        const sig = all.filter(m => m.list !== 'hidden').map(m => m.key + ' ' + m.fp + ' ' + (m.minis ? m.files[m.minis] : '')).join('\n');
+        const sig = all.filter(m => m.list !== 'hidden' || m.key === 'landing').map(m => m.key + ' ' + m.fp + ' ' + (m.minis ? m.files[m.minis] : '')).join('\n');
         let had = null;
         try { had = localStorage.getItem('pkgMains'); localStorage.setItem('pkgMains', sig); } catch (e) { /* storage blocked: nothing asked */ }
         if (had && had !== sig) HOST.offline.again();
@@ -3849,6 +3849,8 @@ HOST.start = async function (key, keepHash, place) {
   // a story this device does not know (a shared room's station, from a newer copy of the app): it says so, and offers
   // the update (HOST.live)
   if (!meta) { if (key) this.live.missing(key); return; }
+  // (v267: the landing, HOST.bare's, only ever inside a headset session: on a page the start page, never a story)
+  if (meta.key === 'landing' && !this.session) { this.openPicker(); return; }
   this.menu.follow(meta.key);   // (the Stories screen opens on this story's set of cards next time: HOST.menu)
   if (this.curKey === meta.key && this.cur) { this.closePicker(); return; }
   // (v220 review: the first story asked for by Enter VR or AR on the start page, refused here, ends that session too)
@@ -3870,6 +3872,8 @@ HOST.start = async function (key, keepHash, place) {
   if (typeof keepHash === 'string') this.hist.replace(keepHash);
   this.run(meta, keepHash, place);
   this.closePicker();
+  // (v267: the session ended while the landing loaded: unloaded again, the start page; HOST.bare)
+  if (meta.key === 'landing' && !this.session) setTimeout(() => this.bare.leave(), 0);
   this.next();
 };
 // the story's factory runs (the old story torn down first); a place given goes back once the story is built
@@ -4780,6 +4784,8 @@ HOST.ended = function () {
   return true;
 };
 HOST.openPicker = function () {
+  // (v267: the headset left on the landing, xrEnded: unloaded, the start page with no story; HOST.bare)
+  if (HOST.curKey === 'landing' && !HOST.session) setTimeout(() => HOST.bare.leave(), 0);
   const pk = document.getElementById('picker');
   if (!pk.hidden) return;
   pk.hidden = false; document.body.classList.add('picking');
@@ -5317,7 +5323,7 @@ HOST.cards = function () {
     : `<button class="card${s.key === this.curKey ? ' here' : ''}${s.menu ? ' menu' : ''}" type="button" data-story="${s.key}">
     ${s.svg ? `<i class="pk svg">${s.svg}</i>` : ''}<span class="k" style="color:${s.col}">${s.kick}</span><b>${s.title}</b><span class="d">${s.desc}</span><em>${s.len}</em></button>`);
   // (the set on show, HOST.menu: its last card opens the other; developer mode's hidden packages on the main one)
-  const exp = this.menu.at === 'experiments', cards = this.menu.cards(), dev = !exp && this.dev && this.dev.on() ? this.packages.hidden() : [];
+  const exp = this.menu.at === 'experiments', cards = this.menu.cards(), dev = !exp && this.dev && this.dev.on() ? this.packages.hidden().filter(m => m.key !== 'landing') : [];   // (v267: the landing is the shell's, never a card)
   box.innerHTML = (dev.length && cards.length && cards[cards.length - 1].menu ? cards.slice(0, -1).concat(dev, cards.slice(-1)) : cards.concat(dev)).map(card).join('');
   box.closest('#picker').classList.toggle('exp', exp);
   if (had) { const c = box.querySelector(`[data-story="${had.dataset.story}"]`); if (c) c.focus(); }
@@ -6126,11 +6132,17 @@ HOST.arrange = (function () {
 // AR with no story started asks for the session here, within the tap (a request needs it), gives it to the renderer made
 // with the stories' own settings (every story asks makeRenderer for the same), shows the loading scene, and starts the
 // first story, which takes the session over as after any change of story (xrAdopt, the controllers from HOST.inputs) and
-// opens on its Stories screen (HOST.landingVR). Once a story has started, its own buttons do it, and this stands aside
+// opens on its Stories screen (HOST.landingVR). Once a story has started, its own buttons do it, and this stands aside.
+// (v267, the owner, 26 November 2026, docs/packages-migration.md (c): outside a shared room it starts the landing, a
+// hidden package of the shell's own (packages/landing/) that draws the same Stories screen with no story behind it; one
+// that is missing, refused or fails to load falls back to the first story, in the same session. When the session ends
+// on the landing it is unloaded and the start page shows again with no story: leave)
 HOST.bare = (function () {
-  const B = { busy: false };
+  const B = { busy: false }, LAND = 'landing';
   const el = id => document.getElementById(id);
   const first = () => { const f = HOST.list.find(s => !s.intro) || HOST.list[0]; return f ? f.key : ''; };
+  // the landing, when this shell has it in its index and may run it (needs: an older shell refuses it), outside a room
+  const useLand = () => { const m = HOST.packages && HOST.packages.get(LAND); return !!(m && !m.refused && !(HOST.collab && HOST.collab.joined)); };
   // the buttons, as a story shows them: VR where a headset can, AR only beside it (a phone's AR is its own card)
   function offer() {
     if (!navigator.xr || HOST.curKey) return;
@@ -6142,7 +6154,7 @@ HOST.bare = (function () {
   function say(t) { const m = el('xrmsg'); m.textContent = t; m.style.display = 'block'; clearTimeout(B.t); B.t = setTimeout(() => { m.style.display = 'none'; }, 6000); }
   async function enter(mode) {
     if (HOST.curKey || HOST.busy || HOST.session || B.busy || !navigator.xr) return;
-    const key = first();
+    const key = useLand() ? LAND : first();
     if (!key) return;
     B.busy = true;
     let s = null;
@@ -6164,7 +6176,10 @@ HOST.bare = (function () {
       try {
         s.addEventListener('inputsourceschange', take);
         // (left before the story took it over: nobody else ends it; a story that took it ends it itself, xrEnded)
-        s.addEventListener('end', () => { if (HOST.session === s) { HOST.session = null; HOST.mode = null; HOST.landingVR = false; HOST.inputs = []; } });
+        s.addEventListener('end', () => {
+          if (HOST.session === s) { HOST.session = null; HOST.mode = null; HOST.landingVR = false; HOST.inputs = []; }
+          setTimeout(leave, 0);   // (ended on the landing: the start page again; a story that took the session over stays)
+        });
       } finally { HOST.quiet = q; }
       take();
       r.setAnimationLoop(HOST.loading.start(true));
@@ -6178,10 +6193,12 @@ HOST.bare = (function () {
     B.busy = false;
     HOST.start(key);
   }
-  // HOST.start: the first story did not load inside the session started here
+  // HOST.start: the first story did not load inside the session started here (the landing that did not: the first story
+  // instead, the session and its loading card kept)
   function failed(meta, why) {
     const s = HOST.session;
     if (!s || HOST.cur) return;
+    if (meta && meta.key === LAND && first()) { setTimeout(() => { if (HOST.session === s && !HOST.cur && !HOST.busy) HOST.start(first()); }, 0); return; }
     HOST.session = null; HOST.mode = null; HOST.landingVR = false; HOST.inputs = [];
     if (HOST.renderer) HOST.renderer.setAnimationLoop(null);
     s.end().catch(() => {});
@@ -6193,7 +6210,21 @@ HOST.bare = (function () {
     el('btnVR').addEventListener('click', () => enter('immersive-vr'));
     el('btnAR').addEventListener('click', () => enter('immersive-ar'));
   } finally { HOST.quiet = q; }
-  return { offer, enter, failed, state: () => ({ busy: B.busy }) };
+  // the session ended on the landing (or while it loaded: HOST.start): unloaded, and the start page with no story, as at
+  // the boot (v219); deferred by the callers, never inside the landing's own call stack
+  function leave() {
+    if (HOST.curKey !== LAND || HOST.session || HOST.busy) return;
+    HOST.teardown();
+    const r = HOST.renderer;
+    if (r) { r.setAnimationLoop(null); try { r.setRenderTarget(null); r.clear(); } catch (e) { /* nothing drawn */ } }   // (the page's canvas shows no stars left behind)
+    HOST.curKey = ''; HOST.inputs = []; HOST.xrPose = null; HOST.landingVR = false;
+    el('loading').classList.add('gone');
+    document.querySelectorAll('#picker .card.here').forEach(c => c.classList.remove('here'));
+    if (el('picker').hidden) HOST.openPicker(); else HOST.setUrl(true);
+    HOST.chrome(true);
+    offer();
+  }
+  return { offer, enter, failed, leave, land: LAND, state: () => ({ busy: B.busy }) };
 })();
 (function boot() {
   const pk = document.getElementById('picker');
@@ -6308,8 +6339,11 @@ HOST.bare = (function () {
   // and with none at all the first page that is not a story, the studio, opens behind the Stories screen rather than nothing)
   HOST.packages.ready(appKeys.some(k => hp.has(k)) ? 0 : named ? 4000 : 1500).then(() => (HOST.list.length ? true : HOST.packages.ready(30000))).then(() => {
     // a place kept across a reload (HOST.live: an update, or a shell file changed while developing) wins over the address
-    const back = HOST.live.restoring();
-    const keys = HOST.list.concat(self.STORY_EXTRA || [], HOST.packages.experiments(), HOST.packages.hidden()).map(s => s.key);   // (#studio opens the studio; #design, the design room parked since v217, is a key like any unknown one)
+    // (v267: the landing kept across a reload is the start page, its headset button offered again as Enter VR to continue)
+    let back = HOST.live.restoring();
+    const land = back && back.key === 'landing' ? back : null;
+    if (land) back = null;
+    const keys = HOST.list.concat(self.STORY_EXTRA || [], HOST.packages.experiments(), HOST.packages.hidden()).map(s => s.key).filter(k => k !== 'landing');   // (#studio opens the studio; #design, the design room parked since v217, is a key like any unknown one; #landing, v267: the start page)
     const first = HOST.list.find(s => !s.intro) || HOST.list[0];   // (not an introduction: the tutorial is built only when asked for)
     // (v219, the owner, 26 November 2026: "the start page should load nothing in the background, just have the cards
     // there": with no story named, no place kept and no shared room, the Stories screen shows over the page's plain
@@ -6321,7 +6355,7 @@ HOST.bare = (function () {
       if (hp.has('experiments')) HOST.menu.open('experiments');
       HOST.openPicker();
       HOST.bare.offer();
-      HOST.live.restored(null);
+      HOST.live.restored(land && land.xr ? { xr: land.xr } : null);
       HOST.dev.boot();
       return;
     }
