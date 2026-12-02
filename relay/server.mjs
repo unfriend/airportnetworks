@@ -1863,7 +1863,7 @@ function changedFile(f, kind) {
 }
 // --build: which sources each built story reads, from its build script: its own folder, the folders it names as
 // ../<dir>/ (the tour's kit and sets, the muscle story's motor set...) and the story files it takes in (the pass story
-// cuts the globe out of the airports story's main.js and takes the cell map's model cell from packages/spatial/src/). Folders whose files a build or a tool writes
+// takes the airports story's globe from packages/airports/src/ and the cell map's model cell from packages/spatial/src/). Folders whose files a build or a tool writes
 // (shots, gen) and the data generators' folders are not sources.
 // (the moved stories whose sources a build reads: '../../packages/<key>/src/...' or packages/<key>/src/ named in it, as
 // tools/packages/move.mjs rewrites a reader's paths when a story whose sources others read moves)

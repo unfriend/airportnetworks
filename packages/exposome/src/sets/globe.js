@@ -1,5 +1,5 @@
 // The airports story's globe (its land and lakes, LAND_B64 and LAKES_B64, and its two shaders, cut at build time from
-// packages/airports/main.js by src/c-cut.mjs: EXPO_GLOBE, unchanged; the land texture made as that story makes it; not
+// packages/airports/src/sets/model.js by src/c-cut.mjs: EXPO_GLOBE, unchanged; the land texture made as that story makes it; not
 // its routes), turned to Europe. On it the 32 countries with data (EEA E-PRTR, 2007-2020); above each, its substances
 // far above the European level rising as two columns of dots, to air (light) and to water (deep blue); one country and
 // one substance picked, threads down from it to the diseases close to it in the map (laid round the country's foot);

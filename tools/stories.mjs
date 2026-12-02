@@ -8,8 +8,8 @@
 //   S.extra   the pages that are not stories (STORY_EXTRA: the studio; the design room until v217, parked), the same shape
 //   S.all     both; S.get(key) one of them (or a package of anyone's, by its folder), or null
 //   S.keys    S.list's keys; S.order: packages/order.json's list (empty when there is none)
-// file: the story's built or hand-written file (stories/<key>.js or packages/<key>/main.js), relative to root;
-// src: its sources' folder (tools/<key> or packages/<key>/src; null for a hand-written story, whose src/ holds only its
+// file: the story's file (stories/<key>.js or packages/<key>/main.js: built from src/, every story since December 2026), relative to root;
+// src: its sources' folder (tools/<key> or packages/<key>/src; null for a story without sources (none since December 2026; before, a hand-written one), whose src/ held only its
 // miniatures' sources); build: its build script or
 // null; narrations: its recordings that are there (the first language first); narration(lang): where its recording in
 // that language is or would go (audio/narration[-<key>][-<lang>].mp3, or packages/<key>/audio/narration[-<lang>].mp3).

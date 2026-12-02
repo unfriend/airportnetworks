@@ -14,6 +14,9 @@ const xrMinD = () => 1.9;
 // and how far: 5 above its surface, as the hand-written story's thumbstick (the engine's default, 40 from the middle, is far
 // beyond it)
 const XR_MAX_D = 6;
+// explore mode's view placed no nearer than the thumbstick brings it (a view shared from a page may be closer: the
+// cell would come to your face), and a drag turning east-west over cos(latitude), as the hand-written story's
+const XR_MIN_PLACE = 1.9, XR_DRAG_LAT = true;
 // the footer's Zoom: the distance above the surface times f, within 0.9 and 5 (the hand-written story's)
 function xrZoom(f) {
   const c = orbit.cur;

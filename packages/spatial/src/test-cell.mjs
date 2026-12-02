@@ -7,6 +7,7 @@
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const bad = [], ok = m => console.log('ok   ' + m), no = m => { bad.push(m); console.log('FAIL ' + m); };
@@ -44,6 +45,9 @@ const off = WANT.filter((w, i) => Math.abs(narrT(w[1]) - w[3]) > 0.0005);
 check(!off.length, `each chapter starts on the recording's clock where it did (${off.map(w => w[0]).join(', ') || 'all within 1 ms'})`);
 check(sync.length === 62 && sync[sync.length - 1][0] === 341.12 && sync[sync.length - 1][1] === 220, `NARRATION_SYNC: 62 pairs, ending at 341.12 s (${sync.length})`);
 check(ends.outro === 336.85 && Object.keys(ends).length === 10, 'NARRATION_ENDS: each chapter\'s words end where they did');
+// the tables pinned to the hand-written story's (git show e50d903:packages/spatial/main.js): a hash of each, as JSON
+const pin = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
+check(pin(sync) === 'e4f0769f2bddbe55' && pin(ends) === 'b744872256b89955' && pin(ch.map(c => [c.key, c.name, c.a, c.b])) === '9842a1c687967b17', 'NARRATION_SYNC, NARRATION_ENDS and CH entry for entry as in the hand-written story (e50d903)');
 
 // ---- a sound's place (v264): the story's own sfxPos (e7_app.js), not the shared one, which knows only a set's anchors
 // and put every cue in the cell's middle; a protein's copy where the copy is, an organelle at its anchor

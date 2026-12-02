@@ -422,12 +422,12 @@ so in its report: the integration bumps `COLLAB_V` (and `FORMAT` in `shared.js` 
   `lineStart` does). Never edit `packages/ppicell/`. After a change there, rebuild this story (a reader of a shared
   source: name it in `docs/agents/stories.md` at integration).
 - **The globe** (the airports story's): as `packages/pass/src/build.mjs` does (`ORIGINALS`, `PASS_AIRPORTS`): cut
-  whole sections and declarations out of `packages/airports/main.js` and paste them inside a function of their own.
+  whole sections and declarations out of `packages/airports/src/sets/model.js` (`packages/airports/main.js` until December 2026) and paste them inside a function of their own.
   C copies the cutter (`declEnd`, `lineStart`, the section and name cuts) into a file of its own (e.g. `src/c-cut.mjs`,
   imported by `build.mjs`: the one line in `build.mjs` C may add, said in its report) and takes only what the globe
   needs: the land and lakes (`LAND_B64`, `LAKES_B64`, about 133 KB) and the globe's shaders and scene; *not* the routes
   (`NET_B64`, 353 KB) unless `buildScene` cannot do without them. Budget: `main.js` under about 2.2 MB in all
-  (now 1.18 MB). Never edit `packages/airports/main.js` (nor `packages/pass/`). The pass story's `sets/globe.md` says
+  (now 1.18 MB). Never edit `packages/airports/src/sets/model.js` for this story's sake (nor `packages/pass/`). The pass story's `sets/globe.md` says
   how its original is driven (its uniforms, its light, dot sizes in a headset).
 
 ## 10. Checks, sizes, integration

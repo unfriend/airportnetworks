@@ -280,7 +280,7 @@
    "story": "pass",
    "reusedBy": [],
    "reuses": [
-    "packages/airports/main.js (globe cut out unchanged)"
+    "packages/airports/main.js (its globe, src/sets/model.js, unchanged)"
    ],
    "file": "packages/pass/src/sets/globe.js",
    "manifest": "packages/pass/src/sets/globe.md",
@@ -563,7 +563,7 @@
    "data": {
     "kind": "real",
     "reads": [
-     "PASS_AIRPORTS (cut out of packages/airports/main.js at build)"
+     "PASS_AIRPORTS (taken from packages/airports/src/sets/model.js at build)"
     ],
     "text": "OpenFlights airports and routes; the outbreak is a simple model, not a forecast."
    },
@@ -594,7 +594,7 @@
     "setLang"
    ],
    "buildMsNode": 315,
-   "notes": "Cut unchanged out of packages/airports/main.js by packages/pass/src/build.mjs: rebuild the pass story after changing it. Same start and settings give the same outbreak on every device. globe_day is a step (continuous). English and German via setLang. Exports api (setup, start, settings, end, series, count, summary, arrivalDay, chain, select, pick, find, info, search ...)."
+   "notes": "Taken unchanged from packages/airports/src/sets/model.js by packages/pass/src/build.mjs: rebuild the pass story after changing it. Same start and settings give the same outbreak on every device. globe_day is a step (continuous). English and German via setLang. Exports api (setup, start, settings, end, series, count, summary, arrivalDay, chain, select, pick, find, info, search ...)."
   },
   {
    "id": "pass/cell",

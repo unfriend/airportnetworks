@@ -374,7 +374,7 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
     is right on the stop; a stop just gone on from stays passed while the clock is within 1 s of it. The voice: a
     chapter's last words often run on past its stop (the airports' recording by up to 2.4 s, so a plain pause cut them).
     A story with a recording lists where each chapter's words end in it (`NARRATION_ENDS`, seconds by chapter key,
-    measured from the file; `packages/airports/main.js` has one, independent of `NARRATION_SYNC`, and the tour has one,
+    measured from the file; the airports' has one (`packages/airports/src/engine/e3_story.js`), independent of `NARRATION_SYNC`, and the tour has one,
     written with its table by `tools/voice/narrate.mjs`, whose words always end before each stop): at a stop the
     narration plays on, on its own clock, to that point (`slideTail`, `slideSound`, which `audioSync` plays), and after
     Next it stays quiet, the story not following it (`audioFollow`), until the story is back there, so nothing is cut or

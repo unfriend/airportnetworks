@@ -76,17 +76,17 @@ Data kinds: **real** = the authors' or a public dataset; **figures** = numbers t
 - `nmd/motor` (the motor unit and the heart) is used unchanged by the endotype story.
 - `topo/slide` and `topo/map` share the slide's frame (the window of 6,716 cells); `mutation/tree` and `mutation/stem` share the tree's frame; `micro/atlas` hands over to `micro/hier` (`atlas_net` with `hier_grow`, keyed at the same times).
 - `soil/net` is drawn in `soil/field`'s frame (the cloud and the network over the field, centred at (0, 1.3, 0)); the soil story also uses `lbi/web` unchanged, only its globe (with the engine's hop from Vienna to Japan). `soil/net` adapts the endotype story's `net` set, and `soil/field` the flock's swaying reeds (its wheat) and the ovary charts' stacking movement (its cores); the soil story pastes the topology story's look (`TLOOK`) unchanged.
-- `pass/globe` and `pass/cell` are the airports story's globe and the cell map story's cell, taken unchanged from `packages/airports/main.js` (cut out) and `packages/spatial/src/sets/model.js` (whole) at build time by `packages/pass/src/build.mjs` (rebuild the pass story after changing either) and wrapped as sets (`packages/pass/src/sets/globe.js`, `cell.js`). `pass/fish` adapts the flock's simulation. The flock and the robots are life size (1 unit = 1 m); so are `pass/fish` and the PET scanner.
+- `pass/globe` and `pass/cell` are the airports story's globe and the cell map story's cell, taken unchanged from `packages/airports/src/sets/model.js` and `packages/spatial/src/sets/model.js` (whole) at build time by `packages/pass/src/build.mjs` (rebuild the pass story after changing either) and wrapped as sets (`packages/pass/src/sets/globe.js`, `cell.js`). `pass/fish` adapts the flock's simulation. The flock and the robots are life size (1 unit = 1 m); so are `pass/fish` and the PET scanner.
 - `tutorial/guide` is drawn by the people's bodies (`bodies.js`, a draw set of its own) and props of its own; its script, `packages/tutorial/src/sets/script.js`, is a shared part, not a prop.
 - `packages/lbi/src/sets/demo.js` is a tiny example set (points on a sphere) used by the harness; no story uses it, so it is not listed.
 
 ## Stories not built from sets
 
-The first three stories are hand-written single scenes, not made of sets. They cannot be reused as props except through the pass story's wrapping of two of them.
+The first three stories were hand-written single scenes until December 2026; since then each is built on the shared engine round its own model (`src/sets/model.js`) with one set of its own (airports `sets/globe.js`, proteins and spatial `sets/cell.js`) and no set manifest, so they are not catalogued as props. The pass story takes two of the models unchanged.
 
-- **airports** (`packages/airports/main.js`): One scene: the globe of 3,214 airports and 18,858 routes (pillars, arcs, communities, closures, a shortest path). Chapters: Intro, Nodes, Edges, Degree, Hubs, Shortest paths, Betweenness, Communities, Robustness, Recap. Explore tabs: Airport, Paths, Hubs, Communities, Closures.
-- **proteins** (`packages/proteins/main.js`): One scene: 254 curated proteins and 375 interactions as a network in a cell. Chapters: Intro, Proteins, Interactions, Hubs, Essential, Modules, Disease modules, Drug targets, Robustness, Recap. Explore tabs: Protein, Paths, Hubs, Modules, Knockouts.
-- **spatial** (`packages/spatial/main.js`): One scene: a model cell with 13 compartments, 249 proteins and 252 links. Chapters: Intro, Compartments, Addresses, Meeting, Many places, Signals, Moving, Proximity, Wrong place, Recap. Explore tabs: Protein, Paths, Places, Moves, Proximity.
+- **airports** (`packages/airports/src/`): One scene: the globe of 3,214 airports and 18,858 routes (pillars, arcs, communities, closures, a shortest path). Chapters: Intro, Nodes, Edges, Degree, Hubs, Shortest paths, Betweenness, Communities, Robustness, Recap. Explore tabs: Airport, Paths, Hubs, Communities, Closures.
+- **proteins** (`packages/proteins/src/`): One scene: 254 curated proteins and 375 interactions as a network in a cell. Chapters: Intro, Proteins, Interactions, Hubs, Essential, Modules, Disease modules, Drug targets, Robustness, Recap. Explore tabs: Protein, Paths, Hubs, Modules, Knockouts.
+- **spatial** (`packages/spatial/src/`): One scene: a model cell with 13 compartments, 249 proteins and 252 links. Chapters: Intro, Compartments, Addresses, Meeting, Many places, Signals, Moving, Proximity, Wrong place, Recap. Explore tabs: Protein, Paths, Places, Moves, Proximity.
 
 Not catalogued below (checked 26 November 2026, v212): the exposome story's sets (`packages/exposome/src/sets/`: `cell`,
 `clot`, `cloud`, `globe`, `look`, `pair`, `ppi`, `xdata`) and the *Back into the cell* story's (`packages/ppicell/src/sets/`),
@@ -1920,11 +1920,11 @@ Other exports: `see`, `steer`, `hold`, `scatter`, `shark`, `flight`, `follow`, `
 The airports story's globe exactly as it is (3,214 airports, 18,858 routes), driven from params, with a seeded S/E/I/R outbreak on its real routes: pick a start airport, set incubation, infectious days, spread and flights cut, and play the days.
 
 - **File:** `packages/pass/src/sets/globe.js`; manifest `packages/pass/src/sets/globe.md`.
-- **Belongs to:** the pass story; reuses packages/airports/main.js (globe cut out unchanged).
+- **Belongs to:** the pass story; reuses packages/airports/main.js (its globe, src/sets/model.js, unchanged).
 - **Frame:** Radius 1, centred on the origin, y up, longitude 0 towards +x, 90 E towards -z.
 - **Size:** radius 1.
-- **Data (real):** reads PASS_AIRPORTS (cut out of packages/airports/main.js at build). OpenFlights airports and routes; the outbreak is a simple model, not a forecast.
-- **Cost and notes:** Cut unchanged out of packages/airports/main.js by packages/pass/src/build.mjs: rebuild the pass story after changing it. Same start and settings give the same outbreak on every device. globe_day is a step (continuous). English and German via setLang. Exports api (setup, start, settings, end, series, count, summary, arrivalDay, chain, select, pick, find, info, search ...). Node cold build 315 ms.
+- **Data (real):** reads PASS_AIRPORTS (taken from packages/airports/src/sets/model.js at build). OpenFlights airports and routes; the outbreak is a simple model, not a forecast.
+- **Cost and notes:** Taken unchanged from packages/airports/src/sets/model.js by packages/pass/src/build.mjs: rebuild the pass story after changing it. Same start and settings give the same outbreak on every device. globe_day is a step (continuous). English and German via setLang. Exports api (setup, start, settings, end, series, count, summary, arrivalDay, chain, select, pick, find, info, search ...). Node cold build 315 ms.
 
 | param | range | default | eased | what it does |
 | --- | --- | --- | --- | --- |

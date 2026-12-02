@@ -45,3 +45,18 @@ as in the other built stories.
   (`node packages/proteins/src/test-proteins.mjs`, no browser).
 - `minis.js`, `props.json`: the miniature (`proteins.cell`, kit b; `node tools/lowpoly/build.mjs`).
 - `SPEC.md`: the brief of the rewrite.
+
+## Known differences from the hand-written story
+
+For the owner to judge on the headset; each is left as the shared engine does it unless said.
+
+- The thumbstick's spin turns a fixed 60 degrees of azimuth a second (the engine's `xrPoint`); the hand-written story's
+  scaled it with the height above the surface ((height + 0.35) / 3.4), so close up it turned slower.
+- The thumbstick's zoom multiplies the distance from the middle, not the height above the surface: the same limits
+  (0.9 to 5 above the surface: `xrMinD`, `XR_MAX_D = 6`) but slower close to the surface.
+- The cell is placed by the engine's `xrPlace` (a little right of centre and below the eyes, sized by the view's distance),
+  and the panels, menus, Stories cards and footer are the shared ones.
+- Kept as before, by opt-ins the engine reads (v264): dragging with the grip turns east-west over cos(latitude), at
+  least 0.3 (`XR_DRAG_LAT`), so the surface stays under the ray near the poles; explore mode's view is placed no nearer
+  than the thumbstick brings it (`XR_MIN_PLACE`: a view shared from a page may be closer), and a shared view's
+  distance is kept within 0.35 to 5 above the surface (`collabSetView`).

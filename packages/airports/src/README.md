@@ -28,16 +28,17 @@ engine's, as in the other built stories. It is the first card and the default st
   the hand-written story's camera (`cameraPose`, kept: [lat, lon, distance above the surface, tilt, heading]) behind the
   engine's views (its own `applyCamera`: the tilt and heading in `v[12]`, `v[13]`, or `orbit.cur[6]`, `[7]` in explore
   mode), and `resize` with the hand-written story's framing (no strip fit).
-- `engine/e3_story.js`: the narration's timing (`NARRATION_SYNC`, `NARRATION_ENDS`: the human recording's, measured, never
-  written by `tools/voice/narrate.mjs`), the chapters (`CH`), `buildStory` (the panel's words, the params' keys, labels,
+- `engine/e3_story.js`: the narration's timing (`NARRATION_SYNC`: the recording's time to story time, 38 pairs, as in the hand-written
+  story; `NARRATION_ENDS`: the human recording's, measured; never written by `tools/voice/narrate.mjs`; the test pins both), the chapters (`CH`), `buildStory` (the panel's words, the params' keys, labels,
   sound cues, highlights, the camera's waypoints), `camAt` (the old `storyCam`) and the engine's `storyCam`/`toView`,
-  the labels (on top of their pillars, faded as they slip behind the globe: `placeLabels`), `updateStoryDOM`.
+  the labels (on top of their pillars, faded as they slip behind the globe: `labelFade`, which the engine's `placeLabels`
+  and `placeLabelXR` ask), `updateStoryDOM`.
 - `engine/e4_explore.js`: explore mode: the five tabs (Airport, Paths, Hubs, Communities, Closures), the search, the bar's
   Color, Pillars and Route lines, the shared state (`collabState`, `collabApply`, `collabView`: the shapes the
   hand-written story shared, so a room's `FORMAT` did not change), the page's picking and dragging, and the headset's
   picks (`pickWith`, `choosePick`: in the Paths tab a press fills From, then To).
-- `engine/e5_xr.js`: the shared headset code, and the story's own few lines (the Paths tab's ends, the zoom's limits,
-  thicker highlights in a headset, violet labels, labels faded behind the globe: `placeLabelXR`).
+- `engine/e5_xr.js`: the shared headset code, and the story's own few lines (the Paths tab's ends, the zoom's limits
+  `xrMinD`, `XR_MAX_D`, `XR_MIN_PLACE`, the old drag `XR_DRAG_LAT`, thicker highlights in a headset).
 - `engine/e6_panels.js`: the shared panels, and each tab's pane drawn for the headset (`drawTabPane`: the twins of the
   `render*` panes, with the on-panel keyboard) and the explore footer (`drawFootX`).
 - `engine/e7_app.js`: the narration, the sound effects' places (`sfxPos`: an airport by index or code), `APP` (entering
@@ -48,3 +49,20 @@ engine's, as in the other built stories. It is the first card and the default st
   (`node packages/airports/src/test-globe.mjs`, no browser).
 - `minis.js`, `props.json`: the miniature (`airports.globe`, kit b; `node tools/lowpoly/build.mjs`).
 - `SPEC.md`: the brief of the rewrite.
+
+## Known differences from the hand-written story
+
+For the owner to judge on the headset; each is left as the shared engine does it unless said.
+
+- The thumbstick's spin turns a fixed 60 degrees of azimuth a second (the engine's `xrPoint`); the hand-written story's
+  scaled it with the height above the surface ((height + 0.35) / 3.4), so close up it turned slower.
+- The thumbstick's zoom multiplies the distance from the middle, not the height above the surface: the same limits
+  (0.9 to 5 above the surface: `xrMinD`, `XR_MAX_D = 6`) but slower close to the surface.
+- The globe is placed by the engine's `xrPlace` (a little right of centre and below the eyes, sized by the view's distance),
+  and the panels, menus, Stories cards and footer are the shared ones.
+- Kept as before, by opt-ins the engine reads (v264): dragging with the grip turns east-west over cos(latitude), at
+  least 0.3 (`XR_DRAG_LAT`), so the surface stays under the ray near the poles; explore mode's view is placed no nearer
+  than the thumbstick brings it (`XR_MIN_PLACE`: a view shared from a page may be closer), and a shared view's
+  distance is kept within 0.35 to 5 above the surface (`collabSetView`).
+- A tilted story view (Degree, Hubs, Betweenness) turns the globe in a headset to the camera's own direction, as the
+  hand-written story's headset did (v264).

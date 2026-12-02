@@ -444,7 +444,7 @@ Before handing over (or making anything more public), someone has to decide thes
   [docs/setup-and-release.md](docs/setup-and-release.md).
 - After any change to app files, bump `VERSION` in `sw.js`, or installed copies and headsets keep the old files.
   Bump `FORMAT` in `shared.js` when a story's shared state changes shape.
-- The story files are large (`packages/airports/main.js` is about 700 KB with its data): search them, never read them whole.
+- The story files are large (`packages/airports/main.js`, built, is about 780 KB with its data): search them, never read them whole.
 - Headset behaviour can only be confirmed on a device: say so when reporting a change.
 
 ## Adding another story

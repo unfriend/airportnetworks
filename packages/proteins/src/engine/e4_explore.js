@@ -358,6 +358,7 @@ function collabView() {
 // (the shape the hand-written story shared: [lat, lon, dist above the surface, tilt, heading]; the camera is a view here)
 function collabSetView(v, now) {
   if (APP.mode !== 'explore' || !Array.isArray(v) || v.length !== 5 || !v.every(Number.isFinite)) return;
+  if (v[2] < 0.35 || v[2] > 5) v = [v[0], v[1], clamp(v[2], 0.35, 5), v[3], v[4]];   // (the distance above the surface within the hand-written story's range)
   const c = orbit.cur, to = toView(v);
   to[0] += 360 * Math.round((c[0] - to[0]) / 360);
   if (now) { orbit.cur = to; orbit.to = null; return; }   // someone else turning it: there at once (shared.js smooths it)

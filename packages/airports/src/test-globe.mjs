@@ -8,6 +8,7 @@
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const bad = [], ok = m => console.log('ok   ' + m), no = m => { bad.push(m); console.log('FAIL ' + m); };
@@ -52,6 +53,9 @@ for (const [k, a, b, na, nb] of OLD) {
 check(!off, `each chapter starts and ends on the recording's clock where it did (${off ? off + ' off' : 'all within 1 ms'})`);
 check(sync.length === 38 && sync[sync.length - 1][0] === 231.4 && sync[sync.length - 1][1] === 216, `NARRATION_SYNC: 38 pairs, ending at 231.4 s (${sync.length})`);
 check(ends.robustness === 219.3 && ends.title === 17.15 && Object.keys(ends).length === 8, 'NARRATION_ENDS: each chapter\'s words end where they did');
+// the tables pinned to the hand-written story's (git show e50d903:packages/airports/main.js): a hash of each, as JSON
+const pin = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
+check(pin(sync) === '6ac47ad89df4eaa2' && pin(ends) === 'd878674bf90c73e9' && pin(ch.map(c => [c.key, c.name, c.a, c.b])) === 'e081088fac8ad894', 'NARRATION_SYNC, NARRATION_ENDS and CH entry for entry as in the hand-written story (e50d903)');
 
 // ---- the built file holds the globe as it is
 const main = fs.readFileSync(path.join(here, '../main.js'), 'utf8');

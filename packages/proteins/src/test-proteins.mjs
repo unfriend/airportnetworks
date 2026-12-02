@@ -4,6 +4,7 @@
 // usage: node packages/proteins/src/test-proteins.mjs   (exit 1 on a failure)
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = f => fs.readFileSync(path.join(here, f), 'utf8');
@@ -38,6 +39,9 @@ ok(T.CH.every((c, i) => i === 0 ? c.a === 0 : c.a === T.CH[i - 1].b) && T.CH[T.C
 ok(T.NARRATION_SYNC.length === 73 && near(T.NARRATION_SYNC[T.NARRATION_SYNC.length - 1][0], 348.17) && near(T.NARRATION_SYNC[1][0], 1.32), 'the narration\'s table (73 points, 348.17 s)');
 ok(T.NARRATION_SYNC.every((p, i) => !i || (p[0] > T.NARRATION_SYNC[i - 1][0] && p[1] > T.NARRATION_SYNC[i - 1][1])), 'the table rises on both clocks');
 ok(KEYS.every(k => T.NARRATION_ENDS[k] > 0) && T.NARRATION_ENDS.outro === 344.35, 'where each chapter\'s words end');
+// the tables pinned to the hand-written story's (git show e50d903:packages/proteins/main.js): a hash of each, as JSON
+const pin = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 16);
+ok(pin(T.NARRATION_SYNC) === '260f619fd6a6ddd5' && pin(T.NARRATION_ENDS) === '4bff44ca10d8063a' && pin(T.CH.map(c => [c.key, c.name, c.a, c.b])) === '59fe443649036eca', 'NARRATION_SYNC, NARRATION_ENDS and CH entry for entry as in the hand-written story (e50d903)');
 
 // ---- the camera: toView (the engine's view) gives the hand-written story's picture; fromView reads it back
 const tail = grab(/function toView\(c, o\) \{[\s\S]*?\n\}\n[\s\S]*?function fromView\(v\) \{[\s\S]*?\n\}/, 'toView, fromView');

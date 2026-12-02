@@ -15,7 +15,6 @@ const NARRATION_SYNC = [
   [179.8, 166], [181, 167.2], [189, 172], [197, 176], [203, 184], [210, 196], [213, 197.2],  // robustness
   [220, 204.6], [231.4, 216],                        // recap
 ];
-// recording time -> original story time
 // where each chapter's voice ends in packages/airports/audio/narration.mp3 (seconds; measured with ffmpeg's silencedetect at -38 dB,
 // plus 0.1 s: the end of the words, not of the chapter, which can come earlier). A slideshow stop lets the voice
 // finish there before the story waits (slideVoice). Betweenness's words end before its stop and the Recap has
@@ -298,53 +297,13 @@ function label(i, html, h, tIn, tOut, cls) {
   const p = [0, 0, 0];   // (its place, kept)
   ST.labels.push({ kind: 'story', el, set: 'globe', i, h, at: () => GL.sets.globe.top(i, h, 0.004, p), tIn, tOut, o: -1, txt: [bold, el.textContent.slice(bold.length).trim(), cls || ''] });
 }
-//#use setLabelAlpha~2 _v labelPos _placed
-// how far a label shows from a camera at c in the globe's frame: it fades out as it slips behind the globe
-const labelShows = (L, c) => GL.sets.globe.shows(anchorOf(L.set, L.at), c);
-// the engine's placeLabels, and each label faded as it slips behind the globe (the camera in the globe's frame: _lc)
+//#use setLabelAlpha~2 _v labelPos _placed placeLabels
+// how far a label shows: it fades out as it slips behind the globe (the engine's placeLabels and placeLabelXR ask;
+// labelFade(null), once a page's frame: the camera in the globe's frame; labelFade(L, c): label L seen from c there)
 const _lc = new THREE.Vector3(), _lm = new THREE.Matrix4();
-function placeLabels(list, alphaOf) {
-  _placed.length = 0;
-  const vis = [], W = window.innerWidth, H = window.innerHeight;
-  if (LRECT.f !== (window.__frames || 0)) labelRead();
-  const pr = LRECT.pr, barTop = LRECT.bar;
-  _lc.setFromMatrixPosition(GL.camera.matrixWorld).applyMatrix4(_lm.copy(GL.sets.globe.group.matrixWorld).invert());
-  for (const L of list) {
-    let o = alphaOf(L), x = 0, y = 0;
-    if (o > 0.001) o *= labelShows(L, _lc);
-    o = Math.round(o * 100) / 100;
-    if (o > 0) {
-      labelPos(L, _v).applyMatrix4(GL.world.matrixWorld).project(GL.camera);
-      if (_v.z > 1 || Math.abs(_v.x) > 1.2 || Math.abs(_v.y) > 1.2) o = 0;
-    }
-    if (o > 0) {
-      // (on a narrow screen a label's long rest is left out: the panel says it, and the scene there is small)
-      if (L.nar !== !GL.wide) { L.nar = !GL.wide; const sx = L.el.querySelector('.sx'); if (sx) sx.style.display = L.nar ? 'none' : ''; L.w = 0; }
-      if (!L.w) { L.w = L.el.offsetWidth || 120; L.h = L.el.offsetHeight || 22; }
-      const sx = (_v.x * 0.5 + 0.5) * W;
-      x = sx + 9; y = (-_v.y * 0.5 + 0.5) * H - 11;
-      if (pr.width && y + L.h > pr.top && y < pr.bottom && x < pr.right + 6) {
-        // a point just beside the panel keeps its label next to the panel; one behind it shows none
-        if (GL.wide && sx > pr.right - 40) x = pr.right + 6; else o = 0;
-      }
-      if (y + L.h > barTop - 4 || y < 50) o = 0;
-      x = Math.max(6, Math.min(x, W - L.w - 6));
-    }
-    if (o !== L.o) { L.el.style.opacity = o; L.o = o; }
-    if (o <= 0) continue;
-    vis.push([L, x, y]);
-  }
-  vis.sort((p, q) => p[2] - q[2]);
-  for (const [L, x, y0] of vis) {
-    let y = y0;
-    for (let pass = 0; pass < 6; pass++) {
-      const hit = _placed.find(r => x < r[0] + r[2] && r[0] < x + L.w && y < r[1] + r[3] && r[1] < y + L.h);
-      if (!hit) break;
-      y = hit[1] + hit[3] + 2;
-    }
-    _placed.push([x, y, L.w, L.h]);
-    L.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-  }
+function labelFade(L, c) {
+  if (!L) return _lc.setFromMatrixPosition(GL.camera.matrixWorld).applyMatrix4(_lm.copy(GL.sets.globe.group.matrixWorld).invert());
+  return GL.sets.globe.shows(anchorOf(L.set, L.at), c);
 }
 
 //#use curCh
