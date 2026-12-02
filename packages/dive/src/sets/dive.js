@@ -527,10 +527,17 @@ vec3 diveBall(vec2 c, float r2, vec3 base, float px, vec3 med, float haze, vec3 
 `;
 
 // ------------------------------------------------------------------------------------------- the backdrop --
-// a headset's backdrop in VR (section 7), a smooth function of Z only: space black, dusk over the city, dark warm red in
-// the body, deep teal in tissue and cell, violet-grey in the nucleus; [r, g, b] 0..1
-const DIVE_SKY = [[7.3, [0.01, 0.015, 0.03]], [5.0, [0.03, 0.04, 0.08]], [3.5, [0.10, 0.08, 0.12]], [1.0, [0.08, 0.06, 0.08]],
-  [-0.5, [0.16, 0.04, 0.04]], [-2.5, [0.05, 0.12, 0.13]], [-4.5, [0.04, 0.10, 0.12]], [-5.5, [0.10, 0.09, 0.14]], [-8.4, [0.08, 0.08, 0.11]]];
+// a headset's backdrop in VR (section 7), a smooth function of Z only: space black, a dusk blue-rose over the city, a light
+// evening sky over the park (the lawn in the sun, the zoom review: no longer floodlit at night), held until the eyes near
+// the skin, then the body's dark warm red (from Z -0.5 to -1.1; the eyes pass the skin near -1.65), deep teal in tissue and cell,
+// violet-grey in the nucleus; [r, g, b] 0..1. Around you the ground hazes to it at the far sphere (uDFog).
+const DIVE_SKY = [[7.3, [0.01, 0.015, 0.03]], [5.0, [0.03, 0.04, 0.08]], [3.5, [0.30, 0.27, 0.38]], [1.0, [0.42, 0.44, 0.55]],
+  [-0.5, [0.42, 0.44, 0.55]], [-1.1, [0.16, 0.04, 0.04]], [-2.5, [0.05, 0.12, 0.13]], [-4.5, [0.04, 0.10, 0.12]], [-5.5, [0.10, 0.09, 0.14]], [-8.4, [0.08, 0.08, 0.11]]];
+// around you, a sky over your head from Z 5 to -1.2 (the zoom review: something overhead before the body): the backdrop's
+// ball shaded as a gradient of DIVE_SKY's colour, a warm glow at the horizon to a darker zenith (the engine's stars are
+// there above Z 4.6). Off: it adds a shaded layer over the half of the view the ground leaves (bench A/B first).
+const DX_SKY = false;
+const diveSkyK = Z => (DX_SKY ? Math.max(0, Math.min(1, (Z + 1.2) / 0.4)) * Math.max(0, Math.min(1, (5.0 - Z) / 0.5)) : 0);
 // (out: an array to write into, kept by the caller, so a headset's frame allocates nothing)
 function diveSky(Z, out = [0, 0, 0]) {
   const S = DIVE_SKY;
@@ -579,11 +586,12 @@ const diveMedK = Z => (Z >= -1.5 ? 0 : Z <= -1.9 ? 1 + Math.min(1, Math.max(0, (
 function diveBackdrop(K, root) {
   const { THREE } = K;
   const m = new THREE.ShaderMaterial({
-    uniforms: { uDFog: DIVE.u.uDFog, uK: { value: 0 } },
+    uniforms: { uDFog: DIVE.u.uDFog, uK: { value: 0 }, uSky: { value: 0 } },
     vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec3 uDFog; uniform float uK; varying vec3 vD;
+    fragmentShader: `uniform vec3 uDFog; uniform float uK, uSky; varying vec3 vD;
 ${DIVE_OCTAVE}
-void main() { vec3 d = normalize(vD); float n = 0.65 * diveNoise(d * 7.0) + 0.35 * diveNoise(d * 23.0 + 5.1); gl_FragColor = vec4(uDFog * (1.0 + uK * (0.5 * n - 0.25)), 1.0); }`,
+void main() { vec3 d = normalize(vD);
+  if (uSky > 0.0) { float up = smoothstep(-0.05, 0.75, d.y); gl_FragColor = vec4(mix(uDFog * (1.0 + 0.25 * uSky) + vec3(0.05, 0.025, 0.0) * uSky, uDFog * (1.0 - 0.4 * uSky), up), 1.0); return; } float n = 0.65 * diveNoise(d * 7.0) + 0.35 * diveNoise(d * 23.0 + 5.1); gl_FragColor = vec4(uDFog * (1.0 + uK * (0.5 * n - 0.25)), 1.0); }`,
     side: THREE.BackSide, depthWrite: false,
   });
   const g = new THREE.SphereGeometry(1, 32, 16);
@@ -645,7 +653,7 @@ function diveApply(Z, t, S, o = {}) {
     U.uDEye.value.set(0, 0, 3.5);
   }
   root.position.set(0, 0, 0);
-  if (DIVE.bg) { const k = sur ? diveMedK(Z) : 0; DIVE.bg.visible = k > 0; DIVE.bg.material.uniforms.uK.value = k; DIVE.bg.scale.setScalar(0.97 * R.far / R.m); }
+  if (DIVE.bg) { const k = sur ? diveMedK(Z) : 0, sk = sur ? diveSkyK(Z) : 0; DIVE.bg.visible = k > 0 || sk > 0; DIVE.bg.material.uniforms.uK.value = k; DIVE.bg.material.uniforms.uSky.value = sk; DIVE.bg.scale.setScalar(0.97 * R.far / R.m); }
   root.updateMatrixWorld(true);
   U.uRootW.value.copy(root.matrixWorld); U.uCI.value.copy(root.matrixWorld).invert();
   // the core (a ball in a headset), the chamber and the far sphere (around you), nothing on a page; DIVE.lim: how far
