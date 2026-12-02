@@ -15,10 +15,12 @@
 //   Illustrative: the box (liver cells are many-sided), the nucleus off the middle, one nucleus (about a quarter of liver
 // cells have two), the mitochondria's shape and size, the reticulum's sheets, the glycogen's places, the colours.
 
-// the look's knobs: the fog under the plane (µm to fade, its colour: a deep wine, the stage the cell's inside hangs in);
-// DX_MITO_ROUND: the mitochondria as rounded capsules (that many sides round, 64 triangles at 8) with cristae on the cut;
-// 0 draws the old lozenge prism (20 triangles; the shading stays rounded): the headset's measure decides
-const DCELL_FOGD = 8, DCELL_FOGC = 'vec3(0.24, 0.10, 0.14)', DX_MITO_ROUND = 8;
+// the look's knobs: the fog under the plane (µm to fade, its colour: the medium, the deep wine stage the cell's inside
+// hangs in, a little lighter);
+// DX_MITO_ROUND: the mitochondria as rounded capsules (that many sides round, 4 x that triangles: 24 at 6 against the
+// lozenge's 20; the cell band's budget, test H, holds 40,000) with cristae on the cut; 0 draws the old lozenge prism (20
+// triangles, the new shading): the headset's measure decides
+const DCELL_FOGD = 8, DCELL_FOGC = 'uDMed * 1.25', DX_MITO_ROUND = 6, DCELL_MEND = 0.75;
 
 // the shared vertex chunk: the content frame (DIVE.u's uCI), lowered onto the plane and into the core
 // (around you, uDSur: lowered only inside the clear room, diveCh; outside it the cell stands whole)
@@ -40,6 +42,7 @@ SETS.cell = function (K) {
   const child = { at: [0, D.NY, 0], q: [0, 0, 0, 1] };
   const HX = D.BX / Uc, HY = D.BY / Uc, HZ = D.BZ / Uc, RNc = D.RN / Uc;   // (the box's half sizes and the nucleus, cell units)
   const col = K.rgb(DCOL.cell), mk = {};
+  DIVE.medKey = true;   // (the body's inside re-keyed: the medium a deep wine, as lobule.js and liver.js set it too)
   const st = Z => {
     const s = Math.pow(10, L - Z), lf = L - Z, F = set.F || [0, 0.68, 0], plane = F[1] + DIVE.u.uPlane.value / s;
     const wS = diveTier(s, DIVE_TIER.speck[0], DIVE_TIER.speck[1]);
@@ -112,7 +115,7 @@ SETS.cell = function (K) {
     const O = [D.RC + F[0] * Uc, D.YC + F[1] * Uc, F[2] * Uc];
     mk.u = { uQi: { value: qi }, uK: { value: 1 }, uPxum: { value: 1 }, uGlass: { value: 1 }, uFog: { value: 1 }, uO: { value: new THREE.Vector3(...O) } };
     Object.assign(mk.u, DIVE.u);
-    const fogF = `uniform float uFog, uPlane; varying vec3 vC;
+    const fogF = `uniform float uFog, uPlane; uniform vec3 uDMed; varying vec3 vC;
 vec3 dcellFog(vec3 c) { float d = max(0.0, uPlane - vC.y) * uFog; return mix(c, ${DCELL_FOGC}, 1.0 - exp(-d)); }`;
     // ------------------------------------------------------------------------- the membrane's walls and floor --
     // a box (cell units, focus-relative), seen from inside: back faces only
@@ -180,17 +183,19 @@ void main() {
     const A = D.MA, C = D.MC, H = D.MH, NR = DX_MITO_ROUND;
     const mp = [], mn = [], mi = [];
     if (NR) {
-      // rings along x: the pole, a shoulder (0.7 of the way round the end's ball), the body's two ends, a shoulder, the
-      // pole; a vertex at the widest (z) and one at the top (y H), so the cut and the silhouette keep the full width
-      const xs = [[-A, 0, -(A - C)], [-(A - 0.3 * C), 0.714, -(A - C)], [-(A - C), 1, null], [A - C, 1, null], [A - 0.3 * C, 0.714, A - C], [A, 0, A - C]];
+      // rings along x: the pole, the body's two ends (DCELL_MEND C in from the poles: blunt ends), the pole: 4 NR
+      // triangles (24 at 6, inside the band's budget); a vertex at the top (y H), the ring widened so its width is C;
+      // the smooth normals turn from the axis at the poles to round at the body, so the shading models a capsule
+      const xs = [[-A, 0, -(A - C)], [-(A - DCELL_MEND * C), 1, null], [A - DCELL_MEND * C, 1, null], [A, 0, A - C]];
+      const zs = 1 / Math.max(...Array.from({ length: NR }, (_, k) => Math.abs(Math.cos(Math.PI / 2 + 2 * Math.PI * k / NR))));
       const idx = [];
       xs.forEach(([x, r, xc], j) => {
         idx.push([]);
         const n = r ? NR : 1;
         for (let k = 0; k < n; k++) {
-          const th = 2 * Math.PI * k / NR, y = r * H * Math.sin(th), z = r * C * Math.cos(th);
+          const th = Math.PI / 2 + 2 * Math.PI * k / NR, y = r * H * Math.sin(th), z = r * C * zs * Math.cos(th);
           idx[j].push(mp.length / 3); mp.push(x, y, z);
-          const nn = xc === null ? [0, y / H, z / C] : [(x - xc) / C, y / H, z / C], nl = Math.hypot(...nn) || 1;
+          const nn = xc === null ? [0, y / H, z / C] : [Math.sign(x), 0, 0], nl = Math.hypot(...nn) || 1;
           mn.push(nn[0] / nl, nn[1] / nl, nn[2] / nl);
         }
       });
@@ -270,19 +275,19 @@ void main() {
   // the outside: a grown, rounded body (smooth normals): lit orange turning to a violet shade (it sits with the
   // nucleus), a little light of its own, a pale apricot rim
   float df = max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5)))), ndv = abs(dot(normalize(vNV), normalize(vVV)));
-  vec3 base = vec3(0.88, 0.52, 0.32);
+  vec3 base = ${dpalV3(DPAL.mito)};
   vec3 c = mix(vec3(0.40, 0.19, 0.33), base, 0.15 + 0.85 * df) * 0.86 + base * 0.14 + vec3(1.0, 0.80, 0.60) * 0.35 * pow(1.0 - ndv, 2.5);
   if (back || ${NR ? 'vCut > 0.999' : 'n.y > 0.5'}) {
     // the cut: a dark matrix, the outer membrane, a gap, the inner membrane, and cristae as curved lamellae reaching in
     // from alternate sides, each its own length (µm: vL, the body's own frame; the detail comes in by size)
     float aa = 1.0 / max(uPxum, 1e-4);
-    float de = back ? 1.0 : ${NR ? `${f6(C)} - length(vec2(max(abs(vL.x) - ${f6(A - C)}, 0.0), vL.z))` : `min(${f6(C)} - abs(vL.z), (${f6(A)} - abs(vL.x) - abs(vL.z)) * 0.7071)`};
+    float de = back ? 1.0 : ${NR ? `min(${f6(C)} - abs(vL.z), ((${f6(A)} - abs(vL.x)) / ${f6(DCELL_MEND)} - abs(vL.z)) * ${f6(DCELL_MEND / Math.hypot(1, DCELL_MEND))})` : `min(${f6(C)} - abs(vL.z), (${f6(A)} - abs(vL.x) - abs(vL.z)) * 0.7071)`};
     float om = 1.0 - smoothstep(0.035, 0.035 + aa, de), im = smoothstep(0.075, 0.075 + aa, de) * (1.0 - smoothstep(0.105, 0.105 + aa, de));
     float zc = vL.z / ${f6(C)}, u = vL.x * 3.0 + 0.3 * zc * zc, k = floor(u), st = abs(fract(u) - 0.5), sd = mod(k, 2.0) * 2.0 - 1.0;
     float reach = 0.55 + 0.3 * fract(sin(k * 12.9898 + 4.1) * 43758.5453);
     float bar = (1.0 - smoothstep(0.07, 0.07 + max(0.06, 3.0 * aa), st)) * smoothstep(-0.08, 0.04, sd * zc - (1.0 - 2.0 * reach)) * smoothstep(0.09, 0.12, de);
     float vis = smoothstep(4.0, 9.0, 0.33 * uPxum);
-    vec3 cut = mix(vec3(0.62, 0.30, 0.30), vec3(1.0, 0.82, 0.62), max(bar, max(om, im)));
+    vec3 cut = mix(base * vec3(0.72, 0.60, 0.70), ${dpalV3(DPAL.mitoIn)}, max(bar, max(om, im)));
     c = mix(base, cut, vis);
   }
   c = dcellFog(c);
