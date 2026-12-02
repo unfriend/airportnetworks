@@ -3,8 +3,9 @@
 // as the engine does (diveSetup, diveBuild), and nothing is drawn. One line per check, then a summary; exits 1 on a
 // failure.
 //   A clock       Z every 1 ms: strictly falling on (0, T]; r continuous; the comfort band; the anchors to 1e-9
-//   B coverage    (WP8)
-//   C seen early  (WP8)
+//   B coverage    every 0.005 decades: the largest cover(Z) of the levels drawn >= 0.95 (the page's view; the core's disc)
+//   C seen early  each child's speck >= 0.5 by f = 10^-2, its shape tier >= 0.5 by 10^-0.8, and drawn all the way between
+//   (the picture tests I, the pop sweep, and J, the tier swaps, are src/shot.mjs's: --sweep, --band, --swaps)
 //   D containment in float64 down the chain: each child's ball inside its parent (contains) and below the section plane
 //                 until it fills the view; each L from FACTS (DIVE_LKEY)
 //   E purity      300 Z in order and shuffled give the same hash of every set's uniforms, visibility, draw ranges and
@@ -72,7 +73,91 @@ if (want('A')) {
   for (const b of C.bands) miss = Math.max(miss, Math.abs(diveZ(b.t0) - b.z0), Math.abs(diveZ(b.t1) - b.z1));
   check('A anchors', miss < 1e-9 && Math.abs(diveZ(0) - 7.3) < 1e-9 && Math.abs(diveZ(T) + 8.4) < 1e-9, `every band's (t, Z) hit to ${miss.toExponential(1)}; Z(0) = ${diveZ(0)}, Z(T) = ${diveZ(T).toFixed(12)}`);
 }
-if (want('B') || want('C')) console.log('--   B, C: coverage and seen-before-it-fills are WP8\'s (src/SPEC.md, section 12)');
+// ----------------------------------------------------------------------------------------------- B coverage --
+// Every 0.005 decades over the story's Z: the largest cover(Z, view) of the levels drawn there (diveDrawn) is at least
+// 0.95, for the page's view (its disc, radius 1 view unit) and, separately, the headset's core (radius DIVE.core.r).
+// A shortfall is printed as Z ranges with the least cover in each and the level that covered most there.
+if (want('B')) {
+  const drawnAt = G('diveDrawn'), coreR = G('DIVE.core.r'), noCover = new Set();
+  for (const [name, view] of [['page', 1], ['core', coreR]]) {
+    const runs = [];
+    let run0 = null, least = 1, leastAt = 0, by = '', n = 0, low = 1;
+    const close = z => { if (run0 !== null) runs.push(`${run0.toFixed(3)} to ${z.toFixed(3)} (least ${least.toFixed(2)} at ${leastAt.toFixed(3)}, ${by || 'nothing drawn'})`); run0 = null; };
+    for (let i = 0; i <= 3140; i++) {
+      const z = 7.3 - i * 0.005;
+      let best = 0, bk = '';
+      for (const k of drawnAt(z)) {
+        if (typeof sets[k].cover !== 'function') { noCover.add(k); continue; }
+        const c = sets[k].cover(z, view);
+        if (c > best) { best = c; bk = k; }
+      }
+      low = Math.min(low, best);
+      if (best < 0.95) {
+        n++;
+        if (run0 === null) { run0 = z; least = 1; }
+        if (best < least) { least = best; leastAt = z; by = bk; }
+      } else close(z + 0.005);
+    }
+    close(-8.4);
+    check(`B cover ${name}`, !runs.length && !noCover.size, runs.length ? `${n} of 3141 Z under 0.95 (least ${low.toFixed(2)}): ${runs.slice(0, 6).join('; ')}${runs.length > 6 ? ` (+${runs.length - 6} ranges)` : ''}` : `cover at least 0.95 at every Z (least ${low.toFixed(3)})`);
+  }
+  if (noCover.size) bad('B cover()', `no cover(): ${[...noCover].join(', ')}`);
+}
+
+// --------------------------------------------------------------------------------------------- C seen early --
+// Each child of the chain (region .. helix) is seen before it fills the view: its speck's alpha (the weight its declared
+// tiers.speck gives, diveTier) is at least 0.5 by f = 10^-2, and its shape tier (tiers.shape, or detail) at least 0.5 by
+// f = 10^-0.8; and what the engine really leaves on (diveApply, then the set's own update) agrees: from f = 10^-2 to
+// 10^-0.8, every 0.05 decades, the child's group is visible with at least one drawable (a mesh, points or lines with a
+// non-empty draw range or instance count, its material visible), and at f = 10^-0.8 its counts(Z) draw more than one
+// point. A child already past f = 10^-2 when the story starts (Z 7.3) is checked from Z 7.3. (Whether a parent hides it
+// on screen is the pictures' test, I.)
+const drawables = g => {
+  let n = 0, kinds = new Set();
+  const walk = o => {
+    if (!o.visible) return;
+    const m = [].concat(o.material || []), dr = o.geometry && o.geometry.drawRange;
+    if ((o.isMesh || o.isPoints || o.isLine) && m.some(x => x.visible !== false) && (!dr || dr.count > 0) && (!o.isInstancedMesh || o.count > 0)) {
+      n++; kinds.add(o.isInstancedMesh ? 'instanced' : o.isPoints ? 'points' : o.isLine ? 'lines' : 'mesh');
+    }
+    for (const c of o.children) walk(c);
+  };
+  walk(g);
+  return { n, kinds: [...kinds].join('+') };
+};
+if (want('C')) {
+  const apply = G('diveApply'), tierW = G('diveTier'), S = {}, rows = [];
+  let okAll = true;
+  for (let i = 1; i < CHAIN.length; i++) {
+    const k = CHAIN[i], s = sets[k], ti = s.tiers || {}, zS = s.L + 2, zH = s.L + 0.8, msgs = [];
+    const w = (f, t) => (t ? tierW(f, t[0], t[1]) : null);
+    // (the shape tier "on by" 10^-0.8: its largest weight, shape or detail, for f up to 10^-0.8, from 10^-2)
+    const sp = w(0.01, ti.speck);
+    let sh = 0;
+    for (let lf = -2; lf <= -0.8 + 1e-9; lf += 0.01) sh = Math.max(sh, w(Math.pow(10, lf), ti.shape) || 0, w(Math.pow(10, lf), ti.detail) || 0);
+    const early = zS > 7.3;
+    if (!early && sp === null) msgs.push('no speck tier declared');
+    else if (!early && sp < 0.5) msgs.push(`speck alpha ${sp.toFixed(2)} at f = 10^-2`);
+    if (sh < 0.5) msgs.push(`shape tier ${sh.toFixed(2)} at f = 10^-0.8`);
+    // what the engine leaves on, from f = 10^-2 (or the story's start) to 10^-0.8
+    const gaps = [];
+    for (let z = Math.min(zS, 7.3); z >= zH - 1e-9; z -= 0.05) {
+      apply(z, diveTAt(z), S, { eye: [0, 0, 1] });
+      const d = s.group.visible ? drawables(s.group) : { n: 0 };
+      if (!d.n) gaps.push(z.toFixed(2));
+    }
+    if (gaps.length) msgs.push(`nothing of it drawn at Z ${gaps.slice(0, 4).join(', ')}${gaps.length > 4 ? ` (+${gaps.length - 4})` : ''} (f 10^${(s.L - +gaps[0]).toFixed(2)})`);
+    apply(zS > 7.3 ? 7.3 : zS, diveTAt(Math.min(zS, 7.3)), S, { eye: [0, 0, 1] });
+    const dS = s.group.visible ? drawables(s.group) : { n: 0, kinds: '' };
+    apply(zH, diveTAt(zH), S, { eye: [0, 0, 1] });
+    const dH = s.group.visible ? drawables(s.group) : { n: 0, kinds: '' }, cH = s.counts ? s.counts(zH) : null;
+    if (cH && !((cH.tris || 0) + (cH.segs || 0) > 0 || (cH.points || 0) > 1)) msgs.push(`counts at f = 10^-0.8 draw ${JSON.stringify(cH)}: no shape`);
+    if (msgs.length) { okAll = false; bad('C seen', `${k}: ${msgs.join('; ')}`); }
+    rows.push(`${k} ${early ? '(past 10^-2 at the start) ' : `speck ${sp === null ? '-' : sp.toFixed(2)} ${dS.kinds || 'none'}, `}shape ${sh.toFixed(2)} ${dH.kinds || 'none'}`);
+  }
+  if (okAll) ok('C seen', `every child a speck by f = 10^-2 and a shape by 10^-0.8, drawn all the way between: ${rows.join('; ')}`);
+  else console.log(`--   C: ${rows.join('; ')}`);
+}
 
 // ------------------------------------------------------------------------------------------- D containment --
 if (want('D')) {
