@@ -1,87 +1,89 @@
 # The studio (`stories/studio.js`, `tools/studio/`)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 89: The studio is built the same way (2.5 KB)
-- 115: Scenes, models and converting (40.9 KB)
-  - 117: What it is (1.0 KB)
-  - 128: Scenes (1.8 KB)
-  - 147: Models (3.3 KB)
-  - 173: GLB first (2.1 KB)
-  - 194: Textures: found, added, converted (7.2 KB)
-  - 236: The upload page (2.7 KB)
-  - 263: Compressed textures (KTX2) (10.6 KB)
-  - 360: Pushing a folder (0.8 KB)
-  - 370: Fewer triangles and Change texture (6.7 KB)
-  - 420: The viewer (1.8 KB)
-  - 438: Pictures in the Add pane (3.0 KB)
-- 467: The layout and trigger cubes (15.2 KB)
-  - 469: `layout.json` (4.7 KB)
-  - 517: Trigger cubes (1.7 KB)
-  - 533: Cubes for everyone (2.1 KB)
-  - 554: Moved by anyone (1.1 KB)
-  - 566: Cubes with a key (0.9 KB)
-  - 577: Cubes that switch cubes (4.7 KB)
-- 620: Screens, paintings and the room scan (12.8 KB)
-  - 622: Screens: video and audio players (6.3 KB)
-  - 668: Paintings: drawing in the air (4.3 KB)
-  - 702: The room scan (2.2 KB)
-- 729: Showing by kind of session, and cubes that change and start things (13.3 KB)
-  - 731: AR or VR only (1.2 KB)
-  - 745: Trigger cubes that change textures (4.0 KB)
-  - 782: Trigger cubes that start things (8.0 KB)
-- 854: Sounds (6.5 KB)
-  - 856: Sounds (1.8 KB)
-  - 875: Sounds that follow a model (4.7 KB)
-- 910: Cut-outs, groups, faces, tint and the colour picker (16.3 KB)
-  - 912: Cut-outs (7.7 KB)
-  - 968: Groups (4.7 KB)
-  - 1006: Faces (0.9 KB)
-  - 1016: Tint and brightness (1.4 KB)
-  - 1031: The colour picker (1.6 KB)
-- 1038: Sequences, pressing, sends to the output page, streams (12.1 KB)
-  - 1040: Sequences (3.7 KB)
-  - 1055: Press and hover (2.2 KB)
-  - 1064: Sends to the output page (MIDI and OSC) (2.5 KB)
-  - 1071: The dub techno demo (0.9 KB)
-  - 1082: Streams, trails and loops on the beat (2.7 KB)
-- 1106: Shapes, locks, goggles and behaviours (17.3 KB)
-  - 1108: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
-  - 1165: VR goggles (2.3 KB)
-  - 1186: Behaviours (5.0 KB)
-  - 1229: Things on walls (3.7 KB)
-- 1262: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 1264: Motions (3.7 KB)
-  - 1299: Recorded paths (13.7 KB)
-  - 1417: The ghost, Pause and placing what moves (5.4 KB)
-  - 1466: A model's timeline (4.0 KB)
-  - 1504: As it moves: clip by distance (3.8 KB)
-- 1536: Editing, performance and saving (71.6 KB)
-  - 1538: Nothing see-through while editing (3.1 KB)
-  - 1568: Performance (4.6 KB)
-  - 1610: Editing without the cost (2.7 KB)
-  - 1636: Frame time while editing (v242) (48.7 KB)
-  - 2096: Editing (6.1 KB)
-  - 2154: The panes (5.3 KB)
-  - 2203: Saving (1.1 KB)
-- 2216: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2218: Example scenes (4.2 KB)
-  - 2256: Placement in a headset (3.0 KB)
-  - 2285: Shared rooms (0.7 KB)
-  - 2295: Trackers (0.5 KB)
-  - 2303: The Bliss XP room (example scene) (3.8 KB)
-  - 2336: The studio tour (example scene) (2.2 KB)
-  - 2359: Game screens (0.9 KB)
-  - 2370: The tracker guide (example scene) (2.9 KB)
-  - 2397: Untested on a headset (2.2 KB)
-- 2419: Live sound (v162) (0.9 KB)
-- 2430: Props on trackers and a character worn with them (6.5 KB)
-  - 2432: The trackers here (0.5 KB)
-  - 2439: Props (0.9 KB)
-  - 2450: A character worn with trackers (3.0 KB)
-  - 2479: Takes (0.6 KB)
-  - 2488: Mirror the visitor (1.5 KB)
-- 2505: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2561: From CLAUDE.md (1.9 KB)
+- 91: The studio is built the same way (2.5 KB)
+- 117: Scenes, models and converting (40.9 KB)
+  - 119: What it is (1.0 KB)
+  - 130: Scenes (1.8 KB)
+  - 149: Models (3.3 KB)
+  - 175: GLB first (2.1 KB)
+  - 196: Textures: found, added, converted (7.2 KB)
+  - 238: The upload page (2.7 KB)
+  - 265: Compressed textures (KTX2) (10.6 KB)
+  - 362: Pushing a folder (0.8 KB)
+  - 372: Fewer triangles and Change texture (6.7 KB)
+  - 422: The viewer (1.8 KB)
+  - 440: Pictures in the Add pane (3.0 KB)
+- 469: The layout and trigger cubes (15.2 KB)
+  - 471: `layout.json` (4.7 KB)
+  - 519: Trigger cubes (1.7 KB)
+  - 535: Cubes for everyone (2.1 KB)
+  - 556: Moved by anyone (1.1 KB)
+  - 568: Cubes with a key (0.9 KB)
+  - 579: Cubes that switch cubes (4.7 KB)
+- 622: Screens, paintings and the room scan (12.8 KB)
+  - 624: Screens: video and audio players (6.3 KB)
+  - 670: Paintings: drawing in the air (4.3 KB)
+  - 704: The room scan (2.2 KB)
+- 731: Showing by kind of session, and cubes that change and start things (13.3 KB)
+  - 733: AR or VR only (1.2 KB)
+  - 747: Trigger cubes that change textures (4.0 KB)
+  - 784: Trigger cubes that start things (8.0 KB)
+- 856: Sounds (6.5 KB)
+  - 858: Sounds (1.8 KB)
+  - 877: Sounds that follow a model (4.7 KB)
+- 912: Cut-outs, groups, faces, tint and the colour picker (16.3 KB)
+  - 914: Cut-outs (7.7 KB)
+  - 970: Groups (4.7 KB)
+  - 1008: Faces (0.9 KB)
+  - 1018: Tint and brightness (1.4 KB)
+  - 1033: The colour picker (1.6 KB)
+- 1040: Sequences, pressing, sends to the output page, streams (12.1 KB)
+  - 1042: Sequences (3.7 KB)
+  - 1057: Press and hover (2.2 KB)
+  - 1066: Sends to the output page (MIDI and OSC) (2.5 KB)
+  - 1073: The dub techno demo (0.9 KB)
+  - 1084: Streams, trails and loops on the beat (2.7 KB)
+- 1108: Networks (10.3 KB)
+  - 1110: Networks (Small World): the contract (10.2 KB)
+- 1205: Shapes, locks, goggles and behaviours (17.3 KB)
+  - 1207: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
+  - 1264: VR goggles (2.3 KB)
+  - 1285: Behaviours (5.0 KB)
+  - 1328: Things on walls (3.7 KB)
+- 1361: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 1363: Motions (3.7 KB)
+  - 1398: Recorded paths (13.7 KB)
+  - 1516: The ghost, Pause and placing what moves (5.4 KB)
+  - 1565: A model's timeline (4.0 KB)
+  - 1603: As it moves: clip by distance (3.8 KB)
+- 1635: Editing, performance and saving (71.6 KB)
+  - 1637: Nothing see-through while editing (3.1 KB)
+  - 1667: Performance (4.6 KB)
+  - 1709: Editing without the cost (2.7 KB)
+  - 1735: Frame time while editing (v242) (48.7 KB)
+  - 2195: Editing (6.1 KB)
+  - 2253: The panes (5.3 KB)
+  - 2302: Saving (1.1 KB)
+- 2315: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2317: Example scenes (4.2 KB)
+  - 2355: Placement in a headset (3.0 KB)
+  - 2384: Shared rooms (0.7 KB)
+  - 2394: Trackers (0.5 KB)
+  - 2402: The Bliss XP room (example scene) (3.8 KB)
+  - 2435: The studio tour (example scene) (2.2 KB)
+  - 2458: Game screens (0.9 KB)
+  - 2469: The tracker guide (example scene) (2.9 KB)
+  - 2496: Untested on a headset (2.2 KB)
+- 2518: Live sound (v162) (0.9 KB)
+- 2529: Props on trackers and a character worn with them (6.5 KB)
+  - 2531: The trackers here (0.5 KB)
+  - 2538: Props (0.9 KB)
+  - 2549: A character worn with trackers (3.0 KB)
+  - 2578: Takes (0.6 KB)
+  - 2587: Mirror the visitor (1.5 KB)
+- 2604: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2660: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1102,6 +1104,103 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
     - A sample is taken when at least 1/60 s has passed since the last (2 ms allowed for a clock's rounding) and it moved 2 cm, or a quarter of a second went by; between samples the ribbon runs on to where it is now.
     - A trail's buffers are made once (16,384 vertices, a `Uint16` index) and only the part used is sent each frame.
     - **Untested here**: how trails look and cost on a Quest (a headset's additive blend over passthrough, many long trails), people's hand trails from real headsets over Wi-Fi, this device's own controllers' trails (only in a session).
+
+## Networks
+
+### Networks (Small World): the contract
+
+- **Networks** (v259; the owner, 2 December 2026, for the example scene *Small World*: "max creativity and make it a fun
+  game too"; `engine/e6zn_net.js`). A new kind of item, `n` (`n.<id>` in `state()`, `networks` in `layout.json`, at most
+  2 a scene, `LIMITS.n`): no place, no holder of its own (as a sequence), its nodes drawn where they stand. The people at
+  the circle become a network: each who walks through its arch is a node (a ring at their feet), one on its bench is not
+  (the honest opt-out); stand-ins (objects, shapes or empties: the scene's lantern-keepers) fill in so one person alone can
+  play. Two nodes that linger close get a thread; islands take colours; the node with the most threads wears a crown; a
+  game (the stone pressed) weaves, sends a spark along the threads, lets each node add one shortcut, sends the spark again
+  and shows the web as a constellation.
+- **The record** (`normNet`; fields in this order, the numbers always written, held at their limits and rounded, the rest
+  only when set): `{ name, near, hold, fill, beat, weave, shortcut, nodes, start?, board?, arch?, bench?, on?, locked? }`.
+  - `near` (m, 1.1; 0.3 to 3): two nodes' middles closer than this along the floor linger; apart by `near + 0.15` they
+    forget. `hold` (s, 1.5; 0.3 to 10): lingering that long makes a thread. `fill` (8; 0 to 12): stand-ins shown so that
+    people + stand-ins = max(people, fill). `beat` (s, 1.2; 0.4 to 4): the spark's hop. `weave` (s, 45; 10 to 300) and
+    `shortcut` (s, 25; 5 to 120): those phases' lengths.
+  - `nodes`: the stand-ins' ids in the order they are used (objects, shapes or empties; at most 12, each once, never the
+    network's own id). The first `fill - people` of them are nodes; the others are hidden (one more source of the cubes'
+    rule, always the last word: `netShowHide` in `triggerStep`). A stand-in may have a recorded path (walking keepers, on
+    the room's clock, alike everywhere) or a behaviour (`avoid`: the shy one, a game of tag; `follow`).
+  - `start`: the stone, an object or a shape whose press (`press.do` with at least one entry, shared, not `who: 'own'`)
+    starts a game; `board`: an object, a shape or a screen that shows the board's words (the board builder draws them);
+    `arch` and `bench`: trigger cubes (a person's head inside the arch joins, inside the bench leaves; no arch: everyone at
+    the circle is in). An id that is not one makes the record bad; `readLayout` drops one naming an item the layout lacks or
+    of the wrong kind (`netLayoutTidy`), and Delete takes the item out of every network (`netDeleted`, one Undo step).
+  - `on`: up to 16 entries `{ ev, on, what, clip?, how }`, what an event starts through the cubes' runs (source `'net'`):
+    `ev` one of `link` (a thread formed), `merge` (two islands joined), `one` (one island: every node one colour), `count`
+    (a game's count begins), `spark` (each spark sets off), `hop` (each hop of a spark), `far` (the shortcuts begin), `end`
+    (the constellation); `what` `clip`, `sound`, `path` or `motion`; `how` `once` or `stop` (no loops: nothing comes off).
+    One entry per event, item and what. An item an entry names waits as a cube's target does (`trgList`).
+- **The room's outcome** (`normNr`), one per network, `nr.<id>` in the studio's `state()` beside `qr.` and `pr.`:
+  `{ g, at, pn?, nodes, links, best? }`: the game's number and start (room ms; 0 none), the stone's press number it has
+  taken, the nodes (at most 12: `'@'` and a member id for a person, an item id for a stand-in; never a name), the threads
+  `[a, b, t, s]` (two node ids, `a < b`, each pair once, 66 at most; the room moment it formed; `s` 1 a shortcut, else 0)
+  and the room's best (the fewest hops of a spark that reached every node, 2 nodes at least; kept until the scene closes).
+  A link naming a node not in the list is dropped; a bad outcome ignored; `apply(state())` gives the same state.
+  - **Written by one device, the referee**: the lowest member id among the headsets at the station (pretend heads never
+    count; outside a room this device; no headset there: nobody, nothing new is written), at most every 250 ms. It keeps
+    the linger timers and who walked through the arch (a referee taking over knows the people the outcome names); a person
+    not heard for 10 s leaves. A new press of the stone outside a game (idle, or the end) starts game `g + 1` at the press's
+    moment with the threads cleared; a press during a game is taken (`pn`) and ignored. **Forget** (the card, anyone, any
+    device; `netForget`) writes the outcome with no threads and no game. Cleared by the next game, Forget, opening another
+    scene and the room. Never in `layout.json`, Undo, the draft or a log line.
+- **A game** is a function of `at` and the threads, so every device (a late joiner too) shows the same (`netDerive`,
+  `netPhase`): `count` 3 s; `weave` (`weave` s; threads form); `spark` (it starts on the least-linked node that has a
+  thread, ties the lowest id, and crosses every thread one hop a `beat`, using the threads formed before it; it lasts
+  `(hops + 1) x beat + 1` s, 15 s at most); `shortcut` (`shortcut` s; only shortcuts form: each node one, to a node 3 hops
+  away or more in the woven web or on another island); `spark2` (from the same node, with the shortcuts); `end` (20 s: the
+  web rises over the stone to 2.3 m in 2 s, laid out by hops, a few fixed steps from places seeded by node index, the hub
+  in the middle with its crown, the first spark's route gold; it settles back in the last 2 s); then `idle` again, the
+  threads kept. Outside a game threads form freely (the quiet mode). Lingering counts only from a phase's start, the
+  threads last cleared or the last game's end. Nodes may join or leave until the first spark; from then to the end the
+  list stands.
+- **Each device's own** (never sent): the drawing; the chimes (a bell note per node, its place in the list on a pentatonic
+  set from middle C, a step higher a hop; a two-note chime as a thread forms, a chord at one world, ticks in the count),
+  through `HOST.audio.fx()` and an HRTF panner, silenced only by the Sound button; the events' runs; who is far from you
+  (red rings while shortcutting: 3 hops or more from your node, or on another island, neither of you with a shortcut yet).
+  Events fire once, as their moment passes, never older than 1.5 s (a late joiner hears nothing past); a thread's events
+  as it appears in the outcome (within 3 s of its moment).
+- **Drawing** (`netDraw`; made once for 12 nodes and 66 threads, opaque, `raycast` off): the rings (each node's ring in
+  its island's colour, a band per thread, a flare as the spark arrives; dark until a spark reaches it; red for far): one
+  instanced draw of 168 at most; the threads at 1.3 m (2.4 cm thick; a shortcut whiter): one; the sparks crossing them:
+  one; the crown (a hop of 0.6 s when the lead changes): one. Measured headless: 3 draws added at the end of a game
+  (sparks none then). Nothing at all in a scene without a network.
+- **The board's words** (`netBoard(id)` gives `{ lines, rev, text }`, line 0 the heading; `rev` moves on only when the
+  words change, so the board's picture is drawn again only then: at most once a second for the timers). The owner's words:
+  idle *SMALL WORLD / Stand close to someone and a thread joins you. / Press the stone to play.*; count *3*, *2*, *1*;
+  weave *WEAVE* (*ONE WORLD* while one island) */ Get the whole room into one colour. / 0:32*; spark *SPARK / It travels
+  only along threads.*, after its last hop *It reached {n} of {N} in {h} hops.* and *{d} never heard of it.*; shortcut
+  *SHORTCUT / One new thread each, to someone glowing red. They are far from you in the web. / 0:12*; end *{h1} hops, then
+  {h2}. / A few shortcuts make a small world.* (h2 < h1, else *The web was already small.*) */ Room best: {b} hops*. The
+  signs' words are `NET_SIGNS` (`arch`, `bench`, `start`).
+- **For a generator** (`tools/studio/smallworld/`): write `layout.json`'s `networks: [{ id, name, nodes: [the keepers],
+  start: <stone>, board: <board>, arch: <cube>, bench: <cube>, on: [...] }]`; the arch a `while` cube tall enough for a
+  head (2.4 m), the bench a cube where a seated head is; the stone a shape or object with `press: { do: [one entry, e.g.
+  its own motion once] }`; the keepers objects with recorded paths (`play: 'loop'`, `start: 'always'`), one with `behaviour
+  { kind: 'avoid' }`, one with `{ kind: 'follow' }`; the welcome a personal cube at the entrance whose `plays` starts the
+  voice. The scene opts in to sharing by holding a network: say so on the arch's sign.
+- **The card** (`netBlocks`, page and headset twins; the cards builder adds the editing rows): its heading, nodes, threads,
+  islands and the game's phase, *Forget* (anyone; greyed while the circle's story is locked) and Delete. The Items pane
+  lists *Networks*; the page's arrows never attach to one; it is not duplicated.
+- **For tests**: `STUDIO.net(id)` (`rec`, `out`, `phase`, `now`, `times` `{ at, s1, x1, s2, e, done }`, `nodes` `[{ id,
+  kind, comp, deg, here, at, far }]`, `links`, `comps`, `hub`, `referee`, `me`, `keepers`, `hidden`, `board`, `spark1`
+  and `spark2` `{ start, h, n, N, d }`, `best`, `bestNew`, `drawn` `{ rings, threads, sparks, crown }`, `chimes`, `heard`,
+  `log`), `STUDIO.nets()`, `netForget(id)`, `netBoard(id)`, `netFake({ me, ref })` (a pretend own node and referee; null
+  as worked out) and `netClock` (the tests set their own, as `trgClock`); pretend people are `BEH.fake`. A smoke block
+  can assert the record's checks, the layout round trip, nodes and hidden stand-ins as pretend heads walk through the arch
+  and sit on the bench, threads after `hold`, a game's phases and board words on a held clock, the room's outcome and
+  `apply(state())`; a collab round: one referee among two pretend headsets and the hand-over as it leaves, the same
+  phases and threads on both, Forget from the other device, a late joiner seeing the game where it is.
+- FORMAT: the room's keys change shape (`n.<id>`, `nr.<id>`): `shared.js`'s FORMAT is bumped with this release.
+  Untested on a headset: all of it with real people (lingering at real distances, the arch and bench with real heads,
+  the referee's hand-over over Wi-Fi, how the threads, rings and constellation read over passthrough, the crown's hop,
+  frame time with 12 nodes); the chimes are unheard.
 
 ## Shapes, locks, goggles and behaviours
 

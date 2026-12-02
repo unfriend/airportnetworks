@@ -48,6 +48,7 @@ function norm(kind, x, id) {
     return lockOf(x, r);
   }
   if (kind === 'q') return normSeq(x, name, id);   // (a sequence: no place; e6s_seq.js)
+  if (kind === 'n') return normNet(x, name, id);   // (a network: no place; e6zn_net.js)
   const p = vecOf(x.p, 3, 1000);
   if (!p) return null;
   const P = p.map(v => nz(r3(v)));
@@ -215,8 +216,8 @@ function quatOf(a) {
   if (!v || n < 1e-6) return null;
   return (Math.abs(n - 1) > 2e-3 ? v.map(c => c / n) : v).map(c => nz(r4(c)));
 }
-const KIND_NAME = { o: 'object', c: 'trigger cube', s: 'sound', x: 'cut-out', g: 'group', p: 'shape', e: 'empty', v: 'screen', d: 'painting', q: 'sequence' };
-const KIND_PLURAL = { o: 'objects', c: 'trigger cubes', s: 'sounds', x: 'cut-outs', g: 'groups', p: 'shapes', e: 'empties', v: 'screens', d: 'paintings', q: 'sequences' };
+const KIND_NAME = { o: 'object', c: 'trigger cube', s: 'sound', x: 'cut-out', g: 'group', p: 'shape', e: 'empty', v: 'screen', d: 'painting', q: 'sequence', n: 'network' };
+const KIND_PLURAL = { o: 'objects', c: 'trigger cubes', s: 'sounds', x: 'cut-outs', g: 'groups', p: 'shapes', e: 'empties', v: 'screens', d: 'paintings', q: 'sequences', n: 'networks' };
 // what a group may hold (a cut-out belongs to its object and moves with it), and at most how many ids its record keeps
 const GROUP_KINDS = ['o', 's', 'c', 'p', 'e', 'v', 'd'], GROUP_ITEMS = 760;
 // what a sound may follow: an object (its whole model or a bone), a shape or an empty (where it is)
@@ -273,8 +274,9 @@ function makeItem(id, kind) {
     it.look.hit.userData.id = id;
     for (const c of it.look.corners) c.userData.id = id;
     GL.edit.add(it.look.deco);
-  } else if (kind === 'q') {
-    // a sequence: no place and nothing to draw (its events act on other items; e6s_seq.js)
+  } else if (kind === 'q' || kind === 'n') {
+    // a sequence: no place and nothing to draw (its events act on other items; e6s_seq.js); nor a network (it draws its nodes'
+    // rings and threads itself, e6zn_net.js)
     it.look = { col: SEQ_COL, drop() { /* nothing made */ } };
     it.holder = new THREE.Group();
   } else if (kind === 'g') {
@@ -324,6 +326,7 @@ function removeItem(id) {
   if (it.kind === 'o') { mirDrop(it); dropModel(it); libRelease(it.E, id); it.grey.group.parent && it.grey.group.parent.remove(it.grey.group); it.grey.drop(); }
   else { if (it.kind === 'v') screenDrop(it); if (it.kind === 'd') paintDrop(it); it.look.drop(); for (const k of ['deco', 'ring', 'link']) if (it.look[k]) GL.edit.remove(it.look[k]); }
   if (it.kind === 's') emitStop(it, true);
+  if (it.kind === 'n') netDrop(it);   // (its outcome here: e6zn_net.js)
   if (it.tick) { GL.edit.remove(it.tick); it.tick.userData.drop(); }
   if (it.tag) { GL.edit.remove(it.tag); it.tag.userData.drop(); }   // (a model's tag: modelTag)
   if (it.holder.parent) it.holder.parent.remove(it.holder);
@@ -362,7 +365,7 @@ function poseOf(it) {
   else { _pq.identity(); _ps.set(1, 1, 1); }
 }
 function applyRec(it, was, glide) {
-  if (it.kind === 'g' || it.kind === 'q') return;   // (a group has no place of its own: its members have theirs; nor has a sequence)
+  if (it.kind === 'g' || it.kind === 'q' || it.kind === 'n') return;   // (a group has no place of its own: its members have theirs; nor has a sequence or a network)
   if (glide && !it.carry) it.gl = { p: it.holder.position.clone(), q: it.holder.quaternion.clone(), s: it.holder.scale.clone(), t0: performance.now() };
   else if (!it.carry) { it.gl = null; poseOf(it); it.holder.position.copy(_pp); it.holder.quaternion.copy(_pq); it.holder.scale.copy(_ps); wkTouch(it.holder); }
   const r = it.rec;
@@ -753,6 +756,7 @@ function triggerStep(now) {
   seqShowHide(S, H, Tr);
   pressShowHide(S, H, Tr);
   swShowHide(S, H);   // (the output page's outside switches, sw.<id>: one more source, e6u_send.js)
+  netShowHide(S, H);   // (a network's stand-ins not needed as nodes hidden: the last word on them, e6zn_net.js)
   swRev();
   // each cube's inside whether or not it is switched on (c.raw), and the room moments an everyone cube's heads give
   for (const c of SW.list) {
@@ -805,7 +809,7 @@ function triggerStep(now) {
   const same = trgSame(S, H, away, sess);
   if (!same) pC('cubes: shown worked out');
   if (!same) for (const it of STU.items.values()) {
-    if (it.kind === 'c' || it.kind === 'g' || it.kind === 'q') continue;
+    if (it.kind === 'c' || it.kind === 'g' || it.kind === 'q' || it.kind === 'n') continue;
     // (away from its station nothing is shown: so what starts when shown starts from its beginning when you are back; an
     // item only for the other kind of session, v137: not shown here, it.notHere)
     const s = S.get(it.id), h = H.get(it.id);
@@ -850,7 +854,7 @@ const hidWord = it => (it.notHere ? (it.rec.shows === 'ar' ? ' Â· AR only' : ' Â
 function shownFor(p) {
   STU.head = p ? p.slice(0, 3) : null;
   triggerStep(performance.now());
-  return Object.fromEntries([...STU.items.values()].filter(it => it.kind !== 'c' && it.kind !== 'g' && it.kind !== 'q').map(it => [it.id, it.shown]));
+  return Object.fromEntries([...STU.items.values()].filter(it => it.kind !== 'c' && it.kind !== 'g' && it.kind !== 'q' && it.kind !== 'n').map(it => [it.id, it.shown]));
 }
 // (and each cube's switch worked out afresh from what switches it now: v154; its head tested afresh, v248: the skip of an
 // unmoved head, v246, kept the cleared inside, so after the lobby a cube you stood in never fired again)
@@ -1076,7 +1080,7 @@ function itemsStep(dt, now) {
   let mi = 0, nq = 0;
   if (qu) quietFrame(editing);
   for (const it of STU.items.values()) {
-    if (it.kind === 'g' || it.kind === 'q') continue;   // (groups once their members have their places: groupsStep; a sequence has nothing to draw)
+    if (it.kind === 'g' || it.kind === 'q' || it.kind === 'n') continue;   // (groups once their members have their places: groupsStep; a sequence has nothing to draw, a network draws itself)
     if (!L0.fades) { if (L0.poses) poseStep(it, now, clockS); continue; }   // (the switch fades: false, the looks as they stand)
     if (qu && quietNow(it)) { nq++; continue; }   // (v247: nothing to do: quiet, above)
     let aDone = true;
@@ -1301,7 +1305,7 @@ function editStep(editing) {
   if (!P && !EDT.ticks && DEV.lists) return;
   EDT.ticks = !!P;
   for (const it of STU.items.values()) {
-    if (it.kind === 'g' || it.kind === 'q') continue;   // (another cube on the list too, v154: switched on or off)
+    if (it.kind === 'g' || it.kind === 'q' || it.kind === 'n') continue;   // (another cube on the list too, v154: switched on or off)
     const on = !!P && (P.rec.show.includes(it.id) || P.rec.hide.includes(it.id));
     if (on && !it.tick) { it.tick = LOOKS.tag(30); GL.edit.add(it.tick); }
     if (!it.tick) continue;
@@ -1949,6 +1953,7 @@ function deleteItems(list) {
   for (const c of [...STU.items.values()]) if (c.kind === 'c' && !gone.has(c.id) && c.rec.plays && c.rec.plays.some(e => gone.has(e.on))) { const t = c.rec.plays.filter(e => !gone.has(e.on)); setRec(c.id, { plays: t.length ? t : undefined }); }
   seqDeleted(gone);   // (and the events of the sequences that name them: e6s_seq.js)
   pressDeleted(gone);   // (and the entries of the presses that name them: e6t_press.js)
+  netDeleted(gone);   // (and what the networks name: their stand-ins, stone, board, arch, bench, event entries; e6zn_net.js)
   for (const f of [...STU.items.values()]) if (f.kind === 's' && !gone.has(f.id) && gone.has(f.rec.on)) setRec(f.id, { on: undefined, bone: undefined, o: undefined, p: f.holder.position.toArray() });
   const gs = [...STU.items.values()].filter(g => g.kind === 'g' && !gone.has(g.id) && g.rec.items.some(i => gone.has(i)));
   for (const g of gs) setRec(g.id, { items: out(g.rec.items) });
@@ -1962,6 +1967,7 @@ function duplicateItem(id) {
   if (it.kind === 'x') return duplicateCut(it);   // (beside it, on the same object: e6b_cuts.js)
   if (it.kind === 'g') return duplicateGroup(it);   // (every member, as a new group beside it: e6c_groups.js)
   if (it.kind === 'q') return duplicateSequence(it);   // (its events, not playing: e6s_seq.js)
+  if (it.kind === 'n') return '';   // (a network is not copied: two a scene, each its own game)
   if (it.kind === 'd') return duplicatePainting(it);   // (its strokes copied, in the record or a new file: e6r_paint.js)
   const pw = pathCopyWhy([it.rec]);   // (its recorded path: the scene's 6,000 keys and the shared state's room; e6f_path.js)
   if (pw) { recSay(it.id, pw, 'amber'); return ''; }
@@ -2167,6 +2173,7 @@ function roomState() {
   for (const [id, v] of STU.qr) if (seqRec(id)) { ref(id); ref(v); }
   for (const [id, v] of STU.pr) if (STU.items.has(id)) { ref(id); ref(v); }
   for (const [id, v] of STU.sw) { const it = STU.items.get(id); if (it && SW_KINDS.includes(it.kind)) { ref(id); ref(v); } }
+  for (const [id, v] of STU.nr) if (netRec(id)) { ref(id); ref(v); }
   ref(STU.bt || null);
   if (same && n === RSM.n) return RSM.s;
   R.length = RSM.n = n;
@@ -2175,6 +2182,7 @@ function roomState() {
   for (const [id, v] of STU.qr) if (seqRec(id)) s['qr.' + id] = v;   // (a sequence's shared play state: e6s_seq.js)
   for (const [id, v] of STU.pr) if (STU.items.has(id)) s['pr.' + id] = v;   // (an item's press stamp: e6t_press.js)
   for (const [id, v] of STU.sw) { const it = STU.items.get(id); if (it && SW_KINDS.includes(it.kind)) s['sw.' + id] = v; }   // (an outside switch: e6u_send.js)
+  for (const [id, v] of STU.nr) if (netRec(id)) s['nr.' + id] = v;   // (a network's outcome: its game, nodes and threads, e6zn_net.js)
   if (STU.bt) s.bt = STU.bt;   // (the room's beat)
   return (RSM.s = s);
 }
@@ -2183,7 +2191,7 @@ function roomState() {
 // (the same records, so nothing doubles), as the one-scene rule does (chooseScene), also one that had that scene open
 // already at another station or outside the room; items from the room before that layout is read here are the room's
 // (STU.fresh: no layout written over them)
-const ITEM_KEY = /^[ocsxgpevdq]\.[a-z0-9]{6}$/;
+const ITEM_KEY = /^[ocsxgpevdqn]\.[a-z0-9]{6}$/;
 const stationId = () => { try { const st = HOST.collab && HOST.collab.live && HOST.collab.live(); return st && st.story === XR_HERE ? String(st.id || '') : ''; } catch (e) { return ''; } };
 function collabApply(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return;
@@ -2196,12 +2204,12 @@ function collabApply(v) {
   // the scene's settings: as the room has them (absent, as in a circle the shell made for a scene: as a new scene's,
   // until the saved layout is read; a bad value: ignored, kept as they are)
   if (!fresh || items || v.settings !== undefined) { const S = normSettings(v.settings); if (S) putSettings(S); }
-  const keep = new Set(), n = { o: 0, c: 0, s: 0, x: 0, g: 0, p: 0, e: 0, v: 0, d: 0, q: 0 };
+  const keep = new Set(), n = { o: 0, c: 0, s: 0, x: 0, g: 0, p: 0, e: 0, v: 0, d: 0, q: 0, n: 0 };
   let evs = 0;   // (the sequences' events: 2,000 a scene)
   let sts = 0;   // (the streams: 64 a scene, v158)
   let keys = 0, ppts = 0;   // (the recorded paths' keys: 6,000 a scene, in the state's order; a record past them is a bad one; paintings: only new ones are held to 4,000 points in records, readers keep what they are given)
   for (const k of Object.keys(v)) {
-    const m = /^([ocsxgpevdq])\.([a-z0-9]{6})$/.exec(k);
+    const m = /^([ocsxgpevdqn])\.([a-z0-9]{6})$/.exec(k);
     if (!m || keep.has(m[2])) continue;
     const it = STU.items.get(m[2]);
     let rec = n[m[1]] < LIMITS[m[1]] ? norm(m[1], v[k], m[2]) : null;
@@ -2234,6 +2242,16 @@ function collabApply(v) {
     if (val && STU.items.has(m[1])) { const o = STU.pr.get(m[1]); if (!o || JSON.stringify(o) !== JSON.stringify(val)) STU.pr.set(m[1], val); } else if (!val) pk.add(m[1]);
   }
   for (const id of [...STU.pr.keys()]) if (!pk.has(id)) STU.pr.delete(id);
+  // (the networks' outcomes: as the room has them; one it has not is gone here; a bad one ignored: e6zn_net.js)
+  const nk = new Set();
+  for (const k of Object.keys(v)) {
+    const m = /^nr\.([a-z0-9]{6})$/.exec(k);
+    if (!m) continue;
+    nk.add(m[1]);
+    const val = normNr(v[k]);
+    if (val && netRec(m[1])) { const o = STU.nr.get(m[1]); if (!o || JSON.stringify(o) !== JSON.stringify(val)) STU.nr.set(m[1], val); }
+  }
+  for (const id of [...STU.nr.keys()]) if (!nk.has(id)) STU.nr.delete(id);
   // (the outside switches and the beat, v157: as the room has them; an id not in the scene, or a bad one, ignored: e6u_send.js)
   const swk = new Set();
   for (const k of Object.keys(v)) {

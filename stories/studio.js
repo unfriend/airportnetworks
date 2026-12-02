@@ -4613,7 +4613,7 @@ function openScene(name, how, again) {
   Object.assign(STU, { scene: name, listing: name ? 'loading' : 'none', files: [], fileMap: new Map(), saved: '', savedAt: 0, savedBy: '', layoutAt: 0,
     bad: 0, badTex: 0, badPlay: 0, badSeq: 0, badSend: 0, badStream: 0, sxp: null, stp: null, qprev: null, qsel: -1, note: '', saveNote: '', saving: false, draft: null, sel: '', hover: '', pick: null, txp: null, plp: null, write: how !== 'room', fresh: how === 'fresh', t0: performance.now(), loadAsk: 0, upNote: '',
     settings: normSettings(), lockSaid: null, story: null });
-  STU.seen.clear(); UNDO.length = 0; STU.qr.clear(); STU.qOwn.clear(); STU.pr.clear(); STU.prOwn.clear(); STU.sw.clear(); SENDS.hov.clear(); STU.prp = null; PRESS.try.clear(); PRESS.hv.clear(); PRESS.last.clear(); PRESS.mine.clear(); SEQ.opened = -1; SEQ.t0 = 0;
+  STU.seen.clear(); UNDO.length = 0; STU.qr.clear(); STU.qOwn.clear(); STU.pr.clear(); STU.prOwn.clear(); STU.sw.clear(); STU.nr.clear(); SENDS.hov.clear(); STU.prp = null; PRESS.try.clear(); PRESS.hv.clear(); PRESS.last.clear(); PRESS.mine.clear(); SEQ.opened = -1; SEQ.t0 = 0;
   FROM.gen++; Object.assign(FROM, { open: false, scene: '', files: null, pv: null, loading: false, busy: '', note: '', orig: false });
   if (name && how !== 'room' && !atStation()) store.set(lastKey(), name);
   if (name) loadScene();
@@ -4681,7 +4681,7 @@ async function refreshFiles(changed) {
   } catch (e) {   }
   dirty();
 }
-const LIMITS = { o: 300, c: 100, s: 60, x: 100, g: 50, p: 200, e: 100, v: 20, d: 50, q: 50 };
+const LIMITS = { o: 300, c: 100, s: 60, x: 100, g: 50, p: 200, e: 100, v: 20, d: 50, q: 50, n: 2 };
 function readLayout(j) {
   const out = { items: [], bad: 0, texBad: 0, playBad: 0, seqBad: 0, sendBad: 0, streamBad: 0, at: 0, by: '', settings: normSettings() };
   if (!j || typeof j !== 'object') return out;
@@ -4692,7 +4692,7 @@ function readLayout(j) {
   if (S) out.settings = S; else out.bad++;
   const ids = new Set();
   let keys = 0, ppts = 0, evs = 0, streams = 0;
-  for (const [kind, list] of [['o', j.objects], ['c', j.cubes], ['s', j.sounds], ['x', j.cuts], ['g', j.groups], ['p', j.shapes], ['e', j.empties], ['v', j.screens], ['d', j.paintings], ['q', j.sequences]]) {
+  for (const [kind, list] of [['o', j.objects], ['c', j.cubes], ['s', j.sounds], ['x', j.cuts], ['g', j.groups], ['p', j.shapes], ['e', j.empties], ['v', j.screens], ['d', j.paintings], ['q', j.sequences], ['n', j.networks]]) {
     if (list === undefined) continue;
     if (!Array.isArray(list)) { out.bad++; continue; }
     let n = 0;
@@ -4724,6 +4724,7 @@ function readLayout(j) {
     if (np) x.rec.press = np; else delete x.rec.press;
   }
   for (const x of out.items) if (x.kind === 'q') { const l = x.rec.ev.filter(e => seqKinds(e.what).includes(kinds.get(e.on))); out.seqBad += x.rec.ev.length - l.length; x.rec.ev = l; }
+  for (const x of out.items) if (x.kind === 'n') netLayoutTidy(x.rec, kinds);
   out.items = out.items.filter(x => {
     if (x.kind !== 'g') return true;
     x.rec.items = x.rec.items.filter(i => GROUP_KINDS.includes(kinds.get(i)));
@@ -4745,6 +4746,7 @@ function layoutOut() {
   if (by) L.by = String(by).slice(0, 40);
   const P = placedItems(), list = k => P.filter(it => it.kind === k).map(it => Object.assign({ id: it.id }, it.rec));
   L.objects = list('o'); L.cubes = list('c'); L.sounds = list('s'); L.cuts = list('x'); L.groups = list('g'); L.shapes = list('p'); L.empties = list('e');
+  if (P.some(it => it.kind === 'n')) L.networks = P.filter(it => it.kind === 'n').map(it => Object.assign({ id: it.id }, it.rec));
   if (P.some(it => it.kind === 'q')) L.sequences = P.filter(it => it.kind === 'q').map(it => Object.assign({ id: it.id }, it.rec));
   if (P.some(it => it.kind === 'd')) L.paintings = P.filter(it => it.kind === 'd').map(it => Object.assign({ id: it.id }, it.rec));
   if (P.some(it => it.kind === 'v')) L.screens = P.filter(it => it.kind === 'v').map(it => { const r = Object.assign({ id: it.id }, it.rec); delete r.play; return r; });
@@ -8018,6 +8020,7 @@ function norm(kind, x, id) {
     return lockOf(x, r);
   }
   if (kind === 'q') return normSeq(x, name, id);
+  if (kind === 'n') return normNet(x, name, id);
   const p = vecOf(x.p, 3, 1000);
   if (!p) return null;
   const P = p.map(v => nz(r3(v)));
@@ -8150,8 +8153,8 @@ function quatOf(a) {
   if (!v || n < 1e-6) return null;
   return (Math.abs(n - 1) > 2e-3 ? v.map(c => c / n) : v).map(c => nz(r4(c)));
 }
-const KIND_NAME = { o: 'object', c: 'trigger cube', s: 'sound', x: 'cut-out', g: 'group', p: 'shape', e: 'empty', v: 'screen', d: 'painting', q: 'sequence' };
-const KIND_PLURAL = { o: 'objects', c: 'trigger cubes', s: 'sounds', x: 'cut-outs', g: 'groups', p: 'shapes', e: 'empties', v: 'screens', d: 'paintings', q: 'sequences' };
+const KIND_NAME = { o: 'object', c: 'trigger cube', s: 'sound', x: 'cut-out', g: 'group', p: 'shape', e: 'empty', v: 'screen', d: 'painting', q: 'sequence', n: 'network' };
+const KIND_PLURAL = { o: 'objects', c: 'trigger cubes', s: 'sounds', x: 'cut-outs', g: 'groups', p: 'shapes', e: 'empties', v: 'screens', d: 'paintings', q: 'sequences', n: 'networks' };
 const GROUP_KINDS = ['o', 's', 'c', 'p', 'e', 'v', 'd'], GROUP_ITEMS = 760;
 const FOLLOW_KINDS = ['o', 'p', 'e'];
 const SHOWS_KINDS = ['o', 's', 'p', 'e', 'v', 'd'];
@@ -8198,7 +8201,7 @@ function makeItem(id, kind) {
     it.look.hit.userData.id = id;
     for (const c of it.look.corners) c.userData.id = id;
     GL.edit.add(it.look.deco);
-  } else if (kind === 'q') {
+  } else if (kind === 'q' || kind === 'n') {
     it.look = { col: SEQ_COL, drop() {   } };
     it.holder = new THREE.Group();
   } else if (kind === 'g') {
@@ -8243,6 +8246,7 @@ function removeItem(id) {
   if (it.kind === 'o') { mirDrop(it); dropModel(it); libRelease(it.E, id); it.grey.group.parent && it.grey.group.parent.remove(it.grey.group); it.grey.drop(); }
   else { if (it.kind === 'v') screenDrop(it); if (it.kind === 'd') paintDrop(it); it.look.drop(); for (const k of ['deco', 'ring', 'link']) if (it.look[k]) GL.edit.remove(it.look[k]); }
   if (it.kind === 's') emitStop(it, true);
+  if (it.kind === 'n') netDrop(it);
   if (it.tick) { GL.edit.remove(it.tick); it.tick.userData.drop(); }
   if (it.tag) { GL.edit.remove(it.tag); it.tag.userData.drop(); }
   if (it.holder.parent) it.holder.parent.remove(it.holder);
@@ -8278,7 +8282,7 @@ function poseOf(it) {
   else { _pq.identity(); _ps.set(1, 1, 1); }
 }
 function applyRec(it, was, glide) {
-  if (it.kind === 'g' || it.kind === 'q') return;
+  if (it.kind === 'g' || it.kind === 'q' || it.kind === 'n') return;
   if (glide && !it.carry) it.gl = { p: it.holder.position.clone(), q: it.holder.quaternion.clone(), s: it.holder.scale.clone(), t0: performance.now() };
   else if (!it.carry) { it.gl = null; poseOf(it); it.holder.position.copy(_pp); it.holder.quaternion.copy(_pq); it.holder.scale.copy(_ps); wkTouch(it.holder); }
   const r = it.rec;
@@ -8583,6 +8587,7 @@ function triggerStep(now) {
   seqShowHide(S, H, Tr);
   pressShowHide(S, H, Tr);
   swShowHide(S, H);
+  netShowHide(S, H);
   swRev();
   for (const c of SW.list) {
     let raw;
@@ -8623,7 +8628,7 @@ function triggerStep(now) {
   const same = trgSame(S, H, away, sess);
   if (!same) pC('cubes: shown worked out');
   if (!same) for (const it of STU.items.values()) {
-    if (it.kind === 'c' || it.kind === 'g' || it.kind === 'q') continue;
+    if (it.kind === 'c' || it.kind === 'g' || it.kind === 'q' || it.kind === 'n') continue;
     const s = S.get(it.id), h = H.get(it.id);
     it.notHere = !!(it.rec.shows && it.rec.shows !== sess);
     const shown = !away && !it.notHere && (s || h ? (s && h ? s === h || enteredLater(s, h) : !!s) : !LISTS.shown.has(it.id));
@@ -8659,7 +8664,7 @@ const hidWord = it => (it.notHere ? (it.rec.shows === 'ar' ? ' · AR only' : ' �
 function shownFor(p) {
   STU.head = p ? p.slice(0, 3) : null;
   triggerStep(performance.now());
-  return Object.fromEntries([...STU.items.values()].filter(it => it.kind !== 'c' && it.kind !== 'g' && it.kind !== 'q').map(it => [it.id, it.shown]));
+  return Object.fromEntries([...STU.items.values()].filter(it => it.kind !== 'c' && it.kind !== 'g' && it.kind !== 'q' && it.kind !== 'n').map(it => [it.id, it.shown]));
 }
 function resetSeen() { trgReset('seen'); STU.seen.clear(); for (const c of STU.items.values()) if (c.kind === 'c') { c.act = c.wasIn = c.raw = false; c.hpP = null; c.allIn = null; c.on = undefined; c.offBy = null; } dirty(true); }
 const boneKey = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -8821,7 +8826,7 @@ function itemsStep(dt, now) {
   let mi = 0, nq = 0;
   if (qu) quietFrame(editing);
   for (const it of STU.items.values()) {
-    if (it.kind === 'g' || it.kind === 'q') continue;
+    if (it.kind === 'g' || it.kind === 'q' || it.kind === 'n') continue;
     if (!L0.fades) { if (L0.poses) poseStep(it, now, clockS); continue; }
     if (qu && quietNow(it)) { nq++; continue; }
     let aDone = true;
@@ -9011,7 +9016,7 @@ function editStep(editing) {
   if (!P && !EDT.ticks && DEV.lists) return;
   EDT.ticks = !!P;
   for (const it of STU.items.values()) {
-    if (it.kind === 'g' || it.kind === 'q') continue;
+    if (it.kind === 'g' || it.kind === 'q' || it.kind === 'n') continue;
     const on = !!P && (P.rec.show.includes(it.id) || P.rec.hide.includes(it.id));
     if (on && !it.tick) { it.tick = LOOKS.tag(30); GL.edit.add(it.tick); }
     if (!it.tick) continue;
@@ -9549,6 +9554,7 @@ function deleteItems(list) {
   for (const c of [...STU.items.values()]) if (c.kind === 'c' && !gone.has(c.id) && c.rec.plays && c.rec.plays.some(e => gone.has(e.on))) { const t = c.rec.plays.filter(e => !gone.has(e.on)); setRec(c.id, { plays: t.length ? t : undefined }); }
   seqDeleted(gone);
   pressDeleted(gone);
+  netDeleted(gone);
   for (const f of [...STU.items.values()]) if (f.kind === 's' && !gone.has(f.id) && gone.has(f.rec.on)) setRec(f.id, { on: undefined, bone: undefined, o: undefined, p: f.holder.position.toArray() });
   const gs = [...STU.items.values()].filter(g => g.kind === 'g' && !gone.has(g.id) && g.rec.items.some(i => gone.has(i)));
   for (const g of gs) setRec(g.id, { items: out(g.rec.items) });
@@ -9562,6 +9568,7 @@ function duplicateItem(id) {
   if (it.kind === 'x') return duplicateCut(it);
   if (it.kind === 'g') return duplicateGroup(it);
   if (it.kind === 'q') return duplicateSequence(it);
+  if (it.kind === 'n') return '';
   if (it.kind === 'd') return duplicatePainting(it);
   const pw = pathCopyWhy([it.rec]);
   if (pw) { recSay(it.id, pw, 'amber'); return ''; }
@@ -9714,6 +9721,7 @@ function roomState() {
   for (const [id, v] of STU.qr) if (seqRec(id)) { ref(id); ref(v); }
   for (const [id, v] of STU.pr) if (STU.items.has(id)) { ref(id); ref(v); }
   for (const [id, v] of STU.sw) { const it = STU.items.get(id); if (it && SW_KINDS.includes(it.kind)) { ref(id); ref(v); } }
+  for (const [id, v] of STU.nr) if (netRec(id)) { ref(id); ref(v); }
   ref(STU.bt || null);
   if (same && n === RSM.n) return RSM.s;
   R.length = RSM.n = n;
@@ -9722,10 +9730,11 @@ function roomState() {
   for (const [id, v] of STU.qr) if (seqRec(id)) s['qr.' + id] = v;
   for (const [id, v] of STU.pr) if (STU.items.has(id)) s['pr.' + id] = v;
   for (const [id, v] of STU.sw) { const it = STU.items.get(id); if (it && SW_KINDS.includes(it.kind)) s['sw.' + id] = v; }
+  for (const [id, v] of STU.nr) if (netRec(id)) s['nr.' + id] = v;
   if (STU.bt) s.bt = STU.bt;
   return (RSM.s = s);
 }
-const ITEM_KEY = /^[ocsxgpevdq]\.[a-z0-9]{6}$/;
+const ITEM_KEY = /^[ocsxgpevdqn]\.[a-z0-9]{6}$/;
 const stationId = () => { try { const st = HOST.collab && HOST.collab.live && HOST.collab.live(); return st && st.story === XR_HERE ? String(st.id || '') : ''; } catch (e) { return ''; } };
 function collabApply(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return;
@@ -9736,12 +9745,12 @@ function collabApply(v) {
   if (ok && (v.scene !== STU.scene || (moved && fresh))) openScene(v.scene, fresh ? 'fresh' : 'room', true);
   else if (items && STU.write && STU.fresh) STU.write = false;
   if (!fresh || items || v.settings !== undefined) { const S = normSettings(v.settings); if (S) putSettings(S); }
-  const keep = new Set(), n = { o: 0, c: 0, s: 0, x: 0, g: 0, p: 0, e: 0, v: 0, d: 0, q: 0 };
+  const keep = new Set(), n = { o: 0, c: 0, s: 0, x: 0, g: 0, p: 0, e: 0, v: 0, d: 0, q: 0, n: 0 };
   let evs = 0;
   let sts = 0;
   let keys = 0, ppts = 0;
   for (const k of Object.keys(v)) {
-    const m = /^([ocsxgpevdq])\.([a-z0-9]{6})$/.exec(k);
+    const m = /^([ocsxgpevdqn])\.([a-z0-9]{6})$/.exec(k);
     if (!m || keep.has(m[2])) continue;
     const it = STU.items.get(m[2]);
     let rec = n[m[1]] < LIMITS[m[1]] ? norm(m[1], v[k], m[2]) : null;
@@ -9772,6 +9781,15 @@ function collabApply(v) {
     if (val && STU.items.has(m[1])) { const o = STU.pr.get(m[1]); if (!o || JSON.stringify(o) !== JSON.stringify(val)) STU.pr.set(m[1], val); } else if (!val) pk.add(m[1]);
   }
   for (const id of [...STU.pr.keys()]) if (!pk.has(id)) STU.pr.delete(id);
+  const nk = new Set();
+  for (const k of Object.keys(v)) {
+    const m = /^nr\.([a-z0-9]{6})$/.exec(k);
+    if (!m) continue;
+    nk.add(m[1]);
+    const val = normNr(v[k]);
+    if (val && netRec(m[1])) { const o = STU.nr.get(m[1]); if (!o || JSON.stringify(o) !== JSON.stringify(val)) STU.nr.set(m[1], val); }
+  }
+  for (const id of [...STU.nr.keys()]) if (!nk.has(id)) STU.nr.delete(id);
   const swk = new Set();
   for (const k of Object.keys(v)) {
     const m = /^sw\.([a-z0-9]{6})$/.exec(k), it = m && STU.items.get(m[1]);
@@ -13186,6 +13204,7 @@ function trgList() {
     const p = it.rec && it.rec.press;
     if (p) for (const e of prEntries(p)) { const t = prRun(e.what) ? STU.items.get(e.on) : null; if (t && PLAY_KINDS[e.what].includes(t.kind)) t.tgM |= PLAY_BIT[e.what]; }
   }
+  for (const n of STU.items.values()) if (n.kind === 'n' && n.rec.on) for (const e of n.rec.on) { const t = STU.items.get(e.on); if (t && PLAY_KINDS[e.what].includes(t.kind)) t.tgM |= PLAY_BIT[e.what]; }
   for (const k of [...TRG.seen.keys()]) if (!keys.has(k)) TRG.seen.delete(k);
   for (const it of STU.items.values()) {
     if (it.kind === 'c' && !(it.rec.plays && it.rec.plays.length)) it.pl = null;
@@ -17847,6 +17866,567 @@ function gogDraw(own) {
   else { fit(L[0], 52, '700', '#f2f6fc', 170); fit(L[1], 34, '600', '#ffd27a', 250); fit(L[2], 36, '400', '#b8c6dc', 340); fit(L[3], 36, '400', '#b8c6dc', 390); }
   GOGS.tex.needsUpdate = true;
 }
+const NET_MAX = 12, NET_LINKS = 66, NET_ON_MAX = 16, NET_EV = ['link', 'merge', 'one', 'count', 'spark', 'hop', 'far', 'end'];
+const NET_NODE_KINDS = ['o', 'p', 'e'], NET_BOARD_KINDS = ['o', 'p', 'v'];
+const NET_COUNT = 3000, NET_TAIL = 1000, NET_SPARK_MAX = 15000, NET_END = 20000, NET_RISE = 2000, NET_WRITE = 250, NET_LATE = 1500;
+const NET_CHEST = 1.3, NET_SKY = 2.3, NET_RING_Y = 0.02, NET_RING_R = 0.3, NET_BAND = 0.055, NET_GAP = 0.15;
+const NET_RINGS = NET_MAX * (NET_MAX + 2);
+const NET_PAL = ['#46d9ff', '#ff6b8b', '#ffd166', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
+const NET_PENTA = [0, 2, 4, 7, 9], NET_BASE = 261.63;
+const NET_NONE = Object.freeze([]);
+const NET = { rev: -1, list: [], root: null, rings: null, threads: null, sparks: null, crown: null, log: [], me: null, ref: null, chimes: 0, heard: 0, said: '' };
+Object.assign(STU, { nr: new Map() });
+let netClock = () => behNow();
+const netRec = id => { const n = STU.items.get(id); return n && n.kind === 'n' ? n : null; };
+const netItems = () => { if (NET.rev !== STU.rev) { NET.rev = STU.rev; NET.list = [...STU.items.values()].filter(n => n.kind === 'n'); } return NET.list; };
+const netLog = (ev, d) => { NET.log.push([ev, d]); if (NET.log.length > 200) NET.log.shift(); };
+function normNetOn(list) {
+  const out = [], seen = new Set();
+  for (const e of list) {
+    if (out.length >= NET_ON_MAX) break;
+    if (!e || typeof e !== 'object' || Array.isArray(e) || !NET_EV.includes(e.ev) || !okId(e.on) || !SEQ_RUN.includes(e.what)) continue;
+    const how = e.how === undefined ? 'once' : e.how;
+    if (how !== 'once' && how !== 'stop') continue;
+    const r = { ev: e.ev, on: e.on, what: e.what };
+    if (e.what === 'clip' && how !== 'stop') { if (typeof e.clip !== 'string' || !e.clip.trim()) continue; r.clip = e.clip.slice(0, 120); }
+    r.how = how;
+    const k = r.ev + '|' + r.on + '|' + r.what;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(r);
+  }
+  return out;
+}
+function normNet(x, name, self) {
+  const has = k => x[k] !== undefined && x[k] !== null;
+  const num = (k, d, lo, hi, rd) => (!has(k) ? d : fin(x[k]) ? rd(clamp(x[k], lo, hi)) : null);
+  const r = { name: name('Network') };
+  r.near = num('near', 1.1, 0.3, 3, r2); r.hold = num('hold', 1.5, 0.3, 10, r2); r.fill = num('fill', 8, 0, NET_MAX, Math.round);
+  r.beat = num('beat', 1.2, 0.4, 4, r2); r.weave = num('weave', 45, 10, 300, Math.round); r.shortcut = num('shortcut', 25, 5, 120, Math.round);
+  if (has('nodes')) { if (!Array.isArray(x.nodes)) return null; r.nodes = [...new Set(x.nodes.filter(i => okId(i) && i !== self))].slice(0, NET_MAX); } else r.nodes = [];
+  for (const k of ['start', 'board', 'arch', 'bench']) if (has(k)) { if (!okId(x[k]) || x[k] === self) return null; r[k] = x[k]; }
+  if (has('on')) { if (!Array.isArray(x.on)) return null; const l = normNetOn(x.on); if (l.length) r.on = l; }
+  return lockOf(x, r);
+}
+const netKinds = k => (k === 'nodes' ? NET_NODE_KINDS : k === 'start' ? PRESS_KINDS : k === 'board' ? NET_BOARD_KINDS : ['c']);
+function netLayoutTidy(rec, kinds) {
+  rec.nodes = rec.nodes.filter(i => NET_NODE_KINDS.includes(kinds.get(i)));
+  for (const k of ['start', 'board', 'arch', 'bench']) if (rec[k] && !netKinds(k).includes(kinds.get(rec[k]))) delete rec[k];
+  if (rec.on) { const l = rec.on.filter(e => PLAY_KINDS[e.what].includes(kinds.get(e.on))); if (l.length) rec.on = l; else delete rec.on; }
+}
+const netNodeId = s => typeof s === 'string' && (okId(s) || /^@[A-Za-z0-9_.:-]{1,48}$/.test(s));
+function normNr(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  if (!Number.isInteger(v.g) || v.g < 0 || !fin(v.at) || v.at < 0 || !Array.isArray(v.nodes) || !Array.isArray(v.links)) return null;
+  if (v.pn !== undefined && (!Number.isInteger(v.pn) || v.pn < 0)) return null;
+  if (v.best !== undefined && (!Number.isInteger(v.best) || v.best < 0 || v.best > 99)) return null;
+  const nodes = [...new Set(v.nodes.filter(netNodeId))].slice(0, NET_MAX), on = new Set(nodes), seen = new Set(), links = [];
+  for (const l of v.links) {
+    if (links.length >= NET_LINKS) break;
+    if (!Array.isArray(l) || l.length !== 4) continue;
+    let a = l[0], b = l[1];
+    if (!on.has(a) || !on.has(b) || a === b || !fin(l[2]) || l[2] < 0 || (l[3] !== 0 && l[3] !== 1)) continue;
+    if (a > b) { const c = a; a = b; b = c; }
+    const k = a + ' ' + b;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    links.push([a, b, Math.round(l[2]), l[3]]);
+  }
+  const r = { g: v.g, at: Math.round(v.at) };
+  if (v.pn !== undefined) r.pn = v.pn;
+  r.nodes = nodes; r.links = links;
+  if (v.best !== undefined) r.best = v.best;
+  return r;
+}
+function netAdj(N, links, T) {
+  const A = new Uint8Array(N * N);
+  for (const l of links) if (l.t < T) A[l.a * N + l.b] = A[l.b * N + l.a] = 1;
+  return A;
+}
+function netBfs(A, N, s) {
+  const d = new Int8Array(N).fill(-1), par = new Int8Array(N).fill(-1), q = [s];
+  if (s < 0 || s >= N) return { d, par, h: 0, n: 0 };
+  d[s] = 0;
+  let h = 0, n = 1;
+  for (let k = 0; k < q.length; k++) {
+    const u = q[k];
+    for (let v = 0; v < N; v++) if (A[u * N + v] && d[v] < 0) { d[v] = d[u] + 1; par[v] = u; q.push(v); n++; if (d[v] > h) h = d[v]; }
+  }
+  return { d, par, h, n };
+}
+function netHops(A, N) {
+  const H = new Int8Array(N * N);
+  for (let i = 0; i < N; i++) H.set(netBfs(A, N, i).d, i * N);
+  return H;
+}
+function netComps(A, N) {
+  const p = new Int8Array(N);
+  for (let i = 0; i < N; i++) p[i] = i;
+  const f = i => { while (p[i] !== i) { p[i] = p[p[i]]; i = p[i]; } return i; };
+  for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) if (A[i * N + j]) { const a = f(i), b = f(j); if (a !== b) p[Math.max(a, b)] = Math.min(a, b); }
+  const c = new Int8Array(N), roots = new Set();
+  for (let i = 0; i < N; i++) { c[i] = f(i); roots.add(c[i]); }
+  return { c, n: roots.size };
+}
+function netDerive(it) {
+  const cur = STU.nr.get(it.id) || null, rec = it.rec;
+  if (it.nd && it.nd.cur === cur && it.nd.rec === rec) return it.nd;
+  const nodes = cur ? cur.nodes : NET_NONE, N = nodes.length, idx = new Map();
+  nodes.forEach((n, i) => idx.set(n, i));
+  const links = (cur ? cur.links : NET_NONE).map(l => ({ a: idx.get(l[0]), b: idx.get(l[1]), t: l[2], s: l[3] }));
+  const D = { cur, rec, nodes, N, idx, links, at: cur ? cur.at : 0, g: cur ? cur.g : 0, best: cur && cur.best !== undefined ? cur.best : -1 };
+  const A = D.adj = netAdj(N, links, Infinity), C = netComps(A, N);
+  D.comp = C.c; D.ncomp = C.n;
+  D.deg = new Int8Array(N);
+  for (const l of links) { D.deg[l.a]++; D.deg[l.b]++; }
+  D.hub = -1;
+  for (let i = 0; i < N; i++) if (D.deg[i] > 0 && (D.hub < 0 || D.deg[i] > D.deg[D.hub] || (D.deg[i] === D.deg[D.hub] && nodes[i] < nodes[D.hub]))) D.hub = i;
+  D.tl = [];
+  if (D.at && N) {
+    const beat = rec.beat * 1000;
+    D.s1 = D.at + NET_COUNT + rec.weave * 1000;
+    const A1 = netAdj(N, links, D.s1), deg1 = new Int8Array(N);
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) deg1[i] += A1[i * N + j];
+    let s = -1;
+    for (let i = 0; i < N; i++) { const ok = deg1[i] > 0 || !deg1.some(v => v > 0); if (ok && (s < 0 || deg1[i] < deg1[s] || (deg1[i] === deg1[s] && nodes[i] < nodes[s]))) s = i; }
+    D.start = s;
+    D.sp1 = netBfs(A1, N, s);
+    D.L1 = Math.min(NET_SPARK_MAX, (D.sp1.h + 1) * beat + NET_TAIL);
+    D.x1 = D.s1 + D.L1; D.s2 = D.x1 + rec.shortcut * 1000;
+    D.far = netHops(A1, N);
+    D.sc = new Uint8Array(N);
+    for (const l of links) if (l.s) D.sc[l.a] = D.sc[l.b] = 1;
+    D.sp2 = netBfs(netAdj(N, links, D.s2), N, s);
+    D.L2 = Math.min(NET_SPARK_MAX, (D.sp2.h + 1) * beat + NET_TAIL);
+    D.e = D.s2 + D.L2; D.done = D.e + NET_END;
+    D.bestNew = -1;
+    for (const S of [D.sp1, D.sp2]) if (N >= 2 && S.n === N && (D.bestNew < 0 || S.h < D.bestNew)) D.bestNew = S.h;
+    D.tl.push([D.at, 'count', 3], [D.at + 1000, 'tick', 2], [D.at + 2000, 'tick', 1], [D.s1, 'spark', 1]);
+    for (let h = 1; h <= D.sp1.h; h++) D.tl.push([D.s1 + h * beat, 'hop', h]);
+    D.tl.push([D.x1, 'far', 0], [D.s2, 'spark', 2]);
+    for (let h = 1; h <= D.sp2.h; h++) D.tl.push([D.s2 + h * beat, 'hop', -h]);
+    D.tl.push([D.e, 'end', 0]);
+    D.lay = null;
+  }
+  return (it.nd = D);
+}
+function netPhase(D, Tr) {
+  if (!D.at || !D.N) return 'idle';
+  if (Tr < D.at + NET_COUNT) return 'count';
+  if (Tr < D.s1) return 'weave';
+  if (Tr < D.x1) return 'spark';
+  if (Tr < D.s2) return 'shortcut';
+  if (Tr < D.e) return 'spark2';
+  if (Tr < D.done) return 'end';
+  return 'idle';
+}
+function netLayout(D) {
+  if (D.lay) return D.lay;
+  const N = D.N, H = netHops(D.adj, N), x = new Float64Array(N), z = new Float64Array(N);
+  for (let i = 0; i < N; i++) { const a = 2 * Math.PI * i / Math.max(1, N); x[i] = Math.cos(a) * 1.2; z[i] = Math.sin(a) * 1.2; }
+  for (let k = 0; k < 120; k++) {
+    const st = 0.02 + 0.25 * (1 - k / 120);
+    for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+      const h = H[i * N + j], want = 0.5 * (h < 0 ? 4.5 : h), dx = x[j] - x[i], dz = z[j] - z[i], d = Math.hypot(dx, dz) || 1e-6, f = st * 0.5 * (d - want) / d;
+      x[i] += dx * f; z[i] += dz * f; x[j] -= dx * f; z[j] -= dz * f;
+    }
+  }
+  const c = D.hub >= 0 ? D.hub : 0, cx = N ? x[c] : 0, cz = N ? z[c] : 0;
+  for (let i = 0; i < N; i++) { x[i] -= cx; z[i] -= cz; }
+  return (D.lay = { x, z });
+}
+function netKeepers(it) {
+  const cur = STU.nr.get(it.id), rec = it.rec, ok = i => { const t = STU.items.get(i); return !!t && NET_NODE_KINDS.includes(t.kind); };
+  if (cur) return rec.nodes.filter(i => ok(i) && cur.nodes.includes(i));
+  return rec.nodes.filter(ok).slice(0, Math.min(rec.fill, NET_MAX));
+}
+function netShowHide(S, H) {
+  for (const it of netItems()) {
+    const R = it.nt || (it.nt = netRt());
+    if (R.kRec !== it.rec || R.kCur !== STU.nr.get(it.id)) { R.kRec = it.rec; R.kCur = STU.nr.get(it.id); R.kHide = it.rec.nodes.filter(i => !netKeepers(it).includes(i)); }
+    for (const i of R.kHide) if (enteredLater(R.src, H.get(i))) H.set(i, R.src);
+  }
+}
+function netRt() {
+  const v = () => Array.from({ length: NET_MAX }, () => new THREE.Vector3());
+  return { src: { id: '', since: 1e15, cut: false }, kRec: null, kCur: null, kHide: NET_NONE, tm: new Map(), keys: null, keyN: null, inn: new Map(), wAt: -1e9, clrAt: 0, nl: 0,
+    gp: v(), top: v(), have: new Uint8Array(NET_MAX), col: Array.from({ length: NET_MAX }, () => new THREE.Color()), colId: [], swell: new Float64Array(NET_MAX),
+    ev: null, crown: { i: -1, from: new THREE.Vector3(), at: -1e9, p: new THREE.Vector3(), seen: false } };
+}
+const netMe = () => { if (NET.me !== null) return NET.me; const m = behMe(); if (NET.meSrc !== m) { NET.meSrc = m; NET.meId = '@' + m; } return NET.meId; };
+function netHead(hs, n) {
+  for (let k = 0; k < hs.length; k++) { const id = hs[k].id; if (n.length === id.length + 1 && n.endsWith(id)) return hs[k]; }
+  return null;
+}
+function netReferee(hs) {
+  if (NET.ref !== null) return NET.ref;
+  if (!behStation()) return behMe();
+  const fake = Array.isArray(BEH.fake) ? BEH.fake : NET_NONE;
+  let r = '';
+  for (const h of hs) if (!fake.some(f => f.id === h.id) && (!r || h.id < r)) r = h.id;
+  return r;
+}
+function netPlaces(it, D, hs) {
+  const R = it.nt;
+  for (let i = 0; i < D.N; i++) {
+    const n = D.nodes[i];
+    R.have[i] = 0;
+    if (n[0] === '@') {
+      const h = netHead(hs, n);
+      if (h) { R.gp[i].set(h.p.x, 0, h.p.z); R.top[i].set(h.p.x, h.p.y + 0.32, h.p.z); R.have[i] = 1; }
+    } else {
+      const t = STU.items.get(n);
+      if (t && t.shown && !t.notHere) { itemTopInto(t, R.top[i], true); R.gp[i].set(R.top[i].x, 0, R.top[i].z); itemTopInto(t, R.top[i], false); R.top[i].y += 0.22; R.have[i] = 1; }
+    }
+  }
+}
+function netPeople(it, hs, nodes, Tr) {
+  const R = it.nt, arch = STU.items.get(it.rec.arch), bench = STU.items.get(it.rec.bench);
+  const A = arch && arch.kind === 'c' ? arch : null, B = bench && bench.kind === 'c' ? bench : null;
+  for (const n of nodes) if (n[0] === '@' && !R.inn.has(n)) R.inn.set(n, Tr);
+  for (const h of hs) {
+    const id = '@' + h.id;
+    if (B && inCube(B.rec, h.p)) R.inn.delete(id);
+    else if (R.inn.has(id) || !A || inCube(A.rec, h.p)) R.inn.set(id, Tr);
+  }
+  for (const [id, t] of [...R.inn]) if (Tr - t > 10000) R.inn.delete(id);
+  return [...R.inn.keys()];
+}
+function netReferee1(it, D, hs, Tr) {
+  const R = it.nt, rec = it.rec, cur = D.cur, ph = netPhase(D, Tr);
+  if (R.keyN !== D.nodes) { R.keyN = D.nodes; R.keys = []; for (let i = 0; i < D.N; i++) for (let j = i + 1; j < D.N; j++) { const a = D.nodes[i], b = D.nodes[j]; R.keys.push(a < b ? a + ' ' + b : b + ' ' + a); } for (const k of [...R.tm.keys()]) if (!R.keys.includes(k)) R.tm.delete(k); }
+  let k = 0;
+  for (let i = 0; i < D.N; i++) for (let j = i + 1; j < D.N; j++, k++) {
+    if (!R.have[i] || !R.have[j]) { R.tm.delete(R.keys[k]); continue; }
+    const d = Math.hypot(R.gp[i].x - R.gp[j].x, R.gp[i].z - R.gp[j].z);
+    if (d <= rec.near) { if (!R.tm.has(R.keys[k])) R.tm.set(R.keys[k], Tr); } else if (d > rec.near + NET_GAP) R.tm.delete(R.keys[k]);
+  }
+  const nl = cur ? cur.links.length : 0;
+  if (!nl && R.nl) R.clrAt = Tr;
+  R.nl = nl;
+  if (Tr - R.wAt < NET_WRITE) return;
+  let g = cur ? cur.g : 0, at = cur ? cur.at : 0, pn = cur && cur.pn !== undefined ? cur.pn : -1, nodes = D.nodes, links = cur ? cur.links : NET_NONE, best = cur && cur.best !== undefined ? cur.best : -1, ch = !cur;
+  const stone = rec.start && STU.items.get(rec.start), st = stone && PRESS_KINDS.includes(stone.kind) ? STU.pr.get(rec.start) : null;
+  if (st && st.n !== pn) {
+    pn = st.n; ch = true;
+    if ((ph === 'idle' || ph === 'end') && Tr - st.at < 10000) { g++; at = Math.min(st.at, Tr); links = NET_NONE; }
+  }
+  const phNow = at !== (cur ? cur.at : 0) ? 'count' : ph, frozen = phNow === 'spark' || phNow === 'shortcut' || phNow === 'spark2' || phNow === 'end';
+  if (!frozen) {
+    const ppl = netPeople(it, hs, nodes, Tr).slice(0, NET_MAX), want = Math.max(0, Math.min(rec.fill, NET_MAX) - ppl.length);
+    const keep = rec.nodes.filter(i => { const t = STU.items.get(i); return !!t && NET_NODE_KINDS.includes(t.kind); }).slice(0, want);
+    const all = new Set(ppl.concat(keep)), nn = nodes.filter(n => all.has(n));
+    for (const n of ppl.concat(keep)) if (!nn.includes(n)) nn.push(n);
+    if (nn.length !== nodes.length || nn.some((n, i) => n !== nodes[i])) { nodes = nn; const s = new Set(nn); links = links.filter(l => s.has(l[0]) && s.has(l[1])); ch = true; }
+  }
+  if (phNow === 'idle' || phNow === 'weave' || phNow === 'shortcut') {
+    const has = new Set(links.map(l => l[0] + ' ' + l[1])), sc = new Set();
+    if (phNow === 'shortcut') for (const l of links) if (l[3]) { sc.add(l[0]); sc.add(l[1]); }
+    const from = Math.max(R.clrAt, phNow === 'weave' ? D.at + NET_COUNT : phNow === 'shortcut' ? D.x1 : D.at ? D.done : 0);
+    let add = null;
+    for (const [key, t0] of R.tm) {
+      const since = Math.max(t0, from);
+      if (Tr - since < rec.hold * 1000 || has.has(key)) continue;
+      const [a, b] = key.split(' ');
+      if (!nodes.includes(a) || !nodes.includes(b)) continue;
+      let s = 0;
+      if (phNow === 'shortcut') {
+        const i = D.idx.get(a), j = D.idx.get(b);
+        if (i === undefined || j === undefined || sc.has(a) || sc.has(b)) continue;
+        const h = D.far ? D.far[i * D.N + j] : -1;
+        if (h >= 0 && h < 3) continue;
+        sc.add(a); sc.add(b); s = 1;
+      }
+      (add || (add = [])).push([a, b, Math.round(since + rec.hold * 1000), s]);
+      has.add(key);
+    }
+    if (add) { links = links.concat(add).slice(0, NET_LINKS); ch = true; }
+  }
+  if (ph === 'end' && D.bestNew >= 0 && (best < 0 || D.bestNew < best)) { best = D.bestNew; ch = true; }
+  if (!ch) return;
+  const v = normNr(Object.assign({ g, at, nodes, links }, pn >= 0 ? { pn } : {}, best >= 0 ? { best } : {}));
+  if (!v || (cur && JSON.stringify(v) === JSON.stringify(cur))) return;
+  STU.nr.set(it.id, v); R.wAt = Tr;
+  netLog('write', { id: it.id, g: v.g, nodes: v.nodes.length, links: v.links.length });
+  dirty();
+}
+function netForget(id) {
+  const it = netRec(id);
+  if (!it || editLocked()) return false;
+  const cur = STU.nr.get(id) || { g: 0, at: 0, nodes: [], links: [] };
+  const v = normNr(Object.assign({}, cur, { at: 0, links: [] }));
+  if (!v) return false;
+  STU.nr.set(id, v); netLog('forget', { id });
+  dirty();
+  return true;
+}
+const netHz = (i, k) => { const s = (i % 7) + (k || 0); return NET_BASE * Math.pow(2, (12 * Math.floor(s / 5) + NET_PENTA[s % 5]) / 12); };
+const _nw = new THREE.Vector3();
+function netChime(f, p, delay, vol) {
+  NET.chimes++;
+  const A = HOST.audio, ctx = A && A.fx ? A.fx() : null;
+  if (!ctx || A.muted || APP.mode !== 'explore' || sfxHidden() || !STU.scene) return false;
+  try {
+    const t = ctx.currentTime + 0.01 + Math.max(0, delay || 0), g = ctx.createGain(), g2 = ctx.createGain(), pan = ctx.createPanner(), o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+    pan.panningModel = 'HRTF'; pan.distanceModel = 'inverse'; pan.refDistance = 1.5; pan.rolloffFactor = 1; pan.maxDistance = 50;
+    setPos(pan, _nw.copy(p).applyMatrix4(GL.items.matrixWorld));
+    o1.type = o2.type = 'sine'; o1.frequency.value = f; o2.frequency.value = f * 2.76; g2.gain.value = 0.2;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+    o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(pan); pan.connect(ctx.destination);
+    o1.start(t); o2.start(t); o1.stop(t + 1.5); o2.stop(t + 1.5);
+    o1.onended = () => { try { g.disconnect(); pan.disconnect(); } catch (e) {   } };
+    NET.heard++;
+    return true;
+  } catch (e) { return false; }
+}
+function netFire(it, ev, t, k) {
+  netLog('ev', { id: it.id, ev, k, t: Math.round(t) });
+  if (!it.rec.on) return;
+  const T = trgClock() - (netClock() - t);
+  it.rec.on.forEach((e, i) => { if (e.ev === ev) trgStart({ c: it, e, ek: it.id + '|' + ev + '|' + i + '|' + k, src: 'net' }, T, false); });
+}
+function netEvents(it, D, Tr) {
+  const R = it.nt, E = R.ev || (R.ev = { Tr, cur: D.cur, keys: new Set(D.links.map(l => D.nodes[l.a] + ' ' + D.nodes[l.b])), ncomp: D.ncomp, N: D.N, g: D.g });
+  const p = (i, out) => (R.have[i] ? out.copy(R.gp[i]).setY(NET_CHEST) : out.set(0, NET_CHEST, 0));
+  if (E.g !== D.g) { E.g = D.g; E.Tr = Math.min(E.Tr, D.at - 1); }
+  for (let x = 0; x < D.tl.length; x++) {
+    const t = D.tl[x][0], ev = D.tl[x][1], k = D.tl[x][2];
+    if (t <= E.Tr || t > Tr || Tr - t > NET_LATE) continue;
+    if (ev === 'tick') { netChime(netHz(0, 0) / 2, p(0, _nw), 0, 0.12); continue; }
+    if (ev === 'count') netChime(netHz(0, 0) / 2, p(0, _nw), 0, 0.12);
+    if (ev === 'spark' && D.start >= 0) netChime(netHz(D.start, 0), p(D.start, _nw), 0, 0.3);
+    if (ev === 'hop') {
+      const S = k > 0 ? D.sp1 : D.sp2, h = Math.abs(k);
+      let n = 0;
+      for (let i = 0; i < D.N; i++) if (S.d[i] === h) n++;
+      for (let i = 0; i < D.N; i++) if (S.d[i] === h) netChime(netHz(i, h), p(i, _nw), 0, 0.3 / Math.sqrt(n));
+    }
+    if (ev === 'end') for (let i = 0; i < D.N; i++) if (D.sp2.d[i] >= 0) netChime(netHz(i, 0), p(i, _nw), i * 0.08, 0.12);
+    netFire(it, ev, t, k);
+  }
+  if (E.cur !== D.cur) {
+    const keys = new Set();
+    let fresh = 0;
+    for (const l of D.links) {
+      const key = D.nodes[l.a] + ' ' + D.nodes[l.b];
+      keys.add(key);
+      if (E.keys.has(key) || Tr - l.t > 3000) continue;
+      fresh++;
+      netChime(netHz(l.a, 0), p(l.a, _nw), 0, 0.25); netChime(netHz(l.b, 0), p(l.b, _nw), 0.18, 0.25);
+      netFire(it, 'link', Math.min(Tr, l.t), key);
+    }
+    if (fresh && D.ncomp < E.ncomp && D.N === E.N) {
+      for (let i = 0; i < D.N; i++) R.swell[i] = Tr;
+      netFire(it, 'merge', Tr, D.ncomp);
+      if (D.ncomp === 1 && D.N >= 2) { for (let i = 0; i < D.N; i++) netChime(netHz(i, 0), p(i, _nw), 0.35, 0.3 / Math.sqrt(D.N)); netFire(it, 'one', Tr, D.g); }
+    }
+    E.cur = D.cur; E.keys = keys; E.ncomp = D.ncomp; E.N = D.N;
+  }
+  E.Tr = Tr;
+}
+function netWords(it, D, Tr) {
+  const ph = netPhase(D, Tr), hops = h => `${h} hop${h === 1 ? '' : 's'}`, left = t => { const s = Math.max(0, Math.ceil((t - Tr) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const spark = (S, s) => {
+    if (Tr < s + S.h * it.rec.beat * 1000 + 500) return ['SPARK', 'It travels only along threads.'];
+    const L = ['SPARK', `It reached ${S.n} of ${D.N} in ${hops(S.h)}.`];
+    if (D.N - S.n > 0) L.push(`${D.N - S.n} never heard of it.`);
+    return L;
+  };
+  if (ph === 'count') return [String(Math.max(1, 3 - Math.floor((Tr - D.at) / 1000)))];
+  if (ph === 'weave') return [D.ncomp === 1 && D.N >= 2 ? 'ONE WORLD' : 'WEAVE', 'Get the whole room into one colour.', left(D.s1)];
+  if (ph === 'spark') return spark(D.sp1, D.s1);
+  if (ph === 'shortcut') return ['SHORTCUT', 'One new thread each, to someone glowing red. They are far from you in the web.', left(D.s2)];
+  if (ph === 'spark2') return spark(D.sp2, D.s2);
+  if (ph === 'end') {
+    const b = [D.best, D.bestNew].filter(v => v >= 0), L = [`${hops(D.sp1.h)}, then ${D.sp2.h}.`, D.sp2.h < D.sp1.h ? 'A few shortcuts make a small world.' : 'The web was already small.'];
+    if (b.length) L.push(`Room best: ${hops(Math.min(...b))}`);
+    return L;
+  }
+  return ['SMALL WORLD', 'Stand close to someone and a thread joins you.', 'Press the stone to play.'];
+}
+function netBoard(id, Tr) {
+  const it = netRec(id);
+  if (!it) return null;
+  const R = it.nt || (it.nt = netRt()), L = netWords(it, netDerive(it), Tr === undefined ? netClock() : Tr), text = L.join('\n');
+  if (R.bText !== text) { R.bText = text; R.bRev = (R.bRev || 0) + 1; R.bLines = L; }
+  return { lines: R.bLines, rev: R.bRev, text };
+}
+const NET_SIGNS = { arch: ['Walk through to become a node.', 'Who you stand close to is shared with this room until the next game.', 'The bench is for watching.'], bench: ['Watch from here'], start: ['Press to play'] };
+function netBuild() {
+  const root = NET.root = new THREE.Group();
+  root.matrixAutoUpdate = false; root.name = 'networks';
+  const mk = (geo, mat, n) => {
+    const m = new THREE.InstancedMesh(geo, mat, n);
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    m.frustumCulled = false; m.matrixAutoUpdate = false; m.raycast = () => {}; m.count = 0;
+    root.add(m);
+    return m;
+  };
+  const ring = new THREE.RingGeometry(0.86, 1, 40, 1); ring.rotateX(-Math.PI / 2);
+  const thread = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true); thread.translate(0, 0.5, 0);
+  NET.rings = mk(ring, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), NET_RINGS);
+  NET.threads = mk(thread, new THREE.MeshBasicMaterial(), NET_LINKS);
+  NET.sparks = mk(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial(), NET_LINKS);
+  NET.crown = mk(netCrownGeo(), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), 1);
+  GL.items.add(root);
+  wkTouch(root);
+}
+function netCrownGeo() {
+  const n = 16, P = [];
+  const at = (k, y) => { const a = 2 * Math.PI * k / n; return [Math.cos(a) * 0.08, y, Math.sin(a) * 0.08]; };
+  for (let k = 0; k < n; k++) {
+    const a0 = at(k, 0), a1 = at(k + 1, 0), b0 = at(k, k % 2 ? 0.05 : 0.1), b1 = at(k + 1, (k + 1) % 2 ? 0.05 : 0.1);
+    P.push(...a0, ...a1, ...b1, ...a0, ...b1, ...b0);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  return g;
+}
+function netDispose() {
+  if (!NET.root) return;
+  if (NET.root.parent) NET.root.parent.remove(NET.root);
+  for (const m of [NET.rings, NET.threads, NET.sparks, NET.crown]) { m.geometry.dispose(); m.material.dispose(); m.dispose && m.dispose(); }
+  NET.root = NET.rings = NET.threads = NET.sparks = NET.crown = null;
+}
+const _nm = new THREE.Matrix4(), _nq = new THREE.Quaternion(), _ns = new THREE.Vector3(), _np = new THREE.Vector3(), _np2 = new THREE.Vector3(), _ny = new THREE.Vector3(0, 1, 0), _nd = new THREE.Vector3();
+const _nc = new THREE.Color(), _nc2 = new THREE.Color(), _nGold = new THREE.Color('#ffc933'), _nRed = new THREE.Color('#ff3b3b'), _nWhite = new THREE.Color('#ffffff');
+const _nPal = NET_PAL.map(c => new THREE.Color(c));
+function netAt(it, D, i, Tr, chest, mid, out) {
+  const R = it.nt, g = R.gp[i];
+  out.set(g.x, chest ? NET_CHEST : NET_RING_Y, g.z);
+  if (D.at && Tr >= D.e && Tr < D.done) {
+    const L = netLayout(D), k = smooth(Math.min(1, (Tr - D.e) / NET_RISE)) * smooth(Math.min(1, (D.done - Tr) / NET_RISE));
+    out.lerp(_np2.set(mid.x + L.x[i], NET_SKY, mid.z + L.z[i]), k);
+  }
+  return out;
+}
+const _nMid = new THREE.Vector3();
+function netUsed(m, n) { m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
+function netDraw(Tr, hsOk) {
+  let nr = 0, nt = 0, ns = 0, nc = 0;
+  const RG = NET.rings, TH = NET.threads, SP = NET.sparks, CR = NET.crown;
+  const ring = (p, r, c) => { if (nr >= NET_RINGS) return; _nm.makeScale(r, 1, r).setPosition(p); RG.setMatrixAt(nr, _nm); RG.setColorAt(nr, c); nr++; };
+  for (const it of netItems()) {
+    const D = netDerive(it), R = it.nt, ph = netPhase(D, Tr), me = D.idx.get(netMe());
+    if (!hsOk || !D.N) continue;
+    const stone = it.rec.start && STU.items.get(it.rec.start);
+    if (stone) itemTopInto(stone, _nMid, true); else { _nMid.set(0, 0, 0); let n = 0; for (let i = 0; i < D.N; i++) if (R.have[i]) { _nMid.add(R.gp[i]); n++; } if (n) _nMid.divideScalar(n); }
+    const S = ph === 'spark' || ph === 'shortcut' ? D.sp1 : ph === 'spark2' || ph === 'end' ? D.sp2 : null, s0 = ph === 'spark' || ph === 'shortcut' ? D.s1 : D.s2, beat = it.rec.beat * 1000;
+    for (let i = 0; i < D.N; i++) {
+      const want = _nPal[D.comp[i] % _nPal.length];
+      if (R.colId[i] !== D.nodes[i]) { R.colId[i] = D.nodes[i]; R.col[i].copy(want); }
+      R.col[i].lerp(want, 0.08);
+      if (!R.have[i]) continue;
+      const sw = Tr - R.swell[i] < 800 ? 1 + 0.35 * Math.sin(Math.PI * (Tr - R.swell[i]) / 800) : 1;
+      netAt(it, D, i, Tr, false, _nMid, _np);
+      _nc.copy(R.col[i]);
+      if (S && ph !== 'end') { const reached = S.d[i] >= 0 && Tr >= s0 + S.d[i] * beat; if (!reached) _nc.multiplyScalar(0.22); }
+      const far = ph === 'shortcut' && me !== undefined && me !== i && !D.sc[me] && !D.sc[i] && (D.far[me * D.N + i] < 0 || D.far[me * D.N + i] >= 3);
+      if (far) _nc.copy(_nRed).multiplyScalar(0.75 + 0.25 * Math.sin(Tr / 160));
+      ring(_np, NET_RING_R * sw, _nc);
+      for (let b = 0; b < D.deg[i]; b++) ring(_np, (NET_RING_R + NET_BAND * (b + 1)) * sw, R.col[i]);
+      if (S) { const ta = s0 + S.d[i] * beat; if (S.d[i] >= 0 && Tr >= ta && Tr < ta + 600) ring(_np, NET_RING_R + 0.6 * (Tr - ta) / 600, _nWhite); }
+    }
+    for (const l of D.links) {
+      if (!R.have[l.a] || !R.have[l.b] || nt >= NET_LINKS) continue;
+      netAt(it, D, l.a, Tr, true, _nMid, _np); netAt(it, D, l.b, Tr, true, _nMid, _np2);
+      _nd.subVectors(_np2, _np);
+      const len = _nd.length();
+      if (len < 1e-4) continue;
+      _nq.setFromUnitVectors(_ny, _nd.divideScalar(len));
+      _nm.compose(_np, _nq, _ns.set(0.012, len, 0.012));
+      TH.setMatrixAt(nt, _nm);
+      _nc.copy(R.col[l.a]);
+      if (l.s) _nc.lerp(_nWhite, 0.45);
+      if (ph === 'end' && (D.sp1.par[l.b] === l.a || D.sp1.par[l.a] === l.b)) _nc.copy(_nGold);
+      else if (S && ph !== 'end') { const da = S.d[l.a], db = S.d[l.b], lo = Math.min(da, db); if (da >= 0 && db >= 0 && Math.abs(da - db) === 1 && Tr >= s0 + (lo + 1) * beat) _nc.lerp(_nWhite, 0.5); }
+      TH.setColorAt(nt, _nc);
+      nt++;
+      if (S && ph !== 'end' && ns < NET_LINKS) {
+        const da = S.d[l.a], db = S.d[l.b];
+        if (da >= 0 && db >= 0 && Math.abs(da - db) === 1) {
+          const lo = Math.min(da, db), u = (Tr - (s0 + lo * beat)) / beat;
+          if (u >= 0 && u < 1) {
+            const from = da < db ? _np : _np2, to = da < db ? _np2 : _np;
+            _nm.makeScale(0.05, 0.05, 0.05).setPosition(_nd.lerpVectors(from, to, smooth(u)));
+            SP.setMatrixAt(ns, _nm); SP.setColorAt(ns, _nWhite); ns++;
+          }
+        }
+      }
+    }
+    if (D.hub >= 0 && R.have[D.hub] && nc < 1) {
+      const C = R.crown, ph2 = ph === 'end';
+      if (ph2) netAt(it, D, D.hub, Tr, false, _nMid, _np).y += 0.25; else _np.copy(R.top[D.hub]);
+      if (C.i !== D.hub) { if (C.seen) { C.from.copy(C.p); C.at = Tr; } C.i = D.hub; C.seen = true; }
+      const u = (Tr - C.at) / 600;
+      if (u < 1) _np.lerpVectors(C.from, _np, smooth(u)).y += 0.5 * Math.sin(Math.PI * u);
+      C.p.copy(_np);
+      _nq.setFromAxisAngle(_ny, (Tr / 1500) % (2 * Math.PI));
+      _nm.compose(_np, _nq, _ns.set(1, 1, 1));
+      CR.setMatrixAt(0, _nm); CR.setColorAt(0, _nGold); nc = 1;
+    }
+  }
+  netUsed(RG, nr); netUsed(TH, nt); netUsed(SP, ns); netUsed(CR, nc);
+  NET.drawn = { rings: nr, threads: nt, sparks: ns, crown: nc };
+  NET.root.visible = nr + nt + ns + nc > 0;
+  if (NET.root.visible) wkTouch(NET.root);
+}
+function netStep() {
+  const L = netItems();
+  if (!L.length) { if (NET.root) NET.root.visible = false; return; }
+  if (!NET.root) netBuild();
+  const Tr = netClock(), away = xrAway() || APP.mode !== 'explore' || !STU.scene, hs = away ? NET_NONE : behHeads(Tr), ref = away ? '' : netReferee(hs);
+  NET.refNow = ref;
+  for (const it of L) {
+    if (!it.nt) it.nt = netRt();
+    it.nt.src.id = it.id;
+    let D = netDerive(it);
+    if (away) continue;
+    netPlaces(it, D, hs);
+    if (ref && ref === behMe()) { netReferee1(it, D, hs, Tr); D = netDerive(it); netPlaces(it, D, hs); }
+    netEvents(it, D, Tr);
+  }
+  netDraw(Tr, !away);
+}
+function netDeleted(gone) {
+  for (const it of netItems()) {
+    if (gone.has(it.id)) continue;
+    const r = it.rec, patch = {};
+    if (r.nodes.some(i => gone.has(i))) patch.nodes = r.nodes.filter(i => !gone.has(i));
+    for (const k of ['start', 'board', 'arch', 'bench']) if (r[k] && gone.has(r[k])) patch[k] = undefined;
+    if (r.on && r.on.some(e => gone.has(e.on))) { const l = r.on.filter(e => !gone.has(e.on)); patch.on = l.length ? l : undefined; }
+    if (Object.keys(patch).length) setRec(it.id, patch);
+  }
+}
+function netDrop(it) { STU.nr.delete(it.id); it.nt = it.nd = null; }
+const netSub = r => `${r.nodes.length} stand-in${r.nodes.length === 1 ? '' : 's'} · fill ${r.fill}`;
+function netBlocks(it, B, dis, ed) {
+  const D = netDerive(it), Tr = netClock(), ph = netPhase(D, Tr), r = it.rec;
+  B.push({ h: r.name, sub: 'Network' + (r.locked ? ' · locked' : '') });
+  B.push({ p: `${D.N} node${D.N === 1 ? '' : 's'} · ${D.links.length} thread${D.links.length === 1 ? '' : 's'} · ${D.ncomp} island${D.ncomp === 1 ? '' : 's'}` + (ph === 'idle' ? '' : ' · game: ' + ph), c: 'muted' });
+  B.push({ row: [{ id: 'netForget', label: 'Forget', act: 'netForget', v: it.id, dis: editLocked() || (!D.links.length && !D.at) }] });
+  B.push({ p: 'Forget clears every thread here for everyone at this circle and ends a game under way.', c: 'faint' });
+  if (ed) B.push({ row: [{ id: 'del', label: 'Delete', act: 'i:del', dis: dis || !!r.locked }] });
+}
+const NET_ACT = { netForget: v => netForget(v) };
+function netState(id) {
+  const it = netRec(id);
+  if (!it) return null;
+  const D = netDerive(it), Tr = netClock(), R = it.nt || (it.nt = netRt()), me = D.idx.get(netMe());
+  const far = i => netPhase(D, Tr) === 'shortcut' && me !== undefined && me !== i && !D.sc[me] && !D.sc[i] && (D.far[me * D.N + i] < 0 || D.far[me * D.N + i] >= 3);
+  const sp = S => (S ? { start: D.nodes[D.start] || '', h: S.h, n: S.n, N: D.N, d: Array.from(S.d) } : null);
+  return {
+    rec: JSON.parse(JSON.stringify(it.rec)), out: STU.nr.get(id) || null, phase: netPhase(D, Tr), now: Tr,
+    times: D.at ? { at: D.at, s1: D.s1, x1: D.x1, s2: D.s2, e: D.e, done: D.done } : null,
+    nodes: D.nodes.map((n, i) => ({ id: n, kind: n[0] === '@' ? 'person' : 'keeper', comp: D.comp[i], deg: D.deg[i], here: !!R.have[i], at: R.have[i] ? [r3(R.gp[i].x), r3(R.gp[i].z)] : null, far: !!(D.at && far(i)) })),
+    links: D.links.map(l => [D.nodes[l.a], D.nodes[l.b], l.t, l.s]), comps: D.ncomp, hub: D.hub >= 0 ? D.nodes[D.hub] : '',
+    referee: NET.refNow || '', me: netMe(), keepers: netKeepers(it), hidden: R.kHide.slice(),
+    board: netBoard(id, Tr), spark1: D.at ? sp(D.sp1) : null, spark2: D.at ? sp(D.sp2) : null, best: D.best, bestNew: D.at ? D.bestNew : -1,
+    drawn: NET.drawn || null, chimes: NET.chimes, heard: NET.heard, log: NET.log.slice(-40),
+  };
+}
+const netStates = () => Object.fromEntries(netItems().map(it => [it.id, netState(it.id)]));
 const TABS = [['scene', 'Scene'], ['add', 'Add'], ['item', 'Item'], ['items', 'Items'], ['upload', 'Upload'], ['paint', 'Paint']];
 const X = { tab: 'scene', view: 'orbit', tcMode: 'translate', dirty: false, drawn: 0, tcDrag: false, tcUp: 0, scroll: {}, scrollMax: {}, scrollView: 0, scrollF: { tab: '', v: 0, at: -1 }, orig: false, texAdd: null, texFor: null, sliding: false };
 const XS = {};
@@ -18083,7 +18663,7 @@ function paneBlocks(tab) {
       B.push({ label: g === gs[0] ? `Groups (${gs.length})` : '', gh: { id: 'sel:' + g.id, label: (inAll ? '✓ ' : '') + '▣ ' + g.rec.name, sub: itemSub(g), act: P ? 'linkg' : 'sel', v: g.id, on: g.id === STU.sel || (!!GP && GP === g), sel: g.id === STU.sel, lock: !!g.rec.locked, col: g.look.col } });
       if (ms.length) B.push({ grid: ms.map(m => itemCard(m, C)) });
     }
-    for (const [k, title] of [['o', 'Objects'], ['v', 'Screens'], ['d', 'Paintings'], ['q', 'Sequences'], ['p', 'Shapes'], ['e', 'Empties'], ['c', 'Trigger cubes'], ['s', 'Sounds'], ['x', 'Cut-outs cutting nothing']]) {
+    for (const [k, title] of [['o', 'Objects'], ['v', 'Screens'], ['d', 'Paintings'], ['q', 'Sequences'], ['n', 'Networks'], ['p', 'Shapes'], ['e', 'Empties'], ['c', 'Trigger cubes'], ['s', 'Sounds'], ['x', 'Cut-outs cutting nothing']]) {
       const L = all.filter(it => it.kind === k && !grouped.has(it.id) && (k !== 'x' || !cutObj(it)));
       if (L.length) B.push({ label: title + ` (${L.length})`, grid: L.map(it => itemCard(it, C)) });
     }
@@ -18121,6 +18701,7 @@ function itemSub(it) {
   if (it.kind === 'v') return screenSub(r) + (r.sync === 'own' ? ' · each person' : '') + me;
   if (it.kind === 'd') return paintSub(r) + me;
   if (it.kind === 'q') return seqSub(r) + (r.sync === 'own' ? ' · each person' : '') + (r.locked ? ' · locked' : '');
+  if (it.kind === 'n') return netSub(r) + (r.locked ? ' · locked' : '');
   if (it.kind === 'e') { const n = followersOf(it.id).length; return 'empty' + (n ? ` · ${n} sound${n > 1 ? 's' : ''}` : '') + me; }
   if (isLive(it)) return 'Live sound' + ` · ${Math.round(r.vol * 100)} %` + (r.on ? ' · → ' + followWords(it) : '') + me;
   if (it.kind === 's') return baseName(r.file) + ` · ${Math.round(r.vol * 100)} %` + (r.on ? ' · → ' + followWords(it) : '') + me;
@@ -18149,6 +18730,7 @@ function itemCard(it, C) {
   } else if (it.kind === 'p') { card.tile = { k: r.shape, col: r.colour, hide: r.look === 'hide' }; card.sub = SHAPE_WORD[r.shape] + (r.look === 'hide' ? ' · hides things' : ''); }
   else if (it.kind === 'v') { card.tile = { k: r.look === 'audio' ? 'sound' : 'screen', col: it.look.col }; card.sub = screenSub(r); state.unshift(r.ctl === 'any' ? 'controls for anyone' : '', r.sync === 'own' ? 'each person' : ''); }
   else if (it.kind === 'd') { card.tile = { k: 'paint', col: paintCols(r)[0] || it.look.col, cols: paintCols(r) }; card.sub = paintSub(r) + (r.src ? ' · in a file' : ''); }
+  else if (it.kind === 'n') { card.tile = { k: 'seq', col: NET_PAL[0] }; card.sub = 'Network · ' + netSub(r); }
   else if (it.kind === 'q') { const P = seqEff(it), U = seqU(it, P, behNow()); card.tile = { k: 'seq', col: seqCol(r) }; card.sub = seqSub(r) + (U && U.playing ? ' · playing' : ''); state.unshift(r.sync === 'own' ? 'each person' : '', r.loop ? 'loops' : ''); }
   else if (it.kind === 'e') { const n = followersOf(it.id).length; card.tile = { k: 'empty', col: it.look.col }; card.sub = 'Empty' + (n ? ` · ${n} sound${n > 1 ? 's' : ''}` : ''); }
   else if (it.kind === 's') { card.tile = { k: 'sound', col: it.look.col }; card.sub = 'Sound · ' + (r.on ? 'follows ' + followWords(it) : `${Math.round(r.vol * 100)} %`); state.unshift(isLive(it) ? 'Live sound' : baseName(r.file)); }
@@ -18161,6 +18743,7 @@ function itemCard(it, C) {
 function itemBlocks(it, B, ed) {
   const r = it.rec, dis = !ed, mv = dis || !!lockWhy(it), dl = dis || !!lockWhy(it, true), rs = mv || recording(it);
   if (it.kind === 'g') { groupBlocks(it, B, dis, ed); return; }
+  if (it.kind === 'n') { netBlocks(it, B, dis, ed); return; }
   if (it.kind === 'q') { seqBlocks(it, B, dis, ed); if (ed) seqBeatBlocks(it, B, !!r.locked); sendBlocks(it, B, dis || !!r.locked); if (ed) B.push({ row: [{ id: 'dup', label: 'Duplicate', act: 'i:dup', dis: !canAdd('q') }, { id: 'del', label: 'Delete', act: 'i:del', dis: !!lockWhy(it, true), col: 'red' }] }); return; }
   if (it.kind === 'o') {
     const E = it.E, info = E && E.info, f = STU.fileMap.get(r.file);
@@ -18520,6 +19103,7 @@ function act(a, v) {
   if (CPK_ACT[a]) { CPK_ACT[a](v); dirty(true); return; }
   if (PAINT_ACT[a]) { PAINT_ACT[a](v); dirty(true); return; }
   if (SCR_ACT[a]) { SCR_ACT[a](v); dirty(true); return; }
+  if (NET_ACT[a]) { NET_ACT[a](v); dirty(true); return; }
   if (SEQ_ACT[a]) { SEQ_ACT[a](v); dirty(true); return; }
   if (ANIM_ACT[a]) { if (!OPT.visit) ANIM_ACT[a](v); dirty(true); return; }
   if (UP_ACT[a]) { if (!XR.on && !OPT.visit) UP_ACT[a](v); dirty(true); return; }
@@ -19212,7 +19796,7 @@ function tcAttach() {
   const tc = GL.tc;
   if (!tc) return;
   const it = STU.items.get(STU.sel);
-  if (!it || !editOn() || XR.on || APP.mode !== 'explore' || lockWhy(it) || PAINT.on) { if (tc.object) tc.detach(); return; }
+  if (!it || it.kind === 'n' || !editOn() || XR.on || APP.mode !== 'explore' || lockWhy(it) || PAINT.on) { if (tc.object) tc.detach(); return; }
   const m = it.kind === 's' || ((it.kind === 'e' || recording(it)) && X.tcMode === 'scale') ? 'translate' : X.tcMode;
   const fl = recording(it) && REC.floor;
   tc.setMode(m);
@@ -24140,6 +24724,8 @@ function frame(now, xrFrame) {
   q = pA('behaviours', q);
   itemsStep(dt, performance.now());
   q = pT();
+  netStep();
+  q = pA('networks', q);
   if (DEV.loops.trails) trailStep();
   q = pA('trails', q);
   cpkStep();
@@ -24283,7 +24869,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '135e2a0776efec9e';
+const STUDIO_BUILD = 'fcb55f906ee02c95';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
@@ -24401,6 +24987,13 @@ const STUDIO = {
   set loopClock(f) { loopClock = f; },
   beatSet: (id, b) => beatSet(id, b),
   trails: () => trailState(),
+  net: id => netState(id),
+  nets: () => netStates(),
+  netForget: id => netForget(id),
+  netBoard: id => netBoard(id),
+  netFake: o => { if (o && 'me' in o) NET.me = o.me; if (o && 'ref' in o) NET.ref = o.ref; return { me: netMe(), ref: NET.ref }; },
+  get netClock() { return netClock; },
+  set netClock(f) { netClock = f; },
   trailCap: n => { TRL.cap = n == null ? TRAIL_MAX : Math.max(4, Math.min(TRAIL_MAX, Math.floor(n / 2) * 2)); return TRL.cap; },
   trailFake: L => { TRL.fake = Array.isArray(L) ? L : null; },
   get trailClock() { return trailClock; },
@@ -24462,6 +25055,7 @@ return {
     try { hooksOff(); } catch (e) {   }
     try { paintDispose(); } catch (e) {   }
     try { screensDispose(); } catch (e) {   }
+    try { netDispose(); } catch (e) {   }
     try { emitAll(true); if (EM.ctx && EM.lis) listen(EM.ctx, new THREE.Vector3(), new THREE.Quaternion()); } catch (e) {   }
     if (GL.tc) { try { GL.tc.detach(); GL.tc.dispose(); } catch (e) {   } }
     for (const it of STU.items.values()) if (it.kind === 'o') dropModel(it);

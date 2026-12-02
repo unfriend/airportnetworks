@@ -97,6 +97,8 @@ function trgList() {
     const p = it.rec && it.rec.press;
     if (p) for (const e of prEntries(p)) { const t = prRun(e.what) ? STU.items.get(e.on) : null; if (t && PLAY_KINDS[e.what].includes(t.kind)) t.tgM |= PLAY_BIT[e.what]; }
   }
+  // (and what a network's events start, e6zn_net.js)
+  for (const n of STU.items.values()) if (n.kind === 'n' && n.rec.on) for (const e of n.rec.on) { const t = STU.items.get(e.on); if (t && PLAY_KINDS[e.what].includes(t.kind)) t.tgM |= PLAY_BIT[e.what]; }
   for (const k of [...TRG.seen.keys()]) if (!keys.has(k)) TRG.seen.delete(k);
   for (const it of STU.items.values()) {
     // (a cube with no starts left keeps no edge: entries put back by Undo start from where the head is then, never a stale

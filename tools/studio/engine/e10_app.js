@@ -229,6 +229,8 @@ function frame(now, xrFrame) {
   q = pA('behaviours', q);
   itemsStep(dt, performance.now());   // (its own sections: items: ...)
   q = pT();
+  netStep();   // (the networks: their referee here, their events, rings, threads, sparks and crown; e6zn_net.js)
+  q = pA('networks', q);
   if (DEV.loops.trails) trailStep();   // (the items' and hands' trails, from where they are drawn this frame: e6x_trails.js)
   q = pA('trails', q);
   cpkStep();   // (a colour picker's preview kept, its drag ended with its controller: e7h_colour.js)
@@ -566,6 +568,16 @@ const STUDIO = {
   // trails (v158, e6x_trails.js): what was drawn this frame ({ items, hands, verts, dropped, map }), the vertex cap (null the
   // default), pretend hands ([{ id, hand: 'l' | 'r', color, p }] in the scene's frame; null none) and the clock (ms)
   trails: () => trailState(),
+  // networks (Small World, e6zn_net.js): one network's record, outcome, phase, nodes, threads, islands, hub, referee, board,
+  // sparks, best, what was drawn and its last events; all of them; Forget; the board's words; a pretend own node and referee
+  // (netFake({ me: '@a1', ref: 'a1' }): null as worked out); and their clock (the tests replace it, as trgClock)
+  net: id => netState(id),
+  nets: () => netStates(),
+  netForget: id => netForget(id),
+  netBoard: id => netBoard(id),
+  netFake: o => { if (o && 'me' in o) NET.me = o.me; if (o && 'ref' in o) NET.ref = o.ref; return { me: netMe(), ref: NET.ref }; },
+  get netClock() { return netClock; },
+  set netClock(f) { netClock = f; },
   trailCap: n => { TRL.cap = n == null ? TRAIL_MAX : Math.max(4, Math.min(TRAIL_MAX, Math.floor(n / 2) * 2)); return TRL.cap; },
   trailFake: L => { TRL.fake = Array.isArray(L) ? L : null; },
   get trailClock() { return trailClock; },
@@ -651,6 +663,7 @@ return {
     // the scene's sounds stop, and the listener goes back to the origin (where the shell's effects expect it)
     try { paintDispose(); } catch (e) { /* none */ }   // (paint mode ended, its preview and tip let go: e6r_paint.js)
     try { screensDispose(); } catch (e) { /* none */ }   // (the screens' elements let go: e6q_screens.js)
+    try { netDispose(); } catch (e) { /* none */ }   // (the networks' meshes: e6zn_net.js)
     try { emitAll(true); if (EM.ctx && EM.lis) listen(EM.ctx, new THREE.Vector3(), new THREE.Quaternion()); } catch (e) { /* closed */ }
     if (GL.tc) { try { GL.tc.detach(); GL.tc.dispose(); } catch (e) { /* gone */ } }
     for (const it of STU.items.values()) if (it.kind === 'o') dropModel(it);
