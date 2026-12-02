@@ -1,3 +1,277 @@
-// STUB (WP0): the chromatin level as a placeholder, a ball of its true size at its true place (sets/dive.js, diveStub), until its
-// builder (WP7, src/SPEC.md section 12) replaces this file. Its interface: README.md, "The sets".
-SETS.chromatin = function (K) { return diveStub(K, 'chromatin'); };
+// Chromatin (WP7; src/SPEC.md sections 2 to 5, band 11 "Chromatin"; band 10 sees its grain grow). A SKETCH, not data:
+// chromosome 4's walk (sets/nucleus.js, dnucTerr) refined near the focus into a disordered chain of nucleosomes (beads
+// FACTS nuc_w across, about 13 nm apart), each walk point a loop domain the chain winds about before it moves to the next
+// (loops: Rao et al. 2014), not the tidy 30 nm coil of old textbooks (Ou et al. 2017). The chain passes through the -1
+// nucleosome, the bare promoter and the +1 nucleosome of the albumin gene (dnucPath: drawn by the helix level once they
+// are a few pixels; here only before that, and the bare stretch as a thread), and keeps clear of them and of a chimney
+// over the focus, so the reading is seen from above.
+//   Tiers by screen size: the speck; then every bead as a shaded point (its alpha its area under a pixel) and the linker
+// as hairlines (alpha their true width under a pixel); from f = 1 the nearest DNUC.NM beads as 3D nucleosomes (a core
+// with the DNA's left-handed gyres painted on) joined by 3D linkers, the points fading where they come; from Z
+// DNUC.faceZ the cut face, the nucleoplasm, as the nucleus's own (DNUC_FACE), which it then replaces.
+//   Frame: one unit is size_chromatin_view / 2 (125 nm), axes the content's, the origin DNUC.fy units under the focus.
+// Child: the helix level, its centre DNUC.fy of its units under the focus.
+// Illustrative: the chain, its loops and spacing, the beads' turns, the colours, the clear chimney.
+
+SETS.chromatin = function (K) {
+  const { THREE } = K, set = K.newSet('chromatin'), Lkey = DIVE_LKEY.chromatin, L = ZL(Lkey), U = dnucU('chromatin');
+  const kh = Math.pow(10, ZL(DIVE_LKEY.helix) - L), fy = DNUC.fy;
+  const child = { at: [0, fy - fy * kh, 0], q: [0, 0, 0, 1] };
+  const mk = {};
+  const st = Z => {
+    const f = Math.pow(10, L - Z), lf = L - Z;
+    const wS = diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB = diveTier(f, -1.7, null), wM = diveTier(f, 0, null);
+    // the helix level's own nucleosomes (the -1 and +1) take over these two beads once they are a few pixels
+    const hx = diveTier(Math.pow(10, ZL(DIVE_LKEY.helix) - Z), -2.0, null) >= 0.5;
+    const face = Z <= DNUC.faceZ;
+    return { f, lf, wS, wB, wM, hx, face };
+  };
+  // what draws at a state: beads within the view's reach (rank order), the 3D ones, their links, the points' range
+  const parts = w => {
+    if (!mk.D) return null;
+    const reach = 0.9 * DIVE.lim / w.f, n = dnucUnder(mk.D, reach);
+    const m = w.wM > 0.003 ? Math.max(0, Math.min(DNUC.NM, n - 2)) : 0;
+    const l = m ? dnucUnder(mk.LR, 2 + m) : 0;
+    const a = Math.max(w.hx ? 2 : 0, w.wM >= 0.999 ? 2 + m : 0);
+    // hairlines: the bare stretch's, then the links whose both beads are within reach (at most DNUC.NL)
+    const lb = mk.nBare + dnucUnder(mk.LLR, Math.min(n, DNUC.NL)), la = w.hx ? mk.nBare : 0;
+    return { n, m, l, a, pn: Math.max(0, n - a), la: 2 * la, lc: 2 * (lb - la) };
+  };
+  Object.assign(set, {
+    L, Lkey, child, childKey: 'helix', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
+    tiers: { speck: DIVE_TIER.speck, shape: [-1.7, 0.3], detail: [0, 2.5], context: [1.5, 2.5] }, prime: [],
+    build(K2, F) {
+      set.F = F;
+      if (!mk.B) { mk.B = dnucChain(K); if (!mk.B) return true; }
+      makeAll(F);
+      return false;
+    },
+    update(P) {
+      if (!mk.pg) return;
+      const w = st(P.dz), s = w.f, q = parts(w);
+      mk.speck.obj.visible = w.wS > 0.003; mk.speck.mat.uniforms.uW.value = w.wS;
+      mk.pts.visible = w.wB > 0.003 && q.pn > 0; mk.pg.setDrawRange(q.a, q.pn);
+      const u = mk.pm.uniforms; u.uW.value = w.wB; u.uMR.value = 2 + q.m; u.uMW.value = 1 - w.wM;
+      mk.lines.visible = w.wB > 0.003 && q.lc > 0; mk.lg.setDrawRange(q.la, q.lc); mk.lm.uniforms.uW.value = w.wB;
+      mk.beads.visible = q.m > 0; mk.beads.count = q.m; dnucFade(mk.bm, w.wM);
+      mk.links.visible = q.l > 0; mk.links.count = q.l; dnucFade(mk.km, w.wM);
+      mk.face.visible = w.face;
+      if (w.face) { const c = mk.fm.uniforms; c.uK.value = 1 / s; c.uPxu.value = divePxu(s); }
+    },
+    // the fraction of the view it covers: the cut face (all of it), or the grain's ball, about two thirds filled
+    cover(Z, view = 1) {
+      const w = st(Z);
+      if (w.face) return 1;
+      return w.wB * 0.65 * diveDiscCover(0, DNUC.Rb / U * w.f, view);
+    },
+    sdf: p => Math.hypot(p[0], p[1], p[2]) - 1,
+    contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
+    counts(Z) {
+      const w = st(Z), lf = L - Z;
+      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.pg) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      const q = parts(w);
+      let draws = 0, tris = 0, points = 0, segs = 0;
+      if (w.wS > 0.003) { draws++; points++; }
+      if (w.wB > 0.003 && q.pn > 0) { draws++; points += q.pn; }
+      if (w.wB > 0.003 && q.lc > 0) { draws++; segs += q.lc / 2; }
+      if (q.m > 0) { draws++; tris += q.m * mk.bg.index.count / 3; }
+      if (q.l > 0) { draws++; tris += q.l * mk.kg.index.count / 3; }
+      if (w.face) { draws++; tris += 2; }
+      return { draws, tris, points, segs };
+    },
+  });
+
+  function makeAll(F) {
+    const B = mk.B, i10 = DIVE_CHAIN.indexOf('chromatin'), nb = B.P.length / 3;
+    // (positions: metres from the focus over U are already x - F: the focus is the origin as drawn)
+    const lit = K.rgb(DNUC.lit), core = K.rgb(DNUC.core), R = K.rng(6602);
+    // ------------------------------------------------------------------------------- the beads as points --
+    mk.pg = K.pointsGeo(nb);
+    const PP = mk.pg.attributes.position.array, PC = mk.pg.attributes.aCol.array, PS = mk.pg.attributes.aSize.array, PR = new Float32Array(nb);
+    const bs = ZF('nuc_w') / U;
+    for (let i = 0; i < nb; i++) {
+      PP[3 * i] = B.P[3 * i] / U; PP[3 * i + 1] = B.P[3 * i + 1] / U; PP[3 * i + 2] = B.P[3 * i + 2] / U;
+      const b = 0.88 + 0.22 * R();
+      for (let c = 0; c < 3; c++) PC[3 * i + c] = Math.min(1, (0.62 * lit[c] + 0.38 * core[c]) * b);
+      PS[i] = bs; PR[i] = i;
+    }
+    mk.pg.setAttribute('aR', new THREE.BufferAttribute(PR, 1));
+    // the beads' distances from the focus in rank order (units), kept rising (the two specials first), for the reach
+    mk.D = new Float64Array(nb);
+    for (let i = 0; i < nb; i++) mk.D[i] = Math.max(i ? mk.D[i - 1] : 0, Math.hypot(PP[3 * i], PP[3 * i + 1], PP[3 * i + 2]));
+    mk.pg.computeBoundingSphere();
+    mk.pm = new THREE.ShaderMaterial({
+      uniforms: { uPx: K.U.uPx, uW: { value: 1 }, uMR: { value: 0 }, uMW: { value: 1 }, uRb: { value: DNUC.Rb / U } },
+      vertexShader: `uniform float uPx, uW, uMR, uMW, uRb; attribute vec3 aCol; attribute float aSize, aR; varying vec3 vC; varying float vA;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+  float px = aSize * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6), a = uW * min(1.0, px * px);
+  if (aR >= 2.0 && aR < uMR) a *= uMW;   // (where the 3D nucleosomes come)
+  a *= 1.0 - smoothstep(0.6 * uRb, uRb, length(position));   // (the grain's ball has no edge: it thins out)
+  vC = aCol; vA = a; gl_PointSize = clamp(px, 1.0, 400.0);
+  if (a < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}`,
+      fragmentShader: `varying vec3 vC; varying float vA;
+void main() {
+  vec2 c = (gl_PointCoord - 0.5) * 2.0; float r2 = dot(c, c);
+  if (r2 > 1.0) discard;
+  vec3 n = vec3(c.x, -c.y, sqrt(1.0 - r2));
+  float df = max(dot(n, normalize(vec3(-0.45, 0.6, 0.65))), 0.0), band = smoothstep(0.55, 0.75, sqrt(r2));
+  gl_FragColor = vec4(vC * (0.4 + 0.7 * df) * (1.0 - 0.18 * band), vA);
+}`,
+      transparent: true,
+    });
+    diveClip(mk.pm);
+    mk.pts = new THREE.Points(mk.pg, mk.pm);
+    // ----------------------------------------------------------------------- the linker as hairlines --
+    const S = B.S, nSeg = mk.nSeg = S.length / 6;
+    mk.nBare = B.nBare; mk.LLR = Float64Array.from(B.LLR);
+    mk.lg = K.linesGeo(nSeg);
+    const LP = mk.lg.attributes.position.array, LC = mk.lg.attributes.aCol.array;
+    for (let i = 0; i < S.length; i++) LP[i] = S[i] / U;
+    for (let i = 0; i < nSeg * 2; i++) { LC[3 * i] = lit[0] * 0.95; LC[3 * i + 1] = lit[1] * 0.9; LC[3 * i + 2] = lit[2] * 0.85; }
+    mk.lg.computeBoundingSphere();
+    mk.lm = new THREE.ShaderMaterial({
+      uniforms: { uPx: K.U.uPx, uW: { value: 1 }, uD: { value: ZF('size_helix') / U } },
+      vertexShader: `uniform float uPx, uW, uD; attribute vec3 aCol; varying vec3 vC; varying float vA;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+  float px = uD * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6); vA = uW * clamp(px, 0.0, 1.0); vC = aCol; }`,
+      fragmentShader: `varying vec3 vC; varying float vA;
+void main() { if (vA < 0.004) discard; gl_FragColor = vec4(vC, vA); }`,
+      transparent: true, depthWrite: false,
+    });
+    diveClip(mk.lm);
+    mk.lines = new THREE.LineSegments(mk.lg, mk.lm);
+    // --------------------------------------------------------------- the nearest beads in 3D, and their links --
+    const NM = Math.min(DNUC.NM, Math.max(0, nb - 2));
+    mk.bg = new THREE.CylinderGeometry(bs / 2, bs / 2, ZF('nuc_h') / U, 14, 1);
+    mk.bm = dnucNucMat(K, set, bs / 2, ZF('nuc_h') / U, true);
+    mk.beads = new THREE.InstancedMesh(mk.bg, mk.bm, Math.max(1, NM));
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), One = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
+    for (let i = 0; i < NM; i++) {
+      const j = i + 2;
+      Q.setFromUnitVectors(Y, V.set(...K.unit(R)));
+      M.compose(new THREE.Vector3(PP[3 * j], PP[3 * j + 1], PP[3 * j + 2]), Q, One);
+      mk.beads.setMatrixAt(i, M);
+      const b = 0.9 + 0.2 * R(); mk.beads.setColorAt(i, C.setRGB(lit[0] * b, lit[1] * b, lit[2] * b));
+    }
+    mk.beads.instanceMatrix.needsUpdate = true; if (mk.beads.instanceColor) mk.beads.instanceColor.needsUpdate = true;
+    // links between consecutive 3D beads, sorted by the larger rank of their two ends (mk.LR: so `count` draws exactly
+    // the links whose both beads draw)
+    const LK = B.links.filter(([a, b]) => a >= 2 && b >= 2 && a < 2 + NM && b < 2 + NM).map(([a, b]) => [a, b, Math.max(a, b)]).sort((x, y) => x[2] - y[2]);
+    mk.LR = Float64Array.from(LK.map(x => x[2] + 0.5));
+    mk.kg = new THREE.CylinderGeometry(ZF('size_helix') / U / 2, ZF('size_helix') / U / 2, 1, 6, 1, true);
+    mk.km = dnucLit(K, set, { color: DNUC.lit, inst: true });
+    mk.links = new THREE.InstancedMesh(mk.kg, mk.km, Math.max(1, LK.length));
+    LK.forEach(([a, b], i) => {
+      const pa = new THREE.Vector3(PP[3 * a], PP[3 * a + 1], PP[3 * a + 2]), pb = new THREE.Vector3(PP[3 * b], PP[3 * b + 1], PP[3 * b + 2]), d = pb.clone().sub(pa), l = d.length();
+      Q.setFromUnitVectors(Y, d.normalize());
+      M.compose(pa.add(pb).multiplyScalar(0.5), Q, new THREE.Vector3(1, l, 1));
+      mk.links.setMatrixAt(i, M);
+    });
+    mk.links.instanceMatrix.needsUpdate = true;
+    // ---------------------------------------------------------------------------------------- the cut face --
+    const qi = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion(...DIVE.Q.chromatin).invert()));
+    const fg = new THREE.PlaneGeometry(12, 12, 1, 1).rotateX(-Math.PI / 2);
+    mk.fm = new THREE.ShaderMaterial({
+      uniforms: Object.assign(dnucFaceU(THREE, dnucTerr(K)), { uQi: { value: qi }, uK: { value: 1 }, uPxu: { value: 1 }, uKn: { value: U / dnucU('nucleus') } }),
+      vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
+void main() { vP = vec3(position.x, uPlane, position.z); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
+      fragmentShader: `uniform mat3 uQi; uniform float uK, uPxu, uKn, uCoreR; varying vec3 vP;
+${DIVE_OCTAVE}
+${DNUC_FACE}
+void main() { if (dot(vP.xz, vP.xz) > uCoreR * uCoreR) discard; vec4 c = dnucFace(uQi * vP * uK * uKn, uPxu / uKn); gl_FragColor = vec4(c.rgb, 1.0); }`,
+      side: THREE.DoubleSide, depthWrite: false,
+    });
+    Object.assign(mk.fm.uniforms, DIVE.u);
+    mk.face = new THREE.Mesh(fg, mk.fm);
+    mk.speck = dnucSpeck(K, set, 'chromatin', [0, -DNUC.fy, 0], 2);
+    set.mats.push(mk.pm, mk.lm, mk.fm);
+    mk.face.renderOrder = 11 + 3 * i10;
+    mk.lines.renderOrder = mk.pts.renderOrder = mk.beads.renderOrder = mk.links.renderOrder = mk.speck.obj.renderOrder = 12 + 3 * i10;
+    for (const ob of [mk.pts, mk.lines, mk.beads, mk.links, mk.face]) { ob.frustumCulled = false; ob.visible = false; }
+    set.group.add(mk.face, mk.lines, mk.pts, mk.beads, mk.links, mk.speck.obj);
+    set.prime = [mk.speck.geo, mk.pg, mk.lg, mk.bg, mk.kg, fg];
+  }
+  return set;
+};
+// a nucleosome's look (the chromatin's 3D beads; the helix's cores with paint false): a protein core, and with paint the
+// DNA's gyres (nuc_turns left-handed turns of the helix's width) painted on its side in the instance's colour
+function dnucNucMat(K, set, r, h, paint) {
+  const t = ZF('nuc_turns');
+  return dnucLit(K, set, {
+    color: DNUC.core, inst: true,
+    fhead: `uniform vec3 uCore;`, uniforms: { uCore: { value: new K.THREE.Color(...K.rgb(DNUC.core)) } },
+    frag: paint ? `float side = step(${(0.97 * r).toFixed(6)}, length(vL.xz));
+  float ph = (vL.y / ${h.toFixed(6)} + 0.5) * ${t.toFixed(3)} + atan(vL.z, vL.x) / 6.2831853, k = fract(ph);
+  float g = smoothstep(0.0, 0.14, k) * (1.0 - smoothstep(0.86, 1.0, k));
+  base = side > 0.5 ? vC * (0.5 + 0.5 * g) : uCore * 0.9;` : 'base = uCore;',
+  });
+}
+
+// ----------------------------------------------------------------------------------------------- the chain --
+// Chromosome 4's walk near the focus refined into beads (metres from the focus, content axes): from the +1 nucleosome's
+// stub forward, and from the -1's back, a walk of steps about 13 nm, winding about each walk point in turn (a domain of
+// about 90 nm) before moving to the next; steps that would enter the cleared zone or leave the nucleus are tried again.
+// The domains' bead count is DNUC.dom (about DNUC.NB then fall within DNUC.Rb). Kept: the beads within DNUC.Rb, at most DNUC.NB, sorted by distance (ranks 0 and 1: the -1 and +1 nucleosomes).
+// Returns { P (Float64, 3 a bead), S (line segments, the bare stretch's first: nBare), links ([rank, rank]) }.
+function dnucChain(K) {
+  if (DNUC.chain) return DNUC.chain;
+  const T = dnucTerr(K), Pth = dnucPath(), v3 = K.v3, Un = dnucU('nucleus'), Fn = DNUC.Fn, Rb = DNUC.Rb;
+  const toM = p => [(p[0] - Fn[0]) * Un, (p[1] - Fn[1]) * Un, (p[2] - Fn[2]) * Un];
+  const W = T.w4.map(toM), j0 = T.j4;
+  const inside = p => Math.hypot(p[0] / Un + Fn[0], p[1] / Un + Fn[1], p[2] / Un + Fn[2]) < 0.975;
+  // one half of the chain, resumable: run(h, n) takes at most n more steps (a load step stays short)
+  const M = DNUC.dom;
+  const half = (dir, seed) => { const t0 = dir > 0 ? Pth.t1 : Pth.t0.map(x => -x), p = v3.add(dir > 0 ? Pth.x1 : Pth.x0, v3.mul(t0, 7e-9)); return { dir, R: K.rng(seed), out: [p], p, d: t0.slice(), j: j0 + dir, k: 0, m: 0, done: false }; };
+  const run = (h, n) => {
+    while (!h.done && n > 0) {
+      const v = W[h.j];
+      if (h.j < 0 || h.j >= W.length || h.k >= 12 || v3.len(v) > 6e-7) { h.done = true; break; }
+      const Mk = v3.len(v) > Rb + 9e-8 ? Math.ceil(M / 8) : M;   // (a far domain's beads are dropped: only travel there)
+      if (h.m >= Mk) { h.j += h.dir; h.k++; h.m = 0; continue; }
+      h.m++; n--;
+      const R = h.R;
+      let ok = false, q = null, nd = null;
+      for (let tr = 0; tr < 10 && !ok; tr++) {
+        const dv = v3.sub(v, h.p), l = v3.len(dv), pull = 0.9 * Math.min(1.5, Math.max(0, (l - 6e-8) / 6e-8));
+        nd = v3.norm(v3.add(v3.add(v3.mul(h.d, tr ? 0.3 : 0.6), v3.mul(K.unit(R), 0.75)), v3.mul(dv, pull / (l || 1))));
+        q = v3.add(h.p, v3.mul(nd, 1.3e-8 * (0.85 + 0.3 * R())));
+        if (Pth.clear(q, 9.5e-9) && inside(q)) ok = true;
+      }
+      if (!ok) { h.d = K.unit(R); continue; }
+      h.p = q; h.d = nd; h.out.push(q);
+    }
+    return h.done;
+  };
+  const C0 = DNUC.cs || (DNUC.cs = { f: half(1, 6600), b: half(-1, 6601) });
+  if (!run(C0.f, 6000) || !run(C0.b, 6000 - 0)) return null;
+  const c = { f: C0.f.out, b: C0.b.out };
+  // the specials first: the -1 and +1 nucleosomes' centres
+  const chain = c.b.slice().reverse().map(p => ({ p })).concat([{ p: Pth.N0.C, sp: 0 }, { p: Pth.N1.C, sp: 1 }], c.f.map(p => ({ p })));
+  const kept = chain.filter(e => e.sp !== undefined || v3.len(e.p) < Rb);
+  const others = kept.filter(e => e.sp === undefined).sort((a, b) => v3.len(a.p) - v3.len(b.p)).slice(0, DNUC.NB - 2);
+  const order = [kept.find(e => e.sp === 0), kept.find(e => e.sp === 1)].concat(others);
+  order.forEach((e, i) => { e.rank = i; });
+  const P = new Float64Array(order.length * 3);
+  order.forEach((e, i) => { P[3 * i] = e.p[0]; P[3 * i + 1] = e.p[1]; P[3 * i + 2] = e.p[2]; });
+  // segments: the bare stretch first (-1's centre, the promoter every 10 letters, +1's centre), then the chain's links
+  // between consecutive kept beads (not across the two specials: the bare stretch is that link)
+  const S = [], seg = (a, b) => S.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+  const [S0, S1] = DNUC.bare;
+  let prev = Pth.N0.C;
+  for (let s = S0; s <= S1; s += 10) { const q = Pth.at(s).p; seg(prev, q); prev = q; }
+  seg(prev, Pth.N1.C);
+  const nBare = S.length / 6, links = [];
+  for (let i = 1; i < chain.length; i++) {
+    const a = chain[i - 1], b = chain[i];
+    if (a.rank === undefined || b.rank === undefined || (a.sp === 0 && b.sp === 1)) continue;
+    links.push([a.rank, b.rank, a.p, b.p]);
+  }
+  // the links in the order of their farther bead's rank (so a draw count takes exactly those within reach)
+  links.sort((x, y) => Math.max(x[0], x[1]) - Math.max(y[0], y[1]));
+  for (const k of links) seg(k[2], k[3]);
+  const LLR = links.map(k => Math.max(k[0], k[1]) + 0.5);
+  DNUC.chain = { P, S, nBare, links: links.map(k => [k[0], k[1]]), LLR, M, n: c.f.length + c.b.length };
+  return DNUC.chain;
+}
