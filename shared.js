@@ -3687,7 +3687,7 @@
     OV.room = new THREE.Group(); OV.room.matrixAutoUpdate = false;
     OV.root.add(OV.room);
     OV.panelG = new THREE.Group();
-    OV.panel = sheet(720, 1920, 0.42, 53);   // (the tallest it gets: a room on this headset with a three-line note, at a station, 1885 px)
+    OV.panel = sheet(720, 1920, 0.42, 53);   // (the tallest it gets: the Settings tab in a room, in AR, at a station, with a take's failed line, about 1915 px; taller is logged, 'menu too tall')
     OV.panelG.add(OV.panel.mesh); OV.root.add(OV.panelG);
     OV.panel.mesh.userData.shell = { kind: 'panel' };
     // the Story tab: the story's own two panels (its text and explore panes, its play bar), their textures shown on
@@ -5427,8 +5427,10 @@
     const label = (s, col) => { ctx.font = FONT(22, 700); ctx.fillStyle = col || MUTED; ctx.fillText(s.toUpperCase(), x, y); y += 36; };
     const note = (s, at) => { ctx.font = FONT(21); ctx.fillStyle = MUTED; wrapText(ctx, s, x + bw + 16, at + 2, bw, 28, 2); };   // (beside a button)
     // as tall as what it shows (it hangs from its top edge, so the tabs stay put): the background goes in behind
+    // (a tab taller than the canvas loses its last rows: logged once a height, v265, which the smoke take-all block reads)
     const finish = y => {
       const H = Math.min(S.h, Math.ceil(y));
+      if (y > S.h && S.over !== Math.ceil(y)) { S.over = Math.ceil(y); log('menu too tall', { tab: PNL.tab, y: Math.ceil(y), h: S.h }); }
       ctx.globalCompositeOperation = 'destination-over';
       rr(ctx, 0, 0, W, H, 24); ctx.fillStyle = 'rgba(8,15,28,0.95)'; ctx.fill();
       ctx.globalCompositeOperation = 'source-over';
@@ -5534,7 +5536,7 @@
       // the frame-rate read-out low in your view (this headset's own, never the room's); beside it since v263 Take all stories
       // (index.html HOST.offline, as the Stories screen's row on a page: every story's files and narration on this headset
       // for use offline, its progress on the button; this device's own, never the room's). Side by side, as the tab has no
-      // room for another row (a room in AR at a station is about 1885 px of 1920); alone, each keeps its note
+      // room for another row (a room in AR at a station with a failed take's line is about 1915 px of 1920); alone, each keeps its note
       const ta = takeRow();
       if (HOST.xr.setFps) {
         const fo = fpsOn();

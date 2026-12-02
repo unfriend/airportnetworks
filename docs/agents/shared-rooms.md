@@ -39,10 +39,10 @@
   - 1178: The studio in a room (4.8 KB)
 - 1227: Moving a station by hand, and the two locks (3.1 KB)
   - 1246: Two locks (1.4 KB)
-- 1268: The headset's menu (25.8 KB)
+- 1268: The headset's menu (25.9 KB)
   - 1276: Getting around: how the menu opens, floats and is grabbed (6.0 KB)
   - 1335: The menu: Story tab (1.2 KB)
-  - 1349: The menu: Settings tab (4.1 KB)
+  - 1349: The menu: Settings tab (4.2 KB)
   - 1388: The menu: Circles tab and the keypad (2.7 KB)
   - 1415: The menu: Debug tab (3.6 KB)
   - 1450: Limited and full menus (7.6 KB)
@@ -1369,7 +1369,7 @@ page's); a studio circle made for a scene `{ story: 'studio', sc: true, x, z, ya
     file counts are drawn only when it is redrawn anyway), then *All stories here*, *Take again: n left*, *Too little
     room* or *Offline: try again*; a take that could not start (no worker to ask) clears itself and says so; this
     device's own, never in `state()` or the room: `docs/agents/packages.md`, "Take all stories"; side by side because the
-    tab has no room for another row, about 1885 px of 1920 at its tallest; beside *Frame rate*, greyed without a service
+    tab has no room for another row, about 1915 px of 1920 at its tallest (a room, AR, at a station, a failed take's line; a tab drawn taller is logged, `menu too tall`, v265); beside *Frame rate*, greyed without a service
     worker its reason stands in the button's place, and a take that failed (too little room, offline, files left, could
     not start) has its reason on one line under the row (30 px, only then); alone, either keeps its note beside it), *Developer mode:
     on/off* (v125, this device's own, a note beside it: "Developer mode"), *My menu: only me* / *my circle* (this menu

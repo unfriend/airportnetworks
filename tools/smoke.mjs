@@ -410,6 +410,34 @@ for (const key of STORY_KEYS.filter(k => runs(k) || runs('load ' + k))) {
     })()`));
     if (bad.length) errors.push(`${key}: a draw hook moved the eye camera it was given (in a headset: the scene stuck to the head): ${bad.join(', ')}`);
   });
+  // (v265) the three oldest stories' camera [lat, lon, dist, tilt, heading]: in a headset a tilted chapter's globe or cell
+  // is turned by the camera's own direction (storyCam), and Explore pressed there must not turn it (airports, v264: 27
+  // degrees in the Degree chapter, the tilt dropped). Every tilted moment, a pretend session: xrPlace before and after
+  if (key === 'airports' || key === 'proteins') await step(`${key}: Explore in a tilted chapter leaves the headset's globe as it is`, async () => {
+    const bad = await page.evaluate(() => HOST.cur.peek(`(() => {
+      const out = [], xr = GL.renderer.xr, was = xr.isPresenting, on = XR.on, t0 = APP.t, p0 = APP.playing;
+      let n = 0;
+      try {
+        for (let t = 1; t < T_END - 1; t += 3) {
+          const c = camAt(storyT(t));
+          if (!c[3] && !c[4]) continue;
+          n++;
+          APP.enterStory(t); APP.playing = false;
+          xr.isPresenting = true; XR.on = true;
+          xrPlace(storyCam(storyT(APP.t)));
+          const q0 = GL.world.quaternion.clone();
+          APP.enterExplore();
+          xrPlace(orbit.cur);
+          const a = q0.angleTo(GL.world.quaternion) * 180 / Math.PI;
+          if (a > 0.5) out.push('at ' + t + ' s (tilt ' + c[3].toFixed(0) + ') the globe turned ' + a.toFixed(1) + ' degrees');
+          xr.isPresenting = was; XR.on = on;
+        }
+      } finally { xr.isPresenting = was; XR.on = on; APP.enterStory(t0); APP.playing = p0; }
+      if (!n) out.push('no tilted moment found (the check tests nothing)');
+      return out;
+    })()`));
+    if (bad.length) errors.push(`${key}: Explore in a tilted chapter, in a headset: ${bad.join('; ')}`);
+  });
   if (key === 'lbi') await step('lbi: every scene and control in explore mode', () => page.evaluate(async () => {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     for (const [k] of HOST.cur.peek('SCENES')) {
@@ -14709,6 +14737,9 @@ if (runs('take all')) {
       await tp.waitForFunction(() => { const m = HOST.offline.state().msg; return !!m && (m.state === 'done' || m.state === 'full' || m.state === 'off'); }, null, { timeout: 600000, polling: 1000 });
       const hs2 = await tp.evaluate(async () => { await window.__fp.runUntil(null, 120); const r = HOST.collab.menuFind('takeall'); const s = HOST.session; if (s) { await s.end(); await window.__fp.runUntil(() => !HOST.session, 2000).catch(() => 0); } return r ? r.label : null; });
       if (hs2 !== 'All stories here') out.push('headset menu, after the take: ' + JSON.stringify(hs2));
+      // (v265: no tab drawn taller than the menu's 1920 px canvas, shared.js finish: its last rows would be lost)
+      const tall = await tp.evaluate(() => window.__collabLog.filter(e => e.ev === 'menu too tall').map(e => e.tab + ' ' + e.y));
+      if (tall.length) out.push('a menu tab taller than its canvas: ' + tall.join(', '));
       const r = await tp.evaluate(async () => {
         const m = HOST.offline.state().msg, ix = await (await fetch('packages/index.json', { cache: 'no-store' })).json(), c = await caches.open('networks-packages');
         const miss = [], keys = [];
@@ -14734,6 +14765,24 @@ if (runs('take all')) {
     } catch (e) { out.push(String(e && e.message || e)); }
     await ctx.close();
     errors.push(...out.map(o => 'take all: ' + o));
+  });
+  // (v265) no worker will ever come (the browser refuses the registration): a take ends at once, the button back to
+  // Take all stories, not left on Taking all (serviceWorker.ready never settles there)
+  await step('take all: with the worker\'s registration refused, a take ends and the button can be pressed again', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 } }), tp = await ctx.newPage(), out = [];
+    tp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message)));
+    await tp.addInitScript(() => { if (navigator.serviceWorker) navigator.serviceWorker.register = () => Promise.reject(new DOMException('refused by the test', 'SecurityError')); });
+    try {
+      await tp.goto(base + 'index.html');
+      await tp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.offline && document.readyState === 'complete', null, { timeout: 60000 });
+      const r = await tp.evaluate(async () => {
+        const ok = await Promise.race([HOST.offline.take(false), new Promise(r => setTimeout(() => r('still waiting'), 5000))]);
+        return { ok, want: HOST.offline.state().want, label: document.getElementById('btnTakeAll').textContent };
+      });
+      if (r.ok !== false || r.want || r.label !== 'Take all stories') out.push(JSON.stringify(r));
+    } catch (e) { out.push(String(e && e.message || e)); }
+    await ctx.close();
+    errors.push(...out.map(o => 'take all, no worker: ' + o));
   });
 }
 if (runs('frame rate')) {
@@ -16738,6 +16787,8 @@ if (runs('spaceship')) {
     const vis = await sp.evaluate(() => HOST.collab.menuVis());
     console.log('    the Settings tab with a ship flying: ' + vis + ' px of 1920');
     if (!(vis > 1500 && vis < 1900)) bad.push('the Settings tab is ' + vis + ' px tall (of 1920: little margin left)');
+    const tall = await sp.evaluate(() => window.__collabLog.filter(e => e.ev === 'menu too tall').map(e => e.tab + ' ' + e.y));
+    if (tall.length) bad.push('a menu tab taller than its canvas (v265): ' + tall.join(', '));
     await sp.evaluate(() => { HOST.collab.panelOpen(false); HOST.ships.launch(false); window.__wtick(2); }); await tick(2);
     // clicks of the right stick while flying: pushed past 0.5 nothing (two within 0.4 s neither land nor open the menu)
     await hold('R', [0.2, 1.1, -0.3]);

@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 264, id: 'aba9f2cf8193ff44', format: 'networks-64' },
+  shell: { n: 265, id: 'bb92e852d88139a9', format: 'networks-64' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -6342,7 +6342,14 @@ HOST.bare = (function () {
 // The service worker caches the app for offline use; browsers that support it
 // (Chrome, Edge, Meta Quest Browser, Android) then offer to install it.
 if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker not registered:', err)));
+  // (no worker will come, v265: the registration refused, or a first install thrown away with none active; HOST.offline's
+  // take asks no longer then, as serviceWorker.ready would wait for good)
+  let swFail;
+  HOST.swFailed = new Promise(r => { swFail = r; });
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(reg => {
+    const w = reg.installing || reg.waiting;
+    if (!reg.active && w) w.addEventListener('statechange', () => { if (w.state === 'redundant' && !reg.active) swFail('install'); });
+  }).catch(err => { console.warn('Service worker not registered:', err); swFail('register'); }));
   // An update took over while this page runs: the stories already loaded may be from the old
   // version. Reload at the next quiet moment (the Stories screen, not in a headset) so the page
   // and its stories match. Not on a first visit, when the worker simply starts looking after the page.
@@ -6390,7 +6397,9 @@ HOST.offline = (function () {
   }
   async function post() {
     if (!SW) return false;
-    const r = await SW.ready.catch(() => null), w = (r && r.active) || SW.controller;
+    // (ready, or the registration's failure: ready never rejects, and waits for good when no worker will come; a first
+    // visit's worker still installing is waited for)
+    const r = await Promise.race([SW.ready, HOST.swFailed ? HOST.swFailed.then(() => null) : new Promise(() => {})]).catch(() => null), w = (r && r.active) || SW.controller;
     if (!w) return false;
     w.postMessage({ type: 'take', hidden: !!(HOST.dev && HOST.dev.on && HOST.dev.on()) });
     return true;
