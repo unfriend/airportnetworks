@@ -224,6 +224,22 @@ reworded spoken lines and the calm ladder (commits 2c23e61 to 34fefb0 on `dev`).
   cell, the nucleus and the chromatin about 0.3 to 0.5 ms dearer: the closed, two-sided mitochondria and cores and the
   fragment cut; the run-to-run spread is about 0.5 ms a chapter). The headset's pictures at the hunt's times show the
   slabs, slivers and spikes gone, looking ahead only (the bench cannot turn the head).
+- After the glitch round (71fb201; the owner, 2 December 2026: "the zoom is beautiful"), a separate re-check found
+  the three faults gone headless (the same Z and looks) and on the Quest (41 left-eye pictures, t = 154 to 250 s; nobody
+  compared the job's fingerprint with 71fb201, the pictures match the fixed look). For the owner to judge when worn:
+  a mitochondrion hanging over the head and cut by the dome now shows a large bright striped cut (the cristae cap,
+  `vDCap` in `sets/cell.js`; t about 198 to 202 s, top right); a solid orange and lilac wedge at the right edge of the
+  view at t = 238 to 246 s (it was a see-through spike: probably a near nucleosome core cut by the room and capped; if
+  the owner still calls it an edge to infinity, look at the cap in `sets/nucleus.js` first). Seen and left: looking up
+  at Z -5.3 to -5.55 the whole view is the cell box's flat pink cap, then an oval hole to -5.7 (so it was in e24186a);
+  the room's hazy foot (a dark ellipse smears a little at Z -3.23). The re-check's fresh sweep (every 0.07, six looks)
+  was only partly looked at (not: down, the first sheets of left, right and back, the head 0.3 m back). The frame
+  difference pass reports FAIL around you in both builds (it predicts by flat magnification): read it only as before
+  against after (ahead 429 steps over against 438, up 325 against 317, no new worst step). The hunt's tool
+  (`hunt.mjs`: one page load, six looks, head places, a suspect switched off by a private bundle) was written in the
+  session's scratchpad and is not in the repository: `shot.mjs` has the looks and `--lean`; write it again or add
+  it to `src/` when the next hunt comes. The bench's pictures are the left eye looking ahead, at most 20 a job. Next
+  job: the frame time around you (10.5 ms mean), a GPU trace first.
 - Untested around you (only a worn headset shows it): comfort over four minutes surrounded, the clear room's size and
   the head's ball as worn and leaning, the still ring, stereo, the room hidden in AR while the story plays and shown in
   explore (the shell's occlusion against it), both twins of the switch, explore's stick and ladder around you, a shared

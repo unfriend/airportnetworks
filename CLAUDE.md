@@ -88,6 +88,10 @@ with *twelve hours passed*): `bench.mjs send open --to adb --hs <id>` puts it on
 address; the owner need not touch the headset), so look at the phase before queueing behind a long plan (1 December
 2026: the v252 measurement waited behind the automatic plan and never ran). A reload onto a new release starts the
 automatic plan first (about 25 minutes): queue behind it, do not cancel it.
+A headset picture hunt (2 December 2026, the dive's glitches): the bench's pictures are the left eye looking where the
+headset lies, at most 20 a job, so looking up, sideways and behind is checked headless only and said so. A glitch the
+owner reports without a place is found by a sweep of the whole story on the headset (a picture every few seconds, denser
+at the hand-overs) beside a headless one in six looks; unclear ones go to the owner as pictures with the story time.
 `node tools/smoke-all.mjs --blocks` with no value starts the whole suite (two agents did so by mistake on 1 December
 2026): a brief that names smoke blocks gives the ids, or says `--blocks <id,id>` and never the bare switch.
 
