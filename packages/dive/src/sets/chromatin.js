@@ -13,6 +13,13 @@
 // Child: the helix level, its centre DNUC.fy of its units under the focus.
 // Illustrative: the chain, its loops and spacing, the beads' turns, the colours, the clear chimney.
 
+// The look's switches (one line each): DX_SPOOL the nucleosome's shaped spool (bevel, lobed faces, the DNA as a raised
+// cord: normals bent in the fragment from the screen derivatives); DX_STIPPLE the beads' hand-over to 3D nucleosomes as an
+// opaque dissolve over DX_MW decades (false: the old see-through cross-fade over DIVE_TIER.blend)
+const DX_SPOOL = true, DX_STIPPLE = true, DX_MW = 0.12;
+// the thread's one colour from the grain to the helix (the bead points pass from the territory's tan to it as they grow)
+const DX_DNA = DPAL.dna;
+
 SETS.chromatin = function (K) {
   const { THREE } = K, set = K.newSet('chromatin'), Lkey = DIVE_LKEY.chromatin, L = ZL(Lkey), U = dnucU('chromatin');
   const kh = Math.pow(10, ZL(DIVE_LKEY.helix) - L), fy = DNUC.fy;
@@ -20,7 +27,9 @@ SETS.chromatin = function (K) {
   const mk = {};
   const st = Z => {
     const f = Math.pow(10, L - Z), lf = L - Z;
-    const wS = diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB = diveTier(f, -1.7, null), wM = diveTier(f, 0, null);
+    const wS = diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB = diveTier(f, -1.7, null);
+    // (the 3D nucleosomes: their own short ramp, centred where the tier's blend was, unless DX_STIPPLE is off)
+    const wM = DX_STIPPLE ? (x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)))((Math.log10(f) - 0.15 + DX_MW / 2) / DX_MW) : diveTier(f, 0, null);
     // the helix level's own nucleosomes (the -1 and +1) take over these two beads once they are a few pixels
     const hx = diveTier(Math.pow(10, ZL(DIVE_LKEY.helix) - Z), -2.0, null) >= 0.5;
     const face = Z <= DNUC.faceZ;
@@ -54,8 +63,10 @@ SETS.chromatin = function (K) {
       mk.pts.visible = w.wB > 0.003 && q.pn > 0; mk.pg.setDrawRange(q.a, q.pn);
       const u = mk.pm.uniforms; u.uW.value = w.wB; u.uMR.value = 2 + q.m; u.uMW.value = 1 - w.wM;
       mk.lines.visible = w.wB > 0.003 && q.lc > 0; mk.lg.setDrawRange(q.la, q.lc); mk.lm.uniforms.uW.value = w.wB;
-      mk.beads.visible = q.m > 0; mk.beads.count = q.m; dnucFade(mk.bm, w.wM);
-      mk.links.visible = q.l > 0; mk.links.count = q.l; dnucFade(mk.km, w.wM);
+      mk.beads.visible = q.m > 0; mk.beads.count = q.m;
+      mk.links.visible = q.l > 0; mk.links.count = q.l;
+      // (opaque throughout: a dissolve in the model's own grain, the ball showing through its holes; no see-through stage)
+      if (DX_STIPPLE) { mk.st.value = w.wM >= 0.999 ? 2 : w.wM; } else { dnucFade(mk.bm, w.wM); dnucFade(mk.km, w.wM); }
       mk.face.visible = w.face;
       if (w.face) { const c = mk.fm.uniforms; c.uK.value = 1 / s; c.uPxu.value = divePxu(s); }
     },
@@ -85,7 +96,11 @@ SETS.chromatin = function (K) {
   function makeAll(F) {
     const B = mk.B, i10 = DIVE_CHAIN.indexOf('chromatin'), nb = B.P.length / 3;
     // (positions: metres from the focus over U are already x - F: the focus is the origin as drawn)
-    const lit = K.rgb(DNUC.lit), core = K.rgb(DNUC.core), R = K.rng(6602);
+    const lit = K.rgb(DNUC.lit), core = K.rgb(DNUC.core), dna = K.rgb(DX_DNA), R = K.rng(6602);
+    mk.st = { value: 2 };   // (the dissolve's threshold, shared by the 3D beads and links: 2 = whole)
+    // a bead's two looks: far, the territory's tan (what cream DNA on a lilac core averages to); near, as it grows to a
+    // nucleosome, a cream lit by its core
+    const tan = [0, 1, 2].map(c => 0.62 * lit[c] + 0.38 * core[c]), near = [0, 1, 2].map(c => 0.62 * dna[c] + 0.38 * core[c]);
     // ------------------------------------------------------------------------------- the beads as points --
     mk.pg = K.pointsGeo(nb);
     const PP = mk.pg.attributes.position.array, PC = mk.pg.attributes.aCol.array, PS = mk.pg.attributes.aSize.array, PR = new Float32Array(nb);
@@ -93,7 +108,7 @@ SETS.chromatin = function (K) {
     for (let i = 0; i < nb; i++) {
       PP[3 * i] = B.P[3 * i] / U; PP[3 * i + 1] = B.P[3 * i + 1] / U; PP[3 * i + 2] = B.P[3 * i + 2] / U;
       const b = 0.88 + 0.22 * R();
-      for (let c = 0; c < 3; c++) PC[3 * i + c] = Math.min(1, (0.62 * lit[c] + 0.38 * core[c]) * b);
+      for (let c = 0; c < 3; c++) PC[3 * i + c] = Math.min(1, tan[c] * b);
       PS[i] = bs; PR[i] = i;
     }
     mk.pg.setAttribute('aR', new THREE.BufferAttribute(PR, 1));
@@ -102,23 +117,29 @@ SETS.chromatin = function (K) {
     for (let i = 0; i < nb; i++) mk.D[i] = Math.max(i ? mk.D[i - 1] : 0, Math.hypot(PP[3 * i], PP[3 * i + 1], PP[3 * i + 2]));
     mk.pg.computeBoundingSphere();
     mk.pm = new THREE.ShaderMaterial({
-      uniforms: { uPx: K.U.uPx, uW: { value: 1 }, uMR: { value: 0 }, uMW: { value: 1 }, uRb: { value: DNUC.Rb / U } },
-      vertexShader: `uniform float uPx, uW, uMR, uMW, uRb; attribute vec3 aCol; attribute float aSize, aR; varying vec3 vC; varying float vA;
+      uniforms: { uPx: K.U.uPx, uW: { value: 1 }, uMR: { value: 0 }, uMW: { value: 1 }, uRb: { value: DNUC.Rb / U },
+        uNear: { value: new THREE.Color(...near) }, uTanG: { value: tan[1] } },
+      vertexShader: `uniform float uPx, uW, uMR, uMW, uRb, uTanG; uniform vec3 uNear; attribute vec3 aCol; attribute float aSize, aR; varying vec3 vC; varying float vA, vPx;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
   float px = aSize * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6), a = uW * min(1.0, px * px);
   if (aR >= 2.0 && aR < uMR) a *= uMW;   // (where the 3D nucleosomes come)
   a *= 1.0 - smoothstep(0.6 * uRb, uRb, length(position));   // (the grain's ball has no edge: it thins out)
-  vC = aCol; vA = a; gl_PointSize = clamp(px, 1.0, 400.0);
+  // (on a page and in a ball a crowd tapers over the last 0.06 view units under the section plane: no ruled edge)
+  if (uDSur < 0.5) { float tp = smoothstep(0.0, 0.06, uPlane - diveCP(position).y); a *= tp; px *= 0.55 + 0.45 * tp; }
+  // (tan far, the thread's cream on its core as the bead grows from 6 to 20 pixels)
+  vC = mix(aCol, uNear * (aCol.g / uTanG), smoothstep(6.0, 20.0, px)); vA = a; vPx = px; gl_PointSize = clamp(px, 1.0, 400.0);
   if (a < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
-      fragmentShader: `varying vec3 vC; varying float vA;
+      // (a lit ball with a cool rim, hazed towards the nucleoplasm with depth, its limb softened by colour)
+      fragmentShader: `varying vec3 vC; varying float vA, vPx;
+${DIVE_HAZE}
+${DIVE_BALL}
 void main() {
   vec2 c = (gl_PointCoord - 0.5) * 2.0; float r2 = dot(c, c);
   if (r2 > 1.0) discard;
-  vec3 n = vec3(c.x, -c.y, sqrt(1.0 - r2));
-  float df = max(dot(n, normalize(vec3(-0.45, 0.6, 0.65))), 0.0), band = smoothstep(0.55, 0.75, sqrt(r2));
-  gl_FragColor = vec4(vC * (0.4 + 0.7 * df) * (1.0 - 0.18 * band), vA);
+  float band = smoothstep(0.55, 0.75, sqrt(r2));
+  gl_FragColor = vec4(diveBall(c, r2, vC * (1.0 - 0.16 * band), vPx, ${dpalV3(DPAL.nucleoplasm)}, 0.55, vDiveP), vA);
 }`,
       transparent: true,
     });
@@ -130,7 +151,7 @@ void main() {
     mk.lg = K.linesGeo(nSeg);
     const LP = mk.lg.attributes.position.array, LC = mk.lg.attributes.aCol.array;
     for (let i = 0; i < S.length; i++) LP[i] = S[i] / U;
-    for (let i = 0; i < nSeg * 2; i++) { LC[3 * i] = lit[0] * 0.95; LC[3 * i + 1] = lit[1] * 0.9; LC[3 * i + 2] = lit[2] * 0.85; }
+    for (let i = 0; i < nSeg * 2; i++) { LC[3 * i] = dna[0] * 0.9; LC[3 * i + 1] = dna[1] * 0.88; LC[3 * i + 2] = dna[2] * 0.86; }
     mk.lg.computeBoundingSphere();
     mk.lm = new THREE.ShaderMaterial({
       uniforms: { uPx: K.U.uPx, uW: { value: 1 }, uD: { value: ZF('size_helix') / U } },
@@ -146,15 +167,24 @@ void main() { if (vA < 0.004) discard; gl_FragColor = vec4(vC, vA); }`,
     // --------------------------------------------------------------- the nearest beads in 3D, and their links --
     const NM = Math.min(DNUC.NM, Math.max(0, nb - 2));
     mk.bg = new THREE.CylinderGeometry(bs / 2, bs / 2, ZF('nuc_h') / U, 14, 1);
-    mk.bm = dnucNucMat(K, set, bs / 2, ZF('nuc_h') / U, true);
+    mk.bm = dnucNucMat(K, set, bs / 2, ZF('nuc_h') / U, true, mk.st);
     mk.beads = new THREE.InstancedMesh(mk.bg, mk.bm, Math.max(1, NM));
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), One = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
+    // each bead's axis from the chain (build time): across the plane of its two links, a little tilted, so the DNA enters
+    // and leaves at the rim in the plane of the disc, as it does round a histone octamer
+    const v3 = K.v3, at = j => [PP[3 * j], PP[3 * j + 1], PP[3 * j + 2]], nbr = new Map(), AX = [];
+    for (const [a, b] of B.links) { (nbr.get(a) || nbr.set(a, []).get(a)).push(b); (nbr.get(b) || nbr.set(b, []).get(b)).push(a); }
     for (let i = 0; i < NM; i++) {
-      const j = i + 2;
-      Q.setFromUnitVectors(Y, V.set(...K.unit(R)));
-      M.compose(new THREE.Vector3(PP[3 * j], PP[3 * j + 1], PP[3 * j + 2]), Q, One);
+      const j = i + 2, p = at(j), nb2 = nbr.get(j) || [];
+      let ax = null;
+      if (nb2.length >= 2) { const c = v3.cross(v3.sub(p, at(nb2[0])), v3.sub(at(nb2[1]), p)); if (v3.len(c) > 1e-9 * v3.len(p) + 1e-30) ax = v3.norm(c); }
+      if (!ax && nb2.length) { const d = v3.norm(v3.sub(at(nb2[0]), p)); ax = v3.norm(v3.cross(d, K.unit(R))); }
+      ax = v3.norm(v3.add(ax || K.unit(R), v3.mul(K.unit(R), 0.25)));
+      AX[j] = ax;
+      Q.setFromUnitVectors(Y, V.set(...ax));
+      M.compose(new THREE.Vector3(...p), Q, One);
       mk.beads.setMatrixAt(i, M);
-      const b = 0.9 + 0.2 * R(); mk.beads.setColorAt(i, C.setRGB(lit[0] * b, lit[1] * b, lit[2] * b));
+      const b = 0.9 + 0.2 * R(); mk.beads.setColorAt(i, C.setRGB(b, b, b));
     }
     mk.beads.instanceMatrix.needsUpdate = true; if (mk.beads.instanceColor) mk.beads.instanceColor.needsUpdate = true;
     // links between consecutive 3D beads, sorted by the larger rank of their two ends (mk.LR: so `count` draws exactly
@@ -162,11 +192,16 @@ void main() { if (vA < 0.004) discard; gl_FragColor = vec4(vC, vA); }`,
     const LK = B.links.filter(([a, b]) => a >= 2 && b >= 2 && a < 2 + NM && b < 2 + NM).map(([a, b]) => [a, b, Math.max(a, b)]).sort((x, y) => x[2] - y[2]);
     mk.LR = Float64Array.from(LK.map(x => x[2] + 0.5));
     mk.kg = new THREE.CylinderGeometry(ZF('size_helix') / U / 2, ZF('size_helix') / U / 2, 1, 6, 1, true);
-    mk.km = dnucLit(K, set, { color: DNUC.lit, inst: true });
+    mk.km = dnucLit(K, set, Object.assign({ color: DX_DNA, inst: true, rimK: 0.30, haze: 0.4 }, DX_STIPPLE ? dnucStipple(mk.st, 'vec3(260.0, 6.0, 260.0)') : {}));
     mk.links = new THREE.InstancedMesh(mk.kg, mk.km, Math.max(1, LK.length));
+    // (a link leaves its first bead at the rim, high on the wrap, and enters the next low on it: from the DNA's centre
+    // line, bs / 2 - the helix's radius from the axis, toward the other bead across its axis; links run in chain order)
+    const rw = bs / 2 - ZF('size_helix') / U / 2, hw = 0.3 * ZF('nuc_h') / U;
+    const rim = (j, o, sg) => { const p = at(j), ax = AX[j]; if (!ax) return p; let d = v3.sub(at(o), p); d = v3.sub(d, v3.mul(ax, v3.dot(d, ax))); return v3.add(v3.add(p, v3.mul(v3.norm(d), rw)), v3.mul(ax, sg * hw)); };
     LK.forEach(([a, b], i) => {
-      const pa = new THREE.Vector3(PP[3 * a], PP[3 * a + 1], PP[3 * a + 2]), pb = new THREE.Vector3(PP[3 * b], PP[3 * b + 1], PP[3 * b + 2]), d = pb.clone().sub(pa), l = d.length();
-      Q.setFromUnitVectors(Y, d.normalize());
+      const ea = rim(a, b, 1), eb = rim(b, a, -1);
+      const pa = new THREE.Vector3(...ea), pb = new THREE.Vector3(...eb), d = pb.clone().sub(pa), l = Math.max(d.length(), 1e-9);
+      Q.setFromUnitVectors(Y, l > 1e-9 ? d.normalize() : V.set(...AX[a]));
       M.compose(pa.add(pb).multiplyScalar(0.5), Q, new THREE.Vector3(1, l, 1));
       mk.links.setMatrixAt(i, M);
     });
@@ -198,18 +233,59 @@ void main() { if ((uDSur < 0.5 && dot(vP.xz, vP.xz) > uCoreR * uCoreR) || diveFa
   }
   return set;
 };
-// a nucleosome's look (the chromatin's 3D beads; the helix's cores with paint false): a protein core, and with paint the
-// DNA's gyres (nuc_turns left-handed turns of the helix's width) painted on its side in the instance's colour
-function dnucNucMat(K, set, r, h, paint) {
-  const t = ZF('nuc_turns');
-  return dnucLit(K, set, {
-    color: DNUC.core, inst: true,
-    fhead: `uniform vec3 uCore;`, uniforms: { uCore: { value: new K.THREE.Color(...K.rgb(DNUC.core)) } },
-    frag: paint ? `float side = step(${(0.97 * r).toFixed(6)}, length(vL.xz));
-  float ph = (vL.y / ${h.toFixed(6)} + 0.5) * ${t.toFixed(3)} + atan(vL.z, vL.x) / 6.2831853, k = fract(ph);
+// a nucleosome's look (the chromatin's 3D beads; the helix's cores with paint false): a spool. The faces are the histone
+// octamer, four soft lobes a face round a shallow dimple; the rims are bevelled; with paint, the DNA's nuc_turns
+// left-handed gyres (the helix's width) wound on the side as a raised cream cord with a lilac groove between turns, the
+// instance's colour its brightness. The normal is bent in the bead's own frame and carried into view space by the screen
+// derivatives of the model and view positions (exact within a triangle: the model view is a rotation and a scale), so
+// nothing is added to the vertex stage (DX_SPOOL off: the old painted cylinder). st: the dissolve's shared uniform.
+function dnucNucMat(K, set, r, h, paint, st, xo) {
+  const t = ZF('nuc_turns'), f6 = x => x.toFixed(6), dna = K.rgb(DX_DNA);
+  const spool = `vec3 dxM = vL; float dxRad = length(dxM.xz) / ${f6(r)}, dxY = dxM.y / ${f6(h / 2)}, dxTh = atan(dxM.z, dxM.x);
+  vec3 dxEr = vec3(dxM.x, 0.0, dxM.z) / max(length(dxM.xz), 1e-12), dxEt = vec3(-dxEr.z, 0.0, dxEr.x), dxEy = vec3(0.0, dxY < 0.0 ? -1.0 : 1.0, 0.0), dxN;
+  if (abs(dxY) > 0.995) {
+    float lb = smoothstep(0.15, 0.6, dxRad);
+    dxN = dxEy + dxEr * (0.22 * dxRad + 1.5 * smoothstep(0.8, 1.0, dxRad)) + dxEt * (0.22 * sin(4.0 * dxTh) * lb);
+    base = uCore * (0.82 + 0.12 * cos(4.0 * dxTh) * lb - 0.12 * (1.0 - smoothstep(0.0, 0.32, dxRad)));
+  } else {
+    ${paint ? `float ph = (dxY * 0.5 + 0.5) * ${t.toFixed(3)} + dxTh / 6.2831853, k = fract(ph);
+    float g = smoothstep(0.03, 0.15, k) * (1.0 - smoothstep(0.85, 0.97, k));
+    dxN = dxEr + vec3(0.0, (k - 0.5) * 2.2 * g, 0.0) + dxEy * (0.9 * smoothstep(0.82, 1.0, abs(dxY)));
+    base = mix(uCore * 0.46, uDna * (0.80 + 0.20 * (1.0 - abs(2.0 * k - 1.0))), g) * vC;`
+    : `dxN = dxEr + dxEy * (0.9 * smoothstep(0.82, 1.0, abs(dxY)));
+    base = uCore * 0.86;`}
+  }
+  // (the model normal into view space: J maps the screen steps of vL onto those of the view position, -vV)
+  vec3 da = dFdx(vL), db = dFdy(vL), dA = -dFdx(vV), dB = -dFdy(vV);
+  float dk = 1.0 / max(length(da), 1e-30); da *= dk; db *= dk; dA *= dk; dB *= dk;
+  vec3 dc = cross(da, db);
+  if (dot(dc, dc) > 1e-4) {
+    vec3 dC = cross(dA, dB) / max(length(dA), 1e-30), nm = normalize(dxN);
+    n = normalize(dot(nm, cross(db, dc)) * dA + dot(nm, cross(dc, da)) * dB + dot(nm, dc) * dC);
+    if (dot(n, v) < 0.0) n = -n;
+  }`;
+  const old = paint ? `float side = step(${f6(0.97 * r)}, length(vL.xz));
+  float ph = (vL.y / ${f6(h)} + 0.5) * ${t.toFixed(3)} + atan(vL.z, vL.x) / 6.2831853, k = fract(ph);
   float g = smoothstep(0.0, 0.14, k) * (1.0 - smoothstep(0.86, 1.0, k));
-  base = side > 0.5 ? vC * (0.5 + 0.5 * g) : uCore * 0.9;` : 'base = uCore;',
-  });
+  base = side > 0.5 ? mix(uCore * 0.5, uDna, g) * vC : uCore * 0.9;` : 'base = uCore;';
+  const sp = st && DX_STIPPLE ? dnucStipple(st, `vec3(${f6(5 / r)})`) : null;
+  const m = dnucLit(K, set, Object.assign({
+    color: '#ffffff', inst: true, rimK: 0.38, haze: 0.4, self: 0.06,
+    fhead: `uniform vec3 uCore, uDna;${sp ? sp.fhead : ''}`,
+    uniforms: Object.assign({ uCore: { value: new K.THREE.Color(...K.rgb(DNUC.core)) }, uDna: { value: new K.THREE.Color(...dna) } }, sp ? sp.uniforms : {}),
+    frag: (sp ? sp.frag + '\n  ' : '') + (DX_SPOOL ? spool : old),
+  }, xo || {}));
+  if (DX_SPOOL) m.extensions = Object.assign(m.extensions || {}, { derivatives: true });
+  return m;
+}
+// the 3D beads' and links' dissolve (opaque: a fragment goes when the hash of its cell in the model's own frame, k cells
+// a unit, is over the shared threshold st; 2 keeps all)
+function dnucStipple(st, k) {
+  return {
+    fhead: ' uniform float uSt; float dxHash(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }',
+    uniforms: { uSt: st },
+    frag: `if (uSt < 1.5 && dxHash(floor(vL * ${k})) > uSt) discard;`,
+  };
 }
 
 // ----------------------------------------------------------------------------------------------- the chain --
