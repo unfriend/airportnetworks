@@ -19,9 +19,9 @@ function sceneJoin() { GL.sets.globe.prime(); }
 // The hand-written story's camera, kept: [lat, lon, distance above the surface, tilt, heading] looks at the point of the
 // globe's surface at [lat, lon] from that distance, leaning back by the tilt (towards the south at heading 0) and turned
 // by the heading. The engine's views hold it as [lon + 90, lat, distance from the middle, 0, 0, 0 ...] (e3_story.js,
-// toView) and the tilt and heading in v[12] and v[13] (or, for explore mode's view, EXV, in orbit.cur[6] and [7]): with
-// them 0 it is the engine's own picture of the globe's middle (the headset's xrPlace turns and sizes the globe from v[0]
-// to v[2] alone)
+// toView); the story's views carry the old camera whole in v[12] to v[16] (storyCam), explore mode's its tilt and heading
+// in orbit.cur[6] and [7] (EXV is drawn from them): with them 0 it is the engine's own picture of the globe's middle
+// (the headset's xrPlace turns and sizes the globe from v[0] to v[2] alone)
 function cameraPose(lat, lon, dist, tilt, heading) {
   const la = lat * D2R, lo = lon * D2R, ti = tilt * D2R, he = heading * D2R;
   const U = new THREE.Vector3(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo));
@@ -36,8 +36,8 @@ function cameraPose(lat, lon, dist, tilt, heading) {
 }
 // (no narrow factor, FIT or LOW in this story: GL.fit alone, as the hand-written story had it)
 function applyCamera(v) {
-  const x = v === EXV, tilt = (x ? orbit.cur[6] : v[12]) || 0, heading = (x ? orbit.cur[7] : v[13]) || 0;
-  const { C, T, up } = cameraPose(v[1], v[0] - 90, v[2] * (GL.fit || 1) - 1, tilt, heading);
+  const c = v === EXV ? [v[1], v[0] - 90, v[2] - 1, orbit.cur[6] || 0, orbit.cur[7] || 0] : v.length > 16 ? v.slice(12, 17) : [v[1], v[0] - 90, v[2] - 1, 0, 0];
+  const { C, T, up } = cameraPose(c[0], c[1], (c[2] + 1) * (GL.fit || 1) - 1, c[3], c[4]);
   GL.camera.position.copy(C); GL.camera.up.copy(up); GL.camera.lookAt(T);
 }
 // the engine's resize with the hand-written story's framing: no strip fit on a small screen held sideways (its fit is

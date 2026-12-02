@@ -266,9 +266,20 @@ function camAt(t) {
 // globe's middle along that line (with the tilt and heading 0 the same picture: the surface point is on it), and back
 const toView = c => [c[1] + 90, c[0], c[2] + 1, 0, 0, 0];
 const fromView = v => [v[1], v[0] - 90, v[2] - 1, v[6] || 0, v[7] || 0];
-// the story's view at time t (frame, enterExplore, the headset's xrPlace): then the narrow factor (1), FIT's shift and
-// LOW's (none), and the tilt and heading (v[12], v[13]: the page's applyCamera, e2_scene.js)
-function storyCam(t) { const c = camAt(t), v = toView(c); v.push(1, 0, 0, 0, 1, 0, c[3], c[4]); return v; }
+// the story's view at time t (frame, the headset's xrPlace): then the narrow factor (1), FIT's shift and LOW's (none),
+// and the hand-written story's [lat, lon, distance, tilt, heading] (v[12] to v[16]: the page's applyCamera,
+// e2_scene.js). Tilted, the view's turn is the camera's own direction from the globe's middle, as the hand-written
+// story's headset turned the globe (the side the camera looks from faces you; its size from the distance alone)
+const _scC = new THREE.Vector3();
+function storyCam(t) {
+  const c = camAt(t), v = toView(c);
+  if (c[3] || c[4]) {
+    _scC.copy(cameraPose(c[0], c[1], c[2], c[3], c[4]).C).normalize();
+    v[0] = Math.atan2(_scC.x, _scC.z) / D2R; v[1] = Math.asin(clamp(_scC.y, -1, 1)) / D2R;
+  }
+  v.push(1, 0, 0, 0, 1, 0, ...c);
+  return v;
+}
 // the globe never turns to meet the camera (it is the only set)
 const setYaw = () => 0;
 
