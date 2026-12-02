@@ -104,7 +104,7 @@ SETS.helix = function (K) {
     });
     for (let i = 0; i + 1 < nr; i++) for (let j = 0; j < RAD; j++) {
       const a = i * (RAD + 1) + j, b = a + 1, c = a + RAD + 1, d = c + 1;
-      idx.push(a, c, b, b, c, d);
+      idx.push(a, b, c, b, d, c);   // (wound outwards: the near wall faces you; it was the far wall's inside)
     }
     mk.tg = new THREE.BufferGeometry();
     mk.tg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); mk.tg.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
