@@ -44,46 +44,46 @@
   - 1066: Sends to the output page (MIDI and OSC) (2.5 KB)
   - 1073: The dub techno demo (0.9 KB)
   - 1084: Streams, trails and loops on the beat (2.7 KB)
-- 1108: Networks (16.5 KB)
-  - 1110: Networks (Small World): the contract (16.5 KB)
-- 1262: Shapes, locks, goggles and behaviours (17.3 KB)
-  - 1264: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
-  - 1321: VR goggles (2.3 KB)
-  - 1342: Behaviours (5.0 KB)
-  - 1385: Things on walls (3.7 KB)
-- 1418: Motions, recorded paths and a model's timeline (30.6 KB)
-  - 1420: Motions (3.7 KB)
-  - 1455: Recorded paths (13.7 KB)
-  - 1573: The ghost, Pause and placing what moves (5.4 KB)
-  - 1622: A model's timeline (4.0 KB)
-  - 1660: As it moves: clip by distance (3.8 KB)
-- 1692: Editing, performance and saving (71.6 KB)
-  - 1694: Nothing see-through while editing (3.1 KB)
-  - 1724: Performance (4.6 KB)
-  - 1766: Editing without the cost (2.7 KB)
-  - 1792: Frame time while editing (v242) (48.7 KB)
-  - 2252: Editing (6.1 KB)
-  - 2310: The panes (5.3 KB)
-  - 2359: Saving (1.1 KB)
-- 2372: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2374: Example scenes (4.2 KB)
-  - 2412: Placement in a headset (3.0 KB)
-  - 2441: Shared rooms (0.7 KB)
-  - 2451: Trackers (0.5 KB)
-  - 2459: The Bliss XP room (example scene) (3.8 KB)
-  - 2492: The studio tour (example scene) (2.2 KB)
-  - 2515: Game screens (0.9 KB)
-  - 2526: The tracker guide (example scene) (2.9 KB)
-  - 2553: Untested on a headset (2.2 KB)
-- 2575: Live sound (v162) (0.9 KB)
-- 2586: Props on trackers and a character worn with them (6.5 KB)
-  - 2588: The trackers here (0.5 KB)
-  - 2595: Props (0.9 KB)
-  - 2606: A character worn with trackers (3.0 KB)
-  - 2635: Takes (0.6 KB)
-  - 2644: Mirror the visitor (1.5 KB)
-- 2661: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2717: From CLAUDE.md (1.9 KB)
+- 1108: Networks (17.1 KB)
+  - 1110: Networks (Small World): the contract (17.1 KB)
+- 1267: Shapes, locks, goggles and behaviours (17.3 KB)
+  - 1269: Shapes, empties, locks, the scene's settings and the lobby (6.2 KB)
+  - 1326: VR goggles (2.3 KB)
+  - 1347: Behaviours (5.0 KB)
+  - 1390: Things on walls (3.7 KB)
+- 1423: Motions, recorded paths and a model's timeline (30.6 KB)
+  - 1425: Motions (3.7 KB)
+  - 1460: Recorded paths (13.7 KB)
+  - 1578: The ghost, Pause and placing what moves (5.4 KB)
+  - 1627: A model's timeline (4.0 KB)
+  - 1665: As it moves: clip by distance (3.8 KB)
+- 1697: Editing, performance and saving (71.6 KB)
+  - 1699: Nothing see-through while editing (3.1 KB)
+  - 1729: Performance (4.6 KB)
+  - 1771: Editing without the cost (2.7 KB)
+  - 1797: Frame time while editing (v242) (48.7 KB)
+  - 2257: Editing (6.1 KB)
+  - 2315: The panes (5.3 KB)
+  - 2364: Saving (1.1 KB)
+- 2377: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2379: Example scenes (4.2 KB)
+  - 2417: Placement in a headset (3.0 KB)
+  - 2446: Shared rooms (0.7 KB)
+  - 2456: Trackers (0.5 KB)
+  - 2464: The Bliss XP room (example scene) (3.8 KB)
+  - 2497: The studio tour (example scene) (2.2 KB)
+  - 2520: Game screens (0.9 KB)
+  - 2531: The tracker guide (example scene) (2.9 KB)
+  - 2558: Untested on a headset (2.2 KB)
+- 2580: Live sound (v162) (0.9 KB)
+- 2591: Props on trackers and a character worn with them (6.5 KB)
+  - 2593: The trackers here (0.5 KB)
+  - 2600: Props (0.9 KB)
+  - 2611: A character worn with trackers (3.0 KB)
+  - 2640: Takes (0.6 KB)
+  - 2649: Mirror the visitor (1.5 KB)
+- 2666: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2722: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -1157,12 +1157,15 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   the board about 5 s); `shortcut` (`shortcut` s; only shortcuts form: each node one, to a node 3 hops away or more in the
   woven web or on another island; skipped with the second spark when no pair is that far: `skip`, then `x1 = s2 = e`);
   `spark2` (from the same node, with the shortcuts); `end` (20 s: the
-  web rises over the stone to 2.3 m in 2 s as a constellation (`netLayout`, v261, a pure function of the outcome, made once
-  as the end begins): the hub in the middle with its crown, the others on rings by their hops from it (all threads, the
+  web rises over the stone to 2.3 m in 2 s as a constellation (`netLayout`, v261, made once as the end begins; its shape, the
+  places about its middle, is a pure function of the outcome, the same on every device; its middle is the stone's place
+  here, else the middle of the nodes this device has a place for): the hub in the middle with its crown, the others on rings by their hops from it (all threads, the
   shortcuts too), 0.7 m apart and the outermost at most 1.4 m out (about 2.8 m across), each ring's nodes spread evenly by
   angle in the order of a depth-first walk of the hub's tree (neighbours in index order) and turned to sit by their
   parents, so threads cross little; other islands from the ring outside on, each walked from its lowest node; the rings
-  shrink to 0.3 of their size (about 9 cm), the threads thin to 1.6 cm, the first spark's route gold; it settles back in
+  shrink to 0.3 of their size (about 9 cm), less in a deep or crowded web (v262: the layout's `k`, worked out once with
+  the places, so no two nodes' outermost bands come within a fifth of their reach of each other: a path of 12, its rings
+  0.14 m apart, about halves them; nothing a frame), the threads thin to 1.6 cm, the first spark's route gold; it settles back in
   the last 2 s); then `idle` again, the
   threads kept. Outside a game threads form freely (the quiet mode). Lingering counts only from a phase's start, the
   threads last cleared or the last game's end. Nodes may join or leave until the first spark; from then to the end the
@@ -1171,7 +1174,7 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   set from middle C, a step higher a hop; a two-note chime as a thread forms, a chord at one world, ticks in the count),
   through `HOST.audio.fx()` and an HRTF panner, silenced only by the Sound button; the events' runs; who is far from you
   (red rings while shortcutting, a third larger and 3 mm up: 3 hops or more from your node, or on another island, neither
-  of you with a shortcut yet, `netFarOf`); the board's shortcut words and the weave's colours left; at one world a gold ring from every node (0.9 s). `NET.log` never holds a thread's key (its
+  of you with a shortcut yet, `netFarOf`); the board's shortcut words (the weave's colours left are the room's, v262); at one world a gold ring from every node (0.9 s). `NET.log` never holds a thread's key (its
   member ids): a thread's event logs `k: -1`.
   Events fire once, as their moment passes, never older than 1.5 s (a late joiner hears nothing past); a thread's events
   as it appears in the outcome (within 3 s of its moment).
@@ -1182,15 +1185,17 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   when the lead changes): one. An arch or bench switched off by another cube lets nobody in or out. Measured headless: 3 draws added at the end of a game
   (sparks none then). Nothing at all in a scene without a network.
 - **The board's words** (`netBoard(id)` gives `{ lines, rev, text }`, line 0 the heading; `rev` moves on only when the
-  words change, so the board's picture is drawn again only then: at most once a second for the timers). The owner's words:
+  words change; the board's picture is drawn again then and as the time left's bar steps: at most two drawings a second,
+  "The board's picture" below). The owner's words:
   idle *SMALL WORLD / Stand close to someone and a thread joins you. / Press the stone to play.*; count *3*, *2*, *1*;
   weave *WEAVE* (*ONE WORLD* while one island) */ Get the whole room into one colour. / {n} colours left. / 0:32* (v261: the
-  third line live while more than one island among the nodes this device has a place for (`netColours`), so it changes
-  only when n does); spark *SPARK / It travels only along threads.*, after its last hop *It reached {n} of {N} in {h}
+  third line live while more than one island; v262: n is the room's own island count, the outcome's (`D.ncomp`), so every
+  device says the same, one with places for fewer nodes too); spark *SPARK / It travels only along threads.*, after its last hop *It reached {n} of {N} in {h}
   hops.* and *{d} never heard of it.*; shortcut *SHORTCUT / One new thread each, to someone glowing red. They are far from
   you in the web. / 0:12*, and this device's own (v261; the board is drawn per device, so devices may differ, and none of
   it goes to the room): *SHORTCUT / Nobody is far from you. / Help two others meet. / 0:12* when nothing is red for this
-  viewer while others are still far apart, and for anyone who is not a node; *SHORTCUT / Your shortcut is made. / 0:12*
+  node while others are still far apart; *SHORTCUT / Watch the shortcuts. / 0:12* for a viewer who is not a node (on the
+  bench, or joined after the nodes were fixed; v262); *SHORTCUT / Your shortcut is made. / 0:12*
   once its shortcut is made; end *{h1} hops, then
   {h2}. / A few shortcuts make a small world.* (the second spark reached as many in fewer hops), *The web was already
   small.* (both reached everyone, the first in 3 hops at most), else the second spark's *It reached {n} of {N} in {h}

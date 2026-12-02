@@ -18031,7 +18031,7 @@ function netPhase(D, Tr) {
 function netLayout(D) {
   if (D.lay) return D.lay;
   const N = D.N, x = new Float64Array(N), z = new Float64Array(N), dep = new Int8Array(N).fill(-1), par = new Int8Array(N).fill(-1), order = [];
-  if (!N) return (D.lay = { x, z });
+  if (!N) return (D.lay = { x, z, k: 1 });
   const c = D.hub >= 0 ? D.hub : 0, T = netBfs(D.adj, N, c);
   const walk = (r, B, d0) => {
     const st = [r];
@@ -18054,7 +18054,12 @@ function netLayout(D) {
     const ph = sx || sz ? Math.atan2(sz, sx) : -Math.PI / 2;
     ring.forEach((i, k) => { ang[i] = ph + 2 * Math.PI * k / n; x[i] = Math.cos(ang[i]) * sp * h; z[i] = Math.sin(ang[i]) * sp * h; });
   }
-  return (D.lay = { x, z });
+  let k = 1;
+  for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+    const d = Math.hypot(x[i] - x[j], z[i] - z[j]), r = 1.2 * NET_SKY_RING * (2 * NET_RING_R + NET_BAND * (D.deg[i] + D.deg[j]));
+    if (d < r * k) k = Math.max(0.05, d / r);
+  }
+  return (D.lay = { x, z, k });
 }
 function netKeepers(it) {
   const cur = STU.nr.get(it.id), rec = it.rec, ok = i => { const t = STU.items.get(i); return !!t && NET_NODE_KINDS.includes(t.kind); };
@@ -18259,15 +18264,16 @@ function netWords(it, D, Tr) {
   };
   if (ph === 'count') return [String(Math.max(1, 3 - Math.floor((Tr - D.at) / 1000)))];
   if (ph === 'weave') {
-    const n = netColours(it, D);
+    const n = D.ncomp;
     return n > 1 ? [D.ncomp === 1 && D.N >= 2 ? 'ONE WORLD' : 'WEAVE', 'Get the whole room into one colour.', `${n} colours left.`, left(D.s1)] : [D.ncomp === 1 && D.N >= 2 ? 'ONE WORLD' : 'WEAVE', 'Get the whole room into one colour.', left(D.s1)];
   }
   if (ph === 'spark') return spark(D.sp1, D.s1);
   if (ph === 'shortcut') {
     const me = D.idx.get(netMe());
-    if (me !== undefined && D.sc[me]) return ['SHORTCUT', 'Your shortcut is made.', left(D.s2)];
+    if (me === undefined) return ['SHORTCUT', 'Watch the shortcuts.', left(D.s2)];
+    if (D.sc[me]) return ['SHORTCUT', 'Your shortcut is made.', left(D.s2)];
     let red = false;
-    if (me !== undefined) for (let i = 0; i < D.N && !red; i++) red = netFarOf(D, me, i);
+    for (let i = 0; i < D.N && !red; i++) red = netFarOf(D, me, i);
     if (!red) return ['SHORTCUT', 'Nobody is far from you.', 'Help two others meet.', left(D.s2)];
     return ['SHORTCUT', 'One new thread each, to someone glowing red. They are far from you in the web.', left(D.s2)];
   }
@@ -18281,13 +18287,6 @@ function netWords(it, D, Tr) {
     return L;
   }
   return ['SMALL WORLD', 'Stand close to someone and a thread joins you.', 'Press the stone to play.'];
-}
-function netColours(it, D) {
-  const R = it.nt;
-  if (!R) return D.ncomp;
-  let m = 0, n = 0;
-  for (let i = 0; i < D.N; i++) if (R.have[i] && !(m & (1 << D.comp[i]))) { m |= 1 << D.comp[i]; n++; }
-  return n;
 }
 function netBoard(id, Tr) {
   const it = netRec(id);
@@ -18361,7 +18360,7 @@ function netDraw(Tr, hsOk) {
     const S = ph === 'spark' || ph === 'shortcut' ? D.sp1 : ph === 'spark2' || ph === 'end' ? D.sp2 : null, s0 = ph === 'spark' || ph === 'shortcut' ? D.s1 : D.s2, beat = it.rec.beat * 1000;
     const ek = R.cT < 0 ? 1 : 1 - Math.exp(-clamp(Tr - R.cT, 0, 1000) / 100);
     R.cT = Tr;
-    const lk = netLift(D, Tr), rs = 1 + (NET_SKY_RING - 1) * lk;
+    const lk = netLift(D, Tr), rs = 1 + (NET_SKY_RING * (lk > 0 ? netLayout(D).k : 1) - 1) * lk;
     for (let i = 0; i < D.N; i++) {
       const want = _nPal[D.comp[i] % _nPal.length];
       if (R.colId[i] !== D.nodes[i]) { R.colId[i] = D.nodes[i]; R.col[i].copy(want); }
@@ -25150,7 +25149,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '774221d8c2c15151';
+const STUDIO_BUILD = 'c96074add20faa7d';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

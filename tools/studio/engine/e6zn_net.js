@@ -230,7 +230,7 @@ function netPhase(D, Tr) {
 function netLayout(D) {
   if (D.lay) return D.lay;
   const N = D.N, x = new Float64Array(N), z = new Float64Array(N), dep = new Int8Array(N).fill(-1), par = new Int8Array(N).fill(-1), order = [];
-  if (!N) return (D.lay = { x, z });
+  if (!N) return (D.lay = { x, z, k: 1 });
   const c = D.hub >= 0 ? D.hub : 0, T = netBfs(D.adj, N, c);
   // (the walk: depth first down the tree, children in index order)
   const walk = (r, B, d0) => {
@@ -256,7 +256,14 @@ function netLayout(D) {
     const ph = sx || sz ? Math.atan2(sz, sx) : -Math.PI / 2;
     ring.forEach((i, k) => { ang[i] = ph + 2 * Math.PI * k / n; x[i] = Math.cos(ang[i]) * sp * h; z[i] = Math.sin(ang[i]) * sp * h; });
   }
-  return (D.lay = { x, z });
+  // (k: the sky rings' and bands' size, shrunk with the spacing (a deep web's rings closer than NET_HOP, or a crowded ring) so
+  // no two nodes' outermost bands come nearer than a fifth of their reach; made here once, never a frame)
+  let k = 1;
+  for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+    const d = Math.hypot(x[i] - x[j], z[i] - z[j]), r = 1.2 * NET_SKY_RING * (2 * NET_RING_R + NET_BAND * (D.deg[i] + D.deg[j]));
+    if (d < r * k) k = Math.max(0.05, d / r);
+  }
+  return (D.lay = { x, z, k });
 }
 
 // --------------------------------------------------------------- the nodes --
@@ -507,17 +514,20 @@ function netWords(it, D, Tr) {
   };
   if (ph === 'count') return [String(Math.max(1, 3 - Math.floor((Tr - D.at) / 1000)))];
   if (ph === 'weave') {
-    // (the colours left: the islands among the nodes here, live, while more than one)
-    const n = netColours(it, D);
+    // (the colours left: the room's own island count (the outcome's), live, while more than one; so every device agrees, one
+    // with places for fewer nodes too)
+    const n = D.ncomp;
     return n > 1 ? [D.ncomp === 1 && D.N >= 2 ? 'ONE WORLD' : 'WEAVE', 'Get the whole room into one colour.', `${n} colours left.`, left(D.s1)] : [D.ncomp === 1 && D.N >= 2 ? 'ONE WORLD' : 'WEAVE', 'Get the whole room into one colour.', left(D.s1)];
   }
   if (ph === 'spark') return spark(D.sp1, D.s1);
   if (ph === 'shortcut') {
-    // (this device's own words: its shortcut made; nobody red for it (or not a node), while others are still far apart)
+    // (this device's own words: not a node (on the bench, or joined after the nodes were fixed); its shortcut made; nobody red
+    // for it, while others are still far apart)
     const me = D.idx.get(netMe());
-    if (me !== undefined && D.sc[me]) return ['SHORTCUT', 'Your shortcut is made.', left(D.s2)];
+    if (me === undefined) return ['SHORTCUT', 'Watch the shortcuts.', left(D.s2)];
+    if (D.sc[me]) return ['SHORTCUT', 'Your shortcut is made.', left(D.s2)];
     let red = false;
-    if (me !== undefined) for (let i = 0; i < D.N && !red; i++) red = netFarOf(D, me, i);
+    for (let i = 0; i < D.N && !red; i++) red = netFarOf(D, me, i);
     if (!red) return ['SHORTCUT', 'Nobody is far from you.', 'Help two others meet.', left(D.s2)];
     return ['SHORTCUT', 'One new thread each, to someone glowing red. They are far from you in the web.', left(D.s2)];
   }
@@ -533,14 +543,6 @@ function netWords(it, D, Tr) {
     return L;
   }
   return ['SMALL WORLD', 'Stand close to someone and a thread joins you.', 'Press the stone to play.'];
-}
-// the islands among the nodes here (this device's own: the nodes it has a place for), counted without making anything
-function netColours(it, D) {
-  const R = it.nt;
-  if (!R) return D.ncomp;
-  let m = 0, n = 0;
-  for (let i = 0; i < D.N; i++) if (R.have[i] && !(m & (1 << D.comp[i]))) { m |= 1 << D.comp[i]; n++; }
-  return n;
 }
 function netBoard(id, Tr) {
   const it = netRec(id);
@@ -629,8 +631,9 @@ function netDraw(Tr, hsOk) {
     // (the colours eased by the time since the last frame, a tenth of a second: the same at any frame rate)
     const ek = R.cT < 0 ? 1 : 1 - Math.exp(-clamp(Tr - R.cT, 0, 1000) / 100);
     R.cT = Tr;
-    // (in the sky the rings and their bands shrink to NET_SKY_RING of their size, about 9 cm, and the threads thin)
-    const lk = netLift(D, Tr), rs = 1 + (NET_SKY_RING - 1) * lk;
+    // (in the sky the rings and their bands shrink to NET_SKY_RING of their size, about 9 cm, less in a deep or crowded web
+    // (the layout's k), and the threads thin)
+    const lk = netLift(D, Tr), rs = 1 + (NET_SKY_RING * (lk > 0 ? netLayout(D).k : 1) - 1) * lk;
     for (let i = 0; i < D.N; i++) {
       const want = _nPal[D.comp[i] % _nPal.length];
       if (R.colId[i] !== D.nodes[i]) { R.colId[i] = D.nodes[i]; R.col[i].copy(want); }

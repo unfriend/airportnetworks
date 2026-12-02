@@ -3456,8 +3456,11 @@ async function smallWorldRound() {
     const g1 = await waitFor(I => I.every(x => x && x.out && JSON.parse(x.out).g === 1), 30000);
     const at = g1[0] && g1[0].out && JSON.parse(g1[0].out).at;
     const words = await Promise.all(all.map(p => sp(p, `[${at} + 500, ${at} + 2500, ${at} + 5000, ${at} + 40000].map(T => netPhase(netDerive(netRec('net001')), T) + ': ' + netBoard('net001', T).lines.join(' / '))`)));
-    const w0 = ['count: 3', 'count: 1', 'weave: WEAVE / Get the whole room into one colour. / 0:58', 'weave: WEAVE / Get the whole room into one colour. / 0:23'];
-    check('small world: the page\'s press starts game 1 on every device at the press\'s moment, the same phase and board words at the same room moments', !!at && g1.every(x => x && x.out && JSON.parse(x.out).g === 1 && JSON.parse(x.out).at === at) && words.every(w => JSON.stringify(w) === JSON.stringify(w0)), say(g1) + ' ' + JSON.stringify(words));
+    // (the weave's "{n} colours left." is the room's island count when the words are read: 3 before the thread is back, 2
+    // after, so the count is matched, not fixed; every device must still say the same)
+    const w0 = ['count: 3', 'count: 1', /^weave: WEAVE \/ Get the whole room into one colour\. \/ \d colours left\. \/ 0:58$/, /^weave: WEAVE \/ Get the whole room into one colour\. \/ \d colours left\. \/ 0:23$/];
+    const wOk = w => Array.isArray(w) && w.length === w0.length && w.every((s, k) => typeof w0[k] === 'string' ? s === w0[k] : w0[k].test(s));
+    check('small world: the page\'s press starts game 1 on every device at the press\'s moment, the same phase and board words at the same room moments', !!at && g1.every(x => x && x.out && JSON.parse(x.out).g === 1 && JSON.parse(x.out).at === at) && words.every(w => wOk(w) && JSON.stringify(w) === JSON.stringify(words[0])), say(g1) + ' ' + JSON.stringify(words));
     const t2 = await waitFor(I => I.every(x => x && x.links === pair('@' + id1, '@' + id2) && JSON.parse(x.out).g === 1), 30000);
     const lt = t2.map(x => x && x.out && (JSON.parse(x.out).links[0] || [])[2]);
     check('small world: the thread again a hold after the weave began (its moment the game\'s start + 4.5 s on every device)', lt.every(t => t === at + 4500), JSON.stringify(lt) + ' at ' + at);
