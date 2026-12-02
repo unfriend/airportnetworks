@@ -2,21 +2,25 @@
   "version": "networks-v264",
   "date": "2026-12-02",
   "new": [
-    "The cell map story is now built on the shared engine, like most other stories.",
-    "Its sounds come from the protein or the part of the cell they belong to again, not from the cell's middle.",
-    "In a headset its title arc and the step count in Signals are teal again.",
-    "Take all stories in the headset menu no longer stays stuck on Taking all when a take cannot start.",
-    "Beside Frame rate, the button now says why it is greyed or why a take stopped."
+    "The three oldest stories, Network theory, Network medicine and Spatial interactome, now run on the same engine as the others.",
+    "So their headset panels, menus, Stories cards and placement are the shared ones, and one fix reaches every story.",
+    "Their words, recordings, sounds and explore tabs are as before; sounds come from the airport, protein or part of the cell they belong to.",
+    "In a headset the title arcs keep their colours: magenta for the airports and the proteins, teal for the cell map; the shortest paths stay violet.",
+    "Take all stories in the headset menu no longer stays stuck on Taking all when a take cannot start, and says why it is greyed or why it stopped."
   ],
   "test": [
-    "On the Quest: open the cell map and listen in the Meeting and Signals chapters: sounds should come from where the proteins are.",
-    "Look at the title arc and the Signals step count: both teal.",
-    "In explore mode, drag the cell with the grip, also near its top and bottom.",
+    "On the Quest, play each of the three stories for a few chapters: the panel, the subtitles and the scene where you expect them.",
+    "Network theory: the title arc magenta, the flights counter and the shortest path's labels violet in the Paths chapter.",
+    "Network medicine: the title arc magenta; in explore mode pick a protein and see that the view flies to it at a sensible height.",
+    "Spatial interactome: the title arc and the Signals step count teal; sounds from where the proteins are.",
+    "In explore mode in all three: the thumbstick spins and zooms, no further out than before; drag the globe or cell with the grip, also near its top and bottom.",
     "Open the menu, Settings, and press Take all stories: it counts up in steps of five percent, then says All stories here."
   ],
   "untested": [
-    "Where the cell map's sounds seem to come from in a headset (unheard).",
-    "Dragging the cell near its poles: it may now lag the ray a little.",
+    "How the three stories look and feel in a headset: panels, menus, placement, the thumbstick and the grip.",
+    "Where their sounds seem to come from in a headset (unheard).",
+    "Dragging the globe or the cell near its poles: it may now lag the ray a little.",
+    "Frame time of the three stories on the Quest.",
     "The Take all stories button's reasons on a real headset: too little room, offline, files left."
   ]
 }
