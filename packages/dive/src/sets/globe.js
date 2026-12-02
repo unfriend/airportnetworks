@@ -180,11 +180,13 @@ function dgeoLights() {
 // same height draws over the region's ground too; over its river and lights only if it is pulled forward a little.
 const DGEO_OFFSET = { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 };
 // octaves of value noise (sets/dive.js's diveNoise) about the focus, in km of the content frame, each weighted by its
-// wavelength on screen (lo to hi px): the same picture from either set at the same Z
+// wavelength on screen (lo to hi px): the same picture from either set at the same Z. n: the octaves that can weigh,
+// log2(hi / lo) + 1 (fewer octaves, less fill: the headset's GPU ran at 90 % on the ground)
 const DGEO_OCT = `
-float dgOct(vec3 x, float pxkm, float lo, float hi) {
+float dgOct(vec3 x, float pxkm, float lo, float hi, int n) {
   float k0 = floor(log2(hi / max(pxkm, 1e-9))), s = 0.0, w = 0.0;
   for (int i = 0; i < 9; i++) {
+    if (i >= n) break;
     float k = k0 - float(i), lam = exp2(k), px = lam * pxkm;
     float a = smoothstep(lo, 2.0 * lo, px) * (1.0 - smoothstep(0.5 * hi, hi, px));
     s += a * diveNoise(x / lam + k * 7.31); w += a;
@@ -216,7 +218,7 @@ void main() {
   vec2 pu = vec2(0.5 + vEN.x / uPatchKm, 0.5 - vEN.y / uPatchKm);
   float inP = 1.0 - smoothstep(0.44, 0.49, max(abs(pu.x - 0.5), abs(pu.y - 0.5)));
   vec4 p = texture2D(uPatch, clamp(pu, 0.0, 1.0));
-  float n = dgOct(vKm, uPxKm, 4.0, 1000.0), fine = dgOct(vKm * 1.7 + 3.1, uPxKm, 3.0, 48.0);
+  float n = dgOct(vKm, uPxKm, 4.0, 256.0, 7), fine = dgOct(vKm * 1.7 + 3.1, uPxKm, 3.0, 48.0, 5);
   // the coast: the mask's half, softened by its texel on screen, roughened once a texel is several pixels
   float tpx = mix(uLandKm, 3.0, inP) * uPxKm, e = clamp(0.6 / max(tpx, 1e-3), 0.03, 0.5);
   float rough = (n - 0.5) * 0.7 * smoothstep(2.0, 8.0, tpx);
@@ -312,7 +314,7 @@ ${DIVE_OCTAVE}
 ${DGEO_OCT}
 void main() {
   float q2 = dot(vQ, vQ), g = max(0.0, exp(-q2 * 3.2) - 0.0408) / 0.9592;
-  float sp = dgOct(vKm, uPxKm, 3.0, 40.0);
+  float sp = dgOct(vKm, uPxKm, 3.0, 40.0, 5);
   float lit = g * (0.5 + 0.9 * smoothstep(0.48, 0.72, sp));
   gl_FragColor = vec4(vec3(1.0, 0.72, 0.38) * min(lit * vA, 1.6), 1.0);
 }`;
