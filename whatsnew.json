@@ -1,18 +1,20 @@
 {
-  "version": "networks-v265",
+  "version": "networks-v266",
   "date": "2026-12-02",
   "new": [
     "The three oldest stories, Network theory, Network medicine and Spatial interactome, now run on the same engine as the others.",
     "So their headset panels, menus, Stories cards and placement are the shared ones, and one fix reaches every story.",
     "Their words, recordings, sounds and explore tabs are as before; sounds come from the airport, protein or part of the cell they belong to.",
     "In a headset the title arcs keep their colours: magenta for the airports and the proteins, teal for the cell map; the shortest paths stay violet.",
-    "Network theory in a headset: pressing Explore while the globe leans over (Degree, Hubs, Paths, Communities) no longer turns it.",
-    "Take all stories in the headset menu no longer stays stuck on Taking all when a take cannot start, also where no service worker can ever start, and says why it is greyed or why it stopped."
+    "Network theory in a headset: pressing Explore while the globe leans over (Degree, Hubs, Betweenness) no longer turns it.",
+    "Take all stories in the headset menu no longer stays stuck on Taking all when a take cannot start, also where no service worker can ever start, and says why it is greyed or why it stopped.",
+    "This release (v266) only corrects texts and test tools."
   ],
   "test": [
     "On the Quest, play each of the three stories for a few chapters: the panel, the subtitles and the scene where you expect them.",
     "Network theory: the title arc magenta, the flights counter and the shortest path's labels violet in the Paths chapter.",
     "Network theory: in the Hubs chapter press Explore: the globe should stay exactly where it is.",
+    "Network theory: in the Betweenness chapter press Explore: the globe should stay exactly where it is.",
     "Network medicine: the title arc magenta; in explore mode pick a protein and see that the view flies to it at a sensible height.",
     "Spatial interactome: the title arc and the Signals step count teal; sounds from where the proteins are.",
     "In explore mode in all three: the thumbstick spins and zooms, no further out than before.",
