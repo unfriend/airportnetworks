@@ -13,13 +13,14 @@
     "Network theory: the title arc magenta, the flights counter and the shortest path's labels violet in the Paths chapter.",
     "Network medicine: the title arc magenta; in explore mode pick a protein and see that the view flies to it at a sensible height.",
     "Spatial interactome: the title arc and the Signals step count teal; sounds from where the proteins are.",
-    "In explore mode in all three: the thumbstick spins and zooms, no further out than before; drag the globe or cell with the grip, also near its top and bottom.",
+    "In explore mode in all three: the thumbstick spins and zooms, no further out than before; drag the globe or cell with the grip, also near its top and bottom: the surface should stay under the ray.",
+    "In a shared room, zoom right in on a laptop: the headset should not bring the globe or cell into your face.",
     "Open the menu, Settings, and press Take all stories: it counts up in steps of five percent, then says All stories here."
   ],
   "untested": [
     "How the three stories look and feel in a headset: panels, menus, placement, the thumbstick and the grip.",
+    "The thumbstick now spins at a steady speed and zooms by the distance from the middle: it may feel a little different close up.",
     "Where their sounds seem to come from in a headset (unheard).",
-    "Dragging the globe or the cell near its poles: it may now lag the ray a little.",
     "Frame time of the three stories on the Quest.",
     "The Take all stories button's reasons on a real headset: too little room, offline, files left."
   ]
