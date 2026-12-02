@@ -22,10 +22,10 @@
 - 1078: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
 - 1148: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
 - 1202: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1229: All the way in (`packages/dive/`, a story package on the Experiments set) (3.6 KB)
-- 1266: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1317: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (17.2 KB)
-- 1499: From CLAUDE.md (6.4 KB)
+- 1229: All the way in (`packages/dive/`, a story package on the Experiments set) (3.8 KB)
+- 1267: The design room (`stories/design.js`) is built the same way (5.0 KB)
+- 1318: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (17.2 KB)
+- 1500: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
