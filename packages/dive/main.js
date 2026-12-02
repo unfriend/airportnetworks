@@ -1962,6 +1962,23 @@ const DIVE_TIER = { min: -3, speck: [-3, -1.5], shape: [-1.7, -0.5], detail: [-0
 const DCOL = { globe: '#2f6db0', region: '#4f8f68', city: '#c9a86a', park: '#6aa84f', picnic: '#d9b38c', body: '#e8a090',
   liver: '#a8443a', lobule: '#c8665e', cell: '#dc937f', nucleus: '#8a78d8', chromatin: '#b39af0', helix: '#ffd27a',
   scale: '#e8f1ff', faint: '#8fa3bd', lit: '#ffd27a' };
+// One palette for the thread and the stage (src/README.md, "Shared look chunks"; ours, as DCOL): read by the sets that opt
+// in, nothing reads it by itself. dna: DNA from the grain to the helix (one cream thread); dnaWarm: chromosome 4's
+// territory light (nucleus.js's DNUC.lit amber: the paler #ffcf8a read khaki under DIVE_BALL's cool rim); core: a nucleosome's protein; rim and rimWarm: DIVE_LIT's rim colours (cool on warm things, warm on
+// the cool violet stage); mito/mitoIn: the mitochondria and their cristae (amber, as now), mitoSea/mitoSeaIn the owner's
+// alternative (sea green, the pink cytoplasm's complement: show both before choosing); the stage: nucleoplasm and
+// cytoplasm as they are drawn now, and tissue {}, the re-keyed inside of the body (the art review's top 1: dark cells,
+// luminous blood, violet nuclei; DIVE.medKey turns the medium to match); let: calmer base letters (equal lightness).
+// Colours as [r, g, b] 0..1 or '#rrggbb'; dpalV3(c) writes either as a GLSL vec3 literal.
+const DPAL = {
+  dna: '#f2dca8', dnaWarm: '#ffb25e', core: '#b7a8dc', rim: [0.62, 0.80, 1.0], rimWarm: [1.0, 0.86, 0.62],
+  mito: [0.86, 0.50, 0.30], mitoIn: [1.0, 0.80, 0.58], mitoSea: [0.30, 0.62, 0.52], mitoSeaIn: [0.78, 0.93, 0.80],
+  nucleoplasm: [0.20, 0.16, 0.30], cytoplasm: [0.40, 0.20, 0.22],
+  tissue: { cyto: [0.48, 0.21, 0.25], membrane: [0.78, 0.50, 0.52], nucleus: [0.60, 0.48, 0.86], blood: [0.86, 0.16, 0.14] },
+  let: { A: [0.40, 0.72, 0.62], T: [0.90, 0.52, 0.58], G: [0.94, 0.72, 0.42], C: [0.56, 0.62, 0.96], N: [0.62, 0.60, 0.66] },
+};
+const dpalRGB = c => (Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(String(c).slice(i, i + 2), 16) / 255));
+const dpalV3 = c => 'vec3(' + dpalRGB(c).map(x => x.toFixed(4)).join(', ') + ')';
 // the numbers: FACTS[key].n (1 if missing), its log10
 const ZF = k => { const f = FACTS[k]; return f && isFinite(f.n) && f.n > 0 ? f.n : 1; };
 const ZL = k => Math.log10(ZF(k));
@@ -2179,8 +2196,11 @@ const K_PX = () => DIVE_K.U.uPx;
 const DIVE = {
   u: { uPlane: { value: 0.4 }, uCoreR: { value: 1e9 }, uCoreB: { value: -1e9 }, uCI: { value: new THREE.Matrix4() }, uRootW: { value: new THREE.Matrix4() }, uZ: { value: 7.3 },
     uDSur: { value: 0 }, uDCeil: { value: 1e9 }, uDFar: { value: 1e9 }, uDEye: { value: new THREE.Vector3(0, 0, 3.5) }, uDFaceK: { value: 1 },
-    uDHead: { value: new THREE.Vector4(0, 0, 3.5, 0) }, uDFog: { value: new THREE.Color(0, 0, 0) }, uDFade: { value: new THREE.Vector2(0, 0) }, uDOctHi: { value: 0 }, uDLod: { value: new THREE.Vector2(0, 0) } },
-  core: { r: 1.5, b: -1.5 }, lim: 3, cut: 3, z: 7.3, root: null, sets: null, F: null, Q: null, E: 90, az: 0, eye: [0, 0, 1], xr: false,
+    uDHead: { value: new THREE.Vector4(0, 0, 3.5, 0) }, uDFog: { value: new THREE.Color(0, 0, 0) }, uDFade: { value: new THREE.Vector2(0, 0) }, uDOctHi: { value: 0 }, uDLod: { value: new THREE.Vector2(0, 0) },
+    // (the shared look chunks' own: uDMed, the medium's colour diveMed(Z) on every device, a page too (uDFog is only around
+    // you); uDHz, the eye in the content frame (xyz, view units) for DIVE_HAZE)
+    uDMed: { value: new THREE.Color(0, 0, 0) }, uDHz: { value: new THREE.Vector3(0, 0, 3.5) } },
+  core: { r: 1.5, b: -1.5 }, lim: 3, cut: 3, z: 7.3, medKey: false, root: null, sets: null, F: null, Q: null, E: 90, az: 0, eye: [0, 0, 1], xr: false,
   // the surround's room (metres, src/SPEC.md "Surround"): the focus 1.2 m ahead and 0.7 m under your eyes; the chamber a
   // half ellipsoid over the plane, 2.4 m about the focus's vertical and 1.8 m high, its crown a cone (cone: its radius at
   // most 1.6 x 2.4 m x the share of the height left): its wall about 1.1 m behind your eyes at their height, 0.68 m over
@@ -2204,6 +2224,7 @@ bool diveCh(vec3 c) {
   float y = (c.y - uPlane) / (uDCeil - uPlane), r = length(c.xz) / uCoreR;
   return r * r + y * y < 1.0 && r < ${DIVE.sur.cone.toFixed(2)} * (1.0 - y);
 }
+bool diveHd(vec3 c) { vec3 h = c - uDHead.xyz; return dot(h, h) < uDHead.w * uDHead.w; }
 float diveChD(vec3 c) {
   float a = uCoreR, b = uDCeil - uPlane, y = max(c.y - uPlane, 0.0), q = length(c.xz), k = ${DIVE.sur.cone.toFixed(2)} * a / b;
   float e = max(max((sqrt(q * q / (a * a) + y * y / (b * b)) - 1.0) * min(a, b), (q - k * (b - y)) / sqrt(1.0 + k * k)), uPlane - c.y);
@@ -2216,6 +2237,14 @@ bool diveOut(vec3 c) {
   if (uDSur > 0.5) return diveCh(c) || dot(c, c) > uDFar * uDFar;
   return c.y > uPlane || c.y < uCoreB || dot(c.xz, c.xz) > uCoreR * uCoreR;
 }`;
+// (diveClip's { plane: false }: the same cut without the section plane and, around you, without the clear room: only the
+// clear ball about your head and the far sphere there; the core's radius and floor in a ball. For the leaf, the helix,
+// which nothing lies under for the plane to reveal; it replaces diveOut's body in that material's shaders)
+const DIVE_OUT_NP = `bool diveOut(vec3 c) {
+  if (uDSur > 0.5) return diveHd(c) || dot(c, c) > uDFar * uDFar;
+  return c.y < uCoreB || dot(c.xz, c.xz) > uCoreR * uCoreR;
+}`;
+const DIVE_OUT_RE = /bool diveOut\(vec3 c\) \{[^}]*\}/g;
 // around you a surface's far part is pulled in onto a dome just inside the far sphere (each level a little nearer than the
 // one it lies in, by its scale: no two fight), so the ground runs to the horizon and a membrane or the envelope closes
 // round you whole, never cut off at the far sphere; an element fades to the backdrop's colour over the sphere's last fifth
@@ -2300,7 +2329,10 @@ function diveClip(mat, opts = {}) {
   // only once its child's ball is past 2 (diveTMax), so nothing of it is left to vanish then; the ground hazes to the sky)
   const tail = `vDiveP = diveCP(${pos});${vcut}`
     + (dome ? ' vDiveK = 0.0; if (uDSur > 0.5) { float dl = length(vDiveP), dr = diveDomeR(); vDiveK = smoothstep(1.2 * uDFar, 2.0 * uDFar, dl); if (dl > dr) { vDiveP *= dr / dl; gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vDiveP, 1.0); } }' : '');
-  const fade = dome ? 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uDFog, vDiveK);' : mat.blending === THREE.AdditiveBlending ? 'gl_FragColor.rgb *= 1.0 - diveFade();'
+  // (opts.plane === false: no section plane, no clear room, DIVE_OUT_NP; mat.userData.diveAdd: an additive material drawn
+  // with CustomBlending (alpha only as much as it glows, the AR lesson, S5) fades as an additive one)
+  const np = opts.plane === false, npf = s => (np ? s.replace(DIVE_OUT_RE, DIVE_OUT_NP) : s);
+  const fade = dome ? 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uDFog, vDiveK);' : mat.blending === THREE.AdditiveBlending || mat.userData.diveAdd ? 'gl_FragColor.rgb *= 1.0 - diveFade();'
     : mat.transparent ? 'gl_FragColor.a *= 1.0 - diveFade();' : 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uDFog, diveFade());';
   const pre = shell || big ? m => m + '\n  ' + fd : m => m;
   if (mat.isShaderMaterial) {
@@ -2311,6 +2343,7 @@ function diveClip(mat, opts = {}) {
     let f = mat.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, pre);
     if (fade) { const j = f.lastIndexOf('}'); f = f.slice(0, j) + '  ' + fade + '\n' + f.slice(j); }
     mat.fragmentShader = (shell || big ? DIVE_CLIP_F : 'varying vec3 vDiveP;\n') + (dome ? 'varying float vDiveK;\n' : '') + (fade ? DIVE_FADE_F : '') + f;
+    if (np) { mat.vertexShader = npf(mat.vertexShader); mat.fragmentShader = npf(mat.fragmentShader); }
   } else {
     const prev = mat.onBeforeCompile;
     mat.onBeforeCompile = (sh, r) => {
@@ -2321,8 +2354,9 @@ function diveClip(mat, opts = {}) {
         .replace('#include <project_vertex>', `#include <project_vertex>\n${tail.replace(`diveCP(${pos})`, `diveCP(${p})`)}`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + (shell || big ? DIVE_CLIP_F : 'varying vec3 vDiveP;\n') + (dome ? 'varying float vDiveK;\n' : '') + (fade ? DIVE_FADE_F : ''))
         .replace(/void\s+main\s*\(\s*\)\s*\{/, pre).replace('#include <dithering_fragment>', '#include <dithering_fragment>\n' + fade);
+      if (np) { sh.vertexShader = npf(sh.vertexShader); sh.fragmentShader = npf(sh.fragmentShader); }
     };
-    mat.customProgramCacheKey = () => 'diveClip' + (shell ? 's' : big ? 'b' : 'p') + (dome ? 'd' : '') + fade.length + (prev ? String(prev) : '');
+    mat.customProgramCacheKey = () => 'diveClip' + (shell ? 's' : big ? 'b' : 'p') + (dome ? 'd' : '') + (np ? 'n' : '') + fade.length + (prev ? String(prev) : '');
   }
   mat.userData.diveClip = shell ? 'shell' : 'clip';
   return mat;
@@ -2370,11 +2404,56 @@ float diveOctave(vec3 xp, float lam0, float pxu) {
 // the pixels one set unit spans at the focus, at scale s (view units a unit): the view's 2 units fill the screen's height
 const divePxu = s => s * K_PX().value;
 
+// ------------------------------------------------------------------------------------- the shared look chunks --
+// (src/README.md, "Shared look chunks": the synapse's lit(), sprites as lit balls, depth haze; a set opts in by pasting
+// the chunk into its fragment shader before main; nothing uses them by itself. The material must go through diveClip,
+// which gives it DIVE.u's uniforms (uDMed, uDHz) and vDiveP.)
+// S1 diveLit: nothing black (the ambient leans to the medium, a hemisphere, a wrap), a coloured rim, a self term, a
+// highlight. n, v unit vectors in the light's frame (view space, as dnucLit: the one light (-0.45, 0.6, 0.65)).
+const DIVE_LIT = `
+uniform vec3 uDMed;
+vec3 diveLitG(vec3 base, vec3 n, vec3 v, vec3 rimC, float rimK, float self, float gloss, float shine) {
+  vec3 l = normalize(vec3(-0.45, 0.6, 0.65));
+  float nl = dot(n, l), df = max(nl, 0.0), wrap = 0.5 + 0.5 * nl, hemi = 0.5 + 0.5 * n.y;
+  float fr = pow(1.0 - max(dot(n, v), 0.0), 2.5), sp = pow(max(dot(reflect(-l, n), v), 0.0), shine);
+  vec3 amb = mix(vec3(0.30), 2.0 * uDMed, 0.35) * (0.7 + 0.6 * hemi);
+  return base * (amb + 0.60 * df + 0.14 * wrap * wrap + self) + rimC * (rimK * fr) + vec3(gloss * sp);
+}
+vec3 diveLit(vec3 base, vec3 n, vec3 v, vec3 rimC, float rimK, float self) { return diveLitG(base, n, v, rimC, rimK, self, 0.16, 28.0); }
+`;
+// S3 diveHaze(p): aerial perspective, 0 at the focus's distance from the eye, rising from 1.05 to 2.2 times it (p: the
+// content frame, vDiveP). The caller mixes towards its medium by its own strength.
+const DIVE_HAZE = `
+uniform vec3 uDHz;
+float diveHaze(vec3 p) { float e = length(uDHz); return e > 0.0 ? smoothstep(1.05, 2.2, length(p - uDHz) / e) : 0.0; }
+`;
+// S2 diveBall(c, r2, base, px, med, haze, p): a point sprite as a lit ball. c = (gl_PointCoord - 0.5) * 2.0, r2 = dot(c, c)
+// (discard r2 > 1 first), px the sprite's size in pixels (pass it as a varying), med the medium's colour, haze the
+// strength of diveHaze(p) (0: none, the park's crowns). The limb is softened by COLOUR towards med over its last 2.5 px,
+// not by alpha: these sprites write depth. Needs DIVE_HAZE pasted before it.
+const DIVE_BALL = `
+vec3 diveBall(vec2 c, float r2, vec3 base, float px, vec3 med, float haze, vec3 p) {
+  float z = sqrt(max(1.0 - r2, 0.0)), r = sqrt(r2);
+  vec3 n = vec3(c.x, -c.y, z), l = normalize(vec3(-0.45, 0.6, 0.65));
+  float df = max(dot(n, l), 0.0), fr = pow(1.0 - z, 2.5), sp = pow(max(dot(reflect(-l, n), vec3(0.0, 0.0, 1.0)), 0.0), 24.0);
+  vec3 col = base * (0.30 + 0.74 * df) * (0.78 + 0.22 * smoothstep(-0.8, 0.4, n.y)) + vec3(0.62, 0.80, 1.0) * 0.26 * fr + vec3(0.12 * sp);
+  if (haze > 0.0) col = mix(col, med, haze * diveHaze(p));
+  return mix(col, med, 0.6 * smoothstep(1.0 - 2.5 / max(px, 3.0), 1.0, r));
+}
+`;
+
 // ------------------------------------------------------------------------------------------- the backdrop --
-// a headset's backdrop in VR (section 7), a smooth function of Z only: space black, dusk over the city, dark warm red in
-// the body, deep teal in tissue and cell, violet-grey in the nucleus; [r, g, b] 0..1
-const DIVE_SKY = [[7.3, [0.01, 0.015, 0.03]], [5.0, [0.03, 0.04, 0.08]], [3.5, [0.10, 0.08, 0.12]], [1.0, [0.08, 0.06, 0.08]],
-  [-0.5, [0.16, 0.04, 0.04]], [-2.5, [0.05, 0.12, 0.13]], [-4.5, [0.04, 0.10, 0.12]], [-5.5, [0.10, 0.09, 0.14]], [-8.4, [0.08, 0.08, 0.11]]];
+// a headset's backdrop in VR (section 7), a smooth function of Z only: space black, a dusk blue-rose over the city, a light
+// evening sky over the park (the lawn in the sun, the zoom review: no longer floodlit at night), held until the eyes near
+// the skin, then the body's dark warm red (from Z -0.5 to -1.1; the eyes pass the skin near -1.65), deep teal in tissue and cell,
+// violet-grey in the nucleus; [r, g, b] 0..1. Around you the ground hazes to it at the far sphere (uDFog).
+const DIVE_SKY = [[7.3, [0.01, 0.015, 0.03]], [5.0, [0.03, 0.04, 0.08]], [3.5, [0.30, 0.27, 0.38]], [1.0, [0.42, 0.44, 0.55]],
+  [-0.5, [0.42, 0.44, 0.55]], [-1.1, [0.16, 0.04, 0.04]], [-2.5, [0.05, 0.12, 0.13]], [-4.5, [0.04, 0.10, 0.12]], [-5.5, [0.10, 0.09, 0.14]], [-8.4, [0.08, 0.08, 0.11]]];
+// around you, a sky over your head from Z 5 to -1.2 (the zoom review: something overhead before the body): the backdrop's
+// ball shaded as a gradient of DIVE_SKY's colour, a warm glow at the horizon to a darker zenith (the engine's stars are
+// there above Z 4.6). Off: it adds a shaded layer over the half of the view the ground leaves (bench A/B first).
+const DX_SKY = false;
+const diveSkyK = Z => (DX_SKY ? Math.max(0, Math.min(1, (Z + 1.2) / 0.4)) * Math.max(0, Math.min(1, (5.0 - Z) / 0.5)) : 0);
 // (out: an array to write into, kept by the caller, so a headset's frame allocates nothing)
 function diveSky(Z, out = [0, 0, 0]) {
   const S = DIVE_SKY;
@@ -2398,8 +2477,14 @@ function diveSky(Z, out = [0, 0, 0]) {
 // (no full-view pass under everything), and before the see-through things, which blend over it.
 const DIVE_MED = [[-1.5, null], [-1.9, [0.17, 0.06, 0.05]], [-2.6, [0.20, 0.08, 0.07]], [-4.3, [0.22, 0.11, 0.10]], [-4.8, [0.28, 0.16, 0.16]],
   [-6.45, [0.27, 0.16, 0.17]], [-6.85, [0.15, 0.12, 0.22]], [-8.4, [0.13, 0.11, 0.20]]];   // (the eyes pass the envelope near -6.7)
+// the inside of the body re-keyed (the art review's top 1: dark cells, luminous blood): the tissue and the cytoplasm a
+// deep wine, darker than the re-keyed cells (DPAL.tissue) that float in it; the body's and the nucleus's rows as above.
+// Used while DIVE.medKey is true: the sets that re-key their colours (lobule, liver, cell) set it at their build, one
+// switch for all, so no hand-over shows a medium of the other key.
+const DIVE_MED_KEY = [[-1.5, null], [-1.9, [0.17, 0.06, 0.05]], [-2.6, [0.15, 0.05, 0.07]], [-4.3, [0.16, 0.06, 0.09]], [-4.8, [0.19, 0.08, 0.11]],
+  [-6.45, [0.19, 0.09, 0.13]], [-6.85, [0.15, 0.12, 0.22]], [-8.4, [0.13, 0.11, 0.20]]];
 function diveMed(Z, out = [0, 0, 0]) {
-  const M = DIVE_MED;
+  const M = DIVE.medKey ? DIVE_MED_KEY : DIVE_MED;
   if (Z >= M[0][0]) return diveSky(Z, out);
   let a, b, x = 0;
   if (Z <= M[M.length - 1][0]) { a = b = M[M.length - 1][1]; }
@@ -2417,11 +2502,12 @@ const diveMedK = Z => (Z >= -1.5 ? 0 : Z <= -1.9 ? 1 + Math.min(1, Math.max(0, (
 function diveBackdrop(K, root) {
   const { THREE } = K;
   const m = new THREE.ShaderMaterial({
-    uniforms: { uDFog: DIVE.u.uDFog, uK: { value: 0 } },
+    uniforms: { uDFog: DIVE.u.uDFog, uK: { value: 0 }, uSky: { value: 0 } },
     vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec3 uDFog; uniform float uK; varying vec3 vD;
+    fragmentShader: `uniform vec3 uDFog; uniform float uK, uSky; varying vec3 vD;
 ${DIVE_OCTAVE}
-void main() { vec3 d = normalize(vD); float n = 0.65 * diveNoise(d * 7.0) + 0.35 * diveNoise(d * 23.0 + 5.1); gl_FragColor = vec4(uDFog * (1.0 + uK * (0.5 * n - 0.25)), 1.0); }`,
+void main() { vec3 d = normalize(vD);
+  if (uSky > 0.0) { float up = smoothstep(-0.05, 0.75, d.y); gl_FragColor = vec4(mix(uDFog * (1.0 + 0.25 * uSky) + vec3(0.05, 0.025, 0.0) * uSky, uDFog * (1.0 - 0.4 * uSky), up), 1.0); return; } float n = 0.65 * diveNoise(d * 7.0) + 0.35 * diveNoise(d * 23.0 + 5.1); gl_FragColor = vec4(uDFog * (1.0 + uK * (0.5 * n - 0.25)), 1.0); }`,
     side: THREE.BackSide, depthWrite: false,
   });
   const g = new THREE.SphereGeometry(1, 32, 16);
@@ -2449,7 +2535,7 @@ function diveSetup(K, sets, root) {
 }
 // one level's geometry (a load step: each under 100 ms; a set may build in parts: build returns true while it has more)
 function diveBuild(K, k) { const s = DIVE.sets[k]; return s.build ? s.build(K, DIVE.F[k]) === true : false; }
-const _dvh = new THREE.Vector3(), _dvc = [0, 0, 0], _dvm = new THREE.Matrix4(), _dvx = new THREE.Vector3(), _dvy = new THREE.Vector3(), _dvz = new THREE.Vector3(), _dvq = new THREE.Quaternion(), _dve = new THREE.Vector3(), _dva = new THREE.Vector3(0, 1, 0);
+const _dvh = new THREE.Vector3(), _dvc = [0, 0, 0], _dvd = [0, 0, 0], _dvm = new THREE.Matrix4(), _dvx = new THREE.Vector3(), _dvy = new THREE.Vector3(), _dvz = new THREE.Vector3(), _dvq = new THREE.Quaternion(), _dve = new THREE.Vector3(), _dva = new THREE.Vector3(0, 1, 0);
 // Each frame: the zoom Z (and story time t, for idle motion), S the params (S.dz is written here); o: { xr (a headset:
 // the core on, no page turn), sur (around you), head (around you: your head in the scene's world frame, a Vector3; default
 // your eyes where the room places them), eye ([x, y, z]: towards the eye from the focus, in the root's parent's frame;
@@ -2483,7 +2569,7 @@ function diveApply(Z, t, S, o = {}) {
     U.uDEye.value.set(0, 0, 3.5);
   }
   root.position.set(0, 0, 0);
-  if (DIVE.bg) { const k = sur ? diveMedK(Z) : 0; DIVE.bg.visible = k > 0; DIVE.bg.material.uniforms.uK.value = k; DIVE.bg.scale.setScalar(0.97 * R.far / R.m); }
+  if (DIVE.bg) { const k = sur ? diveMedK(Z) : 0, sk = sur ? diveSkyK(Z) : 0; DIVE.bg.visible = k > 0 || sk > 0; DIVE.bg.material.uniforms.uK.value = k; DIVE.bg.material.uniforms.uSky.value = sk; DIVE.bg.scale.setScalar(0.97 * R.far / R.m); }
   root.updateMatrixWorld(true);
   U.uRootW.value.copy(root.matrixWorld); U.uCI.value.copy(root.matrixWorld).invert();
   // the core (a ball in a headset), the chamber and the far sphere (around you), nothing on a page; DIVE.lim: how far
@@ -2505,7 +2591,12 @@ function diveApply(Z, t, S, o = {}) {
     U.uCoreR.value = o.xr ? DIVE.core.r : 1e9; U.uCoreB.value = o.xr ? DIVE.core.b : -1e9; U.uDCeil.value = 1e9; U.uDFar.value = 1e9; U.uDFaceK.value = 1;
     U.uDFade.value.set(0, 0); U.uDHead.value.w = 0; U.uDOctHi.value = 0; DIVE.headLow = false;
     DIVE.lim = DIVE.cut = o.xr ? DIVE.core.r : 3;
+    // (the eye for DIVE_HAZE: 3.5 view units towards the eye from the focus, as a page's camera, in the content frame)
+    const d = o.eye || DIVE.eye, dl = Math.hypot(d[0], d[1], d[2]) || 1;
+    U.uDHz.value.set(3.5 * d[0] / dl, 3.5 * d[1] / dl, 3.5 * d[2] / dl).applyMatrix4(U.uCI.value);
   }
+  if (sur) U.uDHz.value.copy(U.uDEye.value);
+  { const c = diveMed(Z, _dvd); U.uDMed.value.setRGB(c[0], c[1], c[2]); }
   let rooms = false;
   for (let i = 0; i < DIVE_CHAIN.length; i++) {
     const k = DIVE_CHAIN[i], s = sets[k], sc = Math.pow(10, s.L - Z), lf = s.L - Z;
@@ -2755,7 +2846,15 @@ const SCALE = {
   win: 0.8, y: -0.74, nTop: 7, nBot: -9, top: 0.82, bot: -0.52,   // (the nominal page: ruler 0.8 of the view's 2 units, under the focus)
   xr: { len: 1.6, ry: -0.74, lx: 1.75, top: 0.85, bot: -0.75, ts: 1.3, rs: 1.5 },   // (a headset: the ladder beside the core, radius 1.5; rs: the ruler's values larger again, barely readable at 1.3)
   rulerH: 0.06, powH: 0.04, nameH: 0.045, gap: 0.5,  // (label heights, view units; gap: the names' least spacing, decades)
-  calm: [1.5, 3],   // (the ladder's text by its distance from the bead, decades: full within calm[0], down to ticks only past calm[1])
+  calm: [1.5, 3],   // (the ladder's text by its distance from the bead, decades: full within calm[0], down to ticks only past calm[1]; a headset's)
+  calmPage: [0.9, 2.0],   // (a page's: three or four names at full strength, the rest ticks; the art review's calmer ladder)
+  // the soft shadow behind each name and value wherever the scene is light (the zoom review's dark plate, the art
+  // review's soft ground, the craft review's scrim S6; made a shadow about each line of text, not one cloud, after the
+  // first plate read as a dark smear): its strength by Z alone, in from Z 3.6 to 3.2 (the city's lights to the park),
+  // out from -6.5 to -6.8 (the dark nucleoplasm; the Earth above and the nucleus's violet below are dark already: none
+  // there), in again from -8.1 to -8.25 (the helix behind the ladder); a page's peak alpha. Drawn in each label's own
+  // quad (no draw more, no quad more); dark on the dark wine of the re-keyed cells it barely shows, as meant.
+  plate: { in: [3.6, 3.2], out: [-6.5, -6.8], end: [-8.1, -8.25], a: 0.3 },
   lay: { len: 1.6, ry: -0.74, lx: 1.05, top: 0.82, per: 1.54 / 16, phone: 0, ts: 1, rs: 1 },
 };
 // the landmarks (section 6): name, FACTS key, grey (a mark off the path)
@@ -2807,21 +2906,25 @@ const scaleLadZ = y => SCALE.nTop - (SCALE.lay.top - y) / SCALE.lay.per;
 // the read-out: [the band's name, 'the view: about 3 km across'] (at most 10 Hz on a page: the engine asks)
 const scaleReadout = Z => [diveBandAtZ(Z).name, 'the view: ' + diveSize(Math.pow(10, Z)) + ' across'];
 
+// the soft shadow behind the labels on a page (on), and in a headset's VR ball (off until a bench A/B: more blended pixels
+// in the labels' draw; around you the ladder is hidden while the story plays, in AR the opaque plate stands as before)
+const DX_PLATE_PAGE = true, DX_PLATE_VR = false;
 SETS.scale = function (K) {
   const { THREE } = K, set = K.newSet('scale'), col = K.rgb(DCOL.scale), lit = K.rgb(DCOL.lit), faint = K.rgb(DCOL.faint);
   const NT = SCALE.nTop, ND = 18, NP = SCALE.nTop - SCALE.nBot + 1, MK = SCALE_MARKS;
   // the layout and Z: every shader reads these (written by update; nothing else changes a frame)
   const U = {
     uLogL: { value: 7.3 + Math.log10(0.8) }, uZ: DIVE.u.uZ, uLen: { value: 1.6 }, uRY: { value: SCALE.y }, uLX: { value: 1.05 },
-    uTop: { value: SCALE.top }, uPer: { value: (SCALE.top - SCALE.bot) / 16 }, uD3: { value: 9 }, uNames: { value: 1 }, uPhone: { value: 0 }, uTS: { value: 1 }, uRS: { value: 1 }, uOpq: { value: 0 }, uOff: { value: new Float32Array(Math.max(1, MK.length)) },
+    uTop: { value: SCALE.top }, uPer: { value: (SCALE.top - SCALE.bot) / 16 }, uD3: { value: 9 }, uNames: { value: 1 }, uPhone: { value: 0 }, uTS: { value: 1 }, uRS: { value: 1 }, uOpq: { value: 0 }, uCalm: { value: new THREE.Vector2(SCALE.calm[0], SCALE.calm[1]) }, uPlA: { value: 0 }, uOff: { value: new Float32Array(Math.max(1, MK.length)) },
     uCol: { value: new THREE.Color(col[0], col[1], col[2]) }, uLit: { value: new THREE.Color(lit[0], lit[1], lit[2]) },
     uGrey: { value: new THREE.Color(faint[0], faint[1], faint[2]) }, uA: set.uA, uPx: K.U.uPx,
   };
-  const LAD = `uniform float uLogL, uZ, uLen, uRY, uLX, uTop, uPer, uD3, uNames, uPhone, uTS, uRS, uOpq;
+  const LAD = `uniform float uLogL, uZ, uLen, uRY, uLX, uTop, uPer, uD3, uNames, uPhone, uTS, uRS, uOpq, uPlA; uniform vec2 uCalm;
 uniform float uOff[${Math.max(1, MK.length)}];
 float ladY(float L) { return uTop - (${NT.toFixed(1)} - L) * uPer; }
-// (calm: 1 within ${SCALE.calm[0]} decades of the bead, down to 0 past ${SCALE.calm[1]}: by Z, never by time)
-float calm(float L) { return 1.0 - smoothstep(${SCALE.calm[0].toFixed(2)}, ${SCALE.calm[1].toFixed(2)}, abs(uZ - L)); }
+// (calm: 1 within uCalm.x decades of the bead, down to 0 past uCalm.y (SCALE.calm a headset's, calmPage a page's): by Z,
+// never by time)
+float calm(float L) { return 1.0 - smoothstep(uCalm.x, uCalm.y, abs(uZ - L)); }
 const vec3 PLATE = vec3(0.035, 0.045, 0.065);   // (the AR plate's colour, as its fragment shader's)
 const vec4 OUT = vec4(2.0, 2.0, 2.0, 1.0);
 `;
@@ -2925,9 +3028,9 @@ void main() { vec2 c = gl_PointCoord - 0.5; float r = dot(c, c); if (r > 0.25) d
   qg.setAttribute('aL', new THREE.BufferAttribute(qa, 4));
   qg.setAttribute('aW', new THREE.BufferAttribute(qw, 2));
   qg.setIndex(qi);
-  const qm = mat(`attribute vec4 aL; attribute vec2 aW; varying vec2 vUv; varying vec4 vC; uniform vec3 uCol, uLit, uGrey;
+  const qm = mat(`attribute vec4 aL; attribute vec2 aW; varying vec2 vUv, vQ; varying vec4 vC; uniform vec3 uCol, uLit, uGrey;
 void main() {
-  vUv = uv; float h = aW.y * uTS, w = aW.x * h, a = 1.0; vec3 c = uCol, p;
+  vUv = uv; vQ = position.xy; float h = aW.y * uTS, w = aW.x * h, a = 1.0; vec3 c = uCol, p;
   if (aL.x < 0.5) {
     // (a ruler value over its tick: in while the tick is 0.08 to 0.1 along, out from 0.8 to its end: the next value,
     // a decade down, is at a tenth of the way, so the two ramps are one and the same and their alphas sum to 1: a value
@@ -2955,8 +3058,16 @@ void main() {
   if (a < 0.002) { gl_Position = OUT; return; }
   vC = vec4(c, a);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-}`, `uniform sampler2D uMap; uniform float uA; varying vec2 vUv; varying vec4 vC;
-void main() { vec4 t = texture2D(uMap, vUv); float l = max(t.r, max(t.g, t.b)); if (t.a < 0.02) discard; gl_FragColor = vec4(vC.rgb * l, t.a * vC.a * uA); }`);
+}`, `uniform sampler2D uMap; uniform float uA, uPlA; varying vec2 vUv, vQ; varying vec4 vC;
+const vec3 PLATE = vec3(0.035, 0.045, 0.065);
+void main() {
+  vec4 t = texture2D(uMap, vUv); float l = max(t.r, max(t.g, t.b)), ta = t.a * vC.a;
+  // (the soft shadow (SCALE.plate): a dark lozenge in the label's own cell, soft to nothing at its edges, as strong as the
+  // label squared, so faint names and ticks carry next to none; the text over it)
+  vec2 q = vQ; float hA = uPlA * vC.a * vC.a * smoothstep(0.0, 0.22, q.x) * smoothstep(1.0, 0.78, q.x) * smoothstep(0.0, 0.4, q.y) * smoothstep(1.0, 0.6, q.y);
+  if (t.a < 0.02 && hA < 0.004) discard;
+  float oa = ta + hA * (1.0 - ta);
+  gl_FragColor = vec4((vC.rgb * l * ta + PLATE * hA * (1.0 - ta)) / oa, oa * uA); }`);
   const labels = new THREE.Mesh(qg, qm);
 
   // ---- the AR plate: two dark rectangles behind the ruler and the ladder (aR = (which, corner x, corner y)), only in AR
@@ -2974,7 +3085,8 @@ void main() {
   const plate = new THREE.Mesh(rg, rm);
   plate.visible = false;
 
-  plate.renderOrder = 100; lines.renderOrder = 101; points.renderOrder = 102; labels.renderOrder = 103;
+  // (the labels' draw holds the soft shadows, so it goes first; its text meets the lines and dots nowhere)
+  plate.renderOrder = 100; labels.renderOrder = 100.5; lines.renderOrder = 101; points.renderOrder = 102;
   for (const o of [plate, lines, points, labels]) o.frustumCulled = false;
   set.mats.push(lm, pm, qm, rm);
   set.group.add(plate, lines, points, labels);
@@ -3031,6 +3143,12 @@ void main() {
       U.uNames.value = DIVE.xr && lm2 === 'hidden' ? 0 : 1;
       plate.visible = !!(DIVE.xr && !DIVE.sur.on && typeof XR !== 'undefined' && XR && !XR.clear);   // (AR: XR.clear is false there, the room shows; around you it is hidden)
       U.uOpq.value = plate.visible ? 1 : 0;
+      // (the soft shadow: on a page; in a headset's VR ball only with DX_PLATE_VR (more blended area: bench A/B first))
+      const P = SCALE.plate, ss = (x, a, b) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+      const pk = ss(Z, P.in[0], P.in[1]) * (1 - ss(Z, P.out[0], P.out[1])) + ss(Z, P.end[0], P.end[1]);
+      const pOn = DIVE.xr ? DX_PLATE_VR && !DIVE.sur.on && !plate.visible : DX_PLATE_PAGE;
+      U.uPlA.value = pOn ? P.a * pk : 0;
+      const cm = DIVE.xr ? SCALE.calm : SCALE.calmPage; U.uCalm.value.set(cm[0], cm[1]);
     },
     counts() { return { draws: plate.visible ? 4 : 3, tris: 2 * NQ + (plate.visible ? 4 : 0), points: NPt, segs: nSeg }; },
   });
@@ -3293,18 +3411,21 @@ float dgOct(vec3 x, float pxkm, float lo, float hi, int n) {
 // light), aEN: km on the local plane (the patch). uWater 1: all water (the lake's own mesh).
 const DGEO_GROUND_V = `
 attribute vec3 aDir; attribute vec2 aEN;
-uniform mat3 uKm;
-varying vec3 vDir, vKm; varying vec2 vEN;
+uniform mat3 uKm; uniform vec3 uSun;
+varying vec3 vDir, vKm, vWN, vWV, vWS; varying vec2 vEN;
 void main() {
   vDir = aDir; vEN = aEN; vKm = uKm * position;
+  // (the limb and the glint, the globe's only, uLimb: the ground's normal, the eye and the sun in the world, so the
+  // Earth's edge is where the eye grazes the ground, in either eye)
+  vWN = mat3(modelMatrix) * aDir; vWV = cameraPosition - (modelMatrix * vec4(position, 1.0)).xyz; vWS = mat3(modelMatrix) * uSun;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 const DGEO_GROUND_F = `
 uniform sampler2D uLand, uPatch;
 uniform vec3 uSun;
-uniform float uPxKm, uPatchKm, uLandKm, uWater;
+uniform float uPxKm, uPatchKm, uLandKm, uWater, uLimb;
 uniform vec3 uHole;
-varying vec3 vDir, vKm; varying vec2 vEN;
+varying vec3 vDir, vKm, vWN, vWV, vWS; varying vec2 vEN;
 ${DIVE_OCTAVE}
 ${DGEO_OCT}
 void main() {
@@ -3325,18 +3446,35 @@ void main() {
   float land = smoothstep(0.5 - e, 0.5 + e, mix(g.r, p.r, inP) + rough);
   float lake = smoothstep(0.5 - e, 0.5 + e, p.g * inP + rough * 0.6);
   land *= (1.0 - lake) * (1.0 - uWater);
+  float sheen = lake * inP;   // (a lake keeps a faint sheen of the dusk sky, as the river does: not a dark blot)
   float alps = mix(g.g, p.b, inP) * land;
   float sd = dot(d, uSun);
   float day = smoothstep(-0.04, 0.32, sd), dayA = smoothstep(-0.07, 0.25, sd + 0.05 * alps);
   float dusk = exp(-(sd - 0.015) * (sd - 0.015) / 0.0025);
   vec3 seaN = vec3(0.025, 0.045, 0.10), seaD = vec3(0.05, 0.15, 0.32);
-  vec3 landN = vec3(0.075, 0.08, 0.085) * (0.8 + 0.4 * n), landD = mix(vec3(0.15, 0.19, 0.11), vec3(0.24, 0.21, 0.14), n) * (0.85 + 0.3 * fine);
-  float peak = smoothstep(0.42, 0.72, n * 0.45 + fine * 0.55), relief = smoothstep(0.2, 0.8, alps);
-  vec3 rock = mix(vec3(0.09, 0.085, 0.09), vec3(0.36, 0.33, 0.34), dayA), snow = mix(vec3(0.12, 0.11, 0.14), vec3(0.86, 0.74, 0.76), dayA);
+  // (the night land cool slate, so the lights are the only warm thing on it: the review of the look)
+  vec3 landN = vec3(0.05, 0.065, 0.095) * (0.8 + 0.4 * n), landD = mix(vec3(0.15, 0.19, 0.11), vec3(0.24, 0.21, 0.14), n) * (0.85 + 0.3 * fine);
+  // the Alps as relief, not a patch: the mask's edge broken by the same noise, snow only on the highest of it, rock
+  // elsewhere, each ridge lit on one side and blue-dark on the other by the noise's slope on screen (no new taps)
+  float h = n * 0.45 + fine * 0.55, peak = smoothstep(0.42, 0.72, h), relief = smoothstep(0.25, 0.75, alps + (h - 0.5) * 0.6);
+  float rg = clamp(dot(vec2(dFdx(h), dFdy(h)), vec2(-0.6, 0.8)) * 14.0, -1.0, 1.0);
+  vec3 rock = mix(vec3(0.07, 0.075, 0.09), vec3(0.30, 0.28, 0.27), dayA), snow = mix(vec3(0.12, 0.11, 0.14), vec3(0.86, 0.80, 0.82), dayA);
+  // (valleys keep the land's own colour, ridges rock, the highest snow)
+  vec3 alp = mix(mix(landN, landD, day) * 0.85, mix(rock, snow, smoothstep(0.58, 0.8, h)), smoothstep(0.3, 0.6, h)) * mix(vec3(0.6, 0.68, 0.95), vec3(1.2, 1.06, 0.9), 0.5 + 0.5 * rg)
+    + vec3(1.0, 0.5, 0.42) * dusk * 0.25 * peak * (0.6 + 0.6 * max(rg, 0.0));
   vec3 col = mix(mix(seaN, seaD, day), mix(landN, landD, day), land);
-  col = mix(col, mix(rock, snow, peak * relief) + vec3(1.0, 0.5, 0.42) * dusk * 0.25 * peak, relief * land * 0.9);
-  col += vec3(0.55, 0.28, 0.12) * dusk * 0.18 * (0.6 + 0.4 * land);
+  col = mix(col, alp, relief * land * 0.9);
+  col += vec3(0.07, 0.09, 0.14) * sheen * (0.35 + 0.65 * dusk);
+  // (the dusk's warmth: faint on the land, the last light on the peaks)
+  col += vec3(0.55, 0.28, 0.12) * dusk * mix(0.108, 0.07 + 0.11 * peak * relief, land);
   col *= 0.92 + 0.16 * fine * (1.0 - day * 0.5);
+  // the limb: the air glows inwards from the Earth's edge (on the day side blue, gold along the dusk) and the low sun
+  // glints on the sea; the globe's only (uLimb, out by the time the region takes over: the swap's pixels are unchanged)
+  if (uLimb > 0.0) {
+    vec3 wn = normalize(vWN), wv = normalize(vWV);
+    float limb = pow(1.0 - max(dot(wn, wv), 0.0), 3.0), gn = pow(max(dot(wn, normalize(normalize(vWS) + wv)), 0.0), 60.0) * (1.0 - land) * day;
+    col += (vec3(0.20, 0.42, 0.95) * 0.30 * limb * day + vec3(1.0, 0.5, 0.2) * 0.12 * limb * dusk + vec3(1.0, 0.78, 0.55) * 0.30 * gn) * uLimb;
+  }
   gl_FragColor = vec4(col, 1.0);
 }`;
 function dgeoGroundMat(K, set, unitKm) {
@@ -3344,8 +3482,8 @@ function dgeoGroundMat(K, set, unitKm) {
   const m = new THREE.ShaderMaterial({
     uniforms: { uLand: { value: T.land }, uPatch: { value: T.patch }, uSun: { value: new THREE.Vector3(S[0], S[1], S[2]) },
       uPxKm: { value: 1 }, uPatchKm: { value: T.patchKm }, uLandKm: { value: T.landKm }, uWater: { value: 0 },
-      uKm: { value: dgeoKm(THREE, set.key, unitKm) }, uHole: { value: new THREE.Vector3() } },
-    vertexShader: DGEO_GROUND_V, fragmentShader: DGEO_GROUND_F,
+      uKm: { value: dgeoKm(THREE, set.key, unitKm) }, uHole: { value: new THREE.Vector3() }, uLimb: { value: 0 } },
+    vertexShader: DGEO_GROUND_V, fragmentShader: DGEO_GROUND_F, extensions: { derivatives: true },
   });
   Object.assign(m, DGEO_OFFSET);
   diveClip(m, { shell: true });
@@ -3508,9 +3646,14 @@ void main() { vD = normal; vN = normalize((modelMatrix * vec4(normal, 0.0)).xyz)
         fragmentShader: `uniform vec3 uSun; uniform float uW; varying vec3 vN, vW, vD;
 void main() { float c = abs(dot(normalize(vN), normalize(cameraPosition - vW))), g = smoothstep(0.0, 0.27, c);
   float sd = dot(normalize(vD), uSun), day = smoothstep(-0.15, 0.3, sd), dusk = exp(-(sd - 0.02) * (sd - 0.02) / 0.006);
-  gl_FragColor = vec4((vec3(0.25, 0.5, 1.0) * day + vec3(1.0, 0.5, 0.2) * dusk * 0.6) * g * 0.9 * uW, 1.0); }`,
-        side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vec3 o = (vec3(0.25, 0.5, 1.0) * day + vec3(1.0, 0.5, 0.2) * dusk * 0.6) * g * 0.7 * uW;
+  gl_FragColor = vec4(o, min(0.85, 1.4 * max(o.r, max(o.g, o.b)))); }`,
+        // (added light whose alpha is only as much as it glows: in passthrough a faint glow is not a dark ring, the
+        // synapse's lesson; the colour adds exactly as before)
+        side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+        blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
       });
+      S.am.userData.diveAdd = true;
       diveClip(S.am);
       set.mats.push(S.am);
       S.atm = new THREE.Mesh(ag, S.am); S.atm.renderOrder = 10.2; S.atm.frustumCulled = false;
@@ -3532,7 +3675,7 @@ void main() { float c = abs(dot(normalize(vN), normalize(cameraPosition - vW))),
       S.gm.uniforms.uPxKm.value = pxkm; S.lm.uniforms.uPxKm.value = pxkm;
       S.grid.geo.setDrawRange(0, dgeoGridCount(S.grid, s, 1, S.off));
       S.LG.geo.setDrawRange(0, 6 * dgeoLightCount(S.LG, s, 1, S.off));
-      S.am.uniforms.uW.value = Math.min(1, Math.max(0, (Z - DGEO.atmMin) / 0.3));
+      S.am.uniforms.uW.value = S.gm.uniforms.uLimb.value = Math.min(1, Math.max(0, (Z - DGEO.atmMin) / 0.3));
     },
     // the Earth's disc in the view's disc (it lies straight under the focus while it draws: the tilt starts at Z 6)
     cover(Z, view = 1) { return st(Z).on ? diveDiscCover(0, Math.pow(10, L - Z), view) : 0; },
@@ -3578,6 +3721,8 @@ SETS.region = function (K) {
     const on = Z < DGEO.swap;
     return { ground: on, lights: on, river: true };
   };
+  // whether the city's ground covers the whole of the view's reach (its ground then draws nothing: the cap is left out)
+  const holed = Z => { const cy = DIVE.sets && DIVE.sets.city; return !!(cy && cy.groundOn && cy.groundOn(Z) && DIVE.lim * Math.pow(10, Z) / 2 < 0.7 * DGR.cityHalf); };
   // the ground's east and north at a direction (region units, unit vectors)
   const axes = d => {
     const nx = Math.hypot(d[0], d[2]) || 1, e = [d[2] / nx, 0, -d[0] / nx], n = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]];
@@ -3626,7 +3771,8 @@ SETS.region = function (K) {
 void main() { vX = aS; gl_Position = projectionMatrix * modelViewMatrix * vec4(position + aSide * aS * uHalf, 1.0); }`,
         fragmentShader: `uniform float uA, uCore, uCoreA; varying float vX;
 void main() { float x = abs(vX), glow = (1.0 - smoothstep(0.25, 1.0, x)) * uA, core = (1.0 - smoothstep(0.8 * uCore, uCore, x)) * uCoreA;
-  gl_FragColor = vec4(vec3(0.30, 0.36, 0.48) * glow * 0.5 + vec3(0.13, 0.17, 0.25) * core, 1.0); }`,
+  // (a ribbon of the dusk sky: water mirrors it and is the brightest natural thing on the ground, the review of the look)
+  gl_FragColor = vec4(mix(vec3(0.42, 0.50, 0.74), vec3(0.98, 0.66, 0.46), 0.30) * glow * 0.85 * (0.75 + 0.25 * (1.0 - x)) + vec3(0.20, 0.26, 0.40) * core, 1.0); }`,
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       });
       diveClip(S.rm);
@@ -3647,9 +3793,14 @@ void main() { float x = abs(vX), glow = (1.0 - smoothstep(0.25, 1.0, x)) * uA, c
       if (!S.lights) return;
       const pxkm = divePxu(s) / unitKm;
       S.ground.visible = w.ground; S.lights.visible = w.lights; S.river.visible = w.river;
-      // (no fill under the city's ground, which covers the middle of the cap opaquely while it draws)
+      // (no fill under the city's ground, which covers the middle of the cap opaquely while it draws; and no draw at all
+      // once the whole of the view's reach on the ground, DIVE.lim as the grid's own count, lies in that hole: the draw
+      // the city's earlier blocks take, the review of the look)
       const cy = DIVE.sets && DIVE.sets.city, hu = S.gm.uniforms.uHole.value;
-      if (cy && cy.groundOn && cy.groundOn(Z) && DGR.U) hu.set(DGR.U.uSpot.value.x, DGR.U.uSpot.value.y, 0.8 * DGR.cityHalf); else hu.z = 0;
+      if (cy && cy.groundOn && cy.groundOn(Z) && DGR.U) {
+        hu.set(DGR.U.uSpot.value.x, DGR.U.uSpot.value.y, 0.8 * DGR.cityHalf);
+        if (holed(Z)) S.ground.visible = false;
+      } else hu.z = 0;
       S.gm.uniforms.uPxKm.value = S.lm.uniforms.uPxKm.value = pxkm;
       S.grid.geo.setDrawRange(0, dgeoGridCount(S.grid, s, Re, S.off));
       S.LG.geo.setDrawRange(0, 6 * dgeoLightCount(S.LG, s, Re, S.off));
@@ -3660,10 +3811,13 @@ void main() { float x = abs(vX), glow = (1.0 - smoothstep(0.25, 1.0, x)) * uA, c
       S.rm.uniforms.uHalf.value = Hd / unitKm;
       // (once the water itself is wider than 1.5 px the lit band gives way to it, over about 0.3 decades)
       const wpx = 2 * r * pxkm, cw = Math.min(1, Math.max(0, wpx - 0.5)), gw = 1 - Math.min(1, Math.max(0, (wpx - 1.5) / 1.5));
-      S.rm.uniforms.uA.value = G / Hd * gw;
+      // (the ribbon gives way to the city's painted Danube before the region stops drawing, ZL(region) - DIVE_TIER.max:
+      // brighter since the review of the look, it showed as a step at Z 3.6, picture test I)
+      const gone = L - DIVE_TIER.max, rf = Math.min(1, Math.max(0, (Z - gone - 0.02) / 0.3)), rff = rf * rf * (3 - 2 * rf);
+      S.rm.uniforms.uA.value = G / Hd * gw * rff;
       const rc = Math.max(r, 0.5 / pxkm);   // (the water at least 1 px wide, its light spread: no dashes)
       S.rm.uniforms.uCore.value = rc / Hd;
-      S.rm.uniforms.uCoreA.value = cw * r / rc;
+      S.rm.uniforms.uCoreA.value = cw * r / rc * rff;
     },
     // the ground fills the view and the core once it draws (the tilt never reaches the horizon: 55 degrees at most)
     cover(Z) { return st(Z).ground ? 1 : 0; },
@@ -3673,7 +3827,7 @@ void main() { float x = abs(vX), glow = (1.0 - smoothstep(0.25, 1.0, x)) * uA, c
       const w = st(Z), s = Math.pow(10, L - Z), lf = L - Z;
       if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('region')) || !S.lights) return { draws: 0, tris: 0, points: 0, segs: 0 };
       let draws = 1, tris = S.river.geometry.index.count / 3;
-      if (w.ground) { draws += 2; tris += dgeoGridCount(S.grid, s, Re, S.off) / 3 + 2 * dgeoLightCount(S.LG, s, Re, S.off); }
+      if (w.ground) { const h = holed(Z); draws += h ? 1 : 2; tris += (h ? 0 : dgeoGridCount(S.grid, s, Re, S.off) / 3) + 2 * dgeoLightCount(S.LG, s, Re, S.off); }
       return { draws, tris: Math.round(tris), points: 0, segs: 0 };
     },
   });
@@ -3698,6 +3852,9 @@ void main() { float x = abs(vX), glow = (1.0 - smoothstep(0.25, 1.0, x)) * uA, c
 //                rings; they rise out of the ground (their roofs drawn first in the ground's own colour, so nothing pops)
 // Shared with park.js and picnic.js (pasted right after this file): DGR, the dgr* helpers and shaders.
 
+// Switches for the review of the look (2 December 2026), each a line: false gives the earlier way
+const DX_BLOCKLIGHT = true;   // the blocks' footprints keep the city's lights as the ground dims to its streets (medium:
+                              // the blocks draw from DGR.blocksUp[0] over the ground they lie on)
 const DGR = {
   // places (illustrative: the meadow by the wheel, the wheel, the ring road's centre), lat and lon
   spot: [48.21550, 16.39464],     // the picnic on the meadow south-west of the wheel (150 m): the park's and the picnic's frames
@@ -3712,11 +3869,14 @@ const DGR = {
   cityHalf: 24000, parkHalf: 1500, texN: 1024, stepMs: 45,
   treeR: 1000,      // m about the spot: the park's trees drawn one by one; beyond, the ground holds their average colour
   crownCover: 0.6, crownLight: 0.73,   // the wood's crowns cover this share of it; a crown's mean shading (park.js)
-  base: [4.5, 3.9],               // Z: the region's colours give way to the city's (uBaseW 1 to 0)
-  lightsMorph: [4.45, 4.05],      // Z: the lights leave the region's glow of Vienna for where people live
+  // (the ramps 0.6 to 0.9 decades wide, none at its steepest where another is: the city resolves instead of switching,
+  // the review of the one shot: two changes of character in a second each at recording 40 and 49)
+  base: [4.7, 3.8],               // Z: the region's colours give way to the city's (uBaseW 1 to 0)
+  lightsMorph: [4.65, 3.95],      // Z: the lights leave the region's glow of Vienna for where people live
   lightsDim: [4.05, 3.4],         // Z: then dim to street lights as the blocks come
-  day: [3.8, 2.5], dayMax: 0.85,  // Z: dusk over the city to the last sun on the park (uDay 0 to dayMax)
-  blocksUp: [3.66, 3.36], blockR: 4600, blockClear: 380,   // Z the blocks rise over; m about the spot they stand in and keep clear
+  day: [4.1, 2.5], dayMax: 0.85,  // Z: dusk over the city to the last sun on the park (uDay 0 to dayMax)
+  blocksUp: [3.66, 3.35], blockR: 4600, blockClear: 380,   // Z the blocks rise over (from 3.66 as before, not 3.95: an earlier start drew one more call and 20,000 more triangles around you at Z 3.8); m about the spot they stand in and keep clear
+  cloud: [2.7, 2.3, 0.8, 0.5],    // Z: the clouds' shadows drift over the park in, then out (dgrFrame: while the park draws)
   swapPark: 2.3, swapPicnic: 0.8, // Z where the park's ground, then the picnic's, takes over (the same shader: the same pixels)
   map: null, tex: null, U: null,
 };
@@ -3951,20 +4111,38 @@ function dgrU(THREE) {
     uPxM: { value: 1 }, uDay: { value: 0 }, uLit: { value: 0 }, uLs: { value: 0 }, uLk: { value: 1 }, uTR: { value: DGR.treeR },
     uCov: { value: DGR.crownCover * DGR.crownLight }, uOff: { value: new THREE.Vector2() },
     uSpot: { value: new THREE.Vector2(sp[0] * 1000, sp[1] * 1000) }, uVR: { value: ZF('size_city') / 2 },
+    uRing: { value: new THREE.Vector2(...dgrM(DGR.ringC[0], DGR.ringC[1])) }, uT: { value: 0 }, uCloud: { value: 0 },
   };
   return DGR.U;
 }
+// The clouds' shadows on the park (the review of the look: twelve seconds of still lawn): large soft shapes drifting with
+// the wind, a function of the place and the story's time only (uT), so seeking stays exact; 0 outside DGR.cloud (uCloud),
+// where it costs one uniform test. dgrCloud(en): 0 in the sun, up to uCloud under a cloud. Its own small noise, so the
+// dots' vertex shader can use it too.
+const DGR_CLOUD = `
+uniform float uT, uCloud;
+float dgrCH(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float dgrCN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(dgrCH(i), dgrCH(i + vec2(1.0, 0.0)), f.x), mix(dgrCH(i + vec2(0.0, 1.0)), dgrCH(i + vec2(1.0, 1.0)), f.x), f.y); }
+float dgrCloud(vec2 en) {
+  if (uCloud < 0.001) return 0.0;
+  vec2 q = (en - vec2(4.0, 1.5) * uT) / 260.0;
+  return uCloud * smoothstep(0.5, 0.78, 0.65 * dgrCN(q) + 0.35 * dgrCN(q * 2.3 + 4.1));
+}
+`;
 const DGR_UNI = `
 uniform sampler2D uCT, uPT;
 uniform float uCH, uPH, uPxM, uDay, uLit, uLs, uLk, uTR, uCov, uVR;
-uniform vec2 uOff, uSpot;
+uniform vec2 uOff, uSpot, uRing;
 vec3 dgrCrown() { return mix(vec3(0.065, 0.095, 0.055), vec3(0.15, 0.27, 0.08), uDay); }
+${DGR_CLOUD}
 `;
 // the ground's colour at en (metres east and north of the spot), km (the same point, km about the focus, content frame),
 // pxm (pixels a metre at the focus): its classes from the textures, sharpened as a texel grows on screen and roughened by
 // noise weighted by its size on screen; dusk to day by uDay; the lights (first as the region's glow of Vienna)
 const DGR_FINE = `
 const float DGR_N = ${DGR.texN}.0;
+float dgrRoadW = 0.0;   // (the last dgrFine's share of road, for its lights: roads are strings of light)
 vec3 dgrFine(vec2 en, vec3 km, float pxm, out float here) {
   vec2 cu = en / (2.0 * uCH) + 0.5, pu = en / (2.0 * uPH) + 0.5;
   vec4 c = texture2D(uCT, cu);
@@ -3989,23 +4167,35 @@ vec3 dgrFine(vec2 en, vec3 km, float pxm, out float here) {
   float far = smoothstep(0.8 * uTR, uTR, length(en));
   vec3 wood = mix(under, dgrCrown() * (0.85 + 0.3 * n2), uCov * far);
   vec3 built = mix(vec3(0.10, 0.09, 0.085), vec3(0.36, 0.33, 0.30), uDay) * (0.8 + 0.4 * n2);
-  vec3 water = mix(vec3(0.03, 0.045, 0.075), vec3(0.13, 0.23, 0.27), uDay) * (0.9 + 0.2 * n1);
+  // (water at dusk mirrors the sky, as the region's river ribbon; near the old town it takes a little of the banks' light)
+  vec3 water = mix(vec3(0.05, 0.07, 0.13), vec3(0.13, 0.23, 0.27), uDay) * (0.9 + 0.2 * n1) + vec3(0.10, 0.07, 0.05) * (1.0 - uDay)
+    + vec3(1.0, 0.72, 0.38) * 0.07 * uLit * uLs * (1.0 - uDay) * (1.0 - smoothstep(1500.0, 6000.0, length(en - uRing))) * (0.5 + n2);
   float path = step(c.b + 0.05, c.g + max(0.0, 1.0 - c.r - c.g - c.b - c.a));
   vec3 road = mix(mix(vec3(0.11, 0.105, 0.10), vec3(0.40, 0.39, 0.37), uDay), mix(vec3(0.15, 0.13, 0.10), vec3(0.58, 0.52, 0.40), uDay), path);
-  here = B * 1.15 + A * (1.0 - path) * 1.8;
-  return W * water + A * road + G * meadow + Fo * wood + B * built;
+  // (the streets carry the light, the blocks between them dimmer: the review of the look, a hierarchy of light)
+  here = B * 0.85 + A * (1.0 - path) * 1.9; dgrRoadW = A * (1.0 - path);
+  return (W * water + A * road + G * meadow + Fo * wood + B * built) * (1.0 - 0.25 * dgrCloud(en));
 }
 // the lights: as the region's glow of Vienna at first (its pattern, its noise), then where people live (here)
 vec3 dgrLit(vec2 en, vec3 km, float pxm, float here) {
   if (uLit < 0.001 || (uLs > 0.999 && here < 0.001)) return vec3(0.0);
-  float s = 0.0;
+  float s = 0.0, sc = 0.0;
   if (uLs < 0.999) s = smoothstep(0.48, 0.72, dgOct(km, pxm * 1000.0, 3.0, 40.0, 5));
-  if (uLs > 0.999) s = smoothstep(0.5, 0.74, dgOct(km * 1.3 + 5.7, pxm * 1300.0, 1.5, 12.0, 4));
-  else if (uLs > 0.001) s = mix(s, smoothstep(0.5, 0.74, dgOct(km * 1.3 + 5.7, pxm * 1300.0, 1.5, 12.0, 4)), uLs);
+  if (uLs > 0.001) sc = smoothstep(0.5, 0.74, dgOct(km * 1.3 + 5.7, pxm * 1300.0, 1.5, 12.0, 4));
   vec2 er = (en + uSpot) / uVR;
   float g = max(0.0, exp(-dot(er, er) * 3.2) - 0.0408) / 0.9592;
-  float lit = mix(g, here * uLk, uLs) * (0.5 + 0.9 * s) * 0.85 * uLit * (1.0 - 0.65 * uDay / ${DGR.dayMax.toFixed(2)});
-  return vec3(1.0, 0.72, 0.38) * min(lit, 1.6);
+  // the city's own lights (as uLs comes in; at 0 exactly the region's glow): pin-points of lamps once a 9 m cell spans
+  // 2 px (one hash), the glow between them gathered (s squared), brightest in the old town and thinning out to the edge
+  float lamp = 0.0;
+  if (uLs > 0.001) {
+    float lc = 9.0 * pxm;
+    lamp = step(0.86, diveHash(vec3(floor(en / 9.0), 1.0))) * smoothstep(1.5, 4.0, lc) * (1.0 - smoothstep(40.0, 120.0, lc));
+    lamp *= mix(1.0, 2.5 * (1.0 - smoothstep(0.1, 0.3, length(fract(en / 9.0) - 0.5))), smoothstep(4.0, 12.0, lc));
+  }
+  float pat = mix(0.5 + 0.9 * s, 0.35 + 0.65 * sc * sc + 0.8 * lamp * min(here, 1.0), uLs);
+  float centre = mix(1.25, 0.45, smoothstep(1500.0, 12000.0, length(en - uRing)));
+  float lit = mix(g, here * uLk * centre, uLs) * pat * 0.85 * uLit * (1.0 - 0.65 * uDay / ${DGR.dayMax.toFixed(2)});
+  return mix(vec3(1.0, 0.72, 0.38), vec3(1.0, 0.84, 0.62), 0.6 * min(dgrRoadW, 1.0) * uLs) * min(lit, 1.6);
 }
 `;
 // the region's ground colour (globe.js's shader as a function), for the city's ground while it hands over
@@ -4023,9 +4213,10 @@ vec3 dgrRegionCol() { return vec3(0.17, 0.13, 0.10); }`;
 const DGR_GROUND_V = `
 attribute vec3 aDir; attribute vec2 aEN;
 uniform float uMU;
-varying vec3 vDir, vKm, vM; varying vec2 vEN;
+varying vec3 vDir, vKm, vM, vWN, vWV, vWS; varying vec2 vEN;
 void main() {
   vDir = aDir; vEN = aEN; vM = position * uMU; vKm = vM * 0.001;
+  vWN = vWV = vWS = vec3(0.0, 1.0, 0.0);   // (the globe's limb only: uLimb 0 here)
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 // The ground's material: one shader for the three grounds (uMU: metres a set unit). uBaseW: the region's colours' weight
@@ -4035,8 +4226,8 @@ function dgrGroundMat(K, set, unitM) {
   const m = new THREE.ShaderMaterial({
     uniforms: Object.assign({}, U, { uMU: { value: unitM }, uBaseW: { value: 0 },
       uLand: { value: T.land }, uPatch: { value: T.patch }, uSun: { value: new THREE.Vector3(Sn[0], Sn[1], Sn[2]) },
-      uPxKm: { value: 1 }, uPatchKm: { value: T.patchKm }, uLandKm: { value: T.landKm }, uWater: { value: 0 } }),
-    vertexShader: DGR_GROUND_V,
+      uPxKm: { value: 1 }, uPatchKm: { value: T.patchKm }, uLandKm: { value: T.landKm }, uWater: { value: 0 }, uLimb: { value: 0 } }),
+    vertexShader: DGR_GROUND_V, extensions: { derivatives: true },
     fragmentShader: `${dgrRegionSrc()}
 ${DGR_UNI}
 uniform float uBaseW;
@@ -4100,9 +4291,14 @@ function dgrGroundCount(g, s) {
   return n;
 }
 // the shared uniforms at Z (each frame, from whichever ground draws: pure in Z)
-function dgrFrame(Z) {
+// t: the story's time, from the sets that draw while the clouds can show (the city, the park): the clouds' drift; where
+// they are out (DGR.cloud) it is 0, so the uniforms stay a function of Z and t wherever they draw
+function dgrFrame(Z, t) {
   const U = DGR.U;
   if (!U) return;
+  const c = DGR.cloud, cw = dgrRamp(Z, [c[0], c[1]]) * (1 - dgrRamp(Z, [c[2], c[3]]));
+  U.uCloud.value = 0.9 * cw;
+  if (cw <= 0) U.uT.value = 0; else if (typeof t === 'number') U.uT.value = t;
   U.uPxM.value = divePxu(1) / Math.pow(10, Z) * 2;   // (the view's 2 units are 10^Z metres)
   U.uDay.value = DGR.dayMax * dgrRamp(Z, DGR.day);
   U.uLit.value = diveTier(Math.pow(10, ZL(DIVE_LKEY.city) - Z), DGEO.vieFade[0], null);
@@ -4156,10 +4352,10 @@ SETS.city = function (K) {
       set.prime = [S.T1.tex, S.T2.tex, S.geo, S.bgeo];
       return false;
     },
-    update(P) {
+    update(P, t) {
       const Z = P.dz, w = st(Z), s = Math.pow(10, L - Z);
       if (!S.blocks) return;
-      dgrFrame(Z);
+      dgrFrame(Z, t);
       S.ground.visible = w.ground;
       S.geo.setDrawRange(0, dgrGroundCount(S.geo, s));
       S.gm.uniforms.uBaseW.value = w.base;
@@ -4246,25 +4442,39 @@ void main() {
     fragmentShader: `${DIVE_OCTAVE}
 ${DGEO_OCT}
 ${DGR_UNI}
+const bool DX_BLOCKLIGHT = ${DX_BLOCKLIGHT};
 uniform float uH;
 varying vec3 vM, vN, vL; varying vec4 vS;
 ${DGR_FINE}
 ${DGR_LAMBERT}
 void main() {
   vec2 en = vec2(vM.x, -vM.z) + uOff;
-  float k = smoothstep(0.0, 0.35, uH), here = 0.0;
-  vec3 g = vec3(0.0);
-  if (k < 0.999) { g = dgrFine(en, vM * 0.001, uPxM, here); g += dgrLit(en, vM * 0.001, uPxM, here); }
-  vec3 n = normalize(vN), lt = dgrLight(n);
+  float k = smoothstep(0.0, 0.6, uH), here = 0.0;
   float court = step(max(abs(vL.x), abs(vL.z)), 0.5 - 14.0 / max(vS.x, vS.z));
-  vec3 roof = mix(vec3(0.42, 0.22, 0.16), vec3(0.34, 0.33, 0.33), step(0.55, vS.w)) * (0.85 + 0.3 * fract(vS.w * 7.3));
-  roof = mix(roof * lt, vec3(0.08, 0.10, 0.07) * lt, court);
-  vec3 wall = mix(vec3(0.62, 0.55, 0.45), vec3(0.70, 0.66, 0.60), fract(vS.w * 3.1)) * lt;
+  vec3 g = vec3(0.0);
+  if (k < 0.999) {
+    g = dgrFine(en, vM * 0.001, uPxM, here);
+    // (the lights sit on the blocks before the blocks stand up: as the ground's lights dim to the streets (uLk) the
+    // blocks' footprints keep theirs and their courts go dark, so the mottle breaks into lit blocks; at uLk 1, the
+    // blocks' first frame, exactly the ground's. DX_BLOCKLIGHT false: as the ground)
+    float lk = DX_BLOCKLIGHT ? (1.0 - 0.7 * court * (1.0 - uLk) / 0.55) / max(uLk, 0.45) : 1.0;
+    g += dgrLit(en, vM * 0.001, uPxM, here) * lk;
+  }
+  vec3 n = normalize(vN), lt = dgrLight(n);
+  // roofs in five tones (tile, dark tile, two greys, an old copper), a lighter parapet; the court a garden, never a
+  // black hole; walls warm on the sun's side and cool in the shade (the review of the look: a waffle before)
+  float rt = floor(fract(vS.w * 7.3) * 5.0);
+  vec3 roof = rt < 1.0 ? vec3(0.46, 0.24, 0.17) : rt < 2.0 ? vec3(0.32, 0.20, 0.17) : rt < 3.0 ? vec3(0.37, 0.36, 0.35) : rt < 4.0 ? vec3(0.44, 0.40, 0.35) : vec3(0.27, 0.36, 0.32);
+  roof *= (0.88 + 0.24 * fract(vS.w * 13.1)) * (1.0 + 0.22 * smoothstep(0.43, 0.5, max(abs(vL.x), abs(vL.z))));
+  vec3 courtC = mix(dgrCrown() * 1.15, vec3(0.16, 0.15, 0.11), 0.35) * lt + vec3(1.0, 0.75, 0.45) * 0.10 * uLit * (1.0 - 0.6 * uDay);
+  roof = mix(roof * lt, courtC, court);
+  float sd = smoothstep(-0.1, 0.5, dot(n, normalize(vec3(${DGR_SUN.map(x => x.toFixed(4)).join(', ')}))));
+  vec3 wall = mix(vec3(0.62, 0.55, 0.45), vec3(0.70, 0.66, 0.60), fract(vS.w * 3.1)) * lt * mix(vec3(0.55, 0.60, 0.74), vec3(1.25, 1.17, 1.05), sd);
   float u = (abs(n.x) > 0.5 ? vL.z * vS.z : vL.x * vS.x), fl = vL.y * vS.y * uH;
   vec2 cell = vec2(floor(u / 3.6), floor(fl / 3.3)), fc = vec2(fract(u / 3.6), fract(fl / 3.3));
   float win = step(0.3, fc.x) * step(fc.x, 0.75) * step(0.3, fc.y) * step(fc.y, 0.8) * step(0.8, fl);
   float on = step(0.55, fract(sin(dot(cell + vS.w * 17.0, vec2(12.9898, 78.233))) * 43758.5453));
-  wall += vec3(1.0, 0.75, 0.45) * win * on * uLit * (1.0 - 0.6 * uDay) * 0.9;
+  wall += vec3(1.0, 0.75, 0.45) * win * on * uLit * mix(1.25, 0.35, uDay / ${DGR.dayMax.toFixed(2)});
   vec3 col = n.y > 0.5 ? roof : wall;
   gl_FragColor = vec4(mix(g, col, k), 1.0);
 }`,
@@ -4298,6 +4508,9 @@ void main() {
 //   the people   points while a person is under 4 px, then three instanced meshes (standing, sitting, lying)
 // Shared with picnic.js (pasted right after this file): DPARK, dgrPeople.
 
+// Switches for the review of the look (2 December 2026), each a line: false gives the earlier way
+const DX_SHADOWS = true;   // the trees' and the people's shadows on the lawn, in the sun the narration speaks of: one more
+                           // dot each in the same Points draw (no new draw; about twice the wood's dots' fill: measure)
 const DPARK = {
   wheelDiam: 0.94,          // the wheel's diameter as a share of its height (FACTS wheel_h; drawn)
   cabins: 15, rimGap: 5.2, rimW: 0.8,   // cabins; metres between the rims; a rim's width (drawn, illustrative)
@@ -4358,8 +4571,11 @@ const DGR_PANTS = ['#2f4a72', '#3a3a40', '#c7b28a', '#5a4a3a', '#7d8fa6', '#1f27
 // Dots: one Points draw a level for everything it draws as points (trees, cabins, people while small, its speck). Each
 // dot: position (set units, less the focus), aCol, aSz (its diameter, set units), aK (0 a flat disc in aCol, dimmed at
 // dusk; 1 a tree: a shaded ball in the crown's colour, aCol.r its tint, fading out towards DGR.treeR; 2 the speck: a
-// glow in aCol, times uW; 3 a cabin: lit at dusk; 4 a flat disc times uW), aHide (hidden once a metre is this many pixels: its mesh then draws).
-// Under a pixel a dot draws at one with alpha the area it covers.
+// glow in aCol, times uW; 3 a cabin: lit at dusk; 4 a flat disc times uW; 5 a shadow: a soft dark ellipse flat on the
+// ground, aCol its half-length along the sun's way and half-width (set units) and its darkness), aHide (hidden once a
+// metre is this many pixels: its mesh then draws). Under a pixel a dot draws at one with alpha the area it covers.
+// The shadows come first in a draw (dgrShadow), so whatever stands on them draws over them; each is drawn at the depth
+// of the ground's nearest point under its sprite, so the ground never hides part of it.
 function dgrDots(K, set, D, unitM, ro) {
   const { THREE } = K, U = dgrU(THREE), n = D.length;
   const P = new Float32Array(n * 3), C = new Float32Array(n * 3), Sz = new Float32Array(n), Kk = new Float32Array(n), Hd = new Float32Array(n);
@@ -4373,20 +4589,46 @@ function dgrDots(K, set, D, unitM, ro) {
   g.computeBoundingSphere();
   const m = new THREE.ShaderMaterial({
     uniforms: Object.assign({}, U, { uPx: K.U.uPx, uMU: { value: unitM }, uW: { value: 0 } }),
-    vertexShader: `attribute vec3 aCol; attribute float aSz, aK, aHide; uniform float uPx, uMU, uTR, uPxM; uniform vec2 uOff;
-varying vec3 vC; varying float vA, vK;
+    vertexShader: `attribute vec3 aCol; attribute float aSz, aK, aHide; uniform float uPx, uMU, uTR, uPxM, uDay; uniform vec2 uOff;
+${DGR_CLOUD}
+varying vec3 vC; varying float vA, vK, vPx, vCl; varying vec4 vE;
 void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
-  float px = aSz * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6);
-  vA = clamp(px * px, 0.0, 1.0); vC = aCol; vK = aK;
-  if (aK > 0.5 && aK < 1.5) vA *= 1.0 - smoothstep(0.8 * uTR, uTR, length(vec2(position.x, -position.z) * uMU + uOff));
+  float kp = uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6), px = aSz * kp;
+  vec2 en = vec2(position.x, -position.z) * uMU + uOff;
+  vA = clamp(px * px, 0.0, 1.0); vC = aCol; vK = aK; vE = vec4(0.0); vCl = dgrCloud(en);
+  if (aK > 0.5 && aK < 1.5 || aK > 4.5) vA *= 1.0 - smoothstep(0.8 * uTR, uTR, length(en));
+  if (aK > 4.5) {
+    // a shadow: its two half-axes on screen (pixels), each at least 0.7 px with its darkness spread; the sprite holds the
+    // ellipse; vE maps the sprite's square to the ellipse's own unit disc
+    vec3 ua = mat3(modelViewMatrix) * (vec3(${DGR_SHADOW.map(x => x.toFixed(4)).join(', ')}) * aCol.x);
+    vec3 ub = mat3(modelViewMatrix) * (vec3(${[-DGR_SHADOW[2], 0, DGR_SHADOW[0]].map(x => x.toFixed(4)).join(', ')}) * aCol.y);
+    float sc = length(mat3(modelViewMatrix) * vec3(1.0, 0.0, 0.0));   // (kp is pixels a set unit; ua, ub in view units)
+    vec2 A = ua.xy * kp / sc, B = ub.xy * kp / sc;
+    float fa = max(1.0, 0.7 / max(length(A), 1e-5)), fb = max(1.0, 0.7 / max(length(B), 1e-5));
+    A *= fa; B *= fb; px = 2.0 * sqrt(dot(A, A) + dot(B, B));
+    float det = A.x * B.y - A.y * B.x;
+    vE = vec4(B.y, -B.x, -A.y, A.x) * (0.5 * px / (abs(det) > 1e-6 ? det : 1e-6));
+    // (darker in full sun, none under a cloud or at dusk; out as it outgrows the largest sprite)
+    vA = aCol.z / (fa * fb) * (1.0 - vCl) * (uDay / ${DGR.dayMax.toFixed(2)}) * (1.0 - smoothstep(320.0, 500.0, px)) * (1.0 - smoothstep(0.8 * uTR, uTR, length(en)));
+    // (its depth: the ground's nearest under the whole sprite, from the ground's slope in view: never behind the ground)
+    vec3 gn = normalize(mat3(modelViewMatrix) * vec3(0.0, 1.0, 0.0));
+    vec4 cn = projectionMatrix * vec4(mv.xy, mv.z + min(0.5 * px / kp * sc * length(gn.xy) / max(abs(gn.z), 0.05), -0.3 * mv.z), 1.0);
+    gl_Position.z = cn.z / cn.w * gl_Position.w;
+  }
   if (uPxM >= aHide) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-  gl_PointSize = clamp(px, 1.0, 512.0); }`,
+  vPx = clamp(px, 1.0, 512.0); gl_PointSize = vPx; }`,
     fragmentShader: `${DGR_UNI}
 uniform float uW;
-varying vec3 vC; varying float vA, vK;
+varying vec3 vC; varying float vA, vK, vPx, vCl; varying vec4 vE;
 void main() { vec2 c = gl_PointCoord * 2.0 - 1.0; float r2 = dot(c, c); if (r2 > 1.0) discard;
+  if (vK > 4.5) { vec2 q = vec2(c.x, -c.y), st = vec2(dot(vE.xy, q), dot(vE.zw, q)); float e = dot(st, st); if (e > 1.0) discard;
+    gl_FragColor = vec4(0.02, 0.035, 0.05, vA * (1.0 - smoothstep(0.3, 1.0, e))); return; }
   vec3 col = vC * mix(0.45, 1.0, uDay); float a = vA;
-  if (vK > 0.5 && vK < 1.5) { vec3 nr = vec3(c.x, -c.y, sqrt(1.0 - r2)); col = dgrCrown() * (0.85 + 0.3 * vC.r) * (0.55 + 0.45 * dot(nr, normalize(vec3(-0.5, 0.6, 0.6)))); }
+  if (vK > 0.5 && vK < 1.5) { vec3 nr = vec3(c.x, -c.y, sqrt(1.0 - r2)); col = dgrCrown() * (0.85 + 0.3 * vC.r) * (0.55 + 0.45 * dot(nr, normalize(vec3(-0.5, 0.6, 0.6))));
+    // (in a cloud's shadow; the limb softened by colour over its last 2.5 px, towards the wood's shade, as DIVE_BALL's
+    // limb: the crowns write no depth but a hard disc's edge flickers in a headset)
+    col *= 1.0 - 0.25 * vCl;
+    col = mix(col, dgrCrown() * 0.55, 0.6 * smoothstep(3.0, 8.0, vPx) * smoothstep(1.0 - 2.5 / max(vPx, 3.0), 1.0, sqrt(r2))); }
   else if (vK > 1.5 && vK < 2.5) { col = vC; a *= uW * (1.0 - r2); }
   else if (vK > 3.5) a *= uW;
   else if (vK > 2.5) col = mix(vec3(0.95, 0.45, 0.28), vec3(0.72, 0.16, 0.12), uDay);
@@ -4399,14 +4641,27 @@ void main() { vec2 c = gl_PointCoord * 2.0 - 1.0; float r2 = dot(c, c); if (r2 >
   set.group.add(pts);
   return { pts, geo: g, mat: m, n };
 }
+// The shadows (the sun of DGR_SUN, the one the things are lit by): the way a shadow falls on the ground (unit, the sets'
+// frame: x east, -z north), and the shadow's dot of a thing standing at e, n (m about the spot) on a ground at y = gy of a
+// frame of unitM metres a unit (F the focus): a ball of radius r whose middle is h over the ground, or a figure h tall
+// (r its half-width) when fig; k its darkness
+const DGR_SHADOW = (() => { const l = Math.hypot(DGR_SUN[0], DGR_SUN[2]); return [-DGR_SUN[0] / l, 0, -DGR_SUN[2] / l]; })();
+function dgrShadow(e, n, h, r, k, unitM, gy, F, fig) {
+  const sl = Math.hypot(DGR_SUN[0], DGR_SUN[2]), tn = DGR_SUN[1] / sl, sn = DGR_SUN[1];
+  const off = fig ? h / tn / 2 : h / tn, a = fig ? h / tn / 2 + r : r / sn, d = DGR_SHADOW;
+  const pe = e + d[0] * off, pn = n - d[2] * off;
+  return { p: [pe / unitM - F[0], gy + 0.01 / unitM - F[1], -pn / unitM - F[2]], c: [a / unitM, r / unitM, k], sz: 2 * a / unitM, k: 5 };
+}
 // A list of people { e, n (m about the spot), pose, yaw (rad), skin, shirt, pants } in a set's frame (unitM metres a unit,
 // its ground at y = gy, F the focus): their dots (for dgrDots: hidden once a person is DPARK.meshPx pixels tall) and one
 // instanced mesh holding the three poses (each instance draws its own: the others fold away). Returns { dots, mesh, geo,
 // update(pxm), counts(pxm) }.
 function dgrPeople(K, set, list, unitM, gy, F, ro) {
   const { THREE } = K, U = dgrU(THREE), n = list.length, col = h => K.rgb(h), hide = DPARK.meshPx / 1.7;
-  const dots = list.map(p => ({ p: [p.e / unitM - F[0], gy + (p.pose === 0 ? 0.85 : p.pose === 1 ? 0.45 : 0.12) / unitM - F[1], -p.n / unitM - F[2]],
-    c: col(p.shirt), sz: (p.pose === 0 ? 1.0 : p.pose === 1 ? 0.7 : 0.9) / unitM, k: 0, hide }));
+  // (the shadows first: dgrDots draws in order; shadowN of them; a person standing, sitting or lying)
+  const shadows = DX_SHADOWS ? list.map(p => dgrShadow(p.e, p.n, [1.7, 0.9, 0.25][p.pose], [0.24, 0.32, 0.4][p.pose], 0.42, unitM, gy, F, true)) : [];
+  const dots = shadows.concat(list.map(p => ({ p: [p.e / unitM - F[0], gy + (p.pose === 0 ? 0.85 : p.pose === 1 ? 0.45 : 0.12) / unitM - F[1], -p.n / unitM - F[2]],
+    c: col(p.shirt), sz: (p.pose === 0 ? 1.0 : p.pose === 1 ? 0.7 : 0.9) / unitM, k: 0, hide })));
   // the three poses in one geometry, aP the pose of each vertex
   const parts = [0, 1, 2].map(k => dgrFigure(THREE, k)), cat = (name, sz) => { const out = []; for (const g of parts) out.push(...g.attributes[name].array); return new THREE.Float32BufferAttribute(out, sz); };
   const g = new THREE.BufferGeometry();
@@ -4443,7 +4698,7 @@ void main() { gl_FragColor = vec4(vC * dgrLight(normalize(vN)), 1.0); }`,
   // a person is a mesh once its height is DPARK.meshPx pixels (at the focus: a function of Z alone)
   const big = pxm => pxm >= hide;
   return {
-    dots, mesh: im, geo: g,
+    dots, shadowN: shadows.length, mesh: im, geo: g,
     update(pxm) { im.visible = big(pxm); },
     counts(pxm) { const b = big(pxm); return { draws: b ? 1 : 0, tris: b ? tri : 0, points: b ? 0 : n }; },
   };
@@ -4498,17 +4753,18 @@ SETS.park = function (K) {
         return o[1] > 0.9 && Math.hypot(e - Mx.fair[0], n - Mx.fair[1]) > Mx.fair[2];
       }), unitM, gy, F, 21);
       // (trees nearest the focus last, so the nearer draw over the farther)
+      // (the shadows first, under everything)
       const all = S.tdots.concat(S.wdots, S.people.dots), fd = d => d.p[0] * d.p[0] + d.p[1] * d.p[1] + d.p[2] * d.p[2];
-      all.sort((a, b) => fd(b) - fd(a));
+      all.sort((a, b) => (b.k === 5) - (a.k === 5) || fd(b) - fd(a));
       S.dots = dgrDots(K, set, all, unitM, 20);
       S.ground.visible = S.dots.pts.visible = false;
       set.prime = [S.geo, S.dots.geo, S.wgeo, S.lgeo, S.people.geo];
       return false;
     },
-    update(P) {
+    update(P, t) {
       const Z = P.dz, w = st(Z);
       if (!S.people) return;
-      dgrFrame(Z);
+      dgrFrame(Z, t);
       S.ground.visible = w.ground;
       S.geo.setDrawRange(0, dgrGroundCount(S.geo, Math.pow(10, L - Z)));
       S.dots.pts.visible = true; S.dots.mat.uniforms.uW.value = w.speck;
@@ -4528,7 +4784,7 @@ SETS.park = function (K) {
       return {
         draws: (w.ground ? 1 : 0) + 2 + (w.mesh ? 1 : 0) + pc.draws,
         tris: (w.ground ? dgrGroundCount(S.geo, Math.pow(10, lf)) / 3 : 0) + (w.mesh ? S.wgeo.attributes.position.count / 3 : 0) + pc.tris,
-        points: S.dots.n - (w.mesh ? DPARK.cabins : 0) - (pc.draws ? S.people.dots.length : 0),
+        points: S.dots.n - (w.mesh ? DPARK.cabins : 0) - (pc.draws ? S.people.dots.length - S.people.shadowN : 0),
         segs: S.lgeo.attributes.position.count / 2,
       };
     },
@@ -4553,7 +4809,8 @@ function dgrTrees(F, unitM, gy) {
     const e = a[0] + ux * s - uy * DPARK.allee * side, n = a[1] + uy * s + ux * DPARK.allee * side;
     if (Math.hypot(e, n) < R && dgrCls(e, n, 4, [0, 0, 0, 0])[0] < 0.1) T.push([e, n, 4.2 + r(), r()]);
   }
-  return T.map(q => ({ p: [q[0] / unitM - F[0], gy + (DPARK.trunk + q[2]) / unitM - F[1], -q[1] / unitM - F[2]], c: [q[3], 0, 0], sz: 2 * q[2] / unitM, k: 1 }));
+  const out = T.map(q => ({ p: [q[0] / unitM - F[0], gy + (DPARK.trunk + q[2]) / unitM - F[1], -q[1] / unitM - F[2]], c: [q[3], 0, 0], sz: 2 * q[2] / unitM, k: 1 }));
+  return DX_SHADOWS ? out.concat(T.map(q => dgrShadow(q[0], q[1], DPARK.trunk + q[2], q[2], 0.36, unitM, gy, F, false))) : out;
 }
 
 // The Giant Ferris Wheel (drawn after it: FACTS wheel_h; its cabins, rims and towers illustrative): built in metres about
@@ -4676,6 +4933,7 @@ const DPIC = {
   grassR: 3.2, grassN: 14000, blade: [0.05, 0.11],   // m: the grass's reach about the spot; blades; their height (drawn)
   people: 20, near: 4, far: 30,                       // the picnic's people, m from the spot
   meshPx: 3,                                          // the blanket: a point under this many pixels long
+  stage: 0.55,                                        // how far the stage dims as the body turns to glass (the look review)
 };
 
 SETS.picnic = function (K) {
@@ -4763,7 +5021,7 @@ SETS.picnic = function (K) {
         g.computeBoundingSphere();
         S.nB = MK.length / 3 - nG;
         const m = new THREE.ShaderMaterial({
-          uniforms: Object.assign({}, U, { uPx: K.U.uPx, uMU: { value: unitM }, uGR: { value: DPIC.grassR }, uG: { value: 0 }, uB: { value: 0 } }),
+          uniforms: Object.assign({}, U, { uPx: K.U.uPx, uMU: { value: unitM }, uGR: { value: DPIC.grassR }, uG: { value: 0 }, uB: { value: 0 }, uStage: { value: 1 } }),
           vertexShader: `attribute vec3 aCol; attribute float aK, aH; attribute vec2 aUV, aB; uniform float uPx, uMU, uG, uB;
 varying vec3 vN, vC; varying vec2 vUV, vB; varying float vK, vH, vL;
 void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
@@ -4773,8 +5031,19 @@ void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = pro
           fragmentShader: `${DIVE_OCTAVE}
 ${DGEO_OCT}
 ${DGR_UNI}
-uniform float uGR;
+uniform float uGR, uStage;
 varying vec3 vN, vC; varying vec2 vUV, vB; varying float vK, vH, vL;
+// (the person's contact shadow on the blanket: soft capsules under the trunk, head, arms and legs, in the blanket's u, v
+// metres; body.js's figure lies along the blanket's long axis, P's y along u, P's x along v)
+float dpSeg(vec2 p, vec2 a, vec2 b, float r) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0)) - r; }
+float dpShade(vec2 q) {
+  vec2 p = vec2(abs(q.y), q.x);
+  float d = dpSeg(p, vec2(0.0, ${(-0.08 * DBODY.k).toFixed(4)}), vec2(0.0, ${(0.50 * DBODY.k).toFixed(4)}), ${(0.15 * DBODY.k).toFixed(4)});
+  d = min(d, dpSeg(p, vec2(0.0, ${(0.72 * DBODY.k).toFixed(4)}), vec2(0.0, ${(0.80 * DBODY.k).toFixed(4)}), ${(0.075 * DBODY.k).toFixed(4)}));
+  d = min(d, dpSeg(p, vec2(${(0.20 * DBODY.k).toFixed(4)}, ${(0.48 * DBODY.k).toFixed(4)}), vec2(${(0.25 * DBODY.k).toFixed(4)}, ${(-0.16 * DBODY.k).toFixed(4)}), ${(0.03 * DBODY.k).toFixed(4)}));
+  d = min(d, dpSeg(p, vec2(${(0.09 * DBODY.k).toFixed(4)}, ${(-0.04 * DBODY.k).toFixed(4)}), vec2(${(0.11 * DBODY.k).toFixed(4)}, ${(-0.84 * DBODY.k).toFixed(4)}), ${(0.055 * DBODY.k).toFixed(4)}));
+  return 1.0 - 0.38 * (1.0 - smoothstep(-0.03, 0.07, d));
+}
 ${DGR_FINE}
 ${DGR_LAMBERT}
 void main() {
@@ -4784,7 +5053,9 @@ void main() {
     vec3 g = dgrFine(vB, vec3(vB.x, 0.0, -vB.y) * 0.001, uPxM, here);
     vec3 b = mix(vec3(0.06, 0.09, 0.04), vec3(0.26, 0.40, 0.10), uDay) * mix(0.55, 1.15, vH) * (0.8 + 0.4 * vC.r);
     float w = smoothstep(2.0, 7.0, vL) * (1.0 - smoothstep(0.6 * uGR, uGR, length(vB)));
-    gl_FragColor = vec4(mix(g, b, w), 1.0);
+    // (the stage dims about the glass body, back to the ground's own brightness towards the grass's reach: no ring)
+    float sg = mix(uStage, 1.0, smoothstep(0.35 * uGR, uGR, length(vB)));
+    gl_FragColor = vec4(mix(g, b, w) * sg, 1.0);
     return;
   }
   vec3 c = vC;
@@ -4792,11 +5063,18 @@ void main() {
     // the tartan (ours): red ground, cream and green bands both ways, a fine dark line
     vec2 q = fract(vUV / 0.32);
     float a = step(0.62, q.x) * step(q.x, 0.86), b = step(0.62, q.y) * step(q.y, 0.86), l = step(abs(q.x - 0.3), 0.012) + step(abs(q.y - 0.3), 0.012);
-    c = mix(vec3(0.70, 0.13, 0.12), vec3(0.93, 0.86, 0.70), 0.5 * (a + b));
+    c = mix(vec3(0.70, 0.13, 0.12), vec3(0.93, 0.86, 0.70), 0.5 * (a + b) * (0.45 + 0.55 * uStage));   // (the cream softens as it dims)
     c = mix(c, vec3(0.16, 0.38, 0.22), a * b * 0.7);
     c = mix(c, vec3(0.08, 0.08, 0.10), min(l, 1.0) * 0.6);
+    // a weave once a thread spans pixels; the person's contact shadow
+    c *= 1.0 + 0.07 * sin(vUV.x * 900.0) * sin(vUV.y * 900.0) * smoothstep(3.0, 8.0, vL);
+    c *= dpShade(vUV);
   }
-  gl_FragColor = vec4(c * dgrLight(normalize(vN)), 1.0);
+  // the stage dims as the body turns to glass (uStage 1 at rest): value down, saturation down, so the glass body and its
+  // organs stand lit on a dark wine ground (the synapse's navy)
+  vec3 o = c * dgrLight(normalize(vN));
+  float gy = dot(o, vec3(0.3, 0.6, 0.1));
+  gl_FragColor = vec4(mix(vec3(gy), o, 0.35 + 0.65 * uStage) * uStage, 1.0);
 }`,
           side: THREE.DoubleSide,
         });
@@ -4821,6 +5099,9 @@ void main() {
       S.ground.visible = w.ground;
       S.geo.setDrawRange(0, dgrGroundCount(S.geo, Math.pow(10, L - Z)));
       S.mm.uniforms.uG.value = w.grass ? 1 : 0; S.mm.uniforms.uB.value = w.blanket ? 1 : 0;
+      // (from Z alone: body.js's glass window, its coming in; 1 exactly until the glass starts)
+      const gl = DBODY.glass, lb = ZL(DIVE_LKEY.body) - Z, gt = Math.min(1, Math.max(0, (lb - gl[0]) / (gl[1] - gl[0])));
+      S.mm.uniforms.uStage.value = 1 - DPIC.stage * gt * gt * (3 - 2 * gt);
       S.mesh.visible = w.grass || w.blanket;
       S.dots.pts.visible = true; S.dots.mat.uniforms.uW.value = w.blanket ? 0 : 1;
       S.people.update(w.pxm);
@@ -4836,7 +5117,8 @@ void main() {
       return {
         draws: (w.ground ? 1 : 0) + (w.grass || w.blanket ? 1 : 0) + 1 + pc.draws,
         tris: (w.ground ? dgrGroundCount(S.geo, Math.pow(10, lf)) / 3 : 0) + (w.grass ? S.nG : 0) + (w.blanket ? S.nB : 0) + pc.tris,
-        points: (w.blanket ? 0 : 1) + (pc.draws ? 0 : S.people.dots.length), segs: 0,
+        // (the people's shadow dots, park.js's dgrPeople, stay drawn once the people are meshes: only the people's own hide)
+        points: (w.blanket ? 0 : 1) + S.people.dots.length - (pc.draws ? S.people.dots.length - S.people.shadowN : 0), segs: 0,
       };
     },
   });
@@ -4863,6 +5145,12 @@ void main() {
 // under its capsule, about wall_depth (FACTS) under the skin of the right upper abdomen. The liver's origin (the body's
 // child) is the centre of that dome, DBODY.Rd under its top: the liver's ball sits inside the trunk.
 // Drawing numbers below (the rings, joints, organ places and sizes, the layers' shares of the wall) are illustrative.
+
+// The look review (December 2026): each switch below turns one costlier part of the cut face off in one line (the liver
+// band is the GPU's dearest; measure on the headset before keeping)
+const DX_BODY_VEIL = true;   // the cut arrives as a veil: see-through at its rim for its first quarter decade (blended)
+const DX_BODY_DOME = true;   // the liver's glossy dome seen through the last of the wall (a sqrt and a pow a pixel)
+const DX_BODY_FAT = true;    // the fat as lobules with pale septa (four sines a pixel)
 
 const DBODY = (() => {
   const H = ZF('size_person'), k = H / 1.7, Ub = H / 2, Ul = ZF('size_liver') / 2, lob = ZF('size_lobule');
@@ -4952,6 +5240,9 @@ const DBODY = (() => {
   const skinTop = (x, y) => { const [a, b, zc] = ringAt(y); return Math.abs(x) < a ? zc + b * Math.sqrt(1 - (x / a) * (x / a)) : NaN; };
   return { H, k, Ub, Ul, lob, RING, ringAt, trunk, sdfP, R, rotP, unrotP, toBody, fromBody, skinTop, Dl, T, Tw, Rd, C, A, Fo, O, d0, zBack,
     blanket: rotP([0, 0, d0]).map(v => v / Ub), lobule0: [A[0], ys, A[2] - Dl],
+    // the glass's window in the person's lf (its screen fraction's log): in from [0] to [1], back to skin from [2] to [3]
+    // (picnic.js dims the stage by the same ramp)
+    glass: [-0.52, -0.02, 0.73, 1.03],
     topOver: (Math.max(...RING.map(r => r[3] + r[2])) - Fo[2]) / Ub };   // (the trunk's highest skin over the focus, body units)
 })();
 
@@ -5033,7 +5324,7 @@ SETS.body = function (K) {
   const child = { at: B.toBody(B.C), q: [0, 0, 0, 1] };
   const S = { job: null, step: 0 };
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const col = K.rgb(DCOL.body);
+  const col = K.rgb(DCOL.body), lfCut = Math.log10(0.4 / B.topOver);
   // what draws at Z (f: the person's screen fraction): speck, the figure (coarse below f 10^-1, fine above), glass, organs,
   // the cut face
   const st = Z => {
@@ -5041,8 +5332,10 @@ SETS.body = function (K) {
     const wS = diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB = diveTier(f, -1.7, null);
     // the glass: from a third of the view, over half a decade; back to skin as the section comes into the wall (its cut
     // face shows the way in from there, and the flank's glass would show organs from the side)
-    const glass = sm(-0.52, -0.02, lf) * (1 - sm(0.73, 1.03, lf));
-    return { f, lf, plane, wS, wB, fine: lf > -1.0, glass, cut: plane < B.topOver };
+    const G = B.glass, glass = sm(G[0], G[1], lf) * (1 - sm(G[2], G[3], lf));
+    // the cut's veil: from where the plane comes under the skin's top, over a quarter of a decade (pure in Z)
+    const veil = DX_BODY_VEIL ? sm(lfCut, lfCut + 0.25, lf) : 1;
+    return { f, lf, plane, wS, wB, fine: lf > -1.0, glass, cut: plane < B.topOver, veil };
   };
   const mk = {};
   Object.assign(set, {
@@ -5096,6 +5389,9 @@ SETS.body = function (K) {
       if (mk.face.visible) {
         const c = mk.fm.uniforms;
         c.uK.value = B.Ub / s; c.uPxm.value = divePxu(s) / B.Ub;
+        c.uA.value = w.veil;
+        const see = w.veil < 0.999;
+        mk.fm.transparent = see; mk.fm.depthWrite = !see;
       }
     },
     // around you, drawn while the liver's capsule (DBODY.Dl over the focus) is under one and a half times the clear
@@ -5131,7 +5427,8 @@ SETS.body = function (K) {
         const p = [m.pos[3 * v], m.pos[3 * v + 1], m.pos[3 * v + 2]], q = B.toBody(p), nr = B.rotP([m.nrm[3 * v], m.nrm[3 * v + 1], m.nrm[3 * v + 2]]);
         for (let c = 0; c < 3; c++) { pos[3 * v + c] = q[c] - F[c]; nrm[3 * v + c] = nr[c]; }
         // the shorts (over the hips and the tops of the thighs): a cloth colour, illustrative
-        cl[v] = p[1] > -0.17 * B.k && p[1] < 0.055 * B.k ? 1 : 0;
+        // (not the forearms and hands lying beside the hips: they stay skin)
+        cl[v] = p[1] > -0.17 * B.k && p[1] < 0.055 * B.k && Math.abs(p[0]) < 0.198 * B.k ? 1 : 0;
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
@@ -5189,9 +5486,12 @@ void main() {
     const n = list.length, osh = O.shader(n);
     mk.om = new THREE.ShaderMaterial({
       uniforms: { uP: { value: Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, 1)) }, uQ: { value: Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, 0)) },
-        uTint: { value: new THREE.Color(1, 1, 1) }, uA: { value: 1 } },
+        uTint: { value: new THREE.Color(0.48, 0.36, 0.38) }, uA: { value: 1 } },
       vertexShader: osh.vertex, fragmentShader: osh.fragment,
     });
+    // (every organ here is not the liver: each takes 0.4 of a muted rose (uQ.w), about a quarter less value and saturation,
+    // so liver.js's liver, where we are going, is the lit thing among them)
+    for (const q of mk.om.uniforms.uQ.value) q.w = 0.4;
     diveClip(mk.om);
     mk.organs = new THREE.Mesh(og, mk.om);
     mk.otop = top; mk.ofar = far; mk.otris = M.tris;
@@ -5207,13 +5507,21 @@ void main() {
     const fg = new THREE.PlaneGeometry(12, 12, 1, 1).rotateX(-Math.PI / 2);
     mk.fm = new THREE.ShaderMaterial({
       uniforms: { uRt: { value: rq }, uFP: { value: new THREE.Vector3(...Fp) }, uK: { value: 1 }, uPxm: { value: 1 }, uRing: { value: B.RING.map(r => new THREE.Vector4(...r)) },
-        uL: { value: new THREE.Vector4(ep, ep + de, ep + de + 0.42 * (Tw - ep - de), Tw * 0.96) }, uT: { value: Tw },
-        uDC: { value: new THREE.Vector3(...B.C) }, uDR: { value: B.Rd * 0.999 } },
+        uL: { value: new THREE.Vector4(ep, ep + de, ep + de + 0.42 * (Tw - ep - de), Tw * 0.975) }, uT: { value: Tw },
+        uDC: { value: new THREE.Vector3(...B.C) }, uDR: { value: B.Rd * 0.999 }, uA: { value: 1 } },
       vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
 ${DIVE_FACE_V}
 void main() { vP = diveFaceP(position); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
-      fragmentShader: `uniform mat3 uRt; uniform vec3 uFP, uDC; uniform float uK, uPxm, uT, uDR; uniform vec4 uL; varying vec3 vP;
+      fragmentShader: `${DX_BODY_VEIL ? '#define DBODY_VEIL' : ''}
+${DX_BODY_DOME ? '#define DBODY_DOME' : ''}
+${DX_BODY_FAT ? '#define DBODY_FAT' : ''}
+uniform mat3 uRt; uniform vec3 uFP, uDC; uniform float uK, uPxm, uT, uDR, uA; uniform vec4 uL; varying vec3 vP;
 ${DBODY_RING_GLSL}
+vec3 dbodyLip(vec3 up, vec3 lo, float dv, float b, float e, float wl) {
+  float s = dv - b;
+  vec3 a = mix(up, lo * 0.85, 0.35 * exp(min(s, 0.0) / (2.5 * wl))) * (1.0 + 0.16 * (1.0 - smoothstep(e, 3.0 * e, -s)));
+  return mix(a, lo * (1.0 - 0.25 * exp(-max(s, 0.0) / wl)), smoothstep(-e, e, s));
+}
 ${DIVE_OCTAVE}
 ${DIVE_FACE_F}
 uniform float uUnder, uPlane;
@@ -5231,7 +5539,11 @@ void main() {
   // (the wall is thinnest straight over the focus and thickens away from it, up to 1.6 times: its inner face ran almost
   // level with the plane, so a wall of one thickness opened a tenth of the view in one step; now the opening starts as
   // a point over the focus and grows steadily outwards, a cone, not a lid; review of the one shot)
-  float rl = sqrt(dot(d.xy, d.xy) + 4e-6), kT = 1.0 + 0.6 * (1.0 - exp(-(rl - 0.002) / 0.021));
+  // (on the page and in a ball the cone's length scales with the view and it is steeper (to 2.6 times): two or three
+  // layers always show as nested rings about the focus, never one colour filling the view; the look review. Around you
+  // the floor runs far past the view: the cone stays as it was there, 1.6 times over 0.021 m)
+  float rl = sqrt(dot(d.xy, d.xy) + 4e-6), sur = step(0.5, uDSur);
+  float kT = 1.0 + mix(1.6, 0.6, sur) * (1.0 - exp(-(rl - 0.002) / mix(0.6 * uK, 0.021, sur)));
   float dv = (r.z + r.y * sqrt(1.0 - u * u) - p.z) / kT;
 #ifdef DIVE_ROOM
   // (around you, the room over the liver's capsule: the thin space between the wall's inner face and the capsule, where
@@ -5240,21 +5552,58 @@ void main() {
 #else
   if (dv < 0.0 || dv > uT) discard;
 #endif
-  float px = 1.0 / uPxm, e = 1.2 * px / kT;
+  float px = 1.0 / uPxm, e = 1.2 * px / kT, vis = clamp(0.0003 * uPxm, 0.0, 1.0);
   float n = diveOctave(d, 0.03, uPxm), nf = diveOctave(vec3(d.x * 3.0, d.y * 0.25, d.z * 3.0), 0.012, uPxm * 3.0);
-  // the muscle's fascicles: bundles a few millimetres wide along the body's length, each its own shade, pale septa
-  // between them (the cut face had no feature the size of the view while the muscle filled it, review of the one shot)
-  float fw = (d.x * 0.8 + d.z * 0.6) / 0.004 + 1.2 * diveNoise(vec3(d.x * 150.0, d.y * 20.0, d.z * 150.0) + 7.7);
-  float fds = (0.5 - abs(fract(fw) - 0.5)) * 0.004, fsh = 0.82 + 0.3 * fract(sin(floor(fw) * 12.9898) * 43758.5453);
+  // the muscle as flesh: bundles a few millimetres wide along the body's length that wander, each its own shade, rounded
+  // (shade at the septa, light on one flank), soft pale septa between them
+  float fw = (d.x * 0.8 + d.z * 0.6) / 0.004 + 7.0 * diveNoise(vec3(d.x * 45.0, d.y * 9.0, d.z * 45.0) + 7.7);
+  float fds = (0.5 - abs(fract(fw) - 0.5)) * 0.004, fsh = 0.84 + 0.24 * fract(sin(floor(fw) * 12.9898) * 43758.5453);
   float sep = 1.0 - smoothstep(0.00012 - e, 0.00012 + e, fds);
-  vec3 cEp = vec3(0.93, 0.80, 0.72), cDe = vec3(0.86, 0.58, 0.54) * (0.9 + 0.2 * n), cFat = vec3(0.96, 0.84, 0.46) * (0.82 + 0.3 * n);
-  vec3 cMu = mix(vec3(0.60, 0.15, 0.14) * (0.72 + 0.5 * nf) * fsh, vec3(0.80, 0.52, 0.48), 0.75 * sep * clamp(0.0003 * uPxm, 0.0, 1.0)), cXf = vec3(0.93, 0.85, 0.55) * (0.9 + 0.2 * n), cPe = vec3(0.92, 0.88, 0.84);
+  vec3 cMu = vec3(0.62, 0.16, 0.15) * (0.74 + 0.45 * nf) * fsh;
+  cMu *= mix(1.0, (0.80 + 0.22 * smoothstep(0.0, 0.0011, fds)) * (1.0 + 0.2 * (fract(fw) - 0.5) * (1.0 - smoothstep(0.0003, 0.0012, fds))), vis);
+  cMu = mix(cMu, vec3(0.80, 0.50, 0.46), 0.3 * sep * vis);
+  // the fat: an ochre, not a custard yellow (the frame's flash), in lobules with pale septa once they span pixels
+  vec3 cFat = vec3(0.74, 0.58, 0.33) * (0.84 + 0.26 * n);
+#ifdef DBODY_FAT
+  vec2 fq = vec2(d.x * 0.8 + d.z * 0.6, d.y * 0.8 - d.x * 0.3) / 0.006;
+  float fc = pow(abs(sin(fq.x * 3.1416 + 1.7 * sin(fq.y * 1.7)) * sin(fq.y * 3.1416 + 1.3 * sin(fq.x * 1.3))), 0.6);
+  float fv = smoothstep(8.0, 24.0, 0.006 * uPxm) * (1.0 - diveLodW);
+  cFat *= mix(1.0, 0.72 + 0.32 * fc, fv);
+  cFat = mix(cFat, vec3(0.86, 0.76, 0.64), 0.4 * fv * (1.0 - smoothstep(0.0, 0.14, fc)));
+#endif
+  vec3 cEp = vec3(0.93, 0.80, 0.72), cDe = vec3(0.86, 0.58, 0.54) * (0.9 + 0.2 * n), cXf = cFat * 1.05, cPe = vec3(0.92, 0.88, 0.84);
+  // each layer's edge as a lip (wl: its width in depth, a share of the view): the next layer showing through the thinning
+  // edge, a light rim on it, its shadow on the layer under it
+  float wl = max(0.012 * uK, 2.0 * e);
   vec3 c = mix(cEp, cDe, smoothstep(uL.x - e, uL.x + e, dv));
-  c = mix(c, cFat, smoothstep(uL.y - e, uL.y + e, dv));
-  c = mix(c, cMu, smoothstep(uL.z - e, uL.z + e, dv));
-  c = mix(c, cXf, smoothstep(uL.w - e, uL.w + e, dv));
+  c = dbodyLip(c, cFat, dv, uL.y, e, wl);
+  c = dbodyLip(c, cMu, dv, uL.z, e, wl);
+  c = dbodyLip(c, cXf, dv, uL.w, e, wl);
   c = mix(c, cPe, 0.6 * smoothstep(uT - max(0.0002, 2.0 * e), uT - max(0.0001, e), dv));   // (the peritoneum: a sheen)
-  gl_FragColor = vec4(diveFaceFog(c, vP), 1.0);
+#ifndef DIVE_ROOM
+  // the opening as a pit: the deep layers at its middle in shade, and a slow darkening towards the view's edge
+  c *= mix(1.0, 0.72, smoothstep(0.2, 1.0, dv / uT) * (1.0 - smoothstep(1.0, 2.2, kT)));
+  c *= 1.0 - 0.16 * smoothstep(0.7, 1.5, length(vP.xz));
+#endif
+#ifdef DBODY_DOME
+  // the liver's glossy dome seen through the last of the wall: under the plane by g (m), its colour comes in as the dome
+  // nears, lit as liver.js's capsule (its patch's colour, the one light) with a broad highlight; at g 0 it is the capsule
+  vec2 dq = p.xy - uDC.xy; float r2 = uDR * uDR - dot(dq, dq);
+  if (r2 > 0.0) {
+    float zt = sqrt(r2), g = p.z - uDC.z - zt;
+    vec3 nd = vec3(dq, zt) / uDR, l = vec3(-0.4536, 0.6048, 0.6552);
+    // (liver.js's mk.lm: ambient 0.31, the broad highlight 0.10 with exponent 8 about the reflected light)
+    vec3 cap = vec3(0.56, 0.22, 0.16) * (0.31 + 0.24 * (0.5 + 0.5 * nd.y) + 0.7 * max(dot(nd, l), 0.0)) + vec3(0.9, 0.85, 0.8) * 0.10 * pow(max(reflect(-l, nd).z, 0.0), 8.0);
+    c = mix(c, cap, 1.0 - smoothstep(0.0, 0.2 * uK, g));
+  }
+#endif
+  float a = 1.0;
+#if defined(DBODY_VEIL) && !defined(DIVE_ROOM)
+  // (the veil: the cut's rim see-through, its middle firming up, while uA comes in)
+  // (continuous into the opaque face: the rim's own fade gives way as uA reaches 1)
+  if (uA < 0.999) a = uA * mix(smoothstep(0.0, 0.12 * uK, dv * kT), 1.0, uA * uA);
+#endif
+  gl_FragColor = vec4(diveFaceFog(c, vP), a);
 }`,
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
     });
@@ -5301,6 +5650,8 @@ void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_Fr
 // Illustrative: the dome's radius, the depth of the lobule, the triads' layout, the colours (ours: below the limit of light
 // nothing has colour, and the cut face is not a stain).
 
+// the honeycomb's fill: the plates' picture (lobule.js) averaged over a lobule, as rendered (measured on the page)
+const DL_FILL_C = '0.58, 0.32, 0.33';
 // the honeycomb in GLSL: q in lattice units (size_lobule) about the child lobule's centre, in the liver frame's x, z
 const DLIVER_HEX = `
 vec2 dlHexC(vec2 q) {
@@ -5324,9 +5675,82 @@ vec4 dlHexW(vec2 w) {
   return vec4(e, length(l), length(l - vec2(cos(ca), sin(ca)) * 0.5773503), ca);
 }
 vec4 dlHex(vec2 q) { return dlHexW(dlWarp(q)); }   // (dlHexW: for a shader that has the warped point already)
+// The honeycomb's look, one function for both cut faces (liver.js's and lobule.js's: they must agree pixel for pixel).
+// The fill is the mean of the plates' picture seen from afar (lobule.js: dark cells, pale sinusoids), a little darker
+// about the central vein, warmer at the rim (zonation); tx the octave the face has, rel the relief's weight (0 far around
+// you), a wet sheen on its bright grains. One light in the tissue's plane (the 3D light's x, z) turns the distance
+// fields into relief.
+const vec3 DL_FILL = vec3(${DL_FILL_C});
+const vec2 DL_L2 = vec2(-0.57, 0.82);
+const vec3 DL_CAPS = vec3(0.53, 0.22, 0.17);   // (the capsule as it shows round the cut: mk.lm's look from straight above, body.js's dome colour)
+const vec3 DL_FLAT = DL_FILL * 0.93;   // (the honeycomb's mean with its veins and tracts: the flat look past the room's rim)
+vec3 dlFill(float tx, vec4 h, float see, float rel) {
+  vec3 c = DL_FILL * (0.88 + 0.24 * tx);
+  float rr = h.y / 0.55;
+  c *= mix(1.0, 0.80 + 0.26 * smoothstep(0.1, 0.8, rr), see);
+  c = mix(c, c * vec3(1.06, 1.0, 0.94), see * smoothstep(0.5, 1.0, rr));
+  return c + vec3(0.10, 0.07, 0.06) * rel * smoothstep(0.62, 0.9, tx);
+}
+// the plates seen from afar: a soft radial grain of light lines (the sinusoids) on the fill, its mean unchanged, from a
+// lobule of 50 px until the plates themselves come in (k: 0 to 1, the faces' own ramp)
+vec3 dlStreak(vec3 c, vec2 lc, vec4 h, float k) {
+  if (k <= 0.0) return c;
+  float v = 0.5 + 0.5 * cos(atan(lc.y, lc.x) * 40.0 + 9.0 * h.y), s4 = v * v * v * v;
+  return c * (1.0 + 0.4 * k * smoothstep(0.08, 0.16, h.y) * (s4 - 0.273));
+}
+// the corner's own hash (the same small hash as lobule.js's dlobHash; corners on integers: no float error splits one)
+float dlCornerH(vec2 cc) {
+  vec2 k = floor(cc * 3.4641016 + 0.5);
+  float a = mod(k.x * 73.0 + k.y * 151.0 + 4099.0, 1021.0), b = mod(a * a + 7.0, 1021.0);
+  return mod(b * (a + 1.0) + 11.0, 1021.0) / 1021.0;
+}
+// a vessel's lumen as a hole: dark, the wall away from the light lit as a crescent; d from its centre, r its radius
+vec3 dlHole(vec3 deep, vec3 wall, vec2 d, float r, float rel) {
+  float l = length(d), cr = max(0.0, -dot(d / max(l, 1e-6), DL_L2)) * smoothstep(0.35 * r, 0.95 * r, l);
+  return mix(deep, wall, (0.25 + 0.75 * rel) * cr);
+}
+// the features over the fill c: the faint edge between lobules (human lobules have no walls), the central vein as a
+// lumen with a pale lining and a lip that rolls down into it, one portal tract a corner (raised: a portal vein, the
+// largest, thin-walled and oval; a hepatic artery, small, round, thick-walled; a bile duct, a pale ring), laid out by
+// the corner, not the lobule, so the three lobules meeting there paint one tract
+vec3 dlFeat(vec3 c, vec2 lc, vec2 cid, vec4 h, float see, float aa, float rel) {
+  // (while a lobule is under about 40 px its vein and tract are a few pixels: held at half strength, so the fine dark
+  // dots do not swim as the zoom resamples them)
+  see *= mix(1.0, 0.35, smoothstep(0.03, 0.10, aa));
+  c = mix(c, vec3(0.74, 0.50, 0.50), 0.4 * see * (1.0 - smoothstep(0.01, 0.01 + aa, h.x)));
+  vec2 rd = lc / max(h.y, 1e-5);
+  float lip = smoothstep(0.060, 0.074, h.y) - smoothstep(0.074, 0.115, h.y);
+  c *= 1.0 - rel * 0.28 * dot(rd, DL_L2) * lip;
+  float cv = 1.0 - smoothstep(0.065 - aa, 0.065 + aa, h.y), cvr = 1.0 - smoothstep(0.074 - aa, 0.074 + aa, h.y);
+  c = mix(c, vec3(0.86, 0.64, 0.62), 0.7 * see * (cvr - cv));
+  c = mix(c, dlHole(vec3(0.13, 0.02, 0.04), vec3(0.62, 0.16, 0.16), lc, 0.065, rel), see * cv);
+  vec2 cdir = vec2(cos(h.w), sin(h.w)), cn = lc - cdir * 0.5773503;
+  float ln = length(cn);
+  if (ln > 0.13) return c;
+  float tri = 1.0 - smoothstep(0.085 - aa, 0.085 + aa, ln);
+  vec2 cd = cn / max(ln, 1e-5);
+  c *= 1.0 + rel * 0.22 * dot(cd, DL_L2) * (smoothstep(0.060, 0.085, ln) - smoothstep(0.085, 0.12, ln));
+  c = mix(c, vec3(0.80, 0.62, 0.58) * (1.0 + rel * 0.10 * dot(cn / 0.085, DL_L2)), see * tri);
+  float ta = 6.2831853 * dlCornerH(cid + cdir * 0.5773503);
+  vec2 t1 = vec2(cos(ta), sin(ta)), t2 = vec2(-t1.y, t1.x);
+  // the portal vein: an oval, a thin pale wall
+  vec2 dv = cn + t1 * 0.032, ev = vec2(dot(dv, t1) * 1.2, dot(dv, t2) * 0.86);
+  float lv = length(ev), pv = 1.0 - smoothstep(0.036 - aa, 0.036 + aa, lv), pw = 1.0 - smoothstep(0.031 - aa, 0.031 + aa, lv);
+  c = mix(c, vec3(0.88, 0.70, 0.70), see * pv);
+  c = mix(c, dlHole(vec3(0.20, 0.03, 0.07), vec3(0.58, 0.16, 0.22), dv, 0.031, rel), see * pw);
+  // the artery: a thick bright wall, a small red lumen
+  float la = length(cn - t1 * 0.030 - t2 * 0.024);
+  c = mix(c, vec3(0.92, 0.52, 0.50), see * (1.0 - smoothstep(0.015 - aa, 0.015 + aa, la)));
+  c = mix(c, vec3(0.80, 0.08, 0.10), see * (1.0 - smoothstep(0.006 - aa, 0.006 + aa, la)));
+  // the bile duct: a pale ring of cells about a small lumen
+  float lb = length(cn - t1 * 0.024 + t2 * 0.030);
+  c = mix(c, vec3(0.70, 0.80, 0.50), see * (1.0 - smoothstep(0.004, 0.004 + aa, abs(lb - 0.011))));
+  return c;
+}
 `;
 
 SETS.liver = function (K) {
+  DIVE.medKey = true;   // (the re-keyed inside, lobule.js's: the medium matches, dive.js DIVE_MED_KEY)
   const { THREE } = K, set = K.newSet('liver'), B = DBODY, Lkey = DIVE_LKEY.liver, L = ZL(Lkey), Ul = ZF('size_liver') / 2;
   const toL = p => B.rotP([p[0] - B.C[0], p[1] - B.C[1], p[2] - B.C[2]]).map(v => v / Ul);   // (P metres -> liver units)
   const child = { at: toL(B.lobule0), q: [0, 0, 0, 1] };
@@ -5387,6 +5811,7 @@ SETS.liver = function (K) {
       // stands outside the dome, behind its rooms)
       if (under && DIVE.sur.on && 2 * B.Dl * Math.pow(10, -P.dz) > 1.05 * DIVE.u.uDCeil.value) mk.coarse.visible = mk.patch.visible = false;
       if (mk.face.visible) { const c = mk.fm.uniforms; c.uK.value = 1 / s; c.uPxl.value = pxu * D; }
+      u.uCutR.value = w.cut && w.wB > 0.003 ? 0.999 * w.cutR / s : 0;
     },
     // the dome's ball in view units from the focus at Z, [x, y, z, r] (content frame; one array, kept): the lobule's room
     // stays inside it around you (diveRoom), so over the capsule the body's wall is the room, never lobules
@@ -5471,10 +5896,13 @@ SETS.liver = function (K) {
     const hexO = [child.at[0] - F[0], child.at[2] - F[2]];
     const lv = `attribute vec3 color; varying vec3 vN, vV, vX, vC;
 void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; vX = position; vC = color; gl_Position = projectionMatrix * mv; }`;
-    const lf = `uniform float uW, uPxl, uD; uniform vec2 uHex; varying vec3 vN, vV, vX, vC;
+    const lf = `uniform float uW, uPxl, uD, uCutR; uniform vec2 uHex; uniform vec3 uDc; varying vec3 vN, vV, vX, vC;
 ${DIVE_OCTAVE}
 ${DLIVER_HEX}
 void main() {
+  // (straight under the cut disc everything of the capsule is behind the cut face; its chords, a hair under the dome,
+  // showed through the face's push back as pale lines across the disc)
+  vec2 xd = vX.xz - uDc.xz; if (dot(xd, xd) < uCutR * uCutR) discard;
   vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
   if (dot(n, v) < 0.0) n = -n;
   float df = max(dot(n, l), 0.0), hemi = 0.5 + 0.5 * n.y, fr = pow(1.0 - max(dot(n, v), 0.0), 2.4), sp = pow(max(dot(reflect(-l, n), v), 0.0), 40.0);
@@ -5483,10 +5911,12 @@ void main() {
   vec4 h = see > 0.0 ? dlHex(q) : vec4(0.5, 0.5, 1.0, 0.0);
   float edge = (1.0 - smoothstep(0.0, max(0.02, 1.5 / uPxl), h.x)) * see, dot0 = (1.0 - smoothstep(0.05, 0.05 + max(0.01, 1.5 / uPxl), h.y)) * see;
   vec3 c = vC * (0.9 + 0.2 * diveOctave(vX / uD, 4.0, uPxl)) * (1.0 + 0.22 * edge - 0.35 * dot0);
-  vec3 col = c * (0.24 + 0.24 * hemi + 0.7 * df) + vec3(0.9, 0.85, 0.8) * (fr * 0.25 + sp * 0.55);
+  // (a little light of its own, so the destination is the glowing organ; a pale rose rim; the gloss and a broad sheen)
+  float sb = pow(max(dot(reflect(-l, n), v), 0.0), 8.0);
+  vec3 col = c * (0.31 + 0.24 * hemi + 0.7 * df) + vec3(1.0, 0.78, 0.76) * fr * 0.32 + vec3(0.9, 0.85, 0.8) * (sp * 0.55 + sb * 0.10);
   gl_FragColor = vec4(col, uW);
 }`;
-    const U = { uW: { value: 1 }, uPxl: { value: 1 }, uD: { value: D }, uHex: { value: new THREE.Vector2(hexO[0], hexO[1]) } };
+    const U = { uW: { value: 1 }, uPxl: { value: 1 }, uD: { value: D }, uHex: { value: new THREE.Vector2(hexO[0], hexO[1]) }, uCutR: { value: 0 }, uDc: { value: new THREE.Vector3(-F[0], -F[1], -F[2]) } };
     mk.lm = new THREE.ShaderMaterial({ uniforms: U, vertexShader: lv, fragmentShader: lf });
     mk.lm2 = new THREE.ShaderMaterial({ uniforms: U, vertexShader: lv, fragmentShader: lf, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     diveClip(mk.lm, { shell: true }); diveClip(mk.lm2, { shell: true });
@@ -5514,39 +5944,31 @@ void main() {
   vec3 p = uQi * vP * uK, pc = p - uCd;
   if (dot(pc, pc) > uRd * uRd) discard;
   // (around you, past the clear room's rim: the flat mean of this look, diveFlatAt)
-  float fw = diveFlatAt(vP); vec3 cf = vec3(0.47, 0.17, 0.14);
+  float fw = diveFlatAt(vP); vec3 cf = DL_FLAT;
   if (fw >= 1.0) { gl_FragColor = vec4(diveFaceFog(cf, vP), 1.0); return; }
   vec2 q = (p.xz - uHex) / uD;
   float px = 1.0 / max(uPxl, 1e-6), aa = 1.2 * px;
   float tx = diveOctave(p / uD, 0.6, uPxl);
-  vec3 base = vec3(0.54, 0.19, 0.15) * (0.85 + 0.3 * tx);
-  float see = smoothstep(3.0, 8.0, uPxl);
-  vec3 c = base;
+  float see = smoothstep(3.0, 8.0, uPxl), rel = see * (1.0 - diveLodW) * (1.0 - fw);
+  vec3 c;
   if (see > 0.0) {
-    vec2 w = dlWarp(q), lc = w - dlHexC(w);
+    vec2 w = dlWarp(q), cid = dlHexC(w), lc = w - cid;
     vec4 h = dlHexW(w);
-    // zone 3 about the central vein a little darker; the plates of cells as spokes once a lobule spans 150 px
-    float rr = h.y / 0.55;
-    c *= mix(1.0, 0.86 + 0.14 * smoothstep(0.1, 0.8, rr), see);
+    c = dlStreak(dlFill(tx, h, see, rel), lc, h, smoothstep(50.0, 150.0, uPxl) * (1.0 - smoothstep(120.0, 220.0, uPxl)));
+    // the plates of cells as spokes once a lobule spans 150 px (under lobule.js's face on the page; around you past it)
     float spk = smoothstep(150.0, 400.0, uPxl) * smoothstep(0.08, 0.16, h.y);
-    float ang = atan(lc.y, lc.x), cords = abs(sin(ang * 22.0 + 2.5 * diveNoise(vec3(w * 4.0, 3.1)) + 6.0 * h.y));
-    c = mix(c, c * mix(1.0, 0.55, smoothstep(0.8, 0.96, cords)), spk);
-    // the faint edge (human lobules have no walls), the central vein, the triads at the corners
-    c = mix(c, vec3(0.74, 0.50, 0.46), 0.4 * see * (1.0 - smoothstep(0.01, 0.01 + aa, h.x)));
-    float cv = 1.0 - smoothstep(0.065 - aa, 0.065 + aa, h.y), cvr = 1.0 - smoothstep(0.074 - aa, 0.074 + aa, h.y);
-    c = mix(c, vec3(0.78, 0.56, 0.54), 0.7 * see * (cvr - cv));
-    c = mix(c, vec3(0.30, 0.04, 0.05), see * cv);
-    vec2 cn = lc - vec2(cos(h.w), sin(h.w)) * 0.5773503;
-    float tri = 1.0 - smoothstep(0.085 - aa, 0.085 + aa, length(cn));
-    c = mix(c, vec3(0.76, 0.54, 0.50), see * tri);
-    vec2 t1 = vec2(-sin(h.w), cos(h.w));
-    float pv = 1.0 - smoothstep(0.034 - aa, 0.034 + aa, length(cn + t1 * 0.03)),
-          ha = 1.0 - smoothstep(0.014 - aa, 0.014 + aa, length(cn - t1 * 0.035 + vec2(cos(h.w), sin(h.w)) * 0.02)),
-          bd = abs(length(cn - t1 * 0.03 - vec2(cos(h.w), sin(h.w)) * 0.03) - 0.012);
-    c = mix(c, vec3(0.36, 0.08, 0.14), see * pv);
-    c = mix(c, vec3(0.82, 0.10, 0.10), see * ha);
-    c = mix(c, vec3(0.45, 0.62, 0.30), see * (1.0 - smoothstep(0.004, 0.004 + aa, bd)));
-  }
+    if (spk > 0.0) {
+      float ang = atan(lc.y, lc.x), cords = abs(sin(ang * 22.0 + 2.5 * diveNoise(vec3(w * 4.0, 3.1)) + 6.0 * h.y));
+      c = mix(c, c * mix(1.0, 1.5, smoothstep(0.8, 0.96, cords)), spk);
+    }
+    c = dlFeat(c, lc, cid, h, see, aa, rel);
+  } else c = dlFill(tx, vec4(0.5), 0.0, 0.0);
+  // the opening: the capsule at the rim (a pale line, its section, then a dark lip), the honeycomb from the middle, in
+  // shade towards the rim; dep: the plane's depth under the dome's surface here (view units), dpx the same in pixels
+  float dr = uRd - sqrt(dot(pc, pc)), dep = dr / uK, dpx = dr * uPxl / uD;
+  c = mix(DL_CAPS, c * mix(0.78, 1.0, smoothstep(0.0, 0.12, dep)), smoothstep(0.0, 0.06, dep));
+  c = mix(c, DL_CAPS * 0.84, 1.0 - smoothstep(1.5, 4.0, dpx));
+  c = mix(c, vec3(0.90, 0.80, 0.76), 0.22 * (1.0 - smoothstep(0.4, 1.4, dpx)));
   gl_FragColor = vec4(diveFaceFog(mix(c, cf, fw), vP), 1.0);
 }`,
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
@@ -5624,8 +6046,11 @@ function dlobHash(i, s) {
   const a = dlobMod(i[0] * 73 + i[1] * 151 + i[2] * 197 + s, 1021), b = dlobMod(a * a + 7, 1021);
   return dlobMod(b * (a + 1) + 11, 1021) / 1021;
 }
-// the mitochondrion of grid cube id (lobule µm): its middle and its angle about up
-const dlobMitoC = id => [0, 1, 2].map(k => (id[k] + 0.2 + 0.6 * dlobHash(id, k + 1)) * DLOB.MG);
+// the mitochondrion of grid cube id (lobule µm): its middle and its angle about up. Each column of cubes (id x, z) has its
+// layers shifted up by its own fraction of a cube (dlobMitoO), so no plane height cuts every column's layer at once
+// (the cut population does not come in sheets)
+const dlobMitoO = id => dlobHash([id[0], 0, id[2]], 5);
+const dlobMitoC = id => [0, 1, 2].map(k => (id[k] - (k === 1 ? dlobMitoO(id) : 0) + 0.2 + 0.6 * dlobHash(id, k + 1)) * DLOB.MG);
 const dlobMitoA = id => Math.PI * dlobHash(id, 4);
 // whether our cell keeps a mitochondrion whose middle is m (lobule µm): inside the box, clear of the nucleus
 function dlobKeep(m) {
@@ -5641,7 +6066,7 @@ const dlobOpen = Z => dlobPlane(Z) < 1;
 
 // GLSL: the hash, our cell's numbers, the look of a cut liver cell (also cell.js's cut face); needs DIVE_OCTAVE
 const DLOB_GLSL = (() => {
-  const D = DLOB, f = x => (+x).toFixed(6);
+  const D = DLOB, f = x => (+x).toFixed(6), T = DPAL.tissue;
   return `
 const float DL_U = ${f(D.U)}, DL_LOB = ${f(D.LOB)}, DL_R0 = ${f(D.R0)}, DL_N0 = ${f(D.N0)}, DL_WS = ${f(D.WS)}, DL_GROW = ${f(D.GROW)}, DL_SPLIT = ${f(D.SPLIT)};
 const float DL_CR = ${f(D.CR)}, DL_CY = ${f(D.CY)}, DL_RC = ${f(D.RC)}, DL_YC = ${f(D.YC)}, DL_GC = ${f(D.GC)}, DL_WC = ${f(D.WC)};
@@ -5652,10 +6077,14 @@ float dlobHash(vec3 i, float s) {
   float a = mod(i.x * 73.0 + i.y * 151.0 + i.z * 197.0 + s, 1021.0), b = mod(a * a + 7.0, 1021.0);
   return mod(b * (a + 1.0) + 11.0, 1021.0) / 1021.0;
 }
+// the light in the tissue's plane, in the frame of the cell or sinusoid being painted (x, z of pc): dlobTissue turns it
+// per plate; our cell's frame is the lobule's
+vec2 dlobL = vec2(-0.57, 0.82);
 // mitochondria cut by the plane at P (lobule µm): x coverage, y cristae. Painted as rounded lozenges (the cut shrinks to
-// nothing at their top and floor, so none pops), clear of the membranes and the nucleus, none within a mitochondrion's
-// height of a cell's top or floor (so passing from one cell to the one under it changes nothing); none in our cell
-// (focus 1: cell.js draws its own, in depth)
+// nothing at their top and floor, so none pops), clear of the membranes and the nucleus, fading out as their middle nears
+// a cell's top or floor and gone where they would reach it (so passing from one cell to the one under it changes
+// nothing); none in our cell (focus 1: cell.js draws its own, in depth). Each column's layers are shifted by its own
+// hash (dlobMitoC), so the cut ones never come in sheets
 vec2 dlobMito(vec3 P, float pxum, float focus, vec3 pc, float e, vec3 nc, float nr) {
   float vis = smoothstep(1.0, 3.0, 2.0 * DL_MA * pxum);
   if (vis <= 0.0 || focus > 0.5 || diveLodW >= 1.0) return vec2(0.0);   // (diveLodW: far detail around you)
@@ -5664,58 +6093,78 @@ vec2 dlobMito(vec3 P, float pxum, float focus, vec3 pc, float e, vec3 nc, float 
   float cov = 0.0, cr = 0.0, aa = 1.0 / pxum;
   for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
     vec3 id = b + vec3(float(dx), 0.0, float(dz));
+    float o = dlobHash(vec3(id.x, 0.0, id.z), 5.0);
+    id.y = floor(P.y / DL_MG + o);
     vec3 m = (id + 0.2 + 0.6 * vec3(dlobHash(id, 1.0), dlobHash(id, 2.0), dlobHash(id, 3.0))) * DL_MG;
-    float dy = P.y - m.y;
-    if (abs(dy) > DL_MH || abs(pc.y - dy) > DL_BY - DL_MH - 0.1) continue;
+    m.y -= o * DL_MG;
+    float dy = P.y - m.y, my = abs(pc.y - dy);
+    if (abs(dy) > DL_MH || my > DL_BY - DL_MH) continue;
+    float wy = 1.0 - smoothstep(DL_BY - 3.0 * DL_MH - 0.1, DL_BY - DL_MH, my);
     float ph = 3.14159265 * dlobHash(id, 4.0), tp = sqrt(max(1e-4, 1.0 - dy * dy / (DL_MH * DL_MH)));
     vec2 d = (P.xz - m.xz) / tp, ax = vec2(cos(ph), sin(ph));
     float u = dot(d, ax), v = dot(d, vec2(-ax.y, ax.x));
     float de = min(DL_MC - abs(v), (DL_MA - abs(u) - abs(v)) * 0.7071);
-    float k = smoothstep(-0.5 * aa, 0.5 * aa, de);
+    float k = smoothstep(-0.5 * aa, 0.5 * aa, de) * wy;
     if (k > cov) {
       cov = k;
       float st = abs(fract(u * 3.0) - 0.5);
       cr = max((1.0 - smoothstep(0.1, 0.18, st)) * smoothstep(0.08, 0.16, de), 1.0 - smoothstep(0.04, 0.04 + aa, de)) * smoothstep(4.0, 9.0, 0.33 * pxum);
     }
   }
-  return vec2(cov * vis * (1.0 - diveLodW), cr);
+  // (calmer while a few pixels long: bright specks on the dark cells swim as the zoom resamples them)
+  return vec2(cov * vis * mix(0.5, 1.0, smoothstep(5.0, 16.0, 2.0 * DL_MA * pxum)) * (1.0 - diveLodW), cr);
 }
 // a cut liver cell at P (lobule µm): pc the point from the cell's middle (x out from the vein, y up, z across the plate),
 // e how far to its side walls, nc and nr its nucleus (from the middle), pxum pixels a µm; focus 1 for our cell. The
 // alpha is how much of the point is not our nucleus (cell.js leaves our nucleus to nucleus.js)
 vec4 dlobCell(vec3 P, vec3 pc, float e, vec3 nc, float nr, float pxum, float focus) {
-  float aa = 1.0 / max(pxum, 1e-4);
-  vec3 c = vec3(0.74, 0.42, 0.40) * (0.84 + 0.32 * diveOctave(P, 6.0, pxum));
-  // glycogen, a pale grain
-  c = mix(c, vec3(0.90, 0.70, 0.78), 0.3 * smoothstep(0.58, 0.78, diveOctave(P + 31.0, 0.8, pxum)));
+  float aa = 1.0 / max(pxum, 1e-4), lw = clamp(0.6 * pxum, 0.0, 1.0);
+  // the cytoplasm dark (the light is in the blood and the nuclei), each cell a pillow: darker at its margin
+  vec3 c = ${dpalV3(T.cyto)} * (0.84 + 0.32 * diveOctave(P, 6.0, pxum));
+  c *= 0.84 + 0.18 * smoothstep(0.0, 3.0, e);
+  // glycogen, a pale grain (calmer once magnified past its own size)
+  c = mix(c, vec3(0.80, 0.50, 0.58), (0.34 - 0.27 * smoothstep(5.0, 16.0, pxum)) * smoothstep(0.58, 0.78, diveOctave(P + 31.0, 0.8, pxum)));
   vec2 m = dlobMito(P, pxum, focus, pc, e, nc, nr);
   c = mix(c, mix(vec3(0.86, 0.50, 0.30), vec3(1.0, 0.80, 0.58), m.y), m.x);
-  // the nucleus, where the plane cuts it: its envelope darker, a nucleolus
+  // the nucleus, where the plane cuts it: brighter violet, clumps of chromatin under the envelope, a nucleolus, the
+  // envelope a pale double line once it is a few pixels wide, a bevel from the light
   vec3 dn = pc - nc;
   float rs2 = nr * nr - dn.y * dn.y, inN = 0.0;
   if (rs2 > 0.0) {
     float rs = sqrt(rs2), d = length(dn.xz);
     inN = (1.0 - smoothstep(rs - 0.5 * aa, rs + 0.5 * aa, d)) * smoothstep(0.5, 2.0, 2.0 * rs * pxum);
-    vec3 nu = vec3(0.42, 0.30, 0.58) * (0.78 + 0.44 * diveOctave(P + 17.0, 1.5, pxum));
-    nu = mix(nu, vec3(0.26, 0.16, 0.38), 0.8 * smoothstep(rs - 0.45 - aa, rs - 0.15, d));
+    float on = diveOctave(P + 17.0, 1.5, pxum), rim = smoothstep(rs - 1.4, rs - 0.3, d);
+    vec3 nu = ${dpalV3(T.nucleus)} * (0.80 + 0.40 * on);
+    nu *= 1.0 - 0.38 * rim * smoothstep(0.42, 0.7, on) - 0.18 * smoothstep(rs - 0.45 - aa, rs - 0.1, d);
+    nu *= 1.0 + 0.22 * dot(dn.xz / max(d, 1e-4), dlobL) * smoothstep(rs * 0.55, rs, d);
     vec3 o = dn - vec3(0.3, -0.2, 0.25) * nr;
     float ro2 = 0.09 * nr * nr - o.y * o.y;
-    if (ro2 > 0.0) nu = mix(nu, vec3(0.30, 0.18, 0.42), 1.0 - smoothstep(sqrt(ro2) - 0.5 * aa, sqrt(ro2) + 0.5 * aa, length(o.xz)));
-    c = mix(c, nu, inN);
+    if (ro2 > 0.0) {
+      float ro = sqrt(ro2), lo = length(o.xz);
+      nu = mix(nu, vec3(0.38, 0.24, 0.60) * (1.0 + 0.3 * smoothstep(0.5 * ro, ro, lo)), 1.0 - smoothstep(ro - 0.5 * aa, ro + 0.5 * aa, lo));
+    }
+    float ew = max(0.06, 0.5 * aa), env = max(1.0 - smoothstep(ew, 2.0 * ew, abs(d - rs + 0.1)), 1.0 - smoothstep(ew, 2.0 * ew, abs(d - rs + 0.38)));
+    nu = mix(nu, vec3(0.88, 0.82, 1.0), 0.75 * env * smoothstep(3.0, 8.0, pxum));
+    c = mix(c, mix(c, nu, mix(0.5, 1.0, smoothstep(4.0, 14.0, 2.0 * rs * pxum))), inN);   // (calmer while a few pixels)
   }
-  // the membrane between cells (no membrane drawn where the plane runs along one: nothing flashes)
-  c = mix(c, vec3(0.44, 0.20, 0.22), clamp(0.6 * pxum, 0.0, 1.0) * (1.0 - smoothstep(0.3, 0.3 + aa, e)));
+  // the membrane between cells, a thin light line over the dark margin (none drawn where the plane runs along one:
+  // nothing flashes)
+  c = mix(c, ${dpalV3(T.membrane)}, 0.6 * lw * (1.0 - smoothstep(0.3, 0.3 + aa, e)));
   return vec4(c, 1.0 - inN * focus);
 }`;
 })();
 
 // the face's look beyond the liver's: plates, sinusoids, red cells, cells (lc: from the lobule's middle, lattice units)
-const DLOB_TISSUE = `
-vec3 dlobSinus(vec3 P, float r, float sl, float ws, vec3 sid, float pxum, float t) {
-  float aa = 1.0 / max(pxum, 1e-4);
-  vec3 c = vec3(0.86, 0.68, 0.62) * (0.92 + 0.16 * diveOctave(P + 5.0, 4.0, pxum));
+const DLOB_TISSUE = (() => { const T = DPAL.tissue; return `
+vec3 dlobSinus(vec3 P, float r, float sl, float ws, vec3 sid, float pxum, float t, float sg) {
+  float aa = 1.0 / max(pxum, 1e-4), lw = clamp(0.6 * pxum, 0.0, 1.0), wd = ws * 0.5 - sl;
+  // the blood, pale and warm: the glowing channels running to the vein; its bed lower towards the walls, one wall lit
+  // and the other in shade (a groove; sg: which half of the sinusoid, dlobL.y: the light across it)
+  vec3 c = vec3(0.94, 0.76, 0.68) * (0.92 + 0.16 * diveOctave(P + 5.0, 4.0, pxum));
+  c = mix(DL_FILL, c, mix(0.55, 1.0, smoothstep(4.0, 12.0, ws * pxum)));   // (held towards the mean while a few pixels wide: thin bright lines swim as the zoom resamples them)
+  c *= (0.88 + 0.12 * smoothstep(0.0, 2.5, wd)) * (1.0 - 0.16 * sg * dlobL.y * (1.0 - smoothstep(0.3, 1.6, wd)) * lw);
   // the lining, at the walls
-  c = mix(c, vec3(0.55, 0.30, 0.32), clamp(0.6 * pxum, 0.0, 1.0) * (1.0 - smoothstep(0.3, 0.3 + aa, ws * 0.5 - sl)));
+  c = mix(c, vec3(0.62, 0.36, 0.38), lw * (1.0 - smoothstep(0.3, 0.3 + aa, wd)));
   if (ws < 5.0) return c;
   // a Kupffer cell now and then, on the walls
   float ks = floor(r / 60.0), kl = floor(P.y / 20.0);
@@ -5725,14 +6174,18 @@ vec3 dlobSinus(vec3 P, float r, float sl, float ws, vec3 sid, float pxum, float 
     float kk = 1.0 - smoothstep(0.8, 1.0, ka * ka + ky * ky);
     c = mix(c, vec3(0.50, 0.34, 0.46) * (0.85 + 0.3 * diveOctave(P + 9.0, 2.0, pxum)), kk * smoothstep(ws * 0.5 - 3.6, ws * 0.5 - 3.2, sl));
   }
-  // red cells, discs on edge in the sinusoid's sheet, drifting towards the central vein (a function of t alone)
+  // red cells, discs on edge in the sinusoid's sheet, drifting towards the central vein (a function of t alone): each a
+  // biconcave disc's section (Evans and Fung's shape: thin in the middle, round at the rim), lit across its faces
   float s = (r + DL_RV * t) / DL_RSP, idx = floor(s), al = (fract(s) - 0.5) * DL_RSP, lay = floor(P.y / DL_RLY);
   vec3 id = sid + vec3(0.0, lay * 3.0, idx);
   if (dlobHash(id, 21.0) < 0.65) {
-    float dy = P.y - (lay + 0.5 + 0.4 * (dlobHash(id, 22.0) - 0.5)) * DL_RLY, rho = sqrt(al * al + dy * dy) / DL_RB;
-    float th = DL_RT * (0.45 + 0.55 * rho * rho);
+    float dy = P.y - (lay + 0.5 + 0.4 * (dlobHash(id, 22.0) - 0.5)) * DL_RLY, rho = sqrt(al * al + dy * dy) / DL_RB, r2 = min(rho * rho, 1.0);
+    float th = max(DL_RB * sqrt(1.0 - r2) * (0.207 + 2.003 * r2 - 1.123 * r2 * r2), 1e-3);
     float k = (1.0 - smoothstep(1.0 - 0.5 * aa / DL_RB, 1.0, rho)) * (1.0 - smoothstep(0.5 * th - 0.5 * aa, 0.5 * th + 0.5 * aa, sl));
-    c = mix(c, vec3(0.80, 0.12, 0.12) * (0.8 + 0.35 * rho), k * clamp(DL_RT * pxum, 0.0, 1.0));
+    float xn = clamp(sg * sl / (0.5 * th), -1.0, 1.0);
+    vec3 rc = ${dpalV3(T.blood)} * (0.70 + 0.42 * smoothstep(0.1, 0.8, rho)) * (1.0 + 0.20 * xn * dlobL.y * lw);
+    rc += vec3(0.14, 0.07, 0.06) * pow(max(0.0, xn * sign(dlobL.y)), 4.0) * lw;
+    c = mix(c, rc, k * clamp(DL_RT * pxum, 0.0, 1.0));
   }
   return c;
 }
@@ -5742,18 +6195,20 @@ vec3 dlobTissue(vec3 P, vec2 lc, vec2 cid, float pxum, float t) {
   vec3 cr = P - vec3(DL_RC, DL_YC, 0.0);
   if (isF > 0.5 && abs(cr.x) < DL_BX && abs(cr.z) < DL_BZ && abs(cr.y) < DL_BY)
     return dlobCell(P, cr, min(DL_BX - abs(cr.x), DL_BZ - abs(cr.z)), vec3(0.0, DL_NYU, 0.0), DL_RN, pxum, 1.0).rgb;
-  if (r < DL_R0) return vec3(0.30, 0.04, 0.05);
+  if (r < DL_R0) return vec3(0.13, 0.02, 0.04);   // (under dlFeat's vein)
   vec2 ci = vec2(ix + 300.0, iz + 300.0);
   float th = atan(lc.y, lc.x);
   float g = clamp(floor(log2(r / DL_R0)), 0.0, 3.0), N = DL_N0 * exp2(g), rg = DL_R0 * exp2(g);
   float ph = isF > 0.5 ? 0.0 : 6.2831853 * dlobHash(vec3(ci, 3.0), 5.0);
   float W = (isF > 0.5 ? DL_WC : 6.2831853 * dlobHash(vec3(ci, 4.0), 6.0) / DL_N0) + 0.06 * (cos((r - DL_RC) / 80.0 + ph) - 1.0);
+  vec2 rdir = lc / max(length(lc), 1e-6);
+  dlobL = vec2(dot(DL_L2, rdir), dot(DL_L2, vec2(-rdir.y, rdir.x)));
   float ua = (th + W) * N / 6.2831853, j = mod(floor(ua), N), a = fract(ua), arc = 6.2831853 * r / N;
   float ramp = clamp((r - rg) / DL_GROW, 0.0, 1.0);
   float wl = (g > 0.5 && mod(j, 2.0) > 0.5) ? DL_WS * ramp : DL_WS, wr = (g > 0.5 && mod(j, 2.0) < 0.5) ? DL_WS * ramp : DL_WS;
   float xl = a * arc, xr = (1.0 - a) * arc;
-  if (xl < 0.5 * wl) return dlobSinus(P, r, xl, wl, vec3(ci, g * 128.0 + j), pxum, t);
-  if (xr < 0.5 * wr) return dlobSinus(P, r, xr, wr, vec3(ci, g * 128.0 + mod(j + 1.0, N)), pxum, t);
+  if (xl < 0.5 * wl) return dlobSinus(P, r, xl, wl, vec3(ci, g * 128.0 + j), pxum, t, 1.0);
+  if (xr < 0.5 * wr) return dlobSinus(P, r, xr, wr, vec3(ci, g * 128.0 + mod(j + 1.0, N)), pxum, t, -1.0);
   float x0 = 0.5 * wl, x1 = arc - 0.5 * wr, tc = 0.5 * (x0 + x1), e = min(xl - x0, x1 - xl), sub = 0.0;
   if (x1 - x0 > DL_SPLIT) { sub = step(tc, xl); e = min(e, abs(xl - tc)); tc = sub > 0.5 ? 0.5 * (tc + x1) : 0.5 * (x0 + tc); }
   vec3 pid = vec3(ci, g * 128.0 + j);
@@ -5765,9 +6220,10 @@ vec3 dlobTissue(vec3 P, vec2 lc, vec2 cid, float pxum, float t) {
   vec3 pc = vec3((fr - 0.5) * DL_CR, (fract(uy) - 0.5) * DL_CY, xl - tc), cv = rid + vec3(0.0, k + 60.0, 0.0);
   vec3 nc = (vec3(dlobHash(cv, 11.0), dlobHash(cv, 12.0), dlobHash(cv, 13.0)) - 0.5) * vec3(6.0, 9.0, 4.0);
   return dlobCell(P, pc, e, nc, DL_RN * (0.88 + 0.24 * dlobHash(cv, 14.0)), pxum, 0.0).rgb;
-}`;
+}`; })();
 
 SETS.lobule = function (K) {
+  DIVE.medKey = true;   // (the re-keyed inside: dark cells, luminous blood; the medium matches, dive.js DIVE_MED_KEY)
   const { THREE } = K, set = K.newSet('lobule'), D = DLOB, Lkey = DIVE_LKEY.lobule, L = ZL(Lkey);
   const child = { at: [D.RC / D.U, D.YC / D.U, 0], q: [0, 0, 0, 1] };
   const RF = 12;   // the face's reach about the focus (lobule units): past it liver.js's face, the same picture, shows
@@ -5848,33 +6304,17 @@ void main() {
   // uniform, so these are no divergent branches: the headset's fill, WP9's whole run had the lobules at GPU 98 %)
   float fine = smoothstep(150.0, 400.0, uPxl);
   // (around you, past the clear room's rim: the flat mean of this look, diveFlatAt)
-  float fw = diveFlatAt(vP); vec3 cf = mix(vec3(0.47, 0.17, 0.14), vec3(0.76, 0.54, 0.52), fine);
+  float fw = diveFlatAt(vP); vec3 cf = DL_FLAT;
   if (fw >= 1.0) { gl_FragColor = vec4(diveFaceFog(cf, vP), 1.0); return; }
-  vec3 c = vec3(0.54, 0.19, 0.15);
-  float see = smoothstep(3.0, 8.0, uPxl);
+  float see = smoothstep(3.0, 8.0, uPxl), rel = see * (1.0 - diveLodW) * (1.0 - fw);
   vec2 w = dlWarp(q), cid = dlHexC(w), lc = w - cid;
   vec4 h = dlHexW(w);
-  if (fine < 1.0) {
-    c *= 0.85 + 0.3 * diveOctave(p * 0.5, 0.6, uPxl);
-    c *= mix(1.0, 0.86 + 0.14 * smoothstep(0.1, 0.8, h.y / 0.55), see);
-  }
+  vec3 c = DL_FILL;
+  if (fine < 1.0) c = dlStreak(dlFill(diveOctave(p * 0.5, 0.6, uPxl), h, see, rel), lc, h, smoothstep(50.0, 150.0, uPxl) * (1.0 - smoothstep(120.0, 220.0, uPxl)));
   // ... then the plates of cells, once a lobule spans 150 px (liver.js's spokes, which come in at 150 px, are never seen:
   // this face lies over them from 40 px)
   if (fine > 0.0) c = mix(c, dlobTissue(P, lc, cid, uPxl / DL_LOB, uT), fine);
-  c = mix(c, vec3(0.74, 0.50, 0.46), 0.4 * see * (1.0 - smoothstep(0.01, 0.01 + aa, h.x)));
-  float cv = 1.0 - smoothstep(0.065 - aa, 0.065 + aa, h.y), cvr = 1.0 - smoothstep(0.074 - aa, 0.074 + aa, h.y);
-  c = mix(c, vec3(0.78, 0.56, 0.54), 0.7 * see * (cvr - cv));
-  c = mix(c, vec3(0.30, 0.04, 0.05), see * cv);
-  vec2 cn = lc - vec2(cos(h.w), sin(h.w)) * 0.5773503;
-  float tri = 1.0 - smoothstep(0.085 - aa, 0.085 + aa, length(cn));
-  c = mix(c, vec3(0.76, 0.54, 0.50), see * tri);
-  vec2 t1 = vec2(-sin(h.w), cos(h.w));
-  float pv = 1.0 - smoothstep(0.034 - aa, 0.034 + aa, length(cn + t1 * 0.03)),
-        ha = 1.0 - smoothstep(0.014 - aa, 0.014 + aa, length(cn - t1 * 0.035 + vec2(cos(h.w), sin(h.w)) * 0.02)),
-        bd = abs(length(cn - t1 * 0.03 - vec2(cos(h.w), sin(h.w)) * 0.03) - 0.012);
-  c = mix(c, vec3(0.36, 0.08, 0.14), see * pv);
-  c = mix(c, vec3(0.82, 0.10, 0.10), see * ha);
-  c = mix(c, vec3(0.45, 0.62, 0.30), see * (1.0 - smoothstep(0.004, 0.004 + aa, bd)));
+  c = dlFeat(c, lc, cid, h, see, aa, rel);
   gl_FragColor = vec4(diveFaceFog(mix(c, cf, fw), vP), 1.0);
 }`;
     mk.fm = new THREE.ShaderMaterial({ uniforms: mk.fu, vertexShader: vs, fragmentShader: fs(false), side: THREE.DoubleSide });
@@ -5925,6 +6365,13 @@ void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_Fr
 //   Illustrative: the box (liver cells are many-sided), the nucleus off the middle, one nucleus (about a quarter of liver
 // cells have two), the mitochondria's shape and size, the reticulum's sheets, the glycogen's places, the colours.
 
+// the look's knobs: the fog under the plane (µm to fade, its colour: the medium, the deep wine stage the cell's inside
+// hangs in, a little lighter);
+// DX_MITO_ROUND: the mitochondria as rounded capsules (that many sides round, 4 x that triangles: 24 at 6 against the
+// lozenge's 20; the cell band's budget, test H, holds 40,000) with cristae on the cut; 0 draws the old lozenge prism (20
+// triangles, the new shading): the headset's measure decides
+const DCELL_FOGD = 8, DCELL_FOGC = 'uDMed * 1.25', DX_MITO_ROUND = 6, DCELL_MEND = 0.75;
+
 // the shared vertex chunk: the content frame (DIVE.u's uCI), lowered onto the plane and into the core
 // (around you, uDSur: lowered only inside the clear room, diveCh; outside it the cell stands whole)
 const DCELL_FLAT = `
@@ -5945,13 +6392,16 @@ SETS.cell = function (K) {
   const child = { at: [0, D.NY, 0], q: [0, 0, 0, 1] };
   const HX = D.BX / Uc, HY = D.BY / Uc, HZ = D.BZ / Uc, RNc = D.RN / Uc;   // (the box's half sizes and the nucleus, cell units)
   const col = K.rgb(DCOL.cell), mk = {};
+  DIVE.medKey = true;   // (the body's inside re-keyed: the medium a deep wine, as lobule.js and liver.js set it too)
   const st = Z => {
     const s = Math.pow(10, L - Z), lf = L - Z, F = set.F || [0, 0.68, 0], plane = F[1] + DIVE.u.uPlane.value / s;
     const wS = diveTier(s, DIVE_TIER.speck[0], DIVE_TIER.speck[1]);
     const open = plane < HY;
-    // the cut clears to glass over 0.3 decades from the moment it opens
-    const zOpen = L - Math.log10(DIVE.u.uPlane.value / Math.max(1e-6, HY - F[1])), x = Math.min(1, Math.max(0, (zOpen - Z) / 0.3));
-    const glass = 1 - 0.62 * x * x * (3 - 2 * x);
+    // the cut clears to glass from the moment it opens: at once (an ease-out over 0.2 decades, to 0.28), then thinner
+    // over the next half decade (to 0.14), so we look into the cell, not at a lid
+    const zOpen = L - Math.log10(DIVE.u.uPlane.value / Math.max(1e-6, HY - F[1])), x = Math.min(1, Math.max(0, (zOpen - Z) / 0.2));
+    const x2 = Math.min(1, Math.max(0, (zOpen - 0.2 - Z) / 0.5));
+    const glass = 1 - 0.72 * x * (2 - x) - 0.14 * x2 * x2 * (3 - 2 * x2);
     // our nucleus's cut (nucleus.js draws it): once it covers the view (or the core), the cell's inside is out of sight
     const dn = plane - D.NY, rs = dn < RNc ? Math.sqrt(RNc * RNc - dn * dn) : 0, dF = Math.hypot(F[0], F[2]);
     const hid = (rs - dF) * s > DIVE.lim * 1.1;
@@ -5971,6 +6421,7 @@ SETS.cell = function (K) {
       const on = w.inside;
       mk.box.visible = mk.cap.visible = on;
       const lim = DIVE.lim * 1.2;
+      if (mk.uMLim) mk.uMLim.value = lim;
       const nm = on ? diveRingCount(mk.RM, s, lim) : 0, ne = on ? diveRingCount(mk.RE, s, lim) : 0, ng = on ? diveRingCount(mk.RG, s, lim) : 0;
       mk.mito.visible = nm > 0; mk.mito.count = nm;
       mk.er.visible = ne > 0; mk.eg.setDrawRange(0, ne * 2);
@@ -5978,7 +6429,7 @@ SETS.cell = function (K) {
       if (on) {
         const u = mk.u;
         u.uK.value = 1 / s; u.uPxum.value = divePxu(s) / Uc; u.uGlass.value = w.glass;
-        u.uFog.value = 1 / (6 / Uc * s);   // (fog over about 6 µm under the plane)
+        u.uFog.value = 1 / (DCELL_FOGD / Uc * s);   // (fog over about DCELL_FOGD µm under the plane)
       }
     },
     // around you, drawn while the nuclear envelope straight over the focus is under one and a half times the clear
@@ -6015,8 +6466,8 @@ SETS.cell = function (K) {
     const O = [D.RC + F[0] * Uc, D.YC + F[1] * Uc, F[2] * Uc];
     mk.u = { uQi: { value: qi }, uK: { value: 1 }, uPxum: { value: 1 }, uGlass: { value: 1 }, uFog: { value: 1 }, uO: { value: new THREE.Vector3(...O) } };
     Object.assign(mk.u, DIVE.u);
-    const fogF = `uniform float uFog, uPlane; varying vec3 vC;
-vec3 dcellFog(vec3 c) { float d = max(0.0, uPlane - vC.y) * uFog; return mix(c, vec3(0.40, 0.20, 0.22), 1.0 - exp(-d)); }`;
+    const fogF = `uniform float uFog, uPlane; uniform vec3 uDMed; varying vec3 vC;
+vec3 dcellFog(vec3 c) { float d = max(0.0, uPlane - vC.y) * uFog; return mix(c, ${DCELL_FOGC}, 1.0 - exp(-d)); }`;
     // ------------------------------------------------------------------------- the membrane's walls and floor --
     // a box (cell units, focus-relative), seen from inside: back faces only
     const bg = new THREE.BoxGeometry(2 * HX, 2 * HY, 2 * HZ).translate(-F[0], -F[1], -F[2]);
@@ -6037,7 +6488,7 @@ ${DIVE_OCTAVE}
 varying vec3 vN;
 void main() { if (uDSur > 0.5 && (diveCh(vC) || dot(vC, vC) > uDFar * uDFar)) discard; vec3 n = -normalize(vN); float l = 0.55 + 0.45 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
   if (uDSur > 0.5) { diveOctK = clamp(length(uDEye) / max(length(uDEye - vC), 1e-3), 0.05, 4.0); l *= 0.7 + 0.6 * diveOctave(uQi * vC * uK, 0.25, uPxum * ${Uc.toFixed(6)}); }
-  vec3 col = dcellFog(vec3(0.80, 0.56, 0.56) * l);
+  vec3 col = dcellFog(vec3(0.68, 0.46, 0.47) * l);
   if (uDFade.y > 0.0) col = mix(col, uDFog, smoothstep(uDFade.x, uDFade.y, length(vC)));
   gl_FragColor = vec4(col, 1.0); }`,
       side: THREE.BackSide,
@@ -6058,50 +6509,87 @@ ${DIVE_OCTAVE}
 ${DLOB_GLSL}
 void main() {
   vec3 P = uO + uQi * vC * uK * ${Uc.toFixed(6)}, cr = P - vec3(DL_RC, DL_YC, 0.0);
-  vec4 c = dlobCell(P, cr, min(DL_BX - abs(cr.x), DL_BZ - abs(cr.z)), vec3(0.0, DL_NYU, 0.0), DL_RN, uPxum, 1.0);
-  gl_FragColor = vec4(c.rgb, c.a * uGlass);
+  float e = min(DL_BX - abs(cr.x), DL_BZ - abs(cr.z)), aa = 1.0 / max(uPxum, 1e-4), op = 1.0 - uGlass;
+  vec4 c = dlobCell(P, cr, e, vec3(0.0, DL_NYU, 0.0), DL_RN, uPxum, 1.0);
+  // (as the film thins, the membrane's cut keeps its body and gains a pale lit line just inside it, the cut edge; the
+  // inside clears: at the moment of opening, uGlass 1, this is lobule.js's painting exactly)
+  float rim = 1.0 - smoothstep(0.3, 1.2, e), ln = smoothstep(0.3, 0.3 + aa, e) * (1.0 - smoothstep(0.42, 0.42 + 2.0 * aa, e));
+  c.rgb = mix(c.rgb, vec3(1.0, 0.80, 0.78), 0.7 * ln * op);
+  gl_FragColor = vec4(c.rgb, c.a * mix(uGlass, max(uGlass, 0.62), max(rim, ln)));
 }`,
       transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
     });
     mk.cap = new THREE.Mesh(cg, cm);
     // ------------------------------------------------------------------------------------------ mitochondria --
-    // one to a grid cube (lobule µm, DLOB.MG), kept by dlobKeep (in the box clear of
-    // the walls, the top, the floor and the nucleus, as lobule.js paints its neighbours'): a lozenge prism, its
-    // ends pointed, closed (around you the cell hangs over your head, and a mitochondrion is seen from below)
+    // one to a grid cube (lobule µm, DLOB.MG), kept by dlobKeep (in the box clear of the walls, the top, the floor and the
+    // nucleus, as lobule.js paints its neighbours'): a capsule along its length (DX_MITO_ROUND sides round, smooth
+    // normals; or the old lozenge prism), closed (around you the cell hangs over your head, and a mitochondrion is seen
+    // from below)
     const ms = [], toCell = m => [(m[0] - D.RC) / Uc, (m[1] - D.YC) / Uc, m[2] / Uc];
+    mk.uMLim = { value: 3 };
     const lo = [D.RC - D.BX, D.YC - D.BY, -D.BZ].map(x => Math.floor(x / D.MG) - 1), hi = [D.RC + D.BX, D.YC + D.BY, D.BZ].map(x => Math.floor(x / D.MG) + 1);
     for (let a = lo[0]; a <= hi[0]; a++) for (let b = lo[1]; b <= hi[1]; b++) for (let c = lo[2]; c <= hi[2]; c++) {
       const id = [a, b, c], m = dlobMitoC(id);
       if (dlobKeep(m)) ms.push({ p: toCell(m), a: dlobMitoA(id) });
     }
-    const A = D.MA, C = D.MC, H = D.MH, ring = [[A, 0], [A - C, C], [-(A - C), C], [-A, 0], [-(A - C), -C], [A - C, -C]];
+    const A = D.MA, C = D.MC, H = D.MH, NR = DX_MITO_ROUND;
     const mp = [], mn = [], mi = [];
-    ring.forEach((v, k) => {   // the sides: a quad each
-      const w = ring[(k + 1) % 6], nx = w[1] - v[1], nz = -(w[0] - v[0]), nl = Math.hypot(nx, nz), b0 = mp.length / 3;
-      for (const [x, z, y] of [[v[0], v[1], -H], [w[0], w[1], -H], [w[0], w[1], H], [v[0], v[1], H]]) { mp.push(x, y, z); mn.push(nx / nl, 0, nz / nl); }
-      mi.push(b0, b0 + 2, b0 + 1, b0, b0 + 3, b0 + 2);
-    });
-    const t0 = mp.length / 3;
-    for (const v of ring) { mp.push(v[0], H, v[1]); mn.push(0, 1, 0); }
-    mi.push(t0, t0 + 2, t0 + 1, t0, t0 + 3, t0 + 2, t0, t0 + 5, t0 + 3, t0 + 3, t0 + 5, t0 + 4);
-    const f0 = mp.length / 3;   // (the floor: in a ball and on a page it faces away, never drawn)
-    for (const v of ring) { mp.push(v[0], -H, v[1]); mn.push(0, -1, 0); }
-    mi.push(f0, f0 + 2, f0 + 1, f0, f0 + 3, f0 + 2, f0, f0 + 5, f0 + 3, f0 + 3, f0 + 5, f0 + 4);
+    if (NR) {
+      // rings along x: the pole, the body's two ends (DCELL_MEND C in from the poles: blunt ends), the pole: 4 NR
+      // triangles (24 at 6, inside the band's budget); a vertex at the top (y H), the ring widened so its width is C;
+      // the smooth normals turn from the axis at the poles to round at the body, so the shading models a capsule
+      const xs = [[-A, 0, -(A - C)], [-(A - DCELL_MEND * C), 1, null], [A - DCELL_MEND * C, 1, null], [A, 0, A - C]];
+      const zs = 1 / Math.max(...Array.from({ length: NR }, (_, k) => Math.abs(Math.cos(Math.PI / 2 + 2 * Math.PI * k / NR))));
+      const idx = [];
+      xs.forEach(([x, r, xc], j) => {
+        idx.push([]);
+        const n = r ? NR : 1;
+        for (let k = 0; k < n; k++) {
+          const th = Math.PI / 2 + 2 * Math.PI * k / NR, y = r * H * Math.sin(th), z = r * C * zs * Math.cos(th);
+          idx[j].push(mp.length / 3); mp.push(x, y, z);
+          const nn = xc === null ? [0, y / H, z / C] : [Math.sign(x), 0, 0], nl = Math.hypot(...nn) || 1;
+          mn.push(nn[0] / nl, nn[1] / nl, nn[2] / nl);
+        }
+      });
+      for (let j = 0; j + 1 < xs.length; j++) {
+        const P = idx[j], Q = idx[j + 1];
+        for (let k = 0; k < NR; k++) {
+          const k1 = (k + 1) % NR;
+          if (P.length === 1) mi.push(P[0], Q[k], Q[k1]);
+          else if (Q.length === 1) mi.push(P[k], Q[0], P[k1]);
+          else mi.push(P[k], Q[k], Q[k1], P[k], Q[k1], P[k1]);
+        }
+      }
+    } else {
+      const ring = [[A, 0], [A - C, C], [-(A - C), C], [-A, 0], [-(A - C), -C], [A - C, -C]];
+      ring.forEach((v, k) => {   // the sides: a quad each
+        const w = ring[(k + 1) % 6], nx = w[1] - v[1], nz = -(w[0] - v[0]), nl = Math.hypot(nx, nz), b0 = mp.length / 3;
+        for (const [x, z, y] of [[v[0], v[1], -H], [w[0], w[1], -H], [w[0], w[1], H], [v[0], v[1], H]]) { mp.push(x, y, z); mn.push(nx / nl, 0, nz / nl); }
+        mi.push(b0, b0 + 2, b0 + 1, b0, b0 + 3, b0 + 2);
+      });
+      const t0 = mp.length / 3;
+      for (const v of ring) { mp.push(v[0], H, v[1]); mn.push(0, 1, 0); }
+      mi.push(t0, t0 + 2, t0 + 1, t0, t0 + 3, t0 + 2, t0, t0 + 5, t0 + 3, t0 + 3, t0 + 5, t0 + 4);
+      const f0 = mp.length / 3;   // (the floor: in a ball and on a page it faces away, never drawn)
+      for (const v of ring) { mp.push(v[0], -H, v[1]); mn.push(0, -1, 0); }
+      mi.push(f0, f0 + 2, f0 + 1, f0, f0 + 3, f0 + 2, f0, f0 + 5, f0 + 3, f0 + 3, f0 + 5, f0 + 4);
+    }
     // (the winding is fixed below: each triangle faces its normal)
     for (let k = 0; k < mi.length; k += 3) {
       const p = j => [mp[3 * mi[j]], mp[3 * mi[j] + 1], mp[3 * mi[j] + 2]], a = p(k), b = p(k + 1), c = p(k + 2);
       const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-      const N = [mn[3 * mi[k]], mn[3 * mi[k] + 1], mn[3 * mi[k] + 2]];
+      const N = [0, 1, 2].map(q => mn[3 * mi[k] + q] + mn[3 * mi[k + 1] + q] + mn[3 * mi[k + 2] + q]);
       if (n[0] * N[0] + n[1] * N[1] + n[2] * N[2] < 0) { const x = mi[k + 1]; mi[k + 1] = mi[k + 2]; mi[k + 2] = x; }
     }
     mk.mtri = mi.length / 3;
     const mg = new THREE.BufferGeometry();
     mg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(mp), 3)); mg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(mn), 3));
     mg.setIndex(mi); mg.computeBoundingSphere();
+    const f6 = x => (+x).toFixed(6);
     const mm = new THREE.ShaderMaterial({
-      uniforms: Object.assign({ uH: { value: H } }, mk.u),
+      uniforms: Object.assign({ uH: { value: H }, uMLim: mk.uMLim }, mk.u),
       vertexShader: `${DCELL_FLAT}
-uniform float uH; varying vec3 vC, vN, vL; varying float vDCap;
+uniform float uH; varying vec3 vC, vN, vL, vNV, vVV; varying float vDCap, vCut;
 void main() {
   mat4 m = modelMatrix * instanceMatrix;
   vec3 c = (uCI * m * vec4(position, 1.0)).xyz;
@@ -6113,34 +6601,50 @@ void main() {
   bool sur = uDSur > 0.5;
   if (!sur && uPlane < c0.y) { float x = (c0.y - uPlane) / max(top - c0.y, 1e-9); c.xz = c0.xz + (c.xz - c0.xz) * sqrt(max(0.0, 1.0 - x * x)); }
   vL = position; vN = normalize((uCI * m * vec4(normal, 0.0)).xyz);
+  // (1 on the part lowered onto the plane: the cut)
+  vCut = !sur && c.y > uPlane ? 1.0 : 0.0;
   if (!sur) c = dcellFlat(c);
   vC = c;
+  // (the view's normal and position, for the rim)
+  mat4 vw = viewMatrix * uRootW; vNV = mat3(vw) * vN; vVV = -(vw * vec4(c, 1.0)).xyz;
   // (vDCap > 0: the room is farther from its centre than its corners, so it is whole and its inside never shows)
   vDCap = sur ? diveChD(c0) - 1.2 * length(c - c0) : 1.0;
-  gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0);
+  gl_Position = projectionMatrix * vw * vec4(c, 1.0);
   if ((!sur && bot > uPlane) || top < uCoreB || (sur && dot(c0, c0) > uDFar * uDFar)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
       fragmentShader: `${fogF}
-uniform float uPxum, uDSur, uDCeil, uCoreR; varying vec3 vN, vL; varying float vDCap;
+uniform float uPxum, uDSur, uDCeil, uCoreR, uMLim; varying vec3 vN, vL, vNV, vVV; varying float vDCap, vCut;
 uniform vec3 uDFog; uniform vec2 uDFade;
 ${DIVE_CH}
 void main() {
   // (around you a mitochondrion can be larger than the clear room's margin: cut where it reaches in, as a shell)
   if (uDSur > 0.5 && diveCh(vC + vec3(0.0, -1e-4, 0.0))) discard;
-  // (its inside, seen only where the room opens it, around you: painted as the cut, so the opened prism reads solid, as
-  // the plane's cut does in a ball; there the closed prism hides it)
+  // (its inside, seen only where the room opens it, around you: painted as the cut, so the opened body reads solid, as
+  // the plane's cut does in a ball; there the closed body hides it)
   vec3 n = normalize(vN);
-  if (!gl_FrontFacing) { if (uDSur < 0.5 || vDCap > 0.0) discard; n = vec3(0.0, 1.0, 0.0); }
-  float l = 0.5 + 0.5 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
-  vec3 c = vec3(0.86, 0.50, 0.30) * l;
-  if (n.y > 0.5) {
-    // the cut (or the top): cristae across, a paler rim, as lobule.js paints its neighbours'
-    float de = gl_FrontFacing ? min(${C.toFixed(6)} - abs(vL.z), (${A.toFixed(6)} - abs(vL.x) - abs(vL.z)) * 0.7071) : 1.0, aa = 1.0 / max(uPxum, 1e-4);
-    float st = abs(fract(vL.x * 3.0) - 0.5);
-    float cr = max((1.0 - smoothstep(0.1, 0.18, st)) * smoothstep(0.08, 0.16, de), 1.0 - smoothstep(0.04, 0.04 + aa, de)) * smoothstep(4.0, 9.0, 0.33 * uPxum);
-    c = mix(vec3(0.86, 0.50, 0.30), vec3(1.0, 0.80, 0.58), cr);
+  bool back = !gl_FrontFacing;
+  if (back) { if (uDSur < 0.5 || vDCap > 0.0) discard; n = vec3(0.0, 1.0, 0.0); }
+  // the outside: a grown, rounded body (smooth normals): lit orange turning to a violet shade (it sits with the
+  // nucleus), a little light of its own, a pale apricot rim
+  float df = max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5)))), ndv = abs(dot(normalize(vNV), normalize(vVV)));
+  vec3 base = ${dpalV3(DPAL.mito)};
+  vec3 c = mix(vec3(0.40, 0.19, 0.33), base, 0.15 + 0.85 * df) * 0.86 + base * 0.14 + vec3(1.0, 0.80, 0.60) * 0.35 * pow(1.0 - ndv, 2.5);
+  if (back || ${NR ? 'vCut > 0.999' : 'n.y > 0.5'}) {
+    // the cut: a dark matrix, the outer membrane, a gap, the inner membrane, and cristae as curved lamellae reaching in
+    // from alternate sides, each its own length (µm: vL, the body's own frame; the detail comes in by size)
+    float aa = 1.0 / max(uPxum, 1e-4);
+    float de = back ? 1.0 : ${NR ? `min(${f6(C)} - abs(vL.z), ((${f6(A)} - abs(vL.x)) / ${f6(DCELL_MEND)} - abs(vL.z)) * ${f6(DCELL_MEND / Math.hypot(1, DCELL_MEND))})` : `min(${f6(C)} - abs(vL.z), (${f6(A)} - abs(vL.x) - abs(vL.z)) * 0.7071)`};
+    float om = 1.0 - smoothstep(0.035, 0.035 + aa, de), im = smoothstep(0.075, 0.075 + aa, de) * (1.0 - smoothstep(0.105, 0.105 + aa, de));
+    float zc = vL.z / ${f6(C)}, u = vL.x * 3.0 + 0.3 * zc * zc, k = floor(u), st = abs(fract(u) - 0.5), sd = mod(k, 2.0) * 2.0 - 1.0;
+    float reach = 0.55 + 0.3 * fract(sin(k * 12.9898 + 4.1) * 43758.5453);
+    float bar = (1.0 - smoothstep(0.07, 0.07 + max(0.06, 3.0 * aa), st)) * smoothstep(-0.08, 0.04, sd * zc - (1.0 - 2.0 * reach)) * smoothstep(0.09, 0.12, de);
+    float vis = smoothstep(4.0, 9.0, 0.33 * uPxum);
+    vec3 cut = mix(base * vec3(0.72, 0.60, 0.70), ${dpalV3(DPAL.mitoIn)}, max(bar, max(om, im)));
+    c = mix(base, cut, vis);
   }
   c = dcellFog(c);
+  // (in a ball the far ones sink into the deep fog before their ring stops drawing, uMLim view units out: no step)
+  if (uDSur < 0.5) c = mix(c, ${DCELL_FOGC}, smoothstep(0.55, 0.85, length(vC) / uMLim));
   if (uDFade.y > 0.0) c = mix(c, uDFog, smoothstep(uDFade.x, uDFade.y, length(vC)));   // (around you: gone by the far sphere)
   gl_FragColor = vec4(c, 1.0);
 }`,
@@ -6243,9 +6747,11 @@ void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c); if (d > 0.25) d
     });
     diveClip(mk.pm);
     mk.speck = new THREE.Points(sg, mk.pm);
-    // (inside first, then the glass; the speck last)
+    // (inside first, then the nucleus (nucleus.js, 10 to 12 + 3 (i + 1)), then the glass over both, so the dome under the
+    // plane is veiled as the mitochondria are and no pore shows through a mitochondrion still unseen; the glass is clear
+    // over our nucleus's own cut (dlobCell's alpha); the speck, drawn only before the cut opens, where it was)
     mk.box.renderOrder = 10 + 3 * i; mk.mito.renderOrder = 10.3 + 3 * i; mk.er.renderOrder = 10.5 + 3 * i; mk.gly.renderOrder = 10.7 + 3 * i;
-    mk.cap.renderOrder = 11 + 3 * i; mk.speck.renderOrder = 12 + 3 * i;
+    mk.cap.renderOrder = 12.5 + 3 * (i + 1); mk.speck.renderOrder = 12 + 3 * i;
     for (const o of [mk.box, mk.cap, mk.mito, mk.er, mk.gly, mk.speck]) { o.frustumCulled = false; o.visible = false; }
     set.mats.push(bm, cm, mm, lm, gm, mk.pm);
     set.group.add(mk.box, mk.mito, mk.er, mk.gly, mk.cap, mk.speck);
@@ -6292,6 +6798,15 @@ const DNUC = {
   LET: { A: [0.36, 0.80, 0.42], T: [0.93, 0.38, 0.36], G: [0.98, 0.80, 0.30], C: [0.36, 0.62, 0.98], N: [0.55, 0.55, 0.62] },
   COMP: { A: 'T', T: 'A', G: 'C', C: 'G', N: 'N' },
 };
+// the envelope's thinning before the cut: the share of its outside left open at the plane, and how far under the plane
+// it thins (nucleus units: from about 3 s before the cut; a stipple, the envelope's fragment)
+const DNUC_THIN = [0.55, 0.15];
+// the territories crumble into opaque grain as they grow (true), or fade out see-through as before (false: the pop
+// sweep's chromatin start, Z -6.56 to -6.72, 0.075 against 0.054 before; the grain is cheaper, the fade blends)
+const DX_CRUMBLE = true;
+// the territories' look: the nucleoplasm their limbs melt into, and the grain they crumble into (chromosome 4's: the
+// chromatin's grown beads', DNA's one colour on the core's lilac)
+const DNUC_MED = DPAL.nucleoplasm, DNUC_GRAIN = () => { const d = dpalRGB(DPAL.dna), c = dpalRGB(DPAL.core); return d.map((x, i) => 0.62 * x + 0.38 * c[i]); };
 // metres a unit of each WP7 level
 const dnucU = k => ZF(DIVE_LKEY[k]) / 2;
 // the shared GLSL: the nucleoplasm at the cut (xr: focus-relative, nucleus units; pxu: pixels a nucleus unit). Both the
@@ -6308,17 +6823,24 @@ vec4 dnucFace(vec3 xr, float pxu) {
   float e = 1.0 - r, px = 1.0 / max(pxu, 1e-6), mw = max(1.2 * px, 0.0012);
   c *= mix(0.62, 1.0, smoothstep(0.0, 0.07, e));
   float m1 = 1.0 - smoothstep(mw * 0.5, mw, e), m2 = 1.0 - smoothstep(mw * 0.5, mw, abs(e - uGap));
-  c = mix(c, vec3(0.62, 0.54, 0.86), max(m1, m2) * 0.9);
+  c = mix(c, vec3(0.80, 0.72, 1.0), max(m1, m2) * 0.95);   // (the envelope's two membranes: a pale glowing edge)
   float dn = length(p - uNc) - uNr;
   if (dn < 0.0) c = mix(c, vec3(0.55, 0.47, 0.66) * (0.75 + 0.4 * diveOctave(xr + 9.1, 0.03, pxu)), smoothstep(0.0, max(2.0 * px, 0.004), -dn));
   return vec4(c, 1.0);
 }`;
 // a lit surface (instanced or not; colour from instanceColor, a vertex colour with o.vcol, or o.color); o.frag may change
-// base (vL: the model's own position); alpha uW
+// base and n (vL: the model's own position); alpha uW. The synapse's light (src/README.md, "Shared look chunks"): any of
+// o.self, o.rimK, o.rimC, o.gloss, o.shine, o.haze given lights it by diveLitG (DIVE_LIT) instead of the plain lambert,
+// with defaults self 0.10, rimK 0.34, rimC DPAL.rim, gloss 0.16, shine 28, haze 0 (towards uDMed by diveHaze); the
+// uniforms uLit (self, rimK, gloss, haze) and uLitC (rimC) may then be driven by the set's update. None given: as before.
+// o.clip: more diveClip options (the helix's { plane: false }).
 function dnucLit(K, set, o = {}) {
   const { THREE } = K, cap = !!o.inst && !o.side && !o.shell;
+  const lit = ['self', 'rimK', 'rimC', 'gloss', 'shine', 'haze'].some(k => o[k] !== undefined), dv = (x, d) => (x === undefined ? d : x);
+  const lu = lit ? { uLit: { value: new THREE.Vector4(dv(o.self, 0.10), dv(o.rimK, 0.34), dv(o.gloss, 0.16), dv(o.haze, 0)) },
+    uLitC: { value: new THREE.Color(...dpalRGB(dv(o.rimC, DPAL.rim))) } } : {};
   const m = new THREE.ShaderMaterial({
-    uniforms: Object.assign({ uC: { value: new THREE.Color(...K.rgb(o.color || '#ffffff')) }, uW: { value: 1 } }, o.uniforms || {}),
+    uniforms: Object.assign({ uC: { value: new THREE.Color(...K.rgb(o.color || '#ffffff')) }, uW: { value: 1 } }, lu, o.uniforms || {}),
     // (an instanced element is drawn both sides: around you, where the clear room cuts it open, its inside shows as a
     // plain cut, darker, so a nucleosome cut by the room reads solid, not as a lilac sheet; in a ball the back is left out)
     side: o.side || (o.inst ? THREE.DoubleSide : THREE.FrontSide),
@@ -6336,7 +6858,7 @@ void main() {
   ${o.vcol ? 'vC = color;' : ''}
   vec4 mv = modelViewMatrix * p; vN = normalize(normalMatrix * n); vV = -mv.xyz; gl_Position = projectionMatrix * mv;
 }`,
-    fragmentShader: `uniform float uW; ${o.fhead || ''}
+    fragmentShader: `uniform float uW; ${lit ? DIVE_LIT + DIVE_HAZE + 'uniform vec4 uLit; uniform vec3 uLitC;' : ''}${o.fhead || ''}
 varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}
 void main() {
   ${cap ? 'if (!gl_FrontFacing && (uDSur < 0.5 || vDCap > 0.0)) discard;' : ''}
@@ -6344,11 +6866,13 @@ void main() {
   if (dot(n, v) < 0.0) n = -n;
   vec3 base = vC; ${o.frag || ''}
   float df = max(dot(n, l), 0.0), fr = pow(1.0 - max(dot(n, v), 0.0), 2.2), sp = pow(max(dot(reflect(-l, n), v), 0.0), 24.0);
-  gl_FragColor = vec4(base * (0.34 + 0.72 * df) + mix(base, vec3(1.0), 0.5) * fr * 0.28 + sp * 0.16, uW);
+  ${lit ? `gl_FragColor = vec4(diveLitG(base, n, v, uLitC, uLit.y, uLit.x, uLit.z, ${dv(o.shine, 28).toFixed(1)}), uW);
+  if (uLit.w > 0.0) gl_FragColor.rgb = mix(gl_FragColor.rgb, uDMed, uLit.w * diveHaze(vDiveP));`
+    : 'gl_FragColor = vec4(base * (0.34 + 0.72 * df) + mix(base, vec3(1.0), 0.5) * fr * 0.28 + sp * 0.16, uW);'}
   ${cap ? 'if (!gl_FrontFacing) gl_FragColor.rgb = base * 0.6;' : ''}
 }`,
   });
-  diveClip(m, o.shell ? { shell: true } : o.inst ? { pos: '(instanceMatrix * vec4(position, 1.0)).xyz', big: true } : {});
+  diveClip(m, Object.assign(o.shell ? { shell: true } : o.inst ? { pos: '(instanceMatrix * vec4(position, 1.0)).xyz', big: true } : {}, o.clip || {}));
   set.mats.push(m);
   return m;
 }
@@ -6526,7 +7050,8 @@ SETS.nucleus = function (K) {
     const yp = Fn[1] + 0.4 / f, cut = yp < 1, env = wB > 0.003 && (1 - rF) * f < 0.75 * DIVE.lim;
     // (the envelope and its pores fade out as they near that reach, rather than all going at once: WP9)
     const wE = env ? 1 - diveSmooth01(((1 - rF) * f / DIVE.lim - 0.5) / 0.25) : 0;
-    const wP = env ? diveTier(f, 0.5, null) : 0, terr = cut && wB > 0.003 && lf < 1.75;
+    // (the territories draw from DNUC_THIN[1] before the cut: the envelope's top thins over them)
+    const wP = env ? diveTier(f, 0.5, null) : 0, terr = (cut || yp - 1 < DNUC_THIN[1]) && wB > 0.003 && lf < 1.75;
     const face = cut && wB > 0.003 && Z > DNUC.faceZ;
     return { f, lf, wS, wB, yp, cut, env, wE, wP, terr, face };
   };
@@ -6550,7 +7075,7 @@ SETS.nucleus = function (K) {
       const w = st(P.dz), s = w.f, pxu = divePxu(s);
       mk.speck.obj.visible = w.wS > 0.003; mk.speck.mat.uniforms.uW.value = w.wS;
       mk.env.visible = w.env; dnucFade(mk.em, w.wB * w.wE); if (w.wB >= 0.999) mk.em.depthWrite = true;   // (as before the reach's fade: WP9)
-      mk.em.uniforms.uPxu.value = pxu;
+      mk.em.uniforms.uPxu.value = pxu; mk.em.uniforms.uNf.value = s;
       const rg = range(w), a = rg[0], n = rg[1];
       mk.pts.visible = n > 0 && w.wB > 0.003; mk.pg.setDrawRange(a, n);
       mk.pm.uniforms.uW.value = w.wB; mk.pm.uniforms.uNear.value = 1 - w.wP;
@@ -6590,12 +7115,17 @@ SETS.nucleus = function (K) {
     // ---------------------------------------------------------------------------------------- the envelope --
     mk.eg = new THREE.SphereGeometry(1, 48, 32).translate(-F[0], -F[1], -F[2]);
     mk.em = new THREE.ShaderMaterial({
-      uniforms: { uW: { value: 1 }, uF: { value: new THREE.Vector3(...F) }, uPxu: { value: 1 } },
+      uniforms: { uW: { value: 1 }, uF: { value: new THREE.Vector3(...F) }, uPxu: { value: 1 }, uNf: { value: 1 } },
       vertexShader: `uniform vec3 uF; varying vec3 vN, vV, vX;
 void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normalize(position + uF)); vV = -mv.xyz; vX = position; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `uniform float uW, uPxu; varying vec3 vN, vV, vX;
+      fragmentShader: `uniform float uW, uPxu, uNf; varying vec3 vN, vV, vX;
 ${DIVE_OCTAVE}
 void main() {
+  // (it thins before it is cut: within DNUC_THIN[1] under the plane its outside is an opaque stipple, up to DNUC_THIN[0]
+  // of it open, so the territories glow through first and no see-through layer is sorted; on a page and in the
+  // headset's ball, not around you)
+  if (uDSur < 0.5 && gl_FrontFacing) { float k = ${DNUC_THIN[0].toFixed(3)} * (1.0 - smoothstep(0.0, ${DNUC_THIN[1].toFixed(3)}, (uPlane - vDiveP.y) / uNf));
+    if (k > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < k) discard; }
   vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
   float g = 0.85 + 0.3 * diveOctave(vX, 0.1, uPxu);
   vec3 c;
@@ -6625,45 +7155,80 @@ void main() {
     let o = 0;
     const put = (p, col, size, a, k) => { PP[3 * o] = p[0] - F[0]; PP[3 * o + 1] = p[1] - F[1]; PP[3 * o + 2] = p[2] - F[2]; PC[3 * o] = col[0]; PC[3 * o + 1] = col[1]; PC[3 * o + 2] = col[2]; PS[o] = size; PA[o] = a; PK[o] = k; o++; };
     const pc = [0.86, 0.82, 1.0];
-    PO.forEach((p, i) => { for (const r of [1.0015, 0.996]) put(p.map(x => x * r), pc, 2 * pw, 1, i < NN ? 2 : 1); });
+    // (the inside copy's kind ends in .4: drawn at half strength in the lamina's tone)
+    PO.forEach((p, i) => { for (const r of [1.0015, 0.996]) put(p.map(x => x * r), pc, 2 * pw, 1, (i < NN ? 2 : 1) + (r < 1 ? 0.4 : 0)); });
+    // (chromosome 4 in DNUC.lit's amber, which DPAL.dnaWarm now names too: the paler amber read khaki under the ball's cool rim)
     const lit = K.rgb(DNUC.lit);
     for (const { c, pts } of T.walks) {
-      const h = 0.18 + ((c.i * 0.6180339) % 1) * 0.75, col = c.lit ? lit : c.name === '4' ? lit.map(x => x * 0.7) : dnucHue(h, c.i % 2 ? 0.5 : 0.44);
-      for (const p of pts) { const b = 0.85 + 0.3 * R(); put(p, col.map(x => Math.min(1, x * b)), 0.018 * (0.8 + 0.4 * R()) * (c.lit ? 1.15 : 1), c.lit ? 1 : 0.85, c.lit ? 3 : 0); }
+      // (a cool crowd, teal to violet in two lightnesses; chromosome 4 the one warm light, its other copy a dim amber)
+      const h = 0.5 + ((c.i * 0.6180339) % 1) * 0.3, col = c.lit ? lit : c.name === '4' ? lit.map(x => x * 0.62) : dnucHue(h, c.i % 2 ? 0.5 : 0.4);
+      for (const p of pts) { const b = 0.85 + 0.3 * R(); put(p, col.map(x => Math.min(1, x * b)), 0.018 * (0.8 + 0.4 * R()) * (c.lit ? 1.15 : 1), 1, c.lit ? 3 : 0); }
     }
     T.NUCL.forEach((nu, j) => {
       for (let k = 0; k < NNL[j]; k++) {
         const u = K.unit(R), r = nu.r * Math.cbrt(R());
-        put([nu.c[0] + u[0] * r, nu.c[1] + u[1] * r, nu.c[2] + u[2] * r], [0.84, 0.74, 0.96].map(x => x * (0.8 + 0.3 * R())), 0.022 + 0.012 * R(), 0.9, 4);
+        put([nu.c[0] + u[0] * r, nu.c[1] + u[1] * r, nu.c[2] + u[2] * r], [0.84, 0.74, 0.96].map(x => x * (0.8 + 0.3 * R())), 0.022 + 0.012 * R(), 1, 4);
       }
     });
     pg.setAttribute('aK', new THREE.BufferAttribute(PK, 1));
     pg.computeBoundingSphere();
     mk.pm = new THREE.ShaderMaterial({
-      uniforms: { uPx: K.U.uPx, uW: { value: 1 }, uNear: { value: 1 }, uTerr: { value: 1 }, uPore: { value: 1 } },
-      vertexShader: `uniform float uPx, uW, uNear, uTerr, uPore; attribute vec3 aCol; attribute float aSize, aA, aK; varying vec3 vC; varying float vA, vK;
+      uniforms: { uPx: K.U.uPx, uW: { value: 1 }, uNear: { value: 1 }, uTerr: { value: 1 }, uPore: { value: 1 }, uGrain: { value: new THREE.Color(...DNUC_GRAIN()) } },
+      vertexShader: `uniform float uPx, uW, uNear, uTerr, uPore; attribute vec3 aCol; attribute float aSize, aA, aK; varying vec3 vC; varying float vA, vK, vPx, vDis;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
   float px = aSize * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6), a = aA * uW * min(1.0, px * px);
   if (aK > 1.5 && aK < 2.5) a *= uNear;
   if (aK > 0.5 && aK < 2.5) a *= uPore;
-  if (aK < 0.5 || (aK > 2.5 && aK < 3.5) || aK > 3.5) a *= (1.0 - smoothstep(35.0, 90.0, px)) * uTerr;   // (dissolving into the grain; all gone before they stop drawing)
+  // (a cloud crumbles into grain as its point grows past 35 to 90 pixels, and as the clouds end (uTerr): opaque, so no
+  // see-through disc writes depth over another; all gone before they stop drawing)
+  float dis = 0.0;
+  if (aK < 0.5 || aK > 2.5) ${DX_CRUMBLE ? 'dis = max(smoothstep(35.0, 90.0, px), 1.0 - uTerr);' : 'a *= (1.0 - smoothstep(35.0, 90.0, px)) * uTerr;'}
   // (around you a cloud as big as the clear room's margin fades as its ball nears the room: nothing reaches your head)
   if (uDSur > 0.5) { vec3 cc = (uCI * modelMatrix * vec4(position, 1.0)).xyz; float r = 0.5 * aSize * length((uCI * modelMatrix)[0].xyz);
     a *= smoothstep(r, 2.0 * r, diveChD(cc));
     // (a point is a flat sprite facing the eye at its centre's depth: it comes as near as that depth, so it fades by it
     // too, from 1.5 to 1 times the clear ball's radius)
     float hw = uDHead.w * length((viewMatrix * uRootW)[0].xyz); a *= smoothstep(hw, 1.5 * hw, -mv.z); }
-  vC = aCol; vA = a; vK = aK; gl_PointSize = clamp(px, 1.0, 256.0);
-  if (a < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  vC = aCol; vA = a; vK = aK; vPx = px; vDis = dis; gl_PointSize = clamp(px, 1.0, 256.0);
+  if (a < 0.004 || dis > 0.999) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
-      fragmentShader: `varying vec3 vC; varying float vA, vK;
+      fragmentShader: `uniform vec3 uGrain; varying vec3 vC; varying float vA, vK, vPx, vDis;
+${DIVE_HAZE}
+${DIVE_BALL}
 void main() {
   vec2 c = (gl_PointCoord - 0.5) * 2.0; float r2 = dot(c, c);
   if (r2 > 1.0) discard;
-  vec3 col;
-  if (vK > 0.5 && vK < 2.5) { float r = sqrt(r2); col = vC * mix(0.28, 1.0, smoothstep(0.42, 0.55, r)) * (1.0 - 0.25 * smoothstep(0.85, 1.0, r)); }
-  else { vec3 n = vec3(c.x, -c.y, sqrt(1.0 - r2)); col = vC * (0.42 + 0.68 * max(dot(n, normalize(vec3(-0.45, 0.6, 0.65))), 0.0)); }
+  vec3 col; const vec3 med = vec3(${DNUC_MED.join(', ')});
+  if (vK > 0.5 && vK < 2.5) {
+    // a pore: a ring of eight subunits (once it is a dozen pixels wide) round a dim channel with its plug, its rim melting
+    // into the envelope; the inside copy at half strength in the lamina's tone
+    float r = sqrt(r2), th = atan(c.y, c.x);
+    float ring = smoothstep(0.40, 0.52, r) * (1.0 - smoothstep(0.86, 1.0, r));
+    float lobes = 0.82 + 0.18 * cos(8.0 * th) * smoothstep(6.0, 14.0, vPx), plug = (1.0 - smoothstep(0.10, 0.20, r)) * smoothstep(8.0, 16.0, vPx);
+    col = mix(vC * 0.5, vC, ring * lobes) + vC * 0.22 * plug;
+    col = mix(col, vec3(0.50, 0.42, 0.78), smoothstep(0.86, 1.0, r));
+    if (fract(vK) > 0.2) col = mix(vec3(0.30, 0.24, 0.42), col, 0.5);
+  } else {
+    // a cloud: soft light, its limb melting into the nucleoplasm, so neighbours merge
+    bool lit = vK > 2.5 && vK < 3.5;
+    col = diveBall(c, r2, vC, vPx, med, lit ? 0.0 : 0.45, vDiveP);
+    col = mix(col, med, 0.4 * smoothstep(0.3, 1.0, r2));
+    if (lit) col += vC * 0.16;   // (chromosome 4: a light of its own, the one warm light in the crowd)
+    if (vDis > 0.0) {
+      // crumbling: bead-sized grains (a sixth of the point), the gaps between them open first, then grains drop out;
+      // chromosome 4's turn to the chromatin's grain colour
+      vec2 g = c * 3.2, id = floor(g);
+      float h = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5453), h2 = fract(h * 91.7 + 0.37);
+      float o = smoothstep(0.0, 0.35, vDis), rr = mix(0.78, 0.36 + 0.12 * h2, o);
+      vec2 q = fract(g) - 0.5 - 0.3 * o * (vec2(h, h2) - 0.5);   // (each grain off its cell's middle, its own size: no grid)
+      if (dot(q, q) > rr * rr || h + 0.35 * (1.0 - r2) < 1.75 * (vDis - 0.2)) discard;   // (the rim's grains go first)
+      // (each grain its own small lit ball, so the cloud becomes a heap of beads, not a dotted sphere)
+      vec2 gq = q / rr; vec3 gn = vec3(gq.x, -gq.y, sqrt(max(0.0, 1.0 - dot(gq, gq))));
+      vec3 gc = (lit ? uGrain : vC) * (0.5 + 0.62 * max(dot(gn, normalize(vec3(-0.45, 0.6, 0.65))), 0.0));
+      col = mix(col, gc, o);
+    }
+  }
   gl_FragColor = vec4(col, vA);
 }`,
       transparent: true,
@@ -6671,8 +7236,10 @@ void main() {
     diveClip(mk.pm);
     mk.pts = new THREE.Points(pg, mk.pm);
     // -------------------------------------------------------------------- the near pores in 3D (eightfold rings) --
-    mk.rg = new THREE.TorusGeometry(0.33 * 2 * pw, 0.17 * 2 * pw, 5, 8);
-    mk.prm = dnucLit(K, set, { color: '#d9d0ff', inst: true, side: THREE.DoubleSide });
+    // (sunk by half its tube's radius, so seen from inside, as the nucleus is once cut, the whole ring shows above the
+    // lamina, not a C; its eight corners lit as the eight subunits)
+    mk.rg = new THREE.TorusGeometry(0.33 * 2 * pw, 0.17 * 2 * pw, 5, 8).translate(0, 0, -0.5 * 0.17 * 2 * pw);
+    mk.prm = dnucLit(K, set, { color: '#d9d0ff', inst: true, side: THREE.DoubleSide, self: 0.12, rimK: 0.4, frag: 'base *= 0.86 + 0.2 * cos(8.0 * atan(vL.y, vL.x));' });
     mk.pores = new THREE.InstancedMesh(mk.rg, mk.prm, NN);
     const M = new THREE.Matrix4(), Qt = new THREE.Quaternion(), V = new THREE.Vector3(), Zv = new THREE.Vector3(0, 0, 1), S1 = new THREE.Vector3(1, 1, 1);
     for (let i = 0; i < NN; i++) {
@@ -6734,6 +7301,13 @@ function dnucHue(h, l) {
 // Child: the helix level, its centre DNUC.fy of its units under the focus.
 // Illustrative: the chain, its loops and spacing, the beads' turns, the colours, the clear chimney.
 
+// The look's switches (one line each): DX_SPOOL the nucleosome's shaped spool (bevel, lobed faces, the DNA as a raised
+// cord: normals bent in the fragment from the screen derivatives); DX_STIPPLE the beads' hand-over to 3D nucleosomes as an
+// opaque dissolve over DX_MW decades (false: the old see-through cross-fade over DIVE_TIER.blend)
+const DX_SPOOL = true, DX_STIPPLE = true, DX_MW = 0.12;
+// the thread's one colour from the grain to the helix (the bead points pass from the territory's tan to it as they grow)
+const DX_DNA = DPAL.dna;
+
 SETS.chromatin = function (K) {
   const { THREE } = K, set = K.newSet('chromatin'), Lkey = DIVE_LKEY.chromatin, L = ZL(Lkey), U = dnucU('chromatin');
   const kh = Math.pow(10, ZL(DIVE_LKEY.helix) - L), fy = DNUC.fy;
@@ -6741,7 +7315,9 @@ SETS.chromatin = function (K) {
   const mk = {};
   const st = Z => {
     const f = Math.pow(10, L - Z), lf = L - Z;
-    const wS = diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB = diveTier(f, -1.7, null), wM = diveTier(f, 0, null);
+    const wS = diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB = diveTier(f, -1.7, null);
+    // (the 3D nucleosomes: their own short ramp, centred where the tier's blend was, unless DX_STIPPLE is off)
+    const wM = DX_STIPPLE ? (x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)))((Math.log10(f) - 0.15 + DX_MW / 2) / DX_MW) : diveTier(f, 0, null);
     // the helix level's own nucleosomes (the -1 and +1) take over these two beads once they are a few pixels
     const hx = diveTier(Math.pow(10, ZL(DIVE_LKEY.helix) - Z), -2.0, null) >= 0.5;
     const face = Z <= DNUC.faceZ;
@@ -6775,8 +7351,10 @@ SETS.chromatin = function (K) {
       mk.pts.visible = w.wB > 0.003 && q.pn > 0; mk.pg.setDrawRange(q.a, q.pn);
       const u = mk.pm.uniforms; u.uW.value = w.wB; u.uMR.value = 2 + q.m; u.uMW.value = 1 - w.wM;
       mk.lines.visible = w.wB > 0.003 && q.lc > 0; mk.lg.setDrawRange(q.la, q.lc); mk.lm.uniforms.uW.value = w.wB;
-      mk.beads.visible = q.m > 0; mk.beads.count = q.m; dnucFade(mk.bm, w.wM);
-      mk.links.visible = q.l > 0; mk.links.count = q.l; dnucFade(mk.km, w.wM);
+      mk.beads.visible = q.m > 0; mk.beads.count = q.m;
+      mk.links.visible = q.l > 0; mk.links.count = q.l;
+      // (opaque throughout: a dissolve in the model's own grain, the ball showing through its holes; no see-through stage)
+      if (DX_STIPPLE) { mk.st.value = w.wM >= 0.999 ? 2 : w.wM; } else { dnucFade(mk.bm, w.wM); dnucFade(mk.km, w.wM); }
       mk.face.visible = w.face;
       if (w.face) { const c = mk.fm.uniforms; c.uK.value = 1 / s; c.uPxu.value = divePxu(s); }
     },
@@ -6806,7 +7384,11 @@ SETS.chromatin = function (K) {
   function makeAll(F) {
     const B = mk.B, i10 = DIVE_CHAIN.indexOf('chromatin'), nb = B.P.length / 3;
     // (positions: metres from the focus over U are already x - F: the focus is the origin as drawn)
-    const lit = K.rgb(DNUC.lit), core = K.rgb(DNUC.core), R = K.rng(6602);
+    const lit = K.rgb(DNUC.lit), core = K.rgb(DNUC.core), dna = K.rgb(DX_DNA), R = K.rng(6602);
+    mk.st = { value: 2 };   // (the dissolve's threshold, shared by the 3D beads and links: 2 = whole)
+    // a bead's two looks: far, the territory's tan (what cream DNA on a lilac core averages to); near, as it grows to a
+    // nucleosome, a cream lit by its core
+    const tan = [0, 1, 2].map(c => 0.62 * lit[c] + 0.38 * core[c]), near = [0, 1, 2].map(c => 0.62 * dna[c] + 0.38 * core[c]);
     // ------------------------------------------------------------------------------- the beads as points --
     mk.pg = K.pointsGeo(nb);
     const PP = mk.pg.attributes.position.array, PC = mk.pg.attributes.aCol.array, PS = mk.pg.attributes.aSize.array, PR = new Float32Array(nb);
@@ -6814,7 +7396,7 @@ SETS.chromatin = function (K) {
     for (let i = 0; i < nb; i++) {
       PP[3 * i] = B.P[3 * i] / U; PP[3 * i + 1] = B.P[3 * i + 1] / U; PP[3 * i + 2] = B.P[3 * i + 2] / U;
       const b = 0.88 + 0.22 * R();
-      for (let c = 0; c < 3; c++) PC[3 * i + c] = Math.min(1, (0.62 * lit[c] + 0.38 * core[c]) * b);
+      for (let c = 0; c < 3; c++) PC[3 * i + c] = Math.min(1, tan[c] * b);
       PS[i] = bs; PR[i] = i;
     }
     mk.pg.setAttribute('aR', new THREE.BufferAttribute(PR, 1));
@@ -6823,23 +7405,29 @@ SETS.chromatin = function (K) {
     for (let i = 0; i < nb; i++) mk.D[i] = Math.max(i ? mk.D[i - 1] : 0, Math.hypot(PP[3 * i], PP[3 * i + 1], PP[3 * i + 2]));
     mk.pg.computeBoundingSphere();
     mk.pm = new THREE.ShaderMaterial({
-      uniforms: { uPx: K.U.uPx, uW: { value: 1 }, uMR: { value: 0 }, uMW: { value: 1 }, uRb: { value: DNUC.Rb / U } },
-      vertexShader: `uniform float uPx, uW, uMR, uMW, uRb; attribute vec3 aCol; attribute float aSize, aR; varying vec3 vC; varying float vA;
+      uniforms: { uPx: K.U.uPx, uW: { value: 1 }, uMR: { value: 0 }, uMW: { value: 1 }, uRb: { value: DNUC.Rb / U },
+        uNear: { value: new THREE.Color(...near) }, uTanG: { value: tan[1] } },
+      vertexShader: `uniform float uPx, uW, uMR, uMW, uRb, uTanG; uniform vec3 uNear; attribute vec3 aCol; attribute float aSize, aR; varying vec3 vC; varying float vA, vPx;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
   float px = aSize * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6), a = uW * min(1.0, px * px);
   if (aR >= 2.0 && aR < uMR) a *= uMW;   // (where the 3D nucleosomes come)
   a *= 1.0 - smoothstep(0.6 * uRb, uRb, length(position));   // (the grain's ball has no edge: it thins out)
-  vC = aCol; vA = a; gl_PointSize = clamp(px, 1.0, 400.0);
+  // (on a page and in a ball a crowd tapers over the last 0.06 view units under the section plane: no ruled edge)
+  if (uDSur < 0.5) { float tp = smoothstep(0.0, 0.06, uPlane - diveCP(position).y); a *= tp; px *= 0.55 + 0.45 * tp; }
+  // (tan far, the thread's cream on its core as the bead grows from 6 to 20 pixels)
+  vC = mix(aCol, uNear * (aCol.g / uTanG), smoothstep(6.0, 20.0, px)); vA = a; vPx = px; gl_PointSize = clamp(px, 1.0, 400.0);
   if (a < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
-      fragmentShader: `varying vec3 vC; varying float vA;
+      // (a lit ball with a cool rim, hazed towards the nucleoplasm with depth, its limb softened by colour)
+      fragmentShader: `varying vec3 vC; varying float vA, vPx;
+${DIVE_HAZE}
+${DIVE_BALL}
 void main() {
   vec2 c = (gl_PointCoord - 0.5) * 2.0; float r2 = dot(c, c);
   if (r2 > 1.0) discard;
-  vec3 n = vec3(c.x, -c.y, sqrt(1.0 - r2));
-  float df = max(dot(n, normalize(vec3(-0.45, 0.6, 0.65))), 0.0), band = smoothstep(0.55, 0.75, sqrt(r2));
-  gl_FragColor = vec4(vC * (0.4 + 0.7 * df) * (1.0 - 0.18 * band), vA);
+  float band = smoothstep(0.55, 0.75, sqrt(r2));
+  gl_FragColor = vec4(diveBall(c, r2, vC * (1.0 - 0.16 * band), vPx, ${dpalV3(DPAL.nucleoplasm)}, 0.55, vDiveP), vA);
 }`,
       transparent: true,
     });
@@ -6851,7 +7439,7 @@ void main() {
     mk.lg = K.linesGeo(nSeg);
     const LP = mk.lg.attributes.position.array, LC = mk.lg.attributes.aCol.array;
     for (let i = 0; i < S.length; i++) LP[i] = S[i] / U;
-    for (let i = 0; i < nSeg * 2; i++) { LC[3 * i] = lit[0] * 0.95; LC[3 * i + 1] = lit[1] * 0.9; LC[3 * i + 2] = lit[2] * 0.85; }
+    for (let i = 0; i < nSeg * 2; i++) { LC[3 * i] = dna[0] * 0.9; LC[3 * i + 1] = dna[1] * 0.88; LC[3 * i + 2] = dna[2] * 0.86; }
     mk.lg.computeBoundingSphere();
     mk.lm = new THREE.ShaderMaterial({
       uniforms: { uPx: K.U.uPx, uW: { value: 1 }, uD: { value: ZF('size_helix') / U } },
@@ -6867,15 +7455,24 @@ void main() { if (vA < 0.004) discard; gl_FragColor = vec4(vC, vA); }`,
     // --------------------------------------------------------------- the nearest beads in 3D, and their links --
     const NM = Math.min(DNUC.NM, Math.max(0, nb - 2));
     mk.bg = new THREE.CylinderGeometry(bs / 2, bs / 2, ZF('nuc_h') / U, 14, 1);
-    mk.bm = dnucNucMat(K, set, bs / 2, ZF('nuc_h') / U, true);
+    mk.bm = dnucNucMat(K, set, bs / 2, ZF('nuc_h') / U, true, mk.st);
     mk.beads = new THREE.InstancedMesh(mk.bg, mk.bm, Math.max(1, NM));
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), One = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
+    // each bead's axis from the chain (build time): across the plane of its two links, a little tilted, so the DNA enters
+    // and leaves at the rim in the plane of the disc, as it does round a histone octamer
+    const v3 = K.v3, at = j => [PP[3 * j], PP[3 * j + 1], PP[3 * j + 2]], nbr = new Map(), AX = [];
+    for (const [a, b] of B.links) { (nbr.get(a) || nbr.set(a, []).get(a)).push(b); (nbr.get(b) || nbr.set(b, []).get(b)).push(a); }
     for (let i = 0; i < NM; i++) {
-      const j = i + 2;
-      Q.setFromUnitVectors(Y, V.set(...K.unit(R)));
-      M.compose(new THREE.Vector3(PP[3 * j], PP[3 * j + 1], PP[3 * j + 2]), Q, One);
+      const j = i + 2, p = at(j), nb2 = nbr.get(j) || [];
+      let ax = null;
+      if (nb2.length >= 2) { const c = v3.cross(v3.sub(p, at(nb2[0])), v3.sub(at(nb2[1]), p)); if (v3.len(c) > 1e-9 * v3.len(p) + 1e-30) ax = v3.norm(c); }
+      if (!ax && nb2.length) { const d = v3.norm(v3.sub(at(nb2[0]), p)); ax = v3.norm(v3.cross(d, K.unit(R))); }
+      ax = v3.norm(v3.add(ax || K.unit(R), v3.mul(K.unit(R), 0.25)));
+      AX[j] = ax;
+      Q.setFromUnitVectors(Y, V.set(...ax));
+      M.compose(new THREE.Vector3(...p), Q, One);
       mk.beads.setMatrixAt(i, M);
-      const b = 0.9 + 0.2 * R(); mk.beads.setColorAt(i, C.setRGB(lit[0] * b, lit[1] * b, lit[2] * b));
+      const b = 0.9 + 0.2 * R(); mk.beads.setColorAt(i, C.setRGB(b, b, b));
     }
     mk.beads.instanceMatrix.needsUpdate = true; if (mk.beads.instanceColor) mk.beads.instanceColor.needsUpdate = true;
     // links between consecutive 3D beads, sorted by the larger rank of their two ends (mk.LR: so `count` draws exactly
@@ -6883,11 +7480,16 @@ void main() { if (vA < 0.004) discard; gl_FragColor = vec4(vC, vA); }`,
     const LK = B.links.filter(([a, b]) => a >= 2 && b >= 2 && a < 2 + NM && b < 2 + NM).map(([a, b]) => [a, b, Math.max(a, b)]).sort((x, y) => x[2] - y[2]);
     mk.LR = Float64Array.from(LK.map(x => x[2] + 0.5));
     mk.kg = new THREE.CylinderGeometry(ZF('size_helix') / U / 2, ZF('size_helix') / U / 2, 1, 6, 1, true);
-    mk.km = dnucLit(K, set, { color: DNUC.lit, inst: true });
+    mk.km = dnucLit(K, set, Object.assign({ color: DX_DNA, inst: true, rimK: 0.30, haze: 0.4 }, DX_STIPPLE ? dnucStipple(mk.st, 'vec3(260.0, 6.0, 260.0)') : {}));
     mk.links = new THREE.InstancedMesh(mk.kg, mk.km, Math.max(1, LK.length));
+    // (a link leaves its first bead at the rim, high on the wrap, and enters the next low on it: from the DNA's centre
+    // line, bs / 2 - the helix's radius from the axis, toward the other bead across its axis; links run in chain order)
+    const rw = bs / 2 - ZF('size_helix') / U / 2, hw = 0.3 * ZF('nuc_h') / U;
+    const rim = (j, o, sg) => { const p = at(j), ax = AX[j]; if (!ax) return p; let d = v3.sub(at(o), p); d = v3.sub(d, v3.mul(ax, v3.dot(d, ax))); return v3.add(v3.add(p, v3.mul(v3.norm(d), rw)), v3.mul(ax, sg * hw)); };
     LK.forEach(([a, b], i) => {
-      const pa = new THREE.Vector3(PP[3 * a], PP[3 * a + 1], PP[3 * a + 2]), pb = new THREE.Vector3(PP[3 * b], PP[3 * b + 1], PP[3 * b + 2]), d = pb.clone().sub(pa), l = d.length();
-      Q.setFromUnitVectors(Y, d.normalize());
+      const ea = rim(a, b, 1), eb = rim(b, a, -1);
+      const pa = new THREE.Vector3(...ea), pb = new THREE.Vector3(...eb), d = pb.clone().sub(pa), l = Math.max(d.length(), 1e-9);
+      Q.setFromUnitVectors(Y, l > 1e-9 ? d.normalize() : V.set(...AX[a]));
       M.compose(pa.add(pb).multiplyScalar(0.5), Q, new THREE.Vector3(1, l, 1));
       mk.links.setMatrixAt(i, M);
     });
@@ -6919,18 +7521,59 @@ void main() { if ((uDSur < 0.5 && dot(vP.xz, vP.xz) > uCoreR * uCoreR) || diveFa
   }
   return set;
 };
-// a nucleosome's look (the chromatin's 3D beads; the helix's cores with paint false): a protein core, and with paint the
-// DNA's gyres (nuc_turns left-handed turns of the helix's width) painted on its side in the instance's colour
-function dnucNucMat(K, set, r, h, paint) {
-  const t = ZF('nuc_turns');
-  return dnucLit(K, set, {
-    color: DNUC.core, inst: true,
-    fhead: `uniform vec3 uCore;`, uniforms: { uCore: { value: new K.THREE.Color(...K.rgb(DNUC.core)) } },
-    frag: paint ? `float side = step(${(0.97 * r).toFixed(6)}, length(vL.xz));
-  float ph = (vL.y / ${h.toFixed(6)} + 0.5) * ${t.toFixed(3)} + atan(vL.z, vL.x) / 6.2831853, k = fract(ph);
+// a nucleosome's look (the chromatin's 3D beads; the helix's cores with paint false): a spool. The faces are the histone
+// octamer, four soft lobes a face round a shallow dimple; the rims are bevelled; with paint, the DNA's nuc_turns
+// left-handed gyres (the helix's width) wound on the side as a raised cream cord with a lilac groove between turns, the
+// instance's colour its brightness. The normal is bent in the bead's own frame and carried into view space by the screen
+// derivatives of the model and view positions (exact within a triangle: the model view is a rotation and a scale), so
+// nothing is added to the vertex stage (DX_SPOOL off: the old painted cylinder). st: the dissolve's shared uniform.
+function dnucNucMat(K, set, r, h, paint, st, xo) {
+  const t = ZF('nuc_turns'), f6 = x => x.toFixed(6), dna = K.rgb(DX_DNA);
+  const spool = `vec3 dxM = vL; float dxRad = length(dxM.xz) / ${f6(r)}, dxY = dxM.y / ${f6(h / 2)}, dxTh = atan(dxM.z, dxM.x);
+  vec3 dxEr = vec3(dxM.x, 0.0, dxM.z) / max(length(dxM.xz), 1e-12), dxEt = vec3(-dxEr.z, 0.0, dxEr.x), dxEy = vec3(0.0, dxY < 0.0 ? -1.0 : 1.0, 0.0), dxN;
+  if (abs(dxY) > 0.995) {
+    float lb = smoothstep(0.15, 0.6, dxRad);
+    dxN = dxEy + dxEr * (0.22 * dxRad + 1.5 * smoothstep(0.8, 1.0, dxRad)) + dxEt * (0.22 * sin(4.0 * dxTh) * lb);
+    base = uCore * (0.82 + 0.12 * cos(4.0 * dxTh) * lb - 0.12 * (1.0 - smoothstep(0.0, 0.32, dxRad)));
+  } else {
+    ${paint ? `float ph = (dxY * 0.5 + 0.5) * ${t.toFixed(3)} + dxTh / 6.2831853, k = fract(ph);
+    float g = smoothstep(0.03, 0.15, k) * (1.0 - smoothstep(0.85, 0.97, k));
+    dxN = dxEr + vec3(0.0, (k - 0.5) * 2.2 * g, 0.0) + dxEy * (0.9 * smoothstep(0.82, 1.0, abs(dxY)));
+    base = mix(uCore * 0.46, uDna * (0.80 + 0.20 * (1.0 - abs(2.0 * k - 1.0))), g) * vC;`
+    : `dxN = dxEr + dxEy * (0.9 * smoothstep(0.82, 1.0, abs(dxY)));
+    base = uCore * 0.86;`}
+  }
+  // (the model normal into view space: J maps the screen steps of vL onto those of the view position, -vV)
+  vec3 da = dFdx(vL), db = dFdy(vL), dA = -dFdx(vV), dB = -dFdy(vV);
+  float dk = 1.0 / max(length(da), 1e-30); da *= dk; db *= dk; dA *= dk; dB *= dk;
+  vec3 dc = cross(da, db);
+  if (dot(dc, dc) > 1e-4) {
+    vec3 dC = cross(dA, dB) / max(length(dA), 1e-30), nm = normalize(dxN);
+    n = normalize(dot(nm, cross(db, dc)) * dA + dot(nm, cross(dc, da)) * dB + dot(nm, dc) * dC);
+    if (dot(n, v) < 0.0) n = -n;
+  }`;
+  const old = paint ? `float side = step(${f6(0.97 * r)}, length(vL.xz));
+  float ph = (vL.y / ${f6(h)} + 0.5) * ${t.toFixed(3)} + atan(vL.z, vL.x) / 6.2831853, k = fract(ph);
   float g = smoothstep(0.0, 0.14, k) * (1.0 - smoothstep(0.86, 1.0, k));
-  base = side > 0.5 ? vC * (0.5 + 0.5 * g) : uCore * 0.9;` : 'base = uCore;',
-  });
+  base = side > 0.5 ? mix(uCore * 0.5, uDna, g) * vC : uCore * 0.9;` : 'base = uCore;';
+  const sp = st && DX_STIPPLE ? dnucStipple(st, `vec3(${f6(5 / r)})`) : null;
+  const m = dnucLit(K, set, Object.assign({
+    color: '#ffffff', inst: true, rimK: 0.38, haze: 0.4, self: 0.06,
+    fhead: `uniform vec3 uCore, uDna;${sp ? sp.fhead : ''}`,
+    uniforms: Object.assign({ uCore: { value: new K.THREE.Color(...K.rgb(DNUC.core)) }, uDna: { value: new K.THREE.Color(...dna) } }, sp ? sp.uniforms : {}),
+    frag: (sp ? sp.frag + '\n  ' : '') + (DX_SPOOL ? spool : old),
+  }, xo || {}));
+  if (DX_SPOOL) m.extensions = Object.assign(m.extensions || {}, { derivatives: true });
+  return m;
+}
+// the 3D beads' and links' dissolve (opaque: a fragment goes when the hash of its cell in the model's own frame, k cells
+// a unit, is over the shared threshold st; 2 keeps all)
+function dnucStipple(st, k) {
+  return {
+    fhead: ' uniform float uSt; float dxHash(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }',
+    uniforms: { uSt: st },
+    frag: `if (uSt < 1.5 && dxHash(floor(vL * ${k})) > uSt) discard;`,
+  };
 }
 
 // ----------------------------------------------------------------------------------------------- the chain --
@@ -7014,13 +7657,22 @@ function dnucChain(K) {
 // along +x), the origin DNUC.fy units under the focus. child.at: the focus itself.
 // Illustrative: the colours (below the limit of light nothing has colour), the nucleosomes' places, the path's bend.
 
+// The look's switches (one line each): DX_GROW the tube's hand-over to the 3D helix as a growth (the painted tube, opaque,
+// sinks to 0.3 of its radius over DX_GROW_W decades and uncovers the 3D helix already in place; false: the old cross-fade
+// of two see-through objects over DIVE_TIER.blend); DX_SHEATH a soft sheath of light round the helix (one more blended
+// draw over part of the view: measure on the headset before turning it on); DX_HBOND the base pairs' hydrogen bonds as
+// small bright dots between the two halves of each rung (two for A-T, three for G-C).
+const DX_GROW = true, DX_GROW_W = 0.12, DX_SHEATH = false, DX_HBOND = true;
+
 SETS.helix = function (K) {
   const { THREE } = K, set = K.newSet('helix'), Lkey = DIVE_LKEY.helix, L = ZL(Lkey), U = dnucU('helix'), fy = DNUC.fy;
   const child = { at: [0, fy, 0], q: [0, 0, 0, 1] };
   const DET = 60, mk = {};
   const st = Z => {
     const f = Math.pow(10, L - Z), lf = L - Z;
-    return { f, lf, wS: diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB: diveTier(f, -2.0, null), wD: diveTier(f, -0.2, null) };
+    // (the 3D helix's own short ramp, centred where the tier's blend was, -0.05)
+    const wD = DX_GROW ? (x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)))((lf + 0.05 + DX_GROW_W / 2) / DX_GROW_W) : diveTier(f, -0.2, null);
+    return { f, lf, wS: diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB: diveTier(f, -2.0, null), wD };
   };
   Object.assign(set, {
     L, Lkey, child, childKey: null, params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
@@ -7035,11 +7687,20 @@ SETS.helix = function (K) {
       const w = st(P.dz);
       mk.speck.obj.visible = w.wS > 0.003; mk.speck.mat.uniforms.uW.value = w.wS;
       mk.tube.visible = mk.cores.visible = w.wB > 0.003;
-      const u = mk.tm.uniforms; u.uW.value = w.wB; u.uHide.value = w.wD;
-      mk.tm.transparent = w.wB < 0.999 || (w.wD > 0.003 && w.wD < 0.999); mk.tm.depthWrite = !mk.tm.transparent;
+      const u = mk.tm.uniforms; u.uW.value = w.wB; u.uPxBp.value = divePxu(w.f) * ZF('dna_rise') / U;
       dnucFade(mk.cm, w.wB);
-      mk.det.visible = w.wD > 0.003; dnucFade(mk.dm, w.wD);
-      mk.dm.depthWrite = true;   // (the 3D helix hides its own far side while it fades in too: no change of look when it turns opaque, WP9)
+      mk.det.visible = w.wD > 0.003;
+      if (DX_GROW) {
+        // (both opaque: the tube sinks round the 3D helix, which stands whole from its first frame)
+        u.uHide.value = 0; u.uSink.value = w.wD;
+        mk.tm.transparent = w.wB < 0.999; mk.tm.depthWrite = !mk.tm.transparent;
+      } else {
+        u.uHide.value = w.wD; u.uSink.value = 0;
+        mk.tm.transparent = w.wB < 0.999 || (w.wD > 0.003 && w.wD < 0.999); mk.tm.depthWrite = !mk.tm.transparent;
+        dnucFade(mk.dm, w.wD);
+        mk.dm.depthWrite = true;   // (the 3D helix hides its own far side while it fades in too: no change of look when it turns opaque, WP9)
+      }
+      if (mk.sh) { const k = Math.max(w.wB * (1 - w.wD), w.wD); mk.sh.visible = mk.tube.visible && k > 0.003; mk.sm.uniforms.uW.value = k; }
     },
     // the fraction of the view the DNA covers: about its width over the view's along two view units of it, at most 0.6
     cover(Z, view = 1) {
@@ -7057,6 +7718,7 @@ SETS.helix = function (K) {
       if (w.wS > 0.003) { draws++; points++; }
       if (w.wB > 0.003) { draws += 2; tris += mk.tg.index.count / 3 + 2 * mk.cg.index.count / 3; }
       if (w.wD > 0.003) { draws++; tris += mk.dg.attributes.position.count / 3; }
+      if (mk.sh && w.wB > 0.003) { draws++; tris += mk.tg.index.count / 3; }
       return { draws, tris, points, segs: 0 };
     },
   });
@@ -7065,63 +7727,79 @@ SETS.helix = function (K) {
     const Pth = dnucPath(), FR = Pth.FR, i11 = DIVE_CHAIN.indexOf('helix'), sq = ALB_EXONS.seq, s0 = sq.focus;
     const turn = ZF('dna_bp_turn'), del = 2 * Math.PI * ZF('groove_minor') / (ZF('groove_major') + ZF('groove_minor')), hr = Pth.hr;
     const letter = s => { const i = Math.round(s) + s0; return i >= 0 && i < sq.s.length ? sq.s[i] : 'N'; };
-    const bbCol = K.rgb('#f2dca8');
+    const bbCol = dpalRGB(DPAL.dna), LET = DPAL.let;
     // ------------------------------------------------------------------------- the letters, as a texture --
     const LT = new Uint8Array(256 * 2 * 4);
     for (let i = 0; i < 256; i++) {
       const a = i < sq.s.length ? sq.s[i] : 'N', b = DNUC.COMP[a] || 'N';
-      [DNUC.LET[a] || DNUC.LET.N, DNUC.LET[b] || DNUC.LET.N].forEach((c, row) => { for (let k = 0; k < 3; k++) LT[(row * 256 + i) * 4 + k] = Math.round(c[k] * 255); LT[(row * 256 + i) * 4 + 3] = 255; });
+      [LET[a] || LET.N, LET[b] || LET.N].forEach((c, row) => { for (let k = 0; k < 3; k++) LT[(row * 256 + i) * 4 + k] = Math.round(c[k] * 255); LT[(row * 256 + i) * 4 + 3] = 255; });
     }
     mk.lt = new THREE.DataTexture(LT, 256, 2, THREE.RGBAFormat);
     mk.lt.magFilter = mk.lt.minFilter = THREE.NearestFilter; mk.lt.needsUpdate = true;
     // ------------------------------------------------------------------------- the painted tube, every 2 letters --
     const RAD = 8, rings = FR.filter((_, i) => i % 6 === 0), nr = rings.length, nv = nr * (RAD + 1);
-    const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), bp = new Float32Array(nv), ang = new Float32Array(nv), idx = [];
+    const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), tan = new Float32Array(nv * 3), bp = new Float32Array(nv), ang = new Float32Array(nv), idx = [];
     const rt = hr * 0.97;
     rings.forEach((fr, i) => {
       for (let j = 0; j <= RAD; j++) {
         const a = j / RAD * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), v = i * (RAD + 1) + j;
-        for (let k = 0; k < 3; k++) { const n = fr.n[k] * c + fr.b[k] * s; nrm[3 * v + k] = n; pos[3 * v + k] = (fr.p[k] + rt * n) / U; }
+        for (let k = 0; k < 3; k++) { const n = fr.n[k] * c + fr.b[k] * s; nrm[3 * v + k] = n; pos[3 * v + k] = (fr.p[k] + rt * n) / U; tan[3 * v + k] = fr.t[k]; }
         bp[v] = fr.s; ang[v] = a;
       }
     });
     for (let i = 0; i + 1 < nr; i++) for (let j = 0; j < RAD; j++) {
       const a = i * (RAD + 1) + j, b = a + 1, c = a + RAD + 1, d = c + 1;
-      idx.push(a, c, b, b, c, d);
+      idx.push(a, b, c, b, d, c);   // (wound outwards: the near wall faces you; it was the far wall's inside)
     }
     mk.tg = new THREE.BufferGeometry();
     mk.tg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); mk.tg.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+    mk.tg.setAttribute('aTan', new THREE.BufferAttribute(tan, 3));
     mk.tg.setAttribute('aBp', new THREE.BufferAttribute(bp, 1)); mk.tg.setAttribute('aAng', new THREE.BufferAttribute(ang, 1));
     mk.tg.setIndex(new THREE.Uint16BufferAttribute(idx, 1)); mk.tg.computeBoundingSphere();
+    // the painted tube: the letters a little muted with a dark gap between base pairs (averaged out under 4 pixels a
+    // letter), the grooves' floor shaded, the two backbones raised as cords (the normal bent across them), lit as the 3D
+    // helix is (warm rim, a little self light), hazed with depth. With DX_GROW it sinks within DNUC.detail letters as the
+    // 3D helix comes (uSink), and is gone there once it has.
     mk.tm = new THREE.ShaderMaterial({
-      uniforms: { uW: { value: 1 }, uHide: { value: 0 }, uHideS: { value: DET }, uLet: { value: mk.lt }, uTurn: { value: turn }, uDel: { value: del },
-        uS0: { value: s0 }, uN: { value: sq.s.length }, uBB: { value: new THREE.Color(...bbCol) } },
-      vertexShader: `attribute float aBp, aAng; varying float vBp, vAng; varying vec3 vN, vV;
-void main() { vBp = aBp; vAng = aAng; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `uniform sampler2D uLet; uniform float uW, uHide, uHideS, uTurn, uDel, uS0, uN; uniform vec3 uBB; varying float vBp, vAng; varying vec3 vN, vV;
-float ad(float a, float b) { return abs(mod(a - b + 3.14159265, 6.2831853) - 3.14159265); }
+      uniforms: { uW: { value: 1 }, uHide: { value: 0 }, uSink: { value: 0 }, uRt: { value: rt / U }, uHideS: { value: DET }, uLet: { value: mk.lt }, uTurn: { value: turn }, uDel: { value: del },
+        uS0: { value: s0 }, uN: { value: sq.s.length }, uBB: { value: new THREE.Color(...bbCol) }, uPxBp: { value: 1 } },
+      vertexShader: `uniform float uSink, uRt, uHideS; attribute vec3 aTan; attribute float aBp, aAng; varying float vBp, vAng; varying vec3 vN, vV, vT;
+void main() {
+  vBp = aBp; vAng = aAng;
+  vec3 dxP = position - normal * (uRt * 0.7 * uSink * (1.0 - smoothstep(uHideS - 6.0, uHideS, abs(aBp))));
+  vec4 mv = modelViewMatrix * vec4(dxP, 1.0); vN = normalize(normalMatrix * normal); vT = normalize(normalMatrix * cross(aTan, normal)); vV = -mv.xyz; gl_Position = projectionMatrix * mv;
+}`,
+      fragmentShader: `uniform sampler2D uLet; uniform float uW, uHide, uSink, uHideS, uTurn, uDel, uS0, uN, uPxBp; uniform vec3 uBB; varying float vBp, vAng; varying vec3 vN, vV, vT;
+${DIVE_LIT}
+${DIVE_HAZE}
+float sd(float a, float b) { return mod(a - b + 3.14159265, 6.2831853) - 3.14159265; }
 void main() {
   float a = uW * (abs(vBp) < uHideS ? 1.0 - uHide : 1.0);
-  if (a < 0.004) discard;
-  float ph = 6.2831853 * vBp / uTurn, dA = ad(vAng, ph), dB = ad(vAng, ph + uDel), rel = mod(vAng - ph, 6.2831853);
-  float bb = 1.0 - smoothstep(0.36, 0.52, min(dA, dB));
+  if (a < 0.004 || (uSink > 0.999 && abs(vBp) < uHideS - 6.0)) discard;
+  float ph = 6.2831853 * vBp / uTurn, oA = sd(vAng, ph), oB = sd(vAng, ph + uDel), dA = abs(oA), dB = abs(oB), rel = mod(vAng - ph, 6.2831853);
+  float dm = min(dA, dB), o = dA < dB ? oA : oB;
+  float bb = 1.0 - smoothstep(0.36, 0.52, dm);
   float i = floor(vBp + uS0 + 0.5), u = (i + 0.5) / 256.0;
   bool known = i >= 0.0 && i < uN;
   vec3 la = known ? texture2D(uLet, vec2(u, 0.25)).rgb : vec3(0.55, 0.55, 0.62), lb = known ? texture2D(uLet, vec2(u, 0.75)).rgb : vec3(0.55, 0.55, 0.62);
-  vec3 base = (dA < dB ? la : lb) * (rel < uDel ? 0.55 : 0.78);
+  vec3 base = (dA < dB ? la : lb) * (rel < uDel ? 0.58 : 0.74);
+  float rung = 1.0 - smoothstep(0.30, 0.42, abs(fract(vBp + 0.5) - 0.5));
+  base *= mix(0.74, mix(0.22, 1.0, rung), smoothstep(1.5, 4.0, uPxBp));
+  base *= 1.0 - 0.28 * smoothstep(0.52, 1.2, dm);
   base = mix(base, uBB, bb);
-  vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
-  if (dot(n, v) < 0.0) n = -n;
-  float df = max(dot(n, l), 0.0), fr = pow(1.0 - max(dot(n, v), 0.0), 2.2);
-  gl_FragColor = vec4(base * (0.36 + 0.7 * df) + base * fr * 0.25, a);
+  vec3 n = normalize(vN), v = normalize(vV), t = normalize(vT);
+  if (dot(n, v) < 0.0) { n = -n; t = -t; }
+  n = normalize(n + t * (clamp(o / 0.52, -1.0, 1.0) * 0.9 * bb));
+  vec3 c = diveLit(base, n, v, vec3(1.0, 0.86, 0.62), 0.32, 0.14);
+  gl_FragColor = vec4(mix(c, uDMed, 0.45 * diveHaze(vDiveP)), a);
 }`,
     });
-    diveClip(mk.tm);
+    diveClip(mk.tm, { pos: 'dxP', plane: false });
     mk.tube = new THREE.Mesh(mk.tg, mk.tm);
     // ----------------------------------------------------------------------------- the two nucleosomes' cores --
     const cr = Pth.Rs - hr * 0.75, ch = ZF('nuc_h') * 0.82;
     mk.cg = new THREE.CylinderGeometry(cr / U, cr / U, ch / U, 16, 1);
-    mk.cm = dnucNucMat(K, set, cr / U, ch / U, false);
+    mk.cm = dnucNucMat(K, set, cr / U, ch / U, false, null, { clip: { plane: false } });
     mk.cores = new THREE.InstancedMesh(mk.cg, mk.cm, 2);
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), One = new THREE.Vector3(1, 1, 1);
     [Pth.N0, Pth.N1].forEach((N, i) => {
@@ -7137,9 +7815,10 @@ void main() {
     const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nz = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); };
     const rtb = 0.28 * hr, rb = hr - rtb;
     const strand = (fr, off) => { const a = 2 * Math.PI * fr.s / turn + off, c = Math.cos(a), s = Math.sin(a); return [0, 1, 2].map(k => fr.p[k] + rb * (fr.n[k] * c + fr.b[k] * s)); };
-    const fr0 = FR.filter(fr => Math.abs(fr.s) <= DET + 1e-9);
+    // (rings every two thirds of a letter, ten sides: a round backbone for fewer triangles than six sides every third)
+    const fr0 = FR.filter(fr => Math.abs(fr.s) <= DET + 1e-9).filter((_, i) => i % 2 === 0), bbD = bbCol.map(x => x * 0.8);
     for (const off of [0, del]) {
-      const Q3 = fr0.map(fr => strand(fr, off)), RS = 6, ringsB = [];
+      const Q3 = fr0.map(fr => strand(fr, off)), RS = 10, ringsB = [];
       Q3.forEach((q, i) => {
         const tq = nz(sub(Q3[Math.min(i + 1, Q3.length - 1)], Q3[Math.max(i - 1, 0)])), e1 = nz(cross(tq, fr0[i].t)), e2 = cross(tq, e1);
         ringsB.push(Array.from({ length: RS }, (_, j) => { const a = j / RS * Math.PI * 2, n = addv(e1.map(x => x * Math.cos(a)), e2, Math.sin(a)); return { p: addv(q, n, rtb), n }; }));
@@ -7147,29 +7826,68 @@ void main() {
       for (let i = 0; i + 1 < ringsB.length; i++) for (let j = 0; j < RS; j++) {
         const a = ringsB[i][j], b = ringsB[i][(j + 1) % RS], c = ringsB[i + 1][j], d = ringsB[i + 1][(j + 1) % RS];
         P.push(...a.p, ...c.p, ...b.p, ...b.p, ...c.p, ...d.p); NN.push(...a.n, ...c.n, ...b.n, ...b.n, ...c.n, ...d.n);
-        for (let k = 0; k < 6; k++) C.push(...bbCol);
+        for (let k = 0; k < 6; k++) C.push(...bbD);
       }
     }
-    // the rungs: each letter's half from its backbone to the middle, a flat bar (0.55 nm wide, a third of the rise thick)
+    // the rungs: each letter's half from its backbone towards the middle, a flat bar (0.55 nm wide, a third of the rise
+    // thick), the two halves parted by a small gap that the base pair's hydrogen bonds bridge as bright dots (DX_HBOND:
+    // two for A-T, three for G-C)
+    const gap = DX_HBOND ? 0.12e-9 : 0, hb = [1.0, 0.95, 0.84];
     for (let s = -DET; s <= DET; s++) {
       const fr = Pth.frame(s), qa = strand(fr, 0), qb = strand(fr, del), m = [0, 1, 2].map(k => (qa[k] + qb[k]) / 2), A = letter(s);
-      [[qa, DNUC.LET[A] || DNUC.LET.N], [qb, DNUC.LET[DNUC.COMP[A] || 'N'] || DNUC.LET.N]].forEach(([q, col]) => {
-        const d = nz(sub(m, q)), q0 = addv(q, d, rtb * 0.6), ew = nz(cross(d, fr.t)), et = cross(ew, d), hw = 0.275e-9, ht = ZF('dna_rise') * 0.33;
+      let ewm = null;
+      [[qa, LET[A] || LET.N], [qb, LET[DNUC.COMP[A] || 'N'] || LET.N]].forEach(([q, col]) => {
+        const d = nz(sub(m, q)), q0 = addv(q, d, rtb * 0.6), m1 = addv(m, d, -gap), ew = nz(cross(d, fr.t)), et = cross(ew, d), hw = 0.275e-9, ht = ZF('dna_rise') * 0.33;
+        ewm = ewm || ew;
         const cn = (u, v, e) => addv(addv(e, ew, u * hw), et, v * ht), V = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
         for (let k = 0; k < 4; k++) {
           const [u0, v0] = V[k], [u1, v1] = V[(k + 1) % 4], n = nz(addv(ew.map(x => x * (u0 + u1)), et, v0 + v1));
-          const a = cn(u0, v0, q0), b = cn(u1, v1, q0), c = cn(u1, v1, m), dd = cn(u0, v0, m);
+          const a = cn(u0, v0, q0), b = cn(u1, v1, q0), c = cn(u1, v1, m1), dd = cn(u0, v0, m1);
           tri(a, b, c, n, col); tri(a, c, dd, n, col);
         }
+        tri(cn(-1, -1, m1), cn(1, -1, m1), cn(1, 1, m1), d, col); tri(cn(-1, -1, m1), cn(1, 1, m1), cn(-1, 1, m1), d, col);
       });
+      if (DX_HBOND && A !== 'N') {
+        const nb = (A === 'G' || A === 'C') ? 3 : 2, dr = 0.055e-9, ax = nz(sub(qb, qa)), et = nz(cross(ewm, ax));
+        for (let b = 0; b < nb; b++) {
+          const c = addv(m, ewm, (nb === 3 ? (b - 1) * 0.62 : (b - 0.5) * 0.8) * 0.275e-9), E = [ax, ax.map(x => -x), ewm, ewm.map(x => -x), et, et.map(x => -x)];
+          // (an octahedron: eight faces)
+          for (const [i0, i1] of [[0, 2], [2, 1], [1, 3], [3, 0]]) for (const z of [4, 5]) {
+            const pa = addv(c, E[i0], dr), pb = addv(c, E[i1], dr), pc = addv(c, E[z], dr), n = nz(addv(addv(E[i0], E[i1]), E[z]));
+            if (z === 4) tri(pa, pb, pc, n, hb); else tri(pb, pa, pc, n, hb);
+          }
+        }
+      }
     }
     mk.dg = new THREE.BufferGeometry();
     mk.dg.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(P, x => x / U), 3));
     mk.dg.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(NN), 3));
     mk.dg.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(C), 3));
     mk.dg.computeBoundingSphere();
-    mk.dm = dnucLit(K, set, { vcol: true, shell: true, side: THREE.DoubleSide });
+    // lit as the synapse's hero: a little self light, a warm rim on the violet stage, a tighter gloss; hazed with depth; a
+    // cut (only your head's ball or the far sphere: no section plane for the leaf) shows as a glowing solid, not a hollow
+    // (the inside told by the normal facing away from the eye, not by gl_FrontFacing: this frame turns the winding over,
+    // so every face we saw took the cut's bleached colour)
+    mk.dm = dnucLit(K, set, { vcol: true, shell: true, side: THREE.DoubleSide, self: 0.08, rimC: DPAL.rimWarm, rimK: 0.30, gloss: 0.26, shine: 40, haze: 0.45,
+      clip: { plane: false }, frag: 'if (dot(vN, vV) < 0.0) base = min(vec3(1.0), vC * 1.35 + 0.12);' });
     mk.det = new THREE.Mesh(mk.dg, mk.dm);
+    // (DX_SHEATH: a soft sheath of warm light round the DNA, brightest along its middle, nothing at its silhouette)
+    if (DX_SHEATH) {
+      mk.sm = new THREE.ShaderMaterial({
+        uniforms: { uW: { value: 0 }, uGrow: { value: 0.9 * hr / U } },
+        vertexShader: `uniform float uGrow; varying vec3 vN, vV;
+void main() { vec4 mv = modelViewMatrix * vec4(position + normal * uGrow, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `uniform float uW; varying vec3 vN, vV;
+void main() { float k = max(dot(normalize(vN), normalize(vV)), 0.0); vec3 c = vec3(1.0, 0.86, 0.62) * 0.11 * k * k * uW; gl_FragColor = vec4(c, min(0.85, 1.4 * max(c.r, max(c.g, c.b)))); }`,
+        transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+        blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+      });
+      mk.sm.userData.diveAdd = true;
+      diveClip(mk.sm, { plane: false });
+      set.mats.push(mk.sm);
+      mk.sh = new THREE.Mesh(mk.tg, mk.sm); mk.sh.renderOrder = 10.6 + 3 * i11; mk.sh.frustumCulled = false; mk.sh.visible = false;
+      set.group.add(mk.sh);
+    }
     mk.speck = dnucSpeck(K, set, 'helix', [0, 0, 0], 2);
     set.mats.push(mk.tm);
     mk.tube.renderOrder = mk.cores.renderOrder = mk.det.renderOrder = 10 + 3 * i11; mk.speck.obj.renderOrder = 12 + 3 * i11;
