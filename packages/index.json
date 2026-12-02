@@ -480,11 +480,11 @@
       "minis": "minis.js",
       "icon": "proteins.cell",
       "needs": 185,
-      "fp": "200098931652bf37",
-      "bytes": 3045278,
+      "fp": "79a664e42d14f2ee",
+      "bytes": 3122543,
       "files": {
         "audio/narration.mp3": "a415e6baa85b71bf",
-        "main.js": "cdc670ce83ee7cb7",
+        "main.js": "8c30da5e7de0eba2",
         "minis.js": "96c168e9775a4f1b",
         "story.json": "ff6fed15fe4878f2"
       }

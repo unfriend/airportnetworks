@@ -55,8 +55,8 @@ key is the package's narration); `tools/packages/move.mjs` is kept as a record a
 compares an old commit, which has it.
 
 What is still left: `stories/list.js`, once `main` has carried v187 or later for a while (above; not yet);
-`stories/design.js` stays as it is (the parked design room); the rewrites of airports and proteins (R2, R3, "Left
-for later" below; spatial's, R1, was done on 2 December 2026: `packages/spatial/src/`); the shared library (G3); and `collab.mjs`'s
+`stories/design.js` stays as it is (the parked design room); the rewrite of airports (R3, "Left
+for later" below; spatial's, R1, and proteins', R2, were done on 2 December 2026: `packages/<key>/src/`); the shared library (G3); and `collab.mjs`'s
 per-story expressions for the wrapped two and spatial (unchanged: they run in the page; spatial's names kept).
 
 ## Left for later (the owner, 23 November 2026: "leave for later for now, add to docs")
@@ -110,7 +110,14 @@ pass story's both paste (pass's `ORIGINALS` now takes that file whole, not cuts 
 pass; pass came out the same, its `main.js` differing only in the two comment lines that name the source). Its
 `collab.state()` and shared view kept their shapes (no `FORMAT` change). The headset's panels, menus, landing cards,
 framing and hooks are the engine's; what a person can see differ is listed in that story's section of `stories.md`.
-The rest of this section is about airports and proteins, and was written for all three.
+**Proteins: done (R2, 2 December 2026).** Network medicine is a built package too (`packages/proteins/src/`, its
+`README.md` and `SPEC.md`). Its model is a source file, `src/sets/model.js`: byte for byte the top of the old `main.js`
+(data, network, maths, geometry, shaders, `buildScene`, highlights, the marks on the proteins) but for the narration's
+table, the chapters, the camera and `resize`; only its own build pastes it. The synthetic recording, `CH`,
+`NARRATION_SYNC` and `NARRATION_ENDS` are copied (`src/test-proteins.mjs`); `collab.state()` and the shared view kept
+their shapes (no `FORMAT` change). The camera keeps the old tilt through the story's `toView` (a view looking along the
+old line of sight). The headset is the engine's; the differences are listed in its section of `stories.md`.
+The rest of this section is about airports, and was written for all three.
 
 **Today.** The three are wrapped, not rewritten (v187): each `packages/<key>/main.js` is its old hand-written file, its
 own source (no `src/` build; since v190 `src/` holds only its miniatures). They keep their own headset code (about

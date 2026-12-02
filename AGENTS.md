@@ -31,7 +31,7 @@ and its authors: `docs/agents/stories.md` and `docs/data-and-permissions.md`.
 | `soil` | Soil microbes | built | looks numbers up in `SOIL_DATA` (`SDATA`); reads topo's look, lbi's web |
 | `cdk5` | Brain kinase | built | Experiments; `CDK5_DATA` (`CDATA`), the authors' layouts; written on a fork |
 | `exposome` | Invisible threads | built | Experiments; reads airports and ppicell's `cell.js` |
-| `proteins` | Network medicine | hand-written | Experiments |
+| `proteins` | Network medicine | built | Experiments; its network and cell are `src/sets/model.js` |
 | `spatial` | Spatial interactome | built | its cell `src/sets/model.js` is pasted by pass too (December 2026: rebuilt on the shared engine) |
 | `ppicell` | Back into the cell | built | main cards |
 | `flock` | Flock | built | Experiments; a live simulation |
@@ -134,8 +134,8 @@ file gets at most a line per feature, and only when an agent needs it before it 
   GitHub Pages from `main` (`https://stories.lbi-netmed.com/`); `dev` is the test place on the owner's Coolify
   (`https://stories.lab.lbi-netmed.com/`), and `main` also runs there as the main site's relay. Work goes to
   `dev` first, then `main` once the owner has tried it.
-- Left for later (the owner, 23 November 2026): the shared library and rewriting airports and proteins onto the
-  shared engine (spatial's rewrite, R1, done December 2026); (26 November 2026) a headset's Stories screen drawn by the shell with no story loaded
+- Left for later (the owner, 23 November 2026): the shared library and rewriting airports onto the
+  shared engine (spatial's rewrite, R1, and proteins', R2, done December 2026); (26 November 2026) a headset's Stories screen drawn by the shell with no story loaded
   (`docs/packages-migration.md`, "Left for later").
 
 ## Rules every change must keep
@@ -178,8 +178,8 @@ The detail files hold the reasons and the exact lines; these are the rules that 
   `collab.state()`.
 - Real-world occlusion never pauses depth sensing in an AR session.
 - When a change touches the headset code, apply it to every story: their XR, panel and landing-screen code is
-  meant to stay identical apart from story-specific panes (the built stories through `tools/engine/`, the two
-  hand-written ones, airports and proteins, by hand).
+  meant to stay identical apart from story-specific panes (the built stories through `tools/engine/`, the
+  hand-written one, airports, by hand).
 
 ### Sound
 
@@ -246,8 +246,8 @@ of step).
 | `version.json`, `whatsnew/` | `sw.js` `VERSION`, `whatsnew.json` | `node tools/release.mjs` |
 | `docs/narration.md` | the running stories | `node tools/narration.mjs` |
 
-- airports and proteins are hand-written: their `main.js` is the source; after editing one, run the scan (and the
-  pass story's and the exposome's builds for airports). spatial's cell is `packages/spatial/src/sets/model.js`, its
+- airports is hand-written: its `main.js` is the source; after editing it, run the scan (and the
+  pass story's and the exposome's builds). spatial's cell is `packages/spatial/src/sets/model.js`, its
   layout stored there (`LAYOUT_DATA`): after editing its lists, its cell or `solveLayout()`, run
   `node packages/spatial/src/layout.mjs` (`--check`), then spatial's build and the pass build.
 - Rebuild the dependants after a shared source changes (`node tools/engine/all.mjs` builds them all):
