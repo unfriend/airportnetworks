@@ -1,3 +1,304 @@
-// STUB (WP0): the cell level as a placeholder, a ball of its true size at its true place (sets/dive.js, diveStub), until its
-// builder (WP6, src/SPEC.md section 12) replaces this file. Its interface: README.md, "The sets".
-SETS.cell = function (K) { return diveStub(K, 'cell'); };
+// Our liver cell (WP6; src/SPEC.md sections 2 to 5, band 9 "Inside one cell"): the one cell of a plate (lobule.js's DLOB)
+// that the focus lies in. While the section plane is above it, lobule.js paints it with its neighbours; from the moment the
+// plane comes into its top, this set draws it through a hole in lobule.js's face: the cut (the same look as the lobule's
+// painting, so nothing changes at that moment), which then clears over 0.3 decades to a tinted glass, and below it the
+// cell's inside in depth: the membrane's inner walls and floor, its mitochondria (FACTS n_mito, instanced lozenges placed
+// by the same function that paints them in the cut), folded sheets of rough endoplasmic reticulum around the nucleus, and
+// grains of glycogen. The nucleus itself is nucleus.js's (the glass leaves its cut alone). Before that, a soft speck marks
+// where our cell lies, until it is a dozen pixels wide.
+//   Every body here is a prism standing upright (the box, the lozenges): its vertices above the plane are lowered onto it,
+// which cuts a prism exactly with no discard, and one whose floor is above the plane is dropped whole; in a headset the
+// same lowering, sideways, keeps them inside the core. Lines (the reticulum) are dropped whole by their middle.
+//   Frame: one unit is size_hepatocyte / 2, axes the lobule's (x out from the central vein, z across the plate, y up), the
+// origin the cell's middle. Child: the nucleus, DLOB.NY units over the middle (the focus must be in the top 0.4 of each
+// child's ball: test D), its frame the cell's.
+//   Illustrative: the box (liver cells are many-sided), the nucleus off the middle, one nucleus (about a quarter of liver
+// cells have two), the mitochondria's shape and size, the reticulum's sheets, the glycogen's places, the colours.
+
+// the shared vertex chunk: the content frame (DIVE.u's uCI), lowered onto the plane and into the core
+const DCELL_FLAT = `
+uniform float uPlane, uCoreR, uCoreB;
+uniform mat4 uCI, uRootW;
+vec3 dcellFlat(vec3 c) {
+  c.y = min(c.y, uPlane);
+  float r2 = dot(c.xz, c.xz);
+  if (r2 > uCoreR * uCoreR) c.xz *= uCoreR / sqrt(r2);
+  return c;
+}`;
+
+SETS.cell = function (K) {
+  const { THREE } = K, set = K.newSet('cell'), D = DLOB, Lkey = DIVE_LKEY.cell, L = ZL(Lkey), Uc = D.Uc;
+  const child = { at: [0, D.NY, 0], q: [0, 0, 0, 1] };
+  const HX = D.BX / Uc, HY = D.BY / Uc, HZ = D.BZ / Uc, RNc = D.RN / Uc;   // (the box's half sizes and the nucleus, cell units)
+  const col = K.rgb(DCOL.cell), mk = {};
+  const st = Z => {
+    const s = Math.pow(10, L - Z), lf = L - Z, F = set.F || [0, 0.68, 0], plane = F[1] + DIVE.u.uPlane.value / s;
+    const wS = diveTier(s, DIVE_TIER.speck[0], DIVE_TIER.speck[1]);
+    const open = plane < HY;
+    // the cut clears to glass over 0.3 decades from the moment it opens
+    const zOpen = L - Math.log10(DIVE.u.uPlane.value / Math.max(1e-6, HY - F[1])), x = Math.min(1, Math.max(0, (zOpen - Z) / 0.3));
+    const glass = 1 - 0.62 * x * x * (3 - 2 * x);
+    // our nucleus's cut (nucleus.js draws it): once it covers the view (or the core), the cell's inside is out of sight
+    const dn = plane - D.NY, rs = dn < RNc ? Math.sqrt(RNc * RNc - dn * dn) : 0, dF = Math.hypot(F[0], F[2]);
+    const hid = (rs - dF) * s > DIVE.lim * 1.1;
+    return { s, lf, F, plane, wS, open, glass, inside: open && !hid };
+  };
+  Object.assign(set, {
+    L, Lkey, child, childKey: 'nucleus', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
+    // (shape: painted by lobule.js's face, among its neighbours; detail: from the moment the plane is in it)
+    tiers: { speck: DIVE_TIER.speck, shape: [-1.7, 0.1], detail: [0.1, 2.5], context: [0.6, 2.5] }, prime: [],
+    build(K2, F) { set.F = F; makeAll(F); return false; },
+    update(P) {
+      if (!mk.box) return;
+      const w = st(P.dz), s = w.s;
+      mk.speck.visible = w.wS > 0.003; mk.pm.uniforms.uW.value = w.wS;
+      const on = w.inside;
+      mk.box.visible = mk.cap.visible = on;
+      const lim = DIVE.lim * 1.2;
+      const nm = on ? diveRingCount(mk.RM, s, lim) : 0, ne = on ? diveRingCount(mk.RE, s, lim) : 0, ng = on ? diveRingCount(mk.RG, s, lim) : 0;
+      mk.mito.visible = nm > 0; mk.mito.count = nm;
+      mk.er.visible = ne > 0; mk.eg.setDrawRange(0, ne * 2);
+      mk.gly.visible = ng > 0; mk.gg.setDrawRange(0, ng);
+      if (on) {
+        const u = mk.u;
+        u.uK.value = 1 / s; u.uPxum.value = divePxu(s) / Uc; u.uGlass.value = w.glass;
+        u.uFog.value = 1 / (6 / Uc * s);   // (fog over about 6 µm under the plane)
+      }
+    },
+    // the cut covers the view from the moment it opens: the box about the focus
+    cover(Z, view = 1) {
+      const w = st(Z);
+      if (!w.open) return 0;
+      const d = Math.min(HX - Math.abs(w.F[0]), HZ - Math.abs(w.F[2])) * w.s;
+      return d >= view ? 1 : diveDiscCover(0, d, view);
+    },
+    sdf: p => Math.max(Math.abs(p[0]) - HX, Math.abs(p[1]) - HY, Math.abs(p[2]) - HZ),
+    contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
+    counts(Z) {
+      const w = st(Z), lf = L - Z;
+      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.box) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      const r = { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (w.wS > 0.003) { r.draws++; r.points++; }
+      if (w.inside) {
+        const lim = DIVE.lim * 1.2, nm = diveRingCount(mk.RM, w.s, lim), ne = diveRingCount(mk.RE, w.s, lim), ng = diveRingCount(mk.RG, w.s, lim);
+        r.draws += 2 + (nm > 0) + (ne > 0) + (ng > 0);
+        r.tris += 10 + 2 + nm * mk.mtri; r.segs += ne; r.points += ng;
+      }
+      return r;
+    },
+  });
+
+  function makeAll(F) {
+    const i = DIVE_CHAIN.indexOf('cell'), rnd = K.rng(4601);
+    const qi = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion(...DIVE.Q.cell).invert()));
+    // the shared uniforms: uK (cell units a view unit), uPxum (pixels a µm), uGlass (the cut's alpha), uFog, uO (the focus
+    // in lobule µm, where lobule.js's painting takes its coordinates)
+    const O = [D.RC + F[0] * Uc, D.YC + F[1] * Uc, F[2] * Uc];
+    mk.u = { uQi: { value: qi }, uK: { value: 1 }, uPxum: { value: 1 }, uGlass: { value: 1 }, uFog: { value: 1 }, uO: { value: new THREE.Vector3(...O) } };
+    Object.assign(mk.u, DIVE.u);
+    const fogF = `uniform float uFog, uPlane; varying vec3 vC;
+vec3 dcellFog(vec3 c) { float d = max(0.0, uPlane - vC.y) * uFog; return mix(c, vec3(0.40, 0.20, 0.22), 1.0 - exp(-d)); }`;
+    // ------------------------------------------------------------------------- the membrane's walls and floor --
+    // a box (cell units, focus-relative), seen from inside: back faces only
+    const bg = new THREE.BoxGeometry(2 * HX, 2 * HY, 2 * HZ).translate(-F[0], -F[1], -F[2]);
+    const bm = new THREE.ShaderMaterial({
+      uniforms: mk.u,
+      vertexShader: `${DCELL_FLAT}
+varying vec3 vC, vN;
+void main() { vec3 c = dcellFlat((uCI * modelMatrix * vec4(position, 1.0)).xyz); vC = c; vN = normalize((uCI * modelMatrix * vec4(normal, 0.0)).xyz);
+  gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0); }`,
+      fragmentShader: `${fogF}
+varying vec3 vN;
+void main() { vec3 n = -normalize(vN); float l = 0.55 + 0.45 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
+  gl_FragColor = vec4(dcellFog(vec3(0.80, 0.56, 0.56) * l), 1.0); }`,
+      side: THREE.BackSide,
+    });
+    mk.box = new THREE.Mesh(bg, bm);
+    // ----------------------------------------------------------------------------------------------- the cut --
+    // the box's top, lowered onto the plane: the cut through our cell, lobule.js's look (DLOB_GLSL), clearing to glass;
+    // pushed back a little, so the mitochondria cut by the plane show bare
+    const cg = new THREE.PlaneGeometry(2 * HX, 2 * HZ).rotateX(-Math.PI / 2).translate(-F[0], HY - F[1], -F[2]);
+    const cm = new THREE.ShaderMaterial({
+      uniforms: mk.u,
+      vertexShader: `${DCELL_FLAT}
+varying vec3 vC;
+void main() { vec3 c = dcellFlat((uCI * modelMatrix * vec4(position, 1.0)).xyz); vC = c; gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0); }`,
+      fragmentShader: `uniform mat3 uQi; uniform float uK, uPxum, uGlass; uniform vec3 uO; varying vec3 vC;
+${DIVE_OCTAVE}
+${DLOB_GLSL}
+void main() {
+  vec3 P = uO + uQi * vC * uK * ${Uc.toFixed(6)}, cr = P - vec3(DL_RC, DL_YC, 0.0);
+  vec4 c = dlobCell(P, cr, min(DL_BX - abs(cr.x), DL_BZ - abs(cr.z)), vec3(0.0, DL_NYU, 0.0), DL_RN, uPxum, 1.0);
+  gl_FragColor = vec4(c.rgb, c.a * uGlass);
+}`,
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
+    });
+    mk.cap = new THREE.Mesh(cg, cm);
+    // ------------------------------------------------------------------------------------------ mitochondria --
+    // one to a grid cube (lobule µm, DLOB.MG), kept by dlobKeep (in the box clear of
+    // the walls, the top, the floor and the nucleus, as lobule.js paints its neighbours'): a lozenge prism, its
+    // ends pointed, no floor (never seen: it is dropped whole once its floor is above the plane)
+    const ms = [], toCell = m => [(m[0] - D.RC) / Uc, (m[1] - D.YC) / Uc, m[2] / Uc];
+    const lo = [D.RC - D.BX, D.YC - D.BY, -D.BZ].map(x => Math.floor(x / D.MG) - 1), hi = [D.RC + D.BX, D.YC + D.BY, D.BZ].map(x => Math.floor(x / D.MG) + 1);
+    for (let a = lo[0]; a <= hi[0]; a++) for (let b = lo[1]; b <= hi[1]; b++) for (let c = lo[2]; c <= hi[2]; c++) {
+      const id = [a, b, c], m = dlobMitoC(id);
+      if (dlobKeep(m)) ms.push({ p: toCell(m), a: dlobMitoA(id) });
+    }
+    const A = D.MA, C = D.MC, H = D.MH, ring = [[A, 0], [A - C, C], [-(A - C), C], [-A, 0], [-(A - C), -C], [A - C, -C]];
+    const mp = [], mn = [], mi = [];
+    ring.forEach((v, k) => {   // the sides: a quad each
+      const w = ring[(k + 1) % 6], nx = w[1] - v[1], nz = -(w[0] - v[0]), nl = Math.hypot(nx, nz), b0 = mp.length / 3;
+      for (const [x, z, y] of [[v[0], v[1], -H], [w[0], w[1], -H], [w[0], w[1], H], [v[0], v[1], H]]) { mp.push(x, y, z); mn.push(nx / nl, 0, nz / nl); }
+      mi.push(b0, b0 + 2, b0 + 1, b0, b0 + 3, b0 + 2);
+    });
+    const t0 = mp.length / 3;
+    for (const v of ring) { mp.push(v[0], H, v[1]); mn.push(0, 1, 0); }
+    mi.push(t0, t0 + 2, t0 + 1, t0, t0 + 3, t0 + 2, t0, t0 + 5, t0 + 3, t0 + 3, t0 + 5, t0 + 4);
+    // (the winding is fixed below: each triangle faces its normal)
+    for (let k = 0; k < mi.length; k += 3) {
+      const p = j => [mp[3 * mi[j]], mp[3 * mi[j] + 1], mp[3 * mi[j] + 2]], a = p(k), b = p(k + 1), c = p(k + 2);
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const N = [mn[3 * mi[k]], mn[3 * mi[k] + 1], mn[3 * mi[k] + 2]];
+      if (n[0] * N[0] + n[1] * N[1] + n[2] * N[2] < 0) { const x = mi[k + 1]; mi[k + 1] = mi[k + 2]; mi[k + 2] = x; }
+    }
+    mk.mtri = mi.length / 3;
+    const mg = new THREE.BufferGeometry();
+    mg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(mp), 3)); mg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(mn), 3));
+    mg.setIndex(mi); mg.computeBoundingSphere();
+    const mm = new THREE.ShaderMaterial({
+      uniforms: Object.assign({ uH: { value: H } }, mk.u),
+      vertexShader: `${DCELL_FLAT}
+uniform float uH; varying vec3 vC, vN, vL;
+void main() {
+  mat4 m = modelMatrix * instanceMatrix;
+  vec3 c = (uCI * m * vec4(position, 1.0)).xyz;
+  vec3 c0 = (uCI * m * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  float bot = (uCI * m * vec4(0.0, -uH, 0.0, 1.0)).y, top = (uCI * m * vec4(0.0, uH, 0.0, 1.0)).y;
+  // (cut below its middle it narrows to nothing at its floor, as lobule.js paints it: nothing vanishes at once)
+  if (uPlane < c0.y) { float x = (c0.y - uPlane) / max(top - c0.y, 1e-9); c.xz = c0.xz + (c.xz - c0.xz) * sqrt(max(0.0, 1.0 - x * x)); }
+  vL = position; vN = normalize((uCI * m * vec4(normal, 0.0)).xyz);
+  c = dcellFlat(c); vC = c;
+  gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0);
+  if (bot > uPlane || top < uCoreB) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}`,
+      fragmentShader: `${fogF}
+uniform float uPxum; varying vec3 vN, vL;
+void main() {
+  vec3 n = normalize(vN); float l = 0.5 + 0.5 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
+  vec3 c = vec3(0.86, 0.50, 0.30) * l;
+  if (n.y > 0.5) {
+    // the cut (or the top): cristae across, a paler rim, as lobule.js paints its neighbours'
+    float de = min(${C.toFixed(6)} - abs(vL.z), (${A.toFixed(6)} - abs(vL.x) - abs(vL.z)) * 0.7071), aa = 1.0 / max(uPxum, 1e-4);
+    float st = abs(fract(vL.x * 3.0) - 0.5);
+    float cr = max((1.0 - smoothstep(0.1, 0.18, st)) * smoothstep(0.08, 0.16, de), 1.0 - smoothstep(0.04, 0.04 + aa, de)) * smoothstep(4.0, 9.0, 0.33 * uPxum);
+    c = mix(vec3(0.86, 0.50, 0.30), vec3(1.0, 0.80, 0.58), cr);
+  }
+  gl_FragColor = vec4(dcellFog(c), 1.0);
+}`,
+    });
+    mk.mito = new THREE.InstancedMesh(mg, mm, ms.length);
+    // nearest the focus first (the rings), each placed less the focus, turned about up (three's turn is the other way)
+    const mc = new Float64Array(ms.length * 3);
+    ms.forEach((o, k) => { mc[3 * k] = o.p[0]; mc[3 * k + 1] = o.p[1]; mc[3 * k + 2] = o.p[2]; });
+    mk.RM = diveRings(mc, F, 0.05);
+    const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), V3 = new THREE.Vector3(), S3 = new THREE.Vector3(1 / Uc, 1 / Uc, 1 / Uc), Y = new THREE.Vector3(0, 1, 0);
+    mk.RM.order.forEach((k, j) => {
+      const o = ms[k];
+      M4.compose(V3.set(o.p[0] - F[0], o.p[1] - F[1], o.p[2] - F[2]), Q4.setFromAxisAngle(Y, -o.a), S3);
+      mk.mito.setMatrixAt(j, M4);
+    });
+    mk.mito.instanceMatrix.needsUpdate = true;
+    // --------------------------------------------------------------------------- the endoplasmic reticulum --
+    // rough sheets in stacks beside the nucleus: each sheet part of a sphere about the nucleus's middle, drawn as its
+    // level lines (horizontal, so the plane drops a segment whole; each carries its middle for the core)
+    const nC = [0, D.NY, 0], segs = [];
+    for (let st2 = 0; st2 < 7; st2++) {
+      const az = rnd() * Math.PI * 2, el = (rnd() - 0.6) * 1.2, span = 0.5 + 0.3 * rnd(), spanE = 0.35 + 0.25 * rnd();
+      for (let sh = 0; sh < 3; sh++) {
+        const R = RNc + (1.1 + 0.6 * sh + 0.15 * (st2 % 3)) / Uc;
+        for (let e = el - spanE; e <= el + spanE; e += 0.42 / Uc / R) {
+          const y = nC[1] + R * Math.sin(e), rr = R * Math.cos(e), n = Math.max(3, Math.round(span * rr * Uc / 0.3));
+          for (let k = 0; k < n; k++) {
+            const a0 = az - span / 2 + span * k / n, a1 = a0 + span / n, wob = 0.15 / Uc * Math.sin(5 * a0 + sh);
+            const p0 = [rr * Math.cos(a0) + wob, y, rr * Math.sin(a0)], p1 = [rr * Math.cos(a1) + wob, y, rr * Math.sin(a1)];
+            if (set.sdf(p0) < -0.06 && set.sdf(p1) < -0.06) segs.push(p0, p1);
+          }
+        }
+      }
+    }
+    const mids = new Float64Array(segs.length / 2 * 3);
+    for (let k = 0; k < segs.length / 2; k++) for (let c = 0; c < 3; c++) mids[3 * k + c] = (segs[2 * k][c] + segs[2 * k + 1][c]) / 2;
+    mk.RE = diveRings(mids, F, 0.05);
+    const ep = new Float32Array(segs.length * 3), em = new Float32Array(segs.length * 3);
+    mk.RE.order.forEach((k, j) => {
+      for (let v = 0; v < 2; v++) for (let c = 0; c < 3; c++) { ep[3 * (2 * j + v) + c] = segs[2 * k + v][c] - F[c]; em[3 * (2 * j + v) + c] = mids[3 * k + c] - F[c]; }
+    });
+    mk.eg = new THREE.BufferGeometry();
+    mk.eg.setAttribute('position', new THREE.BufferAttribute(ep, 3)); mk.eg.setAttribute('aM', new THREE.BufferAttribute(em, 3));
+    mk.eg.computeBoundingSphere();
+    const lm = new THREE.ShaderMaterial({
+      uniforms: mk.u,
+      vertexShader: `${DCELL_FLAT}
+attribute vec3 aM; varying vec3 vC;
+bool dcOut(vec3 c) { return c.y > uPlane || c.y < uCoreB || dot(c.xz, c.xz) > uCoreR * uCoreR; }
+void main() { vC = (uCI * modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  if (dcOut((uCI * modelMatrix * vec4(aM, 1.0)).xyz)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
+      fragmentShader: `${fogF}
+void main() { gl_FragColor = vec4(dcellFog(vec3(0.62, 0.74, 0.92)), 1.0); }`,
+    });
+    mk.er = new THREE.LineSegments(mk.eg, lm);
+    // ------------------------------------------------------------------------------------------------ glycogen --
+    // rosettes in patches away from the nucleus: points of their true size (about 0.15 µm), under a pixel faint
+    const gp = [];
+    for (let n = 0; n < 70 && gp.length < 5600 * 3; n++) {
+      const c = [(rnd() * 2 - 1) * (HX - 0.15), (rnd() * 2 - 1) * (HY - 0.15), (rnd() * 2 - 1) * (HZ - 0.15)];
+      if (Math.hypot(c[0] - nC[0], c[1] - nC[1], c[2] - nC[2]) < RNc + 0.25) continue;
+      for (let k = 0; k < 80; k++) {
+        const p = [c[0] + K.gauss(rnd) * 0.07, c[1] + K.gauss(rnd) * 0.07, c[2] + K.gauss(rnd) * 0.07];
+        if (set.sdf(p) < -0.02 && Math.hypot(p[0] - nC[0], p[1] - nC[1], p[2] - nC[2]) > RNc + 0.05) gp.push(p);
+      }
+    }
+    const gc = new Float64Array(gp.length * 3);
+    gp.forEach((p, k) => { gc[3 * k] = p[0]; gc[3 * k + 1] = p[1]; gc[3 * k + 2] = p[2]; });
+    mk.RG = diveRings(gc, F, 0.05);
+    const ga = new Float32Array(gp.length * 3);
+    mk.RG.order.forEach((k, j) => { for (let c = 0; c < 3; c++) ga[3 * j + c] = gp[k][c] - F[c]; });
+    mk.gg = new THREE.BufferGeometry();
+    mk.gg.setAttribute('position', new THREE.BufferAttribute(ga, 3)); mk.gg.computeBoundingSphere();
+    const gm = new THREE.ShaderMaterial({
+      uniforms: Object.assign({ uD: { value: 0.15 / Uc }, uPx: K.U.uPx }, mk.u),
+      vertexShader: `uniform float uD, uPx; varying float vA; varying vec3 vC;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; vC = (uCI * modelMatrix * vec4(position, 1.0)).xyz;
+  float px = uD * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6); vA = clamp(px * px, 0.0, 1.0); gl_PointSize = clamp(px, 1.0, 48.0); }`,
+      fragmentShader: `${fogF}
+varying float vA;
+void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(dcellFog(vec3(0.95, 0.78, 0.88)), vA); }`,
+      transparent: true, depthWrite: false,
+    });
+    diveClip(gm);
+    mk.gly = new THREE.Points(mk.gg, gm);
+    // ------------------------------------------------------------------------------------------------ the speck --
+    // where our cell lies, under the cut, until it is a dozen pixels wide: soft, over the tissue (no depth test)
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-F[0], -F[1], -F[2]]), 3));
+    mk.pm = new THREE.ShaderMaterial({
+      uniforms: { uCol: { value: new THREE.Color(Math.min(1, col[0] * 1.15), Math.min(1, col[1] * 1.2), Math.min(1, col[2] * 1.2)) }, uW: { value: 1 }, uD: { value: 2 }, uPx: K.U.uPx },
+      vertexShader: `uniform float uD, uPx; varying float vA;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+  float px = uD * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6); vA = clamp(px * px, 0.0, 1.0); gl_PointSize = clamp(px, 1.0, 64.0); }`,
+      fragmentShader: `uniform vec3 uCol; uniform float uW; varying float vA;
+void main() { vec2 c = gl_PointCoord - 0.5; float d = dot(c, c); if (d > 0.25) discard; gl_FragColor = vec4(uCol, uW * vA * 0.7 * (1.0 - smoothstep(0.12, 0.25, d))); }`,
+      transparent: true, depthWrite: false, depthTest: false,
+    });
+    diveClip(mk.pm);
+    mk.speck = new THREE.Points(sg, mk.pm);
+    // (inside first, then the glass; the speck last)
+    mk.box.renderOrder = 10 + 3 * i; mk.mito.renderOrder = 10.3 + 3 * i; mk.er.renderOrder = 10.5 + 3 * i; mk.gly.renderOrder = 10.7 + 3 * i;
+    mk.cap.renderOrder = 11 + 3 * i; mk.speck.renderOrder = 12 + 3 * i;
+    for (const o of [mk.box, mk.cap, mk.mito, mk.er, mk.gly, mk.speck]) { o.frustumCulled = false; o.visible = false; }
+    set.mats.push(bm, cm, mm, lm, gm, mk.pm);
+    set.group.add(mk.box, mk.mito, mk.er, mk.gly, mk.cap, mk.speck);
+    set.prime = [sg, bg, cg, mg, mk.eg, mk.gg];
+  }
+  return set;
+};
