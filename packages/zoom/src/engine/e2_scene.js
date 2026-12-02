@@ -64,7 +64,8 @@ function zoomPanel() {
     ZPANEL.el = document.createElement('div');
     ZPANEL.el.id = 'zscale';
     ZPANEL.el.setAttribute('aria-live', 'off');
-    ZPANEL.el.style.cssText = 'font-size:15px;line-height:1.35;color:var(--muted);margin:0 0 10px;padding:6px 10px;border-left:3px solid ' + ZCOL.measured + ';background:rgba(255,196,107,0.07);border-radius:4px';
+    // (held at the panel's top while the story scrolls under it: always on screen)
+    ZPANEL.el.style.cssText = 'position:sticky;top:-14px;z-index:3;font-size:15px;line-height:1.35;color:var(--muted);margin:-12px 0 10px;padding:6px 10px;border-left:3px solid ' + ZCOL.measured + ';background:linear-gradient(rgba(255,196,107,0.09),rgba(255,196,107,0.09)),var(--panel-solid,#f3f6fb);border-radius:4px;box-shadow:0 6px 10px -6px rgba(0,0,0,0.35)';
     p.insertBefore(ZPANEL.el, st);
   }
   const r = zoomReadout(ZOOM.now.stop), s = `<b style="color:var(--ink)">${esc(r[1])}</b> · ${esc(r[2])} <span style="opacity:0.7">(${esc(r[0])}; the view: ${esc(zoomSize(Math.pow(10, ZOOM.now.z)))})</span>`;

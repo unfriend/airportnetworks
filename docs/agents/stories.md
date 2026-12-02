@@ -1,29 +1,30 @@
 # The built stories (tour, muscle, endotype, PET, microanatomy, ovary, qubits, mutation, tissue topology, soil, CDK5, pass, flock, robots, tutorial, design room)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 34: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (4.4 KB)
-- 81: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (9.4 KB)
-- 173: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 213: The muscle story (`packages/nmd/main.js`) is built the same way (5.5 KB)
-- 283: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 305: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 353: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 376: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 423: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 453: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 501: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 565: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 637: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.4 KB)
-- 735: The pass story (`packages/pass/main.js`) is built the same way (9.3 KB)
-- 821: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 904: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 972: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1022: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1076: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
-- 1146: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1200: The design room (`stories/design.js`) is built the same way (5.0 KB)
-- 1251: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (17.2 KB)
-- 1433: From CLAUDE.md (6.4 KB)
+- 35: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (4.4 KB)
+- 82: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (9.4 KB)
+- 174: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 214: The muscle story (`packages/nmd/main.js`) is built the same way (5.5 KB)
+- 284: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 306: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 354: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 377: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 424: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 454: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 502: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 566: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
+- 638: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.4 KB)
+- 736: The pass story (`packages/pass/main.js`) is built the same way (9.3 KB)
+- 822: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 905: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 973: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1023: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1077: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
+- 1147: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1201: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1228: The design room (`stories/design.js`) is built the same way (5.0 KB)
+- 1279: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (17.2 KB)
+- 1461: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1196,6 +1197,33 @@ Its brief is `src/SPEC.md`; its method and the measured sweep `src/README.md`.
   draws, triangles or points, all draw calls (`renderer.info`), frames a second from the set's own frame times; the
   shell's own read-out in a headset is B or Y twice; the Culling tab adds what each switch left out, near meshes and the
   culling's own CPU time. `src/sweep.mjs` measures it headless (`api().cullTime`, `force`, `freeze`, `ptMax`).
+
+## One thread (`packages/zoom/`, a story package on the Experiments set)
+
+*One thread* (kick *Across scales*, `list: "experiments"`, `needs` 253, not in `packages/order.json`, so
+`tools/engine/all.mjs` does not rebuild it; from 1 December 2026): one continuous zoom from the Earth's friendships to a
+city (Vienna), a person, the liver, a lobule, one liver cell and its protein network, a mitochondrion and ATP synthase,
+back across the cell into the nucleus, chromatin and one gene (ATP5F1A), the way its protein goes back into the machine,
+then all the way out; 13 chapters (426 s on the provisional clock), explore mode the same ladder under your control.
+The builders' contract is `packages/zoom/src/SPEC.md` (units, the route, anchors, budget, the harness `src/shot.mjs`);
+each set's notes are `src/sets/<set>.md`; the package's `README.md` says what is reused, measured and drawn.
+
+- The zoom: the story keys one param, `zway` (decades travelled along `ROUTE`, `src/sets/zoom.js`), with `zoomGo(t, id)`
+  (at most 1.0 decade a second, `ZOOM_MAX`; `zoomCheck` warns at load). `S.zoom` and each drawn stop's scale, place and
+  fade follow from it every frame (`zoomEval`): at most two stops drawn, each set's group scaled about the focus, never
+  `GL.rig` moved; no `keepClear` (the story's own `xrCap` keeps a 1.45-unit reach 0.35 m from the eyes).
+- Every number from `src/sets/facts.js` (`FACTS`, each with its source; `memory: true` where not fetched) or counted from
+  data at load; the narration's words follow `FACTS[k].say` (the integrator's corrections: the package's README).
+- Links: measured ones (protein contacts from ppicell's data, the machine's curated contacts) solid in `ZCOL.measured`;
+  drawn ones (friendships, city ties, vessels, cell neighbours, territories, chromatin loops) cooler, fainter, dashed
+  (`zLinkMat`), and the panel says *drawn, not data*.
+- Reused, pasted unchanged inside functions of their own (`REUSE` in `src/build.mjs`): lbi's `web.js`, `body.js`,
+  `atp.js`; micro's `organs.js` (its gallery cut); ppicell's `data`, `pdata`, `sides`, `psides`, `pnet`, `pathways`,
+  `cell`. Rebuild zoom (`node packages/zoom/src/build.mjs`, then `node tools/packages/scan.mjs`) after any of them changes.
+- The scale read-out: the page holds it at the panel's top (`#zscale`, sticky), the headset at its panel's foot (`xrHint`)
+  and beside the thread's ladder in the scene.
+- `collab.state()`: `{ v: 1, tab, scene, ctl }` (the stop and every stop's controls); the walk and camera are each
+  person's own. No `FORMAT` bump (a new story's state).
 
 ## The design room (`stories/design.js`) is built the same way
 

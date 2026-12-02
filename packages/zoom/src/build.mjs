@@ -26,7 +26,6 @@ const REUSE = [
   { name: 'LBI_WEB', files: ['packages/lbi/src/sets/web.js'], give: 'SETS' },
   { name: 'LBI_BODY', files: ['packages/lbi/src/sets/body.js'], give: 'SETS' },
   { name: 'LBI_ATP', files: ['packages/lbi/src/sets/atp.js'], give: 'SETS' },
-  { name: 'LBI_DNA', files: ['packages/lbi/src/sets/dna.js'], give: 'SETS' },
   { name: 'MICRO_ORGANS', files: ['packages/micro/src/sets/organs.js'], give: 'ORGAN3D', cut: "\n// the harness's gallery of the models" },
   { name: 'PPICELL', files: ['data', 'pdata', 'sides', 'psides', 'pnet', 'pathways', 'cell'].map(PP), give: '{ SETS, PPI_DATA, PDATA, PSIDES, PNET, PATHWAYS, PATHWAY_MIN }' },
 ];

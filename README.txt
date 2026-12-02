@@ -101,6 +101,10 @@ main set; #experiments opens it too. In it:
   - Protein crowds: up to a million balls standing for proteins, drawn two
      ways and culled four ways, with what each frame costs
      (packages/crowds/main.js)
+  - One thread: one zoom from the whole Earth's friendships down through a
+     city, a person, the liver, one cell and its proteins, a mitochondrion
+     and its machine, to one gene, ATP5F1A, and back out, one lit thread
+     followed all the way  (packages/zoom/main.js; not yet tried on a headset)
   - Six handshakes: the example story package  (packages/hello/main.js)
   Each opens by its address too (#proteins, #flock ...). In a shared room an
   experiment can be a circle (Add places it); Arrange all leaves them out.
@@ -1053,6 +1057,8 @@ packages/soil/src/ (sources of the soil story; node packages/soil/src/build.mjs 
 authors' files, not in the repository),
 packages/cdk5/src/ (sources of the CDK5 story; node packages/cdk5/src/build.mjs writes packages/cdk5/main.js; its data from a
 clone of the Menche lab's public CDK5_data repository, not in this one),
+packages/zoom/src/ (sources of One thread; node packages/zoom/src/build.mjs writes packages/zoom/main.js, also from the tour's
+globe, body and ATP synthase, the microanatomy story's organs and the cell story's model cell and data, pasted unchanged),
 packages/exposome/src/ (sources of the exposome story; node packages/exposome/src/build.mjs writes packages/exposome/main.js,
 also from the cell story's model cell and the airports story's globe; its data from the authors' Zenodo deposit, not in the
 repository),

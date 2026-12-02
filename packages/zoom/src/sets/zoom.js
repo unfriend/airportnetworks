@@ -45,7 +45,7 @@ const ROUTE = [
   { id: 'earth', k: 'earth' }, { id: 'city', k: 'city' }, { id: 'person', k: 'person' }, { id: 'liver', k: 'liver' },
   { id: 'tissue', k: 'tissue' }, { id: 'cell', k: 'cell' }, { id: 'mito', k: 'mito' }, { id: 'atp', k: 'atp' },
   { id: 'mito-out', k: 'mito' }, { id: 'cell-out', k: 'cell', node: 'nucleus' }, { id: 'nucleus', k: 'nucleus' },
-  { id: 'chromatin', k: 'chromatin' }, { id: 'helix', k: 'chromatin', z: Math.log10(2 * ZF('size_helix')), at: 'helix' },
+  { id: 'chromatin', k: 'chromatin' }, { id: 'string', k: 'chromatin', z: Math.log10(60 * ZF('size_helix')), at: 'helix' }, { id: 'helix', k: 'chromatin', z: Math.log10(2 * ZF('size_helix')), at: 'helix' },
   { id: 'gene-helix', k: 'gene', z: Math.log10(2 * ZF('size_helix')), at: 'start' }, { id: 'gene', k: 'gene' },
   { id: 'trip', k: 'trip', joint: ['centre', 'gene'] }, { id: 'machine', k: 'atp', joint: ['machine', 'centre'] },
   { id: 'mito-back', k: 'mito' }, { id: 'cell-back', k: 'cell' }, { id: 'tissue-back', k: 'tissue' },
@@ -164,7 +164,7 @@ function zoomEval(way, d, Z = ZOOM.now) {
   // a stop's `with`: drawn behind it in its frame, only while the hand-over's other stop is gone (v over 0.9)
   for (let q = 0; q < (O ? 2 : 1); q++) {
     const X = q ? B : A, wi = ZB[X.k].with;
-    if (!wi || by[wi[0]].on) continue;
+    if (!wi || (by[wi[0]].on && by[wi[0]].a > 0.003)) continue;   // (a hand-over's partner already faded out may be drawn behind)
     const e = by[wi[0]], x = by[X.k], a = wi[1] * x.a * (O ? zprog(q ? u : 1 - u, 0.9, 1) : 1);
     if (a <= 0.003) continue;
     e.on = true; e.a = a; e.s = x.s * Math.pow(10, ZB[wi[0]].L - ZB[X.k].L);

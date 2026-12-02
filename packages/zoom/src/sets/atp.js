@@ -52,6 +52,16 @@ SETS.atp = function (K) {
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(pv), 3));
     g.setIndex(ix);
   }
+  // lbi's depth-only pre-pass (on in the contacts view) is an icosahedron a sphere too: here an octahedron just inside the
+  // icosahedron above (8 triangles, not 20: the contacts view 59,000 triangles, not 84,000)
+  let pre = null;
+  inner.group.traverse(o => { if (!pre && o.isMesh && o.material.colorWrite === false && o.geometry.attributes.aTo) pre = o; });
+  if (pre) {
+    const r = 0.75, g = pre.geometry;   // (the icosahedron's faces are 0.79 from its centre)
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([r, 0, 0, -r, 0, 0, 0, r, 0, 0, -r, 0, 0, 0, r, 0, 0, -r]), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1]), 3));
+    g.setIndex([0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4, 2, 0, 5, 1, 2, 5, 3, 1, 5, 0, 3, 5]);
+  }
   const painted = { alpha: false, a: false };
   if (sph) {
     const g = sph.geometry, T = g.attributes.aTo.array, M4 = g.attributes.aMeta.array, C1 = g.attributes.aC1, n = g.attributes.aTo.count;

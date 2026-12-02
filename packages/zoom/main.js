@@ -2420,927 +2420,6 @@ void main() {
 };
 return SETS;
 });
-// Generated at build time from packages/lbi/src/sets/dna.js, unchanged: never edit it here.
-const ZUSE_LBI_DNA = zOnce(function () {
-const SETS = {};
-// ---- packages/lbi/src/sets/dna.js
-// The building blocks of life (slides 9-12): a long DNA double helix coils up into the 23 chromosomes, genes on them
-// give 25 protein chains that fold in the AlphaFold style, and those become a tiny patch in a field of about 20,000.
-SETS.dna = function (K) {
-  const { THREE, clamp, prog } = K;
-  const set = K.newSet('dna');
-  const PI = Math.PI, D2R = PI / 180;
-
-  // ------------------------------------------------------------- helpers --
-  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-  const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
-  const madd = (a, b, s) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
-  const { dot, cross } = K.v3, mix3 = K.v3.lerp;
-  // (Math.hypot is slow, and these run hundreds of thousands of times at load)
-  const len = a => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
-  const norm = a => { const l = 1 / (len(a) || 1); return [a[0] * l, a[1] * l, a[2] * l]; };
-  const dist = (a, b) => { const x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; return Math.sqrt(x * x + y * y + z * z); };
-  // two unit vectors perpendicular to d, with u x v = d
-  const basis = d => { const u = norm(cross(d, Math.abs(d[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])); return [u, cross(d, u)]; };
-  // rotate v about the unit axis k by angle a
-  const rot = (v, k, a) => {
-    const c = Math.cos(a), s = Math.sin(a), x = cross(k, v), d = dot(k, v) * (1 - c);
-    return [v[0] * c + x[0] * s + k[0] * d, v[1] * c + x[1] * s + k[1] * d, v[2] * c + x[2] * s + k[2] * d];
-  };
-  // the same rotation as a matrix (rows), for turning many points at once
-  const rotM = (k, a) => [rot([1, 0, 0], k, a), rot([0, 1, 0], k, a), rot([0, 0, 1], k, a)];
-  const mulM = (M, v) => [M[0][0] * v[0] + M[1][0] * v[1] + M[2][0] * v[2], M[0][1] * v[0] + M[1][1] * v[1] + M[2][1] * v[2], M[0][2] * v[0] + M[1][2] * v[1] + M[2][2] * v[2]];
-  const ri = (r, a, b) => a + Math.floor(r() * (b - a + 1));
-  const X0 = [1, 0, 0], Y0 = [0, 1, 0], Z0 = [0, 0, 1];
-
-  // A mesh under construction: typed float attributes by name (item sizes in sz) that grow as needed, and indices
-  const mesh0 = (sz, nv, ni) => { const b = { sz, a: {}, cap: 0, nv: 0, idx: new Uint32Array(ni || 4096), ni: 0 }; grow(b, nv || 4096, 0); return b; };
-  function grow(b, nv, ni) {
-    if (b.nv + nv > b.cap) {
-      let cap = Math.max(4096, b.cap * 2);
-      while (cap < b.nv + nv) cap *= 2;
-      for (const k in b.sz) { const a = new Float32Array(cap * b.sz[k]); if (b.a[k]) a.set(b.a[k]); b.a[k] = a; }
-      b.cap = cap;
-    }
-    if (b.ni + ni > b.idx.length) { let c = b.idx.length * 2; while (c < b.ni + ni) c *= 2; const x = new Uint32Array(c); x.set(b.idx); b.idx = x; }
-  }
-  // (v225: copies of the used part, the builder's doubled capacity let go. The attributes keep their arrays: three.js
-  // uploads them again from those after a lost WebGL context is restored)
-  function geoOf(b) {
-    const g = new THREE.BufferGeometry();
-    for (const k in b.sz) g.setAttribute(k, new THREE.BufferAttribute(b.a[k].slice(0, b.nv * b.sz[k]), b.sz[k]));
-    g.setIndex(new THREE.BufferAttribute(b.nv > 65535 ? b.idx.slice(0, b.ni) : Uint16Array.from(b.idx.subarray(0, b.ni)), 1));
-    b.a = {}; b.idx = null;
-    return g;
-  }
-  // set attribute k of vertices v0..v1-1 to the constant c
-  const fill = (b, k, v0, v1, c) => { const a = b.a[k], s = b.sz[k]; for (let v = v0; v < v1; v++) for (let q = 0; q < s; q++) a[v * s + q] = c[q]; };
-  const set3 = (a, v, x, y, z) => { a[3 * v] = x; a[3 * v + 1] = y; a[3 * v + 2] = z; };
-  const tangents = C => C.map((p, i) => {
-    const q = C[Math.min(i + 1, C.length - 1)], o = C[Math.max(i - 1, 0)], x = q[0] - o[0], y = q[1] - o[1], z = q[2] - o[2], l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
-    return [x * l, y * l, z * l];
-  });
-  // ring normals along a curve by parallel transport, pulled towards targets G[i] with weights W[i] (for ribbons)
-  function frames(C, T, G, W) {
-    const N = [];
-    let [nx, ny, nz] = basis(T[0])[0];
-    for (let i = 0; i < C.length; i++) {
-      const [tx, ty, tz] = T[i];
-      let d = nx * tx + ny * ty + nz * tz;
-      nx -= tx * d; ny -= ty * d; nz -= tz * d;
-      let l = Math.sqrt(nx * nx + ny * ny + nz * nz);
-      if (l < 1e-6) [nx, ny, nz] = basis(T[i])[0]; else { nx /= l; ny /= l; nz /= l; }
-      const g = G && W[i] > 0 && G[i];
-      if (g) {
-        d = g[0] * tx + g[1] * ty + g[2] * tz;
-        let gx = g[0] - tx * d, gy = g[1] - ty * d, gz = g[2] - tz * d;
-        l = Math.sqrt(gx * gx + gy * gy + gz * gz);
-        if (l > 1e-6) {
-          if (gx * nx + gy * ny + gz * nz < 0) l = -l;
-          const w = W[i];
-          gx = nx + (gx / l - nx) * w; gy = ny + (gy / l - ny) * w; gz = nz + (gz / l - nz) * w;
-          l = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1;
-          nx = gx / l; ny = gy / l; nz = gz / l;
-        }
-      }
-      N.push([nx, ny, nz]);
-    }
-    return N;
-  }
-  // sweep an elliptical ring of R vertices along centres C: half-axes AB[i] = [across (T x N), along N]; writes
-  // position and normal, and put(v, i, j) the vertex's other attributes; returns the first vertex
-  const RING = {};
-  for (const R of [6, 8, 10]) RING[R] = [...Array(R).keys()].map(j => [Math.cos(2 * PI * j / R), Math.sin(2 * PI * j / R)]);
-  function sweep(b, C, T, N, AB, R, put) {
-    const m = C.length, base = b.nv, ring = RING[R];
-    grow(b, m * R, (m - 1) * R * 6);
-    const P = b.a.position, NN = b.a.normal, I = b.idx;
-    for (let i = 0; i < m; i++) {
-      const n = N[i], t = T[i], c0 = C[i], a = AB[i][0], e = AB[i][1];
-      const wx = t[1] * n[2] - t[2] * n[1], wy = t[2] * n[0] - t[0] * n[2], wz = t[0] * n[1] - t[1] * n[0];
-      for (let j = 0; j < R; j++) {
-        const v = base + i * R + j, c = ring[j][0], s = ring[j][1];
-        set3(P, v, c0[0] + (wx * a * c + n[0] * e * s), c0[1] + (wy * a * c + n[1] * e * s), c0[2] + (wz * a * c + n[2] * e * s));
-        const nx = wx * e * c + n[0] * a * s, ny = wy * e * c + n[1] * a * s, nz = wz * e * c + n[2] * a * s, l = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
-        set3(NN, v, nx * l, ny * l, nz * l);
-        if (put) put(v, i, j);
-      }
-    }
-    let q = b.ni;
-    for (let i = 0; i < m - 1; i++) for (let j = 0; j < R; j++) {
-      const a0 = base + i * R + j, a1 = base + i * R + (j + 1) % R;
-      I[q++] = a0; I[q++] = a0 + R; I[q++] = a1; I[q++] = a1; I[q++] = a0 + R; I[q++] = a1 + R;
-    }
-    b.ni = q; b.nv += m * R;
-    return base;
-  }
-
-  // A lit material whose vertices move in GLSL (onBeforeCompile on MeshStandardMaterial, so the scene's lights apply).
-  // o: uniforms, head (vertex declarations), normal (replaces beginnormal: declare objectNormal and set dnaP),
-  // fhead, fmain (start of the fragment main), emis (added emissive)
-  function litMat(name, params, o) {
-    const m = new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 0.5, metalness: 0 }, params));
-    m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, o.uniforms || {});
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + (o.head || ''))
-        .replace('#include <beginnormal_vertex>', o.normal || '#include <beginnormal_vertex>\nvec3 dnaP = position;')
-        .replace('#include <begin_vertex>', 'vec3 transformed = dnaP;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + (o.fhead || ''))
-        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + (o.fmain || ''))
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  totalEmissiveRadiance += vec3(0.12, 0.18, 0.3) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);
-  ${o.emis || ''}`);
-    };
-    m.customProgramCacheKey = () => 'dna-' + name;
-    K.fade(set, m, 1);
-    return m;
-  }
-  const ROT_GLSL = 'vec3 dnaRot(vec3 v, vec3 k, float a) { float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }\n';
-  // 'chain order' colours as in structure viewers: the N-terminus blue, through green and yellow, to the C-terminus red
-  const RB_GLSL = 'vec3 dnaRb(float u) { vec3 k = clamp(abs(mod(4.0 * (1.0 - u) + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); return mix(vec3(1.0), k, 0.85) * 0.95; }\n';
-  const uRb = { value: 0 };
-
-  // ================================================================ DNA ====
-  // B-DNA in proportion: radius 1 nm, 10.5 base pairs per turn of 3.4 nm; the strands sit 140° apart around the
-  // axis, which opens the wide major and narrow minor grooves. The helix lies along x, from -3 to 3.
-  const HX = { r: 0.16, rise: 0.0518, half: 3 };
-  const NBP = Math.round(2 * HX.half / HX.rise), TW = 2 * PI / 10.5, GROOVE = 140 * D2R;
-  const SEQ = [];
-  { const r = K.rng(21); for (let i = 0; i < NBP; i++) SEQ.push(r() < 0.41 ? (r() < 0.5 ? 'G' : 'C') : (r() < 0.5 ? 'A' : 'T')); }
-  const PAIR = { A: 'T', T: 'A', G: 'C', C: 'G' };
-  const BASE = { A: K.rgb('#3ee08f'), T: K.rgb('#ff5a4b'), G: K.rgb('#ffb43b'), C: K.rgb('#4f9dff') };
-  const BB = [K.rgb('#6f93cf'), K.rgb('#9180c8')];
-  const bpX = i => -HX.half + (i + 0.5) * HX.rise;
-  const hb = mesh0({ position: 3, normal: 3, color: 3, aS: 1, aB: 1 }, 13000, 51000);
-  const hpts = K.pointsGeo(NBP * 2), hS = new Float32Array(NBP * 2);
-  // the two sugar-phosphate backbones: glossy tubes
-  for (let s = 0; s < 2; s++) {
-    const C = [], AB = [];
-    for (let k = 0; k <= NBP * 3; k++) {
-      const u = k / 3, a = (u - 0.5) * TW + s * GROOVE;
-      C.push([-HX.half + u * HX.rise, HX.r * Math.cos(a), HX.r * Math.sin(a)]); AB.push([0.024, 0.024]);
-    }
-    const T = tangents(C);
-    sweep(hb, C, T, frames(C, T), AB, 10, v => { set3(hb.a.color, v, BB[s][0], BB[s][1], BB[s][2]); hb.a.aS[v] = Math.abs(hb.a.position[3 * v]) / HX.half; });
-  }
-  // a flat slab (a base) from p0 to p1, thickness h along up, width w; flat-shaded faces
-  function slab(b, p0, p1, up, w, h, col, s) {
-    const d = sub(p1, p0), side = mul(norm(cross(d, up)), w / 2), u = mul(norm(up), h / 2);
-    const c = [];
-    for (const e of [0, 1]) for (const y of [-1, 1]) for (const x of [-1, 1]) c.push(add(add(e ? p1 : p0, mul(side, x)), mul(u, y)));
-    // faces as corner indices (counter-clockwise from outside) with normals
-    const F = [[[0, 2, 3, 1], mul(norm(d), -1)], [[4, 5, 7, 6], norm(d)], [[0, 1, 5, 4], mul(norm(u), -1)], [[2, 6, 7, 3], norm(u)],
-      [[0, 4, 6, 2], mul(norm(side), -1)], [[1, 3, 7, 5], norm(side)]];
-    for (const [q, n] of F) {
-      grow(b, 4, 6);
-      const v = b.nv;
-      q.forEach((k, z) => { b.a.position.set(c[k], 3 * (v + z)); b.a.normal.set(n, 3 * (v + z)); b.a.color.set(col, 3 * (v + z)); b.a.aS[v + z] = s; b.a.aB[v + z] = 1; });
-      b.idx.set([v, v + 1, v + 2, v, v + 2, v + 3], b.ni);
-      b.ni += 6; b.nv += 4;
-    }
-  }
-  for (let i = 0; i < NBP; i++) {
-    const x = bpX(i), a1 = i * TW, a2 = a1 + GROOVE, r = HX.r * 0.9;
-    const e1 = [x, r * Math.cos(a1), r * Math.sin(a1)], e2 = [x, r * Math.cos(a2), r * Math.sin(a2)];
-    const m = mix3(e1, e2, 0.5), g = mul(norm(sub(e2, e1)), 0.004), s = Math.abs(x) / HX.half;
-    slab(hb, e1, sub(m, g), X0, 0.042, 0.017, BASE[SEQ[i]], s);
-    slab(hb, e2, add(m, g), X0, 0.042, 0.017, BASE[PAIR[SEQ[i]]], s);
-    for (let k = 0; k < 2; k++) {
-      const a = k ? a2 : a1, j = 2 * i + k;
-      hpts.attributes.position.array.set([x, HX.r * Math.cos(a), HX.r * Math.sin(a)], 3 * j);
-      hpts.attributes.aCol.array.set(mix3(BB[k], [0.4, 0.7, 1], 0.5), 3 * j);
-      hpts.attributes.aSize.array[j] = 0.11; hpts.attributes.aA.array[j] = 0.22; hS[j] = Math.abs(x) / HX.half;
-    }
-  }
-  hpts.setAttribute('aS', new THREE.BufferAttribute(hS, 1));
-  const uRev = { value: 1 }, uRead = { value: 0 }, uHv = { value: 1 };
-  const hMat = litMat('helix', { roughness: 0.26, metalness: 0.05 }, {
-    uniforms: { uRev, uRead, uHv },
-    head: 'attribute float aS, aB; varying float vS, vX, vB;',
-    normal: '#include <beginnormal_vertex>\nvec3 dnaP = position; vS = aS; vX = position.x; vB = aB;',
-    fhead: 'uniform float uRev, uRead, uHv; varying float vS, vX, vB;',
-    fmain: 'if (vS > uRev) discard;',
-    // a soft self-glow (stronger on the thin base slabs, so the letters read by colour), a bright seam where the
-    // helix is still being written (fading out as it completes), a glow that runs along it as if reading, and a
-    // lift while it fades into the thread (so it goes as a light sheath, not dark smudges)
-    emis: `totalEmissiveRadiance += diffuseColor.rgb * (0.12 + 0.3 * vB + 0.55 * exp(-pow((vX - uRead) / 0.35, 2.0)) + 0.6 * (1.0 - uHv))
-    + vec3(0.7, 0.9, 1.0) * smoothstep(0.07, 0.0, uRev - vS) * (1.0 - smoothstep(0.93, 1.0, uRev));`,
-  });
-  const hg = new THREE.Group();
-  const hMesh = new THREE.Mesh(geoOf(hb), hMat);
-  // the halo fades with the helix (uHv)
-  const hGlow = new THREE.Points(hpts, K.points(set, { uniforms: { uRev, uHv }, head: 'attribute float aS; uniform float uRev, uHv;', vertex: 'vA *= step(aS, uRev) * uHv;' }));
-  // draw order of the see-through moments: the protein threads, then the chromosome thread, then the helix around it
-  hMesh.renderOrder = 2; hGlow.renderOrder = 3;
-  hg.add(hMesh, hGlow);
-  set.group.add(hg);
-
-  // ======================================================== chromosomes ====
-  // lengths (Mb, GRCh38) and centromere position (fraction of the length from the tip of the short arm p)
-  const CHR = [[248, .50], [242, .39], [198, .46], [190, .26], [181, .27], [171, .35], [159, .37], [145, .31], [138, .32],
-    [134, .30], [135, .39], [133, .27], [114, .15], [107, .16], [102, .18], [90, .41], [83, .30], [80, .23], [59, .44],
-    [64, .44], [47, .26], [51, .28], [156, .38]];
-  const ROWS = [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9, 10, 11], [12, 13, 14, 15, 16, 17], [18, 19, 20, 21, 22]];
-  const MB = 0.52 / 248, PITCH = 0.021, RC = 0.0155, RT = 0.0105, HW = 0.0275, SPACE = 0.265;
-  const KAR = [];
-  {
-    let y = 0;
-    const rows = ROWS.map(row => {
-      const up = Math.max(...row.map(k => CHR[k][0] * MB * CHR[k][1])), dn = Math.max(...row.map(k => CHR[k][0] * MB * (1 - CHR[k][1])));
-      y -= up; const yc = y; y -= dn + 0.1; return yc;
-    });
-    const top = 0, bottom = y + 0.1, shift = -(top + bottom) / 2;
-    ROWS.forEach((row, rw) => row.forEach((k, j) => {
-      const x = (j - (row.length - 1) / 2) * SPACE, yc = rows[rw] + shift;
-      KAR[k] = { ctr: [x, yc, -0.22 * x * x], L: CHR[k][0] * MB, c: CHR[k][1] };
-    }));
-  }
-  // spectral karyotyping paints each chromosome in its own colour
-  const KCOL = CHR.map((_, k) => { const c = new THREE.Color().setHSL((0.55 + k * 0.618034) % 1, 0.62, 0.62); return [c.r, c.g, c.b]; });
-  const cb = mesh0({ position: 3, normal: 3, color: 3, aP0: 3, aN0: 3, aC: 4, aPh: 1 }, 34000, 204000);
-  {
-    const total = 2 * CHR.reduce((s, c) => s + c[0], 0) * MB, sc = 2 * HX.half / total;
-    let xc = -HX.half;
-    const cr = K.rng(5);
-    for (let k = 0; k < 23; k++) {
-      const { ctr, L, c } = KAR[k], delay = 0.26 + 0.3 * k / 22, bow = (cr() - 0.5) * 0.04, lean = (cr() - 0.5) * 0.05;
-      for (const side of [-1, 1]) {
-        const seg = L * sc, x0 = xc; xc += seg;
-        const turns = L / PITCH, m = Math.ceil(turns * 8) + 1, C = [], AB = [], CO = [], TR = [], lc = L * Math.max(c, 1 - c);
-        for (let i = 0; i < m; i++) {
-          const s = i / (m - 1), arm = Math.abs(s - c) * L, tip = Math.min(s, 1 - s) * L;
-          // the sister chromatids splay apart towards their tips (in proportion to each arm, so small ones open too)
-          const ax = side * (HW + (0.016 + 0.06 * L) * Math.pow(arm / lc, 1.5)) + lean * (c - s), az = bow * Math.sin(PI * s);
-          const rc = RC * (1 - 0.5 * Math.exp(-((arm / 0.02) ** 2))) * Math.sqrt(clamp(tip / 0.018, 0.08, 1));
-          const ph = side * 2 * PI * turns * s;
-          C.push([ctr[0] + ax + rc * Math.cos(ph), ctr[1] + (c - s) * L, ctr[2] + az + rc * Math.sin(ph)]);
-          const rt = RT * (0.55 + 0.45 * Math.sqrt(clamp(tip / 0.012, 0, 1)));
-          AB.push([rt, rt]); TR.push(0.018 * (0.6 + 0.4 * Math.sqrt(clamp(tip / 0.01, 0, 1))));
-          CO.push(mul(KCOL[k], 1 - 0.45 * Math.exp(-((arm / 0.03) ** 2))));
-        }
-        const T = tangents(C);
-        // the uncoiled thread lies along the DNA's axis, each chromatid in its turn (a cord thick enough to read)
-        const v0 = sweep(cb, C, T, frames(C, T), AB, 6, (v, i, j) => {
-          const cs = RING[6][j][0], sn = RING[6][j][1];
-          const co = CO[i]; set3(cb.a.color, v, co[0], co[1], co[2]); set3(cb.a.aP0, v, x0 + seg * i / (m - 1), TR[i] * sn, TR[i] * cs); set3(cb.a.aN0, v, 0, sn, cs);
-        });
-        fill(cb, 'aC', v0, cb.nv, [ctr[0], ctr[1], ctr[2], delay]); fill(cb, 'aPh', v0, cb.nv, [k * 1.7]);
-      }
-    }
-  }
-  const uC = { value: 0 }, uT = { value: 0 };
-  const cMat = litMat('chrom', { roughness: 0.42 }, {
-    uniforms: { uC, uT },
-    head: 'attribute vec3 aP0, aN0; attribute vec4 aC; attribute float aPh; uniform float uC, uT;\n' +
-      'vec3 dnaRotY(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(c * v.x + s * v.z, v.y, -s * v.x + c * v.z); }',
-    // each chromosome coils up from the thread in its turn, flying a little towards you on the way, then sways
-    normal: `float ck = smoothstep(aC.w, aC.w + 0.42, uC);
-  float sw = 0.4 * sin(uT * 0.3 + aPh) * ck;
-  vec3 dnaP = mix(aP0, aC.xyz + dnaRotY(position - aC.xyz, sw), ck) + vec3(0.0, 0.0, 0.35) * sin(3.14159 * ck);
-  vec3 objectNormal = normalize(mix(aN0, dnaRotY(normal, sw), ck));`,
-    emis: 'totalEmissiveRadiance += diffuseColor.rgb * 0.16;',
-  });
-  const cMesh = new THREE.Mesh(geoOf(cb), cMat);
-  cMesh.frustumCulled = false; cMesh.renderOrder = 1;
-  set.group.add(cMesh);
-  // a point on chromosome k's axis, a fraction s from the tip of its short arm
-  const onChrom = (k, s) => { const { ctr, L, c } = KAR[k]; return [ctr[0], ctr[1] + (c - s) * L, ctr[2]]; };
-
-  // ============================================================ proteins ===
-  // Chains are built as in real structures, in ångström: α-helices (3.6 residues per turn, 1.5 Å rise, Cα on a
-  // 2.3 Å radius, right-handed), β-strands (3.3 Å per residue) in twisted sheets 4.8 Å apart, helices packed about
-  // 10 Å from each other and from sheets, loops that bulge outwards, and floppy low-confidence tails.
-  function helix(S, D, n, ph) {
-    const [u, v] = basis(D), ca = [], ori = [];
-    for (let i = 0; i < n; i++) {
-      const a = ph + i * 100 * D2R, o = add(mul(u, Math.cos(a)), mul(v, Math.sin(a)));
-      ca.push(add(madd(S, D, 1.5 * i), mul(o, 2.3))); ori.push(o);
-    }
-    return { t: 'H', ca, ori };
-  }
-  const helixAt = (C, D, n, ph) => { D = norm(D); return helix(madd(C, D, -0.75 * (n - 1)), D, n, ph || 0); };
-  function strandAt(C, D, n, N) {
-    D = norm(D);
-    const S = madd(C, D, -1.65 * (n - 1)), ca = [], ori = [];
-    for (let i = 0; i < n; i++) { ca.push(madd(S, D, 3.3 * i)); ori.push(N); }
-    return { t: 'E', ca, ori };
-  }
-  const Lp = (n, q, w) => ({ t: 'L', n, q, w });   // a loop of n residues (undefined: as many as it needs)
-  const tails = (r, a, b, c, d) => [{ t: 'N', n: ri(r, a, b) }, { t: 'C', n: ri(r, c, d) }];
-  const wrap = (els, tl) => [tl[0], ...els, tl[1]];
-  // a twisted sheet along A with strands spaced along X: specs [{ p: position, d: ±1, n: residues }]
-  // (β-sheets twist left-handed seen across the strands, about -18° per strand)
-  function sheet(A, X, specs) {
-    const Zs = cross(A, X);
-    return specs.map(s => strandAt(mul(X, 4.8 * s.p), rot(mul(A, s.d), X, -18 * D2R * s.p), s.n || 5, rot(Zs, X, -18 * D2R * s.p)));
-  }
-  const moveEls = (els, f, fv) => els.map(e => (e.ca ? Object.assign({}, e, { ca: e.ca.map(f), ori: e.ori.map(fv) }) : e));
-  const placeEls = (els, k, a, T) => moveEls(els, p => add(rot(p, k, a), T), v => rot(v, k, a));
-  // bend elements along x around a centre Rb below (a curved helix or solenoid)
-  const bendEls = (els, Rb) => els.map(e => (e.ca ? Object.assign({}, e, {
-    ca: e.ca.map(p => add([0, -Rb, 0], rot([0, Rb + p[1], p[2]], Z0, -p[0] / Rb))), ori: e.ori.map((v, i) => v && rot(v, Z0, -e.ca[i][0] / Rb)) }) : e));
-  const core = els => els.filter(e => e.ca);
-
-  // α/β sheets: strands in chain order; a crossover between parallel strands runs through a helix on the face that
-  // makes it right-handed (as in nearly all real proteins), neighbours with opposite directions get hairpins
-  function sheetFold(r, specs, o = {}) {
-    const A = Y0, X = X0, Zs = cross(A, X), sh = sheet(A, X, specs), els = [], used = { 1: [], '-1': [] };
-    specs.forEach((s, k) => {
-      if (k) {
-        const p = specs[k - 1];
-        if (s.d === p.d) {
-          const face = -Math.sign(s.d * (s.p - p.p)) || 1;
-          let hp = (s.p + p.p) / 2 + (r() - 0.5) * 0.3;
-          for (let it = 0; it < 8 && used[face].some(u => Math.abs(u - hp) < 2.1); it++) hp += (it % 2 ? -1 : 1) * 1.1 * (it + 1);
-          used[face].push(hp);
-          const D = rot(mul(A, -s.d), Zs, (r() - 0.5) * 50 * D2R);
-          els.push(Lp(), helixAt(add(mul(X, 4.8 * hp), mul(Zs, 10 * face)), D, ri(r, o.h0 || 10, o.h1 || 15), r() * 6), Lp());
-        } else els.push(Lp(Math.abs(s.p - p.p) <= 1 ? ri(r, 2, 4) : undefined));
-      }
-      els.push(sh[k]);
-    });
-    return els;
-  }
-  const RECIPES = {
-    // SRP9-like α-β-β-β-α: two helices packed on one face of a three-stranded antiparallel sheet
-    abm(r, o = {}) {
-      const Zs = cross(Y0, X0), sl = o.sl || [ri(r, 5, 7), ri(r, 6, 8), ri(r, 5, 7)];
-      const sh = sheet(Y0, X0, [{ p: -1, d: 1, n: sl[0] }, { p: 0, d: -1, n: sl[1] }, { p: 1, d: 1, n: sl[2] }]);
-      const h1 = helixAt(add(mul(X0, -5.3), mul(Zs, 10)), rot([0, -1, 0], Zs, 25 * D2R), o.h1 || ri(r, 12, 16), r() * 6);
-      const h2 = helixAt(add(mul(X0, 5.3), mul(Zs, 10)), rot([0, -1, 0], Zs, -20 * D2R), o.h2 || ri(r, 13, 17), r() * 6);
-      return wrap([h1, Lp(o.l1), sh[0], Lp(ri(r, 2, 3)), sh[1], Lp(ri(r, 2, 3)), sh[2], Lp(o.l2), h2], o.tl || tails(r, 0, 6, 0, 10));
-    },
-    // Rossmann-like: five parallel strands in the order 3-2-1-4-5, helices on both faces
-    ross(r) {
-      const n = () => ri(r, 4, 6);
-      return wrap(sheetFold(r, [{ p: 0, d: 1, n: n() }, { p: -1, d: 1, n: n() }, { p: -2, d: 1, n: n() }, { p: 1, d: 1, n: n() }, { p: 2, d: 1, n: n() }]), tails(r, 0, 8, 0, 12));
-    },
-    // flavodoxin-like: parallel strands 2-1-3-4-5
-    flav(r) {
-      const n = () => ri(r, 4, 6);
-      return wrap(sheetFold(r, [{ p: -1, d: 1, n: n() }, { p: -2, d: 1, n: n() }, { p: 0, d: 1, n: n() }, { p: 1, d: 1, n: n() }, { p: 2, d: 1, n: n() }]), tails(r, 2, 14, 0, 6));
-    },
-    // ferredoxin-like βαββαβ, antiparallel sheet 4-1-3-2, both helices on one face
-    fdx(r) {
-      const n = () => ri(r, 5, 7);
-      return wrap(sheetFold(r, [{ p: -0.5, d: -1, n: n() }, { p: 1.5, d: -1, n: n() }, { p: 0.5, d: 1, n: n() }, { p: -1.5, d: 1, n: n() }], { h0: 11, h1: 15 }), tails(r, 0, 12, 0, 16));
-    },
-    // a mixed sheet: wander across 4-5 strand positions; jumps go through helices
-    mix(r) {
-      const m = ri(r, 4, 5), left = [...Array(m).keys()], specs = [];
-      let p = left.splice(ri(r, 0, m - 1), 1)[0], d = 1;
-      specs.push({ p, d, n: ri(r, 4, 7) });
-      while (left.length) {
-        const adj = left.filter(q => Math.abs(q - p) === 1);
-        const q = adj.length && r() < 0.65 ? adj[ri(r, 0, adj.length - 1)] : left[ri(r, 0, left.length - 1)];
-        left.splice(left.indexOf(q), 1);
-        d = Math.abs(q - p) === 1 && r() < 0.8 ? -d : d; p = q;
-        specs.push({ p, d, n: ri(r, 4, 7) });
-      }
-      specs.forEach(s => { s.p -= (m - 1) / 2; });
-      const els = sheetFold(r, specs);
-      if (r() < 0.5) els.unshift(helixAt([0, 0, -11], rot([1, 0, 0], Y0, (r() - 0.5) * 0.8), ri(r, 12, 18), 0), Lp());
-      return wrap(els, tails(r, 0, 14, 0, 14));
-    },
-    // up-and-down helix bundles (three or four helices, slightly supercoiled)
-    bun(r, o = {}) {
-      const nH = o.n || ri(r, 3, 4), rad = nH === 3 ? 5.8 : 7.1, ln = o.len || ri(r, 15, 24), els = [];
-      for (let k = 0; k < nH; k++) {
-        const a = k * 2 * PI / nH, u = [Math.cos(a), 0, Math.sin(a)];
-        if (k) els.push(Lp(ri(r, 2, 5)));
-        els.push(helixAt(madd(mul(u, rad), Y0, (r() - 0.5) * 4), rot([0, k % 2 ? -1 : 1, 0], u, -14 * D2R), ln + ri(r, -3, 3), r() * 6));
-      }
-      return o.bare ? els : wrap(els, tails(r, 0, 14, 0, 18));
-    },
-    // globin-like all-α: 6-8 helices of different lengths around a core
-    glob(r, o = {}) {
-      const nH = o.n || ri(r, 6, 8), R = o.R || 9.5, cs = [], els = [];
-      let u = K.unit(r), prevEnd = null;
-      for (let k = 0; k < nH; k++) {
-        if (k) {
-          let best = u, bs = -1;
-          for (let it = 0; it < 16; it++) {
-            const c = rot(u, norm(cross(u, K.unit(r))), (62 + 25 * r()) * D2R);
-            const s = Math.min(...cs.map(q => Math.acos(clamp(dot(q, c), -1, 1))));
-            if (s > bs) { bs = s; best = c; }
-          }
-          u = best;
-        }
-        cs.push(u);
-        const n = o.len ? ri(r, o.len[0], o.len[1]) : ri(r, 8, 19), c = mul(u, R), [t1, t2] = basis(u), a = r() * PI;
-        let D = add(mul(t1, Math.cos(a)), mul(t2, Math.sin(a)));
-        if (prevEnd && dist(madd(c, D, -0.75 * n), prevEnd) > dist(madd(c, D, 0.75 * n), prevEnd)) D = mul(D, -1);
-        const h = helixAt(c, D, n, r() * 6);
-        if (k) els.push(Lp());
-        els.push(h); prevEnd = h.ca[n - 1];
-      }
-      return o.bare ? els : wrap(els, tails(r, 0, 10, 0, 12));
-    },
-    // Ig-like β-sandwich: two sheets packed face to face
-    ig(r) {
-      const Zs = cross(Y0, X0), A2 = rot(Y0, Zs, -30 * D2R), X2 = rot(X0, Zs, -30 * D2R);
-      const seq = [[1, 1], [1, 0], [2, 0], [2, 1], [1, 2], [1, 3], [2, 2]], els = [];
-      seq.forEach(([sh, p], k) => {
-        const A = sh === 1 ? Y0 : A2, X = sh === 1 ? X0 : X2, ps = sh === 1 ? p - 1.5 : p - 1, z = sh === 1 ? 5 : -5;
-        const d = k % 2 ? -1 : 1, n = ri(r, 6, 9), a = -18 * D2R * ps;
-        if (k) els.push(Lp());
-        els.push(strandAt(add(mul(X, 4.8 * ps), mul(Zs, -z)), rot(mul(A, d), X, a), n, rot(Zs, X, a)));
-      });
-      return wrap(els, tails(r, 0, 10, 0, 14));
-    },
-    // small β-barrel (SH3/OB-like): five strands on a cylinder, tilted
-    bar(r) {
-      const els = [];
-      for (let k = 0; k < 5; k++) {
-        const th = k * 72 * D2R, rad = [Math.cos(th), 0, Math.sin(th)];
-        if (k) els.push(Lp(k === 3 ? undefined : ri(r, 2, 4)));
-        els.push(strandAt(mul(rad, 7.5), rot([0, k % 2 ? -1 : 1, 0], rad, 40 * D2R), ri(r, 5, 8), rad));
-      }
-      if (r() < 0.5) els.push(Lp(), helixAt([0, -13, 2], [1, 0.2, 0.3], ri(r, 9, 13), 0));
-      return wrap(els, tails(r, 0, 12, 0, 16));
-    },
-    // TIM barrel: eight parallel strands inside, eight helices outside, right-handed βα crossovers
-    tim(r) {
-      const els = [];
-      for (let i = 0; i < 8; i++) {
-        const th = -i * 45 * D2R, rad = [Math.cos(th), 0, Math.sin(th)], t2 = th - 22.5 * D2R, rad2 = [Math.cos(t2), 0, Math.sin(t2)];
-        if (i) els.push(Lp());
-        els.push(strandAt(mul(rad, 7.3), rot(Y0, rad, 36 * D2R), 5, rad), Lp(), helixAt(mul(rad2, 16.5), rot([0, -1, 0], rad2, -18 * D2R), ri(r, 11, 14), r() * 6));
-      }
-      return wrap(els, tails(r, 0, 8, 0, 10));
-    },
-    // α-solenoid (HEAT-like): stacked helix pairs, twisting and curving
-    sol(r) {
-      const k = ri(r, 5, 7), els = [];
-      for (let j = 0; j < k; j++) {
-        const x = 9.6 * (j - (k - 1) / 2), g = j * 14 * D2R, tw = p => rot(p, X0, g);
-        if (j) els.push(Lp(ri(r, 3, 5)));
-        els.push(helixAt(tw([x, 0, -5]), tw([0.15, 1, 0]), ri(r, 11, 14), r() * 6), Lp(ri(r, 2, 4)),
-          helixAt(tw([x + 1.5, 0, 5]), tw([0.1, -1, 0]), ri(r, 11, 14), r() * 6));
-      }
-      return wrap(bendEls(els, 55), tails(r, 0, 10, 0, 14));
-    },
-    // seven transmembrane helices in a ring (receptor-like): N-terminus outside, a short helix 8 inside, then the tail
-    tm7(r) {
-      const els = [];
-      for (let k = 0; k < 7; k++) {
-        const th = (k * 360 / 7 + 10 * (r() - 0.5)) * D2R, u = [Math.cos(th), 0, Math.sin(th)];
-        if (k) els.push(k === 5 ? Lp(ri(r, 10, 15), -25, 2) : Lp(ri(r, 3, 6)));
-        els.push(helixAt([12 * u[0], 0, 9.5 * u[2]], rot([0, k % 2 ? 1 : -1, 0], u, (r() - 0.5) * 30 * D2R), ri(r, 21, 25), r() * 6));
-      }
-      const e = els[els.length - 1].ca, end = e[e.length - 1], out = norm([end[0], 0, end[2]]);
-      els.push(Lp(3), helixAt(add(add(end, [0, -5, 0]), mul(cross(Y0, out), -7)), cross(Y0, out), ri(r, 9, 11), 0));
-      return wrap(els, tails(r, 14, 26, 10, 22));
-    },
-    // C2H2 zinc fingers: β-hairpin plus helix, three or four in a row along a spiral
-    znf(r) {
-      const nf = ri(r, 3, 4), els = [];
-      for (let j = 0; j < nf; j++) {
-        const a = j * 100 * D2R, T = [10 * Math.cos(a), j * 11 - (nf - 1) * 5.5, 10 * Math.sin(a)];
-        const f = [strandAt([-2.4, 2, 0], Y0, 3, Z0), Lp(2), strandAt([2.4, 2, 0], [0, -1, 0], 3, Z0), Lp(2), helixAt([1, 0, -8.5], [0.2, 1, 0.1], 12, r() * 6)];
-        if (j) els.push(Lp(5, -10));
-        els.push(...placeEls(f, Y0, a + PI / 2, T));
-      }
-      return wrap(els, tails(r, 6, 18, 4, 14));
-    },
-    // leucine-rich repeats: a horseshoe, parallel strands inside, helices outside
-    lrr(r) {
-      const n = ri(r, 9, 12), dp = 4.8 / 20, els = [];
-      for (let j = 0; j < n; j++) {
-        const p = (j - (n - 1) / 2) * dp, u = [Math.cos(p), Math.sin(p), 0], u2 = [Math.cos(p + dp / 2), Math.sin(p + dp / 2), 0];
-        if (j) els.push(Lp(ri(r, 3, 4)));
-        els.push(strandAt(mul(u, 20), Z0, 3, u), Lp(ri(r, 3, 4)), helixAt(mul(u2, 30), [0, 0, -1], ri(r, 6, 8), r() * 6));
-      }
-      return wrap(placeEls(els, Z0, 0, [-25, 0, 0]), tails(r, 0, 8, 0, 10));
-    },
-    // calmodulin-like dumbbell: two four-helix lobes joined by a long central helix
-    cam(r) {
-      const l1 = RECIPES.glob(r, { n: 4, R: 7, len: [9, 12], bare: true }), l2 = RECIPES.glob(r, { n: 4, R: 7, len: [9, 12], bare: true });
-      const c = helixAt([0, 0, 0], [1, 0.1, 0], ri(r, 22, 28), 0);
-      return wrap([...placeEls(l1, Y0, 0, [-28, -3, 0]), Lp(), c, Lp(), ...placeEls(l2, Y0, PI, [28, 3, 0])], tails(r, 0, 8, 0, 6));
-    },
-    // two helices in an antiparallel coiled-coil hairpin, with floppy ends
-    cc(r) {
-      const n = ri(r, 24, 32);
-      return wrap([helixAt([-4.8, 0, 0], rot(Y0, Z0, 9 * D2R), n, 0), Lp(ri(r, 3, 5)), helixAt([4.8, 0, 0], rot([0, -1, 0], Z0, -9 * D2R), n, 1)], tails(r, 6, 20, 10, 28));
-    },
-    // two domains on a flexible linker
-    two(r) {
-      const a = RECIPES.bun(r, { n: 3, len: ri(r, 13, 17), bare: true });
-      const b = r() < 0.5 ? RECIPES.abm(r).slice(1, -1) : RECIPES.bar(r).slice(1, -1);
-      return wrap([...placeEls(a, K.unit(r), r() * 6, [-17, -2, 0]), Lp(ri(r, 9, 14), -30, 3), ...placeEls(b, K.unit(r), r() * 6, [17, 3, 2])], tails(r, 0, 12, 0, 12));
-    },
-    // mostly disordered, with a small folded core
-    dis(r) {
-      return wrap(RECIPES.bun(r, { n: 3, len: ri(r, 10, 13), bare: true }), tails(r, 24, 40, 20, 34));
-    },
-    // a single long, gently curved helix with floppy ends (GNG5-like)
-    lhx(r, o = {}) {
-      const n = o.n || ri(r, 30, 44);
-      return wrap(bendEls([helixAt([0, 0, 0], X0, n, 0)], 70), o.tl || tails(r, 4, 12, 8, 22));
-    },
-  };
-  // the long helix of GNG5 is surer in its middle than at its ends
-  const confFns = {
-    GNG5: (e, i, m) => (e.t === 'H' ? 1 - 18 * Math.pow(Math.abs(2 * i / (m - 1) - 1), 1.5) : 0),
-  };
-
-  // fill in loops and tails, and give every residue a confidence (pLDDT, 0-100) as AlphaFold would
-  function loopPts(A, dA, B, dB, n, C, r, w) {
-    const d = dist(A, B);
-    n = Math.max(n === undefined ? Math.round(d / 3.4) + ri(r, 1, 2) : n, Math.ceil(d / 3.7) - 1, 1);
-    const target = 3.8 * (n + 1), ch = norm(sub(B, A)), mid = mix3(A, B, 0.5);
-    let out = sub(mid, C);
-    out = sub(out, mul(ch, dot(out, ch)));
-    out = len(out) < 1 ? basis(ch)[0] : norm(out);
-    const h = Math.min(6, 0.25 * d + 2.5);
-    // a cubic Bézier leaving A along dA and arriving at B along dB, bulged outwards until it is long enough
-    const bez = (bulge, m) => {
-      const P1 = madd(madd(A, dA, h), out, bulge), P2 = madd(madd(B, dB, -h), out, bulge), pts = [];
-      for (let k = 0; k <= m; k++) {
-        const t = k / m, u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, e = t * t * t;
-        pts.push([a * A[0] + b * P1[0] + c * P2[0] + e * B[0], a * A[1] + b * P1[1] + c * P2[1] + e * B[1], a * A[2] + b * P1[2] + c * P2[2] + e * B[2]]);
-      }
-      return pts;
-    };
-    let bulge = 0;
-    for (let it = 0; it < 16; it++) {
-      const q = bez(bulge, 12);
-      let L = 0; for (let k = 1; k < q.length; k++) L += dist(q[k], q[k - 1]);
-      if (L >= target * 0.96) break;
-      bulge += Math.max(1.2, (target - L) * 0.45);
-    }
-    const pts = bez(bulge, 24);
-    // resample n points at equal arc length strictly between A and B
-    const cum = [0]; for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + dist(pts[k], pts[k - 1]));
-    const out2 = [];
-    for (let k = 1, j = 1; k <= n; k++) {
-      const s = cum[cum.length - 1] * k / (n + 1);
-      while (cum[j] < s && j < cum.length - 1) j++;
-      const f = (s - cum[j - 1]) / (cum[j] - cum[j - 1] || 1);
-      out2.push(madd(mix3(pts[j - 1], pts[j], f), K.unit(r), (0.35 + w) * r()));
-    }
-    return out2;
-  }
-  function tailPts(P, dir, n, C, Rc, r) {
-    const pts = [], turn = 0.2 + 0.25 * r();
-    let p = P, d = norm(add(norm(dir), norm(sub(P, C)))), ax = K.unit(r);
-    for (let i = 0; i < n; i++) {
-      ax = norm(madd(ax, K.unit(r), 0.7));
-      d = rot(d, ax, turn);
-      const o = sub(p, C), ro = len(o);
-      if (ro > Rc + 11) d = norm(madd(d, o, -0.9 / ro));
-      else if (ro < Rc * 0.85) d = norm(madd(d, o, 1.0 / ro));
-      p = madd(p, d, 3.8); pts.push(p);
-    }
-    return pts;
-  }
-  const startDir = e => (e.t === 'H' ? norm(sub(e.ca[Math.min(4, e.ca.length - 1)], e.ca[0])) : norm(sub(e.ca[e.ca.length - 1], e.ca[0])));
-  const endDir = e => (e.t === 'H' ? norm(sub(e.ca[e.ca.length - 1], e.ca[Math.max(0, e.ca.length - 5)])) : norm(sub(e.ca[e.ca.length - 1], e.ca[0])));
-  function chain(els, r, o = {}) {
-    const cs = core(els);
-    let C = [0, 0, 0], cnt = 0, Rc = 0;
-    for (const e of cs) for (const p of e.ca) { C = add(C, p); cnt++; }
-    C = mul(C, 1 / cnt);
-    for (const e of cs) for (const p of e.ca) Rc = Math.max(Rc, dist(p, C));
-    const ca = [], ss = [], ori = [], pl = [], q0 = o.q || 0, cf = o.cf || (() => 0);
-    els.forEach((e, k) => {
-      if (e.ca) {
-        const m = e.ca.length;
-        e.ca.forEach((p, i) => { ca.push(p); ss.push(e.t); ori.push(e.ori[i]); pl.push((i === 0 || i === m - 1 ? 84 + 8 * r() : 90 + 7 * r()) + q0 + cf(e, i, m)); });
-      } else if (e.t === 'L') {
-        const a = els[k - 1], b = els[k + 1], pts = loopPts(a.ca[a.ca.length - 1], endDir(a), b.ca[0], startDir(b), e.n, C, r, e.w || 0), m = pts.length;
-        pts.forEach((p, i) => {
-          const mid = Math.sin(PI * (i + 1) / (m + 1)) * clamp((m - 4) / 9, 0, 1);
-          ca.push(p); ss.push('L'); ori.push(null); pl.push(87 + 6 * r() - 26 * mid + (e.q || 0) + q0);
-        });
-      }
-    });
-    const tail = (e, P, d) => tailPts(P, d, e.n, C, Rc, r).map((p, i) => [p, 70 - 44 * Math.pow((i + 1) / e.n, 0.8) + 8 * (r() - 0.5) + q0 * 0.5]);
-    const f = els[0], l = els[els.length - 1];
-    if (f.t === 'N' && f.n > 0) {
-      const t = tail(f, ca[0], mul(startDir(cs[0]), -1)).reverse();
-      ca.unshift(...t.map(x => x[0])); pl.unshift(...t.map(x => x[1])); ss.unshift(...t.map(() => 'L')); ori.unshift(...t.map(() => null));
-    }
-    if (l.t === 'C' && l.n > 0) {
-      const t = tail(l, ca[ca.length - 1], endDir(cs[cs.length - 1]));
-      ca.push(...t.map(x => x[0])); pl.push(...t.map(x => x[1])); ss.push(...t.map(() => 'L')); ori.push(...t.map(() => null));
-    }
-    return { ca, ss, ori, pl: pl.map(v => clamp(v, 20, 98)) };
-  }
-
-  // the 25 chains of the grid: three real proteins (in the shape of their AlphaFold models), then 22 illustrative folds
-  function srp9(r) {   // 86 residues
-    return chain(RECIPES.abm(r, { sl: [7, 8, 7], h1: 17, h2: 18, l1: 4, l2: 5, tl: [{ t: 'N', n: 2 }, { t: 'C', n: 12 }] }), r);
-  }
-  function lenep(r) {   // 61 residues (UniProt Q9Y5L5), mostly disordered: two short helices of low confidence
-    const h1 = helixAt([-6, 2, 0], [1, 0.3, 0.2], 12, 0), h2 = helixAt([6, -5, 4], [-0.2, 1, 0.4], 9, 1);
-    h1.q = -28; h2.q = -22;
-    return chain([{ t: 'N', n: 19 }, h1, Lp(9, -32, 2.5), h2, { t: 'C', n: 12 }], r, { cf: e => e.q || 0 });
-  }
-  function gng5(r) {   // 68 residues: one long helix with floppy ends
-    return chain(RECIPES.lhx(r, { n: 38, tl: [{ t: 'N', n: 9 }, { t: 'C', n: 21 }] }), r, { cf: confFns.GNG5 });
-  }
-  const GRID_KINDS = ['tim', 'bun', 'ig', 'tm7', 'ross', 'cc', 'lrr', 'glob', 'bar', 'sol', 'fdx', 'znf', 'cam', 'mix', 'two',
-    'flav', 'dis', 'glob', 'ig', 'mix', 'bar', 'bun'];
-  const NAMES = ['SRP9', 'LENEP', 'GNG5'];
-  const GENES = [[0, 0.907], [0, 0.622], [0, 0.34]];   // all three on chromosome 1: 1q42.12, 1q21.3, 1p22.3
-  const folds = [srp9(K.rng(901)), lenep(K.rng(902)), gng5(K.rng(903))];
-  GRID_KINDS.forEach((k, i) => { const r = K.rng(1000 + i * 17); folds.push(chain(RECIPES[k](r), r, { q: r() < 0.3 ? -6 : 0 })); });
-  const MINI_KINDS = ['tim', 'bun', 'ig', 'tm7', 'ross', 'cc', 'lrr', 'glob', 'bar', 'sol', 'fdx', 'znf', 'cam', 'mix', 'two', 'flav', 'dis', 'abm', 'lhx'];
-
-  // AlphaFold confidence colours: very high, confident, low, very low
-  const AF = ['#0053d6', '#65cbf3', '#ffdb13', '#ff7d45'].map(K.rgb);
-  const afCol = p => AF[p >= 90 ? 0 : p >= 70 ? 1 : p >= 50 ? 2 : 3];
-  // centre on the confident core and size to fit; returns a copy turned by the rotation (k, a)
-  function fit(ch, target, k, a) {
-    if (!ch.fit) {
-      let C = [0, 0, 0], n = 0;
-      ch.ca.forEach((p, i) => { if (ch.pl[i] >= 70) { C = add(C, p); n++; } });
-      C = mul(C, 1 / Math.max(n, 1));
-      const ds = ch.ca.map(p => dist(p, C)).sort((x, y) => x - y), R90 = ds[Math.floor(ds.length * 0.9)], Rm = ds[ds.length - 1];
-      ch.fit = { C, s: Math.min(1 / R90 * Math.pow(R90 / 22, 0.3), 1.25 / Rm) };
-    }
-    const [cx, cy, cz] = ch.fit.C, M = rotM(k, a);
-    return { ca: ch.ca.map(p => mulM(M, [p[0] - cx, p[1] - cy, p[2] - cz])), ori: ch.ori.map(v => v && mulM(M, v)), ss: ch.ss, pl: ch.pl, s: ch.fit.s * target };
-  }
-  // the cartoon: samples along a Catmull-Rom spline through the Cα atoms with ribbon targets, half-axes and colours
-  const PROF = { H: [1.5, 0.38, 1], E: [1.6, 0.38, 1], L: [0.5, 0.5, 0] };   // half-axes in Å, and ribbon or not
-  const crs = (P, i, f) => {
-    const p0 = P[Math.max(i - 1, 0)], p1 = P[i], p2 = P[Math.min(i + 1, P.length - 1)], p3 = P[Math.min(i + 2, P.length - 1)], f2 = f * f, f3 = f2 * f;
-    const q = k => 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * f + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * f2 + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * f3);
-    return [q(0), q(1), q(2)];
-  };
-  function cartoon(ch, sh, so, sc) {
-    const n = ch.ca.length, xs = [], ends = [];
-    for (let i = 0; i < n; i++) if (ch.ss[i] === 'E' && ch.ss[i + 1] !== 'E') ends.push(i);
-    for (let i = 0; i < n - 1; i++) {
-      const m = ch.ss[i] === 'H' || ch.ss[i + 1] === 'H' ? sh : so;
-      for (let j = 0; j < m; j++) xs.push(i + j / m);
-    }
-    xs.push(n - 1);
-    for (const e of ends) if (e >= 1.05) xs.push(e - 1.04);   // a crisp arrow base
-    xs.sort((a, b) => a - b);
-    for (let i = xs.length - 1; i > 0; i--) if (xs[i] - xs[i - 1] < 0.01) xs.splice(i, 1);
-    const C = [], G = [], W = [], AB = [], COL = [];
-    for (const x of xs) {
-      const i = Math.min(Math.floor(x), n - 2), f = x - i, a = PROF[ch.ss[i]], b = PROF[ch.ss[i + 1]], c = crs(ch.ca, i, f);
-      C.push([c[0] * sc, c[1] * sc, c[2] * sc]);
-      const oa = ch.ori[i], ob = ch.ori[i + 1];
-      G.push(oa && ob ? mix3(oa, ob, f) : oa || ob);
-      W.push((a[2] ? 1 - f : 0) + (b[2] ? f : 0));
-      let ab0 = a[0] + (b[0] - a[0]) * f, ab1 = a[1] + (b[1] - a[1]) * f;
-      for (const e of ends) if (x >= e - 1 && x <= e + 0.6) { const u = (x - e + 1) / 1.6; ab0 = 2.5 + (0.5 - 2.5) * u; ab1 = 0.38 + 0.12 * u; }
-      AB.push([ab0 * sc, ab1 * sc]);
-      COL.push(afCol(ch.pl[Math.round(x)]));
-    }
-    return { C, G, W, AB, COL, xs };
-  }
-
-  // ---- the 5 x 5 grid, on a gently curved wall facing +z
-  const GRID = 0.42, FOLD_N = 25;
-  const gridAt = k => { const x = (k % 5 - 2) * GRID, y = (2 - Math.floor(k / 5)) * GRID; return [x, y, -0.14 * (x * x + y * y)]; };
-  const gb = mesh0({ position: 3, normal: 3, color: 3, aP0: 3, aN0: 3, aG: 3, aCtr: 3, aSpin: 4, aK: 2, aU: 1 }, 64000, 380000);
-  const geneOf = [];
-  {
-    const gr = K.rng(77), tot = CHR.reduce((s, c) => s + c[0], 0);
-    for (let k = 0; k < FOLD_N; k++) {
-      let g = GENES[k];
-      if (!g) { let x = gr() * tot, c = 0; while (x > CHR[c][0]) x -= CHR[c++][0]; g = [c, 0.05 + 0.9 * gr()]; }
-      geneOf.push(onChrom(g[0], g[1]));
-    }
-  }
-  folds.slice(0, FOLD_N).forEach((ch, k) => {
-    const r = K.rng(300 + k), ctr = gridAt(k);
-    // turn each chain to show its best side; the three named ones are set by hand
-    const turn = [[[0, 1, 0], 0.5], [[1, 0, 0], 0.4], [[0, 0, 1], 0.6]][k] || [K.unit(r), r() * 6];
-    const f = fit(ch, 0.165, turn[0], turn[1]), s = f.s, cart = cartoon(f, 3, 2, s), C = cart.C, AB = cart.AB, T = tangents(C), N = frames(C, T, cart.G, cart.W);
-    const spin = norm([(r() - 0.5) * 0.3, 1, (r() - 0.5) * 0.3]), sp = (0.1 + 0.1 * r()) * (r() < 0.5 ? -1 : 1);
-    // (the last chain leaves its gene before the chromosomes fade, at dna_fold 0.36)
-    const delay = 0.04 + 0.3 * k / (FOLD_N - 1), ph = r() * 6;
-    // the unfolded chain: a thin wavy thread at its gene, about to fold
-    const n = f.ca.length, Lu = 0.12 + 0.18 * Math.sqrt(n / 120), du = norm([1, (r() - 0.5) * 0.6, (r() - 0.5) * 0.4]), [w1, w2] = basis(du), rr = 0.5 * s;
-    const U0 = cart.xs.map(x => { x /= n - 1; return add(madd(mul(du, (x - 0.5) * Lu), w1, 0.012 * Math.sin(x * 19 + k)), mul(w2, 0.01 * Math.cos(x * 13 + k))); });
-    const O = RING[8].map(([cs, sn]) => add(mul(w1, cs), mul(w2, sn)));
-    const v0 = sweep(gb, C, T, N, AB, 8, (v, i, j) => {
-      const u = U0[i], o = O[j];
-      const co = cart.COL[i]; set3(gb.a.color, v, co[0], co[1], co[2]); set3(gb.a.aP0, v, u[0] + o[0] * rr, u[1] + o[1] * rr, u[2] + o[2] * rr); set3(gb.a.aN0, v, o[0], o[1], o[2]);
-      gb.a.aU[v] = cart.xs[i] / (n - 1);
-    });
-    fill(gb, 'aG', v0, gb.nv, geneOf[k]); fill(gb, 'aCtr', v0, gb.nv, ctr); fill(gb, 'aSpin', v0, gb.nv, [...spin, sp]); fill(gb, 'aK', v0, gb.nv, [delay, ph]);
-  });
-  const uF = { value: 0 }, uFld = { value: 0 };
-  const fMat = litMat('fold', { roughness: 0.48 }, {
-    uniforms: { uF, uT, uFld, uRb },
-    head: 'attribute vec3 aP0, aN0, aG, aCtr; attribute vec4 aSpin; attribute vec2 aK; attribute float aU; uniform float uF, uT, uRb;\n' + ROT_GLSL + RB_GLSL,
-    // threads grow out of their genes, fly to their places and fold, slowly turning
-    normal: `float fk = smoothstep(aK.x, aK.x + 0.5, uF);
-  float gr = smoothstep(aK.x * 0.3, aK.x * 0.3 + 0.08, uF);
-  float ang = aK.y + uT * aSpin.w;
-  vec3 dnaP = mix(aG + aP0 * gr, aCtr + dnaRot(position, aSpin.xyz, ang), fk) + vec3(0.0, 0.0, 0.3) * sin(3.14159 * fk);
-  vec3 objectNormal = normalize(mix(aN0, dnaRot(normal, aSpin.xyz, ang), fk));
-  #ifdef USE_COLOR
-  vColor = mix(vec3(0.85, 0.9, 1.0), mix(vColor, dnaRb(aU), uRb), smoothstep(0.35, 0.9, fk));
-  #endif`,
-    fhead: 'uniform float uFld;',
-    emis: 'totalEmissiveRadiance += diffuseColor.rgb * (0.22 + 0.5 * uFld);',
-  });
-  const fMesh = new THREE.Mesh(geoOf(gb), fMat);
-  fMesh.frustumCulled = false;
-  set.group.add(fMesh);
-
-  // ================================================================ field ==
-  // About 20,000 proteins: the 25, 40 more as small cartoons near the camera's path, 200 as chains of Cα beads,
-  // and the rest as points, further and further out. A tunnel along the field views keeps the grid in sight.
-  const FAZ = 12, FEL = 8;
-  const fdir = az => [Math.cos(FEL * D2R) * Math.sin(az * D2R), Math.sin(FEL * D2R), Math.cos(FEL * D2R) * Math.cos(az * D2R)];
-  const inTunnel = (p, rad) => {
-    const az = clamp(Math.atan2(p[0], p[2]) / D2R, FAZ - 8, FAZ + 24), d = fdir(az), al = dot(p, d);
-    if (al <= 0) return false;
-    const x = p[0] - d[0] * al, y = p[1] - d[1] * al, z = p[2] - d[2] * al, q = rad + 0.05 * al;
-    return x * x + y * y + z * z < q * q;
-  };
-  const inGrid = p => Math.abs(p[0]) < 1.45 && Math.abs(p[1]) < 1.45 && Math.abs(p[2]) < 0.75;
-  const reveal = rad => 0.92 * Math.pow(clamp((rad - 1.5) / 13, 0, 1), 0.75);
-  const fr = K.rng(4242), placed = [];
-  function spot(r0, r1, pw, tun, gap) {
-    for (let it = 0; it < 400; it++) {
-      const p = mul(K.unit(fr), r0 + (r1 - r0) * Math.pow(fr(), pw));
-      if (inGrid(p) || inTunnel(p, tun) || placed.some(q => dist(p, q) < gap)) continue;
-      placed.push(p); return p;
-    }
-    return mul(K.unit(fr), r1 + 2);
-  }
-  // mini cartoons (merged into one mesh; each one a different fold)
-  const MINI_N = 32, BEAD_N = 200, FIELD_N = 20000;
-  const mb = mesh0({ position: 3, normal: 3, color: 3, aCtr: 3, aSpin: 4, aK: 2, aU: 1 }, 48000, 280000);
-  const traces = folds.slice(0, FOLD_N);
-  for (let k = 0; k < MINI_N; k++) {
-    const r = K.rng(5000 + k * 31), kind = MINI_KINDS[ri(r, 0, MINI_KINDS.length - 1)], ch = chain(RECIPES[kind](r), r, { q: r() < 0.3 ? -8 : 0 });
-    traces.push(ch);
-    const f = fit(ch, 0.165, K.unit(r), r() * 6), cart = cartoon(f, 2, 1, f.s), C = cart.C, AB = cart.AB, T = tangents(C), N = frames(C, T, cart.G, cart.W);
-    const ctr = spot(1.75, 3.9, 0.8, 1.6, 0.55), spin = K.unit(r), sp = (0.08 + 0.1 * r()) * (r() < 0.5 ? -1 : 1), th = reveal(len(ctr)), ph = r() * 6;
-    const v0 = sweep(mb, C, T, N, AB, 6, (v, i) => { const co = cart.COL[i]; set3(mb.a.color, v, co[0], co[1], co[2]); mb.a.aU[v] = cart.xs[i] / (f.ca.length - 1); });
-    fill(mb, 'aCtr', v0, mb.nv, ctr); fill(mb, 'aSpin', v0, mb.nv, [...spin, sp]); fill(mb, 'aK', v0, mb.nv, [th, ph]);
-  }
-  const mMat = litMat('mini', { roughness: 0.5 }, {
-    uniforms: { uFld, uT, uRb },
-    head: 'attribute vec3 aCtr; attribute vec4 aSpin; attribute vec2 aK; attribute float aU; uniform float uFld, uT, uRb;\n' + ROT_GLSL + RB_GLSL,
-    normal: `float ang = aK.y + uT * aSpin.w, gv = smoothstep(aK.x, aK.x + 0.07, uFld);
-  vec3 dnaP = aCtr + dnaRot(position, aSpin.xyz, ang) * gv;
-  vec3 objectNormal = dnaRot(normal, aSpin.xyz, ang);
-  #ifdef USE_COLOR
-  vColor = mix(vColor, dnaRb(aU), uRb);
-  #endif`,
-    emis: 'totalEmissiveRadiance += diffuseColor.rgb * 0.22;',
-  });
-  const mMesh = new THREE.Mesh(geoOf(mb), mMat);
-  mMesh.frustumCulled = false;
-  set.group.add(mMesh);
-  // Cα bead chains, then single points
-  const beadOf = k => traces[(k * 7) % traces.length];
-  const nBeads = (() => { let s = 0; for (let k = 0; k < BEAD_N; k++) s += beadOf(k).ca.length; return s; })();
-  const FAR_N = FIELD_N - FOLD_N - MINI_N - BEAD_N;
-  const pg = K.pointsGeo(nBeads + FAR_N);
-  const pCtr = new Float32Array((nBeads + FAR_N) * 3), pSpin = new Float32Array((nBeads + FAR_N) * 4), pK = new Float32Array((nBeads + FAR_N) * 2);
-  const pU = new Float32Array(nBeads + FAR_N).fill(-1);   // place along the chain (beads), -1 for single points
-  {
-    const P = pg.attributes.position.array, Cc = pg.attributes.aCol.array, Sz = pg.attributes.aSize.array, Aa = pg.attributes.aA.array;
-    let o = 0;
-    for (let k = 0; k < BEAD_N; k++) {
-      const r = K.rng(7000 + k), ch = beadOf(k), f = fit(ch, 0.165, K.unit(r), r() * 6);
-      const ctr = spot(2.6, 7.5, 0.9, 1.6, 0.45), spin = K.unit(r), sp = (0.08 + 0.1 * r()) * (r() < 0.5 ? -1 : 1), th = reveal(len(ctr)), ph = r() * 6;
-      f.ca.forEach((p, i) => {
-        set3(P, o, p[0] * f.s, p[1] * f.s, p[2] * f.s); Cc.set(afCol(f.pl[i]), 3 * o); Sz[o] = 0.034; Aa[o] = 0.75;
-        pCtr.set(ctr, 3 * o); pSpin.set(spin, 4 * o); pSpin[4 * o + 3] = sp; pK[2 * o] = th; pK[2 * o + 1] = ph; pU[o] = i / (f.ca.length - 1); o++;
-      });
-    }
-    // the rest: one point each, coloured by the share of confident structure
-    for (let k = 0; k < FAR_N; k++, o++) {
-      let p, rad;
-      for (let it = 0; it < 30; it++) { rad = 3.4 + 11.5 * Math.pow(fr(), 1.25); p = mul(K.unit(fr), rad); if (!inTunnel(p, 1.5) && !inGrid(p)) break; }
-      const u = fr(), c = AF[u < 0.5 ? 0 : u < 0.8 ? 1 : u < 0.92 ? 2 : 3], b = 0.65 + 0.35 * fr();
-      set3(pCtr, o, p[0], p[1], p[2]); set3(Cc, o, c[0] * b, c[1] * b, c[2] * b); Sz[o] = 0.06 + 0.08 * fr(); Aa[o] = 0.6;
-      pSpin[4 * o + 1] = 1; pK[2 * o] = reveal(rad);
-    }
-  }
-  pg.setAttribute('aCtr', new THREE.BufferAttribute(pCtr, 3));
-  pg.setAttribute('aSpin', new THREE.BufferAttribute(pSpin, 4));
-  pg.setAttribute('aK', new THREE.BufferAttribute(pK, 2));
-  pg.setAttribute('aU', new THREE.BufferAttribute(pU, 1));
-  const pMat = K.points(set, {
-    uniforms: { uFld, uT, uRb },
-    head: 'attribute vec3 aCtr; attribute vec4 aSpin; attribute vec2 aK; attribute float aU; uniform float uFld, uT, uRb;\n' + ROT_GLSL + RB_GLSL,
-    // appear outwards with the zoom, and fade where they would pass right by the eye
-    vertex: `if (aU >= 0.0) vC = mix(vC, dnaRb(aU), uRb);
-  pos = aCtr + dnaRot(position, aSpin.xyz, aK.y + uT * aSpin.w);
-  mv = modelViewMatrix * vec4(pos, 1.0);
-  gl_Position = projectionMatrix * mv;
-  gl_PointSize = pointPx(aSize, mv);
-  vA *= smoothstep(aK.x, aK.x + 0.07, uFld) * smoothstep(1.0, 4.0, -mv.z);`,
-  });
-  const pts = new THREE.Points(pg, pMat);
-  pts.frustumCulled = false; pts.renderOrder = 2;
-  set.group.add(pts);
-
-  // a glowing frame marks the 25 as a patch in the field
-  const FR = 2 * GRID + 0.27, frg = K.linesGeo(40);
-  {
-    const zc = (x, y) => -0.14 * (x * x + y * y) + 0.02, P = frg.attributes.position.array, Cl = frg.attributes.aCol.array;
-    let o = 0;
-    for (let e = 0; e < 4; e++) for (let k = 0; k < 10; k++) {
-      const q = [k / 10, (k + 1) / 10].map(u => { const a = -FR + 2 * FR * u; return [[a, -FR], [FR, a], [-a, FR], [-FR, -a]][e]; });
-      for (const [x, y] of q) { set3(P, o, x, y, zc(x, y)); set3(Cl, o, 0.27, 0.85, 1); frg.attributes.aT.array[o] = (e * 10 + k + 1) / 40; frg.attributes.aA.array[o] = 0.7; o++; }
-    }
-  }
-  const frm = K.lines(set);
-  const frame = new THREE.LineSegments(frg, frm);
-  frame.renderOrder = 2;
-  set.group.add(frame);
-
-  // =============================================================== update ==
-  const cur = { rot: 0, sq: 1 };   // the helix's turn and squeeze, for the base-pair anchor
-  function update(S, t) {
-    // the proteins count as folded in the field look too (explore can ease params in any order)
-    const f = Math.max(S.dna_fold, S.dna_field), a = set.uA.value;
-    uT.value = t; uC.value = S.dna_chrom; uF.value = f; uFld.value = S.dna_field;
-    // the helix writes itself from the middle outwards, turns slowly, and thins into a thread as it coils up
-    const hv = S.dna_helix > 0.001 ? (1 - prog(S.dna_chrom, 0.17, 0.3)) * (1 - prog(f, 0, 0.12)) : 0;
-    // the chromosomes stay until the last protein thread has left its gene
-    const cv = prog(S.dna_chrom, 0.1, 0.24) * (1 - prog(f, 0.36, 0.7));
-    uRev.value = S.dna_helix * 1.03; uRead.value = (t * 0.7) % 9 - 4.5; uHv.value = hv; uRb.value = S.dna_rainbow || 0;
-    // (squeezed onto the chromosome thread, which it hands over to)
-    cur.rot = -t * 0.22; cur.sq = 1 - 0.84 * prog(S.dna_chrom, 0, 0.3);
-    hg.rotation.x = cur.rot; hg.scale.set(1, cur.sq, cur.sq);
-    hg.visible = hv > 0.003;
-    hMat.opacity = a * hv;
-    cMesh.visible = cv > 0.003; cMat.opacity = a * cv;
-    fMesh.visible = f > 0.001;
-    mMesh.visible = pts.visible = S.dna_field > 0.001;
-    frame.visible = S.dna_field > 0.15; frm.uniforms.uReveal.value = prog(S.dna_field, 0.15, 0.6);
-    // solid shapes write depth (so they never show their insides) unless they are fading out on their own, when
-    // they would cut what lies inside them (the thread in the helix, the protein threads in the chromosomes)
-    fMat.depthWrite = mMat.depthWrite = a > 0.3;
-    hMat.depthWrite = a > 0.3 && hv > 0.7;
-    cMat.depthWrite = a > 0.3 && cv > 0.7;
-  }
-
-  // ============================================================== exports ==
-  const top = k => { const { ctr, L, c } = KAR[k]; return [ctr[0] + 0.04, ctr[1] + c * L + 0.01, ctr[2]]; };
-  const cell = k => { const c = gridAt(k); return [c[0] - 0.15, c[1] + 0.19, c[2]]; };
-  const anchors = {
-    helix: [0.6, 0.2, 0],
-    // a base pair near the middle, as the helix turns
-    bp: () => {
-      const i = Math.round(NBP / 2) + 4, x = bpX(i), a1 = i * TW, r = HX.r * 0.9 * cur.sq;
-      const y = r * (Math.cos(a1) + Math.cos(a1 + GROOVE)) / 2, z = r * (Math.sin(a1) + Math.sin(a1 + GROOVE)) / 2, c = Math.cos(cur.rot), s = Math.sin(cur.rot);
-      return [x, y * c - z * s, y * s + z * c];
-    },
-    // chromosome 21's label floats above it, clear of X's long short arm, so it covers neither 22 nor X
-    chrom1: top(0), chrom21: [KAR[20].ctr[0] - 0.03, KAR[22].ctr[1] + KAR[22].c * KAR[22].L + 0.085, KAR[20].ctr[2]], chromX: top(22),
-    fold0: cell(0), fold1: cell(1), fold2: cell(2),
-    karyotype: [0, 0, 0], grid: [0, 0, 0],
-    field: [3.4, 2.4, 0.5],
-  };
-  for (let k = 0; k < 23; k++) anchors['chr' + (k < 22 ? k + 1 : 'X')] = KAR[k].ctr.slice();
-  for (let k = 0; k < FOLD_N; k++) anchors['p' + k] = gridAt(k);
-  const inFold = S => K.prog(Math.max(S.dna_fold, S.dna_field), 0.85, 1) * (1 - K.prog(S.dna_field, 0, 0.25));
-  const inChrom = S => K.prog(S.dna_chrom, 0.85, 1) * (1 - K.prog(Math.max(S.dna_fold, S.dna_field), 0, 0.1));
-  return Object.assign(set, {
-    params: { dna_a: 1, dna_helix: 1, dna_chrom: 0, dna_fold: 0, dna_field: 0, dna_rainbow: 0 },
-    update,
-    anchors,
-    labels: [
-      { text: ['Base pair', 'A–T or G–C'], at: 'bp', cls: 'amb', alpha: S => K.prog(S.dna_helix, 0.9, 1) * (1 - K.prog(S.dna_chrom, 0, 0.1)) },
-      { text: ['Chromosome 1', '248 million base pairs'], at: 'chrom1', cls: 'cyn', alpha: inChrom },
-      { text: ['Chromosome 21', 'smallest, 47 million'], at: 'chrom21', cls: 'cyn', alpha: inChrom },
-      { text: ['SRP9', ''], at: 'fold0', cls: 'cyn', alpha: inFold },
-      { text: ['LENEP', ''], at: 'fold1', cls: 'cyn', alpha: inFold },
-      { text: ['GNG5', ''], at: 'fold2', cls: 'cyn', alpha: inFold },
-      { text: ['About 20,000', 'kinds of human protein'], at: 'field', cls: 'amb', alpha: S => K.prog(S.dna_field, 0.8, 1) },
-    ],
-    cam: {
-      default: [35, 12, 3.9, 0, 0, 0],
-      helix: [40, 8, 2.6, 0.3, 0, 0],
-      chrom: [0, 4, 4.4, 0, -0.02, 0],
-      fold: [0, 3, 4.6, 0, 0.03, 0],
-      field: [FAZ, FEL, 17, 0, 0, 0],
-    },
-    controls: [
-      { key: 'view', label: 'Show', options: [['helix', 'DNA'], ['chrom', 'Chromosomes'], ['fold', 'Proteins'], ['field', 'All proteins']] },
-      { key: 'colour', label: 'Colour', options: [['conf', 'Confidence'], ['chain', 'Chain order']] },
-    ],
-    explore(c) {
-      const i = ['helix', 'chrom', 'fold', 'field'].indexOf(c.view);
-      return { dna_helix: 1, dna_chrom: i >= 1 ? 1 : 0, dna_fold: i >= 2 ? 1 : 0, dna_field: i >= 3 ? 1 : 0, dna_rainbow: c.colour === 'chain' ? 1 : 0 };
-    },
-    proteins: NAMES.map((n, k) => ({ sym: n, residues: folds[k].ca.length })),
-    counts: { chromosomes: 23, basePairs: 3e9, genes: 20000, proteins: FIELD_N },
-  });
-};
-return SETS;
-});
 // Generated at build time from packages/micro/src/sets/organs.js, unchanged: never edit it here.
 const ZUSE_MICRO_ORGANS = zOnce(function () {
 const SETS = {};
@@ -5826,75 +4905,114 @@ return { SETS, PPI_DATA, PDATA, PSIDES, PNET, PATHWAYS, PATHWAY_MIN };
 });
 
 // Every number the story speaks or shows (src/SPEC.md, "Numbers"): FACTS[key] = { n, text, say, src, illustrative,
-// unchecked }. n is the number itself (sizes in metres, counts as counts); text is how the panel and the read-out show it;
-// say is how the voice says it, where that differs; src is where it comes from; illustrative is true for a number that is a
-// rough guide, not a measurement (the handshakes); unchecked is true until the facts checker's verified table replaces
-// the entry (the gene builder puts that table in). No set types a number of its own: it reads FACTS[key].n or .text.
-// PLACEHOLDERS: every entry below is marked unchecked: the first table was written from memory by the foundation
-// builder, to be replaced by the checked one. Do not quote any of them as checked until then.
+// memory }. n is the number itself (sizes in metres, counts as counts); text is how the panel and the read-out show it
+// (a short phrase: the panel puts it inside its sentences); say is how the voice says it, where that differs; src is
+// where it comes from; illustrative is true for a number that is a rough guide or a convention, not a measurement;
+// memory is true where the facts checker (1 December 2026) gave it from memory or a search summary without fetching the
+// source. No set types a number of its own: it reads FACTS[key].n or .text.
+// The checked table (1 December 2026): the gene (ATP5F1A_EXONS below), the other ATP synthase genes and the chromosome
+// lengths were fetched live from Ensembl's REST service (release 116, GRCh38); UniProt P25705's transit peptide was
+// fetched; the papers named with a PMID or DOI were confirmed by search. The sizes of the Earth, the city, a person, the
+// liver, a mitochondrion, a nucleus and the two drawn sizes (chromatin, the gene's coil) were not in the checker's table:
+// they are marked memory.
+// ATP5F1A's exons, from public annotation: Ensembl REST, release 116, GRCh38 (fetched 1 December 2026). The gene is on
+// the minus strand of chromosome 18, so its first exon has the highest coordinates: exons in reading order (exon 1
+// first), each [start, end] in 1-based genomic coordinates. tss: where the transcript starts (its exon 1's end); cds:
+// the coding part, genomic [low, high] (the ATG at the high end); aa: the precursor's length; mts: its targeting tag
+// (UniProt P25705, transit peptide 1 to 43). seq: the gene's own strand from 40 letters before the start to 100 after
+// (Ensembl REST, 18:46098197..46098336:-1), for the close view's coloured rungs: letter i is at tss - 40 + i in the
+// transcript's direction; its ATG is letters 105 to 107.
+const ATP5F1A_EXONS = {
+  gene: 'ATP5F1A', gene_id: 'ENSG00000152234', assembly: 'GRCh38', release: 116, chrom: '18', band: 'q21.1', strand: -1,
+  start: 46080248, end: 46104334, transcript: 'ENST00000398752.11', tss: 46098296,
+  exons: [[46098172, 46098296], [46095053, 46095131], [46091682, 46091851], [46089823, 46089996], [46089566, 46089732],
+    [46088109, 46088257], [46087341, 46087492], [46087008, 46087232], [46086387, 46086494], [46086113, 46086257],
+    [46084504, 46084654], [46080248, 46084363]],
+  cds: [46084282, 46098231], aa: 553, mts: 43,
+  seq: { from: -40, s: 'TCAGGTGGGCCGGCTGTCTTGACCTTCTTTGCGGCTCGGCCATTTTGTCCCAGTCAGTCCGGAGGCTGCGGCTGCAGAAGTACCGCCTGCGGAGTAACTGCAAAGATGCTGTCCGTGCGCGTTGCTGCGGCCGTGGTCCG' },
+  src: 'Ensembl REST release 116 (GRCh38): lookup ENST00000398752 and sequence 18:46098197..46098336:-1',
+};
+// GRCh38 chromosome lengths in letters (Ensembl 116), 1 to 22, X, Y: for any set that sizes chromosomes from data
+const CHROM_BP = [248956422, 242193529, 198295559, 190214555, 181538259, 170805979, 159345973, 145138636, 138394717, 133797422,
+  135086622, 133275309, 114364328, 107043718, 101991189, 90338345, 83257441, 80373285, 58617616, 64444167, 46709983, 50818468,
+  156040895, 57227415];
 const FACTS = (() => {
-  const U = true;   // (unchecked: a placeholder)
+  const M = true;   // (memory: not fetched)
+  const fmt = n => Math.round(n).toLocaleString('en-GB');
+  // ATP5F1A, from the exon table below (computed, not typed)
+  const G = ATP5F1A_EXONS, ex = G.exons, txLen = ex[0][1] - ex[ex.length - 1][0] + 1, geneLen = G.end - G.start + 1;
+  const exonic = ex.reduce((s, e) => s + e[1] - e[0] + 1, 0);
+  const coding = ex.reduce((s, e) => s + Math.max(0, Math.min(e[1], G.cds[1]) - Math.max(e[0], G.cds[0]) + 1), 0);
   return {
     // ---- sizes (metres across: the ladder's L is log10 of these, src/sets/zoom.js)
-    size_earth: { n: 1.2742e7, text: '12,742 km', say: 'twelve thousand kilometres', src: 'mean diameter of the Earth (IUGG)', unchecked: U },
-    size_city: { n: 3.0e4, text: 'about 30 km', src: 'Vienna, about 415 km² (Statistik Austria): roughly 30 km across', unchecked: U },
-    size_person: { n: 1.7, text: '1.7 m', src: 'an adult\'s height, rounded', unchecked: U },
-    size_liver: { n: 0.2, text: 'about 20 cm', src: 'an adult liver, about 15 to 20 cm across (anatomy texts)', unchecked: U },
-    size_lobule: { n: 1.0e-3, text: '1 mm', say: 'about a millimetre', src: 'a liver lobule, about 1 mm across (histology texts)', unchecked: U },
-    size_hepatocyte: { n: 2.5e-5, text: '25 µm', say: 'a fortieth of a millimetre', src: 'a hepatocyte, 20 to 30 µm across (histology texts)', unchecked: U },
-    size_mito: { n: 1.0e-6, text: '1 µm', src: 'a mitochondrion, about 0.5 by 1 to 2 µm (cell biology texts)', unchecked: U },
-    size_atp: { n: 2.0e-8, text: '20 nm', say: 'twenty millionths of a millimetre', src: 'ATP synthase, about 20 to 25 nm tall with its stalk (structures in the PDB)', unchecked: U },
-    size_nucleus: { n: 8.5e-6, text: 'about 8 µm', src: 'a hepatocyte nucleus, about 7 to 10 µm (histology texts)', unchecked: U },
-    size_chromatin: { n: 1.0e-6, text: 'about 1 µm', src: 'a stretch of a chromosome territory (drawn: a sketch)', illustrative: true, unchecked: U },
-    size_helix: { n: 2.0e-9, text: '2 nm', say: 'two millionths of a millimetre', src: 'B-DNA, about 2 nm wide (Watson and Crick 1953; structures in the PDB)', unchecked: U },
-    size_gene: { n: 5.0e-7, text: 'about 0.5 µm coiled', src: 'the gene\'s DNA laid in a loose coil for the picture (drawn)', illustrative: true, unchecked: U },
+    size_earth: { n: 1.2742e7, text: '12,742 km', say: 'twelve thousand kilometres', src: 'mean diameter of the Earth (IUGG mean radius 6,371 km)', memory: M },
+    size_city: { n: 3.0e4, text: 'about 30 km', src: 'Vienna, about 415 km² (Statistik Austria): roughly 30 km across', memory: M },
+    size_person: { n: 1.7, text: '1.7 m', src: 'an adult\'s height, rounded', memory: M },
+    size_liver: { n: 0.2, text: 'about 20 cm', src: 'an adult liver, about 15 to 20 cm across (anatomy texts)', memory: M },
+    size_lobule: { n: 1.0e-3, text: 'about 1 mm', say: 'about a millimetre', src: 'a classic liver lobule, about 1 to 1.5 mm across (Britannica; Sci Rep 2021, doi 10.1038/s41598-021-88699-2: median 1.3 mm, mean area 0.89 mm²)' },
+    size_hepatocyte: { n: 2.5e-5, text: '25 µm', say: 'a fortieth of a millimetre', src: 'a hepatocyte, 20 to 30 µm across (histology texts)', memory: M },
+    size_mito: { n: 1.0e-6, text: '1 µm', src: 'a mitochondrion, about 0.5 by 1 to 2 µm (cell biology texts)', memory: M },
+    size_atp: { n: 2.0e-8, text: 'about 20 nm', say: 'twenty millionths of a millimetre', src: 'ATP synthase, about 20 nm tall with its stalk (cryo-EM structures; Walker and colleagues, eLife 2015, doi 10.7554/eLife.10180)', memory: M },
+    size_nucleus: { n: 8.5e-6, text: 'about 8 µm', src: 'a hepatocyte nucleus, about 7 to 10 µm (histology texts)', memory: M },
+    size_chromatin: { n: 1.0e-6, text: 'about 1 µm', src: 'a stretch of a chromosome territory (drawn: a sketch)', illustrative: true, memory: M },
+    size_helix: { n: 2.0e-9, text: '2 nm', say: 'two millionths of a millimetre', src: 'B-DNA, about 2 nm wide (Watson and Crick 1953; structures in the PDB)' },
+    size_gene: { n: 5.0e-7, text: 'about 0.5 µm, coiled', src: 'the gene\'s DNA (about 6 µm long stretched out) laid in a loose coil for the picture (drawn)', illustrative: true },
     // ---- the Earth and the city
-    n_people: { n: 8.1e9, text: 'about 8 billion people', say: 'eight billion', src: 'UN World Population Prospects 2024', unchecked: U },
-    n_friends: { n: 150, text: 'about 150', say: 'about a hundred and fifty', src: 'Dunbar\'s number (Dunbar 1992; Hill and Dunbar 2003): a rough guide', illustrative: true, unchecked: U },
-    n_handshakes: { n: 6, text: 'a handful (about six)', say: 'a handful', src: 'small-world studies (Milgram 1967; Dodds et al. 2003: about 5 to 7 steps)', illustrative: true, unchecked: U },
-    n_vienna: { n: 2.0e6, text: 'about 2 million people', say: 'about two million', src: 'Statistik Austria, 2024', unchecked: U },
+    n_people: { n: 8.3e9, text: 'over 8 billion people', say: 'more than eight billion', src: 'UN World Population Prospects 2024: about 8.2 to 8.3 billion at the end of 2026', memory: M },
+    n_friends: { n: 150, text: '150 (roughly 100 to 250)', say: 'about a hundred and fifty', src: 'Dunbar\'s number, stable relationships (Dunbar 1992, J Hum Evol 22:469): a rough guide', illustrative: true },
+    n_close: { n: 5, text: 'about 5', say: 'five', src: 'the innermost circle of close ties (Dunbar\'s circles)', illustrative: true, memory: M },
+    n_handshakes: { n: 4.57, text: 'about 4.6 (3.6 people in between)', say: 'a handful', src: 'Facebook 2016 (Edunov, Diuk, Filiz, Bhagat and Burke, research blog; 1.59 billion users): 4.57 steps on average, 3.57 people in between; Travers and Milgram 1969 (Sociometry 32:425): about 5 to 6 in the chains that arrived. "Six degrees" is the popular version', illustrative: true },
+    n_vienna: { n: 2.0e6, text: 'about 2 million people', say: 'about two million', src: 'Statistik Austria: about 2.0 million in 2024', memory: M },
     // ---- the person
-    n_cells_body: { n: 3.0e13, text: 'about 30 trillion cells', say: 'about thirty trillion', src: 'Sender, Fuchs and Milo, PLoS Biol 2016', unchecked: U },
-    n_bacteria: { n: 3.8e13, text: 'about 38 trillion bacteria', say: 'roughly as many', src: 'Sender, Fuchs and Milo, PLoS Biol 2016', unchecked: U },
-    share_rbc: { n: 0.84, text: 'about 84 %', src: 'red blood cells among the body\'s cells by number (Sender et al. 2016)', unchecked: U },
-    n_organs: { n: 80, text: 'about 80', say: 'some eighty', src: 'a common count of named organs (it depends on what is counted)', illustrative: true, unchecked: U },
+    n_cells_body: { n: 3.0e13, text: 'about 30 trillion cells', say: 'about thirty trillion', src: 'Sender, Fuchs and Milo, PLoS Biol 2016 (PMID 27541692): 3.0 × 10¹³ for a 70 kg man; Hatton and colleagues, PNAS 2023 (doi 10.1073/pnas.2303077120): about 36 trillion (man), 28 (woman), 17 (child)' },
+    n_bacteria: { n: 3.8e13, text: 'about 38 trillion bacteria', say: 'roughly as many', src: 'Sender, Fuchs and Milo, PLoS Biol 2016: about 1.3 bacteria to each human cell' },
+    share_rbc: { n: 0.84, text: 'about 84 %', src: 'red blood cells among the body\'s cells by number (Sender et al. 2016: about 2.5 × 10¹³)', memory: M },
+    n_organs: { n: 80, text: 'about 80', say: 'some eighty', src: 'a common count of named organs (78 in some lists): a convention that depends on who counts', illustrative: true, memory: M },
     // ---- the liver
-    liver_mass: { n: 1.5, text: 'about 1.5 kg', say: 'about a kilo and a half', src: 'adult liver mass (anatomy texts)', unchecked: U },
-    liver_flow: { n: 0.25, text: 'about a quarter of the blood each minute', say: 'a quarter', src: 'hepatic blood flow, about 25 % of cardiac output (physiology texts)', unchecked: U },
-    n_lobules: { n: 1.0e6, text: 'about a million', say: 'around a million', src: 'lobules in a human liver (histology texts)', unchecked: U },
-    n_hepatocytes: { n: 2.0e11, text: 'about 200 billion', say: 'some two hundred billion', src: 'hepatocytes in an adult liver (estimates of 1 to 3 × 10¹¹)', unchecked: U },
+    liver_mass: { n: 1.5, text: 'about 1.5 kg', say: 'about a kilo and a half', src: 'adult liver mass (anatomy texts)' },
+    liver_flow: { n: 0.25, text: 'about a quarter of the blood the heart pumps', say: 'a quarter of the blood your heart pumps', src: 'hepatic blood flow, about 1.5 of the heart\'s 5 litres a minute: 25 to 30 % of cardiac output (physiology texts)', memory: M },
+    n_lobules: { n: 1.0e6, text: 'roughly a million', say: 'about a million, depending on how you count', src: 'lobules in a human liver: older texts give 50,000 to 100,000, others about a million; in people the lobule\'s edges are a convention (not confirmed by a source here)', illustrative: true, memory: M },
+    n_hepatocytes: { n: 2.0e11, text: 'about 200 billion', say: 'around two hundred billion', src: 'hepatocytes in an adult liver (an estimate; not sourced here)', illustrative: true, memory: M },
     // ---- the cell
-    n_protein_molecules: { n: 5.0e9, text: 'billions', say: 'billions', src: 'protein molecules in a mammalian cell, of the order of 10⁹ to 10¹⁰ (Milo 2013)', unchecked: U },
-    n_protein_kinds: { n: 1.0e4, text: 'about 10,000 kinds', say: 'about ten thousand', src: 'proteins detected in one cell type (proteomics)', unchecked: U },
-    n_mito: { n: 1500, text: 'about 1,000 to 2,000', say: 'a thousand or two', src: 'mitochondria in a hepatocyte (stereology)', unchecked: U },
+    n_protein_molecules: { n: 1.0e9, text: 'billions', say: 'billions', src: 'protein molecules in a typical mammalian cell, about 10⁹ (Milo and Phillips, Cell Biology by the Numbers)', memory: M },
+    n_protein_kinds: { n: 1.0e4, text: 'about 10,000 kinds', say: 'about ten thousand', src: 'proteins expressed in one cell type (proteomics: Beck 2011, Schwanhäusser 2011)', memory: M },
+    n_mito: { n: 1500, text: 'about 1,000 to 2,000', say: 'a thousand or two', src: 'mitochondria in a hepatocyte (widely cited; 500 to 4,000 in other counts)', memory: M },
     // ---- the mitochondrion and the machine
-    mtdna_bp: { n: 16569, text: '16,569 letters', src: 'the human mitochondrial genome (revised Cambridge Reference Sequence)', unchecked: U },
-    n_atp_per_mito: { n: 3000, text: 'thousands', say: 'thousands', src: 'ATP synthases in one mitochondrion (a rough guide)', illustrative: true, unchecked: U },
-    atp_rate: { n: 100, text: 'about 100 turns a second', say: 'a hundred times a second', src: 'rotation rate at full speed, measured in the laboratory', unchecked: U },
-    atp_per_turn: { n: 3, text: '3 ATP a turn', say: 'three', src: 'one ATP at each of the three catalytic sites per turn (Boyer)', unchecked: U },
-    atp_daily: { n: 1, text: 'about your body weight a day', say: 'about your own body weight', src: 'ATP turned over each day (physiology texts: tens of kilograms)', unchecked: U },
-    n_atp_chains: { n: 29, text: 'about 29 chains', say: 'about thirty', src: 'subunits of the human ATP synthase (cryo-EM structures)', unchecked: U },
-    n_atp_mt_genes: { n: 2, text: '2 (MT-ATP6, MT-ATP8)', say: 'two', src: 'ATP synthase subunits coded by mitochondrial DNA', unchecked: U },
+    mtdna_bp: { n: 16569, text: '16,569 letters', src: 'the human mitochondrial genome (Anderson 1981; Andrews 1999, the revised Cambridge Reference Sequence; length as in Ensembl)' },
+    mtdna_genes: { n: 37, text: '37 genes (13 proteins, 22 tRNAs, 2 rRNAs)', src: 'the human mitochondrial genome (Anderson 1981; Andrews 1999)' },
+    n_atp_per_mito: { n: 3000, text: 'thousands (a rough estimate)', say: 'thousands', src: 'ATP synthases in one mitochondrion: no sourced number found; a rough guide only', illustrative: true },
+    atp_rate: { n: 100, text: 'up to about 100 turns a second', say: 'up to about a hundred times a second', src: 'the central stalk\'s rotation, about 100 a second (Walker and colleagues, eLife 2015, doi 10.7554/eLife.10180): a laboratory maximum' },
+    atp_per_turn: { n: 3, text: '3 ATP a turn', say: 'three', src: 'one ATP at each of the three catalytic sites per turn (Boyer)' },
+    atp_protons_turn: { n: 8, text: '8 protons a turn', say: 'eight', src: 'the mammalian c-ring has 8 subunits (Walker and colleagues, eLife 2015)' },
+    atp_daily: { n: 1, text: 'about your own body weight a day', say: 'about your own body weight', src: 'ATP turned over each day, roughly 50 to 70 kg (Rich 2003, Nature)', memory: M },
+    n_atp_chains: { n: 29, text: 'about 29 to 31 chains', say: 'about thirty', src: 'mammalian ATP synthase: about 29 to 31 chains of 17 to 18 kinds (cryo-EM structures; the count was not confirmed here); F1 is alpha3 beta3 gamma delta epsilon', memory: M },
+    n_atp_mt_genes: { n: 2, text: '2 (MT-ATP6, MT-ATP8)', say: 'two', src: 'subunits a (MT-ATP6) and A6L (MT-ATP8), coded by mitochondrial DNA (mtDNA 8,527 to 9,207 and 8,366 to 8,572, overlapping; Ensembl)' },
     // ---- the nucleus and the DNA
-    n_pores: { n: 3000, text: 'a few thousand', say: 'a few thousand', src: 'nuclear pores in a mammalian nucleus (about 2,000 to 5,000)', unchecked: U },
-    dna_length: { n: 2, text: 'about 2 m', say: 'two metres', src: 'the DNA of one diploid nucleus laid end to end', unchecked: U },
-    n_chromosomes: { n: 46, text: '46', say: 'forty-six', src: 'the human karyotype', unchecked: U },
-    chr18_mb: { n: 80.4, text: '80 million letters', src: 'chromosome 18, GRCh38', unchecked: U },
-    n_nucleosomes: { n: 3.0e7, text: 'about 30 million', say: 'thirty million', src: 'nucleosomes in a diploid nucleus (one per about 200 letters)', unchecked: U },
-    n_bp_diploid: { n: 6.2e9, text: 'about 6 billion letters', say: 'six billion', src: 'base pairs in a diploid human genome', unchecked: U },
-    // ---- the gene
-    atp5f1a_len: { n: 2.0e4, text: 'about 20,000 letters', say: 'about twenty thousand', src: 'ATP5F1A, NCBI Gene 498 / Ensembl (to check)', unchecked: U },
-    atp5f1a_exons: { n: 13, text: '13 exons', say: 'thirteen', src: 'ATP5F1A canonical transcript (to check)', unchecked: U },
-    atp5f1a_aa: { n: 553, text: '553 amino acids', say: 'about five hundred and fifty', src: 'UniProt P25705 (ATPA_HUMAN), precursor', unchecked: U },
-    n_coding_genes: { n: 2.0e4, text: 'about 20,000', say: 'about twenty thousand', src: 'protein-coding genes (GENCODE)', unchecked: U },
-    coding_share: { n: 0.012, text: 'just over 1 %', say: 'just over one per cent', src: 'share of the genome in protein-coding exons', unchecked: U },
-    n_ribosomes: { n: 1.0e7, text: 'about 10 million', say: 'ten million', src: 'ribosomes in a mammalian cell (of the order of 10⁶ to 10⁷)', unchecked: U },
+    n_pores: { n: 3000, text: 'a few thousand', say: 'a few thousand', src: 'nuclear pores in a human nucleus, about 2,000 to 5,000 (BioNumbers: 3,934 in one cervical cell line)' },
+    dna_length: { n: 2, text: 'about 2 m', say: 'two metres', src: 'the DNA of one diploid nucleus laid end to end (6.4 billion letters at 0.34 nm each)' },
+    n_chromosomes: { n: 46, text: '46', say: 'forty-six', src: 'the human karyotype' },
+    chr18_mb: { n: 80.4, text: '80 million letters', src: 'chromosome 18: 80,373,285 letters (GRCh38, Ensembl); 17th of 24 by size, gene-poor' },
+    chr18_edge: { n: 1, text: 'usually near the edge (a tendency)', src: 'Croft and colleagues 1999, J Cell Biol 145:1119 (PMC2133153): chromosome 18 tends to the nuclear edge, 19 to the middle' },
+    n_nucleosomes: { n: 3.0e7, text: 'about 30 million', say: 'about thirty million', src: 'nucleosomes in a diploid nucleus: 6.4 billion letters at one per about 200 (an estimate)', illustrative: true },
+    nuc_turns: { n: 1.65, text: '1.65 turns', src: 'DNA wrapped round one nucleosome: 147 letters in about 1.65 left-handed turns (Luger and colleagues, Nature 1997)', memory: M },
+    dna_rise: { n: 3.4e-10, text: '0.34 nm a letter', src: 'B-DNA\'s rise per base pair (Watson and Crick 1953; fibre and crystal structures)', memory: M },
+    dna_bp_turn: { n: 10.5, text: '10.5 letters a turn', src: 'B-DNA in solution, about 10.5 base pairs a turn (Wang 1979)', memory: M },
+    n_bp_diploid: { n: 6.4e9, text: 'about 6.4 billion letters', say: 'six billion', src: 'base pairs in a diploid human nucleus, 6.2 to 6.4 billion' },
+    // ---- the gene (computed from ATP5F1A_EXONS)
+    atp5f1a_len: { n: txLen, text: `${fmt(txLen)} letters`, say: 'about eighteen thousand', src: `ATP5F1A's main transcript, ${G.transcript} (Ensembl ${G.release}, ${G.assembly}); the gene with every variant spans ${fmt(geneLen)}` },
+    atp5f1a_gene_len: { n: geneLen, text: `${fmt(geneLen)} letters`, src: `ATP5F1A (${G.gene_id}), every transcript (Ensembl ${G.release})` },
+    atp5f1a_exons: { n: ex.length, text: `${ex.length} exons`, say: 'twelve', src: `${G.transcript}, Ensembl's canonical transcript (MANE Select, NM_004046: from memory); the variant ENST00000282050 has one more, in the part before the recipe` },
+    atp5f1a_mrna: { n: exonic, text: `${fmt(exonic)} letters`, src: `the exons of ${G.transcript} joined (Ensembl ${G.release})` },
+    atp5f1a_coding: { n: coding, text: `${fmt(coding)} letters`, src: `the coding part of ${G.transcript}: ${G.aa} amino acids and a stop, 3 letters each` },
+    atp5f1a_aa: { n: G.aa, text: `${G.aa} amino acids`, say: 'about five hundred and fifty', src: 'UniProt P25705 (ATPA_HUMAN), the precursor' },
+    atp5f1a_mts: { n: G.mts, text: `the first ${G.mts}`, say: 'the first forty-three', src: 'UniProt P25705: transit peptide 1 to 43, the delivery tag cut off in the mitochondrion' },
+    atp5f1a_mature: { n: G.aa - G.mts, text: `${G.aa - G.mts} amino acids`, src: 'UniProt P25705: the chain after its tag is cut off' },
+    n_coding_genes: { n: 19442, text: 'about 19,400', say: 'nearly twenty thousand', src: 'protein-coding genes, GENCODE release 50 (48: 19,435)' },
+    coding_share: { n: 0.012, text: 'about 1.2 %', say: 'just over one per cent', src: 'share of the genome in protein-coding exons, about 1.2 to 1.5 %', memory: M },
+    n_ribosomes: { n: 1.0e7, text: 'about 10 million', say: 'ten million', src: 'ribosomes in a HeLa cell, about 9.5 million (BioNumbers, 1977); a rough guide for a liver cell', illustrative: true },
     // ---- the model of the machine (lbi's atp.js: its parts are counted from the set at load, not here)
   };
 })();
-// ATP5F1A's exons, from public annotation (GRCh38): placeholder until the facts checker's table comes. Shape:
-// { assembly, chrom, strand, start, end, exons: [[start, end], ...] (in reading order), src }; null: not yet
-const ATP5F1A_EXONS = null;
 
 // The zoom (src/SPEC.md): one continuous zoom along a route of stops. Each stop is a set built about unit-sized in its
 // own frame; its real size is 10^L metres across (its radius-1 ball), L from FACTS. The story keys one param, zway: the
@@ -5943,7 +5061,7 @@ const ROUTE = [
   { id: 'earth', k: 'earth' }, { id: 'city', k: 'city' }, { id: 'person', k: 'person' }, { id: 'liver', k: 'liver' },
   { id: 'tissue', k: 'tissue' }, { id: 'cell', k: 'cell' }, { id: 'mito', k: 'mito' }, { id: 'atp', k: 'atp' },
   { id: 'mito-out', k: 'mito' }, { id: 'cell-out', k: 'cell', node: 'nucleus' }, { id: 'nucleus', k: 'nucleus' },
-  { id: 'chromatin', k: 'chromatin' }, { id: 'helix', k: 'chromatin', z: Math.log10(2 * ZF('size_helix')), at: 'helix' },
+  { id: 'chromatin', k: 'chromatin' }, { id: 'string', k: 'chromatin', z: Math.log10(60 * ZF('size_helix')), at: 'helix' }, { id: 'helix', k: 'chromatin', z: Math.log10(2 * ZF('size_helix')), at: 'helix' },
   { id: 'gene-helix', k: 'gene', z: Math.log10(2 * ZF('size_helix')), at: 'start' }, { id: 'gene', k: 'gene' },
   { id: 'trip', k: 'trip', joint: ['centre', 'gene'] }, { id: 'machine', k: 'atp', joint: ['machine', 'centre'] },
   { id: 'mito-back', k: 'mito' }, { id: 'cell-back', k: 'cell' }, { id: 'tissue-back', k: 'tissue' },
@@ -6062,7 +5180,7 @@ function zoomEval(way, d, Z = ZOOM.now) {
   // a stop's `with`: drawn behind it in its frame, only while the hand-over's other stop is gone (v over 0.9)
   for (let q = 0; q < (O ? 2 : 1); q++) {
     const X = q ? B : A, wi = ZB[X.k].with;
-    if (!wi || by[wi[0]].on) continue;
+    if (!wi || (by[wi[0]].on && by[wi[0]].a > 0.003)) continue;   // (a hand-over's partner already faded out may be drawn behind)
     const e = by[wi[0]], x = by[X.k], a = wi[1] * x.a * (O ? zprog(q ? u : 1 - u, 0.9, 1) : 1);
     if (a <= 0.003) continue;
     e.on = true; e.a = a; e.s = x.s * Math.pow(10, ZB[wi[0]].L - ZB[X.k].L);
@@ -6274,76 +5392,3326 @@ SETS.thread = function (K) {
   });
 };
 
-// STUB (the foundation's placeholder, src/SPEC.md "Stubs"): the Earth's friendship network (chapter 1 and the last pull-back): lbi's web.js globe, wrapped.
-// Its set builder replaces this file; it keeps the contract: SETS.earth, params earth_a, earth_in, earth_out, and these anchors.
+// The Earth (chapter 1 and the last pull-back): the friendship globe of the LBI tour (packages/lbi/src/sets/web.js, pasted
+// unchanged: ZUSE_LBI_WEB, src/SPEC.md "Reuse"), wrapped. Its bright lights sit at the airports story's airports; its faint
+// lights and all its ties are generated (illustrative), and the panel says so. The wrapper shows only the globe (no
+// internet tree), turns it so Vienna faces the view (earth_face) and adds the thread's first link: one long tie from far
+// away (an illustrative friendship, drawn in the thread's colour, dashed) that ends in Vienna, the thread's node.
+// Its own: earth_ties (how far the globe's ties are drawn: 0.24 the local ones alone, 1 all), earth_thread (the thread's
+// tie drawn from its far end to Vienna, 0 to 1), earth_face (the view's turn, degrees, that Vienna faces: key it to the
+// camera's az where the story arrives at the Earth from a turned view, as in the last pull-back).
 SETS.earth = function (K) {
-  return zStub(K, 'earth', { vienna: [0.1878, 0.7456, 0.6394] });
+  const { THREE } = K, D2R = Math.PI / 180, TAU = Math.PI * 2;
+  const set = K.newSet('earth');
+  const W = ZUSE_LBI_WEB();
+  if (!W.web.netMax) W.web.netMax = 1000;   // only the globe is shown: a small internet tree it never draws (as soil does)
+  const inner = W.web(K);
+  set.group.add(inner.group);
+  set.mats.push(...inner.mats);
+  const sa = set.setAlpha;
+  set.setAlpha = a => { sa(a); inner.setAlpha(a); };
+  // The globe's city lights are many glow sprites: as the globe grows past the view their sizes grow with the square
+  // root of its scale, not the scale itself (a fill cost: they would reach the 160 px cap within a decade). The zoom's
+  // zPx leaves a material alone whose uPx is not the kit's shared one.
+  const lpx = { value: K.U.uPx.value }, lmats = inner.mats.filter(m => m.uniforms && m.uniforms.uPx === K.U.uPx);
+  for (const m of lmats) m.uniforms.uPx = lpx;
+  // web.js's longitude that faces +z at spin 0 (its L0), read back from its europe anchor (50 N, 10 E) before any turn
+  const eu = inner.anchors.europe(), L0 = isFinite(eu[0]) ? 10 - Math.atan2(eu[0], eu[2]) / D2R : -12;
+  const ll = (lat, lon, R) => { const a = lat * D2R, b = (lon - L0) * D2R; return [R * Math.cos(a) * Math.sin(b), R * Math.sin(a), R * Math.cos(a) * Math.cos(b)]; };
+  // Vienna (the brief's place: 16.37 E, 48.21 N) and the far end of the thread's tie (an illustrative friend across the
+  // Atlantic, about São Paulo; no person, no data)
+  const VIE = [48.21, 16.37], FAR = [-23.55, -46.63];
+  const vie0 = ll(VIE[0], VIE[1], 1.004), far0 = ll(FAR[0], FAR[1], 1.004);
+  const spinOf = face => (face - (VIE[1] - L0)) / 360;   // web_spin that turns Vienna's meridian to face the view's turn
+  // the turned frame (the globe's spin): the thread's tie and the markers live in it
+  const turn = new THREE.Group();
+  set.group.add(turn);
+
+  // ---- the thread's first link: a great-circle arc lifted as web.js lifts its long ties; dash continuous along it
+  const NS = 48, lg = K.linesGeo(NS), LP = lg.attributes.position.array, LC = lg.attributes.aCol.array, LA = lg.attributes.aA.array, LT = lg.attributes.aT.array;
+  const aL = new Float32Array(NS * 2);
+  {
+    const T = Math.acos(K.clamp(K.v3.dot(K.v3.norm(vie0), K.v3.norm(far0)), -1, 1)), sn = Math.sin(T), h = 0.004 + 0.2 * Math.pow(T / Math.PI, 1.1);
+    const A = K.v3.norm(far0), B = K.v3.norm(vie0), cT = K.rgb(ZCOL.thread);
+    const at = f => { const R = 1.004 + h * Math.sin(Math.PI * f), u = Math.sin((1 - f) * T) / sn * R, w = Math.sin(f * T) / sn * R; return [A[0] * u + B[0] * w, A[1] * u + B[1] * w, A[2] * u + B[2] * w]; };
+    let cum = 0;
+    for (let i = 0; i < NS; i++) {
+      const p = at(i / NS), q = at((i + 1) / NS), d = K.v3.dist(p, q);
+      LP.set(p, 6 * i); LP.set(q, 6 * i + 3); LC.set(cT, 6 * i); LC.set(cT, 6 * i + 3);
+      LA[2 * i] = LA[2 * i + 1] = 0.9; LT[2 * i] = i / NS; LT[2 * i + 1] = (i + 1) / NS;
+      aL[2 * i] = cum; aL[2 * i + 1] = (cum += d);
+    }
+    lg.setAttribute('aL', new THREE.BufferAttribute(aL, 1));
+  }
+  // a glint runs along it towards Vienna; blended normally, so it reads over the bright web of Europe
+  const tieMat = zLinkMat(K, set, 'illustrative', { dashLen: 0.035, additive: false, vertex: 'vA *= 0.75 + 0.9 * smoothstep(0.86, 1.0, fract(aT * 1.5 - uTime * 0.3));' });
+  const tie = new THREE.LineSegments(lg, tieMat);
+  tie.frustumCulled = false;
+  tie.renderOrder = 3;
+  // ---- the markers: Vienna (the thread's node, lit, with a soft halo) and the far end. Drawn over the sea (no depth test:
+  // a sprite on a curved surface is cut by it), hidden by hand as Vienna turns away (uFace)
+  const pg = K.pointsGeo(3), PP = pg.attributes.position.array, PC = pg.attributes.aCol.array, PS = pg.attributes.aSize.array, PA = pg.attributes.aA.array;
+  PP.set(vie0, 0); PC.set(K.rgb(ZCOL.node), 0); PS[0] = 0.028; PA[0] = 1;
+  PP.set(vie0, 3); PC.set(K.rgb(ZCOL.thread), 3); PS[1] = 0.085; PA[1] = 0.35;
+  PP.set(far0, 6); PC.set(K.rgb(ZCOL.thread), 6); PS[2] = 0.018; PA[2] = 0.8;
+  pg.setAttribute('aW', new THREE.BufferAttribute(new Float32Array([0, 0.5, 1]), 1));   // which: Vienna, its halo, the far end
+  const uFace = { value: 1 }, uFar = { value: 1 };
+  const markMat = K.points(set, { uniforms: { uFace, uFar }, head: 'attribute float aW; uniform float uFace, uFar;',
+    vertex: 'vA *= aW > 0.75 ? uFar : uFace; if (aW < 0.25) gl_PointSize *= 1.0 + 0.18 * sin(uTime * 3.0);' });
+  markMat.depthTest = false;
+  const marks = new THREE.Points(pg, markMat);
+  marks.frustumCulled = false;
+  marks.renderOrder = 2;
+  // two rings round Vienna on the ground, solid bands (a line is one pixel: lost in the bright web of Europe)
+  const ringMat = K.fade(set, new THREE.MeshBasicMaterial({ color: ZCOL.thread, side: THREE.DoubleSide, depthWrite: false }), 0.95);
+  const rings = new THREE.Mesh(K.merge([new THREE.RingGeometry(0.026, 0.032, 40), new THREE.RingGeometry(0.044, 0.047, 40)]), ringMat);
+  rings.position.set(...vie0); rings.lookAt(vie0[0] * 2, vie0[1] * 2, vie0[2] * 2);
+  rings.renderOrder = 3;
+  turn.add(tie, rings, marks);
+  // where the camera is, in the set's own frame (for the markers and the label on the far side): read from the camera's
+  // matrixWorld only (src/SPEC.md: never getWorld* on a camera)
+  const camL = new THREE.Vector3(0, 0, 10);
+  marks.onBeforeRender = (rd, sc, cam) => { camL.setFromMatrixPosition(cam.matrixWorld); set.group.worldToLocal(camL); };
+
+  // ---- anchors (in the set's frame, turned with the globe; arrays rewritten in place, so nothing is made a frame)
+  const vienna = [0, 0, 0], far = [0, 0, 0];
+  let spin = 0;
+  const turned = (p, out) => { const a = spin * TAU, c = Math.cos(a), s = Math.sin(a); out[0] = p[0] * c + p[2] * s; out[1] = p[1]; out[2] = -p[0] * s + p[2] * c; return out; };
+  const place = face => { spin = spinOf(face); turned(vie0, vienna); turned(far0, far); };
+  place(0);
+  // 0 behind the globe's horizon as seen from the camera, 1 well in front (as web.js's facing)
+  const facing = p => { const l = camL.length() || 1; return K.prog((p[0] * camL.x + p[1] * camL.y + p[2] * camL.z) / (l * 1.004) - 1 / l, 0.02, 0.2); };
+  const P = { web_a: 1, web_net: 0, web_globe: 1, web_ties: 1, web_spin: 0 };   // the inner set's own params (never the story's)
+
+  return Object.assign(set, {
+    params: { earth_a: 1, earth_in: 1, earth_out: 0, earth_ties: 1, earth_thread: 1, earth_face: 0 },
+    update(S, t, dt) {
+      place(isFinite(S.earth_face) ? S.earth_face : 0);
+      P.web_ties = K.clamp(S.earth_ties, 0, 1); P.web_spin = spin;
+      inner.update(P, t, dt);
+      turn.rotation.y = spin * TAU;
+      const e = ZOOM.now.by.earth, s = e && e.on ? e.s : 1;
+      lpx.value = K.U.uPx.value * (s <= 1 ? s : Math.sqrt(s));
+      for (const m of lmats) m.uniforms.uPx = lpx;   // (the harness swaps every uPx: take ours back)
+      tieMat.uniforms.uReveal.value = K.clamp(S.earth_thread, 0, 1);
+      uFace.value = facing(vienna); uFar.value = facing(far) * K.prog(S.earth_thread, 0, 0.1);
+    },
+    anchors: { vienna, far },
+    labels: [
+      { text: ['Vienna', ''], at: 'vienna', cls: 'amb', alpha: S => facing(vienna) * (1 - K.prog(Math.abs((isFinite(S.zoom) ? S.zoom : ZB.earth.L) - ZB.earth.L), 0.2, 0.5)) },
+      { text: ['A friend far away', ' (drawn)'], at: 'far', cls: 'cyn', alpha: S => facing(far) * K.prog(S.earth_thread, 0.2, 0.6) * (1 - K.prog(Math.abs((isFinite(S.zoom) ? S.zoom : ZB.earth.L) - ZB.earth.L), 0.1, 0.3)) },
+    ],
+    // views at rest (earth_face 0: Vienna faces +z); the zoom's hand-overs use the thread's
+    cam: { default: [0, 18, 3.6, 0, 0, 0], vienna: [0, 34, 2.2, ...K.v3.mul(K.v3.norm(vie0), 0.75)], far: [-30, -8, 3.2, 0, 0, 0] },
+    controls: [{ key: 'ties', label: 'Ties', options: [['all', 'All'], ['local', 'Local only']] }],
+    // explore: web.js draws the local ties first, so 0.24 shows them alone (and that most ties are local)
+    explore(c) { return { earth_ties: c.ties === 'local' ? 0.24 : 1, earth_thread: 1, earth_face: 0 }; },
+    // numbers for the panel, counted from the set at load (web.js's)
+    cities: inner.cities, tieCount: inner.tieCount, localShare: inner.localShare,
+  });
 };
 
-// STUB (the foundation's placeholder, src/SPEC.md "Stubs"): one city, Vienna in rough shape (chapter 2): people at homes and three kinds of ties.
-// Its set builder replaces this file; it keeps the contract: SETS.city, params city_a, city_in, city_out, and these anchors.
+// One city (chapter 2): a made-up city in Vienna's rough shape, drawn, not map data: no streets, no addresses, no real
+// people. North is -z, east +x; the radius-1 ball is the city's size (FACTS size_city). A river curves through from the
+// north-west to the south-east with a narrower arm passing close to the centre, a small ring round the old centre and a
+// wider horseshoe round the inner districts; the middle is dense, the wooded west and the river's eastern flats thin.
+// A few thousand people stand at their homes (one Points: people, schools, workplaces and the city's light), with ties of
+// three kinds (one LineSegments, all illustrative: cool, faint, dashed): household (people at one home), work or school
+// (a person to a place), friends (mostly short, a few across the city), and a few long ones leaving the city for the rest
+// of the world. One of the people is the thread's node (anchor `person`); the thread's tie comes down to them from the
+// sky (the Earth's tie from far away, carried on). Seeded: the same every time.
+// Arriving (the view far bigger than the city), the city is a single light; it opens from its middle as the zoom comes
+// down to it (by S.zoom, so the way back out closes it again). Leaving for the person, the others thin out and the
+// person's light shrinks back, so the person can grow out of it.
+// Its own params: city_home, city_work, city_friends (each kind of tie on show, 0 to 1).
 SETS.city = function (K) {
-  return zStub(K, 'city', { person: [0.12, 0.02, 0.18] });
+  const { THREE } = K, TAU = Math.PI * 2, L = ZB.city.L;
+  const set = K.newSet('city');
+  const r = K.rng(1683);
+
+  // ---- the plan (drawn): the outline, the river and its arm, the rings
+  const SQ = 0.8;   // north to south the city is narrower than east to west
+  const edge = th => 0.88 + 0.06 * Math.sin(2 * th + 0.6) + 0.04 * Math.sin(3 * th - 1.1) + 0.025 * Math.sin(5 * th + 2.0);
+  const inside = (x, z) => Math.hypot(x, z / SQ) < edge(Math.atan2(z / SQ, x));
+  const curve = pts => new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0, p[1]))).getPoints(Math.max(24, pts.length * 12)).map(v => [v.x, v.z]);
+  const RIVER = curve([[-0.46, -0.98], [-0.3, -0.64], [-0.1, -0.4], [0.16, -0.24], [0.44, -0.06], [0.7, 0.14], [1.02, 0.4]]);
+  const ARM = curve([[-0.2, -0.5], [-0.12, -0.27], [0.0, -0.12], [0.14, -0.07], [0.32, 0.0], [0.6, 0.15]]);
+  const RW = 0.034, AW = 0.012;   // their widths (exaggerated: drawn to be seen)
+  // distance from (x, z) to a polyline
+  const dPoly = (P, x, z) => {
+    let best = 1e9;
+    for (let i = 0; i + 1 < P.length; i++) {
+      const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz;
+      const u = l > 0 ? K.clamp(((x - ax) * dx + (z - az) * dz) / l, 0, 1) : 0, ex = ax + dx * u - x, ez = az + dz * u - z;
+      const d = ex * ex + ez * ez; if (d < best) best = d;
+    }
+    return Math.sqrt(best);
+  };
+  // how many people live here, relative (0 outside, on the water)
+  const dens = (x, z) => {
+    if (!inside(x, z) || dPoly(RIVER, x, z) < RW * 0.9 || dPoly(ARM, x, z) < AW) return 0;
+    let d = 0.2 + 1.0 * Math.exp(-(x * x + z * z) / 0.11) + 0.3 * Math.exp(-((x - 0.34) * (x - 0.34) + (z + 0.56) * (z + 0.56)) / 0.04);
+    if (x < -0.5) d *= 0.3;                       // the woods in the west
+    if (x > 0.5 && z > 0.12) d *= 0.35;           // the river's flats in the south-east
+    return d;
+  };
+  // a point drawn from a density (rejection sampling, seeded)
+  const sample = (f, top) => { for (let k = 0; k < 4000; k++) { const x = (r() * 2 - 1), z = (r() * 2 - 1) * SQ * 1.1; if (r() * top < f(x, z)) return [x, z]; } return [0, 0.3]; };
+
+  // ---- the people: homes of one to five, children in the bigger ones
+  const NPMAX = 3200, px = new Float32Array(NPMAX), pz = new Float32Array(NPMAX), home = new Int32Array(NPMAX), kid = new Uint8Array(NPMAX);
+  let NP = 0, NH = 0;
+  const HSIZE = [1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 5];
+  while (NP < NPMAX - 5) {
+    const [hx, hz] = sample(dens, 1.4), m = HSIZE[Math.floor(r() * HSIZE.length)];
+    for (let k = 0; k < m; k++, NP++) {
+      px[NP] = hx + 0.0035 * K.gauss(r); pz[NP] = hz + 0.0035 * K.gauss(r); home[NP] = NH; kid[NP] = m >= 3 && k >= 2 ? 1 : 0;
+    }
+    NH++;
+  }
+  // the places: schools spread like homes, workplaces gathered towards the middle
+  const NSC = 44, NWK = 150, NPL = NSC + NWK, qx = new Float32Array(NPL), qz = new Float32Array(NPL);
+  for (let i = 0; i < NPL; i++) {
+    const [x, z] = i < NSC ? sample(dens, 1.4) : sample((x, z) => dens(x, z) * (1 + 3 * Math.exp(-(x * x + z * z) / 0.03)), 5);
+    qx[i] = x; qz[i] = z;
+  }
+  // the thread's person: someone at a home south-east of the old centre (any would do)
+  let me = 0;
+  { let best = 1e9; for (let i = 0; i < NP; i++) { const d = Math.hypot(px[i] - 0.22, pz[i] - 0.24); if (d < best && !kid[i]) { best = d; me = i; } } }
+  const Y = 0.004;   // people stand just above the ground
+  const me3 = [px[me], Y, pz[me]];
+
+  // ---- the ties: [a point, b point, kind, lift]: kind 0 household, 1 work or school, 2 friend, 3 leaving, 4 the thread
+  const T = [];
+  // a grid over the people, for the near ones
+  const G = 0.05, GN = 44, gc = v => Math.max(0, Math.min(GN - 1, Math.floor((v + 1.1) / G)));
+  const gHead = new Int32Array(GN * GN).fill(-1), gNext = new Int32Array(NP);
+  for (let i = 0; i < NP; i++) { const c = gc(px[i]) * GN + gc(pz[i]); gNext[i] = gHead[c]; gHead[c] = i; }
+  const pairs = new Set(), pair = (a, b) => { const k = a < b ? a * 8192 + b : b * 8192 + a; if (a === b || pairs.has(k)) return false; pairs.add(k); return true; };
+  const P3 = i => [px[i], Y, pz[i]], Q3 = j => [qx[j], Y, qz[j]];
+  // household: each person to the one before at the same home
+  for (let i = 1; i < NP; i++) if (home[i] === home[i - 1] && pair(i, i - 1)) T.push([P3(i - 1), P3(i), 0]);
+  // work or school: children to one of the nearer schools, most adults to a workplace (nearer ones likelier)
+  for (let i = 0; i < NP; i++) {
+    let best = -1, sc = -1;
+    if (kid[i]) { for (let j = 0; j < NSC; j++) { const s = (0.4 + r()) / (Math.hypot(qx[j] - px[i], qz[j] - pz[i]) + 0.03); if (s > sc) { sc = s; best = j; } } }
+    else if (r() < 0.72 || i === me) { for (let k = 0; k < 7; k++) { const j = NSC + Math.floor(r() * NWK), s = (0.3 + r()) / (Math.hypot(qx[j] - px[i], qz[j] - pz[i]) + 0.12); if (s > sc) { sc = s; best = j; } } }
+    if (best >= 0 && r() < 0.8) T.push([P3(i), Q3(best), 1]);
+  }
+  // friends: most close by, some across the city, a few far
+  for (let i = 0; i < NP; i++) {
+    const nf = 1 + Math.floor(r() * 2.2) + (i === me ? 3 : 0);
+    for (let f = 0; f < nf; f++) {
+      const u = r();
+      let j = -1;
+      if (u < 0.86) {   // near: someone in the cells round this one
+        const cx = gc(px[i]) + Math.floor(r() * 5) - 2, cz = gc(pz[i]) + Math.floor(r() * 5) - 2;
+        if (cx < 0 || cz < 0 || cx >= GN || cz >= GN) continue;
+        let n = 0; for (let q = gHead[cx * GN + cz]; q >= 0; q = gNext[q]) n++;
+        if (!n) continue;
+        let pick = Math.floor(r() * n); for (j = gHead[cx * GN + cz]; pick > 0; pick--) j = gNext[j];
+      } else if (u < 0.97) {   // across part of the city
+        for (let k = 0; k < 24; k++) { const q = Math.floor(r() * NP); if (Math.hypot(px[q] - px[i], pz[q] - pz[i]) < 0.4) { j = q; break; } }
+      } else j = Math.floor(r() * NP);   // anywhere
+      if (j >= 0 && home[j] !== home[i] && pair(i, j)) T.push([P3(i), P3(j), 2]);
+    }
+  }
+  // a few long ties leave the city for the rest of the world: up and away over its edge
+  for (let k = 0; k < 26; k++) {
+    const i = Math.floor(r() * NP), a = r() * TAU, lf = 1.3 + 0.5 * r();
+    T.push([P3(i), [px[i] + Math.cos(a) * lf, 0.75 + 0.5 * r(), pz[i] + Math.sin(a) * lf * SQ], 3]);
+  }
+  // the thread: the Earth's tie from far away (it came from the south-west there), carried down to the person; drawn on its
+  // own (below), with a ring round the person
+  const TT = [[me3[0] - 1.25, 1.05, me3[2] + 1.05], me3, 4];
+
+  // ---- the ties' geometry: arcs (lifted more the longer they are), the dash running on along each
+  const segsOf = t => (t[2] === 0 ? 1 : t[2] >= 3 ? 14 : K.clamp(Math.ceil(K.v3.dist(t[0], t[1]) / 0.03), 2, 10));
+  let NSEG = 0;
+  for (const t of T) NSEG += segsOf(t);
+  const NTS = segsOf(TT);
+  const KCOL = [K.rgb('#a9cbe6'), K.rgb(ZCOL.illustrative), K.rgb('#9aa8f0'), K.rgb('#9aa8f0'), K.rgb(ZCOL.thread)];
+  const KA = [0.4, 0.22, 0.3, 0.3, 0.95];
+  const pt = (t, f, out) => {
+    const [a, b, kd] = t, d = K.v3.dist(a, b);
+    if (kd === 3) {   // leaving: rises steeply, then flies out level
+      const e = 1 - (1 - f) * (1 - f);
+      out[0] = a[0] + (b[0] - a[0]) * f; out[2] = a[2] + (b[2] - a[2]) * f; out[1] = a[1] + (b[1] - a[1]) * e;
+      return out;
+    }
+    const h = kd === 4 ? 0.25 : 0.18 * Math.pow(d, 0.85);
+    for (let c = 0; c < 3; c++) out[c] = a[c] + (b[c] - a[c]) * f;
+    out[1] += h * 4 * f * (1 - f);
+    return out;
+  };
+  // write ties into a lines geometry of n segments from segment o on (with aK, the kind, and aL, the dash's way along)
+  const writeTies = (g, list, o) => {
+    const LP = g.attributes.position.array, LC = g.attributes.aCol.array, LA = g.attributes.aA.array, aK = g.attributes.aK.array, aL = g.attributes.aL.array;
+    const p = [0, 0, 0], q = [0, 0, 0];
+    for (const t of list) {
+      const m = segsOf(t), kd = t[2], c = KCOL[kd];
+      let cum = 0;
+      for (let s = 0; s < m; s++, o++) {
+        pt(t, s / m, p); pt(t, (s + 1) / m, q);
+        LP.set(p, 6 * o); LP.set(q, 6 * o + 3); LC.set(c, 6 * o); LC.set(c, 6 * o + 3);
+        // leaving ties fade out along their way; the rest are even
+        LA[2 * o] = KA[kd] * (kd === 3 ? 1 - s / m : 1); LA[2 * o + 1] = KA[kd] * (kd === 3 ? 1 - (s + 1) / m : 1);
+        aK[2 * o] = aK[2 * o + 1] = kd;
+        aL[2 * o] = cum; aL[2 * o + 1] = (cum += K.v3.dist(p, q));
+      }
+    }
+    return o;
+  };
+  const tieGeo = n => { const g = K.linesGeo(n); g.setAttribute('aK', new THREE.BufferAttribute(new Float32Array(2 * n), 1)); g.setAttribute('aL', new THREE.BufferAttribute(new Float32Array(2 * n), 1)); return g; };
+  const lg = tieGeo(NSEG);
+  writeTies(lg, T, 0);
+  // the thread's tie, on its own (the thread's colour, blended normally so it reads over the bright crowd)
+  const tg = tieGeo(NTS);
+  writeTies(tg, [TT], 0);
+  // uOpen: the radius the city has opened to (0 a light, 2 all); uThin: the others thinning out as you go to the person;
+  // uShow: each kind on show (household, work or school, friends and the leaving ones)
+  const uOpen = { value: 2 }, uOpenF = { value: 1 }, uThin = { value: 0 }, uShow = { value: new THREE.Vector4(1, 1, 1, 1) };
+  const OPEN = 'float op = smoothstep(uOpen, uOpen - 0.14, length(position.xz));';
+  const tieMat = zLinkMat(K, set, 'illustrative', {
+    dashLen: 0.03, uniforms: { uOpen, uThin, uShow },
+    head: 'attribute float aK; uniform float uOpen, uThin; uniform vec4 uShow;',
+    vertex: `${OPEN}
+  float sh = aK < 0.5 ? uShow.x : aK < 1.5 ? uShow.y : uShow.z;
+  vA *= sh * op * (1.0 - uThin);`,
+  });
+  // (the thread's: shown whenever the city is)
+  const threadMat = zLinkMat(K, set, 'illustrative', { dashLen: 0.03, additive: false });
+  const thread = new THREE.LineSegments(tg, threadMat);
+  thread.renderOrder = 3;
+  // two rings round the person on the ground, solid bands (a line is one pixel: lost in the crowd); faded by hand with
+  // the city's opening and thinning (update)
+  const ringMat = K.fade(set, new THREE.MeshBasicMaterial({ color: ZCOL.thread, side: THREE.DoubleSide, depthWrite: false }), 0.95);
+  const rings = new THREE.Mesh(K.merge([new THREE.RingGeometry(0.024, 0.03, 40), new THREE.RingGeometry(0.04, 0.044, 40)]), ringMat);
+  rings.rotation.x = -Math.PI / 2; rings.position.set(me3[0], Y, me3[2]);
+  rings.renderOrder = 3;
+  const meR = Math.hypot(me3[0], me3[2]);
+  const ties = new THREE.LineSegments(lg, tieMat);
+
+  // ---- the points: people, schools, workplaces, the city's light
+  const NPT = NP + NPL + 1, pg = K.pointsGeo(NPT);
+  const PP = pg.attributes.position.array, PC = pg.attributes.aCol.array, PS = pg.attributes.aSize.array, PA = pg.attributes.aA.array;
+  const pK = new Float32Array(NPT), pH = new Float32Array(NPT);
+  const cP = K.rgb('#cfe0ff'), cS = K.rgb('#8fe0c4'), cW = K.rgb('#b9a6ff'), cN = K.rgb(ZCOL.node), cL = K.rgb('#ffe9c4');
+  for (let i = 0; i < NP; i++) {
+    PP.set([px[i], Y, pz[i]], 3 * i); PC.set(i === me ? cN : cP, 3 * i);
+    PS[i] = i === me ? 0.03 : 0.009 + 0.004 * r(); PA[i] = i === me ? 1 : 0.35 + 0.25 * r(); pH[i] = i === me ? 1 : 0;
+  }
+  for (let j = 0; j < NPL; j++) {
+    const i = NP + j;
+    PP.set([qx[j], Y * 2, qz[j]], 3 * i); PC.set(j < NSC ? cS : cW, 3 * i); PS[i] = j < NSC ? 0.03 : 0.024; PA[i] = 0.85; pK[i] = j < NSC ? 1 : 2;
+  }
+  PP.set([0, 0.03, 0], 3 * (NPT - 1)); PC.set(cL, 3 * (NPT - 1)); PS[NPT - 1] = 0.5; PA[NPT - 1] = 1; pK[NPT - 1] = 3;
+  pg.setAttribute('aK', new THREE.BufferAttribute(pK, 1)); pg.setAttribute('aH', new THREE.BufferAttribute(pH, 1));
+  // (no depth test: the city's light sits on the globe's surface at the hand-over, and the people stand on the ground)
+  const ptMat = K.points(set, {
+    uniforms: { uOpen, uOpenF, uThin }, head: 'attribute float aK, aH; uniform float uOpen, uOpenF, uThin;',
+    vertex: `${OPEN}
+  if (aK > 2.5) vA *= 1.0 - uOpenF;
+  else vA *= op * (1.0 - uThin * (1.0 - aH));
+  if (aH > 0.5) { gl_PointSize *= 1.0 + 0.2 * sin(uTime * 3.0); gl_PointSize = min(gl_PointSize, mix(160.0, 22.0, uThin)); }`,
+  });
+  ptMat.depthTest = false;
+  const pts = new THREE.Points(pg, ptMat);
+  pts.renderOrder = 2;
+
+  // ---- the ground, the river and its arm (one mesh, blended, no depth written) and the plan's lines (outline, rings)
+  const NE = 128, tris = [], tcol = [];
+  const cG = K.rgb('#0d1a2e'), cR = K.rgb('#1f4a80');
+  const bpt = th => { const e = edge(th); return [e * Math.cos(th), -0.002, e * SQ * Math.sin(th)]; };
+  for (let i = 0; i < NE; i++) { tris.push([0, -0.002, 0], bpt((i + 1) / NE * TAU), bpt(i / NE * TAU)); tcol.push(cG, cG, cG); }
+  const ribbon = (P, w) => {
+    for (let i = 0; i + 1 < P.length; i++) {
+      const side = k => { const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [-dz / l * w / 2, dx / l * w / 2]; };
+      const s0 = side(i), s1 = side(i + 1), A = P[i], B = P[i + 1];
+      const a0 = [A[0] + s0[0], 0, A[1] + s0[1]], a1 = [A[0] - s0[0], 0, A[1] - s0[1]], b0 = [B[0] + s1[0], 0, B[1] + s1[1]], b1 = [B[0] - s1[0], 0, B[1] - s1[1]];
+      tris.push(a0, b0, a1, a1, b0, b1); for (let k = 0; k < 6; k++) tcol.push(cR);
+    }
+  };
+  ribbon(RIVER, RW); ribbon(ARM, AW);
+  const mg = new THREE.BufferGeometry(), MP = new Float32Array(tris.length * 3), MC = new Float32Array(tris.length * 3), MA = new Float32Array(tris.length);
+  tris.forEach((p, i) => { MP.set(p, 3 * i); MC.set(tcol[i], 3 * i); MA[i] = tcol[i] === cG ? 0.7 : 0.8; });
+  mg.setAttribute('position', new THREE.BufferAttribute(MP, 3)); mg.setAttribute('aCol', new THREE.BufferAttribute(MC, 3)); mg.setAttribute('aA', new THREE.BufferAttribute(MA, 1));
+  const groundMat = new THREE.ShaderMaterial({
+    uniforms: { uA: set.uA, uOpen }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: `attribute vec3 aCol; attribute float aA; uniform float uA, uOpen; varying vec3 vC; varying float vA;
+void main() { ${OPEN} vC = aCol; vA = aA * uA * op; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: 'varying vec3 vC; varying float vA; void main() { if (vA < 0.004) discard; gl_FragColor = vec4(vC, vA); }',
+  });
+  set.mats.push(groundMat);
+  const ground = new THREE.Mesh(mg, groundMat);
+  ground.renderOrder = -1;
+  // the plan's lines: the outline, a small ring round the old centre, a wider horseshoe open towards the river's arm
+  const plan = [];
+  const loop = (f, a0, a1, n) => { for (let i = 0; i < n; i++) plan.push(f(a0 + (a1 - a0) * i / n), f(a0 + (a1 - a0) * (i + 1) / n)); };
+  loop(th => { const p = bpt(th); p[1] = 0.001; return p; }, 0, TAU, NE);
+  loop(th => [0.085 * Math.cos(th) + 0.005, 0.001, 0.075 * Math.sin(th) + 0.01], 0, TAU, 40);
+  loop(th => { const e = 0.27 + 0.02 * Math.sin(3 * th); return [e * Math.cos(th), 0.001, 0.92 * e * Math.sin(th) + 0.02]; }, -0.35, 4.36, 60);
+  const plg = K.linesGeo(plan.length / 2), PLP = plg.attributes.position.array, PLC = plg.attributes.aCol.array, PLA = plg.attributes.aA.array, cPl = K.rgb('#5d7494');
+  plan.forEach((p, i) => { PLP.set(p, 3 * i); PLC.set(cPl, 3 * i); PLA[i] = 0.45; });
+  const planMat = K.lines(set, { uniforms: { uOpen }, head: 'uniform float uOpen;', vertex: `${OPEN} vA *= op;` });
+  const planLines = new THREE.LineSegments(plg, planMat);
+  // The city lies on the globe's surface at Vienna: tilted as the Earth's ground is there (by Vienna's latitude, the brief's
+  // 48.21 N: the Earth's set turns Vienna's meridian to face the view's turn earth_face, read here too), north up and away.
+  // (At the hand-overs the person and the Earth are specks while the city shows, so nothing else needs to meet this.)
+  const VLAT = 48.21, D2R = Math.PI / 180, tilt = new THREE.Group();
+  tilt.rotation.order = 'YXZ'; tilt.rotation.x = (90 - VLAT) * D2R;
+  tilt.add(ground, planLines, ties, thread, rings, pts);
+  set.group.add(tilt);
+
+  // ---- anchors (in the set's frame: tilted and turned, rewritten in place) and labels
+  const riverAt = RIVER[Math.floor(RIVER.length * 0.62)], river0 = [riverAt[0], 0.01, riverAt[1]];
+  const person = [0, 0, 0], river = [0, 0, 0], _v = new THREE.Vector3();
+  let face = NaN;
+  const lay = f => {
+    if (f === face) return;
+    face = f; tilt.rotation.y = f * D2R; tilt.updateMatrix();
+    for (const [o, p] of [[person, me3], [river, river0]]) { _v.set(p[0], p[1], p[2]).applyMatrix4(tilt.matrix); o[0] = _v.x; o[1] = _v.y; o[2] = _v.z; }
+  };
+  lay(0);
+  const zOf = S => (isFinite(S.zoom) ? S.zoom : L);
+  const rest = (S, a, b) => 1 - K.prog(Math.abs(zOf(S) - L), a, b);
+  // counts for the panel, from the set at load
+  const count = [0, 0, 0, 0, 0];
+  for (const t of T) count[t[2]]++;
+
+  return Object.assign(set, {
+    params: { city_a: 1, city_in: 1, city_out: 0, city_home: 1, city_work: 1, city_friends: 1 },
+    update(S) {
+      lay(isFinite(S.earth_face) ? S.earth_face : 0);
+      const z = zOf(S);
+      // opening: a light while the view is more than about 40 times the city's size, open by the time it is twice
+      const of = 1 - K.prog(z - L, 0.3, 1.6);
+      uOpenF.value = of; uOpen.value = 0.02 + 2.1 * of * of;
+      // going to the person: the others thin out
+      uThin.value = K.prog(L - z, 0.15, 0.7);
+      const sm = K.clamp((meR - uOpen.value) / -0.14, 0, 1);
+      ringMat.opacity *= sm * sm * (3 - 2 * sm) * (1 - uThin.value);   // (after the kit's setAlpha: base times the fade)
+      uShow.value.set(K.clamp(S.city_home, 0, 1), K.clamp(S.city_work, 0, 1), K.clamp(S.city_friends, 0, 1), 1);
+    },
+    anchors: { person, river },
+    labels: [
+      { text: ['One person', ''], at: 'person', cls: 'amb', alpha: S => rest(S, 0.15, 0.45) },
+      { text: ['A river', ' (its rough line: drawn)'], at: 'river', cls: 'cyn', alpha: S => rest(S, 0.1, 0.3) * K.clamp(S.city_a, 0, 1) },
+    ],
+    // views at rest (the city is tilted towards +z: a low view looks down on it); hand-overs use the thread's
+    cam: { default: [0, 8, 3.4, 0, 0, 0], person: [15, 14, 1.3, ...person], side: [-40, 4, 3.2, 0, 0, 0] },
+    controls: [{ key: 'ties', label: 'Ties', options: [['all', 'All'], ['home', 'Home'], ['work', 'Work and school'], ['friends', 'Friends']] }],
+    explore(c) {
+      const k = c.ties || 'all';
+      return { city_home: k === 'all' || k === 'home' ? 1 : 0, city_work: k === 'all' || k === 'work' ? 1 : 0, city_friends: k === 'all' || k === 'friends' ? 1 : 0 };
+    },
+    // numbers for the panel, counted from the set at load (all drawn)
+    people: NP, homes: NH, schools: NSC, workplaces: NWK, ties: { household: count[0], work: count[1], friends: count[2], leaving: count[3] },
+  });
 };
 
-// STUB (the foundation's placeholder, src/SPEC.md "Stubs"): one person and their organs (chapters 3 and 4's start): a figure, lbi's body.js and micro's ORGAN3D.
-// Its set builder replaces this file; it keeps the contract: SETS.person, params person_a, person_in, person_out, and these anchors.
+// One person and their organs (chapters 3 and 4's start; src/SPEC.md; manifest sets/person.md). A plain standing figure,
+// a mannequin of our own in the pose and proportions of lbi's body.js figure, turns see-through into body.js's point
+// figure (pasted unchanged: ZUSE_LBI_BODY, its steady scan, never its organ network); then micro's organ models (ORGAN3D)
+// grow at the body's own organ places, and a drawn wiring of the main vessels joins them (the body-scale network: organ
+// nodes linked by vessels, illustrative). The liver is the thread's node; leaving, it grows to the liver stop's size,
+// and the scan's points thin out as the zoom passes through them (they are max-blended: a fill cost close up).
+// One param besides the zoom's: person_show (0 the plain figure; 0.3 see-through, the scan; 0.6 the organs; 0.85 the
+// vessels; 1 the liver lit). Draws at most 5: the figure, the scan, the organs, the vessels, the nodes.
+
+// micro's models at body.js's organ places: [model, body.js anchor, drawn radius (set units: a person's height is 2),
+// turn about y, x moved by this factor (0: on the midline; -1: the other of a pair), a nudge (body.js's units)]. Sizes are
+// drawn at about life size in this figure, not measured; the liver's grows to the liver stop's own size as you leave
+// (src/sets/zoom.js, LADDER). (The lungs' anchor is the right lung's: the pair sits on the midline, a little lower.)
+const ZP_ORG = [
+  ['brain', 'brain', 0.088, -Math.PI / 2, 1], ['thyroid', 'thyroid', 0.03, 0, 1], ['lungs', 'lungs', 0.13, 0, 0, [0, -0.025, -0.01]],
+  ['heart', 'heart', 0.068, 0, 1], ['liver', 'liver', 0.105, 0, 0.6], ['stomach', 'stomach', 0.072, 0, 1],
+  ['spleen', 'spleen', 0.05, 0, 1], ['pancreas', 'pancreas', 0.072, 0, 1], ['kidney', 'kidneys', 0.058, 0, 1],
+  ['kidney', 'kidneys', 0.058, Math.PI, -1], ['smallint', 'intestine', 0.11, 0, 1], ['bladder', 'bladder', 0.045, 0, 1],
+];
+const ZP_IDS = [...new Set(ZP_ORG.map(o => o[0]))], ZP_PRE = { body: null };
+
 SETS.person = function (K) {
-  return zStub(K, 'person', { liver: [0.1, 0.18, 0.06] });
+  const { THREE, clamp, v3 } = K;
+  const set = K.newSet('person');
+  const L = ZB.person.L, RL = Math.pow(10, ZB.liver.L - L);   // the liver stop's radius in this one's units (the hand-over)
+  // body.js's figure: sole to crown 1.776 of its units (feet at -0.95, the crown at 0.824); the person stop's ball is a
+  // person's height across (L from FACTS size_person), so the figure is scaled to stand 2 units tall
+  const FIG = 2 / 1.776, XS = 0.9;   // (XS: body.js slims its figure across by this)
+
+  // ------------------------------------------------------------------ the scan (lbi's body.js, as pasted) --
+  const inner = ZP_PRE.body || ZUSE_LBI_BODY().body(K);   // (built in the load's step before this one: SETS.person.prep)
+  ZP_PRE.body = null;
+  inner.group.scale.setScalar(FIG);
+  set.group.add(inner.group);
+  for (const m of inner.mats) set.mats.push(m);
+  const SB = { body_pet: 1, body_net: 0, body_state: 0, body_blank: 0 };   // its steady scan, never its network (its own params stay out of the story)
+  const scanMat = inner.mats.find(m => m.uniforms && m.uniforms.uDim);
+  const scan = inner.group.children.find(o => o.isPoints && o.material === scanMat);
+  // thinning: a random number per point; points under uThin are dropped (a fill cost close up: max-blended sprites)
+  let thin = null;
+  if (scan && scanMat.vertexShader.includes('attribute float aI, aSz;') && scanMat.vertexShader.includes('if (I < 0.01 || uA < 0.004)')) {
+    const n = scan.geometry.attributes.position.count, r = K.rng(31), a = new Float32Array(n);
+    for (let i = 0; i < n; i++) a[i] = r();
+    scan.geometry.setAttribute('aZr', new THREE.BufferAttribute(a, 1));
+    thin = scanMat.uniforms.uThin = { value: 0 };
+    scanMat.vertexShader = scanMat.vertexShader.replace('attribute float aI, aSz;', 'attribute float aI, aSz, aZr; uniform float uThin;')
+      .replace('if (I < 0.01 || uA < 0.004)', 'if (I < 0.01 || uA < 0.004 || aZr < uThin)');
+    scanMat.needsUpdate = true;
+    scan.renderOrder = 1;
+  } else console.warn('zoom person: body.js\'s scan shader changed: its points are not thinned');
+  const bodyAt = name => { let p = inner.anchors[name]; if (typeof p === 'function') p = p(); return p.slice(); };   // (body.js's units, slimmed)
+  const toSet = p => [p[0] * FIG, p[1] * FIG, p[2] * FIG];
+
+  // ------------------------------------------------------------------ the plain figure --
+  // body.js's pose and outline (its torso rings, joints and limb radii), as smooth surfaces: one merged mesh
+  const RINGS = [[-0.135, 0.145, 0.092, -0.012], [-0.08, 0.158, 0.104, -0.012], [-0.01, 0.160, 0.102, -0.002], [0.08, 0.142, 0.097, 0.008],
+    [0.18, 0.140, 0.100, 0.010], [0.30, 0.153, 0.108, 0.006], [0.40, 0.160, 0.104, 0.0], [0.47, 0.150, 0.088, -0.010], [0.53, 0.090, 0.060, -0.016]];
+  const J = { shoulder: [0.172, 0.468, -0.012], elbow: [0.33, 0.79, -0.002], hip: [0.086, -0.07, 0.0], knee: [0.094, -0.47, 0.012],
+    ankle: [0.100, -0.872, -0.014], heel: [0.100, -0.918, -0.036], toe: [0.126, -0.93, 0.165] };
+  const tips = { 1: [-0.045, 0.93, 0.038], [-1]: [0.045, 0.925, 0.004] }, wrists = { 1: [0.108, 0.902, 0.026], [-1]: [-0.108, 0.898, 0.006] };
+  const mir = (p, s) => [p[0] * s, p[1], p[2]];
+  const parts = [], _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), Y = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3();
+  const clean = g => { g.deleteAttribute('uv'); return g; };
+  const ellipsoid = (c, r, ws = 16, hs = 12) => parts.push(clean(new THREE.SphereGeometry(1, ws, hs)).applyMatrix4(_m.makeScale(r[0], r[1], r[2]).setPosition(c[0], c[1], c[2])));
+  const capsule = (a, b, ra, rb) => {
+    _d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    const len = _d.length();
+    _q.setFromUnitVectors(Y, _d.normalize());
+    parts.push(clean(new THREE.CylinderGeometry(rb, ra, len, 14, 1, true)).applyMatrix4(_m.compose(new THREE.Vector3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), _q, new THREE.Vector3(1, 1, 1))));
+    ellipsoid(a, [ra, ra, ra], 14, 8); ellipsoid(b, [rb, rb, rb], 14, 8);
+  };
+  {   // the torso: a loft through the rings (eased between them, as body.js's torso is)
+    const NY = 22, NA = 28, y0 = RINGS[0][0], y1 = RINGS[RINGS.length - 1][0], P = [], I = [];
+    for (let j = 0; j <= NY; j++) {
+      const y = y0 + (y1 - y0) * j / NY;
+      let i = 0;
+      while (i < RINGS.length - 2 && y > RINGS[i + 1][0]) i++;
+      const f = K.smooth((y - RINGS[i][0]) / (RINGS[i + 1][0] - RINGS[i][0])), at = c => K.lerp(RINGS[i][c], RINGS[i + 1][c], f);
+      for (let k = 0; k <= NA; k++) { const th = k / NA * Math.PI * 2; P.push(at(1) * Math.sin(th), y, at(3) + at(2) * Math.cos(th)); }
+    }
+    for (let j = 0; j < NY; j++) for (let k = 0; k < NA; k++) { const a = j * (NA + 1) + k, b = a + NA + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3));
+    g.setIndex(I); g.computeVertexNormals();
+    parts.push(g);
+    ellipsoid([0, y0, RINGS[0][3]], [RINGS[0][1], 0.05, RINGS[0][2]]);          // (closing the loft below and above)
+    ellipsoid([0, y1, RINGS[RINGS.length - 1][3]], [RINGS[RINGS.length - 1][1], 0.03, RINGS[RINGS.length - 1][2]]);
+  }
+  capsule([0, 0.49, -0.014], [0, 0.645, -0.004], 0.05, 0.046);                   // the neck, the head, the jaw
+  ellipsoid([0, 0.712, 0.002], [0.077, 0.112, 0.097], 20, 14);
+  ellipsoid([0, 0.632, 0.03], [0.058, 0.045, 0.066]);
+  for (const s of [1, -1]) {
+    capsule(mir(J.shoulder, s), mir(J.elbow, s), 0.048, 0.037);
+    capsule(mir(J.elbow, s), wrists[s], 0.035, 0.024);
+    capsule(wrists[s], v3.lerp(wrists[s], tips[s], 0.82), 0.024, 0.02);
+    capsule(mir(J.hip, s), mir(J.knee, s), 0.084, 0.049);
+    capsule(mir(J.knee, s), mir(J.ankle, s), 0.047, 0.027);
+    capsule(mir(J.heel, s), mir(J.toe, s), 0.032, 0.022);
+    ellipsoid([0.097 * s, -0.59, -0.022], [0.046, 0.11, 0.05]);                    // the calves
+    ellipsoid(mir(J.shoulder, s), [0.06, 0.055, 0.055]);                           // the shoulders, rounded
+  }
+  const fg = K.merge(parts);
+  for (const g of parts) g.dispose();
+  {   // slimmed across as body.js slims its points (normals the other way)
+    const P = fg.attributes.position.array, N = fg.attributes.normal.array;
+    for (let i = 0; i < P.length; i += 3) {
+      P[i] *= XS; N[i] /= XS;
+      const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l;
+    }
+  }
+  // the figure's look: matte and lit while solid (uSkin 1); see-through, only a cool rim stays (uSkin 0, uG its strength)
+  const skinMat = K.solid(new THREE.ShaderMaterial({
+    uniforms: { uA: set.uA, uSkin: { value: 1 }, uG: { value: 1 }, uC: { value: new THREE.Color(0.72, 0.76, 0.82) } },
+    vertexShader: `varying vec3 vN, vV;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float uA, uSkin, uG; uniform vec3 uC; varying vec3 vN, vV;
+void main() {
+  vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
+  if (dot(n, v) < 0.0) n = -n;
+  float df = max(dot(n, l), 0.0), hemi = 0.5 + 0.5 * n.y, fr = pow(1.0 - max(dot(n, v), 0.0), 2.0);
+  vec3 lit = uC * (0.2 + 0.24 * hemi + 0.62 * df) + vec3(0.5, 0.65, 0.85) * fr * 0.22;
+  float a = mix(0.26 * fr * fr * fr * uG, 1.0, uSkin) * uA;
+  if (a < 0.006) discard;
+  gl_FragColor = vec4(mix(vec3(0.5, 0.72, 1.0) * (0.45 + 0.8 * fr), lit, uSkin), a);
+}`,
+  }), 'uSkin');
+  set.mats.push(skinMat);
+  const fig = new THREE.Mesh(fg, skinMat);
+  fig.scale.setScalar(FIG);
+  set.group.add(fig);
+
+  // ------------------------------------------------------------------ the organs (micro's ORGAN3D) --
+  const O = ZUSE_MICRO_ORGANS();
+  O.build(ZP_IDS, 1e9);   // (the story's load has built them already: SETS.person.prep; the harness builds them here)
+  const NO = ZP_ORG.length, OP = ZP_ORG.map(o => { const p = bodyAt(o[1]); p[0] *= o[4]; if (o[5]) for (let c = 0; c < 3; c++) p[c] += o[5][c]; return toSet(p); });
+  const iLiver = ZP_ORG.findIndex(o => o[0] === 'liver');
+  const M = O.merged(ZP_ORG.map(o => o[0])), og = new THREE.BufferGeometry();
+  og.setAttribute('position', new THREE.BufferAttribute(M.pos, 3)); og.setAttribute('normal', new THREE.BufferAttribute(M.nrm, 3));
+  og.setAttribute('aCol', new THREE.BufferAttribute(M.col, 3)); og.setAttribute('aSlot', new THREE.BufferAttribute(M.slot, 1));
+  og.setIndex(new THREE.BufferAttribute(M.idx, 1));
+  const uP = ZP_ORG.map(() => new THREE.Vector4(0, 0, 0, 0)), uQ = ZP_ORG.map(o => new THREE.Vector4(1, 0, o[3], 0));
+  const osh = O.shader(NO);
+  const orgMat = K.solid(new THREE.ShaderMaterial({ uniforms: { uA: set.uA, uP: { value: uP }, uQ: { value: uQ }, uTint: { value: new THREE.Color(...K.rgb(ZCOL.measured)) } },
+    vertexShader: osh.vertex, fragmentShader: osh.fragment }));
+  set.mats.push(orgMat);
+  const organs = new THREE.Mesh(og, orgMat);
+  organs.frustumCulled = false;
+  set.group.add(organs);
+
+  // ------------------------------------------------------------------ the vessels (drawn: the body-scale network) --
+  // organ centres in body.js's units (slimmed), and the main vessels between them as smooth paths: illustrative, after
+  // textbook anatomy (the aorta and its branches, the vena cava, the portal vein into the liver, the hepatic artery)
+  const C = {};
+  ZP_ORG.forEach((o, i) => { const k = o[4] < 0 ? o[1] + 'L' : o[1]; C[k] = OP[i].map(v => v / FIG); });
+  const arch = bodyAt('aorta'), split = [0.004, -0.01, -0.025], coel = [0.012, 0.19, -0.01], pj = [-0.02, 0.16, 0.0];
+  // [name, points, when it draws on (0..1 of the vessels' reveal), to the liver]
+  const VES = [
+    ['aorta', [C.heart, [0.02, 0.36, 0.045], arch, [0.016, 0.40, -0.04], [0.016, 0.30, -0.05], [0.014, 0.18, -0.045], [0.01, 0.08, -0.035], split], 0],
+    ['carotid', [arch, [0.02, 0.5, 0.0], [0.024, 0.6, 0.0], C.brain], 0.15], ['thyroid', [[0.02, 0.5, 0.0], C.thyroid], 0.25],
+    ['lungR', [C.heart, [-0.03, 0.34, 0.03], [-0.07, 0.37, 0.0]], 0.1], ['lungL', [C.heart, [0.06, 0.35, 0.02], [0.08, 0.37, 0.0]], 0.1],
+    ['coeliac', [[0.014, 0.2, -0.045], coel], 0.3], ['spleenA', [coel, [0.06, 0.19, -0.03], C.spleen], 0.35], ['gastric', [coel, C.stomach], 0.35],
+    ['renalR', [[0.012, 0.1, -0.04], C.kidneys], 0.3], ['renalL', [[0.012, 0.1, -0.04], C.kidneysL], 0.3],
+    ['mesenteric', [[0.012, 0.15, -0.04], [0.01, 0.1, 0.0], C.intestine], 0.3], ['iliac', [split, [0.02, -0.07, 0.0], C.bladder], 0.35],
+    ['cava', [[-0.02, -0.02, -0.025], [-0.024, 0.1, -0.035], [-0.028, 0.2, -0.03], [-0.015, 0.29, 0.03], C.heart], 0.4],
+    ['splenicV', [C.spleen, C.pancreas, pj], 0.5],
+    ['hepaticA', [coel, [-0.02, 0.2, 0.0], C.liver], 0.65, true], ['portal', [C.intestine, [-0.01, 0.1, 0.01], pj, C.liver], 0.7, true],
+    ['hepaticV', [C.liver, [-0.026, 0.24, -0.025]], 0.75, true],
+  ];
+  const SEGS = VES.map(v => { const c = new THREE.CatmullRomCurve3(v[1].map(p => new THREE.Vector3(p[0], p[1], p[2]))); return Math.max(4, Math.ceil(c.getLength() * FIG / 0.012)); });
+  const NS = SEGS.reduce((a, b) => a + b, 0), lg = K.linesGeo(NS);
+  const LP = lg.attributes.position.array, LC = lg.attributes.aCol.array, LA = lg.attributes.aA.array, LT = lg.attributes.aT.array, LL = new Float32Array(2 * NS);
+  const cI = K.rgb(ZCOL.illustrative), mark = {};
+  let q = 0;
+  VES.forEach((v, e) => {
+    const c = new THREE.CatmullRomCurve3(v[1].map(p => new THREE.Vector3(p[0] * FIG, p[1] * FIG, p[2] * FIG))), P = c.getSpacedPoints(SEGS[e]);
+    let acc = 0;
+    for (let i = 0; i < SEGS[e]; i++, q++) {
+      const a = P[i], b = P[i + 1], len = a.distanceTo(b);
+      LP.set([a.x, a.y, a.z, b.x, b.y, b.z], 6 * q); LC.set(cI, 6 * q); LC.set(cI, 6 * q + 3);
+      LA[2 * q] = LA[2 * q + 1] = v[3] ? 0.85 : ZCOL.aIllus;
+      LT[2 * q] = LT[2 * q + 1] = v[2] + 0.25 * i / SEGS[e];   // (drawn on along its length, after the vessels before it)
+      LL[2 * q] = acc; LL[2 * q + 1] = acc += len;
+    }
+    mark[v[0]] = P[Math.round(SEGS[e] * (v[0] === 'aorta' ? 0.15 : 0.3))].toArray();   // (where a label sits)
+  });
+  lg.setAttribute('aL', new THREE.BufferAttribute(LL, 1));   // (dashes along each whole vessel, not each piece: zLinkMat's aL)
+  const vesMat = zLinkMat(K, set, 'illustrative', { dashLen: 0.025, uniforms: { uV: { value: 1 } }, head: 'uniform float uV;', vertex: 'vA *= uV;' });
+  const vessels = new THREE.LineSegments(lg, vesMat);
+  vessels.frustumCulled = false;
+  set.group.add(vessels);
+
+  // ------------------------------------------------------------------ the nodes: each organ, the liver lit --
+  const pg = K.pointsGeo(NO), PA = pg.attributes.aA.array, PS = pg.attributes.aSize.array;
+  ZP_ORG.forEach((o, i) => {
+    pg.attributes.position.array.set(OP[i], 3 * i);
+    pg.attributes.aCol.array.set(K.rgb(i === iLiver ? ZCOL.node : '#cfe0f0'), 3 * i);
+  });
+  const nodeMat = K.points(set);
+  nodeMat.depthTest = false;   // (a node sits inside its organ)
+  const nodes = new THREE.Points(pg, nodeMat);
+  nodes.frustumCulled = false; nodes.renderOrder = 3;
+  set.group.add(nodes);
+
+  // ------------------------------------------------------------------ update --
+  let scanVis = 0;
+  const sa = set.setAlpha;
+  set.setAlpha = a => { sa(a); inner.setAlpha(a * scanVis); };
+  const liverP = OP[iLiver];
+  function update(S, t, dt) {
+    const sh = clamp(S.person_show === undefined ? 1 : S.person_show, 0, 1), z = S.zoom === undefined ? L : S.zoom;
+    const inside = K.prog(L - z, 0.05, 0.5);   // passing in (towards the liver, or out of it)
+    const uA = set.uA.value;
+    // the figure: solid, then see-through; its rim leaves as the zoom passes in
+    const skin = 1 - K.prog(sh, 0.04, 0.3), ghost = 1 - K.prog(L - z, 0.08, 0.4);
+    skinMat.uniforms.uSkin.value = skin; skinMat.uniforms.uG.value = ghost;
+    skinMat.depthWrite = skin >= 0.999 && uA >= 0.999;
+    fig.visible = skin > 0.003 || ghost > 0.02;
+    // the scan: in as the figure clears; it cools and dims to a ghost as the organs come (as body.js's own network does)
+    const og = K.prog(sh, 0.42, 0.7);
+    scanVis = K.prog(sh, 0.06, 0.3);
+    inner.setAlpha(uA * scanVis);
+    if (scanVis > 0.003) {
+      inner.update(SB, t, dt);
+      scanMat.uniforms.uK.value = 1 - 0.3 * og; scanMat.uniforms.uDim.value = 1 - 0.45 * og;
+      if (thin) thin.value = 0.9 * inside;
+    }
+    // the organs grow in one by one; the liver lit, and growing to the liver stop's size as you go in
+    const lit = K.prog(sh, 0.86, 1), pulse = 0.5 + 0.5 * Math.sin(t * 2.4);
+    let any = false;
+    for (let i = 0; i < NO; i++) {
+      let g = K.prog(sh, 0.42 + 0.022 * i, 0.56 + 0.022 * i), r = ZP_ORG[i][2] * g;
+      if (i === iLiver) { g = Math.max(g, inside); r = K.lerp(ZP_ORG[i][2], RL, K.prog(L - z, 0.02, 0.35)) * g; uQ[i].y = lit * (0.25 + 0.25 * pulse); uQ[i].w = 0.25 * lit; }
+      uP[i].set(OP[i][0], OP[i][1], OP[i][2], r);
+      if (g > 0.001) any = true;
+      PA[i] = i === iLiver ? Math.max(g * 0.5, lit) * (0.55 + 0.25 * pulse) : 0.5 * g * (1 - inside);
+      PS[i] = i === iLiver ? 0.025 + 0.015 * lit : 0.016;
+    }
+    organs.visible = any;
+    orgMat.depthWrite = uA >= 0.999;
+    K.upload(pg.attributes.aA, NO); K.upload(pg.attributes.aSize, NO);
+    // the vessels draw on, artery by vein, the liver's last; they leave as the zoom passes in
+    const rv = K.prog(sh, 0.55, 0.86);
+    vesMat.uniforms.uReveal.value = rv * 1.0001; vesMat.uniforms.uV.value = 1 - inside;
+    vessels.visible = rv > 0.001 && inside < 0.999;
+  }
+
+  const anchors = { liver: liverP, heart: OP[ZP_ORG.findIndex(o => o[0] === 'heart')], aorta: mark.aorta, cava: mark.cava, portal: mark.portal,
+    head: toSet(bodyAt('head')), feet: toSet(bodyAt('feet')) };
+  // a label shows only near the rest: not while the person is a speck far off, nor once the zoom passes in
+  const shown = (S, a, b) => { const dz = (S.zoom === undefined ? L : S.zoom) - L; return K.prog(S.person_show === undefined ? 1 : S.person_show, a, b) * (1 - K.prog(-dz, 0.03, 0.15)) * (1 - K.prog(dz, 0.15, 0.4)); };
+  return Object.assign(set, {
+    params: { person_a: 1, person_in: 1, person_out: 0, person_show: 1 },
+    update,
+    anchors,
+    labels: [
+      { text: ['Liver', ' · the thread'], at: 'liver', cls: 'amb', alpha: S => shown(S, 0.86, 0.95) },
+      { text: ['Portal vein', ''], at: 'portal', cls: '', alpha: S => shown(S, 0.8, 0.9) },
+      { text: ['Aorta', ''], at: 'aorta', cls: '', alpha: S => shown(S, 0.62, 0.72) },
+    ],
+    cam: { default: [18, 6, 3.5, 0, 0, 0], torso: [22, 6, 1.5, -0.02, 0.25, 0], side: [90, 4, 3.5, 0, 0, 0] },
+    controls: [{ key: 'look', label: 'Show', options: [['organs', 'Organs and vessels'], ['inside', 'Inside'], ['figure', 'Figure']] }],
+    explore(c) { return { person_show: c.look === 'figure' ? 0 : c.look === 'inside' ? 0.4 : 1 }; },
+  });
+};
+// the story's load asks prep until it says done (buildSet, a step at a time): the organ models in slices of ms
+// milliseconds, then body.js's scan in a step of its own (about 100 ms), so the set's own step stays short
+SETS.person.prep = ms => {
+  if (!ZUSE_MICRO_ORGANS().build(ZP_IDS, ms)) return false;
+  if (!ZP_PRE.body && typeof K !== 'undefined' && K.newSet) { ZP_PRE.body = ZUSE_LBI_BODY().body(K); return false; }
+  return true;
 };
 
-// STUB (the foundation's placeholder, src/SPEC.md "Stubs"): the liver (chapter 4): micro's ORGAN3D liver with its honeycomb of lobules (drawn).
-// Its set builder replaces this file; it keeps the contract: SETS.liver, params liver_a, liver_in, liver_out, and these anchors.
+// The liver (chapter 4; src/SPEC.md; notes in sets/liver.md). micro's liver model (ORGAN3D, pasted unchanged: the same
+// mesh the person set grows to this stop's size, so the hand-over meets) whose surface, as you come close, shows the
+// honeycomb of lobules: hexagons a lobule across (FACTS size_lobule), drawn by its shader (no million objects), each with
+// its central vein and the portal triads at its corners; one lobule lit (the thread's node, anchor `lobule`); the vessels
+// that enter it (portal vein, hepatic artery, bile duct with the gallbladder's duct, hepatic veins into the vena cava);
+// a lens that shows the honeycomb magnified at rest (the true lobules are a few pixels there: it says how much larger);
+// and, see-through, the vessel trees inside (the liver's network: branches to the lobules, one of them to ours). All of
+// it DRAWN after textbook anatomy, not data. Draws at most 4: the liver, the vessels, the trees, the lobules' points.
+// Params besides the zoom's: liver_lens (0..1, the magnified honeycomb at rest), liver_inside (0..1, see-through: the
+// vessel trees inside).
+
+// the lobule as both stops draw it (tissue units, where a lobule is the stop's ball, FACTS size_lobule across): its
+// corners' radius (flat-topped hexagon, corners on +-x in the xz plane, the central vein along y) and half its height
+const ZLOB = { R: 0.95, H: 0.22 };
+// GLSL: a hexagonal lattice (pointy along the second axis), spacing 1: hexAt(uv) gives the point in its hexagon (xy) and
+// the hexagon's id (zw; (0, 0) is the hexagon centred on the origin); hexD its distance from the centre (0.5 at an edge)
+const ZLV_HEX = `
+const vec2 HS = vec2(1.0, 1.7320508);
+vec4 hexAt(vec2 uv) {
+  vec4 hc = floor(vec4(uv, uv - vec2(0.5, 1.0)) / HS.xyxy) + 0.5;
+  vec4 h = vec4(uv - hc.xy * HS, uv - (hc.zw + 0.5) * HS);
+  return dot(h.xy, h.xy) < dot(h.zw, h.zw) ? vec4(h.xy, hc.xy) : vec4(h.zw, hc.zw + 0.5);
+}
+float hexD(vec2 p) { p = abs(p); return max(dot(p, HS * 0.5), p.x); }
+`;
+
 SETS.liver = function (K) {
-  return zStub(K, 'liver', { lobule: [0.3, 0.25, 0.4] });
-};
+  const { THREE, clamp } = K;
+  const set = K.newSet('liver');
+  const L = ZB.liver.L, rT = Math.pow(10, ZB.tissue.L - L);   // the tissue stop's radius in this one's units (a lobule)
+  const hexR = ZLOB.R * rT, hexK = 0.57735 / hexR;           // a lobule's corner radius here; the lattice's scale
+  const O = ZUSE_MICRO_ORGANS();
+  O.build(['liver'], 1e9);   // (the story's load has built it: SETS.liver.prep)
+  const g = O.geo('liver'), P = g.pos, N = g.nrm, C = g.col, nv = P.length / 3;
 
-// STUB (the foundation's placeholder, src/SPEC.md "Stubs"): one liver lobule (chapter 5): plates of cells round the central vein and their neighbour network (drawn).
-// Its set builder replaces this file; it keeps the contract: SETS.tissue, params tissue_a, tissue_in, tissue_out, and these anchors.
+  // ------------------------------------------------------------------ places on the model --
+  // (the model is centred and fits the unit ball: micro's surface nets; places are found on it, not typed in)
+  const vtx = v => [P[3 * v], P[3 * v + 1], P[3 * v + 2]];
+  const best = (ok, score) => { let b = -1, bs = -Infinity; for (let v = 0; v < nv; v++) { if (!ok(v)) continue; const s = score(v); if (s > bs) { bs = s; b = v; } } return b; };
+  // the gallbladder: the green part of micro's model (its colour), else a guess under the front
+  let gb = [-0.1, -0.45, 0.4], ng = 0;
+  { const s = [0, 0, 0]; for (let v = 0; v < nv; v++) if (C[3 * v + 1] > C[3 * v] * 1.05) { ng++; for (let c = 0; c < 3; c++) s[c] += P[3 * v + c]; } if (ng) gb = s.map(x => x / ng); }
+  // the lobule we take: on the front of the right lobe's dome, where the surface faces up and towards you (up still
+  // the most: the honeycomb there is drawn in the plane across the tissue's vein axis, y)
+  let x0 = Infinity, x1 = -Infinity;
+  for (let v = 0; v < nv; v++) { x0 = Math.min(x0, P[3 * v]); x1 = Math.max(x1, P[3 * v]); }
+  const iL = best(v => N[3 * v + 1] > N[3 * v + 2] + 0.08 && N[3 * v + 1] > Math.abs(N[3 * v]) + 0.2,
+    v => -Math.abs(N[3 * v + 1] - 0.76) - Math.abs(N[3 * v + 2] - 0.62) - 0.6 * Math.abs(P[3 * v] - ((x0 + x1) / 2 - 0.2)));
+  const SP = vtx(iL);
+  // the lobule's anchor: under the surface, so the whole lobule (whose top is level, the surface here sloping) lies
+  // inside the liver until its surface dissolves
+  const lobule = [SP[0], SP[1] - (ZLOB.H + 0.75) * rT, SP[2]];
+  // the porta hepatis (underside, behind the gallbladder) and the vena cava's groove (the back, high up)
+  const iH = best(v => N[3 * v + 1] < -0.45, v => -Math.hypot(P[3 * v] - (gb[0] + 0.28), P[3 * v + 2] - (gb[2] - 0.38)));
+  const H = vtx(iH);
+  const iC = best(v => N[3 * v + 2] < -0.5, v => -Math.hypot(P[3 * v] - (H[0] - 0.05), P[3 * v + 1] - 0.18));
+  const IV = vtx(iC);
+
+  // ------------------------------------------------------------------ the liver and its honeycomb --
+  const lg = new THREE.BufferGeometry();
+  lg.setAttribute('position', new THREE.BufferAttribute(P, 3)); lg.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  lg.setAttribute('aCol', new THREE.BufferAttribute(C, 3)); lg.setIndex(new THREE.BufferAttribute(g.idx, 1));
+  const LENS_R = 0.17, MAG = LENS_R / (2.4 * hexR);   // the lens: its radius here, how much larger it draws the lobules
+  const cNode = new THREE.Color(...K.rgb(ZCOL.node)), cThr = new THREE.Color(...K.rgb(ZCOL.thread));
+  const livMat = K.solid(new THREE.ShaderMaterial({
+    extensions: { derivatives: true },
+    uniforms: { uA: set.uA, uSkin: { value: 1 }, uLens: { value: 0 }, uLit: { value: 1 }, uHO: { value: new THREE.Vector2(SP[0], SP[2]) },
+      uK: { value: hexK }, uMag: { value: MAG }, uLR: { value: LENS_R }, uNode: { value: cNode }, uThr: { value: cThr } },
+    vertexShader: `attribute vec3 aCol; varying vec3 vC, vN, vV, vP, vO;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vC = aCol; vN = normalize(normalMatrix * normal); vV = -mv.xyz; vP = position; vO = normal; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float uA, uSkin, uLens, uLit, uK, uMag, uLR; uniform vec2 uHO; uniform vec3 uNode, uThr;
+varying vec3 vC, vN, vV, vP, vO;
+${ZLV_HEX}
+float hsh(vec2 i) { return fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.55); }
+// the honeycomb over col: hx the lattice's point, fw a pixel in lattice units, k its strength; lit: the thread's lobule
+vec3 comb(vec3 col, vec4 hx, float fw, float k, float lit, float df) {
+  float vis = (1.0 - smoothstep(0.1, 0.35, fw)) * k, hd = hexD(hx.xy), w = max(0.025, 0.6 * fw);
+  float e = smoothstep(0.5 - w - fw, 0.5 - w + 0.5 * fw, hd);
+  float cv = 1.0 - smoothstep(0.045, 0.06 + fw, length(hx.xy));
+  vec2 p = abs(hx.xy);
+  float tr = 1.0 - smoothstep(0.05, 0.065 + fw, min(length(p - vec2(0.0, 0.57735)), length(p - vec2(0.5, 0.288675))));
+  col *= 1.0 + 0.16 * (hsh(hx.zw) - 0.5) * vis;
+  col = mix(col, vec3(0.9, 0.74, 0.64) * (0.45 + 0.55 * df), e * 0.55 * vis);   // the septa between lobules
+  col = mix(col, vec3(0.2, 0.05, 0.1), cv * 0.85 * vis);                          // the central vein
+  col = mix(col, vec3(0.32, 0.26, 0.55), tr * 0.75 * vis);                        // a portal triad at each corner
+  return col + uNode * lit * uLit * (0.28 + 0.9 * e * max(vis, 0.4 * k));
+}
+void main() {
+  vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
+  if (dot(n, v) < 0.0) n = -n;
+  float df = max(dot(n, l), 0.0), hemi = 0.5 + 0.5 * n.y, fr = pow(1.0 - max(dot(n, v), 0.0), 2.4), sp = pow(max(dot(reflect(-l, n), v), 0.0), 28.0);
+  vec3 col = vC * (0.26 + 0.24 * hemi + 0.72 * df) + mix(vC, vec3(1.0), 0.6) * fr * 0.3 + vec3(sp * 0.22);
+  // the honeycomb on the face's main plane (the top's lattice centred on our lobule); a pixel's size in lattice units
+  // fades it in only where a lobule is several pixels across (and at the seams where the plane changes)
+  vec3 an = abs(vO);
+  bool top = an.y >= an.x && an.y >= an.z;
+  vec2 pl = top ? vP.xz - uHO : (an.x >= an.z ? vP.zy : vP.xy);
+  vec2 uv = pl.yx * uK;
+  float fw = length(fwidth(uv));
+  vec4 hx = hexAt(uv);
+  bool up = top && vO.y > 0.0;   // (the lit lobule and the lens: on the upper surface only, not the one under it)
+  float lit = up && dot(hx.zw, hx.zw) < 0.01 ? 1.0 : 0.0;
+  vec3 base = col;
+  col = comb(base, hx, fw, 1.0, lit, df);
+  // the lens: the same lobules drawn larger round ours, with a ring
+  float dl = up ? length(pl) / uLR : 9.0, lk = uLens * (1.0 - smoothstep(0.96, 1.0, dl));
+  if (lk > 0.003) {
+    vec4 h2 = hexAt(uv / uMag);
+    float l2 = dot(h2.zw, h2.zw) < 0.01 ? 1.0 : 0.0;
+    col = mix(col, comb(base * 1.08, h2, fw / uMag, 1.0, l2, df), lk);
+  }
+  col = mix(col, uThr, uLens * smoothstep(0.93, 0.965, dl) * (1.0 - smoothstep(0.975, 1.0, dl)) * 0.85);
+  // see-through (the trees inside): only a cool rim stays
+  float a = mix(0.3 * fr * fr, 1.0, uSkin) * uA;
+  if (a < 0.006) discard;
+  gl_FragColor = vec4(mix(vec3(0.55, 0.72, 1.0) * (0.4 + 0.8 * fr), col, uSkin), a);
+}`,
+  }), 'uSkin');
+  set.mats.push(livMat);
+  const liver = new THREE.Mesh(lg, livMat);
+  set.group.add(liver);
+
+  // ------------------------------------------------------------------ the vessels that enter it (drawn) --
+  // radii here in liver units (the stop's ball is FACTS size_liver across): a drawn proportion, not a measurement
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const neck = add(gb, [0.08, 0.1, -0.1]), bileJ = add(H, [-0.03, -0.2, 0.08]);
+  const VES = [
+    // [name, colour, radius, points]
+    ['portal', '#6c63c4', 0.06, [add(H, [0.16, -0.5, -0.12]), add(H, [0.1, -0.25, -0.06]), add(H, [0.02, -0.06, -0.01]), add(H, [0, 0.06, 0])]],
+    ['artery', '#d8564f', 0.024, [add(H, [0.42, -0.42, 0.02]), add(H, [0.25, -0.2, 0.06]), add(H, [0.07, -0.05, 0.05]), add(H, [0.03, 0.05, 0.04])]],
+    ['bile', '#5fae5f', 0.028, [add(H, [-0.02, 0.05, 0.07]), add(H, [-0.03, -0.08, 0.08]), bileJ, add(H, [-0.06, -0.55, 0.14])]],
+    ['cystic', '#5fae5f', 0.016, [neck, add(neck, [0.04, -0.06, -0.05]), bileJ]],
+    ['cava', '#5a74c8', 0.11, [add(IV, [0.0, -0.75, -0.03]), add(IV, [0.0, -0.3, -0.02]), add(IV, [0.0, 0.15, -0.01]), add(IV, [0.0, 0.55, -0.04])]],
+    ['hepaticR', '#5a74c8', 0.045, [add(IV, [-0.3, 0.06, 0.2]), add(IV, [-0.12, 0.12, 0.04]), add(IV, [0.0, 0.16, -0.01])]],
+    ['hepaticM', '#5a74c8', 0.04, [add(IV, [-0.02, 0.08, 0.26]), add(IV, [0.0, 0.13, 0.08]), add(IV, [0.0, 0.17, -0.01])]],
+    ['hepaticL', '#5a74c8', 0.04, [add(IV, [0.3, 0.06, 0.18]), add(IV, [0.12, 0.12, 0.04]), add(IV, [0.0, 0.16, -0.01])]],
+  ];
+  const tubes = VES.map(([, col, r, pts]) => {
+    const t = K.tube(pts, r, 28, 10, false);
+    t.deleteAttribute('uv');
+    const n = t.attributes.position.count, a = new Float32Array(3 * n), c = K.rgb(col);
+    for (let i = 0; i < n; i++) a.set(c, 3 * i);
+    t.setAttribute('aCol', new THREE.BufferAttribute(a, 3));
+    return t;
+  });
+  const vg = K.merge(tubes);
+  for (const t of tubes) t.dispose();
+  const vesMat = K.solid(new THREE.ShaderMaterial({
+    uniforms: { uA: set.uA, uV: { value: 1 } },
+    vertexShader: `attribute vec3 aCol; varying vec3 vC, vN, vV;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vC = aCol; vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float uA, uV; varying vec3 vC, vN, vV;
+void main() {
+  vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
+  if (dot(n, v) < 0.0) n = -n;
+  float df = max(dot(n, l), 0.0), fr = pow(1.0 - max(dot(n, v), 0.0), 2.2), sp = pow(max(dot(reflect(-l, n), v), 0.0), 24.0);
+  gl_FragColor = vec4(vC * (0.3 + 0.75 * df) + mix(vC, vec3(1.0), 0.5) * fr * 0.35 + vec3(sp * 0.3), uA * uV);
+}`,
+  }), 'uV');
+  set.mats.push(vesMat);
+  const vessels = new THREE.Mesh(vg, vesMat);
+  set.group.add(vessels);
+  const vesAt = (name, f) => { const p = VES.find(v => v[0] === name)[3]; const i = Math.min(p.length - 2, Math.floor(f * (p.length - 1))), u = f * (p.length - 1) - i; return K.v3.lerp(p[i], p[i + 1], u); };
+
+  // ------------------------------------------------------------------ the trees inside (the liver's network, drawn) --
+  // an inside test: the model is about star-shaped round its centre, so a point is inside while nearer the centre than
+  // the surface is in its direction (a table of the surface's reach by direction, from the vertices)
+  const NT = 14, NPH = 28, REACH = new Float32Array(NT * NPH);
+  const bin = (x, y, z) => { const r = Math.hypot(x, y, z) || 1, t = Math.min(NT - 1, Math.floor(Math.acos(clamp(y / r, -1, 1)) / Math.PI * NT)), p = Math.min(NPH - 1, Math.floor((Math.atan2(z, x) / (2 * Math.PI) + 0.5) * NPH)); return t * NPH + p; };
+  for (let v = 0; v < nv; v++) { const b = bin(P[3 * v], P[3 * v + 1], P[3 * v + 2]), r = Math.hypot(P[3 * v], P[3 * v + 1], P[3 * v + 2]); if (r > REACH[b]) REACH[b] = r; }
+  const inside = p => Math.hypot(p[0], p[1], p[2]) < 0.88 * REACH[bin(p[0], p[1], p[2])];
+  const R = K.rng(4410), SEG = [];   // segments: [a, b, colour, alpha, distance along from the root at a, at b]
+  const perp = d => K.v3.norm(K.v3.cross(d, Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+  const turn = (d, ax, a) => {   // d turned about the unit axis ax by a (Rodrigues)
+    const c = Math.cos(a), s = Math.sin(a), k = K.v3.dot(ax, d), x = K.v3.cross(ax, d);
+    return K.v3.norm([d[0] * c + x[0] * s + ax[0] * k * (1 - c), d[1] * c + x[1] * s + ax[1] * k * (1 - c), d[2] * c + x[2] * s + ax[2] * k * (1 - c)]);
+  };
+  const tips = [];
+  function grow(p, d, len, depth, s0, col, tipOut) {
+    let q = K.v3.add(p, K.v3.mul(d, len));
+    if (!inside(q)) { q = K.v3.add(p, K.v3.mul(d, len * 0.5)); if (!inside(q)) { if (tipOut) tipOut.push(p); return; } }
+    const s1 = s0 + len;
+    SEG.push([p, q, col, ZCOL.aIllus + 0.1 * depth / 7, s0, s1]);
+    if (depth >= 7) { if (tipOut) tipOut.push(q); return; }
+    const ax = turn(perp(d), d, R() * Math.PI * 2), sp = 0.42 + 0.25 * R();
+    for (const sg of [1, -1]) grow(q, turn(d, ax, sg * sp), len * (0.7 + 0.12 * R()), depth + 1, s1, col, tipOut);
+  }
+  const tint = (c, k) => K.v3.lerp(K.rgb(ZCOL.illustrative), K.rgb(c), k);
+  const hIn = add(H, [0, 0.07, 0]), cIn = add(IV, [0, 0.08, 0.06]);
+  // the portal vein's tree from the hilum (artery and bile duct run beside it: the same branching, a little apart)
+  const portalSeg0 = SEG.length;
+  for (const d of [[-0.75, 0.55, 0.1], [0.7, 0.6, 0.05]]) grow(hIn, K.v3.norm(d), 0.2, 1, 0, tint('#8a80e0', 0.45), tips);
+  const portalSeg1 = SEG.length;
+  for (let i = portalSeg0; i < portalSeg1; i++) {
+    const [a, b, , al, s0, s1] = SEG[i], o1 = 0.012, o2 = -0.012;
+    SEG.push([add(a, [o1, 0, o1]), add(b, [o1, 0, o1]), tint('#e06a64', 0.5), al * 0.8, s0, s1]);
+    SEG.push([add(a, [o2, o1, 0]), add(b, [o2, o1, 0]), tint('#6cc070', 0.5), al * 0.8, s0, s1]);
+  }
+  // the hepatic veins' tree, gathering to the vena cava
+  for (const d of [[-0.7, -0.35, 0.6], [0.05, -0.4, 0.9], [0.7, -0.3, 0.6]]) grow(cIn, K.v3.norm(d), 0.16, 2, 0, tint('#7aa0ec', 0.45), null);
+  // the way to our lobule: from the hilum up through the liver to it (the thread's branch)
+  const way = new THREE.CatmullRomCurve3([hIn, add(K.v3.lerp(hIn, lobule, 0.4), [-0.06, 0, 0.05]), K.v3.lerp(hIn, lobule, 0.8), lobule].map(p => new THREE.Vector3(...p))).getSpacedPoints(24);
+  let wd = 0;
+  for (let i = 0; i < 24; i++) { const a = way[i].toArray(), b = way[i + 1].toArray(), l = K.v3.dist(a, b); SEG.push([a, b, K.rgb(ZCOL.thread), 0.9, wd, wd += l]); }
+  const NSG = SEG.length, tg = K.linesGeo(NSG), TP = tg.attributes.position.array, TC = tg.attributes.aCol.array, TA = tg.attributes.aA.array, TL = new Float32Array(2 * NSG);
+  SEG.forEach(([a, b, c, al, s0, s1], i) => { TP.set(a, 6 * i); TP.set(b, 6 * i + 3); TC.set(c, 6 * i); TC.set(c, 6 * i + 3); TA[2 * i] = TA[2 * i + 1] = al; TL[2 * i] = s0; TL[2 * i + 1] = s1; });
+  tg.setAttribute('aL', new THREE.BufferAttribute(TL, 1));   // (dashes along each whole branch from its root: they flow outwards)
+  const treeMat = zLinkMat(K, set, 'illustrative', { dashLen: 0.03, uniforms: { uIn: { value: 0 } }, head: 'uniform float uIn;', vertex: 'vA *= uIn;' });
+  treeMat.vertexShader = treeMat.vertexShader.replace('vL = aL;', 'vL = aL - uTime * 0.04;');
+  const trees = new THREE.LineSegments(tg, treeMat);
+  set.group.add(trees);
+  // the lobules the branches reach (the network's nodes), and ours lit
+  const NP = tips.length + 1, pg = K.pointsGeo(NP), PP = pg.attributes.position.array, PC = pg.attributes.aCol.array, PS = pg.attributes.aSize.array, PA = pg.attributes.aA.array;
+  tips.forEach((p, i) => { PP.set(p, 3 * i); PC.set(K.rgb('#cfe0f0'), 3 * i); PS[i] = 0.014; PA[i] = 0.6; });
+  PP.set(lobule, 3 * tips.length); PC.set(K.rgb(ZCOL.node), 3 * tips.length); PS[tips.length] = 0.03;
+  const nodeMat = K.points(set, { uniforms: { uIn: { value: 0 } }, head: 'uniform float uIn;', vertex: 'vA *= uIn;' });
+  const nodes = new THREE.Points(pg, nodeMat);
+  set.group.add(nodes);
+
+  // ------------------------------------------------------------------ update --
+  function update(S, t) {
+    const z = S.zoom === undefined ? L : S.zoom, uA = set.uA.value;
+    const ins = clamp(S.liver_inside === undefined ? 0 : S.liver_inside, 0, 1), skin = 1 - K.prog(ins, 0.05, 0.6);
+    livMat.uniforms.uSkin.value = skin;
+    livMat.depthWrite = skin >= 0.999 && uA >= 0.999;
+    // the lens: near the rest. Heading for the lobule it keeps its size in the view while the liver grows under it, its
+    // lobules drawn less and less larger (never smaller than they are), and it is gone before the liver is
+    const dz = Math.max(0, L - z), sh = Math.pow(10, -dz), near = (1 - K.prog(dz, 0.3, 0.6)) * (1 - K.prog(z - L, 0.05, 0.3));
+    livMat.uniforms.uLens.value = clamp(S.liver_lens === undefined ? 1 : S.liver_lens, 0, 1) * near * (1 - 0.6 * ins);
+    livMat.uniforms.uMag.value = Math.max(1, MAG * sh); livMat.uniforms.uLR.value = LENS_R * sh;
+    livMat.uniforms.uLit.value = 0.75 + 0.25 * Math.sin(t * 2.4);
+    // the vessels leave first as the zoom heads for the lobule (the vena cava would show through the fading liver)
+    const vv = 1 - K.prog(dz, 0.04, 0.22);
+    vesMat.uniforms.uV.value = vv; vesMat.depthWrite = uA >= 0.999 && vv >= 0.999; vessels.visible = vv > 0.003;
+    const tin = ins * (1 - K.prog(dz, 0.06, 0.4)) * (1 - K.prog(z - L, 0.05, 0.3));
+    treeMat.uniforms.uIn.value = tin; nodeMat.uniforms.uIn.value = tin;
+    trees.visible = nodes.visible = tin > 0.003;
+  }
+
+  const anchors = { lobule, surface: SP, lens: [SP[0] - 0.2 * LENS_R, SP[1] - 0.75 * LENS_R, SP[2] + 0.85 * LENS_R], hilum: H,
+    portal: vesAt('portal', 0.45), artery: vesAt('artery', 0.0), bile: vesAt('bile', 0.85), cava: vesAt('cava', 0.9), gallbladder: gb };
+  // labels only near the rest (not while the liver is a speck, nor once the zoom heads into the lobule)
+  const shown = (S, k) => { const dz = (S.zoom === undefined ? L : S.zoom) - L; return k * (1 - K.prog(-dz, 0.05, 0.25)) * (1 - K.prog(dz, 0.1, 0.3)); };
+  const lensOn = S => clamp(S.liver_lens === undefined ? 1 : S.liver_lens, 0, 1) * (1 - clamp(S.liver_inside || 0, 0, 1));
+  return Object.assign(set, {
+    params: { liver_a: 1, liver_in: 1, liver_out: 0, liver_lens: 1, liver_inside: 0 },
+    update,
+    anchors,
+    labels: [
+      { text: ['One lobule', ' · the thread'], at: 'lobule', cls: 'amb', alpha: S => shown(S, 1) },
+      { text: ['Lobules', ` · drawn ${Math.round(MAG)}× larger`], at: 'lens', cls: '', alpha: S => shown(S, lensOn(S)) * (1 - K.prog(L - (S.zoom === undefined ? L : S.zoom), 0, 0.05)) },   // (its number holds only at rest)
+      { text: ['Portal vein', ''], at: 'portal', cls: '', alpha: S => shown(S, 0.9) },
+      { text: ['Hepatic artery', ''], at: 'artery', cls: '', alpha: S => shown(S, 0.9) },
+      { text: ['Bile duct', ''], at: 'bile', cls: '', alpha: S => shown(S, 0.9) },
+      { text: ['Vena cava', ' · hepatic veins'], at: 'cava', cls: '', alpha: S => shown(S, 0.9) },
+    ],
+    cam: { default: [20, 26, 3.4, 0, 0, 0], top: [20, 55, 3.0, 0, 0.1, 0], under: [10, -30, 3.4, 0, 0, 0] },
+    controls: [{ key: 'look', label: 'Show', options: [['lens', 'Lobules magnified'], ['surface', 'Surface'], ['inside', 'Vessels inside']] }],
+    explore(c) { return { liver_lens: c.look === 'lens' ? 1 : 0, liver_inside: c.look === 'inside' ? 1 : 0 }; },
+  });
+};
+// the story's load asks prep until it says done: micro's liver model in slices of ms milliseconds (the person set's prep
+// builds it too)
+SETS.liver.prep = ms => ZUSE_MICRO_ORGANS().build(['liver'], ms);
+
+// One liver lobule (chapter 5; src/SPEC.md; notes in sets/liver.md). DRAWN after textbook histology, not data: a
+// hexagonal prism (ZLOB, liver.js: the same hexagon the liver's surface draws, so the hand-over meets), the central vein
+// along its axis (y), a portal triad at each of the six corners (portal venule, arteriole, bile ductule), and plates of
+// liver cells one cell thick radiating from the vein like spokes (they branch as they widen), with sinusoids between
+// them where red blood cells seep from the corners to the vein. A cell is the cell stop's size (FACTS size_hepatocyte),
+// drawn as a point with a cell's look (one nucleus, or two in about a quarter of them, as liver cells often have). The
+// network: who touches whom (in its plate, above and below, where plates branch), computed from the generated places at
+// build (seeded): one LineSegments, illustrative (dashed, cool). One cell lit (the thread's node, anchor `cell`); going
+// in, the others thin away round it, so it alone fills the view as the cell stop takes over.
+// One param besides the zoom's: tissue_web (0 the cells; 1 the cells shrink to nodes and the network shows).
+// Draws at most 5: the cells, the blood, the network, the outlines, the vessels.
 SETS.tissue = function (K) {
-  return zStub(K, 'tissue', { cell: [0.42, 0.0, 0.2] });
+  const { THREE, clamp } = K;
+  const set = K.newSet('tissue');
+  const L = ZB.tissue.L, RC = Math.pow(10, ZB.cell.L - L), D = 2 * RC;   // a cell: the cell stop's radius here, and its width
+  const HR = ZLOB.R, HH = ZLOB.H, AP = HR * Math.cos(Math.PI / 6), S60 = Math.PI / 3;
+  // drawn proportions (not measurements): the central vein's radius, the plates' spacing (a cell and a sinusoid)
+  const RV = 2.8 * RC, SPC = 1.9 * D;
+  const rmax = th => { const a = ((th % S60) + S60) % S60; return AP / Math.cos(a - S60 / 2); };   // the hexagon's edge at angle th
+  const R = K.rng(5210);
+  const NJ = Math.max(2, Math.floor(2 * HH / D)), yOf = j => (j - (NJ - 1) / 2) * D;
+
+  // ------------------------------------------------------------------ the plates and their cells (generated) --
+  const CP = [], CI = [], LINKS = [], RINGS = [];   // cell places, [lit, random] per cell, links [a, b], each ring's plate angles
+  const TWO = 2 * Math.PI, wrap = a => ((a % TWO) + TWO) % TWO;
+  let plates = [], pid = 0;
+  const r0 = RV + 0.6 * D, n0 = Math.max(5, Math.round(TWO * r0 / SPC));
+  for (let i = 0; i < n0; i++) plates.push({ id: pid++, th: wrap((i + 0.3 * (R() - 0.5)) / n0 * TWO), v: 0, ph: R() * 6.3, prev: new Array(NJ).fill(-1), born: null });
+  for (let i = 0, r = r0; r < HR - 0.3 * D; i++, r += D) {
+    // each plate wanders a little, and spreads towards the middle of its neighbours (so they fan out like spokes)
+    for (const p of plates) { p.v = 0.7 * p.v + 0.3 * (R() - 0.5); p.th = wrap(p.th + 0.45 * p.v * D / r); }
+    plates.sort((a, b) => a.th - b.th);
+    const n = plates.length, mids = plates.map((p, k) => { const a = plates[(k - 1 + n) % n].th, b = plates[(k + 1) % n].th; return wrap(a + wrap(b - a) / 2); });
+    plates.forEach((p, k) => { p.th = wrap(p.th + 0.3 * (((mids[k] - p.th + 3 * Math.PI) % TWO) - Math.PI)); });
+    plates.sort((a, b) => a.th - b.th);
+    // plates that drift together join (the one ends at the other); a wide gap gets a new plate, branching off the plate
+    // beside it (one cell over: it touches it) and spreading into the gap over the next rings
+    for (let k = 0; k < plates.length && plates.length > 3; k++) {
+      const a = plates[k], kb = (k + 1) % plates.length, b = plates[kb], gap = wrap(b.th - a.th) * r;
+      if (gap < 0.6 * SPC) { b.prev.forEach((c, j) => { if (c >= 0 && a.prev[j] >= 0) LINKS.push([c, a.prev[j]]); }); plates.splice(kb, 1); if (kb < k) k--; k--; }
+    }
+    const add = [];
+    for (let k = 0; k < plates.length; k++) {
+      const a = plates[k], b = plates[(k + 1) % plates.length], gap = wrap(b.th - a.th);
+      if (gap * r > 2 * SPC) add.push({ id: pid++, th: wrap(a.th + 1.05 * D / r), v: 0.5, ph: R() * 6.3, prev: new Array(NJ).fill(-1), born: a });
+    }
+    plates = plates.concat(add).sort((a, b) => a.th - b.th);
+    RINGS.push({ r, th: plates.map(p => p.th) });
+    for (const p of plates) {
+      const cur = p.cur = new Array(NJ).fill(-1);
+      if (r > rmax(p.th) - 0.4 * D) continue;   // (past the lobule's edge here)
+      for (let j = 0; j < NJ; j++) {
+        const th = p.th + 0.2 * D / r * Math.sin(1.3 * j + p.ph), rr = r + 0.08 * D * (R() - 0.5);
+        const c = CP.length / 3;
+        CP.push(rr * Math.cos(th), yOf(j) + 0.06 * D * (R() - 0.5), rr * Math.sin(th));
+        CI.push(0, R());
+        cur[j] = c;
+        if (j > 0 && cur[j - 1] >= 0) LINKS.push([c, cur[j - 1]]);   // above and below, in its plate
+        if (p.prev[j] >= 0) LINKS.push([c, p.prev[j]]);              // inwards, in its plate
+      }
+    }
+    for (const p of plates) {
+      if (p.born) { p.cur.forEach((c, j) => { if (c >= 0 && p.born.cur && p.born.cur[j] >= 0) LINKS.push([c, p.born.cur[j]]); }); p.born = null; }   // where it branched off
+      p.prev = p.cur;
+    }
+  }
+  const NC = CP.length / 3;
+  // the thread's cell: in the top layer, halfway out, on the side towards the default view (+z)
+  let lit = 0, ls = Infinity;
+  for (let c = 0; c < NC; c++) {
+    if (CP[3 * c + 1] < yOf(NJ - 1) - 0.3 * D) continue;
+    const x = CP[3 * c], z = CP[3 * c + 2], s = Math.abs(Math.hypot(x, z) - 0.52) + 0.35 * Math.abs(Math.atan2(z, x) - Math.PI / 2);
+    if (s < ls) { ls = s; lit = c; }
+  }
+  CI[2 * lit] = 1;
+  const cellP = [CP[3 * lit], CP[3 * lit + 1], CP[3 * lit + 2]];
+
+  // ------------------------------------------------------------------ the cells --
+  const cg = new THREE.BufferGeometry();
+  cg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(CP), 3));
+  cg.setAttribute('aI', new THREE.BufferAttribute(new Float32Array(CI), 2));
+  const cNode = new THREE.Color(...K.rgb(ZCOL.node));
+  const cellMat = K.solid(new THREE.ShaderMaterial({
+    uniforms: { uA: set.uA, uPx: K.U.uPx, uSz: { value: D }, uWeb: { value: 0 }, uDeep: { value: 0 }, uLitP: { value: new THREE.Vector3(...cellP) },
+      uNode: { value: cNode }, uPulse: { value: 1 } },
+    vertexShader: `uniform float uPx, uSz, uWeb, uDeep; uniform vec3 uLitP;
+attribute vec2 aI; varying float vA, vR, vLit, vWeb;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  float lit = step(0.5, aI.x), sz = uSz * mix(1.0 - 0.64 * uWeb, 1.0, lit);
+  float px = sz * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-4);
+  // going in, the cells thin away round the thread's cell (a fill cost close up, and it alone takes the view)
+  float kr = 0.06 + (1.0 - uDeep) * 2.2;
+  vA = mix(1.0 - smoothstep(kr, kr + 0.25, distance(position, uLitP)), 1.0, lit);
+  vA *= 1.0 - smoothstep(320.0, 420.0, px);   // (one passing the eye is never drawn)
+  vR = aI.y; vLit = lit; vWeb = uWeb * (1.0 - lit);
+  gl_PointSize = clamp(px, 1.5, 420.0);
+  gl_Position = projectionMatrix * mv;
+  if (vA < 0.02) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}`,
+    fragmentShader: `uniform float uA, uPulse; uniform vec3 uNode; varying float vA, vR, vLit, vWeb;
+void main() {
+  vec2 c = (gl_PointCoord - 0.5) * 2.0;
+  float an = vR * 6.2832, cs = cos(an), sn = sin(an);
+  vec2 q = vec2(cs * c.x - sn * c.y, sn * c.x + cs * c.y);
+  // a rounded block: liver cells are many-sided, pressed against each other
+  float rr = mix(length(c), max(abs(q.x), abs(q.y)) * 1.06, 0.4 * (1.0 - vWeb));
+  if (rr > 1.0) discard;
+  float h = sqrt(max(0.0, 1.0 - rr * rr)), lm = max(0.0, dot(normalize(vec3(c.x, -c.y, h)), normalize(vec3(-0.4, 0.5, 0.75))));
+  vec3 cy = mix(vec3(0.86, 0.54, 0.6), vec3(0.92, 0.68, 0.6), fract(vR * 7.3));
+  // one nucleus, or two (about a quarter of liver cells), each with its nucleolus
+  vec2 o = (vR < 0.25 ? 0.34 : 0.0) * vec2(cs, sn);
+  float n1 = length(c - o), n2 = vR < 0.25 ? length(c + o) : 9.0, nr = vR < 0.25 ? 0.25 : 0.32;
+  float nu = 1.0 - smoothstep(nr - 0.05, nr, min(n1, n2)), no = 1.0 - smoothstep(0.05, 0.09, min(n1, n2));
+  vec3 col = cy * (0.45 + 0.65 * lm);
+  col = mix(col, vec3(0.34, 0.2, 0.5) * (0.6 + 0.5 * lm), nu * (1.0 - vWeb));
+  col = mix(col, vec3(0.2, 0.1, 0.32), no * (1.0 - vWeb));
+  col *= 1.0 - 0.35 * smoothstep(0.82, 1.0, rr);   // its membrane
+  col = mix(col, vec3(0.86, 0.9, 0.96) * (0.5 + 0.6 * lm), vWeb * 0.7);   // as a node of the network: pale
+  // the thread's cell: warm, its rim glowing
+  col = mix(col, mix(col, uNode, 0.45) + uNode * smoothstep(0.7, 1.0, rr) * 0.6 * uPulse, vLit);
+  float a = vA * uA;
+  if (a < (uA > 0.999 ? 0.5 : 0.01)) discard;
+  gl_FragColor = vec4(col, a);
+}`,
+  }));
+  set.mats.push(cellMat);
+  const cells = new THREE.Points(cg, cellMat);
+  set.group.add(cells);
+
+  // ------------------------------------------------------------------ the network: who touches whom (illustrative) --
+  const NL = LINKS.length, ng = K.linesGeo(NL), NPa = ng.attributes.position.array, NCa = ng.attributes.aCol.array, NAa = ng.attributes.aA.array;
+  const cI = K.rgb(ZCOL.illustrative), cN = K.rgb(ZCOL.node);
+  let litLinks = 0;
+  LINKS.forEach(([a, b], i) => {
+    for (let c = 0; c < 3; c++) { NPa[6 * i + c] = CP[3 * a + c]; NPa[6 * i + 3 + c] = CP[3 * b + c]; }
+    const own = a === lit || b === lit;
+    if (own) litLinks++;
+    NCa.set(own ? cN : cI, 6 * i); NCa.set(own ? cN : cI, 6 * i + 3);
+    NAa[2 * i] = NAa[2 * i + 1] = own ? 0.95 : ZCOL.aIllus;
+  });
+  zDashL(ng);
+  const netMat = zLinkMat(K, set, 'illustrative', { dashLen: 0.012, uniforms: { uWeb: { value: 0 }, uDeep: { value: 0 }, uLitP: cellMat.uniforms.uLitP },
+    head: 'uniform float uWeb, uDeep; uniform vec3 uLitP;',
+    vertex: 'float kr = 0.06 + (1.0 - uDeep) * 2.2; vA *= uWeb * (1.0 - smoothstep(kr, kr + 0.25, distance(position, uLitP)));' });
+  const net = new THREE.LineSegments(ng, netMat);
+  set.group.add(net);
+
+  // ------------------------------------------------------------------ the blood in the sinusoids --
+  // paths from the lobule's edge to the vein, each keeping to the gap between two plates ring by ring (inwards: the gap
+  // that holds it, its middle); red cells ride them at a drawn, slowed pace, each place a function of the time alone
+  const NR = RINGS.length, NPATH = 140, PATH = new Float32Array(NPATH * NR), PEND = new Int16Array(NPATH);
+  for (let p = 0; p < NPATH; p++) {
+    let th = (p + R()) / NPATH * TWO, last = -1;
+    for (let i = NR - 1; i >= 0; i--) {
+      const A = RINGS[i].th, n = A.length;
+      let k = 0;
+      while (k < n && A[k] <= th) k++;
+      const a = A[(k - 1 + n) % n], b = A[k % n], gap = wrap(b - a);
+      const mid = wrap(a + gap / 2);
+      th = i === NR - 1 ? mid : wrap(th + 0.6 * (((mid - th + 3 * Math.PI) % TWO) - Math.PI));
+      PATH[p * NR + i] = th;
+      if (last < 0 && RINGS[i].r < rmax(th) - 0.3 * D) last = i;
+    }
+    for (let i = 1; i < NR; i++) { let d = PATH[p * NR + i] - PATH[p * NR + i - 1]; while (d > Math.PI) d -= TWO; while (d < -Math.PI) d += TWO; PATH[p * NR + i] = PATH[p * NR + i - 1] + d; }   // (unwrapped)
+    PEND[p] = Math.max(1, last);
+  }
+  const NB = 3 * NPATH, bg = K.pointsGeo(NB), BP = bg.attributes.position.array, BS = bg.attributes.aSize.array, BC = bg.attributes.aCol.array, BA = bg.attributes.aA.array;
+  const BPATH = new Int16Array(NB), BPH = new Float32Array(NB), BY = new Float32Array(NB), BV = new Float32Array(NB);
+  for (let i = 0; i < NB; i++) {
+    BPATH[i] = Math.floor(R() * NPATH); BPH[i] = R(); BY[i] = (R() * 2 - 1) * (HH - 0.2 * D); BV[i] = 0.08 + 0.05 * R();
+    BS[i] = 0.32 * D; BA[i] = 0.9; BC.set(K.rgb(R() < 0.5 ? '#c8323c' : '#b02634'), 3 * i);
+  }
+  const bloodMat = K.points(set, { additive: false, hard: true, uniforms: { uB: { value: 1 } }, head: 'uniform float uB;', vertex: 'vA *= uB;' });
+  const blood = new THREE.Points(bg, bloodMat);
+  set.group.add(blood);
+  function bloodAt(t) {
+    const rIn = RV + 0.25 * D;
+    for (let i = 0; i < NB; i++) {
+      const p = BPATH[i], e = PEND[p], rOut = RINGS[e].r + 0.4 * D, len = rOut - rIn;
+      const u = (BPH[i] + t * BV[i] / len) % 1, r = rOut - u * len;
+      const f = clamp((r - RINGS[0].r) / D, 0, e), k = Math.min(e - 1, Math.floor(f)), w = f - k;
+      const th = PATH[p * NR + k] + (PATH[p * NR + k + 1] - PATH[p * NR + k]) * w;
+      BP[3 * i] = r * Math.cos(th); BP[3 * i + 1] = BY[i]; BP[3 * i + 2] = r * Math.sin(th);
+    }
+    K.upload(bg.attributes.position, NB);
+  }
+
+  // ------------------------------------------------------------------ outlines: this lobule, and its neighbours' --
+  const hexPts = (cx, cz, y) => Array.from({ length: 6 }, (_, k) => [cx + HR * Math.cos(k * S60), y, cz + HR * Math.sin(k * S60)]);
+  const OL = [];
+  const top = hexPts(0, 0, HH + 0.5 * D), bot = hexPts(0, 0, -HH - 0.5 * D);
+  for (let k = 0; k < 6; k++) { OL.push([top[k], top[(k + 1) % 6], 0.4], [bot[k], bot[(k + 1) % 6], 0.25], [top[k], bot[k], 0.3]); }
+  for (let n = 0; n < 6; n++) {   // the six around it share its edges and corners: their other edges, fainter
+    const a = S60 / 2 + n * S60, h = hexPts(2 * AP * Math.cos(a), 2 * AP * Math.sin(a), HH + 0.5 * D);
+    for (let k = 0; k < 6; k++) OL.push([h[k], h[(k + 1) % 6], 0.16]);
+  }
+  const og = K.linesGeo(OL.length);
+  OL.forEach(([a, b, al], i) => { og.attributes.position.array.set(a, 6 * i); og.attributes.position.array.set(b, 6 * i + 3); og.attributes.aCol.array.set(cI, 6 * i); og.attributes.aCol.array.set(cI, 6 * i + 3); og.attributes.aA.array[2 * i] = og.attributes.aA.array[2 * i + 1] = al; });
+  const outMat = K.lines(set, { uniforms: { uO: { value: 1 } }, head: 'uniform float uO;', vertex: 'vA *= uO;' });
+  const outline = new THREE.LineSegments(og, outMat);
+  set.group.add(outline);
+
+  // ------------------------------------------------------------------ the vessels: central vein, portal triads --
+  const parts = [];
+  const tubeY = (x, z, r, col, h) => {
+    const t = new THREE.CylinderGeometry(r, r, h, Math.max(8, Math.round(r * 260)), 1, true);
+    t.deleteAttribute('uv'); t.translate(x, 0, z);
+    const n = t.attributes.position.count, a = new Float32Array(3 * n), c = K.rgb(col);
+    for (let i = 0; i < n; i++) a.set(c, 3 * i);
+    t.setAttribute('aCol', new THREE.BufferAttribute(a, 3));
+    parts.push(t);
+  };
+  const VH = 2 * HH + 3 * D;
+  tubeY(0, 0, RV, '#5b4f9e', VH);
+  for (let k = 0; k < 6; k++) {   // each corner: the portal venule (inwards), the arteriole and the bile ductule beside it
+    const a = k * S60, cx = HR * Math.cos(a), cz = HR * Math.sin(a), ux = Math.cos(a), uz = Math.sin(a), tx = -uz, tz = ux;
+    tubeY(cx - 0.012 * ux, cz - 0.012 * uz, 1.5 * RC, '#6f63c8', VH * 0.98);
+    tubeY(cx + 0.045 * ux + 0.03 * tx, cz + 0.045 * uz + 0.03 * tz, 0.55 * RC, '#d4504c', VH * 0.96);
+    tubeY(cx + 0.045 * ux - 0.032 * tx, cz + 0.045 * uz - 0.032 * tz, 0.65 * RC, '#5aae62', VH * 0.96);
+  }
+  const vg = K.merge(parts);
+  for (const t of parts) t.dispose();
+  const vesMat = K.solid(new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { uA: set.uA, uV: { value: 1 } },
+    vertexShader: `attribute vec3 aCol; varying vec3 vC, vN, vV;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vC = aCol; vN = normalize(normalMatrix * normal); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float uA, uV; varying vec3 vC, vN, vV;
+void main() {
+  vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
+  float back = dot(n, v) < 0.0 ? 1.0 : 0.0;
+  if (back > 0.5) n = -n;
+  float df = max(dot(n, l), 0.0), fr = pow(1.0 - max(dot(n, v), 0.0), 2.2);
+  vec3 col = vC * (0.3 + 0.75 * df) + mix(vC, vec3(1.0), 0.5) * fr * 0.35;
+  gl_FragColor = vec4(mix(col, vC * 0.35, back), uA * uV);   // (inside a vessel: darker)
+}`,
+  }), 'uV');
+  set.mats.push(vesMat);
+  const vessels = new THREE.Mesh(vg, vesMat);
+  set.group.add(vessels);
+
+  // ------------------------------------------------------------------ update --
+  function update(S, t) {
+    const z = S.zoom === undefined ? L : S.zoom, uA = set.uA.value;
+    const deep = K.prog(L - z, 0.0, 0.6), web = clamp(S.tissue_web === undefined ? 0 : S.tissue_web, 0, 1);
+    const cu = cellMat.uniforms;
+    cu.uWeb.value = web; cu.uDeep.value = deep; cu.uPulse.value = 0.7 + 0.3 * Math.sin(t * 2.4);
+    cellMat.depthWrite = uA >= 0.999;
+    netMat.uniforms.uWeb.value = web; netMat.uniforms.uDeep.value = deep;
+    net.visible = web > 0.003;
+    // the blood, the outlines and the vessels leave as the zoom goes into the cell (they are far from it)
+    const away = 1 - K.prog(deep, 0.1, 0.6);
+    bloodMat.uniforms.uB.value = away * (1 - 0.5 * web);
+    blood.visible = away > 0.003;
+    if (blood.visible) bloodAt(t);
+    outMat.uniforms.uO.value = away;
+    outline.visible = away > 0.003;
+    vesMat.uniforms.uV.value = away;
+    vesMat.depthWrite = uA >= 0.999 && away >= 0.999;
+    vessels.visible = away > 0.003;
+  }
+  bloodAt(0);
+
+  const corner = k => [HR * Math.cos(k * S60), HH + 2 * D, HR * Math.sin(k * S60)];
+  const anchors = { cell: cellP, vein: [0, HH + 2.5 * D, 0], triad: corner(1), sinusoid: [0.3, HH + D, -0.62], hex: corner(5) };
+  const shown = (S, k) => { const dz = (S.zoom === undefined ? L : S.zoom) - L; return k * (1 - K.prog(-dz, 0.04, 0.2)) * (1 - K.prog(dz, 0.1, 0.35)); };
+  const webOf = S => clamp(S.tissue_web === undefined ? 0 : S.tissue_web, 0, 1);
+  set.counts = { cells: NC, links: NL, litLinks, plates: pid };   // (for the panel or a check: computed, not typed)
+  return Object.assign(set, {
+    params: { tissue_a: 1, tissue_in: 1, tissue_out: 0, tissue_web: 0 },
+    update,
+    anchors,
+    labels: [
+      { text: ['One liver cell', ' · the thread'], at: 'cell', cls: 'amb', alpha: S => shown(S, 1) },
+      { text: ['Central vein', ''], at: 'vein', cls: '', alpha: S => shown(S, 0.9) },
+      { text: ['Portal triad', ' · vein, artery, bile duct'], at: 'triad', cls: '', alpha: S => shown(S, 0.9 * (1 - webOf(S))) },
+      { text: ['Sinusoids', ' · blood between the plates'], at: 'sinusoid', cls: '', alpha: S => shown(S, 0.9 * (1 - webOf(S))) },
+      { text: ['Neighbours', ' · drawn, not data'], at: 'hex', cls: '', alpha: S => shown(S, webOf(S)) },
+    ],
+    cam: { default: [20, 34, 3.2, 0, 0, 0], top: [20, 72, 2.9, 0, 0, 0], side: [30, 10, 3.2, 0, 0, 0] },
+    controls: [{ key: 'look', label: 'Show', options: [['cells', 'Cells'], ['web', 'Who touches whom']] }],
+    explore(c) { return { tissue_web: c.look === 'web' ? 1 : 0 }; },
+  });
 };
 
-// STUB (the foundation's placeholder, src/SPEC.md "Stubs"): one liver cell (chapters 6, 9 and 12): ppicell's cell and its measured protein network.
-// Its set builder replaces this file; it keeps the contract: SETS.cell, params cell_a, cell_in, cell_out, and these anchors.
+// One liver cell (chapter 6, the start of chapter 9, and the stage of chapter 12's way back; src/SPEC.md; manifest
+// sets/cell.md). The model cell and the protein network of ppicell's cell (pasted unchanged: ZUSE_PPICELL), the
+// interactome of Menche et al. (2015) placed by the Human Protein Atlas's locations: ppicell's cell is built once as a
+// source only (its numbers, CELL, and the network it draws for show: api().net(0), about 2,000 of the 141,296 links, the
+// most important first, every located protein a dot), never drawn itself (its skins are 108,000 triangles, over a stop's
+// budget, and it sizes its points from GL.camera at the world's origin). Here the same places are drawn again, coarser,
+// in ppicell's colours, and the dots and links in this story's look: measured links solid and warm (ZCOL.measured).
+// The thread: ATP5F1A, the alpha chain of ATP synthase, lit in one mitochondrion with its direct partners in the data
+// (a protein of the mitochondria is in every one of them; ppicell draws each location's dot in one, chosen by its
+// community: the thread's copy is drawn in the mitochondrion this story follows, its partners there with it). Partners
+// that share its space (the matrix) bright; those listed elsewhere in the cell faint (a contact there needs a gate or a
+// place the Atlas misses); partners without a place not drawn. Counts for the panel are computed at load (counts).
+// Arriving from outside: the outline, then the places, then the network; going in (to a mitochondrion, to the nucleus)
+// the membrane leaves first, the dots thin out, and the part handed over fades as its own stop grows. Params besides
+// the zoom's: cell_net (the network, 0..1: the story reveals it), cell_thread (ATP5F1A and its partners, 0..1),
+// cell_web (the mitochondria joined in a branching web, 0..1: drawn), cell_shell (the organelles, 0..1). Draws: 13.
+
+// what the story's load builds before the set (SETS.cell.prep, a step each): ppicell's files, its cell, its network
+const ZC_PRE = { step: 0, mod: null, inner: null, src: null };
+function zcStep(K) {
+  const Q = ZC_PRE;
+  if (Q.src) return true;
+  if (!Q.mod) { Q.mod = ZUSE_PPICELL(); return false; }             // (its data decoded: about 90 ms)
+  if (!Q.inner) { Q.inner = Q.mod.SETS.cell(K); return false; }     // (its cell built: about 90 ms; never drawn)
+  const api = Q.inner.api(), nd = api.net(0);                        // (its network for show: about 120 ms)
+  Q.src = { P: Q.mod.PDATA, CELL: api.CELL, PC: api.placeCol, PN: api.places, nd, degP: Q.inner.stats().degP };
+  Q.inner = null;   // (its skins and buffers go: only the numbers are kept)
+  return true;
+}
+
 SETS.cell = function (K) {
-  return zStub(K, 'cell', { protein: [0.53, -0.18, 0.3], mito: [0.55, -0.2, 0.3], nucleus: [-0.12, 0.0, -0.05], pore: [0.2, 0.05, 0.05], ribosome: [0.32, 0.0, 0.12], tom: [0.5, -0.17, 0.27] });
-};
+  const { THREE, clamp, v3 } = K;
+  const set = K.newSet('cell');
+  const L = ZB.cell.L;
+  while (!zcStep(K)) { /* (the harness: all at once) */ }
+  const { P, CELL, PC, PN, nd, degP } = ZC_PRE.src;
+  const NUC = CELL.nuc, fmt = n => Math.round(n).toLocaleString('en-GB');
 
-// STUB (the foundation's placeholder, src/SPEC.md "Stubs"): a mitochondrion (chapter 7): skins, cristae, its DNA rings and rows of ATP synthase.
-// Its set builder replaces this file; it keeps the contract: SETS.mito, params mito_a, mito_in, mito_out, and these anchors.
+  // ------------------------------------------------------------------ the thread's places --
+  // the mitochondrion the story follows: the one nearest where the other stops were told it is (the stub's mito,
+  // src/SPEC.md "Stubs"), so their numbers stay close; its long axis, two cross axes
+  const STUB_MITO = [0.55, -0.2, 0.3];
+  let mi = 0;
+  CELL.mitos.forEach((m, i) => { if (v3.dist(m.c, STUB_MITO) < v3.dist(CELL.mitos[mi].c, STUB_MITO)) mi = i; });
+  const MT = CELL.mitos[mi], AX = MT.axis;
+  const perpTo = (d, ax) => v3.norm(v3.sub(d, v3.mul(ax, v3.dot(d, ax))));
+  const Q1 = perpTo(v3.norm([0.3, 0.4, 0.85]), AX), Q2 = v3.cross(AX, Q1);   // (Q1: across it, towards the default view)
+  const inMito = (u0, u1, u2) => v3.add(MT.c, v3.add(v3.mul(AX, MT.a * u0), v3.add(v3.mul(Q1, MT.b * u1), v3.mul(Q2, MT.b * u2))));
+  // a point on its outer skin along d from its centre
+  const onMito = d => { const x = v3.dot(d, AX) / MT.a, y = v3.dot(d, Q1) / MT.b, z = v3.dot(d, Q2) / MT.b; return v3.add(MT.c, v3.mul(d, 1 / Math.hypot(x, y, z))); };
+  const toM = v3.norm(v3.sub(MT.c, NUC.c));   // from the nucleus towards it
+  const A = {
+    protein: inMito(0.1, 0.5, 0.0),                                  // ATP5F1A's copy: in the matrix by the inner membrane
+    mito: MT.c.slice(),
+    nucleus: NUC.c.slice(),
+    pore: v3.add(NUC.c, v3.mul(toM, NUC.r)),                         // a pore on the side facing the mitochondrion
+    ribosome: v3.add(v3.add(NUC.c, v3.mul(toM, NUC.r + 0.24)), [0, 0.03, 0]),   // free in the cytosol, past the ER
+  };
+  A.tom = onMito(v3.sub(A.ribosome, MT.c));                          // the import site: its outer skin facing the ribosome
+  // label places: the nucleus's top; another mitochondrion's (the one furthest from the thread's, so the two labels
+  // stay apart); the upper left inside the membrane (the network's count)
+  const LM = CELL.mitos.reduce((b, o) => (v3.dist(o.c, MT.c) > v3.dist(b.c, MT.c) ? o : b), MT);
+  A.nucTop = v3.add(NUC.c, [0, NUC.r * 1.02, 0]);
+  A.mitoTop = v3.add(LM.c, [0, LM.b * 1.2, 0]);
+  A.edge = [-0.6 * CELL.pm[0], 0.62 * CELL.pm[1], 0.25 * CELL.pm[2]];
+
+  // ------------------------------------------------------------------ the skins (ppicell's places, coarser) --
+  // one material for every skin: a rim-lit glass in each vertex's colour; ER: the cell map's sheet pattern (its
+  // numbers, CELL.erMask's, in the shader); MITO: cristae across each mitochondrion (aO its own coordinates, aP its half
+  // length)
+  function shell(a0, a1, o = {}) {
+    const m = new THREE.ShaderMaterial({
+      uniforms: { uA: set.uA, uK: { value: 1 }, uG: { value: new THREE.Vector3(...CELL.gdir) } },
+      transparent: true, depthWrite: false, side: o.side || THREE.DoubleSide,
+      vertexShader: `attribute vec3 aO, aC; attribute float aP; varying vec3 vN, vW, vO, vC; varying float vP;
+void main() { vO = aO; vP = aP; vC = aC; vN = normalize((modelMatrix * vec4(normal, 0.0)).xyz); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: (o.er ? '#define ER\n' : o.mito ? '#define MITO\n' : '') + `uniform vec3 uG; uniform float uA, uK; varying vec3 vN, vW, vO, vC; varying float vP;
+void main() {
+  vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
+  float rim = pow(1.0 - abs(dot(n, v)), 2.5);
+  float a = ${a0.toFixed(3)} + ${a1.toFixed(3)} * rim;
+  vec3 col = vC * (0.78 + 0.22 * abs(n.y));
+#ifdef ER
+  vec3 d = normalize(vO); float k = vP;
+  float m = sin(5.3 * d.x + 1.7 * k + 0.3) * sin(4.1 * d.y - 0.9 * k + 1.1) * sin(4.7 * d.z + 2.3 * k + 0.5)
+    + 0.45 * sin(9.1 * d.x - 6.3 * d.z + 3.1 * k) * sin(7.7 * d.y + 5.2 * d.x - 1.3 * k) + 0.18 - max(0.0, dot(d, uG) - 0.72) * 6.0;
+  float sheet = smoothstep(0.0, 0.06, m);
+  if (sheet < 0.01) discard;
+  a = (a + 0.07 * (1.0 - smoothstep(0.06, 0.24, m))) * sheet;
+#endif
+#ifdef MITO
+  float x = vO.x / vP;
+  float crista = 1.0 - smoothstep(0.0, 0.16, abs(fract(x * 4.5 + 0.5) - 0.5) * 2.0);
+  a += 0.16 * crista * (1.0 - abs(x));
+  col += vec3(0.3, 0.12, 0.4) * crista;
+#endif
+  gl_FragColor = vec4(col, a * uA * uK);
+}`,
+    });
+    set.mats.push(m);
+    return m;
+  }
+  // geometries merged into one: each piece { g (indexed, with normals), m (a Matrix4), c (colour), k (aP), o (aO: its
+  // own coordinates, the geometry's unless given as a function of them) }
+  function skin(list) {
+    let nv = 0, ni = 0;
+    for (const o of list) { nv += o.g.attributes.position.count; ni += o.g.index.count; }
+    const Pp = new Float32Array(nv * 3), N = new Float32Array(nv * 3), O = new Float32Array(nv * 3), Cc = new Float32Array(nv * 3), Ap = new Float32Array(nv), I = new Uint32Array(ni);
+    const nm = new THREE.Matrix3(), v = new THREE.Vector3();
+    let ov = 0, oi = 0;
+    for (const o of list) {
+      const gp = o.g.attributes.position, gn = o.g.attributes.normal, m = o.m || new THREE.Matrix4();
+      nm.getNormalMatrix(m);
+      for (let i = 0; i < gp.count; i++) {
+        const j = 3 * (ov + i);
+        v.fromBufferAttribute(gp, i); O[j] = v.x; O[j + 1] = v.y; O[j + 2] = v.z;
+        v.applyMatrix4(m); Pp[j] = v.x; Pp[j + 1] = v.y; Pp[j + 2] = v.z;
+        v.fromBufferAttribute(gn, i).applyMatrix3(nm).normalize(); N[j] = v.x; N[j + 1] = v.y; N[j + 2] = v.z;
+        Cc[j] = o.c[0]; Cc[j + 1] = o.c[1]; Cc[j + 2] = o.c[2]; Ap[ov + i] = o.k || 0;
+      }
+      for (let i = 0; i < o.g.index.count; i++) I[oi + i] = o.g.index.array[i] + ov;
+      ov += gp.count; oi += o.g.index.count;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(Pp, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    g.setAttribute('aO', new THREE.BufferAttribute(O, 3)); g.setAttribute('aC', new THREE.BufferAttribute(Cc, 3)); g.setAttribute('aP', new THREE.BufferAttribute(Ap, 1));
+    g.setIndex(new THREE.BufferAttribute(I, 1));
+    return g;
+  }
+  const M4 = (p, q, s) => new THREE.Matrix4().compose(new THREE.Vector3(...(p || [0, 0, 0])), q || new THREE.Quaternion(), new THREE.Vector3(...(s || [1, 1, 1])));
+  const sph = (w, h, t) => new THREE.SphereGeometry(1, w, h, 0, Math.PI * 2, 0, t || Math.PI);
+  const mesh = (g, mat, order) => { const o = new THREE.Mesh(g, mat); o.renderOrder = order; o.frustumCulled = false; set.group.add(o); return o; };
+  const MITO_IN = 0.72;   // (a mitochondrion's inner membrane, as a share of its outer one: ppicell's)
+  const mitoQ = o => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...o.axis));
+  const mitoPieces = o => [1, MITO_IN].map(f => { const g = sph(24, 12); g.scale(o.a * f, o.b * f, o.b * f); return { g, m: M4(o.c, mitoQ(o)), c: PC[5], k: o.a * f }; });
+  // the outline: the plasma membrane
+  const outline = mesh(skin([{ g: sph(48, 32), m: M4(null, null, CELL.pm), c: PC[9] }]), shell(0.03, 0.42), 1);
+  // the places
+  const nucM = mesh(skin([{ g: sph(40, 28), m: M4(NUC.c, null, [NUC.r, NUC.r, NUC.r]), c: PC[1] },
+    { g: sph(18, 12), m: M4(CELL.nucl.c, null, [CELL.nucl.r, CELL.nucl.r, CELL.nucl.r]), c: PC[2] }]), shell(0.045, 0.5), 2);
+  const erM = mesh(skin(CELL.er.r.map((r, k) => { const g = sph(40, 28); g.scale(r, r, r); return { g, m: M4(NUC.c), c: PC[3], k }; })),
+    shell(0.06, 0.3, { er: true, side: THREE.FrontSide }), 3);
+  const gq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...CELL.gdir));
+  const golM = mesh(skin(CELL.golgi.r.map((r, k) => { const g = sph(32, 6, CELL.golgi.ang[k]); g.scale(r, r, r); return { g, m: M4(NUC.c, gq), c: PC[4] }; })), shell(0.14, 0.45), 4);
+  const mitoM = mesh(skin(CELL.mitos.filter((o, i) => i !== mi).flatMap(mitoPieces)), shell(0.08, 0.45, { mito: true }), 5);
+  const ourM = mesh(skin(mitoPieces(MT)), shell(0.1, 0.5, { mito: true }), 5);   // (the one the thread goes into: its own fade)
+  const small = [[CELL.lysos, PC[6]], [CELL.endos, PC[7]], [CELL.peroxs, PC[8]]].flatMap(([l, c]) => l.map(o => ({ g: sph(12, 8), m: M4(o.c, null, [o.r, o.r, o.r]), c })));
+  const smallM = mesh(skin(small), shell(0.12, 0.5), 6);
+  // the cytoskeleton: ppicell's microtubules from the centrosome (drawn)
+  const seg = [];
+  CELL.mts.forEach(m => { for (let k = 0; k < m.length - 1; k++) seg.push(m[k], m[k + 1]); });
+  const csG = K.linesGeo(seg.length / 2), csU = { uK: { value: 1 } };
+  seg.forEach((p, i) => { csG.attributes.position.array.set(p, 3 * i); csG.attributes.aCol.array.set([0.75, 0.82, 0.9], 3 * i); csG.attributes.aA.array[i] = 0.16; });
+  const csL = new THREE.LineSegments(csG, K.lines(set, { uniforms: csU, head: 'uniform float uK;', vertex: 'vA *= uK;' }));
+  csL.renderOrder = 3; csL.frustumCulled = false; set.group.add(csL);
+  // the web (cell_web, drawn): the mitochondria joined end to end along the shortest tree through them, kept clear of the
+  // nucleus and inside the membrane, and a few loose branches; a living cell's network joins and splits all the time
+  const ends = o => [1, -1].map(s => v3.add(o.c, v3.mul(o.axis, s * o.a * 0.92)));
+  const keepIn = p => { const d = v3.sub(p, NUC.c), r = v3.len(d); if (r < NUC.r + 0.12) p = v3.add(NUC.c, v3.mul(d, (NUC.r + 0.12) / r)); const e = CELL.eScale(p); return e > 0.86 ? v3.mul(p, 0.86 / e) : p; };
+  const tubes = [], Ms = CELL.mitos, inT = [0], wr = K.rng(23), RT = MT.b * 0.55;
+  const tubeTo = (a, b, bend) => { const mid = keepIn(v3.add(v3.lerp(a, b, 0.5), v3.mul(K.unit(wr), bend))); tubes.push({ g: K.tube([a, mid, b], RT, 18, 6), c: PC[5] }); };
+  while (inT.length < Ms.length) {   // (Prim's tree over the ends)
+    let best = null;
+    for (const i of inT) for (let j = 0; j < Ms.length; j++) {
+      if (inT.includes(j)) continue;
+      for (const a of ends(Ms[i])) for (const b of ends(Ms[j])) { const d = v3.dist(a, b); if (!best || d < best[0]) best = [d, a, b, j]; }
+    }
+    tubeTo(best[1], best[2], 0.06); inT.push(best[3]);
+  }
+  Ms.forEach((o, i) => { if (i % 2 === 0) { const e = ends(o)[i % 4 ? 1 : 0]; tubeTo(e, keepIn(v3.add(e, v3.mul(v3.norm(v3.add(o.axis, K.unit(wr))), 0.16))), 0.03); } });
+  const webM = mesh(skin(tubes), shell(0.08, 0.42), 5);
+
+  // ------------------------------------------------------------------ the network (ppicell's, for show) --
+  // one dot per drawn location (every located protein, once per place, and the copies its links need), in its place's
+  // colour, sized by its number of links; aR: a random number (the reveal and the thinning), aK: 0 the cell, 1 in the
+  // nucleus (hidden as the nucleus stop takes over), 2 in the thread's mitochondrion (hidden as that stop takes over)
+  const n = nd.n, nucPl = new Set([1, 2, 10]);
+  let maxDeg = 1;
+  for (let i = 0; i < n; i++) maxDeg = Math.max(maxDeg, degP[nd.prot[i]]);
+  const dG = K.pointsGeo(n), dP = dG.attributes.position.array, dC = dG.attributes.aCol.array, dS = dG.attributes.aSize.array, dA = dG.attributes.aA.array;
+  const dR = new Float32Array(n), dK = new Float32Array(n), rr = K.rng(61);
+  dP.set(nd.pos.subarray(0, 3 * n));
+  for (let i = 0; i < n; i++) {
+    const pl = nd.place[i], c = PC[pl] || PC[13], p = dP.subarray(3 * i, 3 * i + 3);
+    dC[3 * i] = c[0] * 0.85; dC[3 * i + 1] = c[1] * 0.85; dC[3 * i + 2] = c[2] * 0.85;
+    dS[i] = 0.011 + 0.009 * Math.log(1 + degP[nd.prot[i]]) / Math.log(1 + maxDeg);
+    dA[i] = 0.85; dR[i] = rr();
+    dK[i] = nucPl.has(pl) ? 1 : pl === 5 && v3.dist(p, MT.c) < MT.a * 1.3 ? 2 : 0;
+  }
+  dG.setAttribute('aR', new THREE.BufferAttribute(dR, 1)); dG.setAttribute('aK', new THREE.BufferAttribute(dK, 1));
+  const DU = { uNet: { value: 1 }, uThin: { value: 0 }, uHide: { value: new THREE.Vector3(1, 1, 1) } };
+  const dots = new THREE.Points(dG, K.points(set, { additive: false, uniforms: DU, head: 'attribute float aR, aK; uniform float uNet, uThin; uniform vec3 uHide;',
+    vertex: 'vA *= clamp((uNet * 1.15 - aR) / 0.15, 0.0, 1.0) * step(uThin, aR) * (aK < 0.5 ? uHide.x : aK < 1.5 ? uHide.y : uHide.z);' }));
+  dots.renderOrder = 10; dots.frustumCulled = false; set.group.add(dots);
+  // its links: measured contacts, solid and warm (ZCOL.measured), revealed in a random order with the dots
+  const nl = nd.ab.length / 2, lG = K.linesGeo(nl), lP = lG.attributes.position.array, lC = lG.attributes.aCol.array, lA = lG.attributes.aA.array, lT = lG.attributes.aT.array;
+  const warm = K.rgb(ZCOL.measured), lr = K.rng(67), LU = { uK: { value: 1 } };
+  for (let j = 0; j < nl; j++) {
+    const a = nd.ab[2 * j], b = nd.ab[2 * j + 1], t = lr();
+    lP.set(nd.pos.subarray(3 * a, 3 * a + 3), 6 * j); lP.set(nd.pos.subarray(3 * b, 3 * b + 3), 6 * j + 3);
+    lC.set(warm, 6 * j); lC.set(warm, 6 * j + 3); lA[2 * j] = lA[2 * j + 1] = 0.2; lT[2 * j] = lT[2 * j + 1] = t;
+  }
+  const links = new THREE.LineSegments(lG, zLinkMat(K, set, 'measured', { uniforms: LU, head: 'uniform float uK;', vertex: 'vA *= uK;' }));
+  links.renderOrder = 9; links.frustumCulled = false; set.group.add(links);
+
+  // ------------------------------------------------------------------ the thread: ATP5F1A and its partners --
+  const TP = P.sym.indexOf('ATP5F1A'), pl0 = TP >= 0 ? P.pl[TP] & 8191 : 0;
+  const part = new Map();   // partner -> its judgement (0 shares a space, 1 through a gate, 2 impossible, -1 no place)
+  let notContact = 0;
+  for (let i = 0; i < P.E && TP >= 0; i++) {
+    const a = P.la[i], b = P.lb[i];
+    if (a === b || (a !== TP && b !== TP)) continue;
+    const q = a === TP ? b : a;
+    if (!P.contact(i)) { notContact++; continue; }
+    if (!part.has(q)) part.set(q, P.judge(pl0, P.pl[q] & 8191, false));
+  }
+  const byJ = j => [...part].filter(e => e[1] === j).map(e => e[0]).sort((x, y) => degP[y] - degP[x] || x - y);
+  const same = byJ(0), far = byJ(1).concat(byJ(2));
+  // a far partner's dot: its drawn dot nearest the thread's copy (ppicell's layout)
+  const near = new Map();
+  for (let i = 0; i < n; i++) {
+    const q = nd.prot[i];
+    if (!part.has(q) || part.get(q) === 0) continue;
+    const d = Math.hypot(nd.pos[3 * i] - A.protein[0], nd.pos[3 * i + 1] - A.protein[1], nd.pos[3 * i + 2] - A.protein[2]);
+    if (!near.has(q) || d < near.get(q)[0]) near.set(q, [d, i]);
+  }
+  const farDrawn = far.filter(q => near.has(q));
+  const tr = K.rng(71), sameAt = same.map(() => { const u = K.unit(tr), s = Math.cbrt(tr()); return inMito(0.62 * s * u[0], 0.58 * s * u[1], 0.58 * s * u[2]); });
+  const nT = 1 + same.length, tG = K.pointsGeo(nT), tPa = tG.attributes.position.array, tC = tG.attributes.aCol.array, tS = tG.attributes.aSize.array;
+  tPa.set(A.protein, 0); tC.set(K.rgb(ZCOL.node), 0); tS[0] = 0.042;
+  same.forEach((q, i) => { tPa.set(sameAt[i], 3 * (i + 1)); tC.set(v3.lerp(PC[5], [1, 1, 1], 0.35), 3 * (i + 1)); tS[i + 1] = 0.016; });
+  const TU = { uK: { value: 1 }, uKo: { value: 1 } };
+  const tDots = new THREE.Points(tG, K.points(set, { uniforms: TU, head: 'uniform float uK, uKo;', vertex: 'vA *= aSize > 0.03 ? uKo : uK;' }));   // (ATP5F1A: the only one that large)
+  tDots.renderOrder = 12; tDots.frustumCulled = false; set.group.add(tDots);
+  const nTl = same.length + farDrawn.length, tlG = K.linesGeo(Math.max(1, nTl)), tlP = tlG.attributes.position.array, tlC = tlG.attributes.aCol.array, tlA = tlG.attributes.aA.array, tlT = tlG.attributes.aT.array;
+  same.forEach((q, i) => { tlP.set(A.protein, 6 * i); tlP.set(sameAt[i], 6 * i + 3); });
+  farDrawn.forEach((q, i) => { const k = same.length + i, d = near.get(q)[1]; tlP.set(A.protein, 6 * k); tlP.set(nd.pos.subarray(3 * d, 3 * d + 3), 6 * k + 3); });
+  for (let k = 0; k < nTl; k++) {
+    tlC.set(warm, 6 * k); tlC.set(warm, 6 * k + 3);
+    tlA[2 * k] = tlA[2 * k + 1] = k < same.length ? 0.95 : 0.3;
+    tlT[2 * k] = tlT[2 * k + 1] = 0.05 + 0.9 * k / Math.max(1, nTl);
+  }
+  if (!nTl) tlA.fill(0);
+  const tLinks = new THREE.LineSegments(tlG, zLinkMat(K, set, 'measured', { uniforms: { uK: TU.uK }, head: 'uniform float uK;', vertex: 'vA *= uK;' }));
+  tLinks.renderOrder = 11; tLinks.frustumCulled = false; set.group.add(tLinks);
+
+  // ------------------------------------------------------------------ counts for the panel (from the data, at load) --
+  const protDrawn = new Set();
+  for (let i = 0; i < n; i++) if (nd.place[i] < 13) protDrawn.add(nd.prot[i]);
+  const counts = {
+    proteins: protDrawn.size, proteinsAll: P.N, dots: n, links: nl, linksAll: P.E, places: PN.length, mitos: CELL.mitos.length,
+    thread: { sym: TP >= 0 ? P.sym[TP] : '', partners: part.size, shared: same.length, gate: byJ(1).length, impossible: byJ(2).length,
+      noPlace: byJ(-1).length, farDrawn: farDrawn.length, notContact },
+  };
+  if (TP < 0) console.warn('zoom cell: ATP5F1A is not in ppicell\'s data: the thread\'s protein is drawn without partners');
+
+  // ------------------------------------------------------------------ update --
+  const zOf = S => (isFinite(S.zoom) ? S.zoom : L);
+  const rest = (S, a, b) => 1 - K.prog(Math.abs(zOf(S) - L), a, b);
+  const shellMs = [nucM, erM, golM, mitoM, smallM].map(o => o.material);
+  let web = 0;
+  return Object.assign(set, {
+    params: { cell_a: 1, cell_in: 1, cell_out: 0, cell_net: 1, cell_thread: 1, cell_web: 0, cell_shell: 1 },
+    update(S) {
+      const x = zOf(S) - L, by = ZOOM.now.by, go = -x;   // x > 0: the cell smaller than the view (coming from outside)
+      const trip = by.trip && by.trip.on, toNuc = by.nucleus && by.nucleus.on, toMito = by.mito && by.mito.on;
+      // from outside: the outline, then the places (by 0.7 decades out), then the network (by 0.45); going in, the
+      // membrane leaves first (it would cover the view), the dots thin out (a fill cost close up)
+      const outK = 1 - K.prog(go, 0.06, 0.3), placeK = (1 - K.prog(x, 0.3, 0.75)) * clamp(S.cell_shell, 0, 1);
+      const netK = (1 - K.prog(x, 0.12, 0.45)) * clamp(S.cell_net, 0, 1) * (trip ? 0.35 : 1);
+      outline.material.uniforms.uK.value = outK;
+      for (const m of shellMs) m.uniforms.uK.value = placeK;
+      csU.uK.value = placeK;
+      // handing over: the nucleus to its stop, the thread's mitochondrion to its own
+      const nucK = toNuc ? 1 - K.prog(go, 0.05, 0.3) : 1, ourK = toMito ? 1 - K.prog(go, 0.2, 0.6) : 1;
+      nucM.material.uniforms.uK.value = placeK * nucK;
+      web = clamp(S.cell_web, 0, 1);
+      ourM.material.uniforms.uK.value = Math.max(placeK, clamp(S.cell_thread, 0, 1) * (1 - K.prog(x, 0.3, 0.75))) * ourK;
+      webM.material.uniforms.uK.value = placeK * web;
+      outline.visible = outK > 0.003; webM.visible = placeK * web > 0.003; csL.visible = placeK > 0.003;
+      for (const o of [nucM, erM, golM, mitoM, smallM]) o.visible = o.material.uniforms.uK.value > 0.003;
+      ourM.visible = ourM.material.uniforms.uK.value > 0.003;
+      DU.uNet.value = netK; DU.uThin.value = 0.85 * K.prog(go, 0.1, 0.45);
+      DU.uHide.value.set(1, nucK, ourK);
+      LU.uK.value = netK * (1 - K.prog(go, 0.05, 0.35));
+      dots.visible = netK > 0.003; links.visible = LU.uK.value > 0.003;
+      // the thread: ATP5F1A lit (also on the way back, faint behind the trip), its partners while you are here
+      const th = clamp(S.cell_thread, 0, 1) * (1 - K.prog(x, 0.2, 0.6));
+      TU.uKo.value = th * (toMito ? 1 - K.prog(go, 0.3, 0.7) : 1);
+      TU.uK.value = th * (trip ? 0 : 1) * ourK * (toNuc ? nucK : 1);
+      tLinks.material.uniforms.uReveal.value = th;
+      tDots.visible = TU.uKo.value > 0.003; tLinks.visible = TU.uK.value > 0.003 && nTl > 0;
+    },
+    anchors: A,
+    labels: [
+      { text: [counts.thread.sym, ' · the thread'], at: 'protein', cls: 'amb', alpha: S => clamp(S.cell_thread, 0, 1) * rest(S, 0.2, 0.45) },
+      { text: () => ['Mitochondria', web > 0.5 ? ' · joined in a web (drawn)' : ` · ${counts.mitos} drawn apart`], at: 'mitoTop', cls: 'mag', alpha: S => clamp(S.cell_shell, 0, 1) * rest(S, 0.1, 0.3), minor: true },
+      { text: ['Nucleus', ''], at: 'nucTop', cls: 'mag', alpha: S => clamp(S.cell_shell, 0, 1) * rest(S, 0.1, 0.3) },
+      { text: [`${fmt(counts.proteins)} proteins`, ` · ${fmt(counts.links)} of ${fmt(counts.linksAll)} contacts drawn`], at: 'edge', cls: 'cyn',
+        alpha: S => clamp(S.cell_net, 0, 1) * rest(S, 0.08, 0.25), minor: true },
+    ],
+    // views at rest (hand-overs use the thread's): outside, the thread's mitochondrion across its long axis
+    cam: (() => {
+      const d = perpTo(v3.norm(v3.add(v3.norm(MT.c), [0, 0.35, 0.4])), AX), deg = r => r * 180 / Math.PI;
+      return { default: [20, 14, 3.6, 0, 0, 0], mito: [deg(Math.atan2(d[0], d[2])), deg(Math.asin(clamp(d[1], -1, 1))), 0.65, ...MT.c] };
+    })(),
+    controls: [
+      { key: 'net', label: 'Network', options: [['all', 'All'], ['thread', 'ATP5F1A'], ['off', 'Off']] },
+      { key: 'web', label: 'Mitochondria', options: [['0', 'Apart'], ['1', 'A web']] },
+      { key: 'shells', label: 'Organelles', options: [['1', 'On'], ['0', 'Off']] },
+      { key: 'view', label: 'View', options: [['default', 'Outside'], ['mito', 'Mitochondrion']] },
+    ],
+    explore(c) {
+      return { cell_net: c.net === 'thread' || c.net === 'off' ? 0 : 1, cell_thread: c.net === 'off' ? 0 : 1, cell_web: c.web === '1' ? 1 : 0, cell_shell: c.shells === '0' ? 0 : 1 };
+    },
+    // numbers for the panel, counted from the data at load (see sets/cell.md)
+    counts,
+  });
+};
+// the story's load asks prep until it says done (buildSet, a step at a time): ppicell's data, its cell, its network,
+// each a step of about 100 ms, so the set's own step stays short
+SETS.cell.prep = () => (typeof K !== 'undefined' && K.newSet ? zcStep(K) : true);
+
+// A mitochondrion (chapter 7, and the way back through it; src/SPEC.md; notes in sets/mito.md): one piece of the
+// mitochondrial web, cut open lengthwise on the side facing you. Two skins (the outer membrane and the inner boundary
+// membrane), the inner one folded into lamellar cristae (plates across the tube, each a flat sac with a rounded free
+// edge: one merged, opaque mesh with the skins and the stubs where it joins its neighbours); ATP synthase in rows of
+// dimers along those free edges, the ridges, heads facing the matrix (dots, a stalk each); the other respiratory
+// complexes as plainer dots on the flat faces; TOM and TIM, the import gates, as pairs across the two skins; a few rings
+// of its own DNA in the matrix, one with MT-ATP8 and MT-ATP6 marked; and the web it belongs to, drawn (dashed: not data).
+// Everything here is drawn, not data: the shapes follow textbook electron tomography, the counts are a sketch. The
+// thread's node is one synthase on a ridge (anchor atp); its size and its place on the membrane follow the machine's
+// stop (ZB.atp.L), so the hand-over meets. Params besides the zoom's: mito_cut (the cut-away, 0..1), mito_web (the
+// branching web, 0..1). Draws: 4 (the skins and cristae, the dots, the lines, the web).
+
+// MT-ATP8 and MT-ATP6 on the mitochondrial genome: positions on the revised Cambridge Reference Sequence (NC_012920.1,
+// GenBank annotation), only to place the two marks on the drawn ring (the ring's length is FACTS.mtdna_bp)
+const MT_GENES = [['MT-ATP8', 8366, 8572], ['MT-ATP6', 8527, 9207]];
+// the colour of what the mitochondrion's own DNA makes (its rings here; subunit a in the machine, sets/atp.js)
+const ZMT_COL = '#c77dff';
+
+// The plan (shared with sets/atp.js, which needs the way from the machine to the DNA ring): the tube's frame, the plates,
+// the rings and the anchors, in mito units (radius 1 = ZF('size_mito') / 2). Its long axis is the cell's mitochondrion's
+// (the cell set's pick: ppicell's CELL.mitos nearest its mito anchor; sets/cell.md), laid level, so it grows out of the
+// same shape; on its own (the harness) a fixed one.
+const ZMITO = { plan: null };
+function zMitoPlan(K) {
+  if (ZMITO.plan) return ZMITO.plan;
+  const { v3 } = K;
+  let ax = null;
+  try {
+    const src = typeof ZC_PRE !== 'undefined' && ZC_PRE.src, ms = src && src.CELL && src.CELL.mitos;
+    if (ms && ms.length) {
+      const ca = typeof GL !== 'undefined' && GL.sets && GL.sets.cell && GL.sets.cell.anchors ? GL.sets.cell.anchors.mito : null;
+      const want = (typeof ca === 'function' ? ca() : ca) || [0.55, -0.2, 0.3];
+      ax = ms.reduce((b, m) => (v3.dist(m.c, want) < v3.dist(b.c, want) ? m : b), ms[0]).axis;
+    }
+  } catch (e) { ax = null; }
+  let A = ax ? [ax[0], 0, ax[2]] : null;
+  if (!A || Math.hypot(A[0], A[2]) < 0.3) A = [0.94, 0, -0.34];
+  A = v3.norm(A);
+  const UP = [0, 1, 0], V = v3.cross(A, UP);   // the long axis, up, across (all level but up)
+  const W3 = (u, v, h) => [u * A[0] + v * V[0], u * A[1] + v * V[1] + h, u * A[2] + v * V[2]];
+  // the tube (drawn): outer radius, half length, the end's fullness, the gap between the two skins
+  const R0 = 0.5, HL = 1.18, PW = 4, GAP = 0.04;
+  const prof = (u, r, hl) => r * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u) / hl, PW)), 1 / PW);
+  const rO = u => prof(u, R0, HL), rI = u => prof(u, R0 - GAP, HL - GAP);
+  // the cristae: plates across the tube (SP apart, 2 W thick), each attached to the inner skin round most of its rim and
+  // free along one or two straight edges (a direction th in the cross-section, degrees from up, and how far past the
+  // middle the plate reaches, as a share of its radius); plate NODE is the thread's, its free edge level at the top
+  const SP = 0.165, W = 0.024, NODE = 5;
+  const TH = [0, 180, 20, 95, 180, 0, 160, 0, -85, 185, 10], EE = [0.25, 0.2, 0.3, 0.15, 0.3, 0.2, 0.22, 0.28, 0.2, 0.25, 0.3];
+  const TWO = { 1: [75, 0.3], 4: [-70, 0.32], 8: [80, 0.3] };
+  const D2R = Math.PI / 180;
+  const plates = TH.map((th, i) => {
+    const u = (i - (TH.length - 1) / 2) * SP, R = Math.min(rI(u - W), rI(u + W)) - 0.003;
+    const cut = [[Math.sin(th * D2R), Math.cos(th * D2R), EE[i] * R]];   // [v, h of the edge's outward normal, its offset]
+    if (TWO[i]) { const t2 = th + TWO[i][0]; cut.push([Math.sin(t2 * D2R), Math.cos(t2 * D2R), TWO[i][1] * R]); }
+    return { i, u, R, cut };
+  });
+  // the machine's size here and how high its middle stands off the membrane (lbi's atp.js: its membrane's mid-plane at
+  // y = -0.377 of its set, the head's centre at +0.27)
+  const rM = Math.pow(10, ZB.atp.L - ZB.mito.L), OFF = 0.377 * rM, HEAD = 0.65 * rM;
+  // the node: one of a dimer on plate NODE's ridge, in the middle of the edge (on the cut's line, so it always shows)
+  const pn = plates[NODE], ph = 30 * D2R, e0 = pn.cut[0][2];
+  const nd = [Math.sin(ph), Math.cos(ph)];                                     // [along the axis, up]: its outward normal
+  const nm = [pn.u + W * nd[0], e0 + W * nd[1]];                               // its foot on the membrane
+  const atp = W3(nm[0] + OFF * nd[0], 0, nm[1] + OFF * nd[1]);
+  // the rings of its own DNA, in the matrix between plates (gap g: between plates g and g + 1), level with the plates
+  const rings = [[3, 0, 0.15, 0.065, 0.12], [1, 0.12, -0.12, 0.05, -0.2], [6, -0.14, -0.05, 0.05, 0.25], [8, 0.1, 0.16, 0.048, 0.15]]
+    .map(([g, v, h, r, tilt]) => ({ c: W3(plates[g].u + SP / 2, v, h), r, tilt }));
+  // an import site (TOM over TIM) on the top, on the cut's line
+  const tomU = -0.5, tom = W3(tomU, 0, rO(tomU) + 0.004);
+  ZMITO.plan = { A, V, UP, W3, R0, HL, GAP, rO, rI, SP, W, NODE, plates, rM, OFF, HEAD, nd, nm, atp, rings, tom, mtdna: rings[0].c };
+  return ZMITO.plan;
+}
+
 SETS.mito = function (K) {
-  return zStub(K, 'mito', { atp: [0.2, 0.3, 0.1], mtdna: [-0.3, 0.0, 0.1], tom: [0.6, 0.45, 0.0] });
+  const { THREE, v3, clamp } = K;
+  const set = K.newSet('mito');
+  const L = ZB.mito.L, P = zMitoPlan(K), { A, V, UP, W3, W, plates, rO, rI } = P;
+  const rr = K.rng(1707), D2R = Math.PI / 180;
+  const fmt = n => Math.round(n).toLocaleString('en-GB');
+
+  // ------------------------------------------------------------------ the cut (always on the side facing you) --
+  // every surface, dot and line of the mitochondrion is dropped where dot(p, uCutN) > uCutO; uCutN is level, across the
+  // long axis, towards the view (ZOOM.az); looking along the axis, or from far, there is no cut (uCutO large)
+  const CUT = { uCutN: { value: new THREE.Vector3(0, 0, 1) }, uCutO: { value: 9 } };
+
+  // ------------------------------------------------------------------ the skins, the cristae, the stubs: one mesh --
+  const pos = [], nor = [], col = [], idx = [];
+  const C_OUT = K.rgb('#c46c55'), C_IN = K.rgb('#e39b7c'), C_CR = K.rgb('#efb593');
+  const vert = (p, n, c) => { pos.push(p[0], p[1], p[2]); nor.push(n[0], n[1], n[2]); col.push(c[0], c[1], c[2]); return pos.length / 3 - 1; };
+  // a grid of vertices (rows x cols, f(i, j) gives [p, n]) as quads
+  const grid = (rows, cols, f, c, wrap) => {
+    const b = pos.length / 3;
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const [p, n] = f(i, j); vert(p, n, c); }
+    for (let i = 0; i + 1 < rows; i++) for (let j = 0; j < (wrap ? cols : cols - 1); j++) {
+      const a = b + i * cols + j, d = b + i * cols + (j + 1) % cols, e = a + cols, g = d + cols;
+      idx.push(a, e, d, d, e, g);
+    }
+  };
+  // the two skins: a tube with full, rounded ends, turned about the long axis
+  const NU = 52, NA = 44;
+  const skin = (r, hl, c) => grid(NU, NA, (i, j) => {
+    const s = -1 + 2 * i / (NU - 1), u = hl * Math.sin(s * Math.PI / 2), ps = j / NA * 2 * Math.PI;
+    const ro = r(u), du = 0.002, dr = (r(Math.min(hl, u + du)) - r(Math.max(-hl, u - du))) / (2 * du);
+    const rad = [Math.cos(ps), Math.sin(ps)], q = W3(u, ro * rad[1], ro * rad[0]);
+    // normal: radial, tipped by the slope (at the very ends, along the axis)
+    let n = Math.abs(ro) < 1e-4 ? v3.mul(A, Math.sign(u)) : v3.norm(v3.sub(W3(0, rad[1], rad[0]), v3.mul(A, isFinite(dr) ? dr : 0)));
+    return [q, n];
+  }, c, true);
+  skin(rO, P.HL, C_OUT);
+  skin(rI, P.HL - P.GAP, C_IN);
+  // the plates: a convex outline in the cross-section (the inner skin's circle cut by the free edges), two flat faces
+  // and a half-round rim along each free edge
+  const clip = (poly, [nv, nh, e]) => {
+    const out = [], dd = q => q[0] * nv + q[1] * nh - e;
+    for (let k = 0; k < poly.length; k++) {
+      const a = poly[k], b = poly[(k + 1) % poly.length], da = dd(a), db = dd(b);
+      if (da <= 0) out.push(a);
+      if ((da <= 0) !== (db <= 0)) { const t = da / (da - db); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 1]); }
+    }
+    return out;
+  };
+  const ridges = [];   // each free edge: { pl, a, b (cross-section points [v, h]), n ([v, h] outward) }
+  for (const pl of plates) {
+    let poly = [];
+    for (let k = 0; k < 60; k++) { const a = k / 60 * 2 * Math.PI; poly.push([pl.R * Math.sin(a), pl.R * Math.cos(a)]); }
+    for (const c of pl.cut) poly = clip(poly, c);
+    pl.poly = poly;
+    let cv = 0, ch = 0;
+    for (const q of poly) { cv += q[0] / poly.length; ch += q[1] / poly.length; }
+    for (const s of [1, -1]) {   // the two faces
+      const n = v3.mul(A, s), b = pos.length / 3;
+      vert(W3(pl.u + s * W, cv, ch), n, C_CR);
+      for (const q of poly) vert(W3(pl.u + s * W, q[0], q[1]), n, C_CR);
+      for (let k = 0; k < poly.length; k++) idx.push(b, b + 1 + k, b + 1 + (k + 1) % poly.length);
+    }
+    for (const c of pl.cut) {
+      // the edge on this cut: the two outline points that lie on it
+      const on = poly.filter(q => Math.abs(q[0] * c[0] + q[1] * c[1] - c[2]) < 1e-6);
+      if (on.length < 2) continue;
+      const a = on[0], b = on[on.length - 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), ns = Math.max(2, Math.ceil(len / 0.03));
+      ridges.push({ pl, a, b, n: [c[0], c[1]], len });
+      grid(ns + 1, 9, (i, j) => {
+        const t = i / ns, f = (j / 8 - 0.5) * Math.PI, q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        const nn = v3.add(v3.mul(A, Math.sin(f)), [V[0] * c[0] * Math.cos(f), c[1] * Math.cos(f), V[2] * c[0] * Math.cos(f)]);
+        return [W3(pl.u + W * Math.sin(f), q[0] + W * Math.cos(f) * c[0], q[1] + W * Math.cos(f) * c[1]), nn];
+      }, C_CR, false);
+    }
+  }
+  // the stubs where it joins its neighbours (two skins each, open at the far end): out of the far end two branches, out
+  // of the near end one
+  const STUB = [[1, 38, 6], [1, -34, -10], [-1, 8, -6]].map(([sg, yaw, tilt]) => {
+    const a = yaw * D2R, t = tilt * D2R, h = v3.mul(A, sg);
+    const d = v3.norm(v3.add(v3.add(v3.mul(h, Math.cos(a) * Math.cos(t)), v3.mul(V, Math.sin(a) * Math.cos(t))), [0, Math.sin(t), 0]));
+    const p0 = v3.mul(h, P.HL - 0.24), p1 = v3.add(p0, v3.mul(d, 1.45 - (P.HL - 0.24)));
+    return { d, p0, p1 };
+  });
+  for (const s of STUB) {
+    const e1 = v3.norm(v3.cross(s.d, Math.abs(s.d[1]) < 0.9 ? UP : A)), e2 = v3.cross(s.d, e1), len = v3.dist(s.p0, s.p1);
+    for (const [r, c] of [[0.3, C_OUT], [0.3 - P.GAP, C_IN]]) {
+      grid(8, 24, (i, j) => {
+        const ps = j / 24 * 2 * Math.PI, rad = v3.add(v3.mul(e1, Math.cos(ps)), v3.mul(e2, Math.sin(ps)));
+        return [v3.add(v3.add(s.p0, v3.mul(s.d, len * i / 7)), v3.mul(rad, r)), rad];
+      }, c, true);
+    }
+  }
+  // every triangle wound to face the way its normals point (so a lit inside, seen through the cut, is lit)
+  for (let k = 0; k < idx.length; k += 3) {
+    const a = 3 * idx[k], b = 3 * idx[k + 1], c = 3 * idx[k + 2];
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], wx = pos[c] - pos[a], wy = pos[c + 1] - pos[a + 1], wz = pos[c + 2] - pos[a + 2];
+    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+    if (nx * (nor[a] + nor[b] + nor[c]) + ny * (nor[a + 1] + nor[b + 1] + nor[c + 1]) + nz * (nor[a + 2] + nor[b + 2] + nor[c + 2]) < 0) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; }
+  }
+  const mg = new THREE.BufferGeometry();
+  mg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  mg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3));
+  mg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+  mg.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
+  const memMat = K.fade(set, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0, side: THREE.DoubleSide }), 1);
+  memMat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, CUT);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLoc;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uCutN; uniform float uCutO; varying vec3 vLoc;')
+      .replace('#include <clipping_planes_fragment>', 'if (dot(vLoc, uCutN) > uCutO) discard;\n#include <clipping_planes_fragment>');
+  };
+  const mem = new THREE.Mesh(mg, memMat);
+  mem.frustumCulled = false;
+  set.group.add(mem);
+  const nTris = idx.length / 3;
+
+  // ------------------------------------------------------------------ the dots and the lines --
+  // groups (aG): dots 0 synthases, 1 other complexes, 2 TOM and TIM, 3 the node, 4 the DNA's beads, 5 the web's
+  // branch points, 6 the two genes; lines 0 stalks, 1 TOM to TIM, 2 the node's stalk, 3 the DNA, 4 the genes. Groups from
+  // 3 on (dots) and 2 on (lines) are never cut away. Each group has its own strength (uG, uLG).
+  const D = [], LN = [];   // [p, colour, size, group], [p, q, colour, alpha, group]
+  const dot = (p, c, s, g) => D.push([p, c, s, g]);
+  const seg = (p, q, c, a, g) => LN.push([p, q, c, a, g]);
+  const cSyn = K.rgb('#6ee8d8'), cStalk = K.rgb('#9fe0d4'), cCx = K.rgb('#8494c8'), cTom = K.rgb('#9df0c8'), cTim = K.rgb('#63c9a0');
+  const cMt = K.rgb(ZMT_COL), cGene = K.rgb('#f4d2ff'), cNode = K.rgb(ZCOL.node), cWeb = K.rgb(ZCOL.illustrative);
+  // ATP synthase: dimers along every ridge, the two of a pair leaning apart over it (heads into the matrix)
+  const PITCH = 0.034, LEAN = 30 * D2R;
+  let nSyn = 0;
+  const synth = (pl, q, n, f, node) => {
+    const d2 = [Math.sin(f), Math.cos(f)];                                  // [along the axis, along n]
+    const foot = W3(pl.u + W * d2[0], q[0] + W * d2[1] * n[0], q[1] + W * d2[1] * n[1]);
+    const dir = v3.add(v3.mul(A, d2[0]), [V[0] * d2[1] * n[0], d2[1] * n[1], V[2] * d2[1] * n[0]]);
+    const head = v3.add(foot, v3.mul(dir, P.HEAD));
+    seg(foot, head, node ? cNode : cStalk, node ? 0.9 : 0.55, node ? 2 : 0);
+    dot(head, node ? cNode : cSyn, node ? 0.036 : 0.022, node ? 3 : 0);
+    nSyn++;
+  };
+  // the node's ridge: the first free edge of plate NODE (level, at the top); its row is laid from the edge's middle
+  // (v = 0, on the cut's line), the node the first of the pair there
+  const nodeR = ridges.find(r => r.pl.i === P.NODE);
+  for (const r of ridges) {
+    const t0 = r === nodeR ? -r.a[0] / (r.b[0] - r.a[0]) : 0.5, dt = PITCH / r.len, m = 0.012 / r.len;
+    for (let k = -Math.ceil(t0 / dt); t0 + k * dt <= 1 - m; k++) {
+      const t = t0 + k * dt;
+      if (t < m) continue;
+      const q = [r.a[0] + (r.b[0] - r.a[0]) * t, r.a[1] + (r.b[1] - r.a[1]) * t], node = r === nodeR && k === 0;
+      synth(r.pl, q, r.n, LEAN, node); synth(r.pl, q, r.n, -LEAN, false);
+    }
+  }
+  // the other complexes of the chain (I to IV): plainer dots on the plates' flat faces, kept off the ridges
+  let nCx = 0;
+  for (const pl of plates) {
+    const inside = q => pl.cut.every(c => q[0] * c[0] + q[1] * c[1] < c[2] - 0.035) && Math.hypot(q[0], q[1]) < pl.R - 0.01;
+    for (let k = 0; k < 150; k++) {
+      const q = [(rr() * 2 - 1) * pl.R, (rr() * 2 - 1) * pl.R];
+      if (!inside(q)) continue;
+      const s = rr() < 0.5 ? 1 : -1;
+      dot(W3(pl.u + s * (W + 0.007), q[0], q[1]), cCx, 0.011, 1); nCx++;
+    }
+  }
+  // TOM over TIM: pairs across the two skins (the first on the top, on the cut's line: the anchor tom)
+  const tomAt = [[-0.5, 0]];
+  for (let k = 0; k < 22; k++) tomAt.push([(rr() * 2 - 1) * 0.95, rr() * 2 * Math.PI]);
+  tomAt.forEach(([u, ps], k) => {
+    const rad = [Math.sin(ps), Math.cos(ps)], po = W3(u, (rO(u) + 0.004) * rad[0], (rO(u) + 0.004) * rad[1]), pi = W3(u, (rI(u) - 0.004) * rad[0], (rI(u) - 0.004) * rad[1]);
+    dot(po, cTom, k ? 0.018 : 0.026, k ? 2 : 3); dot(pi, cTim, k ? 0.014 : 0.02, k ? 2 : 3); seg(po, pi, cTom, 0.7, k ? 1 : 2);
+  });
+  // the DNA rings: loose, twisted loops (beads and a line), the first one's genes marked (from MT_GENES and FACTS)
+  const LEN = ZF('mtdna_bp'), NR = 150;
+  P.rings.forEach((rg, ri) => {
+    const ax = v3.norm(v3.add(A, v3.mul(V, Math.tan(rg.tilt)))), e1 = v3.norm(v3.cross(ax, UP)), e2 = v3.cross(e1, ax);   // (e2: up)
+    const at = th => {   // th: 0 at the top of the ring (position 1), round the way the numbering runs
+      const w = rg.r * (1 + 0.1 * Math.sin(11 * th + ri)), z = 0.006 * Math.cos(11 * th + ri);
+      return v3.add(v3.add(rg.c, v3.add(v3.mul(e2, w * Math.cos(th)), v3.mul(e1, w * Math.sin(th)))), v3.mul(ax, z));
+    };
+    rg.at = at;
+    for (let k = 0; k < NR; k++) {
+      const a = at(k / NR * 2 * Math.PI), b = at((k + 1) / NR * 2 * Math.PI);
+      seg(a, b, cMt, 0.9, 3);
+      if (k % 2 === 0) dot(a, cMt, 0.009, 4);
+    }
+    if (ri) return;
+    for (const [, s, e] of MT_GENES) {
+      const t0 = (s - 1) / LEN * 2 * Math.PI, t1 = e / LEN * 2 * Math.PI, n = 6;
+      for (let k = 0; k < n; k++) seg(at(t0 + (t1 - t0) * k / n), at(t0 + (t1 - t0) * (k + 1) / n), cGene, 1, 4);
+      dot(at((t0 + t1) / 2), cGene, 0.016, 6);
+    }
+  });
+  const gm = (MT_GENES[0][1] + MT_GENES[1][2]) / 2 / LEN * 2 * Math.PI, ring0 = P.rings[0];
+  const genesAt = v3.add(ring0.c, v3.mul(v3.sub(ring0.at(gm), ring0.c), 1.35));
+  // the web it belongs to: from each stub's end, branches and branches of them (drawn, not data), two of them joined
+  const WL = [], tips = [];
+  const turn = (d, ang, axis) => { const c = Math.cos(ang), s = Math.sin(ang), k = v3.norm(axis); return v3.add(v3.add(v3.mul(d, c), v3.mul(v3.cross(k, d), s)), v3.mul(k, v3.dot(k, d) * (1 - c))); };
+  const grow = (p, d, len, depth, side) => {
+    const q = v3.add(p, v3.mul(v3.norm(v3.add(d, v3.mul(K.unit(rr), 0.15))), len));
+    WL.push([p, q]); dot(q, cWeb, 0.03, 5);
+    if (depth >= 2) { tips.push([q, side]); return; }
+    const ax = v3.norm(v3.cross(d, rr() < 0.5 ? UP : V));
+    grow(q, turn(d, 0.55 + 0.2 * rr(), ax), len * 0.78, depth + 1, side);
+    if (depth < 1 || rr() < 0.7) grow(q, turn(d, -0.5 - 0.2 * rr(), ax), len * 0.74, depth + 1, side);
+  };
+  STUB.forEach((s, i) => { dot(s.p1, cWeb, 0.04, 5); grow(s.p1, s.d, 0.38, 0, i < 2 ? 1 : -1); });
+  const tp = tips.filter(t => t[1] > 0);
+  if (tp.length > 2) { WL.push([tp[1][0], tp[tp.length - 2][0]]); }
+
+  const pg = K.pointsGeo(D.length), PA = pg.attributes, aG = new Float32Array(D.length);
+  D.forEach(([p, c, s, g], i) => { PA.position.array.set(p, 3 * i); PA.aCol.array.set(c, 3 * i); PA.aSize.array[i] = s; aG[i] = g; });
+  pg.setAttribute('aG', new THREE.BufferAttribute(aG, 1));
+  const uG = { value: [1, 1, 1, 1, 1, 1, 1] }, uLG = { value: [1, 1, 1, 1, 1] };
+  const cutGL = keep => `if (aG < ${keep} && dot(position, uCutN) > uCutO) vA = 0.0;`;
+  const dots = new THREE.Points(pg, K.points(set, { additive: false, uniforms: Object.assign({ uG }, CUT),
+    head: 'attribute float aG; uniform float uG[7]; uniform vec3 uCutN; uniform float uCutO;', vertex: `vA *= uG[int(aG + 0.5)]; ${cutGL('2.5')}` }));
+  dots.frustumCulled = false; dots.renderOrder = 3;
+  const lg = K.linesGeo(LN.length), LA = lg.attributes, lG = new Float32Array(2 * LN.length);
+  LN.forEach(([p, q, c, a, g], i) => {
+    LA.position.array.set(p, 6 * i); LA.position.array.set(q, 6 * i + 3); LA.aCol.array.set(c, 6 * i); LA.aCol.array.set(c, 6 * i + 3);
+    LA.aA.array[2 * i] = LA.aA.array[2 * i + 1] = a; lG[2 * i] = lG[2 * i + 1] = g;
+  });
+  lg.setAttribute('aG', new THREE.BufferAttribute(lG, 1));
+  const lines = new THREE.LineSegments(lg, K.lines(set, { additive: false, uniforms: Object.assign({ uLG }, CUT),
+    head: 'attribute float aG; uniform float uLG[5]; uniform vec3 uCutN; uniform float uCutO;', vertex: `vA *= uLG[int(aG + 0.5)]; ${cutGL('1.5')}` }));
+  lines.frustumCulled = false; lines.renderOrder = 2;
+  // the web's links: illustrative (dashed, cool, faint)
+  const wg = K.linesGeo(WL.length), WA = wg.attributes, uW = { value: 1 };
+  WL.forEach(([p, q], i) => { WA.position.array.set(p, 6 * i); WA.position.array.set(q, 6 * i + 3); WA.aCol.array.set(cWeb, 6 * i); WA.aCol.array.set(cWeb, 6 * i + 3); WA.aA.array[2 * i] = WA.aA.array[2 * i + 1] = ZCOL.aIllus; });
+  zDashL(wg);
+  const web = new THREE.LineSegments(wg, zLinkMat(K, set, 'illustrative', { additive: false, dashLen: 0.05, uniforms: { uW }, head: 'uniform float uW;', vertex: 'vA *= uW;' }));
+  web.frustumCulled = false; web.renderOrder = 2;
+  set.group.add(lines, web, dots);
+
+  // ------------------------------------------------------------------ anchors, counts --
+  const rc = ridges.find(r => r.pl.i === 7) || ridges[0];
+  const A_ = {
+    atp: P.atp, mtdna: P.mtdna.slice(), tom: P.tom.slice(), genes: genesAt,
+    cristae: W3(rc.pl.u, (rc.a[0] + rc.b[0]) / 2 + 0.05 * rc.n[0], (rc.a[1] + rc.b[1]) / 2 + 0.05 * rc.n[1]),
+    skins: W3(0.62, 0, rO(0.62) + 0.03),
+    web: STUB[0].p1.slice(),
+  };
+  const counts = { synthases: nSyn, complexes: nCx, plates: plates.length, ridges: ridges.length, rings: P.rings.length, gates: tomAt.length, tris: nTris, dots: D.length, lines: LN.length };
+
+  // ------------------------------------------------------------------ update --
+  const zOf = S => (isFinite(S.zoom) ? S.zoom : L);
+  const rest = (S, a, b) => 1 - K.prog(Math.abs(zOf(S) - L), a, b);
+  const nV = new THREE.Vector3(), near = (far, k) => 1 - K.prog(far, k, k + 0.4);
+  let cutK = 0;
+  return Object.assign(set, {
+    params: { mito_a: 1, mito_in: 1, mito_out: 0, mito_cut: 1, mito_web: 1 },
+    update(S) {
+      const x = zOf(S) - L, far = Math.max(0, x), go = K.prog(-x, 0.15, 0.6);   // x > 0: seen from outside; x < 0: going in
+      // the cut faces you (level, across the long axis); none from far away or looking along the axis
+      const az = ZOOM.az * D2R, cx = Math.sin(az), cz = Math.cos(az), ca = cx * A[0] + cz * A[2];
+      const px = cx - ca * A[0], pz = cz - ca * A[2], lc = Math.hypot(px, pz);
+      if (lc > 1e-3) nV.set(px / lc, 0, pz / lc);
+      cutK = clamp(S.mito_cut, 0, 1) * K.smooth((lc - 0.12) / 0.3) * (1 - K.prog(far, 0.2, 0.55));
+      CUT.uCutN.value.copy(nV); CUT.uCutO.value = 0.02 + 4 * (1 - cutK);
+      // detail as you come close, thinned as you go in (towards the machine)
+      const G = uG.value, LG = uLG.value;
+      G[0] = near(far, 0.25) * (1 - go); G[1] = near(far, 0.15) * (1 - go); G[2] = near(far, 0.15) * (1 - go);
+      G[3] = 1 - 0.8 * K.prog(-x, 0.25, 0.6); G[4] = near(far, 0.3) * (1 - go); G[6] = G[4];
+      const w = Math.max(clamp(S.mito_web, 0, 1), K.prog(far, 0.05, 0.3)) * (1 - go);
+      G[5] = w; uW.value = w;
+      LG[0] = G[0]; LG[1] = G[2]; LG[2] = G[3]; LG[3] = G[4]; LG[4] = G[4];
+      web.visible = w > 0.003;
+    },
+    anchors: A_,
+    labels: [
+      { text: ['ATP synthase', ' · rows along the ridges'], at: 'atp', cls: 'amb', alpha: S => rest(S, 0.2, 0.45) },
+      { text: ['Its own DNA', ` · a ring of ${FACTS.mtdna_bp ? FACTS.mtdna_bp.text : fmt(LEN)}`], at: 'mtdna', cls: 'mag', alpha: S => rest(S, 0.2, 0.45) },
+      { text: ['MT-ATP8 · MT-ATP6', ' · two parts of the machine'], at: 'genes', cls: 'mag', alpha: S => rest(S, 0.15, 0.35), minor: true },
+      { text: ['Cristae', ' · the inner membrane folded (drawn)'], at: 'cristae', cls: '', alpha: S => rest(S, 0.15, 0.35), minor: true },
+      { text: ['TOM · TIM', ' · gates through both skins'], at: 'tom', cls: 'cyn', alpha: S => rest(S, 0.15, 0.35), minor: true },
+      { text: ['A branching web', ' (drawn, not data)'], at: 'web', cls: '', alpha: S => clamp(S.mito_web, 0, 1) * rest(S, 0.2, 0.45), minor: true },
+    ],
+    // views at rest (hand-overs use the thread's): half along the axis, so the plates show their faces and the ridges
+    cam: (() => {
+      const c = v3.norm(v3.add(v3.mul(A, Math.cos(50 * D2R)), v3.mul(V, Math.sin(50 * D2R)))), az = Math.atan2(c[0], c[2]) / D2R;
+      return { default: [az, 22, 3.4, 0, 0, 0], ridge: [az, 26, 0.6, ...P.atp], dna: [az + 10, 20, 0.6, ...P.mtdna] };
+    })(),
+    controls: [
+      { key: 'view', label: 'View', options: [['default', 'Whole'], ['ridge', 'A ridge'], ['dna', 'Its DNA']] },
+      { key: 'cut', label: 'Skins', options: [['1', 'Cut open'], ['0', 'Closed']] },
+      { key: 'web', label: 'Web', options: [['1', 'On'], ['0', 'Off']] },
+    ],
+    explore(c) { return { mito_cut: c.cut === '0' ? 0 : 1, mito_web: c.web === '0' ? 0 : 1 }; },
+    counts,
+  });
 };
 
-// STUB (the foundation's placeholder, src/SPEC.md "Stubs"): ATP synthase (chapter 8): lbi's atp.js, wrapped, the alpha chain lit.
-// Its set builder replaces this file; it keeps the contract: SETS.atp, params atp_a, atp_in, atp_out, and these anchors.
+// ATP synthase (chapter 8, and the end of chapter 12's way back; src/SPEC.md; notes in sets/atp.md): the tour's machine,
+// lbi's atp.js, pasted unchanged (ZUSE_LBI_ATP) and wrapped. Shown assembled in its patch of inner membrane, the rotor
+// turning (slowed right down), protons streaming through, ATP coming off the head. Wrapped: the alpha chain the thread
+// follows (lbi's front alpha, ATP5A1, today ATP5F1A) painted in the thread's colour; subunit a (MT-ATP6), the one part of
+// the model made from the mitochondrion's own DNA, in that DNA's colour (ZMT_COL, sets/mito.js), with a faint line off
+// towards where the DNA ring lies (zMitoPlan); and lbi's network of subunit contacts (its EDGES, curated from the
+// structures) recoloured as this story's measured links (ZCOL.measured), shown with atp_net. The model is simplified:
+// 13 parts (the real enzyme has about 29 chains); MT-ATP8 is not among them. Params besides the zoom's: atp_net (the
+// contacts, 0..1; it fades the surface), atp_build (1 assembled, 0 the parts laid out: explore), atp_flow (protons and
+// ATP, 0..1), atp_auto (1: the rotor turns with the clock; a switch, never eased) and atp_turns (turns added to it).
+// Draws at rest: 5 (lbi's surface, membrane, haze, protons; the line).
 SETS.atp = function (K) {
-  return zStub(K, 'atp', { alpha: [0.15, 0.45, 0.1] });
+  const { THREE, v3, clamp } = K;
+  const set = K.newSet('atp');
+  const L = ZB.atp.L;
+  const inner = ZUSE_LBI_ATP().atp(K);
+  set.group.add(inner.group);
+  for (const m of inner.mats) set.mats.push(m);   // (its points and lines take this stop's point scale, zPx)
+  const sa = set.setAlpha;
+  set.setAlpha = a => { sa(a); inner.setAlpha(a); };
+  // what the inner set is told each frame (one object, no allocation)
+  const IS = { atp_a: 1, atp_parts: 1, atp_colour: 1, atp_build: 1, atp_turns: 0, atp_flow: 1, atp_net: 0, atp_shrink: 0 };
+  inner.update(IS, 0, 0);   // (once, assembled: its anchors sit on the machine)
+  const anc = n => { const p = inner.anchors[n]; return typeof p === 'function' ? p() : p; };
+  const SYM = inner.parts.map(p => p.sym), A_SYM = 'ATP5A1', MT_SYM = 'MT-ATP6';
+  const ia = SYM.indexOf(A_SYM), im = SYM.indexOf(MT_SYM);
+  const cThread = K.rgb(ZCOL.thread), cMt = K.rgb(ZMT_COL), cMeas = K.rgb(ZCOL.measured), cNode = K.rgb(ZCOL.node);
+
+  // ------------------------------------------------------------------ the machine's surface, repainted --
+  // lbi's surface is one instanced draw of spheres (aTo: centre, aMeta.x: the copy of a part, aC1: the assembled colour);
+  // the copy whose spheres' centre is nearest a part's anchor is that part's (the front alpha; subunit a)
+  let sph = null, npts = null, nlns = null, glow = null;
+  inner.group.traverse(o => {
+    const g = o.geometry;
+    if (!g || !g.attributes) return;
+    if (!sph && o.isMesh && g.attributes.aC1 && g.attributes.aMeta && o.material.colorWrite !== false) sph = o;
+    if (o.isPoints && g.attributes.position.count === 2 * SYM.length + 42 && o.material.depthTest === false) npts = o;
+    if (o.isLineSegments && o.material.depthTest === false) nlns = o;
+    if (o.isInstancedMesh && o.material.uniforms && o.material.uniforms.uC) glow = o;
+  });
+  // lbi's spheres are 80 triangles each (about 2,100 of them: 168,000 triangles assembled, over a stop's budget): here an
+  // icosahedron of 20 with the sphere's own normals (42,000; the spheres are a few pixels across at rest)
+  if (sph) {
+    const ico = new THREE.IcosahedronGeometry(1, 0).attributes.position, map = new Map(), pv = [], ix = [];
+    for (let i = 0; i < ico.count; i++) {
+      const x = ico.getX(i), y = ico.getY(i), z = ico.getZ(i), k = `${x.toFixed(4)},${y.toFixed(4)},${z.toFixed(4)}`;
+      if (!map.has(k)) { map.set(k, pv.length / 3); pv.push(x, y, z); }
+      ix.push(map.get(k));
+    }
+    const g = sph.geometry;
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pv), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(pv), 3));
+    g.setIndex(ix);
+  }
+  // lbi's depth-only pre-pass (on in the contacts view) is an icosahedron a sphere too: here an octahedron just inside the
+  // icosahedron above (8 triangles, not 20: the contacts view 59,000 triangles, not 84,000)
+  let pre = null;
+  inner.group.traverse(o => { if (!pre && o.isMesh && o.material.colorWrite === false && o.geometry.attributes.aTo) pre = o; });
+  if (pre) {
+    const r = 0.75, g = pre.geometry;   // (the icosahedron's faces are 0.79 from its centre)
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([r, 0, 0, -r, 0, 0, 0, r, 0, 0, -r, 0, 0, 0, r, 0, 0, -r]), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1]), 3));
+    g.setIndex([0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4, 2, 0, 5, 1, 2, 5, 3, 1, 5, 0, 3, 5]);
+  }
+  const painted = { alpha: false, a: false };
+  if (sph) {
+    const g = sph.geometry, T = g.attributes.aTo.array, M4 = g.attributes.aMeta.array, C1 = g.attributes.aC1, n = g.attributes.aTo.count;
+    sph.parent.updateMatrix();
+    const M = sph.parent.matrix, cen = new Map(), v = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      const c = Math.round(M4[4 * i]), e = cen.get(c) || cen.set(c, [0, 0, 0, 0]).get(c);
+      e[0] += T[4 * i]; e[1] += T[4 * i + 1]; e[2] += T[4 * i + 2]; e[3]++;
+    }
+    const near = p => {
+      let best = -1, bd = 1e9;
+      cen.forEach((e, c) => { v.set(e[0] / e[3], e[1] / e[3], e[2] / e[3]).applyMatrix4(M); const d = v.distanceTo(new THREE.Vector3(p[0], p[1], p[2])); if (d < bd) { bd = d; best = c; } });
+      return bd < 0.2 ? best : -1;
+    };
+    const paint = (copy, rgb) => {
+      if (copy < 0) return false;
+      let mx = 0;
+      for (let i = 0; i < n; i++) if (Math.round(M4[4 * i]) === copy) mx += Math.max(C1.array[3 * i], C1.array[3 * i + 1], C1.array[3 * i + 2]);
+      let cnt = 0;
+      for (let i = 0; i < n; i++) if (Math.round(M4[4 * i]) === copy) cnt++;
+      const mean = mx / Math.max(1, cnt);
+      for (let i = 0; i < n; i++) if (Math.round(M4[4 * i]) === copy) {
+        const k = Math.max(C1.array[3 * i], C1.array[3 * i + 1], C1.array[3 * i + 2]) / mean;   // (keeps lbi's shading)
+        C1.array[3 * i] = rgb[0] * k; C1.array[3 * i + 1] = rgb[1] * k; C1.array[3 * i + 2] = rgb[2] * k;
+      }
+      C1.needsUpdate = true;
+      return true;
+    };
+    if (ia >= 0) painted.alpha = paint(near(anc(A_SYM)), cThread.map(x => x * 0.95));
+    if (im >= 0) painted.a = paint(near(anc(MT_SYM)), cMt);
+  }
+  // the contacts: lbi's network in this story's measured colour; the alpha chain's node lit, subunit a's in the DNA's
+  if (nlns) { const C = nlns.geometry.attributes.aCol; for (let i = 0; i < C.count; i++) C.array.set(cMeas, 3 * i); C.needsUpdate = true; }
+  if (npts) {
+    const C = npts.geometry.attributes.aCol, nn = SYM.length;
+    for (let i = 0; i < nn; i++) {
+      C.array.set(i === ia ? cNode : i === im ? cMt : cMeas, 6 * i);
+      C.array.set(i === ia ? cNode : [1, 0.93, 0.8], 6 * i + 3);
+    }
+    for (let i = 2 * nn; i < C.count; i++) C.array.set([1, 0.88, 0.62], 3 * i);
+    C.needsUpdate = true;
+  }
+  if (glow) glow.material.uniforms.uC.value.setRGB(cMeas[0], cMeas[1], cMeas[2]);
+  if (!sph || !painted.alpha || !painted.a || !npts || !nlns || !glow) console.warn('zoom atp: lbi\'s atp.js has changed shape: some of the machine is drawn in lbi\'s own colours', { sph: !!sph, painted, npts: !!npts, nlns: !!nlns, glow: !!glow });
+
+  // ------------------------------------------------------------------ the way to its own DNA --
+  // a faint line off subunit a towards the DNA ring (the mitochondrion's plan: the ring's place from the machine's), and
+  // a mark where it leaves the view. Frames never turn, so the direction is the same here as in the mitochondrion.
+  const plan = zMitoPlan(K), dirMt = v3.norm(v3.sub(plan.mtdna, plan.atp));
+  const a0 = anc(MT_SYM) || [0, -0.38, 0], NSEG = 14, LEN = 1.5;
+  const mg = K.linesGeo(NSEG), MA = mg.attributes;
+  for (let i = 0; i < NSEG; i++) {
+    MA.position.array.set(v3.add(a0, v3.mul(dirMt, LEN * i / NSEG)), 6 * i); MA.position.array.set(v3.add(a0, v3.mul(dirMt, LEN * (i + 1) / NSEG)), 6 * i + 3);
+    MA.aCol.array.set(cMt, 6 * i); MA.aCol.array.set(cMt, 6 * i + 3);
+    MA.aA.array[2 * i] = 0.75 * (1 - i / NSEG); MA.aA.array[2 * i + 1] = 0.75 * (1 - (i + 1) / NSEG);
+  }
+  const uM = { value: 1 };
+  const mline = new THREE.LineSegments(mg, K.lines(set, { uniforms: { uM }, head: 'uniform float uM;', vertex: 'vA *= uM;' }));
+  mline.frustumCulled = false; mline.renderOrder = 5;
+  set.group.add(mline);
+
+  // ------------------------------------------------------------------ anchors, labels, update --
+  const anchors = Object.assign({}, inner.anchors, {
+    alpha: () => anc(A_SYM),
+    toDna: v3.add(a0, v3.mul(dirMt, 0.95)),
+    subA: () => anc(MT_SYM),
+  });
+  // explore: the rotor turns from wherever it was (explore's clock, c.t); the story's turns follow its own clock
+  const RATE = 0.4;   // turns a second, as drawn (slowed down: FACTS.atp_rate is the laboratory's top speed)
+  const zOf = S => (isFinite(S.zoom) ? S.zoom : L);
+  const rest = (S, a, b) => 1 - K.prog(Math.abs(zOf(S) - L), a, b);
+  const built = S => K.prog(clamp(S.atp_build, 0, 1), 0.86, 1);
+  const INFO = Object.fromEntries(inner.parts.map(p => [p.sym, p.hgnc]));
+  const sym = s => (INFO[s] && INFO[s] !== s ? [INFO[s], ` (${s} in the model)`] : [s, '']);
+  // the parts laid out (explore's Parts): lbi's labels, with today's gene symbols
+  const partLabels = inner.parts.map(p => ({ text: sym(p.sym), at: p.sym, cls: '', alpha: S => 1 - K.prog(clamp(S.atp_build, 0, 1), 0, 0.1), minor: true }));
+  return Object.assign(set, {
+    params: { atp_a: 1, atp_in: 1, atp_out: 0, atp_net: 0, atp_build: 1, atp_flow: 1, atp_auto: 1, atp_turns: 0 },
+    update(S, t, dt) {
+      const build = clamp(S.atp_build, 0, 1), net = clamp(S.atp_net, 0, 1);
+      IS.atp_build = build; IS.atp_net = net; IS.atp_flow = clamp(S.atp_flow, 0, 1) * K.prog(build, 0.85, 1);
+      IS.atp_turns = (S.atp_auto > 0.5 ? RATE * t : 0) + (+S.atp_turns || 0);
+      inner.update(IS, t, dt);
+      uM.value = built(S) * rest(S, 0.15, 0.5);
+      mline.visible = uM.value > 0.003;
+    },
+    anchors,
+    labels: [
+      { text: ['Alpha chain', ' · ATP5F1A, the thread'], at: 'alpha', cls: 'amb', alpha: S => built(S) * rest(S, 0.2, 0.45) },
+      { text: ['Subunit a', ' · MT-ATP6: from the mitochondrion\'s own DNA'], at: 'subA', cls: 'mag', alpha: S => built(S) * rest(S, 0.15, 0.35) },
+      { text: ['Towards its DNA ring', ' (MT-ATP8, made there too, is not in this model)'], at: 'toDna', cls: 'mag', alpha: S => built(S) * rest(S, 0.15, 0.35), minor: true },
+      { text: ['Head', ' · makes ATP'], at: 'head', cls: 'cyn', alpha: S => built(S) * (1 - clamp(S.atp_net, 0, 1)) * rest(S, 0.15, 0.35), minor: true },
+      { text: ['Rotor', ' · turned by protons (slowed down)'], at: 'rotor', cls: '', alpha: S => built(S) * (1 - clamp(S.atp_net, 0, 1)) * rest(S, 0.15, 0.35), minor: true },
+      { text: ['Contacts between parts', ' · curated from structures (lbi\'s model)'], at: 'matrix', cls: 'amb', alpha: S => clamp(S.atp_net, 0, 1) * rest(S, 0.15, 0.35) },
+    ].concat(partLabels),
+    cam: Object.assign({}, inner.cam, { default: inner.cam.running }),
+    controls: [{ key: 'view', label: 'View', options: [['running', 'Running'], ['network', 'Contacts'], ['parts', 'Parts']] }],
+    explore(c) {
+      const v = c.view || 'running';
+      return { atp_build: v === 'parts' ? 0 : 1, atp_net: v === 'network' ? 1 : 0, atp_flow: v === 'running' ? 1 : 0, atp_auto: 0, atp_turns: RATE * c.t };
+    },
+    // for the panel: the parts with old and current symbols, the contacts (from lbi's set)
+    parts: inner.parts, contacts: inner.contacts,
+  });
 };
 
-// STUB (the foundation's placeholder, src/SPEC.md "Stubs"): the nucleus (chapter 9): pores and 46 chromosome territories, chromosome 18 near the edge.
-// Its set builder replaces this file; it keeps the contract: SETS.nucleus, params nucleus_a, nucleus_in, nucleus_out, and these anchors.
+// The nucleus (chapter 9; src/SPEC.md; notes in sets/nucleus.md). DRAWN, not data: the double envelope (two skins, the
+// cell's nuclear colour) pierced by FACTS n_pores pores (instanced eight-sided rings, the pore complex's eightfold
+// symmetry, its size from ZN_DIM), a nucleolus or two (ppicell's place for the big one, so the cell's hand-over meets),
+// and 46 chromosome TERRITORIES, not X shapes: each chromosome a soft cloud of points along a seeded, confined random
+// walk (one long molecule), its volume in proportion to its length (ZN_MB: GRCh38, Ensembl 116), two copies of 1 to 22,
+// X and Y (a man's cell), each chromosome its own colour (both copies alike, as a spectral karyotype paints them).
+// Where each sits is a TENDENCY, drawn: gene-poor ones (18 among them) nearer the edge, gene-rich ones (19 among them)
+// nearer the middle (Croft et al. 1999, J Cell Biol 145:1119; Boyle et al. 2001 for the others by gene density), and
+// the five that carry the ribosomal genes (13, 14, 15, 21, 22) round the nucleolus. One copy of chromosome 18 lit (the
+// thread's node, anchor `chr18`; its walk drawn as one thread): near the edge, on the side the story's camera looks
+// from in chapter 9 (thread view, az about 212). The network: territories that touch (illustrative, dashed: who sits
+// next to whom, drawn). An inset, off to one side, for a moment (nucleus_x): the condensed X form of chromosome 18 that
+// appears only in division (drawn).
+// Params besides the zoom's: nucleus_web (0 the clouds, the network faint; 1 the network, the clouds dimmed),
+// nucleus_x (0..1: the X-form inset, for the story to key while the narration says "Those only appear when a cell
+// divides"). Draws: at most 8 (two skins, the pores, the clouds with nucleoli and nodes, chromosome 18's thread, the
+// links, the inset).
+
+// GRCh38 chromosome lengths, million letters (Ensembl 116 via the facts checker): 1 to 22, X, Y. Derived numbers: the
+// territories' sizes and point counts follow them (no number shown is typed here: FACTS gives those)
+const ZN_MB = [249.0, 242.2, 198.3, 190.2, 181.5, 170.8, 159.3, 145.1, 138.4, 133.8, 135.1, 133.3, 114.4, 107.0, 102.0, 90.3,
+  83.3, 80.4, 58.6, 64.4, 46.7, 50.8, 156.0, 57.2];
+const ZN_NAME = i => (i < 22 ? String(i + 1) : i === 22 ? 'X' : 'Y');
+// where each tends to sit (a drawn tendency, not measured places): -1 nearer the edge (gene-poor), 1 nearer the middle
+// (gene-rich), 0 between; the ribosomal-gene carriers (acrocentric) sit at the nucleolus
+const ZN_RADIAL = { 1: 1, 16: 1, 17: 1, 19: 1, 22: 1, 20: 0.5, 4: -1, 5: -0.5, 13: -1, 18: -1, X: -0.5, Y: -0.5 };
+const ZN_NOR = new Set(['13', '14', '15', '21', '22']);
+// drawing dimensions (metres; drawn after textbook figures, from memory, not FACTS numbers shown): a pore complex about
+// 120 nm across with a central channel about 40 nm; the two membranes about 40 nm apart
+const ZN_DIM = { pore: 1.2e-7, channel: 4.0e-8, gap: 4.0e-8 };
+// chromosome 18's colour (the chromatin stop paints its loops in it too) and the others' (hues kept off its orange)
+const ZN_COL18 = '#ffab52';
+function znCol(K, i) {
+  if (i === 17) return K.rgb(ZN_COL18);
+  const h = (0.16 + ((i * 0.6180339) % 1) * 0.86) % 1, s = 0.5, l = i % 2 ? 0.66 : 0.58;
+  const f = n => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+  return [f(0), f(8), f(4)];
+}
+// a lit, solid surface for this stop and chromatin's (instanced or not; colour: instanceColor, a vertex aCol with
+// opts.acol, or opts.color); its fade is uA times uK (K.solid: it draws see-through only below 1)
+function znLit(K, set, opts = {}) {
+  const { THREE } = K;
+  const m = new THREE.ShaderMaterial({
+    side: opts.side || THREE.FrontSide,
+    uniforms: { uA: set.uA, uK: { value: 1 }, uC: { value: new THREE.Color(...K.rgb(opts.color || '#ffffff')) }, uE: { value: opts.emit || 0 } },
+    vertexShader: (opts.acol ? '#define ACOL\nattribute vec3 aCol;\n' : '') + `uniform vec3 uC; varying vec3 vC, vN, vV;
+void main() {
+  vec4 p = vec4(position, 1.0); vec3 n = normal; vC = uC;
+#ifdef USE_INSTANCING
+  p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
+#endif
+#ifdef USE_INSTANCING_COLOR
+  vC = instanceColor;
+#endif
+#ifdef ACOL
+  vC = aCol;
+#endif
+  vec4 mv = modelViewMatrix * p; vN = normalize(normalMatrix * n); vV = -mv.xyz; gl_Position = projectionMatrix * mv;
+}`,
+    fragmentShader: `uniform float uA, uK, uE; varying vec3 vC, vN, vV;
+void main() {
+  vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
+  if (dot(n, v) < 0.0) n = -n;
+  float df = max(dot(n, l), 0.0), fr = pow(1.0 - max(dot(n, v), 0.0), 2.2);
+  vec3 col = vC * (0.34 + 0.72 * df + uE) + mix(vC, vec3(1.0), 0.5) * fr * 0.35;
+  gl_FragColor = vec4(col, uA * uK);
+}`,
+  });
+  K.solid(m, 'uK');
+  set.mats.push(m);
+  return m;
+}
+// a set's solid materials write depth only at full fade (nothing written to depth while fading)
+const znDepth = (ms, a) => { for (const m of ms) m.depthWrite = a * m.uniforms.uK.value >= 0.999; };
+
 SETS.nucleus = function (K) {
-  return zStub(K, 'nucleus', { chr18: [0.62, 0.3, 0.2], pore: [0.95, 0.1, 0.0] });
+  const { THREE, clamp, v3 } = K;
+  const set = K.newSet('nucleus');
+  const L = ZB.nucleus.L, UM = 2 / Math.pow(10, L);   // one metre in this set's units (its radius-1 ball is 10^L m across)
+  const R = K.rng(1809);
+  const NCH = ZN_MB.length;
+  if (2 * (NCH - 2) + 2 !== ZF('n_chromosomes')) console.warn('zoom nucleus: the chromosome table does not give FACTS n_chromosomes');
+
+  // ------------------------------------------------------------------ the nucleoli (ppicell's place for the big one) --
+  // ppicell's cell: nucleus at [-0.12, 0, -0.05] r 0.34, nucleolus at [-0.035, 0.075, 0.025] r 0.095: here in the
+  // nucleus's own units, so the cell's nucleolus and this one meet at the hand-over
+  const NUCL = [{ c: [0.25, 0.22, 0.22], r: 0.28 }, { c: [0.1, -0.42, -0.3], r: 0.12 }];
+
+  // ------------------------------------------------------------------ the territories --
+  // the copies: 1 to 22 twice, X, Y; radius by volume in proportion to length (they fill about half the nucleus)
+  const CH = [];
+  for (let i = 0; i < NCH; i++) for (let c = 0; c < (i < 22 ? 2 : 1); c++) CH.push({ i, name: ZN_NAME(i), mb: ZN_MB[i], copy: c });
+  const MBT = CH.reduce((s, c) => s + c.mb, 0), FILL = 0.5;
+  for (const c of CH) {
+    c.r = Math.cbrt(FILL * c.mb / MBT) * 0.97;
+    const t = ZN_RADIAL[c.name] || 0;
+    c.tr = clamp(0.47 - 0.24 * t, 0.15, 0.95 - c.r);   // the radius it tends to sit at
+    c.nor = ZN_NOR.has(c.name);
+    c.p = v3.mul(K.unit(R), 0.3 + 0.4 * R());
+  }
+  // chromosome 18's lit copy: fixed near the edge, at the upper left as the story's camera sees it in chapter 9 (az 212,
+  // el 12: the thread's view then), a little towards it
+  const lit = CH.find(c => c.name === '18' && c.copy === 0), D18 = v3.norm([0.4, 0.82, -0.42]);
+  lit.p = v3.mul(D18, 0.96 - lit.r * 0.95); lit.fixed = true;
+  // relax: push apart where they overlap, out of the nucleoli, towards their own radius (or the nucleolus's skin)
+  for (let it = 0; it < 260; it++) {
+    for (let a = 0; a < CH.length; a++) for (let b = a + 1; b < CH.length; b++) {
+      const A = CH[a], B = CH[b], d = v3.sub(B.p, A.p), l = v3.len(d) || 1e-6, m = 0.92 * (A.r + B.r);
+      if (l >= m) continue;
+      const push = (m - l) * 0.5, wa = A.fixed ? 0 : B.fixed ? 1 : 0.5, wb = 1 - wa;
+      A.p = v3.sub(A.p, v3.mul(d, push * 2 * wa / l)); B.p = v3.add(B.p, v3.mul(d, push * 2 * wb / l));
+    }
+    for (const c of CH) {
+      if (c.fixed) continue;
+      for (const n of NUCL) {
+        const d = v3.sub(c.p, n.c), l = v3.len(d) || 1e-6, m = n.r + 0.55 * c.r;
+        if (l < m) c.p = v3.add(n.c, v3.mul(d, m / l));
+        else if (c.nor && n === NUCL[0]) c.p = v3.add(c.p, v3.mul(d, -0.06 * (l - m) / l));   // drawn to the nucleolus
+      }
+      const l = v3.len(c.p) || 1e-6;
+      if (!c.nor) c.p = v3.mul(c.p, 1 + 0.05 * (c.tr - l) / l);
+      const lm = 0.97 - 0.8 * c.r;
+      if (v3.len(c.p) > lm) c.p = v3.mul(c.p, lm / v3.len(c.p));
+    }
+  }
+
+  // ------------------------------------------------------------------ the clouds: a confined walk each --
+  // about ten points a million letters; a walk with some persistence, steered back into its own tilted ellipsoid (an
+  // irregular cloud) and into the nucleus
+  const PPM = 10, SZ = 0.022;
+  const NP = Math.round(CH.reduce((s, c) => s + c.mb * PPM, 0)), NN = [2200, 500], NNODE = CH.length;
+  const NTOT = NP + NN[0] + NN[1] + NNODE;
+  const pg = K.pointsGeo(NTOT), PP = pg.attributes.position.array, PC = pg.attributes.aCol.array, PS = pg.attributes.aSize.array, PA = pg.attributes.aA.array;
+  const KIND = new Float32Array(NTOT);   // 0 a cloud's point, 1 a nucleolus's, 2 a network node, 3 chromosome 18's lit copy
+  const litWalk = [];
+  let o = 0;
+  for (const c of CH) {
+    const n = Math.round(c.mb * PPM), col = znCol(K, c.i), isLit = c === lit;
+    const e1 = K.unit(R), e2 = v3.norm(v3.cross(e1, K.unit(R))), e3 = v3.cross(e1, e2);
+    const sa = 0.75 + 0.55 * R(), sb = 0.75 + 0.55 * R(), sc = 1 / (sa * sb);
+    const ax = [[e1, sa * c.r], [e2, sb * c.r], [e3, Math.max(0.7, Math.min(1.4, sc)) * c.r]];
+    const step = c.r * 0.085;
+    let p = v3.add(c.p, v3.mul(K.unit(R), 0.3 * c.r)), d = K.unit(R);
+    for (let k = 0; k < n; k++, o++) {
+      const u = K.unit(R), q = v3.sub(p, c.p);
+      let e = 0;
+      for (const [ev, s] of ax) { const x = v3.dot(q, ev) / s; e += x * x; }
+      e = Math.sqrt(e);
+      d = v3.norm(v3.add(v3.mul(d, 0.8), v3.mul(u, 0.6)));
+      if (e > 0.8) d = v3.norm(v3.sub(d, v3.mul(v3.norm(q), 2.5 * (e - 0.8))));
+      const lp = v3.len(p);
+      if (lp > 0.94) d = v3.norm(v3.sub(d, v3.mul(p, 3 * (lp - 0.94) / lp)));
+      p = v3.add(p, v3.mul(d, step));
+      PP[3 * o] = p[0]; PP[3 * o + 1] = p[1]; PP[3 * o + 2] = p[2];
+      const b = 0.82 + 0.3 * R();
+      PC[3 * o] = col[0] * b; PC[3 * o + 1] = col[1] * b; PC[3 * o + 2] = col[2] * b;
+      PS[o] = SZ * (0.8 + 0.4 * R()) * (isLit ? 1.25 : 1);
+      PA[o] = isLit ? 1 : 0.5;
+      KIND[o] = isLit ? 3 : 0;
+      if (isLit) litWalk.push(p);
+    }
+  }
+  // the nucleoli: granular, dense (pale)
+  NUCL.forEach((nu, j) => {
+    for (let k = 0; k < NN[j]; k++, o++) {
+      const p = v3.add(nu.c, v3.mul(K.unit(R), nu.r * Math.cbrt(R())));
+      PP.set(p, 3 * o); PC.set(v3.mul([0.86, 0.72, 0.98], 0.8 + 0.3 * R()), 3 * o);
+      PS[o] = 0.016 + 0.01 * R(); PA[o] = 0.4; KIND[o] = 1;
+    }
+  });
+  // the network's nodes: each territory's middle (chromosome 18's lit copy: the thread's node)
+  const cIl = K.rgb(ZCOL.illustrative), cNode = K.rgb(ZCOL.node);
+  const o0 = o;
+  for (const c of CH) { PP.set(c.p, 3 * o); PC.set(c === lit ? cNode : cIl, 3 * o); PS[o] = c === lit ? 0.07 : 0.04; PA[o] = c === lit ? 1 : 0.8; KIND[o] = 2; o++; }
+  pg.setAttribute('aKind', new THREE.BufferAttribute(KIND, 1));
+  // the cloud's points: dimmed for the network (uCloud), its nodes shown with it (uNode); going in, the others thin away
+  // round chromosome 18's lit copy (uKr: the radius they keep to)
+  const ptMat = K.points(set, {
+    additive: false,
+    uniforms: { uCloud: { value: 1 }, uNode: { value: 0.3 }, uLit: { value: 1 }, uKr: { value: 9 }, uFoc: { value: new THREE.Vector3(...lit.p) } },
+    head: 'attribute float aKind; uniform float uCloud, uNode, uLit, uKr; uniform vec3 uFoc;',
+    vertex: 'vA *= aKind < 1.5 ? uCloud : aKind < 2.5 ? uNode : uLit; vA *= 1.0 - smoothstep(uKr, uKr + 0.25, distance(position, uFoc));',
+  });
+  const clouds = new THREE.Points(pg, ptMat);
+  set.group.add(clouds);
+  // chromosome 18's lit copy: one long molecule, its walk drawn as a thread
+  const NW = litWalk.length - 1, wg = K.linesGeo(NW), WP = wg.attributes.position.array, WC = wg.attributes.aCol.array, WA = wg.attributes.aA.array;
+  const c18 = K.rgb(ZN_COL18), cTh = K.rgb(ZCOL.thread);
+  for (let k = 0; k < NW; k++) {
+    WP.set(litWalk[k], 6 * k); WP.set(litWalk[k + 1], 6 * k + 3);
+    const cc = v3.lerp(c18, cTh, 0.5); WC.set(cc, 6 * k); WC.set(cc, 6 * k + 3); WA[2 * k] = WA[2 * k + 1] = 0.55;
+  }
+  const walkMat = K.lines(set, { uniforms: { uW: { value: 1 } }, head: 'uniform float uW;', vertex: 'vA *= uW;' });
+  const walk = new THREE.LineSegments(wg, walkMat);
+  set.group.add(walk);
+
+  // ------------------------------------------------------------------ the network: who sits next to whom (drawn) --
+  const LK = [];
+  for (let a = 0; a < CH.length; a++) for (let b = a + 1; b < CH.length; b++) if (v3.dist(CH[a].p, CH[b].p) < 1.12 * (CH[a].r + CH[b].r)) LK.push([a, b]);
+  const lg = K.linesGeo(LK.length), LP = lg.attributes.position.array, LC = lg.attributes.aCol.array, LA = lg.attributes.aA.array;
+  let litLinks = 0;
+  LK.forEach(([a, b], k) => {
+    LP.set(CH[a].p, 6 * k); LP.set(CH[b].p, 6 * k + 3);
+    const own = CH[a] === lit || CH[b] === lit;
+    if (own) litLinks++;
+    LC.set(own ? cNode : cIl, 6 * k); LC.set(own ? cNode : cIl, 6 * k + 3);
+    LA[2 * k] = LA[2 * k + 1] = own ? 0.9 : ZCOL.aIllus;
+  });
+  zDashL(lg);
+  const netMat = zLinkMat(K, set, 'illustrative', { dashLen: 0.035, uniforms: { uW: { value: 1 } }, head: 'uniform float uW;', vertex: 'vA *= uW;' });
+  const net = new THREE.LineSegments(lg, netMat);
+  set.group.add(net);
+
+  // ------------------------------------------------------------------ the envelope: two skins --
+  const envO = K.rim(set, { color: [0.66, 0.54, 1.0], a0: 0.025, a1: 0.42 }), envI = K.rim(set, { color: [0.6, 0.5, 0.95], a0: 0.0, a1: 0.18 });
+  const GAP = ZN_DIM.gap * UM;
+  const skinO = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), envO), skinI = new THREE.Mesh(new THREE.SphereGeometry(1 - GAP, 48, 30), envI);
+  set.group.add(skinO, skinI);
+
+  // ------------------------------------------------------------------ the pores: instanced eight-sided rings --
+  const NPORE = Math.round(ZF('n_pores')), RO = ZN_DIM.pore * UM / 2, RI = ZN_DIM.channel * UM / 2;
+  const ring = new THREE.RingGeometry(RI, RO, 8, 1);
+  ring.deleteAttribute('uv');
+  const poreMat = znLit(K, set, { side: THREE.DoubleSide, color: '#7a70a8' });
+  const pores = new THREE.InstancedMesh(ring, poreMat, NPORE);
+  const PDIR = new Float32Array(3 * NPORE), mtx = new THREE.Matrix4(), qq = new THREE.Quaternion(), vz = new THREE.Vector3(0, 0, 1), vd = new THREE.Vector3(), vs = new THREE.Vector3(1, 1, 1), vp = new THREE.Vector3();
+  const cPore = new THREE.Color(...K.rgb('#7a70a8')), cPoreLit = new THREE.Color(...K.rgb(ZCOL.node));
+  const GA = Math.PI * (3 - Math.sqrt(5)), RP = 1 - GAP / 2;
+  // (the instances in a shuffled order, so drawing only the first n of them thins the pores evenly: while the cell is
+  // still drawn in a hand-over, only a few are, so the two stops together keep near the budget)
+  const SLOT = Array.from({ length: NPORE }, (_, i) => i), RS = K.rng(4207);
+  for (let i = NPORE - 1; i > 0; i--) { const j = Math.floor(RS() * (i + 1)), t = SLOT[i]; SLOT[i] = SLOT[j]; SLOT[j] = t; }
+  for (let f = 0; f < NPORE; f++) {   // spread evenly (a jittered Fibonacci sphere)
+    const y = 1 - 2 * (f + 0.5) / NPORE, s = Math.sqrt(1 - y * y), th = f * GA + 0.35 * (R() - 0.5), k = SLOT[f];
+    vd.set(s * Math.cos(th), y, s * Math.sin(th)).normalize();
+    PDIR[3 * k] = vd.x; PDIR[3 * k + 1] = vd.y; PDIR[3 * k + 2] = vd.z;
+    pores.setMatrixAt(k, mtx.compose(vp.copy(vd).multiplyScalar(RP), qq.setFromUnitVectors(vz, vd), vs));
+    pores.setColorAt(k, cPore);
+  }
+  set.group.add(pores);
+  // the lit pore (anchor `pore`): the one facing the cell's (where the message leaves: the cell set's pore, seen from its
+  // nucleus), found once the cell set is there; until then the one facing the cell's mitochondrion as its stub had it
+  let litPore = -1, poreFromCell = false;
+  const poreP = [0, 0, 0];
+  function lightPore(dir) {
+    let best = 0, bd = -2;
+    for (let k = 0; k < NPORE; k++) { const d = PDIR[3 * k] * dir[0] + PDIR[3 * k + 1] * dir[1] + PDIR[3 * k + 2] * dir[2]; if (d > bd) { bd = d; best = k; } }
+    if (litPore >= 0) { vd.fromArray(PDIR, 3 * litPore); pores.setMatrixAt(litPore, mtx.compose(vp.copy(vd).multiplyScalar(RP), qq.setFromUnitVectors(vz, vd), vs.set(1, 1, 1))); pores.setColorAt(litPore, cPore); }
+    if (best !== 0) {   // (the lit pore first, so it is drawn however few are)
+      for (let c = 0; c < 3; c++) { const t = PDIR[c]; PDIR[c] = PDIR[3 * best + c]; PDIR[3 * best + c] = t; }
+      vd.fromArray(PDIR, 3 * best); pores.setMatrixAt(best, mtx.compose(vp.copy(vd).multiplyScalar(RP), qq.setFromUnitVectors(vz, vd), vs.set(1, 1, 1))); pores.setColorAt(best, cPore);
+      best = 0;
+    }
+    litPore = best; vd.fromArray(PDIR, 3 * best);
+    pores.setMatrixAt(best, mtx.compose(vp.copy(vd).multiplyScalar(RP), qq.setFromUnitVectors(vz, vd), vs.set(1.7, 1.7, 1.7)));
+    pores.setColorAt(best, cPoreLit);
+    vs.set(1, 1, 1);
+    pores.instanceMatrix.needsUpdate = true; pores.instanceColor.needsUpdate = true;
+    poreP[0] = vd.x; poreP[1] = vd.y; poreP[2] = vd.z;
+  }
+  lightPore(v3.norm([0.67, -0.2, 0.35]));
+  const ancOf = a => (typeof a === 'function' ? a() : a);
+  function poreCell() {
+    if (poreFromCell) return;
+    const c = typeof GL !== 'undefined' && GL.sets ? GL.sets.cell : null;
+    if (!c || !c.anchors || !c.anchors.pore || !c.anchors.nucleus) return;
+    poreFromCell = true;
+    lightPore(v3.norm(v3.sub(ancOf(c.anchors.pore), ancOf(c.anchors.nucleus))));
+  }
+  poreCell();
+
+  // ------------------------------------------------------------------ the inset: the X form, only in division (drawn) --
+  // chromosome 18 condensed for division: two sister chromatids joined at the centromere (about a quarter of the way
+  // along: its short arm, GRCh38's centromere at about 15 to 21 of its 80 million letters, from memory), about 2.5 µm long
+  // (drawn); off to the view's left in chapter 9's camera, a little towards it
+  const xg = new THREE.Group();
+  {
+    const LEN = 2.5e-6 * UM, RW = 0.12 * LEN, CEN = 0.23, parts = [];
+    for (const j of [-1, 1]) {
+      const cen = [j * RW * 0.9, 0, 0];
+      const arm = (len, sgn) => { const tip = [j * (RW * 1.1 + 0.3 * len), sgn * len, 0], mid = [j * (RW * 1.0 + 0.12 * len), sgn * len * 0.5, 0]; return [cen, mid, tip]; };
+      for (const [len, sgn] of [[LEN * CEN, 1], [LEN * (1 - CEN), -1]]) {
+        const pts = arm(len, sgn);
+        parts.push(K.tube(pts, RW, 14, 10, false));
+        const cap = new THREE.SphereGeometry(RW, 10, 8); cap.translate(...pts[2]); parts.push(cap);
+      }
+      const cc = new THREE.SphereGeometry(RW * 0.92, 10, 8); cc.translate(...cen); parts.push(cc);
+    }
+    for (const g of parts) g.deleteAttribute('uv');
+    const xgeo = K.merge(parts);
+    for (const g of parts) g.dispose();
+    const xm = new THREE.Mesh(xgeo, znLit(K, set, { color: ZN_COL18 }));
+    xm.position.y = -LEN * 0.27;
+    xg.add(xm);
+  }
+  const XAT = [0.64, 0.41, -0.96];
+  xg.position.set(...XAT);
+  set.group.add(xg);
+  const xMat = xg.children[0].material;
+
+  // ------------------------------------------------------------------ update --
+  const solids = [poreMat, xMat];
+  const zOf = S => (isFinite(S.zoom) ? S.zoom : L);
+  function update(S, t) {
+    poreCell();
+    const x = L - zOf(S), web = clamp(S.nucleus_web === undefined ? 0 : S.nucleus_web, 0, 1), uA = set.uA.value;
+    // going in to chromosome 18: the skins and pores leave first (they would pass the eye), the others thin away round it
+    const deep = K.prog(x, 0.02, 0.4), skin = 1 - K.prog(x, 0.08, 0.4);
+    envO.uniforms.uK.value = skin; envI.uniforms.uK.value = skin;
+    skinO.visible = skinI.visible = skin > 0.003;
+    poreMat.uniforms.uK.value = skin; pores.visible = skin > 0.003;
+    const cb = ZOOM.now.by.cell, pk = 1 - K.prog(cb && cb.on ? cb.a : 0, 0.1, 0.9);
+    pores.count = Math.max(1, Math.round(NPORE * pk * pk));
+    const U = ptMat.uniforms;
+    U.uCloud.value = (1 - 0.7 * web) * (1 - 0.5 * deep); U.uNode.value = (0.25 + 0.75 * web) * (1 - deep); U.uKr.value = 0.22 + 4 * (1 - deep);
+    walkMat.uniforms.uW.value = 0.35 + 0.65 * web;
+    netMat.uniforms.uW.value = (0.35 + 0.65 * web) * (1 - deep);
+    net.visible = netMat.uniforms.uW.value > 0.003;
+    // the inset: in, a slow turn, out (and never while going in)
+    const xa = clamp(S.nucleus_x === undefined ? 0 : S.nucleus_x, 0, 1) * (1 - K.prog(x, 0.02, 0.15)) * (1 - K.prog(-x, 0.05, 0.3));
+    xMat.uniforms.uK.value = xa; xg.visible = xa > 0.003;
+    xg.rotation.y = 0.35 * t;
+    xg.scale.setScalar(0.6 + 0.4 * K.smooth(xa));
+    znDepth(solids, uA);
+  }
+
+  // ------------------------------------------------------------------ anchors, labels, views --
+  const nucTop = v3.add(NUCL[0].c, [0, NUCL[0].r * 1.05, 0]);
+  const c19 = CH.find(c => c.name === '19');
+  const anchors = {
+    chr18: lit.p.slice(),
+    pore: () => poreP,
+    chr18Top: v3.add(lit.p, [0, lit.r * 1.15, 0]),
+    nucleolus: nucTop,
+    chr19: v3.add(c19.p, [0, -c19.r * 0.5, 0]),
+    envelope: v3.norm([0.43, -0.49, -0.76]),
+    xform: [XAT[0], XAT[1] - 0.5, XAT[2]],
+    net: v3.mul(v3.norm([0.62, -0.35, -0.7]), 0.7),
+  };
+  const shown = (S, k) => { const dz = zOf(S) - L; return k * (1 - K.prog(-dz, 0.04, 0.2)) * (1 - K.prog(dz, 0.05, 0.2)); };
+  const webOf = S => clamp(S.nucleus_web === undefined ? 0 : S.nucleus_web, 0, 1);
+  const xOf = S => clamp(S.nucleus_x === undefined ? 0 : S.nucleus_x, 0, 1);
+  set.counts = { territories: CH.length, points: NP, links: LK.length, litLinks, pores: NPORE };   // (computed, for the panel or a check)
+  const deg = r => r * 180 / Math.PI, d18 = v3.norm(lit.p);
+  return Object.assign(set, {
+    params: { nucleus_a: 1, nucleus_in: 1, nucleus_out: 0, nucleus_web: 0, nucleus_x: 0 },
+    update,
+    anchors,
+    labels: [
+      { text: ['Chromosome 18', ' · ours, near the edge'], at: 'chr18Top', cls: 'amb', alpha: S => shown(S, 1) },
+      { text: ['Nuclear pores', ` · ${FACTS.n_pores ? FACTS.n_pores.text : ''}`], at: 'pore', cls: '', alpha: S => shown(S, 0.9) },
+      { text: ['Nucleolus', ''], at: 'nucleolus', cls: 'mag', alpha: S => shown(S, 0.8 * (1 - webOf(S))), minor: true },
+      { text: ['Chromosome 19', ' · gene-rich, inner'], at: 'chr19', cls: '', alpha: S => shown(S, 0.75 * (1 - webOf(S))), minor: true },
+      { text: ['Double envelope', ' · 46 territories, placed by a tendency (drawn)'], at: 'envelope', cls: 'cyn', alpha: S => shown(S, 0.8), minor: true },
+      { text: ['Neighbours', ' · drawn, not data'], at: 'net', cls: '', alpha: S => shown(S, webOf(S)) },
+      { text: ['Only in division', ' · condensed, X-shaped (drawn)'], at: 'xform', cls: 'amb', alpha: S => shown(S, xOf(S)) },
+    ],
+    // at rest: the whole nucleus from the side chromosome 18 faces; close to chromosome 18
+    cam: { default: [212, 12, 3.6, 0, 0, 0], edge: [deg(Math.atan2(d18[0], d18[2])) + 18, 16, 1.25, ...lit.p] },
+    controls: [
+      { key: 'show', label: 'Show', options: [['all', 'Territories'], ['web', 'Neighbours']] },
+      { key: 'x', label: 'In division', options: [['0', 'Hidden'], ['1', 'X form']] },
+      { key: 'view', label: 'View', options: [['default', 'Whole'], ['edge', 'Chromosome 18']] },
+    ],
+    explore(c) { return { nucleus_web: c.show === 'web' ? 1 : 0, nucleus_x: c.x === '1' ? 1 : 0 }; },
+  });
 };
 
-// STUB (the foundation's placeholder, src/SPEC.md "Stubs"): chromatin (chapter 10): loops, beads on a string, the bare double helix (a sketch).
-// Its set builder replaces this file; it keeps the contract: SETS.chromatin, params chromatin_a, chromatin_in, chromatin_out, and these anchors.
+// Chromatin (chapter 10; src/SPEC.md; notes in sets/nucleus.md): A TEXTBOOK SKETCH, drawn, not data. Inside chromosome
+// 18's cloud (this stop's centre sits on the nucleus's `chr18`; its loops in chromosome 18's colour, ZN_COL18) the
+// thread of the cloud resolves into loops: one string, gathered into loops whose two feet are held together (the loop
+// contacts: the network here, illustrative and dashed; drawn, not data). A haze of fine points says the real fibre is
+// far denser than drawn. Along one loop (the thread's) the string is drawn as it is, to scale: beads on a string,
+// nucleosomes (instanced discs of histone with the DNA wound round each 1.65 turns, left-handed, linker DNA between,
+// built as one chain so each linker leaves its bead along the DNA's own line), and in the middle a stretch of bare
+// DNA (anchor `helix`: where the gene set takes over) that shows, as you come close, as the double helix itself (two
+// backbones and the base pairs, right-handed; the letters are not drawn). No 30 nm fibre is claimed. The bare stretch
+// runs along +x through the anchor (the whole sketch is turned so): a gene drawn along +x at its `start` meets it.
+// Sizes from FACTS (size_helix) where it has them, and drawing dimensions (ZC_DIM, nm: after textbook figures of the
+// nucleosome, from memory) where it has not.
+// One param besides the zoom's: chromatin_web (0 the loop contacts faint, 1 shown). Draws: at most 7 (the points, the
+// contacts, the histones, the wound DNA, the linkers, the bare stretch, the helix).
 SETS.chromatin = function (K) {
-  return zStub(K, 'chromatin', { helix: [0.3, -0.2, 0.15] });
+  const { THREE, clamp, v3 } = K;
+  const set = K.newSet('chromatin');
+  const L = ZB.chromatin.L, UM = 2 / Math.pow(10, L), NM = 1e-9 * UM;   // a metre and a nanometre in this set's units
+  const zd = (k, v) => (FACTS[k] && isFinite(FACTS[k].n) && FACTS[k].n > 0 ? FACTS[k].n : v);   // (a FACTS number if there is one)
+  // drawing dimensions, nm (drawn after textbook figures of the nucleosome core particle, Luger et al. 1997, from
+  // memory): the histone octamer's disc, the DNA's superhelix round it, linkers, the double helix's backbones
+  const ZC_DIM = { core: 3.4, coreH: 5.6, sup: 4.2, supPitch: 2.6, linker: [14, 20], bare: 50, rise: 0.34, bpTurn: 10.5, bb: 0.24, rung: 0.15, groove: 155 };
+  const TURNS = zd('nuc_turns', 1.65), RH = ZF('size_helix') / 2 * UM, RDNA = RH;   // the DNA's radius (half its width)
+  const R = K.rng(1810);
+
+  // ------------------------------------------------------------------ the loops (a sketch) --
+  // a wandering axis through the ball; along it, loops: the string leaves the axis at one foot, goes out and comes back
+  // to the other foot, near the first (the two feet held together: a loop contact); between loops, a short stretch
+  const modes = [0, 1, 2].map(() => [0, 1, 2].map(m => [0.6 + 0.7 * m + 0.4 * R(), R() * 6.283, (0.42 / (1 + m)) * (0.7 + 0.6 * R())]));
+  const axis = u => modes.map(ax => ax.reduce((s, [f, ph, a]) => s + a * Math.sin(6.283 * f * u + ph), 0));
+  const NLOOP = 26, LOOPS = [];
+  for (let i = 0; i < NLOOP; i++) {
+    const u0 = (i + 0.2) / NLOOP, u1 = (i + 0.8) / NLOOP, b0 = axis(u0), b1 = axis(u1), tb = v3.norm(v3.sub(b1, b0));
+    const out = v3.add(K.unit(R), v3.mul(v3.norm(v3.lerp(b0, b1, 0.5)), 0.7));
+    const n1 = v3.norm(v3.sub(out, v3.mul(tb, v3.dot(out, tb)))), n2 = v3.cross(n1, tb);
+    LOOPS.push({ u0, u1, b0, b1, n1, n2, rho: 0.26 + 0.3 * R(), cr: [0, 1, 2].map(m => [K.unit(R), m + 2, R() * 6.283, 0.5 + 0.5 * R()]) });
+  }
+  // the thread's loop: a big, smooth one with its top near the middle
+  let iL = 0;
+  LOOPS.forEach((lp, i) => { const a = v3.len(v3.add(v3.lerp(lp.b0, lp.b1, 0.5), v3.mul(lp.n1, 0.5))); if (Math.abs(a - 0.4) < Math.abs(v3.len(v3.add(v3.lerp(LOOPS[iL].b0, LOOPS[iL].b1, 0.5), v3.mul(LOOPS[iL].n1, 0.5))) - 0.4)) iL = i; });
+  LOOPS[iL].rho = 0.55; LOOPS[iL].lit = true;
+  const loopAt = (lp, s) => {
+    const w = Math.sin(Math.PI * s), k = lp.lit ? 0.07 : 0.2;
+    let p = v3.add(v3.lerp(lp.b0, lp.b1, s), v3.mul(v3.add(v3.mul(lp.n1, w), v3.mul(lp.n2, 0.42 * Math.sin(2 * Math.PI * s))), lp.rho));
+    for (const [e, m, ph, a] of lp.cr) p = v3.add(p, v3.mul(e, lp.rho * k * a * w * Math.sin(m * Math.PI * s + ph)));
+    return p;
+  };
+  // dense samples of the whole string, in order: [point, loop index (-1 the axis between loops)]
+  const SMP = [];
+  for (let i = 0; i < NLOOP; i++) {
+    const lp = LOOPS[i];
+    for (let k = 0; k <= 360; k++) SMP.push([loopAt(lp, k / 360), i]);
+    if (i < NLOOP - 1) { const ua = lp.u1, ub = LOOPS[i + 1].u0; for (let k = 1; k < 24; k++) SMP.push([axis(ua + (ub - ua) * k / 24), -1]); }
+  }
+  // turn the sketch so the thread's loop runs along +x at its top (the bare helix's line, for the gene set) with its
+  // top pointing up (+y)
+  const apexI = SMP.findIndex(s => s[1] === iL) + 180;
+  const Ht = v3.norm(v3.sub(SMP[apexI + 1][0], SMP[apexI - 1][0]));
+  const up0 = v3.sub(SMP[apexI][0], v3.lerp(LOOPS[iL].b0, LOOPS[iL].b1, 0.5));
+  const EX = Ht, EY = v3.norm(v3.sub(up0, v3.mul(Ht, v3.dot(up0, Ht)))), EZ = v3.cross(EX, EY);
+  const turn = p => [v3.dot(p, EX), v3.dot(p, EY), v3.dot(p, EZ)];
+  for (const s of SMP) s[0] = turn(s[0]);
+  for (const lp of LOOPS) { lp.b0 = turn(lp.b0); lp.b1 = turn(lp.b1); }
+  const H = SMP[apexI][0].slice();
+  // arc length along the string
+  const ARC = new Float64Array(SMP.length);
+  for (let k = 1; k < SMP.length; k++) ARC[k] = ARC[k - 1] + v3.dist(SMP[k][0], SMP[k - 1][0]);
+  const sH = ARC[apexI];
+  const guide = s => {   // the string's point at arc length s
+    let lo = 0, hi = SMP.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ARC[m] < s) lo = m; else hi = m; }
+    const f = clamp((s - ARC[lo]) / Math.max(1e-9, ARC[hi] - ARC[lo]), 0, 1);
+    return v3.lerp(SMP[lo][0], SMP[hi][0], f);
+  };
+
+  // ------------------------------------------------------------------ the thread's stretch, to scale: beads on a string --
+  // the nucleosome's template (its own frame: x along the string, the disc's axis z, the dyad -y): the DNA's centre line
+  // wound left-handed TURNS times round the histones, entering at the front low on one side and leaving at the back low
+  // on the other, the two crossing under the bead (as in the crystal structure); beads every BEAD along the string, each
+  // turned about it at random (no regular fibre), joined by linker DNA that sags between them (a smooth curve from one
+  // bead's exit, along its line, into the next one's entry, along its line)
+  const RS = ZC_DIM.sup * NM, HP = ZC_DIM.supPitch * NM, PHI = TURNS * Math.PI;
+  const wAt = f => [RS * Math.sin(f), -RS * Math.cos(f), -HP * f / (2 * Math.PI)];
+  const wD = f => v3.norm([RS * Math.cos(f), RS * Math.sin(f), -HP / (2 * Math.PI)]);
+  const PE = wAt(-PHI), TE = wD(-PHI), PX = wAt(PHI), TX = wD(PHI);
+  const BARE = ZC_DIM.bare * NM / 2, BEAD = (ZC_DIM.coreH + ZC_DIM.linker[0]) * NM, REACH = 0.42;
+  const tanAt = s => v3.norm(v3.sub(guide(s + 0.004), guide(s - 0.004)));
+  const BEADS = [], CHAIN = [];   // beads: { O, X, Y, Z (its frame), near }; the chain: [point, tangent] in order
+  let psi = R() * 6.283;
+  const bead = s => {
+    const g = tanAt(s), r0 = Math.abs(g[2]) < 0.9 ? [0, 0, 1] : [0, 1, 0], u0 = v3.norm(v3.cross(g, r0)), w0 = v3.cross(g, u0);
+    psi += Math.PI * (0.45 + 0.5 * R()) * (R() < 0.5 ? 1 : -1);
+    const Y = v3.add(v3.mul(u0, Math.cos(psi)), v3.mul(w0, Math.sin(psi))), Z = v3.cross(g, Y);
+    const O = v3.add(guide(s), v3.mul(Y, 0.75 * RS));
+    const loc = q => v3.add(O, v3.add(v3.mul(g, q[0]), v3.add(v3.mul(Y, q[1]), v3.mul(Z, q[2]))));
+    const b = { O, X: g, Y, Z, near: Math.abs(s - sH) };
+    BEADS.push(b);
+    CHAIN.push([loc(PE), v3.norm(v3.add(v3.mul(g, TE[0]), v3.add(v3.mul(Y, TE[1]), v3.mul(Z, TE[2])))), 'in']);
+    CHAIN.push([loc(PX), v3.norm(v3.add(v3.mul(g, TX[0]), v3.add(v3.mul(Y, TX[1]), v3.mul(Z, TX[2])))), 'out']);
+  };
+  const s0 = sH - REACH, s1 = sH + REACH;
+  CHAIN.push([guide(s0 - 0.01), tanAt(s0 - 0.01), 'end']);
+  for (let s = s0; s < sH - BARE - 0.6 * BEAD; s += BEAD * (0.85 + 0.3 * R())) bead(s);
+  CHAIN.push([v3.add(H, [-BARE, 0, 0]), [1, 0, 0], 'bare']);
+  CHAIN.push([v3.add(H, [BARE, 0, 0]), [1, 0, 0], 'bare']);
+  for (let s = sH + BARE + 0.6 * BEAD; s < s1; s += BEAD * (0.85 + 0.3 * R())) bead(s);
+  CHAIN.push([guide(s1 + 0.01), tanAt(s1 + 0.01), 'end']);
+  const reached = [s0 - 0.01, s1 + 0.01];
+  const NBD = BEADS.length;
+
+  // ------------------------------------------------------------------ the points: the loops, the haze, the loop feet --
+  const SP = 0.011, PTS = [];   // [x, y, z, kind]: 0 a loop, 1 the haze, 2 a loop's foot, 3 the thread's loop
+  let lastS = -1;
+  for (let k = 0; k < SMP.length; k++) {
+    if (ARC[k] - lastS < SP) continue;
+    lastS = ARC[k];
+    const lp = SMP[k][1];
+    if (lp === iL && ARC[k] > reached[0] - 0.01 && ARC[k] < reached[1] + 0.01) continue;   // (drawn as the chain there)
+    PTS.push([...SMP[k][0], lp === iL ? 3 : 0]);
+  }
+  const NHAZE = 9000;
+  for (let k = 0; k < NHAZE; k++) { const p = v3.mul(K.unit(R), 1.05 * Math.cbrt(R())); PTS.push([...p, 1]); }
+  for (const lp of LOOPS) { PTS.push([...lp.b0, 2]); PTS.push([...lp.b1, 2]); }
+  const NPT = PTS.length, pg = K.pointsGeo(NPT), PP = pg.attributes.position.array, PC = pg.attributes.aCol.array, PS = pg.attributes.aSize.array, PA = pg.attributes.aA.array;
+  const KIND = new Float32Array(NPT), c18 = K.rgb(ZN_COL18), cLit = v3.lerp(K.rgb(ZN_COL18), K.rgb(ZCOL.thread), 0.6), cIl = K.rgb(ZCOL.illustrative);
+  PTS.forEach(([x, y, z, kd], i) => {
+    PP[3 * i] = x; PP[3 * i + 1] = y; PP[3 * i + 2] = z; KIND[i] = kd;
+    const b = 0.8 + 0.3 * R();
+    PC.set(kd === 2 ? cIl : kd === 3 ? cLit : v3.mul(c18, kd === 1 ? 0.8 : b), 3 * i);
+    PS[i] = kd === 1 ? 0.009 : kd === 2 ? 0.026 : 0.02;
+    PA[i] = kd === 1 ? 0.22 : kd === 2 ? 0.9 : kd === 3 ? 0.85 : 0.5;
+  });
+  pg.setAttribute('aKind', new THREE.BufferAttribute(KIND, 1));
+  const ptMat = K.points(set, {
+    uniforms: { uFar: { value: 1 }, uHaze: { value: 1 }, uNode: { value: 0.4 } },
+    head: 'attribute float aKind; uniform float uFar, uHaze, uNode;',
+    vertex: 'vA *= aKind < 0.5 ? uFar : aKind < 1.5 ? uHaze : aKind < 2.5 ? uNode : uFar;',
+  });
+  const pts = new THREE.Points(pg, ptMat);
+  set.group.add(pts);
+
+  // ------------------------------------------------------------------ the network: loop contacts (drawn) --
+  const lg = K.linesGeo(NLOOP), LP = lg.attributes.position.array, LC = lg.attributes.aCol.array, LA = lg.attributes.aA.array, cNode = K.rgb(ZCOL.node);
+  LOOPS.forEach((lp, i) => {
+    LP.set(lp.b0, 6 * i); LP.set(lp.b1, 6 * i + 3);
+    const own = i === iL;
+    LC.set(own ? cNode : cIl, 6 * i); LC.set(own ? cNode : cIl, 6 * i + 3);
+    LA[2 * i] = LA[2 * i + 1] = own ? 0.95 : ZCOL.aIllus;
+  });
+  zDashL(lg);
+  const netMat = zLinkMat(K, set, 'illustrative', { dashLen: 0.012, uniforms: { uW: { value: 1 } }, head: 'uniform float uW;', vertex: 'vA *= uW;' });
+  const net = new THREE.LineSegments(lg, netMat);
+  set.group.add(net);
+
+  // ------------------------------------------------------------------ the beads: histones and the DNA wound round them --
+  const coreG = new THREE.CylinderGeometry(ZC_DIM.core * NM, ZC_DIM.core * NM, ZC_DIM.coreH * NM, 20, 1, false);
+  coreG.rotateX(Math.PI / 2); coreG.deleteAttribute('uv');
+  const WN = 40, wrapG = K.tube(Array.from({ length: WN + 1 }, (_, k) => wAt(-PHI + 2 * PHI * k / WN)), RDNA, 48, 6, false);
+  wrapG.deleteAttribute('uv');
+  const coreMat = znLit(K, set, { color: '#8e8ad8' }), dnaMat = znLit(K, set, { color: '#e9c48e' });
+  const cores = new THREE.InstancedMesh(coreG, coreMat, NBD), wraps = new THREE.InstancedMesh(wrapG, dnaMat, NBD);
+  const mtx = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), qq = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3(), vo = new THREE.Vector3(), vc = new THREE.Vector3();
+  BEADS.forEach((b, i) => {
+    mtx.makeBasis(va.set(...b.X), vb.set(...b.Y), vc.set(...b.Z)).setPosition(b.O[0], b.O[1], b.O[2]);
+    cores.setMatrixAt(i, mtx); wraps.setMatrixAt(i, mtx);
+  });
+  set.group.add(cores, wraps);
+  const cyl = (a, b, r, rad) => {
+    const len = v3.dist(a, b), g = new THREE.CylinderGeometry(r, r, len, rad, 1, true);
+    g.deleteAttribute('uv');
+    g.applyMatrix4(mtx.compose(vo.set(...v3.lerp(a, b, 0.5)), qq.setFromUnitVectors(va.set(0, 1, 0), vb.set(...v3.norm(v3.sub(b, a)))), one));
+    return g;
+  };
+  // the linkers: each a smooth curve from one bead's exit to the next one's entry, along both lines (one mesh)
+  const lkParts = [];
+  for (let k = 0; k + 1 < CHAIN.length; k += 2) {
+    const [p0, t0] = CHAIN[k], [p1, t1] = CHAIN[k + 1], m = v3.dist(p0, p1) * 0.9, sp = [];
+    for (let i = 0; i <= 10; i++) {
+      const u = i / 10, u2 = u * u, u3 = u2 * u, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+      sp.push([0, 1, 2].map(c => h00 * p0[c] + h10 * m * t0[c] + h01 * p1[c] + h11 * m * t1[c]));
+    }
+    const g = K.tube(sp, RDNA, 14, 6, false);
+    g.deleteAttribute('uv'); lkParts.push(g);
+  }
+  const links = new THREE.Mesh(K.merge(lkParts), dnaMat);
+  for (const g of lkParts) g.dispose();
+  set.group.add(links);
+  // the bare stretch, as a plain string from afar (the thread's colour) ...
+  const bareMat = znLit(K, set, { color: ZCOL.thread, emit: 0.2 });
+  const bare = new THREE.Mesh(cyl(v3.add(H, [-BARE, 0, 0]), v3.add(H, [BARE, 0, 0]), RDNA, 10), bareMat);
+  set.group.add(bare);
+  // ... and close up, the double helix: two backbones (right-handed, one turn every bpTurn letters; the minor groove
+  // between them) and a rung for each base pair
+  const RISE = zd('dna_rise', ZC_DIM.rise * 1e-9) * UM, BPT = zd('dna_bp_turn', ZC_DIM.bpTurn), NBP = Math.floor(2 * BARE / RISE);
+  const RB = RH - ZC_DIM.bb * NM, OFF = ZC_DIM.groove * Math.PI / 180;
+  const hx = (k, ph) => { const a = 2 * Math.PI * k / BPT + ph; return [H[0] - BARE + k * RISE, H[1] + RB * Math.cos(a), H[2] + RB * Math.sin(a)]; };
+  const hParts = [];
+  const colG = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(3 * n), cc = K.rgb(c); for (let i = 0; i < n; i++) a.set(cc, 3 * i); g.setAttribute('aCol', new THREE.BufferAttribute(a, 3)); return g; };
+  for (const [ph, col] of [[0, '#ffd690'], [OFF, '#f2ad62']]) {
+    const sp = [];
+    for (let k = 0; k <= NBP; k += 0.5) sp.push(hx(k, ph));
+    const g = K.tube(sp, ZC_DIM.bb * NM, sp.length, 5, false);
+    g.deleteAttribute('uv'); hParts.push(colG(g, col));
+  }
+  for (let k = 0; k <= NBP; k++) hParts.push(colG(cyl(hx(k, 0), hx(k, OFF), ZC_DIM.rung * NM, 5), '#cfd8ea'));
+  const helixMat = znLit(K, set, { acol: true });
+  const helix = new THREE.Mesh(K.merge(hParts), helixMat);
+  for (const g of hParts) g.dispose();
+  set.group.add(helix);
+
+  // ------------------------------------------------------------------ update --
+  const solids = [coreMat, dnaMat, bareMat, helixMat];
+  const zOf = S => (isFinite(S.zoom) ? S.zoom : L);
+  function update(S, t) {
+    const x = L - zOf(S), web = clamp(S.chromatin_web === undefined ? 0 : S.chromatin_web, 0, 1), uA = set.uA.value;
+    // the loops' points leave as you go down the string (they would be blobs in front of it), the haze first
+    const U = ptMat.uniforms, far = 1 - K.prog(x, 1.0, 1.5);
+    U.uFar.value = far; U.uHaze.value = 1 - K.prog(x, 0.3, 0.8); U.uNode.value = (0.35 + 0.65 * web) * (1 - K.prog(x, 0.4, 0.9));
+    pts.visible = far > 0.003 || U.uNode.value > 0.003;
+    netMat.uniforms.uW.value = U.uNode.value; net.visible = U.uNode.value > 0.003;
+    // the bare stretch: a plain string, then the double helix
+    const hk = K.prog(x, 1.55, 1.95);
+    helixMat.uniforms.uK.value = hk; helix.visible = hk > 0.003;
+    bareMat.uniforms.uK.value = 1 - hk; bare.visible = hk < 0.997;
+    bareMat.uniforms.uE.value = 0.15 + 0.12 * Math.sin(t * 2.4);
+    znDepth(solids, uA);
+  }
+
+  // ------------------------------------------------------------------ anchors, labels, views --
+  // the loops' label: on the top of a loop to the left of the middle (not the thread's)
+  const apexOf = i => SMP[SMP.findIndex(s => s[1] === i) + 180][0], LAB = [-0.5, 0.25, 0.3];
+  let labLoop = iL === 0 ? 1 : 0;
+  LOOPS.forEach((lp, i) => { if (i !== iL && v3.dist(apexOf(i), LAB) < v3.dist(apexOf(labLoop), LAB)) labLoop = i; });
+  const bead3 = BEADS.filter(b => b.O[0] > H[0]).sort((a, b) => a.near - b.near)[2] || BEADS[0];
+  const anchors = {
+    helix: H.slice(),
+    loop: v3.add(apexOf(labLoop), [0, 0.04, 0]),
+    contact: v3.lerp(LOOPS[iL].b0, LOOPS[iL].b1, 0.5),
+    bead: v3.add(bead3.O, [0, 8 * NM, 0]),
+    helixTop: v3.add(H, [0, 1.6 * RH, 0]),
+  };
+  const zR = S => L - zOf(S);
+  const rest = (S, k) => { const x = zR(S); return k * (1 - K.prog(x, 0.15, 0.4)) * (1 - K.prog(-x, 0.1, 0.3)); };
+  const webOf = S => clamp(S.chromatin_web === undefined ? 0 : S.chromatin_web, 0, 1);
+  set.counts = { loops: NLOOP, beads: NBD, points: NPT, basePairs: NBP };   // (computed, for the panel or a check)
+  return Object.assign(set, {
+    params: { chromatin_a: 1, chromatin_in: 1, chromatin_out: 0, chromatin_web: 0 },
+    update,
+    anchors,
+    labels: [
+      { text: ['Loops', ' · a textbook sketch, drawn'], at: 'loop', cls: 'amb', alpha: S => rest(S, 0.9) },
+      { text: ['Loop contacts', ' · drawn, not data'], at: 'contact', cls: '', alpha: S => rest(S, 0.35 + 0.65 * webOf(S)), minor: true },
+      { text: ['Nucleosomes', ` · ${FACTS.n_nucleosomes ? FACTS.n_nucleosomes.text : ''} in a nucleus`], at: 'bead', cls: 'cyn',
+        alpha: S => { const x = zR(S); return K.prog(x, 0.6, 0.9) * (1 - K.prog(x, 1.6, 1.85)); } },
+      { text: ['The double helix', ` · ${FACTS.size_helix ? FACTS.size_helix.text : ''} wide`], at: 'helixTop', cls: 'amb', alpha: S => K.prog(zR(S), 1.8, 2.1) },
+    ],
+    // at rest: the loops; close to the thread's stretch (its beads)
+    cam: { default: [20, 14, 3.6, 0, 0, 0], string: [12, 22, 0.55, ...H] },
+    controls: [
+      { key: 'web', label: 'Loop contacts', options: [['0', 'Faint'], ['1', 'Shown']] },
+      { key: 'view', label: 'View', options: [['default', 'Loops'], ['string', 'Beads on a string']] },
+    ],
+    explore(c) { return { chromatin_web: c.web === '1' ? 1 : 0 }; },
+  });
 };
 
-// STUB (the foundation's placeholder, src/SPEC.md "Stubs"): one gene, ATP5F1A (chapter 11): exons and introns to scale, from the double helix out.
-// Its set builder replaces this file; it keeps the contract: SETS.gene, params gene_a, gene_in, gene_out, and these anchors.
+// One gene, ATP5F1A (chapter 11, and the hand-over to the way back; src/SPEC.md; notes in sets/gene.md). The gene's DNA,
+// to scale from ATP5F1A_EXONS (Ensembl's exon table, facts.js): 0.34 nm a letter, laid in a loose coil about the x axis
+// (the coil is drawn: in the nucleus this DNA is wound on nucleosomes and looped). The transcript starts at the left
+// (anchor `start`, the promoter marked by a bent arrow) on a short straight stretch along +x, as the chromatin's helix
+// runs there; reading runs to the right (a slow glow travels that way). Exons are thick and bright where they carry the
+// recipe (the coding part), thinner where they do not (the parts before and after it), introns thin and dim; exon 1 is
+// the thread's node. Close in (the route arrives here at the helix's size), the first letters are a double helix whose
+// rungs are coloured by the gene's real sequence there (Ensembl: colours stand for letters); pulling back, the helix
+// gives way to the drawn strand, which thickens so the exons read. Then (gene_splice, or by itself as the zoom leaves for
+// the way back) a copy of the transcribed part lifts off the gene, its introns shrink away and its exons slide together
+// into the message, a smaller coil along the axis, to scale too (anchor `message`); the gene itself stays. Params besides
+// the zoom's: gene_splice (0..1). Draws: 5 (the strand, the close helix, the copy, dots, lines).
 SETS.gene = function (K) {
-  return zStub(K, 'gene', { start: [-0.7, 0.0, 0.0], exon1: [-0.62, 0.05, 0.0], message: [0.6, 0.1, 0.0] });
+  const { THREE, clamp, v3 } = K;
+  const set = K.newSet('gene');
+  const L = ZB.gene.L, UM = 2 / Math.pow(10, L), NM = 1e-9 * UM;   // a metre and a nanometre in this set's units
+  const G = ATP5F1A_EXONS;
+  // ------------------------------------------------------------------ the gene in letters (from the table) --
+  // b: letters from the transcript's start in its own direction (the gene is on chromosome 18's minus strand)
+  const tb = g => (G.strand < 0 ? G.tss - g : g - G.tss);
+  const EX = G.exons.map(([a, c]) => [Math.min(tb(a), tb(c)), Math.max(tb(a), tb(c))]);   // reading order
+  const TX = EX[EX.length - 1][1] + 1, CDS = [Math.min(tb(G.cds[0]), tb(G.cds[1])), Math.max(tb(G.cds[0]), tb(G.cds[1]))];
+  const UP = 180, DN = 160;          // flanking DNA drawn as a strand before the start and after the end (letters), then as fading lines
+  const RISE = 0.34 * NM, BPT = 10.5, RH = ZF('size_helix') / 2 * UM;   // B-DNA: 0.34 nm a letter, 10.5 letters a turn, its radius
+  // the exon letter b is in (a letter covers [b, b + 1)), or -1
+  const exonOf = b => EX.findIndex(x => b >= x[0] && b < x[1] + 1);
+  // what a letter b is: 0 flank, 1 intron, 2 exon outside the recipe (UTR), 3 exon, coding
+  const kindAt = b => {
+    if (b < 0 || b >= TX) return 0;
+    const e = exonOf(b);
+    return e < 0 ? 1 : b >= CDS[0] && b < CDS[1] + 1 ? 3 : 2;
+  };
+  // the message: each exon's start in the joined message (letters)
+  const MOFF = []; { let m = 0; for (const e of EX) { MOFF.push(m); m += e[1] - e[0] + 1; } }
+  const MLEN = MOFF[MOFF.length - 1] + EX[EX.length - 1][1] - EX[EX.length - 1][0] + 1;
+  const msgAt = b => { const e = exonOf(b); if (e >= 0) return MOFF[e] + b - EX[e][0]; let i = 0; while (i < EX.length && EX[i][1] + 1 <= b) i++; return i > 0 ? MOFF[i - 1] + EX[i - 1][1] - EX[i - 1][0] + 1 : 0; };
+
+  // ------------------------------------------------------------------ the strand's path (drawn: a loose coil) --
+  // a straight lead-in along +x through the start (to letter +100), a coil about the x axis whose radius grows from 0
+  // (so it leaves the axis smoothly) and shrinks back at the end, and a straight way out; arc length = letters x RISE
+  const XA = -1.32, X0 = XA + (UP + 100) * RISE, X1 = -X0, RC = 0.6, RAMP = Math.PI;
+  const need = (TX - 100 + DN) * RISE, XOUT = 0.3;   // the coil and the way out together carry the rest
+  const coil = (TH, n) => {   // dense samples of a coil of TH radians from X0 to X1: [points]
+    const a = (X1 - X0) / TH, out = [];
+    for (let i = 0; i <= n; i++) {
+      const th = TH * i / n, r = RC * K.smooth(Math.min(th, TH - th) / RAMP);
+      out.push([X0 + a * th, r * Math.sin(th), -r * Math.cos(th)]);
+    }
+    return out;
+  };
+  const plen = P => { let s = 0; for (let i = 1; i < P.length; i++) s += v3.dist(P[i - 1], P[i]); return s; };
+  let lo = 10, hi = 120;
+  for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (plen(coil(m, 3000)) < need - XOUT) lo = m; else hi = m; }
+  const CP = coil((lo + hi) / 2, 9000);
+  // the whole path: lead-in, coil, way out (the way out is as long as the coil leaves over)
+  const PATH = [[XA, 0, 0]].concat(CP);
+  const rest = need - plen(CP);
+  PATH.push([X1 + rest, 0, 0]);
+  const CUM = [0];
+  for (let i = 1; i < PATH.length; i++) CUM.push(CUM[i - 1] + v3.dist(PATH[i - 1], PATH[i]));
+  // a point at arc length s (and the tangent)
+  const at = s => {
+    let a = 0, c = CUM.length - 1;
+    s = clamp(s, 0, CUM[c]);
+    while (c - a > 1) { const m = (a + c) >> 1; if (CUM[m] <= s) a = m; else c = m; }
+    const f = (s - CUM[a]) / Math.max(1e-12, CUM[c] - CUM[a]);
+    return { p: v3.lerp(PATH[a], PATH[c], f), t: v3.norm(v3.sub(PATH[c], PATH[a])) };
+  };
+  const sOf = b => (b + UP) * RISE;   // arc length of letter b
+  const posB = b => at(sOf(b)).p;
+
+  // a tube's rings along a path: frames by parallel transport. rings: [{ s, r, col, glow, k, b }] in order (s rising);
+  // at(s) gives { p, t }; writes into arrays of the given attribute lists
+  const RAD = (n, a) => 2 * Math.PI * a / n;
+  function frames(rings, atF) {
+    let N = [0, 1, 0];
+    return rings.map(g => {
+      const { p, t } = atF(g.s);
+      N = v3.sub(N, v3.mul(t, v3.dot(N, t)));
+      if (v3.len(N) < 1e-6) N = Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      N = v3.norm(N);
+      return { p, t, N: N.slice(), B: v3.cross(t, N) };
+    });
+  }
+  const tubeIdx = (nr, rad) => { const idx = []; for (let i = 0; i + 1 < nr; i++) for (let j = 0; j < rad; j++) { const a = i * rad + j, b = i * rad + (j + 1) % rad; idx.push(a, a + rad, b, b, a + rad, b + rad); } return idx; };
+
+  // the rings of the gene's strand: every so often, and twice at each change of kind (a step in thickness)
+  const STEP = 0.02, R_K = [0.007, 0.008, 0.017, 0.028];
+  const C_K = ['#4b5568', '#69798f', '#d4ad6c', ZCOL.thread].map(c => K.rgb(c));
+  const cuts = new Set([-UP, TX + DN - 1]);
+  for (const e of EX) { cuts.add(e[0]); cuts.add(e[1] + 1); }
+  cuts.add(CDS[0]); cuts.add(CDS[1] + 1); cuts.add(0); cuts.add(TX);
+  const rings = [];
+  const ringAt = (b, side) => { const k = kindAt(b), e = k >= 2 ? exonOf(b) : -1; rings.push({ s: sOf(b), b, k, r: R_K[k], col: C_K[k], glow: e === 0 ? 1 : 0 }); };
+  const bs = [];
+  for (let s = 0; s <= sOf(TX + DN - 1) + 1e-9; s += STEP) bs.push(s / RISE - UP);
+  const all = bs.map(b => [b, 0]).concat([...cuts].map(b => [b, 1])).sort((x, y) => x[0] - y[0]);
+  for (const [b, c] of all) {
+    if (c) { ringAt(b - 0.01); ringAt(b); } else ringAt(b);
+  }
+  // the gene's strand: one mesh (aC centre, aO the ring's direction, aR its drawn radius, aS its letter)
+  const RADG = 8, FR = frames(rings, at), nv = rings.length * RADG;
+  const gC = new Float32Array(3 * nv), gO = new Float32Array(3 * nv), gR = new Float32Array(nv), gS = new Float32Array(nv), gCol = new Float32Array(3 * nv), gGl = new Float32Array(nv), gP = new Float32Array(3 * nv);
+  rings.forEach((g, i) => {
+    const F = FR[i];
+    for (let j = 0; j < RADG; j++) {
+      const q = i * RADG + j, a = RAD(RADG, j), o = v3.add(v3.mul(F.N, Math.cos(a)), v3.mul(F.B, Math.sin(a)));
+      gC.set(F.p, 3 * q); gO.set(o, 3 * q); gR[q] = g.r; gS[q] = g.b; gCol.set(g.col, 3 * q); gGl[q] = g.glow;
+      gP.set(v3.add(F.p, v3.mul(o, g.r)), 3 * q);
+    }
+  });
+  const gg = new THREE.BufferGeometry();
+  gg.setAttribute('position', new THREE.BufferAttribute(gP, 3));
+  gg.setAttribute('aC', new THREE.BufferAttribute(gC, 3)); gg.setAttribute('aO', new THREE.BufferAttribute(gO, 3));
+  gg.setAttribute('aR', new THREE.BufferAttribute(gR, 1)); gg.setAttribute('aS', new THREE.BufferAttribute(gS, 1));
+  gg.setAttribute('aCol', new THREE.BufferAttribute(gCol, 3)); gg.setAttribute('aGl', new THREE.BufferAttribute(gGl, 1));
+  gg.setIndex(tubeIdx(rings.length, RADG));
+  // the window the close helix stands in (letters): the strand is not drawn there while the helix is
+  const WIN = [G.seq.from, G.seq.from + G.seq.s.length];
+  const LIT = `
+vec3 zgLit(vec3 c, vec3 n) { vec3 l = normalize(vec3(0.35, 0.75, 0.55)); float d = 0.36 + 0.64 * max(dot(n, l), 0.0); float r = pow(1.0 - abs(n.z), 2.0); return c * d + c * 0.25 * r; }`;
+  const U_G = { uThick: { value: 1 }, uTrue: { value: RH }, uWin: { value: new THREE.Vector2(WIN[0] - 0.5, WIN[1] + 0.5) }, uHid: { value: 0 }, uDim: { value: 0 }, uLetters: { value: TX } };
+  const geneMat = K.solid(new THREE.ShaderMaterial({
+    uniforms: Object.assign({ uA: set.uA, uTime: K.U.uTime }, U_G),
+    vertexShader: `attribute vec3 aC, aO, aCol; attribute float aR, aS, aGl; uniform float uThick, uTrue;
+varying vec3 vN, vC; varying float vS, vG;
+void main() {
+  float r = mix(uTrue, aR, uThick);
+  vN = normalize(normalMatrix * aO); vC = aCol; vS = aS; vG = aGl;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(aC + aO * r, 1.0);
+}`,
+    fragmentShader: `uniform float uA, uTime, uHid, uDim, uLetters; uniform vec2 uWin; varying vec3 vN, vC; varying float vS, vG;${LIT}
+void main() {
+  if (uHid > 0.5 && vS > uWin.x && vS < uWin.y) discard;
+  vec3 c = zgLit(vC, normalize(vN)) * (1.0 - uDim) + vC * vG * 0.45;
+  // reading runs from the start onward: a glow travels that way through the transcript (one pass in 6 s)
+  float ph = fract(vS / uLetters - uTime / 6.0), on = step(0.0, vS) * step(vS, uLetters);
+  c += on * vec3(1.0, 0.93, 0.78) * 0.32 * smoothstep(0.0, 0.015, ph) * smoothstep(0.07, 0.015, ph);
+  gl_FragColor = vec4(c, uA);
+}`,
+  }));
+  set.mats.push(geneMat);
+  const gene = new THREE.Mesh(gg, geneMat);
+  gene.frustumCulled = false;
+  set.group.add(gene);
+
+  // ------------------------------------------------------------------ close in: the double helix, letters as colours --
+  // on the straight lead-in, through the start: two backbones (right-handed, a turn every 10.5 letters, the minor groove
+  // between them) and a rung for each pair, each half coloured by its letter (the gene's own strand from Ensembl, and its
+  // partner): colours stand for letters
+  const LCOL = { A: '#5fd38d', T: '#ff6b6b', C: '#5aa9ff', G: '#ffd24a' }, PAIR = { A: 'T', T: 'A', C: 'G', G: 'C' };
+  const RB = RH - 0.24 * NM, OFF = 155 * Math.PI / 180;
+  const hx = (b, ph) => { const a = 2 * Math.PI * b / BPT + ph, p = posB(b); return [p[0], p[1] + RB * Math.cos(a), p[2] + RB * Math.sin(a)]; };
+  const cyl = (a, b, r, n) => {
+    const d = v3.sub(b, a), len = v3.len(d), g = new THREE.CylinderGeometry(r, r, len, n, 1, true);
+    g.deleteAttribute('uv');
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...v3.norm(d)));
+    g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q)); const m = v3.lerp(a, b, 0.5); g.translate(m[0], m[1], m[2]);
+    return g;
+  };
+  const hParts = [];
+  for (const [ph, col] of [[0, '#ffd690'], [OFF, '#f2ad62']]) {
+    const sp = [];
+    for (let b = WIN[0]; b <= WIN[1] - 1; b += 0.5) sp.push(hx(b, ph));
+    const g = K.tube(sp, 0.24 * NM, sp.length, 5, false);
+    g.deleteAttribute('uv'); hParts.push(K.paint(g, col));
+  }
+  for (let i = 0; i < G.seq.s.length; i++) {
+    const b = G.seq.from + i, ch = G.seq.s[i], a = hx(b, 0), c = hx(b, OFF), m = v3.lerp(a, c, 0.5);
+    hParts.push(K.paint(cyl(a, m, 0.17 * NM, 5), LCOL[ch] || '#cfd8ea'), K.paint(cyl(m, c, 0.17 * NM, 5), LCOL[PAIR[ch]] || '#cfd8ea'));
+  }
+  const helixMat = K.fade(set, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0, emissive: 0x161208 }), 1);
+  const helix = new THREE.Mesh(K.merge(hParts), helixMat);
+  for (const g of hParts) g.dispose();
+  helix.frustumCulled = false;
+  set.group.add(helix);
+  const helixTris = helix.geometry.attributes.position.count / 3;
+
+  // ------------------------------------------------------------------ the copy and the message --
+  // the copy of the transcribed part (letters 0 .. TX): each ring has a place on the gene (aP0, lifted towards the axis
+  // by aD as the copy comes off) and a place in the message (aP1: an exon's letter at its place in the joined message;
+  // an intron's at the joint it is cut out of, where it shrinks to nothing)
+  const XM = 0.62, RM = 0.24, mNeed = MLEN * RISE;
+  const mcoil = (TH, n) => { const a = 2 * XM / TH, out = []; for (let i = 0; i <= n; i++) { const th = TH * i / n; out.push([-XM + a * th, RM * Math.sin(th + 1.2), RM * Math.cos(th + 1.2)]); } return out; };
+  lo = 5; hi = 80;
+  for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (plen(mcoil(m, 2000)) < mNeed) lo = m; else hi = m; }
+  const MP = mcoil((lo + hi) / 2, 6000), MC = [0];
+  for (let i = 1; i < MP.length; i++) MC.push(MC[i - 1] + v3.dist(MP[i - 1], MP[i]));
+  const mat_ = s => { let a = 0, c = MC.length - 1; s = clamp(s, 0, MC[c]); while (c - a > 1) { const m = (a + c) >> 1; if (MC[m] <= s) a = m; else c = m; } const f = (s - MC[a]) / Math.max(1e-12, MC[c] - MC[a]); return { p: v3.lerp(MP[a], MP[c], f), t: v3.norm(v3.sub(MP[c], MP[a])) }; };
+  const R_M = [0, 0.006, 0.012, 0.019], C_M = ['#000000', '#f2b7cd', '#ffa3c4', '#ff6fa6'].map(c => K.rgb(c));
+  const cr = rings.filter(g => g.b >= 0 && g.b < TX);
+  const FR0 = frames(cr, at), FR1 = frames(cr.map(g => ({ s: msgAt(g.b) * RISE })), mat_);
+  const RADC = 6, nc = cr.length * RADC;
+  const A = { aP0: 3, aD: 3, aP1: 3, aO0: 3, aO1: 3, aR: 1, aK: 1, aCol: 3 }, cA = {};
+  for (const k in A) cA[k] = new Float32Array(A[k] * nc);
+  const cPos = new Float32Array(3 * nc);
+  cr.forEach((g, i) => {
+    const F0 = FR0[i], F1 = FR1[i], ax = [0, F0.p[1], F0.p[2]], dl = v3.len(ax), D = dl > 0.05 ? v3.mul(ax, -1 / dl) : [0, 1, 0];
+    for (let j = 0; j < RADC; j++) {
+      const q = i * RADC + j, a = RAD(RADC, j);
+      cA.aP0.set(F0.p, 3 * q); cA.aD.set(D, 3 * q); cA.aP1.set(F1.p, 3 * q);
+      cA.aO0.set(v3.add(v3.mul(F0.N, Math.cos(a)), v3.mul(F0.B, Math.sin(a))), 3 * q);
+      cA.aO1.set(v3.add(v3.mul(F1.N, Math.cos(a)), v3.mul(F1.B, Math.sin(a))), 3 * q);
+      cA.aR[q] = R_M[g.k]; cA.aK[q] = g.k >= 2 ? 1 : 0; cA.aCol.set(C_M[g.k], 3 * q);
+      cPos.set(F1.p, 3 * q);
+    }
+  });
+  const cg = new THREE.BufferGeometry();
+  cg.setAttribute('position', new THREE.BufferAttribute(cPos, 3));
+  for (const k in A) cg.setAttribute(k, new THREE.BufferAttribute(cA[k], A[k]));
+  cg.setIndex(tubeIdx(cr.length, RADC));
+  const U_C = { uLift: { value: 0 }, uCut: { value: 0 }, uSlide: { value: 0 } };
+  const copyMat = K.solid(new THREE.ShaderMaterial({
+    uniforms: Object.assign({ uA: set.uA }, U_C),
+    vertexShader: `attribute vec3 aP0, aD, aP1, aO0, aO1, aCol; attribute float aR, aK; uniform float uLift, uCut, uSlide;
+varying vec3 vN, vC;
+void main() {
+  float sl = aK > 0.5 ? uSlide : uCut;
+  vec3 c = mix(aP0 + aD * 0.075 * uLift, aP1, sl), o = normalize(mix(aO0, aO1, sl) + vec3(1e-4));
+  float r = aR * uLift * (aK > 0.5 ? 1.0 : 1.0 - uCut);
+  vN = normalize(normalMatrix * o); vC = aCol;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(c + o * r, 1.0);
+}`,
+    fragmentShader: `uniform float uA; varying vec3 vN, vC;${LIT}
+void main() { gl_FragColor = vec4(zgLit(vC, normalize(vN)), uA); }`,
+  }));
+  set.mats.push(copyMat);
+  const copy = new THREE.Mesh(cg, copyMat);
+  copy.frustumCulled = false;
+  set.group.add(copy);
+
+  // ------------------------------------------------------------------ dots and lines --
+  // dots: exon 1's glow (the node), the start, each exon's middle (so the exons show from afar); lines: the promoter's
+  // bent arrow, the flanking DNA running on (fading), and the arrow of reading along the way out
+  const D_ = [], LN = [];
+  const mid = e => posB((EX[e][0] + EX[e][1]) / 2);
+  D_.push([mid(0), K.rgb(ZCOL.node), 0.075, 1]);
+  D_.push([posB(0), K.rgb('#9df0c8'), 0.04, 1]);
+  for (let e = 1; e < EX.length; e++) D_.push([mid(e), K.rgb(ZCOL.thread), 0.032, 0.8]);
+  const pS = posB(0), cP = K.rgb('#9df0c8'), cF = K.rgb('#4b5568');
+  const seg = (p, q, c, a0, a1) => LN.push([p, q, c, a0, a1 === undefined ? a0 : a1]);
+  const up = v3.add(pS, [0, 0.1, 0]), tip = v3.add(up, [0.11, 0, 0]);
+  seg(pS, up, cP, 0.9); seg(up, tip, cP, 0.9); seg(tip, v3.add(tip, [-0.03, 0.018, 0]), cP, 0.9); seg(tip, v3.add(tip, [-0.03, -0.018, 0]), cP, 0.9);
+  // the DNA runs on beyond what is drawn (fading lines along x)
+  const pA = posB(-UP), pB = posB(TX + DN - 1);
+  for (let i = 0; i < 6; i++) { seg(v3.add(pA, [-0.035 * i, 0, 0]), v3.add(pA, [-0.035 * (i + 1), 0, 0]), cF, 0.7 * (1 - i / 6), 0.7 * (1 - (i + 1) / 6)); seg(v3.add(pB, [0.035 * i, 0, 0]), v3.add(pB, [0.035 * (i + 1), 0, 0]), cF, 0.7 * (1 - i / 6), 0.7 * (1 - (i + 1) / 6)); }
+  const pg = K.pointsGeo(D_.length), lg = K.linesGeo(LN.length);
+  D_.forEach(([p, c, s, a], i) => { pg.attributes.position.array.set(p, 3 * i); pg.attributes.aCol.array.set(c, 3 * i); pg.attributes.aSize.array[i] = s; pg.attributes.aA.array[i] = a; });
+  LN.forEach(([p, q, c, a0, a1], i) => { const P = lg.attributes.position.array; P.set(p, 6 * i); P.set(q, 6 * i + 3); lg.attributes.aCol.array.set(c, 6 * i); lg.attributes.aCol.array.set(c, 6 * i + 3); lg.attributes.aA.array[2 * i] = a0; lg.attributes.aA.array[2 * i + 1] = a1; });
+  const uFar = { value: 1 };
+  const dots = new THREE.Points(pg, K.points(set, { uniforms: { uFar }, head: 'uniform float uFar;', vertex: 'vA *= uFar;' }));
+  const lines = new THREE.LineSegments(lg, K.lines(set, { additive: false, uniforms: { uFar }, head: 'uniform float uFar;', vertex: 'vA *= uFar;' }));
+  dots.frustumCulled = false; lines.frustumCulled = false; dots.renderOrder = 3;
+  set.group.add(lines, dots);
+
+  // ------------------------------------------------------------------ anchors, labels, update --
+  const big = EX.slice(0, -1).map((e, i) => [EX[i + 1][0] - e[1], i]).sort((x, y) => y[0] - x[0])[0][1];   // the longest intron
+  const atgB = CDS[0], mMid = mat_(MC[MC.length - 1] * 0.5).p;
+  const anchors = {
+    start: pS.slice(), exon1: mid(0), message: mMid,
+    promoter: tip, lastExon: v3.add(mid(EX.length - 1), [0, 0.05, 0]), intron: v3.add(posB((EX[big][1] + EX[big + 1][0]) / 2), [0, 0.03, 0]),
+    letters: v3.add(posB(-12), [0, 2.2 * RH, 0]), atg: v3.add(posB(atgB + 1), [0, 1.6 * RH, 0]),
+    msgEnd: v3.add(MP[0], [0, 0.04, 0]),
+  };
+  const zOf = S => (isFinite(S.zoom) ? S.zoom : L);
+  const xOf = S => zOf(S) - L;   // 0 at rest; -2.1 at the helix's size
+  const farK = S => K.prog(xOf(S), -1.2, -0.7), closeK = S => 1 - K.prog(xOf(S), -1.45, -1.1);
+  const atRest = (S, a, b) => 1 - K.prog(Math.abs(xOf(S)), a, b);
+  const toTrip = () => !!(ZOOM.now.by.trip && ZOOM.now.by.trip.on);
+  const spliceOf = S => Math.max(clamp(S.gene_splice || 0, 0, 1), toTrip() ? K.prog(S.gene_out || 0, 0, 0.45) : 0);
+  const fmt = n => Math.round(n).toLocaleString('en-GB');
+  const nEx = EX.length, msgText = FACTS.atp5f1a_mrna ? FACTS.atp5f1a_mrna.text : fmt(MLEN) + ' letters';
+  function update(S) {
+    const x = xOf(S), sp = spliceOf(S), hk = closeK(S), far = farK(S), uA = set.uA.value;
+    // close: the helix; pulling back: the strand thickens to its drawn width
+    U_G.uThick.value = K.prog(x, -1.35, -0.55);
+    U_G.uHid.value = hk > 0.02 ? 1 : 0;
+    const ho = uA * hk;
+    helixMat.opacity = ho; helixMat.depthWrite = ho > 0.97; helix.visible = ho > 0.003;
+    // the splice
+    U_C.uLift.value = K.prog(sp, 0, 0.2); U_C.uCut.value = K.prog(sp, 0.2, 0.5); U_C.uSlide.value = K.prog(sp, 0.45, 0.95);
+    U_G.uDim.value = 0.55 * K.prog(sp, 0.1, 0.45);
+    copy.visible = sp > 0.001;
+    uFar.value = far * (1 - 0.6 * K.prog(sp, 0.1, 0.4));
+    dots.visible = lines.visible = uFar.value > 0.003;
+    geneMat.depthWrite = copyMat.depthWrite = uA > 0.97;
+  }
+  return Object.assign(set, {
+    params: { gene_a: 1, gene_in: 1, gene_out: 0, gene_splice: 0 },
+    update,
+    anchors,
+    labels: [
+      { text: ['Start', ' · the promoter: reading runs this way'], at: 'promoter', cls: 'grn', alpha: S => farK(S) * atRest(S, 0.3, 0.6) * (1 - spliceOf(S)) },
+      { text: ['Exon 1', ' · the thread'], at: 'exon1', cls: 'amb', alpha: S => farK(S) * atRest(S, 0.2, 0.5) * (1 - spliceOf(S)) },
+      { text: [`Exon ${nEx}`, ' · mostly a tail after the recipe'], at: 'lastExon', cls: '', alpha: S => farK(S) * atRest(S, 0.15, 0.35) * (1 - spliceOf(S)), minor: true },
+      { text: ['Introns', ' · cut out of the copy'], at: 'intron', cls: '', alpha: S => farK(S) * atRest(S, 0.15, 0.35) * (1 - spliceOf(S)), minor: true },
+      { text: ['Colours stand for letters', ' · the gene\'s own first letters (Ensembl); green A, red T, blue C, yellow G'], at: 'letters', cls: 'amb', alpha: S => closeK(S) * (1 - K.prog(xOf(S), -1.9, -1.6)) },
+      { text: ['ATG', ' · where the recipe starts'], at: 'atg', cls: 'grn', alpha: S => closeK(S) * K.prog(xOf(S), -2.0, -1.75), minor: true },
+      { text: ['The message', ` · ${nEx} exons joined, ${msgText}; the introns cut out`], at: 'message', cls: 'mag', alpha: S => K.prog(spliceOf(S), 0.7, 0.95) * (S.gene_out > 0.5 ? 0 : 1) },
+    ],
+    cam: { default: [20, 12, 3.6, 0, 0, 0], start: [28, 14, 0.9, ...pS] },
+    controls: [
+      { key: 'view', label: 'View', options: [['default', 'Whole gene'], ['start', 'The start']] },
+      { key: 'splice', label: 'Copy', options: [['0', 'Gene'], ['1', 'Message']] },
+    ],
+    explore(c) { return { gene_splice: c.splice === '1' ? 1 : 0 }; },
+    // computed, for the panel or a check
+    counts: { exons: nEx, letters: TX, messageLetters: MLEN, codingLetters: CDS[1] - CDS[0] + 1, rings: rings.length, tris: gg.index.count / 3 + cg.index.count / 3 + helixTris, helixLetters: G.seq.s.length },
+  });
 };
 
-// STUB (the foundation's placeholder, src/SPEC.md "Stubs"): the way back (chapter 12): the message out through a pore, a ribosome, import into a mitochondrion, into the machine.
-// Its set builder replaces this file; it keeps the contract: SETS.trip, params trip_a, trip_in, trip_out, and these anchors.
+// The way back (chapter 12; src/SPEC.md; notes in sets/trip.md): from the gene to the machine, drawn in the cell's frame
+// (the trip's L is the cell's, and the zoom draws the cell faintly behind it: ZB.trip.with). The message leaves the gene
+// (anchor `gene`, where chromosome 18 lies in the nucleus set) coiled, unspools 5' end first through the cell's nuclear
+// pore (`pore`), and runs to a ribosome (`ribosome`, the node) whose two parts close on it; the ribosome reads it, the
+// message sliding through, while the chain grows out of it residue by residue (FACTS.atp5f1a_aa of them, its first
+// FACTS.atp5f1a_mts the delivery tag, in their own colour); the ribosome lets go, the chain is carried to the
+// mitochondrion's gates (`tom`: TOM in the outer skin, TIM in the inner), pulled through tag first, the tag cut off, and
+// the rest folds into the empty alpha place in a machine's head (`machine`: where the mito set puts its synthase, so the
+// zoom into the machine and back out through the mitochondrion meet). Everything moving here is drawn, not data, and
+// drawn far larger than life (a ribosome is about 25 nm; here it is as wide as a mitochondrion), except the message's
+// length, which is to scale with the cell. As the zoom goes on into the machine the drawing shrinks about it to true
+// size (the machine's own drawing then matches the atp set's). Deterministic in trip_t (0..1, the journey; the story
+// keys it) and the time. Draws: 4 (dots, lines, spheres, rings).
 SETS.trip = function (K) {
-  return zStub(K, 'trip', { ribosome: [0.32, 0.0, 0.12], pore: [0.2, 0.05, 0.05], tom: [0.5, -0.17, 0.27], machine: [0.55, -0.2, 0.3], gene: [-0.1, 0.05, -0.02] });
+  const { THREE, clamp, v3 } = K;
+  const set = K.newSet('trip');
+  const L = ZB.trip.L, ML = Math.pow(10, ZB.mito.L - L), NL = Math.pow(10, ZB.nucleus.L - L), UA = Math.pow(10, ZB.atp.L - L);
+  const NAA = Math.round(ZF('atp5f1a_aa')), MTS = Math.round(ZF('atp5f1a_mts'));
+  const EM = 20;   // the drawing's enlargement at rest (the machine: 20 times its true size)
+
+  // ------------------------------------------------------------------ the places (the cell's, the nucleus's, the mito's) --
+  // read from the sets when they are there (cell units); else the cell set's numbers (sets/cell.md)
+  const anc = (k, n) => { const s = typeof GL !== 'undefined' && GL.sets ? GL.sets[k] : null; let p = s && s.anchors ? s.anchors[n] : null; if (typeof p === 'function') p = p(); return p ? p.slice() : null; };
+  const PL = { done: false };
+  function plan() {
+    if (PL.done) return PL;
+    const nucC = anc('cell', 'nucleus') || [-0.12, 0, -0.05], pore = anc('cell', 'pore') || [0.14, -0.091, 0.149];
+    const rib = anc('cell', 'ribosome') || [0.324, -0.125, 0.29], tom = anc('cell', 'tom') || [0.481, -0.205, 0.411];
+    const mitoC = anc('cell', 'mito') || [0.508, -0.219, 0.431];
+    const chr = anc('nucleus', 'chr18');
+    const nP = v3.norm(v3.sub(pore, nucC));
+    // the gene: chromosome 18's place in the nucleus set (nucleus units), else inside the nucleus, off towards the pore
+    const gene = chr ? v3.add(nucC, v3.mul(chr, NL)) : v3.add(nucC, v3.mul(v3.norm(v3.add(nP, [0, 0.5, -0.4])), 0.72 * NL));
+    // the machine: the mito set's synthase (its anchor atp, mito units) in the cell's mitochondrion
+    let ma = anc('mito', 'atp');
+    if (!ma && typeof zMitoPlan === 'function') { try { ma = zMitoPlan(K).atp.slice(); } catch (e) { ma = null; } }
+    const machine = v3.add(mitoC, v3.mul(ma || [0, 0.4, 0], ML));
+    // the alpha place in its head (atp units): the atp set's lit alpha chain, else lbi's front alpha roughly
+    const al = anc('atp', 'alpha') || [0.15, 0.3, 0.16];
+    const nT = v3.norm(v3.sub(tom, mitoC));
+    // the ribosome's two parts sit on the message's way, across it; the chain leaves the large part away from the nucleus
+    const tR = v3.norm(v3.sub(v3.add(rib, v3.mul(nP, 0.02)), pore));
+    let nR = v3.norm(v3.cross(tR, [0, 1, 0]));
+    if (v3.dot(nR, v3.sub(tom, rib)) < 0) nR = v3.mul(nR, -1);
+    Object.assign(PL, { nucC, pore, rib, tom, mitoC, gene, machine, al, nP, nT, tR, nR, tim: v3.sub(tom, v3.mul(nT, 0.011)),
+      done: !!(GL && GL.sets && GL.sets.cell && GL.sets.nucleus && GL.sets.mito && GL.sets.atp) });
+    // the message's way: from the gene inside the nucleus, out through the pore, through the ribosome and on a little
+    const pts = [gene, v3.add(pore, v3.mul(nP, -0.035)), pore, v3.add(pore, v3.mul(nP, 0.05)), rib, v3.add(rib, v3.mul(tR, 0.14))];
+    const cv = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'centripetal');
+    const NW = 400, W = new Float32Array(3 * (NW + 1)), len = cv.getLength(), q = new THREE.Vector3();
+    for (let i = 0; i <= NW; i++) { cv.getPointAt(i / NW, q); W[3 * i] = q.x; W[3 * i + 1] = q.y; W[3 * i + 2] = q.z; }
+    // the arc length at which the way passes the pore and the ribosome
+    const near = p => { let b = 0, bd = 9; for (let i = 0; i <= NW; i++) { const d = Math.hypot(W[3 * i] - p[0], W[3 * i + 1] - p[1], W[3 * i + 2] - p[2]); if (d < bd) { bd = d; b = i; } } return b / NW * len; };
+    Object.assign(PL, { W, NW, wlen: len, qPore: near(pore), qRib: near(rib) });
+    return PL;
+  }
+
+  // ------------------------------------------------------------------ what is drawn --
+  // dots: the message's beads, the chain's residues, the gene's spot, the alpha place's glow; lines: the message and the
+  // chain, bead to bead
+  const NB = 150, MLEN = 0.17;              // the message: beads, drawn length (cell units; its true length is about 0.2)
+  const SPM = MLEN / (NB - 1), SPC = 0.0011; // spacing of the message's beads, of the chain's residues as drawn
+  const NP = NB + NAA + 2, NS = (NB - 1) + (NAA - 1);
+  const pg = K.pointsGeo(NP), lg = K.linesGeo(NS);
+  const PP = pg.attributes.position.array, PC = pg.attributes.aCol.array, PS = pg.attributes.aSize.array, PA = pg.attributes.aA.array;
+  const LP = lg.attributes.position.array, LC = lg.attributes.aCol.array, LA = lg.attributes.aA.array;
+  const cMsg = K.rgb('#ff6fa6'), cMsgU = K.rgb('#ffa3c4'), cChain = K.rgb(ZCOL.thread), cTag = K.rgb('#46d9ff'), cGene = K.rgb(ZCOL.node);
+  // the message's beads: the coding part brighter (from the exon table's counts: where the recipe starts and ends)
+  const mRNA = ZF('atp5f1a_mrna'), utr5 = (() => { const G = ATP5F1A_EXONS, e = G.exons[0]; return G.strand < 0 ? e[1] - G.cds[1] : G.cds[0] - e[0]; })();
+  const f5 = utr5 / mRNA, f3 = (utr5 + ZF('atp5f1a_coding')) / mRNA;
+  for (let j = 0; j < NB; j++) { const f = j / (NB - 1); PC.set(f >= f5 && f <= f3 ? cMsg : cMsgU, 3 * j); PS[j] = f >= f5 && f <= f3 ? 0.007 : 0.005; }
+  for (let i = 0; i < NAA; i++) { PC.set(i < MTS ? cTag : cChain, 3 * (NB + i)); PS[NB + i] = 0.0032; }
+  PC.set(cGene, 3 * (NP - 2)); PS[NP - 2] = 0.03;
+  PC.set(K.rgb(ZCOL.node), 3 * (NP - 1)); PS[NP - 1] = 0.009;
+  for (let j = 0; j < NB - 1; j++) { const c = PC.subarray(3 * j, 3 * j + 3); LC.set(c, 6 * j); LC.set(c, 6 * j + 3); }
+  for (let i = 0; i < NAA - 1; i++) { const o = NB - 1 + i, c = i < MTS - 1 ? cTag : cChain; LC.set(c, 6 * o); LC.set(c, 6 * o + 3); }
+  const uE = { value: 1 };
+  const dots = new THREE.Points(pg, K.points(set, { uniforms: { uE }, head: 'uniform float uE;', vertex: 'gl_PointSize = pointPx(aSize * uE, mv);' }));
+  const lines = new THREE.LineSegments(lg, K.lines(set));
+  dots.frustumCulled = false; lines.frustumCulled = false; dots.renderOrder = 4; lines.renderOrder = 3;
+  // spheres (instanced): the ribosome's two parts, the head's five other chains (the alpha place is the chain's), the
+  // central stalk, the c-ring; rings (instanced): the nuclear pore, TOM, TIM
+  const NSPH = 2 + 5 + 3 + 8;
+  const sphMat = K.fade(set, new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0 }), 1);
+  const sph = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), sphMat, NSPH);
+  const ringMat = K.fade(set, new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0, emissive: 0x0b1a14 }), 1);
+  const rings = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.26, 8, 28), ringMat, 3);
+  const col = new THREE.Color();
+  const SC = ['#8b96b8', '#b6c0dc', '#e0a46a', '#a9b56c', '#e0a46a', '#a9b56c', '#a9b56c', '#7aa0c8', '#7aa0c8', '#7aa0c8'].concat(Array(8).fill('#6c8fb0'));
+  SC.forEach((c, i) => sph.setColorAt(i, col.set(c)));
+  ['#8fd3ff', '#9df0c8', '#63c9a0'].forEach((c, i) => rings.setColorAt(i, col.set(c)));
+  sph.frustumCulled = false; rings.frustumCulled = false;
+  // all of it in one group, which shrinks about the machine as the zoom goes into it
+  const act = new THREE.Group();
+  act.add(sph, rings, lines, dots);
+  set.group.add(act);
+
+  // ------------------------------------------------------------------ the journey, a function of trip_t --
+  const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), vS = new THREE.Vector3(), vP = new THREE.Vector3(), Z_ = new THREE.Vector3(0, 0, 1), vN = new THREE.Vector3();
+  const setInst = (mesh, i, p, s, n) => {
+    vP.set(p[0], p[1], p[2]); vS.set(s, s, s);
+    if (n) qt.setFromUnitVectors(Z_, vN.set(n[0], n[1], n[2])); else qt.identity();
+    mesh.setMatrixAt(i, m4.compose(vP, qt, vS));
+  };
+  const wayAt = (q, out, o) => {   // the message's way at arc length q (0..its length) into out at o
+    const P = plan(), f = clamp(q / P.wlen, 0, 1) * P.NW, i = Math.min(P.NW - 1, Math.floor(f)), u = f - i, W = P.W;
+    for (let c = 0; c < 3; c++) out[o + c] = W[3 * i + c] + (W[3 * i + 3 + c] - W[3 * i + c]) * u;
+  };
+  const tmp = [0, 0, 0], e2 = [0, 0, 0], e3 = [0, 0, 0], O = [0, 0, 0], E1 = [0, 0, 0], tagC = [0, 0, 0];
+  const basis = (a) => {   // two unit vectors across a (into e2, e3)
+    const r = Math.abs(a[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const c = v3.norm(v3.cross(a, r)), d = v3.cross(a, c);
+    e2[0] = c[0]; e2[1] = c[1]; e2[2] = c[2]; e3[0] = d[0]; e3[1] = d[1]; e3[2] = d[2];
+  };
+  // the chain's drawn coil: arc s from the frame's origin along E1, coiled about it
+  const RG = 0.008, WG = 2 * Math.PI / 0.055, AG = 0.14;
+  const coilAt = (s, out, o) => {
+    const c = Math.cos(WG * s), sn = Math.sin(WG * s);
+    for (let k = 0; k < 3; k++) out[o + k] = O[k] + E1[k] * AG * s + RG * (e2[k] * c + e3[k] * sn);
+  };
+  const Lc = (NAA - 1) * SPC;
+  // the machine's parts (atp units: lbi's head at y 0.27, the membrane's middle at y -0.377), drawn EM times larger
+  const HEAD = [0, 0.27, 0];
+  function update(S, t) {
+    const P = plan(), T = clamp(+S.trip_t || 0, 0, 1), x = (isFinite(S.zoom) ? S.zoom : L) - L;
+    // going on into the machine, the drawing shrinks about it to true size
+    const intoM = ZOOM.now.by.atp && ZOOM.now.by.atp.on && x < 0 ? K.prog(-x, 0.05, 0.9) : 0;
+    const e = Math.pow(1 / EM, intoM);
+    act.scale.setScalar(e); act.position.set(P.machine[0] * (1 - e), P.machine[1] * (1 - e), P.machine[2] * (1 - e));
+    uE.value = e;
+    // ---- the message: bead j at q = Qm - j SPM on the way (q < 0: still coiled at the gene)
+    const nMade = NAA * K.prog(T, 0.37, 0.63);
+    const Qread = P.qRib + f5 * MLEN + (f3 - f5) * MLEN * nMade / NAA;
+    const Qm = T < 0.3 ? P.qRib * K.prog(T, 0.05, 0.3) : T < 0.37 ? P.qRib + f5 * MLEN * K.prog(T, 0.3, 0.37) : Qread;
+    const mA = 1 - K.prog(T, 0.66, 0.74);
+    for (let j = 0; j < NB; j++) {
+      const q = Qm - j * SPM;
+      if (q >= 0) wayAt(q, PP, 3 * j);
+      else {   // coiled at the gene (a small helix, as the gene set's message, much smaller here)
+        const s = -q, a = s / 0.03 * 2 * Math.PI;
+        PP[3 * j] = P.gene[0] + 0.012 * Math.cos(a); PP[3 * j + 1] = P.gene[1] + 0.06 * s - 0.004; PP[3 * j + 2] = P.gene[2] + 0.012 * Math.sin(a);
+      }
+      // a slight wobble across the way (deterministic in its bead and the time)
+      const w = 0.0025 * Math.sin(j * 0.9 + t * 1.3);
+      PP[3 * j] += w * P.nR[0]; PP[3 * j + 1] += w * 0.7; PP[3 * j + 2] += w * P.nR[2];
+      PA[j] = mA;
+    }
+    for (let j = 0; j < NB - 1; j++) { LP.set(PP.subarray(3 * j, 3 * j + 6), 6 * j); LA[2 * j] = LA[2 * j + 1] = 0.75 * mA; }
+    // ---- the ribosome: its two parts close on the message (T 0.3 to 0.36), let go (0.64 to 0.7)
+    const rk = K.prog(T, 0.3, 0.36) * (1 - K.prog(T, 0.64, 0.7)), sep = 1 + 1.5 * K.prog(T, 0.62, 0.7);
+    const RL = 0.03 * rk, RSm = 0.021 * rk;
+    for (let k = 0; k < 3; k++) { tmp[k] = P.rib[k] + P.nR[k] * (RL * 0.78) * sep; }
+    setInst(sph, 0, tmp, Math.max(RL, 1e-6));
+    for (let k = 0; k < 3; k++) { tmp[k] = P.rib[k] - P.nR[k] * (RSm * 0.72) * sep; }
+    setInst(sph, 1, tmp, Math.max(RSm, 1e-6));
+    // ---- the chain
+    const exit = [P.rib[0] + P.nR[0] * 0.058, P.rib[1] + P.nR[1] * 0.058, P.rib[2] + P.nR[2] * 0.058];
+    const carry = K.prog(T, 0.64, 0.8), ig = NAA * K.prog(T, 0.8, 0.9), fold = K.prog(T, 0.9, 0.99);
+    // its frame: at the ribosome's exit, pointing away; carried to the gates, pointing at them (the tag ends there)
+    const toTom = [P.tom[0] + P.nT[0] * Lc * AG, P.tom[1] + P.nT[1] * Lc * AG, P.tom[2] + P.nT[2] * Lc * AG];
+    let e1 = v3.lerp(P.nR, v3.mul(P.nT, -1), carry);
+    if (v3.len(e1) < 0.2) e1 = v3.add(e1, [0, 0.3, 0]);
+    e1 = v3.norm(e1);
+    const cA = K.smooth(carry);
+    if (T < 0.64) { for (let k = 0; k < 3; k++) { O[k] = exit[k]; E1[k] = P.nR[k]; } basis(E1); }
+    else {
+      for (let k = 0; k < 3; k++) E1[k] = e1[k];
+      basis(E1);
+      // (the coil's far end lands on TOM itself)
+      const c = Math.cos(WG * Lc), sn = Math.sin(WG * Lc);
+      for (let k = 0; k < 3; k++) O[k] = exit[k] + (toTom[k] - exit[k]) * cA - cA * RG * (e2[k] * c + e3[k] * sn);
+    }
+    // inside: through TOM and TIM, then gathered in a small coil towards the machine
+    const slot = [P.machine[0] + P.al[0] * UA * EM, P.machine[1] + P.al[1] * UA * EM, P.machine[2] + P.al[2] * UA * EM];
+    const inAx = v3.norm(v3.sub(slot, P.tim)), gate = v3.dist(P.tom, P.tim);
+    const nIn = Math.abs(inAx[1]) < 0.9 ? v3.norm(v3.cross(inAx, [0, 1, 0])) : [1, 0, 0], bIn = v3.cross(inAx, nIn);
+    const tagCut = T > 0.86, tagGo = K.prog(T, 0.86, 0.94);
+    const ballR = 0.17 * UA * EM, n0 = Math.max(1, NAA - MTS);
+    const made = T < 0.64 ? nMade : NAA;
+    tagC[0] = tagC[1] = tagC[2] = 0;
+    for (let i = 0; i < NAA; i++) {
+      const o = 3 * (NB + i);
+      let a = 1;
+      if (i >= made) { a = 0; PP[o] = exit[0]; PP[o + 1] = exit[1]; PP[o + 2] = exit[2]; }
+      else if (T < 0.64) {   // growing out of the ribosome: the newest at the exit
+        coilAt((made - 1 - i) * SPC, PP, o);
+      } else if (i >= ig) coilAt((NAA - 1 - i + ig) * SPC, PP, o);   // outside, sliding towards the gates
+      else {   // inside: d along TOM to TIM, then the coil
+        const d = (ig - i) * SPC;
+        const di = i < MTS && tagCut ? (NAA * K.prog(0.86, 0.8, 0.9) - i) * SPC : d;   // the tag stays where it was cut
+        if (di <= gate) for (let k = 0; k < 3; k++) PP[o + k] = P.tom[k] - P.nT[k] * di;
+        else {
+          const s = di - gate, c = Math.cos(WG * s), sn = Math.sin(WG * s), r = RG * 0.8 * K.smooth(s / 0.02);
+          for (let k = 0; k < 3; k++) PP[o + k] = P.tim[k] + inAx[k] * 0.06 * s + r * (nIn[k] * c + bIn[k] * sn);
+        }
+        if (i < MTS && tagCut) {   // the tag, cut off: it drifts away and fades
+          for (let k = 0; k < 3; k++) PP[o + k] += (bIn[k] * 0.025 - inAx[k] * 0.01) * tagGo;
+          a = 1 - tagGo;
+        }
+      }
+      // folding: the mature chain gathers into a ball in the alpha place
+      if (i >= MTS && fold > 0) {
+        const f = (i - MTS + 0.5) / n0, z = 1 - 2 * f, rr = Math.sqrt(Math.max(0, 1 - z * z)), ph = (i - MTS) * 2.39996, rb = ballR * Math.cbrt(f * 0.85 + 0.15);
+        const bx = slot[0] + rb * rr * Math.cos(ph), by = slot[1] + rb * z, bz = slot[2] + rb * rr * Math.sin(ph);
+        const g = K.smooth(clamp(fold * 1.3 - 0.3 * (1 - f), 0, 1));
+        PP[o] += (bx - PP[o]) * g; PP[o + 1] += (by - PP[o + 1]) * g; PP[o + 2] += (bz - PP[o + 2]) * g;
+      }
+      if (i < MTS) for (let k = 0; k < 3; k++) tagC[k] += PP[o + k] / MTS;
+      PA[NB + i] = a;
+    }
+    for (let i = 0; i < NAA - 1; i++) {
+      const o = NB - 1 + i;
+      LP.set(PP.subarray(3 * (NB + i), 3 * (NB + i) + 6), 6 * o);
+      const a = Math.min(PA[NB + i], PA[NB + i + 1]) * (i === MTS - 1 && tagCut ? 0 : 1);
+      LA[2 * o] = LA[2 * o + 1] = 0.7 * a;
+    }
+    // ---- the gene's spot, the alpha place's glow
+    PP.set(P.gene, 3 * (NP - 2)); PA[NP - 2] = 0.9 * (1 - K.prog(T, 0.1, 0.25));
+    PP.set(slot, 3 * (NP - 1)); PA[NP - 1] = K.prog(T, 0.85, 0.92) * (1 - 0.6 * fold);
+    // ---- the gates and the pore (rings across their skins), the machine (its head's five other chains, the stalk, the c-ring)
+    const gk = K.prog(T, 0.05, 0.12), tk = K.prog(T, 0.62, 0.72), mk = K.prog(T, 0.7, 0.8);
+    setInst(rings, 0, P.pore, Math.max(1e-6, 0.022 * gk), P.nP);
+    setInst(rings, 1, P.tom, Math.max(1e-6, 0.011 * tk), P.nT);
+    setInst(rings, 2, P.tim, Math.max(1e-6, 0.008 * tk), P.nT);
+    const ms = UA * EM * mk, hc = [P.machine[0] + HEAD[0] * UA * EM, P.machine[1] + HEAD[1] * UA * EM, P.machine[2] + HEAD[2] * UA * EM];
+    const a0 = Math.atan2(P.al[2] - HEAD[2], P.al[0] - HEAD[0]), rH = Math.hypot(P.al[0] - HEAD[0], P.al[2] - HEAD[2]) || 0.2;
+    for (let k = 1; k < 6; k++) {
+      const a = a0 + k * Math.PI / 3;
+      tmp[0] = hc[0] + rH * UA * EM * Math.cos(a); tmp[1] = P.machine[1] + P.al[1] * UA * EM; tmp[2] = hc[2] + rH * UA * EM * Math.sin(a);
+      setInst(sph, 1 + k, tmp, Math.max(1e-6, 0.15 * ms));
+    }
+    for (let k = 0; k < 3; k++) { tmp[0] = P.machine[0]; tmp[1] = P.machine[1] + (0.12 - 0.17 * k) * UA * EM; tmp[2] = P.machine[2]; setInst(sph, 7 + k, tmp, Math.max(1e-6, 0.06 * ms)); }
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4;
+      tmp[0] = P.machine[0] + 0.2 * UA * EM * Math.cos(a); tmp[1] = P.machine[1] - 0.377 * UA * EM; tmp[2] = P.machine[2] + 0.2 * UA * EM * Math.sin(a);
+      setInst(sph, 10 + k, tmp, Math.max(1e-6, 0.065 * ms));
+    }
+    sph.instanceMatrix.needsUpdate = true; rings.instanceMatrix.needsUpdate = true;
+    sph.visible = rk > 0.001 || mk > 0.001; rings.visible = gk > 0.001;
+    K.upload(pg.attributes.position, NP); K.upload(pg.attributes.aA, NP);
+    K.upload(lg.attributes.position, 2 * NS); K.upload(lg.attributes.aA, 2 * NS);
+  }
+
+  // ------------------------------------------------------------------ anchors, labels --
+  const A_ = {
+    gene: () => plan().gene, pore: () => plan().pore, ribosome: () => plan().rib, tom: () => plan().tom, machine: () => plan().machine,
+    tag: () => tagC, note: () => { const P = plan(); return v3.add(P.rib, [0, 0.09, 0]); },
+  };
+  const zOf = S => (isFinite(S.zoom) ? S.zoom : L);
+  const rest = (S, a, b) => 1 - K.prog(Math.abs(zOf(S) - L), a, b);
+  const win = (S, a, b, c, d) => { const T = clamp(+S.trip_t || 0, 0, 1); return K.prog(T, a, b) * (1 - K.prog(T, c, d)); };
+  const mts = FACTS.atp5f1a_mts ? FACTS.atp5f1a_mts.text : '', aa = FACTS.atp5f1a_aa ? FACTS.atp5f1a_aa.text : '';
+  return Object.assign(set, {
+    params: { trip_a: 1, trip_in: 1, trip_out: 0, trip_t: 0 },
+    update,
+    anchors: A_,
+    labels: [
+      { text: ['The gene', ' · ATP5F1A on chromosome 18, copied'], at: 'gene', cls: 'amb', alpha: S => rest(S, 0.2, 0.45) * win(S, -1, 0, 0.1, 0.2) },
+      { text: ['A nuclear pore', ' · the message leaves the nucleus'], at: 'pore', cls: 'cyn', alpha: S => rest(S, 0.2, 0.45) * win(S, 0.06, 0.12, 0.3, 0.36) },
+      { text: ['A ribosome', ` · reads the message, builds the chain: ${aa}`], at: 'ribosome', cls: 'amb', alpha: S => rest(S, 0.2, 0.45) * win(S, 0.3, 0.36, 0.64, 0.7) },
+      { text: ['TOM · TIM', ' · the gates in the two skins'], at: 'tom', cls: 'grn', alpha: S => rest(S, 0.2, 0.45) * win(S, 0.7, 0.76, 0.86, 0.9) },
+      { text: ['The delivery tag', ` · ${mts} links, cut off inside`], at: 'tag', cls: 'cyn', alpha: S => rest(S, 0.2, 0.45) * win(S, 0.84, 0.87, 0.93, 0.96), minor: true },
+      { text: ['Into the machine', ' · folded, one alpha chain of its head'], at: 'machine', cls: 'amb', alpha: S => rest(S, 0.15, 0.35) * win(S, 0.92, 0.96, 2, 3) },
+      { text: ['Drawn, not to scale', ' · the ribosome, chain and gates far larger than life'], at: 'note', cls: '', alpha: S => rest(S, 0.15, 0.35) * win(S, 0.25, 0.32, 0.9, 0.95), minor: true },
+    ],
+    cam: (() => {   // at rest: the way across the cell (the anchors are the cell's, so the views come from its numbers)
+      const P = plan(), c = v3.lerp(P.pore, P.tom, 0.5);
+      return { default: [20, 12, 3.6, 0, 0, 0], way: [35, 18, 1.3, ...c], ribosome: [35, 16, 0.6, ...P.rib], import: [30, 16, 0.45, ...P.tom] };
+    })(),
+    controls: [
+      { key: 'stage', label: 'Stage', options: [['play', 'Play'], ['0.15', 'The pore'], ['0.5', 'The ribosome'], ['0.85', 'The gates'], ['1', 'The machine']] },
+      { key: 'view', label: 'View', options: [['way', 'The way'], ['default', 'The cell']] },
+    ],
+    explore(c) {
+      const st = c.stage || 'play';
+      return { trip_t: st === 'play' ? Math.min(1, (c.t % 30) / 26) : parseFloat(st) };
+    },
+  });
 };
 
 
@@ -6568,7 +8936,8 @@ function zoomPanel() {
     ZPANEL.el = document.createElement('div');
     ZPANEL.el.id = 'zscale';
     ZPANEL.el.setAttribute('aria-live', 'off');
-    ZPANEL.el.style.cssText = 'font-size:15px;line-height:1.35;color:var(--muted);margin:0 0 10px;padding:6px 10px;border-left:3px solid ' + ZCOL.measured + ';background:rgba(255,196,107,0.07);border-radius:4px';
+    // (held at the panel's top while the story scrolls under it: always on screen)
+    ZPANEL.el.style.cssText = 'position:sticky;top:-14px;z-index:3;font-size:15px;line-height:1.35;color:var(--muted);margin:-12px 0 10px;padding:6px 10px;border-left:3px solid ' + ZCOL.measured + ';background:linear-gradient(rgba(255,196,107,0.09),rgba(255,196,107,0.09)),var(--panel-solid,#f3f6fb);border-radius:4px;box-shadow:0 6px 10px -6px rgba(0,0,0,0.35)';
     p.insertBefore(ZPANEL.el, st);
   }
   const r = zoomReadout(ZOOM.now.stop), s = `<b style="color:var(--ink)">${esc(r[1])}</b> · ${esc(r[2])} <span style="opacity:0.7">(${esc(r[0])}; the view: ${esc(zoomSize(Math.pow(10, ZOOM.now.z)))})</span>`;
@@ -6579,19 +8948,19 @@ function zoomPanel() {
 // The chapters, on story time (seconds): a key, the name on the timeline, and where each begins and ends. (Provisional
 // lengths from the narration's words, about 2.4 words a second, until the voice is made: then NARRATION_SYNC.)
 const CH = [
-  { key: 'earth', name: 'Everyone', a: 0, b: 32 },
-  { key: 'city', name: 'One city', a: 32, b: 58 },
-  { key: 'person', name: 'One person', a: 58, b: 88 },
-  { key: 'liver', name: 'The liver', a: 88, b: 112 },
-  { key: 'tissue', name: 'A lobule', a: 112, b: 138 },
-  { key: 'cell', name: 'One cell', a: 138, b: 174 },
-  { key: 'mito', name: 'Power station', a: 174, b: 206 },
-  { key: 'atp', name: 'The machine', a: 206, b: 252 },
-  { key: 'nucleus', name: 'The nucleus', a: 252, b: 284 },
-  { key: 'chromatin', name: 'Chromatin', a: 284, b: 310 },
-  { key: 'gene', name: 'One gene', a: 310, b: 341 },
-  { key: 'return', name: 'The way back', a: 341, b: 376 },
-  { key: 'out', name: 'One thread', a: 376, b: 418 },
+  { key: 'earth', name: 'Everyone', a: 0, b: 36 },
+  { key: 'city', name: 'One city', a: 36, b: 62 },
+  { key: 'person', name: 'One person', a: 62, b: 92 },
+  { key: 'liver', name: 'The liver', a: 92, b: 118 },
+  { key: 'tissue', name: 'A lobule', a: 118, b: 144 },
+  { key: 'cell', name: 'One cell', a: 144, b: 180 },
+  { key: 'mito', name: 'Power station', a: 180, b: 212 },
+  { key: 'atp', name: 'The machine', a: 212, b: 258 },
+  { key: 'nucleus', name: 'The nucleus', a: 258, b: 292 },
+  { key: 'chromatin', name: 'Chromatin', a: 292, b: 318 },
+  { key: 'gene', name: 'One gene', a: 318, b: 349 },
+  { key: 'return', name: 'The way back', a: 349, b: 384 },
+  { key: 'out', name: 'One thread', a: 384, b: 426 },
 ];
 // Narration timing: [time in the recording, story time] pairs; the story is stretched or squeezed between them so
 // each cue lands on its sentence. Without a recording (the default: captions only) the story keeps its own clock.
@@ -6730,13 +9099,19 @@ function buildStory() {
   const turns = (...parts) => `<div style="display:grid">${parts.map(p => `<div style="grid-area:1/1">${p}</div>`).join('')}</div>`;
   const sy = s => ` data-say="${esc(s.replace(/\s+/g, ' ').trim())}"`, mute = ' data-say=""';
   const drawn = '<span style="color:var(--muted)">(drawn, not data)</span>';
+  // the cell's counts, from the data at load (sets/cell.js: counts)
+  const cellNote = () => {
+    const c = GL.sets.cell && GL.sets.cell.counts, nf = n => Number(n).toLocaleString('en-GB');
+    if (!c) return 'Contacts: Menche et al. 2015; places: the Human Protein Atlas.';
+    return esc(`In this map: ${nf(c.proteins)} proteins, ${nf(c.links)} of its ${nf(c.linksAll)} measured contacts drawn; ${c.thread.sym} has ${nf(c.thread.partners)} partners, ${nf(c.thread.shared)} of them in the mitochondria with it. The cell around them is drawn, not data.`);
+  };
   const html = {
     earth: `<h1 data-at="0.6"${mute}>${esc(XR_TITLE)}</h1>
       <p class="lede" data-at="1.6"${mute}>From the planet to a gene and back</p>
-      ${turns(`<p data-at="3" data-out="18.5"${sy('Start with everyone. Eight billion people, and between them, friendships.')}><b>The Earth</b>: ${FT('n_people')}, and the ties between them.</p>
-        <p data-at="9" data-out="18.5"${sy('Each of us keeps about a hundred and fifty of them going, and that is enough: pick any two people on Earth, and a handful of handshakes joins them.')}>About ${FT('n_friends')} friends each (a rough guide); any two people joined in ${FT('n_handshakes')} steps.</p>`,
-      `<p data-at="19"${sy('The lines you see here are drawn for illustration, not measured.')}>These ties are drawn for illustration ${drawn}.</p>
-        <p data-at="23" class="amber"${sy('We are going to follow one thread out of this network, all the way down, and see how far it goes.')}>One thread, followed all the way down.</p>`)}`,
+      ${turns(`<p data-at="3" data-out="20.5"${sy('Start with everyone. More than eight billion people, and between them, friendships.')}><b>The Earth</b>: ${FT('n_people')}, and the ties between them.</p>
+        <p data-at="8.5" data-out="20.5"${sy('Each of us keeps about a hundred and fifty of them going, and that is enough: pick any two people on Earth, and a handful of handshakes joins them.')}>${FT('n_friends')} friends each, a rough guide (Dunbar); any two joined in a handful of steps: ${FT('n_handshakes')} on Facebook in 2016.</p>`,
+      `<p data-at="21"${sy('The lines you see here are drawn for illustration, not measured.')}>These ties are drawn for illustration ${drawn}: friendships, like every link marked so, are not measured here.</p>
+        <p data-at="26" class="amber"${sy('We are going to follow one thread out of this network, all the way down, and see how far it goes.')}>One thread, followed all the way down.</p>`)}`,
     city: `<h2 data-at="0.6"${mute}>One city</h2>
       <p data-at="1.5"${sy('Come down to one city. Vienna, about two million people.')}><b>Vienna</b>: ${FT('n_vienna')}.</p>
       <p data-at="7"${sy('Homes, schools, places of work, and the ties between them. Most of your friends live close by.')}>Ties of home, school, work and friendship, most of them short ${drawn}.</p>
@@ -6748,8 +9123,8 @@ function buildStory() {
       <p data-at="16"${sy('The rest are built into some eighty organs, wired together by blood vessels and nerves.')}>${FT('n_organs')} organs, joined by vessels and nerves (the vessels here are drawn, not data).</p>
       <p data-at="23" class="amber"${sy('Our thread goes to the largest organ inside you: the liver.')}>The liver: the largest organ inside you.</p>`,
     liver: `<h2 data-at="0.6"${mute}>The liver</h2>
-      <p data-at="1.5"${sy('The liver weighs about a kilo and a half, and a quarter of your blood passes through it every minute.')}>${FT('liver_mass')}; ${FT('liver_flow')}.</p>
-      <p data-at="9.5"${sy('It is built like a honeycomb: around a million small units called lobules, each about a millimetre across, each with a vein at its centre.')}>A honeycomb of ${FT('n_lobules')} lobules, each ${FT('size_lobule')} across, a central vein in each ${drawn}.</p>`,
+      <p data-at="1.5"${sy('The liver weighs about a kilo and a half, and a quarter of the blood your heart pumps passes through it every minute.')}>${FT('liver_mass')}; ${FT('liver_flow')}.</p>
+      <p data-at="12"${sy('It is built like a honeycomb: about a million small units called lobules, depending on how you count, each about a millimetre across, each with a vein at its centre.')}>A honeycomb of ${FT('n_lobules')} lobules (the count depends on how you count), each ${FT('size_lobule')} across, a central vein in each. The lobules, vessels and plates here are ${drawn}.</p>`,
     tissue: `<h2 data-at="0.6"${mute}>One lobule</h2>
       <p data-at="1.5"${sy('Inside one lobule, liver cells line up in plates, like spokes around the central vein, and blood seeps past them.')}>Plates of liver cells round the central vein; blood seeps between them in sinusoids.</p>
       <p data-at="9.5"${sy('Every cell touches its neighbours, and that is a network too: who sits next to whom.')}>A network of neighbours: who touches whom ${drawn}.</p>
@@ -6757,38 +9132,39 @@ function buildStory() {
     cell: `<h2 data-at="0.6"${mute}>One liver cell</h2>
       <p data-at="1.5"${sy('One liver cell, a fortieth of a millimetre across. Inside are billions of protein molecules, of about ten thousand kinds.')}>${FT('size_hepatocyte')} across; ${FT('n_protein_molecules')} of protein molecules, ${FT('n_protein_kinds')}.</p>
       <p data-at="10.5"${sy('They work by touching one another. Here each dot is one kind of protein, and each line a contact found in the laboratory, placed where in the cell that protein lives.')}>Each dot a kind of protein; each solid line a contact measured in the laboratory (Menche et al. 2015), placed by the Human Protein Atlas's locations, not at measured positions.</p>
-      <p data-at="22"${sy('Two proteins can only meet if they are in the same place.')}>Two proteins meet only where they share a place.</p>
-      <p data-at="27" class="amber"${sy('Our thread goes to the cell\'s power stations.')}>ATP5F1A, at the mitochondria.</p>`,
+      <p data-at="23.8"${sy('Two proteins can only meet if they are in the same place.')}>Two proteins meet only where they share a place.</p>
+      <p data-at="29.2" class="amber"${sy('Our thread goes to the cell\'s power stations.')}>ATP5F1A, at the mitochondria.</p>
+      <p class="credits" data-at="31"${mute}>${cellNote()}</p>`,
     mito: `<h2 data-at="0.6"${mute}>A mitochondrion</h2>
       <p data-at="1.5"${sy('A liver cell has a thousand or two mitochondria. In a living cell they are not separate beans. They join and split, like a branching web.')}>${FT('n_mito')} in a liver cell, joining and splitting in a branching web.</p>
-      <p data-at="11"${sy('Each has two skins. The inner one is folded deep, again and again, and along the ridges of those folds sit rows of tiny machines.')}>Two membranes; the inner one folded into cristae, ATP synthase in rows along their ridges.</p>
-      <p data-at="21" class="amber"${sy('And floating inside is a surprise: a small ring of DNA of the mitochondrion\'s own.')}>Its own DNA: a ring of ${FT('mtdna_bp')}.</p>`,
+      <p data-at="11"${sy('Each has two skins. The inner one is folded deep, again and again, and along the ridges of those folds sit rows of tiny machines.')}>Two membranes; the inner one folded into cristae, ATP synthase in rows along their ridges. The mitochondrion and its web are ${drawn}.</p>
+      <p data-at="21" class="amber"${sy('And floating inside is a surprise: a small ring of DNA of the mitochondrion\'s own.')}>Its own DNA: a ring of ${FT('mtdna_bp')}, ${FT('mtdna_genes')}.</p>`,
     atp: `<h2 data-at="0.6"${mute}>The machine</h2>
       ${turns(`<p data-at="1.5" data-out="22.5"${sy('This is the machine. ATP synthase, twenty millionths of a millimetre tall. It is a turbine.')}><b>ATP synthase</b>: ${FT('size_atp')} tall, a turbine.</p>
-        <p data-at="8" data-out="22.5"${sy('Protons stream through it, the rotor turns, a hundred times a second at full speed, and each turn makes three molecules of ATP, the fuel every cell runs on.')}>${FT('atp_rate')} at most (in the laboratory); ${FT('atp_per_turn')}.</p>
+        <p data-at="8" data-out="22.5"${sy('Protons stream through it, the rotor turns, a hundred times a second at full speed, and each turn makes three molecules of ATP, the fuel every cell runs on.')}>The rotor: ${FT('atp_rate')} (a laboratory maximum; slowed down here); ${FT('atp_per_turn')}.</p>
         <p data-at="19" data-out="22.5"${sy('You make about your own body weight of it every day.')}>ATP made: ${FT('atp_daily')}.</p>`,
       `<p data-at="23"${sy('It is built from about thirty protein chains, and here is the odd thing: two of them are made from the little ring of DNA next door.')}>${FT('n_atp_chains')}; ${FT('n_atp_mt_genes')} from mitochondrial DNA.</p>
-        <p data-at="33" class="amber"${sy('All the others come from far away. We follow one of them, the alpha chain, home.')}>The alpha chain, ATP5F1A: from a gene in the nucleus.</p>
-        <p class="credits" data-at="36"${mute}>A simplified model (the tour's machine). Current gene symbols: ATP5F1A, ATP5F1B, ATP5PO; ATP5MC1, ATP5MC2 and ATP5MC3 make the same c-ring protein.</p>`)}`,
+        <p data-at="34.6" class="amber"${sy('All the others come from far away. We follow one of them, the alpha chain, home.')}>The alpha chain, ATP5F1A: from a gene in the nucleus.</p>
+        <p class="credits" data-at="38"${mute}>A simplified model (the tour's machine): 13 parts, where the real enzyme has ${FT('n_atp_chains')}; its links are subunit contacts curated from structures (measured). Current gene symbols: ATP5F1A, ATP5F1B, ATP5PO; ATP5MC1, ATP5MC2 and ATP5MC3 make the same c-ring protein.</p>`)}`,
     nucleus: `<h2 data-at="0.6"${mute}>The nucleus</h2>
       <p data-at="1.5"${sy('Back out, across the cell, to the nucleus. Its wall is pierced by a few thousand pores.')}>${FT('n_pores')} nuclear pores.</p>
       <p data-at="9"${sy('Inside lie two metres of DNA, in forty-six chromosomes.')}>${FT('dna_length')} of DNA in ${FT('n_chromosomes')} chromosomes.</p>
-      <p data-at="14"${sy('They are not the neat crosses of the textbook. Those only appear when a cell divides. Most of the time each chromosome is a loose cloud that keeps to its own territory.')}>Not X shapes (those appear only in division): each a cloud in its own territory.</p>
-      <p data-at="24" class="amber"${sy('Ours is chromosome eighteen, a small one, near the edge.')}>Chromosome 18: small and gene-poor, usually near the edge (a tendency).</p>`,
+      <p data-at="14"${sy('They are not the neat crosses of the textbook. Those only appear when a cell divides. Most of the time each chromosome is a loose cloud that keeps to its own territory.')}>Not X shapes (those appear only in division): each a cloud in its own territory. The territories, their places and the links between neighbours are ${drawn}.</p>
+      <p data-at="27.7" class="amber"${sy('Ours is chromosome eighteen, a small one, near the edge.')}>Chromosome 18: small and gene-poor, usually near the edge (a tendency).</p>`,
     chromatin: `<h2 data-at="0.6"${mute}>Chromatin</h2>
       <p data-at="1.5"${sy('Go into the cloud. The DNA is wound around small protein spools, thirty million of them in one nucleus, like beads on a string, and the string is gathered into loops.')}>Nucleosomes, ${FT('n_nucleosomes')} in a nucleus, the string gathered into loops (a textbook sketch).</p>
-      <p data-at="13" class="amber"${sy('Unwind a loop, and there it is: the double helix, two millionths of a millimetre wide, six billion letters in all.')}>The double helix: ${FT('size_helix')} wide, ${FT('n_bp_diploid')} in all.</p>`,
+      <p data-at="14.8" class="amber"${sy('Unwind a loop, and there it is: the double helix, two millionths of a millimetre wide, six billion letters in all.')}>The double helix: ${FT('size_helix')} wide, ${FT('n_bp_diploid')} in all.</p>`,
     gene: `<h2 data-at="0.6"${mute}>One gene</h2>
-      <p data-at="1.5"${sy('Here is one gene. It is called ATP5F1A, and it is about twenty thousand letters long.')}><b>ATP5F1A</b>, on chromosome 18: ${FT('atp5f1a_len')}.</p>
-      <p data-at="9"${sy('But only patches of it count. Thirteen short pieces, the exons, carry the recipe. The long stretches between them are cut out.')}>${FT('atp5f1a_exons')} carry the recipe; the introns between them are cut out.</p>
+      <p data-at="1.5"${sy('Here is one gene. It is called ATP5F1A, and it is about eighteen thousand letters long.')}><b>ATP5F1A</b>, on chromosome 18: ${FT('atp5f1a_len')}.</p>
+      <p data-at="9"${sy('But only patches of it count. Twelve short pieces, the exons, carry the recipe. The long stretches between them are cut out.')}>${FT('atp5f1a_exons')} carry the recipe; the introns between them are cut out (exons from public annotation: Ensembl, GRCh38).</p>
       <p data-at="19"${sy('About twenty thousand genes like this one code for proteins, and together they fill just over one per cent of your DNA.')}>${FT('n_coding_genes')} protein-coding genes: ${FT('coding_share')} of the DNA.</p>`,
     return: `<h2 data-at="0.6"${mute}>The way back</h2>
       <p data-at="1.5"${sy('And now the thread turns round. The gene is copied into a message. The message leaves through a pore.')}>The gene copied into a message, out through a nuclear pore.</p>
       <p data-at="9"${sy('A ribosome, one of ten million in the cell, reads it and builds the chain, about five hundred and fifty links long.')}>A ribosome (${FT('n_ribosomes')} in a cell) builds the chain: ${FT('atp5f1a_aa')}.</p>
-      <p data-at="18"${sy('The chain is carried to a mitochondrion, pulled through both skins, and takes its place in the machine.')}>Imported through TOM and TIM into the mitochondrion, into the machine.</p>
+      <p data-at="18"${sy('The chain is carried to a mitochondrion, pulled through both skins, and takes its place in the machine.')}>Imported through TOM and TIM into the mitochondrion (its tag, ${FT('atp5f1a_mts')} links, cut off), into the machine. The ribosome, chain and gates are drawn larger than life.</p>
       <p data-at="27" class="amber"${sy('The gene we ended on makes the machine we started from.')}>Codes for: the gene makes the machine.</p>`,
     out: `<h2 data-at="0.6"${mute}>One thread</h2>
-      ${turns(`<p data-at="1.5" data-out="24.5"${sy('Now pull back. One machine among thousands in a mitochondrion. One mitochondrion among a thousand in a cell. One cell among thirty trillion. One person among eight billion.')}>Machines: ${FT('n_atp_per_mito')} in a mitochondrion; mitochondria: ${FT('n_mito')} in a cell; ${FT('n_cells_body')}; ${FT('n_people')}.</p>
+      ${turns(`<p data-at="1.5" data-out="24.5"${sy('Now pull back. One machine among thousands in a mitochondrion. One mitochondrion among a thousand in a cell. One cell among thirty trillion. One person among more than eight billion.')}>Machines: ${FT('n_atp_per_mito')} in a mitochondrion; mitochondria: ${FT('n_mito')} in a cell; ${FT('n_cells_body')}; ${FT('n_people')}.</p>
         <p data-at="15" data-out="24.5"${sy('Networks inside networks, and one thread running through them all, from a friendship across the planet to a few letters of DNA.')}>Networks inside networks, one thread through them all.</p>`,
       `<ul class="steps">${step(25, 0, ZCOL.illustrative, 'Knows', ' friendships and city ties: drawn', 'Each link on the way means something different: knows, contains, touches, binds, codes for.')}
         ${step(26, 0, '#95a6bd', 'Contains', ' each stop holds the next', '')}
@@ -6796,7 +9172,7 @@ function buildStory() {
         ${step(28, 0, ZCOL.measured, 'Binds', ' protein contacts: measured', '')}
         ${step(29, 0, '#95a6bd', 'Codes for', ' the gene makes the chain', '')}</ul>
         <p data-at="34"${sy('Now it is yours. Stop anywhere, and look around.')}><button class="btn primary" id="btnGoExplore" type="button">Explore</button></p>
-        <p class="credits" data-at="35"${mute}>Simplified: the cell's proteins are placed by compartment, not at measured positions; about ${FT('share_rbc')} of the ${FT('n_cells_body')} are red blood cells, with neither nucleus nor mitochondria; ${FT('atp_rate')} is a laboratory maximum; the chromatin's ladder is a textbook sketch.</p>`)}`,
+        <p class="credits" data-at="35"${mute}>Simplified: the cell's proteins are placed by compartment, not at measured positions; ${FT('share_rbc')} of the ${FT('n_cells_body')} are red blood cells, with neither nucleus nor mitochondria; ${FT('atp_rate')} is a laboratory maximum; the chromatin's ladder is a textbook sketch.</p>`)}`,
   };
 
   const story = $('#story');
@@ -6818,26 +9194,95 @@ function buildStory() {
     if (nudge) for (let i = 0; i < nudge.length; i++) v[i] += nudge[i] || 0;
     wp.push([t, ...v, ease, frameOf(k), narrowOf(k, name), fitShift(k, name)]);
   };
-  start({ thread_a: 1, thread_ladder: 1 });
+  // each set's own params as the story starts (sets/*.md: what each builder asked for)
+  start({ thread_a: 1, thread_ladder: 1, earth_ties: 1, earth_thread: 0, earth_face: 32, city_home: 0, city_work: 0, city_friends: 0,
+    person_show: 0, liver_lens: 1, liver_inside: 0, tissue_web: 0, cell_net: 0, cell_thread: 0, cell_web: 0, cell_shell: 1, mito_cut: 1,
+    mito_web: 1, atp_net: 0, atp_build: 1, atp_flow: 1, atp_auto: 1, atp_turns: 0, nucleus_web: 0, nucleus_x: 0, chromatin_web: 0,
+    gene_splice: 0, trip_t: 0 });
   key('zway', 0, 0);
   ZT.d = 0;
-  // the way, chapter by chapter (provisional: the integrator times it to the voice)
-  zoomGo(C.city.a + 1, 'city');
-  zoomGo(C.person.a + 1, 'person');
-  zoomGo(C.liver.a + 0.5, 'liver');
-  zoomGo(C.tissue.a + 0.5, 'tissue');
-  zoomGo(C.cell.a + 0.5, 'cell');
-  zoomGo(C.mito.a + 0.5, 'mito');
-  zoomGo(C.atp.a + 0.5, 'atp');
-  zoomGo(zoomGo(C.nucleus.a + 0.5, 'cell-out') + 0.5, 'nucleus');
-  zoomGo(C.chromatin.a + 0.5, 'chromatin');
-  zoomGo(C.chromatin.a + 12, 'helix');
-  zoomGo(zoomGo(C.gene.a + 0.5, 'gene-helix') + 0.3, 'gene');
-  zoomGo(C.return.a + 0.5, 'trip');
-  zoomGo(C.return.a + 20, 'machine');
-  zoomGo(C.out.a + 2, 'earth-back');
-  // the camera: the thread's views about the focus, turning slowly through each chapter
-  CH.forEach((c, i) => { cam(c.a, 'thread', 'default', -12 + 24 * i); cam(c.b - 0.5, 'thread', 'default', 12 + 24 * i, 'spin'); });
+  const A = k => C[k].a;
+  // 1 the Earth: Vienna turns to face the view (earth_face: the camera's turn at the chapter's end), the thread's tie drawn
+  ramp('earth_thread', A('earth') + 26, A('earth') + 29, 0, 1);
+  // 2 the city: home, then work and school, then friends
+  zoomGo(A('city') + 1, 'city');
+  ramp('city_home', A('city') + 6.5, A('city') + 8.5, 0, 1);
+  ramp('city_work', A('city') + 9, A('city') + 11, 0, 1);
+  ramp('city_friends', A('city') + 11.5, A('city') + 14, 0, 1);
+  // 3 the person: see-through, the organs and vessels, the liver lit (person.md)
+  zoomGo(A('person') + 1, 'person');
+  ramp('person_show', A('person') + 4, A('person') + 9, 0, 0.35);
+  ramp('person_show', A('person') + 16, A('person') + 21, 0.35, 0.86);
+  ramp('person_show', A('person') + 23, A('person') + 25, 0.86, 1);
+  // 4 the liver: the vessels inside while the blood is spoken of, then the honeycomb
+  zoomGo(A('liver') + 0.5, 'liver');
+  ramp('liver_inside', A('liver') + 2.5, A('liver') + 4.5, 0, 0.8);
+  ramp('liver_inside', A('liver') + 9.5, A('liver') + 11.5, 0.8, 0);
+  // 5 a lobule: who touches whom, then a cell again before going in
+  zoomGo(A('tissue') + 0.5, 'tissue');
+  ramp('tissue_web', A('tissue') + 9.5, A('tissue') + 11.5, 0, 1);
+  ramp('tissue_web', A('tissue') + 15, A('tissue') + 17, 1, 0);
+  // 6 the cell: the network at "each dot is one kind of protein", ATP5F1A lit at "our thread"
+  zoomGo(A('cell') + 0.5, 'cell');
+  ramp('cell_net', A('cell') + 10.5, A('cell') + 13, 0, 1);
+  ramp('cell_thread', A('cell') + 29.2, A('cell') + 31, 0, 1);
+  // (the Earth turned, unseen, to face the view where chapter 13 arrives back at it: the camera's turn there)
+  ramp('earth_face', A('cell') + 2, A('cell') + 6, 32, 310);
+  // 7 the mitochondrion: the web while it is spoken of
+  zoomGo(A('mito') + 0.5, 'mito');
+  ramp('mito_web', A('mito') + 12, A('mito') + 14, 1, 0);
+  // 8 the machine: its measured contacts at "about thirty protein chains", gone again for the alpha chain
+  zoomGo(A('atp') + 0.5, 'atp');
+  ramp('atp_net', A('atp') + 23, A('atp') + 25, 0, 1);
+  ramp('atp_net', A('atp') + 33, A('atp') + 35, 1, 0);
+  // 9 back out across the cell to the nucleus; the X form only while it is spoken of
+  zoomGo(zoomGo(A('nucleus') + 0.5, 'cell-out') + 0.5, 'nucleus');
+  ramp('nucleus_x', A('nucleus') + 14, A('nucleus') + 15.5, 0, 1);
+  ramp('nucleus_x', A('nucleus') + 25, A('nucleus') + 27, 1, 0);
+  // 10 chromatin: the loops, beads on a string (nucleus.md: the string waypoint), the double helix
+  zoomGo(A('chromatin') + 0.5, 'chromatin');
+  zoomGo(A('chromatin') + 5, 'string');
+  zoomGo(A('chromatin') + 14.8, 'helix');
+  // 11 the gene, from its first letters out to the whole of it
+  zoomGo(zoomGo(A('gene') + 0.5, 'gene-helix') + 0.3, 'gene');
+  // 12 the way back (gene.md): the hand-over splices the message; trip_t carries it out, through the ribosome, the gates
+  // and into the machine
+  zoomGo(A('return') + 0.5, 'trip');
+  [[1.5, 0], [8, 0.3], [9.5, 0.37], [16, 0.63], [19, 0.8], [22.5, 0.98], [24, 1]].forEach(([t, v], i, L) => { if (i) ramp('trip_t', A('return') + L[i - 1][0], A('return') + t, L[i - 1][1], v); });
+  zoomGo(A('return') + 22, 'machine');
+  // 13 all the way out, resting a moment at the mitochondrion, the cell and the person (as the words name them)
+  zoomGo(zoomGo(zoomGo(zoomGo(A('out') + 1.5, 'mito-back') + 0.3, 'cell-back') + 0.3, 'person-back') + 0.3, 'earth-back');
+  // the camera: the thread's views about the focus, turning slowly through each chapter (24 degrees a chapter: the
+  // nucleus set's chromosome 18 and the Earth's face are placed for it); a stop's own view only while it is at rest
+  const spin = i => -12 + 24 * i, near = (v, ref) => ref + (((v - ref) % 360 + 540) % 360 - 180);
+  CH.forEach((c, i) => {
+    const s0 = spin(i), s1 = s0 + 24, az = d => view('thread', 'default')[0] + d;
+    if (c.key === 'liver' || c.key === 'tissue') {
+      // the honeycomb and the plates read from higher up (liver.md)
+      const up = [0, 20];
+      cam(c.a, 'thread', 'default', s0, undefined, c.key === 'liver' ? null : up);
+      if (c.key === 'liver') cam(c.a + 6, 'thread', 'default', s0 + 6, undefined, up);
+      cam(c.b - (c.key === 'tissue' ? 5 : 0.5), 'thread', 'default', s1 - 3, 'spin', up);
+      if (c.key === 'tissue') cam(c.b - 0.5, 'thread', 'default', s1, 'spin');
+    } else if (c.key === 'mito') {
+      // at rest, the mitochondrion's own view half along its axis (mito.md), the nearer of its two ends to the turn
+      const v = view('mito', 'default'), m = near(v[0], az(s0 + 12)), m2 = near(v[0] + 180, az(s0 + 12));
+      const to = Math.abs(m - az(s0 + 12)) <= Math.abs(m2 - az(s0 + 12)) ? m : m2;
+      cam(c.a, 'thread', 'default', s0);
+      cam(c.a + 4.5, 'mito', 'default', to - v[0]);
+      cam(c.b - 4, 'mito', 'default', to - v[0] + 8, 'spin');
+      cam(c.b - 0.5, 'thread', 'default', s1, 'spin');
+    } else if (c.key === 'return') {
+      // at rest, the way across the cell (trip.md: its actors are small in the cell's view), seen from about the
+      // chapter's turn (the pore to the left, the mitochondrion to the right)
+      const w = view('trip', 'way')[0];
+      cam(c.a, 'thread', 'default', s0);
+      cam(c.a + 4.5, 'trip', 'way', az(s0 + 8) - w);
+      cam(c.a + 19, 'trip', 'way', az(s0 + 20) - w, 'spin');
+      cam(c.a + 21.5, 'thread', 'default', s0 + 16);
+      cam(c.b - 0.5, 'thread', 'default', s1, 'spin');
+    } else { cam(c.a, 'thread', 'default', s0); cam(c.b - 0.5, 'thread', 'default', s1, 'spin'); }
+  });
   for (const n in TR) TR[n].sort((x, y) => x[0] - y[0]);
   buildCamera(wp);
   ZOOM.check = zoomCheck();

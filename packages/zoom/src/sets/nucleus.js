@@ -226,8 +226,12 @@ SETS.nucleus = function (K) {
   const PDIR = new Float32Array(3 * NPORE), mtx = new THREE.Matrix4(), qq = new THREE.Quaternion(), vz = new THREE.Vector3(0, 0, 1), vd = new THREE.Vector3(), vs = new THREE.Vector3(1, 1, 1), vp = new THREE.Vector3();
   const cPore = new THREE.Color(...K.rgb('#7a70a8')), cPoreLit = new THREE.Color(...K.rgb(ZCOL.node));
   const GA = Math.PI * (3 - Math.sqrt(5)), RP = 1 - GAP / 2;
-  for (let k = 0; k < NPORE; k++) {   // spread evenly (a jittered Fibonacci sphere)
-    const y = 1 - 2 * (k + 0.5) / NPORE, s = Math.sqrt(1 - y * y), th = k * GA + 0.35 * (R() - 0.5);
+  // (the instances in a shuffled order, so drawing only the first n of them thins the pores evenly: while the cell is
+  // still drawn in a hand-over, only a few are, so the two stops together keep near the budget)
+  const SLOT = Array.from({ length: NPORE }, (_, i) => i), RS = K.rng(4207);
+  for (let i = NPORE - 1; i > 0; i--) { const j = Math.floor(RS() * (i + 1)), t = SLOT[i]; SLOT[i] = SLOT[j]; SLOT[j] = t; }
+  for (let f = 0; f < NPORE; f++) {   // spread evenly (a jittered Fibonacci sphere)
+    const y = 1 - 2 * (f + 0.5) / NPORE, s = Math.sqrt(1 - y * y), th = f * GA + 0.35 * (R() - 0.5), k = SLOT[f];
     vd.set(s * Math.cos(th), y, s * Math.sin(th)).normalize();
     PDIR[3 * k] = vd.x; PDIR[3 * k + 1] = vd.y; PDIR[3 * k + 2] = vd.z;
     pores.setMatrixAt(k, mtx.compose(vp.copy(vd).multiplyScalar(RP), qq.setFromUnitVectors(vz, vd), vs));
@@ -242,6 +246,11 @@ SETS.nucleus = function (K) {
     let best = 0, bd = -2;
     for (let k = 0; k < NPORE; k++) { const d = PDIR[3 * k] * dir[0] + PDIR[3 * k + 1] * dir[1] + PDIR[3 * k + 2] * dir[2]; if (d > bd) { bd = d; best = k; } }
     if (litPore >= 0) { vd.fromArray(PDIR, 3 * litPore); pores.setMatrixAt(litPore, mtx.compose(vp.copy(vd).multiplyScalar(RP), qq.setFromUnitVectors(vz, vd), vs.set(1, 1, 1))); pores.setColorAt(litPore, cPore); }
+    if (best !== 0) {   // (the lit pore first, so it is drawn however few are)
+      for (let c = 0; c < 3; c++) { const t = PDIR[c]; PDIR[c] = PDIR[3 * best + c]; PDIR[3 * best + c] = t; }
+      vd.fromArray(PDIR, 3 * best); pores.setMatrixAt(best, mtx.compose(vp.copy(vd).multiplyScalar(RP), qq.setFromUnitVectors(vz, vd), vs.set(1, 1, 1))); pores.setColorAt(best, cPore);
+      best = 0;
+    }
     litPore = best; vd.fromArray(PDIR, 3 * best);
     pores.setMatrixAt(best, mtx.compose(vp.copy(vd).multiplyScalar(RP), qq.setFromUnitVectors(vz, vd), vs.set(1.7, 1.7, 1.7)));
     pores.setColorAt(best, cPoreLit);
@@ -300,6 +309,8 @@ SETS.nucleus = function (K) {
     envO.uniforms.uK.value = skin; envI.uniforms.uK.value = skin;
     skinO.visible = skinI.visible = skin > 0.003;
     poreMat.uniforms.uK.value = skin; pores.visible = skin > 0.003;
+    const cb = ZOOM.now.by.cell, pk = 1 - K.prog(cb && cb.on ? cb.a : 0, 0.1, 0.9);
+    pores.count = Math.max(1, Math.round(NPORE * pk * pk));
     const U = ptMat.uniforms;
     U.uCloud.value = (1 - 0.7 * web) * (1 - 0.5 * deep); U.uNode.value = (0.25 + 0.75 * web) * (1 - deep); U.uKr.value = 0.22 + 4 * (1 - deep);
     walkMat.uniforms.uW.value = 0.35 + 0.65 * web;

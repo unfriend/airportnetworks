@@ -47,7 +47,6 @@ name meets this story's and nothing runs until a set asks. Call it inside your s
 | `ZUSE_LBI_WEB()` | `{ web }` | `packages/lbi/src/sets/web.js` | 83 ms; 41,938 points, 13,536 triangles |
 | `ZUSE_LBI_BODY()` | `{ body }` | `packages/lbi/src/sets/body.js` | 99 ms; 52,418 points, 12,160 triangles |
 | `ZUSE_LBI_ATP()` | `{ atp }` | `packages/lbi/src/sets/atp.js` | 85 ms; 7,669 points, 75,956 triangles (over: thin it) |
-| `ZUSE_LBI_DNA()` | `{ dna }` | `packages/lbi/src/sets/dna.js` | 109 ms; 43,940 points, 268,304 triangles (far over: show a part) |
 | `ZUSE_MICRO_ORGANS()` | `ORGAN3D` | `packages/micro/src/sets/organs.js` without its gallery | its organs as pet uses them |
 | `ZUSE_PPICELL()` | `{ SETS (cell), PPI_DATA, PDATA, PSIDES, PNET, PATHWAYS, PATHWAY_MIN }` | ppicell's `data`, `pdata`, `sides`, `psides`, `pnet`, `pathways`, `cell` | 70 ms to load, 61 ms to build: 108,096 triangles of skins; dots and links come in slices (`idle`); ATP5F1A is `PDATA.sym[323]` |
 
@@ -102,8 +101,9 @@ Either way list every param the inner set reads in your `params` (they become th
 | `gene` | -6.30 | chromatin: `helix` | `start` | `exon1` |
 | `trip` | -4.60 | cell: centre (same frame as the cell; the cell drawn behind) | centre | `ribosome` |
 
-`ROUTE` (ids for `zoomGo`): `earth city person liver tissue cell mito atp mito-out cell-out nucleus chromatin helix`
-(chromatin at -8.4, looking at `helix`) `gene-helix` (the gene at -8.4, at `start`) `gene trip` (joint: the gene's
+`ROUTE` (ids for `zoomGo`): `earth city person liver tissue cell mito atp mito-out cell-out nucleus chromatin string`
+(chromatin at -6.9, about 120 nm, looking at `helix`: beads on a string, added by the integrator) `helix` (chromatin at
+-8.4, looking at `helix`) `gene-helix` (the gene at -8.4, at `start`) `gene trip` (joint: the gene's
 centre on the trip's `gene`) `machine` (joint: the trip's `machine` on the machine's centre) `mito-back cell-back
 tissue-back liver-back person-back city-back earth-back`.
 
@@ -179,7 +179,18 @@ pore, tom, machine, gene (the trip's are in the cell's frame: match the cell's p
 
 ## The story and explore (the integrator's)
 
-`src/engine/e3_story.js`: 13 chapters on a provisional clock (418 s), each line's `data-say` the main conversation's
-narration verbatim, the zoom keyed with `zoomGo`, the camera on the thread's views. Explore (`e4_explore.js`): the stops
-as scenes (Out, In, all of them), each with its set's controls; the walk follows the tree. `collab.state()` is the tab,
-the stop and the controls (`COLLAB_V` 1); the walk and the camera are each person's own.
+`src/engine/e3_story.js`: 13 chapters on a provisional clock (426 s, from the words at about 2.4 a second, each line's
+start after the one before has been said), each line's `data-say` the main conversation's narration verbatim but for
+the number corrections from `FACTS` listed in the package's `README.md`. The zoom keyed with `zoomGo` (the route's
+`string` waypoint added in chapter 10; the pull-back of chapter 13 rests a moment at the mitochondrion, the cell and the
+person as the words name them; `zoomCheck` 1.00 decade a second at most). Each set's params keyed as its notes ask
+(`sets/*.md`): `earth_thread`, `earth_face` (32 for chapter 1, turned unseen in chapter 6 to 310, the camera's turn where
+chapter 13 arrives back), `city_home`/`_work`/`_friends` in turn, `person_show`, `liver_inside`, `tissue_web`, `cell_net`,
+`cell_thread`, `mito_web`, `atp_net` (on for the chains, off again for the alpha chain), `nucleus_x`, `trip_t`. The camera:
+the thread's views turning 24 degrees a chapter; 20 degrees higher for the liver and the lobule; the mitochondrion's own
+view (the nearer of its two ends) and the way back's `way` view only while those stops are at rest.
+
+Explore (`e4_explore.js`): the stops as scenes (Out, In, all of them), each with its set's controls; the walk follows the
+tree. `collab.state()` is the tab, the stop and the controls (`COLLAB_V` 1); the walk and the camera are each person's
+own. A stop's `with` (the cell behind the way back) is drawn also when the hand-over's partner is that same stop, faded out
+(explore arrives at the way back from the cell).

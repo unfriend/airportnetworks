@@ -88,6 +88,9 @@ const FACTS = (() => {
     chr18_mb: { n: 80.4, text: '80 million letters', src: 'chromosome 18: 80,373,285 letters (GRCh38, Ensembl); 17th of 24 by size, gene-poor' },
     chr18_edge: { n: 1, text: 'usually near the edge (a tendency)', src: 'Croft and colleagues 1999, J Cell Biol 145:1119 (PMC2133153): chromosome 18 tends to the nuclear edge, 19 to the middle' },
     n_nucleosomes: { n: 3.0e7, text: 'about 30 million', say: 'about thirty million', src: 'nucleosomes in a diploid nucleus: 6.4 billion letters at one per about 200 (an estimate)', illustrative: true },
+    nuc_turns: { n: 1.65, text: '1.65 turns', src: 'DNA wrapped round one nucleosome: 147 letters in about 1.65 left-handed turns (Luger and colleagues, Nature 1997)', memory: M },
+    dna_rise: { n: 3.4e-10, text: '0.34 nm a letter', src: 'B-DNA\'s rise per base pair (Watson and Crick 1953; fibre and crystal structures)', memory: M },
+    dna_bp_turn: { n: 10.5, text: '10.5 letters a turn', src: 'B-DNA in solution, about 10.5 base pairs a turn (Wang 1979)', memory: M },
     n_bp_diploid: { n: 6.4e9, text: 'about 6.4 billion letters', say: 'six billion', src: 'base pairs in a diploid human nucleus, 6.2 to 6.4 billion' },
     // ---- the gene (computed from ATP5F1A_EXONS)
     atp5f1a_len: { n: txLen, text: `${fmt(txLen)} letters`, say: 'about eighteen thousand', src: `ATP5F1A's main transcript, ${G.transcript} (Ensembl ${G.release}, ${G.assembly}); the gene with every variant spans ${fmt(geneLen)}` },
