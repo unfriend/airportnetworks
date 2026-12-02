@@ -994,10 +994,13 @@ SETS.cell = function (K) {
   }
 
   // where a label on protein i stands (in the set's frame): just above it, on top of its pillar when h says so ('deg':
-  // the pillars as last drawn), as the hand-written story's labels stood
-  function labelAt(i, h) {
+  // the pillars as last drawn), as the hand-written story's labels stood; into o where given (a label's own, kept: no
+  // new array a frame), else a new array
+  function labelAt(i, h, o) {
     const hh = h ? G.attr.aHDeg[i] * H.deg + G.attr.aHBtw[i] * H.btw : 0, r = NET.R[i] + hh + 0.01;
-    return [NET.P[3 * i] * r, NET.P[3 * i + 1] * r, NET.P[3 * i + 2] * r];
+    o = o || [0, 0, 0];
+    o[0] = NET.P[3 * i] * r; o[1] = NET.P[3 * i + 1] * r; o[2] = NET.P[3 * i + 2] * r;
+    return o;
   }
   // the protein nearest a ray (a THREE.Raycaster, world coordinates; the hand-written story's pickAirportWith, in this
   // frame): on top of its pillar, big hubs win ties. -1: none
@@ -1536,30 +1539,38 @@ function spinEase(t, D) {
   if (t > D - r) return 1 - v * (D - t) * (D - t) / (2 * r);
   return v * (t - r / 2);
 }
-function camAt(t) {
+// the waypoints' camera at time t, [lat, lon, dist above the surface, tilt, heading], into o where given (storyCam's, kept:
+// no new array a frame) or a new array
+function camAt(t, o) {
   const wp = ST.wp;
-  if (t <= wp[0][0]) return wp[0].slice(1, 6);
+  o = o || [0, 0, 0, 0, 0];
+  if (t <= wp[0][0]) return camPut(o, wp[0]);
   for (let i = 1; i < wp.length; i++) {
     if (t <= wp[i][0]) {
       const a = wp[i - 1], b = wp[i], x = (b[6] === 'spin' ? spinEase : smoothSeg)(t - a[0], b[0] - a[0]);
-      return [a[1] + (b[1] - a[1]) * x, a[2] + (b[2] - a[2]) * x, Math.exp(Math.log(a[3]) + (Math.log(b[3]) - Math.log(a[3])) * x),
-        a[4] + (b[4] - a[4]) * x, a[5] + (b[5] - a[5]) * x];
+      o[0] = a[1] + (b[1] - a[1]) * x; o[1] = a[2] + (b[2] - a[2]) * x; o[2] = Math.exp(Math.log(a[3]) + (Math.log(b[3]) - Math.log(a[3])) * x);
+      o[3] = a[4] + (b[4] - a[4]) * x; o[4] = a[5] + (b[5] - a[5]) * x;
+      return o;
     }
   }
-  return wp[wp.length - 1].slice(1, 6);
+  return camPut(o, wp[wp.length - 1]);
 }
+function camPut(o, w) { for (let k = 0; k < 5; k++) o[k] = w[k + 1]; return o; }
 
 // the hand-written story's camera, [lat, lon, dist above the surface, tilt, heading]: it looked at the point of the cell's
 // surface at [lat, lon] from dist above it, tipped by tilt towards the south (heading turns that way round), up the north.
 // As the engine's view [az, el, dist, tx, ty, tz] (toView) it looks along the same line at the point one unit beyond the
 // surface point, from dist + 1 away: the same picture (and the same framing, as GL.fit stretches the engine's dist; the
 // hand-written story stretched dist + 1 the same way). With no tilt that point is the cell's middle.
-function toView(c) {
+// (into o where given, storyCam's kept array; no arrays made on the way)
+function toView(c, o) {
   const la = c[0] * D2R, lo = c[1] * D2R, ti = (c[3] || 0) * D2R, he = (c[4] || 0) * D2R;
-  const U = [Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)];
-  const Nn = [-Math.sin(la) * Math.cos(lo), Math.cos(la), Math.sin(la) * Math.sin(lo)], E = [-Math.sin(lo), 0, -Math.cos(lo)];
-  const d = U.map((u, k) => u * Math.cos(ti) - (Nn[k] * Math.cos(he) + E[k] * Math.sin(he)) * Math.sin(ti));
-  return [Math.atan2(d[0], d[2]) / D2R, Math.asin(clamp(d[1], -1, 1)) / D2R, c[2] + 1, U[0] - d[0], U[1] - d[1], U[2] - d[2]];
+  const cl = Math.cos(la), sl = Math.sin(la), co = Math.cos(lo), so = Math.sin(lo), ct = Math.cos(ti), st = Math.sin(ti), ch = Math.cos(he), sh = Math.sin(he);
+  const U0 = cl * co, U1 = sl, U2 = -cl * so;   // the surface point's direction; north (N) and east (E) there
+  const d0 = U0 * ct - (-sl * co * ch + -so * sh) * st, d1 = U1 * ct - (cl * ch + 0 * sh) * st, d2 = U2 * ct - (sl * so * ch + -co * sh) * st;
+  o = o || new Array(6);
+  o[0] = Math.atan2(d0, d2) / D2R; o[1] = Math.asin(clamp(d1, -1, 1)) / D2R; o[2] = c[2] + 1; o[3] = U0 - d0; o[4] = U1 - d1; o[5] = U2 - d2;
+  return o;
 }
 // and back (the shared view keeps the hand-written story's shape): a view about the cell's middle has no tilt; one about
 // another point is read as above, its heading 0
@@ -1573,7 +1584,9 @@ function fromView(v) {
   return [la / D2R, lo / D2R, v[2] - 1, ti / D2R, 0];
 }
 // the story's view at time t (frame, enterExplore, the headset's xrPlace), then the narrow factor (1) and FIT's shift (none)
-function storyCam(t) { const v = toView(camAt(t)); v.push(1, 0, 0, 0); return v; }
+// (one kept array, written every frame: its users read it at once or copy it)
+const _camC = [0, 0, 0, 0, 0], _camV = [0, 0, 0, 0, 0, 0, 1, 0, 0, 0];
+function storyCam(t) { return toView(camAt(t, _camC), _camV); }
 // the cell never turns to meet the camera (it is the only set)
 const setYaw = () => 0;
 
@@ -1603,7 +1616,8 @@ function buildSetLabels() {
 // a story label on protein i, on top of its pillar when h says so ('deg'), shown from tIn to tOut (the hand-written
 // story's: the set says where, labelAt)
 function label(i, html, h, tIn, tOut, cls) {
-  ST.labels.push({ kind: 'story', el: labelEl(html, cls), set: 'cell', at: () => GL.sets.cell.labelAt(i, h), tIn, tOut, o: -1 });
+  const p = [0, 0, 0];   // (its place, kept)
+  ST.labels.push({ kind: 'story', el: labelEl(html, cls), set: 'cell', at: () => GL.sets.cell.labelAt(i, h, p), tIn, tOut, o: -1 });
 }
 // a set label shows as far as its set is in and its own rule allows
 // (labels a set marks as minor give way on narrow screens)
@@ -1971,7 +1985,7 @@ function selectAirport(i, fly = true) {
     const nb = Array.from(NET.adj.slice(NET.adjS[i], NET.adjS[i + 1])).filter(j => !removed[j] && !removed[i]);
     setHighlight('sel', nb.map(j => [i, j]), [0.30, 0.88, 1.0], { radius: 0.0015, spread: 0.5, seed: i + 1 });
     XS.cell_selp = 0;
-    if (fly) flyTo(NET.lat[i], NET.lon[i], Math.min(Math.max(orbit.cur[2], 1.6), 2.6));
+    if (fly) flyTo(NET.lat[i], NET.lon[i], Math.min(Math.max(orbit.cur[2] - 1, 1.6), 2.6));   // (flyTo takes the height above the surface; orbit.cur[2] is from the middle)
     if (fly && X.tab !== 'airport' && X.tab !== 'path') showTab('airport');
   } else setHighlight('sel', null);
   renderAirport(i);
@@ -2186,7 +2200,7 @@ function updateExtraLabels() {
   LBL.extra.forEach(L => { L.el.remove(); dropSprite(L); });
   LBL.extra = [];
   // (each on top of its protein's pillar, as the set says: labelAt)
-  const add = (i, html, cls) => LBL.extra.push({ kind: 'extra', el: labelEl(html, cls), set: 'cell', at: () => GL.sets.cell.labelAt(i, 'deg'), o: -1 });
+  const add = (i, html, cls) => { const p = [0, 0, 0]; LBL.extra.push({ kind: 'extra', el: labelEl(html, cls), set: 'cell', at: () => GL.sets.cell.labelAt(i, 'deg', p), o: -1 }); };   // (p: its place, kept)
   const { code, city, deg, btw } = NET;
   if (X.pillars !== 'off') (X.pillars === 'deg' ? NET.degOrd : NET.btwOrd).slice(0, 8).forEach(i => {
     if (i !== X.sel) add(i, `<b>${code[i]}</b>${X.pillars === 'deg' ? deg[i] : '#' + NET.btwRank[i]}`, X.pillars === 'deg' ? 'amb' : 'grn');
@@ -2296,7 +2310,7 @@ function pickWith(rc) {
   const i = GL.sets.cell.pick(rc);
   return i >= 0 ? { i } : null;
 }
-const pickPos = p => (p ? GL.sets.cell.labelAt(p.i, 'deg') : null);
+const _pickP = [0, 0, 0], pickPos = p => (p ? GL.sets.cell.labelAt(p.i, 'deg', _pickP) : null);   // (one kept array: read at once)
 const pickText = p => [NET.code[p.i], `${NET.city[p.i]}, ${NET.deg[p.i]} partners`];
 function choosePick(p) {
   if (!p || APP.mode !== 'explore') return;
@@ -2554,15 +2568,15 @@ function xrSettings() {
 }
 
 // ---------------------------------------------------------------- labels --
-const LBL_STYLE = { '': ['#f2f6fc', null], mag: ['#ffd2f4', '#ff5ad9'], amb: ['#ffe2b0', '#ffb43b'],
-  grn: ['#c9ffe3', '#3ee08f'], cyn: ['#d2f6ff', '#46d9ff'], tl: ['#cbfff3', '#38e6c7'], tip: ['#e7eef8', '#46d9ff'] };   // (tl: teal, the pass story's cell map signals)
+const LBL_STYLE = { '': ['#f2f6fc', null], mag: ['#ffd2f4', '#ff5ad9'], vio: ['#e6e1ff', '#b3a4ff'], amb: ['#ffe2b0', '#ffb43b'],
+  grn: ['#c9ffe3', '#3ee08f'], cyn: ['#d2f6ff', '#46d9ff'], tl: ['#cbfff3', '#38e6c7'], tip: ['#e7eef8', '#46d9ff'] };   // (tl: teal, the pass story's cell map signals; vio: violet, the airports' shortest paths)
 // a label's picture, shared by its sprite and its sign. One whose words change (a function's) keeps its canvas, texture,
 // sprite and sign, and is drawn again in place (labelRedraw); its canvas has room for longer words, and a label too long
 // for it is made again, wider
 function labelWords(L) {
   if (L.txt) return L.txt;
   const b = L.el.querySelector('b'), bold = b ? b.textContent : '';
-  return [bold, L.el.textContent.slice(bold.length).trim(), ['mag', 'amb', 'grn', 'cyn'].find(k => L.el.classList.contains(k)) || ''];
+  return [bold, L.el.textContent.slice(bold.length).trim(), ['mag', 'vio', 'amb', 'grn', 'cyn'].find(k => L.el.classList.contains(k)) || ''];
 }
 // the label drawn on cv at its left, its plate as wide as its words; fresh: cv sized for it (a function's label with room
 // to spare), else cleared and drawn again, or false when its words no longer fit
@@ -2896,13 +2910,14 @@ function xrPoint(c, dt) {
   xrDrag(c);
   if (c.grab) carry(c, dt);
   if (c.press && c.press.kind === 'panel' && c.press.r.drag && hit && hit.kind === 'panel' && hit.P === c.press.P) c.press.r.drag(hit.x, hit.y);
-  // thumbstick: spin and zoom the globe (not while the sticks move you: the shell's, xrWalking; nor the right stick while
+  // thumbstick: spin and zoom the globe, out to XR_MAX_D from its middle where a story names one, else 40 (not while the
+  // sticks move you: the shell's, xrWalking; nor the right stick while
   // a spaceship flies: that controller is the ship's, HOST.ships)
   const gp = c.src.gamepad;
   if (gp) {
     const ga = gp.axes, ax = ga.length >= 4 ? ga[2] : 0, ay = ga.length >= 4 ? ga[3] : 0;   // (the axes read once)
     if (APP.mode === 'explore' && !c.press && !c.grab && !xrWalking() && !(HOST.ships && HOST.ships.claims(c.src)) && xrSticks()) {
-      if (Math.abs(ay) > 0.2) { orbit.to = null; orbit.cur[2] = clamp(orbit.cur[2] * Math.exp(ay * dt * 1.5), xrMinD(), 40); }
+      if (Math.abs(ay) > 0.2) { orbit.to = null; orbit.cur[2] = clamp(orbit.cur[2] * Math.exp(ay * dt * 1.5), xrMinD(), typeof XR_MAX_D === 'number' ? XR_MAX_D : 40); }
       if (Math.abs(ax) > 0.2) { orbit.to = null; orbit.cur[0] -= ax * dt * 60; }
     }
   }
@@ -3037,6 +3052,9 @@ function xrClickPick(pk) {
 }
 // how close the thumbstick brings the cell (the engine's xrPoint): 0.9 above its surface, as the hand-written story's
 const xrMinD = () => 1.9;
+// and how far: 5 above its surface, as the hand-written story's thumbstick (the engine's default, 40 from the middle, is far
+// beyond it)
+const XR_MAX_D = 6;
 // the footer's Zoom: the distance above the surface times f, within 0.9 and 5 (the hand-written story's)
 function xrZoom(f) {
   const c = orbit.cur;
@@ -3223,7 +3241,7 @@ function xrSetup() {
 // canvas texture. Each draw records clickable regions for the controller ray.
 const VC = { bg: 'rgba(8,15,28,0.95)', ink: '#e7eef8', muted: '#95a6bd', faint: '#6c7d94', line: 'rgba(149,166,189,0.22)',
   chip: 'rgba(149,166,189,0.13)', chipHi: 'rgba(149,166,189,0.30)', on: 'rgba(70,217,255,0.20)', cyan: '#46d9ff',
-  magenta: '#ff5ad9', teal: '#38e6c7', amber: '#ffb43b', red: '#ff5a4b', green: '#3ee08f' };
+  magenta: '#ff5ad9', violet: '#b3a4ff', teal: '#38e6c7', amber: '#ffb43b', red: '#ff5a4b', green: '#3ee08f' };
 const vfont = (px, w) => `${w || 400} ${px}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
 const cssColor = s => { const m = /var\(--(\w+)\)/.exec(s || ''); return m ? VC[m[1]] || VC.ink : s || VC.ink; };
 function rr(ctx, x, y, w, h, r) {
@@ -3420,6 +3438,8 @@ function panelPatch(P, cv, x, y, noMip) {
   } catch (e) { T.needsUpdate = true; }
 }
 
+// (the title arc magenta in a headset, as the hand-written story drew it)
+const XR_ARC_COL = 'magenta';
 // ------------------------------------------------------------ main panel --
 // what the main panel shows, so it is drawn again only when that changes: the story (and what the story's own
 // sigMainS() adds: '' for most), or explore mode (the story's sigMainX())
@@ -3630,11 +3650,11 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     } else {
       const s = cl.contains('lede') ? STY.lede : cl.contains('note') ? STY.note : cl.contains('caption') ? STY.caption
         : cl.contains('credits') ? STY.credits : cl.contains('step') ? STY.step : STY.p;
-      const col = ['amber', 'magenta', 'teal', 'green', 'red', 'cyan'].find(c => cl.contains(c));
+      const col = ['amber', 'magenta', 'violet', 'teal', 'green', 'red', 'cyan'].find(c => cl.contains(c));
       h = textBlock(ctx, el.dataset.xr || el.textContent, x, y, W, s.px, s.lh, col ? VC[col] : VC[s.c], s.w) + s.mb;
     }
   } else if (cl.contains('big')) {
-    const col = ['magenta', 'teal', 'cyan', 'green', 'amber', 'red'].find(c => cl.contains(c));
+    const col = ['magenta', 'violet', 'teal', 'cyan', 'green', 'amber', 'red'].find(c => cl.contains(c));
     const small = el.querySelector('small'), all = el.textContent;
     const main = (small ? all.slice(0, all.length - small.textContent.length) : all).trim();
     ctx.font = vfont(96, 700); ctx.fillStyle = col ? VC[col] : VC.ink;
@@ -4227,9 +4247,10 @@ function sfxStep(was, dt) {
 }
 // a sound's place (sound effects): a protein (its index, or its gene symbol) in the cell, just above it, or [x, y, z] in
 // the cell's frame; none: the cell's middle (the hand-written story's own, in the set's frame)
+const _sfxP = [0, 0, 0];
 function sfxPos(set, at, out) {
   const i = typeof at === 'string' ? A(at) : at, g = GL.sets.cell.group;
-  if (Number.isInteger(i) && i >= 0 && i < NET.N) out.fromArray(GL.sets.cell.labelAt(i, null));
+  if (Number.isInteger(i) && i >= 0 && i < NET.N) out.fromArray(GL.sets.cell.labelAt(i, null, _sfxP));
   else if (Array.isArray(at)) out.fromArray(at);
   else out.set(0, 0, 0);
   out.applyMatrix4(g.matrixWorld);

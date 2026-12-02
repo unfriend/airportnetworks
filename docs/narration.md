@@ -8,8 +8,8 @@ stay as they are (they come from the data).
 
 How to record and fit a narration: see "Recording a narration" in `docs/narration-timings.txt`. In short, put the
 MP3 at the file named under each story; if your chapters start at other times, change NARRATION_SYNC (pairs of
-[time in the recording, story time]) in the story's source (`packages/<key>/src/engine/e3_story.js`, then rebuild; in
-`packages/<key>/main.js` for the airports, proteins and spatial stories) and run the smoke test.
+[time in the recording, story time]) in the story's source (`packages/<key>/src/engine/e3_story.js`, then rebuild: every story's,
+airports', proteins' and spatial's too) and run the smoke test.
 
 | Story | File | Narration | Length |
 | --- | --- | --- | --- |
