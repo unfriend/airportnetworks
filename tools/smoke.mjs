@@ -1410,10 +1410,18 @@ if (runs('headset')) {
 // Enter VR from the start page (HOST.bare, v219) with a pretend Quest (FPS_FAKE, three.js r128's own WebXR path) that
 // announces its controllers by an inputsourceschange a moment after the session starts, as Quest Browser does, long
 // before the first story makes its controllers: the trigger reaches the story's controller (v220: in v219 three.js had
-// mapped none, so nothing was pressed and no calibration mark taken). Then a first story that fails to load: the session
-// ends, the Stories screen shows again with a line saying why, nothing of the session kept (v220)
+// mapped none, so nothing was pressed and no calibration mark taken). v267: what opens is the landing (packages/landing/,
+// the headset's Stories screen with no story), and:
+//  (a) it is on its Stories screen, nothing to go back to, the trigger heard, the controllers handed over;
+//  (b) a card pressed there (the first, airports) loads that story into the same session, the controllers and the
+//      landing's place kept;
+//  (c) the session ended on the landing: unloaded, the start page with no story, as fresh (SHOTS=<dir>: both pictures);
+//  (d) only the landing failing to load: the first story instead, on its Stories screen, the session kept;
+//  (e) every story failing (the landing and the first): the session ends and the start page says why (v220);
+//  (f) the session ended while the landing still loads: the start page with no story;
+//  (g) #landing on a page: the start page, no story, and developer mode's cards never show the landing
 if (runs('start page headset')) {
-  await step('start page headset: Enter VR from the start page, the trigger reaches the story; a first story that fails ends the session', async () => {
+  await step('start page headset: Enter VR from the start page opens the landing, a card starts its story in the session, leaving it or failing is the start page or the first story', async () => {
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), out = [];
     await ctx.addInitScript(FPS_FAKE);
     await ctx.addInitScript(() => {
@@ -1426,33 +1434,112 @@ if (runs('start page headset')) {
       };
       setInterval(() => { const F = window.__fp; if (F.session && !F.session.ended) try { F.step(1); } catch (e) { /* the test's */ } }, 15);
     });
+    const shot = async (p, name) => { if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS.replace(/\/?$/, '/') + name + '.png' }); };
     const sp = await ctx.newPage();
     sp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message)));
+    const fresh = async () => {
+      await sp.goto(base + 'index.html');
+      await sp.waitForFunction(() => typeof HOST !== 'undefined' && !document.getElementById('btnVR').hidden && HOST.picking && !HOST.curKey, null, { timeout: 30000 });
+    };
+    // the start page as it is with no story: what (c), (f) and (g) must come back to
+    const startPage = () => sp.evaluate(() => ({ key: HOST.curKey, cur: !!HOST.cur, session: !!HOST.session, picking: HOST.picking, vr: !document.getElementById('btnVR').hidden,
+      gone: document.getElementById('loading').classList.contains('gone'), hash: location.hash, nostory: document.body.classList.contains('nostory'), landingVR: !!HOST.landingVR,
+      inputs: HOST.inputs.length, here: document.querySelectorAll('#picker .card.here').length }));
+    const isStart = r => !r.key && !r.cur && !r.session && r.picking && r.vr && r.gone && (r.hash === '#stories' || r.hash === '') && r.nostory && !r.landingVR && !r.inputs && !r.here;
     try {
-      for (const fail of [false, true]) {
-        if (fail) await sp.route('**/packages/*/main.js*', r => r.abort());
-        await sp.goto(base + 'index.html');
-        await sp.waitForFunction(() => typeof HOST !== 'undefined' && !document.getElementById('btnVR').hidden && HOST.picking && !HOST.curKey, null, { timeout: 30000 });
-        await sp.click('#btnVR');
-        if (!fail) {
-          await sp.waitForFunction(() => HOST.cur && HOST.loading.built() && HOST.cur.peek('XR.on'), null, { timeout: 90000 });
-          await sp.waitForTimeout(300);
-          const r = await sp.evaluate(async () => {
-            const s = window.__fp.session, x = s.inputSources[0], c = HOST.cur.peek('XR.ctrls'), ev = t => { const e = new Event(t); e.inputSource = x; e.frame = window.__fp.frame(); s.dispatchEvent(e); };
-            const was = c[0].wantPress;
-            ev('selectstart');
-            const heard = c[0].wantPress;
-            c[0].wantPress = was; ev('select'); ev('selectend');
-            return { heard, stories: HOST.cur.peek('XR.stories'), srcs: c.map(k => !!k.src) };
-          });
-          if (!r.heard || !r.stories || r.srcs.some(v => !v)) out.push('entered from the start page: ' + JSON.stringify(r));
-        } else {
-          await sp.waitForFunction(() => !HOST.session && !HOST.busy, null, { timeout: 30000 }).catch(() => {});
-          const r = await sp.evaluate(() => ({ session: !!HOST.session, ended: !!(window.__fp.session && window.__fp.session.ended), landing: HOST.landingVR, mode: HOST.mode, inputs: HOST.inputs.length,
-            picking: HOST.picking, cur: !!HOST.cur, msg: document.getElementById('xrmsg').style.display === 'block' ? document.getElementById('xrmsg').textContent : '' }));
-          if (r.session || !r.ended || r.landing || r.mode || r.inputs || !r.picking || r.cur || !/headset view ended/.test(r.msg)) out.push('a first story that failed: ' + JSON.stringify(r));
-        }
+      // (a) the landing, from the start page
+      await fresh();
+      if (process.env.SHOTS) { await sp.waitForTimeout(1500); await shot(sp, 'start-page-fresh'); }   // (the boot's loading line gone)
+      await sp.click('#btnVR');
+      await sp.waitForFunction(() => HOST.curKey === 'landing' && HOST.cur && HOST.loading.built() && HOST.cur.peek('XR.on'), null, { timeout: 90000 });
+      await sp.waitForTimeout(300);
+      const a = await sp.evaluate(async () => {
+        const s = window.__fp.session, x = s.inputSources[0], c = HOST.cur.peek('XR.ctrls'), ev = t => { const e = new Event(t); e.inputSource = x; e.frame = window.__fp.frame(); s.dispatchEvent(e); };
+        const was = c[0].wantPress;
+        ev('selectstart');
+        const heard = c[0].wantPress;
+        c[0].wantPress = was; ev('select'); ev('selectend');
+        return { key: HOST.curKey, heard, stories: HOST.cur.peek('XR.stories'), inStory: HOST.cur.peek('XR.inStory'), srcs: c.map(k => !!k.src), playing: HOST.cur.peek('APP.playing') };
+      });
+      if (a.key !== 'landing' || !a.heard || !a.stories || a.inStory || a.srcs.some(v => !v) || a.playing) out.push('(a) entered from the start page: ' + JSON.stringify(a));
+      // (b) the first card pressed: its story in the same session, at the landing's place
+      const b0 = await sp.evaluate(async () => {
+        const P = HOST.cur.peek('XR.land[1]');
+        for (let i = 0; i < 100 && !P.regions.some(r => r.id === 'card'); i++) await new Promise(r => setTimeout(r, 30));
+        const r = P.regions.find(q => q.id === 'card');
+        window.__b = { s: HOST.session, srcs: HOST.cur.peek('XR.ctrls').map(c => c.src), rp: HOST.cur.xrPose().rp.toArray(), first: HOST.menu.cards()[0].key };
+        if (!r) return 'no card region drawn';
+        r.fn();
+        return '';
+      });
+      if (b0) out.push('(b) ' + b0);
+      else {
+        await sp.waitForFunction(() => HOST.curKey === window.__b.first && HOST.cur && HOST.loading.built() && HOST.cur.peek('XR.on'), null, { timeout: 120000 });
+        await sp.waitForTimeout(300);
+        const b = await sp.evaluate(() => {
+          const B = window.__b, c = HOST.cur.peek('XR.ctrls'), rp = HOST.cur.peek('GL.rig.position').toArray();
+          return { key: HOST.curKey, same: HOST.session === B.s, on: HOST.cur.peek('XR.on'), inStory: HOST.cur.peek('XR.inStory'), stories: HOST.cur.peek('XR.stories'),
+            kept: c.every((k, i) => k.src && k.src === B.srcs[i]), d: Math.max(...rp.map((v, i) => Math.abs(v - B.rp[i]))) };
+        });
+        if (!b.same || !b.on || !b.inStory || b.stories || !b.kept || !(b.d < 1e-6)) out.push('(b) a card pressed on the landing: ' + JSON.stringify(b));
       }
+      // (c) the session ended on the landing
+      await fresh();
+      await sp.click('#btnVR');
+      await sp.waitForFunction(() => HOST.curKey === 'landing' && HOST.cur && HOST.loading.built() && HOST.cur.peek('XR.on'), null, { timeout: 90000 });
+      await sp.evaluate(async () => { await HOST.session.end(); });
+      await sp.waitForFunction(() => !HOST.curKey && !HOST.session && !HOST.busy, null, { timeout: 10000 }).catch(() => {});
+      await sp.waitForTimeout(500);
+      const c = await startPage();
+      if (!isStart(c)) out.push('(c) the session ended on the landing: ' + JSON.stringify(c));
+      await sp.mouse.move(0, 0);
+      await shot(sp, 'start-page-after-landing');
+      // (d) only the landing fails to load: the first story, on its Stories screen, in the same session
+      await sp.route('**/packages/landing/main.js*', r => r.abort());
+      await fresh();
+      await sp.click('#btnVR');
+      await sp.waitForFunction(() => HOST.curKey && HOST.cur && HOST.loading.built() && HOST.cur.peek('XR.on'), null, { timeout: 120000 }).catch(() => {});
+      const d = await sp.evaluate(() => ({ key: HOST.curKey, first: HOST.menu.cards()[0].key, session: !!HOST.session, ended: !!(window.__fp.session && window.__fp.session.ended),
+        stories: !!(HOST.cur && HOST.cur.peek('XR.stories')), inStory: !!(HOST.cur && HOST.cur.peek('XR.inStory')) }));
+      if (d.key !== d.first || !d.session || d.ended || !d.stories) out.push('(d) only the landing failed: ' + JSON.stringify(d));
+      await sp.evaluate(async () => { if (HOST.session) await HOST.session.end(); });
+      await sp.unroute('**/packages/landing/main.js*');
+      // (e) every story fails: the session ends, the start page says why (v220)
+      await sp.route('**/packages/*/main.js*', r => r.abort());
+      await fresh();
+      await sp.click('#btnVR');
+      await sp.waitForFunction(() => !HOST.session && !HOST.busy && window.__fp.session && window.__fp.session.ended, null, { timeout: 30000 }).catch(() => {});
+      await sp.waitForTimeout(300);
+      const e = await sp.evaluate(() => ({ session: !!HOST.session, ended: !!(window.__fp.session && window.__fp.session.ended), landing: HOST.landingVR, mode: HOST.mode, inputs: HOST.inputs.length,
+        picking: HOST.picking, cur: !!HOST.cur, msg: document.getElementById('xrmsg').style.display === 'block' ? document.getElementById('xrmsg').textContent : '' }));
+      if (e.session || !e.ended || e.landing || e.mode || e.inputs || !e.picking || e.cur || !/headset view ended/.test(e.msg)) out.push('(e) every story failed: ' + JSON.stringify(e));
+      await sp.unroute('**/packages/*/main.js*');
+      // (f) the session ends while the landing still loads (its file held back until then)
+      let free = null;
+      await sp.route('**/packages/landing/main.js*', async r => { await new Promise(ok => { free = ok; }); await r.continue(); });
+      await fresh();
+      await sp.click('#btnVR');
+      await sp.waitForFunction(() => HOST.busy && HOST.session, null, { timeout: 30000 }).catch(() => {});
+      for (let i = 0; i < 100 && !free; i++) await sp.waitForTimeout(50);
+      await sp.evaluate(async () => { if (HOST.session) await HOST.session.end(); });
+      if (free) free();
+      await sp.waitForFunction(() => !HOST.busy && !HOST.curKey && !HOST.session, null, { timeout: 30000 }).catch(() => {});
+      await sp.waitForTimeout(500);
+      const f = await startPage();
+      if (!isStart(f)) out.push('(f) the session ended while the landing loaded: ' + JSON.stringify(f));
+      await sp.unroute('**/packages/landing/main.js*');
+      // (g) #landing on a page: the start page; developer mode's cards never list the landing
+      await sp.goto(base + 'index.html#landing');
+      await sp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.picking && document.getElementById('loading').classList.contains('gone'), null, { timeout: 30000 });
+      await sp.waitForTimeout(500);
+      const g = await sp.evaluate(() => {
+        HOST.start('landing');
+        const was = HOST.dev.on(); HOST.dev.set(true); HOST.cards();
+        const card = !!document.querySelector('#picker [data-story="landing"]'), hello = !!document.querySelector('#picker [data-story="hello"]');
+        HOST.dev.set(was); HOST.cards();
+        return { key: HOST.curKey, cur: !!HOST.cur, busy: HOST.busy, picking: HOST.picking, card, hidden: HOST.packages.hidden().map(m => m.key) };
+      });
+      if (g.key || g.cur || g.busy || !g.picking || g.card) out.push('(g) #landing on a page: ' + JSON.stringify(g));
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'start page headset: ' + o));
   });

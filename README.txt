@@ -119,7 +119,9 @@ written by people the owner trusts and brought in through git), get a card on
 the Stories screen after these (list "stories" in its story.json), in the
 Experiments set (list "experiments"), or hidden (list "hidden": only in developer
 mode and by their address, #<key>). node tools/packages/scan.mjs lists them in
-packages/index.json; tools/packages/SPEC.md says how to write one.
+packages/index.json; tools/packages/SPEC.md says how to write one. One hidden
+package is the app's own: packages/landing/ (v267), the headset's Stories screen
+with no story, opened when you enter VR or AR from the start page.
 
 The design room (a table with a small model of every prop of the stories) is
 put away for now (v217): it is no longer in the app; its sources stay in

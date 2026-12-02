@@ -47,7 +47,9 @@ never a word the address already uses (`s`, `t`, `explore`, `tab`, `scene`, `vie
 - `list`: `"stories"` (default: on the Stories screen's main set of cards, after the app's own, and in Arrange all),
   `"experiments"` (v188: on the Experiments set of cards, which the main set's last card opens, page and headset; not
   in Arrange all; Add and an All stories circle take it) or `"hidden"` (opened only by its address `#<key>` or
-  `HOST.go`, and listed on the Stories screen in developer mode).
+  `HOST.go`, and listed on the Stories screen in developer mode). One hidden package is the shell's own, `landing`
+  (v267, the headset's Stories screen with no story, `HOST.bare`): never a card, not even in developer mode, never a
+  page story (`#landing` is the start page), and the service worker takes its `main.js` at install as a listed one's.
 - `needs` (optional): the oldest shell release it works with (`HOST.shell.n`); refused on an older shell, as a story.
 - `minis` (optional, v190): the file of its miniatures, `minis.js` (a `.js` file of the folder; "Miniatures" below).
 - `icon` (optional, v185): its stations' miniature in a shared room, a miniature's name `<key>.<set>`: one of its own

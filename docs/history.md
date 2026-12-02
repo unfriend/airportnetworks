@@ -25,6 +25,7 @@ The longer retellings that were moved out of the detail files, word for word, ar
 - Until v130 the guard acted only from the session going hidden until a minute after it was visible again (the tests' pretend headsets swapped their sources by hand: nothing on a headset needed the window). Since v130 (the owner, 10 November 2026: "Sometimes the right controller cannot click after standby and only going quest menu and back lets it click again") at any time of the session. Pressed and not heard came in v130.
 
 ### Headset Stories screen, Repeat, Anchor, history entries
+- v267 (2 December 2026; the owner, 26 November 2026: "we need to be able to run the stories screen independently in the future"; 2 December: "yes do it next"): Enter VR or AR from the start page opens the landing (`packages/landing/`) instead of the first story; two designs were judged, the hidden package taken as step 1 and the shell's own headset layer left for the shared library. Since then the first card (airports) loads from the headset's Stories screen where until v266 it resumed at once.
 - The headset Stories screen's layout dates from v109; until v109 it had Repeat's buttons and the Anchor button; Sound check was a panel of it until v109.
 - The back button on phones (`HOST.hist`) came in v109.
 - `HOST.xr.request(mode)` in every story's `xrStart` since v119.

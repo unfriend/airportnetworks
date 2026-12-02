@@ -41,6 +41,7 @@ and its authors: `docs/agents/stories.md` and `docs/data-and-permissions.md`.
 | `zoom` | One thread | built | Experiments; one zoom from the Earth to a gene; pastes lbi's `web.js`, `body.js`, `atp.js`, micro's `organs.js`, ppicell's cell and data |
 | `dive` | All the way in | built | Experiments; one unbroken zoom from the Earth to the double helix, a scale always on screen; pastes lbi's `web.js`, micro's `organs.js`, zoom's `nucleus.js` |
 | `cellstress`, `hello` | Cell stress test, the example package | built | Experiments |
+| `landing` | Stories | built | hidden, the shell's own (v267): the headset's Stories screen with no story, opened by `HOST.bare`; never a card or a page story |
 
 Besides the stories there is one page that is not a story (`STORY_EXTRA` in `stories/list.js`, on no Stories
 screen): the studio (`stories/studio.js`, `#studio`: the owner's own models, trigger cubes and sounds placed
@@ -104,6 +105,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
 
 ## The app in brief
 
+- Enter VR or AR from the start page (`HOST.bare`) opens `landing` outside a shared room (v267), the first story in one.
 - `HOST.start(key)` loads `packages/<key>/main.js` (the studio: `stories/studio.js`), disposes the old story,
   removes every listener it added and runs the new factory; `HOST.swap(key)` does the same in place. A VR/AR
   session survives a change of story: the new story calls `xrAdopt()`.

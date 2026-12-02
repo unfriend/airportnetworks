@@ -183,3 +183,14 @@ start page still loads the first story (airports) so that something can draw the
 to run the stories screen independently in the future, might be part of the rewriting airports anyway". It moves
 headset code from every story into the shell, so it goes with (b) or after it, as a release of its own; only a headset
 can confirm it.
+
+**Step 1 done (v267, 2 December 2026): the landing.** A hidden package of the shell's own, `packages/landing/`, built
+from the template with the same shared engine parts as every story (one empty set, one chapter, a clock that never
+runs), draws the headset's Stories screen with nothing behind it; `HOST.bare` opens it instead of the first story when
+a headset session starts from the start page outside a shared room, falls back to the first story when it is missing,
+refused or fails, and unloads it when the session ends there (`docs/agents/shell.md`, "The start screen and the
+address"). No story, `shared.js`, `FORMAT` or engine change. Left for later, with (a): **step 2**, the shell's own
+headset layer (the design that kept a `HOST.stage()` for the menu, the ships and occlusion, which find their scene only
+through `HOST.cur.collab.scene()`), the "menu with no story" audit of `shared.js` (its `curKey` and `HOST.cur` uses),
+removing the stories' own copies of the Stories screen and the studio's hand copy (`tools/studio/engine/e9_panels.js`);
+a shared room still starts the first story, and each story keeps its own Stories screen for its Stories button.
