@@ -64,11 +64,18 @@ vec4 dnucFace(vec3 xr, float pxu) {
   return vec4(c, 1.0);
 }`;
 // a lit surface (instanced or not; colour from instanceColor, a vertex colour with o.vcol, or o.color); o.frag may change
-// base (vL: the model's own position); alpha uW
+// base and n (vL: the model's own position); alpha uW. The synapse's light (src/README.md, "Shared look chunks"): any of
+// o.self, o.rimK, o.rimC, o.gloss, o.shine, o.haze given lights it by diveLitG (DIVE_LIT) instead of the plain lambert,
+// with defaults self 0.10, rimK 0.34, rimC DPAL.rim, gloss 0.16, shine 28, haze 0 (towards uDMed by diveHaze); the
+// uniforms uLit (self, rimK, gloss, haze) and uLitC (rimC) may then be driven by the set's update. None given: as before.
+// o.clip: more diveClip options (the helix's { plane: false }).
 function dnucLit(K, set, o = {}) {
   const { THREE } = K, cap = !!o.inst && !o.side && !o.shell;
+  const lit = ['self', 'rimK', 'rimC', 'gloss', 'shine', 'haze'].some(k => o[k] !== undefined), dv = (x, d) => (x === undefined ? d : x);
+  const lu = lit ? { uLit: { value: new THREE.Vector4(dv(o.self, 0.10), dv(o.rimK, 0.34), dv(o.gloss, 0.16), dv(o.haze, 0)) },
+    uLitC: { value: new THREE.Color(...dpalRGB(dv(o.rimC, DPAL.rim))) } } : {};
   const m = new THREE.ShaderMaterial({
-    uniforms: Object.assign({ uC: { value: new THREE.Color(...K.rgb(o.color || '#ffffff')) }, uW: { value: 1 } }, o.uniforms || {}),
+    uniforms: Object.assign({ uC: { value: new THREE.Color(...K.rgb(o.color || '#ffffff')) }, uW: { value: 1 } }, lu, o.uniforms || {}),
     // (an instanced element is drawn both sides: around you, where the clear room cuts it open, its inside shows as a
     // plain cut, darker, so a nucleosome cut by the room reads solid, not as a lilac sheet; in a ball the back is left out)
     side: o.side || (o.inst ? THREE.DoubleSide : THREE.FrontSide),
@@ -86,7 +93,7 @@ void main() {
   ${o.vcol ? 'vC = color;' : ''}
   vec4 mv = modelViewMatrix * p; vN = normalize(normalMatrix * n); vV = -mv.xyz; gl_Position = projectionMatrix * mv;
 }`,
-    fragmentShader: `uniform float uW; ${o.fhead || ''}
+    fragmentShader: `uniform float uW; ${lit ? DIVE_LIT + DIVE_HAZE + 'uniform vec4 uLit; uniform vec3 uLitC;' : ''}${o.fhead || ''}
 varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}
 void main() {
   ${cap ? 'if (!gl_FrontFacing && (uDSur < 0.5 || vDCap > 0.0)) discard;' : ''}
@@ -94,11 +101,13 @@ void main() {
   if (dot(n, v) < 0.0) n = -n;
   vec3 base = vC; ${o.frag || ''}
   float df = max(dot(n, l), 0.0), fr = pow(1.0 - max(dot(n, v), 0.0), 2.2), sp = pow(max(dot(reflect(-l, n), v), 0.0), 24.0);
-  gl_FragColor = vec4(base * (0.34 + 0.72 * df) + mix(base, vec3(1.0), 0.5) * fr * 0.28 + sp * 0.16, uW);
+  ${lit ? `gl_FragColor = vec4(diveLitG(base, n, v, uLitC, uLit.y, uLit.x, uLit.z, ${dv(o.shine, 28).toFixed(1)}), uW);
+  if (uLit.w > 0.0) gl_FragColor.rgb = mix(gl_FragColor.rgb, uDMed, uLit.w * diveHaze(vDiveP));`
+    : 'gl_FragColor = vec4(base * (0.34 + 0.72 * df) + mix(base, vec3(1.0), 0.5) * fr * 0.28 + sp * 0.16, uW);'}
   ${cap ? 'if (!gl_FrontFacing) gl_FragColor.rgb = base * 0.6;' : ''}
 }`,
   });
-  diveClip(m, o.shell ? { shell: true } : o.inst ? { pos: '(instanceMatrix * vec4(position, 1.0)).xyz', big: true } : {});
+  diveClip(m, Object.assign(o.shell ? { shell: true } : o.inst ? { pos: '(instanceMatrix * vec4(position, 1.0)).xyz', big: true } : {}, o.clip || {}));
   set.mats.push(m);
   return m;
 }

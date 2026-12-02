@@ -46,6 +46,23 @@ const DIVE_TIER = { min: -3, speck: [-3, -1.5], shape: [-1.7, -0.5], detail: [-0
 const DCOL = { globe: '#2f6db0', region: '#4f8f68', city: '#c9a86a', park: '#6aa84f', picnic: '#d9b38c', body: '#e8a090',
   liver: '#a8443a', lobule: '#c8665e', cell: '#dc937f', nucleus: '#8a78d8', chromatin: '#b39af0', helix: '#ffd27a',
   scale: '#e8f1ff', faint: '#8fa3bd', lit: '#ffd27a' };
+// One palette for the thread and the stage (src/README.md, "Shared look chunks"; ours, as DCOL): read by the sets that opt
+// in, nothing reads it by itself. dna: DNA from the grain to the helix (one cream thread); dnaWarm: chromosome 4's
+// territory light; core: a nucleosome's protein; rim and rimWarm: DIVE_LIT's rim colours (cool on warm things, warm on
+// the cool violet stage); mito/mitoIn: the mitochondria and their cristae (amber, as now), mitoSea/mitoSeaIn the owner's
+// alternative (sea green, the pink cytoplasm's complement: show both before choosing); the stage: nucleoplasm and
+// cytoplasm as they are drawn now, and tissue {}, the re-keyed inside of the body (the art review's top 1: dark cells,
+// luminous blood, violet nuclei; DIVE.medKey turns the medium to match); let: calmer base letters (equal lightness).
+// Colours as [r, g, b] 0..1 or '#rrggbb'; dpalV3(c) writes either as a GLSL vec3 literal.
+const DPAL = {
+  dna: '#f2dca8', dnaWarm: '#ffcf8a', core: '#b7a8dc', rim: [0.62, 0.80, 1.0], rimWarm: [1.0, 0.86, 0.62],
+  mito: [0.86, 0.50, 0.30], mitoIn: [1.0, 0.80, 0.58], mitoSea: [0.30, 0.62, 0.52], mitoSeaIn: [0.78, 0.93, 0.80],
+  nucleoplasm: [0.20, 0.16, 0.30], cytoplasm: [0.40, 0.20, 0.22],
+  tissue: { cyto: [0.48, 0.21, 0.25], membrane: [0.78, 0.50, 0.52], nucleus: [0.60, 0.48, 0.86], blood: [0.86, 0.16, 0.14] },
+  let: { A: [0.40, 0.72, 0.62], T: [0.90, 0.52, 0.58], G: [0.94, 0.72, 0.42], C: [0.56, 0.62, 0.96], N: [0.62, 0.60, 0.66] },
+};
+const dpalRGB = c => (Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(String(c).slice(i, i + 2), 16) / 255));
+const dpalV3 = c => 'vec3(' + dpalRGB(c).map(x => x.toFixed(4)).join(', ') + ')';
 // the numbers: FACTS[key].n (1 if missing), its log10
 const ZF = k => { const f = FACTS[k]; return f && isFinite(f.n) && f.n > 0 ? f.n : 1; };
 const ZL = k => Math.log10(ZF(k));
@@ -263,8 +280,11 @@ const K_PX = () => DIVE_K.U.uPx;
 const DIVE = {
   u: { uPlane: { value: 0.4 }, uCoreR: { value: 1e9 }, uCoreB: { value: -1e9 }, uCI: { value: new THREE.Matrix4() }, uRootW: { value: new THREE.Matrix4() }, uZ: { value: 7.3 },
     uDSur: { value: 0 }, uDCeil: { value: 1e9 }, uDFar: { value: 1e9 }, uDEye: { value: new THREE.Vector3(0, 0, 3.5) }, uDFaceK: { value: 1 },
-    uDHead: { value: new THREE.Vector4(0, 0, 3.5, 0) }, uDFog: { value: new THREE.Color(0, 0, 0) }, uDFade: { value: new THREE.Vector2(0, 0) }, uDOctHi: { value: 0 }, uDLod: { value: new THREE.Vector2(0, 0) } },
-  core: { r: 1.5, b: -1.5 }, lim: 3, cut: 3, z: 7.3, root: null, sets: null, F: null, Q: null, E: 90, az: 0, eye: [0, 0, 1], xr: false,
+    uDHead: { value: new THREE.Vector4(0, 0, 3.5, 0) }, uDFog: { value: new THREE.Color(0, 0, 0) }, uDFade: { value: new THREE.Vector2(0, 0) }, uDOctHi: { value: 0 }, uDLod: { value: new THREE.Vector2(0, 0) },
+    // (the shared look chunks' own: uDMed, the medium's colour diveMed(Z) on every device, a page too (uDFog is only around
+    // you); uDHz, the eye in the content frame (xyz, view units) for DIVE_HAZE)
+    uDMed: { value: new THREE.Color(0, 0, 0) }, uDHz: { value: new THREE.Vector3(0, 0, 3.5) } },
+  core: { r: 1.5, b: -1.5 }, lim: 3, cut: 3, z: 7.3, medKey: false, root: null, sets: null, F: null, Q: null, E: 90, az: 0, eye: [0, 0, 1], xr: false,
   // the surround's room (metres, src/SPEC.md "Surround"): the focus 1.2 m ahead and 0.7 m under your eyes; the chamber a
   // half ellipsoid over the plane, 2.4 m about the focus's vertical and 1.8 m high, its crown a cone (cone: its radius at
   // most 1.6 x 2.4 m x the share of the height left): its wall about 1.1 m behind your eyes at their height, 0.68 m over
@@ -288,6 +308,7 @@ bool diveCh(vec3 c) {
   float y = (c.y - uPlane) / (uDCeil - uPlane), r = length(c.xz) / uCoreR;
   return r * r + y * y < 1.0 && r < ${DIVE.sur.cone.toFixed(2)} * (1.0 - y);
 }
+bool diveHd(vec3 c) { vec3 h = c - uDHead.xyz; return dot(h, h) < uDHead.w * uDHead.w; }
 float diveChD(vec3 c) {
   float a = uCoreR, b = uDCeil - uPlane, y = max(c.y - uPlane, 0.0), q = length(c.xz), k = ${DIVE.sur.cone.toFixed(2)} * a / b;
   float e = max(max((sqrt(q * q / (a * a) + y * y / (b * b)) - 1.0) * min(a, b), (q - k * (b - y)) / sqrt(1.0 + k * k)), uPlane - c.y);
@@ -300,6 +321,14 @@ bool diveOut(vec3 c) {
   if (uDSur > 0.5) return diveCh(c) || dot(c, c) > uDFar * uDFar;
   return c.y > uPlane || c.y < uCoreB || dot(c.xz, c.xz) > uCoreR * uCoreR;
 }`;
+// (diveClip's { plane: false }: the same cut without the section plane and, around you, without the clear room: only the
+// clear ball about your head and the far sphere there; the core's radius and floor in a ball. For the leaf, the helix,
+// which nothing lies under for the plane to reveal; it replaces diveOut's body in that material's shaders)
+const DIVE_OUT_NP = `bool diveOut(vec3 c) {
+  if (uDSur > 0.5) return diveHd(c) || dot(c, c) > uDFar * uDFar;
+  return c.y < uCoreB || dot(c.xz, c.xz) > uCoreR * uCoreR;
+}`;
+const DIVE_OUT_RE = /bool diveOut\(vec3 c\) \{[^}]*\}/g;
 // around you a surface's far part is pulled in onto a dome just inside the far sphere (each level a little nearer than the
 // one it lies in, by its scale: no two fight), so the ground runs to the horizon and a membrane or the envelope closes
 // round you whole, never cut off at the far sphere; an element fades to the backdrop's colour over the sphere's last fifth
@@ -384,7 +413,10 @@ function diveClip(mat, opts = {}) {
   // only once its child's ball is past 2 (diveTMax), so nothing of it is left to vanish then; the ground hazes to the sky)
   const tail = `vDiveP = diveCP(${pos});${vcut}`
     + (dome ? ' vDiveK = 0.0; if (uDSur > 0.5) { float dl = length(vDiveP), dr = diveDomeR(); vDiveK = smoothstep(1.2 * uDFar, 2.0 * uDFar, dl); if (dl > dr) { vDiveP *= dr / dl; gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vDiveP, 1.0); } }' : '');
-  const fade = dome ? 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uDFog, vDiveK);' : mat.blending === THREE.AdditiveBlending ? 'gl_FragColor.rgb *= 1.0 - diveFade();'
+  // (opts.plane === false: no section plane, no clear room, DIVE_OUT_NP; mat.userData.diveAdd: an additive material drawn
+  // with CustomBlending (alpha only as much as it glows, the AR lesson, S5) fades as an additive one)
+  const np = opts.plane === false, npf = s => (np ? s.replace(DIVE_OUT_RE, DIVE_OUT_NP) : s);
+  const fade = dome ? 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uDFog, vDiveK);' : mat.blending === THREE.AdditiveBlending || mat.userData.diveAdd ? 'gl_FragColor.rgb *= 1.0 - diveFade();'
     : mat.transparent ? 'gl_FragColor.a *= 1.0 - diveFade();' : 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uDFog, diveFade());';
   const pre = shell || big ? m => m + '\n  ' + fd : m => m;
   if (mat.isShaderMaterial) {
@@ -395,6 +427,7 @@ function diveClip(mat, opts = {}) {
     let f = mat.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, pre);
     if (fade) { const j = f.lastIndexOf('}'); f = f.slice(0, j) + '  ' + fade + '\n' + f.slice(j); }
     mat.fragmentShader = (shell || big ? DIVE_CLIP_F : 'varying vec3 vDiveP;\n') + (dome ? 'varying float vDiveK;\n' : '') + (fade ? DIVE_FADE_F : '') + f;
+    if (np) { mat.vertexShader = npf(mat.vertexShader); mat.fragmentShader = npf(mat.fragmentShader); }
   } else {
     const prev = mat.onBeforeCompile;
     mat.onBeforeCompile = (sh, r) => {
@@ -405,8 +438,9 @@ function diveClip(mat, opts = {}) {
         .replace('#include <project_vertex>', `#include <project_vertex>\n${tail.replace(`diveCP(${pos})`, `diveCP(${p})`)}`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + (shell || big ? DIVE_CLIP_F : 'varying vec3 vDiveP;\n') + (dome ? 'varying float vDiveK;\n' : '') + (fade ? DIVE_FADE_F : ''))
         .replace(/void\s+main\s*\(\s*\)\s*\{/, pre).replace('#include <dithering_fragment>', '#include <dithering_fragment>\n' + fade);
+      if (np) { sh.vertexShader = npf(sh.vertexShader); sh.fragmentShader = npf(sh.fragmentShader); }
     };
-    mat.customProgramCacheKey = () => 'diveClip' + (shell ? 's' : big ? 'b' : 'p') + (dome ? 'd' : '') + fade.length + (prev ? String(prev) : '');
+    mat.customProgramCacheKey = () => 'diveClip' + (shell ? 's' : big ? 'b' : 'p') + (dome ? 'd' : '') + (np ? 'n' : '') + fade.length + (prev ? String(prev) : '');
   }
   mat.userData.diveClip = shell ? 'shell' : 'clip';
   return mat;
@@ -454,11 +488,56 @@ float diveOctave(vec3 xp, float lam0, float pxu) {
 // the pixels one set unit spans at the focus, at scale s (view units a unit): the view's 2 units fill the screen's height
 const divePxu = s => s * K_PX().value;
 
+// ------------------------------------------------------------------------------------- the shared look chunks --
+// (src/README.md, "Shared look chunks": the synapse's lit(), sprites as lit balls, depth haze; a set opts in by pasting
+// the chunk into its fragment shader before main; nothing uses them by itself. The material must go through diveClip,
+// which gives it DIVE.u's uniforms (uDMed, uDHz) and vDiveP.)
+// S1 diveLit: nothing black (the ambient leans to the medium, a hemisphere, a wrap), a coloured rim, a self term, a
+// highlight. n, v unit vectors in the light's frame (view space, as dnucLit: the one light (-0.45, 0.6, 0.65)).
+const DIVE_LIT = `
+uniform vec3 uDMed;
+vec3 diveLitG(vec3 base, vec3 n, vec3 v, vec3 rimC, float rimK, float self, float gloss, float shine) {
+  vec3 l = normalize(vec3(-0.45, 0.6, 0.65));
+  float nl = dot(n, l), df = max(nl, 0.0), wrap = 0.5 + 0.5 * nl, hemi = 0.5 + 0.5 * n.y;
+  float fr = pow(1.0 - max(dot(n, v), 0.0), 2.5), sp = pow(max(dot(reflect(-l, n), v), 0.0), shine);
+  vec3 amb = mix(vec3(0.30), 2.0 * uDMed, 0.35) * (0.7 + 0.6 * hemi);
+  return base * (amb + 0.60 * df + 0.14 * wrap * wrap + self) + rimC * (rimK * fr) + vec3(gloss * sp);
+}
+vec3 diveLit(vec3 base, vec3 n, vec3 v, vec3 rimC, float rimK, float self) { return diveLitG(base, n, v, rimC, rimK, self, 0.16, 28.0); }
+`;
+// S3 diveHaze(p): aerial perspective, 0 at the focus's distance from the eye, rising from 1.05 to 2.2 times it (p: the
+// content frame, vDiveP). The caller mixes towards its medium by its own strength.
+const DIVE_HAZE = `
+uniform vec3 uDHz;
+float diveHaze(vec3 p) { float e = length(uDHz); return e > 0.0 ? smoothstep(1.05, 2.2, length(p - uDHz) / e) : 0.0; }
+`;
+// S2 diveBall(c, r2, base, px, med, haze, p): a point sprite as a lit ball. c = (gl_PointCoord - 0.5) * 2.0, r2 = dot(c, c)
+// (discard r2 > 1 first), px the sprite's size in pixels (pass it as a varying), med the medium's colour, haze the
+// strength of diveHaze(p) (0: none, the park's crowns). The limb is softened by COLOUR towards med over its last 2.5 px,
+// not by alpha: these sprites write depth. Needs DIVE_HAZE pasted before it.
+const DIVE_BALL = `
+vec3 diveBall(vec2 c, float r2, vec3 base, float px, vec3 med, float haze, vec3 p) {
+  float z = sqrt(max(1.0 - r2, 0.0)), r = sqrt(r2);
+  vec3 n = vec3(c.x, -c.y, z), l = normalize(vec3(-0.45, 0.6, 0.65));
+  float df = max(dot(n, l), 0.0), fr = pow(1.0 - z, 2.5), sp = pow(max(dot(reflect(-l, n), vec3(0.0, 0.0, 1.0)), 0.0), 24.0);
+  vec3 col = base * (0.30 + 0.74 * df) * (0.78 + 0.22 * smoothstep(-0.8, 0.4, n.y)) + vec3(0.62, 0.80, 1.0) * 0.26 * fr + vec3(0.12 * sp);
+  if (haze > 0.0) col = mix(col, med, haze * diveHaze(p));
+  return mix(col, med, 0.6 * smoothstep(1.0 - 2.5 / max(px, 3.0), 1.0, r));
+}
+`;
+
 // ------------------------------------------------------------------------------------------- the backdrop --
-// a headset's backdrop in VR (section 7), a smooth function of Z only: space black, dusk over the city, dark warm red in
-// the body, deep teal in tissue and cell, violet-grey in the nucleus; [r, g, b] 0..1
-const DIVE_SKY = [[7.3, [0.01, 0.015, 0.03]], [5.0, [0.03, 0.04, 0.08]], [3.5, [0.10, 0.08, 0.12]], [1.0, [0.08, 0.06, 0.08]],
-  [-0.5, [0.16, 0.04, 0.04]], [-2.5, [0.05, 0.12, 0.13]], [-4.5, [0.04, 0.10, 0.12]], [-5.5, [0.10, 0.09, 0.14]], [-8.4, [0.08, 0.08, 0.11]]];
+// a headset's backdrop in VR (section 7), a smooth function of Z only: space black, a dusk blue-rose over the city, a light
+// evening sky over the park (the lawn in the sun, the zoom review: no longer floodlit at night), held until the eyes near
+// the skin, then the body's dark warm red (from Z -0.5 to -1.1; the eyes pass the skin near -1.65), deep teal in tissue and cell,
+// violet-grey in the nucleus; [r, g, b] 0..1. Around you the ground hazes to it at the far sphere (uDFog).
+const DIVE_SKY = [[7.3, [0.01, 0.015, 0.03]], [5.0, [0.03, 0.04, 0.08]], [3.5, [0.30, 0.27, 0.38]], [1.0, [0.42, 0.44, 0.55]],
+  [-0.5, [0.42, 0.44, 0.55]], [-1.1, [0.16, 0.04, 0.04]], [-2.5, [0.05, 0.12, 0.13]], [-4.5, [0.04, 0.10, 0.12]], [-5.5, [0.10, 0.09, 0.14]], [-8.4, [0.08, 0.08, 0.11]]];
+// around you, a sky over your head from Z 5 to -1.2 (the zoom review: something overhead before the body): the backdrop's
+// ball shaded as a gradient of DIVE_SKY's colour, a warm glow at the horizon to a darker zenith (the engine's stars are
+// there above Z 4.6). Off: it adds a shaded layer over the half of the view the ground leaves (bench A/B first).
+const DX_SKY = false;
+const diveSkyK = Z => (DX_SKY ? Math.max(0, Math.min(1, (Z + 1.2) / 0.4)) * Math.max(0, Math.min(1, (5.0 - Z) / 0.5)) : 0);
 // (out: an array to write into, kept by the caller, so a headset's frame allocates nothing)
 function diveSky(Z, out = [0, 0, 0]) {
   const S = DIVE_SKY;
@@ -482,8 +561,14 @@ function diveSky(Z, out = [0, 0, 0]) {
 // (no full-view pass under everything), and before the see-through things, which blend over it.
 const DIVE_MED = [[-1.5, null], [-1.9, [0.17, 0.06, 0.05]], [-2.6, [0.20, 0.08, 0.07]], [-4.3, [0.22, 0.11, 0.10]], [-4.8, [0.28, 0.16, 0.16]],
   [-6.45, [0.27, 0.16, 0.17]], [-6.85, [0.15, 0.12, 0.22]], [-8.4, [0.13, 0.11, 0.20]]];   // (the eyes pass the envelope near -6.7)
+// the inside of the body re-keyed (the art review's top 1: dark cells, luminous blood): the tissue and the cytoplasm a
+// deep wine, darker than the re-keyed cells (DPAL.tissue) that float in it; the body's and the nucleus's rows as above.
+// Used while DIVE.medKey is true: the sets that re-key their colours (lobule, liver, cell) set it at their build, one
+// switch for all, so no hand-over shows a medium of the other key.
+const DIVE_MED_KEY = [[-1.5, null], [-1.9, [0.17, 0.06, 0.05]], [-2.6, [0.15, 0.05, 0.07]], [-4.3, [0.16, 0.06, 0.09]], [-4.8, [0.19, 0.08, 0.11]],
+  [-6.45, [0.19, 0.09, 0.13]], [-6.85, [0.15, 0.12, 0.22]], [-8.4, [0.13, 0.11, 0.20]]];
 function diveMed(Z, out = [0, 0, 0]) {
-  const M = DIVE_MED;
+  const M = DIVE.medKey ? DIVE_MED_KEY : DIVE_MED;
   if (Z >= M[0][0]) return diveSky(Z, out);
   let a, b, x = 0;
   if (Z <= M[M.length - 1][0]) { a = b = M[M.length - 1][1]; }
@@ -501,11 +586,12 @@ const diveMedK = Z => (Z >= -1.5 ? 0 : Z <= -1.9 ? 1 + Math.min(1, Math.max(0, (
 function diveBackdrop(K, root) {
   const { THREE } = K;
   const m = new THREE.ShaderMaterial({
-    uniforms: { uDFog: DIVE.u.uDFog, uK: { value: 0 } },
+    uniforms: { uDFog: DIVE.u.uDFog, uK: { value: 0 }, uSky: { value: 0 } },
     vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec3 uDFog; uniform float uK; varying vec3 vD;
+    fragmentShader: `uniform vec3 uDFog; uniform float uK, uSky; varying vec3 vD;
 ${DIVE_OCTAVE}
-void main() { vec3 d = normalize(vD); float n = 0.65 * diveNoise(d * 7.0) + 0.35 * diveNoise(d * 23.0 + 5.1); gl_FragColor = vec4(uDFog * (1.0 + uK * (0.5 * n - 0.25)), 1.0); }`,
+void main() { vec3 d = normalize(vD);
+  if (uSky > 0.0) { float up = smoothstep(-0.05, 0.75, d.y); gl_FragColor = vec4(mix(uDFog * (1.0 + 0.25 * uSky) + vec3(0.05, 0.025, 0.0) * uSky, uDFog * (1.0 - 0.4 * uSky), up), 1.0); return; } float n = 0.65 * diveNoise(d * 7.0) + 0.35 * diveNoise(d * 23.0 + 5.1); gl_FragColor = vec4(uDFog * (1.0 + uK * (0.5 * n - 0.25)), 1.0); }`,
     side: THREE.BackSide, depthWrite: false,
   });
   const g = new THREE.SphereGeometry(1, 32, 16);
@@ -533,7 +619,7 @@ function diveSetup(K, sets, root) {
 }
 // one level's geometry (a load step: each under 100 ms; a set may build in parts: build returns true while it has more)
 function diveBuild(K, k) { const s = DIVE.sets[k]; return s.build ? s.build(K, DIVE.F[k]) === true : false; }
-const _dvh = new THREE.Vector3(), _dvc = [0, 0, 0], _dvm = new THREE.Matrix4(), _dvx = new THREE.Vector3(), _dvy = new THREE.Vector3(), _dvz = new THREE.Vector3(), _dvq = new THREE.Quaternion(), _dve = new THREE.Vector3(), _dva = new THREE.Vector3(0, 1, 0);
+const _dvh = new THREE.Vector3(), _dvc = [0, 0, 0], _dvd = [0, 0, 0], _dvm = new THREE.Matrix4(), _dvx = new THREE.Vector3(), _dvy = new THREE.Vector3(), _dvz = new THREE.Vector3(), _dvq = new THREE.Quaternion(), _dve = new THREE.Vector3(), _dva = new THREE.Vector3(0, 1, 0);
 // Each frame: the zoom Z (and story time t, for idle motion), S the params (S.dz is written here); o: { xr (a headset:
 // the core on, no page turn), sur (around you), head (around you: your head in the scene's world frame, a Vector3; default
 // your eyes where the room places them), eye ([x, y, z]: towards the eye from the focus, in the root's parent's frame;
@@ -567,7 +653,7 @@ function diveApply(Z, t, S, o = {}) {
     U.uDEye.value.set(0, 0, 3.5);
   }
   root.position.set(0, 0, 0);
-  if (DIVE.bg) { const k = sur ? diveMedK(Z) : 0; DIVE.bg.visible = k > 0; DIVE.bg.material.uniforms.uK.value = k; DIVE.bg.scale.setScalar(0.97 * R.far / R.m); }
+  if (DIVE.bg) { const k = sur ? diveMedK(Z) : 0, sk = sur ? diveSkyK(Z) : 0; DIVE.bg.visible = k > 0 || sk > 0; DIVE.bg.material.uniforms.uK.value = k; DIVE.bg.material.uniforms.uSky.value = sk; DIVE.bg.scale.setScalar(0.97 * R.far / R.m); }
   root.updateMatrixWorld(true);
   U.uRootW.value.copy(root.matrixWorld); U.uCI.value.copy(root.matrixWorld).invert();
   // the core (a ball in a headset), the chamber and the far sphere (around you), nothing on a page; DIVE.lim: how far
@@ -589,7 +675,12 @@ function diveApply(Z, t, S, o = {}) {
     U.uCoreR.value = o.xr ? DIVE.core.r : 1e9; U.uCoreB.value = o.xr ? DIVE.core.b : -1e9; U.uDCeil.value = 1e9; U.uDFar.value = 1e9; U.uDFaceK.value = 1;
     U.uDFade.value.set(0, 0); U.uDHead.value.w = 0; U.uDOctHi.value = 0; DIVE.headLow = false;
     DIVE.lim = DIVE.cut = o.xr ? DIVE.core.r : 3;
+    // (the eye for DIVE_HAZE: 3.5 view units towards the eye from the focus, as a page's camera, in the content frame)
+    const d = o.eye || DIVE.eye, dl = Math.hypot(d[0], d[1], d[2]) || 1;
+    U.uDHz.value.set(3.5 * d[0] / dl, 3.5 * d[1] / dl, 3.5 * d[2] / dl).applyMatrix4(U.uCI.value);
   }
+  if (sur) U.uDHz.value.copy(U.uDEye.value);
+  { const c = diveMed(Z, _dvd); U.uDMed.value.setRGB(c[0], c[1], c[2]); }
   let rooms = false;
   for (let i = 0; i < DIVE_CHAIN.length; i++) {
     const k = DIVE_CHAIN[i], s = sets[k], sc = Math.pow(10, s.L - Z), lf = s.L - Z;

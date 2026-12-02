@@ -20,7 +20,13 @@ const SCALE = {
   win: 0.8, y: -0.74, nTop: 7, nBot: -9, top: 0.82, bot: -0.52,   // (the nominal page: ruler 0.8 of the view's 2 units, under the focus)
   xr: { len: 1.6, ry: -0.74, lx: 1.75, top: 0.85, bot: -0.75, ts: 1.3, rs: 1.5 },   // (a headset: the ladder beside the core, radius 1.5; rs: the ruler's values larger again, barely readable at 1.3)
   rulerH: 0.06, powH: 0.04, nameH: 0.045, gap: 0.5,  // (label heights, view units; gap: the names' least spacing, decades)
-  calm: [1.5, 3],   // (the ladder's text by its distance from the bead, decades: full within calm[0], down to ticks only past calm[1])
+  calm: [1.5, 3],   // (the ladder's text by its distance from the bead, decades: full within calm[0], down to ticks only past calm[1]; a headset's)
+  calmPage: [0.9, 2.0],   // (a page's: three or four names at full strength, the rest ticks; the art review's calmer ladder)
+  // the soft plate behind the ruler and the ladder wherever the scene is light (the zoom review's dark plate, the art
+  // review's soft ground, the craft review's scrim S6): its strength by Z alone, in from Z 3.6 to 3.2 (the city's lights
+  // to the park), out from -6.5 to -6.8 (the dark nucleus), in again from -8.1 to -8.25 (the helix behind the ladder);
+  // a page's peak alpha. Drawn as two quads of the labels' own draw (no draw more), under the text.
+  plate: { in: [3.6, 3.2], out: [-6.5, -6.8], end: [-8.1, -8.25], a: 0.55 },
   lay: { len: 1.6, ry: -0.74, lx: 1.05, top: 0.82, per: 1.54 / 16, phone: 0, ts: 1, rs: 1 },
 };
 // the landmarks (section 6): name, FACTS key, grey (a mark off the path)
@@ -72,21 +78,25 @@ const scaleLadZ = y => SCALE.nTop - (SCALE.lay.top - y) / SCALE.lay.per;
 // the read-out: [the band's name, 'the view: about 3 km across'] (at most 10 Hz on a page: the engine asks)
 const scaleReadout = Z => [diveBandAtZ(Z).name, 'the view: ' + diveSize(Math.pow(10, Z)) + ' across'];
 
+// the soft plate on a page (on), and in a headset's VR ball (off until a bench A/B: a blended quad over about a tenth of
+// the view; around you the ladder is hidden while the story plays, in AR the opaque plate stands as before)
+const DX_PLATE_PAGE = true, DX_PLATE_VR = false;
 SETS.scale = function (K) {
   const { THREE } = K, set = K.newSet('scale'), col = K.rgb(DCOL.scale), lit = K.rgb(DCOL.lit), faint = K.rgb(DCOL.faint);
   const NT = SCALE.nTop, ND = 18, NP = SCALE.nTop - SCALE.nBot + 1, MK = SCALE_MARKS;
   // the layout and Z: every shader reads these (written by update; nothing else changes a frame)
   const U = {
     uLogL: { value: 7.3 + Math.log10(0.8) }, uZ: DIVE.u.uZ, uLen: { value: 1.6 }, uRY: { value: SCALE.y }, uLX: { value: 1.05 },
-    uTop: { value: SCALE.top }, uPer: { value: (SCALE.top - SCALE.bot) / 16 }, uD3: { value: 9 }, uNames: { value: 1 }, uPhone: { value: 0 }, uTS: { value: 1 }, uRS: { value: 1 }, uOpq: { value: 0 }, uOff: { value: new Float32Array(Math.max(1, MK.length)) },
+    uTop: { value: SCALE.top }, uPer: { value: (SCALE.top - SCALE.bot) / 16 }, uD3: { value: 9 }, uNames: { value: 1 }, uPhone: { value: 0 }, uTS: { value: 1 }, uRS: { value: 1 }, uOpq: { value: 0 }, uCalm: { value: new THREE.Vector2(SCALE.calm[0], SCALE.calm[1]) }, uPlA: { value: 0 }, uOff: { value: new Float32Array(Math.max(1, MK.length)) },
     uCol: { value: new THREE.Color(col[0], col[1], col[2]) }, uLit: { value: new THREE.Color(lit[0], lit[1], lit[2]) },
     uGrey: { value: new THREE.Color(faint[0], faint[1], faint[2]) }, uA: set.uA, uPx: K.U.uPx,
   };
-  const LAD = `uniform float uLogL, uZ, uLen, uRY, uLX, uTop, uPer, uD3, uNames, uPhone, uTS, uRS, uOpq;
+  const LAD = `uniform float uLogL, uZ, uLen, uRY, uLX, uTop, uPer, uD3, uNames, uPhone, uTS, uRS, uOpq, uPlA; uniform vec2 uCalm;
 uniform float uOff[${Math.max(1, MK.length)}];
 float ladY(float L) { return uTop - (${NT.toFixed(1)} - L) * uPer; }
-// (calm: 1 within ${SCALE.calm[0]} decades of the bead, down to 0 past ${SCALE.calm[1]}: by Z, never by time)
-float calm(float L) { return 1.0 - smoothstep(${SCALE.calm[0].toFixed(2)}, ${SCALE.calm[1].toFixed(2)}, abs(uZ - L)); }
+// (calm: 1 within uCalm.x decades of the bead, down to 0 past uCalm.y (SCALE.calm a headset's, calmPage a page's): by Z,
+// never by time)
+float calm(float L) { return 1.0 - smoothstep(uCalm.x, uCalm.y, abs(uZ - L)); }
 const vec3 PLATE = vec3(0.035, 0.045, 0.065);   // (the AR plate's colour, as its fragment shader's)
 const vec4 OUT = vec4(2.0, 2.0, 2.0, 1.0);
 `;
@@ -150,6 +160,8 @@ void main() { vec2 c = gl_PointCoord - 0.5; float r = dot(c, c); if (r > 0.25) d
   DIVE_RULER.forEach((t, i) => texts.push({ t, kind: 0, n: NT - i, h: SCALE.rulerH }));
   for (let i = 0; i < NP; i++) texts.push({ pow: NT - i, kind: 1, n: NT - i, h: SCALE.powH });
   MK.forEach((m, i) => texts.push({ t: m.name + ' · ' + m.size, kind: 2, n: m.L, off: i, grey: m.grey, h: SCALE.nameH }));
+  // (the soft plate: kind 3 behind the ruler, 4 behind the ladder; first in the index, so drawn under every text)
+  texts.unshift({ kind: 3, plate: 1, n: 0, h: 0 }, { kind: 4, plate: 1, n: 0, h: 0 });
   const TW = 1024, TH = 512, RH = 40, PAD = 8, doc = typeof document !== 'undefined' && document.createElement ? document : null;
   let cv = null, cx = null;
   if (doc) { cv = doc.createElement('canvas'); cv.width = TW; cv.height = TH; cx = cv.getContext('2d'); }
@@ -159,6 +171,7 @@ void main() { vec2 c = gl_PointCoord - 0.5; float r = dot(c, c); if (r > 0.25) d
   if (cx) { cx.textBaseline = 'middle'; cx.lineJoin = 'round'; cx.lineWidth = 6; cx.strokeStyle = 'rgba(0,0,0,0.75)'; cx.fillStyle = '#ffffff'; }
   let x = 0, y = 0;
   for (const L of texts) {
+    if (L.plate) { L.uv = [0, 0, 1, 1]; L.asp = 1; continue; }
     // (10^n m: the exponent drawn small and raised, a real minus)
     const ex = L.pow !== undefined ? (L.pow < 0 ? SUP : '') + Math.abs(L.pow) : '';
     const w = Math.ceil(L.pow !== undefined ? measure('10', 28) + measure(ex, 19) + measure(' m', 28) + 2 : measure(L.t, 28)) + 2 * PAD;
@@ -190,9 +203,9 @@ void main() { vec2 c = gl_PointCoord - 0.5; float r = dot(c, c); if (r > 0.25) d
   qg.setAttribute('aL', new THREE.BufferAttribute(qa, 4));
   qg.setAttribute('aW', new THREE.BufferAttribute(qw, 2));
   qg.setIndex(qi);
-  const qm = mat(`attribute vec4 aL; attribute vec2 aW; varying vec2 vUv; varying vec4 vC; uniform vec3 uCol, uLit, uGrey;
+  const qm = mat(`attribute vec4 aL; attribute vec2 aW; varying vec2 vUv; varying vec4 vC; varying float vK; uniform vec3 uCol, uLit, uGrey;
 void main() {
-  vUv = uv; float h = aW.y * uTS, w = aW.x * h, a = 1.0; vec3 c = uCol, p;
+  vUv = uv; vK = aL.x; float h = aW.y * uTS, w = aW.x * h, a = 1.0; vec3 c = uCol, p;
   if (aL.x < 0.5) {
     // (a ruler value over its tick: in while the tick is 0.08 to 0.1 along, out from 0.8 to its end: the next value,
     // a decade down, is at a tenth of the way, so the two ramps are one and the same and their alphas sum to 1: a value
@@ -206,6 +219,13 @@ void main() {
     float f = mix(0.25, 1.0, calm(aL.y)); a = 0.6; c = uGrey;
     if (uOpq > 0.5) c = mix(PLATE, c, f); else a *= f;
     p = vec3(uLX + 0.03 * uTS + position.x * w, ladY(aL.y) + (position.y - 0.5) * h, 0.0);
+  } else if (aL.x > 2.5) {
+    // (the soft plate (SCALE.plate): reaching past the longest name and the ruler's ends, its edges soft in the fragment)
+    a = uPlA * (aL.x < 3.5 ? 0.8 : 1.0); c = PLATE;
+    vec2 lo = aL.x < 3.5 ? vec2(-0.5 * uLen - 0.16, uRY - 0.08) : vec2(uLX - 0.8 * uTS, ladY(${SCALE.nBot.toFixed(1)}) - 0.1);
+    vec2 hi = aL.x < 3.5 ? vec2(0.5 * uLen + 0.16, uRY + 0.13 + ${SCALE.rulerH.toFixed(3)} * uTS * uRS) : vec2(uLX + 0.22 * uTS, ladY(${(SCALE.nTop + 0.5).toFixed(1)}) + 0.08);
+    p = vec3(mix(lo, hi, position.xy), 0.0); vUv = position.xy;
+    if (aL.x > 3.5) vUv.y = ${NT.toFixed(1)} - (uTop - p.y) / uPer - uZ;   // (the ladder's: decades from the bead, where the names show)
   } else {
     // (a landmark's name: the nearest brightest, passed ones lit, coming ones dim; full only near the bead, gone past
     // calm[1] decades (the ladder calm: ticks and the bead only far off); on a phone the two nearest only. On AR's opaque
@@ -220,8 +240,15 @@ void main() {
   if (a < 0.002) { gl_Position = OUT; return; }
   vC = vec4(c, a);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-}`, `uniform sampler2D uMap; uniform float uA; varying vec2 vUv; varying vec4 vC;
-void main() { vec4 t = texture2D(uMap, vUv); float l = max(t.r, max(t.g, t.b)); if (t.a < 0.02) discard; gl_FragColor = vec4(vC.rgb * l, t.a * vC.a * uA); }`);
+}`, `uniform sampler2D uMap; uniform float uA; varying vec2 vUv; varying vec4 vC; varying float vK;
+void main() {
+  if (vK > 2.5) {   // (the plate: densest under the text, soft to nothing at its edges, most softly towards the scene's middle; the
+    // ladder's a cloud about the bead, as tall as the names it shows)
+    vec2 u = vUv; float e = vK < 3.5 ? smoothstep(0.0, 0.2, u.x) * smoothstep(1.0, 0.8, u.x) * smoothstep(0.0, 0.35, u.y) * smoothstep(1.0, 0.65, u.y)
+      : smoothstep(0.0, 0.45, u.x) * smoothstep(1.0, 0.85, u.x) * (1.0 - smoothstep(1.2, 2.6, abs(u.y)));
+    gl_FragColor = vec4(vC.rgb, vC.a * e * uA); return;
+  }
+  vec4 t = texture2D(uMap, vUv); float l = max(t.r, max(t.g, t.b)); if (t.a < 0.02) discard; gl_FragColor = vec4(vC.rgb * l, t.a * vC.a * uA); }`);
   const labels = new THREE.Mesh(qg, qm);
 
   // ---- the AR plate: two dark rectangles behind the ruler and the ladder (aR = (which, corner x, corner y)), only in AR
@@ -239,7 +266,8 @@ void main() {
   const plate = new THREE.Mesh(rg, rm);
   plate.visible = false;
 
-  plate.renderOrder = 100; lines.renderOrder = 101; points.renderOrder = 102; labels.renderOrder = 103;
+  // (the labels' draw holds the soft plate, so it goes first; its text meets the lines and dots nowhere)
+  plate.renderOrder = 100; labels.renderOrder = 100.5; lines.renderOrder = 101; points.renderOrder = 102;
   for (const o of [plate, lines, points, labels]) o.frustumCulled = false;
   set.mats.push(lm, pm, qm, rm);
   set.group.add(plate, lines, points, labels);
@@ -296,6 +324,12 @@ void main() {
       U.uNames.value = DIVE.xr && lm2 === 'hidden' ? 0 : 1;
       plate.visible = !!(DIVE.xr && !DIVE.sur.on && typeof XR !== 'undefined' && XR && !XR.clear);   // (AR: XR.clear is false there, the room shows; around you it is hidden)
       U.uOpq.value = plate.visible ? 1 : 0;
+      // (the soft plate: on a page; in a headset's VR ball only with DX_PLATE_VR (a blended layer: bench A/B first))
+      const P = SCALE.plate, ss = (x, a, b) => { const u = Math.max(0, Math.min(1, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+      const pk = ss(Z, P.in[0], P.in[1]) * (1 - ss(Z, P.out[0], P.out[1])) + ss(Z, P.end[0], P.end[1]);
+      const pOn = DIVE.xr ? DX_PLATE_VR && !DIVE.sur.on && !plate.visible : DX_PLATE_PAGE;
+      U.uPlA.value = pOn ? P.a * pk : 0;
+      const cm = DIVE.xr ? SCALE.calm : SCALE.calmPage; U.uCalm.value.set(cm[0], cm[1]);
     },
     counts() { return { draws: plate.visible ? 4 : 3, tris: 2 * NQ + (plate.visible ? 4 : 0), points: NPt, segs: nSeg }; },
   });
