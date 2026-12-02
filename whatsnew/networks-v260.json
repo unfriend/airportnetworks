@@ -1,0 +1,22 @@
+{
+  "version": "networks-v260",
+  "date": "2026-12-02",
+  "new": [
+    "Small World: the spark's result now stays on the board for about five seconds, so there is time to read it.",
+    "Once the whole room is one colour, the spark starts five seconds later instead of waiting for the weave to run out.",
+    "When nobody is three hops from anybody, the game skips the shortcuts and the second spark and says the web was already small.",
+    "The end of a game only claims a small world when the shortcuts shortened the same reach; otherwise it says what the second spark did.",
+    "The red far rings are larger and brighter, and at one world a gold ring spreads from every node.",
+    "An arch or bench switched off by another trigger cube now lets nobody in or out."
+  ],
+  "test": [
+    "On the Quest: open Small World and play a game. After each spark, the board should keep its result for about five seconds.",
+    "Weave the room into one colour: the board's timer should drop to five seconds, and a gold ring should spread from every node.",
+    "In the shortcut phase, the red rings should be easy to see from where you stand."
+  ],
+  "untested": [
+    "Everything with several headsets: real people lingering, the referee handing over, and late joiners.",
+    "How the larger red rings and the gold ring read over passthrough.",
+    "The chimes, the five sounds and the spoken welcome are unheard."
+  ]
+}

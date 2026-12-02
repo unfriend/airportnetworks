@@ -17862,9 +17862,9 @@ function gogDraw(own) {
 }
 const NET_MAX = 12, NET_LINKS = 66, NET_ON_MAX = 16, NET_EV = ['link', 'merge', 'one', 'count', 'spark', 'hop', 'far', 'end'];
 const NET_NODE_KINDS = ['o', 'p', 'e'], NET_BOARD_KINDS = ['o', 'p', 'v'];
-const NET_COUNT = 3000, NET_TAIL = 1000, NET_SPARK_MAX = 15000, NET_END = 20000, NET_RISE = 2000, NET_WRITE = 250, NET_LATE = 1500;
+const NET_COUNT = 3000, NET_TAIL = 5000, NET_SPARK_MAX = 15000, NET_END = 20000, NET_RISE = 2000, NET_WRITE = 250, NET_LATE = 1500, NET_ONE = 5000;
 const NET_CHEST = 1.3, NET_SKY = 2.3, NET_RING_Y = 0.036, NET_RING_R = 0.3, NET_BAND = 0.055, NET_GAP = 0.15;
-const NET_RINGS = NET_MAX * (NET_MAX + 2);
+const NET_RINGS = LIMITS.n * NET_MAX * (NET_MAX + 3), NET_LINES = LIMITS.n * NET_LINKS;
 const NET_PAL = ['#46d9ff', '#ff6b8b', '#ffd166', '#7ae582', '#b388ff', '#ff9f43', '#4dd0e1', '#f78fb3', '#c5e1a5', '#90caf9', '#ffab91', '#e6ee9c'];
 const NET_PENTA = [0, 2, 4, 7, 9], NET_BASE = 261.63;
 const NET_NONE = Object.freeze([]);
@@ -17962,6 +17962,14 @@ function netComps(A, N) {
   for (let i = 0; i < N; i++) { c[i] = f(i); roots.add(c[i]); }
   return { c, n: roots.size };
 }
+function netOneAt(N, links, T) {
+  if (N < 2) return -1;
+  const p = new Int8Array(N), f = i => { while (p[i] !== i) i = p[i] = p[p[i]]; return i; };
+  for (let i = 0; i < N; i++) p[i] = i;
+  let n = N;
+  for (const l of links.filter(x => x.t < T).sort((x, y) => x.t - y.t)) { const a = f(l.a), b = f(l.b); if (a !== b) { p[Math.max(a, b)] = Math.min(a, b); if (--n === 1) return l.t; } }
+  return -1;
+}
 function netDerive(it) {
   const cur = STU.nr.get(it.id) || null, rec = it.rec;
   if (it.nd && it.nd.cur === cur && it.nd.rec === rec) return it.nd;
@@ -17978,27 +17986,32 @@ function netDerive(it) {
   D.tl = [];
   if (D.at && N) {
     const beat = rec.beat * 1000;
-    D.s1 = D.at + NET_COUNT + rec.weave * 1000;
+    const w1 = D.at + NET_COUNT + rec.weave * 1000;
+    D.one = netOneAt(N, links, w1);
+    D.s1 = D.one >= 0 ? Math.max(D.at + NET_COUNT, Math.min(w1, D.one + NET_ONE)) : w1;
     const A1 = netAdj(N, links, D.s1), deg1 = new Int8Array(N);
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) deg1[i] += A1[i * N + j];
     let s = -1;
     for (let i = 0; i < N; i++) { const ok = deg1[i] > 0 || !deg1.some(v => v > 0); if (ok && (s < 0 || deg1[i] < deg1[s] || (deg1[i] === deg1[s] && nodes[i] < nodes[s]))) s = i; }
     D.start = s;
     D.sp1 = netBfs(A1, N, s);
-    D.L1 = Math.min(NET_SPARK_MAX, (D.sp1.h + 1) * beat + NET_TAIL);
-    D.x1 = D.s1 + D.L1; D.s2 = D.x1 + rec.shortcut * 1000;
+    D.L1 = Math.min(NET_SPARK_MAX, (D.sp1.h + 1) * beat) + NET_TAIL;
     D.far = netHops(A1, N);
+    D.skip = !D.far.some(h => h < 0 || h >= 3);
+    D.x1 = D.s1 + D.L1; D.s2 = D.x1 + (D.skip ? 0 : rec.shortcut * 1000);
     D.sc = new Uint8Array(N);
     for (const l of links) if (l.s) D.sc[l.a] = D.sc[l.b] = 1;
-    D.sp2 = netBfs(netAdj(N, links, D.s2), N, s);
-    D.L2 = Math.min(NET_SPARK_MAX, (D.sp2.h + 1) * beat + NET_TAIL);
+    D.sp2 = D.skip ? D.sp1 : netBfs(netAdj(N, links, D.s2), N, s);
+    D.L2 = D.skip ? 0 : Math.min(NET_SPARK_MAX, (D.sp2.h + 1) * beat) + NET_TAIL;
     D.e = D.s2 + D.L2; D.done = D.e + NET_END;
     D.bestNew = -1;
     for (const S of [D.sp1, D.sp2]) if (N >= 2 && S.n === N && (D.bestNew < 0 || S.h < D.bestNew)) D.bestNew = S.h;
     D.tl.push([D.at, 'count', 3], [D.at + 1000, 'tick', 2], [D.at + 2000, 'tick', 1], [D.s1, 'spark', 1]);
     for (let h = 1; h <= D.sp1.h; h++) D.tl.push([D.s1 + h * beat, 'hop', h]);
-    D.tl.push([D.x1, 'far', 0], [D.s2, 'spark', 2]);
-    for (let h = 1; h <= D.sp2.h; h++) D.tl.push([D.s2 + h * beat, 'hop', -h]);
+    if (!D.skip) {
+      D.tl.push([D.x1, 'far', 0], [D.s2, 'spark', 2]);
+      for (let h = 1; h <= D.sp2.h; h++) D.tl.push([D.s2 + h * beat, 'hop', -h]);
+    }
     D.tl.push([D.e, 'end', 0]);
     D.lay = null;
   }
@@ -18045,7 +18058,7 @@ function netRt() {
   const v = () => Array.from({ length: NET_MAX }, () => new THREE.Vector3());
   return { src: { id: '', since: 1e15, cut: false }, kRec: null, kCur: null, kHide: NET_NONE, tm: new Map(), keys: null, keyN: null, inn: new Map(), wAt: -1e9, clrAt: 0, nl: 0,
     gp: v(), top: v(), have: new Uint8Array(NET_MAX), col: Array.from({ length: NET_MAX }, () => new THREE.Color()), colId: [], swell: new Float64Array(NET_MAX),
-    ev: null, crown: { i: -1, from: new THREE.Vector3(), at: -1e9, p: new THREE.Vector3(), seen: false } };
+    ev: null, oneAt: -1e9, cT: -1, crown: { i: -1, from: new THREE.Vector3(), at: -1e9, p: new THREE.Vector3(), seen: false } };
 }
 const netMe = () => { if (NET.me !== null) return NET.me; const m = behMe(); if (NET.meSrc !== m) { NET.meSrc = m; NET.meId = '@' + m; } return NET.meId; };
 function netHead(hs, n) {
@@ -18070,7 +18083,7 @@ function netPlaces(it, D, hs) {
       if (h) { R.gp[i].set(h.p.x, 0, h.p.z); R.top[i].set(h.p.x, h.p.y + 0.32, h.p.z); R.have[i] = 1; }
     } else {
       const t = STU.items.get(n);
-      if (t && t.shown && !t.notHere) { itemTopInto(t, R.top[i], true); R.gp[i].set(R.top[i].x, 0, R.top[i].z); itemTopInto(t, R.top[i], false); R.top[i].y += 0.22; R.have[i] = 1; }
+      if (t && t.shown && !t.notHere) { itemTopInto(t, R.top[i], false); R.gp[i].set(R.top[i].x, 0, R.top[i].z); R.top[i].y += 0.22; R.have[i] = 1; }
     }
   }
 }
@@ -18080,8 +18093,8 @@ function netGate(it, hs, nodes, Tr) {
   for (const n of nodes) if (n[0] === '@' && !R.inn.has(n)) R.inn.set(n, Tr);
   for (const h of hs) {
     const id = '@' + h.id;
-    if (B && inCube(B.rec, h.p)) R.inn.delete(id);
-    else if (R.inn.has(id) || !A || inCube(A.rec, h.p)) R.inn.set(id, Tr);
+    if (B && B.on !== false && inCube(B.rec, h.p)) R.inn.delete(id);
+    else if (R.inn.has(id) || !A || (A.on !== false && inCube(A.rec, h.p))) R.inn.set(id, Tr);
   }
 }
 function netPeople(it, hs, nodes, Tr) {
@@ -18172,34 +18185,34 @@ function netChime(f, p, delay, vol) {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.001, vol), t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
     o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(pan); pan.connect(ctx.destination);
     o1.start(t); o2.start(t); o1.stop(t + 1.5); o2.stop(t + 1.5);
-    o1.onended = () => { try { g.disconnect(); pan.disconnect(); } catch (e) {   } };
+    o1.onended = () => { try { g2.disconnect(); g.disconnect(); pan.disconnect(); } catch (e) {   } };
     NET.heard++;
     return true;
   } catch (e) { return false; }
 }
 function netFire(it, ev, t, k) {
-  netLog('ev', { id: it.id, ev, k, t: Math.round(t) });
+  netLog('ev', { id: it.id, ev, k: typeof k === 'number' ? k : -1, t: Math.round(t) });
   if (!it.rec.on) return;
   const T = trgClock() - (netClock() - t);
   it.rec.on.forEach((e, i) => { if (e.ev === ev) trgStart({ c: it, e, ek: it.id + '|' + ev + '|' + i + '|' + k, src: 'net' }, T, false); });
 }
+const netChestAt = (R, i, out) => (R.have[i] ? out.copy(R.gp[i]).setY(NET_CHEST) : out.set(0, NET_CHEST, 0));
 function netEvents(it, D, Tr) {
   const R = it.nt, E = R.ev || (R.ev = { Tr, cur: D.cur, keys: new Set(D.links.map(l => D.nodes[l.a] + ' ' + D.nodes[l.b])), ncomp: D.ncomp, N: D.N, g: D.g });
-  const p = (i, out) => (R.have[i] ? out.copy(R.gp[i]).setY(NET_CHEST) : out.set(0, NET_CHEST, 0));
   if (E.g !== D.g) { E.g = D.g; E.Tr = Math.min(E.Tr, D.at - 1); }
   for (let x = 0; x < D.tl.length; x++) {
     const t = D.tl[x][0], ev = D.tl[x][1], k = D.tl[x][2];
     if (t <= E.Tr || t > Tr || Tr - t > NET_LATE) continue;
-    if (ev === 'tick') { netChime(netHz(0, 0) / 2, p(0, _nw), 0, 0.12); continue; }
-    if (ev === 'count') netChime(netHz(0, 0) / 2, p(0, _nw), 0, 0.12);
-    if (ev === 'spark' && D.start >= 0) netChime(netHz(D.start, 0), p(D.start, _nw), 0, 0.3);
+    if (ev === 'tick') { netChime(netHz(0, 0) / 2, netChestAt(R, 0, _nw), 0, 0.12); continue; }
+    if (ev === 'count') netChime(netHz(0, 0) / 2, netChestAt(R, 0, _nw), 0, 0.12);
+    if (ev === 'spark' && D.start >= 0) netChime(netHz(D.start, 0), netChestAt(R, D.start, _nw), 0, 0.3);
     if (ev === 'hop') {
       const S = k > 0 ? D.sp1 : D.sp2, h = Math.abs(k);
       let n = 0;
       for (let i = 0; i < D.N; i++) if (S.d[i] === h) n++;
-      for (let i = 0; i < D.N; i++) if (S.d[i] === h) netChime(netHz(i, h), p(i, _nw), 0, 0.3 / Math.sqrt(n));
+      for (let i = 0; i < D.N; i++) if (S.d[i] === h) netChime(netHz(i, h), netChestAt(R, i, _nw), 0, 0.3 / Math.sqrt(n));
     }
-    if (ev === 'end') for (let i = 0; i < D.N; i++) if (D.sp2.d[i] >= 0) netChime(netHz(i, 0), p(i, _nw), i * 0.08, 0.12);
+    if (ev === 'end') for (let i = 0; i < D.N; i++) if (D.sp2.d[i] >= 0) netChime(netHz(i, 0), netChestAt(R, i, _nw), i * 0.08, 0.12);
     netFire(it, ev, t, k);
   }
   if (E.cur !== D.cur) {
@@ -18210,13 +18223,13 @@ function netEvents(it, D, Tr) {
       keys.add(key);
       if (E.keys.has(key) || Tr - l.t > 3000) continue;
       fresh++;
-      netChime(netHz(l.a, 0), p(l.a, _nw), 0, 0.25); netChime(netHz(l.b, 0), p(l.b, _nw), 0.18, 0.25);
+      netChime(netHz(l.a, 0), netChestAt(R, l.a, _nw), 0, 0.25); netChime(netHz(l.b, 0), netChestAt(R, l.b, _nw), 0.18, 0.25);
       netFire(it, 'link', Math.min(Tr, l.t), key);
     }
     if (fresh && D.ncomp < E.ncomp && D.N === E.N) {
       for (let i = 0; i < D.N; i++) R.swell[i] = Tr;
       netFire(it, 'merge', Tr, D.ncomp);
-      if (D.ncomp === 1 && D.N >= 2) { for (let i = 0; i < D.N; i++) netChime(netHz(i, 0), p(i, _nw), 0.35, 0.3 / Math.sqrt(D.N)); netFire(it, 'one', Tr, D.g); }
+      if (D.ncomp === 1 && D.N >= 2) { R.oneAt = Tr; for (let i = 0; i < D.N; i++) netChime(netHz(i, 0), netChestAt(R, i, _nw), 0.35, 0.3 / Math.sqrt(D.N)); netFire(it, 'one', Tr, D.g); }
     }
     E.cur = D.cur; E.keys = keys; E.ncomp = D.ncomp; E.N = D.N;
   }
@@ -18225,7 +18238,7 @@ function netEvents(it, D, Tr) {
 function netWords(it, D, Tr) {
   const ph = netPhase(D, Tr), hops = h => `${h} hop${h === 1 ? '' : 's'}`, left = t => { const s = Math.max(0, Math.ceil((t - Tr) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const spark = (S, s) => {
-    if (Tr < s + S.h * it.rec.beat * 1000 + 500) return ['SPARK', 'It travels only along threads.'];
+    if (Tr < s + Math.min(S.h * it.rec.beat * 1000 + 500, NET_SPARK_MAX)) return ['SPARK', 'It travels only along threads.'];
     const L = ['SPARK', `It reached ${S.n} of ${D.N} in ${hops(S.h)}.`];
     if (D.N - S.n > 0) L.push(`${D.N - S.n} never heard of it.`);
     return L;
@@ -18236,7 +18249,10 @@ function netWords(it, D, Tr) {
   if (ph === 'shortcut') return ['SHORTCUT', 'One new thread each, to someone glowing red. They are far from you in the web.', left(D.s2)];
   if (ph === 'spark2') return spark(D.sp2, D.s2);
   if (ph === 'end') {
-    const b = [D.best, D.bestNew].filter(v => v >= 0), L = [`${hops(D.sp1.h)}, then ${D.sp2.h}.`, D.sp2.h < D.sp1.h ? 'A few shortcuts make a small world.' : 'The web was already small.'];
+    const b = [D.best, D.bestNew].filter(v => v >= 0), a1 = D.sp1, a2 = D.sp2, L = [`${hops(a1.h)}, then ${a2.h}.`];
+    if (a2.n === a1.n && a2.h < a1.h) L.push('A few shortcuts make a small world.');
+    else if (a1.n === D.N && a2.n === D.N && a1.h <= 3) L.push('The web was already small.');
+    else { L.push(`It reached ${a2.n} of ${D.N} in ${hops(a2.h)}.`); if (D.N - a2.n > 0) L.push(`${D.N - a2.n} never heard of it.`); }
     if (b.length) L.push(`Room best: ${hops(Math.min(...b))}`);
     return L;
   }
@@ -18264,9 +18280,9 @@ function netBuild() {
   const ring = new THREE.RingGeometry(0.86, 1, 40, 1); ring.rotateX(-Math.PI / 2);
   const thread = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true); thread.translate(0, 0.5, 0);
   NET.rings = mk(ring, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), NET_RINGS);
-  NET.threads = mk(thread, new THREE.MeshBasicMaterial(), NET_LINKS);
-  NET.sparks = mk(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial(), NET_LINKS);
-  NET.crown = mk(netCrownGeo(), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), 1);
+  NET.threads = mk(thread, new THREE.MeshBasicMaterial(), NET_LINES);
+  NET.sparks = mk(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial(), NET_LINES);
+  NET.crown = mk(netCrownGeo(), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), LIMITS.n);
   GL.items.add(root);
   wkTouch(root);
 }
@@ -18300,34 +18316,38 @@ function netAt(it, D, i, Tr, chest, mid, out) {
   return out;
 }
 const _nMid = new THREE.Vector3();
+let _nr = 0;
+function netRing(p, r, c) { if (_nr >= NET_RINGS) return; _nm.makeScale(r, 1, r).setPosition(p); NET.rings.setMatrixAt(_nr, _nm); NET.rings.setColorAt(_nr, c); _nr++; }
 function netUsed(m, n) { m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
 function netDraw(Tr, hsOk) {
-  let nr = 0, nt = 0, ns = 0, nc = 0;
-  const RG = NET.rings, TH = NET.threads, SP = NET.sparks, CR = NET.crown;
-  const ring = (p, r, c) => { if (nr >= NET_RINGS) return; _nm.makeScale(r, 1, r).setPosition(p); RG.setMatrixAt(nr, _nm); RG.setColorAt(nr, c); nr++; };
+  let nt = 0, ns = 0, nc = 0;
+  const RG = NET.rings, TH = NET.threads, SP = NET.sparks, CR = NET.crown, ring = netRing;
+  _nr = 0;
   for (const it of netItems()) {
     const D = netDerive(it), R = it.nt, ph = netPhase(D, Tr), me = D.idx.get(netMe());
     if (!hsOk || !D.N) continue;
     const stone = it.rec.start && STU.items.get(it.rec.start);
     if (stone) itemTopInto(stone, _nMid, true); else { _nMid.set(0, 0, 0); let n = 0; for (let i = 0; i < D.N; i++) if (R.have[i]) { _nMid.add(R.gp[i]); n++; } if (n) _nMid.divideScalar(n); }
     const S = ph === 'spark' || ph === 'shortcut' ? D.sp1 : ph === 'spark2' || ph === 'end' ? D.sp2 : null, s0 = ph === 'spark' || ph === 'shortcut' ? D.s1 : D.s2, beat = it.rec.beat * 1000;
+    const ek = R.cT < 0 ? 1 : 1 - Math.exp(-clamp(Tr - R.cT, 0, 1000) / 100);
+    R.cT = Tr;
     for (let i = 0; i < D.N; i++) {
       const want = _nPal[D.comp[i] % _nPal.length];
       if (R.colId[i] !== D.nodes[i]) { R.colId[i] = D.nodes[i]; R.col[i].copy(want); }
-      R.col[i].lerp(want, 0.08);
       if (!R.have[i]) continue;
+      R.col[i].lerp(want, ek);
       const sw = Tr - R.swell[i] < 800 ? 1 + 0.35 * Math.sin(Math.PI * (Tr - R.swell[i]) / 800) : 1;
       netAt(it, D, i, Tr, false, _nMid, _np);
       _nc.copy(R.col[i]);
       if (S && ph !== 'end') { const reached = S.d[i] >= 0 && Tr >= s0 + S.d[i] * beat; if (!reached) _nc.multiplyScalar(0.22); }
       const far = ph === 'shortcut' && me !== undefined && me !== i && !D.sc[me] && !D.sc[i] && (D.far[me * D.N + i] < 0 || D.far[me * D.N + i] >= 3);
-      if (far) _nc.copy(_nRed).multiplyScalar(0.75 + 0.25 * Math.sin(Tr / 160));
-      ring(_np, NET_RING_R * sw, _nc);
+      if (far) { _nc.copy(_nRed).multiplyScalar(0.88 + 0.12 * Math.sin(Tr / 160)); _np.y += 0.003; ring(_np, NET_RING_R * 1.35 * sw, _nc); _np.y -= 0.003; } else ring(_np, NET_RING_R * sw, _nc);
       for (let b = 0; b < D.deg[i]; b++) ring(_np, (NET_RING_R + NET_BAND * (b + 1)) * sw, R.col[i]);
       if (S) { const ta = s0 + S.d[i] * beat; if (S.d[i] >= 0 && Tr >= ta && Tr < ta + 600) ring(_np, NET_RING_R + 0.6 * (Tr - ta) / 600, _nWhite); }
+      if (Tr - R.oneAt >= 0 && Tr - R.oneAt < 900) ring(_np, NET_RING_R + 0.9 * (Tr - R.oneAt) / 900, _nGold);
     }
     for (const l of D.links) {
-      if (!R.have[l.a] || !R.have[l.b] || nt >= NET_LINKS) continue;
+      if (!R.have[l.a] || !R.have[l.b] || nt >= NET_LINES) continue;
       netAt(it, D, l.a, Tr, true, _nMid, _np); netAt(it, D, l.b, Tr, true, _nMid, _np2);
       _nd.subVectors(_np2, _np);
       const len = _nd.length();
@@ -18341,7 +18361,7 @@ function netDraw(Tr, hsOk) {
       else if (S && ph !== 'end') { const da = S.d[l.a], db = S.d[l.b], lo = Math.min(da, db); if (da >= 0 && db >= 0 && Math.abs(da - db) === 1 && Tr >= s0 + (lo + 1) * beat) _nc.lerp(_nWhite, 0.5); }
       TH.setColorAt(nt, _nc);
       nt++;
-      if (S && ph !== 'end' && ns < NET_LINKS) {
+      if (S && ph !== 'end' && ns < NET_LINES) {
         const da = S.d[l.a], db = S.d[l.b];
         if (da >= 0 && db >= 0 && Math.abs(da - db) === 1) {
           const lo = Math.min(da, db), u = (Tr - (s0 + lo * beat)) / beat;
@@ -18353,7 +18373,7 @@ function netDraw(Tr, hsOk) {
         }
       }
     }
-    if (D.hub >= 0 && R.have[D.hub] && nc < 1) {
+    if (D.hub >= 0 && R.have[D.hub] && nc < LIMITS.n) {
       const C = R.crown, ph2 = ph === 'end';
       if (ph2) netAt(it, D, D.hub, Tr, false, _nMid, _np).y += 0.25; else _np.copy(R.top[D.hub]);
       if (C.i !== D.hub) { if (C.seen) { C.from.copy(C.p); C.at = Tr; } C.i = D.hub; C.seen = true; }
@@ -18362,12 +18382,12 @@ function netDraw(Tr, hsOk) {
       C.p.copy(_np);
       _nq.setFromAxisAngle(_ny, (Tr / 1500) % (2 * Math.PI));
       _nm.compose(_np, _nq, _ns.set(1, 1, 1));
-      CR.setMatrixAt(0, _nm); CR.setColorAt(0, _nGold); nc = 1;
+      CR.setMatrixAt(nc, _nm); CR.setColorAt(nc, _nGold); nc++;
     }
   }
-  netUsed(RG, nr); netUsed(TH, nt); netUsed(SP, ns); netUsed(CR, nc);
-  NET.drawn = { rings: nr, threads: nt, sparks: ns, crown: nc };
-  NET.root.visible = nr + nt + ns + nc > 0;
+  netUsed(RG, _nr); netUsed(TH, nt); netUsed(SP, ns); netUsed(CR, nc);
+  NET.drawn = { rings: _nr, threads: nt, sparks: ns, crown: nc };
+  NET.root.visible = _nr + nt + ns + nc > 0;
   if (NET.root.visible) wkTouch(NET.root);
 }
 function netStep() {
@@ -18499,16 +18519,16 @@ function netbDrop(id) {
 }
 function netBoardStep() {
   if (!NETB.size && !netItems().length) return;
-  for (const id of NETB.keys()) if (!netRec(id)) netbDrop(id);
+  if (NETB.size && NETB.rev !== STU.rev) { NETB.rev = STU.rev; for (const id of [...NETB.keys()]) if (!netRec(id)) netbDrop(id); }
   const Tr = netClock();
   for (const it of netItems()) {
     const t = it.rec.board ? STU.items.get(it.rec.board) : null, ok = t && NET_BOARD_KINDS.includes(t.kind) && !(t.kind === 'p' && t.rec.look === 'hide');
     let B = NETB.get(it.id);
     if (!ok) { if (B) netbDrop(it.id); continue; }
-    if (!B) { const [w, h] = netbSize(t); B = { S: cvsMake(w, h), mat: null, target: null, kind: '', mats: null, prev: null, rev: -1, bar: -2, tick: -1, nd: null, words: null, draws: 0 }; NETB.set(it.id, B); }
+    if (!B) { const [w, h] = netbSize(t); B = { S: cvsMake(w, h), mat: null, target: null, kind: '', mats: null, prev: null, rev: -1, bar: -2, tick: -1, nd: null, words: null, draws: 0, szRec: null }; NETB.set(it.id, B); }
     if (B.target !== t) { netbRelease(B); B.target = t; B.kind = t.kind; B.rev = -1; }
-    const [w, h] = netbSize(t);
-    if (cvsSize(B.S, w, h)) { if (B.mat) { B.mat.map = B.S.tex; B.mat.needsUpdate = true; } if (t.kind === 'v') t.netBoard = null; if (B.mats) for (const m of B.mats.keys()) cvsPut(m, B.S.tex); B.rev = -1; }
+    if (B.szRec !== t.rec) { B.szRec = t.rec; const wh = netbSize(t); B.w = wh[0]; B.h = wh[1]; }
+    if (cvsSize(B.S, B.w, B.h)) { if (B.mat) { B.mat.map = B.S.tex; B.mat.needsUpdate = true; } if (t.kind === 'v') t.netBoard = null; if (B.mats) for (const m of B.mats.keys()) cvsPut(m, B.S.tex); B.rev = -1; }
     if (t.kind === 'p') {
       if (!B.mat) B.mat = netbMat(B.S.tex);
       const mesh = t.look.mesh;
@@ -25098,7 +25118,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'ab19c93bc3f6c64b';
+const STUDIO_BUILD = '308da0f5782a1ea2';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

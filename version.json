@@ -1,6 +1,6 @@
 {
   "app": "networks",
-  "version": "networks-v259",
+  "version": "networks-v260",
   "format": "networks-64",
   "shell": {
     "n": 259,
@@ -9,9 +9,9 @@
   "list": "d095202279b28c9e",
   "stories": {
     "studio": {
-      "fp": "e6c3352e363a7ea0",
+      "fp": "df24fa76b03ce764",
       "needs": 259,
-      "build": "ab19c93bc3f6c64b"
+      "build": "308da0f5782a1ea2"
     }
   },
   "packages": {

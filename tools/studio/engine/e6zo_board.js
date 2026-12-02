@@ -89,17 +89,19 @@ function netbDrop(id) {
 // once a frame after netStep: each network's board on its target, drawn again when its words or its bar change
 function netBoardStep() {
   if (!NETB.size && !netItems().length) return;
-  for (const id of NETB.keys()) if (!netRec(id)) netbDrop(id);
+  // (a board whose network is gone let go: looked at only when the items change)
+  if (NETB.size && NETB.rev !== STU.rev) { NETB.rev = STU.rev; for (const id of [...NETB.keys()]) if (!netRec(id)) netbDrop(id); }
   const Tr = netClock();
   for (const it of netItems()) {
     const t = it.rec.board ? STU.items.get(it.rec.board) : null, ok = t && NET_BOARD_KINDS.includes(t.kind) && !(t.kind === 'p' && t.rec.look === 'hide');
     let B = NETB.get(it.id);
     if (!ok) { if (B) netbDrop(it.id); continue; }
-    if (!B) { const [w, h] = netbSize(t); B = { S: cvsMake(w, h), mat: null, target: null, kind: '', mats: null, prev: null, rev: -1, bar: -2, tick: -1, nd: null, words: null, draws: 0 }; NETB.set(it.id, B); }
+    if (!B) { const [w, h] = netbSize(t); B = { S: cvsMake(w, h), mat: null, target: null, kind: '', mats: null, prev: null, rev: -1, bar: -2, tick: -1, nd: null, words: null, draws: 0, szRec: null }; NETB.set(it.id, B); }
     if (B.target !== t) { netbRelease(B); B.target = t; B.kind = t.kind; B.rev = -1; }
-    // (its size from the record: a new picture only when the shape's front changes)
-    const [w, h] = netbSize(t);
-    if (cvsSize(B.S, w, h)) { if (B.mat) { B.mat.map = B.S.tex; B.mat.needsUpdate = true; } if (t.kind === 'v') t.netBoard = null; if (B.mats) for (const m of B.mats.keys()) cvsPut(m, B.S.tex); B.rev = -1; }
+    // (its size from the record, worked out only when the target's record changes: a new picture only when the shape's
+    // front changes)
+    if (B.szRec !== t.rec) { B.szRec = t.rec; const wh = netbSize(t); B.w = wh[0]; B.h = wh[1]; }
+    if (cvsSize(B.S, B.w, B.h)) { if (B.mat) { B.mat.map = B.S.tex; B.mat.needsUpdate = true; } if (t.kind === 'v') t.netBoard = null; if (B.mats) for (const m of B.mats.keys()) cvsPut(m, B.S.tex); B.rev = -1; }
     // (the picture onto the target)
     if (t.kind === 'p') {
       if (!B.mat) B.mat = netbMat(B.S.tex);

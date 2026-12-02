@@ -2242,7 +2242,9 @@ function collabApply(v) {
     if (val && STU.items.has(m[1])) { const o = STU.pr.get(m[1]); if (!o || JSON.stringify(o) !== JSON.stringify(val)) STU.pr.set(m[1], val); } else if (!val) pk.add(m[1]);
   }
   for (const id of [...STU.pr.keys()]) if (!pk.has(id)) STU.pr.delete(id);
-  // (the networks' outcomes: as the room has them; one it has not is gone here; a bad one ignored: e6zn_net.js)
+  // (the networks' outcomes: as the room has them; one it has not is gone here; a bad one ignored: e6zn_net.js. On the
+  // referee an older echo may stand over its fresher write until that one comes back: its linger timers stay, so the
+  // threads it lost are written again a step later)
   const nk = new Set();
   for (const k of Object.keys(v)) {
     const m = /^nr\.([a-z0-9]{6})$/.exec(k);

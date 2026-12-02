@@ -1,24 +1,22 @@
 {
-  "version": "networks-v259",
+  "version": "networks-v260",
   "date": "2026-12-02",
   "new": [
-    "A new example scene in the studio, Small World: a room where the people become a network, and a game to play in it.",
-    "Walk through the arch to become a node; stay on the bench to watch. Lantern-keepers stand in, so you can play alone.",
-    "Stand close to someone for a moment and a thread joins you. Each group has its own colour; the best-linked wears a crown.",
-    "Press the stone for a two-minute game: weave the room into one colour, watch a spark travel the threads, add one shortcut each, and see the spark again.",
-    "The studio has a new kind of item, a network, with its own card: Start, Forget, and its stone, board, arch, bench and stand-ins.",
-    "In a shared room, who stands close to whom is shared only in a scene that holds a network, and only until the next game."
+    "Small World: the spark's result now stays on the board for about five seconds, so there is time to read it.",
+    "Once the whole room is one colour, the spark starts five seconds later instead of waiting for the weave to run out.",
+    "When nobody is three hops from anybody, the game skips the shortcuts and the second spark and says the web was already small.",
+    "The end of a game only claims a small world when the shortcuts shortened the same reach; otherwise it says what the second spark did.",
+    "The red far rings are larger and brighter, and at one world a gold ring spreads from every node.",
+    "An arch or bench switched off by another trigger cube now lets nobody in or out."
   ],
   "test": [
-    "On the Quest alone: open the Studio, then Small World in its Scene pane. The welcome should play once as you come in.",
-    "Walk through the arch: a ring should appear at your feet and one keeper should go.",
-    "Stand by a keeper for two seconds: a thread should join you, and the walking keepers should link up among themselves.",
-    "Press the stone and play a whole game: the board should count, time the weave, report the spark's hops, and end with the web overhead.",
-    "Sit on the bench: your ring should go, and a keeper should come back."
+    "On the Quest: open Small World and play a game. After each spark, the board should keep its result for about five seconds.",
+    "Weave the room into one colour: the board's timer should drop to five seconds, and a gold ring should spread from every node.",
+    "In the shortcut phase, the red rings should be easy to see from where you stand."
   ],
   "untested": [
-    "Everything with several headsets: real people lingering, the referee handing over when it leaves, and late joiners.",
-    "How the rings, threads, crown and the web overhead read over passthrough, and the frame time with twelve nodes.",
+    "Everything with several headsets: real people lingering, the referee handing over, and late joiners.",
+    "How the larger red rings and the gold ring read over passthrough.",
     "The chimes, the five sounds and the spoken welcome are unheard."
   ]
 }
