@@ -45,7 +45,7 @@ vec4 dlHex(vec2 q) { return dlHexW(dlWarp(q)); }   // (dlHexW: for a shader that
 // fields into relief.
 const vec3 DL_FILL = vec3(${DL_FILL_C});
 const vec2 DL_L2 = vec2(-0.57, 0.82);
-const vec3 DL_CAPS = vec3(0.58, 0.26, 0.22);   // (the capsule as it shows round the cut: mk.lm's look from straight above)
+const vec3 DL_CAPS = vec3(0.55, 0.18, 0.15);   // (the capsule as it shows round the cut: mk.lm's look from straight above)
 const vec3 DL_FLAT = DL_FILL * 0.93;   // (the honeycomb's mean with its veins and tracts: the flat look past the room's rim)
 vec3 dlFill(float tx, vec4 h, float see, float rel) {
   vec3 c = DL_FILL * (0.88 + 0.24 * tx);
@@ -59,7 +59,7 @@ vec3 dlFill(float tx, vec4 h, float see, float rel) {
 vec3 dlStreak(vec3 c, vec2 lc, vec4 h, float k) {
   if (k <= 0.0) return c;
   float v = 0.5 + 0.5 * cos(atan(lc.y, lc.x) * 40.0 + 9.0 * h.y), s4 = v * v * v * v;
-  return c * (1.0 + 0.55 * k * smoothstep(0.08, 0.16, h.y) * (s4 - 0.273));
+  return c * (1.0 + 0.4 * k * smoothstep(0.08, 0.16, h.y) * (s4 - 0.273));
 }
 // the corner's own hash (the same small hash as lobule.js's dlobHash; corners on integers: no float error splits one)
 float dlCornerH(vec2 cc) {
@@ -77,6 +77,9 @@ vec3 dlHole(vec3 deep, vec3 wall, vec2 d, float r, float rel) {
 // largest, thin-walled and oval; a hepatic artery, small, round, thick-walled; a bile duct, a pale ring), laid out by
 // the corner, not the lobule, so the three lobules meeting there paint one tract
 vec3 dlFeat(vec3 c, vec2 lc, vec2 cid, vec4 h, float see, float aa, float rel) {
+  // (while a lobule is under about 40 px its vein and tract are a few pixels: held at half strength, so the fine dark
+  // dots do not swim as the zoom resamples them)
+  see *= mix(1.0, 0.35, smoothstep(0.03, 0.10, aa));
   c = mix(c, vec3(0.74, 0.50, 0.50), 0.4 * see * (1.0 - smoothstep(0.01, 0.01 + aa, h.x)));
   vec2 rd = lc / max(h.y, 1e-5);
   float lip = smoothstep(0.060, 0.074, h.y) - smoothstep(0.074, 0.115, h.y);
@@ -314,7 +317,7 @@ void main() {
   if (see > 0.0) {
     vec2 w = dlWarp(q), cid = dlHexC(w), lc = w - cid;
     vec4 h = dlHexW(w);
-    c = dlStreak(dlFill(tx, h, see, rel), lc, h, smoothstep(50.0, 150.0, uPxl) * (1.0 - smoothstep(150.0, 400.0, uPxl)));
+    c = dlStreak(dlFill(tx, h, see, rel), lc, h, smoothstep(50.0, 150.0, uPxl) * (1.0 - smoothstep(120.0, 220.0, uPxl)));
     // the plates of cells as spokes once a lobule spans 150 px (under lobule.js's face on the page; around you past it)
     float spk = smoothstep(150.0, 400.0, uPxl) * smoothstep(0.08, 0.16, h.y);
     if (spk > 0.0) {
@@ -326,9 +329,9 @@ void main() {
   // the opening: the capsule at the rim (a pale line, its section, then a dark lip), the honeycomb from the middle, in
   // shade towards the rim; dep: the plane's depth under the dome's surface here (view units), dpx the same in pixels
   float dr = uRd - sqrt(dot(pc, pc)), dep = dr / uK, dpx = dr * uPxl / uD;
-  c = mix(DL_CAPS, c * mix(0.62, 1.0, smoothstep(0.0, 0.12, dep)), smoothstep(0.0, 0.06, dep));
-  c = mix(c, DL_CAPS * 0.72, 1.0 - smoothstep(1.5, 4.0, dpx));
-  c = mix(c, vec3(0.90, 0.80, 0.76), 0.5 * (1.0 - smoothstep(0.4, 1.4, dpx)));
+  c = mix(DL_CAPS, c * mix(0.78, 1.0, smoothstep(0.0, 0.12, dep)), smoothstep(0.0, 0.06, dep));
+  c = mix(c, DL_CAPS * 0.84, 1.0 - smoothstep(1.5, 4.0, dpx));
+  c = mix(c, vec3(0.90, 0.80, 0.76), 0.22 * (1.0 - smoothstep(0.4, 1.4, dpx)));
   gl_FragColor = vec4(diveFaceFog(mix(c, cf, fw), vP), 1.0);
 }`,
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,

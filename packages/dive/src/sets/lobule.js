@@ -109,7 +109,8 @@ vec2 dlobMito(vec3 P, float pxum, float focus, vec3 pc, float e, vec3 nc, float 
       cr = max((1.0 - smoothstep(0.1, 0.18, st)) * smoothstep(0.08, 0.16, de), 1.0 - smoothstep(0.04, 0.04 + aa, de)) * smoothstep(4.0, 9.0, 0.33 * pxum);
     }
   }
-  return vec2(cov * vis * (1.0 - diveLodW), cr);
+  // (calmer while a few pixels long: bright specks on the dark cells swim as the zoom resamples them)
+  return vec2(cov * vis * mix(0.5, 1.0, smoothstep(5.0, 16.0, 2.0 * DL_MA * pxum)) * (1.0 - diveLodW), cr);
 }
 // a cut liver cell at P (lobule µm): pc the point from the cell's middle (x out from the vein, y up, z across the plate),
 // e how far to its side walls, nc and nr its nucleus (from the middle), pxum pixels a µm; focus 1 for our cell. The
@@ -142,7 +143,7 @@ vec4 dlobCell(vec3 P, vec3 pc, float e, vec3 nc, float nr, float pxum, float foc
     }
     float ew = max(0.06, 0.5 * aa), env = max(1.0 - smoothstep(ew, 2.0 * ew, abs(d - rs + 0.1)), 1.0 - smoothstep(ew, 2.0 * ew, abs(d - rs + 0.38)));
     nu = mix(nu, vec3(0.88, 0.82, 1.0), 0.75 * env * smoothstep(3.0, 8.0, pxum));
-    c = mix(c, nu, inN);
+    c = mix(c, mix(c, nu, mix(0.5, 1.0, smoothstep(4.0, 14.0, 2.0 * rs * pxum))), inN);   // (calmer while a few pixels)
   }
   // the membrane between cells, a thin light line over the dark margin (none drawn where the plane runs along one:
   // nothing flashes)
@@ -158,6 +159,7 @@ vec3 dlobSinus(vec3 P, float r, float sl, float ws, vec3 sid, float pxum, float 
   // the blood, pale and warm: the glowing channels running to the vein; its bed lower towards the walls, one wall lit
   // and the other in shade (a groove; sg: which half of the sinusoid, dlobL.y: the light across it)
   vec3 c = vec3(0.94, 0.76, 0.68) * (0.92 + 0.16 * diveOctave(P + 5.0, 4.0, pxum));
+  c = mix(DL_FILL, c, mix(0.55, 1.0, smoothstep(4.0, 12.0, ws * pxum)));   // (held towards the mean while a few pixels wide: thin bright lines swim as the zoom resamples them)
   c *= (0.88 + 0.12 * smoothstep(0.0, 2.5, wd)) * (1.0 - 0.16 * sg * dlobL.y * (1.0 - smoothstep(0.3, 1.6, wd)) * lw);
   // the lining, at the walls
   c = mix(c, vec3(0.62, 0.36, 0.38), lw * (1.0 - smoothstep(0.3, 0.3 + aa, wd)));
@@ -179,8 +181,8 @@ vec3 dlobSinus(vec3 P, float r, float sl, float ws, vec3 sid, float pxum, float 
     float th = max(DL_RB * sqrt(1.0 - r2) * (0.207 + 2.003 * r2 - 1.123 * r2 * r2), 1e-3);
     float k = (1.0 - smoothstep(1.0 - 0.5 * aa / DL_RB, 1.0, rho)) * (1.0 - smoothstep(0.5 * th - 0.5 * aa, 0.5 * th + 0.5 * aa, sl));
     float xn = clamp(sg * sl / (0.5 * th), -1.0, 1.0);
-    vec3 rc = ${dpalV3(T.blood)} * (0.70 + 0.42 * smoothstep(0.1, 0.8, rho)) * (1.0 + 0.30 * xn * dlobL.y * lw);
-    rc += vec3(0.26, 0.12, 0.10) * pow(max(0.0, xn * sign(dlobL.y)), 4.0) * lw;
+    vec3 rc = ${dpalV3(T.blood)} * (0.70 + 0.42 * smoothstep(0.1, 0.8, rho)) * (1.0 + 0.20 * xn * dlobL.y * lw);
+    rc += vec3(0.14, 0.07, 0.06) * pow(max(0.0, xn * sign(dlobL.y)), 4.0) * lw;
     c = mix(c, rc, k * clamp(DL_RT * pxum, 0.0, 1.0));
   }
   return c;
@@ -306,7 +308,7 @@ void main() {
   vec2 w = dlWarp(q), cid = dlHexC(w), lc = w - cid;
   vec4 h = dlHexW(w);
   vec3 c = DL_FILL;
-  if (fine < 1.0) c = dlStreak(dlFill(diveOctave(p * 0.5, 0.6, uPxl), h, see, rel), lc, h, smoothstep(50.0, 150.0, uPxl) * (1.0 - fine));
+  if (fine < 1.0) c = dlStreak(dlFill(diveOctave(p * 0.5, 0.6, uPxl), h, see, rel), lc, h, smoothstep(50.0, 150.0, uPxl) * (1.0 - smoothstep(120.0, 220.0, uPxl)));
   // ... then the plates of cells, once a lobule spans 150 px (liver.js's spokes, which come in at 150 px, are never seen:
   // this face lies over them from 40 px)
   if (fine > 0.0) c = mix(c, dlobTissue(P, lc, cid, uPxl / DL_LOB, uT), fine);
