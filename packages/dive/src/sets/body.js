@@ -99,7 +99,8 @@ const DBODY = (() => {
   const xs = -0.05 * k, ys = 0.245 * k, [ra, rb, rz] = ringAt(ys), zs = rz + rb * Math.sqrt(1 - (xs / ra) * (xs / ra));
   const nn = [xs / (ra * ra), (zs - rz) / (rb * rb)], nl = hyp(...nn), n = [nn[0] / nl, nn[1] / nl];
   const Wc = [xs, ys, zs - Tw], C = [Wc[0] - Rd * n[0], ys, Wc[2] - Rd * n[1]], A = [C[0], ys, C[2] + Rd], Fo = [A[0], ys, A[2] - Dl];
-  const zBack = Math.min(...RING.map(r => r[3] - r[2])), d0 = 0.62 * Ub - (Fo[2] - zBack), O = [0, 0, zBack - d0];
+  // (the origin half a unit under the blanket, as the picnic expects it (DGR.bodyGy), and deep enough for test D)
+  const zBack = Math.min(...RING.map(r => r[3] - r[2])), d0 = Math.max(0.5 * Ub, 0.62 * Ub - (Fo[2] - zBack)), O = [0, 0, zBack - d0];
   const toBody = p => rotP([p[0] - O[0], p[1] - O[1], p[2] - O[2]]).map(v => v / Ub);
   const fromBody = p => { const q = unrotP(p); return [q[0] * Ub + O[0], q[1] * Ub + O[1], q[2] * Ub + O[2]]; };
   // the anterior skin's height over (x, y) (the trunk's ellipse; NaN off the trunk)
