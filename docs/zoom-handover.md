@@ -239,3 +239,28 @@ return { lost, foundation, facts, setReports, integ, voice, bench1, reviewText, 
 ## Status
 
 - 1 December 2026: stopped by the owner before anything was built; to be run whole by a fresh session.
+- 2 December 2026: built whole by the fresh session (the script above, 16 agents, then a short second run of 3)
+  and pushed to `dev` (a2bd57e..b89ff10). The story is `packages/zoom/`, 13 chapters, 7:48, on the Experiments
+  set, with explore mode; no shell file changed (no new `VERSION`, no `FORMAT`). It is described in
+  `docs/agents/stories.md`, `packages/zoom/README.md` and `src/SPEC.md`.
+- Deviations from the brief: the keyed param is `zway` (decades travelled along the route; `S.zoom` is worked out
+  from it), since the route passes the cell three times; no `keepClear` but a scale cap (`xrCap`, 0.35 m);
+  lbi's `dna.js` is not pasted (unused); the facts table corrected six spoken numbers (twelve exons, about
+  eighteen thousand letters, "more than eight billion", the blood "your heart pumps", lobules "depending on how
+  you count"); after the science review the main conversation reworded six lines (chapter 1's handshakes "where
+  it has been measured", chapter 7's web "here we draw them as", chapters 8, 10, 11) and the voice was rendered
+  again.
+- Headset (Quest 3, v258, three whole runs): every chapter holds 120 Hz (means 8.34 to 8.39 ms, 0.33 missed
+  frames a second in the third run). Fixed after the first run: the 62 ms frame in chapter 3 (small meshes of a
+  hidden stop sent ahead), the nucleus's fill (chapter 9: GPU busy 71 % to 60 %, missed 23 to 12). Highest GPU
+  busy now: the Earth, 69 % (chapters 1 and 13). Honest counts a stop (at 60 % of each chapter): at most 26
+  draws, 59k triangles, 52k points.
+- Open: `bench.mjs budget` samples 0.05 s into a chapter, where this story still shows the previous stop (its
+  hand-overs start 0.5 to 1 s in and last 4 to 10 s), so its rows come out a chapter late and zoom is not in
+  `tools/bench/budgets/quest-3.json`; the budget step needs a per-chapter time. On a phone-sized page a chapter's
+  heading goes under the read-out once the text needs the room (never half covered). Science review's optional
+  points left: "thirty to forty trillion", the 43-link delivery tag unspoken. Smoke, collab and audio suites not
+  run (they run before `main` moves).
+- Untested and unheard until the owner tries it: the comfort of the zoom (1.0 decade a second at most, stops
+  growing past you), the stereo sense of size, the look in stereo, the labels and read-out in the headset, the
+  voice. This file can be deleted once the owner has tried the story (the session does not delete files).
