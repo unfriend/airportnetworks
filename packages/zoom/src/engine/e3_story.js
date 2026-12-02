@@ -105,7 +105,7 @@ function buildStory() {
     earth: `<h1 data-at="0.6"${mute}>${esc(XR_TITLE)}</h1>
       <p class="lede" data-at="1.6"${mute}>From the planet to a gene and back</p>
       ${turns(`<p data-at="3" data-out="20.5"${sy('Start with everyone. More than eight billion people, and between them, friendships.')}><b>The Earth</b>: ${FT('n_people')}, and the ties between them.</p>
-        <p data-at="8.5" data-out="20.5"${sy('Each of us keeps about a hundred and fifty of them going, and that is enough: pick any two people on Earth, and a handful of handshakes joins them.')}>${FT('n_friends')} friends each, a rough guide (Dunbar); any two joined in a handful of steps: ${FT('n_handshakes')} on Facebook in 2016.</p>`,
+        <p data-at="8.5" data-out="20.5"${sy('Each of us keeps up with about a hundred and fifty people, and that seems to be enough: where it has been measured, a handful of handshakes joins almost any two people.')}>${FT('n_friends')} friends each, a rough guide (Dunbar); any two joined in a handful of steps: ${FT('n_handshakes')} on Facebook in 2016.</p>`,
       `<p data-at="21"${sy('The lines you see here are drawn for illustration, not measured.')}>These ties are drawn for illustration ${drawn}: friendships, like every link marked so, are not measured here.</p>
         <p data-at="26" class="amber"${sy('We are going to follow one thread out of this network, all the way down, and see how far it goes.')}>One thread, followed all the way down.</p>`)}`,
     city: `<h2 data-at="0.6"${mute}>One city</h2>
@@ -132,7 +132,7 @@ function buildStory() {
       <p data-at="29.2" class="amber"${sy('Our thread goes to the cell\'s power stations.')}>ATP5F1A, at the mitochondria.</p>
       <p class="credits" data-at="31"${mute}>${cellNote()}</p>`,
     mito: `<h2 data-at="0.6"${mute}>A mitochondrion</h2>
-      <p data-at="1.5"${sy('A liver cell has a thousand or two mitochondria. In a living cell they are not separate beans. They join and split, like a branching web.')}>${FT('n_mito')} in a liver cell, joining and splitting in a branching web.</p>
+      <p data-at="1.5"${sy('A liver cell has a thousand or two mitochondria. They are not the still beans of the textbook. They keep joining and splitting, and here we draw them as a branching web.')}>${FT('n_mito')} in a liver cell, joining and splitting; drawn here as a branching web.</p>
       <p data-at="11"${sy('Each has two skins. The inner one is folded deep, again and again, and along the ridges of those folds sit rows of tiny machines.')}>Two membranes; the inner one folded into cristae, ATP synthase in rows along their ridges. The mitochondrion and its web are ${drawn}.</p>
       <p data-at="21" class="amber"${sy('And floating inside is a surprise: a small ring of DNA of the mitochondrion\'s own.')}>Its own DNA: a ring of ${FT('mtdna_bp')}, ${FT('mtdna_genes')}.</p>`,
     atp: `<h2 data-at="0.6"${mute}>The machine</h2>
@@ -140,7 +140,7 @@ function buildStory() {
         <p data-at="8" data-out="22.5"${sy('Protons stream through it, the rotor turns, a hundred times a second at full speed, and each turn makes three molecules of ATP, the fuel every cell runs on.')}>The rotor: ${FT('atp_rate')} (a laboratory maximum; slowed down here); ${FT('atp_per_turn')}.</p>
         <p data-at="19" data-out="22.5"${sy('You make about your own body weight of it every day.')}>ATP made: ${FT('atp_daily')}.</p>`,
       `<p data-at="23"${sy('It is built from about thirty protein chains, and here is the odd thing: two of them are made from the little ring of DNA next door.')}>${FT('n_atp_chains')}; ${FT('n_atp_mt_genes')} from mitochondrial DNA.</p>
-        <p data-at="34.6" class="amber"${sy('All the others come from far away. We follow one of them, the alpha chain, home.')}>The alpha chain, ATP5F1A: from a gene in the nucleus.</p>
+        <p data-at="34.6" class="amber"${sy('All the others are written in the nucleus, far away. We follow one of them, the alpha chain, home.')}>The alpha chain, ATP5F1A: from a gene in the nucleus.</p>
         <p class="credits" data-at="38"${mute}>A simplified model (the tour's machine): ${GL.sets.atp && GL.sets.atp.parts ? GL.sets.atp.parts.length : 'a few'} parts, where the real enzyme has ${FT('n_atp_chains')}; its links are subunit contacts curated from structures (measured). Current gene symbols: ATP5F1A, ATP5F1B, ATP5PO; ATP5MC1, ATP5MC2 and ATP5MC3 make the same c-ring protein.</p>`)}`,
     nucleus: `<h2 data-at="0.6"${mute}>The nucleus</h2>
       <p data-at="1.5"${sy('Back out, across the cell, to the nucleus. Its wall is pierced by a few thousand pores.')}>${FT('n_pores')} nuclear pores.</p>
@@ -149,11 +149,11 @@ function buildStory() {
       <p data-at="27.7" class="amber"${sy('Ours is chromosome eighteen, a small one, near the edge.')}>Chromosome 18: small and gene-poor, usually near the edge (a tendency).</p>`,
     chromatin: `<h2 data-at="0.6"${mute}>Chromatin</h2>
       <p data-at="1.5"${sy('Go into the cloud. The DNA is wound around small protein spools, thirty million of them in one nucleus, like beads on a string, and the string is gathered into loops.')}>Nucleosomes, ${FT('n_nucleosomes')} in a nucleus, the string gathered into loops (a textbook sketch).</p>
-      <p data-at="14.8" class="amber"${sy('Unwind a loop, and there it is: the double helix, two millionths of a millimetre wide, six billion letters in all.')}>The double helix: ${FT('size_helix')} wide, ${FT('n_bp_diploid')} in all.</p>`,
+      <p data-at="14.8" class="amber"${sy('Unwind a loop, and there it is: the double helix, two millionths of a millimetre wide, six billion letters in the whole nucleus.')}>The double helix: ${FT('size_helix')} wide, ${FT('n_bp_diploid')} in all.</p>`,
     gene: `<h2 data-at="0.6"${mute}>One gene</h2>
       <p data-at="1.5"${sy('Here is one gene. It is called ATP5F1A, and it is about eighteen thousand letters long.')}><b>ATP5F1A</b>, on chromosome 18: ${FT('atp5f1a_len')}.</p>
       <p data-at="9"${sy('But only patches of it count. Twelve short pieces, the exons, carry the recipe. The long stretches between them are cut out.')}>${FT('atp5f1a_exons')} carry the recipe; the introns between them are cut out (exons from public annotation: Ensembl, GRCh38).</p>
-      <p data-at="19"${sy('About twenty thousand genes like this one code for proteins, and together they fill just over one per cent of your DNA.')}>${FT('n_coding_genes')} protein-coding genes: ${FT('coding_share')} of the DNA.</p>`,
+      <p data-at="19"${sy('Nearly twenty thousand genes code for proteins, and together they fill just over one per cent of your DNA.')}>${FT('n_coding_genes')} protein-coding genes: ${FT('coding_share')} of the DNA.</p>`,
     return: `<h2 data-at="0.6"${mute}>The way back</h2>
       <p data-at="1.5"${sy('And now the thread turns round. The gene is copied into a message. The message leaves through a pore.')}>The gene copied into a message, out through a nuclear pore.</p>
       <p data-at="9"${sy('A ribosome, one of ten million in the cell, reads it and builds the chain, about five hundred and fifty links long.')}>A ribosome (${FT('n_ribosomes')} in a cell, a rough guide) builds the chain: ${FT('atp5f1a_aa')}.</p>
@@ -286,5 +286,37 @@ function buildStory() {
 // no set turns into another at a hand-over (buildCamera's MORPH)
 const MORPH = {};
 //#use buildCamera setYaw smoothSeg spinEase storyCam LBL labelEl label sfxSpan buildSetLabels labelText
-//#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh updateStoryDOM trackHTML buildTimeline ICON_PLAY ICON_PAUSE
+//#use setLabelAlpha~2 _v labelPos _placed placeLabels curCh trackHTML buildTimeline ICON_PLAY ICON_PAUSE
 //#use lastTick updateTimeline
+// the engine's updateStoryDOM, with the panel's top taken as the read-out's foot (zoomClearTop): the read-out is held at
+// the panel's top, so a chapter's heading scrolled to the panel's edge would sit half under it
+function updateStoryDOM(t) {
+  const c = CH.find(c => t >= c.a && t < c.b) || CH[CH.length - 1];
+  if (c !== curCh) {
+    ST.items.forEach(it => { it.sec.classList.toggle('on', it.ch === c); it.sec.style.paddingBottom = ''; });
+    curCh = c;
+    $('#panel').scrollTop = 0;
+  }
+  const it = ST.items.find(x => x.ch === c);
+  let fresh = null;
+  for (const e of it.els) {
+    const o = Math.round(fadeVal(t, e.at, e.out, 0.6) * 100) / 100;
+    if (o !== e.o) {
+      if (e.o <= 0 && o > 0 && !e.el.classList.contains('credits')) fresh = e.el;
+      e.el.style.opacity = o; e.o = o; e.el.style.visibility = o > 0 ? 'visible' : 'hidden';
+    }
+  }
+  // on a short (phone) panel, scroll just far enough that a line that has just appeared is not below the fold
+  if (fresh) {
+    const p = $('#panel'), pr = p.getBoundingClientRect(), over = fresh.getBoundingClientRect().bottom - (pr.bottom - parseFloat(getComputedStyle(p).paddingBottom));
+    if (over > 0) {
+      // (a chapter's heading is shown whole below the read-out or scrolled out of sight under it, never cut in half)
+      const h = it.sec.querySelector('h1, h2'), hr = h && h.getBoundingClientRect(), edge = zoomClearTop(p, pr) + over;
+      zoomScroll(p, it.sec, p.scrollTop + over + (hr && hr.top < edge && hr.bottom > edge ? hr.bottom - edge + 4 : 0), true);
+    }
+  }
+  if (c === CH[0]) {   // (the first chapter's title arc, where it has one)
+    const arc = $('#titleArc');
+    if (arc) { arc.setAttribute('stroke-dashoffset', (1 - smooth((t - 0.5) / 2.2)).toFixed(3)); $('#titleDot').setAttribute('opacity', smooth((t - 2.5) / 0.4)); }
+  }
+}

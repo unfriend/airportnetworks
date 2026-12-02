@@ -160,7 +160,9 @@ small; nothing written to depth while fading (the kit's `setAlpha` does it for `
 
 `SETS.thread` (drawn always, never scaled): the drawn stops' nodes, the line through the nodes of the waypoints around
 you (pulled in to radius 8), and the ladder at the view's right (a mark per stop by size, the bead at the zoom now, facing
-you: `ZOOM.az`). Its label is the read-out; the page shows it above the panel (`#zscale`), the headset at the panel's foot
+you: `ZOOM.az`). Its label is the read-out; the page shows it above the panel (`#zscale`, held flush with the panel's top edge while it scrolls; the story's own
+`updateStoryDOM` and `slideDOM` take its foot, `zoomClearTop`, as the panel's top, so a chapter's heading is shown whole
+below it or scrolled out of sight under it, never cut, also when it wraps to another line), the headset at the panel's foot
 (`xrHint`). Text from `zoomReadout(stop)`: the stop's name, its size and count (`LADDER` size and count keys).
 
 ## Pictures (the set harness)

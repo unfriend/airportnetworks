@@ -8959,11 +8959,41 @@ function zoomPanel() {
     ZPANEL.el.id = 'zscale';
     ZPANEL.el.setAttribute('aria-live', 'off');
     // (held at the panel's top while the story scrolls under it: always on screen)
-    ZPANEL.el.style.cssText = 'position:sticky;top:-14px;z-index:3;font-size:15px;line-height:1.35;color:var(--muted);margin:-12px 0 10px;padding:6px 10px;border-left:3px solid ' + ZCOL.measured + ';background:linear-gradient(rgba(255,196,107,0.09),rgba(255,196,107,0.09)),var(--panel-solid,#f3f6fb);border-radius:4px;box-shadow:0 6px 10px -6px rgba(0,0,0,0.35)';
+    ZPANEL.el.style.cssText = 'position:sticky;top:0;z-index:3;font-size:15px;line-height:1.35;color:var(--muted);margin:-12px 0 10px;padding:6px 10px;border-left:3px solid ' + ZCOL.measured + ';background:linear-gradient(rgba(255,196,107,0.09),rgba(255,196,107,0.09)),var(--panel-solid,#f3f6fb);border-radius:4px;box-shadow:0 6px 10px -6px rgba(0,0,0,0.35)';
     p.insertBefore(ZPANEL.el, st);
   }
-  const r = zoomReadout(ZOOM.now.stop), s = `<b style="color:var(--ink)">${esc(r[1])}</b> · ${esc(r[2])} <span style="opacity:0.7">(${esc(r[0])}; the view: ${esc(zoomSize(Math.pow(10, ZOOM.now.z)))})</span>`;
-  if (s !== ZPANEL.s) { ZPANEL.s = s; ZPANEL.el.innerHTML = s; }
+  // (held flush with the panel's top edge, whatever its padding in this layout: no strip of text above it)
+  const top = -parseFloat(getComputedStyle(ZPANEL.el.parentNode).paddingTop) + 'px';
+  if (ZPANEL.el.style.top !== top) ZPANEL.el.style.top = top;
+  const r = zoomReadout(ZOOM.now.stop), s =`<b style="color:var(--ink)">${esc(r[1])}</b> · ${esc(r[2])} <span style="opacity:0.7">(${esc(r[0])}; the view: ${esc(zoomSize(Math.pow(10, ZOOM.now.z)))})</span>`;
+  if (s !== ZPANEL.s) {
+    const h0 = ZPANEL.el.offsetHeight;
+    ZPANEL.s = s; ZPANEL.el.innerHTML = s;
+    if (ZPANEL.el.offsetHeight !== h0) zoomHeadClear();   // (a read-out that wraps to one more line, or one fewer)
+  }
+}
+// the panel's line below which nothing is under the read-out once it is held at the top (its foot then: sticky's top is
+// taken from the panel's padding edge); the panel's own top without it
+function zoomClearTop(p, pr) {
+  pr = pr || p.getBoundingClientRect();
+  const el = ZPANEL.el, top = pr.top + p.clientTop;
+  if (!el || !el.offsetParent) return top;
+  return top + parseFloat(getComputedStyle(p).paddingTop) + (parseFloat(getComputedStyle(el).top) || 0) + el.offsetHeight;
+}
+// scroll the panel to `top`, giving the chapter room at its foot when the panel cannot go that far (the last line of a
+// chapter, with a heading to take out of sight under the read-out); the room goes when the chapter changes
+function zoomScroll(p, sec, top, smooth) {
+  const short = top - (p.scrollHeight - p.clientHeight);
+  if (short > 0 && sec) sec.style.paddingBottom = Math.ceil((parseFloat(sec.style.paddingBottom) || 0) + short) + 'px';
+  if (smooth) p.scrollTo({ top, behavior: 'smooth' }); else p.scrollTop = top;
+}
+// a chapter's heading is shown whole below the read-out or scrolled out of sight under it, never cut in half (after the
+// read-out changes height while it is held at the top)
+function zoomHeadClear() {
+  const p = $('#panel'), sec = $('#story .ch.on'), h = sec && sec.querySelector('h1, h2');
+  if (!p || !h || document.body.classList.contains('exploring')) return;
+  const hr = h.getBoundingClientRect(), edge = zoomClearTop(p);
+  if (hr.top < edge && hr.bottom > edge) zoomScroll(p, sec, p.scrollTop + hr.bottom - edge + 4, false);
 }
 
 // ================================================================== STORY ==
@@ -9147,7 +9177,7 @@ function buildStory() {
     earth: `<h1 data-at="0.6"${mute}>${esc(XR_TITLE)}</h1>
       <p class="lede" data-at="1.6"${mute}>From the planet to a gene and back</p>
       ${turns(`<p data-at="3" data-out="20.5"${sy('Start with everyone. More than eight billion people, and between them, friendships.')}><b>The Earth</b>: ${FT('n_people')}, and the ties between them.</p>
-        <p data-at="8.5" data-out="20.5"${sy('Each of us keeps about a hundred and fifty of them going, and that is enough: pick any two people on Earth, and a handful of handshakes joins them.')}>${FT('n_friends')} friends each, a rough guide (Dunbar); any two joined in a handful of steps: ${FT('n_handshakes')} on Facebook in 2016.</p>`,
+        <p data-at="8.5" data-out="20.5"${sy('Each of us keeps up with about a hundred and fifty people, and that seems to be enough: where it has been measured, a handful of handshakes joins almost any two people.')}>${FT('n_friends')} friends each, a rough guide (Dunbar); any two joined in a handful of steps: ${FT('n_handshakes')} on Facebook in 2016.</p>`,
       `<p data-at="21"${sy('The lines you see here are drawn for illustration, not measured.')}>These ties are drawn for illustration ${drawn}: friendships, like every link marked so, are not measured here.</p>
         <p data-at="26" class="amber"${sy('We are going to follow one thread out of this network, all the way down, and see how far it goes.')}>One thread, followed all the way down.</p>`)}`,
     city: `<h2 data-at="0.6"${mute}>One city</h2>
@@ -9174,7 +9204,7 @@ function buildStory() {
       <p data-at="29.2" class="amber"${sy('Our thread goes to the cell\'s power stations.')}>ATP5F1A, at the mitochondria.</p>
       <p class="credits" data-at="31"${mute}>${cellNote()}</p>`,
     mito: `<h2 data-at="0.6"${mute}>A mitochondrion</h2>
-      <p data-at="1.5"${sy('A liver cell has a thousand or two mitochondria. In a living cell they are not separate beans. They join and split, like a branching web.')}>${FT('n_mito')} in a liver cell, joining and splitting in a branching web.</p>
+      <p data-at="1.5"${sy('A liver cell has a thousand or two mitochondria. They are not the still beans of the textbook. They keep joining and splitting, and here we draw them as a branching web.')}>${FT('n_mito')} in a liver cell, joining and splitting; drawn here as a branching web.</p>
       <p data-at="11"${sy('Each has two skins. The inner one is folded deep, again and again, and along the ridges of those folds sit rows of tiny machines.')}>Two membranes; the inner one folded into cristae, ATP synthase in rows along their ridges. The mitochondrion and its web are ${drawn}.</p>
       <p data-at="21" class="amber"${sy('And floating inside is a surprise: a small ring of DNA of the mitochondrion\'s own.')}>Its own DNA: a ring of ${FT('mtdna_bp')}, ${FT('mtdna_genes')}.</p>`,
     atp: `<h2 data-at="0.6"${mute}>The machine</h2>
@@ -9182,7 +9212,7 @@ function buildStory() {
         <p data-at="8" data-out="22.5"${sy('Protons stream through it, the rotor turns, a hundred times a second at full speed, and each turn makes three molecules of ATP, the fuel every cell runs on.')}>The rotor: ${FT('atp_rate')} (a laboratory maximum; slowed down here); ${FT('atp_per_turn')}.</p>
         <p data-at="19" data-out="22.5"${sy('You make about your own body weight of it every day.')}>ATP made: ${FT('atp_daily')}.</p>`,
       `<p data-at="23"${sy('It is built from about thirty protein chains, and here is the odd thing: two of them are made from the little ring of DNA next door.')}>${FT('n_atp_chains')}; ${FT('n_atp_mt_genes')} from mitochondrial DNA.</p>
-        <p data-at="34.6" class="amber"${sy('All the others come from far away. We follow one of them, the alpha chain, home.')}>The alpha chain, ATP5F1A: from a gene in the nucleus.</p>
+        <p data-at="34.6" class="amber"${sy('All the others are written in the nucleus, far away. We follow one of them, the alpha chain, home.')}>The alpha chain, ATP5F1A: from a gene in the nucleus.</p>
         <p class="credits" data-at="38"${mute}>A simplified model (the tour's machine): ${GL.sets.atp && GL.sets.atp.parts ? GL.sets.atp.parts.length : 'a few'} parts, where the real enzyme has ${FT('n_atp_chains')}; its links are subunit contacts curated from structures (measured). Current gene symbols: ATP5F1A, ATP5F1B, ATP5PO; ATP5MC1, ATP5MC2 and ATP5MC3 make the same c-ring protein.</p>`)}`,
     nucleus: `<h2 data-at="0.6"${mute}>The nucleus</h2>
       <p data-at="1.5"${sy('Back out, across the cell, to the nucleus. Its wall is pierced by a few thousand pores.')}>${FT('n_pores')} nuclear pores.</p>
@@ -9191,11 +9221,11 @@ function buildStory() {
       <p data-at="27.7" class="amber"${sy('Ours is chromosome eighteen, a small one, near the edge.')}>Chromosome 18: small and gene-poor, usually near the edge (a tendency).</p>`,
     chromatin: `<h2 data-at="0.6"${mute}>Chromatin</h2>
       <p data-at="1.5"${sy('Go into the cloud. The DNA is wound around small protein spools, thirty million of them in one nucleus, like beads on a string, and the string is gathered into loops.')}>Nucleosomes, ${FT('n_nucleosomes')} in a nucleus, the string gathered into loops (a textbook sketch).</p>
-      <p data-at="14.8" class="amber"${sy('Unwind a loop, and there it is: the double helix, two millionths of a millimetre wide, six billion letters in all.')}>The double helix: ${FT('size_helix')} wide, ${FT('n_bp_diploid')} in all.</p>`,
+      <p data-at="14.8" class="amber"${sy('Unwind a loop, and there it is: the double helix, two millionths of a millimetre wide, six billion letters in the whole nucleus.')}>The double helix: ${FT('size_helix')} wide, ${FT('n_bp_diploid')} in all.</p>`,
     gene: `<h2 data-at="0.6"${mute}>One gene</h2>
       <p data-at="1.5"${sy('Here is one gene. It is called ATP5F1A, and it is about eighteen thousand letters long.')}><b>ATP5F1A</b>, on chromosome 18: ${FT('atp5f1a_len')}.</p>
       <p data-at="9"${sy('But only patches of it count. Twelve short pieces, the exons, carry the recipe. The long stretches between them are cut out.')}>${FT('atp5f1a_exons')} carry the recipe; the introns between them are cut out (exons from public annotation: Ensembl, GRCh38).</p>
-      <p data-at="19"${sy('About twenty thousand genes like this one code for proteins, and together they fill just over one per cent of your DNA.')}>${FT('n_coding_genes')} protein-coding genes: ${FT('coding_share')} of the DNA.</p>`,
+      <p data-at="19"${sy('Nearly twenty thousand genes code for proteins, and together they fill just over one per cent of your DNA.')}>${FT('n_coding_genes')} protein-coding genes: ${FT('coding_share')} of the DNA.</p>`,
     return: `<h2 data-at="0.6"${mute}>The way back</h2>
       <p data-at="1.5"${sy('And now the thread turns round. The gene is copied into a message. The message leaves through a pore.')}>The gene copied into a message, out through a nuclear pore.</p>
       <p data-at="9"${sy('A ribosome, one of ten million in the cell, reads it and builds the chain, about five hundred and fifty links long.')}>A ribosome (${FT('n_ribosomes')} in a cell, a rough guide) builds the chain: ${FT('atp5f1a_aa')}.</p>
@@ -9505,37 +9535,6 @@ function placeLabels(list, alphaOf) {
 
 // ------------------------------------------------------------ panel update --
 let curCh = null;
-function updateStoryDOM(t) {
-  const c = CH.find(c => t >= c.a && t < c.b) || CH[CH.length - 1];
-  if (c !== curCh) {
-    ST.items.forEach(it => it.sec.classList.toggle('on', it.ch === c));
-    curCh = c;
-    $('#panel').scrollTop = 0;
-  }
-  const it = ST.items.find(x => x.ch === c);
-  let fresh = null;
-  for (const e of it.els) {
-    const o = Math.round(fadeVal(t, e.at, e.out, 0.6) * 100) / 100;
-    if (o !== e.o) {
-      if (e.o <= 0 && o > 0 && !e.el.classList.contains('credits')) fresh = e.el;
-      e.el.style.opacity = o; e.o = o; e.el.style.visibility = o > 0 ? 'visible' : 'hidden';
-    }
-  }
-  // on a short (phone) panel, scroll just far enough that a line that has just appeared is not below the fold
-  if (fresh) {
-    const p = $('#panel'), pr = p.getBoundingClientRect(), over = fresh.getBoundingClientRect().bottom - (pr.bottom - parseFloat(getComputedStyle(p).paddingBottom));
-    if (over > 0) {
-      // (a chapter's heading is shown whole or scrolled out of sight, never cut in half)
-      const h = it.sec.querySelector('h1, h2'), hr = h && h.getBoundingClientRect(), edge = pr.top + p.clientTop + over;
-      p.scrollTo({ top: p.scrollTop + over + (hr && hr.top < edge && hr.bottom > edge ? hr.bottom - edge + 4 : 0), behavior: 'smooth' });
-    }
-  }
-  if (c === CH[0]) {   // (the first chapter's title arc, where it has one)
-    const arc = $('#titleArc');
-    if (arc) { arc.setAttribute('stroke-dashoffset', (1 - smooth((t - 0.5) / 2.2)).toFixed(3)); $('#titleDot').setAttribute('opacity', smooth((t - 2.5) / 0.4)); }
-  }
-}
-
 // ------------------------------------------------------------- timeline UI --
 function trackHTML() {
   const tr = $('#track');
@@ -9585,6 +9584,38 @@ function updateTimeline(t, playing) {
   slideDOM();
 }
 
+// the engine's updateStoryDOM, with the panel's top taken as the read-out's foot (zoomClearTop): the read-out is held at
+// the panel's top, so a chapter's heading scrolled to the panel's edge would sit half under it
+function updateStoryDOM(t) {
+  const c = CH.find(c => t >= c.a && t < c.b) || CH[CH.length - 1];
+  if (c !== curCh) {
+    ST.items.forEach(it => { it.sec.classList.toggle('on', it.ch === c); it.sec.style.paddingBottom = ''; });
+    curCh = c;
+    $('#panel').scrollTop = 0;
+  }
+  const it = ST.items.find(x => x.ch === c);
+  let fresh = null;
+  for (const e of it.els) {
+    const o = Math.round(fadeVal(t, e.at, e.out, 0.6) * 100) / 100;
+    if (o !== e.o) {
+      if (e.o <= 0 && o > 0 && !e.el.classList.contains('credits')) fresh = e.el;
+      e.el.style.opacity = o; e.o = o; e.el.style.visibility = o > 0 ? 'visible' : 'hidden';
+    }
+  }
+  // on a short (phone) panel, scroll just far enough that a line that has just appeared is not below the fold
+  if (fresh) {
+    const p = $('#panel'), pr = p.getBoundingClientRect(), over = fresh.getBoundingClientRect().bottom - (pr.bottom - parseFloat(getComputedStyle(p).paddingBottom));
+    if (over > 0) {
+      // (a chapter's heading is shown whole below the read-out or scrolled out of sight under it, never cut in half)
+      const h = it.sec.querySelector('h1, h2'), hr = h && h.getBoundingClientRect(), edge = zoomClearTop(p, pr) + over;
+      zoomScroll(p, it.sec, p.scrollTop + over + (hr && hr.top < edge && hr.bottom > edge ? hr.bottom - edge + 4 : 0), true);
+    }
+  }
+  if (c === CH[0]) {   // (the first chapter's title arc, where it has one)
+    const arc = $('#titleArc');
+    if (arc) { arc.setAttribute('stroke-dashoffset', (1 - smooth((t - 0.5) / 2.2)).toFixed(3)); $('#titleDot').setAttribute('opacity', smooth((t - 2.5) / 0.4)); }
+  }
+}
 // ================================================================ EXPLORE ==
 // Explore mode: the same ladder under your own control. Each stop is a scene (its set's controls as buttons, its views
 // turnable); picking one walks the zoom there along the tree of stops (up to the nearest stop both share, then down:
@@ -11479,24 +11510,6 @@ function slideSound() {
 function slideNext() { if (SLIDE.at >= 0) APP.togglePlay(); }
 function slideToggle() { if (HOST.slides) HOST.slides.set(XR_HERE, !slidesOn()); }
 const slideSig = () => (HOST.slides ? HOST.slides.sig() : '') + SLIDE.at;
-// the page: Next while the story waits (index.html's row at the foot of the panel, brought into sight as far as the
-// chapter's top allows; on a phone, beside Play in the bar instead) and the switch
-function slideDOM() {
-  const row = $('#slides');
-  if (!row || !HOST.slides) return;
-  const on = slidesOn(), s = SLIDE.at + '' + on, nb = $('#btnNext'), bar = $('#btnNextBar');
-  if (row.dataset.s === s) return;
-  row.dataset.s = s; row.hidden = false;
-  nb.hidden = SLIDE.at < 0;
-  if (bar) bar.hidden = SLIDE.at < 0;
-  const b = $('#btnSlides');
-  b.textContent = 'Slideshow: ' + (on ? 'on' : 'off'); b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  if (SLIDE.at < 0 || !nb.offsetParent) return;
-  const p = $('#panel'), r = p.getBoundingClientRect(), cs = getComputedStyle(p), sec = $('#story .ch.on');
-  const over = Math.min(row.getBoundingClientRect().bottom - (r.bottom - parseFloat(cs.paddingBottom)), sec ? sec.getBoundingClientRect().top - r.top - parseFloat(cs.paddingTop) : 0);
-  if (over > 0) p.scrollTo({ top: p.scrollTop + over, behavior: 'smooth' });
-}
-
 // ---------------------------------------------------------- sound effects --
 // Sounds inside the story (the shell's HOST.sfx, sfx.js; phase 2). Cues are set beside the keys in buildStory, in story
 // time (sfxCue), and play as the clock crosses them while the story plays, by the slideshow's crossing rule
@@ -11557,6 +11570,24 @@ function sfxPos(set, at, out) {
   return isFinite(out.x + out.y + out.z);
 }
 
+// the engine's slideDOM, with the chapter's top kept below the read-out held at the panel's top (zoomClearTop), not
+// under it: Next while the story waits (index.html's row at the foot of the panel, brought into sight as far as the
+// chapter's top allows; on a phone, beside Play in the bar instead) and the switch
+function slideDOM() {
+  const row = $('#slides');
+  if (!row || !HOST.slides) return;
+  const on = slidesOn(), s = SLIDE.at + '' + on, nb = $('#btnNext'), bar = $('#btnNextBar');
+  if (row.dataset.s === s) return;
+  row.dataset.s = s; row.hidden = false;
+  nb.hidden = SLIDE.at < 0;
+  if (bar) bar.hidden = SLIDE.at < 0;
+  const b = $('#btnSlides');
+  b.textContent = 'Slideshow: ' + (on ? 'on' : 'off'); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (SLIDE.at < 0 || !nb.offsetParent) return;
+  const p = $('#panel'), r = p.getBoundingClientRect(), cs = getComputedStyle(p), sec = $('#story .ch.on');
+  const over = Math.min(row.getBoundingClientRect().bottom - (r.bottom - parseFloat(cs.paddingBottom)), sec ? sec.getBoundingClientRect().top - zoomClearTop(p, r) - 6 : 0);
+  if (over > 0) p.scrollTo({ top: p.scrollTop + over, behavior: 'smooth' });
+}
 // ================================================================== APP ==
 const APP = {
   mode: 'story', t: 0, playing: true,

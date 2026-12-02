@@ -16,8 +16,26 @@ function audioInit() {
   }
 }
 //#use audioSync audioFollow audioLabel audioToggle SLIDE slidesOn slideStop slideVoice slideStep slideTail slideSound
-//#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
+//#use slideNext slideToggle slideSig SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
 //#use sfxPos
+// the engine's slideDOM, with the chapter's top kept below the read-out held at the panel's top (zoomClearTop), not
+// under it: Next while the story waits (index.html's row at the foot of the panel, brought into sight as far as the
+// chapter's top allows; on a phone, beside Play in the bar instead) and the switch
+function slideDOM() {
+  const row = $('#slides');
+  if (!row || !HOST.slides) return;
+  const on = slidesOn(), s = SLIDE.at + '' + on, nb = $('#btnNext'), bar = $('#btnNextBar');
+  if (row.dataset.s === s) return;
+  row.dataset.s = s; row.hidden = false;
+  nb.hidden = SLIDE.at < 0;
+  if (bar) bar.hidden = SLIDE.at < 0;
+  const b = $('#btnSlides');
+  b.textContent = 'Slideshow: ' + (on ? 'on' : 'off'); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (SLIDE.at < 0 || !nb.offsetParent) return;
+  const p = $('#panel'), r = p.getBoundingClientRect(), cs = getComputedStyle(p), sec = $('#story .ch.on');
+  const over = Math.min(row.getBoundingClientRect().bottom - (r.bottom - parseFloat(cs.paddingBottom)), sec ? sec.getBoundingClientRect().top - zoomClearTop(p, r) - 6 : 0);
+  if (over > 0) p.scrollTo({ top: p.scrollTop + over, behavior: 'smooth' });
+}
 // ================================================================== APP ==
 const APP = {
   mode: 'story', t: 0, playing: true,

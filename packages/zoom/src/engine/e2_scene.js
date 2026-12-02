@@ -84,9 +84,39 @@ function zoomPanel() {
     ZPANEL.el.id = 'zscale';
     ZPANEL.el.setAttribute('aria-live', 'off');
     // (held at the panel's top while the story scrolls under it: always on screen)
-    ZPANEL.el.style.cssText = 'position:sticky;top:-14px;z-index:3;font-size:15px;line-height:1.35;color:var(--muted);margin:-12px 0 10px;padding:6px 10px;border-left:3px solid ' + ZCOL.measured + ';background:linear-gradient(rgba(255,196,107,0.09),rgba(255,196,107,0.09)),var(--panel-solid,#f3f6fb);border-radius:4px;box-shadow:0 6px 10px -6px rgba(0,0,0,0.35)';
+    ZPANEL.el.style.cssText = 'position:sticky;top:0;z-index:3;font-size:15px;line-height:1.35;color:var(--muted);margin:-12px 0 10px;padding:6px 10px;border-left:3px solid ' + ZCOL.measured + ';background:linear-gradient(rgba(255,196,107,0.09),rgba(255,196,107,0.09)),var(--panel-solid,#f3f6fb);border-radius:4px;box-shadow:0 6px 10px -6px rgba(0,0,0,0.35)';
     p.insertBefore(ZPANEL.el, st);
   }
-  const r = zoomReadout(ZOOM.now.stop), s = `<b style="color:var(--ink)">${esc(r[1])}</b> · ${esc(r[2])} <span style="opacity:0.7">(${esc(r[0])}; the view: ${esc(zoomSize(Math.pow(10, ZOOM.now.z)))})</span>`;
-  if (s !== ZPANEL.s) { ZPANEL.s = s; ZPANEL.el.innerHTML = s; }
+  // (held flush with the panel's top edge, whatever its padding in this layout: no strip of text above it)
+  const top = -parseFloat(getComputedStyle(ZPANEL.el.parentNode).paddingTop) + 'px';
+  if (ZPANEL.el.style.top !== top) ZPANEL.el.style.top = top;
+  const r = zoomReadout(ZOOM.now.stop), s =`<b style="color:var(--ink)">${esc(r[1])}</b> · ${esc(r[2])} <span style="opacity:0.7">(${esc(r[0])}; the view: ${esc(zoomSize(Math.pow(10, ZOOM.now.z)))})</span>`;
+  if (s !== ZPANEL.s) {
+    const h0 = ZPANEL.el.offsetHeight;
+    ZPANEL.s = s; ZPANEL.el.innerHTML = s;
+    if (ZPANEL.el.offsetHeight !== h0) zoomHeadClear();   // (a read-out that wraps to one more line, or one fewer)
+  }
+}
+// the panel's line below which nothing is under the read-out once it is held at the top (its foot then: sticky's top is
+// taken from the panel's padding edge); the panel's own top without it
+function zoomClearTop(p, pr) {
+  pr = pr || p.getBoundingClientRect();
+  const el = ZPANEL.el, top = pr.top + p.clientTop;
+  if (!el || !el.offsetParent) return top;
+  return top + parseFloat(getComputedStyle(p).paddingTop) + (parseFloat(getComputedStyle(el).top) || 0) + el.offsetHeight;
+}
+// scroll the panel to `top`, giving the chapter room at its foot when the panel cannot go that far (the last line of a
+// chapter, with a heading to take out of sight under the read-out); the room goes when the chapter changes
+function zoomScroll(p, sec, top, smooth) {
+  const short = top - (p.scrollHeight - p.clientHeight);
+  if (short > 0 && sec) sec.style.paddingBottom = Math.ceil((parseFloat(sec.style.paddingBottom) || 0) + short) + 'px';
+  if (smooth) p.scrollTo({ top, behavior: 'smooth' }); else p.scrollTop = top;
+}
+// a chapter's heading is shown whole below the read-out or scrolled out of sight under it, never cut in half (after the
+// read-out changes height while it is held at the top)
+function zoomHeadClear() {
+  const p = $('#panel'), sec = $('#story .ch.on'), h = sec && sec.querySelector('h1, h2');
+  if (!p || !h || document.body.classList.contains('exploring')) return;
+  const hr = h.getBoundingClientRect(), edge = zoomClearTop(p);
+  if (hr.top < edge && hr.bottom > edge) zoomScroll(p, sec, p.scrollTop + hr.bottom - edge + 4, false);
 }
