@@ -45,7 +45,7 @@ What was done at v185, v186, v187 and v190, release by release, is in `docs/hist
   `tools/stories.mjs` following) once no device runs a shell before v187: in practice after `main` has carried v187 or
   later for a while (a release cycle or two) and the owner's headsets have taken it. Until then keep the file.
 
-Done at v263 (the small clean-up): the headset menu's Settings tab has the *Take all stories* row
+Done at v263 (the small clean-up): the headset menu's Settings tab has a *Take all stories* button (beside *Frame rate*)
 (`docs/agents/shared-rooms.md`, "The menu: Settings tab"); `tools/engine/all.mjs` builds (and `--check`s) every package
 with a `src/build.mjs`, those `packages/order.json` names first, then crowds, cellstress, hello, zoom and dive; the old
 paths are gone from the comments (the engine's `e7_app.js` now says `packages/<key>/audio/narration.mp3`, ppicell's and

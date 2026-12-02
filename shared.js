@@ -5278,22 +5278,25 @@
     studio: { open: 'Studio', here: 'Studio here', at: 'You are in the studio', what: 'Your own models, trigger cubes and sounds',
       moves: 'Moves the room\'s studio to your feet', adds: 'The studio as a circle at your feet', another: 'Another studio circle at your feet' },
   };
-  // the Settings tab's Take all stories row (v263): its label, what a press does (null: greyed or under way), whether it is
-  // lit and the note beside it, from HOST.offline's state (sw.js takeAll's messages: run, done, full, off); null: no row
+  // the Settings tab's Take all stories button (v263, beside Frame rate): its label (short, the progress in it: half a
+  // row), what a press does (null: greyed or under way), whether it is lit and a note (shown only when it stands alone),
+  // from HOST.offline's state (sw.js takeAll's messages: run, done, full, off); null: no button
   function takeRow() {
     const O = HOST.offline;
     if (!O || !O.take || !O.state) return null;
     if (O.can && !O.can()) return { label: 'Take all stories', fn: null, on: false, note: 'Not here: it needs the app over HTTPS' };
+    // (the label within half a row at 22 px: about 20 characters)
     const s = O.state(), m = s.msg, mb = b => Math.max(1, Math.round((+b || 0) / 1048576)), go = () => O.take(true);
-    if (m && m.state === 'run') return { label: 'Taking: ' + (m.total ? Math.floor(100 * m.done / m.total) : 0) + '%', fn: null, on: true, note: `${m.done} of ${m.total} files, ${mb(m.bytes)} of about ${mb(m.need)} MB` };
-    if (m && m.state === 'full') return { label: 'Take all stories', fn: go, on: false, note: `Too little room on this headset (about ${mb(m.need)} MB)` };
-    if (m && m.state === 'off') return { label: 'Take all stories', fn: go, on: false, note: 'Offline now: press again once online' };
-    if (m && m.state === 'done') return m.failed ? { label: 'Take again', fn: go, on: false, note: `All but ${m.failed} files on this headset` }
+    if (m && m.state === 'run') return { label: 'Taking all: ' + (m.total ? Math.floor(100 * m.done / m.total) : 0) + '%', fn: null, on: true, note: `${m.done} of ${m.total} files, ${mb(m.bytes)} of about ${mb(m.need)} MB` };
+    if (m && m.state === 'full') return { label: 'Too little room', fn: go, on: false, note: `Too little room on this headset (about ${mb(m.need)} MB)` };
+    if (m && m.state === 'off') return { label: 'Offline: try again', fn: go, on: false, note: 'Offline now: press again once online' };
+    if (m && m.state === 'done') return m.failed ? { label: 'Take again: ' + m.failed + ' left', fn: go, on: false, note: `All but ${m.failed} files on this headset` }
       : { label: 'All stories here', fn: go, on: true, note: 'For use offline; new files come by themselves' };
-    if (s.want) return { label: 'Taking all stories…', fn: null, on: true, note: 'Starting' };
+    if (s.want) return { label: 'Taking all…', fn: null, on: true, note: 'Starting' };
     return { label: 'Take all stories', fn: go, on: false, note: 'Every story and its narration on this headset, for use offline' };
   }
-  const takeSig = () => { const r = takeRow(); return r ? r.label + r.note + !!r.fn : ''; };
+  // (the label and whether it presses: the menu is drawn again at most once a percent, not at each file's message)
+  const takeSig = () => { const r = takeRow(); return r ? r.label + !!r.fn + (HOST.xr.setFps ? '' : r.note) : ''; };
   function pageRow(key) {
     const m = meta(key), w = PAGE_ROW[key];
     if (!m || m.unknown) return { label: w.open, fn: null, note: 'Not in this version of the app', col: '' };
@@ -5524,11 +5527,20 @@
         y += wrapText(ctx, wn || (fl ? (HOST.ships.steerWords ? HOST.ships.steerWords() : 'Right stick: left and right turn, forward dives, back climbs.') + ' Trigger: shoot. Grip: brake. A: boost. Or click the right stick twice at its middle.' :
           'A little ship flown with your right stick, seen by everyone here. Or click the right stick twice.'), x + 4, y, w - 8, 28, 3) + 14;
       }
-      // the frame-rate read-out low in your view (this headset's own, never the room's)
+      // the frame-rate read-out low in your view (this headset's own, never the room's); beside it since v263 Take all stories
+      // (index.html HOST.offline, as the Stories screen's row on a page: every story's files and narration on this headset
+      // for use offline, its progress on the button; this device's own, never the room's). Side by side, as the tab has no
+      // room for another row (a room in AR at a station is about 1885 px of 1920); alone, each keeps its note
+      const ta = takeRow();
       if (HOST.xr.setFps) {
         const fo = fpsOn();
         button(S, 'fps', x, y, bw, 60, fo ? 'Frame rate: on' : 'Frame rate: off', () => HOST.xr.setFps(!fo), { on: fo });
-        note('This headset\'s own: frames a second, triangles and draw calls', y);
+        if (ta) button(S, 'takeall', x + bw + 16, y, bw, 60, ta.label, ta.fn, { on: ta.on, px: 22 });
+        else note('This headset\'s own: frames a second, triangles and draw calls', y);
+        y += 76;
+      } else if (ta) {
+        button(S, 'takeall', x, y, bw, 60, ta.label, ta.fn, { on: ta.on, px: 22 });
+        note(ta.note, y);
         y += 76;
       }
       // your own body when you look down (My body, v164: HOST.xr.body, this headset's own, never the room's; off by default)
@@ -5612,14 +5624,6 @@
         const la = liveAvail();
         button(S, 'live', x, y, bw, 60, "Room's live sound: " + LV.mode, la ? () => setLiveMode(liveNext()) : null, { px: 22, on: la && LV.mode !== 'off', dis: !la });
         ctx.font = FONT(21); ctx.fillStyle = MUTED; wrapText(ctx, la ? LIVE_SHORT[LV.mode] + (liveSound().playing ? ': playing now' : '') : 'Rooms on a relay only', x + bw + 16, y + 2, bw, 28, 2);
-        y += 76;
-      }
-      // Take all stories (v263; index.html HOST.offline, as the Stories screen's row on a page): every story's files and
-      // narration on this headset for use offline, the progress on the button and beside it. This device's own, never the room's
-      const ta = takeRow();
-      if (ta) {
-        button(S, 'takeall', x, y, bw, 60, ta.label, ta.fn, { on: ta.on, px: 22 });
-        note(ta.note, y);
         y += 76;
       }
       // the studio: outside a room it opens (your own scenes); in a room it puts its circle at your feet, facing your way

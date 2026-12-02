@@ -168,7 +168,7 @@ little says so (`state: 'full'`). Two files at a time, each tried twice; progres
 Stories screen's row (its label the progress), `navigator.storage.persist()` asked on a press; automatic 20 s after the
 start on an installed app (standalone display) or a device that took them once (`localStorage.pkgAll`), and 3 s after
 `appinstalled`; asked again when a take stops moving for 45 s and whenever the packages' index changes. Since v263 the
-headset menu's Settings tab has the same row (`shared.js` `takeRow`, from `HOST.offline.state()` and `can()`; the docs:
+headset menu's Settings tab has the same button, beside *Frame rate* (`shared.js` `takeRow`, from `HOST.offline.state()` and `can()`; the docs:
 `docs/agents/shared-rooms.md`, "The menu: Settings tab"). It is this device's own: never in `state()` or the room.
 
 ## The relay (`relay/server.mjs`)
