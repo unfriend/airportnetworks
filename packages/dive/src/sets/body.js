@@ -19,6 +19,12 @@
 // child) is the centre of that dome, DBODY.Rd under its top: the liver's ball sits inside the trunk.
 // Drawing numbers below (the rings, joints, organ places and sizes, the layers' shares of the wall) are illustrative.
 
+// The look review (December 2026): each switch below turns one costlier part of the cut face off in one line (the liver
+// band is the GPU's dearest; measure on the headset before keeping)
+const DX_BODY_VEIL = true;   // the cut arrives as a veil: see-through at its rim for its first quarter decade (blended)
+const DX_BODY_DOME = true;   // the liver's glossy dome seen through the last of the wall (a sqrt and a pow a pixel)
+const DX_BODY_FAT = true;    // the fat as lobules with pale septa (four sines a pixel)
+
 const DBODY = (() => {
   const H = ZF('size_person'), k = H / 1.7, Ub = H / 2, Ul = ZF('size_liver') / 2, lob = ZF('size_lobule');
   // the trunk: rings [y, half width, half depth, centre z] (lbi's body.js torso, a little fuller), eased between them
@@ -107,6 +113,9 @@ const DBODY = (() => {
   const skinTop = (x, y) => { const [a, b, zc] = ringAt(y); return Math.abs(x) < a ? zc + b * Math.sqrt(1 - (x / a) * (x / a)) : NaN; };
   return { H, k, Ub, Ul, lob, RING, ringAt, trunk, sdfP, R, rotP, unrotP, toBody, fromBody, skinTop, Dl, T, Tw, Rd, C, A, Fo, O, d0, zBack,
     blanket: rotP([0, 0, d0]).map(v => v / Ub), lobule0: [A[0], ys, A[2] - Dl],
+    // the glass's window in the person's lf (its screen fraction's log): in from [0] to [1], back to skin from [2] to [3]
+    // (picnic.js dims the stage by the same ramp)
+    glass: [-0.52, -0.02, 0.73, 1.03],
     topOver: (Math.max(...RING.map(r => r[3] + r[2])) - Fo[2]) / Ub };   // (the trunk's highest skin over the focus, body units)
 })();
 
@@ -188,7 +197,7 @@ SETS.body = function (K) {
   const child = { at: B.toBody(B.C), q: [0, 0, 0, 1] };
   const S = { job: null, step: 0 };
   const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const col = K.rgb(DCOL.body);
+  const col = K.rgb(DCOL.body), lfCut = Math.log10(0.4 / B.topOver);
   // what draws at Z (f: the person's screen fraction): speck, the figure (coarse below f 10^-1, fine above), glass, organs,
   // the cut face
   const st = Z => {
@@ -196,8 +205,10 @@ SETS.body = function (K) {
     const wS = diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB = diveTier(f, -1.7, null);
     // the glass: from a third of the view, over half a decade; back to skin as the section comes into the wall (its cut
     // face shows the way in from there, and the flank's glass would show organs from the side)
-    const glass = sm(-0.52, -0.02, lf) * (1 - sm(0.73, 1.03, lf));
-    return { f, lf, plane, wS, wB, fine: lf > -1.0, glass, cut: plane < B.topOver };
+    const G = B.glass, glass = sm(G[0], G[1], lf) * (1 - sm(G[2], G[3], lf));
+    // the cut's veil: from where the plane comes under the skin's top, over a quarter of a decade (pure in Z)
+    const veil = DX_BODY_VEIL ? sm(lfCut, lfCut + 0.25, lf) : 1;
+    return { f, lf, plane, wS, wB, fine: lf > -1.0, glass, cut: plane < B.topOver, veil };
   };
   const mk = {};
   Object.assign(set, {
@@ -251,6 +262,9 @@ SETS.body = function (K) {
       if (mk.face.visible) {
         const c = mk.fm.uniforms;
         c.uK.value = B.Ub / s; c.uPxm.value = divePxu(s) / B.Ub;
+        c.uA.value = w.veil;
+        const see = w.veil < 0.999;
+        mk.fm.transparent = see; mk.fm.depthWrite = !see;
       }
     },
     // around you, drawn while the liver's capsule (DBODY.Dl over the focus) is under one and a half times the clear
@@ -286,7 +300,8 @@ SETS.body = function (K) {
         const p = [m.pos[3 * v], m.pos[3 * v + 1], m.pos[3 * v + 2]], q = B.toBody(p), nr = B.rotP([m.nrm[3 * v], m.nrm[3 * v + 1], m.nrm[3 * v + 2]]);
         for (let c = 0; c < 3; c++) { pos[3 * v + c] = q[c] - F[c]; nrm[3 * v + c] = nr[c]; }
         // the shorts (over the hips and the tops of the thighs): a cloth colour, illustrative
-        cl[v] = p[1] > -0.17 * B.k && p[1] < 0.055 * B.k ? 1 : 0;
+        // (not the forearms and hands lying beside the hips: they stay skin)
+        cl[v] = p[1] > -0.17 * B.k && p[1] < 0.055 * B.k && Math.abs(p[0]) < 0.198 * B.k ? 1 : 0;
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
@@ -344,9 +359,12 @@ void main() {
     const n = list.length, osh = O.shader(n);
     mk.om = new THREE.ShaderMaterial({
       uniforms: { uP: { value: Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, 1)) }, uQ: { value: Array.from({ length: n }, () => new THREE.Vector4(0, 0, 0, 0)) },
-        uTint: { value: new THREE.Color(1, 1, 1) }, uA: { value: 1 } },
+        uTint: { value: new THREE.Color(0.48, 0.36, 0.38) }, uA: { value: 1 } },
       vertexShader: osh.vertex, fragmentShader: osh.fragment,
     });
+    // (every organ here is not the liver: each takes 0.4 of a muted rose (uQ.w), about a quarter less value and saturation,
+    // so liver.js's liver, where we are going, is the lit thing among them)
+    for (const q of mk.om.uniforms.uQ.value) q.w = 0.4;
     diveClip(mk.om);
     mk.organs = new THREE.Mesh(og, mk.om);
     mk.otop = top; mk.ofar = far; mk.otris = M.tris;
@@ -362,13 +380,21 @@ void main() {
     const fg = new THREE.PlaneGeometry(12, 12, 1, 1).rotateX(-Math.PI / 2);
     mk.fm = new THREE.ShaderMaterial({
       uniforms: { uRt: { value: rq }, uFP: { value: new THREE.Vector3(...Fp) }, uK: { value: 1 }, uPxm: { value: 1 }, uRing: { value: B.RING.map(r => new THREE.Vector4(...r)) },
-        uL: { value: new THREE.Vector4(ep, ep + de, ep + de + 0.42 * (Tw - ep - de), Tw * 0.96) }, uT: { value: Tw },
-        uDC: { value: new THREE.Vector3(...B.C) }, uDR: { value: B.Rd * 0.999 } },
+        uL: { value: new THREE.Vector4(ep, ep + de, ep + de + 0.42 * (Tw - ep - de), Tw * 0.975) }, uT: { value: Tw },
+        uDC: { value: new THREE.Vector3(...B.C) }, uDR: { value: B.Rd * 0.999 }, uA: { value: 1 } },
       vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
 ${DIVE_FACE_V}
 void main() { vP = diveFaceP(position); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
-      fragmentShader: `uniform mat3 uRt; uniform vec3 uFP, uDC; uniform float uK, uPxm, uT, uDR; uniform vec4 uL; varying vec3 vP;
+      fragmentShader: `${DX_BODY_VEIL ? '#define DBODY_VEIL' : ''}
+${DX_BODY_DOME ? '#define DBODY_DOME' : ''}
+${DX_BODY_FAT ? '#define DBODY_FAT' : ''}
+uniform mat3 uRt; uniform vec3 uFP, uDC; uniform float uK, uPxm, uT, uDR, uA; uniform vec4 uL; varying vec3 vP;
 ${DBODY_RING_GLSL}
+vec3 dbodyLip(vec3 up, vec3 lo, float dv, float b, float e, float wl) {
+  float s = dv - b;
+  vec3 a = mix(up, lo * 0.85, 0.35 * exp(min(s, 0.0) / (2.5 * wl))) * (1.0 + 0.16 * (1.0 - smoothstep(e, 3.0 * e, -s)));
+  return mix(a, lo * (1.0 - 0.25 * exp(-max(s, 0.0) / wl)), smoothstep(-e, e, s));
+}
 ${DIVE_OCTAVE}
 ${DIVE_FACE_F}
 uniform float uUnder, uPlane;
@@ -386,7 +412,9 @@ void main() {
   // (the wall is thinnest straight over the focus and thickens away from it, up to 1.6 times: its inner face ran almost
   // level with the plane, so a wall of one thickness opened a tenth of the view in one step; now the opening starts as
   // a point over the focus and grows steadily outwards, a cone, not a lid; review of the one shot)
-  float rl = sqrt(dot(d.xy, d.xy) + 4e-6), kT = 1.0 + 0.6 * (1.0 - exp(-(rl - 0.002) / 0.021));
+  // (the cone's length scales with the view and it is steeper (to 2.6 times): two or three layers always show as nested
+  // rings about the focus, never one colour filling the view; the look review)
+  float rl = sqrt(dot(d.xy, d.xy) + 4e-6), kT = 1.0 + 1.6 * (1.0 - exp(-(rl - 0.002) / (0.6 * uK)));
   float dv = (r.z + r.y * sqrt(1.0 - u * u) - p.z) / kT;
 #ifdef DIVE_ROOM
   // (around you, the room over the liver's capsule: the thin space between the wall's inner face and the capsule, where
@@ -395,21 +423,57 @@ void main() {
 #else
   if (dv < 0.0 || dv > uT) discard;
 #endif
-  float px = 1.0 / uPxm, e = 1.2 * px / kT;
+  float px = 1.0 / uPxm, e = 1.2 * px / kT, vis = clamp(0.0003 * uPxm, 0.0, 1.0);
   float n = diveOctave(d, 0.03, uPxm), nf = diveOctave(vec3(d.x * 3.0, d.y * 0.25, d.z * 3.0), 0.012, uPxm * 3.0);
-  // the muscle's fascicles: bundles a few millimetres wide along the body's length, each its own shade, pale septa
-  // between them (the cut face had no feature the size of the view while the muscle filled it, review of the one shot)
-  float fw = (d.x * 0.8 + d.z * 0.6) / 0.004 + 1.2 * diveNoise(vec3(d.x * 150.0, d.y * 20.0, d.z * 150.0) + 7.7);
-  float fds = (0.5 - abs(fract(fw) - 0.5)) * 0.004, fsh = 0.82 + 0.3 * fract(sin(floor(fw) * 12.9898) * 43758.5453);
+  // the muscle as flesh: bundles a few millimetres wide along the body's length that wander, each its own shade, rounded
+  // (shade at the septa, light on one flank), soft pale septa between them
+  float fw = (d.x * 0.8 + d.z * 0.6) / 0.004 + 7.0 * diveNoise(vec3(d.x * 45.0, d.y * 9.0, d.z * 45.0) + 7.7);
+  float fds = (0.5 - abs(fract(fw) - 0.5)) * 0.004, fsh = 0.84 + 0.24 * fract(sin(floor(fw) * 12.9898) * 43758.5453);
   float sep = 1.0 - smoothstep(0.00012 - e, 0.00012 + e, fds);
-  vec3 cEp = vec3(0.93, 0.80, 0.72), cDe = vec3(0.86, 0.58, 0.54) * (0.9 + 0.2 * n), cFat = vec3(0.96, 0.84, 0.46) * (0.82 + 0.3 * n);
-  vec3 cMu = mix(vec3(0.60, 0.15, 0.14) * (0.72 + 0.5 * nf) * fsh, vec3(0.80, 0.52, 0.48), 0.75 * sep * clamp(0.0003 * uPxm, 0.0, 1.0)), cXf = vec3(0.93, 0.85, 0.55) * (0.9 + 0.2 * n), cPe = vec3(0.92, 0.88, 0.84);
+  vec3 cMu = vec3(0.62, 0.16, 0.15) * (0.74 + 0.45 * nf) * fsh;
+  cMu *= mix(1.0, (0.80 + 0.22 * smoothstep(0.0, 0.0011, fds)) * (1.0 + 0.2 * (fract(fw) - 0.5) * (1.0 - smoothstep(0.0003, 0.0012, fds))), vis);
+  cMu = mix(cMu, vec3(0.80, 0.50, 0.46), 0.3 * sep * vis);
+  // the fat: an ochre, not a custard yellow (the frame's flash), in lobules with pale septa once they span pixels
+  vec3 cFat = vec3(0.68, 0.53, 0.30) * (0.84 + 0.26 * n);
+#ifdef DBODY_FAT
+  vec2 fq = vec2(d.x * 0.8 + d.z * 0.6, d.y * 0.8 - d.x * 0.3) / 0.006;
+  float fc = pow(abs(sin(fq.x * 3.1416 + 1.7 * sin(fq.y * 1.7)) * sin(fq.y * 3.1416 + 1.3 * sin(fq.x * 1.3))), 0.6);
+  float fv = smoothstep(8.0, 24.0, 0.006 * uPxm) * (1.0 - diveLodW);
+  cFat *= mix(1.0, 0.72 + 0.32 * fc, fv);
+  cFat = mix(cFat, vec3(0.86, 0.76, 0.64), 0.4 * fv * (1.0 - smoothstep(0.0, 0.14, fc)));
+#endif
+  vec3 cEp = vec3(0.93, 0.80, 0.72), cDe = vec3(0.86, 0.58, 0.54) * (0.9 + 0.2 * n), cXf = cFat * 1.05, cPe = vec3(0.92, 0.88, 0.84);
+  // each layer's edge as a lip (wl: its width in depth, a share of the view): the next layer showing through the thinning
+  // edge, a light rim on it, its shadow on the layer under it
+  float wl = max(0.012 * uK, 2.0 * e);
   vec3 c = mix(cEp, cDe, smoothstep(uL.x - e, uL.x + e, dv));
-  c = mix(c, cFat, smoothstep(uL.y - e, uL.y + e, dv));
-  c = mix(c, cMu, smoothstep(uL.z - e, uL.z + e, dv));
-  c = mix(c, cXf, smoothstep(uL.w - e, uL.w + e, dv));
+  c = dbodyLip(c, cFat, dv, uL.y, e, wl);
+  c = dbodyLip(c, cMu, dv, uL.z, e, wl);
+  c = dbodyLip(c, cXf, dv, uL.w, e, wl);
   c = mix(c, cPe, 0.6 * smoothstep(uT - max(0.0002, 2.0 * e), uT - max(0.0001, e), dv));   // (the peritoneum: a sheen)
-  gl_FragColor = vec4(diveFaceFog(c, vP), 1.0);
+#ifndef DIVE_ROOM
+  // the opening as a pit: the deep layers at its middle in shade, and a slow darkening towards the view's edge
+  c *= mix(1.0, 0.72, smoothstep(0.2, 1.0, dv / uT) * (1.0 - smoothstep(1.0, 2.2, kT)));
+  c *= 1.0 - 0.16 * smoothstep(0.7, 1.5, length(vP.xz));
+#endif
+#ifdef DBODY_DOME
+  // the liver's glossy dome seen through the last of the wall: under the plane by g (m), its colour comes in as the dome
+  // nears, lit as liver.js's capsule (its patch's colour, the one light) with a broad highlight; at g 0 it is the capsule
+  vec2 dq = p.xy - uDC.xy; float r2 = uDR * uDR - dot(dq, dq);
+  if (r2 > 0.0) {
+    float zt = sqrt(r2), g = p.z - uDC.z - zt;
+    vec3 nd = vec3(dq, zt) / uDR, l = vec3(-0.4536, 0.6048, 0.6552), hv = normalize(l + vec3(0.0, 0.0, 1.0));
+    vec3 cap = vec3(0.56, 0.22, 0.16) * (0.24 + 0.24 * (0.5 + 0.5 * nd.y) + 0.7 * max(dot(nd, l), 0.0)) + vec3(0.9, 0.85, 0.8) * 0.12 * pow(max(dot(nd, hv), 0.0), 6.0);
+    c = mix(c, cap, 1.0 - smoothstep(0.0, 0.2 * uK, g));
+  }
+#endif
+  float a = 1.0;
+#if defined(DBODY_VEIL) && !defined(DIVE_ROOM)
+  // (the veil: the cut's rim see-through, its middle firming up, while uA comes in)
+  // (continuous into the opaque face: the rim's own fade gives way as uA reaches 1)
+  if (uA < 0.999) a = uA * mix(smoothstep(0.0, 0.12 * uK, dv * kT), 1.0, uA * uA);
+#endif
+  gl_FragColor = vec4(diveFaceFog(c, vP), a);
 }`,
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
     });
