@@ -16,6 +16,9 @@
 //                rings; they rise out of the ground (their roofs drawn first in the ground's own colour, so nothing pops)
 // Shared with park.js and picnic.js (pasted right after this file): DGR, the dgr* helpers and shaders.
 
+// Switches for the review of the look (2 December 2026), each a line: false gives the earlier way
+const DX_BLOCKLIGHT = true;   // the blocks' footprints keep the city's lights as the ground dims to its streets (medium:
+                              // the blocks draw from Z 3.95, DGR.blocksUp, over the ground they lie on)
 const DGR = {
   // places (illustrative: the meadow by the wheel, the wheel, the ring road's centre), lat and lon
   spot: [48.21550, 16.39464],     // the picnic on the meadow south-west of the wheel (150 m): the park's and the picnic's frames
@@ -30,11 +33,14 @@ const DGR = {
   cityHalf: 24000, parkHalf: 1500, texN: 1024, stepMs: 45,
   treeR: 1000,      // m about the spot: the park's trees drawn one by one; beyond, the ground holds their average colour
   crownCover: 0.6, crownLight: 0.73,   // the wood's crowns cover this share of it; a crown's mean shading (park.js)
-  base: [4.5, 3.9],               // Z: the region's colours give way to the city's (uBaseW 1 to 0)
-  lightsMorph: [4.45, 4.05],      // Z: the lights leave the region's glow of Vienna for where people live
+  // (the ramps 0.6 to 0.9 decades wide, none at its steepest where another is: the city resolves instead of switching,
+  // the review of the one shot: two changes of character in a second each at recording 40 and 49)
+  base: [4.7, 3.8],               // Z: the region's colours give way to the city's (uBaseW 1 to 0)
+  lightsMorph: [4.65, 3.95],      // Z: the lights leave the region's glow of Vienna for where people live
   lightsDim: [4.05, 3.4],         // Z: then dim to street lights as the blocks come
-  day: [3.8, 2.5], dayMax: 0.85,  // Z: dusk over the city to the last sun on the park (uDay 0 to dayMax)
-  blocksUp: [3.66, 3.36], blockR: 4600, blockClear: 380,   // Z the blocks rise over; m about the spot they stand in and keep clear
+  day: [4.1, 2.5], dayMax: 0.85,  // Z: dusk over the city to the last sun on the park (uDay 0 to dayMax)
+  blocksUp: [3.95, 3.35], blockR: 4600, blockClear: 380,   // Z the blocks rise over; m about the spot they stand in and keep clear
+  cloud: [2.7, 2.3, 0.8, 0.5],    // Z: the clouds' shadows drift over the park in, then out (dgrFrame: while the park draws)
   swapPark: 2.3, swapPicnic: 0.8, // Z where the park's ground, then the picnic's, takes over (the same shader: the same pixels)
   map: null, tex: null, U: null,
 };
@@ -269,20 +275,38 @@ function dgrU(THREE) {
     uPxM: { value: 1 }, uDay: { value: 0 }, uLit: { value: 0 }, uLs: { value: 0 }, uLk: { value: 1 }, uTR: { value: DGR.treeR },
     uCov: { value: DGR.crownCover * DGR.crownLight }, uOff: { value: new THREE.Vector2() },
     uSpot: { value: new THREE.Vector2(sp[0] * 1000, sp[1] * 1000) }, uVR: { value: ZF('size_city') / 2 },
+    uRing: { value: new THREE.Vector2(...dgrM(DGR.ringC[0], DGR.ringC[1])) }, uT: { value: 0 }, uCloud: { value: 0 },
   };
   return DGR.U;
 }
+// The clouds' shadows on the park (the review of the look: twelve seconds of still lawn): large soft shapes drifting with
+// the wind, a function of the place and the story's time only (uT), so seeking stays exact; 0 outside DGR.cloud (uCloud),
+// where it costs one uniform test. dgrCloud(en): 0 in the sun, up to uCloud under a cloud. Its own small noise, so the
+// dots' vertex shader can use it too.
+const DGR_CLOUD = `
+uniform float uT, uCloud;
+float dgrCH(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float dgrCN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(dgrCH(i), dgrCH(i + vec2(1.0, 0.0)), f.x), mix(dgrCH(i + vec2(0.0, 1.0)), dgrCH(i + vec2(1.0, 1.0)), f.x), f.y); }
+float dgrCloud(vec2 en) {
+  if (uCloud < 0.001) return 0.0;
+  vec2 q = (en - vec2(4.0, 1.5) * uT) / 260.0;
+  return uCloud * smoothstep(0.5, 0.78, 0.65 * dgrCN(q) + 0.35 * dgrCN(q * 2.3 + 4.1));
+}
+`;
 const DGR_UNI = `
 uniform sampler2D uCT, uPT;
 uniform float uCH, uPH, uPxM, uDay, uLit, uLs, uLk, uTR, uCov, uVR;
-uniform vec2 uOff, uSpot;
+uniform vec2 uOff, uSpot, uRing;
 vec3 dgrCrown() { return mix(vec3(0.065, 0.095, 0.055), vec3(0.15, 0.27, 0.08), uDay); }
+${DGR_CLOUD}
 `;
 // the ground's colour at en (metres east and north of the spot), km (the same point, km about the focus, content frame),
 // pxm (pixels a metre at the focus): its classes from the textures, sharpened as a texel grows on screen and roughened by
 // noise weighted by its size on screen; dusk to day by uDay; the lights (first as the region's glow of Vienna)
 const DGR_FINE = `
 const float DGR_N = ${DGR.texN}.0;
+float dgrRoadW = 0.0;   // (the last dgrFine's share of road, for its lights: roads are strings of light)
 vec3 dgrFine(vec2 en, vec3 km, float pxm, out float here) {
   vec2 cu = en / (2.0 * uCH) + 0.5, pu = en / (2.0 * uPH) + 0.5;
   vec4 c = texture2D(uCT, cu);
@@ -307,23 +331,35 @@ vec3 dgrFine(vec2 en, vec3 km, float pxm, out float here) {
   float far = smoothstep(0.8 * uTR, uTR, length(en));
   vec3 wood = mix(under, dgrCrown() * (0.85 + 0.3 * n2), uCov * far);
   vec3 built = mix(vec3(0.10, 0.09, 0.085), vec3(0.36, 0.33, 0.30), uDay) * (0.8 + 0.4 * n2);
-  vec3 water = mix(vec3(0.03, 0.045, 0.075), vec3(0.13, 0.23, 0.27), uDay) * (0.9 + 0.2 * n1);
+  // (water at dusk mirrors the sky, as the region's river ribbon; near the old town it takes a little of the banks' light)
+  vec3 water = mix(vec3(0.05, 0.07, 0.13), vec3(0.13, 0.23, 0.27), uDay) * (0.9 + 0.2 * n1) + vec3(0.10, 0.07, 0.05) * (1.0 - uDay)
+    + vec3(1.0, 0.72, 0.38) * 0.07 * uLit * uLs * (1.0 - uDay) * (1.0 - smoothstep(1500.0, 6000.0, length(en - uRing))) * (0.5 + n2);
   float path = step(c.b + 0.05, c.g + max(0.0, 1.0 - c.r - c.g - c.b - c.a));
   vec3 road = mix(mix(vec3(0.11, 0.105, 0.10), vec3(0.40, 0.39, 0.37), uDay), mix(vec3(0.15, 0.13, 0.10), vec3(0.58, 0.52, 0.40), uDay), path);
-  here = B * 1.15 + A * (1.0 - path) * 1.8;
-  return W * water + A * road + G * meadow + Fo * wood + B * built;
+  // (the streets carry the light, the blocks between them dimmer: the review of the look, a hierarchy of light)
+  here = B * 0.85 + A * (1.0 - path) * 1.9; dgrRoadW = A * (1.0 - path);
+  return (W * water + A * road + G * meadow + Fo * wood + B * built) * (1.0 - 0.25 * dgrCloud(en));
 }
 // the lights: as the region's glow of Vienna at first (its pattern, its noise), then where people live (here)
 vec3 dgrLit(vec2 en, vec3 km, float pxm, float here) {
   if (uLit < 0.001 || (uLs > 0.999 && here < 0.001)) return vec3(0.0);
-  float s = 0.0;
+  float s = 0.0, sc = 0.0;
   if (uLs < 0.999) s = smoothstep(0.48, 0.72, dgOct(km, pxm * 1000.0, 3.0, 40.0, 5));
-  if (uLs > 0.999) s = smoothstep(0.5, 0.74, dgOct(km * 1.3 + 5.7, pxm * 1300.0, 1.5, 12.0, 4));
-  else if (uLs > 0.001) s = mix(s, smoothstep(0.5, 0.74, dgOct(km * 1.3 + 5.7, pxm * 1300.0, 1.5, 12.0, 4)), uLs);
+  if (uLs > 0.001) sc = smoothstep(0.5, 0.74, dgOct(km * 1.3 + 5.7, pxm * 1300.0, 1.5, 12.0, 4));
   vec2 er = (en + uSpot) / uVR;
   float g = max(0.0, exp(-dot(er, er) * 3.2) - 0.0408) / 0.9592;
-  float lit = mix(g, here * uLk, uLs) * (0.5 + 0.9 * s) * 0.85 * uLit * (1.0 - 0.65 * uDay / ${DGR.dayMax.toFixed(2)});
-  return vec3(1.0, 0.72, 0.38) * min(lit, 1.6);
+  // the city's own lights (as uLs comes in; at 0 exactly the region's glow): pin-points of lamps once a 9 m cell spans
+  // 2 px (one hash), the glow between them gathered (s squared), brightest in the old town and thinning out to the edge
+  float lamp = 0.0;
+  if (uLs > 0.001) {
+    float lc = 9.0 * pxm;
+    lamp = step(0.86, diveHash(vec3(floor(en / 9.0), 1.0))) * smoothstep(1.5, 4.0, lc) * (1.0 - smoothstep(40.0, 120.0, lc));
+    lamp *= mix(1.0, 2.5 * (1.0 - smoothstep(0.1, 0.3, length(fract(en / 9.0) - 0.5))), smoothstep(4.0, 12.0, lc));
+  }
+  float pat = mix(0.5 + 0.9 * s, 0.35 + 0.65 * sc * sc + 0.8 * lamp * min(here, 1.0), uLs);
+  float centre = mix(1.25, 0.45, smoothstep(1500.0, 12000.0, length(en - uRing)));
+  float lit = mix(g, here * uLk * centre, uLs) * pat * 0.85 * uLit * (1.0 - 0.65 * uDay / ${DGR.dayMax.toFixed(2)});
+  return mix(vec3(1.0, 0.72, 0.38), vec3(1.0, 0.84, 0.62), 0.6 * min(dgrRoadW, 1.0) * uLs) * min(lit, 1.6);
 }
 `;
 // the region's ground colour (globe.js's shader as a function), for the city's ground while it hands over
@@ -341,9 +377,10 @@ vec3 dgrRegionCol() { return vec3(0.17, 0.13, 0.10); }`;
 const DGR_GROUND_V = `
 attribute vec3 aDir; attribute vec2 aEN;
 uniform float uMU;
-varying vec3 vDir, vKm, vM; varying vec2 vEN;
+varying vec3 vDir, vKm, vM, vWN, vWV, vWS; varying vec2 vEN;
 void main() {
   vDir = aDir; vEN = aEN; vM = position * uMU; vKm = vM * 0.001;
+  vWN = vWV = vWS = vec3(0.0, 1.0, 0.0);   // (the globe's limb only: uLimb 0 here)
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 // The ground's material: one shader for the three grounds (uMU: metres a set unit). uBaseW: the region's colours' weight
@@ -353,8 +390,8 @@ function dgrGroundMat(K, set, unitM) {
   const m = new THREE.ShaderMaterial({
     uniforms: Object.assign({}, U, { uMU: { value: unitM }, uBaseW: { value: 0 },
       uLand: { value: T.land }, uPatch: { value: T.patch }, uSun: { value: new THREE.Vector3(Sn[0], Sn[1], Sn[2]) },
-      uPxKm: { value: 1 }, uPatchKm: { value: T.patchKm }, uLandKm: { value: T.landKm }, uWater: { value: 0 } }),
-    vertexShader: DGR_GROUND_V,
+      uPxKm: { value: 1 }, uPatchKm: { value: T.patchKm }, uLandKm: { value: T.landKm }, uWater: { value: 0 }, uLimb: { value: 0 } }),
+    vertexShader: DGR_GROUND_V, extensions: { derivatives: true },
     fragmentShader: `${dgrRegionSrc()}
 ${DGR_UNI}
 uniform float uBaseW;
@@ -418,9 +455,14 @@ function dgrGroundCount(g, s) {
   return n;
 }
 // the shared uniforms at Z (each frame, from whichever ground draws: pure in Z)
-function dgrFrame(Z) {
+// t: the story's time, from the sets that draw while the clouds can show (the city, the park): the clouds' drift; where
+// they are out (DGR.cloud) it is 0, so the uniforms stay a function of Z and t wherever they draw
+function dgrFrame(Z, t) {
   const U = DGR.U;
   if (!U) return;
+  const c = DGR.cloud, cw = dgrRamp(Z, [c[0], c[1]]) * (1 - dgrRamp(Z, [c[2], c[3]]));
+  U.uCloud.value = 0.9 * cw;
+  if (cw <= 0) U.uT.value = 0; else if (typeof t === 'number') U.uT.value = t;
   U.uPxM.value = divePxu(1) / Math.pow(10, Z) * 2;   // (the view's 2 units are 10^Z metres)
   U.uDay.value = DGR.dayMax * dgrRamp(Z, DGR.day);
   U.uLit.value = diveTier(Math.pow(10, ZL(DIVE_LKEY.city) - Z), DGEO.vieFade[0], null);
@@ -474,10 +516,10 @@ SETS.city = function (K) {
       set.prime = [S.T1.tex, S.T2.tex, S.geo, S.bgeo];
       return false;
     },
-    update(P) {
+    update(P, t) {
       const Z = P.dz, w = st(Z), s = Math.pow(10, L - Z);
       if (!S.blocks) return;
-      dgrFrame(Z);
+      dgrFrame(Z, t);
       S.ground.visible = w.ground;
       S.geo.setDrawRange(0, dgrGroundCount(S.geo, s));
       S.gm.uniforms.uBaseW.value = w.base;
@@ -564,25 +606,39 @@ void main() {
     fragmentShader: `${DIVE_OCTAVE}
 ${DGEO_OCT}
 ${DGR_UNI}
+const bool DX_BLOCKLIGHT = ${DX_BLOCKLIGHT};
 uniform float uH;
 varying vec3 vM, vN, vL; varying vec4 vS;
 ${DGR_FINE}
 ${DGR_LAMBERT}
 void main() {
   vec2 en = vec2(vM.x, -vM.z) + uOff;
-  float k = smoothstep(0.0, 0.35, uH), here = 0.0;
-  vec3 g = vec3(0.0);
-  if (k < 0.999) { g = dgrFine(en, vM * 0.001, uPxM, here); g += dgrLit(en, vM * 0.001, uPxM, here); }
-  vec3 n = normalize(vN), lt = dgrLight(n);
+  float k = smoothstep(0.0, 0.6, uH), here = 0.0;
   float court = step(max(abs(vL.x), abs(vL.z)), 0.5 - 14.0 / max(vS.x, vS.z));
-  vec3 roof = mix(vec3(0.42, 0.22, 0.16), vec3(0.34, 0.33, 0.33), step(0.55, vS.w)) * (0.85 + 0.3 * fract(vS.w * 7.3));
-  roof = mix(roof * lt, vec3(0.08, 0.10, 0.07) * lt, court);
-  vec3 wall = mix(vec3(0.62, 0.55, 0.45), vec3(0.70, 0.66, 0.60), fract(vS.w * 3.1)) * lt;
+  vec3 g = vec3(0.0);
+  if (k < 0.999) {
+    g = dgrFine(en, vM * 0.001, uPxM, here);
+    // (the lights sit on the blocks before the blocks stand up: as the ground's lights dim to the streets (uLk) the
+    // blocks' footprints keep theirs and their courts go dark, so the mottle breaks into lit blocks; at uLk 1, the
+    // blocks' first frame, exactly the ground's. DX_BLOCKLIGHT false: as the ground)
+    float lk = DX_BLOCKLIGHT ? (1.0 - 0.7 * court * (1.0 - uLk) / 0.55) / max(uLk, 0.45) : 1.0;
+    g += dgrLit(en, vM * 0.001, uPxM, here) * lk;
+  }
+  vec3 n = normalize(vN), lt = dgrLight(n);
+  // roofs in five tones (tile, dark tile, two greys, an old copper), a lighter parapet; the court a garden, never a
+  // black hole; walls warm on the sun's side and cool in the shade (the review of the look: a waffle before)
+  float rt = floor(fract(vS.w * 7.3) * 5.0);
+  vec3 roof = rt < 1.0 ? vec3(0.46, 0.24, 0.17) : rt < 2.0 ? vec3(0.32, 0.20, 0.17) : rt < 3.0 ? vec3(0.37, 0.36, 0.35) : rt < 4.0 ? vec3(0.44, 0.40, 0.35) : vec3(0.27, 0.36, 0.32);
+  roof *= (0.88 + 0.24 * fract(vS.w * 13.1)) * (1.0 + 0.22 * smoothstep(0.43, 0.5, max(abs(vL.x), abs(vL.z))));
+  vec3 courtC = mix(dgrCrown() * 1.15, vec3(0.16, 0.15, 0.11), 0.35) * lt + vec3(1.0, 0.75, 0.45) * 0.10 * uLit * (1.0 - 0.6 * uDay);
+  roof = mix(roof * lt, courtC, court);
+  float sd = smoothstep(-0.1, 0.5, dot(n, normalize(vec3(${DGR_SUN.map(x => x.toFixed(4)).join(', ')}))));
+  vec3 wall = mix(vec3(0.62, 0.55, 0.45), vec3(0.70, 0.66, 0.60), fract(vS.w * 3.1)) * lt * mix(vec3(0.55, 0.60, 0.74), vec3(1.25, 1.17, 1.05), sd);
   float u = (abs(n.x) > 0.5 ? vL.z * vS.z : vL.x * vS.x), fl = vL.y * vS.y * uH;
   vec2 cell = vec2(floor(u / 3.6), floor(fl / 3.3)), fc = vec2(fract(u / 3.6), fract(fl / 3.3));
   float win = step(0.3, fc.x) * step(fc.x, 0.75) * step(0.3, fc.y) * step(fc.y, 0.8) * step(0.8, fl);
   float on = step(0.55, fract(sin(dot(cell + vS.w * 17.0, vec2(12.9898, 78.233))) * 43758.5453));
-  wall += vec3(1.0, 0.75, 0.45) * win * on * uLit * (1.0 - 0.6 * uDay) * 0.9;
+  wall += vec3(1.0, 0.75, 0.45) * win * on * uLit * mix(1.25, 0.35, uDay / ${DGR.dayMax.toFixed(2)});
   vec3 col = n.y > 0.5 ? roof : wall;
   gl_FragColor = vec4(mix(g, col, k), 1.0);
 }`,

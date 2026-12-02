@@ -28,6 +28,8 @@ SETS.region = function (K) {
     const on = Z < DGEO.swap;
     return { ground: on, lights: on, river: true };
   };
+  // whether the city's ground covers the whole of the view's reach (its ground then draws nothing: the cap is left out)
+  const holed = Z => { const cy = DIVE.sets && DIVE.sets.city; return !!(cy && cy.groundOn && cy.groundOn(Z) && DIVE.lim * Math.pow(10, Z) / 2 < 0.7 * DGR.cityHalf); };
   // the ground's east and north at a direction (region units, unit vectors)
   const axes = d => {
     const nx = Math.hypot(d[0], d[2]) || 1, e = [d[2] / nx, 0, -d[0] / nx], n = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]];
@@ -76,7 +78,8 @@ SETS.region = function (K) {
 void main() { vX = aS; gl_Position = projectionMatrix * modelViewMatrix * vec4(position + aSide * aS * uHalf, 1.0); }`,
         fragmentShader: `uniform float uA, uCore, uCoreA; varying float vX;
 void main() { float x = abs(vX), glow = (1.0 - smoothstep(0.25, 1.0, x)) * uA, core = (1.0 - smoothstep(0.8 * uCore, uCore, x)) * uCoreA;
-  gl_FragColor = vec4(vec3(0.30, 0.36, 0.48) * glow * 0.5 + vec3(0.13, 0.17, 0.25) * core, 1.0); }`,
+  // (a ribbon of the dusk sky: water mirrors it and is the brightest natural thing on the ground, the review of the look)
+  gl_FragColor = vec4(mix(vec3(0.42, 0.50, 0.74), vec3(0.98, 0.66, 0.46), 0.30) * glow * 0.85 * (0.75 + 0.25 * (1.0 - x)) + vec3(0.20, 0.26, 0.40) * core, 1.0); }`,
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       });
       diveClip(S.rm);
@@ -97,9 +100,14 @@ void main() { float x = abs(vX), glow = (1.0 - smoothstep(0.25, 1.0, x)) * uA, c
       if (!S.lights) return;
       const pxkm = divePxu(s) / unitKm;
       S.ground.visible = w.ground; S.lights.visible = w.lights; S.river.visible = w.river;
-      // (no fill under the city's ground, which covers the middle of the cap opaquely while it draws)
+      // (no fill under the city's ground, which covers the middle of the cap opaquely while it draws; and no draw at all
+      // once the whole of the view's reach on the ground, DIVE.lim as the grid's own count, lies in that hole: the draw
+      // the city's earlier blocks take, the review of the look)
       const cy = DIVE.sets && DIVE.sets.city, hu = S.gm.uniforms.uHole.value;
-      if (cy && cy.groundOn && cy.groundOn(Z) && DGR.U) hu.set(DGR.U.uSpot.value.x, DGR.U.uSpot.value.y, 0.8 * DGR.cityHalf); else hu.z = 0;
+      if (cy && cy.groundOn && cy.groundOn(Z) && DGR.U) {
+        hu.set(DGR.U.uSpot.value.x, DGR.U.uSpot.value.y, 0.8 * DGR.cityHalf);
+        if (holed(Z)) S.ground.visible = false;
+      } else hu.z = 0;
       S.gm.uniforms.uPxKm.value = S.lm.uniforms.uPxKm.value = pxkm;
       S.grid.geo.setDrawRange(0, dgeoGridCount(S.grid, s, Re, S.off));
       S.LG.geo.setDrawRange(0, 6 * dgeoLightCount(S.LG, s, Re, S.off));
@@ -110,10 +118,13 @@ void main() { float x = abs(vX), glow = (1.0 - smoothstep(0.25, 1.0, x)) * uA, c
       S.rm.uniforms.uHalf.value = Hd / unitKm;
       // (once the water itself is wider than 1.5 px the lit band gives way to it, over about 0.3 decades)
       const wpx = 2 * r * pxkm, cw = Math.min(1, Math.max(0, wpx - 0.5)), gw = 1 - Math.min(1, Math.max(0, (wpx - 1.5) / 1.5));
-      S.rm.uniforms.uA.value = G / Hd * gw;
+      // (the ribbon gives way to the city's painted Danube before the region stops drawing, ZL(region) - DIVE_TIER.max:
+      // brighter since the review of the look, it showed as a step at Z 3.6, picture test I)
+      const gone = L - DIVE_TIER.max, rf = Math.min(1, Math.max(0, (Z - gone - 0.02) / 0.3)), rff = rf * rf * (3 - 2 * rf);
+      S.rm.uniforms.uA.value = G / Hd * gw * rff;
       const rc = Math.max(r, 0.5 / pxkm);   // (the water at least 1 px wide, its light spread: no dashes)
       S.rm.uniforms.uCore.value = rc / Hd;
-      S.rm.uniforms.uCoreA.value = cw * r / rc;
+      S.rm.uniforms.uCoreA.value = cw * r / rc * rff;
     },
     // the ground fills the view and the core once it draws (the tilt never reaches the horizon: 55 degrees at most)
     cover(Z) { return st(Z).ground ? 1 : 0; },
@@ -123,7 +134,7 @@ void main() { float x = abs(vX), glow = (1.0 - smoothstep(0.25, 1.0, x)) * uA, c
       const w = st(Z), s = Math.pow(10, L - Z), lf = L - Z;
       if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('region')) || !S.lights) return { draws: 0, tris: 0, points: 0, segs: 0 };
       let draws = 1, tris = S.river.geometry.index.count / 3;
-      if (w.ground) { draws += 2; tris += dgeoGridCount(S.grid, s, Re, S.off) / 3 + 2 * dgeoLightCount(S.LG, s, Re, S.off); }
+      if (w.ground) { const h = holed(Z); draws += h ? 1 : 2; tris += (h ? 0 : dgeoGridCount(S.grid, s, Re, S.off) / 3) + 2 * dgeoLightCount(S.LG, s, Re, S.off); }
       return { draws, tris: Math.round(tris), points: 0, segs: 0 };
     },
   });
