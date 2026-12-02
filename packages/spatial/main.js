@@ -5465,14 +5465,15 @@ function sfxStep(was, dt) {
 }
 // a sound's place (sound effects): a protein's copy (its index, or 'SYM' or 'SYM@place') or an organelle ({ org: k }: its
 // anchor) in the cell, or [x, y, z] in the cell's frame; none: the cell's middle. The story's own, as before the rebuild
-// (the shared sfxPos knows only a set's anchors, and this story's cues name a protein or an organelle, never a set)
+// (the shared sfxPos knows only a set's anchors, and this story's cues name a protein or an organelle, never a set). The
+// cell's frame is the model's own world (CM.GL.world, inside the cell set's group), its anchors the model's (CM.GL)
 function sfxPos(set, at, out) {
-  const c = typeof at === 'string' ? CP(at) : at;
-  if (Number.isInteger(c) && c >= 0 && c < NET.NC) nodePos(c, 0, out);
-  else if (at && at.org !== undefined && GL.orgAnchor && GL.orgAnchor[at.org]) out.fromArray(GL.orgAnchor[at.org]);
+  const c = typeof at === 'string' ? CP(at) : at, M = CM.GL;
+  if (Number.isInteger(c) && c >= 0 && c < NET.NC) out.set(POS[3 * c], POS[3 * c + 1], POS[3 * c + 2]);
+  else if (at && at.org !== undefined && M.orgAnchor && M.orgAnchor[at.org]) out.fromArray(M.orgAnchor[at.org]);
   else if (Array.isArray(at)) out.fromArray(at);
   else out.set(0, 0, 0);
-  out.applyMatrix4(GL.world.matrixWorld);
+  out.applyMatrix4((M.world || GL.world).matrixWorld);
   return isFinite(out.x + out.y + out.z);
 }
 // ================================================================== APP ==

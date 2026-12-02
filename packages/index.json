@@ -510,11 +510,11 @@
       "minis": "minis.js",
       "icon": "spatial.cell",
       "needs": 185,
-      "fp": "9bc394eeee460ade",
-      "bytes": 3103838,
+      "fp": "b0969c2ec47142e3",
+      "bytes": 3104014,
       "files": {
         "audio/narration.mp3": "00886ba8d141ecf8",
-        "main.js": "a24870c520c46962",
+        "main.js": "787180ba2b5a30dc",
         "minis.js": "c0520a8890297ce2",
         "story.json": "8898c19432e2e881"
       }
