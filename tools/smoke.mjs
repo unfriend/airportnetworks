@@ -22,6 +22,7 @@
 // --only 'studio paint': paintings, strokes drawn in the air with a ribbon, a tube, a glow pen or a spray can, v144;
 // --only 'studio sequences': timelines of events on items (kind q), shared on the room's clock, v146;
 // --only 'studio press': an object's or shape's reactions to a press and to being pointed at, shared by a stamp, v146;
+// --only 'studio network': networks (Small World): people through an arch as nodes, threads by lingering, a game by the stone, the room's outcome, v259;
 // --only 'studio sends': sends to the output page (MIDI and OSC): send entries, the cards, HOST.cur.out's events and actions, sw and bt, v157;
 // --only 'studio streams': streams on a card (values of an item to the output page as MIDI and OSC), out.value(), v158;
 // --only 'studio loops': loops on the beat: the room's beat with bars, paths and sequences on the beat, Record on the beat, press and send events, Record events, v158;
@@ -10137,6 +10138,240 @@ if (runs('studio press')) {
     bad(out);
   });
   await pp.close();
+}
+// Networks (Small World, v259; docs/agents/studio.md "Networks", engine/e6zn_net.js): eight stand-ins on a ring 2.5 m
+// across, a stone, a board, an arch and a bench, put into the test scene through readLayout (as Upload would); pretend
+// people (BEH.fake: their heads, '@' and the id as nodes), the clock held (behNow and trgClock; netClock follows behNow),
+// this page the referee (outside a room: this device). The record's checks, two a scene and the layout round trip; people
+// through the arch and on the bench, fill showing and hiding stand-ins; a thread after hold and not before, not beyond near;
+// islands and the hub, the drawing's counts; a game by the stone played through (count, a press during it ignored, the
+// weave counting from its start, the spark's reach, the shortcut refused 2 hops away and taken 3 away, one each, the far
+// marks, the second spark, the end), the board's words at every 100 ms of it and its events; the outcome's shape,
+// apply(state()), nothing in layout.json, the draft or Undo; Forget; a known web given as the room's outcome (a device that
+// is not the referee: it writes nothing): islands, hub, the spark's start, reach and hops, far, ONE WORLD and the room's best
+if (runs('studio network')) {
+  const wp = await browser.newPage({ viewport: { width: 640, height: 400 } });
+  wp.on('pageerror', e => errors.push('studio network: ' + (e.stack || e.message)));
+  wp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('studio network: ' + m.text()); });
+  const ss = s => wp.evaluate(s => HOST.cur.peek(s), s);
+  const until = (src, ms) => wp.waitForFunction(src => HOST.cur.peek(src), src, { timeout: ms || 20000 }).then(() => true, () => false);
+  const bad = list => { if (list.length) errors.push(...list.map(b => 'studio network: ' + b)); };
+  const nap = ms => new Promise(r => setTimeout(r, ms));
+  const J = JSON.stringify, T0 = 1e6;
+  // (the stand-ins on a ring of 2.5 m: neighbours 1.9 m apart, never near; the arch x -1 to 1, z 3.7 to 4.3, 2.4 m tall; the
+  // bench x 1.3 to 2.1, z 0.1 to 0.9, by the people's spots, so one sitting there stands 0.9 m from a node)
+  const RING = Array.from({ length: 8 }, (_, k) => ({ id: 'kpr00' + (k + 1), name: 'Keeper ' + (k + 1), shape: 'cylinder', p: [+(2.5 * Math.cos(k * Math.PI / 4)).toFixed(3), 0.6, +(2.5 * Math.sin(k * Math.PI / 4)).toFixed(3)], size: [0.3, 1.2, 0.3] }));
+  const KP = RING.map(k => k.id), NETREC = { id: 'net001', name: 'Small World', weave: 10, shortcut: 10, nodes: KP, start: 'stn001', board: 'brd001', arch: 'arc001', bench: 'bnc001', on: [{ ev: 'link', on: 'stn001', what: 'motion', how: 'once' }] };
+  const LAY = { studio: 1, scene: 'test', saved: '2026-12-02T00:00:00Z', objects: [], sounds: [], cuts: [], groups: [], empties: [],
+    cubes: [{ id: 'arc001', name: 'Arch', p: [0, 1.2, 4], yaw: 0, size: [2, 2.4, 0.6], mode: 'while', show: [], hide: [] }, { id: 'bnc001', name: 'Bench', p: [1.7, 0.9, 0.5], yaw: 0, size: [0.8, 1.8, 0.8], mode: 'while', show: [], hide: [] }],
+    shapes: RING.concat([{ id: 'stn001', name: 'Stone', shape: 'cylinder', p: [0, 0.25, 0], size: [0.6, 0.5, 0.6], press: { do: [{ on: 'stn001', what: 'motion', how: 'once' }] }, motion: { kind: 'pulse', speed: 60, amount: 0.1, axis: 'y', start: 'always' } },
+      { id: 'brd001', name: 'Board', shape: 'plane', p: [0, 1.5, -4], size: [2, 1, 0.01] }]),
+    networks: [NETREC], settings: { others: 'shown', real: 'device' } };
+  // (in the page: frames at room moment T with the people's heads ([id, x, z, y?] in the scene's frame, 1.6 m up unless
+  // given), every 100 ms from T to T2 in walk; the board's words and the phase kept each time they change)
+  const HELP = `window.__nw = window.__nw || {
+    boards: [], phases: [], go: (T, heads) => { const W = window.__nw; window.__T = T; BEH.fake = heads ? heads.map(h => ({ id: h[0], p: [h[1], h[3] || 1.6, h[2]], yaw: 0.4 })) : null;
+      itemsStep(0.05, performance.now()); netStep(); const b = STUDIO.netBoard('net001').lines.join(' / '), ph = STUDIO.net('net001').phase;
+      if (b !== W.boards[W.boards.length - 1]) W.boards.push(b); if (ph !== W.phases[W.phases.length - 1]) W.phases.push(ph); return 0; },
+    walk: (T, T2, heads) => { for (let t = T; t <= T2; t += 100) window.__nw.go(t, heads); return 0; },
+    s: () => STUDIO.net('net001'),
+    links: () => STUDIO.net('net001').links.map(l => l[0] + '-' + l[1] + (l[3] ? '!' : '')).join(),
+    nodes: () => STUDIO.net('net001').nodes.map(n => n.id).join(),
+    far: () => STUDIO.net('net001').nodes.filter(n => n.far).map(n => n.id).join(),
+    // the room's outcome as another device writes it (null: none)
+    room: v => { const s = Object.assign({}, HOST.cur.collab.state()); if (v) s['nr.net001'] = v; else delete s['nr.net001']; collabApply(s); return 0; },
+  }`;
+
+  await step('studio network: the record: defaults, numbers held at their limits and rounded, nodes each once (12 at most, never its own id), a part or number that is not one a bad record, event entries checked; readLayout drops what names an item it lacks or of the wrong kind, and a third network; layout.json gives it back; two a scene', async () => {
+    const out = [];
+    await wp.goto(base + 'index.html#studio&scenes=tools/studio/test/scenes&scene=test&edit');
+    await wp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'studio' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 });
+    if (!await until(`STUDIO.ready() && STU.listing === 'ok'`, 120000)) { bad(['the test scene did not load']); return; }
+    await ss(`(${HELP}, behNow = () => window.__T, trgClock = () => window.__T, window.__T = ${T0}, STU.head = [20, 1.6, 20, 0], 0)`);
+    const r = await ss(`(() => {
+      const N = x => norm('n', x, 'net001'), S = x => JSON.stringify(N(x)), o = {};
+      o.def = S({}); o.lim = S({ near: 9, hold: 0.01, fill: 40, beat: 0.1, weave: 1, shortcut: 999 }); o.lim2 = S({ near: 0.1, hold: 99, fill: -3, beat: 9, weave: 9999, shortcut: 1 });
+      o.round = S({ near: 1.234, hold: 1.456, fill: 3.6, weave: 30.4 });
+      o.nodes = N({ nodes: ['kpr001', 'kpr001', 'net001', 'BAD!', 5].concat(Array.from({ length: 14 }, (_, i) => 'zz' + (1000 + i))) }).nodes.join();
+      o.bad = [N({ near: 'x' }), N({ nodes: 'kpr001' }), N({ start: 'BAD!' }), N({ arch: 'net001' }), N({ on: 'x' }), N({ locked: 'yes' })];
+      o.on = JSON.stringify(N({ on: [{ ev: 'bogus', on: 'stn001', what: 'motion' }, { ev: 'link', on: 'stn001', what: 'motion' }, { ev: 'link', on: 'stn001', what: 'motion', how: 'stop' }, { ev: 'spark', on: 'stn001', what: 'motion', how: 'loop' },
+        { ev: 'hop', on: 'kpr001', what: 'clip' }, { ev: 'end', on: 'kpr001', what: 'clip', clip: 'Bow', how: 'once' }, { ev: 'one', on: 'snd001', what: 'show' }, { ev: 'far', on: 'snd001', what: 'sound', how: 'stop' }] }).on);
+      o.order = Object.keys(N({ locked: true, on: [{ ev: 'end', on: 'stn001', what: 'motion' }], bench: 'bnc001', arch: 'arc001', board: 'brd001', start: 'stn001', nodes: ['kpr001'], name: 'X' })).join();
+      // (a layout whose network names an item it lacks, a cube as its board, a shape as its bench, a clip on a shape; a third network)
+      const L = JSON.parse(JSON.stringify(${J(LAY)})), n0 = L.networks[0];
+      n0.nodes = n0.nodes.concat(['nope01', 'arc001']); n0.board = 'arc001'; n0.bench = 'stn001'; n0.on = n0.on.concat([{ ev: 'spark', on: 'stn001', what: 'clip', clip: 'x' }]);
+      L.networks.push({ id: 'net002', name: 'B' }, { id: 'net003', name: 'C' });
+      const T = readLayout(L), t0 = T.items.find(x => x.id === 'net001').rec;
+      o.tidy = [t0.nodes.join(), t0.board, t0.bench, JSON.stringify(t0.on), T.bad, T.items.filter(x => x.kind === 'n').map(x => x.id).join()];
+      // the real one in: its items put as Upload puts them
+      const R = readLayout(JSON.parse(JSON.stringify(${J(LAY)})));
+      for (const x of R.items) putItem(x.id, x.kind, x.rec);
+      o.bad2 = R.bad; o.rec = JSON.stringify(STU.items.get('net001').rec);
+      const lo = layoutOut(), back = readLayout(JSON.parse(JSON.stringify(lo))).items.find(x => x.id === 'net001');
+      o.lay = [JSON.stringify(lo.networks) === JSON.stringify([Object.assign({ id: 'net001' }, STU.items.get('net001').rec)]), !!back && JSON.stringify(back.rec) === o.rec];
+      setEdit(true); o.can = [LIMITS.n, canAdd('n')]; putItem('net002', 'n', norm('n', { name: 'Second' }, 'net002')); o.can.push(canAdd('n')); removeItem('net002'); o.can.push(canAdd('n'));
+      return o; })()`);
+    if (r.def !== '{"name":"Network","near":1.1,"hold":1.5,"fill":8,"beat":1.2,"weave":45,"shortcut":25,"nodes":[]}') out.push('the defaults: ' + r.def);
+    if (r.lim !== '{"name":"Network","near":3,"hold":0.3,"fill":12,"beat":0.4,"weave":10,"shortcut":120,"nodes":[]}' || r.lim2 !== '{"name":"Network","near":0.3,"hold":10,"fill":0,"beat":4,"weave":300,"shortcut":5,"nodes":[]}') out.push('held at the limits: ' + r.lim + ' ' + r.lim2);
+    if (r.round !== '{"name":"Network","near":1.23,"hold":1.46,"fill":4,"beat":1.2,"weave":30,"shortcut":25,"nodes":[]}') out.push('rounded: ' + r.round);
+    if (r.nodes !== 'kpr001,' + Array.from({ length: 11 }, (_, i) => 'zz' + (1000 + i)).join()) out.push('nodes each once, 12 at most, not its own id nor one that is no id: ' + r.nodes);
+    if (r.bad.some(x => x !== null)) out.push('a number, nodes, a part, its own id, on or locked that is not one makes a bad record: ' + J(r.bad));
+    if (r.on !== '[{"ev":"link","on":"stn001","what":"motion","how":"once"},{"ev":"end","on":"kpr001","what":"clip","clip":"Bow","how":"once"},{"ev":"far","on":"snd001","what":"sound","how":"stop"}]') out.push('event entries: an unknown event, a loop, a clip without a name, a show and a second entry for an event, item and what dropped: ' + r.on);
+    if (r.order !== 'name,near,hold,fill,beat,weave,shortcut,nodes,start,board,arch,bench,on,locked') out.push('the fields in order: ' + r.order);
+    if (r.tidy[0] !== KP.join() || r.tidy[1] !== undefined || r.tidy[2] !== undefined || r.tidy[3] !== '[{"ev":"link","on":"stn001","what":"motion","how":"once"}]' || r.tidy[4] !== 1 || r.tidy[5] !== 'net001,net002') out.push('readLayout drops an item it lacks, a cube as the board, a shape as the bench, a clip on a shape, and a third network (one bad): ' + J(r.tidy));
+    if (r.bad2 !== 0 || r.rec !== J({ name: 'Small World', near: 1.1, hold: 1.5, fill: 8, beat: 1.2, weave: 10, shortcut: 10, nodes: KP, start: 'stn001', board: 'brd001', arch: 'arc001', bench: 'bnc001', on: NETREC.on })) out.push('the scene read: ' + J([r.bad2, r.rec]));
+    if (!r.lay[0] || !r.lay[1]) out.push('layout.json carries the network and gives it back: ' + J(r.lay));
+    if (J(r.can) !== '[2,true,false,true]') out.push('two a scene (LIMITS.n, canAdd with one, two, one again): ' + J(r.can));
+    bad(out);
+  });
+
+  await step('studio network: people and stand-ins: with nobody the eight stand-ins are the nodes; four walking through the arch become nodes and hide four stand-ins (people + stand-ins = fill); one who sits on the bench leaves (a stand-in back); one who never walked through it is none', async () => {
+    const out = [];
+    const r = await ss(`(() => {
+      const W = window.__nw, o = {}, sh = ids => ids.map(i => +STU.items.get(i).shown).join('');
+      setEdit(false); W.u0 = UNDO.length; W.key0 = keyOf(); W.walk(${T0}, ${T0 + 2000}, null);
+      let s = W.s(); o.alone = [W.nodes(), s.hidden.join(), s.links.length, s.comps, s.hub, s.referee, s.phase, sh(${J(KP)})];
+      W.walk(${T0 + 2100}, ${T0 + 2600}, [['a1', -0.75, 4], ['a2', -0.25, 4], ['a3', 0.25, 4], ['b1', 0.75, 4], ['c1', -0.6, -1.8]]);
+      s = W.s(); o.arch = [W.nodes(), s.hidden.join(), sh(${J(KP)}), s.nodes.filter(n => n.kind === 'person').length];
+      W.walk(${T0 + 2700}, ${T0 + 4000}, [['a1', 0.8, 0.6], ['a2', -0.8, 0.6], ['a3', 0, -1], ['b1', 1.7, 0.5, 1.2], ['c1', -0.6, -1.8]]);
+      s = W.s(); o.bench = [W.nodes(), s.hidden.join(), sh(${J(KP)}), s.links.length];
+      return o; })()`);
+    if (J(r.alone) !== J([KP.join(), '', 0, 8, '', 'me', 'idle', '11111111'])) out.push('nobody: the eight stand-ins are the nodes, all shown, no thread, eight islands, no hub, this page the referee, idle: ' + J(r.alone));
+    if (J(r.arch) !== J(['kpr001,kpr002,kpr003,kpr004,@a1,@a2,@a3,@b1', 'kpr005,kpr006,kpr007,kpr008', '11110000', 4])) out.push('four through the arch: people after the stand-ins kept, four stand-ins hidden, c1 (never through it) none: ' + J(r.arch));
+    if (J(r.bench) !== J(['kpr001,kpr002,kpr003,kpr004,@a1,@a2,@a3,kpr005', 'kpr006,kpr007,kpr008', '11111000', 0])) out.push('b1 on the bench leaves and a stand-in comes back; nobody near: no thread: ' + J(r.bench));
+    bad(out);
+  });
+
+  const T1 = T0 + 5000;
+  const LING = [['a1', 0.8, 0.6], ['a2', -0.2, 0.6], ['a3', 0.8, -0.6], ['b1', 1.7, 0.5, 1.2], ['c1', -0.6, -1.8]];
+  await step('studio network: lingering: two people 1 m apart get a thread after hold (1.5 s), not before, its moment when the hold was met; one 1.2 m away (beyond near) and one on the bench 0.9 m away get none; a third joining makes one island of three, the hub the one with two threads (its crown drawn), the drawing one ring and a band a thread each', async () => {
+    const out = [];
+    const r = await ss(`(() => {
+      const W = window.__nw, o = {};
+      W.walk(${T1}, ${T1 + 1400}, ${J(LING)}); o.before = W.links();
+      W.walk(${T1 + 1500}, ${T1 + 1800}, ${J(LING)}); o.after = [W.links(), W.s().links.map(l => l[2]).join()];
+      W.walk(${T1 + 1900}, ${T1 + 3500}, ${J(LING)}); o.still = W.links();
+      const L2 = ${J(LING)}.map(h => h[0] === 'a3' ? ['a3', -0.2, -0.4] : h);
+      W.walk(${T1 + 3600}, ${T1 + 5600}, L2);
+      const s = W.s(), c = id => s.nodes.find(n => n.id === id).comp;
+      o.isl = [W.links(), s.comps, s.hub, c('@a1') === c('@a3') && c('@a1') !== c('kpr001'), JSON.stringify(s.drawn), NET.root.children.length,
+        NET.log.filter(x => x[0] === 'ev' && x[1].t >= ${T1}).map(x => x[1].ev).join()];
+      return o; })()`);
+    if (r.before !== '') out.push('no thread before hold: ' + r.before);
+    if (r.after[0] !== '@a1-@a2' || r.after[1] !== String(T1 + 1500)) out.push('a thread after hold, its moment the hold met: ' + J(r.after));
+    if (r.still !== '@a1-@a2') out.push('1.2 m apart (beyond near), and one on the bench: no thread: ' + r.still);
+    if (r.isl[0] !== '@a1-@a2,@a2-@a3' || r.isl[1] !== 6 || r.isl[2] !== '@a2' || !r.isl[3]) out.push('a third joining: one island of three among six, the hub a2: ' + J(r.isl));
+    if (r.isl[4] !== '{"rings":12,"threads":2,"sparks":0,"crown":1}' || r.isl[5] !== 4) out.push('drawn: 8 rings and a band a thread end (12), 2 threads, the crown; four meshes made once: ' + J(r.isl.slice(4, 6)));
+    if (r.isl[6] !== 'link,merge,link,merge') out.push('the events: a link and a merge each time: ' + r.isl[6]);
+    bad(out);
+  });
+
+  // a game by the stone, played through with the referee here: the moments (ms after the press) from the threads woven
+  // (a1-a2, a2-a3, a3-kpr005: the spark from a1, the least-linked with the lowest id, 3 hops; a1's shortcut to kpr005, 3 hops
+  // away: 2 hops the second time)
+  const T3 = T1 + 7000, X1 = T3 + 3000 + 10000 + 4 * 1200 + 1000, S2 = X1 + 10000, E = S2 + 3 * 1200 + 1000, DONE = E + 20000;
+  const P = (o) => LING.map(h => (o[h[0]] ? [h[0], ...o[h[0]]] : h));
+  const WV = P({ a3: [-0.2, -0.4] }), WV2 = P({ a3: [-1.6, -0.2] }), SC1 = P({ a1: [-1.0, -0.9], a3: [-1.6, -0.2] }), SC2 = P({ a1: [-2.5, -0.8], a3: [-0.2, -0.4] }), SC3 = P({ a1: [-1.2, 1.2], a3: [-0.2, -0.4] });
+  await step('studio network: a game by the stone: game 1 at the press, the threads cleared, a press during it taken and ignored; the weave counts lingering from its start; the spark from the least-linked (lowest id) reaches 4 of 8 in 3 hops; shortcutting, 2 hops away refused and 3 away taken (one each), the far marks; the second spark 2 hops; the end; idle with the threads kept; the board\'s words at every 100 ms and the events in order', async () => {
+    const out = [];
+    const a = await ss(`(() => { const W = window.__nw; W.walk(${T3 - 300}, ${T3 - 100}, ${J(WV)}); W.boards.length = 0; W.phases.length = 0; window.__T = ${T3}; const ok = pressFire('stn001'); W.walk(${T3}, ${T3 + 300}, ${J(WV)});
+      const s = W.s(); return [ok, JSON.stringify(s.out && { g: s.out.g, at: s.out.at, pn: s.out.pn, links: s.out.links.length }), s.phase, s.board.lines.join(' / ')]; })()`);
+    if (a[0] !== true || a[1] !== J({ g: 1, at: T3, pn: 1, links: 0 }) || a[2] !== 'count' || a[3] !== '3') out.push('the stone pressed: game 1 at its moment, the threads cleared, counting: ' + J(a));
+    await nap(300);
+    const b = await ss(`(() => { const W = window.__nw; W.walk(${T3 + 400}, ${T3 + 400}, ${J(WV)}); window.__T = ${T3 + 450}; const ok = pressFire('stn001'); W.walk(${T3 + 500}, ${T3 + 4400}, ${J(WV)}); const s = W.s();
+      const o = [ok, s.out.g, s.out.at, s.out.pn, W.links()]; W.walk(${T3 + 4500}, ${T3 + 4800}, ${J(WV)}); return o.concat([W.links(), W.s().links.map(l => l[2]).join(), W.s().board.lines.join(' / ')]); })()`);
+    if (J(b.slice(0, 5)) !== J([true, 1, T3, 2, '']) || b[5] !== '@a1-@a2,@a2-@a3' || b[6] !== `${T3 + 4500},${T3 + 4500}` || b[7] !== 'WEAVE / Get the whole room into one colour. / 0:09') out.push('a press while counting taken (pn 2) and ignored; those who stood together all along joined a hold after the weave began, not before: ' + J(b));
+    const c = await ss(`(() => { const W = window.__nw; W.walk(${T3 + 4900}, ${T3 + 12900}, ${J(WV2)}); const s = W.s(); const o = [W.links(), JSON.stringify(s.times)];
+      W.walk(${T3 + 13000}, ${X1}, ${J(SC1)}); STUDIO.netFake({ me: '@a1' }); const s1 = W.s(); o.push(JSON.stringify(s1.spark1), W.far(), s1.phase);
+      W.walk(${X1 + 100}, ${X1 + 2600}, ${J(SC1)}); o.push(W.links());
+      W.walk(${X1 + 2700}, ${X1 + 4500}, ${J(SC2)}); o.push(W.links(), W.s().links.filter(l => l[3]).map(l => l[2]).join(), W.far());
+      W.walk(${X1 + 4600}, ${S2 - 100}, ${J(SC3)}); o.push(W.links());
+      W.walk(${S2}, ${E + 100}, ${J(SC3)}); const s2 = W.s(); o.push(JSON.stringify(s2.spark2), s2.phase);
+      W.walk(${E + 200}, ${DONE + 200}, ${J(SC3)}); const s3 = W.s(); o.push(s3.phase, s3.links.length, s3.best);
+      o.push(W.boards, W.phases.join(), NET.log.filter(x => x[0] === 'ev' && x[1].t >= ${T3} && x[1].ev !== 'link' && x[1].ev !== 'merge').map(x => x[1].ev + ':' + x[1].k).join(' '));
+      STUDIO.netFake({ me: null }); return o; })()`);
+    const [lk, times, sp1, far1, ph1, ref2, lk2, tsc, far2, lk3, sp2, ph2, ph3, nl, best, boards, phases, evs] = c;
+    if (lk !== '@a1-@a2,@a2-@a3,@a3-kpr005') out.push('the woven web: ' + lk);
+    // (the moments as the weave ends: the second spark, with no shortcut yet, would take 3 hops too; E and DONE once it is made)
+    const tw = { at: T3, s1: T3 + 13000, x1: X1, s2: S2, e: S2 + 4 * 1200 + 1000, done: S2 + 4 * 1200 + 1000 + 20000 };
+    if (times !== J(tw)) out.push('the moments: ' + times + ' want ' + J(tw));
+    if (sp1 !== J({ start: '@a1', h: 3, n: 4, N: 8, d: [-1, -1, -1, -1, 0, 1, 2, 3] }) || ph1 !== 'shortcut') out.push('the first spark from a1 (least linked, lowest id): 4 of 8 in 3 hops: ' + J([sp1, ph1]));
+    if (far1 !== 'kpr001,kpr002,kpr003,kpr004,kpr005') out.push('far for a1: 3 hops or more, or another island: ' + far1);
+    if (ref2 !== lk) out.push('lingering 2 s by a3 (2 hops away): no shortcut: ' + ref2);
+    if (lk2 !== lk + ',@a1-kpr005!' || tsc !== String(X1 + 2700 + 1500) || far2 !== '') out.push('by kpr005 (3 hops away): a shortcut, its moment, no more far marks: ' + J([lk2, tsc, far2]));
+    if (lk3 !== lk2) out.push('a second shortcut for a1 (by kpr004) refused: ' + lk3);
+    if (sp2 !== J({ start: '@a1', h: 2, n: 4, N: 8, d: [-1, -1, -1, -1, 0, 1, 2, 1] }) || ph2 !== 'end') out.push('the second spark: 4 of 8 in 2 hops, then the end: ' + J([sp2, ph2]));
+    if (ph3 !== 'idle' || nl !== 4 || best !== -1) out.push('idle after, the threads kept, no best (nobody reached all): ' + J([ph3, nl, best]));
+    const left = (h, n) => Array.from({ length: n }, (_, i) => `${h} / 0:${String(n - i).padStart(2, '0')}`);
+    const want = ['3', '2', '1', ...left('WEAVE / Get the whole room into one colour.', 10), 'SPARK / It travels only along threads.', 'SPARK / It reached 4 of 8 in 3 hops. / 4 never heard of it.',
+      ...left('SHORTCUT / One new thread each, to someone glowing red. They are far from you in the web.', 10), 'SPARK / It travels only along threads.', 'SPARK / It reached 4 of 8 in 2 hops. / 4 never heard of it.',
+      '3 hops, then 2. / A few shortcuts make a small world.', 'SMALL WORLD / Stand close to someone and a thread joins you. / Press the stone to play.'];
+    if (J(boards) !== J(want)) out.push('the board\'s words through the game: ' + J(boards));
+    if (phases !== 'count,weave,spark,shortcut,spark2,end,idle') out.push('the phases: ' + phases);
+    if (evs !== 'count:3 spark:1 hop:1 hop:2 hop:3 far:0 spark:2 hop:-1 hop:-2 end:0') out.push('the events in order: ' + evs);
+    bad(out);
+  });
+
+  await step('studio network: the room\'s outcome { g, at, pn, nodes, links } (people as @ and their id, no names); apply(state()) gives state(); nothing of it in layout.json, the draft or Undo, the records unchanged; Forget clears the threads and the game, keeps the nodes, writes no Undo step', async () => {
+    const out = [];
+    const r = await ss(`(() => {
+      const s1 = HOST.cur.collab.state(), v = s1['nr.net001'], o = [Object.keys(v).join(), JSON.stringify(v.nodes), v.links.length];
+      HOST.cur.collab.apply(JSON.parse(JSON.stringify(s1))); o.push(JSON.stringify(HOST.cur.collab.state()) === JSON.stringify(s1));
+      const lay = JSON.stringify(layoutOut()); draftNow(); const dr = store.get(draftKey()) || '';
+      o.push(/@a1|"links"|"nr\\.|"pn"/.test(lay), /@a1|"links"|"pn"/.test(dr), dr.length > 0, UNDO.length === window.__nw.u0, keyOf() === window.__nw.key0);
+      const u = UNDO.length; o.push(STUDIO.netForget('net001')); window.__nw.go(window.__T + 100, null);
+      const s = window.__nw.s(); o.push(JSON.stringify(s.out && { g: s.out.g, at: s.out.at, links: s.out.links.length }), s.phase, s.nodes.length, UNDO.length - u, s.board.lines[0]);
+      return o; })()`);
+    if (r[0] !== 'g,at,pn,nodes,links' || r[1] !== J(['kpr001', 'kpr002', 'kpr003', 'kpr004', '@a1', '@a2', '@a3', 'kpr005']) || r[2] !== 4) out.push('the outcome\'s fields and nodes: ' + J(r.slice(0, 3)));
+    if (r[3] !== true) out.push('apply(state()) gives state() back');
+    if (r[4] !== false || r[5] !== false || r[6] !== true) out.push('nothing of the outcome in layout.json or the draft (written): ' + J(r.slice(4, 7)));
+    if (r[7] !== true || r[8] !== true) out.push('no Undo step and the records unchanged through the game: ' + J(r.slice(7, 9)));
+    if (r[9] !== true || r[10] !== J({ g: 1, at: 0, links: 0 }) || r[11] !== 'idle' || r[12] !== 8 || r[13] !== 0 || r[14] !== 'SMALL WORLD') out.push('Forget: no threads, no game, the nodes kept, no Undo step: ' + J(r.slice(9)));
+    bad(out);
+  });
+
+  // a known web as the room's outcome, written by another device (the referee 'zz'): a chain kpr001 to kpr005 with kpr006 on
+  // kpr002, and kpr007-kpr008 apart; then the ring of eight
+  const TG = DONE + 30000, TG2 = TG + 60000, lk = (a, b, t, s) => ['kpr00' + a, 'kpr00' + b, t, s || 0];
+  const WEB = { g: 7, at: TG, nodes: KP, links: [lk(1, 2, TG + 4000), lk(2, 3, TG + 4000), lk(3, 4, TG + 4000), lk(4, 5, TG + 4000), lk(2, 6, TG + 4000), lk(7, 8, TG + 4000)], best: 5 };
+  await step('studio network: a known web from the room (this device not the referee: it writes nothing): two islands, the hub, the drawing; the spark from the least-linked (lowest id) reaches 6 of 8 in 4 hops; far for kpr001 while shortcutting; with its shortcut 2 hops; the end with the room\'s best; the ring of eight: ONE WORLD, 4 hops then 4, the web already small, the best 4', async () => {
+    const out = [];
+    const r = await ss(`(() => {
+      const W = window.__nw, o = {}, w0 = NET.log.filter(x => x[0] === 'write').length, B = () => W.s().board.lines.join(' / ');
+      STUDIO.netFake({ ref: 'zz', me: 'kpr001' }); W.go(${TG - 1000}, null); W.room(${J(WEB)}); W.go(${TG + 3500}, null); W.go(${TG + 3500}, null);
+      let s = W.s(); o.weave = [s.phase, s.comps, s.hub, s.referee, B(), JSON.stringify(s.drawn), s.hidden.length];
+      W.go(${TG + 13600}, null); s = W.s(); o.spark = [s.phase, JSON.stringify(s.spark1), s.drawn.sparks];
+      W.go(${TG + 18400}, null); o.reach = B();
+      W.go(${TG + 20500}, null); o.far = [W.s().phase, W.far()];
+      W.room(${J(Object.assign({}, WEB, { links: WEB.links.concat([lk(1, 5, TG + 21000, 1)]) }))}); W.go(${TG + 21500}, null); o.far.push(W.far());
+      W.go(${TG + 30100}, null); s = W.s(); o.sp2 = [s.phase, JSON.stringify(s.spark2), JSON.stringify(s.times)];
+      W.go(${TG + 34700}, null); o.end = [W.s().phase, B()];
+      W.room(${J({ g: 8, at: TG2, nodes: KP, links: KP.map((k, i) => [k, KP[(i + 1) % 8], TG2 + 4000, 0]), best: 5 })}); W.go(${TG2 + 3500}, null); o.one = [W.s().comps, B()];
+      W.go(${TG2 + 37100}, null); s = W.s(); o.ring = [s.phase, JSON.stringify([s.spark1.h, s.spark1.n, s.spark2.h, s.bestNew]), B()];
+      o.wrote = NET.log.filter(x => x[0] === 'write').length - w0; o.out = JSON.stringify(W.s().out);
+      STUDIO.netFake({ ref: null, me: null }); return o; })()`);
+    if (J(r.weave) !== J(['weave', 2, 'kpr002', 'zz', 'WEAVE / Get the whole room into one colour. / 0:10', '{"rings":20,"threads":6,"sparks":0,"crown":1}', 0])) out.push('weaving: two islands, the hub kpr002, the referee elsewhere, every stand-in shown and drawn (8 rings and 12 bands, 6 threads, the crown): ' + J(r.weave));
+    if (r.spark[0] !== 'spark' || r.spark[1] !== J({ start: 'kpr001', h: 4, n: 6, N: 8, d: [0, 1, 2, 3, 4, 2, -1, -1] }) || r.spark[2] !== 1) out.push('the spark from kpr001 (least linked, lowest id), one spark crossing at half a beat: ' + J(r.spark));
+    if (r.reach !== 'SPARK / It reached 6 of 8 in 4 hops. / 2 never heard of it.') out.push('after its last hop: ' + r.reach);
+    if (J(r.far) !== J(['shortcut', 'kpr004,kpr005,kpr007,kpr008', ''])) out.push('far for kpr001: 3 hops or more and the other island; none once it has a shortcut: ' + J(r.far));
+    if (r.sp2[0] !== 'spark2' || r.sp2[1] !== J({ start: 'kpr001', h: 2, n: 6, N: 8, d: [0, 1, 2, 2, 1, 2, -1, -1] }) || r.sp2[2] !== J({ at: TG, s1: TG + 13000, x1: TG + 20000, s2: TG + 30000, e: TG + 34600, done: TG + 54600 })) out.push('the second spark with the shortcut: 2 hops; the moments: ' + J(r.sp2));
+    if (J(r.end) !== J(['end', '4 hops, then 2. / A few shortcuts make a small world. / Room best: 5 hops'])) out.push('the end, the room\'s best from the outcome: ' + J(r.end));
+    if (J(r.one) !== J([1, 'ONE WORLD / Get the whole room into one colour. / 0:10'])) out.push('the ring of eight while weaving: ONE WORLD: ' + J(r.one));
+    if (J(r.ring) !== J(['end', '[4,8,4,4]', '4 hops, then 4. / The web was already small. / Room best: 4 hops'])) out.push('the ring\'s end: every node reached in 4 hops twice, the web already small, the best 4: ' + J(r.ring));
+    if (r.wrote !== 0) out.push('a device that is not the referee writes nothing: ' + r.wrote + ' writes ' + r.out);
+    bad(out);
+  });
+
+  await step('studio network: fill: 3 with nobody in shows the first three stand-ins and hides five; 0 hides them all and draws nothing', async () => {
+    const r = await ss(`(() => {
+      const W = window.__nw, T = ${TG2 + 70000}, o = [], sh = () => ${J(KP)}.map(i => +STU.items.get(i).shown).join('');
+      STUDIO.netForget('net001'); setRec('net001', { fill: 3 }); W.walk(T, T + 1000, null); o.push(W.nodes(), W.s().hidden.join(), sh());
+      setRec('net001', { fill: 0 }); W.walk(T + 1100, T + 2000, null); o.push(W.nodes(), sh(), NET.root.visible);
+      return o; })()`);
+    if (J(r) !== J(['kpr001,kpr002,kpr003', 'kpr004,kpr005,kpr006,kpr007,kpr008', '11100000', '', '00000000', false])) bad(['fill 3, then 0: ' + J(r)]);
+  });
+
+  await wp.close();
 }
 // Sends to the output page (v157; tools/output/SPEC.md, tools/studio/SPEC.md "Sends to the output page (MIDI and OSC)"):
 // the send entries' checks (a cube's, a press's, a sequence's, a motion's beat; a layout's bad ones counted), the cards'

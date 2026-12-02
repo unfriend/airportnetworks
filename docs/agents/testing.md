@@ -4,17 +4,17 @@
 - 25: When the suites run (1.6 KB)
 - 42: Which suite after which change (2.3 KB)
 - 70: Listing the tests and the docs' tools (3.0 KB)
-- 106: The smoke test (`tools/smoke.mjs`) (22.9 KB)
-  - 153: Smoke blocks (9.8 KB)
-  - 225: `--only <words>` and `--block <id>` (1.7 KB)
-  - 244: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 254: The headset bench: testing on the real Quest from the cloud (v232) (6.0 KB)
-- 315: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (6.5 KB)
-- 382: Other tools (5.8 KB)
-- 410: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 419: Known red results on this machine (8.8 KB)
-- 455: Traps for a test writer (4.7 KB)
-- 503: Useful URL hashes and the console (4.8 KB)
+- 106: The smoke test (`tools/smoke.mjs`) (23.9 KB)
+  - 153: Smoke blocks (10.9 KB)
+  - 226: `--only <words>` and `--block <id>` (1.7 KB)
+  - 245: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 255: The headset bench: testing on the real Quest from the cloud (v232) (6.0 KB)
+- 316: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (7.2 KB)
+- 384: Other tools (5.8 KB)
+- 412: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 421: Known red results on this machine (8.8 KB)
+- 457: Traps for a test writer (4.7 KB)
+- 505: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -52,7 +52,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | a story's cues or a sound | `node tools/sfx-cues.mjs <url> <key\|all>`, then `tools/sfx-render.mjs` (report how it sounds as unheard) |
 | `HOST.live`, `HOST.swap`, `HOST.load`, `tools/release.mjs`, the relay's `--watch` | `node tools/live.mjs` |
 | `sw.js` or how files load | `git worktree add /tmp/old <commit> && node tools/update.mjs /tmp/old .` |
-| `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 26 rounds; one round with its flag) |
+| `shared.js`, the relay, a story's hooks or `state()` | `node relay/test.mjs` and `node tools/collab.mjs` (about 50 min, 27 rounds; one round with its flag) |
 | `output.js` | `node tools/output/test-page.mjs` |
 | a story's maths, data or sets | its `packages/<key>/src/test-*.mjs`; a changed set: its harness (`src/shot.mjs`), then `sweep.mjs` |
 | a package or the template | `node tools/packages/check.mjs packages/<key> --load` |
@@ -206,6 +206,7 @@ tablets, iPhone) and `old links`.
 | `studio cube switches` | about 2 min | cubes holding cubes, switches, held clocks (`behNow`, `trgClock`) |
 | `studio sequences` | about 2 min | the record's rules and every event kind. See the known red step below |
 | `studio press` | a few minutes | `pr.<id>` presses, `who: 'own'`, hover sends |
+| `studio network` | own page, 640 x 400, about 1 min, held clock (`behNow`, `trgClock`), pretend people in `BEH.fake`, this page the referee | networks (Small World, v259; `studio.md`, "Networks"): the record's checks and limits, two a scene, `readLayout`'s tidying, the layout round trip; people through the arch as nodes, the bench's opt-out, one never through the arch none, `fill` showing and hiding stand-ins; a thread after `hold` and not before, not beyond `near`; islands, the hub, the drawing's counts; a game by the stone played through every 100 ms (a press during it ignored, the weave counting from its start, the spark's reach, a shortcut refused 2 hops away and taken 3 away, one each, the far marks, the board's words at every step, the events in order); the outcome's fields, `apply(state())`, nothing in `layout.json`, the draft or Undo; Forget; a known web as the room's outcome on a device that is not the referee (writes nothing; ONE WORLD, the room's best). The scene's parts are put in by the block (`readLayout` of its own layout), not in the generated test scene |
 | `studio streams`, `studio loops`, `studio trails` | 1-2 min each | stream entries, loops on the beat, trails |
 | `studio sends` | a couple of minutes, its own page at `&scene=test&edit` with the studio's clocks held by the test | the send entries' rules (a cube's, a press's, a sequence's: `on`, note and cc, a hold on leaving, a bad address, at most 8), the state and `layout.json` carrying them, the cards on both twins (`tools/studio/SPEC.md`, "Sends to the output page (MIDI and OSC)"; `docs/history/testing.md`, "smoke: studio sends") |
 | `studio edit speed` | about 1 min | edit mode costs nothing when idle (hover, selection) |
@@ -325,7 +326,7 @@ and the shared networks. Its parts run alone with `--nets`, `--logs`, `--notes`,
 20 ms corking) a straggler after a reply can break a `q.length = 0` pattern: the test waits 60 ms. The full list of what
 `relay/test.mjs` checks is `relay/docs/testing.md`; the old retelling is in `docs/history/testing.md`, section "relay/test.mjs".
 
-**`node tools/collab.mjs`** (a full run reaches its end in about 50 minutes on this machine, 26 rounds; starts its own relay
+**`node tools/collab.mjs`** (a full run reaches its end in about 50 minutes on this machine, 27 rounds; starts its own relay
 with `--static .` on a free port, so no server is needed). The main
 run is the per-story part (three pages in a room follow each story's station: play, pause, jumps, mode changes, Replay,
 the relay's clock, the explore state, the story's effect, its sound cues), then the rounds marked *main* below, then
@@ -368,6 +369,7 @@ browser is launched again and a dead main relay restarted on its port; the run e
 | `--studio` | `studioRound` (main), about 3 min | the studio in a room: Studio here, the scene's frame the room's |
 | `--studio-scenes` | `scenesRound` (main) | the relay's scenes as circles (`--scenes-readonly`) |
 | `--behave` | `behaveRound` (main) | the studio's behaviours shared: follow, look, keep away |
+| `--smallworld` | `smallWorldRound` (main), under 1 min | the studio's networks (Small World, v259): two pretend headsets and a page at a studio circle name the same referee (the lower member id of the headsets; a page never) and nodes; a thread only the referee writes; the page's stone press gives game 1 everywhere, the same phase and board words at the same room moments, the thread again exactly a hold after the weave began; the referee leaves the room and the other headset takes over and writes; a late page sees the same outcome and words; Forget from the page clears the threads everywhere; the outcome only in the station's state (`nr.<id>`) |
 | `--trackers` | `trackersRound` (main), 3-5 min | the PC's Vive trackers: bridge, shell and studio through a relay; relays on free ports |
 | `--output` | `outputRound` (main), 4-5 min | the output page, MIDI and OSC, to a UDP listener |
 | `--home` | `homeRound` (main), under 1 min | the relay the main site offers (the site's names resolved to this machine) |
