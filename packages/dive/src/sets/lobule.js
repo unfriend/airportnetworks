@@ -220,6 +220,9 @@ SETS.lobule = function (K) {
         u.uK.value = 1 / s; u.uPxl.value = divePxu(s) * 2; u.uRad.value = Math.min(8, RF * s); u.uT.value = t || 0;
       }
     },
+    // the face's radius about the focus at Z, view units (0 while it does not draw): liver.js leaves its own face out
+    // once this one covers the view or the core (the same picture drawn twice was the headset's heaviest fill, WP9)
+    faceR(Z) { const w = st(Z); return w.face ? Math.min(8, RF * w.s) : 0; },
     // the face covers the view while it draws (with our cell's inside, through the hole, cell.js's)
     cover(Z, view = 1) {
       const w = st(Z);

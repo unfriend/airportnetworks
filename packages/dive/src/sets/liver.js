@@ -84,7 +84,9 @@ SETS.liver = function (K) {
       u.uW.value = w.wB; u.uPxl.value = pxu * D;
       mk.lm.transparent = mk.lm2.transparent = w.wB < 0.999; mk.lm.depthWrite = mk.lm2.depthWrite = w.wB >= 0.999;
       if (w.patch) { const [i0, i1] = rings(s); mk.pg.setDrawRange(i0 * NA * 6, (i1 - i0) * NA * 6); }
-      mk.face.visible = w.cut && w.wB > 0.003;
+      // (under lobule.js's face, the same picture, once that covers the view or the core: not drawn twice, WP9)
+      const lob = DIVE.sets && DIVE.sets.lobule, under = !!(lob && lob.faceR && lob.faceR(P.dz) >= 1.1 * DIVE.lim);
+      mk.face.visible = w.cut && w.wB > 0.003 && !under;
       if (mk.face.visible) { const c = mk.fm.uniforms; c.uK.value = 1 / s; c.uPxl.value = pxu * D; }
     },
     // the fraction of the view the liver covers: its cut disc, or (under the opened wall) the dome about the focus
