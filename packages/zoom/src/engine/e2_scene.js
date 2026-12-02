@@ -33,11 +33,25 @@ function updateSets(S, t, dt, story) {
     s.group.rotation.set(0, 0, 0);
     s.setAlpha(a);
     if (a > 0.003) s.update(S, t, dt);
-    else { if (s.idle) hid.push(s); primeCheck(s); }   // a hidden set may build in slices (buildTurn), and is sent to the card when done (primeStep)
+    else { if (s.idle) hid.push(s); if (!s.primed) { primeCheck(s); if (s.primed) primeSmall(s); } }   // a hidden set may build in slices (buildTurn), and is sent to the card when done (primeStep)
   }
   buildTurn(hid, dt);
   primeStep(dt);
   zoomPanel();
+}
+// the rest of a hidden set to the card too, one thing a frame (primeStep): primeCheck sends only its big buffers, and the
+// small ones (the person's organs, labels' signs ...) were uploaded on the first frame a hand-over showed them (the
+// headset's 62 ms frame in chapter 3, v258)
+function primeSmall(s) {
+  if (PRIME.off) return;
+  const q = new Set(PRIME.q);
+  s.group.traverse(o => {
+    if (q.has(o) || !o.material || !o.geometry || !(o.isMesh || o.isPoints || o.isLine)) return;
+    const ms = [].concat(o.material);
+    for (const m of ms) { if (m.map && m.map.isTexture && m.map.image && !q.has(m.map)) { q.add(m.map); PRIME.q.push(m.map); } }
+    if (ms.some(m => m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial)) return;   // (as primeCheck)
+    q.add(o); PRIME.q.push(o);
+  });
 }
 // a set's point sizes follow its scale: its materials' uPx (the kit's shared one) becomes the set's own, uPx times its
 // scale (materials a set makes later are taken over when its list grows)
@@ -56,8 +70,13 @@ function zoomFacing() {
 }
 // the scale read-out in the page's panel, above the story and explore mode (the headset's: the thread's label in the
 // scene and the panel's foot, xrHint): the stop that leads now, its size and its count, from FACTS
-const ZPANEL = { el: null, s: '' };
+// (not in a headset, where it is not shown; on a page at most every 100 ms: the view's size changes every frame)
+const ZPANEL = { el: null, s: '', at: 0 };
 function zoomPanel() {
+  if (GL.renderer.xr.isPresenting) return;
+  const now = performance.now();
+  if (now - ZPANEL.at < 100 && now >= ZPANEL.at) return;
+  ZPANEL.at = now;
   if (!ZPANEL.el) {
     const p = $('#panel'), st = $('#story');
     if (!p || !st) return;

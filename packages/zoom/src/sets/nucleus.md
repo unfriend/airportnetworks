@@ -9,7 +9,7 @@ Notes for `sets/nucleus.js` and `sets/chromatin.js`; the contract is `src/SPEC.m
   nucleus. Until the cell set exists, it is the pore facing the stub's mitochondrion.
 - Nucleoli: the big one sits at ppicell's place, so it meets the cell's nucleolus at the hand-over. A small one is added.
 - 46 territories, one copy each of 1 to 22 twice plus X and Y (a man's cell). Each is a seeded, confined random walk.
-  - About 10 points per million letters, so the volumes follow `ZN_MB` (GRCh38 lengths, Mb, Ensembl 116, from the facts
+  - About 4 points per million letters (10 at first: chapter 9 was the headset's fullest fill, 71 % GPU busy), so the volumes follow `ZN_MB` (GRCh38 lengths, Mb, Ensembl 116, from the facts
     checker).
   - Placement is a drawn tendency. Gene-poor chromosomes (4, 13, 18, and a little 5, X and Y) sit nearer the edge.
     Gene-rich ones (1, 16, 17, 19, 22, and a little 20) sit nearer the middle. Sources: Croft 1999 for 18 and 19,
@@ -21,7 +21,8 @@ Notes for `sets/nucleus.js` and `sets/chromatin.js`; the contract is `src/SPEC.m
 - Inset `nucleus_x`: chromosome 18 in its condensed division form. It is off to the left, a little towards the camera,
   and slowly turning. **The integrator keys it**: 1 from about chapter time 14 s ("They are not the neat crosses...") to
   about 23 s, then 0.
-- Budget at rest: 6 to 7 draws, about 56,000 triangles (48,000 of them the 3,000 pores), about 62,400 points.
+- Budget at rest: 6 draws (the inner skin only going in), about 53,000 triangles (48,000 of them the 3,000 pores),
+  about 26,600 points.
 
 ## Chromatin (a textbook sketch)
 

@@ -141,7 +141,7 @@ function buildStory() {
         <p data-at="19" data-out="22.5"${sy('You make about your own body weight of it every day.')}>ATP made: ${FT('atp_daily')}.</p>`,
       `<p data-at="23"${sy('It is built from about thirty protein chains, and here is the odd thing: two of them are made from the little ring of DNA next door.')}>${FT('n_atp_chains')}; ${FT('n_atp_mt_genes')} from mitochondrial DNA.</p>
         <p data-at="34.6" class="amber"${sy('All the others come from far away. We follow one of them, the alpha chain, home.')}>The alpha chain, ATP5F1A: from a gene in the nucleus.</p>
-        <p class="credits" data-at="38"${mute}>A simplified model (the tour's machine): 13 parts, where the real enzyme has ${FT('n_atp_chains')}; its links are subunit contacts curated from structures (measured). Current gene symbols: ATP5F1A, ATP5F1B, ATP5PO; ATP5MC1, ATP5MC2 and ATP5MC3 make the same c-ring protein.</p>`)}`,
+        <p class="credits" data-at="38"${mute}>A simplified model (the tour's machine): ${GL.sets.atp && GL.sets.atp.parts ? GL.sets.atp.parts.length : 'a few'} parts, where the real enzyme has ${FT('n_atp_chains')}; its links are subunit contacts curated from structures (measured). Current gene symbols: ATP5F1A, ATP5F1B, ATP5PO; ATP5MC1, ATP5MC2 and ATP5MC3 make the same c-ring protein.</p>`)}`,
     nucleus: `<h2 data-at="0.6"${mute}>The nucleus</h2>
       <p data-at="1.5"${sy('Back out, across the cell, to the nucleus. Its wall is pierced by a few thousand pores.')}>${FT('n_pores')} nuclear pores.</p>
       <p data-at="9"${sy('Inside lie two metres of DNA, in forty-six chromosomes.')}>${FT('dna_length')} of DNA in ${FT('n_chromosomes')} chromosomes.</p>
@@ -156,7 +156,7 @@ function buildStory() {
       <p data-at="19"${sy('About twenty thousand genes like this one code for proteins, and together they fill just over one per cent of your DNA.')}>${FT('n_coding_genes')} protein-coding genes: ${FT('coding_share')} of the DNA.</p>`,
     return: `<h2 data-at="0.6"${mute}>The way back</h2>
       <p data-at="1.5"${sy('And now the thread turns round. The gene is copied into a message. The message leaves through a pore.')}>The gene copied into a message, out through a nuclear pore.</p>
-      <p data-at="9"${sy('A ribosome, one of ten million in the cell, reads it and builds the chain, about five hundred and fifty links long.')}>A ribosome (${FT('n_ribosomes')} in a cell) builds the chain: ${FT('atp5f1a_aa')}.</p>
+      <p data-at="9"${sy('A ribosome, one of ten million in the cell, reads it and builds the chain, about five hundred and fifty links long.')}>A ribosome (${FT('n_ribosomes')} in a cell, a rough guide) builds the chain: ${FT('atp5f1a_aa')}.</p>
       <p data-at="18"${sy('The chain is carried to a mitochondrion, pulled through both skins, and takes its place in the machine.')}>Imported through TOM and TIM into the mitochondrion (its tag, ${FT('atp5f1a_mts')} links, cut off), into the machine. The ribosome, chain and gates are drawn larger than life.</p>
       <p data-at="27" class="amber"${sy('The gene we ended on makes the machine we started from.')}>Codes for: the gene makes the machine.</p>`,
     out: `<h2 data-at="0.6"${mute}>One thread</h2>

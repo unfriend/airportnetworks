@@ -73,14 +73,16 @@ function collabState() {
 // camera stays where this person has it
 function collabApply(v) {
   if (!v || typeof v !== 'object' || v.v !== COLLAB_V) return;
-  if (TABS.some(t => t[0] === v.tab) && v.tab !== X.tab) showTab(v.tab);
-  if (SCENES.some(s => s[0] === v.scene) && v.scene !== X.scene) openScene(v.scene);
+  let changed = false;   // (nothing differs: the panes are not drawn again)
+  if (TABS.some(t => t[0] === v.tab) && v.tab !== X.tab) { showTab(v.tab); changed = true; }
+  if (SCENES.some(s => s[0] === v.scene) && v.scene !== X.scene) { openScene(v.scene); changed = true; }
   for (const [k] of SCENES) for (const c of ctlsOf(k)) {
     const x = v.ctl && v.ctl[k] && v.ctl[k][c.key];
     if (!c.options.some(o => o[0] === x) || ctlValue(k, c) === x) continue;
     if (k === X.scene) setCtl(k, c.key, x); else (X.ctl[k] = X.ctl[k] || {})[c.key] = x;
+    changed = true;
   }
-  renderAll();
+  if (changed) renderAll();
 }
 
 //#use chip cap

@@ -125,9 +125,10 @@ SETS.nucleus = function (K) {
   }
 
   // ------------------------------------------------------------------ the clouds: a confined walk each --
-  // about ten points a million letters; a walk with some persistence, steered back into its own tilted ellipsoid (an
-  // irregular cloud) and into the nucleus
-  const PPM = 10, SZ = 0.022;
+  // about four points a million letters (ten filled the headset's view about five times over, chapter 9 at 71 % GPU busy,
+  // v258: now fewer, a little bigger, about two thirds of the fill); a walk with some persistence, steered back into its
+  // own tilted ellipsoid (an irregular cloud) and into the nucleus
+  const PPM = 4, SZ = 0.028;
   const NP = Math.round(CH.reduce((s, c) => s + c.mb * PPM, 0)), NN = [2200, 500], NNODE = CH.length;
   const NTOT = NP + NN[0] + NN[1] + NNODE;
   const pg = K.pointsGeo(NTOT), PP = pg.attributes.position.array, PC = pg.attributes.aCol.array, PS = pg.attributes.aSize.array, PA = pg.attributes.aA.array;
@@ -139,7 +140,7 @@ SETS.nucleus = function (K) {
     const e1 = K.unit(R), e2 = v3.norm(v3.cross(e1, K.unit(R))), e3 = v3.cross(e1, e2);
     const sa = 0.75 + 0.55 * R(), sb = 0.75 + 0.55 * R(), sc = 1 / (sa * sb);
     const ax = [[e1, sa * c.r], [e2, sb * c.r], [e3, Math.max(0.7, Math.min(1.4, sc)) * c.r]];
-    const step = c.r * 0.085;
+    const step = c.r * 0.085 * Math.sqrt(10 / PPM) * 0.85;   // (the walk as long as with ten a million letters, or nearly)
     let p = v3.add(c.p, v3.mul(K.unit(R), 0.3 * c.r)), d = K.unit(R);
     for (let k = 0; k < n; k++, o++) {
       const u = K.unit(R), q = v3.sub(p, c.p);
@@ -307,7 +308,9 @@ SETS.nucleus = function (K) {
     // going in to chromosome 18: the skins and pores leave first (they would pass the eye), the others thin away round it
     const deep = K.prog(x, 0.02, 0.4), skin = 1 - K.prog(x, 0.08, 0.4);
     envO.uniforms.uK.value = skin; envI.uniforms.uK.value = skin;
-    skinO.visible = skinI.visible = skin > 0.003;
+    // (the inner skin, 40 nm inside, is one with the outer from any distance the story keeps: drawn only going in, when
+    // the edge comes near; at rest it was two more see-through layers over the whole nucleus)
+    skinO.visible = skin > 0.003; skinI.visible = skinO.visible && deep > 0.003;
     poreMat.uniforms.uK.value = skin; pores.visible = skin > 0.003;
     const cb = ZOOM.now.by.cell, pk = 1 - K.prog(cb && cb.on ? cb.a : 0, 0.1, 0.9);
     pores.count = Math.max(1, Math.round(NPORE * pk * pk));

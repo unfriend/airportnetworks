@@ -290,7 +290,7 @@ void main() { gl_FragColor = vec4(zgLit(vC, normalize(vN)), uA); }`,
     update,
     anchors,
     labels: [
-      { text: ['Start', ' · the promoter: reading runs this way'], at: 'promoter', cls: 'grn', alpha: S => farK(S) * atRest(S, 0.3, 0.6) * (1 - spliceOf(S)) },
+      { text: ['Start of the copy', ' · the promoter just before; read this way'], at: 'promoter', cls: 'grn', alpha: S => farK(S) * atRest(S, 0.3, 0.6) * (1 - spliceOf(S)) },
       { text: ['Exon 1', ' · the thread'], at: 'exon1', cls: 'amb', alpha: S => farK(S) * atRest(S, 0.2, 0.5) * (1 - spliceOf(S)) },
       { text: [`Exon ${nEx}`, ' · mostly a tail after the recipe'], at: 'lastExon', cls: '', alpha: S => farK(S) * atRest(S, 0.15, 0.35) * (1 - spliceOf(S)), minor: true },
       { text: ['Introns', ' · cut out of the copy'], at: 'intron', cls: '', alpha: S => farK(S) * atRest(S, 0.15, 0.35) * (1 - spliceOf(S)), minor: true },

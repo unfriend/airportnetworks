@@ -60,7 +60,7 @@ Not yet recorded: `tools/voice/narrate.mjs zoom` makes it, then `NARRATION_SYNC`
 
 At rest: Earth 10 draws, 13,700 triangles, 27,000 points; city 9, 600, 5,200 (35,300 line segments); person 6, 9,700,
 54,200; liver 5, 5,900, 1,800; lobule 8, 350, 4,900; cell 13, 24,500, 21,000; mitochondrion 6, 17,200, 3,500; machine 8,
-42,000, 9,400 (contacts view 59,000 triangles); nucleus 10, 57,700, 64,200; chromatin 8, 16,000, 13,600; gene 6, 20,900,
+42,000, 9,400 (contacts view 59,000 triangles); nucleus 7, 53,000, 26,600 (fewer cloud points and one skin at rest since the headset's first run); chromatin 8, 16,000, 13,600; gene 6, 20,900,
 1,800; the way back over the cell 18, 29,100, 21,700. Hand-overs: at most 21 draws; the cell into the nucleus about
 32,000 triangles mid-way, up to 75,000 for the last fifth of a second (the nucleus's pores come in as the cell goes).
 `main.js` is about 2.3 MB, 1.6 MB of it ppicell's data.

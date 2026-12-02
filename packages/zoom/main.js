@@ -7616,9 +7616,10 @@ SETS.nucleus = function (K) {
   }
 
   // ------------------------------------------------------------------ the clouds: a confined walk each --
-  // about ten points a million letters; a walk with some persistence, steered back into its own tilted ellipsoid (an
-  // irregular cloud) and into the nucleus
-  const PPM = 10, SZ = 0.022;
+  // about four points a million letters (ten filled the headset's view about five times over, chapter 9 at 71 % GPU busy,
+  // v258: now fewer, a little bigger, about two thirds of the fill); a walk with some persistence, steered back into its
+  // own tilted ellipsoid (an irregular cloud) and into the nucleus
+  const PPM = 4, SZ = 0.028;
   const NP = Math.round(CH.reduce((s, c) => s + c.mb * PPM, 0)), NN = [2200, 500], NNODE = CH.length;
   const NTOT = NP + NN[0] + NN[1] + NNODE;
   const pg = K.pointsGeo(NTOT), PP = pg.attributes.position.array, PC = pg.attributes.aCol.array, PS = pg.attributes.aSize.array, PA = pg.attributes.aA.array;
@@ -7630,7 +7631,7 @@ SETS.nucleus = function (K) {
     const e1 = K.unit(R), e2 = v3.norm(v3.cross(e1, K.unit(R))), e3 = v3.cross(e1, e2);
     const sa = 0.75 + 0.55 * R(), sb = 0.75 + 0.55 * R(), sc = 1 / (sa * sb);
     const ax = [[e1, sa * c.r], [e2, sb * c.r], [e3, Math.max(0.7, Math.min(1.4, sc)) * c.r]];
-    const step = c.r * 0.085;
+    const step = c.r * 0.085 * Math.sqrt(10 / PPM) * 0.85;   // (the walk as long as with ten a million letters, or nearly)
     let p = v3.add(c.p, v3.mul(K.unit(R), 0.3 * c.r)), d = K.unit(R);
     for (let k = 0; k < n; k++, o++) {
       const u = K.unit(R), q = v3.sub(p, c.p);
@@ -7798,7 +7799,9 @@ SETS.nucleus = function (K) {
     // going in to chromosome 18: the skins and pores leave first (they would pass the eye), the others thin away round it
     const deep = K.prog(x, 0.02, 0.4), skin = 1 - K.prog(x, 0.08, 0.4);
     envO.uniforms.uK.value = skin; envI.uniforms.uK.value = skin;
-    skinO.visible = skinI.visible = skin > 0.003;
+    // (the inner skin, 40 nm inside, is one with the outer from any distance the story keeps: drawn only going in, when
+    // the edge comes near; at rest it was two more see-through layers over the whole nucleus)
+    skinO.visible = skin > 0.003; skinI.visible = skinO.visible && deep > 0.003;
     poreMat.uniforms.uK.value = skin; pores.visible = skin > 0.003;
     const cb = ZOOM.now.by.cell, pk = 1 - K.prog(cb && cb.on ? cb.a : 0, 0.1, 0.9);
     pores.count = Math.max(1, Math.round(NPORE * pk * pk));
@@ -8415,7 +8418,7 @@ void main() { gl_FragColor = vec4(zgLit(vC, normalize(vN)), uA); }`,
     update,
     anchors,
     labels: [
-      { text: ['Start', ' · the promoter: reading runs this way'], at: 'promoter', cls: 'grn', alpha: S => farK(S) * atRest(S, 0.3, 0.6) * (1 - spliceOf(S)) },
+      { text: ['Start of the copy', ' · the promoter just before; read this way'], at: 'promoter', cls: 'grn', alpha: S => farK(S) * atRest(S, 0.3, 0.6) * (1 - spliceOf(S)) },
       { text: ['Exon 1', ' · the thread'], at: 'exon1', cls: 'amb', alpha: S => farK(S) * atRest(S, 0.2, 0.5) * (1 - spliceOf(S)) },
       { text: [`Exon ${nEx}`, ' · mostly a tail after the recipe'], at: 'lastExon', cls: '', alpha: S => farK(S) * atRest(S, 0.15, 0.35) * (1 - spliceOf(S)), minor: true },
       { text: ['Introns', ' · cut out of the copy'], at: 'intron', cls: '', alpha: S => farK(S) * atRest(S, 0.15, 0.35) * (1 - spliceOf(S)), minor: true },
@@ -8905,11 +8908,25 @@ function updateSets(S, t, dt, story) {
     s.group.rotation.set(0, 0, 0);
     s.setAlpha(a);
     if (a > 0.003) s.update(S, t, dt);
-    else { if (s.idle) hid.push(s); primeCheck(s); }   // a hidden set may build in slices (buildTurn), and is sent to the card when done (primeStep)
+    else { if (s.idle) hid.push(s); if (!s.primed) { primeCheck(s); if (s.primed) primeSmall(s); } }   // a hidden set may build in slices (buildTurn), and is sent to the card when done (primeStep)
   }
   buildTurn(hid, dt);
   primeStep(dt);
   zoomPanel();
+}
+// the rest of a hidden set to the card too, one thing a frame (primeStep): primeCheck sends only its big buffers, and the
+// small ones (the person's organs, labels' signs ...) were uploaded on the first frame a hand-over showed them (the
+// headset's 62 ms frame in chapter 3, v258)
+function primeSmall(s) {
+  if (PRIME.off) return;
+  const q = new Set(PRIME.q);
+  s.group.traverse(o => {
+    if (q.has(o) || !o.material || !o.geometry || !(o.isMesh || o.isPoints || o.isLine)) return;
+    const ms = [].concat(o.material);
+    for (const m of ms) { if (m.map && m.map.isTexture && m.map.image && !q.has(m.map)) { q.add(m.map); PRIME.q.push(m.map); } }
+    if (ms.some(m => m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshLambertMaterial)) return;   // (as primeCheck)
+    q.add(o); PRIME.q.push(o);
+  });
 }
 // a set's point sizes follow its scale: its materials' uPx (the kit's shared one) becomes the set's own, uPx times its
 // scale (materials a set makes later are taken over when its list grows)
@@ -8928,8 +8945,13 @@ function zoomFacing() {
 }
 // the scale read-out in the page's panel, above the story and explore mode (the headset's: the thread's label in the
 // scene and the panel's foot, xrHint): the stop that leads now, its size and its count, from FACTS
-const ZPANEL = { el: null, s: '' };
+// (not in a headset, where it is not shown; on a page at most every 100 ms: the view's size changes every frame)
+const ZPANEL = { el: null, s: '', at: 0 };
 function zoomPanel() {
+  if (GL.renderer.xr.isPresenting) return;
+  const now = performance.now();
+  if (now - ZPANEL.at < 100 && now >= ZPANEL.at) return;
+  ZPANEL.at = now;
   if (!ZPANEL.el) {
     const p = $('#panel'), st = $('#story');
     if (!p || !st) return;
@@ -9161,7 +9183,7 @@ function buildStory() {
         <p data-at="19" data-out="22.5"${sy('You make about your own body weight of it every day.')}>ATP made: ${FT('atp_daily')}.</p>`,
       `<p data-at="23"${sy('It is built from about thirty protein chains, and here is the odd thing: two of them are made from the little ring of DNA next door.')}>${FT('n_atp_chains')}; ${FT('n_atp_mt_genes')} from mitochondrial DNA.</p>
         <p data-at="34.6" class="amber"${sy('All the others come from far away. We follow one of them, the alpha chain, home.')}>The alpha chain, ATP5F1A: from a gene in the nucleus.</p>
-        <p class="credits" data-at="38"${mute}>A simplified model (the tour's machine): 13 parts, where the real enzyme has ${FT('n_atp_chains')}; its links are subunit contacts curated from structures (measured). Current gene symbols: ATP5F1A, ATP5F1B, ATP5PO; ATP5MC1, ATP5MC2 and ATP5MC3 make the same c-ring protein.</p>`)}`,
+        <p class="credits" data-at="38"${mute}>A simplified model (the tour's machine): ${GL.sets.atp && GL.sets.atp.parts ? GL.sets.atp.parts.length : 'a few'} parts, where the real enzyme has ${FT('n_atp_chains')}; its links are subunit contacts curated from structures (measured). Current gene symbols: ATP5F1A, ATP5F1B, ATP5PO; ATP5MC1, ATP5MC2 and ATP5MC3 make the same c-ring protein.</p>`)}`,
     nucleus: `<h2 data-at="0.6"${mute}>The nucleus</h2>
       <p data-at="1.5"${sy('Back out, across the cell, to the nucleus. Its wall is pierced by a few thousand pores.')}>${FT('n_pores')} nuclear pores.</p>
       <p data-at="9"${sy('Inside lie two metres of DNA, in forty-six chromosomes.')}>${FT('dna_length')} of DNA in ${FT('n_chromosomes')} chromosomes.</p>
@@ -9176,7 +9198,7 @@ function buildStory() {
       <p data-at="19"${sy('About twenty thousand genes like this one code for proteins, and together they fill just over one per cent of your DNA.')}>${FT('n_coding_genes')} protein-coding genes: ${FT('coding_share')} of the DNA.</p>`,
     return: `<h2 data-at="0.6"${mute}>The way back</h2>
       <p data-at="1.5"${sy('And now the thread turns round. The gene is copied into a message. The message leaves through a pore.')}>The gene copied into a message, out through a nuclear pore.</p>
-      <p data-at="9"${sy('A ribosome, one of ten million in the cell, reads it and builds the chain, about five hundred and fifty links long.')}>A ribosome (${FT('n_ribosomes')} in a cell) builds the chain: ${FT('atp5f1a_aa')}.</p>
+      <p data-at="9"${sy('A ribosome, one of ten million in the cell, reads it and builds the chain, about five hundred and fifty links long.')}>A ribosome (${FT('n_ribosomes')} in a cell, a rough guide) builds the chain: ${FT('atp5f1a_aa')}.</p>
       <p data-at="18"${sy('The chain is carried to a mitochondrion, pulled through both skins, and takes its place in the machine.')}>Imported through TOM and TIM into the mitochondrion (its tag, ${FT('atp5f1a_mts')} links, cut off), into the machine. The ribosome, chain and gates are drawn larger than life.</p>
       <p data-at="27" class="amber"${sy('The gene we ended on makes the machine we started from.')}>Codes for: the gene makes the machine.</p>`,
     out: `<h2 data-at="0.6"${mute}>One thread</h2>
@@ -9710,14 +9732,16 @@ function collabState() {
 // camera stays where this person has it
 function collabApply(v) {
   if (!v || typeof v !== 'object' || v.v !== COLLAB_V) return;
-  if (TABS.some(t => t[0] === v.tab) && v.tab !== X.tab) showTab(v.tab);
-  if (SCENES.some(s => s[0] === v.scene) && v.scene !== X.scene) openScene(v.scene);
+  let changed = false;   // (nothing differs: the panes are not drawn again)
+  if (TABS.some(t => t[0] === v.tab) && v.tab !== X.tab) { showTab(v.tab); changed = true; }
+  if (SCENES.some(s => s[0] === v.scene) && v.scene !== X.scene) { openScene(v.scene); changed = true; }
   for (const [k] of SCENES) for (const c of ctlsOf(k)) {
     const x = v.ctl && v.ctl[k] && v.ctl[k][c.key];
     if (!c.options.some(o => o[0] === x) || ctlValue(k, c) === x) continue;
     if (k === X.scene) setCtl(k, c.key, x); else (X.ctl[k] = X.ctl[k] || {})[c.key] = x;
+    changed = true;
   }
-  renderAll();
+  if (changed) renderAll();
 }
 
 // ------------------------------------------------------------------ panes --
