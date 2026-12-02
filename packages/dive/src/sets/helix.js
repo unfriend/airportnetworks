@@ -50,7 +50,7 @@ SETS.helix = function (K) {
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const w = st(Z), lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.tube) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('helix')) || !mk.tube) return { draws: 0, tris: 0, points: 0, segs: 0 };
       let draws = 0, tris = 0, points = 0;
       if (w.wS > 0.003) { draws++; points++; }
       if (w.wB > 0.003) { draws += 2; tris += mk.tg.index.count / 3 + 2 * mk.cg.index.count / 3; }

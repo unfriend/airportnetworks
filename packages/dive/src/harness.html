@@ -15,6 +15,9 @@ canvas { display: block; }
 //   &only=city,park   draw only these levels (the others hidden; the frames are the whole chain's all the same)
 //   &noscale          no ruler or ladder (the pop sweep masks the scale out)
 //   &xr               the headset's core on (radius 1.5 view units about the focus) and no page turn
+//   &sur              around you (a headset's default): the camera at your eyes (0.7 m over and 1.2 m behind the focus,
+//                     fov 90), the content level in the room, the chamber and the far sphere; &look=fwd (at the focus,
+//                     default), up (60 degrees up, ahead) or back (behind you, 20 degrees down)
 //   &az=20&dE=-10     turn the content about its up / tilt it by hand (degrees), as explore does
 //   &anim=1           play on from t (story time) at one second a second
 //   &bundle=<url>     another bundle (a set builder's private build: src/shot.mjs --bundle <file> routes it here)
@@ -37,8 +40,16 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(1); renderer.setSize(W, H);
 document.body.appendChild(renderer.domElement);
 renderer.setClearColor(0x040912, 1);
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, W / H, 0.05, 50);
+const SUR = Q0.has('sur'), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(SUR ? 90 : 32, W / H, 0.05, SUR ? 80 : 50);
 camera.position.set(0, 0, 3.5); camera.lookAt(0, 0, 0);
+if (SUR) {
+  // your eyes in view units (DIVE.sur: metres over a view unit), looking at the focus, up or behind you
+  const m = DIVE.sur.m, hy = DIVE.sur.below / m, hz = DIVE.sur.ahead / m, lk = Q0.get('look') || 'fwd';
+  camera.position.set(0, hy, hz);
+  if (lk === 'up') camera.lookAt(0, hy + Math.sin(1.05), hz - Math.cos(1.05));
+  else if (lk === 'back') camera.lookAt(0, hy - Math.sin(0.35), hz + Math.cos(0.35));
+  else camera.lookAt(0, 0, 0);
+}
 scene.add(camera);
 scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1a2233, 0.85));
 const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(-0.5, 0.6, 1); camera.add(sun);
@@ -70,7 +81,7 @@ function frame(now) {
   K.U.uPx.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y * 0.5;
   camera.updateMatrixWorld();
   const a0 = performance.now();
-  diveApply(Z, t, S, { xr: Q.has('xr'), eye: [0, 0, 1], az: parseFloat(Q.get('az') || '0'), dE: parseFloat(Q.get('dE') || '0') });
+  diveApply(Z, t, S, { xr: Q.has('xr') || SUR, sur: SUR, eye: [0, 0, 1], az: parseFloat(Q.get('az') || '0'), dE: parseFloat(Q.get('dE') || '0') });
   if (only) for (const k of DIVE_CHAIN) if (!only.has(k)) GL.sets[k].group.visible = false;
   const sc = GL.sets.scale;
   sc.group.visible = !Q.has('noscale');

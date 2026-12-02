@@ -378,6 +378,59 @@ untested until tried there; the voice unheard.
   for the story, `whole dive` and `budget dive` on the headset, `docs/agents/stories.md` section, `packages/order.json`
   only if needed (Experiments set). No `VERSION` bump unless a file outside the package changes.
 
+## 12a. Surround (Around you: a headset's default, December 2026)
+
+The owner, in the Quest: "i like it but it should be more 3d, more all around us, not just in this limited circle". So a
+headset draws the world round you, not in the core; "In a ball" (sections 4 and 7) stays as it was, one switch away.
+
+- **Geometry.** The focus 1.2 m ahead of the eyes and 0.7 m under them (about 0.9 m over the floor for eyes at 1.6 m:
+  within reach, about 30 degrees under the eye line, so the point we fall towards is in view without bowing the head; the
+  floor itself is unknown in the 'local' space, as for pet's scanner). A view unit stays `XR.baseR` (0.36 m), so Z keeps
+  its meaning (the view at the focus 0.72 m wide) and the ruler stays true. The content stands level (its up the room's
+  up, its south towards you) at every Z: no tilt, no turn; the only motion is the growth about the focus, and the eye
+  looks down on it from about 30 degrees. `xrPlaceLife` places it (the rig's turn only); no resizing, the grip moves the
+  panel only, `xrCap` is not used.
+- **The chamber** (`DIVE.sur`, `diveOut`): a clear room about the focus's vertical, radius 1.7 m, from the section plane
+  (0.4 view units over the focus, 0.56 m under the eyes) up to 0.5 m over the eyes. Inside it nothing above the plane
+  draws; outside it every level stands whole, out to the far sphere (8 m about the focus). So the nearest thing to the
+  eyes is 0.5 m away (the wall behind you, the ceiling), 0.56 m (the floor): over the 0.35 m rule with 0.15 m to lean.
+  The chamber is fixed in the room, never tied to the head (both eyes agree).
+- **Surfaces we pass through** (skin, the liver's capsule, the cell membrane, the nuclear envelope; the box of our cell):
+  a shell sweeps outwards through the chamber: inside it is cut (fragment discard, as before), outside it stands whole.
+  The eye sees an opening round itself that grows with the zoom, the rest of the surface a dome round, over and behind
+  you, until it has passed beyond the far sphere. Nothing pops: the cut is a fixed place in the room. Points, lines and
+  instances are cut by the vertex as before; an element larger than the chamber's margin (pores, mitochondria, the
+  nucleus's clouds) is cut by the fragment (`diveClip(m, { big: true })`) or fades as its ball nears the chamber.
+- **Solid levels are a room** (`diveRoom`): the body's wall, the liver and the lobules are solid, so their cut is not
+  only the floor but also the chamber's wall and ceiling, drawn with the same face material (its solid texture taken at
+  each point's own place): standing in them the tissue rises round and closes over you. Where a face leaves its level out
+  (the body's cavity, outside the liver) the wall is open and the whole level outside shows.
+- **What each band shows round you.** 1 the Earth a ball at your hip, the stars round and over you; 2 the region a curved
+  ground to the room's horizon, the Alps, the Danube; 3 the city's ground to the horizon, blocks round you; 4 the park's
+  meadow and trees all round, the wheel standing whole, the people; 5 the picnic, then the body's wall as a room of skin,
+  fat and muscle; 6 the liver round and over you, its honeycomb on every side; 7 the lobules' plates and veins on floor,
+  walls and ceiling; 8 the plates of cells round you, our cell's box ahead, then round you; 9 the cytoplasm: mitochondria
+  and reticulum round, over and behind you, the nucleus a dome ahead; 10 the envelope a dome with its pores, the
+  territories round you; 11 the chromatin's chain and nucleosomes all round; 12 the beads and the helix round you.
+- **Detail rule.** Levels draw while their child's ball is inside the far sphere (`diveTMax`: log f up to log(8 m / view
+  unit) + L - L_child + 0.3, never under 2.5), so beyond the child the parent still shows. Rings of elements reach the far
+  sphere (`DIVE.lim`); cut faces reach it too (`uDFaceK`), their octaves thinned by distance (`diveFarK`: the noise's
+  pixels shrink as the eye's distance grows), so far floors and walls cost one or two octaves, not ten.
+- **Budgets.** The table of section 7, around you too (test H, "budget around"). Frame time is the risk: the floor and
+  the room fill the view where the core filled about 40 degrees. A stretch may not go over about 8.4 ms mean; where it
+  cannot hold, the far sphere comes in (`DIVE.sur.far`), then the faces' reach, never the continuity. The room draws
+  the nearest surface first in each level, so what lies beyond it is rejected by depth.
+- **Comfort.** The rate is unchanged; the scale and the panel are still; a still ring (one `LineLoop`) marks the
+  chamber's rim on the cut's floor, the one thing besides the scale that never moves with the zoom. The room is hidden
+  while the dive fills it, in AR too (an opaque backdrop, `diveSky`), in the story and in explore.
+- **The switch.** "Around you" (default) and "In a ball" (today's look, unchanged), this device's own (`localStorage`
+  `dive.around`), never in `state()` or `collab.state()`: the canvas twin at the foot of the story's panel and in explore's
+  pane (`diveSurButtons`), the HTML twin in the read-out strip (where the browser knows WebXR) and in explore's pane.
+  Explore in a headset uses the same mode. The page and the phone are unchanged.
+- **Tests.** `test-dive.mjs` B "cover around" (the chamber's floor) and H "budget around"; `shot.mjs --sur [--look
+  fwd|up|back]` (the harness's `&sur&look=`: your eyes, fov 90), the pop sweep `--band <key> --sur`, and K
+  (`--clear [step]`): nothing drawn nearer your eyes than 0.35 m at any Z.
+
 ## 13. Open for the owner (defaults in force until answered)
 
 - The person lies on a blanket (default: no turning of the world, the cut enters straight onto the liver) or stands

@@ -69,7 +69,7 @@ SETS.chromatin = function (K) {
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const w = st(Z), lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.pg) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('chromatin')) || !mk.pg) return { draws: 0, tris: 0, points: 0, segs: 0 };
       const q = parts(w);
       let draws = 0, tris = 0, points = 0, segs = 0;
       if (w.wS > 0.003) { draws++; points++; }
@@ -177,11 +177,13 @@ void main() { if (vA < 0.004) discard; gl_FragColor = vec4(vC, vA); }`,
     mk.fm = new THREE.ShaderMaterial({
       uniforms: Object.assign(dnucFaceU(THREE, dnucTerr(K)), { uQi: { value: qi }, uK: { value: 1 }, uPxu: { value: 1 }, uKn: { value: U / dnucU('nucleus') } }),
       vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
-void main() { vP = vec3(position.x, uPlane, position.z); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
-      fragmentShader: `uniform mat3 uQi; uniform float uK, uPxu, uKn, uCoreR; varying vec3 vP;
+${DIVE_FACE_V}
+void main() { vP = diveFaceP(position); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
+      fragmentShader: `uniform mat3 uQi; uniform float uK, uPxu, uKn; varying vec3 vP;
 ${DIVE_OCTAVE}
 ${DNUC_FACE}
-void main() { if (dot(vP.xz, vP.xz) > uCoreR * uCoreR) discard; vec4 c = dnucFace(uQi * vP * uK * uKn, uPxu / uKn); gl_FragColor = vec4(c.rgb, 1.0); }`,
+${DIVE_FACE_F}
+void main() { if ((uDSur < 0.5 && dot(vP.xz, vP.xz) > uCoreR * uCoreR) || diveFaceCut(vP)) discard; diveOctK = diveFarK(vP); vec4 c = dnucFace(uQi * vP * uK * uKn, uPxu / uKn); gl_FragColor = vec4(c.rgb, 1.0); }`,
       side: THREE.DoubleSide, depthWrite: false,
     });
     Object.assign(mk.fm.uniforms, DIVE.u);

@@ -247,13 +247,16 @@ SETS.lobule = function (K) {
     mk.fu = { uQi: { value: qi }, uK: { value: 1 }, uPxl: { value: 1 }, uRad: { value: 1 }, uT: { value: 0 }, uFl: { value: new THREE.Vector3(F[0], F[1], F[2]) } };
     Object.assign(mk.fu, DIVE.u);
     const vs = `uniform mat4 uRootW; uniform float uPlane, uRad, uCoreR; varying vec3 vP;
-void main() { float r = min(uRad, uCoreR); vP = vec3(position.x * r, uPlane, position.z * r); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`;
+uniform float uDSur;
+void main() { float r = uDSur > 0.5 ? uRad : min(uRad, uCoreR); vP = vec3(position.x * r, uPlane, position.z * r); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`;
     const fs = hole => `uniform mat3 uQi; uniform float uK, uPxl, uT; uniform vec3 uFl; varying vec3 vP;
 ${DIVE_OCTAVE}
 ${DLIVER_HEX}
 ${DLOB_GLSL}
 ${DLOB_TISSUE}
+uniform vec3 uDEye; uniform float uDSur;
 void main() {
+  diveOctK = uDSur > 0.5 ? clamp(length(uDEye) / max(length(uDEye - vP), 1e-3), 0.05, 4.0) : 1.0;
   vec3 p = uQi * vP * uK, pl = p + uFl, P = pl * DL_U;
   ${hole ? 'vec3 cr = P - vec3(DL_RC, DL_YC, 0.0); if (abs(cr.x) < DL_BX && abs(cr.z) < DL_BZ && abs(cr.y) < DL_BY) discard;' : ''}
   vec2 q = pl.xz * 0.5;
@@ -293,6 +296,7 @@ void main() {
     mk.hm = new THREE.ShaderMaterial({ uniforms: mk.fu, vertexShader: vs, fragmentShader: fs(true), side: THREE.DoubleSide });
     mk.face = new THREE.Mesh(fg, mk.fm); mk.hole = new THREE.Mesh(fg, mk.hm);
     mk.face.frustumCulled = mk.hole.frustumCulled = false;
+    diveRoom(K, set, mk.face); diveRoom(K, set, mk.hole);   // (around you: the plates round and over you)
     // the speck: one point at the lobule's middle (under the capsule: the liver hides it, as it should)
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-F[0], -F[1], -F[2]]), 3));
@@ -311,7 +315,7 @@ void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_Fr
     mk.face.visible = mk.hole.visible = mk.speck.visible = false;
     set.mats.push(mk.fm, mk.hm, mk.pm);
     set.group.add(mk.face, mk.hole, mk.speck);
-    set.prime = [sg, fg];
+    set.prime = [sg, fg, DIVE.roomG];
   }
   return set;
 };

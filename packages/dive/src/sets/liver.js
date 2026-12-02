@@ -86,7 +86,10 @@ SETS.liver = function (K) {
       mk.lm.transparent = mk.lm2.transparent = w.wB < 0.999; mk.lm.depthWrite = mk.lm2.depthWrite = w.wB >= 0.999;
       if (w.patch) { const r = rings(s), i0 = r[0], i1 = r[1]; mk.pg.setDrawRange(i0 * NA * 6, (i1 - i0) * NA * 6); }
       // (under lobule.js's face, the same picture, once that covers the view or the core: not drawn twice, WP9)
-      const lob = DIVE.sets && DIVE.sets.lobule, under = !!(lob && lob.faceR && lob.faceR(P.dz) >= 1.1 * DIVE.lim);
+      const lob = DIVE.sets && DIVE.sets.lobule, fr = lob && lob.faceR ? lob.faceR(P.dz) : 0, under = fr >= 1.1 * DIVE.lim;
+      // (around you the lobule's face reaches less far than the floor: this one is left out inside it, and its room
+      // wholly once the lobule's room shows: never two octave shaders on one pixel)
+      mk.fm.uniforms.uUnder.value = DIVE.sur.on ? fr : 0; set.roomUnder = DIVE.sur.on && fr > 0;
       mk.face.visible = w.cut && w.wB > 0.003 && !under;
       if (mk.face.visible) { const c = mk.fm.uniforms; c.uK.value = 1 / s; c.uPxl.value = pxu * D; }
     },
@@ -101,7 +104,7 @@ SETS.liver = function (K) {
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const w = st(Z), lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.coarse) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('liver')) || !mk.coarse) return { draws: 0, tris: 0, points: 0, segs: 0 };
       let draws = 0, tris = 0, points = 0;
       if (w.wS > 0.003) { draws++; points++; }
       if (w.capsule) { draws++; tris += mk.coarse.geometry.index.count / 3; }
@@ -195,11 +198,16 @@ void main() {
       uniforms: { uQi: { value: qi }, uK: { value: 1 }, uPxl: { value: 1 }, uD: { value: D }, uHex: { value: new THREE.Vector2(hexO[0], hexO[1]) },
         uCd: { value: new THREE.Vector3(-F[0], -F[1], -F[2]) }, uRd: { value: Rd } },
       vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
-void main() { vP = vec3(position.x, uPlane, position.z); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
+${DIVE_FACE_V}
+void main() { vP = diveFaceP(position); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
       fragmentShader: `uniform mat3 uQi; uniform float uK, uPxl, uD, uRd; uniform vec2 uHex; uniform vec3 uCd; varying vec3 vP;
 ${DIVE_OCTAVE}
 ${DLIVER_HEX}
+${DIVE_FACE_F}
+uniform float uUnder, uPlane;
 void main() {
+  if (diveFaceCut(vP) || (vP.y < uPlane + 1e-4 && dot(vP.xz, vP.xz) < uUnder * uUnder)) discard;
+  diveOctK = diveFarK(vP);
   vec3 p = uQi * vP * uK, pc = p - uCd;
   if (dot(pc, pc) > uRd * uRd) discard;
   vec2 q = (p.xz - uHex) / uD;
@@ -237,8 +245,9 @@ void main() {
 }`,
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
     });
-    Object.assign(mk.fm.uniforms, DIVE.u);
+    Object.assign(mk.fm.uniforms, DIVE.u, { uUnder: { value: 0 } });
     mk.face = new THREE.Mesh(fg, mk.fm); mk.face.frustumCulled = false;
+    diveRoom(K, set, mk.face);   // (around you: the liver round and over you)
     // the speck: one point at the liver's middle
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(toL([cx, cy, cz]).map((x, i) => x - F[i])), 3));
@@ -258,7 +267,7 @@ void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_Fr
     set.mats.push(mk.lm, mk.lm2, mk.fm, mk.pm);
     mk.coarse.visible = mk.patch.visible = mk.face.visible = mk.speck.visible = false;
     set.group.add(mk.coarse, mk.patch, mk.face, mk.speck);
-    set.prime = [sg, cg, mk.pg, fg];
+    set.prime = [sg, cg, mk.pg, fg, DIVE.roomG];
   }
   return set;
 };

@@ -16,10 +16,13 @@
 // cells have two), the mitochondria's shape and size, the reticulum's sheets, the glycogen's places, the colours.
 
 // the shared vertex chunk: the content frame (DIVE.u's uCI), lowered onto the plane and into the core
+// (around you, uDSur: lowered only inside the chamber, under its ceiling; outside it the cell stands whole)
 const DCELL_FLAT = `
-uniform float uPlane, uCoreR, uCoreB;
+uniform float uPlane, uCoreR, uCoreB, uDSur, uDCeil;
 uniform mat4 uCI, uRootW;
+bool dcellIn(vec3 c) { return uDSur < 0.5 || (dot(c.xz, c.xz) < uCoreR * uCoreR && c.y < uDCeil); }
 vec3 dcellFlat(vec3 c) {
+  if (uDSur > 0.5) { if (dcellIn(c)) c.y = min(c.y, uPlane); return c; }
   c.y = min(c.y, uPlane);
   float r2 = dot(c.xz, c.xz);
   if (r2 > uCoreR * uCoreR) c.xz *= uCoreR / sqrt(r2);
@@ -78,7 +81,7 @@ SETS.cell = function (K) {
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const w = st(Z), lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.box) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('cell')) || !mk.box) return { draws: 0, tris: 0, points: 0, segs: 0 };
       const r = { draws: 0, tris: 0, points: 0, segs: 0 };
       if (w.wS > 0.003) { r.draws++; r.points++; }
       if (w.inside) {
@@ -107,11 +110,13 @@ vec3 dcellFog(vec3 c) { float d = max(0.0, uPlane - vC.y) * uFog; return mix(c, 
       uniforms: mk.u,
       vertexShader: `${DCELL_FLAT}
 varying vec3 vC, vN;
-void main() { vec3 c = dcellFlat((uCI * modelMatrix * vec4(position, 1.0)).xyz); vC = c; vN = normalize((uCI * modelMatrix * vec4(normal, 0.0)).xyz);
+void main() { vec3 c = (uCI * modelMatrix * vec4(position, 1.0)).xyz; if (uDSur < 0.5) c = dcellFlat(c); vC = c; vN = normalize((uCI * modelMatrix * vec4(normal, 0.0)).xyz);
   gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0); }`,
+      // (around you the walls stand whole, cut away in the chamber like every shell: six big faces, no vertex inside it)
       fragmentShader: `${fogF}
+uniform float uDSur, uDCeil, uCoreR;
 varying vec3 vN;
-void main() { vec3 n = -normalize(vN); float l = 0.55 + 0.45 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
+void main() { if (uDSur > 0.5 && vC.y > uPlane && vC.y < uDCeil && dot(vC.xz, vC.xz) < uCoreR * uCoreR) discard; vec3 n = -normalize(vN); float l = 0.55 + 0.45 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
   gl_FragColor = vec4(dcellFog(vec3(0.80, 0.56, 0.56) * l), 1.0); }`,
       side: THREE.BackSide,
     });
@@ -124,7 +129,8 @@ void main() { vec3 n = -normalize(vN); float l = 0.55 + 0.45 * max(0.0, dot(n, n
       uniforms: mk.u,
       vertexShader: `${DCELL_FLAT}
 varying vec3 vC;
-void main() { vec3 c = dcellFlat((uCI * modelMatrix * vec4(position, 1.0)).xyz); vC = c; gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0); }`,
+void main() { vec3 c = (uCI * modelMatrix * vec4(position, 1.0)).xyz; if (uDSur > 0.5) c.y = min(c.y, uPlane); else c = dcellFlat(c);
+  vC = c; gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0); }`,
       fragmentShader: `uniform mat3 uQi; uniform float uK, uPxum, uGlass; uniform vec3 uO; varying vec3 vC;
 ${DIVE_OCTAVE}
 ${DLOB_GLSL}
@@ -177,15 +183,18 @@ void main() {
   vec3 c0 = (uCI * m * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   float bot = (uCI * m * vec4(0.0, -uH, 0.0, 1.0)).y, top = (uCI * m * vec4(0.0, uH, 0.0, 1.0)).y;
   // (cut below its middle it narrows to nothing at its floor, as lobule.js paints it: nothing vanishes at once)
-  if (uPlane < c0.y) { float x = (c0.y - uPlane) / max(top - c0.y, 1e-9); c.xz = c0.xz + (c.xz - c0.xz) * sqrt(max(0.0, 1.0 - x * x)); }
+  bool cin = dcellIn(c0);
+  if (cin && uPlane < c0.y) { float x = (c0.y - uPlane) / max(top - c0.y, 1e-9); c.xz = c0.xz + (c.xz - c0.xz) * sqrt(max(0.0, 1.0 - x * x)); }
   vL = position; vN = normalize((uCI * m * vec4(normal, 0.0)).xyz);
   c = dcellFlat(c); vC = c;
   gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0);
-  if (bot > uPlane || top < uCoreB) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  if ((cin && bot > uPlane) || top < uCoreB) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
       fragmentShader: `${fogF}
-uniform float uPxum; varying vec3 vN, vL;
+uniform float uPxum, uDSur, uDCeil, uCoreR; varying vec3 vN, vL;
 void main() {
+  // (around you a mitochondrion can be larger than the chamber's margin: cut where it reaches in, as a shell)
+  if (uDSur > 0.5 && vC.y > uPlane + 1e-4 && vC.y < uDCeil && dot(vC.xz, vC.xz) < uCoreR * uCoreR) discard;
   vec3 n = normalize(vN); float l = 0.5 + 0.5 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
   vec3 c = vec3(0.86, 0.50, 0.30) * l;
   if (n.y > 0.5) {
@@ -242,7 +251,8 @@ void main() {
       uniforms: mk.u,
       vertexShader: `${DCELL_FLAT}
 attribute vec3 aM; varying vec3 vC;
-bool dcOut(vec3 c) { return c.y > uPlane || c.y < uCoreB || dot(c.xz, c.xz) > uCoreR * uCoreR; }
+uniform float uDFar;
+bool dcOut(vec3 c) { if (uDSur > 0.5) return (c.y > uPlane && dcellIn(c)) || dot(c, c) > uDFar * uDFar; return c.y > uPlane || c.y < uCoreB || dot(c.xz, c.xz) > uCoreR * uCoreR; }
 void main() { vC = (uCI * modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   if (dcOut((uCI * modelMatrix * vec4(aM, 1.0)).xyz)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
       fragmentShader: `${fogF}

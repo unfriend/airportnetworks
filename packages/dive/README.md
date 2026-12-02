@@ -26,7 +26,8 @@ your own control. The builders' brief is `src/SPEC.md`; this file is the map eve
   Without `--bundle` it builds `src/shots/bundle.js` (git-ignored) itself; with `--bundle <file>` it serves that file to the
   harness instead (Playwright routes `/dive-private-bundle.js` to it) and builds nothing. `"along:8"` gives eight pictures
   evenly along Z. Queries (`src/harness.html`): `z=3.2` or `t=100` (story seconds); `&only=city,park` (draw only these
-  levels); `&noscale`; `&xr` (the headset's core, no page turn); `&az=20&dE=-10` (turn and tilt by hand); `&anim=1`;
+  levels); `&noscale`; `&xr` (the headset's core, no page turn); `&sur&look=fwd|up|back` (around you: from your eyes,
+  fov 90, at the focus, 60 degrees up or behind you); `&az=20&dE=-10` (turn and tilt by hand); `&anim=1`;
   `&nofocus`. The harness draws exactly what the engine draws (`diveApply`), with the story's camera (fov 32, the focus
   3.5 units ahead, near 0.05, far 50); `window.__stats` holds the draw counts.
 - **Test**: `node packages/dive/src/test-dive.mjs [--bundle <file>] [--only A,D,E]` (node, no browser): A the clock, B
@@ -37,7 +38,9 @@ your own control. The builders' brief is `src/SPEC.md`; this file is the map eve
   picnic are both current in band 4.
 - **Picture tests** (`src/shot.mjs`, Playwright at 320 x 200, the scale masked): `--band <key|1..12|all>` or `--sweep
   z0:z1[:step]` (I, the pop sweep: each frame magnified about the focus predicts the next), `--swaps <z0:z1|key|all>` (J,
-  the tier swaps), with `--xr`, `--only`, `--pics n`, `--bundle <file>`.
+  the tier swaps), `--clear [step]` (K, around you: nothing drawn nearer your eyes than 0.35 m), with `--xr`, `--sur`
+  (around you: run the sweep with `--step 0.0025`, the 2D prediction leaves out the parallax), `--only`, `--pics n`,
+  `--bundle <file>`.
 - The package's own check: `node tools/packages/check.mjs packages/dive --load`.
 
 ## How a frame is made (`src/sets/dive.js`, the engine's `e2_scene.js`)
@@ -48,6 +51,11 @@ your own control. The builders' brief is `src/SPEC.md`; this file is the map eve
   draws (f = s from 10^-3 to 10^2.5, or the set's own `drawn(Z)`), `S[k + '_a']`, its point-size uniform (`divePx`) and
   calls its `update(S, t)`. Nothing else moves: every group's position stays 0. The scale hangs in `GL.world`, not in the
   root. The page camera stands still; the content turns (in a headset too: the eye never moves).
+- Around you (a headset's default, `src/SPEC.md` "Surround"; `diveApply(..., { xr, sur })`): the content stands level,
+  the core becomes the chamber (a clear room round your head and the focus, `diveOut`), levels draw out to the far sphere
+  (`diveTMax`, `DIVE.lim`), cut faces reach it (`DIVE_FACE_V`, `DIVE_FACE_F`), and the body's wall, the liver and the
+  lobules are a room (`diveRoom`). `xrPlaceLife` (engine `e5_xr.js`) places the world; `DSUR` (`e2_scene.js`) is this
+  device's switch.
 - At load (`diveMake`): every set is made (`SETS[k](K)`, cheap: no geometry), `diveSetup` composes the chain's frames in
   float64 (F[k], the focus in level k's units; Q[k], its turn in the content frame, whose +y is Vienna's up), `diveAtlas`
   draws the label atlas, then each level's `build(K, F)` runs as a load step of its own, its shaders compiled (warm).
@@ -154,5 +162,15 @@ reworded spoken lines and the calm ladder (commits 2c23e61 to 34fefb0 on `dev`).
 - Untested (only a worn headset shows it): comfort over four minutes, stereo size, the cut opening near the head, the
   calm ladder and the larger ruler values, the AR plate's fade by colour, explore's right stick and the ladder's ray,
   `xrCap` at 2.1, a shared room's `ts` and `h`. Unheard: the narration and the rate's nudge that follows it.
+- Around you (2 December 2026, after the owner watched it in the Quest: "more 3d, more all around us, not just in this
+  limited circle"; `src/SPEC.md` "Surround"): a headset's default, "In a ball" one switch away (pixel for pixel today's
+  look: the harness's ball and page pictures before and after differ only in the info line). Built and checked headless:
+  `test-dive.mjs` 19 checks (B "cover around", H "budget around": peaks 18 draws, 50k triangles, 37.5k points, 8.5k
+  segments); K (`shot.mjs --clear 0.02`, 786 Z): nothing within 0.35 m of the eyes; the pop sweep around you at 0.0025
+  passes the skin and flags 10 of 320 steps in the cell band and 15 of 520 in the nucleus band, all tiles where near 3D
+  bodies and the chamber's fixed edges defeat the 2D prediction (the pictures show no pop). Not measured on the headset
+  (nobody had bench mode on): its frame time is the open question (the floor and the room fill the view; knobs:
+  `DIVE.sur.far`, the faces' reach). Untested: comfort, the chamber's size and the head's room as worn, the still ring,
+  the room hidden in AR (and the shell's occlusion against it), the switch's two twins in a headset.
 - Defaults taken without asking the owner (SPEC section 13): the person lies on a blanket; the zoom ends at 4 nm; the
   gene is albumin on chromosome 4; 1,000 km to 30 km is Natural Earth's data.

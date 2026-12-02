@@ -238,7 +238,7 @@ SETS.park = function (K) {
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !S.people) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('park')) || !S.people) return { draws: 0, tris: 0, points: 0, segs: 0 };
       const w = st(Z), pc = S.people.counts(w.pxm);
       return {
         draws: (w.ground ? 1 : 0) + 2 + (w.mesh ? 1 : 0) + pc.draws,

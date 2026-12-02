@@ -243,7 +243,10 @@ SETS.body = function (K) {
       }
       // the cut face: once the plane is under the skin's top
       // (under lobule.js's face once that covers the view or the core, as liver.js's: not drawn twice)
-      const lob = DIVE.sets && DIVE.sets.lobule, under = !!(lob && lob.faceR && lob.faceR(P.dz) >= 1.1 * DIVE.lim);
+      const lob = DIVE.sets && DIVE.sets.lobule, fr = lob && lob.faceR ? lob.faceR(P.dz) : 0, under = fr >= 1.1 * DIVE.lim;
+      // (around you the lobule's face reaches less far than the floor: this one is left out inside it, and its room
+      // wholly once the lobule's room shows: never two octave shaders on one pixel)
+      mk.fm.uniforms.uUnder.value = DIVE.sur.on ? fr : 0; set.roomUnder = DIVE.sur.on && fr > 0;
       mk.face.visible = on && w.cut && !under;
       if (mk.face.visible) {
         const c = mk.fm.uniforms;
@@ -261,7 +264,7 @@ SETS.body = function (K) {
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const w = st(Z), lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.skin) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('body')) || !mk.skin) return { draws: 0, tris: 0, points: 0, segs: 0 };
       let draws = 0, tris = 0, points = 0;
       if (w.wS > 0.003) { draws++; points++; }
       if (w.wB > 0.003) { draws++; tris += (w.fine ? mk.skin : mk.skinC).geometry.index.count / 3; }
@@ -359,11 +362,16 @@ void main() {
         uL: { value: new THREE.Vector4(ep, ep + de, ep + de + 0.42 * (Tw - ep - de), Tw * 0.96) }, uT: { value: Tw },
         uDC: { value: new THREE.Vector3(...B.C) }, uDR: { value: B.Rd * 0.999 } },
       vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
-void main() { vP = vec3(position.x, uPlane, position.z); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
+${DIVE_FACE_V}
+void main() { vP = diveFaceP(position); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
       fragmentShader: `uniform mat3 uRt; uniform vec3 uFP, uDC; uniform float uK, uPxm, uT, uDR; uniform vec4 uL; varying vec3 vP;
 ${DBODY_RING_GLSL}
 ${DIVE_OCTAVE}
+${DIVE_FACE_F}
+uniform float uUnder, uPlane;
 void main() {
+  if (diveFaceCut(vP) || (vP.y < uPlane + 1e-4 && dot(vP.xz, vP.xz) < uUnder * uUnder)) discard;
+  diveOctK = diveFarK(vP);
   vec3 d = uRt * vP * uK, p = uFP + d;
   // (inside the liver's dome the liver's own cut face, drawn later at the same plane, covers this one: left out first,
   // so the wall costs no fill there; the headset's liver band, review round)
@@ -396,8 +404,9 @@ void main() {
 }`,
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
     });
-    Object.assign(mk.fm.uniforms, DIVE.u);
+    Object.assign(mk.fm.uniforms, DIVE.u, { uUnder: { value: 0 } });
     mk.face = new THREE.Mesh(fg, mk.fm); mk.face.frustumCulled = false;
+    diveRoom(K, set, mk.face);   // (around you: the wall's layers round you as you pass through it)
     // ------------------------------------------------------------------------------------------------ the speck --
     const pg = new THREE.BufferGeometry();
     pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(B.toBody([0, 0, 0.0]).map((x, i) => x - F[i])), 3));
@@ -418,7 +427,7 @@ void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_Fr
     set.mats.push(mk.sm, mk.om, mk.fm, mk.pm);
     mk.skin.visible = mk.skinC.visible = mk.organs.visible = mk.face.visible = mk.speck.visible = false;
     set.group.add(mk.organs, mk.skin, mk.skinC, mk.face, mk.speck);
-    set.prime = [pg, gC, gF, og, fg];
+    set.prime = [pg, gC, gF, og, fg, DIVE.roomG];
   }
   return set;
 };

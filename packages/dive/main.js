@@ -2170,35 +2170,65 @@ const K_PX = () => DIVE_K.U.uPx;
 // uCoreR and uCoreB, the core's radius and floor (a headset's; a page's are infinite); uCI, the content frame from the
 // scene's (DIVE.root's inverse world matrix, written each frame), uRootW the other way (for a cut face drawn in the
 // content frame); uZ, the zoom.
+// Around you (a headset's default, src/SPEC.md, "Surround"): uDSur 1; the core's radius uCoreR is then the chamber's (a
+// clear room about the focus's vertical, holding your head: above the plane and under uDCeil nothing draws inside it),
+// uDFar the far sphere about the focus (nothing beyond), uDEye your eyes (content frame, view units) for detail by
+// distance, uDFaceK how far the cut faces' quads reach (their 12 units times uDFaceK).
 const DIVE = {
-  u: { uPlane: { value: 0.4 }, uCoreR: { value: 1e9 }, uCoreB: { value: -1e9 }, uCI: { value: new THREE.Matrix4() }, uRootW: { value: new THREE.Matrix4() }, uZ: { value: 7.3 } },
-  core: { r: 1.5, b: -1.5 }, lim: 3, z: 7.3, root: null, sets: null, F: null, Q: null, E: 90, az: 0, eye: [0, 0, 1], xr: false,
+  u: { uPlane: { value: 0.4 }, uCoreR: { value: 1e9 }, uCoreB: { value: -1e9 }, uCI: { value: new THREE.Matrix4() }, uRootW: { value: new THREE.Matrix4() }, uZ: { value: 7.3 },
+    uDSur: { value: 0 }, uDCeil: { value: 1e9 }, uDFar: { value: 1e9 }, uDEye: { value: new THREE.Vector3(0, 0, 3.5) }, uDFaceK: { value: 1 } },
+  core: { r: 1.5, b: -1.5 }, lim: 3, cut: 3, z: 7.3, root: null, sets: null, F: null, Q: null, E: 90, az: 0, eye: [0, 0, 1], xr: false,
+  // the surround's room (metres, src/SPEC.md "Surround"): the focus 1.2 m ahead and 0.7 m under your eyes; the chamber
+  // 1.7 m about the focus's vertical up to 0.5 m over your eyes; the far sphere 8 m; m: metres a view unit (XR.baseR)
+  sur: { on: false, ahead: 1.2, below: 0.7, chamber: 1.7, over: 0.5, far: 8, m: 0.36, tmax: 0.3 },
 };
+// whether a point (content frame, view units) is cut away: above the plane in the core (ball, page) or in the chamber
+// (around you), outside the core, under its floor, or beyond the far sphere
+const DIVE_OUT = `
+bool diveOut(vec3 c) {
+  float r2 = dot(c.xz, c.xz);
+  if (uDSur > 0.5) return (c.y > uPlane && c.y < uDCeil && r2 < uCoreR * uCoreR) || dot(c, c) > uDFar * uDFar;
+  return c.y > uPlane || c.y < uCoreB || r2 > uCoreR * uCoreR;
+}`;
 const DIVE_CLIP_V = `
-uniform float uPlane, uCoreR, uCoreB;
+uniform float uPlane, uCoreR, uCoreB, uDSur, uDCeil, uDFar;
 uniform mat4 uCI;
 varying vec3 vDiveP;
 vec3 diveCP(vec3 p) { return (uCI * (modelMatrix * vec4(p, 1.0))).xyz; }
-bool diveOut(vec3 c) { return c.y > uPlane || c.y < uCoreB || dot(c.xz, c.xz) > uCoreR * uCoreR; }
+${DIVE_OUT}
 `;
 const DIVE_CLIP_F = `
-uniform float uPlane, uCoreR, uCoreB;
+uniform float uPlane, uCoreR, uCoreB, uDSur, uDCeil, uDFar;
 varying vec3 vDiveP;
+${DIVE_OUT}
 `;
-const DIVE_CLIP_DISCARD = 'if (vDiveP.y > uPlane || vDiveP.y < uCoreB || dot(vDiveP.xz, vDiveP.xz) > uCoreR * uCoreR) discard;';
+const DIVE_CLIP_DISCARD = 'if (diveOut(vDiveP)) discard;';
+// (a big element, { big: true }: cut by the vertex as the rest and, around you, also where a fragment is in the chamber:
+// an instance larger than the chamber's margin, e.g. a pore or a mitochondrion a third of a metre across)
+const DIVE_CLIP_BIG = 'if (uDSur > 0.5 && vDiveP.y > uPlane && vDiveP.y < uDCeil && dot(vDiveP.xz, vDiveP.xz) < uCoreR * uCoreR) discard;';
+// a cut face's quad (12 view units square at the plane) reaching out to the far sphere around you, and its fragments
+// cut to the chamber's floor ... the far sphere (uDSur) or the core (a ball): DIVE_FACE_V in its vertex shader
+// (vP = diveFaceP(position)), DIVE_FACE_F's diveFaceCut(vP) first in its fragment shader
+const DIVE_FACE_V = `uniform float uDFaceK;
+vec3 diveFaceP(vec3 p) { return vec3(p.x * uDFaceK, uPlane, p.z * uDFaceK); }`;
+const DIVE_FACE_F = `uniform float uDSur, uDFar, uCoreR;
+uniform vec3 uDEye;
+bool diveFaceCut(vec3 p) { return uDSur > 0.5 && dot(p.xz, p.xz) > uDFar * uDFar; }   // (a ball: each face's own cut, unchanged)
+// detail by distance around you: the octaves' pixels shrink with the eye's distance (1 at the focus's)
+float diveFarK(vec3 p) { return uDSur > 0.5 ? clamp(length(uDEye) / max(length(uDEye - p), 1e-3), 0.05, 4.0) : 1.0; }`;
 // Clip a material by the section plane and the core (one chunk for all, section 4): points and lines are moved outside
 // clip space in the vertex shader (no discard, no fill); a shell ({ shell: true }: skin, capsule, membranes, envelope)
 // discards in the fragment shader. A ShaderMaterial's shaders are edited (the vertex code goes at the end of main, its
 // position from opts.pos, default 'position'; for an InstancedMesh pass '(instanceMatrix * vec4(position, 1.0)).xyz');
 // a built-in material gets an onBeforeCompile. Returns mat.
 function diveClip(mat, opts = {}) {
-  const shell = !!opts.shell, pos = opts.pos || 'position';
+  const shell = !!opts.shell, pos = opts.pos || 'position', big = !shell && !!opts.big, fd = shell ? DIVE_CLIP_DISCARD : DIVE_CLIP_BIG;
   const tail = `vDiveP = diveCP(${pos});${shell ? '' : ' if (diveOut(vDiveP)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);'}`;
   if (mat.isShaderMaterial) {
     mat.uniforms = Object.assign(mat.uniforms || {}, DIVE.u);
     const i = mat.vertexShader.lastIndexOf('}');
     mat.vertexShader = DIVE_CLIP_V + mat.vertexShader.slice(0, i) + '  ' + tail + '\n' + mat.vertexShader.slice(i);
-    if (shell) mat.fragmentShader = DIVE_CLIP_F + mat.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, m => m + '\n  ' + DIVE_CLIP_DISCARD);
+    if (shell || big) mat.fragmentShader = DIVE_CLIP_F + mat.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, m => m + '\n  ' + fd);
   } else {
     const prev = mat.onBeforeCompile;
     mat.onBeforeCompile = (sh, r) => {
@@ -2207,10 +2237,10 @@ function diveClip(mat, opts = {}) {
       const p = '(\n#ifdef USE_INSTANCING\ninstanceMatrix * vec4(transformed, 1.0)\n#else\nvec4(transformed, 1.0)\n#endif\n).xyz';
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + DIVE_CLIP_V)
         .replace('#include <project_vertex>', `#include <project_vertex>\nvDiveP = diveCP(${p});${shell ? '' : ' if (diveOut(vDiveP)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);'}`);
-      if (shell) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + DIVE_CLIP_F)
-        .replace(/void\s+main\s*\(\s*\)\s*\{/, m => m + '\n  ' + DIVE_CLIP_DISCARD);
+      if (shell || big) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + DIVE_CLIP_F)
+        .replace(/void\s+main\s*\(\s*\)\s*\{/, m => m + '\n  ' + fd);
     };
-    mat.customProgramCacheKey = () => 'diveClip' + (shell ? 's' : 'p') + (prev ? String(prev) : '');
+    mat.customProgramCacheKey = () => 'diveClip' + (shell ? 's' : big ? 'b' : 'p') + (prev ? String(prev) : '');
   }
   mat.userData.diveClip = shell ? 'shell' : 'clip';
   return mat;
@@ -2226,8 +2256,10 @@ float diveNoise(vec3 x) {
   return mix(mix(mix(diveHash(i), diveHash(i + vec3(1, 0, 0)), f.x), mix(diveHash(i + vec3(0, 1, 0)), diveHash(i + vec3(1, 1, 0)), f.x), f.y),
              mix(mix(diveHash(i + vec3(0, 0, 1)), diveHash(i + vec3(1, 0, 1)), f.x), mix(diveHash(i + vec3(0, 1, 1)), diveHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
+float diveOctK = 1.0;   // (around you: a cut face's diveFarK, set first in its main)
 float diveOctave(vec3 xp, float lam0, float pxu) {
   float s = 0.0, w = 0.0, lam = lam0;
+  pxu *= diveOctK;
   for (int i = 0; i < 10; i++) {
     float px = lam * pxu, a = smoothstep(4.0, 8.0, px) * (1.0 - smoothstep(500.0, 1000.0, px));
     // (pxu is a uniform: the same octaves are off for every pixel, so skipping them is no divergent branch; the headset's
@@ -2286,39 +2318,66 @@ const _dvm = new THREE.Matrix4(), _dvx = new THREE.Vector3(), _dvy = new THREE.V
 // the set's own drawn(Z)) and, when it draws, its update. Pure in Z (and t for idle motion): seeking gives the same.
 const DIVE_AKEY = DIVE_CHAIN.map(k => k + '_a');
 function diveApply(Z, t, S, o = {}) {
-  const sets = DIVE.sets, root = DIVE.root;
-  DIVE.z = Z; DIVE.u.uZ.value = Z; S.dz = Z; DIVE.xr = !!o.xr;
-  const E = Math.max(5, Math.min(90, diveTilt(Z) + (o.dE || 0))) * Math.PI / 180, az = ((o.xr ? 0 : diveAz(Z)) + (o.az || 0)) * Math.PI / 180;
-  DIVE.E = E * 180 / Math.PI; DIVE.az = az * 180 / Math.PI;
-  // the content's frame: up leans from the screen's up towards the eye by E; north is screen-up at E = 90
-  const d = o.eye || DIVE.eye;
-  _dvz.set(d[0], d[1], d[2]).normalize();
-  _dvy.set(0, 1, 0).addScaledVector(_dvz, -_dvz.y);
-  if (_dvy.lengthSq() < 1e-8) _dvy.set(0, 0, -1);
-  _dvy.normalize();
-  const up = _dvx.copy(_dvz).multiplyScalar(Math.sin(E)).addScaledVector(_dvy, Math.cos(E));
-  const south = _dvy.multiplyScalar(-Math.sin(E)).addScaledVector(_dvz, Math.cos(E));   // (-(north): north = up_s sinE - d cosE)
-  const east = _dve.crossVectors(up, south);
-  _dvm.makeBasis(east, up, south);
-  root.quaternion.setFromRotationMatrix(_dvm).multiply(_dvq.setFromAxisAngle(_dva, az));
+  const sets = DIVE.sets, root = DIVE.root, sur = !!(o.xr && o.sur), U = DIVE.u, R = DIVE.sur;
+  DIVE.z = Z; U.uZ.value = Z; S.dz = Z; DIVE.xr = !!o.xr; R.on = sur;
+  if (sur) {
+    // around you: the content stands level in the room (its up the room's up, its south towards you), whatever Z: the
+    // only motion is the growth about the focus; the eye's elevation over the focus is the tilt's value
+    const hy = R.below / R.m, hz = R.ahead / R.m;
+    DIVE.E = Math.atan2(hy, hz) * 180 / Math.PI; DIVE.az = 0;
+    root.quaternion.identity();
+    U.uDEye.value.set(0, hy, hz);
+  } else {
+    const E = Math.max(5, Math.min(90, diveTilt(Z) + (o.dE || 0))) * Math.PI / 180, az = ((o.xr ? 0 : diveAz(Z)) + (o.az || 0)) * Math.PI / 180;
+    DIVE.E = E * 180 / Math.PI; DIVE.az = az * 180 / Math.PI;
+    // the content's frame: up leans from the screen's up towards the eye by E; north is screen-up at E = 90
+    const d = o.eye || DIVE.eye;
+    _dvz.set(d[0], d[1], d[2]).normalize();
+    _dvy.set(0, 1, 0).addScaledVector(_dvz, -_dvz.y);
+    if (_dvy.lengthSq() < 1e-8) _dvy.set(0, 0, -1);
+    _dvy.normalize();
+    const up = _dvx.copy(_dvz).multiplyScalar(Math.sin(E)).addScaledVector(_dvy, Math.cos(E));
+    const south = _dvy.multiplyScalar(-Math.sin(E)).addScaledVector(_dvz, Math.cos(E));   // (-(north): north = up_s sinE - d cosE)
+    const east = _dve.crossVectors(up, south);
+    _dvm.makeBasis(east, up, south);
+    root.quaternion.setFromRotationMatrix(_dvm).multiply(_dvq.setFromAxisAngle(_dva, az));
+    U.uDEye.value.set(0, 0, 3.5);
+  }
   root.position.set(0, 0, 0);
   root.updateMatrixWorld(true);
-  DIVE.u.uRootW.value.copy(root.matrixWorld); DIVE.u.uCI.value.copy(root.matrixWorld).invert();
-  DIVE.u.uCoreR.value = o.xr ? DIVE.core.r : 1e9; DIVE.u.uCoreB.value = o.xr ? DIVE.core.b : -1e9;
-  DIVE.lim = o.xr ? DIVE.core.r : 3;
+  U.uRootW.value.copy(root.matrixWorld); U.uCI.value.copy(root.matrixWorld).invert();
+  // the core (a ball in a headset), the chamber and the far sphere (around you), nothing on a page; DIVE.lim: how far
+  // the rings of elements reach (view units), DIVE.cut: the radius the cut faces cover
+  U.uDSur.value = sur ? 1 : 0;
+  if (sur) {
+    U.uCoreR.value = R.chamber / R.m; U.uCoreB.value = -R.far / R.m; U.uDCeil.value = (R.below + R.over) / R.m; U.uDFar.value = R.far / R.m;
+    U.uDFaceK.value = R.far / R.m / 6; DIVE.lim = R.far / R.m; DIVE.cut = R.chamber / R.m;
+  } else {
+    U.uCoreR.value = o.xr ? DIVE.core.r : 1e9; U.uCoreB.value = o.xr ? DIVE.core.b : -1e9; U.uDCeil.value = 1e9; U.uDFar.value = 1e9; U.uDFaceK.value = 1;
+    DIVE.lim = DIVE.cut = o.xr ? DIVE.core.r : 3;
+  }
   for (let i = 0; i < DIVE_CHAIN.length; i++) {
     const k = DIVE_CHAIN[i], s = sets[k], sc = Math.pow(10, s.L - Z), lf = s.L - Z;
-    const on = s.drawn ? !!s.drawn(Z) : lf >= DIVE_TIER.min && lf <= DIVE_TIER.max;
+    const on = s.drawn ? !!s.drawn(Z) : lf >= DIVE_TIER.min && lf <= diveTMax(i);
     s.group.visible = on;
     s.group.scale.setScalar(sc);
     S[DIVE_AKEY[i]] = on ? 1 : 0;   // (keys made once: no string a frame)
     s.f = sc;
     if (s.mats) divePx(s, sc);
     if (on) s.update(S, t);
+    if (s.rooms) for (const r of s.rooms) r.room.visible = sur && on && r.face.visible && !s.roomUnder;
   }
 }
 // the levels drawn at Z, outermost first
-const diveDrawn = Z => DIVE_CHAIN.filter(k => { const s = DIVE.sets[k], lf = s.L - Z; return s.drawn ? s.drawn(Z) : lf >= DIVE_TIER.min && lf <= DIVE_TIER.max; });
+const diveDrawn = Z => DIVE_CHAIN.filter((k, i) => { const s = DIVE.sets[k], lf = s.L - Z; return s.drawn ? s.drawn(Z) : lf >= DIVE_TIER.min && lf <= diveTMax(i); });
+// the largest log10 f a level draws at: 2.5 (a ball, a page); around you, while its child's ball has not yet passed the
+// far sphere (its own content beyond the child's still shows there), plus sur.tmax
+function diveTMax(i) {
+  const R = DIVE.sur;
+  if (!R.on || i >= DIVE_CHAIN.length - 1 || !DIVE.sets) return DIVE_TIER.max;
+  const a = DIVE.sets[DIVE_CHAIN[i]], b = DIVE.sets[DIVE_CHAIN[i + 1]];
+  return Math.max(DIVE_TIER.max, Math.log10(R.far / R.m) + a.L - b.L + R.tmax);
+}
 // the view's width in words, on a 1-2-5 ladder ("about 3 km"), for the read-outs
 function diveSize(m) {
   const U = [[1e3, 'km'], [1, 'm'], [1e-2, 'cm'], [1e-3, 'mm'], [1e-6, 'µm'], [1e-9, 'nm']];
@@ -2327,6 +2386,37 @@ function diveSize(m) {
   const v = m / u[0], e = Math.floor(Math.log10(v)), f = v / Math.pow(10, e), g = f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10;
   const n = g * Math.pow(10, e);
   return `about ${n >= 1 ? Math.round(n).toLocaleString('en-GB') : String(+n.toPrecision(1))} ${u[1]}`;
+}
+
+// ------------------------------------------------------------------------------------------- the room --
+// Around you, a solid level's cut is a room (src/SPEC.md, "Surround"): the chamber's wall (a cylinder from the plane to
+// its ceiling) and its ceiling, drawn with the level's own cut face's material (a clone sharing its uniforms, so its
+// update drives both), the solid texture taken at each point's own place. Standing in the body's wall, the liver or the
+// lobules, the tissue rises round you and closes over you; where the face leaves its level out (outside the liver, in the
+// body's cavity) the wall is open. diveApply shows a room only around you and while its face shows. Returns the room.
+function diveRoom(K, set, face) {
+  const { THREE } = K;
+  if (!DIVE.roomG) {
+    const n = 96, P = [], I = [];
+    for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; P.push(Math.cos(a), 0, Math.sin(a), Math.cos(a), 1, Math.sin(a)); }
+    for (let i = 0; i < n; i++) { const a = 2 * i, b = 2 * i + 2; I.push(a, b, a + 1, b, b + 1, a + 1); }
+    const c = P.length / 3;
+    P.push(0, 1, 0);
+    for (let i = 0; i < n; i++) I.push(c, 2 * i + 1, 2 * i + 3);
+    DIVE.roomG = new THREE.BufferGeometry();
+    DIVE.roomG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3));
+    DIVE.roomG.setIndex(I);
+  }
+  const m = face.material.clone();
+  m.uniforms = face.material.uniforms;
+  m.vertexShader = `uniform mat4 uRootW; uniform float uPlane, uCoreR, uDCeil; varying vec3 vP;
+void main() { vP = vec3(position.x * uCoreR, mix(uPlane, uDCeil, position.y), position.z * uCoreR); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`;
+  m.side = THREE.DoubleSide; m.polygonOffset = false;
+  const r = new THREE.Mesh(DIVE.roomG, m);
+  r.frustumCulled = false; r.visible = false; r.renderOrder = face.renderOrder;
+  set.group.add(r);
+  (set.rooms = set.rooms || []).push({ room: r, face });
+  return r;
 }
 
 // ------------------------------------------------------------------------------------------------- the stub --
@@ -2368,10 +2458,12 @@ void main() { vec3 n = normalize(vN); float l = gl_FrontFacing ? 0.45 + 0.55 * m
   const fm = new THREE.ShaderMaterial({
     uniforms: { uCol: { value: new THREE.Color(col[0] * 0.8, col[1] * 0.8, col[2] * 0.8) }, uC: { value: new THREE.Vector3() }, uR: { value: 1 }, uS: { value: 1 }, uPxu: { value: 1 } },
     vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
-void main() { vP = vec3(position.x, uPlane, position.z); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
+${DIVE_FACE_V}
+void main() { vP = diveFaceP(position); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
     fragmentShader: `uniform vec3 uCol, uC; uniform float uR, uS, uPxu; varying vec3 vP;
 ${DIVE_OCTAVE}
-void main() { vec3 d = vP - uC; if (dot(d, d) > uR * uR) discard; float n = diveOctave(vP / uS, ${(R * 0.5).toFixed(3)}, uPxu);
+${DIVE_FACE_F}
+void main() { vec3 d = vP - uC; if (dot(d, d) > uR * uR || diveFaceCut(vP)) discard; diveOctK = diveFarK(vP); float n = diveOctave(vP / uS, ${(R * 0.5).toFixed(3)}, uPxu);
   float rim = smoothstep(0.92, 1.0, length(d) / uR); gl_FragColor = vec4(uCol * (0.75 + 0.5 * n) * (1.0 - 0.35 * rim), 1.0); }`,
     side: THREE.DoubleSide, depthWrite: false,
   });
@@ -2748,7 +2840,7 @@ void main() {
       U.uD3.value = Math.min(c3, 9);
       const lm2 = typeof XR !== 'undefined' && XR && XR.lm;
       U.uNames.value = DIVE.xr && lm2 === 'hidden' ? 0 : 1;
-      plate.visible = !!(DIVE.xr && typeof XR !== 'undefined' && XR && !XR.clear);   // (AR: XR.clear is false there, the room shows)
+      plate.visible = !!(DIVE.xr && !DIVE.sur.on && typeof XR !== 'undefined' && XR && !XR.clear);   // (AR: XR.clear is false there, the room shows; around you it is hidden)
       U.uOpq.value = plate.visible ? 1 : 0;
     },
     counts() { return { draws: plate.visible ? 4 : 3, tris: 2 * NQ + (plate.visible ? 4 : 0), points: NPt, segs: nSeg }; },
@@ -3389,7 +3481,7 @@ void main() { float x = abs(vX), glow = (1.0 - smoothstep(0.25, 1.0, x)) * uA, c
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const w = st(Z), s = Math.pow(10, L - Z), lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !S.lights) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('region')) || !S.lights) return { draws: 0, tris: 0, points: 0, segs: 0 };
       let draws = 1, tris = S.river.geometry.index.count / 3;
       if (w.ground) { draws += 2; tris += dgeoGridCount(S.grid, s, Re, S.off) / 3 + 2 * dgeoLightCount(S.LG, s, Re, S.off); }
       return { draws, tris: Math.round(tris), points: 0, segs: 0 };
@@ -3896,7 +3988,7 @@ SETS.city = function (K) {
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !S.blocks) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('city')) || !S.blocks) return { draws: 0, tris: 0, points: 0, segs: 0 };
       const w = st(Z), nb = w.blocks ? diveRingCount(S.rings, Math.pow(10, lf)) : 0;
       return { draws: (w.ground ? 1 : 0) + (nb ? 1 : 0), tris: (w.ground ? dgrGroundCount(S.geo, Math.pow(10, lf)) / 3 : 0) + nb * 10, points: 0, segs: 0 };
     },
@@ -4241,7 +4333,7 @@ SETS.park = function (K) {
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !S.people) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('park')) || !S.people) return { draws: 0, tris: 0, points: 0, segs: 0 };
       const w = st(Z), pc = S.people.counts(w.pxm);
       return {
         draws: (w.ground ? 1 : 0) + 2 + (w.mesh ? 1 : 0) + pc.draws,
@@ -4549,7 +4641,7 @@ void main() {
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !S.people) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('picnic')) || !S.people) return { draws: 0, tris: 0, points: 0, segs: 0 };
       const w = st(Z), pc = S.people.counts(w.pxm);
       return {
         draws: (w.ground ? 1 : 0) + (w.grass || w.blanket ? 1 : 0) + 1 + pc.draws,
@@ -4806,7 +4898,10 @@ SETS.body = function (K) {
       }
       // the cut face: once the plane is under the skin's top
       // (under lobule.js's face once that covers the view or the core, as liver.js's: not drawn twice)
-      const lob = DIVE.sets && DIVE.sets.lobule, under = !!(lob && lob.faceR && lob.faceR(P.dz) >= 1.1 * DIVE.lim);
+      const lob = DIVE.sets && DIVE.sets.lobule, fr = lob && lob.faceR ? lob.faceR(P.dz) : 0, under = fr >= 1.1 * DIVE.lim;
+      // (around you the lobule's face reaches less far than the floor: this one is left out inside it, and its room
+      // wholly once the lobule's room shows: never two octave shaders on one pixel)
+      mk.fm.uniforms.uUnder.value = DIVE.sur.on ? fr : 0; set.roomUnder = DIVE.sur.on && fr > 0;
       mk.face.visible = on && w.cut && !under;
       if (mk.face.visible) {
         const c = mk.fm.uniforms;
@@ -4824,7 +4919,7 @@ SETS.body = function (K) {
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const w = st(Z), lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.skin) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('body')) || !mk.skin) return { draws: 0, tris: 0, points: 0, segs: 0 };
       let draws = 0, tris = 0, points = 0;
       if (w.wS > 0.003) { draws++; points++; }
       if (w.wB > 0.003) { draws++; tris += (w.fine ? mk.skin : mk.skinC).geometry.index.count / 3; }
@@ -4922,11 +5017,16 @@ void main() {
         uL: { value: new THREE.Vector4(ep, ep + de, ep + de + 0.42 * (Tw - ep - de), Tw * 0.96) }, uT: { value: Tw },
         uDC: { value: new THREE.Vector3(...B.C) }, uDR: { value: B.Rd * 0.999 } },
       vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
-void main() { vP = vec3(position.x, uPlane, position.z); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
+${DIVE_FACE_V}
+void main() { vP = diveFaceP(position); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
       fragmentShader: `uniform mat3 uRt; uniform vec3 uFP, uDC; uniform float uK, uPxm, uT, uDR; uniform vec4 uL; varying vec3 vP;
 ${DBODY_RING_GLSL}
 ${DIVE_OCTAVE}
+${DIVE_FACE_F}
+uniform float uUnder, uPlane;
 void main() {
+  if (diveFaceCut(vP) || (vP.y < uPlane + 1e-4 && dot(vP.xz, vP.xz) < uUnder * uUnder)) discard;
+  diveOctK = diveFarK(vP);
   vec3 d = uRt * vP * uK, p = uFP + d;
   // (inside the liver's dome the liver's own cut face, drawn later at the same plane, covers this one: left out first,
   // so the wall costs no fill there; the headset's liver band, review round)
@@ -4959,8 +5059,9 @@ void main() {
 }`,
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
     });
-    Object.assign(mk.fm.uniforms, DIVE.u);
+    Object.assign(mk.fm.uniforms, DIVE.u, { uUnder: { value: 0 } });
     mk.face = new THREE.Mesh(fg, mk.fm); mk.face.frustumCulled = false;
+    diveRoom(K, set, mk.face);   // (around you: the wall's layers round you as you pass through it)
     // ------------------------------------------------------------------------------------------------ the speck --
     const pg = new THREE.BufferGeometry();
     pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(B.toBody([0, 0, 0.0]).map((x, i) => x - F[i])), 3));
@@ -4981,7 +5082,7 @@ void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_Fr
     set.mats.push(mk.sm, mk.om, mk.fm, mk.pm);
     mk.skin.visible = mk.skinC.visible = mk.organs.visible = mk.face.visible = mk.speck.visible = false;
     set.group.add(mk.organs, mk.skin, mk.skinC, mk.face, mk.speck);
-    set.prime = [pg, gC, gF, og, fg];
+    set.prime = [pg, gC, gF, og, fg, DIVE.roomG];
   }
   return set;
 };
@@ -5074,7 +5175,10 @@ SETS.liver = function (K) {
       mk.lm.transparent = mk.lm2.transparent = w.wB < 0.999; mk.lm.depthWrite = mk.lm2.depthWrite = w.wB >= 0.999;
       if (w.patch) { const r = rings(s), i0 = r[0], i1 = r[1]; mk.pg.setDrawRange(i0 * NA * 6, (i1 - i0) * NA * 6); }
       // (under lobule.js's face, the same picture, once that covers the view or the core: not drawn twice, WP9)
-      const lob = DIVE.sets && DIVE.sets.lobule, under = !!(lob && lob.faceR && lob.faceR(P.dz) >= 1.1 * DIVE.lim);
+      const lob = DIVE.sets && DIVE.sets.lobule, fr = lob && lob.faceR ? lob.faceR(P.dz) : 0, under = fr >= 1.1 * DIVE.lim;
+      // (around you the lobule's face reaches less far than the floor: this one is left out inside it, and its room
+      // wholly once the lobule's room shows: never two octave shaders on one pixel)
+      mk.fm.uniforms.uUnder.value = DIVE.sur.on ? fr : 0; set.roomUnder = DIVE.sur.on && fr > 0;
       mk.face.visible = w.cut && w.wB > 0.003 && !under;
       if (mk.face.visible) { const c = mk.fm.uniforms; c.uK.value = 1 / s; c.uPxl.value = pxu * D; }
     },
@@ -5089,7 +5193,7 @@ SETS.liver = function (K) {
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const w = st(Z), lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.coarse) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('liver')) || !mk.coarse) return { draws: 0, tris: 0, points: 0, segs: 0 };
       let draws = 0, tris = 0, points = 0;
       if (w.wS > 0.003) { draws++; points++; }
       if (w.capsule) { draws++; tris += mk.coarse.geometry.index.count / 3; }
@@ -5183,11 +5287,16 @@ void main() {
       uniforms: { uQi: { value: qi }, uK: { value: 1 }, uPxl: { value: 1 }, uD: { value: D }, uHex: { value: new THREE.Vector2(hexO[0], hexO[1]) },
         uCd: { value: new THREE.Vector3(-F[0], -F[1], -F[2]) }, uRd: { value: Rd } },
       vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
-void main() { vP = vec3(position.x, uPlane, position.z); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
+${DIVE_FACE_V}
+void main() { vP = diveFaceP(position); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
       fragmentShader: `uniform mat3 uQi; uniform float uK, uPxl, uD, uRd; uniform vec2 uHex; uniform vec3 uCd; varying vec3 vP;
 ${DIVE_OCTAVE}
 ${DLIVER_HEX}
+${DIVE_FACE_F}
+uniform float uUnder, uPlane;
 void main() {
+  if (diveFaceCut(vP) || (vP.y < uPlane + 1e-4 && dot(vP.xz, vP.xz) < uUnder * uUnder)) discard;
+  diveOctK = diveFarK(vP);
   vec3 p = uQi * vP * uK, pc = p - uCd;
   if (dot(pc, pc) > uRd * uRd) discard;
   vec2 q = (p.xz - uHex) / uD;
@@ -5225,8 +5334,9 @@ void main() {
 }`,
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
     });
-    Object.assign(mk.fm.uniforms, DIVE.u);
+    Object.assign(mk.fm.uniforms, DIVE.u, { uUnder: { value: 0 } });
     mk.face = new THREE.Mesh(fg, mk.fm); mk.face.frustumCulled = false;
+    diveRoom(K, set, mk.face);   // (around you: the liver round and over you)
     // the speck: one point at the liver's middle
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(toL([cx, cy, cz]).map((x, i) => x - F[i])), 3));
@@ -5246,7 +5356,7 @@ void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_Fr
     set.mats.push(mk.lm, mk.lm2, mk.fm, mk.pm);
     mk.coarse.visible = mk.patch.visible = mk.face.visible = mk.speck.visible = false;
     set.group.add(mk.coarse, mk.patch, mk.face, mk.speck);
-    set.prime = [sg, cg, mk.pg, fg];
+    set.prime = [sg, cg, mk.pg, fg, DIVE.roomG];
   }
   return set;
 };
@@ -5500,13 +5610,16 @@ SETS.lobule = function (K) {
     mk.fu = { uQi: { value: qi }, uK: { value: 1 }, uPxl: { value: 1 }, uRad: { value: 1 }, uT: { value: 0 }, uFl: { value: new THREE.Vector3(F[0], F[1], F[2]) } };
     Object.assign(mk.fu, DIVE.u);
     const vs = `uniform mat4 uRootW; uniform float uPlane, uRad, uCoreR; varying vec3 vP;
-void main() { float r = min(uRad, uCoreR); vP = vec3(position.x * r, uPlane, position.z * r); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`;
+uniform float uDSur;
+void main() { float r = uDSur > 0.5 ? uRad : min(uRad, uCoreR); vP = vec3(position.x * r, uPlane, position.z * r); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`;
     const fs = hole => `uniform mat3 uQi; uniform float uK, uPxl, uT; uniform vec3 uFl; varying vec3 vP;
 ${DIVE_OCTAVE}
 ${DLIVER_HEX}
 ${DLOB_GLSL}
 ${DLOB_TISSUE}
+uniform vec3 uDEye; uniform float uDSur;
 void main() {
+  diveOctK = uDSur > 0.5 ? clamp(length(uDEye) / max(length(uDEye - vP), 1e-3), 0.05, 4.0) : 1.0;
   vec3 p = uQi * vP * uK, pl = p + uFl, P = pl * DL_U;
   ${hole ? 'vec3 cr = P - vec3(DL_RC, DL_YC, 0.0); if (abs(cr.x) < DL_BX && abs(cr.z) < DL_BZ && abs(cr.y) < DL_BY) discard;' : ''}
   vec2 q = pl.xz * 0.5;
@@ -5546,6 +5659,7 @@ void main() {
     mk.hm = new THREE.ShaderMaterial({ uniforms: mk.fu, vertexShader: vs, fragmentShader: fs(true), side: THREE.DoubleSide });
     mk.face = new THREE.Mesh(fg, mk.fm); mk.hole = new THREE.Mesh(fg, mk.hm);
     mk.face.frustumCulled = mk.hole.frustumCulled = false;
+    diveRoom(K, set, mk.face); diveRoom(K, set, mk.hole);   // (around you: the plates round and over you)
     // the speck: one point at the lobule's middle (under the capsule: the liver hides it, as it should)
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-F[0], -F[1], -F[2]]), 3));
@@ -5564,7 +5678,7 @@ void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_Fr
     mk.face.visible = mk.hole.visible = mk.speck.visible = false;
     set.mats.push(mk.fm, mk.hm, mk.pm);
     set.group.add(mk.face, mk.hole, mk.speck);
-    set.prime = [sg, fg];
+    set.prime = [sg, fg, DIVE.roomG];
   }
   return set;
 };
@@ -5587,10 +5701,13 @@ void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_Fr
 // cells have two), the mitochondria's shape and size, the reticulum's sheets, the glycogen's places, the colours.
 
 // the shared vertex chunk: the content frame (DIVE.u's uCI), lowered onto the plane and into the core
+// (around you, uDSur: lowered only inside the chamber, under its ceiling; outside it the cell stands whole)
 const DCELL_FLAT = `
-uniform float uPlane, uCoreR, uCoreB;
+uniform float uPlane, uCoreR, uCoreB, uDSur, uDCeil;
 uniform mat4 uCI, uRootW;
+bool dcellIn(vec3 c) { return uDSur < 0.5 || (dot(c.xz, c.xz) < uCoreR * uCoreR && c.y < uDCeil); }
 vec3 dcellFlat(vec3 c) {
+  if (uDSur > 0.5) { if (dcellIn(c)) c.y = min(c.y, uPlane); return c; }
   c.y = min(c.y, uPlane);
   float r2 = dot(c.xz, c.xz);
   if (r2 > uCoreR * uCoreR) c.xz *= uCoreR / sqrt(r2);
@@ -5649,7 +5766,7 @@ SETS.cell = function (K) {
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const w = st(Z), lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.box) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('cell')) || !mk.box) return { draws: 0, tris: 0, points: 0, segs: 0 };
       const r = { draws: 0, tris: 0, points: 0, segs: 0 };
       if (w.wS > 0.003) { r.draws++; r.points++; }
       if (w.inside) {
@@ -5678,11 +5795,13 @@ vec3 dcellFog(vec3 c) { float d = max(0.0, uPlane - vC.y) * uFog; return mix(c, 
       uniforms: mk.u,
       vertexShader: `${DCELL_FLAT}
 varying vec3 vC, vN;
-void main() { vec3 c = dcellFlat((uCI * modelMatrix * vec4(position, 1.0)).xyz); vC = c; vN = normalize((uCI * modelMatrix * vec4(normal, 0.0)).xyz);
+void main() { vec3 c = (uCI * modelMatrix * vec4(position, 1.0)).xyz; if (uDSur < 0.5) c = dcellFlat(c); vC = c; vN = normalize((uCI * modelMatrix * vec4(normal, 0.0)).xyz);
   gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0); }`,
+      // (around you the walls stand whole, cut away in the chamber like every shell: six big faces, no vertex inside it)
       fragmentShader: `${fogF}
+uniform float uDSur, uDCeil, uCoreR;
 varying vec3 vN;
-void main() { vec3 n = -normalize(vN); float l = 0.55 + 0.45 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
+void main() { if (uDSur > 0.5 && vC.y > uPlane && vC.y < uDCeil && dot(vC.xz, vC.xz) < uCoreR * uCoreR) discard; vec3 n = -normalize(vN); float l = 0.55 + 0.45 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
   gl_FragColor = vec4(dcellFog(vec3(0.80, 0.56, 0.56) * l), 1.0); }`,
       side: THREE.BackSide,
     });
@@ -5695,7 +5814,8 @@ void main() { vec3 n = -normalize(vN); float l = 0.55 + 0.45 * max(0.0, dot(n, n
       uniforms: mk.u,
       vertexShader: `${DCELL_FLAT}
 varying vec3 vC;
-void main() { vec3 c = dcellFlat((uCI * modelMatrix * vec4(position, 1.0)).xyz); vC = c; gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0); }`,
+void main() { vec3 c = (uCI * modelMatrix * vec4(position, 1.0)).xyz; if (uDSur > 0.5) c.y = min(c.y, uPlane); else c = dcellFlat(c);
+  vC = c; gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0); }`,
       fragmentShader: `uniform mat3 uQi; uniform float uK, uPxum, uGlass; uniform vec3 uO; varying vec3 vC;
 ${DIVE_OCTAVE}
 ${DLOB_GLSL}
@@ -5748,15 +5868,18 @@ void main() {
   vec3 c0 = (uCI * m * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   float bot = (uCI * m * vec4(0.0, -uH, 0.0, 1.0)).y, top = (uCI * m * vec4(0.0, uH, 0.0, 1.0)).y;
   // (cut below its middle it narrows to nothing at its floor, as lobule.js paints it: nothing vanishes at once)
-  if (uPlane < c0.y) { float x = (c0.y - uPlane) / max(top - c0.y, 1e-9); c.xz = c0.xz + (c.xz - c0.xz) * sqrt(max(0.0, 1.0 - x * x)); }
+  bool cin = dcellIn(c0);
+  if (cin && uPlane < c0.y) { float x = (c0.y - uPlane) / max(top - c0.y, 1e-9); c.xz = c0.xz + (c.xz - c0.xz) * sqrt(max(0.0, 1.0 - x * x)); }
   vL = position; vN = normalize((uCI * m * vec4(normal, 0.0)).xyz);
   c = dcellFlat(c); vC = c;
   gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0);
-  if (bot > uPlane || top < uCoreB) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  if ((cin && bot > uPlane) || top < uCoreB) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
       fragmentShader: `${fogF}
-uniform float uPxum; varying vec3 vN, vL;
+uniform float uPxum, uDSur, uDCeil, uCoreR; varying vec3 vN, vL;
 void main() {
+  // (around you a mitochondrion can be larger than the chamber's margin: cut where it reaches in, as a shell)
+  if (uDSur > 0.5 && vC.y > uPlane + 1e-4 && vC.y < uDCeil && dot(vC.xz, vC.xz) < uCoreR * uCoreR) discard;
   vec3 n = normalize(vN); float l = 0.5 + 0.5 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
   vec3 c = vec3(0.86, 0.50, 0.30) * l;
   if (n.y > 0.5) {
@@ -5813,7 +5936,8 @@ void main() {
       uniforms: mk.u,
       vertexShader: `${DCELL_FLAT}
 attribute vec3 aM; varying vec3 vC;
-bool dcOut(vec3 c) { return c.y > uPlane || c.y < uCoreB || dot(c.xz, c.xz) > uCoreR * uCoreR; }
+uniform float uDFar;
+bool dcOut(vec3 c) { if (uDSur > 0.5) return (c.y > uPlane && dcellIn(c)) || dot(c, c) > uDFar * uDFar; return c.y > uPlane || c.y < uCoreB || dot(c.xz, c.xz) > uCoreR * uCoreR; }
 void main() { vC = (uCI * modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   if (dcOut((uCI * modelMatrix * vec4(aM, 1.0)).xyz)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
       fragmentShader: `${fogF}
@@ -5965,7 +6089,7 @@ void main() {
   gl_FragColor = vec4(base * (0.34 + 0.72 * df) + mix(base, vec3(1.0), 0.5) * fr * 0.28 + sp * 0.16, uW);
 }`,
   });
-  diveClip(m, o.shell ? { shell: true } : o.inst ? { pos: '(instanceMatrix * vec4(position, 1.0)).xyz' } : {});
+  diveClip(m, o.shell ? { shell: true } : o.inst ? { pos: '(instanceMatrix * vec4(position, 1.0)).xyz', big: true } : {});
   set.mats.push(m);
   return m;
 }
@@ -6190,7 +6314,7 @@ SETS.nucleus = function (K) {
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const w = st(Z), lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.env) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('nucleus')) || !mk.env) return { draws: 0, tris: 0, points: 0, segs: 0 };
       let draws = 0, tris = 0, points = 0;
       if (w.wS > 0.003) { draws++; points++; }
       if (w.env) { draws++; tris += mk.eg.index.count / 3; }
@@ -6265,6 +6389,9 @@ void main() {
   if (aK > 1.5 && aK < 2.5) a *= uNear;
   if (aK > 0.5 && aK < 2.5) a *= uPore;
   if (aK < 0.5 || (aK > 2.5 && aK < 3.5) || aK > 3.5) a *= (1.0 - smoothstep(35.0, 90.0, px)) * uTerr;   // (dissolving into the grain; all gone before they stop drawing)
+  // (around you a cloud as big as the chamber's margin fades as its ball nears the chamber: nothing reaches your head)
+  if (uDSur > 0.5) { vec3 cc = (uCI * modelMatrix * vec4(position, 1.0)).xyz; float r = 0.5 * aSize * length((uCI * modelMatrix)[0].xyz);
+    float dd = max(max(uPlane - cc.y, cc.y - uDCeil), length(cc.xz) - uCoreR); a *= smoothstep(r, 2.0 * r, dd); }
   vC = aCol; vA = a; vK = aK; gl_PointSize = clamp(px, 1.0, 256.0);
   if (a < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
@@ -6299,11 +6426,13 @@ void main() {
     mk.fm = new THREE.ShaderMaterial({
       uniforms: Object.assign(dnucFaceU(THREE, T), { uQi: { value: qi }, uK: { value: 1 }, uPxu: { value: 1 } }),
       vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
-void main() { vP = vec3(position.x, uPlane, position.z); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
-      fragmentShader: `uniform mat3 uQi; uniform float uK, uPxu, uCoreR; varying vec3 vP;
+${DIVE_FACE_V}
+void main() { vP = diveFaceP(position); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
+      fragmentShader: `uniform mat3 uQi; uniform float uK, uPxu; varying vec3 vP;
 ${DIVE_OCTAVE}
 ${DNUC_FACE}
-void main() { if (dot(vP.xz, vP.xz) > uCoreR * uCoreR) discard; vec4 c = dnucFace(uQi * vP * uK, uPxu); if (c.a < 0.5) discard; gl_FragColor = vec4(c.rgb, 1.0); }`,
+${DIVE_FACE_F}
+void main() { if ((uDSur < 0.5 && dot(vP.xz, vP.xz) > uCoreR * uCoreR) || diveFaceCut(vP)) discard; diveOctK = diveFarK(vP); vec4 c = dnucFace(uQi * vP * uK, uPxu); if (c.a < 0.5) discard; gl_FragColor = vec4(c.rgb, 1.0); }`,
       side: THREE.DoubleSide, depthWrite: false,
     });
     Object.assign(mk.fm.uniforms, DIVE.u);
@@ -6399,7 +6528,7 @@ SETS.chromatin = function (K) {
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const w = st(Z), lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.pg) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('chromatin')) || !mk.pg) return { draws: 0, tris: 0, points: 0, segs: 0 };
       const q = parts(w);
       let draws = 0, tris = 0, points = 0, segs = 0;
       if (w.wS > 0.003) { draws++; points++; }
@@ -6507,11 +6636,13 @@ void main() { if (vA < 0.004) discard; gl_FragColor = vec4(vC, vA); }`,
     mk.fm = new THREE.ShaderMaterial({
       uniforms: Object.assign(dnucFaceU(THREE, dnucTerr(K)), { uQi: { value: qi }, uK: { value: 1 }, uPxu: { value: 1 }, uKn: { value: U / dnucU('nucleus') } }),
       vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
-void main() { vP = vec3(position.x, uPlane, position.z); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
-      fragmentShader: `uniform mat3 uQi; uniform float uK, uPxu, uKn, uCoreR; varying vec3 vP;
+${DIVE_FACE_V}
+void main() { vP = diveFaceP(position); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
+      fragmentShader: `uniform mat3 uQi; uniform float uK, uPxu, uKn; varying vec3 vP;
 ${DIVE_OCTAVE}
 ${DNUC_FACE}
-void main() { if (dot(vP.xz, vP.xz) > uCoreR * uCoreR) discard; vec4 c = dnucFace(uQi * vP * uK * uKn, uPxu / uKn); gl_FragColor = vec4(c.rgb, 1.0); }`,
+${DIVE_FACE_F}
+void main() { if ((uDSur < 0.5 && dot(vP.xz, vP.xz) > uCoreR * uCoreR) || diveFaceCut(vP)) discard; diveOctK = diveFarK(vP); vec4 c = dnucFace(uQi * vP * uK * uKn, uPxu / uKn); gl_FragColor = vec4(c.rgb, 1.0); }`,
       side: THREE.DoubleSide, depthWrite: false,
     });
     Object.assign(mk.fm.uniforms, DIVE.u);
@@ -6659,7 +6790,7 @@ SETS.helix = function (K) {
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const w = st(Z), lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.tube) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('helix')) || !mk.tube) return { draws: 0, tris: 0, points: 0, segs: 0 };
       let draws = 0, tris = 0, points = 0;
       if (w.wS > 0.003) { draws++; points++; }
       if (w.wB > 0.003) { draws += 2; tris += mk.tg.index.count / 3 + 2 * mk.cg.index.count / 3; }
@@ -6969,7 +7100,28 @@ function sceneJoin() { DIVE.check = diveCheck(); }
 // city comes; in a headset's VR the backdrop follows Z (diveSky). Hidden sets go to the graphics card meanwhile (PRIME),
 // all of them during the first band. GL.rig is never moved: in a headset the world is placed in front of you as in any
 // story (xrPlace) and the dive scales the levels inside it, about the focus.
-const DIVE_XR_EYE = [0, 0.17, 0.985], _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dSkyA = [0, 0, 0];
+const DIVE_XR_EYE = [0, 0.17, 0.985], _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dSkyA = [0, 0, 0], _dBlack = new THREE.Color(0, 0, 0);
+// Around you or in a ball (src/SPEC.md, "Surround"): this device's choice, a headset's only (a page is unchanged), kept
+// in this browser, never in the room's state; Around you by default
+const DSUR = { on: true, key: 'dive.around' };
+try { if (localStorage.getItem(DSUR.key) === '0') DSUR.on = false; } catch (e) { /* (private window: the default) */ }
+const diveSur = () => DSUR.on && !!GL.renderer && GL.renderer.xr.isPresenting;
+function diveSurSet(on) {
+  DSUR.on = !!on;
+  try { localStorage.setItem(DSUR.key, on ? '1' : '0'); } catch (e) { /* (kept for this visit only) */ }
+  ZPANEL.s = ''; ZPANEL.at = 0;
+  if (APP.mode === 'explore') renderAll();
+}
+// a still ring at the chamber's rim on the cut's floor, around you only (the one thing in the room that never moves
+// with the zoom besides the scale: a horizon to rest the eyes on); in GL.world, view units, one draw
+function diveRing() {
+  const n = 96, p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; p[3 * i] = Math.cos(a); p[3 * i + 2] = Math.sin(a); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const m = new THREE.LineBasicMaterial({ color: 0x9fb4d0, transparent: true, opacity: 0.28, depthTest: false, depthWrite: false });
+  DSUR.ring = new THREE.LineLoop(g, m); DSUR.ring.renderOrder = 99; DSUR.ring.visible = false; DSUR.ring.frustumCulled = false;
+  GL.world.add(DSUR.ring);
+}
 function updateSets(S, t, dt, story) {
   const xr = GL.renderer.xr.isPresenting;
   if (xr && !story) diveSticks(dt);
@@ -6979,14 +7131,21 @@ function updateSets(S, t, dt, story) {
   const Z = story ? diveZ(t) : X.z;
   diveFacing();
   if (!xr) { const p = GL.camera.position; _dEye[0] = p.x; _dEye[1] = p.y; _dEye[2] = p.z; }
-  diveApply(Z, t, S, { xr, eye: xr ? DIVE_XR_EYE : _dEye, az: story ? 0 : X.az, dE: story ? 0 : X.dE });
+  const sur = xr && DSUR.on;
+  diveApply(Z, t, S, { xr, sur, eye: xr ? DIVE_XR_EYE : _dEye, az: story ? 0 : X.az, dE: story ? 0 : X.dE });
+  if (!DSUR.ring) diveRing();
+  DSUR.ring.visible = sur;
+  if (sur) { const r = DIVE.u.uCoreR.value; DSUR.ring.scale.set(r, 1, r); DSUR.ring.position.set(0, DIVE.u.uPlane.value, 0); }
   const sc = GL.sets.scale;
   sc.group.rotation.set(0, xr ? DIVE.face * D2R : 0, 0);
   sc.group.visible = true; S.scale_a = 1;
   sc.update(S, t, dt);
   GL.stars.material.opacity = clamp((Z - 4.6) / 0.6, 0, 1);
-  GL.stars.visible = Z > 4.6 && (!xr || XR.clear);   // (stars only in VR, as every story: AR shows the room)
-  if (xr && XR.clear) { const c = diveSky(Z, _dSkyA); GL.renderer.setClearColor(_dSky.setRGB(c[0], c[1], c[2]), 1); }
+  // (stars only in VR, as every story: AR shows the room; around you the room is hidden while the dive fills it, in AR
+  // too: the backdrop is opaque, src/SPEC.md "Surround")
+  GL.stars.visible = Z > 4.6 && (!xr || XR.clear || sur);
+  if (xr && (XR.clear || sur)) { const c = diveSky(Z, _dSkyA); GL.renderer.setClearColor(_dSky.setRGB(c[0], c[1], c[2]), 1); }
+  else if (xr) GL.renderer.setClearColor(_dBlack, 0);
   for (const k of SET_ORDER) { const s = GL.sets[k]; if (!s.primed) { primeCheck(s); if (s.primed) primeSmall(s); } }
   primeStep(dt);
   divePanel();
@@ -7052,6 +7211,18 @@ function divePanel() {
     ZPANEL.bar = document.createElement('div');
     ZPANEL.bar.style.cssText = 'height:100%;background:' + DCOL.lit + ';transform-origin:0 50%';
     rb.appendChild(ZPANEL.bar); ZPANEL.el.appendChild(rb);
+    // the headset's switch (the canvas twin: diveSurButtons, e6_panels.js), shown where the browser knows WebXR
+    if (navigator.xr) {
+      ZPANEL.sw = document.createElement('div');
+      ZPANEL.sw.style.cssText = 'margin-top:5px;font-size:13px';
+      ZPANEL.sw.addEventListener('click', ev => { const b = ev.target.closest('[data-sur]'); if (b) { diveSurSet(b.dataset.sur === '1'); divePanel(); } });
+      ZPANEL.el.appendChild(ZPANEL.sw);
+    }
+  }
+  if (ZPANEL.sw && ZPANEL.swOn !== DSUR.on) {
+    ZPANEL.swOn = DSUR.on;
+    const b = (v, label, on) => `<button type="button" class="btn" data-sur="${v}" aria-pressed="${on}" style="padding:2px 8px;font-size:13px${on ? ';background:var(--cyan);color:var(--panel-solid)' : ''}">${label}</button>`;
+    ZPANEL.sw.innerHTML = `In a headset: ${b(1, 'Around you', DSUR.on)} ${b(0, 'In a ball', !DSUR.on)}`;
   }
   // (held flush with the panel's top edge, whatever its padding in this layout: no strip of text above it)
   const top = -parseFloat(getComputedStyle(ZPANEL.el.parentNode).paddingTop) + 'px';
@@ -7773,6 +7944,7 @@ function buildExplore() {
     const b = ev.target.closest('[data-act]');
     if (!b) return;
     if (b.dataset.act === 'z') { diveTarget(parseFloat(b.dataset.v), 1); sfxAct('whoosh', 'scale', null, { dur: 0.8 }); renderAll(); }
+    if (b.dataset.act === 'sur') diveSurSet(b.dataset.v === '1');
   });
   $('#explore').addEventListener('input', ev => { if (ev.target.id === 'dzSlider') diveTarget(parseFloat(ev.target.value), 2); });
   $('#explore').addEventListener('change', ev => { if (ev.target.id === 'dzSlider') { diveTarget(parseFloat(ev.target.value), 1); renderAll(); } });
@@ -7803,6 +7975,8 @@ function renderZoom() {
   DZS.ze = X.ze; DZS.b = b;
   pane.innerHTML = `<div class="chips">${chip(`data-act="z" data-v="${Z_TOP}"`, '↑ Out to the Earth', false)}${chip(`data-act="z" data-v="${Z_BOT}"`, '↓ In to the helix', false)}</div>
     <div class="chips">${DIVE_BANDS.map(c => chip(`data-act="z" data-b="${c.key}" data-v="${((c.z0 + c.z1) / 2).toFixed(3)}"`, esc(c.name), c === b)).join('')}</div>
+    <p class="grp-h">In a headset (this device only)</p>
+    <div class="chips">${chip('data-act="sur" data-v="1"', 'Around you', DSUR.on)}${chip('data-act="sur" data-v="0"', 'In a ball', !DSUR.on)}</div>
     <p class="grp-h">Zoom: the Earth at the top, the helix at the foot</p>
     <div style="display:flex;gap:14px;align-items:stretch"><input id="dzSlider" type="range" min="${Z_BOT}" max="${Z_TOP}" step="0.01" value="${X.ze}" aria-label="Zoom: log10 of the view's width in metres" aria-orientation="vertical" style="writing-mode:vertical-lr;direction:rtl;height:200px;width:28px;margin:0">
     <p class="sub" id="dzRead" style="margin:0">${esc(scaleReadout(X.ze).join(': '))}<br><br>The wheel, + and − zoom; drag the bead on the ladder, or click a landmark's name to glide there.</p></div>`;
@@ -7958,8 +8132,18 @@ function xrPlace(v, dt) {
   _xb.copy(XR.target).applyQuaternion(GL.world.quaternion).multiplyScalar(XR.R);
   GL.world.position.set(gx - _xb.x, gy - _xb.y, gz - _xb.z);
 }
-// a story shown life size round you places it itself here and says true; the others float in front of you
-function xrPlaceLife() { return false; }
+// Around you (src/SPEC.md, "Surround"; diveSur, e2_scene.js): the dive fills the room. The focus 1.2 m ahead of your eyes
+// and 0.7 m under them (about 0.9 m over the floor of someone 1.6 m to the eyes), a view unit XR.baseR metres (Z keeps its
+// meaning: the view at the focus 0.72 m wide), level, turned only to face you (the rig's turn), never resized or turned by
+// hand: the grip moves the panel only (xrGrabScene) and xrCap's work is the chamber's (diveOut, src/sets/dive.js)
+function xrPlaceLife() {
+  if (!diveSur()) return false;
+  const R = DIVE.sur;
+  R.m = XR.baseR; XR.R = R.m; XR.hitR = 1.15; XR.target.set(0, 0, 0);
+  GL.world.quaternion.identity(); GL.world.scale.setScalar(XR.R);
+  GL.world.position.set(0, -R.below, -R.ahead);
+  return true;
+}
 // Recenter (the panel's button and the shell's menu, through recenter in the object the story returns): you in front of
 // it again (anchored: Place again); at a station in a shared room the station's scene and panel go back where the story
 // puts them instead, for everyone at its circle (the shell's HOST.room.recenter, refused while its story is locked)
@@ -8374,8 +8558,8 @@ function xrGrab(c, on) {
     o0: c.o.clone(), p0, reach: 1, r0: (h.kind === 'panel' ? XR.panelGroup.quaternion : XR.rot).clone() };
   buzz(c, 0.4, 25);
 }
-// the grip on the scene: the story may refuse it or take it (true), else the scene is carried
-function xrGrabScene() { return false; }
+// around you the grip holds the panel only: the world is the room (src/SPEC.md, "Surround")
+function xrGrabScene() { return diveSur(); }
 const _gq = new THREE.Quaternion(), _gv = new THREE.Vector3(), _gh = new THREE.Vector3(), _gr = new THREE.Quaternion();
 // the grabbed object keeps its offset from the controller, so moving or turning your hand carries it (moving freely,
 // it also turns with your hand, about it: what you hold stays in your hand)
@@ -9019,10 +9203,10 @@ function sigMain() {
 }
 // the story's own part of the main panel's signature (sigMain): the band's name and size at its foot (xrHint: it
 // changes about 12 times a story, never each frame)
-const sigMainS = () => xrHint();
+const sigMainS = () => xrHint() + (DSUR.on ? '|sur' : '|ball');
 // explore mode in the main panel's signature: everything its panes show (drawn again only when this changes)
 function sigMainX() {
-  return ['x', audioLabel(), xrSig(), X.tab, diveBandAtZ(X.ze).key, xrHint()].join('|');
+  return ['x', audioLabel(), xrSig(), X.tab, diveBandAtZ(X.ze).key, xrHint(), DSUR.on ? 'sur' : 'ball'].join('|');
 }
 // the station's story (slideshow, sound effects, shared rooms) and the panel's title: story.json's
 const XR_HERE = KEY;
@@ -9127,8 +9311,8 @@ function drawStoriesPane(ctx, P, x, y, W) {
 // under the story, the band that leads and its size (src/SPEC.md, section 6, "Canvas twin"): nothing that changes each
 // frame or second is on any card (in a shared room the room's own hint takes its place there: drawMain)
 const ZHINT = {}, xrHint = () => { const b = diveBandAtZ(DIVE.z); return ZHINT[b.key] || (ZHINT[b.key] = `${b.name}: ${diveSize(Math.pow(10, (b.z0 + b.z1) / 2))} across`); };
-// the main panel: the buttons and the story's name (XR_TITLE) on top; under them the Stories screen, the story (with
-// the story's xrHint() at its foot) or explore mode
+// the main panel (the engine's drawMain, with the story's switch at the foot of the story: Around you or In a ball, this
+// headset's own, src/SPEC.md "Surround"; explore has it in its pane, drawScenesPane)
 function drawMain(ctx, P) {
   const story = APP.mode === 'story';
   let x = P.w - 36;
@@ -9148,8 +9332,16 @@ function drawMain(ctx, P) {
   else if (story) {
     drawStoryPane(ctx, P, 44, 136, P.w - 88);
     ctx.fillStyle = VC.line; ctx.fillRect(36, P.h - 96, P.w - 72, 2);
-    textBlock(ctx, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : xrHint(), 44, P.h - 74, P.w - 88, 22, 30, VC.faint);
+    const sx = diveSurButtons(ctx, P, P.h - 86);
+    textBlock(ctx, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : xrHint(), 44, P.h - 74, sx - 64, 22, 30, VC.faint);
   } else drawExplorePane(ctx, P, 40, 120, P.w - 80);
+}
+// the switch, right-aligned at y: returns its left edge
+function diveSurButtons(ctx, P, y) {
+  const bw = 164, x = P.w - 44 - 2 * bw - 10;
+  vButton(ctx, P, 'sur:on', x, y, bw, 52, 'Around you', () => diveSurSet(true), { on: DSUR.on, px: 21 });
+  vButton(ctx, P, 'sur:off', x + bw + 10, y, bw, 52, 'In a ball', () => diveSurSet(false), { on: !DSUR.on, px: 21 });
+  return x;
 }
 
 // story: draw the current chapter straight from its HTML, with the same timing
@@ -9366,6 +9558,7 @@ function drawScenesPane(ctx, P, x, y, W, bottom) {
   vButton(ctx, P, 'z:in', x + bw + 12, y, bw, 52, '↓ In to the helix', () => { diveTarget(Z_BOT); renderAll(); }, { px: 22 });
   y += 68;
   y += flow(ctx, P, DIVE_BANDS.map(c => ({ id: 'band:' + c.key, label: c.name, on: c === b, fn: () => { diveTarget((c.z0 + c.z1) / 2); renderAll(); } })), x, y, W, bottom, { px: 21, h: 50 }) + 16;
+  if (y + 60 < bottom) { diveSurButtons(ctx, P, y); y += 68; }
   if (y + 40 < bottom) textBlock(ctx, xrHint(), x, Math.max(y, bottom - 40), W, 22, 30, VC.faint, 400, 1);
 }
 

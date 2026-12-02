@@ -1,4 +1,17 @@
-//#use WEBXR XR _xd _xq2 _xa _xX xrPlace xrPlaceLife xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode
+//#use WEBXR XR _xd _xq2 _xa _xX xrPlace
+// Around you (src/SPEC.md, "Surround"; diveSur, e2_scene.js): the dive fills the room. The focus 1.2 m ahead of your eyes
+// and 0.7 m under them (about 0.9 m over the floor of someone 1.6 m to the eyes), a view unit XR.baseR metres (Z keeps its
+// meaning: the view at the focus 0.72 m wide), level, turned only to face you (the rig's turn), never resized or turned by
+// hand: the grip moves the panel only (xrGrabScene) and xrCap's work is the chamber's (diveOut, src/sets/dive.js)
+function xrPlaceLife() {
+  if (!diveSur()) return false;
+  const R = DIVE.sur;
+  R.m = XR.baseR; XR.R = R.m; XR.hitR = 1.15; XR.target.set(0, 0, 0);
+  GL.world.quaternion.identity(); GL.world.scale.setScalar(XR.R);
+  GL.world.position.set(0, -R.below, -R.ahead);
+  return true;
+}
+//#use xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode
 //#use xrFreeOn xrSig xrWalking xrPanels xrRoomOnly xrAway _xrNoWalk xrIdle compileLate xrWarm xrCards xrAllHere xrCaption _fq yawOf
 //#use xrQ xrSceneRot xrPanelPose xrRigTurn xrFace xrSettings LBL_STYLE labelWords labelPaint labelTex labelRedraw
 //#use labelSprite labelSign dropSprite hideLabelXR placeLabelXR xrLabelH xrTip _prc pickMemo pickRay xrController xrLetGo buzz
@@ -15,7 +28,10 @@ function xrReleaseScene(c, p) {
   if (p.kind === 'globe') orbit.held = false;
   if (!p.moved && p.pk) { buzz(c); xrClickPick(p.pk); }
 }
-//#use xrGrab xrGrabScene _gq carry
+//#use xrGrab
+// around you the grip holds the panel only: the world is the room (src/SPEC.md, "Surround")
+function xrGrabScene() { return diveSur(); }
+//#use _gq carry
 //#use xrCarryScene xrResize xrPoint xrBallHit
 // what a controller points at: the ladder (beside the core), else the scene as every story
 function xrSceneHit(c) { return diveLadderHit(c.o, c.d) || xrBallHit(c); }

@@ -87,7 +87,7 @@ void main() {
   gl_FragColor = vec4(base * (0.34 + 0.72 * df) + mix(base, vec3(1.0), 0.5) * fr * 0.28 + sp * 0.16, uW);
 }`,
   });
-  diveClip(m, o.shell ? { shell: true } : o.inst ? { pos: '(instanceMatrix * vec4(position, 1.0)).xyz' } : {});
+  diveClip(m, o.shell ? { shell: true } : o.inst ? { pos: '(instanceMatrix * vec4(position, 1.0)).xyz', big: true } : {});
   set.mats.push(m);
   return m;
 }
@@ -312,7 +312,7 @@ SETS.nucleus = function (K) {
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const w = st(Z), lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !mk.env) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('nucleus')) || !mk.env) return { draws: 0, tris: 0, points: 0, segs: 0 };
       let draws = 0, tris = 0, points = 0;
       if (w.wS > 0.003) { draws++; points++; }
       if (w.env) { draws++; tris += mk.eg.index.count / 3; }
@@ -387,6 +387,9 @@ void main() {
   if (aK > 1.5 && aK < 2.5) a *= uNear;
   if (aK > 0.5 && aK < 2.5) a *= uPore;
   if (aK < 0.5 || (aK > 2.5 && aK < 3.5) || aK > 3.5) a *= (1.0 - smoothstep(35.0, 90.0, px)) * uTerr;   // (dissolving into the grain; all gone before they stop drawing)
+  // (around you a cloud as big as the chamber's margin fades as its ball nears the chamber: nothing reaches your head)
+  if (uDSur > 0.5) { vec3 cc = (uCI * modelMatrix * vec4(position, 1.0)).xyz; float r = 0.5 * aSize * length((uCI * modelMatrix)[0].xyz);
+    float dd = max(max(uPlane - cc.y, cc.y - uDCeil), length(cc.xz) - uCoreR); a *= smoothstep(r, 2.0 * r, dd); }
   vC = aCol; vA = a; vK = aK; gl_PointSize = clamp(px, 1.0, 256.0);
   if (a < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
@@ -421,11 +424,13 @@ void main() {
     mk.fm = new THREE.ShaderMaterial({
       uniforms: Object.assign(dnucFaceU(THREE, T), { uQi: { value: qi }, uK: { value: 1 }, uPxu: { value: 1 } }),
       vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
-void main() { vP = vec3(position.x, uPlane, position.z); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
-      fragmentShader: `uniform mat3 uQi; uniform float uK, uPxu, uCoreR; varying vec3 vP;
+${DIVE_FACE_V}
+void main() { vP = diveFaceP(position); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
+      fragmentShader: `uniform mat3 uQi; uniform float uK, uPxu; varying vec3 vP;
 ${DIVE_OCTAVE}
 ${DNUC_FACE}
-void main() { if (dot(vP.xz, vP.xz) > uCoreR * uCoreR) discard; vec4 c = dnucFace(uQi * vP * uK, uPxu); if (c.a < 0.5) discard; gl_FragColor = vec4(c.rgb, 1.0); }`,
+${DIVE_FACE_F}
+void main() { if ((uDSur < 0.5 && dot(vP.xz, vP.xz) > uCoreR * uCoreR) || diveFaceCut(vP)) discard; diveOctK = diveFarK(vP); vec4 c = dnucFace(uQi * vP * uK, uPxu); if (c.a < 0.5) discard; gl_FragColor = vec4(c.rgb, 1.0); }`,
       side: THREE.DoubleSide, depthWrite: false,
     });
     Object.assign(mk.fm.uniforms, DIVE.u);

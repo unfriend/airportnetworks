@@ -3,7 +3,8 @@
 // as the engine does (diveSetup, diveBuild), and nothing is drawn. One line per check, then a summary; exits 1 on a
 // failure.
 //   A clock       Z every 1 ms: strictly falling on (0, T]; r continuous; the comfort band; the anchors to 1e-9
-//   B coverage    every 0.005 decades: the largest cover(Z) of the levels drawn >= 0.95 (the page's view; the core's disc)
+//   B coverage    every 0.005 decades: the largest cover(Z) of the levels drawn >= 0.95 (the page's view; the core's disc;
+//                 around you, the chamber's floor)
 //   C seen early  each child's speck >= 0.5 by f = 10^-2, its shape tier >= 0.5 by 10^-0.8, and drawn all the way between
 //   (the picture tests I, the pop sweep, and J, the tier swaps, are src/shot.mjs's: --sweep, --band, --swaps)
 //   D containment in float64 down the chain: each child's ball inside its parent (contains) and below the section plane
@@ -13,7 +14,7 @@
 //   F precision   s x |x'| x 6e-8 <= 1e-4 view units within 3 view units of the focus; every group at 0
 //   G prewarm     every set's prime list sent (one thing a frame at 72 a second, in the engine's order) at least 2 decades
 //                 before its f reaches 10^-3
-//   H budget      per band, the sets' counts(Z) against section 7's table
+//   H budget      per band, the sets' counts(Z) against section 7's table (and around you: src/SPEC.md, "Surround")
 // usage: node packages/dive/src/test-dive.mjs [--bundle <file>] [--only A,D]
 //   --bundle: a bundle built elsewhere (build.mjs --harness --out <file>: a set builder's private build); otherwise
 //   src/shots/bundle.js is built first
@@ -79,14 +80,19 @@ if (want('A')) {
 // Earth's whole disc lies inside the view (its radius 10^(L - Z) view units at most the view's), the space round it
 // counts as seen: the whole planet against the stars is the first picture, not an empty view (the integrator's
 // decision, WP9; the globe's own cover() stays honest).
+// Around you (src/SPEC.md, "Surround") the same over the chamber's floor (its radius about the focus), each Z placed as
+// a headset places it (diveApply with sur), so the levels that draw are the surround's.
 if (want('B')) {
-  const drawnAt = G('diveDrawn'), coreR = G('DIVE.core.r'), noCover = new Set();
-  for (const [name, view] of [['page', 1], ['core', coreR]]) {
+  const drawnAt = G('diveDrawn'), coreR = G('DIVE.core.r'), noCover = new Set(), apply = G('diveApply'), SB = {};
+  const surR = G('DIVE.sur.chamber / DIVE.sur.m');
+  for (const [name, view, sur] of [['page', 1, false], ['core', coreR, false], ['around', surR, true]]) {
+    apply(7.3, 0, SB, { xr: sur, sur });
     const runs = [];
     let run0 = null, least = 1, leastAt = 0, by = '', n = 0, low = 1;
     const close = z => { if (run0 !== null) runs.push(`${run0.toFixed(3)} to ${z.toFixed(3)} (least ${least.toFixed(2)} at ${leastAt.toFixed(3)}, ${by || 'nothing drawn'})`); run0 = null; };
     for (let i = 0; i <= 3140; i++) {
       const z = 7.3 - i * 0.005;
+      if (sur) apply(z, diveTAt(z), SB, { xr: true, sur: true });
       let best = 0, bk = '';
       for (const k of drawnAt(z)) {
         if (typeof sets[k].cover !== 'function') { noCover.add(k); continue; }
@@ -102,6 +108,7 @@ if (want('B')) {
       } else close(z + 0.005);
     }
     close(-8.4);
+    if (sur) apply(7.3, 0, SB, {});
     check(`B cover ${name}`, !runs.length && !noCover.size, runs.length ? `${n} of 3141 Z under 0.95 (least ${low.toFixed(2)}): ${runs.slice(0, 6).join('; ')}${runs.length > 6 ? ` (+${runs.length - 6} ranges)` : ''}` : `cover at least 0.95 at every Z (least ${low.toFixed(3)})`);
   }
   if (noCover.size) bad('B cover()', `no cover(): ${[...noCover].join(', ')}`);
@@ -286,8 +293,11 @@ if (want('G')) {
 }
 
 // ------------------------------------------------------------------------------------------------- H budget --
-if (want('H')) {
+// Around you (src/SPEC.md, "Surround": the same table, the levels drawn and their rings as a headset draws them there,
+// out to the far sphere; the extra draws are the still ring's one, counted with the scale)
+if (want('H')) for (const sur of [false, true]) {
   const B = G('DIVE_BANDS'), drawnAt = G('diveDrawn'), lim = { all: { draws: 28, tris: 60000, points: 60000, segs: 10000 }, cur: { draws: 15, tris: 40000, points: 35000 }, ctx: { draws: 6 }, child: { draws: 3, tris: 5000 }, scale: { draws: 4 } };
+  const apply = G('diveApply'), SH = {};
   const zero = { draws: 0, tris: 0, points: 0, segs: 0 };
   const cnt = (k, z) => (sets[k].counts ? sets[k].counts(z) : null);
   let missing = new Set(), over = [];
@@ -295,6 +305,7 @@ if (want('H')) {
   for (const b of B) {
     const peak = { draws: 0, tris: 0, points: 0, segs: 0 };
     for (let z = b.z0; z >= b.z1 - 1e-9; z -= 0.05) {
+      apply(z, diveTAt(z), SH, sur ? { xr: true, sur: true } : {});
       const ci = CHAIN.indexOf(b.set), sum = Object.assign({}, zero), on = drawnAt(z);
       const sc = cnt('scale', z) || zero;
       if (sc.draws > lim.scale.draws) over.push(`${b.key}: the scale ${sc.draws} draws`);
@@ -313,7 +324,8 @@ if (want('H')) {
     }
     rows.push(`${b.key} ${peak.draws}/${peak.tris}/${peak.points}/${peak.segs}`);
   }
-  check('H budget', !over.length && !missing.size, `peaks (draws/tris/points/segments): ${rows.join(', ')}${over.length ? '; over: ' + over.slice(0, 6).join('; ') + (over.length > 6 ? ` (+${over.length - 6})` : '') : ''}${missing.size ? '; no counts(): ' + [...missing].join(', ') : ''}`);
+  apply(7.3, 0, SH, {});
+  check(sur ? 'H budget around' : 'H budget', !over.length && !missing.size, `peaks (draws/tris/points/segments): ${rows.join(', ')}${over.length ? '; over: ' + over.slice(0, 6).join('; ') + (over.length > 6 ? ` (+${over.length - 6})` : '') : ''}${missing.size ? '; no counts(): ' + [...missing].join(', ') : ''}`);
 }
 
 console.log(`${fails ? 'FAIL' : 'ok'}: ${oks} passed, ${fails} failed`);

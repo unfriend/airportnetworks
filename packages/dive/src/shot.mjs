@@ -23,7 +23,10 @@
 //          at the blend's middle the frame is drawn with every diveTier weight forced to the blend's start (tier A) and to
 //          its end (tier B). Both: mean absolute difference <= 0.02. (Forcing reaches only the weights a set takes from
 //          diveTier; a set's own ramps show in (a) and in I.)
-//   Also: --xr (the headset's core), --only a,b (draw only these levels), --pics <n> (the n worst steps as pictures, three
+//   K  your head's room, around you: node packages/dive/src/shot.mjs --clear [step] (default 0.05 decades): nothing drawn
+//      nearer your eyes than 0.35 m at any Z (six 48 x 48 views from the eyes, each pixel's true distance from its depth)
+//   Also: --xr (the headset's core), --sur [--look fwd|up|back] (around you, from your eyes: the frame is then predicted
+//   from the last by 2D magnification about the focus's point, which leaves out the parallax of a 3D growth; small steps), --only a,b (draw only these levels), --pics <n> (the n worst steps as pictures, three
 //   panels: predicted, drawn, difference x4; default 2, 0 none), --bundle <file>. Exits 1 when a check fails.
 //   A whole sweep at 0.01 is about 1,570 frames: run it by band (--band all runs every band in one page, a line each).
 import fs from 'fs';
@@ -33,9 +36,9 @@ import { fileURLToPath, pathToFileURL } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..');
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args.splice(i, 2)[1] : null; };
 const flag = n => { const i = args.indexOf(n); if (i >= 0) args.splice(i, 1); return i >= 0; };
-const sweepArg = opt('--sweep'), bandArg = opt('--band'), swapsArg = opt('--swaps'), testing = !!(sweepArg || bandArg || swapsArg);
+const sweepArg = opt('--sweep'), bandArg = opt('--band'), swapsArg = opt('--swaps'), clearArg = opt('--clear'), testing = !!(sweepArg || bandArg || swapsArg || clearArg);
 const out = path.resolve(opt('--out') || path.join(here, 'shots')), [w, h] = (opt('--size') || (testing ? '320x200' : '640x400')).split('x').map(Number);
-const bundle = opt('--bundle'), stepArg = opt('--step'), onlyArg = opt('--only'), picsArg = opt('--pics'), xr = flag('--xr');
+const bundle = opt('--bundle'), stepArg = opt('--step'), onlyArg = opt('--only'), picsArg = opt('--pics'), xr = flag('--xr'), sur = flag('--sur') || !!clearArg, lookArg = opt('--look');
 const pics = picsArg === null ? 2 : Math.max(0, +picsArg | 0);
 let [queries, prefix = 'shot'] = args;
 if (testing) { prefix = args[0] || (swapsArg ? 'swaps' : 'sweep'); queries = null; }
@@ -83,7 +86,7 @@ if (!testing) {
 const PAGE = String.raw`
 window.__dv = (() => {
   const gl = renderer.getContext(), cv = renderer.domElement, W = cv.width, H = cv.height, S2 = {}, V = new THREE.Vector3();
-  const xr = Q.has('xr'), only = Q.get('only') ? new Set(Q.get('only').split(',')) : null;
+  const xr = Q.has('xr') || Q.has('sur'), sur = Q.has('sur'), only = Q.get('only') ? new Set(Q.get('only').split(',')) : null;
   // diveTier forced: every weight taken as if f were 10^shift times larger (J's tier A and B)
   const tier0 = window.diveTier;
   let shift = 0;
@@ -92,7 +95,7 @@ window.__dv = (() => {
     shift = sh;
     const t = diveTAt(z);
     K.U.uTime.value = t;
-    diveApply(z, t, S2, { xr, eye: [0, 0, 1] });
+    diveApply(z, t, S2, { xr, sur, eye: [0, 0, 1] });
     if (only) for (const k of DIVE_CHAIN) if (!only.has(k)) GL.sets[k].group.visible = false;
     GL.sets.scale.group.visible = false;
     shift = 0;
@@ -189,7 +192,60 @@ window.__dv = (() => {
     return cmp(A, B, Math.pow(10, zA - zB), keep);
   };
   const tiers = () => DIVE_CHAIN.map(k => ({ k, L: GL.sets[k].L, tiers: GL.sets[k].tiers || {} }));
-  return { step, reset, sig, what, pair, tiers, W, H, blend: DIVE_TIER.blend };
+  // K: around you, what is drawn nearer your eyes than near metres: six views from the eyes (a cube, 48 x 48 each), the
+  // far plane at near metres (in view units), on a clear of alpha 0; returns the pixels drawn and the level drawing most
+  // (each view's depth turned into the true distance from the eyes by a quad: a pixel counts when it is nearer than near)
+  const rt = new THREE.WebGLRenderTarget(48, 48), rt2 = new THREE.WebGLRenderTarget(48, 48), cc = new THREE.PerspectiveCamera(90, 1, 0.002, 1), buf = new Uint8Array(48 * 48 * 4);
+  rt.depthTexture = new THREE.DepthTexture(48, 48); rt.depthTexture.type = THREE.UnsignedIntType;
+  const qm = new THREE.ShaderMaterial({ uniforms: { tD: { value: rt.depthTexture }, tC: { value: rt.texture }, uN: { value: 0.002 }, uF: { value: 1 }, uLim: { value: 1 } },
+    vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D tD, tC; uniform float uN, uF, uLim; varying vec2 vU; void main() { float d = texture2D(tD, vU).x; if (texture2D(tC, vU).a < 0.02 || d >= 1.0 || d < 1e-4) { gl_FragColor = vec4(0.0); return; } float z = 2.0 * d - 1.0, lz = 2.0 * uN * uF / (uF + uN - z * (uF - uN)); vec2 q = vU * 2.0 - 1.0; float r = lz * sqrt(1.0 + dot(q, q)); gl_FragColor = vec4(clamp(r / uLim, 0.0, 1.0), 1.0, 1.0, r < uLim ? 1.0 : 0.0); }',
+    depthTest: false, depthWrite: false });
+  const qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), qq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), qm); qq.frustumCulled = false; qs.add(qq);
+  const near1 = () => { renderer.setRenderTarget(rt2); renderer.clear(); renderer.render(qs, qc); renderer.readRenderTargetPixels(rt2, 0, 0, 48, 48, buf); renderer.setRenderTarget(rt); let k = 0; for (let i = 3; i < buf.length; i += 4) if (buf[i] > 127) { k++; DMIN = Math.min(DMIN, buf[i - 3] / 255); } return k; };
+  let DMIN = 1;
+  const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  const clear = (z, near) => {
+    set(z);
+    const m = DIVE.sur.m, E = new THREE.Vector3(0, DIVE.sur.below / m, DIVE.sur.ahead / m);
+    cc.far = near / m * 1.75; cc.updateProjectionMatrix(); cc.position.copy(E); qm.uniforms.uF.value = cc.far; qm.uniforms.uLim.value = near / m;
+    const cl = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
+    renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(rt);
+    let n = 0, who = '';
+    const vis = DIVE_CHAIN.filter(k => GL.sets[k].group.visible);
+    for (const d of DIRS) {
+      cc.up.set(d[1] ? 0 : 0, d[1] ? 0 : 1, d[1] ? -1 : 0); cc.lookAt(E.x + d[0], E.y + d[1], E.z + d[2]); cc.updateMatrixWorld(true);
+      renderer.clear(); renderer.render(scene, cc);
+      const k = near1();
+      if (k && !who) {
+        // which level: drawn alone
+        for (const s of vis) {
+          for (const o of vis) GL.sets[o].group.visible = o === s;
+          renderer.clear(); renderer.render(scene, cc);
+          const q = near1();
+          if (q) {
+            who = s;
+            // which of its objects (its drawables, one at a time)
+            const objs = []; GL.sets[s].group.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine) && o.visible) objs.push(o); });
+            for (const o of objs) {
+              for (const x of objs) x.visible = x === o;
+              renderer.clear(); renderer.render(scene, cc);
+              const r = near1();
+              if (r) { who += ':' + (o.isInstancedMesh ? 'instanced' : o.isPoints ? 'points' : o.isLine ? 'lines' : 'mesh') + objs.indexOf(o); break; }
+            }
+            for (const x of objs) x.visible = true;
+            break;
+          }
+        }
+        for (const o of vis) GL.sets[o].group.visible = true;
+      }
+      n += k;
+    }
+    renderer.setRenderTarget(null); renderer.setClearColor(cl, ca);
+    const dm = DMIN; DMIN = 1;
+    return { z, n, who, d: +(dm * near).toFixed(3) };
+  };
+  return { step, reset, sig, what, pair, tiers, clear, W, H, blend: DIVE_TIER.blend };
 })();
 `;
 const z0z1 = () => {
@@ -202,14 +258,14 @@ const z0z1 = () => {
   return [Object.assign({}, x)];
 };
 let BANDS = null, fails = 0;
-const q = `z=7.3&noscale&nofocus${xr ? '&xr' : ''}${onlyArg ? `&only=${onlyArg}` : ''}`;
+const q = `z=7.3&noscale&nofocus${xr ? '&xr' : ''}${sur ? `&sur&look=${lookArg || 'fwd'}` : ''}${onlyArg ? `&only=${onlyArg}` : ''}`;
 await pg.goto(harness(q));
 try { await pg.waitForFunction('window.__ready === true', null, { timeout: 90000 }); } catch (e) { console.log('timeout waiting for the harness'); errLine(); await b.close(); await srv.close(); process.exit(1); }
 await pg.waitForTimeout(300);
 await pg.addScriptTag({ content: PAGE });
 BANDS = await pg.evaluate(() => DIVE_BANDS.map(x => ({ key: x.key, name: x.name, z0: x.z0, z1: x.z1 })));
 const savePic = (url, name) => { const f = path.join(out, name); fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); return f; };
-console.log(`dive picture tests at ${w} x ${h}${xr ? ', the core' : ''}${onlyArg ? `, only ${onlyArg}` : ''}${bundle ? `, bundle ${bundle}` : ''}`);
+console.log(`dive picture tests at ${w} x ${h}${xr ? ', the core' : ''}${sur ? `, around you (looking ${lookArg || 'fwd'})` : ''}${onlyArg ? `, only ${onlyArg}` : ''}${bundle ? `, bundle ${bundle}` : ''}`);
 
 // ---------------------------------------------------------------------------------------------- I the sweep --
 if (sweepArg || bandArg) {
@@ -243,6 +299,20 @@ if (sweepArg || bandArg) {
       + (bad.length ? `; ${bad.length} steps over: ${bad.slice(0, 5).join(', ')}${bad.length > 5 ? ' ...' : ''}` : '') + (falls.length ? `; luminance falls: ${falls.slice(0, 3).join(', ')}${falls.length > 3 ? ` (+${falls.length - 3})` : ''}` : ''));
   }
   worst.forEach((x, i) => console.log(`  picture ${savePic(x.pic, `${prefix}-worst-${i}.png`)}: ${x.band}, the step to Z ${x.z.toFixed(3)}, mean ${x.mean.toFixed(4)} (predicted | drawn | difference x4)`));
+}
+
+// ------------------------------------------------------------------------------------------ K your head's room --
+// Around you (--clear <step>, with --sur implied): every <step> decades from Z 7.3 to -8.4, nothing drawn nearer your
+// eyes than 0.35 m (the six views of a cube from the eyes, each pixel's distance from its depth)
+if (clearArg) {
+  const st = +clearArg || 0.05, n = Math.round(15.7 / st), hits = [];
+  for (let i = 0; i <= n; i += 25) {
+    const zs = []; for (let j = i; j <= Math.min(n, i + 24); j++) zs.push(7.3 - 15.7 * j / n);
+    const rs = await pg.evaluate(zs => zs.map(z => __dv.clear(z, 0.35)), zs);
+    for (const r of rs) if (r.n) hits.push(r);
+  }
+  if (hits.length) fails++;
+  console.log(`${hits.length ? 'FAIL' : 'ok  '} K (${n + 1} Z every ${st} decades): ${hits.length ? `${hits.length} Z with something nearer your eyes than 0.35 m: ${hits.slice(0, 8).map(r => `Z ${r.z.toFixed(2)} ${r.who} (${r.n} px, ${r.d} m)`).join(', ')}${hits.length > 8 ? ' ...' : ''}` : 'nothing nearer your eyes than 0.35 m'}`);
 }
 
 // ---------------------------------------------------------------------------------------------- J tier swaps --

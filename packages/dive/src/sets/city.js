@@ -496,7 +496,7 @@ SETS.city = function (K) {
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !S.blocks) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('city')) || !S.blocks) return { draws: 0, tris: 0, points: 0, segs: 0 };
       const w = st(Z), nb = w.blocks ? diveRingCount(S.rings, Math.pow(10, lf)) : 0;
       return { draws: (w.ground ? 1 : 0) + (nb ? 1 : 0), tris: (w.ground ? dgrGroundCount(S.geo, Math.pow(10, lf)) / 3 : 0) + nb * 10, points: 0, segs: 0 };
     },

@@ -35,7 +35,28 @@ function sceneJoin() { DIVE.check = diveCheck(); }
 // city comes; in a headset's VR the backdrop follows Z (diveSky). Hidden sets go to the graphics card meanwhile (PRIME),
 // all of them during the first band. GL.rig is never moved: in a headset the world is placed in front of you as in any
 // story (xrPlace) and the dive scales the levels inside it, about the focus.
-const DIVE_XR_EYE = [0, 0.17, 0.985], _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dSkyA = [0, 0, 0];
+const DIVE_XR_EYE = [0, 0.17, 0.985], _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dSkyA = [0, 0, 0], _dBlack = new THREE.Color(0, 0, 0);
+// Around you or in a ball (src/SPEC.md, "Surround"): this device's choice, a headset's only (a page is unchanged), kept
+// in this browser, never in the room's state; Around you by default
+const DSUR = { on: true, key: 'dive.around' };
+try { if (localStorage.getItem(DSUR.key) === '0') DSUR.on = false; } catch (e) { /* (private window: the default) */ }
+const diveSur = () => DSUR.on && !!GL.renderer && GL.renderer.xr.isPresenting;
+function diveSurSet(on) {
+  DSUR.on = !!on;
+  try { localStorage.setItem(DSUR.key, on ? '1' : '0'); } catch (e) { /* (kept for this visit only) */ }
+  ZPANEL.s = ''; ZPANEL.at = 0;
+  if (APP.mode === 'explore') renderAll();
+}
+// a still ring at the chamber's rim on the cut's floor, around you only (the one thing in the room that never moves
+// with the zoom besides the scale: a horizon to rest the eyes on); in GL.world, view units, one draw
+function diveRing() {
+  const n = 96, p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; p[3 * i] = Math.cos(a); p[3 * i + 2] = Math.sin(a); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const m = new THREE.LineBasicMaterial({ color: 0x9fb4d0, transparent: true, opacity: 0.28, depthTest: false, depthWrite: false });
+  DSUR.ring = new THREE.LineLoop(g, m); DSUR.ring.renderOrder = 99; DSUR.ring.visible = false; DSUR.ring.frustumCulled = false;
+  GL.world.add(DSUR.ring);
+}
 function updateSets(S, t, dt, story) {
   const xr = GL.renderer.xr.isPresenting;
   if (xr && !story) diveSticks(dt);
@@ -45,14 +66,21 @@ function updateSets(S, t, dt, story) {
   const Z = story ? diveZ(t) : X.z;
   diveFacing();
   if (!xr) { const p = GL.camera.position; _dEye[0] = p.x; _dEye[1] = p.y; _dEye[2] = p.z; }
-  diveApply(Z, t, S, { xr, eye: xr ? DIVE_XR_EYE : _dEye, az: story ? 0 : X.az, dE: story ? 0 : X.dE });
+  const sur = xr && DSUR.on;
+  diveApply(Z, t, S, { xr, sur, eye: xr ? DIVE_XR_EYE : _dEye, az: story ? 0 : X.az, dE: story ? 0 : X.dE });
+  if (!DSUR.ring) diveRing();
+  DSUR.ring.visible = sur;
+  if (sur) { const r = DIVE.u.uCoreR.value; DSUR.ring.scale.set(r, 1, r); DSUR.ring.position.set(0, DIVE.u.uPlane.value, 0); }
   const sc = GL.sets.scale;
   sc.group.rotation.set(0, xr ? DIVE.face * D2R : 0, 0);
   sc.group.visible = true; S.scale_a = 1;
   sc.update(S, t, dt);
   GL.stars.material.opacity = clamp((Z - 4.6) / 0.6, 0, 1);
-  GL.stars.visible = Z > 4.6 && (!xr || XR.clear);   // (stars only in VR, as every story: AR shows the room)
-  if (xr && XR.clear) { const c = diveSky(Z, _dSkyA); GL.renderer.setClearColor(_dSky.setRGB(c[0], c[1], c[2]), 1); }
+  // (stars only in VR, as every story: AR shows the room; around you the room is hidden while the dive fills it, in AR
+  // too: the backdrop is opaque, src/SPEC.md "Surround")
+  GL.stars.visible = Z > 4.6 && (!xr || XR.clear || sur);
+  if (xr && (XR.clear || sur)) { const c = diveSky(Z, _dSkyA); GL.renderer.setClearColor(_dSky.setRGB(c[0], c[1], c[2]), 1); }
+  else if (xr) GL.renderer.setClearColor(_dBlack, 0);
   for (const k of SET_ORDER) { const s = GL.sets[k]; if (!s.primed) { primeCheck(s); if (s.primed) primeSmall(s); } }
   primeStep(dt);
   divePanel();
@@ -118,6 +146,18 @@ function divePanel() {
     ZPANEL.bar = document.createElement('div');
     ZPANEL.bar.style.cssText = 'height:100%;background:' + DCOL.lit + ';transform-origin:0 50%';
     rb.appendChild(ZPANEL.bar); ZPANEL.el.appendChild(rb);
+    // the headset's switch (the canvas twin: diveSurButtons, e6_panels.js), shown where the browser knows WebXR
+    if (navigator.xr) {
+      ZPANEL.sw = document.createElement('div');
+      ZPANEL.sw.style.cssText = 'margin-top:5px;font-size:13px';
+      ZPANEL.sw.addEventListener('click', ev => { const b = ev.target.closest('[data-sur]'); if (b) { diveSurSet(b.dataset.sur === '1'); divePanel(); } });
+      ZPANEL.el.appendChild(ZPANEL.sw);
+    }
+  }
+  if (ZPANEL.sw && ZPANEL.swOn !== DSUR.on) {
+    ZPANEL.swOn = DSUR.on;
+    const b = (v, label, on) => `<button type="button" class="btn" data-sur="${v}" aria-pressed="${on}" style="padding:2px 8px;font-size:13px${on ? ';background:var(--cyan);color:var(--panel-solid)' : ''}">${label}</button>`;
+    ZPANEL.sw.innerHTML = `In a headset: ${b(1, 'Around you', DSUR.on)} ${b(0, 'In a ball', !DSUR.on)}`;
   }
   // (held flush with the panel's top edge, whatever its padding in this layout: no strip of text above it)
   const top = -parseFloat(getComputedStyle(ZPANEL.el.parentNode).paddingTop) + 'px';

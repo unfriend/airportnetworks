@@ -121,7 +121,7 @@ void main() { float x = abs(vX), glow = (1.0 - smoothstep(0.25, 1.0, x)) * uA, c
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
       const w = st(Z), s = Math.pow(10, L - Z), lf = L - Z;
-      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max || !S.lights) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      if (lf < DIVE_TIER.min || lf > diveTMax(DIVE_CHAIN.indexOf('region')) || !S.lights) return { draws: 0, tris: 0, points: 0, segs: 0 };
       let draws = 1, tris = S.river.geometry.index.count / 3;
       if (w.ground) { draws += 2; tris += dgeoGridCount(S.grid, s, Re, S.off) / 3 + 2 * dgeoLightCount(S.LG, s, Re, S.off); }
       return { draws, tris: Math.round(tris), points: 0, segs: 0 };
