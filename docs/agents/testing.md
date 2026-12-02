@@ -1,7 +1,7 @@
 # Testing: when to run what, one row a block, the known red results
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 25: When the suites run (1.6 KB)
+- 25: When the suites run (1.7 KB)
 - 42: Which suite after which change (2.3 KB)
 - 70: Listing the tests and the docs' tools (3.0 KB)
 - 106: The smoke test (`tools/smoke.mjs`) (23.9 KB)
@@ -25,7 +25,7 @@ heading per block, the full old retelling).
 ## When the suites run
 
 There is no unit-test suite. When the suites run (the owner's rule, 7 November 2026: the full suites only before `main` moves): every suite below that a change touches runs before `main` moves, the smoke test always; a push to
-`dev` gets only `node --check` on the changed files, the builds' `--check` (`node tools/engine/all.mjs --check` covers the fourteen that share the engine parts), `node tools/packages/scan.mjs --check` (the story packages' index is current and no folder in `packages/` is left out: `docs/agents/packages.md`) and `node tools/release.mjs --check`, and a
+`dev` gets only `node --check` on the changed files, the builds' `--check` (`node tools/engine/all.mjs --check` covers every package with a `src/build.mjs`, the ones outside `packages/order.json` included), `node tools/packages/scan.mjs --check` (the story packages' index is current and no folder in `packages/` is left out: `docs/agents/packages.md`) and `node tools/release.mjs --check`, and a
 red result there is not chased. The table under "Which suite after which change" says what goes into that release run.
 
 Every test page sets `collabAutoAll`, `collabAutoWelcome`, `tutorialHold` and (v237) `runAuto` to `off`,

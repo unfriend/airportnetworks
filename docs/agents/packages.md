@@ -4,19 +4,19 @@
 - 32: The folder (1.4 KB)
 - 55: The index: `tools/packages/scan.mjs` (1.3 KB)
 - 71: The shell (`index.html`, `HOST.packages`) (4.2 KB)
-- 113: The service worker (`sw.js`) (5.9 KB)
-- 173: The relay (`relay/server.mjs`) (0.8 KB)
-- 184: Shared rooms (1.2 KB)
-- 198: Miniatures (v190) (1.3 KB)
-- 212: The rules a package keeps (0.3 KB)
-- 218: The app's own stories as packages (v185) (3.6 KB)
-- 255: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.3 KB)
-- 335: Writing one (12.2 KB)
-  - 346: The template (`tools/packages/template/`) (3.0 KB)
-  - 379: The example (`packages/hello/`) (2.5 KB)
-  - 408: The cell stress test (`packages/cellstress/`) (2.6 KB)
-  - 431: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 460: Checking one (`tools/packages/check.mjs`) (0.5 KB)
+- 113: The service worker (`sw.js`) (6.0 KB)
+- 174: The relay (`relay/server.mjs`) (0.8 KB)
+- 185: Shared rooms (1.2 KB)
+- 199: Miniatures (v190) (1.3 KB)
+- 213: The rules a package keeps (0.3 KB)
+- 219: The app's own stories as packages (v185) (3.7 KB)
+- 256: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.3 KB)
+- 336: Writing one (12.3 KB)
+  - 347: The template (`tools/packages/template/`) (3.1 KB)
+  - 381: The example (`packages/hello/`) (2.5 KB)
+  - 410: The cell stress test (`packages/cellstress/`) (2.6 KB)
+  - 433: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 462: Checking one (`tools/packages/check.mjs`) (0.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -167,8 +167,9 @@ little says so (`state: 'full'`). Two files at a time, each tried twice; progres
 | 'full' | 'off', done, total, bytes, need, failed }` to every page. The page: a *Take all stories* button in the
 Stories screen's row (its label the progress), `navigator.storage.persist()` asked on a press; automatic 20 s after the
 start on an installed app (standalone display) or a device that took them once (`localStorage.pkgAll`), and 3 s after
-`appinstalled`; asked again when a take stops moving for 45 s and whenever the packages' index changes. The headset
-menu has no row yet (an installed app takes them by itself; Quest Browser's page has the button).
+`appinstalled`; asked again when a take stops moving for 45 s and whenever the packages' index changes. Since v263 the
+headset menu's Settings tab has the same row (`shared.js` `takeRow`, from `HOST.offline.state()` and `can()`; the docs:
+`docs/agents/shared-rooms.md`, "The menu: Settings tab"). It is this device's own: never in `state()` or the room.
 
 ## The relay (`relay/server.mjs`)
 
@@ -228,7 +229,7 @@ The plan and its decided route: `docs/packages-migration.md`. What is in place:
 - `tools/release.mjs` writes `packages: { <key>: { fp, needs } }` into `version.json` for the moved ones (each needs
   `needs`: the release that moved it, so an older shell refuses it and `HOST.live` asks for the reload), accepts a
   shrinking `STORY_LIST` and runs the scan's `--check` in its own. `tools/engine/all.mjs` builds them too.
-- **Moving one:** `node tools/packages/move.mjs <key> [--needs <n>] [--dry]` (a built story; the tree clean): `git mv`
+- **Moving one** (a record since v263: every story has moved and the tool is no longer run): `node tools/packages/move.mjs <key> [--needs <n>] [--dry]` (a built story; the tree clean): `git mv`
   of `tools/<key>/` to `packages/<key>/src/` and of `stories/<key>.js` to `packages/<key>/main.js`, its build patched
   (parts and shared sources from `tools/`, the target), its narration(s) to `packages/<key>/audio/narration[-<lang>].mp3`
   with `narrationFile()` through `HOST.pkgUrl`, `story.json` from its list entry, a `README.md`, its entry out of
@@ -354,9 +355,10 @@ packages/<key>/src/build.mjs` (its `README.md` says each step). It holds:
   export cut as `packages/flock/src/build.mjs` does), pastes the sets (`SET_FILES`, each one's Node export line `if (typeof
   module !== 'undefined') module.exports = ...` cut, so a helper can be tested with `node`), expands the engine files'
   `//#use` lines with `tools/engine/parts.mjs`'s `expand`, puts the key where `e1_head.js` says `@@KEY@@`, and writes
-  `../main.js`; `--check` exits 1 when `main.js` is not what it makes. It is not a `tools/<dir>/build.mjs`, so neither
-  `tools/engine/all.mjs` nor the relay's `--build` runs it: a package takes the app's engine changes only when its author
-  builds it again.
+  `../main.js`; `--check` exits 1 when `main.js` is not what it makes. It is not a `tools/<dir>/build.mjs`, so the relay's `--build`
+  does not run it; `tools/engine/all.mjs` runs every `packages/<key>/src/build.mjs` in this repository (since v263), so a
+  package copied in here takes the app's engine changes with the others; one kept elsewhere only when its author builds
+  it again.
 - `engine/e1_head.js` ... `e7_app.js`: the engine of the newest built stories (copied from the qubits story's choices:
   not life size, the shared `frame`, the shared headset code whole) with a small story's own constants and hooks in the
   template's own files (`docs/agents/stories.md`, "Shared engine parts"): `KEY`, `pkgUrl(file)` (`HOST.pkgUrl(KEY,

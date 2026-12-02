@@ -2,10 +2,10 @@
 // usage (from the repository root): node tools/engine/all.mjs          -> runs each tools/<key>/build.mjs
 //                                   node tools/engine/all.mjs --check  -> exits 1 if any built story is out of date
 // (Not named build.mjs: the relay's --build takes every tools/<dir>/build.mjs for a story's.)
-// The app's own stories moved into packages (named in packages/order.json, tools/stories.mjs) too: packages/<key>/src/
-// build.mjs, which finds the parts as path.join(root, 'tools', 'engine', 'parts.mjs'). Other people's packages (not
-// named there) are theirs to build again: the engine reaches them only then (tools/packages/SPEC.md). Last, the
-// miniatures (tools/lowpoly/build.mjs: lowpoly.js and every package's minis.js).
+// Then every package with a packages/<key>/src/build.mjs that uses the parts (it finds them as path.join(root, 'tools',
+// 'engine', 'parts.mjs')): those packages/order.json names first, in its order (tools/stories.mjs), then the rest
+// (crowds, cellstress, hello, zoom, dive ...) by name. Last, the miniatures (tools/lowpoly/build.mjs: lowpoly.js and
+// every package's minis.js).
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
@@ -18,7 +18,8 @@ const uses = f => { const t = fs.readFileSync(f, 'utf8'); return t.includes("'..
 const PARKED = new Set(['stories/design.js']), S = stories(root), parked = k => PARKED.has(`stories/${k}.js`);
 const builds = fs.readdirSync(tools).sort().filter(k => !parked(k)).map(k => path.join(tools, k, 'build.mjs'))
   .concat(S.list.filter(s => s.pkg && s.build).map(s => path.join(root, s.build)))
-  .filter(f => fs.existsSync(f) && uses(f));
+  .concat(fs.readdirSync(path.join(root, 'packages')).sort().map(k => path.join(root, 'packages', k, 'src', 'build.mjs')))
+  .filter((f, i, a) => a.indexOf(f) === i && fs.existsSync(f) && uses(f));
 // (and the miniatures: lowpoly.js and every package's minis.js, tools/lowpoly/build.mjs)
 builds.push(path.join(tools, 'lowpoly', 'build.mjs'));
 const keys = builds;

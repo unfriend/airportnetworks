@@ -91,7 +91,7 @@ others as `name~2`, `name~3` ...). A story's engine file keeps its own code and,
 file is exactly what it was (every build's `--check` passed unchanged when the parts were taken out).
 
 - To change shared engine code, edit the part in `tools/engine/` and rebuild every story that uses it:
-  `node tools/engine/all.mjs` (`--check` says whether all fourteen are current). `node tools/engine/parts.mjs` lists
+  `node tools/engine/all.mjs` (every package with a `src/build.mjs`, `packages/order.json`'s first; `--check` says whether all are current). `node tools/engine/parts.mjs` lists
   which stories use each part. A story that needs its own version of a part replaces its name on the `//#use` line by
   the code itself, in its own engine file.
 - Story-specific code (`CH`, `NARRATION_SYNC`, `NARRATION_ENDS`, `buildStory`, the panes, the collab state) stays in the
@@ -1147,8 +1147,8 @@ nine minutes and fifty seconds (`NARRATION_SYNC` provisional until the voice is 
 
 ## Protein crowds (`packages/crowds/`, a test bed on the Experiments set)
 
-*Protein crowds* (kick *Measuring*, `list: "experiments"`, `needs` 228 for `HOST.xrEyes`, not in `packages/order.json`, so
-`tools/engine/all.mjs` does not rebuild it; from 28 November
+*Protein crowds* (kick *Measuring*, `list: "experiments"`, `needs` 228 for `HOST.xrEyes`, not in `packages/order.json` (`tools/engine/all.mjs`
+rebuilds it after the listed ones since v263); from 28 November
 2026): a test bed answering the owner's "how many protein balls can we draw, and how would we cull them efficiently?".
 Its brief is `src/SPEC.md`; its method and the measured sweep `src/README.md`.
 
@@ -1201,8 +1201,8 @@ Its brief is `src/SPEC.md`; its method and the measured sweep `src/README.md`.
 
 ## One thread (`packages/zoom/`, a story package on the Experiments set)
 
-*One thread* (kick *Across scales*, `list: "experiments"`, `needs` 253, not in `packages/order.json`, so
-`tools/engine/all.mjs` does not rebuild it; from 1 December 2026): one continuous zoom from the Earth's friendships to a
+*One thread* (kick *Across scales*, `list: "experiments"`, `needs` 253, not in `packages/order.json` (`tools/engine/all.mjs`
+rebuilds it after the listed ones since v263); from 1 December 2026): one continuous zoom from the Earth's friendships to a
 city (Vienna), a person, the liver, a lobule, one liver cell and its protein network, a mitochondrion and ATP synthase,
 back across the cell into the nucleus, chromatin and one gene (ATP5F1A), the way its protein goes back into the machine,
 then all the way out; 13 chapters (426 s on the provisional clock), explore mode the same ladder under your control.
@@ -1228,8 +1228,8 @@ each set's notes are `src/sets/<set>.md`; the package's `README.md` says what is
 
 ## All the way in (`packages/dive/`, a story package on the Experiments set)
 
-*All the way in* (kick *Powers of ten*, `list: "experiments"`, `needs` 253, not in `packages/order.json`, so
-`tools/engine/all.mjs` does not rebuild it; from 2 December 2026): the owner's "one continous smooth zoom from planet to
+*All the way in* (kick *Powers of ten*, `list: "experiments"`, `needs` 253, not in `packages/order.json` (`tools/engine/all.mjs`
+rebuilds it after the listed ones since v263); from 2 December 2026): the owner's "one continous smooth zoom from planet to
 city to human to organs to tissue to cells to nucleus to dna ... no breaks and shows a scale". One shot, unlike *One
 thread*'s hand-overs: one number, Z (log10 of the view's width in metres), falls from 7.3 to -8.4 in 228.5 s of story
 time (4:11 on the recording), every level sits inside the one before at its true place and size about one fixed point

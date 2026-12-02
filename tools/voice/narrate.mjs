@@ -146,7 +146,7 @@ const V = Object.fromEntries(langs.map((l, i) => {
   return [l, v];
 }));
 // the recordings: the first language's is the story's narration file, another language's has its code after the key
-const fileOf = (k, l) => { const s = S(k), lg = l && l !== langs[0] ? l : ''; return s ? s.narration(lg) : `audio/narration-${k}${lg ? '-' + lg : ''}.mp3`; };
+const fileOf = (k, l) => { const s = S(k), lg = l && l !== langs[0] ? l : ''; return s ? s.narration(lg) : `packages/${k}/audio/narration${lg ? '-' + lg : ''}.mp3`; };
 const outOf = (f, l) => (l === langs[0] ? f : f.replace(/(\.mp3)?$/i, `-${l}$1`));
 
 // ------------------------------------------------------------------ what is read, and how it is said

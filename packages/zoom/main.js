@@ -3745,7 +3745,7 @@ const PATHWAYS = [
     genes: ['ORC1', 'ORC2', 'ORC3', 'ORC4', 'ORC5', 'ORC6', 'CDC6', 'CDT1', 'MCM2', 'MCM3', 'MCM4', 'MCM5', 'MCM6', 'MCM7', 'CDC45', 'GINS1', 'GINS2', 'GINS3', 'GINS4', 'PCNA', 'POLA1', 'POLD1', 'POLE'] },
 ];
 // ---- packages/ppicell/src/sets/cell.js
-// The story's cell: the cell map story's model cell (stories/spatial.js: the same membrane, nucleus, ER, Golgi,
+// The story's cell: the cell map story's model cell (packages/spatial/main.js: the same membrane, nucleus, ER, Golgi,
 // mitochondria, small organelles and cytoskeleton, drawn with the same shaders, as packages/cellstress), filled with the
 // interactome of Menche et al. (2015) placed where the Human Protein Atlas finds each protein (PDATA). A dot is a protein
 // where it meets others: every listed location has its own, plus the copies the drawn links need. Each link is judged
@@ -11406,7 +11406,7 @@ function drawFootX(ctx, P) {
   vButton(ctx, P, 'home', 560, 40, 230, 56, 'Whole scene', () => flyTo(view(X.scene, 'default')), { px: 22 });
 }
 // ------------------------------------------------------------- narration --
-// Optional voice-over: put an MP3 where the story's narrationFile() says (audio/narration-<key>.mp3).
+// Optional voice-over: put an MP3 where the story's narrationFile() says (packages/<key>/audio/narration.mp3).
 // Second 0 of the recording plays at second 0 of the story; the story clock
 // follows the audio, so seeking, pausing and chapter jumps stay in sync.
 // Without the file the story runs silently. The sound engine is the shell's

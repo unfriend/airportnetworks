@@ -32,7 +32,7 @@ await page.waitForFunction(() => typeof HOST !== 'undefined' && HOST.list && (!H
 const list = (await page.evaluate(() => HOST.stories().map(s => s.key)))   // both sets of cards
   .filter(k => !only.length || only.includes(k));
 // (where each story's recording and story text are: tools/stories.mjs, a story package's in its folder)
-const STORIES = stories(), storyAt = k => STORIES.get(k) || { narration: () => `audio/narration-${k}.mp3`, src: null, file: `stories/${k}.js` };
+const STORIES = stories(), storyAt = k => STORIES.get(k) || { narration: () => `packages/${k}/audio/narration.mp3`, src: null, file: `packages/${k}/main.js` };
 const fileOf = k => storyAt(k).narration();
 const srcOf = k => storyAt(k).src && fs.existsSync(`${storyAt(k).src}/engine/e3_story.js`) ? `${storyAt(k).src}/engine/e3_story.js` : storyAt(k).file;
 const r1 = x => Math.round(x * 10) / 10, r2 = x => Math.round(x * 100) / 100;

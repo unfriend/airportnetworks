@@ -1,4 +1,4 @@
-// The stress test's one set: the cell map story's model cell (stories/spatial.js: the same membrane, nucleus, ER, Golgi,
+// The stress test's one set: the cell map story's model cell (packages/spatial/main.js: the same membrane, nucleus, ER, Golgi,
 // mitochondria, small organelles and cytoskeleton, drawn with the same shaders), filled with made-up proteins and a
 // made-up database of links, to find a method for putting an interactome back into the cell: a link can happen only
 // where its two proteins share a space (a body of water bounded by membranes), so each database link is judged

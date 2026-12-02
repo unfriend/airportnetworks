@@ -1,3 +1,6 @@
+// A RECORD, NO LONGER RUN (v263): every story has moved (v187), so nothing is left for it to move, and its paths
+// (tools/<key>/, stories/<key>.js, audio/narration-<key>.mp3) are the old tree's. Kept to show how the move was done.
+//
 // Moves one of the app's built stories into a story package (docs/packages-migration.md, "Decided route"; the robots
 // were the pilot): the same story, the same key and hooks, its sources and narration in its folder.
 // usage (from the repository root, on a clean tree): node tools/packages/move.mjs <key> [--needs <n>] [--dry]

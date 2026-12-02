@@ -258,8 +258,8 @@ of step).
   `packages/ppicell/src/sets/cell.js` (exposome), its `structs.js`, `balls.js` and `crowd.js` (crowds; `balls.js` also cdk5);
   zoom pastes lbi's `web.js`, `body.js`, `atp.js`, micro's `organs.js` and ppicell's `data.js`, `pdata.js`, `sides.js`, `psides.js`,
   `pnet.js`, `pathways.js`, `cell.js`; dive pastes lbi's `web.js`, micro's `organs.js` and zoom's `nucleus.js`. `all.mjs`
-  builds only the packages `packages/order.json` names: crowds, cellstress, hello, zoom and dive each need their own
-  `src/build.mjs`.
+  builds every package with a `src/build.mjs` (`packages/order.json`'s first, then the rest: crowds, cellstress, hello,
+  zoom, dive).
 - A story's data first where it has a generator (`src/data/gen_data.*`, only from the authors' files), and its
   own test after its maths, data or sets (`packages/<key>/src/test-*.mjs`).
 - Never edit `tools/studio/vendor/`. Generated data files (`packages/*/src/sets/data.js`) are never edited by

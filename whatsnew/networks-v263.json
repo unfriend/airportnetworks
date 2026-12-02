@@ -1,0 +1,19 @@
+{
+  "version": "networks-v263",
+  "date": "2026-12-02",
+  "new": [
+    "The headset menu's Settings tab has a Take all stories row.",
+    "It puts every story and its narration on the headset, for use offline.",
+    "The button shows the progress; the note beside it counts the files and megabytes.",
+    "Behind the scenes: every story with its own build is now rebuilt with the shared engine."
+  ],
+  "test": [
+    "On the Quest: open the menu, Settings, and press Take all stories.",
+    "The button should count up in percent, then say All stories here.",
+    "Then turn the network off and open a story you never opened: it should play."
+  ],
+  "untested": [
+    "The Take all stories row on a real headset: its progress, the room it needs and a take broken off.",
+    "How much a headset's browser lets the app keep."
+  ]
+}

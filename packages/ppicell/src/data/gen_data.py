@@ -24,7 +24,7 @@ import base64, gzip, json, os, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'sets', 'data.js')
 
-# the cell map's 13 places, in its order (packages/cellstress, stories/spatial.js)
+# the cell map's 13 places, in its order (packages/cellstress, packages/spatial/main.js)
 PLACES = ['Cytosol', 'Nucleoplasm', 'Nucleolus', 'Endoplasmic reticulum', 'Golgi', 'Mitochondria', 'Lysosomes', 'Endosomes', 'Peroxisomes',
           'Plasma membrane', 'Nuclear envelope', 'Cytoskeleton', 'Vesicles']
 # the Atlas's locations onto them

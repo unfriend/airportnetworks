@@ -270,7 +270,7 @@ const pkgMeta = () => (HOST.packages && HOST.packages.get(KEY)) || (HOST.meta &&
 // Each set is one 3D scene of the story, centred on the origin. The story fades sets in and out and drives them
 // through their params (see SETS.x.params); the set contract is packages/lbi/src/SPEC.md, "What a set exports".
 const SETS = {};
-// The stress test's one set: the cell map story's model cell (stories/spatial.js: the same membrane, nucleus, ER, Golgi,
+// The stress test's one set: the cell map story's model cell (packages/spatial/main.js: the same membrane, nucleus, ER, Golgi,
 // mitochondria, small organelles and cytoskeleton, drawn with the same shaders), filled with made-up proteins and a
 // made-up database of links, to find a method for putting an interactome back into the cell: a link can happen only
 // where its two proteins share a space (a body of water bounded by membranes), so each database link is judged
@@ -3374,7 +3374,7 @@ function drawFootX(ctx, P) {
   vButton(ctx, P, 'home', 560, 40, 230, 56, 'Whole scene', () => flyTo(view(X.scene, 'default')), { px: 22 });
 }
 // ------------------------------------------------------------- narration --
-// Optional voice-over: put an MP3 where the story's narrationFile() says (audio/narration-<key>.mp3).
+// Optional voice-over: put an MP3 where the story's narrationFile() says (packages/<key>/audio/narration.mp3).
 // Second 0 of the recording plays at second 0 of the story; the story clock
 // follows the audio, so seeking, pausing and chapter jumps stay in sync.
 // Without the file the story runs silently. The sound engine is the shell's

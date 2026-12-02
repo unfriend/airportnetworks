@@ -1,23 +1,19 @@
 {
-  "version": "networks-v262",
+  "version": "networks-v263",
   "date": "2026-12-02",
   "new": [
-    "Small World: the board shows its words in every phase.",
-    "While weaving, the board counts the colours left. Every device now gives the same count, the room's own.",
-    "In the shortcut phase, the board speaks to you: nobody far from you, or your shortcut made.",
-    "Watching from the bench, or joined late? The board says: Watch the shortcuts.",
-    "At the end the web rises as a wide constellation, about 2.8 m across, the hub in the middle and a ring a hop.",
-    "In a long, deep web the constellation's rings shrink with their spacing, so they never overlap."
+    "The headset menu's Settings tab has a Take all stories row.",
+    "It puts every story and its narration on the headset, for use offline.",
+    "The button shows the progress; the note beside it counts the files and megabytes.",
+    "Behind the scenes: every story with its own build is now rebuilt with the shared engine."
   ],
   "test": [
-    "On the Quest: open Small World and play a game. The board should show each phase's words.",
-    "While weaving, the board's colours left should drop as islands join, the same on every headset.",
-    "From the bench in the shortcut phase, the board should say: Watch the shortcuts.",
-    "At the end, look up: the web should spread wide overhead with small rings, the first route gold."
+    "On the Quest: open the menu, Settings, and press Take all stories.",
+    "The button should count up in percent, then say All stories here.",
+    "Then turn the network off and open a story you never opened: it should play."
   ],
   "untested": [
-    "Everything with several headsets: each board's own shortcut words, real people lingering, the referee handing over.",
-    "How the constellation reads over passthrough with a long chain of people, and the frame time at the end.",
-    "The spoken welcome is unheard."
+    "The Take all stories row on a real headset: its progress, the room it needs and a take broken off.",
+    "How much a headset's browser lets the app keep."
   ]
 }

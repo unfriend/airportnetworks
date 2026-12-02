@@ -3004,7 +3004,7 @@ function drawFootX(ctx, P) {
 
 // ------------------------------------------------------------- narration --
 // ------------------------------------------------------------- narration --
-// Optional voice-over: put an MP3 where the story's narrationFile() says (audio/narration-<key>.mp3).
+// Optional voice-over: put an MP3 where the story's narrationFile() says (packages/<key>/audio/narration.mp3).
 // Second 0 of the recording plays at second 0 of the story; the story clock
 // follows the audio, so seeking, pausing and chapter jumps stay in sync.
 // Without the file the story runs silently. The sound engine is the shell's

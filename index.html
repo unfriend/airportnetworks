@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 259, id: '3ad340989d6d9d35', format: 'networks-64' },
+  shell: { n: 263, id: 'c5ef350ee1a168de', format: 'networks-64' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -6364,7 +6364,7 @@ HOST.reloadIfUpdated = function () {
 // resumable, never in the way of the story on show. Automatic on an installed app (standalone display, or as it is
 // installed) and on a device that took them once by hand (localStorage pkgAll, this device's own: asked again at each
 // start and whenever the packages' index changes, so only new files come); by hand with the Stories screen's Take all
-// stories, which shows the progress. The browser is asked to keep it (navigator.storage.persist); the worker checks
+// stories, which shows the progress, and since v263 the headset menu's Settings tab (shared.js, takeRow: can, state). The browser is asked to keep it (navigator.storage.persist); the worker checks
 // the room first (estimate) and says when there is too little. Untested on a headset: Quest Browser's storage
 HOST.offline = (function () {
   const O = { msg: null, at: 0, want: false };
@@ -6424,7 +6424,7 @@ HOST.offline = (function () {
     if (on() && O.want) { take(); return; }
     if (SW) SW.ready.then(r => { const w = (r && r.active) || SW.controller; if (w) w.postMessage({ type: 'mains' }); }).catch(() => {});
   }
-  return { take, on, installed, label, again, state: () => O };
+  return { take, on, installed, label, again, can: () => !!SW, state: () => O };
 })();
 let installPrompt = null;
 window.addEventListener('beforeinstallprompt', ev => {

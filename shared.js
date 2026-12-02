@@ -4909,7 +4909,7 @@
       C.code ? roomName() : (C.rooms || []).map(r => r.code + r.members + (r.title || '')), C.code ? '' : localRooms().map(r => r.code + r.name), C.roomsErr, C.relay, reloadArmed(), RL.busy, C.code ? nearShown() : [(C.near || []).map(r => r.code + r.members + r.name + r.title), C.netState, C.nearBusy, C.nearErr, (offer() || {}).code], sharedLine(), sourceLine(), versionNote(), scanNote(), fullNote(), floorNote(), forgetArmed(), freshArmed(), canFresh(), !!(R.saved || R.frame), R.sharedAlign, circlesLocked(), stLocked(sesSt()), peopleAll(),
       C.local, C.code ? 0 : localRooms().map(r => r.code + r.stations), !!R.again, HOST.slides ? HOST.slides.sig() : '', menuHint(), HOST.xr.sig(), showing(), showing() && HOST.panels.sig(showing()),
       PNL.page === 'sound' ? Math.floor(performance.now() / 500) + HOST.audio.pref : '', HOST.curKey, HOST.sfx ? HOST.sfx.sig() : '', HOST.xr.voice ? HOST.xr.voice() : '', (L => L && [L.vset, L.voice, L.vg])(look()), HOST.audio.muted, HOST.anchor && HOST.anchor.on, HOST.repeat,
-      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() : '', PNL.tab === 'circles' ? TH.sig : '',
+      PNL.code, PNL.pass, PNL.kp && [PNL.kp.title, PNL.kp.value, PNL.kp.sh], askFirst(), fpsOn(), myBody(), bodiesOn(), BOD.can, HOST.mode, HOST.xr.walk ? HOST.xr.walk() + HOST.xr.walkWhy() + !!(HOST.cur && HOST.cur.sticks) + walkAway() + C.local + turnSay() : '', devOn(), PNL.page === 'news' ? [HOST.dev && HOST.dev.sig(), NEWS.fl, Math.round(NEWS.sc || 0)] : '', PNL.page === 'notes' ? notesSig() : '', PNL.page === 'checks' ? checksSig() : '',MSH.on, SCN.list.join('/'), AUTH.state, AUTH.at, PNL.home, HOME.state, homeOffer(), (r => r.label + !!r.fn)(recenterRow()), PNL.tab, ringsAll(), timeNow(), PNL.tab === 'story' ? !!storyPanels() : '', HOST.occlusion && HOST.occlusion.sig ? HOST.occlusion.sig() : '', !!HOST.ships, !!HOST.notes, PNL.tab === 'debug' ? [HOST.shell && HOST.shell.n, TRK.show, trkMenuLine(), placesSig(), layerSig(), HOST.notes && HOST.notes.runSig ? HOST.notes.runSig() : '', HOST.perfRun ? HOST.perfRun.sig() + (HOST.perfRun.state().line || '') : '', HOST.bench ? HOST.bench.sig() : ''] : '', PNL.tab === 'settings' ? sharpSig() + takeSig() : '', PNL.tab === 'circles' ? TH.sig : '',
       // (v214: the limited menu, the room's switch, and what the limited page shows that nothing above says)
       (L => [L, roomMenusFull(), subsDefault(), L ? (A => (A ? A.mode + A.playing : ''))(storyApp()) : '', L && HOST.curKey === 'pass' ? langButtons().map(o => o.l + o.on).join() : '', L ? R.state : '', L ? [guideOn(), (U => U.text + U.c)(lineUp()), !!R.calib, !!R.session, CAM.on] : ''])(menuLimited()),
       PNL.tab === 'story' || PNL.tab === 'settings' ? '' : [PNL.gs, guideOn(), (L => L.text + L.c)(lineUp()), checkState().text, CK.arm, CK.self, linedUp(), R.calib && R.calib.step,
@@ -5278,6 +5278,22 @@
     studio: { open: 'Studio', here: 'Studio here', at: 'You are in the studio', what: 'Your own models, trigger cubes and sounds',
       moves: 'Moves the room\'s studio to your feet', adds: 'The studio as a circle at your feet', another: 'Another studio circle at your feet' },
   };
+  // the Settings tab's Take all stories row (v263): its label, what a press does (null: greyed or under way), whether it is
+  // lit and the note beside it, from HOST.offline's state (sw.js takeAll's messages: run, done, full, off); null: no row
+  function takeRow() {
+    const O = HOST.offline;
+    if (!O || !O.take || !O.state) return null;
+    if (O.can && !O.can()) return { label: 'Take all stories', fn: null, on: false, note: 'Not here: it needs the app over HTTPS' };
+    const s = O.state(), m = s.msg, mb = b => Math.max(1, Math.round((+b || 0) / 1048576)), go = () => O.take(true);
+    if (m && m.state === 'run') return { label: 'Taking: ' + (m.total ? Math.floor(100 * m.done / m.total) : 0) + '%', fn: null, on: true, note: `${m.done} of ${m.total} files, ${mb(m.bytes)} of about ${mb(m.need)} MB` };
+    if (m && m.state === 'full') return { label: 'Take all stories', fn: go, on: false, note: `Too little room on this headset (about ${mb(m.need)} MB)` };
+    if (m && m.state === 'off') return { label: 'Take all stories', fn: go, on: false, note: 'Offline now: press again once online' };
+    if (m && m.state === 'done') return m.failed ? { label: 'Take again', fn: go, on: false, note: `All but ${m.failed} files on this headset` }
+      : { label: 'All stories here', fn: go, on: true, note: 'For use offline; new files come by themselves' };
+    if (s.want) return { label: 'Taking all stories…', fn: null, on: true, note: 'Starting' };
+    return { label: 'Take all stories', fn: go, on: false, note: 'Every story and its narration on this headset, for use offline' };
+  }
+  const takeSig = () => { const r = takeRow(); return r ? r.label + r.note + !!r.fn : ''; };
   function pageRow(key) {
     const m = meta(key), w = PAGE_ROW[key];
     if (!m || m.unknown) return { label: w.open, fn: null, note: 'Not in this version of the app', col: '' };
@@ -5596,6 +5612,14 @@
         const la = liveAvail();
         button(S, 'live', x, y, bw, 60, "Room's live sound: " + LV.mode, la ? () => setLiveMode(liveNext()) : null, { px: 22, on: la && LV.mode !== 'off', dis: !la });
         ctx.font = FONT(21); ctx.fillStyle = MUTED; wrapText(ctx, la ? LIVE_SHORT[LV.mode] + (liveSound().playing ? ': playing now' : '') : 'Rooms on a relay only', x + bw + 16, y + 2, bw, 28, 2);
+        y += 76;
+      }
+      // Take all stories (v263; index.html HOST.offline, as the Stories screen's row on a page): every story's files and
+      // narration on this headset for use offline, the progress on the button and beside it. This device's own, never the room's
+      const ta = takeRow();
+      if (ta) {
+        button(S, 'takeall', x, y, bw, 60, ta.label, ta.fn, { on: ta.on, px: 22 });
+        note(ta.note, y);
         y += 76;
       }
       // the studio: outside a room it opens (your own scenes); in a room it puts its circle at your feet, facing your way

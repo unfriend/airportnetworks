@@ -1439,7 +1439,7 @@ function molAxis(P) {
   return { dir: v, mid: m, span: hi - lo };
 }
 
-// The story's cell: the cell map story's model cell (stories/spatial.js: the same membrane, nucleus, ER, Golgi,
+// The story's cell: the cell map story's model cell (packages/spatial/main.js: the same membrane, nucleus, ER, Golgi,
 // mitochondria, small organelles and cytoskeleton, drawn with the same shaders, as packages/cellstress), filled with the
 // interactome of Menche et al. (2015) placed where the Human Protein Atlas finds each protein (PDATA). A dot is a protein
 // where it meets others: every listed location has its own, plus the copies the drawn links need. Each link is judged
@@ -7714,7 +7714,7 @@ function drawFootX(ctx, P) {
   vButton(ctx, P, 'home', 560, 40, 230, 56, 'Whole scene', () => flyTo(view(X.scene, 'default')), { px: 22 });
 }
 // ------------------------------------------------------------- narration --
-// Optional voice-over: put an MP3 where the story's narrationFile() says (audio/narration-<key>.mp3).
+// Optional voice-over: put an MP3 where the story's narrationFile() says (packages/<key>/audio/narration.mp3).
 // Second 0 of the recording plays at second 0 of the story; the story clock
 // follows the audio, so seeking, pausing and chapter jumps stay in sync.
 // Without the file the story runs silently. The sound engine is the shell's

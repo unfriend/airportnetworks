@@ -32,7 +32,7 @@ These decisions override the plan of v184 (the record) where they differ.
   flock is collab's `HEADSET_STORY`) and `tools/packages/move.mjs` for the next moves. Then the built stories tail first
   in batches, the tutorial last of them, then the three wrapped, airports last; cleanup (Z) at the end.
 
-### Status (v185) and how the next stories move
+### Status (v185 to v263) and how the next stories move
 
 What was done at v185, v186, v187 and v190, release by release, is in `docs/history/plans/packages-migration-plan.md` ("What was done"); the plan as written at v184 (sections 0 to 12, the old "Moving a built story" steps) is there too, a record.
 
@@ -45,12 +45,19 @@ What was done at v185, v186, v187 and v190, release by release, is in `docs/hist
   `tools/stories.mjs` following) once no device runs a shell before v187: in practice after `main` has carried v187 or
   later for a while (a release cycle or two) and the owner's headsets have taken it. Until then keep the file.
 
-What is left: see "Left for later" below (the shared library, G3, and the rewrites of the hand-written three, R1 to R3),
-and, small: a headset menu row for *Take all stories* (an installed headset app takes them by itself), `collab.mjs`'s
-per-story expressions for the wrapped three (unchanged: they run in the page), and the hidden packages `ppicell` and
-`cellstress` naming `tools/lbi/SPEC.md` and `stories/spatial.js` in comments (theirs to rebuild; the shared engine part
-`tools/engine/e7_app.js` still says `audio/narration-<key>.mp3` in a comment, which every built story would take on
-its next build).
+Done at v263 (the small clean-up): the headset menu's Settings tab has the *Take all stories* row
+(`docs/agents/shared-rooms.md`, "The menu: Settings tab"); `tools/engine/all.mjs` builds (and `--check`s) every package
+with a `src/build.mjs`, those `packages/order.json` names first, then crowds, cellstress, hello, zoom and dive; the old
+paths are gone from the comments (the engine's `e7_app.js` now says `packages/<key>/audio/narration.mp3`, ppicell's and
+cellstress's cell `packages/spatial/main.js`; `tools/pace.mjs`'s and `tools/voice/narrate.mjs`'s fallback for an unknown
+key is the package's narration); `tools/packages/move.mjs` is kept as a record and no longer run. `tools/stories.mjs` and
+`tools/update.mjs` still know the old tree (`stories/<key>.js`, `audio/narration-<key>.mp3`) on purpose: `update.mjs`
+compares an old commit, which has it.
+
+What is still left: `stories/list.js`, once `main` has carried v187 or later for a while (above; not yet);
+`stories/design.js` stays as it is (the parked design room); the rewrites of airports, proteins and spatial (R1 to R3,
+"Left for later" below; spatial's was started on 2 December 2026); the shared library (G3); and `collab.mjs`'s
+per-story expressions for the wrapped three (unchanged: they run in the page).
 
 ## Left for later (the owner, 23 November 2026: "leave for later for now, add to docs")
 
