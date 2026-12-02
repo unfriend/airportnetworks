@@ -11,10 +11,10 @@
 - 213: The rules a package keeps (0.3 KB)
 - 219: The app's own stories as packages (v185) (3.7 KB)
 - 256: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.3 KB)
-- 336: Writing one (12.3 KB)
+- 336: Writing one (12.4 KB)
   - 347: The template (`tools/packages/template/`) (3.1 KB)
   - 381: The example (`packages/hello/`) (2.5 KB)
-  - 410: The cell stress test (`packages/cellstress/`) (2.6 KB)
+  - 410: The cell stress test (`packages/cellstress/`) (2.7 KB)
   - 433: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
   - 462: Checking one (`tools/packages/check.mjs`) (0.5 KB)
 <!-- /toc -->
@@ -410,7 +410,7 @@ four chapters (*Ring*, *Far*, *Shortcuts*, *Small world*), captions only, then e
 ### The cell stress test (`packages/cellstress/`)
 
 *Cell stress test* (kick *Measuring*, `list: "experiments"` since v188 (was `"hidden"`), `needs` 178; from 21 November 2026): a test bed, not a story.
-The cell map's model cell (`packages/spatial/main.js`: its `CELL` numbers, organelle skins and `shellMaterial`, `nodeMaterial`
+The cell map's model cell (`packages/spatial/src/sets/model.js`, until R1 the top of its `main.js`: its `CELL` numbers, organelle skins and `shellMaterial`, `nodeMaterial`
 and `routeMaterial` copied into `src/sets/cell.js`) with made-up proteins and a made-up database of links. Its first
 headset test (the owner): 20k dots fine, links heavy from 5k (inside the cell) and too much to read above about 2k;
 curved links not needed. Then cables between places were tried and removed (the owner: links between compartments

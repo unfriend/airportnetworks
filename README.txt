@@ -36,7 +36,7 @@ Network stories - installable web app
      nitrate in a field trial in Japan, while the crowd of microbes follows the
      fertiliser far more than the wheat; after the slides and field trial of
      Marina Montserrat Díez, Christa Schleper and colleagues  (packages/soil/main.js)
-  - Spatial interactome, where proteins meet in a cell  (packages/spatial/main.js)
+  - Spatial interactome, where proteins meet in a cell  (packages/spatial/main.js, built from packages/spatial/src/)
   - Back into the cell: an interactome of 13,460 proteins put back into a
      model cell, which of its links can happen where, which side of a membrane
      each protein sits on (UniProt) and its machines (the Complex Portal's
@@ -902,8 +902,9 @@ lines; 252 documented interactions join copies that meet (same compartment, or
 across a membrane they share). Places follow the Human Protein Atlas and
 UniProt. Seven "moves" (NF-kB, apoptosis, TFEB, GLUT4, NRF2, and the disease
 cases ALS and cystic fibrosis) switch copies on and off. The lists PROTEINS,
-LINKS, TOGETHER and MOVES sit at the top of packages/spatial/main.js and can be
-edited; the cell model and protein positions are built when the page loads.
+LINKS, TOGETHER and MOVES sit at the top of packages/spatial/src/sets/model.js and
+can be edited (then node packages/spatial/src/layout.mjs and both builds, spatial's
+and the pass story's); the cell model is built when the page loads.
 Good for teaching, not research.
 
 Tour data (packages/lbi/main.js): mostly illustrative and built when the story
@@ -1084,7 +1085,8 @@ also from the cell story's model cell and the airports story's globe; its data f
 repository),
 packages/pass/src/ (sources of the pass story; node
 packages/pass/src/build.mjs writes packages/pass/main.js from them and from the airports and cell map stories;
-packages/airports/, proteins/ and spatial/ are hand-written: main.js is their source), packages/flock/src/ (sources of the flock; node packages/flock/src/build.mjs
+packages/airports/ and proteins/ are hand-written: main.js is their source; packages/spatial/src/ holds the
+sources of the cell map: node packages/spatial/src/build.mjs writes its main.js), packages/flock/src/ (sources of the flock; node packages/flock/src/build.mjs
 writes packages/flock/main.js), packages/robots/src/ (sources of the robot gang,
 a story package: node packages/robots/src/build.mjs writes packages/robots/main.js), packages/tutorial/src/ (sources of the tutorial; node
 packages/tutorial/src/build.mjs writes packages/tutorial/main.js, node packages/tutorial/src/test-script.mjs checks the guide's script), tools/design/ (sources of the design room, parked since v217; node

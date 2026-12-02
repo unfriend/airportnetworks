@@ -1,0 +1,52 @@
+// The cell map's own test (no browser): its model cell as the story and the pass story paste it (sets/model.js, from its
+// line '// Spatial interactome data' on), run in Node: the counts the story is about (13 places, 249 proteins, 252 links,
+// 7 moves), the stored layout used as it is (its signature current: LAYOUT_DATA, src/layout.mjs), every copy inside the
+// cell, the growth signal's path of 10 steps; and the chapters and the narration's timing (e3_story.js) as the recording
+// packages/spatial/audio/narration.mp3 was made for (its chapters' starts on the recording's clock, to the millisecond).
+// usage: node packages/spatial/src/test-cell.mjs
+import fs from 'fs';
+import path from 'path';
+import vm from 'vm';
+import { fileURLToPath } from 'url';
+const here = path.dirname(fileURLToPath(import.meta.url));
+const bad = [], ok = m => console.log('ok   ' + m), no = m => { bad.push(m); console.log('FAIL ' + m); };
+const check = (c, m) => (c ? ok(m) : no(m));
+
+// ---- the model
+const src = fs.readFileSync(path.join(here, 'sets/model.js'), 'utf8'), at = src.search(/^\/\/ Spatial interactome data/m);
+check(at > 0, 'sets/model.js has its line "// Spatial interactome data"');
+const THREE = new Proxy({}, { get: () => function () { return {}; } });   // (the scene is never built here)
+const body = src.slice(at) + '\nconst SCEN = new Array(8).fill(0);\nconst isThere = c => present(c, SCEN);\n' +
+  'return { PLACES, MOVES, NET, CP, A, LAYOUT, LAYOUT_DATA, layoutSig, POS, bestPath, placeStats };';
+const M = vm.runInNewContext(`(function (HOST) {\n${body}\n})`, { THREE, Math, console, Float32Array, Int32Array, Int16Array, Float64Array, Uint8Array, Uint16Array, Uint32Array, Map, Set, Array, Object, JSON, Number, String, atob: s => Buffer.from(s, 'base64').toString('binary'), document: {}, getComputedStyle: () => ({}) })({});
+const { NET } = M;
+check(M.PLACES.length === 13, `13 places (${M.PLACES.length})`);
+check(NET.P === 249, `249 proteins (${NET.P})`);
+check(NET.E === 252, `252 links (${NET.E})`);
+check(M.MOVES.length === 7, `7 moves (${M.MOVES.length})`);
+check(M.LAYOUT_DATA.sig === M.layoutSig(), `the stored layout is current (${M.LAYOUT_DATA.sig}): node packages/spatial/src/layout.mjs if not`);
+let out = 0;
+for (let c = 0; c < NET.NC; c++) if (!(Math.hypot(M.POS[3 * c] / 1.0, M.POS[3 * c + 1] / 0.8, M.POS[3 * c + 2] / 0.94) < 1.25)) out++;
+check(out === 0, `every one of the ${NET.NC} copies in or at the cell (${out} far out)`);
+const r = M.bestPath(M.A('EGF'), M.A('SRF'));
+check(r && r.path.length - 1 === 10, `EGF to SRF: 10 steps in the resting cell (${r ? r.path.length - 1 : 'none'})`);
+
+// ---- the chapters and the narration's timing
+const e3 = fs.readFileSync(path.join(here, 'engine/e3_story.js'), 'utf8');
+const sync = vm.runInNewContext(e3.match(/const NARRATION_SYNC = (\[[\s\S]*?\n\]);/)[1]);
+const ch = vm.runInNewContext(e3.match(/const CH = (\[[\s\S]*?\n\]);/)[1]);
+const ends = vm.runInNewContext('(' + e3.match(/const NARRATION_ENDS = (\{[^\n]*\});/)[1] + ')');
+const narrT = o => { for (let i = 1; i < sync.length; i++) if (o <= sync[i][1]) { const [n0, o0] = sync[i - 1], [n1, o1] = sync[i]; return n0 + (n1 - n0) * (o - o0) / (o1 - o0); } return sync[sync.length - 1][0] + (o - sync[sync.length - 1][1]); };
+const WANT = [['title', 0, 12, 0], ['rooms', 12, 36, 21.75], ['address', 36, 56, 59.96], ['local', 56, 80, 91.14], ['multi', 80, 104, 130.17],
+  ['signal', 104, 132, 165.44], ['move', 132, 158, 205.6], ['prox', 158, 180, 244.32], ['disease', 180, 206, 280.45], ['outro', 206, 220, 319.04]];
+check(JSON.stringify(ch.map(c => [c.key, c.a, c.b])) === JSON.stringify(WANT.map(w => w.slice(0, 3))), 'the ten chapters, their keys and story times');
+const off = WANT.filter((w, i) => Math.abs(narrT(w[1]) - w[3]) > 0.0005);
+check(!off.length, `each chapter starts on the recording's clock where it did (${off.map(w => w[0]).join(', ') || 'all within 1 ms'})`);
+check(sync.length === 62 && sync[sync.length - 1][0] === 341.12 && sync[sync.length - 1][1] === 220, `NARRATION_SYNC: 62 pairs, ending at 341.12 s (${sync.length})`);
+check(ends.outro === 336.85 && Object.keys(ends).length === 10, 'NARRATION_ENDS: each chapter\'s words end where they did');
+
+// ---- the built file holds the model as it is
+const main = fs.readFileSync(path.join(here, '../main.js'), 'utf8');
+check(main.includes(src.slice(at).trimEnd()), 'main.js holds sets/model.js unchanged (node packages/spatial/src/build.mjs if not)');
+console.log(bad.length ? `${bad.length} failed` : 'all passed');
+process.exit(bad.length ? 1 : 0);

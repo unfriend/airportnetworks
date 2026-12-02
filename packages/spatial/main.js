@@ -1,7 +1,278 @@
-// Spatial interactome, where proteins meet in a cell: the cell map story.
+// Spatial interactome, where proteins meet in a cell: the cell map story, a story package (tools/packages/SPEC.md). A
+// curated, illustrative set of well-studied human proteins in the compartments of a model cell, where Human Protein Atlas
+// and UniProt place them, and their documented interactions (sets/model.js); every number shown is computed from them as
+// the page runs. Made by the app's authors; narrated by a synthetic voice (Kokoro, audio/narration.mp3).
 // Runs inside index.html, which owns the page, the renderer and the headset session.
+// Built by src/build.mjs from the app's kit (tools/engine/kit.js), the shared engine parts (tools/engine/) and the sets and
+// engine files in src/: edit those, not this file.
 HOST.register('spatial', function (HOST) {
 'use strict';
+const D2R = Math.PI / 180;
+const $ = s => document.querySelector(s);
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+// =================================================================== KIT ==
+// Shared helpers for the 3D sets (the tour's kit): makeKit(THREE) returns K.
+function makeKit(THREE) {
+  const smooth = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+  const lerp = (a, b, x) => a + (b - a) * x;
+  // 0..1 progress of x through [a, b], smoothed
+  const prog = (x, a, b) => smooth((x - a) / (b - a));
+  // seeded random numbers: const r = rng(7); r() -> [0, 1)
+  function rng(seed) {
+    return () => {
+      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  // normally distributed numbers from a seeded rng
+  const gauss = r => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+  // small vector helpers on plain arrays
+  const v3 = {
+    add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+    sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s],
+    dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    len: a => Math.hypot(a[0], a[1], a[2]),
+    norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+    lerp: (a, b, x) => [a[0] + (b[0] - a[0]) * x, a[1] + (b[1] - a[1]) * x, a[2] + (b[2] - a[2]) * x],
+    dist: (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
+  };
+  // a random unit vector
+  const unit = r => { const z = r() * 2 - 1, t = r() * Math.PI * 2, s = Math.sqrt(1 - z * z); return [s * Math.cos(t), z, s * Math.sin(t)]; };
+  // '#ff8800' or [r, g, b] (0..1) -> [r, g, b]
+  const rgb = c => (Array.isArray(c) ? c : (n => [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255])(parseInt(String(c).replace('#', ''), 16)));
+  // colour ramp through stops [[t, [r,g,b]], ...]
+  const ramp = (stops, t) => {
+    if (t <= stops[0][0]) return stops[0][1].slice();
+    for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) return v3.lerp(stops[i - 1][1], stops[i][1], (t - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0]));
+    return stops[stops.length - 1][1].slice();
+  };
+
+  // Uniforms shared by every set material. The story engine keeps them current:
+  // uPx = half the drawing-buffer height in pixels times the world scale (so point sizes are in local units),
+  // uTime = the clock in seconds (story time while the story plays).
+  const U = { uPx: { value: 400 }, uTime: { value: 0 } };
+  const GLSL = `
+uniform float uPx, uTime;
+// point size in pixels for a point 'size' local units across (never vanishes)
+float pointPx(float size, vec4 mv) { return clamp(size * uPx * projectionMatrix[1][1] / max(-mv.z, 0.01), 1.5, 160.0); }
+`;
+  // every ShaderMaterial of a set gets the set's own fade uniform uA (0..1)
+  // Glowing round points. Geometry attributes: position, aCol (vec3), aSize (float, local units), aA (float alpha)
+  // opts: additive (default true), uniforms (extra), vertex (extra GLSL run at the end of main, may change
+  // gl_PointSize, vC, vA, or gl_Position), head (extra declarations), hard (crisp discs instead of glow)
+  function points(set, opts = {}) {
+    const m = new THREE.ShaderMaterial({
+      uniforms: Object.assign({ uA: set.uA, uPx: U.uPx, uTime: U.uTime }, opts.uniforms || {}),
+      transparent: true, depthWrite: false, blending: opts.additive === false ? THREE.NormalBlending : THREE.AdditiveBlending,
+      vertexShader: GLSL + `
+attribute vec3 aCol; attribute float aSize, aA;
+uniform float uA;
+varying vec3 vC; varying float vA;
+${opts.head || ''}
+void main() {
+  vec3 pos = position;
+  vC = aCol; vA = aA * uA;
+  vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = pointPx(aSize, mv);
+  ${opts.vertex || ''}
+  if (vA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}`,
+      fragmentShader: `
+varying vec3 vC; varying float vA;
+void main() {
+  vec2 c = gl_PointCoord - 0.5; float d = length(c);
+  if (d > 0.5) discard;
+  ${opts.hard ? 'float a = smoothstep(0.5, 0.42, d); vec3 col = vC;'
+    : 'float core = smoothstep(0.5, 0.18, d), glow = pow(1.0 - d * 2.0, 1.6); float a = max(core * 0.85, glow * 0.6); vec3 col = mix(vC, vec3(1.0), smoothstep(0.22, 0.0, d) * 0.35);'}
+  gl_FragColor = vec4(col, vA * a);
+}`,
+    });
+    set.mats.push(m);
+    return m;
+  }
+  // Lines (THREE.LineSegments). Attributes: position, aCol (vec3), aA (float alpha), aT (float 0..1, for reveals)
+  // uniforms: uReveal (segments with aT > uReveal are hidden), plus opts.uniforms; opts.vertex as for points
+  function lines(set, opts = {}) {
+    const m = new THREE.ShaderMaterial({
+      uniforms: Object.assign({ uA: set.uA, uPx: U.uPx, uTime: U.uTime, uReveal: { value: 1 } }, opts.uniforms || {}),
+      transparent: true, depthWrite: false, blending: opts.additive === false ? THREE.NormalBlending : THREE.AdditiveBlending,
+      vertexShader: GLSL + `
+attribute vec3 aCol; attribute float aA, aT;
+uniform float uA, uReveal;
+varying vec3 vC; varying float vA;
+${opts.head || ''}
+void main() {
+  vec3 pos = position;
+  vC = aCol; vA = aA * uA * step(aT, uReveal + 0.0001);
+  vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+  gl_Position = projectionMatrix * mv;
+  ${opts.vertex || ''}
+}`,
+      fragmentShader: `
+varying vec3 vC; varying float vA;
+void main() { if (vA < 0.004) discard; gl_FragColor = vec4(vC, vA); }`,
+    });
+    set.mats.push(m);
+    return m;
+  }
+  // Lit surfaces: any built-in material (MeshStandardMaterial, MeshLambertMaterial, MeshBasicMaterial ...).
+  // The set's fade multiplies its opacity; base is the opacity at full fade-in.
+  function fade(set, mat, base = 1) {
+    // see-through is decided when the frame is drawn, from the opacity the material has then (sets may lower it again in
+    // update()); non-normal blending (additive glows) always stays see-through. `transparent` is no program parameter in r128.
+    Object.defineProperty(mat, 'transparent', { configurable: true, get: () => mat.opacity < 0.999 || mat.blending !== THREE.NormalBlending, set() {} });
+    mat.userData.base = base;
+    mat.opacity = base;
+    set.fades.push(mat);
+    return mat;
+  }
+  // A ShaderMaterial whose fragment alpha is uA times the named uniforms (and nothing per vertex or instance): it counts as
+  // see-through only while that product is under 1, so solid models at full fade draw in the opaque pass, front to back.
+  // `transparent` is not a program parameter in r128, so reading it live costs no recompile.
+  function solid(mat, ...names) {
+    const U = mat.uniforms;
+    Object.defineProperty(mat, 'transparent', { configurable: true, get: () => { let a = U.uA.value; for (const n of names) a *= U[n].value; return a < 0.999; }, set() {} });
+    return mat;
+  }
+  // a glassy bubble that glows at its rim (spheres, domes). opts: color, a0 (face-on alpha), a1 (rim alpha)
+  function rim(set, opts = {}) {
+    const m = new THREE.ShaderMaterial({
+      uniforms: { uA: set.uA, uC: { value: new THREE.Color(...rgb(opts.color || [0.4, 0.8, 1.0])) }, uK: { value: 1 },
+        uA0: { value: opts.a0 === undefined ? 0.06 : opts.a0 }, uA1: { value: opts.a1 === undefined ? 0.7 : opts.a1 } },
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: opts.additive === false ? THREE.NormalBlending : THREE.AdditiveBlending,
+      vertexShader: `varying vec3 vN, vW;
+void main() {
+  vec4 p = vec4(position, 1.0); vec3 n = normal;
+#ifdef USE_INSTANCING
+  p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
+#endif
+  vN = normalize((modelMatrix * vec4(n, 0.0)).xyz); vec4 w = modelMatrix * p; vW = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`,
+      fragmentShader: `uniform float uA, uA0, uA1, uK; uniform vec3 uC; varying vec3 vN, vW;
+void main() {
+  vec3 n = normalize(vN), v = normalize(cameraPosition - vW);
+  float r = pow(1.0 - abs(dot(n, v)), 2.5);
+  gl_FragColor = vec4(uC * (0.6 + 0.6 * r), (uA0 + uA1 * r) * uA * uK);
+}`,
+    });
+    set.mats.push(m);
+    return m;
+  }
+  // A new set: call at the start of makeSetXxx(K). Returns { group, uA, mats, fades, setAlpha(a) }
+  function newSet(key) {
+    const set = { key, group: new THREE.Group(), uA: { value: 1 }, mats: [], fades: [] };
+    set.group.name = key;
+    set.setAlpha = a => {
+      set.uA.value = a;
+      for (const m of set.fades) {
+        const o = m.userData.base * a;
+        m.opacity = o;
+        m.depthWrite = o > 0.97 && m.userData.base > 0.97 && m.blending === THREE.NormalBlending;
+      }
+      set.group.visible = a > 0.003;
+    };
+    return set;
+  }
+  // geometry for points: n points with position, aCol, aSize, aA (all zero; fill the arrays yourself)
+  function pointsGeo(n) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    g.setAttribute('aCol', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    g.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(n), 1));
+    g.setAttribute('aA', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
+    return g;
+  }
+  // geometry for n line segments (2n vertices): position, aCol, aA (1), aT (0)
+  function linesGeo(n) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
+    g.setAttribute('aCol', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
+    g.setAttribute('aA', new THREE.BufferAttribute(new Float32Array(n * 2).fill(1), 1));
+    g.setAttribute('aT', new THREE.BufferAttribute(new Float32Array(n * 2), 1));
+    return g;
+  }
+  // a smooth tube through points [[x,y,z], ...]
+  function tube(pts, radius, tubular, radial, closed) {
+    const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])), !!closed);
+    return new THREE.TubeGeometry(curve, tubular || pts.length * 4, radius, radial || 6, !!closed);
+  }
+  // merge geometries that share the same attributes (indexed or not) into one
+  function merge(list) {
+    const geos = list.map(g => (g.index ? g.toNonIndexed() : g));
+    const out = new THREE.BufferGeometry();
+    for (const name of Object.keys(geos[0].attributes)) {
+      const size = geos[0].attributes[name].itemSize;
+      const arr = new Float32Array(geos.reduce((s, g) => s + g.attributes[name].count * size, 0));
+      let o = 0;
+      for (const g of geos) { arr.set(g.attributes[name].array, o); o += g.attributes[name].array.length; }
+      out.setAttribute(name, new THREE.BufferAttribute(arr, size));
+    }
+    return out;
+  }
+  // give a geometry a constant vertex colour (for merged, vertexColors materials)
+  function paint(geo, c) {
+    const n = geo.attributes.position.count, a = new Float32Array(n * 3), col = rgb(c);
+    for (let i = 0; i < n; i++) a.set(col, 3 * i);
+    geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    return geo;
+  }
+  // Sends a Float32 attribute's used part (n items) to the graphics card only where it changed since it last went (the
+  // topo story's v136 `upload`, here for every set that rewrites buffers each frame): the 32-bit words of the range against
+  // a copy of what last went, the stretch from the first change to the last as the update range; nothing when it is the
+  // same. A range set before and not sent yet is kept (three.js sets its count back to -1 once it has gone).
+  function upload(attr, n) {
+    const k = attr.itemSize, len = n * k, a = attr.array, R = attr.updateRange;
+    if (!len) return;
+    const w = attr.words || (attr.words = new Uint32Array(a.buffer, a.byteOffset, a.length)), s = attr.sent || (attr.sent = new Uint32Array(a.length));
+    let i = 0, j = len - 1;
+    if (attr.sentN === len) {
+      while (i < len && w[i] === s[i]) i++;
+      if (i === len) return;
+      while (w[j] === s[j]) j--;
+    }
+    let o = i - i % k, e = j - j % k + k;
+    s.set(w.subarray(o, e), o); attr.sentN = len;
+    if (R.count !== -1) { e = Math.max(e, R.offset + R.count); o = Math.min(o, R.offset); }
+    R.offset = o; R.count = e - o; attr.needsUpdate = true;
+  }
+  // ms a set on show may build in one frame when it is not built yet (the engine's budget, buildMs: about 1 ms in a headset,
+  // so never under 2 here: a set wanted now must not take a minute; on a page the whole `ms`, buildMs being only 2 to 8 ms there)
+  const showMs = (dt, ms) => (typeof buildMs === 'function' && typeof GL !== 'undefined' && GL.renderer && GL.renderer.xr && GL.renderer.xr.isPresenting ? Math.min(ms, Math.max(2, buildMs(dt))) : ms);
+  // free GPU memory of a set (the engine calls this on dispose)
+  function dispose(set) {
+    set.group.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+    });
+  }
+  return { THREE, smooth, clamp, lerp, prog, rng, gauss, v3, unit, rgb, ramp, U, GLSL, points, lines, fade, rim, solid, newSet,
+    pointsGeo, linesGeo, tube, merge, paint, upload, showMs, dispose };
+}
+const K = makeKit(THREE);
+const { smooth, clamp } = K;
+
+// the package's key (its folder's name, from story.json) and its files' addresses: everything it loads goes through
+// HOST.pkgUrl, which gives each file's address with its fingerprint (a changed file is fetched anew)
+const KEY = 'spatial';
+const pkgUrl = file => (HOST.pkgUrl ? HOST.pkgUrl(KEY, file) : `packages/${KEY}/${file}`);
+// what the index says about this package (its title, its files), or null
+const pkgMeta = () => (HOST.packages && HOST.packages.get(KEY)) || (HOST.meta && HOST.meta(KEY)) || null;
+// ================================================================== SETS ==
+// Each set is one 3D scene of the story, centred on the origin. The story fades sets in and out and drives them
+// through their params (see SETS.x.params); the set contract is packages/lbi/src/SPEC.md, "What a set exports".
+const SETS = {};
+// The cell map's model cell: sets/model.js from its line '// Spatial interactome data' on, unchanged (src/build.mjs)
+const SPATIAL_CELL = function (HOST) {
 // Spatial interactome data: a curated, illustrative set of well-documented human
 // proteins, where in the cell they work, and how they bind. Edit the lists below
 // to change the cell, then run node packages/spatial/src/layout.mjs to store the new
@@ -1707,25 +1978,409 @@ function setFocus(list, stepped) {
   if (list) list.forEach((c, k) => { if (c >= 0) a[c] = stepped ? k + 1 : 1; });
   GL.dots.geometry.attributes.aFocus.needsUpdate = true;
 }
+function present(c, scen) {
+  const k = NET.cScen[c];
+  if (!k) return true;
+  const s = scen[k - 1];
+  return NET.cMode[c] === 2 ? s >= 0.5 : s < 0.5;
+}
+function proteinReach(useCopy) {
+  const { NC, P, cProt, adjS, adj } = NET;
+  const comp = new Int32Array(NC).fill(-1);
+  let nc = 0;
+  for (let s = 0; s < NC; s++) {
+    if (comp[s] >= 0 || !useCopy(s)) continue;
+    const st = [s]; comp[s] = nc;
+    while (st.length) { const u = st.pop(); for (let k = adjS[u]; k < adjS[u + 1]; k++) { const v = adj[k]; if (comp[v] < 0 && useCopy(v)) { comp[v] = nc; st.push(v); } } }
+    nc++;
+  }
+  // proteins in the same component reach each other
+  const sets = Array.from({ length: P }, () => new Set());
+  for (let c = 0; c < NC; c++) if (comp[c] >= 0) sets[cProt[c]].add(comp[c]);
+  return { sets, reach: (a, b) => { for (const x of sets[a]) if (sets[b].has(x)) return true; return false; } };
+}
+function placeStats() {
+  const { E, eu, ev, cPlace, P, pPlaces } = NET;
+  let same = 0;
+  for (let e = 0; e < E; e++) if (cPlace[eu[e]] === cPlace[ev[e]]) same++;
+  let share = 0, pairs = 0;
+  for (let a = 0; a < P; a++) for (let b = a + 1; b < P; b++) { pairs++; if (pPlaces[a].some(x => pPlaces[b].includes(x))) share++; }
+  return { same: same / E, rnd: share / pairs };
+}
+const TRV = { curves: new Map() };
+function travelPoint(from, to, x, out) {
+  const k = from + '>' + to;
+  let cv = TRV.curves.get(k);
+  if (!cv) { cv = travelCurve(from, to, 60); TRV.curves.set(k, cv); }
+  const u = clamp(x, 0, 1) * 60, i = Math.min(59, Math.floor(u)), f = u - i;
+  for (let j = 0; j < 3; j++) out[j] = cv[3 * i + j] * (1 - f) + cv[3 * i + 3 + j] * f;
+  return out;
+}
+const _tp = [0, 0, 0];
+function setActors(list) {
+  const g = GL.actors.geometry, p = g.attributes.position, c = g.attributes.aCol, al = g.attributes.aA;
+  for (let k = 0; k < 8; k++) {
+    const it = list[k];
+    if (!it || it.a <= 0.001) { al.array[k] = 0; continue; }
+    const x = it.fail ? Math.min(it.x, 0.35) : it.x;
+    travelPoint(it.from, it.to, x, _tp);
+    p.array.set(_tp, 3 * k);
+    const red = it.fail ? smooth((it.x - 0.3) / 0.25) : 0;
+    c.array.set([it.col[0], it.col[1] * (1 - red) + 0.25 * red, it.col[2] * (1 - red) + 0.18 * red], 3 * k);
+    al.array[k] = it.a * (it.fail ? 1 - smooth((it.x - 0.55) / 0.35) : 1);
+  }
+  p.needsUpdate = true; c.needsUpdate = true; al.needsUpdate = true;
+}
+function bestPath(s, t) {
+  const { NC, adjS, adj, cProt, pDeg, pCopies } = NET;
+  const dist = new Int16Array(NC).fill(-1), order = [], score = new Float64Array(NC).fill(-Infinity), prev = new Int32Array(NC).fill(-1), sigma = new Float64Array(NC);
+  for (const c of pCopies[s]) if (isThere(c)) { dist[c] = 0; order.push(c); score[c] = 0; sigma[c] = 1; }
+  let h = 0, found = -1;
+  while (h < order.length) {
+    const u = order[h++];
+    if (found >= 0 && dist[u] >= dist[found]) break;
+    for (let k = adjS[u]; k < adjS[u + 1]; k++) {
+      const v = adj[k];
+      if (!isThere(v)) continue;
+      if (dist[v] < 0) { dist[v] = dist[u] + 1; order.push(v); if (cProt[v] === t && found < 0) found = v; }
+      if (dist[v] === dist[u] + 1) {
+        sigma[v] += sigma[u];
+        const sc = score[u] - Math.hypot(POS[3 * v] - POS[3 * u], POS[3 * v + 1] - POS[3 * u + 1], POS[3 * v + 2] - POS[3 * u + 2]);
+        if (sc > score[v]) { score[v] = sc; prev[v] = u; }
+      }
+    }
+  }
+  if (found < 0) return null;
+  // the best-scoring copy of the target at that distance
+  let end = found;
+  for (const c of pCopies[t]) if (dist[c] === dist[found] && score[c] > score[end]) end = c;
+  const path = [end];
+  while (dist[path[path.length - 1]] > 0) path.push(prev[path[path.length - 1]]);
+  let count = 0;
+  for (const c of pCopies[t]) if (dist[c] === dist[found]) count += sigma[c];
+  return { path: path.reverse(), count };
+}
+function reachInfo(p) {
+  const { NC, adjS, adj, cProt, pCopies } = NET;
+  const dist = new Int16Array(NC).fill(-1), q = [];
+  for (const c of pCopies[p]) if (isThere(c)) { dist[c] = 0; q.push(c); }
+  const best = new Map();
+  for (let h = 0; h < q.length; h++) {
+    const u = q[h];
+    for (let k = adjS[u]; k < adjS[u + 1]; k++) { const v = adj[k]; if (dist[v] < 0 && isThere(v)) { dist[v] = dist[u] + 1; q.push(v); } }
+  }
+  for (const c of q) { const pp = cProt[c]; if (pp !== p && (!best.has(pp) || dist[c] < best.get(pp))) best.set(pp, dist[c]); }
+  let sum = 0, far = -1, fd = -1;
+  best.forEach((d, pp) => { sum += d; if (d > fd || (d === fd && NET.pDeg[pp] > NET.pDeg[far])) { fd = d; far = pp; } });
+  return { n: best.size, avg: best.size ? sum / best.size : 0, far, fd };
+}
+function partnersByPlace(p) {
+  const { pCopies, adjS, adj, adjT, cProt, cPlace } = NET, out = new Map();
+  for (const c of pCopies[p]) {
+    for (let k = adjS[c]; k < adjS[c + 1]; k++) {
+      if (adjT[k] !== 0) continue;
+      const v = adj[k], pl = cPlace[c] === cPlace[v] ? cPlace[c] : cPlace[c];
+      if (!out.has(pl)) out.set(pl, []);
+      out.get(pl).push({ p: cProt[v], c: v, here: isThere(c) && isThere(v), across: cPlace[c] !== cPlace[v] ? cPlace[v] : -1 });
+    }
+  }
+  return out;
+}
+const placeName = k => PLACES[k][1];
+const placeShort = k => PLACES[k][2];
+function matches(q, limit) {
+  q = q.trim().toLowerCase();
+  if (!q) return [];
+  const res = [];
+  for (const i of NET.pOrd) {
+    const c = NET.sym[i].toLowerCase(), nm = NET.name[i].toLowerCase(), r = NET.role[i].toLowerCase();
+    let s = -1;
+    if (c === q) s = 0; else if (c.startsWith(q)) s = 1; else if (nm.startsWith(q)) s = 2;
+    else if (nm.includes(q) || r.includes(q) || NET.pPlaces[i].some(k => placeName(k).toLowerCase().startsWith(q))) s = 3;
+    if (s >= 0) res.push([s, i]);
+  }
+  return res.sort((a, b) => a[0] - b[0]).slice(0, limit || 8).map(r => r[1]);
+}
+const findProtein = s => { const m = matches(s, 1); return m.length ? m[0] : -1; };
+const wherePlaces = p => NET.pPlaces[p].map(placeShort).join(', ');
+// ---- glue (src/build.mjs): how far each move has gone, as the story last set it (isThere: is a copy there now?)
+const SCEN = new Array(8).fill(0);
+const isThere = c => present(c, SCEN);
+return { PLACES, MOVES, NET, A, CP, CELL, LAYOUT, POS, cpos, nodePos, latLonOf, PLACE_COL, placeCss, travelCurve, linkCurve, GL, ORGS, ORG_OF_PLACE, buildScene, setHighlight, setFocus, SIG, SIG_A, SIG_DOT, TRV, travelPoint, setActors, present, proteinReach, placeStats, bestPath, reachInfo, partnersByPlace, placeName, placeShort, matches, findProtein, wherePlaces, SCEN, isThere, mulberry, v3 };
+};
 
-// ------------------------------------------------------------------ camera --
-function cameraPose(lat, lon, dist, tilt, heading) {
-  const la = lat * D2R, lo = lon * D2R, ti = tilt * D2R, he = heading * D2R;
-  const U = new THREE.Vector3(Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo));
-  const Nn = new THREE.Vector3(-Math.sin(la) * Math.cos(lo), Math.cos(la), Math.sin(la) * Math.sin(lo));
-  const E = new THREE.Vector3(-Math.sin(lo), 0, -Math.cos(lo));
-  const hint = Nn.multiplyScalar(Math.cos(he)).add(E.multiplyScalar(Math.sin(he)));
-  const T = U.clone();
-  const Cp = T.clone().addScaledVector(U, Math.cos(ti) * dist).addScaledVector(hint, -Math.sin(ti) * dist);
-  const F = T.clone().sub(Cp).normalize();
-  const up = hint.clone().addScaledVector(F, -hint.dot(F)).normalize();
-  return { C: Cp, T, up };
+// The story's one set: the cell map's model cell (sets/model.js, made once as the story starts: CM in e2_scene.js), built
+// by its own buildScene as the hand-written story built it, behind the set contract (packages/lbi/src/SPEC.md, "What a
+// set exports"). What that story's frame did to the cell (applyUniforms, the travelling proteins of the story and of
+// explore mode, updateLight) is done here from this set's params, in its own words where it can be:
+//   cell_org (the organelles shown so far, one by one), cell_org_base (all of them faintly), cell_shell (the organelles'
+//   brightness: the hand-written story's cell_a; this set's own fade is cell_a, the engine's), cell_nodes, cell_routes and
+//   cell_ids (the proteins, their links and the dotted links between copies, revealed), cell_route_a and cell_id_a (their
+//   brightness), cell_wplace, cell_wmulti, cell_wdeg (colour by place, by number of places, by partners), cell_focus,
+//   cell_path and cell_path_a (the growth signal's path, or explore's path), cell_ex and cell_ex_a (EGF meets its
+//   receptor), cell_cue and cell_cue_a (the TNF relay, or explore's cue of a move), cell_prox and cell_prox_r (the
+//   proximity bubble), cell_s0 ... cell_s6 (how far each move has gone); and explore mode's own (never keyed in the
+//   story): cell_x (1 in explore mode), cell_iso (the place shown alone), cell_sel (the protein picked), cell_selp (its
+//   links' glow), cell_bait (the proximity bait's copy).
+// Radius 1 (a cell about 20 micrometres across), centred on the origin.
+SETS.cell = function (K) {
+  const { THREE, clamp, smooth } = K;
+  const set = K.newSet('cell');
+  const O = CM;
+  O.buildScene(null);
+  const G = O.GL, NET = O.NET, MOVES = O.MOVES, POS = O.POS;
+  set.group.add(G.world);
+  // every shader of the model fades with the set (its alpha times the set's fade, appended to its fragment shader before
+  // it is first compiled); the cytoskeleton's lines fade by their opacity (update)
+  const faded = new WeakSet();
+  function fadeMat(m) {
+    if (!m || !m.isShaderMaterial || faded.has(m)) return;
+    faded.add(m);
+    m.uniforms.uSetA = set.uA;
+    m.fragmentShader = 'uniform float uSetA;\n' + m.fragmentShader.replace(/\}\s*$/, '  gl_FragColor.a *= uSetA;\n}\n');
+  }
+  G.world.traverse(o => fadeMat(o.material));
+  // a bright overlay along links (the model's setHighlight), faded with the set; in a headset the tubes are thicker
+  // (hlScale: the hand-written story's 1.4 there)
+  const highlight = (key, pairs, color, opts) => { const m = O.setHighlight(key, pairs, color, opts); if (m) fadeMat(m.material); return m; };
+  function hlScale(scale) {
+    if ((G.hlScale || 1) === scale) return;
+    G.hlScale = scale;
+    for (const k of Object.keys(G.highlights)) {
+      const m = G.highlights[k], [pairs, color, opts] = m.userData.args, u = m.material.uniforms;
+      const prog = u.uProg.value, alpha = u.uAlpha.value, vis = m.visible;
+      const n = highlight(k, pairs, color, opts);
+      if (n) { n.material.uniforms.uProg.value = prog; n.material.uniforms.uAlpha.value = alpha; n.visible = vis; }
+    }
+  }
+
+  // the model's updateLight, for this set: the organelles lit from over the viewer's left shoulder (turning with the
+  // camera on a screen, fixed in the room in a headset), and the proteins' size (on a screen it follows the camera's
+  // distance; in a headset they keep their size in the cell). Run just before the set is drawn (the camera read from
+  // its matrixWorld: a draw hook never recomposes the camera it is handed, v228)
+  const LV = new THREE.Vector3(), _q = new THREE.Quaternion(), _c = new THREE.Vector3(), _m = new THREE.Matrix4();
+  function look(renderer, cam) {
+    const xr = !!(renderer.xr && renderer.xr.isPresenting), rig = set.group.parent && set.group.parent.parent;
+    if (xr && rig) rig.getWorldQuaternion(_q); else _q.setFromRotationMatrix(cam.matrixWorld);
+    LV.set(-0.55, 0.42, 1.0).normalize().applyQuaternion(_q);
+    for (const mats of G.orgMats) for (const m of mats) if (m.uniforms) m.uniforms.uL.value.copy(LV);
+    const U = G.U, AU = G.actorMat.uniforms;
+    if (xr) { U.uScale.value = AU.uScale.value = 1; U.uPx.value = AU.uPx.value = 0.0028 * K.U.uPx.value * set.group.scale.x; return; }
+    U.uPx.value = AU.uPx.value = 0;
+    _c.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(_m.copy(G.world.matrixWorld).invert());
+    U.uScale.value = AU.uScale.value = renderer.getPixelRatio() * clamp(3.6 / Math.max(_c.length(), 1e-3), 0.75, 2.4);
+  }
+  const probe = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)),
+    new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  probe.frustumCulled = false; probe.renderOrder = -100;
+  probe.onBeforeRender = (renderer, scene, cam) => look(renderer, cam);
+  set.group.add(probe);
+
+  // what the story tells the set once it is written (story): its travelling proteins ({ from, to, t0, t1, a, col, fail }),
+  // the proximity bait and radius it shows, and the relay's length in hops (the cue's progress is keyed 0 to 1)
+  const STO = { travel: [], bait: -1, r: 1, cueLen: 1 };
+  const MK = MOVES.map((_, k) => 'cell_s' + k);
+  const params = { cell_a: 1, cell_org: 0, cell_org_base: 0, cell_shell: 1, cell_nodes: 0, cell_routes: 0, cell_route_a: 1, cell_ids: 0, cell_id_a: 1,
+    cell_wplace: 1, cell_wmulti: 0, cell_wdeg: 0, cell_focus: 0, cell_path: 0, cell_path_a: 1, cell_ex: 0, cell_ex_a: 1, cell_cue: 0, cell_cue_a: 1,
+    cell_prox: 0, cell_prox_r: 0, cell_x: 0, cell_iso: -1, cell_sel: -1, cell_selp: 0, cell_bait: -1 };
+  for (const n of MK) params[n] = 0;
+  const list = [];
+  function update(S, t) {
+    const U = G.U, RU = G.RU, IU = G.IU, explore = S.cell_x > 0.5;
+    U.uReveal.value = S.cell_nodes; U.uWPlace.value = S.cell_wplace; U.uWMulti.value = S.cell_wmulti; U.uWDeg.value = S.cell_wdeg || 0;
+    U.uFocus.value = S.cell_focus; U.uPathProg.value = S.cell_path;
+    for (let k = 0; k < MOVES.length; k++) U.uScen.value[k] = S[MK[k]];
+    U.uIso.value = explore ? S.cell_iso : -1; U.uSel.value = explore ? S.cell_sel : -1;
+    const bait = explore ? S.cell_bait : STO.bait, pr = Math.max(1e-4, S.cell_prox_r * (explore ? 1 : STO.r));
+    if (bait >= 0) U.uProx.value.set(POS[3 * bait], POS[3 * bait + 1], POS[3 * bait + 2], pr);
+    U.uProxOn.value = S.cell_prox;
+    RU.uReveal.value = S.cell_routes; RU.uAlpha.value = 0.55 * S.cell_route_a; RU.uWPlace.value = S.cell_wplace;
+    RU.uIso.value = U.uIso.value; RU.uFocus.value = S.cell_focus; RU.uProxOn.value = S.cell_prox;
+    G.routes.visible = RU.uReveal.value > 0.0001 && RU.uAlpha.value > 0.001;   // (an invisible set of routes costs a draw and its triangles)
+    IU.uReveal.value = S.cell_ids; IU.uAlpha.value = 0.75 * S.cell_id_a; IU.uIso.value = U.uIso.value; IU.uSel.value = U.uSel.value; IU.uFocus.value = S.cell_focus * 0.6;
+    // organelles: revealed one by one in the story, dimmed when one place is shown alone
+    const isoOrg = explore && S.cell_iso >= 0 ? O.ORG_OF_PLACE[NET.PK[S.cell_iso]] : -2;
+    G.orgMats.forEach((mats, k) => {
+      let a = Math.max(clamp(S.cell_org - k, 0, 1), S.cell_org_base || 0) * S.cell_shell;
+      if (isoOrg > -2) a *= k === isoOrg || k === 0 ? 1 : 0.25;
+      for (const m of mats) {
+        if (m.uniforms) m.uniforms.uA.value = a;
+        else { m.opacity = m.userData.base * a * set.uA.value; m.visible = a * set.uA.value > 0.01; }
+      }
+    });
+    const pb = G.bubble;
+    pb.visible = S.cell_prox > 0.01 && bait >= 0;
+    if (pb.visible) { pb.position.set(POS[3 * bait], POS[3 * bait + 1], POS[3 * bait + 2]); pb.scale.setScalar(pr); pb.material.uniforms.uA.value = 0.6 * S.cell_prox; }
+    const H = G.highlights;
+    const hl = (k, p, a) => { const m = H[k]; if (!m) return; m.material.uniforms.uProg.value = p; m.material.uniforms.uAlpha.value = a; m.visible = a > 0.003 && p > 0.001; };
+    hl('ex', S.cell_ex, explore ? 0 : S.cell_ex_a);
+    hl('cue', S.cell_cue * STO.cueLen, explore ? 0 : S.cell_cue_a);
+    hl('path', S.cell_path, explore ? 0 : S.cell_path_a);
+    hl('xcue', S.cell_cue, explore ? S.cell_cue_a : 0);
+    hl('sel', S.cell_selp, explore ? 0.9 : 0);
+    hl('xpath', S.cell_path, explore ? 1 : 0);
+    // travelling proteins: in the story the ones it lists, at story time t; in explore mode those of a move under way
+    // (a failing one, CFTR, turns red and stops)
+    list.length = 0;
+    if (!explore) {
+      for (const tr of STO.travel) {
+        if (t < tr.t0 - 0.2 || t > tr.a + 0.5) continue;
+        const x = smooth((t - tr.t0) / (tr.t1 - tr.t0));
+        const a = Math.min(smooth((t - tr.t0 + 0.2) / 0.4), 1 - smooth((t - tr.t1) / 0.6));
+        list.push({ from: tr.from, to: tr.to, x, a, col: tr.col, fail: tr.fail });
+      }
+    } else {
+      MOVES.forEach((m, j) => {
+        const s = S[MK[j]];
+        if (s <= 0.002 || s >= 0.998) return;
+        const a = Math.min(smooth(s / 0.08), smooth((1 - s) / 0.08));
+        m.travelers.forEach(([f, to]) => list.push({ from: f, to, x: s, a, col: [1.0, 0.82, 0.3] }));
+        m.fails.forEach(([f, to]) => list.push({ from: f, to, x: s, a: 1, col: [1.0, 0.82, 0.3], fail: true }));
+      });
+    }
+    O.setActors(list);
+  }
+
+  // the copy nearest a ray (a THREE.Raycaster, world coordinates; the model's pickCopyWith, in this frame): proteins not
+  // there now are skipped, and those outside the place shown alone (iso); big hubs win ties. -1: none
+  const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _inv = new THREE.Matrix4();
+  function pick(ray, iso) {
+    _inv.copy(G.world.matrixWorld).invert();
+    const o = _o.copy(ray.ray.origin).applyMatrix4(_inv), d = _d.copy(ray.ray.direction).transformDirection(_inv);
+    const { NC, cDeg, maxCDeg } = NET;
+    let best = -1, bs = Infinity;
+    for (let c = 0; c < NC; c++) {
+      if (!O.isThere(c) || (iso >= 0 && NET.cPlace[c] !== iso)) continue;
+      const vx = POS[3 * c] - o.x, vy = POS[3 * c + 1] - o.y, vz = POS[3 * c + 2] - o.z, t = vx * d.x + vy * d.y + vz * d.z;
+      if (t <= 0) continue;
+      const ang = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - t * t)) / t;
+      if (ang > 0.026) continue;
+      const sc = ang - 0.008 * Math.sqrt(cDeg[c] / maxCDeg) + t * 0.004;
+      if (sc < bs) { bs = sc; best = c; }
+    }
+    return best;
+  }
+
+  return Object.assign(set, {
+    params, update,
+    anchors: { centre: [0, 0, 0], nucleus: O.CELL.nuc.c },
+    labels: [],
+    // the explore view the hand-written story opened on ([lat 18, lon 40, 3.4 above the surface]), as a view
+    cam: { default: [130, 18, 4.4, 0, 0, 0] },
+    highlight, hlScale, pick,
+    story: o => Object.assign(STO, o),
+    model: O,
+  });
+};
+
+
+// ================================================================= SCENE ==
+const GL = {};
+// the cell map's model cell, made once as the story starts (sets/model.js, wrapped by build.mjs as SPATIAL_CELL): its
+// lists, network and layout now, its scene when the set is built (sets/cell.js). Its own renderer is never made: the
+// engine's is the one (buildScene, below), and the model's scene goes into the set's group
+const CM = SPATIAL_CELL({ makeRenderer: () => ({ xr: {}, setPixelRatio() {} }) });
+// the model's names the story and its panes use, as the hand-written story had them
+const { PLACES, MOVES, NET, A, CP, CELL, POS, cpos, latLonOf, placeCss, travelCurve, ORGS, SIG, SIG_A, SIG_DOT, present, proteinReach,
+  placeStats, bestPath, reachInfo, partnersByPlace, placeName, placeShort, matches, findProtein, wherePlaces, isThere, v3 } = CM;
+const MV = Object.fromEntries(MOVES.map((m, k) => [m.key, k]));
+// a bright overlay along links (the set fades it with itself), and the proteins along a path or a set lit up
+const setHighlight = (key, pairs, color, opts) => GL.sets.cell.highlight(key, pairs, color, opts);
+const setFocus = (list, stepped) => CM.setFocus(list, stepped);
+// the sets, in the order they appear in the story: the cell alone
+const SET_ORDER = ['cell'];
+// (no set is drawn in another's frame here; the engine's shared lines keep the hook)
+const FRAME = {};
+const frameOf = k => FRAME[k] || k;
+function buildScene(canvas) {
+  const renderer = HOST.makeRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.xr.enabled = true;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 400);
+  Object.assign(GL, { renderer, scene, camera, canvas });
+  GL.rig = new THREE.Group(); GL.world = new THREE.Group();
+  scene.add(GL.rig); GL.rig.add(GL.world);
+  // lit sets share one sky light and a light from over your shoulder
+  scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1a2233, 0.85));
+  GL.sun = new THREE.DirectionalLight(0xffffff, 0.85);
+  scene.add(GL.sun); scene.add(GL.sun.target);
+  // stars
+  const sr = K.rng(9), sp = new Float32Array(1800 * 3), sc = new Float32Array(1800 * 3);
+  for (let i = 0; i < 1800; i++) {
+    const z = sr() * 2 - 1, t = sr() * Math.PI * 2, r = Math.sqrt(1 - z * z), b = 0.25 + 0.75 * Math.pow(sr(), 3);
+    sp.set([150 * r * Math.cos(t), 150 * z, 150 * r * Math.sin(t)], 3 * i); sc.set([b, b, b * 1.05], 3 * i);
+  }
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(sc, 3));
+  GL.stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 1.3, sizeAttenuation: false, vertexColors: true }));
+  scene.add(GL.stars);
+  // the sets themselves: each built on its own, a step of the load (buildSet, LOAD)
+  GL.sets = {};
 }
-function applyCamera(p) {
-  const fit = GL.fit || 1;
-  const { C, T, up } = cameraPose(p[0], p[1], (p[2] + 1) * fit - 1, p[3], p[4]);
-  GL.camera.position.copy(C); GL.camera.up.copy(up); GL.camera.lookAt(T);
+// one set, built as a step of the load (LOAD) and hidden until the story fades it in; what a set needs built first (the
+// PET scanner's vision row: its 3D organs) is built a slice a step until done (prep; the step runs again while it says no)
+function buildSet(k) {
+  if (SETS[k].prep && !SETS[k].prep(25)) return true;
+  const s = SETS[k](K);
+  GL.sets[k] = s;
+  GL.world.add(s.group);
+  s.setAlpha(0);
 }
+// once every set is built (a step of the load): what joins them (nothing here)
+function sceneJoin() {}
+// show each set as far as S fades it in, and let the visible ones update (the hidden ones idle); in the story a set
+// may be turned to meet the camera (see buildCamera)
+function updateSets(S, t, dt, story) {
+  for (const k of SET_ORDER) {
+    const s = GL.sets[k], a = S[k + '_a'] || 0;
+    s.group.rotation.y = story ? setYaw(k, t) * D2R : 0;
+    s.setAlpha(a);
+    if (a > 0.003) s.update(S, t, dt);
+    else if (s.idle) s.idle(dt);   // a hidden set may build in slices
+  }
+}
+
+// ---------------------------------------------------------------- camera --
+// A view is [az, el, dist, tx, ty, tz]: look at the target (tx, ty, tz) from the
+// direction az (around the vertical, degrees) and el (up, degrees), dist away.
+const _vd = new THREE.Vector3(), _vt = new THREE.Vector3();
+function viewDir(v, out) {
+  const A = v[0] * D2R, E = clamp(v[1], -85, 85) * D2R;
+  return out.set(Math.cos(E) * Math.sin(A), Math.sin(E), Math.cos(E) * Math.cos(A));
+}
+// on a screen narrower than square (a phone held upright) a wide view stands further back: GL.nf is the view's own
+// factor (NARROW in the story; 1 for most views), taken in full at half as wide as tall
+GL.nf = 1;
+const narrowK = () => ((GL.wide && !GL.bare) || !(GL.nf > 1) ? 1 : 1 + (GL.nf - 1) * clamp((1 - (GL.aspect || 1)) / 0.5, 0, 1));
+// on a screen held sideways without the side panel (the panel below, the scene in a strip above it) a view may come
+// closer and aim lower: v[10] and v[11] (LOW in the story), taken in full from 1.2 : 1 on (as GL.fit's strip)
+const lowK = () => (GL.wide || GL.bare ? 0 : clamp(((GL.aspect || 1) - 0.6) / 0.6, 0, 1));
+// (v[7..9]: the target's shift clear of the side panel, FIT in the story; on a screen without a side panel it goes back)
+function applyCamera(v) {
+  const u = GL.wide && !GL.bare ? 0 : 1, L = lowK(), lk = 1 + ((v[10] || 1) - 1) * L;
+  viewDir(v, _vd); _vt.set(v[3] - u * (v[7] || 0), v[4] - u * (v[8] || 0) + L * (v[11] || 0), v[5] - u * (v[9] || 0));
+  GL.camera.position.copy(_vt).addScaledVector(_vd, v[2] * (GL.fit || 1) * narrowK() * lk);
+  GL.camera.up.set(0, 1, 0); GL.camera.lookAt(_vt);
+}
+// sets on show may keep the camera out of their solid parts (as the muscle story's supercomputer does): keepOut takes the camera's
+// position in the set's own frame (t: story time, for the set's turn; null in explore mode) and returns it, moved if
+// need be; still(p) says explore mode should stop swaying the view (GL.still, read next frame)
+const _yA = new THREE.Vector3(0, 1, 0), _kp = new THREE.Vector3();
+function keepCamera(S, t) {
+  GL.still = false;
+  for (const k of SET_ORDER) {
+    const s = GL.sets[k];
+    if (!s.keepOut || (S[k + '_a'] || 0) < 0.05) continue;
+    const yaw = t === null ? 0 : setYaw(k, t) * D2R;
+    _kp.copy(GL.camera.position).applyAxisAngle(_yA, -yaw);
+    const p = [_kp.x, _kp.y, _kp.z], q = s.keepOut(p);
+    if (s.still && s.still(q)) GL.still = true;
+    if (q !== p) { GL.camera.position.copy(_kp.set(q[0], q[1], q[2]).applyAxisAngle(_yA, yaw)); GL.camera.lookAt(_vt); }
+  }
+}
+// the engine's resize with the hand-written story's framing: no strip fit on a small screen held sideways, and in focus
+// mode the cell's own fit (it reaches 1.3 to the sides at fit 1: the engine's scenes reach 1)
 function resize() {
   GL.bare = !!(HOST.focus && HOST.focus());   // focus mode (the shell's): the 3D alone on the page, no panel to clear
   if (GL.renderer.xr.isPresenting) return;
@@ -1733,7 +2388,7 @@ function resize() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   const wide = w >= 900;
-  GL.wide = wide;
+  GL.wide = wide; GL.aspect = w / h;
   if (GL.bare) camera.setViewOffset(w, h, 0, 0.05 * h, w, h);   // (its middle a little above the page's: more bar below)
   else if (wide) camera.setViewOffset(w, h, -0.14 * w, 0, w, h);
   else camera.setViewOffset(w, h, 0, 0.21 * h, w, h);
@@ -1743,6 +2398,15 @@ function resize() {
   if (GL.bare) GL.fit = Math.max(1, 0.95 / Math.max(0.25, Math.min(0.45 * h - 48, 0.55 * h - 126) / (0.5 * h)), 1.3 * h / w);
   camera.updateProjectionMatrix();
 }
+// the sun comes from over the viewer's left shoulder; point sizes follow the screen (and the world's scale in a headset)
+const LV = new THREE.Vector3(), _v2 = new THREE.Vector2();
+function updateLight(xr) {
+  LV.set(-0.5, 0.6, 1.0).normalize().applyQuaternion(xr ? XR.headQ : GL.camera.quaternion);
+  GL.sun.position.copy(LV); GL.sun.target.position.set(0, 0, 0);
+  if (xr) K.U.uPx.value = XR.viewH * 0.5 * XR.R;
+  else K.U.uPx.value = GL.renderer.getDrawingBufferSize(_v2).y * 0.5;
+}
+
 
 // ================================================================== STORY ==
 // Narration timing: [time in the recording, original story cue]. The story's
@@ -1801,23 +2465,32 @@ const CH = [
   { key: 'outro', name: 'Recap', a: 206, b: 220 },
 ];
 CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); }); // chapter times on the recording's clock
+// the engine's own params beside the set's (DEF): none; none keyed at an even pace or on a log scale (evalTrack)
+const DEF_MORE = {}, LIN = new Set(), LOG = new Set();
 const C = Object.fromEntries(CH.map(c => [c.key, c]));
-const MV = Object.fromEntries(MOVES.map((m, k) => [m.key, k]));
 
-const DEF = { org: 0, org_base: 0, cell_a: 1, node_reveal: 0, route_reveal: 0, route_alpha: 1, id_reveal: 0, id_alpha: 1, w_place: 1, w_multi: 0,
-  focus: 0, path_prog: 0, path_alpha: 1, ex_prog: 0, ex_alpha: 1, cue_prog: 0, cue_alpha: 1, prox: 0, prox_r: 0,
-  s0: 0, s1: 0, s2: 0, s3: 0, s4: 0, s5: 0, s6: 0 };
+// every param of every set, at rest; the sets themselves start hidden
+const DEF = {};
+// (DEF_MORE: params of the engine's own beside the sets'; LOG: params tweened on a log scale, the story's and the sets')
+function buildDefaults() {
+  for (const k of SET_ORDER) Object.assign(DEF, GL.sets[k].params);
+  for (const k of SET_ORDER) DEF[k + '_a'] = 0;
+  Object.assign(DEF, DEF_MORE);
+  for (const k of SET_ORDER) for (const n of GL.sets[k].log || []) LOG.add(n);
+}
 const TR = {};
 const key = (n, t, v) => { (TR[n] = TR[n] || []).push([t, v]); };
 const ramp = (n, t0, t1, v0, v1) => { key(n, t0, v0); key(n, t1, v1); };
+// a param at story time t, eased between its keys; LIN's run at an even pace, LOG's on a log scale (the story's logMix)
 function evalTrack(n, t) {
   const ks = TR[n];
   if (!ks) return DEF[n];
   if (t <= ks[0][0]) return ks[0][1];
   for (let i = 1; i < ks.length; i++) {
     if (t <= ks[i][0]) {
-      const [t0, v0] = ks[i - 1], [t1, v1] = ks[i];
-      return t1 <= t0 ? v1 : v0 + (v1 - v0) * smooth((t - t0) / (t1 - t0));
+      const [t0, v0] = ks[i - 1], [t1, v1] = ks[i], x = (t - t0) / (t1 - t0);
+      if (t1 <= t0) return v1;
+      return LOG.has(n) ? logMix(v0, v1, smooth(x)) : v0 + (v1 - v0) * (LIN.has(n) ? x : smooth(x));
     }
   }
   return ks[ks.length - 1][1];
@@ -1829,40 +2502,30 @@ function storyState(t) {
 }
 const fadeVal = (t, a, b, d) => (t <= a || t >= b ? 0 : Math.min(smooth((t - a) / d), smooth((b - t) / d)));
 
-const ST = { labels: [], items: [], hopEnds: [], travel: [] };
+const ST = { labels: [], items: [], stand: [] };   // (stand: the headset's stand views, see standView)
+// a set's camera view by name (falls back to its default view)
+// (with the story's own framing on top: FIT)
+const view = (k, name) => {
+  const c = GL.sets[k].cam, v = (c[name] || c.default).slice(), f = c[name] && FIT[k] && FIT[k][name];
+  if (f) for (let i = 0; i < f.length; i++) v[i] += f[i];
+  return v;
+};
+// the part of a view's FIT that moves its target clear of the side panel: on a screen without one (a phone, a narrow
+// window) applyCamera takes it back, so the view stays centred there
+const fitShift = (k, name) => { const f = GL.sets[k].cam[name] && FIT[k] && FIT[k][name]; return f ? [f[3] || 0, f[4] || 0, f[5] || 0] : [0, 0, 0]; };
+// (the story's own lists beside the engine's: the growth signal's hand-overs and the travelling proteins)
+Object.assign(ST, { hopEnds: [], travel: [] });
+// no view is nudged clear of the side panel (FIT), none stands further back on a phone held upright (NARROW)
+const FIT = {}, NARROW = {};
+const narrowOf = (k, name) => (NARROW[k] && NARROW[k][name]) || 1;
+// a set's anchor point, in the set's own coordinates
+function anchorOf(k, at) {
+  const s = GL.sets[k];
+  let p = typeof at === 'string' ? s.anchors[at] : at;
+  if (typeof p === 'function') p = p();
+  return p || [0, 0, 0];
+}
 
-// ------------------------------------------------------------- statistics --
-// Is a copy there, given how far each move has gone?
-function present(c, scen) {
-  const k = NET.cScen[c];
-  if (!k) return true;
-  const s = scen[k - 1];
-  return NET.cMode[c] === 2 ? s >= 0.5 : s < 0.5;
-}
-// which pairs of proteins can reach each other, over the copies that are there
-function proteinReach(useCopy) {
-  const { NC, P, cProt, adjS, adj } = NET;
-  const comp = new Int32Array(NC).fill(-1);
-  let nc = 0;
-  for (let s = 0; s < NC; s++) {
-    if (comp[s] >= 0 || !useCopy(s)) continue;
-    const st = [s]; comp[s] = nc;
-    while (st.length) { const u = st.pop(); for (let k = adjS[u]; k < adjS[u + 1]; k++) { const v = adj[k]; if (comp[v] < 0 && useCopy(v)) { comp[v] = nc; st.push(v); } } }
-    nc++;
-  }
-  // proteins in the same component reach each other
-  const sets = Array.from({ length: P }, () => new Set());
-  for (let c = 0; c < NC; c++) if (comp[c] >= 0) sets[cProt[c]].add(comp[c]);
-  return { sets, reach: (a, b) => { for (const x of sets[a]) if (sets[b].has(x)) return true; return false; } };
-}
-function placeStats() {
-  const { E, eu, ev, cPlace, P, pPlaces } = NET;
-  let same = 0;
-  for (let e = 0; e < E; e++) if (cPlace[eu[e]] === cPlace[ev[e]]) same++;
-  let share = 0, pairs = 0;
-  for (let a = 0; a < P; a++) for (let b = a + 1; b < P; b++) { pairs++; if (pPlaces[a].some(x => pPlaces[b].includes(x))) share++; }
-  return { same: same / E, rnd: share / pairs };
-}
 
 function buildStory() {
   const { P, NC, E, sym, cProt, pPlaces } = NET;
@@ -1968,43 +2631,44 @@ function buildStory() {
   buildCamera(path, bait);
   // ------------------------------------------------------------ timeline keys
   let a, b;
-  ramp('org', 0.5, 3, 0, 1); ramp('org_base', 1.5, 6, 0, 0.3);
+  key('cell_a', 0, 1);   // (the cell is on show throughout: its fade, the engine's, at 1 from the start)
+  ramp('cell_org', 0.5, 3, 0, 1); ramp('cell_org_base', 1.5, 6, 0, 0.3);
   a = C.rooms.a; b = C.rooms.b;
   const used = [];
   for (let k = 1; k < ORGS.length; k++) {
     const t = a + 1.7 + 2 * (k - 1);
-    ramp('org', a + 1.5 + 2 * (k - 1), a + 2.8 + 2 * (k - 1), k, k + 1);
+    ramp('cell_org', a + 1.5 + 2 * (k - 1), a + 2.8 + 2 * (k - 1), k, k + 1);
     const p = orgAnchor(k, t, used);
     used.push(p);
     labelAt(p, `<b>${ORGS[k]}</b>`, t, b - 0.6, 'cyn');
     // (sound effects: each compartment pops in, a step up a pentatonic scale)
     sfxCue(a + 1.5 + 2 * (k - 1), 'bubble', null, p, { pitch: Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][k - 1] / 12), gain: 0.25, seq: true });
   }
-  ramp('cell_a', b - 1, b + 2, 1, 0.75);
+  ramp('cell_shell', b - 1, b + 2, 1, 0.75);
   a = C.address.a; b = C.address.b;
-  ramp('node_reveal', a + 2, a + 9, 0, 1);
+  ramp('cell_nodes', a + 2, a + 9, 0, 1);
   [['EGFR@pm', 'on the cell surface'], ['HSPA5', 'inside the ER'], ['TOMM40', 'gate into mitochondria'], ['NPM1', 'in the nucleolus'], ['CAT', 'in a peroxisome'], ['GOLGA2', 'on the Golgi']]
     .forEach(([s, t], k) => label(CP(s), `<b>${sym[cProt[CP(s)]]}</b>${t}`, a + 7.5 + 0.8 * k, b - 0.6, ''));
   a = C.local.a; b = C.local.b;
-  ramp('route_reveal', a + 3, a + 12, 0, 1);
-  ramp('ex_prog', a + 10.5, a + 13, 0, 1); ramp('ex_alpha', b - 2, b, 1, 0);
+  ramp('cell_routes', a + 3, a + 12, 0, 1);
+  ramp('cell_ex', a + 10.5, a + 13, 0, 1); ramp('cell_ex_a', b - 2, b, 1, 0);
   label(CP('EGF'), '<b>EGF</b>outside', a + 10.5, b - 0.6, 'tl');
   label(CP('EGFR@pm'), '<b>EGFR</b>in the membrane', a + 11.2, b - 0.6, 'tl');
   label(CP('GRB2'), '<b>GRB2</b>just inside', a + 11.9, b - 0.6, 'tl');
   a = C.multi.a; b = C.multi.b;
-  ramp('id_reveal', a + 2, a + 6, 0, 1);
-  ramp('focus', a + 7, a + 8.5, 0, 1); ramp('focus', a + 12.5, a + 14, 1, 0);
+  ramp('cell_ids', a + 2, a + 6, 0, 1);
+  ramp('cell_focus', a + 7, a + 8.5, 0, 1); ramp('cell_focus', a + 12.5, a + 14, 1, 0);
   NET.pCopies[A('CTNNB1')].forEach((c, k) => label(c, `<b>CTNNB1</b>${['at the membrane', 'in the cytoplasm', 'in the nucleus'][k]}`, a + 7.4 + 0.6 * k, a + 13, 'amb'));
-  ramp('w_multi', a + 13, a + 15, 0, 1); ramp('w_multi', b - 1.5, b + 0.5, 1, 0);
+  ramp('cell_wmulti', a + 13, a + 15, 0, 1); ramp('cell_wmulti', b - 1.5, b + 0.5, 1, 0);
   a = C.signal.a; b = C.signal.b;
-  ramp('focus', a + 1, a + 3, 0, 1); ramp('focus', b - 2, b, 1, 0); ramp('path_alpha', b - 2, b, 1, 0);
+  ramp('cell_focus', a + 1, a + 3, 0, 1); ramp('cell_focus', b - 2, b, 1, 0); ramp('cell_path_a', b - 2, b, 1, 0);
   {
     const dur = 11.5 / L, pause = 0.25;
     let t = a + 5.5;
-    key('path_prog', t, 0);
+    key('cell_path', t, 0);
     label(path[0], `<b>EGF</b>growth signal`, a + 5, b - 1.2, 'tl');
     for (let k = 0; k < L; k++) {
-      key('path_prog', t + dur - pause, k + 1);
+      key('cell_path', t + dur - pause, k + 1);
       ST.hopEnds.push(t + dur - pause);
       const c = path[k + 1], moveStep = cProt[c] === cProt[path[k]];
       const tag = { 1: 'receptor', 4: 'RAS switch', 7: 'ERK', 8: 'ERK in the nucleus', 10: 'gene switch' }[k + 1];
@@ -2015,8 +2679,8 @@ function buildStory() {
   }
   a = C.move.a; b = C.move.b;
   const nfk = MOVES[MV.nfkb];
-  ramp('cue_prog', a + 7, a + 11, 0, 1); ramp('cue_alpha', a + 15, a + 17, 1, 0);
-  ramp('s' + MV.nfkb, a + 13, a + 17, 0, 1); ramp('s' + MV.nfkb, b - 1.5, b, 1, 0);
+  ramp('cell_cue', a + 7, a + 11, 0, 1); ramp('cell_cue_a', a + 15, a + 17, 1, 0);
+  ramp('cell_s' + MV.nfkb, a + 13, a + 17, 0, 1); ramp('cell_s' + MV.nfkb, b - 1.5, b, 1, 0);
   nfk.travelers.forEach(([f, to], k) => ST.travel.push({ from: f, to, t0: a + 13 + 0.3 * k, t1: a + 17 + 0.3 * k, a: b - 2, col: [1.0, 0.82, 0.3] }));
   label(CP('RELA@cyto'), '<b>RELA</b>NF-κB, waiting', a + 1.6, a + 13.5, 'amb');
   label(CP('NFKBIA'), '<b>IκBα</b>its inhibitor', a + 2.2, a + 15, 'amb');
@@ -2024,15 +2688,15 @@ function buildStory() {
   label(CP('RELA@nuc'), '<b>RELA</b>in the nucleus', a + 17, b - 1.5, 'amb');
   nf.gained.forEach((p, k) => label(NET.pCopies[p][0], `<b>${sym[p]}</b>new partner`, a + 17.6 + 0.5 * k, b - 1.5, 'grn'));
   a = C.prox.a; b = C.prox.b;
-  ramp('prox', a + 4, a + 6, 0, 1); ramp('prox', b - 2, b, 1, 0);
-  ramp('prox_r', a + 4, a + 8, 0, 1);
+  ramp('cell_prox', a + 4, a + 6, 0, 1); ramp('cell_prox', b - 2, b, 1, 0);
+  ramp('cell_prox_r', a + 4, a + 8, 0, 1);
   label(bait, `<b>${sym[cProt[bait]]}</b>bait`, a + 4, b - 1, 'grn');
   a = C.disease.a; b = C.disease.b;
-  ramp('s' + MV.cf, a + 5, a + 8, 0, 1); ramp('s' + MV.cf, b - 1, b + 1, 1, 0);
+  ramp('cell_s' + MV.cf, a + 5, a + 8, 0, 1); ramp('cell_s' + MV.cf, b - 1, b + 1, 1, 0);
   MOVES[MV.cf].fails.forEach(([f, to]) => ST.travel.push({ from: f, to, t0: a + 5, t1: a + 9, a: a + 9, fail: true, col: [1.0, 0.82, 0.3] }));
   label(CP('CFTR@er'), '<b>CFTR</b>caught in the ER', a + 5, b - 1, 'amb');
   label(CP('CFTR@pm'), '<b>CFTR</b>never arrives', a + 6, a + 11, 'amb');
-  ramp('s' + MV.als, a + 13, a + 17, 0, 1); ramp('s' + MV.als, b - 1, b + 1, 1, 0);
+  ramp('cell_s' + MV.als, a + 13, a + 17, 0, 1); ramp('cell_s' + MV.als, b - 1, b + 1, 1, 0);
   MOVES[MV.als].travelers.forEach(([f, to]) => ST.travel.push({ from: f, to, t0: a + 13, t1: a + 17, a: b - 1.5, col: [1.0, 0.82, 0.3] }));
   label(CP('TARDBP@nuc'), '<b>TDP-43</b>leaves the nucleus', a + 12.5, a + 16, 'amb');
   label(CP('TARDBP@cyto'), '<b>TDP-43</b>clumps in the cytoplasm', a + 16.5, b - 1, 'amb');
@@ -2068,8 +2732,11 @@ function buildStory() {
   setHighlight('cue', cue.slice(0, -1).map((c, k) => [c, cue[k + 1]]), SIG, { radius: 0.004, fade: SIG_A, hops: cue.slice(0, -1).map((_, k) => k + 1) });
   setHighlight('path', path.slice(0, -1).map((c, k) => [c, path[k + 1]]), SIG, { radius: 0.0055, fade: SIG_A, hops: path.slice(0, -1).map((_, k) => k + 1) });
   ST.cueLen = cue.length - 1;
+  // (what the set draws from the story's own lists: its travelling proteins, the bait, the relay's length)
+  GL.sets.cell.story({ travel: ST.travel, bait: ST.prox.bait, r: ST.prox.r, cueLen: ST.cueLen });
 
 }
+
 // ------------------------------------------------------------ camera: orbit the cell, lean in on the action
 function buildCamera(path, bait) {
   const dirOf = list => latLonOf(v3.norm(list.reduce((s, c) => v3.add(s, v3.norm(cpos(c))), [0, 0, 0])));
@@ -2100,8 +2767,7 @@ function buildCamera(path, bait) {
 // where to pin an organelle's label at time t: an instance on the side facing the camera,
 // away from the labels already placed
 function orgAnchor(k, t, used) {
-  const cam = storyCam(t), pose = cameraPose(cam[0], cam[1], cam[2] + 1, cam[3], cam[4]);
-  const cd = v3.norm([pose.C.x, pose.C.y, pose.C.z]);
+  const cd = camDir(camAt(t));
   const score = p => v3.dot(v3.norm(p), cd) * 0.6 + Math.min(...used.map(u => v3.len(v3.sub(u, p))), 0.6);
   const pick = list => list.reduce((b, p) => (score(p) > score(b) ? p : b));
   const { nuc, nucl } = CELL;
@@ -2113,9 +2779,9 @@ function orgAnchor(k, t, used) {
       const d = v3.norm([Math.cos(i * 2.39), Math.sin(i * 0.7) * 0.8, Math.sin(i * 2.39)]);
       if (CELL.erMask(d, 2) > 0.4 && v3.dot(d, cd) > 0.3) cands.push(v3.add(nuc.c, v3.mul(d, CELL.er.r[2])));
     }
-    return cands.length ? pick(cands) : GL.orgAnchor[3];
+    return cands.length ? pick(cands) : CM.GL.orgAnchor[3];
   }
-  if (k === 4) return GL.orgAnchor[4];
+  if (k === 4) return CM.GL.orgAnchor[4];
   if (k === 5) return pick(CELL.mitos.map(o => o.c));
   if (k === 6) return pick(CELL.lysos.map(o => o.c));
   if (k === 7) return pick(CELL.endos.map(o => o.c));
@@ -2134,7 +2800,7 @@ function spinEase(t, D) {
   if (t > D - r) return 1 - v * (D - t) * (D - t) / (2 * r);
   return v * (t - r / 2);
 }
-function storyCam(t) {
+function camAt(t) {
   const wp = ST.wp;
   if (t <= wp[0][0]) return wp[0].slice(1, 6);
   for (let i = 1; i < wp.length; i++) {
@@ -2147,76 +2813,108 @@ function storyCam(t) {
   return wp[wp.length - 1].slice(1, 6);
 }
 
-// ------------------------------------------------- travelling proteins --
-// a bright dot that follows a protein from one place to another (or tries to)
-const TRV = { curves: new Map() };
-function travelPoint(from, to, x, out) {
-  const k = from + '>' + to;
-  let cv = TRV.curves.get(k);
-  if (!cv) { cv = travelCurve(from, to, 60); TRV.curves.set(k, cv); }
-  const u = clamp(x, 0, 1) * 60, i = Math.min(59, Math.floor(u)), f = u - i;
-  for (let j = 0; j < 3; j++) out[j] = cv[3 * i + j] * (1 - f) + cv[3 * i + 3 + j] * f;
-  return out;
+// the camera's direction from the cell's middle at [lat, lon] (degrees): the hand-written story's camera looked at the
+// point of the cell's surface there, from further out along the same line (its tilt and heading are 0 throughout)
+function camDir(c) {
+  const la = c[0] * D2R, lo = c[1] * D2R;
+  return [Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)];
 }
-const _tp = [0, 0, 0];
-// list: [{from, to, x (0..1 along the way), a (alpha), col, fail}]
-function setActors(list) {
-  const g = GL.actors.geometry, p = g.attributes.position, c = g.attributes.aCol, al = g.attributes.aA;
-  for (let k = 0; k < 8; k++) {
-    const it = list[k];
-    if (!it || it.a <= 0.001) { al.array[k] = 0; continue; }
-    const x = it.fail ? Math.min(it.x, 0.35) : it.x;
-    travelPoint(it.from, it.to, x, _tp);
-    p.array.set(_tp, 3 * k);
-    const red = it.fail ? smooth((it.x - 0.3) / 0.25) : 0;
-    c.array.set([it.col[0], it.col[1] * (1 - red) + 0.25 * red, it.col[2] * (1 - red) + 0.18 * red], 3 * k);
-    al.array[k] = it.a * (it.fail ? 1 - smooth((it.x - 0.55) / 0.35) : 1);
-  }
-  p.needsUpdate = true; c.needsUpdate = true; al.needsUpdate = true;
-}
-function storyActors(t) {
-  const list = [];
-  for (const tr of ST.travel) {
-    if (t < tr.t0 - 0.2 || t > tr.a + 0.5) continue;
-    const x = smooth((t - tr.t0) / (tr.t1 - tr.t0));
-    const a = Math.min(smooth((t - tr.t0 + 0.2) / 0.4), 1 - smooth((t - tr.t1) / 0.6));
-    list.push({ from: tr.from, to: tr.to, x, a, col: tr.col, fail: tr.fail });
-  }
-  setActors(list);
-}
+// [lat, lon, dist above the surface] as the engine's view [az, el, dist, tx, ty, tz], looking at the cell's middle along
+// that line (the same picture: the surface point is on it), and back
+const toView = c => [c[1] + 90, c[0], c[2] + 1, 0, 0, 0];
+const fromView = v => [v[1], v[0] - 90, v[2] - 1, 0, 0];
+// the story's view at time t (frame, enterExplore, the headset's xrPlace), then the narrow factor (1) and FIT's shift (none)
+function storyCam(t) { const v = toView(camAt(t)); v.push(1, 0, 0, 0); return v; }
+// the cell never turns to meet the camera (it is the only set)
+const setYaw = () => 0;
 
 // ---------------------------------------------------------------- labels --
-const LBL = { story: ST.labels, extra: [] };
-function label(i, html, tIn, tOut, cls) {
+// Story labels are pinned to a set's anchor for a stretch of story time; each
+// set also brings its own labels, shown whenever its params call for them.
+const LBL = { story: ST.labels, sets: [], extra: [] };
+function labelEl(html, cls) {
   const el = document.createElement('div');
   el.className = 'lbl ' + (cls || '');
   el.innerHTML = html;
   el.style.opacity = 0;
   $('#labels').appendChild(el);
-  ST.labels.push({ el, i, tIn, tOut, o: -1 });
+  return el;
 }
-// a label at a point in the cell rather than on a protein
+// a label's rest after its bold part; a long one (more than a mark such as ' · hub' or ' · 1.2×') gives way on narrow
+// screens (placeLabels)
+const sfxSpan = r => (!r ? '' : String(r).length > 8 ? `<span class="sx">${esc(r)}</span>` : esc(r));
+function buildSetLabels() {
+  for (const k of SET_ORDER) for (const L of GL.sets[k].labels || []) {
+    // (a label's text may be a function: it follows what the set shows, and the pass story's language, see labelText)
+    const fn = typeof L.text === 'function' ? L.text : null, [b, r] = fn ? fn() : L.text;
+    LBL.sets.push({ kind: 'set', el: labelEl(`<b>${esc(b)}</b>${sfxSpan(r)}`, L.cls), set: k, at: L.at, alpha: L.alpha, minor: !!L.minor, o: -1,
+      fn, tx: fn ? b + '|' + r : '', none: !b && !r, cls: L.cls });
+  }
+}
+// a story label on a protein's copy i (or at a point p: labelAt), shown from tIn to tOut; its words kept for the headset's
+// sprite (txt: the bold name, the rest and its colour, teal among them)
+function label(i, html, tIn, tOut, cls) {
+  const el = labelEl(html, cls), b = el.querySelector('b'), bold = b ? b.textContent : '';
+  ST.labels.push({ kind: 'story', el, set: 'cell', at: i >= 0 ? cpos(i) : [0, 0, 0], tIn, tOut, o: -1, txt: [bold, el.textContent.slice(bold.length).trim(), cls || ''] });
+}
 function labelAt(p, html, tIn, tOut, cls) {
   label(-1, html, tIn, tOut, cls);
-  ST.labels[ST.labels.length - 1].p = p;
+  ST.labels[ST.labels.length - 1].at = p;
 }
+// a set label shows as far as its set is in and its own rule allows
+// (labels a set marks as minor give way on narrow screens)
+const setLabelAlpha = (L, S) => {
+  const a = S[L.set + '_a'] || 0;
+  if (a < 0.5 || (L.minor && !GL.wide && !XR.on)) return 0;
+  const v = (2 * a - 1) * clamp(L.alpha ? L.alpha(S) : 1, 0, 1);
+  if (v > 0) labelText(L);
+  return L.none ? 0 : v;
+};
+// where a label points, in the world's own coordinates (a life-size set through its holder, GL.life: the pass story's fish)
 const _v = new THREE.Vector3();
 function labelPos(L, out) {
-  if (L.p) return out.set(L.p[0], L.p[1], L.p[2]);
-  return nodePos(L.i, 0, out);
+  const p = anchorOf(L.set, L.at), g = GL.sets[L.set].group;
+  out.set(p[0], p[1], p[2]).applyMatrix4(g.matrix);
+  return g.parent === GL.life ? out.applyMatrix4(GL.life.matrix) : out;
 }
-// labels on screen: pinned next to their protein, nudged down where they would overlap
+// labels on screen: pinned next to their point, nudged down where they would overlap, and
+// kept clear of the side panel, the timeline and the edge of the screen
 const _placed = [];
+// (v224) where the side panel and the timeline are, read at the start of a page's frame (labelRead, frame), before the
+// frame writes anything, so the read finds the layout done and forces none; placeLabels reads them itself in a frame
+// that did not (the stories with frames of their own)
+const LRECT = { f: -1, pr: null, bar: 0 };
+function labelRead() {
+  LRECT.f = window.__frames || 0;
+  LRECT.pr = $('#panel').getBoundingClientRect(); LRECT.bar = $('#bar').getBoundingClientRect().top || window.innerHeight;
+}
 function placeLabels(list, alphaOf) {
   _placed.length = 0;
-  const vis = [];
+  const vis = [], W = window.innerWidth, H = window.innerHeight;
+  if (LRECT.f !== (window.__frames || 0)) labelRead();
+  const pr = LRECT.pr, barTop = LRECT.bar;
   for (const L of list) {
-    const o = Math.round(alphaOf(L) * 100) / 100;
+    let o = Math.round(alphaOf(L) * 100) / 100, x = 0, y = 0;
+    if (o > 0) {
+      labelPos(L, _v).applyMatrix4(GL.world.matrixWorld).project(GL.camera);
+      if (_v.z > 1 || Math.abs(_v.x) > 1.2 || Math.abs(_v.y) > 1.2) o = 0;
+    }
+    if (o > 0) {
+      // (on a narrow screen a label's long rest is left out: the panel says it, and the scene there is small)
+      if (L.nar !== !GL.wide) { L.nar = !GL.wide; const sx = L.el.querySelector('.sx'); if (sx) sx.style.display = L.nar ? 'none' : ''; L.w = 0; }
+      if (!L.w) { L.w = L.el.offsetWidth || 120; L.h = L.el.offsetHeight || 22; }
+      const sx = (_v.x * 0.5 + 0.5) * W;
+      x = sx + 9; y = (-_v.y * 0.5 + 0.5) * H - 11;
+      if (pr.width && y + L.h > pr.top && y < pr.bottom && x < pr.right + 6) {
+        // a point just beside the panel keeps its label next to the panel; one behind it shows none
+        if (GL.wide && sx > pr.right - 40) x = pr.right + 6; else o = 0;
+      }
+      if (y + L.h > barTop - 4 || y < 50) o = 0;
+      x = Math.max(6, Math.min(x, W - L.w - 6));
+    }
     if (o !== L.o) { L.el.style.opacity = o; L.o = o; }
     if (o <= 0) continue;
-    labelPos(L, _v).project(GL.camera);
-    if (!L.w) { L.w = L.el.offsetWidth || 120; L.h = L.el.offsetHeight || 22; }
-    vis.push([L, (_v.x * 0.5 + 0.5) * window.innerWidth + 9, (-_v.y * 0.5 + 0.5) * window.innerHeight - 11]);
+    vis.push([L, x, y]);
   }
   vis.sort((p, q) => p[2] - q[2]);
   for (const [L, x, y0] of vis) {
@@ -2231,11 +2929,13 @@ function placeLabels(list, alphaOf) {
   }
 }
 
+
 // ------------------------------------------------------------ panel update --
 let curCh = null;
 function updateStoryDOM(t) {
   const c = CH.find(c => t >= c.a && t < c.b) || CH[CH.length - 1];
   if (c !== curCh) {
+    // which proteins glow while a chapter shows a set of them (beta-catenin's copies, the growth signal's path)
     const fs = ST.focusSets && ST.focusSets[c.key];
     setFocus(fs || null, c.key === 'signal');
     ST.items.forEach(it => it.sec.classList.toggle('on', it.ch === c));
@@ -2256,27 +2956,28 @@ function updateStoryDOM(t) {
     const p = $('#panel'), over = fresh.getBoundingClientRect().bottom - (p.getBoundingClientRect().bottom - parseFloat(getComputedStyle(p).paddingBottom));
     if (over > 0) p.scrollTo({ top: p.scrollTop + over, behavior: 'smooth' });
   }
-  for (const g of it.grow) {
-    const s = Math.round(smooth((t - g.at) / 1.2) * 100) / 100;
-    if (s !== g.s) { g.el.style.transform = `scaleY(${s})`; g.s = s; }
-  }
   if (c.key === 'title') {
     const arc = $('#titleArc');
     if (arc) { arc.setAttribute('stroke-dashoffset', (1 - smooth((t - 0.5) / 2.2)).toFixed(3)); $('#titleDot').setAttribute('opacity', smooth((t - 2.5) / 0.4)); }
   }
+  // the growth signal's steps, counted as they are taken
   if (c.key === 'signal') {
     const n = ST.hopEnds.filter(x => t >= x).length;
     $('#steps').textContent = n;
     $('#stepsWord').textContent = n === 1 ? 'step' : 'steps';
   }
 }
-
 // ------------------------------------------------------------- timeline UI --
-function buildTimeline() {
+function trackHTML() {
   const tr = $('#track');
   tr.innerHTML = '<div class="rail"></div><div class="done"></div>' + CH.slice(1).map(c =>
     `<div class="tick" data-k="${c.key}" style="left:${(100 * c.na / T_END).toFixed(2)}%"></div><div class="name" data-k="${c.key}" style="left:${(100 * c.na / T_END).toFixed(2)}%">${c.name}</div>`).join('') + '<div class="knob"></div>';
   tr.setAttribute('aria-valuemax', Math.round(T_END));
+}
+// (the track's ticks and names: trackHTML, the story's own where it makes them again)
+function buildTimeline() {
+  const tr = $('#track');
+  trackHTML();
   const seekAt = ev => {
     const r = tr.getBoundingClientRect();
     APP.seek(clamp((ev.clientX - r.left) / r.width, 0, 1) * T_END);
@@ -2316,31 +3017,51 @@ function updateTimeline(t, playing) {
 }
 
 // ================================================================ EXPLORE ==
-const X = { color: 'place', cell: 'on', routes: 0.7, sel: -1, selCopy: -1, path: null, count: 0, iso: -1, tab: 'protein',
+// Explore mode: the cell and five tabs (Protein, Paths, Places, Moves, Proximity), the hand-written story's panes and their
+// headset twins (draw*Pane, e6_panels.js); what the panes pick reaches the cell through its params (exploreStep)
+const X = { scene: 'cell', ctl: {}, t0: 0, color: 'place', cell: 'on', routes: 0.7, sel: -1, selCopy: -1, path: null, count: 0, iso: -1, tab: 'protein',
   scen: new Array(MOVES.length).fill(0), moveT: new Array(MOVES.length).fill(-1), bait: -1, proxR: 0.09 };
-const XS = Object.assign({}, DEF, { org: ORGS.length, node_reveal: 1, route_reveal: 1, id_reveal: 1, sel_prog: 0, w_deg: 0, cue_prog: 0, cue_alpha: 0 });
-const orbit = { cur: [18, 40, 3.4, 0, 0], from: null, to: null, t0: 0, dur: 1.4 };
+// explore mode's params (the set's, eased towards what the panes ask: exploreStep), filled from DEF as the story is written
+const XS = {};
+// the explore camera, a view [az, el, dist, tx, ty, tz] (the engine's): about the cell's middle (toView, e3_story.js)
+const orbit = { cur: [130, 18, 4.4, 0, 0, 0], from: null, to: null, t0: 0, dur: 1.4 };
 const CUE_S = 1.6, MOVE_S = 3.2;
-const scenNow = () => MOVES.map((_, k) => XS['s' + k]);
-// (v224) one scratch list, not a new array a call: pickCopyRay asks for each of the 282 copies, per controller, every
-// headset frame in explore mode
-const SCEN_K = MOVES.map((_, k) => 's' + k), _scen = new Array(MOVES.length).fill(0);
-const isThere = c => { for (let k = 0; k < SCEN_K.length; k++) _scen[k] = XS[SCEN_K[k]]; return present(c, _scen); };
+// the cell has no controls of its own (the panes and the bar below are the story's): the engine's frame asks for its view
+// by them all the same (viewCam: none, so its default)
+const ctlsOf = k => GL.sets[k].controls || [];
+const ctlValue = (k, c) => (X.ctl[k] && X.ctl[k][c.key] !== undefined ? X.ctl[k][c.key] : c.options[0][0]);
+const ctlOf = (k, key) => ctlsOf(k).find(c => c.key === key);
+const CAM_ALIAS = {}, API = {};
+function camFor(k, v) {
+  const c = GL.sets[k].cam || {}, al = CAM_ALIAS[k] || {};
+  for (const x of [al[v], v]) if (x && c[x]) return x;
+  return null;
+}
+const viewCam = k => { const c = ctlOf(k, 'view'); return c ? camFor(k, ctlValue(k, c)) : null; };
+const api = k => API[k] || (API[k] = (GL.sets[k] && GL.sets[k].api ? GL.sets[k].api() : null) || {});
+// work for the next frame, once the sets have drawn what was just picked (their anchors follow their params)
+const NEXT = [];
+
+const scenNow = () => MOVES.map((_, k) => XS['cell_s' + k]);
+// which copies are there (isThere, the model's) follows how far each move has gone in explore mode
+const syncScen = () => { for (let k = 0; k < MOVES.length; k++) CM.SCEN[k] = XS['cell_s' + k]; };
 
 function exploreStep(dt, now) {
   const k = 1 - Math.exp(-dt * 5);
   const pathOn = X.path && X.tab === 'path';
-  const tg = { w_place: X.color === 'place' ? 1 : 0, w_multi: X.color === 'multi' ? 1 : 0, w_deg: X.color === 'deg' ? 1 : 0,
-    cell_a: X.cell === 'on' ? 1 : X.cell === 'faint' ? 0.35 : 0,
-    route_alpha: X.routes * (pathOn ? 0.3 : 1), focus: pathOn ? 1 : 0,
-    prox: X.tab === 'prox' && X.bait >= 0 ? 1 : 0, prox_r: X.proxR };
+  const tg = { cell_wplace: X.color === 'place' ? 1 : 0, cell_wmulti: X.color === 'multi' ? 1 : 0, cell_wdeg: X.color === 'deg' ? 1 : 0,
+    cell_shell: X.cell === 'on' ? 1 : X.cell === 'faint' ? 0.35 : 0,
+    cell_route_a: X.routes * (pathOn ? 0.3 : 1), cell_focus: pathOn ? 1 : 0,
+    cell_prox: X.tab === 'prox' && X.bait >= 0 ? 1 : 0, cell_prox_r: X.proxR };
   for (const n in tg) XS[n] = Math.abs(tg[n] - XS[n]) < 1e-6 ? tg[n] : XS[n] + (tg[n] - XS[n]) * k;   // (snapped at the end: pickMemo's key)
-  if (X.path) XS.path_prog = Math.min(X.path.length - 1, XS.path_prog + dt * 1.6);
-  XS.sel_prog = Math.min(1, XS.sel_prog + dt * 0.7);
+  if (X.path) XS.cell_path = Math.min(X.path.length - 1, XS.cell_path + dt * 1.6);
+  XS.cell_selp = Math.min(1, XS.cell_selp + dt * 0.7);
+  // what the panes pick, as the set's own params (they never ease)
+  XS.cell_a = 1; XS.cell_x = 1; XS.cell_iso = X.iso; XS.cell_sel = X.sel; XS.cell_bait = X.bait;
   // moves: an optional cue (the signal), then the proteins travel
   let cue = -1;
   MOVES.forEach((m, j) => {
-    const n = 's' + j, want = X.scen[j];
+    const n = 'cell_s' + j, want = X.scen[j];
     if (want && X.moveT[j] >= 0) {
       const el = (now - X.moveT[j]) / 1000, hasCue = m.cueCopies.length > 1, start = hasCue ? CUE_S : 0;
       if (hasCue && el < CUE_S + 1.2) cue = j;
@@ -2354,19 +3075,11 @@ function exploreStep(dt, now) {
   }
   if (cue >= 0) {
     const el = (now - X.moveT[cue]) / 1000;
-    XS.cue_prog = (MOVES[cue].cueCopies.length - 1) * clamp(el / CUE_S, 0, 1);
-    XS.cue_alpha = 1 - smooth((el - CUE_S - 0.4) / 0.8);
+    XS.cell_cue = (MOVES[cue].cueCopies.length - 1) * clamp(el / CUE_S, 0, 1);
+    XS.cell_cue_a = 1 - smooth((el - CUE_S - 0.4) / 0.8);
   }
-  // travelling dots while a move is under way
-  const list = [];
-  MOVES.forEach((m, j) => {
-    const s = XS['s' + j];
-    if (s <= 0.002 || s >= 0.998) return;
-    const a = Math.min(smooth(s / 0.08), smooth((1 - s) / 0.08));
-    m.travelers.forEach(([f, t]) => list.push({ from: f, to: t, x: s, a, col: [1.0, 0.82, 0.3] }));
-    m.fails.forEach(([f, t]) => list.push({ from: f, to: t, x: s, a: 1, col: [1.0, 0.82, 0.3], fail: true }));
-  });
-  setActors(list);
+  // (the travelling proteins of a move under way: the set draws them from cell_s0 ... cell_s6)
+  syncScen();
   return XS;
 }
 function setMove(j, on) {
@@ -2383,138 +3096,6 @@ function setMove(j, on) {
   clearTimeout(setMove.t);
   setMove.t = setTimeout(() => { if (X.sel >= 0) renderProtein(X.sel); if (X.pathEnds) runPath(X.pathEnds[0], X.pathEnds[1], false); renderProx(); }, (CUE_S + MOVE_S) * 1000 + 200);
 }
-function applyUniforms(S, explore) {
-  const U = GL.U, RU = GL.RU, IU = GL.IU;
-  U.uReveal.value = S.node_reveal; U.uWPlace.value = S.w_place; U.uWMulti.value = S.w_multi; U.uWDeg.value = S.w_deg || 0;
-  U.uFocus.value = S.focus; U.uPathProg.value = S.path_prog;
-  for (let k = 0; k < MOVES.length; k++) U.uScen.value[k] = S['s' + k];
-  U.uIso.value = explore ? X.iso : -1; U.uSel.value = explore ? X.sel : -1;
-  const bait = explore ? X.bait : ST.prox.bait;
-  if (bait >= 0) U.uProx.value.set(POS[3 * bait], POS[3 * bait + 1], POS[3 * bait + 2], Math.max(1e-4, S.prox_r * (explore ? 1 : ST.prox.r)));
-  U.uProxOn.value = S.prox;
-  RU.uReveal.value = S.route_reveal; RU.uAlpha.value = 0.55 * S.route_alpha; RU.uWPlace.value = S.w_place;
-  RU.uIso.value = U.uIso.value; RU.uFocus.value = S.focus; RU.uProxOn.value = S.prox;
-  GL.routes.visible = RU.uReveal.value > 0.0001 && RU.uAlpha.value > 0.001;   // (an invisible set of routes costs a draw and its triangles)
-  IU.uReveal.value = S.id_reveal; IU.uAlpha.value = 0.75 * S.id_alpha; IU.uIso.value = U.uIso.value; IU.uSel.value = U.uSel.value; IU.uFocus.value = S.focus * 0.6;
-  // organelles: revealed one by one in the story, dimmed when one place is isolated
-  const isoOrg = X.iso >= 0 && explore ? ORG_OF_PLACE[NET.PK[X.iso]] : -2;
-  GL.orgMats.forEach((mats, k) => {
-    let a = Math.max(clamp(S.org - k, 0, 1), S.org_base || 0) * S.cell_a;
-    if (isoOrg > -2) a *= k === isoOrg || k === 0 ? 1 : 0.25;
-    for (const m of mats) {
-      if (m.uniforms) m.uniforms.uA.value = a;
-      else { m.opacity = m.userData.base * a; m.visible = a > 0.01; }
-    }
-  });
-  const pr = GL.bubble;
-  pr.visible = S.prox > 0.01 && bait >= 0;
-  if (pr.visible) { pr.position.set(POS[3 * bait], POS[3 * bait + 1], POS[3 * bait + 2]); pr.scale.setScalar(Math.max(1e-4, S.prox_r * (explore ? 1 : ST.prox.r))); pr.material.uniforms.uA.value = 0.6 * S.prox; }
-  const H = GL.highlights;
-  const set = (k, p, a) => { const m = H[k]; if (!m) return; m.material.uniforms.uProg.value = p; m.material.uniforms.uAlpha.value = a; m.visible = a > 0.003 && p > 0.001; };
-  set('ex', S.ex_prog, explore ? 0 : S.ex_alpha);
-  set('cue', S.cue_prog * ST.cueLen, explore ? 0 : S.cue_alpha);
-  set('path', S.path_prog, explore ? 0 : S.path_alpha);
-  set('xcue', XS.cue_prog, explore ? XS.cue_alpha : 0);
-  set('sel', XS.sel_prog, explore ? 0.9 : 0);
-  set('xpath', XS.path_prog, explore ? 1 : 0);
-}
-const LV = new THREE.Vector3();
-function updateLight(xr) {
-  GL.rig.updateMatrixWorld(true);
-  const setL = v => { for (const mats of GL.orgMats) for (const m of mats) if (m.uniforms) m.uniforms.uL.value.copy(v); };
-  if (xr) {
-    LV.set(-0.55, 0.42, 1.0).normalize().applyQuaternion(GL.rig.quaternion);
-    setL(LV);
-    GL.U.uScale.value = 1; GL.actorMat.uniforms.uScale.value = 1;
-    GL.U.uPx.value = XR.pointK * XR.R * XR.viewH * 0.5; GL.actorMat.uniforms.uPx.value = GL.U.uPx.value;
-    return;
-  }
-  GL.U.uPx.value = 0; GL.actorMat.uniforms.uPx.value = 0;
-  LV.set(-0.55, 0.42, 1.0).normalize().applyQuaternion(GL.camera.quaternion);
-  setL(LV);
-  GL.U.uScale.value = GL.renderer.getPixelRatio() * clamp(3.6 / GL.camera.position.length(), 0.75, 2.4);
-  GL.actorMat.uniforms.uScale.value = GL.U.uScale.value;
-}
-
-// ------------------------------------------------------------- graph maths --
-// shortest path between two proteins over the copies that are there; a step is
-// a binding or a move between places. Among equally short paths, take the one
-// that travels the shortest distance through the cell.
-function bestPath(s, t) {
-  const { NC, adjS, adj, cProt, pDeg, pCopies } = NET;
-  const dist = new Int16Array(NC).fill(-1), order = [], score = new Float64Array(NC).fill(-Infinity), prev = new Int32Array(NC).fill(-1), sigma = new Float64Array(NC);
-  for (const c of pCopies[s]) if (isThere(c)) { dist[c] = 0; order.push(c); score[c] = 0; sigma[c] = 1; }
-  let h = 0, found = -1;
-  while (h < order.length) {
-    const u = order[h++];
-    if (found >= 0 && dist[u] >= dist[found]) break;
-    for (let k = adjS[u]; k < adjS[u + 1]; k++) {
-      const v = adj[k];
-      if (!isThere(v)) continue;
-      if (dist[v] < 0) { dist[v] = dist[u] + 1; order.push(v); if (cProt[v] === t && found < 0) found = v; }
-      if (dist[v] === dist[u] + 1) {
-        sigma[v] += sigma[u];
-        const sc = score[u] - Math.hypot(POS[3 * v] - POS[3 * u], POS[3 * v + 1] - POS[3 * u + 1], POS[3 * v + 2] - POS[3 * u + 2]);
-        if (sc > score[v]) { score[v] = sc; prev[v] = u; }
-      }
-    }
-  }
-  if (found < 0) return null;
-  // the best-scoring copy of the target at that distance
-  let end = found;
-  for (const c of pCopies[t]) if (dist[c] === dist[found] && score[c] > score[end]) end = c;
-  const path = [end];
-  while (dist[path[path.length - 1]] > 0) path.push(prev[path[path.length - 1]]);
-  let count = 0;
-  for (const c of pCopies[t]) if (dist[c] === dist[found]) count += sigma[c];
-  return { path: path.reverse(), count };
-}
-function reachInfo(p) {
-  const { NC, adjS, adj, cProt, pCopies } = NET;
-  const dist = new Int16Array(NC).fill(-1), q = [];
-  for (const c of pCopies[p]) if (isThere(c)) { dist[c] = 0; q.push(c); }
-  const best = new Map();
-  for (let h = 0; h < q.length; h++) {
-    const u = q[h];
-    for (let k = adjS[u]; k < adjS[u + 1]; k++) { const v = adj[k]; if (dist[v] < 0 && isThere(v)) { dist[v] = dist[u] + 1; q.push(v); } }
-  }
-  for (const c of q) { const pp = cProt[c]; if (pp !== p && (!best.has(pp) || dist[c] < best.get(pp))) best.set(pp, dist[c]); }
-  let sum = 0, far = -1, fd = -1;
-  best.forEach((d, pp) => { sum += d; if (d > fd || (d === fd && NET.pDeg[pp] > NET.pDeg[far])) { fd = d; far = pp; } });
-  return { n: best.size, avg: best.size ? sum / best.size : 0, far, fd };
-}
-// a protein's partners, grouped by the place where they meet
-function partnersByPlace(p) {
-  const { pCopies, adjS, adj, adjT, cProt, cPlace } = NET, out = new Map();
-  for (const c of pCopies[p]) {
-    for (let k = adjS[c]; k < adjS[c + 1]; k++) {
-      if (adjT[k] !== 0) continue;
-      const v = adj[k], pl = cPlace[c] === cPlace[v] ? cPlace[c] : cPlace[c];
-      if (!out.has(pl)) out.set(pl, []);
-      out.get(pl).push({ p: cProt[v], c: v, here: isThere(c) && isThere(v), across: cPlace[c] !== cPlace[v] ? cPlace[v] : -1 });
-    }
-  }
-  return out;
-}
-const placeName = k => PLACES[k][1];
-const placeShort = k => PLACES[k][2];
-
-// ------------------------------------------------------------- search box --
-function matches(q, limit) {
-  q = q.trim().toLowerCase();
-  if (!q) return [];
-  const res = [];
-  for (const i of NET.pOrd) {
-    const c = NET.sym[i].toLowerCase(), nm = NET.name[i].toLowerCase(), r = NET.role[i].toLowerCase();
-    let s = -1;
-    if (c === q) s = 0; else if (c.startsWith(q)) s = 1; else if (nm.startsWith(q)) s = 2;
-    else if (nm.includes(q) || r.includes(q) || NET.pPlaces[i].some(k => placeName(k).toLowerCase().startsWith(q))) s = 3;
-    if (s >= 0) res.push([s, i]);
-  }
-  return res.sort((a, b) => a[0] - b[0]).slice(0, limit || 8).map(r => r[1]);
-}
-const findProtein = s => { const m = matches(s, 1); return m.length ? m[0] : -1; };
-const wherePlaces = p => NET.pPlaces[p].map(placeShort).join(', ');
 function attachSuggest(input, list, onPick) {
   let items = [], hi = -1;
   const close = () => { list.classList.remove('on'); input.setAttribute('aria-expanded', 'false'); hi = -1; };
@@ -2568,7 +3149,7 @@ function buildExplore() {
   attachSuggest($('#q'), $('#qs'), (i, text) => {
     if (i !== null && i !== undefined) { $('#q').value = NET.sym[i]; showTab('protein'); selectProtein(i); } else runQuery(text);
   });
-  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  document.querySelectorAll('#explore .tabs button').forEach(b => b.addEventListener('click', () => pickTab(b.dataset.tab)));
   $('#pane-path').innerHTML = `
     <h3>Shortest paths</h3><p class="sub">Fewest steps between two proteins. A step is a binding, or a move from one place to another.</p>
     <div class="row"><div class="field"><label for="pf">From</label><input id="pf" autocomplete="off" spellcheck="false"><ul class="sugg" id="pfs"></ul></div>
@@ -2611,8 +3192,11 @@ function setView(name, v) {
 }
 function showTab(k) {
   X.tab = k;
-  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === k));
-  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + k));
+  document.querySelectorAll('#explore .tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === k));
+  // (five tabs overflow a phone's panel: the row scrolls so the chosen one shows)
+  const tb = $('#explore .tabs'), on = tb && tb.querySelector(`[data-tab="${k}"]`);
+  if (on) { const r = on.getBoundingClientRect(), q = tb.getBoundingClientRect(); if (r.width && (r.left < q.left || r.right > q.right)) tb.scrollLeft += r.left - q.left - 8; }
+  document.querySelectorAll('#explore .pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + k));
   if (k !== 'places' && X.iso >= 0) { X.iso = -1; renderPlaces(); }
   if (k === 'prox' && X.bait < 0) setBait(X.selCopy >= 0 ? X.selCopy : CP('LAMTOR1'), false);
   if (k === 'prox') renderProx();
@@ -2655,7 +3239,7 @@ function selectProtein(i, fly = true, copy) {
     const pairs = [];
     for (const c of cs) for (let k = NET.adjS[c]; k < NET.adjS[c + 1]; k++) if (NET.adjT[k] === 0) pairs.push([c, NET.adj[k]]);
     setHighlight('sel', pairs, [0.30, 0.88, 1.0], { radius: 0.0016, spread: 0.5, seed: i + 1 });
-    XS.sel_prog = 0;
+    XS.cell_selp = 0;
     if (fly) {
       const cen = cs.reduce((s, c) => v3.add(s, cpos(c)), [0, 0, 0]), [la, lo] = latLonOf(cen);
       const spread = cs.length > 1 ? Math.max(...cs.map(c => v3.len(v3.sub(cpos(c), v3.mul(cen, 1 / cs.length))))) : 0;
@@ -2674,7 +3258,7 @@ function runPath(s, t, fly = true) {
   const res = X.pathErr ? null : bestPath(s, t);
   if (!X.pathErr && !res) X.pathErr = 'No path connects these proteins in this cell right now. Some paths open up once proteins move: try the Moves tab.';
   X.path = res ? res.path : null; X.count = res ? res.count : 0; X.pathEnds = [s, t];
-  XS.path_prog = 0;
+  XS.cell_path = 0;
   setFocus(X.path, true);
   setHighlight('xpath', X.path ? X.path.slice(0, -1).map((p, k) => [p, X.path[k + 1]]) : null, SIG,
     { radius: 0.0042, fade: SIG_A, hops: X.path ? X.path.slice(0, -1).map((_, k) => k + 1) : null });
@@ -2787,13 +3371,14 @@ function setBait(c, render = true) {
 // shared (HOST.collab), so everyone there sees it alike; null while it flies somewhere (a pick, a view arriving)
 function collabView() {
   if (APP.mode !== 'explore' || orbit.to) return null;
-  const c = orbit.cur, r = (x, k) => Math.round(x * k) / k;
+  const c = fromView(orbit.cur), r = (x, k) => Math.round(x * k) / k;
   return [r(c[0], 10), r((((c[1] + 180) % 360) + 360) % 360 - 180, 10), r(c[2], 100), r(c[3], 10), r(c[4], 10)];
 }
+// (the shape the hand-written story shared: [lat, lon, dist above the surface, tilt, heading]; the camera is a view here)
 function collabSetView(v, now) {
   if (APP.mode !== 'explore' || !Array.isArray(v) || v.length !== 5 || !v.every(Number.isFinite)) return;
-  const c = orbit.cur, to = v.slice();
-  to[1] += 360 * Math.round((c[1] - to[1]) / 360);
+  const c = orbit.cur, to = toView(v);
+  to[0] += 360 * Math.round((c[0] - to[0]) / 360);
   if (now) { orbit.cur = to; orbit.to = null; return; }   // someone else turning it: there at once (shared.js smooths it)
   Object.assign(orbit, { from: c.slice(), to, t0: performance.now(), fast: true });   // a short glide there
 }
@@ -2865,10 +3450,8 @@ function updateExtraLabels() {
   LBL.extra.forEach(L => { L.el.remove(); dropSprite(L); });
   LBL.extra = [];
   const add = (i, html, cls) => {
-    const el = document.createElement('div');
-    el.className = 'lbl ' + cls; el.innerHTML = html; el.style.opacity = 0;
-    $('#labels').appendChild(el);
-    LBL.extra.push({ el, i, o: -1 });
+    const el = labelEl(html, cls), b = el.querySelector('b'), bold = b ? b.textContent : '';
+    LBL.extra.push({ kind: 'extra', el, set: 'cell', at: cpos(i), o: -1, txt: [bold, el.textContent.slice(bold.length).trim(), cls] });
   };
   const { sym, cProt, cPlace } = NET;
   if (X.path && X.tab === 'path') X.path.forEach((c, k) => { if (k === 0 || cProt[c] !== cProt[X.path[k - 1]]) add(c, `<b>${sym[cProt[c]]}</b>${esc(placeShort(cPlace[c]))}`, 'tl'); });
@@ -2876,6 +3459,8 @@ function updateExtraLabels() {
   if (X.sel >= 0 && !(X.path && X.tab === 'path' && X.path.some(c => cProt[c] === X.sel)))
     NET.pCopies[X.sel].forEach(c => { if (isThere(c)) add(c, `<b>${sym[X.sel]}</b>${esc(placeShort(cPlace[c]))}`, 'cyn'); });
 }
+// a tab picked by hand (the headset's keyboard closes)
+function pickTab(k) { XR.kbd.open = false; showTab(k); }
 
 // ------------------------------------------------------- cell interaction --
 const M4 = new THREE.Matrix4();
@@ -2899,22 +3484,28 @@ function clickCopy(c) {
   $('#q').value = NET.sym[NET.cProt[c]];
   selectProtein(NET.cProt[c], true, c);
 }
+// fly the explore camera to look at [lat, lon] from dist above the cell's surface
 function flyTo(lat, lon, dist) {
-  const c = orbit.cur;
+  const c = orbit.cur, to = toView([clamp(lat * 0.85, -70, 75), lon, dist]);
   orbit.from = c.slice();
-  orbit.to = [clamp(lat * 0.85, -70, 75), lon + 360 * Math.round((c[1] - lon) / 360), dist, 0, 0];
+  to[0] += 360 * Math.round((c[0] - to[0]) / 360);
+  orbit.to = to;
   orbit.t0 = performance.now(); orbit.fast = false;
 }
+// (the distance above the surface eases on a log scale, the rest evenly)
 function orbitStep(now) {
   if (!orbit.to) return;
   const x = smooth((now - orbit.t0) / ((orbit.fast ? 0.25 : orbit.dur) * 1000)), f = orbit.from, t = orbit.to;   // fast: a view from the room
-  orbit.cur = f.map((v, k) => (k === 2 ? Math.exp(Math.log(v) + (Math.log(t[k]) - Math.log(v)) * x) : v + (t[k] - v) * x));
+  orbit.cur = f.map((v, k) => (k === 2 ? 1 + Math.exp(Math.log(Math.max(v - 1, 1e-3)) + (Math.log(Math.max(t[k] - 1, 1e-3)) - Math.log(Math.max(v - 1, 1e-3))) * x) : v + (t[k] - v) * x));
   if (x >= 1) { orbit.to = null; orbit.fast = false; }
 }
+// the explore camera's distance above the cell's surface, times f (within 0.35 and 5, as the hand-written story's)
+const orbitZoom = f => { orbit.cur[2] = 1 + clamp((orbit.cur[2] - 1) * f, 0.35, 5); };
 function bindCanvas() {
   const cv = GL.canvas, tip = $('#tip'), pts = new Map();
   let down = null, pinch = 0;
   cv.addEventListener('pointerdown', ev => {
+    orbit.held = true;
     pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
     cv.setPointerCapture(ev.pointerId);
     down = { x: ev.clientX, y: ev.clientY, moved: false };
@@ -2927,14 +3518,14 @@ function bindCanvas() {
       pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
       if (pts.size === 2) {
         const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-        if (pinch > 0) orbit.cur[2] = clamp(orbit.cur[2] * pinch / d, 0.35, 5);
+        if (pinch > 0) orbitZoom(pinch / d);
         pinch = d; down.moved = true; return;
       }
       if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 4) down.moved = true;
       if (down && down.moved) {
-        const k = 0.2 * (orbit.cur[2] + 0.35) / 3.4;
+        const k = 0.2 * (orbit.cur[2] - 1 + 0.35) / 3.4;
         orbit.to = null;
-        orbit.cur[1] -= dx * k; orbit.cur[0] = clamp(orbit.cur[0] + dy * k, -80, 80);
+        orbit.cur[0] -= dx * k; orbit.cur[1] = clamp(orbit.cur[1] + dy * k, -80, 80);
       }
       tip.style.opacity = 0;
       return;
@@ -2956,7 +3547,7 @@ function bindCanvas() {
       const c = pickCopy(ev.clientX, ev.clientY);
       if (c >= 0) clickCopy(c);
     }
-    if (!pts.size) down = null;
+    if (!pts.size) { down = null; orbit.held = false; }
   };
   cv.addEventListener('pointerup', end);
   cv.addEventListener('pointercancel', end);
@@ -2965,51 +3556,109 @@ function bindCanvas() {
     if (APP.mode !== 'explore') return;
     ev.preventDefault();
     orbit.to = null;
-    orbit.cur[2] = clamp(orbit.cur[2] * Math.exp(ev.deltaY * 0.0012), 0.35, 5);
+    orbitZoom(Math.exp(ev.deltaY * 0.0012));
   }, { passive: false });
 }
+// ---------------------------------------------------------- explore glue --
+// ---------------------------------------------------------- the headset --
+// What a ray points at (pickWith: a THREE.Raycaster in world coordinates): a protein's copy, as { copy }, or null;
+// where it is in the set's frame (pickPos); its tip (pickText); and a press on it (choosePick: in the Paths tab it
+// fills the highlighted end, From then To; elsewhere it picks the protein, or the bait in the Proximity tab)
+function pickWith(rc) {
+  if (APP.mode !== 'explore') return null;
+  const c = GL.sets.cell.pick(rc, X.iso);
+  return c >= 0 ? { copy: c } : null;
+}
+const pickPos = p => (p ? cpos(p.copy) : null);
+const pickText = p => { const q = NET.cProt[p.copy]; return [NET.sym[q], `${NET.role[q]}, ${placeShort(NET.cPlace[p.copy])}`]; };
+function choosePick(p) {
+  if (!p || APP.mode !== 'explore') return;
+  XR.kbd.open = false;
+  if (X.tab === 'path') { xrSetPathEnd(NET.cProt[p.copy]); return; }
+  clickCopy(p.copy);
+}
+// what a pick reads besides the ray: the place shown alone and the moves (which copies are there: pickMemo)
+function pickSig(out) { out.push(X.iso); for (let k = 0; k < MOVES.length; k++) out.push(XS['cell_s' + k]); }
+// in the Paths tab, clicks in the cell fill the highlighted end (From, then To)
+function xrSetPathEnd(p) {
+  if (XR.pick === 'to') { XR.pt = p; $('#pt').value = NET.sym[p]; }
+  else { XR.pf = p; $('#pf').value = NET.sym[p]; XR.pick = 'to'; }
+  if (XR.pf >= 0 && XR.pt >= 0) runPath(XR.pf, XR.pt);
+}
+function xrPathPreset(s, t) {
+  XR.pf = s; XR.pt = t; XR.pick = 'to';
+  $('#pf').value = NET.sym[s]; $('#pt').value = NET.sym[t];
+  runPath(s, t);
+}
+function xrClearPath() {
+  X.path = null; X.pathErr = null; X.count = 0;
+  setFocus(null); setHighlight('xpath', null);
+  renderPathResult(); updateExtraLabels();
+}
+function xrPickSuggestion(p) {
+  XR.kbd.open = false; XR.kbd.q = '';
+  if (X.tab === 'path') xrSetPathEnd(p);
+  else { $('#q').value = NET.sym[p]; showTab('protein'); selectProtein(p); }
+}
+function proteinInfo(p) {
+  const k = p + '|' + scenNow().map(v => (v > 0.5 ? 1 : 0)).join('');
+  if (XR.aiKey === k) return XR.ai;
+  XR.aiKey = k; XR.ai = { reach: reachInfo(p), groups: partnersByPlace(p) };
+  return XR.ai;
+}
 // ================================================================= WEBXR ==
-// Headset mode (built for Meta Quest, works in any WebXR browser). The globe
+// Headset mode (built for Meta Quest, works in any WebXR browser). Each scene
 // floats in front of you as an object: the story's camera moves become
-// rotations and scaling of the globe, the side panel is redrawn on a canvas you
+// rotations and scaling of the scene, the side panel is redrawn on a canvas you
 // point at, and labels become sprites on top or signs in the scene. Controllers: point and pull the trigger
-// to click, drag the globe with the trigger or grip, thumbstick spins and zooms,
+// to click, drag the scene with the trigger or grip, thumbstick spins and zooms,
 // A and X do nothing (play and pause are on the panel). Hand tracking: point and pinch.
+// (a story with headset state of its own adds it to XR in its own e5_xr.js, after this)
 const XR = {
   on: false, mode: null, session: null, needRecenter: false, fov: false, fontOK: 0, clear: true,
   head: new THREE.Vector3(), headQ: new THREE.Quaternion(), globeOff: new THREE.Vector3(), size: 1, globeBase: new THREE.Vector3(), camLocal: new THREE.Vector3(0, 0, 5),
   rot: new THREE.Quaternion(), free: false, lm: 'face', signL: new THREE.Quaternion(), signH: new THREE.Vector3(),
-  baseR: 0.36, R: 0.36, viewH: 1600, pointK: 0.0028, hlScale: 1.4,
+  baseR: 0.36, R: 0.36, viewH: 1600, hitR: 1, target: new THREE.Vector3(),
   ctrls: [], panels: [], main: null, foot: null, tip: null, tipI: -1, tipT: 0, elInfo: null,
-  kbd: { open: false, q: '' }, pf: -1, pt: -1, pick: 'from', aiKey: '', ai: null, ccKey: '', cc: null,
+  kbd: { open: false, q: '' },
 };
+// the Paths tab's two ends picked in the cell (pf, pt; pick: the one the next press fills) and a protein's partners and
+// reach, worked out once for the pane while the moves stay as they are (aiKey, ai)
+Object.assign(XR, { pf: -1, pt: -1, pick: 'from', aiKey: '', ai: null });
 const _xd = new THREE.Vector3(), _xp = new THREE.Vector3(), _xq = new THREE.Quaternion();
 const _xq2 = new THREE.Quaternion(), _xm = new THREE.Matrix4(), _xinv = new THREE.Matrix4();
 const _xa = new THREE.Vector3(), _xb = new THREE.Vector3(), _xc = new THREE.Vector3(), _xz = new THREE.Vector3(0, 0, 1);
-const _xY = new THREE.Vector3(0, 1, 0);
 
-// ------------------------------------------------------------ globe pose --
-// Turn a story/orbit camera [lat, lon, dist, tilt, heading] into a pose for the
-// floating globe: the side the camera looks at faces you, its "up" stays up,
-// and zooming in makes the globe bigger.
-function xrPlaceGlobe(p) {
-  const d = Math.max(p[2], 0.05), pose = cameraPose(p[0], p[1], d, p[3], p[4]);
-  _xc.copy(pose.C).normalize();
-  _xb.copy(pose.up).addScaledVector(_xc, -pose.up.dot(_xc)).normalize();
-  _xa.crossVectors(_xb, _xc);
-  _xq.setFromRotationMatrix(_xm.makeBasis(_xa, _xb, _xc).transpose());
-  XR.R = XR.baseR * clamp(Math.pow(4.6 / (d + 1), 0.8), 0.72, 2.0) * XR.size;   // (times the size your hands or the room gave it)
+// ------------------------------------------------------------ scene pose --
+// Turn a story/orbit view [az, el, dist, tx, ty, tz] into a pose for the
+// floating scene: the side the camera looks from faces you, "up" stays up, the
+// target sits in front of you, and closer views make the scene bigger.
+const _xX = new THREE.Vector3(1, 0, 0), _xY = new THREE.Vector3(0, 1, 0);
+function xrPlace(v, dt) {
+  if (xrPlaceLife(v)) return;   // (life size round you: the story's own placing)
+  const d = Math.max(v[2], 0.05);
+  _xq.setFromAxisAngle(_xX, clamp(v[1], -85, 85) * D2R).multiply(_xq2.setFromAxisAngle(_xY, -v[0] * D2R));
+  const R0 = XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10) * XR.size;   // (times the size your hands or the room gave it)
+  XR.hitR = 1.15 * d / 3.6;
+  XR.target.set(v[3], v[4], v[5]);
   // a little right of centre and below eye level, leaving room for the panel on the left
-  const dc = Math.max(1.2, XR.R / XR.size + 0.62), cx = 0.3, cy = -0.2;   // (from the story's own size: resizing does not move it away)
+  const dc = 1.2, cx = 0.3, cy = -0.2;
   // plus wherever you have moved it with the grip; the story's focus side keeps facing you (moving freely, it keeps
   // the turn its home place gives it, times the turn you gave it, XR.rot)
   const gx = cx + XR.globeOff.x, gy = cy + XR.globeOff.y, gz = -dc + XR.globeOff.z;
   XR.globeBase.set(cx, cy, -dc);
   xrFace(_xq2, gx, gy, gz);
-  GL.world.position.set(gx, gy, gz);
   GL.world.quaternion.copy(_xq2).multiply(_xq);
+  XR.R = xrCap(R0, gx, gy, gz, dt);
   GL.world.scale.setScalar(XR.R);
+  // the target lands on the placement point
+  _xb.copy(XR.target).applyQuaternion(GL.world.quaternion).multiplyScalar(XR.R);
+  GL.world.position.set(gx - _xb.x, gy - _xb.y, gz - _xb.z);
 }
+// a story shown life size round you places it itself here and says true; the others float in front of you
+function xrPlaceLife() { return false; }
+// the scene's scale, R0 as the view asks (a story that keeps its scene clear of your head caps it here)
+function xrCap(R0) { return R0; }
 // Recenter (the panel's button and the shell's menu, through recenter in the object the story returns): you in front of
 // it again (anchored: Place again); at a station in a shared room the station's scene and panel go back where the story
 // puts them instead, for everyone at its circle (the shell's HOST.room.recenter, refused while its story is locked)
@@ -3020,7 +3669,7 @@ function xrRecenterAsk() {
   return true;
 }
 function xrRecenter() {
-  XR.globeOff.set(0, 0, 0); XR.size = 1; XR.rot.identity();
+  XR.globeOff.set(0, 0, 0); XR.size = 1; XR.rot.identity(); xrLifeHome();
   if (XR.panelGroup) xrPanelPose(XR.panelHome.p, XR.panelHome.yaw);
   // anchored: the scene and the panel go back where they were saved with the place
   const s = HOST.anchor.saved();
@@ -3029,6 +3678,8 @@ function xrRecenter() {
   GL.rig.position.copy(XR.head);
   GL.rig.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
 }
+// what a story keeps life size round you goes home too (Recenter, a new wearer)
+function xrLifeHome() {}
 
 // ------------------------------------------------- labels and free moving --
 // The shell's headset settings, the same for everyone in a shared room (HOST.xr; read every frame, and a shell
@@ -3070,10 +3721,10 @@ function xrIdle(xr, dt) {
   audioSync(); GL.renderer.render(GL.scene, GL.camera); window.__frames = (window.__frames || 0) + 1;
   return true;
 }
-// (v224) something made after the load (a label's sprite or sign, a late mesh), compiled at once with the scene's
+// (v224) something made after the load (a label's sprite or sign, a set's late mesh), compiled at once with the scene's
 // lights and its textures sent to the card, not on the frame that first shows it: three.js r128 keys every program by
 // the scene's light counts, an unlit material's too, so one compiled in a scene without lights was linked again there.
-// Returns o (the engine's compileLate part, tools/engine/e5_xr.js)
+// Returns o
 function compileLate(o) {
   const r = GL.renderer;
   if (!r || !o || !GL.scene) return o;
@@ -3159,17 +3810,18 @@ function xrSettings() {
 }
 
 // ---------------------------------------------------------------- labels --
-const LBL_STYLE = { '': ['#f2f6fc', null], tl: ['#cbfff3', '#38e6c7'], amb: ['#ffe2b0', '#ffb43b'],
-  grn: ['#c9ffe3', '#3ee08f'], cyn: ['#d2f6ff', '#46d9ff'], tip: ['#e7eef8', '#46d9ff'] };
-// a label's words: [bold, rest, class]
+const LBL_STYLE = { '': ['#f2f6fc', null], mag: ['#ffd2f4', '#ff5ad9'], amb: ['#ffe2b0', '#ffb43b'],
+  grn: ['#c9ffe3', '#3ee08f'], cyn: ['#d2f6ff', '#46d9ff'], tl: ['#cbfff3', '#38e6c7'], tip: ['#e7eef8', '#46d9ff'] };   // (tl: teal, the pass story's cell map signals)
+// a label's picture, shared by its sprite and its sign. One whose words change (a function's) keeps its canvas, texture,
+// sprite and sign, and is drawn again in place (labelRedraw); its canvas has room for longer words, and a label too long
+// for it is made again, wider
 function labelWords(L) {
   if (L.txt) return L.txt;
   const b = L.el.querySelector('b'), bold = b ? b.textContent : '';
-  return [bold, L.el.textContent.slice(bold.length).trim(), ['tl', 'amb', 'grn', 'cyn'].find(k => L.el.classList.contains(k)) || ''];
+  return [bold, L.el.textContent.slice(bold.length).trim(), ['mag', 'amb', 'grn', 'cyn'].find(k => L.el.classList.contains(k)) || ''];
 }
-// the label drawn on cv at its left, its plate as wide as its words; fresh: cv sized for it (a label with fn, the
-// pointer's tip, with room to spare), else cleared and drawn again, or false when its words no longer fit (as the
-// built stories' labelPaint, tools/engine/e5_xr.js)
+// the label drawn on cv at its left, its plate as wide as its words; fresh: cv sized for it (a function's label with room
+// to spare), else cleared and drawn again, or false when its words no longer fit
 function labelPaint(L, cv, fresh) {
   const [bold, rest, cls] = labelWords(L), ctx = cv.getContext('2d'), px = 34, H = 56, pad = 16, gap = bold && rest ? 10 : 0;
   ctx.font = vfont(px, 700); const wb = bold ? ctx.measureText(bold).width : 0;
@@ -3188,17 +3840,17 @@ function labelPaint(L, cv, fresh) {
   ctx.font = vfont(px); ctx.fillText(rest, pad + wb + gap, H / 2 + 1);
   return { cls };
 }
-// a label's picture, shared by its sprite and its sign. (v235) Drawn on the CPU (willReadFrequently): its upload to
-// the card is then a plain copy; a canvas drawn on the GPU stalled a headset's GPU on each upload
 function labelTex(L) {
   if (L.ltex) return L.ltex;
+  // (v235) drawn on the CPU (willReadFrequently): its upload to the card is then a plain copy; a canvas drawn on the
+  // GPU stalled a headset's GPU on each upload (labelPaint's getContext gets this same context)
   const cv = document.createElement('canvas');
   cv.getContext('2d', { willReadFrequently: true });
   const p = labelPaint(L, cv, true), tex = new THREE.CanvasTexture(cv);
   tex.anisotropy = 4;
   return (L.ltex = { tex, cv, aspect: cv.width / cv.height, tip: p.cls === 'tip' });
 }
-// a label whose words changed: its picture drawn again in place; too long for its canvas, dropped and made again
+// a label whose words changed (labelText): its picture drawn again in place; too long for its canvas, dropped and made again
 function labelRedraw(L) {
   const o = L.ltex;
   if (!o) return;
@@ -3253,7 +3905,7 @@ function placeLabelXR(L, alpha, S) {
   sp.visible = o > 0.01;
   sp.material.opacity = o;
   labelPos(L, sp.position);
-  const hm = 0.021 / XR.R;
+  const hm = xrLabelH(sp);
   sp.scale.set(hm * sp.userData.aspect, hm, 1);
   if (fixed) {
     // upright and turned to you, about the vertical only (the rig's frame): a sign in the scene, not a sprite on top
@@ -3261,32 +3913,35 @@ function placeLabelXR(L, alpha, S) {
     sp.quaternion.copy(XR.signL).multiply(_fq.setFromAxisAngle(_xY, Math.atan2(XR.signH.x - _fv.x, XR.signH.z - _fv.z)));
   }
 }
+// a label's height in the world's units: 2.1 cm (at arm's length)
+function xrLabelH() { return 0.021 / XR.R; }
+// what a controller points at in explore mode (its pick: pickText), labelled where the ray meets it. (v235) One tip
+// is kept for the session (a label with room to spare, fn) and its words drawn again in place when the pick changes:
+// a new canvas and texture at every change stalled a headset's GPU; pointing at nothing hides it
 function xrTip(S) {
-  let i = -1;
-  if (APP.mode === 'explore') for (const c of XR.ctrls) if (c.hover && c.hover.kind === 'globe' && c.hover.i >= 0) { i = c.hover.i; break; }
-  const now = performance.now();
+  let h = null;
+  if (APP.mode === 'explore') for (const c of XR.ctrls) if (c.hover && c.hover.kind === 'globe' && c.hover.pk) { h = c.hover; break; }
+  const id = h ? JSON.stringify(h.pk) + X.scene : '', now = performance.now();
   // (v236) new words at most every 100 ms (XR.tipT): a fast sweep changed them about 45 times a second, each a redraw and
   // upload of the tip's canvas and a missed frame; held, the tip keeps its last words (a hidden one stays hidden) and
   // takes the pointer's once the time is up
-  if (i !== XR.tipI && (i < 0 || now - XR.tipT >= 100)) {
-    XR.tipI = i;
-    if (i >= 0) XR.tipT = now;
-    // (v235) one tip kept for the session (fn: room to spare) and its words drawn again in place: a new canvas and
-    // texture at every change stalled a headset's GPU; pointing at nothing hides it
-    if (i < 0) { if (XR.tip) hideLabelXR(XR.tip); }
-    else if (!XR.tip) XR.tip = { i, txt: [NET.sym[NET.cProt[i]], `${NET.role[NET.cProt[i]]}, ${placeShort(NET.cPlace[i])}`, 'tip'], fn: true };
-    else { XR.tip.i = i; XR.tip.txt = [NET.sym[NET.cProt[i]], `${NET.role[NET.cProt[i]]}, ${placeShort(NET.cPlace[i])}`, 'tip']; labelRedraw(XR.tip); }
+  if (id !== XR.tipI && (!h || now - XR.tipT >= 100)) {
+    XR.tipI = id;
+    if (h) XR.tipT = now;
+    if (!h) { if (XR.tip) hideLabelXR(XR.tip); }
+    else if (!XR.tip) XR.tip = { set: X.scene, at: [0, 0, 0], txt: [...pickText(h.pk), 'tip'], fn: true };
+    else { XR.tip.set = X.scene; XR.tip.txt = [...pickText(h.pk), 'tip']; labelRedraw(XR.tip); }
   }
-  if (XR.tipI >= 0 && XR.tip) placeLabelXR(XR.tip, 1, S);
+  if (h && XR.tip && XR.tipI) { GL.sets[XR.tip.set].group.worldToLocal(_xp.copy(h.point)); XR.tip.at = [_xp.x, _xp.y, _xp.z]; placeLabelXR(XR.tip, 1, S); }
 }
 
-// ------------------------------------------------------- picking in the cell --
-// Closest protein to a ray, in cell coordinates. Like the screen version,
-// big hubs win ties; proteins that are not there right now are skipped.
+// ------------------------------------------------------------- picking --
+// What a ray points at in explore mode (the story's pickWith), or null
+const _prc = new THREE.Raycaster();
 // (v224) a headset points each controller every frame: a ray that has not moved, over a scene that has not moved or
-// changed, is not tested again (fn(a, b) tests it). Its key: the ray, the world's matrix and what pickSig(out) adds
-// (what can be picked; false: test this ray). Two keys are kept, one a controller (a miss takes the place of the one
-// used longer ago). The engine's pickMemo part (tools/engine/e5_xr.js), without its sets
+// changed, is not tested again (pickRay; fn(a, b) tests it). Its key: the ray, the world's and every set's matrices and
+// what the story's pickSig(out) adds (what can be picked; false: test this ray); a story without pickSig tests every
+// ray, as before. Two keys are kept, one a controller (a miss takes the place of the one used longer ago)
 const PKM = { k: [[], []], r: [null, null], u: [0, 0], t: [], n: 0 };
 function pickMemo(o, d, fn, a, b) {
   const K = PKM.t;
@@ -3294,6 +3949,7 @@ function pickMemo(o, d, fn, a, b) {
   if (typeof pickSig !== 'function' || pickSig(K) === false) return fn(a, b);
   K.push(o.x, o.y, o.z, d.x, d.y, d.z);
   for (const e of GL.world.matrixWorld.elements) K.push(e);
+  for (const k of SET_ORDER) for (const e of GL.sets[k].group.matrixWorld.elements) K.push(e);
   for (let j = 0; j < 2; j++) {
     const P = PKM.k[j];
     if (P.length !== K.length) continue;
@@ -3305,22 +3961,10 @@ function pickMemo(o, d, fn, a, b) {
   PKM.t = PKM.k[j]; PKM.k[j] = K; PKM.r[j] = r; PKM.u[j] = ++PKM.n;
   return r;
 }
-// what a pick reads besides the ray: the place shown alone and the scenarios (which copies are there: pickMemo)
-function pickSig(out) { out.push(X.iso); for (let k = 0; k < MOVES.length; k++) out.push(XS['s' + k]); }
-function pickCopyRay(o, d) { return pickMemo(o, d, pickCopyWith, o, d); }
-function pickCopyWith(o, d) {
-  const { NC, cDeg, maxCDeg } = NET;
-  let best = -1, bs = Infinity;
-  for (let c = 0; c < NC; c++) {
-    if (!isThere(c) || (X.iso >= 0 && NET.cPlace[c] !== X.iso)) continue;
-    const vx = POS[3 * c] - o.x, vy = POS[3 * c + 1] - o.y, vz = POS[3 * c + 2] - o.z, t = vx * d.x + vy * d.y + vz * d.z;
-    if (t <= 0) continue;
-    const ang = Math.sqrt(Math.max(0, vx * vx + vy * vy + vz * vz - t * t)) / t;
-    if (ang > 0.026) continue;
-    const sc = ang - 0.008 * Math.sqrt(cDeg[c] / maxCDeg) + t * 0.004;
-    if (sc < bs) { bs = sc; best = c; }
-  }
-  return best;
+function pickRay(o, d) {
+  if (APP.mode !== 'explore') return null;
+  _prc.set(o, d);
+  return pickMemo(o, d, pickWith, _prc);
 }
 
 // ----------------------------------------------------------- controllers --
@@ -3338,7 +3982,7 @@ function xrController(i) {
   GL.scene.add(c.dot);
   g.visible = false;
   g.addEventListener('connected', e => { c.src = e.data; c.ray.visible = e.data.targetRayMode !== 'screen'; });
-  g.addEventListener('disconnected', () => { c.src = null; c.press = null; c.grab = null; c.hover = null; c.wantPress = false; c.dot.visible = false; });
+  g.addEventListener('disconnected', () => { c.src = null; c.press = null; xrLetGo(c); c.hover = null; c.wantPress = false; c.dot.visible = false; });
   // presses are handled on the next frame, once the ray has its fresh pose
   g.addEventListener('selectstart', () => { c.wantPress = true; });
   g.addEventListener('selectend', () => { if (c.wantPress) { c.wantPress = false; xrPress(c); } xrRelease(c); });
@@ -3347,6 +3991,8 @@ function xrController(i) {
   GL.scene.add(g);
   XR.ctrls.push(c);
 }
+// a hand lets go of what it holds (the grip up, the controller gone, locked meanwhile, the session over)
+function xrLetGo(c) { c.grab = null; }
 function buzz(c, s, ms) {
   try {
     const a = c.src && c.src.gamepad && c.src.gamepad.hapticActuators;
@@ -3375,8 +4021,8 @@ function dragGlobe(c, st) {
   if (APP.mode !== 'explore') return;
   orbit.to = null;
   const kd = st.k / D2R;
-  orbit.cur[1] -= da * kd / Math.max(0.3, Math.cos(orbit.cur[0] * D2R));
-  orbit.cur[0] = clamp(orbit.cur[0] - de * kd, -80, 80);
+  orbit.cur[0] -= da * kd;
+  orbit.cur[1] = clamp(orbit.cur[1] - de * kd, -80, 80);
 }
 function xrPress(c) {
   const h = c.hover;
@@ -3388,8 +4034,10 @@ function xrPress(c) {
     if (!r) return;
     c.press = { kind: 'panel', P: h.P, id: r.id, r };
     if (r.drag) { r.drag(h.x, h.y); buzz(c, 0.2, 12); }
-  } else c.press = Object.assign(startDrag(c), { kind: 'globe', i: h.i });
+  } else xrPressScene(c, h);
 }
+// the trigger on the scene: dragging it turns it (explore mode); let go unmoved, it clicks what it was on
+function xrPressScene(c, h) { c.press = Object.assign(startDrag(c), { kind: 'globe', i: h.i, pk: h.pk }); orbit.held = true; }
 function xrRelease(c) {
   const p = c.press;
   c.press = null;
@@ -3402,25 +4050,34 @@ function xrRelease(c) {
       // (a soft click at the button, unless the press made a sound of its own: the shell's rule for page buttons)
       if (r && r.id === p.id && r.fn) { buzz(c); const n = sfxN(); r.fn(); if (sfxN() === n) sfxPlay('click', 'world', h.point); }
     }
-  } else if (!p.moved && p.i >= 0) { buzz(c); xrClickCopy(p.i); }
+  } else xrReleaseScene(c, p);
+}
+function xrReleaseScene(c, p) {
+  if (p.kind === 'globe') orbit.held = false;
+  if (!p.moved && p.pk) { buzz(c); xrClickPick(p.pk); }
 }
 function xrGrab(c, on) {
-  c.grab = null;
+  xrLetGo(c);
   const h = c.hover;
   if (!on || !h) return;
   if (XR.stories || h.menu || HOST.anchor.locked(h.kind)) return; // the Stories screen stays put, and so does an anchored place (in a shared room: only at its station, unless locked)
-  const obj = h.kind === 'panel' ? XR.panelGroup : GL.world;
+  if (h.kind !== 'panel' && xrGrabScene(c, h)) return;   // (the story's own: refused, or taken)
+  // the scene is held by its placement point (where the view's target sits), so a still hand moves nothing
+  const p0 = h.kind === 'panel' ? XR.panelGroup.getWorldPosition(new THREE.Vector3()) : GL.rig.localToWorld(XR.globeBase.clone().add(XR.globeOff));
   c.grab = { target: h.kind === 'panel' ? 'panel' : 'globe', q0: new THREE.Quaternion().setFromRotationMatrix(c.g.matrix).invert(),
-    o0: c.o.clone(), p0: obj.getWorldPosition(new THREE.Vector3()), reach: 1, r0: (h.kind === 'panel' ? XR.panelGroup.quaternion : XR.rot).clone() };
+    o0: c.o.clone(), p0, reach: 1, r0: (h.kind === 'panel' ? XR.panelGroup.quaternion : XR.rot).clone() };
   buzz(c, 0.4, 25);
 }
+// the grip on the scene: the story may refuse it or take it (true), else the scene is carried
+function xrGrabScene() { return false; }
 const _gq = new THREE.Quaternion(), _gv = new THREE.Vector3(), _gh = new THREE.Vector3(), _gr = new THREE.Quaternion();
 // the grabbed object keeps its offset from the controller, so moving or turning your hand carries it (moving freely,
 // it also turns with your hand, about it: what you hold stays in your hand)
 function carry(c, dt) {
   const G = c.grab, gp = c.src.gamepad;
   // both hands on the scene resize it (xrResize, once a frame); when one lets go, the other carries on from there
-  if (HOST.anchor.locked(G.target === 'panel' ? 'panel' : 'globe')) { c.grab = null; return; }   // locked meanwhile (a shared room's story lock: Lock this story)
+  if (HOST.anchor.locked(G.target === 'panel' ? 'panel' : 'globe')) { xrLetGo(c); return; }   // locked meanwhile (a shared room's story lock: Lock this story)
+  if (xrCarryScene(c, G, dt)) return;   // (something of the story's own in the hand)
   const o = G.target === 'globe' ? XR.ctrls.find(k => k !== c && k.grab && k.grab.target === 'globe' && k.src && k.g.visible) : null;
   if (o) { if (c.i > o.i) xrResize(o, c); return; }
   if (G.two) { G.two = null; G.q0.setFromRotationMatrix(c.g.matrix).invert(); G.o0.copy(c.o); G.p0.copy(GL.rig.localToWorld(XR.globeBase.clone().add(XR.globeOff))); G.reach = 1; G.r0.copy(XR.rot); }
@@ -3441,6 +4098,8 @@ function carry(c, dt) {
     XR.panelGroup.rotation.set(0, Math.atan2(_gh.x - _gv.x, _gh.z - _gv.z), 0); // keep it upright, facing you
   }
 }
+// a grab of the story's own (xrGrabScene) carried: true when it was one
+function xrCarryScene() { return false; }
 // both hands on the scene: it grows and shrinks with the distance between them (a quarter to four times the
 // story's own size) and moves with their middle; moving freely, the line between them turns it about their middle
 function xrResize(a, b) {
@@ -3481,17 +4140,8 @@ function xrPoint(c, dt) {
     hit = { kind: 'panel', P, x: h.uv.x * P.w, y: (1 - h.uv.y) * P.h, point: h.point };
     dist = h.distance;
   } else if (!XR.stories) {
-    const oL = _xa.copy(c.o).applyMatrix4(_xinv), dL = _xb.copy(c.d).transformDirection(_xinv);
-    const b = oL.dot(dL), disc = b * b - (oL.lengthSq() - 1.0816);
-    const t = disc > 0 ? -b - Math.sqrt(disc) : -1;
-    const i = APP.mode === 'explore' ? pickCopyRay(oL, dL) : -1;
-    if (t > 0 || i >= 0) {
-      if (t > 0) _xp.copy(dL).multiplyScalar(t).add(oL);
-      else nodePos(i, 0, _xp);
-      _xp.applyMatrix4(GL.world.matrixWorld);
-      hit = { kind: 'globe', i, point: _xp.clone() };
-      dist = c.o.distanceTo(_xp);
-    }
+    hit = xrSceneHit(c);   // (the story's scene, or nothing)
+    if (hit) dist = c.o.distanceTo(hit.point);
   }
   c.hover = hit;
   // a soft tick as the ray comes onto a button of the story's panels (as on the shell's menu)
@@ -3499,7 +4149,7 @@ function xrPoint(c, dt) {
   if (hk && hk !== c.hk) sfxPlay('hover', 'world', hit.point);
   c.hk = hk;
   if (c.wantPress) { c.wantPress = false; xrPress(c); }
-  if (c.press && c.press.kind === 'globe') dragGlobe(c, c.press);
+  xrDrag(c);
   if (c.grab) carry(c, dt);
   if (c.press && c.press.kind === 'panel' && c.press.r.drag && hit && hit.kind === 'panel' && hit.P === c.press.P) c.press.r.drag(hit.x, hit.y);
   // thumbstick: spin and zoom the globe (not while the sticks move you: the shell's, xrWalking; nor the right stick while
@@ -3507,9 +4157,9 @@ function xrPoint(c, dt) {
   const gp = c.src.gamepad;
   if (gp) {
     const ga = gp.axes, ax = ga.length >= 4 ? ga[2] : 0, ay = ga.length >= 4 ? ga[3] : 0;   // (the axes read once)
-    if (APP.mode === 'explore' && !c.press && !c.grab && !xrWalking() && !(HOST.ships && HOST.ships.claims(c.src))) {
-      if (Math.abs(ay) > 0.2) { orbit.to = null; orbit.cur[2] = clamp(orbit.cur[2] * Math.exp(ay * dt * 1.5), 0.9, 5); }
-      if (Math.abs(ax) > 0.2) { orbit.to = null; orbit.cur[1] -= ax * dt * 60 * (orbit.cur[2] + 0.35) / 3.4; }
+    if (APP.mode === 'explore' && !c.press && !c.grab && !xrWalking() && !(HOST.ships && HOST.ships.claims(c.src)) && xrSticks()) {
+      if (Math.abs(ay) > 0.2) { orbit.to = null; orbit.cur[2] = clamp(orbit.cur[2] * Math.exp(ay * dt * 1.5), xrMinD(), 40); }
+      if (Math.abs(ax) > 0.2) { orbit.to = null; orbit.cur[0] -= ax * dt * 60; }
     }
   }
   c.ray.scale.z = dist;
@@ -3521,6 +4171,26 @@ function xrPoint(c, dt) {
   } else c.dot.visible = false;
 }
 
+// the scene counts as a ball around the view's target; a pick counts if the ray passes close (pickRay): a pick with a
+// point of its own is marked there, else the ball's surface
+function xrBallHit(c) {
+  const oL = _xa.copy(c.o).applyMatrix4(_xinv), dL = _xb.copy(c.d).transformDirection(_xinv);
+  _xc.copy(oL).sub(XR.target);
+  const b = _xc.dot(dL), disc = b * b - (_xc.lengthSq() - XR.hitR * XR.hitR);
+  const t = disc > 0 ? -b - Math.sqrt(disc) : -1;
+  const pk = pickRay(c.o, c.d);
+  if (!(t > 0 || pk)) return null;
+  const q = pk ? pickPos(pk) : null;
+  if (q) _xp.set(q[0], q[1], q[2]).applyMatrix4(GL.sets[X.scene].group.matrixWorld);
+  else _xp.copy(dL).multiplyScalar(t > 0 ? t : Math.max(0, _xc.copy(XR.target).sub(oL).dot(dL))).add(oL).applyMatrix4(GL.world.matrixWorld);
+  return { kind: 'globe', i: -1, pk, point: _xp.clone() };
+}
+// what of the scene a controller points at (xrPoint, once no panel is nearer), or null
+function xrSceneHit(c) { return xrBallHit(c); }
+// a press on the scene held: dragging turns it
+function xrDrag(c) { if (c.press && c.press.kind === 'globe') dragGlobe(c, c.press); }
+// whether the thumbstick spins and zooms the scene now (explore mode, nothing held)
+function xrSticks() { return true; }
 // ---------------------------------------------------------------- frames --
 const _xUp = new THREE.Vector3(0, 1, 0);
 function xrBegin(frame, dt) {
@@ -3545,6 +4215,7 @@ function xrBegin(frame, dt) {
     if (xrCards() && !XR.stories) { XR.stories = true; XR.inStory = false; XR.kbd.open = false; APP.playing = false; }
     if (XR.stories && !xrCards() && (roomOnly || (HOST.collab.mine() && HOST.room.placing()))) xrLandingClose();
   }
+  xrPosed(frame, ref, pose);
   const bl = XR.session && XR.session.renderState.baseLayer;
   if (bl) {
     if (bl.framebufferHeight) XR.viewH = bl.framebufferHeight;
@@ -3559,6 +4230,7 @@ function xrBegin(frame, dt) {
   // away from its station in a shared room the story waits, silent (hidden in xrUpdate, not pointable in xrPoint); a
   // pause made here is not the room's (the shell takes no clock or state from a headset that is not at a station)
   if (xrAway() || xrCards()) { APP.playing = false; SLIDE.tail = null; }
+  xrPointed(frame, ref);
   for (const P of XR.panels) {
     let hv = null;
     for (const c of XR.ctrls) {
@@ -3567,6 +4239,10 @@ function xrBegin(frame, dt) {
     P.hover = hv;
   }
 }
+// once the head's pose is read (pose: null without one), before the panels are drawn: a story's own room or place
+function xrPosed() {}
+// once the controllers have pointed (xrPoint): what a story's own pointing lights up
+function xrPointed() {}
 function xrUpdate(S) {
   // the Stories screen replaces the story's panels and hides the story
   const land = !!XR.stories, away = xrAway();   // (away from its station in a shared room: the story hidden, only the shell's things)
@@ -3592,11 +4268,12 @@ function xrUpdate(S) {
   GL.rig.worldToLocal(XR.signH.copy(XR.head));
   const story = APP.mode === 'story';
   for (const L of ST.labels) {
-    if (story) placeLabelXR(L, fadeVal(storyT(APP.t), L.tIn, L.tOut, 0.5), S);
+    if (story) placeLabelXR(L, fadeVal(storyT(APP.t), L.tIn, L.tOut, 0.5) * (S[L.set + '_a'] > 0.5 ? 1 : 0), S);
     else hideLabelXR(L);
   }
+  for (const L of LBL.sets) placeLabelXR(L, setLabelAlpha(L, S), S);
   for (const L of LBL.extra) {
-    if (!story) placeLabelXR(L, 1, S);
+    if (!story) placeLabelXR(L, xrExtraAlpha(L), S);
     else hideLabelXR(L);
   }
   xrTip(S);
@@ -3605,57 +4282,24 @@ function xrUpdate(S) {
   // (a panel kept hidden, P.want false, returns at once in panelTick but for the story's two: only those are called)
   for (const P of XR.panels) if (P.want !== false || P === XR.main || P === XR.foot) panelTick(P, now);
 }
+// how much an explore label of the story's own (LBL.extra) shows in the headset
+function xrExtraAlpha() { return 1; }
 
 // ---------------------------------------------------------- explore glue --
-function xrClickCopy(c) {
+function xrClickPick(pk) {
   if (APP.mode !== 'explore') return;
   XR.kbd.open = false;
-  if (X.tab === 'path') { xrSetPathEnd(NET.cProt[c]); return; }
-  clickCopy(c);
+  choosePick(pk);
 }
-// in the Paths tab, clicks in the cell fill the highlighted end (From, then To)
-function xrSetPathEnd(p) {
-  if (XR.pick === 'to') { XR.pt = p; $('#pt').value = NET.sym[p]; }
-  else { XR.pf = p; $('#pf').value = NET.sym[p]; XR.pick = 'to'; }
-  if (XR.pf >= 0 && XR.pt >= 0) runPath(XR.pf, XR.pt);
-}
-function xrPathPreset(s, t) {
-  XR.pf = s; XR.pt = t; XR.pick = 'to';
-  $('#pf').value = NET.sym[s]; $('#pt').value = NET.sym[t];
-  runPath(s, t);
-}
-function xrClearPath() {
-  X.path = null; X.pathErr = null; X.count = 0;
-  setFocus(null); setHighlight('xpath', null);
-  renderPathResult(); updateExtraLabels();
-}
-function xrPickSuggestion(p) {
-  XR.kbd.open = false; XR.kbd.q = '';
-  if (X.tab === 'path') xrSetPathEnd(p);
-  else { $('#q').value = NET.sym[p]; showTab('protein'); selectProtein(p); }
-}
+// how close the thumbstick brings the cell (the engine's xrPoint): 0.9 above its surface, as the hand-written story's
+const xrMinD = () => 1.9;
+// the footer's Zoom: the distance above the surface times f, within 0.9 and 5 (the hand-written story's)
 function xrZoom(f) {
   const c = orbit.cur;
   orbit.from = c.slice();
-  orbit.to = [c[0], c[1], clamp(c[2] * f, 0.9, 5), c[3], c[4]];
+  orbit.to = c.slice(); orbit.to[2] = 1 + clamp((c[2] - 1) * f, 0.9, 5);
   orbit.t0 = performance.now();
 }
-function proteinInfo(p) {
-  const k = p + '|' + scenNow().map(v => (v > 0.5 ? 1 : 0)).join('');
-  if (XR.aiKey === k) return XR.ai;
-  XR.aiKey = k; XR.ai = { reach: reachInfo(p), groups: partnersByPlace(p) };
-  return XR.ai;
-}
-function rebuildHighlights(scale) {
-  GL.hlScale = scale;
-  for (const k of Object.keys(GL.highlights)) {
-    const m = GL.highlights[k], [pairs, color, opts] = m.userData.args, u = m.material.uniforms;
-    const prog = u.uProg.value, alpha = u.uAlpha.value, vis = m.visible;
-    const n = setHighlight(k, pairs, color, opts);
-    if (n) { n.material.uniforms.uProg.value = prog; n.material.uniforms.uAlpha.value = alpha; n.visible = vis; }
-  }
-}
-
 // --------------------------------------------------------------- session --
 function xrMsg(text) {
   const el = $('#xrmsg');
@@ -3681,7 +4325,7 @@ async function xrStart(mode) {
     GL.renderer.xr.setReferenceSpaceType('local');
     await GL.renderer.xr.setSession(session);
     const ref = GL.renderer.xr.getReferenceSpace();
-    if (ref && ref.addEventListener) ref.addEventListener('reset', () => { XR.needRecenter = true; });
+    if (ref && ref.addEventListener) ref.addEventListener('reset', xrOnReset);
   } catch (err) {
     console.error(err);
     xrMsg('Could not start the headset view: ' + (err && err.message ? err.message : err));
@@ -3689,6 +4333,8 @@ async function xrStart(mode) {
     if (XR.on) xrEnded();
   }
 }
+// the reference space was reset (the headset recentred): the scene comes in front of you again
+function xrOnReset() { XR.needRecenter = true; }
 function xrEnterScene() {
   XR.stories = false;
   XR.on = true; XR.needRecenter = true; XR.fov = false; XR.tipI = -1;
@@ -3697,11 +4343,11 @@ function xrEnterScene() {
   GL.rig.position.set(0, 0, 0); GL.rig.quaternion.identity();
   XR.clear = !(XR.session.environmentBlendMode && XR.session.environmentBlendMode !== 'opaque') && XR.mode !== 'immersive-ar';
   applyTheme();
-  GL.stars.visible = XR.clear;
-  GL.stars.material.size = 2.2;
+  xrStars(true);
   for (const P of XR.panels) { P.mesh.visible = true; P.last = ''; }
   XR.kbd.open = false;
-  if (X.pathEnds) { XR.pf = X.pathEnds[0]; XR.pt = X.pathEnds[1]; }
+  xrOnEnter();
+  for (const L of [...ST.labels, ...LBL.sets, ...LBL.extra]) L.o = -1;
   // every headset session starts the story from the top; entered from the start screen, it shows the Stories menu first
   // (not in a shared room: there a story is reached by walking into its station's circle)
   XR.inRoom = xrRoomOnly();
@@ -3711,13 +4357,23 @@ function xrEnterScene() {
   if (fromStart) { APP.enterStory(0); APP.playing = false; XR.stories = true; XR.inStory = false; audioSync(); }
   else { XR.inStory = true; if (APP.mode === 'story') APP.playing = true; } // already in a story: carry on where you were
   $('#tip').style.opacity = 0;
-  rebuildHighlights(XR.hlScale);
+  for (const L of [...ST.labels, ...LBL.sets, ...LBL.extra]) L.el.style.opacity = 0;
   if (document.fonts && !XR.fontOK) {
     Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => {
       XR.fontOK = 1;
-      [...ST.labels, ...LBL.extra].forEach(dropSprite);
+      [...ST.labels, ...LBL.sets, ...LBL.extra].forEach(dropSprite);
     }).catch(() => {});
   }
+}
+// a headset session begins: the Paths tab's ends from the page's path, the highlights' tubes thicker
+function xrOnEnter() {
+  if (X.pathEnds) { XR.pf = X.pathEnds[0]; XR.pt = X.pathEnds[1]; }
+  GL.sets.cell.hlScale(1.4);
+}
+// the stars in the headset (on) and back on the page: in a headset bigger, and only in VR
+function xrStars(on) {
+  if (on) { GL.stars.visible = XR.clear; GL.stars.material.size = 2.2; }
+  else { GL.stars.visible = true; GL.stars.material.size = 1.3; }
 }
 // Headset taken off (or put to sleep) for more than a few seconds: treat the next
 // wearer as a new visitor. Restart the story and place everything in front of them
@@ -3735,7 +4391,8 @@ function xrVisibility() {
 }
 function xrFreshStart() {
   XR.kbd.open = false; XR.kbd.q = '';
-  for (const c of XR.ctrls) { c.press = null; c.grab = null; c.wantPress = false; }
+  for (const c of XR.ctrls) { c.press = null; xrLetGo(c); c.wantPress = false; }
+  xrLifeHome();
   // in a shared room the story and its place stay (at its station the room's clock and state go on applying; away from
   // one a new wearer walks up to a station: no Stories screen in a room)
   if (HOST.collab.mine() || xrRoomOnly()) { lastNow = 0; return; }
@@ -3750,7 +4407,7 @@ function xrAdopt() {
   XR.session.addEventListener('visibilitychange', xrVisibility);
   XR.ctrls.forEach((c, i) => { const s = HOST.inputs[i]; if (s) { c.src = s; c.ray.visible = s.targetRayMode !== 'screen'; } });
   xrEnterScene();
-  // keep the cell and the panel where they were in the story before
+  // keep the scene and the panel where they were in the story before
   const p = HOST.xrPose;
   if (p) {
     XR.needRecenter = false;
@@ -3759,7 +4416,7 @@ function xrAdopt() {
     xrPanelPose(p.pp, p.pr, p.pq);
   }
   const ref = GL.renderer.xr.getReferenceSpace();
-  if (ref && ref.addEventListener) ref.addEventListener('reset', () => { XR.needRecenter = true; });
+  if (ref && ref.addEventListener) ref.addEventListener('reset', xrOnReset);
 }
 function xrEnded() {
   if (!XR.on) return;
@@ -3770,22 +4427,23 @@ function xrEnded() {
   GL.rig.position.set(0, 0, 0); GL.rig.quaternion.identity();
   GL.world.position.set(0, 0, 0); GL.world.quaternion.identity(); GL.world.scale.setScalar(1);
   for (const P of XR.panels) P.mesh.visible = false;
-  for (const c of XR.ctrls) { c.g.visible = false; c.dot.visible = false; c.press = null; c.grab = null; c.hover = null; c.src = null; }
-  for (const L of [...ST.labels, ...LBL.extra]) { hideLabelXR(L); L.o = -1; }
+  for (const c of XR.ctrls) { c.g.visible = false; c.dot.visible = false; c.press = null; xrLetGo(c); c.hover = null; c.src = null; }
+  for (const L of [...ST.labels, ...LBL.sets, ...LBL.extra]) { hideLabelXR(L); L.o = -1; }
   if (XR.tip) dropSprite(XR.tip);
   XR.tip = null; XR.tipI = -1;
   XR.clear = true;
-  GL.stars.visible = true; GL.stars.material.size = 1.3;
-  GL.U.uPx.value = 0;
+  xrStars(false);
   GL.world.visible = true;
+  xrOnEnd();
   for (const P of XR.land || []) P.mesh.visible = false;
   // left the headset from the Stories screen, or away from a station in a shared room (its story hidden and paused
   // there): back to the Stories screen on the page
   if (XR.stories || away) { XR.stories = false; HOST.openPicker(); }
   applyTheme();
-  rebuildHighlights(1);
   resize();
 }
+// the session is over: the tubes as thin as the page has them
+function xrOnEnd() { GL.sets.cell.hlScale(1); }
 function xrSetup() {
   XR.raycaster = new THREE.Raycaster();
   // panel 0.62 m wide, about 40 degrees to the left and facing you
@@ -3818,12 +4476,13 @@ function xrSetup() {
   }).catch(() => {});
 }
 
+
 // ------------------------------------------------------------ VR panels --
 // The HTML side panel can't be shown inside a headset, so it is redrawn on a
 // canvas texture. Each draw records clickable regions for the controller ray.
 const VC = { bg: 'rgba(8,15,28,0.95)', ink: '#e7eef8', muted: '#95a6bd', faint: '#6c7d94', line: 'rgba(149,166,189,0.22)',
   chip: 'rgba(149,166,189,0.13)', chipHi: 'rgba(149,166,189,0.30)', on: 'rgba(70,217,255,0.20)', cyan: '#46d9ff',
-  magenta: '#ff5ad9', teal: '#38e6c7', amber: '#ffb43b', red: '#ff5a4b', green: '#3ee08f' };
+  magenta: '#ff5ad9', amber: '#ffb43b', red: '#ff5a4b', green: '#3ee08f' };
 const vfont = (px, w) => `${w || 400} ${px}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
 const cssColor = s => { const m = /var\(--(\w+)\)/.exec(s || ''); return m ? VC[m[1]] || VC.ink : s || VC.ink; };
 function rr(ctx, x, y, w, h, r) {
@@ -4020,25 +4679,39 @@ function panelPatch(P, cv, x, y, noMip) {
   } catch (e) { T.needsUpdate = true; }
 }
 
+// (the path pane's steps and the step counter in teal, as the hand-written story drew them)
+VC.teal = '#38e6c7';
 // ------------------------------------------------------------ main panel --
+// what the main panel shows, so it is drawn again only when that changes: the story (and what the story's own
+// sigMainS() adds: '' for most), or explore mode (the story's sigMainX())
 function sigMain() {
   if (XR.stories) return 'stories' + audioLabel();
-  if (APP.mode === 'story') {
-    const it = ST.items.find(x => x.ch === curCh);
-    let s = 's' + audioLabel() + xrSig() + (HOST.room && HOST.room.inRoom() ? 'r' + HOST.room.gripHint : '') + (curCh ? curCh.key : '');
-    if (it) {
-      for (const g of it.grow) s += Math.round(Math.max(0, g.s) * 6);
-      if (curCh.key === 'title') s += $('#titleArc').getAttribute('stroke-dashoffset').slice(0, 3) + $('#titleDot').getAttribute('opacity').slice(0, 3);
-      if (curCh.key === 'signal') s += $('#steps').textContent;
-      s += '\u0001';   // what follows is the text fades alone: panelFade draws only the bands that moved
-      for (const e of it.els) s += Math.round(Math.max(0, e.o) * 3);
-    }
-    return s;
+  if (APP.mode !== 'story') return sigMainX();
+  const it = ST.items.find(x => x.ch === curCh);
+  let s = 's' + audioLabel() + xrSig() + (HOST.room && HOST.room.inRoom() ? 'r' + HOST.room.gripHint : '') + (curCh ? curCh.key : '') + sigMainS();
+  if (it) {
+    for (const g of it.grow) s += Math.round(Math.max(0, g.s) * 6);
+    // (the title's route arc as it grows, in the chapter that has it)
+    const arc = it.sec.querySelector('#titleArc'), dot = it.sec.querySelector('#titleDot');
+    if (arc && dot) s += arc.getAttribute('stroke-dashoffset').slice(0, 3) + dot.getAttribute('opacity').slice(0, 3);
+    s += '\u0001';   // what follows is the text fades alone: panelFade draws only the bands that moved
+    for (const e of it.els) s += Math.round(Math.max(0, e.o) * 3);
   }
+  return s;
+}
+// the story's own part of the main panel's signature (sigMain): the growth signal's steps as they are counted
+const sigMainS = () => (curCh && curCh.key === 'signal' ? $('#steps').textContent : '');
+// explore mode in the main panel's signature: everything its panes show (drawn again only when this changes)
+function sigMainX() {
   return ['x', audioLabel(), xrSig(), X.tab, X.sel, X.selCopy, X.path ? X.path.join(',') : '', X.pathErr || '', X.color, X.cell, X.iso, X.scen.join(''),
     scenNow().map(v => Math.round(v * 4)).join(''), X.bait, X.proxR, XR.kbd.open, XR.kbd.q, XR.pf, XR.pt, XR.pick].join('|');
 }
-const XR_HERE = 'spatial';
+// the station's story (slideshow, sound effects, shared rooms) and the panel's title (the story's name as its page shows it)
+const XR_HERE = KEY;
+const XR_TITLE = (pkgMeta() || {}).brand || 'Spatial interactome';
+// the story's points (ul.steps) on the headset's panel (drawStoryEl): none in this story
+const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
+const FLOW_BOLD = true;
 const XR_STORIES = HOST.list;
 // ------------------------------------------------------- headset landing --
 // The Stories screen in the headset: a title panel and one card per story,
@@ -4132,6 +4805,10 @@ function drawStoriesPane(ctx, P, x, y, W) {
   }
   if (!xrCards()) vButton(ctx, P, 'story:close', x, y + 4, 220, 60, 'Back', () => { XR.stories = false; }, { px: 25 });
 }
+// under the story: what the trigger and the grip do (the cell, in the hand-written story's words)
+const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : XR.free ? 'Trigger (or pinch): use buttons. Grip: hold the cell or this panel to move and turn it; both grips on the cell resize it.' : 'Trigger (or pinch): use buttons. Grip: move the cell or this panel; both grips on the cell resize it.');
+// the main panel: the buttons and the story's name (XR_TITLE) on top; under them the Stories screen, the story (with
+// the story's xrHint() at its foot) or explore mode
 function drawMain(ctx, P) {
   const story = APP.mode === 'story';
   let x = P.w - 36;
@@ -4145,13 +4822,13 @@ function drawMain(ctx, P) {
   else if (xrAllHere() && !XR.stories) hb('stories', 'Stories', () => HOST.room.allBack(), 130);   // (an All stories circle: back to its cards, for everyone there)
   if (!XR.stories) hb('mode', story ? 'Explore now' : 'Replay story', () => (story ? APP.enterExplore() : APP.enterStory(0)), 186, { primary: story });
   // the story's name, smaller when the buttons leave it less room
-  fitTitle(ctx, 'Spatial interactome', 40, 36, x - 40, 30, 36, VC.ink, 700, 24);
+  fitTitle(ctx, XR_TITLE, 40, 36, x - 40, 30, 36, VC.ink, 700, 24);
   ctx.fillStyle = VC.line; ctx.fillRect(36, 104, P.w - 72, 2);
   if (XR.stories) drawStoriesPane(ctx, P, 44, 136, P.w - 88);
   else if (story) {
     drawStoryPane(ctx, P, 44, 136, P.w - 88);
     ctx.fillStyle = VC.line; ctx.fillRect(36, P.h - 96, P.w - 72, 2);
-    textBlock(ctx, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : XR.free ? 'Trigger (or pinch): use buttons. Grip: hold the cell or this panel to move and turn it; both grips on the cell resize it.' : 'Trigger (or pinch): use buttons. Grip: move the cell or this panel; both grips on the cell resize it.', 44, P.h - 74, P.w - 88, 22, 30, VC.faint);
+    textBlock(ctx, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : xrHint(), 44, P.h - 74, P.w - 88, 22, 30, VC.faint);
   } else drawExplorePane(ctx, P, 40, 120, P.w - 80);
 }
 
@@ -4175,6 +4852,9 @@ function drawStoryPane(ctx, P, x, y, W) {
   FADEB = null;
   ctx.globalAlpha = 1;
 }
+// one element of the story's HTML on the headset's panel. Each story says how its points (ul.steps) look there:
+// XR_STEP_LINES, a point's lines of text at most, and XR_STEP_COL, the colour of a point without one of its own (a CSS
+// colour; '' is ink). A paragraph's data-xr, where it has one, is its text in a headset (the robots' room).
 function drawStoryEl(ctx, P, el, x, y, W, pa) {
   const a = pa * storyOpacity(el), tag = el.tagName.toUpperCase(), cl = el.classList;
   ctx.globalAlpha = a;
@@ -4186,13 +4866,13 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     const dA = dot ? parseFloat(dot.getAttribute('opacity') || '0') : 1;
     const p0 = [x + 8 * k, y + 36 * k], c1 = [x + 180 * k, y - 16 * k], p1 = [x + 352 * k, y + 36 * k];
     const bz = (s, j) => (1 - s) * (1 - s) * p0[j] + 2 * (1 - s) * s * c1[j] + s * s * p1[j];
-    ctx.strokeStyle = VC.teal; ctx.lineWidth = 3.3; ctx.lineCap = 'round';
+    ctx.strokeStyle = VC.amber; ctx.lineWidth = 3.3; ctx.lineCap = 'round';
     if (prog > 0.002) {
       ctx.beginPath(); ctx.moveTo(p0[0], p0[1]);
       for (let n = 1; n <= 48; n++) { const s = prog * n / 48; ctx.lineTo(bz(s, 0), bz(s, 1)); }
       ctx.stroke();
     }
-    ctx.fillStyle = VC.teal;
+    ctx.fillStyle = VC.amber;
     ctx.beginPath(); ctx.arc(p0[0], p0[1], 4.5 * k, 0, 7); ctx.fill();
     ctx.globalAlpha = a * Math.round(dA * 4) / 4;
     ctx.beginPath(); ctx.arc(p1[0], p1[1], 4.5 * k, 0, 7); ctx.fill();
@@ -4208,11 +4888,11 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     } else {
       const s = cl.contains('lede') ? STY.lede : cl.contains('note') ? STY.note : cl.contains('caption') ? STY.caption
         : cl.contains('credits') ? STY.credits : cl.contains('step') ? STY.step : STY.p;
-      const col = ['amber', 'magenta', 'teal', 'green', 'red', 'cyan'].find(c => cl.contains(c));
-      h = textBlock(ctx, el.textContent, x, y, W, s.px, s.lh, col ? VC[col] : VC[s.c], s.w) + s.mb;
+      const col = ['amber', 'magenta', 'green', 'red', 'cyan'].find(c => cl.contains(c));
+      h = textBlock(ctx, el.dataset.xr || el.textContent, x, y, W, s.px, s.lh, col ? VC[col] : VC[s.c], s.w) + s.mb;
     }
   } else if (cl.contains('big')) {
-    const col = ['magenta', 'teal', 'cyan', 'green', 'amber', 'red'].find(c => cl.contains(c));
+    const col = ['magenta', 'cyan', 'green', 'amber', 'red'].find(c => cl.contains(c));
     const small = el.querySelector('small'), all = el.textContent;
     const main = (small ? all.slice(0, all.length - small.textContent.length) : all).trim();
     ctx.font = vfont(96, 700); ctx.fillStyle = col ? VC[col] : VC.ink;
@@ -4246,6 +4926,29 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
       yy += 46;
     }
     h = yy - y + 12;
+  } else if (cl.contains('facts')) {
+    // a row of big numbers, each fading in on its own
+    const cells = [...el.children], cw = W / cells.length;
+    cells.forEach((c, k) => {
+      ctx.globalAlpha = a * storyOpacity(c);
+      const b = c.querySelector('b'), sm = c.querySelector('small');
+      ctx.font = vfont(50, 700); ctx.fillStyle = b && b.dataset.col ? b.dataset.col : b && b.style.color && !/\(/.test(b.style.color) ? b.style.color : VC.amber; ctx.fillText(fitText(ctx, b ? b.textContent : '', cw - 16), x + k * cw, y);
+      if (sm) textBlock(ctx, sm.textContent, x + k * cw, y + 68, cw - 16, 25, 32, VC.muted, 400, 2);
+    });
+    h = 68 + 64 + 18;
+  } else if (tag === 'UL' && cl.contains('steps')) {
+    // points with a bold name over a line of text, each fading in on its own
+    let yy = y;
+    for (const li of el.children) {
+      ctx.globalAlpha = a * storyOpacity(li);
+      const b = li.querySelector('b'), bold = b ? b.textContent : '', rest = li.textContent.slice(bold.length).trim();
+      const col = li.dataset.col || cssColor(li.style.borderLeftColor || XR_STEP_COL);   // a point in its own colour (the HTML's is mixed for a light panel)
+      const hh = 36 + textBlock(ctx, rest, x + 22, yy + 40, W - 22, 28, 38, VC.ink, 400, XR_STEP_LINES);
+      ctx.fillStyle = col; ctx.fillRect(x, yy + 4, 5, hh);
+      ctx.font = vfont(30, 700); ctx.fillStyle = col; ctx.fillText(bold, x + 22, yy);
+      yy += hh + 16;
+    }
+    h = yy - y + 8;
   } else if (tag === 'UL' && cl.contains('concepts')) {
     let cx = x, cy = y;
     ctx.font = vfont(27);
@@ -4257,11 +4960,16 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
       cx += w + 9;
     }
     h = cy - y + 46 + 26;
-  } else if (tag === 'DIV') {
-    // a grid of overlapping paragraphs (one fades out as the next fades in)
+  } else if (tag === 'DIV' && el.style.display === 'grid') {
+    // a grid of overlapping parts (one fades out as the next fades in)
     let mh = 0;
     for (const c of el.children) mh = Math.max(mh, drawStoryEl(ctx, P, c, x, y, W, a) - y);
     h = mh;
+  } else if (tag === 'DIV') {
+    // one part of such a grid: its paragraphs one under another
+    let yy = y;
+    for (const c of el.children) yy = drawStoryEl(ctx, P, c, x, yy, W, a);
+    h = yy - y;
   } else if (el.textContent.trim()) {
     h = textBlock(ctx, el.textContent, x, y, W, 26, 38, VC.ink) + 14;
   }
@@ -4270,7 +4978,8 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
 }
 
 
-// explore: tabs and panes mirroring the HTML ones
+// explore: tabs and panes mirroring the HTML ones (a tab picked with the story's pickTab; its pane drawn by the
+// story's drawTabPane)
 function drawExplorePane(ctx, P, x, y, W) {
   const tw = W / TABS.length;
   TABS.forEach(([k, n], j) => {
@@ -4278,12 +4987,17 @@ function drawExplorePane(ctx, P, x, y, W) {
     if (hov && !on) { rr(ctx, tx + 4, y, tw - 8, 62, 8); ctx.fillStyle = VC.chip; ctx.fill(); }
     ctx.font = vfont(24, on ? 700 : 400); ctx.fillStyle = on ? VC.ink : VC.muted;
     ctx.textAlign = 'center'; ctx.fillText(n, tx + tw / 2, y + 18); ctx.textAlign = 'left';
-    if (on) { ctx.fillStyle = VC.cyan; ctx.fillRect(tx + 12, y + 58, tw - 24, 4); }
-    P.regions.push({ id: 'tab:' + k, x: tx, y, w: tw, h: 64, fn: () => { XR.kbd.open = false; showTab(k); } });
+    if (on) { ctx.fillStyle = VC.cyan; ctx.fillRect(tx + 10, y + 58, tw - 20, 4); }
+    P.regions.push({ id: 'tab:' + k, x: tx, y, w: tw, h: 64, fn: () => pickTab(k) });
   });
   ctx.fillStyle = VC.line; ctx.fillRect(x, y + 62, W, 2);
-  y += 92;
-  const bottom = P.h - 34;
+  y += 88;
+  drawTabPane(ctx, P, x, y, W, P.h - 34);
+}
+// explore mode's pane for each tab (drawExplorePane): the headset's twin of each render* in e4_explore.js; the keyboard
+// in the place of the Protein and Paths panes while it is open
+function drawTabPane(ctx, P, x, y, W, bottom) {
+  y += 4;
   if (XR.kbd.open && (X.tab === 'protein' || X.tab === 'path')) return drawKeyboard(ctx, P, x, y, W);
   if (X.tab === 'protein') drawProteinPane(ctx, P, x, y, W, bottom);
   else if (X.tab === 'path') drawPathPane(ctx, P, x, y, W, bottom);
@@ -4297,6 +5011,7 @@ function searchField(ctx, P, x, y, W, text) {
   ctx.beginPath(); ctx.arc(x + 32, y + 30, 11, 0, 7); ctx.moveTo(x + 40, y + 38); ctx.lineTo(x + 49, y + 47); ctx.stroke();
   ctx.font = vfont(25); ctx.fillStyle = VC.faint; ctx.fillText(text, x + 66, y + 20);
 }
+// buttons that wrap like the HTML chips, labelled by label(item), a swatch by colorOf(item); { h: rows' height, shown }
 function chipFlow(ctx, P, items, x, y, W, maxY, label, fn, idp, colorOf) {
   let cx = x, cy = y, shown = 0;
   ctx.font = vfont(23);
@@ -4471,6 +5186,7 @@ function drawProxPane(ctx, P, x, y, W, bottom) {
     c => (NET.partners[NET.cProt[b]].has(NET.cProt[c]) ? VC.teal : placeCss(NET.cPlace[c])));
 }
 // on-panel keyboard for searching proteins
+// on-panel keyboard for searching genes
 const KROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 function drawKeyboard(ctx, P, x, y, W) {
   const kb = XR.kbd, forPath = X.tab === 'path';
@@ -4513,6 +5229,7 @@ function drawKeyboard(ctx, P, x, y, W) {
   }, { px: 24, primary: route || !!sug.length });
 }
 
+
 // ----------------------------------------------------------- footer panel --
 function sigFoot() {
   return APP.mode === 'story' ? 's' + APP.playing + (curCh ? curCh.key : '') + slideSig() + '\u0001' + Math.floor(APP.t)
@@ -4544,10 +5261,15 @@ function drawFoot(ctx, P) {
     rr(ctx, x0, ty, (x1 - x0) * t / T_END, 6, 3); ctx.fillStyle = VC.cyan; ctx.fill();
     ctx.fillStyle = 'rgba(160,178,202,0.6)';
     for (const c of CH.slice(1)) ctx.fillRect(x0 + (x1 - x0) * c.na / T_END - 1, ty - 8, 2, 22);
+    arrFoot(ctx, x0, x1, ty);   // (an arrangement's skipped chapters, greyed)
     ctx.beginPath(); ctx.arc(x0 + (x1 - x0) * t / T_END, ty + 3, P.hover === 'track' ? 16 : 13, 0, 7); ctx.fillStyle = VC.cyan; ctx.fill();
     P.regions.push({ id: 'track', x: x0 - 10, y: 66, w: x1 - x0 + 20, h: 80, drag: px => APP.seek(clamp((px - x0) / (x1 - x0), 0, 1) * T_END) });
     return;
   }
+  drawFootX(ctx, P);   // (explore mode: the story's own footer)
+}
+// explore mode's footer: colour, organelles, the links' brightness and zoom (the bar below the page's panel)
+function drawFootX(ctx, P) {
   const seg = (y, label, name, opts) => {
     ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.fillText(label, 28, y + 18);
     let x = 122;
@@ -4564,39 +5286,48 @@ function drawFoot(ctx, P) {
   vButton(ctx, P, 'z-', x, 96, 56, 56, '−', () => xrZoom(1.3), { px: 28 });
   vButton(ctx, P, 'z+', x + 62, 96, 56, 56, '+', () => xrZoom(1 / 1.3), { px: 28 });
 }
-
-
 // ------------------------------------------------------------- narration --
-// Optional voice-over: put an MP3 at packages/spatial/audio/narration.mp3.
+// Optional voice-over: put an MP3 where the story's narrationFile() says (packages/<key>/audio/narration.mp3).
 // Second 0 of the recording plays at second 0 of the story; the story clock
 // follows the audio, so seeking, pausing and chapter jumps stay in sync.
 // Without the file the story runs silently. The sound engine is the shell's
 // (HOST.audio): one engine for the whole app, unlocked by the first tap or click
 // and kept running across stories and headset sessions.
 let AUD = null;
+const AUD_HOOKS = {
+  // a recording longer than the story stretches the timeline
+  ready(d) {
+    ARR.d = d; d = arrTl(d);   // (on the timeline: an arrangement's chapters may be longer or shorter)
+    if (d + 1 <= T_END) return;
+    T_END = d + 1;
+    document.querySelectorAll('#track .tick, #track .name').forEach(el => {
+      const c = C[el.dataset.k]; if (c) el.style.left = (100 * c.na / T_END).toFixed(2) + '%';
+    });
+    $('#track').setAttribute('aria-valuemax', Math.round(T_END)); lastTick = -1; arrTrack();
+  },
+  error() { xrMsg('The narration file could not be played. Export it as a standard MP3 and upload it again.'); },
+};
+// ------------------------------------------------------------- narration --
+// The story's recording, audio/narration.mp3 (a synthetic voice: Kokoro, tools/voice/; NARRATION_SYNC in e3_story.js
+// matches it), played as soon as the index lists it (node tools/packages/scan.mjs): no file, no request for one.
+const narrationFile = () => pkgUrl('audio/narration.mp3');
+const hasNarration = () => { const m = pkgMeta(); return !!(m && m.files && m.files['audio/narration.mp3']); };
+// (the shared audioInit, only when there is a recording: AUD stays null without one, and the lines that would play it
+// do nothing, as in the design room)
 function audioInit() {
-  AUD = HOST.audio.narration(HOST.pkgUrl('spatial', 'audio/narration.mp3'), {
-    // a recording longer than the story stretches the timeline
-    ready(d) {
-      if (d + 1 <= T_END) return;
-      T_END = d + 1;
-      document.querySelectorAll('#track .tick, #track .name').forEach(el => {
-        const c = C[el.dataset.k]; if (c) el.style.left = (100 * c.na / T_END).toFixed(2) + '%';
-      });
-      $('#track').setAttribute('aria-valuemax', Math.round(T_END)); lastTick = -1;
-    },
-    error() { xrMsg('The narration file could not be played. Export it as a standard MP3 and upload it again.'); },
-  });
+  if (!hasNarration() && !ARR.url) return;
+  AUD = HOST.audio.narration(arrVoice(), AUD_HOOKS);   // (an arrangement's recording, or the story's own)
   // react at once to play/pause, seeks, chapter jumps and mode changes
   for (const name of ['seek', 'togglePlay', 'enterExplore', 'enterStory']) {
     const f = APP[name];
-    APP[name] = function (...args) { const r = f.apply(APP, args); AUD.seeked(); audioSync(); return r; };
+    APP[name] = function (...args) { const r = f.apply(APP, args); if (AUD) { AUD.seeked(); audioSync(); } return r; };   // (AUD: a copy's recording may come and go)
   }
 }
 // the narration plays while the story plays (at a slideshow stop, a voice may finish its chapter: slideSound)
-function audioSync() { if (AUD) AUD.sync(...slideSound()); }
+// (an arrangement whose chapters are longer or shorter plays each line from its cue: arrSync)
+function audioSync() { if (AUD) { const [w, t] = slideSound(); if (ARR.R) arrSync(w, t); else AUD.sync(w, t); } }
 // while it plays, the narration is the clock: the story follows it
-function audioFollow() { if (AUD && !SLIDE.tail) APP.t = AUD.follow(APP.t); }
+function audioFollow() { if (AUD && !SLIDE.tail) APP.t = ARR.R ? arrFollow(APP.t) : AUD.follow(APP.t); }
 function audioLabel() { return AUD ? AUD.label() : ''; }
 function audioToggle() { HOST.audio.toggle(); }
 
@@ -4625,6 +5356,7 @@ function slideStep(t0) {
   SLIDE.at = -1;
   if (slidesOn() && APP.mode === 'story') {
     for (let i = 0; i < CH.length; i++) {
+      if (ARR.sk && ARR.sk.has(i)) continue;   // (a chapter an arrangement skips has no stop)
       const s = slideStop(i);
       if (APP.playing && i !== SLIDE.go && from < s && APP.t >= s) { slideTail(i, APP.t); APP.playing = false; APP.seek(s); }
       else if (!APP.playing && SLIDE.lp && APP.t >= s - 0.25 && APP.t < s) slideTail(i, APP.t);
@@ -4643,7 +5375,7 @@ function slideStep(t0) {
 // at the stop of chapter i the voice plays on from where the sound is (the story's clock, t, can lag it) to where the
 // chapter's words end; a sound already past them stops there, and keeps quiet until the story is back there
 function slideTail(i, t) {
-  const p = AUD && AUD.pos ? AUD.pos() : null, e = slideVoice(i);
+  const p = AUD && AUD.pos ? arrTl(AUD.pos()) : null, e = slideVoice(i);
   // (only a sound that is with the story: right after a jump it still says where it was before)
   const near = p !== null && Math.abs(p - t) < 1.5;
   if (near) t = p;
@@ -4728,15 +5460,12 @@ function sfxStep(was, dt) {
   if (typeof sfxLive === 'function' && !sfxHidden()) sfxLive(dt);
   SFXQ.t = t;
 }
-// a sound's place (sound effects): a protein's copy (its index, or 'SYM' or 'SYM@place') or an organelle ({ org: k }: its
-// anchor) in the cell, or [x, y, z] in the cell's frame; none: the cell's middle
+// a sound's place (sound effects): a set's anchor (a name, a function, or [x, y, z] in its frame) in the scene's
+// coordinates; no set: GL.world's origin. Sets may hang under a life-size holder: each group's own world matrix
 function sfxPos(set, at, out) {
-  const c = typeof at === 'string' ? CP(at) : at;
-  if (Number.isInteger(c) && c >= 0 && c < NET.NC) nodePos(c, 0, out);
-  else if (at && at.org !== undefined && GL.orgAnchor && GL.orgAnchor[at.org]) out.fromArray(GL.orgAnchor[at.org]);
-  else if (Array.isArray(at)) out.fromArray(at);
-  else out.set(0, 0, 0);
-  out.applyMatrix4(GL.world.matrixWorld);
+  const s = set && GL.sets[set];
+  if (!s) out.set(0, 0, 0).applyMatrix4(GL.world.matrixWorld);
+  else { const p = anchorOf(set, at); out.set(p[0], p[1], p[2]).applyMatrix4(s.group.matrixWorld); }
   return isFinite(out.x + out.y + out.z);
 }
 
@@ -4750,13 +5479,15 @@ const APP = {
     this.mode = 'explore';
     document.body.classList.add('exploring');
     $('#btnMode').textContent = 'Replay story';
-    orbit.cur = storyCam(storyT(this.t)).slice(); orbit.to = null;
+    // carry on from the story's camera and look: every organelle, protein and link shown, the story's highlights gone
+    orbit.cur = storyCam(storyT(this.t)).slice(0, 6); orbit.to = null;
     const S = storyState(storyT(this.t));
     for (const n in DEF) XS[n] = S[n];
-    Object.assign(XS, { org: ORGS.length, node_reveal: 1, route_reveal: 1, id_reveal: 1, id_alpha: 1, focus: 0, path_prog: 0, sel_prog: 0, prox: 0,
-      ex_alpha: 0, cue_alpha: 0, path_alpha: 1 });
+    Object.assign(XS, { cell_org: ORGS.length, cell_nodes: 1, cell_routes: 1, cell_ids: 1, cell_id_a: 1, cell_focus: 0, cell_path: 0, cell_selp: 0, cell_prox: 0,
+      cell_ex_a: 0, cell_cue_a: 0, cell_path_a: 1, cell_x: 1, cell_a: 1 });
     // a move that was under way in the story finishes; the explore cell starts at rest otherwise
-    MOVES.forEach((m, k) => { X.scen[k] = XS['s' + k] > 0.5 ? 1 : 0; X.moveT[k] = X.scen[k] ? -1 : -1; XS['s' + k] = X.scen[k]; });
+    MOVES.forEach((m, k) => { X.scen[k] = XS['cell_s' + k] > 0.5 ? 1 : 0; X.moveT[k] = -1; XS['cell_s' + k] = X.scen[k]; });
+    syncScen();
     ST.labels.forEach(L => { L.el.style.opacity = 0; L.o = 0; });
     setFocus(X.path, true);
     renderMoves();
@@ -4768,48 +5499,62 @@ const APP = {
     document.body.classList.remove('exploring');
     $('#btnMode').textContent = 'Explore now';
     setFocus(null);
-    setActors([]);
     LBL.extra.forEach(L => { L.el.remove(); dropSprite(L); }); LBL.extra = [];
     $('#tip').style.opacity = 0;
     this.t = t || 0; this.playing = true; curCh = null;
   },
 };
 
+let lastNow = 0;
+const EXV = [0, 0, 1, 0, 0, 0, 1, 0, 0, 0];   // explore's view for applyCamera: orbit.cur, then FIT's eased shift
+const frameLife = () => false, frameLow = () => {}, frameFloor = () => {};   // (frame: nothing life size, low or on a floor)
 // (v224) a page at rest draws nothing, as a headset away from its station does (xrIdle): a paused story, its frame
-// once drawn (its look depends only on the story's time), is not worked out or drawn again until something changes:
-// the story's time, mode or play, the window's size, the page's classes, theme or clear colour (focus mode, the panels,
-// the look), any input on the page (pointer, wheel, keys, a control), and at least once a second. The clock, the
-// slideshow, the sound effects and the narration go on every frame; explore mode and a headset draw every frame, as
-// before. The engine's pageIdle part (tools/engine/e7_app.js); this story builds everything in its load (pageBusy)
-const PAGE = { v: [], at: 0, wake: 1, on: false, hold: 0 };   // (hold: after a change or input it draws on for 2 s of frame time, as the engine's)
+// once drawn (a set's look depends only on its params and the time), is not worked out or drawn again until something
+// changes: the story's time, mode or play, the window's size, the page's classes, theme or clear colour (focus mode,
+// the panels, the look), any input on the page (pointer, wheel, keys, a control), a load step, a set still building, a
+// model still loading; and at least once a second (a file that came meanwhile). Sets on their way to the card (PRIME) go
+// on in the quiet frames, off screen. The clock, the slideshow, the sound effects and the narration go on every frame;
+// explore mode and a headset draw every frame, as before. After any change, input or build it draws on for 2 s of frame
+// time (PAGE.hold, the sum of the drawn frames' dt, not the clock: a slow page's dt is capped at 0.1): some sets ease on
+// the frame's dt (mutation's letters, qubits' cube, micro's crossfades) and settle only on drawn frames
+const PAGE = { v: [], at: 0, wake: 1, on: false, hold: 0 };
 const pageWake = () => { PAGE.wake = 1; };
-const pageBusy = () => false;
+const pageBusy = () => (typeof molWait === 'function' && molWait()) || !!GL.jobPend ||
+  SET_ORDER.some(k => { const s = GL.sets[k]; return !!(s && s.idle && s.buildPend !== false && (s.buildPend = s.idle(0, 0) !== false)); });
 function pageIdle(now, dt) {
   if (!PAGE.on) { PAGE.on = true; for (const e of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown', 'keyup', 'input', 'change', 'resize', 'focus', 'touchstart']) window.addEventListener(e, pageWake, { capture: true, passive: true }); }
   const V = PAGE.v, b = document.body, h = document.documentElement, cc = GL.renderer.getClearColor(_pgc).getHex() + GL.renderer.getClearAlpha();
   const same = V[0] === APP.t && V[1] === APP.mode && V[2] === APP.playing && V[3] === window.innerWidth && V[4] === window.innerHeight &&
     V[5] === window.devicePixelRatio && V[6] === b.className && V[7] === h.className && V[8] === h.getAttribute('data-theme') && V[9] === cc;
-  if (same && !PAGE.wake && APP.mode === 'story' && !APP.playing && LOAD.done && now - PAGE.at < 1000 && PAGE.hold <= 0 && !pageBusy()) return true;
+  let busy = false;
+  if (same && !PAGE.wake && APP.mode === 'story' && !APP.playing && LOAD.done && now - PAGE.at < 1000 && PAGE.hold <= 0 && !(busy = pageBusy())) {
+    if (typeof PRIME !== 'undefined' && PRIME.q.length && typeof primeStep === 'function') primeStep(dt);   // (the quiet frames send the sets to the card meanwhile: off screen)
+    if (navigator.xr && typeof xrPrep === 'function') xrPrep(1);   // (and the headset's keep-clear sample goes on: it returns at once when done)
+    return true;
+  }
+  PAGE.hold = !same || PAGE.wake || busy ? 2 : PAGE.hold - dt;   // (also after a build ends: a fade on the clock, pet's shells; not the once-a-second frame alone, or it would never rest)
   V[0] = APP.t; V[1] = APP.mode; V[2] = APP.playing; V[3] = window.innerWidth; V[4] = window.innerHeight;
   V[5] = window.devicePixelRatio; V[6] = b.className; V[7] = h.className; V[8] = h.getAttribute('data-theme'); V[9] = cc;
-  PAGE.hold = !same || PAGE.wake ? 2 : PAGE.hold - dt;
   PAGE.at = now; PAGE.wake = 0;
   return false;
 }
 const _pgc = new THREE.Color();
-let lastNow = 0;
+// a frame of the story or of explore mode. The story's hooks: frameLife() (a life-size view, which stands neither further
+// back nor shifted: the PET scanner's), frameLow(vn, ke) (more of explore's view eased: LOW, where the story has it) and
+// frameFloor(S) (passthrough: the story's own floor hidden)
 function frame(now, xrFrame) {
   const dt = lastNow ? Math.min(0.1, Math.max(0, (now - lastNow) / 1000)) : 0;
   lastNow = now;
   const xr = XR.on && GL.renderer.xr.isPresenting;
   if (xr) xrBegin(xrFrame, dt);
   if (xrIdle(xr, dt)) return;   // (away from every station a second: only the rays, the quiet narration and the render)
-  let S;
+  let S, tSet;
   const t0 = APP.t;
   const was = APP.mode === 'story' && APP.playing;   // (sound effects: the story was playing as the frame began)
   if (APP.mode === 'story' && APP.playing) {
     APP.t += dt;
     audioFollow();
+    arrSkip();   // (an arrangement's skipped chapters: playing jumps over them)
   }
   slideStep(t0);   // slideshow: the story waits at the end of each chapter
   sfxStep(was, dt);   // sound effects: the cues the clock crossed, the spans it is in, the live sounds
@@ -4817,45 +5562,74 @@ function frame(now, xrFrame) {
   if (APP.mode === 'story' && APP.playing && APP.t >= T_END) { APP.t = T_END; if (HOST.ended()) APP.playing = false; else APP.enterExplore(); }
   audioSync();
   if (!xr && pageIdle(now, dt)) { window.__frames = (window.__frames || 0) + 1; return; }   // (a page at rest: nothing changed, nothing drawn)
+  if (!xr) labelRead();   // (the panel's and the timeline's places, before the frame writes anything: placeLabels)
   const ts = storyT(APP.t); // original story time for this point in the narration
   if (APP.mode === 'story') {
-    S = storyState(ts);
-    if (xr) xrPlaceGlobe(storyCam(ts)); else applyCamera(storyCam(ts));
+    S = storyState(ts); tSet = ts;
+    const v = storyCam(ts);
+    GL.nf = v[6];
+    if (xr) xrPlace(v); else { applyCamera(v); keepCamera(S, ts); }
     updateStoryDOM(ts);
-    storyActors(ts);
     updateTimeline(APP.t, APP.playing);
   } else {
-    S = exploreStep(dt, performance.now());
-    orbitStep(xr ? performance.now() : now);
-    if (xr) xrPlaceGlobe(orbit.cur); else applyCamera(orbit.cur);
+    const pn = performance.now();
+    S = exploreStep(dt, pn); tSet = pn / 1000;
+    // (a wide view stands further back on a phone held upright, and its target's shift clear of the side panel, FIT,
+    // goes back where there is none: both eased as the views change)
+    // (neither for a life-size view: the story's frameLife; and the story's own eased views: frameLow)
+    const vn = viewCam(X.scene) || 'default', life = frameLife(), fs = life ? [0, 0, 0] : fitShift(X.scene, vn), ke = 1 - Math.exp(-dt * 3);
+    GL.nf += ((life ? 1 : narrowOf(X.scene, vn)) - GL.nf) * ke;
+    for (let i = 0; i < 3; i++) EXV[7 + i] += (fs[i] - EXV[7 + i]) * ke;
+    frameLow(vn, ke);
+    orbitStep(xr ? pn : now);
+    for (let i = 0; i < 6; i++) EXV[i] = orbit.cur[i];
+    if (xr) xrPlace(orbit.cur); else { applyCamera(EXV); keepCamera(S, null); }
   }
-  applyUniforms(S, APP.mode === 'explore');
+  frameFloor(S);   // (in passthrough the room's own floor, where the story has one of its own)
+  K.U.uTime.value = tSet;
   GL.camera.updateMatrixWorld();
   updateLight(xr);
+  updateSets(S, tSet, dt, APP.mode === 'story');
+  arrPlace();   // (an arrangement's places, on top of what the story does with its sets)
+  // what explore mode asked to do once the sets show its pick
+  if (NEXT.length) { const fs = NEXT.splice(0); if (APP.mode === 'explore') for (const f of fs) f(); }
   if (xr) xrUpdate(S);
   GL.renderer.render(GL.scene, GL.camera);
   if (!xr) {
-    if (APP.mode === 'story') placeLabels(ST.labels, L => fadeVal(ts, L.tIn, L.tOut, 0.5));
-    else placeLabels(LBL.extra, () => 1);
+    GL.world.updateMatrixWorld(true);
+    if (APP.mode === 'story') placeLabels(LBL.storyAll, L => (L.kind === 'story' ? fadeVal(ts, L.tIn, L.tOut, 0.5) * (S[L.set + '_a'] > 0.5 ? 1 : 0) : setLabelAlpha(L, S)));
+    else placeLabels(LBL.exploreAll(), L => (L.kind === 'set' ? setLabelAlpha(L, S) : 1));
   }
   window.__frames = (window.__frames || 0) + 1;
 }
+
 function applyTheme() {
   if (!GL.renderer) return;
   if (XR.on && !XR.clear) GL.renderer.setClearColor(0x000000, 0); // passthrough AR shows the room
   else GL.renderer.setClearColor(new THREE.Color(css('--scene') || '#040912'), 1);
 }
-// The story builds in steps, each a task of its own (LOAD): the scene, its shaders compiled a slice at a time (warm),
-// the story, explore mode and the panels. Between the steps the page shows how far it is and a headset draws the
-// shell's loading scene (HOST.progress); the next step runs from a timer, not an animation frame (the window's frames
-// stop in a headset). A step that returns true runs again. The shared-room hooks see the scene only once all of it is
-// built (collab.scene). A failure while the scene is built says that WebGL is missing, as before.
+// The story builds in steps, each a task of its own (LOAD): the scene, then each set (built, then its shaders compiled
+// a slice at a time: warm), what joins the sets, the story, explore mode and the panels. Between the steps the page
+// shows how far it is and a headset draws the shell's loading scene (HOST.progress); the next step runs from a timer,
+// not an animation frame (the window's frames stop in a headset). A step that returns true runs again. The shared-room
+// hooks see the scene only once all of it is built (collab.scene). A failure while the scene is built says that WebGL
+// is missing, as before.
 const LOAD = { steps: [], i: 0, t: 0, gone: false, done: false, warm: null, seen: new Set(), ms: [] };
 function init() {
-  const S = LOAD.steps;
-  S.push(['Setting up the scene', () => buildScene($('#gl')), true], ['Preparing the scene', () => warm(GL.scene)],
-    ['Writing the story', () => { resize(); window.addEventListener('resize', resize); buildStory(); buildTimeline(); }],
+  const S = LOAD.steps, n = SET_ORDER.length;
+  S.push(['Setting up the scene', () => buildScene($('#gl')), true]);
+  SET_ORDER.forEach((k, i) => { const l = `Building the scenes: ${i + 1} of ${n}`; S.push([l, () => buildSet(k), true], [l, () => warm(GL.sets[k].group)]); });
+  S.push(['Putting the scenes together', sceneJoin, true], ['Putting the scenes together', () => warm(GL.scene)],
+    ['Writing the story', () => {
+      resize();
+      window.addEventListener('resize', resize);
+      buildDefaults(); Object.assign(XS, DEF);
+      for (const k of SET_ORDER) GL.sets[k].setAlpha(0);
+      buildStory(); buildSetLabels(); buildTimeline();
+      arrLoad();   // (the story's arrangement, where it has one: tools/engine/SPEC.md)
+    }],
     ['Setting up explore mode', () => { buildExplore(); bindCanvas(); }],
+    ['Sampling the scene for the headset', () => typeof xrLoadPrep === 'function' && xrLoadPrep()],   // (v236: in slices, not in the first frames)
     ['Making the headset panels', () => { audioInit(); xrSetup(); xrWarm(); LOAD.done = true; initEnd(); }]);
   if (HOST.progress) HOST.progress(0, S.length, S[0][0]);
   loadStep();
@@ -4882,7 +5656,7 @@ function loadStep() {
   }
   if (!LOAD.gone && LOAD.i < LOAD.steps.length) LOAD.t = setTimeout(loadStep, 0);
 }
-// shaders compiled now, so the scene's first frames do not stall the story: each material once (LOAD.seen), with
+// shaders compiled now, so a set's first appearance does not stall the story: each material once (LOAD.seen), with
 // the scene's lights as when it is drawn (renderer.compile on a stand-in scene that holds the lights and one object,
 // not its children), until a slice has taken 50 ms; true while some are left
 function warm(root) {
@@ -4911,6 +5685,8 @@ function warm(root) {
 // the rest of the start, the load's last step: the story's listeners, a link's place, the frame loop
 function initEnd() {
   setFocus(null);
+  LBL.storyAll = ST.labels.concat(LBL.sets);
+  LBL.exploreAll = () => LBL.sets.concat(LBL.extra);
   applyTheme();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   (GL.mo = new MutationObserver(applyTheme)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -4929,13 +5705,15 @@ function initEnd() {
   const hp = new URLSearchParams(location.hash.slice(1));
   if (hp.has('t')) { APP.t = clamp(parseFloat(hp.get('t')) || 0, 0, T_END - 0.01); APP.playing = false; }
   if (hp.has('explore')) {
+    // #spatial&explore&tab=<tab>&color=<place|multi|deg|plain>&cell=<on|faint|off>&iso=<place>&q=<a protein, or A to B>
+    // &move=<key,key>&bait=<SYM or SYM@place>, &now (moves done at once), &nofly (no flight to a pick)
     APP.enterExplore();
     if (hp.get('color')) setView('color', hp.get('color'));
     if (hp.get('cell')) setView('cell', hp.get('cell'));
     if (hp.get('tab')) showTab(hp.get('tab'));
     if (hp.get('iso')) { X.iso = +hp.get('iso'); renderPlaces(); }
     if (hp.get('q')) { $('#q').value = hp.get('q'); runQuery(hp.get('q')); }
-    if (hp.get('move')) hp.get('move').split(',').forEach(m => { if (MV[m] !== undefined) { setMove(MV[m], true); if (hp.has('now')) { X.moveT[MV[m]] = -1e9; XS['s' + MV[m]] = 1; } } });
+    if (hp.get('move')) hp.get('move').split(',').forEach(m => { if (MV[m] !== undefined) { setMove(MV[m], true); if (hp.has('now')) { X.moveT[MV[m]] = -1e9; XS['cell_s' + MV[m]] = 1; syncScen(); } } });
     if (hp.get('bait')) setBait(CP(hp.get('bait')));
     if (hp.get('nofly')) { orbit.cur = orbit.to || orbit.cur; orbit.to = null; }
   }
@@ -4945,7 +5723,398 @@ function initEnd() {
 }
 LOAD.t = setTimeout(init, 40);
 
-// what the app shell needs to change story
+// ---------------------------------------------------------- arrangements --
+// An arrangement (tools/engine/SPEC.md): plain data laid over the story's own timeline, retimed and rearranged, never
+// code. arrModel() is the story's own timeline as data; arrApply(A) lays A over it by writing again, from a copy of the
+// story's own taken the first time (arrSnap), what buildStory built: TR's keys, the camera's waypoints and the sets'
+// turns (ST.wp, ST.yaw, ST.stand), the panel's points and their words (ST.items), the labels (ST.labels), the sound
+// cues (SFXQ), CH, NARRATION_SYNC, NARRATION_ENDS and T_END. The rest of the engine reads those as ever, and
+// arrApply(null) puts the story's own back exactly. Without an arrangement the frame's hooks (arrSkip, arrPlace) and the
+// narration's (arrSync, arrFollow, arrTl) do nothing. Three clocks: story time; the timeline's (APP.t: the recording's,
+// until an arrangement makes a chapter longer or shorter); and the recording's (ARR.R maps the timeline onto it).
+const ARR = { o: null, A: null, built: false, pend: undefined, name: '', M: null, R: null, sk: null, pl: null, tx: [], seg: -1, d: 0, url: '', want: '', vk: 0, tk: false, dropped: [] };
+const ARR_NUM = /\d+(?:[.,]\d+)*/g;
+// a piecewise linear map through the points (xs, ys), at slope 1 beyond them
+function arrPw(xs, ys, x) {
+  const n = xs.length;
+  if (x <= xs[0]) return ys[0] + (x - xs[0]);
+  for (let i = 1; i < n; i++) if (x <= xs[i]) return xs[i] > xs[i - 1] ? ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]) : ys[i];
+  return ys[n - 1] + (x - xs[n - 1]);
+}
+// story time, the story's own -> arranged (the chapters' lengths), and back
+const arrM = s => (ARR.M ? arrPw(ARR.M[0], ARR.M[1], s) : s);
+const arrUnM = s => (ARR.M ? arrPw(ARR.M[1], ARR.M[0], s) : s);
+// narrT on a table W of [recording, story] pairs
+function arrNarrT(W, o) {
+  for (let i = 1; i < W.length; i++) if (o <= W[i][1]) { const [n0, o0] = W[i - 1], [n1, o1] = W[i]; return n0 + (n1 - n0) * (o - o0) / (o1 - o0); }
+  return W[W.length - 1][0] + (o - W[W.length - 1][1]);
+}
+// an element's words as plain text: its text nodes (on the panel, none inside another of its points), a space between
+// two in different elements that would otherwise run together ('<b>Nuclei</b>purple-blue': 'Nuclei purple-blue')
+function arrText(el, own) {
+  const nodes = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (n.data.trim() && (!own || n.parentElement.closest('[data-at]') === el)) nodes.push(n);
+  const parts = nodes.map(n => n.data), seps = nodes.map((n, i) => (i && n.parentNode !== nodes[i - 1].parentNode && !/\s$/.test(parts[i - 1]) && !/^\s/.test(parts[i]) ? ' ' : ''));
+  return { el, nodes, parts, seps, text: parts.map((p, i) => seps[i] + p).join(''), xr: el.dataset ? el.dataset.xr : undefined, L: null, added: null };
+}
+// new words for it (null: its own back): only what changed is written, into the text node where the change starts, so
+// the bold and the colours stay where they were
+function arrSetText(T, s) {
+  if (T.L) { T.L.w = 0; T.L.nar = undefined; if (typeof dropSprite === 'function') dropSprite(T.L); }   // (measured and drawn again)
+  if (s === null) {
+    T.nodes.forEach((n, i) => { n.data = T.parts[i]; });
+    if (T.added) T.added.data = '';
+    if (T.xr !== undefined) T.el.dataset.xr = T.xr;
+    return;
+  }
+  if (T.xr !== undefined) delete T.el.dataset.xr;   // (the headset shows the new words too, not its own version of the old)
+  if (!T.nodes.length) { if (!T.added) T.added = T.el.appendChild(document.createTextNode('')); T.added.data = s; return; }
+  const old = T.text;
+  let p = 0, q = 0;
+  while (p < old.length && p < s.length && old[p] === s[p]) p++;
+  while (q < old.length - p && q < s.length - p && old[old.length - 1 - q] === s[s.length - 1 - q]) q++;
+  const e = old.length - q, mid = s.slice(p, s.length - q);
+  let pos = 0, put = false;
+  T.nodes.forEach((n, i) => {
+    pos += T.seps[i].length;
+    const a = pos, part = T.parts[i], b = (pos += part.length);
+    let d = part.slice(0, clamp(p - a, 0, part.length));
+    if (!put && b >= p) { d += mid; put = true; }
+    n.data = d + part.slice(clamp(e - a, 0, part.length));
+  });
+}
+const arrNums = s => s.match(ARR_NUM) || [];
+// {1}, {2} ... in an arrangement's words: the story's own numbers, as it has them now
+const arrFill = (s, own) => { const nums = arrNums(own); return s.replace(/\{(\d+)\}/g, (m, k) => (nums[k - 1] !== undefined ? nums[k - 1] : m)); };
+// words compared with their numbers left out: the story's numbers come from its data and may change
+const arrShape = s => String(s).replace(ARR_NUM, '#').replace(/\s+/g, ' ').trim();
+function arrSnapItems(o) {
+  o.items = ST.items.map(it => it.els.map(e => ({ at: e.at, out: e.out, end: e.out === it.ch.b - 0.05, T: arrText(e.el, true) })));
+}
+// the story's own, as buildStory made it, taken once (before anything is moved)
+function arrSnap() {
+  if (ARR.o) return ARR.o;
+  const o = ARR.o = { sync: NARRATION_SYNC.map(p => p.slice()), ends: typeof NARRATION_ENDS === 'object' && NARRATION_ENDS ? Object.assign({}, NARRATION_ENDS) : null,
+    ch: CH.map(c => [c.a, c.b]), tr: {}, wp: ST.wp.map(w => w[0]), yaw: [], stand: (ST.stand || []).map(s => s.slice()),
+    labels: ST.labels.map(L => ({ t0: L.tIn, t1: L.tOut, T: Object.assign(arrText(L.el), { L }) })), cues: SFXQ.cues.map(c => c.t), spans: SFXQ.spans.map(s => [s.t0, s.t1]) };
+  for (const n in TR) o.tr[n] = TR[n].map(k => k[0]);
+  arrSnapItems(o);
+  // each set's turn (buildCamera) starts with a waypoint, and moves with it
+  let j = 0;
+  for (const y of ST.yaw || []) {
+    while (j < o.wp.length && o.wp[j] < y.t0) j++;
+    o.yaw.push([y.t0, j < o.wp.length && o.wp[j] === y.t0 ? j++ : -1]);
+  }
+  return o;
+}
+const arrShow = n => n.endsWith('_a') && !!GL.sets[n.slice(0, -2)];
+const arrSetOf = n => (arrShow(n) ? n.slice(0, -2) : SET_ORDER.find(k => n in (GL.sets[k].params || {})) || null);
+// the story's own timeline as data (tools/engine/SPEC.md, "The model"), or null before the story is built
+function arrModel() {
+  if (!ARR.built) return null;
+  const o = arrSnap(), yaw = ST.yaw || [];
+  const camLabel = i => { let k = ''; yaw.forEach((y, n) => { if (o.yaw[n][1] >= 0 && o.yaw[n][1] <= i) k = y.k; }); return k + (ST.wp[i].includes('spin') ? ' (turning)' : ''); };
+  return { v: 1, key: XR_HERE, len: o.ch[o.ch.length - 1][1],
+    chapters: CH.map((c, i) => ({ key: c.key, name: c.name, a: o.ch[i][0], b: o.ch[i][1] })),
+    sync: o.sync.map(p => p.slice()),
+    narration: typeof narrationFile === 'function' && !(typeof hasNarration === 'function' && !hasNarration()) ? narrationFile() : null,
+    tracks: Object.keys(o.tr).map(n => ({ id: 'p:' + n, name: n, set: arrSetOf(n), kind: arrShow(n) ? 'show' : typeof STEP !== 'undefined' && STEP.has(n) ? 'step' : 'param',
+      keys: o.tr[n].map((t, i) => ({ i, t, v: TR[n][i][1] })) })),
+    camera: o.wp.map((t, i) => ({ i, t, label: camLabel(i) })),
+    captions: ST.items.flatMap((it, ci) => it.els.map((e, i) => { const q = o.items[ci][i]; return { id: it.ch.key + ':' + i, ch: it.ch.key, i, at: q.at, text: q.T.text, tokens: arrNums(q.T.text) }; })),
+    labels: o.labels.map((L, i) => ({ id: 'l' + i, t0: L.t0, t1: L.t1, text: L.T.text })),
+    cues: o.cues.map((t, i) => ({ i, t, name: SFXQ.cues[i].name })),
+    sets: SET_ORDER.map(k => ({ key: k, name: (typeof SCENES !== 'undefined' && (SCENES.find(s => s[0] === k) || [])[1]) || k })) };
+}
+// a run of times (a track's keys, the waypoints: [t, ...] each) with some moved, in order, each clamped between its
+// neighbours
+function arrMove(list, mv) {
+  for (const i of Object.keys(mv).map(Number).sort((x, y) => x - y)) {
+    const lo = i > 0 ? list[i - 1][0] : -Infinity, hi = i < list.length - 1 ? list[i + 1][0] : Infinity;
+    list[i][0] = clamp(mv[i], lo, hi);
+  }
+}
+const arrSyncOk = W => Array.isArray(W) && W.length >= 2 && W.every((p, i) => Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]) && p[0] >= 0 && p[1] >= 0
+  && (!i || (p[0] > W[i - 1][0] && p[1] > W[i - 1][1])));
+// lay arrangement A over the story (null: back to its own); returns { dropped: [ids] }: the edits not applied, as
+// '<field>:<id>' ('keys:p:atlas_a#3', 'captions:atlas:2', 'chapters:slide', 'place:hier', 'camera:4', 'cues:2', 'labels:l0'),
+// 'sync', 'narration', or 'key' (another story's arrangement: nothing applied). name: the copy's, for its recording
+// (HOST.arrange.url); at the load HOST.arrange.current gives it
+function arrApply(A, name) {
+  if (!ARR.built) { ARR.pend = A || null; if (name) ARR.name = name; return { dropped: [] }; }
+  if (name) ARR.name = name;
+  if (!A && !ARR.A) { ARR.dropped = []; return { dropped: [] }; }
+  const o = arrSnap(), drop = [], s0 = arrUnM(storyT(APP.t)), t0 = APP.t;   // (where the story is, in its own time)
+  // 1. the story's own
+  CH.forEach((c, i) => { c.a = o.ch[i][0]; c.b = o.ch[i][1]; });
+  for (const n in o.tr) o.tr[n].forEach((t, i) => { TR[n][i][0] = t; });
+  ST.wp.forEach((w, i) => { w[0] = o.wp[i]; });
+  (ST.stand || []).forEach((s, i) => { for (let k = 0; k < 4; k++) s[k] = o.stand[i][k]; });
+  ST.items.forEach((it, ci) => it.els.forEach((e, i) => { const q = o.items[ci][i]; e.at = q.at; e.out = q.out; }));
+  ST.labels.forEach((L, i) => { L.tIn = o.labels[i].t0; L.tOut = o.labels[i].t1; });
+  SFXQ.cues.forEach((c, i) => { c.t = o.cues[i]; });
+  SFXQ.spans.forEach((s, i) => { s.t0 = o.spans[i][0]; s.t1 = o.spans[i][1]; });
+  for (const T of ARR.tx) arrSetText(T, null);
+  ARR.tx = []; ARR.M = ARR.R = ARR.sk = null; ARR.seg = -1;
+  let sync = o.sync, want = '', place = null;
+  if (A && (typeof A !== 'object' || (A.key && A.key !== XR_HERE))) { drop.push('key'); A = null; }
+  if (A) {
+    const num = v => typeof v === 'number' && Number.isFinite(v), same = (v, t) => num(v) && Math.abs(v - t) < 1e-3;
+    const ent = x => (x && typeof x === 'object' && !Array.isArray(x) ? Object.entries(x) : []), ok = e => !!e && typeof e === 'object';
+    // 2. keyframes, waypoints, cues, the panel's points and the labels moved or rewritten (story time); each names
+    // what it changed from (was): one that no longer matches the story's own is dropped
+    const mv = {};
+    for (const [id, e] of ent(A.keys)) {
+      const m = /^p:(.+)#(\d+)$/.exec(id), n = m && m[1], i = m ? +m[2] : -1;
+      if (!n || !o.tr[n] || i >= o.tr[n].length || !ok(e) || !num(e.t) || !same(e.was, o.tr[n][i])) { drop.push('keys:' + id); continue; }
+      (mv[n] = mv[n] || {})[i] = e.t;
+    }
+    for (const n in mv) arrMove(TR[n], mv[n]);
+    const mc = {};
+    for (const [i, e] of ent(A.camera)) {
+      if (!/^\d+$/.test(i) || +i >= o.wp.length || !ok(e) || !num(e.t) || !same(e.was, o.wp[+i])) { drop.push('camera:' + i); continue; }
+      mc[+i] = e.t;
+    }
+    arrMove(ST.wp, mc);
+    for (const [i, e] of ent(A.cues)) {
+      if (!/^\d+$/.test(i) || +i >= o.cues.length || !ok(e) || !num(e.t) || !same(e.was, o.cues[+i])) { drop.push('cues:' + i); continue; }
+      SFXQ.cues[+i].t = Math.max(0, e.t);
+    }
+    for (const [id, e] of ent(A.captions)) {
+      const m = /^(.+):(\d+)$/.exec(id), ci = m ? CH.findIndex(c => c.key === m[1]) : -1, q = ci >= 0 && o.items[ci] ? o.items[ci][+m[2]] : null;
+      let bad = !q || !ok(e) || (e.text === undefined && e.at === undefined);
+      if (!bad && e.text !== undefined) {
+        if (typeof e.text === 'string' && typeof e.was === 'string' && arrShape(e.was) === arrShape(q.T.text)) { arrSetText(q.T, arrFill(e.text, q.T.text)); ARR.tx.push(q.T); }
+        else bad = true;
+      }
+      if (!bad && e.at !== undefined) {
+        // (its time stays in its chapter, before its own end)
+        if (num(e.at) && same(e.wasAt, q.at)) ST.items[ci].els[+m[2]].at = clamp(e.at, o.ch[ci][0], Math.max(o.ch[ci][0], q.out - 0.1)); else bad = true;
+      }
+      if (bad) drop.push('captions:' + id);
+    }
+    for (const [id, e] of ent(A.labels)) {
+      const m = /^l(\d+)$/.exec(id), L = m && o.labels[+m[1]];
+      if (!L || !ok(e) || typeof e.text !== 'string' || typeof e.was !== 'string' || arrShape(e.was) !== arrShape(L.T.text)) { drop.push('labels:' + id); continue; }
+      arrSetText(L.T, arrFill(e.text, L.T.text)); ARR.tx.push(L.T);
+    }
+    // 3, 4. chapters stretched or squeezed to a new length (story time), or skipped
+    const lens = o.ch.map(([a, b]) => b - a), sk = new Set();
+    const tidy = o.ch.every(([a, b], i) => b > a && (!i || a >= o.ch[i - 1][1] - 1e-9));
+    let stretch = false;
+    for (const [k, e] of ent(A.chapters)) {
+      const i = CH.findIndex(c => c.key === k);
+      if (i < 0 || !ok(e)) { drop.push('chapters:' + k); continue; }
+      if (e.len !== undefined) {
+        if (num(e.len) && e.len >= 0.1 && e.len <= 36000 && tidy) { if (Math.abs(e.len - lens[i]) > 1e-6) { lens[i] = e.len; stretch = true; } } else drop.push('chapters:' + k);
+      }
+      if (e.skip === true) sk.add(i);
+    }
+    ARR.sk = sk.size ? sk : null;
+    // 5. the narration's timing replaced (story time, before the chapters' lengths), and its recording
+    if (A.sync !== undefined) { if (arrSyncOk(A.sync)) sync = A.sync.map(p => [p[0], p[1]]); else drop.push('sync'); }
+    if (A.narration !== undefined) {
+      if (typeof A.narration === 'string' && A.narration && !/\.\.|^\/|\\|:/.test(A.narration) && HOST.arrange && HOST.arrange.url && ARR.name) want = A.narration;
+      else drop.push('narration');
+    }
+    if (stretch) {
+      // every time inside a chapter scaled with it and everything after it moved on (M, story time); on the timeline
+      // each chapter's span of the recording scaled alike (Q), so it plays longer or shorter as the timeline shows
+      const map = (bnd, len) => {
+        const xs = [], ys = [];
+        bnd.forEach(([a, b], i) => {
+          if (!xs.length) { xs.push(a); ys.push(a); } else if (a > xs[xs.length - 1]) { ys.push(ys[ys.length - 1] + a - xs[xs.length - 1]); xs.push(a); }
+          ys.push(ys[ys.length - 1] + len(i, a, b)); xs.push(b);
+        });
+        return [xs, ys];
+      };
+      ARR.M = map(o.ch, i => lens[i]);
+      // (the narration's timing gets a point at each chapter's ends, so no line spans two chapters' scales)
+      const base = sync.slice();
+      for (const [a, b] of o.ch) for (const s of [a, b]) if (!base.some(p => Math.abs(p[1] - s) < 1e-9)) base.push([arrNarrT(sync, s), s]);
+      base.sort((p, r) => p[1] - r[1]);
+      const Q = map(o.ch.map(([a, b]) => [arrNarrT(base, a), arrNarrT(base, b)]), (i, a, b) => (b - a) * lens[i] / (o.ch[i][1] - o.ch[i][0]));
+      sync = base.map(([r, s]) => [arrPw(Q[0], Q[1], r), arrM(s)]);
+      ARR.R = { rho: sync.map(p => p[0]), rec: base.map(p => p[0]) };
+    }
+    // 6. places: each set moved, turned and scaled on top of what the story does with it (arrPlace, every frame)
+    for (const [k, p] of ent(A.place)) {
+      if (!GL.sets[k] || !Array.isArray(p) || p.length < 5 || !p.slice(0, 5).every(num) || p[4] <= 0) { drop.push('place:' + k); continue; }
+      (place = place || {})[k] = p.slice(0, 5);
+    }
+  }
+  // the times: the chapters' map over everything, then the narration's table and what follows it on the timeline
+  if (ARR.M) {
+    for (const n in TR) for (const k of TR[n]) k[0] = arrM(k[0]);
+    for (const w of ST.wp) w[0] = arrM(w[0]);
+    for (const s of ST.stand || []) for (let k = 0; k < 4; k++) s[k] = arrM(s[k]);
+    ST.items.forEach((it, ci) => it.els.forEach((e, i) => { e.at = arrM(e.at); e.out = o.items[ci][i].end ? arrM(o.ch[ci][1]) - 0.05 : arrM(e.out); }));
+    for (const L of ST.labels) { L.tIn = arrM(L.tIn); L.tOut = arrM(L.tOut); }
+    for (const c of SFXQ.cues) c.t = arrM(c.t);
+    for (const s of SFXQ.spans) { s.t0 = arrM(s.t0); s.t1 = arrM(s.t1); }
+    CH.forEach((c, i) => { c.a = arrM(o.ch[i][0]); c.b = arrM(o.ch[i][1]); });
+  }
+  (ST.yaw || []).forEach((y, i) => { const [t, j] = o.yaw[i]; y.t0 = j >= 0 ? ST.wp[j][0] : arrM(t); });
+  NARRATION_SYNC.length = 0;
+  for (const p of sync) NARRATION_SYNC.push(p.slice());
+  if (o.ends) for (const k in o.ends) NARRATION_ENDS[k] = want ? 0 : arrTl(o.ends[k]);   // (a recording of the copy's own: where its lines end is not known)
+  CH.forEach(c => { c.na = narrT(c.a); c.nb = narrT(c.b); });
+  for (const c of SFXQ.cues) c.n = Math.max(0.05, narrT(c.t));
+  for (const s of SFXQ.spans) { s.n0 = narrT(s.t0); s.n1 = narrT(s.t1); }
+  ARR.A = A || null;
+  arrPlaces(place);
+  arrEnd();
+  // the story keeps its place: the same moment of the story, on the new timeline
+  const t = clamp(narrT(arrM(s0)), 0, Math.max(0, T_END - 0.01));
+  if (Math.abs(t - t0) > 1e-6) { APP.t = t; if (AUD) AUD.seeked(); }
+  // the recording: the copy's (fetched from the relay with the password: HOST.arrange.url), or the story's own
+  if (want !== ARR.want || !want) {
+    const vk = ++ARR.vk;
+    ARR.want = want; ARR.url = '';
+    if (want) Promise.resolve(HOST.arrange.url(ARR.name, want)).then(u => { if (vk === ARR.vk && typeof u === 'string' && u) { ARR.url = u; arrVoiceSwap(); } }, () => {});
+    arrVoiceSwap();
+  }
+  if (XR.main) XR.main.last = '';   // (the headset's panels drawn again: their words or chapters may have changed)
+  if (XR.foot) XR.foot.last = '';
+  ARR.dropped = drop.slice();   // (kept: whoever asked for the apply, the shell's editor reads it, arrange.dropped)
+  return { dropped: drop };
+}
+// the timeline's end: the narration's last point, or the recording's end if that is later (AUD_HOOKS.ready); its marks
+function arrEnd() {
+  const W = NARRATION_SYNC;
+  T_END = W[W.length - 1][0];
+  if (ARR.d && arrTl(ARR.d) + 1 > T_END) T_END = arrTl(ARR.d) + 1;
+  if (typeof trackHTML === 'function' && $('#track')) trackHTML();
+  lastTick = -1;
+  arrTrack();
+}
+// the timeline's skipped chapters, greyed (and their names struck through)
+function arrTrack() {
+  const tr = $('#track');
+  if (!tr || (!ARR.sk && !ARR.tk)) return;
+  tr.querySelectorAll('.arrskip').forEach(e => e.remove());
+  tr.querySelectorAll('.name').forEach(n => { n.style.opacity = ''; n.style.textDecoration = ''; });
+  ARR.tk = !!ARR.sk;
+  if (!ARR.sk) return;
+  const knob = tr.querySelector('.knob');
+  for (const i of ARR.sk) {
+    const c = CH[i], d = document.createElement('div'), n = tr.querySelector(`.name[data-k="${c.key}"]`);
+    d.className = 'rail arrskip';
+    d.style.cssText = `left:${(100 * c.na / T_END).toFixed(2)}%;right:auto;width:${(100 * Math.max(0, c.nb - c.na) / T_END).toFixed(2)}%;`
+      + 'background:repeating-linear-gradient(135deg,rgba(8,12,20,0.9) 0 3px,rgba(160,178,202,0.35) 3px 6px);pointer-events:none';
+    tr.insertBefore(d, knob);
+    if (n) { n.style.opacity = '0.45'; n.style.textDecoration = 'line-through'; }
+  }
+}
+// the headset's timeline (drawFoot): the skipped chapters greyed over its rail
+function arrFoot(ctx, x0, x1, ty) {
+  if (!ARR.sk) return;
+  ctx.fillStyle = 'rgba(8,15,28,0.8)';
+  for (const i of ARR.sk) { const c = CH[i]; ctx.fillRect(x0 + (x1 - x0) * c.na / T_END, ty - 3, (x1 - x0) * Math.max(0, c.nb - c.na) / T_END, 12); }
+}
+// playing on into a skipped chapter jumps to the next one not skipped (the narration with it: APP.seek), and plays none
+// of the sound cues it passes
+function arrSkip() {
+  const K = ARR.sk;
+  if (!K || APP.mode !== 'story' || !APP.playing) return;
+  const t = APP.t, i = CH.findIndex(c => t >= c.na && t < c.nb);
+  if (i < 0 || !K.has(i)) return;
+  let j = i;
+  while (j < CH.length && K.has(j)) j++;
+  APP.seek(j < CH.length ? CH[j].na + 0.02 : T_END);
+  SFXQ.hi = APP.t;
+}
+// places: [dx, dy, dz, turn (degrees about up), scale] on a set's group, on top of where the story puts it. Each number
+// of its position, turn and size the story wrote since the last frame is that number's base; one left as this wrote it
+// keeps its base (the pass story's sea writes its height alone, and a set's turn is written every frame)
+const _aq = new THREE.Quaternion(), _ay = new THREE.Vector3(0, 1, 0), _ae = new THREE.Euler();
+const arrNow = g => [g.position.x, g.position.y, g.position.z, g.rotation.x, g.rotation.y, g.rotation.z, g.scale.x, g.scale.y, g.scale.z];
+function arrPlaces(place) {
+  const P = ARR.pl || {};
+  for (const k in P) P[k].v = null;   // (back where the story puts it, at the next frame)
+  for (const k in place || {}) { P[k] = P[k] || { b: null, w: null }; P[k].v = place[k]; }
+  ARR.pl = Object.keys(P).length ? P : null;
+}
+function arrPlace() {
+  const P = ARR.pl;
+  if (!P) return;
+  for (const k in P) {
+    const p = P[k], g = GL.sets[k].group, c = arrNow(g);
+    p.b = c.map((x, i) => (p.w && x === p.w[i] ? p.b[i] : x));
+    const v = p.v, b = p.b;
+    if (!v) { g.position.set(b[0], b[1], b[2]); g.rotation.set(b[3], b[4], b[5]); g.scale.set(b[6], b[7], b[8]); delete P[k]; continue; }
+    g.position.set(b[0] + v[0], b[1] + v[1], b[2] + v[2]);
+    // (a set the story turns only about up, as most do, keeps a plain turn; else the turn is laid on its own)
+    if (!b[3] && !b[5]) g.rotation.set(0, b[4] + v[3] * D2R, 0);
+    else g.quaternion.setFromEuler(_ae.set(b[3], b[4], b[5], g.rotation.order)).premultiply(_aq.setFromAxisAngle(_ay, v[3] * D2R));
+    g.scale.set(b[6] * v[4], b[7] * v[4], b[8] * v[4]);
+    p.w = arrNow(g);
+  }
+  if (!Object.keys(P).length) ARR.pl = null;
+}
+// the narration on a timeline whose chapters are longer or shorter (ARR.R): each line of the recording (a stretch
+// between two points of the narration's timing) plays from its cue at its own pace; a longer stretch waits quietly after
+// it, a shorter one cuts it. arrRec: the line at the timeline's t and the recording's second there (-1: quiet)
+function arrRec(t) {
+  const P = ARR.R.rho, Q = ARR.R.rec, n = P.length;
+  if (t < P[0]) return { j: -1, r: Q[0] + t - P[0] };
+  for (let j = 0; j < n - 1; j++) if (t < P[j + 1]) { const d = t - P[j]; return { j, r: d < Q[j + 1] - Q[j] ? Q[j] + d : -1 }; }
+  return { j: n - 1, r: Q[n - 1] + t - P[n - 1] };
+}
+// a second of the recording on the timeline (the same second without an arrangement that changes it)
+function arrTl(r) {
+  const R = ARR.R;
+  if (!R || r === null) return r;
+  const P = R.rho, Q = R.rec, n = Q.length;
+  if (r < Q[0]) return P[0] + r - Q[0];
+  for (let j = 0; j < n - 1; j++) if (r < Q[j + 1]) return P[j] + Math.min(r - Q[j], P[j + 1] - P[j]);
+  return P[n - 1] + r - Q[n - 1];
+}
+function arrSync(want, t) {
+  const q = arrRec(t);
+  if (q.j !== ARR.seg) { ARR.seg = q.j; AUD.seeked(); }   // (a new line: the sound goes to where it starts)
+  AUD.sync(want && q.r >= 0, Math.max(0, q.r));
+}
+function arrFollow(t) {
+  const q = arrRec(t);
+  if (q.r < 0 || q.j !== ARR.seg) return t;   // (quiet, or a line the sound has not gone to yet: the story's own clock)
+  const r = AUD.follow(q.r);
+  return Math.abs(r - q.r) < 0.6 ? t + r - q.r : arrTl(r);
+}
+// the recording: the copy's (once its address is known), or the story's own (narrationFile)
+// (a package without a recording of its own has none: hasNarration)
+const arrVoice = () => ARR.url || (typeof narrationFile === 'function' && !(typeof hasNarration === 'function' && !hasNarration()) ? narrationFile() : '');
+function arrVoiceSwap() {
+  if (!LOAD.done || typeof AUD_HOOKS === 'undefined') return;   // (while loading, audioInit takes arrVoice(); the design room has no recording)
+  const url = arrVoice();
+  if (!url && AUD) { AUD.sync(false, 0); AUD = null; ARR.d = 0; arrEnd(); }   // (a copy's recording gone from a package without one: quiet again)
+  if (!url || (AUD && AUD.url === url)) return;
+  if (!AUD) for (const name of ['seek', 'togglePlay', 'enterExplore', 'enterStory']) {   // (a package without a recording of its own: audioInit's lines)
+    const f = APP[name];
+    APP[name] = function (...args) { const r = f.apply(APP, args); if (AUD) { AUD.seeked(); audioSync(); } return r; };
+  }
+  AUD = HOST.audio.narration(url, AUD_HOOKS);
+  ARR.d = 0; ARR.seg = -1;
+  arrEnd();
+  AUD.seeked(); audioSync();
+}
+// at the load, once the story is written: the arrangement given before then, or the one the shell holds for this story
+// (HOST.arrange.current); one that fails leaves the story as its own
+function arrLoad() {
+  ARR.built = true;
+  try {
+    const cur = HOST.arrange && HOST.arrange.current ? HOST.arrange.current(XR_HERE) : null;
+    if (cur && cur.name && !ARR.name) ARR.name = cur.name;
+    const A = ARR.pend !== undefined ? ARR.pend : cur && cur.A;
+    ARR.pend = undefined;
+    if (A) arrApply(A);
+  } catch (e) { console.warn('arrangement not applied', e); }
+}
+// the story's side of an arrangement: arrange in the object the story returns
+// (dropped: the edits the last apply left out, whoever asked for it: the load's, the pass story's change of language)
+const ARR_API = { model: arrModel, apply: arrApply, get: () => ARR.A, dropped: () => ARR.dropped.slice() };
+
+// what the app shell needs to change story (the same contract as stories/<key>.js)
 return {
   inputs: () => XR.ctrls.map(c => c.src),
   caption: xrCaption,
@@ -4960,7 +6129,9 @@ return {
     panel(p, yaw, q) { xrPanelPose(p, yaw, q); },
     place(o, s, q) { XR.globeOff.fromArray(o); XR.size = s; xrSceneRot(q); },
   },
-  // for tests and the browser console: HOST.cur.peek('NET.N')
+  // arrangements (tools/engine/SPEC.md): the story's own timeline as data, an arrangement laid over it, the one laid
+  arrange: ARR_API,
+  // for tests and the browser console: HOST.cur.peek('NET.P')
   peek: src => eval(src),
   dispose() {
     // timers left running must not write into the next story's panes (they share ids) or build this one after all

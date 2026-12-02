@@ -55,9 +55,9 @@ key is the package's narration); `tools/packages/move.mjs` is kept as a record a
 compares an old commit, which has it.
 
 What is still left: `stories/list.js`, once `main` has carried v187 or later for a while (above; not yet);
-`stories/design.js` stays as it is (the parked design room); the rewrites of airports, proteins and spatial (R1 to R3,
-"Left for later" below; spatial's was started on 2 December 2026); the shared library (G3); and `collab.mjs`'s
-per-story expressions for the wrapped three (unchanged: they run in the page).
+`stories/design.js` stays as it is (the parked design room); the rewrites of airports and proteins (R2, R3, "Left
+for later" below; spatial's, R1, was done on 2 December 2026: `packages/spatial/src/`); the shared library (G3); and `collab.mjs`'s
+per-story expressions for the wrapped two and spatial (unchanged: they run in the page; spatial's names kept).
 
 ## Left for later (the owner, 23 November 2026: "leave for later for now, add to docs")
 
@@ -75,7 +75,7 @@ paste them in by path (`'../../packages/<owner>/src/...'`, rewritten by `tools/p
 | `packages/nmd/src/sets/motor.js` (the motor unit) | nmd | endo | 93 KB |
 | `packages/nmd/src/sets/data.js` (NMD_DATA, generated) | nmd | endo (read at build time) | 436 KB |
 | `packages/topo/src/sets/look.js` (the shared looks) | topo | soil, cdk5 | 54 KB |
-| `packages/airports/main.js`, `packages/spatial/main.js` (hand-written) | airports, spatial | pass (its globe and cell cut out by line markers, `ORIGINALS` in `packages/pass/src/build.mjs`) | 700 KB, 270 KB |
+| `packages/airports/main.js` (hand-written), `packages/spatial/src/sets/model.js` (since R1) | airports, spatial | pass (its globe cut out by line markers, the cell's file taken whole: `ORIGINALS` in `packages/pass/src/build.mjs`) | 700 KB, 270 KB |
 | `tools/engine/kit.js`, `tools/engine/e*.js` (the kit and the engine parts) | the shell's tools | every built story (and the design room, the studio's kit) | |
 | `tools/lowpoly/kit-a.js`, `kit-b.js` (v190: the miniatures' helpers, with the airports' globe and the cell for kit b) | the shell's tools | every package's `minis.js` of that kit, `lowpoly.js` | 25 KB, 16 KB |
 
@@ -103,6 +103,14 @@ owners' own `README`s describe their sets as theirs (say where they went); `move
 Cost, by the plan's own numbers: about 0.5M on the strongest model plus 0.2M for checks, one session.
 
 ### (b) Rewriting airports, proteins and spatial onto the shared engine (R1 to R3)
+
+**Spatial: done (R1, 2 December 2026).** The cell map is a built package (`packages/spatial/src/`, its `README.md`
+and `SPEC.md`; `docs/agents/stories.md`). Its model cell is a source file, `src/sets/model.js`, which its build and the
+pass story's both paste (pass's `ORIGINALS` now takes that file whole, not cuts of `main.js`: build spatial first, then
+pass; pass came out the same, its `main.js` differing only in the two comment lines that name the source). Its
+`collab.state()` and shared view kept their shapes (no `FORMAT` change). The headset's panels, menus, landing cards,
+framing and hooks are the engine's; what a person can see differ is listed in that story's section of `stories.md`.
+The rest of this section is about airports and proteins, and was written for all three.
 
 **Today.** The three are wrapped, not rewritten (v187): each `packages/<key>/main.js` is its old hand-written file, its
 own source (no `src/` build; since v190 `src/` holds only its miniatures). They keep their own headset code (about
