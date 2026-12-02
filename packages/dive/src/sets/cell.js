@@ -16,11 +16,12 @@
 // cells have two), the mitochondria's shape and size, the reticulum's sheets, the glycogen's places, the colours.
 
 // the shared vertex chunk: the content frame (DIVE.u's uCI), lowered onto the plane and into the core
-// (around you, uDSur: lowered only inside the chamber, under its ceiling; outside it the cell stands whole)
+// (around you, uDSur: lowered only inside the clear room, diveCh; outside it the cell stands whole)
 const DCELL_FLAT = `
-uniform float uPlane, uCoreR, uCoreB, uDSur, uDCeil;
+uniform float uPlane, uCoreR, uCoreB, uDSur, uDCeil, uDFar;
 uniform mat4 uCI, uRootW;
-bool dcellIn(vec3 c) { return uDSur < 0.5 || (dot(c.xz, c.xz) < uCoreR * uCoreR && c.y < uDCeil); }
+${DIVE_CH}
+bool dcellIn(vec3 c) { return uDSur < 0.5 || diveCh(vec3(c.x, max(c.y, uPlane + 1e-5), c.z)); }
 vec3 dcellFlat(vec3 c) {
   if (uDSur > 0.5) { if (dcellIn(c)) c.y = min(c.y, uPlane); return c; }
   c.y = min(c.y, uPlane);
@@ -70,6 +71,9 @@ SETS.cell = function (K) {
         u.uFog.value = 1 / (6 / Uc * s);   // (fog over about 6 µm under the plane)
       }
     },
+    // around you, drawn while the nuclear envelope straight over the focus is under one and a half times the clear
+    // room's top: the cytoplasm shows through its opening until the envelope closes over you (diveTMax)
+    surKeep: Z => { const n = DIVE.sets.nucleus, f = DNUC.Fn; return Math.pow(10, n.L - Z) * (Math.sqrt(Math.max(0, 1 - f[0] * f[0] - f[2] * f[2])) - f[1]) < 1.5 * DIVE.u.uDCeil.value; },
     // the cut covers the view from the moment it opens: the box about the focus
     cover(Z, view = 1) {
       const w = st(Z);
@@ -112,12 +116,20 @@ vec3 dcellFog(vec3 c) { float d = max(0.0, uPlane - vC.y) * uFog; return mix(c, 
 varying vec3 vC, vN;
 void main() { vec3 c = (uCI * modelMatrix * vec4(position, 1.0)).xyz; if (uDSur < 0.5) c = dcellFlat(c); vC = c; vN = normalize((uCI * modelMatrix * vec4(normal, 0.0)).xyz);
   gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0); }`,
-      // (around you the walls stand whole, cut away in the chamber like every shell: six big faces, no vertex inside it)
+      // (around you the walls stand whole, cut away in the clear room like every shell; seen from inside, close round you,
+      // the membrane has a soft grain (the octaves by distance, as the cut faces'), not a flat colour; far off it fades to
+      // the medium, the cytoplasm's colour, and is gone at the far sphere: a box hundreds of view units wide is not
+      // pulled in onto the dome by its eight corners, whose faces would cut in front of the nucleus's envelope)
       fragmentShader: `${fogF}
-uniform float uDSur, uDCeil, uCoreR;
+uniform float uDSur, uDCeil, uCoreR, uK, uPxum, uDFar; uniform mat3 uQi; uniform vec3 uDEye, uDFog; uniform vec2 uDFade;
+${DIVE_CH}
+${DIVE_OCTAVE}
 varying vec3 vN;
-void main() { if (uDSur > 0.5 && vC.y > uPlane && vC.y < uDCeil && dot(vC.xz, vC.xz) < uCoreR * uCoreR) discard; vec3 n = -normalize(vN); float l = 0.55 + 0.45 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
-  gl_FragColor = vec4(dcellFog(vec3(0.80, 0.56, 0.56) * l), 1.0); }`,
+void main() { if (uDSur > 0.5 && (diveCh(vC) || dot(vC, vC) > uDFar * uDFar)) discard; vec3 n = -normalize(vN); float l = 0.55 + 0.45 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
+  if (uDSur > 0.5) { diveOctK = clamp(length(uDEye) / max(length(uDEye - vC), 1e-3), 0.05, 4.0); l *= 0.7 + 0.6 * diveOctave(uQi * vC * uK, 0.25, uPxum * ${Uc.toFixed(6)}); }
+  vec3 col = dcellFog(vec3(0.80, 0.56, 0.56) * l);
+  if (uDFade.y > 0.0) col = mix(col, uDFog, smoothstep(uDFade.x, uDFade.y, length(vC)));
+  gl_FragColor = vec4(col, 1.0); }`,
       side: THREE.BackSide,
     });
     mk.box = new THREE.Mesh(bg, bm);
@@ -188,13 +200,15 @@ void main() {
   vL = position; vN = normalize((uCI * m * vec4(normal, 0.0)).xyz);
   c = dcellFlat(c); vC = c;
   gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(c, 1.0);
-  if ((cin && bot > uPlane) || top < uCoreB) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  if ((cin && bot > uPlane) || top < uCoreB || (uDSur > 0.5 && dot(c0, c0) > uDFar * uDFar)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
       fragmentShader: `${fogF}
 uniform float uPxum, uDSur, uDCeil, uCoreR; varying vec3 vN, vL;
+uniform vec3 uDFog; uniform vec2 uDFade;
+${DIVE_CH}
 void main() {
-  // (around you a mitochondrion can be larger than the chamber's margin: cut where it reaches in, as a shell)
-  if (uDSur > 0.5 && vC.y > uPlane + 1e-4 && vC.y < uDCeil && dot(vC.xz, vC.xz) < uCoreR * uCoreR) discard;
+  // (around you a mitochondrion can be larger than the clear room's margin: cut where it reaches in, as a shell)
+  if (uDSur > 0.5 && diveCh(vC + vec3(0.0, -1e-4, 0.0))) discard;
   vec3 n = normalize(vN); float l = 0.5 + 0.5 * max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5))));
   vec3 c = vec3(0.86, 0.50, 0.30) * l;
   if (n.y > 0.5) {
@@ -204,7 +218,9 @@ void main() {
     float cr = max((1.0 - smoothstep(0.1, 0.18, st)) * smoothstep(0.08, 0.16, de), 1.0 - smoothstep(0.04, 0.04 + aa, de)) * smoothstep(4.0, 9.0, 0.33 * uPxum);
     c = mix(vec3(0.86, 0.50, 0.30), vec3(1.0, 0.80, 0.58), cr);
   }
-  gl_FragColor = vec4(dcellFog(c), 1.0);
+  c = dcellFog(c);
+  if (uDFade.y > 0.0) c = mix(c, uDFog, smoothstep(uDFade.x, uDFade.y, length(vC)));   // (around you: gone by the far sphere)
+  gl_FragColor = vec4(c, 1.0);
 }`,
     });
     mk.mito = new THREE.InstancedMesh(mg, mm, ms.length);
@@ -251,12 +267,12 @@ void main() {
       uniforms: mk.u,
       vertexShader: `${DCELL_FLAT}
 attribute vec3 aM; varying vec3 vC;
-uniform float uDFar;
-bool dcOut(vec3 c) { if (uDSur > 0.5) return (c.y > uPlane && dcellIn(c)) || dot(c, c) > uDFar * uDFar; return c.y > uPlane || c.y < uCoreB || dot(c.xz, c.xz) > uCoreR * uCoreR; }
+bool dcOut(vec3 c) { if (uDSur > 0.5) return diveCh(c) || dot(c, c) > uDFar * uDFar; return c.y > uPlane || c.y < uCoreB || dot(c.xz, c.xz) > uCoreR * uCoreR; }
 void main() { vC = (uCI * modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   if (dcOut((uCI * modelMatrix * vec4(aM, 1.0)).xyz)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
       fragmentShader: `${fogF}
-void main() { gl_FragColor = vec4(dcellFog(vec3(0.62, 0.74, 0.92)), 1.0); }`,
+uniform vec3 uDFog; uniform vec2 uDFade;
+void main() { vec3 c = dcellFog(vec3(0.62, 0.74, 0.92)); if (uDFade.y > 0.0) c = mix(c, uDFog, smoothstep(uDFade.x, uDFade.y, length(vC))); gl_FragColor = vec4(c, 1.0); }`,
     });
     mk.er = new THREE.LineSegments(mk.eg, lm);
     // ------------------------------------------------------------------------------------------------ glycogen --

@@ -25,6 +25,7 @@
 //          diveTier; a set's own ramps show in (a) and in I.)
 //   K  your head's room, around you: node packages/dive/src/shot.mjs --clear [step] (default 0.05 decades): nothing drawn
 //      nearer your eyes than 0.35 m at any Z (six 48 x 48 views from the eyes, each pixel's true distance from its depth)
+//      (--lean: also with the head 0.45 m back, crouched, 0.4 m aside and 0.3 m up: the clear ball about the head)
 //   Also: --xr (the headset's core), --sur [--look fwd|up|back] (around you, from your eyes: the frame is then predicted
 //   from the last by 2D magnification about the focus's point, which leaves out the parallax of a 3D growth; small steps), --only a,b (draw only these levels), --pics <n> (the n worst steps as pictures, three
 //   panels: predicted, drawn, difference x4; default 2, 0 none), --bundle <file>. Exits 1 when a check fails.
@@ -91,12 +92,13 @@ window.__dv = (() => {
   const tier0 = window.diveTier;
   let shift = 0;
   window.diveTier = (f, lo, hi) => tier0(shift ? f * Math.pow(10, shift) : f, lo, hi);
-  const set = (z, sh = 0) => {
+  const set = (z, sh = 0, head = null) => {
     shift = sh;
     const t = diveTAt(z);
     K.U.uTime.value = t;
-    diveApply(z, t, S2, { xr, sur, eye: [0, 0, 1] });
+    diveApply(z, t, S2, { xr, sur, head, eye: [0, 0, 1] });
     if (only) for (const k of DIVE_CHAIN) if (!only.has(k)) GL.sets[k].group.visible = false;
+    if (sur) { const c = diveMed(z); renderer.setClearColor(new THREE.Color(c[0], c[1], c[2]), 1); }
     GL.sets.scale.group.visible = false;
     shift = 0;
   };
@@ -205,11 +207,17 @@ window.__dv = (() => {
   const near1 = () => { renderer.setRenderTarget(rt2); renderer.clear(); renderer.render(qs, qc); renderer.readRenderTargetPixels(rt2, 0, 0, 48, 48, buf); renderer.setRenderTarget(rt); let k = 0; for (let i = 3; i < buf.length; i += 4) if (buf[i] > 127) { k++; DMIN = Math.min(DMIN, buf[i - 3] / 255); } return k; };
   let DMIN = 1;
   const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-  const clear = (z, near) => {
-    set(z);
-    const m = DIVE.sur.m, E = new THREE.Vector3(0, DIVE.sur.below / m, DIVE.sur.ahead / m);
+  // (off: the head moved from where the room places your eyes, metres [x, y, z]: leaning, crouching; the clear ball
+  // about the head follows it, as the headset's pose does in the engine)
+  const clear = (z, near, off = [0, 0, 0]) => {
+    const m = DIVE.sur.m, E = new THREE.Vector3(off[0] / m, DIVE.sur.below / m + off[1] / m, DIVE.sur.ahead / m + off[2] / m);
+    set(z, 0, E);   // (the harness's root is the world: the head given in the world is the content frame's)
     cc.far = near / m * 1.75; cc.updateProjectionMatrix(); cc.position.copy(E); qm.uniforms.uF.value = cc.far; qm.uniforms.uLim.value = near / m;
     const cl = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
+    // (a material's polygon offset moves its depth, not its place: at this near plane and a grazing angle it read a
+    // surface 0.5 m away as 0.2 m; the true distance is wanted, so K draws without it; the backdrop is no thing at all)
+    const po = []; scene.traverse(o => { const m = o.material; if (m && m.polygonOffset) { po.push(m); m.polygonOffset = false; } });
+    const bgv = DIVE.bg && DIVE.bg.visible; if (DIVE.bg) DIVE.bg.visible = false;
     renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(rt);
     let n = 0, who = '';
     const vis = DIVE_CHAIN.filter(k => GL.sets[k].group.visible);
@@ -242,8 +250,10 @@ window.__dv = (() => {
       n += k;
     }
     renderer.setRenderTarget(null); renderer.setClearColor(cl, ca);
+    for (const m of po) m.polygonOffset = true;
+    if (DIVE.bg) DIVE.bg.visible = bgv;
     const dm = DMIN; DMIN = 1;
-    return { z, n, who, d: +(dm * near).toFixed(3) };
+    return { z, n, who, d: +(dm * near).toFixed(3), off };
   };
   return { step, reset, sig, what, pair, tiers, clear, W, H, blend: DIVE_TIER.blend };
 })();
@@ -304,15 +314,17 @@ if (sweepArg || bandArg) {
 // ------------------------------------------------------------------------------------------ K your head's room --
 // Around you (--clear <step>, with --sur implied): every <step> decades from Z 7.3 to -8.4, nothing drawn nearer your
 // eyes than 0.35 m (the six views of a cube from the eyes, each pixel's distance from its depth)
+// (--lean: also with the head moved: 0.45 m back, 0.4 m down and 0.25 m back (crouching), 0.4 m to the side, 0.3 m up)
+const LEAN = flag('--lean') ? [[0, 0, 0], [0, 0, 0.45], [0, -0.4, 0.25], [0.4, 0, 0], [0, 0.3, 0]] : [[0, 0, 0]];
 if (clearArg) {
   const st = +clearArg || 0.05, n = Math.round(15.7 / st), hits = [];
   for (let i = 0; i <= n; i += 25) {
     const zs = []; for (let j = i; j <= Math.min(n, i + 24); j++) zs.push(7.3 - 15.7 * j / n);
-    const rs = await pg.evaluate(zs => zs.map(z => __dv.clear(z, 0.35)), zs);
+    const rs = await pg.evaluate(([zs, offs]) => zs.flatMap(z => offs.map(o => __dv.clear(z, 0.35, o))), [zs, LEAN]);
     for (const r of rs) if (r.n) hits.push(r);
   }
   if (hits.length) fails++;
-  console.log(`${hits.length ? 'FAIL' : 'ok  '} K (${n + 1} Z every ${st} decades): ${hits.length ? `${hits.length} Z with something nearer your eyes than 0.35 m: ${hits.slice(0, 8).map(r => `Z ${r.z.toFixed(2)} ${r.who} (${r.n} px, ${r.d} m)`).join(', ')}${hits.length > 8 ? ' ...' : ''}` : 'nothing nearer your eyes than 0.35 m'}`);
+  console.log(`${hits.length ? 'FAIL' : 'ok  '} K (${n + 1} Z every ${st} decades${LEAN.length > 1 ? `, ${LEAN.length} head places` : ''}): ${hits.length ? `${hits.length} Z with something nearer your eyes than 0.35 m: ${hits.slice(0, 8).map(r => `Z ${r.z.toFixed(2)}${r.off.some(x => x) ? ` head [${r.off}]` : ''} ${r.who} (${r.n} px, ${r.d} m)`).join(', ')}${hits.length > 8 ? ' ...' : ''}` : 'nothing nearer your eyes than 0.35 m'}`);
 }
 
 // ---------------------------------------------------------------------------------------------- J tier swaps --

@@ -132,8 +132,8 @@ function renderZoom() {
   DZS.ze = X.ze; DZS.b = b;
   pane.innerHTML = `<div class="chips">${chip(`data-act="z" data-v="${Z_TOP}"`, '↑ Out to the Earth', false)}${chip(`data-act="z" data-v="${Z_BOT}"`, '↓ In to the helix', false)}</div>
     <div class="chips">${DIVE_BANDS.map(c => chip(`data-act="z" data-b="${c.key}" data-v="${((c.z0 + c.z1) / 2).toFixed(3)}"`, esc(c.name), c === b)).join('')}</div>
-    <p class="grp-h">In a headset (this device only)</p>
-    <div class="chips">${chip('data-act="sur" data-v="1"', 'Around you', DSUR.on)}${chip('data-act="sur" data-v="0"', 'In a ball', !DSUR.on)}</div>
+    ${DSUR.vr ? `<p class="grp-h">In a headset (this device only)</p>
+    <div class="chips">${chip('data-act="sur" data-v="1"', 'Around you', DSUR.on)}${chip('data-act="sur" data-v="0"', 'In a ball', !DSUR.on)}</div>` : ''}
     <p class="grp-h">Zoom: the Earth at the top, the helix at the foot</p>
     <div style="display:flex;gap:14px;align-items:stretch"><input id="dzSlider" type="range" min="${Z_BOT}" max="${Z_TOP}" step="0.01" value="${X.ze}" aria-label="Zoom: log10 of the view's width in metres" aria-orientation="vertical" style="writing-mode:vertical-lr;direction:rtl;height:200px;width:28px;margin:0">
     <p class="sub" id="dzRead" style="margin:0">${esc(scaleReadout(X.ze).join(': '))}<br><br>The wheel, + and − zoom; drag the bead on the ladder, or click a landmark's name to glide there.</p></div>`;

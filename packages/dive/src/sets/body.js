@@ -244,15 +244,18 @@ SETS.body = function (K) {
       // the cut face: once the plane is under the skin's top
       // (under lobule.js's face once that covers the view or the core, as liver.js's: not drawn twice)
       const lob = DIVE.sets && DIVE.sets.lobule, fr = lob && lob.faceR ? lob.faceR(P.dz) : 0, under = fr >= 1.1 * DIVE.lim;
-      // (around you the lobule's face reaches less far than the floor: this one is left out inside it, and its room
-      // wholly once the lobule's room shows: never two octave shaders on one pixel)
-      mk.fm.uniforms.uUnder.value = DIVE.sur.on ? fr : 0; set.roomUnder = DIVE.sur.on && fr > 0;
+      // (around you the lobule's face reaches less far than the floor: this one is left out inside it; its room is open
+      // where the liver lies, and the lobule's room stays inside the liver: the two never meet on one pixel)
+      mk.fm.uniforms.uUnder.value = DIVE.sur.on ? fr : 0;
       mk.face.visible = on && w.cut && !under;
       if (mk.face.visible) {
         const c = mk.fm.uniforms;
         c.uK.value = B.Ub / s; c.uPxm.value = divePxu(s) / B.Ub;
       }
     },
+    // around you, drawn while the liver's capsule (DBODY.Dl over the focus) is under one and a half times the clear
+    // room's top: the wall over the capsule is the room overhead until the liver's room closes over you (diveTMax)
+    surKeep: Z => 2 * B.Dl * Math.pow(10, -Z) < 1.5 * DIVE.u.uDCeil.value,
     // the fraction of the view the person covers: its trunk as a band across the view (cut open, the same band)
     cover(Z, view = 1) {
       const w = st(Z);
@@ -371,7 +374,7 @@ ${DIVE_FACE_F}
 uniform float uUnder, uPlane;
 void main() {
   if (diveFaceCut(vP) || (vP.y < uPlane + 1e-4 && dot(vP.xz, vP.xz) < uUnder * uUnder)) discard;
-  diveOctK = diveFarK(vP);
+  diveOctK = diveFarK(vP); diveLodW = diveLodAt(vP);
   vec3 d = uRt * vP * uK, p = uFP + d;
   // (inside the liver's dome the liver's own cut face, drawn later at the same plane, covers this one: left out first,
   // so the wall costs no fill there; the headset's liver band, review round)
@@ -385,7 +388,13 @@ void main() {
   // a point over the focus and grows steadily outwards, a cone, not a lid; review of the one shot)
   float rl = sqrt(dot(d.xy, d.xy) + 4e-6), kT = 1.0 + 0.6 * (1.0 - exp(-(rl - 0.002) / 0.021));
   float dv = (r.z + r.y * sqrt(1.0 - u * u) - p.z) / kT;
+#ifdef DIVE_ROOM
+  // (around you, the room over the liver's capsule: the thin space between the wall's inner face and the capsule, where
+  // the wall's cone leaves a gap, takes the wall's deepest layer, never a hole to the backdrop)
+  if (dv < 0.0) discard; dv = min(dv, uT);
+#else
   if (dv < 0.0 || dv > uT) discard;
+#endif
   float px = 1.0 / uPxm, e = 1.2 * px / kT;
   float n = diveOctave(d, 0.03, uPxm), nf = diveOctave(vec3(d.x * 3.0, d.y * 0.25, d.z * 3.0), 0.012, uPxm * 3.0);
   // the muscle's fascicles: bundles a few millimetres wide along the body's length, each its own shade, pale septa
@@ -400,7 +409,7 @@ void main() {
   c = mix(c, cMu, smoothstep(uL.z - e, uL.z + e, dv));
   c = mix(c, cXf, smoothstep(uL.w - e, uL.w + e, dv));
   c = mix(c, cPe, 0.6 * smoothstep(uT - max(0.0002, 2.0 * e), uT - max(0.0001, e), dv));   // (the peritoneum: a sheen)
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(diveFaceFog(c, vP), 1.0);
 }`,
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
     });

@@ -43,7 +43,7 @@ SETS.liver = function (K) {
   const toL = p => B.rotP([p[0] - B.C[0], p[1] - B.C[1], p[2] - B.C[2]]).map(v => v / Ul);   // (P metres -> liver units)
   const child = { at: toL(B.lobule0), q: [0, 0, 0, 1] };
   const Rd = B.Rd / Ul, D = ZF('size_lobule') / Ul, topY = Rd;   // (the dome's radius and top over the origin, liver units)
-  const col = K.rgb(DCOL.liver), mk = {};
+  const col = K.rgb(DCOL.liver), mk = {}, DV = [0, 0, 0, 0];
   // the patch's rings: radii about the dome's top (liver units), 1.15 apart, from about 20 µm to 5 cm
   const RR = [0];
   for (let r = 2e-5 / Ul; r < 0.05 / Ul; r *= 1.15) RR.push(r);
@@ -86,12 +86,27 @@ SETS.liver = function (K) {
       mk.lm.transparent = mk.lm2.transparent = w.wB < 0.999; mk.lm.depthWrite = mk.lm2.depthWrite = w.wB >= 0.999;
       if (w.patch) { const r = rings(s), i0 = r[0], i1 = r[1]; mk.pg.setDrawRange(i0 * NA * 6, (i1 - i0) * NA * 6); }
       // (under lobule.js's face, the same picture, once that covers the view or the core: not drawn twice, WP9)
-      const lob = DIVE.sets && DIVE.sets.lobule, fr = lob && lob.faceR ? lob.faceR(P.dz) : 0, under = fr >= 1.1 * DIVE.lim;
-      // (around you the lobule's face reaches less far than the floor: this one is left out inside it, and its room
-      // wholly once the lobule's room shows: never two octave shaders on one pixel)
-      mk.fm.uniforms.uUnder.value = DIVE.sur.on ? fr : 0; set.roomUnder = DIVE.sur.on && fr > 0;
+      // (around you: once the lobule's ball has the clear room's radius, its floor and room cover everything this face and
+      // its room would show inside the dome, and the floor past the rim is behind the dome: neither is drawn, A/B on the
+      // headset: the liver's level cost 3 ms in the lobules band)
+      const lob = DIVE.sets && DIVE.sets.lobule, fr = lob && lob.faceR ? lob.faceR(P.dz) : 0, under = DIVE.sur.on ? fr >= DIVE.cut : fr >= 1.1 * DIVE.lim;
+      // (around you the lobule's face reaches less far than the floor: this one is left out inside it, and its room inside
+      // the same growing ball about the focus, where the lobule's room is: never two octave shaders on one pixel, never a
+      // swap of the whole room)
+      mk.fm.uniforms.uUnder.value = DIVE.sur.on ? fr : 0;
       mk.face.visible = w.cut && w.wB > 0.003 && !under;
+      // (around you, the capsule over the clear room's top and the lobule's ball past its rim: what is left of the liver
+      // stands outside the dome, behind its rooms)
+      if (under && DIVE.sur.on && 2 * B.Dl * Math.pow(10, -P.dz) > 1.05 * DIVE.u.uDCeil.value) mk.coarse.visible = mk.patch.visible = false;
       if (mk.face.visible) { const c = mk.fm.uniforms; c.uK.value = 1 / s; c.uPxl.value = pxu * D; }
+    },
+    // the dome's ball in view units from the focus at Z, [x, y, z, r] (content frame; one array, kept): the lobule's room
+    // stays inside it around you (diveRoom), so over the capsule the body's wall is the room, never lobules
+    domeV(Z) {
+      if (!set.domeC && set.F) set.domeC = dqRot(DIVE.Q.liver, set.F.map(x => -x));   // (once: no allocation a frame)
+      const s = Math.pow(10, L - Z), c = set.domeC || DV;
+      DV[0] = c[0] * s; DV[1] = c[1] * s; DV[2] = c[2] * s; DV[3] = Rd * s;
+      return DV;
     },
     // the fraction of the view the liver covers: its cut disc, or (under the opened wall) the dome about the focus
     cover(Z, view = 1) {
@@ -207,9 +222,12 @@ ${DIVE_FACE_F}
 uniform float uUnder, uPlane;
 void main() {
   if (diveFaceCut(vP) || (vP.y < uPlane + 1e-4 && dot(vP.xz, vP.xz) < uUnder * uUnder)) discard;
-  diveOctK = diveFarK(vP);
+  diveOctK = diveFarK(vP); diveLodW = diveLodAt(vP);
   vec3 p = uQi * vP * uK, pc = p - uCd;
   if (dot(pc, pc) > uRd * uRd) discard;
+  // (around you, past the clear room's rim: the flat mean of this look, diveFlatAt)
+  float fw = diveFlatAt(vP); vec3 cf = vec3(0.47, 0.17, 0.14);
+  if (fw >= 1.0) { gl_FragColor = vec4(diveFaceFog(cf, vP), 1.0); return; }
   vec2 q = (p.xz - uHex) / uD;
   float px = 1.0 / max(uPxl, 1e-6), aa = 1.2 * px;
   float tx = diveOctave(p / uD, 0.6, uPxl);
@@ -241,13 +259,13 @@ void main() {
     c = mix(c, vec3(0.82, 0.10, 0.10), see * ha);
     c = mix(c, vec3(0.45, 0.62, 0.30), see * (1.0 - smoothstep(0.004, 0.004 + aa, bd)));
   }
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(diveFaceFog(mix(c, cf, fw), vP), 1.0);
 }`,
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
     });
     Object.assign(mk.fm.uniforms, DIVE.u, { uUnder: { value: 0 } });
     mk.face = new THREE.Mesh(fg, mk.fm); mk.face.frustumCulled = false;
-    diveRoom(K, set, mk.face);   // (around you: the liver round and over you)
+    diveRoom(K, set, mk.face, DIVE_ROOM_UNDER);   // (around you: the liver round and over you)
     // the speck: one point at the liver's middle
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(toL([cx, cy, cz]).map((x, i) => x - F[i])), 3));

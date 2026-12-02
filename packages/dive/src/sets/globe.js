@@ -190,6 +190,7 @@ const DGEO_OFFSET = { polygonOffset: true, polygonOffsetFactor: 2, polygonOffset
 // log2(hi / lo) + 1 (fewer octaves, less fill: the headset's GPU ran at 90 % on the ground)
 const DGEO_OCT = `
 float dgOct(vec3 x, float pxkm, float lo, float hi, int n) {
+  hi = uDOctHi > 0.0 ? min(hi, uDOctHi) : hi;   // (around you the ground fills the view: its octaves up to dive.js's cap only)
   float k0 = floor(log2(hi / max(pxkm, 1e-9))), s = 0.0, w = 0.0;
   for (int i = 0; i < 9; i++) {
     if (i >= n) break;

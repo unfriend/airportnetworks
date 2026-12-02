@@ -78,7 +78,7 @@ float dlobHash(vec3 i, float s) {
 // (focus 1: cell.js draws its own, in depth)
 vec2 dlobMito(vec3 P, float pxum, float focus, vec3 pc, float e, vec3 nc, float nr) {
   float vis = smoothstep(1.0, 3.0, 2.0 * DL_MA * pxum);
-  if (vis <= 0.0 || focus > 0.5) return vec2(0.0);
+  if (vis <= 0.0 || focus > 0.5 || diveLodW >= 1.0) return vec2(0.0);   // (diveLodW: far detail around you)
   if (e < 0.35 || length(pc - nc) < nr + 0.3) return vec2(0.0);
   vec3 b = floor(P / DL_MG);
   float cov = 0.0, cr = 0.0, aa = 1.0 / pxum;
@@ -98,7 +98,7 @@ vec2 dlobMito(vec3 P, float pxum, float focus, vec3 pc, float e, vec3 nc, float 
       cr = max((1.0 - smoothstep(0.1, 0.18, st)) * smoothstep(0.08, 0.16, de), 1.0 - smoothstep(0.04, 0.04 + aa, de)) * smoothstep(4.0, 9.0, 0.33 * pxum);
     }
   }
-  return vec2(cov * vis, cr);
+  return vec2(cov * vis * (1.0 - diveLodW), cr);
 }
 // a cut liver cell at P (lobule µm): pc the point from the cell's middle (x out from the vein, y up, z across the plate),
 // e how far to its side walls, nc and nr its nucleus (from the middle), pxum pixels a µm; focus 1 for our cell. The
@@ -215,6 +215,7 @@ SETS.lobule = function (K) {
       mk.speck.visible = w.wS > 0.003; mk.pm.uniforms.uW.value = w.wS;
       const on = w.face;
       mk.face.visible = on && !w.open; mk.hole.visible = on && w.open;
+      mk.face.material = DIVE.headLow ? mk.fm : mk.fmN;
       if (on) {
         const u = mk.fu;
         u.uK.value = 1 / s; u.uPxl.value = divePxu(s) * 2; u.uRad.value = Math.min(8, RF * s); u.uT.value = t || 0;
@@ -254,9 +255,10 @@ ${DIVE_OCTAVE}
 ${DLIVER_HEX}
 ${DLOB_GLSL}
 ${DLOB_TISSUE}
-uniform vec3 uDEye; uniform float uDSur;
+${DIVE_FACE_F}
 void main() {
-  diveOctK = uDSur > 0.5 ? clamp(length(uDEye) / max(length(uDEye - vP), 1e-3), 0.05, 4.0) : 1.0;
+  if (diveFaceCut(vP)) discard;
+  diveOctK = diveFarK(vP); diveLodW = diveLodAt(vP);
   vec3 p = uQi * vP * uK, pl = p + uFl, P = pl * DL_U;
   ${hole ? 'vec3 cr = P - vec3(DL_RC, DL_YC, 0.0); if (abs(cr.x) < DL_BX && abs(cr.z) < DL_BZ && abs(cr.y) < DL_BY) discard;' : ''}
   vec2 q = pl.xz * 0.5;
@@ -265,6 +267,9 @@ void main() {
   // (the liver's look is computed only while it shows: once the plates cover it, it is wholly under them; uPxl is a
   // uniform, so these are no divergent branches: the headset's fill, WP9's whole run had the lobules at GPU 98 %)
   float fine = smoothstep(150.0, 400.0, uPxl);
+  // (around you, past the clear room's rim: the flat mean of this look, diveFlatAt)
+  float fw = diveFlatAt(vP); vec3 cf = mix(vec3(0.47, 0.17, 0.14), vec3(0.76, 0.54, 0.52), fine);
+  if (fw >= 1.0) { gl_FragColor = vec4(diveFaceFog(cf, vP), 1.0); return; }
   vec3 c = vec3(0.54, 0.19, 0.15);
   float see = smoothstep(3.0, 8.0, uPxl);
   vec2 w = dlWarp(q), cid = dlHexC(w), lc = w - cid;
@@ -290,13 +295,16 @@ void main() {
   c = mix(c, vec3(0.36, 0.08, 0.14), see * pv);
   c = mix(c, vec3(0.82, 0.10, 0.10), see * ha);
   c = mix(c, vec3(0.45, 0.62, 0.30), see * (1.0 - smoothstep(0.004, 0.004 + aa, bd)));
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(diveFaceFog(mix(c, cf, fw), vP), 1.0);
 }`;
     mk.fm = new THREE.ShaderMaterial({ uniforms: mk.fu, vertexShader: vs, fragmentShader: fs(false), side: THREE.DoubleSide });
+    // (the same without the clear ball's discard, drawn while your head is well over the floor: a discard in this
+    // full-floor shader cost the headset 1.65 ms around you, bench A/B of 2 December 2026)
+    mk.fmN = new THREE.ShaderMaterial({ uniforms: mk.fu, vertexShader: vs, fragmentShader: fs(false).replace('if (diveFaceCut(vP)) discard;', ''), side: THREE.DoubleSide });
     mk.hm = new THREE.ShaderMaterial({ uniforms: mk.fu, vertexShader: vs, fragmentShader: fs(true), side: THREE.DoubleSide });
     mk.face = new THREE.Mesh(fg, mk.fm); mk.hole = new THREE.Mesh(fg, mk.hm);
     mk.face.frustumCulled = mk.hole.frustumCulled = false;
-    diveRoom(K, set, mk.face); diveRoom(K, set, mk.hole);   // (around you: the plates round and over you)
+    diveRoom(K, set, mk.face, DIVE_ROOM_OVER); diveRoom(K, set, mk.hole, DIVE_ROOM_OVER);   // (around you: the plates round and over you)
     // the speck: one point at the lobule's middle (under the capsule: the liver hides it, as it should)
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-F[0], -F[1], -F[2]]), 3));

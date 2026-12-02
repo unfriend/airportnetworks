@@ -83,6 +83,7 @@ function frame(now) {
   const a0 = performance.now();
   diveApply(Z, t, S, { xr: Q.has('xr') || SUR, sur: SUR, eye: [0, 0, 1], az: parseFloat(Q.get('az') || '0'), dE: parseFloat(Q.get('dE') || '0') });
   if (only) for (const k of DIVE_CHAIN) if (!only.has(k)) GL.sets[k].group.visible = false;
+  if (SUR && typeof diveMed === 'function') { const c = diveMed(Z); renderer.setClearColor(new THREE.Color(c[0], c[1], c[2]), 1); }   // (as the engine: the medium's colour)
   const sc = GL.sets.scale;
   sc.group.visible = !Q.has('noscale');
   sc.update(S, t, dt);

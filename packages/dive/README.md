@@ -51,11 +51,12 @@ your own control. The builders' brief is `src/SPEC.md`; this file is the map eve
   draws (f = s from 10^-3 to 10^2.5, or the set's own `drawn(Z)`), `S[k + '_a']`, its point-size uniform (`divePx`) and
   calls its `update(S, t)`. Nothing else moves: every group's position stays 0. The scale hangs in `GL.world`, not in the
   root. The page camera stands still; the content turns (in a headset too: the eye never moves).
-- Around you (a headset's default, `src/SPEC.md` "Surround"; `diveApply(..., { xr, sur })`): the content stands level,
-  the core becomes the chamber (a clear room round your head and the focus, `diveOut`), levels draw out to the far sphere
-  (`diveTMax`, `DIVE.lim`), cut faces reach it (`DIVE_FACE_V`, `DIVE_FACE_F`), and the body's wall, the liver and the
-  lobules are a room (`diveRoom`). `xrPlaceLife` (engine `e5_xr.js`) places the world; `DSUR` (`e2_scene.js`) is this
-  device's switch.
+- Around you (a headset's default, `src/SPEC.md` "Surround"; `diveApply(..., { xr, sur, head })`): the content stands
+  level, the core becomes the clear room (a domed half ellipsoid over the plane, `diveCh`, `diveOut`) and a clear ball
+  about the head (`uDHead`, the headset's pose), levels draw out to the far sphere (`diveTMax`, `surKeep`, `DIVE.lim`),
+  shells beyond it are pulled in onto a dome and elements fade to the medium (`DIVE_FAR`, `diveFade`, `diveMed`,
+  `DIVE.bg`), cut faces reach it (`DIVE_FACE_V`, `DIVE_FACE_F`), and the body's wall, the liver and the lobules are rooms
+  (`diveRoom`). `xrPlaceLife` (engine `e5_xr.js`) places the world; `DSUR` (`e2_scene.js`) is this device's switch.
 - At load (`diveMake`): every set is made (`SETS[k](K)`, cheap: no geometry), `diveSetup` composes the chain's frames in
   float64 (F[k], the focus in level k's units; Q[k], its turn in the content frame, whose +y is Vienna's up), `diveAtlas`
   draws the label atlas, then each level's `build(K, F)` runs as a load step of its own, its shaders compiled (warm).
@@ -122,6 +123,17 @@ Pasted files (`build.mjs` `REUSE`, each run once when first asked): `DUSE_LBI_WE
 airport lights), `DUSE_MICRO_ORGANS()` (micro's `ORGAN3D`), `DUSE_ZOOM_NUCLEUS()`
 (zoom's `{ ZN_MB, ZN_RADIAL, ZN_NOR, ZN_DIM, ZN_NAME }` only).
 
+## Switches for the bench (`HOST.bench.ab`, `tools/bench/SPEC.md` section 23)
+
+Read every frame in `engine/e2_scene.js`, so an `ab` job compares them in one session; outside a bench job they are
+their defaults (nothing changes).
+
+- `dive.off` (default `''`): a comma list of what not to draw around you: `rooms`, `faces` (the rooms' floors), `bg` (the
+  medium's ball), or a level's key. To find what fills the GPU (`node tools/bench/bench.mjs ab dive dive.off x faces --t
+  150`).
+- `dive.lod` (default `DIVE.sur.lod`, 0.12): where the floor's far detail starts, as a share of the clear room's radius
+  (full detail inside it, the flat mean 0.3 and 0.4 further out).
+
 ## Data and permissions
 
 - Map data: Natural Earth (public domain; <https://www.naturalearthdata.com/>), derived numbers only (`src/sets/geodata.js`,
@@ -163,14 +175,33 @@ reworded spoken lines and the calm ladder (commits 2c23e61 to 34fefb0 on `dev`).
   calm ladder and the larger ruler values, the AR plate's fade by colour, explore's right stick and the ladder's ray,
   `xrCap` at 2.1, a shared room's `ts` and `h`. Unheard: the narration and the rate's nudge that follows it.
 - Around you (2 December 2026, after the owner watched it in the Quest: "more 3d, more all around us, not just in this
-  limited circle"; `src/SPEC.md` "Surround"): a headset's default, "In a ball" one switch away (pixel for pixel today's
-  look: the harness's ball and page pictures before and after differ only in the info line). Built and checked headless:
-  `test-dive.mjs` 19 checks (B "cover around", H "budget around": peaks 18 draws, 50k triangles, 37.5k points, 8.5k
-  segments); K (`shot.mjs --clear 0.02`, 786 Z): nothing within 0.35 m of the eyes; the pop sweep around you at 0.0025
-  passes the skin and flags 10 of 320 steps in the cell band and 15 of 520 in the nucleus band, all tiles where near 3D
-  bodies and the chamber's fixed edges defeat the 2D prediction (the pictures show no pop). Not measured on the headset
-  (nobody had bench mode on): its frame time is the open question (the floor and the room fill the view; knobs:
-  `DIVE.sur.far`, the faces' reach). Untested: comfort, the chamber's size and the head's room as worn, the still ring,
-  the room hidden in AR (and the shell's occlusion against it), the switch's two twins in a headset.
+  limited circle"; `src/SPEC.md` "Surround"): a headset's default, "In a ball" one switch away (pixel for pixel the old
+  look: the harness's eight ball and two page pictures before and after are identical outside the info line). Built
+  (a210c3e), reviewed, then one fix round: the clear room is a domed half ellipsoid with a conical crown (2.4 m across,
+  1.8 m high; no flat ceiling, so the cell's top, the mitochondria and the skin no longer swap the upward view in one
+  frame) plus a clear ball of 0.42 m about the head from the headset's pose; the lobule's room takes over from the
+  liver's in a growing ball and stays inside the liver (the whole-room swap at Z -2.0 is gone); surfaces past the far
+  sphere are pulled in onto a dome and haze out, elements fade (no ring vanishing at 8 m); from Z -1.5 the backdrop is the
+  medium (tissue, cytoplasm, nucleoplasm, a still grain), so no view inside the body is empty; the body's wall and the
+  cytoplasm keep drawing while they show over the capsule and the envelope (`surKeep`); our cell's membrane has a grain.
+  Checked headless: `test-dive.mjs` 19 passed; K (`shot.mjs --clear 0.02`, 786 Z, and `--clear 0.0617 --lean`, 255 Z
+  with the head moved five ways): nothing within 0.35 m; frame differences every 0.02 decades looking ahead, up and
+  behind: no spike ahead or behind, up only the skin closing over you (Z -1.5 to -1.6, a disc shrinking over about a
+  second) and the fat's edge sweeping past (-1.9); the pop sweep at 0.0025 passes the skin and the cell bands and flags
+  four steps in the nucleus band (worst mean 0.034 at -6.117; 3D growth near the eye, the pictures show no pop). Seen
+  and left: the lobules' floor to your side, near your feet, reads as one plain colour (so it did in a210c3e).
+- Around you on the Quest 3 (AR, 120 Hz, nobody wearing it, bench overlays of this checkout, `bench.mjs whole dive`):
+  as built (a210c3e's design with the dome) mean 12.78 ms, GPU 93 %, the liver to the cell 23 to 26 ms (GPU 99 %);
+  after the fix round's knobs (each A/B'd in one session, src/SPEC.md "Surround", Budgets) mean 10.22 ms, 18.7 missed
+  frames a second: by chapter 8.39, 9.54, 11.31, 8.45, 10.48, 9.82, 12.84, 13.36, 10.01, 11.64, 10.88, 8.39 ms (the
+  ball: 8.34 to 8.97). Only the Earth, the park and the helix hold 120 Hz. Over 8.4 ms still: the river and the city
+  (the ground to the horizon), the skin, the liver, the lobules and the cells (12.8, 13.4: the floor near the focus and
+  the rooms' lattice; with `dive.off faces,rooms` the cells' stretch is 8.35 ms), the cell, the nucleus and the
+  chromatin. Next knobs: the floor's full-detail disc and the rooms' lattice (a cheaper far look), the ground's own
+  octaves in bands 2 and 3, the nucleus's cloud sprites; a GPU trace (`send trace --to adb`) before guessing further.
+- Untested around you (only a worn headset shows it): comfort over four minutes surrounded, the clear room's size and
+  the head's ball as worn and leaning, the still ring, stereo, the room hidden in AR while the story plays and shown in
+  explore (the shell's occlusion against it), both twins of the switch, explore's stick and ladder around you, a shared
+  room.
 - Defaults taken without asking the owner (SPEC section 13): the person lies on a blanket; the zoom ends at 4 nm; the
   gene is albumin on chromosome 4; 1,000 km to 30 km is Natural Earth's data.

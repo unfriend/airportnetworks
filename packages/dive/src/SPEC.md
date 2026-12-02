@@ -390,11 +390,17 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   up, its south towards you) at every Z: no tilt, no turn; the only motion is the growth about the focus, and the eye
   looks down on it from about 30 degrees. `xrPlaceLife` places it (the rig's turn only); no resizing, the grip moves the
   panel only, `xrCap` is not used.
-- **The chamber** (`DIVE.sur`, `diveOut`): a clear room about the focus's vertical, radius 1.7 m, from the section plane
-  (0.4 view units over the focus, 0.56 m under the eyes) up to 0.5 m over the eyes. Inside it nothing above the plane
-  draws; outside it every level stands whole, out to the far sphere (8 m about the focus). So the nearest thing to the
-  eyes is 0.5 m away (the wall behind you, the ceiling), 0.56 m (the floor): over the 0.35 m rule with 0.15 m to lean.
-  The chamber is fixed in the room, never tied to the head (both eyes agree).
+- **The clear room** (`DIVE.sur`, `diveCh`, `diveOut`): a half ellipsoid over the section plane (0.4 view units over the
+  focus, 0.56 m under the eyes), 2.4 m about the focus's vertical and 1.8 m high: a dome, not a flat ceiling, so a level
+  face rising through it (a cell's top, a layer of mitochondria) opens as a shrinking disc, never whole in one frame (the
+  fix round: a flat ceiling swapped the whole upward view at Z -5.55 and made a grid of mitochondria breathe); its crown
+  is a cone (radius at most 1.6 x 2.4 m x the share of the height left), so that disc shrinks at a steady rate to its
+  last point (the skin, the envelope passing over you), not at a round top's square-root rate. Its wall is about 1.1 m
+  behind the eyes at their height, 0.68 m over the head: at least 0.61 m from the eyes everywhere, the floor 0.56 m. It is
+  fixed in the room (both eyes agree). Besides it, a clear ball of 0.42 m about the head itself (`uDHead`, from the
+  headset's pose every frame): whatever you lean, crouch or step, nothing draws within 0.35 m (test K `--lean`). Inside
+  the room nothing above the plane draws; outside it every level stands whole, out to the far sphere (8 m about the
+  focus).
 - **Surfaces we pass through** (skin, the liver's capsule, the cell membrane, the nuclear envelope; the box of our cell):
   a shell sweeps outwards through the chamber: inside it is cut (fragment discard, as before), outside it stands whole.
   The eye sees an opening round itself that grows with the zoom, the rest of the surface a dome round, over and behind
@@ -402,9 +408,21 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   instances are cut by the vertex as before; an element larger than the chamber's margin (pores, mitochondria, the
   nucleus's clouds) is cut by the fragment (`diveClip(m, { big: true })`) or fades as its ball nears the chamber.
 - **Solid levels are a room** (`diveRoom`): the body's wall, the liver and the lobules are solid, so their cut is not
-  only the floor but also the chamber's wall and ceiling, drawn with the same face material (its solid texture taken at
-  each point's own place): standing in them the tissue rises round and closes over you. Where a face leaves its level out
-  (the body's cavity, outside the liver) the wall is open and the whole level outside shows.
+  only the floor but also the clear room's dome, drawn with the same face material (its solid texture taken at each
+  point's own place): standing in them the tissue rises round and closes over you. Where a face leaves its level out
+  (the body's cavity, outside the liver) the wall is open and the whole level outside shows. The lobule's room takes
+  over from the liver's and the body's inside a ball about the focus that grows with the lobule's face (`uDRoomB`), as on
+  the floor: no swap of the whole room (the fix round: the old rule hid the outer rooms in one frame at Z -2.0). A room
+  draws first (renderOrder 1 + its level / 100) and writes depth as its face does, so what lies beyond it in the solid
+  is rejected by depth.
+- **The medium** (`diveMed`, `DIVE.bg`): from Z -1.5 (the eyes pass the skin near -1.6) the backdrop is the medium we
+  are in, not a sky: tissue, cytoplasm, nucleoplasm, a ball just inside the far sphere with a soft two-sample grain (twice
+  as strong in the nucleus: chromatin we do not draw), still in the room, drawn last of the opaque things and depth
+  tested (shaded only where nothing nearer stands). It is the clear colour and what far elements fade
+  to, so no upward view inside the body is one flat colour.
+- **The far sphere** (`DIVE_FAR`, `diveFade`): a surface's far part is pulled in onto a dome at about 0.86 of it (each
+  level a little nearer than the one it lies in), so the ground runs to the room's horizon and a membrane or the envelope
+  closes round you whole; elements and cut faces fade to the medium over its last fifth, never cut off at it.
 - **What each band shows round you.** 1 the Earth a ball at your hip, the stars round and over you; 2 the region a curved
   ground to the room's horizon, the Alps, the Danube; 3 the city's ground to the horizon, blocks round you; 4 the park's
   meadow and trees all round, the wheel standing whole, the people; 5 the picnic, then the body's wall as a room of skin,
@@ -417,19 +435,27 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   sphere (`DIVE.lim`); cut faces reach it too (`uDFaceK`), their octaves thinned by distance (`diveFarK`: the noise's
   pixels shrink as the eye's distance grows), so far floors and walls cost one or two octaves, not ten.
 - **Budgets.** The table of section 7, around you too (test H, "budget around"). Frame time is the risk: the floor and
-  the room fill the view where the core filled about 40 degrees. A stretch may not go over about 8.4 ms mean; where it
-  cannot hold, the far sphere comes in (`DIVE.sur.far`), then the faces' reach, never the continuity. The room draws
-  the nearest surface first in each level, so what lies beyond it is rejected by depth.
-- **Comfort.** The rate is unchanged; the scale and the panel are still; a still ring (one `LineLoop`) marks the
-  chamber's rim on the cut's floor, the one thing besides the scale that never moves with the zoom. The room is hidden
+  the rooms fill the view where the core filled about 40 degrees. A stretch may not go over about 8.4 ms mean; where it
+  cannot hold, far detail goes, never the continuity. The fix round's knobs, each measured on the Quest 3 by the bench
+  (A/B in one session, `dive.off`, `dive.lod`; README "Switches for the bench"): octaves only up to 40 px around you
+  (`uDOctHi`); far detail (`diveLodW`, from `DIVE.sur.lod` = 0.12 of the clear room's radius): no grain, no painted
+  mitochondria, and a room's dome wholly so (the lobule's rooms cost 10.7 ms among the cells, 1.4 ms after); the floor
+  away from the focus a flat mean colour (`diveFlatAt`, the floor cost 6 to 7 ms); the lobule's floor without the clear
+  ball's discard while your head is well over it (1.65 ms); the faces reach only past the rim where a room stands; the
+  liver's face, room and capsule left out once the lobule's ball and the capsule are past the clear room. A room draws
+  first and writes depth where its face does.
+- **Comfort.** The rate is unchanged; the scale and the panel are still; a still ring (one `LineLoop`, a centimetre
+  over the floor, depth tested) marks the clear room's rim on the cut's floor, the one thing besides the scale (and the
+  medium's grain) that never moves with the zoom. The room is hidden
   while the dive fills it, in AR too (an opaque backdrop, `diveSky`), in the story and in explore.
 - **The switch.** "Around you" (default) and "In a ball" (today's look, unchanged), this device's own (`localStorage`
   `dive.around`), never in `state()` or `collab.state()`: the canvas twin at the foot of the story's panel and in explore's
-  pane (`diveSurButtons`), the HTML twin in the read-out strip (where the browser knows WebXR) and in explore's pane.
+  pane (`diveSurButtons`), the HTML twin in the read-out strip and in explore's pane, only where the device can open a VR
+  session (`DSUR.vr`, `isSessionSupported('immersive-vr')`).
   Explore in a headset uses the same mode. The page and the phone are unchanged.
 - **Tests.** `test-dive.mjs` B "cover around" (the chamber's floor) and H "budget around"; `shot.mjs --sur [--look
   fwd|up|back]` (the harness's `&sur&look=`: your eyes, fov 90), the pop sweep `--band <key> --sur`, and K
-  (`--clear [step]`): nothing drawn nearer your eyes than 0.35 m at any Z.
+  (`--clear [step] [--lean]`): nothing drawn nearer your eyes than 0.35 m at any Z, with the head moved too.
 
 ## 13. Open for the owner (defaults in force until answered)
 

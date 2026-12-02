@@ -387,9 +387,12 @@ void main() {
   if (aK > 1.5 && aK < 2.5) a *= uNear;
   if (aK > 0.5 && aK < 2.5) a *= uPore;
   if (aK < 0.5 || (aK > 2.5 && aK < 3.5) || aK > 3.5) a *= (1.0 - smoothstep(35.0, 90.0, px)) * uTerr;   // (dissolving into the grain; all gone before they stop drawing)
-  // (around you a cloud as big as the chamber's margin fades as its ball nears the chamber: nothing reaches your head)
+  // (around you a cloud as big as the clear room's margin fades as its ball nears the room: nothing reaches your head)
   if (uDSur > 0.5) { vec3 cc = (uCI * modelMatrix * vec4(position, 1.0)).xyz; float r = 0.5 * aSize * length((uCI * modelMatrix)[0].xyz);
-    float dd = max(max(uPlane - cc.y, cc.y - uDCeil), length(cc.xz) - uCoreR); a *= smoothstep(r, 2.0 * r, dd); }
+    a *= smoothstep(r, 2.0 * r, diveChD(cc));
+    // (a point is a flat sprite facing the eye at its centre's depth: it comes as near as that depth, so it fades by it
+    // too, from 1.5 to 1 times the clear ball's radius)
+    float hw = uDHead.w * length((viewMatrix * uRootW)[0].xyz); a *= smoothstep(hw, 1.5 * hw, -mv.z); }
   vC = aCol; vA = a; vK = aK; gl_PointSize = clamp(px, 1.0, 256.0);
   if (a < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
@@ -430,7 +433,7 @@ void main() { vP = diveFaceP(position); gl_Position = projectionMatrix * viewMat
 ${DIVE_OCTAVE}
 ${DNUC_FACE}
 ${DIVE_FACE_F}
-void main() { if ((uDSur < 0.5 && dot(vP.xz, vP.xz) > uCoreR * uCoreR) || diveFaceCut(vP)) discard; diveOctK = diveFarK(vP); vec4 c = dnucFace(uQi * vP * uK, uPxu); if (c.a < 0.5) discard; gl_FragColor = vec4(c.rgb, 1.0); }`,
+void main() { if ((uDSur < 0.5 && dot(vP.xz, vP.xz) > uCoreR * uCoreR) || diveFaceCut(vP)) discard; diveOctK = diveFarK(vP); vec4 c = dnucFace(uQi * vP * uK, uPxu); if (c.a < 0.5) discard; gl_FragColor = vec4(diveFaceFog(c.rgb, vP), 1.0); }`,
       side: THREE.DoubleSide, depthWrite: false,
     });
     Object.assign(mk.fm.uniforms, DIVE.u);
