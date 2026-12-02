@@ -242,7 +242,9 @@ SETS.body = function (K) {
         for (let i = 0; i < mk.otop.length; i++) q[i].x = mk.otop[i] < w.plane && mk.ofar[i] * s < lim ? w.glass : 0;
       }
       // the cut face: once the plane is under the skin's top
-      mk.face.visible = on && w.cut;
+      // (under lobule.js's face once that covers the view or the core, as liver.js's: not drawn twice)
+      const lob = DIVE.sets && DIVE.sets.lobule, under = !!(lob && lob.faceR && lob.faceR(P.dz) >= 1.1 * DIVE.lim);
+      mk.face.visible = on && w.cut && !under;
       if (mk.face.visible) {
         const c = mk.fm.uniforms;
         c.uK.value = B.Ub / s; c.uPxm.value = divePxu(s) / B.Ub;
@@ -354,23 +356,37 @@ void main() {
     const fg = new THREE.PlaneGeometry(12, 12, 1, 1).rotateX(-Math.PI / 2);
     mk.fm = new THREE.ShaderMaterial({
       uniforms: { uRt: { value: rq }, uFP: { value: new THREE.Vector3(...Fp) }, uK: { value: 1 }, uPxm: { value: 1 }, uRing: { value: B.RING.map(r => new THREE.Vector4(...r)) },
-        uL: { value: new THREE.Vector4(ep, ep + de, ep + de + 0.42 * (Tw - ep - de), Tw * 0.96) }, uT: { value: Tw } },
+        uL: { value: new THREE.Vector4(ep, ep + de, ep + de + 0.42 * (Tw - ep - de), Tw * 0.96) }, uT: { value: Tw },
+        uDC: { value: new THREE.Vector3(...B.C) }, uDR: { value: B.Rd * 0.999 } },
       vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
 void main() { vP = vec3(position.x, uPlane, position.z); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
-      fragmentShader: `uniform mat3 uRt; uniform vec3 uFP; uniform float uK, uPxm, uT; uniform vec4 uL; varying vec3 vP;
+      fragmentShader: `uniform mat3 uRt; uniform vec3 uFP, uDC; uniform float uK, uPxm, uT, uDR; uniform vec4 uL; varying vec3 vP;
 ${DBODY_RING_GLSL}
 ${DIVE_OCTAVE}
 void main() {
   vec3 d = uRt * vP * uK, p = uFP + d;
+  // (inside the liver's dome the liver's own cut face, drawn later at the same plane, covers this one: left out first,
+  // so the wall costs no fill there; the headset's liver band, review round)
+  vec3 pd = p - uDC;
+  if (dot(pd, pd) < uDR * uDR) discard;
   vec3 r = bodyRing(p.y);
   float u = p.x / r.x;
   if (abs(u) >= 1.0 || p.y < uRing[0].x || p.y > uRing[8].x) discard;
-  float dv = r.z + r.y * sqrt(1.0 - u * u) - p.z;
+  // (the wall is thinnest straight over the focus and thickens away from it, up to 1.6 times: its inner face ran almost
+  // level with the plane, so a wall of one thickness opened a tenth of the view in one step; now the opening starts as
+  // a point over the focus and grows steadily outwards, a cone, not a lid; review of the one shot)
+  float rl = sqrt(dot(d.xy, d.xy) + 4e-6), kT = 1.0 + 0.6 * (1.0 - exp(-(rl - 0.002) / 0.021));
+  float dv = (r.z + r.y * sqrt(1.0 - u * u) - p.z) / kT;
   if (dv < 0.0 || dv > uT) discard;
-  float px = 1.0 / uPxm, e = 1.2 * px;
+  float px = 1.0 / uPxm, e = 1.2 * px / kT;
   float n = diveOctave(d, 0.03, uPxm), nf = diveOctave(vec3(d.x * 3.0, d.y * 0.25, d.z * 3.0), 0.012, uPxm * 3.0);
+  // the muscle's fascicles: bundles a few millimetres wide along the body's length, each its own shade, pale septa
+  // between them (the cut face had no feature the size of the view while the muscle filled it, review of the one shot)
+  float fw = (d.x * 0.8 + d.z * 0.6) / 0.004 + 1.2 * diveNoise(vec3(d.x * 150.0, d.y * 20.0, d.z * 150.0) + 7.7);
+  float fds = (0.5 - abs(fract(fw) - 0.5)) * 0.004, fsh = 0.82 + 0.3 * fract(sin(floor(fw) * 12.9898) * 43758.5453);
+  float sep = 1.0 - smoothstep(0.00012 - e, 0.00012 + e, fds);
   vec3 cEp = vec3(0.93, 0.80, 0.72), cDe = vec3(0.86, 0.58, 0.54) * (0.9 + 0.2 * n), cFat = vec3(0.96, 0.84, 0.46) * (0.82 + 0.3 * n);
-  vec3 cMu = vec3(0.60, 0.15, 0.14) * (0.72 + 0.5 * nf), cXf = vec3(0.93, 0.85, 0.55) * (0.9 + 0.2 * n), cPe = vec3(0.92, 0.88, 0.84);
+  vec3 cMu = mix(vec3(0.60, 0.15, 0.14) * (0.72 + 0.5 * nf) * fsh, vec3(0.80, 0.52, 0.48), 0.75 * sep * clamp(0.0003 * uPxm, 0.0, 1.0)), cXf = vec3(0.93, 0.85, 0.55) * (0.9 + 0.2 * n), cPe = vec3(0.92, 0.88, 0.84);
   vec3 c = mix(cEp, cDe, smoothstep(uL.x - e, uL.x + e, dv));
   c = mix(c, cFat, smoothstep(uL.y - e, uL.y + e, dv));
   c = mix(c, cMu, smoothstep(uL.z - e, uL.z + e, dv));

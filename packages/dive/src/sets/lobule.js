@@ -259,15 +259,19 @@ void main() {
   vec2 q = pl.xz * 0.5;
   float px = 1.0 / max(uPxl, 1e-6), aa = 1.2 * px;
   // liver.js's cut face, the same lattice and colours (so the hand-over is not seen) ...
-  float tx = diveOctave(p * 0.5, 0.6, uPxl);
-  vec3 c = vec3(0.54, 0.19, 0.15) * (0.85 + 0.3 * tx);
+  // (the liver's look is computed only while it shows: once the plates cover it, it is wholly under them; uPxl is a
+  // uniform, so these are no divergent branches: the headset's fill, WP9's whole run had the lobules at GPU 98 %)
+  float fine = smoothstep(150.0, 400.0, uPxl);
+  vec3 c = vec3(0.54, 0.19, 0.15);
   float see = smoothstep(3.0, 8.0, uPxl);
-  vec4 h = dlHex(q);
-  c *= mix(1.0, 0.86 + 0.14 * smoothstep(0.1, 0.8, h.y / 0.55), see);
   vec2 w = dlWarp(q), cid = dlHexC(w), lc = w - cid;
+  vec4 h = dlHexW(w);
+  if (fine < 1.0) {
+    c *= 0.85 + 0.3 * diveOctave(p * 0.5, 0.6, uPxl);
+    c *= mix(1.0, 0.86 + 0.14 * smoothstep(0.1, 0.8, h.y / 0.55), see);
+  }
   // ... then the plates of cells, once a lobule spans 150 px (liver.js's spokes, which come in at 150 px, are never seen:
   // this face lies over them from 40 px)
-  float fine = smoothstep(150.0, 400.0, uPxl);
   if (fine > 0.0) c = mix(c, dlobTissue(P, lc, cid, uPxl / DL_LOB, uT), fine);
   c = mix(c, vec3(0.74, 0.50, 0.46), 0.4 * see * (1.0 - smoothstep(0.01, 0.01 + aa, h.x)));
   float cv = 1.0 - smoothstep(0.065 - aa, 0.065 + aa, h.y), cvr = 1.0 - smoothstep(0.074 - aa, 0.074 + aa, h.y);

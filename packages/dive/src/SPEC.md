@@ -300,7 +300,7 @@ Danube about 2,850 km through ten countries; the Alps' arc about 1,200 km; Vienn
 3 Vienna about 2 million people, 415 km^2, about 30 km across; the ring road about 5 km. 4 the wheel about 65 m; a person
 1.7 m; about 30 trillion cells in a body, most of them red blood cells. 5 the skin, the largest organ, about 1.8 m^2;
 the liver the largest inside, about 1.5 kg, about 1.5 litres of blood a minute. 6 the capsule, lobules about 1 mm.
-7 blood seeps from six corners to the central vein, bile the other way. 8 a liver cell about 25 µm, a quarter of a
+7 blood seeps from six corners to the central vein, bile the other way. 8 a liver cell about 25 µm, a third of a
 hair's width; red cells 8 µm; beyond 0.1 mm no eye has seen without a microscope. 9 about 1,700 mitochondria, a fifth
 of the cell's volume; about ten billion protein molecules. 10 the nucleus about 8 µm holds about 2 m of DNA (40 km of
 thread in a tennis ball); pores about 120 nm, a few thousand; 46 territories; at about 200 nm light gives out.

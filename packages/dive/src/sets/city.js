@@ -299,6 +299,10 @@ vec3 dgrFine(vec2 en, vec3 km, float pxm, out float here) {
   G *= rest / sum; B *= rest / sum; Fo *= rest / sum;
   vec3 meadow = mix(vec3(0.095, 0.125, 0.07), vec3(0.34, 0.44, 0.15), uDay) * (0.78 + 0.44 * n2);
   meadow = mix(meadow, mix(vec3(0.12, 0.12, 0.07), vec3(0.46, 0.44, 0.20), uDay), smoothstep(0.55, 0.8, n1) * 0.45);
+  // mown stripes about 7 m wide, gently wavering, light and dark by turns (features the size of the view while the
+  // meadow fills it; the review of the one shot found nothing there but grain), in as they span a few pixels
+  float mw = dot(en, vec2(0.80, 0.60)) / 7.0 + 0.35 * sin(dot(en, vec2(-0.60, 0.80)) / 23.0);
+  meadow *= 1.0 + 0.16 * sin(mw * 3.14159265) * smoothstep(1.5, 4.0, 7.0 * pxm);
   vec3 under = mix(vec3(0.07, 0.09, 0.055), vec3(0.17, 0.24, 0.09), uDay) * (0.8 + 0.4 * n1);
   float far = smoothstep(0.8 * uTR, uTR, length(en));
   vec3 wood = mix(under, dgrCrown() * (0.85 + 0.3 * n2), uCov * far);
@@ -484,6 +488,8 @@ SETS.city = function (K) {
       S.blocks.count = n;
       S.bm.uniforms.uH.value = w.up;
     },
+    // whether its ground draws at Z (region.js leaves its own cap out under it)
+    groundOn(Z) { return !!S.ground && st(Z).ground; },
     // the ground fills the view once the region's colours begin to give way (before, the region's ground does)
     cover(Z) { return st(Z).ground && Z <= DGR.base[0] ? 1 : 0; },
     sdf: p => Math.hypot(p[0], p[1], p[2]) - 1,

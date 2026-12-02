@@ -97,6 +97,9 @@ void main() { float x = abs(vX), glow = (1.0 - smoothstep(0.25, 1.0, x)) * uA, c
       if (!S.lights) return;
       const pxkm = divePxu(s) / unitKm;
       S.ground.visible = w.ground; S.lights.visible = w.lights; S.river.visible = w.river;
+      // (no fill under the city's ground, which covers the middle of the cap opaquely while it draws)
+      const cy = DIVE.sets && DIVE.sets.city, hu = S.gm.uniforms.uHole.value;
+      if (cy && cy.groundOn && cy.groundOn(Z) && DGR.U) hu.set(DGR.U.uSpot.value.x, DGR.U.uSpot.value.y, 0.8 * DGR.cityHalf); else hu.z = 0;
       S.gm.uniforms.uPxKm.value = S.lm.uniforms.uPxKm.value = pxkm;
       S.grid.geo.setDrawRange(0, dgeoGridCount(S.grid, s, Re, S.off));
       S.LG.geo.setDrawRange(0, 6 * dgeoLightCount(S.LG, s, Re, S.off));

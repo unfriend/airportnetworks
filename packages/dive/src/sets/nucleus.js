@@ -270,10 +270,10 @@ SETS.nucleus = function (K) {
     return { f, lf, wS, wB, yp, cut, env, wE, wP, terr, face };
   };
   // the points drawn: [near pores (two copies each) | far pores | the territories and nucleoli]
-  const range = w => {
-    if (!mk.pts) return [0, 0];
+  const _rg = [0, 0], range = w => {   // (one kept array: nothing allocated a frame)
+    if (!mk.pts) { _rg[0] = _rg[1] = 0; return _rg; }
     const a = w.env ? (w.wP >= 0.999 ? 2 * NN : 0) : 2 * NP, b = w.terr ? mk.nPts : w.env ? 2 * NP : 0;
-    return [a, Math.max(0, b - a)];
+    _rg[0] = a; _rg[1] = Math.max(0, b - a); return _rg;
   };
   Object.assign(set, {
     L, Lkey, child, childKey: 'chromatin', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
@@ -288,8 +288,9 @@ SETS.nucleus = function (K) {
       if (!mk.env) return;
       const w = st(P.dz), s = w.f, pxu = divePxu(s);
       mk.speck.obj.visible = w.wS > 0.003; mk.speck.mat.uniforms.uW.value = w.wS;
-      mk.env.visible = w.env; dnucFade(mk.em, w.wB * w.wE); if (w.wB >= 0.999) mk.em.depthWrite = true;   // (as before the reach's fade: WP9) mk.em.uniforms.uPxu.value = pxu;
-      const [a, n] = range(w);
+      mk.env.visible = w.env; dnucFade(mk.em, w.wB * w.wE); if (w.wB >= 0.999) mk.em.depthWrite = true;   // (as before the reach's fade: WP9)
+      mk.em.uniforms.uPxu.value = pxu;
+      const rg = range(w), a = rg[0], n = rg[1];
       mk.pts.visible = n > 0 && w.wB > 0.003; mk.pg.setDrawRange(a, n);
       mk.pm.uniforms.uW.value = w.wB; mk.pm.uniforms.uNear.value = 1 - w.wP;
       // (the clouds and nucleoli fade out over the last 0.3 decades before terr ends at lf 1.75: no pop, integrator WP9)
@@ -315,7 +316,7 @@ SETS.nucleus = function (K) {
       let draws = 0, tris = 0, points = 0;
       if (w.wS > 0.003) { draws++; points++; }
       if (w.env) { draws++; tris += mk.eg.index.count / 3; }
-      const [, n] = range(w);
+      const n = range(w)[1];
       if (n > 0 && w.wB > 0.003) { draws++; points += n; }
       if (w.wP > 0.003) { draws++; tris += NN * mk.rg.index.count / 3; }
       if (w.face) { draws++; tris += 2; }

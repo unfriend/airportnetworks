@@ -47,9 +47,29 @@ function exploreTargets(now = performance.now()) {
   const dt = X.zt ? Math.min(0.1, Math.max(0, (now - X.zt) / 1000)) : 0;
   X.zt = now;
   diveWalk(dt);
+  diveZoomSync(now);
   const out = {};
   for (const n in DEF) out[n] = XS[n];
   return out;
+}
+// the explore pane's read-out and band chips follow the target between renders (the wheel, keys, a pinch, the bead and
+// the slider move it without one): on a page, at most 5 times a second, in place (the slider is never rewritten while
+// it is held)
+const DZS = { at: 0, ze: NaN, b: null };
+function diveZoomSync(now) {
+  if (X.ze === DZS.ze || now - DZS.at < 200 || (GL.renderer && GL.renderer.xr.isPresenting)) return;
+  const rd = $('#dzRead');
+  if (!rd || !rd.firstChild) return;
+  DZS.at = now; DZS.ze = X.ze;
+  const s = scaleReadout(X.ze).join(': ');
+  if (rd.firstChild.nodeValue !== s) rd.firstChild.nodeValue = s;
+  const b = diveBandAtZ(X.ze);
+  if (b === DZS.b) return;
+  DZS.b = b;
+  for (const el of document.querySelectorAll('#pane-zoom [data-b]')) {
+    const on = !!b && el.dataset.b === b.key;
+    el.setAttribute('aria-pressed', String(on)); el.style.cssText = on ? 'background:var(--cyan);color:var(--panel-solid)' : '';
+  }
 }
 //#use exploreStep pushState
 function openScene(k) { renderAll(); }
@@ -108,11 +128,12 @@ function renderZoom() {
   const pane = $('#pane-zoom');
   if (!pane) return;
   const b = diveBandAtZ(X.ze);
+  DZS.ze = X.ze; DZS.b = b;
   pane.innerHTML = `<div class="chips">${chip(`data-act="z" data-v="${Z_TOP}"`, '↑ Out to the Earth', false)}${chip(`data-act="z" data-v="${Z_BOT}"`, '↓ In to the helix', false)}</div>
-    <div class="chips">${DIVE_BANDS.map(c => chip(`data-act="z" data-v="${((c.z0 + c.z1) / 2).toFixed(3)}"`, esc(c.name), c === b)).join('')}</div>
+    <div class="chips">${DIVE_BANDS.map(c => chip(`data-act="z" data-b="${c.key}" data-v="${((c.z0 + c.z1) / 2).toFixed(3)}"`, esc(c.name), c === b)).join('')}</div>
     <p class="grp-h">Zoom: the Earth at the top, the helix at the foot</p>
     <div style="display:flex;gap:14px;align-items:stretch"><input id="dzSlider" type="range" min="${Z_BOT}" max="${Z_TOP}" step="0.01" value="${X.ze}" aria-label="Zoom: log10 of the view's width in metres" aria-orientation="vertical" style="writing-mode:vertical-lr;direction:rtl;height:200px;width:28px;margin:0">
-    <p class="sub" style="margin:0">${esc(scaleReadout(X.ze).join(': '))}<br><br>The wheel, + and − zoom; drag the bead on the ladder, or click a landmark's name to glide there.</p></div>`;
+    <p class="sub" id="dzRead" style="margin:0">${esc(scaleReadout(X.ze).join(': '))}<br><br>The wheel, + and − zoom; drag the bead on the ladder, or click a landmark's name to glide there.</p></div>`;
 }
 //#use updateExtraLabels
 
@@ -185,11 +206,15 @@ function bindCanvas() {
     if (down && down.moved) {
       X.az -= dx * 0.25;
       const E0 = diveTilt(X.z);
-      X.dE = clamp(E0 + X.dE + dy * 0.25, 30, 80) - E0;
+      // (within 30 to 80 degrees, but from straight down above Z 6 too: the first move never snaps the tilt by 10)
+      X.dE = clamp(E0 + X.dE + dy * 0.25, 30, Math.max(80, E0)) - E0;
     }
   });
   const end = ev => {
-    if (down && down.lad && pts.size === 1 && ev.type === 'pointerup') { if (down.moved) { diveTarget(X.ze, 1); renderAll(); } else diveLadderClick(down.lad); }
+    if (down && down.lad && pts.size === 1) {
+      // (a cancelled drag, a phone's gesture or a lost capture, is let go too: the room never keeps h: 1)
+      if (ev.type === 'pointerup' && !down.moved) diveLadderClick(down.lad); else if (down.moved || ev.type !== 'pointerup') { diveTarget(X.ze, 1); renderAll(); }
+    }
     pts.delete(ev.pointerId);
     if (pts.size < 2 && pinch) { pinch = 0; diveTarget(X.ze, 1); }   // (a pinch let go: no longer held)
     if (!pts.size) { down = null; orbit.held = false; }

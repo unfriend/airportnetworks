@@ -12,7 +12,7 @@ function audioInit() {
   // react at once to play/pause, seeks, chapter jumps and mode changes
   for (const name of ['seek', 'togglePlay', 'enterExplore', 'enterStory']) {
     const f = APP[name];
-    APP[name] = function (...args) { const r = f.apply(APP, args); if (AUD) { AUD.seeked(); audioSync(); } return r; };   // (AUD: a copy's recording may come and go)
+    APP[name] = function (...args) { const r = f.apply(APP, args); DAF.at = 0; DAF.d = 0; if (AUD) { AUD.seeked(); audioSync(); } return r; };   // (AUD: a copy's recording may come and go; DAF: a pause, seek or mode change is no slow frame to make up)
   }
 }
 //#use audioSync
@@ -23,9 +23,10 @@ function audioInit() {
 // keeps the time a slow frame lost to the frame's 0.1 s cap (the sound does not wait for frames; up to 0.5 s a frame),
 // then closes what is left at most 25 % faster or slower. A sound more than 4 s off (it stalled, or came back after a
 // pause) is moved to the story instead (AUD.seeked: the next sync plays it from the story's place).
-const DAF = { at: 0 };
+const DAF = { at: 0, d: 0 };
 function audioFollow() {
-  const now = performance.now(), real = DAF.at ? Math.min(0.5, Math.max(0, (now - DAF.at) / 1000)) : 0, dt = Math.min(0.1, real);
+  // (a gap over 0.5 s is no slow frame but a pause, a hidden tab or a stall: nothing to make up, never a jump)
+  const now = performance.now(), gap = DAF.at ? (now - DAF.at) / 1000 : 0, real = gap > 0.5 ? 0 : Math.max(0, gap), dt = Math.min(0.1, real);
   DAF.at = now;
   if (!AUD || SLIDE.tail) return;
   if (ARR.R) { APP.t = arrFollow(APP.t); return; }   // (an arrangement's own recording: as every story)
@@ -33,8 +34,10 @@ function audioFollow() {
   if (!g) return;
   APP.t += real - dt;
   const d = (Math.abs(g) < 0.13 ? g / 0.2 : g) - (real - dt);
-  if (Math.abs(d) > 4) { AUD.seeked(); return; }
-  APP.t += clamp(0.5 * d, -0.25, 0.25) * dt;
+  if (Math.abs(d) > 4) { AUD.seeked(); DAF.d = 0; return; }
+  // (the lag smoothed over about a second: a media element's coarse currentTime would otherwise jitter the pace)
+  DAF.d = (DAF.d || 0) + (d - (DAF.d || 0)) * Math.min(1, dt);
+  APP.t += clamp(0.5 * DAF.d, -0.25, 0.25) * dt;
 }
 //#use audioLabel audioToggle SLIDE
 // No slideshow here: the story never waits at a chapter's end (src/SPEC.md, section 11, item 6: one shot, no stop). The
@@ -65,7 +68,7 @@ const APP = {
     $('#btnMode').textContent = 'Replay story';
     // carry on from where the story is: the target and the shown Z both the story's Z now (src/SPEC.md, section 8)
     const z = diveZ(storyT(this.t));
-    X.z = z; X.v = 0; X.zt = 0; X.az = 0; X.dE = 0; diveTarget(z);
+    X.z = z; X.v = 0; X.zt = 0; X.az = 0; X.dE = 0; X.zts = 0; X.zh = 0; diveTarget(z);   // (no move by hand yet: no old ts or h)
     X.t0 = performance.now();
     orbit.cur = storyCam(storyT(this.t)).slice(0, 6); orbit.to = null;
     ST.labels.forEach(L => { L.el.style.opacity = 0; L.o = 0; });
@@ -73,6 +76,7 @@ const APP = {
     $('#panel').scrollTop = 0;
   },
   enterStory(t) {
+    if (X.zh) diveTarget(X.ze, 1);   // (a drag, a pinch or the stick cut off by the story: let go, never h: 1 left behind)
     this.mode = 'story';
     document.body.classList.remove('exploring');
     $('#btnMode').textContent = 'Explore now';

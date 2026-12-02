@@ -99,7 +99,7 @@ function buildStory() {
     skin: [`<b>One person</b>: ${FT('n_cells_body')}, ${FT('share_rbc')} of them red blood cells.`,
       `The skin, the largest organ: ${FT('skin_area')}. Under the right ribs, the largest organ inside: the liver.`],
     liver: [`<b>The liver</b>: ${FT('liver_mass')}; blood through it, ${FT('liver_lpm')}.`,
-      'Under the wall (skin, fat, muscle), its capsule shows a honeycomb of lobules.'],
+      'Under the wall (skin, fat, muscle), a smooth, glossy capsule; beneath it, in our drawing, a honeycomb of lobules.'],
     lobules: [`<b>A lobule</b>: ${FT('size_lobule')} across. Blood comes in at the corners and drains to the central vein; bile flows the other way.`,
       'The hexagon is a textbook picture: human lobules have no walls.'],
     cells: [`<b>The eye\'s limit</b>: ${FT('eye_limit')} (a hair: ${FT('hair')}). Red blood cells, ${FT('rbc')}, in sinusoids of ${FT('sinusoid')}.`,
@@ -117,15 +117,16 @@ function buildStory() {
   };
   // the hedges (src/SPEC.md, section 9), small print at the foot of their band
   const SMALL = {
+    earth: 'The lights are the airports of the network story, standing for the cities.',
     river: 'Coastlines, the Danube, Lake Neusiedl and the Alps: Natural Earth (public domain). The lights are the airports of the network story and the cities near Vienna.',
     city: 'Drawn after Vienna, not a map: no streets, no addresses, no real people.',
     park: 'The people are generic figures: no faces, no real likeness.',
     skin: 'See-through skin is our convention; the organs\' places and the layers\' thickness are typical, not one person\'s.',
-    liver: `The wall\'s layers are drawn at a typical thickness (epidermis ${FT('epidermis')}, dermis ${FT('dermis')}), not measured.`,
-    cells: 'Colours are ours. About a quarter of liver cells have two nuclei: ours has one.',
+    liver: `A healthy liver\'s surface is smooth; the honeycomb under it is our drawing of the lobules. The wall\'s layers are drawn at a typical thickness (epidermis ${FT('epidermis')}, dermis ${FT('dermis')}), not measured.`,
+    cells: 'Colours are ours. About a quarter of liver cells have two nuclei, and many carry extra copies of the genome: ours has one nucleus with two copies.',
     nucleus: 'Chromosome places are tendencies (Croft et al. 1999; Cremer and Cremer 2001).',
     chromatin: 'The tangle and the loops are a sketch. The tidy 30 nm coil of old textbooks forms in a test tube; in a living cell chromatin is a looser chain (Ou et al. 2017).',
-    helix: 'The letters are the real start of the albumin gene (Ensembl 116, GRCh38: the reference genome, no one person\'s). The narration is a synthetic voice (Kokoro).',
+    helix: 'The letters are the real start of the albumin gene (Ensembl 116, GRCh38: the human reference genome, a composite from several donors, not a patient\'s). The narration is a synthetic voice (Kokoro).',
   };
   const html = {};
   CH.forEach((c, i) => {

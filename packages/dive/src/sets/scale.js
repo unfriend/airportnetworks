@@ -187,9 +187,11 @@ void main() { vec2 c = gl_PointCoord - 0.5; float r = dot(c, c); if (r > 0.25) d
 void main() {
   vUv = uv; float h = aW.y * uTS, w = aW.x * h, a = 1.0; vec3 c = uCol, p;
   if (aL.x < 0.5) {
-    // (a ruler value over its tick: in while the tick is 0.08 to 0.15 along, out from 0.85 to its end)
+    // (a ruler value over its tick: in while the tick is 0.08 to 0.1 along, out from 0.8 to its end: the next value,
+    // a decade down, is at a tenth of the way, so the two ramps are one and the same and their alphas sum to 1: a value
+    // is always on the ruler at full strength, never a dip at the relabel)
     float u = pow(10.0, aL.y - uLogL);
-    a = smoothstep(0.08, 0.15, u) * (1.0 - smoothstep(0.85, 1.0, u));
+    a = smoothstep(0.08, 0.1, u) * (1.0 - smoothstep(0.8, 1.0, u));
     p = vec3(-0.5 * uLen + uLen * u + (position.x - 0.5) * w, uRY + 0.075 + 0.007 * uTS + position.y * h, 0.0);
   } else if (aL.x < 1.5) {
     a = 0.6; c = uGrey;
@@ -279,7 +281,7 @@ void main() {
       U.uD3.value = Math.min(c3, 9);
       const lm2 = typeof XR !== 'undefined' && XR && XR.lm;
       U.uNames.value = DIVE.xr && lm2 === 'hidden' ? 0 : 1;
-      plate.visible = !!(DIVE.xr && typeof XR !== 'undefined' && XR && XR.clear);
+      plate.visible = !!(DIVE.xr && typeof XR !== 'undefined' && XR && !XR.clear);   // (AR: XR.clear is false there, the room shows)
     },
     counts() { return { draws: plate.visible ? 4 : 3, tris: 2 * NQ + (plate.visible ? 4 : 0), points: NPt, segs: nSeg }; },
   });

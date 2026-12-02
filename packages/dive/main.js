@@ -1885,7 +1885,7 @@ const FACTS = (() => {
     envelope_gap: { n: 4.0e-8, text: 'about 40 nm', src: 'the space between the envelope\'s two membranes, 20 to 40 nm (cell biology texts)', unchecked: U },
     light_limit: { n: 2.0e-7, text: 'about 200 nm', src: 'the limit of a light microscope, d = λ / 2NA (Abbe 1873): about 200 nm for visible light', unchecked: U },
     n_chromosomes: { n: 46, text: '46', say: 'forty-six', src: 'the human karyotype' },
-    chr4_edge: { n: 1, text: 'usually near the edge (a tendency)', src: 'gene-poor chromosomes tend to the nuclear edge (Croft et al. 1999, J Cell Biol 145:1119; Cremer and Cremer 2001, Nat Rev Genet 2:292); chromosome 4 among them in lymphocytes (Boyle et al. 2001, Hum Mol Genet 10:211)', illustrative: true, unchecked: U },
+    chr4_edge: { n: 1, text: 'usually near the edge (a tendency)', src: 'gene-poor chromosomes tend to the nuclear edge (Croft et al. 1999, J Cell Biol 145:1119; Cremer and Cremer 2001, Nat Rev Genet 2:292); gene-poor chromosomes in general toward the periphery in lymphoblasts and fibroblasts (Boyle et al. 2001, Hum Mol Genet 10:211); chromosome 4, gene-poor, by inference', illustrative: true, unchecked: U },
     chr4_bp: { n: CHROM_BP[3], text: `${fmt(CHROM_BP[3] / 1e6)} million letters`, src: `chromosome 4: ${fmt(CHROM_BP[3])} letters (GRCh38, Ensembl 116)` },
     n_bp_diploid: { n: bp2, text: `about ${(bp2 / 1e9).toFixed(1)} billion letters`, say: 'six billion', src: 'computed: the reference genome\'s chromosomes 1 to 22 twice, X and Y once (GRCh38, Ensembl 116)' },
     dna_length: { n: dnaLen, text: `about ${Math.round(dnaLen)} m`, say: 'two metres', src: 'computed: n_bp_diploid letters at 0.34 nm each (dna_rise)' },
@@ -2230,7 +2230,10 @@ float diveOctave(vec3 xp, float lam0, float pxu) {
   float s = 0.0, w = 0.0, lam = lam0;
   for (int i = 0; i < 10; i++) {
     float px = lam * pxu, a = smoothstep(4.0, 8.0, px) * (1.0 - smoothstep(500.0, 1000.0, px));
-    s += a * diveNoise(xp / lam + float(i) * 7.31); w += a; lam *= 0.5;
+    // (pxu is a uniform: the same octaves are off for every pixel, so skipping them is no divergent branch; the headset's
+    // fill, WP9's whole run: two to four of the ten were computed for nothing)
+    if (a > 0.0) { s += a * diveNoise(xp / lam + float(i) * 7.31); w += a; }
+    lam *= 0.5;
   }
   return w > 0.0 ? s / w : 0.5;
 }
@@ -2243,43 +2246,24 @@ const divePxu = s => s * K_PX().value;
 // the body, deep teal in tissue and cell, violet-grey in the nucleus; [r, g, b] 0..1
 const DIVE_SKY = [[7.3, [0.01, 0.015, 0.03]], [5.0, [0.03, 0.04, 0.08]], [3.5, [0.10, 0.08, 0.12]], [1.0, [0.08, 0.06, 0.08]],
   [-0.5, [0.16, 0.04, 0.04]], [-2.5, [0.05, 0.12, 0.13]], [-4.5, [0.04, 0.10, 0.12]], [-5.5, [0.10, 0.09, 0.14]], [-8.4, [0.08, 0.08, 0.11]]];
-function diveSky(Z) {
+// (out: an array to write into, kept by the caller, so a headset's frame allocates nothing)
+function diveSky(Z, out = [0, 0, 0]) {
   const S = DIVE_SKY;
-  if (Z >= S[0][0]) return S[0][1].slice();
-  for (let i = 1; i < S.length; i++) {
+  let a = S[S.length - 1][1], b = a, s = 0;
+  if (Z >= S[0][0]) a = b = S[0][1];
+  else for (let i = 1; i < S.length; i++) {
     if (Z < S[i][0]) continue;
-    const x = (S[i - 1][0] - Z) / (S[i - 1][0] - S[i][0]), s = x * x * (3 - 2 * x);
-    return [0, 1, 2].map(j => S[i - 1][1][j] + (S[i][1][j] - S[i - 1][1][j]) * s);
+    const x = (S[i - 1][0] - Z) / (S[i - 1][0] - S[i][0]);
+    a = S[i - 1][1]; b = S[i][1]; s = x * x * (3 - 2 * x); break;
   }
-  return S[S.length - 1][1].slice();
+  for (let j = 0; j < 3; j++) out[j] = a[j] + (b[j] - a[j]) * s;
+  return out;
 }
 
 // --------------------------------------------------------------------------------------------- the atlas --
 // The ruler's labels (section 6): 10^n metres, n from 7 to -10
 const DIVE_RULER = ['10,000 km', '1,000 km', '100 km', '10 km', '1 km', '100 m', '10 m', '1 m', '10 cm', '1 cm', '1 mm', '100 µm', '10 µm', '1 µm', '100 nm', '10 nm', '1 nm', '0.1 nm'];
-// The label atlas (section 5): one 1024 x 1024 canvas of every label the scene draws (the ruler's values, the band
-// names, and what any set lists in its `atlas`), made in a load step and uploaded once. Each text gets a cell of
-// 256 x 48 px; DIVE_ATLAS.at[text] = [u0, v0, u1, v1, aspect] (its inked part). Without a page (node tests) the cells are
-// laid out the same, the texture a 1 x 1 stand-in.
-let DIVE_ATLAS = null;
-function diveAtlas(texts) {
-  const list = [...new Set(DIVE_RULER.concat(DIVE_BANDS.map(b => b.name), texts || []))], N = 1024, cw = 256, ch = 48, cols = N / cw;
-  const at = {}, doc = typeof document !== 'undefined' && document.createElement ? document : null;
-  let cv = null, ctx = null;
-  if (doc) { cv = doc.createElement('canvas'); cv.width = cv.height = N; ctx = cv.getContext('2d'); }
-  if (ctx) { ctx.font = '600 30px B612, system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffffff'; }
-  list.forEach((s, i) => {
-    const x = (i % cols) * cw, y = Math.floor(i / cols) * ch;
-    if (y + ch > N) return;
-    const w = Math.min(cw - 8, ctx ? Math.ceil(ctx.measureText(s).width) : s.length * 15);
-    if (ctx) ctx.fillText(s, x + 4, y + ch / 2, cw - 8);
-    at[s] = [x / N, 1 - (y + ch) / N, (x + 8 + w) / N, 1 - y / N, (8 + w) / ch];
-  });
-  const tex = cv ? new THREE.CanvasTexture(cv) : new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat);
-  tex.needsUpdate = true;
-  DIVE_ATLAS = { tex, at, canvas: cv, list };
-  return DIVE_ATLAS;
-}
+// (The label atlas of section 5 is scale.js's own: it draws the only labels the scene has; review of the code.)
 
 // ------------------------------------------------------------------------------------------------ the frame --
 // Set up (once, at load, before any set builds): sets is { key: set } for every level of DIVE_CHAIN (made by SETS[k](K),
@@ -2300,6 +2284,7 @@ const _dvm = new THREE.Matrix4(), _dvx = new THREE.Vector3(), _dvy = new THREE.V
 // [0, 0, 1]), az (degrees more about the content's up), dE (degrees more tilt) }. Turns the root about the focus, writes
 // the shared uniforms, and for each level its scale 10^(L - Z), its turn, whether it draws (f from 10^-3 to 10^2.5, or
 // the set's own drawn(Z)) and, when it draws, its update. Pure in Z (and t for idle motion): seeking gives the same.
+const DIVE_AKEY = DIVE_CHAIN.map(k => k + '_a');
 function diveApply(Z, t, S, o = {}) {
   const sets = DIVE.sets, root = DIVE.root;
   DIVE.z = Z; DIVE.u.uZ.value = Z; S.dz = Z; DIVE.xr = !!o.xr;
@@ -2321,12 +2306,12 @@ function diveApply(Z, t, S, o = {}) {
   DIVE.u.uRootW.value.copy(root.matrixWorld); DIVE.u.uCI.value.copy(root.matrixWorld).invert();
   DIVE.u.uCoreR.value = o.xr ? DIVE.core.r : 1e9; DIVE.u.uCoreB.value = o.xr ? DIVE.core.b : -1e9;
   DIVE.lim = o.xr ? DIVE.core.r : 3;
-  for (const k of DIVE_CHAIN) {
-    const s = sets[k], sc = Math.pow(10, s.L - Z), lf = s.L - Z;
+  for (let i = 0; i < DIVE_CHAIN.length; i++) {
+    const k = DIVE_CHAIN[i], s = sets[k], sc = Math.pow(10, s.L - Z), lf = s.L - Z;
     const on = s.drawn ? !!s.drawn(Z) : lf >= DIVE_TIER.min && lf <= DIVE_TIER.max;
     s.group.visible = on;
     s.group.scale.setScalar(sc);
-    S[k + '_a'] = on ? 1 : 0;
+    S[DIVE_AKEY[i]] = on ? 1 : 0;   // (keys made once: no string a frame)
     s.f = sc;
     if (s.mats) divePx(s, sc);
     if (on) s.update(S, t);
@@ -2656,9 +2641,11 @@ void main() { vec2 c = gl_PointCoord - 0.5; float r = dot(c, c); if (r > 0.25) d
 void main() {
   vUv = uv; float h = aW.y * uTS, w = aW.x * h, a = 1.0; vec3 c = uCol, p;
   if (aL.x < 0.5) {
-    // (a ruler value over its tick: in while the tick is 0.08 to 0.15 along, out from 0.85 to its end)
+    // (a ruler value over its tick: in while the tick is 0.08 to 0.1 along, out from 0.8 to its end: the next value,
+    // a decade down, is at a tenth of the way, so the two ramps are one and the same and their alphas sum to 1: a value
+    // is always on the ruler at full strength, never a dip at the relabel)
     float u = pow(10.0, aL.y - uLogL);
-    a = smoothstep(0.08, 0.15, u) * (1.0 - smoothstep(0.85, 1.0, u));
+    a = smoothstep(0.08, 0.1, u) * (1.0 - smoothstep(0.8, 1.0, u));
     p = vec3(-0.5 * uLen + uLen * u + (position.x - 0.5) * w, uRY + 0.075 + 0.007 * uTS + position.y * h, 0.0);
   } else if (aL.x < 1.5) {
     a = 0.6; c = uGrey;
@@ -2748,7 +2735,7 @@ void main() {
       U.uD3.value = Math.min(c3, 9);
       const lm2 = typeof XR !== 'undefined' && XR && XR.lm;
       U.uNames.value = DIVE.xr && lm2 === 'hidden' ? 0 : 1;
-      plate.visible = !!(DIVE.xr && typeof XR !== 'undefined' && XR && XR.clear);
+      plate.visible = !!(DIVE.xr && typeof XR !== 'undefined' && XR && !XR.clear);   // (AR: XR.clear is false there, the room shows)
     },
     counts() { return { draws: plate.visible ? 4 : 3, tris: 2 * NQ + (plate.visible ? 4 : 0), points: NPt, segs: nSeg }; },
   });
@@ -2922,8 +2909,8 @@ function dgeoTexMake(THREE, data, w, h) {
 function dgeoTex(THREE, part) {
   const T = DGEO.tex || (DGEO.tex = { land: null, patch: null, patchKm: GEO.patch.w * GEO.patch.km, landKm: 2 * Math.PI * ZF('size_earth') / 2000 / GEO.land.w });
   const A = GEO.alps;
-  if (!T.land && (part === 0 || part === undefined)) {
-    // the whole Earth
+  if (!T.land && !T.g0 && (part === 0 || part === undefined)) {
+    // the whole Earth (in two load steps: the mask and the Alps, then the blur; each under 100 ms, review of the code)
     const L = GEO.land, lm = geoMask(L), W = L.w, H = L.h, g = new Uint8Array(W * H * 4);
     for (let i = 0; i < W * H; i++) { g[4 * i] = lm[i] ? 255 : 0; g[4 * i + 3] = 255; }
     // the Alps in the equirectangular frame: inside the outline, softened (a few pixels: about 100 km)
@@ -2933,6 +2920,12 @@ function dgeoTex(THREE, part) {
     for (let i = 0; i < AP.length; i += 2) { bx0 = Math.min(bx0, AP[i]); bx1 = Math.max(bx1, AP[i]); by0 = Math.min(by0, AP[i + 1]); by1 = Math.max(by1, AP[i + 1]); }
     const X0 = Math.max(0, Math.floor(bx0) - 6), X1 = Math.min(W, Math.ceil(bx1) + 6), Y0 = Math.max(0, Math.floor(by0) - 6), Y1 = Math.min(H, Math.ceil(by1) + 6);
     for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) if (dgeoPip(x + 0.5, y + 0.5, AP)) g[4 * (y * W + x) + 1] = 255;
+    T.g0 = { g, W, H, X0, Y0, X1, Y1 };
+    if (part === 0) return T;
+  }
+  if (!T.land && T.g0 && (part === 0 || part === undefined)) {
+    const { g, W, H, X0, Y0, X1, Y1 } = T.g0;
+    T.g0 = null;
     dgeoBlur(g, W, H, 1, 1, X0, Y0, X1, Y1);
     dgeoBlur(g, W, H, 0, 1, 0, 0, W, H);   // (the coast softened a pixel: its half-line then runs smooth, not in steps)
     T.land = dgeoTexMake(THREE, g, W, H);
@@ -3014,10 +3007,15 @@ const DGEO_GROUND_F = `
 uniform sampler2D uLand, uPatch;
 uniform vec3 uSun;
 uniform float uPxKm, uPatchKm, uLandKm, uWater;
+uniform vec3 uHole;
 varying vec3 vDir, vKm; varying vec2 vEN;
 ${DIVE_OCTAVE}
 ${DGEO_OCT}
 void main() {
+  // (the region's cap under the city's ground, opaque and drawn over it: left out, the first thing done, so it costs no
+  // fill; uHole: its middle, metres on the plane about Vienna, and half its side, 0 none. The city's copy of this shader
+  // has no such uniform: 0, never. The headset's fill, WP9's whole run: the city's start at GPU 97 %)
+  if (uHole.z > 0.0 && max(abs(vEN.x * 1000.0 - uHole.x), abs(vEN.y * 1000.0 - uHole.y)) < uHole.z) discard;
   vec3 d = normalize(vDir);
   float lat = asin(clamp(d.y, -1.0, 1.0)), lon = atan(d.x, d.z);
   vec4 g = texture2D(uLand, vec2(lon / 6.2831853 + 0.5, 0.5 - lat / 3.1415927));
@@ -3050,7 +3048,7 @@ function dgeoGroundMat(K, set, unitKm) {
   const m = new THREE.ShaderMaterial({
     uniforms: { uLand: { value: T.land }, uPatch: { value: T.patch }, uSun: { value: new THREE.Vector3(S[0], S[1], S[2]) },
       uPxKm: { value: 1 }, uPatchKm: { value: T.patchKm }, uLandKm: { value: T.landKm }, uWater: { value: 0 },
-      uKm: { value: dgeoKm(THREE, set.key, unitKm) } },
+      uKm: { value: dgeoKm(THREE, set.key, unitKm) }, uHole: { value: new THREE.Vector3() } },
     vertexShader: DGEO_GROUND_V, fragmentShader: DGEO_GROUND_F,
   });
   Object.assign(m, DGEO_OFFSET);
@@ -3193,7 +3191,7 @@ SETS.globe = function (K) {
     build(K2, F) {
       set.F = F;
       S.off = Math.acos(Math.min(1, dgeoDot(F, V) / Math.hypot(F[0], F[1], F[2])));
-      if (!S.tex0) { dgeoTex(THREE, 0); S.tex0 = true; return true; }
+      if (!S.tex0) { dgeoTex(THREE, 0); S.tex0 = !!DGEO.tex.land; return true; }
       if (!S.tex) { S.tex = dgeoTex(THREE, 1); return true; }
       if (!S.ground) {
         S.grid = dgeoGrid(THREE, TH, 64, d => d, F);
@@ -3353,6 +3351,9 @@ void main() { float x = abs(vX), glow = (1.0 - smoothstep(0.25, 1.0, x)) * uA, c
       if (!S.lights) return;
       const pxkm = divePxu(s) / unitKm;
       S.ground.visible = w.ground; S.lights.visible = w.lights; S.river.visible = w.river;
+      // (no fill under the city's ground, which covers the middle of the cap opaquely while it draws)
+      const cy = DIVE.sets && DIVE.sets.city, hu = S.gm.uniforms.uHole.value;
+      if (cy && cy.groundOn && cy.groundOn(Z) && DGR.U) hu.set(DGR.U.uSpot.value.x, DGR.U.uSpot.value.y, 0.8 * DGR.cityHalf); else hu.z = 0;
       S.gm.uniforms.uPxKm.value = S.lm.uniforms.uPxKm.value = pxkm;
       S.grid.geo.setDrawRange(0, dgeoGridCount(S.grid, s, Re, S.off));
       S.LG.geo.setDrawRange(0, 6 * dgeoLightCount(S.LG, s, Re, S.off));
@@ -3684,6 +3685,10 @@ vec3 dgrFine(vec2 en, vec3 km, float pxm, out float here) {
   G *= rest / sum; B *= rest / sum; Fo *= rest / sum;
   vec3 meadow = mix(vec3(0.095, 0.125, 0.07), vec3(0.34, 0.44, 0.15), uDay) * (0.78 + 0.44 * n2);
   meadow = mix(meadow, mix(vec3(0.12, 0.12, 0.07), vec3(0.46, 0.44, 0.20), uDay), smoothstep(0.55, 0.8, n1) * 0.45);
+  // mown stripes about 7 m wide, gently wavering, light and dark by turns (features the size of the view while the
+  // meadow fills it; the review of the one shot found nothing there but grain), in as they span a few pixels
+  float mw = dot(en, vec2(0.80, 0.60)) / 7.0 + 0.35 * sin(dot(en, vec2(-0.60, 0.80)) / 23.0);
+  meadow *= 1.0 + 0.16 * sin(mw * 3.14159265) * smoothstep(1.5, 4.0, 7.0 * pxm);
   vec3 under = mix(vec3(0.07, 0.09, 0.055), vec3(0.17, 0.24, 0.09), uDay) * (0.8 + 0.4 * n1);
   float far = smoothstep(0.8 * uTR, uTR, length(en));
   vec3 wood = mix(under, dgrCrown() * (0.85 + 0.3 * n2), uCov * far);
@@ -3869,6 +3874,8 @@ SETS.city = function (K) {
       S.blocks.count = n;
       S.bm.uniforms.uH.value = w.up;
     },
+    // whether its ground draws at Z (region.js leaves its own cap out under it)
+    groundOn(Z) { return !!S.ground && st(Z).ground; },
     // the ground fills the view once the region's colours begin to give way (before, the region's ground does)
     cover(Z) { return st(Z).ground && Z <= DGR.base[0] ? 1 : 0; },
     sdf: p => Math.hypot(p[0], p[1], p[2]) - 1,
@@ -4784,7 +4791,9 @@ SETS.body = function (K) {
         for (let i = 0; i < mk.otop.length; i++) q[i].x = mk.otop[i] < w.plane && mk.ofar[i] * s < lim ? w.glass : 0;
       }
       // the cut face: once the plane is under the skin's top
-      mk.face.visible = on && w.cut;
+      // (under lobule.js's face once that covers the view or the core, as liver.js's: not drawn twice)
+      const lob = DIVE.sets && DIVE.sets.lobule, under = !!(lob && lob.faceR && lob.faceR(P.dz) >= 1.1 * DIVE.lim);
+      mk.face.visible = on && w.cut && !under;
       if (mk.face.visible) {
         const c = mk.fm.uniforms;
         c.uK.value = B.Ub / s; c.uPxm.value = divePxu(s) / B.Ub;
@@ -4896,23 +4905,37 @@ void main() {
     const fg = new THREE.PlaneGeometry(12, 12, 1, 1).rotateX(-Math.PI / 2);
     mk.fm = new THREE.ShaderMaterial({
       uniforms: { uRt: { value: rq }, uFP: { value: new THREE.Vector3(...Fp) }, uK: { value: 1 }, uPxm: { value: 1 }, uRing: { value: B.RING.map(r => new THREE.Vector4(...r)) },
-        uL: { value: new THREE.Vector4(ep, ep + de, ep + de + 0.42 * (Tw - ep - de), Tw * 0.96) }, uT: { value: Tw } },
+        uL: { value: new THREE.Vector4(ep, ep + de, ep + de + 0.42 * (Tw - ep - de), Tw * 0.96) }, uT: { value: Tw },
+        uDC: { value: new THREE.Vector3(...B.C) }, uDR: { value: B.Rd * 0.999 } },
       vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
 void main() { vP = vec3(position.x, uPlane, position.z); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
-      fragmentShader: `uniform mat3 uRt; uniform vec3 uFP; uniform float uK, uPxm, uT; uniform vec4 uL; varying vec3 vP;
+      fragmentShader: `uniform mat3 uRt; uniform vec3 uFP, uDC; uniform float uK, uPxm, uT, uDR; uniform vec4 uL; varying vec3 vP;
 ${DBODY_RING_GLSL}
 ${DIVE_OCTAVE}
 void main() {
   vec3 d = uRt * vP * uK, p = uFP + d;
+  // (inside the liver's dome the liver's own cut face, drawn later at the same plane, covers this one: left out first,
+  // so the wall costs no fill there; the headset's liver band, review round)
+  vec3 pd = p - uDC;
+  if (dot(pd, pd) < uDR * uDR) discard;
   vec3 r = bodyRing(p.y);
   float u = p.x / r.x;
   if (abs(u) >= 1.0 || p.y < uRing[0].x || p.y > uRing[8].x) discard;
-  float dv = r.z + r.y * sqrt(1.0 - u * u) - p.z;
+  // (the wall is thinnest straight over the focus and thickens away from it, up to 1.6 times: its inner face ran almost
+  // level with the plane, so a wall of one thickness opened a tenth of the view in one step; now the opening starts as
+  // a point over the focus and grows steadily outwards, a cone, not a lid; review of the one shot)
+  float rl = sqrt(dot(d.xy, d.xy) + 4e-6), kT = 1.0 + 0.6 * (1.0 - exp(-(rl - 0.002) / 0.021));
+  float dv = (r.z + r.y * sqrt(1.0 - u * u) - p.z) / kT;
   if (dv < 0.0 || dv > uT) discard;
-  float px = 1.0 / uPxm, e = 1.2 * px;
+  float px = 1.0 / uPxm, e = 1.2 * px / kT;
   float n = diveOctave(d, 0.03, uPxm), nf = diveOctave(vec3(d.x * 3.0, d.y * 0.25, d.z * 3.0), 0.012, uPxm * 3.0);
+  // the muscle's fascicles: bundles a few millimetres wide along the body's length, each its own shade, pale septa
+  // between them (the cut face had no feature the size of the view while the muscle filled it, review of the one shot)
+  float fw = (d.x * 0.8 + d.z * 0.6) / 0.004 + 1.2 * diveNoise(vec3(d.x * 150.0, d.y * 20.0, d.z * 150.0) + 7.7);
+  float fds = (0.5 - abs(fract(fw) - 0.5)) * 0.004, fsh = 0.82 + 0.3 * fract(sin(floor(fw) * 12.9898) * 43758.5453);
+  float sep = 1.0 - smoothstep(0.00012 - e, 0.00012 + e, fds);
   vec3 cEp = vec3(0.93, 0.80, 0.72), cDe = vec3(0.86, 0.58, 0.54) * (0.9 + 0.2 * n), cFat = vec3(0.96, 0.84, 0.46) * (0.82 + 0.3 * n);
-  vec3 cMu = vec3(0.60, 0.15, 0.14) * (0.72 + 0.5 * nf), cXf = vec3(0.93, 0.85, 0.55) * (0.9 + 0.2 * n), cPe = vec3(0.92, 0.88, 0.84);
+  vec3 cMu = mix(vec3(0.60, 0.15, 0.14) * (0.72 + 0.5 * nf) * fsh, vec3(0.80, 0.52, 0.48), 0.75 * sep * clamp(0.0003 * uPxm, 0.0, 1.0)), cXf = vec3(0.93, 0.85, 0.55) * (0.9 + 0.2 * n), cPe = vec3(0.92, 0.88, 0.84);
   vec3 c = mix(cEp, cDe, smoothstep(uL.x - e, uL.x + e, dv));
   c = mix(c, cFat, smoothstep(uL.y - e, uL.y + e, dv));
   c = mix(c, cMu, smoothstep(uL.z - e, uL.z + e, dv));
@@ -4980,12 +5003,13 @@ vec2 dlWarp(vec2 q) {
 }
 // x: distance to the cell's edge (0.5 at its centre), y: distance to its centre, z: to its nearest corner; w: the corner's
 // angle (radians)
-vec4 dlHex(vec2 q) {
-  vec2 w = dlWarp(q), c = dlHexC(w), l = w - c;
+vec4 dlHexW(vec2 w) {
+  vec2 c = dlHexC(w), l = w - c;
   float e = 0.5 - max(abs(l.x), max(abs(dot(l, vec2(0.5, 0.8660254))), abs(dot(l, vec2(-0.5, 0.8660254)))));
   float an = atan(l.y, l.x), k = floor((an - 0.5235988) / 1.0471976 + 0.5), ca = 0.5235988 + 1.0471976 * k;
   return vec4(e, length(l), length(l - vec2(cos(ca), sin(ca)) * 0.5773503), ca);
 }
+vec4 dlHex(vec2 q) { return dlHexW(dlWarp(q)); }   // (dlHexW: for a shader that has the warped point already)
 `;
 
 SETS.liver = function (K) {
@@ -5014,8 +5038,8 @@ SETS.liver = function (K) {
     let i0 = 0, i1 = RR.length - 1;
     while (i0 < RR.length - 2 && RR[i0 + 1] * pxu < 2) i0++;
     while (i1 > i0 + 1 && RR[i1 - 1] * s > DIVE.lim * 1.2) i1--;
-    return [i0, i1];
-  };
+    _ri[0] = i0; _ri[1] = i1; return _ri;   // (one kept array: nothing allocated a frame)
+  }, _ri = [0, 0];
   Object.assign(set, {
     L, Lkey, child, childKey: 'lobule', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
     tiers: { speck: DIVE_TIER.speck, shape: [-1.7, -0.8], detail: [-0.8, 2.5], context: [0.3, 2.5] }, prime: [],
@@ -5034,7 +5058,7 @@ SETS.liver = function (K) {
       const pxu = divePxu(s), u = mk.lm.uniforms;
       u.uW.value = w.wB; u.uPxl.value = pxu * D;
       mk.lm.transparent = mk.lm2.transparent = w.wB < 0.999; mk.lm.depthWrite = mk.lm2.depthWrite = w.wB >= 0.999;
-      if (w.patch) { const [i0, i1] = rings(s); mk.pg.setDrawRange(i0 * NA * 6, (i1 - i0) * NA * 6); }
+      if (w.patch) { const r = rings(s), i0 = r[0], i1 = r[1]; mk.pg.setDrawRange(i0 * NA * 6, (i1 - i0) * NA * 6); }
       // (under lobule.js's face, the same picture, once that covers the view or the core: not drawn twice, WP9)
       const lob = DIVE.sets && DIVE.sets.lobule, under = !!(lob && lob.faceR && lob.faceR(P.dz) >= 1.1 * DIVE.lim);
       mk.face.visible = w.cut && w.wB > 0.003 && !under;
@@ -5159,11 +5183,11 @@ void main() {
   float see = smoothstep(3.0, 8.0, uPxl);
   vec3 c = base;
   if (see > 0.0) {
-    vec4 h = dlHex(q);
+    vec2 w = dlWarp(q), lc = w - dlHexC(w);
+    vec4 h = dlHexW(w);
     // zone 3 about the central vein a little darker; the plates of cells as spokes once a lobule spans 150 px
     float rr = h.y / 0.55;
     c *= mix(1.0, 0.86 + 0.14 * smoothstep(0.1, 0.8, rr), see);
-    vec2 w = dlWarp(q), lc = w - dlHexC(w);
     float spk = smoothstep(150.0, 400.0, uPxl) * smoothstep(0.08, 0.16, h.y);
     float ang = atan(lc.y, lc.x), cords = abs(sin(ang * 22.0 + 2.5 * diveNoise(vec3(w * 4.0, 3.1)) + 6.0 * h.y));
     c = mix(c, c * mix(1.0, 0.55, smoothstep(0.8, 0.96, cords)), spk);
@@ -5474,15 +5498,19 @@ void main() {
   vec2 q = pl.xz * 0.5;
   float px = 1.0 / max(uPxl, 1e-6), aa = 1.2 * px;
   // liver.js's cut face, the same lattice and colours (so the hand-over is not seen) ...
-  float tx = diveOctave(p * 0.5, 0.6, uPxl);
-  vec3 c = vec3(0.54, 0.19, 0.15) * (0.85 + 0.3 * tx);
+  // (the liver's look is computed only while it shows: once the plates cover it, it is wholly under them; uPxl is a
+  // uniform, so these are no divergent branches: the headset's fill, WP9's whole run had the lobules at GPU 98 %)
+  float fine = smoothstep(150.0, 400.0, uPxl);
+  vec3 c = vec3(0.54, 0.19, 0.15);
   float see = smoothstep(3.0, 8.0, uPxl);
-  vec4 h = dlHex(q);
-  c *= mix(1.0, 0.86 + 0.14 * smoothstep(0.1, 0.8, h.y / 0.55), see);
   vec2 w = dlWarp(q), cid = dlHexC(w), lc = w - cid;
+  vec4 h = dlHexW(w);
+  if (fine < 1.0) {
+    c *= 0.85 + 0.3 * diveOctave(p * 0.5, 0.6, uPxl);
+    c *= mix(1.0, 0.86 + 0.14 * smoothstep(0.1, 0.8, h.y / 0.55), see);
+  }
   // ... then the plates of cells, once a lobule spans 150 px (liver.js's spokes, which come in at 150 px, are never seen:
   // this face lies over them from 40 px)
-  float fine = smoothstep(150.0, 400.0, uPxl);
   if (fine > 0.0) c = mix(c, dlobTissue(P, lc, cid, uPxl / DL_LOB, uT), fine);
   c = mix(c, vec3(0.74, 0.50, 0.46), 0.4 * see * (1.0 - smoothstep(0.01, 0.01 + aa, h.x)));
   float cv = 1.0 - smoothstep(0.065 - aa, 0.065 + aa, h.y), cvr = 1.0 - smoothstep(0.074 - aa, 0.074 + aa, h.y);
@@ -6106,10 +6134,10 @@ SETS.nucleus = function (K) {
     return { f, lf, wS, wB, yp, cut, env, wE, wP, terr, face };
   };
   // the points drawn: [near pores (two copies each) | far pores | the territories and nucleoli]
-  const range = w => {
-    if (!mk.pts) return [0, 0];
+  const _rg = [0, 0], range = w => {   // (one kept array: nothing allocated a frame)
+    if (!mk.pts) { _rg[0] = _rg[1] = 0; return _rg; }
     const a = w.env ? (w.wP >= 0.999 ? 2 * NN : 0) : 2 * NP, b = w.terr ? mk.nPts : w.env ? 2 * NP : 0;
-    return [a, Math.max(0, b - a)];
+    _rg[0] = a; _rg[1] = Math.max(0, b - a); return _rg;
   };
   Object.assign(set, {
     L, Lkey, child, childKey: 'chromatin', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
@@ -6124,8 +6152,9 @@ SETS.nucleus = function (K) {
       if (!mk.env) return;
       const w = st(P.dz), s = w.f, pxu = divePxu(s);
       mk.speck.obj.visible = w.wS > 0.003; mk.speck.mat.uniforms.uW.value = w.wS;
-      mk.env.visible = w.env; dnucFade(mk.em, w.wB * w.wE); if (w.wB >= 0.999) mk.em.depthWrite = true;   // (as before the reach's fade: WP9) mk.em.uniforms.uPxu.value = pxu;
-      const [a, n] = range(w);
+      mk.env.visible = w.env; dnucFade(mk.em, w.wB * w.wE); if (w.wB >= 0.999) mk.em.depthWrite = true;   // (as before the reach's fade: WP9)
+      mk.em.uniforms.uPxu.value = pxu;
+      const rg = range(w), a = rg[0], n = rg[1];
       mk.pts.visible = n > 0 && w.wB > 0.003; mk.pg.setDrawRange(a, n);
       mk.pm.uniforms.uW.value = w.wB; mk.pm.uniforms.uNear.value = 1 - w.wP;
       // (the clouds and nucleoli fade out over the last 0.3 decades before terr ends at lf 1.75: no pop, integrator WP9)
@@ -6151,7 +6180,7 @@ SETS.nucleus = function (K) {
       let draws = 0, tris = 0, points = 0;
       if (w.wS > 0.003) { draws++; points++; }
       if (w.env) { draws++; tris += mk.eg.index.count / 3; }
-      const [, n] = range(w);
+      const n = range(w)[1];
       if (n > 0 && w.wB > 0.003) { draws++; points += n; }
       if (w.wP > 0.003) { draws++; tris += NN * mk.rg.index.count / 3; }
       if (w.face) { draws++; tris += 2; }
@@ -6322,8 +6351,9 @@ SETS.chromatin = function (K) {
     const a = Math.max(w.hx ? 2 : 0, w.wM >= 0.999 ? 2 + m : 0);
     // hairlines: the bare stretch's, then the links whose both beads are within reach (at most DNUC.NL)
     const lb = mk.nBare + dnucUnder(mk.LLR, Math.min(n, DNUC.NL)), la = w.hx ? mk.nBare : 0;
-    return { n, m, l, a, pn: Math.max(0, n - a), la: 2 * la, lc: 2 * (lb - la) };
-  };
+    const q = _pq; q.n = n; q.m = m; q.l = l; q.a = a; q.pn = Math.max(0, n - a); q.la = 2 * la; q.lc = 2 * (lb - la);
+    return q;   // (one kept object: nothing allocated a frame)
+  }, _pq = { n: 0, m: 0, l: 0, a: 0, pn: 0, la: 0, lc: 0 };
   Object.assign(set, {
     L, Lkey, child, childKey: 'helix', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
     tiers: { speck: DIVE_TIER.speck, shape: [-1.7, 0.3], detail: [0, 2.5], context: [1.5, 2.5] }, prime: [],
@@ -6902,8 +6932,7 @@ function updateLight(xr) {
 
 // ---------------------------------------------------------------------------------------------------- dive --
 // The load (e7_app.js, init): every set made at once (cheap: each level's L and child, no geometry), the chain's frames
-// composed (diveSetup: F, the focus in each level's frame, float64) and the label atlas drawn (diveAtlas: the ruler's
-// values, the band names, what each set lists in its atlas); then each level builds its geometry about its F as a load
+// composed (diveSetup: F, the focus in each level's frame, float64); then each level builds its geometry about its F as a load
 // step of its own (buildSet), its shaders compiled (warm). The levels hang in DIVE.root (turned about the focus each
 // frame), the scale in GL.world. Page camera: fov 32, the focus 3.5 units away, near 0.05, far 50 (src/SPEC.md, section 3).
 function diveMake() {
@@ -6912,7 +6941,6 @@ function diveMake() {
   GL.world.add(DIVE.root, GL.sets.scale.group);
   for (const k of DIVE_CHAIN) DIVE.root.add(GL.sets[k].group);
   diveSetup(K, Object.fromEntries(DIVE_CHAIN.map(k => [k, GL.sets[k]])), DIVE.root);
-  diveAtlas([].concat(...SET_ORDER.map(k => GL.sets[k].atlas || [])));
   GL.camera.near = 0.05; GL.camera.far = 50; GL.camera.updateProjectionMatrix();
   GL.stars.scale.setScalar(0.3);   // (inside the far plane)
   GL.stars.material.transparent = true;
@@ -6927,10 +6955,13 @@ function sceneJoin() { DIVE.check = diveCheck(); }
 // city comes; in a headset's VR the backdrop follows Z (diveSky). Hidden sets go to the graphics card meanwhile (PRIME),
 // all of them during the first band. GL.rig is never moved: in a headset the world is placed in front of you as in any
 // story (xrPlace) and the dive scales the levels inside it, about the focus.
-const DIVE_XR_EYE = [0, 0.17, 0.985], _dEye = [0, 0, 1], _dSky = new THREE.Color();
+const DIVE_XR_EYE = [0, 0.17, 0.985], _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dSkyA = [0, 0, 0];
 function updateSets(S, t, dt, story) {
   const xr = GL.renderer.xr.isPresenting;
   if (xr && !story) diveSticks(dt);
+  // (the session ended under a held stick or a ladder press: let go, never h: 1 left behind)
+  if (!xr && DSTK.xr) { DSTK.on = false; if (X.zh) diveTarget(X.ze, 1); }
+  DSTK.xr = xr;
   const Z = story ? diveZ(t) : X.z;
   diveFacing();
   if (!xr) { const p = GL.camera.position; _dEye[0] = p.x; _dEye[1] = p.y; _dEye[2] = p.z; }
@@ -6940,8 +6971,8 @@ function updateSets(S, t, dt, story) {
   sc.group.visible = true; S.scale_a = 1;
   sc.update(S, t, dt);
   GL.stars.material.opacity = clamp((Z - 4.6) / 0.6, 0, 1);
-  GL.stars.visible = Z > 4.6;
-  if (xr && !XR.clear) { const c = diveSky(Z); GL.renderer.setClearColor(_dSky.setRGB(c[0], c[1], c[2]), 1); }
+  GL.stars.visible = Z > 4.6 && (!xr || XR.clear);   // (stars only in VR, as every story: AR shows the room)
+  if (xr && XR.clear) { const c = diveSky(Z, _dSkyA); GL.renderer.setClearColor(_dSky.setRGB(c[0], c[1], c[2]), 1); }
   for (const k of SET_ORDER) { const s = GL.sets[k]; if (!s.primed) { primeCheck(s); if (s.primed) primeSmall(s); } }
   primeStep(dt);
   divePanel();
@@ -6949,7 +6980,7 @@ function updateSets(S, t, dt, story) {
 // explore in a headset: the right stick's up and down moves the target at up to 0.5 decades a second (up: in), held
 // while the stick is off its rest (the room's h: 1), never while the sticks move you (xrWalking), a spaceship flies
 // with that hand, or the controller holds or presses something; never A or X (src/SPEC.md, section 8)
-const DSTK = { on: false };
+const DSTK = { on: false, xr: false };
 function diveSticks(dt) {
   let on = false;
   for (const c of XR.ctrls) {
@@ -7219,7 +7250,7 @@ function buildStory() {
     skin: [`<b>One person</b>: ${FT('n_cells_body')}, ${FT('share_rbc')} of them red blood cells.`,
       `The skin, the largest organ: ${FT('skin_area')}. Under the right ribs, the largest organ inside: the liver.`],
     liver: [`<b>The liver</b>: ${FT('liver_mass')}; blood through it, ${FT('liver_lpm')}.`,
-      'Under the wall (skin, fat, muscle), its capsule shows a honeycomb of lobules.'],
+      'Under the wall (skin, fat, muscle), a smooth, glossy capsule; beneath it, in our drawing, a honeycomb of lobules.'],
     lobules: [`<b>A lobule</b>: ${FT('size_lobule')} across. Blood comes in at the corners and drains to the central vein; bile flows the other way.`,
       'The hexagon is a textbook picture: human lobules have no walls.'],
     cells: [`<b>The eye\'s limit</b>: ${FT('eye_limit')} (a hair: ${FT('hair')}). Red blood cells, ${FT('rbc')}, in sinusoids of ${FT('sinusoid')}.`,
@@ -7237,15 +7268,16 @@ function buildStory() {
   };
   // the hedges (src/SPEC.md, section 9), small print at the foot of their band
   const SMALL = {
+    earth: 'The lights are the airports of the network story, standing for the cities.',
     river: 'Coastlines, the Danube, Lake Neusiedl and the Alps: Natural Earth (public domain). The lights are the airports of the network story and the cities near Vienna.',
     city: 'Drawn after Vienna, not a map: no streets, no addresses, no real people.',
     park: 'The people are generic figures: no faces, no real likeness.',
     skin: 'See-through skin is our convention; the organs\' places and the layers\' thickness are typical, not one person\'s.',
-    liver: `The wall\'s layers are drawn at a typical thickness (epidermis ${FT('epidermis')}, dermis ${FT('dermis')}), not measured.`,
-    cells: 'Colours are ours. About a quarter of liver cells have two nuclei: ours has one.',
+    liver: `A healthy liver\'s surface is smooth; the honeycomb under it is our drawing of the lobules. The wall\'s layers are drawn at a typical thickness (epidermis ${FT('epidermis')}, dermis ${FT('dermis')}), not measured.`,
+    cells: 'Colours are ours. About a quarter of liver cells have two nuclei, and many carry extra copies of the genome: ours has one nucleus with two copies.',
     nucleus: 'Chromosome places are tendencies (Croft et al. 1999; Cremer and Cremer 2001).',
     chromatin: 'The tangle and the loops are a sketch. The tidy 30 nm coil of old textbooks forms in a test tube; in a living cell chromatin is a looser chain (Ou et al. 2017).',
-    helix: 'The letters are the real start of the albumin gene (Ensembl 116, GRCh38: the reference genome, no one person\'s). The narration is a synthetic voice (Kokoro).',
+    helix: 'The letters are the real start of the albumin gene (Ensembl 116, GRCh38: the human reference genome, a composite from several donors, not a patient\'s). The narration is a synthetic voice (Kokoro).',
   };
   const html = {};
   CH.forEach((c, i) => {
@@ -7600,9 +7632,29 @@ function exploreTargets(now = performance.now()) {
   const dt = X.zt ? Math.min(0.1, Math.max(0, (now - X.zt) / 1000)) : 0;
   X.zt = now;
   diveWalk(dt);
+  diveZoomSync(now);
   const out = {};
   for (const n in DEF) out[n] = XS[n];
   return out;
+}
+// the explore pane's read-out and band chips follow the target between renders (the wheel, keys, a pinch, the bead and
+// the slider move it without one): on a page, at most 5 times a second, in place (the slider is never rewritten while
+// it is held)
+const DZS = { at: 0, ze: NaN, b: null };
+function diveZoomSync(now) {
+  if (X.ze === DZS.ze || now - DZS.at < 200 || (GL.renderer && GL.renderer.xr.isPresenting)) return;
+  const rd = $('#dzRead');
+  if (!rd || !rd.firstChild) return;
+  DZS.at = now; DZS.ze = X.ze;
+  const s = scaleReadout(X.ze).join(': ');
+  if (rd.firstChild.nodeValue !== s) rd.firstChild.nodeValue = s;
+  const b = diveBandAtZ(X.ze);
+  if (b === DZS.b) return;
+  DZS.b = b;
+  for (const el of document.querySelectorAll('#pane-zoom [data-b]')) {
+    const on = !!b && el.dataset.b === b.key;
+    el.setAttribute('aria-pressed', String(on)); el.style.cssText = on ? 'background:var(--cyan);color:var(--panel-solid)' : '';
+  }
 }
 function exploreStep(dt, now) {
   const tg = exploreTargets(now), k = 1 - Math.exp(-dt * 3.5);
@@ -7734,11 +7786,12 @@ function renderZoom() {
   const pane = $('#pane-zoom');
   if (!pane) return;
   const b = diveBandAtZ(X.ze);
+  DZS.ze = X.ze; DZS.b = b;
   pane.innerHTML = `<div class="chips">${chip(`data-act="z" data-v="${Z_TOP}"`, '↑ Out to the Earth', false)}${chip(`data-act="z" data-v="${Z_BOT}"`, '↓ In to the helix', false)}</div>
-    <div class="chips">${DIVE_BANDS.map(c => chip(`data-act="z" data-v="${((c.z0 + c.z1) / 2).toFixed(3)}"`, esc(c.name), c === b)).join('')}</div>
+    <div class="chips">${DIVE_BANDS.map(c => chip(`data-act="z" data-b="${c.key}" data-v="${((c.z0 + c.z1) / 2).toFixed(3)}"`, esc(c.name), c === b)).join('')}</div>
     <p class="grp-h">Zoom: the Earth at the top, the helix at the foot</p>
     <div style="display:flex;gap:14px;align-items:stretch"><input id="dzSlider" type="range" min="${Z_BOT}" max="${Z_TOP}" step="0.01" value="${X.ze}" aria-label="Zoom: log10 of the view's width in metres" aria-orientation="vertical" style="writing-mode:vertical-lr;direction:rtl;height:200px;width:28px;margin:0">
-    <p class="sub" style="margin:0">${esc(scaleReadout(X.ze).join(': '))}<br><br>The wheel, + and − zoom; drag the bead on the ladder, or click a landmark's name to glide there.</p></div>`;
+    <p class="sub" id="dzRead" style="margin:0">${esc(scaleReadout(X.ze).join(': '))}<br><br>The wheel, + and − zoom; drag the bead on the ladder, or click a landmark's name to glide there.</p></div>`;
 }
 // labels the panes add (none: the sets label their own picks)
 function updateExtraLabels() {}
@@ -7819,11 +7872,15 @@ function bindCanvas() {
     if (down && down.moved) {
       X.az -= dx * 0.25;
       const E0 = diveTilt(X.z);
-      X.dE = clamp(E0 + X.dE + dy * 0.25, 30, 80) - E0;
+      // (within 30 to 80 degrees, but from straight down above Z 6 too: the first move never snaps the tilt by 10)
+      X.dE = clamp(E0 + X.dE + dy * 0.25, 30, Math.max(80, E0)) - E0;
     }
   });
   const end = ev => {
-    if (down && down.lad && pts.size === 1 && ev.type === 'pointerup') { if (down.moved) { diveTarget(X.ze, 1); renderAll(); } else diveLadderClick(down.lad); }
+    if (down && down.lad && pts.size === 1) {
+      // (a cancelled drag, a phone's gesture or a lost capture, is let go too: the room never keeps h: 1)
+      if (ev.type === 'pointerup' && !down.moved) diveLadderClick(down.lad); else if (down.moved || ev.type !== 'pointerup') { diveTarget(X.ze, 1); renderAll(); }
+    }
     pts.delete(ev.pointerId);
     if (pts.size < 2 && pinch) { pinch = 0; diveTarget(X.ze, 1); }   // (a pinch let go: no longer held)
     if (!pts.size) { down = null; orbit.held = false; }
@@ -8718,8 +8775,8 @@ function xrSetup() {
 
 // the dive's cap on the scene's size (src/SPEC.md, section 7): its sets keep no keepClear (a sampled cap would fight the
 // zoom: a level growing past you would shrink the world), so the world's scale is capped here instead: nothing within
-// ZXR.reach units of the focus (the core, radius 1.5 view units, and the scale) comes nearer your eyes than 0.35 m.
-const ZXR = { near: 0.35, reach: 1.5, h: new THREE.Vector3() };
+// ZXR.reach units of the focus (the core's rim, radius 1.5 view units and 1.5 down, and the scale) comes nearer your eyes than 0.35 m.
+const ZXR = { near: 0.35, reach: 2.1, h: new THREE.Vector3() };   // (2.1: the core's lower rim, review of the code)
 function xrCap(R0, gx, gy, gz) {
   ZXR.h.copy(XR.head); GL.rig.worldToLocal(ZXR.h);
   const d = Math.hypot(gx - ZXR.h.x, gy - ZXR.h.y, gz - ZXR.h.z);
@@ -9379,7 +9436,7 @@ function audioInit() {
   // react at once to play/pause, seeks, chapter jumps and mode changes
   for (const name of ['seek', 'togglePlay', 'enterExplore', 'enterStory']) {
     const f = APP[name];
-    APP[name] = function (...args) { const r = f.apply(APP, args); if (AUD) { AUD.seeked(); audioSync(); } return r; };   // (AUD: a copy's recording may come and go)
+    APP[name] = function (...args) { const r = f.apply(APP, args); DAF.at = 0; DAF.d = 0; if (AUD) { AUD.seeked(); audioSync(); } return r; };   // (AUD: a copy's recording may come and go; DAF: a pause, seek or mode change is no slow frame to make up)
   }
 }
 // the narration plays while the story plays (at a slideshow stop, a voice may finish its chapter: slideSound)
@@ -9392,9 +9449,10 @@ function audioSync() { if (AUD) { const [w, t] = slideSound(); if (ARR.R) arrSyn
 // keeps the time a slow frame lost to the frame's 0.1 s cap (the sound does not wait for frames; up to 0.5 s a frame),
 // then closes what is left at most 25 % faster or slower. A sound more than 4 s off (it stalled, or came back after a
 // pause) is moved to the story instead (AUD.seeked: the next sync plays it from the story's place).
-const DAF = { at: 0 };
+const DAF = { at: 0, d: 0 };
 function audioFollow() {
-  const now = performance.now(), real = DAF.at ? Math.min(0.5, Math.max(0, (now - DAF.at) / 1000)) : 0, dt = Math.min(0.1, real);
+  // (a gap over 0.5 s is no slow frame but a pause, a hidden tab or a stall: nothing to make up, never a jump)
+  const now = performance.now(), gap = DAF.at ? (now - DAF.at) / 1000 : 0, real = gap > 0.5 ? 0 : Math.max(0, gap), dt = Math.min(0.1, real);
   DAF.at = now;
   if (!AUD || SLIDE.tail) return;
   if (ARR.R) { APP.t = arrFollow(APP.t); return; }   // (an arrangement's own recording: as every story)
@@ -9402,8 +9460,10 @@ function audioFollow() {
   if (!g) return;
   APP.t += real - dt;
   const d = (Math.abs(g) < 0.13 ? g / 0.2 : g) - (real - dt);
-  if (Math.abs(d) > 4) { AUD.seeked(); return; }
-  APP.t += clamp(0.5 * d, -0.25, 0.25) * dt;
+  if (Math.abs(d) > 4) { AUD.seeked(); DAF.d = 0; return; }
+  // (the lag smoothed over about a second: a media element's coarse currentTime would otherwise jitter the pace)
+  DAF.d = (DAF.d || 0) + (d - (DAF.d || 0)) * Math.min(1, dt);
+  APP.t += clamp(0.5 * DAF.d, -0.25, 0.25) * dt;
 }
 function audioLabel() { return AUD ? AUD.label() : ''; }
 function audioToggle() { HOST.audio.toggle(); }
@@ -9551,7 +9611,7 @@ const APP = {
     $('#btnMode').textContent = 'Replay story';
     // carry on from where the story is: the target and the shown Z both the story's Z now (src/SPEC.md, section 8)
     const z = diveZ(storyT(this.t));
-    X.z = z; X.v = 0; X.zt = 0; X.az = 0; X.dE = 0; diveTarget(z);
+    X.z = z; X.v = 0; X.zt = 0; X.az = 0; X.dE = 0; X.zts = 0; X.zh = 0; diveTarget(z);   // (no move by hand yet: no old ts or h)
     X.t0 = performance.now();
     orbit.cur = storyCam(storyT(this.t)).slice(0, 6); orbit.to = null;
     ST.labels.forEach(L => { L.el.style.opacity = 0; L.o = 0; });
@@ -9559,6 +9619,7 @@ const APP = {
     $('#panel').scrollTop = 0;
   },
   enterStory(t) {
+    if (X.zh) diveTarget(X.ze, 1);   // (a drag, a pinch or the stick cut off by the story: let go, never h: 1 left behind)
     this.mode = 'story';
     document.body.classList.remove('exploring');
     $('#btnMode').textContent = 'Explore now';

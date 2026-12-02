@@ -314,7 +314,10 @@ float diveOctave(vec3 xp, float lam0, float pxu) {
   float s = 0.0, w = 0.0, lam = lam0;
   for (int i = 0; i < 10; i++) {
     float px = lam * pxu, a = smoothstep(4.0, 8.0, px) * (1.0 - smoothstep(500.0, 1000.0, px));
-    s += a * diveNoise(xp / lam + float(i) * 7.31); w += a; lam *= 0.5;
+    // (pxu is a uniform: the same octaves are off for every pixel, so skipping them is no divergent branch; the headset's
+    // fill, WP9's whole run: two to four of the ten were computed for nothing)
+    if (a > 0.0) { s += a * diveNoise(xp / lam + float(i) * 7.31); w += a; }
+    lam *= 0.5;
   }
   return w > 0.0 ? s / w : 0.5;
 }
@@ -327,43 +330,24 @@ const divePxu = s => s * K_PX().value;
 // the body, deep teal in tissue and cell, violet-grey in the nucleus; [r, g, b] 0..1
 const DIVE_SKY = [[7.3, [0.01, 0.015, 0.03]], [5.0, [0.03, 0.04, 0.08]], [3.5, [0.10, 0.08, 0.12]], [1.0, [0.08, 0.06, 0.08]],
   [-0.5, [0.16, 0.04, 0.04]], [-2.5, [0.05, 0.12, 0.13]], [-4.5, [0.04, 0.10, 0.12]], [-5.5, [0.10, 0.09, 0.14]], [-8.4, [0.08, 0.08, 0.11]]];
-function diveSky(Z) {
+// (out: an array to write into, kept by the caller, so a headset's frame allocates nothing)
+function diveSky(Z, out = [0, 0, 0]) {
   const S = DIVE_SKY;
-  if (Z >= S[0][0]) return S[0][1].slice();
-  for (let i = 1; i < S.length; i++) {
+  let a = S[S.length - 1][1], b = a, s = 0;
+  if (Z >= S[0][0]) a = b = S[0][1];
+  else for (let i = 1; i < S.length; i++) {
     if (Z < S[i][0]) continue;
-    const x = (S[i - 1][0] - Z) / (S[i - 1][0] - S[i][0]), s = x * x * (3 - 2 * x);
-    return [0, 1, 2].map(j => S[i - 1][1][j] + (S[i][1][j] - S[i - 1][1][j]) * s);
+    const x = (S[i - 1][0] - Z) / (S[i - 1][0] - S[i][0]);
+    a = S[i - 1][1]; b = S[i][1]; s = x * x * (3 - 2 * x); break;
   }
-  return S[S.length - 1][1].slice();
+  for (let j = 0; j < 3; j++) out[j] = a[j] + (b[j] - a[j]) * s;
+  return out;
 }
 
 // --------------------------------------------------------------------------------------------- the atlas --
 // The ruler's labels (section 6): 10^n metres, n from 7 to -10
 const DIVE_RULER = ['10,000 km', '1,000 km', '100 km', '10 km', '1 km', '100 m', '10 m', '1 m', '10 cm', '1 cm', '1 mm', '100 µm', '10 µm', '1 µm', '100 nm', '10 nm', '1 nm', '0.1 nm'];
-// The label atlas (section 5): one 1024 x 1024 canvas of every label the scene draws (the ruler's values, the band
-// names, and what any set lists in its `atlas`), made in a load step and uploaded once. Each text gets a cell of
-// 256 x 48 px; DIVE_ATLAS.at[text] = [u0, v0, u1, v1, aspect] (its inked part). Without a page (node tests) the cells are
-// laid out the same, the texture a 1 x 1 stand-in.
-let DIVE_ATLAS = null;
-function diveAtlas(texts) {
-  const list = [...new Set(DIVE_RULER.concat(DIVE_BANDS.map(b => b.name), texts || []))], N = 1024, cw = 256, ch = 48, cols = N / cw;
-  const at = {}, doc = typeof document !== 'undefined' && document.createElement ? document : null;
-  let cv = null, ctx = null;
-  if (doc) { cv = doc.createElement('canvas'); cv.width = cv.height = N; ctx = cv.getContext('2d'); }
-  if (ctx) { ctx.font = '600 30px B612, system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffffff'; }
-  list.forEach((s, i) => {
-    const x = (i % cols) * cw, y = Math.floor(i / cols) * ch;
-    if (y + ch > N) return;
-    const w = Math.min(cw - 8, ctx ? Math.ceil(ctx.measureText(s).width) : s.length * 15);
-    if (ctx) ctx.fillText(s, x + 4, y + ch / 2, cw - 8);
-    at[s] = [x / N, 1 - (y + ch) / N, (x + 8 + w) / N, 1 - y / N, (8 + w) / ch];
-  });
-  const tex = cv ? new THREE.CanvasTexture(cv) : new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat);
-  tex.needsUpdate = true;
-  DIVE_ATLAS = { tex, at, canvas: cv, list };
-  return DIVE_ATLAS;
-}
+// (The label atlas of section 5 is scale.js's own: it draws the only labels the scene has; review of the code.)
 
 // ------------------------------------------------------------------------------------------------ the frame --
 // Set up (once, at load, before any set builds): sets is { key: set } for every level of DIVE_CHAIN (made by SETS[k](K),
@@ -384,6 +368,7 @@ const _dvm = new THREE.Matrix4(), _dvx = new THREE.Vector3(), _dvy = new THREE.V
 // [0, 0, 1]), az (degrees more about the content's up), dE (degrees more tilt) }. Turns the root about the focus, writes
 // the shared uniforms, and for each level its scale 10^(L - Z), its turn, whether it draws (f from 10^-3 to 10^2.5, or
 // the set's own drawn(Z)) and, when it draws, its update. Pure in Z (and t for idle motion): seeking gives the same.
+const DIVE_AKEY = DIVE_CHAIN.map(k => k + '_a');
 function diveApply(Z, t, S, o = {}) {
   const sets = DIVE.sets, root = DIVE.root;
   DIVE.z = Z; DIVE.u.uZ.value = Z; S.dz = Z; DIVE.xr = !!o.xr;
@@ -405,12 +390,12 @@ function diveApply(Z, t, S, o = {}) {
   DIVE.u.uRootW.value.copy(root.matrixWorld); DIVE.u.uCI.value.copy(root.matrixWorld).invert();
   DIVE.u.uCoreR.value = o.xr ? DIVE.core.r : 1e9; DIVE.u.uCoreB.value = o.xr ? DIVE.core.b : -1e9;
   DIVE.lim = o.xr ? DIVE.core.r : 3;
-  for (const k of DIVE_CHAIN) {
-    const s = sets[k], sc = Math.pow(10, s.L - Z), lf = s.L - Z;
+  for (let i = 0; i < DIVE_CHAIN.length; i++) {
+    const k = DIVE_CHAIN[i], s = sets[k], sc = Math.pow(10, s.L - Z), lf = s.L - Z;
     const on = s.drawn ? !!s.drawn(Z) : lf >= DIVE_TIER.min && lf <= DIVE_TIER.max;
     s.group.visible = on;
     s.group.scale.setScalar(sc);
-    S[k + '_a'] = on ? 1 : 0;
+    S[DIVE_AKEY[i]] = on ? 1 : 0;   // (keys made once: no string a frame)
     s.f = sc;
     if (s.mats) divePx(s, sc);
     if (on) s.update(S, t);

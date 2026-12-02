@@ -47,7 +47,6 @@ const D = run(`(() => {
   world.add(root, sets.scale.group);
   for (const k of DIVE_CHAIN) root.add(sets[k].group);
   diveSetup(K, Object.fromEntries(DIVE_CHAIN.map(k => [k, sets[k]])), root);
-  diveAtlas([].concat(...Object.values(sets).map(s => s.atlas || [])));
   for (const k of DIVE_CHAIN) { let n = 0; while (diveBuild(K, k) && n++ < 10000); }
   world.updateMatrixWorld(true);
   return { K, sets, world, root };

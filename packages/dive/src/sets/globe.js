@@ -116,8 +116,8 @@ function dgeoTexMake(THREE, data, w, h) {
 function dgeoTex(THREE, part) {
   const T = DGEO.tex || (DGEO.tex = { land: null, patch: null, patchKm: GEO.patch.w * GEO.patch.km, landKm: 2 * Math.PI * ZF('size_earth') / 2000 / GEO.land.w });
   const A = GEO.alps;
-  if (!T.land && (part === 0 || part === undefined)) {
-    // the whole Earth
+  if (!T.land && !T.g0 && (part === 0 || part === undefined)) {
+    // the whole Earth (in two load steps: the mask and the Alps, then the blur; each under 100 ms, review of the code)
     const L = GEO.land, lm = geoMask(L), W = L.w, H = L.h, g = new Uint8Array(W * H * 4);
     for (let i = 0; i < W * H; i++) { g[4 * i] = lm[i] ? 255 : 0; g[4 * i + 3] = 255; }
     // the Alps in the equirectangular frame: inside the outline, softened (a few pixels: about 100 km)
@@ -127,6 +127,12 @@ function dgeoTex(THREE, part) {
     for (let i = 0; i < AP.length; i += 2) { bx0 = Math.min(bx0, AP[i]); bx1 = Math.max(bx1, AP[i]); by0 = Math.min(by0, AP[i + 1]); by1 = Math.max(by1, AP[i + 1]); }
     const X0 = Math.max(0, Math.floor(bx0) - 6), X1 = Math.min(W, Math.ceil(bx1) + 6), Y0 = Math.max(0, Math.floor(by0) - 6), Y1 = Math.min(H, Math.ceil(by1) + 6);
     for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) if (dgeoPip(x + 0.5, y + 0.5, AP)) g[4 * (y * W + x) + 1] = 255;
+    T.g0 = { g, W, H, X0, Y0, X1, Y1 };
+    if (part === 0) return T;
+  }
+  if (!T.land && T.g0 && (part === 0 || part === undefined)) {
+    const { g, W, H, X0, Y0, X1, Y1 } = T.g0;
+    T.g0 = null;
     dgeoBlur(g, W, H, 1, 1, X0, Y0, X1, Y1);
     dgeoBlur(g, W, H, 0, 1, 0, 0, W, H);   // (the coast softened a pixel: its half-line then runs smooth, not in steps)
     T.land = dgeoTexMake(THREE, g, W, H);
@@ -208,10 +214,15 @@ const DGEO_GROUND_F = `
 uniform sampler2D uLand, uPatch;
 uniform vec3 uSun;
 uniform float uPxKm, uPatchKm, uLandKm, uWater;
+uniform vec3 uHole;
 varying vec3 vDir, vKm; varying vec2 vEN;
 ${DIVE_OCTAVE}
 ${DGEO_OCT}
 void main() {
+  // (the region's cap under the city's ground, opaque and drawn over it: left out, the first thing done, so it costs no
+  // fill; uHole: its middle, metres on the plane about Vienna, and half its side, 0 none. The city's copy of this shader
+  // has no such uniform: 0, never. The headset's fill, WP9's whole run: the city's start at GPU 97 %)
+  if (uHole.z > 0.0 && max(abs(vEN.x * 1000.0 - uHole.x), abs(vEN.y * 1000.0 - uHole.y)) < uHole.z) discard;
   vec3 d = normalize(vDir);
   float lat = asin(clamp(d.y, -1.0, 1.0)), lon = atan(d.x, d.z);
   vec4 g = texture2D(uLand, vec2(lon / 6.2831853 + 0.5, 0.5 - lat / 3.1415927));
@@ -244,7 +255,7 @@ function dgeoGroundMat(K, set, unitKm) {
   const m = new THREE.ShaderMaterial({
     uniforms: { uLand: { value: T.land }, uPatch: { value: T.patch }, uSun: { value: new THREE.Vector3(S[0], S[1], S[2]) },
       uPxKm: { value: 1 }, uPatchKm: { value: T.patchKm }, uLandKm: { value: T.landKm }, uWater: { value: 0 },
-      uKm: { value: dgeoKm(THREE, set.key, unitKm) } },
+      uKm: { value: dgeoKm(THREE, set.key, unitKm) }, uHole: { value: new THREE.Vector3() } },
     vertexShader: DGEO_GROUND_V, fragmentShader: DGEO_GROUND_F,
   });
   Object.assign(m, DGEO_OFFSET);
@@ -387,7 +398,7 @@ SETS.globe = function (K) {
     build(K2, F) {
       set.F = F;
       S.off = Math.acos(Math.min(1, dgeoDot(F, V) / Math.hypot(F[0], F[1], F[2])));
-      if (!S.tex0) { dgeoTex(THREE, 0); S.tex0 = true; return true; }
+      if (!S.tex0) { dgeoTex(THREE, 0); S.tex0 = !!DGEO.tex.land; return true; }
       if (!S.tex) { S.tex = dgeoTex(THREE, 1); return true; }
       if (!S.ground) {
         S.grid = dgeoGrid(THREE, TH, 64, d => d, F);

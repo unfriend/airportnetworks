@@ -29,12 +29,13 @@ vec2 dlWarp(vec2 q) {
 }
 // x: distance to the cell's edge (0.5 at its centre), y: distance to its centre, z: to its nearest corner; w: the corner's
 // angle (radians)
-vec4 dlHex(vec2 q) {
-  vec2 w = dlWarp(q), c = dlHexC(w), l = w - c;
+vec4 dlHexW(vec2 w) {
+  vec2 c = dlHexC(w), l = w - c;
   float e = 0.5 - max(abs(l.x), max(abs(dot(l, vec2(0.5, 0.8660254))), abs(dot(l, vec2(-0.5, 0.8660254)))));
   float an = atan(l.y, l.x), k = floor((an - 0.5235988) / 1.0471976 + 0.5), ca = 0.5235988 + 1.0471976 * k;
   return vec4(e, length(l), length(l - vec2(cos(ca), sin(ca)) * 0.5773503), ca);
 }
+vec4 dlHex(vec2 q) { return dlHexW(dlWarp(q)); }   // (dlHexW: for a shader that has the warped point already)
 `;
 
 SETS.liver = function (K) {
@@ -63,8 +64,8 @@ SETS.liver = function (K) {
     let i0 = 0, i1 = RR.length - 1;
     while (i0 < RR.length - 2 && RR[i0 + 1] * pxu < 2) i0++;
     while (i1 > i0 + 1 && RR[i1 - 1] * s > DIVE.lim * 1.2) i1--;
-    return [i0, i1];
-  };
+    _ri[0] = i0; _ri[1] = i1; return _ri;   // (one kept array: nothing allocated a frame)
+  }, _ri = [0, 0];
   Object.assign(set, {
     L, Lkey, child, childKey: 'lobule', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
     tiers: { speck: DIVE_TIER.speck, shape: [-1.7, -0.8], detail: [-0.8, 2.5], context: [0.3, 2.5] }, prime: [],
@@ -83,7 +84,7 @@ SETS.liver = function (K) {
       const pxu = divePxu(s), u = mk.lm.uniforms;
       u.uW.value = w.wB; u.uPxl.value = pxu * D;
       mk.lm.transparent = mk.lm2.transparent = w.wB < 0.999; mk.lm.depthWrite = mk.lm2.depthWrite = w.wB >= 0.999;
-      if (w.patch) { const [i0, i1] = rings(s); mk.pg.setDrawRange(i0 * NA * 6, (i1 - i0) * NA * 6); }
+      if (w.patch) { const r = rings(s), i0 = r[0], i1 = r[1]; mk.pg.setDrawRange(i0 * NA * 6, (i1 - i0) * NA * 6); }
       // (under lobule.js's face, the same picture, once that covers the view or the core: not drawn twice, WP9)
       const lob = DIVE.sets && DIVE.sets.lobule, under = !!(lob && lob.faceR && lob.faceR(P.dz) >= 1.1 * DIVE.lim);
       mk.face.visible = w.cut && w.wB > 0.003 && !under;
@@ -208,11 +209,11 @@ void main() {
   float see = smoothstep(3.0, 8.0, uPxl);
   vec3 c = base;
   if (see > 0.0) {
-    vec4 h = dlHex(q);
+    vec2 w = dlWarp(q), lc = w - dlHexC(w);
+    vec4 h = dlHexW(w);
     // zone 3 about the central vein a little darker; the plates of cells as spokes once a lobule spans 150 px
     float rr = h.y / 0.55;
     c *= mix(1.0, 0.86 + 0.14 * smoothstep(0.1, 0.8, rr), see);
-    vec2 w = dlWarp(q), lc = w - dlHexC(w);
     float spk = smoothstep(150.0, 400.0, uPxl) * smoothstep(0.08, 0.16, h.y);
     float ang = atan(lc.y, lc.x), cords = abs(sin(ang * 22.0 + 2.5 * diveNoise(vec3(w * 4.0, 3.1)) + 6.0 * h.y));
     c = mix(c, c * mix(1.0, 0.55, smoothstep(0.8, 0.96, cords)), spk);

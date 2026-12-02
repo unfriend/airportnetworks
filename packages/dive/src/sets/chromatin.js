@@ -35,8 +35,9 @@ SETS.chromatin = function (K) {
     const a = Math.max(w.hx ? 2 : 0, w.wM >= 0.999 ? 2 + m : 0);
     // hairlines: the bare stretch's, then the links whose both beads are within reach (at most DNUC.NL)
     const lb = mk.nBare + dnucUnder(mk.LLR, Math.min(n, DNUC.NL)), la = w.hx ? mk.nBare : 0;
-    return { n, m, l, a, pn: Math.max(0, n - a), la: 2 * la, lc: 2 * (lb - la) };
-  };
+    const q = _pq; q.n = n; q.m = m; q.l = l; q.a = a; q.pn = Math.max(0, n - a); q.la = 2 * la; q.lc = 2 * (lb - la);
+    return q;   // (one kept object: nothing allocated a frame)
+  }, _pq = { n: 0, m: 0, l: 0, a: 0, pn: 0, la: 0, lc: 0 };
   Object.assign(set, {
     L, Lkey, child, childKey: 'helix', params: {}, labels: [], anchors: { focus: [0, 0, 0] }, atlas: [],
     tiers: { speck: DIVE_TIER.speck, shape: [-1.7, 0.3], detail: [0, 2.5], context: [1.5, 2.5] }, prime: [],

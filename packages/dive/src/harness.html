@@ -51,7 +51,6 @@ const root = new THREE.Group(); root.name = 'dive';
 world.add(root, GL.sets.scale.group);
 for (const k of DIVE_CHAIN) root.add(GL.sets[k].group);
 diveSetup(K, Object.fromEntries(DIVE_CHAIN.map(k => [k, GL.sets[k]])), root);
-diveAtlas([].concat(...Object.values(GL.sets).map(s => s.atlas || [])));
 for (const k of DIVE_CHAIN) { let n = 0; while (diveBuild(K, k) && n++ < 1000); }
 const buildMs = performance.now() - t0;
 // a cross at the focus (a few pixels: where every level's origin is)

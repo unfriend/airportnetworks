@@ -12,8 +12,7 @@ const STRIP_FIT = 0.9;
 
 // ---------------------------------------------------------------------------------------------------- dive --
 // The load (e7_app.js, init): every set made at once (cheap: each level's L and child, no geometry), the chain's frames
-// composed (diveSetup: F, the focus in each level's frame, float64) and the label atlas drawn (diveAtlas: the ruler's
-// values, the band names, what each set lists in its atlas); then each level builds its geometry about its F as a load
+// composed (diveSetup: F, the focus in each level's frame, float64); then each level builds its geometry about its F as a load
 // step of its own (buildSet), its shaders compiled (warm). The levels hang in DIVE.root (turned about the focus each
 // frame), the scale in GL.world. Page camera: fov 32, the focus 3.5 units away, near 0.05, far 50 (src/SPEC.md, section 3).
 function diveMake() {
@@ -22,7 +21,6 @@ function diveMake() {
   GL.world.add(DIVE.root, GL.sets.scale.group);
   for (const k of DIVE_CHAIN) DIVE.root.add(GL.sets[k].group);
   diveSetup(K, Object.fromEntries(DIVE_CHAIN.map(k => [k, GL.sets[k]])), DIVE.root);
-  diveAtlas([].concat(...SET_ORDER.map(k => GL.sets[k].atlas || [])));
   GL.camera.near = 0.05; GL.camera.far = 50; GL.camera.updateProjectionMatrix();
   GL.stars.scale.setScalar(0.3);   // (inside the far plane)
   GL.stars.material.transparent = true;
@@ -37,10 +35,13 @@ function sceneJoin() { DIVE.check = diveCheck(); }
 // city comes; in a headset's VR the backdrop follows Z (diveSky). Hidden sets go to the graphics card meanwhile (PRIME),
 // all of them during the first band. GL.rig is never moved: in a headset the world is placed in front of you as in any
 // story (xrPlace) and the dive scales the levels inside it, about the focus.
-const DIVE_XR_EYE = [0, 0.17, 0.985], _dEye = [0, 0, 1], _dSky = new THREE.Color();
+const DIVE_XR_EYE = [0, 0.17, 0.985], _dEye = [0, 0, 1], _dSky = new THREE.Color(), _dSkyA = [0, 0, 0];
 function updateSets(S, t, dt, story) {
   const xr = GL.renderer.xr.isPresenting;
   if (xr && !story) diveSticks(dt);
+  // (the session ended under a held stick or a ladder press: let go, never h: 1 left behind)
+  if (!xr && DSTK.xr) { DSTK.on = false; if (X.zh) diveTarget(X.ze, 1); }
+  DSTK.xr = xr;
   const Z = story ? diveZ(t) : X.z;
   diveFacing();
   if (!xr) { const p = GL.camera.position; _dEye[0] = p.x; _dEye[1] = p.y; _dEye[2] = p.z; }
@@ -50,8 +51,8 @@ function updateSets(S, t, dt, story) {
   sc.group.visible = true; S.scale_a = 1;
   sc.update(S, t, dt);
   GL.stars.material.opacity = clamp((Z - 4.6) / 0.6, 0, 1);
-  GL.stars.visible = Z > 4.6;
-  if (xr && !XR.clear) { const c = diveSky(Z); GL.renderer.setClearColor(_dSky.setRGB(c[0], c[1], c[2]), 1); }
+  GL.stars.visible = Z > 4.6 && (!xr || XR.clear);   // (stars only in VR, as every story: AR shows the room)
+  if (xr && XR.clear) { const c = diveSky(Z, _dSkyA); GL.renderer.setClearColor(_dSky.setRGB(c[0], c[1], c[2]), 1); }
   for (const k of SET_ORDER) { const s = GL.sets[k]; if (!s.primed) { primeCheck(s); if (s.primed) primeSmall(s); } }
   primeStep(dt);
   divePanel();
@@ -59,7 +60,7 @@ function updateSets(S, t, dt, story) {
 // explore in a headset: the right stick's up and down moves the target at up to 0.5 decades a second (up: in), held
 // while the stick is off its rest (the room's h: 1), never while the sticks move you (xrWalking), a spaceship flies
 // with that hand, or the controller holds or presses something; never A or X (src/SPEC.md, section 8)
-const DSTK = { on: false };
+const DSTK = { on: false, xr: false };
 function diveSticks(dt) {
   let on = false;
   for (const c of XR.ctrls) {

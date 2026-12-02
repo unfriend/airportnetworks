@@ -36,8 +36,8 @@ function xrSticks() { return false; }
 
 // the dive's cap on the scene's size (src/SPEC.md, section 7): its sets keep no keepClear (a sampled cap would fight the
 // zoom: a level growing past you would shrink the world), so the world's scale is capped here instead: nothing within
-// ZXR.reach units of the focus (the core, radius 1.5 view units, and the scale) comes nearer your eyes than 0.35 m.
-const ZXR = { near: 0.35, reach: 1.5, h: new THREE.Vector3() };
+// ZXR.reach units of the focus (the core's rim, radius 1.5 view units and 1.5 down, and the scale) comes nearer your eyes than 0.35 m.
+const ZXR = { near: 0.35, reach: 2.1, h: new THREE.Vector3() };   // (2.1: the core's lower rim, review of the code)
 function xrCap(R0, gx, gy, gz) {
   ZXR.h.copy(XR.head); GL.rig.worldToLocal(ZXR.h);
   const d = Math.hypot(gx - ZXR.h.x, gy - ZXR.h.y, gz - ZXR.h.z);
