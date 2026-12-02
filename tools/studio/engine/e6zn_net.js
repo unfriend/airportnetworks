@@ -21,7 +21,7 @@ const NET_NODE_KINDS = ['o', 'p', 'e'], NET_BOARD_KINDS = ['o', 'p', 'v'];
 // end's constellation, its rise and settle, the referee's writes at most every 250 ms, a moment an event still fires within
 // (a late frame or a late joiner: no older), the weave's end after one world)
 const NET_COUNT = 3000, NET_TAIL = 5000, NET_SPARK_MAX = 15000, NET_END = 20000, NET_RISE = 2000, NET_WRITE = 250, NET_LATE = 1500, NET_ONE = 5000;
-const NET_CHEST = 1.3, NET_SKY = 2.3, NET_RING_Y = 0.036, NET_RING_R = 0.3, NET_BAND = 0.055, NET_GAP = 0.15;
+const NET_CHEST = 1.3, NET_SKY = 2.3, NET_HOP = 0.7, NET_SKY_R = 1.4, NET_SKY_RING = 0.3, NET_RING_Y = 0.036, NET_RING_R = 0.3, NET_BAND = 0.055, NET_GAP = 0.15;
 // (the meshes' room: every network a scene may hold (LIMITS.n); a node's ring, a band a thread (11 at most), the spark's flare
 // and the one-world flare)
 const NET_RINGS = LIMITS.n * NET_MAX * (NET_MAX + 3), NET_LINES = LIMITS.n * NET_LINKS;
@@ -207,6 +207,9 @@ function netDerive(it) {
   }
   return (it.nd = D);
 }
+// is node i far from node me in the shortcut phase (3 hops or more in the woven web, or on another island, neither with a
+// shortcut yet: its ring red for me)
+const netFarOf = (D, me, i) => me !== undefined && me !== i && !D.sc[me] && !D.sc[i] && (D.far[me * D.N + i] < 0 || D.far[me * D.N + i] >= 3);
 // where a game is at room moment Tr: 'idle' (no game, or over: threads still form, the quiet mode), 'count', 'weave',
 // 'spark', 'shortcut', 'spark2' or 'end'
 function netPhase(D, Tr) {
@@ -219,21 +222,40 @@ function netPhase(D, Tr) {
   if (Tr < D.done) return 'end';
   return 'idle';
 }
-// the constellation: each node's place in the sky (x, z about its middle, the hub there), from the hops between them (a
-// few fixed steps from places seeded by node index: no chance, the same on every device)
+// the constellation: each node's place in the sky (x, z about its middle), a pure function of the outcome (the same on
+// every device): the hub in the middle, the others on rings by their hops from it (NET_HOP apart, the outermost at most
+// NET_SKY_R: about 2.8 m across), each ring's nodes spread evenly by angle in the order of a walk down the spark-like tree
+// from the hub (neighbours in index order, so a node's children sit together) and turned to sit by their parents, so threads
+// cross little; the nodes of other islands from the ring outside on, island by island, each from its lowest node. Made once as the end begins (D.lay)
 function netLayout(D) {
   if (D.lay) return D.lay;
-  const N = D.N, H = netHops(D.adj, N), x = new Float64Array(N), z = new Float64Array(N);
-  for (let i = 0; i < N; i++) { const a = 2 * Math.PI * i / Math.max(1, N); x[i] = Math.cos(a) * 1.2; z[i] = Math.sin(a) * 1.2; }
-  for (let k = 0; k < 120; k++) {
-    const st = 0.02 + 0.25 * (1 - k / 120);
-    for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
-      const h = H[i * N + j], want = 0.5 * (h < 0 ? 4.5 : h), dx = x[j] - x[i], dz = z[j] - z[i], d = Math.hypot(dx, dz) || 1e-6, f = st * 0.5 * (d - want) / d;
-      x[i] += dx * f; z[i] += dz * f; x[j] -= dx * f; z[j] -= dz * f;
+  const N = D.N, x = new Float64Array(N), z = new Float64Array(N), dep = new Int8Array(N).fill(-1), par = new Int8Array(N).fill(-1), order = [];
+  if (!N) return (D.lay = { x, z });
+  const c = D.hub >= 0 ? D.hub : 0, T = netBfs(D.adj, N, c);
+  // (the walk: depth first down the tree, children in index order)
+  const walk = (r, B, d0) => {
+    const st = [r];
+    while (st.length) {
+      const u = st.pop();
+      dep[u] = d0 + B.d[u]; order.push(u);
+      for (let v = N - 1; v >= 0; v--) if (B.par[v] === u && B.d[v] === B.d[u] + 1) { par[v] = u; st.push(v); }
     }
+  };
+  walk(c, T, 0);
+  // (other islands: one ring outside, each island walked from its lowest node)
+  for (let i = 0; i < N; i++) if (dep[i] < 0) walk(i, netBfs(D.adj, N, i), T.h + 1);
+  let top = 0;
+  for (let i = 0; i < N; i++) if (dep[i] > top) top = dep[i];
+  const sp = top ? Math.min(NET_HOP, NET_SKY_R / top) : NET_HOP, ang = new Float64Array(N);
+  for (let h = 1; h <= top; h++) {
+    const ring = order.filter(i => dep[i] === h), n = ring.length;
+    if (!n) continue;
+    // (turned so the ring's nodes sit by their parents on the ring inside: the mean of the angles between)
+    let sx = 0, sz = 0;
+    ring.forEach((i, k) => { if (par[i] >= 0 && dep[par[i]] > 0) { const a = ang[par[i]] - 2 * Math.PI * k / n; sx += Math.cos(a); sz += Math.sin(a); } });
+    const ph = sx || sz ? Math.atan2(sz, sx) : -Math.PI / 2;
+    ring.forEach((i, k) => { ang[i] = ph + 2 * Math.PI * k / n; x[i] = Math.cos(ang[i]) * sp * h; z[i] = Math.sin(ang[i]) * sp * h; });
   }
-  const c = D.hub >= 0 ? D.hub : 0, cx = N ? x[c] : 0, cz = N ? z[c] : 0;
-  for (let i = 0; i < N; i++) { x[i] -= cx; z[i] -= cz; }
   return (D.lay = { x, z });
 }
 
@@ -484,9 +506,21 @@ function netWords(it, D, Tr) {
     return L;
   };
   if (ph === 'count') return [String(Math.max(1, 3 - Math.floor((Tr - D.at) / 1000)))];
-  if (ph === 'weave') return [D.ncomp === 1 && D.N >= 2 ? 'ONE WORLD' : 'WEAVE', 'Get the whole room into one colour.', left(D.s1)];
+  if (ph === 'weave') {
+    // (the colours left: the islands among the nodes here, live, while more than one)
+    const n = netColours(it, D);
+    return n > 1 ? [D.ncomp === 1 && D.N >= 2 ? 'ONE WORLD' : 'WEAVE', 'Get the whole room into one colour.', `${n} colours left.`, left(D.s1)] : [D.ncomp === 1 && D.N >= 2 ? 'ONE WORLD' : 'WEAVE', 'Get the whole room into one colour.', left(D.s1)];
+  }
   if (ph === 'spark') return spark(D.sp1, D.s1);
-  if (ph === 'shortcut') return ['SHORTCUT', 'One new thread each, to someone glowing red. They are far from you in the web.', left(D.s2)];
+  if (ph === 'shortcut') {
+    // (this device's own words: its shortcut made; nobody red for it (or not a node), while others are still far apart)
+    const me = D.idx.get(netMe());
+    if (me !== undefined && D.sc[me]) return ['SHORTCUT', 'Your shortcut is made.', left(D.s2)];
+    let red = false;
+    if (me !== undefined) for (let i = 0; i < D.N && !red; i++) red = netFarOf(D, me, i);
+    if (!red) return ['SHORTCUT', 'Nobody is far from you.', 'Help two others meet.', left(D.s2)];
+    return ['SHORTCUT', 'One new thread each, to someone glowing red. They are far from you in the web.', left(D.s2)];
+  }
   if (ph === 'spark2') return spark(D.sp2, D.s2);
   if (ph === 'end') {
     // (the small world only where the shortcuts shortened the same reach; already small only where both reached everyone in 3
@@ -500,6 +534,14 @@ function netWords(it, D, Tr) {
   }
   return ['SMALL WORLD', 'Stand close to someone and a thread joins you.', 'Press the stone to play.'];
 }
+// the islands among the nodes here (this device's own: the nodes it has a place for), counted without making anything
+function netColours(it, D) {
+  const R = it.nt;
+  if (!R) return D.ncomp;
+  let m = 0, n = 0;
+  for (let i = 0; i < D.N; i++) if (R.have[i] && !(m & (1 << D.comp[i]))) { m |= 1 << D.comp[i]; n++; }
+  return n;
+}
 function netBoard(id, Tr) {
   const it = netRec(id);
   if (!it) return null;
@@ -508,7 +550,7 @@ function netBoard(id, Tr) {
   return { lines: R.bLines, rev: R.bRev, text };
 }
 // the words the arch's sign, the bench's sign and the stone show (the owner's, verbatim)
-const NET_SIGNS = { arch: ['Walk through to become a node.', 'Who you stand close to is shared with this room until the next game.', 'The bench is for watching.'], bench: ['Watch from here'], start: ['Press to play'] };
+const NET_SIGNS = { arch: ['Walk through to become a node.', 'Who is in, and who you stand close to, is shared with this room until the next game or Forget.', 'The bench is for watching.'], bench: ['Watch from here'], start: ['Press to play', 'Please walk.'] };
 
 // ----------------------------------------------------------------- drawing --
 // one root in the items' frame: the rings and their bands and flares (one instanced draw), the threads (one), the sparks
@@ -559,12 +601,12 @@ const _nPal = NET_PAL.map(c => new THREE.Color(c));
 function netAt(it, D, i, Tr, chest, mid, out) {
   const R = it.nt, g = R.gp[i];
   out.set(g.x, chest ? NET_CHEST : NET_RING_Y, g.z);
-  if (D.at && Tr >= D.e && Tr < D.done) {
-    const L = netLayout(D), k = smooth(Math.min(1, (Tr - D.e) / NET_RISE)) * smooth(Math.min(1, (D.done - Tr) / NET_RISE));
-    out.lerp(_np2.set(mid.x + L.x[i], NET_SKY, mid.z + L.z[i]), k);
-  }
+  const k = netLift(D, Tr);
+  if (k > 0) { const L = netLayout(D); out.lerp(_np2.set(mid.x + L.x[i], NET_SKY, mid.z + L.z[i]), k); }
   return out;
 }
+// how far the end has lifted the web into the sky (0 on the floor, 1 risen): 2 s up, 2 s down
+const netLift = (D, Tr) => (D.at && Tr >= D.e && Tr < D.done ? smooth(Math.min(1, (Tr - D.e) / NET_RISE)) * smooth(Math.min(1, (D.done - Tr) / NET_RISE)) : 0);
 const _nMid = new THREE.Vector3();
 // a ring this frame (nr: the rings so far, the frame's own count)
 let _nr = 0;
@@ -587,6 +629,8 @@ function netDraw(Tr, hsOk) {
     // (the colours eased by the time since the last frame, a tenth of a second: the same at any frame rate)
     const ek = R.cT < 0 ? 1 : 1 - Math.exp(-clamp(Tr - R.cT, 0, 1000) / 100);
     R.cT = Tr;
+    // (in the sky the rings and their bands shrink to NET_SKY_RING of their size, about 9 cm, and the threads thin)
+    const lk = netLift(D, Tr), rs = 1 + (NET_SKY_RING - 1) * lk;
     for (let i = 0; i < D.N; i++) {
       const want = _nPal[D.comp[i] % _nPal.length];
       if (R.colId[i] !== D.nodes[i]) { R.colId[i] = D.nodes[i]; R.col[i].copy(want); }
@@ -596,10 +640,10 @@ function netDraw(Tr, hsOk) {
       netAt(it, D, i, Tr, false, _nMid, _np);
       _nc.copy(R.col[i]);
       if (S && ph !== 'end') { const reached = S.d[i] >= 0 && Tr >= s0 + S.d[i] * beat; if (!reached) _nc.multiplyScalar(0.22); }
-      const far = ph === 'shortcut' && me !== undefined && me !== i && !D.sc[me] && !D.sc[i] && (D.far[me * D.N + i] < 0 || D.far[me * D.N + i] >= 3);
+      const far = ph === 'shortcut' && netFarOf(D, me, i);
       // (far: larger, brighter and 3 mm up, so it reads over the bands)
-      if (far) { _nc.copy(_nRed).multiplyScalar(0.88 + 0.12 * Math.sin(Tr / 160)); _np.y += 0.003; ring(_np, NET_RING_R * 1.35 * sw, _nc); _np.y -= 0.003; } else ring(_np, NET_RING_R * sw, _nc);
-      for (let b = 0; b < D.deg[i]; b++) ring(_np, (NET_RING_R + NET_BAND * (b + 1)) * sw, R.col[i]);
+      if (far) { _nc.copy(_nRed).multiplyScalar(0.88 + 0.12 * Math.sin(Tr / 160)); _np.y += 0.003; ring(_np, NET_RING_R * 1.35 * sw, _nc); _np.y -= 0.003; } else ring(_np, NET_RING_R * sw * rs, _nc);
+      for (let b = 0; b < D.deg[i]; b++) ring(_np, (NET_RING_R + NET_BAND * (b + 1)) * sw * rs, R.col[i]);
       // (the spark's flare as it arrives: a ring that grows for 0.6 s)
       if (S) { const ta = s0 + S.d[i] * beat; if (S.d[i] >= 0 && Tr >= ta && Tr < ta + 600) ring(_np, NET_RING_R + 0.6 * (Tr - ta) / 600, _nWhite); }
       // (one world: a gold ring from every node at once, 0.9 s)
@@ -614,7 +658,7 @@ function netDraw(Tr, hsOk) {
       const len = _nd.length();
       if (len < 1e-4) continue;
       _nq.setFromUnitVectors(_ny, _nd.divideScalar(len));
-      _nm.compose(_np, _nq, _ns.set(0.012, len, 0.012));
+      _nm.compose(_np, _nq, _ns.set(0.012 - 0.004 * lk, len, 0.012 - 0.004 * lk));
       TH.setMatrixAt(nt, _nm);
       _nc.copy(R.col[l.a]);
       if (l.s) _nc.lerp(_nWhite, 0.45);
@@ -638,18 +682,19 @@ function netDraw(Tr, hsOk) {
     // the crown over the hub (lifted with it at the end); it hops there when the lead changes
     if (D.hub >= 0 && R.have[D.hub] && nc < LIMITS.n) {
       const C = R.crown, ph2 = ph === 'end';
-      if (ph2) netAt(it, D, D.hub, Tr, false, _nMid, _np).y += 0.25; else _np.copy(R.top[D.hub]);
+      if (ph2) netAt(it, D, D.hub, Tr, false, _nMid, _np).y += 0.25 - 0.13 * lk; else _np.copy(R.top[D.hub]);
       if (C.i !== D.hub) { if (C.seen) { C.from.copy(C.p); C.at = Tr; } C.i = D.hub; C.seen = true; }
       const u = (Tr - C.at) / 600;
       if (u < 1) _np.lerpVectors(C.from, _np, smooth(u)).y += 0.5 * Math.sin(Math.PI * u);
       C.p.copy(_np);
       _nq.setFromAxisAngle(_ny, (Tr / 1500) % (2 * Math.PI));
-      _nm.compose(_np, _nq, _ns.set(1, 1, 1));
+      _nm.compose(_np, _nq, _ns.setScalar(1 - 0.3 * lk));
       CR.setMatrixAt(nc, _nm); CR.setColorAt(nc, _nGold); nc++;
     }
   }
   netUsed(RG, _nr); netUsed(TH, nt); netUsed(SP, ns); netUsed(CR, nc);
-  NET.drawn = { rings: _nr, threads: nt, sparks: ns, crown: nc };
+  const W = NET.drawn || (NET.drawn = { rings: 0, threads: 0, sparks: 0, crown: 0 });
+  W.rings = _nr; W.threads = nt; W.sparks = ns; W.crown = nc;
   NET.root.visible = _nr + nt + ns + nc > 0;
   if (NET.root.visible) wkTouch(NET.root);
 }
@@ -714,7 +759,7 @@ function netState(id) {
   const it = netRec(id);
   if (!it) return null;
   const D = netDerive(it), Tr = netClock(), R = it.nt || (it.nt = netRt()), me = D.idx.get(netMe());
-  const far = i => netPhase(D, Tr) === 'shortcut' && me !== undefined && me !== i && !D.sc[me] && !D.sc[i] && (D.far[me * D.N + i] < 0 || D.far[me * D.N + i] >= 3);
+  const far = i => netPhase(D, Tr) === 'shortcut' && netFarOf(D, me, i);
   const sp = S => (S ? { start: D.nodes[D.start] || '', h: S.h, n: S.n, N: D.N, d: Array.from(S.d) } : null);
   return {
     rec: JSON.parse(JSON.stringify(it.rec)), out: STU.nr.get(id) || null, phase: netPhase(D, Tr), now: Tr,
@@ -723,7 +768,7 @@ function netState(id) {
     links: D.links.map(l => [D.nodes[l.a], D.nodes[l.b], l.t, l.s]), comps: D.ncomp, hub: D.hub >= 0 ? D.nodes[D.hub] : '',
     referee: NET.refNow || '', me: netMe(), keepers: netKeepers(it), hidden: R.kHide.slice(),
     board: netBoard(id, Tr), spark1: D.at ? sp(D.sp1) : null, spark2: D.at ? sp(D.sp2) : null, best: D.best, bestNew: D.at ? D.bestNew : -1,
-    drawn: NET.drawn || null, chimes: NET.chimes, heard: NET.heard, log: NET.log.slice(-40),
+    drawn: NET.drawn ? Object.assign({}, NET.drawn) : null, chimes: NET.chimes, heard: NET.heard, log: NET.log.slice(-40),
   };
 }
 const netStates = () => Object.fromEntries(netItems().map(it => [it.id, netState(it.id)]));

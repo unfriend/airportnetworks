@@ -53,7 +53,7 @@ function cvsWrap(x, s, w) {
 // one that hides things); on a screen its panel (its playlist paused meanwhile); on an object its materials named Board.
 // Each device draws its own: nothing is sent. Big B612 type, readable from 4 m on a 2 m board.
 const NETB = new Map();   // (network id -> { S: its canvas, target, kind, mats, rev, bar, tick, draws })
-const NETB_NAME = /^board$/i, NETB_MATS = new WeakMap(), NETB_BAR = 500;
+const NETB_NAME = /^(net)?board$/i, NETB_MATS = new WeakMap(), NETB_BAR = 500;
 const NETB_COL = { idle: '#46d9ff', count: '#ffd166', weave: '#7ae582', one: '#ffc933', spark: '#ffffff', shortcut: '#ff6b6b', spark2: '#ffffff', end: '#b388ff' };
 // the picture's size for its board: the long side 1024, the other by the shape's front or a screen's 16:9 (objects 2:1)
 function netbSize(t) {

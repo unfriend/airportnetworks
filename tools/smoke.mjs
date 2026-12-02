@@ -10280,7 +10280,7 @@ if (runs('studio network')) {
     await nap(300);
     const b = await ss(`(() => { const W = window.__nw; W.walk(${T3 + 400}, ${T3 + 400}, ${J(WV)}); window.__T = ${T3 + 450}; const ok = pressFire('stn001'); W.walk(${T3 + 500}, ${T3 + 4400}, ${J(WV)}); const s = W.s();
       const o = [ok, s.out.g, s.out.at, s.out.pn, W.links()]; W.walk(${T3 + 4500}, ${T3 + 4800}, ${J(WV)}); return o.concat([W.links(), W.s().links.map(l => l[2]).join(), W.s().board.lines.join(' / ')]); })()`);
-    if (J(b.slice(0, 5)) !== J([true, 1, T3, 2, '']) || b[5] !== '@a1-@a2,@a2-@a3' || b[6] !== `${T3 + 4500},${T3 + 4500}` || b[7] !== 'WEAVE / Get the whole room into one colour. / 0:09') out.push('a press while counting taken (pn 2) and ignored; those who stood together all along joined a hold after the weave began, not before: ' + J(b));
+    if (J(b.slice(0, 5)) !== J([true, 1, T3, 2, '']) || b[5] !== '@a1-@a2,@a2-@a3' || b[6] !== `${T3 + 4500},${T3 + 4500}` || b[7] !== 'WEAVE / Get the whole room into one colour. / 6 colours left. / 0:09') out.push('a press while counting taken (pn 2) and ignored; those who stood together all along joined a hold after the weave began, not before: ' + J(b));
     const c = await ss(`(() => { const W = window.__nw; W.walk(${T3 + 4900}, ${T3 + 12900}, ${J(WV2)}); const s = W.s(); const o = [W.links(), JSON.stringify(s.times)];
       W.walk(${T3 + 13000}, ${X1}, ${J(SC1)}); STUDIO.netFake({ me: '@a1' }); const s1 = W.s(); o.push(JSON.stringify(s1.spark1), W.far(), s1.phase);
       W.walk(${X1 + 100}, ${X1 + 2600}, ${J(SC1)}); o.push(W.links());
@@ -10302,9 +10302,12 @@ if (runs('studio network')) {
     if (lk3 !== lk2) out.push('a second shortcut for a1 (by kpr004) refused: ' + lk3);
     if (sp2 !== J({ start: '@a1', h: 2, n: 4, N: 8, d: [-1, -1, -1, -1, 0, 1, 2, 1] }) || ph2 !== 'end') out.push('the second spark: 4 of 8 in 2 hops, then the end: ' + J([sp2, ph2]));
     if (ph3 !== 'idle' || nl !== 4 || best !== -1) out.push('idle after, the threads kept, no best (nobody reached all): ' + J([ph3, nl, best]));
-    const left = (h, n) => Array.from({ length: n }, (_, i) => `${h} / 0:${String(n - i).padStart(2, '0')}`);
-    const want = ['3', '2', '1', ...left('WEAVE / Get the whole room into one colour.', 10), 'SPARK / It travels only along threads.', 'SPARK / It reached 4 of 8 in 3 hops. / 4 never heard of it.',
-      ...left('SHORTCUT / One new thread each, to someone glowing red. They are far from you in the web.', 10), 'SPARK / It travels only along threads.', 'SPARK / It reached 4 of 8 in 2 hops. / 4 never heard of it.',
+    // (the weave's colours left: the islands among the nodes here, 8, then 6 as a1-a2-a3 join, 5 with kpr005; the shortcuts'
+    // words this device's own: not a node yet (the pretend own node set just after), far ones for a1, then its shortcut made)
+    const left = (h, a, b) => Array.from({ length: a - b + 1 }, (_, i) => `${h} / 0:${String(a - i).padStart(2, '0')}`), WT = 'WEAVE / Get the whole room into one colour.', SC = 'SHORTCUT / ';
+    const want = ['3', '2', '1', ...left(WT + ' / 8 colours left.', 10, 9), ...left(WT + ' / 6 colours left.', 9, 7), ...left(WT + ' / 5 colours left.', 7, 1), 'SPARK / It travels only along threads.', 'SPARK / It reached 4 of 8 in 3 hops. / 4 never heard of it.',
+      SC + 'Nobody is far from you. / Help two others meet. / 0:10', ...left(SC + 'One new thread each, to someone glowing red. They are far from you in the web.', 10, 6), ...left(SC + 'Your shortcut is made.', 6, 1),
+      'SPARK / It travels only along threads.', 'SPARK / It reached 4 of 8 in 2 hops. / 4 never heard of it.',
       '3 hops, then 2. / A few shortcuts make a small world.', 'SMALL WORLD / Stand close to someone and a thread joins you. / Press the stone to play.'];
     if (J(boards) !== J(want)) out.push('the board\'s words through the game: ' + J(boards));
     if (phases !== 'count,weave,spark,shortcut,spark2,end,idle') out.push('the phases: ' + phases);
@@ -10334,7 +10337,7 @@ if (runs('studio network')) {
   // kpr002, and kpr007-kpr008 apart; then the ring of eight
   const TG = DONE + 30000, TG2 = TG + 70000, TG3 = TG2 + 62000, lk = (a, b, t, s) => ['kpr00' + a, 'kpr00' + b, t, s || 0];
   const WEB = { g: 7, at: TG, nodes: KP, links: [lk(1, 2, TG + 4000), lk(2, 3, TG + 4000), lk(3, 4, TG + 4000), lk(4, 5, TG + 4000), lk(2, 6, TG + 4000), lk(7, 8, TG + 4000)], best: 5 };
-  await step('studio network: a known web from the room (this device not the referee: it writes nothing): two islands, the hub, the drawing; the spark from the least-linked (lowest id) reaches 6 of 8 in 4 hops; far for kpr001 while shortcutting; with its shortcut 2 hops; the end with the room\'s best; the ring of eight: ONE WORLD (the spark 5 s after it), 4 hops then 4 (not already small: more than 3), the best 4; a star: no shortcuts and no second spark, already small', async () => {
+  await step('studio network: a known web from the room (this device not the referee: it writes nothing): two islands, the hub, the drawing; the spark from the least-linked (lowest id) reaches 6 of 8 in 4 hops; far for kpr001 while shortcutting; with its shortcut 2 hops; the end with the room\'s best; the ring of eight: ONE WORLD (the spark 5 s after it), 4 hops then 4 (not already small: more than 3), the best 4, its constellation 2.8 m across; a star: no shortcuts and no second spark, already small; a star with a tail: this device\'s own shortcut words (nobody far, not a node, red ones, its shortcut made), never in the room; the weave\'s colours left', async () => {
     const out = [];
     const r = await ss(`(() => {
       const W = window.__nw, o = {}, w0 = NET.log.filter(x => x[0] === 'write').length, B = () => W.s().board.lines.join(' / ');
@@ -10342,23 +10345,35 @@ if (runs('studio network')) {
       let s = W.s(); o.weave = [s.phase, s.comps, s.hub, s.referee, B(), JSON.stringify(s.drawn), s.hidden.length];
       W.go(${TG + 13600}, null); s = W.s(); o.spark = [s.phase, JSON.stringify(s.spark1), s.drawn.sparks];
       W.go(${TG + 18400}, null); o.reach = B();
-      W.go(${TG + 24500}, null); o.far = [W.s().phase, W.far()];
-      W.room(${J(Object.assign({}, WEB, { links: WEB.links.concat([lk(1, 5, TG + 25000, 1)]) }))}); W.go(${TG + 25500}, null); o.far.push(W.far());
+      W.go(${TG + 24500}, null); o.far = [W.s().phase, W.far()]; o.farB = B();
+      W.room(${J(Object.assign({}, WEB, { links: WEB.links.concat([lk(1, 5, TG + 25000, 1)]) }))}); W.go(${TG + 25500}, null); o.far.push(W.far()); o.farB2 = B();
       W.go(${TG + 34100}, null); s = W.s(); o.sp2 = [s.phase, JSON.stringify(s.spark2), JSON.stringify(s.times)];
       W.go(${TG + 42700}, null); o.end = [W.s().phase, B()];
       W.room(${J({ g: 8, at: TG2, nodes: KP, links: KP.map((k, i) => [k, KP[(i + 1) % 8], TG2 + 4000, 0]), best: 5 })}); W.go(${TG2 + 3500}, null); o.one = [W.s().comps, B()];
       W.go(${TG2 + 41100}, null); s = W.s(); o.ring = [s.phase, JSON.stringify([s.spark1.h, s.spark1.n, s.spark2.h, s.bestNew]), B()];
+      // (its constellation: the hub kpr001 in the middle, 4 hop rings 0.35 m apart, so 2.8 m across, two nodes a ring but the last)
+      { const L = netLayout(netDerive(netRec('net001'))), rr = KP => KP.map((k, i) => +Math.hypot(L.x[i], L.z[i]).toFixed(2)); o.lay = rr(${J(KP)}); }
       W.room(${J({ g: 9, at: TG3, nodes: KP, links: KP.slice(1).map(k => ['kpr001', k, TG3 + 4000, 0]), best: 4 })}); W.go(${TG3 + 3500}, null); W.go(${TG3 + 9100}, null); W.go(${TG3 + 17700}, null); s = W.s();
       o.star = [s.phase, JSON.stringify(s.times), B(), NET.log.filter(x => x[0] === 'ev' && x[1].t >= ${TG3}).map(x => x[1].ev).filter(e => e !== 'link' && e !== 'merge' && e !== 'one').join()];
+      // (a star with a tail: kpr001 linked to kpr002 to kpr007, kpr007 to kpr008; kpr002 and kpr008 3 hops apart, so the
+      // shortcuts run, but nobody is far from kpr001: its own words; anyone who is not a node the same; kpr002 sees red)
+      const TG4 = ${TG3 + 40000};
+      W.room(${J({ g: 10, at: TG3 + 40000, nodes: KP, links: KP.slice(1, 7).map(k => ['kpr001', k, TG3 + 44000, 0]).concat([['kpr007', 'kpr008', TG3 + 44000, 0]]) })}); W.go(TG4 + 3500, null); W.go(TG4 + 20000, null);
+      o.near = [W.s().phase, B()]; STUDIO.netFake({ ref: 'zz', me: '@nobody' }); W.go(TG4 + 20100, null); o.near.push(B()); STUDIO.netFake({ ref: 'zz', me: 'kpr002' }); W.go(TG4 + 20200, null); o.near.push(B(), W.far());
+      o.nearState = /Nobody|shortcut is made|glowing/.test(JSON.stringify(HOST.cur.collab.state()));
       o.wrote = NET.log.filter(x => x[0] === 'write').length - w0; o.out = JSON.stringify(W.s().out);
       STUDIO.netFake({ ref: null, me: null }); return o; })()`);
-    if (J(r.weave) !== J(['weave', 2, 'kpr002', 'zz', 'WEAVE / Get the whole room into one colour. / 0:10', '{"rings":20,"threads":6,"sparks":0,"crown":1}', 0])) out.push('weaving: two islands, the hub kpr002, the referee elsewhere, every stand-in shown and drawn (8 rings and 12 bands, 6 threads, the crown): ' + J(r.weave));
+    if (J(r.weave) !== J(['weave', 2, 'kpr002', 'zz', 'WEAVE / Get the whole room into one colour. / 2 colours left. / 0:10', '{"rings":20,"threads":6,"sparks":0,"crown":1}', 0])) out.push('weaving: two islands, the hub kpr002, the referee elsewhere, every stand-in shown and drawn (8 rings and 12 bands, 6 threads, the crown): ' + J(r.weave));
     if (r.spark[0] !== 'spark' || r.spark[1] !== J({ start: 'kpr001', h: 4, n: 6, N: 8, d: [0, 1, 2, 3, 4, 2, -1, -1] }) || r.spark[2] !== 1) out.push('the spark from kpr001 (least linked, lowest id), one spark crossing at half a beat: ' + J(r.spark));
     if (r.reach !== 'SPARK / It reached 6 of 8 in 4 hops. / 2 never heard of it.') out.push('after its last hop: ' + r.reach);
     if (J(r.far) !== J(['shortcut', 'kpr004,kpr005,kpr007,kpr008', ''])) out.push('far for kpr001: 3 hops or more and the other island; none once it has a shortcut: ' + J(r.far));
     if (r.sp2[0] !== 'spark2' || r.sp2[1] !== J({ start: 'kpr001', h: 2, n: 6, N: 8, d: [0, 1, 2, 2, 1, 2, -1, -1] }) || r.sp2[2] !== J({ at: TG, s1: TG + 13000, x1: TG + 24000, s2: TG + 34000, e: TG + 42600, done: TG + 62600 })) out.push('the second spark with the shortcut: 2 hops; the moments: ' + J(r.sp2));
+    if (r.farB !== 'SHORTCUT / One new thread each, to someone glowing red. They are far from you in the web. / 0:10' || r.farB2 !== 'SHORTCUT / Your shortcut is made. / 0:09') out.push('the board for kpr001: red ones far from it, then its shortcut made: ' + J([r.farB, r.farB2]));
+    const NB = 'SHORTCUT / Nobody is far from you. / Help two others meet. / 0:09';
+    if (J(r.near) !== J(['shortcut', NB, NB, 'SHORTCUT / One new thread each, to someone glowing red. They are far from you in the web. / 0:09', 'kpr008']) || r.nearState !== false) out.push('a star with a tail while shortcutting: nobody far from its middle (its own words), the same for one who is not a node, kpr002 sees kpr008 red; none of it in the room: ' + J([r.near, r.nearState]));
     if (J(r.end) !== J(['end', '4 hops, then 2. / A few shortcuts make a small world. / Room best: 5 hops'])) out.push('the end, the room\'s best from the outcome: ' + J(r.end));
     if (J(r.one) !== J([1, 'ONE WORLD / Get the whole room into one colour. / 0:06'])) out.push('the ring of eight while weaving: ONE WORLD, the spark 5 s after the thread that made it: ' + J(r.one));
+    if (J(r.lay) !== J([0, 0.35, 0.7, 1.05, 1.4, 1.05, 0.7, 0.35])) out.push('the ring\'s constellation: the hub in the middle, a ring a hop, 2.8 m across: ' + J(r.lay));
     if (J(r.ring) !== J(['end', '[4,8,4,4]', '4 hops, then 4. / It reached 8 of 8 in 4 hops. / Room best: 4 hops'])) out.push('the ring\'s end: every node reached in 4 hops twice (more than 3: not already small), the best 4: ' + J(r.ring));
     if (J(r.star) !== J(['end', J({ at: TG3, s1: TG3 + 9000, x1: TG3 + 17600, s2: TG3 + 17600, e: TG3 + 17600, done: TG3 + 37600 }), '2 hops, then 2. / The web was already small. / Room best: 2 hops', 'spark,end']))
       out.push('a star (nobody 3 hops from anybody): the weave ends 5 s after one world, no shortcuts and no second spark, already small: ' + J(r.star));
@@ -10368,7 +10383,7 @@ if (runs('studio network')) {
 
   await step('studio network: fill: 3 with nobody in shows the first three stand-ins and hides five; 0 hides them all and draws nothing', async () => {
     const r = await ss(`(() => {
-      const W = window.__nw, T = ${TG3 + 40000}, o = [], sh = () => ${J(KP)}.map(i => +STU.items.get(i).shown).join('');
+      const W = window.__nw, T = ${TG3 + 70000}, o = [], sh = () => ${J(KP)}.map(i => +STU.items.get(i).shown).join('');
       STUDIO.netForget('net001'); setRec('net001', { fill: 3 }); W.walk(T, T + 1000, null); o.push(W.nodes(), W.s().hidden.join(), sh());
       setRec('net001', { fill: 0 }); W.walk(T + 1100, T + 2000, null); o.push(W.nodes(), sh(), NET.root.visible);
       return o; })()`);

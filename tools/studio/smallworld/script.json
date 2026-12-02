@@ -1,7 +1,7 @@
 {
-  "about": "Small World's spoken welcome: a personal trigger cube at the entrance plays it once. The main conversation's words (2 December 2026), verbatim. Rendered by node tools/studio/smallworld/voice.mjs (Kokoro-82M, af_heart, as tools/voice/README.md sets it up) into voice/00.mp3; make.mjs then puts it into the scene as sounds/voice-00.mp3.",
+  "about": "Small World's spoken welcome: a personal trigger cube at the entrance plays it once. The main conversation's words (2 December 2026; the second fix round), verbatim. Rendered by node tools/studio/smallworld/voice.mjs (Kokoro-82M, af_heart, as tools/voice/README.md sets it up) into voice/00.mp3; make.mjs then puts it into the scene as sounds/voice-00.mp3.",
   "voice": "af_heart",
   "lines": [
-    { "n": 0, "title": "Welcome", "text": "Welcome to Small World. In here, you are part of a network. Walk through the arch to join in, or watch from the bench. Stand close to someone for a moment, and a thread joins you. Press the stone to start a game. First you weave: try to get the whole room into one colour. Then a spark is let loose. It can only travel along your threads. Then everyone gets one shortcut, to someone far away in the web. Watch what that does to the spark." }
+    { "n": 0, "title": "Welcome", "text": "Welcome to Small World. In here, you are part of a network. Walk through the arch to join in, or watch from the bench. Stand close to someone for a moment, and a thread joins you. The lantern-keepers count too, even the shy one. Press the stone to start a game. First you weave: try to get the whole room into one colour. Then a spark is let loose. It can only travel along your threads. Then everyone gets one shortcut, to someone far away in the web. Watch what that does to the spark. And please walk. Nobody needs to run." }
   ]
 }

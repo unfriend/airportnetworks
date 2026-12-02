@@ -161,12 +161,13 @@
       const { g, fh } = F, k = W / 640, pad = Math.round(26 * k);
       g.fillStyle = '#151c2e'; g.fillRect(0, 0, W, fh);
       g.strokeStyle = SW.C.warm; g.globalAlpha = 0.55; g.lineWidth = Math.max(2, 3 * k); XP.rr(g, pad / 2, pad / 2, W - pad, fh - pad, 10 * k); g.stroke(); g.globalAlpha = 1;
-      let y = pad + 6 * k;
+      // (middle: the whole block of lines centred, worked out first)
+      const fit = (l, i) => { const size = Math.round((i ? s.size : s.big) * k), wt = i ? '' : 'bold'; g.font = `${wt} ${size}px ${XP.F.ui}`.trim(); return { size, lh: Math.round(size * 1.25), wt, lines: XP.wrap(g, l, W - 2.4 * pad) }; };
+      const tall = s.lines.reduce((a, l, i) => { const f = fit(l, i); return a + f.lines.length * f.lh; }, 0) + Math.round(12 * k) * (s.lines.length - 1);
+      let y = s.middle ? Math.max(pad + 6 * k, (fh - tall) / 2) : pad + 6 * k;
       s.lines.forEach((l, i) => {
-        const size = Math.round((i ? s.size : s.big) * k), lh = Math.round(size * 1.25), wt = i ? '' : 'bold';
+        const { size, lh, wt, lines } = fit(l, i);
         g.font = `${wt} ${size}px ${XP.F.ui}`.trim();
-        const lines = XP.wrap(g, l, W - 2.4 * pad);
-        if (s.middle) y = Math.max(y, (fh - lines.length * lh) / 2);
         for (const x of lines) { XP.text(g, x, s.middle ? W / 2 : pad * 1.2, y + size * 0.82, { size, weight: wt || undefined, color: i ? SW.C.ink : SW.C.warm, align: s.middle ? 'center' : 'left' }); y += lh; }
         y += Math.round(12 * k);
       });

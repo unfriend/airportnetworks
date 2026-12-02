@@ -25,9 +25,9 @@ const GAP = 0.15;   // (the referee forgets a pair apart by near + GAP: e6zn_net
 export const BOARD_IDLE = ['SMALL WORLD', 'Stand close to someone and a thread joins you.', 'Press the stone to play.'];
 export const SIGNS = [
   { part: 'sign-arch', file: 'signs/arch.glb', w: 1.0, h: 0.62, px: 640, mid: 1.45, big: 40, size: 32,
-    lines: ['Walk through to become a node.', 'Who you stand close to is shared with this room until the next game.', 'The bench is for watching.'] },
+    lines: ['Walk through to become a node.', 'Who is in, and who you stand close to, is shared with this room until the next game or Forget.', 'The bench is for watching.'] },
   { part: 'sign-bench', file: 'signs/bench.glb', w: 0.62, h: 0.2, px: 512, mid: 1.1, big: 50, size: 30, middle: true, lines: ['Watch from here'] },
-  { part: 'sign-stone', file: 'signs/stone.glb', w: 0.5, h: 0.17, px: 512, mid: 0.8, big: 56, size: 30, middle: true, lines: ['Press to play'] },
+  { part: 'sign-stone', file: 'signs/stone.glb', w: 0.5, h: 0.22, px: 512, mid: 0.8, big: 56, size: 30, middle: true, lines: ['Press to play', 'Please walk.'] },
 ];
 
 // ------------------------------------------------------------------ the keepers --
