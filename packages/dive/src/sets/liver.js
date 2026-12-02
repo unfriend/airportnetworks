@@ -45,7 +45,7 @@ vec4 dlHex(vec2 q) { return dlHexW(dlWarp(q)); }   // (dlHexW: for a shader that
 // fields into relief.
 const vec3 DL_FILL = vec3(${DL_FILL_C});
 const vec2 DL_L2 = vec2(-0.57, 0.82);
-const vec3 DL_CAPS = vec3(0.55, 0.18, 0.15);   // (the capsule as it shows round the cut: mk.lm's look from straight above)
+const vec3 DL_CAPS = vec3(0.53, 0.22, 0.17);   // (the capsule as it shows round the cut: mk.lm's look from straight above, body.js's dome colour)
 const vec3 DL_FLAT = DL_FILL * 0.93;   // (the honeycomb's mean with its veins and tracts: the flat look past the room's rim)
 vec3 dlFill(float tx, vec4 h, float see, float rel) {
   vec3 c = DL_FILL * (0.88 + 0.24 * tx);
