@@ -64,7 +64,7 @@ const dlobOpen = Z => dlobPlane(Z) < 1;
 
 // GLSL: the hash, our cell's numbers, the look of a cut liver cell (also cell.js's cut face); needs DIVE_OCTAVE
 const DLOB_GLSL = (() => {
-  const D = DLOB, f = x => (+x).toFixed(6);
+  const D = DLOB, f = x => (+x).toFixed(6), T = DPAL.tissue;
   return `
 const float DL_U = ${f(D.U)}, DL_LOB = ${f(D.LOB)}, DL_R0 = ${f(D.R0)}, DL_N0 = ${f(D.N0)}, DL_WS = ${f(D.WS)}, DL_GROW = ${f(D.GROW)}, DL_SPLIT = ${f(D.SPLIT)};
 const float DL_CR = ${f(D.CR)}, DL_CY = ${f(D.CY)}, DL_RC = ${f(D.RC)}, DL_YC = ${f(D.YC)}, DL_GC = ${f(D.GC)}, DL_WC = ${f(D.WC)};
@@ -117,7 +117,7 @@ vec2 dlobMito(vec3 P, float pxum, float focus, vec3 pc, float e, vec3 nc, float 
 vec4 dlobCell(vec3 P, vec3 pc, float e, vec3 nc, float nr, float pxum, float focus) {
   float aa = 1.0 / max(pxum, 1e-4), lw = clamp(0.6 * pxum, 0.0, 1.0);
   // the cytoplasm dark (the light is in the blood and the nuclei), each cell a pillow: darker at its margin
-  vec3 c = vec3(0.48, 0.21, 0.25) * (0.84 + 0.32 * diveOctave(P, 6.0, pxum));
+  vec3 c = ${dpalV3(T.cyto)} * (0.84 + 0.32 * diveOctave(P, 6.0, pxum));
   c *= 0.84 + 0.18 * smoothstep(0.0, 3.0, e);
   // glycogen, a pale grain (calmer once magnified past its own size)
   c = mix(c, vec3(0.80, 0.50, 0.58), (0.34 - 0.27 * smoothstep(5.0, 16.0, pxum)) * smoothstep(0.58, 0.78, diveOctave(P + 31.0, 0.8, pxum)));
@@ -131,7 +131,7 @@ vec4 dlobCell(vec3 P, vec3 pc, float e, vec3 nc, float nr, float pxum, float foc
     float rs = sqrt(rs2), d = length(dn.xz);
     inN = (1.0 - smoothstep(rs - 0.5 * aa, rs + 0.5 * aa, d)) * smoothstep(0.5, 2.0, 2.0 * rs * pxum);
     float on = diveOctave(P + 17.0, 1.5, pxum), rim = smoothstep(rs - 1.4, rs - 0.3, d);
-    vec3 nu = vec3(0.60, 0.48, 0.86) * (0.80 + 0.40 * on);
+    vec3 nu = ${dpalV3(T.nucleus)} * (0.80 + 0.40 * on);
     nu *= 1.0 - 0.38 * rim * smoothstep(0.42, 0.7, on) - 0.18 * smoothstep(rs - 0.45 - aa, rs - 0.1, d);
     nu *= 1.0 + 0.22 * dot(dn.xz / max(d, 1e-4), dlobL) * smoothstep(rs * 0.55, rs, d);
     vec3 o = dn - vec3(0.3, -0.2, 0.25) * nr;
@@ -146,13 +146,13 @@ vec4 dlobCell(vec3 P, vec3 pc, float e, vec3 nc, float nr, float pxum, float foc
   }
   // the membrane between cells, a thin light line over the dark margin (none drawn where the plane runs along one:
   // nothing flashes)
-  c = mix(c, vec3(0.78, 0.50, 0.52), 0.6 * lw * (1.0 - smoothstep(0.3, 0.3 + aa, e)));
+  c = mix(c, ${dpalV3(T.membrane)}, 0.6 * lw * (1.0 - smoothstep(0.3, 0.3 + aa, e)));
   return vec4(c, 1.0 - inN * focus);
 }`;
 })();
 
 // the face's look beyond the liver's: plates, sinusoids, red cells, cells (lc: from the lobule's middle, lattice units)
-const DLOB_TISSUE = `
+const DLOB_TISSUE = (() => { const T = DPAL.tissue; return `
 vec3 dlobSinus(vec3 P, float r, float sl, float ws, vec3 sid, float pxum, float t, float sg) {
   float aa = 1.0 / max(pxum, 1e-4), lw = clamp(0.6 * pxum, 0.0, 1.0), wd = ws * 0.5 - sl;
   // the blood, pale and warm: the glowing channels running to the vein; its bed lower towards the walls, one wall lit
@@ -179,7 +179,7 @@ vec3 dlobSinus(vec3 P, float r, float sl, float ws, vec3 sid, float pxum, float 
     float th = max(DL_RB * sqrt(1.0 - r2) * (0.207 + 2.003 * r2 - 1.123 * r2 * r2), 1e-3);
     float k = (1.0 - smoothstep(1.0 - 0.5 * aa / DL_RB, 1.0, rho)) * (1.0 - smoothstep(0.5 * th - 0.5 * aa, 0.5 * th + 0.5 * aa, sl));
     float xn = clamp(sg * sl / (0.5 * th), -1.0, 1.0);
-    vec3 rc = vec3(0.88, 0.15, 0.14) * (0.70 + 0.42 * smoothstep(0.1, 0.8, rho)) * (1.0 + 0.30 * xn * dlobL.y * lw);
+    vec3 rc = ${dpalV3(T.blood)} * (0.70 + 0.42 * smoothstep(0.1, 0.8, rho)) * (1.0 + 0.30 * xn * dlobL.y * lw);
     rc += vec3(0.26, 0.12, 0.10) * pow(max(0.0, xn * sign(dlobL.y)), 4.0) * lw;
     c = mix(c, rc, k * clamp(DL_RT * pxum, 0.0, 1.0));
   }
@@ -216,9 +216,10 @@ vec3 dlobTissue(vec3 P, vec2 lc, vec2 cid, float pxum, float t) {
   vec3 pc = vec3((fr - 0.5) * DL_CR, (fract(uy) - 0.5) * DL_CY, xl - tc), cv = rid + vec3(0.0, k + 60.0, 0.0);
   vec3 nc = (vec3(dlobHash(cv, 11.0), dlobHash(cv, 12.0), dlobHash(cv, 13.0)) - 0.5) * vec3(6.0, 9.0, 4.0);
   return dlobCell(P, pc, e, nc, DL_RN * (0.88 + 0.24 * dlobHash(cv, 14.0)), pxum, 0.0).rgb;
-}`;
+}`; })();
 
 SETS.lobule = function (K) {
+  DIVE.medKey = true;   // (the re-keyed inside: dark cells, luminous blood; the medium matches, dive.js DIVE_MED_KEY)
   const { THREE } = K, set = K.newSet('lobule'), D = DLOB, Lkey = DIVE_LKEY.lobule, L = ZL(Lkey);
   const child = { at: [D.RC / D.U, D.YC / D.U, 0], q: [0, 0, 0, 1] };
   const RF = 12;   // the face's reach about the focus (lobule units): past it liver.js's face, the same picture, shows

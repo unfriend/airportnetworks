@@ -110,6 +110,7 @@ vec3 dlFeat(vec3 c, vec2 lc, vec2 cid, vec4 h, float see, float aa, float rel) {
 `;
 
 SETS.liver = function (K) {
+  DIVE.medKey = true;   // (the re-keyed inside, lobule.js's: the medium matches, dive.js DIVE_MED_KEY)
   const { THREE } = K, set = K.newSet('liver'), B = DBODY, Lkey = DIVE_LKEY.liver, L = ZL(Lkey), Ul = ZF('size_liver') / 2;
   const toL = p => B.rotP([p[0] - B.C[0], p[1] - B.C[1], p[2] - B.C[2]]).map(v => v / Ul);   // (P metres -> liver units)
   const child = { at: toL(B.lobule0), q: [0, 0, 0, 1] };
