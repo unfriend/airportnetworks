@@ -1,0 +1,549 @@
+// The dive (src/SPEC.md): one unbroken zoom from the whole Earth to the double helix. Helpers, not a set: pasted after
+// facts.js and before every set (src/build.mjs), so each set file may use them; the engine (engine/e2_scene.js) calls
+// diveApply once a frame, and so do src/harness.html and src/test-dive.mjs.
+//   One number: Z = log10 W, W the view's width in metres (2 view units: on a page the camera stands 3.5 units from the
+//   focus with a 32 degree view; in a headset the view ball's diameter). Z is a pure function of story time (diveZ),
+//   built from its rate (diveClock, section 1), and explore's walk is the same path with another Z.
+//   One fixed point: the focus, one base pair of the albumin gene, is the origin of every level's frame as drawn: each set
+//   stores x - F (F: the focus in its frame, diveFrames, float64) and its group sits at 0 with scale 10^(L - Z).
+//   The levels (DIVE_CHAIN) hang inside one group, DIVE.root, turned about the focus by the view's tilt (diveTilt) and,
+//   on a page, a slow turn about up (diveAz). The scale (sets/scale.js) hangs in GL.world beside it, in view units.
+
+// ------------------------------------------------------------------------------------------------- the bands --
+// The bands (section 2): Z from z0 to z1 over story seconds t0 to t1 (defaults: 240 s in all, until the narration's
+// sentence marks move them; diveCheck must still pass). key: the chapter's key; name: the chapter's name (the timeline,
+// the scale's read-out); set: the level in detail.
+const DIVE_BANDS = [
+  { key: 'earth', name: 'The Earth', z0: 7.3, z1: 6.0, t0: 0, t1: 22, set: 'globe' },
+  { key: 'river', name: 'A river in Europe', z0: 6.0, z1: 4.6, t0: 22, t1: 38, set: 'region' },
+  { key: 'city', name: 'The city', z0: 4.6, z1: 3.0, t0: 38, t1: 58, set: 'city' },
+  { key: 'park', name: 'A park, one person', z0: 3.0, z1: 0.3, t0: 58, t1: 82, set: 'park' },
+  { key: 'skin', name: 'Through the skin', z0: 0.3, z1: -1.0, t0: 82, t1: 106, set: 'body' },
+  { key: 'liver', name: 'The liver', z0: -1.0, z1: -2.0, t0: 106, t1: 122, set: 'liver' },
+  { key: 'lobules', name: 'Lobules', z0: -2.0, z1: -3.4, t0: 122, t1: 142, set: 'lobule' },
+  { key: 'cells', name: 'Among the cells', z0: -3.4, z1: -4.5, t0: 142, t1: 160, set: 'lobule' },
+  { key: 'cell', name: 'Inside one cell', z0: -4.5, z1: -5.3, t0: 160, t1: 178, set: 'cell' },
+  { key: 'nucleus', name: 'The nucleus', z0: -5.3, z1: -6.6, t0: 178, t1: 200, set: 'nucleus' },
+  { key: 'chromatin', name: 'Chromatin', z0: -6.6, z1: -7.7, t0: 200, t1: 222, set: 'chromatin' },
+  { key: 'helix', name: 'The double helix', z0: -7.7, z1: -8.4, t0: 222, t1: 240, set: 'helix' },
+];
+// the comfort band (section 1): decades a second, decades a second squared; the end ramps' length (s)
+const DIVE_RATE = { min: 0.03, max: 0.15, acc: 0.02, accEnd: 0.04, end: 3, slope: 0.08 };
+// the levels, outermost first: each the child of the one before (section 3, "The chain"); the frame whose +y is the
+// content's up (Vienna's local vertical): the first level below the globe
+const DIVE_CHAIN = ['globe', 'region', 'city', 'park', 'picnic', 'body', 'liver', 'lobule', 'cell', 'nucleus', 'chromatin', 'helix'];
+const DIVE_REF = 'region';
+// each level's size key in FACTS: L = log10 FACTS[key].n (the set declares L and Lkey; test D checks they agree)
+const DIVE_LKEY = { globe: 'size_earth', region: 'size_region', city: 'size_city', park: 'size_park', picnic: 'size_picnic',
+  body: 'size_person', liver: 'size_liver', lobule: 'size_lobule', cell: 'size_hepatocyte', nucleus: 'size_nucleus',
+  chromatin: 'size_chromatin_view', helix: 'size_helix_view' };
+// screen-fraction tiers (section 4), log10 f: nothing below FMIN (the immediate child keeps a speck), culled above FMAX
+const DIVE_TIER = { min: -3, speck: [-3, -1.5], shape: [-1.7, -0.5], detail: [-0.8, 2.5], context: [0, 2.5], max: 2.5, blend: 0.3 };
+// colours (ours: below the limit of light nothing has colour, section 9)
+const DCOL = { globe: '#2f6db0', region: '#4f8f68', city: '#c9a86a', park: '#6aa84f', picnic: '#d9b38c', body: '#e8a090',
+  liver: '#a8443a', lobule: '#c8665e', cell: '#dc937f', nucleus: '#8a78d8', chromatin: '#b39af0', helix: '#ffd27a',
+  scale: '#e8f1ff', faint: '#8fa3bd', lit: '#ffd27a' };
+// the numbers: FACTS[key].n (1 if missing), its log10
+const ZF = k => { const f = FACTS[k]; return f && isFinite(f.n) && f.n > 0 ? f.n : 1; };
+const ZL = k => Math.log10(ZF(k));
+
+// ------------------------------------------------------------------------------------------------- the clock --
+// Built from the rate (section 1): each band a constant rate r_i; at each boundary r changes along a symmetric cosine
+// ramp of half-width h = max(2, |dr| pi / slope) seconds centred on it; the first band starts with a cosine ramp from 0
+// over 3 s and the last ends with one to 0. The rates are solved (a tridiagonal system, h refined until it settles) so
+// every band's integral is its decades: every anchor (t_i, Z_i) is hit. The result is a table of pieces, each a cosine
+// ramp from r0 to r1 over w seconds (a constant piece has r0 = r1), with Z at its start: diveZ and diveRate are closed
+// forms. Pure: no state, nothing integrated over frames.
+function diveClock(B) {
+  const n = B.length, D = B.map(b => b.t1 - b.t0), d = B.map(b => b.z0 - b.z1), c = 0.5 - 1 / Math.PI, E = DIVE_RATE.end;
+  let h = new Array(Math.max(0, n - 1)).fill(2), r = d.map((x, i) => x / D[i]);
+  for (let it = 0; it < 60; it++) {
+    const a = [], b = [], cc = [];
+    for (let i = 0; i < n; i++) {
+      const hL = i > 0 ? h[i - 1] : 0, hR = i < n - 1 ? h[i] : 0;
+      a[i] = c * hL; cc[i] = c * hR;
+      b[i] = D[i] - c * hL - c * hR - (i === 0 ? E / 2 : 0) - (i === n - 1 ? E / 2 : 0);
+    }
+    // (Thomas: a r_{i-1} + b r_i + cc r_{i+1} = d)
+    const cp = [], dp = [];
+    for (let i = 0; i < n; i++) {
+      const m = b[i] - (i ? a[i] * cp[i - 1] : 0);
+      cp[i] = cc[i] / m; dp[i] = (d[i] - (i ? a[i] * dp[i - 1] : 0)) / m;
+    }
+    const nr = new Array(n);
+    for (let i = n - 1; i >= 0; i--) nr[i] = dp[i] - (i < n - 1 ? cp[i] * nr[i + 1] : 0);
+    const nh = h.map((_, i) => Math.max(2, Math.abs(nr[i + 1] - nr[i]) * Math.PI / DIVE_RATE.slope));
+    const moved = nh.reduce((m, x, i) => Math.max(m, Math.abs(x - h[i])), 0);
+    r = nr; h = nh;
+    if (moved < 1e-13) break;
+  }
+  // the pieces, in time order
+  const P = [], T = B[n - 1].t1;
+  const piece = (t0, w, r0, r1) => { if (w > 0) P.push({ t0, w, r0, r1, z0: 0 }); };
+  let t = B[0].t0;
+  piece(t, E, 0, r[0]); t += E;
+  for (let i = 0; i < n; i++) {
+    const end = i < n - 1 ? B[i].t1 - h[i] : T - E;
+    piece(t, end - t, r[i], r[i]); t = end;
+    if (i < n - 1) { piece(t, 2 * h[i], r[i], r[i + 1]); t += 2 * h[i]; }
+  }
+  piece(t, E, r[n - 1], 0);
+  let z = B[0].z0;
+  for (const p of P) { p.z0 = z; z -= diveInt(p, p.w); }
+  return { P, T, r, h, z0: B[0].z0, z1: z, bands: B };
+}
+// the integral of a piece's rate over its first s seconds, its rate there, and the rate's slope there
+const diveInt = (p, s) => p.r0 * s + (p.r1 - p.r0) * (s / 2 - p.w / (2 * Math.PI) * Math.sin(Math.PI * s / p.w));
+const diveR = (p, s) => p.r0 + (p.r1 - p.r0) * (1 - Math.cos(Math.PI * s / p.w)) / 2;
+const diveA = (p, s) => (p.r1 - p.r0) * Math.PI / (2 * p.w) * Math.sin(Math.PI * s / p.w);
+function divePiece(C, t) {
+  const P = C.P;
+  let lo = 0, hi = P.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (P[m].t0 <= t) lo = m; else hi = m - 1; }
+  return P[lo];
+}
+let DIVE_CLOCK = diveClock(DIVE_BANDS);
+// Z at story time t (clamped to the story), its rate r = -dZ/dt, and dr/dt
+function diveZ(t, C = DIVE_CLOCK) {
+  if (!(t > 0)) return C.z0;
+  if (t >= C.T) return C.z1;
+  const p = divePiece(C, t);
+  return p.z0 - diveInt(p, Math.min(t - p.t0, p.w));
+}
+function diveRate(t, C = DIVE_CLOCK) {
+  if (!(t > 0) || t >= C.T) return 0;
+  const p = divePiece(C, t);
+  return diveR(p, Math.min(t - p.t0, p.w));
+}
+function diveAccel(t, C = DIVE_CLOCK) {
+  if (!(t > 0) || t >= C.T) return 0;
+  const p = divePiece(C, t);
+  return diveA(p, Math.min(t - p.t0, p.w));
+}
+// the story time at which Z passes z (the inverse: bisection on the falling Z), for jumps and pictures
+function diveTAt(z, C = DIVE_CLOCK) {
+  let a = 0, b = C.T;
+  if (z >= C.z0) return 0;
+  if (z <= C.z1) return C.T;
+  for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (diveZ(m, C) > z) a = m; else b = m; }
+  return (a + b) / 2;
+}
+// the band at Z (the last whose z1 is below it), and the band at story time t
+const diveBandAtZ = z => DIVE_BANDS.find(b => z > b.z1) || DIVE_BANDS[DIVE_BANDS.length - 1];
+const diveBandAtT = t => DIVE_BANDS.find(b => t < b.t1) || DIVE_BANDS[DIVE_BANDS.length - 1];
+// The comfort band, asserted at load (a console warning, as zoom's zoomCheck) and by test A: sampled every dt seconds.
+// Returns { ok, msgs, rMin, rMax, aMax, aEnd, anchors (worst miss) }.
+function diveCheck(C = DIVE_CLOCK, dt = 0.01, warn = true) {
+  const R = DIVE_RATE, E = R.end, msgs = [], T = C.T;
+  let rMin = Infinity, rMax = 0, aMax = 0, aEnd = 0, pos = true;
+  for (let t = dt; t < T; t += dt) {
+    const r = diveRate(t, C), a = Math.abs(diveAccel(t, C));
+    if (!(r > 0)) pos = false;
+    if (t >= E && t <= T - E) { rMin = Math.min(rMin, r); rMax = Math.max(rMax, r); aMax = Math.max(aMax, a); } else aEnd = Math.max(aEnd, a);
+  }
+  let miss = 0;
+  for (const b of C.bands) miss = Math.max(miss, Math.abs(diveZ(b.t0, C) - b.z0), Math.abs(diveZ(b.t1, C) - b.z1));
+  if (!pos) msgs.push('the rate is not positive everywhere on (0, T)');
+  if (rMin < R.min - 1e-9) msgs.push(`the rate falls to ${rMin.toFixed(4)} decades a second (at least ${R.min})`);
+  if (rMax > R.max + 1e-9) msgs.push(`the rate reaches ${rMax.toFixed(4)} decades a second (at most ${R.max})`);
+  if (aMax > R.acc + 1e-9) msgs.push(`the rate changes at ${aMax.toFixed(4)} decades/s² (at most ${R.acc})`);
+  if (aEnd > R.accEnd + 1e-9) msgs.push(`the end ramps change the rate at ${aEnd.toFixed(4)} decades/s² (at most ${R.accEnd})`);
+  if (miss > 1e-9) msgs.push(`an anchor is missed by ${miss.toExponential(2)} decades`);
+  if (Math.abs(diveZ(0, C) - 7.3) > 1e-9 || Math.abs(diveZ(T, C) + 8.4) > 1e-9) msgs.push('Z does not run from 7.3 to -8.4');
+  if (warn && msgs.length && typeof console !== 'undefined') console.warn('dive: ' + msgs.join('; '));
+  return { ok: !msgs.length, msgs, rMin, rMax, aMax, aEnd, miss };
+}
+
+// --------------------------------------------------------------------------------------------- tilt and turn --
+// E(Z), the view's elevation over the content's ground, degrees (section 3): 90 (straight down) for Z >= 6, easing
+// (smootherstep in Z) to 55 at Z = 4, then 55 to the end
+function diveTilt(Z) {
+  if (Z >= 6) return 90;
+  if (Z <= 4) return 55;
+  const x = (6 - Z) / 2, s = x * x * x * (x * (6 * x - 15) + 10);
+  return 90 - 35 * s;
+}
+// the page's slow turn about the content's up, degrees (at most 0.15 decades a second x 8 = 1.2 degrees a second; none
+// in a headset): a function of Z, so explore turns the same way
+const diveAz = Z => 8 * (7.3 - Z);
+
+// ------------------------------------------------------------------------------------------------- frames --
+// small quaternion helpers on [x, y, z, w] (float64)
+const dqMul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+  a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+const dqInv = q => { const n = q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]; return [-q[0] / n, -q[1] / n, -q[2] / n, q[3] / n]; };
+function dqRot(q, v) {
+  const [x, y, z, w] = q, ix = w * v[0] + y * v[2] - z * v[1], iy = w * v[1] + z * v[0] - x * v[2], iz = w * v[2] + x * v[1] - y * v[0], iw = -x * v[0] - y * v[1] - z * v[2];
+  return [ix * w + iw * -x + iy * -z - iz * -y, iy * w + iw * -y + iz * -x - ix * -z, iz * w + iw * -z + ix * -y - iy * -x];
+}
+// a quaternion from an orthonormal basis (the columns X, Y, Z: where the frame's axes point in its parent)
+function dqBasis(X, Y, Z) {
+  const m00 = X[0], m01 = Y[0], m02 = Z[0], m10 = X[1], m11 = Y[1], m12 = Z[1], m20 = X[2], m21 = Y[2], m22 = Z[2], tr = m00 + m11 + m22;
+  if (tr > 0) { const s = 0.5 / Math.sqrt(tr + 1); return [(m21 - m12) * s, (m02 - m20) * s, (m10 - m01) * s, 0.25 / s]; }
+  if (m00 > m11 && m00 > m22) { const s = 2 * Math.sqrt(1 + m00 - m11 - m22); return [0.25 * s, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s]; }
+  if (m11 > m22) { const s = 2 * Math.sqrt(1 + m11 - m00 - m22); return [(m01 + m10) / s, 0.25 * s, (m12 + m21) / s, (m02 - m20) / s]; }
+  const s = 2 * Math.sqrt(1 + m22 - m00 - m11); return [(m02 + m20) / s, (m12 + m21) / s, 0.25 * s, (m10 - m01) / s];
+}
+// Compose the chain (section 3, "Contract for composing"), float64: each set gives L (log10 of its unit ball's width in
+// metres) and child { at, q }: where its child's origin sits in its own units, and how the child's frame is turned (the
+// leaf's child.at is the focus itself). F[k]: the focus in level k's own units; Q[k]: level k's turn in the content
+// frame (DIVE_REF's frame: +y is up). Returns { F, Q }.
+function diveFrames(S) {
+  const C = DIVE_CHAIN, n = C.length, F = {}, Qg = {}, Q = {};
+  let f = S[C[n - 1]].child.at.slice();
+  F[C[n - 1]] = f;
+  for (let i = n - 2; i >= 0; i--) {
+    const p = S[C[i]], ch = p.child, k = Math.pow(10, S[C[i + 1]].L - p.L), v = dqRot(ch.q || [0, 0, 0, 1], f);
+    f = [ch.at[0] + k * v[0], ch.at[1] + k * v[1], ch.at[2] + k * v[2]];
+    F[C[i]] = f;
+  }
+  Qg[C[0]] = [0, 0, 0, 1];
+  for (let i = 1; i < n; i++) Qg[C[i]] = dqMul(Qg[C[i - 1]], S[C[i - 1]].child.q || [0, 0, 0, 1]);
+  const ri = dqInv(Qg[DIVE_REF] || Qg[C[0]]);
+  for (const k of C) Q[k] = dqMul(ri, Qg[k]);
+  return { F, Q };
+}
+
+// ---------------------------------------------------------------------------------------- drawing by size --
+// a tier's weight (section 4) at screen fraction f, for a tier from log10 f = lo to hi (null: open), each end a blend over
+// DIVE_TIER.blend decades (in from lo, out to hi): 0..1
+function diveTier(f, lo, hi) {
+  const lf = Math.log10(f), b = DIVE_TIER.blend, s = x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  return (lo === null || lo === undefined ? 1 : s((lf - lo) / b)) * (hi === null || hi === undefined ? 1 : s((hi - lf) / b));
+}
+// Focus rings (section 4): elements sorted by distance from the focus F (natural units) into rings r0, 3 r0, 9 r0 ...
+// points: a flat [x, y, z, ...] array of element centres. Returns { order: element indices nearest first, rings:
+// [{ r: inner radius, start, n }] }: draw the first diveRingCount(R, s, lim) elements.
+function diveRings(points, F, r0 = 0.01) {
+  const n = points.length / 3, d = new Float64Array(n), order = Array.from({ length: n }, (_, i) => i);
+  for (let i = 0; i < n; i++) d[i] = Math.hypot(points[3 * i] - F[0], points[3 * i + 1] - F[1], points[3 * i + 2] - F[2]);
+  order.sort((a, b) => d[a] - d[b]);
+  const rings = [];
+  let j = 0, r = 0, next = r0;
+  while (j < n) {
+    const start = j;
+    while (j < n && d[order[j]] < next) j++;
+    if (j > start) rings.push({ r, start, n: j - start });
+    r = next; next *= 3;
+  }
+  return { order: Uint32Array.from(order), rings };
+}
+// how many of the sorted elements draw at scale s (view units a unit): rings whose inner radius is inside lim view units
+// (DIVE.lim: the view on a page, the core in a headset)
+function diveRingCount(R, s, lim = DIVE.lim) {
+  let n = 0;
+  for (const g of R.rings) { if (g.r * s >= lim) break; n = g.start + g.n; }
+  return n;
+}
+// a set's point sizes follow its scale: its materials' uPx (the kit's shared one) becomes the set's own, uPx times s
+// (as zoom's zPx); s.dpx is that uniform, for a set's own materials too
+function divePx(set, s) {
+  if (!set.dpx) { set.dpx = { value: K_PX().value }; set.dpxN = -1; }
+  if (set.dpxN !== set.mats.length) { for (const m of set.mats) if (m.uniforms && m.uniforms.uPx === K_PX()) m.uniforms.uPx = set.dpx; set.dpxN = set.mats.length; }
+  set.dpx.value = K_PX().value * s;
+}
+// (the kit's shared point-size uniform: the one K made, wherever K lives)
+let DIVE_K = null;
+const K_PX = () => DIVE_K.U.uPx;
+
+// ----------------------------------------------------------------------------------- the section plane, the core --
+// The shared uniforms (section 4): uPlane, the section plane's height over the focus in view units (content frame);
+// uCoreR and uCoreB, the core's radius and floor (a headset's; a page's are infinite); uCI, the content frame from the
+// scene's (DIVE.root's inverse world matrix, written each frame), uRootW the other way (for a cut face drawn in the
+// content frame); uZ, the zoom.
+const DIVE = {
+  u: { uPlane: { value: 0.4 }, uCoreR: { value: 1e9 }, uCoreB: { value: -1e9 }, uCI: { value: new THREE.Matrix4() }, uRootW: { value: new THREE.Matrix4() }, uZ: { value: 7.3 } },
+  core: { r: 1.5, b: -1.5 }, lim: 3, z: 7.3, root: null, sets: null, F: null, Q: null, E: 90, az: 0, eye: [0, 0, 1], xr: false,
+};
+const DIVE_CLIP_V = `
+uniform float uPlane, uCoreR, uCoreB;
+uniform mat4 uCI;
+varying vec3 vDiveP;
+vec3 diveCP(vec3 p) { return (uCI * (modelMatrix * vec4(p, 1.0))).xyz; }
+bool diveOut(vec3 c) { return c.y > uPlane || c.y < uCoreB || dot(c.xz, c.xz) > uCoreR * uCoreR; }
+`;
+const DIVE_CLIP_F = `
+uniform float uPlane, uCoreR, uCoreB;
+varying vec3 vDiveP;
+`;
+const DIVE_CLIP_DISCARD = 'if (vDiveP.y > uPlane || vDiveP.y < uCoreB || dot(vDiveP.xz, vDiveP.xz) > uCoreR * uCoreR) discard;';
+// Clip a material by the section plane and the core (one chunk for all, section 4): points and lines are moved outside
+// clip space in the vertex shader (no discard, no fill); a shell ({ shell: true }: skin, capsule, membranes, envelope)
+// discards in the fragment shader. A ShaderMaterial's shaders are edited (the vertex code goes at the end of main, its
+// position from opts.pos, default 'position'; for an InstancedMesh pass '(instanceMatrix * vec4(position, 1.0)).xyz');
+// a built-in material gets an onBeforeCompile. Returns mat.
+function diveClip(mat, opts = {}) {
+  const shell = !!opts.shell, pos = opts.pos || 'position';
+  const tail = `vDiveP = diveCP(${pos});${shell ? '' : ' if (diveOut(vDiveP)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);'}`;
+  if (mat.isShaderMaterial) {
+    mat.uniforms = Object.assign(mat.uniforms || {}, DIVE.u);
+    const i = mat.vertexShader.lastIndexOf('}');
+    mat.vertexShader = DIVE_CLIP_V + mat.vertexShader.slice(0, i) + '  ' + tail + '\n' + mat.vertexShader.slice(i);
+    if (shell) mat.fragmentShader = DIVE_CLIP_F + mat.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, m => m + '\n  ' + DIVE_CLIP_DISCARD);
+  } else {
+    const prev = mat.onBeforeCompile;
+    mat.onBeforeCompile = (sh, r) => {
+      if (prev) prev(sh, r);
+      Object.assign(sh.uniforms, DIVE.u);
+      const p = '(\n#ifdef USE_INSTANCING\ninstanceMatrix * vec4(transformed, 1.0)\n#else\nvec4(transformed, 1.0)\n#endif\n).xyz';
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + DIVE_CLIP_V)
+        .replace('#include <project_vertex>', `#include <project_vertex>\nvDiveP = diveCP(${p});${shell ? '' : ' if (diveOut(vDiveP)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);'}`);
+      if (shell) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + DIVE_CLIP_F)
+        .replace(/void\s+main\s*\(\s*\)\s*\{/, m => m + '\n  ' + DIVE_CLIP_DISCARD);
+    };
+    mat.customProgramCacheKey = () => 'diveClip' + (shell ? 's' : 'p') + (prev ? String(prev) : '');
+  }
+  mat.userData.diveClip = shell ? 'shell' : 'clip';
+  return mat;
+}
+// Solid textures (section 4): value noise in octaves, each weighted by its wavelength on screen (from 4 px in, out by
+// about 1,000 px), so nothing shimmers and nothing pops. Its input is x' / lambda per octave (x': the position less the
+// focus, never absolute coordinates). In GLSL: diveOctave(xp, lam0, pxu): xp the position (focus at 0, set units), lam0
+// the coarsest wavelength (set units), pxu the pixels a set unit spans at the focus (divePxu below, as a uniform).
+const DIVE_OCTAVE = `
+float diveHash(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float diveNoise(vec3 x) {
+  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(diveHash(i), diveHash(i + vec3(1, 0, 0)), f.x), mix(diveHash(i + vec3(0, 1, 0)), diveHash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(diveHash(i + vec3(0, 0, 1)), diveHash(i + vec3(1, 0, 1)), f.x), mix(diveHash(i + vec3(0, 1, 1)), diveHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+float diveOctave(vec3 xp, float lam0, float pxu) {
+  float s = 0.0, w = 0.0, lam = lam0;
+  for (int i = 0; i < 10; i++) {
+    float px = lam * pxu, a = smoothstep(4.0, 8.0, px) * (1.0 - smoothstep(500.0, 1000.0, px));
+    s += a * diveNoise(xp / lam + float(i) * 7.31); w += a; lam *= 0.5;
+  }
+  return w > 0.0 ? s / w : 0.5;
+}
+`;
+// the pixels one set unit spans at the focus, at scale s (view units a unit): the view's 2 units fill the screen's height
+const divePxu = s => s * K_PX().value;
+
+// ------------------------------------------------------------------------------------------- the backdrop --
+// a headset's backdrop in VR (section 7), a smooth function of Z only: space black, dusk over the city, dark warm red in
+// the body, deep teal in tissue and cell, violet-grey in the nucleus; [r, g, b] 0..1
+const DIVE_SKY = [[7.3, [0.01, 0.015, 0.03]], [5.0, [0.03, 0.04, 0.08]], [3.5, [0.10, 0.08, 0.12]], [1.0, [0.08, 0.06, 0.08]],
+  [-0.5, [0.16, 0.04, 0.04]], [-2.5, [0.05, 0.12, 0.13]], [-4.5, [0.04, 0.10, 0.12]], [-5.5, [0.10, 0.09, 0.14]], [-8.4, [0.08, 0.08, 0.11]]];
+function diveSky(Z) {
+  const S = DIVE_SKY;
+  if (Z >= S[0][0]) return S[0][1].slice();
+  for (let i = 1; i < S.length; i++) {
+    if (Z < S[i][0]) continue;
+    const x = (S[i - 1][0] - Z) / (S[i - 1][0] - S[i][0]), s = x * x * (3 - 2 * x);
+    return [0, 1, 2].map(j => S[i - 1][1][j] + (S[i][1][j] - S[i - 1][1][j]) * s);
+  }
+  return S[S.length - 1][1].slice();
+}
+
+// --------------------------------------------------------------------------------------------- the atlas --
+// The ruler's labels (section 6): 10^n metres, n from 7 to -10
+const DIVE_RULER = ['10,000 km', '1,000 km', '100 km', '10 km', '1 km', '100 m', '10 m', '1 m', '10 cm', '1 cm', '1 mm', '100 µm', '10 µm', '1 µm', '100 nm', '10 nm', '1 nm', '0.1 nm'];
+// The label atlas (section 5): one 1024 x 1024 canvas of every label the scene draws (the ruler's values, the band
+// names, and what any set lists in its `atlas`), made in a load step and uploaded once. Each text gets a cell of
+// 256 x 48 px; DIVE_ATLAS.at[text] = [u0, v0, u1, v1, aspect] (its inked part). Without a page (node tests) the cells are
+// laid out the same, the texture a 1 x 1 stand-in.
+let DIVE_ATLAS = null;
+function diveAtlas(texts) {
+  const list = [...new Set(DIVE_RULER.concat(DIVE_BANDS.map(b => b.name), texts || []))], N = 1024, cw = 256, ch = 48, cols = N / cw;
+  const at = {}, doc = typeof document !== 'undefined' && document.createElement ? document : null;
+  let cv = null, ctx = null;
+  if (doc) { cv = doc.createElement('canvas'); cv.width = cv.height = N; ctx = cv.getContext('2d'); }
+  if (ctx) { ctx.font = '600 30px B612, system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffffff'; }
+  list.forEach((s, i) => {
+    const x = (i % cols) * cw, y = Math.floor(i / cols) * ch;
+    if (y + ch > N) return;
+    const w = Math.min(cw - 8, ctx ? Math.ceil(ctx.measureText(s).width) : s.length * 15);
+    if (ctx) ctx.fillText(s, x + 4, y + ch / 2, cw - 8);
+    at[s] = [x / N, 1 - (y + ch) / N, (x + 8 + w) / N, 1 - y / N, (8 + w) / ch];
+  });
+  const tex = cv ? new THREE.CanvasTexture(cv) : new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat);
+  tex.needsUpdate = true;
+  DIVE_ATLAS = { tex, at, canvas: cv, list };
+  return DIVE_ATLAS;
+}
+
+// ------------------------------------------------------------------------------------------------ the frame --
+// Set up (once, at load, before any set builds): sets is { key: set } for every level of DIVE_CHAIN (made by SETS[k](K),
+// cheap); root the group they hang in. Composes the frames and gives each set DIVE.F[k] (diveBuild builds them after).
+function diveSetup(K, sets, root) {
+  DIVE_K = K;
+  DIVE.sets = sets; DIVE.root = root;
+  const fr = diveFrames(sets);
+  DIVE.F = fr.F; DIVE.Q = fr.Q;
+  for (const k of DIVE_CHAIN) { const s = sets[k]; s.F = fr.F[k]; s.group.position.set(0, 0, 0); s.group.quaternion.set(...fr.Q[k]); }
+  return fr;
+}
+// one level's geometry (a load step: each under 100 ms; a set may build in parts: build returns true while it has more)
+function diveBuild(K, k) { const s = DIVE.sets[k]; return s.build ? s.build(K, DIVE.F[k]) === true : false; }
+const _dvm = new THREE.Matrix4(), _dvx = new THREE.Vector3(), _dvy = new THREE.Vector3(), _dvz = new THREE.Vector3(), _dvq = new THREE.Quaternion(), _dve = new THREE.Vector3(), _dva = new THREE.Vector3(0, 1, 0);
+// Each frame: the zoom Z (and story time t, for idle motion), S the params (S.dz is written here); o: { xr (a headset:
+// the core on, no page turn), eye ([x, y, z]: towards the eye from the focus, in the root's parent's frame; default
+// [0, 0, 1]), az (degrees more about the content's up), dE (degrees more tilt) }. Turns the root about the focus, writes
+// the shared uniforms, and for each level its scale 10^(L - Z), its turn, whether it draws (f from 10^-3 to 10^2.5, or
+// the set's own drawn(Z)) and, when it draws, its update. Pure in Z (and t for idle motion): seeking gives the same.
+function diveApply(Z, t, S, o = {}) {
+  const sets = DIVE.sets, root = DIVE.root;
+  DIVE.z = Z; DIVE.u.uZ.value = Z; S.dz = Z; DIVE.xr = !!o.xr;
+  const E = Math.max(5, Math.min(90, diveTilt(Z) + (o.dE || 0))) * Math.PI / 180, az = ((o.xr ? 0 : diveAz(Z)) + (o.az || 0)) * Math.PI / 180;
+  DIVE.E = E * 180 / Math.PI; DIVE.az = az * 180 / Math.PI;
+  // the content's frame: up leans from the screen's up towards the eye by E; north is screen-up at E = 90
+  const d = o.eye || DIVE.eye;
+  _dvz.set(d[0], d[1], d[2]).normalize();
+  _dvy.set(0, 1, 0).addScaledVector(_dvz, -_dvz.y);
+  if (_dvy.lengthSq() < 1e-8) _dvy.set(0, 0, -1);
+  _dvy.normalize();
+  const up = _dvx.copy(_dvz).multiplyScalar(Math.sin(E)).addScaledVector(_dvy, Math.cos(E));
+  const south = _dvy.multiplyScalar(-Math.sin(E)).addScaledVector(_dvz, Math.cos(E));   // (-(north): north = up_s sinE - d cosE)
+  const east = _dve.crossVectors(up, south);
+  _dvm.makeBasis(east, up, south);
+  root.quaternion.setFromRotationMatrix(_dvm).multiply(_dvq.setFromAxisAngle(_dva, az));
+  root.position.set(0, 0, 0);
+  root.updateMatrixWorld(true);
+  DIVE.u.uRootW.value.copy(root.matrixWorld); DIVE.u.uCI.value.copy(root.matrixWorld).invert();
+  DIVE.u.uCoreR.value = o.xr ? DIVE.core.r : 1e9; DIVE.u.uCoreB.value = o.xr ? DIVE.core.b : -1e9;
+  DIVE.lim = o.xr ? DIVE.core.r : 3;
+  for (const k of DIVE_CHAIN) {
+    const s = sets[k], sc = Math.pow(10, s.L - Z), lf = s.L - Z;
+    const on = s.drawn ? !!s.drawn(Z) : lf >= DIVE_TIER.min && lf <= DIVE_TIER.max;
+    s.group.visible = on;
+    s.group.scale.setScalar(sc);
+    S[k + '_a'] = on ? 1 : 0;
+    s.f = sc;
+    if (s.mats) divePx(s, sc);
+    if (on) s.update(S, t);
+  }
+}
+// the levels drawn at Z, outermost first
+const diveDrawn = Z => DIVE_CHAIN.filter(k => { const s = DIVE.sets[k], lf = s.L - Z; return s.drawn ? s.drawn(Z) : lf >= DIVE_TIER.min && lf <= DIVE_TIER.max; });
+// the view's width in words, on a 1-2-5 ladder ("about 3 km"), for the read-outs
+function diveSize(m) {
+  const U = [[1e3, 'km'], [1, 'm'], [1e-2, 'cm'], [1e-3, 'mm'], [1e-6, 'µm'], [1e-9, 'nm']];
+  let u = U[U.length - 1];
+  for (const x of U) if (m >= x[0] * 0.95) { u = x; break; }
+  const v = m / u[0], e = Math.floor(Math.log10(v)), f = v / Math.pow(10, e), g = f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10;
+  const n = g * Math.pow(10, e);
+  return `about ${n >= 1 ? Math.round(n).toLocaleString('en-GB') : String(+n.toPrecision(1))} ${u[1]}`;
+}
+
+// ------------------------------------------------------------------------------------------------- the stub --
+// A placeholder level (WP0, until each set's builder replaces it): a ball of the level's true size (its unit ball, radius
+// 1 in its own units) at its true place, cut by the section plane, and its speck while it is small. Every set file
+// starts as `SETS.<key> = function (K) { return diveStub(K, '<key>'); };`. The focus sits 0.8 of the way up each ball
+// (its child's ball inside it, below the plane until it fills the view; test D); the globe's child sits under Vienna.
+function diveStub(K, key, opts = {}) {
+  const { THREE } = K, set = K.newSet(key), i = DIVE_CHAIN.indexOf(key), ck = DIVE_CHAIN[i + 1] || null;
+  const Lkey = DIVE_LKEY[key], L = ZL(Lkey), R = opts.r || 1, Fy = 0.8, col = K.rgb(DCOL[key] || '#ffffff');
+  const rc = ck ? Math.pow(10, ZL(DIVE_LKEY[ck]) - L) : 0;
+  let child = ck ? { at: [0, Fy * (1 - rc), 0], q: [0, 0, 0, 1] } : { at: [0, Fy, 0], q: [0, 0, 0, 1] };
+  if (key === 'globe') {
+    // Vienna (48.21 N, 16.37 E) on the unit sphere (+y the north pole, +z longitude 0): its region's +y the local up,
+    // its -z north
+    const la = 48.2082 * Math.PI / 180, lo = 16.3738 * Math.PI / 180, V = [Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)];
+    const P = [0, 1, 0], dp = V[1], N = [P[0] - V[0] * dp, P[1] - V[1] * dp, P[2] - V[2] * dp], nl = Math.hypot(...N), Nn = N.map(x => x / nl);
+    const Zs = Nn.map(x => -x), X = [V[1] * Zs[2] - V[2] * Zs[1], V[2] * Zs[0] - V[0] * Zs[2], V[0] * Zs[1] - V[1] * Zs[0]];
+    child = { at: V.map(x => x * (1 - Fy * rc)), q: dqBasis(X, V, Zs) };
+  }
+  // the shape: a ball, shaded by its normal, its inside darker (seen once the plane has cut it open)
+  const geo = new THREE.SphereGeometry(R, 48, 32);
+  const sh = new THREE.ShaderMaterial({
+    uniforms: { uCol: { value: new THREE.Color(col[0], col[1], col[2]) }, uW: { value: 1 } },
+    vertexShader: `varying vec3 vN; varying vec3 vV;
+void main() { vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uW; varying vec3 vN; varying vec3 vV;
+void main() { vec3 n = normalize(vN); float l = gl_FrontFacing ? 0.45 + 0.55 * max(0.0, dot(n, normalize(vec3(-0.4, 0.6, 0.7)))) : 0.32 + 0.18 * abs(n.z);
+  float rim = pow(1.0 - abs(dot(n, normalize(vV))), 3.0); gl_FragColor = vec4(uCol * l + rim * 0.15, uW); }`,
+    side: THREE.DoubleSide,
+  });
+  diveClip(sh, { shell: true });
+  const F0 = () => set.F || [0, 0, 0];
+  const mesh = new THREE.Mesh(geo, sh);
+  // the cut face (section 4): a quad at the section plane in the content frame (12 view units square about the focus),
+  // drawn only inside the ball (its centre uC and radius uR in view units, written each frame) with a solid texture
+  // (diveOctave); it writes no depth and draws before the deeper levels, so a child below it still shows
+  const fg = new THREE.PlaneGeometry(12, 12, 1, 1).rotateX(-Math.PI / 2);
+  const fm = new THREE.ShaderMaterial({
+    uniforms: { uCol: { value: new THREE.Color(col[0] * 0.8, col[1] * 0.8, col[2] * 0.8) }, uC: { value: new THREE.Vector3() }, uR: { value: 1 }, uS: { value: 1 }, uPxu: { value: 1 } },
+    vertexShader: `uniform mat4 uRootW; uniform float uPlane; varying vec3 vP;
+void main() { vP = vec3(position.x, uPlane, position.z); gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`,
+    fragmentShader: `uniform vec3 uCol, uC; uniform float uR, uS, uPxu; varying vec3 vP;
+${DIVE_OCTAVE}
+void main() { vec3 d = vP - uC; if (dot(d, d) > uR * uR) discard; float n = diveOctave(vP / uS, ${(R * 0.5).toFixed(3)}, uPxu);
+  float rim = smoothstep(0.92, 1.0, length(d) / uR); gl_FragColor = vec4(uCol * (0.75 + 0.5 * n) * (1.0 - 0.35 * rim), 1.0); }`,
+    side: THREE.DoubleSide, depthWrite: false,
+  });
+  Object.assign(fm.uniforms, DIVE.u);
+  const face = new THREE.Mesh(fg, fm);
+  face.frustumCulled = false;
+  // the speck: one point at the ball's centre, its area following f^2, under a pixel its alpha the area it covers
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
+  const pm = new THREE.ShaderMaterial({
+    uniforms: { uCol: { value: new THREE.Color(col[0], col[1], col[2]) }, uW: { value: 1 }, uD: { value: 2 * R }, uPx: K.U.uPx },
+    vertexShader: `uniform float uD, uPx; varying float vA;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+  float px = uD * uPx * projectionMatrix[1][1] / max(-mv.z, 1e-6); vA = clamp(px * px, 0.0, 1.0); gl_PointSize = clamp(px, 1.0, 64.0); }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uW; varying float vA;
+void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(uCol, uW * vA); }`,
+    transparent: true, depthWrite: false,
+  });
+  diveClip(pm);
+  set.mats.push(sh, pm, fm);
+  const speck = new THREE.Points(pg, pm);
+  mesh.visible = speck.visible = face.visible = false;
+  // (outer levels first: a deeper level draws over its parent's cut face)
+  mesh.renderOrder = 10 + 3 * i; face.renderOrder = 11 + 3 * i; speck.renderOrder = 12 + 3 * i;
+  set.group.add(mesh, face, speck);
+  const triN = geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3;
+  return Object.assign(set, {
+    L, Lkey, child, childKey: ck, stub: true, params: {}, labels: [], anchors: { focus: [0, 0, 0] },
+    tiers: { speck: DIVE_TIER.speck, shape: [DIVE_TIER.shape[0], DIVE_TIER.max] },
+    // the geometry, made once the frames are known: every position less the focus (float32 near the focus)
+    build(K2, F) {
+      set.F = F;
+      geo.translate(-F[0], -F[1], -F[2]);
+      const pp = pg.attributes.position.array; pp[0] = -F[0]; pp[1] = -F[1]; pp[2] = -F[2];
+      geo.computeBoundingSphere(); pg.computeBoundingSphere();
+      set.prime = [geo, pg, fg];
+      return false;
+    },
+    prime: [geo, pg, fg],
+    update(S) {
+      const f = Math.pow(10, L - S.dz), wS = diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB = diveTier(f, DIVE_TIER.shape[0], null);
+      speck.visible = wS > 0.003; pm.uniforms.uW.value = wS;
+      mesh.visible = wB > 0.003; sh.uniforms.uW.value = wB;
+      const see = wB < 0.999;
+      sh.transparent = see; sh.depthWrite = !see;
+      // the cut face, where the plane crosses the ball: its centre (from the focus, content frame) and radius in view units
+      const sc = f, c = dqRot(DIVE.Q[key], F0().map(x => -x)), u = fm.uniforms;
+      u.uC.value.set(c[0] * sc, c[1] * sc, c[2] * sc); u.uR.value = R * sc; u.uS.value = sc; u.uPxu.value = divePxu(sc);
+      const pl = DIVE.u.uPlane.value - c[1] * sc;
+      face.visible = mesh.visible && Math.abs(pl) < R * sc;
+    },
+    // the fraction of the view's disc (radius 1 view unit) the ball covers, seen along the eye's line: its centre is F
+    // from the focus (radius-1 disc, ball radius 10^(L - Z) R)
+    cover(Z, view = 1) {
+      const s = Math.pow(10, L - Z), rho = R * s, F = F0(), c = Math.hypot(F[0], F[2]) * s;
+      return diveDiscCover(c, rho, view);
+    },
+    sdf: p => Math.hypot(p[0], p[1], p[2]) - R * (key === 'globe' ? 1.025 : 1),   // (the globe's: with its air)
+    contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
+    counts(Z) {
+      const f = Math.pow(10, L - Z), lf = L - Z;
+      if (lf < DIVE_TIER.min || lf > DIVE_TIER.max) return { draws: 0, tris: 0, points: 0, segs: 0 };
+      const wS = diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB = diveTier(f, DIVE_TIER.shape[0], null);
+      return { draws: (wS > 0.003 ? 1 : 0) + (wB > 0.003 ? 2 : 0), tris: wB > 0.003 ? triN + 2 : 0, points: wS > 0.003 ? 1 : 0, segs: 0 };
+    },
+  });
+}
+// the area of a disc of radius rho whose centre is c from the centre of a disc of radius v, inside it, as a fraction of
+// the second disc's area
+function diveDiscCover(c, rho, v = 1) {
+  if (rho <= 0) return 0;
+  if (c + v <= rho) return 1;
+  if (c + rho <= v) return (rho * rho) / (v * v);
+  if (c >= rho + v) return 0;
+  const a = rho * rho * Math.acos(clampD((c * c + rho * rho - v * v) / (2 * c * rho))) + v * v * Math.acos(clampD((c * c + v * v - rho * rho) / (2 * c * v)))
+    - 0.5 * Math.sqrt(Math.max(0, (-c + rho + v) * (c + rho - v) * (c - rho + v) * (c + rho + v)));
+  return a / (Math.PI * v * v);
+}
+const clampD = x => (x < -1 ? -1 : x > 1 ? 1 : x);

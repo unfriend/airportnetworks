@@ -1,0 +1,114 @@
+# All the way in (a story package, on the Experiments set)
+
+One continuous zoom from the whole Earth to the double helix: Vienna's light on the night Earth, a river in Europe, a city
+drawn after Vienna, a park and one person on a blanket, through the skin into the liver, its lobules, one liver cell, its
+nucleus, chromatin and the start of the albumin gene. One number falls smoothly for four minutes (Z, log10 of the view's
+width in metres, from 7.3 to -8.4); every level sits inside the one before at its true place and size about one fixed
+point; a scale is always on screen. Twelve chapters (markers for jumping only), then explore mode: the same path under
+your own control. The builders' brief is `src/SPEC.md`; this file is the map every builder works from.
+
+- Made by: the app's authors (from 2 December 2026, for the owner). On the Experiments set (`list: "experiments"`); not in
+  `packages/order.json`, so `tools/engine/all.mjs` does not build it: rebuild it by hand after a change to a reused file.
+- State (WP0, the foundation): the clock, the frames, the engine, the helpers, the tests and the harness are in place;
+  every level is a placeholder (a ball of its true size at its true place, cut open by the section plane, with a textured
+  cut face), the scale a bare ruler and ladder without labels, the panel placeholders, no narration.
+
+## Building, pictures, tests
+
+- `node packages/dive/src/build.mjs` writes `main.js` (`--check`); then `node tools/packages/scan.mjs`.
+- **A private build** (a set builder working beside others): `--out <file>` writes the build there and leaves
+  `packages/dive/main.js` alone, e.g.
+  `node packages/dive/src/build.mjs --harness --out /tmp/.../scratchpad/dive/wp3/bundle.js` (the harness's bundle) or
+  `node packages/dive/src/build.mjs --out /tmp/.../scratchpad/dive/wp3/main.js` (a whole `main.js`, for `node --check`).
+- **Pictures**: `node packages/dive/src/shot.mjs "<query>|<query>" <prefix> [--out <dir>] [--size 640x400] [--bundle <file>]`.
+  Without `--bundle` it builds `src/shots/bundle.js` (git-ignored) itself; with `--bundle <file>` it serves that file to the
+  harness instead (Playwright routes `/dive-private-bundle.js` to it) and builds nothing. `"along:8"` gives eight pictures
+  evenly along Z. Queries (`src/harness.html`): `z=3.2` or `t=100` (story seconds); `&only=city,park` (draw only these
+  levels); `&noscale`; `&xr` (the headset's core, no page turn); `&az=20&dE=-10` (turn and tilt by hand); `&anim=1`;
+  `&nofocus`. The harness draws exactly what the engine draws (`diveApply`), with the story's camera (fov 32, the focus
+  3.5 units ahead, near 0.05, far 50); `window.__stats` holds the draw counts.
+- **Test**: `node packages/dive/src/test-dive.mjs [--bundle <file>] [--only A,D,E]` (node, no browser): A the clock, D
+  containment, E purity, F precision, G prewarm, H budget (src/SPEC.md, section 10). B and C (coverage, seen before it
+  fills) and the picture tests I and J are WP8's.
+- The package's own check: `node tools/packages/check.mjs packages/dive --load`.
+
+## How a frame is made (`src/sets/dive.js`, the engine's `e2_scene.js`)
+
+- `diveZ(t)` (story) or explore's walk gives Z; `diveApply(Z, t, S, o)` turns `DIVE.root` about the focus (`diveTilt(Z)`:
+  90 degrees, straight down, for Z >= 6, easing to 55 by Z = 4; on a page a slow `diveAz(Z)` turn about up), writes the
+  shared uniforms (`DIVE.u`), and for each level sets its group's scale s = 10^(L - Z), its turn (`DIVE.Q[k]`), whether it
+  draws (f = s from 10^-3 to 10^2.5, or the set's own `drawn(Z)`), `S[k + '_a']`, its point-size uniform (`divePx`) and
+  calls its `update(S, t)`. Nothing else moves: every group's position stays 0. The scale hangs in `GL.world`, not in the
+  root. The page camera stands still; the content turns (in a headset too: the eye never moves).
+- At load (`diveMake`): every set is made (`SETS[k](K)`, cheap: no geometry), `diveSetup` composes the chain's frames in
+  float64 (F[k], the focus in level k's units; Q[k], its turn in the content frame, whose +y is Vienna's up), `diveAtlas`
+  draws the label atlas, then each level's `build(K, F)` runs as a load step of its own, its shaders compiled (warm).
+  Every geometry and texture is sent to the card during band 1 (`prime`, `primeCheck`, `primeSmall`).
+
+## The sets (`src/sets/`): the interface every set builder keeps
+
+Every level file is `SETS.<key> = function (K) { ... }`, returning the kit's set (`K.newSet(key)`: `group`, `uA`, `mats`)
+with the fields below. It is called once at load and must be cheap: no geometry before `build`. The placeholder in each
+file today is `diveStub(K, '<key>')` (`src/sets/dive.js`): read it as a worked example of the whole interface.
+
+| Field | What it is |
+| --- | --- |
+| `L` | log10 of the unit ball's width in metres: `ZL(DIVE_LKEY[key])` (FACTS). One unit of the set's frame is 10^L / 2 metres. |
+| `Lkey` | the FACTS key of that size (`DIVE_LKEY[key]`; test D checks L against it) |
+| `child` | `{ at: [x, y, z], q: [x, y, z, w] }`: where the next level's origin sits in this set's units, and how its frame is turned (identity for every level below the region: +y is up everywhere). The leaf (`helix`) gives the focus itself as `child.at`. Computed from FACTS and seeded data only, before any geometry. |
+| `build(K, F)` | makes the geometry. F is the focus in this set's units (float64). Store every position as x - F in float32. Return true to be called again (more to build: each call under 100 ms), false when done. |
+| `update(S, t)` | each frame while the set draws: read `S.dz` (Z) and `DIVE.u` only; t only for small idle motion that is a function of t alone. Here the tiers switch (`visible`, `drawRange`, instance counts, uniforms): no uploads, picks, walks or allocations. |
+| `drawn(Z)` | optional: whether the set draws at Z (default: f from 10^-3 to 10^2.5) |
+| `cover(Z, view)` | the fraction of the view's disc (radius `view` view units: 1 the page's, 1.5 the core's) its drawn content covers, analytic (test B) |
+| `contains(p, r)` | true when the ball of radius r at p (this set's units) is inside its body (its SDF, `sdf(p)`): the child's ball must be (test D) |
+| `tiers` | the log10 f of each tier boundary, `{ speck: [lo, hi], shape: [lo, hi], detail: [lo, hi], context: [lo, hi] }` |
+| `prime` | its geometries and textures, in the order to send them to the card |
+| `counts(Z)` | `{ draws, tris, points, segs }` it will draw at Z, declared (test H against section 7's budget) |
+| `labels`, `anchors` | the engine's set labels (`[{ text: [bold, rest], at: anchor, alpha(S) }]`) and anchor points (this set's units, focus-relative) |
+| `atlas` | optional: strings the set needs in the label atlas (`DIVE_ATLAS.at[text]` = `[u0, v0, u1, v1, aspect]`, `DIVE_ATLAS.tex`) |
+| `params` | `{}` (nothing is keyed: Z drives everything) |
+
+Rules for every set: no `keepClear`, no `keepOut`, never move `GL.rig`, never set a group's position, no `getWorld*` on a
+camera, no `Math.random()` (`K.rng(seed)`), no geometry, material or texture made after load (test E). Clip every material
+with `diveClip(mat)` (points, lines: thrown outside clip space above the section plane and outside the headset's core) or
+`diveClip(mat, { shell: true })` (skin, capsule, membranes, envelope: discard; at most two such drawn at once); for an
+`InstancedMesh` pass `{ pos: '(instanceMatrix * vec4(position, 1.0)).xyz' }`. Solid textures use the `DIVE_OCTAVE` GLSL
+chunk, `diveOctave(xp, lam0, pxu)` with xp focus-relative and pxu = `divePxu(s)`. Point sizes: the kit's `uPx` is
+replaced by the set's own (`divePx`: uPx x s), so a size in the set's units stays true; a point under a pixel draws at one
+pixel with alpha its true width. Draw by screen size (`diveTier(f, lo, hi)` gives the blend weights, 0.3 decades a
+blend), never by time; sort many elements into focus rings (`diveRings(points, F)`, then `diveRingCount(R, s)` a frame).
+Colours: `DCOL`. Numbers: `FACTS` (`ZF(key)`), never typed in a set.
+
+| File | Key | L (FACTS key) | Its frame and child | Draws on screen (f = 10^(L - Z)) | Builder |
+| --- | --- | --- | --- | --- | --- |
+| `globe.js` | globe | 7.11 (`size_earth`) | Earth-centred, unit = the Earth's radius, +y the north pole, +z longitude 0; child: the region under Vienna (48.21 N, 16.37 E), its `q` turning +y to Vienna's up and -z to north | detail 7.3 to 6.3; drawn while f >= 10^-3 (to about Z 4.6) | WP3 |
+| `region.js` | region | 6.1 (`size_region`) | +y up at Vienna (the content frame: `DIVE_REF`), -z north; child: the city | detail 6.3 to 4.6 | WP3 |
+| `city.js` | city | 4.5 (`size_city`) | as the region; child: the park | detail 4.8 to 3.0 | WP4 |
+| `park.js` | park | 3.0 (`size_park`) | child: the picnic | detail 3.2 to 1.3 | WP4 |
+| `picnic.js` | picnic | 1.0 (`size_picnic`) | child: the body (the person on their back, head to the north-west) | detail 1.5 to 0.2 | WP4 |
+| `body.js` | body | 0.23 (`size_person`) | child: the liver (a point about 3 cm inside it, about 6 cm under the skin of the right upper abdomen) | detail 0.4 to -1.0 | WP5 |
+| `liver.js` | liver | -0.7 (`size_liver`) | child: one lobule just under the capsule | detail -0.7 to -2.6 | WP5 |
+| `lobule.js` | lobule | -3.0 (`size_lobule`) | lobule axis vertical; child: one cell in a plate | detail -2.6 to -4.0 | WP6 |
+| `cell.js` | cell | -4.6 (`size_hepatocyte`) | child: its nucleus, below the focus | detail -4.0 to -5.3 | WP6 |
+| `nucleus.js` | nucleus | -5.1 (`size_nucleus`) | child: chromosome 4's territory at its edge near the envelope | detail -5.0 to -6.6 | WP7 |
+| `chromatin.js` | chromatin | -6.6 (`size_chromatin_view`) | child: the helix (a loop at the territory's surface) | detail -6.3 to -7.7 | WP7 |
+| `helix.js` | helix | -7.9 (`size_helix_view`) | the helix axis horizontal; `child.at` is the focus: the base pair at `ALB_EXONS.seq` index 40 | detail -7.6 to -8.4 | WP7 |
+| `scale.js` | scale | (none) | view units in `GL.world` (not the root): never tilts, faces you by yaw; `scaleReadout(Z)` gives the twins their words; `SCALE` its layout | always (ruler and ladder, `counts` too) | WP1 |
+| `facts.js` | | | `FACTS`, `ALB_EXONS`, `CHROM_BP` (now zoom's copy plus the frame sizes) | | WP2 |
+| `geodata.js` | | | `GEO` (written by `src/data/gen_geo.mjs`) | | WP2 |
+
+The placeholders put the focus 0.8 of the way up each level's ball (and the region's ball under Vienna, so its top is
+0.2 of its radius above the ground): a real set gives its own `child` and `contains` (test D checks the child is inside
+and below the section plane until it fills the view). The globe's frame convention above is the placeholder's: WP3 may
+choose another, as long as `child.q` turns the region so +y is Vienna's up and -z north.
+
+Pasted files (`build.mjs` `REUSE`, each run once when first asked): `DUSE_LBI_WEB()` (lbi's `web.js`: its `SETS`, for the
+airport lights), `DUSE_LBI_BODY()` (lbi's `body.js`), `DUSE_MICRO_ORGANS()` (micro's `ORGAN3D`), `DUSE_ZOOM_NUCLEUS()`
+(zoom's `{ ZN_MB, ZN_RADIAL, ZN_NOR, ZN_DIM, ZN_NAME }` only).
+
+## Data and permissions
+
+- Map data (WP2, to come): Natural Earth (public domain), derived numbers only.
+- The albumin gene's coordinates and first letters (`ALB_EXONS`): Ensembl REST, release 116, GRCh38 (public); reference
+  genome only, no variant or patient data.
+- No patient data, no real likeness, no histology photographs, no real street plan (src/SPEC.md, section 9).

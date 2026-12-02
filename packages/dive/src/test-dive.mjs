@@ -1,0 +1,226 @@
+// The dive's own test (src/SPEC.md, section 10): node, no browser. The harness's bundle (build.mjs --harness: the kit, the
+// pasted files and the sets) and three.min.js run in a vm; every set is made, the frames composed and the levels built
+// as the engine does (diveSetup, diveBuild), and nothing is drawn. One line per check, then a summary; exits 1 on a
+// failure.
+//   A clock       Z every 1 ms: strictly falling on (0, T]; r continuous; the comfort band; the anchors to 1e-9
+//   B coverage    (WP8)
+//   C seen early  (WP8)
+//   D containment in float64 down the chain: each child's ball inside its parent (contains) and below the section plane
+//                 until it fills the view; each L from FACTS (DIVE_LKEY)
+//   E purity      300 Z in order and shuffled give the same hash of every set's uniforms, visibility, draw ranges and
+//                 instance counts; nothing made, uploaded or drawn at random after the load
+//   F precision   s x |x'| x 6e-8 <= 1e-4 view units within 3 view units of the focus; every group at 0
+//   G prewarm     every set's prime list sent (one thing a frame at 72 a second, in the engine's order) at least 2 decades
+//                 before its f reaches 10^-3
+//   H budget      per band, the sets' counts(Z) against section 7's table
+// usage: node packages/dive/src/test-dive.mjs [--bundle <file>] [--only A,D]
+//   --bundle: a bundle built elsewhere (build.mjs --harness --out <file>: a set builder's private build); otherwise
+//   src/shots/bundle.js is built first
+import fs from 'fs';
+import path from 'path';
+import vm from 'vm';
+import { execFileSync } from 'child_process';
+import { fileURLToPath } from 'url';
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..', '..');
+const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
+const only = opt('--only') ? new Set(opt('--only').split(',')) : null, want = k => !only || only.has(k);
+let bundle = opt('--bundle');
+if (!bundle) { execFileSync(process.execPath, [path.join(here, 'build.mjs'), '--harness'], { stdio: 'inherit' }); bundle = path.join(here, 'shots', 'bundle.js'); }
+let fails = 0, oks = 0;
+const ok = (id, m) => { oks++; console.log(`ok   ${id}: ${m}`); };
+const bad = (id, m) => { fails++; console.log(`FAIL ${id}: ${m}`); };
+const check = (id, cond, m) => (cond ? ok(id, m) : bad(id, m));
+
+// ------------------------------------------------------------------------------------------------- the vm --
+let randoms = 0, watchRandom = false;
+const M = Object.create(Math);
+M.random = () => { if (watchRandom) randoms++; return Math.random(); };
+const ctx = vm.createContext({ console, Math: M, performance: { now: () => Date.now() }, setTimeout, clearTimeout });
+vm.runInContext(fs.readFileSync(path.join(root, 'three.min.js'), 'utf8'), ctx, { filename: 'three.min.js' });
+vm.runInContext(fs.readFileSync(bundle, 'utf8'), ctx, { filename: path.basename(bundle) });
+const run = src => vm.runInContext(src, ctx);
+const D = run(`(() => {
+  const K = makeKit(THREE), sets = {};
+  for (const k of ['scale'].concat(DIVE_CHAIN)) { const s = sets[k] = SETS[k](K); s.uA.value = 1; s.group.visible = false; }
+  const world = new THREE.Group(), root = new THREE.Group();
+  world.add(root, sets.scale.group);
+  for (const k of DIVE_CHAIN) root.add(sets[k].group);
+  diveSetup(K, Object.fromEntries(DIVE_CHAIN.map(k => [k, sets[k]])), root);
+  diveAtlas([].concat(...Object.values(sets).map(s => s.atlas || [])));
+  for (const k of DIVE_CHAIN) { let n = 0; while (diveBuild(K, k) && n++ < 10000); }
+  world.updateMatrixWorld(true);
+  return { K, sets, world, root };
+})()`);
+const G = k => run(k);
+const CHAIN = G('DIVE_CHAIN'), C = G('DIVE_CLOCK'), T = C.T, sets = D.sets;
+const diveZ = G('diveZ'), diveRate = G('diveRate'), diveTAt = G('diveTAt'), FACTS = G('FACTS'), LKEY = G('DIVE_LKEY');
+
+// ------------------------------------------------------------------------------------------------ A clock --
+if (want('A')) {
+  const chk = G('diveCheck')(C, 0.001, false);
+  check('A comfort', chk.ok, chk.ok ? `r ${chk.rMin.toFixed(4)} to ${chk.rMax.toFixed(4)} decades/s on [3, T - 3]; |dr/dt| ${chk.aMax.toFixed(4)} (ends ${chk.aEnd.toFixed(4)})` : chk.msgs.join('; '));
+  let prev = diveZ(0), down = true, at = 0, jump = 0, rp = diveRate(0.0005), dmax = 0;
+  for (let i = 1; i <= T * 1000; i++) {
+    const t = i / 1000, z = diveZ(t), r = diveRate(t);
+    if (!(z < prev)) { down = false; at = t; }
+    dmax = Math.max(dmax, Math.abs(r - rp)); rp = r; prev = z;
+  }
+  check('A falling', down, down ? 'Z strictly falls every 1 ms on (0, T]' : `Z does not fall at ${at} s`);
+  for (let i = 1; i < C.P.length; i++) { const p = C.P[i - 1], q = C.P[i], a = G('diveR')(p, p.w), b = G('diveR')(q, 0); jump = Math.max(jump, Math.abs(a - b), Math.abs(p.t0 + p.w - q.t0)); }
+  check('A continuous', jump < 1e-9 && dmax <= 0.0401 * 0.001 + 1e-12, `largest jump of r at a joint ${jump.toExponential(1)}; largest change in 1 ms ${dmax.toExponential(2)}`);
+  let miss = 0;
+  for (const b of C.bands) miss = Math.max(miss, Math.abs(diveZ(b.t0) - b.z0), Math.abs(diveZ(b.t1) - b.z1));
+  check('A anchors', miss < 1e-9 && Math.abs(diveZ(0) - 7.3) < 1e-9 && Math.abs(diveZ(T) + 8.4) < 1e-9, `every band's (t, Z) hit to ${miss.toExponential(1)}; Z(0) = ${diveZ(0)}, Z(T) = ${diveZ(T).toFixed(12)}`);
+}
+if (want('B') || want('C')) console.log('--   B, C: coverage and seen-before-it-fills are WP8\'s (src/SPEC.md, section 12)');
+
+// ------------------------------------------------------------------------------------------- D containment --
+if (want('D')) {
+  const F = G('DIVE.F'), Q = G('DIVE.Q'), rot = G('dqRot');
+  for (const k of CHAIN) {
+    const s = sets[k], key = LKEY[k], L = FACTS[key] ? Math.log10(FACTS[key].n) : NaN;
+    if (s.Lkey !== key || !(Math.abs(s.L - L) < 1e-9)) bad('D size', `${k}: L ${s.L} (${s.Lkey}) is not log10 FACTS.${key}.n = ${L}`);
+  }
+  ok('D size', 'checked every level\'s L against FACTS');
+  let worst = '', okAll = true;
+  for (let i = 0; i < CHAIN.length - 1; i++) {
+    const p = sets[CHAIN[i]], c = sets[CHAIN[i + 1]], rc = Math.pow(10, c.L - p.L);
+    if (typeof p.contains !== 'function') { bad('D inside', `${CHAIN[i]} has no contains()`); okAll = false; continue; }
+    if (!p.contains(p.child.at, rc)) { bad('D inside', `${CHAIN[i + 1]}'s ball (radius ${rc.toExponential(2)} of ${CHAIN[i]}'s units) is not inside ${CHAIN[i]}`); okAll = false; }
+    // below the section plane (0.4 view units over the focus) until it fills the view (f = 1: its unit ball 1 view unit)
+    const cen = rot(Q[CHAIN[i + 1]], F[CHAIN[i + 1]].map(x => -x)), top = cen[1] + 1;
+    if (top > 0.4 + 1e-9) { bad('D plane', `${CHAIN[i + 1]}'s ball reaches ${top.toFixed(3)} view units over the focus at f = 1 (the plane: 0.4)`); okAll = false; }
+    worst += `${CHAIN[i + 1]} ${top.toFixed(2)} `;
+  }
+  if (okAll) ok('D inside', `every child's ball inside its parent and under the plane at f = 1 (its top over the focus: ${worst.trim()})`);
+  // the focus composes: the leaf's focus, carried up the chain, is each level's F
+  const f0 = F[CHAIN[CHAIN.length - 1]], leaf = sets[CHAIN[CHAIN.length - 1]].child.at;
+  check('D focus', Math.hypot(f0[0] - leaf[0], f0[1] - leaf[1], f0[2] - leaf[2]) < 1e-12 && CHAIN.every(k => sets[k].F === F[k] || String(sets[k].F) === String(F[k])), 'the leaf\'s focus is every level\'s F, composed in float64');
+}
+
+// ------------------------------------------------------------------------------------------------- E purity --
+const hashState = () => {
+  let h = 2166136261 >>> 0;
+  const mix = s => { for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } };
+  const val = v => (v === null || v === undefined ? 'n' : typeof v === 'number' ? v.toPrecision(10) : typeof v === 'boolean' ? (v ? 't' : 'f')
+    : v.isMatrix4 || v.isMatrix3 ? Array.from(v.elements, x => x.toPrecision(9)).join(',') : v.isColor ? [v.r, v.g, v.b].join(',') : v.isVector2 || v.isVector3 || v.isVector4 ? v.toArray().join(',') : v.isTexture ? 'tex' + v.id : Array.isArray(v) ? v.map(val).join(';') : typeof v);
+  for (const k of ['scale'].concat(CHAIN)) {
+    // (a hidden object's insides are not drawn: only that it is hidden counts)
+    const walk = (o, f) => { f(o); if (o.visible) for (const c of o.children) walk(c, f); };
+    walk(sets[k].group, o => {
+      mix(`${k}|${o.visible ? 1 : 0}`);
+      if (!o.visible) return;
+      mix(`|${o.scale.x.toPrecision(9)}|${o.quaternion.toArray().map(x => x.toFixed(9)).join(',')}`);
+      if (o.geometry) mix(`|${o.geometry.drawRange.start},${o.geometry.drawRange.count}`);
+      if (o.isInstancedMesh) mix(`|i${o.count}`);
+      for (const m of [].concat(o.material || [])) { mix(`|m${m.visible ? 1 : 0}${m.opacity}`); for (const u in m.uniforms || {}) mix(u + '=' + val(m.uniforms[u].value)); }
+    });
+  }
+  return h;
+};
+if (want('E')) {
+  const apply = G('diveApply'), Zs = Array.from({ length: 300 }, (_, i) => 7.3 - 15.7 * i / 299), S = {};
+  const frame = z => { const t = diveTAt(z); apply(z, t, S, { eye: [0, 0, 1] }); sets.scale.update(S, t, 0); return hashState(); };
+  // versions of every attribute and texture, the constructors counted from here on
+  const vers = new Map(), seen = [];
+  for (const k of Object.keys(sets)) sets[k].group.traverse(o => { if (o.geometry) for (const a of Object.values(o.geometry.attributes)) { vers.set(a, a.version); seen.push(a); } if (o.isInstancedMesh) { vers.set(o.instanceMatrix, o.instanceMatrix.version); seen.push(o.instanceMatrix); } });
+  const T3 = ctx.THREE, made = {}, orig = {};
+  for (const n of Object.keys(T3)) {
+    const f = T3[n];
+    if (typeof f !== 'function' || !/^[A-Z]/.test(n) || !/(Geometry|Material|Texture|Mesh|Points|Line|Group|Object3D|BufferAttribute|Sprite)$/.test(n)) continue;
+    orig[n] = f;
+    T3[n] = new Proxy(f, { construct(tg, a, nt) { made[n] = (made[n] || 0) + 1; return Reflect.construct(tg, a, nt); } });
+  }
+  let uploads = 0;
+  const up0 = D.K.upload;
+  D.K.upload = function (...a) { uploads++; return up0.apply(this, a); };
+  watchRandom = true; randoms = 0;
+  const A = new Map(); for (const z of Zs) A.set(z, frame(z));
+  const sh = Zs.slice(); const r = G('(s => { const R = (x => () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648)(7); return R; })()');
+  for (let i = sh.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [sh[i], sh[j]] = [sh[j], sh[i]]; }
+  let diff = 0, first = null;
+  for (const z of sh) { const h = frame(z); if (h !== A.get(z)) { diff++; if (first === null) first = z; } }
+  watchRandom = false;
+  for (const n in orig) T3[n] = orig[n];
+  D.K.upload = up0;
+  check('E order', !diff, diff ? `${diff} of 300 Z give another state when visited out of order (first at Z = ${first.toFixed(3)})` : 'the same state at every Z in order and shuffled');
+  const nm = Object.entries(made).map(([n, c]) => `${n} x${c}`).join(', ');
+  check('E nothing new', !nm, nm ? `made after the load: ${nm}` : 'no geometry, material, texture or object made after the load');
+  const bumped = seen.filter(a => a.version !== vers.get(a)).length;
+  check('E no uploads', !bumped && !uploads, bumped || uploads ? `${bumped} attributes changed after the load, ${uploads} K.upload calls` : 'no attribute uploaded after the load');
+  const src = fs.readdirSync(path.join(here, 'sets')).filter(f => f.endsWith('.js')).filter(f => /Math\.random\(/.test(fs.readFileSync(path.join(here, 'sets', f), 'utf8').replace(/\/\/.*$/gm, '')));
+  check('E no random', !randoms && !src.length, randoms || src.length ? `Math.random: ${randoms} calls while zooming; in ${src.join(', ') || 'no file'}` : 'no Math.random (K.rng only)');
+}
+
+// ---------------------------------------------------------------------------------------------- F precision --
+if (want('F')) {
+  const apply = G('diveApply'), S = {}, V = new ctx.THREE.Vector3();
+  let worst = 0, where = '', moved = [];
+  for (let i = 0; i <= 157; i++) {
+    const z = 7.3 - i * 0.1;
+    apply(z, diveTAt(z), S, { eye: [0, 0, 1] });
+    for (const k of CHAIN) {
+      const s = sets[k];
+      if (!s.group.visible) continue;
+      if (s.group.position.lengthSq() !== 0) moved.push(k);
+      const sc = s.group.scale.x;
+      s.group.traverse(o => {
+        if (!o.visible || !o.geometry || !o.geometry.attributes.position) return;
+        const p = o.geometry.attributes.position, a = p.array, n = p.itemSize;
+        const pts = o.isInstancedMesh ? Array.from({ length: o.count }, (_, j) => { V.setFromMatrixPosition(new ctx.THREE.Matrix4().fromArray(o.instanceMatrix.array, 16 * j)); return [V.x, V.y, V.z]; }) : null;
+        const lim = 3 / sc, step = Math.max(1, Math.floor(p.count / 20000));
+        const look = (x, y, zz) => { const r = Math.hypot(x, y, zz); if (r <= lim) { const e = sc * r * 6e-8; if (e > worst) { worst = e; where = `${k} at Z ${z.toFixed(1)}`; } } };
+        if (pts) for (const q of pts) look(q[0], q[1], q[2]);
+        else for (let j = 0; j < p.count; j += step) look(a[n * j], a[n * j + 1], a[n * j + 2]);
+      });
+    }
+  }
+  moved = [...new Set(moved)];
+  check('F precision', worst <= 1e-4 && !moved.length, `worst float32 error near the focus ${worst.toExponential(2)} view units (${where || 'none'}); groups moved off 0: ${moved.join(', ') || 'none'}`);
+}
+
+// ------------------------------------------------------------------------------------------------ G prewarm --
+if (want('G')) {
+  let n = 0, late = [], none = [];
+  for (const k of ['scale'].concat(CHAIN)) {
+    const s = sets[k], items = (s.prime || []).length;
+    if (!items) none.push(k);
+    n += Math.max(1, items);
+    if (k === 'scale') continue;
+    const need = diveTAt(s.L + 3 + 2), ready = n / 72;   // (2 decades before f = 10^-3; one thing a frame at 72 a second)
+    if (need > 0 && ready > need) late.push(`${k} (ready ${ready.toFixed(2)} s, needed by ${need.toFixed(2)} s)`);
+  }
+  check('G prewarm', !late.length && !none.length, `${n} things to send; late: ${late.join(', ') || 'none'}; no prime list: ${none.join(', ') || 'none'}`);
+}
+
+// ------------------------------------------------------------------------------------------------- H budget --
+if (want('H')) {
+  const B = G('DIVE_BANDS'), drawnAt = G('diveDrawn'), lim = { all: { draws: 28, tris: 60000, points: 60000, segs: 10000 }, cur: { draws: 15, tris: 40000, points: 35000 }, ctx: { draws: 6 }, child: { draws: 3, tris: 5000 }, scale: { draws: 4 } };
+  const zero = { draws: 0, tris: 0, points: 0, segs: 0 };
+  const cnt = (k, z) => (sets[k].counts ? sets[k].counts(z) : null);
+  let missing = new Set(), over = [];
+  const rows = [];
+  for (const b of B) {
+    const peak = { draws: 0, tris: 0, points: 0, segs: 0 };
+    for (let z = b.z0; z >= b.z1 - 1e-9; z -= 0.05) {
+      const ci = CHAIN.indexOf(b.set), sum = Object.assign({}, zero), on = drawnAt(z);
+      const sc = cnt('scale', z) || zero;
+      if (sc.draws > lim.scale.draws) over.push(`${b.key}: the scale ${sc.draws} draws`);
+      for (const f in sum) sum[f] += sc[f] || 0;
+      for (const k of on) {
+        const c = cnt(k, z);
+        if (!c) { missing.add(k); continue; }
+        for (const f in sum) sum[f] += c[f] || 0;
+        const i = CHAIN.indexOf(k), L = i === ci ? lim.cur : i === ci + 1 ? lim.child : i === ci - 1 ? lim.ctx : null;
+        if (L) for (const f in L) if ((c[f] || 0) > L[f]) over.push(`${b.key} Z ${z.toFixed(2)}: ${k} ${f} ${c[f]} > ${L[f]}`);
+      }
+      for (const f in lim.all) if (sum[f] > lim.all[f]) over.push(`${b.key} Z ${z.toFixed(2)}: all ${f} ${sum[f]} > ${lim.all[f]}`);
+      for (const f in peak) peak[f] = Math.max(peak[f], sum[f]);
+    }
+    rows.push(`${b.key} ${peak.draws}/${peak.tris}/${peak.points}/${peak.segs}`);
+  }
+  check('H budget', !over.length && !missing.size, `peaks (draws/tris/points/segments): ${rows.join(', ')}${over.length ? '; over: ' + over.slice(0, 6).join('; ') + (over.length > 6 ? ` (+${over.length - 6})` : '') : ''}${missing.size ? '; no counts(): ' + [...missing].join(', ') : ''}`);
+}
+
+console.log(`${fails ? 'FAIL' : 'ok'}: ${oks} passed, ${fails} failed`);
+process.exit(fails ? 1 : 0);
