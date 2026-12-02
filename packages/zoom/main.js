@@ -9025,16 +9025,16 @@ const NARRATION_SYNC = [
   [101.2, 92],                                        // The liver
   [129.8, 118],                                       // A lobule
   [158.4, 144],                                       // One cell
-  [198, 180],                                         // Power station
-  [233.2, 212],                                       // The machine
-  [283.8, 258],                                       // The nucleus
-  [321.2, 292],                                       // Chromatin
-  [349.8, 318],                                       // One gene
-  [383.9, 349],                                       // The way back
-  [422.4, 384], [468.6, 426],                         // One thread
+  [198, 180], [199.65, 181.5], [210.18, 191],         // Power station
+  [233.28, 212],                                      // The machine
+  [283.88, 258],                                      // The nucleus
+  [321.28, 292],                                      // Chromatin
+  [349.88, 318],                                      // One gene
+  [383.98, 349],                                      // The way back
+  [422.48, 384], [468.68, 426],                       // One thread
 ];
 // where each chapter's words end in the recording (seconds by chapter key): the slideshow lets the voice finish there
-const NARRATION_ENDS = { earth: 34.15, city: 65.2, person: 97.25, liver: 124.8, tissue: 152.1, cell: 193.15, mito: 226.8, atp: 276, nucleus: 317.6, chromatin: 344.5, gene: 378.45, return: 417.05, out: 456.05 };
+const NARRATION_ENDS = { earth: 34.15, city: 65.2, person: 97.25, liver: 124.8, tissue: 152.1, cell: 193.15, mito: 226.85, atp: 277, nucleus: 317.7, chromatin: 345.4, gene: 377.4, return: 417.1, out: 456.15 };
 // recording time -> original story time
 function storyT(t) {
   const W = NARRATION_SYNC;
