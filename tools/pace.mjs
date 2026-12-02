@@ -9,8 +9,8 @@
 // A story in more than one language (it lists them in LANGS and switches with setLang(l, false), as the pass story
 // does) is read in each, and every stretch takes the reading time of its longer text.
 // Usage: serve the folder, then node tools/pace.mjs http://127.0.0.1:8123/ [--write] [story keys]
-//   prints the tables; --write puts them into the sources (tools/<story>/engine/e3_story.js, or stories/<story>.js for
-//   the airports, proteins and spatial stories) and rebuilds the built stories. Run it again after a story's text
+//   prints the tables; --write puts them into the sources (packages/<story>/src/engine/e3_story.js: every story since
+//   December 2026, airports, proteins and spatial among them; never a built main.js) and rebuilds the stories. Run it again after a story's text
 //   changes, then update the lengths (len in stories/list.js, the chapter times in
 //   docs/narration-timings.txt), bump VERSION in sw.js and regenerate docs/narration.md (tools/narration.mjs).
 // PLAYWRIGHT_MODULE and CHROMIUM_PATH as in smoke.mjs.

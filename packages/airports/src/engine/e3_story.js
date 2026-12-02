@@ -250,25 +250,33 @@ function buildStory() {
     return [w[0], w[1], lon, w[3], w[4], w[5]];
   });
 }
-function camAt(t) {
+// the waypoints' camera at time t, [lat, lon, dist above the surface, tilt, heading], into o where given (storyCam's, kept:
+// no new array a frame) or a new array
+function camAt(t, o) {
   const wp = ST.wp;
-  if (t <= wp[0][0]) return wp[0].slice(1);
+  o = o || [0, 0, 0, 0, 0];
+  if (t <= wp[0][0]) return camPut(o, wp[0]);
   for (let i = 1; i < wp.length; i++) {
     if (t <= wp[i][0]) {
       const a = wp[i - 1], b = wp[i], x = smooth((t - a[0]) / (b[0] - a[0]));
-      return [a[1] + (b[1] - a[1]) * x, a[2] + (b[2] - a[2]) * x, Math.exp(Math.log(a[3]) + (Math.log(b[3]) - Math.log(a[3])) * x),
-        a[4] + (b[4] - a[4]) * x, a[5] + (b[5] - a[5]) * x];
+      o[0] = a[1] + (b[1] - a[1]) * x; o[1] = a[2] + (b[2] - a[2]) * x; o[2] = Math.exp(Math.log(a[3]) + (Math.log(b[3]) - Math.log(a[3])) * x);
+      o[3] = a[4] + (b[4] - a[4]) * x; o[4] = a[5] + (b[5] - a[5]) * x;
+      return o;
     }
   }
-  return wp[wp.length - 1].slice(1);
+  return camPut(o, wp[wp.length - 1]);
 }
+function camPut(o, w) { for (let k = 0; k < 5; k++) o[k] = w[k + 1]; return o; }
 // [lat, lon, dist above the surface, tilt, heading] as the engine's view [az, el, dist, tx, ty, tz], looking at the
 // globe's middle along that line (with the tilt and heading 0 the same picture: the surface point is on it), and back
-const toView = c => [c[1] + 90, c[0], c[2] + 1, 0, 0, 0];
+// (into o where given, storyCam's kept array)
+const toView = (c, o) => { o = o || new Array(6); o[0] = c[1] + 90; o[1] = c[0]; o[2] = c[2] + 1; o[3] = o[4] = o[5] = 0; return o; };
 const fromView = v => [v[1], v[0] - 90, v[2] - 1, v[6] || 0, v[7] || 0];
 // the story's view at time t (frame, enterExplore, the headset's xrPlace): then the narrow factor (1), FIT's shift and
 // LOW's (none), and the tilt and heading (v[12], v[13]: the page's applyCamera, e2_scene.js)
-function storyCam(t) { const c = camAt(t), v = toView(c); v.push(1, 0, 0, 0, 1, 0, c[3], c[4]); return v; }
+// (one kept array, written every frame: its users read it at once or copy it)
+const _camC = [0, 0, 0, 0, 0], _camV = [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
+function storyCam(t) { const c = camAt(t, _camC), v = toView(c, _camV); v[12] = c[3]; v[13] = c[4]; return v; }
 // the globe never turns to meet the camera (it is the only set)
 const setYaw = () => 0;
 
@@ -277,7 +285,8 @@ const setYaw = () => 0;
 // its words kept for the headset's sprite (txt: the bold name, the rest and its colour, violet among them)
 function label(i, html, h, tIn, tOut, cls) {
   const el = labelEl(html, cls), b = el.querySelector('b'), bold = b ? b.textContent : '';
-  ST.labels.push({ kind: 'story', el, set: 'globe', i, h, at: () => GL.sets.globe.top(i, h, 0.004), tIn, tOut, o: -1, txt: [bold, el.textContent.slice(bold.length).trim(), cls || ''] });
+  const p = [0, 0, 0];   // (its place, kept)
+  ST.labels.push({ kind: 'story', el, set: 'globe', i, h, at: () => GL.sets.globe.top(i, h, 0.004, p), tIn, tOut, o: -1, txt: [bold, el.textContent.slice(bold.length).trim(), cls || ''] });
 }
 //#use setLabelAlpha~2 _v labelPos _placed
 // how far a label shows from a camera at c in the globe's frame: it fades out as it slips behind the globe

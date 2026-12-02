@@ -190,7 +190,7 @@ function selectAirport(i, fly = true) {
     const nb = Array.from(NET.adj.slice(NET.adjS[i], NET.adjS[i + 1])).filter(j => !removed[j] && !removed[i]);
     setHighlight('sel', nb.map(j => [i, j]), [0.30, 0.88, 1.0], { radius: 0.0015, spread: 0.5, seed: i + 1 });
     XS.cell_selp = 0;
-    if (fly) flyTo(NET.lat[i], NET.lon[i], Math.min(Math.max(orbit.cur[2], 1.6), 2.6));
+    if (fly) flyTo(NET.lat[i], NET.lon[i], Math.min(Math.max(orbit.cur[2] - 1, 1.6), 2.6));   // (flyTo takes the height above the surface; orbit.cur[2] is from the middle)
     if (fly && X.tab !== 'airport' && X.tab !== 'path') showTab('airport');
   } else setHighlight('sel', null);
   renderAirport(i);
@@ -405,7 +405,7 @@ function updateExtraLabels() {
   LBL.extra.forEach(L => { L.el.remove(); dropSprite(L); });
   LBL.extra = [];
   // (each on top of its protein's pillar, as the set says: labelAt)
-  const add = (i, html, cls) => LBL.extra.push({ kind: 'extra', el: labelEl(html, cls), set: 'cell', at: () => GL.sets.cell.labelAt(i, 'deg'), o: -1 });
+  const add = (i, html, cls) => { const p = [0, 0, 0]; LBL.extra.push({ kind: 'extra', el: labelEl(html, cls), set: 'cell', at: () => GL.sets.cell.labelAt(i, 'deg', p), o: -1 }); };   // (p: its place, kept)
   const { code, city, deg, btw } = NET;
   if (X.pillars !== 'off') (X.pillars === 'deg' ? NET.degOrd : NET.btwOrd).slice(0, 8).forEach(i => {
     if (i !== X.sel) add(i, `<b>${code[i]}</b>${X.pillars === 'deg' ? deg[i] : '#' + NET.btwRank[i]}`, X.pillars === 'deg' ? 'amb' : 'grn');
@@ -515,7 +515,7 @@ function pickWith(rc) {
   const i = GL.sets.cell.pick(rc);
   return i >= 0 ? { i } : null;
 }
-const pickPos = p => (p ? GL.sets.cell.labelAt(p.i, 'deg') : null);
+const _pickP = [0, 0, 0], pickPos = p => (p ? GL.sets.cell.labelAt(p.i, 'deg', _pickP) : null);   // (one kept array: read at once)
 const pickText = p => [NET.code[p.i], `${NET.city[p.i]}, ${NET.deg[p.i]} partners`];
 function choosePick(p) {
   if (!p || APP.mode !== 'explore') return;

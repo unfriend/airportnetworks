@@ -40,7 +40,7 @@ ok(T.NARRATION_SYNC.every((p, i) => !i || (p[0] > T.NARRATION_SYNC[i - 1][0] && 
 ok(KEYS.every(k => T.NARRATION_ENDS[k] > 0) && T.NARRATION_ENDS.outro === 344.35, 'where each chapter\'s words end');
 
 // ---- the camera: toView (the engine's view) gives the hand-written story's picture; fromView reads it back
-const tail = grab(/function toView\(c\) \{[\s\S]*?\n\}\n[\s\S]*?function fromView\(v\) \{[\s\S]*?\n\}/, 'toView, fromView');
+const tail = grab(/function toView\(c, o\) \{[\s\S]*?\n\}\n[\s\S]*?function fromView\(v\) \{[\s\S]*?\n\}/, 'toView, fromView');
 const D2R = Math.PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const viewDir = (v, o) => { const A = v[0] * D2R, E = clamp(v[1], -85, 85) * D2R; o.x = Math.cos(E) * Math.sin(A); o.y = Math.sin(E); o.z = Math.cos(E) * Math.cos(A); return o; };
 const V = new Function('D2R', 'clamp', 'viewDir', 'THREE', tail + '\nreturn { toView, fromView };')(D2R, clamp, viewDir, { Vector3: function () { return { x: 0, y: 0, z: 0 }; } });

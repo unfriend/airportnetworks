@@ -8,7 +8,7 @@
 // canvas texture. Each draw records clickable regions for the controller ray.
 const VC = { bg: 'rgba(8,15,28,0.95)', ink: '#e7eef8', muted: '#95a6bd', faint: '#6c7d94', line: 'rgba(149,166,189,0.22)',
   chip: 'rgba(149,166,189,0.13)', chipHi: 'rgba(149,166,189,0.30)', on: 'rgba(70,217,255,0.20)', cyan: '#46d9ff',
-  magenta: '#ff5ad9', teal: '#38e6c7', amber: '#ffb43b', red: '#ff5a4b', green: '#3ee08f' };
+  magenta: '#ff5ad9', violet: '#b3a4ff', teal: '#38e6c7', amber: '#ffb43b', red: '#ff5a4b', green: '#3ee08f' };
 //#part vfont
 const vfont = (px, w) => `${w || 400} ${px}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
 //#part cssColor
@@ -451,11 +451,11 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     } else {
       const s = cl.contains('lede') ? STY.lede : cl.contains('note') ? STY.note : cl.contains('caption') ? STY.caption
         : cl.contains('credits') ? STY.credits : cl.contains('step') ? STY.step : STY.p;
-      const col = ['amber', 'magenta', 'teal', 'green', 'red', 'cyan'].find(c => cl.contains(c));
+      const col = ['amber', 'magenta', 'violet', 'teal', 'green', 'red', 'cyan'].find(c => cl.contains(c));
       h = textBlock(ctx, el.dataset.xr || el.textContent, x, y, W, s.px, s.lh, col ? VC[col] : VC[s.c], s.w) + s.mb;
     }
   } else if (cl.contains('big')) {
-    const col = ['magenta', 'teal', 'cyan', 'green', 'amber', 'red'].find(c => cl.contains(c));
+    const col = ['magenta', 'violet', 'teal', 'cyan', 'green', 'amber', 'red'].find(c => cl.contains(c));
     const small = el.querySelector('small'), all = el.textContent;
     const main = (small ? all.slice(0, all.length - small.textContent.length) : all).trim();
     ctx.font = vfont(96, 700); ctx.fillStyle = col ? VC[col] : VC.ink;

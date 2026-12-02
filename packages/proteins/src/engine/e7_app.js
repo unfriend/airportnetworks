@@ -19,9 +19,10 @@ function audioInit() {
 //#use slideNext slideToggle slideSig slideDOM SFXQ sfxCue sfxHold sfxN _sfv sfxWhere sfxPlay sfxHidden sfxAct sfxStep
 // a sound's place (sound effects): a protein (its index, or its gene symbol) in the cell, just above it, or [x, y, z] in
 // the cell's frame; none: the cell's middle (the hand-written story's own, in the set's frame)
+const _sfxP = [0, 0, 0];
 function sfxPos(set, at, out) {
   const i = typeof at === 'string' ? A(at) : at, g = GL.sets.cell.group;
-  if (Number.isInteger(i) && i >= 0 && i < NET.N) out.fromArray(GL.sets.cell.labelAt(i, null));
+  if (Number.isInteger(i) && i >= 0 && i < NET.N) out.fromArray(GL.sets.cell.labelAt(i, null, _sfxP));
   else if (Array.isArray(at)) out.fromArray(at);
   else out.set(0, 0, 0);
   out.applyMatrix4(g.matrixWorld);

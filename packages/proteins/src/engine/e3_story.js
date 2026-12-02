@@ -289,30 +289,38 @@ function buildStory() {
   });
 }
 //#use smoothSeg spinEase
-function camAt(t) {
+// the waypoints' camera at time t, [lat, lon, dist above the surface, tilt, heading], into o where given (storyCam's, kept:
+// no new array a frame) or a new array
+function camAt(t, o) {
   const wp = ST.wp;
-  if (t <= wp[0][0]) return wp[0].slice(1, 6);
+  o = o || [0, 0, 0, 0, 0];
+  if (t <= wp[0][0]) return camPut(o, wp[0]);
   for (let i = 1; i < wp.length; i++) {
     if (t <= wp[i][0]) {
       const a = wp[i - 1], b = wp[i], x = (b[6] === 'spin' ? spinEase : smoothSeg)(t - a[0], b[0] - a[0]);
-      return [a[1] + (b[1] - a[1]) * x, a[2] + (b[2] - a[2]) * x, Math.exp(Math.log(a[3]) + (Math.log(b[3]) - Math.log(a[3])) * x),
-        a[4] + (b[4] - a[4]) * x, a[5] + (b[5] - a[5]) * x];
+      o[0] = a[1] + (b[1] - a[1]) * x; o[1] = a[2] + (b[2] - a[2]) * x; o[2] = Math.exp(Math.log(a[3]) + (Math.log(b[3]) - Math.log(a[3])) * x);
+      o[3] = a[4] + (b[4] - a[4]) * x; o[4] = a[5] + (b[5] - a[5]) * x;
+      return o;
     }
   }
-  return wp[wp.length - 1].slice(1, 6);
+  return camPut(o, wp[wp.length - 1]);
 }
+function camPut(o, w) { for (let k = 0; k < 5; k++) o[k] = w[k + 1]; return o; }
 
 // the hand-written story's camera, [lat, lon, dist above the surface, tilt, heading]: it looked at the point of the cell's
 // surface at [lat, lon] from dist above it, tipped by tilt towards the south (heading turns that way round), up the north.
 // As the engine's view [az, el, dist, tx, ty, tz] (toView) it looks along the same line at the point one unit beyond the
 // surface point, from dist + 1 away: the same picture (and the same framing, as GL.fit stretches the engine's dist; the
 // hand-written story stretched dist + 1 the same way). With no tilt that point is the cell's middle.
-function toView(c) {
+// (into o where given, storyCam's kept array; no arrays made on the way)
+function toView(c, o) {
   const la = c[0] * D2R, lo = c[1] * D2R, ti = (c[3] || 0) * D2R, he = (c[4] || 0) * D2R;
-  const U = [Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo)];
-  const Nn = [-Math.sin(la) * Math.cos(lo), Math.cos(la), Math.sin(la) * Math.sin(lo)], E = [-Math.sin(lo), 0, -Math.cos(lo)];
-  const d = U.map((u, k) => u * Math.cos(ti) - (Nn[k] * Math.cos(he) + E[k] * Math.sin(he)) * Math.sin(ti));
-  return [Math.atan2(d[0], d[2]) / D2R, Math.asin(clamp(d[1], -1, 1)) / D2R, c[2] + 1, U[0] - d[0], U[1] - d[1], U[2] - d[2]];
+  const cl = Math.cos(la), sl = Math.sin(la), co = Math.cos(lo), so = Math.sin(lo), ct = Math.cos(ti), st = Math.sin(ti), ch = Math.cos(he), sh = Math.sin(he);
+  const U0 = cl * co, U1 = sl, U2 = -cl * so;   // the surface point's direction; north (N) and east (E) there
+  const d0 = U0 * ct - (-sl * co * ch + -so * sh) * st, d1 = U1 * ct - (cl * ch + 0 * sh) * st, d2 = U2 * ct - (sl * so * ch + -co * sh) * st;
+  o = o || new Array(6);
+  o[0] = Math.atan2(d0, d2) / D2R; o[1] = Math.asin(clamp(d1, -1, 1)) / D2R; o[2] = c[2] + 1; o[3] = U0 - d0; o[4] = U1 - d1; o[5] = U2 - d2;
+  return o;
 }
 // and back (the shared view keeps the hand-written story's shape): a view about the cell's middle has no tilt; one about
 // another point is read as above, its heading 0
@@ -326,7 +334,9 @@ function fromView(v) {
   return [la / D2R, lo / D2R, v[2] - 1, ti / D2R, 0];
 }
 // the story's view at time t (frame, enterExplore, the headset's xrPlace), then the narrow factor (1) and FIT's shift (none)
-function storyCam(t) { const v = toView(camAt(t)); v.push(1, 0, 0, 0); return v; }
+// (one kept array, written every frame: its users read it at once or copy it)
+const _camC = [0, 0, 0, 0, 0], _camV = [0, 0, 0, 0, 0, 0, 1, 0, 0, 0];
+function storyCam(t) { return toView(camAt(t, _camC), _camV); }
 // the cell never turns to meet the camera (it is the only set)
 const setYaw = () => 0;
 
@@ -334,7 +344,8 @@ const setYaw = () => 0;
 // a story label on protein i, on top of its pillar when h says so ('deg'), shown from tIn to tOut (the hand-written
 // story's: the set says where, labelAt)
 function label(i, html, h, tIn, tOut, cls) {
-  ST.labels.push({ kind: 'story', el: labelEl(html, cls), set: 'cell', at: () => GL.sets.cell.labelAt(i, h), tIn, tOut, o: -1 });
+  const p = [0, 0, 0];   // (its place, kept)
+  ST.labels.push({ kind: 'story', el: labelEl(html, cls), set: 'cell', at: () => GL.sets.cell.labelAt(i, h, p), tIn, tOut, o: -1 });
 }
 //#use setLabelAlpha~2 _v labelPos _placed placeLabels
 

@@ -11,6 +11,9 @@ Object.assign(XR, { pf: -1, pt: -1, pick: 'from', aiKey: '', ai: null, ccKey: ''
 //#use xrExtraAlpha xrClickPick
 // how close the thumbstick brings the cell (the engine's xrPoint): 0.9 above its surface, as the hand-written story's
 const xrMinD = () => 1.9;
+// and how far: 5 above its surface, as the hand-written story's thumbstick (the engine's default, 40 from the middle, is far
+// beyond it)
+const XR_MAX_D = 6;
 // the footer's Zoom: the distance above the surface times f, within 0.9 and 5 (the hand-written story's)
 function xrZoom(f) {
   const c = orbit.cur;

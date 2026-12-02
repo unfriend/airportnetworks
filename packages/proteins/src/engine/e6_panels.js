@@ -1,5 +1,7 @@
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
+// (the title arc magenta in a headset, as the hand-written story drew it)
+const XR_ARC_COL = 'magenta';
 //#use sigMain
 // the story's own part of the main panel's signature (sigMain): the drug path's steps as they are counted, the robustness
 // chapter's share and its colour

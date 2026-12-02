@@ -246,8 +246,8 @@ function xrSettings() {
 
 //#part LBL_STYLE
 // ---------------------------------------------------------------- labels --
-const LBL_STYLE = { '': ['#f2f6fc', null], mag: ['#ffd2f4', '#ff5ad9'], amb: ['#ffe2b0', '#ffb43b'],
-  grn: ['#c9ffe3', '#3ee08f'], cyn: ['#d2f6ff', '#46d9ff'], tl: ['#cbfff3', '#38e6c7'], tip: ['#e7eef8', '#46d9ff'] };   // (tl: teal, the pass story's cell map signals)
+const LBL_STYLE = { '': ['#f2f6fc', null], mag: ['#ffd2f4', '#ff5ad9'], vio: ['#e6e1ff', '#b3a4ff'], amb: ['#ffe2b0', '#ffb43b'],
+  grn: ['#c9ffe3', '#3ee08f'], cyn: ['#d2f6ff', '#46d9ff'], tl: ['#cbfff3', '#38e6c7'], tip: ['#e7eef8', '#46d9ff'] };   // (tl: teal, the pass story's cell map signals; vio: violet, the airports' shortest paths)
 //#part labelWords
 // a label's picture, shared by its sprite and its sign. One whose words change (a function's) keeps its canvas, texture,
 // sprite and sign, and is drawn again in place (labelRedraw); its canvas has room for longer words, and a label too long
@@ -255,7 +255,7 @@ const LBL_STYLE = { '': ['#f2f6fc', null], mag: ['#ffd2f4', '#ff5ad9'], amb: ['#
 function labelWords(L) {
   if (L.txt) return L.txt;
   const b = L.el.querySelector('b'), bold = b ? b.textContent : '';
-  return [bold, L.el.textContent.slice(bold.length).trim(), ['mag', 'amb', 'grn', 'cyn'].find(k => L.el.classList.contains(k)) || ''];
+  return [bold, L.el.textContent.slice(bold.length).trim(), ['mag', 'vio', 'amb', 'grn', 'cyn'].find(k => L.el.classList.contains(k)) || ''];
 }
 //#part labelPaint
 // the label drawn on cv at its left, its plate as wide as its words; fresh: cv sized for it (a function's label with room
@@ -940,13 +940,14 @@ function xrPoint(c, dt) {
   xrDrag(c);
   if (c.grab) carry(c, dt);
   if (c.press && c.press.kind === 'panel' && c.press.r.drag && hit && hit.kind === 'panel' && hit.P === c.press.P) c.press.r.drag(hit.x, hit.y);
-  // thumbstick: spin and zoom the globe (not while the sticks move you: the shell's, xrWalking; nor the right stick while
+  // thumbstick: spin and zoom the globe, out to XR_MAX_D from its middle where a story names one, else 40 (not while the
+  // sticks move you: the shell's, xrWalking; nor the right stick while
   // a spaceship flies: that controller is the ship's, HOST.ships)
   const gp = c.src.gamepad;
   if (gp) {
     const ga = gp.axes, ax = ga.length >= 4 ? ga[2] : 0, ay = ga.length >= 4 ? ga[3] : 0;   // (the axes read once)
     if (APP.mode === 'explore' && !c.press && !c.grab && !xrWalking() && !(HOST.ships && HOST.ships.claims(c.src)) && xrSticks()) {
-      if (Math.abs(ay) > 0.2) { orbit.to = null; orbit.cur[2] = clamp(orbit.cur[2] * Math.exp(ay * dt * 1.5), xrMinD(), 40); }
+      if (Math.abs(ay) > 0.2) { orbit.to = null; orbit.cur[2] = clamp(orbit.cur[2] * Math.exp(ay * dt * 1.5), xrMinD(), typeof XR_MAX_D === 'number' ? XR_MAX_D : 40); }
       if (Math.abs(ax) > 0.2) { orbit.to = null; orbit.cur[0] -= ax * dt * 60; }
     }
   }

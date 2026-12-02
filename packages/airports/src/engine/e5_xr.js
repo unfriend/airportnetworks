@@ -5,8 +5,6 @@ Object.assign(XR, { pf: -1, pt: -1, pick: 'from', aiKey: '', ai: null, ccKey: ''
 //#use _xd _xq2 _xa _xX xrPlace xrPlaceLife xrCap xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode
 //#use xrFreeOn xrSig xrWalking xrPanels xrRoomOnly xrAway _xrNoWalk xrIdle compileLate xrWarm xrCards xrAllHere xrCaption _fq yawOf
 //#use xrQ xrSceneRot xrPanelPose xrRigTurn xrFace xrSettings LBL_STYLE labelWords labelPaint labelTex labelRedraw
-// (the shortest paths' labels are violet, as the hand-written story had them: the shared styles have no violet)
-LBL_STYLE.vio = ['#e6e1ff', '#b3a4ff'];
 //#use labelSprite labelSign dropSprite hideLabelXR
 // the engine's placeLabelXR, and each label (not the pointer's tip) faded as it slips behind the globe, as on a screen
 // (XR.camLocal: your head in the globe's frame)
@@ -33,6 +31,9 @@ function placeLabelXR(L, alpha, S) {
 //#use xrExtraAlpha xrClickPick
 // how close the thumbstick brings the globe (the engine's xrPoint): 0.9 above its surface, as the hand-written story's
 const xrMinD = () => 1.9;
+// and how far: 5 above its surface, as the hand-written story's thumbstick (the engine's default, 40 from the middle, is far
+// beyond it)
+const XR_MAX_D = 6;
 // the footer's Zoom: the distance above the surface times f, within 0.9 and 5 (the hand-written story's)
 function xrZoom(f) {
   const c = orbit.cur;

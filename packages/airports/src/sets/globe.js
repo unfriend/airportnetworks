@@ -92,10 +92,13 @@ SETS.globe = function (K) {
     hl('xpath', S.globe_path, explore ? O.PATH_A : 0);
   }
   // an airport's place on the globe, on top of its pillar (h: none, or the pillars' heights as last drawn), a little
-  // above it (lift): where its label and the headset's pointer go
-  const top = (i, h, lift) => {
+  // above it (lift): where its label and the headset's pointer go; into o where given (a label's own, kept: no new array
+  // a frame), else a new array
+  const top = (i, h, lift, o) => {
     const r = 1 + O.LIFT + (h ? G.attr.aHDeg[i] * H.deg + G.attr.aHBtw[i] * H.btw : 0) + (lift || 0);
-    return [P[3 * i] * r, P[3 * i + 1] * r, P[3 * i + 2] * r];
+    o = o || [0, 0, 0];
+    o[0] = P[3 * i] * r; o[1] = P[3 * i + 1] * r; o[2] = P[3 * i + 2] * r;
+    return o;
   };
   // how far a point on (or over) the globe shows from the camera at c (both in the set's frame): it fades out as it
   // slips behind the globe (the hand-written story's labels, on a screen and in a headset)

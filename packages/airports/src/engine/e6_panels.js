@@ -1,7 +1,7 @@
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
-// (the shortest paths in violet, as the hand-written story drew them: the shared colours have no violet)
-VC.violet = '#b3a4ff';
+// the title arc magenta in a headset, as the hand-written story drew it (the shared VC has the shortest paths' violet)
+const XR_ARC_COL = 'magenta';
 //#use sigMain
 // the story's own part of the main panel's signature (sigMain): the path's flights as they are counted, the share of
 // pairs still connected as airports close

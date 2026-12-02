@@ -541,7 +541,7 @@ function pickWith(rc) {
   const c = GL.sets.cell.pick(rc, X.iso);
   return c >= 0 ? { copy: c } : null;
 }
-const pickPos = p => (p ? cpos(p.copy) : null);
+const _pickP = [0, 0, 0], pickPos = p => (p ? (_pickP[0] = POS[3 * p.copy], _pickP[1] = POS[3 * p.copy + 1], _pickP[2] = POS[3 * p.copy + 2], _pickP) : null);   // (one kept array: read at once)
 const pickText = p => { const q = NET.cProt[p.copy]; return [NET.sym[q], `${NET.role[q]}, ${placeShort(NET.cPlace[p.copy])}`]; };
 function choosePick(p) {
   if (!p || APP.mode !== 'explore') return;

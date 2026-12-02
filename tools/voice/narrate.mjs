@@ -13,8 +13,8 @@
 // language gets its own recording on that timeline (the first packages/<key>/audio/narration.mp3, the
 // others packages/<key>/audio/narration-<lang>.mp3, all of one length), so a device plays its own language on a shared clock.
 // It writes NARRATION_SYNC (recording time -> story time) and NARRATION_ENDS (where each chapter's words end in the
-// recording; in two languages the later of the two) into the story's source (tools/<key>/engine/e3_story.js, then
-// rebuilds; or stories/<key>.js) and the recordings (mono, 44.1 kHz, 64 kbps, loudness -16 LUFS).
+// recording; in two languages the later of the two) into the story's source (packages/<key>/src/engine/e3_story.js, then
+// rebuilds; every story since December 2026, never a built main.js) and the recordings (mono, 44.1 kHz, 64 kbps, loudness -16 LUFS).
 // Usage: serve the folder, then node tools/voice/narrate.mjs <key> [base-url] [options]
 //   --lines        print what is read (and what is left out) and stop; --phonemes adds what espeak-ng makes of it
 //   --only de      with --lines or --phonemes: one language of a story in two
@@ -57,7 +57,8 @@ const SLOW = 1.1, FADE = 0.6, LEAD = 0.3, PAUSE = 0.5, TITLE_PAUSE = 1.0, STOP_G
 // own stories as tools/stories.mjs finds them, moved or not)
 const S = k => storiesOf(ROOT).get(k);
 const PKG = k => !!(S(k) && S(k).pkg);
-// (a built story's table is in its sources' e3_story.js; a hand-written one's, wrapped as a package or not, in its file)
+// (a built story's table is in its sources' e3_story.js, airports', proteins' and spatial's too since December 2026; the
+// file itself only for a story without sources)
 const srcOf = k => { const s = S(k); return s && s.src && fs.existsSync(path.join(ROOT, s.src, 'engine/e3_story.js')) ? `${s.src}/engine/e3_story.js` : s ? s.file : `stories/${k}.js`; };
 const r2 = x => Math.round(x * 100) / 100;
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;

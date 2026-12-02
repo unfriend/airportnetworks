@@ -175,7 +175,7 @@ function selectAirport(i, fly = true) {
     const nb = Array.from(NET.adj.slice(NET.adjS[i], NET.adjS[i + 1])).filter(j => !removed[j] && !removed[i]);
     setHighlight('sel', nb.map(j => [i, j]), [0.30, 0.88, 1.0], { radius: 0.0015, spread: 0.5, seed: i + 1 });
     XS.globe_selp = 0;
-    if (fly) flyTo(NET.lat[i], NET.lon[i], Math.min(Math.max(orbit.cur[2], 1.6), 2.6));
+    if (fly) flyTo(NET.lat[i], NET.lon[i], Math.min(Math.max(orbit.cur[2] - 1, 1.6), 2.6));   // (flyTo takes the height above the surface; orbit.cur[2] is from the middle)
     if (fly && X.tab !== 'airport' && X.tab !== 'path') showTab('airport');
   } else setHighlight('sel', null);
   renderAirport(i);
@@ -391,8 +391,8 @@ function updateExtraLabels() {
   LBL.extra.forEach(L => { L.el.remove(); dropSprite(L); });
   LBL.extra = [];
   const add = (i, html, cls) => {
-    const el = labelEl(html, cls), b = el.querySelector('b'), bold = b ? b.textContent : '';
-    LBL.extra.push({ kind: 'extra', el, set: 'globe', i, h: 'deg', at: () => GL.sets.globe.top(i, 'deg', 0.004), o: -1, txt: [bold, el.textContent.slice(bold.length).trim(), cls] });
+    const el = labelEl(html, cls), b = el.querySelector('b'), bold = b ? b.textContent : '', p = [0, 0, 0];   // (p: its place, kept)
+    LBL.extra.push({ kind: 'extra', el, set: 'globe', i, h: 'deg', at: () => GL.sets.globe.top(i, 'deg', 0.004, p), o: -1, txt: [bold, el.textContent.slice(bold.length).trim(), cls] });
   };
   const { code, city, deg, btw } = NET;
   if (X.pillars !== 'off') (X.pillars === 'deg' ? NET.degOrd : NET.btwOrd).slice(0, 8).forEach(i => {
@@ -504,7 +504,7 @@ function pickWith(rc) {
   const i = GL.sets.globe.pick(rc);
   return i >= 0 ? { i } : null;
 }
-const pickPos = p => (p ? GL.sets.globe.top(p.i, 'deg') : null);
+const _pickP = [0, 0, 0], pickPos = p => (p ? GL.sets.globe.top(p.i, 'deg', 0, _pickP) : null);   // (one kept array: read at once)
 const pickText = p => [NET.code[p.i], `${NET.city[p.i]}, ${NET.deg[p.i]} routes`];
 function choosePick(p) {
   if (!p || APP.mode !== 'explore') return;

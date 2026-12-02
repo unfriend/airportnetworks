@@ -16122,7 +16122,7 @@ if (runs('stick moving')) {
     await wp.evaluate(() => HOST.xr.setWalk(false));
     await stick('L', 0.8, 0.5); await tick(20); await stick('L', 0, 0); await tick(1);
     const o2 = await sx('orbit.cur.slice()'), t2 = await seen();
-    if (Math.abs(o2[1] - o1[1]) < 1 || Math.abs(o2[2] - o1[2]) < 1e-3 || dist(t2.head, t1.head) > 1e-6) bad.push('not walking: the explore view did not spin and zoom, or you moved: ' + JSON.stringify([o1, o2, dist(t2.head, t1.head)]));
+    if (Math.abs(o2[0] - o1[0]) < 1 || Math.abs(o2[2] - o1[2]) < 1e-3 || dist(t2.head, t1.head) > 1e-6) bad.push('not walking: the explore view did not spin and zoom, or you moved: ' + JSON.stringify([o1, o2, dist(t2.head, t1.head)]));
     // the grip on the globe held: its stick pushes and pulls the globe (its reach); you do not move
     await wp.evaluate(() => HOST.xr.setWalk(true));
     await sx('(XR.ctrls[0].hover = { kind: "globe", i: -1 }, xrGrab(XR.ctrls[0], true), 0)');

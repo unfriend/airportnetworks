@@ -20,7 +20,7 @@ as in the other built stories.
 - `sets/cell.js`: the story's one set (`SETS.cell`): the model's scene in the set's group, faded with it, its membrane lit
   and its points sized by a draw hook (the camera read from its `matrixWorld`), and what the hand-written frame did to the
   cell (`applyUniforms`) done from the set's params (`cell_nodes` ... `cell_selp`; the list is in its header) in
-  `update(S)`. Where a label stands (`labelAt(i, h)`: on top of its protein's pillar) and the headset's pick (`pick`).
+  `update(S)`. Where a label stands (`labelAt(i, h, o)`: on top of its protein's pillar, into a label's kept array `o`) and the headset's pick (`pick`).
 - `engine/e1_head.js`: the head (the shared parts).
 - `engine/e2_scene.js`: the model made once (`CM`), the names the story uses taken from it, the shared scene parts, and
   `resize` with the hand-written story's framing (no strip fit; its own focus-mode fit).

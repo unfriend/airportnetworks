@@ -1,7 +1,8 @@
-// Extract the curated protein network from packages/proteins/main.js into plain JSON.
+// Extract the curated protein network from the proteins story's sources into plain JSON.
 // Usage: node extract_proteins.mjs [repoDir] [outFile]
-// Evaluates only the data block of the story (from `const PPI =` up to the first
-// DOM helper `const $ = s =>`) in a vm sandbox; nothing touches a DOM or three.js.
+// Evaluates only the data block of its model (packages/proteins/src/sets/model.js, from `const PPI =` up to the first
+// DOM helper `const $ = s =>`) and the chapters' table (`const CH = [` in packages/proteins/src/engine/e3_story.js) in a
+// vm sandbox; nothing touches a DOM or three.js.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -10,13 +11,17 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = process.argv[2] || path.join(here, '../../../..');
 const out = process.argv[3] || path.join(here, 'proteins.json');
-const src = fs.readFileSync(path.join(repo, 'packages/proteins/main.js'), 'utf8');
+const MODEL = 'packages/proteins/src/sets/model.js', STORY = 'packages/proteins/src/engine/e3_story.js';
+const model = fs.readFileSync(path.join(repo, MODEL), 'utf8'), story = fs.readFileSync(path.join(repo, STORY), 'utf8');
+const src = model + '\n' + story;   // (the drug markers below are looked for in both: the roles in the model, the words in the story)
 
-const a = src.indexOf('const PPI = '), b = src.indexOf('const $ = s =>');
-if (a < 0 || b < 0 || b < a) throw new Error('markers not found: the layout of packages/proteins/main.js changed');
-const block = src.slice(a, b);
+const a = model.indexOf('const PPI = '), b = model.indexOf('const $ = s =>');
+if (a < 0 || b < 0 || b < a) throw new Error(`markers not found: the layout of ${MODEL} changed`);
+const c0 = story.indexOf('const CH = ['), c1 = story.indexOf('\n];', c0);
+if (c0 < 0 || c1 < 0) throw new Error(`the chapters' table (const CH = [ ... ];) not found in ${STORY}`);
+const block = model.slice(a, b) + '\n' + story.slice(c0, c1 + 3);
 const ctx = vm.createContext({ Math, Object, Array, JSON });
-const D = vm.runInContext(`'use strict';\n${block}\n;({ PPI, HOP_DIST, LIFT, NARRATION_SYNC, CH, COMM_NAMES, COMM_COLORS, INTER_COLOR, STATS })`, ctx);
+const D = vm.runInContext(`'use strict';\n${block}\n;({ PPI, HOP_DIST, LIFT, CH, COMM_NAMES, COMM_COLORS, INTER_COLOR, STATS })`, ctx);
 const { PPI, COMM_NAMES, COMM_COLORS, INTER_COLOR, STATS, HOP_DIST, CH } = JSON.parse(JSON.stringify(D));
 
 // --- nodes: [sym, name, role, compartment, essential, x, y, z, module, betweenness]
@@ -85,7 +90,7 @@ const roles = [...groupsMap].map(([role, ids]) => {
 }).sort((x, y) => y.size - x.size || x.role.localeCompare(y.role));
 
 const res = {
-  source: 'packages/proteins/main.js (PPI, COMM_NAMES, COMM_COLORS, INTER_COLOR, STATS, HOP_DIST, CH)',
+  source: 'packages/proteins/src/sets/model.js (PPI, COMM_NAMES, COMM_COLORS, INTER_COLOR, STATS, HOP_DIST), src/engine/e3_story.js (CH)',
   counts: { nodes: N, edges: E, modules: modules.length, roles: roles.length,
     essential: nodes.filter(n => n.essential).length,
     byCompartment: Object.fromEntries(Object.keys(COMP).map(c => [c, nodes.filter(n => n.comp === c).length])) },

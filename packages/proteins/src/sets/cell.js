@@ -96,10 +96,13 @@ SETS.cell = function (K) {
   }
 
   // where a label on protein i stands (in the set's frame): just above it, on top of its pillar when h says so ('deg':
-  // the pillars as last drawn), as the hand-written story's labels stood
-  function labelAt(i, h) {
+  // the pillars as last drawn), as the hand-written story's labels stood; into o where given (a label's own, kept: no
+  // new array a frame), else a new array
+  function labelAt(i, h, o) {
     const hh = h ? G.attr.aHDeg[i] * H.deg + G.attr.aHBtw[i] * H.btw : 0, r = NET.R[i] + hh + 0.01;
-    return [NET.P[3 * i] * r, NET.P[3 * i + 1] * r, NET.P[3 * i + 2] * r];
+    o = o || [0, 0, 0];
+    o[0] = NET.P[3 * i] * r; o[1] = NET.P[3 * i + 1] * r; o[2] = NET.P[3 * i + 2] * r;
+    return o;
   }
   // the protein nearest a ray (a THREE.Raycaster, world coordinates; the hand-written story's pickAirportWith, in this
   // frame): on top of its pillar, big hubs win ties. -1: none

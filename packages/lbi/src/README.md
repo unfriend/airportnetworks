@@ -18,7 +18,7 @@ node packages/lbi/src/build.mjs --check   # exits 1 if packages/lbi/main.js is o
 | `build.mjs` | the assembler |
 | `harness.html`, `shot.mjs` | render one set on its own with chosen params and camera; screenshots |
 | `sweep.mjs` | screenshots of the whole tour at chosen story seconds, from one page load |
-| `data/` | generators: `extract_proteins.mjs` and `extract_airports.mjs` read the other stories; `gen_int.mjs` writes the data block of `sets/int.js`; `body_cage.cjs` placed the organ network's nodes |
+| `data/` | generators: `extract_proteins.mjs` and `extract_airports.mjs` read the other stories' sources (`packages/proteins/src/sets/model.js` and the chapters in its `src/engine/e3_story.js`; `packages/airports/src/sets/model.js`); `gen_int.mjs` writes the data block of `sets/int.js`; `body_cage.cjs` placed the organ network's nodes |
 
 ## Changing something
 
