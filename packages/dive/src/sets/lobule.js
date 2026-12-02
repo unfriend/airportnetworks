@@ -44,8 +44,11 @@ function dlobHash(i, s) {
   const a = dlobMod(i[0] * 73 + i[1] * 151 + i[2] * 197 + s, 1021), b = dlobMod(a * a + 7, 1021);
   return dlobMod(b * (a + 1) + 11, 1021) / 1021;
 }
-// the mitochondrion of grid cube id (lobule µm): its middle and its angle about up
-const dlobMitoC = id => [0, 1, 2].map(k => (id[k] + 0.2 + 0.6 * dlobHash(id, k + 1)) * DLOB.MG);
+// the mitochondrion of grid cube id (lobule µm): its middle and its angle about up. Each column of cubes (id x, z) has its
+// layers shifted up by its own fraction of a cube (dlobMitoO), so no plane height cuts every column's layer at once
+// (the cut population does not come in sheets)
+const dlobMitoO = id => dlobHash([id[0], 0, id[2]], 5);
+const dlobMitoC = id => [0, 1, 2].map(k => (id[k] - (k === 1 ? dlobMitoO(id) : 0) + 0.2 + 0.6 * dlobHash(id, k + 1)) * DLOB.MG);
 const dlobMitoA = id => Math.PI * dlobHash(id, 4);
 // whether our cell keeps a mitochondrion whose middle is m (lobule µm): inside the box, clear of the nucleus
 function dlobKeep(m) {
@@ -72,10 +75,14 @@ float dlobHash(vec3 i, float s) {
   float a = mod(i.x * 73.0 + i.y * 151.0 + i.z * 197.0 + s, 1021.0), b = mod(a * a + 7.0, 1021.0);
   return mod(b * (a + 1.0) + 11.0, 1021.0) / 1021.0;
 }
+// the light in the tissue's plane, in the frame of the cell or sinusoid being painted (x, z of pc): dlobTissue turns it
+// per plate; our cell's frame is the lobule's
+vec2 dlobL = vec2(-0.57, 0.82);
 // mitochondria cut by the plane at P (lobule µm): x coverage, y cristae. Painted as rounded lozenges (the cut shrinks to
-// nothing at their top and floor, so none pops), clear of the membranes and the nucleus, none within a mitochondrion's
-// height of a cell's top or floor (so passing from one cell to the one under it changes nothing); none in our cell
-// (focus 1: cell.js draws its own, in depth)
+// nothing at their top and floor, so none pops), clear of the membranes and the nucleus, fading out as their middle nears
+// a cell's top or floor and gone where they would reach it (so passing from one cell to the one under it changes
+// nothing); none in our cell (focus 1: cell.js draws its own, in depth). Each column's layers are shifted by its own
+// hash (dlobMitoC), so the cut ones never come in sheets
 vec2 dlobMito(vec3 P, float pxum, float focus, vec3 pc, float e, vec3 nc, float nr) {
   float vis = smoothstep(1.0, 3.0, 2.0 * DL_MA * pxum);
   if (vis <= 0.0 || focus > 0.5 || diveLodW >= 1.0) return vec2(0.0);   // (diveLodW: far detail around you)
@@ -84,14 +91,18 @@ vec2 dlobMito(vec3 P, float pxum, float focus, vec3 pc, float e, vec3 nc, float 
   float cov = 0.0, cr = 0.0, aa = 1.0 / pxum;
   for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
     vec3 id = b + vec3(float(dx), 0.0, float(dz));
+    float o = dlobHash(vec3(id.x, 0.0, id.z), 5.0);
+    id.y = floor(P.y / DL_MG + o);
     vec3 m = (id + 0.2 + 0.6 * vec3(dlobHash(id, 1.0), dlobHash(id, 2.0), dlobHash(id, 3.0))) * DL_MG;
-    float dy = P.y - m.y;
-    if (abs(dy) > DL_MH || abs(pc.y - dy) > DL_BY - DL_MH - 0.1) continue;
+    m.y -= o * DL_MG;
+    float dy = P.y - m.y, my = abs(pc.y - dy);
+    if (abs(dy) > DL_MH || my > DL_BY - DL_MH) continue;
+    float wy = 1.0 - smoothstep(DL_BY - 3.0 * DL_MH - 0.1, DL_BY - DL_MH, my);
     float ph = 3.14159265 * dlobHash(id, 4.0), tp = sqrt(max(1e-4, 1.0 - dy * dy / (DL_MH * DL_MH)));
     vec2 d = (P.xz - m.xz) / tp, ax = vec2(cos(ph), sin(ph));
     float u = dot(d, ax), v = dot(d, vec2(-ax.y, ax.x));
     float de = min(DL_MC - abs(v), (DL_MA - abs(u) - abs(v)) * 0.7071);
-    float k = smoothstep(-0.5 * aa, 0.5 * aa, de);
+    float k = smoothstep(-0.5 * aa, 0.5 * aa, de) * wy;
     if (k > cov) {
       cov = k;
       float st = abs(fract(u * 3.0) - 0.5);
@@ -104,38 +115,52 @@ vec2 dlobMito(vec3 P, float pxum, float focus, vec3 pc, float e, vec3 nc, float 
 // e how far to its side walls, nc and nr its nucleus (from the middle), pxum pixels a µm; focus 1 for our cell. The
 // alpha is how much of the point is not our nucleus (cell.js leaves our nucleus to nucleus.js)
 vec4 dlobCell(vec3 P, vec3 pc, float e, vec3 nc, float nr, float pxum, float focus) {
-  float aa = 1.0 / max(pxum, 1e-4);
-  vec3 c = vec3(0.74, 0.42, 0.40) * (0.84 + 0.32 * diveOctave(P, 6.0, pxum));
-  // glycogen, a pale grain
-  c = mix(c, vec3(0.90, 0.70, 0.78), 0.3 * smoothstep(0.58, 0.78, diveOctave(P + 31.0, 0.8, pxum)));
+  float aa = 1.0 / max(pxum, 1e-4), lw = clamp(0.6 * pxum, 0.0, 1.0);
+  // the cytoplasm dark (the light is in the blood and the nuclei), each cell a pillow: darker at its margin
+  vec3 c = vec3(0.48, 0.21, 0.25) * (0.84 + 0.32 * diveOctave(P, 6.0, pxum));
+  c *= 0.84 + 0.18 * smoothstep(0.0, 3.0, e);
+  // glycogen, a pale grain (calmer once magnified past its own size)
+  c = mix(c, vec3(0.80, 0.50, 0.58), (0.34 - 0.27 * smoothstep(5.0, 16.0, pxum)) * smoothstep(0.58, 0.78, diveOctave(P + 31.0, 0.8, pxum)));
   vec2 m = dlobMito(P, pxum, focus, pc, e, nc, nr);
   c = mix(c, mix(vec3(0.86, 0.50, 0.30), vec3(1.0, 0.80, 0.58), m.y), m.x);
-  // the nucleus, where the plane cuts it: its envelope darker, a nucleolus
+  // the nucleus, where the plane cuts it: brighter violet, clumps of chromatin under the envelope, a nucleolus, the
+  // envelope a pale double line once it is a few pixels wide, a bevel from the light
   vec3 dn = pc - nc;
   float rs2 = nr * nr - dn.y * dn.y, inN = 0.0;
   if (rs2 > 0.0) {
     float rs = sqrt(rs2), d = length(dn.xz);
     inN = (1.0 - smoothstep(rs - 0.5 * aa, rs + 0.5 * aa, d)) * smoothstep(0.5, 2.0, 2.0 * rs * pxum);
-    vec3 nu = vec3(0.42, 0.30, 0.58) * (0.78 + 0.44 * diveOctave(P + 17.0, 1.5, pxum));
-    nu = mix(nu, vec3(0.26, 0.16, 0.38), 0.8 * smoothstep(rs - 0.45 - aa, rs - 0.15, d));
+    float on = diveOctave(P + 17.0, 1.5, pxum), rim = smoothstep(rs - 1.4, rs - 0.3, d);
+    vec3 nu = vec3(0.60, 0.48, 0.86) * (0.80 + 0.40 * on);
+    nu *= 1.0 - 0.38 * rim * smoothstep(0.42, 0.7, on) - 0.18 * smoothstep(rs - 0.45 - aa, rs - 0.1, d);
+    nu *= 1.0 + 0.22 * dot(dn.xz / max(d, 1e-4), dlobL) * smoothstep(rs * 0.55, rs, d);
     vec3 o = dn - vec3(0.3, -0.2, 0.25) * nr;
     float ro2 = 0.09 * nr * nr - o.y * o.y;
-    if (ro2 > 0.0) nu = mix(nu, vec3(0.30, 0.18, 0.42), 1.0 - smoothstep(sqrt(ro2) - 0.5 * aa, sqrt(ro2) + 0.5 * aa, length(o.xz)));
+    if (ro2 > 0.0) {
+      float ro = sqrt(ro2), lo = length(o.xz);
+      nu = mix(nu, vec3(0.38, 0.24, 0.60) * (1.0 + 0.3 * smoothstep(0.5 * ro, ro, lo)), 1.0 - smoothstep(ro - 0.5 * aa, ro + 0.5 * aa, lo));
+    }
+    float ew = max(0.06, 0.5 * aa), env = max(1.0 - smoothstep(ew, 2.0 * ew, abs(d - rs + 0.1)), 1.0 - smoothstep(ew, 2.0 * ew, abs(d - rs + 0.38)));
+    nu = mix(nu, vec3(0.88, 0.82, 1.0), 0.75 * env * smoothstep(3.0, 8.0, pxum));
     c = mix(c, nu, inN);
   }
-  // the membrane between cells (no membrane drawn where the plane runs along one: nothing flashes)
-  c = mix(c, vec3(0.44, 0.20, 0.22), clamp(0.6 * pxum, 0.0, 1.0) * (1.0 - smoothstep(0.3, 0.3 + aa, e)));
+  // the membrane between cells, a thin light line over the dark margin (none drawn where the plane runs along one:
+  // nothing flashes)
+  c = mix(c, vec3(0.78, 0.50, 0.52), 0.6 * lw * (1.0 - smoothstep(0.3, 0.3 + aa, e)));
   return vec4(c, 1.0 - inN * focus);
 }`;
 })();
 
 // the face's look beyond the liver's: plates, sinusoids, red cells, cells (lc: from the lobule's middle, lattice units)
 const DLOB_TISSUE = `
-vec3 dlobSinus(vec3 P, float r, float sl, float ws, vec3 sid, float pxum, float t) {
-  float aa = 1.0 / max(pxum, 1e-4);
-  vec3 c = vec3(0.86, 0.68, 0.62) * (0.92 + 0.16 * diveOctave(P + 5.0, 4.0, pxum));
+vec3 dlobSinus(vec3 P, float r, float sl, float ws, vec3 sid, float pxum, float t, float sg) {
+  float aa = 1.0 / max(pxum, 1e-4), lw = clamp(0.6 * pxum, 0.0, 1.0), wd = ws * 0.5 - sl;
+  // the blood, pale and warm: the glowing channels running to the vein; its bed lower towards the walls, one wall lit
+  // and the other in shade (a groove; sg: which half of the sinusoid, dlobL.y: the light across it)
+  vec3 c = vec3(0.94, 0.76, 0.68) * (0.92 + 0.16 * diveOctave(P + 5.0, 4.0, pxum));
+  c *= (0.88 + 0.12 * smoothstep(0.0, 2.5, wd)) * (1.0 - 0.16 * sg * dlobL.y * (1.0 - smoothstep(0.3, 1.6, wd)) * lw);
   // the lining, at the walls
-  c = mix(c, vec3(0.55, 0.30, 0.32), clamp(0.6 * pxum, 0.0, 1.0) * (1.0 - smoothstep(0.3, 0.3 + aa, ws * 0.5 - sl)));
+  c = mix(c, vec3(0.62, 0.36, 0.38), lw * (1.0 - smoothstep(0.3, 0.3 + aa, wd)));
   if (ws < 5.0) return c;
   // a Kupffer cell now and then, on the walls
   float ks = floor(r / 60.0), kl = floor(P.y / 20.0);
@@ -145,14 +170,18 @@ vec3 dlobSinus(vec3 P, float r, float sl, float ws, vec3 sid, float pxum, float 
     float kk = 1.0 - smoothstep(0.8, 1.0, ka * ka + ky * ky);
     c = mix(c, vec3(0.50, 0.34, 0.46) * (0.85 + 0.3 * diveOctave(P + 9.0, 2.0, pxum)), kk * smoothstep(ws * 0.5 - 3.6, ws * 0.5 - 3.2, sl));
   }
-  // red cells, discs on edge in the sinusoid's sheet, drifting towards the central vein (a function of t alone)
+  // red cells, discs on edge in the sinusoid's sheet, drifting towards the central vein (a function of t alone): each a
+  // biconcave disc's section (Evans and Fung's shape: thin in the middle, round at the rim), lit across its faces
   float s = (r + DL_RV * t) / DL_RSP, idx = floor(s), al = (fract(s) - 0.5) * DL_RSP, lay = floor(P.y / DL_RLY);
   vec3 id = sid + vec3(0.0, lay * 3.0, idx);
   if (dlobHash(id, 21.0) < 0.65) {
-    float dy = P.y - (lay + 0.5 + 0.4 * (dlobHash(id, 22.0) - 0.5)) * DL_RLY, rho = sqrt(al * al + dy * dy) / DL_RB;
-    float th = DL_RT * (0.45 + 0.55 * rho * rho);
+    float dy = P.y - (lay + 0.5 + 0.4 * (dlobHash(id, 22.0) - 0.5)) * DL_RLY, rho = sqrt(al * al + dy * dy) / DL_RB, r2 = min(rho * rho, 1.0);
+    float th = max(DL_RB * sqrt(1.0 - r2) * (0.207 + 2.003 * r2 - 1.123 * r2 * r2), 1e-3);
     float k = (1.0 - smoothstep(1.0 - 0.5 * aa / DL_RB, 1.0, rho)) * (1.0 - smoothstep(0.5 * th - 0.5 * aa, 0.5 * th + 0.5 * aa, sl));
-    c = mix(c, vec3(0.80, 0.12, 0.12) * (0.8 + 0.35 * rho), k * clamp(DL_RT * pxum, 0.0, 1.0));
+    float xn = clamp(sg * sl / (0.5 * th), -1.0, 1.0);
+    vec3 rc = vec3(0.88, 0.15, 0.14) * (0.70 + 0.42 * smoothstep(0.1, 0.8, rho)) * (1.0 + 0.30 * xn * dlobL.y * lw);
+    rc += vec3(0.26, 0.12, 0.10) * pow(max(0.0, xn * sign(dlobL.y)), 4.0) * lw;
+    c = mix(c, rc, k * clamp(DL_RT * pxum, 0.0, 1.0));
   }
   return c;
 }
@@ -162,18 +191,20 @@ vec3 dlobTissue(vec3 P, vec2 lc, vec2 cid, float pxum, float t) {
   vec3 cr = P - vec3(DL_RC, DL_YC, 0.0);
   if (isF > 0.5 && abs(cr.x) < DL_BX && abs(cr.z) < DL_BZ && abs(cr.y) < DL_BY)
     return dlobCell(P, cr, min(DL_BX - abs(cr.x), DL_BZ - abs(cr.z)), vec3(0.0, DL_NYU, 0.0), DL_RN, pxum, 1.0).rgb;
-  if (r < DL_R0) return vec3(0.30, 0.04, 0.05);
+  if (r < DL_R0) return vec3(0.13, 0.02, 0.04);   // (under dlFeat's vein)
   vec2 ci = vec2(ix + 300.0, iz + 300.0);
   float th = atan(lc.y, lc.x);
   float g = clamp(floor(log2(r / DL_R0)), 0.0, 3.0), N = DL_N0 * exp2(g), rg = DL_R0 * exp2(g);
   float ph = isF > 0.5 ? 0.0 : 6.2831853 * dlobHash(vec3(ci, 3.0), 5.0);
   float W = (isF > 0.5 ? DL_WC : 6.2831853 * dlobHash(vec3(ci, 4.0), 6.0) / DL_N0) + 0.06 * (cos((r - DL_RC) / 80.0 + ph) - 1.0);
+  vec2 rdir = lc / max(length(lc), 1e-6);
+  dlobL = vec2(dot(DL_L2, rdir), dot(DL_L2, vec2(-rdir.y, rdir.x)));
   float ua = (th + W) * N / 6.2831853, j = mod(floor(ua), N), a = fract(ua), arc = 6.2831853 * r / N;
   float ramp = clamp((r - rg) / DL_GROW, 0.0, 1.0);
   float wl = (g > 0.5 && mod(j, 2.0) > 0.5) ? DL_WS * ramp : DL_WS, wr = (g > 0.5 && mod(j, 2.0) < 0.5) ? DL_WS * ramp : DL_WS;
   float xl = a * arc, xr = (1.0 - a) * arc;
-  if (xl < 0.5 * wl) return dlobSinus(P, r, xl, wl, vec3(ci, g * 128.0 + j), pxum, t);
-  if (xr < 0.5 * wr) return dlobSinus(P, r, xr, wr, vec3(ci, g * 128.0 + mod(j + 1.0, N)), pxum, t);
+  if (xl < 0.5 * wl) return dlobSinus(P, r, xl, wl, vec3(ci, g * 128.0 + j), pxum, t, 1.0);
+  if (xr < 0.5 * wr) return dlobSinus(P, r, xr, wr, vec3(ci, g * 128.0 + mod(j + 1.0, N)), pxum, t, -1.0);
   float x0 = 0.5 * wl, x1 = arc - 0.5 * wr, tc = 0.5 * (x0 + x1), e = min(xl - x0, x1 - xl), sub = 0.0;
   if (x1 - x0 > DL_SPLIT) { sub = step(tc, xl); e = min(e, abs(xl - tc)); tc = sub > 0.5 ? 0.5 * (tc + x1) : 0.5 * (x0 + tc); }
   vec3 pid = vec3(ci, g * 128.0 + j);
@@ -268,33 +299,17 @@ void main() {
   // uniform, so these are no divergent branches: the headset's fill, WP9's whole run had the lobules at GPU 98 %)
   float fine = smoothstep(150.0, 400.0, uPxl);
   // (around you, past the clear room's rim: the flat mean of this look, diveFlatAt)
-  float fw = diveFlatAt(vP); vec3 cf = mix(vec3(0.47, 0.17, 0.14), vec3(0.76, 0.54, 0.52), fine);
+  float fw = diveFlatAt(vP); vec3 cf = DL_FLAT;
   if (fw >= 1.0) { gl_FragColor = vec4(diveFaceFog(cf, vP), 1.0); return; }
-  vec3 c = vec3(0.54, 0.19, 0.15);
-  float see = smoothstep(3.0, 8.0, uPxl);
+  float see = smoothstep(3.0, 8.0, uPxl), rel = see * (1.0 - diveLodW) * (1.0 - fw);
   vec2 w = dlWarp(q), cid = dlHexC(w), lc = w - cid;
   vec4 h = dlHexW(w);
-  if (fine < 1.0) {
-    c *= 0.85 + 0.3 * diveOctave(p * 0.5, 0.6, uPxl);
-    c *= mix(1.0, 0.86 + 0.14 * smoothstep(0.1, 0.8, h.y / 0.55), see);
-  }
+  vec3 c = DL_FILL;
+  if (fine < 1.0) c = dlStreak(dlFill(diveOctave(p * 0.5, 0.6, uPxl), h, see, rel), lc, h, smoothstep(50.0, 150.0, uPxl) * (1.0 - fine));
   // ... then the plates of cells, once a lobule spans 150 px (liver.js's spokes, which come in at 150 px, are never seen:
   // this face lies over them from 40 px)
   if (fine > 0.0) c = mix(c, dlobTissue(P, lc, cid, uPxl / DL_LOB, uT), fine);
-  c = mix(c, vec3(0.74, 0.50, 0.46), 0.4 * see * (1.0 - smoothstep(0.01, 0.01 + aa, h.x)));
-  float cv = 1.0 - smoothstep(0.065 - aa, 0.065 + aa, h.y), cvr = 1.0 - smoothstep(0.074 - aa, 0.074 + aa, h.y);
-  c = mix(c, vec3(0.78, 0.56, 0.54), 0.7 * see * (cvr - cv));
-  c = mix(c, vec3(0.30, 0.04, 0.05), see * cv);
-  vec2 cn = lc - vec2(cos(h.w), sin(h.w)) * 0.5773503;
-  float tri = 1.0 - smoothstep(0.085 - aa, 0.085 + aa, length(cn));
-  c = mix(c, vec3(0.76, 0.54, 0.50), see * tri);
-  vec2 t1 = vec2(-sin(h.w), cos(h.w));
-  float pv = 1.0 - smoothstep(0.034 - aa, 0.034 + aa, length(cn + t1 * 0.03)),
-        ha = 1.0 - smoothstep(0.014 - aa, 0.014 + aa, length(cn - t1 * 0.035 + vec2(cos(h.w), sin(h.w)) * 0.02)),
-        bd = abs(length(cn - t1 * 0.03 - vec2(cos(h.w), sin(h.w)) * 0.03) - 0.012);
-  c = mix(c, vec3(0.36, 0.08, 0.14), see * pv);
-  c = mix(c, vec3(0.82, 0.10, 0.10), see * ha);
-  c = mix(c, vec3(0.45, 0.62, 0.30), see * (1.0 - smoothstep(0.004, 0.004 + aa, bd)));
+  c = dlFeat(c, lc, cid, h, see, aa, rel);
   gl_FragColor = vec4(diveFaceFog(mix(c, cf, fw), vP), 1.0);
 }`;
     mk.fm = new THREE.ShaderMaterial({ uniforms: mk.fu, vertexShader: vs, fragmentShader: fs(false), side: THREE.DoubleSide });

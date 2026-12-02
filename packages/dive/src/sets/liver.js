@@ -13,6 +13,8 @@
 // Illustrative: the dome's radius, the depth of the lobule, the triads' layout, the colours (ours: below the limit of light
 // nothing has colour, and the cut face is not a stain).
 
+// the honeycomb's fill: the plates' picture (lobule.js) averaged over a lobule, as rendered (measured on the page)
+const DL_FILL_C = '0.58, 0.32, 0.33';
 // the honeycomb in GLSL: q in lattice units (size_lobule) about the child lobule's centre, in the liver frame's x, z
 const DLIVER_HEX = `
 vec2 dlHexC(vec2 q) {
@@ -36,6 +38,75 @@ vec4 dlHexW(vec2 w) {
   return vec4(e, length(l), length(l - vec2(cos(ca), sin(ca)) * 0.5773503), ca);
 }
 vec4 dlHex(vec2 q) { return dlHexW(dlWarp(q)); }   // (dlHexW: for a shader that has the warped point already)
+// The honeycomb's look, one function for both cut faces (liver.js's and lobule.js's: they must agree pixel for pixel).
+// The fill is the mean of the plates' picture seen from afar (lobule.js: dark cells, pale sinusoids), a little darker
+// about the central vein, warmer at the rim (zonation); tx the octave the face has, rel the relief's weight (0 far around
+// you), a wet sheen on its bright grains. One light in the tissue's plane (the 3D light's x, z) turns the distance
+// fields into relief.
+const vec3 DL_FILL = vec3(${DL_FILL_C});
+const vec2 DL_L2 = vec2(-0.57, 0.82);
+const vec3 DL_CAPS = vec3(0.58, 0.26, 0.22);   // (the capsule as it shows round the cut: mk.lm's look from straight above)
+const vec3 DL_FLAT = DL_FILL * 0.93;   // (the honeycomb's mean with its veins and tracts: the flat look past the room's rim)
+vec3 dlFill(float tx, vec4 h, float see, float rel) {
+  vec3 c = DL_FILL * (0.88 + 0.24 * tx);
+  float rr = h.y / 0.55;
+  c *= mix(1.0, 0.80 + 0.26 * smoothstep(0.1, 0.8, rr), see);
+  c = mix(c, c * vec3(1.06, 1.0, 0.94), see * smoothstep(0.5, 1.0, rr));
+  return c + vec3(0.10, 0.07, 0.06) * rel * smoothstep(0.62, 0.9, tx);
+}
+// the plates seen from afar: a soft radial grain of light lines (the sinusoids) on the fill, its mean unchanged, from a
+// lobule of 50 px until the plates themselves come in (k: 0 to 1, the faces' own ramp)
+vec3 dlStreak(vec3 c, vec2 lc, vec4 h, float k) {
+  if (k <= 0.0) return c;
+  float v = 0.5 + 0.5 * cos(atan(lc.y, lc.x) * 40.0 + 9.0 * h.y), s4 = v * v * v * v;
+  return c * (1.0 + 0.55 * k * smoothstep(0.08, 0.16, h.y) * (s4 - 0.273));
+}
+// the corner's own hash (the same small hash as lobule.js's dlobHash; corners on integers: no float error splits one)
+float dlCornerH(vec2 cc) {
+  vec2 k = floor(cc * 3.4641016 + 0.5);
+  float a = mod(k.x * 73.0 + k.y * 151.0 + 4099.0, 1021.0), b = mod(a * a + 7.0, 1021.0);
+  return mod(b * (a + 1.0) + 11.0, 1021.0) / 1021.0;
+}
+// a vessel's lumen as a hole: dark, the wall away from the light lit as a crescent; d from its centre, r its radius
+vec3 dlHole(vec3 deep, vec3 wall, vec2 d, float r, float rel) {
+  float l = length(d), cr = max(0.0, -dot(d / max(l, 1e-6), DL_L2)) * smoothstep(0.35 * r, 0.95 * r, l);
+  return mix(deep, wall, (0.25 + 0.75 * rel) * cr);
+}
+// the features over the fill c: the faint edge between lobules (human lobules have no walls), the central vein as a
+// lumen with a pale lining and a lip that rolls down into it, one portal tract a corner (raised: a portal vein, the
+// largest, thin-walled and oval; a hepatic artery, small, round, thick-walled; a bile duct, a pale ring), laid out by
+// the corner, not the lobule, so the three lobules meeting there paint one tract
+vec3 dlFeat(vec3 c, vec2 lc, vec2 cid, vec4 h, float see, float aa, float rel) {
+  c = mix(c, vec3(0.74, 0.50, 0.50), 0.4 * see * (1.0 - smoothstep(0.01, 0.01 + aa, h.x)));
+  vec2 rd = lc / max(h.y, 1e-5);
+  float lip = smoothstep(0.060, 0.074, h.y) - smoothstep(0.074, 0.115, h.y);
+  c *= 1.0 - rel * 0.28 * dot(rd, DL_L2) * lip;
+  float cv = 1.0 - smoothstep(0.065 - aa, 0.065 + aa, h.y), cvr = 1.0 - smoothstep(0.074 - aa, 0.074 + aa, h.y);
+  c = mix(c, vec3(0.86, 0.64, 0.62), 0.7 * see * (cvr - cv));
+  c = mix(c, dlHole(vec3(0.13, 0.02, 0.04), vec3(0.62, 0.16, 0.16), lc, 0.065, rel), see * cv);
+  vec2 cdir = vec2(cos(h.w), sin(h.w)), cn = lc - cdir * 0.5773503;
+  float ln = length(cn);
+  if (ln > 0.13) return c;
+  float tri = 1.0 - smoothstep(0.085 - aa, 0.085 + aa, ln);
+  vec2 cd = cn / max(ln, 1e-5);
+  c *= 1.0 + rel * 0.22 * dot(cd, DL_L2) * (smoothstep(0.060, 0.085, ln) - smoothstep(0.085, 0.12, ln));
+  c = mix(c, vec3(0.80, 0.62, 0.58) * (1.0 + rel * 0.10 * dot(cn / 0.085, DL_L2)), see * tri);
+  float ta = 6.2831853 * dlCornerH(cid + cdir * 0.5773503);
+  vec2 t1 = vec2(cos(ta), sin(ta)), t2 = vec2(-t1.y, t1.x);
+  // the portal vein: an oval, a thin pale wall
+  vec2 dv = cn + t1 * 0.032, ev = vec2(dot(dv, t1) * 1.2, dot(dv, t2) * 0.86);
+  float lv = length(ev), pv = 1.0 - smoothstep(0.036 - aa, 0.036 + aa, lv), pw = 1.0 - smoothstep(0.031 - aa, 0.031 + aa, lv);
+  c = mix(c, vec3(0.88, 0.70, 0.70), see * pv);
+  c = mix(c, dlHole(vec3(0.20, 0.03, 0.07), vec3(0.58, 0.16, 0.22), dv, 0.031, rel), see * pw);
+  // the artery: a thick bright wall, a small red lumen
+  float la = length(cn - t1 * 0.030 - t2 * 0.024);
+  c = mix(c, vec3(0.92, 0.52, 0.50), see * (1.0 - smoothstep(0.015 - aa, 0.015 + aa, la)));
+  c = mix(c, vec3(0.80, 0.08, 0.10), see * (1.0 - smoothstep(0.006 - aa, 0.006 + aa, la)));
+  // the bile duct: a pale ring of cells about a small lumen
+  float lb = length(cn - t1 * 0.024 + t2 * 0.030);
+  c = mix(c, vec3(0.70, 0.80, 0.50), see * (1.0 - smoothstep(0.004, 0.004 + aa, abs(lb - 0.011))));
+  return c;
+}
 `;
 
 SETS.liver = function (K) {
@@ -99,6 +170,7 @@ SETS.liver = function (K) {
       // stands outside the dome, behind its rooms)
       if (under && DIVE.sur.on && 2 * B.Dl * Math.pow(10, -P.dz) > 1.05 * DIVE.u.uDCeil.value) mk.coarse.visible = mk.patch.visible = false;
       if (mk.face.visible) { const c = mk.fm.uniforms; c.uK.value = 1 / s; c.uPxl.value = pxu * D; }
+      u.uCutR.value = w.cut && w.wB > 0.003 ? 0.999 * w.cutR / s : 0;
     },
     // the dome's ball in view units from the focus at Z, [x, y, z, r] (content frame; one array, kept): the lobule's room
     // stays inside it around you (diveRoom), so over the capsule the body's wall is the room, never lobules
@@ -183,10 +255,13 @@ SETS.liver = function (K) {
     const hexO = [child.at[0] - F[0], child.at[2] - F[2]];
     const lv = `attribute vec3 color; varying vec3 vN, vV, vX, vC;
 void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = -mv.xyz; vX = position; vC = color; gl_Position = projectionMatrix * mv; }`;
-    const lf = `uniform float uW, uPxl, uD; uniform vec2 uHex; varying vec3 vN, vV, vX, vC;
+    const lf = `uniform float uW, uPxl, uD, uCutR; uniform vec2 uHex; uniform vec3 uDc; varying vec3 vN, vV, vX, vC;
 ${DIVE_OCTAVE}
 ${DLIVER_HEX}
 void main() {
+  // (straight under the cut disc everything of the capsule is behind the cut face; its chords, a hair under the dome,
+  // showed through the face's push back as pale lines across the disc)
+  vec2 xd = vX.xz - uDc.xz; if (dot(xd, xd) < uCutR * uCutR) discard;
   vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
   if (dot(n, v) < 0.0) n = -n;
   float df = max(dot(n, l), 0.0), hemi = 0.5 + 0.5 * n.y, fr = pow(1.0 - max(dot(n, v), 0.0), 2.4), sp = pow(max(dot(reflect(-l, n), v), 0.0), 40.0);
@@ -195,10 +270,12 @@ void main() {
   vec4 h = see > 0.0 ? dlHex(q) : vec4(0.5, 0.5, 1.0, 0.0);
   float edge = (1.0 - smoothstep(0.0, max(0.02, 1.5 / uPxl), h.x)) * see, dot0 = (1.0 - smoothstep(0.05, 0.05 + max(0.01, 1.5 / uPxl), h.y)) * see;
   vec3 c = vC * (0.9 + 0.2 * diveOctave(vX / uD, 4.0, uPxl)) * (1.0 + 0.22 * edge - 0.35 * dot0);
-  vec3 col = c * (0.24 + 0.24 * hemi + 0.7 * df) + vec3(0.9, 0.85, 0.8) * (fr * 0.25 + sp * 0.55);
+  // (a little light of its own, so the destination is the glowing organ; a pale rose rim; the gloss and a broad sheen)
+  float sb = pow(max(dot(reflect(-l, n), v), 0.0), 8.0);
+  vec3 col = c * (0.31 + 0.24 * hemi + 0.7 * df) + vec3(1.0, 0.78, 0.76) * fr * 0.32 + vec3(0.9, 0.85, 0.8) * (sp * 0.55 + sb * 0.10);
   gl_FragColor = vec4(col, uW);
 }`;
-    const U = { uW: { value: 1 }, uPxl: { value: 1 }, uD: { value: D }, uHex: { value: new THREE.Vector2(hexO[0], hexO[1]) } };
+    const U = { uW: { value: 1 }, uPxl: { value: 1 }, uD: { value: D }, uHex: { value: new THREE.Vector2(hexO[0], hexO[1]) }, uCutR: { value: 0 }, uDc: { value: new THREE.Vector3(-F[0], -F[1], -F[2]) } };
     mk.lm = new THREE.ShaderMaterial({ uniforms: U, vertexShader: lv, fragmentShader: lf });
     mk.lm2 = new THREE.ShaderMaterial({ uniforms: U, vertexShader: lv, fragmentShader: lf, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     diveClip(mk.lm, { shell: true }); diveClip(mk.lm2, { shell: true });
@@ -226,39 +303,31 @@ void main() {
   vec3 p = uQi * vP * uK, pc = p - uCd;
   if (dot(pc, pc) > uRd * uRd) discard;
   // (around you, past the clear room's rim: the flat mean of this look, diveFlatAt)
-  float fw = diveFlatAt(vP); vec3 cf = vec3(0.47, 0.17, 0.14);
+  float fw = diveFlatAt(vP); vec3 cf = DL_FLAT;
   if (fw >= 1.0) { gl_FragColor = vec4(diveFaceFog(cf, vP), 1.0); return; }
   vec2 q = (p.xz - uHex) / uD;
   float px = 1.0 / max(uPxl, 1e-6), aa = 1.2 * px;
   float tx = diveOctave(p / uD, 0.6, uPxl);
-  vec3 base = vec3(0.54, 0.19, 0.15) * (0.85 + 0.3 * tx);
-  float see = smoothstep(3.0, 8.0, uPxl);
-  vec3 c = base;
+  float see = smoothstep(3.0, 8.0, uPxl), rel = see * (1.0 - diveLodW) * (1.0 - fw);
+  vec3 c;
   if (see > 0.0) {
-    vec2 w = dlWarp(q), lc = w - dlHexC(w);
+    vec2 w = dlWarp(q), cid = dlHexC(w), lc = w - cid;
     vec4 h = dlHexW(w);
-    // zone 3 about the central vein a little darker; the plates of cells as spokes once a lobule spans 150 px
-    float rr = h.y / 0.55;
-    c *= mix(1.0, 0.86 + 0.14 * smoothstep(0.1, 0.8, rr), see);
+    c = dlStreak(dlFill(tx, h, see, rel), lc, h, smoothstep(50.0, 150.0, uPxl) * (1.0 - smoothstep(150.0, 400.0, uPxl)));
+    // the plates of cells as spokes once a lobule spans 150 px (under lobule.js's face on the page; around you past it)
     float spk = smoothstep(150.0, 400.0, uPxl) * smoothstep(0.08, 0.16, h.y);
-    float ang = atan(lc.y, lc.x), cords = abs(sin(ang * 22.0 + 2.5 * diveNoise(vec3(w * 4.0, 3.1)) + 6.0 * h.y));
-    c = mix(c, c * mix(1.0, 0.55, smoothstep(0.8, 0.96, cords)), spk);
-    // the faint edge (human lobules have no walls), the central vein, the triads at the corners
-    c = mix(c, vec3(0.74, 0.50, 0.46), 0.4 * see * (1.0 - smoothstep(0.01, 0.01 + aa, h.x)));
-    float cv = 1.0 - smoothstep(0.065 - aa, 0.065 + aa, h.y), cvr = 1.0 - smoothstep(0.074 - aa, 0.074 + aa, h.y);
-    c = mix(c, vec3(0.78, 0.56, 0.54), 0.7 * see * (cvr - cv));
-    c = mix(c, vec3(0.30, 0.04, 0.05), see * cv);
-    vec2 cn = lc - vec2(cos(h.w), sin(h.w)) * 0.5773503;
-    float tri = 1.0 - smoothstep(0.085 - aa, 0.085 + aa, length(cn));
-    c = mix(c, vec3(0.76, 0.54, 0.50), see * tri);
-    vec2 t1 = vec2(-sin(h.w), cos(h.w));
-    float pv = 1.0 - smoothstep(0.034 - aa, 0.034 + aa, length(cn + t1 * 0.03)),
-          ha = 1.0 - smoothstep(0.014 - aa, 0.014 + aa, length(cn - t1 * 0.035 + vec2(cos(h.w), sin(h.w)) * 0.02)),
-          bd = abs(length(cn - t1 * 0.03 - vec2(cos(h.w), sin(h.w)) * 0.03) - 0.012);
-    c = mix(c, vec3(0.36, 0.08, 0.14), see * pv);
-    c = mix(c, vec3(0.82, 0.10, 0.10), see * ha);
-    c = mix(c, vec3(0.45, 0.62, 0.30), see * (1.0 - smoothstep(0.004, 0.004 + aa, bd)));
-  }
+    if (spk > 0.0) {
+      float ang = atan(lc.y, lc.x), cords = abs(sin(ang * 22.0 + 2.5 * diveNoise(vec3(w * 4.0, 3.1)) + 6.0 * h.y));
+      c = mix(c, c * mix(1.0, 1.5, smoothstep(0.8, 0.96, cords)), spk);
+    }
+    c = dlFeat(c, lc, cid, h, see, aa, rel);
+  } else c = dlFill(tx, vec4(0.5), 0.0, 0.0);
+  // the opening: the capsule at the rim (a pale line, its section, then a dark lip), the honeycomb from the middle, in
+  // shade towards the rim; dep: the plane's depth under the dome's surface here (view units), dpx the same in pixels
+  float dr = uRd - sqrt(dot(pc, pc)), dep = dr / uK, dpx = dr * uPxl / uD;
+  c = mix(DL_CAPS, c * mix(0.62, 1.0, smoothstep(0.0, 0.12, dep)), smoothstep(0.0, 0.06, dep));
+  c = mix(c, DL_CAPS * 0.72, 1.0 - smoothstep(1.5, 4.0, dpx));
+  c = mix(c, vec3(0.90, 0.80, 0.76), 0.5 * (1.0 - smoothstep(0.4, 1.4, dpx)));
   gl_FragColor = vec4(diveFaceFog(mix(c, cf, fw), vP), 1.0);
 }`,
       side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2,
