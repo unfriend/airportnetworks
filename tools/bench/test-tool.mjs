@@ -106,6 +106,23 @@ try {
       'put: main.js sent, the ignored file left out of the entry and said (' + r.all.slice(0, 500) + ')');
     tool(['overlay', 'clear']);
   });
+  await step('overlay put after tools/release.mjs: a version.json that differs only in the put package\'s entry is no shell change', async () => {
+    const G = path.join(T, 'copy-release');
+    fs.cpSync(C, G, { recursive: true });
+    const git = (...a) => spawnSync('git', ['-C', G, '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { encoding: 'utf8' });
+    git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'copy');
+    const v = JSON.parse(fs.readFileSync(path.join(REPO, 'version.json'), 'utf8'));
+    v.packages = Object.assign({}, v.packages, { hello: { fp: local.fp, needs: 185 } });
+    fs.writeFileSync(path.join(G, 'version.json'), JSON.stringify(v, null, 2) + '\n');
+    const r = tool(['overlay', 'put', 'hello', '--root', G]);
+    ok(r.code === 0 && /\| hello \| sent main\.js \|/.test(r.out), 'put: accepted, main.js sent (' + r.all.slice(0, 300) + ')');
+    tool(['overlay', 'clear']);
+    const k = Object.keys(v.packages).find(x => x !== 'hello');
+    v.packages[k] = Object.assign({}, v.packages[k], { fp: '0123456789abcdef' });
+    fs.writeFileSync(path.join(G, 'version.json'), JSON.stringify(v, null, 2) + '\n');
+    const r2 = tool(['overlay', 'put', 'hello', '--root', G]);
+    ok(r2.code === 1 && /version\.json changed here: shell files are not overlaid/.test(r2.err) && (await api('/api/overlay')).j.on === false, 'another package\'s entry changed too: refused, nothing on (' + r2.all.slice(0, 300) + ')');
+  });
   await step('overlay refused through a main-site address, when the shell differs, and on a relay without it', async () => {
     for (const m of ['https://main.lab.lbi-netmed.com', 'https://stories.lbi-netmed.com', 'https://Stories.LBI-netmed.com/', 'http://main.lab.lbi-netmed.com:8443/s/1']) {
       const r = tool(['overlay', 'put', 'hello', '--root', C], { NOTES_RELAY: m });
