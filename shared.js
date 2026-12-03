@@ -8322,6 +8322,15 @@
       return r && r.point && isFinite(r.dist) ? r : null;
     } catch (e) { if (HR.err !== e.message) { HR.err = e.message; log('home ray failed', { e: e.message }); } return null; }
   }
+  // ray()'s answer for a card of the home (hh: homeRay's hit, h: the controller's ray record); declared once, not a closure a
+  // call (ray() runs every frame of every story). The point returned is the home's own vector: it keeps a card's hover by it
+  function homeHit(i, h, hh) {
+    C.hov.set(i, { target: { kind: 'home' }, at: h.at, p: hh.point });
+    const k = String(hh.key || '');
+    if (k && k !== h.hk && !/:$/.test(k)) sfx('hover', hh.point);   // (a tick onto something pressable, as the menu's)
+    h.hk = k;
+    return { kind: 'shell', point: hh.point, dist: hh.dist };
+  }
   function ray(i, o, d, near) {
     // the right controller while a spaceship flies (ships.js): the ship's, its ray drawn nowhere and pointing at nothing
     // (taken as the shell's at the controller itself, with nothing to press, as a camera's is), nor sent to the others
@@ -8345,15 +8354,8 @@
     // (v268: the shell's own Stories screen, HOST.home, while it is up: its cards are the shell's too. The nearer of a card
     // and the menu wins, the question cards always first, a story panel in front of a card wins; never while calibrating)
     const tip = tipMode(), hh = !tip ? homeRay(i, o, d) : null, hhOK = !!hh && !(near != null && hh.dist > near);
-    const homeHit = () => {
-      C.hov.set(i, { target: { kind: 'home' }, at: h.at, p: hh.point });
-      const k = String(hh.key || '');
-      if (k && k !== h.hk && !/:$/.test(k)) sfx('hover', hh.point);   // (a tick onto something pressable, as the menu's)
-      h.hk = k;
-      return { kind: 'shell', point: hh.point, dist: hh.dist };
-    };
     if (!OV.root || !OV.root.visible || !OV.root.parent) {
-      if (hhOK) return homeHit();
+      if (hhOK) return homeHit(i, h, hh);
       const ph = C.hov.get(i); if (ph && ph.target.kind === 'home') { C.hov.set(i, null); h.hk = ''; }   // (off the cards)
       return null;
     }
@@ -8365,7 +8367,7 @@
       const t = x.object.userData.shell;
       if (!t) continue;
       if (!tip && near != null && x.distance > near && t.kind !== 'ask' && t.kind !== 'eye' && t.kind !== 'wel' && t.kind !== 'perf') break;   // the story's own panel is in front
-      if (hhOK && hh.dist < x.distance && t.kind !== 'ask' && t.kind !== 'eye' && t.kind !== 'wel' && t.kind !== 'perf') return homeHit();   // (a card in front)
+      if (hhOK && hh.dist < x.distance && t.kind !== 'ask' && t.kind !== 'eye' && t.kind !== 'wel' && t.kind !== 'perf') return homeHit(i, h, hh);   // (a card in front)
       // the Story tab: the story's own panel there (the story takes it as its panel, at u, v of its canvas: its buttons,
       // sliders and hover tick as on the panel itself)
       if (t.kind === 'storypanel') { C.hov.set(i, { target: t, at: h.at, p: x.point }); h.hk = ''; return { kind: 'shell', panel: t.which, u: x.uv.x, v: x.uv.y, point: x.point, dist: x.distance }; }
@@ -8377,7 +8379,7 @@
       h.hk = key;
       return { kind: 'shell', point: x.point, dist: x.distance };
     }
-    if (hhOK) return homeHit();
+    if (hhOK) return homeHit(i, h, hh);
     h.hk = '';
     // calibrating (or Touch the spot): the trigger anywhere else takes a mark (or the spot) at the controller's tip
     if (tip) { C.hov.set(i, { target: { kind: R.calib ? 'mark' : CK.arm ? 'check' : AD.on && AD.on.step !== 'replace' ? 'area' : 'pcam' }, at: h.at }); return { kind: 'shell', point: _v2.copy(d).multiplyScalar(0.03).add(o).clone(), dist: 0.03 }; }

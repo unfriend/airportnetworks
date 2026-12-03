@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 268, id: 'f80633f50a1709d4', format: 'networks-64' },
+  shell: { n: 268, id: 'ce68b27335a7129e', format: 'networks-64' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -5243,7 +5243,7 @@ HOST.live = (function () {
           let n = 0;
           const iv = setInterval(() => {
             const A = HOST.cur && HOST.cur.collab && HOST.cur.collab.APP;
-            if (++n > 150 || (HOST.session && A)) { clearInterval(iv); if (HOST.session && A && A.mode === 'story' && !P.landing) A.playing = !!P.resume; }
+            if (++n > 150 || (HOST.session && A)) { clearInterval(iv); if (HOST.session && A && A.mode === 'story' && !P.landing && !P.home) A.playing = !!P.resume; }   // (the home: no story to carry on, v268)
           }, 100);
         };
       }
@@ -5335,7 +5335,7 @@ HOST.unknown = (function () {
 </script>
 <script src="sfx.js"></script>
 <script src="shared.js"></script>
-<script src="home.js?v=7b744960e0fa4421"></script>
+<script src="home.js?v=726876a3f58fb1e6"></script>
 <script>
 'use strict';
 // the Stories screen's cards, one per story (again when the list changes while the app runs: HOST.live). A story
@@ -6207,7 +6207,11 @@ HOST.bare = (function () {
       // story makes its controllers (getController), so the trigger reached nothing until the next change of controllers:
       // no menu, no calibration marks. Made here first, as a story change finds them; the story takes the same ones)
       for (let i = 0; i < 2; i++) r.xr.getController(i);
+      // (a session that ends inside setSession's await never reaches the end listener below: the failure's way out instead)
+      let gone = false;
+      { const q0 = HOST.quiet; HOST.quiet = true; try { s.addEventListener('end', () => { gone = true; }, { once: true }); } finally { HOST.quiet = q0; } }
       await r.xr.setSession(s);
+      if (gone) throw new Error('the session ended as it started');
       // (the controllers that come before the story listens: handed over as a story change hands them, HOST.inputs)
       const take = () => { if (!HOST.curKey && HOST.session === s) HOST.inputs = Array.from(s.inputSources || []).slice(0, 2); };
       const q = HOST.quiet; HOST.quiet = true;

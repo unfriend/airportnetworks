@@ -4,7 +4,7 @@
   "new": [
     "Enter VR or AR from the start page now opens the Stories screen drawn by the app itself, with no story loaded behind it.",
     "Pick a card and that story opens in the same headset view, where the cards stood.",
-    "If a story cannot open, you stay in the headset and the screen's title says why for a few seconds.",
+    "If a story cannot open, you stay in the headset and the line under the screen's title says why for a few seconds.",
     "The menu, Recenter, Anchor and the Update question now work on that screen, and a spaceship can be flown there.",
     "Leave the headset view from that screen and you are back on the start page.",
     "Stories themselves are unchanged; if the new screen is ever missing, the old Stories screen opens instead."
@@ -25,7 +25,7 @@
     "How the hand-over looks to the wearer: the cards, then the loading card, then the story.",
     "Anchors, Place again and Recenter on the Stories screen, and after a reload.",
     "Flying a spaceship on the Stories screen, and passthrough (AR) there.",
-    "Joining a shared room from the Stories screen (a room still starts the first story).",
+    "Joining a shared room from the Stories screen: the cards hide and the room's story opens in their place.",
     "The Update question pressed on the Stories screen in a headset.",
     "The hover tick and the click on the cards (unheard)."
   ]

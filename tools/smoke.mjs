@@ -1884,6 +1884,15 @@ if (runs('home')) {
         return o;
       });
       if (!uq.parent || !uq.visible || !uq.cam || uq.after) out.push('the Update question on the home: ' + JSON.stringify(uq));
+      // a room joined while the session was asked for (HOST.collab.joined faked, put back): enterBare refuses, nothing of the home left
+      const jr = await hp.evaluate(() => {
+        const d = Object.getOwnPropertyDescriptor(HOST.collab, 'joined'), s = HOST.session, o = { exit: HOST.home.exit() }, g0 = HOST.home.state().gpair;
+        Object.defineProperty(HOST.collab, 'joined', { get: () => true, configurable: true });
+        try { o.ok = HOST.home.enterBare(s); } finally { if (d) Object.defineProperty(HOST.collab, 'joined', d); else delete HOST.collab.joined; }
+        const S = HOST.home.state();
+        return Object.assign(o, { mode: S.mode, listeners: S.listeners, gpair: S.gpair === g0, joined: !!HOST.collab.joined });
+      });
+      if (!jr.exit || jr.ok !== false || jr.mode !== 'off' || jr.listeners || !jr.gpair || jr.joined) out.push('enterBare in a joined room: ' + JSON.stringify(jr));
       await hp.evaluate(async () => { if (HOST.session) await HOST.session.end(); });
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'home: ' + o));

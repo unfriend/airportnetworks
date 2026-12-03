@@ -700,6 +700,10 @@ ceiling and one on its side would see the story on its side.
   an explore view spins its scene by itself), and `why` when it was not applied (`no headset session`, `the fixed view
   failed: ...`). `rig` and `world` are the number to compare: with the fixed view they are the same run to run and
   headset pose to headset pose; `y`, `pitch`, `roll` say how it really lay.
+- **With no story** (v268: the shell's own Stories screen, `HOST.home`, `HOST.cur` null): the fixed view is still placed,
+  but the Recenter step reads `HOST.cur` and quietly does nothing (the home is not recentred, `placed` still says true),
+  `rig` and `world` come out `null`, and the replay's head pose (`headPose`, `HOST.cur.peek`) answers nothing. Only `head`
+  and `view` describe such a placement; `rays` counts its hovers from `HOST.home.hovered`.
 - **What still varies with the headset's pose.** The passthrough picture behind the story in AR (the real room, seen
   from wherever the headset lies: the eye pictures differ there, and the compositor's cost of passthrough is the
   headset's own); occlusion's depth (the real surfaces in front of the lenses: a desk under a headset lying face down

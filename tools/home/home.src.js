@@ -244,6 +244,7 @@ function loop(t, f) {
 function enterBare(s, why) {
   const r = HOST.renderer;
   if (!s || s !== HOST.session || HOST.cur || HOST.curKey || H.mode === 'bare' || !r) return false;
+  if (HOST.collab && HOST.collab.joined) return false;   // (a room joined while the session was asked for: slice 1 has no home in a room)
   make();
   listenControllers(r);
   H.s = s;
