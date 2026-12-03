@@ -76,6 +76,8 @@ function updateSets(S, t, dt, story) {
   // list of what not to draw, to find what fills the headset's GPU: rooms, faces (the rooms' floors), bg, or a level's key)
   const off = HOST.bench && HOST.bench.ab ? HOST.bench.ab('dive.off', '') : '';
   if (HOST.bench && HOST.bench.ab && sur) { const l = +HOST.bench.ab('dive.lod', -1); if (l >= 0) DIVE.u.uDLod.value.set(l * DIVE.u.uCoreR.value, (l + 0.3) * DIVE.u.uCoreR.value); }
+  // (the look round's shader switches, sets/dive.js dxAb: only on a page with the bench, so a switch flips in one session)
+  if (HOST.bench && HOST.bench.ab) diveDx();
   if (off) for (const k of DIVE_CHAIN) {
     const st = GL.sets[k];
     if (off.indexOf(k) >= 0) st.group.visible = false;

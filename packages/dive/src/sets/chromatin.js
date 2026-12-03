@@ -16,6 +16,7 @@
 // The look's switches (one line each): DX_SPOOL the nucleosome's shaped spool (bevel, lobed faces, the DNA as a raised
 // cord: normals bent in the fragment from the screen derivatives); DX_STIPPLE the beads' hand-over to 3D nucleosomes as an
 // opaque dissolve over DX_MW decades (false: the old see-through cross-fade over DIVE_TIER.blend)
+// (DX_SPOOL and DX_MW also read through the bench, dxAb in dive.js: dive.spool, dive.mw)
 const DX_SPOOL = true, DX_STIPPLE = true, DX_MW = 0.12;
 // the thread's one colour from the grain to the helix (the bead points pass from the territory's tan to it as they grow)
 const DX_DNA = DPAL.dna;
@@ -29,7 +30,8 @@ SETS.chromatin = function (K) {
     const f = Math.pow(10, L - Z), lf = L - Z;
     const wS = diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB = diveTier(f, -1.7, null);
     // (the 3D nucleosomes: their own short ramp, centred where the tier's blend was, unless DX_STIPPLE is off)
-    const wM = DX_STIPPLE ? (x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)))((Math.log10(f) - 0.15 + DX_MW / 2) / DX_MW) : diveTier(f, 0, null);
+    const mw = dxAb('mw', DX_MW);   // (dxAb: the bench's dive.mw, the dissolve's width in decades)
+    const wM = DX_STIPPLE ? (x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)))((Math.log10(f) - 0.15 + mw / 2) / mw) : diveTier(f, 0, null);
     // the helix level's own nucleosomes (the -1 and +1) take over these two beads once they are a few pixels
     const hx = diveTier(Math.pow(10, ZL(DIVE_LKEY.helix) - Z), -2.0, null) >= 0.5;
     const face = Z <= DNUC.faceZ;
@@ -277,6 +279,9 @@ function dnucNucMat(K, set, r, h, paint, st, xo) {
     frag: (sp ? sp.frag + '\n  ' : '') + (DX_SPOOL ? spool : old),
   }, xo || {}));
   if (DX_SPOOL) m.extensions = Object.assign(m.extensions || {}, { derivatives: true });
+  // (the bench's switch dive.spool, dive.js dxAb, 3 December 2026: false swaps the spool's shading for the old painted
+  // cylinder; the derivatives extension stays on, which changes nothing it draws)
+  if (DX_SPOOL) { const sw = [[false, spool, old, 'spool']]; dxReg(m, () => { sw[0][0] = !dxAb('spool', true); return sw; }); }
   return m;
 }
 // the 3D beads' and links' dissolve (opaque: a fragment goes when the hash of its cell in the model's own frame, k cells

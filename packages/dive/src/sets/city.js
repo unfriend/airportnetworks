@@ -23,6 +23,7 @@ const DX_CLOUD = true;        // the clouds' shadows drifting over the park (fal
 const DX_LONG_RAMPS = true;   // the longer ramps of the city's look: the region's colours give way over Z 4.7 to 3.8, the
                               // roofs take the ground's colour until the blocks are 0.6 up (false: 4.5 to 3.9 and 0.35, as
                               // before: the ground and the roofs run their costly paths for less of the band)
+// (each also read through the bench, dxAb in dive.js: dive.blocklight, dive.cloud, dive.ramps; dgrSw below)
 const DGR = {
   // places (illustrative: the meadow by the wheel, the wheel, the ring road's centre), lat and lon
   spot: [48.21550, 16.39464],     // the picnic on the meadow south-west of the wheel (150 m): the park's and the picnic's frames
@@ -41,6 +42,8 @@ const DGR = {
   // the review of the one shot: two changes of character in a second each at recording 40 and 49)
   base: DX_LONG_RAMPS ? [4.7, 3.8] : [4.5, 3.9],   // Z: the region's colours give way to the city's (uBaseW 1 to 0)
   lightsMorph: [4.65, 3.95],      // Z: the lights leave the region's glow of Vienna for where people live
+  // (the bench's switches, dgrBase and dgrMorph: the other way of dive.ramps, the lights' earlier morph for dive.lights)
+  baseAlt: DX_LONG_RAMPS ? [4.5, 3.9] : [4.7, 3.8], lightsMorphOld: [4.45, 4.05],
   lightsDim: [4.05, 3.4],         // Z: then dim to street lights as the blocks come
   day: [4.1, 2.5], dayMax: 0.85,  // Z: dusk over the city to the last sun on the park (uDay 0 to dayMax)
   blocksUp: [3.66, 3.35], blockR: 4600, blockClear: 380,   // Z the blocks rise over (from 3.66 as before, not 3.95: an earlier start drew one more call and 20,000 more triangles around you at Z 3.8); m about the spot they stand in and keep clear
@@ -54,6 +57,23 @@ const dgrClamp = x => (x < 0 ? 0 : x > 1 ? 1 : x);
 const dgrSmooth = (a, b, x) => { const t = dgrClamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 // a ramp over Z from z0 (0) to z1 (1), z0 > z1 (zooming in)
 const dgrRamp = (Z, r) => dgrSmooth(r[0], r[1], Z);
+// the bench's switches (dive.js dxAb; outside a bench job always DGR.base, DGR.lightsMorph): the region's colours' ramp
+// (dive.ramps), the lights' morph (dive.lights)
+const dgrBase = () => (dxAb('ramps', DX_LONG_RAMPS) === DX_LONG_RAMPS ? DGR.base : DGR.baseAlt);
+const dgrMorph = () => (dxAb('lights', true) === true ? DGR.lightsMorph : DGR.lightsMorphOld);
+// the shader text each switch swaps (dxReg), in every material that paints the city's ground (its three grounds, the
+// blocks): the lights, the Alps' relief (globe.js's ground pasted in, dgrRegionSrc), and on the blocks their ramp and
+// their lights; one kept list, only its flags change
+const dgrK = r => `smoothstep(0.0, ${r ? '0.6' : '0.35'}, uH)`;
+function dgrSw(blocks) {
+  const sw = [[false, DGR_LIT, DGR_LIT_OLD, 'lights'], [false, DGR_HERE, DGR_HERE_OLD, 'lights'], [false, DGEO_RELIEF, DGEO_RELIEF_OLD, 'relief']];
+  if (blocks) sw.push([false, dgrK(DX_LONG_RAMPS), dgrK(!DX_LONG_RAMPS), 'ramps'], [false, `const bool DX_BLOCKLIGHT = ${DX_BLOCKLIGHT};`, `const bool DX_BLOCKLIGHT = ${!DX_BLOCKLIGHT};`, 'blocklight']);
+  return () => {
+    sw[0][0] = sw[1][0] = dxAb('lights', true) !== true; sw[2][0] = dxAb('relief', true) !== true;
+    if (blocks) { sw[3][0] = dxAb('ramps', DX_LONG_RAMPS) !== DX_LONG_RAMPS; sw[4][0] = dxAb('blocklight', DX_BLOCKLIGHT) !== DX_BLOCKLIGHT; }
+    return sw;
+  };
+}
 function dgrRng(seed) {   // mulberry32: seeded, never Math.random
   let a = seed >>> 0;
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -305,6 +325,43 @@ uniform vec2 uOff, uSpot, uRing;
 vec3 dgrCrown() { return mix(vec3(0.065, 0.095, 0.055), vec3(0.15, 0.27, 0.08), uDay); }
 ${DGR_CLOUD}
 `;
+// the lights (dgrLit, pasted at the end of DGR_FINE): its own text, so the bench's switch dive.lights can swap it
+const DGR_LIT = `// the lights: as the region's glow of Vienna at first (its pattern, its noise), then where people live (here)
+vec3 dgrLit(vec2 en, vec3 km, float pxm, float here) {
+  if (uLit < 0.001 || (uLs > 0.999 && here < 0.001)) return vec3(0.0);
+  float s = 0.0, sc = 0.0;
+  if (uLs < 0.999) s = smoothstep(0.48, 0.72, dgOct(km, pxm * 1000.0, 3.0, 40.0, 5));
+  if (uLs > 0.001) sc = smoothstep(0.5, 0.74, dgOct(km * 1.3 + 5.7, pxm * 1300.0, 1.5, 12.0, 4));
+  vec2 er = (en + uSpot) / uVR;
+  float g = max(0.0, exp(-dot(er, er) * 3.2) - 0.0408) / 0.9592;
+  // the city's own lights (as uLs comes in; at 0 exactly the region's glow): pin-points of lamps once a 9 m cell spans
+  // 2 px (one hash), the glow between them gathered (s squared), brightest in the old town and thinning out to the edge
+  float lamp = 0.0;
+  if (uLs > 0.001) {
+    float lc = 9.0 * pxm;
+    lamp = step(0.86, diveHash(vec3(floor(en / 9.0), 1.0))) * smoothstep(1.5, 4.0, lc) * (1.0 - smoothstep(40.0, 120.0, lc));
+    lamp *= mix(1.0, 2.5 * (1.0 - smoothstep(0.1, 0.3, length(fract(en / 9.0) - 0.5))), smoothstep(4.0, 12.0, lc));
+  }
+  float pat = mix(0.5 + 0.9 * s, 0.30 + 0.95 * sc * sc + 1.4 * lamp * min(here, 1.0), uLs);   // (the same mean, more spread, the lamps 1.4: gold glints that hold as the day comes)
+  float centre = mix(1.25, 0.45, smoothstep(1500.0, 12000.0, length(en - uRing)));
+  float lit = mix(g, here * uLk * centre, uLs) * pat * 0.85 * uLit * (1.0 - 0.45 * uDay / ${DGR.dayMax.toFixed(2)});   // (the lamps and lit footprints hold through the turn to day)
+  return mix(vec3(1.0, 0.72, 0.38), vec3(1.0, 0.84, 0.62), 0.6 * min(dgrRoadW, 1.0) * uLs) * min(lit, 1.6);
+}`;
+// (the earlier lights, before the look round of 2 December 2026: the bench's switch dive.lights false, with the earlier
+// share of light on the blocks and the streets, DGR_HERE_OLD, and the earlier morph, DGR.lightsMorphOld)
+const DGR_LIT_OLD = `// the lights: as the region's glow of Vienna at first (its pattern, its noise), then where people live (here)
+vec3 dgrLit(vec2 en, vec3 km, float pxm, float here) {
+  if (uLit < 0.001 || (uLs > 0.999 && here < 0.001)) return vec3(0.0);
+  float s = 0.0;
+  if (uLs < 0.999) s = smoothstep(0.48, 0.72, dgOct(km, pxm * 1000.0, 3.0, 40.0, 5));
+  if (uLs > 0.999) s = smoothstep(0.5, 0.74, dgOct(km * 1.3 + 5.7, pxm * 1300.0, 1.5, 12.0, 4));
+  else if (uLs > 0.001) s = mix(s, smoothstep(0.5, 0.74, dgOct(km * 1.3 + 5.7, pxm * 1300.0, 1.5, 12.0, 4)), uLs);
+  vec2 er = (en + uSpot) / uVR;
+  float g = max(0.0, exp(-dot(er, er) * 3.2) - 0.0408) / 0.9592;
+  float lit = mix(g, here * uLk, uLs) * (0.5 + 0.9 * s) * 0.85 * uLit * (1.0 - 0.65 * uDay / ${DGR.dayMax.toFixed(2)});
+  return vec3(1.0, 0.72, 0.38) * min(lit, 1.6);
+}`;
+const DGR_HERE = 'here = B * 0.85 + A * (1.0 - path) * 1.9; dgrRoadW = A * (1.0 - path);', DGR_HERE_OLD = 'here = B * 1.15 + A * (1.0 - path) * 1.8;';
 // the ground's colour at en (metres east and north of the spot), km (the same point, km about the focus, content frame),
 // pxm (pixels a metre at the focus): its classes from the textures, sharpened as a texel grows on screen and roughened by
 // noise weighted by its size on screen; dusk to day by uDay; the lights (first as the region's glow of Vienna)
@@ -344,27 +401,7 @@ vec3 dgrFine(vec2 en, vec3 km, float pxm, out float here) {
   here = B * 0.85 + A * (1.0 - path) * 1.9; dgrRoadW = A * (1.0 - path);
   return (W * water + A * road + G * meadow + Fo * wood + B * built) * (1.0 - 0.25 * dgrCloud(en));
 }
-// the lights: as the region's glow of Vienna at first (its pattern, its noise), then where people live (here)
-vec3 dgrLit(vec2 en, vec3 km, float pxm, float here) {
-  if (uLit < 0.001 || (uLs > 0.999 && here < 0.001)) return vec3(0.0);
-  float s = 0.0, sc = 0.0;
-  if (uLs < 0.999) s = smoothstep(0.48, 0.72, dgOct(km, pxm * 1000.0, 3.0, 40.0, 5));
-  if (uLs > 0.001) sc = smoothstep(0.5, 0.74, dgOct(km * 1.3 + 5.7, pxm * 1300.0, 1.5, 12.0, 4));
-  vec2 er = (en + uSpot) / uVR;
-  float g = max(0.0, exp(-dot(er, er) * 3.2) - 0.0408) / 0.9592;
-  // the city's own lights (as uLs comes in; at 0 exactly the region's glow): pin-points of lamps once a 9 m cell spans
-  // 2 px (one hash), the glow between them gathered (s squared), brightest in the old town and thinning out to the edge
-  float lamp = 0.0;
-  if (uLs > 0.001) {
-    float lc = 9.0 * pxm;
-    lamp = step(0.86, diveHash(vec3(floor(en / 9.0), 1.0))) * smoothstep(1.5, 4.0, lc) * (1.0 - smoothstep(40.0, 120.0, lc));
-    lamp *= mix(1.0, 2.5 * (1.0 - smoothstep(0.1, 0.3, length(fract(en / 9.0) - 0.5))), smoothstep(4.0, 12.0, lc));
-  }
-  float pat = mix(0.5 + 0.9 * s, 0.30 + 0.95 * sc * sc + 1.4 * lamp * min(here, 1.0), uLs);   // (the same mean, more spread, the lamps 1.4: gold glints that hold as the day comes)
-  float centre = mix(1.25, 0.45, smoothstep(1500.0, 12000.0, length(en - uRing)));
-  float lit = mix(g, here * uLk * centre, uLs) * pat * 0.85 * uLit * (1.0 - 0.45 * uDay / ${DGR.dayMax.toFixed(2)});   // (the lamps and lit footprints hold through the turn to day)
-  return mix(vec3(1.0, 0.72, 0.38), vec3(1.0, 0.84, 0.62), 0.6 * min(dgrRoadW, 1.0) * uLs) * min(lit, 1.6);
-}
+${DGR_LIT}
 `;
 // the region's ground colour (globe.js's shader as a function), for the city's ground while it hands over
 function dgrRegionSrc() {
@@ -414,6 +451,7 @@ void main() {
   // a level lays on it draws over it)
   Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 });
   diveClip(m, { shell: true });
+  dxReg(m, dgrSw(false));
   set.mats.push(m);
   return m;
 }
@@ -464,13 +502,13 @@ function dgrGroundCount(g, s) {
 function dgrFrame(Z, t) {
   const U = DGR.U;
   if (!U) return;
-  const c = DGR.cloud, cw = DX_CLOUD ? dgrRamp(Z, [c[0], c[1]]) * (1 - dgrRamp(Z, [c[2], c[3]])) : 0;
+  const c = DGR.cloud, cw = dxAb('cloud', DX_CLOUD) ? dgrRamp(Z, [c[0], c[1]]) * (1 - dgrRamp(Z, [c[2], c[3]])) : 0;
   U.uCloud.value = 0.9 * cw;
   if (cw <= 0) U.uT.value = 0; else if (typeof t === 'number') U.uT.value = t;
   U.uPxM.value = divePxu(1) / Math.pow(10, Z) * 2;   // (the view's 2 units are 10^Z metres)
   U.uDay.value = DGR.dayMax * dgrRamp(Z, DGR.day);
   U.uLit.value = diveTier(Math.pow(10, ZL(DIVE_LKEY.city) - Z), DGEO.vieFade[0], null);
-  U.uLs.value = dgrRamp(Z, DGR.lightsMorph);
+  U.uLs.value = dgrRamp(Z, dgrMorph());
   U.uLk.value = 1 - 0.55 * dgrRamp(Z, DGR.lightsDim);
 }
 // the light from the sun on things (content frame): low in the west-south-west as globe.js's sun, raised for the shading
@@ -489,8 +527,8 @@ SETS.city = function (K) {
   const regionGone = ZL(DIVE_LKEY.region) - DIVE_TIER.max;   // Z under which the region no longer draws (its ground: gone)
   const S = { T1: {}, T2: {} };
   const st = Z => ({
-    ground: Z >= DGR.swapPark && Z <= DGR.base[0] + 0.4,
-    base: 1 - dgrRamp(Z, DGR.base),
+    ground: Z >= DGR.swapPark && Z <= dgrBase()[0] + 0.4,
+    base: 1 - dgrRamp(Z, dgrBase()),
     depth: Z < regionGone + 0.01,
     blocks: Z < DGR.blocksUp[0], up: dgrRamp(Z, DGR.blocksUp),
   });
@@ -537,7 +575,7 @@ SETS.city = function (K) {
     // whether its ground draws at Z (region.js leaves its own cap out under it)
     groundOn(Z) { return !!S.ground && st(Z).ground; },
     // the ground fills the view once the region's colours begin to give way (before, the region's ground does)
-    cover(Z) { return st(Z).ground && Z <= DGR.base[0] ? 1 : 0; },
+    cover(Z) { return st(Z).ground && Z <= dgrBase()[0] ? 1 : 0; },
     sdf: p => Math.hypot(p[0], p[1], p[2]) - 1,
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
@@ -617,7 +655,7 @@ ${DGR_FINE}
 ${DGR_LAMBERT}
 void main() {
   vec2 en = vec2(vM.x, -vM.z) + uOff;
-  float k = smoothstep(0.0, ${DX_LONG_RAMPS ? '0.6' : '0.35'}, uH), here = 0.0;
+  float k = ${dgrK(DX_LONG_RAMPS)}, here = 0.0;
   float court = step(max(abs(vL.x), abs(vL.z)), 0.5 - 14.0 / max(vS.x, vS.z));
   vec3 g = vec3(0.0);
   if (k < 0.999) {
@@ -648,6 +686,7 @@ void main() {
 }`,
   });
   diveClip(bm, { shell: true, pos: 'w.xyz' });
+  dxReg(bm, dgrSw(true));
   set.mats.push(bm);
   const mesh = new THREE.InstancedMesh(g, bm, n);
   Array.from(S.rings.order).forEach((bi, i) => {

@@ -21,6 +21,7 @@
 
 // The look review (December 2026): each switch below turns one costlier part of the cut face off in one line (the liver
 // band is the GPU's dearest; measure on the headset before keeping)
+// (each also read through the bench, dxAb in dive.js: dive.veil, dive.dome, dive.fat; false there takes its define out)
 const DX_BODY_VEIL = true;   // the cut arrives as a veil: see-through at its rim for its first quarter decade (blended)
 const DX_BODY_DOME = true;   // the liver's glossy dome seen through the last of the wall (a sqrt and a pow a pixel)
 const DX_BODY_FAT = true;    // the fat as lobules with pale septa (four sines a pixel; the added part only: the fat's ochre
@@ -208,7 +209,7 @@ SETS.body = function (K) {
     // face shows the way in from there, and the flank's glass would show organs from the side)
     const G = B.glass, glass = sm(G[0], G[1], lf) * (1 - sm(G[2], G[3], lf));
     // the cut's veil: from where the plane comes under the skin's top, over a quarter of a decade (pure in Z)
-    const veil = DX_BODY_VEIL ? sm(lfCut, lfCut + 0.25, lf) : 1;
+    const veil = dxAb('veil', DX_BODY_VEIL) ? sm(lfCut, lfCut + 0.25, lf) : 1;   // (dxAb: the bench's dive.veil)
     return { f, lf, plane, wS, wB, fine: lf > -1.0, glass, cut: plane < B.topOver, veil };
   };
   const mk = {};
@@ -484,6 +485,12 @@ void main() {
     Object.assign(mk.fm.uniforms, DIVE.u, { uUnder: { value: 0 } });
     mk.face = new THREE.Mesh(fg, mk.fm); mk.face.frustumCulled = false;
     diveRoom(K, set, mk.face);   // (around you: the wall's layers round you as you pass through it)
+    // (the bench's switches dive.veil, dive.dome, dive.fat, dive.js dxAb, 3 December 2026: each takes its define out of the
+    // face's shader and its room's; one kept list, only its flags change)
+    const bsw = [[false, '#define DBODY_VEIL', '', 'veil'], [false, '#define DBODY_DOME', '', 'dome'], [false, '#define DBODY_FAT', '', 'fat']];
+    const bfl = () => { bsw[0][0] = !dxAb('veil', DX_BODY_VEIL); bsw[1][0] = !dxAb('dome', DX_BODY_DOME); bsw[2][0] = !dxAb('fat', DX_BODY_FAT); return bsw; };
+    dxReg(mk.fm, bfl);
+    for (const r of set.rooms) if (r.face === mk.face) dxReg(r.room.material, bfl);
     // ------------------------------------------------------------------------------------------------ the speck --
     const pg = new THREE.BufferGeometry();
     pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(B.toBody([0, 0, 0.0]).map((x, i) => x - F[i])), 3));

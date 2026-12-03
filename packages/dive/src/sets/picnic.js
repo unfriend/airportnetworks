@@ -183,9 +183,10 @@ void main() {
       S.mm.uniforms.uG.value = w.grass ? 1 : 0; S.mm.uniforms.uB.value = w.blanket ? 1 : 0;
       // (from Z alone: body.js's glass window, its coming in; 1 exactly until the glass starts)
       const gl = DBODY.glass, lb = ZL(DIVE_LKEY.body) - Z, gt = Math.min(1, Math.max(0, (lb - gl[0]) / (gl[1] - gl[0])));
-      S.mm.uniforms.uStage.value = 1 - DPIC.stage * gt * gt * (3 - 2 * gt);
+      S.mm.uniforms.uStage.value = 1 - dxAb('stage', DPIC.stage) * gt * gt * (3 - 2 * gt);   // (dxAb: the bench's dive.stage)
       S.mesh.visible = w.grass || w.blanket;
       S.dots.pts.visible = true; S.dots.mat.uniforms.uW.value = w.blanket ? 0 : 1;
+      dgrShadowsOn(S.dots.geo, S.people.shadowN);   // (the people's shadows lead this draw: the bench's dive.shadows)
       S.people.update(w.pxm);
     },
     // the ground fills the view while it draws
