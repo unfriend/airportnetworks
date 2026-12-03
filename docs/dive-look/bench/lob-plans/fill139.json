@@ -1,0 +1,127 @@
+{
+ "v": 1,
+ "label": "dive-lob: fixed foveation 0, 0.5, 1 at the slowest second (fill?)",
+ "need": "xr",
+ "limit": 3600,
+ "ttl": 3600,
+ "adb": true,
+ "with": {
+  "occl": "off",
+  "auto": false,
+  "hz": 120,
+  "fps": false,
+  "fov": "story"
+ },
+ "steps": [
+  {
+   "cmd": "open",
+   "story": "dive"
+  },
+  {
+   "cmd": "script",
+   "file": "check-overlay.js",
+   "limit": 30
+  },
+  {
+   "cmd": "script",
+   "code": "HOST.xr.setFov(\"story\"); await api.wait(1500); return { fov: HOST.xr.fov() };",
+   "limit": 20
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.nop",
+   "a": 0,
+   "b": 0,
+   "sec": 6,
+   "rounds": 1,
+   "settle": 3,
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "script",
+   "code": "HOST.xr.setFov(0); await api.wait(1500); return { fov: HOST.xr.fov() };",
+   "limit": 20
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.nop",
+   "a": 0,
+   "b": 0,
+   "sec": 6,
+   "rounds": 1,
+   "settle": 3,
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "script",
+   "code": "HOST.xr.setFov(1); await api.wait(1500); return { fov: HOST.xr.fov() };",
+   "limit": 20
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.nop",
+   "a": 0,
+   "b": 0,
+   "sec": 6,
+   "rounds": 1,
+   "settle": 3,
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "script",
+   "code": "HOST.xr.setFov(\"story\"); await api.wait(1500); return { fov: HOST.xr.fov() };",
+   "limit": 20
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.nop",
+   "a": 0,
+   "b": 0,
+   "sec": 6,
+   "rounds": 1,
+   "settle": 3,
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "script",
+   "code": "HOST.xr.setFov(0); await api.wait(1500); return { fov: HOST.xr.fov() };",
+   "limit": 20
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.nop",
+   "a": 0,
+   "b": 0,
+   "sec": 6,
+   "rounds": 1,
+   "settle": 3,
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "script",
+   "code": "HOST.xr.setFov(1); await api.wait(1500); return { fov: HOST.xr.fov() };",
+   "limit": 20
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.nop",
+   "a": 0,
+   "b": 0,
+   "sec": 6,
+   "rounds": 1,
+   "settle": 3,
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "script",
+   "code": "HOST.xr.setFov(\"story\"); return { fov: HOST.xr.fov() };",
+   "limit": 20
+  }
+ ]
+}

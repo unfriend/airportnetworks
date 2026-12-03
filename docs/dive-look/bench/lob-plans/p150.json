@@ -1,0 +1,125 @@
+{
+ "v": 1,
+ "label": "dive-lob: switches at rec s 150 (among the cells), still, 6 s stretches",
+ "need": "xr",
+ "limit": 3600,
+ "ttl": 3600,
+ "adb": true,
+ "with": {
+  "occl": "off",
+  "auto": false,
+  "hz": 120,
+  "fps": false,
+  "fov": "story"
+ },
+ "steps": [
+  {
+   "cmd": "open",
+   "story": "dive"
+  },
+  {
+   "cmd": "script",
+   "file": "check-overlay.js",
+   "limit": 30
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.off",
+   "a": "",
+   "b": "rooms",
+   "sec": 6,
+   "rounds": 2,
+   "settle": 3,
+   "t": 150,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.off",
+   "a": "",
+   "b": "faces",
+   "sec": 6,
+   "rounds": 2,
+   "settle": 3,
+   "t": 150,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.off",
+   "a": "",
+   "b": "lobule",
+   "sec": 6,
+   "rounds": 2,
+   "settle": 3,
+   "t": 150,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.off",
+   "a": "",
+   "b": "cell,nucleus,chromatin,helix",
+   "sec": 6,
+   "rounds": 2,
+   "settle": 3,
+   "t": 150,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.lod",
+   "a": 0.12,
+   "b": 0.06,
+   "sec": 6,
+   "rounds": 2,
+   "settle": 3,
+   "t": 150,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.lod",
+   "a": 0.12,
+   "b": 0.25,
+   "sec": 6,
+   "rounds": 2,
+   "settle": 3,
+   "t": 150,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.off",
+   "a": "",
+   "b": "rooms,faces,bg,body,liver,lobule,cell,nucleus,chromatin,helix",
+   "sec": 6,
+   "rounds": 2,
+   "settle": 3,
+   "t": 150,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.dx",
+   "a": "",
+   "b": "veil,dome,fat,spool,cloud,ramps,lights,relief,blocklight,shadows",
+   "sec": 6,
+   "rounds": 2,
+   "settle": 3,
+   "t": 150,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.mito",
+   "a": 6,
+   "b": 0,
+   "sec": 6,
+   "rounds": 2,
+   "settle": 3,
+   "t": 150,
+   "play": false
+  }
+ ]
+}

@@ -1,0 +1,143 @@
+{
+ "v": 1,
+ "label": "dive-lob: what is on show at s 125 to 155 (peek)",
+ "need": "xr",
+ "limit": 300,
+ "ttl": 3600,
+ "adb": false,
+ "with": {
+  "occl": "off",
+  "auto": false,
+  "hz": 120,
+  "fps": false,
+  "fov": "story"
+ },
+ "steps": [
+  {
+   "cmd": "open",
+   "story": "dive"
+  },
+  {
+   "cmd": "script",
+   "file": "check-overlay.js",
+   "limit": 30
+  },
+  {
+   "cmd": "seek",
+   "t": 125,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "script",
+   "code": "return {t:125, app: api.app(), what: api.peek(\"(function(){const o=[];for(const k of DIVE_CHAIN){const st=GL.sets[k];if(!st||!st.group)continue;let m=0,tr=0;st.group.traverseVisible(c=>{if(c.isMesh||c.isPoints||c.isLine){m++;const g=c.geometry;if(g){const n=g.index?g.index.count:(g.attributes.position?g.attributes.position.count:0);tr+=(g.instanceCount&&isFinite(g.instanceCount)?g.instanceCount:1)*n/3;}}});o.push(k+':'+(st.group.visible?1:0)+' m'+m+' t'+Math.round(tr/1000)+'k'+(st.rooms?' rooms '+st.rooms.map(r=>(r.room.visible?'R':'-')+(r.face.visible?'F':'-')).join(','):''));}return 'Z='+(X&&X.z)+' bg='+(DIVE.bg&&DIVE.bg.visible)+' :: '+o.join(' | ')})()\")};",
+   "limit": 30
+  },
+  {
+   "cmd": "seek",
+   "t": 128,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "script",
+   "code": "return {t:128, app: api.app(), what: api.peek(\"(function(){const o=[];for(const k of DIVE_CHAIN){const st=GL.sets[k];if(!st||!st.group)continue;let m=0,tr=0;st.group.traverseVisible(c=>{if(c.isMesh||c.isPoints||c.isLine){m++;const g=c.geometry;if(g){const n=g.index?g.index.count:(g.attributes.position?g.attributes.position.count:0);tr+=(g.instanceCount&&isFinite(g.instanceCount)?g.instanceCount:1)*n/3;}}});o.push(k+':'+(st.group.visible?1:0)+' m'+m+' t'+Math.round(tr/1000)+'k'+(st.rooms?' rooms '+st.rooms.map(r=>(r.room.visible?'R':'-')+(r.face.visible?'F':'-')).join(','):''));}return 'Z='+(X&&X.z)+' bg='+(DIVE.bg&&DIVE.bg.visible)+' :: '+o.join(' | ')})()\")};",
+   "limit": 30
+  },
+  {
+   "cmd": "seek",
+   "t": 133,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "script",
+   "code": "return {t:133, app: api.app(), what: api.peek(\"(function(){const o=[];for(const k of DIVE_CHAIN){const st=GL.sets[k];if(!st||!st.group)continue;let m=0,tr=0;st.group.traverseVisible(c=>{if(c.isMesh||c.isPoints||c.isLine){m++;const g=c.geometry;if(g){const n=g.index?g.index.count:(g.attributes.position?g.attributes.position.count:0);tr+=(g.instanceCount&&isFinite(g.instanceCount)?g.instanceCount:1)*n/3;}}});o.push(k+':'+(st.group.visible?1:0)+' m'+m+' t'+Math.round(tr/1000)+'k'+(st.rooms?' rooms '+st.rooms.map(r=>(r.room.visible?'R':'-')+(r.face.visible?'F':'-')).join(','):''));}return 'Z='+(X&&X.z)+' bg='+(DIVE.bg&&DIVE.bg.visible)+' :: '+o.join(' | ')})()\")};",
+   "limit": 30
+  },
+  {
+   "cmd": "seek",
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "script",
+   "code": "return {t:139, app: api.app(), what: api.peek(\"(function(){const o=[];for(const k of DIVE_CHAIN){const st=GL.sets[k];if(!st||!st.group)continue;let m=0,tr=0;st.group.traverseVisible(c=>{if(c.isMesh||c.isPoints||c.isLine){m++;const g=c.geometry;if(g){const n=g.index?g.index.count:(g.attributes.position?g.attributes.position.count:0);tr+=(g.instanceCount&&isFinite(g.instanceCount)?g.instanceCount:1)*n/3;}}});o.push(k+':'+(st.group.visible?1:0)+' m'+m+' t'+Math.round(tr/1000)+'k'+(st.rooms?' rooms '+st.rooms.map(r=>(r.room.visible?'R':'-')+(r.face.visible?'F':'-')).join(','):''));}return 'Z='+(X&&X.z)+' bg='+(DIVE.bg&&DIVE.bg.visible)+' :: '+o.join(' | ')})()\")};",
+   "limit": 30
+  },
+  {
+   "cmd": "seek",
+   "t": 141,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "script",
+   "code": "return {t:141, app: api.app(), what: api.peek(\"(function(){const o=[];for(const k of DIVE_CHAIN){const st=GL.sets[k];if(!st||!st.group)continue;let m=0,tr=0;st.group.traverseVisible(c=>{if(c.isMesh||c.isPoints||c.isLine){m++;const g=c.geometry;if(g){const n=g.index?g.index.count:(g.attributes.position?g.attributes.position.count:0);tr+=(g.instanceCount&&isFinite(g.instanceCount)?g.instanceCount:1)*n/3;}}});o.push(k+':'+(st.group.visible?1:0)+' m'+m+' t'+Math.round(tr/1000)+'k'+(st.rooms?' rooms '+st.rooms.map(r=>(r.room.visible?'R':'-')+(r.face.visible?'F':'-')).join(','):''));}return 'Z='+(X&&X.z)+' bg='+(DIVE.bg&&DIVE.bg.visible)+' :: '+o.join(' | ')})()\")};",
+   "limit": 30
+  },
+  {
+   "cmd": "seek",
+   "t": 145,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "script",
+   "code": "return {t:145, app: api.app(), what: api.peek(\"(function(){const o=[];for(const k of DIVE_CHAIN){const st=GL.sets[k];if(!st||!st.group)continue;let m=0,tr=0;st.group.traverseVisible(c=>{if(c.isMesh||c.isPoints||c.isLine){m++;const g=c.geometry;if(g){const n=g.index?g.index.count:(g.attributes.position?g.attributes.position.count:0);tr+=(g.instanceCount&&isFinite(g.instanceCount)?g.instanceCount:1)*n/3;}}});o.push(k+':'+(st.group.visible?1:0)+' m'+m+' t'+Math.round(tr/1000)+'k'+(st.rooms?' rooms '+st.rooms.map(r=>(r.room.visible?'R':'-')+(r.face.visible?'F':'-')).join(','):''));}return 'Z='+(X&&X.z)+' bg='+(DIVE.bg&&DIVE.bg.visible)+' :: '+o.join(' | ')})()\")};",
+   "limit": 30
+  },
+  {
+   "cmd": "seek",
+   "t": 150,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "script",
+   "code": "return {t:150, app: api.app(), what: api.peek(\"(function(){const o=[];for(const k of DIVE_CHAIN){const st=GL.sets[k];if(!st||!st.group)continue;let m=0,tr=0;st.group.traverseVisible(c=>{if(c.isMesh||c.isPoints||c.isLine){m++;const g=c.geometry;if(g){const n=g.index?g.index.count:(g.attributes.position?g.attributes.position.count:0);tr+=(g.instanceCount&&isFinite(g.instanceCount)?g.instanceCount:1)*n/3;}}});o.push(k+':'+(st.group.visible?1:0)+' m'+m+' t'+Math.round(tr/1000)+'k'+(st.rooms?' rooms '+st.rooms.map(r=>(r.room.visible?'R':'-')+(r.face.visible?'F':'-')).join(','):''));}return 'Z='+(X&&X.z)+' bg='+(DIVE.bg&&DIVE.bg.visible)+' :: '+o.join(' | ')})()\")};",
+   "limit": 30
+  },
+  {
+   "cmd": "seek",
+   "t": 155,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "script",
+   "code": "return {t:155, app: api.app(), what: api.peek(\"(function(){const o=[];for(const k of DIVE_CHAIN){const st=GL.sets[k];if(!st||!st.group)continue;let m=0,tr=0;st.group.traverseVisible(c=>{if(c.isMesh||c.isPoints||c.isLine){m++;const g=c.geometry;if(g){const n=g.index?g.index.count:(g.attributes.position?g.attributes.position.count:0);tr+=(g.instanceCount&&isFinite(g.instanceCount)?g.instanceCount:1)*n/3;}}});o.push(k+':'+(st.group.visible?1:0)+' m'+m+' t'+Math.round(tr/1000)+'k'+(st.rooms?' rooms '+st.rooms.map(r=>(r.room.visible?'R':'-')+(r.face.visible?'F':'-')).join(','):''));}return 'Z='+(X&&X.z)+' bg='+(DIVE.bg&&DIVE.bg.visible)+' :: '+o.join(' | ')})()\")};",
+   "limit": 30
+  },
+  {
+   "cmd": "script",
+   "code": "api.ab(\"dive.off\",\"rooms,faces,bg,lobule\"); await api.wait(1500); const a=api.peek(\"(function(){const o=[];for(const k of DIVE_CHAIN){const st=GL.sets[k];if(!st||!st.group)continue;let m=0,tr=0;st.group.traverseVisible(c=>{if(c.isMesh||c.isPoints||c.isLine){m++;const g=c.geometry;if(g){const n=g.index?g.index.count:(g.attributes.position?g.attributes.position.count:0);tr+=(g.instanceCount&&isFinite(g.instanceCount)?g.instanceCount:1)*n/3;}}});o.push(k+':'+(st.group.visible?1:0)+' m'+m+' t'+Math.round(tr/1000)+'k'+(st.rooms?' rooms '+st.rooms.map(r=>(r.room.visible?'R':'-')+(r.face.visible?'F':'-')).join(','):''));}return 'Z='+(X&&X.z)+' bg='+(DIVE.bg&&DIVE.bg.visible)+' :: '+o.join(' | ')})()\"); api.ab(\"dive.off\",\"\"); await api.wait(1500); return {off:a, back:api.peek(\"(function(){const o=[];for(const k of DIVE_CHAIN){const st=GL.sets[k];if(!st||!st.group)continue;let m=0,tr=0;st.group.traverseVisible(c=>{if(c.isMesh||c.isPoints||c.isLine){m++;const g=c.geometry;if(g){const n=g.index?g.index.count:(g.attributes.position?g.attributes.position.count:0);tr+=(g.instanceCount&&isFinite(g.instanceCount)?g.instanceCount:1)*n/3;}}});o.push(k+':'+(st.group.visible?1:0)+' m'+m+' t'+Math.round(tr/1000)+'k'+(st.rooms?' rooms '+st.rooms.map(r=>(r.room.visible?'R':'-')+(r.face.visible?'F':'-')).join(','):''));}return 'Z='+(X&&X.z)+' bg='+(DIVE.bg&&DIVE.bg.visible)+' :: '+o.join(' | ')})()\")};",
+   "limit": 30
+  }
+ ]
+}

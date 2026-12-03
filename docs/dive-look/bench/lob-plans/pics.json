@@ -1,0 +1,211 @@
+{
+ "v": 1,
+ "label": "dive-lob: pictures of the lobules, each cost switched off",
+ "need": "xr",
+ "limit": 900,
+ "ttl": 3600,
+ "adb": false,
+ "with": {
+  "occl": "off",
+  "auto": false,
+  "hz": 120,
+  "fps": false,
+  "fov": "story"
+ },
+ "steps": [
+  {
+   "cmd": "open",
+   "story": "dive"
+  },
+  {
+   "cmd": "script",
+   "file": "check-fp.js",
+   "limit": 30
+  },
+  {
+   "cmd": "script",
+   "code": "api.ab(\"dive.off\", \"\"); api.ab(\"dive.lod\", 0.12); return {set: {\"dive.off\":\"\",\"dive.lod\":0.12}};",
+   "limit": 10
+  },
+  {
+   "cmd": "seek",
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "pic",
+   "w": 960
+  },
+  {
+   "cmd": "script",
+   "code": "api.ab(\"dive.off\", \"rooms\"); return {set: {\"dive.off\":\"rooms\"}};",
+   "limit": 10
+  },
+  {
+   "cmd": "seek",
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "pic",
+   "w": 960
+  },
+  {
+   "cmd": "script",
+   "code": "api.ab(\"dive.off\", \"faces\"); return {set: {\"dive.off\":\"faces\"}};",
+   "limit": 10
+  },
+  {
+   "cmd": "seek",
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "pic",
+   "w": 960
+  },
+  {
+   "cmd": "script",
+   "code": "api.ab(\"dive.off\", \"lobule\"); return {set: {\"dive.off\":\"lobule\"}};",
+   "limit": 10
+  },
+  {
+   "cmd": "seek",
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "pic",
+   "w": 960
+  },
+  {
+   "cmd": "script",
+   "code": "api.ab(\"dive.off\", \"\"); api.ab(\"dive.lod\", 0.06); return {set: {\"dive.off\":\"\",\"dive.lod\":0.06}};",
+   "limit": 10
+  },
+  {
+   "cmd": "seek",
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "pic",
+   "w": 960
+  },
+  {
+   "cmd": "script",
+   "code": "api.ab(\"dive.lod\", 0); return {set: {\"dive.lod\":0}};",
+   "limit": 10
+  },
+  {
+   "cmd": "seek",
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "pic",
+   "w": 960
+  },
+  {
+   "cmd": "script",
+   "code": "api.ab(\"dive.off\", \"\"); api.ab(\"dive.lod\", 0.12); return {set: {\"dive.off\":\"\",\"dive.lod\":0.12}};",
+   "limit": 10
+  },
+  {
+   "cmd": "seek",
+   "t": 128,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "pic",
+   "w": 960
+  },
+  {
+   "cmd": "script",
+   "code": "api.ab(\"dive.off\", \"body,liver\"); return {set: {\"dive.off\":\"body,liver\"}};",
+   "limit": 10
+  },
+  {
+   "cmd": "seek",
+   "t": 128,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "pic",
+   "w": 960
+  },
+  {
+   "cmd": "script",
+   "code": "api.ab(\"dive.off\", \"\"); api.ab(\"dive.lod\", 0.12); return {set: {\"dive.off\":\"\",\"dive.lod\":0.12}};",
+   "limit": 10
+  },
+  {
+   "cmd": "seek",
+   "t": 150,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "pic",
+   "w": 960
+  },
+  {
+   "cmd": "script",
+   "code": "api.ab(\"dive.off\", \"rooms\"); return {set: {\"dive.off\":\"rooms\"}};",
+   "limit": 10
+  },
+  {
+   "cmd": "seek",
+   "t": 150,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 4
+  },
+  {
+   "cmd": "pic",
+   "w": 960
+  },
+  {
+   "cmd": "script",
+   "code": "api.ab(\"dive.off\", \"\"); api.ab(\"dive.lod\", 0.12); return {set: {\"dive.off\":\"\",\"dive.lod\":0.12}};",
+   "limit": 10
+  }
+ ]
+}

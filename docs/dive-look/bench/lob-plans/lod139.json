@@ -1,0 +1,48 @@
+{
+ "v": 1,
+ "label": "dive-lob: lod 0 and 0.03 at rec s 139, still",
+ "need": "xr",
+ "limit": 3600,
+ "ttl": 3600,
+ "adb": true,
+ "with": {
+  "occl": "off",
+  "auto": false,
+  "hz": 120,
+  "fps": false,
+  "fov": "story"
+ },
+ "steps": [
+  {
+   "cmd": "open",
+   "story": "dive"
+  },
+  {
+   "cmd": "script",
+   "file": "check-overlay.js",
+   "limit": 30
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.lod",
+   "a": 0.12,
+   "b": 0,
+   "sec": 6,
+   "rounds": 2,
+   "settle": 3,
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.lod",
+   "a": 0.12,
+   "b": 0.03,
+   "sec": 6,
+   "rounds": 2,
+   "settle": 3,
+   "t": 139,
+   "play": false
+  }
+ ]
+}

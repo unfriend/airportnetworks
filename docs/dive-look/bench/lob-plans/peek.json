@@ -1,0 +1,82 @@
+{
+ "v": 1,
+ "label": "dive-lob analyst: the lobule face material, uPxl, head and lod uniforms (peek)",
+ "need": "xr",
+ "limit": 300,
+ "ttl": 3600,
+ "adb": false,
+ "with": {
+  "occl": "off",
+  "auto": false,
+  "hz": 120,
+  "fps": false,
+  "fov": "story"
+ },
+ "steps": [
+  {
+   "cmd": "open",
+   "story": "dive"
+  },
+  {
+   "cmd": "script",
+   "file": "check-fp.js",
+   "limit": 30
+  },
+  {
+   "cmd": "seek",
+   "t": 133,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 3
+  },
+  {
+   "cmd": "script",
+   "code": "return {t:133, v: api.peek(\"(function(){const L=GL.sets.lobule,e=L.rooms[0],u=e.face.material.uniforms;return JSON.stringify({headLow:DIVE.headLow,mat:e.face.material===L.mats[0]?'fm':(e.face.material===L.mats[1]?'hm':'fmN'),faceVis:e.face.visible,roomVis:e.room.visible,hole:L.rooms[1]?L.rooms[1].face.visible:null,uPxl:+u.uPxl.value.toFixed(1),uRad:+u.uRad.value.toFixed(2),uPx:+DIVE_K.U.uPx.value.toFixed(1),viewH:XR.viewH,R:XR.R,head:DIVE.u.uDHead.value.toArray().map(x=>+x.toFixed(3)),lod:DIVE.u.uDLod.value.toArray().map(x=>+x.toFixed(3)),coreR:+DIVE.u.uCoreR.value.toFixed(3),plane:+DIVE.u.uPlane.value.toFixed(3),octHi:DIVE.u.uDOctHi.value,z:+DIVE.z.toFixed(3)})})()\")};",
+   "limit": 30
+  },
+  {
+   "cmd": "seek",
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 3
+  },
+  {
+   "cmd": "script",
+   "code": "return {t:139, v: api.peek(\"(function(){const L=GL.sets.lobule,e=L.rooms[0],u=e.face.material.uniforms;return JSON.stringify({headLow:DIVE.headLow,mat:e.face.material===L.mats[0]?'fm':(e.face.material===L.mats[1]?'hm':'fmN'),faceVis:e.face.visible,roomVis:e.room.visible,hole:L.rooms[1]?L.rooms[1].face.visible:null,uPxl:+u.uPxl.value.toFixed(1),uRad:+u.uRad.value.toFixed(2),uPx:+DIVE_K.U.uPx.value.toFixed(1),viewH:XR.viewH,R:XR.R,head:DIVE.u.uDHead.value.toArray().map(x=>+x.toFixed(3)),lod:DIVE.u.uDLod.value.toArray().map(x=>+x.toFixed(3)),coreR:+DIVE.u.uCoreR.value.toFixed(3),plane:+DIVE.u.uPlane.value.toFixed(3),octHi:DIVE.u.uDOctHi.value,z:+DIVE.z.toFixed(3)})})()\")};",
+   "limit": 30
+  },
+  {
+   "cmd": "seek",
+   "t": 145,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 3
+  },
+  {
+   "cmd": "script",
+   "code": "return {t:145, v: api.peek(\"(function(){const L=GL.sets.lobule,e=L.rooms[0],u=e.face.material.uniforms;return JSON.stringify({headLow:DIVE.headLow,mat:e.face.material===L.mats[0]?'fm':(e.face.material===L.mats[1]?'hm':'fmN'),faceVis:e.face.visible,roomVis:e.room.visible,hole:L.rooms[1]?L.rooms[1].face.visible:null,uPxl:+u.uPxl.value.toFixed(1),uRad:+u.uRad.value.toFixed(2),uPx:+DIVE_K.U.uPx.value.toFixed(1),viewH:XR.viewH,R:XR.R,head:DIVE.u.uDHead.value.toArray().map(x=>+x.toFixed(3)),lod:DIVE.u.uDLod.value.toArray().map(x=>+x.toFixed(3)),coreR:+DIVE.u.uCoreR.value.toFixed(3),plane:+DIVE.u.uPlane.value.toFixed(3),octHi:DIVE.u.uDOctHi.value,z:+DIVE.z.toFixed(3)})})()\")};",
+   "limit": 30
+  },
+  {
+   "cmd": "seek",
+   "t": 150,
+   "play": false
+  },
+  {
+   "cmd": "wait",
+   "sec": 3
+  },
+  {
+   "cmd": "script",
+   "code": "return {t:150, v: api.peek(\"(function(){const L=GL.sets.lobule,e=L.rooms[0],u=e.face.material.uniforms;return JSON.stringify({headLow:DIVE.headLow,mat:e.face.material===L.mats[0]?'fm':(e.face.material===L.mats[1]?'hm':'fmN'),faceVis:e.face.visible,roomVis:e.room.visible,hole:L.rooms[1]?L.rooms[1].face.visible:null,uPxl:+u.uPxl.value.toFixed(1),uRad:+u.uRad.value.toFixed(2),uPx:+DIVE_K.U.uPx.value.toFixed(1),viewH:XR.viewH,R:XR.R,head:DIVE.u.uDHead.value.toArray().map(x=>+x.toFixed(3)),lod:DIVE.u.uDLod.value.toArray().map(x=>+x.toFixed(3)),coreR:+DIVE.u.uCoreR.value.toFixed(3),plane:+DIVE.u.uPlane.value.toFixed(3),octHi:DIVE.u.uDOctHi.value,z:+DIVE.z.toFixed(3)})})()\")};",
+   "limit": 30
+  }
+ ]
+}

@@ -267,3 +267,5 @@ where the headset lies; up, sideways and behind only headless).
 | `builders.md` | what each builder did, its switches, seam values and tests; the integrator's report with its tables |
 | `look-judge.md` | before against after, band by band: better, worse, still short; the six regressions; the next list |
 | `rules-review.md` | the rules review, each finding with the second reader's verdict and fix |
+
+The lobules (3 December 2026): measured and diagnosed, not yet built: `lobules-measured.md`, `lobules-diagnosis.md`, the working files in `bench/`; where the work stopped: `docs/handover-2026-12-03.md`.

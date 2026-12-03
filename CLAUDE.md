@@ -48,6 +48,10 @@ session and every agent and workflow it starts avoid them, and every agent promp
   session's was refused twice by the permission check (2 December 2026, the dive's last round), and its work stayed
   uncommitted. The brief says "end the commit as your session's attribution says"; the main conversation reads the
   diff and commits what an agent could not.
+- A brief says: never end your turn while a command of yours still runs in the background; checks run in the
+  foreground, one smoke block a command (3 December 2026: a fix agent's checks went unread, its work uncommitted).
+- One A/B round on the headset where an effect over 1 ms is expected, more only where one leaves the verdict open
+  (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped: `docs/handover-2026-12-03.md`.
 - `tools/studio/test/make.mjs` and an example's `make.mjs` rewrite the other scenes' `files.json` and `index.json`
   with new file times only: commit them with the change (the scan's `--check` calls them current), do not leave them.
 - `--block <id>` belongs to `tools/smoke.mjs <url>`; `tools/smoke-all.mjs` takes `--blocks <id,id>` (given `--block`
