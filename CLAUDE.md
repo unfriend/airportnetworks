@@ -87,7 +87,11 @@ Bench mode switches itself off twelve hours after it was put on (`status` then s
 with *twelve hours passed*): `bench.mjs send open --to adb --hs <id>` puts it on again (the helper opens the bench
 address; the owner need not touch the headset), so look at the phase before queueing behind a long plan (1 December
 2026: the v252 measurement waited behind the automatic plan and never ran). A reload onto a new release starts the
-automatic plan first (about 25 minutes): queue behind it, do not cancel it.
+automatic plan first (about 25 minutes, up to six jobs labelled *dev: every story ...*, why *update: shell N*). When a
+measuring job is waiting, cancel it (`bench.mjs cancel <id>` for each of its parts) and run it later when the headset is
+free (`node tools/bench/bench.mjs run dev`); with nothing waiting, let it run (the owner, 3 December 2026: "yes do
+that", after a day of dive jobs queued behind it). The headset posts none while a cloud job is already queued, so a job
+queued as soon as the headset asks again after a push keeps it away; the gate after a push opens then, not after the plan.
 A headset picture hunt (2 December 2026, the dive's glitches): the bench's pictures are the left eye looking where the
 headset lies, at most 20 a job, so looking up, sideways and behind is checked headless only and said so. A glitch the
 owner reports without a place is found by a sweep of the whole story on the headset (a picture every few seconds, denser
