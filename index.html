@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 268, id: '04b7f6bbfbd3de9e', format: 'networks-64' },
+  shell: { n: 268, id: 'f80633f50a1709d4', format: 'networks-64' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -6260,7 +6260,9 @@ HOST.bare = (function () {
     const home = homeBare();
     if (!(HOST.curKey === LAND || home) || HOST.session || HOST.busy) return;
     if (home && typeof HOST.home.exit === 'function') HOST.home.exit();   // (v268: the shell's own Stories screen let go: its listeners, the overlay, the cards)
+    const m = el('xrmsg'), said = m.style.display === 'block';   // (a reason just said, 'Could not start VR: ...', stays over the teardown)
     HOST.teardown();
+    if (said) m.style.display = 'block';
     const r = HOST.renderer;
     if (r) { r.setAnimationLoop(null); try { r.setRenderTarget(null); r.clear(); } catch (e) { /* nothing drawn */ } }   // (the page's canvas shows no stars left behind)
     HOST.curKey = ''; HOST.inputs = []; HOST.xrPose = null; HOST.landingVR = false;

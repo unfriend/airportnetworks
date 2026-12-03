@@ -1423,6 +1423,7 @@ if (runs('headset')) {
 //  (g2) a card whose story does not load: the session and the cards stay, the reason on their header;
 //  (d) home.js missing: the landing (v267's way), a card there starting its story in the same session at its place;
 //  (d2) home.js of another release (api 0): the landing too;
+//  (k) a usable home.js whose enterBare returns false or throws: the session ends, 'Could not start VR', the start page;
 //  (e) home.js and the landing missing: the first story instead, on its Stories screen, the session kept;
 //  (f) home.js and every story missing: the session ends and the start page says why (v220);
 //  (j) home.js missing, the session ended while the landing still loads: the start page with no story;
@@ -1660,6 +1661,25 @@ if (runs('start page headset')) {
       const d2 = await sp.evaluate(() => ({ key: HOST.curKey, stories: !!(HOST.cur && HOST.cur.peek('XR.stories')), session: !!HOST.session, api: HOST.home && HOST.home.api }));
       if (d2u || d2.key !== 'landing' || !d2.stories || !d2.session) out.push('(d2) home.js of another release: ' + JSON.stringify(Object.assign(d2, { use: d2u })));
       await sp.evaluate(async () => { if (HOST.session) await HOST.session.end(); });
+      await sp.unroute('**/home.js*');
+      // (k) a usable home.js whose enterBare fails (returns false, then throws), each after setting mode 'bare' and a
+      // listener: the session ends, 'Could not start VR: ...' is said, the end's leave lets the home go (exit), the start page
+      await sp.route('**/home.js*', r => r.fulfill({ status: 200, contentType: 'application/javascript', body: `HOST.home = { ok: true, api: 1, mode: 'off', n: 0, exits: 0, how: 'false',
+        enterBare() { this.mode = 'bare'; this.n = 1; if (this.how === 'throw') throw new Error('a test fault'); return false; },
+        leave() { return false; }, exit() { if (this.mode !== 'bare') return false; this.mode = 'off'; this.n = 0; this.exits++; return true; },
+        xrPose() { return null; }, say() {}, state() { return { mode: this.mode, listeners: this.n }; } };` }));
+      await fresh();
+      for (const how of ['false', 'throw']) {
+        await sp.evaluate(h => { HOST.home.how = h; HOST.home.exits = 0; }, how);
+        const ku = await sp.evaluate(() => HOST.bare.useHome());
+        await sp.click('#btnVR');
+        await sp.waitForFunction(() => !HOST.session && window.__fp.session && window.__fp.session.ended && HOST.home.exits && !HOST.bare.state().busy, null, { timeout: 30000 }).catch(() => {});
+        await sp.waitForTimeout(300);
+        const k = await startPage();
+        const kx = await sp.evaluate(() => ({ exits: HOST.home.exits, msg: document.getElementById('xrmsg').style.display === 'block' ? document.getElementById('xrmsg').textContent : '' }));
+        const want = how === 'throw' ? /^Could not start VR: a test fault$/ : /^Could not start VR: the Stories screen did not open$/;
+        if (!ku || !isStart(k) || kx.exits !== 1 || !want.test(kx.msg)) out.push(`(k) enterBare ${how === 'throw' ? 'throwing' : 'returning false'}: ` + JSON.stringify(Object.assign(k, kx, { use: ku })));
+      }
       await sp.unroute('**/home.js*');
       // (e) home.js and the landing missing: the first story, on its Stories screen, in the same session
       await sp.route('**/home.js*', r => r.abort());
