@@ -140,6 +140,97 @@ the skin. `docs/headset-runs-2026-12-03.md` has the first numbers. Only a person
 cloud shadows' comfort, the Alps' ridge light in both eyes, the spools' build-up, the sky's colours in VR, and whether
 the atmosphere shows a dark fringe in passthrough.
 
+## The frame-time round, 3 December 2026
+
+The look round cost about 0.7 ms a frame over the whole story on the Quest 3, all of it the GPU's
+(`docs/headset-runs-2026-12-03.md`). The owner asked for one switch at a time on the headset, the city first; the promise:
+where a costly item can be drawn more cheaply without losing its look, do it; anything that would change how it looks
+goes to the owner as pictures first. Every switch was read through the bench (`HOST.bench.ab`), so one `ab` job flips
+it in one session. The measured table with every job: `docs/headset-runs-2026-12-03.md`, part 4.
+
+**What each look item costs** (ms a frame, the look against the earlier way, one job, ± its standard error; a cost is
+called only when over two standard errors):
+
+| Item | Where | Cost | Called |
+| --- | --- | ---: | --- |
+| the city's longer ramps (`dive.ramps`) | city | 0.44 ± 0.17 | yes |
+| the river's four items together (relief, shadows, lights, ramps) | river's last 10 s | 0.79 ± 0.05 | yes |
+| the Alps' relief (`dive.relief`) | river into city | 0.14 ± 0.04 | yes, under 0.2 |
+| the spools' shading (`dive.spool`) | chromatin | 0.47 ± 0.14 (0.29 ± 0.19 in a first run) | yes |
+| the dome and the fat together | liver | 0.50 ± 0.19 (0.25 ± 0.21) | yes |
+| the dome (`dive.dome`) | liver | 0.29 ± 0.15, 0.44 ± 0.25 | no (1.9 SE) |
+| the fat (`dive.fat`) | skin | 0.32 ± 0.48, 0.24 ± 0.42 | no: the band drifts 1.9 ms there |
+| the veil (`dive.veil`) | skin | 0.23 ± 0.10, 0.15 ± 0.09 | no |
+| the city's lights, the block lights, the clouds, the shadow dots | city, park, river, skin | 0.12 at most | no |
+| the rounded mitochondria (`dive.mito`) | cell, nucleus | -0.18 ± 0.01, -0.16 ± 0.11 | the look is the cheaper |
+
+**What was made cheaper, and how** (the same picture; each first a third value `'cheap'` of its switch, measured
+against the look as it ships in one job, then made the code itself; harness pictures around you compared pixel by pixel):
+
+- **The ground's octaves of weight 0 are no longer computed** (`dgOct`, `packages/dive/src/sets/globe.js`: the globe's,
+  the region's, the city's, the park's and the picnic's grounds, the blocks, the lights, the grass). Around you the
+  octaves are capped at 40 px on screen, so three of the region's seven octaves, two of the city's six and one of the
+  lights' five weighed 0 and were computed anyway. The weight comes from uniforms, so the same octaves are out for every
+  pixel: no divergent branch, the picture the same to the bit (0 pixels differ at recording s 30, 40, 47, 65; the Earth
+  at 5.5). **The city 1.87 ± 0.19 ms a frame faster, the river 0.70 ± 0.02** (job `20261203-060327-nx1h`): more than
+  the ramps cost, as every ground pays it.
+- **The dome's branch runs only where the dome shows** (`packages/dive/src/sets/body.js`, the cut face): the weight's
+  test `g < 0.2 uK` done first as a squared test without the `sqrt`. Around you the branch ran on 148,000 of 256,000
+  pixels at recording s 110.5 and 241,000 at 115.4; now on 3,800 and 23,700. The same picture (0 pixels differ). **0.28
+  ± 0.23 and 0.30 ± 0.14 ms in the liver** (jobs `nx1h`, `20261203-061735-331k`).
+- **The spools' bent normal is carried into view space by the vertex stage** (`packages/dive/src/sets/chromatin.js`,
+  `dnucLit`'s `o.axes` in `nucleus.js`): the model view times the instance, two unit columns as varyings, instead of four
+  screen derivatives, three crosses and their lengths a pixel. 49 of 256,000 pixels differ at recording s 220 (largest
+  14 of 255, at silhouettes where the old way fell back to the flat normal), 96 at 247.5 by 1 of 255. **0.42 ± 0.14 ms
+  in the chromatin band**: the spools' whole cost.
+- Tried and taken out: the fat's four sines only where fat can show (fv over 0, the depth within 16 lip widths of a fat
+  layer). It cut the sines from 246,000 pixels to 360 at recording s 110.5, with 2 pixels 1 of 255 apart, and gained
+  0.02 ± 0.23 ms: nothing to keep.
+
+Pictures, each pair the look as it ships and the cheaper way (in the scratch folder of the session, not kept in the
+repository): the harness around you (`ramps-t36.36-*`, `dome-z-1.72-*`, `fat-z-1.2-*`, `spool-t200-*`), the headset's left
+eye in job `20261203-062436-g2ne` (the city at 40 and 47, the liver at 115.4, the chromatin at 220): the same picture.
+
+**The ceilings before and after** (the look round of each band against its earlier way, one job each): the city 0.79 ±
+0.30 then 0.48 ± 0.13; the skin 0.09 ± 0.07 then 0.15 ± 0.01; the liver 0.50 ± 0.19 then 0.21 ± 0.19; the river 0.79 ±
+0.05 then 0.28 ± 0.01; the spools 0.47 ± 0.14 then 0.01 ± 0.08 (job `20261203-062735-wpd1`). The look as it ships
+measured 10.4 ms in the city, 10.1 in the skin, 9.6 in the liver, 9.0 in the river and 11.0 in the chromatin, against
+13.5, 12.0, 11.0, 10.6 and 12.5 in the jobs before; those are different jobs hours apart (a band moves up to 1 ms run to
+run), so only the B - A of one job is a measurement.
+
+**Left for the owner** (no cheaper way found that holds the look; not switched off):
+
+- **The city's longer ramps** (`DX_LONG_RAMPS`): the region's colours give way to the city's over Z 4.7 to 3.8 (0.9
+  decades, against 4.5 to 3.9), and the roofs keep the ground's colour until the blocks are 0.6 up (against 0.35), so the
+  ground runs both its colour paths and the blocks the ground's for longer. **0.38 ± 0.12 ms a frame in the city** after
+  the octaves' saving (0.44 ± 0.17 before). Pictures: the harness around you at recording s 37 and 50, on and off
+  (`ramps-t33.64-*`, `ramps-t45.45-*`: at 50 the roofs differ by up to 59 of 255 on 32,900 pixels), and the headset at
+  50 (job `20261203-064642-8yeo`). The owner decides whether the smoother hand-over is worth 0.4 ms.
+
+**What is left** (said as the method allows: a share of a band's rise of 3 December that no switch explains is called
+only when the ceiling plus two standard errors stays under the lowest of that band's rises, measured across days):
+
+- City: at least 0.23 ms of its rise (1.62 to 2.64) no switch explains (the ceiling 0.79 ± 0.30). Skin: at least 0.44 ms
+  (0.67 to 2.05 against 0.09 ± 0.07). Cell: its rise (0.34 to 0.94) has no switch that costs: the rounded mitochondria
+  save 0.18 ms. The liver, the river, the nucleus and the chromatin: within the noise of the 3 December comparison.
+- Candidates for the unexplained share, all without a switch: the blocks' roof tones and wall shading, the water's ring
+  light and the ground's lake sheen, night land and dusk warmth (city); the re-keyed medium and the picnic's grounds
+  (skin); the cell's dark inside and fog (cell).
+
+**Three next steps for the dive's frame time** (not built):
+
+1. **The lobules** (13 to 15 ms with the new look or the old, GPU 97 to 98 %, the slowest band): one `ab` job of
+   `dive.off` (rooms, faces, bg, then the lobule level) at recording s 125 to 140 says what fills the GPU there; the
+   earlier bench found the lobule's room at 10.7 ms and its floor at 6 ms among the cells with every octave computed.
+2. **The noise itself**: every ground, wall, room and floor calls `diveNoise`, 3D value noise of eight hashes an octave.
+   Skipping a third of the ground's octaves gave 1.87 ms in the city, so the taps are what the GPU pays for; a tiled
+   noise texture (one fetch an octave) behind a switch, A/B'd per band, with pictures to the owner (it changes pixels).
+3. **The unexplained shares of the city and the skin**: give the unswitched changes above switches (or split by
+   `dive.off` and by material) and measure them in one job each, the city first: at 10.4 ms it is still over the 8.33 ms a frame.
+
+Untested: whether the cheaper ways look the same to a person wearing the headset (the pictures are one eye, looking
+where the headset lies; up, sideways and behind only headless).
+
 ## Traps met
 
 - `APP.seek(t)` takes seconds of the RECORDING (the end is 255.75), not story seconds: recording = story x 1.1. The

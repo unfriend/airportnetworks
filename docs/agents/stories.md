@@ -22,10 +22,10 @@
 - 1152: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.9 KB)
 - 1224: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
 - 1278: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1305: All the way in (`packages/dive/`, a story package on the Experiments set) (7.2 KB)
-- 1374: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1425: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (17.9 KB)
-- 1613: From CLAUDE.md (6.4 KB)
+- 1305: All the way in (`packages/dive/`, a story package on the Experiments set) (7.6 KB)
+- 1378: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1429: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (19.4 KB)
+- 1631: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1370,6 +1370,10 @@ builds and the tests are its `README.md`.
   `dnucLit`'s self, rim, gloss and haze (`src/README.md`, "Shared look chunks"); the scale's names carry a soft shadow
   each. Every costly change sits behind a `DX_...` constant at the top of its set (the list and the tests' state:
   `packages/dive/README.md`, the look round): A/B them on the headset before keeping them.
+- The frame-time round (3 December 2026): each switch measured on the Quest 3 in one `ab` job; three costly look items
+  now draw the same picture a cheaper way (the ground's octaves of weight 0 skipped, the dome's branch only where it
+  shows, the spools' normal map from the vertex stage). Table, jobs and what is left: `docs/dive-look/README.md`, "The
+  frame-time round"; the switches one at a time: `docs/headset-runs-2026-12-03.md`.
 
 ## The design room (`stories/design.js`) is built the same way
 
@@ -1560,6 +1564,20 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
 - A seek's own frame cost 23 ms (`compileLate` 3.2 ms, six `labelTex`). Do the work in load steps, never in the first frame
   of a chapter or in the frame that opens explore (ppicell's explore entry built the cell 4.5 ms a frame for 200 ms). A
   load step never runs long: this is the rule behind both.
+
+**Shader work a pixel pays for nothing (the dive's frame-time round, 3 December 2026, Quest 3, one `ab` job each)**
+- In an octave loop, skip an octave whose weight is 0 (`if (a > 0.0)`). When the weight comes from uniforms only (pixels a
+  unit at the focus), the same octaves are out for every pixel: no divergent branch, the picture the same to the bit. The
+  dive's `dgOct` computed three of seven octaves for nothing around you, where a cap of 40 px on screen shortens the loop:
+  the city 1.87 +/- 0.19 ms a frame faster, the river 0.70 +/- 0.02 (`diveOctave` already skipped them).
+- A branch whose result is mixed in by a weight: test the weight first, with what the branch needs least of (the dive's
+  dome: `g < 0.2 uK` as a squared test, no `sqrt`). Its branch ran on 94 % of the view where it showed on 9 %: 0.3 ms.
+- A normal bent in a model's own frame (the spools' lobes and cord): pass the model view times the instance from the
+  vertex stage (two unit columns as varyings), not four `dFdx`/`dFdy` and three crosses a pixel: 0.42 +/- 0.14 ms.
+- Not every cut of shaded pixels gains: the fat's four sines skipped on 99 % of the cut face gained 0.02 +/- 0.23 ms. A
+  saving is the headset's to show, with the look as it ships in arm A and the cheaper way in arm B of one `ab` job; the
+  same pixels in the harness first (largest channel difference, pixels that differ). How it was done:
+  `docs/dive-look/README.md`, "The frame-time round".
 
 **Facts about the Quest to keep in mind**
 - The page gets one `XRFrame` object, reused every frame: never keep it or compare two of them to see whether a frame is new.

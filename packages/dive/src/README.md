@@ -44,7 +44,10 @@ direction `(-0.45, 0.6, 0.65)` in view space.
 - **`dnucLit(K, set, o)`** (nucleus.js): any of `o.self` (0.10), `o.rimK` (0.34), `o.rimC` (`DPAL.rim`), `o.gloss`
   (0.16), `o.shine` (28, fixed at build), `o.haze` (0) given lights it by `diveLitG`, and `o.haze` mixes it towards
   `uDMed` by `diveHaze`. Their uniforms `uLit` (Vector4: self, rimK, gloss, haze) and `uLitC` (Color) may be driven in
-  `update`. `o.frag` may change `base` and `n`; `o.clip` adds diveClip options (`{ plane: false }`). None of these
+  `update`. `o.frag` may change `base` and `n`; `o.clip` adds diveClip options (`{ plane: false }`); `o.axes` passes the
+  model's x and y axes in view space (unit, the model view times the instance) as `vAx`, `vAy`, so `o.frag` can carry a
+  normal bent in the model's frame into view space with `mat3(vAx, vAy, cross(vAx, vAy))` (the spools, since the
+  frame-time round of 3 December 2026: screen derivatives a pixel cost 0.42 ms in the chromatin band). None of these
   given: lit exactly as before. Do not paste `DIVE_LIT` or `DIVE_HAZE` in `o.fhead` of an opted-in call (already there).
 - **`dgrFrame(Z, t)`** (city.js): the ground's shared uniforms; `t` the story time for the cloud shadows (`DGR_CLOUD`,
   `dgrCloud(en)` in `DGR_UNI`: two noise taps drifting at 4.3 m/s, darkening the ground up to a quarter), only while

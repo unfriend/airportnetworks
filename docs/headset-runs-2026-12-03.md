@@ -111,6 +111,8 @@ Job `20261203-023630-mcku`: one picture in each band and one at the helix's end.
 
 ## What the numbers point to (not done)
 
+(Acted on later the same day: part 4, one switch at a time, and three look items drawn a cheaper way.)
+
 - **The city first** (+2.1 ms, the surest rise, with unchanged counts): its switches are `DX_LONG_RAMPS` (the costly
   shader paths run over a longer stretch), `DX_BLOCKLIGHT` and `DX_CLOUD`; the lights' new pattern (streets, pin-point
   lamps, the old town's ring) has no switch.
@@ -125,6 +127,70 @@ Job `20261203-023630-mcku`: one picture in each band and one at the helix's end.
   `overlay clear dive`. One flip a run, and two runs each, since a band moves by up to 1 ms from run to run.
 - **The lobules around the viewer** look much as before (a light pink room), and remain the slowest band (13 to 15 ms):
   a look change there has to be made in the room's own painting, and the frame time there is a separate job.
+
+## 4. The switches one at a time (the frame-time round, later the same day)
+
+Every switch of the look round was made flippable while the story runs (`HOST.bench.ab`, `packages/dive/README.md`,
+"Switches for the bench"), so one `ab` job compares the look as it ships (arm A) with the earlier way (arm B) on the same
+seconds, ABBAABBA, four stretches an arm. B - A under 0 is what the look item costs. t is recording seconds; the window
+measured runs from about t + 3.5 s for the stretch's length. SE: the standard error of the difference. Release
+networks-v267, the dive from the bench's overlay (fingerprint `aeb96277`).
+
+| Switch | Band, t, stretch | B - A ms | SE | Job |
+| --- | --- | ---: | ---: | --- |
+| `dive.ramps` | city, 33.5, 18 s | -0.44 | 0.17 | `20261203-035701-c83y` |
+| `dive.blocklight` | city, 49.3 held still, 8 s | +0.45 | 0.48 | `c83y` |
+| `dive.lights` | city, 35.5, 18 s | -0.08 | 0.19 | `c83y` |
+| `dive.relief` | river into city, 24, 20 s | -0.14 | 0.04 | `c83y` |
+| `dive.cloud` | park, 58, 18 s | -0.04 | 0.02 | `c83y` |
+| C1: `dive.dx` ramps, blocklight, lights, relief, shadows | city, 33.5, 20 s | -0.79 | 0.30 | `c83y` |
+| `dive.shadows` | river, 23, 10 s | -0.05 | 0.07 | `20261203-045220-eil5` |
+| `dive.shadows` | park, 60, 16 s | -0.01, -0.12 | 0.11, 0.09 | `eil5`, `20261203-050003-8rk5` (3 rounds) |
+| C4: `dive.dx` relief, shadows, lights, ramps | river, 22, 11 s | -0.79 | 0.05 | `eil5` |
+| `dive.veil` | skin, 90, 8 s | -0.23, -0.15 | 0.10, 0.09 | `20261203-035757-g5lq`, `20261203-043204-utwz` (3) |
+| `dive.fat` | skin, 90.5, 12 s | -0.32, -0.24 | 0.48, 0.42 | `g5lq`, `20261203-043207-v5z5` (3): t 90.5 drifts 1.9 ms, unjudged |
+| `dive.dome` | liver, 104.5, 12 s | -0.29, -0.44 | 0.15, 0.25 | `g5lq`, `20261203-043209-x4i1` (3) |
+| `dive.shadows` | skin, 80, 18 s | +0.09, +0.03 | 0.09, 0.07 | `g5lq`, `20261203-043211-u833` (3) |
+| C2: `dive.dx` veil, dome, fat, shadows, stage | skin, 82, 20 s | -0.09 | 0.07 | `g5lq` |
+| C3: `dive.dx` dome, fat | liver, 104.5, 12 s | -0.25, -0.50 | 0.21, 0.19 | `g5lq`, `20261203-043214-824k` (3) |
+| `dive.mito` 6 against 0 | cell, 162, 16 s | +0.18 | 0.01 | `20261203-050507-sd91` (the rounded ones are the cheaper) |
+| `dive.mito` 6 against 0 | nucleus, 182, 20 s | +0.22, +0.16 | 0.17, 0.11 | `sd91`, `20261203-051156-hqeq` (3) |
+| `dive.spool` | chromatin, 207, 18 s | -0.29, -0.47 | 0.19, 0.14 | `20261203-051735-5nme`, `20261203-052214-a213` (3) |
+
+- The GPU is saturated (97 to 98 % busy) in every stretch of the city, the skin, the liver, the cell, the nucleus and
+  the chromatin, with 20 to 45 missed frames a second: there the busy column says nothing, the mean says it all.
+- A band drifts by up to 1 to 2 ms within one job at some seconds (t 90.5 in the skin, t 104.5 in the liver): the ABBA
+  order cancels an even drift, but the spread then hides a small difference.
+
+**The cheaper ways** (release networks-v269, the dive's overlay `3e3d4f3a`; arm A the look as it ships, arm B the same
+look drawn a cheaper way, the switch's third value `'cheap'`), job `20261203-060327-nx1h`:
+
+| Cheaper way | Band, t, stretch | B - A ms | SE | Missed a second, A to B | Kept |
+| --- | --- | ---: | ---: | --- | --- |
+| the ground's octaves of weight 0 skipped (`dgOct`) | city, 33.5, 18 s | -1.87 | 0.19 | 35.9 to 24.0 | yes |
+| the same | river, 22, 11 s | -0.70 | 0.02 | 15.1 to 5.5 (GPU 92.8 to 84.8 %) | yes |
+| the dome's branch only where it shows | liver, 104.5, 12 s | -0.28, -0.30 | 0.23, 0.14 | 11.6 to 7.9; 10.1 to 7.1 | yes (`20261203-061735-331k`, 3 rounds) |
+| the fat's sines only where fat can show | liver, 104.5, 12 s | -0.02 | 0.23 | 11.5 to 11.1 | no |
+| the spools' normal from the vertex stage | chromatin, 207, 18 s | -0.42 | 0.14 | 28.5 to 25.1 | yes |
+
+The headset's pictures of each pair (job `20261203-062436-g2ne`: the city at recording s 40 and 47, the liver at 115.4,
+the chromatin at 220) show the same picture; their pixels differ only by the passthrough and the lamps' flicker.
+
+**The ceilings again, after** (the overlay `365d2d11`, job `20261203-062735-wpd1`; arm B the earlier way, which now draws
+with the cheaper code too):
+
+| Ceiling | Before: B - A, SE, A ms | After: B - A, SE, A ms |
+| --- | --- | --- |
+| C1 city | -0.79, 0.30, 13.51 | -0.48, 0.13, 10.41 |
+| C2 skin | -0.09, 0.07, 12.00 | -0.15, 0.01, 10.12 |
+| C3 liver | -0.50, 0.19, 10.97 | -0.21, 0.19, 9.55 |
+| C4 river | -0.79, 0.05, 10.61 | -0.28, 0.01, 9.00 |
+| E14 chromatin (the spools) | -0.47, 0.14, 12.54 | +0.01, 0.08, 11.03 |
+| E1 city (the ramps alone) | -0.44, 0.17, 13.56 | -0.38, 0.12, 10.77 |
+
+A's own frame time comes from different jobs, hours apart, and a band moves by up to 1 ms between runs: only the B - A
+of one job is a measurement. Not seen: looking up, sideways and behind; whether the pictures look the same to a person in
+the headset.
 
 ## Earlier in the same session
 

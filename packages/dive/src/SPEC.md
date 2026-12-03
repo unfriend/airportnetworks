@@ -158,7 +158,8 @@ top-level constants: never call its `SETS.nucleus`). Nothing from ppicell (1.6 M
 sets are tied to its hand-over contract (`_in`, `_out`, the thread): look at them, never paste them.
 
 **Helpers** (`src/sets/dive.js`, foundation): `DIVE_BANDS`, `diveClock`, `diveZ`, `diveRate`, `diveCheck`, `diveTilt(Z)`,
-`diveFrames`, `diveTier(f, lo, hi)` (the blend weights), `diveClip`, `diveOctave` (the shader chunk for solid textures),
+`diveFrames`, `diveTier(f, lo, hi)` (the blend weights), `diveClip`, `diveOctave` (the shader chunk for solid textures;
+globe.js's `dgOct` is the ground's, and like it computes no octave of weight 0),
 `diveRings(points, F)`, `divePx(s)` (point sizes from the scale, as zoom's `zPx`), `DIVE.u`, `DCOL` (colours), the label
 atlas `DIVE_ATLAS` (one 1024^2 canvas made in a load step, uploaded once: ruler values, view widths, landmark names, band
 names). The shared look chunks (December 2026: `DIVE_LIT`, `DIVE_HAZE`, `DIVE_BALL`, `DPAL`, `DIVE.medKey`,
