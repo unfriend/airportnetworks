@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 270, id: '9e8ddf89f9c4ee2f', format: 'networks-64' },
+  shell: { n: 270, id: 'f843470fcc523947', format: 'networks-64' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -5344,7 +5344,7 @@ HOST.unknown = (function () {
 </script>
 <script src="sfx.js"></script>
 <script src="shared.js"></script>
-<script src="home.js?v=3bffd70951f66152"></script>
+<script src="home.js?v=6630c511491a8a60"></script>
 <script>
 'use strict';
 // the Stories screen's cards, one per story (again when the list changes while the app runs: HOST.live). A story
@@ -6206,8 +6206,6 @@ HOST.bare = (function () {
     if (HOST.curKey || HOST.busy || HOST.session || B.busy || !navigator.xr) return;
     const home = useHome(), key = home ? '' : first();   // (v270: no landing; the first story when the home cannot be used)
     if (!home && !key) return;
-    // (v270 review: that first story, outside a room, goes as the landing went when the session ends while it loads: took)
-    B.first = home || (HOST.collab && HOST.collab.joined) ? '' : key;
     B.busy = true;
     let s = null;
     try {
@@ -6250,7 +6248,13 @@ HOST.bare = (function () {
       return;
     }
     B.busy = false;
-    if (!home) HOST.start(key);
+    // (v270 review: that first story, outside a room, goes as the landing went when the session ends while it loads: took;
+    // marked only once the session is on, and unmarked however start ends, so a refused try leaves no mark on the page)
+    if (!home) {
+      B.first = (HOST.collab && HOST.collab.joined) ? '' : key;
+      const done = () => { B.first = ''; };
+      Promise.resolve(HOST.start(key)).then(done, done);
+    }
   }
   // HOST.start: the first story did not load inside the session started here (the landing that did not: the first story
   // instead, the session and its loading card kept)

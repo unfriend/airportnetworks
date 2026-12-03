@@ -640,6 +640,8 @@ function carry(c, dt) {
   if (G.target === 'panel' && G.free !== XR.free) {
     G.q0.setFromRotationMatrix(c.g.matrix).invert(); G.o0.copy(c.o); G.reach = 1; XR.panelGroup.getWorldPosition(G.p0); G.r0.copy(XR.panelGroup.quaternion);
     G.free = XR.free; G.ps = +XR.pSpin || 0; holdInit(G);
+    // (switched to Free moving off: the yaw it shows kept, as the spin from facing you: v270 review)
+    if (!XR.free) { const p = XR.panelGroup.position; GL.rig.worldToLocal(_gh.copy(XR.head)); G.ps = yawOf(XR.panelGroup.quaternion, 0) - Math.atan2(_gh.x - p.x, _gh.z - p.z); }
   }
   holdSticks(c, G, dt, 1, 1);
   if (G.reach * G.p0.distanceTo(G.o0) > 4) G.reach = Math.max(0.15, 4 / Math.max(1e-3, G.p0.distanceTo(G.o0)));
@@ -1294,6 +1296,7 @@ function xrVisibility() {
 function xrFreshStart() {
   XR.kbd.open = false; XR.kbd.q = '';
   for (const c of XR.ctrls) { c.press = null; xrLetGo(c); c.wantPress = false; }
+  XR.pSpin = 0;   // (a new wearer's panel carry starts with no spin of the last wearer's, in a room too: v270 review)
   xrLost();
   // in a shared room the story and its place stay (at its station the room's clock and state go on applying; away from
   // one a new wearer walks up to a station: no Stories screen in a room)

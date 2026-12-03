@@ -23504,6 +23504,7 @@ function carry(c, dt) {
   if (G.target === 'panel' && G.free !== XR.free) {
     G.q0.setFromRotationMatrix(c.g.matrix).invert(); G.o0.copy(c.o); G.reach = 1; XR.panelGroup.getWorldPosition(G.p0); G.r0.copy(XR.panelGroup.quaternion);
     G.free = XR.free; G.ps = +XR.pSpin || 0; holdInit(G);
+    if (!XR.free) { const p = XR.panelGroup.position; GL.rig.worldToLocal(_gh.copy(XR.head)); G.ps = yawOf(XR.panelGroup.quaternion, 0) - Math.atan2(_gh.x - p.x, _gh.z - p.z); }
   }
   holdSticks(c, G, dt, 1, 1);
   if (G.reach * G.p0.distanceTo(G.o0) > 4) G.reach = Math.max(0.15, 4 / Math.max(1e-3, G.p0.distanceTo(G.o0)));
@@ -24043,6 +24044,7 @@ function xrVisibility() {
 function xrFreshStart() {
   XR.kbd.open = false; XR.kbd.q = '';
   for (const c of XR.ctrls) { c.press = null; xrLetGo(c); c.wantPress = false; }
+  XR.pSpin = 0;
   xrLost();
   if (HOST.collab.mine() || xrRoomOnly()) { lastNow = 0; return; }
   APP.enterStory(0);
@@ -25202,7 +25204,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'ddff4db3b5b06ff0';
+const STUDIO_BUILD = '23ab883a1d03d8a7';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

@@ -7,46 +7,46 @@
 - 191: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
 - 242: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
 - 287: Loading, and taking over a headset session (3.1 KB)
-- 319: The start screen and the address (15.7 KB)
-- 466: Repeat and the slideshow (3.6 KB)
-- 504: Placement in the headset (4.4 KB)
-- 547: Labels, cards, free moving and subtitles (3.9 KB)
-- 584: The frame rate and the refresh rate (4.6 KB)
-- 626: Automatic quality (4.0 KB)
-- 664: Sharp text: the modes (4.0 KB)
-- 704: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 758: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 784: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 839: Moving with the sticks (5.3 KB)
-- 889: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 936: The sticks while carrying (v270) (6.0 KB)
-- 992: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1079: Focus mode (3.4 KB)
-- 1111: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1170: Panels per story (1.4 KB)
-- 1191: Developer mode (`HOST.dev`) (4.5 KB)
-- 1234: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1315: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1360: The two sound switches and the narration switch (4.4 KB)
-- 1413: What plays when, and the background (2.3 KB)
-- 1446: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1479: Sounds inside the stories (phase 2) (4.5 KB)
-- 1521: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 1572: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 1635: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 1666: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
-  - 1698: Run logs (*Record a run*) (3.5 KB)
-  - 1733: Reading notes in a headset (v148) (2.4 KB)
-- 1759: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 1889: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
-- 2123: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2167: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2232: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2276: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2363: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2429: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2537: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2628: From CLAUDE.md (6.1 KB)
+- 319: The start screen and the address (16.0 KB)
+- 468: Repeat and the slideshow (3.6 KB)
+- 506: Placement in the headset (4.4 KB)
+- 549: Labels, cards, free moving and subtitles (3.9 KB)
+- 586: The frame rate and the refresh rate (4.6 KB)
+- 628: Automatic quality (4.0 KB)
+- 666: Sharp text: the modes (4.0 KB)
+- 706: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 760: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 786: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 841: Moving with the sticks (5.3 KB)
+- 891: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 938: The sticks while carrying (v270) (6.2 KB)
+- 996: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1083: Focus mode (3.4 KB)
+- 1115: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1174: Panels per story (1.4 KB)
+- 1195: Developer mode (`HOST.dev`) (4.5 KB)
+- 1238: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1319: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1364: The two sound switches and the narration switch (4.4 KB)
+- 1417: What plays when, and the background (2.3 KB)
+- 1450: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1483: Sounds inside the stories (phase 2) (4.5 KB)
+- 1525: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 1576: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 1639: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 1670: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
+  - 1702: Run logs (*Record a run*) (3.5 KB)
+  - 1737: Reading notes in a headset (v148) (2.4 KB)
+- 1763: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 1893: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
+- 2127: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2171: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2236: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2280: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2367: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2433: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2541: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2632: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -414,12 +414,14 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
       mode `'off'`, no listeners). `detach` refuses while bare, and when the cards hang on another rig.
     - Pointing and pressing run as in bare mode (`ray`, `press`, `release` accept `'hosted'` as well as `'bare'`); a card
       that fails to open says its reason on the header (`HOST.home.say`) with the story behind it staying, because
-      `HOST.bare.failed` and `HOST.start`'s `newer()` and failure paths now call it whenever a session is on.
+      `HOST.bare.failed` and `HOST.start`'s `newer()` and failure paths now call it whenever a session is on. It stands left
+      of Back to the story, which stays seen and pressable, and goes with that story (`detach` clears it) or after 12 s.
     - `HOST.home.state().mode` is `'off'`, `'bare'` or `'hosted'`; `state().on` says whose rig holds the cards (`home`,
       `story`) and `hostedN` how many sessions hosted. `HOST.home.cards()` is the test seam: `[{ key, hash, visible }]`
       (the header is `'head'`); `parts().land` holds the panels themselves.
     - **The first story with no usable home** (home.js missing, refused or older than api 2, or a joined room): `enter()`
-      remembers it in `B.first`, and `HOST.bare.took(key)` (called from `HOST.run` and, with `''`, from `HOST.start`'s
+      remembers it in `B.first` once the session is on (cleared however `HOST.start` then ends, so a refused or failed
+      Enter VR leaves no mark on the story picked next on the page), and `HOST.bare.took(key)` (called from `HOST.run` and, with `''`, from `HOST.start`'s
       failure path) lets `leave(key)` take it away when its session ended while it loaded, so the start page comes
       back as the landing did before v270. In a joined room it stays as it was.
     - **Versions that meet** (plan 3.9): a v270 shell with a package of an older release: the package draws its own
@@ -962,13 +964,15 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
   yaw part of a `q` instead of clearing it. The spin stays after you let go and goes to the room as the station's `q`
   (see "Shared rooms"; no new key, no `FORMAT` bump). Turning Free moving from on to off clears the scene's turn (a tilt must go, and the room strips the station's `q` then); from off to on
   it keeps what is shown, spin included. Recenter clears the spin, and a change of Free moving starts the panel's spin afresh. Free moving switched during a carry re-takes the carry
-  (`G.free !== XR.free`), so a stale turn never jumps.
+  (`G.free !== XR.free`), so a stale turn never jumps; a carried panel switched to off keeps the yaw it shows too (its `G.ps`
+  set to that yaw less the facing one), not turned to face you at once.
 - **A carried panel** gets away and nearer and the spin, never a size and never a tilt: both sticks' left and right spin it.
   With Free moving on it is `XR.panelGroup.quaternion` (it may tilt as held, spun about its own upright); with it off
   `G.ps` is added to the facing yaw, and at the release `xrLetGo` stores it in `XR.pSpin` (with `XR.pYaw`, the yaw then),
   so the next grip keeps the spin. `xrPanelPose` resets `pSpin` only when the yaw it is given differs from `pYaw` by more
   than 0.01 rad, because after each release the room's rounded echo of this device's own yaw comes back through it and a
-  plain reset would wipe the spin each time. `xrRecenter` and `xrSettings` reset it too.
+  plain reset would wipe the spin each time. `xrRecenter`, `xrSettings` and `xrFreshStart` (a new wearer, in a shared room
+  too) reset it too.
 - **Who counts.** The other hand's stick counts only while that hand carries nothing else; a hand carrying the other
   target (the panel while the other carries the scene) has only its own stick, in its side's role, swapped by its own
   trigger. While Moving with the sticks is on (`xrWalking()`) only the carrying controller's own stick counts, and the other

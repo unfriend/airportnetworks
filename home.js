@@ -300,10 +300,12 @@ function make() {
 function drawHead(ctx, P) {
   drawLandHead(ctx, P);
   if (!H.msg) return;
-  // (a line in place of the hint: why a card did not open, or what toBare was asked for)
-  ctx.clearRect(40, 120, P.w - 80, 92);
-  ctx.fillStyle = XR.clear ? VC.bg : 'rgba(8,15,28,0.97)'; ctx.fillRect(40, 120, P.w - 80, 92);
-  textBlock(ctx, H.msg, 48, 128, P.w - 96, 27, 38, VC.amber, 700, 2);
+  // (a line in place of the hint: why a card did not open, or what toBare was asked for; hosted, left of Back to the story,
+  // which stays seen where it can be pressed: v270 review)
+  const w = P.w - 80 - (P.regions.some(r => r.id === 'back') ? 346 : 0);
+  ctx.clearRect(40, 120, w, 92);
+  ctx.fillStyle = XR.clear ? VC.bg : 'rgba(8,15,28,0.97)'; ctx.fillRect(40, 120, w, 92);
+  textBlock(ctx, H.msg, 48, 128, w - 16, 27, 38, VC.amber, 700, 2);
 }
 // the cards off whatever holds them (a story's rig, the home's own) and hidden, kept for the next opening (v270)
 function hideCards() {
@@ -637,7 +639,7 @@ function detach(rig) {
   const g = XR.landGroup;
   if (H.mode === 'bare' || (rig && g && g.parent !== rig)) return false;
   hideCards(); clearHands();
-  H.show = false; H.back = null;
+  H.show = false; H.back = null; H.msg = '';   // (a reason said about a card, failed, goes with the story it was said over: v270 review)
   return true;
 }
 // (v270, a test seam) the kept cards: the header ('head') and one a story, each with a hash of its canvas's pixels ('' not

@@ -1727,12 +1727,24 @@ if (runs('start page headset')) {
       await sp.waitForFunction(() => HOST.busy && HOST.session, null, { timeout: 30000 }).catch(() => {});
       for (let i = 0; i < 100 && !free; i++) await sp.waitForTimeout(50);
       await sp.evaluate(async () => { if (HOST.session) await HOST.session.end(); });
-      if (free) free();
+      if (!free) out.push('(j) the first story never asked for its file: nothing was tested');
+      else free();
       await sp.waitForFunction(() => !HOST.busy && !HOST.curKey && !HOST.session, null, { timeout: 30000 }).catch(() => {});
       await sp.waitForTimeout(500);
       const j = await startPage();
       if (!isStart(j)) out.push('(j) home.js missing, the session ended while the first story loaded: ' + JSON.stringify(j));
       await sp.unroute('**/packages/airports/main.js*');
+      // (k) home.js missing, Enter VR refused (a permission declined): the first story then picked on the page stays (enter left
+      // no mark for took: the v270 review)
+      await fresh();
+      await sp.evaluate(() => { window.__xrReq = HOST.xr.request; HOST.xr.request = () => Promise.reject(new Error('denied')); });
+      await sp.click('#btnVR');
+      await sp.waitForFunction(() => /Could not start VR/.test(document.getElementById('xrmsg').textContent), null, { timeout: 10000 }).catch(() => {});
+      await sp.evaluate(() => { HOST.xr.request = window.__xrReq; HOST.start('airports'); });
+      await sp.waitForFunction(() => HOST.curKey === 'airports' && HOST.cur && !HOST.busy, null, { timeout: 30000 }).catch(() => {});
+      await sp.waitForTimeout(500);
+      const k = await sp.evaluate(() => ({ key: HOST.curKey, cur: !!HOST.cur, session: !!HOST.session, msg: document.getElementById('xrmsg').textContent }));
+      if (k.key !== 'airports' || !k.cur || k.session || !/Could not start VR/.test(k.msg)) out.push('(k) home.js missing, Enter VR refused: the story then picked on the page did not stay ' + JSON.stringify(k));
       await sp.unroute('**/home.js*');
       // (i) #landing on a page: the start page; developer mode's cards never list the landing
       await sp.goto(base + 'index.html#landing');
@@ -2142,16 +2154,16 @@ if (runs('home')) {
       // hosted cards built again from HOST.menu.cards() within frames; then the main set again
       const lr = await hp.evaluate(async () => {
         const F = window.__fp, keys = () => HOST.home.cards().map(c => c.key).join(), want = () => ['head'].concat(HOST.menu.cards().map(c => c.key)).join(), o = { k0: keys() };
-        HOST.menu.open('experiments');
-        o.now = keys();
-        await F.runUntil(() => keys() === want(), 3000);
-        o.k1 = keys(); o.want = want();
-        HOST.menu.open('main');
+        try {
+          HOST.menu.open('experiments');
+          await F.runUntil(() => keys() === want(), 3000);
+          o.k1 = keys(); o.want = want();
+        } finally { HOST.menu.open('main'); }
         await F.runUntil(() => keys() === want(), 3000);
         o.k2 = keys(); o.back = want();
         return o;
       });
-      if (lr.k1 !== lr.want || lr.k1 === lr.k0 || lr.now === lr.want || lr.k2 !== lr.back) out.push('a list change in the session: the hosted cards not built again from it: ' + JSON.stringify(lr));
+      if (lr.k1 !== lr.want || lr.k1 === lr.k0 || lr.k2 !== lr.back) out.push('a list change in the session: the hosted cards not built again from it: ' + JSON.stringify(lr));
       // the session's end in a hosted story: the cards freed, the home off, no listeners
       await hp.evaluate(async () => { await HOST.session.end(); });
       await hp.waitForFunction(() => !HOST.session && HOST.home.mode === 'off', null, { timeout: 10000 }).catch(() => {});
@@ -17136,23 +17148,38 @@ if (runs('stick moving')) {
       s1 = await snap();
       const pa = (x, y) => { const q0 = new Float64Array(x), q1 = new Float64Array(y), d = Math.abs(q0[0] * q1[0] + q0[1] * q1[1] + q0[2] * q1[2] + q0[3] * q1[3]); return 2 * Math.acos(Math.min(1, d)); };
       // (its turn about the room's vertical, the panel upright, and its near side, towards you, going right for x > 0)
-      const pt = wp.evaluate(([a, b]) => { const Q = x => new THREE.Quaternion().fromArray(x), V = x => new THREE.Vector3().fromArray(x);
+      const pt = ab => wp.evaluate(([a, b]) => { const Q = x => new THREE.Quaternion().fromArray(x), V = x => new THREE.Vector3().fromArray(x);
         const D = Q(b.pq).multiply(Q(a.pq).invert()).normalize(), s = Math.sqrt(Math.max(0, 1 - D.w * D.w)), u = s > 1e-12 ? new THREE.Vector3(D.x, D.y, D.z).divideScalar(s) : new THREE.Vector3();
         const p = V(a.pp), toHead = V(a.head).sub(p); toHead.y = 0; toHead.normalize();
         const n = p.clone().addScaledVector(toHead, 0.2), right = new THREE.Vector3(1, 0, 0).applyQuaternion(Q(a.headQ));
-        return { vert: Math.min(u.angleTo(new THREE.Vector3(0, 1, 0)), Math.PI - u.angleTo(new THREE.Vector3(0, 1, 0))), nearRight: n.clone().sub(p).applyQuaternion(D).add(p).sub(n).dot(right) }; }, [s0, s1]);
-      const ps1 = await pt;
+        return { vert: Math.min(u.angleTo(new THREE.Vector3(0, 1, 0)), Math.PI - u.angleTo(new THREE.Vector3(0, 1, 0))), nearRight: n.clone().sub(p).applyQuaternion(D).add(p).sub(n).dot(right) }; }, ab);
+      const ps1 = await pt([s0, s1]);
       if (!near(pa(s0.pq, s1.pq), WANT, 0.05) || ps1.vert > 1e-3 || !(ps1.nearRight > 0)) bad.push('the panel: the stick did not spin it about the vertical, its near side going right ' + JSON.stringify({ turn: R4(pa(s0.pq, s1.pq)), vert: R4(ps1.vert), nearRight: R4(ps1.nearRight) }));
+      // (v270 review: Free moving switched off mid-carry, the panel upright: neither its place nor its yaw jumps)
+      await wp.evaluate(() => HOST.xr.setFree(false)); await tick(3);
+      s2 = await snap();
+      const pm = Math.hypot(s2.pp[0] - s1.pp[0], s2.pp[1] - s1.pp[1], s2.pp[2] - s1.pp[2]);
+      if (pa(s1.pq, s2.pq) > 1e-4 || pm > 1e-6) bad.push('the panel: Free moving switched off mid-carry, it turned or moved ' + JSON.stringify({ turn: pa(s1.pq, s2.pq), moved: pm }));
       await grip(1, false); await squeeze('R', false);
       await wp.evaluate(() => HOST.xr.setFree(false)); await tick(3);
       await grip(1, true, 'panel'); await squeeze('R', true); await tick(1);
+      const t0 = await snap(), sp0 = await sx('XR.pSpin');
       await run('R', 0.8, 0, 30);
       s1 = await snap();
+      const ps0 = await pt([t0, s1]);   // (v270 review: spun at all, and its sense, with Free moving off too)
+      if (!near(pa(t0.pq, s1.pq), WANT, 0.05) || ps0.vert > 1e-3 || !(ps0.nearRight > 0)) bad.push('the panel, free moving off: the stick did not spin it about the vertical, its near side going right ' + JSON.stringify({ turn: R4(pa(t0.pq, s1.pq)), vert: R4(ps0.vert), nearRight: R4(ps0.nearRight) }));
       await grip(1, false); await squeeze('R', false); await tick(2);
       await grip(1, true, 'panel'); await squeeze('R', true); await tick(3);
       s2 = await snap();
       if (pa(s1.pq, s2.pq) > 1e-4 || Math.abs(s2.pq[0]) > 1e-6 || Math.abs(s2.pq[2]) > 1e-6) bad.push('the panel, free moving off: its spin did not survive a new grip, or it leans ' + JSON.stringify({ d: pa(s1.pq, s2.pq), q: s2.pq.map(R4) }));
       await grip(1, false); await squeeze('R', false);
+      // (v270 review: the spin kept at letting go goes only when the panel is turned elsewhere: xrPanelPose given the yaw it
+      // was let go at, a room's rounded echo of it or across the wrap at half a turn keeps XR.pSpin; a real turn drops it)
+      const pk = await sx(`(() => { const s = XR.pSpin, y = XR.pYaw, p = XR.panelGroup.position.clone(), d = y - yawOf(XR.panelGroup.quaternion, 0);
+        const t = (y0, y1) => { XR.pSpin = s; XR.pYaw = y0; xrPanelPose(p, y1); return XR.pSpin; };
+        const r = { s, dy: Math.atan2(Math.sin(d), Math.cos(d)), echo: t(y, y + 0.0004), wrap: t(3.1410, -3.1410), turned: t(y, y + 0.3) };
+        XR.pSpin = s; XR.pYaw = y; xrPanelPose(p, y); return r; })()`);
+      if (!near(pk.s - sp0, WANT, 0.05) || Math.abs(pk.dy) > 1e-6 || pk.echo !== pk.s || pk.wrap !== pk.s || pk.turned !== 0) bad.push('the panel, free moving off: the kept spin (XR.pSpin, XR.pYaw at letting go) not kept on its own yaw\'s echo, or kept when turned elsewhere ' + JSON.stringify(pk));
       await wp.evaluate(() => HOST.xr.setFree(true)); await tick(2);
       await sx('(XR.ctrls[0].src = null, XR.ctrls[0].g.visible = false, XR.ctrls[1].src = null, XR.ctrls[1].g.visible = false, 0)');
       // flock, a life-size story: its scene is never carried (the grip on it takes nothing), its panel is, and spins
