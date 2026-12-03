@@ -20,7 +20,7 @@
 //   ppi_ripple 0    a hit spreading over the contacts (0..1, the front's progress); ppi_rip 0 (step): 0 from the middle, 1 from the rim
 //   ppi_shrink 0    the whole drawing shrunk to a point (0..1)        ppi_tags 0    the hubs and loners named (0..1)
 const PPI_PRE = { i: 0, sp: null, n: 0 };
-// (v241) the share of the 30,000 drawn contacts shown at full (ppi_links 1) from the story's distance, as much brighter:
+// (v241) the share of the 30,000 drawn contacts shown at full (ppi_links 1) from every distance, as much brighter:
 // all of them were about 0.9 layers of line pixels over a Quest 3 eye, its frame time 10 to 13 ms in chapter centre; the
 // panel gives the count shown (e3_story.js). Dimmed (ppi_links under 1) they thin out further (sets/near.js)
 const PPI_SHOWN = 0.5;
@@ -84,9 +84,10 @@ SETS.ppi = function (K) {
     if (gat) { A.aGat.array.set(gat, 3 * v); A.aGw.array[v] = 1; } else A.aGw.array[v] = 0;
   };
   const dirty = (geo, nv, isLine) => { for (const k in geo.attributes) geo.attributes[k].needsUpdate = true; geo.setDrawRange(0, nv); };
-  // (v239: points stop growing from NEAR.pt in, as much brighter (nearPtLit), the drawn contacts thin out from the story's distance in: sets/near.js)
+  // (v239: points stop growing from NEAR.pt in, as much brighter (nearPtLit): sets/near.js; the contacts no longer thin out
+  // from the story's distance in, the owner's wish of 3 December 2026)
   const ptsMat = (uni, extra) => K.points(set, { uniforms: Object.assign({ uK: { value: 1 } }, U, uni || {}), head: MIXH + NEAR_GLSL + (extra && extra.head || ''), vertex: MIXV + PTV + (extra && extra.vertex || '') + ' vA *= uK;' + nearPtLit('mv2') });
-  const lineMat = (uni, extra) => K.lines(set, { uniforms: Object.assign({ uK: { value: 1 } }, U, uni || {}), head: MIXH + NEAR_GLSL + (extra && extra.head || ''),
+  const lineMat = (uni, extra) => K.lines(set, { uniforms: Object.assign({ uK: { value: 1 } }, U, uni || {}), head: MIXH + (extra && extra.head || ''),
     vertex: MIXV + ' gl_Position = projectionMatrix * modelViewMatrix * vec4(p_, 1.0);' + (extra && extra.vertex || '') + ' vA *= uK;' });
   const add = (o, order) => { o.frustumCulled = false; o.renderOrder = order; G.add(o); return o; };
 
@@ -135,16 +136,14 @@ SETS.ppi = function (K) {
     const a = 0.009 + 0.014 * (1 - dl(Math.max(L[2 * j], L[2 * j + 1])));
     lg.attributes.aA.array[2 * j] = a; lg.attributes.aA.array[2 * j + 1] = a;
   }
-  // (from 3.8: this scene's fixed view stands about 3.9 from its middle, so PPI_SHOWN of the 30,000 drawn there, as the
-  // panel says; v241: ppi_links (uK) thins them as well as dimming them: a share sqrt(uK) kept, each as bright as
+  // (PPI_SHOWN of the 30,000 drawn from every distance, as the panel says (v239 to v267 fewer still from this scene's fixed
+  // view in, 3.8 from its middle; the owner, 3 December 2026, wants the networks whole up close); v241: ppi_links (uK) thins them as well as dimming them: a share sqrt(uK) kept, each as bright as
   // sqrt(uK), so the light summed is what it was: a web of fewer, brighter threads where all were a fine haze; dimmed to
   // 0.45 a third of the 30,000 drawn, to 0.25 a quarter, to 0.2 about a fifth)
-  nearKeepAttr(K, lg, Math.max(1, nl), 1);
-  // (while another layer shows over them, the pairs, a substance's or a disease's proteins (BU.uDim), they win back only
-  // the square root of their light up close: as background they would otherwise turn the near view blue-white)
+  keepAttr(K, lg, Math.max(1, nl), 1);
   const PS = PPI_SHOWN.toFixed(2);
-  const links = add(new THREE.LineSegments(lg, lineMat(Object.assign({ uDim: BU.uDim }, THIN), { head: THIN_GLSL + 'attribute float aKeep; uniform float uDim;',
-    vertex: thinLines(3.8, `${PS} * sqrt(uK)`, '1.0 - 0.5 * uDim', `${PS} * sqrt(max(uK, 1e-6))`) })), 8);
+  const links = add(new THREE.LineSegments(lg, lineMat(Object.assign({}, THIN), { head: THIN_GLSL + 'attribute float aKeep;',
+    vertex: thinLines(`${PS} * sqrt(uK)`, `${PS} * sqrt(max(uK, 1e-6))`) })), 8);
   // (for the headset's keep clear: every protein where it stands in the cell and where it stands sorted, never drawn
   // (its material hidden) but sampled, since the drawn points move in their shaders, not in their positions)
   const cg = new THREE.BufferGeometry(), cp = new Float32Array(Math.max(3, 6 * n));

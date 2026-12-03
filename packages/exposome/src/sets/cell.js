@@ -89,12 +89,12 @@ SETS.cell = function (K) {
   set.group.add(spObj);
   const tg = K.linesGeo(MAXT * SEG), TP = tg.attributes.position.array, TT = tg.attributes.aT.array, TA = tg.attributes.aA.array, TCc = tg.attributes.aCol.array;
   const TKU = { uK: { value: 1 } };
-  nearKeepAttr(K, tg, MAXT, SEG);   // (v239: thinned from the story's distance in, sets/near.js)
+  keepAttr(K, tg, MAXT, SEG);   // (v239 thinned them from the story's distance in; since 3 December 2026 all are drawn however near: sets/near.js)
   // (v241: while many substances show (uK under 1) they thin out to a share uK at full light rather than dimming, and a
   // segment not yet grown is not rasterised: sets/near.js)
   revealCut(K, tg, 0);
   const thr = new THREE.LineSegments(tg, K.lines(set, { uniforms: Object.assign({}, TKU, THIN), head: NEAR_GLSL + THIN_GLSL + 'uniform float uK; attribute float aKeep, aT0;',
-    vertex: 'if (uThinOff > 0.5) vA *= uK;' + thinLines(NEAR.cell, 'uK') + REVEAL_CUT })); thr.renderOrder = 11; thr.frustumCulled = false;
+    vertex: 'if (uThinOff > 0.5) vA *= uK;' + thinLines('uK') + REVEAL_CUT })); thr.renderOrder = 11; thr.frustumCulled = false;
   set.group.add(thr);
   tg.setDrawRange(0, 0);
   // a point on the curve from a to b at x, its bow out of the straight line set by h (0..1)
@@ -165,11 +165,10 @@ SETS.cell = function (K) {
   ml.setDrawRange(0, 2 * mvShown);
   ml.setAttribute('aManyK', new THREE.BufferAttribute(mK, 1));
   const mU = { uK: { value: 0 } }, mLU = Object.assign({}, THIN);
-  nearKeepAttr(K, ml, MANY * PER, 1);
   const manyPts = new THREE.Points(mg, K.points(set, { uniforms: mU, head: NEAR_GLSL + 'uniform float uK;', vertex: 'vA *= uK; gl_PointSize = nearPt(gl_PointSize, mv);' }));
   // (a thread not yet revealed is not rasterised: both its ends have the same aT)
-  const manyLines = new THREE.LineSegments(ml, K.lines(set, { uniforms: mLU, head: NEAR_GLSL + THIN_GLSL + 'attribute float aKeep, aManyK;',
-    vertex: 'vA *= uThinOff > 0.5 ? 1.0 : aManyK; if (aT > uReveal + 0.0001 && uThinOff < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);' + nearLines(NEAR.cell) }));
+  const manyLines = new THREE.LineSegments(ml, K.lines(set, { uniforms: mLU, head: THIN_GLSL + 'attribute float aManyK;',
+    vertex: 'vA *= uThinOff > 0.5 ? 1.0 : aManyK; if (aT > uReveal + 0.0001 && uThinOff < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);' }));
   for (const o of [manyPts, manyLines]) { o.frustumCulled = false; o.renderOrder = 9; set.group.add(o); }
 
   // ------------------------------------------------------------ a gene's protein and its substances (CASP3's 1,701)
@@ -201,13 +200,12 @@ SETS.cell = function (K) {
   rl.setDrawRange(0, 2 * rn * RSEG);
   const RU = { uRev: { value: 0 }, uTwo: { value: 0 } };
   revealCut(K, rl, 2 * rn * RSEG);   // (v241: a segment not yet grown is not rasterised)
-  nearKeepAttr(K, rl, Math.max(1, rn), RSEG).fill(-1, 0, 2 * 2 * RSEG);   // (the two lit at "two substances" always drawn)
   const revPts = new THREE.Points(rg, K.points(set, { uniforms: RU, head: NEAR_GLSL + 'attribute float aHit, aTwo; uniform float uRev, uTwo;', vertex: `
   float on = smoothstep(aHit - 0.02, aHit + 0.03, uRev);
   vA *= on * (1.0 - 0.6 * uTwo * (1.0 - aTwo)) * (0.8 + 0.6 * aTwo * uTwo);
   vC = mix(vC, vec3(1.0), 0.5 * aTwo * uTwo);
   gl_PointSize = nearPt(pointPx(aSize * (1.0 + 1.6 * aTwo * uTwo), mv), mv);` }));
-  const revLines = new THREE.LineSegments(rl, K.lines(set, { uniforms: Object.assign({ uDim: RU.uTwo }, THIN), head: NEAR_GLSL + THIN_GLSL + 'uniform float uDim; attribute float aKeep, aT0;', vertex: 'vA *= 1.0 - 0.5 * uDim;' + nearLines() + REVEAL_CUT }));
+  const revLines = new THREE.LineSegments(rl, K.lines(set, { uniforms: Object.assign({ uDim: RU.uTwo }, THIN), head: THIN_GLSL + 'uniform float uDim; attribute float aT0;', vertex: 'vA *= 1.0 - 0.5 * uDim;' + REVEAL_CUT }));
   for (const o of [revPts, revLines]) { o.frustumCulled = false; o.renderOrder = 9; set.group.add(o); }
 
   // ------------------------------------------------------------ labels and views

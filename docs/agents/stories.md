@@ -19,13 +19,13 @@
 - 980: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
 - 1048: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
 - 1098: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1152: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.6 KB)
-- 1222: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1276: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1303: All the way in (`packages/dive/`, a story package on the Experiments set) (7.2 KB)
-- 1372: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1423: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (17.3 KB)
-- 1605: From CLAUDE.md (6.4 KB)
+- 1152: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.9 KB)
+- 1224: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1278: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1305: All the way in (`packages/dive/`, a story package on the Experiments set) (7.2 KB)
+- 1374: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1425: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (17.9 KB)
+- 1613: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1188,8 +1188,10 @@ nine minutes and fifty seconds (`NARRATION_SYNC` provisional until the voice is 
   `packages/airports/src/sets/model.js` (the globe: six of its declarations by name). Rebuild after either changes (it is listed with
   the pass story among the readers in `AGENTS.md`, "Rebuild the dependants"; the relay's `--build` finds the cell from
   the line naming it in `src/build.mjs`).
-- Headset: not life size; chapters cloud and end stand you inside the cloud (`standB`, by story time), whose points
-  fade within 0.35 m of your head; `cell`, `ppi` and `globe` keep clear (`keepClear`: the engine's `xrCap~2` with the
+- Headset: not life size; chapters cloud and end stand you inside the cloud (`standB`, by story time), of which
+  nothing fades near your head and no set draws fewer threads as you come nearer (the owner, 3 December 2026: "i want
+  to see the networks up close"; until then the cloud faded within 0.35 m of your head and threads thinned from the
+  story's distance in, `sets/near.js`; the cost is frame time close up, "Frame time in a headset"); `cell`, `ppi` and `globe` keep clear (`keepClear`: the engine's `xrCap~2` with the
   frame's time and its sampling, `xrPrep`, run from `frameFloor` since this story keeps the engine's plain `frame`; the
   interactome's points move in their shaders, so `ppi` keeps a hidden stand-in of every protein in the cell and sorted
   for the sampling). Untested on a headset. (After v226, 27 November 2026) The cloud's and the globe's draw hooks read
@@ -1492,18 +1494,24 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
   of 1,200, GPU 97 to 98 %, script 2 ms: fill. Counted headlessly (every fragment that passes depth adds one, a Quest
   eye's 2064 x 2208 at 96 degrees), its layers per pixel went 0.61 to 2.80 from fixed to near, of which the threads 0.47
   to 1.28; the inside view had 5.2 layers, mostly skins, and stayed at 8.33. Long thin additive lines cost far more a
-  pixel than skins: budget a scene's line pixels at its nearest view. The exposome now (`packages/exposome/src/sets/near.js`)
-  thins threads from the story's distance in (a fixed per-thread number against a share kept, the view distance over
-  `NEAR.line`, 4.2, about the fixed view, so the counts printed hold there; the cell's own threads over `NEAR.cell`, 5.5,
-  about 0.8 of them at the fixed view, labelled "at most"; at least 0.3; the kept ones as much brighter, so the light and
-  the line pixels stay what they were there;
-  the cloud's indexed threads by a draw range over an evenly sampled order, all of them while something is lit), lets
-  points grow only as the square root of how much nearer than `NEAR.pt` they are (the interactome's as much brighter,
-  `nearPtLit`, since alpha costs no pixels; its disease dots, few and each a disease, as the fourth root, `NEAR.dis`; its
-  contacts win back only the square root of their light while the pairs or a highlight show over them, or the near view
-  turns blue-white), and draws a closed skin seen from
-  outside on its near side only, with alpha a(2 - a) (the same look as two sides of a). Near view 2.80 to 1.30 layers,
-  its threads 1.28 to 0.38; fixed 0.61 to 0.49. All from the view in the shader or a draw hook reading
+  pixel than skins: budget a scene's line pixels at its nearest view. From v239 to v267 the exposome
+  (`packages/exposome/src/sets/near.js`) thinned threads from the story's distance in (a fixed per-thread number
+  against a share kept, the view distance over `NEAR.line`, 4.2, or `NEAR.cell`, 5.5, at least 0.3; the kept ones as
+  much brighter, so the light and the line pixels stayed what they were there; the cloud's indexed threads by a draw
+  range over an evenly sampled order, all of them while something was lit), and its cloud faded everything within
+  0.35 m of the head. The owner, 3 December 2026, after two notes spoken in the headset ("when I move closer to the
+  network here it vanishes"): "i want to see the networks up close", so both are gone and every network is drawn whole
+  however near you come, each thread as bright as from the story's distance. What it costs close up (Quest 3, 3 December 2026, the story paused, the bench's views): the frame held 120 Hz
+  in every view before and after (mean 8.33 to 8.37 ms, at most 7 frames missed in 10 s), but GPU busy went 47 to 75 %
+  with the head a third of the way into chapter 3's cloud, 43 to 59 % inside it, and 54 to 76 % standing inside the
+  cloud in chapter 8 (22,502 threads drawn where 6,752 were); the whole story 8.40 ms, 0.95 frames missed a second,
+  GPU 66 %. Little room is left there for anything new.
+  Kept: points grow only as the square root of how much nearer than `NEAR.pt` they are (the interactome's as much
+  brighter, `nearPtLit`, since alpha costs no pixels; its disease dots, few and each a disease, as the fourth root,
+  `NEAR.dis`), and a closed skin seen from
+  outside is drawn on its near side only, with alpha a(2 - a) (the same look as two sides of a). With the thinning
+  (v239) the near view went 2.80 to 1.30 layers, its threads 1.28 to 0.38; fixed 0.61 to 0.49. All from the view in the
+  shader or a draw hook reading
   `camera.matrixWorld`: nothing in `update`, seeking untouched. Count with a script that swaps every material's output
   for a constant added one-on-one (`onBeforeCompile` wrapping `main`, so discards stay) and reads the pixels back.
 - Before adding a transparent layer, give it a budget and say it: threads (and dots, skins) tiny or half as many must

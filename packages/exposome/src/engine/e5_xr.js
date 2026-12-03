@@ -4,9 +4,10 @@
 // bigger), blended (XR.inW) to standing inside the substances' cloud: its middle at your eyes (the rig's origin), XR_IN m
 // a unit, the cloud's inside view in front of you, as the CDK5 story stands you inside its map. In the story by story
 // time alone (ST.stand: chapters cloud and end, standB in e3b_substances.js), so everyone at a station sees the same; in
-// explore with the cloud's From inside view (eased). Nothing comes nearer than 0.35 m to your head: the sets that keep
-// clear (cell, ppi, globe: keepClear) cap the scale as the engine's xrPlace does (xrCap, eased by the frame's time), and
-// the cloud, which you stand inside, fades its points there itself (sets/cloud.js).
+// explore with the cloud's From inside view (eased). The sets that keep clear (cell, ppi, globe: keepClear) cap the
+// scale as the engine's xrPlace does (xrCap, eased by the frame's time), so a view never brings them nearer than 0.35 m
+// to your head; the cloud, which you stand inside, fades nothing near your head (the owner, 3 December 2026: the
+// networks are to be seen up close; sets/cloud.js).
 // (the engine's frame, which this story takes for its narrow and wide framing, neither passes dt to xrPlace nor samples
 // the sets that keep clear: xrPlace keeps its own clock, and frameFloor, called every frame, runs the sampling)
 const XR_IN = 1.25, _xqi = new THREE.Quaternion();

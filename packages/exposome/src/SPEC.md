@@ -340,7 +340,8 @@ country, pattern) are steps: `jump`, never `ramp`.
 A developer switch for a headset A/B (30 November 2026): `window.__exposomeDev = { old: true }`, honoured only while
 developer mode or the bench is on (or in a set's harness), draws the contacts, the many substances' threads and the
 shelves' threads as before they were thinned, and the unrevealed line segments rasterised again (v241; `sets/near.js`'s
-`THIN`, `uThinOff`); `null` puts the thinning back. This device only, never in `collab.state()`; a bench script step sets it before a measured stretch.
+`THIN`, `uThinOff`); `null` puts the thinning back. (Since 3 December 2026 nothing is thinned by the distance to the
+viewer, with or without the switch: the owner wants to see the networks whole from close up, `sets/near.js`.) This device only, never in `collab.state()`; a bench script step sets it before a measured stretch.
 
 ## 6. Who owns what
 
@@ -350,7 +351,7 @@ Disjoint files: each builder edits only its own, and commits only its own by exp
 | --- | --- |
 | `sets/cloud.js`, `sets/pair.js`, `sets/clot.js` (and any new `sets/b-*.js`); `engine/e3b_substances.js` (`trackSubstances`); `engine/e4b_substances.js` (`SCENES_B`, `XB`, `stateB`/`applyB`, `renderSubstances`, `renderGroups`, `pickWithB` ..., `actB`, `inputB`, `hashB`); `engine/e6b_substances.js` (`drawSubstancesPane`, `drawGroupsPane`) | **B** |
 | `sets/cell.js`, `sets/ppi.js`, `sets/globe.js` (and any new `sets/c-*.js`, e.g. `c-cut.mjs` for the cutter); `engine/e3c_world.js` (`trackWorld`); `engine/e4c_world.js` (`SCENES_C`, `XC`, `stateC`/`applyC`, `renderDiseases`, `renderCountries`, `pickWithC` ..., `actC`, `inputC`, `hashC`); `engine/e6c_world.js` (`drawDiseasesPane`, `drawCountriesPane`) | **C** |
-| `build.mjs`, `engine/e1_head.js`, `e2_scene.js`, `e3_story.js` (chapters, every panel and `data-say` line, `NARRATION_SYNC`, `SORT_EXAMPLES`), `e4_explore.js`, `e5_xr.js`, `e6_panels.js`, `e7_app.js`, `sets/data.js`, `sets/xdata.js`, `sets/look.js`, `sets/near.js` (fill when close, v239), `src/data/*`, `test-data.mjs`, `story.json`, `README.md`, `minis.js`, this file | **A / the main conversation** (a builder that needs a change there asks in its report, or makes one small separate commit naming it; never both builders in one file) |
+| `build.mjs`, `engine/e1_head.js`, `e2_scene.js`, `e3_story.js` (chapters, every panel and `data-say` line, `NARRATION_SYNC`, `SORT_EXAMPLES`), `e4_explore.js`, `e5_xr.js`, `e6_panels.js`, `e7_app.js`, `sets/data.js`, `sets/xdata.js`, `sets/look.js`, `sets/near.js` (close up: v239, 3 December 2026), `src/data/*`, `test-data.mjs`, `story.json`, `README.md`, `minis.js`, this file | **A / the main conversation** (a builder that needs a change there asks in its report, or makes one small separate commit naming it; never both builders in one file) |
 | `packages/index.json` | either (the scan); on a merge conflict take either side and run `node tools/packages/scan.mjs` again |
 | `packages/exposome/main.js`, `minis.js` | built: either builder rebuilds and commits; on a conflict rebuild |
 
@@ -398,8 +399,11 @@ so in its report: the integration bumps `COLLAB_V` (and `FORMAT` in `shared.js` 
   `xrCap~2` (with `XR_NEAR`, `xrSampler`, `xrPrep`, `xrClear`) and calls it with the frame's time, as the engine's
   `xrPlace` does; the sampling (`xrPrep`) runs from `frameFloor` (this story keeps the engine's plain `frame`, which
   calls neither). The interactome's points move in their shaders, so `ppi` adds a hidden stand-in (every protein in the
-  cell and sorted) for the sampling. The cloud, which you stand inside, is not keepClear: its shader fades points
-  within 0.35 m of your head.
+  cell and sorted) for the sampling. The cloud, which you stand inside, is not keepClear, and since 3 December 2026
+  (the owner: "i want to see the networks up close") nothing of it fades near your head (until then its shader faded
+  points and threads within 0.35 m); nor does any set draw fewer threads as you come nearer (`sets/near.js`). A page
+  keeps a little room round the camera (`uNearU`, 0.09 units), so points never fill the screen as the camera flies
+  through.
 - Labels: few at once (at most about 6), short (bold 1-3 words, rest under ~30 characters).
 - Sound: only `sfxCue` lines in the tracks (`HOST.audio.fx` through the template); no background, no hum, never an
   `AudioContext`. *Suggested* cues: `whoosh` on the big moves (shelves, network, sort, out to the globe), `step` on a

@@ -132,8 +132,9 @@ vec3 place(vec3 dr) {
   return p + d2 * e2 + vec3(-d2.z, 0.0, d2.x) * (0.18 * sin(3.14159 * e2));
 }
 float bit(float x, float b) { return mod(floor(x / exp2(b)), 2.0); }
-// x the depth cue (from outside: brighter in front of the middle, darker behind), y the fade near the eye (keep clear:
-// uNearU in the set's units on a screen, uNearM metres in a headset), z the set's scale in view space
+// x the depth cue (from outside: brighter in front of the middle, darker behind), y the fade near the eye (on a screen
+// uNearU in the set's units; uNearM metres, 0 since the owner's wish of 3 December 2026: nothing fades near your head in
+// a headset), z the set's scale in view space
 vec3 viewFx(vec4 mv) {
   float sc = length(modelViewMatrix[0].xyz);
   vec3 o = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -242,9 +243,10 @@ void main() {
 }`);
   const links = new THREE.LineSegments(lg, lnMat);
   links.renderOrder = 2; set.group.add(links);
-  // (v239: from the story's distance in, a share of the threads drawn, as much brighter, so their pixels stay about what
-  // they were there; all of them while something is lit, whose threads must all show. Each eye, from the camera's
-  // matrixWorld only; the view alone decides it, so seeking is untouched. sets/near.js)
+  // (v239 to v267: from the story's distance in, a share of the threads drawn, down to 30 %, as much brighter, so their
+  // pixels stayed about what they were there. The owner, 3 December 2026, wants to see the networks from close up: every
+  // thread is drawn however near you come, as bright as from the story's distance, and the near view costs frame time.
+  // sets/near.js)
   // (v249: on the shelves the threads are long chords between the rings: the 22,500 cover about 0.77 layers of line
   // pixels over a Quest 3 eye from the rings view, 0.82 from the default view, against 0.05 in the authors' layout, where
   // linked substances sit together; chapter threads ran at 10.5 ms a frame there, a+18 to a+29. So, nothing lit, a share
@@ -254,18 +256,15 @@ void main() {
   // discard however bright the pair's thread), only the pair's own thread (LKD's first) is rasterised, not 22,500 at
   // alpha 0: chapter threads a+13.5 to about a+17.5. Both from the params and the view only: seeking is untouched.
   // window.__exposomeDev.old (developer mode or the bench) draws them as before, for a headset A/B: sets/near.js)
-  const nLK = LKD.length / 2, _lm = new THREE.Matrix4(), _lp = new THREE.Vector3(), SHELF_KEEP = 0.5;
+  const nLK = LKD.length / 2, SHELF_KEEP = 0.5;
   const pairFirst = (() => { const p1 = X.label.indexOf(PAIR_NAMES[0]), p2 = X.label.indexOf(PAIR_NAMES[1]), a = LKD[0], b = LKD[1]; return nLK > 0 && p1 >= 0 && p2 >= 0 && ((a === p1 && b === p2) || (a === p2 && b === p1)); })();
   let linkOld = 0;
   // the share of the threads drawn on the shelves at this cloud_net (eased, a function of the time: seeking works)
   const shelfKeep = () => (linkOld || U.uDim.value >= 0.01 ? 1 : SHELF_KEEP + (1 - SHELF_KEEP) * smooth(clamp(U.uNet.value, 0, 1)));
-  links.onBeforeRender = (rd, sc, camera) => {
-    let k = 1;
-    if (U.uDim.value < 0.01) {
-      _lp.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(_lm.copy(set.group.matrixWorld).invert());
-      k = clamp(_lp.length() / NEAR.line, NEAR.lo, 1);
-    }
-    const nk = Math.max(1, Math.round(k * shelfKeep() * nLK)), g = nLK / nk;
+  // (just before the threads are drawn, so the set's fade (set.uA, which may be set after update) is the one drawn with;
+  // the params alone decide, never the view)
+  links.onBeforeRender = () => {
+    const nk = Math.max(1, Math.round(shelfKeep() * nLK)), g = nLK / nk;
     // the brightest any thread but the pair's can be now (the shader's linkTop without the pair's term, times the gain)
     const top = set.uA.value * U.uLinks.value * 0.024 * (0.4 + 0.6 * U.uNet.value) * (1 + 5 * U.uDim.value) * (1 + 0.25 * U.uDim.value) * (1 + 1.35 * U.uAlive.value) * g;
     if (!linkOld && top < 0.0029) { lg.setDrawRange(0, pairFirst ? 2 : 0); U.uKeepL.value = 1; return; }
@@ -467,13 +466,16 @@ void main() {
       linkOld = thinOff();
       // the threads are not drawn while none can show (the shader's linkTop, a little under its cull): thousands of
       // long chords at alpha 0 in the drift cloud cost a headset most of its frame (from the params only, so seeking works)
-      // (times the largest gain the thinning can give, 1 / (NEAR.lo * SHELF_KEEP) while nothing is dimmed: the draw hook
-      // then decides with the real gain, so it never draws what the shader culls nor leaves out what it would show)
-      const gMax = U.uDim.value < 0.01 ? 1 / (NEAR.lo * SHELF_KEEP) : 1;
+      // (times the largest gain the shelves' share can give, 1 / SHELF_KEEP while nothing is dimmed: the draw hook then
+      // decides with the real gain, so it never draws what the shader culls nor leaves out what it would show)
+      const gMax = U.uDim.value < 0.01 ? 1 / SHELF_KEEP : 1;
       links.visible = set.uA.value * (U.uLinks.value * 0.024 * (0.4 + 0.6 * U.uNet.value) * (1 + 5 * U.uDim.value) * (1 + 0.25 * U.uDim.value) * (1 + 1.35 * U.uAlive.value) * gMax + 0.85 * U.uPair.value) >= 0.0028;
-      // keep clear: in a headset nothing nearer than 0.35 m to the head; on a screen a little room round the camera
+      // close up: in a headset nothing fades near your head (the owner, 3 December 2026: "i want to see the networks up
+      // close"; until then everything within 0.35 m faded out); on a screen a little room round the camera, so points
+      // never fill the screen as the camera flies through (uNearU, in the set's units; a headset's 0.001 only keeps the
+      // shader's smoothstep edges apart)
       const xr = !!(GL.renderer && GL.renderer.xr && GL.renderer.xr.isPresenting);
-      U.uNearM.value = xr ? 0.35 : 0; U.uNearU.value = xr ? 0.001 : 0.09;
+      U.uNearM.value = 0; U.uNearU.value = xr ? 0.001 : 0.09;
       const lv = clamp(Math.round(s.cloud_level), 0, 2), f = Math.round(s.cloud_focus), p = Math.round(s.cloud_pick);
       refillColours(lv);
       refillFlags(f >= 0 && f < CM.n ? f : -1, valid(p) ? p : -1, s.cloud_pair > 0.001 ? Math.round(s.pair_s1) : -1, s.cloud_pair > 0.001 ? Math.round(s.pair_s2) : -1);
