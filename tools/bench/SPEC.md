@@ -214,7 +214,7 @@ pictures (the page fails a 21st `pic` step: *no picture: at most 20 a job*).
 | `explore` | `tab` (index or the tab's `data-tab` id, optional) | `APP.enterExplore`, then `showTab` | `{ tabs, tab }` |
 | `set` | `name`, `value` (6.3 table) | borrows one setting until the job ends | `{ name, was, now }` |
 | `measure` | `sec` (1 to 600), `name` | a segment of the recorder (section 6) | a segment (6.2) |
-| `rays` | `hand` 0 or 1 (default 1), `preset` (`sweep`, `circle`, `still`) or `path`, `sec`, `press` (list of `{ at, down }`), `measure` (bool) | pretend controller rays (section 7) | `{ frames, hovers, pressed }` and, measured, the segment |
+| `rays` | `hand` 0 or 1 (default 1), `preset` (`sweep`, `circle`, `still`) or `path`, `sec`, `press` (list of `{ at, down }`), `measure` (bool), `world` (bool, v268: the path in three.js's reference space, not the head's) | pretend controller rays (section 7) | `{ frames, hovers, pressed }` and, measured, the segment |
 | `pic` | `w` (320 to 1280, default 960), `q` (0.5 to 0.92, default 0.8) | the left eye's picture (section 1.7), posted as `pic?n=` | `{ n, w, h, bytes }` or `err` |
 | `probe` | `name` (`^[a-z][a-z0-9-]{0,31}$`), `args` (JSON, at most 8 KB) | runs `bench/probes/<name>.js` (section 10) | what the probe returns, at most 64 KB |
 | `script` | `code` (text: the body of an async function `(api, args)`), `args` (JSON, at most 8 KB), `limit` (seconds, 1 to 3600, optional) | runs the code as a probe runs (section 14); only on a relay with `--bench-scripts` | what the code returns, at most 64 KB |
@@ -357,7 +357,8 @@ degrees, a slow raster of four rows over `sec`; `circle` a 15-degree cone once e
 `path`: at most 600 points `{ at (s), p: [x, y, z], q: [x, y, z, w] }` or `{ at, p, look: [x, y, z] }`, eased linearly.
 `out.hovers`: how many frames the story's ray hit something, read after the story's frame from whether its dot was
 visible (`HOST.cur.peek('XR.ctrls[0].dot.visible')` and `[1]`: two fixed expressions, no job text; the built stories
-and the studio have them, a hand-written story without them gives `hovers: null`).
+and the studio have them, a hand-written story without them gives `hovers: null`); with no story, on the shell's own
+Stories screen (v268), how many frames that hand's ray was on a card or its header (`HOST.home.hovered(hand)`).
 Needs a session (`needs a headset session` otherwise).
 
 ## 8. The cloud's tool (`tools/bench/bench.mjs`)
@@ -610,7 +611,8 @@ text left open.
   lying on a table points anywhere. Presses also dispatch `select` before `selectend`.
 - **`pic` on a page** reads the canvas (the notebook's `grabPage`); its `out` says `xr`. The headset's menu is closed as a
   job begins in a session (developer mode opens it on What is new), so pictures show the story.
-- **The probe API** adds `rays(o)` (a `rays` step from inside a probe: `hand`, `preset`, `sec`, `measure`) and
+- **The probe API** adds `rays(o)` (a `rays` step from inside a probe: `hand`, `preset`, `sec`, `measure`, and since v268
+  `path`, `press` and `world`, so a script can aim at a card of the shell's own Stories screen) and
   `session()` (`''`, `'vr'`, `'ar'`). The probes shipped: `picks` (the explore pick's cost a frame: the story's `pickWith`
   timed by fixed expressions and put back; the caches themselves live inside the sets and are not read), `scene`
   (counts by set, lines and points among them), `loads` (`LOAD.ms`). Plans: `quick`, `dev`, `picking`.
@@ -698,6 +700,10 @@ ceiling and one on its side would see the story on its side.
   an explore view spins its scene by itself), and `why` when it was not applied (`no headset session`, `the fixed view
   failed: ...`). `rig` and `world` are the number to compare: with the fixed view they are the same run to run and
   headset pose to headset pose; `y`, `pitch`, `roll` say how it really lay.
+- **With no story** (v268: the shell's own Stories screen, `HOST.home`, `HOST.cur` null): the fixed view is still placed,
+  but the Recenter step reads `HOST.cur` and quietly does nothing (the home is not recentred, `placed` still says true),
+  `rig` and `world` come out `null`, and the replay's head pose (`headPose`, `HOST.cur.peek`) answers nothing. Only `head`
+  and `view` describe such a placement; `rays` counts its hovers from `HOST.home.hovered`.
 - **What still varies with the headset's pose.** The passthrough picture behind the story in AR (the real room, seen
   from wherever the headset lies: the eye pictures differ there, and the compositor's cost of passthrough is the
   headset's own); occlusion's depth (the real surfaces in front of the lenses: a desk under a headset lying face down

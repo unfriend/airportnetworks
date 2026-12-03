@@ -1,17 +1,17 @@
 {
   "app": "networks",
-  "version": "networks-v267",
+  "version": "networks-v269",
   "format": "networks-64",
   "shell": {
-    "n": 267,
-    "id": "54f07ce383d807b4"
+    "n": 268,
+    "id": "ce68b27335a7129e"
   },
   "list": "d095202279b28c9e",
   "stories": {
     "studio": {
-      "fp": "6555720b6b7f49d4",
-      "needs": 259,
-      "build": "c96074add20faa7d"
+      "fp": "9b2a52f6fc839215",
+      "needs": 268,
+      "build": "bb684c6bb5108a0b"
     }
   },
   "packages": {
@@ -68,7 +68,7 @@
       "needs": 188
     },
     "exposome": {
-      "fp": "65990bc6f30522a0",
+      "fp": "3c9e04fc43360613",
       "needs": 188
     },
     "proteins": {

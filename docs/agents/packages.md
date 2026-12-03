@@ -8,15 +8,15 @@
 - 179: The relay (`relay/server.mjs`) (0.8 KB)
 - 190: Shared rooms (1.2 KB)
 - 204: Miniatures (v190) (1.3 KB)
-- 218: The rules a package keeps (0.3 KB)
-- 224: The app's own stories as packages (v185) (3.7 KB)
-- 261: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.3 KB)
-- 341: Writing one (12.4 KB)
-  - 352: The template (`tools/packages/template/`) (3.1 KB)
-  - 386: The example (`packages/hello/`) (2.5 KB)
-  - 415: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 438: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 467: Checking one (`tools/packages/check.mjs`) (0.5 KB)
+- 218: The rules a package keeps (0.4 KB)
+- 225: The app's own stories as packages (v185) (3.7 KB)
+- 262: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.3 KB)
+- 342: Writing one (12.4 KB)
+  - 353: The template (`tools/packages/template/`) (3.1 KB)
+  - 387: The example (`packages/hello/`) (2.5 KB)
+  - 416: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 439: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 468: Checking one (`tools/packages/check.mjs`) (0.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -218,7 +218,8 @@ there in v190 (names unchanged); `packages/hello/` and `tools/packages/template/
 ## The rules a package keeps
 
 The story rules of `AGENTS.md` hold for a package as for a story: `HOST.makeRenderer`, `HOST.go`, sound only through
-`HOST.audio`, never navigating, never reading A or X, `dispose()` clearing its timers, the shared hooks. `SPEC.md`, "The
+`HOST.audio`, never navigating, never reading A or X, `dispose()` clearing its timers, the shared hooks, never marking
+anything `.shell = true` (v268: only the shell's `home.js` marks its frame loop so). `SPEC.md`, "The
 rules a package keeps", lists what `tools/packages/check.mjs` fails on.
 
 ## The app's own stories as packages (v185)

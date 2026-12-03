@@ -121,7 +121,8 @@ Experiments set (list "experiments"), or hidden (list "hidden": only in develope
 mode and by their address, #<key>). node tools/packages/scan.mjs lists them in
 packages/index.json; tools/packages/SPEC.md says how to write one. One hidden
 package is the app's own: packages/landing/ (v267), the headset's Stories screen
-with no story, opened when you enter VR or AR from the start page.
+with no story. Since v268 the shell draws that screen itself (home.js, built from
+tools/home/); the landing package is opened only if home.js is missing.
 
 The design room (a table with a small model of every prop of the stories) is
 put away for now (v217): it is no longer in the app; its sources stay in
@@ -190,9 +191,12 @@ its circle) moves every item there again, for everyone (one Undo step).
   its arrows (W, E, R: move, turn, size); Walk lets you walk through the scene,
   where the trigger cubes act. In a headset point and pull the trigger to pick,
   hold the grip to carry, both grips to size; in VR the sticks walk and turn,
-  and steer what you carry. Click the left stick twice for the other way of using
-  them: the sticks move you, also while you carry something, which comes along
-  (carry it far across the scene); twice again for the studio's own.
+  and steer what you carry: the left sizes it and turns it like a wheel, its
+  top to that side; the right pushes it and spins it, each about its own
+  axes; hold the carrying hand's trigger to swap the two. Click the left stick
+  twice for the other way of using them: the sticks move you, also while you
+  carry something, which comes along (carry it far across the scene); twice
+  again for the studio's own.
 - Behaviours: an object, a shape or an empty can look at people, follow them,
   keep away from them or follow another item (Behaviour on its card, with whom
   it reacts to: the nearest or the first to come close, and how far and how
@@ -357,7 +361,9 @@ In a shared room the headset's menu is a short one for visitors (play, start
 again, sound, subtitles, leave the circle, line up again) unless the Shared
 dialog's switch says Menus: full; staff unlock one headset by holding both
 sticks down for 2 seconds (the same again locks it).
-The start screen is the landing page (no hash, or #stories). The address
+The start screen is the landing page (no hash, or #stories). Press VR or AR there and
+the headset opens the Stories screen with no story loaded behind it (v268); a story
+that cannot open keeps you in the headset and says why on the screen's header. The address
 follows you: #stories on the Stories screen (page or headset), #airports,
 #proteins, #spatial, #lbi, #nmd, #endo, #pet, #micro, #ovary, #qubits, #mutation, #topo, #soil, #cdk5, #exposome, #ppicell, #pass, #flock, #robots or #tutorial in a story, so links can be shared and open that story
 directly (proteins.html and spatial.html forward there). Taking the headset off and on returns to the Stories menu

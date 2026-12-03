@@ -761,6 +761,7 @@ function paintXR(c, gp, dt) {
   tp.position.copy(tip); tp.scale.setScalar(Math.max(0.003, PAINT.width / 2));
   tp.material.color.set(PAINT.brush === 'eraser' ? '#ffffff' : cpkPaintColour());
   const b = gp.buttons && gp.buttons[0], down = !!b && (b.pressed || b.value > 0.1), f = b ? clamp(b.value > 0 ? b.value : b.pressed ? 1 : 0, 0.1, 1) : 1;
+  if (trigHeld(c, down)) return;   // (the trigger of a hand that carries something only swaps its sticks, and held on after the carry paints nothing until it is up: e8_xr.js)
   GL.world.getWorldQuaternion(_pxq).invert();
   _pxn.set(0, 1, 0).transformDirection(c.g.matrix).applyQuaternion(_pxq);
   if (down && !c.pnDown) {

@@ -41,7 +41,7 @@ and its authors: `docs/agents/stories.md` and `docs/data-and-permissions.md`.
 | `zoom` | One thread | built | Experiments; one zoom from the Earth to a gene; pastes lbi's `web.js`, `body.js`, `atp.js`, micro's `organs.js`, ppicell's cell and data |
 | `dive` | All the way in | built | Experiments; one unbroken zoom from the Earth to the double helix, a scale always on screen; pastes lbi's `web.js`, micro's `organs.js`, zoom's `nucleus.js` |
 | `cellstress`, `hello` | Cell stress test, the example package | built | Experiments |
-| `landing` | Stories | built | hidden, the shell's own (v267): the headset's Stories screen with no story, opened by `HOST.bare`; never a card or a page story |
+| `landing` | Stories | built | hidden, the shell's own (v267): the headset's Stories screen with no story; since v268 only the fallback, used by `HOST.bare` when `home.js` is missing or refused; never a card or a page story |
 
 Besides the stories there is one page that is not a story (`STORY_EXTRA` in `stories/list.js`, on no Stories
 screen): the studio (`stories/studio.js`, `#studio`: the owner's own models, trigger cubes and sounds placed
@@ -61,6 +61,7 @@ The files an agent needs before it knows where to look; every file and folder is
   `node tools/packages/scan.mjs`. Narrations are `packages/<key>/audio/narration.mp3`.
 - `stories/list.js` - `STORY_EXTRA` (the studio); `stories/studio.js` and its two parts loaded on demand
   (`studio-convert.js`, `studio-edit.js`) are built from `tools/studio/`.
+- `home.js` - the shell's own headset Stories screen (`HOST.home`, v268), built from `tools/home/` (`docs/agents/shell.md`).
 - `shared.js` - the shared-room client (`HOST.collab`, `HOST.room`) and the headset menu.
 - `sw.js` - the service worker (`VERSION`, `SHELL`); `version.json` and `whatsnew/` are written by
   `tools/release.mjs`, `whatsnew.json` by hand at every release.
@@ -105,7 +106,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
 
 ## The app in brief
 
-- Enter VR or AR from the start page (`HOST.bare`) opens `landing` outside a shared room (v267), the first story in one.
+- Enter VR or AR from the start page (`HOST.bare`) opens the shell's own Stories screen, `HOST.home` in `home.js` (v268), with no story loaded, outside a shared room (the first story in one); `landing` only if `home.js` is missing or refused (`docs/agents/shell.md`, "The start screen and the address").
 - `HOST.start(key)` loads `packages/<key>/main.js` (the studio: `stories/studio.js`), disposes the old story,
   removes every listener it added and runs the new factory; `HOST.swap(key)` does the same in place. A VR/AR
   session survives a change of story: the new story calls `xrAdopt()`.
@@ -240,6 +241,7 @@ of step).
 | `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` | `tools/studio/` | `node tools/studio/build.mjs` (commit all three) |
 | `packages/<key>/main.js` of a built story | `packages/<key>/src/` | `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs` |
 | `packages/index.json` | `packages/*/` and `packages/order.json` | `node tools/packages/scan.mjs` |
+| `home.js` | `tools/home/` (pastes `tools/engine/` parts) | `node tools/home/build.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) |
 | `lowpoly.js`, `packages/<key>/minis.js` | `tools/lowpoly/`, `packages/<key>/src/minis.js`, `src/props.json` | `node tools/lowpoly/build.mjs` (each miniature under 1,200 triangles, `tris` exact) |
 | `examples/<name>` | `tools/studio/xp/`, `tour/`, `tracker-guide/`, `dub/`, `smallworld/` | that folder's `make.mjs` (`--check`; the guide's voice: `voice.mjs` first) |
 | `tools/studio/test/scenes/` | `tools/studio/test/make.mjs` | the same, then `node tools/studio/scan.mjs tools/studio/test/scenes --check` |
@@ -252,6 +254,8 @@ of step).
   layout stored there (`LAYOUT_DATA`): after editing its lists, its cell or `solveLayout()`, run
   `node packages/spatial/src/layout.mjs` (`--check`), then spatial's build and the pass build.
 - Rebuild the dependants after a shared source changes (`node tools/engine/all.mjs` builds them all):
+  `tools/engine/e5_xr.js` and `e6_panels.js` parts named in `tools/home/e5.js` and `e6.js` also go into `home.js`, a shell
+  file: rebuild it and bump `VERSION`;
   `tools/engine/*.js` and `kit.js` (every built story; `kit.js` also the studio), `packages/lbi/src/sets/body.js`
   (pet, micro, ovary, topo), `tissue.js` (micro), `web.js` (soil), `packages/micro/src/sets/organs.js` (pet,
   micro, topo), `packages/nmd/src/sets/motor.js` and `data.js` (endo), `packages/topo/src/sets/look.js` (soil,

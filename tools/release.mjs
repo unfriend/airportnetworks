@@ -72,13 +72,18 @@ if (!STAMP.test(index)) fail("index.html has no shell stamp (shell: { n: 0, id: 
 // new page an old list, naming stories that have moved into packages since. Not part of the shell's id.)
 const LISTTAG = /<script src="stories\/list\.js(\?v=[0-9a-f]*)?"><\/script>/;
 if (!LISTTAG.test(index)) fail('index.html does not load stories/list.js as <script src="stories/list.js?v=0"></script>');
+// (v268: home.js, the shell's own headset Stories screen built from tools/home/, loaded as home.js?v=<its fingerprint>,
+// stamped here as the list is; unlike the list it is part of the shell's id: a change to it, or to an engine part it
+// pastes, is a release)
+const HOMETAG = /<script src="home\.js(\?v=[0-9a-f]*)?"><\/script>/;
+if (!HOMETAG.test(index)) fail('index.html does not load home.js as <script src="home.js?v=0"></script>');
 // (the shell's modules loaded on demand, HOST.mods, v226 review: their fingerprints stamped into index.html's MODS_FP, so a
 // page fetches <file>?v=<fp> and refuses a file of another release. Not part of the shell's id: the files themselves are)
 const MODS = { occlusion: 'occlusion.js', ships: 'ships.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js' }, MODSTAMP = /const MODS_FP = \{[^}\n]*\};/;
 if (!MODSTAMP.test(index)) fail('index.html has no MODS_FP stamp (const MODS_FP = {};, in HOST.mods)');
 const shellText = [
-  index.replace(STAMP, 'shell: {},').replace(MODSTAMP, 'const MODS_FP = {};').replace(LISTTAG, '<script src="stories/list.js"></script>').replace(/^<(title>|meta (name="(description|twitter:[^"]*)"|property="og:[^"]*"))[^\n]*$/gm, ''),
-  read('shared.js'), read('three.min.js'), read('peerjs.min.js'), read('output.js'), read('sfx.js'), read('occlusion.js'), read('ships.js'), read('notes.js'), read('perfrun.js'), read('bench.js'),
+  index.replace(STAMP, 'shell: {},').replace(MODSTAMP, 'const MODS_FP = {};').replace(LISTTAG, '<script src="stories/list.js"></script>').replace(HOMETAG, '<script src="home.js"></script>').replace(/^<(title>|meta (name="(description|twitter:[^"]*)"|property="og:[^"]*"))[^\n]*$/gm, ''),
+  read('shared.js'), read('home.js'), read('three.min.js'), read('peerjs.min.js'), read('output.js'), read('sfx.js'), read('occlusion.js'), read('ships.js'), read('notes.js'), read('perfrun.js'), read('bench.js'),
   read('ik.js'), read('bodies.js'), read('flight.js'),
 ].join('\n\u0000\n');
 const id = fingerprint(shellText);
@@ -122,6 +127,7 @@ const STORY_RUN = /'\.\/stories\/[^']+\.js'(, '\.\/stories\/[^']+\.js')*/;
 if (!STORY_RUN.test(swText)) fail('sw.js has no SHELL story files for tools/release.mjs to keep');
 const swOut = swText.replace(STORY_RUN, () => storyFiles);
 const stamped = index.replace(STAMP, `shell: { n: ${n}, id: '${id}', format: '${format}' },`).replace(LISTTAG, `<script src="stories/list.js?v=${fingerprint(read('stories/list.js'))}"></script>`)
+  .replace(HOMETAG, `<script src="home.js?v=${fingerprint(read('home.js'))}"></script>`)
   .replace(MODSTAMP, `const MODS_FP = ${JSON.stringify(Object.fromEntries(Object.entries(MODS).map(([m, f]) => [m, fingerprint(read(f))])))};`);
 
 // what is new in this release (whatsnew.json, by hand): it names this release, and its lists are sentences
@@ -167,7 +173,10 @@ if (check) {
   let scanOk = true;
   // (a copy without the packages' scan, a test's, has no index to check)
   if (fs.existsSync(path.join(root, 'tools/packages/scan.mjs'))) try { execFileSync(process.execPath, [path.join(root, 'tools/packages/scan.mjs'), '--check', '--root', root], { stdio: 'inherit' }); } catch (e) { scanOk = false; }
-  const ok = hadOut === out && stamped === index && scanOk && !stateStale.length, ws = wstale(), swOk = swOut === swText;
+  // (v268: home.js built from tools/home/ as it is now; a copy without tools/home/, a test's, has nothing to check)
+  let homeOk = true;
+  if (fs.existsSync(path.join(root, 'tools/home/build.mjs'))) try { execFileSync(process.execPath, [path.join(root, 'tools/home/build.mjs'), '--check'], { stdio: 'inherit' }); } catch (e) { homeOk = false; }
+  const ok = hadOut === out && stamped === index && scanOk && homeOk && !stateStale.length, ws = wstale(), swOk = swOut === swText;
   console.log(hadOut === out && stamped === index ? `version.json and index.html's stamp are current (${version}, shell ${n})` :
     `${hadOut !== out ? 'version.json' : "index.html's stamp"} is out of date: run node tools/release.mjs`);
   console.log(swOk ? "sw.js's story files are current" : "sw.js's SHELL story files are out of date (stories/list.js): run node tools/release.mjs");

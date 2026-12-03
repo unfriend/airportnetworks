@@ -1142,7 +1142,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   async function rays(s, J, rec) {
     if (!HOST.session || !HOST.renderer) throw new Error('needs a headset session');
     await viewKeep(J);
-    return drive({ hand: s.hand === 0 ? 0 : 1, sec: +s.sec || 10, fn: pathFn(s), press: s.press }, J, s.measure ? rec : null, 'rays');
+    return drive({ hand: s.hand === 0 ? 0 : 1, sec: +s.sec || 10, fn: pathFn(s), press: s.press, world: !!s.world }, J, s.measure ? rec : null, 'rays');
   }
   // one pretend hand's run (rays, and the studio's editing, v241): o { hand, sec, fn (t, pos, q), world (fn's pose is in
   // three.js's space, not the head's), H (the head's frame, else read at the first frame), press, grip ([{ at, down }]: the
@@ -1400,7 +1400,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   function post(t, fr) {
     B.frameN++;
     const RY = B.rays;
-    if (RY && RY.H && RY.hoverOk) { try { if (HOST.cur.peek(DOT[RY.hand])) RY.hovers++; } catch (e) { RY.hoverOk = false; } }
+    // (v268: with no story, the shell's own Stories screen, HOST.home: its own count of a ray on a card)
+    if (RY && RY.H && RY.hoverOk) { try { if (!HOST.cur && HOST.home && typeof HOST.home.hovered === 'function') { if (HOST.home.hovered(RY.hand)) RY.hovers++; } else if (HOST.cur.peek(DOT[RY.hand])) RY.hovers++; } catch (e) { RY.hoverOk = false; } }
     if (B.picWant && (fr || !HOST.session)) grabNow(fr);   // (in a session, a session frame: never the page canvas)
     if (B.viewAsk && fr) { const a = B.viewAsk; B.viewAsk = null; a(fr); }   // (a session frame only)
   }
@@ -1686,7 +1687,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       peek: expr => HOST.cur.peek(expr), frames: go(n => { const n0 = B.frameN; return until(() => B.frameN >= n0 + Math.max(1, +n || 1), 60000, 'no frames came', V); }),
       wait: go(async ms => { await sleep(Math.max(0, Math.min(600000, +ms || 0))); if (V.stop) throw new Stop(V.stop); }), until: go((f, ms) => until(f, Math.min(600000, +ms || 10000), 'the probe\'s wait timed out', V)),
       measure: go(sec => measure(rec, Math.min(600, Math.max(1, +sec || 1)), 'probe', V)),
-      rays: go(o => rays(Object.assign({ sec: 10, preset: 'sweep' }, o && typeof o === 'object' ? { hand: o.hand === 0 ? 0 : 1, sec: Math.min(600, Math.max(0.5, +o.sec || 10)), preset: ['sweep', 'circle', 'still'].includes(o.preset) ? o.preset : 'sweep', measure: !!o.measure } : {}), V, rec)),
+      // (v268: a path, presses and world (the path in three.js's space, not the head's) passed on too, so a script can aim at a card)
+      rays: go(o => rays(Object.assign({ sec: 10, preset: 'sweep' }, o && typeof o === 'object' ? Object.assign({ hand: o.hand === 0 ? 0 : 1, sec: Math.min(600, Math.max(0.5, +o.sec || 10)), preset: ['sweep', 'circle', 'still'].includes(o.preset) ? o.preset : 'sweep', measure: !!o.measure },
+        Array.isArray(o.path) ? { path: o.path } : {}, Array.isArray(o.press) ? { press: o.press } : {}, o.world ? { world: true } : {}) : {}), V, rec)),
       renderer: () => { const I = HOST.renderer && HOST.renderer.info; return I ? { info: { render: Object.assign({}, I.render), memory: Object.assign({}, I.memory), programs: I.programs ? I.programs.length : 0 } } : null; },
       session: () => xrNow(),
       // (SPEC 23.2: a switch the story reads through HOST.bench.ab, set for the rest of the job)

@@ -1,0 +1,32 @@
+{
+  "version": "networks-v268",
+  "date": "2026-12-03",
+  "new": [
+    "Enter VR or AR from the start page now opens the Stories screen drawn by the app itself, with no story loaded behind it.",
+    "Pick a card and that story opens in the same headset view, where the cards stood.",
+    "If a story cannot open, you stay in the headset and the line under the screen's title says why for a few seconds.",
+    "The menu, Recenter, Anchor and the Update question now work on that screen, and a spaceship can be flown there.",
+    "Leave the headset view from that screen and you are back on the start page.",
+    "Stories themselves are unchanged; if the new screen is ever missing, the old Stories screen opens instead."
+  ],
+  "test": [
+    "On the Quest, on the start page, press VR: the stars and the arch of story cards appear. Point at a card: it lights up.",
+    "Press the trigger on a card and let go: the loading card, then the story, at the same place. Try the pinch with your hands too.",
+    "Press the trigger on one card, move to another and let go: nothing should start.",
+    "Open the menu on the Stories screen (a stick's click): the tabs open, Recenter and Exit work, and the cards do not light up behind the menu.",
+    "Press Anchor and Place again from the menu, then press a card: the story should stand at the place you chose.",
+    "Take the headset off for a few seconds and put it back: the cards should be in front of you again.",
+    "Exit from the Stories screen: the start page again, VR offered, nothing loaded.",
+    "If an update is offered while you are on the Stories screen, its question should appear and answer to the trigger."
+  ],
+  "untested": [
+    "How the new Stories screen looks and feels in a real headset: the cards, the stars, the rays, comfort and placement (checked with a pretend headset only).",
+    "The trigger, the pinch and hand tracking on a card, and how a release feels (checked with pretend controllers).",
+    "How the hand-over looks to the wearer: the cards, then the loading card, then the story.",
+    "Anchors, Place again and Recenter on the Stories screen, and after a reload.",
+    "Flying a spaceship on the Stories screen, and passthrough (AR) there.",
+    "Joining a shared room from the Stories screen: the cards hide and the room's story opens in their place.",
+    "The Update question pressed on the Stories screen in a headset.",
+    "The hover tick and the click on the cards (unheard)."
+  ]
+}

@@ -718,29 +718,27 @@ const LOOK = {
   thread: '#ffe08a', shared: '#ffffff', disease: '#ff6b5a', substance: '#46d9ff', protein: '#8fb3ff', none: '#8a8f99',
 };
 
-// Fill when close (v239): what keeps a Quest 3 at 120 Hz when the head comes near a scene. Its graphics chip pays for
-// every pixel a see-through layer covers, and a scene three times nearer covers about three times the pixels: the cell
-// with its threads ran at 9.8 ms a frame (37 frames missed of 1,200) with the head a third of the way in, at 8.33 from
-// the story's own distance (docs/agents/stories.md, "Frame time in a headset"). So, from the story's distance in,
-//  - threads thin out: a thread is kept while its own number (aKeep, 0..1, fixed per thread) is under the share kept,
-//    the view distance over NEAR.line or NEAR.cell (in the set's units), at least NEAR.lo; the kept ones brighten by as much, so the
-//    sum of light stays the same and the pixels drawn stay about what they were at that distance;
+// Close up (v239, changed 3 December 2026): what a near view costs a Quest 3, and what this story does about it. Its
+// graphics chip pays for every pixel a see-through layer covers, and a scene three times nearer covers about three times
+// the pixels: the cell with its threads ran at 9.8 ms a frame (37 frames missed of 1,200) with the head a third of the
+// way in, at 8.33 from the story's own distance (docs/agents/stories.md, "Frame time in a headset"). Until v267 threads
+// thinned out from the story's distance in (since v239: down to 30 % close up, the kept ones as much brighter) and the
+// cloud faded everything within 0.35 m of the head. The owner, 3 December 2026 ("i want to see the networks up close"): both
+// are gone. Every network is drawn whole however near you come, each thread as bright as from the story's distance; the
+// cost is frame time close up (a Quest 3 held 120 Hz in the bench's near and inside views that day, its graphics chip
+// busy 75 % where it had been 47: docs/agents/stories.md, "Frame time in a headset").
+// What stays, none of it hangs on the distance:
 //  - points grow more slowly: nearer than NEAR.pt a point grows as the square root of how much nearer it is, not in full
-//    (its pixels as the distance, not as its square);
-//  - a closed skin seen from outside draws its near side only, with the alpha its two sides gave together (sets/cell.js).
-// All of it reads only the view (modelViewMatrix): nothing per frame in script, and a seek changes nothing.
-// (line: about the bench's fixed view, so every thread is drawn from the story's own distance and the counts printed hold
-// there; cell: the cell's threads (a substance's, and the many substances' sample) from a little further, 5.5, so about
-// 0.8 of them from the story's distance, where they bundle in a few hundred layers: their labels say "at most")
+//    (its pixels as the distance, not as its square); it never shrinks or fades as you come closer;
+//  - a closed skin seen from outside draws its near side only, with the alpha its two sides gave together (sets/cell.js);
+//  - the shares below (thinLines, the cloud's SHELF_KEEP, the many substances' sample): the same from every distance.
+// All of it reads only the view (modelViewMatrix) or the params: nothing per frame in script, and a seek changes nothing.
 // (dis: the interactome's disease dots, few and each a disease, so read up close: they grow as the distance to the power
 // 0.25 nearer than NEAR.pt, not 0.5, and what they lose in area they win back in brightness, up to full: alpha costs no
 // pixels, and the near view keeps its warm salmon dots rather than turning blue-white; review of v239)
-const NEAR = { line: 4.2, cell: 5.5, lo: 0.3, pt: 2.8, dis: 0.25 };
-// GLSL for a set's vertex shaders (K.points' and K.lines' head): the view's distance from the object's own origin in its
-// own units (a headset's world scale taken out), the share of threads kept there, and a point's size held from NEAR.pt in
+const NEAR = { pt: 2.8, dis: 0.25 };
+// GLSL for a set's vertex shaders (K.points' head): a point's size held from NEAR.pt in (a headset's world scale taken out)
 const NEAR_GLSL = `
-float nearD() { return length((modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz) / length(modelViewMatrix[0].xyz); }
-float nearKeep(float ref) { return clamp(nearD() / ref, ${NEAR.lo.toFixed(2)}, 1.0); }
 float nearPtE(float px, vec4 mv, float e) { return max(1.5, px * pow(clamp(-mv.z / (${NEAR.pt.toFixed(2)} * length(modelViewMatrix[0].xyz)), 0.0, 1.0), e)); }
 float nearPt(float px, vec4 mv) { return nearPtE(px, mv, 0.5); }
 `;
@@ -749,13 +747,6 @@ float nearPt(float px, vec4 mv) { return nearPtE(px, mv, 0.5); }
 // pixels: the interactome's warm hubs and salmon disease dots keep their light up close; review of v239)
 const nearPtLit = (mv, e = 0.5, cap = 2) => `
   float p0_ = gl_PointSize; gl_PointSize = nearPtE(p0_, ${mv}, ${e.toFixed(2)}); vA *= min(${cap.toFixed(2)}, p0_ * p0_ / (gl_PointSize * gl_PointSize));`;
-// the vertex code that thins a K.lines material (aKeep: the thread's own number, the same at both ends of each segment;
-// ref: the distance in the set's units from which every thread is drawn; gain: GLSL, how much of the light lost the kept
-// ones win back, 1 all of it, 0.5 as the square root: for threads that are only a background, whose full light would
-// outshine what the chapter shows)
-const nearLines = (ref = NEAR.line, gain = '1.0') => `
-  float kp_ = nearKeep(${ref.toFixed(2)});
-  if (aKeep >= kp_) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; } else if (aKeep >= 0.0) vA /= pow(kp_, ${gain});`;
 // Fill from a faint layer (v241): a Quest 3 pays for every fragment a line rasterises, also one at alpha 0 that the
 // fragment shader discards, and a layer dimmed by a param costs what it cost at full. So
 //  - a K.lines segment not yet revealed (its start's aT past uReveal: the whole segment is discarded) is moved off the
@@ -766,7 +757,9 @@ const nearLines = (ref = NEAR.line, gain = '1.0') => `
 // (v241 counts, line pixels over a Quest 3 eye, 2064 x 2208 at 96 degrees, from the story's views: the contacts 0.92
 // layers in the cell, 0.83 sorted, at any ppi_links, now 0.46 at full, 0.28 at 0.45, 0.21 at 0.25; the many substances'
 // threads 0.81 over the substance's 0.34, now 0.40 over 0.09. The cell's threads that held 8.33 ms were 0.47.)
-// (a headset A/B, developer only: window.__exposomeDev = { old: true } draws these layers as before v241, honoured only
+// (a headset A/B, developer only: window.__exposomeDev = { old: true } draws these layers with none of their shares,
+// every thread at its own light and the segments not yet revealed rasterised: as before v241 (and v249's shelves in
+// sets/cloud.js), less v239's thinning by distance, which is gone for everyone since 3 December 2026. Honoured only
 // while developer mode or the bench is on (the shell's HOST.dev.on(), HOST.bench.on(), as the muscle story's tower), or in
 // the set's harness (no shell); each set's update copies it into uThinOff, which every material below shares: THIN in its
 // uniforms, THIN_GLSL in its head. This device only, never in collab.state())
@@ -783,17 +776,16 @@ function revealCut(K, geo, nv) {
   for (let v = 0; v + 1 < m; v += 2) a[v] = a[v + 1] = Math.min(T[v], T[v + 1]);
   A.needsUpdate = true;
 }
-// the vertex code that thins a K.lines material by a share (GLSL, 0..1) on top of nearKeep(ref): a thread is kept while
-// its aKeep is under nearKeep * share; the kept ones win back the near thinning by gain (as nearLines) and are divided by
-// lift (GLSL: what of the share they win back as light, and any dimming the code after this multiplies in again); with
-// uThinOff, the share and lift are 1 (only the near thinning, as before)
-const thinLines = (ref, share, gain = '1.0', lift = '1.0') => `
-  float kp_ = nearKeep(${ref.toFixed(2)}), ks_ = uThinOff > 0.5 ? 1.0 : clamp(${share}, 0.0, 1.0), kl_ = uThinOff > 0.5 ? 1.0 : (${lift});
-  if (aKeep >= kp_ * ks_) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; } else if (aKeep >= 0.0) vA /= pow(kp_, ${gain}) * kl_;`;
+// the vertex code that thins a K.lines material by a share (GLSL, 0..1), the same from every distance: a thread is kept
+// while its aKeep is under the share, and the kept ones are divided by lift (GLSL: what of the share they win back as
+// light, and any dimming the code after this multiplies in again); with uThinOff, the share and lift are 1 (every thread)
+const thinLines = (share, lift = '1.0') => `
+  float ks_ = uThinOff > 0.5 ? 1.0 : clamp(${share}, 0.0, 1.0), kl_ = uThinOff > 0.5 ? 1.0 : (${lift});
+  if (aKeep >= ks_) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vA = 0.0; } else if (aKeep >= 0.0) vA /= kl_;`;
 // a geometry's aKeep: one number per thread (below 0: always drawn, as it is), every vertex of its segs segments
 // (2 * segs) alike, spread evenly in 0..1 whatever the threads' order (a golden-ratio sequence): any share kept is an even
 // sample
-function nearKeepAttr(K, geo, nThreads, segs) {
+function keepAttr(K, geo, nThreads, segs) {
   const a = new Float32Array(Math.max(1, nThreads * segs * 2));
   for (let t = 0; t < nThreads; t++) { const v = (t * 0.6180339887 + 0.31) % 1; a.fill(v, 2 * segs * t, 2 * segs * (t + 1)); }
   geo.setAttribute('aKeep', new K.THREE.BufferAttribute(a, 1));
@@ -934,8 +926,9 @@ vec3 place(vec3 dr) {
   return p + d2 * e2 + vec3(-d2.z, 0.0, d2.x) * (0.18 * sin(3.14159 * e2));
 }
 float bit(float x, float b) { return mod(floor(x / exp2(b)), 2.0); }
-// x the depth cue (from outside: brighter in front of the middle, darker behind), y the fade near the eye (keep clear:
-// uNearU in the set's units on a screen, uNearM metres in a headset), z the set's scale in view space
+// x the depth cue (from outside: brighter in front of the middle, darker behind), y the fade near the eye (on a screen
+// uNearU in the set's units; uNearM metres, 0 since the owner's wish of 3 December 2026: nothing fades near your head in
+// a headset), z the set's scale in view space
 vec3 viewFx(vec4 mv) {
   float sc = length(modelViewMatrix[0].xyz);
   vec3 o = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -1044,9 +1037,10 @@ void main() {
 }`);
   const links = new THREE.LineSegments(lg, lnMat);
   links.renderOrder = 2; set.group.add(links);
-  // (v239: from the story's distance in, a share of the threads drawn, as much brighter, so their pixels stay about what
-  // they were there; all of them while something is lit, whose threads must all show. Each eye, from the camera's
-  // matrixWorld only; the view alone decides it, so seeking is untouched. sets/near.js)
+  // (v239 to v267: from the story's distance in, a share of the threads drawn, down to 30 %, as much brighter, so their
+  // pixels stayed about what they were there. The owner, 3 December 2026, wants to see the networks from close up: every
+  // thread is drawn however near you come, as bright as from the story's distance, and the near view costs frame time.
+  // sets/near.js)
   // (v249: on the shelves the threads are long chords between the rings: the 22,500 cover about 0.77 layers of line
   // pixels over a Quest 3 eye from the rings view, 0.82 from the default view, against 0.05 in the authors' layout, where
   // linked substances sit together; chapter threads ran at 10.5 ms a frame there, a+18 to a+29. So, nothing lit, a share
@@ -1056,18 +1050,15 @@ void main() {
   // discard however bright the pair's thread), only the pair's own thread (LKD's first) is rasterised, not 22,500 at
   // alpha 0: chapter threads a+13.5 to about a+17.5. Both from the params and the view only: seeking is untouched.
   // window.__exposomeDev.old (developer mode or the bench) draws them as before, for a headset A/B: sets/near.js)
-  const nLK = LKD.length / 2, _lm = new THREE.Matrix4(), _lp = new THREE.Vector3(), SHELF_KEEP = 0.5;
+  const nLK = LKD.length / 2, SHELF_KEEP = 0.5;
   const pairFirst = (() => { const p1 = X.label.indexOf(PAIR_NAMES[0]), p2 = X.label.indexOf(PAIR_NAMES[1]), a = LKD[0], b = LKD[1]; return nLK > 0 && p1 >= 0 && p2 >= 0 && ((a === p1 && b === p2) || (a === p2 && b === p1)); })();
   let linkOld = 0;
   // the share of the threads drawn on the shelves at this cloud_net (eased, a function of the time: seeking works)
   const shelfKeep = () => (linkOld || U.uDim.value >= 0.01 ? 1 : SHELF_KEEP + (1 - SHELF_KEEP) * smooth(clamp(U.uNet.value, 0, 1)));
-  links.onBeforeRender = (rd, sc, camera) => {
-    let k = 1;
-    if (U.uDim.value < 0.01) {
-      _lp.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(_lm.copy(set.group.matrixWorld).invert());
-      k = clamp(_lp.length() / NEAR.line, NEAR.lo, 1);
-    }
-    const nk = Math.max(1, Math.round(k * shelfKeep() * nLK)), g = nLK / nk;
+  // (just before the threads are drawn, so the set's fade (set.uA, which may be set after update) is the one drawn with;
+  // the params alone decide, never the view)
+  links.onBeforeRender = () => {
+    const nk = Math.max(1, Math.round(shelfKeep() * nLK)), g = nLK / nk;
     // the brightest any thread but the pair's can be now (the shader's linkTop without the pair's term, times the gain)
     const top = set.uA.value * U.uLinks.value * 0.024 * (0.4 + 0.6 * U.uNet.value) * (1 + 5 * U.uDim.value) * (1 + 0.25 * U.uDim.value) * (1 + 1.35 * U.uAlive.value) * g;
     if (!linkOld && top < 0.0029) { lg.setDrawRange(0, pairFirst ? 2 : 0); U.uKeepL.value = 1; return; }
@@ -1269,13 +1260,16 @@ void main() {
       linkOld = thinOff();
       // the threads are not drawn while none can show (the shader's linkTop, a little under its cull): thousands of
       // long chords at alpha 0 in the drift cloud cost a headset most of its frame (from the params only, so seeking works)
-      // (times the largest gain the thinning can give, 1 / (NEAR.lo * SHELF_KEEP) while nothing is dimmed: the draw hook
-      // then decides with the real gain, so it never draws what the shader culls nor leaves out what it would show)
-      const gMax = U.uDim.value < 0.01 ? 1 / (NEAR.lo * SHELF_KEEP) : 1;
+      // (times the largest gain the shelves' share can give, 1 / SHELF_KEEP while nothing is dimmed: the draw hook then
+      // decides with the real gain, so it never draws what the shader culls nor leaves out what it would show)
+      const gMax = U.uDim.value < 0.01 ? 1 / SHELF_KEEP : 1;
       links.visible = set.uA.value * (U.uLinks.value * 0.024 * (0.4 + 0.6 * U.uNet.value) * (1 + 5 * U.uDim.value) * (1 + 0.25 * U.uDim.value) * (1 + 1.35 * U.uAlive.value) * gMax + 0.85 * U.uPair.value) >= 0.0028;
-      // keep clear: in a headset nothing nearer than 0.35 m to the head; on a screen a little room round the camera
+      // close up: in a headset nothing fades near your head (the owner, 3 December 2026: "i want to see the networks up
+      // close"; until then everything within 0.35 m faded out); on a screen a little room round the camera, so points
+      // never fill the screen as the camera flies through (uNearU, in the set's units; a headset's 0.001 only keeps the
+      // shader's smoothstep edges apart)
       const xr = !!(GL.renderer && GL.renderer.xr && GL.renderer.xr.isPresenting);
-      U.uNearM.value = xr ? 0.35 : 0; U.uNearU.value = xr ? 0.001 : 0.09;
+      U.uNearM.value = 0; U.uNearU.value = xr ? 0.001 : 0.09;
       const lv = clamp(Math.round(s.cloud_level), 0, 2), f = Math.round(s.cloud_focus), p = Math.round(s.cloud_pick);
       refillColours(lv);
       refillFlags(f >= 0 && f < CM.n ? f : -1, valid(p) ? p : -1, s.cloud_pair > 0.001 ? Math.round(s.pair_s1) : -1, s.cloud_pair > 0.001 ? Math.round(s.pair_s2) : -1);
@@ -1749,12 +1743,12 @@ SETS.cell = function (K) {
   set.group.add(spObj);
   const tg = K.linesGeo(MAXT * SEG), TP = tg.attributes.position.array, TT = tg.attributes.aT.array, TA = tg.attributes.aA.array, TCc = tg.attributes.aCol.array;
   const TKU = { uK: { value: 1 } };
-  nearKeepAttr(K, tg, MAXT, SEG);   // (v239: thinned from the story's distance in, sets/near.js)
+  keepAttr(K, tg, MAXT, SEG);   // (v239 thinned them from the story's distance in; since 3 December 2026 all are drawn however near: sets/near.js)
   // (v241: while many substances show (uK under 1) they thin out to a share uK at full light rather than dimming, and a
   // segment not yet grown is not rasterised: sets/near.js)
   revealCut(K, tg, 0);
   const thr = new THREE.LineSegments(tg, K.lines(set, { uniforms: Object.assign({}, TKU, THIN), head: NEAR_GLSL + THIN_GLSL + 'uniform float uK; attribute float aKeep, aT0;',
-    vertex: 'if (uThinOff > 0.5) vA *= uK;' + thinLines(NEAR.cell, 'uK') + REVEAL_CUT })); thr.renderOrder = 11; thr.frustumCulled = false;
+    vertex: 'if (uThinOff > 0.5) vA *= uK;' + thinLines('uK') + REVEAL_CUT })); thr.renderOrder = 11; thr.frustumCulled = false;
   set.group.add(thr);
   tg.setDrawRange(0, 0);
   // a point on the curve from a to b at x, its bow out of the straight line set by h (0..1)
@@ -1825,11 +1819,10 @@ SETS.cell = function (K) {
   ml.setDrawRange(0, 2 * mvShown);
   ml.setAttribute('aManyK', new THREE.BufferAttribute(mK, 1));
   const mU = { uK: { value: 0 } }, mLU = Object.assign({}, THIN);
-  nearKeepAttr(K, ml, MANY * PER, 1);
   const manyPts = new THREE.Points(mg, K.points(set, { uniforms: mU, head: NEAR_GLSL + 'uniform float uK;', vertex: 'vA *= uK; gl_PointSize = nearPt(gl_PointSize, mv);' }));
   // (a thread not yet revealed is not rasterised: both its ends have the same aT)
-  const manyLines = new THREE.LineSegments(ml, K.lines(set, { uniforms: mLU, head: NEAR_GLSL + THIN_GLSL + 'attribute float aKeep, aManyK;',
-    vertex: 'vA *= uThinOff > 0.5 ? 1.0 : aManyK; if (aT > uReveal + 0.0001 && uThinOff < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);' + nearLines(NEAR.cell) }));
+  const manyLines = new THREE.LineSegments(ml, K.lines(set, { uniforms: mLU, head: THIN_GLSL + 'attribute float aManyK;',
+    vertex: 'vA *= uThinOff > 0.5 ? 1.0 : aManyK; if (aT > uReveal + 0.0001 && uThinOff < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);' }));
   for (const o of [manyPts, manyLines]) { o.frustumCulled = false; o.renderOrder = 9; set.group.add(o); }
 
   // ------------------------------------------------------------ a gene's protein and its substances (CASP3's 1,701)
@@ -1861,13 +1854,12 @@ SETS.cell = function (K) {
   rl.setDrawRange(0, 2 * rn * RSEG);
   const RU = { uRev: { value: 0 }, uTwo: { value: 0 } };
   revealCut(K, rl, 2 * rn * RSEG);   // (v241: a segment not yet grown is not rasterised)
-  nearKeepAttr(K, rl, Math.max(1, rn), RSEG).fill(-1, 0, 2 * 2 * RSEG);   // (the two lit at "two substances" always drawn)
   const revPts = new THREE.Points(rg, K.points(set, { uniforms: RU, head: NEAR_GLSL + 'attribute float aHit, aTwo; uniform float uRev, uTwo;', vertex: `
   float on = smoothstep(aHit - 0.02, aHit + 0.03, uRev);
   vA *= on * (1.0 - 0.6 * uTwo * (1.0 - aTwo)) * (0.8 + 0.6 * aTwo * uTwo);
   vC = mix(vC, vec3(1.0), 0.5 * aTwo * uTwo);
   gl_PointSize = nearPt(pointPx(aSize * (1.0 + 1.6 * aTwo * uTwo), mv), mv);` }));
-  const revLines = new THREE.LineSegments(rl, K.lines(set, { uniforms: Object.assign({ uDim: RU.uTwo }, THIN), head: NEAR_GLSL + THIN_GLSL + 'uniform float uDim; attribute float aKeep, aT0;', vertex: 'vA *= 1.0 - 0.5 * uDim;' + nearLines() + REVEAL_CUT }));
+  const revLines = new THREE.LineSegments(rl, K.lines(set, { uniforms: Object.assign({ uDim: RU.uTwo }, THIN), head: THIN_GLSL + 'uniform float uDim; attribute float aT0;', vertex: 'vA *= 1.0 - 0.5 * uDim;' + REVEAL_CUT }));
   for (const o of [revPts, revLines]) { o.frustumCulled = false; o.renderOrder = 9; set.group.add(o); }
 
   // ------------------------------------------------------------ labels and views
@@ -2020,7 +2012,7 @@ function nearestOnRay(rc, obj, P, n, tol, skip) {
 //   ppi_ripple 0    a hit spreading over the contacts (0..1, the front's progress); ppi_rip 0 (step): 0 from the middle, 1 from the rim
 //   ppi_shrink 0    the whole drawing shrunk to a point (0..1)        ppi_tags 0    the hubs and loners named (0..1)
 const PPI_PRE = { i: 0, sp: null, n: 0 };
-// (v241) the share of the 30,000 drawn contacts shown at full (ppi_links 1) from the story's distance, as much brighter:
+// (v241) the share of the 30,000 drawn contacts shown at full (ppi_links 1) from every distance, as much brighter:
 // all of them were about 0.9 layers of line pixels over a Quest 3 eye, its frame time 10 to 13 ms in chapter centre; the
 // panel gives the count shown (e3_story.js). Dimmed (ppi_links under 1) they thin out further (sets/near.js)
 const PPI_SHOWN = 0.5;
@@ -2084,9 +2076,10 @@ SETS.ppi = function (K) {
     if (gat) { A.aGat.array.set(gat, 3 * v); A.aGw.array[v] = 1; } else A.aGw.array[v] = 0;
   };
   const dirty = (geo, nv, isLine) => { for (const k in geo.attributes) geo.attributes[k].needsUpdate = true; geo.setDrawRange(0, nv); };
-  // (v239: points stop growing from NEAR.pt in, as much brighter (nearPtLit), the drawn contacts thin out from the story's distance in: sets/near.js)
+  // (v239: points stop growing from NEAR.pt in, as much brighter (nearPtLit): sets/near.js; the contacts no longer thin out
+  // from the story's distance in, the owner's wish of 3 December 2026)
   const ptsMat = (uni, extra) => K.points(set, { uniforms: Object.assign({ uK: { value: 1 } }, U, uni || {}), head: MIXH + NEAR_GLSL + (extra && extra.head || ''), vertex: MIXV + PTV + (extra && extra.vertex || '') + ' vA *= uK;' + nearPtLit('mv2') });
-  const lineMat = (uni, extra) => K.lines(set, { uniforms: Object.assign({ uK: { value: 1 } }, U, uni || {}), head: MIXH + NEAR_GLSL + (extra && extra.head || ''),
+  const lineMat = (uni, extra) => K.lines(set, { uniforms: Object.assign({ uK: { value: 1 } }, U, uni || {}), head: MIXH + (extra && extra.head || ''),
     vertex: MIXV + ' gl_Position = projectionMatrix * modelViewMatrix * vec4(p_, 1.0);' + (extra && extra.vertex || '') + ' vA *= uK;' });
   const add = (o, order) => { o.frustumCulled = false; o.renderOrder = order; G.add(o); return o; };
 
@@ -2135,16 +2128,14 @@ SETS.ppi = function (K) {
     const a = 0.009 + 0.014 * (1 - dl(Math.max(L[2 * j], L[2 * j + 1])));
     lg.attributes.aA.array[2 * j] = a; lg.attributes.aA.array[2 * j + 1] = a;
   }
-  // (from 3.8: this scene's fixed view stands about 3.9 from its middle, so PPI_SHOWN of the 30,000 drawn there, as the
-  // panel says; v241: ppi_links (uK) thins them as well as dimming them: a share sqrt(uK) kept, each as bright as
+  // (PPI_SHOWN of the 30,000 drawn from every distance, as the panel says (v239 to v267 fewer still from this scene's fixed
+  // view in, 3.8 from its middle; the owner, 3 December 2026, wants the networks whole up close); v241: ppi_links (uK) thins them as well as dimming them: a share sqrt(uK) kept, each as bright as
   // sqrt(uK), so the light summed is what it was: a web of fewer, brighter threads where all were a fine haze; dimmed to
   // 0.45 a third of the 30,000 drawn, to 0.25 a quarter, to 0.2 about a fifth)
-  nearKeepAttr(K, lg, Math.max(1, nl), 1);
-  // (while another layer shows over them, the pairs, a substance's or a disease's proteins (BU.uDim), they win back only
-  // the square root of their light up close: as background they would otherwise turn the near view blue-white)
+  keepAttr(K, lg, Math.max(1, nl), 1);
   const PS = PPI_SHOWN.toFixed(2);
-  const links = add(new THREE.LineSegments(lg, lineMat(Object.assign({ uDim: BU.uDim }, THIN), { head: THIN_GLSL + 'attribute float aKeep; uniform float uDim;',
-    vertex: thinLines(3.8, `${PS} * sqrt(uK)`, '1.0 - 0.5 * uDim', `${PS} * sqrt(max(uK, 1e-6))`) })), 8);
+  const links = add(new THREE.LineSegments(lg, lineMat(Object.assign({}, THIN), { head: THIN_GLSL + 'attribute float aKeep;',
+    vertex: thinLines(`${PS} * sqrt(uK)`, `${PS} * sqrt(max(uK, 1e-6))`) })), 8);
   // (for the headset's keep clear: every protein where it stands in the cell and where it stands sorted, never drawn
   // (its material hidden) but sampled, since the drawn points move in their shaders, not in their positions)
   const cg = new THREE.BufferGeometry(), cp = new Float32Array(Math.max(3, 6 * n));
@@ -3419,7 +3410,7 @@ function updateTimeline(t, playing) {
 // e3_story.js). Step params (focus, level, pick) only ever jump, and are put back while the cloud is hidden, so explore
 // mode entered anywhere finds them whole.
 // In a headset the first chapter and the last stand you inside the cloud (ST.stand, by story time: xrPlace in
-// e5_xr.js): its middle at your eyes, the points round you (none within 0.35 m: the set's keep-clear fade).
+// e5_xr.js): its middle at your eyes, the points round you (since 3 December 2026 none fades near your head).
 // how far a headset stands you inside the cloud at story time t (0..1: ST.stand's spans, [t0, t1, t2, t3], in over
 // t0..t1, out over t2..t3; the engine's standW, which this story's e3_story.js does not take)
 const standB = t => ST.stand.reduce((w, [t0, t1, t2, t3]) => Math.max(w, Math.min(smooth((t - t0) / (t1 - t0)), smooth((t3 - t) / (t3 - t2)))), 0);
@@ -4583,9 +4574,10 @@ const xrCardMode = () => (HOST.xr && HOST.xr.cards ? HOST.xr.cards() : xrLabelMo
 // bigger), blended (XR.inW) to standing inside the substances' cloud: its middle at your eyes (the rig's origin), XR_IN m
 // a unit, the cloud's inside view in front of you, as the CDK5 story stands you inside its map. In the story by story
 // time alone (ST.stand: chapters cloud and end, standB in e3b_substances.js), so everyone at a station sees the same; in
-// explore with the cloud's From inside view (eased). Nothing comes nearer than 0.35 m to your head: the sets that keep
-// clear (cell, ppi, globe: keepClear) cap the scale as the engine's xrPlace does (xrCap, eased by the frame's time), and
-// the cloud, which you stand inside, fades its points there itself (sets/cloud.js).
+// explore with the cloud's From inside view (eased). The sets that keep clear (cell, ppi, globe: keepClear) cap the
+// scale as the engine's xrPlace does (xrCap, eased by the frame's time), so a view never brings them nearer than 0.35 m
+// to your head; the cloud, which you stand inside, fades nothing near your head (the owner, 3 December 2026: the
+// networks are to be seen up close; sets/cloud.js).
 // (the engine's frame, which this story takes for its narrow and wide framing, neither passes dt to xrPlace nor samples
 // the sets that keep clear: xrPlace keeps its own clock, and frameFloor, called every frame, runs the sampling)
 const XR_IN = 1.25, _xqi = new THREE.Quaternion();

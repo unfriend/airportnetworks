@@ -2,50 +2,50 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 55: The font, the story list and the cards (7.6 KB)
-- 124: Starting a story: listeners and the renderer (5.5 KB)
-  - 144: The headset's eyes are the shell's (v228) (4.2 KB)
-- 185: The shell's modules on demand (`HOST.mods`, v226) (4.9 KB)
-- 234: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 279: Loading, and taking over a headset session (2.0 KB)
-- 301: The start screen and the address (7.1 KB)
-- 369: Repeat and the slideshow (3.6 KB)
-- 407: Placement in the headset (4.4 KB)
-- 450: Labels, cards, free moving and subtitles (3.9 KB)
-- 487: The frame rate and the refresh rate (4.6 KB)
-- 529: Automatic quality (4.0 KB)
-- 567: Sharp text: the modes (4.0 KB)
-- 607: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 661: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 687: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 742: Moving with the sticks (5.3 KB)
-- 792: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 839: My body, and what labels, cards, free moving and subtitles do in each mode (6.3 KB)
-- 925: Focus mode (3.4 KB)
-- 957: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1016: Panels per story (1.4 KB)
-- 1037: Developer mode (`HOST.dev`) (4.5 KB)
-- 1080: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1161: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1206: The two sound switches and the narration switch (4.4 KB)
-- 1259: What plays when, and the background (2.3 KB)
-- 1292: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1325: Sounds inside the stories (phase 2) (4.5 KB)
-- 1367: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.0 KB)
-- 1415: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 1478: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 1509: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
-  - 1541: Run logs (*Record a run*) (3.5 KB)
-  - 1576: Reading notes in a headset (v148) (2.4 KB)
-- 1602: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 1732: The headset bench (`HOST.bench`, `bench.js`, v232) (24.7 KB)
-- 1961: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2005: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2070: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2114: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2201: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2267: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (8.9 KB)
-- 2370: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2461: From CLAUDE.md (6.1 KB)
+- 124: Starting a story: listeners and the renderer (5.9 KB)
+  - 144: The headset's eyes are the shell's (v228) (4.7 KB)
+- 190: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
+- 241: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 286: Loading, and taking over a headset session (3.1 KB)
+- 318: The start screen and the address (11.2 KB)
+- 425: Repeat and the slideshow (3.6 KB)
+- 463: Placement in the headset (4.4 KB)
+- 506: Labels, cards, free moving and subtitles (3.9 KB)
+- 543: The frame rate and the refresh rate (4.6 KB)
+- 585: Automatic quality (4.0 KB)
+- 623: Sharp text: the modes (4.0 KB)
+- 663: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 717: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 743: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 798: Moving with the sticks (5.3 KB)
+- 848: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 895: My body, and what labels, cards, free moving and subtitles do in each mode (6.3 KB)
+- 981: Focus mode (3.4 KB)
+- 1013: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1072: Panels per story (1.4 KB)
+- 1093: Developer mode (`HOST.dev`) (4.5 KB)
+- 1136: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1217: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1262: The two sound switches and the narration switch (4.4 KB)
+- 1315: What plays when, and the background (2.3 KB)
+- 1348: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1381: Sounds inside the stories (phase 2) (4.5 KB)
+- 1423: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 1474: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 1537: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 1568: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
+  - 1600: Run logs (*Record a run*) (3.5 KB)
+  - 1635: Reading notes in a headset (v148) (2.4 KB)
+- 1661: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 1791: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
+- 2025: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2069: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2134: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2178: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2265: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2331: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2439: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2530: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -182,6 +182,11 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
   shell compares the rig with the anchor's pose each frame while held and puts it back), and `HOST.inputs` (the shell's
   array; proposal: hand stories a frozen copy).
 
+- The shell's own Stories screen (v268): its loop renders with `renderer.render(H.scene, H.cam)`, so the lock above holds
+  with no code of its own; `home.js` never calls `getWorld*` or `updateWorldMatrix` on any camera and reads the eye pose
+  from the frame's viewer pose. Only `home.js` sets `fn.shell = true` on a frame loop: `tools/packages/check.mjs` refuses a package's
+  served `.js` (its `main.js`, built from `src/`) that sets `.shell = true` on anything.
+
 ## The shell's modules on demand (`HOST.mods`, v226)
 
 - `occlusion.js`, `ships.js` and `notes.js` are no longer `<script>` tags in `index.html`. `HOST.mods.load(name)`
@@ -230,6 +235,8 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
   notices, the subtitles, the welcome ...: `sheet()`) get their 2D context, and so their memory, at their first draw
   (`P.ctx` is a getter). The meshes and textures are made as before; a page that never enters a headset draws none
   (airports on a desktop: 27 canvases, 51 MB, before; one empty canvas after).
+- The spaceships follow the stage (v268): `ships.js`'s `storyScene()` returns `HOST.stage()` (in a try), so a ship can be
+  flown on the shell's own Stories screen with no story loaded; `MODS_FP` was restamped for it.
 
 ## Controllers after standby (`HOST.inputsGuard`)
 
@@ -297,6 +304,16 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
 - In a headset session, a newly started story calls `xrAdopt()` to take over
   the running session, the controllers (`HOST.inputs`) and the previous
   placement (`HOST.xrPose`).
+- The hand-over from the shell's own Stories screen (v268, `home.js`): every way into a story passes `HOST.run`, whose first
+  statement is `if (this.home && this.home.mode === 'bare' && typeof this.home.leave === 'function') this.home.leave();`.
+  `leave()` writes `HOST.xrPose` from the rig (a story's `xrAdopt` reads it), sets `HOST.inputs` to the sources the
+  controller groups last announced (the bench's too), `HOST.landingVR` false, removes the session listeners, calls
+  `HOST.collab.detach()` and `HOST.ships.detach()`, hides the rays, frees the cards (texture, geometry, material, canvas
+  width 0) and sets mode `'off'`; then `teardown()` (cur is null, so it skips the story branch) gives the loop to the
+  loading scene. The home's frame loop is marked `fn.shell = true`: `HOST.loading.wrap` returns right after the notes and
+  perfRun wrapper for it, so no chime, `L.ran` stays false and nothing fades. `HOST.picking` is false by the time the
+  story's `xrAdopt` runs, because `HOST.start` calls `closePicker` in the same task as `run`, so the story opens in the
+  story and not on its own Stories screen.
 
 ## The start screen and the address
 
@@ -332,8 +349,47 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
     page story (`HOST.start('landing')` with no session opens the Stories screen; `#landing` and a reload that kept it are
     the start page, the latter offering *Enter VR to continue*), never a card (developer mode's hidden cards leave it
     out), never a station's story (not in `HOST.stories()`); the service worker takes its `main.js` at install
-    (`takeMains`) and the `pkgMains` signature counts it. The smoke block *start page headset* checks (a) to (g).
-    Later, with the shared library: the shell's own headset layer replaces it (B's `HOST.stage()`, (c) step 2).
+    (`takeMains`) and the `pkgMains` signature counts it. The smoke block *start page headset* checks the landing's paths (d, e, f, j).
+    Since v268 it is only the fallback (next bullet); slice 2 of (c) step 2 drops it.
+  - **The shell's own Stories screen (v268, `home.js`, `HOST.home`)**, slice 1 of (c) step 2 (`docs/stories-screen/plan-step2.md`,
+    `tools/home/README.md`). `home.js` is built from `tools/home/` (the card drawing and panel kit pasted from
+    `tools/engine/e5_xr.js` and `e6_panels.js`, so the cards have the landing's pixels), loaded by `index.html` as a plain
+    script after `shared.js` and stamped `home.js?v=<fp>` by `tools/release.mjs`; it carries `api` 1 and the shell uses it
+    only when `HOST.bare.useHome()` says so: the file ran, `ok`, `api >= 1`, its members are functions, and `HOST.collab`
+    is not joined (in a room the first story, as in v267). Otherwise `HOST.bare` falls back to the landing, then the first
+    story, exactly as v267. `bare.enter()` asks for the session as before, then calls `HOST.home.enterBare(session)`
+    instead of starting a story: no story is loaded, `HOST.cur` is null, `HOST.curKey` is falsy (null at boot, `''` after
+    `toBare`; test `!HOST.curKey`, never `=== ''`), the address is `#stories` and `HOST.loading.built()` is false.
+    `HOST.home.mode` is `'off'` or `'bare'`.
+    - What it draws: its own scene, camera (near 0.05, far 300), rig and star field (size 2.2, the clear colour from the
+      CSS variable `--scene`, else `#040912`; AR clears transparent), the header (`say(text)` puts one line on it for
+      12 s, e.g. why a story could not open) and the cards; two rays, 2.5 m long when they hit nothing, with a small tip
+      dot at the hand. Its frame loop is marked `fn.shell = true` (see "Loading, and taking over a headset session"). It
+      sets fixed foveation 0.5 once per session, as a story does.
+    - Pointing has no route of its own: `shared.js`'s `ray` asks `HOST.home.ray(i, o, d)` after the ships and the
+      record and camera steps (never while calibrating) and returns kind `'shell'` for a card, target `{kind:'home'}`; the
+      home's loop keeps a card's hover only when the answer's `point` is the hand's own vector, so the menu or the Update
+      question in front of a card unlights it at once. A press goes to `HOST.home.press(i)` (arms), `selectend` runs
+      `release(i)` in a microtask: the card acts only if the ray is still on it, with a hover under 250 ms old or set in
+      this or the previous frame (250 ms alone failed at slow frame rates). `HOST.menu`'s overlay hangs in `HOST.stage()`
+      and its Recenter row calls `HOST.home.recenter()` (anchored: `again()` and `needRecenter` as a story's).
+      `HOST.anchor.create` takes `HOST.home.xrPose()` when bare (arrays or THREE objects; it accepts both from
+      `HOST.anchor.saved()`).
+    - A card that fails, or is refused, keeps the session: `HOST.bare.failed` says the reason on the header (a trailing
+      `.` is stripped before one is added) and the cards stay pressable. The session ending on the home calls
+      `HOST.bare.leave`, which calls `HOST.home.exit()` (listeners removed, `collab` and ships detached, cards freed) and
+      shows the start page; `HOST.bare.ends()` (the session is gone and the load failed on a bare or landing page) is also
+      used by `HOST.start`'s catch and `openPicker`.
+    - A reload on the home (`HOST.live.reload`, a `--watch` shell change, a room's reload) keeps
+      `{ key: '', home: 1, picking: true, xr, at, why }`; boot treats `home` like the landing's place: the start page with
+      *Enter VR to continue*, which opens the home again.
+    - Tests and the bench: `HOST.home.state()` (`mode, api, shown, cards, drawn, landN, rig, src, armed, msg, listeners,
+      gpair, frames, placed`), `parts()` (`scene, cam, rig, land`), `hovered(i)`, and `toBare(why)` (from a story: tears it
+      down, keeps its place and sources; refused in a joined room, while busy or with no session; it also shows the page's
+      picker when hidden; no user button).
+    - Slice 1 is bare only: a running story's own Stories button still shows its own pasted cards, and the landing package
+      stays as the fallback. The page's Stories screen does not change. Smoke blocks *start page headset* (paths a, b2, b,
+      c, h, g2, d, d2, e, f, j, i) and *home*; `docs/agents/testing.md`.
   - Entering VR/AR from inside a
   story resumes that story. In a shared room a headset never shows the
   Stories screen (see "Shared rooms"), except at an All stories circle.
@@ -1411,6 +1467,9 @@ probe, `roomSync` and `shapeSig` it reuses.
   of the pass changes (`BIAS`, the probe, the room). `state()` carries `smooth` and `mat` (`'smooth'` or `'nearest'`: the
   quad's material now), `sample()` `sm`, `line()` ` · smooth`, the notes page's context block `settings` `occlSmooth`.
   Not built (the owner's design): dithering, smoothing over time, soft fades.
+- On the Stories screen's own home (v268) there is no occlusion: occlusion's `storyScene()` reads `HOST.cur`, which is null
+  there, so `step()` hides and resets (as behind the loading card) and never renews or pauses depth sensing. In AR real
+  objects do not hide the cards or the menu on the home (the cards draw over everything: depth test off).
 
 ## Real-world occlusion: each frame, depth, room and a sleep
 
@@ -1957,6 +2016,11 @@ The shorter loop (v250, `tools/bench/SPEC.md` 21 to 31): eight additions, a para
 - **Screen recording** (29). An adb `record` step tries Meta's capture and then `screenrecord`, pulls the video to the
   computer's temporary folder, deletes it from the headset, and sends only a middle still as a devshot (with ffmpeg).
   Never on a phone. An experiment: what it shows is unknown.
+- The bench on the Stories screen's own home (v268): `post()` counts a hover through `HOST.home.hovered(hand)` when no story
+  is on show (otherwise `HOST.cur.peek(DOT[hand])` as before), and the bench's pretend `connected` event sets the home's
+  source, so the home points with nobody wearing the Quest. The probe's `rays` step now passes `path`, `press` and
+  `world` through to `drive` (`world: !!s.world`), so a script can aim at a card in three.js's space (`tools/bench/SPEC.md`,
+  rows 217 and 613, and the hovers paragraph).
 
 ## Spaceships (`HOST.ships`, `ships.js`)
 
@@ -2366,6 +2430,11 @@ the same path through their index, read again at every check: `docs/agents/packa
 - Untested on a headset: a swap in place in a session (the story's `xrAdopt` as
   for a story change), the question's panel and its buttons, *Enter VR to
   continue*, `EventSource` in Quest Browser.
+- The Update question on the Stories screen's own home (v268): `xrTick` hangs the question's mesh in `HOST.stage()` (the
+  home's scene when no story is on show) and draws it with the head taken from `HOST.home.parts().cam` (r128's
+  `getCamera(t)` copies `t.matrixWorld` from the camera it is given, so the home's camera carries the eye pose); with the
+  question cleared it hides. The ray wrapper in `HOST.live` calls the inner ray first and returns its own hit only when the
+  question is hit, so the home's card under it loses the hover at once. Smoke block *home* checks it.
 
 ## Inside a story (all sixteen follow the same pattern)
 

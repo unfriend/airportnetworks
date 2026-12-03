@@ -4,17 +4,17 @@
 - 25: When the suites run (1.7 KB)
 - 42: Which suite after which change (2.3 KB)
 - 70: Listing the tests and the docs' tools (3.0 KB)
-- 106: The smoke test (`tools/smoke.mjs`) (24.5 KB)
-  - 153: Smoke blocks (11.5 KB)
-  - 226: `--only <words>` and `--block <id>` (1.7 KB)
-  - 245: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 255: The headset bench: testing on the real Quest from the cloud (v232) (6.0 KB)
-- 316: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (7.2 KB)
-- 384: Other tools (5.8 KB)
-- 412: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 421: Known red results on this machine (8.8 KB)
-- 457: Traps for a test writer (4.7 KB)
-- 505: Useful URL hashes and the console (4.8 KB)
+- 106: The smoke test (`tools/smoke.mjs`) (27.2 KB)
+  - 153: Smoke blocks (14.2 KB)
+  - 227: `--only <words>` and `--block <id>` (1.7 KB)
+  - 246: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 256: The headset bench: testing on the real Quest from the cloud (v232) (6.0 KB)
+- 317: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (7.2 KB)
+- 385: Other tools (5.8 KB)
+- 413: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 422: Known red results on this machine (8.8 KB)
+- 458: Traps for a test writer (5.9 KB)
+- 517: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -163,7 +163,8 @@ tablets, iPhone) and `old links`.
 | Block (`--only ...`) | Page and time | What it protects; traps |
 | --- | --- | --- |
 | `start page` | a few seconds | the start page asks for no story's `main.js` and no narration; the worker's install has cached every listed `main.js` and miniature |
-| `start page headset` | own page, about 30 s | Enter VR from the start page with a pretend Quest (v267): (a) the landing opens on its Stories screen and a real `selectstart` reaches its controller; (b) its first card loads that story into the same session, controllers and place kept; (c) the session ended there gives the start page with no story (`SHOTS`: `start-page-fresh`, `start-page-after-landing`); (d) only the landing failing falls back to the first story in the session; (e) every `main.js` failing ends the session and says why; (f) the session ended while the landing loads; (g) `#landing` on a page and developer mode's cards; (h) a card pressed, the session ended while its story loads and that load failing; the start page's own words back on `#btnAR`, `#gl` and `#nogl`. Runs alone, not with the main page |
+| `start page headset` | own page, about 30 s | Enter VR from the start page with a pretend Quest (v267, rewritten v268 for the shell's own Stories screen, `HOST.home`; the pretend controller is aimed at a card through `window.__aim(k, idx)`, a head-frame pose that three.js puts into the group's matrix, and it never calls `HOST.home.ray`): (a) the home opens bare (`!HOST.curKey`, no `cur`, `#stories`, `loading.built()` false), its cards (menu cards + 1) all drawn within 40 frames and at most two first draws a frame, the rig at the seat's head, the controllers known (3 listeners, 1 controller pair), `HOST.stage()` the home's scene with the menu's overlay hung there, and a trigger at nothing reaching `HOST.collab.press` and starting nothing; (b2) down on one card, up on another: nothing starts; (b) down and up on the first card starts airports in the same session with the rig within 1e-6 of the home's, `XR.globeOff` finite, the sources the same objects, and the home off with 0 listeners and 0 cards; (c) the session ended on the home gives the start page (`isStart`, home off, 0 listeners; `SHOTS`: `start-page-fresh`, `start-page-after-home`); (h) a card pressed, the session ended while its story loads and that load failing; (g2) a card whose `main.js` is aborted keeps the session and the header names the story; (d) `home.js` aborted: the landing opens as in v267 and its card starts a story in the same session; (d2) `home.js` answering `HOST.home = { ok: true, api: 0 }` (an old or foreign file): the landing; (k) a usable `home.js` stand-in (api 1) whose `enterBare` sets mode `'bare'` and then returns false, then throws: the session ends, *Could not start VR: ...* is said, the end's `HOST.bare.leave` calls its `exit()` once, the start page; (e) `home.js` and the landing aborted: the first story on its Stories screen; (f) `home.js` and every `main.js` aborted: *headset view ended*; (j) `home.js` aborted and the session ended while the landing loads (keeps the landing branch of `HOST.bare.ends()`); (i) `#landing` on a page is the start page. Runs alone, not with the main page |
+| `home` | own page, about 15 s, two steps | the shell's own Stories screen from the bare home (v268). Step 1: the menu and its five tabs open there, the Settings tab's Recenter row calls `HOST.home.recenter`, with `HOST.stage` stubbed to null the overlay leaves the scene and `panelOpen(true)` opens nothing (shared.js's `menuOpen` guard), the welcome shows, the log has no `frame failed` or `home ray failed`, probes meddling with the eye cameras in the home's scene move nothing (the eye lock), a stubbed `HOST.anchor.frame` is followed within 1e-6 and `create()` takes `HOST.home.xrPose()`, a pretend hand connected to group 1 only (`inputSources` empty, a test stand-in for `HOST.bench` `pre`) hovers card 2 and draws one ray, `disconnected` clears it, and the Update question (`HOST.live.state().ask` set, then `xrTick`) hangs in the home's scene with the home's camera. Step 2: a stubbed saved place reaches the story as `XR.globeOff` (0.1, 0, 0); a select on group 0 with a story up leaves the home alone; `toBare` from airports gives `!curKey`, no `cur`, the rig at the story's place and the story's sources, 1 controller pair and 3 listeners; each of the home's 17 card canvases has the same pixel hash as the landing's `XR.land[k]` in the same session (proves the stand-ins); a third entry from the landing keeps 1 pair; `HOST.live.reload('asked')` keeps `{ key: '', home: 1, xr }` and the reloaded start page offers *Enter VR to continue*, which opens the home again |
 | `headset` (also `focus mode`, `phones`, `tablets`, `iPhone`) | mixed pages | the headset settings, focus mode, phone and tablet bars. The mixed block runs only without `--only`; the other four words run alone |
 | `packages order` | seconds | both Stories screens follow `packages/order.json` (main set, Experiments set, link cards, tutorial last) |
 | `take all` | own page, 1-2 min, about 100 MB | *Take all stories* fills the packages' cache; a story never opened answers offline |
@@ -501,6 +502,17 @@ Found only by being bitten (the whole account is in `docs/history/testing.md`).
   their output with `newline='\n'`, so a run on Windows writes LF too. A checkout whose files are still CRLF (made before
   `.gitattributes`' `* text=auto eol=lf`) turns LF on a clean tree with `git rm --cached -r -q .`, then `git reset --hard`
   (two commands: Windows PowerShell 5.1 has no `&&`; untracked and ignored files are kept: a person's step, never an agent's).
+- **`HOST` is a page `const`, not on `window` (v268).** `window.HOST` and `self.HOST` are undefined: an init script that
+  hooks the page must test `typeof HOST !== 'undefined'`, and a stand-in script must assign `HOST.home = ...`, not
+  `self.HOST.home = ...` (the first run of *start page headset* v268 failed on both).
+- **The shell's file copy lists name `home.js` (v268).** `tools/release.mjs` reads `home.js`, so every test that copies the shell
+  into a temporary folder lists it: `tools/live.mjs` (43), `tools/collab.mjs` (8776), smoke's *developer mode* release step,
+  and `tools/bench/cmd/overlay.mjs` `APP_TOP` (the shell files a bench overlay never carries). A copy without it fails with
+  ENOENT. `HOST.curKey` is null at boot and `''` after `toBare`: check `!HOST.curKey`.
+- **Test seams on the home (v268).** A pretend hand is tested with a test stand-in for `HOST.bench` (`pre` only), set then removed;
+  the Update question is shown by setting `HOST.live.state().ask` and calling `xrTick` (there is no exported `ask()`); frames
+  come from `FPS_FAKE`: `homeContext()` steps one every 15 ms (`__fp.step`), `__fp.runUntil` waits on them and `__fp.onFrame` is
+  the per-frame hook.
 
 ## Useful URL hashes and the console
 

@@ -5,7 +5,7 @@
 // e3_story.js). Step params (focus, level, pick) only ever jump, and are put back while the cloud is hidden, so explore
 // mode entered anywhere finds them whole.
 // In a headset the first chapter and the last stand you inside the cloud (ST.stand, by story time: xrPlace in
-// e5_xr.js): its middle at your eyes, the points round you (none within 0.35 m: the set's keep-clear fade).
+// e5_xr.js): its middle at your eyes, the points round you (since 3 December 2026 none fades near your head).
 // how far a headset stands you inside the cloud at story time t (0..1: ST.stand's spans, [t0, t1, t2, t3], in over
 // t0..t1, out over t2..t3; the engine's standW, which this story's e3_story.js does not take)
 const standB = t => ST.stand.reduce((w, [t0, t1, t2, t3]) => Math.max(w, Math.min(smooth((t - t0) / (t1 - t0)), smooth((t3 - t) / (t3 - t2)))), 0);

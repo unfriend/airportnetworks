@@ -148,6 +148,9 @@ const RULES = [
   [/\bHOST\.start\s*\(/, 'HOST.start: from inside a story, HOST.go(key)'],
   [/\bbuttons\s*\[\s*4\s*\]/, 'reads buttons[4] (A or X): the spaceship\'s boost'],
   [/\beval\s*\(|\bnew\s+Function\s*\(/, 'eval or new Function outside the engine\'s own peek'],
+  // (v268) HOST.loading.wrap takes a frame loop marked .shell = true as the shell's own (home.js): no chime, no fade, the
+  // story never counted as built. Only the shell's home.js marks one so
+  [/\.shell\s*=(?!=)\s*true\b|\[\s*['"]shell['"]\s*\]\s*=(?!=)\s*true\b/, 'sets .shell = true: only the shell\'s own Stories screen (home.js) marks its frame loop so (HOST.loading.wrap would take the story\'s loop for the shell\'s)'],
 ];
 // a draw hook (onBeforeRender, onAfterRender) never moves the camera it is handed (v228): in a headset that is one of
 // three.js's eye cameras, and a recomposing call there (getWorldDirection ... updateWorldMatrix) put that eye at the

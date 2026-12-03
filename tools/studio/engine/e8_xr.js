@@ -4,7 +4,8 @@
 // Editing: point at an item to light it, pull the trigger (or pinch) to select it, and grip it to carry it: it follows
 // your hand (and turns with it, moving freely), both grips size an object or a cut-out, the grip on a selected cube's
 // or cut-out's corner stretches it; let go, it stays. While something is carried the sticks steer it (holdSticks): the
-// left sizes it and turns it, the right pushes it away or pulls it in and turns it too. In VR, nothing carried, the left
+// left sizes it and tilts it, the right pushes it away or pulls it in and spins it, each about its own axes; the carrying
+// hand's trigger swaps the two (it selects nothing then). In VR, nothing carried, the left
 // stick walks you through the scene and the right stick turns you (the scene moves, not you). Those are the studio's own
 // sticks; the left stick clicked twice (the shell's moving with the sticks, HOST.xr.walk, VR only) switches them to moving you
 // (the scene, by the shell's numbers), also while something is carried, which comes along in the hand (stickMove). The
@@ -196,6 +197,7 @@ function xrSettings() {
     XR.rot.setFromUnitVectors(_xz, _fv).multiply(_fq.setFromUnitVectors(_xz, _fv.copy(XR.globeBase).negate().normalize()).invert());
   } else XR.rot.identity();
   XR.free = free;
+  dirty();   // (a card's line on the sticks says whether they tilt: holdSay; XR.free is in paneSig)
 }
 
 // ---------------------------------------------------------------- labels --
@@ -384,8 +386,8 @@ function xrController(i) {
   g.addEventListener('connected', e => { c.src = e.data; c.ray.visible = e.data.targetRayMode !== 'screen'; });
   g.addEventListener('disconnected', () => { c.src = null; c.press = null; xrLetGo(c); c.hover = null; c.wantPress = false; c.dot.visible = false; });
   // presses are handled on the next frame, once the ray has its fresh pose
-  g.addEventListener('selectstart', () => { c.wantPress = true; });
-  g.addEventListener('selectend', () => { if (c.wantPress) { c.wantPress = false; xrPress(c); } xrRelease(c); });
+  g.addEventListener('selectstart', () => { c.wantPress = !trigOnly(c); });   // (pressed while it carries: nothing waits to fire, even if the grip is let go first)
+  g.addEventListener('selectend', () => { if (c.wantPress) { c.wantPress = false; if (!trigOnly(c)) xrPress(c); } xrRelease(c); });   // (the carrying hand's trigger presses nothing: trigOnly)
   g.addEventListener('squeezestart', () => xrGrab(c, true));
   g.addEventListener('squeezeend', () => xrGrab(c, false));
   GL.scene.add(g);
@@ -452,6 +454,7 @@ function xrGrab(c, on) {
       poseRest(it); GL.world.updateMatrixWorld(true);
       c.grab = { target: 'item', id: it.id, q0: new THREE.Quaternion().setFromRotationMatrix(c.g.matrix).invert(), o0: c.o.clone(), p0: it.holder.getWorldPosition(new THREE.Vector3()),
         r0: it.holder.getWorldQuaternion(new THREE.Quaternion()), reach: 1, at: 0, s0: it.holder.scale.clone(), rr: 0, kz: 1, sth: 0, vis: true, wear };
+      holdInit(c.grab); trigFree(c); c.grab.r0.normalize();
       if (wear) gogTaken(it);
       it.carry = true; it.gl = null;
       buzz(c, 0.4, 25); sfxAct('grab', 'world', c.grab.p0);
@@ -489,6 +492,8 @@ function xrGrab(c, on) {
     } else {
       c.grab = { target: 'item', id: it.id, q0, o0: c.o.clone(), p0: it.holder.getWorldPosition(new THREE.Vector3()), r0: it.holder.getWorldQuaternion(new THREE.Quaternion()), reach: 1, at: 0,
         s0: it.holder.scale.clone(), rr: it.kind === 's' ? it.rec.r : 0, kz: 1, sth: 0 };   // (the sticks' size and turn from here: holdSticks)
+      holdInit(c.grab); trigFree(c);   // (its trigger from now on only swaps the sticks)
+      c.grab.r0.normalize();   // (a record's turn, kept to 4 decimals, is a hair off unit length: the sticks' turns about its own axes are exact on a unit one)
     }
     beginChange([it.id]);
     it.carry = true; it.gl = null;
@@ -553,6 +558,7 @@ function xrLost() {
 // the grip on a group's member: the whole group, taken where it stands (its members carried, one change); the other hand
 // on a member of the same group joins it (both size it about its pivot)
 function groupGrab(c, g, q0) {
+  trigFree(c);   // (its trigger from now on only swaps the sticks)
   const o = XR.ctrls.find(k => k !== c && k.grab && k.grab.target === 'group' && k.grab.id === g.id);
   if (!o) groupHold(g);
   const B = g.base, P = GL.items.localToWorld(B.P.clone().add(g.T.t));
@@ -581,8 +587,9 @@ function xrRegrip(c) {
   const G = c.grab, it = STU.items.get(G.id);
   if (!it) return;
   G.two = null; G.q0.setFromRotationMatrix(c.g.matrix).invert(); G.o0.copy(c.o); G.reach = 1;
-  it.holder.getWorldPosition(G.p0); it.holder.getWorldQuaternion(G.r0);
+  it.holder.getWorldPosition(G.p0); it.holder.getWorldQuaternion(G.r0).normalize();
   G.s0 = it.holder.scale.clone(); G.kz = 1; G.sth = 0; if (it.kind === 's') G.rr = it.carryR || it.rec.r;   // (the sticks from here)
+  if (G.sq) { G.sq.identity(); G.spOn = G.tlOn = false; }   // (its turn so far is in r0 now: no jump; the axes chosen afresh)
 }
 // what a carried item's holder shows, into its record (at most ten times a second while it moves, and as it is let go)
 function carryWrite(it, now) {
@@ -647,61 +654,178 @@ function xrResize(a, b) {
   XR.globeOff.copy(XR.globeBase).add(T.off0).sub(T.m0).applyQuaternion(_gq).add(_gv).sub(XR.globeBase);
 }
 // The sticks while something is carried (the owner, 6 November 2026: "Things in edit mode should be turnable and zoomable
-// with the sticks once grabbed like the models in the stories"; "left stick up down is zoom, left stick right left is turn,
-// right stick up down is move away, move to me, right stick left right is also turn for now"), whichever hand carries it:
-// the left stick up sizes it up (twice the size in 1.5 s held fully) and down sizes it down, about its middle (a group
-// about its pivot), within what both grips and the size steps allow (a twentieth to twenty times, and each record's own
-// limits: an object's cut-outs and the sounds following it keep their place on it, scaleFollowers; a shape's, a cube's
-// and a cut-out's sides, a sound's reach); left and right turn it about the vertical (90 degrees a second, pushed right
-// its near side goes right); the right stick up pushes it away along the carrying ray and down pulls it in, and left and
-// right turn it too. A hand that carries something else itself steers that with its own stick. A dead zone of 0.2, then
-// the rate rises with the push (its square). All of it part of the carry: written with its records, one Undo step
+// with the sticks once grabbed like the models in the stories"; 3 December 2026: "lets make the left stick turn about the
+// axis facing us instead. and we flip the sticks left right functions when the trigger is pressed so that one handed can
+// still access all options", "the stick should always turn an item around its own axis"). One hand carrying it, two
+// roles: the SIZE stick (the left one) up sizes it up (twice the size in 1.5 s held fully) and down sizes it down, about
+// its middle (a group about its pivot), within what both grips and the size steps allow (a twentieth to twenty times, and
+// each record's own limits: an object's cut-outs and the sounds following it keep their place on it, scaleFollowers; a
+// shape's, a cube's and a cut-out's sides, a sound's reach), never while its path is recorded nor when it is moved
+// without editing; its left and right TILT it. The PUSH stick (the right one) up pushes it away along the carrying ray
+// and down pulls it in; its left and right SPIN it. While the carrying hand's trigger is held the two sticks swap their
+// whole roles, so one hand alone reaches all four (that trigger is then only this: it selects, presses and paints
+// nothing, trigOnly). The other hand's stick counts only while that hand carries nothing else; a hand that carries
+// something else itself has only its own stick, in its side's role, swapped by its own trigger.
+//   SPIN: about the thing's own upright axis through its own middle (of its three own axes as it is shown, the one nearest
+// the room's vertical: ownUp), 90 degrees a second; pushed right, its near side goes right. TILT: about its own axis that
+// faces you (of the two others, the one nearest the line from its middle to your head: ownFacing), as fast; pushed right
+// its top goes right as you see it (clockwise seen from you). Each axis is chosen as that stick's left-right leaves the
+// dead zone and kept until it comes back (or the roles swap, a hand re-grips, the carry ends): a turn about an own axis
+// keeps that axis's direction in the room; never the axis the other stick is turning it about. What cannot tilt has
+// SPIN on both sticks' left-right: free moving off, a cube (always level), a group (level, its T.th), a path recorded on
+// the floor (recFloor: only about the vertical); a sound only moves. The turn so far is G.sq, a turn in the thing's own
+// frame multiplied on the right of what the hand gives (beside the hand's own turning, the size and the reach, with no drift);
+// a group's, level, is G.sth. A dead zone of 0.2, then the rate rises with the push (its square). All of it part of the
+// carry: written with its records (the full turn: carryWrite), one Undo step; nothing new in the room or in state()
 const HOLD = { dz: 0.2, grow: Math.LN2 / 1.5, turn: Math.PI / 2, push: 1.5 };
 const steers = k => !!(k.grab && (k.grab.target === 'item' || k.grab.target === 'group'));
-// a hand's stick ([x, y] past the dead zone, each -1 to 1) for the carry of hand c: its own, or the other hand's while
-// that one carries nothing else (both hands on one thing: either)
-function holdStick(c, hand) {
-  const k = XR.ctrls.find(x => x.src && x.g.visible && x.src.handedness === hand), gp = k && k.src.gamepad;
-  if (!gp || !gp.axes || gp.axes.length < 4 || (k !== c && steers(k) && k.grab.id !== c.grab.id)) return [0, 0];
-  return [gp.axes[2], gp.axes[3]].map(v => { const m = (Math.abs(v) - HOLD.dz) / (1 - HOLD.dz); return m > 0 ? Math.sign(v) * m * m : 0; });
+// the carrying hand's trigger is only a modifier (it swaps the sticks): a controller's, never a tracked hand's pinch (hands
+// carry as they always did)
+const trigOnly = c => steers(c) && !!c.src && !c.src.hand && !!c.src.gamepad;   // (no gamepad: it cannot swap them, so its trigger works as before)
+function holdTrig(c) {
+  if (!c.src || c.src.hand) return false;
+  const gp = c.src.gamepad, b = gp && gp.buttons && gp.buttons[0];
+  return !!b && (!!b.pressed || b.value > 0.5);
 }
-// once a frame, by the carrying hand: G.kz (its size since it took hold, held within lo and hi), G.sth (the turn) and
-// G.reach (the push)
+// as a carry begins: what this hand's trigger had begun is dropped (a press waiting, a button held: nothing fires when it
+// comes up; a colour drag ends as it would), so it is a modifier only from here
+function trigFree(c) {
+  if (!c.src || c.src.hand || !c.src.gamepad) return;
+  const p = c.press;
+  c.press = null; c.wantPress = false;
+  if (p && p.kind === 'panel' && p.r && p.r.drag && p.r.end) p.r.end();
+}
+// paint mode (paintXR, e6r_paint.js): the carrying hand's trigger paints nothing, and held on after the carry, nothing
+// until it is up again
+function trigHeld(c, down) {
+  const on = trigOnly(c);
+  if (on) { if (down) c.tmod = true; } else if (!down) c.tmod = false;
+  return on || !!c.tmod;
+}
+// the sticks' own state on a carry, made as it is taken (no garbage a frame)
+function holdInit(G) { G.sq = new THREE.Quaternion(); G.spA = new THREE.Vector3(0, 1, 0); G.tlA = new THREE.Vector3(0, 0, 1); G.spOn = G.tlOn = false; G.sw = false; return G; }
+// a stick's value past the dead zone (-1 to 1, the square of the push past it)
+const holdDz = v => { const m = (Math.abs(v) - HOLD.dz) / (1 - HOLD.dz); return m > 0 ? Math.sign(v) * m * m : 0; };
+// a hand's stick into out ({ x, y }) for the carry of hand c: its own, or the other hand's while that one carries nothing
+// else (both hands on one thing: either)
+const _hsL = { x: 0, y: 0 }, _hsR = { x: 0, y: 0 };
+function holdStick(c, hand, out) {
+  out.x = out.y = 0;
+  let k = null;
+  for (let i = 0; i < XR.ctrls.length; i++) { const x = XR.ctrls[i]; if (x.src && x.g.visible && x.src.handedness === hand) { k = x; break; } }
+  const gp = k && k.src.gamepad;
+  if (!gp || !gp.axes || gp.axes.length < 4 || (k !== c && steers(k) && k.grab.id !== c.grab.id)) return out;
+  out.x = holdDz(gp.axes[2]); out.y = holdDz(gp.axes[3]);
+  return out;
+}
+// once a frame, by the carrying hand, before the hand's pose: the roles (the carrying hand's trigger swaps them), G.kz (its
+// size since it took hold, held within lo and hi: the size stick's up and down) and G.reach (the push stick's); the two
+// sticks' left and right into HS for the turns (holdTurn; a group's in carryGroup)
+const HS = { sx: 0, sy: 0, px: 0, py: 0 };
 function holdSticks(c, G, dt, lo, hi) {
-  if (xrWalking()) return;   // (the sticks move you instead, and what is carried comes along: stickMove)
-  const [lx, ly] = holdStick(c, 'left'), [rx, ry] = holdStick(c, 'right');
-  if (ly) G.kz = clamp(G.kz * Math.exp(-ly * HOLD.grow * dt), Math.min(lo, 1), Math.max(hi, 1));
-  G.sth += (lx + rx) * HOLD.turn * dt;
-  if (ry) G.reach = clamp(G.reach * Math.exp(-ry * HOLD.push * dt), 0.15, 8);
+  HS.sx = HS.sy = HS.px = HS.py = 0;
+  if (xrWalking()) { G.spOn = G.tlOn = false; return HS; }   // (the sticks move you instead, and what is carried comes along: stickMove)
+  // (both hands on one thing: either's trigger)
+  const L = holdStick(c, 'left', _hsL), R = holdStick(c, 'right', _hsR), o = carryOther(c, G.target, G.id), sw = holdTrig(c) || (!!o && holdTrig(o));
+  if (sw !== !!G.sw) { G.sw = sw; G.spOn = G.tlOn = false; }   // (the roles swapped: each axis chosen afresh)
+  const S = sw ? R : L, P = sw ? L : R;
+  HS.sx = S.x; HS.sy = S.y; HS.px = P.x; HS.py = P.y;
+  if (HS.sy) G.kz = clamp(G.kz * Math.exp(-HS.sy * HOLD.grow * dt), Math.min(lo, 1), Math.max(hi, 1));
+  if (HS.py) G.reach = clamp(G.reach * Math.exp(-HS.py * HOLD.push * dt), 0.15, 8);
+  return HS;
 }
+// The turns about a thing's own axes, as small parts that read nothing of the studio's own state (a turn and places in,
+// an axis out). The stories' engine (tools/engine/e5_xr.js, carry) is to take the same lines with the shell's next step,
+// for the same sticks on a grabbed scene in every story (the owner).
+// ownNear: of a thing's three own axes (x, y, z turned by q, its turn in the room), leaving out the one numbered skip
+// (0 x, 1 y, 2 z; -1 none), the one nearest the room direction d (unit), signed to point along it; into out (an axis in
+// its own frame, +-1 on one of x, y, z); returns its number. Ties go to y, then z, then x (a later one must beat by 1e-9)
+const OWN_ORDER = [1, 2, 0], _ow = new THREE.Vector3(), _oh = new THREE.Vector3(), _ou = new THREE.Vector3(), _oq = new THREE.Quaternion();
+function ownNear(q, d, skip, out) {
+  let best = 1, bd = -1, sg = 1;
+  for (let n = 0; n < 3; n++) {
+    const i = OWN_ORDER[n];
+    if (i === skip) continue;
+    const v = _ow.set(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0).applyQuaternion(q).dot(d), m = Math.abs(v);
+    if (m > bd + 1e-9) { bd = m; best = i; sg = v < 0 ? -1 : 1; }
+  }
+  out.set(best === 0 ? sg : 0, best === 1 ? sg : 0, best === 2 ? sg : 0);
+  return best;
+}
+// SPIN's axis: its own upright one (nearest the room's vertical, pointing up); skip: an own axis left out (the one the
+// other stick is turning it about, so the two never turn one axis), -1 none
+const ownUp = (q, out, skip) => ownNear(q, _xY, skip === undefined ? -1 : skip, out);
+// TILT's axis: of the two others, the one nearest the line from its middle (mid) to the head (in the room), pointing at
+// the head (the head at its very middle: as if along its own z); the others: all but its upright one, or but skip (the
+// axis the other stick is spinning it about) when given
+function ownFacing(q, mid, head, out, skip) {
+  const up = skip >= 0 ? skip : ownNear(q, _xY, -1, _ou);
+  _oh.copy(head).sub(mid);
+  if (_oh.lengthSq() < 1e-12) _oh.set(0, 0, 1).applyQuaternion(q);
+  return ownNear(q, _oh.normalize(), up, out);
+}
+// a turn by a (radians) about an own axis, on the right of sq (the turn so far, in its own frame): that axis keeps its
+// direction in the room
+const ownTurn = (sq, axis, a) => (a ? sq.multiply(_oq.setFromAxisAngle(axis, a)) : sq);
+// an own axis's number (0 x, 1 y, 2 z)
+const ownIdx = v => (v.x ? 0 : v.y ? 1 : 2);
 // how far the sticks may size an item from where it was taken: a twentieth to twenty times, and within its record's own
 // limits (an empty has no size)
 function holdRange(it, G) {
   const s = G.s0, mn = Math.min(s.x, s.y, s.z), mx = Math.max(s.x, s.y, s.z);
-  const [a, b] = it.kind === 'o' ? [1e-4 / mx, 1e4 / mx] : it.kind === 'c' ? [0.05 / mn, 100 / mx] : it.kind === 'p' ? [0.01 / mn, 100 / mx] : it.kind === 'v' ? [0.2 / mn, 20 / mx] : it.kind === 'd' ? [0.05 / mn, 20 / mx]
-    : it.kind === 'x' ? [0.01 / mn, 50 / mx] : it.kind === 's' ? [0.1 / G.rr, 20 / G.rr] : [1, 1];
-  return [Math.max(1 / 20, a), Math.min(20, b)];
+  const a = it.kind === 'o' ? 1e-4 / mx : it.kind === 'c' ? 0.05 / mn : it.kind === 'p' ? 0.01 / mn : it.kind === 'v' ? 0.2 / mn : it.kind === 'd' ? 0.05 / mn : it.kind === 'x' ? 0.01 / mn : it.kind === 's' ? 0.1 / G.rr : 1;
+  const b = it.kind === 'o' ? 1e4 / mx : it.kind === 'c' ? 100 / mx : it.kind === 'p' ? 100 / mx : it.kind === 'v' ? 20 / mx : it.kind === 'd' ? 20 / mx : it.kind === 'x' ? 50 / mx : it.kind === 's' ? 20 / G.rr : 1;
+  HR.lo = Math.max(1 / 20, a); HR.hi = Math.min(20, b);
+  return HR;
+}
+const HR = { lo: 1, hi: 1 };
+// the sticks' turns this frame on an item the hand holds as it is (its holder's turn and place as the hand gives them, in
+// the scene's frame): SPIN and TILT (what cannot tilt: SPIN on both) about its own axes, each chosen as its stick leaves
+// the dead zone and kept while it is held, into G.sq
+const _hW = new THREE.Quaternion(), _hM = new THREE.Vector3();
+function holdTurn(it, G, dt, tilts) {
+  const spin = HS.px + (tilts ? 0 : HS.sx), tilt = tilts ? HS.sx : 0;
+  if (!spin) G.spOn = false;
+  if (!tilt) G.tlOn = false;
+  if (!spin && !tilt) return;
+  const H = it.holder;
+  // (its turn in the room as shown: the scene's turn, the hand's, the sticks' so far; its middle as the hand holds it)
+  _hW.copy(_mi).invert().multiply(H.quaternion).multiply(G.sq);   // (_mi: the scene's turn undone, carryItem)
+  // (each axis chosen leaving out the one the other stick is turning it about, if it is)
+  if (spin && !G.spOn) { ownUp(_hW, G.spA, tilt && G.tlOn ? ownIdx(G.tlA) : -1); G.spOn = true; }
+  if (tilt && !G.tlOn) {
+    _hM.set(0, 0, 0);
+    if (it.kind === 'o' && it.model) _hM.copy(it.proxy.position).multiply(G.s0).applyQuaternion(H.quaternion);
+    ownFacing(_hW, GL.world.localToWorld(_hM.add(H.position)), XR.head, G.tlA, spin && G.spOn ? ownIdx(G.spA) : -1); G.tlOn = true;
+  }
+  if (spin) ownTurn(G.sq, G.spA, spin * HOLD.turn * dt);   // (pushed right: its near side goes right)
+  if (tilt) ownTurn(G.sq, G.tlA, -tilt * HOLD.turn * dt);   // (pushed right: clockwise seen from you)
 }
 // the sticks' size and turn on the pose the hand gives it: about its middle (an object's own box's; the others' holders
-// stand at their middles), the turn about the scene's vertical; a sound's reach instead of a size
-const _hm = new THREE.Vector3(), _hq = new THREE.Quaternion();
+// stand at their middles), the turn G.sq on the right of the hand's; a sound's reach instead of a size
+const _hm = new THREE.Vector3();
 function holdApply(it, G) {
-  const H = it.holder, k = G.kz, th = G.sth;
-  if (it.kind === 's') { it.carryR = clamp(r2(G.rr * k), 0.1, 20); return; }
-  const off = it.kind === 'o' && it.model ? _hm.copy(it.proxy.position).multiply(G.s0).applyQuaternion(H.quaternion) : _hm.set(0, 0, 0);
-  if (it.kind !== 'e') H.scale.copy(G.s0).multiplyScalar(k);
-  H.position.add(off).sub(off.multiplyScalar(it.kind === 'e' ? 1 : k).applyAxisAngle(_xY, th));
-  if (th) H.quaternion.premultiply(_hq.setFromAxisAngle(_xY, th));
+  const H = it.holder, model = it.kind === 'o' && it.model;
+  if (it.kind === 's') { it.carryR = clamp(r2(G.rr * G.kz), 0.1, 20); return; }
+  if (model) H.position.add(_hm.copy(it.proxy.position).multiply(G.s0).applyQuaternion(H.quaternion));   // (its middle, as the hand holds it)
+  if (it.kind !== 'e') H.scale.copy(G.s0).multiplyScalar(G.kz);
+  H.quaternion.multiply(G.sq);
+  if (model) H.position.sub(_hm.copy(it.proxy.position).multiply(H.scale).applyQuaternion(H.quaternion));
+}
+// the other hand carrying the same thing (a loop, not a closure: no garbage a frame)
+function carryOther(c, target, id) {
+  for (let i = 0; i < XR.ctrls.length; i++) { const k = XR.ctrls[i]; if (k !== c && k.grab && k.grab.target === target && k.grab.id === id && k.src && k.g.visible) return k; }
+  return null;
 }
 // an item in the hand: where the hand puts it (an object, a cut-out, a shape or an empty, moving freely, turns with the
 // hand as a real object would; else, and a cube always, it turns only about the vertical; a sound only moves); both hands
 // on an object, a cut-out or a shape size it (a twentieth to twenty times; a cut-out and a shape every side alike) and move
-// it with their middle; one hand on it, the sticks steer it (holdSticks)
+// it with their middle; one hand on it, the sticks steer it (holdSticks, holdTurn)
 const _mq = new THREE.Quaternion(), _mi = new THREE.Quaternion(), _mv = new THREE.Vector3(), _me = new THREE.Euler();
 function carryItem(c, dt) {
   const G = c.grab, it = STU.items.get(G.id);
   if (!it) { c.grab = null; XR.lost = true; return; }
-  const o = XR.ctrls.find(k => k !== c && k.grab && k.grab.target === 'item' && k.grab.id === G.id && k.src && k.g.visible);
+  const o = carryOther(c, 'item', G.id);
   GL.world.updateWorldMatrix(true, false);   // (only the scene's own frame, v242: a forced walk of the whole scene every frame of a carry was 0.7 ms; what reads an item's place makes its own current)
   _mi.copy(GL.world.getWorldQuaternion(_mq)).invert();
   if (o && !G.vis && (it.kind === 'o' || it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd')) {
@@ -717,32 +841,38 @@ function carryItem(c, dt) {
   }
   if (o) { if (c.i < o.i) return; }
   if (G.two) xrRegrip(c);
+  if (!G.sq) holdInit(G);
   const rec = !!REC && REC.id === it.id;   // (recording its path: the sticks turn and push it, never size it; e6f_path.js)
-  holdSticks(c, G, dt, ...(rec || G.vis ? [1, 1] : holdRange(it, G)));   // (moved without editing: never sized)
+  if (rec || G.vis) holdSticks(c, G, dt, 1, 1);   // (moved without editing: never sized)
+  else { const r = holdRange(it, G); holdSticks(c, G, dt, r.lo, r.hi); }
   _gq.setFromRotationMatrix(c.g.matrix).multiply(G.q0);   // the hand's turn since it took hold
   _gv.copy(G.p0).sub(G.o0).multiplyScalar(G.reach);
   if (_gv.length() > 30) _gv.setLength(30);
   _gv.applyQuaternion(_gq).add(c.o);
   it.holder.position.copy(GL.world.worldToLocal(_gv));
   if (it.kind !== 's') {
+    // (moving freely, not a cube: it turns with the hand and the sticks may tilt it; else level by the hand, only a yaw,
+    // and the sticks only spin it about its own upright axis, a tilt it had kept)
+    const tilts = XR.free && it.kind !== 'c';
     let q;
-    if (XR.free && it.kind !== 'c') q = _mq.copy(_gq).multiply(G.r0);
+    if (tilts) q = _mq.copy(_gq).multiply(G.r0);
     else { _me.setFromQuaternion(_gq, 'YXZ'); q = _mq.setFromAxisAngle(_xY, _me.y).multiply(G.r0); }
     it.holder.quaternion.copy(q.premultiply(_mi));
+    holdTurn(it, G, dt, tilts && !(rec && REC.floor));   // (recording on the floor: it turns only about the vertical, recFloor, so no tilt)
   }
   holdApply(it, G); wkTouch(it.holder);   // (v246: the roots, e2_scene.js)
-  if (it.kind === 'c') it.holder.rotation.set(0, new THREE.Euler().setFromQuaternion(it.holder.quaternion, 'YXZ').y, 0);
+  if (it.kind === 'c') it.holder.rotation.set(0, _me.setFromQuaternion(it.holder.quaternion, 'YXZ').y, 0);
   if (rec) recStep(); else if (G.wear) gogCarry(c, it); else carryWrite(it);   // (recording: nothing written until it is let go, its pose sampled now; the goggles never: e6z_goggles.js)
 }
 // a group in the hand: its pivot where the hand puts it, its members keeping their places about it; level, taking only a
 // yaw from the hand's turn while free moving is on; both hands size it about its pivot (a twentieth to twenty times) and
-// move it with their middle; one hand on it, the sticks size it and turn it about its pivot and push or pull it
-// (holdSticks). Records written ten times a second (and as it is let go: groupLetGo), the members shown where the hand
+// move it with their middle; one hand on it, the sticks size it, spin it about its pivot (both sticks' left and right: a
+// group never tilts) and push or pull it (holdSticks). Records written ten times a second (and as it is let go: groupLetGo), the members shown where the hand
 // puts them meanwhile
 function carryGroup(c, dt) {
   const G = c.grab, g = STU.items.get(G.id);
   if (!g || g.kind !== 'g' || !g.base) { c.grab = null; groupLetGo(c, G); return; }   // (gone meanwhile, as from the room: its members let go)
-  const T = g.T, o = XR.ctrls.find(k => k !== c && k.grab && k.grab.target === 'group' && k.grab.id === G.id && k.src && k.g.visible);
+  const T = g.T, o = carryOther(c, 'group', G.id);
   GL.items.updateWorldMatrix(true, false);   // (the items' frame only, v242: no forced walk of the whole scene a frame)
   if (o) {
     if (c.i < o.i) return;   // (once a frame, by the second hand)
@@ -754,6 +884,7 @@ function carryGroup(c, dt) {
   } else {
     if (G.two) groupRegrip(c);
     holdSticks(c, G, dt, 1 / 20 / G.k0, 20 / G.k0);   // (the group a twentieth to twenty times its size as it began)
+    G.sth += (HS.sx + HS.px) * HOLD.turn * dt;   // (level: SPIN on both sticks' left and right, about its pivot)
     _gq.setFromRotationMatrix(c.g.matrix).multiply(G.q0);   // the hand's turn since it took hold
     _gv.copy(G.p0).sub(G.o0).multiplyScalar(G.reach);
     if (_gv.length() > 30) _gv.setLength(30);
@@ -947,7 +1078,7 @@ function xrPoint(c, dt) {
   // (the seek bar held: it follows the ray along the bar)
   if (c.press && c.press.kind === 'bar' && c.press.seek && hit && hit.kind === 'bar' && hit.id === c.press.id && hit.key === 'seek' && Math.abs(hit.frac - (c.press.frac || 0)) > 0.002) { c.press.frac = hit.frac; screenBarPress(hit.id, 'seek', hit.frac); }
   paintXR(c, c.src.gamepad, dt);   // (paint mode: the trigger draws a stroke from just ahead of the controller; e6r_paint.js)
-  if (c.wantPress) { c.wantPress = false; xrPress(c); XR.pickStale = true; }
+  if (c.wantPress) { c.wantPress = false; if (!trigOnly(c)) { xrPress(c); XR.pickStale = true; } }   // (the carrying hand's trigger only swaps the sticks: trigOnly)
   // (v242: a carry no longer marks the scene stale, pickStale, for a whole walk of the rig in the next xrBegin: frame()'s walk
   // and the render's after the carry leave every matrix current for the next frame's picks; a press still does)
   if (c.grab) { const p0 = pT(); carry(c, dt); if (PRF.on) PRF.carry = (PRF.carry || 0) + performance.now() - p0; }
