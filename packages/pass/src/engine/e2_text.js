@@ -193,19 +193,23 @@ const STR = {
   'c.note': ['The cell map story’s cell, as it is: an illustrative set of well-studied human proteins in a model cell (Human Protein Atlas, UniProt). Protein names are the scientific ones.',
     'Die Zelle aus der Geschichte „Cell map“, so wie sie ist: eine Auswahl gut erforschter menschlicher Proteine in einer Modellzelle (Human Protein Atlas, UniProt). Die Namen der Proteine sind die wissenschaftlichen, auf Englisch.'],
   // the headset's panels and tips
-  'xr.hint': ['Trigger (or pinch): use buttons. Grip: move the scene or this panel; both grips on the scene resize it.',
-    'Abzug (oder Finger zusammen): Knöpfe drücken. Greifen: Szene oder Tafel verschieben, mit beiden Händen größer oder kleiner machen.'],
-  // moving freely (the shell's setting): what the grip holds turns with the hand too
-  'xr.hint.free': ['Trigger (or pinch): use buttons. Grip: hold the scene or this panel to move and turn it; both grips on the scene resize it.',
-    'Abzug (oder Finger zusammen): Knöpfe drücken. Greifen: Szene oder Tafel festhalten, verschieben und drehen, mit beiden Händen größer oder kleiner machen.'],
+  // (v270: the sticks while one hand carries the scene or the panel, carry: the size stick sizes it and tilts it, Free
+  // moving off spins it; the push stick pushes it away or pulls it in and spins it; the carrying hand's trigger swaps them.
+  // The German wording waits for the owner's reading)
+  'xr.hint': ['Trigger (or pinch): use buttons. Grip: carry the scene. Sticks: size and spin, push and spin; trigger swaps them.',
+    'Abzug (oder Finger zusammen): Knöpfe drücken. Greifen: Szene tragen. Sticks: Größe und Drehen, Schieben und Drehen; der Abzug tauscht sie.'],
+  // moving freely (the shell's setting): what the grip holds turns with the hand too, and the sticks tilt the scene
+  'xr.hint.free': ['Trigger (or pinch): use buttons. Grip: carry the scene. Sticks: size and tilt, push and spin; trigger swaps them.',
+    'Abzug (oder Finger zusammen): Knöpfe drücken. Greifen: Szene tragen. Sticks: Größe und Kippen, Schieben und Drehen; der Abzug tauscht sie.'],
   // among the fish the grip moves the school instead (outside a shared room this headset's only; at a station the
-  // station's, for everyone there, as the panel: fish.room, in place of the shell's hint, which offers resizing)
-  'xr.hint.fish': ['Trigger (or pinch): use buttons. Grip: in the sea move the school (for you only), on this panel move the panel.',
-    'Abzug (oder Finger zusammen): Knöpfe drücken. Greifen: im Meer den Schwarm verschieben (nur für dich), an der Tafel die Tafel.'],
-  'xr.hint.fish.free': ['Trigger (or pinch): use buttons. Grip: in the sea move the school (for you only), on this panel move and turn the panel.',
-    'Abzug (oder Finger zusammen): Knöpfe drücken. Greifen: im Meer den Schwarm verschieben (nur für dich), an der Tafel die Tafel verschieben und drehen.'],
-  'xr.hint.fish.room': ['Trigger (or pinch): use buttons. Grip: in the sea move the school, on this panel move the panel, for everyone here.',
-    'Abzug (oder Finger zusammen): Knöpfe drücken. Greifen: im Meer den Schwarm verschieben, an der Tafel die Tafel, für alle hier.'],
+  // station's, for everyone there, as the panel: fish.room, in place of the shell's hint, which offers resizing); the
+  // sticks steer only the panel (never the sea)
+  'xr.hint.fish': ['Trigger (or pinch): use buttons. Grip: in the sea move the school (for you only); on this panel carry it, the sticks push and spin it.',
+    'Abzug (oder Finger zusammen): Knöpfe drücken. Greifen: im Meer den Schwarm verschieben (nur für dich), an der Tafel die Tafel tragen; die Sticks schieben und drehen sie.'],
+  'xr.hint.fish.free': ['Trigger (or pinch): use buttons. Grip: in the sea move the school (for you only); on this panel carry and turn it, the sticks push and spin it.',
+    'Abzug (oder Finger zusammen): Knöpfe drücken. Greifen: im Meer den Schwarm verschieben (nur für dich), die Tafel tragen und drehen; die Sticks schieben und drehen sie.'],
+  'xr.hint.fish.room': ['Trigger (or pinch): use buttons. Grip: in the sea move the school, on this panel carry it (sticks: push, spin), for everyone here.',
+    'Abzug (oder Finger zusammen): Knöpfe drücken. Greifen: im Meer den Schwarm verschieben, an der Tafel die Tafel tragen (Sticks: schieben, drehen), für alle hier.'],
   'xr.hint.anchor': ['Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.',
     'Abzug (oder Finger zusammen): Knöpfe drücken. Verankert: Verschieben geht mit „Place again“ im Menü.'],
   'xr.zoom': ['Zoom', 'Zoom'], 'xr.whole': ['Whole scene', 'Ganze Szene'],

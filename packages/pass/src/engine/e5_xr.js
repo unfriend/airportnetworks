@@ -101,3 +101,5 @@ function xrFingertip(frame, ref) {
 // a new session: the sea at your own eye height (a station's sea stays: placeLife takes it there)
 function xrOnEnter() { XR.lifeOff.set(0, 0, 0); XR.lifeTo.set(0, 0, 0); XR.lifeAt = false; }
 //#use xrStars XR_AWAY_MS xrVisibility xrFreshStart xrAdopt xrEnded xrOnEnd xrSetup
+// the shell's Stories screen and the sticks on a carried scene or panel (v270)
+//#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx

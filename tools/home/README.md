@@ -6,8 +6,10 @@ a shell file, loaded by `index.html` as `<script src="home.js?v=<fingerprint>">`
 
 - `e5.js`, `e6.js`: the `//#use` lines of the shared engine parts it pastes (`tools/engine/e5_xr.js`, `e6_panels.js`): the
   panel kit and the cards' drawing, the same text every story pastes. `tools/engine/all.mjs` rebuilds it after a part.
-- `home.src.js`: the home's own code, `HOST.home` (the bare loop, the rays, the hand-over, the listeners).
+- `home.src.js`: the home's own code, `HOST.home` (the bare loop, the rays, the hand-over, the listeners; since v270 the
+  hosted mode: a story's Stories button shows these cards in its own frame, `hosted(hook)` from the story's `xrBegin`,
+  `detach()` from `HOST.teardown`, the cards kept for the session; `docs/stories-screen/plan-slice2.md` 4.0).
 - `build.mjs`: the stand-ins the pasted parts expect of a story (`XR`, `GL`, `XR_HERE`), then the parts, then
   `home.src.js`, in one function.
 
-What it does and how the shell uses it: `docs/agents/shell.md` and `docs/stories-screen/plan-step2.md`.
+What it does and how the shell uses it: `docs/agents/shell.md`, `docs/stories-screen/plan-step2.md` and `plan-slice2.md`.

@@ -1,0 +1,35 @@
+{
+  "version": "networks-v270",
+  "date": "2026-12-03",
+  "new": [
+    "Stories inside a story is now the app's own screen, the same cards as on the start page, with Back to the story at the top. A card there changes the story.",
+    "The app keeps those cards for the whole headset session, so Stories opens at once in every story.",
+    "While one grip carries a story's scene, the two thumbsticks steer it, as they already do in the studio: the left stick sizes it (up bigger, down smaller) and tilts it (left and right); the right stick pushes it away or pulls it nearer and spins it (left and right). Every turn is about the scene's own axes, and its middle stays in your hand.",
+    "Up on the right stick now PUSHES the scene AWAY. Until now, up pulled it nearer. This is the opposite way round, on purpose, to match the studio.",
+    "Hold the trigger of the carrying hand and the two sticks swap jobs, so one hand can do everything. While you hold it, that trigger presses nothing.",
+    "Tilting works only with Free moving on. With Free moving off both sticks spin the scene, and the spin stays after you let go, for everyone in a shared room.",
+    "A carried panel can be pushed away, pulled nearer and spun, never sized. The studio's panel does the same.",
+    "The grip hints at the foot of the panel now name the sticks. Moving with the sticks keeps working: with it on, only the carrying hand's stick steers the scene, and the other stick still moves you.",
+    "All the way in (Experiments) draws its ground, the liver's dome and the chromatin spools a cheaper way with the same picture: on the Quest the whole story went from 10.5 to 10.1 ms a frame, most of it in the city. Its slowest stretch, the lobules, is unchanged.",
+    "Every story has been rebuilt for this release and needs it: an older copy of the app will ask you to reload."
+  ],
+  "test": [
+    "On the Quest, open the airports story and press Stories: the app's cards should stand in front of you. Pick another story, then press Stories there and use Back.",
+    "Grip the globe and carry it. Push the left stick up and down (size) and left and right (tilt), then the right stick up and down (away, nearer) and left and right (spin). The middle of the globe should stay in your hand.",
+    "Still carrying, hold the trigger of that hand: its stick should now do the other stick's job. Let go of the trigger: nothing should be pressed or picked.",
+    "Open the menu and switch Free moving off. Carry the globe again: both sticks spin it, and it stays spun after you let go.",
+    "Grip the panel and carry it: push and spin it with the sticks. It should never change size.",
+    "Turn Moving with the sticks on and carry the globe: only the carrying hand's stick steers it; the other stick still moves you.",
+    "In the flock, the robots and the tutorial only the panel is carried: check that its sticks work and that the scene stays put.",
+    "Play All the way in: the city, the liver and the chromatin should look as before, the city a little smoother."
+  ],
+  "untested": [
+    "How the sticks feel on real controllers: their speeds, which way each one turns, and the trigger swap (tried only with a pretend headset).",
+    "The Stories screen inside a story on a real headset: its place, its frame time and its memory with the cards kept all session.",
+    "A spin made with Free moving off, seen from a second headset in a shared room.",
+    "The reason shown at the top of the cards when a story cannot open.",
+    "The German hint words in the pass story, and whether the hints should also say that the carrying hand's trigger presses nothing.",
+    "How the dive's cheaper drawing looks to a person wearing the headset (compared so far only in pictures, nobody wearing it).",
+    "No sounds changed."
+  ]
+}

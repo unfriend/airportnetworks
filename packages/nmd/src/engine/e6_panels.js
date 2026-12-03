@@ -14,7 +14,7 @@ const XR_TITLE = 'Muscle and heart';
 // its own
 const XR_STEP_LINES = 3, XR_STEP_COL = 'var(--amber)';
 const FLOW_BOLD = false;   // (flow: each chip measured in the font of the one before, as this story's always were)
-//#use XR_STORIES XR_LAND xrLandingSetup xrLandingCards xrLandingClose drawLandHead drawLandCard drawStoriesPane
+//#use xrLandingClose drawStoriesPane
 //#use xrHint drawMain
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl

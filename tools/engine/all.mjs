@@ -2,6 +2,9 @@
 // usage (from the repository root): node tools/engine/all.mjs          -> runs each package's src/build.mjs, then the miniatures
 //                                   node tools/engine/all.mjs --check  -> exits 1 if any build is out of date
 // (Not named build.mjs: the relay's --build takes every tools/<dir>/build.mjs for a story's.)
+// v270: the studio's build too (tools/studio/build.mjs: its e8_xr.js pastes e5_xr.js's stick helpers and the Stories
+// screen's hooks), and --check also proves that each part the studio pastes is the same text, comments aside, in
+// stories/studio.js and in every built main.js whose e5_xr.js names it (the studio's built file has no comments)
 // Every package with a packages/<key>/src/build.mjs that uses the parts (it finds them as path.join(root, 'tools',
 // 'engine', 'parts.mjs')): those packages/order.json names first, in its order, then the rest (cellstress, crowds, dive,
 // hello, zoom ...) by name. Then the shell's own headset Stories screen (tools/home/build.mjs: home.js, v268, which pastes
@@ -14,6 +17,7 @@ import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
+import { parts } from './parts.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), tools = path.join(here, '..'), root = path.join(tools, '..');
 const check = process.argv.includes('--check');
 const uses = f => { const t = fs.readFileSync(f, 'utf8'); return t.includes("'../engine/parts.mjs'") || t.includes("/tools/engine/parts.mjs'") || t.includes("'tools', 'engine', 'parts.mjs'"); };
@@ -25,11 +29,29 @@ const builds = order.concat(named.filter(k => !order.includes(k))).map(k => path
 // (then home.js, the shell's headset Stories screen, tools/home/build.mjs; and the miniatures: lowpoly.js and every
 // package's minis.js, tools/lowpoly/build.mjs)
 if (fs.existsSync(path.join(tools, 'home', 'build.mjs'))) builds.push(path.join(tools, 'home', 'build.mjs'));
+if (fs.existsSync(path.join(tools, 'studio', 'build.mjs'))) builds.push(path.join(tools, 'studio', 'build.mjs'));
 builds.push(path.join(tools, 'lowpoly', 'build.mjs'));
 let bad = 0;
 for (const f of builds) {
   try { execFileSync(process.execPath, [f, ...(check ? ['--check'] : [])], { cwd: root, stdio: 'inherit' }); }
   catch (e) { bad++; }
+}
+// the identity of the parts the studio shares with the stories (--check only): a part's code lines, its comments taken
+// out as the studio's build takes them (a line of only a comment goes; a block comment in a line is a space; a comment
+// after code goes), each line's spaces folded, must appear as one run of lines in each built file that pastes it
+if (check) {
+  const code = t => t.replace(/\/\*[\s\S]*?\*\//g, ' ').split('\n').map(l => l.replace(/(^|\s+)\/\/.*$/, '').replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+  const useOf = f => { const u = new Set(); if (fs.existsSync(f)) for (const m of fs.readFileSync(f, 'utf8').matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) u.add(n); return u; };
+  const shared = [...useOf(path.join(tools, 'studio', 'engine', 'e8_xr.js'))], P = parts('e5_xr'), built = new Map();
+  const text = f => { if (!built.has(f)) built.set(f, '\n' + code(fs.readFileSync(f, 'utf8')) + '\n'); return built.get(f); };
+  let n = 0, miss = [];
+  for (const name of shared) {
+    const want = '\n' + code(P.get(name) || '') + '\n', where = [path.join(root, 'stories', 'studio.js')];
+    for (const k of named) if (useOf(path.join(root, 'packages', k, 'src', 'engine', 'e5_xr.js')).has(name)) where.push(path.join(root, 'packages', k, 'main.js'));
+    for (const f of where) { n++; if (!fs.existsSync(f) || !text(f).includes(want)) miss.push(`${path.relative(root, f)}: ${name}`); }
+  }
+  if (miss.length) { bad++; console.log(`the parts the studio shares differ from tools/engine/e5_xr.js in: ${miss.join(', ')}`); }
+  else console.log(`${shared.length} parts the studio shares: the same text in all ${n} places`);
 }
 console.log(`${builds.length} builds ${check ? 'checked' : 'run'}${bad ? `, ${bad} ${check ? 'out of date' : 'failed'}` : ''}`);
 process.exit(bad ? 1 : 0);

@@ -2,30 +2,30 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 36: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (12.9 KB)
-- 156: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (9.6 KB)
-- 249: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 289: The muscle story (`packages/nmd/main.js`) is built the same way (5.5 KB)
-- 359: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 381: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 429: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 452: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 499: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 529: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 577: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 641: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 713: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.4 KB)
-- 811: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 897: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 980: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1048: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1098: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1152: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.9 KB)
-- 1224: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1278: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1305: All the way in (`packages/dive/`, a story package on the Experiments set) (7.6 KB)
-- 1378: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1429: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (19.4 KB)
-- 1632: From CLAUDE.md (6.4 KB)
+- 156: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (11.2 KB)
+- 262: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 302: The muscle story (`packages/nmd/main.js`) is built the same way (5.5 KB)
+- 372: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 394: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 442: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 465: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 512: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 542: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 590: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 654: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
+- 726: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.4 KB)
+- 824: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 910: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 993: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1061: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1111: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1165: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.9 KB)
+- 1237: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1291: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1318: All the way in (`packages/dive/`, a story package on the Experiments set) (7.9 KB)
+- 1391: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1442: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (19.4 KB)
+- 1645: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -65,7 +65,7 @@ shape (`[lat, lon, distance above the surface, tilt, heading]`, turned into the 
 `FORMAT` change), and the page's framing (its own `resize`: no strip fit, its own focus-mode fit). The story's camera
 waypoints are the old ones (`camAt`, lat and lon and the distance above the surface eased as before), each turned into
 a view looking at the cell's middle along the same line: the same pictures (the old tilt and heading were 0 throughout).
-What is the engine's now: the headset's panels, menus, landing cards, placement (`xrPlace`: the cell's middle at the
+What is the engine's now: the headset's panels, menus, placement (`xrPlace`: the cell's middle at the
 placement point, sized by the view's distance), labels, ray, keyboard state, the footer's story half, arrangements
 (it can be copied to the relay now), `placeLabels` (labels behind the panel hidden). Its own: the explore footer
 (`drawFootX`), the panes' twins with the keyboard (`drawTabPane`), `xrHint` (the cell's words), `xrZoom` and `xrMinD`
@@ -245,6 +245,19 @@ lbi and nmd's index-based picking; pass's languages). `node tools/engine/parts.m
   show builds). Ovary's own `placeLabels` reads `LRECT` like the engine's.
 - A reviewer's notes kept as they were, not fixed: pet's headset story panel draws uncoloured points in ink where its
   page shows amber (`XR_STEP_COL = ''`), and nmd measures a chip in the font of the one before (`FLOW_BOLD = false`).
+
+**What every story pastes for the headset since v270** (`tools/engine/e5_xr.js`, `e6_panels.js`):
+- The shell's Stories screen: `XR_HOME`, `xrHomeOK`, `xrHome` (the last line of `xrBegin`; `docs/agents/shell.md`, "Hosted mode").
+  The stories' own landing parts (`XR_LAND`, `xrLandingCards`, `drawLandHead`, `drawLandCard`, `xrLandingSetup`) are no longer pasted
+  by any story; they live on in `home.js` (`tools/home/` pastes `xrLandingCards`, `drawLandCard` and the card panel kit) and in the inert
+  `packages/landing`. `tools/packages/check.mjs --load` and the smoke block *headset* refuse a story that still contains `xrLandingCards`, `xrLandingSetup` or
+  `drawLandCard`. A Stories button exists only where `xrHomeOK()` (the shell's home api is 2 or more) and, as ever, not in a shared room.
+- The sticks while a grip carries: `HOLD`, `holdDz`, `holdTrig`, `holdInit`, `OWN_ORDER`, `ownNear`, `ownUp`, `ownFacing`, `ownTurn`,
+  `ownIdx` (the same text as the studio's) and, the stories' own, `steers`, `stkCarry`, `trigOnly`, `trigFree`, `holdStick`, `HS`,
+  `holdSticks`, used by `carry` (`docs/agents/shell.md`, "The sticks while carrying"). The tutorial's own `HOLD` (its hold-still task)
+  is `THOLD` since v270, because the shared `HOLD` is a top-level name in every story's factory; a new story must not declare any of
+  these names. Flock, robots and tutorial have their own `e5_xr.js` and `xrPoint` with the same press and gone-controller lines.
+- `xrHint` and each story's own hint, and `HOST.room.gripHint`, say the sticks (shell.md); smoke measures their line fit in a page.
 
 ## The tour (`packages/lbi/main.js`) is built from sets
 
@@ -1328,7 +1341,7 @@ builds and the tests are its `README.md`.
   view units) clip every material (`diveClip`). The scale (`src/sets/scale.js`) hangs in `GL.world`, never tilts.
 - Explore: one state, the target Z, walked to at most 0.6 decades a second; the wheel, + and -, a pinch, the pane's
   vertical slider and buttons, dragging the ladder's bead or clicking a landmark's name (`diveLadderHit`); in a headset
-  the ray and trigger on the ladder and the right stick's up and down (`diveSticks`, never while `xrWalking()`).
+  the ray and trigger on the ladder and the right stick's up and down (`diveSticks`, never while `xrWalking()`). Since v270 it zooms also not while any controller carries (`XR.ctrls.some(stkCarry)`: outside Around you the dive's globe is carried like any story's and the sticks steer that); a ladder press held into the carry settles (the zoom target stops, no glide when the trigger comes up).
 - `collab.state()`: `{ v: 2, z, ts, h }` (the target to 3 decimals; `ts` and `h: 1` on a move by hand, left out of
   comparisons). No `FORMAT` bump (a new story's state, as *One thread*).
 - Reused, pasted unchanged (`REUSE`): lbi's `web.js` (the airport lights; lbi's `body.js` no longer pasted: the person is the dive's own), micro's

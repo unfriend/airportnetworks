@@ -13,6 +13,9 @@ stories are made (`docs/agents/stories.md`). `packages/hello/` is a whole exampl
 3. Write `packages/<key>/story.json` (`SPEC.md`, "story.json": at least `key`, `api` 1, `title`, `kick`, `col`, `desc`;
    `"list": "hidden"` while you work on it, so it opens only by `#<key>` or from developer mode's Stories screen), and a
    `packages/<key>/README.md`: who made it, what it shows, where its data comes from and the permission to show it.
+   Give it `"needs": 270` (or the app's release at its build): since networks-v270 a headset's Stories screen in a story
+   is the shell's (`xrHome`, `HOST.home` api 2) and the thumbsticks steer a carried scene or panel (`carry`), both from
+   the shared `e5_xr.js` parts, so an older app must not load it.
 4. Build and list it:
 
    ```

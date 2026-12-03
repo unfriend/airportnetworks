@@ -57,33 +57,33 @@
   - 1578: The ghost, Pause and placing what moves (5.4 KB)
   - 1627: A model's timeline (4.0 KB)
   - 1665: As it moves: clip by distance (3.8 KB)
-- 1697: Editing, performance and saving (75.3 KB)
+- 1697: Editing, performance and saving (76.6 KB)
   - 1699: Nothing see-through while editing (3.1 KB)
   - 1729: Performance (4.6 KB)
   - 1771: Editing without the cost (2.7 KB)
   - 1797: Frame time while editing (v242) (48.7 KB)
-  - 2257: Editing (9.8 KB)
-  - 2346: The panes (5.3 KB)
-  - 2395: Saving (1.1 KB)
-- 2408: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2410: Example scenes (4.2 KB)
-  - 2448: Placement in a headset (3.0 KB)
-  - 2477: Shared rooms (0.7 KB)
-  - 2487: Trackers (0.5 KB)
-  - 2495: The Bliss XP room (example scene) (3.8 KB)
-  - 2528: The studio tour (example scene) (2.2 KB)
-  - 2551: Game screens (0.9 KB)
-  - 2562: The tracker guide (example scene) (2.9 KB)
-  - 2589: Untested on a headset (2.2 KB)
-- 2611: Live sound (v162) (0.9 KB)
-- 2622: Props on trackers and a character worn with them (6.5 KB)
-  - 2624: The trackers here (0.5 KB)
-  - 2631: Props (0.9 KB)
-  - 2642: A character worn with trackers (3.0 KB)
-  - 2671: Takes (0.6 KB)
-  - 2680: Mirror the visitor (1.5 KB)
-- 2697: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2753: From CLAUDE.md (1.9 KB)
+  - 2257: Editing (11.2 KB)
+  - 2357: The panes (5.3 KB)
+  - 2406: Saving (1.1 KB)
+- 2419: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2421: Example scenes (4.2 KB)
+  - 2459: Placement in a headset (3.0 KB)
+  - 2488: Shared rooms (0.7 KB)
+  - 2498: Trackers (0.5 KB)
+  - 2506: The Bliss XP room (example scene) (3.8 KB)
+  - 2539: The studio tour (example scene) (2.2 KB)
+  - 2562: Game screens (0.9 KB)
+  - 2573: The tracker guide (example scene) (2.9 KB)
+  - 2600: Untested on a headset (2.2 KB)
+- 2622: Live sound (v162) (0.9 KB)
+- 2633: Props on trackers and a character worn with them (6.5 KB)
+  - 2635: The trackers here (0.5 KB)
+  - 2642: Props (0.9 KB)
+  - 2653: A character worn with trackers (3.0 KB)
+  - 2682: Takes (0.6 KB)
+  - 2691: Mirror the visitor (1.5 KB)
+- 2708: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2764: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -2295,7 +2295,11 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   already keeps its tilt and spins about its own upright axis), a trigger cube (always level), a group (level: `G.sth`
   adds to its `T.th`), a thing whose path is being recorded with *Stays on the floor* (`recFloor` keeps it to a turn
   about the vertical, so a tilt would show nothing); a sound only moves. `ownNear`, `ownUp`, `ownFacing` and `ownTurn` read nothing of the studio's
-  own state: the stories' engine (`tools/engine/e5_xr.js`, carry) is to take the same lines with the shell's next step.
+  own state, so since v270 they live once in `tools/engine/e5_xr.js` (the parts `HOLD`, `holdDz`, `holdTrig`, `holdInit`, `OWN_ORDER`,
+  `ownNear`, `ownUp`, `ownFacing`, `ownTurn`, `ownIdx`), pasted into the studio's `e8_xr.js` by `//#use` (the build runs `expand()`; `tools/engine/all.mjs --check`
+  proves the text the same in `stories/studio.js` and every story) and used by the stories' carry as well (`docs/agents/shell.md`, "The sticks while
+  carrying"). The studio keeps its own `steers`, `trigOnly`, `trigFree`, `holdStick`, `HS` and `holdSticks`, which have other targets (items, groups), another signature and
+  paint mode.
   The carrying hand's trigger is only that modifier (`trigOnly`: a controller's; a tracked hand's pinch carries and
   selects as it always did, and a source with no gamepad, which cannot swap them, keeps its trigger as before): while the hand carries an item or a group its trigger selects nothing, clears no
   selection, presses nothing (item, panel, bar, floor, the shell's panel), paints nothing (`trigHeld` in `paintXR`, also
@@ -2311,7 +2315,14 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   closures). A line on the headset's card under *Carry it* says it (`holdSay`: tilt or spin by what the thing can do,
   and the trigger's swap), and so does the foot of the panel. In VR, while nothing is carried, the left stick
   walks you through the scene and the right stick turns you 30 degrees a flick (the scene moves, `XR.walk`, never the
-  rig; per device, reset by Recenter, at a station too, never written to the room). These are the studio's own sticks: the
+  rig; per device, reset by Recenter, at a station too, never written to the room). A carried *panel* (v270) gets the panel's
+  sticks as in the stories: push away and nearer, and the spin (both sticks' left and right), never a size or a tilt; with
+  Free moving off its spin is kept for the next carry (`G.ps`, `XR.pSpin`, with `XR.pYaw` as in the stories), and it is re-taken
+  when Free moving is switched during the carry. Up pushes away for the panel too (it used to pull nearer). The studio's scene
+  is never carried (the grip on it does nothing: its frame is the room's), so the scene's push and spin of the stories have no
+  counterpart here, and its own `xrFace`, `xrSceneRot` and `xrSettings` stay as they were. The headset's own copy of the Stories
+  screen is gone from the studio (v270): its Stories button shows the shell's, `xrHome` from the shared parts, as in a story. Its
+  foot hint adds "panel: push away, spin". These are the studio's own sticks: the
   left stick clicked twice (the shell's moving with the sticks, the same setting as in every story, VR only) switches them to
   moving you, also while something is carried, which comes along in the hand, and back (`stickMove`, by the
   shell's numbers, the scene moving as with its own walk, in a shared room too; the notice, the menu row's note and the

@@ -39,7 +39,7 @@ const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
 // which version the page runs: its inline scripts and some airports story functions, compared word
 // for word with the files of each version (Function.prototype.toString gives the source text)
-const FNS = ['frame', 'init', 'audioInit', 'xrEnterScene', 'xrSetup', 'drawLandHead', 'drawMain'];
+const FNS = ['frame', 'init', 'audioInit', 'xrEnterScene', 'xrSetup', 'xrHome', 'drawMain'];   // (v270: xrHome for drawLandHead, which the stories no longer paste: absent in an older copy, left out as before)
 const files = dir => ({ shell: fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), story: fs.readFileSync(path.join(dir, stories(dir).get('airports').file), 'utf8') });   // (stories/airports.js, or packages/airports/main.js since v187)
 const NEW = files(newDir), OLD = files(oldDir);
 const running = () => page.evaluate(FNS => HOST.cur && HOST.curKey === 'airports' && {
@@ -108,6 +108,19 @@ const dropped = await page.evaluate(async () => {
 console.log(`older version's stories dropped from the packages' cache: ${dropped} files`);
 await stop(srv);
 srv = await serve(newDir);
+// (v270, T-17) the older page, still running, reads the new release: a story that needs a newer shell than its own (every
+// package of v270 needs 270) is not taken; it is asked about (Reload now or Later: HOST.live's question, needs, or the
+// shell's, which ranks above it), and its old file runs on until the reload
+{
+  const nd = JSON.parse(fs.readFileSync(path.join(newDir, 'packages', 'airports', 'story.json'), 'utf8')).needs;
+  const r = await page.evaluate(async () => {
+    try { await HOST.live.check('test'); } catch (e) { /* asked below */ }
+    const S = HOST.live.state(), v = S.v || {}, e = (v.packages || {}).airports || (v.stories || {}).airports || {};
+    return { n: HOST.shell && HOST.shell.n, ask: S.ask ? S.ask.kind : '', needs: +e.needs || 0, key: HOST.curKey, fp: HOST.fp && HOST.fp.airports };
+  }).catch(e => ({ err: String(e) }));
+  if (nd > r.n) report('the older shell reading the new release: a package needing a newer shell is asked about (Reload), not taken', !!r.ask && ['needs', 'shell', 'format'].includes(r.ask) && r.needs === nd && r.key === 'airports', JSON.stringify(Object.assign(r, { want: nd })));
+  else console.log(`note the older shell (${r.n}) is not older than the new packages' needs (${nd}): the refusal is not checked here`);
+}
 for (const visit of ['first visit after the update', 'next visit']) {
   await page.reload();
   const v = await versions();

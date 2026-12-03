@@ -80,6 +80,6 @@ function tellGuide(xr) {
   LIVE.room = !!(HOST.room && HOST.room.inRoom && HOST.room.inRoom());
   LIVE.ar = !!(xr && !XR.clear);
   LIVE.paused = APP.mode === 'story' ? !APP.playing && !HOST.picking : !PR.run;
-  LIVE.hold = HOLD.on;
+  LIVE.hold = THOLD.on;
   s.see(LIVE);
 }

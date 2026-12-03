@@ -23027,6 +23027,7 @@ const XR = {
   ctrls: [], panels: [], main: null, foot: null, tip: null, tipI: -1, elInfo: null,
   kbd: { open: false, q: '' }, pf: -1, pt: -1, pick: 'from',
   rot: new THREE.Quaternion(), free: false, lm: 'face', signL: new THREE.Quaternion(), signH: new THREE.Vector3(),
+  pSpin: 0, pYaw: 0,
   walk: { x: 0, z: 0, yaw: 0 }, floorSpace: null, floorY: null, atSt: false, turnArm: true,
   hold: '',
   rec: '',
@@ -23063,7 +23064,7 @@ function xrRecenterAsk() {
   return true;
 }
 function xrRecenter() {
-  XR.globeOff.set(0, 0, 0); XR.size = 1; XR.rot.identity();
+  XR.globeOff.set(0, 0, 0); XR.size = 1; XR.rot.identity(); XR.pSpin = 0;
   XR.walk.x = XR.walk.z = XR.walk.yaw = 0;
   if (XR.panelGroup) xrPanelPose(XR.panelHome.p, XR.panelHome.yaw);
   const s = HOST.anchor.saved();
@@ -23090,7 +23091,7 @@ function xrIdle(xr, dt) {
     if (idle) { GL.world.updateMatrixWorld = _xrNoWalk; if (XR.onIdle) XR.onIdle(); } else { GL.world.updateMatrixWorld = walkTop; if (XR.onWake) XR.onWake(); }
   }
   if (!idle) return false;
-  if (cards) { if (XR.landRev !== HOST.listRev) xrLandingCards(); XR.landN = 0; const now = performance.now(); for (const P of XR.panels) panelTick(P, now); for (const P of XR.land) { P.want = true; P.mesh.visible = !P.cap || P.nd > 0; } }
+  if (cards) { const now = performance.now(); for (const P of XR.panels) panelTick(P, now); }
   audioSync(); try { GL.renderer.render(GL.scene, GL.camera); } finally { LOOKS.unhide(); } window.__frames = (window.__frames || 0) + 1;
   return true;
 }
@@ -23128,7 +23129,10 @@ function xrSceneRot(q) { if (!(xrFreeOn() && xrQ(q, XR.rot))) XR.rot.identity();
 function xrPanelPose(p, yaw, q) {
   const g = XR.panelGroup;
   if (p && p.isVector3) g.position.copy(p); else if (p) g.position.fromArray(p);
-  if (!(xrFreeOn() && xrQ(q, g.quaternion))) g.rotation.set(0, +yaw || 0, 0);
+  if (xrFreeOn() && xrQ(q, g.quaternion)) return;
+  const y = +yaw || 0, d = y - XR.pYaw;
+  if (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > 0.01) XR.pSpin = 0;
+  g.rotation.set(0, y, 0);
 }
 function xrRigTurn(q, out) { return out.copy(GL.rig.quaternion).invert().multiply(q).multiply(_fq.copy(GL.rig.quaternion)); }
 function xrFace(q, gx, gy, gz) {
@@ -23141,6 +23145,7 @@ function xrSettings() {
   XR.lm = xrLabelMode(); XR.cm = xrCardMode();
   const free = xrFreeOn();
   if (free === XR.free) return;
+  XR.pSpin = 0;
   if (!free) { XR.rot.identity(); XR.panelGroup.rotation.set(0, yawOf(XR.panelGroup.quaternion, 0), 0); }
   else if (XR.globeOff.lengthSq() > 1e-8) {
     _fv.copy(XR.globeBase).add(XR.globeOff).negate().normalize();
@@ -23403,7 +23408,8 @@ function xrGrab(c, on) {
   if (h.kind !== 'panel') return;
   const p0 = XR.panelGroup.getWorldPosition(new THREE.Vector3());
   c.grab = { target: 'panel', q0: new THREE.Quaternion().setFromRotationMatrix(c.g.matrix).invert(),
-    o0: c.o.clone(), p0, reach: 1, r0: XR.panelGroup.quaternion.clone() };
+    o0: c.o.clone(), p0, reach: 1, r0: XR.panelGroup.quaternion.clone(), kz: 1, ps: +XR.pSpin || 0, free: XR.free };
+  holdInit(c.grab); trigFree(c);
   buzz(c, 0.4, 25);
 }
 function holdHover(c) {
@@ -23422,6 +23428,7 @@ function xrLetGo(c) {
   paintLetGo(c);
   const G = c.grab;
   c.grab = null;
+  if (G && G.target === 'panel' && Number.isFinite(G.ps)) { XR.pSpin = G.ps; XR.pYaw = yawOf(XR.panelGroup.quaternion, XR.panelGroup.rotation.y); }
   if (G && G.target === 'group') { groupLetGo(c, G); return; }
   if (!G || (G.target !== 'item' && G.target !== 'corner')) return;
   const o = XR.ctrls.find(k => k !== c && k.grab && k.grab.id === G.id);
@@ -23484,7 +23491,7 @@ function carryWrite(it, now) {
 }
 const _gq = new THREE.Quaternion(), _gv = new THREE.Vector3(), _gh = new THREE.Vector3(), _gr = new THREE.Quaternion();
 function carry(c, dt) {
-  const G = c.grab, gp = c.src.gamepad;
+  const G = c.grab;
   if (G.wear) { if (!wearable(STU.items.get(G.id))) { xrLetGo(c); return; } }
   else if ((G.target === 'item' || G.target === 'corner' || G.target === 'group') ? itemGripLocked() || !(editOn() || (G.vis && visitMove(STU.items.get(G.id)))) || !!lockWhy(STU.items.get(G.id)) : HOST.anchor.locked(G.target === 'panel' ? 'panel' : 'globe')) { xrLetGo(c); return; }
   if (G.target === 'item') { carryItem(c, dt); return; }
@@ -23493,7 +23500,14 @@ function carry(c, dt) {
   const o = G.target === 'globe' ? XR.ctrls.find(k => k !== c && k.grab && k.grab.target === 'globe' && k.src && k.g.visible) : null;
   if (o) { if (c.i > o.i) xrResize(o, c); return; }
   if (G.two) { G.two = null; G.q0.setFromRotationMatrix(c.g.matrix).invert(); G.o0.copy(c.o); G.p0.copy(GL.rig.localToWorld(XR.globeBase.clone().add(XR.globeOff))); G.reach = 1; G.r0.copy(XR.rot); }
-  if (gp && gp.axes.length >= 4 && Math.abs(gp.axes[3]) > 0.2) G.reach = clamp(G.reach * Math.exp(gp.axes[3] * dt * 1.5), 0.15, 6);
+  if (!G.sq) holdInit(G);
+  if (G.target === 'panel' && G.free !== XR.free) {
+    G.q0.setFromRotationMatrix(c.g.matrix).invert(); G.o0.copy(c.o); G.reach = 1; XR.panelGroup.getWorldPosition(G.p0); G.r0.copy(XR.panelGroup.quaternion);
+    G.free = XR.free; G.ps = +XR.pSpin || 0; holdInit(G);
+    if (!XR.free) { const p = XR.panelGroup.position; GL.rig.worldToLocal(_gh.copy(XR.head)); G.ps = yawOf(XR.panelGroup.quaternion, 0) - Math.atan2(_gh.x - p.x, _gh.z - p.z); }
+  }
+  holdSticks(c, G, dt, 1, 1);
+  if (G.reach * G.p0.distanceTo(G.o0) > 4) G.reach = Math.max(0.15, 4 / Math.max(1e-3, G.p0.distanceTo(G.o0)));
   _gq.setFromRotationMatrix(c.g.matrix).multiply(G.q0);
   _gv.copy(G.p0).sub(G.o0).multiplyScalar(G.reach);
   const lenMax = 4;
@@ -23505,9 +23519,17 @@ function carry(c, dt) {
     if (XR.free) XR.rot.copy(xrRigTurn(_gq, _gr)).multiply(G.r0);
   } else {
     XR.panelGroup.position.copy(_gv);
-    if (XR.free) { XR.panelGroup.quaternion.copy(xrRigTurn(_gq, _gr)).multiply(G.r0); return; }
+    const a = (HS.px + HS.sx) * HOLD.turn * dt;
+    if (XR.free) {
+      xrRigTurn(_gq, _gr);
+      if (!a) G.spOn = false;
+      else { if (!G.spOn) { ownUp(_hW.copy(_gr).multiply(G.r0).multiply(G.sq), G.spA, -1); G.spOn = true; } ownTurn(G.sq, G.spA, a); }
+      XR.panelGroup.quaternion.copy(_gr).multiply(G.r0).multiply(G.sq);
+      return;
+    }
+    G.ps += a;
     GL.rig.worldToLocal(_gh.copy(XR.head));
-    XR.panelGroup.rotation.set(0, Math.atan2(_gh.x - _gv.x, _gh.z - _gv.z), 0);
+    XR.panelGroup.rotation.set(0, Math.atan2(_gh.x - _gv.x, _gh.z - _gv.z) + G.ps, 0);
   }
 }
 function xrResize(a, b) {
@@ -23524,48 +23546,13 @@ function xrResize(a, b) {
   XR.globeOff.copy(XR.globeBase).add(T.off0).sub(T.m0).applyQuaternion(_gq).add(_gv).sub(XR.globeBase);
 }
 const HOLD = { dz: 0.2, grow: Math.LN2 / 1.5, turn: Math.PI / 2, push: 1.5 };
-const steers = k => !!(k.grab && (k.grab.target === 'item' || k.grab.target === 'group'));
-const trigOnly = c => steers(c) && !!c.src && !c.src.hand && !!c.src.gamepad;
+const holdDz = v => { const m = (Math.abs(v) - HOLD.dz) / (1 - HOLD.dz); return m > 0 ? Math.sign(v) * m * m : 0; };
 function holdTrig(c) {
   if (!c.src || c.src.hand) return false;
   const gp = c.src.gamepad, b = gp && gp.buttons && gp.buttons[0];
   return !!b && (!!b.pressed || b.value > 0.5);
 }
-function trigFree(c) {
-  if (!c.src || c.src.hand || !c.src.gamepad) return;
-  const p = c.press;
-  c.press = null; c.wantPress = false;
-  if (p && p.kind === 'panel' && p.r && p.r.drag && p.r.end) p.r.end();
-}
-function trigHeld(c, down) {
-  const on = trigOnly(c);
-  if (on) { if (down) c.tmod = true; } else if (!down) c.tmod = false;
-  return on || !!c.tmod;
-}
 function holdInit(G) { G.sq = new THREE.Quaternion(); G.spA = new THREE.Vector3(0, 1, 0); G.tlA = new THREE.Vector3(0, 0, 1); G.spOn = G.tlOn = false; G.sw = false; return G; }
-const holdDz = v => { const m = (Math.abs(v) - HOLD.dz) / (1 - HOLD.dz); return m > 0 ? Math.sign(v) * m * m : 0; };
-const _hsL = { x: 0, y: 0 }, _hsR = { x: 0, y: 0 };
-function holdStick(c, hand, out) {
-  out.x = out.y = 0;
-  let k = null;
-  for (let i = 0; i < XR.ctrls.length; i++) { const x = XR.ctrls[i]; if (x.src && x.g.visible && x.src.handedness === hand) { k = x; break; } }
-  const gp = k && k.src.gamepad;
-  if (!gp || !gp.axes || gp.axes.length < 4 || (k !== c && steers(k) && k.grab.id !== c.grab.id)) return out;
-  out.x = holdDz(gp.axes[2]); out.y = holdDz(gp.axes[3]);
-  return out;
-}
-const HS = { sx: 0, sy: 0, px: 0, py: 0 };
-function holdSticks(c, G, dt, lo, hi) {
-  HS.sx = HS.sy = HS.px = HS.py = 0;
-  if (xrWalking()) { G.spOn = G.tlOn = false; return HS; }
-  const L = holdStick(c, 'left', _hsL), R = holdStick(c, 'right', _hsR), o = carryOther(c, G.target, G.id), sw = holdTrig(c) || (!!o && holdTrig(o));
-  if (sw !== !!G.sw) { G.sw = sw; G.spOn = G.tlOn = false; }
-  const S = sw ? R : L, P = sw ? L : R;
-  HS.sx = S.x; HS.sy = S.y; HS.px = P.x; HS.py = P.y;
-  if (HS.sy) G.kz = clamp(G.kz * Math.exp(-HS.sy * HOLD.grow * dt), Math.min(lo, 1), Math.max(hi, 1));
-  if (HS.py) G.reach = clamp(G.reach * Math.exp(-HS.py * HOLD.push * dt), 0.15, 8);
-  return HS;
-}
 const OWN_ORDER = [1, 2, 0], _ow = new THREE.Vector3(), _oh = new THREE.Vector3(), _ou = new THREE.Vector3(), _oq = new THREE.Quaternion();
 function ownNear(q, d, skip, out) {
   let best = 1, bd = -1, sg = 1;
@@ -23587,6 +23574,45 @@ function ownFacing(q, mid, head, out, skip) {
 }
 const ownTurn = (sq, axis, a) => (a ? sq.multiply(_oq.setFromAxisAngle(axis, a)) : sq);
 const ownIdx = v => (v.x ? 0 : v.y ? 1 : 2);
+const XR_HOME = { open: () => XR.on && !!XR.stories, inStory: () => !!XR.inStory, rig: () => GL.rig,
+  back: () => xrLandingClose(), hover: i => { const c = XR.ctrls[i]; return c && c.hover ? c.hover.point : null; } };
+const xrHomeOK = () => !!(HOST.home && HOST.home.api >= 2 && typeof HOST.home.hosted === 'function');
+function xrHome() { if (xrHomeOK()) try { HOST.home.hosted(XR_HOME); } catch (e) {   } }
+const steers = k => !!(k.grab && (k.grab.target === 'item' || k.grab.target === 'group' || k.grab.target === 'panel'));
+const trigOnly = c => steers(c) && !!c.src && !c.src.hand && !!c.src.gamepad;
+function trigFree(c) {
+  if (!c.src || c.src.hand || !c.src.gamepad) return;
+  const p = c.press;
+  c.press = null; c.wantPress = false;
+  if (p && p.kind === 'panel' && p.r && p.r.drag && p.r.end) p.r.end();
+}
+function trigHeld(c, down) {
+  const on = trigOnly(c);
+  if (on) { if (down) c.tmod = true; } else if (!down) c.tmod = false;
+  return on || !!c.tmod;
+}
+const _hsL = { x: 0, y: 0 }, _hsR = { x: 0, y: 0 };
+function holdStick(c, hand, out) {
+  out.x = out.y = 0;
+  let k = null;
+  for (let i = 0; i < XR.ctrls.length; i++) { const x = XR.ctrls[i]; if (x.src && x.g.visible && x.src.handedness === hand) { k = x; break; } }
+  const gp = k && k.src.gamepad;
+  if (!gp || !gp.axes || gp.axes.length < 4 || (k !== c && steers(k) && (k.grab.target !== c.grab.target || k.grab.id !== c.grab.id))) return out;
+  out.x = holdDz(gp.axes[2]); out.y = holdDz(gp.axes[3]);
+  return out;
+}
+const HS = { sx: 0, sy: 0, px: 0, py: 0 };
+function holdSticks(c, G, dt, lo, hi) {
+  HS.sx = HS.sy = HS.px = HS.py = 0;
+  if (xrWalking()) { G.spOn = G.tlOn = false; return HS; }
+  const L = holdStick(c, 'left', _hsL), R = holdStick(c, 'right', _hsR), o = carryOther(c, G.target, G.id), sw = holdTrig(c) || (!!o && holdTrig(o));
+  if (sw !== !!G.sw) { G.sw = sw; G.spOn = G.tlOn = false; }
+  const S = sw ? R : L, P = sw ? L : R;
+  HS.sx = S.x; HS.sy = S.y; HS.px = P.x; HS.py = P.y;
+  if (HS.sy) G.kz = clamp(G.kz * Math.exp(-HS.sy * HOLD.grow * dt), Math.min(lo, 1), Math.max(hi, 1));
+  if (HS.py) G.reach = clamp(G.reach * Math.exp(-HS.py * HOLD.push * dt), 0.15, 8);
+  return HS;
+}
 function holdRange(it, G) {
   const s = G.s0, mn = Math.min(s.x, s.y, s.z), mx = Math.max(s.x, s.y, s.z);
   const a = it.kind === 'o' ? 1e-4 / mx : it.kind === 'c' ? 0.05 / mn : it.kind === 'p' ? 0.01 / mn : it.kind === 'v' ? 0.2 / mn : it.kind === 'd' ? 0.05 / mn : it.kind === 'x' ? 0.01 / mn : it.kind === 's' ? 0.1 / G.rr : 1;
@@ -23869,7 +23895,7 @@ function xrBegin(frame, dt) {
     const roomOnly = xrRoomOnly();
     if (XR.inRoom && !roomOnly) xrFreshStart();
     XR.inRoom = roomOnly;
-    if (xrCards() && !XR.stories) { XR.stories = true; XR.inStory = false; XR.kbd.open = false; APP.playing = false; }
+    if (xrCards() && !XR.stories && xrHomeOK()) { XR.stories = true; XR.inStory = false; XR.kbd.open = false; APP.playing = false; }
     if (XR.stories && !xrCards() && (roomOnly || (HOST.collab.mine() && HOST.room.placing()))) xrLandingClose();
   }
   const bl = XR.session && XR.session.renderState.baseLayer;
@@ -23908,18 +23934,15 @@ function xrBegin(frame, dt) {
   const cc = XR.ctrls.find(c => c.grab && c.grab.target === 'corner') || XR.ctrls.find(c => c.hover && c.hover.kind === 'item' && c.hover.corner !== undefined);
   STU.hotCorner = cc ? { id: (cc.grab || cc.hover).id, k: cc.grab && cc.grab.target === 'corner' ? [0, 1, 2].reduce((k, i) => k + (cc.grab.sg[i] > 0 ? 1 << i : 0), 0) : cc.hover.corner } : null;
   pA('xr: panels\' hover, what is pointed at', q);
+  xrHome();
 }
 function xrUpdate(S) {
   const q0 = pT();
   const land = !!XR.stories, away = xrAway();
-  if (XR.land) {
-    if (XR.landRev !== HOST.listRev) xrLandingCards();
-    for (const P of XR.land) { P.want = land; P.mesh.visible = land && (!P.cap || P.nd > 0); }
-    const pm = xrPanels(), pv = !land && !away && XR.cm !== 'hidden' && !gogHide();
-    XR.main.want = XR.main.mesh.visible = pv && pm === 'shown';
-    XR.foot.want = XR.foot.mesh.visible = pv && pm !== 'hidden';
-    panelDepth(XR.main, XR.cm === 'fixed'); panelDepth(XR.foot, XR.cm === 'fixed');
-  }
+  const pm = xrPanels(), pv = !land && !away && XR.cm !== 'hidden' && !gogHide();
+  XR.main.want = XR.main.mesh.visible = pv && pm === 'shown';
+  XR.foot.want = XR.foot.mesh.visible = pv && pm !== 'hidden';
+  panelDepth(XR.main, XR.cm === 'fixed'); panelDepth(XR.foot, XR.cm === 'fixed');
   GL.world.visible = !land && !away && !gogHide();
   if (land !== XR.landShown) { XR.landShown = land; HOST.setUrl(land); }
   GL.world.updateWorldMatrix(true, false);
@@ -23995,7 +24018,8 @@ function xrEnterScene() {
   const fromStart = (HOST.picking || HOST.landingVR) && !XR.inRoom;
   HOST.landingVR = false;
   HOST.closePicker();
-  if (fromStart) { APP.enterStory(0); APP.playing = false; XR.stories = true; XR.inStory = false; audioSync(); }
+  if (fromStart && xrHomeOK()) { APP.enterStory(0); APP.playing = false; XR.stories = true; XR.inStory = false; audioSync(); }
+  else if (fromStart) { APP.enterStory(0); XR.inStory = true; APP.playing = APP.mode === 'story'; audioSync(); }
   else { XR.inStory = true; if (APP.mode === 'story') APP.playing = true; }
   $('#tip').style.opacity = 0;
   for (const L of [...ST.labels, ...LBL.sets, ...LBL.extra]) L.el.style.opacity = 0;
@@ -24020,10 +24044,12 @@ function xrVisibility() {
 function xrFreshStart() {
   XR.kbd.open = false; XR.kbd.q = '';
   for (const c of XR.ctrls) { c.press = null; xrLetGo(c); c.wantPress = false; }
+  XR.pSpin = 0;
   xrLost();
   if (HOST.collab.mine() || xrRoomOnly()) { lastNow = 0; return; }
-  APP.enterStory(0); APP.playing = false; audioSync();
-  XR.stories = true; XR.inStory = false;
+  APP.enterStory(0);
+  if (xrHomeOK()) { APP.playing = false; XR.stories = true; XR.inStory = false; } else { XR.inStory = true; APP.playing = APP.mode === 'story'; }
+  audioSync();
   XR.needRecenter = true;
   lastNow = 0;
 }
@@ -24068,7 +24094,7 @@ function xrEnded() {
   XR.clear = true;
   GL.stars.visible = false;
   GL.world.visible = true;
-  for (const P of XR.land || []) P.mesh.visible = false;
+  if (xrHomeOK()) try { HOST.home.detach(GL.rig); } catch (e) {   }
   if (XR.stories || away) { XR.stories = false; HOST.openPicker(); }
   applyTheme();
   resize();
@@ -24088,7 +24114,6 @@ function xrSetup() {
   for (const P of [XR.main, XR.foot]) { XR.panelGroup.add(P.mesh); XR.panels.push(P); }
   XR.panelMeshes = XR.panels.map(P => P.mesh);
   XR.solid = GL.sets.stage.solid;
-  xrLandingSetup();
   for (let i = 0; i < 2; i++) xrController(i);
   GL.renderer.xr.addEventListener('sessionend', xrEnded);
   $('#btnVR').addEventListener('click', () => xrStart('immersive-vr'));
@@ -24407,76 +24432,15 @@ function sigHead(P) {
   return [AUD && AUD.state !== 'none' ? audioLabel() + AUD.on() : '-', HOST.anchor.on, !!(HOST.room && HOST.room.placing()), xrRoomOnly(), xrAllHere(), STU.scene, XR.clear, XR.fontOK, HEAD_IDS.includes(P.hover) ? P.hover : ''].join('|');
 }
 const XR_HERE = 'studio';
-const XR_STORIES = HOST.list;
-const XR_LAND = { head: 0.475, rows: [0.13, -0.38] };
-function xrLandingSetup() {
-  XR.land = [];
-  XR.landGroup = new THREE.Group();
-  GL.rig.add(XR.landGroup);
-  const head = makePanel(1400, 236, 1.02, drawLandHead, () => 'h' + XR.inStory + xrCards() + HOST.anchor.status() + HOST.list.length + xrLandTitle());
-  head.mesh.position.set(0, XR_LAND.head, -1.22);
-  XR.landGroup.add(head.mesh); XR.land.push(head); XR.panels.push(head);
-  xrLandingCards();
-}
-const xrLandList = () => (HOST.menu ? HOST.menu.cards() : HOST.list);
-const xrLandTitle = () => (HOST.menu ? HOST.menu.title() : 'Network stories');
-function xrLandingCards() {
-  for (const P of XR.land.splice(1)) {
-    XR.landGroup.remove(P.mesh); XR.panels.splice(XR.panels.indexOf(P), 1);
-    P.tex.dispose(); P.mesh.geometry.dispose(); P.mesh.material.dispose();
-  }
-  const L = xrLandList(), n = L.length, per = Math.ceil(n / 2), d = Math.max(1.25, per > 1 ? 0.1905 / Math.sin(1.085 / (per - 1)) : 0), step = 2 * Math.asin(0.1905 / d);
-  XR.landRev = HOST.listRev;
-  L.forEach((s, k) => {
-    const row = k < per ? 0 : 1, m = row ? n - per : per, a = (k - row * per - (m - 1) / 2) * step;
-    const P = makePanel(640, 820, 0.36, (ctx, P) => drawLandCard(ctx, P, s), () => 'c' + (s.key === XR_HERE ? XR.inStory : '') + s.key);
-    P.want = !!XR.stories;
-    P.cap = true;
-    P.mesh.position.set(Math.sin(a) * d, XR_LAND.rows[row], -Math.cos(a) * d);
-    P.mesh.rotation.y = -a;
-    XR.landGroup.add(P.mesh); XR.land.push(P); XR.panels.push(P);
-  });
-  XR.panelMeshes = XR.panels.map(P => P.mesh);
-}
 function xrLandingClose() {
   XR.stories = false;
   if (!XR.inStory && !HOST.collab.mine() && !xrRoomOnly()) APP.enterStory(0);
   XR.inStory = true;
   if (APP.mode === 'story' && !xrRoomOnly()) APP.playing = true;
 }
-function drawLandHead(ctx, P) {
-  setFont(ctx, vfont(58, 700)); ctx.fillStyle = VC.ink; ctx.fillText(xrLandTitle(), 48, 44);
-  const an = HOST.anchor.status();
-  textBlock(ctx, an || 'The same ideas, very different networks. Point at a story and pull the trigger (or pinch).', 48, 128, 860, 27, 38, an ? VC.ink : VC.muted, 400, 2);
-  if (XR.inStory && !xrCards()) vButton(ctx, P, 'back', P.w - 44 - 294, 128, 294, 64, 'Back to the story', xrLandingClose, { px: 26 });
-}
-function drawLandCard(ctx, P, s) {
-  const here = s.key === XR_HERE, id = 'card', hov = P.hover === id;
-  rr(ctx, 8, 8, P.w - 16, P.h - 16, 22);
-  ctx.lineWidth = 4; ctx.strokeStyle = hov ? s.col : here && XR.inStory ? 'rgba(70,217,255,0.6)' : 'rgba(140,170,210,0.3)'; ctx.stroke();
-  ctx.save(); ctx.clip(); ctx.fillStyle = s.col; ctx.fillRect(8, 8, P.w - 16, 10); ctx.restore();
-  fitTitle(ctx, s.kick.toUpperCase(), 48, 64, P.w - 96, 28, 34, s.col, 700, 22);
-  const dy = 112 + fitTitle(ctx, s.title, 46, 112, P.w - 94, 72, 78, VC.ink, 700, 58, true) + 32;
-  textBlock(ctx, s.desc, 48, dy, P.w - 96, 31, 45, VC.muted, 400, Math.min(7, Math.floor((P.h - 243 - dy) / 45) + 1));
-  setFont(ctx, vfont(26)); ctx.fillStyle = VC.faint; ctx.fillText(fitText(ctx, s.len, P.w - 96), 48, P.h - 196);
-  const label = s.menu ? 'Open' : here && XR.inStory ? 'Resume' : 'Start';
-  vButton(ctx, P, 'go', 48, P.h - 140, P.w - 96, 92, label, null, { primary: true, px: 34 });
-  P.regions.push({ id, x: 0, y: 0, w: P.w, h: P.h, fn: () => (here && !xrCards() ? xrLandingClose() : HOST.go(s.key)) });
-}
 function drawStoriesPane(ctx, P, x, y, W) {
   y += textBlock(ctx, 'Choose a story', x, y, W, 46, 54, VC.ink, 700) + 6;
-  y += textBlock(ctx, 'The same ideas, very different networks. Pick one; you stay in the headset view.', x, y, W, 25, 35, VC.muted) + 22;
-  const L = xrLandList(), h = Math.min(210, Math.floor((P.h - 96 - y) / L.length) - 18);
-  for (const { key: k, kick, title, desc, col } of L) {
-    const here = k === XR_HERE;
-    vButton(ctx, P, 'story:' + k, x, y, W, h, '', () => { if (here && !xrCards()) XR.stories = false; else HOST.go(k); }, { on: here, r: 14 });
-    let yw = 0;
-    if (here) { setFont(ctx, vfont(22)); ctx.fillStyle = VC.cyan; ctx.textAlign = 'right'; ctx.fillText('You are here', x + W - 26, y + 26); ctx.textAlign = 'left'; yw = textW(ctx, 'You are here') + 20; }
-    fitTitle(ctx, kick.toUpperCase(), x + 26, y + 22, W - 52 - yw, 21, 26, col, 700, 17);
-    fitTitle(ctx, title, x + 26, y + 54, W - 52, 38, 44, VC.ink, 700, 30);
-    textBlock(ctx, desc, x + 26, y + 100, W - 52, 24, 33, VC.muted, 400, 2);
-    y += h + 18;
-  }
+  y += textBlock(ctx, 'Point at a card in front of you.', x, y, W, 25, 35, VC.muted) + 22;
   if (!xrCards()) vButton(ctx, P, 'story:close', x, y + 4, 220, 60, 'Back', () => { XR.stories = false; }, { px: 25 });
 }
 function drawMain(ctx, P) {
@@ -24485,8 +24449,8 @@ function drawMain(ctx, P) {
   const hb = (id, label, fn, w, o) => { x -= w; vButton(ctx, P, id, x, 26, w, 54, label, fn, o); x -= 12; };
   if (AUD && AUD.state !== 'none') hb('sound', audioLabel(), () => audioToggle(), 180, { on: AUD.on(), px: 23 });
   if (!HOST.anchor.on) hb('recenter', 'Recenter', xrRecenterAsk, 140);
-  if (!(HOST.room && HOST.room.placing()) && !xrRoomOnly()) hb('stories', 'Stories', () => { XR.stories = true; XR.kbd.open = false; APP.playing = false; }, 130);
-  else if (xrAllHere() && !XR.stories) hb('stories', 'Stories', () => HOST.room.allBack(), 130);
+  if (!(HOST.room && HOST.room.placing()) && !xrRoomOnly()) { if (xrHomeOK()) hb('stories', 'Stories', () => { XR.stories = true; XR.kbd.open = false; APP.playing = false; }, 130); }
+  else if (xrAllHere() && !XR.stories && xrHomeOK()) hb('stories', 'Stories', () => HOST.room.allBack(), 130);
   if (!XR.stories) hb('mode', story ? 'To the scene' : 'Intro', () => (story ? APP.enterExplore() : APP.enterStory(0)), story ? 186 : 110, { primary: story });
   fitTitle(ctx, story || !STU.scene ? 'Your own scenes' : STU.scene, 40, 36, x - 40, 30, 36, VC.ink, 700, 24);
   ctx.fillStyle = VC.line; ctx.fillRect(36, 104, P.w - 72, 2);
@@ -24889,7 +24853,7 @@ function sigFoot() {
 }
 const footHint = () => (!editOn() ? (STU.scene ? 'Walk about: trigger cubes show and hide things as you go.' + (XR.clear ? ' Left stick: ' + (stickMode() === 'move' ? 'move' : 'walk') + '. Right stick: turn.' : '') : 'Pick a scene on the panel.')
   : HOST.room && HOST.room.inRoom() && HOST.anchor.locked('globe') ? HOST.room.gripHint
-  : 'Trigger: select (pointing at nothing: none, or the model you stand in; a group\'s member: the group, again: the member). Grip: carry' + (XR.free ? ' and turn' : '') + '; both grips size an object, a cut-out or a group; a corner of a cube or a cut-out stretches it.' + (!XR.clear ? ' A stick on the panel scrolls it.' : stickMode() === 'move' ? ' Sticks: moving you, also carrying (click one twice: the studio\'s).' : ' Sticks: walk, turn (on the panel: scroll; carrying: steer, and its hand\'s trigger swaps them).'));
+  : 'Trigger: select (pointing at nothing: none, or the model you stand in; a group\'s member: the group, again: the member). Grip: carry' + (XR.free ? ' and turn' : '') + '; both grips size an object, a cut-out or a group; a corner of a cube or a cut-out stretches it.' + (!XR.clear ? ' A stick on the panel scrolls it.' : stickMode() === 'move' ? ' Sticks: moving you, also carrying (click one twice: the studio\'s).' : ' Sticks: walk, turn (on the panel: scroll; carrying: steer, the panel: push away, spin; its hand\'s trigger swaps them).'));
 function drawFoot(ctx, P) {
   if (APP.mode === 'story') {
     const playing = APP.playing, bx = 28, by = 40;
@@ -25240,7 +25204,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'bb684c6bb5108a0b';
+const STUDIO_BUILD = '23ab883a1d03d8a7';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

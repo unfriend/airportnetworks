@@ -3,20 +3,20 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 32: The folder (1.4 KB)
 - 55: The index: `tools/packages/scan.mjs` (1.3 KB)
-- 71: The shell (`index.html`, `HOST.packages`) (4.5 KB)
-- 116: The service worker (`sw.js`) (6.4 KB)
-- 179: The relay (`relay/server.mjs`) (0.8 KB)
-- 190: Shared rooms (1.2 KB)
-- 204: Miniatures (v190) (1.3 KB)
-- 218: The rules a package keeps (0.4 KB)
-- 225: The app's own stories as packages (v185) (3.7 KB)
-- 262: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.3 KB)
-- 342: Writing one (12.4 KB)
-  - 353: The template (`tools/packages/template/`) (3.1 KB)
-  - 387: The example (`packages/hello/`) (2.5 KB)
-  - 416: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 439: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 468: Checking one (`tools/packages/check.mjs`) (0.5 KB)
+- 71: The shell (`index.html`, `HOST.packages`) (4.8 KB)
+- 119: The service worker (`sw.js`) (6.4 KB)
+- 182: The relay (`relay/server.mjs`) (0.8 KB)
+- 193: Shared rooms (1.2 KB)
+- 207: Miniatures (v190) (1.3 KB)
+- 221: The rules a package keeps (0.4 KB)
+- 228: The app's own stories as packages (v185) (3.7 KB)
+- 265: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.3 KB)
+- 345: Writing one (12.4 KB)
+  - 356: The template (`tools/packages/template/`) (3.1 KB)
+  - 390: The example (`packages/hello/`) (2.5 KB)
+  - 419: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 442: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 471: Checking one (`tools/packages/check.mjs`) (0.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -106,6 +106,9 @@ keeps").
   shell opens `packages/landing/`, a hidden package of its own that is only that screen (`docs/agents/shell.md`, "The
   start screen and the address"); developer mode's cards leave it out, `#landing` is the start page, `takeMains` and
   the `pkgMains` signature count it as a listed package.
+  Since v270 it is inert: nothing loads it (the shell's own `home.js` is the screen, bare and hosted in a story's frame),
+  it stays in the index, `sw.js` and Take all only until the owner removes it, and every package, it among them, says
+  `"needs": 270` because its built file changed.
 - `HOST.live`: every check (about once a minute, on coming back into view, after a new service worker) reads the index
   again too, and so does every reading of `stories/list.js` (`reread`: the relay's `--watch` `list` and reconnects).
   `take` keeps the listed packages after the app's own. A package already run here whose `fp` changed is taken as a

@@ -18,6 +18,7 @@ import path from 'path';
 import crypto from 'crypto';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
+import { expand } from '../engine/parts.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '../..');
 const read = f => fs.readFileSync(path.join(here, f), 'utf8');
 const SET_FILES = ['stage', 'looks'];
@@ -225,7 +226,9 @@ const kit = read('../engine/kit.js')
 const sets = SET_FILES.map(f => read(`sets/${f}.js`).trimEnd() + '\n\n').join('');
 let out = read('engine/e1_head.js').replace('//@@KIT@@\n', () => kit).replace('//@@VENDOR@@\n', () => vendor + loader).replace('//@@SETS@@\n', () => sets);
 // (ik: the solver is an app file at the repository's root since v164, as people's bodies pose by it too: bodies.js)
-for (const f of ENGINE) out += f === 'ik' ? fs.readFileSync(path.join(root, 'ik.js'), 'utf8') : read(`engine/${f}.js`);
+// (v270: e8_xr.js takes the stick helpers and the Stories screen's hooks from the stories' shared engine parts, its //#use
+// lines expanded from tools/engine/e5_xr.js as a story's build does: the same text in both)
+for (const f of ENGINE) out += f === 'ik' ? fs.readFileSync(path.join(root, 'ik.js'), 'utf8') : f === 'e8_xr' ? expand(read(`engine/${f}.js`), 'e5_xr') : read(`engine/${f}.js`);
 const files = { 'studio.js': [out, strip(out)] };
 for (const name of Object.keys(PARTS)) files[`studio-${name}.js`] = [partRaw[name], partOut[name]];
 // (v246) the build's id, stamped into stories/studio.js (STUDIO_BUILD, e10_app.js: STUDIO.build): the hash of the built

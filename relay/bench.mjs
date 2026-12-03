@@ -23,7 +23,7 @@ const KEYRE = /^[a-z][a-z0-9-]{0,31}$/, NAMERE = /^[\w .-]{1,80}$/;
 // the commands a page runs (SPEC 5.2) and the adb helper's (9.4), each with the fields it takes besides cmd, label, soft
 const PAGE_CMDS = {
   report: [], open: ['story', 'scene', 'src'], seek: ['chapter', 't', 'play'], play: [], pause: [], explore: ['tab'], set: ['name', 'value'],
-  measure: ['sec', 'name'], rays: ['hand', 'preset', 'path', 'sec', 'press', 'measure'], pic: ['w', 'q'], probe: ['name', 'args'], wait: ['sec', 'until'], reload: [],
+  measure: ['sec', 'name'], rays: ['hand', 'preset', 'path', 'sec', 'press', 'measure', 'world', 'grip', 'axes'], pic: ['w', 'q'], probe: ['name', 'args'], wait: ['sec', 'until'], reload: [],   // (v270: rays' world, grip, axes)
   script: ['code', 'args', 'limit'],   // (SPEC 14: only on a relay with --bench-scripts, which server.mjs checks before this)
   view: ['mode'], ctl: ['key', 'value'],   // (v238, SPEC 16: the near and inside views; an explore control by its key)
   edit: ['do', 'sec', 'measure', 'hand', 'n'],   // (v241, SPEC 19: the studio's editing, with a pretend hand)
@@ -91,6 +91,16 @@ function stepError(s, i, to) {
         if (!Array.isArray(s.press) || s.press.length > 100) return `${at}.press: at most 100`;
         for (const [j, p] of s.press.entries()) if (!isObj(p) || !num(p.at, 0, 600) || typeof p.down !== 'boolean') return `${at}.press[${j}]: { at, down }`;
       }
+      // (v270, SPEC 7: the pretend hand's grip, as press, and its stick from each at on: a carried scene steered, HS-3)
+      if (has('grip')) {
+        if (!Array.isArray(s.grip) || s.grip.length > 100) return `${at}.grip: at most 100`;
+        for (const [j, p] of s.grip.entries()) if (!isObj(p) || !num(p.at, 0, 600) || typeof p.down !== 'boolean') return `${at}.grip[${j}]: { at, down }`;
+      }
+      if (has('axes')) {
+        if (!Array.isArray(s.axes) || s.axes.length > 600) return `${at}.axes: at most 600`;
+        for (const [j, p] of s.axes.entries()) if (!isObj(p) || !num(p.at, 0, 600) || !num(p.x, -1, 1) || !num(p.y, -1, 1) || Object.keys(p).some(k => !['at', 'x', 'y'].includes(k))) return `${at}.axes[${j}]: { at, x, y }, x and y -1 to 1`;
+      }
+      if (has('world') && typeof s.world !== 'boolean') return `${at}.world: true or false`;
       if (has('measure') && typeof s.measure !== 'boolean') return `${at}.measure: true or false`;
       break;
     case 'pic':

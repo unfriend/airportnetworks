@@ -122,7 +122,8 @@ mode and by their address, #<key>). node tools/packages/scan.mjs lists them in
 packages/index.json; tools/packages/SPEC.md says how to write one. One hidden
 package is the app's own: packages/landing/ (v267), the headset's Stories screen
 with no story. Since v268 the shell draws that screen itself (home.js, built from
-tools/home/); the landing package is opened only if home.js is missing.
+tools/home/); since v270 nothing opens the landing package (it is inert, until the
+owner removes it), and every package says "needs": 270.
 
 The design room (a table with a small model of every prop of the stories) is
 put away for now (v217): it is no longer in the app; its sources stay in
@@ -355,8 +356,18 @@ the same page, so changing story never ends a VR or AR session; entering VR or
 AR from the start screen opens a Stories screen in the headset (its title and
 one card per story, in two rows in front of you; the sound, Sound check,
 Anchor, Exit, Recenter and Repeat are in the headset's menu: click a stick);
-entering from inside a story resumes it where you were. In a shared
+entering from inside a story resumes it where you were. The Stories button in
+a story (v270) shows the same cards, drawn by the app itself in front of you,
+with Back to the story on its header; a card there changes the story. In a shared
 room a headset has no Stories screen: you walk to a story's station instead.
+While one grip carries a story's scene or panel the sticks steer it, as in the
+studio (v270): the left stick up and down sizes the scene, left and right tilts
+it (with Free moving off, spins it); the right stick up pushes it away (it used
+to pull it nearer), down pulls it in, left and right spin it; every turn is about
+its own axes, and the middle stays in your hand. Hold the carrying hand's trigger
+and the two sticks swap, so one hand does everything; that trigger presses
+nothing meanwhile. A carried panel is pushed, pulled and spun, never sized. The
+flock, the robots and the tutorial are life size: only their panel is carried.
 In a shared room the headset's menu is a short one for visitors (play, start
 again, sound, subtitles, leave the circle, line up again) unless the Shared
 dialog's switch says Menus: full; staff unlock one headset by holding both
@@ -648,7 +659,8 @@ headset's menu) at a station puts its scene and panel back where the story
 starts them, for everyone at that circle (not while the story is locked). A
 headset joins a room by its code from the menu: Join with a code (Another room
 when already in one) opens a keypad for its three letters. At a station in a headset the grip moves the scene
-or the story panel and both grips resize the scene, during the story too, for
+or the story panel (the sticks then size, tilt, push and spin it, v270: with Free moving off both
+sticks spin the scene and the spin stays, for everyone) and both grips resize the scene, during the story too, for
 everyone at once (unless that story is locked: Lock this story in the menu at its
 circle, or Lock story per station in the Shared dialog; among the fish of Pass it on the
 grip in the sea moves the school, for everyone there too); each station keeps
