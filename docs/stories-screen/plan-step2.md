@@ -1,3 +1,7 @@
+> Built as networks-v268 (slice 1, 3 December 2026; commits 448542c, 180b10f, 9a93f6a on shell-home). Where the code made the build leave this plan: stars size 2.2 and the no-hit ray 2.5 m (as a story draws them), recenter() also sets needRecenter when anchored, a hover counts if under 250 ms or set in this or the previous frame, a card's hover is dropped unless the ray answer's `point` is the hand's own vector, toBare() also shows the picker, `HOST.curKey` is null at boot, failed() strips a trailing '.', Y's `menuOpen` guard is `on && HOST.session && !HOST.cur && !(OV.root && OV.root.parent)`, and `homeRay` asks the home only when its mode is not 'off'.
+> Also not in this plan: `tools/bench/cmd/overlay.mjs` `APP_TOP` names home.js, smoke's `HOST` is a page const (`typeof HOST`, not `self.HOST`), and R8's textures check was recorded but not asserted.
+> The plan is kept as the record; slice 2 (section 4, release number now open) is still to be built, on the code as it now is.
+
 # The shell owns the headset's Stories screen: build plan for step 2 (re-based on networks-v267, revised after review)
 
 Planner's plan, 3 December 2026, second version (two critics' findings checked against the code and worked in).

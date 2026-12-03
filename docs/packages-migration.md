@@ -194,3 +194,12 @@ headset layer (the design that kept a `HOST.stage()` for the menu, the ships and
 through `HOST.cur.collab.scene()`), the "menu with no story" audit of `shared.js` (its `curKey` and `HOST.cur` uses),
 removing the stories' own copies of the Stories screen and the studio's hand copy (`tools/studio/engine/e9_panels.js`);
 a shared room still starts the first story, and each story keeps its own Stories screen for its Stories button.
+
+**Step 2, slice 1 done (v268, 3 December 2026): the shell's own Stories screen.** `home.js` (`HOST.home`, built from `tools/home/`)
+draws the headset's Stories screen with no story loaded; `HOST.bare` uses it when `useHome()` and keeps the landing as the
+fallback; the menu, the ships, the Update question and the bench find the scene through `HOST.stage()`; a card hands over
+in `HOST.run`; a story that fails keeps the session. Shell files only, no package rebuilt, no `FORMAT` change
+(`docs/agents/shell.md`, `docs/stories-screen/plan-step2.md`). **Slice 2 is open** (called networks-v269 in the plan; the release number is open): the home
+hosted inside a running story, the stories' own copies of the Stories screen and the studio's hand copy removed, every
+package rebuilt, a shared room using the home. No list for the owner of files to clear away is needed after slice 1: the
+landing stays as the fallback and nothing became dead.

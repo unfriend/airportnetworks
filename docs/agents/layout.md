@@ -42,6 +42,14 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `HOST.lowpoly()`. Since v190 a story's miniatures are its package's
   (`packages/<key>/minis.js`, `tools/packages/SPEC.md`, "Miniatures"), loaded by
   `HOST.lowpoly(name)` when an icon wants them (the design room's table did too until v217, parked).
+- `home.js` - the shell's own headset Stories screen (v268, `HOST.home`: the bare home a headset enters from the start page,
+  its hand-over to a story, the cards drawn with the engine's pasted parts), built by `node tools/home/build.mjs` from
+  `tools/home/` (never edit it by hand); a plain script tag after `shared.js` in `index.html`, stamped `home.js?v=<fp>` by
+  `tools/release.mjs`, in `sw.js` `SHELL` and the relay's `APP_FILES` and `SHELL_FILES`. `docs/agents/shell.md`, "The start
+  screen and the address".
+- `tools/home/` - `home.js`'s sources (v268): `home.src.js` (the home's own code), `e5.js` and `e6.js` (the `//#use` lines of
+  `tools/engine/e5_xr.js` and `e6_panels.js`), `build.mjs` (the stand-ins for `XR`, `GL` and `XR_HERE`, then the parts, in
+  one function; `--check`; `tools/engine/all.mjs` and `release.mjs --check` run it), `README.md`.
 - `version.json` - the latest release, for live updates: written by
   `tools/release.mjs`, never by hand, never cached.
 - `whatsnew.json` - what is new in the latest release and what to test (developer mode's box, `HOST.dev`): written by

@@ -39,57 +39,57 @@
   - 1178: The studio in a room (4.8 KB)
 - 1227: Moving a station by hand, and the two locks (3.1 KB)
   - 1246: Two locks (1.4 KB)
-- 1268: The headset's menu (25.9 KB)
-  - 1276: Getting around: how the menu opens, floats and is grabbed (6.0 KB)
-  - 1335: The menu: Story tab (1.2 KB)
-  - 1349: The menu: Settings tab (4.2 KB)
-  - 1388: The menu: Circles tab and the keypad (2.7 KB)
-  - 1415: The menu: Debug tab (3.6 KB)
-  - 1450: Limited and full menus (7.6 KB)
-- 1525: Drawing people, and the room's running costs (10.2 KB)
-  - 1541: A room's running costs cut (v222) (5.7 KB)
-  - 1597: The headset tick and its profile (v252) (1.5 KB)
-  - 1614: The menu's hover (0.8 KB)
-  - 1624: Other people in a headset (0.9 KB)
-- 1638: People's bodies (9.7 KB)
-  - 1704: A story's own figures (2.9 KB)
-- 1733: At a station: the scene, the panel and the first question (4.0 KB)
-  - 1763: No Stories screen in a shared room (0.9 KB)
-  - 1777: The question the menu asks in VR (0.3 KB)
-- 1783: The room's floor, the shared space and calibration (34.2 KB)
-  - 1810: Floor spots (4.1 KB)
-  - 1854: The shared space (3.3 KB)
-  - 1889: Standby with the shared space in use (2.0 KB)
-  - 1909: Off and on again (2.6 KB)
-  - 1937: The browser's store of saved anchors can be full (0.9 KB)
-  - 1952: Calibrating (1.5 KB)
-  - 1970: Areas: more tape crosses in one room (6.8 KB)
-  - 2035: Places: a calibration kept per room (10.5 KB)
-- 2137: The explore view and others' moves (4.1 KB)
-  - 2148: Others' moves, smooth (3.1 KB)
-- 2181: The relay (25.0 KB)
-  - 2219: Updating a room (8.7 KB)
-  - 2304: The relay's password (2.8 KB)
-  - 2334: The studio's scenes on the relay (4.7 KB)
-  - 2381: The studio's scenes in R2 (5.1 KB)
-- 2432: How a story hooks into the room (13.7 KB)
-  - 2444: The hooks every story keeps (6.2 KB)
-  - 2513: The pointer, grab, begin and update lines (2.3 KB)
-  - 2545: The lines that changed in v145, and the idle frame (4.6 KB)
-- 2594: What stories share (15.2 KB)
-  - 2599: What each story shares (10.6 KB)
-  - 2627: The cell story's shared networks (1.7 KB)
-  - 2645: Rules that matter most (1.5 KB)
-  - 2671: Testing and what is not confirmed on headsets (1.3 KB)
-- 2686: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 2723: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 2739: The wire and who hears whom (3.3 KB)
-  - 2773: Sending, hearing and voices (4.0 KB)
-  - 2814: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 2870: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 2878: The bridge and the relay (v126) (3.6 KB)
-  - 2913: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 2987: From CLAUDE.md (2.0 KB)
+- 1268: The headset's menu (27.9 KB)
+  - 1276: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
+  - 1354: The menu: Story tab (1.2 KB)
+  - 1368: The menu: Settings tab (4.2 KB)
+  - 1407: The menu: Circles tab and the keypad (2.7 KB)
+  - 1434: The menu: Debug tab (3.6 KB)
+  - 1469: Limited and full menus (7.6 KB)
+- 1544: Drawing people, and the room's running costs (10.2 KB)
+  - 1560: A room's running costs cut (v222) (5.7 KB)
+  - 1616: The headset tick and its profile (v252) (1.5 KB)
+  - 1633: The menu's hover (0.8 KB)
+  - 1643: Other people in a headset (0.9 KB)
+- 1657: People's bodies (9.7 KB)
+  - 1723: A story's own figures (2.9 KB)
+- 1752: At a station: the scene, the panel and the first question (4.0 KB)
+  - 1782: No Stories screen in a shared room (0.9 KB)
+  - 1796: The question the menu asks in VR (0.3 KB)
+- 1802: The room's floor, the shared space and calibration (34.2 KB)
+  - 1829: Floor spots (4.1 KB)
+  - 1873: The shared space (3.3 KB)
+  - 1908: Standby with the shared space in use (2.0 KB)
+  - 1928: Off and on again (2.6 KB)
+  - 1956: The browser's store of saved anchors can be full (0.9 KB)
+  - 1971: Calibrating (1.5 KB)
+  - 1989: Areas: more tape crosses in one room (6.8 KB)
+  - 2054: Places: a calibration kept per room (10.5 KB)
+- 2156: The explore view and others' moves (4.1 KB)
+  - 2167: Others' moves, smooth (3.1 KB)
+- 2200: The relay (25.0 KB)
+  - 2238: Updating a room (8.7 KB)
+  - 2323: The relay's password (2.8 KB)
+  - 2353: The studio's scenes on the relay (4.7 KB)
+  - 2400: The studio's scenes in R2 (5.1 KB)
+- 2451: How a story hooks into the room (13.7 KB)
+  - 2463: The hooks every story keeps (6.2 KB)
+  - 2532: The pointer, grab, begin and update lines (2.3 KB)
+  - 2564: The lines that changed in v145, and the idle frame (4.6 KB)
+- 2613: What stories share (15.2 KB)
+  - 2618: What each story shares (10.6 KB)
+  - 2646: The cell story's shared networks (1.7 KB)
+  - 2664: Rules that matter most (1.5 KB)
+  - 2690: Testing and what is not confirmed on headsets (1.3 KB)
+- 2705: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 2742: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 2758: The wire and who hears whom (3.3 KB)
+  - 2792: Sending, hearing and voices (4.0 KB)
+  - 2833: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 2889: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 2897: The bridge and the relay (v126) (3.6 KB)
+  - 2932: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3006: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -1331,6 +1331,25 @@ page's); a studio circle made for a scene `{ story: 'studio', sc: true, x, z, ya
   - Its header shows *Menu* and the time (hours and minutes, `timeNow`, redrawn when the minute changes), how it
     closes, Close, and four tabs (`TABS`, `PNL.tab`, `setTab`; it opens on the tab used last, kept as `xrMenuTab`,
     Story the first time, and on Circles when it opens by itself), each as tall as what it shows:
+
+- The menu with no story on show (v268, the shell's own Stories screen, `HOST.home`; `docs/agents/shell.md`, "The start
+  screen and the address"): `attachCheck` hangs the overlay in `HOST.stage()` (the home's scene) when no story is built
+  and logs `'attach stage'` once per stage; `C.ready` stays false, so `synced()` and `storyApp()` stay false (`'attach'`
+  stays story-only). The field `C.stage` holds that scene and `detach()` clears it; when the stage goes away without a
+  `detach()` the overlay is taken out of it anyway. `ray` asks the home through a helper `homeRay`, only while
+  `HOST.home.mode` is set and not `'off'` (so never with a story on show in this release; a throw is logged once as
+  `'home ray failed'` and an answer with no point or a dist that is not finite is dropped), after the ships, the record and
+  camera steps and never while calibrating; the home's hit wins before the "no overlay" early return, in the hits loop when
+  the card is nearer than the menu (the ask, eye, welcome and perf cards still win first) and after the loop; a card
+  farther than `near` loses to the story's panel. It sets target `{ kind: 'home' }` and returns `{ kind: 'shell', point,
+  dist }` with `point` the object the home gave (the home tells a card's hover from a menu's by that identity); the hover
+  tick plays only when the key changes and does not end in `':'` (a card's area with no region). `press` sends a `'home'`
+  target to `HOST.home.press(i)`; poke is guarded by `!OV.panelG ||`. `menuOpen` refuses to open when `on && HOST.session &&
+  !HOST.cur && !(OV.root && OV.root.parent)` (a session with no story and no hung overlay), so a story's own load and a page
+  with no session behave as before. Recenter (`recenterRow`) calls `HOST.home.recenter()` in bare mode, greyed while
+  `away()` in a room; the note hit report's scene falls back to `HOST.stage()`. The welcome and the once-per-room question
+  now show on the bare home, as they did on the v267 landing. No `FORMAT` change: nothing of the home is a room key, a
+  `state()` field or an effect.
 
 ### The menu: Story tab
 
