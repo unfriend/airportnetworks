@@ -190,7 +190,9 @@ its circle) moves every item there again, for everyone (one Undo step).
   its arrows (W, E, R: move, turn, size); Walk lets you walk through the scene,
   where the trigger cubes act. In a headset point and pull the trigger to pick,
   hold the grip to carry, both grips to size; in VR the sticks walk and turn,
-  and steer what you carry. Click the left stick twice for the other way of using
+  and steer what you carry: the left sizes it and tilts it towards you, the
+  right pushes it and spins it, each about its own axes; hold the carrying
+  hand's trigger to swap the two. Click the left stick twice for the other way of using
   them: the sticks move you, also while you carry something, which comes along
   (carry it far across the scene); twice again for the studio's own.
 - Behaviours: an object, a shape or an empty can look at people, follow them,

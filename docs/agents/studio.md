@@ -57,33 +57,33 @@
   - 1578: The ghost, Pause and placing what moves (5.4 KB)
   - 1627: A model's timeline (4.0 KB)
   - 1665: As it moves: clip by distance (3.8 KB)
-- 1697: Editing, performance and saving (71.6 KB)
+- 1697: Editing, performance and saving (74.8 KB)
   - 1699: Nothing see-through while editing (3.1 KB)
   - 1729: Performance (4.6 KB)
   - 1771: Editing without the cost (2.7 KB)
   - 1797: Frame time while editing (v242) (48.7 KB)
-  - 2257: Editing (6.1 KB)
-  - 2315: The panes (5.3 KB)
-  - 2364: Saving (1.1 KB)
-- 2377: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2379: Example scenes (4.2 KB)
-  - 2417: Placement in a headset (3.0 KB)
-  - 2446: Shared rooms (0.7 KB)
-  - 2456: Trackers (0.5 KB)
-  - 2464: The Bliss XP room (example scene) (3.8 KB)
-  - 2497: The studio tour (example scene) (2.2 KB)
-  - 2520: Game screens (0.9 KB)
-  - 2531: The tracker guide (example scene) (2.9 KB)
-  - 2558: Untested on a headset (2.2 KB)
-- 2580: Live sound (v162) (0.9 KB)
-- 2591: Props on trackers and a character worn with them (6.5 KB)
-  - 2593: The trackers here (0.5 KB)
-  - 2600: Props (0.9 KB)
-  - 2611: A character worn with trackers (3.0 KB)
-  - 2640: Takes (0.6 KB)
-  - 2649: Mirror the visitor (1.5 KB)
-- 2666: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2722: From CLAUDE.md (1.9 KB)
+  - 2257: Editing (9.3 KB)
+  - 2343: The panes (5.3 KB)
+  - 2392: Saving (1.1 KB)
+- 2405: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2407: Example scenes (4.2 KB)
+  - 2445: Placement in a headset (3.0 KB)
+  - 2474: Shared rooms (0.7 KB)
+  - 2484: Trackers (0.5 KB)
+  - 2492: The Bliss XP room (example scene) (3.8 KB)
+  - 2525: The studio tour (example scene) (2.2 KB)
+  - 2548: Game screens (0.9 KB)
+  - 2559: The tracker guide (example scene) (2.9 KB)
+  - 2586: Untested on a headset (2.2 KB)
+- 2608: Live sound (v162) (0.9 KB)
+- 2619: Props on trackers and a character worn with them (6.5 KB)
+  - 2621: The trackers here (0.5 KB)
+  - 2628: Props (0.9 KB)
+  - 2639: A character worn with trackers (3.0 KB)
+  - 2668: Takes (0.6 KB)
+  - 2677: Mirror the visitor (1.5 KB)
+- 2694: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2750: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -2268,17 +2268,45 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   room's miniatures (its offset from the hand kept, turning with the hand while free moving is on, else only about the
   vertical) and a cube (level, only its yaw turns); both grips size an object (a twentieth to twenty times) and move it
   with their middle; a selected cube's 8 corner balls stretch it (the opposite corner stays); let go, it stays and its
-  record is written. The sticks while something is carried by one hand (the owner's mapping: left stick up and down
-  size, left and right turn; right stick up and down away and nearer, left and right turn too), whichever hand carries it (`holdSticks`, `holdApply` in `engine/e8_xr.js`): the left stick up sizes it up
-  and down sizes it down (twice the size in 1.5 s held fully, about its middle, a group about its pivot; a twentieth to
-  twenty times and each record's own limits, as both grips and the size steps: an object's cut-outs and following sounds
-  scaled with it, `scaleFollowers`; a shape's, a cube's and a cut-out's sides; a sound's reach; an empty has no size), left
-  and right turn it about the vertical (90 degrees a second, pushed right its near side goes right); the right stick up
-  pushes it away along the carrying line and down pulls it in (its reach, 0.15 to 8 times), left and right turn it too. A
-  hand that carries something else steers that with its own stick. A dead zone of 0.2, the rate the push's square past
-  it; part of the carry (its records written with the carry's, one Undo step); a locked item is refused as the grip is,
-  so the sticks never reach it; nothing scrolls the panel meanwhile. A line on the headset's card under *Carry it* says
-  it. In VR, while nothing is carried, the left stick
+  record is written. The sticks while something is carried by one hand (the owner, 6 November 2026, and 3 December
+  2026: "the stick should always turn an item around its own axis", the trigger flipping the sticks "so that one handed
+  can still access all options"; `holdSticks`, `holdTurn`, `holdApply` in `engine/e8_xr.js`) have two roles. The *size
+  stick* (the left one) up sizes it up and down sizes it down (twice the size in 1.5 s held fully, about its middle, a
+  group about its pivot; a twentieth to twenty times and each record's own limits, as both grips and the size steps: an
+  object's cut-outs and following sounds scaled with it, `scaleFollowers`; a shape's, a cube's and a cut-out's sides; a
+  sound's reach; an empty has no size; never while its path is recorded, nor when it is moved without editing); its
+  left and right *tilt* it. The *push stick* (the right one) up pushes it away along the carrying line and down pulls it
+  in (its reach, 0.15 to 8 times); its left and right *spin* it. While the carrying hand's trigger is held the two
+  sticks swap their whole roles, so one hand alone sizes, tilts, pushes and spins. The other hand's stick counts only
+  while that hand carries nothing else; a hand that carries something else has only its own stick, in its side's role,
+  swapped by its own trigger (both hands on one thing: either trigger). *Spin*: about the thing's own upright axis
+  through its own middle (of its three own axes as it is shown, the one nearest the room's vertical, pointing up:
+  `ownUp`), 90 degrees a second, pushed right its near side goes right (for a level thing, the old turn about the
+  vertical). *Tilt*: about its own axis that faces you (of the two others, the one nearest the line from its middle to
+  your head, pointing at you: `ownFacing`), as fast, pushed right its top goes right as you see it (clockwise seen from
+  you). Never the room's vertical for a tilted thing, never the line to the head itself: an own axis, chosen as that
+  stick's left and right leaves the dead zone and kept until it comes back into it (or the roles swap, a hand re-grips,
+  the carry ends), ties going to y, then z, then x (`ownNear`); a turn about an own axis keeps that axis's direction in
+  the room and the middle where the hand holds it. The turn so far is `G.sq`, a quaternion in the thing's own frame
+  multiplied on the right of the hand's (`ownTurn`), so it composes with the hand's own turning, the size and the reach
+  without drift; taking hold, re-gripping (`xrRegrip`: what it shows becomes `r0`, `G.sq` back to none) and the trigger's
+  edges never make it jump. What cannot tilt has *spin* on both sticks' left and right: free moving off (a thing tilted
+  already keeps its tilt and spins about its own upright axis), a trigger cube (always level), a group (level: `G.sth`
+  adds to its `T.th`); a sound only moves. `ownNear`, `ownUp`, `ownFacing` and `ownTurn` read nothing of the studio's
+  own state: the stories' engine (`tools/engine/e5_xr.js`, carry) is to take the same lines with the shell's next step.
+  The carrying hand's trigger is only that modifier (`trigOnly`: a controller's; a tracked hand's pinch carries and
+  selects as it always did): while the hand carries an item or a group its trigger selects nothing, clears no
+  selection, presses nothing (item, panel, bar, floor, the shell's panel), paints nothing (`trigHeld` in `paintXR`, also
+  held on after the carry until it is up) and makes no sound or buzz; a press or a button held as the carry begins is
+  dropped (`trigFree`: nothing fires when it comes up; a colour drag ends as it would). The other hand's trigger works
+  as ever. A dead zone of 0.2, the rate the push's square past it; part of the carry (its records written with the
+  carry's, `carryWrite`: an object's, a shape's, a screen's, a painting's and an empty's full `q`, a cube's `yaw`, so a
+  peer sees what the carrier sees; no new key, nothing new in `state()`, no `FORMAT` change; one Undo step); a path
+  being recorded takes the turns and the push, never the size, and its samples hold the holder's whole turn
+  (`recSample`; *Stays on the floor* cuts it to its yaw as ever); a locked item is refused as the grip is, so the sticks
+  never reach it; nothing scrolls the panel meanwhile. No garbage a frame (module-level `HS`, `HR`, loops, not
+  closures). A line on the headset's card under *Carry it* says it (`holdSay`: tilt or spin by what the thing can do,
+  and the trigger's swap), and so does the foot of the panel. In VR, while nothing is carried, the left stick
   walks you through the scene and the right stick turns you 30 degrees a flick (the scene moves, `XR.walk`, never the
   rig; per device, reset by Recenter, at a station too, never written to the room). These are the studio's own sticks: the
   left stick clicked twice (the shell's moving with the sticks, the same setting as in every story, VR only) switches them to
