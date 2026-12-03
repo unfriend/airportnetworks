@@ -12,7 +12,7 @@ const XR_TITLE = 'One scan, one system';
 // its own ('': ink, as the PET story's organs had it)
 const XR_STEP_LINES = 4, XR_STEP_COL = '';
 const FLOW_BOLD = true;
-//#use XR_STORIES XR_LAND xrLandingSetup xrLandingCards xrLandingClose drawLandHead drawLandCard drawStoriesPane
+//#use xrLandingClose drawStoriesPane
 //#use xrHint drawMain
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl

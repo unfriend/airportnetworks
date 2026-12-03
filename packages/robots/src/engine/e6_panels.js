@@ -52,9 +52,9 @@ const XR_TITLE = 'Robot gang';
 // the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
 // its own
 const XR_STEP_LINES = 3, XR_STEP_COL = 'var(--amber)';
-//#use XR_STORIES XR_LAND xrLandingSetup xrLandingCards xrLandingClose drawLandHead drawLandCard drawStoriesPane
+//#use xrLandingClose drawStoriesPane
 //#use drawMain
-const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons, or point at the floor to spill crumbs. Anchored: to move the panel, use Place again in the menu.' : 'Trigger (or pinch): use buttons, or point at the floor to spill crumbs. Grip: ' + (XR.free ? 'move and turn' : 'move') + ' this panel.');
+const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons, or point at the floor to spill crumbs. Anchored: to move the panel, use Place again in the menu.' : 'Trigger (or pinch): use buttons, or point at the floor to spill crumbs. Grip: carry ' + (XR.free ? 'and turn ' : '') + 'this panel; the sticks push and spin it.');   // (carry, v270)
 
 //#use STY storyOpacity FADEB
 function drawStoryPane(ctx, P, x, y, W) {

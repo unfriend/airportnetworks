@@ -13,3 +13,5 @@ function xrPosed() {
 //#use xrExtraAlpha xrClickPick xrMinD xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOnEnter xrStars XR_AWAY_MS
 //#use xrVisibility xrFreshStart xrAdopt xrEnded xrOnEnd xrSetup
 
+// the shell's Stories screen and the sticks on a carried scene or panel (v270)
+//#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx

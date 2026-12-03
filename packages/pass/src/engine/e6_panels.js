@@ -11,7 +11,7 @@ const XR_HERE = 'pass';
 // its own
 const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
 const FLOW_BOLD = true;
-//#use XR_STORIES XR_LAND xrLandingSetup xrLandingCards xrLandingClose drawLandHead drawLandCard drawStoriesPane
+//#use xrLandingClose drawStoriesPane
 function drawMain(ctx, P) {
   const story = APP.mode === 'story';
   let x = P.w - 36;
@@ -20,9 +20,9 @@ function drawMain(ctx, P) {
   if (AUD && AUD.state !== 'none') hb('sound', audioLabel(), () => audioToggle(), 180, { on: AUD.on(), px: 23 });
   if (!HOST.anchor.on) hb('recenter', 'Recenter', xrRecenterAsk, 140); // anchored: nothing moves
   // in a shared room no Stories button: each station keeps its story, and another story is another station (walk into
-  // its circle)
-  if (!(HOST.room && HOST.room.placing()) && !xrRoomOnly()) hb('stories', 'Stories', () => { XR.stories = true; XR.kbd.open = false; APP.playing = false; }, 130);
-  else if (xrAllHere() && !XR.stories) hb('stories', 'Stories', () => HOST.room.allBack(), 130);   // (an All stories circle: back to its cards, for everyone there)
+  // its circle); none either where the shell's home cannot show the Stories screen (xrHomeOK, v270)
+  if (!(HOST.room && HOST.room.placing()) && !xrRoomOnly()) { if (xrHomeOK()) hb('stories', 'Stories', () => { XR.stories = true; XR.kbd.open = false; APP.playing = false; }, 130); }
+  else if (xrAllHere() && !XR.stories && xrHomeOK()) hb('stories', 'Stories', () => HOST.room.allBack(), 130);   // (an All stories circle: back to its cards, for everyone there)
   if (!XR.stories) hb('mode', story ? 'Explore now' : 'Replay story', () => (story ? APP.enterExplore() : APP.enterStory(0)), 186, { primary: story });
   // the story's name, smaller when the buttons leave it less room
   fitTitle(ctx, T('title'), 40, 36, x - 40, 30, 36, VC.ink, 700, 24);

@@ -110,3 +110,5 @@ function xrBallHit(c) {
 // clear of your eyes whatever the zoom; standing inside, the zoom does nothing)
 const xrMinD = () => Math.min(0.9, ...Object.entries(GL.sets.net.cam || {}).filter(([k]) => k !== 'inside').map(([, v]) => +v[2] || 9));
 //#use xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOnEnter xrStars XR_AWAY_MS xrVisibility xrFreshStart xrAdopt xrEnded xrOnEnd xrSetup
+// the shell's Stories screen and the sticks on a carried scene or panel (v270)
+//#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx

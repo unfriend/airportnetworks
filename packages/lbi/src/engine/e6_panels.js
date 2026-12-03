@@ -12,7 +12,7 @@ const XR_TITLE = 'LBI NetMed tour';
 // the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
 // its own
 const XR_STEP_LINES = 3, XR_STEP_COL = 'var(--amber)';
-//#use XR_STORIES XR_LAND xrLandingSetup xrLandingCards xrLandingClose drawLandHead drawLandCard drawStoriesPane
+//#use xrLandingClose drawStoriesPane
 //#use xrHint drawMain
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl

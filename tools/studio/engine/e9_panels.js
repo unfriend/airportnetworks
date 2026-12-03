@@ -366,51 +366,6 @@ function sigHead(P) {
   return [AUD && AUD.state !== 'none' ? audioLabel() + AUD.on() : '-', HOST.anchor.on, !!(HOST.room && HOST.room.placing()), xrRoomOnly(), xrAllHere(), STU.scene, XR.clear, XR.fontOK, HEAD_IDS.includes(P.hover) ? P.hover : ''].join('|');
 }
 const XR_HERE = 'studio';
-const XR_STORIES = HOST.list;
-// ------------------------------------------------------- headset landing --
-// The Stories screen in the headset: a title panel and one card per story,
-// in two rows on an arc in front of you while the story itself is hidden.
-// Its heights over your eyes (the rig): the header's middle, and the middles of the cards' two rows (0.461 m tall,
-// 0.05 m apart, the upper one's top 0.03 m under the header), so it reaches from 0.56 m above your eyes to 0.61 m below
-const XR_LAND = { head: 0.475, rows: [0.13, -0.38] };
-function xrLandingSetup() {
-  XR.land = [];
-  XR.landGroup = new THREE.Group();
-  GL.rig.add(XR.landGroup);
-  // the header: the title, a hint and Back to the story (the sound, Sound check, Anchor, Exit, Recenter and Repeat are
-  // in the shell's menu, which a stick's click opens)
-  const head = makePanel(1400, 236, 1.02, drawLandHead, () => 'h' + XR.inStory + xrCards() + HOST.anchor.status() + HOST.list.length + xrLandTitle());
-  head.mesh.position.set(0, XR_LAND.head, -1.22);
-  XR.landGroup.add(head.mesh); XR.land.push(head); XR.panels.push(head);
-  xrLandingCards();
-}
-// One card per story, 0.36 m wide, in two rows on one arc, as the All stories circle's icon has them: the first half of
-// the stories (rounded up) in the upper row, in the list's order, the rest under them, a shorter row centred. In a row
-// neighbours stand 0.381 m apart and the outer ones at most 62° to the side (eight: 0.306 rad apart at 1.25 m), never
-// nearer than 1.25 m (a few stories stand closer together in angle). Built again when the shell's list of stories
-// changes while the app runs (HOST.listRev: a story added in a release gets its card, and the shell's other set of cards,
-// HOST.menu, v188: Experiments and back). The cards are the shell's set on show (a shell without HOST.menu: HOST.list)
-const xrLandList = () => (HOST.menu ? HOST.menu.cards() : HOST.list);
-// the Stories screen's title: the set on show, no count of stories (v188)
-const xrLandTitle = () => (HOST.menu ? HOST.menu.title() : 'Network stories');
-function xrLandingCards() {
-  for (const P of XR.land.splice(1)) {
-    XR.landGroup.remove(P.mesh); XR.panels.splice(XR.panels.indexOf(P), 1);
-    P.tex.dispose(); P.mesh.geometry.dispose(); P.mesh.material.dispose();
-  }
-  const L = xrLandList(), n = L.length, per = Math.ceil(n / 2), d = Math.max(1.25, per > 1 ? 0.1905 / Math.sin(1.085 / (per - 1)) : 0), step = 2 * Math.asin(0.1905 / d);
-  XR.landRev = HOST.listRev;
-  L.forEach((s, k) => {
-    const row = k < per ? 0 : 1, m = row ? n - per : per, a = (k - row * per - (m - 1) / 2) * step;
-    const P = makePanel(640, 820, 0.36, (ctx, P) => drawLandCard(ctx, P, s), () => 'c' + (s.key === XR_HERE ? XR.inStory : '') + s.key);
-    P.want = !!XR.stories;
-    P.cap = true;   // (a card: shown once drawn, its first draw at most two a frame; panelTick)
-    P.mesh.position.set(Math.sin(a) * d, XR_LAND.rows[row], -Math.cos(a) * d);
-    P.mesh.rotation.y = -a;
-    XR.landGroup.add(P.mesh); XR.land.push(P); XR.panels.push(P);
-  });
-  XR.panelMeshes = XR.panels.map(P => P.mesh);
-}
 // leave the Stories screen: back into this story (resumed, or started if it never ran)
 function xrLandingClose() {
   XR.stories = false;
@@ -420,44 +375,11 @@ function xrLandingClose() {
   XR.inStory = true;
   if (APP.mode === 'story' && !xrRoomOnly()) APP.playing = true;
 }
-function drawLandHead(ctx, P) {
-  setFont(ctx, vfont(58, 700)); ctx.fillStyle = VC.ink; ctx.fillText(xrLandTitle(), 48, 44);
-  // anchored: where the place stands, in place of the hint
-  const an = HOST.anchor.status();
-  textBlock(ctx, an || 'The same ideas, very different networks. Point at a story and pull the trigger (or pinch).', 48, 128, 860, 27, 38, an ? VC.ink : VC.muted, 400, 2);
-  // (the sound, Sound check, Anchor, Exit, Recenter or Place again, and Repeat are the shell's menu's, for every story)
-  if (XR.inStory && !xrCards()) vButton(ctx, P, 'back', P.w - 44 - 294, 128, 294, 64, 'Back to the story', xrLandingClose, { px: 26 });
-}
-function drawLandCard(ctx, P, s) {
-  const here = s.key === XR_HERE, id = 'card', hov = P.hover === id;
-  // (v202: the colour bar clipped to the outline, its top corners rounded as the card's: square, it poked past them)
-  rr(ctx, 8, 8, P.w - 16, P.h - 16, 22);
-  ctx.lineWidth = 4; ctx.strokeStyle = hov ? s.col : here && XR.inStory ? 'rgba(70,217,255,0.6)' : 'rgba(140,170,210,0.3)'; ctx.stroke();
-  ctx.save(); ctx.clip(); ctx.fillStyle = s.col; ctx.fillRect(8, 8, P.w - 16, 10); ctx.restore();
-  fitTitle(ctx, s.kick.toUpperCase(), 48, 64, P.w - 96, 28, 34, s.col, 700, 22);
-  // a long title shrinks a little, else takes two lines and the description moves down (ending above the length)
-  const dy = 112 + fitTitle(ctx, s.title, 46, 112, P.w - 94, 72, 78, VC.ink, 700, 58, true) + 32;
-  textBlock(ctx, s.desc, 48, dy, P.w - 96, 31, 45, VC.muted, 400, Math.min(7, Math.floor((P.h - 243 - dy) / 45) + 1));
-  setFont(ctx, vfont(26)); ctx.fillStyle = VC.faint; ctx.fillText(fitText(ctx, s.len, P.w - 96), 48, P.h - 196);
-  const label = s.menu ? 'Open' : here && XR.inStory ? 'Resume' : 'Start';   // (a card of the shell's other set: HOST.go opens it)
-  vButton(ctx, P, 'go', 48, P.h - 140, P.w - 96, 92, label, null, { primary: true, px: 34 });
-  P.regions.push({ id, x: 0, y: 0, w: P.w, h: P.h, fn: () => (here && !xrCards() ? xrLandingClose() : HOST.go(s.key)) });
-}
+// the main panel while the Stories screen is open (its cards are the shell's, in front of you: HOST.home, v270; this pane
+// shows in the shell's menu, its Story tab): what to do, and Back
 function drawStoriesPane(ctx, P, x, y, W) {
   y += textBlock(ctx, 'Choose a story', x, y, W, 46, 54, VC.ink, 700) + 6;
-  y += textBlock(ctx, 'The same ideas, very different networks. Pick one; you stay in the headset view.', x, y, W, 25, 35, VC.muted) + 22;
-  // fit the cards above the Back button (the list grew to four)
-  const L = xrLandList(), h = Math.min(210, Math.floor((P.h - 96 - y) / L.length) - 18);
-  for (const { key: k, kick, title, desc, col } of L) {
-    const here = k === XR_HERE;
-    vButton(ctx, P, 'story:' + k, x, y, W, h, '', () => { if (here && !xrCards()) XR.stories = false; else HOST.go(k); }, { on: here, r: 14 });
-    let yw = 0;   // the kicker stops short of 'You are here' beside it
-    if (here) { setFont(ctx, vfont(22)); ctx.fillStyle = VC.cyan; ctx.textAlign = 'right'; ctx.fillText('You are here', x + W - 26, y + 26); ctx.textAlign = 'left'; yw = textW(ctx, 'You are here') + 20; }
-    fitTitle(ctx, kick.toUpperCase(), x + 26, y + 22, W - 52 - yw, 21, 26, col, 700, 17);
-    fitTitle(ctx, title, x + 26, y + 54, W - 52, 38, 44, VC.ink, 700, 30);
-    textBlock(ctx, desc, x + 26, y + 100, W - 52, 24, 33, VC.muted, 400, 2);
-    y += h + 18;
-  }
+  y += textBlock(ctx, 'Point at a card in front of you.', x, y, W, 25, 35, VC.muted) + 22;
   if (!xrCards()) vButton(ctx, P, 'story:close', x, y + 4, 220, 60, 'Back', () => { XR.stories = false; }, { px: 25 });
 }
 function drawMain(ctx, P) {
@@ -468,9 +390,9 @@ function drawMain(ctx, P) {
   if (AUD && AUD.state !== 'none') hb('sound', audioLabel(), () => audioToggle(), 180, { on: AUD.on(), px: 23 });
   if (!HOST.anchor.on) hb('recenter', 'Recenter', xrRecenterAsk, 140); // anchored: nothing moves
   // in a shared room no Stories button: each station keeps its story, and another story is another station (walk into
-  // its circle)
-  if (!(HOST.room && HOST.room.placing()) && !xrRoomOnly()) hb('stories', 'Stories', () => { XR.stories = true; XR.kbd.open = false; APP.playing = false; }, 130);
-  else if (xrAllHere() && !XR.stories) hb('stories', 'Stories', () => HOST.room.allBack(), 130);   // (an All stories circle: back to its cards, for everyone there)
+  // its circle); none either where the shell's home cannot show the Stories screen (xrHomeOK, v270)
+  if (!(HOST.room && HOST.room.placing()) && !xrRoomOnly()) { if (xrHomeOK()) hb('stories', 'Stories', () => { XR.stories = true; XR.kbd.open = false; APP.playing = false; }, 130); }
+  else if (xrAllHere() && !XR.stories && xrHomeOK()) hb('stories', 'Stories', () => HOST.room.allBack(), 130);   // (an All stories circle: back to its cards, for everyone there)
   if (!XR.stories) hb('mode', story ? 'To the scene' : 'Intro', () => (story ? APP.enterExplore() : APP.enterStory(0)), story ? 186 : 110, { primary: story });
   // the scene's name, smaller when the buttons leave it less room
   fitTitle(ctx, story || !STU.scene ? 'Your own scenes' : STU.scene, 40, 36, x - 40, 30, 36, VC.ink, 700, 24);
@@ -916,7 +838,7 @@ function sigFoot() {
 // explore: what the hands do here (in a shared room the room's word on the grip; anchored, nothing moves)
 const footHint = () => (!editOn() ? (STU.scene ? 'Walk about: trigger cubes show and hide things as you go.' + (XR.clear ? ' Left stick: ' + (stickMode() === 'move' ? 'move' : 'walk') + '. Right stick: turn.' : '') : 'Pick a scene on the panel.')
   : HOST.room && HOST.room.inRoom() && HOST.anchor.locked('globe') ? HOST.room.gripHint
-  : 'Trigger: select (pointing at nothing: none, or the model you stand in; a group\'s member: the group, again: the member). Grip: carry' + (XR.free ? ' and turn' : '') + '; both grips size an object, a cut-out or a group; a corner of a cube or a cut-out stretches it.' + (!XR.clear ? ' A stick on the panel scrolls it.' : stickMode() === 'move' ? ' Sticks: moving you, also carrying (click one twice: the studio\'s).' : ' Sticks: walk, turn (on the panel: scroll; carrying: steer, and its hand\'s trigger swaps them).'));
+  : 'Trigger: select (pointing at nothing: none, or the model you stand in; a group\'s member: the group, again: the member). Grip: carry' + (XR.free ? ' and turn' : '') + '; both grips size an object, a cut-out or a group; a corner of a cube or a cut-out stretches it.' + (!XR.clear ? ' A stick on the panel scrolls it.' : stickMode() === 'move' ? ' Sticks: moving you, also carrying (click one twice: the studio\'s).' : ' Sticks: walk, turn (on the panel: scroll; carrying: steer, the panel: push away, spin; its hand\'s trigger swaps them).'));
 function drawFoot(ctx, P) {
   if (APP.mode === 'story') {
     const playing = APP.playing, bx = 28, by = 40;

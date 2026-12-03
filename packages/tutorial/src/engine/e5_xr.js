@@ -66,7 +66,7 @@ function xrPoint(c, dt) {
   const hr = hit && hit.kind === 'panel' && hit.P.at(hit.x, hit.y), hk = hr && hr.fn ? XR.panels.indexOf(hit.P) + '.' + hr.id : hit && hit.kind === 'node' ? 'n' + hit.id : '';
   if (hk && hk !== c.hk) sfxPlay('hover', 'world', hit.point);
   c.hk = hk;
-  if (c.wantPress) { c.wantPress = false; xrPress(c); }
+  if (c.wantPress && !trigOnly(c)) { c.wantPress = false; xrPress(c); }   // (a controller carrying the panel: its trigger only swaps the sticks, trigOnly)
   if (c.grab) carry(c, dt);
   if (c.press && c.press.kind === 'panel' && c.press.r.drag && hit && hit.kind === 'panel' && hit.P === c.press.P) c.press.r.drag(hit.x, hit.y);
   c.ray.scale.z = dist;
@@ -114,3 +114,5 @@ function xrStars(on) {
 //#use XR_AWAY_MS xrVisibility xrFreshStart xrAdopt xrEnded
 function xrOnEnd() { XRF.y = null; }
 //#use xrSetup
+// the shell's Stories screen and the sticks on a carried scene or panel (v270)
+//#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx

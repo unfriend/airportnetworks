@@ -1,7 +1,7 @@
 //#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
 //#use panelPaint FADE FADECV panelFade panelSend panelPatch
 //#use sigMain
-const sigMainS = () => (HOLD.on ? 'hold' : '');
+const sigMainS = () => (THOLD.on ? 'hold' : '');
 // explore mode in the main panel's signature (sigMain)
 function sigMainX() {
   return ['x', audioLabel(), xrSig(), JSON.stringify(X.ctl.guide || {}), PR.done.map(Number).join(''), TASKS.map((T, i) => taskWhy(i)).join(','), PR.run, PR.mk,
@@ -12,9 +12,9 @@ const XR_TITLE = 'Tutorial';
 // the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
 // its own
 const XR_STEP_LINES = 3, XR_STEP_COL = 'var(--amber)';
-//#use XR_STORIES XR_LAND xrLandingSetup xrLandingCards xrLandingClose drawLandHead drawLandCard drawStoriesPane
+//#use xrLandingClose drawStoriesPane
 //#use drawMain
-const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : 'Trigger (or pinch): use buttons, or point at a node of the guide’s network. Grip: ' + (XR.free ? 'move and turn' : 'move') + ' this panel.');
+const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : 'Trigger (or pinch): use buttons, or point at a node of the guide’s network. Grip: carry ' + (XR.free ? 'and turn ' : '') + 'this panel; the sticks push and spin it.');   // (carry, v270)
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl
 // explore: practice's pane, mirroring the HTML one (renderScenes)

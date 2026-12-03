@@ -12,7 +12,7 @@ const XR_TITLE = 'The aging ovary';
 // its own
 const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
 const FLOW_BOLD = true;
-//#use XR_STORIES XR_LAND xrLandingSetup xrLandingCards xrLandingClose drawLandHead drawLandCard drawStoriesPane
+//#use xrLandingClose drawStoriesPane
 //#use xrHint drawMain
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl

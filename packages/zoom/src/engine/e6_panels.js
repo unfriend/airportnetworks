@@ -14,7 +14,7 @@ const XR_TITLE = (pkgMeta() || {}).title || KEY;
 // its own
 const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
 const FLOW_BOLD = true;
-//#use XR_STORIES XR_LAND xrLandingSetup xrLandingCards xrLandingClose drawLandHead drawLandCard drawStoriesPane
+//#use xrLandingClose drawStoriesPane
 // under the story, the scale read-out (src/SPEC.md, "The read-out"): the stop that leads, its size and its count (in a
 // shared room the room's own hint takes its place there: drawMain; the thread's label shows it in the scene as well)
 const ZHINT = {}, xrHint = () => { const k = ZOOM.now.stop; return ZHINT[k] || (ZHINT[k] = (r => `${r[0]}: ${r[1]} · ${r[2]}`)(zoomReadout(k))); };
