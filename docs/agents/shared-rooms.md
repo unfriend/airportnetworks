@@ -53,43 +53,43 @@
   - 1643: Other people in a headset (0.9 KB)
 - 1657: People's bodies (9.7 KB)
   - 1723: A story's own figures (2.9 KB)
-- 1752: At a station: the scene, the panel and the first question (4.0 KB)
-  - 1782: No Stories screen in a shared room (0.9 KB)
-  - 1796: The question the menu asks in VR (0.3 KB)
-- 1802: The room's floor, the shared space and calibration (34.2 KB)
-  - 1829: Floor spots (4.1 KB)
-  - 1873: The shared space (3.3 KB)
-  - 1908: Standby with the shared space in use (2.0 KB)
-  - 1928: Off and on again (2.6 KB)
-  - 1956: The browser's store of saved anchors can be full (0.9 KB)
-  - 1971: Calibrating (1.5 KB)
-  - 1989: Areas: more tape crosses in one room (6.8 KB)
-  - 2054: Places: a calibration kept per room (10.5 KB)
-- 2156: The explore view and others' moves (4.1 KB)
-  - 2167: Others' moves, smooth (3.1 KB)
-- 2200: The relay (25.0 KB)
-  - 2238: Updating a room (8.7 KB)
-  - 2323: The relay's password (2.8 KB)
-  - 2353: The studio's scenes on the relay (4.7 KB)
-  - 2400: The studio's scenes in R2 (5.1 KB)
-- 2451: How a story hooks into the room (13.7 KB)
-  - 2463: The hooks every story keeps (6.2 KB)
-  - 2532: The pointer, grab, begin and update lines (2.3 KB)
-  - 2564: The lines that changed in v145, and the idle frame (4.6 KB)
-- 2613: What stories share (15.2 KB)
-  - 2618: What each story shares (10.6 KB)
-  - 2646: The cell story's shared networks (1.7 KB)
-  - 2664: Rules that matter most (1.5 KB)
-  - 2690: Testing and what is not confirmed on headsets (1.3 KB)
-- 2705: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 2742: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 2758: The wire and who hears whom (3.3 KB)
-  - 2792: Sending, hearing and voices (4.0 KB)
-  - 2833: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 2889: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 2897: The bridge and the relay (v126) (3.6 KB)
-  - 2932: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3006: From CLAUDE.md (2.0 KB)
+- 1752: At a station: the scene, the panel and the first question (4.9 KB)
+  - 1789: No Stories screen in a shared room (0.9 KB)
+  - 1803: The question the menu asks in VR (0.3 KB)
+- 1809: The room's floor, the shared space and calibration (34.2 KB)
+  - 1836: Floor spots (4.1 KB)
+  - 1880: The shared space (3.3 KB)
+  - 1915: Standby with the shared space in use (2.0 KB)
+  - 1935: Off and on again (2.6 KB)
+  - 1963: The browser's store of saved anchors can be full (0.9 KB)
+  - 1978: Calibrating (1.5 KB)
+  - 1996: Areas: more tape crosses in one room (6.8 KB)
+  - 2061: Places: a calibration kept per room (10.5 KB)
+- 2163: The explore view and others' moves (4.1 KB)
+  - 2174: Others' moves, smooth (3.1 KB)
+- 2207: The relay (25.0 KB)
+  - 2245: Updating a room (8.7 KB)
+  - 2330: The relay's password (2.8 KB)
+  - 2360: The studio's scenes on the relay (4.7 KB)
+  - 2407: The studio's scenes in R2 (5.1 KB)
+- 2458: How a story hooks into the room (13.7 KB)
+  - 2470: The hooks every story keeps (6.3 KB)
+  - 2539: The pointer, grab, begin and update lines (2.3 KB)
+  - 2571: The lines that changed in v145, and the idle frame (4.6 KB)
+- 2620: What stories share (15.2 KB)
+  - 2625: What each story shares (10.6 KB)
+  - 2653: The cell story's shared networks (1.7 KB)
+  - 2671: Rules that matter most (1.5 KB)
+  - 2697: Testing and what is not confirmed on headsets (1.3 KB)
+- 2712: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 2749: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 2765: The wire and who hears whom (3.3 KB)
+  - 2799: Sending, hearing and voices (4.0 KB)
+  - 2840: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 2896: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 2904: The bridge and the relay (v126) (3.6 KB)
+  - 2939: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3013: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -1756,7 +1756,14 @@ page's); a studio circle made for a scene `{ story: 'studio', sc: true, x, z, ya
   story's own size, `XR.size`, in story and explore mode alike) and move it with their middle, the grip on the panel
   moves the panel; with free moving on (the room's setting) the grip turns the scene and tilts the panel too, and the
   turn is the station's, for everyone there whatever their own setting (`q` in the place and the panel; ignored while
-  free moving is off).
+  free moving is off, except, since v270, a `q` that is a pure yaw (|qx| and |qz| below 1e-6): with free moving off both
+  sticks spin a carried scene about its own upright, `roomQ` in `shared.js` takes that yaw, and the spin stays and is shared;
+  no new key and no `FORMAT` bump, the shape is the same. `setLook` still strips `q` when free moving goes off, so a yaw
+  persists only from the next move. The sticks' size and push go through `s` and `x, y, z`, as the hands' do).
+  With mixed Free moving settings in one room a Free-off device reads a station's yaw `q` about another axis than a Free-on
+  device does (it spins the facing, which the Free-on device composes differently); both see a spin, not always the same one.
+  A v269 device in the room ignores a free-off `q` and shows the scene unspun, and moving it clears the v270 device's spin: short-lived,
+  because after its next reload v269 refuses every v270 story.
   - `placeSync` (every frame, from the shell's tick) sends what is held out at most every 66 ms while it moves
     (`xrPose().held`; `ts` and `h: 1`), once more as it comes to rest (so the others see it stop, rather than carry it
     on) and once more without `h` when let go (also when the story's lock stops it: it lands where it was last sent);
@@ -2472,7 +2479,7 @@ reference, `packages/flock/src/engine/`):
     caused (without sending it again; `by`, since v103, is their member id as the relay or the host says, which a
     story trusts over anything in the data), `hover(i)` is how far controller i's ray reaches now (or 0), `panel(p,
     yaw, q)` puts the story panel where another person moved it (upright at `yaw`, or held at the turn `q` while free
-    moving is on), `place(o, s, q)` the scene (`XR.globeOff`, `XR.size` and, free moving on, its turn `XR.rot`; `q` an
+    moving is on), `place(o, s, q)` the scene (`XR.globeOff`, `XR.size` and, free moving on, its turn `XR.rot`, or, free moving off, the yaw part of `q` (v270, `xrSceneRot`); `q` an
     array or null, null meaning no turn); `xrPose()` also returns `s` (the size), `held` (what grips hold: `'globe'`,
     `'panel'`, joined by spaces), `rot` (the scene's turn, `XR.rot`), `pq` (the panel's quaternion) and `pr` worked
     out from it (`yawOf`); `xrAdopt` takes `rot` and `pq` across a story change.

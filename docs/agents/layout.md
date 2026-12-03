@@ -434,7 +434,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `docs/agents/packages.md`, "Publishing") and `template/` (a package's `src/`: `build.mjs`, `engine/e1_head.js` ... `e7_app.js` on the shared engine parts,
   `sets/orb.js`, `README.md`). `packages/hello/` is the example built from it (*Six handshakes*, hidden: `#hello`; its
   `src/`, `story.json`, `main.js`, `icon.png`, `README.md`). `packages/landing/` (v267) is the shell's own hidden
-  package built from it: the headset's Stories screen with no story (`HOST.bare`; its `src/` with one empty set, `blank`).
+  package built from it: the headset's Stories screen with no story (`HOST.bare`; its `src/` with one empty set, `blank`). Dead since v270: `home.js` is that screen, bare and hosted in a story, and nothing loads the package (listed in `docs/stories-screen/plan-slice2.md` 7.3 for the owner to remove).
 - `examples/` - example scenes that ship with the app (v137): scene folders with their listings exactly as
   `tools/studio/scan.mjs` writes them (`examples/index.json`, `examples/<name>/files.json`), opened read only from the
   studio's Scene pane and copied to a relay from there ("The studio"). The first, `bliss-xp`, the Bliss XP room ("The Bliss

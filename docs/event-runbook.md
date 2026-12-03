@@ -397,7 +397,7 @@ stands. Details: [tools/studio/README.md](../tools/studio/README.md) (the format
   they are kept as given). A big scan: **Preview** on its row shows it over the whole window, all its triangles beside
   the share kept (20 %), to spin and look at closely before it is converted.
 - [ ] Place things: **Edit** on the Scene pane (laptop: click, then the arrows, W E R; **Walk** to try the cubes; a
-  headset: trigger to pick, grip to carry, both grips to size). **Save** writes the scene's `layout.json` in its folder
+  headset: trigger to pick, grip to carry, both grips to size; while carrying, the left stick sizes and tilts, the right pushes away and spins, and the carrying hand's trigger swaps them). **Save** writes the scene's `layout.json` in its folder
   (the one before goes into its `.history/`). Mind the cards' warnings: about 300,000 triangles a model and 500,000 a
   scene are the most a Quest takes well.
 - [ ] Try it in one headset before the day: the scene's size, its sounds (the Sound button on), and the frame rate with
@@ -465,7 +465,7 @@ and docs/agents/shared-rooms.md, "Standby with the shared space in use". Not yet
 - whether a headset that left AR and came back is told *Not in the others' shared space*;
 - saved anchors found again after a restart (the calibration's, and **Anchor**'s kiosk place);
 - what a recentre (long press on the Meta button) does to the room;
-- moving and resizing scenes with the grips at a station (comfort, and how it looks to others);
+- moving and resizing scenes with the grips at a station (comfort, and how it looks to others); since v270 the sticks while a grip carries a story's scene or panel (size, tilt, push away, spin, the trigger's swap, the spin kept with Free moving off and seen by the others), which only a person in a headset can judge;
 - subtitles (**Subtitles: on** in the menu, each headset's own over the room's default since v215): how they read and how they follow the head;
 - the limited menu (v214): how it reads to a visitor, how the 2-second hold of both sticks feels on real controllers,
   and whether taking the headset off locks it again on a Quest;

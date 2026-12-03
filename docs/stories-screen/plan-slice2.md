@@ -555,19 +555,30 @@ The studio's existing stick step (16955) must stay green after K-E1 moves the he
 - No phone or page change (the sticks are a headset's).
 - The shared library (`tools/lib/`) stays for later.
 
-### 7.3 What becomes dead (listed, nothing deleted)
+### 7.3 What became dead (listed, nothing deleted; as built, 3 December 2026, for the owner to clear)
 
-- `packages/landing/` (the whole package): rebuilt but inert, never loaded; still in `packages/index.json`, `sw.js`
-  (100-101, 139) and Take all, until the owner removes it (Q6).
-- `tools/engine/e6_panels.js` part `xrLandingSetup` (235). The parts `XR_LAND`, `xrLandingCards`, `drawLandHead` and
-  `drawLandCard` live on only through home.js and the inert landing.
-- index.html: `HOST.start`'s landing guard (3866), `HOST.run`'s landing line (about 3933), `HOST.bare`'s `LAND` and
-  `useLand` (6171-6177), and `HOST.putPlace`'s `P.landing` peek (3987) once no story is old. They are commented, not
-  removed.
-- The `XR.land`, `XR.landRev` and `XR.landGroup` fields in every story's `XR` object (left declared, never filled).
-- The smoke's helpers for the landing package (T-3 changes the paths, and the old helpers become unused).
-- The parked design room (`tools/design/engine/e5_xr.js`, `e6_panels.js` 14): it still pastes the landing parts and calls
-  `drawStoriesPane`. It is not built, so nothing breaks, but its landing would show nothing if it were ever rebuilt.
+The first list was the plan's; this one is what the code now has, read from the sources after the build and fix round.
+
+- `packages/landing/` (the whole package): rebuilt (needs 270) but inert, nothing loads it (`HOST.start('landing')` returns, in a
+  session too). Still in `packages/index.json`, `sw.js` (about 100-101 and 139, `takeMains`/Take all), `docs/agents/layout.md`
+  and `packages.md`. To remove it: the folder, its `index.json` entry (`node tools/packages/scan.mjs`), the two `sw.js` lines, the
+  relay's file list if it names it, the smoke's `start page` and `start page headset (i)` landing checks.
+- `tools/engine/e6_panels.js` part `xrLandingSetup` (228-247 area): no story pastes it any more; only the inert landing and the parked
+  design room's `e6_panels.js` use it. The parts `XR_LAND`, `xrLandingCards`, `xrLandingClose`, `drawLandHead`, `drawLandCard` and
+  `drawStoriesPane` live on through `home.js` (`tools/home/e6.js` pastes them), the inert landing and the design room;
+  `xrLandingClose` is still each story's (the hosted `back()`).
+- `index.html`, commented or kept but unreachable: `HOST.start`'s landing guard (now only a refusal), `HOST.run`'s landing line, `HOST.bare`'s
+  `LAND`, `useLand()` (no longer used by `enter`) and the `P.landing` peek's old second use. `HOST.bare.land` is still returned.
+  They go with the package.
+- The smoke's landing helpers and comment blocks (`tools/smoke.mjs` about 1424-1440 still describe the landing's old paths (d), (e),
+  (j) in the header comment of the *start page headset* block; the checks themselves were rewritten): rewrite the comment, drop what is
+  unused.
+- The parked design room (`tools/design/engine/e5_xr.js`, `e6_panels.js` 14): still pastes the landing parts and calls
+  `drawStoriesPane`; not built, so nothing breaks, but its landing would show nothing if it were ever rebuilt.
+- Not dead but worth knowing: `H.keep` and `HOST.home.keep = false` (the switch that frees the hosted cards at each close) exist
+  for the headset measurement of the kept cards' memory; if that measures well, the switch can go.
+- The `XR.land`, `XR.landRev` and `XR.landGroup` fields the plan listed are no longer in the stories' `XR` object: nothing is left of them
+  there (`home.js` has its own).
 
 ### 7.4 Size
 

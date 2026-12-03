@@ -1,6 +1,6 @@
 > Built as networks-v268 (slice 1, 3 December 2026; commits 448542c, 180b10f, 9a93f6a on shell-home). Where the code made the build leave this plan: stars size 2.2 and the no-hit ray 2.5 m (as a story draws them), recenter() also sets needRecenter when anchored, a hover counts if under 250 ms or set in this or the previous frame, a card's hover is dropped unless the ray answer's `point` is the hand's own vector, toBare() also shows the picker, `HOST.curKey` is null at boot, failed() strips a trailing '.', Y's `menuOpen` guard is `on && HOST.session && !HOST.cur && !(OV.root && OV.root.parent)`, and `homeRay` asks the home only when its mode is not 'off'.
 > Also not in this plan: `tools/bench/cmd/overlay.mjs` `APP_TOP` names home.js, smoke's `HOST` is a page const (`typeof HOST`, not `self.HOST`), and R8's textures check was recorded but not asserted.
-> The plan is kept as the record; slice 2 (section 4, release number now open) is still to be built, on the code as it now is.
+> The plan is kept as the record; slice 2 is built as networks-v270: section 4 is now a pointer to `plan-slice2.md`.
 
 # The shell owns the headset's Stories screen: build plan for step 2 (re-based on networks-v267, revised after review)
 
@@ -555,72 +555,12 @@ nothing loaded behind it, and a story that cannot open keeps you in the headset 
 on a card, the menu, Exit and Recenter on the Stories screen, an update offered there; untested: the hand-over's feel,
 anchors, hand tracking). `node tools/release.mjs`, then `--check` green.
 
-## 4. SLICE 2 (networks-v269): hosted mode, the stories' copies out, every package rebuilt
+## 4. SLICE 2 (built as networks-v270)
 
-### 4.1 home.js hosted mode (Opus, X's files); api 2
-
-- `pre(t, fr)`, called from makeRenderer's wrapper (index.html 927) beside Bn.pre: `const Hm = this.home; if (Hm &&
-  Hm.api >= 2 && typeof Hm.pre === 'function') try { Hm.pre(t, fr); } catch (e) {}`. Nothing when bare or no cur.
-  `const S = HOST.cur.stories`; absent (an old story) -> return. `open = S.open() && (!roomOnly || cards)`. Open: hang
-  XR.landGroup under S.rig() (once), mode 'hosted', `XR_HERE = HOST.curKey`, `XR.inStory = S.inStory()`, rebuild on
-  listRev, landN = 0, hover, panelTick, visibility. Not open: `XR.landGroup.visible = false`. The story's render draws them.
-- xrLandingClose -> `S.back()`. ray answers only while shown (the story's xrBegin updates the rig's matrixWorld, E5 607,
-  before xrPoint asks). The g select pair acts in hosted mode too.
-- `detach()`: XR.landGroup off its parent, mode 'off'. HOST.teardown calls it before `cur.dispose()` (3816) when api >= 2.
-- Cards freed when the session ends ('end' listener added at the first hosted show), not at leave(): they move into the
-  first story's rig.
-- bare.enter: the home, else first(); the landing dropped (2.7). useHome requires api >= 2 in a v269 index.html; a v269
-  index with an older home.js (api 1) uses it bare only and never calls pre/detach; its stories then lack cards (R9).
-
-### 4.2 The engine (one Opus builder, then the rebuild)
-
-- E6: keep XR_LAND, xrLandingSetup, xrLandingCards, drawLandHead, drawLandCard, xrLandingClose as parts (the home pastes
-  them); stories stop pasting XR_STORIES, XR_LAND, xrLandingSetup, xrLandingCards, drawLandHead, drawLandCard.
-  drawStoriesPane becomes a short pane ('Choose a story', 'Point at a card in front of you.', the Back line kept word for
-  word: `if (!xrCards()) vButton(ctx, P, 'story:close', ...`). drawMain's Stories button and sigMain stay.
-- E5: xrSetup (852-869) drops `xrLandingSetup();`, sets `XR.land = [];`; xrUpdate drops the XR.land loop (633-634), keeps
-  land, main/foot panels, GL.world, setUrl; xrIdle (144) 'c' branch keeps audioSync and render; xrEnded (839) drops the
-  XR.land loop. xrBegin 595-596, xrEnterScene 745-748, xrFreshStart unchanged.
-- The factory field, one source: a part `xrStoriesHook` in E5: `const xrStoriesHook = { open: () => XR.on &&
-  !!XR.stories, rig: () => GL.rig, inStory: () => !!XR.inStory, back: xrLandingClose };`. A scratchpad node script inserts
-  `stories: xrStoriesHook,` before `  collab: {` in every packages/*/src/engine/e7_app.js and the template; acceptance:
-  exactly 1 match in each of the 26.
-- A scratchpad node script removes exactly those part names from every `//#use` line in packages/*/src/engine/e6_panels.js
-  and the template (an emptied line removed). Acceptance after rebuild: no packages/*/main.js contains xrLandingSetup.
-- Every edit of a part home.js pastes is now a shell change: rebuild home.js (all.mjs does) and bump VERSION.
-
-### 4.3 The studio by hand (tools/studio/engine/)
-
-- e9_panels.js: remove XR_STORIES 369, XR_LAND 375, xrLandingSetup 376-386, xrLandList/xrLandTitle 393-395,
-  xrLandingCards 396-412, drawLandHead 423-430, drawLandCard 431-445; keep xrLandingClose 415 and XR_HERE 368;
-  drawStoriesPane (446-462) the short pane.
-- e8_xr.js: the E5 edits at xrUpdate 1053-1067 and 1090, xrIdle 112 and 121, xrEnded 1229 and 1232, xrSetup 1252.
-- The studio's factory gets `stories`. `node tools/studio/build.mjs`, commit all three files; release.mjs gives the studio
-  needs = the new shell (98-101).
-
-### 4.4 Rebuild and raise needs
-
-- `node tools/engine/all.mjs` (every package with a parts build, the landing included; home.js; the miniatures).
-- A scratchpad script: `/("needs":\s*)\d+/` -> `'$1269'` in each packages/*/story.json, keeping layout; then
-  `node tools/packages/scan.mjs`. Acceptance: all 26 read `"needs": 269`; `all.mjs --check` and `scan.mjs --check` pass.
-- xrsame and panelsame before and after: "before" from `git worktree add <scratchpad>/old <v268 commit>`. Expected:
-  xrsame equal; panelsame equal except the 'stories' moment (57), changed on purpose (report as intended). Neither covers
-  the cards: slice 1's pixel check (home against landing) stays the guard.
-
-### 4.5 Tests that move (integrator)
-
-- The hook-lines step (smoke 14453-14470): drawLandCard's fn line, drawStoriesPane's `if (here && !xrCards()) XR.stories
-  = false; else HOST.go(k);` and drawLandHead's back line move to a check on home.js's text; add `stories: xrStoriesHook`
-  to each story's list.
-- LAND_CHECK (221-240; used 388, 3302): read `HOST.home.parts().land` and `state()`.
-- 'away idle' (15918, 15923, 15999-16012), 'panels per story' (14496-14500), 'perf run' (19066, 19075), 'anchored
-  placement' (14125): XR.land -> `HOST.home.parts().land`.
-- collab allRound (4690-4859) and reads at 9751-9873, 10428-10431, 11334: the same; XR.land[0]'s 'back' becomes the home's
-  header regions; reads of XR.stories stay.
-- 'home' gains hosted checks: the Stories button gives shown() true and GL.world hidden; a card hover gives the dot; Back
-  to the story; the Experiments card rebuilds the set; HOST.swap keeps the cards (putPlace's P.landing, 3979); a second
-  open after a story change uploads no textures; an api-1 home.js under the v269 index leaves stories without cards but
-  nothing throws.
+Slice 2 is built (networks-v270, 3 December 2026, branch `shell-home-2`). Its plan, which replaces this section, is
+`docs/stories-screen/plan-slice2.md` (hosted mode, the contract of its 4.0, the sticks while carrying, the tests that moved, what
+became dead in 7.3); the code is described in `docs/agents/shell.md`, "Hosted mode" and "The sticks while carrying". The release
+number turned out v270 (v269 was the studio's sticks). The old text of this section is in git history (`git log -p` of this file).
 
 ## 5. TESTS
 

@@ -1,51 +1,52 @@
 # The shell
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 55: The font, the story list and the cards (7.6 KB)
-- 124: Starting a story: listeners and the renderer (5.9 KB)
-  - 144: The headset's eyes are the shell's (v228) (4.7 KB)
-- 190: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
-- 241: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 286: Loading, and taking over a headset session (3.1 KB)
-- 318: The start screen and the address (11.2 KB)
-- 425: Repeat and the slideshow (3.6 KB)
-- 463: Placement in the headset (4.4 KB)
-- 506: Labels, cards, free moving and subtitles (3.9 KB)
-- 543: The frame rate and the refresh rate (4.6 KB)
-- 585: Automatic quality (4.0 KB)
-- 623: Sharp text: the modes (4.0 KB)
-- 663: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 717: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 743: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 798: Moving with the sticks (5.3 KB)
-- 848: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 895: My body, and what labels, cards, free moving and subtitles do in each mode (6.3 KB)
-- 981: Focus mode (3.4 KB)
-- 1013: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1072: Panels per story (1.4 KB)
-- 1093: Developer mode (`HOST.dev`) (4.5 KB)
-- 1136: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1217: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1262: The two sound switches and the narration switch (4.4 KB)
-- 1315: What plays when, and the background (2.3 KB)
-- 1348: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1381: Sounds inside the stories (phase 2) (4.5 KB)
-- 1423: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 1474: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 1537: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 1568: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
-  - 1600: Run logs (*Record a run*) (3.5 KB)
-  - 1635: Reading notes in a headset (v148) (2.4 KB)
-- 1661: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 1791: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
-- 2025: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2069: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2134: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2178: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2265: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2331: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2439: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2530: From CLAUDE.md (6.1 KB)
+- 56: The font, the story list and the cards (7.6 KB)
+- 125: Starting a story: listeners and the renderer (5.9 KB)
+  - 145: The headset's eyes are the shell's (v228) (4.7 KB)
+- 191: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
+- 242: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 287: Loading, and taking over a headset session (3.1 KB)
+- 319: The start screen and the address (15.7 KB)
+- 466: Repeat and the slideshow (3.6 KB)
+- 504: Placement in the headset (4.4 KB)
+- 547: Labels, cards, free moving and subtitles (3.9 KB)
+- 584: The frame rate and the refresh rate (4.6 KB)
+- 626: Automatic quality (4.0 KB)
+- 664: Sharp text: the modes (4.0 KB)
+- 704: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 758: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 784: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 839: Moving with the sticks (5.3 KB)
+- 889: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 936: The sticks while carrying (v270) (6.0 KB)
+- 992: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1079: Focus mode (3.4 KB)
+- 1111: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1170: Panels per story (1.4 KB)
+- 1191: Developer mode (`HOST.dev`) (4.5 KB)
+- 1234: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1315: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1360: The two sound switches and the narration switch (4.4 KB)
+- 1413: What plays when, and the background (2.3 KB)
+- 1446: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1479: Sounds inside the stories (phase 2) (4.5 KB)
+- 1521: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 1572: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 1635: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 1666: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
+  - 1698: Run logs (*Record a run*) (3.5 KB)
+  - 1733: Reading notes in a headset (v148) (2.4 KB)
+- 1759: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 1889: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
+- 2123: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2167: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2232: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2276: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2363: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2429: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2537: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2628: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -350,7 +351,9 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
     the start page, the latter offering *Enter VR to continue*), never a card (developer mode's hidden cards leave it
     out), never a station's story (not in `HOST.stories()`); the service worker takes its `main.js` at install
     (`takeMains`) and the `pkgMains` signature counts it. The smoke block *start page headset* checks the landing's paths (d, e, f, j).
-    Since v268 it is only the fallback (next bullet); slice 2 of (c) step 2 drops it.
+    Since v268 it was only the fallback (next bullet); since v270 it is dead: nothing opens it (`HOST.start('landing')` returns, in a
+    session too, so an inert landing never hangs the shell's cards as if it were a story), and its package stays only until the owner removes it
+    (`docs/stories-screen/plan-slice2.md` 7.3). Where the home cannot be used the first story opens, playing, with no Stories button.
   - **The shell's own Stories screen (v268, `home.js`, `HOST.home`)**, slice 1 of (c) step 2 (`docs/stories-screen/plan-step2.md`,
     `tools/home/README.md`). `home.js` is built from `tools/home/` (the card drawing and panel kit pasted from
     `tools/engine/e5_xr.js` and `e6_panels.js`, so the cards have the landing's pixels), loaded by `index.html` as a plain
@@ -387,14 +390,52 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
       gpair, frames, placed`), `parts()` (`scene, cam, rig, land`), `hovered(i)`, and `toBare(why)` (from a story: tears it
       down, keeps its place and sources; refused in a joined room, while busy or with no session; it also shows the page's
       picker when hidden; no user button).
-    - Slice 1 is bare only: a running story's own Stories button still shows its own pasted cards, and the landing package
-      stays as the fallback. The page's Stories screen does not change. Smoke blocks *start page headset* (paths a, b2, b,
-      c, h, g2, d, d2, e, f, j, i) and *home*; `docs/agents/testing.md`.
+    - Slice 1 was bare only. Smoke blocks *start page headset* (paths a, b2, b, c, h, g2, d, d2, e, f, j, i) and *home*;
+      `docs/agents/testing.md`.
+  - **Hosted mode (v270, `HOST.home.api` 2, slice 2)**: pressing Stories inside a story shows the shell's own cards, in that
+    story's frame. The engine's landing parts and the studio's hand copy of the screen are gone; every package needs 270.
+    The contract (`docs/stories-screen/plan-slice2.md` 4.0), and who calls what:
+    - The story calls `HOST.home.hosted(XR_HOME)` once a frame while a session runs, as the very last line of `xrBegin`
+      (after its `xrPoint` loop: `xrHome()`, tools/engine/e5_xr.js). `XR_HOME` is `{ open, inStory, rig, back, hover }`:
+      `open()` is `XR.on && XR.stories`, `inStory()` whether a story runs behind the cards, `rig()` the frame to hang
+      them on (`GL.rig`), `back()` the story's way back (`xrLandingClose`), `hover(i)` the point controller i's ray found.
+      `xrHomeOK()` (api at least 2 and `hosted` a function) gates every story entry to the screen: where it is false there is
+      no Stories button, no All stories cards and the story opens playing (a broken cache is the only way to get there).
+    - `hosted()` builds the cards at the story's first session frame (never on a press), hangs them on the story's rig,
+      sets mode `'hosted'`, shows them while `open()` is true (never in a shared room away from every station, except at an
+      All stories circle), lights what the rays point at (the story's own ray answers; the home keeps a hover only where
+      the ray's point is the home's own vector) and draws what changed. It draws no scene: the story's frame does, and it
+      allocates nothing a frame. A story of an older release never calls it, so the home stays `'off'` and `homeRay` skips it.
+    - **The cards are kept for the session** (`H.keep`, true; the owner's cost to measure on the headset is memory, HS-4):
+      `leave`, `toBare` and a change of story take them off the old rig (`HOST.teardown` calls `HOST.home.detach()`, and a
+      story's `xrEnded` calls `detach(GL.rig)`) and the next story's first `hosted()` hangs them on its rig, so Stories
+      opens at once in every story. A story added live joins its card (`xrLandingCards` when `XR.landRev` differs from
+      `HOST.listRev`). `HOST.home.keep = false` frees them at each close instead. The session's end frees them (`ended()`:
+      mode `'off'`, no listeners). `detach` refuses while bare, and when the cards hang on another rig.
+    - Pointing and pressing run as in bare mode (`ray`, `press`, `release` accept `'hosted'` as well as `'bare'`); a card
+      that fails to open says its reason on the header (`HOST.home.say`) with the story behind it staying, because
+      `HOST.bare.failed` and `HOST.start`'s `newer()` and failure paths now call it whenever a session is on.
+    - `HOST.home.state().mode` is `'off'`, `'bare'` or `'hosted'`; `state().on` says whose rig holds the cards (`home`,
+      `story`) and `hostedN` how many sessions hosted. `HOST.home.cards()` is the test seam: `[{ key, hash, visible }]`
+      (the header is `'head'`); `parts().land` holds the panels themselves.
+    - **The first story with no usable home** (home.js missing, refused or older than api 2, or a joined room): `enter()`
+      remembers it in `B.first`, and `HOST.bare.took(key)` (called from `HOST.run` and, with `''`, from `HOST.start`'s
+      failure path) lets `leave(key)` take it away when its session ended while it loaded, so the start page comes
+      back as the landing did before v270. In a joined room it stays as it was.
+    - **Versions that meet** (plan 3.9): a v270 shell with a package of an older release: the package draws its own
+      cards, never calls `hosted()` and nothing is drawn twice; a v270 package (needs 270) on a v268 or v269 shell is
+      refused, and in a session the live update asks Reload now or Later; a v270 `index.html` with an older `home.js`
+      (broken cache) has no Stories button and the story plays.
+    - Tests: smoke block *home* (step 2 compares the start page's cards with a story's by hash, the new step *hosted*:
+      the real Stories button, a card pressed through the story's ray switches the story once, the same card objects move
+      to the next story's rig, Back, hidden away from a room, freed at the session's end) and *start page headset* (b, d, d2,
+      e, j); `docs/agents/testing.md`.
   - Entering VR/AR from inside a
   story resumes that story. In a shared room a headset never shows the
   Stories screen (see "Shared rooms"), except at an All stories circle.
-  - The headset Stories screen (the same lines in every story and the design room, on `XR.landGroup` in
-    `GL.rig`): a header (`XR.land[0]`, `drawLandHead`, 1.02 m wide) with only the title (*Network stories*, or
+  - The headset Stories screen (since v270 the shell's: `home.js` draws it, hosted in the story's frame, above; what follows is
+    its look, which `tools/home/` pastes from the same engine parts; the stories' own copies are gone; it hangs on `XR.landGroup` in
+    the rig it is on): a header (`XR.land[0]`, `drawLandHead`, 1.02 m wide) with only the title (*Network stories*, or
     *Experiments*: the set on show, `HOST.menu`), its hint (or where an anchored place stands, `HOST.anchor.status()`) and *Back to the story* (while
     `XR.inStory` and not at an All stories circle's cards); the sound, Sound check, Anchor, Exit, Recenter or Place
     again and Repeat are the headset's menu's, not on it. Under it one card per story (`XR.land[1..]`, in
@@ -892,6 +933,62 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
   AR*. Untested on a headset: switching on a Quest, carrying something far while moving, how a carried item turned
   with you feels.
 
+## The sticks while carrying (v270)
+
+The owner, 3 December 2026: "ok lets make the left stick turn about the axis facing us instead. and we flip the sticks left
+right functions when the trigger is pressed so that one handed can still access all options"; "then we make this stick
+behaviour when an item is grabbed the same as this in all stories too"; "the stick should always turn an item around its own
+axis". The studio had it first (v269, `docs/agents/studio.md`, "holdSticks"); since v270 a story's carried scene and panel
+have it too, from the same parts (`tools/engine/e5_xr.js`: `HOLD`, `holdDz`, `holdTrig`, `holdInit`, `OWN_ORDER`, `ownNear`,
+`ownUp`, `ownFacing`, `ownTurn`, `ownIdx` are pasted byte-identical into the studio, which `tools/engine/all.mjs --check`
+proves, "13 parts the studio shares"). The stories' own parts, which the studio does not paste (it has its own of the same
+names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trigFree`, `holdStick`, `HS`, `holdSticks`.
+
+- **What the sticks do while a grip carries the scene** (`carry`, `xrGrab` in e5_xr.js). The size stick (the left
+  controller by `src.handedness`): up and down size it (`XR.size`, a quarter to four times, twice the size in 1.5 s; the
+  middle stays in the hand), left and right TILT it about its own axis that faces you, with Free moving on. The push stick
+  (the right): up PUSHES IT AWAY along the carrying ray and down pulls it nearer (the stories' old stick was the other way:
+  up was nearer; the owner asked for the studio's rule everywhere), left and right spin it about its own upright axis.
+  Every turn is about the scene's own axes through its own middle (the placement point, `globeBase + globeOff`), and the
+  turns are kept as `G.sq` on the right of what the hand gives, so the hand's turning, the sticks, the size and the reach
+  compose with no drift. The rates are the studio's: dead zone 0.2, then the rate rises with the square of the push;
+  `HOLD = { dz: 0.2, grow: LN2/1.5, turn: PI/2, push: 1.5 }`.
+- **The carrying hand's trigger swaps the two sticks' whole roles** (`holdTrig`), so one hand reaches all four. It is then
+  only a modifier: `trigOnly` stops it pressing, dragging a slider or picking (`xrController`'s selectstart and selectend,
+  `xrPoint`), and `trigFree` drops whatever that trigger had begun as the carry begins, so nothing fires at its release. The
+  other hand's trigger works as ever. A tracked hand has no stick (`holdSticks` reads zero; its pinch works as before).
+- **Free moving off.** Tilting works only with Free moving on. With it off both sticks spin the scene, as a pure yaw in
+  `XR.rot`; `xrFace` turns the facing by it (so the scene spins about its own upright as shown) and `xrSceneRot` keeps the
+  yaw part of a `q` instead of clearing it. The spin stays after you let go and goes to the room as the station's `q`
+  (see "Shared rooms"; no new key, no `FORMAT` bump). Turning Free moving from on to off clears the scene's turn (a tilt must go, and the room strips the station's `q` then); from off to on
+  it keeps what is shown, spin included. Recenter clears the spin, and a change of Free moving starts the panel's spin afresh. Free moving switched during a carry re-takes the carry
+  (`G.free !== XR.free`), so a stale turn never jumps.
+- **A carried panel** gets away and nearer and the spin, never a size and never a tilt: both sticks' left and right spin it.
+  With Free moving on it is `XR.panelGroup.quaternion` (it may tilt as held, spun about its own upright); with it off
+  `G.ps` is added to the facing yaw, and at the release `xrLetGo` stores it in `XR.pSpin` (with `XR.pYaw`, the yaw then),
+  so the next grip keeps the spin. `xrPanelPose` resets `pSpin` only when the yaw it is given differs from `pYaw` by more
+  than 0.01 rad, because after each release the room's rounded echo of this device's own yaw comes back through it and a
+  plain reset would wipe the spin each time. `xrRecenter` and `xrSettings` reset it too.
+- **Who counts.** The other hand's stick counts only while that hand carries nothing else; a hand carrying the other
+  target (the panel while the other carries the scene) has only its own stick, in its side's role, swapped by its own
+  trigger. While Moving with the sticks is on (`xrWalking()`) only the carrying controller's own stick counts, and the other
+  one moves you as before. A ship's claim reads nothing (`HOST.ships.claims`). Two hands holding (`xrResize`) read no
+  sticks; the re-grip after it takes the carry afresh. An anchored or locked place is never carried.
+- **Unaffected.** The life-size stories (the flock, the robots, the tutorial) never carry a scene (`xrGrabScene` false), so only
+  their panel gets the sticks. The pass story's sea (`carrySea`) gets none. Explore mode's own stick (spin and zoom) waits
+  while any controller carries (`!XR.ctrls.some(stkCarry)`), and so does the dive's zoom (`diveSticks`, outside Around you).
+  Nothing a frame is allocated (`HS`, `_hsL`, `_hsR`, `_kq`, `_kv`, `_kh` are module scope).
+- **A `keepClear` scene** can now be sized up and pulled in by one hand to nearer than 0.35 m to the head (it could with two
+  hands already); AGENTS' rule is about close views. Accepted in the plan.
+- **Hints.** The grip words of the generic `xrHint` (e6_panels.js), the own hints of the stories that have them, the pass
+  story's `xr.hint*` (English and German) and `HOST.room.gripHint` (shared.js) now say "Grip: carry it. Sticks: size and tilt
+  (spin with Free moving off), push and spin; trigger swaps them" (the panel's and the life-size stories': "push and spin").
+  They do not say that the carrying hand's trigger presses nothing meanwhile (the owner may want that said; it risks the
+  two-line fit). Smoke measures the fit in a page.
+- Tests: smoke block *stick moving* (by numbers, with the hands at the seat: spin at two elevations, tilt, size and clamps,
+  push, trigger swap, `trigFree`, the other stick untouched, 0 allocations, Free moving off, the panel, the dive's carry,
+  walking) and `xrHint` fits; collab `--smooth` (the room's side). Untested on a headset: the feel, speeds and senses.
+
 ## My body, and what labels, cards, free moving and subtitles do in each mode
 
 - My body (v164; the owner, 18 November 2026: your own legs when you look down, "off by default"): a ninth setting,
@@ -951,7 +1048,8 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
   their middle and turn it with the line between them; let go, it stays.
   The story panel is held rigidly and may tilt. Off: things move but keep
   facing you, and the panel stands upright (turning it off clears `XR.rot`
-  and stands the panel up, its yaw kept). Recenter clears the turn. The
+  and stands the panel up, its yaw kept; from v270 a spin the sticks give it with Free moving off then stays, see
+  "The sticks while carrying"). Recenter clears the turn. The
   life-size stories (the flock, the robots, the pass story's fish) move only
   their panel. Stations stay level (room furniture). The anchored
   arrangement keeps `q` (the scene's turn) and `pq` (the panel's) too.
