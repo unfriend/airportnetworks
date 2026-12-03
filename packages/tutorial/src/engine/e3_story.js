@@ -152,7 +152,7 @@ const T_END_STORY = GUIDE.T_END;
 // and this device's sound is on, in a real session, outside a shared room, the switch tutorialHold is not 'off' (every
 // test page sets it), and the story played into 7.8 s (never after a seek past it). Turning narration on, or Play,
 // goes on.
-const HOLD = { done: false, on: false, at: 7.8 };
+const THOLD = { done: false, on: false, at: 7.8 };
 function holdCan() {
   let sw = '';
   try { sw = localStorage.getItem('tutorialHold') || ''; } catch (e) { /* storage blocked */ }
@@ -161,8 +161,8 @@ function holdCan() {
 }
 // every frame of the story: the clock crossed 7.8 s while playing (t0 before the frame, t after)
 function holdStep(t0, t) {
-  if (APP.mode !== 'story') { HOLD.on = false; return; }
-  if (HOLD.on && (APP.playing || (HOST.xr && HOST.xr.voice && HOST.xr.voice()))) { HOLD.on = false; HOLD.done = true; if (!APP.playing) APP.playing = true; return; }
-  const at = narrT(HOLD.at);
-  if (!HOLD.done && APP.playing && t0 < at && t >= at && t - t0 < 0.5 && holdCan()) { HOLD.on = true; HOLD.done = true; APP.t = at; APP.playing = false; }
+  if (APP.mode !== 'story') { THOLD.on = false; return; }
+  if (THOLD.on && (APP.playing || (HOST.xr && HOST.xr.voice && HOST.xr.voice()))) { THOLD.on = false; THOLD.done = true; if (!APP.playing) APP.playing = true; return; }
+  const at = narrT(THOLD.at);
+  if (!THOLD.done && APP.playing && t0 < at && t >= at && t - t0 < 0.5 && holdCan()) { THOLD.on = true; THOLD.done = true; APP.t = at; APP.playing = false; }
 }

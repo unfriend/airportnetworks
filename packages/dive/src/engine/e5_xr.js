@@ -59,3 +59,5 @@ function xrCap(R0, gx, gy, gz) {
   const d = Math.hypot(gx - ZXR.h.x, gy - ZXR.h.y, gz - ZXR.h.z);
   return Math.max(0.02, Math.min(R0, (d - ZXR.near) / ZXR.reach));
 }
+// the shell's Stories screen and the sticks on a carried scene or panel (v270)
+//#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx

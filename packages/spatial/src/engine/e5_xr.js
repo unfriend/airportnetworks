@@ -34,3 +34,5 @@ function xrOnEnter() {
 // the session is over: the tubes as thin as the page has them
 function xrOnEnd() { GL.sets.cell.hlScale(1); }
 //#use xrSetup
+// the shell's Stories screen and the sticks on a carried scene or panel (v270)
+//#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx

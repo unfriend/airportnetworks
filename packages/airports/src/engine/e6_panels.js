@@ -17,9 +17,9 @@ const XR_TITLE = (pkgMeta() || {}).brand || 'Network theory';
 // the story's points (ul.steps) on the headset's panel (drawStoryEl): none in this story
 const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
 const FLOW_BOLD = true;
-//#use XR_STORIES XR_LAND xrLandingSetup xrLandingCards xrLandingClose drawLandHead drawLandCard drawStoriesPane
+//#use xrLandingClose drawStoriesPane
 // under the story: what the trigger and the grip do (the globe, in the hand-written story's words)
-const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : XR.free ? 'Trigger (or pinch): use buttons. Grip: hold the globe or this panel to move and turn it; both grips on the globe resize it.' : 'Trigger (or pinch): use buttons. Grip: move the globe or this panel; both grips on the globe resize it.');
+const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : 'Trigger (or pinch): use buttons. Grip: carry the globe. Sticks: size and ' + (XR.free ? 'tilt' : 'spin') + ', push and spin; trigger swaps them.');   // (the sticks while it is carried: carry, v270)
 //#use drawMain
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl

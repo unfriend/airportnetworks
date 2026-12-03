@@ -11,9 +11,9 @@ const XR_TITLE = 'Flock';
 // the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
 // its own
 const XR_STEP_LINES = 3, XR_STEP_COL = 'var(--amber)';
-//#use XR_STORIES XR_LAND xrLandingSetup xrLandingCards xrLandingClose drawLandHead drawLandCard drawStoriesPane
+//#use xrLandingClose drawStoriesPane
 //#use drawMain
-const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : 'Trigger (or pinch): use buttons, or point at the sky to send a falcon. Grip: ' + (XR.free ? 'move and turn' : 'move') + ' this panel.');
+const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : 'Trigger (or pinch): use buttons, or point at the sky to send a falcon. Grip: carry ' + (XR.free ? 'and turn ' : '') + 'this panel; the sticks push and spin it.');   // (carry, v270)
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl
 // explore: the flock's pane, mirroring the HTML one

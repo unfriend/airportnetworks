@@ -1719,6 +1719,7 @@ const XR = {
   on: false, mode: null, session: null, needRecenter: false, fov: false, fontOK: 0, clear: true,
   head: new THREE.Vector3(), headQ: new THREE.Quaternion(), globeOff: new THREE.Vector3(), size: 1, globeBase: new THREE.Vector3(), camLocal: new THREE.Vector3(0, 0, 5),
   rot: new THREE.Quaternion(), free: false, lm: 'face', signL: new THREE.Quaternion(), signH: new THREE.Vector3(),
+  pSpin: 0,   // (the carried panel's spin by the sticks with Free moving off, kept for its next carry: carry, v270)
   baseR: 0.36, R: 0.36, viewH: 1600, hitR: 1, target: new THREE.Vector3(),
   ctrls: [], panels: [], main: null, foot: null, tip: null, tipI: -1, tipT: 0, elInfo: null,
   kbd: { open: false, q: '' },
@@ -1753,7 +1754,7 @@ function xrRecenterAsk() {
   return true;
 }
 function xrRecenter() {
-  XR.globeOff.set(0, 0, 0); XR.size = 1; XR.rot.identity(); xrLifeHome();
+  XR.globeOff.set(0, 0, 0); XR.size = 1; XR.rot.identity(); XR.pSpin = 0; xrLifeHome();
   if (XR.panelGroup) xrPanelPose(XR.panelHome.p, XR.panelHome.yaw);
   // anchored: the scene and the panel go back where they were saved with the place
   const s = HOST.anchor.saved();
@@ -1800,8 +1801,9 @@ function xrIdle(xr, dt) {
     if (idle) { GL.world.updateMatrixWorld = _xrNoWalk; if (XR.onIdle) XR.onIdle(); } else { delete GL.world.updateMatrixWorld; if (XR.onWake) XR.onWake(); }
   }
   if (!idle) return false;
-  // behind the Stories screen only its cards go on (they hover and draw: the part of xrUpdate that is theirs); away, nothing
-  if (cards) { if (XR.landRev !== HOST.listRev) xrLandingCards(); XR.landN = 0; const now = performance.now(); for (const P of XR.panels) panelTick(P, now); for (const P of XR.land) { P.want = true; P.mesh.visible = !P.cap || P.nd > 0; } }
+  // behind the Stories screen the story's own panels go on (the shell's menu shows its main panel); the cards are the
+  // shell's (HOST.home, v270: xrHome, at the end of xrBegin, which runs before this); away, nothing
+  if (cards) { const now = performance.now(); for (const P of XR.panels) panelTick(P, now); }
   audioSync(); GL.renderer.render(GL.scene, GL.camera); window.__frames = (window.__frames || 0) + 1;
   return true;
 }
@@ -1861,8 +1863,14 @@ function xrQ(v, q) {
   q.fromArray(v).normalize();
   return true;
 }
-// the scene's own turn (free moving only: otherwise it faces you)
-function xrSceneRot(q) { if (!(xrFreeOn() && xrQ(q, XR.rot))) XR.rot.identity(); }
+// the scene's own turn: moving freely, all of it; otherwise it faces you, turned only by a yaw (the spin the sticks gave
+// it about its own upright while carried, v270: xrFace), the turn's twist about the vertical, none without one
+function xrSceneRot(q) {
+  if (!xrQ(q, XR.rot)) { XR.rot.identity(); return; }
+  if (xrFreeOn()) return;
+  XR.rot.x = XR.rot.z = 0;
+  if (Math.abs(XR.rot.y) + Math.abs(XR.rot.w) < 1e-9) XR.rot.identity(); else XR.rot.normalize();
+}
 // the story panel at p in the rig, upright at yaw, or (free moving) held at the turn q
 function xrPanelPose(p, yaw, q) {
   const g = XR.panelGroup;
@@ -1872,24 +1880,28 @@ function xrPanelPose(p, yaw, q) {
 // a turn of the hand (in the room) as a turn in the rig's frame, where the scene and the panel hang
 function xrRigTurn(q, out) { return out.copy(GL.rig.quaternion).invert().multiply(q).multiply(_fq.copy(GL.rig.quaternion)); }
 // the scene's facing, into q: from its placement point (gx, gy, gz) towards you; moving freely, from its home place,
-// then turned by XR.rot
+// then turned by XR.rot; otherwise turned on its own by XR.rot, a yaw (the sticks' spin, v270: about its own upright as
+// it faces you, so its pole leans no more than its facing does)
 function xrFace(q, gx, gy, gz) {
   if (XR.free) _fv.copy(XR.globeBase).negate(); else _fv.set(-gx, -gy, -gz);
   q.setFromUnitVectors(_xz, _fv.normalize());
-  if (XR.free) q.premultiply(XR.rot);
+  if (XR.free) q.premultiply(XR.rot); else q.multiply(XR.rot);
   return q;
 }
 // once a frame: the settings as they are now; free moving turned off gives the scene back its facing and stands the
-// panel up again (its yaw kept), and turned on it keeps the scene's facing as it is (no jump)
+// panel up again (its yaw kept), and turned on it keeps the scene's facing as it is, with the spin the sticks gave it
+// (no jump: its facing from where it stands, then its yaw, as seen from its home place's facing); either way the panel's
+// spin starts afresh (XR.pSpin)
 function xrSettings() {
   XR.lm = xrLabelMode(); XR.cm = xrCardMode();
   const free = xrFreeOn();
   if (free === XR.free) return;
+  XR.pSpin = 0;
   if (!free) { XR.rot.identity(); XR.panelGroup.rotation.set(0, yawOf(XR.panelGroup.quaternion, 0), 0); }
-  else if (XR.globeOff.lengthSq() > 1e-8) {
+  else {
     _fv.copy(XR.globeBase).add(XR.globeOff).negate().normalize();
-    XR.rot.setFromUnitVectors(_xz, _fv).multiply(_fq.setFromUnitVectors(_xz, _fv.copy(XR.globeBase).negate().normalize()).invert());
-  } else XR.rot.identity();
+    XR.rot.premultiply(_fq.setFromUnitVectors(_xz, _fv)).multiply(_fq.setFromUnitVectors(_xz, _fv.copy(XR.globeBase).negate().normalize()).invert());
+  }
   XR.free = free;
 }
 
@@ -2019,16 +2031,18 @@ function xrController(i) {
   g.visible = false;
   g.addEventListener('connected', e => { c.src = e.data; c.ray.visible = e.data.targetRayMode !== 'screen'; });
   g.addEventListener('disconnected', () => { c.src = null; c.press = null; xrLetGo(c); c.hover = null; c.wantPress = false; c.dot.visible = false; });
-  // presses are handled on the next frame, once the ray has its fresh pose
-  g.addEventListener('selectstart', () => { c.wantPress = true; });
-  g.addEventListener('selectend', () => { if (c.wantPress) { c.wantPress = false; xrPress(c); } xrRelease(c); });
+  // presses are handled on the next frame, once the ray has its fresh pose; the trigger of a controller carrying the scene
+  // or the panel presses nothing (it swaps the sticks: trigOnly, v270)
+  g.addEventListener('selectstart', () => { c.wantPress = !trigOnly(c); });
+  g.addEventListener('selectend', () => { if (c.wantPress && !trigOnly(c)) { c.wantPress = false; xrPress(c); } xrRelease(c); });
   g.addEventListener('squeezestart', () => xrGrab(c, true));
   g.addEventListener('squeezeend', () => xrGrab(c, false));
   GL.scene.add(g);
   XR.ctrls.push(c);
 }
-// a hand lets go of what it holds (the grip up, the controller gone, locked meanwhile, the session over)
-function xrLetGo(c) { c.grab = null; }
+// a hand lets go of what it holds (the grip up, the controller gone, locked meanwhile, the session over); a panel keeps
+// the spin the sticks gave it with Free moving off for its next carry (XR.pSpin, v270)
+function xrLetGo(c) { if (c.grab && c.grab.target === 'panel' && Number.isFinite(c.grab.ps)) XR.pSpin = c.grab.ps; c.grab = null; }
 function buzz(c, s, ms) {
   try {
     const a = c.src && c.src.gamepad && c.src.gamepad.hapticActuators;
@@ -2075,41 +2089,85 @@ function xrGrab(c, on) {
   if (!on || !h) return;
   if (XR.stories || h.menu || HOST.anchor.locked(h.kind)) return; // the Stories screen stays put, and so does an anchored place (in a shared room: only at its station, unless locked)
   if (h.kind !== 'panel' && xrGrabScene(c, h)) return;   // (the story's own: refused, or taken)
-  // the scene is held by its placement point (where the view's target sits), so a still hand moves nothing
+  // the scene is held by its placement point (where the view's target sits), so a still hand moves nothing; the sticks'
+  // state from here (holdInit), Free moving as it is (a switch meanwhile takes it afresh: carry), the home place's facing
+  // (qf: the scene's own axes, moving freely) and the panel's spin so far; this hand's trigger only swaps the sticks now
   const p0 = h.kind === 'panel' ? XR.panelGroup.getWorldPosition(new THREE.Vector3()) : GL.rig.localToWorld(XR.globeBase.clone().add(XR.globeOff));
-  c.grab = { target: h.kind === 'panel' ? 'panel' : 'globe', q0: new THREE.Quaternion().setFromRotationMatrix(c.g.matrix).invert(),
-    o0: c.o.clone(), p0, reach: 1, r0: (h.kind === 'panel' ? XR.panelGroup.quaternion : XR.rot).clone() };
+  c.grab = holdInit({ target: h.kind === 'panel' ? 'panel' : 'globe', q0: new THREE.Quaternion().setFromRotationMatrix(c.g.matrix).invert(),
+    o0: c.o.clone(), p0, reach: 1, r0: (h.kind === 'panel' ? XR.panelGroup.quaternion : XR.rot).clone(), free: XR.free, ps: +XR.pSpin || 0,
+    qf: new THREE.Quaternion().setFromUnitVectors(_xz, _gh.copy(XR.globeBase).negate().normalize()) });
+  trigFree(c);
   buzz(c, 0.4, 25);
 }
 // life size, the scene stays where it is: only the panel moves
 function xrGrabScene() { return true; }
 const _gq = new THREE.Quaternion(), _gv = new THREE.Vector3(), _gh = new THREE.Vector3(), _gr = new THREE.Quaternion();
 // the grabbed object keeps its offset from the controller, so moving or turning your hand carries it (moving freely,
-// it also turns with your hand, about it: what you hold stays in your hand)
+// it also turns with your hand, about it: what you hold stays in your hand). One hand carrying it, the sticks steer it
+// (v270, as the studio's items: holdSticks; the owner, 3 December 2026): the size stick's up and down size the scene
+// (XR.size, a quarter to four times as both grips allow, about its middle: xrPlace scales about the placement point), its
+// left and right tilt it about its own axis that faces you; the push stick's up pushes it away along the carrying ray and
+// its down pulls it in, its left and right spin it about its own upright axis. Its own axes are the scene's frame as
+// placed (XR.rot times its home place's facing: not explore's view inside it, which is the content's own turn), its middle
+// the placement point, where the hand holds it, and no turn or size moves it. The turn the sticks gave is G.sq, on the
+// right of what the hand gives, so the hand's turning, the sticks, the size and the reach compose with no drift. Free
+// moving off, both sticks' left and right spin it about its upright: a yaw in XR.rot (xrFace turns its facing by it), kept
+// when it is let go and shared with the room as the station's turn. A panel: away, nearer and the spin, never a size or a
+// tilt (with Free moving off its spin is G.ps, kept in XR.pSpin for the next carry)
 function carry(c, dt) {
-  const G = c.grab, gp = c.src.gamepad;
-  // both hands on the scene resize it (xrResize, once a frame); when one lets go, the other carries on from there
+  const G = c.grab;
   if (HOST.anchor.locked(G.target === 'panel' ? 'panel' : 'globe')) { xrLetGo(c); return; }   // locked meanwhile (a shared room's story lock: Lock this story)
   if (xrCarryScene(c, G, dt)) return;   // (something of the story's own in the hand)
-  const o = G.target === 'globe' ? XR.ctrls.find(k => k !== c && k.grab && k.grab.target === 'globe' && k.src && k.g.visible) : null;
-  if (o) { if (c.i > o.i) xrResize(o, c); return; }
-  if (G.two) { G.two = null; G.q0.setFromRotationMatrix(c.g.matrix).invert(); G.o0.copy(c.o); G.p0.copy(GL.rig.localToWorld(XR.globeBase.clone().add(XR.globeOff))); G.reach = 1; G.r0.copy(XR.rot); }
-  if (gp && gp.axes.length >= 4 && Math.abs(gp.axes[3]) > 0.2) G.reach = clamp(G.reach * Math.exp(gp.axes[3] * dt * 1.5), 0.15, 6);
+  // both hands on the scene resize it (xrResize, once a frame); when one lets go, the other carries on from there
+  if (G.target === 'globe') for (let i = 0; i < XR.ctrls.length; i++) { const o = XR.ctrls[i]; if (o !== c && o.grab && o.grab.target === 'globe' && o.src && o.g.visible) { if (c.i > o.i) xrResize(o, c); return; } }
+  // taken afresh from what is shown now (no jump): after both hands, or Free moving switched during the carry
+  if (G.two || G.free !== XR.free) {
+    G.two = null; G.q0.setFromRotationMatrix(c.g.matrix).invert(); G.o0.copy(c.o); G.reach = 1;
+    if (G.target === 'globe') { G.p0.copy(GL.rig.localToWorld(_kv.copy(XR.globeBase).add(XR.globeOff))); G.r0.copy(XR.rot); }
+    else { XR.panelGroup.getWorldPosition(G.p0); G.r0.copy(XR.panelGroup.quaternion); }
+    G.free = XR.free; G.ps = +XR.pSpin || 0; G.qf.setFromUnitVectors(_xz, _kv.copy(XR.globeBase).negate().normalize());
+    holdInit(G);
+  }
+  holdSticks(c);
+  const globe = G.target === 'globe', sx = HS.sx, px = HS.px;
+  // (the reach no further than the 4 m it may lie from the hand: a stick held on does not wind it up past that)
+  if (HS.py) G.reach = clamp(G.reach * Math.exp(-HS.py * HOLD.push * dt), 0.15, Math.min(6, 4 / Math.max(1e-3, _gv.copy(G.p0).sub(G.o0).length())));
+  if (globe && HS.sy) XR.size = clamp(XR.size * Math.exp(-HS.sy * HOLD.grow * dt), 0.25, 4);   // (the axes are negative up: up grows)
   _gq.setFromRotationMatrix(c.g.matrix).multiply(G.q0);
   _gv.copy(G.p0).sub(G.o0).multiplyScalar(G.reach);
   const lenMax = 4;
   if (_gv.length() > lenMax) _gv.setLength(lenMax);
   _gv.applyQuaternion(_gq).add(c.o);
   GL.rig.worldToLocal(_gv);
-  if (G.target === 'globe') {
+  if (globe) {
     XR.globeOff.copy(_gv).sub(XR.globeBase);
-    if (XR.free) XR.rot.copy(xrRigTurn(_gq, _gr)).multiply(G.r0);
-  } else {
-    XR.panelGroup.position.copy(_gv);
-    if (XR.free) { XR.panelGroup.quaternion.copy(xrRigTurn(_gq, _gr)).multiply(G.r0); return; }   // held as it is: it may tilt
-    GL.rig.worldToLocal(_gh.copy(XR.head));
-    XR.panelGroup.rotation.set(0, Math.atan2(_gh.x - _gv.x, _gh.z - _gv.z), 0); // keep it upright, facing you
+    if (!XR.free) { const a = (px + sx) * HOLD.turn * dt; if (a) XR.rot.multiply(_kq.setFromAxisAngle(_xY, a)).normalize(); return; }   // (pushed right: its near side goes right)
+    const Hr = xrRigTurn(_gq, _gr);
+    if (!px) G.spOn = false;
+    if (!sx) G.tlOn = false;
+    if (px || sx) {
+      _kq.copy(Hr).multiply(G.r0).multiply(G.qf).multiply(G.sq);   // (its own axes as shown, in the rig's frame)
+      // (each axis chosen as its stick leaves the dead zone, leaving out the one the other stick turns it about)
+      if (px && !G.spOn) { ownUp(_kq, G.spA, sx && G.tlOn ? ownIdx(G.tlA) : -1); G.spOn = true; }
+      if (sx && !G.tlOn) { ownFacing(_kq, _kv.copy(XR.globeBase).add(XR.globeOff), GL.rig.worldToLocal(_kh.copy(XR.head)), G.tlA, px && G.spOn ? ownIdx(G.spA) : -1); G.tlOn = true; }
+      if (px) ownTurn(G.sq, G.spA, px * HOLD.turn * dt);   // (pushed right: its near side goes right)
+      if (sx) ownTurn(G.sq, G.tlA, -sx * HOLD.turn * dt);   // (pushed right: clockwise seen from you)
+    }
+    XR.rot.copy(Hr).multiply(G.r0).multiply(G.qf).multiply(G.sq).multiply(_kq.copy(G.qf).invert());
+    return;
   }
+  XR.panelGroup.position.copy(_gv);
+  const a = (px + sx) * HOLD.turn * dt;   // (a panel never tilts: both sticks' left and right spin it)
+  if (XR.free) {   // held as it is: it may tilt
+    const Hr = xrRigTurn(_gq, _gr);
+    if (!a) G.spOn = false;
+    else { if (!G.spOn) { ownUp(_kq.copy(Hr).multiply(G.r0).multiply(G.sq), G.spA, -1); G.spOn = true; } ownTurn(G.sq, G.spA, a); }
+    XR.panelGroup.quaternion.copy(Hr).multiply(G.r0).multiply(G.sq);
+    return;
+  }
+  G.ps += a;
+  GL.rig.worldToLocal(_gh.copy(XR.head));
+  XR.panelGroup.rotation.set(0, Math.atan2(_gh.x - _gv.x, _gh.z - _gv.z) + G.ps, 0); // keep it upright, facing you (turned by the sticks' spin)
 }
 // a grab of the story's own (xrGrabScene) carried: true when it was one
 function xrCarryScene() { return false; }
@@ -2162,7 +2220,7 @@ function xrPoint(c, dt) {
   const hr = hit && hit.kind === 'panel' && hit.P.at(hit.x, hit.y), hk = hr && hr.fn ? XR.panels.indexOf(hit.P) + '.' + hr.id : '';
   if (hk && hk !== c.hk) sfxPlay('hover', 'world', hit.point);
   c.hk = hk;
-  if (c.wantPress) { c.wantPress = false; xrPress(c); }
+  if (c.wantPress && !trigOnly(c)) { c.wantPress = false; xrPress(c); }   // (a controller carrying the panel: its trigger only swaps the sticks, trigOnly)
   if (c.grab) carry(c, dt);
   if (c.press && c.press.kind === 'panel' && c.press.r.drag && hit && hit.kind === 'panel' && hit.P === c.press.P) c.press.r.drag(hit.x, hit.y);
   c.ray.scale.z = dist;
@@ -2194,8 +2252,9 @@ function xrBegin(frame, dt) {
     if (XR.inRoom && !roomOnly) xrFreshStart();
     XR.inRoom = roomOnly;
     // (at an All stories circle its cards are the Stories screen, opened as the panel's Stories button opens it, and they
-    // close once a story is picked there or the headset walks into another circle)
-    if (xrCards() && !XR.stories) { XR.stories = true; XR.inStory = false; XR.kbd.open = false; APP.playing = false; }
+    // close once a story is picked there or the headset walks into another circle; a shell whose home cannot host them:
+    // no cards, the story shows)
+    if (xrCards() && !XR.stories && xrHomeOK()) { XR.stories = true; XR.inStory = false; XR.kbd.open = false; APP.playing = false; }
     if (XR.stories && !xrCards() && (roomOnly || (HOST.collab.mine() && HOST.room.placing()))) xrLandingClose();
   }
   xrPosed(frame, ref, pose);
@@ -2221,26 +2280,23 @@ function xrBegin(frame, dt) {
     }
     P.hover = hv;
   }
+  xrHome();   // (last: the shell's Stories screen hangs its cards on the rig, lights what the rays point at, shows or hides them)
 }
 // once the head's pose is read (pose: null without one), before the panels are drawn: a story's own room or place
 function xrPosed() {}
 // once the controllers have pointed (xrPoint): what a story's own pointing lights up
 function xrPointed() {}
 function xrUpdate(S) {
-  // the Stories screen replaces the story's panels and hides the story
+  // the Stories screen (the shell's cards: xrHome, v270) replaces the story's panels and hides the story
   const land = !!XR.stories, away = xrAway();   // (away from its station in a shared room: the story hidden, only the shell's things)
-  if (XR.land) {
-    if (XR.landRev !== HOST.listRev) xrLandingCards();   // a story added while the app runs: its card joins the rows
-    for (const P of XR.land) { P.want = land; P.mesh.visible = land && (!P.cap || P.nd > 0); }   // (a card not drawn yet waits: panelTick)
-    // cards hidden: no story panel at all, in story and explore mode (the Stories screen, the shell's menu and its
-    // clock stay, and its Story tab plays); cards in 3D: the panels stand in the scene, as the labels' signs do (the
-    // labels have their own setting). And this story's panels (xrPanels): controls only keeps just the foot bar, hidden
-    // neither
-    const pm = xrPanels(), pv = !land && !away && XR.cm !== 'hidden';
-    XR.main.want = XR.main.mesh.visible = pv && pm === 'shown';   // (want: what xrUpdate shows; a panel it does not show is not drawn, panelTick)
-    XR.foot.want = XR.foot.mesh.visible = pv && pm !== 'hidden';
-    panelDepth(XR.main, XR.cm === 'fixed'); panelDepth(XR.foot, XR.cm === 'fixed');
-  }
+  // cards hidden: no story panel at all, in story and explore mode (the Stories screen, the shell's menu and its
+  // clock stay, and its Story tab plays); cards in 3D: the panels stand in the scene, as the labels' signs do (the
+  // labels have their own setting). And this story's panels (xrPanels): controls only keeps just the foot bar, hidden
+  // neither
+  const pm = xrPanels(), pv = !land && !away && XR.cm !== 'hidden';
+  XR.main.want = XR.main.mesh.visible = pv && pm === 'shown';   // (want: what xrUpdate shows; a panel it does not show is not drawn, panelTick)
+  XR.foot.want = XR.foot.mesh.visible = pv && pm !== 'hidden';
+  panelDepth(XR.main, XR.cm === 'fixed'); panelDepth(XR.foot, XR.cm === 'fixed');
   GL.world.visible = !land && !away;
   if (land !== XR.landShown) { XR.landShown = land; HOST.setUrl(land); }
   GL.rig.updateMatrixWorld(true);
@@ -2322,7 +2378,9 @@ function xrEnterScene() {
   const fromStart = (HOST.picking || HOST.landingVR) && !XR.inRoom;
   HOST.landingVR = false;
   HOST.closePicker();
-  if (fromStart) { APP.enterStory(0); APP.playing = false; XR.stories = true; XR.inStory = false; audioSync(); }
+  // (a shell whose home cannot host the Stories screen: the story opens at its start and plays)
+  if (fromStart && xrHomeOK()) { APP.enterStory(0); APP.playing = false; XR.stories = true; XR.inStory = false; audioSync(); }
+  else if (fromStart) { APP.enterStory(0); XR.inStory = true; APP.playing = APP.mode === 'story'; audioSync(); }
   else { XR.inStory = true; if (APP.mode === 'story') APP.playing = true; } // already in a story: carry on where you were
   $('#tip').style.opacity = 0;
   for (const L of [...ST.labels, ...LBL.sets, ...LBL.extra]) L.el.style.opacity = 0;
@@ -2361,8 +2419,10 @@ function xrFreshStart() {
   // in a shared room the story and its place stay (at its station the room's clock and state go on applying; away from
   // one a new wearer walks up to a station: no Stories screen in a room)
   if (HOST.collab.mine() || xrRoomOnly()) { lastNow = 0; return; }
-  APP.enterStory(0); APP.playing = false; audioSync();
-  XR.stories = true; XR.inStory = false; // a new wearer lands in the Stories screen
+  APP.enterStory(0);
+  // a new wearer lands in the Stories screen (a shell whose home cannot host it: the story from its start, playing)
+  if (xrHomeOK()) { APP.playing = false; XR.stories = true; XR.inStory = false; } else { XR.inStory = true; APP.playing = APP.mode === 'story'; }
+  audioSync();
   XR.needRecenter = true; // uses the new wearer's head position and direction on the next frame
   lastNow = 0;
 }
@@ -2400,7 +2460,7 @@ function xrEnded() {
   xrStars(false);
   GL.world.visible = true;
   xrOnEnd();
-  for (const P of XR.land || []) P.mesh.visible = false;
+  if (xrHomeOK()) try { HOST.home.detach(GL.rig); } catch (e) { /* the shell's */ }   // (the shell's Stories cards off this story's rig)
   // left the headset from the Stories screen, or away from a station in a shared room (its story hidden and paused
   // there): back to the Stories screen on the page
   if (XR.stories || away) { XR.stories = false; HOST.openPicker(); }
@@ -2425,7 +2485,6 @@ function xrSetup() {
   XR.foot.mesh.position.set(0, -(mw * 1200 / 1024) / 2 - 0.012 - (mw * 176 / 1024) / 2, 0);
   for (const P of [XR.main, XR.foot]) { XR.panelGroup.add(P.mesh); XR.panels.push(P); }
   XR.panelMeshes = XR.panels.map(P => P.mesh);
-  xrLandingSetup();
   for (let i = 0; i < 2; i++) xrController(i);
   GL.renderer.xr.addEventListener('sessionend', xrEnded);
   $('#btnVR').addEventListener('click', () => xrStart('immersive-vr'));
@@ -2441,6 +2500,127 @@ function xrSetup() {
   }).catch(() => {});
 }
 
+// the shell's Stories screen and the sticks on a carried scene or panel (v270)
+// --------------------------------------------------- the Stories screen --
+// The Stories screen is the shell's (HOST.home api 2, its hosted mode, v270): pressing Stories in a story shows the same
+// cards as the start page's headset screen. The story calls the home once a frame, as the last thing of xrBegin (its rays
+// have asked the shell's first: homeRay), with these hooks: whether the screen is open here (XR.stories), whether the
+// story has run (Resume or Start), the frame the cards hang on (GL.rig), Back (xrLandingClose) and what each hand points
+// at (the very point the shell's ray gave it: the card it lights)
+const XR_HOME = { open: () => XR.on && !!XR.stories, inStory: () => !!XR.inStory, rig: () => GL.rig,
+  back: () => xrLandingClose(), hover: i => { const c = XR.ctrls[i]; return c && c.hover ? c.hover.point : null; } };
+// a shell whose home hosts the Stories screen; without one (only a broken cache: index.html pins home.js) a story in a
+// headset shows no Stories button and no cards at an All stories circle, and opens at its start and plays
+const xrHomeOK = () => !!(HOST.home && HOST.home.api >= 2 && typeof HOST.home.hosted === 'function');
+function xrHome() { if (xrHomeOK()) try { HOST.home.hosted(XR_HOME); } catch (e) { /* the shell's: never the story's frame */ } }
+// The stories' own parts of the sticks (v270): steers to holdSticks. The studio has its own of the same names (its items,
+// groups and paint mode: tools/studio/engine/e8_xr.js) and pastes none of these.
+// What a hand carries that the sticks steer: the scene or the panel (not something of the story's own: the pass story's sea)
+const steers = c => !!(c.grab && (c.grab.target === 'globe' || c.grab.target === 'panel'));
+// a controller (a tracked hand has no stick) carrying what the sticks steer: explore mode's stick and the dive's zoom wait
+// meanwhile, on the other hand too (XR.ctrls.some(stkCarry): the function itself, no closure a frame)
+const stkCarry = c => steers(c) && !!c.src && !c.src.hand && !!c.src.gamepad;
+// the carrying controller's trigger is only a modifier (it swaps the sticks): it presses, drags and picks nothing then
+// (xrController, xrPoint). A tracked hand's pinch works as before
+const trigOnly = c => stkCarry(c);
+// as a carry begins: what this controller's trigger had begun is dropped, so nothing fires when it comes up (an explore
+// drag ends as if moved: no click or pick; a press on the panel, a slider's drag too, is let go of)
+function trigFree(c) {
+  if (!c.src || c.src.hand || !c.src.gamepad) return;
+  const p = c.press;
+  c.press = null; c.wantPress = false;
+  if (p && p.kind !== 'panel') { p.moved = true; xrReleaseScene(c, p); }
+}
+// the stick of the controller in that hand (src.handedness: 'left', 'right') into out ({ x, y }, past the dead zone), for
+// the carry of hand c: zero when there is none, it is a tracked hand or has no gamepad, a spaceship flies with it
+// (HOST.ships), or it carries something else itself (both hands on the scene never come here: xrResize)
+function holdStick(c, side, out) {
+  out.x = out.y = 0;
+  let k = null;
+  for (let i = 0; i < XR.ctrls.length; i++) { const x = XR.ctrls[i]; if (x.src && x.g.visible && x.src.handedness === side) { k = x; break; } }
+  const gp = k && !k.src.hand && k.src.gamepad;
+  if (!gp || !gp.axes || gp.axes.length < 4 || (HOST.ships && HOST.ships.claims(k.src)) || (k !== c && k.grab && k.grab.target !== c.grab.target)) return out;
+  out.x = holdDz(gp.axes[2]); out.y = holdDz(gp.axes[3]);
+  return out;
+}
+// what the sticks give this frame (holdSticks): the size stick's left-right and up-down, the push stick's (sx, sy, px,
+// py), and the scratch the carry works with (no garbage a frame)
+const HS = { sx: 0, sy: 0, px: 0, py: 0 }, _hsL = { x: 0, y: 0 }, _hsR = { x: 0, y: 0 }, _kq = new THREE.Quaternion(), _kv = new THREE.Vector3(), _kh = new THREE.Vector3();
+// once a frame, by the carrying hand (carry): the two sticks into HS, the roles swapped while its trigger is held (each
+// turn's axis then chosen afresh). Nothing for a tracked hand, nor while both hands hold the scene. While the sticks move
+// you (the shell's, xrWalking) the shell leaves only the carrying controller's own stick to the story: only that one
+// counts then, in its side's role (the left sizes and tilts, the right pushes and spins), swapped by its trigger, and the
+// other one goes on moving you
+function holdSticks(c) {
+  HS.sx = HS.sy = HS.px = HS.py = 0;
+  const G = c.grab;
+  if (!G || !c.src || c.src.hand || !c.src.gamepad || G.two) return HS;
+  const sw = holdTrig(c);
+  if (sw !== !!G.sw) { G.sw = sw; G.spOn = G.tlOn = false; }
+  if (xrWalking()) {
+    const left = c.src.handedness === 'left', k = holdStick(c, c.src.handedness, left ? _hsL : _hsR);
+    if (left !== sw) { HS.sx = k.x; HS.sy = k.y; } else { HS.px = k.x; HS.py = k.y; }
+    return HS;
+  }
+  const L = holdStick(c, 'left', _hsL), R = holdStick(c, 'right', _hsR), S = sw ? R : L, P = sw ? L : R;
+  HS.sx = S.x; HS.sy = S.y; HS.px = P.x; HS.py = P.y;
+  return HS;
+}
+// ------------------------------------------------------------ the sticks --
+// The sticks while one hand carries something, the studio's items since v269 and every story's scene and panel since v270
+// (carry; the owner, 6 November and 3 December 2026): the SIZE stick (the left one) up sizes it up and down down, its left
+// and right TILT it about its own axis that faces you; the PUSH stick (the right one) up pushes it away along the carrying
+// ray and down pulls it in, its left and right SPIN it about its own upright axis; the carrying hand's trigger, held,
+// swaps the two sticks' whole roles (and is then only that). A dead zone of 0.2, then the rate rises with the square of
+// the push (holdDz): twice the size in 1.5 s, 90 degrees a second, the reach e^1.5 times a second. The parts HOLD to
+// ownIdx are the studio's too (tools/studio/build.mjs pastes them into stories/studio.js): the same text in both
+const HOLD = { dz: 0.2, grow: Math.LN2 / 1.5, turn: Math.PI / 2, push: 1.5 };
+// a stick's value past the dead zone (-1 to 1, the square of the push past it)
+const holdDz = v => { const m = (Math.abs(v) - HOLD.dz) / (1 - HOLD.dz); return m > 0 ? Math.sign(v) * m * m : 0; };
+// a hand's trigger held: a controller's (a tracked hand's pinch never swaps the sticks)
+function holdTrig(c) {
+  if (!c.src || c.src.hand) return false;
+  const gp = c.src.gamepad, b = gp && gp.buttons && gp.buttons[0];
+  return !!b && (!!b.pressed || b.value > 0.5);
+}
+// the sticks' own state on a carry, made as it is taken (no garbage a frame): the turn they gave so far (sq, in its own
+// frame), the axes the spin and the tilt turn about (each chosen as its stick leaves the dead zone: spOn, tlOn), and
+// whether the roles are swapped (sw)
+function holdInit(G) { G.sq = new THREE.Quaternion(); G.spA = new THREE.Vector3(0, 1, 0); G.tlA = new THREE.Vector3(0, 0, 1); G.spOn = G.tlOn = false; G.sw = false; return G; }
+// The turns about a thing's own axes, as small parts that read nothing of the studio's or a story's own state (a turn
+// and places in, an axis out).
+// ownNear: of a thing's three own axes (x, y, z turned by q, its turn in the room), leaving out the one numbered skip
+// (0 x, 1 y, 2 z; -1 none), the one nearest the room direction d (unit), signed to point along it; into out (an axis in
+// its own frame, +-1 on one of x, y, z); returns its number. Ties go to y, then z, then x (a later one must beat by 1e-9)
+const OWN_ORDER = [1, 2, 0], _ow = new THREE.Vector3(), _oh = new THREE.Vector3(), _ou = new THREE.Vector3(), _oq = new THREE.Quaternion();
+function ownNear(q, d, skip, out) {
+  let best = 1, bd = -1, sg = 1;
+  for (let n = 0; n < 3; n++) {
+    const i = OWN_ORDER[n];
+    if (i === skip) continue;
+    const v = _ow.set(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0).applyQuaternion(q).dot(d), m = Math.abs(v);
+    if (m > bd + 1e-9) { bd = m; best = i; sg = v < 0 ? -1 : 1; }
+  }
+  out.set(best === 0 ? sg : 0, best === 1 ? sg : 0, best === 2 ? sg : 0);
+  return best;
+}
+// SPIN's axis: its own upright one (nearest the room's vertical, pointing up); skip: an own axis left out (the one the
+// other stick is turning it about, so the two never turn one axis), -1 none
+const ownUp = (q, out, skip) => ownNear(q, _xY, skip === undefined ? -1 : skip, out);
+// TILT's axis: of the two others, the one nearest the line from its middle (mid) to the head (in the room), pointing at
+// the head (the head at its very middle: as if along its own z); the others: all but its upright one, or but skip (the
+// axis the other stick is spinning it about) when given
+function ownFacing(q, mid, head, out, skip) {
+  const up = skip >= 0 ? skip : ownNear(q, _xY, -1, _ou);
+  _oh.copy(head).sub(mid);
+  if (_oh.lengthSq() < 1e-12) _oh.set(0, 0, 1).applyQuaternion(q);
+  return ownNear(q, _oh.normalize(), up, out);
+}
+// a turn by a (radians) about an own axis, on the right of sq (the turn so far, in its own frame): that axis keeps its
+// direction in the room
+const ownTurn = (sq, axis, a) => (a ? sq.multiply(_oq.setFromAxisAngle(axis, a)) : sq);
+// an own axis's number (0 x, 1 y, 2 z)
+const ownIdx = v => (v.x ? 0 : v.y ? 1 : 2);
 
 // ------------------------------------------------------------ VR panels --
 // The HTML side panel can't be shown inside a headset, so it is redrawn on a
@@ -2672,50 +2852,6 @@ const XR_TITLE = 'Flock';
 // the story's points (ul.steps) on the headset's panel (drawStoryEl): lines at most, and the colour of one without
 // its own
 const XR_STEP_LINES = 3, XR_STEP_COL = 'var(--amber)';
-const XR_STORIES = HOST.list;
-// ------------------------------------------------------- headset landing --
-// The Stories screen in the headset: a title panel and one card per story,
-// in two rows on an arc in front of you while the story itself is hidden.
-// Its heights over your eyes (the rig): the header's middle, and the middles of the cards' two rows (0.461 m tall,
-// 0.05 m apart, the upper one's top 0.03 m under the header), so it reaches from 0.56 m above your eyes to 0.61 m below
-const XR_LAND = { head: 0.475, rows: [0.13, -0.38] };
-function xrLandingSetup() {
-  XR.land = [];
-  XR.landGroup = new THREE.Group();
-  GL.rig.add(XR.landGroup);
-  // the header: the title, a hint and Back to the story (the sound, Sound check, Anchor, Exit, Recenter and Repeat are
-  // in the shell's menu, which a stick's click opens)
-  const head = makePanel(1400, 236, 1.02, drawLandHead, () => 'h' + XR.inStory + xrCards() + HOST.anchor.status() + HOST.list.length + xrLandTitle());
-  head.mesh.position.set(0, XR_LAND.head, -1.22);
-  XR.landGroup.add(head.mesh); XR.land.push(head); XR.panels.push(head);
-  xrLandingCards();
-}
-// One card per story, 0.36 m wide, in two rows on one arc, as the All stories circle's icon has them: the first half of
-// the stories (rounded up) in the upper row, in the list's order, the rest under them, a shorter row centred. In a row
-// neighbours stand 0.381 m apart and the outer ones at most 62° to the side (eight: 0.306 rad apart at 1.25 m), never
-// nearer than 1.25 m (a few stories stand closer together in angle). Built again when the shell's list of stories
-// changes while the app runs (HOST.listRev: a story added in a release gets its card, and the shell's other set of cards,
-// HOST.menu, v188: Experiments and back). The cards are the shell's set on show (a shell without HOST.menu: HOST.list)
-const xrLandList = () => (HOST.menu ? HOST.menu.cards() : HOST.list);
-// the Stories screen's title: the set on show, no count of stories (v188)
-const xrLandTitle = () => (HOST.menu ? HOST.menu.title() : 'Network stories');
-function xrLandingCards() {
-  for (const P of XR.land.splice(1)) {
-    XR.landGroup.remove(P.mesh); XR.panels.splice(XR.panels.indexOf(P), 1);
-    P.tex.dispose(); P.mesh.geometry.dispose(); P.mesh.material.dispose();
-  }
-  const L = xrLandList(), n = L.length, per = Math.ceil(n / 2), d = Math.max(1.25, per > 1 ? 0.1905 / Math.sin(1.085 / (per - 1)) : 0), step = 2 * Math.asin(0.1905 / d);
-  XR.landRev = HOST.listRev;
-  L.forEach((s, k) => {
-    const row = k < per ? 0 : 1, m = row ? n - per : per, a = (k - row * per - (m - 1) / 2) * step;
-    const P = makePanel(640, 820, 0.36, (ctx, P) => drawLandCard(ctx, P, s), () => 'c' + (s.key === XR_HERE ? XR.inStory : '') + s.key);
-    P.cap = true;   // (a card: shown once drawn, its first draw at most two a frame; panelTick)
-    P.mesh.position.set(Math.sin(a) * d, XR_LAND.rows[row], -Math.cos(a) * d);
-    P.mesh.rotation.y = -a;
-    XR.landGroup.add(P.mesh); XR.land.push(P); XR.panels.push(P);
-  });
-  XR.panelMeshes = XR.panels.map(P => P.mesh);
-}
 // leave the Stories screen: back into this story (resumed, or started if it never ran)
 function xrLandingClose() {
   XR.stories = false;
@@ -2725,44 +2861,11 @@ function xrLandingClose() {
   XR.inStory = true;
   if (APP.mode === 'story' && !xrRoomOnly()) APP.playing = true;
 }
-function drawLandHead(ctx, P) {
-  ctx.font = vfont(58, 700); ctx.fillStyle = VC.ink; ctx.fillText(xrLandTitle(), 48, 44);
-  // anchored: where the place stands, in place of the hint
-  const an = HOST.anchor.status();
-  textBlock(ctx, an || 'The same ideas, very different networks. Point at a story and pull the trigger (or pinch).', 48, 128, 860, 27, 38, an ? VC.ink : VC.muted, 400, 2);
-  // (the sound, Sound check, Anchor, Exit, Recenter or Place again, and Repeat are the shell's menu's, for every story)
-  if (XR.inStory && !xrCards()) vButton(ctx, P, 'back', P.w - 44 - 294, 128, 294, 64, 'Back to the story', xrLandingClose, { px: 26 });
-}
-function drawLandCard(ctx, P, s) {
-  const here = s.key === XR_HERE, id = 'card', hov = P.hover === id;
-  // (v202: the colour bar clipped to the outline, its top corners rounded as the card's: square, it poked past them)
-  rr(ctx, 8, 8, P.w - 16, P.h - 16, 22);
-  ctx.lineWidth = 4; ctx.strokeStyle = hov ? s.col : here && XR.inStory ? 'rgba(70,217,255,0.6)' : 'rgba(140,170,210,0.3)'; ctx.stroke();
-  ctx.save(); ctx.clip(); ctx.fillStyle = s.col; ctx.fillRect(8, 8, P.w - 16, 10); ctx.restore();
-  fitTitle(ctx, s.kick.toUpperCase(), 48, 64, P.w - 96, 28, 34, s.col, 700, 22);
-  // a long title shrinks a little, else takes two lines and the description moves down (ending above the length)
-  const dy = 112 + fitTitle(ctx, s.title, 46, 112, P.w - 94, 72, 78, VC.ink, 700, 58, true) + 32;
-  textBlock(ctx, s.desc, 48, dy, P.w - 96, 31, 45, VC.muted, 400, Math.min(7, Math.floor((P.h - 243 - dy) / 45) + 1));
-  ctx.font = vfont(26); ctx.fillStyle = VC.faint; ctx.fillText(fitText(ctx, s.len, P.w - 96), 48, P.h - 196);
-  const label = s.menu ? 'Open' : here && XR.inStory ? 'Resume' : 'Start';   // (a card of the shell's other set: HOST.go opens it)
-  vButton(ctx, P, 'go', 48, P.h - 140, P.w - 96, 92, label, null, { primary: true, px: 34 });
-  P.regions.push({ id, x: 0, y: 0, w: P.w, h: P.h, fn: () => (here && !xrCards() ? xrLandingClose() : HOST.go(s.key)) });
-}
+// the main panel while the Stories screen is open (its cards are the shell's, in front of you: HOST.home, v270; this pane
+// shows in the shell's menu, its Story tab): what to do, and Back
 function drawStoriesPane(ctx, P, x, y, W) {
   y += textBlock(ctx, 'Choose a story', x, y, W, 46, 54, VC.ink, 700) + 6;
-  y += textBlock(ctx, 'The same ideas, very different networks. Pick one; you stay in the headset view.', x, y, W, 25, 35, VC.muted) + 22;
-  // fit the cards above the Back button (the list grew to four)
-  const L = xrLandList(), h = Math.min(210, Math.floor((P.h - 96 - y) / L.length) - 18);
-  for (const { key: k, kick, title, desc, col } of L) {
-    const here = k === XR_HERE;
-    vButton(ctx, P, 'story:' + k, x, y, W, h, '', () => { if (here && !xrCards()) XR.stories = false; else HOST.go(k); }, { on: here, r: 14 });
-    let yw = 0;   // the kicker stops short of 'You are here' beside it
-    if (here) { ctx.font = vfont(22); ctx.fillStyle = VC.cyan; ctx.textAlign = 'right'; ctx.fillText('You are here', x + W - 26, y + 26); ctx.textAlign = 'left'; yw = ctx.measureText('You are here').width + 20; }
-    fitTitle(ctx, kick.toUpperCase(), x + 26, y + 22, W - 52 - yw, 21, 26, col, 700, 17);
-    fitTitle(ctx, title, x + 26, y + 54, W - 52, 38, 44, VC.ink, 700, 30);
-    textBlock(ctx, desc, x + 26, y + 100, W - 52, 24, 33, VC.muted, 400, 2);
-    y += h + 18;
-  }
+  y += textBlock(ctx, 'Point at a card in front of you.', x, y, W, 25, 35, VC.muted) + 22;
   if (!xrCards()) vButton(ctx, P, 'story:close', x, y + 4, 220, 60, 'Back', () => { XR.stories = false; }, { px: 25 });
 }
 // the main panel: the buttons and the story's name (XR_TITLE) on top; under them the Stories screen, the story (with
@@ -2775,9 +2878,9 @@ function drawMain(ctx, P) {
   if (AUD && AUD.state !== 'none') hb('sound', audioLabel(), () => audioToggle(), 180, { on: AUD.on(), px: 23 });
   if (!HOST.anchor.on) hb('recenter', 'Recenter', xrRecenterAsk, 140); // anchored: nothing moves
   // in a shared room no Stories button: each station keeps its story, and another story is another station (walk into
-  // its circle)
-  if (!(HOST.room && HOST.room.placing()) && !xrRoomOnly()) hb('stories', 'Stories', () => { XR.stories = true; XR.kbd.open = false; APP.playing = false; }, 130);
-  else if (xrAllHere() && !XR.stories) hb('stories', 'Stories', () => HOST.room.allBack(), 130);   // (an All stories circle: back to its cards, for everyone there)
+  // its circle); none either where the shell's home cannot show the Stories screen (xrHomeOK, v270)
+  if (!(HOST.room && HOST.room.placing()) && !xrRoomOnly()) { if (xrHomeOK()) hb('stories', 'Stories', () => { XR.stories = true; XR.kbd.open = false; APP.playing = false; }, 130); }
+  else if (xrAllHere() && !XR.stories && xrHomeOK()) hb('stories', 'Stories', () => HOST.room.allBack(), 130);   // (an All stories circle: back to its cards, for everyone there)
   if (!XR.stories) hb('mode', story ? 'Explore now' : 'Replay story', () => (story ? APP.enterExplore() : APP.enterStory(0)), 186, { primary: story });
   // the story's name, smaller when the buttons leave it less room
   fitTitle(ctx, XR_TITLE, 40, 36, x - 40, 30, 36, VC.ink, 700, 24);
@@ -2789,7 +2892,7 @@ function drawMain(ctx, P) {
     textBlock(ctx, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : xrHint(), 44, P.h - 74, P.w - 88, 22, 30, VC.faint);
   } else drawExplorePane(ctx, P, 40, 120, P.w - 80);
 }
-const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : 'Trigger (or pinch): use buttons, or point at the sky to send a falcon. Grip: ' + (XR.free ? 'move and turn' : 'move') + ' this panel.');
+const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : 'Trigger (or pinch): use buttons, or point at the sky to send a falcon. Grip: carry ' + (XR.free ? 'and turn ' : '') + 'this panel; the sticks push and spin it.');   // (carry, v270)
 
 // story: draw the current chapter straight from its HTML, with the same timing
 const STY = {

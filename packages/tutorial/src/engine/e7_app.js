@@ -32,7 +32,7 @@ const APP = {
     document.body.classList.remove('exploring');
     $('#btnMode').textContent = 'Explore now';
     this.t = t || 0; this.playing = true; curCh = null;
-    HOLD.on = false;
+    THOLD.on = false;
   },
 };
 
