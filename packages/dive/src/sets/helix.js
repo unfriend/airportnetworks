@@ -139,7 +139,7 @@ void main() {
   vec3 la = known ? texture2D(uLet, vec2(u, 0.25)).rgb : vec3(0.55, 0.55, 0.62), lb = known ? texture2D(uLet, vec2(u, 0.75)).rgb : vec3(0.55, 0.55, 0.62);
   vec3 base = (dA < dB ? la : lb) * (rel < uDel ? 0.58 : 0.74);
   float rung = 1.0 - smoothstep(0.30, 0.42, abs(fract(vBp + 0.5) - 0.5));
-  base *= mix(0.74, mix(0.22, 1.0, rung), smoothstep(1.5, 4.0, uPxBp));
+  base *= mix(0.74, mix(0.45, 1.0, rung), smoothstep(1.5, 4.0, uPxBp));   // (the gaps between rungs dim, not black: no zebra)
   base *= 1.0 - 0.28 * smoothstep(0.52, 1.2, dm);
   base = mix(base, uBB, bb);
   vec3 n = normalize(vN), v = normalize(vV), t = normalize(vT);
@@ -187,7 +187,7 @@ void main() {
     // the rungs: each letter's half from its backbone towards the middle, a flat bar (0.55 nm wide, a third of the rise
     // thick), the two halves parted by a small gap that the base pair's hydrogen bonds bridge as bright dots (DX_HBOND:
     // two for A-T, three for G-C)
-    const gap = DX_HBOND ? 0.12e-9 : 0, hb = [1.0, 0.95, 0.84];
+    const gap = DX_HBOND ? 0.12e-9 : 0, hb = [0.72, 0.68, 0.78];   // (a dim lilac-cream: a bond, not a speck)
     for (let s = -DET; s <= DET; s++) {
       const fr = Pth.frame(s), qa = strand(fr, 0), qb = strand(fr, del), m = [0, 1, 2].map(k => (qa[k] + qb[k]) / 2), A = letter(s);
       let ewm = null;
@@ -224,7 +224,7 @@ void main() {
     // (the inside told by the normal facing away from the eye, not by gl_FrontFacing: this frame turns the winding over,
     // so every face we saw took the cut's bleached colour)
     mk.dm = dnucLit(K, set, { vcol: true, shell: true, side: THREE.DoubleSide, self: 0.08, rimC: DPAL.rimWarm, rimK: 0.30, gloss: 0.26, shine: 40, haze: 0.45,
-      clip: { plane: false }, frag: 'if (dot(vN, vV) < 0.0) base = min(vec3(1.0), vC * 1.35 + 0.12);' });
+      clip: { plane: false }, frag: 'if (dot(normalize(vN), normalize(vV)) < -0.31) base = min(vec3(1.0), vC * 1.35 + 0.12);' });   // (-0.31: cos 108 degrees, the lowest an interpolated normal of a front facet of the 10-gon reaches: no front pixel is taken for a cut)
     mk.det = new THREE.Mesh(mk.dg, mk.dm);
     // (DX_SHEATH: a soft sheath of warm light round the DNA, brightest along its middle, nothing at its silhouette)
     if (DX_SHEATH) {

@@ -178,7 +178,7 @@ vec3 dlobSinus(vec3 P, float r, float sl, float ws, vec3 sid, float pxum, float 
   vec3 id = sid + vec3(0.0, lay * 3.0, idx);
   if (dlobHash(id, 21.0) < 0.65) {
     float dy = P.y - (lay + 0.5 + 0.4 * (dlobHash(id, 22.0) - 0.5)) * DL_RLY, rho = sqrt(al * al + dy * dy) / DL_RB, r2 = min(rho * rho, 1.0);
-    float th = max(DL_RB * sqrt(1.0 - r2) * (0.207 + 2.003 * r2 - 1.123 * r2 * r2), 1e-3);
+    float th = max(2.0 * DL_RB * sqrt(1.0 - r2) * (0.207 + 0.5006 * r2 - 0.0702 * r2 * r2), 1e-3);   // (Evans and Fung's C0, C2 / 4, C4 / 16 for D = 2 RB)
     float k = (1.0 - smoothstep(1.0 - 0.5 * aa / DL_RB, 1.0, rho)) * (1.0 - smoothstep(0.5 * th - 0.5 * aa, 0.5 * th + 0.5 * aa, sl));
     float xn = clamp(sg * sl / (0.5 * th), -1.0, 1.0);
     vec3 rc = ${dpalV3(T.blood)} * (0.70 + 0.42 * smoothstep(0.1, 0.8, rho)) * (1.0 + 0.20 * xn * dlobL.y * lw);

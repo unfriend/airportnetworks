@@ -23,7 +23,8 @@
 // band is the GPU's dearest; measure on the headset before keeping)
 const DX_BODY_VEIL = true;   // the cut arrives as a veil: see-through at its rim for its first quarter decade (blended)
 const DX_BODY_DOME = true;   // the liver's glossy dome seen through the last of the wall (a sqrt and a pow a pixel)
-const DX_BODY_FAT = true;    // the fat as lobules with pale septa (four sines a pixel)
+const DX_BODY_FAT = true;    // the fat as lobules with pale septa (four sines a pixel; the added part only: the fat's ochre
+                             // colour is the new look either way)
 
 const DBODY = (() => {
   const H = ZF('size_person'), k = H / 1.7, Ub = H / 2, Ul = ZF('size_liver') / 2, lob = ZF('size_lobule');

@@ -59,7 +59,7 @@ const DPAL = {
   mito: [0.86, 0.50, 0.30], mitoIn: [1.0, 0.80, 0.58], mitoSea: [0.30, 0.62, 0.52], mitoSeaIn: [0.78, 0.93, 0.80],
   nucleoplasm: [0.20, 0.16, 0.30], cytoplasm: [0.40, 0.20, 0.22],
   tissue: { cyto: [0.48, 0.21, 0.25], membrane: [0.78, 0.50, 0.52], nucleus: [0.60, 0.48, 0.86], blood: [0.86, 0.16, 0.14] },
-  let: { A: [0.40, 0.72, 0.62], T: [0.90, 0.52, 0.58], G: [0.94, 0.72, 0.42], C: [0.56, 0.62, 0.96], N: [0.62, 0.60, 0.66] },
+  let: { A: [0.30, 0.74, 0.60], T: [0.94, 0.42, 0.52], G: [0.98, 0.72, 0.30], C: [0.44, 0.56, 1.0], N: [0.62, 0.60, 0.66] },   // (more chroma at the same lightness: four letters that read as four)
 };
 const dpalRGB = c => (Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(String(c).slice(i, i + 2), 16) / 255));
 const dpalV3 = c => 'vec3(' + dpalRGB(c).map(x => x.toFixed(4)).join(', ') + ')';
@@ -535,7 +535,8 @@ const DIVE_SKY = [[7.3, [0.01, 0.015, 0.03]], [5.0, [0.03, 0.04, 0.08]], [3.5, [
   [-0.5, [0.42, 0.44, 0.55]], [-1.1, [0.16, 0.04, 0.04]], [-2.5, [0.05, 0.12, 0.13]], [-4.5, [0.04, 0.10, 0.12]], [-5.5, [0.10, 0.09, 0.14]], [-8.4, [0.08, 0.08, 0.11]]];
 // around you, a sky over your head from Z 5 to -1.2 (the zoom review: something overhead before the body): the backdrop's
 // ball shaded as a gradient of DIVE_SKY's colour, a warm glow at the horizon to a darker zenith (the engine's stars are
-// there above Z 4.6). Off: it adds a shaded layer over the half of the view the ground leaves (bench A/B first).
+// there above Z 4.6). Off: it adds a shaded layer over the half of the view the ground leaves (bench A/B first). The switch
+// is the added gradient only: DIVE_SKY's lighter evening table above is the new look either way (the backdrop's colour).
 const DX_SKY = false;
 const diveSkyK = Z => (DX_SKY ? Math.max(0, Math.min(1, (Z + 1.2) / 0.4)) * Math.max(0, Math.min(1, (5.0 - Z) / 0.5)) : 0);
 // (out: an array to write into, kept by the caller, so a headset's frame allocates nothing)

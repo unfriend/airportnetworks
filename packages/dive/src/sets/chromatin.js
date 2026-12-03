@@ -96,11 +96,12 @@ SETS.chromatin = function (K) {
   function makeAll(F) {
     const B = mk.B, i10 = DIVE_CHAIN.indexOf('chromatin'), nb = B.P.length / 3;
     // (positions: metres from the focus over U are already x - F: the focus is the origin as drawn)
-    const lit = K.rgb(DNUC.lit), core = K.rgb(DNUC.core), dna = K.rgb(DX_DNA), R = K.rng(6602);
+    const lit = K.rgb(DNUC.lit), core = K.rgb(DNUC.core), dna = K.rgb(DX_DNA), warm = K.rgb(DPAL.dnaWarm), R = K.rng(6602);
     mk.st = { value: 2 };   // (the dissolve's threshold, shared by the 3D beads and links: 2 = whole)
     // a bead's two looks: far, the territory's tan (what cream DNA on a lilac core averages to); near, as it grows to a
-    // nucleosome, a cream lit by its core
-    const tan = [0, 1, 2].map(c => 0.62 * lit[c] + 0.38 * core[c]), near = [0, 1, 2].map(c => 0.62 * dna[c] + 0.38 * core[c]);
+    // nucleosome, the thread's cream warmed well by DPAL.dnaWarm with a little of its core (DNUC_GRAIN: the same mix; a
+    // peach that the cool rim and the haze leave warm, not pewter)
+    const tan = [0, 1, 2].map(c => 0.62 * lit[c] + 0.38 * core[c]), near = [0, 1, 2].map(c => 0.35 * dna[c] + 0.50 * warm[c] + 0.15 * core[c]);
     // ------------------------------------------------------------------------------- the beads as points --
     mk.pg = K.pointsGeo(nb);
     const PP = mk.pg.attributes.position.array, PC = mk.pg.attributes.aCol.array, PS = mk.pg.attributes.aSize.array, PR = new Float32Array(nb);
@@ -139,7 +140,7 @@ void main() {
   vec2 c = (gl_PointCoord - 0.5) * 2.0; float r2 = dot(c, c);
   if (r2 > 1.0) discard;
   float band = smoothstep(0.55, 0.75, sqrt(r2));
-  gl_FragColor = vec4(diveBall(c, r2, vC * (1.0 - 0.16 * band), vPx, ${dpalV3(DPAL.nucleoplasm)}, 0.55, vDiveP), vA);
+  gl_FragColor = vec4(diveBall(c, r2, vC * (1.0 - 0.16 * band), vPx, ${dpalV3(DPAL.nucleoplasm)}, 0.25, vDiveP), vA);
 }`,
       transparent: true,
     });
@@ -192,7 +193,7 @@ void main() { if (vA < 0.004) discard; gl_FragColor = vec4(vC, vA); }`,
     const LK = B.links.filter(([a, b]) => a >= 2 && b >= 2 && a < 2 + NM && b < 2 + NM).map(([a, b]) => [a, b, Math.max(a, b)]).sort((x, y) => x[2] - y[2]);
     mk.LR = Float64Array.from(LK.map(x => x[2] + 0.5));
     mk.kg = new THREE.CylinderGeometry(ZF('size_helix') / U / 2, ZF('size_helix') / U / 2, 1, 6, 1, true);
-    mk.km = dnucLit(K, set, Object.assign({ color: DX_DNA, inst: true, rimK: 0.30, haze: 0.4 }, DX_STIPPLE ? dnucStipple(mk.st, 'vec3(260.0, 6.0, 260.0)') : {}));
+    mk.km = dnucLit(K, set, Object.assign({ color: DX_DNA, inst: true, rimK: 0.30, haze: 0.4 }, DX_STIPPLE ? dnucStipple(mk.st, 'vec3(940.0, 22.0, 940.0)', 'vL.y + 0.5') : {}));
     mk.links = new THREE.InstancedMesh(mk.kg, mk.km, Math.max(1, LK.length));
     // (a link leaves its first bead at the rim, high on the wrap, and enters the next low on it: from the DNA's centre
     // line, bs / 2 - the helix's radius from the axis, toward the other bead across its axis; links run in chain order)
@@ -268,7 +269,7 @@ function dnucNucMat(K, set, r, h, paint, st, xo) {
   float ph = (vL.y / ${f6(h)} + 0.5) * ${t.toFixed(3)} + atan(vL.z, vL.x) / 6.2831853, k = fract(ph);
   float g = smoothstep(0.0, 0.14, k) * (1.0 - smoothstep(0.86, 1.0, k));
   base = side > 0.5 ? mix(uCore * 0.5, uDna, g) * vC : uCore * 0.9;` : 'base = uCore;';
-  const sp = st && DX_STIPPLE ? dnucStipple(st, `vec3(${f6(5 / r)})`) : null;
+  const sp = st && DX_STIPPLE ? dnucStipple(st, `vec3(${f6(10 / r)})`, `0.5 + dot(vL, vec3(0.55, 0.6, 0.58)) / ${f6(2 * (0.8 * r + 0.3 * h))}`) : null;   // (a spool builds up across an oblique plane, so no face (a cap) comes in all at once; its edge ragged by cells a tenth of the radius)
   const m = dnucLit(K, set, Object.assign({
     color: '#ffffff', inst: true, rimK: 0.38, haze: 0.4, self: 0.06,
     fhead: `uniform vec3 uCore, uDna;${sp ? sp.fhead : ''}`,
@@ -279,12 +280,15 @@ function dnucNucMat(K, set, r, h, paint, st, xo) {
   return m;
 }
 // the 3D beads' and links' dissolve (opaque: a fragment goes when the hash of its cell in the model's own frame, k cells
-// a unit, is over the shared threshold st; 2 keeps all)
-function dnucStipple(st, k) {
+// a unit, is over the shared threshold st; 2 keeps all). With wipe (a 0 to 1 expression along the model) it builds up
+// along it instead, the hash only raggeding its edge: a pixel-fine hash read as static on the spools in a still (the fix
+// round of 3 December 2026), a wipe as a spool and a link growing
+function dnucStipple(st, k, wipe) {
   return {
     fhead: ' uniform float uSt; float dxHash(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }',
     uniforms: { uSt: st },
-    frag: `if (uSt < 1.5 && dxHash(floor(vL * ${k})) > uSt) discard;`,
+    frag: wipe ? `if (uSt < 1.5 && 0.9 * clamp(${wipe}, 0.0, 1.0) + 0.1 * dxHash(floor(vL * ${k})) > uSt) discard;`
+      : `if (uSt < 1.5 && dxHash(floor(vL * ${k})) > uSt) discard;`,
   };
 }
 

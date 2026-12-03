@@ -15,7 +15,8 @@
 
 // Switches for the review of the look (2 December 2026), each a line: false gives the earlier way
 const DX_SHADOWS = true;   // the trees' and the people's shadows on the lawn, in the sun the narration speaks of: one more
-                           // dot each in the same Points draw (no new draw; about twice the wood's dots' fill: measure)
+                           // dot each in the same Points draw (no new draw; a tree's only where it falls on open
+                           // ground, the wood's edge and the avenue: the rest lie under other crowns; measure)
 const DPARK = {
   wheelDiam: 0.94,          // the wheel's diameter as a share of its height (FACTS wheel_h; drawn)
   cabins: 15, rimGap: 5.2, rimW: 0.8,   // cabins; metres between the rims; a rim's width (drawn, illustrative)
@@ -103,18 +104,19 @@ void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = pro
   vA = clamp(px * px, 0.0, 1.0); vC = aCol; vK = aK; vE = vec4(0.0); vCl = dgrCloud(en);
   if (aK > 0.5 && aK < 1.5 || aK > 4.5) vA *= 1.0 - smoothstep(0.8 * uTR, uTR, length(en));
   if (aK > 4.5) {
-    // a shadow: its two half-axes on screen (pixels), each at least 0.7 px with its darkness spread; the sprite holds the
-    // ellipse; vE maps the sprite's square to the ellipse's own unit disc
+    // a shadow: its two half-axes on screen (pixels), each at least 0.7 px with its darkness spread; the sprite is the
+    // ellipse's own bounding square (not the circle round it: a half to a fifth fewer fragments); vE maps the sprite's
+    // square to the ellipse's own unit disc
     vec3 ua = mat3(modelViewMatrix) * (vec3(${DGR_SHADOW.map(x => x.toFixed(4)).join(', ')}) * aCol.x);
     vec3 ub = mat3(modelViewMatrix) * (vec3(${[-DGR_SHADOW[2], 0, DGR_SHADOW[0]].map(x => x.toFixed(4)).join(', ')}) * aCol.y);
     float sc = length(mat3(modelViewMatrix) * vec3(1.0, 0.0, 0.0));   // (kp is pixels a set unit; ua, ub in view units)
     vec2 A = ua.xy * kp / sc, B = ub.xy * kp / sc;
     float fa = max(1.0, 0.7 / max(length(A), 1e-5)), fb = max(1.0, 0.7 / max(length(B), 1e-5));
-    A *= fa; B *= fb; px = 2.0 * sqrt(dot(A, A) + dot(B, B));
+    A *= fa; B *= fb; px = 2.0 * max(length(vec2(A.x, B.x)), length(vec2(A.y, B.y)));
     float det = A.x * B.y - A.y * B.x;
     vE = vec4(B.y, -B.x, -A.y, A.x) * (0.5 * px / (abs(det) > 1e-6 ? det : 1e-6));
     // (darker in full sun, none under a cloud or at dusk; out as it outgrows the largest sprite)
-    vA = aCol.z / (fa * fb) * (1.0 - vCl) * (uDay / ${DGR.dayMax.toFixed(2)}) * (1.0 - smoothstep(320.0, 500.0, px)) * (1.0 - smoothstep(0.8 * uTR, uTR, length(en)));
+    vA = aCol.z / (fa * fb) * (1.0 - vCl) * (uDay / ${DGR.dayMax.toFixed(2)}) * (1.0 - smoothstep(200.0, 320.0, px)) * (1.0 - smoothstep(0.8 * uTR, uTR, length(en)));
     // (its depth: the ground's nearest under the whole sprite, from the ground's slope in view: never behind the ground)
     vec3 gn = normalize(mat3(modelViewMatrix) * vec3(0.0, 1.0, 0.0));
     vec4 cn = projectionMatrix * vec4(mv.xy, mv.z + min(0.5 * px / kp * sc * length(gn.xy) / max(abs(gn.z), 0.05), -0.3 * mv.z), 1.0);
@@ -125,7 +127,7 @@ void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = pro
     fragmentShader: `${DGR_UNI}
 uniform float uW;
 varying vec3 vC; varying float vA, vK, vPx, vCl; varying vec4 vE;
-void main() { vec2 c = gl_PointCoord * 2.0 - 1.0; float r2 = dot(c, c); if (r2 > 1.0) discard;
+void main() { vec2 c = gl_PointCoord * 2.0 - 1.0; float r2 = dot(c, c); if (vK < 4.5 && r2 > 1.0) discard;   // (a shadow fills its square: its own test)
   if (vK > 4.5) { vec2 q = vec2(c.x, -c.y), st = vec2(dot(vE.xy, q), dot(vE.zw, q)); float e = dot(st, st); if (e > 1.0) discard;
     gl_FragColor = vec4(0.02, 0.035, 0.05, vA * (1.0 - smoothstep(0.3, 1.0, e))); return; }
   vec3 col = vC * mix(0.45, 1.0, uDay); float a = vA;
@@ -315,7 +317,13 @@ function dgrTrees(F, unitM, gy) {
     if (Math.hypot(e, n) < R && dgrCls(e, n, 4, [0, 0, 0, 0])[0] < 0.1) T.push([e, n, 4.2 + r(), r()]);
   }
   const out = T.map(q => ({ p: [q[0] / unitM - F[0], gy + (DPARK.trunk + q[2]) / unitM - F[1], -q[1] / unitM - F[2]], c: [q[3], 0, 0], sz: 2 * q[2] / unitM, k: 1 }));
-  return DX_SHADOWS ? out.concat(T.map(q => dgrShadow(q[0], q[1], DPARK.trunk + q[2], q[2], 0.36, unitM, gy, F, false))) : out;
+  // (a tree's shadow only where it falls on open ground: one cast into the wood lies under other crowns, unseen, and
+  // would only cost fill; the shadow's middle or its far end out of the wood)
+  if (!DX_SHADOWS) return out;
+  const sl = Math.hypot(DGR_SUN[0], DGR_SUN[2]), tn = DGR_SUN[1] / sl, d = DGR_SHADOW;
+  const open = q => { const off = (DPARK.trunk + q[2]) / tn, a = q[2] / DGR_SUN[1];
+    return [off, off + a].some(o => dgrWood(q[0] + d[0] * o, q[1] - d[2] * o, 4) < 0.5); };
+  return out.concat(T.filter(open).map(q => dgrShadow(q[0], q[1], DPARK.trunk + q[2], q[2], 0.36, unitM, gy, F, false)));
 }
 
 // The Giant Ferris Wheel (drawn after it: FACTS wheel_h; its cabins, rims and towers illustrative): built in metres about

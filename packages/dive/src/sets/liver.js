@@ -50,6 +50,8 @@ const vec3 DL_FLAT = DL_FILL * 0.93;   // (the honeycomb's mean with its veins a
 vec3 dlFill(float tx, vec4 h, float see, float rel) {
   vec3 c = DL_FILL * (0.88 + 0.24 * tx);
   float rr = h.y / 0.55;
+  // (a wider spread, 0.72 + 0.42, was tried in the fix round of 3 December 2026: it turned the pop sweep red at Z -1.68,
+  // 0.033 against 0.0296, the honeycomb's contrast moving under the zoom; kept as it was)
   c *= mix(1.0, 0.80 + 0.26 * smoothstep(0.1, 0.8, rr), see);
   c = mix(c, c * vec3(1.06, 1.0, 0.94), see * smoothstep(0.5, 1.0, rr));
   return c + vec3(0.10, 0.07, 0.06) * rel * smoothstep(0.62, 0.9, tx);

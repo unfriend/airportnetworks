@@ -15,7 +15,7 @@ const DPIC = {
   grassR: 3.2, grassN: 14000, blade: [0.05, 0.11],   // m: the grass's reach about the spot; blades; their height (drawn)
   people: 20, near: 4, far: 30,                       // the picnic's people, m from the spot
   meshPx: 3,                                          // the blanket: a point under this many pixels long
-  stage: 0.55,                                        // how far the stage dims as the body turns to glass (the look review)
+  stage: 0.42,                                        // how far the stage dims as the body turns to glass (the look review)
 };
 
 SETS.picnic = function (K) {

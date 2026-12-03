@@ -37,14 +37,17 @@ const DNUC = {
   COMP: { A: 'T', T: 'A', G: 'C', C: 'G', N: 'N' },
 };
 // the envelope's thinning before the cut: the share of its outside left open at the plane, and how far under the plane
-// it thins (nucleus units: from about 3 s before the cut; a stipple, the envelope's fragment)
-const DNUC_THIN = [0.55, 0.15];
+// it thins (nucleus units: from about 1.5 s before the cut; a stipple fixed to the envelope, the envelope's fragment).
+// [0, 0] is the whole switch off (no stipple, and the territories start at the cut as before): off since the fix round
+// of 3 December 2026, where even [0.3, 0.08] read as specks of dirt on the envelope in a still
+const DNUC_THIN = [0, 0];
 // the territories crumble into opaque grain as they grow (true), or fade out see-through as before (false: the pop
-// sweep's chromatin start, Z -6.56 to -6.72, 0.075 against 0.054 before; the grain is cheaper, the fade blends)
-const DX_CRUMBLE = true;
+// sweep's chromatin start, Z -6.56 to -6.72, 0.075 against 0.054 before; the grain is cheaper, the fade blends). False
+// since the fix round of 3 December 2026: in a still the grain read as a glitch (grids of dots, sparks round each ball)
+const DX_CRUMBLE = false;
 // the territories' look: the nucleoplasm their limbs melt into, and the grain they crumble into (chromosome 4's: the
 // chromatin's grown beads', DNA's one colour on the core's lilac)
-const DNUC_MED = DPAL.nucleoplasm, DNUC_GRAIN = () => { const d = dpalRGB(DPAL.dna), c = dpalRGB(DPAL.core); return d.map((x, i) => 0.62 * x + 0.38 * c[i]); };
+const DNUC_MED = DPAL.nucleoplasm, DNUC_GRAIN = () => { const d = dpalRGB(DPAL.dna), w = dpalRGB(DPAL.dnaWarm), c = dpalRGB(DPAL.core); return d.map((x, i) => 0.35 * x + 0.50 * w[i] + 0.15 * c[i]); };
 // metres a unit of each WP7 level
 const dnucU = k => ZF(DIVE_LKEY[k]) / 2;
 // the shared GLSL: the nucleoplasm at the cut (xr: focus-relative, nucleus units; pxu: pixels a nucleus unit). Both the
@@ -288,8 +291,10 @@ SETS.nucleus = function (K) {
     const yp = Fn[1] + 0.4 / f, cut = yp < 1, env = wB > 0.003 && (1 - rF) * f < 0.75 * DIVE.lim;
     // (the envelope and its pores fade out as they near that reach, rather than all going at once: WP9)
     const wE = env ? 1 - diveSmooth01(((1 - rF) * f / DIVE.lim - 0.5) / 0.25) : 0;
-    // (the territories draw from DNUC_THIN[1] before the cut: the envelope's top thins over them)
-    const wP = env ? diveTier(f, 0.5, null) : 0, terr = (cut || yp - 1 < DNUC_THIN[1]) && wB > 0.003 && lf < 1.75;
+    // (the territories draw from DNUC_THIN[1] before the cut where the envelope's top thins over them: not around you,
+    // where nothing thins)
+    const thin = DNUC_THIN[0] > 0 && !DIVE.sur.on && yp - 1 < DNUC_THIN[1];
+    const wP = env ? diveTier(f, 0.5, null) : 0, terr = (cut || thin) && wB > 0.003 && lf < 1.75;
     const face = cut && wB > 0.003 && Z > DNUC.faceZ;
     return { f, lf, wS, wB, yp, cut, env, wE, wP, terr, face };
   };
@@ -313,7 +318,7 @@ SETS.nucleus = function (K) {
       const w = st(P.dz), s = w.f, pxu = divePxu(s);
       mk.speck.obj.visible = w.wS > 0.003; mk.speck.mat.uniforms.uW.value = w.wS;
       mk.env.visible = w.env; dnucFade(mk.em, w.wB * w.wE); if (w.wB >= 0.999) mk.em.depthWrite = true;   // (as before the reach's fade: WP9)
-      mk.em.uniforms.uPxu.value = pxu; mk.em.uniforms.uNf.value = s;
+      mk.em.uniforms.uPxu.value = pxu; mk.em.uniforms.uNf.value = s; mk.em.uniforms.uHs.value = divePxu(0.95) / 1.5;   // (the holes' cells: fixed in the zoom)
       const rg = range(w), a = rg[0], n = rg[1];
       mk.pts.visible = n > 0 && w.wB > 0.003; mk.pg.setDrawRange(a, n);
       mk.pm.uniforms.uW.value = w.wB; mk.pm.uniforms.uNear.value = 1 - w.wP;
@@ -353,17 +358,18 @@ SETS.nucleus = function (K) {
     // ---------------------------------------------------------------------------------------- the envelope --
     mk.eg = new THREE.SphereGeometry(1, 48, 32).translate(-F[0], -F[1], -F[2]);
     mk.em = new THREE.ShaderMaterial({
-      uniforms: { uW: { value: 1 }, uF: { value: new THREE.Vector3(...F) }, uPxu: { value: 1 }, uNf: { value: 1 } },
+      uniforms: { uW: { value: 1 }, uF: { value: new THREE.Vector3(...F) }, uPxu: { value: 1 }, uNf: { value: 1 }, uHs: { value: 1 } },
       vertexShader: `uniform vec3 uF; varying vec3 vN, vV, vX;
 void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normalize(position + uF)); vV = -mv.xyz; vX = position; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `uniform float uW, uPxu, uNf; varying vec3 vN, vV, vX;
+      fragmentShader: `uniform float uW, uPxu, uNf, uHs; varying vec3 vN, vV, vX;
 ${DIVE_OCTAVE}
 void main() {
   // (it thins before it is cut: within DNUC_THIN[1] under the plane its outside is an opaque stipple, up to DNUC_THIN[0]
   // of it open, so the territories glow through first and no see-through layer is sorted; on a page and in the
-  // headset's ball, not around you)
-  if (uDSur < 0.5 && gl_FrontFacing) { float k = ${DNUC_THIN[0].toFixed(3)} * (1.0 - smoothstep(0.0, ${DNUC_THIN[1].toFixed(3)}, (uPlane - vDiveP.y) / uNf));
-    if (k > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < k) discard; }
+  // headset's ball, not around you; the holes are cells of the envelope itself, uHs a unit, about 1.5 pixels at the
+  // cut, so both eyes see the same holes and they move with the nucleus)
+  ${DNUC_THIN[0] > 0 ? `if (uDSur < 0.5 && gl_FrontFacing) { float k = ${DNUC_THIN[0].toFixed(3)} * (1.0 - smoothstep(0.0, ${Math.max(DNUC_THIN[1], 1e-3).toFixed(3)}, (uPlane - vDiveP.y) / uNf));
+    if (k > 0.0 && fract(sin(dot(floor(vX * uHs), vec3(12.9898, 78.233, 37.719))) * 43758.5453) < k) discard; }` : ''}
   vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
   float g = 0.85 + 0.3 * diveOctave(vX, 0.1, uPxu);
   vec3 c;
@@ -456,14 +462,15 @@ void main() {
     if (vDis > 0.0) {
       // crumbling: bead-sized grains (a sixth of the point), the gaps between them open first, then grains drop out;
       // chromosome 4's turn to the chromatin's grain colour
-      vec2 g = c * 3.2, id = floor(g);
+      vec2 g = c * 3.2; g.x += 0.5 * mod(floor(g.y), 2.0); vec2 id = floor(g);   // (alternate rows staggered: no square lattice)
       float h = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5453), h2 = fract(h * 91.7 + 0.37);
-      float o = smoothstep(0.0, 0.35, vDis), rr = mix(0.78, 0.36 + 0.12 * h2, o);
-      vec2 q = fract(g) - 0.5 - 0.3 * o * (vec2(h, h2) - 0.5);   // (each grain off its cell's middle, its own size: no grid)
+      float o = smoothstep(0.0, 0.35, vDis); vec2 jo = 0.8 * o * (vec2(h, h2) - 0.5);
+      float rr = min(mix(0.78, 0.36 + 0.12 * h2, o), mix(0.78, 0.54 - max(abs(jo.x), abs(jo.y)), o));
+      vec2 q = fract(g) - 0.5 - jo;   // (each grain well off its cell's middle, and smaller as it nears the cell's side: no grid)
       if (dot(q, q) > rr * rr || h + 0.35 * (1.0 - r2) < 1.75 * (vDis - 0.2)) discard;   // (the rim's grains go first)
       // (each grain its own small lit ball, so the cloud becomes a heap of beads, not a dotted sphere)
       vec2 gq = q / rr; vec3 gn = vec3(gq.x, -gq.y, sqrt(max(0.0, 1.0 - dot(gq, gq))));
-      vec3 gc = (lit ? uGrain : vC) * (0.5 + 0.62 * max(dot(gn, normalize(vec3(-0.45, 0.6, 0.65))), 0.0));
+      vec3 gc = (lit ? mix(vC, uGrain, smoothstep(0.6, 1.0, vDis)) : vC) * (0.5 + 0.62 * max(dot(gn, normalize(vec3(-0.45, 0.6, 0.65))), 0.0));
       col = mix(col, gc, o);
     }
   }

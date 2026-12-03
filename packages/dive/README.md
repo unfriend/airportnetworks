@@ -272,11 +272,12 @@ reworded spoken lines and the calm ladder (commits 2c23e61 to 34fefb0 on `dev`).
     biconcave, mitochondria no longer in sheets.
   - Cell: it opens at once onto a dark inside; mitochondria as blunt capsules (24 triangles) lit with two membranes and
     curved cristae; far ones sink into the fog before their ring stops; the cap drawn after the nucleus.
-  - Nucleus: the envelope thins before it is cut (an opaque stipple); territories as cool clouds, chromosome 4 in its
-    own amber light (`DNUC.lit`, now also `DPAL.dnaWarm`), crumbling into opaque grain in the chromatin's colour as they
-    grow; pores as rings of eight.
+  - Nucleus: territories as cool clouds, chromosome 4 in its own amber light (`DNUC.lit`, now also `DPAL.dnaWarm`);
+    pores as rings of eight. (Built and then taken back in the fix round, each behind its switch: the envelope thinning
+    before the cut, `DNUC_THIN`, and the territories crumbling into opaque grain, `DX_CRUMBLE`.)
   - Chromatin: one DNA colour (cream) from the grain to the helix; beads as lit balls; nucleosomes as wrapped spools
-    (1.65 turns as a raised cord); beads to nucleosomes as a short opaque dissolve.
+    (1.65 turns as a raised cord); beads to nucleosomes as a short opaque hand-over (since the fix round a ragged wipe across each spool and along
+    each link, not a hash).
   - Helix: lit and glowing (warm rim, gloss), round backbones, base pairs with a gap and their hydrogen bonds as dots
     (two for A-T, three for G-C), calmer letters (`DPAL.let`); the painted tube's winding fixed (it showed its far wall's
     inside) and the 3D helix grows out of it; not cut by the section plane. The integration found the 3D helix's faces
@@ -285,17 +286,24 @@ reworded spoken lines and the calm ladder (commits 2c23e61 to 34fefb0 on `dev`).
   - The scale: the ladder calmer on a page (`SCALE.calmPage`); behind the names and values a soft dark shadow in each
     label's own quad (peak alpha 0.3, `SCALE.plate`'s ramps: on from Z 3.6 to 3.2, off from -6.5 to -6.8, on again from
     -8.1 to -8.25), in place of the first plate's two large quads, which read as a dark smear over the scene.
-- Switches of the look round (each a line; the default first): `park.js` `DX_SHADOWS = true` (the shadow dots: points
-  from the river to the skin about 6,500 to 12,950); `city.js` `DX_BLOCKLIGHT = true` (the blocks' footprints keep the
-  lights); `body.js` `DX_BODY_VEIL = true` (the cut as a blended veil for about 4.6 s), `DX_BODY_DOME = true` (the dome
-  through the wall), `DX_BODY_FAT = true` (the fat's lobules); `picnic.js` `DPIC.stage = 0.55` (0: the stage not
-  dimmed); `cell.js` `DX_MITO_ROUND = 6` (0: the old 20-triangle lozenge with the new shading; 8 is over test H's
-  budget), `DCELL_MEND = 0.75`, `DCELL_FOGD = 8`, `DCELL_FOGC`; `nucleus.js` `DNUC_THIN = [0.55, 0.15]` (`[0, ...]`: no
-  thinning stipple), `DX_CRUMBLE = true` (false: the territories fade out see-through as before); `chromatin.js`
-  `DX_SPOOL = true`, `DX_STIPPLE = true`, `DX_MW = 0.12`; `helix.js` `DX_GROW = true`, `DX_GROW_W = 0.12`,
+- Switches of the look round (each a line; the default first): `park.js` `DX_SHADOWS = true` (the shadow dots: the
+  people's, and a tree's only where it falls on open ground; points from the river to the park about 6,500 to 8,800); `city.js` `DX_BLOCKLIGHT = true` (the blocks' footprints keep the
+  lights), `DX_CLOUD = true` (the clouds' shadows over the park; false: their noise costs one uniform test),
+  `DX_LONG_RAMPS = true` (the region's colours give way over Z 4.7 to 3.8 and the roofs take the ground's colour until
+  the blocks are 0.6 up; false: 4.5 to 3.9 and 0.35, the costly ground and roof paths for less of the city band);
+  `body.js` `DX_BODY_VEIL = true` (the cut as a blended veil for about 4.6 s), `DX_BODY_DOME = true` (the dome
+  through the wall), `DX_BODY_FAT = true` (the fat's lobules; the added part only: the fat's ochre stays);
+  `picnic.js` `DPIC.stage = 0.42` (0: the stage not dimmed); `cell.js` `DX_MITO_ROUND = 6` (0: the old 20-triangle lozenge with the new shading; 8 is over test H's
+  budget), `DCELL_MEND = 0.75`, `DCELL_FOGD = 8`, `DCELL_FOGC`; `nucleus.js` `DNUC_THIN = [0, 0]` (off since the fix round;
+  e.g. `[0.3, 0.08]`: the envelope's top thins in a stipple fixed to the envelope and the territories start that much
+  before the cut), `DX_CRUMBLE = false` (off since the fix round: the territories fade out see-through as before; true:
+  they crumble into opaque grain); `chromatin.js`
+  `DX_SPOOL = true`, `DX_STIPPLE = true` (the beads' hand-over to spools opaque, a ragged wipe; false: the see-through
+  cross-fade, which the tier swap J measured red), `DX_MW = 0.12`; `helix.js` `DX_GROW = true`, `DX_GROW_W = 0.12`,
   `DX_SHEATH = false` (true: one draw and about 4,000 triangles more), `DX_HBOND = true`; `dive.js` `DX_SKY = false`
-  (a dusk sky's clear colour around you); `scale.js` `DX_PLATE_PAGE = true`, `DX_PLATE_VR = false` (the labels' shadow
-  in a headset's ball). `DIVE.medKey` is set true by the liver's, the lobule's and the cell's factories, which all run at
+  (the added gradient of the sky around you only: `DIVE_SKY`'s lighter evening colours are the new look either way);
+  `scale.js` `DX_PLATE_PAGE = true`, `DX_PLATE_VR = false` (the labels' shadow only, in a headset's ball: the calmer
+  page ladder and the labels' draw order stay either way). `DIVE.medKey` is set true by the liver's, the lobule's and the cell's factories, which all run at
   every load: the medium is always the re-keyed wine (`DIVE_MED_KEY`, Z -2.6 to -6.45).
 - Skipped: Vienna's glow as the city's own lights seen coarse (a texture read per light disc), soft edges on the park's
   mask and banks, string-patching micro's organ shader (a keep line), a wet sheen on the wall, an extra stipple octave,
@@ -312,8 +320,31 @@ reworded spoken lines and the calm ladder (commits 2c23e61 to 34fefb0 on `dev`).
   within 0.35 m. Triangles rose in the cell (+5,700, the capsules), the
   nucleus around you (+4,000) and the helix (+1,000, round backbones); points doubled from the river to the skin
   (`DX_SHADOWS`).
+- The fix round (3 December 2026), after a look judge (better in ten bands, six regressions) and a rules review (seven
+  real findings). Regressions: the territories crumbling into grids of dots (nucleus, recording 190 to 202) taken back
+  (`DX_CRUMBLE = false`: the see-through fade as before; staggered, jittered grain did not read right in a still); the
+  blocky stipple on the beads at the hand-over to spools (210) now a ragged opaque wipe across each spool and along each
+  link (`dnucStipple`'s wipe; a pixel-fine hash read as static); chromosome 4's beads warm again (`DNUC_GRAIN` and the
+  beads' near colour 0.35 DNA cream + 0.50 `DPAL.dnaWarm` + 0.15 core; the beads' haze 0.55 to 0.25); the dot-screen
+  patch on the nucleus before the cut taken back (`DNUC_THIN = [0, 0]`; at [0.3, 0.08] with holes fixed to the envelope
+  it still read as dirt); the sun glint small and sharp (exponent 300, weight 0.18); the city at t50 keeps its lamps
+  (the day fade 0.45, the lamps' pattern spread). Rules: the park's shadow dots drawn in the ellipse's own bounding
+  square, fading from 200 to 320 px, and a tree's only where it falls on open ground (points from the river to the park
+  about 6,500 to 8,800, not 12,950; the people's shadows kept: visible at t66); `DX_CLOUD` and `DX_LONG_RAMPS` added;
+  the envelope's stipple fixed to the envelope (both eyes alike; off anyway); `DNUC_THIN = [0, 0]` now a true off; the
+  red cell's profile is Evans and Fung's (2 RB sqrt(1 - r2)(0.207 + 0.5006 r2 - 0.0702 r2^2), the dimple half as deep
+  as before); the helix's cut test with a margin (`dot(n, v) < -0.31`). From the judge's next list: night land bluer
+  and lighter, the four letters with more chroma, the tube's gaps between rungs 0.45 (no zebra), our cell's lid eased
+  over 0.12 decades, the far capsules sink from 0.40, the hydrogen bonds dim lilac-cream, the stage dims to 0.42. Tried
+  and kept as it was: a wider zonation of the honeycomb (the pop sweep's liver turned red at Z -1.68, 0.033). Not done:
+  the dome through the muscle (gain 1).
+- Tests after the fix round: `test-dive.mjs` 19 passed. The pop sweep (I): green as before for the earth (0.0037),
+  river (0.0029), city (0.0238), park (0.0208), skin (0.0249), liver (0.0296), lobules (0.0263), cells (0.0271) and helix
+  (0.0107); still red, all better than the integration: the cell 0.0376 with 17 steps over (integration 0.0456 / 23,
+  base 0.0377 / 18), the nucleus 0.0521 / 74 (0.0569 / 105, base 0.0537 / 130), the chromatin 0.0500 / 52 (0.0747 / 50,
+  base 0.0539 / 35). Tier swaps (J): only the nucleus's blend at Z -5.747 over (0.0201; base 0.028). K: nothing within
+  0.35 m. Draws as after the integration at every band's middle.
 - Only the headset shows (untested, to A/B there with the switches): the frame time of all of it, first the bands
   already over 8.33 ms (the liver band's veil, dome and fat; the cells' relief and grain; the cell's capsules; the
-  nucleus's stipple and grain; the park's shadow dots and cloud shadows); the screen-fixed stipples and the crumbling
-  grain when worn (shimmer); the Alps' ridge light from the screen slope in both eyes; the cloud shadows' comfort around
+  park's shadow dots and cloud shadows; if wanted back, the nucleus's stipple and grain); the spools' wipe when worn; the Alps' ridge light from the screen slope in both eyes; the cloud shadows' comfort around
   you; the atmosphere's additive glow in AR; the labels' shadow in a headset (off).

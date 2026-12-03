@@ -247,7 +247,7 @@ void main() {
   float dusk = exp(-(sd - 0.015) * (sd - 0.015) / 0.0025);
   vec3 seaN = vec3(0.025, 0.045, 0.10), seaD = vec3(0.05, 0.15, 0.32);
   // (the night land cool slate, so the lights are the only warm thing on it: the review of the look)
-  vec3 landN = vec3(0.05, 0.065, 0.095) * (0.8 + 0.4 * n), landD = mix(vec3(0.15, 0.19, 0.11), vec3(0.24, 0.21, 0.14), n) * (0.85 + 0.3 * fine);
+  vec3 landN = vec3(0.07, 0.09, 0.14) * (0.8 + 0.4 * n), landD = mix(vec3(0.15, 0.19, 0.11), vec3(0.24, 0.21, 0.14), n) * (0.85 + 0.3 * fine);
   // the Alps as relief, not a patch: the mask's edge broken by the same noise, snow only on the highest of it, rock
   // elsewhere, each ridge lit on one side and blue-dark on the other by the noise's slope on screen (no new taps)
   float h = n * 0.45 + fine * 0.55, peak = smoothstep(0.42, 0.72, h), relief = smoothstep(0.25, 0.75, alps + (h - 0.5) * 0.6);
@@ -266,8 +266,8 @@ void main() {
   // glints on the sea; the globe's only (uLimb, out by the time the region takes over: the swap's pixels are unchanged)
   if (uLimb > 0.0) {
     vec3 wn = normalize(vWN), wv = normalize(vWV);
-    float limb = pow(1.0 - max(dot(wn, wv), 0.0), 3.0), gn = pow(max(dot(wn, normalize(normalize(vWS) + wv)), 0.0), 60.0) * (1.0 - land) * day;
-    col += (vec3(0.20, 0.42, 0.95) * 0.30 * limb * day + vec3(1.0, 0.5, 0.2) * 0.12 * limb * dusk + vec3(1.0, 0.78, 0.55) * 0.30 * gn) * uLimb;
+    float limb = pow(1.0 - max(dot(wn, wv), 0.0), 3.0), gn = pow(max(dot(wn, normalize(normalize(vWS) + wv)), 0.0), 300.0) * (1.0 - land) * day;
+    col += (vec3(0.20, 0.42, 0.95) * 0.30 * limb * day + vec3(1.0, 0.5, 0.2) * 0.12 * limb * dusk + vec3(1.0, 0.78, 0.55) * 0.18 * gn) * uLimb;
   }
   gl_FragColor = vec4(col, 1.0);
 }`;

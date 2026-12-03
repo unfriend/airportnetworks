@@ -47,9 +47,9 @@ SETS.cell = function (K) {
     const s = Math.pow(10, L - Z), lf = L - Z, F = set.F || [0, 0.68, 0], plane = F[1] + DIVE.u.uPlane.value / s;
     const wS = diveTier(s, DIVE_TIER.speck[0], DIVE_TIER.speck[1]);
     const open = plane < HY;
-    // the cut clears to glass from the moment it opens: at once (an ease-out over 0.2 decades, to 0.28), then thinner
+    // the cut clears to glass from the moment it opens: at once (an ease-out over 0.12 decades, to 0.28), then thinner
     // over the next half decade (to 0.14), so we look into the cell, not at a lid
-    const zOpen = L - Math.log10(DIVE.u.uPlane.value / Math.max(1e-6, HY - F[1])), x = Math.min(1, Math.max(0, (zOpen - Z) / 0.2));
+    const zOpen = L - Math.log10(DIVE.u.uPlane.value / Math.max(1e-6, HY - F[1])), x = Math.min(1, Math.max(0, (zOpen - Z) / 0.12));
     const x2 = Math.min(1, Math.max(0, (zOpen - 0.2 - Z) / 0.5));
     const glass = 1 - 0.72 * x * (2 - x) - 0.14 * x2 * x2 * (3 - 2 * x2);
     // our nucleus's cut (nucleus.js draws it): once it covers the view (or the core), the cell's inside is out of sight
@@ -294,7 +294,7 @@ void main() {
   }
   c = dcellFog(c);
   // (in a ball the far ones sink into the deep fog before their ring stops drawing, uMLim view units out: no step)
-  if (uDSur < 0.5) c = mix(c, ${DCELL_FOGC}, smoothstep(0.55, 0.85, length(vC) / uMLim));
+  if (uDSur < 0.5) c = mix(c, ${DCELL_FOGC}, smoothstep(0.40, 0.80, length(vC) / uMLim));   // (from 0.4: the outer ones sink sooner, the near ones stand out)
   if (uDFade.y > 0.0) c = mix(c, uDFog, smoothstep(uDFade.x, uDFade.y, length(vC)));   // (around you: gone by the far sphere)
   gl_FragColor = vec4(c, 1.0);
 }`,

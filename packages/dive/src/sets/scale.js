@@ -81,7 +81,8 @@ const scaleLadZ = y => SCALE.nTop - (SCALE.lay.top - y) / SCALE.lay.per;
 const scaleReadout = Z => [diveBandAtZ(Z).name, 'the view: ' + diveSize(Math.pow(10, Z)) + ' across'];
 
 // the soft shadow behind the labels on a page (on), and in a headset's VR ball (off until a bench A/B: more blended pixels
-// in the labels' draw; around you the ladder is hidden while the story plays, in AR the opaque plate stands as before)
+// in the labels' draw; around you the ladder is hidden while the story plays, in AR the opaque plate stands as before).
+// The switches are the shadow only: the calmer page ladder (calmPage) and the labels' draw order stay either way
 const DX_PLATE_PAGE = true, DX_PLATE_VR = false;
 SETS.scale = function (K) {
   const { THREE } = K, set = K.newSet('scale'), col = K.rgb(DCOL.scale), lit = K.rgb(DCOL.lit), faint = K.rgb(DCOL.faint);

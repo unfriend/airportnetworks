@@ -19,6 +19,10 @@
 // Switches for the review of the look (2 December 2026), each a line: false gives the earlier way
 const DX_BLOCKLIGHT = true;   // the blocks' footprints keep the city's lights as the ground dims to its streets (medium:
                               // the blocks draw from DGR.blocksUp[0] over the ground they lie on)
+const DX_CLOUD = true;        // the clouds' shadows drifting over the park (false: none, and their noise costs one uniform test)
+const DX_LONG_RAMPS = true;   // the longer ramps of the city's look: the region's colours give way over Z 4.7 to 3.8, the
+                              // roofs take the ground's colour until the blocks are 0.6 up (false: 4.5 to 3.9 and 0.35, as
+                              // before: the ground and the roofs run their costly paths for less of the band)
 const DGR = {
   // places (illustrative: the meadow by the wheel, the wheel, the ring road's centre), lat and lon
   spot: [48.21550, 16.39464],     // the picnic on the meadow south-west of the wheel (150 m): the park's and the picnic's frames
@@ -35,7 +39,7 @@ const DGR = {
   crownCover: 0.6, crownLight: 0.73,   // the wood's crowns cover this share of it; a crown's mean shading (park.js)
   // (the ramps 0.6 to 0.9 decades wide, none at its steepest where another is: the city resolves instead of switching,
   // the review of the one shot: two changes of character in a second each at recording 40 and 49)
-  base: [4.7, 3.8],               // Z: the region's colours give way to the city's (uBaseW 1 to 0)
+  base: DX_LONG_RAMPS ? [4.7, 3.8] : [4.5, 3.9],   // Z: the region's colours give way to the city's (uBaseW 1 to 0)
   lightsMorph: [4.65, 3.95],      // Z: the lights leave the region's glow of Vienna for where people live
   lightsDim: [4.05, 3.4],         // Z: then dim to street lights as the blocks come
   day: [4.1, 2.5], dayMax: 0.85,  // Z: dusk over the city to the last sun on the park (uDay 0 to dayMax)
@@ -356,9 +360,9 @@ vec3 dgrLit(vec2 en, vec3 km, float pxm, float here) {
     lamp = step(0.86, diveHash(vec3(floor(en / 9.0), 1.0))) * smoothstep(1.5, 4.0, lc) * (1.0 - smoothstep(40.0, 120.0, lc));
     lamp *= mix(1.0, 2.5 * (1.0 - smoothstep(0.1, 0.3, length(fract(en / 9.0) - 0.5))), smoothstep(4.0, 12.0, lc));
   }
-  float pat = mix(0.5 + 0.9 * s, 0.35 + 0.65 * sc * sc + 0.8 * lamp * min(here, 1.0), uLs);
+  float pat = mix(0.5 + 0.9 * s, 0.30 + 0.95 * sc * sc + 1.4 * lamp * min(here, 1.0), uLs);   // (the same mean, more spread, the lamps 1.4: gold glints that hold as the day comes)
   float centre = mix(1.25, 0.45, smoothstep(1500.0, 12000.0, length(en - uRing)));
-  float lit = mix(g, here * uLk * centre, uLs) * pat * 0.85 * uLit * (1.0 - 0.65 * uDay / ${DGR.dayMax.toFixed(2)});
+  float lit = mix(g, here * uLk * centre, uLs) * pat * 0.85 * uLit * (1.0 - 0.45 * uDay / ${DGR.dayMax.toFixed(2)});   // (the lamps and lit footprints hold through the turn to day)
   return mix(vec3(1.0, 0.72, 0.38), vec3(1.0, 0.84, 0.62), 0.6 * min(dgrRoadW, 1.0) * uLs) * min(lit, 1.6);
 }
 `;
@@ -460,7 +464,7 @@ function dgrGroundCount(g, s) {
 function dgrFrame(Z, t) {
   const U = DGR.U;
   if (!U) return;
-  const c = DGR.cloud, cw = dgrRamp(Z, [c[0], c[1]]) * (1 - dgrRamp(Z, [c[2], c[3]]));
+  const c = DGR.cloud, cw = DX_CLOUD ? dgrRamp(Z, [c[0], c[1]]) * (1 - dgrRamp(Z, [c[2], c[3]])) : 0;
   U.uCloud.value = 0.9 * cw;
   if (cw <= 0) U.uT.value = 0; else if (typeof t === 'number') U.uT.value = t;
   U.uPxM.value = divePxu(1) / Math.pow(10, Z) * 2;   // (the view's 2 units are 10^Z metres)
@@ -613,7 +617,7 @@ ${DGR_FINE}
 ${DGR_LAMBERT}
 void main() {
   vec2 en = vec2(vM.x, -vM.z) + uOff;
-  float k = smoothstep(0.0, 0.6, uH), here = 0.0;
+  float k = smoothstep(0.0, ${DX_LONG_RAMPS ? '0.6' : '0.35'}, uH), here = 0.0;
   float court = step(max(abs(vL.x), abs(vL.z)), 0.5 - 14.0 / max(vS.x, vS.z));
   vec3 g = vec3(0.0);
   if (k < 0.999) {
