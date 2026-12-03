@@ -1,32 +1,30 @@
 {
-  "version": "networks-v268",
+  "version": "networks-v269",
   "date": "2026-12-03",
   "new": [
-    "Enter VR or AR from the start page now opens the Stories screen drawn by the app itself, with no story loaded behind it.",
-    "Pick a card and that story opens in the same headset view, where the cards stood.",
-    "If a story cannot open, you stay in the headset and the line under the screen's title says why for a few seconds.",
-    "The menu, Recenter, Anchor and the Update question now work on that screen, and a spaceship can be flown there.",
-    "Leave the headset view from that screen and you are back on the start page.",
-    "Stories themselves are unchanged; if the new screen is ever missing, the old Stories screen opens instead."
+    "In the studio, the sticks now turn what you carry about its own axes, through its own middle. A tilted thing spins on its own tilted axis.",
+    "The right stick left or right spins it about its own upright line. The left stick left or right tilts it, its top to that side as you see it.",
+    "Up and down are as before: the left stick sizes it, the right stick pushes it away or pulls it in.",
+    "Hold the trigger of the hand that carries it and the two sticks swap, so one hand does all four.",
+    "While a hand carries something, its trigger selects and presses nothing. The other hand's trigger works as before.",
+    "Tilting needs Free moving on. With it off, and for trigger cubes and groups, both sticks spin it.",
+    "v268 comes with this release: the app's own Stories screen in the headset. Its list is under Older."
   ],
   "test": [
-    "On the Quest, on the start page, press VR: the stars and the arch of story cards appear. Point at a card: it lights up.",
-    "Press the trigger on a card and let go: the loading card, then the story, at the same place. Try the pinch with your hands too.",
-    "Press the trigger on one card, move to another and let go: nothing should start.",
-    "Open the menu on the Stories screen (a stick's click): the tabs open, Recenter and Exit work, and the cards do not light up behind the menu.",
-    "Press Anchor and Place again from the menu, then press a card: the story should stand at the place you chose.",
-    "Take the headset off for a few seconds and put it back: the cards should be in front of you again.",
-    "Exit from the Stories screen: the start page again, VR offered, nothing loaded.",
-    "If an update is offered while you are on the Stories screen, its question should appear and answer to the trigger."
+    "In the studio on the Quest, with Free moving on, tilt an object by hand and let go. Take it again and push the right stick sideways: it should spin on its own tilted axis, not wobble.",
+    "Push the left stick sideways: it should turn like a wheel facing you, its top going the way you push.",
+    "Carry it with the right hand only. Hold that hand's trigger: its stick should now size it (up, down) and tilt it (sideways). Let the trigger go: it pushes and spins again.",
+    "While carrying, pull the trigger with the ray on another item or on the floor: the selection should not change.",
+    "Carry a trigger cube and a group: both sticks should spin them and they should stay level.",
+    "Switch Free moving off and carry the tilted object: both sticks spin it and it keeps its tilt.",
+    "Press Undo once after a carry with turns and a new size: everything should be back as it was.",
+    "Then the Stories screen: press Older here for its list (v268)."
   ],
   "untested": [
-    "How the new Stories screen looks and feels in a real headset: the cards, the stars, the rays, comfort and placement (checked with a pretend headset only).",
-    "The trigger, the pinch and hand tracking on a card, and how a release feels (checked with pretend controllers).",
-    "How the hand-over looks to the wearer: the cards, then the loading card, then the story.",
-    "Anchors, Place again and Recenter on the Stories screen, and after a reload.",
-    "Flying a spaceship on the Stories screen, and passthrough (AR) there.",
-    "Joining a shared room from the Stories screen: the cards hide and the room's story opens in their place.",
-    "The Update question pressed on the Stories screen in a headset.",
-    "The hover tick and the click on the cards (unheard)."
+    "How the sticks and the trigger feel on real controllers, and whether the trigger swaps at a comfortable pull (checked with a pretend headset only).",
+    "Paint mode while something is carried (read in the code only).",
+    "Carrying with tracked hands: the code leaves hands as they were.",
+    "The tilt while a path is recorded; with Stays on the floor both sticks spin it there.",
+    "Everything listed as untested for v268, the Stories screen (under Older)."
   ]
 }

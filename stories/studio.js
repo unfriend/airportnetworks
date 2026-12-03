@@ -15173,6 +15173,7 @@ function paintXR(c, gp, dt) {
   tp.position.copy(tip); tp.scale.setScalar(Math.max(0.003, PAINT.width / 2));
   tp.material.color.set(PAINT.brush === 'eraser' ? '#ffffff' : cpkPaintColour());
   const b = gp.buttons && gp.buttons[0], down = !!b && (b.pressed || b.value > 0.1), f = b ? clamp(b.value > 0 ? b.value : b.pressed ? 1 : 0, 0.1, 1) : 1;
+  if (trigHeld(c, down)) return;
   GL.world.getWorldQuaternion(_pxq).invert();
   _pxn.set(0, 1, 0).transformDirection(c.g.matrix).applyQuaternion(_pxq);
   if (down && !c.pnDown) {
@@ -18854,7 +18855,7 @@ function paneBlocks(tab) {
     if (SRC.state !== 'looking' && !STU.scene && (!SRC.scenes.length || ['none', 'error'].includes(SRC.state))) {
       B.push({ label: 'Which files', p: 'Models: GLB (one file, textures and animations inside); FBX works, but converted to GLB it loads faster and sits right without guessing (the Upload tab converts it). Textures: JPEG for photos and scans, PNG only where see-through, at most 4,096 px (2,048 safer on a Quest). A Quest draws about 300,000 triangles a model, 500,000 a scene. Sounds: mono; short loops as WAV, long ones as MP3.', c: 'faint' });
     }
-    if (!OPT.visit) B.push({ p: ed ? (XR.on ? 'Trigger: select (on a group\'s member: the group; again: that member; standing inside a model and pointing at nothing: that model). Grip: carry (both grips size an object, a cut-out or a group; a corner of a cube or a cut-out stretches it; Hold it on a card: the next grip carries it wherever you point). ' + (stickMode() === 'move' ? 'Sticks: moving you (left: move, right: turn), also while you carry something; click the left stick twice for the studio\'s.' : 'Left stick: walk; right stick: turn; pointing at this panel, a stick scrolls it; carrying something, the sticks steer it. Click the left stick twice to move with them.') : 'Click: select (on a group\'s member: the group; again: that member). W, E, R: move, turn, size. D: duplicate. Delete. Ctrl+Z: undo. P: pause what moves. Walk view: W A S D to walk; standing inside a model, a click on nothing (not the floor) selects it.') : 'Turn on Edit to place things.', c: 'faint' });
+    if (!OPT.visit) B.push({ p: ed ? (XR.on ? 'Trigger: select (on a group\'s member: the group; again: that member; standing inside a model and pointing at nothing: that model). Grip: carry (both grips size an object, a cut-out or a group; a corner of a cube or a cut-out stretches it; Hold it on a card: the next grip carries it wherever you point). ' + (stickMode() === 'move' ? 'Sticks: moving you (left: move, right: turn), also while you carry something; click the left stick twice for the studio\'s.' : 'Left stick: walk; right stick: turn; pointing at this panel, a stick scrolls it; carrying something, the sticks steer it (the carrying hand\'s trigger swaps them; it selects nothing then). Click the left stick twice to move with them.') : 'Click: select (on a group\'s member: the group; again: that member). W, E, R: move, turn, size. D: duplicate. Delete. Ctrl+Z: undo. P: pause what moves. Walk view: W A S D to walk; standing inside a model, a click on nothing (not the floor) selects it.') : 'Turn on Edit to place things.', c: 'faint' });
   } else if (tab === 'add') {
     B.push({ h: 'Add', sub: STU.scene || 'No scene' });
     if (!ed) { B.push({ p: OPT.visit ? 'Nothing to add here.' : !STU.scene ? 'Pick a scene first (under Scene).' : lock ? 'This scene is locked (Lock this story).' : 'Turn on Edit (under Scene) to place things.', c: 'muted' }); return B; }
@@ -19223,9 +19224,15 @@ function holdBlocks(it, B, dis) {
   B.push({ xr: true, label: 'Carry it', row: [{ id: 'hold', label: on ? 'Now press a grip (again: cancel)' : 'Hold it', act: 'i:hold', on, dis }] },
     { xr: true, p: on ? 'The next grip of either hand carries it from where it stands, wherever you point.' : 'Hold it: then a grip of either hand carries it from where it stands, wherever you point (a room scan you stand in, or something too far to point at).', c: on ? 'amber' : 'faint' },
     stickMode() === 'move' ? { xr: true, p: 'Sticks: moving you. Carried, it comes along as the left stick moves you and the right turns you. Click the left stick twice for the studio\'s sticks, which steer it.', c: 'faint' }
-      : { xr: true, p: 'Sticks: the studio\'s. Carried, the sticks steer it: ' + (it.kind === 's' ? 'the left stick up or down sizes its reach (full volume within); the right stick up pushes it away, down pulls it in.'
-        : it.kind === 'e' ? 'left or right on either stick turns it; the right stick up pushes it away, down pulls it in.'
-        : 'the left stick up makes it larger and down smaller, left or right turns it; the right stick up pushes it away and down pulls it in, left or right turns it too.') + (stickMode() === 'own' ? ' Click the left stick twice to move with them instead.' : ''), c: 'faint' });
+      : { xr: true, p: 'Sticks: the studio\'s. Carried, the sticks steer it: ' + holdSay(it) + (stickMode() === 'own' ? ' Click the left stick twice to move with them instead.' : ''), c: 'faint' });
+}
+function holdSay(it) {
+  const swap = ' Hold the trigger of the hand that carries it to swap the two sticks, so one hand does all of it.';
+  if (it.kind === 's') return 'the left stick up or down sizes its reach (full volume within); the right stick up pushes it away, down pulls it in.' + swap;
+  const tilts = XR.free && it.kind !== 'c' && it.kind !== 'g' && !(recording(it) && REC.floor);
+  const lr = tilts ? 'left or right tilts it, its top to that side as you see it' : 'left or right spins it about its own upright line';
+  const rr = 'left or right spins it about its own upright line' + (tilts ? '' : ' too');
+  return (it.kind === 'e' ? 'the left stick ' + lr : 'the left stick up makes it larger and down smaller, ' + lr) + '; the right stick up pushes it away and down pulls it in, ' + rr + '.' + swap;
 }
 const nameOf = id => { const it = STU.items.get(id); return it ? it.rec.name : '?'; };
 function groupBlocks(g, B, dis, ed) {
@@ -19459,7 +19466,7 @@ function act(a, v) {
 }
 function pickTab(k) { if (!TABS.some(t => t[0] === k) || (k === 'upload' && (XR.on || OPT.visit)) || (k === 'paint' && !PAINT.on)) return; X.tab = k; dirty(true); }
 function dirty(now) { X.dirty = true; if (now === true) renderPanes(); }
-function paneSig() { return [X.tab, liteSig(), XR.hold, stickMode(), PV.rev, PV.make && PV.make.i + PV.make.path + PV.make.stop, PV.note, NS.open, NS.making, NS.asking, NS.note, canMake(), FROM.open, FROM.scene, FROM.loading, !!FROM.files, FROM.busy, FROM.note, FROM.orig, canCopy(), UP.rev, UP.busy, UP.scene, CV.note, CV.busy, JSON.stringify(X.texAdd && [X.texAdd.id, X.texAdd.mat, X.texAdd.slot, X.texAdd.pic && X.texAdd.pic.name, X.texAdd.pic && X.texAdd.pic.why]), X.orig, SRC.upload, STU.files.length, paneRev(), STU.libRev, STU.sel, STU.edit, STU.listing, SRC.state, SRC.scenes.length, COPIES.list.length, COPIES.read, STU.saving, STU.savedAt, STU.loadAsk, !!STU.draft, UNDO.length, STU.pick && STU.pick.id + STU.pick.list, STU.txp && [STU.txp.id, STU.txp.step, STU.txp.on, STU.txp.mat, STU.txp.slot, STU.txp.page].join(), STU.badTex, paintSig(), cpkSig(), STU.plp && [STU.plp.id, STU.plp.step, STU.plp.on, STU.plp.what, STU.plp.clip, STU.plp.how, STU.plp.when, STU.plp.page].join(), STU.badPlay, STU.badSeq, playSig(), seqSig(), pressSig(), sendSig(), STU.badSend, streamSig(), STU.badStream, loopSig(), STU.gpick && STU.gpick.id, STU.follow, STU.bones, STU.bonePage, STU.cutTo, [...STU.whole].join(), [...STU.cutF].join(), editLocked(), X.tcMode, STU.seen.size, STU.note, STU.saveNote, STU.upNote, CIRC.note, recSig(), animSig(false), exSig(), scrSig(), SCR.adding, SCR.listPage, SCR.addPage, SCR.note, WALLS.n, WALLS.list.length, (BEH.st.get(STU.sel) || {}).wall, PANE_ITEMS.includes(X.tab) ? itemFlags() : ''].join('|'); }
+function paneSig() { return [X.tab, liteSig(), XR.hold, stickMode(), XR.free, PV.rev, PV.make && PV.make.i + PV.make.path + PV.make.stop, PV.note, NS.open, NS.making, NS.asking, NS.note, canMake(), FROM.open, FROM.scene, FROM.loading, !!FROM.files, FROM.busy, FROM.note, FROM.orig, canCopy(), UP.rev, UP.busy, UP.scene, CV.note, CV.busy, JSON.stringify(X.texAdd && [X.texAdd.id, X.texAdd.mat, X.texAdd.slot, X.texAdd.pic && X.texAdd.pic.name, X.texAdd.pic && X.texAdd.pic.why]), X.orig, SRC.upload, STU.files.length, paneRev(), STU.libRev, STU.sel, STU.edit, STU.listing, SRC.state, SRC.scenes.length, COPIES.list.length, COPIES.read, STU.saving, STU.savedAt, STU.loadAsk, !!STU.draft, UNDO.length, STU.pick && STU.pick.id + STU.pick.list, STU.txp && [STU.txp.id, STU.txp.step, STU.txp.on, STU.txp.mat, STU.txp.slot, STU.txp.page].join(), STU.badTex, paintSig(), cpkSig(), STU.plp && [STU.plp.id, STU.plp.step, STU.plp.on, STU.plp.what, STU.plp.clip, STU.plp.how, STU.plp.when, STU.plp.page].join(), STU.badPlay, STU.badSeq, playSig(), seqSig(), pressSig(), sendSig(), STU.badSend, streamSig(), STU.badStream, loopSig(), STU.gpick && STU.gpick.id, STU.follow, STU.bones, STU.bonePage, STU.cutTo, [...STU.whole].join(), [...STU.cutF].join(), editLocked(), X.tcMode, STU.seen.size, STU.note, STU.saveNote, STU.upNote, CIRC.note, recSig(), animSig(false), exSig(), scrSig(), SCR.adding, SCR.listPage, SCR.addPage, SCR.note, WALLS.n, WALLS.list.length, (BEH.st.get(STU.sel) || {}).wall, PANE_ITEMS.includes(X.tab) ? itemFlags() : ''].join('|'); }
 const PANE_ITEMS = ['item', 'items'];
 function itemFlags() { let s = ''; for (const it of STU.items.values()) s += +it.shown + +it.act + +it.heard + +!!it.model + +!!it.cutting + +!!it.over + (it.cutNote || it.note ? 'n' : '') + (it.notHere ? 'h' : '') + (it.on === false ? 'f' + (it.offBy ? it.offBy.id : '') : ''); return s; }
 const PSIG = { s: '', on: false };
@@ -23140,6 +23147,7 @@ function xrSettings() {
     XR.rot.setFromUnitVectors(_xz, _fv).multiply(_fq.setFromUnitVectors(_xz, _fv.copy(XR.globeBase).negate().normalize()).invert());
   } else XR.rot.identity();
   XR.free = free;
+  dirty();
 }
 const LBL_STYLE = { '': ['#f2f6fc', null], mag: ['#ffd2f4', '#ff5ad9'], amb: ['#ffe2b0', '#ffb43b'],
   grn: ['#c9ffe3', '#3ee08f'], cyn: ['#d2f6ff', '#46d9ff'], tip: ['#e7eef8', '#46d9ff'] };
@@ -23291,8 +23299,8 @@ function xrController(i) {
   g.visible = false;
   g.addEventListener('connected', e => { c.src = e.data; c.ray.visible = e.data.targetRayMode !== 'screen'; });
   g.addEventListener('disconnected', () => { c.src = null; c.press = null; xrLetGo(c); c.hover = null; c.wantPress = false; c.dot.visible = false; });
-  g.addEventListener('selectstart', () => { c.wantPress = true; });
-  g.addEventListener('selectend', () => { if (c.wantPress) { c.wantPress = false; xrPress(c); } xrRelease(c); });
+  g.addEventListener('selectstart', () => { c.wantPress = !trigOnly(c); });
+  g.addEventListener('selectend', () => { if (c.wantPress) { c.wantPress = false; if (!trigOnly(c)) xrPress(c); } xrRelease(c); });
   g.addEventListener('squeezestart', () => xrGrab(c, true));
   g.addEventListener('squeezeend', () => xrGrab(c, false));
   GL.scene.add(g);
@@ -23352,6 +23360,7 @@ function xrGrab(c, on) {
       poseRest(it); GL.world.updateMatrixWorld(true);
       c.grab = { target: 'item', id: it.id, q0: new THREE.Quaternion().setFromRotationMatrix(c.g.matrix).invert(), o0: c.o.clone(), p0: it.holder.getWorldPosition(new THREE.Vector3()),
         r0: it.holder.getWorldQuaternion(new THREE.Quaternion()), reach: 1, at: 0, s0: it.holder.scale.clone(), rr: 0, kz: 1, sth: 0, vis: true, wear };
+      holdInit(c.grab); trigFree(c); c.grab.r0.normalize();
       if (wear) gogTaken(it);
       it.carry = true; it.gl = null;
       buzz(c, 0.4, 25); sfxAct('grab', 'world', c.grab.p0);
@@ -23381,6 +23390,8 @@ function xrGrab(c, on) {
     } else {
       c.grab = { target: 'item', id: it.id, q0, o0: c.o.clone(), p0: it.holder.getWorldPosition(new THREE.Vector3()), r0: it.holder.getWorldQuaternion(new THREE.Quaternion()), reach: 1, at: 0,
         s0: it.holder.scale.clone(), rr: it.kind === 's' ? it.rec.r : 0, kz: 1, sth: 0 };
+      holdInit(c.grab); trigFree(c);
+      c.grab.r0.normalize();
     }
     beginChange([it.id]);
     it.carry = true; it.gl = null;
@@ -23428,6 +23439,7 @@ function xrLost() {
   if (SNAP && !xrHeld() && !X.tcDrag) endChange();
 }
 function groupGrab(c, g, q0) {
+  trigFree(c);
   const o = XR.ctrls.find(k => k !== c && k.grab && k.grab.target === 'group' && k.grab.id === g.id);
   if (!o) groupHold(g);
   const B = g.base, P = GL.items.localToWorld(B.P.clone().add(g.T.t));
@@ -23452,8 +23464,9 @@ function xrRegrip(c) {
   const G = c.grab, it = STU.items.get(G.id);
   if (!it) return;
   G.two = null; G.q0.setFromRotationMatrix(c.g.matrix).invert(); G.o0.copy(c.o); G.reach = 1;
-  it.holder.getWorldPosition(G.p0); it.holder.getWorldQuaternion(G.r0);
+  it.holder.getWorldPosition(G.p0); it.holder.getWorldQuaternion(G.r0).normalize();
   G.s0 = it.holder.scale.clone(); G.kz = 1; G.sth = 0; if (it.kind === 's') G.rr = it.carryR || it.rec.r;
+  if (G.sq) { G.sq.identity(); G.spOn = G.tlOn = false; }
 }
 function carryWrite(it, now) {
   const t = performance.now();
@@ -23512,38 +23525,111 @@ function xrResize(a, b) {
 }
 const HOLD = { dz: 0.2, grow: Math.LN2 / 1.5, turn: Math.PI / 2, push: 1.5 };
 const steers = k => !!(k.grab && (k.grab.target === 'item' || k.grab.target === 'group'));
-function holdStick(c, hand) {
-  const k = XR.ctrls.find(x => x.src && x.g.visible && x.src.handedness === hand), gp = k && k.src.gamepad;
-  if (!gp || !gp.axes || gp.axes.length < 4 || (k !== c && steers(k) && k.grab.id !== c.grab.id)) return [0, 0];
-  return [gp.axes[2], gp.axes[3]].map(v => { const m = (Math.abs(v) - HOLD.dz) / (1 - HOLD.dz); return m > 0 ? Math.sign(v) * m * m : 0; });
+const trigOnly = c => steers(c) && !!c.src && !c.src.hand && !!c.src.gamepad;
+function holdTrig(c) {
+  if (!c.src || c.src.hand) return false;
+  const gp = c.src.gamepad, b = gp && gp.buttons && gp.buttons[0];
+  return !!b && (!!b.pressed || b.value > 0.5);
 }
+function trigFree(c) {
+  if (!c.src || c.src.hand || !c.src.gamepad) return;
+  const p = c.press;
+  c.press = null; c.wantPress = false;
+  if (p && p.kind === 'panel' && p.r && p.r.drag && p.r.end) p.r.end();
+}
+function trigHeld(c, down) {
+  const on = trigOnly(c);
+  if (on) { if (down) c.tmod = true; } else if (!down) c.tmod = false;
+  return on || !!c.tmod;
+}
+function holdInit(G) { G.sq = new THREE.Quaternion(); G.spA = new THREE.Vector3(0, 1, 0); G.tlA = new THREE.Vector3(0, 0, 1); G.spOn = G.tlOn = false; G.sw = false; return G; }
+const holdDz = v => { const m = (Math.abs(v) - HOLD.dz) / (1 - HOLD.dz); return m > 0 ? Math.sign(v) * m * m : 0; };
+const _hsL = { x: 0, y: 0 }, _hsR = { x: 0, y: 0 };
+function holdStick(c, hand, out) {
+  out.x = out.y = 0;
+  let k = null;
+  for (let i = 0; i < XR.ctrls.length; i++) { const x = XR.ctrls[i]; if (x.src && x.g.visible && x.src.handedness === hand) { k = x; break; } }
+  const gp = k && k.src.gamepad;
+  if (!gp || !gp.axes || gp.axes.length < 4 || (k !== c && steers(k) && k.grab.id !== c.grab.id)) return out;
+  out.x = holdDz(gp.axes[2]); out.y = holdDz(gp.axes[3]);
+  return out;
+}
+const HS = { sx: 0, sy: 0, px: 0, py: 0 };
 function holdSticks(c, G, dt, lo, hi) {
-  if (xrWalking()) return;
-  const [lx, ly] = holdStick(c, 'left'), [rx, ry] = holdStick(c, 'right');
-  if (ly) G.kz = clamp(G.kz * Math.exp(-ly * HOLD.grow * dt), Math.min(lo, 1), Math.max(hi, 1));
-  G.sth += (lx + rx) * HOLD.turn * dt;
-  if (ry) G.reach = clamp(G.reach * Math.exp(-ry * HOLD.push * dt), 0.15, 8);
+  HS.sx = HS.sy = HS.px = HS.py = 0;
+  if (xrWalking()) { G.spOn = G.tlOn = false; return HS; }
+  const L = holdStick(c, 'left', _hsL), R = holdStick(c, 'right', _hsR), o = carryOther(c, G.target, G.id), sw = holdTrig(c) || (!!o && holdTrig(o));
+  if (sw !== !!G.sw) { G.sw = sw; G.spOn = G.tlOn = false; }
+  const S = sw ? R : L, P = sw ? L : R;
+  HS.sx = S.x; HS.sy = S.y; HS.px = P.x; HS.py = P.y;
+  if (HS.sy) G.kz = clamp(G.kz * Math.exp(-HS.sy * HOLD.grow * dt), Math.min(lo, 1), Math.max(hi, 1));
+  if (HS.py) G.reach = clamp(G.reach * Math.exp(-HS.py * HOLD.push * dt), 0.15, 8);
+  return HS;
 }
+const OWN_ORDER = [1, 2, 0], _ow = new THREE.Vector3(), _oh = new THREE.Vector3(), _ou = new THREE.Vector3(), _oq = new THREE.Quaternion();
+function ownNear(q, d, skip, out) {
+  let best = 1, bd = -1, sg = 1;
+  for (let n = 0; n < 3; n++) {
+    const i = OWN_ORDER[n];
+    if (i === skip) continue;
+    const v = _ow.set(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0).applyQuaternion(q).dot(d), m = Math.abs(v);
+    if (m > bd + 1e-9) { bd = m; best = i; sg = v < 0 ? -1 : 1; }
+  }
+  out.set(best === 0 ? sg : 0, best === 1 ? sg : 0, best === 2 ? sg : 0);
+  return best;
+}
+const ownUp = (q, out, skip) => ownNear(q, _xY, skip === undefined ? -1 : skip, out);
+function ownFacing(q, mid, head, out, skip) {
+  const up = skip >= 0 ? skip : ownNear(q, _xY, -1, _ou);
+  _oh.copy(head).sub(mid);
+  if (_oh.lengthSq() < 1e-12) _oh.set(0, 0, 1).applyQuaternion(q);
+  return ownNear(q, _oh.normalize(), up, out);
+}
+const ownTurn = (sq, axis, a) => (a ? sq.multiply(_oq.setFromAxisAngle(axis, a)) : sq);
+const ownIdx = v => (v.x ? 0 : v.y ? 1 : 2);
 function holdRange(it, G) {
   const s = G.s0, mn = Math.min(s.x, s.y, s.z), mx = Math.max(s.x, s.y, s.z);
-  const [a, b] = it.kind === 'o' ? [1e-4 / mx, 1e4 / mx] : it.kind === 'c' ? [0.05 / mn, 100 / mx] : it.kind === 'p' ? [0.01 / mn, 100 / mx] : it.kind === 'v' ? [0.2 / mn, 20 / mx] : it.kind === 'd' ? [0.05 / mn, 20 / mx]
-    : it.kind === 'x' ? [0.01 / mn, 50 / mx] : it.kind === 's' ? [0.1 / G.rr, 20 / G.rr] : [1, 1];
-  return [Math.max(1 / 20, a), Math.min(20, b)];
+  const a = it.kind === 'o' ? 1e-4 / mx : it.kind === 'c' ? 0.05 / mn : it.kind === 'p' ? 0.01 / mn : it.kind === 'v' ? 0.2 / mn : it.kind === 'd' ? 0.05 / mn : it.kind === 'x' ? 0.01 / mn : it.kind === 's' ? 0.1 / G.rr : 1;
+  const b = it.kind === 'o' ? 1e4 / mx : it.kind === 'c' ? 100 / mx : it.kind === 'p' ? 100 / mx : it.kind === 'v' ? 20 / mx : it.kind === 'd' ? 20 / mx : it.kind === 'x' ? 50 / mx : it.kind === 's' ? 20 / G.rr : 1;
+  HR.lo = Math.max(1 / 20, a); HR.hi = Math.min(20, b);
+  return HR;
 }
-const _hm = new THREE.Vector3(), _hq = new THREE.Quaternion();
+const HR = { lo: 1, hi: 1 };
+const _hW = new THREE.Quaternion(), _hM = new THREE.Vector3();
+function holdTurn(it, G, dt, tilts) {
+  const spin = HS.px + (tilts ? 0 : HS.sx), tilt = tilts ? HS.sx : 0;
+  if (!spin) G.spOn = false;
+  if (!tilt) G.tlOn = false;
+  if (!spin && !tilt) return;
+  const H = it.holder;
+  _hW.copy(_mi).invert().multiply(H.quaternion).multiply(G.sq);
+  if (spin && !G.spOn) { ownUp(_hW, G.spA, tilt && G.tlOn ? ownIdx(G.tlA) : -1); G.spOn = true; }
+  if (tilt && !G.tlOn) {
+    _hM.set(0, 0, 0);
+    if (it.kind === 'o' && it.model) _hM.copy(it.proxy.position).multiply(G.s0).applyQuaternion(H.quaternion);
+    ownFacing(_hW, GL.world.localToWorld(_hM.add(H.position)), XR.head, G.tlA, spin && G.spOn ? ownIdx(G.spA) : -1); G.tlOn = true;
+  }
+  if (spin) ownTurn(G.sq, G.spA, spin * HOLD.turn * dt);
+  if (tilt) ownTurn(G.sq, G.tlA, -tilt * HOLD.turn * dt);
+}
+const _hm = new THREE.Vector3();
 function holdApply(it, G) {
-  const H = it.holder, k = G.kz, th = G.sth;
-  if (it.kind === 's') { it.carryR = clamp(r2(G.rr * k), 0.1, 20); return; }
-  const off = it.kind === 'o' && it.model ? _hm.copy(it.proxy.position).multiply(G.s0).applyQuaternion(H.quaternion) : _hm.set(0, 0, 0);
-  if (it.kind !== 'e') H.scale.copy(G.s0).multiplyScalar(k);
-  H.position.add(off).sub(off.multiplyScalar(it.kind === 'e' ? 1 : k).applyAxisAngle(_xY, th));
-  if (th) H.quaternion.premultiply(_hq.setFromAxisAngle(_xY, th));
+  const H = it.holder, model = it.kind === 'o' && it.model;
+  if (it.kind === 's') { it.carryR = clamp(r2(G.rr * G.kz), 0.1, 20); return; }
+  if (model) H.position.add(_hm.copy(it.proxy.position).multiply(G.s0).applyQuaternion(H.quaternion));
+  if (it.kind !== 'e') H.scale.copy(G.s0).multiplyScalar(G.kz);
+  H.quaternion.multiply(G.sq);
+  if (model) H.position.sub(_hm.copy(it.proxy.position).multiply(H.scale).applyQuaternion(H.quaternion));
+}
+function carryOther(c, target, id) {
+  for (let i = 0; i < XR.ctrls.length; i++) { const k = XR.ctrls[i]; if (k !== c && k.grab && k.grab.target === target && k.grab.id === id && k.src && k.g.visible) return k; }
+  return null;
 }
 const _mq = new THREE.Quaternion(), _mi = new THREE.Quaternion(), _mv = new THREE.Vector3(), _me = new THREE.Euler();
 function carryItem(c, dt) {
   const G = c.grab, it = STU.items.get(G.id);
   if (!it) { c.grab = null; XR.lost = true; return; }
-  const o = XR.ctrls.find(k => k !== c && k.grab && k.grab.target === 'item' && k.grab.id === G.id && k.src && k.g.visible);
+  const o = carryOther(c, 'item', G.id);
   GL.world.updateWorldMatrix(true, false);
   _mi.copy(GL.world.getWorldQuaternion(_mq)).invert();
   if (o && !G.vis && (it.kind === 'o' || it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd')) {
@@ -23559,27 +23645,31 @@ function carryItem(c, dt) {
   }
   if (o) { if (c.i < o.i) return; }
   if (G.two) xrRegrip(c);
+  if (!G.sq) holdInit(G);
   const rec = !!REC && REC.id === it.id;
-  holdSticks(c, G, dt, ...(rec || G.vis ? [1, 1] : holdRange(it, G)));
+  if (rec || G.vis) holdSticks(c, G, dt, 1, 1);
+  else { const r = holdRange(it, G); holdSticks(c, G, dt, r.lo, r.hi); }
   _gq.setFromRotationMatrix(c.g.matrix).multiply(G.q0);
   _gv.copy(G.p0).sub(G.o0).multiplyScalar(G.reach);
   if (_gv.length() > 30) _gv.setLength(30);
   _gv.applyQuaternion(_gq).add(c.o);
   it.holder.position.copy(GL.world.worldToLocal(_gv));
   if (it.kind !== 's') {
+    const tilts = XR.free && it.kind !== 'c';
     let q;
-    if (XR.free && it.kind !== 'c') q = _mq.copy(_gq).multiply(G.r0);
+    if (tilts) q = _mq.copy(_gq).multiply(G.r0);
     else { _me.setFromQuaternion(_gq, 'YXZ'); q = _mq.setFromAxisAngle(_xY, _me.y).multiply(G.r0); }
     it.holder.quaternion.copy(q.premultiply(_mi));
+    holdTurn(it, G, dt, tilts && !(rec && REC.floor));
   }
   holdApply(it, G); wkTouch(it.holder);
-  if (it.kind === 'c') it.holder.rotation.set(0, new THREE.Euler().setFromQuaternion(it.holder.quaternion, 'YXZ').y, 0);
+  if (it.kind === 'c') it.holder.rotation.set(0, _me.setFromQuaternion(it.holder.quaternion, 'YXZ').y, 0);
   if (rec) recStep(); else if (G.wear) gogCarry(c, it); else carryWrite(it);
 }
 function carryGroup(c, dt) {
   const G = c.grab, g = STU.items.get(G.id);
   if (!g || g.kind !== 'g' || !g.base) { c.grab = null; groupLetGo(c, G); return; }
-  const T = g.T, o = XR.ctrls.find(k => k !== c && k.grab && k.grab.target === 'group' && k.grab.id === G.id && k.src && k.g.visible);
+  const T = g.T, o = carryOther(c, 'group', G.id);
   GL.items.updateWorldMatrix(true, false);
   if (o) {
     if (c.i < o.i) return;
@@ -23591,6 +23681,7 @@ function carryGroup(c, dt) {
   } else {
     if (G.two) groupRegrip(c);
     holdSticks(c, G, dt, 1 / 20 / G.k0, 20 / G.k0);
+    G.sth += (HS.sx + HS.px) * HOLD.turn * dt;
     _gq.setFromRotationMatrix(c.g.matrix).multiply(G.q0);
     _gv.copy(G.p0).sub(G.o0).multiplyScalar(G.reach);
     if (_gv.length() > 30) _gv.setLength(30);
@@ -23738,7 +23829,7 @@ function xrPoint(c, dt) {
   c.hk = hk;
   if (c.press && c.press.kind === 'bar' && c.press.seek && hit && hit.kind === 'bar' && hit.id === c.press.id && hit.key === 'seek' && Math.abs(hit.frac - (c.press.frac || 0)) > 0.002) { c.press.frac = hit.frac; screenBarPress(hit.id, 'seek', hit.frac); }
   paintXR(c, c.src.gamepad, dt);
-  if (c.wantPress) { c.wantPress = false; xrPress(c); XR.pickStale = true; }
+  if (c.wantPress) { c.wantPress = false; if (!trigOnly(c)) { xrPress(c); XR.pickStale = true; } }
   if (c.grab) { const p0 = pT(); carry(c, dt); if (PRF.on) PRF.carry = (PRF.carry || 0) + performance.now() - p0; }
   if (c.press && c.press.kind === 'panel' && c.press.r.drag && hit && hit.kind === 'panel' && hit.P === c.press.P) c.press.r.drag(hit.x, hit.y);
   const gp = c.src.gamepad;
@@ -24798,7 +24889,7 @@ function sigFoot() {
 }
 const footHint = () => (!editOn() ? (STU.scene ? 'Walk about: trigger cubes show and hide things as you go.' + (XR.clear ? ' Left stick: ' + (stickMode() === 'move' ? 'move' : 'walk') + '. Right stick: turn.' : '') : 'Pick a scene on the panel.')
   : HOST.room && HOST.room.inRoom() && HOST.anchor.locked('globe') ? HOST.room.gripHint
-  : 'Trigger: select (pointing at nothing: none, or the model you stand in; a group\'s member: the group, again: the member). Grip: carry' + (XR.free ? ' and turn' : '') + '; both grips size an object, a cut-out or a group; a corner of a cube or a cut-out stretches it.' + (!XR.clear ? ' A stick on the panel scrolls it.' : stickMode() === 'move' ? ' Sticks: moving you, also carrying (click one twice: the studio\'s).' : ' Sticks: walk, turn (on the panel: scroll; carrying: steer).'));
+  : 'Trigger: select (pointing at nothing: none, or the model you stand in; a group\'s member: the group, again: the member). Grip: carry' + (XR.free ? ' and turn' : '') + '; both grips size an object, a cut-out or a group; a corner of a cube or a cut-out stretches it.' + (!XR.clear ? ' A stick on the panel scrolls it.' : stickMode() === 'move' ? ' Sticks: moving you, also carrying (click one twice: the studio\'s).' : ' Sticks: walk, turn (on the panel: scroll; carrying: steer, and its hand\'s trigger swaps them).'));
 function drawFoot(ctx, P) {
   if (APP.mode === 'story') {
     const playing = APP.playing, bx = 28, by = 40;
@@ -25149,7 +25240,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'c96074add20faa7d';
+const STUDIO_BUILD = 'bb684c6bb5108a0b';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
