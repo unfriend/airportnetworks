@@ -25,7 +25,7 @@
 - 1305: All the way in (`packages/dive/`, a story package on the Experiments set) (7.6 KB)
 - 1378: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 1429: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (19.4 KB)
-- 1631: From CLAUDE.md (6.4 KB)
+- 1632: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1571,7 +1571,8 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
   dive's `dgOct` computed three of seven octaves for nothing around you, where a cap of 40 px on screen shortens the loop:
   the city 1.87 +/- 0.19 ms a frame faster, the river 0.70 +/- 0.02 (`diveOctave` already skipped them).
 - A branch whose result is mixed in by a weight: test the weight first, with what the branch needs least of (the dive's
-  dome: `g < 0.2 uK` as a squared test, no `sqrt`). Its branch ran on 94 % of the view where it showed on 9 %: 0.3 ms.
+  dome: `g < 0.2 uK` as a squared test, no `sqrt`). Its branch ran on 94 % of the view where it showed on 9 %: about
+  0.3 ms (marginal, 2 SE only in a rerun).
 - A normal bent in a model's own frame (the spools' lobes and cord): pass the model view times the instance from the
   vertex stage (two unit columns as varyings), not four `dFdx`/`dFdy` and three crosses a pixel: 0.42 +/- 0.14 ms.
 - Not every cut of shaded pixels gains: the fat's four sines skipped on 99 % of the cut face gained 0.02 +/- 0.23 ms. A

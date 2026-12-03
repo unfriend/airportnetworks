@@ -158,9 +158,9 @@ called only when over two standard errors):
 | the Alps' relief (`dive.relief`) | river into city | 0.14 ± 0.04 | yes, under 0.2 |
 | the spools' shading (`dive.spool`) | chromatin | 0.47 ± 0.14 (0.29 ± 0.19 in a first run) | yes |
 | the dome and the fat together | liver | 0.50 ± 0.19 (0.25 ± 0.21) | yes |
-| the dome (`dive.dome`) | liver | 0.29 ± 0.15, 0.44 ± 0.25 | no (1.9 SE) |
+| the dome (`dive.dome`) | liver | 0.29 ± 0.15, 0.44 ± 0.25 (pooled 0.33 ± 0.13) | 2.5 SE only pooled; its cheaper way kept |
 | the fat (`dive.fat`) | skin | 0.32 ± 0.48, 0.24 ± 0.42 | no: the band drifts 1.9 ms there |
-| the veil (`dive.veil`) | skin | 0.23 ± 0.10, 0.15 ± 0.09 | no |
+| the veil (`dive.veil`) | skin | 0.23 ± 0.10, 0.15 ± 0.09 (pooled 0.19 ± 0.07) | about 0.2, not settled (the band drifts at t 90) |
 | the city's lights, the block lights, the clouds, the shadow dots | city, park, river, skin | 0.12 at most | no |
 | the rounded mitochondria (`dive.mito`) | cell, nucleus | -0.18 ± 0.01, -0.16 ± 0.11 | the look is the cheaper |
 
@@ -171,13 +171,14 @@ against the look as it ships in one job, then made the code itself; harness pict
   the region's, the city's, the park's and the picnic's grounds, the blocks, the lights, the grass). Around you the
   octaves are capped at 40 px on screen, so three of the region's seven octaves, two of the city's six and one of the
   lights' five weighed 0 and were computed anyway. The weight comes from uniforms, so the same octaves are out for every
-  pixel: no divergent branch, the picture the same to the bit (0 pixels differ at recording s 30, 40, 47, 65; the Earth
-  at 5.5). **The city 1.87 ± 0.19 ms a frame faster, the river 0.70 ± 0.02** (job `20261203-060327-nx1h`): more than
+  pixel: no divergent branch, the picture the same to the bit (0 pixels differ at recording s 30, 40, 47, 65 and the Earth
+  at 5.5, as the builder reported; the pair kept is s 40, `ramps-t36.36-*`). **The city 1.87 ± 0.19 ms a frame faster, the river 0.70 ± 0.02** (job `20261203-060327-nx1h`): more than
   the ramps cost, as every ground pays it.
 - **The dome's branch runs only where the dome shows** (`packages/dive/src/sets/body.js`, the cut face): the weight's
   test `g < 0.2 uK` done first as a squared test without the `sqrt`. Around you the branch ran on 148,000 of 256,000
   pixels at recording s 110.5 and 241,000 at 115.4; now on 3,800 and 23,700. The same picture (0 pixels differ). **0.28
-  ± 0.23 and 0.30 ± 0.14 ms in the liver** (jobs `nx1h`, `20261203-061735-331k`).
+  ± 0.23 and 0.30 ± 0.14 ms in the liver** (jobs `nx1h`, `20261203-061735-331k`): a marginal gain, over two standard
+  errors only in the rerun (pooled 0.29 ± 0.12), kept because the picture is the same.
 - **The spools' bent normal is carried into view space by the vertex stage** (`packages/dive/src/sets/chromatin.js`,
   `dnucLit`'s `o.axes` in `nucleus.js`): the model view times the instance, two unit columns as varyings, instead of four
   screen derivatives, three crosses and their lengths a pixel. 49 of 256,000 pixels differ at recording s 220 (largest
@@ -189,14 +190,24 @@ against the look as it ships in one job, then made the code itself; harness pict
 
 Pictures, each pair the look as it ships and the cheaper way (in the scratch folder of the session, not kept in the
 repository): the harness around you (`ramps-t36.36-*`, `dome-z-1.72-*`, `fat-z-1.2-*`, `spool-t200-*`), the headset's left
-eye in job `20261203-062436-g2ne` (the city at 40 and 47, the liver at 115.4, the chromatin at 220): the same picture.
+eye in job `20261203-062436-g2ne` (the city at 40 and 47, the liver at 115.4, the chromatin at 220). The headset's pairs
+are a plausibility check only: nothing tells them apart by eye, but the passthrough and the lamps' flicker make them
+differ as much as the ramps on and off at s 50 (`8yeo`), where the harness finds a real difference; the same picture
+rests on the harness pairs.
 
 **The ceilings before and after** (the look round of each band against its earlier way, one job each): the city 0.79 ±
 0.30 then 0.48 ± 0.13; the skin 0.09 ± 0.07 then 0.15 ± 0.01; the liver 0.50 ± 0.19 then 0.21 ± 0.19; the river 0.79 ±
 0.05 then 0.28 ± 0.01; the spools 0.47 ± 0.14 then 0.01 ± 0.08 (job `20261203-062735-wpd1`). The look as it ships
 measured 10.4 ms in the city, 10.1 in the skin, 9.6 in the liver, 9.0 in the river and 11.0 in the chromatin, against
 13.5, 12.0, 11.0, 10.6 and 12.5 in the jobs before; those are different jobs hours apart (a band moves up to 1 ms run to
-run), so only the B - A of one job is a measurement.
+run), so only the B - A of one job is a measurement. The skin's ceiling did not change beyond the noise.
+
+**The whole story, the deploy's dive (`84403cd5`) against the final code (`365d2d11`)**, four `whole dive` runs (jobs
+`9whq`, `zs8d` before; `qhhe`, `y3kd` after; table and bands: `docs/headset-runs-2026-12-03.md`, part 4): 10.46 ms a
+frame before, 10.14 after, 3.5 fewer missed frames a second. By band (slices wholly inside a band): the city 2.1 ms
+faster, the skin 0.8, the chromatin 0.7 (its size uncertain; the spools by the `ab`, 0.42), the liver 0.6 (noisy), the
+river 0.2; the lobules (16 to 17 ms), the cells, the nucleus and the rest unchanged. The skin's and the liver's gains
+are larger than any `ab` there; where they come from is not measured.
 
 **Left for the owner** (no cheaper way found that holds the look; not switched off):
 
@@ -204,11 +215,12 @@ run), so only the B - A of one job is a measurement.
   decades, against 4.5 to 3.9), and the roofs keep the ground's colour until the blocks are 0.6 up (against 0.35), so the
   ground runs both its colour paths and the blocks the ground's for longer. **0.38 ± 0.12 ms a frame in the city** after
   the octaves' saving (0.44 ± 0.17 before). Pictures: the harness around you at recording s 37 and 50, on and off
-  (`ramps-t33.64-*`, `ramps-t45.45-*`: at 50 the roofs differ by up to 59 of 255 on 32,900 pixels), and the headset at
+  (`ramps-off-t33.64-{shipped,off}`, `ramps-off-t45.45-*`: at 50 the roofs differ by up to 59 of 255 on 32,900 pixels), and the headset at
   50 (job `20261203-064642-8yeo`). The owner decides whether the smoother hand-over is worth 0.4 ms.
 
 **What is left** (said as the method allows: a share of a band's rise of 3 December that no switch explains is called
-only when the ceiling plus two standard errors stays under the lowest of that band's rises, measured across days):
+only when the ceiling plus two standard errors stays under the lowest of that band's rises, measured across days; those
+rises compare other commits on release v267 and are not paired with the whole runs above):
 
 - City: at least 0.23 ms of its rise (1.62 to 2.64) no switch explains (the ceiling 0.79 ± 0.30). Skin: at least 0.44 ms
   (0.67 to 2.05 against 0.09 ± 0.07). Cell: its rise (0.34 to 0.94) has no switch that costs: the rounded mitochondria

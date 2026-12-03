@@ -150,7 +150,7 @@ their defaults (nothing changes).
 - The frame-time round (3 December 2026, `docs/dive-look/README.md`): each switch measured in one `ab` job; a cheaper way
   of drawing the same picture was tried as a third value (`'cheap'`) and, where it won, became the code itself: the
   ground's octaves of weight 0 skipped (`dgOct`, globe.js: the city 1.87 ms, the river 0.70 ms a frame), the dome's branch
-  only where the dome shows (body.js: 0.3 ms in the liver), the spools' normal carried by the vertex stage's axes
+  only where the dome shows (body.js: about 0.3 ms in the liver, marginal: over two standard errors only in a rerun), the spools' normal carried by the vertex stage's axes
   (chromatin.js, `dnucLit`'s `o.axes`: 0.42 ms in the chromatin band). The switches keep their two values: the look
   (`true`) and the earlier way (`false`); the earlier way draws with the cheaper code too.
 

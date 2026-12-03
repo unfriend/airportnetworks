@@ -169,12 +169,16 @@ look drawn a cheaper way, the switch's third value `'cheap'`), job `20261203-060
 | --- | --- | ---: | ---: | --- | --- |
 | the ground's octaves of weight 0 skipped (`dgOct`) | city, 33.5, 18 s | -1.87 | 0.19 | 35.9 to 24.0 | yes |
 | the same | river, 22, 11 s | -0.70 | 0.02 | 15.1 to 5.5 (GPU 92.8 to 84.8 %) | yes |
-| the dome's branch only where it shows | liver, 104.5, 12 s | -0.28, -0.30 | 0.23, 0.14 | 11.6 to 7.9; 10.1 to 7.1 | yes (`20261203-061735-331k`, 3 rounds) |
+| the dome's branch only where it shows | liver, 104.5, 12 s | -0.28, -0.30 | 0.23, 0.14 | 11.6 to 7.9; 10.1 to 7.1 | yes, a marginal gain (1.2 SE, then 2.1 SE in `20261203-061735-331k`, 3 rounds; pooled -0.29 ± 0.12): the same picture, so kept |
 | the fat's sines only where fat can show | liver, 104.5, 12 s | -0.02 | 0.23 | 11.5 to 11.1 | no |
 | the spools' normal from the vertex stage | chromatin, 207, 18 s | -0.42 | 0.14 | 28.5 to 25.1 | yes |
 
 The headset's pictures of each pair (job `20261203-062436-g2ne`: the city at recording s 40 and 47, the liver at 115.4,
-the chromatin at 220) show the same picture; their pixels differ only by the passthrough and the lamps' flicker.
+the chromatin at 220; overlay `3e3d4f3a`, whose cheaper arms are the final code) are only a plausibility check: by eye
+nothing tells a pair apart, but the passthrough and the lamps' flicker make a pair differ as much as the ramps on and off
+at s 50 (job `20261203-064642-8yeo`), where the harness shows a real difference. That the picture is the same rests on the
+harness around you (`docs/dive-look/README.md`, "The frame-time round"); no picture compares the final overlay with the
+deploy's dive.
 
 **The ceilings again, after** (the overlay `365d2d11`, job `20261203-062735-wpd1`; arm B the earlier way, which now draws
 with the cheaper code too):
@@ -189,8 +193,57 @@ with the cheaper code too):
 | E1 city (the ramps alone) | -0.44, 0.17, 13.56 | -0.38, 0.12, 10.77 |
 
 A's own frame time comes from different jobs, hours apart, and a band moves by up to 1 ms between runs: only the B - A
-of one job is a measurement. Not seen: looking up, sideways and behind; whether the pictures look the same to a person in
-the headset.
+of one job is a measurement. The skin's ceiling (0.09 ± 0.07, then 0.15 ± 0.01) did not change beyond the noise. Not
+seen: looking up, sideways and behind; whether the pictures look the same to a person in the headset.
+
+**The whole story before and after** (`bench.mjs whole dive`, release networks-v269; before: the test place's dive
+`84403cd5`, the look as it shipped; after: the overlay `365d2d11`, the final code; run in the order before, after, after,
+before):
+
+| Run | Job | Mean ms | Missed a second | Longest ms | GPU busy |
+| --- | --- | ---: | ---: | ---: | ---: |
+| before 1 | `20261203-065048-9whq` | 10.48 | 20.9 | 45 | 94 % |
+| after 1 | `20261203-065711-qhhe` | 10.18 | 17.9 | 43 | 92 % |
+| after 2 | `20261203-065712-y3kd` | 10.09 | 16.5 | 24 | 92 % |
+| before 2 | `20261203-080018-zs8d` | 10.43 | 20.4 | 37 | 94 % |
+
+The whole story is about 0.32 ms a frame and 3.5 missed frames a second better. The two after runs were queued in an
+earlier try and taken over from its notes, not queued by the agent that read them: their open steps show `365d2d11`.
+`zs8d` was sent with `--any-fp` (the tool expects the worktree's fingerprint after the overlay is cleared); its open step
+shows `84403cd5`.
+
+By band (mean ms of the 5 s slices, the two runs of each code averaged; a slice counts only when its whole 5 s lie in one
+band, by the slices' mean start over the four runs, so the slices at recording s 22, 34, 53, 77, 102, 120, 139, 157,
+176 and 225 are left out; the pairs are after 1 - before 1 and after 2 - before 2):
+
+| Band | Slices at s | Before | After | After - before | Pairs |
+| --- | --- | ---: | ---: | ---: | --- |
+| Earth | 4, 10, 16 | 8.43 | 8.40 | -0.03 | -0.03, -0.03 |
+| River | 28 | 8.61 | 8.42 | -0.19 | -0.18, -0.20 |
+| City | 40, 47 | 13.21 | 11.07 | -2.14 | -2.30, -1.98 |
+| Park | 59, 65, 71 | 8.45 | 8.44 | -0.01 | -0.01, -0.01 |
+| Through the skin | 83, 90, 96 | 9.97 | 9.20 | -0.77 | -0.83, -0.71 |
+| Liver | 108, 114 | 10.11 | 9.53 | -0.58 | -1.04, -0.12 |
+| Lobules | 127, 133 | 16.70 | 16.66 | -0.04 | 0.00, -0.08 |
+| Among the cells | 145, 151 | 13.61 | 13.63 | +0.02 | -0.02, +0.05 |
+| Inside one cell | 164, 170 | 10.61 | 10.59 | -0.02 | -0.01, -0.02 |
+| Nucleus | 182, 188, 194, 201 | 11.72 | 11.78 | +0.06 | +0.14, -0.02 |
+| Chromatin | 207, 213, 219 | 12.60 | 11.91 | -0.69 | -0.24, -1.13 |
+| Double helix | 231, 238, 244, 250 | 8.42 | 8.43 | +0.01 | +0.02, -0.01 |
+
+- **The city** gains about 2 ms, as the octaves' `ab` said (1.87). The edge slice at s 34 (half river, half city) falls
+  from 14.6 to 11.4 ms; **the river** itself gains only about 0.2 ms: the `ab`'s 0.70 for the river measured a stretch
+  that runs into the city's ground from s 31.6.
+- **The skin** (-0.77, the pairs agree) and **the liver** (-0.58, pairs -1.04 and -0.12) gain more than any `ab` there
+  shows (the dome about 0.3), and no job says where from: the octaves' saving also reaches the picnic's grounds, but it
+  was measured only in the city and the river (an `ab` of it at s 85 to 100 would say). The liver is noisy: the same code
+  measured 12.35 and 14.79 ms at s 102.
+- **The chromatin**: the same sign as the spools' `ab` (0.42 ± 0.14), its size uncertain: one slice (s 213) gains 2.3 ms
+  in both pairs, and the same code differs by up to 1.8 ms between runs at s 219. Read the spools by the `ab`.
+- **The lobules** (16 to 17 ms, GPU 98 %) and **the cells** did not change; the slice at s 139 (the lobules' last view,
+  16.1 ms in all four runs) is an edge slice and is left out.
+- Run-to-run noise is about 0.1 ms a band where nothing changed, more in the liver and the chromatin. The 3 December
+  bands of part 3 compare other commits on release v267 and are not paired with these runs.
 
 ## Earlier in the same session
 
