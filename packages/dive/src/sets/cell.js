@@ -21,6 +21,8 @@
 // lozenge's 20; the cell band's budget, test H, holds 40,000) with cristae on the cut; 0 draws the old lozenge prism (20
 // triangles, the new shading): the headset's measure decides
 const DCELL_FOGD = 8, DCELL_FOGC = 'uDMed * 1.25', DX_MITO_ROUND = 6, DCELL_MEND = 0.75;
+// (DX_MITO_ROUND also read through the bench, dxAb in dive.js: dive.mito, 0 or 3 to 12 sides; else the built shape)
+const dcellNr = d => { const v = +dxAb('mito', d); return v === 0 || (Number.isInteger(v) && v >= 3 && v <= 12) ? v : d; };
 
 // the shared vertex chunk: the content frame (DIVE.u's uCI), lowered onto the plane and into the core
 // (around you, uDSur: lowered only inside the clear room, diveCh; outside it the cell stands whole)
@@ -74,6 +76,10 @@ SETS.cell = function (K) {
       if (mk.uMLim) mk.uMLim.value = lim;
       const nm = on ? diveRingCount(mk.RM, s, lim) : 0, ne = on ? diveRingCount(mk.RE, s, lim) : 0, ng = on ? diveRingCount(mk.RG, s, lim) : 0;
       mk.mito.visible = nm > 0; mk.mito.count = nm;
+      // (the bench's dive.mito, dive.js dxAb: another shape's geometry, built once when first asked; outside a job the
+      // number is always DX_MITO_ROUND and nothing changes)
+      const nr = dcellNr(mk.nr0);
+      if (nr !== mk.nr && mk.mitoGeo) { const g = mk.mgs[nr] || (mk.mgs[nr] = mk.mitoGeo(nr)); mk.mito.geometry = g.mg; mk.mtri = g.mtri; mk.nr = nr; }
       mk.er.visible = ne > 0; mk.eg.setDrawRange(0, ne * 2);
       mk.gly.visible = ng > 0; mk.gg.setDrawRange(0, ng);
       if (on) {
@@ -183,59 +189,68 @@ void main() {
       if (dlobKeep(m)) ms.push({ p: toCell(m), a: dlobMitoA(id) });
     }
     const A = D.MA, C = D.MC, H = D.MH, NR = DX_MITO_ROUND;
-    const mp = [], mn = [], mi = [];
-    if (NR) {
-      // rings along x: the pole, the body's two ends (DCELL_MEND C in from the poles: blunt ends), the pole: 4 NR
-      // triangles (24 at 6, inside the band's budget); a vertex at the top (y H), the ring widened so its width is C;
-      // the smooth normals turn from the axis at the poles to round at the body, so the shading models a capsule
-      const xs = [[-A, 0, -(A - C)], [-(A - DCELL_MEND * C), 1, null], [A - DCELL_MEND * C, 1, null], [A, 0, A - C]];
-      const zs = 1 / Math.max(...Array.from({ length: NR }, (_, k) => Math.abs(Math.cos(Math.PI / 2 + 2 * Math.PI * k / NR))));
-      const idx = [];
-      xs.forEach(([x, r, xc], j) => {
-        idx.push([]);
-        const n = r ? NR : 1;
-        for (let k = 0; k < n; k++) {
-          const th = Math.PI / 2 + 2 * Math.PI * k / NR, y = r * H * Math.sin(th), z = r * C * zs * Math.cos(th);
-          idx[j].push(mp.length / 3); mp.push(x, y, z);
-          const nn = xc === null ? [0, y / H, z / C] : [Math.sign(x), 0, 0], nl = Math.hypot(...nn) || 1;
-          mn.push(nn[0] / nl, nn[1] / nl, nn[2] / nl);
+    // (the geometry for NR sides round, or the lozenge at 0: a function, so the bench's dive.mito, dive.js dxAb, can build
+    // another once when first asked; 3 December 2026)
+    const mitoGeo = NR => {
+      const mp = [], mn = [], mi = [];
+      if (NR) {
+        // rings along x: the pole, the body's two ends (DCELL_MEND C in from the poles: blunt ends), the pole: 4 NR
+        // triangles (24 at 6, inside the band's budget); a vertex at the top (y H), the ring widened so its width is C;
+        // the smooth normals turn from the axis at the poles to round at the body, so the shading models a capsule
+        const xs = [[-A, 0, -(A - C)], [-(A - DCELL_MEND * C), 1, null], [A - DCELL_MEND * C, 1, null], [A, 0, A - C]];
+        const zs = 1 / Math.max(...Array.from({ length: NR }, (_, k) => Math.abs(Math.cos(Math.PI / 2 + 2 * Math.PI * k / NR))));
+        const idx = [];
+        xs.forEach(([x, r, xc], j) => {
+          idx.push([]);
+          const n = r ? NR : 1;
+          for (let k = 0; k < n; k++) {
+            const th = Math.PI / 2 + 2 * Math.PI * k / NR, y = r * H * Math.sin(th), z = r * C * zs * Math.cos(th);
+            idx[j].push(mp.length / 3); mp.push(x, y, z);
+            const nn = xc === null ? [0, y / H, z / C] : [Math.sign(x), 0, 0], nl = Math.hypot(...nn) || 1;
+            mn.push(nn[0] / nl, nn[1] / nl, nn[2] / nl);
+          }
+        });
+        for (let j = 0; j + 1 < xs.length; j++) {
+          const P = idx[j], Q = idx[j + 1];
+          for (let k = 0; k < NR; k++) {
+            const k1 = (k + 1) % NR;
+            if (P.length === 1) mi.push(P[0], Q[k], Q[k1]);
+            else if (Q.length === 1) mi.push(P[k], Q[0], P[k1]);
+            else mi.push(P[k], Q[k], Q[k1], P[k], Q[k1], P[k1]);
+          }
         }
-      });
-      for (let j = 0; j + 1 < xs.length; j++) {
-        const P = idx[j], Q = idx[j + 1];
-        for (let k = 0; k < NR; k++) {
-          const k1 = (k + 1) % NR;
-          if (P.length === 1) mi.push(P[0], Q[k], Q[k1]);
-          else if (Q.length === 1) mi.push(P[k], Q[0], P[k1]);
-          else mi.push(P[k], Q[k], Q[k1], P[k], Q[k1], P[k1]);
-        }
+      } else {
+        const ring = [[A, 0], [A - C, C], [-(A - C), C], [-A, 0], [-(A - C), -C], [A - C, -C]];
+        ring.forEach((v, k) => {   // the sides: a quad each
+          const w = ring[(k + 1) % 6], nx = w[1] - v[1], nz = -(w[0] - v[0]), nl = Math.hypot(nx, nz), b0 = mp.length / 3;
+          for (const [x, z, y] of [[v[0], v[1], -H], [w[0], w[1], -H], [w[0], w[1], H], [v[0], v[1], H]]) { mp.push(x, y, z); mn.push(nx / nl, 0, nz / nl); }
+          mi.push(b0, b0 + 2, b0 + 1, b0, b0 + 3, b0 + 2);
+        });
+        const t0 = mp.length / 3;
+        for (const v of ring) { mp.push(v[0], H, v[1]); mn.push(0, 1, 0); }
+        mi.push(t0, t0 + 2, t0 + 1, t0, t0 + 3, t0 + 2, t0, t0 + 5, t0 + 3, t0 + 3, t0 + 5, t0 + 4);
+        const f0 = mp.length / 3;   // (the floor: in a ball and on a page it faces away, never drawn)
+        for (const v of ring) { mp.push(v[0], -H, v[1]); mn.push(0, -1, 0); }
+        mi.push(f0, f0 + 2, f0 + 1, f0, f0 + 3, f0 + 2, f0, f0 + 5, f0 + 3, f0 + 3, f0 + 5, f0 + 4);
       }
-    } else {
-      const ring = [[A, 0], [A - C, C], [-(A - C), C], [-A, 0], [-(A - C), -C], [A - C, -C]];
-      ring.forEach((v, k) => {   // the sides: a quad each
-        const w = ring[(k + 1) % 6], nx = w[1] - v[1], nz = -(w[0] - v[0]), nl = Math.hypot(nx, nz), b0 = mp.length / 3;
-        for (const [x, z, y] of [[v[0], v[1], -H], [w[0], w[1], -H], [w[0], w[1], H], [v[0], v[1], H]]) { mp.push(x, y, z); mn.push(nx / nl, 0, nz / nl); }
-        mi.push(b0, b0 + 2, b0 + 1, b0, b0 + 3, b0 + 2);
-      });
-      const t0 = mp.length / 3;
-      for (const v of ring) { mp.push(v[0], H, v[1]); mn.push(0, 1, 0); }
-      mi.push(t0, t0 + 2, t0 + 1, t0, t0 + 3, t0 + 2, t0, t0 + 5, t0 + 3, t0 + 3, t0 + 5, t0 + 4);
-      const f0 = mp.length / 3;   // (the floor: in a ball and on a page it faces away, never drawn)
-      for (const v of ring) { mp.push(v[0], -H, v[1]); mn.push(0, -1, 0); }
-      mi.push(f0, f0 + 2, f0 + 1, f0, f0 + 3, f0 + 2, f0, f0 + 5, f0 + 3, f0 + 3, f0 + 5, f0 + 4);
-    }
-    // (the winding is fixed below: each triangle faces its normal)
-    for (let k = 0; k < mi.length; k += 3) {
-      const p = j => [mp[3 * mi[j]], mp[3 * mi[j] + 1], mp[3 * mi[j] + 2]], a = p(k), b = p(k + 1), c = p(k + 2);
-      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-      const N = [0, 1, 2].map(q => mn[3 * mi[k] + q] + mn[3 * mi[k + 1] + q] + mn[3 * mi[k + 2] + q]);
-      if (n[0] * N[0] + n[1] * N[1] + n[2] * N[2] < 0) { const x = mi[k + 1]; mi[k + 1] = mi[k + 2]; mi[k + 2] = x; }
-    }
-    mk.mtri = mi.length / 3;
-    const mg = new THREE.BufferGeometry();
-    mg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(mp), 3)); mg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(mn), 3));
-    mg.setIndex(mi); mg.computeBoundingSphere();
+      // (the winding is fixed below: each triangle faces its normal)
+      for (let k = 0; k < mi.length; k += 3) {
+        const p = j => [mp[3 * mi[j]], mp[3 * mi[j] + 1], mp[3 * mi[j] + 2]], a = p(k), b = p(k + 1), c = p(k + 2);
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        const N = [0, 1, 2].map(q => mn[3 * mi[k] + q] + mn[3 * mi[k + 1] + q] + mn[3 * mi[k + 2] + q]);
+        if (n[0] * N[0] + n[1] * N[1] + n[2] * N[2] < 0) { const x = mi[k + 1]; mi[k + 1] = mi[k + 2]; mi[k + 2] = x; }
+      }
+      const mg = new THREE.BufferGeometry();
+      mg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(mp), 3)); mg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(mn), 3));
+      mg.setIndex(mi); mg.computeBoundingSphere();
+      return { mg, mtri: mi.length / 3 };
+    };
+    const mgo = mitoGeo(NR), mg = mgo.mg;
+    mk.mtri = mgo.mtri; mk.nr = mk.nr0 = NR; mk.mitoGeo = mitoGeo; mk.mgs = { [NR]: mgo };
     const f6 = x => (+x).toFixed(6);
+    // (the two lines of the shader that differ by the shape: the cut's test and the membranes' depth; nr: rounded or not)
+    const mCut = nr => `if (back || ${nr ? 'vCut > 0.999' : 'n.y > 0.5'}) {`;
+    const mDe = nr => `float de = back ? 1.0 : ${nr ? `min(${f6(C)} - abs(vL.z), ((${f6(A)} - abs(vL.x)) / ${f6(DCELL_MEND)} - abs(vL.z)) * ${f6(DCELL_MEND / Math.hypot(1, DCELL_MEND))})` : `min(${f6(C)} - abs(vL.z), (${f6(A)} - abs(vL.x) - abs(vL.z)) * 0.7071)`};`;
     const mm = new THREE.ShaderMaterial({
       uniforms: Object.assign({ uH: { value: H }, uMLim: mk.uMLim }, mk.u),
       vertexShader: `${DCELL_FLAT}
@@ -279,11 +294,11 @@ void main() {
   float df = max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5)))), ndv = abs(dot(normalize(vNV), normalize(vVV)));
   vec3 base = ${dpalV3(DPAL.mito)};
   vec3 c = mix(vec3(0.40, 0.19, 0.33), base, 0.15 + 0.85 * df) * 0.86 + base * 0.14 + vec3(1.0, 0.80, 0.60) * 0.35 * pow(1.0 - ndv, 2.5);
-  if (back || ${NR ? 'vCut > 0.999' : 'n.y > 0.5'}) {
+  ${mCut(NR)}
     // the cut: a dark matrix, the outer membrane, a gap, the inner membrane, and cristae as curved lamellae reaching in
     // from alternate sides, each its own length (µm: vL, the body's own frame; the detail comes in by size)
     float aa = 1.0 / max(uPxum, 1e-4);
-    float de = back ? 1.0 : ${NR ? `min(${f6(C)} - abs(vL.z), ((${f6(A)} - abs(vL.x)) / ${f6(DCELL_MEND)} - abs(vL.z)) * ${f6(DCELL_MEND / Math.hypot(1, DCELL_MEND))})` : `min(${f6(C)} - abs(vL.z), (${f6(A)} - abs(vL.x) - abs(vL.z)) * 0.7071)`};
+    ${mDe(NR)}
     float om = 1.0 - smoothstep(0.035, 0.035 + aa, de), im = smoothstep(0.075, 0.075 + aa, de) * (1.0 - smoothstep(0.105, 0.105 + aa, de));
     float zc = vL.z / ${f6(C)}, u = vL.x * 3.0 + 0.3 * zc * zc, k = floor(u), st = abs(fract(u) - 0.5), sd = mod(k, 2.0) * 2.0 - 1.0;
     float reach = 0.55 + 0.3 * fract(sin(k * 12.9898 + 4.1) * 43758.5453);
@@ -301,6 +316,9 @@ void main() {
       side: THREE.DoubleSide,
     });
     mk.mito = new THREE.InstancedMesh(mg, mm, ms.length);
+    // (the bench's dive.mito, dive.js dxAb: the shader's two lines for the other shape; the geometry swaps in update)
+    const msw = [[false, mCut(NR), mCut(!NR), 'mito'], [false, mDe(NR), mDe(!NR), 'mito']];
+    dxReg(mm, () => { msw[0][0] = msw[1][0] = !dcellNr(NR) !== !NR; return msw; });
     // nearest the focus first (the rings), each placed less the focus, turned about up (three's turn is the other way)
     const mc = new Float64Array(ms.length * 3);
     ms.forEach((o, k) => { mc[3 * k] = o.p[0]; mc[3 * k + 1] = o.p[1]; mc[3 * k + 2] = o.p[2]; });

@@ -21,8 +21,9 @@
 
 // The look review (December 2026): each switch below turns one costlier part of the cut face off in one line (the liver
 // band is the GPU's dearest; measure on the headset before keeping)
+// (each also read through the bench, dxAb in dive.js: dive.veil, dive.dome, dive.fat; false there takes its define out)
 const DX_BODY_VEIL = true;   // the cut arrives as a veil: see-through at its rim for its first quarter decade (blended)
-const DX_BODY_DOME = true;   // the liver's glossy dome seen through the last of the wall (a sqrt and a pow a pixel)
+const DX_BODY_DOME = true;   // the liver's glossy dome seen through the last of the wall (a sqrt and a pow a pixel where it shows)
 const DX_BODY_FAT = true;    // the fat as lobules with pale septa (four sines a pixel; the added part only: the fat's ochre
                              // colour is the new look either way)
 
@@ -208,7 +209,7 @@ SETS.body = function (K) {
     // face shows the way in from there, and the flank's glass would show organs from the side)
     const G = B.glass, glass = sm(G[0], G[1], lf) * (1 - sm(G[2], G[3], lf));
     // the cut's veil: from where the plane comes under the skin's top, over a quarter of a decade (pure in Z)
-    const veil = DX_BODY_VEIL ? sm(lfCut, lfCut + 0.25, lf) : 1;
+    const veil = dxAb('veil', DX_BODY_VEIL) ? sm(lfCut, lfCut + 0.25, lf) : 1;   // (dxAb: the bench's dive.veil)
     return { f, lf, plane, wS, wB, fine: lf > -1.0, glass, cut: plane < B.topOver, veil };
   };
   const mk = {};
@@ -462,8 +463,11 @@ void main() {
 #ifdef DBODY_DOME
   // the liver's glossy dome seen through the last of the wall: under the plane by g (m), its colour comes in as the dome
   // nears, lit as liver.js's capsule (its patch's colour, the one light) with a broad highlight; at g 0 it is the capsule
-  vec2 dq = p.xy - uDC.xy; float r2 = uDR * uDR - dot(dq, dq);
-  if (r2 > 0.0) {
+  // (only where its weight is over 0, g under 0.2 uK, tested without the sqrt: around you the branch ran on 94 % of the
+  // view at recording s 115 and the dome showed on 9 % of it; the same picture, 0.3 ms a frame less in the liver, the
+  // frame-time round of 3 December 2026)
+  vec2 dq = p.xy - uDC.xy; float r2 = uDR * uDR - dot(dq, dq), gh = p.z - uDC.z - 0.2 * uK;
+  if (r2 > 0.0 && (gh < 0.0 || gh * gh < r2)) {
     float zt = sqrt(r2), g = p.z - uDC.z - zt;
     vec3 nd = vec3(dq, zt) / uDR, l = vec3(-0.4536, 0.6048, 0.6552);
     // (liver.js's mk.lm: ambient 0.31, the broad highlight 0.10 with exponent 8 about the reflected light)
@@ -484,6 +488,12 @@ void main() {
     Object.assign(mk.fm.uniforms, DIVE.u, { uUnder: { value: 0 } });
     mk.face = new THREE.Mesh(fg, mk.fm); mk.face.frustumCulled = false;
     diveRoom(K, set, mk.face);   // (around you: the wall's layers round you as you pass through it)
+    // (the bench's switches dive.veil, dive.dome, dive.fat, dive.js dxAb, 3 December 2026: each takes its define out of the
+    // face's shader and its room's; one kept list, only its flags change)
+    const bsw = [[false, '#define DBODY_VEIL', '', 'veil'], [false, '#define DBODY_DOME', '', 'dome'], [false, '#define DBODY_FAT', '', 'fat']];
+    const bfl = () => { bsw[0][0] = !dxAb('veil', DX_BODY_VEIL); bsw[1][0] = !dxAb('dome', DX_BODY_DOME); bsw[2][0] = !dxAb('fat', DX_BODY_FAT); return bsw; };
+    dxReg(mk.fm, bfl);
+    for (const r of set.rooms) if (r.face === mk.face) dxReg(r.room.material, bfl);
     // ------------------------------------------------------------------------------------------------ the speck --
     const pg = new THREE.BufferGeometry();
     pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(B.toBody([0, 0, 0.0]).map((x, i) => x - F[i])), 3));

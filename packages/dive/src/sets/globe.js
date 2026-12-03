@@ -196,7 +196,11 @@ float dgOct(vec3 x, float pxkm, float lo, float hi, int n) {
     if (i >= n) break;
     float k = k0 - float(i), lam = exp2(k), px = lam * pxkm;
     float a = smoothstep(lo, 2.0 * lo, px) * (1.0 - smoothstep(0.5 * hi, hi, px));
-    s += a * diveNoise(x / lam + k * 7.31); w += a;
+    // (an octave of weight 0 is not computed: pxkm is a uniform, so the same ones are out for every pixel, no divergent
+    // branch, and the picture is the same to the bit. Around you uDOctHi caps hi at 40 px, so three of the region's seven
+    // octaves, two of the city's six and one of the lights' five weighed 0 and were computed anyway: the headset's city
+    // 1.9 ms a frame faster, the river 0.7 ms (the frame-time round, 3 December 2026, docs/dive-look/README.md))
+    if (a > 0.0) { s += a * diveNoise(x / lam + k * 7.31); w += a; }
   }
   return w > 0.0 ? s / w : 0.5;
 }
@@ -214,6 +218,22 @@ void main() {
   vWN = mat3(modelMatrix) * aDir; vWV = cameraPosition - (modelMatrix * vec4(position, 1.0)).xyz; vWS = mat3(modelMatrix) * uSun;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
+// (the Alps' relief, its own text so the bench's switch dive.relief (dive.js dxAb; city.js dgrSw, the grounds that paste
+// this shader) can swap it for the earlier way, DGEO_RELIEF_OLD: a patch of rock and snow, no slope on screen; 3 December 2026)
+const DGEO_RELIEF = `  // the Alps as relief, not a patch: the mask's edge broken by the same noise, snow only on the highest of it, rock
+  // elsewhere, each ridge lit on one side and blue-dark on the other by the noise's slope on screen (no new taps)
+  float h = n * 0.45 + fine * 0.55, peak = smoothstep(0.42, 0.72, h), relief = smoothstep(0.25, 0.75, alps + (h - 0.5) * 0.6);
+  float rg = clamp(dot(vec2(dFdx(h), dFdy(h)), vec2(-0.6, 0.8)) * 14.0, -1.0, 1.0);
+  vec3 rock = mix(vec3(0.07, 0.075, 0.09), vec3(0.30, 0.28, 0.27), dayA), snow = mix(vec3(0.12, 0.11, 0.14), vec3(0.86, 0.80, 0.82), dayA);
+  // (valleys keep the land's own colour, ridges rock, the highest snow)
+  vec3 alp = mix(mix(landN, landD, day) * 0.85, mix(rock, snow, smoothstep(0.58, 0.8, h)), smoothstep(0.3, 0.6, h)) * mix(vec3(0.6, 0.68, 0.95), vec3(1.2, 1.06, 0.9), 0.5 + 0.5 * rg)
+    + vec3(1.0, 0.5, 0.42) * dusk * 0.25 * peak * (0.6 + 0.6 * max(rg, 0.0));
+  vec3 col = mix(mix(seaN, seaD, day), mix(landN, landD, day), land);
+  col = mix(col, alp, relief * land * 0.9);`;
+const DGEO_RELIEF_OLD = `  float peak = smoothstep(0.42, 0.72, n * 0.45 + fine * 0.55), relief = smoothstep(0.2, 0.8, alps);
+  vec3 rock = mix(vec3(0.09, 0.085, 0.09), vec3(0.36, 0.33, 0.34), dayA), snow = mix(vec3(0.12, 0.11, 0.14), vec3(0.86, 0.74, 0.76), dayA);
+  vec3 col = mix(mix(seaN, seaD, day), mix(landN, landD, day), land);
+  col = mix(col, mix(rock, snow, peak * relief) + vec3(1.0, 0.5, 0.42) * dusk * 0.25 * peak, relief * land * 0.9);`;
 const DGEO_GROUND_F = `
 uniform sampler2D uLand, uPatch;
 uniform vec3 uSun;
@@ -248,16 +268,7 @@ void main() {
   vec3 seaN = vec3(0.025, 0.045, 0.10), seaD = vec3(0.05, 0.15, 0.32);
   // (the night land cool slate, so the lights are the only warm thing on it: the review of the look)
   vec3 landN = vec3(0.07, 0.09, 0.14) * (0.8 + 0.4 * n), landD = mix(vec3(0.15, 0.19, 0.11), vec3(0.24, 0.21, 0.14), n) * (0.85 + 0.3 * fine);
-  // the Alps as relief, not a patch: the mask's edge broken by the same noise, snow only on the highest of it, rock
-  // elsewhere, each ridge lit on one side and blue-dark on the other by the noise's slope on screen (no new taps)
-  float h = n * 0.45 + fine * 0.55, peak = smoothstep(0.42, 0.72, h), relief = smoothstep(0.25, 0.75, alps + (h - 0.5) * 0.6);
-  float rg = clamp(dot(vec2(dFdx(h), dFdy(h)), vec2(-0.6, 0.8)) * 14.0, -1.0, 1.0);
-  vec3 rock = mix(vec3(0.07, 0.075, 0.09), vec3(0.30, 0.28, 0.27), dayA), snow = mix(vec3(0.12, 0.11, 0.14), vec3(0.86, 0.80, 0.82), dayA);
-  // (valleys keep the land's own colour, ridges rock, the highest snow)
-  vec3 alp = mix(mix(landN, landD, day) * 0.85, mix(rock, snow, smoothstep(0.58, 0.8, h)), smoothstep(0.3, 0.6, h)) * mix(vec3(0.6, 0.68, 0.95), vec3(1.2, 1.06, 0.9), 0.5 + 0.5 * rg)
-    + vec3(1.0, 0.5, 0.42) * dusk * 0.25 * peak * (0.6 + 0.6 * max(rg, 0.0));
-  vec3 col = mix(mix(seaN, seaD, day), mix(landN, landD, day), land);
-  col = mix(col, alp, relief * land * 0.9);
+${DGEO_RELIEF}
   col += vec3(0.07, 0.09, 0.14) * sheen * (0.35 + 0.65 * dusk);
   // (the dusk's warmth: faint on the land, the last light on the peaks)
   col += vec3(0.55, 0.28, 0.12) * dusk * mix(0.108, 0.07 + 0.11 * peak * relief, land);
@@ -281,6 +292,9 @@ function dgeoGroundMat(K, set, unitKm) {
   });
   Object.assign(m, DGEO_OFFSET);
   diveClip(m, { shell: true });
+  // (the bench's switch dive.relief, dive.js dxAb: one kept list, only its flag changes)
+  const sw = [[false, DGEO_RELIEF, DGEO_RELIEF_OLD, 'relief']];
+  dxReg(m, () => { sw[0][0] = dxAb('relief', true) !== true; return sw; });
   set.mats.push(m);
   return m;
 }

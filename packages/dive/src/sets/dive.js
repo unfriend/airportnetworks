@@ -67,6 +67,40 @@ const dpalV3 = c => 'vec3(' + dpalRGB(c).map(x => x.toFixed(4)).join(', ') + ')'
 const ZF = k => { const f = FACTS[k]; return f && isFinite(f.n) && f.n > 0 ? f.n : 1; };
 const ZL = k => Math.log10(ZF(k));
 
+// ------------------------------------------------------------------------------ the bench's look switches --
+// (3 December 2026, the dive's frame time: the headset measured the look round at +0.7 ms a frame, all of it the GPU's,
+// and the owner asked for one switch at a time on the headset.) Each DX_ constant of the look round, and three of its
+// changes that had none (lights: the city's new pattern of lights; relief: the Alps' relief in the ground shader the
+// globe, the region and the city share; stage: the picnic's dimming), is read through dxAb('<name>', <its value>) where
+// it takes effect: every frame, or as a material's shader text (dxReg, applied each frame of a bench page by diveDx), so
+// one bench `ab` job (tools/bench/SPEC.md section 23) compares it on and off in one session. Outside a bench job that set
+// it HOST.bench.ab gives the default (bench mode needs developer mode), and with no HOST.bench (any other page, the
+// harness, the tests) dxAb gives the default and diveDx never runs: the story is exactly as before. This device's only,
+// in memory; never in state() or collab.state(). 'dive.dx': a comma list of these names, each at its earlier way
+// (DX_OLD), so one switch turns a band's whole look round off (the ceiling). README.md, "Switches for the bench".
+const DX_OLD = { ramps: false, blocklight: false, lights: false, relief: false, cloud: false, shadows: false, stage: 0, veil: false, dome: false, fat: false, mito: 0, spool: false };
+function dxAb(name, dflt) {
+  if (typeof HOST === 'undefined' || !HOST.bench || !HOST.bench.ab) return dflt;
+  const all = HOST.bench.ab('dive.dx', '');
+  return HOST.bench.ab('dive.' + name, all && name in DX_OLD && (',' + all + ',').indexOf(',' + name + ',') >= 0 ? DX_OLD[name] : dflt);
+}
+// a material whose fragment shader holds switchable text: swaps() gives [[on, from, to], ...] at the moment; while on,
+// each `from` of the text as built is replaced by its `to`. three keeps each material's compiled programs, so each
+// variant compiles once (in the ab step's settle) and the built text comes back exactly. DIVE_DX.n counts the changes and
+// DIVE_DX.on names the swaps in force (for the bench's proof that a switch took effect: HOST.cur.peek('DIVE_DX'))
+const DX_MATS = [], DIVE_DX = { n: 0, on: '' };
+function dxReg(m, swaps) { if (m) DX_MATS.push({ m, swaps }); return m; }
+function diveDx() {
+  let on = '';
+  for (const e of DX_MATS) {
+    const m = e.m, f0 = m.userData.dxF0 || (m.userData.dxF0 = m.fragmentShader);
+    let f = f0;
+    for (const s of e.swaps()) if (s[0] && f.indexOf(s[1]) >= 0) { f = f.split(s[1]).join(s[2]); on += (on ? ',' : '') + s[3]; }
+    if (f !== m.fragmentShader) { m.fragmentShader = f; m.needsUpdate = true; DIVE_DX.n++; }
+  }
+  DIVE_DX.on = on;
+}
+
 // ------------------------------------------------------------------------------------------------- the clock --
 // Built from the rate (section 1): each band a constant rate r_i; at each boundary r changes along a symmetric cosine
 // ramp of half-width h = max(2, |dr| pi / slope) seconds centred on it; the first band starts with a cosine ramp from 0

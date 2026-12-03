@@ -114,10 +114,14 @@ export async function overlayCmd(sub, keys, O) {
   const sh = v => (v && v.shell ? v.shell : {});
   if (!theirs) die('The relay serves no version.json: it does not serve the app (--static).');
   if (sh(mine).id !== sh(theirs).id || sh(mine).n !== sh(theirs).n) die(`The test place serves shell ${cell(sh(theirs).n)} (${String(sh(theirs).id || '-').slice(0, 8)}), this checkout ${cell(sh(mine).n)} (${String(sh(mine).id || '-').slice(0, 8)}): ${+sh(theirs).n > +sh(mine).n ? 'this checkout is behind, pull first (git fetch origin dev && git merge origin/dev).' : +sh(theirs).n < +sh(mine).n ? 'push to dev first.' : 'push to dev first, or pull if the test place\'s is the newer.'}`);
+  // (a version.json that differs from the deploy's only in the entries of the packages being put is no shell change:
+  // tools/release.mjs run after a package-only change writes that package's new fingerprint there, 3 December 2026)
+  const sameBut = (a, b) => { const c = v => { const o = JSON.parse(JSON.stringify(v || {})); if (o.packages) for (const k of keys) delete o.packages[k]; return JSON.stringify(o); }; return c(a) === c(b); };
   const gs = spawnSync('git', ['-C', root, 'status', '--porcelain'], { encoding: 'utf8' });
   if (gs.status === 0) {
     const changed = gs.stdout.split('\n').map(l => l.slice(3).trim().replace(/^.* -> /, '').replace(/^"|"$/g, '')).filter(Boolean)
-      .filter(f => { const s = f.split('/'); return s[0] !== 'packages' && ((s.length === 1 && APP_TOP.has(s[0])) || (s.length > 1 && APP_DIRS.has(s[0]))); });
+      .filter(f => { const s = f.split('/'); return s[0] !== 'packages' && ((s.length === 1 && APP_TOP.has(s[0])) || (s.length > 1 && APP_DIRS.has(s[0]))); })
+      .filter(f => !(f === 'version.json' && sameBut(mine, theirs)));
     if (changed.length) die(`${changed.join(', ')} changed here: shell files are not overlaid, push them.`);
   }
   const ov = await status0();

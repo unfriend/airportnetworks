@@ -1983,6 +1983,40 @@ const dpalV3 = c => 'vec3(' + dpalRGB(c).map(x => x.toFixed(4)).join(', ') + ')'
 const ZF = k => { const f = FACTS[k]; return f && isFinite(f.n) && f.n > 0 ? f.n : 1; };
 const ZL = k => Math.log10(ZF(k));
 
+// ------------------------------------------------------------------------------ the bench's look switches --
+// (3 December 2026, the dive's frame time: the headset measured the look round at +0.7 ms a frame, all of it the GPU's,
+// and the owner asked for one switch at a time on the headset.) Each DX_ constant of the look round, and three of its
+// changes that had none (lights: the city's new pattern of lights; relief: the Alps' relief in the ground shader the
+// globe, the region and the city share; stage: the picnic's dimming), is read through dxAb('<name>', <its value>) where
+// it takes effect: every frame, or as a material's shader text (dxReg, applied each frame of a bench page by diveDx), so
+// one bench `ab` job (tools/bench/SPEC.md section 23) compares it on and off in one session. Outside a bench job that set
+// it HOST.bench.ab gives the default (bench mode needs developer mode), and with no HOST.bench (any other page, the
+// harness, the tests) dxAb gives the default and diveDx never runs: the story is exactly as before. This device's only,
+// in memory; never in state() or collab.state(). 'dive.dx': a comma list of these names, each at its earlier way
+// (DX_OLD), so one switch turns a band's whole look round off (the ceiling). README.md, "Switches for the bench".
+const DX_OLD = { ramps: false, blocklight: false, lights: false, relief: false, cloud: false, shadows: false, stage: 0, veil: false, dome: false, fat: false, mito: 0, spool: false };
+function dxAb(name, dflt) {
+  if (typeof HOST === 'undefined' || !HOST.bench || !HOST.bench.ab) return dflt;
+  const all = HOST.bench.ab('dive.dx', '');
+  return HOST.bench.ab('dive.' + name, all && name in DX_OLD && (',' + all + ',').indexOf(',' + name + ',') >= 0 ? DX_OLD[name] : dflt);
+}
+// a material whose fragment shader holds switchable text: swaps() gives [[on, from, to], ...] at the moment; while on,
+// each `from` of the text as built is replaced by its `to`. three keeps each material's compiled programs, so each
+// variant compiles once (in the ab step's settle) and the built text comes back exactly. DIVE_DX.n counts the changes and
+// DIVE_DX.on names the swaps in force (for the bench's proof that a switch took effect: HOST.cur.peek('DIVE_DX'))
+const DX_MATS = [], DIVE_DX = { n: 0, on: '' };
+function dxReg(m, swaps) { if (m) DX_MATS.push({ m, swaps }); return m; }
+function diveDx() {
+  let on = '';
+  for (const e of DX_MATS) {
+    const m = e.m, f0 = m.userData.dxF0 || (m.userData.dxF0 = m.fragmentShader);
+    let f = f0;
+    for (const s of e.swaps()) if (s[0] && f.indexOf(s[1]) >= 0) { f = f.split(s[1]).join(s[2]); on += (on ? ',' : '') + s[3]; }
+    if (f !== m.fragmentShader) { m.fragmentShader = f; m.needsUpdate = true; DIVE_DX.n++; }
+  }
+  DIVE_DX.on = on;
+}
+
 // ------------------------------------------------------------------------------------------------- the clock --
 // Built from the rate (section 1): each band a constant rate r_i; at each boundary r changes along a symmetric cosine
 // ramp of half-width h = max(2, |dr| pi / slope) seconds centred on it; the first band starts with a cosine ramp from 0
@@ -3404,7 +3438,11 @@ float dgOct(vec3 x, float pxkm, float lo, float hi, int n) {
     if (i >= n) break;
     float k = k0 - float(i), lam = exp2(k), px = lam * pxkm;
     float a = smoothstep(lo, 2.0 * lo, px) * (1.0 - smoothstep(0.5 * hi, hi, px));
-    s += a * diveNoise(x / lam + k * 7.31); w += a;
+    // (an octave of weight 0 is not computed: pxkm is a uniform, so the same ones are out for every pixel, no divergent
+    // branch, and the picture is the same to the bit. Around you uDOctHi caps hi at 40 px, so three of the region's seven
+    // octaves, two of the city's six and one of the lights' five weighed 0 and were computed anyway: the headset's city
+    // 1.9 ms a frame faster, the river 0.7 ms (the frame-time round, 3 December 2026, docs/dive-look/README.md))
+    if (a > 0.0) { s += a * diveNoise(x / lam + k * 7.31); w += a; }
   }
   return w > 0.0 ? s / w : 0.5;
 }
@@ -3422,6 +3460,22 @@ void main() {
   vWN = mat3(modelMatrix) * aDir; vWV = cameraPosition - (modelMatrix * vec4(position, 1.0)).xyz; vWS = mat3(modelMatrix) * uSun;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
+// (the Alps' relief, its own text so the bench's switch dive.relief (dive.js dxAb; city.js dgrSw, the grounds that paste
+// this shader) can swap it for the earlier way, DGEO_RELIEF_OLD: a patch of rock and snow, no slope on screen; 3 December 2026)
+const DGEO_RELIEF = `  // the Alps as relief, not a patch: the mask's edge broken by the same noise, snow only on the highest of it, rock
+  // elsewhere, each ridge lit on one side and blue-dark on the other by the noise's slope on screen (no new taps)
+  float h = n * 0.45 + fine * 0.55, peak = smoothstep(0.42, 0.72, h), relief = smoothstep(0.25, 0.75, alps + (h - 0.5) * 0.6);
+  float rg = clamp(dot(vec2(dFdx(h), dFdy(h)), vec2(-0.6, 0.8)) * 14.0, -1.0, 1.0);
+  vec3 rock = mix(vec3(0.07, 0.075, 0.09), vec3(0.30, 0.28, 0.27), dayA), snow = mix(vec3(0.12, 0.11, 0.14), vec3(0.86, 0.80, 0.82), dayA);
+  // (valleys keep the land's own colour, ridges rock, the highest snow)
+  vec3 alp = mix(mix(landN, landD, day) * 0.85, mix(rock, snow, smoothstep(0.58, 0.8, h)), smoothstep(0.3, 0.6, h)) * mix(vec3(0.6, 0.68, 0.95), vec3(1.2, 1.06, 0.9), 0.5 + 0.5 * rg)
+    + vec3(1.0, 0.5, 0.42) * dusk * 0.25 * peak * (0.6 + 0.6 * max(rg, 0.0));
+  vec3 col = mix(mix(seaN, seaD, day), mix(landN, landD, day), land);
+  col = mix(col, alp, relief * land * 0.9);`;
+const DGEO_RELIEF_OLD = `  float peak = smoothstep(0.42, 0.72, n * 0.45 + fine * 0.55), relief = smoothstep(0.2, 0.8, alps);
+  vec3 rock = mix(vec3(0.09, 0.085, 0.09), vec3(0.36, 0.33, 0.34), dayA), snow = mix(vec3(0.12, 0.11, 0.14), vec3(0.86, 0.74, 0.76), dayA);
+  vec3 col = mix(mix(seaN, seaD, day), mix(landN, landD, day), land);
+  col = mix(col, mix(rock, snow, peak * relief) + vec3(1.0, 0.5, 0.42) * dusk * 0.25 * peak, relief * land * 0.9);`;
 const DGEO_GROUND_F = `
 uniform sampler2D uLand, uPatch;
 uniform vec3 uSun;
@@ -3456,16 +3510,7 @@ void main() {
   vec3 seaN = vec3(0.025, 0.045, 0.10), seaD = vec3(0.05, 0.15, 0.32);
   // (the night land cool slate, so the lights are the only warm thing on it: the review of the look)
   vec3 landN = vec3(0.07, 0.09, 0.14) * (0.8 + 0.4 * n), landD = mix(vec3(0.15, 0.19, 0.11), vec3(0.24, 0.21, 0.14), n) * (0.85 + 0.3 * fine);
-  // the Alps as relief, not a patch: the mask's edge broken by the same noise, snow only on the highest of it, rock
-  // elsewhere, each ridge lit on one side and blue-dark on the other by the noise's slope on screen (no new taps)
-  float h = n * 0.45 + fine * 0.55, peak = smoothstep(0.42, 0.72, h), relief = smoothstep(0.25, 0.75, alps + (h - 0.5) * 0.6);
-  float rg = clamp(dot(vec2(dFdx(h), dFdy(h)), vec2(-0.6, 0.8)) * 14.0, -1.0, 1.0);
-  vec3 rock = mix(vec3(0.07, 0.075, 0.09), vec3(0.30, 0.28, 0.27), dayA), snow = mix(vec3(0.12, 0.11, 0.14), vec3(0.86, 0.80, 0.82), dayA);
-  // (valleys keep the land's own colour, ridges rock, the highest snow)
-  vec3 alp = mix(mix(landN, landD, day) * 0.85, mix(rock, snow, smoothstep(0.58, 0.8, h)), smoothstep(0.3, 0.6, h)) * mix(vec3(0.6, 0.68, 0.95), vec3(1.2, 1.06, 0.9), 0.5 + 0.5 * rg)
-    + vec3(1.0, 0.5, 0.42) * dusk * 0.25 * peak * (0.6 + 0.6 * max(rg, 0.0));
-  vec3 col = mix(mix(seaN, seaD, day), mix(landN, landD, day), land);
-  col = mix(col, alp, relief * land * 0.9);
+${DGEO_RELIEF}
   col += vec3(0.07, 0.09, 0.14) * sheen * (0.35 + 0.65 * dusk);
   // (the dusk's warmth: faint on the land, the last light on the peaks)
   col += vec3(0.55, 0.28, 0.12) * dusk * mix(0.108, 0.07 + 0.11 * peak * relief, land);
@@ -3489,6 +3534,9 @@ function dgeoGroundMat(K, set, unitKm) {
   });
   Object.assign(m, DGEO_OFFSET);
   diveClip(m, { shell: true });
+  // (the bench's switch dive.relief, dive.js dxAb: one kept list, only its flag changes)
+  const sw = [[false, DGEO_RELIEF, DGEO_RELIEF_OLD, 'relief']];
+  dxReg(m, () => { sw[0][0] = dxAb('relief', true) !== true; return sw; });
   set.mats.push(m);
   return m;
 }
@@ -3861,6 +3909,7 @@ const DX_CLOUD = true;        // the clouds' shadows drifting over the park (fal
 const DX_LONG_RAMPS = true;   // the longer ramps of the city's look: the region's colours give way over Z 4.7 to 3.8, the
                               // roofs take the ground's colour until the blocks are 0.6 up (false: 4.5 to 3.9 and 0.35, as
                               // before: the ground and the roofs run their costly paths for less of the band)
+// (each also read through the bench, dxAb in dive.js: dive.blocklight, dive.cloud, dive.ramps; dgrSw below)
 const DGR = {
   // places (illustrative: the meadow by the wheel, the wheel, the ring road's centre), lat and lon
   spot: [48.21550, 16.39464],     // the picnic on the meadow south-west of the wheel (150 m): the park's and the picnic's frames
@@ -3879,6 +3928,8 @@ const DGR = {
   // the review of the one shot: two changes of character in a second each at recording 40 and 49)
   base: DX_LONG_RAMPS ? [4.7, 3.8] : [4.5, 3.9],   // Z: the region's colours give way to the city's (uBaseW 1 to 0)
   lightsMorph: [4.65, 3.95],      // Z: the lights leave the region's glow of Vienna for where people live
+  // (the bench's switches, dgrBase and dgrMorph: the other way of dive.ramps, the lights' earlier morph for dive.lights)
+  baseAlt: DX_LONG_RAMPS ? [4.5, 3.9] : [4.7, 3.8], lightsMorphOld: [4.45, 4.05],
   lightsDim: [4.05, 3.4],         // Z: then dim to street lights as the blocks come
   day: [4.1, 2.5], dayMax: 0.85,  // Z: dusk over the city to the last sun on the park (uDay 0 to dayMax)
   blocksUp: [3.66, 3.35], blockR: 4600, blockClear: 380,   // Z the blocks rise over (from 3.66 as before, not 3.95: an earlier start drew one more call and 20,000 more triangles around you at Z 3.8); m about the spot they stand in and keep clear
@@ -3892,6 +3943,23 @@ const dgrClamp = x => (x < 0 ? 0 : x > 1 ? 1 : x);
 const dgrSmooth = (a, b, x) => { const t = dgrClamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 // a ramp over Z from z0 (0) to z1 (1), z0 > z1 (zooming in)
 const dgrRamp = (Z, r) => dgrSmooth(r[0], r[1], Z);
+// the bench's switches (dive.js dxAb; outside a bench job always DGR.base, DGR.lightsMorph): the region's colours' ramp
+// (dive.ramps), the lights' morph (dive.lights)
+const dgrBase = () => (dxAb('ramps', DX_LONG_RAMPS) === DX_LONG_RAMPS ? DGR.base : DGR.baseAlt);
+const dgrMorph = () => (dxAb('lights', true) === true ? DGR.lightsMorph : DGR.lightsMorphOld);
+// the shader text each switch swaps (dxReg), in every material that paints the city's ground (its three grounds, the
+// blocks): the lights, the Alps' relief (globe.js's ground pasted in, dgrRegionSrc), and on the blocks their ramp and
+// their lights; one kept list, only its flags change
+const dgrK = r => `smoothstep(0.0, ${r ? '0.6' : '0.35'}, uH)`;
+function dgrSw(blocks) {
+  const sw = [[false, DGR_LIT, DGR_LIT_OLD, 'lights'], [false, DGR_HERE, DGR_HERE_OLD, 'lights'], [false, DGEO_RELIEF, DGEO_RELIEF_OLD, 'relief']];
+  if (blocks) sw.push([false, dgrK(DX_LONG_RAMPS), dgrK(!DX_LONG_RAMPS), 'ramps'], [false, `const bool DX_BLOCKLIGHT = ${DX_BLOCKLIGHT};`, `const bool DX_BLOCKLIGHT = ${!DX_BLOCKLIGHT};`, 'blocklight']);
+  return () => {
+    sw[0][0] = sw[1][0] = dxAb('lights', true) !== true; sw[2][0] = dxAb('relief', true) !== true;
+    if (blocks) { sw[3][0] = dxAb('ramps', DX_LONG_RAMPS) !== DX_LONG_RAMPS; sw[4][0] = dxAb('blocklight', DX_BLOCKLIGHT) !== DX_BLOCKLIGHT; }
+    return sw;
+  };
+}
 function dgrRng(seed) {   // mulberry32: seeded, never Math.random
   let a = seed >>> 0;
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -4143,6 +4211,43 @@ uniform vec2 uOff, uSpot, uRing;
 vec3 dgrCrown() { return mix(vec3(0.065, 0.095, 0.055), vec3(0.15, 0.27, 0.08), uDay); }
 ${DGR_CLOUD}
 `;
+// the lights (dgrLit, pasted at the end of DGR_FINE): its own text, so the bench's switch dive.lights can swap it
+const DGR_LIT = `// the lights: as the region's glow of Vienna at first (its pattern, its noise), then where people live (here)
+vec3 dgrLit(vec2 en, vec3 km, float pxm, float here) {
+  if (uLit < 0.001 || (uLs > 0.999 && here < 0.001)) return vec3(0.0);
+  float s = 0.0, sc = 0.0;
+  if (uLs < 0.999) s = smoothstep(0.48, 0.72, dgOct(km, pxm * 1000.0, 3.0, 40.0, 5));
+  if (uLs > 0.001) sc = smoothstep(0.5, 0.74, dgOct(km * 1.3 + 5.7, pxm * 1300.0, 1.5, 12.0, 4));
+  vec2 er = (en + uSpot) / uVR;
+  float g = max(0.0, exp(-dot(er, er) * 3.2) - 0.0408) / 0.9592;
+  // the city's own lights (as uLs comes in; at 0 exactly the region's glow): pin-points of lamps once a 9 m cell spans
+  // 2 px (one hash), the glow between them gathered (s squared), brightest in the old town and thinning out to the edge
+  float lamp = 0.0;
+  if (uLs > 0.001) {
+    float lc = 9.0 * pxm;
+    lamp = step(0.86, diveHash(vec3(floor(en / 9.0), 1.0))) * smoothstep(1.5, 4.0, lc) * (1.0 - smoothstep(40.0, 120.0, lc));
+    lamp *= mix(1.0, 2.5 * (1.0 - smoothstep(0.1, 0.3, length(fract(en / 9.0) - 0.5))), smoothstep(4.0, 12.0, lc));
+  }
+  float pat = mix(0.5 + 0.9 * s, 0.30 + 0.95 * sc * sc + 1.4 * lamp * min(here, 1.0), uLs);   // (the same mean, more spread, the lamps 1.4: gold glints that hold as the day comes)
+  float centre = mix(1.25, 0.45, smoothstep(1500.0, 12000.0, length(en - uRing)));
+  float lit = mix(g, here * uLk * centre, uLs) * pat * 0.85 * uLit * (1.0 - 0.45 * uDay / ${DGR.dayMax.toFixed(2)});   // (the lamps and lit footprints hold through the turn to day)
+  return mix(vec3(1.0, 0.72, 0.38), vec3(1.0, 0.84, 0.62), 0.6 * min(dgrRoadW, 1.0) * uLs) * min(lit, 1.6);
+}`;
+// (the earlier lights, before the look round of 2 December 2026: the bench's switch dive.lights false, with the earlier
+// share of light on the blocks and the streets, DGR_HERE_OLD, and the earlier morph, DGR.lightsMorphOld)
+const DGR_LIT_OLD = `// the lights: as the region's glow of Vienna at first (its pattern, its noise), then where people live (here)
+vec3 dgrLit(vec2 en, vec3 km, float pxm, float here) {
+  if (uLit < 0.001 || (uLs > 0.999 && here < 0.001)) return vec3(0.0);
+  float s = 0.0;
+  if (uLs < 0.999) s = smoothstep(0.48, 0.72, dgOct(km, pxm * 1000.0, 3.0, 40.0, 5));
+  if (uLs > 0.999) s = smoothstep(0.5, 0.74, dgOct(km * 1.3 + 5.7, pxm * 1300.0, 1.5, 12.0, 4));
+  else if (uLs > 0.001) s = mix(s, smoothstep(0.5, 0.74, dgOct(km * 1.3 + 5.7, pxm * 1300.0, 1.5, 12.0, 4)), uLs);
+  vec2 er = (en + uSpot) / uVR;
+  float g = max(0.0, exp(-dot(er, er) * 3.2) - 0.0408) / 0.9592;
+  float lit = mix(g, here * uLk, uLs) * (0.5 + 0.9 * s) * 0.85 * uLit * (1.0 - 0.65 * uDay / ${DGR.dayMax.toFixed(2)});
+  return vec3(1.0, 0.72, 0.38) * min(lit, 1.6);
+}`;
+const DGR_HERE = 'here = B * 0.85 + A * (1.0 - path) * 1.9; dgrRoadW = A * (1.0 - path);', DGR_HERE_OLD = 'here = B * 1.15 + A * (1.0 - path) * 1.8;';
 // the ground's colour at en (metres east and north of the spot), km (the same point, km about the focus, content frame),
 // pxm (pixels a metre at the focus): its classes from the textures, sharpened as a texel grows on screen and roughened by
 // noise weighted by its size on screen; dusk to day by uDay; the lights (first as the region's glow of Vienna)
@@ -4182,27 +4287,7 @@ vec3 dgrFine(vec2 en, vec3 km, float pxm, out float here) {
   here = B * 0.85 + A * (1.0 - path) * 1.9; dgrRoadW = A * (1.0 - path);
   return (W * water + A * road + G * meadow + Fo * wood + B * built) * (1.0 - 0.25 * dgrCloud(en));
 }
-// the lights: as the region's glow of Vienna at first (its pattern, its noise), then where people live (here)
-vec3 dgrLit(vec2 en, vec3 km, float pxm, float here) {
-  if (uLit < 0.001 || (uLs > 0.999 && here < 0.001)) return vec3(0.0);
-  float s = 0.0, sc = 0.0;
-  if (uLs < 0.999) s = smoothstep(0.48, 0.72, dgOct(km, pxm * 1000.0, 3.0, 40.0, 5));
-  if (uLs > 0.001) sc = smoothstep(0.5, 0.74, dgOct(km * 1.3 + 5.7, pxm * 1300.0, 1.5, 12.0, 4));
-  vec2 er = (en + uSpot) / uVR;
-  float g = max(0.0, exp(-dot(er, er) * 3.2) - 0.0408) / 0.9592;
-  // the city's own lights (as uLs comes in; at 0 exactly the region's glow): pin-points of lamps once a 9 m cell spans
-  // 2 px (one hash), the glow between them gathered (s squared), brightest in the old town and thinning out to the edge
-  float lamp = 0.0;
-  if (uLs > 0.001) {
-    float lc = 9.0 * pxm;
-    lamp = step(0.86, diveHash(vec3(floor(en / 9.0), 1.0))) * smoothstep(1.5, 4.0, lc) * (1.0 - smoothstep(40.0, 120.0, lc));
-    lamp *= mix(1.0, 2.5 * (1.0 - smoothstep(0.1, 0.3, length(fract(en / 9.0) - 0.5))), smoothstep(4.0, 12.0, lc));
-  }
-  float pat = mix(0.5 + 0.9 * s, 0.30 + 0.95 * sc * sc + 1.4 * lamp * min(here, 1.0), uLs);   // (the same mean, more spread, the lamps 1.4: gold glints that hold as the day comes)
-  float centre = mix(1.25, 0.45, smoothstep(1500.0, 12000.0, length(en - uRing)));
-  float lit = mix(g, here * uLk * centre, uLs) * pat * 0.85 * uLit * (1.0 - 0.45 * uDay / ${DGR.dayMax.toFixed(2)});   // (the lamps and lit footprints hold through the turn to day)
-  return mix(vec3(1.0, 0.72, 0.38), vec3(1.0, 0.84, 0.62), 0.6 * min(dgrRoadW, 1.0) * uLs) * min(lit, 1.6);
-}
+${DGR_LIT}
 `;
 // the region's ground colour (globe.js's shader as a function), for the city's ground while it hands over
 function dgrRegionSrc() {
@@ -4252,6 +4337,7 @@ void main() {
   // a level lays on it draws over it)
   Object.assign(m, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 });
   diveClip(m, { shell: true });
+  dxReg(m, dgrSw(false));
   set.mats.push(m);
   return m;
 }
@@ -4302,13 +4388,13 @@ function dgrGroundCount(g, s) {
 function dgrFrame(Z, t) {
   const U = DGR.U;
   if (!U) return;
-  const c = DGR.cloud, cw = DX_CLOUD ? dgrRamp(Z, [c[0], c[1]]) * (1 - dgrRamp(Z, [c[2], c[3]])) : 0;
+  const c = DGR.cloud, cw = dxAb('cloud', DX_CLOUD) ? dgrRamp(Z, [c[0], c[1]]) * (1 - dgrRamp(Z, [c[2], c[3]])) : 0;
   U.uCloud.value = 0.9 * cw;
   if (cw <= 0) U.uT.value = 0; else if (typeof t === 'number') U.uT.value = t;
   U.uPxM.value = divePxu(1) / Math.pow(10, Z) * 2;   // (the view's 2 units are 10^Z metres)
   U.uDay.value = DGR.dayMax * dgrRamp(Z, DGR.day);
   U.uLit.value = diveTier(Math.pow(10, ZL(DIVE_LKEY.city) - Z), DGEO.vieFade[0], null);
-  U.uLs.value = dgrRamp(Z, DGR.lightsMorph);
+  U.uLs.value = dgrRamp(Z, dgrMorph());
   U.uLk.value = 1 - 0.55 * dgrRamp(Z, DGR.lightsDim);
 }
 // the light from the sun on things (content frame): low in the west-south-west as globe.js's sun, raised for the shading
@@ -4327,8 +4413,8 @@ SETS.city = function (K) {
   const regionGone = ZL(DIVE_LKEY.region) - DIVE_TIER.max;   // Z under which the region no longer draws (its ground: gone)
   const S = { T1: {}, T2: {} };
   const st = Z => ({
-    ground: Z >= DGR.swapPark && Z <= DGR.base[0] + 0.4,
-    base: 1 - dgrRamp(Z, DGR.base),
+    ground: Z >= DGR.swapPark && Z <= dgrBase()[0] + 0.4,
+    base: 1 - dgrRamp(Z, dgrBase()),
     depth: Z < regionGone + 0.01,
     blocks: Z < DGR.blocksUp[0], up: dgrRamp(Z, DGR.blocksUp),
   });
@@ -4375,7 +4461,7 @@ SETS.city = function (K) {
     // whether its ground draws at Z (region.js leaves its own cap out under it)
     groundOn(Z) { return !!S.ground && st(Z).ground; },
     // the ground fills the view once the region's colours begin to give way (before, the region's ground does)
-    cover(Z) { return st(Z).ground && Z <= DGR.base[0] ? 1 : 0; },
+    cover(Z) { return st(Z).ground && Z <= dgrBase()[0] ? 1 : 0; },
     sdf: p => Math.hypot(p[0], p[1], p[2]) - 1,
     contains(p, r = 0) { return set.sdf(p) + r <= 1e-12; },
     counts(Z) {
@@ -4455,7 +4541,7 @@ ${DGR_FINE}
 ${DGR_LAMBERT}
 void main() {
   vec2 en = vec2(vM.x, -vM.z) + uOff;
-  float k = smoothstep(0.0, ${DX_LONG_RAMPS ? '0.6' : '0.35'}, uH), here = 0.0;
+  float k = ${dgrK(DX_LONG_RAMPS)}, here = 0.0;
   float court = step(max(abs(vL.x), abs(vL.z)), 0.5 - 14.0 / max(vS.x, vS.z));
   vec3 g = vec3(0.0);
   if (k < 0.999) {
@@ -4486,6 +4572,7 @@ void main() {
 }`,
   });
   diveClip(bm, { shell: true, pos: 'w.xyz' });
+  dxReg(bm, dgrSw(true));
   set.mats.push(bm);
   const mesh = new THREE.InstancedMesh(g, bm, n);
   Array.from(S.rings.order).forEach((bi, i) => {
@@ -4765,6 +4852,7 @@ SETS.park = function (K) {
       const all = S.tdots.concat(S.wdots, S.people.dots), fd = d => d.p[0] * d.p[0] + d.p[1] * d.p[1] + d.p[2] * d.p[2];
       all.sort((a, b) => (b.k === 5) - (a.k === 5) || fd(b) - fd(a));
       S.dots = dgrDots(K, set, all, unitM, 20);
+      S.shN = all.reduce((n, d) => n + (d.k === 5 ? 1 : 0), 0);   // (the shadows lead the draw: the bench's dive.shadows)
       S.ground.visible = S.dots.pts.visible = false;
       set.prime = [S.geo, S.dots.geo, S.wgeo, S.lgeo, S.people.geo];
       return false;
@@ -4776,6 +4864,7 @@ SETS.park = function (K) {
       S.ground.visible = w.ground;
       S.geo.setDrawRange(0, dgrGroundCount(S.geo, Math.pow(10, L - Z)));
       S.dots.pts.visible = true; S.dots.mat.uniforms.uW.value = w.speck;
+      dgrShadowsOn(S.dots.geo, S.shN);
       S.lines.visible = true;
       S.lm.uniforms.uMesh.value = w.mesh ? 1 : 0;
       S.wheel.visible = w.mesh;
@@ -4827,6 +4916,12 @@ function dgrTrees(F, unitM, gy) {
   return out.concat(T.filter(open).map(q => dgrShadow(q[0], q[1], DPARK.trunk + q[2], q[2], 0.36, unitM, gy, F, false)));
 }
 
+// the bench's switch dive.shadows (dive.js dxAb; 3 December 2026): false leaves out the first n dots of a draw, its
+// shadows (they lead it); outside a bench job the draw range is never touched
+function dgrShadowsOn(g, n) {
+  const off = n > 0 && !dxAb('shadows', DX_SHADOWS);
+  if (off || g.drawRange.start) g.setDrawRange(off ? n : 0, Infinity);
+}
 // The Giant Ferris Wheel (drawn after it: FACTS wheel_h; its cabins, rims and towers illustrative): built in metres about
 // its foot (u along its face, y up, w along the axle), then set into the park's units.
 function dgrWheel(K, set, S, F, unitM, gy, Hw, D, axY, U) {
@@ -5115,9 +5210,10 @@ void main() {
       S.mm.uniforms.uG.value = w.grass ? 1 : 0; S.mm.uniforms.uB.value = w.blanket ? 1 : 0;
       // (from Z alone: body.js's glass window, its coming in; 1 exactly until the glass starts)
       const gl = DBODY.glass, lb = ZL(DIVE_LKEY.body) - Z, gt = Math.min(1, Math.max(0, (lb - gl[0]) / (gl[1] - gl[0])));
-      S.mm.uniforms.uStage.value = 1 - DPIC.stage * gt * gt * (3 - 2 * gt);
+      S.mm.uniforms.uStage.value = 1 - dxAb('stage', DPIC.stage) * gt * gt * (3 - 2 * gt);   // (dxAb: the bench's dive.stage)
       S.mesh.visible = w.grass || w.blanket;
       S.dots.pts.visible = true; S.dots.mat.uniforms.uW.value = w.blanket ? 0 : 1;
+      dgrShadowsOn(S.dots.geo, S.people.shadowN);   // (the people's shadows lead this draw: the bench's dive.shadows)
       S.people.update(w.pxm);
     },
     // the ground fills the view while it draws
@@ -5162,8 +5258,9 @@ void main() {
 
 // The look review (December 2026): each switch below turns one costlier part of the cut face off in one line (the liver
 // band is the GPU's dearest; measure on the headset before keeping)
+// (each also read through the bench, dxAb in dive.js: dive.veil, dive.dome, dive.fat; false there takes its define out)
 const DX_BODY_VEIL = true;   // the cut arrives as a veil: see-through at its rim for its first quarter decade (blended)
-const DX_BODY_DOME = true;   // the liver's glossy dome seen through the last of the wall (a sqrt and a pow a pixel)
+const DX_BODY_DOME = true;   // the liver's glossy dome seen through the last of the wall (a sqrt and a pow a pixel where it shows)
 const DX_BODY_FAT = true;    // the fat as lobules with pale septa (four sines a pixel; the added part only: the fat's ochre
                              // colour is the new look either way)
 
@@ -5349,7 +5446,7 @@ SETS.body = function (K) {
     // face shows the way in from there, and the flank's glass would show organs from the side)
     const G = B.glass, glass = sm(G[0], G[1], lf) * (1 - sm(G[2], G[3], lf));
     // the cut's veil: from where the plane comes under the skin's top, over a quarter of a decade (pure in Z)
-    const veil = DX_BODY_VEIL ? sm(lfCut, lfCut + 0.25, lf) : 1;
+    const veil = dxAb('veil', DX_BODY_VEIL) ? sm(lfCut, lfCut + 0.25, lf) : 1;   // (dxAb: the bench's dive.veil)
     return { f, lf, plane, wS, wB, fine: lf > -1.0, glass, cut: plane < B.topOver, veil };
   };
   const mk = {};
@@ -5603,8 +5700,11 @@ void main() {
 #ifdef DBODY_DOME
   // the liver's glossy dome seen through the last of the wall: under the plane by g (m), its colour comes in as the dome
   // nears, lit as liver.js's capsule (its patch's colour, the one light) with a broad highlight; at g 0 it is the capsule
-  vec2 dq = p.xy - uDC.xy; float r2 = uDR * uDR - dot(dq, dq);
-  if (r2 > 0.0) {
+  // (only where its weight is over 0, g under 0.2 uK, tested without the sqrt: around you the branch ran on 94 % of the
+  // view at recording s 115 and the dome showed on 9 % of it; the same picture, 0.3 ms a frame less in the liver, the
+  // frame-time round of 3 December 2026)
+  vec2 dq = p.xy - uDC.xy; float r2 = uDR * uDR - dot(dq, dq), gh = p.z - uDC.z - 0.2 * uK;
+  if (r2 > 0.0 && (gh < 0.0 || gh * gh < r2)) {
     float zt = sqrt(r2), g = p.z - uDC.z - zt;
     vec3 nd = vec3(dq, zt) / uDR, l = vec3(-0.4536, 0.6048, 0.6552);
     // (liver.js's mk.lm: ambient 0.31, the broad highlight 0.10 with exponent 8 about the reflected light)
@@ -5625,6 +5725,12 @@ void main() {
     Object.assign(mk.fm.uniforms, DIVE.u, { uUnder: { value: 0 } });
     mk.face = new THREE.Mesh(fg, mk.fm); mk.face.frustumCulled = false;
     diveRoom(K, set, mk.face);   // (around you: the wall's layers round you as you pass through it)
+    // (the bench's switches dive.veil, dive.dome, dive.fat, dive.js dxAb, 3 December 2026: each takes its define out of the
+    // face's shader and its room's; one kept list, only its flags change)
+    const bsw = [[false, '#define DBODY_VEIL', '', 'veil'], [false, '#define DBODY_DOME', '', 'dome'], [false, '#define DBODY_FAT', '', 'fat']];
+    const bfl = () => { bsw[0][0] = !dxAb('veil', DX_BODY_VEIL); bsw[1][0] = !dxAb('dome', DX_BODY_DOME); bsw[2][0] = !dxAb('fat', DX_BODY_FAT); return bsw; };
+    dxReg(mk.fm, bfl);
+    for (const r of set.rooms) if (r.face === mk.face) dxReg(r.room.material, bfl);
     // ------------------------------------------------------------------------------------------------ the speck --
     const pg = new THREE.BufferGeometry();
     pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(B.toBody([0, 0, 0.0]).map((x, i) => x - F[i])), 3));
@@ -6388,6 +6494,8 @@ void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_Fr
 // lozenge's 20; the cell band's budget, test H, holds 40,000) with cristae on the cut; 0 draws the old lozenge prism (20
 // triangles, the new shading): the headset's measure decides
 const DCELL_FOGD = 8, DCELL_FOGC = 'uDMed * 1.25', DX_MITO_ROUND = 6, DCELL_MEND = 0.75;
+// (DX_MITO_ROUND also read through the bench, dxAb in dive.js: dive.mito, 0 or 3 to 12 sides; else the built shape)
+const dcellNr = d => { const v = +dxAb('mito', d); return v === 0 || (Number.isInteger(v) && v >= 3 && v <= 12) ? v : d; };
 
 // the shared vertex chunk: the content frame (DIVE.u's uCI), lowered onto the plane and into the core
 // (around you, uDSur: lowered only inside the clear room, diveCh; outside it the cell stands whole)
@@ -6441,6 +6549,10 @@ SETS.cell = function (K) {
       if (mk.uMLim) mk.uMLim.value = lim;
       const nm = on ? diveRingCount(mk.RM, s, lim) : 0, ne = on ? diveRingCount(mk.RE, s, lim) : 0, ng = on ? diveRingCount(mk.RG, s, lim) : 0;
       mk.mito.visible = nm > 0; mk.mito.count = nm;
+      // (the bench's dive.mito, dive.js dxAb: another shape's geometry, built once when first asked; outside a job the
+      // number is always DX_MITO_ROUND and nothing changes)
+      const nr = dcellNr(mk.nr0);
+      if (nr !== mk.nr && mk.mitoGeo) { const g = mk.mgs[nr] || (mk.mgs[nr] = mk.mitoGeo(nr)); mk.mito.geometry = g.mg; mk.mtri = g.mtri; mk.nr = nr; }
       mk.er.visible = ne > 0; mk.eg.setDrawRange(0, ne * 2);
       mk.gly.visible = ng > 0; mk.gg.setDrawRange(0, ng);
       if (on) {
@@ -6550,59 +6662,68 @@ void main() {
       if (dlobKeep(m)) ms.push({ p: toCell(m), a: dlobMitoA(id) });
     }
     const A = D.MA, C = D.MC, H = D.MH, NR = DX_MITO_ROUND;
-    const mp = [], mn = [], mi = [];
-    if (NR) {
-      // rings along x: the pole, the body's two ends (DCELL_MEND C in from the poles: blunt ends), the pole: 4 NR
-      // triangles (24 at 6, inside the band's budget); a vertex at the top (y H), the ring widened so its width is C;
-      // the smooth normals turn from the axis at the poles to round at the body, so the shading models a capsule
-      const xs = [[-A, 0, -(A - C)], [-(A - DCELL_MEND * C), 1, null], [A - DCELL_MEND * C, 1, null], [A, 0, A - C]];
-      const zs = 1 / Math.max(...Array.from({ length: NR }, (_, k) => Math.abs(Math.cos(Math.PI / 2 + 2 * Math.PI * k / NR))));
-      const idx = [];
-      xs.forEach(([x, r, xc], j) => {
-        idx.push([]);
-        const n = r ? NR : 1;
-        for (let k = 0; k < n; k++) {
-          const th = Math.PI / 2 + 2 * Math.PI * k / NR, y = r * H * Math.sin(th), z = r * C * zs * Math.cos(th);
-          idx[j].push(mp.length / 3); mp.push(x, y, z);
-          const nn = xc === null ? [0, y / H, z / C] : [Math.sign(x), 0, 0], nl = Math.hypot(...nn) || 1;
-          mn.push(nn[0] / nl, nn[1] / nl, nn[2] / nl);
+    // (the geometry for NR sides round, or the lozenge at 0: a function, so the bench's dive.mito, dive.js dxAb, can build
+    // another once when first asked; 3 December 2026)
+    const mitoGeo = NR => {
+      const mp = [], mn = [], mi = [];
+      if (NR) {
+        // rings along x: the pole, the body's two ends (DCELL_MEND C in from the poles: blunt ends), the pole: 4 NR
+        // triangles (24 at 6, inside the band's budget); a vertex at the top (y H), the ring widened so its width is C;
+        // the smooth normals turn from the axis at the poles to round at the body, so the shading models a capsule
+        const xs = [[-A, 0, -(A - C)], [-(A - DCELL_MEND * C), 1, null], [A - DCELL_MEND * C, 1, null], [A, 0, A - C]];
+        const zs = 1 / Math.max(...Array.from({ length: NR }, (_, k) => Math.abs(Math.cos(Math.PI / 2 + 2 * Math.PI * k / NR))));
+        const idx = [];
+        xs.forEach(([x, r, xc], j) => {
+          idx.push([]);
+          const n = r ? NR : 1;
+          for (let k = 0; k < n; k++) {
+            const th = Math.PI / 2 + 2 * Math.PI * k / NR, y = r * H * Math.sin(th), z = r * C * zs * Math.cos(th);
+            idx[j].push(mp.length / 3); mp.push(x, y, z);
+            const nn = xc === null ? [0, y / H, z / C] : [Math.sign(x), 0, 0], nl = Math.hypot(...nn) || 1;
+            mn.push(nn[0] / nl, nn[1] / nl, nn[2] / nl);
+          }
+        });
+        for (let j = 0; j + 1 < xs.length; j++) {
+          const P = idx[j], Q = idx[j + 1];
+          for (let k = 0; k < NR; k++) {
+            const k1 = (k + 1) % NR;
+            if (P.length === 1) mi.push(P[0], Q[k], Q[k1]);
+            else if (Q.length === 1) mi.push(P[k], Q[0], P[k1]);
+            else mi.push(P[k], Q[k], Q[k1], P[k], Q[k1], P[k1]);
+          }
         }
-      });
-      for (let j = 0; j + 1 < xs.length; j++) {
-        const P = idx[j], Q = idx[j + 1];
-        for (let k = 0; k < NR; k++) {
-          const k1 = (k + 1) % NR;
-          if (P.length === 1) mi.push(P[0], Q[k], Q[k1]);
-          else if (Q.length === 1) mi.push(P[k], Q[0], P[k1]);
-          else mi.push(P[k], Q[k], Q[k1], P[k], Q[k1], P[k1]);
-        }
+      } else {
+        const ring = [[A, 0], [A - C, C], [-(A - C), C], [-A, 0], [-(A - C), -C], [A - C, -C]];
+        ring.forEach((v, k) => {   // the sides: a quad each
+          const w = ring[(k + 1) % 6], nx = w[1] - v[1], nz = -(w[0] - v[0]), nl = Math.hypot(nx, nz), b0 = mp.length / 3;
+          for (const [x, z, y] of [[v[0], v[1], -H], [w[0], w[1], -H], [w[0], w[1], H], [v[0], v[1], H]]) { mp.push(x, y, z); mn.push(nx / nl, 0, nz / nl); }
+          mi.push(b0, b0 + 2, b0 + 1, b0, b0 + 3, b0 + 2);
+        });
+        const t0 = mp.length / 3;
+        for (const v of ring) { mp.push(v[0], H, v[1]); mn.push(0, 1, 0); }
+        mi.push(t0, t0 + 2, t0 + 1, t0, t0 + 3, t0 + 2, t0, t0 + 5, t0 + 3, t0 + 3, t0 + 5, t0 + 4);
+        const f0 = mp.length / 3;   // (the floor: in a ball and on a page it faces away, never drawn)
+        for (const v of ring) { mp.push(v[0], -H, v[1]); mn.push(0, -1, 0); }
+        mi.push(f0, f0 + 2, f0 + 1, f0, f0 + 3, f0 + 2, f0, f0 + 5, f0 + 3, f0 + 3, f0 + 5, f0 + 4);
       }
-    } else {
-      const ring = [[A, 0], [A - C, C], [-(A - C), C], [-A, 0], [-(A - C), -C], [A - C, -C]];
-      ring.forEach((v, k) => {   // the sides: a quad each
-        const w = ring[(k + 1) % 6], nx = w[1] - v[1], nz = -(w[0] - v[0]), nl = Math.hypot(nx, nz), b0 = mp.length / 3;
-        for (const [x, z, y] of [[v[0], v[1], -H], [w[0], w[1], -H], [w[0], w[1], H], [v[0], v[1], H]]) { mp.push(x, y, z); mn.push(nx / nl, 0, nz / nl); }
-        mi.push(b0, b0 + 2, b0 + 1, b0, b0 + 3, b0 + 2);
-      });
-      const t0 = mp.length / 3;
-      for (const v of ring) { mp.push(v[0], H, v[1]); mn.push(0, 1, 0); }
-      mi.push(t0, t0 + 2, t0 + 1, t0, t0 + 3, t0 + 2, t0, t0 + 5, t0 + 3, t0 + 3, t0 + 5, t0 + 4);
-      const f0 = mp.length / 3;   // (the floor: in a ball and on a page it faces away, never drawn)
-      for (const v of ring) { mp.push(v[0], -H, v[1]); mn.push(0, -1, 0); }
-      mi.push(f0, f0 + 2, f0 + 1, f0, f0 + 3, f0 + 2, f0, f0 + 5, f0 + 3, f0 + 3, f0 + 5, f0 + 4);
-    }
-    // (the winding is fixed below: each triangle faces its normal)
-    for (let k = 0; k < mi.length; k += 3) {
-      const p = j => [mp[3 * mi[j]], mp[3 * mi[j] + 1], mp[3 * mi[j] + 2]], a = p(k), b = p(k + 1), c = p(k + 2);
-      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-      const N = [0, 1, 2].map(q => mn[3 * mi[k] + q] + mn[3 * mi[k + 1] + q] + mn[3 * mi[k + 2] + q]);
-      if (n[0] * N[0] + n[1] * N[1] + n[2] * N[2] < 0) { const x = mi[k + 1]; mi[k + 1] = mi[k + 2]; mi[k + 2] = x; }
-    }
-    mk.mtri = mi.length / 3;
-    const mg = new THREE.BufferGeometry();
-    mg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(mp), 3)); mg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(mn), 3));
-    mg.setIndex(mi); mg.computeBoundingSphere();
+      // (the winding is fixed below: each triangle faces its normal)
+      for (let k = 0; k < mi.length; k += 3) {
+        const p = j => [mp[3 * mi[j]], mp[3 * mi[j] + 1], mp[3 * mi[j] + 2]], a = p(k), b = p(k + 1), c = p(k + 2);
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        const N = [0, 1, 2].map(q => mn[3 * mi[k] + q] + mn[3 * mi[k + 1] + q] + mn[3 * mi[k + 2] + q]);
+        if (n[0] * N[0] + n[1] * N[1] + n[2] * N[2] < 0) { const x = mi[k + 1]; mi[k + 1] = mi[k + 2]; mi[k + 2] = x; }
+      }
+      const mg = new THREE.BufferGeometry();
+      mg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(mp), 3)); mg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(mn), 3));
+      mg.setIndex(mi); mg.computeBoundingSphere();
+      return { mg, mtri: mi.length / 3 };
+    };
+    const mgo = mitoGeo(NR), mg = mgo.mg;
+    mk.mtri = mgo.mtri; mk.nr = mk.nr0 = NR; mk.mitoGeo = mitoGeo; mk.mgs = { [NR]: mgo };
     const f6 = x => (+x).toFixed(6);
+    // (the two lines of the shader that differ by the shape: the cut's test and the membranes' depth; nr: rounded or not)
+    const mCut = nr => `if (back || ${nr ? 'vCut > 0.999' : 'n.y > 0.5'}) {`;
+    const mDe = nr => `float de = back ? 1.0 : ${nr ? `min(${f6(C)} - abs(vL.z), ((${f6(A)} - abs(vL.x)) / ${f6(DCELL_MEND)} - abs(vL.z)) * ${f6(DCELL_MEND / Math.hypot(1, DCELL_MEND))})` : `min(${f6(C)} - abs(vL.z), (${f6(A)} - abs(vL.x) - abs(vL.z)) * 0.7071)`};`;
     const mm = new THREE.ShaderMaterial({
       uniforms: Object.assign({ uH: { value: H }, uMLim: mk.uMLim }, mk.u),
       vertexShader: `${DCELL_FLAT}
@@ -6646,11 +6767,11 @@ void main() {
   float df = max(0.0, dot(n, normalize(vec3(-0.3, 0.8, 0.5)))), ndv = abs(dot(normalize(vNV), normalize(vVV)));
   vec3 base = ${dpalV3(DPAL.mito)};
   vec3 c = mix(vec3(0.40, 0.19, 0.33), base, 0.15 + 0.85 * df) * 0.86 + base * 0.14 + vec3(1.0, 0.80, 0.60) * 0.35 * pow(1.0 - ndv, 2.5);
-  if (back || ${NR ? 'vCut > 0.999' : 'n.y > 0.5'}) {
+  ${mCut(NR)}
     // the cut: a dark matrix, the outer membrane, a gap, the inner membrane, and cristae as curved lamellae reaching in
     // from alternate sides, each its own length (µm: vL, the body's own frame; the detail comes in by size)
     float aa = 1.0 / max(uPxum, 1e-4);
-    float de = back ? 1.0 : ${NR ? `min(${f6(C)} - abs(vL.z), ((${f6(A)} - abs(vL.x)) / ${f6(DCELL_MEND)} - abs(vL.z)) * ${f6(DCELL_MEND / Math.hypot(1, DCELL_MEND))})` : `min(${f6(C)} - abs(vL.z), (${f6(A)} - abs(vL.x) - abs(vL.z)) * 0.7071)`};
+    ${mDe(NR)}
     float om = 1.0 - smoothstep(0.035, 0.035 + aa, de), im = smoothstep(0.075, 0.075 + aa, de) * (1.0 - smoothstep(0.105, 0.105 + aa, de));
     float zc = vL.z / ${f6(C)}, u = vL.x * 3.0 + 0.3 * zc * zc, k = floor(u), st = abs(fract(u) - 0.5), sd = mod(k, 2.0) * 2.0 - 1.0;
     float reach = 0.55 + 0.3 * fract(sin(k * 12.9898 + 4.1) * 43758.5453);
@@ -6668,6 +6789,9 @@ void main() {
       side: THREE.DoubleSide,
     });
     mk.mito = new THREE.InstancedMesh(mg, mm, ms.length);
+    // (the bench's dive.mito, dive.js dxAb: the shader's two lines for the other shape; the geometry swaps in update)
+    const msw = [[false, mCut(NR), mCut(!NR), 'mito'], [false, mDe(NR), mDe(!NR), 'mito']];
+    dxReg(mm, () => { msw[0][0] = msw[1][0] = !dcellNr(NR) !== !NR; return msw; });
     // nearest the focus first (the rings), each placed less the focus, turned about up (three's turn is the other way)
     const mc = new Float64Array(ms.length * 3);
     ms.forEach((o, k) => { mc[3 * k] = o.p[0]; mc[3 * k + 1] = o.p[1]; mc[3 * k + 2] = o.p[2]; });
@@ -6849,7 +6973,8 @@ vec4 dnucFace(vec3 xr, float pxu) {
   return vec4(c, 1.0);
 }`;
 // a lit surface (instanced or not; colour from instanceColor, a vertex colour with o.vcol, or o.color); o.frag may change
-// base and n (vL: the model's own position); alpha uW. The synapse's light (src/README.md, "Shared look chunks"): any of
+// base and n (vL: the model's own position; with o.axes also vAx, vAy: the model's x and y axes in view space, unit, for a
+// normal bent in the model's frame); alpha uW. The synapse's light (src/README.md, "Shared look chunks"): any of
 // o.self, o.rimK, o.rimC, o.gloss, o.shine, o.haze given lights it by diveLitG (DIVE_LIT) instead of the plain lambert,
 // with defaults self 0.10, rimK 0.34, rimC DPAL.rim, gloss 0.16, shine 28, haze 0 (towards uDMed by diveHaze); the
 // uniforms uLit (self, rimK, gloss, haze) and uLitC (rimC) may then be driven by the set's update. None given: as before.
@@ -6865,7 +6990,7 @@ function dnucLit(K, set, o = {}) {
     // plain cut, darker, so a nucleosome cut by the room reads solid, not as a lilac sheet; in a ball the back is left out)
     side: o.side || (o.inst ? THREE.DoubleSide : THREE.FrontSide),
     vertexShader: `${o.vcol ? 'attribute vec3 color;' : ''}
-uniform vec3 uC; varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}
+uniform vec3 uC; varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}${o.axes ? ' varying vec3 vAx, vAy;' : ''}
 void main() {
   vec4 p = vec4(position, 1.0); vec3 n = normal; vC = uC; vL = position;
 #ifdef USE_INSTANCING
@@ -6876,10 +7001,15 @@ void main() {
   vC = instanceColor;
 #endif
   ${o.vcol ? 'vC = color;' : ''}
+  ${o.axes ? `{ mat3 dJ = mat3(modelViewMatrix);
+#ifdef USE_INSTANCING
+  dJ = dJ * mat3(instanceMatrix);
+#endif
+  vAx = normalize(dJ[0]); vAy = normalize(dJ[1]); }` : ''}
   vec4 mv = modelViewMatrix * p; vN = normalize(normalMatrix * n); vV = -mv.xyz; gl_Position = projectionMatrix * mv;
 }`,
     fragmentShader: `uniform float uW; ${lit ? DIVE_LIT + DIVE_HAZE + 'uniform vec4 uLit; uniform vec3 uLitC;' : ''}${o.fhead || ''}
-varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}
+varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}${o.axes ? ' varying vec3 vAx, vAy;' : ''}
 void main() {
   ${cap ? 'if (!gl_FrontFacing && (uDSur < 0.5 || vDCap > 0.0)) discard;' : ''}
   vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
@@ -7328,6 +7458,7 @@ function dnucHue(h, l) {
 // The look's switches (one line each): DX_SPOOL the nucleosome's shaped spool (bevel, lobed faces, the DNA as a raised
 // cord: normals bent in the fragment from the screen derivatives); DX_STIPPLE the beads' hand-over to 3D nucleosomes as an
 // opaque dissolve over DX_MW decades (false: the old see-through cross-fade over DIVE_TIER.blend)
+// (DX_SPOOL and DX_MW also read through the bench, dxAb in dive.js: dive.spool, dive.mw)
 const DX_SPOOL = true, DX_STIPPLE = true, DX_MW = 0.12;
 // the thread's one colour from the grain to the helix (the bead points pass from the territory's tan to it as they grow)
 const DX_DNA = DPAL.dna;
@@ -7341,7 +7472,8 @@ SETS.chromatin = function (K) {
     const f = Math.pow(10, L - Z), lf = L - Z;
     const wS = diveTier(f, DIVE_TIER.speck[0], DIVE_TIER.speck[1]), wB = diveTier(f, -1.7, null);
     // (the 3D nucleosomes: their own short ramp, centred where the tier's blend was, unless DX_STIPPLE is off)
-    const wM = DX_STIPPLE ? (x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)))((Math.log10(f) - 0.15 + DX_MW / 2) / DX_MW) : diveTier(f, 0, null);
+    const mw = dxAb('mw', DX_MW);   // (dxAb: the bench's dive.mw, the dissolve's width in decades)
+    const wM = DX_STIPPLE ? (x => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)))((Math.log10(f) - 0.15 + mw / 2) / mw) : diveTier(f, 0, null);
     // the helix level's own nucleosomes (the -1 and +1) take over these two beads once they are a few pixels
     const hx = diveTier(Math.pow(10, ZL(DIVE_LKEY.helix) - Z), -2.0, null) >= 0.5;
     const face = Z <= DNUC.faceZ;
@@ -7549,9 +7681,11 @@ void main() { if ((uDSur < 0.5 && dot(vP.xz, vP.xz) > uCoreR * uCoreR) || diveFa
 // a nucleosome's look (the chromatin's 3D beads; the helix's cores with paint false): a spool. The faces are the histone
 // octamer, four soft lobes a face round a shallow dimple; the rims are bevelled; with paint, the DNA's nuc_turns
 // left-handed gyres (the helix's width) wound on the side as a raised cream cord with a lilac groove between turns, the
-// instance's colour its brightness. The normal is bent in the bead's own frame and carried into view space by the screen
-// derivatives of the model and view positions (exact within a triangle: the model view is a rotation and a scale), so
-// nothing is added to the vertex stage (DX_SPOOL off: the old painted cylinder). st: the dissolve's shared uniform.
+// instance's colour its brightness. The normal is bent in the bead's own frame and carried into view space by the model
+// view times the instance (a rotation and a scale), two of its columns passed from the vertex stage (dnucLit's axes):
+// the frame-time round of 3 December 2026 measured the earlier way, the screen derivatives of the model and view
+// positions in every pixel, at 0.42 ms a frame more in the chromatin band, the same picture but for a few silhouette
+// pixels (DX_SPOOL off: the old painted cylinder). st: the dissolve's shared uniform.
 function dnucNucMat(K, set, r, h, paint, st, xo) {
   const t = ZF('nuc_turns'), f6 = x => x.toFixed(6), dna = K.rgb(DX_DNA);
   const spool = `vec3 dxM = vL; float dxRad = length(dxM.xz) / ${f6(r)}, dxY = dxM.y / ${f6(h / 2)}, dxTh = atan(dxM.z, dxM.x);
@@ -7568,15 +7702,8 @@ function dnucNucMat(K, set, r, h, paint, st, xo) {
     : `dxN = dxEr + dxEy * (0.9 * smoothstep(0.82, 1.0, abs(dxY)));
     base = uCore * 0.86;`}
   }
-  // (the model normal into view space: J maps the screen steps of vL onto those of the view position, -vV)
-  vec3 da = dFdx(vL), db = dFdy(vL), dA = -dFdx(vV), dB = -dFdy(vV);
-  float dk = 1.0 / max(length(da), 1e-30); da *= dk; db *= dk; dA *= dk; dB *= dk;
-  vec3 dc = cross(da, db);
-  if (dot(dc, dc) > 1e-4) {
-    vec3 dC = cross(dA, dB) / max(length(dA), 1e-30), nm = normalize(dxN);
-    n = normalize(dot(nm, cross(db, dc)) * dA + dot(nm, cross(dc, da)) * dB + dot(nm, dc) * dC);
-    if (dot(n, v) < 0.0) n = -n;
-  }`;
+  n = normalize(mat3(vAx, vAy, cross(vAx, vAy)) * dxN);
+  if (dot(n, v) < 0.0) n = -n;`;
   const old = paint ? `float side = step(${f6(0.97 * r)}, length(vL.xz));
   float ph = (vL.y / ${f6(h)} + 0.5) * ${t.toFixed(3)} + atan(vL.z, vL.x) / 6.2831853, k = fract(ph);
   float g = smoothstep(0.0, 0.14, k) * (1.0 - smoothstep(0.86, 1.0, k));
@@ -7586,9 +7713,11 @@ function dnucNucMat(K, set, r, h, paint, st, xo) {
     color: '#ffffff', inst: true, rimK: 0.38, haze: 0.4, self: 0.06,
     fhead: `uniform vec3 uCore, uDna;${sp ? sp.fhead : ''}`,
     uniforms: Object.assign({ uCore: { value: new K.THREE.Color(...K.rgb(DNUC.core)) }, uDna: { value: new K.THREE.Color(...dna) } }, sp ? sp.uniforms : {}),
-    frag: (sp ? sp.frag + '\n  ' : '') + (DX_SPOOL ? spool : old),
+    frag: (sp ? sp.frag + '\n  ' : '') + (DX_SPOOL ? spool : old), axes: DX_SPOOL,
   }, xo || {}));
-  if (DX_SPOOL) m.extensions = Object.assign(m.extensions || {}, { derivatives: true });
+  // (the bench's switch dive.spool, dive.js dxAb, 3 December 2026: false swaps the spool's shading for the old painted
+  // cylinder; the axes stay passed, unused)
+  if (DX_SPOOL) { const sw = [[false, spool, old, 'spool']]; dxReg(m, () => { sw[0][0] = !dxAb('spool', true); return sw; }); }
   return m;
 }
 // the 3D beads' and links' dissolve (opaque: a fragment goes when the hash of its cell in the model's own frame, k cells
@@ -8149,6 +8278,8 @@ function updateSets(S, t, dt, story) {
   // list of what not to draw, to find what fills the headset's GPU: rooms, faces (the rooms' floors), bg, or a level's key)
   const off = HOST.bench && HOST.bench.ab ? HOST.bench.ab('dive.off', '') : '';
   if (HOST.bench && HOST.bench.ab && sur) { const l = +HOST.bench.ab('dive.lod', -1); if (l >= 0) DIVE.u.uDLod.value.set(l * DIVE.u.uCoreR.value, (l + 0.3) * DIVE.u.uCoreR.value); }
+  // (the look round's shader switches, sets/dive.js dxAb: only on a page with the bench, so a switch flips in one session)
+  if (HOST.bench && HOST.bench.ab) diveDx();
   if (off) for (const k of DIVE_CHAIN) {
     const st = GL.sets[k];
     if (off.indexOf(k) >= 0) st.group.visible = false;

@@ -1446,7 +1446,9 @@ cleared (*its overlay cleared*; `--dry`: *would be cleared*), so bench pages get
 checkout's `version.json` (`shell.id`, `shell.n`) with the relay's own and refuses (exit 1) when they differ: *the test
 place serves shell 249 (…), this checkout 250: push to dev first* (a shell change committed but not pushed is not in `git
 status`; with the test place's shell the newer: *this checkout is behind, pull first*); an uncommitted changed file outside `packages/` (from `git status`) is named too: *index.html, bench.js changed
-here: shell files are not overlaid, push them*. **Never a file git ignores**:
+here: shell files are not overlaid, push them*; a `version.json` that differs from the relay's only in the `packages`
+entries of the keys being put is no shell change (3 December 2026: `tools/release.mjs` run after a package-only change
+writes that package's new fingerprint there, and the put was refused). **Never a file git ignores**:
 of the files to send, those `git check-ignore` names (a tracked file never is; a folder outside a git checkout ignores
 nothing) are left out of the entry, its `fp` and `bytes` counted again, and the output says which (*Left out, as git
 ignores them ...*): the scan walks the folder, and the owner's own scene files must never leave the computer by

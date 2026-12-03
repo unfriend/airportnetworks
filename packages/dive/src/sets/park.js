@@ -264,6 +264,7 @@ SETS.park = function (K) {
       const all = S.tdots.concat(S.wdots, S.people.dots), fd = d => d.p[0] * d.p[0] + d.p[1] * d.p[1] + d.p[2] * d.p[2];
       all.sort((a, b) => (b.k === 5) - (a.k === 5) || fd(b) - fd(a));
       S.dots = dgrDots(K, set, all, unitM, 20);
+      S.shN = all.reduce((n, d) => n + (d.k === 5 ? 1 : 0), 0);   // (the shadows lead the draw: the bench's dive.shadows)
       S.ground.visible = S.dots.pts.visible = false;
       set.prime = [S.geo, S.dots.geo, S.wgeo, S.lgeo, S.people.geo];
       return false;
@@ -275,6 +276,7 @@ SETS.park = function (K) {
       S.ground.visible = w.ground;
       S.geo.setDrawRange(0, dgrGroundCount(S.geo, Math.pow(10, L - Z)));
       S.dots.pts.visible = true; S.dots.mat.uniforms.uW.value = w.speck;
+      dgrShadowsOn(S.dots.geo, S.shN);
       S.lines.visible = true;
       S.lm.uniforms.uMesh.value = w.mesh ? 1 : 0;
       S.wheel.visible = w.mesh;
@@ -326,6 +328,12 @@ function dgrTrees(F, unitM, gy) {
   return out.concat(T.filter(open).map(q => dgrShadow(q[0], q[1], DPARK.trunk + q[2], q[2], 0.36, unitM, gy, F, false)));
 }
 
+// the bench's switch dive.shadows (dive.js dxAb; 3 December 2026): false leaves out the first n dots of a draw, its
+// shadows (they lead it); outside a bench job the draw range is never touched
+function dgrShadowsOn(g, n) {
+  const off = n > 0 && !dxAb('shadows', DX_SHADOWS);
+  if (off || g.drawRange.start) g.setDrawRange(off ? n : 0, Infinity);
+}
 // The Giant Ferris Wheel (drawn after it: FACTS wheel_h; its cabins, rims and towers illustrative): built in metres about
 // its foot (u along its face, y up, w along the axle), then set into the park's units.
 function dgrWheel(K, set, S, F, unitM, gy, Hw, D, axY, U) {

@@ -134,6 +134,25 @@ their defaults (nothing changes).
   150`).
 - `dive.lod` (default `DIVE.sur.lod`, 0.12): where the floor's far detail starts, as a share of the clear room's radius
   (full detail inside it, the flat mean 0.3 and 0.4 further out).
+- The look round's switches (3 December 2026, `src/sets/dive.js` `dxAb`): each `DX_` constant of the look round, read
+  through the bench with its constant as the default, so one `ab` job flips it in one session. Booleans, default `true`
+  (`false`: the earlier way): `dive.ramps` (`DX_LONG_RAMPS`), `dive.blocklight`, `dive.cloud` (city.js), `dive.lights`
+  (the city's new pattern of lights and its longer morph, which had no switch), `dive.relief` (the Alps' relief in the
+  ground shader of the globe, the region and the city, which had none), `dive.shadows` (park.js, picnic.js: the draw
+  starts after the shadow dots), `dive.veil`, `dive.dome`, `dive.fat` (body.js: the define taken out of the cut face and
+  its room), `dive.spool` (chromatin.js and the helix's nucleosomes). Numbers: `dive.mito` (6; 0 the old lozenge, 3 to
+  12 sides; the other geometry built once when first asked), `dive.mw` (0.12, the dissolve's width in decades),
+  `dive.stage` (0.42, the picnic's dimming; costs nothing either way). `dive.dx` (default `''`): a comma list of those
+  names, each at its earlier way, for a band's whole look round off at once (`ab dive dive.dx '' ramps,blocklight,lights`).
+  Shader switches swap the material's text (each variant compiles once, in the step's settle: give `--settle 3`); read
+  each frame (`engine/e2_scene.js` calls `diveDx` only on a page with the bench). `HOST.cur.peek('DIVE_DX')` names the
+  swaps in force.
+- The frame-time round (3 December 2026, `docs/dive-look/README.md`): each switch measured in one `ab` job; a cheaper way
+  of drawing the same picture was tried as a third value (`'cheap'`) and, where it won, became the code itself: the
+  ground's octaves of weight 0 skipped (`dgOct`, globe.js: the city 1.87 ms, the river 0.70 ms a frame), the dome's branch
+  only where the dome shows (body.js: about 0.3 ms in the liver, marginal: over two standard errors only in a rerun), the spools' normal carried by the vertex stage's axes
+  (chromatin.js, `dnucLit`'s `o.axes`: 0.42 ms in the chromatin band). The switches keep their two values: the look
+  (`true`) and the earlier way (`false`); the earlier way draws with the cheaper code too.
 
 ## Data and permissions
 
