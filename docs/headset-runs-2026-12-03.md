@@ -1,0 +1,134 @@
+# The headset runs of 3 December 2026
+
+What the Quest 3 measured after the session of 2 and 3 December (`docs/session-2026-12-02.md`): the new Stories page
+of release networks-v267, and the dive's new look (`docs/dive-look/README.md`) against the dive as it was. The owner,
+3 December: "for now just run the things on the headset and note down ... the findings". So nothing here was acted
+on: the last part lists what the numbers point to.
+
+How it was run: the Quest 3 lying still in bench mode, nobody wearing it, AR at 120 Hz (8.33 ms a frame), release
+networks-v267 from the test place, jobs sent with `node tools/bench/bench.mjs`. Pictures are the left eye looking
+where the headset lies. Not seen at all: looking up, sideways and behind, the controllers, comfort, sound.
+
+## 1. The Stories page (`packages/landing/`, v267)
+
+Job `20261203-023257-i6s5`.
+
+- Asked to open the bench from the start page, the headset came up on story `landing`, mode `stories`: Enter VR or AR
+  on the start page opens the page, not airports.
+- The page drew 17 cards, `XR.stories` true, nothing to go back to.
+- It opens faster than airports did: load 268 ms and build 20 ms, against 587 ms and 378 ms.
+- Ten seconds on each Stories screen:
+
+| Screen | Frames | Mean | p95 | Worst frame | Missed | Draw calls | Textures, geometries, programs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| the page's | 1198 | 8.36 ms | 9.12 ms | 33 ms | 4 | 21 | 23, 26, 13 |
+| airports' own | 1199 | 8.36 ms | 9.09 ms | 38 ms | 6 | 21 | 26, 33, 19 |
+
+- The example story opened from the page kept the session: the cards closed and the story played.
+- In the pictures the arch of cards is the same on both screens.
+
+Not tried: a card pressed with the trigger or by pinch, the stick-click menu on the page, the Experiments set and
+back, Exit back to the start page, a room joined from the page, the headset taken off and put on again.
+
+## 2. The dive: the new look against the old, in one session
+
+The old dive is release networks-v267's package (`8e55923`), served to the headset through the bench's overlay from a
+working copy at that commit; the new one is `dev`'s (`95cf792`). `bench.mjs whole dive` plays the story from its first
+second, around the viewer, and measures it in 5 s slices. Two runs of each, in the order old, new, new, old.
+
+| Run | Job | Mean | Missed frames a second | Longest frame | GPU busy |
+| --- | --- | ---: | ---: | ---: | ---: |
+| old, first | `20261203-022359-z48r` | 10.15 ms | 18.0 | 39 ms | 93 % |
+| old, second | `20261203-024403-ezbd` | 10.53 ms | 22.3 | 150 ms | 93 % |
+| new, first | `20261203-022847-0rjc` | 11.20 ms | 28.2 | 342 ms | 94 % |
+| new, second | `20261203-023929-e9gd` | 10.92 ms | 26.0 | 42 ms | 94 % |
+
+**The new look costs about 0.7 ms a frame over the whole story** (old 10.3 ms, new 11.1 ms, the means of two runs),
+and about six more missed frames a second. Neither holds 120 Hz outside the Earth, the park and the helix; that was so
+before.
+
+By band, mean ms a frame (first and second run):
+
+| Band | Old | New | Change | How sure |
+| --- | --- | --- | ---: | --- |
+| Earth | 8.41, 8.45 | 8.42, 8.41 | 0 | sure |
+| River | 10.22, 10.34 | 10.88, 10.93 | +0.6 | sure: both pairs agree |
+| City | 10.45, 11.24 | 12.86, 13.09 | +2.1 | sure: the largest rise |
+| Park | 8.48, 8.71 | 9.19, 8.55 | about 0 | the first new run measured only 5 s |
+| Through the skin | 10.43, 11.45 | 12.48, 12.12 | +1.4 | likely; the old runs differ by 1 ms |
+| Liver | 9.04, 9.75 | 11.67, 10.44 | +1.7 | likely; noisy (+0.7 to +2.6) |
+| Lobules | 15.24, 13.02 | 14.87, 14.95 | unclear | the old runs differ by 2.2 ms; the slowest band either way |
+| Among the cells | 13.54, 13.48 | 13.97, 13.27 | 0 | sure |
+| Inside one cell | 10.62, 10.72 | 11.56, 11.06 | +0.6 | likely |
+| Nucleus | 11.91, 12.23 | 13.54, 12.44 | +0.9 | likely; noisy (+0.2 to +1.6) |
+| Chromatin | 10.80, 11.98 | 11.36, 12.64 | +0.6 | likely: both pairs agree, the runs differ by 1.2 ms |
+| Double helix | 8.39, 8.41 | 8.43, 8.42 | 0 | sure |
+
+- **It is the GPU, not script.** Script time a frame is the same in old and new in every band (1.4 to 1.7 ms); GPU
+  busy is 93 to 94 % over the story and 97 to 98 % in the lobules.
+- **Long frames are not the look's.** The first new run had one frame of 342 ms in the liver band, the second none
+  over 42 ms, and the second old run had one of 150 ms.
+- **Run to run, a band moves by up to 1 ms** (2 ms in the lobules), so a difference under about 0.5 ms a band is not
+  shown by two runs.
+
+What one eye draws, a mean over each band (`bench.mjs budget dive`, jobs `20261203-023324-7h92` new and the overlay's
+run old). The dive is not in the stored baseline `tools/bench/budgets/quest-3.json`.
+
+| Band | Draw calls old, new | Triangles (thousands) old, new | Points old, new |
+| --- | --- | --- | --- |
+| Earth | 15, 15 | 23.6, 23.6 | 1,819, 1,819 |
+| River | 16, 16 | 16.5, 16.5 | 8,273, 10,546 |
+| City | 16, 16 | 15.9, 15.9 | 6,473, 8,746 |
+| Park | 19, 18 | 37.0, 30.4 | 6,495, 8,788 |
+| Through the skin | 21, 21 | 65.8, 65.8 | 6,494, 8,787 |
+| Liver | 19, 19 | 46.4, 46.4 | 41, 61 |
+| Lobules | 21, 21 | 34.3, 34.3 | 20, 20 |
+| Among the cells | 14, 14 | 4.4, 4.4 | 20, 20 |
+| Inside one cell | 16, 16 | 7.4, 7.4 | 6,020, 6,020 |
+| Nucleus | 24, 24 | 34.2, 40.0 | 37,500, 37,500 |
+| Chromatin | 24, 24 | 21.2, 21.4 | 32,260, 32,260 |
+| Double helix | 21, 21 | 38.7, 38.7 | 12,198, 12,198 |
+
+Draw calls did not rise anywhere (one fewer in the park). The points rose by about 2,270 from the river to the skin
+(the park's shadow dots, which also draw around the viewer through the skin band). The nucleus has 5,800 more
+triangles (the rounded mitochondria). The city, the skin and the liver are slower with the same calls and triangles:
+there the cost is in the fragment shaders. Uploads over a run: 143,104 KB old, 139,423 KB new.
+
+## 3. The new dive in pictures (around the viewer)
+
+Job `20261203-023630-mcku`: one picture in each band and one at the helix's end.
+
+- The Earth (a blue globe below, stars), the river as a ribbon at dusk, the city's ring of lights under a lavender
+  sky, the striped lawn with the wheel: all as on a page, seen from above the ground.
+- Through the skin: the glass body with its organs on the blanket. Around the viewer the tartan and the grass are
+  still bright; the dimmed stage of the page pictures is much less marked.
+- The liver: large plain fields of yellow fat and red muscle fill the view. From inside, this band gained least.
+- The lobules: the viewer stands in a room of light pink honeycomb with the veins as dark holes. The dark re-key that
+  works on a page is hardly seen here, because the room's walls are the painted lattice in its far colour.
+- Among the cells and inside one cell: wine-dark cells with pale sinusoids; the cell opens onto rounded mitochondria.
+- The nucleus: coloured territory balls, the mitochondria as peach capsules overhead.
+- Chromatin and the helix: spools on purple; the cream helix with its base pairs, whole at the end.
+
+## What the numbers point to (not done)
+
+- **The city first** (+2.1 ms, the surest rise, with unchanged counts): its switches are `DX_LONG_RAMPS` (the costly
+  shader paths run over a longer stretch), `DX_BLOCKLIGHT` and `DX_CLOUD`; the lights' new pattern (streets, pin-point
+  lamps, the old town's ring) has no switch.
+- **The skin and the liver** (+1.4 and +1.7 ms): `DX_BODY_VEIL` (one blended full-view layer for about 4.6 s),
+  `DX_BODY_DOME`, `DX_BODY_FAT`, and the park's shadow dots still drawn around the viewer (`DX_SHADOWS`).
+- **The river** (+0.6 ms): the shadow dots (2,270 more points) and the river's brighter ribbon.
+- **The nucleus** (+0.9 ms): 5,800 more triangles from the rounded mitochondria (`DX_MITO_ROUND`: 0 gives the old
+  lozenge) and the territory balls' shading.
+- **The cell and chromatin** (+0.6 ms each): the capsules; the spools' shading (`DX_SPOOL`).
+- **How to test one switch:** build the dive with that constant flipped in a working copy at `dev`'s commit, send it
+  with `bench.mjs overlay put dive --build` from there, run `bench.mjs whole dive` (or an `ab` job), then
+  `overlay clear dive`. One flip a run, and two runs each, since a band moves by up to 1 ms from run to run.
+- **The lobules around the viewer** look much as before (a light pink room), and remain the slowest band (13 to 15 ms):
+  a look change there has to be made in the room's own painting, and the frame time there is a separate job.
+
+## Earlier in the same session
+
+On v264 and v265 (in `docs/session-2026-12-02.md`): the three rebuilt stories hold the same frame time as before
+(airports 8.39 ms, proteins 8.37 ms, spatial 8.40 ms over the whole story); Explore pressed in a tilted chapter of
+airports turned the globe by 26.8 and 16.6 degrees on v264 and by 0 on v265; a pick flies to 2.6 above the surface;
+*Take all stories* reads *All stories here*.
