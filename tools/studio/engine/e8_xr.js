@@ -386,7 +386,7 @@ function xrController(i) {
   g.addEventListener('connected', e => { c.src = e.data; c.ray.visible = e.data.targetRayMode !== 'screen'; });
   g.addEventListener('disconnected', () => { c.src = null; c.press = null; xrLetGo(c); c.hover = null; c.wantPress = false; c.dot.visible = false; });
   // presses are handled on the next frame, once the ray has its fresh pose
-  g.addEventListener('selectstart', () => { c.wantPress = true; });
+  g.addEventListener('selectstart', () => { c.wantPress = !trigOnly(c); });   // (pressed while it carries: nothing waits to fire, even if the grip is let go first)
   g.addEventListener('selectend', () => { if (c.wantPress) { c.wantPress = false; if (!trigOnly(c)) xrPress(c); } xrRelease(c); });   // (the carrying hand's trigger presses nothing: trigOnly)
   g.addEventListener('squeezestart', () => xrGrab(c, true));
   g.addEventListener('squeezeend', () => xrGrab(c, false));
@@ -671,16 +671,17 @@ function xrResize(a, b) {
 // faces you (of the two others, the one nearest the line from its middle to your head: ownFacing), as fast; pushed right
 // its top goes right as you see it (clockwise seen from you). Each axis is chosen as that stick's left-right leaves the
 // dead zone and kept until it comes back (or the roles swap, a hand re-grips, the carry ends): a turn about an own axis
-// keeps that axis's direction in the room. What cannot tilt has SPIN on both sticks' left-right: free moving off, a cube
-// (always level), a group (level, its T.th); a sound only moves. The turn so far is G.sq, a turn in the thing's own frame
-// multiplied on the right of what the hand gives (beside the hand's own turning, the size and the reach, with no drift);
+// keeps that axis's direction in the room; never the axis the other stick is turning it about. What cannot tilt has
+// SPIN on both sticks' left-right: free moving off, a cube (always level), a group (level, its T.th), a path recorded on
+// the floor (recFloor: only about the vertical); a sound only moves. The turn so far is G.sq, a turn in the thing's own
+// frame multiplied on the right of what the hand gives (beside the hand's own turning, the size and the reach, with no drift);
 // a group's, level, is G.sth. A dead zone of 0.2, then the rate rises with the push (its square). All of it part of the
 // carry: written with its records (the full turn: carryWrite), one Undo step; nothing new in the room or in state()
 const HOLD = { dz: 0.2, grow: Math.LN2 / 1.5, turn: Math.PI / 2, push: 1.5 };
 const steers = k => !!(k.grab && (k.grab.target === 'item' || k.grab.target === 'group'));
 // the carrying hand's trigger is only a modifier (it swaps the sticks): a controller's, never a tracked hand's pinch (hands
 // carry as they always did)
-const trigOnly = c => steers(c) && !!c.src && !c.src.hand;
+const trigOnly = c => steers(c) && !!c.src && !c.src.hand && !!c.src.gamepad;   // (no gamepad: it cannot swap them, so its trigger works as before)
 function holdTrig(c) {
   if (!c.src || c.src.hand) return false;
   const gp = c.src.gamepad, b = gp && gp.buttons && gp.buttons[0];
@@ -689,7 +690,7 @@ function holdTrig(c) {
 // as a carry begins: what this hand's trigger had begun is dropped (a press waiting, a button held: nothing fires when it
 // comes up; a colour drag ends as it would), so it is a modifier only from here
 function trigFree(c) {
-  if (!c.src || c.src.hand) return;
+  if (!c.src || c.src.hand || !c.src.gamepad) return;
   const p = c.press;
   c.press = null; c.wantPress = false;
   if (p && p.kind === 'panel' && p.r && p.r.drag && p.r.end) p.r.end();
@@ -751,12 +752,14 @@ function ownNear(q, d, skip, out) {
   out.set(best === 0 ? sg : 0, best === 1 ? sg : 0, best === 2 ? sg : 0);
   return best;
 }
-// SPIN's axis: its own upright one (nearest the room's vertical, pointing up)
-const ownUp = (q, out) => ownNear(q, _xY, -1, out);
+// SPIN's axis: its own upright one (nearest the room's vertical, pointing up); skip: an own axis left out (the one the
+// other stick is turning it about, so the two never turn one axis), -1 none
+const ownUp = (q, out, skip) => ownNear(q, _xY, skip === undefined ? -1 : skip, out);
 // TILT's axis: of the two others, the one nearest the line from its middle (mid) to the head (in the room), pointing at
-// the head (the head at its very middle: as if along its own z)
-function ownFacing(q, mid, head, out) {
-  const up = ownNear(q, _xY, -1, _ou);
+// the head (the head at its very middle: as if along its own z); the others: all but its upright one, or but skip (the
+// axis the other stick is spinning it about) when given
+function ownFacing(q, mid, head, out, skip) {
+  const up = skip >= 0 ? skip : ownNear(q, _xY, -1, _ou);
   _oh.copy(head).sub(mid);
   if (_oh.lengthSq() < 1e-12) _oh.set(0, 0, 1).applyQuaternion(q);
   return ownNear(q, _oh.normalize(), up, out);
@@ -764,6 +767,8 @@ function ownFacing(q, mid, head, out) {
 // a turn by a (radians) about an own axis, on the right of sq (the turn so far, in its own frame): that axis keeps its
 // direction in the room
 const ownTurn = (sq, axis, a) => (a ? sq.multiply(_oq.setFromAxisAngle(axis, a)) : sq);
+// an own axis's number (0 x, 1 y, 2 z)
+const ownIdx = v => (v.x ? 0 : v.y ? 1 : 2);
 // how far the sticks may size an item from where it was taken: a twentieth to twenty times, and within its record's own
 // limits (an empty has no size)
 function holdRange(it, G) {
@@ -786,11 +791,12 @@ function holdTurn(it, G, dt, tilts) {
   const H = it.holder;
   // (its turn in the room as shown: the scene's turn, the hand's, the sticks' so far; its middle as the hand holds it)
   _hW.copy(_mi).invert().multiply(H.quaternion).multiply(G.sq);   // (_mi: the scene's turn undone, carryItem)
-  if (spin && !G.spOn) { ownUp(_hW, G.spA); G.spOn = true; }
+  // (each axis chosen leaving out the one the other stick is turning it about, if it is)
+  if (spin && !G.spOn) { ownUp(_hW, G.spA, tilt && G.tlOn ? ownIdx(G.tlA) : -1); G.spOn = true; }
   if (tilt && !G.tlOn) {
     _hM.set(0, 0, 0);
     if (it.kind === 'o' && it.model) _hM.copy(it.proxy.position).multiply(G.s0).applyQuaternion(H.quaternion);
-    ownFacing(_hW, GL.world.localToWorld(_hM.add(H.position)), XR.head, G.tlA); G.tlOn = true;
+    ownFacing(_hW, GL.world.localToWorld(_hM.add(H.position)), XR.head, G.tlA, spin && G.spOn ? ownIdx(G.spA) : -1); G.tlOn = true;
   }
   if (spin) ownTurn(G.sq, G.spA, spin * HOLD.turn * dt);   // (pushed right: its near side goes right)
   if (tilt) ownTurn(G.sq, G.tlA, -tilt * HOLD.turn * dt);   // (pushed right: clockwise seen from you)
@@ -852,7 +858,7 @@ function carryItem(c, dt) {
     if (tilts) q = _mq.copy(_gq).multiply(G.r0);
     else { _me.setFromQuaternion(_gq, 'YXZ'); q = _mq.setFromAxisAngle(_xY, _me.y).multiply(G.r0); }
     it.holder.quaternion.copy(q.premultiply(_mi));
-    holdTurn(it, G, dt, tilts);
+    holdTurn(it, G, dt, tilts && !(rec && REC.floor));   // (recording on the floor: it turns only about the vertical, recFloor, so no tilt)
   }
   holdApply(it, G); wkTouch(it.holder);   // (v246: the roots, e2_scene.js)
   if (it.kind === 'c') it.holder.rotation.set(0, _me.setFromQuaternion(it.holder.quaternion, 'YXZ').y, 0);

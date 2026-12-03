@@ -57,33 +57,33 @@
   - 1578: The ghost, Pause and placing what moves (5.4 KB)
   - 1627: A model's timeline (4.0 KB)
   - 1665: As it moves: clip by distance (3.8 KB)
-- 1697: Editing, performance and saving (74.8 KB)
+- 1697: Editing, performance and saving (75.3 KB)
   - 1699: Nothing see-through while editing (3.1 KB)
   - 1729: Performance (4.6 KB)
   - 1771: Editing without the cost (2.7 KB)
   - 1797: Frame time while editing (v242) (48.7 KB)
-  - 2257: Editing (9.3 KB)
-  - 2343: The panes (5.3 KB)
-  - 2392: Saving (1.1 KB)
-- 2405: Example scenes, placement, shared rooms and trackers (20.4 KB)
-  - 2407: Example scenes (4.2 KB)
-  - 2445: Placement in a headset (3.0 KB)
-  - 2474: Shared rooms (0.7 KB)
-  - 2484: Trackers (0.5 KB)
-  - 2492: The Bliss XP room (example scene) (3.8 KB)
-  - 2525: The studio tour (example scene) (2.2 KB)
-  - 2548: Game screens (0.9 KB)
-  - 2559: The tracker guide (example scene) (2.9 KB)
-  - 2586: Untested on a headset (2.2 KB)
-- 2608: Live sound (v162) (0.9 KB)
-- 2619: Props on trackers and a character worn with them (6.5 KB)
-  - 2621: The trackers here (0.5 KB)
-  - 2628: Props (0.9 KB)
-  - 2639: A character worn with trackers (3.0 KB)
-  - 2668: Takes (0.6 KB)
-  - 2677: Mirror the visitor (1.5 KB)
-- 2694: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
-- 2750: From CLAUDE.md (1.9 KB)
+  - 2257: Editing (9.8 KB)
+  - 2346: The panes (5.3 KB)
+  - 2395: Saving (1.1 KB)
+- 2408: Example scenes, placement, shared rooms and trackers (20.4 KB)
+  - 2410: Example scenes (4.2 KB)
+  - 2448: Placement in a headset (3.0 KB)
+  - 2477: Shared rooms (0.7 KB)
+  - 2487: Trackers (0.5 KB)
+  - 2495: The Bliss XP room (example scene) (3.8 KB)
+  - 2528: The studio tour (example scene) (2.2 KB)
+  - 2551: Game screens (0.9 KB)
+  - 2562: The tracker guide (example scene) (2.9 KB)
+  - 2589: Untested on a headset (2.2 KB)
+- 2611: Live sound (v162) (0.9 KB)
+- 2622: Props on trackers and a character worn with them (6.5 KB)
+  - 2624: The trackers here (0.5 KB)
+  - 2631: Props (0.9 KB)
+  - 2642: A character worn with trackers (3.0 KB)
+  - 2671: Takes (0.6 KB)
+  - 2680: Mirror the visitor (1.5 KB)
+- 2697: Nice to have, later: glTF round trips (Blender, Unity) (3.5 KB)
+- 2753: From CLAUDE.md (1.9 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The table above has a heading for each feature (`###`, one per bold bullet): read it, then that feature's line range, and `Grep -n '^- \*\*<name>'` finds a feature by its bold name (the index in `tools/studio/SPEC.md` lists the same names). A rule not found here may be in `docs/history/studio-spec.md` (the old, longer text; where they differ, this file is right).
@@ -2286,21 +2286,24 @@ the puppet), and `ik.js` (the puppet builds its solver, `makeIK`, when the closu
   your head, pointing at you: `ownFacing`), as fast, pushed right its top goes right as you see it (clockwise seen from
   you). Never the room's vertical for a tilted thing, never the line to the head itself: an own axis, chosen as that
   stick's left and right leaves the dead zone and kept until it comes back into it (or the roles swap, a hand re-grips,
-  the carry ends), ties going to y, then z, then x (`ownNear`); a turn about an own axis keeps that axis's direction in
+  the carry ends), ties going to y, then z, then x (`ownNear`), and never the axis the other stick is turning it about
+  at that moment (the `skip` of `ownUp` and `ownFacing`, so two sticks never turn one axis); a turn about an own axis keeps that axis's direction in
   the room and the middle where the hand holds it. The turn so far is `G.sq`, a quaternion in the thing's own frame
   multiplied on the right of the hand's (`ownTurn`), so it composes with the hand's own turning, the size and the reach
   without drift; taking hold, re-gripping (`xrRegrip`: what it shows becomes `r0`, `G.sq` back to none) and the trigger's
   edges never make it jump. What cannot tilt has *spin* on both sticks' left and right: free moving off (a thing tilted
   already keeps its tilt and spins about its own upright axis), a trigger cube (always level), a group (level: `G.sth`
-  adds to its `T.th`); a sound only moves. `ownNear`, `ownUp`, `ownFacing` and `ownTurn` read nothing of the studio's
+  adds to its `T.th`), a thing whose path is being recorded with *Stays on the floor* (`recFloor` keeps it to a turn
+  about the vertical, so a tilt would show nothing); a sound only moves. `ownNear`, `ownUp`, `ownFacing` and `ownTurn` read nothing of the studio's
   own state: the stories' engine (`tools/engine/e5_xr.js`, carry) is to take the same lines with the shell's next step.
   The carrying hand's trigger is only that modifier (`trigOnly`: a controller's; a tracked hand's pinch carries and
-  selects as it always did): while the hand carries an item or a group its trigger selects nothing, clears no
+  selects as it always did, and a source with no gamepad, which cannot swap them, keeps its trigger as before): while the hand carries an item or a group its trigger selects nothing, clears no
   selection, presses nothing (item, panel, bar, floor, the shell's panel), paints nothing (`trigHeld` in `paintXR`, also
   held on after the carry until it is up) and makes no sound or buzz; a press or a button held as the carry begins is
-  dropped (`trigFree`: nothing fires when it comes up; a colour drag ends as it would). The other hand's trigger works
+  dropped (`trigFree`: nothing fires when it comes up; a colour drag ends as it would), and a trigger pressed during
+  the carry leaves nothing waiting (`selectstart`), so letting go of the grip first fires nothing either. The other hand's trigger works
   as ever. A dead zone of 0.2, the rate the push's square past it; part of the carry (its records written with the
-  carry's, `carryWrite`: an object's, a shape's, a screen's, a painting's and an empty's full `q`, a cube's `yaw`, so a
+  carry's, `carryWrite`: an object's, a shape's, a screen's, a painting's and an empty's full `q`, a cut-out's own turn (`cutRecOf`), a cube's `yaw`, so a
   peer sees what the carrier sees; no new key, nothing new in `state()`, no `FORMAT` change; one Undo step); a path
   being recorded takes the turns and the push, never the size, and its samples hold the holder's whole turn
   (`recSample`; *Stays on the floor* cuts it to its yaw as ever); a locked item is refused as the grip is, so the sticks

@@ -600,12 +600,12 @@ function holdBlocks(it, B, dis) {
       : { xr: true, p: 'Sticks: the studio\'s. Carried, the sticks steer it: ' + holdSay(it) + (stickMode() === 'own' ? ' Click the left stick twice to move with them instead.' : ''), c: 'faint' });
 }
 // what the sticks do to it while it is carried (holdSticks, holdTurn in e8_xr.js): the left stick sizes it and tilts it
-// towards you, the right pushes it and spins it about its own upright line; what cannot tilt (free moving off, a cube, a
-// group) spins on both; the carrying hand's trigger swaps the two sticks
+// about its own line facing you, the right pushes it and spins it about its own upright line; what cannot tilt (free
+// moving off, a cube, a group, its path recorded on the floor) spins on both; the carrying hand's trigger swaps the two
 function holdSay(it) {
   const swap = ' Hold the trigger of the hand that carries it to swap the two sticks, so one hand does all of it.';
   if (it.kind === 's') return 'the left stick up or down sizes its reach (full volume within); the right stick up pushes it away, down pulls it in.' + swap;
-  const tilts = XR.free && it.kind !== 'c' && it.kind !== 'g';
+  const tilts = XR.free && it.kind !== 'c' && it.kind !== 'g' && !(recording(it) && REC.floor);
   const lr = tilts ? 'left or right tilts it, its top to that side as you see it' : 'left or right spins it about its own upright line';
   const rr = 'left or right spins it about its own upright line' + (tilts ? '' : ' too');
   return (it.kind === 'e' ? 'the left stick ' + lr : 'the left stick up makes it larger and down smaller, ' + lr) + '; the right stick up pushes it away and down pulls it in, ' + rr + '.' + swap;

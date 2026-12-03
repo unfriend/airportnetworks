@@ -16537,7 +16537,7 @@ if (runs('stick moving')) {
   // vertical, then of the others nearest the line from its middle to the head; ties y, z, x), how far each moved in the
   // room, the sense of the turn about each (as signed: up, towards the head), the angle, how far the middle moved, the
   // upright axis's angle from the vertical and how far its top went to the right as seen from the head
-  await step('stick moving: in the studio a carried thing turns about its own axes: the push stick\'s left and right spin it about its own upright axis, the size stick\'s tilt it about its own axis facing you (the axis and the middle kept, the rate, the sense); the carrying hand\'s trigger swaps the two sticks (no jump) and selects nothing; a cube and a group stay level; free moving off both spin, the tilt kept; one Undo step; locked refused; the card and the foot say it', async () => {
+  await step('stick moving: in the studio a carried thing turns about its own axes: the push stick\'s left and right spin it about its own upright axis, the size stick\'s tilt it about its own axis facing you (the axis and the middle kept, the rate, the sense); the carrying hand\'s trigger swaps the two sticks (no jump) and selects nothing; a cube and a group stay level; free moving off both spin, the tilt kept; the axes kept while both turn it; the swapped left stick pushes; a trigger pressed before the grip fires nothing; a path recorded on the floor only spins; one Undo step; locked refused; the card and the foot say it', async () => {
     const bad = [];
     await stuOpen();
     await wp.evaluate(() => { HOST.xr.setWalk(false); HOST.xr.setFree(true); });
@@ -16599,8 +16599,12 @@ if (runs('stick moving')) {
     await stick('L', 1, 0); await tick(30); await stick('L', 0, 0); await tick(1);
     const p6 = await pose(), r6 = await an(p5, p6);
     turned(r6, 'up', 1, 'swapped, the left stick right (spin)');
+    // and its up pushes it away, the size kept (the whole role swapped, not only the left and right)
+    await stick('L', 0, -1); await tick(30); await stick('L', 0, 0); await tick(1);
+    const p6b = await pose();
+    if (!(p6b.reach > p6.reach * 2) || Math.abs(p6b.kz - p6.kz) > 1e-12) bad.push(`swapped, the left stick up did not push it away: reach ${p6.reach} -> ${p6b.reach}, kz ${p6.kz} -> ${p6b.kz}`);
     await trig(false); await tick(2);
-    const p7 = await pose(), r7 = await an(p6, p7);
+    const p7 = await pose(), r7 = await an(p6b, p7);
     if (r7.dq > 1e-9 || r7.mid > 1e-9 || p7.sel !== 'box001') bad.push('the trigger coming up moved it or changed the selection: ' + JSON.stringify([r7, p7.sel]));
     // let go of the trigger: the right stick pushes (up) and spins (right) again
     await stick('R', 1, 0); await tick(30); await stick('R', 0, 0); await tick(1);
@@ -16609,6 +16613,17 @@ if (runs('stick moving')) {
     await stick('R', 0, -1); await tick(30); await stick('R', 0, 0); await tick(1);
     const p9 = await pose();
     if (!(p9.reach > p8.reach * 2) || Math.abs(p9.kz - p8.kz) > 1e-12) bad.push(`the trigger up again, the right stick up did not push it away: reach ${p8.reach} -> ${p9.reach}, kz ${p8.kz} -> ${p9.kz}`);
+    // the latch (D): the tilt and the spin pushed together for a second (90 degrees each): each axis stays the one chosen as
+    // its stick left the dead zone, never the same for both, though its own upright axis is another one by then (a choice
+    // made afresh every frame would follow it); back in the dead zone, both let go
+    const lat = `(() => { const g = XR.ctrls[1].grab, q = STU.items.get('box001').holder.getWorldQuaternion(new THREE.Quaternion()), u = new THREE.Vector3(); ownUp(q, u); return [g.spOn, g.tlOn, g.spA.toArray(), g.tlA.toArray(), u.toArray()]; })()`;
+    await stick('L', 1, 0); await stick('R', 1, 0); await tick(1);
+    const la0 = await sx(lat);
+    await tick(59);
+    const la1 = await sx(lat);
+    await stick('L', 0, 0); await stick('R', 0, 0); await tick(1);
+    const la2 = await sx(lat);
+    if (!(la0[0] && la0[1] && la1[0] && la1[1]) || dist(la0[2], la1[2]) > 0 || dist(la0[3], la1[3]) > 0 || !(dist(la0[2], la0[3]) > 1) || !(dist(la1[4], la1[2]) > 1) || la2[0] || la2[1]) bad.push('the axes were not kept while both sticks turned it (or not let go after): ' + JSON.stringify([la0, la1, la2]));
     // 6. let go: one Undo step, its record the whole turn as shown (a peer sees what the carrier sees); Undo puts it back
     await grabBox(false); await tick(1);
     const w = await sx(`(() => { const it = STU.items.get('box001'); return [UNDO.length, new THREE.Quaternion(...it.rec.q).normalize().angleTo(it.holder.quaternion), it.rec.s]; })()`);
@@ -16619,9 +16634,18 @@ if (runs('stick moving')) {
     // 4. let go, the right trigger selects again (on the floor: none)
     await sx(`(select('box001'), 0)`); await trig(true); await tick(1); await trig(false); await tick(1);
     if (await sx('STU.sel') !== '') bad.push('let go, the right trigger did not select again (on the floor: none): \'' + (await sx('STU.sel')) + '\'');
-    // 5. a trigger cube: both sticks' left and right spin it, level
+    // 4 (more). the trigger pressed before the grip (the ray on the cube) and let go during the carry fires nothing, nor
+    // does a trigger pulled during the carry with its ray on another item
+    await trig(true);
     const c0 = await sx(`(XR.ctrls[1].hover = { kind: 'item', id: 'cube01' }, xrGrab(XR.ctrls[1], true), XR.ctrls[1].grab ? XR.ctrls[1].grab.id : '')`);
     await tick(1);
+    const ts1 = await sx('STU.sel');
+    await trig(false); await tick(1);
+    const ts2 = await sx('STU.sel');
+    await sx(`(XR.ctrls[1].hover = { kind: 'item', id: 'box001' }, 0)`); await trig(true); await trig(false); await tick(1);
+    const ts3 = await sx('STU.sel');
+    if (ts1 !== 'cube01' || ts2 !== ts1 || ts3 !== ts1) bad.push('the carrying hand\'s trigger (pressed before the grip, or on another item) changed the selection: ' + JSON.stringify([ts1, ts2, ts3]));
+    // 5. a trigger cube: both sticks' left and right spin it, level
     const q0 = await pose('cube01');
     await stick('L', 1, 0); await tick(30); await stick('L', 0, 0); await stick('R', 1, 0); await tick(30); await stick('R', 0, 0); await tick(1);
     const q1 = await pose('cube01'), rc = await an(q0, q1);
@@ -16661,6 +16685,18 @@ if (runs('stick moving')) {
     if (!/left or right tilts it, its top to that side as you see it; .*left or right spins it about its own upright line\. Hold the trigger/.test(sayOn)) bad.push('free moving on, the card says: ' + sayOn);
     if (!/^Sticks: the studio's\. Carried, the sticks steer it: .*swap the two sticks.* Click the left stick twice to move with them instead\.$/.test(card)) bad.push('the card under Carry it: ' + card);
     if (!/carrying: steer, and its hand's trigger swaps them/.test(say[1])) bad.push('the foot: ' + say[1]);
+    // its path recorded with Stays on the floor (it turns only about the vertical there, recFloor): no tilt, the size stick
+    // spins it too, and the card says so
+    const ur = await sx('UNDO.length');
+    await sx(`(select('box001'), FLOOR.on = true, XR.rec = 'box001', 0)`);
+    const fr = await grabBox(true); await tick(1);
+    await stick('L', 1, 0); await tick(10);
+    const fl = await sx(`[!!REC && REC.id === 'box001' && REC.floor, XR.ctrls[1].grab ? [XR.ctrls[1].grab.spOn, XR.ctrls[1].grab.tlOn] : null, holdSay(STU.items.get('box001'))]`);
+    await stick('L', 0, 0); await tick(1);
+    await grabBox(false); await tick(1);
+    await sx(`(FLOOR.on = false, 0)`);
+    await sx(`(() => { while (UNDO.length > ${ur}) undo(); return 0; })()`); await tick(1);
+    if (fr !== 'box001' || !fl[0] || !fl[1] || !fl[1][0] || fl[1][1] || !/the left stick up makes it larger and down smaller, left or right spins it about its own upright line;/.test(fl[2])) bad.push('recorded on the floor, the size stick did not spin it (or the card did not say so): ' + JSON.stringify([fr, fl]));
     // locked in place: the grip refused, the sticks never reach it
     await sx(`(change(() => setRec('box001', { locked: true })), 0)`);
     const lr = await sx(`JSON.stringify(STU.items.get('box001').rec)`), lu = await sx('UNDO.length');

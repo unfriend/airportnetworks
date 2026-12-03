@@ -19229,7 +19229,7 @@ function holdBlocks(it, B, dis) {
 function holdSay(it) {
   const swap = ' Hold the trigger of the hand that carries it to swap the two sticks, so one hand does all of it.';
   if (it.kind === 's') return 'the left stick up or down sizes its reach (full volume within); the right stick up pushes it away, down pulls it in.' + swap;
-  const tilts = XR.free && it.kind !== 'c' && it.kind !== 'g';
+  const tilts = XR.free && it.kind !== 'c' && it.kind !== 'g' && !(recording(it) && REC.floor);
   const lr = tilts ? 'left or right tilts it, its top to that side as you see it' : 'left or right spins it about its own upright line';
   const rr = 'left or right spins it about its own upright line' + (tilts ? '' : ' too');
   return (it.kind === 'e' ? 'the left stick ' + lr : 'the left stick up makes it larger and down smaller, ' + lr) + '; the right stick up pushes it away and down pulls it in, ' + rr + '.' + swap;
@@ -23299,7 +23299,7 @@ function xrController(i) {
   g.visible = false;
   g.addEventListener('connected', e => { c.src = e.data; c.ray.visible = e.data.targetRayMode !== 'screen'; });
   g.addEventListener('disconnected', () => { c.src = null; c.press = null; xrLetGo(c); c.hover = null; c.wantPress = false; c.dot.visible = false; });
-  g.addEventListener('selectstart', () => { c.wantPress = true; });
+  g.addEventListener('selectstart', () => { c.wantPress = !trigOnly(c); });
   g.addEventListener('selectend', () => { if (c.wantPress) { c.wantPress = false; if (!trigOnly(c)) xrPress(c); } xrRelease(c); });
   g.addEventListener('squeezestart', () => xrGrab(c, true));
   g.addEventListener('squeezeend', () => xrGrab(c, false));
@@ -23525,14 +23525,14 @@ function xrResize(a, b) {
 }
 const HOLD = { dz: 0.2, grow: Math.LN2 / 1.5, turn: Math.PI / 2, push: 1.5 };
 const steers = k => !!(k.grab && (k.grab.target === 'item' || k.grab.target === 'group'));
-const trigOnly = c => steers(c) && !!c.src && !c.src.hand;
+const trigOnly = c => steers(c) && !!c.src && !c.src.hand && !!c.src.gamepad;
 function holdTrig(c) {
   if (!c.src || c.src.hand) return false;
   const gp = c.src.gamepad, b = gp && gp.buttons && gp.buttons[0];
   return !!b && (!!b.pressed || b.value > 0.5);
 }
 function trigFree(c) {
-  if (!c.src || c.src.hand) return;
+  if (!c.src || c.src.hand || !c.src.gamepad) return;
   const p = c.press;
   c.press = null; c.wantPress = false;
   if (p && p.kind === 'panel' && p.r && p.r.drag && p.r.end) p.r.end();
@@ -23578,14 +23578,15 @@ function ownNear(q, d, skip, out) {
   out.set(best === 0 ? sg : 0, best === 1 ? sg : 0, best === 2 ? sg : 0);
   return best;
 }
-const ownUp = (q, out) => ownNear(q, _xY, -1, out);
-function ownFacing(q, mid, head, out) {
-  const up = ownNear(q, _xY, -1, _ou);
+const ownUp = (q, out, skip) => ownNear(q, _xY, skip === undefined ? -1 : skip, out);
+function ownFacing(q, mid, head, out, skip) {
+  const up = skip >= 0 ? skip : ownNear(q, _xY, -1, _ou);
   _oh.copy(head).sub(mid);
   if (_oh.lengthSq() < 1e-12) _oh.set(0, 0, 1).applyQuaternion(q);
   return ownNear(q, _oh.normalize(), up, out);
 }
 const ownTurn = (sq, axis, a) => (a ? sq.multiply(_oq.setFromAxisAngle(axis, a)) : sq);
+const ownIdx = v => (v.x ? 0 : v.y ? 1 : 2);
 function holdRange(it, G) {
   const s = G.s0, mn = Math.min(s.x, s.y, s.z), mx = Math.max(s.x, s.y, s.z);
   const a = it.kind === 'o' ? 1e-4 / mx : it.kind === 'c' ? 0.05 / mn : it.kind === 'p' ? 0.01 / mn : it.kind === 'v' ? 0.2 / mn : it.kind === 'd' ? 0.05 / mn : it.kind === 'x' ? 0.01 / mn : it.kind === 's' ? 0.1 / G.rr : 1;
@@ -23602,11 +23603,11 @@ function holdTurn(it, G, dt, tilts) {
   if (!spin && !tilt) return;
   const H = it.holder;
   _hW.copy(_mi).invert().multiply(H.quaternion).multiply(G.sq);
-  if (spin && !G.spOn) { ownUp(_hW, G.spA); G.spOn = true; }
+  if (spin && !G.spOn) { ownUp(_hW, G.spA, tilt && G.tlOn ? ownIdx(G.tlA) : -1); G.spOn = true; }
   if (tilt && !G.tlOn) {
     _hM.set(0, 0, 0);
     if (it.kind === 'o' && it.model) _hM.copy(it.proxy.position).multiply(G.s0).applyQuaternion(H.quaternion);
-    ownFacing(_hW, GL.world.localToWorld(_hM.add(H.position)), XR.head, G.tlA); G.tlOn = true;
+    ownFacing(_hW, GL.world.localToWorld(_hM.add(H.position)), XR.head, G.tlA, spin && G.spOn ? ownIdx(G.spA) : -1); G.tlOn = true;
   }
   if (spin) ownTurn(G.sq, G.spA, spin * HOLD.turn * dt);
   if (tilt) ownTurn(G.sq, G.tlA, -tilt * HOLD.turn * dt);
@@ -23659,7 +23660,7 @@ function carryItem(c, dt) {
     if (tilts) q = _mq.copy(_gq).multiply(G.r0);
     else { _me.setFromQuaternion(_gq, 'YXZ'); q = _mq.setFromAxisAngle(_xY, _me.y).multiply(G.r0); }
     it.holder.quaternion.copy(q.premultiply(_mi));
-    holdTurn(it, G, dt, tilts);
+    holdTurn(it, G, dt, tilts && !(rec && REC.floor));
   }
   holdApply(it, G); wkTouch(it.holder);
   if (it.kind === 'c') it.holder.rotation.set(0, _me.setFromQuaternion(it.holder.quaternion, 'YXZ').y, 0);
@@ -25239,7 +25240,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '2b558e5ba6aa3627';
+const STUDIO_BUILD = 'bb684c6bb5108a0b';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
