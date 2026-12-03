@@ -8,13 +8,21 @@
 // and the story opens in it at the same place, as from the landing before. The session ended here: HOST.bare.leave (exit).
 // The shared room's menu hangs in its scene (shared.js, HOST.stage()); shared.js's ray and press reach the cards
 // (HOST.home.ray, press), the release acts here (release). Nothing of it is in any state(), room key or log key (no FORMAT).
-// Slice 1 is bare only: a running story's Stories button still shows that story's own pasted cards.
+// (v270, slice 2: docs/stories-screen/plan-slice2.md, 4.0 and S1) 'hosted': a story's Stories button shows these same cards
+// in that story's frame. The story calls hosted(hook) as the last line of its xrBegin, each frame of a session (its rays
+// have asked HOST.collab.ray, and through it ray() here, by then); the cards hang on the story's rig (hook.rig()), are lit
+// where its rays point (hook.hover(i): the point homeRay returned) and drawn by its render. The story's own trigger presses
+// (xrPress, HOST.collab.press, press() here); the release is this file's selectend listener's (release(), the only call
+// that fires a card). The cards are kept for the session (D12; H.keep false frees them at each close), taken off a story's
+// rig before it is disposed (detach(), HOST.teardown) and freed at the session's end. A story of an older release never
+// calls hosted(): the home stays 'off' with it and draws its own cards.
 Object.assign(H, {
   mode: 'off', s: null, scene: null, cam: null, rig: null, stars: null, bg: null, rc: null, hits: [], vis: [], rays: [],
   gFor: null, gpair: 0, src: [null, null], hov: [null, null], hvo: [null, null], res: [null, null], pt: [null, null],
   armed: [null, null], wantPress: [false, false], asked: [false, false], keyK: [-2, -2], keyId: ['', ''],
   needRecenter: false, placed: false, show: false, msg: '', msgAt: 0, hiddenAt: 0, frames: 0, listeners: 0, fov: false,
   ref: null, onVis: null, onEnd: null, onReset: null,
+  keep: true, back: null, keptFor: null, onKeptEnd: null, hostedN: 0, wasShow: false,   // (v270: hosted mode; keep: D12's switch)
 });
 const FRESH = 250;   // (ms: a hover older than this is gone; a press and its release must find the same card's region)
 const AWAY_MS = 3000;   // (the headset off for longer: a new wearer, placed in front again; as XR_AWAY_MS)
@@ -74,17 +82,30 @@ function drawHead(ctx, P) {
   ctx.fillStyle = XR.clear ? VC.bg : 'rgba(8,15,28,0.97)'; ctx.fillRect(40, 120, P.w - 80, 92);
   textBlock(ctx, H.msg, 48, 128, P.w - 96, 27, 38, VC.amber, 700, 2);
 }
+// the cards off whatever holds them (a story's rig, the home's own) and hidden, kept for the next opening (v270)
+function hideCards() {
+  const g = XR.landGroup;
+  if (g && g.parent) g.parent.remove(g);
+  for (const P of XR.land) { P.want = false; P.hover = null; P.mesh.visible = false; }
+}
 function freeCards() {
+  dropKept();
   for (const P of XR.land) {
     if (P.mesh.parent) P.mesh.parent.remove(P.mesh);
     P.tex.dispose(); P.mesh.geometry.dispose(); P.mesh.material.dispose();
-    P.cv.width = P.cv.height = 0;   // (the canvas's memory too: slice 1 builds them again at the next bare entry)
+    P.cv.width = P.cv.height = 0;   // (the canvas's memory too: built again at the next opening)
   }
   XR.land = []; XR.panels = []; XR.panelMeshes = []; XR.landRev = -1; XR.landN = 0;
   if (XR.landGroup && XR.landGroup.parent) XR.landGroup.parent.remove(XR.landGroup);
   XR.landGroup = null;
 }
+// built once for a session (v270: kept by leave, toBare and a change of story, D12): kept cards of the list as it is are
+// only hung on the home's rig again (a story added meanwhile: its card joins, xrLandingCards)
 function buildCards() {
+  if (H.keep !== false && XR.land.length && XR.landGroup) {
+    quietly(() => { if (XR.landGroup.parent !== H.rig) H.rig.add(XR.landGroup); if (XR.landRev !== HOST.listRev) xrLandingCards(); });
+    return false;
+  }
   freeCards();
   quietly(() => {
     XR.landGroup = new THREE.Group();
@@ -94,6 +115,20 @@ function buildCards() {
     XR.landGroup.add(head.mesh); XR.land.push(head); XR.panels.push(head);
     xrLandingCards();
   });
+  return true;
+}
+// (v270) cards kept by leave() for a story of this session: freed at its end if no story took them (one of an older release
+// never calls hosted), or at the next opening's own free
+function keepFor(s) {
+  dropKept();
+  if (!s || !s.addEventListener) return;
+  H.keptFor = s;
+  H.onKeptEnd = () => { const was = H.keptFor; dropKept(); if (was === s && H.mode === 'off' && H.s === null) freeCards(); };
+  quietly(() => s.addEventListener('end', H.onKeptEnd));
+}
+function dropKept() {
+  if (H.keptFor && H.onKeptEnd) try { H.keptFor.removeEventListener('end', H.onKeptEnd); } catch (e) { /* the session went */ }
+  H.keptFor = null; H.onKeptEnd = null;
 }
 
 // ---- listeners (all under HOST.quiet; with no story HOST_REC records nothing, so each is removed by hand)
@@ -110,16 +145,20 @@ function listenControllers(r) {
       const g = r.xr.getController(i);
       g.addEventListener('connected', e => { H.src[i] = (e && e.data) || null; });
       g.addEventListener('disconnected', () => { H.src[i] = null; H.armed[i] = H.hov[i] = null; H.wantPress[i] = false; });
+      // (v270, hosted: the story's own selectstart and xrPress press, and its selectend presses first when the press is still
+      // to come; the release here, a microtask after every selectend listener, is the only call that fires a card, D3)
       g.addEventListener('selectstart', () => { if (H.mode === 'bare') H.wantPress[i] = true; });
       g.addEventListener('selectend', () => {
-        if (H.mode !== 'bare') return;
-        if (H.wantPress[i]) { H.wantPress[i] = false; collabPress(i); }
+        if (H.mode !== 'bare' && H.mode !== 'hosted') return;
+        if (H.mode === 'bare' && H.wantPress[i]) { H.wantPress[i] = false; collabPress(i); }
         queueMicrotask(() => release(i));
       });
     }
   });
 }
-function listenSession(s) {
+// the session's own listeners: bare, the end hands back to the start page (HOST.bare.leave) and a reset recentres; hosted
+// (v270), the end frees the cards (the story ends the rest itself, xrEnded) and the story recentres itself
+function listenSession(s, hosted) {
   H.onVis = () => {
     const v = s.visibilityState;
     if (v === 'hidden') { if (!H.hiddenAt) H.hiddenAt = performance.now(); }
@@ -129,12 +168,13 @@ function listenSession(s) {
       if (away > AWAY_MS && !HOST.anchor.held()) H.needRecenter = true;   // (a new wearer: in front of them; an anchored place stays)
     }
   };
-  H.onEnd = () => setTimeout(() => { if (HOST.bare && typeof HOST.bare.leave === 'function') HOST.bare.leave(); }, 0);
+  H.onEnd = hosted ? () => { if (H.s === s) ended(); } : () => setTimeout(() => { if (HOST.bare && typeof HOST.bare.leave === 'function') HOST.bare.leave(); }, 0);
   H.onReset = () => { H.needRecenter = true; };
   quietly(() => {
     s.addEventListener('visibilitychange', H.onVis);
     s.addEventListener('end', H.onEnd);
     H.listeners = 2;
+    if (hosted) return;
     const ref = HOST.renderer.xr.getReferenceSpace();
     if (ref && ref.addEventListener) { ref.addEventListener('reset', H.onReset); H.ref = ref; H.listeners++; }
   });
@@ -241,23 +281,29 @@ function loop(t, f) {
 }
 
 // ---- the members (HOST.home; 2.1 of the plan)
+// VR clears to the scene's colour with stars; AR (or a see-through blend) clears transparent, the room behind; and the
+// cards' font (both modes)
+function sessionLook(s) {
+  XR.clear = !(s.environmentBlendMode && s.environmentBlendMode !== 'opaque') && HOST.mode !== 'immersive-ar';
+  if (document.fonts && !XR.fontOK) {
+    Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => { XR.fontOK = 1; }).catch(() => {});
+  }
+}
 function enterBare(s, why) {
   const r = HOST.renderer;
   if (!s || s !== HOST.session || HOST.cur || HOST.curKey || H.mode === 'bare' || !r) return false;
   if (HOST.collab && HOST.collab.joined) return false;   // (a room joined while the session was asked for: slice 1 has no home in a room)
   make();
   listenControllers(r);
-  H.s = s;
+  if (H.mode === 'hosted') { unlisten(); hideCards(); }   // (v270, toBare from a story: the hosted session's listeners go, its cards stay)
+  dropKept();
+  H.s = s; H.back = null;
   for (let i = 0; i < 2; i++) H.src[i] = (HOST.inputs && HOST.inputs[i]) || srcAt(s, i) || null;
   clearHands();
-  // VR clears to the scene's colour with stars; AR (or a see-through blend) clears transparent, the room behind
-  XR.clear = !(s.environmentBlendMode && s.environmentBlendMode !== 'opaque') && HOST.mode !== 'immersive-ar';
+  sessionLook(s);
   let bg = '';
   try { bg = getComputedStyle(document.documentElement).getPropertyValue('--scene').trim(); } catch (e) { /* no style */ }
   if (XR.clear) r.setClearColor(new THREE.Color(bg || '#040912'), 1); else r.setClearColor(0x000000, 0);
-  if (document.fonts && !XR.fontOK) {
-    Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => { XR.fontOK = 1; }).catch(() => {});
-  }
   HOST.landingVR = false;
   XR.inStory = false; XR_HERE = '';
   buildCards();
@@ -279,32 +325,117 @@ function enterBare(s, why) {
 // change hands them (HOST.xrPose, HOST.inputs), then nothing of the home left in the session
 function leave() {
   if (H.mode !== 'bare') return false;
+  const s = H.s;
   HOST.xrPose = xrPose();
   HOST.inputs = [H.src[0] || null, H.src[1] || null];
   HOST.landingVR = false;   // (else the story's xrEnterScene opens on its own cards)
-  done();
+  done(true);   // (v270: the cards kept for the story's Stories button, hosted, D12)
+  if (XR.land.length) keepFor(s);
   return true;
 }
-// the session ended on the home (HOST.bare.leave): no place written
+// the session ended on the home (HOST.bare.leave): no place written; (v270) or, hosted, the cards freed
 function exit() {
+  if (H.mode === 'hosted') { ended(); return true; }
   if (H.mode !== 'bare') return false;
   done();
   H.src[0] = H.src[1] = null;
   return true;
 }
-function done() {
+function done(keep) {
   unlisten();
   try { if (HOST.collab && typeof HOST.collab.detach === 'function') HOST.collab.detach(); } catch (e) { /* no overlay */ }
   try { if (HOST.ships && typeof HOST.ships.detach === 'function') HOST.ships.detach(); } catch (e) { /* no ships */ }
-  hideRays(); freeCards(); clearHands();
-  H.mode = 'off'; H.s = null; H.msg = ''; H.show = false;
+  hideRays();
+  if (keep && H.keep !== false) hideCards(); else freeCards();
+  clearHands();
+  H.mode = 'off'; H.s = null; H.msg = ''; H.show = false; H.back = null;
+}
+// (v270) a hosted session's end (its end listener, or exit): the cards off the story's rig and freed, the home 'off'. The
+// story ends its own things (xrEnded); the menu's overlay and the ships are the story's to hand over then, not the home's
+function ended() {
+  unlisten(); dropKept();
+  hideCards(); freeCards(); clearHands();
+  H.mode = 'off'; H.s = null; H.msg = ''; H.show = false; H.back = null; H.src[0] = H.src[1] = null;
+}
+// (v270, S1) each frame of a story in a session, the last line of its xrBegin (after its xrPoint loop): the Stories screen
+// hosted in that story's frame. hook (the story's XR_HOME, docs/stories-screen/plan-slice2.md 4.0): open() whether its
+// Stories screen is up, inStory() whether a story runs behind it, rig() the frame to hang the cards on, back() its way back
+// (xrLandingClose), hover(i) the point its controller i's ray found (homeRay's own vector when it is on a card). Renders
+// nothing (the story's frame does); allocates nothing a frame. False when it did nothing (no story, no session, bare)
+function hosted(hook) {
+  const s = HOST.session, r = HOST.renderer;
+  if (!hook || !HOST.cur || !s || !r || H.mode === 'bare') return false;
+  if (H.s !== s) {   // once a session (a story started it, or took it from the home or from a story before)
+    make();
+    listenControllers(r);   // (once a renderer: the release; quietly, so no story's teardown takes it)
+    if (H.s) unlisten();
+    dropKept();
+    H.s = s;
+    listenSession(s, true);
+    sessionLook(s);
+    for (let i = 0; i < 2; i++) H.src[i] = srcAt(s, i) || (HOST.inputs && HOST.inputs[i]) || null;
+    clearHands();
+    H.msg = ''; H.frames = 0; H.hostedN++; H.wasShow = false;
+  }
+  // the cards built at the story's first session frame, as its own xrSetup built them, never on a press (R-H7); kept ones
+  // (leave, a story before) reused. With H.keep false (D12's switch) built at each opening and freed at each close
+  const open = !!hook.open();
+  if (!XR.landGroup && (open || H.keep !== false)) buildCards();
+  // (1) the cards on this story's rig, this story's card the one here
+  const rig = hook.rig(), g = XR.landGroup;
+  if (g && rig && g.parent !== rig) quietly(() => rig.add(g));
+  H.mode = 'hosted'; XR_HERE = HOST.curKey || ''; XR.inStory = !!hook.inStory(); H.back = hook.back;
+  // (2) up while the story's Stories screen is, never in a shared room away from every station but at an All stories circle
+  H.show = open && (!xrRoomOnly() || xrCards());
+  // (3) a card lit only where the story's ray took this file's answer (its point is the home's own vector)
+  for (let i = 0; i < 2; i++) if (!(H.asked[i] && hook.hover(i) === H.pt[i])) H.hov[i] = null;
+  // (4) the cards: built again when the list changes, lit, drawn when what they show changes (two first draws a frame)
+  if (XR.landRev !== HOST.listRev && XR.landGroup) quietly(xrLandingCards);
+  XR.landN = 0;
+  const now = performance.now();
+  for (const P of XR.land) {
+    let hv = null;
+    for (let i = 0; i < 2; i++) { const h = H.hov[i]; if (h && h.P === P && h.r && fresh(h)) hv = h.r.id; }
+    P.hover = hv; P.want = H.show;
+    panelTick(P, now);
+    P.mesh.visible = H.show && (!P.cap || P.nd > 0);
+  }
+  if (H.msg && now - H.msgAt > 12000) H.msg = '';
+  // (5) the next frame's rays ask afresh
+  H.asked[0] = H.asked[1] = false;
+  H.frames++;
+  if (!H.show && H.wasShow && H.keep === false && XR.landGroup) { hideCards(); freeCards(); }   // (D12's switch: freed at each close)
+  H.wasShow = H.show;
+  return true;
+}
+// (v270) the cards off rig (a story's, before it is disposed: HOST.teardown, its xrEnded) or off whatever holds them, and
+// hidden; never freed (the next story's first hosted() hangs them on its rig). Not while bare: the home's own
+function detach(rig) {
+  const g = XR.landGroup;
+  if (H.mode === 'bare' || (rig && g && g.parent !== rig)) return false;
+  hideCards(); clearHands();
+  H.show = false; H.back = null;
+  return true;
+}
+// (v270, a test seam) the kept cards: the header ('head') and one a story, each with a hash of its canvas's pixels ('' not
+// drawn yet) and whether it shows; parts().land holds the panels themselves
+function cards() {
+  const L = HOST.menu ? HOST.menu.cards() : HOST.list, same = XR.landRev === HOST.listRev;
+  const hash = P => {
+    if (!P.cx || !P.cv.width) return '';
+    const d = P.cx.getImageData(0, 0, P.cv.width, P.cv.height).data;
+    let h = 2166136261;
+    for (let i = 0; i < d.length; i += 4) h = Math.imul(h ^ (d[i] | d[i + 1] << 8 | d[i + 2] << 16 | d[i + 3] << 24), 16777619) >>> 0;
+    return P.cv.width + 'x' + P.cv.height + ':' + h;
+  };
+  return XR.land.map((P, k) => ({ key: !k ? 'head' : same && L[k - 1] ? L[k - 1].key : '', hash: hash(P), visible: !!P.mesh.visible }));
 }
 // (tests and the bench, D13) the story on show put away and the home opened in the same session, where the story's frame
 // stood; refused in a joined room, while a story loads, with no session
 function toBare(why) {
   const s = HOST.session;
   if (!s || H.mode === 'bare' || HOST.busy || (HOST.collab && HOST.collab.joined) || !HOST.renderer) return false;
-  if (HOST.cur) HOST.teardown();
+  if (HOST.cur) HOST.teardown();   // (v270: which takes a hosted screen's cards off the story's rig, detach; enterBare keeps them)
   HOST.curKey = '';
   if (document.getElementById('picker').hidden && HOST.openPicker) HOST.openPicker();   // (no story: the page's Stories screen, as at the start)
   return enterBare(s, why);
@@ -314,7 +445,7 @@ function say(text) { H.msg = String(text || ''); H.msgAt = performance.now(); }
 // own vector (the loop knows the cards won by it); key changes as the ray moves to another card or region (its hover tick)
 function ray(i, o, d) {
   i = i === 1 ? 1 : 0;
-  if (H.mode !== 'bare' || !H.show || !XR.land.length || !H.rc) return null;
+  if ((H.mode !== 'bare' && H.mode !== 'hosted') || !H.show || !XR.land.length || !H.rc) return null;
   H.asked[i] = true;
   const vis = H.vis, hits = H.hits;
   vis.length = 0; hits.length = 0;
@@ -340,7 +471,7 @@ function ray(i, o, d) {
 function press(i) {
   i = i === 1 ? 1 : 0;
   const h = H.hov[i];
-  if (H.mode !== 'bare' || !fresh(h) || !h.r || typeof h.r.fn !== 'function') return false;
+  if ((H.mode !== 'bare' && H.mode !== 'hosted') || !fresh(h) || !h.r || typeof h.r.fn !== 'function') return false;
   H.armed[i] = { P: h.P, id: h.r.id };
   H.msg = '';
   return true;
@@ -350,7 +481,7 @@ function release(i) {
   i = i === 1 ? 1 : 0;
   const a = H.armed[i], h = H.hov[i];
   H.armed[i] = null;
-  if (!a || H.mode !== 'bare' || !fresh(h) || h.P !== a.P || !h.r || h.r.id !== a.id || typeof h.r.fn !== 'function') return false;
+  if (!a || (H.mode !== 'bare' && H.mode !== 'hosted') || !H.show || !fresh(h) || h.P !== a.P || !h.r || h.r.id !== a.id || typeof h.r.fn !== 'function') return false;
   try { const g = H.src[i] && H.src[i].gamepad, ha = g && g.hapticActuators; if (ha && ha[0] && ha[0].pulse) ha[0].pulse(0.3, 18); } catch (e) { /* no haptics */ }
   const S = HOST.sfx, n = S && S.count ? S.count() : 0, pt = h.point;
   h.r.fn();
@@ -365,17 +496,20 @@ function recenter() {
 }
 function state() {
   const R = H.rig, y = R ? H.eul.setFromQuaternion(R.quaternion, 'YXZ').y : 0;
-  return { mode: H.mode, api: 1, shown: H.mode === 'bare' && H.show, cards: XR.land.length, drawn: XR.land.filter(P => P.nd > 0).length, landN: XR.landN,
+  return { mode: H.mode, api: 2, shown: (H.mode === 'bare' || H.mode === 'hosted') && H.show, cards: XR.land.length, drawn: XR.land.filter(P => P.nd > 0).length, landN: XR.landN,
     rig: R ? [R.position.x, R.position.y, R.position.z, y] : null, src: [!!H.src[0], !!H.src[1]], armed: [!!H.armed[0], !!H.armed[1]],
-    msg: H.msg, listeners: H.listeners, gpair: H.gpair, frames: H.frames, placed: H.placed };
+    msg: H.msg, listeners: H.listeners, gpair: H.gpair, frames: H.frames, placed: H.placed,
+    on: XR.landGroup && XR.landGroup.parent ? (XR.landGroup.parent === H.rig ? 'home' : 'story') : '', kept: !!H.keptFor, hostedN: H.hostedN };
 }
 
 HOST.home = {
-  ok: true, api: 1,
+  ok: true, api: 2,
   get mode() { return H.mode; },
   get scene() { return H.scene; },
-  enterBare, leave, exit, toBare, say, ray, press, release, recenter, xrPose, state,
-  shown: () => H.mode === 'bare' && H.show,
+  get keep() { return H.keep !== false; },
+  set keep(v) { H.keep = v !== false; },   // (D12's switch: false frees the hosted cards at each close)
+  enterBare, leave, exit, toBare, say, ray, press, release, recenter, xrPose, state, hosted, detach, cards,
+  shown: () => (H.mode === 'bare' || H.mode === 'hosted') && H.show,
   hovered: i => fresh(H.hov[i === 1 ? 1 : 0]),
   parts: () => ({ scene: H.scene, cam: H.cam, rig: H.rig, land: XR.land }),
 };

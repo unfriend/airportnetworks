@@ -3818,6 +3818,8 @@ HOST.teardown = function () {
     if (this.occlusion && this.occlusion.detach) this.occlusion.detach();   // (so does real-world occlusion's, and the story's own choice of it goes)
     if (this.ships) this.ships.detach();   // (and the spaceships': hung in the next story's scene, flying on)
     if (this.flight) this.flight.detach();   // (and the VR goggles': taken off, their view out of the scene before it is disposed; flight.js)
+    // (v270: and the shell's own Stories screen hosted in its frame, HOST.home: the cards off its rig, kept for the next story)
+    if (this.home && this.home.api >= 2 && typeof this.home.detach === 'function') try { this.home.detach(); } catch (e) { console.warn(e); }
     try { this.cur.dispose(); } catch (e) { console.warn(e); }
   }
   for (const [t, type, fn, opts] of HOST_REC.splice(0)) t.removeEventListener(type, fn, opts);
@@ -3862,7 +3864,9 @@ HOST.start = async function (key, keepHash, place) {
   // a story this device does not know (a shared room's station, from a newer copy of the app): it says so, and offers
   // the update (HOST.live)
   if (!meta) { if (key) this.live.missing(key); return; }
-  // (v267: the landing, HOST.bare's, only ever inside a headset session: on a page the start page, never a story)
+  // (v267: the landing, HOST.bare's, only ever inside a headset session: on a page the start page, never a story. v270: dead,
+  // nothing opens it any more (HOST.bare.enter takes the home or the first story; the stories' Stories screen is the home's,
+  // hosted); kept with the inert package until it is removed, docs/stories-screen/plan-slice2.md 7.3)
   if (meta.key === 'landing' && !this.session) { this.openPicker(); return; }
   this.menu.follow(meta.key);   // (the Stories screen opens on this story's set of cards next time: HOST.menu)
   if (this.curKey === meta.key && this.cur) { this.closePicker(); return; }
@@ -3920,7 +3924,7 @@ HOST.run = function (meta, keepHash, place) {
   const rc = this.recent = [meta.key, ...(this.recent || []).filter(k => k !== meta.key)].slice(0, 3);
   for (const k of Object.keys(this.factories)) if (!rc.includes(k) && !(this.live && this.live.pinned && this.live.pinned(k))) { delete this.factories[k]; delete this.loaded[k]; }
   // (v267: the landing run, started, swapped or run again, after its session ended meanwhile: unloaded, the start page;
-  // HOST.bare)
+  // HOST.bare. v270: dead with the landing, which nothing opens any more)
   if (meta.key === 'landing' && !this.session) setTimeout(() => this.bare.leave(), 0);
 };
 // a story asked for while another was loading
@@ -3992,11 +3996,14 @@ HOST.place = function () {
 HOST.putPlace = function (P) {
   const c = this.cur && this.cur.collab, A = c && c.APP;
   if (!A || !P) return;
-  if (P.landing && this.session) try { this.cur.peek('XR.stories = true; XR.inStory = ' + !!P.inStory); } catch (e) { /* no headset code */ }
+  // (v270: a story of this release opens its Stories screen only with the shell's own, HOST.home api 2 (xrHomeOK); with a
+  // broken home it opens on the story, playing, D6; a story of an older release has its own cards)
+  let land = !!P.landing;
+  if (land && this.session) try { land = !!this.cur.peek('{ const k = typeof xrHomeOK !== \'function\' || xrHomeOK(); XR.stories = k; XR.inStory = !k || ' + !!P.inStory + '; } XR.stories'); } catch (e) { /* no headset code */ }
   const st = this.collab && this.collab.live && this.collab.live();
   if (st && st.story === this.curKey) return;
   if (P.mode === 'explore') { A.t = P.t; if (A.mode !== 'explore') A.enterExplore(); } else A.enterStory(P.t);
-  A.playing = P.mode === 'story' && P.playing && !this.picking && !P.landing;
+  A.playing = P.mode === 'story' && P.playing && !this.picking && !land;
   if (P.state != null && c.apply) try { c.apply(P.state); } catch (e) { console.warn('The story did not take its explore state back:', e); }
   if (P.view != null && c.setView) try { c.setView(P.view); } catch (e) { /* no view to take */ }
 };
@@ -6166,7 +6173,9 @@ HOST.arrange = (function () {
 // another release, useHome) it is v267's way: the landing, a hidden package of the shell's own (packages/landing/) that
 // draws the same Stories screen as a story, and where that is missing, refused or fails to load the first story, which
 // opens on its own Stories screen (HOST.landingVR); in a joined shared room the first story, as before (the room's station
-// decides). Once a story has started, its own buttons do it, and this stands aside.
+// decides). Once a story has started, its own buttons do it, and this stands aside. (v270: the landing is dead: where the
+// home cannot be used the first story opens, playing, with no Stories button, D6; a story's Stories button shows the
+// home's cards hosted in its frame, HOST.home.hosted, and HOST.teardown takes them off its rig, HOST.home.detach)
 HOST.bare = (function () {
   const B = { busy: false }, LAND = 'landing';
   const el = id => document.getElementById(id);
@@ -6174,6 +6183,7 @@ HOST.bare = (function () {
   const PAGE = { ar: el('btnAR').title, gl: el('gl').getAttribute('aria-label'), nogl: el('nogl').textContent };
   const first = () => { const f = HOST.list.find(s => !s.intro) || HOST.list[0]; return f ? f.key : ''; };
   // the landing, when this shell has it in its index and may run it (needs: an older shell refuses it), outside a room
+  // (v270: no longer used by enter, the landing being dead, docs/stories-screen/plan-slice2.md 7.3; kept until it goes)
   const useLand = () => { const m = HOST.packages && HOST.packages.get(LAND); return !!(m && !m.refused && !(HOST.collab && HOST.collab.joined)); };
   // (v268) the shell's own Stories screen: home.js here, run, of an api this shell knows, with every member it calls, outside
   // a joined room (home.js, like shared.js, is a plain tag: a cache could answer it from another release, D1b)
@@ -6192,7 +6202,7 @@ HOST.bare = (function () {
   function say(t) { const m = el('xrmsg'); m.textContent = t; m.style.display = 'block'; clearTimeout(B.t); B.t = setTimeout(() => { m.style.display = 'none'; }, 6000); }
   async function enter(mode) {
     if (HOST.curKey || HOST.busy || HOST.session || B.busy || !navigator.xr) return;
-    const home = useHome(), key = home ? '' : useLand() ? LAND : first();
+    const home = useHome(), key = home ? '' : first();   // (v270: no landing; the first story when the home cannot be used)
     if (!home && !key) return;
     B.busy = true;
     let s = null;
