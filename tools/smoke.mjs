@@ -1719,7 +1719,7 @@ if (runs('start page headset')) {
       if (f.session || !f.ended || f.landing || f.mode || f.inputs || !f.picking || f.cur || !/headset view ended/.test(f.msg)) out.push('(f) home.js and every story missing: ' + JSON.stringify(f));
       await sp.unroute('**/packages/*/main.js*');
       // (j) home.js missing, the session ends while the first story still loads (its file held back until then; before v270, the
-      // landing's): the story on the page
+      // landing's): the start page with no story, as with the landing (HOST.bare's took and leave, the v270 review)
       let free = null;
       await sp.route('**/packages/airports/main.js*', async r => { await new Promise(ok => { free = ok; }); await r.continue(); });
       await fresh();
@@ -1730,10 +1730,8 @@ if (runs('start page headset')) {
       if (free) free();
       await sp.waitForFunction(() => !HOST.busy && !HOST.curKey && !HOST.session, null, { timeout: 30000 }).catch(() => {});
       await sp.waitForTimeout(500);
-      // (v270: that story then opens on the page, the session gone, nothing of the headset left; with the landing, v267 to v269,
-      // the start page came back: leave knew only the landing, HOST.bare's ends. A broken cache's case only: index.html pins home.js)
       const j = await startPage();
-      if (j.key !== 'airports' || !j.cur || j.session || j.picking || j.landingVR || j.inputs || j.home !== 'none' || j.homeL) out.push('(j) home.js missing, the session ended while the first story loaded: ' + JSON.stringify(j));
+      if (!isStart(j)) out.push('(j) home.js missing, the session ended while the first story loaded: ' + JSON.stringify(j));
       await sp.unroute('**/packages/airports/main.js*');
       await sp.unroute('**/home.js*');
       // (i) #landing on a page: the start page; developer mode's cards never list the landing
@@ -2040,7 +2038,17 @@ if (runs('home')) {
       r.fn();
       await F.runUntil(() => HOST.home.state().shown && HOST.home.cards().every(c => c.visible && c.hash), 20000);
       const S = HOST.home.state(), L = HOST.home.parts().land, rig = P('GL.rig');
-      return { button: true, stories: P('XR.stories'), mode: S.mode, shown: S.shown, on: S.on, cards: S.cards, menu: HOST.menu.cards().length, listeners: S.listeners, gpair: S.gpair,
+      // (where they stand from the head at its seat, the review: their middle, the header's, in front of the eyes at reading
+      // distance, not at the room's origin; its face towards the eyes)
+      let at = null;
+      if (L[0]) {
+        rig.updateMatrixWorld(true);
+        const h = P('XR.head').clone(), fw = new THREE.Vector3(0, 0, -1).applyQuaternion(P('XR.headQ')), c = L[0].mesh.getWorldPosition(new THREE.Vector3());
+        const to = c.clone().sub(h), n = new THREE.Vector3(0, 0, 1).applyQuaternion(L[0].mesh.getWorldQuaternion(new THREE.Quaternion()));
+        fw.y = 0; to.y = 0;
+        at = { d: c.distanceTo(h), ahead: fw.normalize().angleTo(to.clone().normalize()), faces: -n.setY(0).normalize().dot(to.normalize()), seat: Math.hypot(h.x - window.__xrSeat.x, h.z - window.__xrSeat.z) };
+      }
+      return { button: true, stories: P('XR.stories'), mode: S.mode, shown: S.shown, on: S.on, cards: S.cards, menu: HOST.menu.cards().length, listeners: S.listeners, gpair: S.gpair, at,
         onRig: !!(L[0] && L[0].mesh.parent && L[0].mesh.parent.parent === rig), visible: HOST.home.cards().filter(c => c.visible).length, world: P('GL.world.visible'), main: P('XR.main.mesh.visible') };
     });
     try {
@@ -2053,6 +2061,8 @@ if (runs('home')) {
       if (a0.mode !== 'hosted' || a0.api !== 2 || !(a0.cards > 1) || a0.shown || a0.listeners !== 2) out.push('(a) a session a story started: the home hosted from its first frames, the cards built and closed: ' + JSON.stringify(a0));
       const a1 = await stories();
       if (!a1.button || !a1.stories || a1.mode !== 'hosted' || !a1.shown || a1.on !== 'story' || a1.cards !== a1.menu + 1 || a1.visible !== a1.cards || !a1.onRig || a1.listeners !== 2 || a1.gpair !== 1 || a1.world || a1.main) out.push('(a) Stories in the story: ' + JSON.stringify(a1));
+      const cardsAt = A => !!(A && A.at && A.at.seat < 0.05 && A.at.d > 0.5 && A.at.d < 2.5 && A.at.ahead < 0.6 && A.at.faces > 0.7);
+      if (!cardsAt(a1)) out.push('(a) the hosted cards not in front of the head at its seat, facing it: ' + JSON.stringify(a1.at));
       const lc = await hp.evaluate(c => { try { HOST.cur.peek('(() => ' + c + ')()'); return ''; } catch (e) { return e.message; } }, LAND_CHECK);
       if (lc) out.push('(a) the hosted Stories screen: ' + lc);
       // the story's own ray on the card of another story: the home's point, the card lit; the story's press arms it, the home's
@@ -2087,7 +2097,7 @@ if (runs('home')) {
       if (a3.key !== T.key || a3.calls !== 1 || !a3.same || a3.mode !== 'hosted' || a3.on !== 'story' || a3.shown || !a3.offOld || !a3.onNew || !a3.objs || a3.visible || a3.stories || !a3.inStory) out.push('(a) the next story (one switch, the same session, the same card objects off the old rig and on its own, closed): ' + JSON.stringify(a3));
       // its Stories screen: the same cards, its own card Resume; Back on the header: the story's hook, no switch
       const a4 = await stories();
-      if (!a4.button || !a4.shown || !a4.onRig || a4.visible !== a4.cards) out.push('(a) Stories in the second story: ' + JSON.stringify(a4));
+      if (!a4.button || !a4.shown || !a4.onRig || a4.visible !== a4.cards || !cardsAt(a4)) out.push('(a) Stories in the second story: ' + JSON.stringify(a4));
       const a5 = await hp.evaluate(async () => {
         const F = window.__fp, P = HOST.home.parts().land[0], m = P.mesh, r = P.regions.find(x => x.id === 'back'), S = window.__xrSeat;
         if (!r) return { back: false };
@@ -2128,6 +2138,20 @@ if (runs('home')) {
         return o;
       });
       if (e.away.shown || e.away.visible || e.away.ray !== null || !e.circle.shown) out.push('(e) away in a room the cards hide, at an All stories circle they show: ' + JSON.stringify(e));
+      // (T-9's second half, the review) the list changed during the session (the Experiments set opened: HOST.listRev): the
+      // hosted cards built again from HOST.menu.cards() within frames; then the main set again
+      const lr = await hp.evaluate(async () => {
+        const F = window.__fp, keys = () => HOST.home.cards().map(c => c.key).join(), want = () => ['head'].concat(HOST.menu.cards().map(c => c.key)).join(), o = { k0: keys() };
+        HOST.menu.open('experiments');
+        o.now = keys();
+        await F.runUntil(() => keys() === want(), 3000);
+        o.k1 = keys(); o.want = want();
+        HOST.menu.open('main');
+        await F.runUntil(() => keys() === want(), 3000);
+        o.k2 = keys(); o.back = want();
+        return o;
+      });
+      if (lr.k1 !== lr.want || lr.k1 === lr.k0 || lr.now === lr.want || lr.k2 !== lr.back) out.push('a list change in the session: the hosted cards not built again from it: ' + JSON.stringify(lr));
       // the session's end in a hosted story: the cards freed, the home off, no listeners
       await hp.evaluate(async () => { await HOST.session.end(); });
       await hp.waitForFunction(() => !HOST.session && HOST.home.mode === 'off', null, { timeout: 10000 }).catch(() => {});
@@ -16500,8 +16524,14 @@ if (runs('away idle')) {
       '  if (cards) { const now = performance.now(); for (const P of XR.panels) panelTick(P, now); }',   // (v270: the cards are the shell's, drawn by xrHome at the end of xrBegin, before this; v145 to v269 the story's own loop here)
       '  audioSync(); GL.renderer.render(GL.scene, GL.camera); window.__frames = (window.__frames || 0) + 1;',
       'function xrWarm() {', '  if (xr) xrBegin(xrFrame, dt);\n  if (xrIdle(xr, dt)) return;'];
-    const miss = await page.evaluate(async ([keys, lines]) => (await Promise.all(keys.map(async k => { const t = await (await fetch((m => (m && m.pkg ? m.base + 'main.js' : 'stories/' + k + '.js'))(HOST.meta(k)))).text(); const m = lines.filter(l => !t.includes(l)); return m.length ? k + ': ' + m.length : ''; }))).filter(Boolean),
-      [[...STORY_KEYS, ...EXTRA], lines]);
+    // (the studio's own three, the same lines in its own words: it wakes to its walk's top, walkTop, not the story's; it puts
+    // its looks back after the render, LOOKS.unhide; it times its frame, pT. v270 review: there since before v270)
+    const OWN = { studio: { 4: '    if (idle) { GL.world.updateMatrixWorld = _xrNoWalk; if (XR.onIdle) XR.onIdle(); } else { GL.world.updateMatrixWorld = walkTop; if (XR.onWake) XR.onWake(); }',
+      6: '  audioSync(); try { GL.renderer.render(GL.scene, GL.camera); } finally { LOOKS.unhide(); } window.__frames = (window.__frames || 0) + 1;',
+      8: '  if (xr) { xrBegin(xrFrame, dt); q = pT(); }\n  if (xrIdle(xr, dt)) {' } };
+    const linesOf = k => lines.map((l, i) => (OWN[k] && OWN[k][i]) || l);
+    const miss = await page.evaluate(async keys => (await Promise.all(keys.map(async ([k, lines]) => { const t = await (await fetch((m => (m && m.pkg ? m.base + 'main.js' : 'stories/' + k + '.js'))(HOST.meta(k)))).text(); const m = lines.filter(l => !t.includes(l)); return m.length ? k + ': ' + m.length : ''; }))).filter(Boolean),
+      [...STORY_KEYS, ...EXTRA].map(k => [k, linesOf(k)]));
     if (miss.length) errors.push('away idle: the away lines are missing in ' + miss.join(', '));
   });
   const ap = await browser.newPage({ viewport: { width: 480, height: 300 } });
@@ -16953,6 +16983,7 @@ if (runs('stick moving')) {
           return { ang, axUp: Math.abs(u.dot(e[up])), axFace: Math.abs(u.dot(e[face])), up, face, mid: V(b.mid).distanceTo(mid), tgt: V(b.tgt).distanceTo(V(a.tgt)),
             nearRight: moved(mid.clone().addScaledVector(hz, 0.2)), topRight: moved(mid.clone().addScaledVector(eU, 0.2)), lean: Math.abs(eU.angleTo(Y) - eU1.angleTo(Y)),
             pole: ang > 1e-9 ? Math.min(u.angleTo(pole), Math.PI - u.angleTo(pole)) : 0, toHead: Math.min(e[face].angleTo(toHead), Math.PI - e[face].angleTo(toHead)),
+            vert: ang > 1e-9 ? Math.min(u.angleTo(Y), Math.PI - u.angleTo(Y)) : 0,
             far: V(b.mid).distanceTo(V(b.head)) - mid.distanceTo(head) };
         };
       });
@@ -16972,6 +17003,11 @@ if (runs('stick moving')) {
       await run('L', 0.8, 0, 30);
       s1 = await snap(); a = await an(s0, s1);
       if (!near(a.ang, WANT, 0.03) || a.axFace < 1 - 1e-6 || a.face === a.up || a.mid > 1e-6 || a.tgt > 1e-6 || !(a.topRight > 0) || a.toHead > 0.8) bad.push('tilt (el 0): ' + JSON.stringify(a));
+      // the spin again, the frame tilted now: about its own upright, which leans, not the room's vertical (the review)
+      s0 = await snap();
+      await run('R', 0.8, 0, 30);
+      s1 = await snap(); a = await an(s0, s1);
+      if (!near(a.ang, WANT, 0.03) || a.axUp < 1 - 1e-6 || a.vert < 0.1 || a.mid > 1e-6 || !(a.nearRight > 0)) bad.push('spin with the frame tilted: about its own upright, not the room\'s vertical: ' + JSON.stringify(a));
       // at el 60 (explore's view pitched inside the frame): the spin still about the frame's upright, not the content's pole
       await grip(1, false); await sx('(orbit.cur[1] = 60, XR.rot.identity(), 0)'); await tick(3); await grip(1, true); await tick(1);
       s0 = await snap();
@@ -17073,7 +17109,7 @@ if (runs('stick moving')) {
       await run('L', 0.8, 0, 30);
       s2 = await snap();
       const b = await an(s1, s2), yaw = s2.rot;
-      if (!near(a.ang, WANT, 0.03) || a.axUp < 1 - 1e-6 || a.mid > 1e-6 || a.lean > 1e-6 || !near(b.ang, WANT, 0.03) || b.axUp < 1 - 1e-6 || Math.abs(yaw[0]) > 1e-9 || Math.abs(yaw[2]) > 1e-9) bad.push('free moving off: both sticks spin about the upright, XR.rot a pure yaw: ' + JSON.stringify({ a, b, rot: yaw.map(R4) }));
+      if (!near(a.ang, WANT, 0.03) || a.axUp < 1 - 1e-6 || a.mid > 1e-6 || a.lean > 1e-6 || !(a.nearRight > 0) || !near(b.ang, WANT, 0.03) || b.axUp < 1 - 1e-6 || Math.abs(yaw[0]) > 1e-9 || Math.abs(yaw[2]) > 1e-9) bad.push('free moving off: both sticks spin about the upright, XR.rot a pure yaw: ' + JSON.stringify({ a, b, rot: yaw.map(R4) }));
       await grip(1, false); await squeeze('R', false); await tick(5);
       const s5 = await snap(), kept = await an(s2, s5);
       if (kept.ang > 1e-6) bad.push('free moving off: the spin did not stay after letting go ' + JSON.stringify(kept));
@@ -17099,7 +17135,14 @@ if (runs('stick moving')) {
       await run('R', 0.8, 0, 30);
       s1 = await snap();
       const pa = (x, y) => { const q0 = new Float64Array(x), q1 = new Float64Array(y), d = Math.abs(q0[0] * q1[0] + q0[1] * q1[1] + q0[2] * q1[2] + q0[3] * q1[3]); return 2 * Math.acos(Math.min(1, d)); };
-      if (!near(pa(s0.pq, s1.pq), WANT, 0.05)) bad.push('the panel: the stick did not spin it ' + R4(pa(s0.pq, s1.pq)));
+      // (its turn about the room's vertical, the panel upright, and its near side, towards you, going right for x > 0)
+      const pt = wp.evaluate(([a, b]) => { const Q = x => new THREE.Quaternion().fromArray(x), V = x => new THREE.Vector3().fromArray(x);
+        const D = Q(b.pq).multiply(Q(a.pq).invert()).normalize(), s = Math.sqrt(Math.max(0, 1 - D.w * D.w)), u = s > 1e-12 ? new THREE.Vector3(D.x, D.y, D.z).divideScalar(s) : new THREE.Vector3();
+        const p = V(a.pp), toHead = V(a.head).sub(p); toHead.y = 0; toHead.normalize();
+        const n = p.clone().addScaledVector(toHead, 0.2), right = new THREE.Vector3(1, 0, 0).applyQuaternion(Q(a.headQ));
+        return { vert: Math.min(u.angleTo(new THREE.Vector3(0, 1, 0)), Math.PI - u.angleTo(new THREE.Vector3(0, 1, 0))), nearRight: n.clone().sub(p).applyQuaternion(D).add(p).sub(n).dot(right) }; }, [s0, s1]);
+      const ps1 = await pt;
+      if (!near(pa(s0.pq, s1.pq), WANT, 0.05) || ps1.vert > 1e-3 || !(ps1.nearRight > 0)) bad.push('the panel: the stick did not spin it about the vertical, its near side going right ' + JSON.stringify({ turn: R4(pa(s0.pq, s1.pq)), vert: R4(ps1.vert), nearRight: R4(ps1.nearRight) }));
       await grip(1, false); await squeeze('R', false);
       await wp.evaluate(() => HOST.xr.setFree(false)); await tick(3);
       await grip(1, true, 'panel'); await squeeze('R', true); await tick(1);
@@ -17126,6 +17169,38 @@ if (runs('stick moving')) {
       if (fg || fp !== 'panel' || !near(pa(f0, f1), WANT, 0.05)) bad.push('flock: the scene carried, or the panel not spun: ' + JSON.stringify({ scene: fg, panel: fp, turn: R4(pa(f0, f1)) }));
       await grip(1, false); await squeeze('R', false);
       await sx('(XR.ctrls[0].src = null, XR.ctrls[0].g.visible = false, XR.ctrls[1].src = null, XR.ctrls[1].g.visible = false, 0)');
+      // the dive, not Around you (its scene carried then: xrGrabScene is diveSur()): its own stick zoom (diveSticks) reads nothing
+      // while a controller carries (the right stick pushes the left hand's carry instead), and zooms again once nothing is; a
+      // ladder press the trigger began before the grip is dropped as the carry begins: the ladder settles (no hold left, h 0),
+      // no landmark glide when the trigger comes up (trigFree, the dive's xrReleaseScene). diveSticks called as its updateSets
+      // would in a session (the pretend one does not present)
+      await openW('dive');
+      await wp.evaluate(() => { HOST.xr.setWalk(false); HOST.xr.setFree(true); });
+      await sx('(APP.enterExplore(), DSUR.on = false, 0)'); await tick(3);
+      await hands(); await tick(2);
+      const dz = '[X.ze, X.zh, XR.ctrls[0].grab ? XR.ctrls[0].grab.reach : null, !!XR.ctrls[1].press]';
+      const dg = await grip(0, true);
+      await squeeze('L', true); await tick(1);
+      const d0 = await sx(dz);
+      await stick('R', 0, -1); await sx('(diveSticks(0.1), diveSticks(0.1), 0)'); await tick(20);
+      const d1 = await sx(dz);
+      await stick('R', 0, 0); await sx('(diveSticks(0.1), 0)'); await tick(1);
+      if (dg !== 'globe' || d1[0] !== d0[0] || d1[1] || !(d1[2] > d0[2] * 1.5)) bad.push('the dive: its stick zoomed while the left hand carried, or the right stick did not push the carry away: ' + JSON.stringify({ grip: dg, before: d0, after: d1 }));
+      await grip(0, false); await squeeze('L', false); await tick(1);
+      const z0 = await sx('X.ze');
+      await stick('R', 0, -1); await sx('(diveSticks(0.1), 0)'); const z1 = await sx('X.ze');
+      await stick('R', 0, 0); await sx('(diveSticks(0.1), 0)');
+      if (!(z1 > z0 || z1 < z0)) bad.push('the dive: nothing carried, its stick did not zoom (the check above cannot fail): ' + JSON.stringify([z0, z1]));
+      await sx('(diveTarget(X.ze, 2), XR.ctrls[1].press = { kind: "ladder", h: { z: X.ze - 1, mark: -1 }, y0: X.ze, moved: false }, 0)');
+      await trig(1, 'R', true);
+      const l0 = await sx('[X.ze, X.zh]');
+      const lg = await grip(1, true);
+      await squeeze('R', true); await tick(1);
+      await trig(1, 'R', false); await tick(2);
+      const l1 = await sx('[X.ze, X.zh, !!XR.ctrls[1].press, XR.ctrls[1].wantPress]');
+      if (lg !== 'globe' || l0[1] !== 1 || l1[0] !== l0[0] || l1[1] !== 0 || l1[2] || l1[3]) bad.push('the dive: a ladder press held into the grip did not settle, or glided on the trigger\'s release: ' + JSON.stringify({ grip: lg, before: l0, after: l1 }));
+      await grip(1, false); await squeeze('R', false);
+      await sx('(DSUR.on = true, XR.ctrls[0].src = null, XR.ctrls[0].g.visible = false, XR.ctrls[1].src = null, XR.ctrls[1].g.visible = false, 0)');
     } catch (e) { bad.push('threw: ' + String(e && e.stack || e).slice(0, 600)); }
     if (bad.length) errors.push(...bad.map(b => 'stick moving: in a story: ' + b));
   });

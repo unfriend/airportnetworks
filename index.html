@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 270, id: '09e37b2136fe9b3e', format: 'networks-64' },
+  shell: { n: 270, id: '9e8ddf89f9c4ee2f', format: 'networks-64' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -3867,23 +3867,24 @@ HOST.start = async function (key, keepHash, place) {
   // (v267: the landing, HOST.bare's, only ever inside a headset session: on a page the start page, never a story. v270: dead,
   // nothing opens it any more (HOST.bare.enter takes the home or the first story; the stories' Stories screen is the home's,
   // hosted); kept with the inert package until it is removed, docs/stories-screen/plan-slice2.md 7.3)
-  if (meta.key === 'landing' && !this.session) { this.openPicker(); return; }
+  // (v270 review: refused in a session too: an inert landing in a headset would hang the shell's cards as if it were a story)
+  if (meta.key === 'landing') { if (!this.session) this.openPicker(); return; }
   this.menu.follow(meta.key);   // (the Stories screen opens on this story's set of cards next time: HOST.menu)
   if (this.curKey === meta.key && this.cur) { this.closePicker(); return; }
   // (v220 review: the first story asked for by Enter VR or AR on the start page, refused here, ends that session too)
-  const newer = () => { if (!this.cur && this.session) this.bare.failed(meta, `The ${meta.title} story needs a newer version of the app`); };
+  const newer = () => { if (this.session) this.bare.failed(meta, `The ${meta.title} story needs a newer version of the app`); };
   if (!this.live.allowed(meta.key)) { newer(); return; }   // it needs a newer shell: asked first (HOST.live)
   // a story package written for a newer app (its Story API or the shell it needs): never loaded, said on the bar
   if (meta.refused) { this.live.note(`The ${meta.title} story needs a newer version of the app.`); if (!this.cur && !this.session) this.openPicker(); newer(); return; }
   this.busy = true;
   this.loading.begin(meta);
   try { await this.load(meta.key, this.live.stale(meta.key)); } catch (e) {
-    this.loading.fail(e.message); this.busy = false; this.queued = '';
+    this.loading.fail(e.message); this.busy = false; this.queued = ''; if (this.bare && this.bare.took) this.bare.took('');
     // (v219: from the start page there is no story behind the loading line: it says why for a while, then the cards again)
     if (!this.curKey) setTimeout(() => { if (!this.curKey && !this.busy) document.getElementById('loading').classList.add('gone'); }, 4000);
     // (v220: the first story asked for by Enter VR or AR on the start page, HOST.bare: no story will take the session
     // over, so it ends here, not left on the loading card; the start page shows again and says why)
-    if (!this.cur && this.session) this.bare.failed(meta, e.message);
+    if (this.session) this.bare.failed(meta, e.message);   // (v270: in a story too, for the shell's Stories screen on it)
     // (v267: a story picked on the landing, v268: or on the shell's own Stories screen, that failed after its session ended:
     // the landing or the home goes, the start page; HOST.bare)
     if (this.bare.ends()) setTimeout(() => this.bare.leave(), 0);
@@ -3926,6 +3927,7 @@ HOST.run = function (meta, keepHash, place) {
   // (v267: the landing run, started, swapped or run again, after its session ended meanwhile: unloaded, the start page;
   // HOST.bare. v270: dead with the landing, which nothing opens any more)
   if (meta.key === 'landing' && !this.session) setTimeout(() => this.bare.leave(), 0);
+  else if (this.bare && this.bare.took && this.bare.took(meta.key)) setTimeout(() => this.bare.leave(meta.key), 0);
 };
 // a story asked for while another was loading
 HOST.next = function () {
@@ -6204,6 +6206,8 @@ HOST.bare = (function () {
     if (HOST.curKey || HOST.busy || HOST.session || B.busy || !navigator.xr) return;
     const home = useHome(), key = home ? '' : first();   // (v270: no landing; the first story when the home cannot be used)
     if (!home && !key) return;
+    // (v270 review: that first story, outside a room, goes as the landing went when the session ends while it loads: took)
+    B.first = home || (HOST.collab && HOST.collab.joined) ? '' : key;
     B.busy = true;
     let s = null;
     try {
@@ -6252,10 +6256,12 @@ HOST.bare = (function () {
   // instead, the session and its loading card kept)
   function failed(meta, why) {
     const s = HOST.session;
-    if (!s || HOST.cur) return;
+    if (!s) return;
     // (v268: a card on the shell's own Stories screen whose story did not load or was refused: the cards stay, the session
-    // too, the reason on their header for a while)
-    if (homeBare() && typeof HOST.home.say === 'function') { HOST.home.say(String(why || `Could not load the ${meta ? meta.title : ''} story`).replace(/\.$/, '') + '.'); return; }
+    // too, the reason on their header for a while; v270 review: so in a story, hosted, the story behind it staying)
+    const home = homeBare() || !!(HOST.cur && HOST.home && HOST.home.mode === 'hosted');
+    if (home && typeof HOST.home.say === 'function') { HOST.home.say(String(why || `Could not load the ${meta ? meta.title : ''} story`).replace(/\.$/, '') + '.'); return; }
+    if (HOST.cur) return;
     if (meta && meta.key === LAND && first()) { setTimeout(() => { if (HOST.session === s && !HOST.cur && !HOST.busy) HOST.start(first()); }, 0); return; }
     HOST.session = null; HOST.mode = null; HOST.landingVR = false; HOST.inputs = [];
     if (HOST.renderer) HOST.renderer.setAnimationLoop(null);
@@ -6270,9 +6276,9 @@ HOST.bare = (function () {
   } finally { HOST.quiet = q; }
   // the session ended on the landing (or while it loaded: HOST.start): unloaded, and the start page with no story, as at
   // the boot (v219); deferred by the callers, never inside the landing's own call stack
-  function leave() {
+  function leave(k) {
     const home = homeBare();
-    if (!(HOST.curKey === LAND || home) || HOST.session || HOST.busy) return;
+    if (!(HOST.curKey === LAND || home || (!!k && k === HOST.curKey)) || HOST.session || HOST.busy) return;
     if (home && typeof HOST.home.exit === 'function') HOST.home.exit();   // (v268: the shell's own Stories screen let go: its listeners, the overlay, the cards)
     const m = el('xrmsg'), said = m.style.display === 'block';   // (a reason just said, 'Could not start VR: ...', stays over the teardown)
     HOST.teardown();
@@ -6287,7 +6293,10 @@ HOST.bare = (function () {
     HOST.chrome(true);
     offer();
   }
-  return { offer, enter, failed, leave, ends, useHome, land: LAND, state: () => ({ busy: B.busy }) };
+  // HOST.run, HOST.start: a story ran (or did not load, ''); true when it is the first story enter asked for with no home
+  // and its session ended while it loaded: it goes (leave(key)), the start page again, as with the landing before v270
+  function took(key) { const f = B.first; B.first = ''; return !!key && key === f && !HOST.session; }
+  return { offer, enter, failed, leave, took, ends, useHome, land: LAND, state: () => ({ busy: B.busy }) };
 })();
 (function boot() {
   const pk = document.getElementById('picker');

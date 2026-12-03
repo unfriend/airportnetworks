@@ -18,7 +18,7 @@ const XR = {
   ctrls: [], panels: [], main: null, foot: null, tip: null, tipI: -1, elInfo: null,
   kbd: { open: false, q: '' }, pf: -1, pt: -1, pick: 'from',
   rot: new THREE.Quaternion(), free: false, lm: 'face', signL: new THREE.Quaternion(), signH: new THREE.Vector3(),
-  pSpin: 0,   // (the carried panel's spin by the sticks with Free moving off, kept for its next carry: carry, v270)
+  pSpin: 0, pYaw: 0,   // (the carried panel's spin by the sticks with Free moving off, kept for its next carry, and its yaw then: carry, v270)
   walk: { x: 0, z: 0, yaw: 0 }, floorSpace: null, floorY: null, atSt: false, turnArm: true,
   hold: '',   // (Hold it: the selected item the next grip carries, wherever it points)
   rec: '',   // (Record its movement: the selected item the next grip carries and records, as Hold it; e6f_path.js)
@@ -175,7 +175,12 @@ function xrSceneRot(q) { if (!(xrFreeOn() && xrQ(q, XR.rot))) XR.rot.identity();
 function xrPanelPose(p, yaw, q) {
   const g = XR.panelGroup;
   if (p && p.isVector3) g.position.copy(p); else if (p) g.position.fromArray(p);
-  if (!(xrFreeOn() && xrQ(q, g.quaternion))) g.rotation.set(0, +yaw || 0, 0);
+  if (xrFreeOn() && xrQ(q, g.quaternion)) return;
+  // (turned elsewhere, by the room or the anchor, the sticks' spin kept from the last carry goes; the room's own echo of that
+  // carry's last yaw, rounded, keeps it: v270 review)
+  const y = +yaw || 0, d = y - XR.pYaw;
+  if (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > 0.01) XR.pSpin = 0;
+  g.rotation.set(0, y, 0);
 }
 // a turn of the hand (in the room) as a turn in the rig's frame, where the scene and the panel hang
 function xrRigTurn(q, out) { return out.copy(GL.rig.quaternion).invert().multiply(q).multiply(_fq.copy(GL.rig.quaternion)); }
@@ -510,7 +515,7 @@ function xrGrab(c, on) {
   const p0 = XR.panelGroup.getWorldPosition(new THREE.Vector3());
   // (the sticks on it from here, v270: away, nearer and the spin, never a size; its spin so far with Free moving off)
   c.grab = { target: 'panel', q0: new THREE.Quaternion().setFromRotationMatrix(c.g.matrix).invert(),
-    o0: c.o.clone(), p0, reach: 1, r0: XR.panelGroup.quaternion.clone(), kz: 1, ps: +XR.pSpin || 0 };
+    o0: c.o.clone(), p0, reach: 1, r0: XR.panelGroup.quaternion.clone(), kz: 1, ps: +XR.pSpin || 0, free: XR.free };
   holdInit(c.grab); trigFree(c);   // (its trigger from now on only swaps the sticks)
   buzz(c, 0.4, 25);
 }
@@ -538,7 +543,7 @@ function xrLetGo(c) {
   paintLetGo(c);   // (a stroke being drawn ends with its controller: e6r_paint.js)
   const G = c.grab;
   c.grab = null;
-  if (G && G.target === 'panel' && Number.isFinite(G.ps)) XR.pSpin = G.ps;   // (the panel keeps its spin for its next carry, v270)
+  if (G && G.target === 'panel' && Number.isFinite(G.ps)) { XR.pSpin = G.ps; XR.pYaw = yawOf(XR.panelGroup.quaternion, XR.panelGroup.rotation.y); }   // (the panel keeps its spin for its next carry, v270)
   if (G && G.target === 'group') { groupLetGo(c, G); return; }
   if (!G || (G.target !== 'item' && G.target !== 'corner')) return;
   const o = XR.ctrls.find(k => k !== c && k.grab && k.grab.id === G.id);
@@ -631,6 +636,11 @@ function carry(c, dt) {
   // it in (the reach, no further than the 4 m it may lie from the hand); on the panel both sticks' left and right spin it
   // (never a size; the scene, a target the studio's xrGrab never makes, only the push)
   if (!G.sq) holdInit(G);
+  // (the panel taken afresh from what is shown now when Free moving is switched during the carry: no jump, as in the stories)
+  if (G.target === 'panel' && G.free !== XR.free) {
+    G.q0.setFromRotationMatrix(c.g.matrix).invert(); G.o0.copy(c.o); G.reach = 1; XR.panelGroup.getWorldPosition(G.p0); G.r0.copy(XR.panelGroup.quaternion);
+    G.free = XR.free; G.ps = +XR.pSpin || 0; holdInit(G);
+  }
   holdSticks(c, G, dt, 1, 1);
   if (G.reach * G.p0.distanceTo(G.o0) > 4) G.reach = Math.max(0.15, 4 / Math.max(1e-3, G.p0.distanceTo(G.o0)));
   _gq.setFromRotationMatrix(c.g.matrix).multiply(G.q0);

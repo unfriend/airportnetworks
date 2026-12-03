@@ -5201,6 +5201,63 @@ async function smoothRound() {
     console.log(`      a held grip: ${hw.length} held writes in ${(gr.ms / 1000).toFixed(2)} s over ${gr.frames} frames, at most ${most} in any second, ${gap} ms apart at the closest; ${gw.length - hw.length} without h`);
     check('smooth: a grip held on the scene writes at most 16 place values a second, each with ts and h: 1, and the one on letting go without h',
       /globe/.test(gr.held) && hw.length >= 10 && most <= 16 && gap >= 60 && gw.every(v => Number.isFinite(v.ts)) && !!lastG && !lastG.h, JSON.stringify({ gr, n: gw.length, held: hw.length, most, gap, lastG }));
+    // (v270, T-13: the sticks on a carried scene, plan-slice2.md 3.8) Free moving on: the push stick's left and right spin it
+    // while carried, the trigger held its up sizes it, and the station's place carries both to the room (q and s, as the hand's
+    // own turn and both grips' size always went). Free moving off: the spin is a pure yaw, sent in q (x and z exactly 0) and
+    // taken back through roomQ: once let go the room's own value glides in, and the yaw stays (a refused q would ease it back to
+    // none); a yaw another device writes arrives, a tilted q does not. A station reached later takes its place from the same
+    // roomPlace (shared.js's placeSync), so that is not walked again here (a story reloaded in software). FORMAT unchanged
+    const tf = Date.now(), free0 = await H.evaluate(() => HOST.xr.free());
+    const stk = async free => H.evaluate(async free => {
+      const X = window.__xr, V = (x, y, z) => new THREE.Vector3(x, y, z), R = HOST.cur.peek('GL.rig'), P = HOST.cur.peek;
+      const at = p => X.aim(0, new THREE.Matrix4().compose(V(...p).applyMatrix4(R.matrixWorld), R.quaternion.clone(), V(1, 1, 1)));
+      const grab = on => P(`(c => { if (${on}) c.hover = { kind: "globe", i: -1, point: c.o.clone() }; xrGrab(c, ${on}); })(XR.ctrls[0])`);
+      const wait = async n => { for (let i = 0; i < n; i++) { X.step(); await new Promise(r => setTimeout(r, 4)); } };
+      HOST.xr.setFree(free); await wait(20);
+      at([0.1, -0.2, -0.6]); X.step();
+      const src = X.session.inputSources[0];   // (the right controller, X.aim's: a gamepad of its own now)
+      src.gamepad = { axes: [0, 0, 0, 0], buttons: [0, 1, 2, 3, 4, 5].map(() => ({ pressed: false, touched: false, value: 0 })), hapticActuators: [] };
+      const pad = src.gamepad, run = async (x, y, trig, n) => { pad.axes[2] = x; pad.axes[3] = y; pad.buttons[0].pressed = trig; await wait(n); pad.axes[2] = pad.axes[3] = 0; pad.buttons[0].pressed = false; X.step(); };
+      const ang = q => 2 * Math.acos(Math.min(1, Math.abs(q.w)));
+      grab(true); X.step();
+      const r0 = P('XR.rot.clone()'), s0 = P('XR.size');
+      await run(0.8, 0, false, 60);
+      const r1 = P('XR.rot.clone()'), spun = ang(r1.clone().multiply(r0.clone().invert()));
+      if (free) await run(0, -1, true, 30);   // (the trigger held: the push stick sizes it)
+      const size = P('XR.size'), rot = P('XR.rot.toArray()');
+      grab(false); X.step();
+      await wait(150);   // (its last write out, the quiet after it, then the room's own value glides in)
+      const after = P('XR.rot.clone()');
+      src.gamepad = null; X.ctrl(0, null); X.step();
+      return { free: HOST.xr.free(), r0: r0.toArray(), spun, s0, size, rot, kept: ang(after.clone().multiply(r1.clone().invert())), after: after.toArray() };
+    }, free);
+    const lastPl = () => { const w = mine(tf, Date.now(), kPl).map(s => s.batch.find(p => p[0] === kPl)[1]); return w[w.length - 1] || null; };
+    // (the angle between two turns, each made unit length first: a q sent is rounded to 4 decimals, a hair off unit length)
+    const qa = (q, r) => { const U = x => { const n = Math.hypot(...x); return x.map(c => c / n); }, a = U(q), b = U(r); return 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]))); };
+    const on = await stk(true);
+    await sleep(500);
+    const wOn = lastPl();
+    check('smooth: sticks on a carried scene (Free moving on): the spin and the size by the sticks reach the room in the station\'s place (q, s)',
+      on.free && on.spun > 0.5 && on.size / on.s0 > 1.15 && !!wOn && !wOn.h && Array.isArray(wOn.q) && qa(wOn.q, on.rot) < 0.002 && Math.abs(wOn.s - on.size) < 0.002 && on.kept < 0.002, JSON.stringify({ on, wOn }));
+    const off = await stk(false);
+    await sleep(500);
+    const wOff = lastPl();
+    check('smooth: sticks on a carried scene (Free moving off): the spin a pure yaw in the station\'s q, kept once the room\'s own value has glided back in (roomQ takes it)',
+      !off.free && off.spun > 0.5 && Math.abs(off.rot[0]) < 1e-9 && Math.abs(off.rot[2]) < 1e-9 && !!wOff && Array.isArray(wOff.q) && wOff.q[0] === 0 && wOff.q[2] === 0 && qa(wOff.q, off.rot) < 0.002 && off.kept < 0.002 && Math.abs(off.after[0]) < 1e-9 && Math.abs(off.after[2]) < 1e-9,
+      JSON.stringify({ off, wOff }));
+    // another device's place with Free moving off: a pure yaw arrives, a tilted turn does not (none: it faces you)
+    const xyz = await H.evaluate(() => { const p = HOST.cur.xrPose(); return [p.off.x, p.off.y, p.off.z, p.s]; });
+    const put = q => W.set(kPl, { x: xyz[0], y: xyz[1], z: xyz[2], s: xyz[3], q, story: K, ts: Date.now() });
+    const rotNow = () => H.evaluate(() => HOST.cur.peek('XR.rot.toArray()'));
+    put([0, Math.sin(0.15), 0, Math.cos(0.15)]);
+    const yawIn = await until(H, () => { window.__xr.step(); const r = HOST.cur.peek('XR.rot'); return Math.abs(2 * Math.acos(Math.min(1, Math.abs(r.w))) - 0.3) < 0.003 && Math.abs(r.x) < 1e-9 && Math.abs(r.z) < 1e-9; }, null, 8000);
+    const rYaw = await rotNow();
+    put([Math.sin(0.15), 0, 0, Math.cos(0.15)]);
+    const tiltOut = await until(H, () => { window.__xr.step(); const r = HOST.cur.peek('XR.rot'); return Math.abs(r.w) > 0.99999 && Math.abs(r.x) < 1e-9; }, null, 8000);
+    const rTilt = await rotNow(), fmtNow = await H.evaluate(() => HOST.collab.format);
+    check('smooth: Free moving off, another device\'s pure yaw in a station\'s place arrives here, a tilted turn does not; the rooms\' format unchanged (networks-64)',
+      yawIn && tiltOut && fmtNow === 'networks-64', JSON.stringify({ yawIn, rYaw, tiltOut, rTilt, fmtNow }));
+    await H.evaluate(f => HOST.xr.setFree(f), free0);
   } finally {
     W.close();
     await H.evaluate(() => window.__xr.end()).catch(() => {});

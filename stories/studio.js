@@ -23027,7 +23027,7 @@ const XR = {
   ctrls: [], panels: [], main: null, foot: null, tip: null, tipI: -1, elInfo: null,
   kbd: { open: false, q: '' }, pf: -1, pt: -1, pick: 'from',
   rot: new THREE.Quaternion(), free: false, lm: 'face', signL: new THREE.Quaternion(), signH: new THREE.Vector3(),
-  pSpin: 0,
+  pSpin: 0, pYaw: 0,
   walk: { x: 0, z: 0, yaw: 0 }, floorSpace: null, floorY: null, atSt: false, turnArm: true,
   hold: '',
   rec: '',
@@ -23129,7 +23129,10 @@ function xrSceneRot(q) { if (!(xrFreeOn() && xrQ(q, XR.rot))) XR.rot.identity();
 function xrPanelPose(p, yaw, q) {
   const g = XR.panelGroup;
   if (p && p.isVector3) g.position.copy(p); else if (p) g.position.fromArray(p);
-  if (!(xrFreeOn() && xrQ(q, g.quaternion))) g.rotation.set(0, +yaw || 0, 0);
+  if (xrFreeOn() && xrQ(q, g.quaternion)) return;
+  const y = +yaw || 0, d = y - XR.pYaw;
+  if (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > 0.01) XR.pSpin = 0;
+  g.rotation.set(0, y, 0);
 }
 function xrRigTurn(q, out) { return out.copy(GL.rig.quaternion).invert().multiply(q).multiply(_fq.copy(GL.rig.quaternion)); }
 function xrFace(q, gx, gy, gz) {
@@ -23405,7 +23408,7 @@ function xrGrab(c, on) {
   if (h.kind !== 'panel') return;
   const p0 = XR.panelGroup.getWorldPosition(new THREE.Vector3());
   c.grab = { target: 'panel', q0: new THREE.Quaternion().setFromRotationMatrix(c.g.matrix).invert(),
-    o0: c.o.clone(), p0, reach: 1, r0: XR.panelGroup.quaternion.clone(), kz: 1, ps: +XR.pSpin || 0 };
+    o0: c.o.clone(), p0, reach: 1, r0: XR.panelGroup.quaternion.clone(), kz: 1, ps: +XR.pSpin || 0, free: XR.free };
   holdInit(c.grab); trigFree(c);
   buzz(c, 0.4, 25);
 }
@@ -23425,7 +23428,7 @@ function xrLetGo(c) {
   paintLetGo(c);
   const G = c.grab;
   c.grab = null;
-  if (G && G.target === 'panel' && Number.isFinite(G.ps)) XR.pSpin = G.ps;
+  if (G && G.target === 'panel' && Number.isFinite(G.ps)) { XR.pSpin = G.ps; XR.pYaw = yawOf(XR.panelGroup.quaternion, XR.panelGroup.rotation.y); }
   if (G && G.target === 'group') { groupLetGo(c, G); return; }
   if (!G || (G.target !== 'item' && G.target !== 'corner')) return;
   const o = XR.ctrls.find(k => k !== c && k.grab && k.grab.id === G.id);
@@ -23498,6 +23501,10 @@ function carry(c, dt) {
   if (o) { if (c.i > o.i) xrResize(o, c); return; }
   if (G.two) { G.two = null; G.q0.setFromRotationMatrix(c.g.matrix).invert(); G.o0.copy(c.o); G.p0.copy(GL.rig.localToWorld(XR.globeBase.clone().add(XR.globeOff))); G.reach = 1; G.r0.copy(XR.rot); }
   if (!G.sq) holdInit(G);
+  if (G.target === 'panel' && G.free !== XR.free) {
+    G.q0.setFromRotationMatrix(c.g.matrix).invert(); G.o0.copy(c.o); G.reach = 1; XR.panelGroup.getWorldPosition(G.p0); G.r0.copy(XR.panelGroup.quaternion);
+    G.free = XR.free; G.ps = +XR.pSpin || 0; holdInit(G);
+  }
   holdSticks(c, G, dt, 1, 1);
   if (G.reach * G.p0.distanceTo(G.o0) > 4) G.reach = Math.max(0.15, 4 / Math.max(1e-3, G.p0.distanceTo(G.o0)));
   _gq.setFromRotationMatrix(c.g.matrix).multiply(G.q0);
@@ -25195,7 +25202,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '0c4b4ac4fef7452d';
+const STUDIO_BUILD = 'ddff4db3b5b06ff0';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

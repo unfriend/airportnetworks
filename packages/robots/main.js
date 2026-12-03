@@ -3217,7 +3217,7 @@ const XR = {
   on: false, mode: null, session: null, needRecenter: false, fov: false, fontOK: 0, clear: true,
   head: new THREE.Vector3(), headQ: new THREE.Quaternion(), globeOff: new THREE.Vector3(), size: 1, globeBase: new THREE.Vector3(), camLocal: new THREE.Vector3(0, 0, 5),
   rot: new THREE.Quaternion(), free: false, lm: 'face', signL: new THREE.Quaternion(), signH: new THREE.Vector3(),
-  pSpin: 0,   // (the carried panel's spin by the sticks with Free moving off, kept for its next carry: carry, v270)
+  pSpin: 0, pYaw: 0,   // (the carried panel's spin by the sticks with Free moving off, kept for its next carry, and its yaw then: carry, v270)
   baseR: 0.36, R: 0.36, viewH: 1600, hitR: 1, target: new THREE.Vector3(),
   ctrls: [], panels: [], main: null, foot: null, tip: null, tipI: -1, tipT: 0, elInfo: null,
   kbd: { open: false, q: '' },
@@ -3562,7 +3562,12 @@ function xrSceneRot(q) {
 function xrPanelPose(p, yaw, q) {
   const g = XR.panelGroup;
   if (p && p.isVector3) g.position.copy(p); else if (p) g.position.fromArray(p);
-  if (!(xrFreeOn() && xrQ(q, g.quaternion))) g.rotation.set(0, +yaw || 0, 0);
+  if (xrFreeOn() && xrQ(q, g.quaternion)) return;
+  // (turned elsewhere, by the room or the anchor, the sticks' spin kept from the last carry goes; the room's own echo of that
+  // carry's last yaw, rounded, keeps it: v270 review)
+  const y = +yaw || 0, d = y - XR.pYaw;
+  if (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > 0.01) XR.pSpin = 0;
+  g.rotation.set(0, y, 0);
 }
 // a turn of the hand (in the room) as a turn in the rig's frame, where the scene and the panel hang
 function xrRigTurn(q, out) { return out.copy(GL.rig.quaternion).invert().multiply(q).multiply(_fq.copy(GL.rig.quaternion)); }
@@ -3729,7 +3734,7 @@ function xrController(i) {
 }
 // a hand lets go of what it holds (the grip up, the controller gone, locked meanwhile, the session over); a panel keeps
 // the spin the sticks gave it with Free moving off for its next carry (XR.pSpin, v270)
-function xrLetGo(c) { if (c.grab && c.grab.target === 'panel' && Number.isFinite(c.grab.ps)) XR.pSpin = c.grab.ps; c.grab = null; }
+function xrLetGo(c) { if (c.grab && c.grab.target === 'panel' && Number.isFinite(c.grab.ps)) { XR.pSpin = c.grab.ps; XR.pYaw = yawOf(XR.panelGroup.quaternion, XR.panelGroup.rotation.y); } c.grab = null; }
 function buzz(c, s, ms) {
   try {
     const a = c.src && c.src.gamepad && c.src.gamepad.hapticActuators;
@@ -3874,7 +3879,7 @@ function xrResize(a, b) {
 }
 function xrPoint(c, dt) {
   const g = c.g;
-  if (!c.src || !g.visible) { c.hover = null; c.dot.visible = false; c.grab = null; return; }   // (a controller gone lets go)
+  if (!c.src || !g.visible) { c.hover = null; c.dot.visible = false; xrLetGo(c); return; }   // (a controller gone lets go)
   c.o.setFromMatrixPosition(g.matrix);
   c.d.set(0, 0, -1).transformDirection(g.matrix);
   let hit = null, dist = 2.5;
