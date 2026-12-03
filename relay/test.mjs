@@ -2163,6 +2163,13 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
     await bad({ steps: [{ cmd: 'ab', name: 'hello.many', a: 0, b: 1, rounds: 9 }] }, /steps\[0\]\.rounds: 1 to 8/, 'nine rounds: 400');
     await bad({ steps: [{ cmd: 'ab', name: 'hello.many', a: 0, b: 1, order: 'aabb' }] }, /steps\[0\]\.order: abba or abab/, 'another order: 400');
     await bad({ steps: [{ cmd: 'ab', name: 'hello.many', a: 0, b: 1, rays: 'zigzag' }] }, /steps\[0\]\.rays: sweep, circle or still/, 'rays not a preset: 400');
+    // (v270) the pretend hand's grip and stick on a rays step (a carried scene steered on the headset), and world
+    await good({ hs: HSQ, steps: [{ cmd: 'rays', hand: 0, preset: 'still', sec: 6, world: false, press: [{ at: 3, down: true }, { at: 4, down: false }], grip: [{ at: 0.5, down: true }, { at: 5.5, down: false }], axes: [{ at: 1, x: 0, y: -1 }, { at: 2, x: 0.8, y: 0 }, { at: 3, x: 0, y: 0 }] }] }, 'a rays step with grip, axes and world: 201');
+    await bad({ steps: [{ cmd: 'rays', grip: [{ at: 1, down: 1 }] }] }, /steps\[0\]\.grip\[0\]: \{ at, down \}/, 'a grip that is not down true or false: 400');
+    await bad({ steps: [{ cmd: 'rays', axes: [{ at: 1, x: 0, y: 2 }] }] }, /steps\[0\]\.axes\[0\]: \{ at, x, y \}/, 'a stick past 1: 400');
+    await bad({ steps: [{ cmd: 'rays', axes: [{ at: 1, x: 0, y: 0, z: 1 }] }] }, /steps\[0\]\.axes\[0\]/, 'a stick with a field of its own: 400');
+    await bad({ steps: [{ cmd: 'rays', axes: Array.from({ length: 601 }, (x, k) => ({ at: k / 10, x: 0, y: 0 })) }] }, /steps\[0\]\.axes: at most 600/, '601 stick moves: 400');
+    await bad({ steps: [{ cmd: 'rays', world: 'yes' }] }, /steps\[0\]\.world: true or false/, 'world not a boolean: 400');
     await good({ hs: HSQ, steps: [{ cmd: 'open', story: 'hello' }, { cmd: 'budget', sec: 3, settle: 2, chapters: 'all', explore: true }] }, 'a budget step: 201');
     await good({ hs: HSQ, steps: [{ cmd: 'budget', chapters: [0, 2, 3] }] }, 'a budget step with a chapter list: 201');
     await bad({ steps: [{ cmd: 'budget', sec: 11 }] }, /steps\[0\]\.sec: 1 to 10/, 'a budget segment of 11 s: 400');

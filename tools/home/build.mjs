@@ -1,6 +1,7 @@
-// Builds home.js, the shell's own headset Stories screen (HOST.home, v268; docs/stories-screen/plan-step2.md): the cards'
-// drawing and the panel kit pasted from the shared engine parts (tools/engine/e5_xr.js, e6_panels.js: e5.js and e6.js here
-// name them with //#use), with home.src.js, the home's own code, after them, all in one function so nothing leaks.
+// Builds home.js, the shell's own headset Stories screen (HOST.home, v268; hosted in a story's frame since v270:
+// docs/stories-screen/plan-step2.md, plan-slice2.md): the cards' drawing and the panel kit pasted from the shared engine
+// parts (tools/engine/e5_xr.js, e6_panels.js: e5.js and e6.js here name them with //#use), with home.src.js, the home's own
+// code, after them, all in one function so nothing leaks.
 // usage (from anywhere): node tools/home/build.mjs          -> writes home.js at the app's root
 //                        node tools/home/build.mjs --check  -> exits 1 if home.js is out of date
 // (Named build.mjs on purpose: the relay's --watch --build runs every tools/<dir>/build.mjs as a source's build, so an
@@ -20,8 +21,9 @@ const XR = { landN: 0, fontOK: 0, clear: true, inStory: false, stories: true, ma
   land: [], landGroup: null, landRev: -1, panelMeshes: [] };
 const GL = { get renderer() { return HOST.renderer; }, get rig() { return H.rig; } };
 let XR_HERE = '';
-// (slice 1: no story behind the cards, so no Back to the story; the cards set no P.fb or P.tick, so panelTick never fades)
-function xrLandingClose() {}
+// (Back to the story, and a press on its own card: v270, hosted in a story's frame, that story's way back (its hook's back,
+// xrLandingClose); bare, no story behind the cards: nothing. The cards set no P.fb or P.tick, so panelTick never fades)
+function xrLandingClose() { if (H.mode === 'hosted' && typeof H.back === 'function') H.back(); }
 function panelFade() { return null; }
 function panelSend() {}
 `;

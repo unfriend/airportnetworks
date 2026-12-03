@@ -108,7 +108,7 @@ function figures(s) {
     case 'view': return o.view ? viewLine(o.view).replace(/^View: /, '') : '';
     case 'ctl': return `${o.scene} ${o.key}: ${cell(o.was)} -> ${cell(o.now)}`;
     case 'measure': return `${o.n} frames, mean ${o.mean} ms, p95 ${o.p95} ms, ${cell(o.miss)} missed`;
-    case 'rays': return `${o.frames} frames, ${cell(o.hovers)} hovering, ${o.pressed || 0} presses` + (o.seg ? `; mean ${o.seg.mean} ms, js ${o.seg.js} ms` : '');
+    case 'rays': return `${o.frames} frames, ${cell(o.hovers)} hovering, ${o.pressed || 0} presses` + (o.gripped ? `, ${o.gripped} grips` : '') + (o.seg ? `; mean ${o.seg.mean} ms, js ${o.seg.js} ms` : '');
     case 'edit': return (o.edit !== undefined ? `editing ${o.was ? 'on' : 'off'} -> ${o.edit ? 'on' : 'off'}` : o.undo && o.frames === undefined ? `undo ${o.undo.join(' -> ')}${o.id ? ', ' + o.id + (o.back ? ' back as it was' : ' NOT back') : ''}`
       : `${o.frames} frames, ${cell(o.hovers)} hovering, ${o.pressed || 0} presses${o.gripped ? ', ' + o.gripped + ' grips' : ''}${o.name ? '; ' + o.name : ''}${o.reached ? '; ' + o.reached + ' in reach' : ''}${o.far != null ? '; moved ' + Math.round(o.far * 100) + ' cm' : ''}${o.sel !== undefined ? '; selected ' + (o.sel || 'nothing') : ''}`) + (o.seg ? `; mean ${o.seg.mean} ms, js ${o.seg.js} ms` : '');
     case 'pic': return `picture ${o.n}: ${o.w} x ${o.h}, ${Math.round((o.bytes || 0) / 1024)} KB`;
@@ -487,7 +487,9 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
   status                                    the headsets listening and the adb helpers, each a quest's or a phone's (exit 3: none)
   send <cmd> [key=value ...] [--need xr|ar|vr|page|any] [--with occl=off,auto=false|asis] [--view fixed|near|inside|asis] [--hs id] [--label text] [--limit s] [--wait s] [--no-wait] [--md out.md] [--json] [--trace]
                                             one step as a job (report, open story=cdk5, seek chapter=1 play=true, explore tab=0,
-                                            set name=occl value=off, measure sec=10, rays preset=sweep sec=10 measure=true, pic,
+                                            set name=occl value=off, measure sec=10, rays preset=sweep sec=10 measure=true,
+                                            rays preset=still sec=6 grip='[{"at":0.5,"down":true},{"at":5.5,"down":false}]'
+                                            axes='[{"at":1,"x":0,"y":-1},{"at":3,"x":0,"y":0}]' (v270: a carry steered), pic,
                                             probe name=picks args={"sec":10}, wait sec=5, view mode=near, ctl key=n value=100000);
                                             a job with a session borrows
                                             occl=off,auto=false,hz=120,fps=false,fov=story unless --with gives a value

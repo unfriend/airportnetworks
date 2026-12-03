@@ -3329,7 +3329,10 @@
   const ofStory = (v, L) => !v.story || v.story === L.story;
   const validPanel = (v, L) => !!(v && typeof v === 'object' && ['x', 'y', 'z', 'yaw'].every(k => Number.isFinite(v[k])) && ofStory(v, L));
   const validPlace = (v, L) => !!(v && typeof v === 'object' && ['x', 'y', 'z', 's'].every(k => Number.isFinite(v[k])) && v.s > 0 && ofStory(v, L));
-  const roomQ = v => (freeNow() && validQ(v.q) ? v.q.slice() : null);
+  // a station's turn as this device takes it: moving freely any; (v270) with free moving off only a pure yaw, a scene spun
+  // about its own upright by the sticks (x and z nothing after qOut's rounding; a panel's yaw never sends one, placeSync)
+  const yawOnly = q => Math.abs(q[0]) < 1e-6 && Math.abs(q[2]) < 1e-6;
+  const roomQ = v => (validQ(v.q) && (freeNow() || yawOnly(v.q)) ? v.q.slice() : null);
   const roomPanel = L => { const v = val(kPanel(L.id)); return validPanel(v, L) ? { x: v.x, y: v.y, z: v.z, yaw: v.yaw, q: roomQ(v) } : panelHome(); };
   const roomPlace = L => { const v = val(kPlace(L.id)); return validPlace(v, L) ? { x: v.x, y: v.y, z: v.z, s: clampS(v.s), q: roomQ(v) } : PLACE0; };
   // the room's explore view at a station: { v: [...], story } (an array alone, or one written for another story: none)
@@ -8312,7 +8315,8 @@
   // sends the press to HOST.collab.press(i)); a story panel in front wins, and the shell's things always beat
   // the scene behind them. While calibrating, a ray that misses the shell's panel marks the room.
   // (v268) the shell's own Stories screen's hit on controller i's ray: { dist, point, key } or null; asked only while it is
-  // up (HOST.home, home.js: mode 'off' with a story on show in this release), and a fault in it never stops the pointing
+  // up (HOST.home, home.js: 'bare' with no story, v270 'hosted' in a story's frame; 'off' with a story of an older release,
+  // which draws its own cards), and a fault in it never stops the pointing
   const HR = { err: '' };
   function homeRay(i, o, d) {
     const H = HOST.home;
@@ -11592,10 +11596,13 @@
     // story puts them, for everyone at its circle; refused while its story is locked (says so). False when not at one
     recenter: () => recenterStation(),
     get gripHint() {
-      // (the flock and the robots are life size: only their panel moves)
+      // (the flock and the robots are life size: only their panel moves. v270: while a grip carries, the sticks steer it,
+      // docs/stories-screen/plan-slice2.md 3.1: the scene sized and tilted (spun with free moving off), pushed and spun; a
+      // panel pushed and spun; the carrying hand's trigger swaps the two sticks)
       const m = meta(HOST.curKey) || {};
       return 'Trigger (or pinch): use buttons. ' + (!placing() ? 'Grip on a station\'s ring or card: move the station.' : stLocked(sesSt()) ?
-        'This story is locked: unlock it in the menu to move things.' : m.life ? 'Grip: move this panel for everyone.' : 'Grip: move the scene or this panel for everyone; both grips resize the scene.');
+        'This story is locked: unlock it in the menu to move things.' : m.life ? 'Grip: carry this panel for everyone. Sticks: push and spin.' :
+        'Grip: carry the scene for everyone. Sticks: size and ' + (freeNow() ? 'tilt' : 'spin') + ', push and spin; trigger swaps them.');
     },
     get moving() { return MV.id; },
     sharedAlign(on) { if (on !== undefined) setSharedAlign(on); return R.sharedAlign; }, floorNote,

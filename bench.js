@@ -1142,7 +1142,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   async function rays(s, J, rec) {
     if (!HOST.session || !HOST.renderer) throw new Error('needs a headset session');
     await viewKeep(J);
-    return drive({ hand: s.hand === 0 ? 0 : 1, sec: +s.sec || 10, fn: pathFn(s), press: s.press, world: !!s.world }, J, s.measure ? rec : null, 'rays');
+    // (v270: the grip and the stick too, so a story's carry and its sticks can be driven: plan-slice2.md HS-3)
+    return drive({ hand: s.hand === 0 ? 0 : 1, sec: +s.sec || 10, fn: pathFn(s), press: s.press, grip: s.grip, axes: s.axes, world: !!s.world }, J, s.measure ? rec : null, 'rays');
   }
   // one pretend hand's run (rays, and the studio's editing, v241): o { hand, sec, fn (t, pos, q), world (fn's pose is in
   // three.js's space, not the head's), H (the head's frame, else read at the first frame), press, grip ([{ at, down }]: the
@@ -1687,9 +1688,10 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       peek: expr => HOST.cur.peek(expr), frames: go(n => { const n0 = B.frameN; return until(() => B.frameN >= n0 + Math.max(1, +n || 1), 60000, 'no frames came', V); }),
       wait: go(async ms => { await sleep(Math.max(0, Math.min(600000, +ms || 0))); if (V.stop) throw new Stop(V.stop); }), until: go((f, ms) => until(f, Math.min(600000, +ms || 10000), 'the probe\'s wait timed out', V)),
       measure: go(sec => measure(rec, Math.min(600, Math.max(1, +sec || 1)), 'probe', V)),
-      // (v268: a path, presses and world (the path in three.js's space, not the head's) passed on too, so a script can aim at a card)
+      // (v268: a path, presses and world (the path in three.js's space, not the head's) passed on too, so a script can aim at a card;
+      // v270: the grip and the stick too, so it can carry a scene and steer it)
       rays: go(o => rays(Object.assign({ sec: 10, preset: 'sweep' }, o && typeof o === 'object' ? Object.assign({ hand: o.hand === 0 ? 0 : 1, sec: Math.min(600, Math.max(0.5, +o.sec || 10)), preset: ['sweep', 'circle', 'still'].includes(o.preset) ? o.preset : 'sweep', measure: !!o.measure },
-        Array.isArray(o.path) ? { path: o.path } : {}, Array.isArray(o.press) ? { press: o.press } : {}, o.world ? { world: true } : {}) : {}), V, rec)),
+        Array.isArray(o.path) ? { path: o.path } : {}, Array.isArray(o.press) ? { press: o.press } : {}, Array.isArray(o.grip) ? { grip: o.grip } : {}, Array.isArray(o.axes) ? { axes: o.axes } : {}, o.world ? { world: true } : {}) : {}), V, rec)),
       renderer: () => { const I = HOST.renderer && HOST.renderer.info; return I ? { info: { render: Object.assign({}, I.render), memory: Object.assign({}, I.memory), programs: I.programs ? I.programs.length : 0 } } : null; },
       session: () => xrNow(),
       // (SPEC 23.2: a switch the story reads through HOST.bench.ab, set for the rest of the job)

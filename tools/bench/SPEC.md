@@ -214,7 +214,7 @@ pictures (the page fails a 21st `pic` step: *no picture: at most 20 a job*).
 | `explore` | `tab` (index or the tab's `data-tab` id, optional) | `APP.enterExplore`, then `showTab` | `{ tabs, tab }` |
 | `set` | `name`, `value` (6.3 table) | borrows one setting until the job ends | `{ name, was, now }` |
 | `measure` | `sec` (1 to 600), `name` | a segment of the recorder (section 6) | a segment (6.2) |
-| `rays` | `hand` 0 or 1 (default 1), `preset` (`sweep`, `circle`, `still`) or `path`, `sec`, `press` (list of `{ at, down }`), `measure` (bool), `world` (bool, v268: the path in three.js's reference space, not the head's) | pretend controller rays (section 7) | `{ frames, hovers, pressed }` and, measured, the segment |
+| `rays` | `hand` 0 or 1 (default 1), `preset` (`sweep`, `circle`, `still`) or `path`, `sec`, `press` (list of `{ at, down }`), `measure` (bool), `world` (bool, v268: the path in three.js's reference space, not the head's), `grip` (list of `{ at, down }`, v270: the hand's grip, as `press`), `axes` (list of `{ at, x, y }`, each -1 to 1, at most 600, v270: the hand's stick from `at` on, up is `y` -1) | pretend controller rays (section 7); with `grip` and `axes` a carried scene or panel steered by its sticks (v270) | `{ frames, hovers, pressed }` (and `gripped`, the grips pressed) and, measured, the segment |
 | `pic` | `w` (320 to 1280, default 960), `q` (0.5 to 0.92, default 0.8) | the left eye's picture (section 1.7), posted as `pic?n=` | `{ n, w, h, bytes }` or `err` |
 | `probe` | `name` (`^[a-z][a-z0-9-]{0,31}$`), `args` (JSON, at most 8 KB) | runs `bench/probes/<name>.js` (section 10) | what the probe returns, at most 64 KB |
 | `script` | `code` (text: the body of an async function `(api, args)`), `args` (JSON, at most 8 KB), `limit` (seconds, 1 to 3600, optional) | runs the code as a probe runs (section 14); only on a relay with `--bench-scripts` | what the code returns, at most 64 KB |
@@ -346,7 +346,9 @@ runs, `pre` does for its hand, every frame after three.js's update and before th
 - at the step's start dispatches `{ type: 'connected', data: SRC }` on the group (after `disconnected` for the real
   source there, if any), where `SRC = { handedness: 'right'|'left', targetRayMode: 'tracked-pointer', profiles:
   ['bench'], gamepad: { buttons: six { pressed, touched, value }, axes: [0, 0, 0, 0] }, bench: true }`; a `press` at its
-  time dispatches `selectstart` then, at `down: false`, `selectend` with `data: SRC`;
+  time dispatches `selectstart` then, at `down: false`, `selectend` with `data: SRC`; a `grip` (v241 for the studio's
+  editing, a step's field since v270) `squeezestart` and `squeezeend` likewise (button 1; one button event a frame, the
+  earlier first); an `axes` entry sets the stick (`axes[2]`, `axes[3]`) from its `at` on, all four back to 0 at the end;
 - at the step's end (also on a throw, a cancel or the session's end): `disconnected` with `SRC`, then `connected` again
   for the real source at that index in `HOST.session.inputSources` if there is one, and `pre` does nothing again.
 
@@ -612,7 +614,8 @@ text left open.
 - **`pic` on a page** reads the canvas (the notebook's `grabPage`); its `out` says `xr`. The headset's menu is closed as a
   job begins in a session (developer mode opens it on What is new), so pictures show the story.
 - **The probe API** adds `rays(o)` (a `rays` step from inside a probe: `hand`, `preset`, `sec`, `measure`, and since v268
-  `path`, `press` and `world`, so a script can aim at a card of the shell's own Stories screen) and
+  `path`, `press` and `world`, so a script can aim at a card of the shell's own Stories screen, and since v270 `grip` and
+  `axes`, so it can carry a story's scene and steer it with the stick) and
   `session()` (`''`, `'vr'`, `'ar'`). The probes shipped: `picks` (the explore pick's cost a frame: the story's `pickWith`
   timed by fixed expressions and put back; the caches themselves live inside the sets and are not read), `scene`
   (counts by set, lines and points among them), `loads` (`LOAD.ms`). Plans: `quick`, `dev`, `picking`.
