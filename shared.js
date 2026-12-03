@@ -201,7 +201,7 @@
     // gone from the members (0: there), and the name of one who left (said in the dialog while their last station stays)
     who: '', whoName: '', whoSt: '', whoGone: 0, whoLeft: '',
     pres: new Map(), rays: new Map(), hov: new Map(), presAt: 0, deskAt: 0,
-    cur: null, hook: null, ready: false, guard: 0, hush: false, pumpAt: 0,
+    cur: null, hook: null, ready: false, guard: 0, hush: false, pumpAt: 0, stage: null,
     // the All stories circles: the live station's story and session as last applied, a page showing its Stories screen for
     // one, and the first headset's circle and a page's arc (autoAll: tests turn both off, with HOST.collab.autoAll(false) or
     // localStorage collabAutoAll = off before the page loads; allpFor: the room it was tried in, allpAt: since when)
@@ -3159,7 +3159,15 @@
   function attachCheck() {
     const cur = HOST.cur;
     if (cur !== C.cur) { C.cur = cur; C.hook = (cur && cur.collab) || null; C.ready = false; }
-    if (!C.hook || C.ready) return;
+    // (v268: no story but the shell's own Stories screen: the overlay hangs in its scene, HOST.stage(); C.ready stays false,
+    // so nothing of a story's hooks is read. A stage that went away without detach() takes the overlay with it.)
+    if (!C.hook) {
+      const st = !cur && typeof HOST.stage === 'function' ? HOST.stage() : null;
+      if (st && (!OV.root || OV.root.parent !== st)) { hang(st); if (C.stage !== st) { C.stage = st; log('attach stage', {}); } }
+      else if (!st && C.stage && OV.root && OV.root.parent === C.stage) { C.stage.remove(OV.root); C.stage = null; }
+      return;
+    }
+    if (C.ready) return;
     let sc = null;
     try { sc = C.hook.scene(); } catch (e) { /* not built yet */ }
     if (!sc) return;
@@ -3177,7 +3185,7 @@
     // are taken as mirrorStep shows them)
     if (OV.mirror) for (const m of Object.values(OV.mirror)) { m.visible = false; if (m.material.map) { m.material.map = null; m.material.needsUpdate = true; } }
     PNL.mirror = null;
-    C.cur = null; C.hook = null; C.ready = false;
+    C.cur = null; C.hook = null; C.ready = false; C.stage = null;
   }
   const guarded = fn => { C.guard++; try { return fn(); } finally { C.guard--; } };
   function wrap(A) {
@@ -4803,6 +4811,9 @@
   function menuOpen(on, why) {
     on = !!on;
     if (on && CAM.on) return;   // (a camera has no menu: its overlay, camera mode)
+    // (v268: in a headset with no story and no stage the overlay hangs nowhere: an open menu would be unseen, and poke()
+    // would read a panel never built; a story's own load keeps today's way)
+    if (on && HOST.session && !HOST.cur && !(OV.root && OV.root.parent)) return;
     if (on !== PNL.open) log('menu', { open: on, by: why || '' });
     // (opened or closed by hand: a sound from where it floats, or will; not when it opens or closes by itself, or for a test)
     if (on !== PNL.open && HOST.session && /^(stick|pinch|tap|phone|close)$/.test(why || '')) {
@@ -4920,7 +4931,8 @@
   // circle, greyed while its story is locked (a story without the hook: the station's alone). Greyed away from every
   // station or with no story on show
   function recenterRow() {
-    const cur = HOST.cur, own = !!(cur && typeof cur.recenter === 'function');
+    // (v268: no story but the shell's own Stories screen: its recenter, as a story's)
+    const cur = HOST.cur || (HOST.home && HOST.home.mode === 'bare' ? HOST.home : null), own = !!(cur && typeof cur.recenter === 'function');
     if (placing()) return { label: 'Recenter', fn: stLocked(sesSt()) ? null : () => (own ? cur.recenter() : recenterStation()) };
     if (!HOST.session || !own || away()) return { label: 'Recenter', fn: null };
     return { label: HOST.anchor && HOST.anchor.on ? 'Place again' : 'Recenter', fn: () => cur.recenter() };
@@ -7550,7 +7562,7 @@
         hit = { kind: 'panel', panel: which || 'main' };
         P.copy(h.d).multiplyScalar(h.near).add(h.o);
       } else {
-        const sc = nz(() => HOST.cur.collab.scene(), null);
+        const sc = nz(() => HOST.cur.collab.scene(), null) || (!HOST.cur && typeof HOST.stage === 'function' ? nz(() => HOST.stage(), null) : null);   // (v268: the shell's Stories screen)
         if (sc) {
           RC.set(h.o, h.d); RC.far = 200;
           const meshes = [];
@@ -8299,6 +8311,17 @@
   // shell's things nearer than that returns { kind: 'shell', point, dist } (the story draws its dot there and
   // sends the press to HOST.collab.press(i)); a story panel in front wins, and the shell's things always beat
   // the scene behind them. While calibrating, a ray that misses the shell's panel marks the room.
+  // (v268) the shell's own Stories screen's hit on controller i's ray: { dist, point, key } or null; asked only while it is
+  // up (HOST.home, home.js: mode 'off' with a story on show in this release), and a fault in it never stops the pointing
+  const HR = { err: '' };
+  function homeRay(i, o, d) {
+    const H = HOST.home;
+    if (!H || !H.mode || H.mode === 'off' || typeof H.ray !== 'function') return null;
+    try {
+      const r = H.ray(i, o, d);
+      return r && r.point && isFinite(r.dist) ? r : null;
+    } catch (e) { if (HR.err !== e.message) { HR.err = e.message; log('home ray failed', { e: e.message }); } return null; }
+  }
   function ray(i, o, d, near) {
     // the right controller while a spaceship flies (ships.js): the ship's, its ray drawn nowhere and pointing at nothing
     // (taken as the shell's at the controller itself, with nothing to press, as a camera's is), nor sent to the others
@@ -8319,9 +8342,22 @@
     // the session: beforexrselect). Taken as the shell's, at the ray's origin (on the camera itself: nothing drawn there), whose
     // press then finds nothing to press
     if (CAM.on) { C.hov.set(i, null); h.hk = ''; return { kind: 'shell', point: o.clone(), dist: 0 }; }
-    if (!OV.root || !OV.root.visible || !OV.root.parent) return null;
+    // (v268: the shell's own Stories screen, HOST.home, while it is up: its cards are the shell's too. The nearer of a card
+    // and the menu wins, the question cards always first, a story panel in front of a card wins; never while calibrating)
+    const tip = tipMode(), hh = !tip ? homeRay(i, o, d) : null, hhOK = !!hh && !(near != null && hh.dist > near);
+    const homeHit = () => {
+      C.hov.set(i, { target: { kind: 'home' }, at: h.at, p: hh.point });
+      const k = String(hh.key || '');
+      if (k && k !== h.hk && !/:$/.test(k)) sfx('hover', hh.point);   // (a tick onto something pressable, as the menu's)
+      h.hk = k;
+      return { kind: 'shell', point: hh.point, dist: hh.dist };
+    };
+    if (!OV.root || !OV.root.visible || !OV.root.parent) {
+      if (hhOK) return homeHit();
+      const ph = C.hov.get(i); if (ph && ph.target.kind === 'home') { C.hov.set(i, null); h.hk = ''; }   // (off the cards)
+      return null;
+    }
     RC.set(o, d); RC.far = 30;   // a station across a large room can be picked too
-    const tip = tipMode();
     const hits = RC.intersectObjects(tip ? OV.hit.filter(m => m === OV.panel.mesh) : OV.hit, false);
     // (the question whether to go into a circle is drawn over everything: on the ray, it is what the ray points at)
     for (const top of [OV.ask.mesh, OV.eye.mesh, OV.wel.mesh, OV.perf.mesh]) { const ah = hits.findIndex(x => x.object === top); if (ah > 0) hits.unshift(hits.splice(ah, 1)[0]); }
@@ -8329,6 +8365,7 @@
       const t = x.object.userData.shell;
       if (!t) continue;
       if (!tip && near != null && x.distance > near && t.kind !== 'ask' && t.kind !== 'eye' && t.kind !== 'wel' && t.kind !== 'perf') break;   // the story's own panel is in front
+      if (hhOK && hh.dist < x.distance && t.kind !== 'ask' && t.kind !== 'eye' && t.kind !== 'wel' && t.kind !== 'perf') return homeHit();   // (a card in front)
       // the Story tab: the story's own panel there (the story takes it as its panel, at u, v of its canvas: its buttons,
       // sliders and hover tick as on the panel itself)
       if (t.kind === 'storypanel') { C.hov.set(i, { target: t, at: h.at, p: x.point }); h.hk = ''; return { kind: 'shell', panel: t.which, u: x.uv.x, v: x.uv.y, point: x.point, dist: x.distance }; }
@@ -8340,6 +8377,7 @@
       h.hk = key;
       return { kind: 'shell', point: x.point, dist: x.distance };
     }
+    if (hhOK) return homeHit();
     h.hk = '';
     // calibrating (or Touch the spot): the trigger anywhere else takes a mark (or the spot) at the controller's tip
     if (tip) { C.hov.set(i, { target: { kind: R.calib ? 'mark' : CK.arm ? 'check' : AD.on && AD.on.step !== 'replace' ? 'area' : 'pcam' }, at: h.at }); return { kind: 'shell', point: _v2.copy(d).multiplyScalar(0.03).add(o).clone(), dist: 0.03 }; }
@@ -8354,6 +8392,7 @@
   function press(i) {
     const h = hovOf(i);
     if (!h) return;
+    if (h.target.kind === 'home') { if (HOST.home && typeof HOST.home.press === 'function') HOST.home.press(i); return; }   // (v268: a card of the shell's Stories screen)
     if (h.target.kind === 'mark') { R.mark(i); return; }   // calibrating (the panel's Stop calibrating still works)
     if (h.target.kind === 'check') { checkTake(i); return; }   // Touch the spot (its Stop checking still works)
     if (h.target.kind === 'area') { areaTake(i); return; }   // an area's cross, as it is added (its Stop still works)
@@ -8555,7 +8594,7 @@
   }
   function poke() {
     const S = OV.panel;
-    if (!POKE.ok || !PNL.open || !OV.panelG.visible) { POKE.armed = true; POKE.hov = null; POKE.near = false; return; }
+    if (!OV.panelG || !POKE.ok || !PNL.open || !OV.panelG.visible) { POKE.armed = true; POKE.hov = null; POKE.near = false; return; }
     const lp = S.mesh.worldToLocal(_v2.copy(POKE.tip)), u = lp.x / S.mw + 0.5, v = 0.5 - lp.y / (S.mw * S.h / S.w), dz = lp.z * OV.panelG.scale.x;
     const on = u >= 0 && u <= 1 && v >= 0 && v <= 1, r = on && dz > -0.03 && dz < 0.05 ? S.at(u * S.w, v * S.vis) : null;
     POKE.near = on && dz > -0.03 && dz < 0.08;   // (a fingertip at the menu: it is in use)
