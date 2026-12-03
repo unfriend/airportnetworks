@@ -46,7 +46,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `tools/release.mjs`, never by hand, never cached.
 - `whatsnew.json` - what is new in the latest release and what to test (developer mode's box, `HOST.dev`): written by
   hand at every release, never cached, not in `SHELL` ("Developer mode" below).
-- `packages/<key>/main.js` (every story since v187; `stories/<key>.js` for the studio (and `stories/design.js`, the design room's, parked since v217, unused), and for
+- `packages/<key>/main.js` (every story since v187; `stories/<key>.js` for the studio (`stories/design.js`, the design room's, parked since v217, was dropped on 3 December 2026), and for
   the stories before they moved) - one story each, wrapped in
   `HOST.register('<key>', function (HOST) { ... })`. Everything a story
   defines is local to that function. Each returns
@@ -356,7 +356,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `packages/tutorial/src/` - the sources of `packages/tutorial/main.js` (v173: the guide's script `sets/script.js` and its Node
   check `test-script.mjs`, the guide set drawn by `bodies.js`, engine parts adapted from the flock's, build script, set
   harness that loads `ik.js` and `bodies.js`; shots in `shots/`, git-ignored); see its `README.md` and `SPEC.md`.
-- `tools/design/` - parked since v217 (out of the app; its `README.md` says how to bring it back): the sources of `stories/design.js` (the design room: the props
+- `tools/design/` - parked since v217 (out of the app; its `README.md` says how to bring it back): the sources of the design room (`stories/design.js`, not in the repository since 3 December 2026; `node tools/design/build.mjs` writes it: the props
   catalogue `props.json`, the table set, engine parts adapted from the flock's,
   build script that also makes the props' cards); see its `README.md` and `SPEC.md`.
 - `tools/studio/` - the sources of `stories/studio.js` (the studio, v111: your own scenes; "The studio" below): its

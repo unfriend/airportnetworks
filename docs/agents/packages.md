@@ -24,7 +24,7 @@ A story in one folder, `packages/<key>/`, written by a colleague or someone the 
 independent from the rest of the app". The contract is `tools/packages/SPEC.md`; this file says how the app keeps it.
 Since v187 the app's own stories (sixteen then; twenty in `packages/order.json` now, with the Experiments set's `cellstress`
 and `hello` beside them, `packages/index.json` lists 22 packages) are packages too (`docs/packages-migration.md`);
-only the studio stays in `stories/` as a page of the app (and `stories/design.js`, the design room's, parked since v217, unused).
+only the studio stays in `stories/` as a page of the app (`stories/design.js`, the design room's, parked since v217, was dropped on 3 December 2026).
 
 A package is code from a trusted person running with the app's full rights: it is not a sandbox. Only the folder in git
 (or on the host that serves the app) is ever run, never anything from the relay's scenes, an upload or a link.
@@ -316,7 +316,7 @@ In order, stopping with a plain sentence at the first problem:
    sentence or *Open <title> and check the change.*, *Untested: not tried on a headset.*, and the release line: the
    package's fp, no app release). If GitHub's `dev` moved on, merges it (`git merge --no-edit origin/dev`): a conflict
    only in generated files (`packages/index.json`, `version.json`, `whatsnew*`, a built `main.js`/`minis.js`,
-   `lowpoly.js`, `stories/design.js`/`studio.js`; `sw.js` and `index.html` only when nothing but `VERSION` or the
+   `lowpoly.js`, `stories/studio.js`; `sw.js` and `index.html` only when nothing but `VERSION` or the
    stamps differ) takes GitHub's copy and builds again; a conflict in a source file runs `git merge --abort` and stops,
    the commit kept. Then `git push -u origin dev`, never forced; a rejected push fetches, merges, builds and pushes once
    more. Prints `https://stories.lab.lbi-netmed.com/#<key>` and that the site takes a minute or two.

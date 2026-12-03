@@ -61,7 +61,7 @@ order, then the rest by name. Also at v264: proteins and airports rebuilt the sa
 hand-written any more.
 
 What is still left: `stories/list.js`, once `main` has carried v187 or later for a while (above; not yet);
-`stories/design.js` stays as it is (the parked design room); the shared library (G3); and `collab.mjs`'s
+`stories/design.js` (the parked design room) was dropped on 3 December 2026 (its sources stay in `tools/design/`); the shared library (G3); and `collab.mjs`'s
 per-story expressions for the three (they run in the page; their names kept, but the shared-view rounds turn the engine's
 azimuth, `orbit.cur[0]`, since v264: `orbit.cur[1]` is the elevation now).
 

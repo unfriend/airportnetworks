@@ -506,7 +506,7 @@ one review round); building the tour with the strongest model throughout took ab
 - The shell: `index.html`, `shared.js` (shared rooms, the menu, the trackers), `sfx.js`, `sw.js`, and three modules loaded on demand, `occlusion.js`, `ships.js` and `notes.js` (`docs/agents/shell.md`, "The shell's modules on demand").
 - `packages/`: one folder a story (v187: all of them), `packages/<key>/main.js` built from `packages/<key>/src/` (every
   story since December 2026), its narration `packages/<key>/audio/narration.mp3`; `packages/order.json` (by hand) their order.
-- `stories/`: the studio (`studio.js` and its two parts `studio-convert.js` and `studio-edit.js`, built from `tools/studio/`) and `list.js` (by hand; it lists only the studio). The design room (`design.js`, from `tools/design/`) is parked since v217: out of the app, its sources kept.
+- `stories/`: the studio (`studio.js` and its two parts `studio-convert.js` and `studio-edit.js`, built from `tools/studio/`) and `list.js` (by hand; it lists only the studio). The design room is parked since v217: out of the app, its sources kept in `tools/design/` (its built file `stories/design.js` was dropped on 3 December 2026; `node tools/design/build.mjs` writes it again).
 - `tools/`: the shared engine (`tools/engine/`), `tools/packages/` (the packages' contract, scan and checks); `tools/studio/` (the studio, its test scenes), `tools/trackers/`
   (the bridge and the fake), `tools/voice/` (the narrations), `tools/lowpoly/` (the miniatures' kits and build; each story's miniatures are in its package since v190); the test scripts.
 - `relay/`: the server (rooms, scenes, R2, trackers), its tests and Dockerfile.

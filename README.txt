@@ -1056,7 +1056,7 @@ crumbs. Speeds and cleaning times are tuned to look right, not measured.
 
 Files: index.html (the app), packages/ (every story and the tutorial, each a story package since v187: main.js,
 story.json, its narration in audio/, its sources in src/; order.json their order, index.json written by
-node tools/packages/scan.mjs), stories/ (the studio and list.js; design.js, the design room's, unused since v217),
+node tools/packages/scan.mjs), stories/ (the studio and list.js; design.js, the design room's, dropped on 3 December 2026),
 version.json (the latest release: running copies pick up new and changed stories from it, written by
 tools/release.mjs), proteins.html and
 spatial.html (forward to the app), manifest.webmanifest, sw.js (offline cache), audio/,
@@ -1096,7 +1096,7 @@ is pasted by the pass story and the exposome too), packages/flock/src/ (sources 
 writes packages/flock/main.js), packages/robots/src/ (sources of the robot gang,
 a story package: node packages/robots/src/build.mjs writes packages/robots/main.js), packages/tutorial/src/ (sources of the tutorial; node
 packages/tutorial/src/build.mjs writes packages/tutorial/main.js, node packages/tutorial/src/test-script.mjs checks the guide's script), tools/design/ (sources of the design room, parked since v217; node
-tools/design/build.mjs writes stories/design.js), tools/studio/ (sources of the studio; node tools/studio/build.mjs
+tools/design/build.mjs writes stories/design.js again; the file is not in the repository), tools/studio/ (sources of the studio; node tools/studio/build.mjs
 writes stories/studio.js; its README is the formats guide), tools/lowpoly/ (the miniatures' kits; node tools/lowpoly/build.mjs writes
 lowpoly.js, the shell's own miniatures, and each package's minis.js from its src/minis.js: the miniatures the stations'
 icons use), tools/voice/ (a

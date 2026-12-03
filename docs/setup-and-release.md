@@ -256,7 +256,7 @@ is GitHub Pages' custom domain for `main`.
 2. **Edit the sources, never a built story.** Every story is built from
    `packages/<key>/src/` (since v187; `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs`; pass also
    takes its globe and cell from `packages/airports/src/sets/model.js` and `packages/spatial/src/sets/model.js`: rebuild it after changing
-   either). So are the miniatures (the design room, `stories/design.js` from `tools/design/`, is parked since v217: built only by hand) (since v190 each
+   either). So are the miniatures (the design room, `stories/design.js` from `tools/design/`, is parked since v217: built only by hand, and the file dropped on 3 December 2026) (since v190 each
    story's `packages/<key>/minis.js` from its `src/minis.js` and `src/props.json`, and the shell's own `lowpoly.js` from
    `tools/lowpoly/shell.js`, all by `node tools/lowpoly/build.mjs`), and the studio (`stories/studio.js`, `stories/studio-convert.js` and `stories/studio-edit.js` from `tools/studio/`; commit all three, with three.js
    r128's own add-ons from `tools/studio/vendor/`, never edited). (`packages/airports/main.js`, `packages/proteins/main.js` and `packages/spatial/main.js`, hand-written until December 2026, are built too.)
