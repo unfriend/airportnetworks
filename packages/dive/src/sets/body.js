@@ -23,7 +23,7 @@
 // band is the GPU's dearest; measure on the headset before keeping)
 // (each also read through the bench, dxAb in dive.js: dive.veil, dive.dome, dive.fat; false there takes its define out)
 const DX_BODY_VEIL = true;   // the cut arrives as a veil: see-through at its rim for its first quarter decade (blended)
-const DX_BODY_DOME = true;   // the liver's glossy dome seen through the last of the wall (a sqrt and a pow a pixel)
+const DX_BODY_DOME = true;   // the liver's glossy dome seen through the last of the wall (a sqrt and a pow a pixel where it shows)
 const DX_BODY_FAT = true;    // the fat as lobules with pale septa (four sines a pixel; the added part only: the fat's ochre
                              // colour is the new look either way)
 
@@ -463,8 +463,11 @@ void main() {
 #ifdef DBODY_DOME
   // the liver's glossy dome seen through the last of the wall: under the plane by g (m), its colour comes in as the dome
   // nears, lit as liver.js's capsule (its patch's colour, the one light) with a broad highlight; at g 0 it is the capsule
-  vec2 dq = p.xy - uDC.xy; float r2 = uDR * uDR - dot(dq, dq);
-  if (r2 > 0.0) {
+  // (only where its weight is over 0, g under 0.2 uK, tested without the sqrt: around you the branch ran on 94 % of the
+  // view at recording s 115 and the dome showed on 9 % of it; the same picture, 0.3 ms a frame less in the liver, the
+  // frame-time round of 3 December 2026)
+  vec2 dq = p.xy - uDC.xy; float r2 = uDR * uDR - dot(dq, dq), gh = p.z - uDC.z - 0.2 * uK;
+  if (r2 > 0.0 && (gh < 0.0 || gh * gh < r2)) {
     float zt = sqrt(r2), g = p.z - uDC.z - zt;
     vec3 nd = vec3(dq, zt) / uDR, l = vec3(-0.4536, 0.6048, 0.6552);
     // (liver.js's mk.lm: ambient 0.31, the broad highlight 0.10 with exponent 8 about the reflected light)

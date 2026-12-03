@@ -196,7 +196,11 @@ float dgOct(vec3 x, float pxkm, float lo, float hi, int n) {
     if (i >= n) break;
     float k = k0 - float(i), lam = exp2(k), px = lam * pxkm;
     float a = smoothstep(lo, 2.0 * lo, px) * (1.0 - smoothstep(0.5 * hi, hi, px));
-    s += a * diveNoise(x / lam + k * 7.31); w += a;
+    // (an octave of weight 0 is not computed: pxkm is a uniform, so the same ones are out for every pixel, no divergent
+    // branch, and the picture is the same to the bit. Around you uDOctHi caps hi at 40 px, so three of the region's seven
+    // octaves, two of the city's six and one of the lights' five weighed 0 and were computed anyway: the headset's city
+    // 1.9 ms a frame faster, the river 0.7 ms (the frame-time round, 3 December 2026, docs/dive-look/README.md))
+    if (a > 0.0) { s += a * diveNoise(x / lam + k * 7.31); w += a; }
   }
   return w > 0.0 ? s / w : 0.5;
 }

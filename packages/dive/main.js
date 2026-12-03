@@ -3438,7 +3438,11 @@ float dgOct(vec3 x, float pxkm, float lo, float hi, int n) {
     if (i >= n) break;
     float k = k0 - float(i), lam = exp2(k), px = lam * pxkm;
     float a = smoothstep(lo, 2.0 * lo, px) * (1.0 - smoothstep(0.5 * hi, hi, px));
-    s += a * diveNoise(x / lam + k * 7.31); w += a;
+    // (an octave of weight 0 is not computed: pxkm is a uniform, so the same ones are out for every pixel, no divergent
+    // branch, and the picture is the same to the bit. Around you uDOctHi caps hi at 40 px, so three of the region's seven
+    // octaves, two of the city's six and one of the lights' five weighed 0 and were computed anyway: the headset's city
+    // 1.9 ms a frame faster, the river 0.7 ms (the frame-time round, 3 December 2026, docs/dive-look/README.md))
+    if (a > 0.0) { s += a * diveNoise(x / lam + k * 7.31); w += a; }
   }
   return w > 0.0 ? s / w : 0.5;
 }
@@ -5256,7 +5260,7 @@ void main() {
 // band is the GPU's dearest; measure on the headset before keeping)
 // (each also read through the bench, dxAb in dive.js: dive.veil, dive.dome, dive.fat; false there takes its define out)
 const DX_BODY_VEIL = true;   // the cut arrives as a veil: see-through at its rim for its first quarter decade (blended)
-const DX_BODY_DOME = true;   // the liver's glossy dome seen through the last of the wall (a sqrt and a pow a pixel)
+const DX_BODY_DOME = true;   // the liver's glossy dome seen through the last of the wall (a sqrt and a pow a pixel where it shows)
 const DX_BODY_FAT = true;    // the fat as lobules with pale septa (four sines a pixel; the added part only: the fat's ochre
                              // colour is the new look either way)
 
@@ -5696,8 +5700,11 @@ void main() {
 #ifdef DBODY_DOME
   // the liver's glossy dome seen through the last of the wall: under the plane by g (m), its colour comes in as the dome
   // nears, lit as liver.js's capsule (its patch's colour, the one light) with a broad highlight; at g 0 it is the capsule
-  vec2 dq = p.xy - uDC.xy; float r2 = uDR * uDR - dot(dq, dq);
-  if (r2 > 0.0) {
+  // (only where its weight is over 0, g under 0.2 uK, tested without the sqrt: around you the branch ran on 94 % of the
+  // view at recording s 115 and the dome showed on 9 % of it; the same picture, 0.3 ms a frame less in the liver, the
+  // frame-time round of 3 December 2026)
+  vec2 dq = p.xy - uDC.xy; float r2 = uDR * uDR - dot(dq, dq), gh = p.z - uDC.z - 0.2 * uK;
+  if (r2 > 0.0 && (gh < 0.0 || gh * gh < r2)) {
     float zt = sqrt(r2), g = p.z - uDC.z - zt;
     vec3 nd = vec3(dq, zt) / uDR, l = vec3(-0.4536, 0.6048, 0.6552);
     // (liver.js's mk.lm: ambient 0.31, the broad highlight 0.10 with exponent 8 about the reflected light)
@@ -6966,7 +6973,8 @@ vec4 dnucFace(vec3 xr, float pxu) {
   return vec4(c, 1.0);
 }`;
 // a lit surface (instanced or not; colour from instanceColor, a vertex colour with o.vcol, or o.color); o.frag may change
-// base and n (vL: the model's own position); alpha uW. The synapse's light (src/README.md, "Shared look chunks"): any of
+// base and n (vL: the model's own position; with o.axes also vAx, vAy: the model's x and y axes in view space, unit, for a
+// normal bent in the model's frame); alpha uW. The synapse's light (src/README.md, "Shared look chunks"): any of
 // o.self, o.rimK, o.rimC, o.gloss, o.shine, o.haze given lights it by diveLitG (DIVE_LIT) instead of the plain lambert,
 // with defaults self 0.10, rimK 0.34, rimC DPAL.rim, gloss 0.16, shine 28, haze 0 (towards uDMed by diveHaze); the
 // uniforms uLit (self, rimK, gloss, haze) and uLitC (rimC) may then be driven by the set's update. None given: as before.
@@ -6982,7 +6990,7 @@ function dnucLit(K, set, o = {}) {
     // plain cut, darker, so a nucleosome cut by the room reads solid, not as a lilac sheet; in a ball the back is left out)
     side: o.side || (o.inst ? THREE.DoubleSide : THREE.FrontSide),
     vertexShader: `${o.vcol ? 'attribute vec3 color;' : ''}
-uniform vec3 uC; varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}
+uniform vec3 uC; varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}${o.axes ? ' varying vec3 vAx, vAy;' : ''}
 void main() {
   vec4 p = vec4(position, 1.0); vec3 n = normal; vC = uC; vL = position;
 #ifdef USE_INSTANCING
@@ -6993,10 +7001,15 @@ void main() {
   vC = instanceColor;
 #endif
   ${o.vcol ? 'vC = color;' : ''}
+  ${o.axes ? `{ mat3 dJ = mat3(modelViewMatrix);
+#ifdef USE_INSTANCING
+  dJ = dJ * mat3(instanceMatrix);
+#endif
+  vAx = normalize(dJ[0]); vAy = normalize(dJ[1]); }` : ''}
   vec4 mv = modelViewMatrix * p; vN = normalize(normalMatrix * n); vV = -mv.xyz; gl_Position = projectionMatrix * mv;
 }`,
     fragmentShader: `uniform float uW; ${lit ? DIVE_LIT + DIVE_HAZE + 'uniform vec4 uLit; uniform vec3 uLitC;' : ''}${o.fhead || ''}
-varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}
+varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}${o.axes ? ' varying vec3 vAx, vAy;' : ''}
 void main() {
   ${cap ? 'if (!gl_FrontFacing && (uDSur < 0.5 || vDCap > 0.0)) discard;' : ''}
   vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
@@ -7668,9 +7681,11 @@ void main() { if ((uDSur < 0.5 && dot(vP.xz, vP.xz) > uCoreR * uCoreR) || diveFa
 // a nucleosome's look (the chromatin's 3D beads; the helix's cores with paint false): a spool. The faces are the histone
 // octamer, four soft lobes a face round a shallow dimple; the rims are bevelled; with paint, the DNA's nuc_turns
 // left-handed gyres (the helix's width) wound on the side as a raised cream cord with a lilac groove between turns, the
-// instance's colour its brightness. The normal is bent in the bead's own frame and carried into view space by the screen
-// derivatives of the model and view positions (exact within a triangle: the model view is a rotation and a scale), so
-// nothing is added to the vertex stage (DX_SPOOL off: the old painted cylinder). st: the dissolve's shared uniform.
+// instance's colour its brightness. The normal is bent in the bead's own frame and carried into view space by the model
+// view times the instance (a rotation and a scale), two of its columns passed from the vertex stage (dnucLit's axes):
+// the frame-time round of 3 December 2026 measured the earlier way, the screen derivatives of the model and view
+// positions in every pixel, at 0.42 ms a frame more in the chromatin band, the same picture but for a few silhouette
+// pixels (DX_SPOOL off: the old painted cylinder). st: the dissolve's shared uniform.
 function dnucNucMat(K, set, r, h, paint, st, xo) {
   const t = ZF('nuc_turns'), f6 = x => x.toFixed(6), dna = K.rgb(DX_DNA);
   const spool = `vec3 dxM = vL; float dxRad = length(dxM.xz) / ${f6(r)}, dxY = dxM.y / ${f6(h / 2)}, dxTh = atan(dxM.z, dxM.x);
@@ -7687,15 +7702,8 @@ function dnucNucMat(K, set, r, h, paint, st, xo) {
     : `dxN = dxEr + dxEy * (0.9 * smoothstep(0.82, 1.0, abs(dxY)));
     base = uCore * 0.86;`}
   }
-  // (the model normal into view space: J maps the screen steps of vL onto those of the view position, -vV)
-  vec3 da = dFdx(vL), db = dFdy(vL), dA = -dFdx(vV), dB = -dFdy(vV);
-  float dk = 1.0 / max(length(da), 1e-30); da *= dk; db *= dk; dA *= dk; dB *= dk;
-  vec3 dc = cross(da, db);
-  if (dot(dc, dc) > 1e-4) {
-    vec3 dC = cross(dA, dB) / max(length(dA), 1e-30), nm = normalize(dxN);
-    n = normalize(dot(nm, cross(db, dc)) * dA + dot(nm, cross(dc, da)) * dB + dot(nm, dc) * dC);
-    if (dot(n, v) < 0.0) n = -n;
-  }`;
+  n = normalize(mat3(vAx, vAy, cross(vAx, vAy)) * dxN);
+  if (dot(n, v) < 0.0) n = -n;`;
   const old = paint ? `float side = step(${f6(0.97 * r)}, length(vL.xz));
   float ph = (vL.y / ${f6(h)} + 0.5) * ${t.toFixed(3)} + atan(vL.z, vL.x) / 6.2831853, k = fract(ph);
   float g = smoothstep(0.0, 0.14, k) * (1.0 - smoothstep(0.86, 1.0, k));
@@ -7705,11 +7713,10 @@ function dnucNucMat(K, set, r, h, paint, st, xo) {
     color: '#ffffff', inst: true, rimK: 0.38, haze: 0.4, self: 0.06,
     fhead: `uniform vec3 uCore, uDna;${sp ? sp.fhead : ''}`,
     uniforms: Object.assign({ uCore: { value: new K.THREE.Color(...K.rgb(DNUC.core)) }, uDna: { value: new K.THREE.Color(...dna) } }, sp ? sp.uniforms : {}),
-    frag: (sp ? sp.frag + '\n  ' : '') + (DX_SPOOL ? spool : old),
+    frag: (sp ? sp.frag + '\n  ' : '') + (DX_SPOOL ? spool : old), axes: DX_SPOOL,
   }, xo || {}));
-  if (DX_SPOOL) m.extensions = Object.assign(m.extensions || {}, { derivatives: true });
   // (the bench's switch dive.spool, dive.js dxAb, 3 December 2026: false swaps the spool's shading for the old painted
-  // cylinder; the derivatives extension stays on, which changes nothing it draws)
+  // cylinder; the axes stay passed, unused)
   if (DX_SPOOL) { const sw = [[false, spool, old, 'spool']]; dxReg(m, () => { sw[0][0] = !dxAb('spool', true); return sw; }); }
   return m;
 }

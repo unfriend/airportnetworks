@@ -239,9 +239,11 @@ void main() { if ((uDSur < 0.5 && dot(vP.xz, vP.xz) > uCoreR * uCoreR) || diveFa
 // a nucleosome's look (the chromatin's 3D beads; the helix's cores with paint false): a spool. The faces are the histone
 // octamer, four soft lobes a face round a shallow dimple; the rims are bevelled; with paint, the DNA's nuc_turns
 // left-handed gyres (the helix's width) wound on the side as a raised cream cord with a lilac groove between turns, the
-// instance's colour its brightness. The normal is bent in the bead's own frame and carried into view space by the screen
-// derivatives of the model and view positions (exact within a triangle: the model view is a rotation and a scale), so
-// nothing is added to the vertex stage (DX_SPOOL off: the old painted cylinder). st: the dissolve's shared uniform.
+// instance's colour its brightness. The normal is bent in the bead's own frame and carried into view space by the model
+// view times the instance (a rotation and a scale), two of its columns passed from the vertex stage (dnucLit's axes):
+// the frame-time round of 3 December 2026 measured the earlier way, the screen derivatives of the model and view
+// positions in every pixel, at 0.42 ms a frame more in the chromatin band, the same picture but for a few silhouette
+// pixels (DX_SPOOL off: the old painted cylinder). st: the dissolve's shared uniform.
 function dnucNucMat(K, set, r, h, paint, st, xo) {
   const t = ZF('nuc_turns'), f6 = x => x.toFixed(6), dna = K.rgb(DX_DNA);
   const spool = `vec3 dxM = vL; float dxRad = length(dxM.xz) / ${f6(r)}, dxY = dxM.y / ${f6(h / 2)}, dxTh = atan(dxM.z, dxM.x);
@@ -258,15 +260,8 @@ function dnucNucMat(K, set, r, h, paint, st, xo) {
     : `dxN = dxEr + dxEy * (0.9 * smoothstep(0.82, 1.0, abs(dxY)));
     base = uCore * 0.86;`}
   }
-  // (the model normal into view space: J maps the screen steps of vL onto those of the view position, -vV)
-  vec3 da = dFdx(vL), db = dFdy(vL), dA = -dFdx(vV), dB = -dFdy(vV);
-  float dk = 1.0 / max(length(da), 1e-30); da *= dk; db *= dk; dA *= dk; dB *= dk;
-  vec3 dc = cross(da, db);
-  if (dot(dc, dc) > 1e-4) {
-    vec3 dC = cross(dA, dB) / max(length(dA), 1e-30), nm = normalize(dxN);
-    n = normalize(dot(nm, cross(db, dc)) * dA + dot(nm, cross(dc, da)) * dB + dot(nm, dc) * dC);
-    if (dot(n, v) < 0.0) n = -n;
-  }`;
+  n = normalize(mat3(vAx, vAy, cross(vAx, vAy)) * dxN);
+  if (dot(n, v) < 0.0) n = -n;`;
   const old = paint ? `float side = step(${f6(0.97 * r)}, length(vL.xz));
   float ph = (vL.y / ${f6(h)} + 0.5) * ${t.toFixed(3)} + atan(vL.z, vL.x) / 6.2831853, k = fract(ph);
   float g = smoothstep(0.0, 0.14, k) * (1.0 - smoothstep(0.86, 1.0, k));
@@ -276,11 +271,10 @@ function dnucNucMat(K, set, r, h, paint, st, xo) {
     color: '#ffffff', inst: true, rimK: 0.38, haze: 0.4, self: 0.06,
     fhead: `uniform vec3 uCore, uDna;${sp ? sp.fhead : ''}`,
     uniforms: Object.assign({ uCore: { value: new K.THREE.Color(...K.rgb(DNUC.core)) }, uDna: { value: new K.THREE.Color(...dna) } }, sp ? sp.uniforms : {}),
-    frag: (sp ? sp.frag + '\n  ' : '') + (DX_SPOOL ? spool : old),
+    frag: (sp ? sp.frag + '\n  ' : '') + (DX_SPOOL ? spool : old), axes: DX_SPOOL,
   }, xo || {}));
-  if (DX_SPOOL) m.extensions = Object.assign(m.extensions || {}, { derivatives: true });
   // (the bench's switch dive.spool, dive.js dxAb, 3 December 2026: false swaps the spool's shading for the old painted
-  // cylinder; the derivatives extension stays on, which changes nothing it draws)
+  // cylinder; the axes stay passed, unused)
   if (DX_SPOOL) { const sw = [[false, spool, old, 'spool']]; dxReg(m, () => { sw[0][0] = !dxAb('spool', true); return sw; }); }
   return m;
 }

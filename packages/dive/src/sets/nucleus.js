@@ -70,7 +70,8 @@ vec4 dnucFace(vec3 xr, float pxu) {
   return vec4(c, 1.0);
 }`;
 // a lit surface (instanced or not; colour from instanceColor, a vertex colour with o.vcol, or o.color); o.frag may change
-// base and n (vL: the model's own position); alpha uW. The synapse's light (src/README.md, "Shared look chunks"): any of
+// base and n (vL: the model's own position; with o.axes also vAx, vAy: the model's x and y axes in view space, unit, for a
+// normal bent in the model's frame); alpha uW. The synapse's light (src/README.md, "Shared look chunks"): any of
 // o.self, o.rimK, o.rimC, o.gloss, o.shine, o.haze given lights it by diveLitG (DIVE_LIT) instead of the plain lambert,
 // with defaults self 0.10, rimK 0.34, rimC DPAL.rim, gloss 0.16, shine 28, haze 0 (towards uDMed by diveHaze); the
 // uniforms uLit (self, rimK, gloss, haze) and uLitC (rimC) may then be driven by the set's update. None given: as before.
@@ -86,7 +87,7 @@ function dnucLit(K, set, o = {}) {
     // plain cut, darker, so a nucleosome cut by the room reads solid, not as a lilac sheet; in a ball the back is left out)
     side: o.side || (o.inst ? THREE.DoubleSide : THREE.FrontSide),
     vertexShader: `${o.vcol ? 'attribute vec3 color;' : ''}
-uniform vec3 uC; varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}
+uniform vec3 uC; varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}${o.axes ? ' varying vec3 vAx, vAy;' : ''}
 void main() {
   vec4 p = vec4(position, 1.0); vec3 n = normal; vC = uC; vL = position;
 #ifdef USE_INSTANCING
@@ -97,10 +98,15 @@ void main() {
   vC = instanceColor;
 #endif
   ${o.vcol ? 'vC = color;' : ''}
+  ${o.axes ? `{ mat3 dJ = mat3(modelViewMatrix);
+#ifdef USE_INSTANCING
+  dJ = dJ * mat3(instanceMatrix);
+#endif
+  vAx = normalize(dJ[0]); vAy = normalize(dJ[1]); }` : ''}
   vec4 mv = modelViewMatrix * p; vN = normalize(normalMatrix * n); vV = -mv.xyz; gl_Position = projectionMatrix * mv;
 }`,
     fragmentShader: `uniform float uW; ${lit ? DIVE_LIT + DIVE_HAZE + 'uniform vec4 uLit; uniform vec3 uLitC;' : ''}${o.fhead || ''}
-varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}
+varying vec3 vC, vN, vV, vL;${cap ? ' varying float vDCap;' : ''}${o.axes ? ' varying vec3 vAx, vAy;' : ''}
 void main() {
   ${cap ? 'if (!gl_FrontFacing && (uDSur < 0.5 || vDCap > 0.0)) discard;' : ''}
   vec3 n = normalize(vN), v = normalize(vV), l = normalize(vec3(-0.45, 0.6, 0.65));
