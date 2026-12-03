@@ -1,30 +1,28 @@
 {
-  "version": "networks-v269",
+  "version": "networks-v270",
   "date": "2026-12-03",
   "new": [
-    "In the studio, the sticks now turn what you carry about its own axes, through its own middle. A tilted thing spins on its own tilted axis.",
-    "The right stick left or right spins it about its own upright line. The left stick left or right tilts it, its top to that side as you see it.",
-    "Up and down are as before: the left stick sizes it, the right stick pushes it away or pulls it in.",
-    "Hold the trigger of the hand that carries it and the two sticks swap, so one hand does all four.",
-    "While a hand carries something, its trigger selects and presses nothing. The other hand's trigger works as before.",
-    "Tilting needs Free moving on. With it off, and for trigger cubes and groups, both sticks spin it.",
-    "v268 comes with this release: the app's own Stories screen in the headset. Its list is under Older."
+    "In a headset, Stories inside a story now shows the app's own Stories screen, the same cards as the start page. Back returns to the story.",
+    "The cards are kept for the whole headset session, so Stories opens at once in every story.",
+    "While one grip carries a story's scene, the sticks steer it as in the studio: the left stick sizes it (up, down) and tilts it (sideways), the right stick pushes it away or pulls it in and spins it.",
+    "Stick up now pushes the scene away. Before, it brought it nearer.",
+    "Hold the trigger of the carrying hand and the two sticks swap, so one hand does all four. Meanwhile that trigger presses nothing.",
+    "With Free moving off, both sticks spin the scene, and the spin stays after you let go, for everyone in a shared room.",
+    "A carried panel can be pushed away or pulled in and spun, never sized. In the studio too.",
+    "Every story is rebuilt for this release and needs it."
   ],
   "test": [
-    "In the studio on the Quest, with Free moving on, tilt an object by hand and let go. Take it again and push the right stick sideways: it should spin on its own tilted axis, not wobble.",
-    "Push the left stick sideways: it should turn like a wheel facing you, its top going the way you push.",
-    "Carry it with the right hand only. Hold that hand's trigger: its stick should now size it (up, down) and tilt it (sideways). Let the trigger go: it pushes and spins again.",
-    "While carrying, pull the trigger with the ray on another item or on the floor: the selection should not change.",
-    "Carry a trigger cube and a group: both sticks should spin them and they should stay level.",
-    "Switch Free moving off and carry the tilted object: both sticks spin it and it keeps its tilt.",
-    "Press Undo once after a carry with turns and a new size: everything should be back as it was.",
-    "Then the Stories screen: press Older here for its list (v268)."
+    "In airports on the Quest, press Stories: the app's cards should appear where the story's own did. Pick another story, then press Stories there and Back.",
+    "Carry the globe with one grip and try each stick: size, tilt, push away, spin. The middle should stay in your hand.",
+    "Hold the carrying hand's trigger: its stick should now do the other stick's job.",
+    "Switch Free moving off: both sticks spin the globe, and it stays spun after you let go.",
+    "Carry the panel: push and spin it with the sticks; it never changes size.",
+    "With moving with the sticks on, carry the globe: only the carrying hand's stick steers it, the other one still moves you."
   ],
   "untested": [
-    "How the sticks and the trigger feel on real controllers, and whether the trigger swaps at a comfortable pull (checked with a pretend headset only).",
-    "Paint mode while something is carried (read in the code only).",
-    "Carrying with tracked hands: the code leaves hands as they were.",
-    "The tilt while a path is recorded; with Stays on the floor both sticks spin it there.",
-    "Everything listed as untested for v268, the Stories screen (under Older)."
+    "How the sticks feel on real controllers, their speeds and the trigger swap (checked with a pretend headset only).",
+    "The Stories screen inside a story on a real headset: frame time and memory with the cards kept.",
+    "A spin made with Free moving off, seen from a second headset in a shared room.",
+    "The pass story's German hint words."
   ]
 }

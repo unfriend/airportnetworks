@@ -1,0 +1,28 @@
+{
+  "version": "networks-v270",
+  "date": "2026-12-03",
+  "new": [
+    "In a headset, Stories inside a story now shows the app's own Stories screen, the same cards as the start page. Back returns to the story.",
+    "The cards are kept for the whole headset session, so Stories opens at once in every story.",
+    "While one grip carries a story's scene, the sticks steer it as in the studio: the left stick sizes it (up, down) and tilts it (sideways), the right stick pushes it away or pulls it in and spins it.",
+    "Stick up now pushes the scene away. Before, it brought it nearer.",
+    "Hold the trigger of the carrying hand and the two sticks swap, so one hand does all four. Meanwhile that trigger presses nothing.",
+    "With Free moving off, both sticks spin the scene, and the spin stays after you let go, for everyone in a shared room.",
+    "A carried panel can be pushed away or pulled in and spun, never sized. In the studio too.",
+    "Every story is rebuilt for this release and needs it."
+  ],
+  "test": [
+    "In airports on the Quest, press Stories: the app's cards should appear where the story's own did. Pick another story, then press Stories there and Back.",
+    "Carry the globe with one grip and try each stick: size, tilt, push away, spin. The middle should stay in your hand.",
+    "Hold the carrying hand's trigger: its stick should now do the other stick's job.",
+    "Switch Free moving off: both sticks spin the globe, and it stays spun after you let go.",
+    "Carry the panel: push and spin it with the sticks; it never changes size.",
+    "With moving with the sticks on, carry the globe: only the carrying hand's stick steers it, the other one still moves you."
+  ],
+  "untested": [
+    "How the sticks feel on real controllers, their speeds and the trigger swap (checked with a pretend headset only).",
+    "The Stories screen inside a story on a real headset: frame time and memory with the cards kept.",
+    "A spin made with Free moving off, seen from a second headset in a shared room.",
+    "The pass story's German hint words."
+  ]
+}
