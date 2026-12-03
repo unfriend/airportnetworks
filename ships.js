@@ -299,8 +299,10 @@ void main() { vec2 d = gl_PointCoord - 0.5; float a = max(0.0, 1.0 - dot(d, d) *
       G.made = true;
     } finally { HOST.quiet = q; }
   }
-  // the story's scene (built: its collab hook gives it only then)
+  // the story's scene (built: its collab hook gives it only then); v268: the shell's stage, which is that, or with no story
+  // the shell's own Stories screen's scene (HOST.home), so a ship flies there too
   function storyScene() {
+    if (typeof HOST.stage === 'function') { try { return HOST.stage(); } catch (e) { return null; } }
     const c = HOST.cur && HOST.cur.collab;
     try { return c && c.scene ? c.scene() : null; } catch (e) { return null; }
   }

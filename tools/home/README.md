@@ -1,0 +1,13 @@
+# tools/home: the shell's own headset Stories screen (home.js)
+
+`home.js` (at the app's root) is built here: `node tools/home/build.mjs` (`--check` exits 1 when it is out of date). It is
+a shell file, loaded by `index.html` as `<script src="home.js?v=<fingerprint>">` after `shared.js` and stamped by
+`tools/release.mjs`; a change to it, or to an engine part it pastes, is a release (bump `VERSION` in `sw.js`).
+
+- `e5.js`, `e6.js`: the `//#use` lines of the shared engine parts it pastes (`tools/engine/e5_xr.js`, `e6_panels.js`): the
+  panel kit and the cards' drawing, the same text every story pastes. `tools/engine/all.mjs` rebuilds it after a part.
+- `home.src.js`: the home's own code, `HOST.home` (the bare loop, the rays, the hand-over, the listeners).
+- `build.mjs`: the stand-ins the pasted parts expect of a story (`XR`, `GL`, `XR_HERE`), then the parts, then
+  `home.src.js`, in one function.
+
+What it does and how the shell uses it: `docs/agents/shell.md` and `docs/stories-screen/plan-step2.md`.
