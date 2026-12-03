@@ -4720,11 +4720,13 @@ async function allRound() {
   const c1 = await H.evaluate(id => {
     // (frames enough for every card: the Stories screen draws two new cards a frame and shows each once drawn, as a headset
     // does over its first few frames; one frame showed two of them, drawn but not shown yet)
+    // (v270, T-8: the cards are the shell's, HOST.home's, hosted by the story: drawn and shown by its frame, xrBegin's xrHome)
+    const LD = () => HOST.home.parts().land;
     window.__xr.step();
-    for (let k = 0; k < 24 && (!k || !HOST.cur.peek('XR.land.every(P => P.mesh.visible)')); k++) HOST.cur.peek('xrUpdate(APP.mode === "story" ? storyState(storyT(APP.t)) : XS)');
+    for (let k = 0; k < 24 && (!k || !(LD().length && LD().every(P => P.mesh.visible))); k++) { window.__xr.step(); HOST.cur.peek('xrUpdate(APP.mode === "story" ? storyState(storyT(APP.t)) : XS)'); }
     const O = HOST.collab.overlay(), o = O.rings.get(id), cd = O.cards.get(id);
     return { mine: HOST.collab.mine(), cards: HOST.room.cards(), here: HOST.room.allHere(), away: HOST.room.away(), stories: HOST.cur.peek('XR.stories'), world: HOST.cur.peek('GL.world.visible'),
-      land: HOST.cur.peek('XR.land.slice(1).every(P => P.mesh.visible)'), back: HOST.cur.peek('!!XR.land[0].regions.find(r => r.id === "back")'),
+      land: LD().length > 1 && LD().slice(1).every(P => P.mesh.visible), back: !!(LD()[0] && LD()[0].regions.find(r => r.id === 'back')), home: HOST.home.state().mode,
       drawn: (!!o && (o.ring.visible || o.icon.g.visible)) || !!(cd && cd.mesh.visible), zone: HOST.collab.internals().zone };
   }, AID);
   const rig = await rigOf(H), rw = rigAt(ALs, ownPose(H, LOCAL)), pres = await until(A, ([id, st]) => (HOST.collab.people().get(id) || {}).st === st, [hId, AID], 3000), quiet = await keysOf(A, AID);
@@ -4736,7 +4738,7 @@ async function allRound() {
   await redraw();
   await redraw();   // (its set opened: the arch built again, drawn whole)
   // (the card of story k on the headset's arch: its place in the set on show, after the header)
-  const press = await H.evaluate(k => { const P = HOST.cur.peek('XR.land')[HOST.menu.cards().findIndex(m => m.key === k) + 1], r = P && P.regions.find(r => r.id === 'card'); if (r) r.fn(); return !!r; }, PK);
+  const press = await H.evaluate(k => { const P = HOST.home.parts().land[HOST.menu.cards().findIndex(m => m.key === k) + 1], r = P && P.regions.find(r => r.id === 'card'); if (r) r.fn(); return !!r; }, PK);   // (v270: the shell's hosted cards)
   await until(A, ([id, k]) => (HOST.collab.station(id) || {}).story === k, [AID, PK], 5000);
   const play0 = await A.evaluate(id => HOST.collab.val('st.' + id + '.play'), AID);
   let switched = false;
@@ -4852,7 +4854,7 @@ async function allRound() {
   await sleep(800);
   await redraw();
   await redraw();
-  await H.evaluate(k => { const P = HOST.cur.peek('XR.land')[HOST.menu.cards().findIndex(m => m.key === k) + 1], r = P.regions.find(r => r.id === 'card'); r.fn(); }, PK);
+  await H.evaluate(k => { const P = HOST.home.parts().land[HOST.menu.cards().findIndex(m => m.key === k) + 1], r = P.regions.find(r => r.id === 'card'); r.fn(); }, PK);   // (v270: the shell's hosted cards)
   await until(A, ([id, k]) => (HOST.collab.station(id) || {}).story === k, [AID, PK], 5000);
   const live = () => frames(H, 5000);
   let run = live();
@@ -9762,7 +9764,7 @@ try {
     P('xrUpdate(storyState(storyT(APP.t)))');   // (a pretend session's frames run only xrBegin: what xrUpdate shows, asked here)
     const t0 = P('APP.t');
     const out = { away: HOST.room.away(), mine: HOST.collab.mine(), stories: P('XR.stories'), playing: P('APP.playing'), world: P('GL.world.visible'),
-      panels: P('XR.main.mesh.visible || XR.foot.mesh.visible'), land: P('XR.land.some(Q => Q.mesh.visible)'), kind: c.hover && c.hover.kind,
+      panels: P('XR.main.mesh.visible || XR.foot.mesh.visible'), land: HOST.home.parts().land.some(Q => Q.mesh.visible), kind: c.hover && c.hover.kind,
       button: P('XR.main.regions.some(r => r.id === "stories")') };
     await steps(10);
     out.still = P('APP.t') === t0 && !P('APP.playing');
@@ -11331,7 +11333,7 @@ try {
   // wearer), and joining one closes it again
   const fEmpty = await Fp2.evaluate(async c => {
     const X = window.__xr, P = s => HOST.cur.peek(s), steps = async n => { for (let k = 0; k < n; k++) { X.step(); await new Promise(r => setTimeout(r, 20)); } };
-    const shown = () => { P('xrUpdate(APP.mode === "story" ? storyState(storyT(APP.t)) : exploreStep(0))'); return { stories: P('XR.stories'), world: P('GL.world.visible'), main: P('XR.main.mesh.visible'), land: P('XR.land[0].mesh.visible') }; };
+    const shown = () => { P('xrUpdate(APP.mode === "story" ? storyState(storyT(APP.t)) : exploreStep(0))'); return { stories: P('XR.stories'), world: P('GL.world.visible'), main: P('XR.main.mesh.visible'), land: !!(HOST.home.parts().land[0] && HOST.home.parts().land[0].mesh.visible) }; };   // (v270: the shell's hosted cards)
     const out = { menu: HOST.collab.menu, by: (window.__collabLog.filter(e => e.ev === 'menu').pop() || {}).by, arrange: !!HOST.collab.menuFind('arrange'),
       in: shown() };
     HOST.collab.leave(); await steps(4);

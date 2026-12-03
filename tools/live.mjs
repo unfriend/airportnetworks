@@ -118,7 +118,7 @@ try {
     const [rev0, n0] = await page.evaluate(() => [HOST.listRev, HOST.list.length]);   // (the stories before, whatever their number)
     await page.evaluate(() => HOST.live.check('test'));
     const card = await until(page, n => !!document.querySelector('#picker [data-story="flock2"]') && HOST.list.length === n, n0 + 1, 8000);
-    const r = await page.evaluate(() => ({ mark: window.__mark, rev: HOST.listRev, title: document.getElementById('pickTitle').textContent, cards: HOST.cur.peek('xrLandingCards(), XR.land.length'), want: HOST.menu.cards().length + 1 }));
+    const r = await page.evaluate(() => ({ mark: window.__mark, rev: HOST.listRev, title: document.getElementById('pickTitle').textContent, cards: HOST.menu.cards().filter(c => c.key === 'flock2').length, want: 1, home: HOST.home ? HOST.home.api : 0 }));   // (v270, T-9: the headset's cards are the shell's, HOST.home's, built from HOST.menu.cards() again as HOST.listRev changes; a story holds none of its own)
     report('a story added live: its card appears without a reload (page and headset Stories screens)', card && r.mark === 1 && r.rev > rev0 && r.title === 'Network stories' && r.cards === r.want, r);   // (no count of stories in the title since v188)
     await page.evaluate(() => HOST.start('flock2'));
     report('... and it starts', await built(page, 'flock2'));
