@@ -174,10 +174,10 @@ The detail files hold the reasons and the exact lines; these are the rules that 
 - Story code never moves `GL.rig` past `HOST.anchor`: check `HOST.anchor.held()` before re-placing and
   `HOST.anchor.locked(kind)` before letting the grip move anything. Moving with the sticks is the shell's:
   stories wait on `xrWalking()`. No story reads A or X (`buttons[4]`): it is the spaceship's boost.
-- In a headset a close view is fitted once, to where the wearer's head was when the scene was placed (the rig's origin),
-  so that no `keepClear` set and no part a story's own cap guards comes nearer than 0.35 m to that point, as before
-  v280; after that nothing in any story moves, shrinks or pushes its scene away because a head comes close, and what
-  the hands do (moving, sizing) is never taken back by the fit. How a story looks close up, its fades, hides and size
+- In a headset a close view is fitted to where the wearer's head was when the scene was placed (the rig's origin), in
+  step with the view and never with the live head, so that no `keepClear` set and no part a story's own cap guards
+  comes nearer than 0.35 m to that point, as before v280; nothing in any story moves, shrinks or pushes its scene away
+  because a head comes close, and what the hands do (moving, sizing) is never taken back by the fit. How a story looks close up, its fades, hides and size
   limits near the eye, is part of its look and stays (the owner, 4 December 2026: "i do not want visual changes, just in
   some cases the story model moved away when ones head got close"; `docs/agents/stories.md`, "A free head"). The
   life-size stories never move `GL.rig` and the grip moves only their panel (the pass story: the school's holder,

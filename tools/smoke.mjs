@@ -15908,7 +15908,7 @@ if (runs('stated')) {
   });
 }
 // free head (v282; the owner, 4 December 2026: "i do not want visual changes, just in some cases the story model moved
-// away when ones head got close"; docs/agents/stories.md, "A free head"): a close view is fitted once, to where the
+// away when ones head got close"; docs/agents/stories.md, "A free head"): a close view is fitted to where the
 // wearer's head was when the scene was placed (the rig's origin), as before v280, and a head that then comes close
 // changes nothing. The six stories with a fit (endo, nmd and the exposome by the sampled keep-clear, xrCap~2 and
 // xrClear; dive, zoom and cdk5 by caps of their own), each in explore mode in a pretend session placed at this
