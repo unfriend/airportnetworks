@@ -270,8 +270,7 @@ void main() {
   float sc = ${TR.toFixed(3)} * (0.55 + 0.45 * da) * (1.0 + 0.9 * f);
   vec3 p = aOff + vec3(position.x * sc, 0.006 + aDisc * ${(TH / (DISCS - 1)).toFixed(5)} * (0.94 + 0.12 * aSeed.w) - 0.03 * f * f - 0.02 * (1.0 - da), position.z * sc);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  // (dimmer far off; nothing fades near the eye: until 4 December 2026 a disc did within 0.55 of it)
-  vAl = da * (1.0 - smoothstep(0.25, 1.0, f)) * uA * mix(0.85, 0.3, smoothstep(0.8, 8.0, -mv.z));
+  vAl = da * (1.0 - smoothstep(0.25, 1.0, f)) * uA * mix(0.85, 0.3, smoothstep(0.8, 8.0, -mv.z)) * smoothstep(0.3, 0.55, -mv.z);
   vFlash = smoothstep(0.0, 0.06, f) * (1.0 - smoothstep(0.06, 0.45, f));
   vCol = discCol(aDisc); vC = position.xz;
   gl_Position = projectionMatrix * mv;
@@ -364,7 +363,7 @@ void main() { if (vAl < 0.004) discard; float pulse = 0.8 + 0.2 * sin(vY * 18.0 
       uniforms: U, head: 'uniform float uRacks;',
       vertex: `vec3 q = pos + vec3(sin(uTime * 0.21 + pos.z * 9.0) * 0.012, sin(uTime * 0.13 + pos.x * 31.0) * 0.02, cos(uTime * 0.17 + pos.y * 13.0) * 0.015);
   vec4 mv2 = modelViewMatrix * vec4(q, 1.0);
-  vA *= uRacks * (0.6 + 0.4 * sin(uTime * 0.7 + pos.x * 80.0));
+  vA *= uRacks * (0.6 + 0.4 * sin(uTime * 0.7 + pos.x * 80.0)) * smoothstep(0.15, 0.45, -mv2.z);
   gl_Position = projectionMatrix * mv2;
   gl_PointSize = pointPx(aSize, mv2);`,
     });

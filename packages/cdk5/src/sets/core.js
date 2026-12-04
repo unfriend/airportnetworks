@@ -166,15 +166,18 @@ SETS.core = function (K) {
   // story's palette; BC: its balls')
   const P = new Float32Array(3 * NU), PA = Array.from({ length: NU }, () => [0, 0, 0]), A = new Float32Array(NU), NA = new Float32Array(NU);
   const CL = Array.from({ length: NU }, () => [0, 0, 0]), BC = Array.from({ length: NU }, () => [0, 0, 0]), LA = new Float32Array(NU);
-  // where each protein is drawn now (DR: PA's own arrays, but p35 where it docks): the tubes, the pulses and the cut's
-  // middle end at the protein as drawn, so a link shortens as p35 comes in to CDK5 and is hidden inside the two once they
-  // are docked (the owner, 30 November 2026)
-  const DR = PA.slice();
+  // where each protein is drawn now (DR: PA's own arrays, but p35 where it docks), and how far it is faded by the eye
+  // there (DE): the tubes, the pulses and the cut's middle end at the protein as drawn, so a link shortens as p35 comes in
+  // to CDK5 and is hidden inside the two once they are docked (the owner, 30 November 2026)
+  const DR = PA.slice(), DE = new Float32Array(NU);
   // each slot drawn now: its place, its radius (scene units) and how far in (for picking and pos)
   const SP = new Float32Array(3 * Math.max(1, NSL)), SR = new Float32Array(Math.max(1, NSL)), SA = new Float32Array(Math.max(1, NSL));
   let posFrom = null;   // the net's places (api().posFrom)
-  // (nothing fades near the eye: until 4 December 2026 a protein, tube or glow did within 0.35 m of it in a headset,
-  // eyeFade; the owner: "Take them all out")
+  // the viewer (api().eye: in the set's frame) and how near nothing may be drawn (CLR, in the set's units: the engine's,
+  // 0.35 m in a headset); a protein, tube or glow fades out as its nearest part comes within CLR to 1.6 CLR of the eye
+  const EYE = [0, 0, 4.4], EF = new Float32Array(NU).fill(1);
+  let CLR = 0.06;
+  const eyeFade = (p, r = 0) => { const d = Math.hypot(p[0] - EYE[0], p[1] - EYE[1], p[2] - EYE[2]) - r; return smooth((d - CLR) / (0.6 * CLR)); };
   const _o = [0, 0, 0], _c = [0, 0, 0], _c2 = [0, 0, 0], c5 = [0, 0, 0], _w = [1, 1, 1], _b = [0, 0, 0];
   const cur = { s: 1, k0: 1, k1: 1, f: 0, sc: SMAX, cutW: 0, cut: 0, mid: [0, 0, 0], midN: [0, 0, 0], midNW: 0, tag: [0, 0, 0], p35: [0, 0, 0], p35A: 0, tail: [0, 0, 0], tau: [0, 0, 0], tauR: 0.05 };
   const NOSHAPE = [0.62, 0.62, 0.62];   // (p35's rest: no shape known, so half grey)
@@ -232,9 +235,10 @@ SETS.core = function (K) {
     cur.p35A = clamp(S.core_mP35 || 0, 0, 1) * five;
     if (!p35Where(S, s, own, five, c5p, J1 >= 0 ? PA[J1] : c5p, p35At)) return 0;
     const a = P35W.a;
-    DR[J1] = p35At;
+    const ef = eyeFade(p35At, REACH[K1] * s);
+    DR[J1] = p35At; DE[J1] = ef;
     const col = own > 0.004 ? BC[J1] : C35;
-    dot(K1, p35At, s, col, a);
+    dot(K1, p35At, s, col, a * ef);
     const r = REACH[K1] * s;
     cur.p35[0] = p35At[0]; cur.p35[1] = p35At[1] + r + 0.012; cur.p35[2] = p35At[2];
     // its rest: outward from CDK5, breaking off and falling away with the cut; half grey, as no measured shape
@@ -242,9 +246,9 @@ SETS.core = function (K) {
     if (ol < 1e-6) { ox = 0; oy = 1; oz = 0; ol = 1; }
     const sep = prog(cut, 0.45, 0.95), tr = REACH[TAIL_K] * s, go = r + tr + sep * 4 * r;
     tailAt[0] = p35At[0] + ox / ol * go; tailAt[1] = p35At[1] + oy / ol * go - 2 * r * sep; tailAt[2] = p35At[2] + oz / ol * go;
-    const ta = a * (1 - prog(cut, 0.55, 1));
+    const ta = a * ef * (1 - prog(cut, 0.55, 1));
     if (ta > 0.004) { cur.tail[0] = tailAt[0]; cur.tail[1] = tailAt[1]; cur.tail[2] = tailAt[2]; dot(TAIL_K, tailAt, s, mix3(col, NOSHAPE, 0.5, tailC), ta); }
-    return a;
+    return a * ef;
   }
 
   function update(S, t) {
@@ -265,6 +269,8 @@ SETS.core = function (K) {
       if (posFrom) { posFrom(U[j], _o); P[3 * j] = _o[0]; P[3 * j + 1] = _o[1]; P[3 * j + 2] = _o[2]; }
       else for (let a = 0; a < 3; a++) P[3 * j + a] = POS[k0][3 * j + a] + (POS[k1][3 * j + a] - POS[k0][3 * j + a]) * f;
       PA[j][0] = P[3 * j]; PA[j][1] = P[3 * j + 1]; PA[j][2] = P[3 * j + 2];
+      const sl = SLOT.has(U[j]) ? SLOT.get(U[j]) : -1;
+      EF[j] = DE[j] = eyeFade(PA[j], sl >= 0 ? REACH[sl] * sc : 0);
       const n0 = NM[k0][j], n1 = NM[k1][j], na = (n0 * w0 + n1 * w1) / w;
       NA[j] = na;
       LA[j] = clamp(((LB[k0][j] * (1 - f) + LB[k1][j] * f) - 0.55) / 0.35, 0, 1) * clamp((w - 0.6) / 0.3, 0, 1);
@@ -285,8 +291,8 @@ SETS.core = function (K) {
     for (let j = 0; j < NU; j++) {
       if (A[j] <= 0.004 || j === J1) continue;
       const k = SLOT.has(U[j]) ? SLOT.get(U[j]) : -1;
-      if (k >= 0) dot(k, PA[j], sc, BC[j], A[j]);
-      else balls.add(PA[j], 0.016 + 0.012 * NA[j], CL[j], A[j]);
+      if (k >= 0) dot(k, PA[j], sc, BC[j], A[j] * EF[j]);
+      else balls.add(PA[j], 0.016 + 0.012 * NA[j], CL[j], A[j] * EF[j]);
     }
     if (J1 >= 0) DR[J1] = PA[J1];
     const p35a = placeP35(S, sc);
@@ -294,9 +300,9 @@ SETS.core = function (K) {
     const tauA = clamp(S.core_tau || 0, 0, 1), tauM = clamp(S.core_mTau || 0, 0, 1), tk = TAU_K >= 0 ? TAU_K : TAUB_K;
     cur.tauR = (tk >= 0 ? REACH[tk] : 50) * sc;
     if (tauA > 0.004) {
-      const tc = OWN.MAPT ? CLOOK.rgb(OWN.MAPT) : RGB.alz;
-      dot(TAUB_K, TAUP, sc, tc, tauA * (1 - tauM));
-      dot(TAU_K, TAUP, sc, tc, tauA * tauM);
+      const ef = eyeFade(TAUP, cur.tauR), tc = OWN.MAPT ? CLOOK.rgb(OWN.MAPT) : RGB.alz;
+      dot(TAUB_K, TAUP, sc, tc, tauA * (1 - tauM) * ef);
+      dot(TAU_K, TAUP, sc, tc, tauA * tauM * ef);
     }
     // a protein picked in explore (net_pick) that is not here: its balls at its point, at the scene's scale
     const pk = S.net_pick;
@@ -305,11 +311,11 @@ SETS.core = function (K) {
       if (j < 0 || A[j] <= 0.004) {
         if (posFrom) posFrom(pk, _b);
         else { const L0 = CD.layout(SC[k0]), L1 = CD.layout(SC[k1]); for (let a = 0; a < 3; a++) _b[a] = L0[3 * pk + a] + (L1[3 * pk + a] - L0[3 * pk + a]) * f; }
-        dot(k, _b, sc, RGB.pick, 1);
+        dot(k, _b, sc, RGB.pick, eyeFade(_b, REACH[k] * sc));
       }
     }
     // (no drawer: CDK5's lit ball pulses as before)
-    if (!PB && J5 >= 0 && A[J5] > 0.004) balls.add(PA[J5], 0.045 * (1 + 0.1 * hy * osc), c5, A[J5]);
+    if (!PB && J5 >= 0 && A[J5] > 0.004) balls.add(PA[J5], 0.045 * (1 + 0.1 * hy * osc), c5, A[J5] * EF[J5]);
     balls.end();
     if (PB) PB.end();
     // the links, the two scenes' cross-faded (one in both stays, its colour mixing); the link the authors drew between
@@ -322,7 +328,7 @@ SETS.core = function (K) {
     tubes.begin();
     const drawL = (l, a, col) => {
       if (A[l.a] <= 0.004 || A[l.b] <= 0.004) return;
-      let al = a * Math.min(A[l.a], A[l.b]), r = (l.five ? 0.0055 : 0.0042) * tr;
+      let al = a * Math.min(A[l.a] * DE[l.a], A[l.b] * DE[l.b]), r = (l.five ? 0.0055 : 0.0042) * tr;
       if (l.add) {
         const cw = prog(cur.cut, 0.05, 0.4);
         cur.cutW = Math.max(cur.cutW, a * cw);
@@ -342,14 +348,14 @@ SETS.core = function (K) {
     // glows: CDK5's, the cut's flash, the signal's pulses, the phosphate tags on Tau
     halos.begin();
     const dockGlow = cur.p35A * clamp(S.core_dock || 0, 0, 1) * (p35a > 0.004 ? 1 : 0);
-    if (J5 >= 0 && A[J5] > 0.004) halos.add(PA[J5], 0.15 * (1 + 0.25 * osc) + 0.05 * hy + 0.06 * dockGlow, c5, A[J5] * (0.45 + 0.35 * hy + 0.25 * dockGlow) * (0.7 + 0.3 * osc));
-    if (cur.cutW > 0.01 && flash > 0.01) halos.add(cur.mid, 0.07 + 0.12 * flash, RGB.calpain, 0.8 * cur.cutW * flash);
+    if (J5 >= 0 && A[J5] > 0.004) halos.add(PA[J5], 0.15 * (1 + 0.25 * osc) + 0.05 * hy + 0.06 * dockGlow, c5, A[J5] * EF[J5] * (0.45 + 0.35 * hy + 0.25 * dockGlow) * (0.7 + 0.3 * osc));
+    if (cur.cutW > 0.01 && flash > 0.01) halos.add(cur.mid, 0.07 + 0.12 * flash, RGB.calpain, 0.8 * cur.cutW * flash * eyeFade(cur.mid));
     if (flW > 0.004) {
       for (let n = 0; n < fl.edges.length; n++) {
         const e = fl.edges[n], a = e[0], b = e[1], u = (ph - e[2] * HOP) / HOP;
         if (u <= 0 || u >= 1 || A[a] <= 0.004 || A[b] <= 0.004) continue;
         mix3(DR[a], DR[b], u, _o);
-        const ea = Math.min(A[a], A[b]);
+        const ea = Math.min(A[a] * DE[a], A[b] * DE[b]);
         halos.add(_o, 0.045, fl.col, flW * Math.pow(Math.sin(Math.PI * u), 0.6) * ea);
         halos.add(_o, 0.016, _w, 0.8 * flW * Math.sin(Math.PI * u) * ea);
       }
@@ -452,6 +458,8 @@ SETS.core = function (K) {
     posFrom(fn) { posFrom = typeof fn === 'function' ? fn : null; },
     // where the core draws protein i away from its node's place (p35 coming in to CDK5), from the params alone, or null
     drawnAt,
+    // where the viewer is, in the set's frame, and how near nothing may be drawn (in the set's units)
+    eye(x, y, z, clr) { EYE[0] = x; EYE[1] = y; EYE[2] = z; if (clr > 0) CLR = clr; },
     // the proteins the core draws in some scene (indices), for the panes
     proteins: () => U.slice(),
     // the balls (for the panes): whether they are drawn, each scene's scale (scene units an angstrom, by key), the cap

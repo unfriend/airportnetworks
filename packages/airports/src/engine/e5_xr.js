@@ -2,7 +2,7 @@
 // the Paths tab's two ends picked on the globe (pf, pt; pick: the one the next press fills), an airport's reach and the
 // network's connectedness, worked out once for the panes while the closures stay as they are (aiKey, ai; ccKey, cc)
 Object.assign(XR, { pf: -1, pt: -1, pick: 'from', aiKey: '', ai: null, ccKey: '', cc: null });
-//#use _xd _xq2 _xa _xX xrPlace xrPlaceLife xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode
+//#use _xd _xq2 _xa _xX xrPlace xrPlaceLife xrCap xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode
 //#use xrFreeOn xrSig xrWalking xrPanels xrRoomOnly xrAway _xrNoWalk xrIdle compileLate xrWarm xrCards xrAllHere xrCaption _fq yawOf
 //#use xrQ xrSceneRot xrPanelPose xrRigTurn xrFace xrSettings LBL_STYLE labelWords labelPaint labelTex labelRedraw
 //#use labelSprite labelSign dropSprite hideLabelXR placeLabelXR

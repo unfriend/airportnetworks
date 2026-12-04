@@ -1077,11 +1077,12 @@
    },
    "api": [],
    "otherExports": [
+    "keepClear",
     "idle",
     "finish"
    ],
    "buildMsNode": 448,
-   "notes": "The heart is a signed distance field polygonised by surface nets as a job in slices (idle(dt), finish()); it fades in once built (about 0.4 s of work). Reused unchanged by the endotype story."
+   "notes": "The heart is a signed distance field polygonised by surface nets as a job in slices (idle(dt), finish()); it fades in once built (about 0.4 s of work). keepClear is exported so a headset never brings a close view nearer than 0.35 m. Reused unchanged by the endotype story."
   },
   {
    "id": "nmd/hpc",

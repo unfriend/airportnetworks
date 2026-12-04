@@ -850,9 +850,11 @@ void main() {
   float I = (aI * (1.0 + aK.y * uS) + aK.z * uS) * up
     + aB.x * smoothstep(aB.y, aB.y + 0.04, uP) * (1.0 - smoothstep(aB.y + 0.06, aB.y + 0.38, uP));
   vI = I;
-  // Sprites are sized in local units and grow as perspective makes them, however near (until 4 December 2026 they
-  // shrank below 1.6 units and never passed about 1.4 degrees, for fill rate; the owner: "Take them all out")
-  gl_PointSize = pointPx(aSz, mv);
+  // Fill rate: sprites are sized in local units, so up close (as in a headset) they would grow into huge
+  // overlapping discs. Below 1.6 units they shrink with distance (down to half their size), and never
+  // exceed about 1.4 degrees on screen.
+  float sc = length(modelViewMatrix[0].xyz), dl = -mv.z / sc;
+  gl_PointSize = min(pointPx(aSz * clamp(dl / 1.6, 0.5, 1.0), mv), 0.025 * uPx * projectionMatrix[1][1] / sc);
   // big sprites (seen up close) get a soft, peaked footprint, so they merge into a mottled glow, not discs
   vSoft = smoothstep(7.0, 15.0, gl_PointSize);
   if (I < 0.01 || uA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -3349,7 +3351,7 @@ function choosePick(p) {
 }
 //#use bindCanvas
 //#from e5_xr
-//#use WEBXR XR _xd _xq2 _xa _xX xrPlace xrPlaceLife xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode
+//#use WEBXR XR _xd _xq2 _xa _xX xrPlace xrPlaceLife xrCap xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode
 //#use xrFreeOn xrSig xrWalking xrPanels xrRoomOnly xrAway _xrNoWalk xrIdle compileLate xrWarm xrCards xrAllHere xrCaption _fq yawOf
 //#use xrQ xrSceneRot xrPanelPose xrRigTurn xrFace xrSettings LBL_STYLE labelWords labelPaint labelTex labelRedraw
 //#use labelSprite labelSign dropSprite hideLabelXR placeLabelXR xrLabelH xrTip _prc pickMemo pickRay xrController xrLetGo buzz

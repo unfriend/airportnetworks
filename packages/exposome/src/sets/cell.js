@@ -67,13 +67,13 @@ SETS.cell = function (K) {
   }
   g.setAttribute('aHit', new THREE.BufferAttribute(hit, 1)); g.setAttribute('aIdx', new THREE.BufferAttribute(idx, 1));
   const PU = { uThr: { value: 0 }, uGene: { value: -1 }, uDots: { value: 1 }, uGlow: { value: 0 }, uTc: { value: new THREE.Vector3(...K.rgb(LOOK.thread)) } };
-  const dots = new THREE.Points(g, K.points(set, { uniforms: PU, head: 'attribute float aHit, aIdx; uniform float uThr, uGene, uDots, uGlow; uniform vec3 uTc;', vertex: `
+  const dots = new THREE.Points(g, K.points(set, { uniforms: PU, head: NEAR_GLSL + 'attribute float aHit, aIdx; uniform float uThr, uGene, uDots, uGlow; uniform vec3 uTc;', vertex: `
   float lit = smoothstep(aHit, aHit + 0.035, uThr);
   float me = 1.0 - step(0.5, abs(aIdx - uGene));
   vC = mix(vC, uTc, lit * 0.7);
   vC = mix(vC, vec3(1.0, 0.95, 0.75), me);
   vA = vA * uDots * (1.0 - lit * 0.25) + me * uGlow * uA;
-  gl_PointSize = pointPx(aSize * (1.0 + 0.3 * lit + me * 5.0 * uGlow), mv);` }));
+  gl_PointSize = nearPt(pointPx(aSize * (1.0 + 0.3 * lit + me * 5.0 * uGlow), mv), mv);` }));
   dots.renderOrder = 10;
   set.group.add(dots);
 
@@ -85,7 +85,7 @@ SETS.cell = function (K) {
   const SEG = 5, MAXT = 5000;
   const sp = K.pointsGeo(1);
   sp.attributes.aCol.array.set(K.rgb(LOOK.substance)); sp.attributes.aSize.array[0] = 0.12;
-  const spObj = new THREE.Points(sp, K.points(set, {})); spObj.renderOrder = 12; spObj.frustumCulled = false;
+  const spObj = new THREE.Points(sp, K.points(set, { head: NEAR_GLSL, vertex: 'gl_PointSize = nearPt(gl_PointSize, mv);' })); spObj.renderOrder = 12; spObj.frustumCulled = false;
   set.group.add(spObj);
   const tg = K.linesGeo(MAXT * SEG), TP = tg.attributes.position.array, TT = tg.attributes.aT.array, TA = tg.attributes.aA.array, TCc = tg.attributes.aCol.array;
   const TKU = { uK: { value: 1 } };
@@ -93,7 +93,7 @@ SETS.cell = function (K) {
   // (v241: while many substances show (uK under 1) they thin out to a share uK at full light rather than dimming, and a
   // segment not yet grown is not rasterised: sets/near.js)
   revealCut(K, tg, 0);
-  const thr = new THREE.LineSegments(tg, K.lines(set, { uniforms: Object.assign({}, TKU, THIN), head: THIN_GLSL + 'uniform float uK; attribute float aKeep, aT0;',
+  const thr = new THREE.LineSegments(tg, K.lines(set, { uniforms: Object.assign({}, TKU, THIN), head: NEAR_GLSL + THIN_GLSL + 'uniform float uK; attribute float aKeep, aT0;',
     vertex: 'if (uThinOff > 0.5) vA *= uK;' + thinLines('uK') + REVEAL_CUT })); thr.renderOrder = 11; thr.frustumCulled = false;
   set.group.add(thr);
   tg.setDrawRange(0, 0);
@@ -165,7 +165,7 @@ SETS.cell = function (K) {
   ml.setDrawRange(0, 2 * mvShown);
   ml.setAttribute('aManyK', new THREE.BufferAttribute(mK, 1));
   const mU = { uK: { value: 0 } }, mLU = Object.assign({}, THIN);
-  const manyPts = new THREE.Points(mg, K.points(set, { uniforms: mU, head: 'uniform float uK;', vertex: 'vA *= uK;' }));
+  const manyPts = new THREE.Points(mg, K.points(set, { uniforms: mU, head: NEAR_GLSL + 'uniform float uK;', vertex: 'vA *= uK; gl_PointSize = nearPt(gl_PointSize, mv);' }));
   // (a thread not yet revealed is not rasterised: both its ends have the same aT)
   const manyLines = new THREE.LineSegments(ml, K.lines(set, { uniforms: mLU, head: THIN_GLSL + 'attribute float aManyK;',
     vertex: 'vA *= uThinOff > 0.5 ? 1.0 : aManyK; if (aT > uReveal + 0.0001 && uThinOff < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);' }));
@@ -200,11 +200,11 @@ SETS.cell = function (K) {
   rl.setDrawRange(0, 2 * rn * RSEG);
   const RU = { uRev: { value: 0 }, uTwo: { value: 0 } };
   revealCut(K, rl, 2 * rn * RSEG);   // (v241: a segment not yet grown is not rasterised)
-  const revPts = new THREE.Points(rg, K.points(set, { uniforms: RU, head: 'attribute float aHit, aTwo; uniform float uRev, uTwo;', vertex: `
+  const revPts = new THREE.Points(rg, K.points(set, { uniforms: RU, head: NEAR_GLSL + 'attribute float aHit, aTwo; uniform float uRev, uTwo;', vertex: `
   float on = smoothstep(aHit - 0.02, aHit + 0.03, uRev);
   vA *= on * (1.0 - 0.6 * uTwo * (1.0 - aTwo)) * (0.8 + 0.6 * aTwo * uTwo);
   vC = mix(vC, vec3(1.0), 0.5 * aTwo * uTwo);
-  gl_PointSize = pointPx(aSize * (1.0 + 1.6 * aTwo * uTwo), mv);` }));
+  gl_PointSize = nearPt(pointPx(aSize * (1.0 + 1.6 * aTwo * uTwo), mv), mv);` }));
   const revLines = new THREE.LineSegments(rl, K.lines(set, { uniforms: Object.assign({ uDim: RU.uTwo }, THIN), head: THIN_GLSL + 'uniform float uDim; attribute float aT0;', vertex: 'vA *= 1.0 - 0.5 * uDim;' + REVEAL_CUT }));
   for (const o of [revPts, revLines]) { o.frustumCulled = false; o.renderOrder = 9; set.group.add(o); }
 
@@ -216,6 +216,7 @@ SETS.cell = function (K) {
   const outer = v3.mul(v3.norm([0.75, -0.55, 0.62]), 1.22);
   return Object.assign(set, {
     params: { cell_a: 1, cell_shell: 1, cell_dots: 1, cell_sp: 1, cell_sub: XDATA.ex.bap, cell_thr: 0, cell_many: 0, cell_gene: -1, cell_rev: 0, cell_two: 0, cell_note: 0 },
+    keepClear: true,   // the skins are drawn where their geometry is: a headset keeps them clear of your head
     update(S) {
       S0 = S; THIN.uThinOff.value = thinOff();
       ml.setDrawRange(0, 2 * (THIN.uThinOff.value ? mv : mvShown));

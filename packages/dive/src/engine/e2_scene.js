@@ -70,7 +70,7 @@ function updateSets(S, t, dt, story) {
   diveFacing();
   if (!xr) { const p = GL.camera.position; _dEye[0] = p.x; _dEye[1] = p.y; _dEye[2] = p.z; }
   const sur = xr && DSUR.on;
-  // (around you: your head as the headset last gave it, for detail and haze by distance; nothing is cut about it)
+  // (around you: your head as the headset last gave it, for the clear ball about it, wherever you lean or crouch)
   diveApply(Z, t, S, { xr, sur, head: sur ? XR.head : null, eye: xr ? DIVE_XR_EYE : _dEye, az: story ? 0 : X.az, dE: story ? 0 : X.dE });
   // (the bench's switch dive.off, only in a bench job (HOST.bench.ab, src/../README.md "Switches for the bench"): a comma
   // list of what not to draw, to find what fills the headset's GPU: rooms, faces (the rooms' floors), bg, or a level's key)

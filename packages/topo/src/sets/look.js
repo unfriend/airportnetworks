@@ -72,8 +72,8 @@
 //       (from the surface's first tangent: +x on a surface facing +y; every cell's details follow from its angle and
 //       radius, so give each cell a steady angle of its own), nrm the surface's normal (null: the splat faces the
 //       camera), nuc its nucleus (optional, default CELLCOL[kind][1]). H&E cells fade out as they shrink on screen
-//       (under P.lod(px0, px1): their radius in pixels, default 0.6 to 1.6; lay a stain under them for far views), never
-//       near the eye (since 4 December 2026); beads never shrink under 1.5 pixels (smaller ones dim instead). P.bead(v): every cell turns into
+//       (under P.lod(px0, px1): their radius in pixels, default 0.6 to 1.6; lay a stain under them for far views) and
+//       near the eye; beads never shrink under 1.5 pixels (smaller ones dim instead). P.bead(v): every cell turns into
 //       a bead of 0.385 of its radius, in BEAD or the colour set by P.beadCol(c), as v goes 0..1. opts (optional):
 //       additive (glowing on black), depth (write depth while the set is fully in). Drawn in front of the surface
 //       (polygon offset). A still pool of thousands is best filled once (P.begin, adds, P.end) and left.
@@ -723,9 +723,8 @@ void main() {
     float dim = uSw.z > 0.0 ? sst(0.0, 0.05, uSw.z - aSw.y) : 0.0;
     sw = uSw.w < 1.5 ? (1.0 - 0.45 * w1 * (1.0 - w2)) * (1.0 - w2) * (1.0 - 0.8 * dim) : w2 * (1.0 - 0.8 * dim);
   }
-  // edge-on a flat cell is a sliver that flickers: it fades there (never near the eye: until 4 December 2026 a cell
-  // faded within 2 to 4 of its radii of it; the owner: "Take them all out")
-  vA = aA * uA * sw * lod * mix(smoothstep(0.05, 0.25, facing), 1.0, bead) / (g * g);
+  // edge-on a flat cell is a sliver that flickers: it fades there; and near the eye
+  vA = aA * uA * sw * lod * mix(smoothstep(0.05, 0.25, facing), 1.0, bead) * smoothstep(2.0, 4.0, dist / max(r * ws * grow, 1e-6)) / (g * g);
   vC = aCol; vNu = aNuc; vQ = position.xy; vK = aK.x; vS = aK.y; vPx = px * grow * g;
   gl_Position = projectionMatrix * mv;
   if (vA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);

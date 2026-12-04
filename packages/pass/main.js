@@ -3013,7 +3013,8 @@ void main() { vec3 v = normalize(cameraPosition - vW);
   float face = pow(abs(dot(normalize(vN), v)), 2.0);                          // soft at the edges
   float h = smoothstep(-12.0, 14.0, vW.y);                                     // stronger towards the surface
   float fl = 0.65 + 0.35 * sin(uTime * 0.6 + vS * 3.0) * sin(uTime * 0.37 + vS);
-  gl_FragColor = vec4(vec3(0.45, 0.8, 0.8), uA * uWater * face * h * fl * 0.12); }`,   // (as bright right in your eyes: until 4 December 2026 a shaft faded within 3 m)
+  float near = smoothstep(0.6, 3.0, length(cameraPosition - vW));               // none right in your eyes
+  gl_FragColor = vec4(vec3(0.45, 0.8, 0.8), uA * uWater * face * h * fl * near * 0.12); }`,
     });
     const shafts = new THREE.Mesh(g, m);
     shafts.renderOrder = 4; shafts.frustumCulled = false; set.group.add(shafts); ENV.push(shafts);
@@ -6491,7 +6492,7 @@ const _xa = new THREE.Vector3(), _xb = new THREE.Vector3(), _xc = new THREE.Vect
 // floating scene: the side the camera looks from faces you, "up" stays up, the
 // target sits in front of you, and closer views make the scene bigger.
 const _xX = new THREE.Vector3(1, 0, 0), _xY = new THREE.Vector3(0, 1, 0);
-function xrPlace(v) {
+function xrPlace(v, dt) {
   if (xrPlaceLife(v)) return;   // (life size round you: the story's own placing)
   // (explore mode's view no nearer than a story's stated XR_NEAREST where it states one: a view shared from a page may
   // come closer than the headset's own zoom; only the placing, the view and what it publishes stay as they are)
@@ -6508,9 +6509,7 @@ function xrPlace(v) {
   XR.globeBase.set(cx, cy, -dc);
   xrFace(_xq2, gx, gy, gz);
   GL.world.quaternion.copy(_xq2).multiply(_xq);
-  // (the scale is the view's and your hands' alone: nothing caps it or moves the scene because your head comes close, and
-  // a head may go into and through anything: the owner, 4 December 2026, "all the things should be freely explorable")
-  XR.R = R0;
+  XR.R = xrCap(R0, gx, gy, gz, dt);
   GL.world.scale.setScalar(XR.R);
   // the target lands on the placement point
   _xb.copy(XR.target).applyQuaternion(GL.world.quaternion).multiplyScalar(XR.R);
@@ -6518,6 +6517,8 @@ function xrPlace(v) {
 }
 // a story shown life size round you places it itself here and says true; the others float in front of you
 function xrPlaceLife() { return false; }
+// the scene's scale, R0 as the view asks (a story that keeps its scene clear of your head caps it here)
+function xrCap(R0) { return R0; }
 // Recenter (the panel's button and the shell's menu, through recenter in the object the story returns): you in front of
 // it again (anchored: Place again); at a station in a shared room the station's scene and panel go back where the story
 // puts them instead, for everyone at its circle (the shell's HOST.room.recenter, refused while its story is locked)
@@ -8638,6 +8639,7 @@ function init() {
       arrLoad();   // (the story's arrangement, where it has one: tools/engine/SPEC.md)
     }],
     ['Setting up explore mode', () => { buildExplore(); bindCanvas(); }],
+    ['Sampling the scene for the headset', () => typeof xrLoadPrep === 'function' && xrLoadPrep()],   // (v236: in slices, not in the first frames)
     ['Making the headset panels', () => { audioInit(); xrSetup(); xrWarm(); LOAD.done = true; initEnd(); }]);
   if (HOST.progress) HOST.progress(0, S.length, S[0][0]);
   loadStep();

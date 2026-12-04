@@ -7,12 +7,12 @@ function xrPlaceLife(v) {
   // standing inside the tower: life size, its middle where you stand, turned by the thumbstick
   if (!xrLife()) return false;
   XR.R = 1; XR.hitR = 1.3; XR.target.set(0, 0, 0);
-  GL.world.quaternion.setFromAxisAngle(_xY, -v[0] * D2R);
+  GL.world.quaternion.setFromAxisAngle(_xY, -v[0] * D2R); XR.cap = 0;   // (no cap: you stand inside it)
   GL.world.scale.setScalar(1);
   GL.world.position.set(0, -0.2, 0);
   return true;
 }
-//#use xrRecenterAsk xrRecenter xrLifeHome xrLabelMode
+//#use xrCap~2 XR_NEAR _xsm xrKey xrDrawn xrSampler _xjob xrPrep xrClear xrRecenterAsk xrRecenter xrLifeHome xrLabelMode
 //#use xrCardMode xrFreeOn xrSig xrWalking xrPanels xrRoomOnly xrAway _xrNoWalk xrIdle compileLate xrWarm xrCards xrAllHere
 //#use xrCaption _fq yawOf xrQ xrSceneRot xrPanelPose xrRigTurn xrFace xrSettings LBL_STYLE labelWords labelPaint
 //#use labelTex labelRedraw labelSprite labelSign dropSprite hideLabelXR placeLabelXR xrLabelH
@@ -96,6 +96,6 @@ function xrRoom(on) { XR.room = on; }
 const xrMinD = () => (XR.room ? 0.05 : Math.min(0.9, ...Object.values(GL.sets[X.scene].cam || {}).map(v => +v[2] || 9)));
 //#use xrZoom xrMsg xrStart xrOnReset xrEnterScene
 function xrOnEnter() { XR.room = !!X.room; }
-//#use xrStars XR_AWAY_MS xrVisibility xrFreshStart xrAdopt xrEnded xrOnEnd xrSetup
+//#use xrStars XR_AWAY_MS xrVisibility xrFreshStart xrAdopt xrEnded xrOnEnd~2 xrSetup
 // the shell's Stories screen and the sticks on a carried scene or panel (v270)
 //#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx

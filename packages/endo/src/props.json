@@ -584,12 +584,13 @@
    },
    "api": [],
    "otherExports": [
+    "keepClear",
     "showPlace",
     "genePos",
     "geneGroups"
    ],
    "buildMsNode": 354,
-   "notes": "Build ~0.3 s. Exports showPlace, genePos, geneGroups."
+   "notes": "Build ~0.3 s. keepClear (with a function giving the cut-away's hidden region) keeps close views 0.35 m from the head in a headset. Exports showPlace, genePos, geneGroups."
   },
   {
    "id": "endo/net",

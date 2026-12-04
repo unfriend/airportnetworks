@@ -19,6 +19,6 @@
   "minis": "minis.js",
   "icon": "proteins.cell",
   "order": 150,
-  "needs": 280,
+  "needs": 282,
   "engine": 1
 }

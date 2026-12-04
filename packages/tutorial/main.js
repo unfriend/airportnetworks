@@ -1013,9 +1013,11 @@ void main() {
     }
     return out;
   }
-  // its look this frame, as its actor says: nothing dims or hides it however near your head comes (until 4 December 2026
-  // it dimmed within 0.6 m of your head and hid within 0.35 m; the owner: "Take them all out")
-  function look(A, rgb) { return { hide: A.hide, dark: A.dark, power: A.power, flash: A.flash, rgb }; }
+  // its look this frame, with the live guard: the viewer's head within 0.6 m of its head dims it, within 0.35 m hides it
+  function look(A, rgb) {
+    const d = Math.hypot(A.head[0] - LIVE.head[0], A.head[1] - LIVE.head[1], A.head[2] - LIVE.head[2]);
+    return { hide: d < 0.35 ? 511 : A.hide, dark: A.dark, power: d < 0.6 ? Math.min(0.3, A.power) : A.power, flash: d < 0.6 ? null : A.flash, rgb };
+  }
   // an actor drawn by bodies.js at clock t; re-warmed after a jump (a seek, a late join, a gap over 0.5 s): 30 steps of
   // 1/30 s over the second before t, solve only
   function drawBody(i, A, t, mode, evalAt) {
@@ -4033,6 +4035,7 @@ function init() {
       arrLoad();   // (the story's arrangement, where it has one: tools/engine/SPEC.md)
     }],
     ['Setting up explore mode', () => { buildExplore(); bindCanvas(); }],
+    ['Sampling the scene for the headset', () => typeof xrLoadPrep === 'function' && xrLoadPrep()],   // (v236: in slices, not in the first frames)
     ['Making the headset panels', () => { audioInit(); xrSetup(); xrWarm(); LOAD.done = true; initEnd(); }]);
   if (HOST.progress) HOST.progress(0, S.length, S[0][0]);
   loadStep();

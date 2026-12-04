@@ -806,14 +806,13 @@ SETS.dna = function (K) {
   const pMat = K.points(set, {
     uniforms: { uFld, uT, uRb },
     head: 'attribute vec3 aCtr; attribute vec4 aSpin; attribute vec2 aK; attribute float aU; uniform float uFld, uT, uRb;\n' + ROT_GLSL + RB_GLSL,
-    // appear outwards with the zoom (nothing fades as they pass right by the eye: until 4 December 2026 they did within 4
-    // units of it; the owner: "Take them all out")
+    // appear outwards with the zoom, and fade where they would pass right by the eye
     vertex: `if (aU >= 0.0) vC = mix(vC, dnaRb(aU), uRb);
   pos = aCtr + dnaRot(position, aSpin.xyz, aK.y + uT * aSpin.w);
   mv = modelViewMatrix * vec4(pos, 1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = pointPx(aSize, mv);
-  vA *= smoothstep(aK.x, aK.x + 0.07, uFld);`,
+  vA *= smoothstep(aK.x, aK.x + 0.07, uFld) * smoothstep(1.0, 4.0, -mv.z);`,
   });
   const pts = new THREE.Points(pg, pMat);
   pts.frustumCulled = false; pts.renderOrder = 2;

@@ -1086,9 +1086,11 @@ void main() {
   float I = (aI * (1.0 + aK.y * uS) + aK.z * uS) * up
     + aB.x * smoothstep(aB.y, aB.y + 0.04, uP) * (1.0 - smoothstep(aB.y + 0.06, aB.y + 0.38, uP));
   vI = I;
-  // Sprites are sized in local units and grow as perspective makes them, however near (until 4 December 2026 they
-  // shrank below 1.6 units and never passed about 1.4 degrees, for fill rate; the owner: "Take them all out")
-  gl_PointSize = pointPx(aSz, mv);
+  // Fill rate: sprites are sized in local units, so up close (as in a headset) they would grow into huge
+  // overlapping discs. Below 1.6 units they shrink with distance (down to half their size), and never
+  // exceed about 1.4 degrees on screen.
+  float sc = length(modelViewMatrix[0].xyz), dl = -mv.z / sc;
+  gl_PointSize = min(pointPx(aSz * clamp(dl / 1.6, 0.5, 1.0), mv), 0.025 * uPx * projectionMatrix[1][1] / sc);
   // big sprites (seen up close) get a soft, peaked footprint, so they merge into a mottled glow, not discs
   vSoft = smoothstep(7.0, 15.0, gl_PointSize);
   if (I < 0.01 || uA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -6187,10 +6189,9 @@ void main() {
   // going in, the cells thin away round the thread's cell (a fill cost close up, and it alone takes the view)
   float kr = 0.06 + (1.0 - uDeep) * 2.2;
   vA = mix(1.0 - smoothstep(kr, kr + 0.25, distance(position, uLitP)), 1.0, lit);
-  // (one passing the eye is drawn whole, as large as the card allows: until 4 December 2026 it faded from 320 pixels and
-  // was never drawn past 420; the owner: "Take them all out")
+  vA *= 1.0 - smoothstep(320.0, 420.0, px);   // (one passing the eye is never drawn)
   vR = aI.y; vLit = lit; vWeb = uWeb * (1.0 - lit);
-  gl_PointSize = max(px, 1.5);
+  gl_PointSize = clamp(px, 1.5, 420.0);
   gl_Position = projectionMatrix * mv;
   if (vA < 0.02) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
@@ -9060,9 +9061,18 @@ function choosePick(p) {}
 //#use xrExtraAlpha xrClickPick xrMinD xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOnEnter xrStars XR_AWAY_MS
 //#use xrVisibility xrFreshStart xrAdopt xrEnded xrOnEnd xrSetup
 
-// (the world's scale is the view's and your hands' alone, as in every story: until 4 December 2026 it was capped here so
-// a stop's ball stayed 0.35 m from your eyes; the owner: "all the things should be freely explorable". A stop growing past
-// you on its way out is still see-through, writes no depth and is gone by 10^0.5 times its size: zoomEval, by the zoom)
+// the zoom's cap on the scene's size (src/SPEC.md, "Headset"): its sets keep no keepClear (a sampled cap would fight the
+// zoom: a stop growing past you would shrink the world), so the world's scale is capped here instead: nothing within
+// ZXR.reach units of the focus (a stop's radius-1 ball and the thread's ladder) comes nearer your eyes than XR_NEAR. A
+// stop growing past you on its way out is see-through, writes no depth and is gone by 10^0.5 times its size (zoomEval).
+const ZXR = { near: 0.35, reach: 1.45, h: new THREE.Vector3() };
+// (v282) Your eyes are taken where they were when the scene was placed (the rig's origin), and the focus where the
+// story puts it (XR.globeBase), never where your head or your hands have since taken them: a head that comes close
+// changes nothing, and the size your hands gave the scene multiplies the capped scale.
+function xrCap(R0) {
+  const s = XR.size, d = XR.globeBase.length();
+  return s * Math.max(0.02, Math.min(R0 / s, (d - ZXR.near) / ZXR.reach));
+}
 // the shell's Stories screen and the sticks on a carried scene or panel (v270)
 //#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx
 //#from e6_panels

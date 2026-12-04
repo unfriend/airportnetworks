@@ -87,7 +87,9 @@ varying vec3 vC; varying float vA, vS;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = pointPx(aSize, mv);
+  // (at most about 3 degrees across, the glow excepted)
+  float sc = length(modelViewMatrix[0].xyz), d = length(mv.xyz) / sc;
+  gl_PointSize = pointPx(aShape > 20.5 ? aSize : min(aSize, 0.055 * d), mv);
   vC = aCol; vA = aA * uA; vS = aShape;
   if (vA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,

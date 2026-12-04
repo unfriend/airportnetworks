@@ -2,7 +2,7 @@
 // Around you (src/SPEC.md, "Surround"; diveSur, e2_scene.js): the dive fills the room. The focus 1.2 m ahead of your eyes
 // and 0.7 m under them (about 0.9 m over the floor of someone 1.6 m to the eyes), a view unit XR.baseR metres (Z keeps its
 // meaning: the view at the focus 0.72 m wide), level, turned only to face you (the rig's turn), never resized or turned by
-// hand: the grip moves the panel only (xrGrabScene); the clear room over the floor is the chamber's (diveOut, src/sets/dive.js)
+// hand: the grip moves the panel only (xrGrabScene) and xrCap's work is the chamber's (diveOut, src/sets/dive.js)
 function xrPlaceLife() {
   if (!diveSur()) return false;
   const R = DIVE.sur;
@@ -50,7 +50,16 @@ function xrSticks() { return false; }
 //#use xrExtraAlpha xrClickPick xrMinD xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOnEnter xrStars XR_AWAY_MS
 //#use xrVisibility xrFreshStart xrAdopt xrEnded xrOnEnd xrSetup
 
-// (In a ball the world's scale is the view's and your hands' alone, as in every story: until 4 December 2026 it was
-// capped here so the core's rim stayed 0.35 m from your eyes; the owner: "all the things should be freely explorable")
+// the dive's cap on the scene's size (src/SPEC.md, section 7): its sets keep no keepClear (a sampled cap would fight the
+// zoom: a level growing past you would shrink the world), so the world's scale is capped here instead: nothing within
+// ZXR.reach units of the focus (the core's rim, radius 1.5 view units and 1.5 down, and the scale) comes nearer your eyes than 0.35 m.
+const ZXR = { near: 0.35, reach: 2.1, h: new THREE.Vector3() };   // (2.1: the core's lower rim, review of the code)
+// (v282) Your eyes are taken where they were when the scene was placed (the rig's origin), and the focus where the
+// story puts it (XR.globeBase), never where your head or your hands have since taken them: a head that comes close
+// changes nothing, and the size your hands gave the scene multiplies the capped scale.
+function xrCap(R0) {
+  const s = XR.size, d = XR.globeBase.length();
+  return s * Math.max(0.02, Math.min(R0 / s, (d - ZXR.near) / ZXR.reach));
+}
 // the shell's Stories screen and the sticks on a carried scene or panel (v270)
 //#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx

@@ -220,7 +220,7 @@ void main() {
     mk.dg.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(C), 3));
     mk.dg.computeBoundingSphere();
     // lit as the synapse's hero: a little self light, a warm rim on the violet stage, a tighter gloss; hazed with depth; a
-    // cut (only the far sphere: no section plane for the leaf) shows as a glowing solid, not a hollow
+    // cut (only your head's ball or the far sphere: no section plane for the leaf) shows as a glowing solid, not a hollow
     // (the inside told by the normal facing away from the eye, not by gl_FrontFacing: this frame turns the winding over,
     // so every face we saw took the cut's bleached colour)
     mk.dm = dnucLit(K, set, { vcol: true, shell: true, side: THREE.DoubleSide, self: 0.08, rimC: DPAL.rimWarm, rimK: 0.30, gloss: 0.26, shine: 40, haze: 0.45,

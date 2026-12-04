@@ -97,9 +97,8 @@ void main() {
   vec3 pc = vKind < 1.5 ? vec3(0.25, 0.42, 0.5) : vec3(1.0, 0.68, 0.32);
   float a0 = (vKind > 1.5 && vKind < 4.5) ? 0.012 : 0.03;   // sheets seen face-on through many folds stay faint
   vec3 col = (vC * (0.45 + 0.85 * r) * vDm * pat + vGC * (0.5 + 1.2 * r) * pat) * (a0 + 0.42 * r) + pc * vP * (0.35 + 0.8 * r);
-  // (nothing fades right in front of the eye: until 4 December 2026 the glass did within 0.3 of the set's units; the
-  // owner: "Take them all out")
-  col *= vGA * vK * sh * uA;
+  // glass right in front of the eye fades (in the set's own units, so also at life size in a headset)
+  col *= vGA * vK * sh * smoothstep(0.03, 0.3, distance(cameraPosition, vW) / vSc) * uA;
   gl_FragColor = vec4(col, min(0.85, 1.4 * max(col.r, max(col.g, col.b))));
 }`,
   });
@@ -334,7 +333,7 @@ totalEmissiveRadiance += diffuseColor.rgb * uSelf + uRimC * (uRimK * rimF * vDm)
   const lamRows = []; for (let j = 0; j <= 18; j++) lamRows.push(lamProf(lerp(ZB, ZC, j / 18)));
   gAdd(rowsGeo(lamRows), [0.35, 0.85, 1.0], [2, 2, 0, 0], (x, y, z) => [0, 4, 0.9 * smooth((z - ZB) / 0.22) * (0.3 + 0.7 * smooth((XS - Math.abs(x)) / 0.2)) * (0.3 + 0.7 * smooth((y + 0.02) / 0.07))]);
   // the fibre's surface round the junction (a wide cylinder along x), cut away where the section is: a mesh of its own,
-  // which syn_shell fades and hides
+  // which syn_shell fades and hides (so a headset keeping the scene clear of your head leaves it out when it is off)
   const shell = Builder({ color: 3, aS: 4, aQ: 3 });
   {
     const RF = 3.2, yc = 0.2 - RF, aB = Math.asin(ZB / RF), xs = [], as = [];
@@ -723,7 +722,8 @@ totalEmissiveRadiance += diffuseColor.rgb * uSelf + uRimC * (uRimK * rimF * vDm)
   } else if (aK.x > 2.5) { float d = uPh - 0.235; g = 2.0 * uFire * exp(-d * d / 0.0011); }
   vC = vC * (0.35 + 0.65 * uD[si]) + uSC[si] * uG[si] * 0.9;
   vA *= g * uStage[st] * (0.3 + 0.7 * uD[si]);
-  mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = pointPx(aSize, mv); }` });   // (a molecule grows as perspective makes it: until 4 December 2026 it stayed under 10 pixels up close)
+  mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = pointPx(aSize, mv);
+  if (aK.x > 0.5 && aK.x < 2.5) gl_PointSize = min(gl_PointSize, 10.0); }` });   // tiny molecules stay tiny up close
   const ptObj = new THREE.Points(pg, ptMat); ptObj.frustumCulled = false; ptObj.renderOrder = 7; set.group.add(ptObj);
 
   // ------------------------------------------------------------------ the 35 seed genes where they act
@@ -977,6 +977,9 @@ totalEmissiveRadiance += diffuseColor.rgb * uSelf + uRimC * (uRimK * rimF * vDm)
   return Object.assign(set, {
     params: { syn_a: 1, syn_build: 1, syn_fire: 0, syn_tired: 0, syn_genes: 0, syn_place: 0, syn_endo: 0, syn_shell: 1 },
     update, anchors, labels, cam, controls, explore,
+    // drawn where its geometry is, but for the cut-away (a point past the cut plane, of a part cut there): a headset keeps
+    // the rest clear of your head
+    keepClear: o => { const a = o.geometry.attributes.aS; return a && a.itemSize === 4 ? (x, y, z, i) => !(a.array[4 * i + 3] > 0.5 && z > ZC) : null; },
     showPlace: id => { placeSel = id >= 0 && id < 12 ? id : -1; },
     genePos: sym => GPOS[sym] || null,                                       // where a seed gene acts (local coordinates)
     geneGroups: GLAB.map(L => ({ text: [L.b, L.r], genes: L.syms, at: L.at, from: geneStart(L.g) })),   // in the order they light
