@@ -1,3 +1,5 @@
+(Since built, 4 December 2026: three savings that keep the picture are the code, s 139 from 16.7 to 12.2 ms and s 150 from 14.2 to 11.7 ms; three picture changes wait for the owner. docs/dive-look/README.md, "The lobules, 4 December 2026". Below: the record as it was before the build.)
+
 DIVE LOBULES AND CELLS: HEADSET MEASUREMENT (no source file changed, no commit, no overlay put or cleared)
 
 SHORT VERDICT

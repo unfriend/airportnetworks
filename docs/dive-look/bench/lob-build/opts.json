@@ -1,0 +1,92 @@
+{
+ "v": 1,
+ "label": "dive-lob: C1 mitoin 2.5, C2 lightroom, C3 lod 0.06 on the adopted build",
+ "need": "xr",
+ "limit": 3600,
+ "ttl": 3600,
+ "adb": true,
+ "with": {
+  "occl": "off",
+  "auto": false,
+  "hz": 120,
+  "fps": false,
+  "fov": "story"
+ },
+ "steps": [
+  {
+   "cmd": "open",
+   "story": "dive"
+  },
+  {
+   "cmd": "script",
+   "file": "opts-guard.js",
+   "limit": 30
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.mitoin",
+   "a": 1,
+   "b": 2.5,
+   "sec": 6,
+   "rounds": 1,
+   "settle": 3,
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.mitoin",
+   "a": 1,
+   "b": 2.5,
+   "sec": 6,
+   "rounds": 1,
+   "settle": 3,
+   "t": 150,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.lightroom",
+   "a": false,
+   "b": true,
+   "sec": 6,
+   "rounds": 1,
+   "settle": 3,
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.lod",
+   "a": 0.12,
+   "b": 0.06,
+   "sec": 6,
+   "rounds": 1,
+   "settle": 3,
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.lightroom",
+   "a": false,
+   "b": true,
+   "sec": 6,
+   "rounds": 1,
+   "settle": 3,
+   "t": 150,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.lod",
+   "a": 0.12,
+   "b": 0.06,
+   "sec": 6,
+   "rounds": 1,
+   "settle": 3,
+   "t": 150,
+   "play": false
+  }
+ ]
+}

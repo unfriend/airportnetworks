@@ -24,8 +24,8 @@
 - 1291: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
 - 1318: All the way in (`packages/dive/`, a story package on the Experiments set) (7.9 KB)
 - 1391: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1442: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (19.4 KB)
-- 1645: From CLAUDE.md (6.4 KB)
+- 1442: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (20.1 KB)
+- 1651: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1640,6 +1640,12 @@ over about 1,000 frames):
   calls; stories with more objects also do more set work, so the A/B's 19 microseconds is the lower bound). Halving the
   draws of the five heaviest chapters would save 0.25 to 0.9 ms each. The slow chapters found so far were fill, not
   objects. The plan measures only chapter 1 of each story: script for later chapters and explore needs whole-story runs.
+- A fill-bound shader (the dive's lobules, 4 December 2026, `docs/dive-look/README.md` "The lobules"): work of weight 0
+  costs as much as work that shows, so leave it out exactly (a warp's noise where its weight is 0, a loop's octaves once
+  they are under 4 px: 1.1 and 1.5 ms); a small fixed loop count beats a per-pixel skip of far cells on the Quest's wide
+  waves (the painted mitochondria, 3 by 3 to 2 by 2: 2 ms); and an early return before a loop cost 1.7 ms at one second
+  where a `break` inside it cost 0.3 alone and nothing beside the other savings: measure each way on the headset. Near 16.7 ms the frame time is quantised by vsync: read
+  GPU busy times frame ms and the missed refreshes a second beside B - A.
 
 
 ## From CLAUDE.md

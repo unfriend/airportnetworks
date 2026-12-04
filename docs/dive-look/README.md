@@ -234,6 +234,7 @@ rises compare other commits on release v267 and are not paired with the whole ru
 1. **The lobules** (13 to 15 ms with the new look or the old, GPU 97 to 98 %, the slowest band): one `ab` job of
    `dive.off` (rooms, faces, bg, then the lobule level) at recording s 125 to 140 says what fills the GPU there; the
    earlier bench found the lobule's room at 10.7 ms and its floor at 6 ms among the cells with every octave computed.
+   (Done: measured on 3 December, made cheaper on 4 December, "The lobules, 4 December 2026" below.)
 2. **The noise itself**: every ground, wall, room and floor calls `diveNoise`, 3D value noise of eight hashes an octave.
    Skipping a third of the ground's octaves gave 1.87 ms in the city, so the taps are what the GPU pays for; a tiled
    noise texture (one fetch an octave) behind a switch, A/B'd per band, with pictures to the owner (it changes pixels).
@@ -242,6 +243,68 @@ rises compare other commits on release v267 and are not paired with the whole ru
 
 Untested: whether the cheaper ways look the same to a person wearing the headset (the pictures are one eye, looking
 where the headset lies; up, sideways and behind only headless).
+
+## The lobules, 4 December 2026
+
+The slowest stretch of the dive: the lobules and the first of the cells (recording s 120 to 160). Measured and diagnosed
+on 3 December (`lobules-measured.md`, `lobules-diagnosis.md`), built on 4 December.
+
+**What the floor costs and why.** At s 139 a frame took 16.7 ms on the Quest 3 (8.33 ms is the budget), the GPU 99 %
+busy, about 16.3 ms of GPU work: about 3.6 ms that is not the dive's (everything the dive draws switched off leaves the
+GPU 43 % busy at 8.34 ms: the cards, the panels and the ruler, most likely; not split further), the lobule's floor about
+9.3 ms and its room (the dome of tissue round and over you) about 3.4 ms. It is all fill: 4.5k triangles and 15 draws
+an eye, script 1.15 ms, and with the shell's foveation off the frame doubles. A floor pixel ran about 2,200 operations:
+the painted mitochondria's 3 by 3 loop about half, two noise calls of the honeycomb's warp at weight 0 on 90 % of it, and
+octave loops of ten steps where the octaves that show were two or three.
+
+**Savings that keep the picture** (built first as bench switches, the shipped way the default; measured on the headset
+with one `ab` round, ABBA, 6 s stretches, still; then made the code, each keeping a switch to the old way):
+
+| Saving | Code | Pixels (harness) | Headset, B - A ms | Adopted |
+| --- | --- | --- | --- | --- |
+| S1 the mitochondria's loop over 2 by 2 cubes, in the 3 by 3 loop's order | `lobule.js` `DLOB_M22`, in `dlobMito` (switch `dive.mito22`) | 0 at 27 seconds; 3 px by 1/255 at s 136 and 137 | s 139 -2.02, s 150 -1.56 (`20261204-044719-sitk`) | yes |
+| S2 no warp noise at weight 0 | `liver.js` `dlWarp` (`dive.warp0`) | 0 everywhere | s 139 -1.12, s 150 -0.75 (`sitk`) | yes |
+| S3 the octaves' loop ends at the first under 4 px | `dive.js` `diveOctave` (`dive.octbrk`) | 0 everywhere | alone: s 139 -1.74, s 150 +0.33, s 170 -0.48, s 185 -1.25, s 200 -1.12; on top of S1 and S2: s 139 -1.52, s 150 -0.08 (`sitk`, `20261204-050044-1id3`) | yes |
+| S3 another way: return before the loop when its first octave is under 4 px | not kept | 0 | s 139 -0.75, s 150 **+1.68** (`20261204-045529-3qdp`) | no |
+
+The pixel proof (`bench/lob-build/proof.mjs`, the harness with the headset's view: fov 96, pitched down 17.7 degrees,
+640 x 670): the adopted build against the shipped one at recording s 30, 45, 70, 88, 95, 105, 115, 122, 126, 130, 134 to
+141 each, 143, 145, 150, 155, 160, 170, 185, 200 and 215, and looking up and back at s 139 and 150: 0 pixels differ,
+except 3 pixels by 1/255 at s 136 and at s 137 (2 pixels at 1200 x 1256): the 2 by 2 loop drops a far cube's
+anti-aliased fringe while the mitochondria are under 1.4 px a µm. Each saving alone and the three together gave the same.
+
+**The new frame time** (job `20261204-050629-jql5`, the adopted overlay `5540ee34`, 10 s stretches, the old way by
+`dive.dx` `mito22,warp0,octbrk` as B): s 139 **12.21 ms** (GPU 98.5 %, about 12.0 ms of GPU; 27.7 refreshes missed a
+second) against 16.74 ms (GPU 99.0 %, 59.9 missed); s 150 **11.75 ms** (GPU 98.5 %, 11.6 ms; 18.6 missed) against
+14.19 ms (98.8 %, 70.0 missed). A whole run of the story on the headset is still to be read against the deploy.
+
+**Left to the owner** (each a switch whose default is the picture as shipped; nothing changes unless he says so). Cost
+on top of the savings above (job `20261204-050631-gxyn`, one round), pixels against the adopted picture (640 x 670, of
+428,800):
+
+| Option | Switch | s 139 | s 150 | Pixels differing (largest difference /255) at s 136, 139, 141, 145, 150 |
+| --- | --- | --- | --- | --- |
+| C1 the painted mitochondria fade in later: from 2.5 px (twice their length) to 4.5, not 1 to 3 | `dive.mitoin` 2.5 | -2.06 (to 10.16 ms) | 0.00 | 10,902 (5), 14,624 (37), 12,780 (47), 0, 0 |
+| C2 a lighter room: no cells' nuclei, red cells, Kupffer cells or triads in the lobule's room | `dive.lightroom` true | -1.57 (to 10.63) | -0.93 (to 10.82) | 16,153 (160), 16,166 (187), 15,853 (189), 13,890 (191), 15,561 (189) |
+| C3 far detail from 0.06 of the clear room's radius, not 0.12 | `dive.lod` 0.06 | -0.56 (to 11.62) | -0.63 (to 11.11) | 121,646 (79), 148,048 (93), 160,094 (105), 173,471 (109), 180,399 (108) |
+
+- C1: at s 139 the mitochondria are specks under a pixel wide at a third of their contrast; they fade in from about
+  s 140 and are as shipped from s 145. 2.5 rather than 3: the same saving at s 139 and less change after it (s 142:
+  10,547 pixels, largest 29, against 11,677 and 48). Only within a smaller radius about the focus was not built: it
+  would change the seconds where they are plainly seen (2 to 4 px from s 145) and draw an edge that moves with you.
+- C2: the walls and the ceiling lose their portal triads, their nuclei and the red cells; the floor keeps them.
+- C3: the floor's fine detail goes flat nearer you; measured before the savings it saved 1.10 ms at s 139.
+- The pictures (shipped beside changed, the same view): `<option>-s<second>-shipped.png` and `-changed.png` for C1, C2
+  and C3 at s 136, 139, 141, 145 and 150, and one sheet (`sheet.jpg`, a row an option and second), in the cloud
+  session's scratchpad `shots/dive-lob/owner/`; `bench/lob-build/proof.mjs` makes them again (`SAVE=all`).
+
+**What the stretch can and cannot reach.** With the picture unchanged, s 139 is about 12 ms and s 150 about 11.6 ms of
+GPU: 8.33 ms is not in reach there, as the analyst said, since about 3.6 ms of the frame is not the dive's and the
+lobule level would have to fit in about 4.4 ms. C1 and C2 together might bring s 139 near 9 ms (not measured together);
+only the shell's foveation or a smaller eye buffer (not the dive's) or a plainer floor go further.
+
+Untested: anything in motion (every number is a still second), how the savings and the options look to a person wearing
+the headset (the harness is software graphics; the headset took no pictures this round), comfort.
 
 ## Traps met
 
@@ -268,4 +331,4 @@ where the headset lies; up, sideways and behind only headless).
 | `look-judge.md` | before against after, band by band: better, worse, still short; the six regressions; the next list |
 | `rules-review.md` | the rules review, each finding with the second reader's verdict and fix |
 
-The lobules (3 December 2026): measured and diagnosed, not yet built: `lobules-measured.md`, `lobules-diagnosis.md`, the working files in `bench/`; where the work stopped: `docs/handover-2026-12-03.md`.
+The lobules: measured and diagnosed on 3 December 2026 (`lobules-measured.md`, `lobules-diagnosis.md`, the working files in `bench/`), built on 4 December: three savings that keep the picture are the code (s 139 from 16.7 to 12.2 ms), three options that change it wait for the owner; "The lobules, 4 December 2026" above, the build's scripts in `bench/lob-build/`.

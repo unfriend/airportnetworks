@@ -245,6 +245,35 @@ band, by the slices' mean start over the four runs, so the slices at recording s
 - Run-to-run noise is about 0.1 ms a band where nothing changed, more in the liver and the chromatin. The 3 December
   bands of part 3 compare other commits on release v267 and are not paired with these runs.
 
+## 5. The lobules (the next morning, 4 December 2026)
+
+The dive's slowest stretch, the lobules and the first of the cells: release networks-v270 on the Quest, the dive as an
+overlay of branch `dive-lob`, every job one `ab` round (ABBA, two stretches an arm, 6 s, settle 3 s, still at one
+recording second). Why it is slow and what was tried: `docs/dive-look/README.md`, "The lobules, 4 December 2026".
+
+**What the floor costs.** At s 139 about 16.3 ms of GPU work in a 16.7 ms frame (GPU 99 %): about 3.6 ms that is not the
+dive's (with all the dive's levels off the GPU is 43 % busy at 8.34 ms), the lobule's floor about 9.3 ms and its room
+about 3.4 ms, all of it fill (the jobs of 3 December, `docs/dive-look/lobules-measured.md`).
+
+| Job | What (A against B) | s 139: A, B ms (GPU %) | B - A | s 150: A, B ms (GPU %) | B - A |
+| --- | --- | --- | ---: | --- | ---: |
+| `20261204-044719-sitk` | shipped / S1 2 by 2 mitochondria | 16.70, 14.68 (99.0, 98.7) | -2.02 | 14.16, 12.61 (98.8, 98.7) | -1.56 |
+| `sitk` | shipped / S2 warp at weight 0 | 16.76, 15.64 (98.9, 98.6) | -1.12 | 14.16, 13.41 (98.8, 98.7) | -0.75 |
+| `sitk` | shipped / S3 octaves' break | 16.75, 15.01 (98.8, 99.0) | -1.74 | 14.20, 14.52 (99.0, 99.0) | +0.33 |
+| `sitk` | shipped / S1 + S2 + S3 | 16.70, 12.18 (99.0, 98.8) | -4.52 | 14.16, 11.71 (98.9, 98.9) | -2.45 |
+| `20261204-045529-3qdp` | shipped / S3 as a return before the loop | 16.76, 16.01 | -0.75 | 14.14, 15.82 | +1.68 |
+| `20261204-050044-1id3` | S1 + S2 / S1 + S2 + S3 | 13.72, 12.20 (99.0, 98.6) | -1.52 | 11.86, 11.77 (99.0, 98.5) | -0.08 |
+| `1id3` | shipped / S3, at s 170, 185, 200 | 10.16 to 9.68, 12.57 to 11.32, 10.63 to 9.52 | -0.48, -1.25, -1.12 | | |
+| `20261204-050629-jql5` (10 s) | adopted / the old way | 12.21, 16.74 (98.5, 99.0) | +4.53 | 11.75, 14.19 (98.5, 98.8) | +2.44 |
+| `20261204-050631-gxyn` | adopted / C1 `dive.mitoin` 2.5 | 12.21, 10.16 | -2.06 | 11.75, 11.75 | 0.00 |
+| `gxyn` | adopted / C2 `dive.lightroom` | 12.20, 10.63 | -1.57 | 11.75, 10.82 | -0.93 |
+| `gxyn` | adopted / C3 `dive.lod` 0.06 | 12.18, 11.62 | -0.56 | 11.73, 11.11 | -0.63 |
+
+Standard errors 0.01 to 0.07 ms. Refreshes missed a second at s 139: 59.9 shipped, 27.7 adopted; at s 150: 70.0 and 18.6.
+S1, S2 and S3 (the break) are the code; the return before the loop is not. C1 to C3 change the picture and wait for the
+owner (pictures: `docs/dive-look/README.md`). 8.33 ms is not in reach in this stretch with the picture unchanged.
+Not measured: a whole run of the story with the savings, anything in motion, pictures from the headset.
+
 ## Earlier in the same session
 
 On v264 and v265 (in `docs/session-2026-12-02.md`): the three rebuilt stories hold the same frame time as before

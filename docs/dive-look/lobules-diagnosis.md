@@ -1,3 +1,5 @@
+(Since built, 4 December 2026: S1, S2 and S3 are the code (S3 as the loop's break; a return before the loop cost 1.7 ms at s 150), measured together at -4.5 ms at s 139 and -2.4 ms at s 150; C1 to C3 are switches for the owner. docs/dive-look/README.md, "The lobules, 4 December 2026". Below: the record as it was before the build.)
+
 DIVE LOBULES: WHY THEY COST WHAT THEY COST, AND HOW TO DRAW THEM MORE CHEAPLY (analyst's report; no file in any working copy changed, no commit, no overlay)
 
 Note on the working copy: /home/user/airportnetworks/.claude/worktrees/bench-v269 was not at 1663231 when I started. It was detached at 0102bf66 (networks-v270). `git diff 1663231 HEAD -- packages/dive/src` touches only engine/e5_xr.js and e6_panels.js (10 lines), so every set I read (lobule.js, liver.js, dive.js) is the same as in the measured 365d2d11. The test place now serves v270 (fp ae5c01fa).
