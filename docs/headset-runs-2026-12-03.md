@@ -394,6 +394,37 @@ not take, `20261204-060148-wnls` and `-060242-gbkz`, opened at 27.1 and 37.3 ms 
   the 3 s after the open ran at 107 fps (min 84, 115 stale refreshes), one sample right after a load, unjudged.
 - Not measured: anybody wearing it; a real pinch or a hand at rest in view; how the first opening feels.
 
+## 8. v272 on the Quest, 4 December 2026: nothing hidden from the app
+
+v272 changes one thing: a held trigger, grip or pinch holds the warming back for 5 s at most (`HOST.home.warmHold`).
+Measured about 07:22 to 07:55 UTC, the headset lying still, nobody wearing it; a second reader read every job again,
+and the numbers below are the ones that stood. Job ids all begin `20261204-07`.
+
+- **The pinch was back.** The left hand's button 0 read pressed in every sample of every job (probe `2319-3tiy`:
+  ten of ten). Why is not known.
+- **The warming ran all the same.** Both warm arms (`2356-qqzo`, `2527-jckb`) went 2, 7, 12, 16, 17 of 17 at half-second
+  steps after the cards were rebuilt, why empty, none bad; both cold arms (`2427-khti`, `2458-zkzg`) stayed at 1 of 17.
+  On v271 the same headset stayed at 0 or 1 of 17 with why "hands". The pinch's own 5 s wait was never seen: its clock
+  was spent before every job began.
+- **The limit itself** (`2922-6msa`, a squeeze event dispatched on the second controller by the script, not a real
+  grip): done stayed 1 with why "hands" for 5.0 s after the hold began, then 4, 9, 14, 17 at half-second steps.
+- **What warming costs a playing story.** In the three half-second windows it mostly runs in: mean 8.45 and 8.49 ms warm
+  against 8.34 and 8.43 cold; frames over 12 ms 4 and 7 against 2 and 3. Two runs an arm, and the two cold runs differ by
+  as much, so: small, not clearly outside the spread. The whole 6 s: 8.40 and 8.45 against 8.40 and 8.43.
+- **The first opening with the cards warm:** 0 cards drawn and no new texture in both runs, against 16 cards and 16
+  textures cold; frames over 12 ms 4 and 3 against 8 and 7; mean 8.58 and 8.59 ms against 9.01 and 9.10. The opening's
+  second frame is still slow in every arm (18.5 and 20.3 ms warm, the cold arms' longest 21.7 and 26.9): the cards are
+  not its cause, and a gain in the longest frame is not shown.
+- **A fresh page whose session began in airports** (`2729-r1gl`, `2827-k89i`; about 25 s after the reload): 17 of 17 warm
+  at the start. The opening drew 1 and 2 cards (not 0; which and why was not read), no new texture, 3 and 2 frames over
+  12 ms, but its second frame took 28.0 and 36.4 ms, no better than before.
+- **The dive as deployed:** fingerprint `6f2f3bf0` (`3004-je4e`).
+- **Every story on v272** (the automatic plan, `3024-9lpl`, `3025-lbfr`, `3025-wws0`; the dive is not in it): 43 rows, all
+  ok, means 8.33 to 8.46 ms, highest p95 9.54, at most 13 missed frames in a 10 s row; single frames over 25 ms in
+  airports "occlusion on" (35.6), the exposome's chapter 2 (33.4) and the ovary story's chapter 2 (33.4, 32.0).
+- **Open:** the slow second frame at every opening of Stories; the 1 or 2 cards drawn on a fresh page; a real pinch or
+  grip on a worn headset; why the lying headset reads a pinch.
+
 ## Earlier in the same session
 
 On v264 and v265 (in `docs/session-2026-12-02.md`): the three rebuilt stories hold the same frame time as before
