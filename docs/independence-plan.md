@@ -36,6 +36,22 @@ their own code between nine or more `//#use` lines each, so one `//#use *` canno
 headset layer still rebuilds every story, as today (`node tools/engine/all.mjs`, whose `--check` finds a story that a
 merge left stale).
 
+**The same day: the headset layer offered by the shell, an experiment (networks-v275).** The owner: "can we make this
+independent like a layer that we offer stories and that they can use without copying that into themselves so stories
+can really be more or less independent from the shell in the long term?", and then: "keep everything as open as possible
+so future stories can easily add things for now but design for a stable interface in the longerm". Built for the example
+story only: `layer.js` (`HOST.layer`, built by `tools/layer/` from the same e5 parts the story pastes), and hello
+carries its pasted twin and a layered body behind a switch (`docs/agents/shell.md`, "The layer (experiment)"). On a
+page the two gave the same recorded values (915 and 865, none differing). On the Quest 3, in one A B B A job, the same
+frame time, GPU load and picture; about 0.05 ms more script a frame in the layered body, not proven; nobody wore the
+headset (`docs/headset-runs-2026-12-03.md`, part 12). The border is a list, not a wall: a story may replace, wrap or
+add any name (`put`, `get`, `extra`; nothing is refused), every crossing is written down in `tools/layer/border.mjs` as
+core, open or temp, and `api` rises only when a core item changes, so the stable interface is chosen later from what
+every layered story takes unchanged. Not decided (the owner's): whether more stories move. The next proof would be a
+story that replaces names of the layer (`node tools/layer/build.mjs --use`: airports replaces four, the dive and the
+muscle story eight each, the pass story eleven), then the panels (e6), whose ten hand-ins are marked temp. To undo the
+experiment: `shell.md` says what to take out.
+
 Facts checked for this plan:
 - A story gets engine parts only by name. parts.mjs:28-33 pastes the names listed in a story's `//#use` lines (hello's e5_xr.js has 9 such lines). Commit 899b720 (v270) had to edit 90 files to add one list line to every story.
 - tools/engine/all.mjs:31-33 also builds home.js, the studio and lowpoly.js. It never runs scan.
