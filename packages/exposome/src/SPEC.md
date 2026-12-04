@@ -400,9 +400,11 @@ so in its report: the integration bumps `COLLAB_V` (and `FORMAT` in `shared.js` 
   sampling (`xrPrep`, from `frameFloor`; `ppi` kept a hidden stand-in of every protein for it): all gone. The cloud,
   which you stand inside, never kept clear, and since 3 December 2026
   (the owner: "i want to see the networks up close") nothing of it fades near your head (until then its shader faded
-  points and threads within 0.35 m); nor does any set draw fewer threads as you come nearer (`sets/near.js`). A page
-  keeps a little room round the camera (`uNearU`, 0.09 units), so points never fill the screen as the camera flies
-  through.
+  points and threads within 0.35 m); nor does any set draw fewer threads as you come nearer (`sets/near.js`). Since 4
+  December 2026 (the owner, of what changes at the eyes: "Take them all out") a point also grows as perspective makes it
+  however near (until then it grew only as the square root of how much nearer it was than 2.8 view units: `NEAR`,
+  `nearPt`, gone). A page keeps a little room round the camera (`uNearU`, 0.09 units; 0 in a headset), so points never
+  fill the screen as the camera flies through.
 - Labels: few at once (at most about 6), short (bold 1-3 words, rest under ~30 characters).
 - Sound: only `sfxCue` lines in the tracks (`HOST.audio.fx` through the template); no background, no hum, never an
   `AudioContext`. *Suggested* cues: `whoosh` on the big moves (shelves, network, sort, out to the globe), `step` on a

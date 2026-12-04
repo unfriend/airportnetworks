@@ -286,7 +286,8 @@ eyes; scale grows as the view's distance shrinks) it should stand about 1.6 m ta
 above your eyes, so you look up into it; give a view `up` from near the root looking up into the crown too. In a
 headset the story eases into the tree's `stand` view while the family tree is the scene (chapter 2 and the machines of
 chapter 5; `standView` in `engine/e3_story.js`, following the story's time only, so a shared-room station sees one
-size), and nothing of the tree comes within 0.35 m of your eyes; the species tree of chapters 7 and 8 stays at table
+size), and as placed nothing of the tree comes within 0.35 m of your eyes (a head that leans in sees it whole: nothing
+fades or keeps clear of a head, the owner, 4 December 2026); the species tree of chapters 7 and 8 stays at table
 size.
 
 ## The engine (`packages/mutation/src/engine/`, adapted from the qubits story's)

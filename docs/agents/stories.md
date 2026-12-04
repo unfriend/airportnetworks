@@ -4,28 +4,28 @@
 - 36: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (13.2 KB)
 - 159: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (11.1 KB)
 - 265: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 305: The muscle story (`packages/nmd/main.js`) is built the same way (6.3 KB)
-- 377: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 399: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 447: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 470: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 517: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 547: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 595: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 659: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 731: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.5 KB)
-- 829: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 915: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 998: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1066: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1116: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1170: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.7 KB)
-- 1241: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1295: One thread (`packages/zoom/`, a story package on the Experiments set) (2.6 KB)
-- 1323: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1396: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1447: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (22.0 KB)
-- 1674: From CLAUDE.md (6.4 KB)
+- 305: The muscle story (`packages/nmd/main.js`) is built the same way (9.4 KB)
+- 405: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 427: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 475: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 498: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 545: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 575: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 624: The shape of tissue (`packages/topo/main.js`) is built the same way (6.4 KB)
+- 688: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
+- 760: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.5 KB)
+- 858: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 944: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1027: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1095: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1145: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1199: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.7 KB)
+- 1270: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1324: One thread (`packages/zoom/`, a story package on the Experiments set) (2.6 KB)
+- 1352: All the way in (`packages/dive/`, a story package on the Experiments set) (8.0 KB)
+- 1426: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1477: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (22.0 KB)
+- 1704: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -368,11 +368,39 @@ and `hpc` (the supercomputer and the stress test).
   headset*, `xrLoadPrep`; the exposome's interactome kept a hidden stand-in of every protein for it); dive, zoom and
   cdk5 capped their scale with their own `xrCap` (dive's and zoom's from where your head was, cdk5's from where the
   story puts your eyes). All of it is out of the engine, the stories and `engine.js`; the smoke block `free head`
-  checks that the scale stays the view's with the head at the seat, half way in, inside the scene and 3 m back. What
-  stays, because it hides or fades and moves nothing (the owner may decide on these): the dive's clear room and the
-  clear ball about your head (Around you), cdk5's core fading a protein within 0.35 m of your eyes (`eyeFade`) and its
-  net's fade near the eye, topo's cells fading near the eye, the tutorial guide dimming and hiding when your head is
-  in its head, and the flock's birds and the pass story's fish and sharks steering round you (their behaviour).
+  checks that the scale stays the view's with the head at the seat, half way in, inside the scene and 3 m back.
+  Asked about the parts that only faded or stopped drawing at the eyes, the owner said "Take them all out" (the
+  release after v280, 4 December 2026), so nothing fades, hides, is cut or stops growing because it is near your eyes
+  or head; the old rule that nothing is drawn within 0.35 m of the eyes is ended. Taken out: the dive's clear ball of
+  0.42 m about the head (`uDHead`, in `diveCh`, `diveChD`, the cut faces, the rooms and the nucleus's clouds; with it
+  `DIVE.headLow` and the lobules' floor swap: the floor now always draws without the discard); cdk5's core fading a
+  protein, tube or glow within 0.35 m (`eyeFade`, the core's `eye` feed) and its net's fade near the eye and its
+  "never a blob close up" size cap; topology's cells fading within 2 to 4 radii (`look.js`, also in soil and cdk5);
+  the tutorial guide's dimming within 0.6 m and hiding within 0.35 m; the tour's tissue swarm (the lifted sparks' 9
+  pixel cap, their fade near the camera, the cull of very near slab cells; `tissue.js`, also in micro); the tour's
+  DNA proteins' fade within 4 units (`dna.js`); the muscle story's discs fading within 0.55 (`hpc.js`); the
+  exposome's points held from 2.8 view units in (`NEAR`, `nearPt`, `nearPtLit` in `sets/near.js`) and its cloud's
+  near fade in a headset (`uNearU` 0 there, `uNearM` gone); the endotypes' glass fading at the eye and their
+  molecules' 10 pixel cap (`syn.js`); the tour's body sprites shrinking below 1.6 units and capped at 1.4 degrees
+  (`body.js`, also in pet, micro, ovary, topo and zoom); pet's liver points (the same, at 2 degrees) and its weak
+  lines dimming up close (`liver.js`), and its scan's grains shrinking up close (`CLOSE`, `scan.js`); zoom's tissue
+  cells fading from 320 pixels and never drawn past 420 (`tissue.js`); the pass story's light shafts fading within 3
+  m (`fish.js`; not the animals). The smoke block `free head` also checks the dive Around you with the head 5 cm
+  inside the chamber's wall, cdk5, topology and the tutorial's guide. What stays, and why: perspective, the near
+  plane, fog, haze and fades by far distance, detail by distance (more detail nearer: the dive's `uDEye`, octaves),
+  hand-overs where a thing stays drawn at the same place and size (crowds' impostor balls to meshes near an eye),
+  see-through by the zoom or the story's time (zoom's stop turning see-through as it grows past you; cdk5's veil,
+  `uVeil`, from the story), the wearer's zoom limits (`XR_NEAREST`, `XR_FARTHEST`, `xrMinD`); the dive's chamber (the
+  clear room over the plane, placed once with the scene and never following the head; test K checks it at the
+  placed eyes) and its far sphere; a page's own room round its camera (the exposome's `uNearU`, 0.09 units, page
+  only); point ceilings set by the graphics card or fixed in pixels whatever the distance (the kit's `pointPx`, 1.5
+  to 160 pixels; cdk5's and crowds' balls at the card's `ALIASED_POINT_SIZE_RANGE`, so a ball right at the eye is
+  drawn smaller than it is; the dive's sprites at 48, 64, 256 and 400 pixels); level-of-detail hand-overs by a
+  sprite's size, which the zoom drives (the dive's nucleus clouds crumbling into grain from 35 to 90 pixels, the
+  park's shadows going from 200 to 320); the tour's slab cells fading when a close, edge-on cell would smear (its flat
+  stand-in's own limit, also from 250 to 400 pixels: no mesh to hand over to yet); and, by the owner's word ("Keep
+  it"), the flock's birds and the pass story's fish and sharks steering round your head as round a hand. The robot
+  gang's robots step out of the way when you walk at them: their game, not a guard of the head.
 
 ## The endotype story (`packages/endo/`, a story package since v186) is built the same way
 
@@ -580,7 +608,8 @@ with a manifest) and engine parts adapted from the qubits story's. `packages/mut
   headset the story eases into the tree set's `stand` view while the family tree is the scene (chapter 2 and the
   machines of chapter 5; `standView` in `engine/e3_story.js`, by story time, so everyone at a station sees the same
   size): the tree stands about 1.5 m tall in front of you, its root low and its crown above your eyes, and nothing of it
-  comes within 0.35 m of your eyes; the species tree stays at table size. Explore offers it as Look: Stand in it; `up`
+  comes within 0.35 m of your eyes as placed (lean in and it is drawn whole: nothing fades or keeps clear of a head);
+  the species tree stays at table size. Explore offers it as Look: Stand in it; `up`
   looks up from below the root on a screen only (the headset's Tree pane leaves it out: it would tip the tree over).
 - A set label's `text` may be a function (the branches' lengths, the branch picked, the dial's branch length): the
   engine reads it again while it shows (`labelText`, as in the qubits story). Step params (never eased) are listed in
@@ -642,8 +671,8 @@ engine parts adapted from the mutation story's. `packages/topo/src/SPEC.md` is t
 - The tissue is drawn from the cells' positions and types, never from an image. The relief of scored cells takes its
   heights from the stored scores round each cell, smoothed for drawing only; its colours are each cell's own score.
 - In a headset the tower of scales stands about 1.5 m tall in front of you while it is the scene (chapters 3 and 4;
-  `standView` in `engine/e3_story.js`, by story time, so everyone at a station sees the same size; nothing of it comes
-  within 0.35 m of your eyes), as the mutation story's family tree does. Explore offers it as Look: Stand at it; `up`
+  `standView` in `engine/e3_story.js`, by story time, so everyone at a station sees the same size; as placed, nothing of
+  it comes within 0.35 m of your eyes, and a head that leans in sees it whole), as the mutation story's family tree does. Explore offers it as Look: Stand at it; `up`
   looks up through it on a screen only.
 - The radii ease on the poster's log ruler (the tower set's `log`). A set label's `text` may be a function
   (`labelText`); step params (never eased) are listed in each manifest and in `STEP` (`engine/e4_explore.js`).
@@ -1366,8 +1395,9 @@ builds and the tests are its `README.md`.
   `src/SPEC.md` "Surround"): a headset's default. The focus 1.2 m ahead and 0.7 m under the eyes, the content level, a
   view unit still `XR.baseR`; the core becomes a clear room (`diveCh`: a half ellipsoid over the plane, 2.4 m about the
   focus's vertical, 1.8 m high, its crown a cone, so a face rising through it opens as a shrinking disc, never whole in one
-  frame) plus a clear ball of 0.42 m about the head from the headset's pose (`uDHead`): nothing draws in either, and
-  outside them every level stands whole out to 8 m. Surfaces beyond about 0.86 of that are pulled in onto a dome (the
+  frame), placed once with the scene and never following the head: nothing draws in it, and outside it every level
+  stands whole out to 8 m (until the release after v280 a clear ball of 0.42 m about the head, `uDHead`, cut away
+  whatever came near it too: "A free head"). Surfaces beyond about 0.86 of that are pulled in onto a dome (the
   ground to the horizon, the envelope closing round you); elements and cut faces fade to the medium over the last fifth.
   The body's wall, the liver and the lobules are rooms (`diveRoom`: their face's material on the clear room's dome,
   handed over by a ball growing about the focus, `uDRoomB`, `uDRoomS`); from Z -1.5 the backdrop is the medium
@@ -1379,8 +1409,8 @@ builds and the tests are its `README.md`.
   ball" keeps the old look (pixel for pixel). The switch is per device (`localStorage` `dive.around`, never in
   `state()`): `diveSurButtons` on the canvas, the read-out strip and explore's pane in HTML only where the device can open
   a VR session (`DSUR.vr`). In AR the room is hidden while the story plays and shows again in explore where the dive
-  draws nothing. Tests: B "cover around", H "budget around", `shot.mjs --sur` and K (`--clear [--lean]`: nothing within
-  0.35 m of the eyes, the head moved too).
+  draws nothing. Tests: B "cover around", H "budget around", `shot.mjs --sur` and K (`--clear`: with the eyes where the room
+  places them, nothing within 0.35 m, the chamber's margin; a leaning head is not kept clear).
 - The look round (2 December 2026, the owner: "make sure everything looks as good as it can ... a good example for great
   look is the endotype synapse"): every band reworked against endo's synapse with no new draw call, see-through layer or
   upload (the dive was already over 8.33 ms around you). Shared chunks in `src/sets/dive.js` (`DIVE_LIT`, `DIVE_HAZE`,

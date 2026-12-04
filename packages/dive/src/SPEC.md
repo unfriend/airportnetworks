@@ -404,9 +404,10 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   is a cone (radius at most 1.6 x 2.4 m x the share of the height left), so that disc shrinks at a steady rate to its
   last point (the skin, the envelope passing over you), not at a round top's square-root rate. Its wall is about 1.1 m
   behind the eyes at their height, 0.68 m over the head: at least 0.61 m from the eyes everywhere, the floor 0.56 m. It is
-  fixed in the room (both eyes agree). Besides it, a clear ball of 0.42 m about the head itself (`uDHead`, from the
-  headset's pose every frame): whatever you lean, crouch or step, nothing draws within 0.35 m (test K `--lean`). Inside
-  the room nothing above the plane draws; outside it every level stands whole, out to the far sphere (8 m about the
+  fixed in the room where the scene was placed (both eyes agree) and never follows the head: lean, crouch or step and
+  you come as near the wall, or into it, as you like (until 4 December 2026 a clear ball of 0.42 m about the head
+  itself, `uDHead`, cut away whatever came within it; the owner: "all the things should be freely explorable", and of
+  the parts that fade at the eyes, "Take them all out"). Inside the room nothing above the plane draws; outside it every level stands whole, out to the far sphere (8 m about the
   focus).
 - **Surfaces we pass through** (skin, the liver's capsule, the cell membrane, the nuclear envelope; the box of our cell):
   a shell sweeps outwards through the chamber: inside it is cut (fragment discard, as before), outside it stands whole.
@@ -475,7 +476,8 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   Explore in a headset uses the same mode. The page and the phone are unchanged.
 - **Tests.** `test-dive.mjs` B "cover around" (the chamber's floor) and H "budget around"; `shot.mjs --sur [--look
   fwd|up|back]` (the harness's `&sur&look=`: your eyes, fov 90), the pop sweep `--band <key> --sur`, and K
-  (`--clear [step] [--lean]`): nothing drawn nearer your eyes than 0.35 m at any Z, with the head moved too.
+  (`--clear [step]`): with the eyes where the room places them, nothing drawn nearer than 0.35 m at any Z (the
+  chamber's margin; a leaning head is not kept clear).
 
 ## 13. Open for the owner (defaults in force until answered)
 
