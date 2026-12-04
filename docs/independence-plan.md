@@ -22,6 +22,20 @@ dropped, and S3a changes**: on a relay the list is dynamic; in git the list is w
 step), never by a story's branch, so two story branches still never meet in it. Its design is still to be drawn.
 A relay's own stories run on the test relay only for now (it needs a folder that survives a deploy).
 
+**Later still, 4 December 2026: a relay's own stories are set aside.** The owner: "forget about the relays own stories
+for now, i feel this adds a lot of extra burden for not a lot of convenience, lets just make it so that each story is an
+independent folder that can easily be merged into git without changing the shell itself aside from that one list file".
+So of this plan only **S2** is built now (a story's place in the order moves into its own `story.json`;
+`packages/order.json` and `version.json`'s `packages` block go), with one rule beside it: a story's branch touches its
+folder and the list file, nothing else; the shared tables (AGENTS.md, README.txt, the docs) are brought up to date at a
+release, never in a story's branch. The list file is `packages/index.json`, written by `node tools/packages/scan.mjs`: a
+conflict in it is settled by running scan again, never by hand. Parked, nothing of it merged: section 3, S1 (built and
+verified on the local branch `relay-stories`: 0a7959df, ba445345, 64cbd949; public as built), its password design (the
+session's scratchpad only), S3a, S3b, S4, S7, S8. S0 is left out too: looked at again, a story's engine files weave
+their own code between nine or more `//#use` lines each, so one `//#use *` cannot give the same bytes; a change to the
+headset layer still rebuilds every story, as today (`node tools/engine/all.mjs`, whose `--check` finds a story that a
+merge left stale).
+
 Facts checked for this plan:
 - A story gets engine parts only by name. parts.mjs:28-33 pastes the names listed in a story's `//#use` lines (hello's e5_xr.js has 9 such lines). Commit 899b720 (v270) had to edit 90 files to add one list line to every story.
 - tools/engine/all.mjs:31-33 also builds home.js, the studio and lowpoly.js. It never runs scan.
