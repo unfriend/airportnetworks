@@ -237,7 +237,7 @@ export function layered(text, area = 'e5_xr') {
   const take = declared(takenParts.join('\n')).filter(n => !own.includes(n));
   const put = own.filter(n => lnames.includes(n) || IN.includes(n) || OPT.includes(n));
   const out = [
-    `// (the headset layer, HOST.layer: the parts below come from layer.js, tools/layer/; ${take.length} names taken, ${put.length} put back)`,
+    `// (the headset layer, HOST.layer: this block's shared parts come from layer.js, tools/layer/; ${take.length} names taken, ${put.length} put back)`,
     `const XRL = HOST.layer.xr(); const { ${take.join(', ')} } = XRL.names;`,
     body.replace(/\n*$/, ''),
     ...put.map(n => `XRL.put('${n}', ${n});`),

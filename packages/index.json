@@ -749,11 +749,11 @@
       "minis": "minis.js",
       "icon": "hello.ring",
       "needs": 270,
-      "fp": "799e244f9235c3b4",
-      "bytes": 300559,
+      "fp": "6cdf76be0827756c",
+      "bytes": 480800,
       "files": {
         "icon.png": "fb2e43f5422b9ad0",
-        "main.js": "0448c8d0855b20a8",
+        "main.js": "de71b3c8e59c4498",
         "minis.js": "8198272cfabeca6a",
         "story.json": "5f9c071b26bb123d"
       }
