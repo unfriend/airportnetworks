@@ -48,9 +48,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `tools/release.mjs`, in `sw.js` `SHELL` and the relay's `APP_FILES` and `SHELL_FILES`. `docs/agents/shell.md`, "The start
   screen and the address".
 - `engine.js` - the engine in the shell (v276, `HOST.engine`): every part of every `tools/engine/e*.js` and the kit, and
-  `assemble()`, with which `HOST.load` puts a story whose `story.json` says `engine` together when it opens (only
-  airports so far); packed by `node tools/engine/pack.mjs` (never edit it by hand), loaded on demand by `HOST.mods`
-  (`engine`), in `sw.js` `SHELL`, the relay's `APP_FILES` and `SHELL_FILES` and the shell's id. `docs/agents/shell.md`,
+  `assemble()`, with which `HOST.load` puts a story whose `story.json` says `engine` together when it opens (airports,
+  hello, cellstress, crowds, proteins, spatial); packed by `node tools/engine/pack.mjs` (never edit it by hand), loaded
+  on demand by `HOST.mods` (`engine`), in `sw.js` `SHELL`, the relay's `APP_FILES` and `SHELL_FILES` and the shell's id. `docs/agents/shell.md`,
   "Stories put together when they open".
 - `tools/home/` - `home.js`'s sources (v268): `home.src.js` (the home's own code), `e5.js` and `e6.js` (the `//#use` lines of
   `tools/engine/e5_xr.js` and `e6_panels.js`), `build.mjs` (the stand-ins for `XR`, `GL` and `XR_HERE`, then the parts, in
@@ -286,7 +286,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   declaration, named in a story's engine file by a `//#use` line), `parts.mjs` (the builds' `expand`; run alone it
   lists who uses what), `all.mjs` (rebuilds, or `--check`s, every story that uses them), `late.mjs` (v276: `assemble()`,
   which puts a story with `engine` together, the same text in `engine.js`; `kitText()`, `partsOf()`), `pack.mjs` (v276:
-  writes `engine.js`, `--check`; `packed()` gives the parts and the kit to Node tools) and three before/after
+  writes `engine.js`, `--check`; `packed()` gives the parts and the kit to Node tools), `story.mjs` (the first batch:
+  the end every story's build shares, `build({ src, sets })`: writes `main.js` in the form `story.json`'s `engine` asks,
+  `--check` with the proof, `--full`) and three before/after
   comparisons for refactors, `same.mjs`, `xrsame.mjs`, `panelsame.mjs` (`docs/agents/testing.md`); see
   `docs/agents/stories.md`, "Shared engine parts".
 - `packages/nmd/src/` - the sources of `packages/nmd/main.js` (data generator, data block, sets,

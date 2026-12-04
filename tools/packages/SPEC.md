@@ -60,11 +60,13 @@ never a word the address already uses (`s`, `t`, `explore`, `tab`, `scene`, `vie
   its colour (one of the app's own stories, one with an `order`, a story's card).
 - `intro` (optional, `true` only, v185): an introduction, not one of the stories (the tutorial), as in `stories/list.js`.
 - `order` (optional, a whole number, 4 December 2026): its place on the Stories screen ("The order" below).
-- `engine` (optional, a whole number of 1 or more, v276, the pilot: airports only): `main.js` is the story's own code,
+- `engine` (optional, a whole number of 1 or more, v276; airports, hello, cellstress, crowds, proteins, spatial, and the
+  template's way for a new story): `main.js` is the story's own code,
   which the shell puts together with its own shared parts when the story opens (`engine.js`, `HOST.engine`; "Put
   together when it opens" below). The number is the oldest engine `api` it works with; an older or missing engine is
-  refused as a story too new for the app. Give it `needs` too (276 or later), so an older shell, which cannot put it
-  together, shows its card as needing a newer app. The scan copies it into the index; `check.mjs` refuses another value.
+  refused as a story too new for the app. Give it `needs` too: the shell release whose `engine.js` its text was built
+  against (280 today; never below 276), so an older shell, which cannot put it together or would put it together with
+  older parts, shows its card as needing a newer app. The scan copies it into the index; `check.mjs` refuses another value.
 
 ## Miniatures (v190)
 
@@ -222,10 +224,12 @@ until then it is untested on a device.
 `packages/<key>/src/`, rename, and `node
 packages/<key>/src/build.mjs` writes `packages/<key>/main.js` from the app's kit (`tools/engine/kit.js`), the shared engine
 parts (`tools/engine/`) and its own sets and story, as the built stories are made (`docs/agents/stories.md`). The built
-`main.js` holds everything it needs: the app's later changes to the engine reach a package only when its author builds it
-again. `packages/hello/` is the example (on the Experiments set, or `#hello`).
+`main.js` is in the form its `story.json` asks for: with `"engine": 1` (the template's README says to give it) the
+story's own code, put together by the shell when it opens, so the app's later changes to the shared parts reach it with
+no build ("Put together when it opens" below); without, the whole program, which the app's later changes reach only when
+its author builds it again. `packages/hello/` is the example (on the Experiments set, or `#hello`), in the new form.
 
-### Put together when it opens (`engine`, v276, the pilot: airports)
+### Put together when it opens (`engine`, v276)
 
 A package whose `story.json` says `"engine": 1` keeps in its `main.js` only its own code: its build leaves each line
 `//#use name name ...` in, puts a line `//#from <area>` before each engine file's text (the parts file,
@@ -234,8 +238,12 @@ together each time the story opens, with `assemble()` of `tools/engine/late.mjs`
 `//#from` line is taken out, each `//#use` line replaced by its parts as the build did, and the first line `//@@KIT@@`
 (which part `K` brings) by the kit. So a change to a shared part reaches the story at its next opening, with no change to
 its files (a shell release: `engine.js` is a shell file). The program put together is byte for byte what the build
-wrote before (`packages/airports/src/build.mjs --check` proves it; `--full <file>` writes it); `check.mjs` reads the
-program put together. Every other package, and the template, is built whole as before.
+wrote before (each build's `--check` proves it, with `late.mjs` and with `engine.js`; `--full <file>` writes it);
+`check.mjs` reads the program put together. The writing, the check and the proof are one module every build ends with,
+`tools/engine/story.mjs` (`build({ src: here, sets })`): the form follows `story.json`'s `engine`. An engine file that
+ends in a `//#use` line with no newline after it cannot take this form byte for byte (its last part runs into the next
+file in the whole program); the build says so. In the form since v276: airports; since the first batch after it (4
+December 2026): hello, cellstress, crowds, proteins, spatial. Every other package is built whole as before.
 
 A hand-written package is allowed too: `main.js` written by hand, no `src/` build (`src/` is optional; the checks are
 the same, on `main.js` itself). Edit `main.js`, then `node tools/packages/scan.mjs`. A `src/` may still hold miniatures'

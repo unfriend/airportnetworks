@@ -13,9 +13,10 @@ stories are made (`docs/agents/stories.md`). `packages/hello/` is a whole exampl
 3. Write `packages/<key>/story.json` (`SPEC.md`, "story.json": at least `key`, `api` 1, `title`, `kick`, `col`, `desc`;
    `"list": "hidden"` while you work on it, so it opens only by `#<key>` or from developer mode's Stories screen), and a
    `packages/<key>/README.md`: who made it, what it shows, where its data comes from and the permission to show it.
-   Give it `"needs": 270` (or the app's release at its build): since networks-v270 a headset's Stories screen in a story
-   is the shell's (`xrHome`, `HOST.home` api 2) and the thumbsticks steer a carried scene or panel (`carry`), both from
-   the shared `e5_xr.js` parts, so an older app must not load it.
+   Give it `"engine": 1` and `"needs": 280` (the app's release whose `engine.js` it is built against): with `engine`
+   its `main.js` is only its own code, and the app puts the shared parts in each time it opens, so later changes to
+   them reach your story with no build of yours (`SPEC.md`, "Put together when it opens"); an older app must not load
+   it. Without `engine` the build writes the whole program, and `needs` is the app's release at its build.
 4. Build and list it:
 
    ```
@@ -41,8 +42,9 @@ stories are made (`docs/agents/stories.md`). `packages/hello/` is a whole exampl
   pane: keep both in step.
 - `engine/e7_app.js`: what happens on entering explore mode and at start (a link's `#<key>&explore&...`).
 - `engine/e1_head.js` and `e5_xr.js`: the head and the headset's code, all from the shared parts: leave them be.
-- Lines `//#use name ...` are the shared engine parts (`tools/engine/<the same file name>.js`), pasted in by the build.
-  Replace a name by your own code only where your story needs it.
+- Lines `//#use name ...` are the shared engine parts (`tools/engine/<the same file name>.js`), put in by the app when
+  the story opens (with `engine`; without it, pasted in by the build). Replace a name by your own code only where your
+  story needs it. End every engine file with a newline.
 
 ## The rules
 
@@ -56,5 +58,7 @@ wherever possible. Narration: none by default; `audio/narration.mp3` in the pack
 
 Frame time in a headset (8.33 ms at 120 Hz) has its own rules and a checklist: `tools/packages/SPEC.md`, "Frame time in a headset".
 
-The built `main.js` holds all it needs: later changes to the app's engine reach the package only when it is built
-again (then check it again).
+With `engine`, later changes to the app's shared parts reach the package when it opens, without a build (the app
+loads every story once as a test before a release). Without, the built `main.js` holds all it needs, and they reach it
+only when it is built again (then check it again). `node packages/<key>/src/build.mjs --full <file>` writes the whole
+program in either case.

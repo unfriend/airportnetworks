@@ -75,10 +75,27 @@ Shown once in a scratch copy: a shared part changed (a panel's text size), the a
 changed by one byte, and airports ran with the change. Trade-offs said to the owner: no hard wall (a story's own code
 can still reach the shell's internals); a shell change can break a story without the story changing, so every story is
 loaded once as a test before a release; one interface number (`HOST.engine.api`), frozen as stable only when stories
-from outside exist. Not decided (the owner's): whether the pilot is good enough for the rest to follow. Then: the nine
-stories that replace nothing in the headset code (hello, cellstress, crowds, micro, mutation, ovary, qubits, soil,
-topo) take the new form first; the other stories' replaced parts go to the owner as multiple choice, grouped by kind;
-the studio becomes its own folder that takes the shared parts from the shell as a story does.
+from outside exist. The plan from here: the nine stories that replace nothing in the headset code (hello, cellstress,
+crowds, micro, mutation, ovary, qubits, soil, topo) take the new form first; the other stories' replaced parts go to
+the owner as multiple choice, grouped by kind; the studio becomes its own folder that takes the shared parts from the
+shell as a story does.
+
+**The pilot judged good, and the first batch (4 December 2026).** The owner tried airports worn the same day: "airport
+pilot looks good". So the first batch followed. Five stories took the form, each proved byte for byte (the program put
+together by `late.mjs` and by `engine.js` is the `main.js` its build wrote before): hello, cellstress, crowds, and
+proteins and spatial (which replace no part of the headset code since v277). The six others of the nine (micro,
+mutation, ovary, qubits, soil, topo) stay whole for now: four engine files each end in a `//#use` line with no newline,
+so a part runs straight into the next file in the whole program, which the form cannot give byte for byte; ending the
+files with a newline adds four newlines to each program, before comment lines only (the owner's decision). Every story
+in the form says `needs` 280: the shell release whose `engine.js` its text was built against (airports' 277 was wrong
+since v280). What every build shares is now one module, `tools/engine/story.mjs`: the form follows `story.json`'s
+`engine`, and the template's README asks for it (`docs/agents/shell.md`, "Stories put together when they open"). No
+shell file changed. Outside the headset code every story still declares some names a shared part declares too (its own
+`renderScenes`, `audioInit`, `frameLow`, `API` ...): they stay in its own text, so the proof holds; they are the next
+round's multiple choice with the rest. Next: the six; zoom, which replaces no part of the headset code either since
+v280 (not one of the nine: to be asked); then the stories that replace a part of the headset code (cdk5, dive, endo,
+exposome, flock, landing, lbi, nmd, pass, pet, ppicell, robots, tutorial; the exposome, landing and ppicell only one
+each), then the studio.
 
 Facts checked for this plan:
 - A story gets engine parts only by name. parts.mjs:28-33 pastes the names listed in a story's `//#use` lines (hello's e5_xr.js has 9 such lines). Commit 899b720 (v270) had to edit 90 files to add one list line to every story.

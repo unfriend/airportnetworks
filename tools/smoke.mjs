@@ -15674,10 +15674,11 @@ function FPS_FAKE() {
 // same sources (packages/airports/src/build.mjs --full -), its own text the index's; an engine whose api is below the
 // story's gives the refusal sentence and leaves the page usable (airports opens again once the engine fits); (the v276
 // review) a new text of airports while the site serves a newer shell is refused, and an engine.js that did not come is
-// said as a failed load and asked for again at once
+// said as a failed load and asked for again at once. (The first batch, after the pilot) every other story in the form (the
+// index's engine entries) put together by the page's engine.js is its build's whole program, by fingerprint
 if (runs('engine')) {
   await step('engine: airports put together by the shell when it opens, the same program as its build writes, no engine.js for a story without engine, an engine too old refused', async () => {
-    const { execFileSync } = await import('node:child_process'), path = await import('node:path');
+    const { execFileSync } = await import('node:child_process'), path = await import('node:path'), fs = await import('node:fs');
     const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(import.meta.url)), '..');
     const whole = execFileSync(process.execPath, [path.join(ROOT, 'packages', 'airports', 'src', 'build.mjs'), '--full', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 });
     const fpOf = t => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
@@ -15723,6 +15724,30 @@ if (runs('engine')) {
       if (two.api !== 1 || !two.loaded.includes('engine') || !two.from || two.key !== 'airports') out.push(`2. ${JSON.stringify({ api: two.api, loaded: two.loaded, from: two.from, key: two.key })}`);
       if (!two.revoked) out.push('2. the program\'s Blob URL was not revoked after the load');
       console.log(`  engine: whole program ${whole.length} characters, fingerprint ${want}; the page ran ${two.ranFp}; own text ${two.ownFp}`);
+      // 2b. every other story in the form (the index's engine entries): its main.js, as the page fetches it, put together
+      // by this page's engine.js is the whole program its build writes in Node (opening each is check.mjs --load's)
+      const IDX = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'index.json'), 'utf8'));
+      const late = (IDX.packages || IDX).filter(o => o && o.engine && o.key !== 'airports').map(o => o.key), wants = {};
+      for (const k of late) wants[k] = fpOf(execFileSync(process.execPath, [path.join(ROOT, 'packages', k, 'src', 'build.mjs'), '--full', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 }));
+      const twoB = await ep.evaluate(async keys => {
+        const r = {};
+        for (const k of keys) {
+          const pk = HOST.packages.get(k);
+          if (!pk) { r[k] = { missing: true }; continue; }
+          const own = await (await fetch(pk.base + 'main.js?v=' + pk.fp)).text();
+          let fp = null;
+          try { fp = HOST.fingerprint(HOST.engine.assemble(own, HOST.engine.parts, HOST.engine.kit)); } catch (e) { fp = 'threw: ' + e.message; }
+          r[k] = { fp, own: HOST.fingerprint(own), index: pk.files['main.js'], engine: pk.engine, from: /^\/\/#from /m.test(own) };
+        }
+        return r;
+      }, late);
+      for (const k of late) {
+        const g = twoB[k] || {};
+        if (g.missing) { out.push(`2b. ${k} is not in the page's index`); continue; }
+        if (g.fp !== wants[k]) out.push(`2b. ${k}: HOST.engine.assemble(its main.js) gives ${g.fp}, its build's whole program ${wants[k]}`);
+        if (g.own !== g.index || g.engine !== 1 || !g.from) out.push(`2b. ${k}: ${JSON.stringify(g)}`);
+      }
+      console.log(`  engine: ${late.length} more stories put together as their builds' whole programs: ${late.join(', ') || 'none'}`);
       // 3. an engine whose api is below the story's: refused with the sentence, the page usable, airports again once it fits
       const three = await ep.evaluate(async () => {
         await HOST.start('tutorial');

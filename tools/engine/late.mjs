@@ -1,8 +1,8 @@
 // A story put together when it opens (v276, docs/agents/shell.md, "Stories put together when they open"): the one
 // function that turns a story's main.js in its new form (its own code, the //#use lines left in) into the program its
-// build used to write. Used in two places, the same text in both: by Node (the airports build's --check and --full,
-// tools/packages/check.mjs) and by the shell, whose engine.js (tools/engine/pack.mjs) carries assemble's source as it is
-// here, taken with Function.prototype.toString, never typed out again. So assemble reads nothing but its arguments.
+// build used to write. Used in two places, the same text in both: by Node (every story build's --check and --full
+// through tools/engine/story.mjs, tools/packages/check.mjs) and by the shell, whose engine.js (tools/engine/pack.mjs)
+// carries assemble's source as it is here, taken with Function.prototype.toString, never typed out again. So assemble reads nothing but its arguments.
 // The form: a line `//#from <area>` (taken out, newline and all) says which parts file (tools/engine/<area>.js) the
 // //#use lines after it name; each line `//#use name name ...` is replaced by those parts, in that order, joined by
 // newlines, exactly as tools/engine/parts.mjs expand() does; the parts pasted are not read again. Then the first line

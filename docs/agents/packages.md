@@ -3,20 +3,20 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 32: The folder (1.4 KB)
 - 55: The index: `tools/packages/scan.mjs` (1.6 KB)
-- 72: The shell (`index.html`, `HOST.packages`) (5.9 KB)
-- 129: The service worker (`sw.js`) (6.4 KB)
-- 192: The relay (`relay/server.mjs`) (0.8 KB)
-- 203: Shared rooms (1.2 KB)
-- 217: Miniatures (v190) (1.3 KB)
-- 231: The rules a package keeps (0.4 KB)
-- 238: The app's own stories as packages (v185) (3.8 KB)
-- 275: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
-- 354: Writing one (12.4 KB)
-  - 365: The template (`tools/packages/template/`) (3.1 KB)
-  - 399: The example (`packages/hello/`) (2.5 KB)
-  - 428: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 451: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 480: Checking one (`tools/packages/check.mjs`) (0.5 KB)
+- 72: The shell (`index.html`, `HOST.packages`) (6.0 KB)
+- 131: The service worker (`sw.js`) (6.4 KB)
+- 194: The relay (`relay/server.mjs`) (0.8 KB)
+- 205: Shared rooms (1.2 KB)
+- 219: Miniatures (v190) (1.3 KB)
+- 233: The rules a package keeps (0.4 KB)
+- 240: The app's own stories as packages (v185) (3.8 KB)
+- 277: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
+- 356: Writing one (12.4 KB)
+  - 367: The template (`tools/packages/template/`) (3.1 KB)
+  - 401: The example (`packages/hello/`) (2.5 KB)
+  - 430: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 453: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 482: Checking one (`tools/packages/check.mjs`) (0.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -91,13 +91,15 @@ keeps").
   cache, hashes it and compares it with the one running. The refusals below are the index entry's, before either path. `HOST.packages.ran(key)`
   is the `fp` it last ran with; a fresh load of a package whose `main.js` is unchanged but whose `fp` moved runs again
   (its data's addresses changed).
-- v276, the pilot (airports): a package whose `story.json` (and so its index entry) says `engine: <n>` (a whole number of
-  1 or more) keeps only its own code in `main.js`, its `//#use` lines left in and a line `//#from <area>` before each
-  engine file's text; `HOST.load` takes `HOST.loadLate` for it: the text fetched at the usual address (fresh: past every
-  cache), `engine.js` loaded through `HOST.mods`, the program put together by `HOST.engine.assemble` and run as a script
-  element from a Blob URL (`loadSrc`'s path, its `sourceURL` the story's address); `HOST.fp` the own text's fingerprint.
+- v276, the pilot (airports; since the first batch after it also hello, cellstress, crowds, proteins and spatial): a
+  package whose `story.json` (and so its index entry) says `engine: <n>` (a whole number of 1 or more) keeps only its
+  own code in `main.js`, its `//#use` lines left in and a line `//#from <area>` before each engine file's text;
+  `HOST.load` takes `HOST.loadLate` for it: the text fetched at the usual address (fresh: past every cache), `engine.js`
+  loaded through `HOST.mods`, the program put together by `HOST.engine.assemble` and run as a script element from a Blob
+  URL (`loadSrc`'s path, its `sourceURL` the story's address); `HOST.fp` the own text's fingerprint.
   No engine, or one whose `api` is below `n`, is the refusal below; an `engine` that is no whole number of 1 or more is
-  refused as a story too new. Give such a package `needs` 276 or later. `check.mjs` reads the program put together and
+  refused as a story too new. Give such a package `needs`: the shell release whose `engine.js` its text was built
+  against (280 for every story in the form today; never below 276). `check.mjs` reads the program put together and
   refuses another `engine`; the scan copies the field. The whole story: `docs/agents/shell.md`, "Stories put together
   when they open (the engine in the shell, v276)"; the form: `tools/packages/SPEC.md`, "Put together when it opens".
 - A package whose `api` is above `HOST.storyApi`, or whose `needs` is above the shell's release (`HOST.shell.n`, on a
