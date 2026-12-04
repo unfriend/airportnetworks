@@ -15882,6 +15882,57 @@ if (runs('stated')) {
     if (out.length) errors.push(...out.map(o => 'stated: ' + o));
   });
 }
+// free head (v280; the owner, 4 December 2026: "some stories like all the way in have something built in that moves things
+// away when one comes close with the headset, i do not want that ever since all the things should be freely explorable"):
+// nothing caps, shrinks or moves a scene because the wearer's head comes close. The six stories that did (endo, nmd and
+// the exposome by the sampled keep-clear, dive, zoom and cdk5 by caps of their own), each in explore mode in a pretend
+// session at this context's seat (off the origin), at its scene's closest view: the head at the seat, half way in, at the
+// view's target inside the scene and 3 m back gives the same scale every time, the one the view asks (the engine's
+// XR.baseR (3.6 / d)^0.85, cdk5's XR_UNIT (d0 / d)^0.6), GL.world drawn at it; no set exports keepClear, no load step
+// samples the scene, and the sampler (xrPrep, xrClear) is gone
+if (runs('free head')) {
+  await step('free head: a head coming into a scene leaves its scale and place as the view gave them (endo, nmd, exposome, dive, zoom, cdk5)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), lp = await ctx.newPage(), out = [], said = [];
+    lp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
+    lp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) out.push('console: ' + m.text().slice(0, 200)); });
+    try {
+      await lp.goto(base + 'index.html?nosw#tutorial&t=0');
+      const built = k => lp.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), k, { timeout: 180000 });
+      await built('tutorial');
+      const SCENE = { endo: 'syn', nmd: 'motor', exposome: 'cell' };
+      for (const k of ['endo', 'nmd', 'exposome', 'dive', 'zoom', 'cdk5']) {
+        await lp.evaluate(k => HOST.start(k), k); await built(k);
+        await lp.evaluate(s => HOST.cur.peek(`(APP.mode === 'explore' || APP.enterExplore(), ${s ? `typeof openScene === 'function' && openScene('${s}', false)` : '1'})`), SCENE[k] || '');
+        await lp.waitForTimeout(2500);
+        const r = JSON.parse(await lp.evaluate(() => HOST.cur.peek(`(() => {
+          const S = window.__xrSeat; X.turn = 'off';
+          XR.session = { environmentBlendMode: 'opaque', renderState: {}, addEventListener() {}, removeEventListener() {} }; XR.mode = 'immersive-vr';
+          xrEnterScene(); XR.stories = false;
+          XR.head.set(S.x, 1.6, S.z); XR.headQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), S.yaw); xrRecenter(); GL.rig.updateMatrixWorld(true);
+          const cams = GL.sets[X.scene] && GL.sets[X.scene].cam ? Object.entries(GL.sets[X.scene].cam).filter(([n, c]) => n !== 'inside' && Array.isArray(c) && c[2] <= 1) : [];
+          const best = cams.sort((a, b) => a[1][2] - b[1][2])[0], v = (best ? best[1] : orbit.cur).slice(0, 6);
+          if (!best) v[2] = xrMinD();
+          orbit.cur = v.slice(); orbit.to = null;
+          const want = typeof XR_UNIT === 'number' ? XR_UNIT * XR.size * Math.min(6, Math.max(0.3, Math.pow((GL.sets.net.cam.default || [0, 0, 4.4])[2] / Math.max(v[2], 0.05), 0.6)))
+            : XR.baseR * Math.min(10, Math.max(0.12, Math.pow(3.6 / Math.max(v[2], 0.05), 0.85))) * XR.size;
+          const at = (x, y, z, n) => { const R = []; for (let i = 0; i < (n || 3); i++) { XR.head.set(x, y, z); GL.rig.localToWorld(XR.head); xrPlace(v); GL.world.updateMatrixWorld(true); R.push(XR.R, GL.world.scale.x); } return R; };
+          const P = { seat: at(0, 0, 0), half: at(0.15, -0.1, -0.6), inside: at(0.3, -0.2, -1.2), back: at(0, 0, 3), again: at(0.3, -0.2, -1.2, 30) };
+          const sets = SET_ORDER.filter(s => GL.sets[s] && GL.sets[s].keepClear !== undefined);
+          return JSON.stringify({ view: X.scene + ':' + (best ? best[0] : 'closest zoom ' + v[2].toFixed(3)), want, P, sets, prep: typeof xrPrep, clear: typeof xrClear,
+            steps: LOAD.steps.filter(s => /Sampling/.test(s[0])).length, origin: S.origin });
+        })()`)));
+        const all = Object.values(r.P).flat(), bad = all.filter(x => Math.abs(x - r.want) > 1e-6 * r.want);
+        if (r.origin) out.push(`${k}: the pretend headset stands at the origin`);
+        if (bad.length) out.push(`${k} (${r.view}): the scale is not the view's, or moves with the head: ${JSON.stringify(Object.fromEntries(Object.entries(r.P).map(([n, a]) => [n, +a[0].toFixed(4)])))}, want ${+r.want.toFixed(4)} everywhere`);
+        if (r.sets.length) out.push(`${k}: sets still export keepClear: ${r.sets.join(', ')}`);
+        if (r.prep !== 'undefined' || r.clear !== 'undefined' || r.steps) out.push(`${k}: the sampler is still there (xrPrep ${r.prep}, xrClear ${r.clear}, ${r.steps} sampling steps)`);
+        said.push(`${k} ${r.view}: ${+r.want.toFixed(4)} at the seat, half way, inside and 3 m back`);
+      }
+      for (const s of said) console.log('  free head: ' + s);
+    } finally { await ctx.close(); }
+    if (out.length) errors.push(...out.map(o => 'free head: ' + o));
+  });
+}
 // packages order (v190; docs/packages-migration.md): the Stories screens follow the order each story.json names (4
 // December 2026; packages/order.json before), which the index carries. The main set (the
 // page's cards, HOST.list, which the headset's Stories screen and Arrange all read) is its keys whose package is on the
