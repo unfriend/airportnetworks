@@ -18,5 +18,6 @@
   "list": "experiments",
   "minis": "minis.js",
   "icon": "exposome.threads",
+  "order": 140,
   "needs": 270
 }

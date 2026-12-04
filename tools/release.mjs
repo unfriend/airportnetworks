@@ -17,10 +17,9 @@
 // (its entry's own needs, else the shell of the release in which its file last changed). A page compares: another shell
 // or format, or a story that needs a newer shell, is asked about (Reload now or Later); a new or changed story is taken.
 // The fingerprint is index.html's HOST.fingerprint (and relay/server.mjs's), so the three agree.
-// The app's own story packages (v185, docs/packages-migration.md: the stories named in packages/order.json that have
-// moved into packages/<key>/): packages: { <key>: { fp, needs } }, the index's fp (packages/index.json) and the oldest
-// shell it works with, its story.json's needs (which each must have: the release that moved it, at least; the shell
-// refuses a package that needs a newer one, HOST.packages). STORY_LIST is empty since v187 (every story moved).
+// The story packages are not in it (4 December 2026: its packages block, the fp and needs of each of the app's own, went
+// with packages/order.json; no page read it): a page reads packages/index.json itself (HOST.packages), and a package's
+// change needs no run of this. STORY_LIST is empty since v187 (every story is a package).
 // --check also runs node tools/packages/scan.mjs --check.
 // The state lines (November 2026): between <!-- state (tools/release.mjs) --> and <!-- /state --> in HANDOVER.md and
 // docs/setup-and-release.md, the release, the room format and whatsnew.json's date, written here and checked by --check
@@ -56,12 +55,7 @@ const vnum = +/(\d+)$/.exec(version)[1];
 const ctx = { self: {} };
 vm.runInNewContext(read('stories/list.js'), ctx, { filename: 'stories/list.js' });
 const list = ctx.self.STORY_LIST;
-// the app's own story packages: those packages/order.json names that are folders of packages/ (their index entries)
-const pjson = f => { try { return JSON.parse(read(f)); } catch (e) { return null; } };
-const order = ((pjson('packages/order.json') || {}).order || []).filter(k => typeof k === 'string');
-const pindex = pjson('packages/index.json') || { packages: [] };
-const pkgs = order.filter(k => fs.existsSync(path.join(root, 'packages', k, 'story.json')));
-if (!Array.isArray(list) || (!list.length && !pkgs.length)) fail('stories/list.js gives no STORY_LIST, and no story has moved into a package');
+if (!Array.isArray(list)) fail('stories/list.js gives no STORY_LIST (an empty list since v187: every story is a package)');
 const extra = Array.isArray(ctx.self.STORY_EXTRA) ? ctx.self.STORY_EXTRA : [];
 
 const STAMP = /shell: \{ n: \d+, id: '[0-9a-f]*', format: '[^']*' \},/;
@@ -108,14 +102,7 @@ for (const m of list.concat(extra)) {
   const b = /\bconst STUDIO_BUILD = '([0-9a-f]{16})';/.exec(read(f));
   if (b) stories[m.key].build = b[1];
 }
-const packages = {};
-for (const k of pkgs) {
-  const e = (pindex.packages || []).find(p => p && p.key === k);
-  if (!e) fail(`packages/${k} is named in packages/order.json but not in packages/index.json: run node tools/packages/scan.mjs`);
-  if (!Number.isInteger(e.needs)) fail(`packages/${k}/story.json has no needs: give it the release that moved it (one of the app's own stories)`);
-  packages[k] = { fp: e.fp, needs: e.needs };
-}
-const out = JSON.stringify({ app: 'networks', version, format, shell: { n, id }, list: fingerprint(JSON.stringify(list)), stories, ...(pkgs.length ? { packages } : {}) }, null, 2) + '\n';
+const out = JSON.stringify({ app: 'networks', version, format, shell: { n, id }, list: fingerprint(JSON.stringify(list)), stories }, null, 2) + '\n';
 
 // sw.js's SHELL story files, written from stories/list.js (v171): its STORY_LIST's files (empty since v187: every story is a
 // package, whose files are its own) and STORY_EXTRA's (the studio), in that order. So adding or removing a page is its
@@ -198,5 +185,5 @@ if (wstale().length) {
   fs.writeFileSync(path.join(wdir, 'index.json'), windex);
   console.log(`wrote whatsnew/ (${wlist.length} releases, newest ${wlist.length ? wlist[0].replace(/\.json$/, '') : 'none'})`);
 }
-console.log(`wrote version.json (${version}, format ${format}, shell ${n} ${id}, ${list.length} stories${pkgs.length ? `, ${pkgs.length} moved into packages` : ''})` + (stamped !== index ? " and index.html's stamp" : ''));
+console.log(`wrote version.json (${version}, format ${format}, shell ${n} ${id}, ${list.length} stories)` + (stamped !== index ? " and index.html's stamp" : ''));
 warn();

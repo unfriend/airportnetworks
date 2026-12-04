@@ -117,7 +117,7 @@ try {
     const r = tool(['overlay', 'put', 'hello', '--root', G]);
     ok(r.code === 0 && /\| hello \| sent main\.js \|/.test(r.out), 'put: accepted, main.js sent (' + r.all.slice(0, 300) + ')');
     tool(['overlay', 'clear']);
-    const k = Object.keys(v.packages).find(x => x !== 'hello');
+    const k = Object.keys(v.packages).find(x => x !== 'hello') || 'airports';   // (no packages block since 4 December 2026: one made here)
     v.packages[k] = Object.assign({}, v.packages[k], { fp: '0123456789abcdef' });
     fs.writeFileSync(path.join(G, 'version.json'), JSON.stringify(v, null, 2) + '\n');
     const r2 = tool(['overlay', 'put', 'hello', '--root', G]);

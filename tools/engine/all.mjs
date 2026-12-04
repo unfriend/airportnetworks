@@ -6,10 +6,12 @@
 // screen's hooks), and --check also proves that each part the studio pastes is the same text, comments aside, in
 // stories/studio.js and in every built main.js whose e5_xr.js names it (the studio's built file has no comments)
 // Every package with a packages/<key>/src/build.mjs that uses the parts (it finds them as path.join(root, 'tools',
-// 'engine', 'parts.mjs')): those packages/order.json names first, in its order, then the rest (cellstress, crowds, dive,
+// 'engine', 'parts.mjs')): those whose story.json has an order first, by it, then the rest (cellstress, crowds, dive,
 // hello, zoom ...) by name. Then the shell's own headset Stories screen (tools/home/build.mjs: home.js, v268, which pastes
-// e5_xr.js's and e6_panels.js's parts: a part it pastes changed is a shell release, a VERSION bump). Last, the miniatures
-// (tools/lowpoly/build.mjs: lowpoly.js and every package's minis.js).
+// e5_xr.js's and e6_panels.js's parts: a part it pastes changed is a shell release, a VERSION bump), the studio, the
+// miniatures (tools/lowpoly/build.mjs: lowpoly.js and every package's minis.js) and, last, the index (tools/packages/
+// scan.mjs, 4 December 2026: so after a merge of a story's branch this one command makes everything current; a conflict
+// in packages/index.json is settled by it). It reads each story.json, not the index, which a merge may leave in conflict.
 // A build that reads another package's BUILT file (its main.js) must come after that package's build here; today none
 // does: pass pastes airports' and spatial's src/sets/model.js, the exposome airports' src/sets/model.js (cut by c-cut.mjs)
 // and ppicell's src/sets/cell.js: all sources, not built files.
@@ -21,16 +23,16 @@ import { parts } from './parts.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), tools = path.join(here, '..'), root = path.join(tools, '..');
 const check = process.argv.includes('--check');
 const uses = f => { const t = fs.readFileSync(f, 'utf8'); return t.includes("'../engine/parts.mjs'") || t.includes("/tools/engine/parts.mjs'") || t.includes("'tools', 'engine', 'parts.mjs'"); };
-let order = [];
-try { const o = JSON.parse(fs.readFileSync(path.join(root, 'packages', 'order.json'), 'utf8')).order; if (Array.isArray(o)) order = o.filter(k => typeof k === 'string'); } catch (e) { /* none: by name only */ }
 const named = fs.readdirSync(path.join(root, 'packages')).sort();
-const builds = order.concat(named.filter(k => !order.includes(k))).map(k => path.join(root, 'packages', k, 'src', 'build.mjs'))
+const place = k => { try { const o = JSON.parse(fs.readFileSync(path.join(root, 'packages', k, 'story.json'), 'utf8')).order; return Number.isInteger(o) ? o : Infinity; } catch (e) { return Infinity; } };
+const builds = named.map(k => [k, place(k)]).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([k]) => path.join(root, 'packages', k, 'src', 'build.mjs'))
   .filter(f => fs.existsSync(f) && uses(f));
 // (then home.js, the shell's headset Stories screen, tools/home/build.mjs; and the miniatures: lowpoly.js and every
 // package's minis.js, tools/lowpoly/build.mjs)
 if (fs.existsSync(path.join(tools, 'home', 'build.mjs'))) builds.push(path.join(tools, 'home', 'build.mjs'));
 if (fs.existsSync(path.join(tools, 'studio', 'build.mjs'))) builds.push(path.join(tools, 'studio', 'build.mjs'));
 builds.push(path.join(tools, 'lowpoly', 'build.mjs'));
+builds.push(path.join(tools, 'packages', 'scan.mjs'));
 let bad = 0;
 for (const f of builds) {
   try { execFileSync(process.execPath, [f, ...(check ? ['--check'] : [])], { cwd: root, stdio: 'inherit' }); }

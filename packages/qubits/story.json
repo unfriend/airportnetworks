@@ -18,5 +18,6 @@
   "list": "stories",
   "minis": "minis.js",
   "icon": "qubits.cube",
+  "order": 80,
   "needs": 270
 }

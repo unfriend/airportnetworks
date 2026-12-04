@@ -18,5 +18,6 @@
   "list": "stories",
   "minis": "minis.js",
   "icon": "mutation.tree",
+  "order": 90,
   "needs": 270
 }

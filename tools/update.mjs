@@ -115,7 +115,9 @@ srv = await serve(newDir);
   const nd = JSON.parse(fs.readFileSync(path.join(newDir, 'packages', 'airports', 'story.json'), 'utf8')).needs;
   const r = await page.evaluate(async () => {
     try { await HOST.live.check('test'); } catch (e) { /* asked below */ }
-    const S = HOST.live.state(), v = S.v || {}, e = (v.packages || {}).airports || (v.stories || {}).airports || {};
+    // (its needs as the page read it: version.json's packages block until 4 December 2026, the package index's entry since)
+    const S = HOST.live.state(), v = S.v || {}, pk = HOST.packages && HOST.packages.get && HOST.packages.get('airports');
+    const e = (v.packages || {}).airports || (v.stories || {}).airports || (pk && Number.isInteger(pk.needs) ? { needs: pk.needs } : {});
     return { n: HOST.shell && HOST.shell.n, ask: S.ask ? S.ask.kind : '', needs: +e.needs || 0, key: HOST.curKey, fp: HOST.fp && HOST.fp.airports };
   }).catch(e => ({ err: String(e) }));
   if (nd > r.n) report('the older shell reading the new release: a package needing a newer shell is asked about (Reload), not taken', !!r.ask && ['needs', 'shell', 'format'].includes(r.ask) && r.needs === nd && r.key === 'airports', JSON.stringify(Object.assign(r, { want: nd })));
@@ -205,12 +207,13 @@ if (narrUrl) { const ranges = await rangesOf(narrUrl); report('offline: a packag
 await page.evaluate(() => HOST.go('lbi'));
 await page.waitForFunction(() => HOST.curKey === 'lbi' && HOST.cur, null, { timeout: 30000 }).catch(() => {});
 report('offline: another story loads', await page.evaluate(() => HOST.curKey === 'lbi' && !!HOST.cur));
-// a story moved into a story package (v185: packages/order.json names it, its folder is there): its main.js was taken by
+// a story moved into a story package (v185: the order names it, its folder is there; the new tree's each story.json's
+// order, or packages/order.json in a tree before 4 December 2026, through tools/stories.mjs): its main.js was taken by
 // the worker's install (sw.js takeMains; v219 only when the page asked), so it opens offline though this page never
 // played it
 {
   let moved = '';
-  try { moved = (JSON.parse(fs.readFileSync(path.join(newDir, 'packages', 'order.json'), 'utf8')).order || []).find(k => k !== 'airports' && k !== 'lbi' && fs.existsSync(path.join(newDir, 'packages', k, 'main.js'))) || ''; } catch (e) { /* none yet */ }
+  try { moved = stories(newDir).order.find(k => k !== 'airports' && k !== 'lbi' && fs.existsSync(path.join(newDir, 'packages', k, 'main.js'))) || ''; } catch (e) { /* none yet */ }
   if (moved) {
     await page.evaluate(k => HOST.go(k), moved);
     await page.waitForFunction(k => HOST.curKey === k && HOST.cur, moved, { timeout: 30000 }).catch(() => {});

@@ -8,10 +8,10 @@
 //  2. fetches dev from GitHub (git fetch origin dev);
 //  3. builds the package (src/build.mjs), its miniatures if src/minis.js or src/props.json changed (tools/lowpoly/build.mjs
 //     --only <key>), the builds that read its sources (as the relay's --build finds them: packages/<key>/src/ named in
-//     another build.mjs), runs its own tests (src/test-*.mjs), node --check on the built files, the scan, and the release
-//     step a package needs (node tools/release.mjs with the same VERSION: version.json's entry for the package; a change
-//     to a package's files needs no new VERSION, docs/agents/packages.md), then the checks (the build's, the scan's and
-//     the release's --check) and tools/packages/check.mjs (with --load when Playwright is installed);
+//     another build.mjs), runs its own tests (src/test-*.mjs), node --check on the built files and the scan (packages/
+//     index.json; a change to a package's files needs no new VERSION and, since 4 December 2026, no run of
+//     tools/release.mjs: version.json holds no package; docs/agents/packages.md), then the checks (the build's, the
+//     scan's and the release's --check) and tools/packages/check.mjs (with --load when Playwright is installed);
 //  4. says when the words the voice speaks changed since the recording (the recording then no longer matches);
 //  5. commits (<key>: <sentence>), merges GitHub's dev if it moved on (a conflict in a generated file: GitHub's copy, then
 //     built again; in a source file: stops, the commit kept here), and pushes (never forced; a rejected push: fetch, merge,
@@ -77,7 +77,7 @@ for (const k of fs.readdirSync(abs('tools'))) if (exists(`tools/${k}/build.mjs`)
 for (const k of keys) if (k !== key && exists(`packages/${k}/src/build.mjs`)) readers.push({ build: `packages/${k}/src/build.mjs`, out: `packages/${k}/main.js`, pkg: k });
 const readerList = readers.filter(r => fs.readFileSync(abs(r.build), 'utf8').includes(`packages/${key}/src/`));
 // files this command writes besides the package's own (allowed to be changed already: a dry run's, say)
-const GEN = new Set(['packages/index.json', 'version.json', ...readerList.map(r => r.out)]);
+const GEN = new Set(['packages/index.json', ...readerList.map(r => r.out)]);
 const mine = f => f.startsWith(P) || GEN.has(f);
 
 function status() {
@@ -154,21 +154,10 @@ async function buildAndCheck(full, rebuild = []) {
   for (const f of [P + 'main.js', ...readerList.map(r => r.out), ...(story.minis ? [P + story.minis] : [])]) {
     if (exists(f) && spawnSync(process.execPath, ['--check', abs(f)], { stdio: 'inherit' }).status !== 0) stop(`${f} is not valid JavaScript (above).`);
   }
-  step('The index of packages and the release file');
+  step('The index of packages');
   const sc = node('tools/packages/scan.mjs', [], false);
   process.stdout.write(sc.out);
   if (!sc.ok || new RegExp(`\\b${key}\\b[^\\n]*(left out|skipped)`).test(sc.out)) stop(`the scan left your story out or failed (above): usually story.json. Check it, or ask the maintainer.`);
-  // (a package's change needs only version.json's entry for it: anything else the release step would write means the app
-  // has changes of the maintainer's not yet released, which are not this command's to publish; put back, and stop)
-  const keep = ['index.html', 'sw.js', 'whatsnew/index.json'].map(f => [f, readBuf(f)]), dirty0 = new Set(status().map(x => x.f));
-  const rl = node('tools/release.mjs', [], false);
-  process.stdout.write(rl.out);
-  if (!rl.ok) stop('tools/release.mjs refused (above). This is about the app itself, not your story: ask the maintainer.');
-  const extra = status().map(x => x.f).filter(f => !dirty0.has(f) && !mine(f));
-  if (extra.length) {
-    for (const [f, buf] of keep) if (buf && extra.includes(f)) fs.writeFileSync(abs(f), buf);
-    stop(`the release step also wanted to change ${extra.join(', ')}: the app itself has changes that are not released yet. Ask the maintainer.`);
-  }
   step('Checks');
   if (exists(P + 'src/build.mjs') && !node(P + 'src/build.mjs', ['--check']).ok) stop(`${P}main.js is not what its sources build: run this again; if it says so twice, ask the maintainer.`);
   const rc = node('tools/release.mjs', ['--check'], false);

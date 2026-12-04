@@ -1,13 +1,14 @@
 // Where each of the app's stories is (docs/packages-migration.md, G2): the one way the tests and tools find a story's
 // file, its sources, its build and its narrations, whether it is still a file of stories/ (stories/list.js) or has moved
-// into a story package (packages/<key>/, named in packages/order.json). A story that moves stays in every check.
+// into a story package (packages/<key>/, its story.json's order naming its place). A story that moves stays in every check.
 //   import { stories } from './stories.mjs';
 //   const S = stories(root);   // root: the app's folder (default: this file's parent's parent)
-//   S.list    the stories in the Stories screen's order (packages/order.json, else stories/list.js's, then the app's
-//             packages): { key, pkg, file, src, build, narrations, narration(lang), meta }
+//   S.list    the stories in the Stories screen's order (the packages whose story.json has an order, by it, ties by key,
+//             an introduction last, as tools/packages/scan.mjs orders the index; an old tree's packages/order.json when
+//             no story.json has one; then stories/list.js's): { key, pkg, file, src, build, narrations, narration(lang), meta }
 //   S.extra   the pages that are not stories (STORY_EXTRA: the studio; the design room until v217, parked), the same shape
 //   S.all     both; S.get(key) one of them (or a package of anyone's, by its folder), or null
-//   S.keys    S.list's keys; S.order: packages/order.json's list (empty when there is none)
+//   S.keys    S.list's keys; S.order: that order's keys (empty when there is none)
 // file: the story's file (stories/<key>.js or packages/<key>/main.js: built from src/, every story since December 2026), relative to root;
 // src: its sources' folder (tools/<key> or packages/<key>/src; null for a story without sources (none since December 2026; before, a hand-written one), whose src/ held only its
 // miniatures' sources); build: its build script or
@@ -26,8 +27,12 @@ export function stories(root = HERE) {
   const ctx = { self: {} };
   try { vm.runInNewContext(fs.readFileSync(at('stories', 'list.js'), 'utf8'), ctx, { filename: 'stories/list.js' }); } catch (e) { /* none */ }
   const L = Array.isArray(ctx.self.STORY_LIST) ? ctx.self.STORY_LIST : [], X = Array.isArray(ctx.self.STORY_EXTRA) ? ctx.self.STORY_EXTRA : [];
-  const oj = json(at('packages', 'order.json')), order = oj && Array.isArray(oj.order) ? oj.order.filter(k => typeof k === 'string') : [];
   const pkgMeta = k => json(at('packages', k, 'story.json'));
+  // (the order: each story.json's own since 4 December 2026; before, packages/order.json, read for an old tree)
+  const placed = (has('packages') ? fs.readdirSync(at('packages')).sort() : []).map(k => [k, pkgMeta(k)]).filter(([, m]) => m && Number.isInteger(m.order));
+  const oj = placed.length ? null : json(at('packages', 'order.json'));
+  const order = placed.length ? placed.sort(([a, x], [b, y]) => (!!x.intro - !!y.intro) || x.order - y.order || (a < b ? -1 : 1)).map(([k]) => k)
+    : oj && Array.isArray(oj.order) ? oj.order.filter(k => typeof k === 'string') : [];
   // (the branches for a story that is not a package, `stories/<key>.js` and the old `audio/` narrations, stay for old trees:
   // tools/update.mjs reads an old commit's tree through this file; no story in today's tree takes them)
   function one(key, meta, pkg) {
@@ -46,7 +51,7 @@ export function stories(root = HERE) {
   const list = [], seen = new Set();
   const add = (k, m, pkg) => { if (!seen.has(k)) { seen.add(k); list.push(one(k, m, pkg)); } };
   const inList = k => L.find(m => m && m.key === k);
-  // order.json first (every story, moved or not), then any listed story it leaves out, in stories/list.js's order
+  // the order first (every story, moved or not), then any listed story it leaves out, in stories/list.js's order
   for (const k of order) { if (inList(k)) add(k, inList(k), false); else if (has('packages', k, 'story.json')) add(k, pkgMeta(k), true); }
   for (const m of L) if (m && m.key) add(m.key, m, false);
   const extra = X.filter(m => m && m.key).map(m => one(m.key, m, false));

@@ -41,6 +41,7 @@ const FIELDS = {
   len: may(str), page: may(full), brand: may(full), sub: may(str), aria: may(full), thing: may(full), loading: may(full),
   authors: may(str), life: may(v => typeof v === 'boolean'), list: may(v => ['stories', 'experiments', 'hidden'].includes(v)), needs: may(v => Number.isInteger(v) && v >= 1),
   minis: may(v => str(v) && MINIFILE.test(v)), icon: may(mini), intro: may(v => v === true),
+  order: may(v => Number.isInteger(v) && v >= 0),   // (its place on the Stories screen, a whole number: tools/packages/SPEC.md, "The order")
 };
 const NEED = ['key', 'api', 'title', 'kick', 'col', 'desc'];
 const sjf = `${show}/story.json`;

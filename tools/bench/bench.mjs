@@ -305,11 +305,11 @@ function roomFor(job, ex) {
 // whole-step.js, and its results read back as one table (the owner's Quest 3, 30 November 2026: the every-story plan's
 // one stretch a chapter missed three slow stories that this run found)
 const WHOLE = 'whole story: ';
-// (all: packages/order.json's stories, then the rest of the Experiments set, as the index lists them)
+// (all: the index's order (each story.json's order), then the rest of the Experiments set, as the index lists them)
 function wholeKeys(keys) {
-  let idx = null, order = [];
+  let idx = null;
   try { idx = JSON.parse(readFileSync(join(ROOT, 'packages', 'index.json'), 'utf8')); } catch (e) { die('No packages/index.json: node tools/packages/scan.mjs'); }
-  try { order = JSON.parse(readFileSync(join(ROOT, 'packages', 'order.json'), 'utf8')).order || []; } catch (e) { /* none: the index's order */ }
+  const order = Array.isArray(idx.order) ? idx.order : [];
   const pk = (idx.packages || []).filter(p => p && p.key), known = new Set(pk.map(p => p.key));
   if (keys.length === 1 && keys[0] === 'all') return [...order.filter(k => known.has(k)), ...pk.filter(p => p.list === 'experiments' && !order.includes(p.key)).map(p => p.key)];
   for (const k of keys) if (!known.has(k)) die('No such story: ' + k + ' (packages/index.json has ' + [...known].join(', ') + ')');
@@ -514,7 +514,7 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
   whole <key ...|all> [--cap 1500] [--no-wait] [--dry] [--need xr|page] [--view ...] [--hs id] [--wait s]
                                             the whole story played from its first second and measured in 5 s slices until it
                                             opens explore mode (whole-step.js as a script step: a relay with --bench-scripts),
-                                            one job a story labelled "whole story: <key>"; all: packages/order.json's stories
+                                            one job a story labelled "whole story: <key>"; all: the index's ordered stories
                                             and the rest of the Experiments set; --cap: the most seconds a story plays
                                             (10 to 2600); waits, then prints the table below
   whole --read <id|file.json ...> | --read --label "whole story" [--against <id|file.json>[,...]]

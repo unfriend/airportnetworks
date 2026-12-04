@@ -18,5 +18,6 @@
   "list": "stories",
   "minis": "minis.js",
   "icon": "soil.soil",
+  "order": 120,
   "needs": 270
 }

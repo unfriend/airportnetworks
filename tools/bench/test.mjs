@@ -150,7 +150,7 @@ function XR_LYING(at) {
 // node tools/bench/test.mjs --only whole runs this alone (no browser, a few seconds): the jobs whole posts (--dry), the
 // refusals, whole-step.js's function driven by a pretend api, and --read and --against on records written here
 function wholeChecks() {
-  const idx = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'index.json'), 'utf8')), order = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'order.json'), 'utf8')).order;
+  const idx = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'index.json'), 'utf8')), order = idx.order || [];
   const want = [...order, ...idx.packages.filter(p => p.list === 'experiments' && !order.includes(p.key)).map(p => p.key)];
   let r = bench(['whole', 'all', '--dry']);
   const lines = r.out.trim().split('\n');

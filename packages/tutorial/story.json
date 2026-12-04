@@ -19,5 +19,6 @@
   "minis": "minis.js",
   "icon": "tutorial.guide",
   "intro": true,
+  "order": 200,
   "needs": 270
 }

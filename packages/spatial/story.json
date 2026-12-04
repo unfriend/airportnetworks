@@ -18,5 +18,6 @@
   "list": "stories",
   "minis": "minis.js",
   "icon": "spatial.cell",
+  "order": 160,
   "needs": 270
 }

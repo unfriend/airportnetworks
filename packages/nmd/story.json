@@ -18,5 +18,6 @@
   "list": "stories",
   "minis": "minis.js",
   "icon": "nmd.tower",
+  "order": 30,
   "needs": 270
 }

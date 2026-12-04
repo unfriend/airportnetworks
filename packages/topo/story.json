@@ -18,5 +18,6 @@
   "list": "stories",
   "minis": "minis.js",
   "icon": "topo.tower",
+  "order": 100,
   "needs": 270
 }
