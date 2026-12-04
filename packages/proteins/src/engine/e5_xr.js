@@ -9,27 +9,19 @@ Object.assign(XR, { pf: -1, pt: -1, pick: 'from', aiKey: '', ai: null, ccKey: ''
 //#use rayAngles startDrag dragGlobe xrPress xrPressScene xrRelease xrReleaseScene xrGrab xrGrabScene _gq carry
 //#use xrCarryScene xrResize xrPoint xrBallHit xrSceneHit xrDrag xrSticks _xUp xrBegin xrPosed xrPointed xrUpdate
 //#use xrExtraAlpha xrClickPick
-// how close the thumbstick brings the cell (the engine's xrPoint): 0.9 above its surface, as the hand-written story's
-const xrMinD = () => 1.9;
-// and how far: 5 above its surface, as the hand-written story's thumbstick (the engine's default, 40 from the middle, is far
-// beyond it)
-const XR_MAX_D = 6;
-// explore mode's view placed no nearer than the thumbstick brings it (a view shared from a page may be closer: the
-// cell would come to your face), and a drag turning east-west over cos(latitude), as the hand-written story's
-const XR_MIN_PLACE = 1.9, XR_DRAG_LAT = true;
-// the footer's Zoom: the distance above the surface times f, within 0.9 and 5 (the hand-written story's)
-function xrZoom(f) {
-  const c = orbit.cur;
-  orbit.from = c.slice();
-  orbit.to = c.slice(); orbit.to[2] = 1 + clamp((c[2] - 1) * f, 0.9, 5);
-  orbit.t0 = performance.now();
-}
+// what this story states to the shared headset parts instead of replacing them (docs/agents/shell.md, "What a story
+// states and what it hears"): the cell's middle comes no nearer than 1.9 (0.9 above its surface) and goes no farther than
+// 6 (5 above it), for the thumbstick, the footer's Zoom and where explore mode's view is placed (a view shared from a page
+// may be closer: the cell would come to your face); and a drag turns east-west over cos(latitude), as on a globe
+const XR_NEAREST = 1.9, XR_FARTHEST = 6, XR_DRAG_LAT = true;
+//#use xrMinD xrZoom xrOn
 //#use xrMsg xrStart xrOnReset xrEnterScene
-// a headset session begins: the highlights' tubes thicker
-function xrOnEnter() { GL.sets.cell.hlScale(1.4); }
+// a headset session begins: the highlights' tubes thicker; it is over: the tubes as thin as the page has them
+xrOn('enter', () => GL.sets.cell.hlScale(1.4));
+xrOn('end', () => GL.sets.cell.hlScale(1));
+//#use xrOnEnter
 //#use xrStars XR_AWAY_MS xrVisibility xrFreshStart xrAdopt xrEnded
-// the session is over: the tubes as thin as the page has them
-function xrOnEnd() { GL.sets.cell.hlScale(1); }
+//#use xrOnEnd
 //#use xrSetup
 // the shell's Stories screen and the sticks on a carried scene or panel (v270)
 //#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx
