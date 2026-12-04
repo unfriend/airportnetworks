@@ -30,6 +30,7 @@ const builds = named.map(k => [k, place(k)]).sort((a, b) => a[1] - b[1] || (a[0]
 // (then home.js, the shell's headset Stories screen, tools/home/build.mjs; and the miniatures: lowpoly.js and every
 // package's minis.js, tools/lowpoly/build.mjs)
 if (fs.existsSync(path.join(tools, 'home', 'build.mjs'))) builds.push(path.join(tools, 'home', 'build.mjs'));
+if (fs.existsSync(path.join(tools, 'layer', 'build.mjs'))) builds.push(path.join(tools, 'layer', 'build.mjs'));   // (v275: layer.js, the headset layer)
 if (fs.existsSync(path.join(tools, 'studio', 'build.mjs'))) builds.push(path.join(tools, 'studio', 'build.mjs'));
 builds.push(path.join(tools, 'lowpoly', 'build.mjs'));
 builds.push(path.join(tools, 'packages', 'scan.mjs'));
