@@ -62,6 +62,7 @@ The files an agent needs before it knows where to look; every file and folder is
 - `stories/list.js` - `STORY_EXTRA` (the studio); `stories/studio.js` and its two parts loaded on demand
   (`studio-convert.js`, `studio-edit.js`) are built from `tools/studio/`.
 - `home.js` - the shell's own headset Stories screen (`HOST.home`, v268), built from `tools/home/` (`docs/agents/shell.md`).
+- `layer.js` - the headset layer (`HOST.layer`, v275, an experiment): the example story's headset parts offered by the shell, built from `tools/layer/` (its border: `border.mjs`; `docs/agents/shell.md`, "The layer (experiment)").
 - `shared.js` - the shared-room client (`HOST.collab`, `HOST.room`) and the headset menu.
 - `sw.js` - the service worker (`VERSION`, `SHELL`); `version.json` and `whatsnew/` are written by
   `tools/release.mjs`, `whatsnew.json` by hand at every release.

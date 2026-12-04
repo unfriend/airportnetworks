@@ -47,6 +47,15 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `tools/home/` (never edit it by hand); a plain script tag after `shared.js` in `index.html`, stamped `home.js?v=<fp>` by
   `tools/release.mjs`, in `sw.js` `SHELL` and the relay's `APP_FILES` and `SHELL_FILES`. `docs/agents/shell.md`, "The start
   screen and the address".
+- `layer.js` - the headset layer (v275, an experiment, `HOST.layer`): the example story's headset parts
+  (`tools/engine/e5_xr.js`) in one function a story start calls, for a story that takes them from the shell instead of
+  pasting them (only `packages/hello`, behind its switch `hello.layer`); built by `node tools/layer/build.mjs` (never edit
+  it by hand), loaded on demand by `HOST.mods` (`layer`) through `HOST.layerFor`, in `sw.js` `SHELL`, the relay's
+  `APP_FILES` and `SHELL_FILES` and the shell's id. `docs/agents/shell.md`, "The layer (experiment)".
+- `tools/layer/` - `layer.js`'s sources (v275): `e5.js` (the `//#use` lines, `//#from <area>` naming a parts file),
+  `border.mjs` (the border as data: what a story hands in, what it gets back, each item core or open, api and oldest),
+  `make.mjs` (`declared()`, `layerText()`, a story build's `layered()` and `bindLine()`), `build.mjs` (`--check`, also the
+  story rules and a stale hand-in; `--use`: which stories take each border item).
 - `tools/home/` - `home.js`'s sources (v268): `home.src.js` (the home's own code), `e5.js` and `e6.js` (the `//#use` lines of
   `tools/engine/e5_xr.js` and `e6_panels.js`), `build.mjs` (the stand-ins for `XR`, `GL` and `XR_HERE`, then the parts, in
   one function; `--check`; `tools/engine/all.mjs` and `release.mjs --check` run it), `README.md`.
@@ -122,7 +131,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `bench.js` - the headset bench (`HOST.bench`, v232): bench mode (developer mode, `#dev=on&bench=on`) takes jobs from the
   relay's `--bench` and runs them (open, seek, explore, measure with perfrun's recorder, pretend rays, the eye's picture,
   borrowed settings, probes); loaded on demand (`HOST.mods`). Its line in a headset is drawn by `shared.js`
-  (`drawBench`). `bench/probes/<name>.js` (picks, scene, loads) and `bench/plans/<name>.json` (quick, dev, picking, near) are
+  (`drawBench`). `bench/probes/<name>.js` (picks, scene, loads, layer) and `bench/plans/<name>.json` (quick, dev, picking, near) are
   served by the site, never cached (`sw.js`), the relay's `APP_DIRS`/`APP_DEEP`. `relay/bench.mjs` - its jobs' store and
   checks (beside the notes, `.notes/.bench/`). `tools/bench/` - `SPEC.md` (the design), `bench.mjs` (the cloud's tool:
   status, send, run, whole, jobs, show, pic, devshot, cancel), `whole-step.js` (the whole-story run's script step,
