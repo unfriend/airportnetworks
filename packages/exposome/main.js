@@ -4378,12 +4378,15 @@ function xrPlaceLife() { return false; }
 // it never takes away the size of an overview (lo)
 function xrCap(R0, gx, gy, gz, dt) {
   const s = XR.size, R1 = R0 / s, lo = Math.min(R1, XR.baseR), b = XR.globeBase, now = performance.now();
-  const F = XR.fit || (XR.fit = { q: new THREE.Quaternion(), k: [], c: 0, t: -1e9 });
+  const F = XR.fit || (XR.fit = { q: new THREE.Quaternion(), k: new Float64Array(12), c: 0, t: -1e9 }), k = F.k;
   F.q.setFromUnitVectors(_xz, _xh.copy(b).negate().normalize()).multiply(_xq);
   let on = 0;
   for (let i = 0; i < SET_ORDER.length; i++) { const S = GL.sets[SET_ORDER[i]]; if (S.keepClear && S.group.visible) on += 2 ** i; }
-  const k = [R1, F.q.x, F.q.y, F.q.z, F.q.w, XR.target.x, XR.target.y, XR.target.z, b.x, b.y, b.z, on];
-  if (now - F.t > 200 || k.some((x, i) => x !== F.k[i])) { F.c = Math.max(lo, xrClear(b.x, b.y, b.z, 2 * R1, F.q)); F.k = k; F.t = now; }
+  const T = XR.target, q = F.q;   // (nothing made a frame: the key is compared and written in place)
+  const same = now - F.t <= 200 && k[0] === R1 && k[1] === q.x && k[2] === q.y && k[3] === q.z && k[4] === q.w && k[5] === T.x && k[6] === T.y &&
+    k[7] === T.z && k[8] === b.x && k[9] === b.y && k[10] === b.z && k[11] === on;
+  k[0] = R1; k[1] = q.x; k[2] = q.y; k[3] = q.z; k[4] = q.w; k[5] = T.x; k[6] = T.y; k[7] = T.z; k[8] = b.x; k[9] = b.y; k[10] = b.z; k[11] = on;
+  if (!same) { F.c = Math.max(lo, xrClear(b.x, b.y, b.z, 2 * R1, F.q)); F.t = now; }
   const c = F.c;
   XR.cap = XR.cap > 0 && dt !== undefined ? XR.cap * Math.pow(c / XR.cap, 1 - Math.exp(-dt / (c < XR.cap ? 0.12 : 0.5))) : c;
   const x = R1 / XR.cap;
