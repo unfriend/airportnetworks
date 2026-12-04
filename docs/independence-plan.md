@@ -14,6 +14,13 @@ moves to the main relay, or GitHub writes the list at each push to `main`); 2, "
 if we want them to be public we put them into git" (a relay's own stories are behind the relay's password: this
 overrides "public" wherever the text below says it, and makes S1 a two-step slice, the second with a small shell change);
 3, by hand; 4, yes (only on the relay's own address); 5, yes (no same-build check in rooms).
+On the main site, later the same day: "i would like to keep the github pages since that gives every user the option to
+easily host their own on pages without any extra steps, for now it is fine if i only have the stories on the relay things
+runnning on stories.lab.lbi-netmed.com since this is where internal testing would happen anyway". So the built story
+files and the package list stay in git (Pages from a branch must work with no build step, for forks too): **S3b is
+dropped, and S3a changes**: on a relay the list is dynamic; in git the list is written by one hand only (the release
+step), never by a story's branch, so two story branches still never meet in it. Its design is still to be drawn.
+A relay's own stories run on the test relay only for now (it needs a folder that survives a deploy).
 
 Facts checked for this plan:
 - A story gets engine parts only by name. parts.mjs:28-33 pastes the names listed in a story's `//#use` lines (hello's e5_xr.js has 9 such lines). Commit 899b720 (v270) had to edit 90 files to add one list line to every story.
