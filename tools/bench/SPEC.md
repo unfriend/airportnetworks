@@ -1494,6 +1494,8 @@ miss, js, calls, tri, view }], arms: { a: { n, mean, p95, miss, missPerSec, js, 
 the headset's `Date.now()` at each stretch's ends, for the helper's GPU rows). `packages/hello` gains the example switch
 `hello.many` (0 to 200 more cubes, default 0), documented in its README as *Switches for the bench*, the test's subject.
 A story that ships a switch says so in its README beside the switch's default.
+The shell's own switch: `home.bands` (`home.js`, v274; default false: a lit Stories card sent whole; true: only its
+outline's bands, v273's way; read each frame), described in `docs/agents/shell.md`.
 
 **23.3 The tool** (R): `node tools/bench/bench.mjs ab <story> <name> <a> <b> [--sec 10] [--rounds 2] [--order abba|abab]
 [--settle 2] [--t s [--play]] [--explore [--tab n]] [--rays sweep] [--view ...] [--hs id] [--no-wait] [--dry]` posts one

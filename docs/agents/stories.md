@@ -24,8 +24,8 @@
 - 1291: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
 - 1318: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
 - 1391: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1442: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (20.9 KB)
-- 1658: From CLAUDE.md (6.4 KB)
+- 1442: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (21.3 KB)
+- 1661: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1474,7 +1474,10 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
   A thing whose cost lands after the frame shows only as a frame late with the story's own work small: take it away to find it.
 - A texture the renderer draws for the first time costs the frame after (the fresh page's seventeen cards: 25 and 27 ms in
   two tries, 9 ms in one with them drawn unseen beforehand): draw a
-  new one once, unseen, ahead of time (the home's `warmTick`), and send a hover's light as bands (`P.hb`), not the card.
+  new one once, unseen, ahead of time (the home's `warmTick`). A hover's light sent as bands (`texSubImage2D` of four
+  strips and the mipmaps, v273's `P.hb`) was followed by a late frame on the Quest 3 (16 to 25 ms; one session, one story) where the whole card
+  sent (`texImage2D`) was not (9 to 11 ms; part 10 of the same file), so v274 sends the card whole again and keeps the
+  bands only behind the bench switch `home.bands`: measure a partial send against a whole one before trusting it.
 
 **The pointer's label (`xrTip`)**
 - The words change at most every 100 ms (`XR.tipT`; a fast sweep changed them about 45 times a second, each a redraw and an
