@@ -131,8 +131,7 @@ SETS.cell = function (K) {
 - Anchors (local units, arrays or functions giving arrays): every name in the table's columns for your stop, and the
   ones the stub has (below). The thread's node lights by the thread set; light it in your own look too.
 - `cam` views hold only at your rest (z = L, looking at your centre); hand-overs use the thread's views.
-- Nothing keeps clear of your head (v280 (the owner, 4 December 2026: "all the things should be freely explorable"); until v279 the zoom capped the headset's scale itself, `ZXR`),
-  no `keepOut`, never move `GL.rig`, never call `getWorld*`
+- No `keepClear` (the zoom caps the headset's scale itself), no `keepOut`, never move `GL.rig`, never call `getWorld*`
   or `updateWorldMatrix` on a camera, no `Math.random()` (`K.rng`).
 
 ## Numbers (`FACTS`, `src/sets/facts.js`)

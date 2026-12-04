@@ -88,9 +88,9 @@ Med (2025) (as cited on slides 34-35). Anatomy at textbook level; colour map: th
 - Every point carries a steady intensity, an uptake window, a blood transient (amplitude and arrival) and a
   disease response, so `body_pet` and `body_state` are evaluated in the vertex shader. `update` only sets
   uniforms, 24 node values and 12 tethers.
-- **Fill rate.** Sprite sizes are in local units and grow as perspective makes them however near (until 4 December
-  2026 they shrank below 1.6 units from the camera, down to half size, and were capped at about 1.4 degrees on
-  screen; the owner: "Take them all out"). Tissue sprites are 0.021 (up to 1.4 times larger in thin parts such as the forearms and feet)
+- **Fill rate.** Sprite sizes are in local units, but below 1.6 units from the camera they shrink with distance,
+  down to half size. They are also capped at about 1.4 degrees on screen, so the cap is the same on a phone and
+  in a headset. Tissue sprites are 0.021 (up to 1.4 times larger in thin parts such as the forearms and feet)
   and the skin glow sprites 0.03 at intensity 0.05. Two thirds of the tissue deeper than 0.045 is dropped,
   because under max blending it is no brighter than the tissue above it. Overdraw, measured as the reviewer did
   (flat additive 1/255 shader, readPixels, `tools/body_od.mjs`), in fragments per covered pixel, with fragments

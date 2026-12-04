@@ -11,7 +11,7 @@ Sources: each set's manifest (`packages/<story>/src/sets/<name>.md`) and code (`
 - **Controls** are the explore mode's rows of buttons; `explore(c)` turns the chosen values into param targets (the params it drives are listed).
 - **Anchors** are named points in the set's own frame for labels and camera targets; **labels** are the set's own, each shown by a rule on params.
 - Param names are prefixed with the set key, so the five keys that occur twice (`organs` in the PET and microanatomy stories, `tree` in the endotype and mutation stories, `tower` in the muscle and topology stories, `slide` in the microanatomy and topology stories, `net` in the endotype and soil stories) need a namespace (use `<story>/<key>` ids, as here) when a player mixes sets of different stories.
-- A story reuses a set by pasting its source into its build; the engine parts (camera, labels, explore, headset code) are each story's own and are not part of a set. A set needs from the engine: the kit `K` (`tools/engine/kit.js`), the params object every frame (`update(S, t, dt)`), the camera and label machinery for `cam`, `anchors` and `labels`, and, for sets with extra exports (`api`, `idle`, `finish`, `see`, `setRoom` ...), the calls named in their notes.
+- A story reuses a set by pasting its source into its build; the engine parts (camera, labels, explore, headset code) are each story's own and are not part of a set. A set needs from the engine: the kit `K` (`tools/engine/kit.js`), the params object every frame (`update(S, t, dt)`), the camera and label machinery for `cam`, `anchors` and `labels`, and, for sets with extra exports (`api`, `idle`, `finish`, `keepClear`, `see`, `setRoom` ...), the calls named in their notes.
 
 ## Overview
 
@@ -541,7 +541,7 @@ The motor unit from nerve to sarcomere, and the heart: spinal cord, motor and se
 - **Frame:** Read left to right, y up; ventral points right (+x). Heart centre (0.30, 0.29, -0.12).
 - **Size:** ~2.5 long (x -1.18 to 1.27, y -0.5 to 0.7).
 - **Data (none):** reads NMD_DATA.groups. Anatomy is drawn. Only the disease groups' names, colours and body site are read (for the Diseases on/off colouring).
-- **Cost and notes:** The heart is a signed distance field polygonised by surface nets as a job in slices (idle(dt), finish()); it fades in once built (about 0.4 s of work). Reused unchanged by the endotype story. Node cold build 448 ms.
+- **Cost and notes:** The heart is a signed distance field polygonised by surface nets as a job in slices (idle(dt), finish()); it fades in once built (about 0.4 s of work). keepClear is exported so a headset never brings a close view nearer than 0.35 m. Reused unchanged by the endotype story. Node cold build 448 ms.
 
 | param | range | default | eased | what it does |
 | --- | --- | --- | --- | --- |
@@ -571,7 +571,7 @@ Anchors (14): `cord`, `soma`, `ganglion`, `axon`, `myelin`, `nerve`, `junction`,
 
 Own labels (8): "Spinal cordgrey matter inside" at `cord`; "Motor neuronin the anterior horn" at `soma`; "Sensory neurondorsal root ganglion" at `ganglion`; "Axonin its myelin sheath" at `myelin`; "Neuromuscular junction" at `junction`; "Muscle fibrestriated" at `fibre`; "Sarcomereactin, myosin, titin" at `sarcomere`; "Heartthe same sarcomere" at `heart`.
 
-Other exports: `idle`, `finish`.
+Other exports: `keepClear`, `idle`, `finish`.
 
 ### `nmd/hpc`
 
@@ -616,7 +616,7 @@ One neuromuscular junction close up as a cut-away: a glass nerve bouton with ves
 - **Frame:** Up (+y) is the nerve, down the muscle. Cut plane z = 0.34 facing +z. Axon reaches up and left to about (-2.9, 2.3); the fibre's surface spreads to x +-5 for the wide view.
 - **Size:** ~2.4 across (x -1.2 to 1.2); 1 micrometre ~ 0.5 units; small parts drawn bigger than life.
 - **Data (mixed):** reads ENDO_DATA. The junction is drawn anatomy. Each endotype's place and genes (the clouds of up to 40 dots) come from the authors' data.
-- **Cost and notes:** Build ~0.3 s. Exports showPlace, genePos, geneGroups. Node cold build 354 ms.
+- **Cost and notes:** Build ~0.3 s. keepClear (with a function giving the cut-away's hidden region) keeps close views 0.35 m from the head in a headset. Exports showPlace, genePos, geneGroups. Node cold build 354 ms.
 
 | param | range | default | eased | what it does |
 | --- | --- | --- | --- | --- |
@@ -646,7 +646,7 @@ Anchors (32): `axon`, `terminal`, `vesicles`, `activezone`, `mito`, `endosome`, 
 
 Own labels (31): "Nerve endingof a motor axon" at `terminal`; "Synaptic vesiclesfull of acetylcholine" at `vesicles`; "Mitochondrion" at `mito`; "Basement membranein the cleft" at `lamina`; "Acetylcholine receptorson the crests" at `receptors`; "Junctional folds" at `folds`; "Muscle fibre" at `fibre`; "CHAT · SLC5A7 · SLC18A3making and recycling acetylcholine"; and 23 more.
 
-Other exports: `showPlace`, `genePos`, `geneGroups`.
+Other exports: `keepClear`, `showPlace`, `genePos`, `geneGroups`.
 
 ### `endo/net`
 

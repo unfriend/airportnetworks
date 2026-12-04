@@ -410,7 +410,8 @@ or anything per device; `apply(state())` gives `state()` back. Suggested hashes:
 `#soil&explore&tab=microbes&colour=guild&kind=12`, `#soil&explore&tab=network&mod=3&rho=0.7`,
 `#soil&explore&tab=network&split=line`, `#soil&explore&scene=web`, `&now=1` skips the glide.
 
-Headset: nothing keeps clear of your head (v280 (the owner, 4 December 2026: "all the things should be freely explorable")): a close view is as large as it asks. In a shared room the story shares only the state above; the shuffle and the split are
+Headset: no close view brings anything within 0.35 m of the eyes (the pore's bubble and the network at their close
+views; `keepClear` if needed). In a shared room the story shares only the state above; the shuffle and the split are
 state, not effects.
 
 ## Testing

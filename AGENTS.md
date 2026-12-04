@@ -98,7 +98,7 @@ then one section's line range, or Grep for the topic. After editing one, run `no
 | `docs/agents/shared-rooms.md` | shared rooms: the room's keys and `FORMAT`, circles, relay, peer to peer and on-device rooms, alignment, camera mode, the output page, the headset menu and its tabs, people's bodies, talk, the relay, the hooks every story keeps, the PC's trackers | touching `shared.js`, `relay/`, a story's `collab` hooks or `state()`, `tools/trackers/` |
 | `docs/agents/studio.md` | the studio: scenes, models and the converter, items and their features, editing, saving, examples, trackers | touching `tools/studio/`, `examples/` or the relay's scenes |
 | `docs/agents/packages.md` | story packages: the folder, `story.json`, the index, the shell's loading, the service worker's cache, publishing | touching `packages/`, `tools/packages/`, or the shell's loading of a package |
-| `docs/agents/stories.md` | how the built stories are made (kit, sets, build budget, life size) and each one's sets, data, permissions, spelling | touching any story or its `src/` |
+| `docs/agents/stories.md` | how the built stories are made (kit, sets, build budget, `keepClear`, life size) and each one's sets, data, permissions, spelling | touching any story or its `src/` |
 | `docs/agents/testing.md` | when each suite runs, what every smoke block and collab round protects (`--list` names the checks), the known red results, the test-writer's traps, the tools, useful URL hashes | running or changing a test, or judging what a change needs |
 | `docs/history.md` | version history and the owner's words behind the rules; the `FORMAT` history | wondering why a rule is as it is |
 
@@ -174,15 +174,14 @@ The detail files hold the reasons and the exact lines; these are the rules that 
 - Story code never moves `GL.rig` past `HOST.anchor`: check `HOST.anchor.held()` before re-placing and
   `HOST.anchor.locked(kind)` before letting the grip move anything. Moving with the sticks is the shell's:
   stories wait on `xrWalking()`. No story reads A or X (`buttons[4]`): it is the spaceship's boost.
-- In a headset nothing in any story moves, shrinks, caps or pushes a scene away because the wearer's head comes close,
-  and nothing fades, hides, is cut away or stops growing because it is near the eyes or the head (the owner, 4
-  December 2026: "all the things should be freely explorable"; of the parts that faded at the eyes, "Take them all
-  out"): the scene keeps the size and place its view, hands and sticks gave it, what you see close up is what
-  perspective gives, and a head may go into and through anything. Fades by far distance, detail by distance and the
-  scene's own fixed cuts stay (`docs/agents/stories.md`, "A free head"). The one exception, by the owner's decision of
-  the same day ("Keep it"): the flock's birds and the pass story's fish and sharks steer clear of a head as of a hand.
-  Add no new one. The life-size stories never move `GL.rig` and the grip moves only their panel (the pass story: the
-  school's holder, `XR.lifeOff`).
+- In a headset a close view is fitted once, to where the wearer's head was when the scene was placed (the rig's origin),
+  so that no `keepClear` set and no part a story's own cap guards comes nearer than 0.35 m to that point, as before
+  v280; after that nothing in any story moves, shrinks or pushes its scene away because a head comes close, and what
+  the hands do (moving, sizing) is never taken back by the fit. How a story looks close up, its fades, hides and size
+  limits near the eye, is part of its look and stays (the owner, 4 December 2026: "i do not want visual changes, just in
+  some cases the story model moved away when ones head got close"; `docs/agents/stories.md`, "A free head"). The
+  life-size stories never move `GL.rig` and the grip moves only their panel (the pass story: the school's holder,
+  `XR.lifeOff`).
 - The headset settings (labels, cards, free moving, subtitles, the two sound switches, panels, frame rate,
   refresh rate, automatic quality, occlusion and its smooth edges, moving with the sticks, menu sharing, my
   body, bodies, talk, the menu's level) are the shell's or the device's: never in a story's `state()` or

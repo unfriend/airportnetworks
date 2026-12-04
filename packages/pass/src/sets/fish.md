@@ -8,7 +8,7 @@ and seeking the story only changes the params.
 - **Water**: a dome drawn at the far plane (dark below, deep blue all round, lighter towards the surface, the sky through
   a rippling bright window overhead, the sun's glow); the surface far above (seen from above, as the camera rises, a dark
   sea); the seabed with sand and moving caustics, 26 rocks and 1,400 swaying blades of seagrass within 25 m; 18 slanted
-  light shafts from the surface (soft edges, swaying, flickering, as bright right in your eyes: until 4 December 2026 they faded within 3 m); 1,800 drifting specks that
+  light shafts from the surface (soft edges, swaying, flickering, none right in your eyes); 1,800 drifting specks that
   always stay round your head. Everything fades into the blue with distance (the same water colour on the fish).
 - **Fish**: 300 by default (30-600), one instanced batch, 0.27 m long: a counter-shaded body (dark back, silver flanks
   that glint when they turn towards the surface, pale belly), a forked tail and a dorsal fin; a wave runs down the body

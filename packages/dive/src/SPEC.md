@@ -133,9 +133,8 @@ Every set: `SETS.<name> = function (K) { ... }` returning the kit's set with `L`
 `update(S, t)`, `cover(Z)` (the fraction of the view its drawn content covers: analytic), `contains(p)` (an SDF test, for
 the child's ball), `tiers` (the Z of each tier boundary), `prime` (its geometries and textures in order), `counts(Z)`
 (draws, triangles, points, segments it will draw: declared, for test H) and `labels`. `update` reads `S.dz` (Z) and
-`DIVE.u` only; t only for small idle motion (glints, red cells drifting along a sinusoid, a function of t alone). Nothing
-kept clear of your head (v280, the owner: "all the things should be freely explorable"; until v279 the dive's own
-`xrCap` kept the core 0.35 m from your eyes In a ball), no `keepOut`, never move `GL.rig`, no `getWorld*` on a camera, no
+`DIVE.u` only; t only for small idle motion (glints, red cells drifting along a sinusoid, a function of t alone). No
+`keepClear` (the core and `xrCap` do that), no `keepOut`, never move `GL.rig`, no `getWorld*` on a camera, no
 `Math.random()` (`K.rng`), no geometry, material or texture made after load.
 
 | Set (`src/sets/`) | L | Detail band (Z) | What it draws | Source |
@@ -193,7 +192,7 @@ uniforms take the story time too: `dgrFrame(Z, t)` (city.js; the cloud shadows' 
   -5.1; the nucleus -5.1 (offset its label); a mitochondrion -6.0; the limit of light -6.7; a nuclear pore -6.9; a
   nucleosome -7.96; the double helix -8.7.
 - **Where.** The same objects on page, phone and headset, in the scene (children of `GL.world`, beside the view, facing
-  you by yaw as `zoomFacing`), so `XR.size` and resizing by hand never make the ruler lie. Phone width: the
+  you by yaw as `zoomFacing`), so `xrCap`, `XR.size` and resizing by hand never make the ruler lie. Phone width: the
   ladder shows its ticks, the bead and the two nearest names. The shell's labels setting 'hidden' hides landmark names
   only; ruler and ladder always show. In AR they sit on a small opaque dark plate. On a page each name and value has a
   soft dark shadow in its own quad, by Z where the scene behind is light (`SCALE.plate`, peak alpha 0.3; `DX_PLATE_PAGE`,
@@ -209,8 +208,8 @@ uniforms take the story time too: `dgrFrame(Z, t)` (city.js; the cloud shadows' 
 ## 7. Headset
 
 - Placement is the engine's `xrPlace` (the focus about 1.2 m ahead, 0.3 m right, 0.2 m below the eyes; `XR.baseR`
-  0.36 m), its scale the view's alone (until v279 the dive's own `xrCap` shrank it to keep 0.35 m from a head that
-  walked in; since v280 a head may walk into the core). The core is about 0.54 m across. The tilt E(Z) turns the
+  0.36 m), `xrCap` kept (0.35 m from where the head was when the scene was placed;
+  since v282 a head that walks in changes nothing, AGENTS.md). The core is about 0.54 m across. The tilt E(Z) turns the
   content about the focus; nothing else moves in the room.
 - VR: a backdrop gradient that is a smooth function of Z only (space black, dusk over the city, dark warm red in the
   body, deep teal in tissue and cell, violet-grey in the nucleus); a fixed floor ring of radius 1.2 m with four ticks
@@ -396,7 +395,7 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   its meaning (the view at the focus 0.72 m wide) and the ruler stays true. The content stands level (its up the room's
   up, its south towards you) at every Z: no tilt, no turn; the only motion is the growth about the focus, and the eye
   looks down on it from about 30 degrees. `xrPlaceLife` places it (the rig's turn only); no resizing, the grip moves the
-  panel only.
+  panel only, `xrCap` is not used.
 - **The clear room** (`DIVE.sur`, `diveCh`, `diveOut`): a half ellipsoid over the section plane (0.4 view units over the
   focus, 0.56 m under the eyes), 2.4 m about the focus's vertical and 1.8 m high: a dome, not a flat ceiling, so a level
   face rising through it (a cell's top, a layer of mitochondria) opens as a shrinking disc, never whole in one frame (the
@@ -404,10 +403,9 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   is a cone (radius at most 1.6 x 2.4 m x the share of the height left), so that disc shrinks at a steady rate to its
   last point (the skin, the envelope passing over you), not at a round top's square-root rate. Its wall is about 1.1 m
   behind the eyes at their height, 0.68 m over the head: at least 0.61 m from the eyes everywhere, the floor 0.56 m. It is
-  fixed in the room where the scene was placed (both eyes agree) and never follows the head: lean, crouch or step and
-  you come as near the wall, or into it, as you like (until 4 December 2026 a clear ball of 0.42 m about the head
-  itself, `uDHead`, cut away whatever came within it; the owner: "all the things should be freely explorable", and of
-  the parts that fade at the eyes, "Take them all out"). Inside the room nothing above the plane draws; outside it every level stands whole, out to the far sphere (8 m about the
+  fixed in the room (both eyes agree). Besides it, a clear ball of 0.42 m about the head itself (`uDHead`, from the
+  headset's pose every frame): whatever you lean, crouch or step, nothing draws within 0.35 m (test K `--lean`). Inside
+  the room nothing above the plane draws; outside it every level stands whole, out to the far sphere (8 m about the
   focus).
 - **Surfaces we pass through** (skin, the liver's capsule, the cell membrane, the nuclear envelope; the box of our cell):
   a shell sweeps outwards through the chamber: inside it is cut (fragment discard, as before), outside it stands whole.
@@ -476,8 +474,7 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   Explore in a headset uses the same mode. The page and the phone are unchanged.
 - **Tests.** `test-dive.mjs` B "cover around" (the chamber's floor) and H "budget around"; `shot.mjs --sur [--look
   fwd|up|back]` (the harness's `&sur&look=`: your eyes, fov 90), the pop sweep `--band <key> --sur`, and K
-  (`--clear [step]`): with the eyes where the room places them, nothing drawn nearer than 0.35 m at any Z (the
-  chamber's margin; a leaning head is not kept clear).
+  (`--clear [step] [--lean]`): nothing drawn nearer your eyes than 0.35 m at any Z, with the head moved too.
 
 ## 13. Open for the owner (defaults in force until answered)
 

@@ -36,7 +36,8 @@ direction `(-0.45, 0.6, 0.65)` in view space.
   `DIVE.medKey = true` in its factory, and `diveMed` then reads `DIVE_MED_KEY` (a deep wine, -2.6 to -6.45, darker than
   `DPAL.tissue.cyto`) for the backdrop, the clear colour, `uDFog` and `uDMed`. One switch for all three sets; every
   set's factory runs at load, so in the story (and the harness) it is always on.
-- **`diveClip(mat, { plane: false })`**: no section plane and, around you, no clear room: only the far sphere there, the core's radius and floor in a ball. For the leaf (the helix), which nothing lies
+- **`diveClip(mat, { plane: false })`**: no section plane and, around you, no clear room: only the clear ball about your
+  head and the far sphere there, the core's radius and floor in a ball. For the leaf (the helix), which nothing lies
   under. Mixes with the other options (`shell`, `pos`, `points`). Run `shot.mjs --clear` after using it.
 - **`mat.userData.diveAdd = true`** before `diveClip` (S5): an additive material drawn with `CustomBlending` (rgb one,
   one; alpha one, one minus source alpha; alpha = how much it glows) still fades as an additive one around you.

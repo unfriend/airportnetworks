@@ -263,9 +263,9 @@ glides at least 1.6 m/s at cruise in story time, and no stretch of more than 0.3
 These are story speeds; `narrate.mjs` slows each stretch by its own factor (at least 1.1), so the same rules are
 checked a second time in **real** time, with the final `NARRATION_SYNC` applied (a glide whose real speed drops under
 1.3 m/s is lengthened in story time, never slowed); the head never rises above `1.02 * 1.62` m standing.
-The viewer can walk up to the guide, and into it: nothing dims or hides it however near the head comes (until 4
-December 2026 a live guard capped its `power` at 0.3 within 0.6 m of its head and hid it within 0.35 m; the owner, of
-the parts that fade at the eyes: "Take them all out"). The network and markers are fixed props the viewer may walk
+Because the viewer can walk, a live guard (per device, never in state) keeps the clear zone: with the viewer's head
+within 0.6 m of the guide's head its `power` is capped at 0.3 and its halo off; within 0.35 m it is hidden (`hide:
+511`; the solver keeps running so it reappears in step). The network and markers are fixed props the viewer may walk
 into (their choice), but nothing moves towards the head.
 
 ### The timeline (`sets/script.js`)

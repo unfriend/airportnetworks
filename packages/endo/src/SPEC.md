@@ -259,9 +259,8 @@ Controls: View (Matrix / Tree / Distances / Endotypes). Explore API `api()`: `se
 Rename everything from the muscle story to this one: `HOST.register('endo', ...)`, the header comment (the poster
 and authors above), `packages/endo/audio/narration.mp3`, `SET_ORDER = ['motor', 'syn', 'net', 'tree']`, the shared-room
 hooks unchanged (see "Shared rooms" in `docs/agents/shared-rooms.md`: keep every hook line exactly), the headset code (`e5_xr.js`)
-unchanged except for "Stand in the gap" (below). Since v280 nothing keeps a scene clear of your head: every view's
-scale is the view's however near you come (the owner, 4 December 2026: "all the things should be freely explorable"); until v279 `motor` and `syn` exported `keepClear` and the
-headset kept them 0.35 m from your head (`xrClear`).
+unchanged except for "Stand in the gap" (below). The headset keeps the sets that export `keepClear` (`motor`,
+`syn`) at least 0.35 m from where your head was when the scene was placed (v282: never the live head) in every view but Stand in the gap (`xrClear`, as in the muscle story).
 
 **Chapters** (about 5:10; `CH` keys and times; the narration may later be recorded to these):
 1. `title` 0-14: title card over the motor unit ("Endotypes: one disease, many mechanisms").

@@ -49,7 +49,7 @@ Then 300 tissue regions lift off into a 3D embedding with loading arrows.
 | `tissue_a` | fade (applied by the engine) | 1 |
 | `tissue_graph` | network of neighbouring cells: thin dark lines join the nuclei and draw outwards from the zoom patch (radius 0.16 around it, 4,615 edges). It is a Delaunay-like triangulation that runs right across the glands, as on slide 40. Faint pulses run outwards through it. Lines fade as an edge gets shorter than about 6 px on screen (gone below 2 px), so at a distance they never merge into a blob. | 0 |
 | `tissue_mark` | multiplexed imaging: dark-field look, cells coloured by type. It spreads outwards from the zoom patch, with cells lighting up one by one, so in-between values look good. The lines turn light. | 0 |
-| `tissue_embed` | 300 regions lift off and fly to a 3D embedding in front of the slab (centre `[0, 0.03, 0.6]`). Regions near the zoom patch go first. Each cell rises a little and heads sideways towards its place at once, not straight out of the slab towards a close-up camera. Once lifted, a cell is a small round spark (about 2 px in radius in the `embed` view, as big as perspective makes it nearer: the swarm flies through the viewer's head; until 4 December 2026 a spark was capped at 9 px and faded within about 0.06-0.22 of the camera). Red blood cells and gland bodies fade as their own patch lifts. The slab fades to a faint, see-through glassy ghost (15% opacity, a dim tint of its look and a cool sheen at its cut edges). It stops writing depth, so nothing behind it is hidden from any side. Lifted cells drift gently round their places and the region glows breathe. Axes and five loading arrows grow from about 0.5. | 0 |
+| `tissue_embed` | 300 regions lift off and fly to a 3D embedding in front of the slab (centre `[0, 0.03, 0.6]`). Regions near the zoom patch go first. Each cell rises a little and heads sideways towards its place at once, not straight out of the slab towards a close-up camera. Once lifted, a cell is a small round spark (at most 9 px in radius; about 2 px in the `embed` view). Cells in flight fade out within about 0.06-0.22 of the camera, so the swarm never flies through the viewer. Red blood cells and gland bodies fade as their own patch lifts. The slab fades to a faint, see-through glassy ghost (15% opacity, a dim tint of its look and a cool sheen at its cut edges). It stops writing depth, so nothing behind it is hidden from any side. Lifted cells drift gently round their places and the region glows breathe. Axes and five loading arrows grow from about 0.5. | 0 |
 
 Every param looks right at 0, 0.5 and 1 and in between. Each look is a pure function of S and t. Time only
 drives the pulses on the network, the drift of lifted cells and the breathing glows (in the shaders, through
@@ -159,8 +159,7 @@ One control, View (label 'View'), with options Tissue (`section`), Cell network 
   230-325 ms, against about 220 ms for the review-2 version at the same load. The new network costs about 35 ms
   (k-nearest 11-18, Delaunay test 8-10, planar pass 12-19) instead of about 10. The broken-up septa cost about
   10 ms more.
-- The splats are point sprites; a slab cell fades from 250 to 400 px and where a close, edge-on cell would smear (the
-  flat stand-in's own limit); lifted cells grow as perspective makes them (since 4 December 2026). The foam adds a few
+- The splats are point sprites, capped at 400 px; lifted cells are at most 20 px. The foam adds a few
   operations per fragment, for gland cells only and only close up. Fill rate and comfort at very close range in
   a headset are untested on a device.
 
@@ -195,7 +194,6 @@ One control, View (label 'View'), with options Tissue (`section`), Cell network 
   - Cells in flight fade near the camera. I used `smoothstep(0.06, 0.22, -mv.z)` and tied the weight to the
     flight (`smoothstep(0, 0.08, f)`), not to the disc morph `q`. Cells are close to the eye early in the
     flight, while `q` is still small.
-  - (Both this fade and the next cap were taken out on 4 December 2026, the owner: "Take them all out".)
   - Lifted splats are capped at 9 px in radius, not 16. At 16, the view from the mark camera was still a dense
     field of 32 px discs (`tissue-fix2-m-1.png`). The normal `embed` view uses about 2 px, and inside the cloud
     (dist 0.9) about 6 px, so neither changes.

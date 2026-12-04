@@ -22,7 +22,7 @@
 - 1019: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
 - 1074: Moving with the sticks (5.3 KB)
 - 1124: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1171: The sticks while carrying (v270) (6.3 KB)
+- 1171: The sticks while carrying (v270) (6.2 KB)
 - 1229: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
 - 1316: Focus mode (3.4 KB)
 - 1348: Phones and tablets (`HOST.handheld`) (6.1 KB)
@@ -42,14 +42,14 @@
   - 2000: Reading notes in a headset (v148) (2.4 KB)
 - 2026: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
 - 2156: The headset bench (`HOST.bench`, `bench.js`, v232) (25.3 KB)
-- 2391: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2435: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2500: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2544: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2631: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2697: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2805: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2896: From CLAUDE.md (6.1 KB)
+- 2390: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2434: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2499: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2543: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2630: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2696: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2804: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2895: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -328,9 +328,9 @@ spatial, micro, mutation, ovary, qubits, soil, topo and zoom (`story.json` `"eng
   nobody built or proved (a part the text names may be missing, a part it dropped may still be pasted and called), and
   `HOST.live.behind()` guards only a page whose site already serves a newer shell. So raise `needs` when a build changes
   the story's text after `engine.js` changed; when `engine.js` changes and the story's text does not, `needs` stays (the
-  newer parts reaching an unchanged story is the point). `engine.js` last changed in v280 (the keep-clear parts out,
-  which changed every story's `//#use` lines), so every story in the form says 280; airports said 277 until the first
-  batch, which was wrong since v280.
+  newer parts reaching an unchanged story is the point). `engine.js` last changed in v282 (the keep-clear parts back,
+  fitted to where the scene was placed, which changed every story's `//#use` lines back), so every story in the form says
+  282; airports said 277 until the first batch, which was wrong since v280, and 280 until v282.
 - Why micro, mutation, ovary, qubits, soil and topo needed four newlines: four of each one's engine files (`e2_scene`,
   `e3_story`, `e4_explore`, `e6_panels`) ended in a `//#use` line with no newline after it, so in the whole program the
   last part ran straight into the next file's first line; no `//#from` line can stand between them, and the build
@@ -365,8 +365,8 @@ owner for airports, proteins and spatial (the three alike), who since v277 repla
 - `XR_NEAREST` (a number, the distance of the scene's middle in the view's units, `orbit.cur[2]`): the shared `xrMinD`
   gives it, so the thumbstick (`xrSticks`) and the footer's Zoom (`xrZoom`) stop there, and `xrPlace` places explore
   mode's view no nearer (a view shared from a page may be closer). Unstated: `xrMinD`'s own rule (the scene's closest
-  view, at most 0.9) and the placing down to 0.05, as before. Its longer name kept it apart from the keep-clear part's `XR_NEAR`
-  (0.35 m from the eyes; endo, nmd, exposome), gone since v280 ("A free head", `docs/agents/stories.md`).
+  view, at most 0.9) and the placing down to 0.05, as before. Not the keep-clear part's `XR_NEAR` (0.35 m from where the
+  head was when the scene was placed; endo, nmd, exposome), whence the longer name.
 - `XR_FARTHEST` (a number, the same units): the thumbstick and the footer's Zoom stop there. Unstated: 40.
 - `XR_DRAG_LAT` (a flag): the scene is a globe; `dragGlobe` turns east-west over max(0.3, cos(latitude)), so the surface
   stays under the ray near the poles. Unstated: the ray's angle.
@@ -1215,8 +1215,8 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
   their panel gets the sticks. The pass story's sea (`carrySea`) gets none. Explore mode's own stick (spin and zoom) waits
   while any controller carries (`!XR.ctrls.some(stkCarry)`), and so does the dive's zoom (`diveSticks`, outside Around you).
   Nothing a frame is allocated (`HS`, `_hsL`, `_hsR`, `_kq`, `_kv`, `_kh` are module scope).
-- **Any scene** can be sized up and pulled in by one hand as near to the head as you like (it could with two hands
-  already). Since v280 nothing keeps a scene clear of the head at all (AGENTS, the owner's rule of 4 December 2026).
+- **A `keepClear` scene** can now be sized up and pulled in by one hand to nearer than 0.35 m to the head (it could with two
+  hands already); AGENTS' rule is about close views. Accepted in the plan.
 - **Hints.** The grip words of the generic `xrHint` (e6_panels.js), the own hints of the stories that have them, the pass
   story's `xr.hint*` (English and German) and `HOST.room.gripHint` (shared.js) now say "Grip: carry it. Sticks: size and tilt
   (spin with Free moving off), push and spin; trigger swaps them" (the panel's and the life-size stories': "push and spin").
@@ -2275,9 +2275,8 @@ how the shell does it.
   the room, instances evenly up to 20,000, balls over 40 m and shader-placed instances left out) and moves the head with
   `HOST.xr.benchShift(v)` (`index.html`: the same offset space, its origin moved so the head reads at (0, 1.6, 0) plus `v`,
   still level; kept by the job's later placements, let go with the view): near to a third of its distance from the ball's
-  centre (the scene three times as large), inside to its centre. The scene never moves; the eye cameras are never touched. Inside puts the head where
-  a person may put it; since v280 no story caps its scale against the head, so near and inside measure the scene at the
-  view's own scale. Every `view` gains `near` (`by`,
+  centre (the scene three times as large), inside to its centre. The scene never moves; the eye cameras are never touched. Inside breaks the 0.35 m
+  `keepClear` distance on purpose; since v282 the stories' fits are for where the head was placed, so the shift changes no scale. Every `view` gains `near` (`by`,
   `r`, `d0`, `d`, `move`, `deg`, counts); `bench.mjs show` has a view column (FIXED, NEAR, INSIDE, AS IS). The step `ctl`
   (`key`, `value`) sets a built story's explore control through its own `ctlsOf` and `setCtl`, both checked against the
   scene's list first. Plan `near` (every story fixed, near and inside; crowds at 100k and 1M balls). Also v238: the page's
