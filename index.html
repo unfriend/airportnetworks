@@ -877,7 +877,7 @@ body.focus:not(.picking) #devCard #devBody { max-height: calc(100dvh - var(--fc-
 <button class="btn primary" id="xrgo" type="button" hidden>Enter VR to continue</button>
 <div id="loading"><div><span id="ldLine">Loading</span><div id="ldBar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span id="ldStep"></span></div></div>
 <div id="nogl">This app needs WebGL, which this browser has turned off.</div>
-<script src="stories/list.js?v=29a18efeb45ddd68"></script>
+<script src="stories/list.js?v=d2465406f54c33fd"></script>
 <script src="three.min.js"></script>
 <script>
 'use strict';
@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 275, id: '3b3924b076e8269b', format: 'networks-64' },
+  shell: { n: 275, id: '79fc23cba0880297', format: 'networks-64' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -3158,8 +3158,8 @@ HOST.loadSrc = function (key, pk, url) {
 // entry of HOST.list after the app's own (list: 'stories'), one of the Experiments screen (list: 'experiments', v188:
 // HOST.menu) or a hidden one (list: 'hidden': its address, HOST.go, and the Stories screen in developer mode), with pkg,
 // base, fp and iconUrl; HOST.meta finds both. One written for a newer Story
-// API (api above HOST.storyApi) or a newer shell (needs) is never loaded: its card says so. The index's order (packages/
-// order.json, v185: every one of the app's stories, moved into a package or not) sorts HOST.list, so a story keeps its
+// API (api above HOST.storyApi) or a newer shell (needs) is never loaded: its card says so. The index's order (written
+// by the scan from each story.json's order, v274; every one of the app's stories) sorts HOST.list, so a story keeps its
 // card's place when it moves; the packages it names are the app's own (app: true; icon names its stations' miniature,
 // intro marks an introduction, as in stories/list.js)
 HOST.storyApi = 1;
@@ -4937,7 +4937,7 @@ HOST.live = (function () {
     for (const m of HOST.packages.listed()) if (!next.some(x => x.key === m.key)) next.push(m);
     // (the story on show keeps its card, whatever the list now says)
     if (HOST.curKey && !next.some(m => m.key === HOST.curKey)) { const m = HOST.list.find(s => s.key === HOST.curKey); if (m) next.push(m); }
-    next.splice(0, next.length, ...HOST.packages.sort(next));   // (in the index's order: packages/order.json)
+    next.splice(0, next.length, ...HOST.packages.sort(next));   // (in the index's order: each story.json's order)
     if (!next.length || JSON.stringify(next) === JSON.stringify(HOST.list)) return;
     HOST.list.splice(0, HOST.list.length, ...next);
     HOST.listRev++;
@@ -5392,7 +5392,7 @@ HOST.unknown = (function () {
 <script>
 'use strict';
 // the Stories screen's cards, one per story (again when the list changes while the app runs: HOST.live). A story
-// package's card has its icon.png or a plain tile in its colour (one of the app's own, named in packages/order.json, a
+// package's card has its icon.png or a plain tile in its colour (one of the app's own, with an order in its story.json, a
 // story's card); in developer mode the hidden packages follow, dashed
 HOST.cards = function () {
   const box = document.querySelector('#picker .cards'), had = document.activeElement && document.activeElement.closest && document.activeElement.closest('#picker .card');
@@ -6451,7 +6451,7 @@ HOST.bare = (function () {
   HOST.live.init();
   // the story packages' index first: when the address names something that is not one of the app's own (#<key> of a
   // package), waited for 4 s at most; a start with no story named (the Stories screen, whose cards and first story may
-  // be packages since v185: packages/order.json) 1.5 s at most; a start of one of the app's own never waits, and a
+  // be packages since v185) 1.5 s at most; a start of one of the app's own never waits, and a
   // package that comes later still gets its card (HOST.packages)
   const appKeys = (self.STORY_LIST || []).concat(self.STORY_EXTRA || []).map(s => s && s.key);
   const named = [...hp.keys()].some(k => /^[a-z][a-z0-9-]{1,30}$/.test(k) && !hp.get(k) && !appKeys.includes(k));
