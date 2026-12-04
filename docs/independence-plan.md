@@ -50,7 +50,35 @@ core, open or temp, and `api` rises only when a core item changes, so the stable
 every layered story takes unchanged. Not decided (the owner's): whether more stories move. The next proof would be a
 story that replaces names of the layer (`node tools/layer/build.mjs --use`: airports replaces four, the dive and the
 muscle story eight each, the pass story eleven), then the panels (e6), whose ten hand-ins are marked temp. To undo the
-experiment: `shell.md` says what to take out.
+experiment: `shell.md` says what to take out. Superseded the same day (the next paragraph): the layer and
+`tools/layer/` were taken out in v277, so the commands named here are gone.
+
+**Later the same day: the route changed to the engine in the shell (networks-v276, v277).** Going over the design
+again, the owner: "i would like to put everything in the shell that is shared so that all improvements to the shell go
+directly into stories without rebuilding", "no second copy", "lets do airports as a pilot and once we are happy we do
+the rest", and on the studio: "studio should be part of the shell i think, but should be possible to split it off
+easily and of course it should also reuse panels and the other things that the stories reuse where possible". The goal
+in the owner's words: "a story can easily run inside the shell and if i for example make text rendering better on
+panels every story gets this without any changes on the stories side". So the layer (a separate running module with a
+border) is superseded; it was taken out in v277. Instead the shell keeps every shared part (`engine.js`,
+`HOST.engine`, packed from `tools/engine/`: all seven part files and the kit, the panels among them) and puts a story
+together each time it opens; a story's file holds only its own code and the names of the parts it uses
+(`docs/agents/shell.md`, "Stories put together when they open"). A story differs from the shared code by what it
+states (numbers, flags), by what it hears (events: `xrOn`) and by its content. Replacing a shared part stays possible
+during the transition, but each case is a to-do that goes to the owner as a multiple choice ("a lot of them are not
+needed in practice"). The pilot is airports. v276: put together by the shell; on the Quest the same frame time and an
+opening no slower (`docs/headset-runs-2026-12-03.md`, part 13). v277: the owner's four answers for airports, whose
+lines were the same in network medicine and the spatial interactome: the nearest and farthest view as two stated
+numbers (`XR_NEAREST`, `XR_FARTHEST`), the shared Zoom buttons, the globe drag as the flag `XR_DRAG_LAT`, the thicker
+routes through `xrOn('enter')` and `xrOn('end')`; the three stories now replace no part of the headset code (part 14).
+Shown once in a scratch copy: a shared part changed (a panel's text size), the app released, airports' own file not
+changed by one byte, and airports ran with the change. Trade-offs said to the owner: no hard wall (a story's own code
+can still reach the shell's internals); a shell change can break a story without the story changing, so every story is
+loaded once as a test before a release; one interface number (`HOST.engine.api`), frozen as stable only when stories
+from outside exist. Not decided (the owner's): whether the pilot is good enough for the rest to follow. Then: the nine
+stories that replace nothing in the headset code (hello, cellstress, crowds, micro, mutation, ovary, qubits, soil,
+topo) take the new form first; the other stories' replaced parts go to the owner as multiple choice, grouped by kind;
+the studio becomes its own folder that takes the shared parts from the shell as a story does.
 
 Facts checked for this plan:
 - A story gets engine parts only by name. parts.mjs:28-33 pastes the names listed in a story's `//#use` lines (hello's e5_xr.js has 9 such lines). Commit 899b720 (v270) had to edit 90 files to add one list line to every story.

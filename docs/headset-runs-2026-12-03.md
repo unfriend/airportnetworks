@@ -1012,6 +1012,226 @@ pilot's cost on its face; it does not show in frame time or GPU. Its cause is no
 - The first seconds after a story starts (every stretch begins 4 to 10 s after an opening), and a shared room.
 - When `engine.js` is fetched: the first probe already had it with endo open (see the probe).
 
+## 14. v277 on the Quest, 4 December 2026: three stories state their zoom limits and hear the session
+
+One Quest 3 (`qt3r5nuh`) in bench mode on the test site, release networks-v277 (`dev`, commit 2b4ce8a1), 120 Hz,
+nobody wearing it. v277 is the second step of the pilot "the engine in the shell". The shared headset parts now read
+what a story states (`XR_NEAREST` and `XR_FARTHEST`: the nearest and farthest the scene's middle comes, for the
+thumbstick, the footer's Zoom and the placing; `XR_DRAG_LAT`: the scene turns like a globe) and tell a story what it
+hears (`xrOn('enter', fn)` and `xrOn('end', fn)`: a headset session began, ended). Airports, network medicine
+(`proteins`) and the spatial interactome (`spatial`) lost their own copies of that code and now state 1.9 and 6, the
+flag, and two listeners (enter: the highlighted routes' tubes 1.4 times as thick; end: back to 1). The one change a
+user should see: the panel's Zoom buttons step by the distance from the scene's middle (times 1.3 or 1/1.3), as the
+thumbstick does, where they stepped by the height above the surface. The v275 layer experiment was taken out, and
+every story was rebuilt.
+
+**What was run.** After the push the headset reloaded itself onto v277 and posted its automatic every-story plan. All
+six parts were cancelled so the check could run first: part 1 (`20261204-162707-s02g`) was running and ended cancelled
+after 7 steps, none failed; the other five (`162709-n471`, `162709-meub`, `162709-7ftx`, `162708-wdd7`, `162708-n1zj`)
+were queued and never ran. The first send of the check was refused by the relay (a label over 80 characters, the
+sender's mistake; nothing ran). Sent again with a shorter label it ran as `20261204-162805-5543`: 41 steps, done,
+every step ok, 0 errors in its four measured stretches, taken 0.2 s after it was asked, ended after 201.7 s. Then the
+every-story run from the cloud (`node tools/bench/bench.mjs run dev`): `20261204-163236-azhu` (page part, 4 steps),
+`20261204-163237-h5cr` (199 steps) and `20261204-163237-aw54` (27 steps). All three done, every step ok, 0 errors in
+all 65 measured stretches. Failed steps in any job: none (0 of 41 and 0 of 230; 0 of the 7 of the cancelled part). The
+comparison is the same run on v276 (part 13) and on v275 (part 12), read from the same files as part 13. The three
+runs were on one headset at three different hours.
+
+The check job's steps: a probe, open tutorial, then for airports, proteins and spatial: open (airports also: seek to
+chapter 1, play, 2 s, a 20 s story stretch), explore, 8 s, a 15 s pretend-ray sweep measured, a script that reads the
+state, a script that works the shared Zoom, a script that shows a path between two ends, 3 s and a picture. Then micro
+and lbi, which state nothing: open, 5 s, the same state script. The headset was already in its AR session throughout,
+so every story adopted a running session as it opened: the tubes at 1.4 below show that the `enter` listener ran in a
+real session.
+
+**The probe.** Step 0, with airports open: engine api 1; modules loaded `occlusion ships notes perfRun bench engine`;
+`typeof HOST.layer` and `typeof HOST.layerFor` both `undefined` (the layer is gone); the shell's id `95347a02c14af545`
+(v277's).
+
+**What the three stories state, read in the real session.** Read after the story's explore mode had run 8 s and the
+ray sweep, by a script that calls the shell's own functions.
+
+| story | nearest (`xrMinD()`) | farthest (`XR_FARTHEST`) | drag flag | old names (`XR_MAX_D`, `XR_MIN_PLACE`) | listeners | session on | mode | tubes' scale | view's distance |
+|---|---|---|---|---|---|---|---|---|---|
+| airports | 1.9 | 6 | 1 | undefined, undefined | enter 1, end 1 | yes | explore | 1.4 | 3.15 |
+| proteins | 1.9 | 6 | 1 | undefined, undefined | enter 1, end 1 | yes | explore | 1.4 | 4.27 |
+| spatial | 1.9 | 6 | 1 | undefined, undefined | enter 1, end 1 | yes | explore | 1.4 | 4.39 |
+| micro (states nothing) | 0.3 | not stated (0) | 0 | undefined, undefined | none | yes | story | not read | 3.6 |
+| lbi (states nothing) | 0.9 | not stated (0) | 0 | undefined, undefined | none | yes | story | not read | 3.6 |
+
+The three stories read the same stated numbers and the same listeners; the two that state nothing have no listener, no
+drag flag and no farthest, and read the near value the shared code gives them (0.3 and 0.9, not 1.9). In none of the
+five does an old name exist any more.
+
+**The Zoom steps.** A script put the view's distance at a start value, called the shared `xrZoom` with a factor, and
+read the distance it aimed at; then the view was put back. Expected: the start times the factor, held between 1.9 and
+6.
+
+| call | expected | airports | proteins | spatial |
+|---|---|---|---|---|
+| from 3, in (1/1.3) | 2.308 | 2.308 | 2.308 | 2.308 |
+| from 2.5, out (1.3) | 3.25 | 3.25 | 3.25 | 3.25 |
+| from 2.2, in (1/1.3) | 1.9 (1.692 held at the nearest) | 1.9 | 1.9 | 1.9 |
+| from 5.5, out (1.3) | 6 (7.15 held at the farthest) | 6 | 6 | 6 |
+| the view put back | the distance before (3.15, 4.27, 4.39) | 3.15 | 4.27 | 4.39 |
+
+All twelve readings are as expected, to the last digit shown.
+
+**The path and the tubes.** A path was shown between two ends in each story (airports: indices 0 and 86; proteins: 85
+and 91; spatial: 0 and 104; the script names them by code or symbol). Each story then read: the path present (1), the
+tubes' scale 1.4 and the tube mesh present (1). Same in all three. The picture of each was sent to the owner and is
+not in the repository. Showing a path pulls airports' view back (its `runPath` flies to a wider view), so the globe is
+smaller there than in v276's picture; the placed view was the same (scale 0.33 against 0.32, 1.25 m away).
+
+**Frames.** The check job's stretches beside v276's pilot (ms; GPU and CPU are the adb helper's vrapi row for the
+step; calls and triangles a frame in the story's view, both eyes), and v277's airports stretches in the every-story
+run.
+
+| run | seg | frames | mean | p50 | p95 | p99 | longest | missed | longest stall | js ms/frame | GPU / CPU | fps (vrapi) | calls | tris |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| v277 check, airports | story, 20 s | 2393 | 8.38 | 8.36 | 9.08 | 10.18 | 41.59 | 16 | 41.6 | 1.19 | 48% / 35% | 119.7 | 11 | 44k |
+| v277 check, airports | rays, 15 s | 1799 | 8.34 | 8.35 | 9.27 | 9.73 | 16.94 | 1 | 16.9 | 1.29 | 89% / 36% | 120.4 | 12.7 | 44k |
+| v277 check, proteins | rays, 15 s | 1799 | 8.34 | 8.37 | 8.95 | 9.35 | 16.61 | 1 | 16.6 | 1.09 | 47% / 35% | 120.3 | 12.6 | 33k |
+| v277 check, spatial | rays, 15 s | 1799 | 8.34 | 8.36 | 9.05 | 9.55 | 16.05 | 1 | 16.1 | 1.53 | 59% / 36% | 120.3 | 25.5 | 108k |
+| v276 pilot, airports | story, 20 s | 2393 | 8.38 | 8.37 | 9.07 | 9.90 | 46.08 | 14 | 46.1 | 1.17 | 48% / 35% | 119.7 | 11 | 44k |
+| v276 pilot, airports | rays, 15 s | 1799 | 8.34 | 8.35 | 9.38 | 10.14 | 17.13 | 1 | 17.1 | 1.11 | 89% / 38% | 120.4 | 12.7 | 44k |
+| v277 every-story, airports | chapter 2 | 1195 | 8.39 | 8.36 | 9.04 | 10.22 | 44.67 | 9 | 44.7 | 1.13 | 47% / 34% | 119.5 | 10 | 44k |
+| v277 every-story, airports | into chapter 2 | 1199 | 8.37 | 8.37 | 9.10 | 10.54 | 16.37 | 7 | 28.7 | 1.15 | 48% / 34% | 119.9 | 10 | 44k |
+| v277 every-story, airports | rays, 10 s | 1198 | 8.35 | 8.38 | 9.22 | 9.67 | 16.10 | 2 | 16.1 | 1.19 | 85% / 36% | 120.3 | 12.7 | 44k |
+| v276 every-story, airports | chapter 2 | 1198 | 8.36 | 8.36 | 9.01 | 9.75 | 22.79 | 5 | 22.8 | 1.12 | 47% / 34% | 120.0 | 11 | 44k |
+| v276 every-story, airports | into chapter 2 | 1200 | 8.35 | 8.38 | 9.05 | 9.76 | 16.25 | 2 | 16.3 | 1.13 | 48% / 33% | 120.3 | 11 | 44k |
+| v276 every-story, airports | rays, 10 s | 1200 | 8.33 | 8.35 | 9.17 | 9.52 | 10.55 | 0 | 0.0 | 1.18 | 85% / 35% | 120.4 | 12.7 | 44k |
+
+The pretend rays gave 854 hovers and 0 presses in airports, 849 in proteins and 854 in spatial. Temperature 41 C all
+through the check job, battery 100 per cent on the charger (not charging). Over the whole job the headset's own figure
+was 116.7 fps; the low rows are the openings (below). Airports' check stretch against v276's pilot stretch (the same
+steps: a seek to chapter 1, 2 s, 20 s): mean 8.38 and 8.38, p95 9.08 and 9.07, missed 16 and 14, script 1.19 and 1.17
+ms, GPU 48% on both. Airports' rays: mean 8.34 on both, p95 9.27 and 9.38, script 1.29 against 1.11 ms (the same sweep
+in the every-story run gave 1.19 on v277 and 1.18 on v276, so the 1.29 reads as that job's, not a rise).
+
+Two things in the airports rows to say plainly. First, the 40 ms frame: the check job's story stretch, which starts 2
+s after the seek, holds one frame of 41.6 ms (v276's pilot: 46.1 ms in that stretch and 46.7 in another), and the
+every-story run's first airports stretch (chapter 2, 2 s after the opening) holds one of 44.7 ms; the other airports
+stretches on v277 top out at 16.1 to 17.1 ms (one stall of 28.7 ms). So the late frame at the first stretch after an
+opening or a seek is still there on v277, twice in five stretches (on v276 twice in nine, v275 none in three). Other
+stories hold 30 to 61 ms frames in all three runs (stretches over 30 ms: v275 4, v276 5, v277 6 of 65), so it is not
+only airports'. Second, the draw count: in the every-story run airports' two chapter stretches draw 10 calls and
+44,207 triangles on v277, where both earlier releases drew 11 and 44,375 in the same stretches (and the occlusion
+stretch 11 against 12); the check job's story stretch and the rays sweeps are 11 and 44,375 and 12.7 as before. One
+call and 168 triangles less in a story stretch, cause not looked for.
+
+**Openings** (ms; the check job's after tutorial, the every-story run's after the cdk5 page part).
+
+| opening | load ms | build ms |
+|---|---|---|
+| airports, v277 check job | 514 | 286 |
+| airports, v277 every-story run | 566 | 336 |
+| airports, v276 every-story run | 495 | 245 |
+| airports, v276 pilot's three | 567, 468, 420 | 290, 261, 256 |
+| airports, v275 every-story run | 521 | 324 |
+| proteins, v277 check job (v276 run: 312; v275: 463) | 267 | 92 |
+| spatial, v277 check job (v276 run: 456; v275: 441) | 424 | 187 |
+| micro, v277 check job | 1676 | 1373 |
+| lbi, v277 check job | 2559 | 2271 |
+| tutorial, v277 check job | 393 | 77 |
+
+Airports opened in 514 and 566 ms on v277, inside the 420 to 740 ms that v276's openings showed. Over the 20 other
+stories (not airports or the studio) the opening in the run was 1.01 times v276's at the median, quicker in 10 and
+slower in 10: no shift. Airports' build went 245 to 336 ms between the two every-story runs; its two v277 openings
+differ by 50 ms among themselves, v276's openings by 34 ms, so one opening each cannot call it.
+
+**Every story, v277 against v276** (`run dev`, the same plan: for each story a chapter-2 stretch after 2 s and a
+stretch 4 s before chapter 2 played into it; crowds chapter 1; the studio's bliss-xp example). Mean ms / p95 ms are
+the average of the story's two stretches (one for crowds and the studio); missed frames are listed a stretch (chapter
+2, then "into"); load is the story's opening in the run; js is script ms a frame, averaged the same way, for v275,
+v276 and v277. The same 22 stories as part 13.
+
+| story | v276 mean / p95 | v277 mean / p95 | v277 minus v276 | missed v276 | missed v277 | load v276 → v277 | js v275 → v276 → v277 |
+|---|---|---|---|---|---|---|---|
+| airports | 8.36 / 9.03 | 8.38 / 9.07 | +0.02 / +0.04 | 5, 2 | 9, 7 | 495 → 566 | 1.10 → 1.13 → 1.14 |
+| lbi | 8.39 / 9.45 | 8.41 / 9.39 | +0.02 / -0.05 | 8, 12 | 10, 13 | 1913 → 1996 | 2.19 → 2.55 → 2.46 |
+| nmd | 8.41 / 9.25 | 8.38 / 9.23 | -0.03 / -0.02 | 11, 9 | 4, 9 | 1179 → 1451 | 1.93 → 1.99 → 1.94 |
+| endo | 8.41 / 9.45 | 8.41 / 9.46 | -0.00 / +0.01 | 15, 8 | 14, 9 | 1673 → 1923 | 2.11 → 2.16 → 2.02 |
+| pet | 8.39 / 9.02 | 8.37 / 9.13 | -0.02 / +0.11 | 5, 8 | 0, 8 | 1780 → 1779 | 1.27 → 1.29 → 1.29 |
+| micro | 8.38 / 9.06 | 8.37 / 9.10 | -0.02 / +0.04 | 3, 12 | 1, 7 | 1788 → 1702 | 1.27 → 1.27 → 1.25 |
+| ovary | 8.42 / 9.20 | 8.40 / 9.15 | -0.02 / -0.05 | 10, 16 | 9, 9 | 1245 → 1241 | 1.31 → 1.36 → 1.32 |
+| qubits | 8.39 / 9.02 | 8.38 / 9.02 | -0.02 / +0.00 | 6, 12 | 4, 8 | 521 → 513 | 1.40 → 1.51 → 1.40 |
+| mutation | 8.41 / 9.22 | 8.39 / 9.22 | -0.02 / -0.00 | 9, 11 | 7, 9 | 501 → 465 | 1.55 → 1.58 → 1.56 |
+| topo | 8.38 / 9.09 | 8.38 / 9.16 | -0.01 / +0.07 | 7, 10 | 5, 9 | 974 → 986 | 1.44 → 1.46 → 1.44 |
+| pass | 8.38 / 9.43 | 8.37 / 9.39 | -0.00 / -0.04 | 2, 7 | 4, 7 | 1072 → 1100 | 1.58 → 1.62 → 1.56 |
+| soil | 8.40 / 9.39 | 8.39 / 9.19 | -0.01 / -0.21 | 4, 15 | 5, 18 | 885 → 1003 | 1.65 → 1.74 → 1.70 |
+| cdk5 | 8.43 / 9.26 | 8.39 / 9.23 | -0.03 / -0.03 | 10, 17 | 10, 9 | 527 → 517 | 1.50 → 1.56 → 1.56 |
+| exposome | 8.38 / 9.13 | 8.39 / 9.23 | +0.02 / +0.10 | 8, 4 | 6, 12 | 1999 → 2009 | 1.39 → 1.42 → 1.39 |
+| proteins | 8.36 / 9.02 | 8.36 / 9.00 | +0.00 / -0.01 | 1, 6 | 0, 7 | 312 → 295 | 1.13 → 1.14 → 1.13 |
+| spatial | 8.39 / 9.20 | 8.38 / 9.22 | -0.01 / +0.03 | 6, 9 | 7, 6 | 456 → 449 | 1.56 → 1.60 → 1.60 |
+| ppicell | 8.38 / 9.30 | 8.36 / 9.25 | -0.02 / -0.05 | 3, 14 | 4, 6 | 2686 → 2646 | 1.69 → 1.79 → 1.76 |
+| flock | 8.37 / 9.18 | 8.36 / 9.23 | -0.01 / +0.06 | 1, 9 | 1, 6 | 462 → 424 | 1.26 → 1.31 → 1.27 |
+| robots | 8.41 / 9.31 | 8.39 / 9.20 | -0.02 / -0.11 | 8, 15 | 10, 8 | 498 → 590 | 1.48 → 1.52 → 1.50 |
+| tutorial | 8.38 / 9.22 | 8.40 / 9.23 | +0.02 / +0.01 | 5, 11 | 9, 11 | 272 → 281 | 1.75 → 1.75 → 1.77 |
+| crowds | 8.41 / 9.07 | 8.40 / 9.16 | -0.01 / +0.09 | 11 | 11 | 424 → 503 | 1.33 → 1.34 → 1.30 |
+| studio | 8.36 / 9.12 | 8.35 / 9.13 | -0.01 / +0.01 | 6 | 2 | 378 → 607 | 3.20 → 3.25 → 3.09 |
+
+The rays stretch of every story is in the run too (22 stretches on each release): the mean differs by -0.004 ms on
+average (v277 8.3505, v276 8.3541, v275 8.3482) and the p95 by 0.00 (9.157, 9.156, 9.165). One stretch stands out on
+every release: ppicell's rays, v277 8.40 ms mean, p95 9.59, 12 missed, against 8.49, 10.21 and 22 on v276 and 8.36,
+9.44 and 4 on v275. The late run is smaller than on v276 and not gone: 12 is inside the spread of 13 missed frames
+between two stretches of one story, so it is not read as a fault of either release.
+
+**The spread.** Two stretches of the same story in the same run differ in their mean by a median of 0.03 ms (largest
+0.07) on v277 and 0.04 (largest 0.08) on v276; in p95 by 0.11 ms (largest 0.23) and 0.11 (largest 0.35); in missed
+frames by 4 (largest 13) and 6 (largest 11); in script time by 0.05 ms (largest 0.36, lbi) and 0.04 (largest 0.39).
+Against that, v277 minus v276 over the 22 stories: mean -0.008 ms on average (spread 0.015, every story between -0.03
+and +0.025); p95 0.00 on average (spread 0.07; from -0.21, soil, to +0.11, pet; lower on v277 in 10 of 22); missed
+frames -1.0 on average (spread 2.5, from -4 for ovary, cdk5 and the studio to +4.5 for airports). Every story is
+inside the spread in every column: no story is worse than v276 beyond it. Airports: mean +0.02, p95 +0.04, missed 5
+and 2 to 9 and 7 (+4.5, against a largest spread of 13), GPU 48% on both. The whole table is level with v276.
+
+**Script time over three releases** (the last column of the table; script ms a frame, average of the story's
+stretches). Averaged over the 22 stories: v275 1.593, v276 1.651, v277 1.611. v276 minus v275: +0.058 (higher in 21 of
+22; lbi +0.37, without lbi +0.044). v277 minus v276: -0.040 (lower in 19 of 22, from -0.16 for the studio to +0.02;
+without lbi -0.037). v277 minus v275: +0.018 (higher in 14 of 22, from -0.11 to +0.28 for lbi; without lbi +0.006).
+The ray sweeps agree in direction: 1.590, 1.651 and 1.626 over 22 sweeps (v277 lower than v276 in 13 of 21 stories).
+So the rise that part 13 found on v276 went mostly back on v277: about 0.7 of it in the story stretches (median over
+the 21 stories without lbi) and about 0.4 in the ray sweeps. It did not grow and it did not stay in full. It went back
+in stories that state or hear nothing new (qubits 1.40, 1.51, 1.40; the studio 3.20, 3.25, 3.09; endo 2.11, 2.16,
+2.02) as much as in the three that lost their copies (airports 1.10, 1.13, 1.14; proteins 1.13, 1.14, 1.13; spatial
+1.56, 1.60, 1.60: no fall in those three). lbi: 2.19, 2.55, 2.46 (stretches 2.35 and 2.02, then 2.75 and 2.36, then
+2.64 and 2.28). Per story the changes are of the size of the spread between two stretches (median 0.05 ms); the
+average over 22 is what shows the pattern. No frame time or GPU column moved with it. Its cause is still not known.
+
+**What this says**
+
+- Every step of every job ran and was ok (0 of 41 and 0 of 230 failed, 0 errors in the 65 stretches of the run and in
+  the 4 of the check job).
+- The three stories state 1.9 and 6, the flag 1 and have two listeners each, in a real AR session; micro and lbi state
+  nothing and have none; no old name is left in any of the five.
+- The shared Zoom steps came out exactly as the rule says in the three stories: 3 to 2.308, 2.5 to 3.25, 2.2 held at 1.9,
+  5.5 held at 6, and the view put back to where it was.
+- A path shown in each story gave tubes at 1.4 times, so the `enter` listener ran in a real session. That the `end`
+  listener puts them back to 1 was not tried here (the session never ended).
+- Frame time is v276's: airports' check stretch 8.38 ms mean, p95 9.08, 16 missed against 8.38, 9.07 and 14 on v276's
+  pilot; proteins and spatial rays 8.34 ms, 1 missed each, GPU 47% and 59%. In the 22-story run the mean is -0.008 ms
+  against v276 and no story is outside the spread in mean, p95 or missed frames.
+- Script time: the v276 rise (+0.058 ms) went about 0.7 back on v277 in the stories and about 0.4 in the rays; v277 is
+  +0.018 above v275. Cause unknown; the three stories that changed show no fall of their own.
+- The late frame of 40 ms or so at a first stretch is still there (41.6 and 44.7 ms in two of five airports stretches);
+  other stories show such frames in every release. Cause unknown.
+- Airports' chapter stretches in the every-story run draw one call and 168 triangles less than on v275 and v276; not
+  explained.
+- One run cannot show a difference smaller than the spread (0.03 ms in a mean, 0.1 ms in a p95, about 5 missed frames).
+
+**Not shown**
+
+- Nobody wore the headset: real controllers, pointing, grabbing, comfort and sound are untested (the rays were a pretend
+  sweep with 0 presses; no sound was listened to).
+- A real thumbstick moved to its stops, and a drag near a pole, were tried only in a pretend headset on a computer (the
+  smoke block that states the numbers), not on the Quest. The Zoom steps here come from calling the shared function, not
+  from pressing the panel's buttons.
+- The Paths tab's ends carried from the page into the headset, and the tubes thin again on the page after leaving the
+  session: the bench is always inside a session, so the `end` listener never ran.
+- The pictures are the left eye, where the headset lies, with the path shown; they are not a view from a worn headset.
+- A shared room, and an installed copy of the app (the headset ran the site as a page).
+
 ## Earlier in the same session
 
 On v264 and v265 (in `docs/session-2026-12-02.md`): the three rebuilt stories hold the same frame time as before
