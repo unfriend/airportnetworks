@@ -12,6 +12,8 @@ a shell file, loaded by `index.html` as `<script src="home.js?v=<fingerprint>">`
   the closed cards are also drawn and sent to the graphics chip in the background, one step every few frames (`warmTick`, paced
   by `WARM`, measured on the Quest; `HOST.home.warm = false` switches it off, `state().warm` says how far it is), so the
   first opening in a session that began inside a story, or after a story of the other set, has nothing left to draw.
+  Since v272 a held trigger, grip or pinch holds it back for at most `WARM.hold` (5 s) of one unbroken hold on that hand
+  (`handsBusy`: an unworn Quest's hand read a pinch for good); `HOST.home.warmHold` reads and sets that limit in ms.
 - `build.mjs`: the stand-ins the pasted parts expect of a story (`XR`, `GL`, `XR_HERE`), then the parts, then
   `home.src.js`, in one function.
 

@@ -27,6 +27,7 @@ Object.assign(H, {
   keep: true, back: null, keptFor: null, onKeptEnd: null, hostedN: 0, wasShow: false,   // (v270: hosted mode; keep: D12's switch)
   warm: true, wCur: null, wAt: 0, wLast: 0, wMin: 0, wGap: 0, wUp: null, wK: 0, wSweep: 0, wDraws: 0, wUploads: 0,   // (v271: warm)
   wJob: null, wWhy: '', sel: [false, false],   // (v271: the story's own build check, why the last due step waited, a pinch or grip held)
+  wHeld: [0, 0], wHold: null,   // (v272: when each hand's unbroken hold was first seen, 0 none; the hold limit's test and bench value, null WARM.hold)
 });
 const FRESH = 250;   // (ms: a hover older than this is gone; a press and its release must find the same card's region)
 const AWAY_MS = 3000;   // (the headset off for longer: a new wearer, placed in front again; as XR_AWAY_MS)
@@ -38,8 +39,9 @@ const AWAY_MS = 3000;   // (the headset off for longer: a new wearer, placed in 
 // step every frame missed 2 frames in 8 (a gap of 6 frames not measured yet). So one step (a draw, or an upload) in a
 // frame, the upload at least gap frames after its draw, each step in a frame that follows an on-time one, never while the
 // story still builds or primes its own sets; wait ms after a story's first frame in the session; sweep ms between two
-// looks at a drawn card whose signature may have changed (what it shows, hidden)
-const WARM = { wait: 1500, gap: 6, slow: 1.5, sweep: 120, font: 5000 };
+// looks at a drawn card whose signature may have changed (what it shows, hidden); (v272) hold ms: a trigger, grip or pinch
+// held on a hand holds the warming back for at most this long of one unbroken hold, then no longer counts (handsBusy)
+const WARM = { wait: 1500, gap: 6, slow: 1.5, sweep: 120, font: 5000, hold: 5000 };
 const quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
 // a hover still current: under FRESH ms old, or from this frame or the one before (a slow frame rate, a headless test)
 const fresh = h => !!(h && (performance.now() - h.at < FRESH || h.fr >= H.frames - 1));
@@ -374,7 +376,7 @@ function done(keep) {
 // story ends its own things (xrEnded); the menu's overlay and the ships are the story's to hand over then, not the home's
 function ended() {
   unlisten(); dropKept();
-  H.wCur = null; H.wUp = null; H.wJob = null; H.sel[0] = H.sel[1] = false;   // (v271: nothing of the last story or its cards held)
+  H.wCur = null; H.wUp = null; H.wJob = null; H.sel[0] = H.sel[1] = false; H.wHeld[0] = H.wHeld[1] = 0;   // (v271: nothing of the last story or its cards held)
   hideCards(); freeCards(); clearHands();
   H.mode = 'off'; H.s = null; H.msg = ''; H.show = false; H.back = null; H.src[0] = H.src[1] = null;
 }
@@ -397,7 +399,7 @@ function hosted(hook) {
     for (let i = 0; i < 2; i++) H.src[i] = srcAt(s, i) || (HOST.inputs && HOST.inputs[i]) || null;
     clearHands();
     H.msg = ''; H.frames = 0; H.hostedN++; H.wasShow = false;
-    H.wCur = null; H.wLast = 0; H.wMin = 0; H.wUp = null; H.wGap = 0; H.wJob = null; H.sel[0] = H.sel[1] = false;   // (v271: warming starts afresh in a new session)
+    H.wCur = null; H.wLast = 0; H.wMin = 0; H.wUp = null; H.wGap = 0; H.wJob = null; H.sel[0] = H.sel[1] = false; H.wHeld[0] = H.wHeld[1] = 0;   // (v271: warming starts afresh in a new session)
   }
   // the cards built at the story's first session frame, as its own xrSetup built them, never on a press (R-H7); kept ones
   // (leave, a story before) reused. With H.keep false (D12's switch) built at each opening and freed at each close
@@ -437,14 +439,20 @@ function onGpu(P) {
   try { const pr = HOST.renderer.properties.get(P.tex); return !!(pr && pr.__webglTexture) && pr.__version === P.tex.version; } catch (e) { return false; }
 }
 // (v271) a trigger or grip held on either hand, a gamepad's or a pinch's (the session's select and squeeze events): a
-// press or a carry may be on (the story's own; the home cannot see its carry)
-function handsBusy() {
+// press or a carry may be on (the story's own; the home cannot see its carry). (v272) Only for WARM.hold ms of one
+// unbroken hold on that hand, from when a due step first saw it: on the Quest 3 lying unworn (4 December 2026) a hand's
+// button 0 read pressed for good (why not known), so v271 never warmed there; a longer hold is
+// taken as stuck or forgotten (warming during a real carry measured about +0.3 to 0.5 ms of p95 for its 1.5 s)
+function handsBusy(now) {
+  const lim = H.wHold != null ? H.wHold : WARM.hold;
+  let busy = false;
   for (let i = 0; i < 2; i++) {
-    if (H.sel[i]) return true;
     const g = H.src[i] && H.src[i].gamepad, b = g && g.buttons;
-    if (b && ((b[0] && b[0].pressed) || (b[1] && b[1].pressed))) return true;
+    if (!(H.sel[i] || (b && ((b[0] && b[0].pressed) || (b[1] && b[1].pressed))))) { H.wHeld[i] = 0; continue; }
+    if (!H.wHeld[i]) H.wHeld[i] = now;
+    if (now - H.wHeld[i] < lim) busy = true;
   }
-  return false;
+  return busy;
 }
 // a story that is still loading (the loading card is up; its fade after is through within the wait), not handed its frame
 // yet, or still building or priming its own sets between frames (the engine's GL.jobPend and PRIME.q, each 1 ms a frame in
@@ -471,7 +479,8 @@ function warmTick(s, now, away) {
   const dt = H.wLast ? now - H.wLast : 0;
   H.wLast = now; H.wGap++;
   if (dt > 0.5) H.wMin = H.wMin ? Math.min(dt, H.wMin * 1.02) : dt;   // (the shortest frame of late: it creeps up 2 % a frame)
-  if (HOST.cur !== H.wCur) { H.wCur = HOST.cur; H.wAt = now + WARM.wait; H.wUp = null; }   // (a story's first frame here)
+  if (HOST.cur !== H.wCur) { H.wCur = HOST.cur; H.wAt = now + WARM.wait; H.wUp = null; H.wHeld[0] = H.wHeld[1] = 0; }   // (a story's first frame here)
+  if (H.show || away) H.wHeld[0] = H.wHeld[1] = 0;   // (v272: a hold's clock starts afresh after a Stories visit, away or a swap)
   if (H.warm === false || H.show || away || !XR.land.length || !XR.landGroup || now < H.wAt || H.wGap < WARM.gap) return;
   // the step due: an upload of the card drawn gap frames ago, as its canvas is now; else the first card round the arch not
   // drawn yet, or drawn and not sent; else, now and then, the next card looked at again
@@ -482,7 +491,7 @@ function warmTick(s, now, away) {
   const fr = s && s.frameRate > 0 ? 1000 / s.frameRate : 0, per = Math.max(H.wMin, 0.9 * fr);
   if (!(dt > 0 && dt < per * WARM.slow + 1)) { H.wWhy = 'late'; return; }   // (only after a frame that came on time)
   if (!XR.fontOK && now < H.wAt + WARM.font) { H.wWhy = 'font'; return; }   // (the cards' font first, as the opening would draw them)
-  if (handsBusy()) { H.wWhy = 'hands'; return; }
+  if (handsBusy(now)) { H.wWhy = 'hands'; return; }
   const sb = storyBusy();
   if (sb) { H.wWhy = sb; return; }
   H.wWhy = '';
@@ -601,6 +610,10 @@ HOST.home = {
   set keep(v) { H.keep = v !== false; },   // (D12's switch: false frees the hosted cards at each close)
   get warm() { return H.warm !== false; },
   set warm(v) { H.warm = v !== false; },   // (v271's switch, for the bench: false draws nothing before an opening, as v270)
+  // (v272, tests and the bench) the hold limit in ms (WARM.hold); a number of 0 or more sets it (Infinity: v271's way, any
+  // hold blocks), anything else puts WARM.hold back
+  get warmHold() { return H.wHold != null ? H.wHold : WARM.hold; },
+  set warmHold(v) { const n = typeof v === 'number' ? v : NaN; H.wHold = n >= 0 ? n : null; },
   enterBare, leave, exit, toBare, say, ray, press, release, recenter, xrPose, state, hosted, detach, cards,
   shown: () => (H.mode === 'bare' || H.mode === 'hosted') && H.show,
   hovered: i => fresh(H.hov[i === 1 ? 1 : 0]),
