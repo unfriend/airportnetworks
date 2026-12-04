@@ -2208,7 +2208,7 @@ if (runs('home')) {
             if (n > W.last) { if (W.lastAt) W.minGap = Math.min(W.minGap, W.frames - W.lastAt); W.lastAt = W.frames; }
             W.last = n; W.whys[S.warm.why] = (W.whys[S.warm.why] || 0) + 1;
             if (S.shown) W.shown++;
-            W.visible = Math.max(W.visible, HOST.home.parts().land.filter(P => P.mesh.visible).length);
+            W.visible = Math.max(W.visible, HOST.home.parts().land.filter(P => P.mesh.visible && P.mesh.material.opacity > 0).length);   // (v273: the unseen draw, opacity 0, is not shown)
             if (!W.doneAt && S.warm.of > 1 && S.warm.done === S.warm.of) W.doneAt = W.frames;
           };
           if (warm) await F.runUntil(() => W.doneAt, 60000); else await F.runUntil(() => W.frames >= 400, 60000);
@@ -2293,6 +2293,110 @@ if (runs('home')) {
       }
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'home: warm: ' + o));
+  });
+  // (v273) the opening and closing of a story's Stories screen in a headset (docs/headset-runs-2026-12-03.md, part 9): the
+  // address and the page's title stay as they are during the session (writing them made the Quest 3's browser miss the next
+  // frame, at every opening and closing) and are written once it ends; before the first opening every card was drawn once by
+  // the renderer, unseen (opacity 0, one at a time, put back the next frame: warm.used), so the opening has nothing new for
+  // the graphics chip; the opening sends no whole card (no card's texture version moves); a card lit by a ray, and unlit,
+  // sends only its outline's bands (P.hb, panelPatch), the light changing no pixel outside them; a shared room's address,
+  // going into one and out of it, is written at once (a stand-in HOST.collab.hash). Only airports: the shell's setUrl and
+  // the shared engine's panelTick are the same for every story and the studio. It fails on v272:
+  // the address and title change at the opening, no card is used before it, and a lit card is sent whole
+  await step('home: open frame: in a headset session the address and title wait for its end, the cards are drawn unseen before the first opening, which sends no whole card, and a lit card sends only its outline', async () => {
+    const ctx = await homeContext(), out = [];
+    try {
+      const hp = await ctx.newPage();
+      hp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message)));
+      hp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) out.push('console: ' + m.text()); });
+      await hp.goto(base + 'index.html#airports');
+      await hp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'airports' && HOST.cur && HOST.loading.built(), null, { timeout: 120000 });
+      const r = await hp.evaluate(async () => {
+        const F = window.__fp, o = {}, L = () => HOST.home.parts().land;
+        if (HOST.closePicker) HOST.closePicker();
+        HOST.cur.peek('xrStart("immersive-vr")');
+        const t0 = performance.now();
+        while (!(F.session && HOST.session === F.session && HOST.cur.peek('XR.on') && F.session.inputSources.length === 2)) {
+          if (performance.now() - t0 > 30000) return { err: 'no session' };
+          await new Promise(res => setTimeout(res, 20));
+        }
+        window.__away(0); window.__away(1);   // (no ray on a card)
+        // the warming and its unseen draws: at most one card shown at a time, never seen, each put back
+        const W = { seen: 0, many: 0, primed: 0 }, prev = F.onFrame;
+        F.onFrame = () => { if (prev) prev(); const v = L().filter(P => P.mesh.visible); W.many = Math.max(W.many, v.length); W.seen += v.filter(P => P.mesh.material.opacity > 0).length; W.primed += v.length; };
+        try { o.usedAt = await F.runUntil(() => { const w = HOST.home.state().warm; return w.of > 1 && w.used === w.of; }, 30000); } finally { F.onFrame = prev; }
+        await F.runUntil(null, 100);
+        o.W = W; o.warm = HOST.home.state().warm; o.opac = L().filter(P => P.mesh.material.opacity !== 1 || !P.mesh.frustumCulled).length;
+        const hist = { n: 0 }, rs = history.replaceState, ps = history.pushState;
+        history.replaceState = function () { hist.n++; return rs.apply(this, arguments); };
+        history.pushState = function () { hist.n++; return ps.apply(this, arguments); };
+        const at0 = { hash: location.hash, title: document.title }, ver0 = L().map(P => P.tex.version), nd0 = L().map(P => P.nd || 0);
+        try {
+          // the story's own Stories button, as a press on its main panel's region
+          await F.runUntil(() => HOST.cur.peek('XR.main.regions.some(r => r.id === "stories")'), 5000);
+          const b = HOST.cur.peek('XR.main.regions.find(r => r.id === "stories")');
+          if (!b) return { err: 'no Stories button' };
+          b.fn();
+          o.openFrames = await F.runUntil(() => HOST.home.state().shown && L().every(P => P.mesh.visible), 5000);
+          await F.runUntil(null, 200);
+          o.open = { hash: location.hash, title: document.title, hist: hist.n, onStories: HOST.onStories, later: HOST.urlLater,
+            whole: L().filter((P, k) => P.tex.version !== ver0[k]).length, drawn: L().filter((P, k) => (P.nd || 0) !== nd0[k]).length };
+          // a ray on the second card, then away: only its outline's bands sent, the whole card never; the light changes no
+          // pixel outside those bands (so the card on the graphics chip is the canvas), and unlit it is as before, exactly
+          const k = 2, P = L()[k], v0 = P.tex.version, pa0 = P.patched || 0, px = () => P.cx.getImageData(0, 0, P.cv.width, P.cv.height).data;
+          const diff = (a, b) => { const d = { n: 0, inside: 0 }; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { const q = i >> 2, x = q % P.cv.width, y = (q / P.cv.width) | 0; d.n++; if (x >= 32 && x < P.cv.width - 32 && y >= 32 && y < P.cv.height - 32) d.inside++; } return d; };
+          const A = px();
+          window.__aim(k, 0);
+          o.lit = await F.runUntil(() => P.hover === 'card' && (P.patched || 0) >= pa0 + 4, 3000);
+          o.light = Object.assign({ whole: P.tex.version - v0, patched: (P.patched || 0) - pa0 }, diff(A, px()));
+          const pa1 = P.patched || 0, v1 = P.tex.version;
+          window.__away(0);
+          o.unlit = await F.runUntil(() => !P.hover && (P.patched || 0) >= pa1 + 4, 3000);
+          o.dark = Object.assign({ whole: P.tex.version - v1, patched: (P.patched || 0) - pa1 }, diff(A, px()));
+          // Back to the story (the hook's back, as the header's Back to the story)
+          HOST.cur.peek('XR_HOME.back()');
+          await F.runUntil(() => !HOST.home.state().shown, 3000);
+          await F.runUntil(null, 200);
+          o.close = { hash: location.hash, title: document.title, hist: hist.n, onStories: HOST.onStories, later: HOST.urlLater };
+          // a change asked for in the session (here the Stories screen's address, as a set change asks for it) waits, and is
+          // written once the session ends
+          HOST.setUrl(true);
+          o.asked = { hash: location.hash, later: HOST.urlLater };
+          // going into a shared room in the session, and out of it, writes its address at once (Quest shared spaces go by the
+          // page's address); in it, an opening leaves the room's address as it is (a stand-in room address: no relay here)
+          if (HOST.collab) {
+            const real = HOST.collab.hash;
+            try {
+              HOST.collab.hash = () => '#s=OPNFRM';
+              HOST.setUrl(false);
+              o.join = { hash: location.hash, later: HOST.urlLater };
+              HOST.setUrl(true);
+              o.inRoom = { hash: location.hash, later: HOST.urlLater };
+            } finally { HOST.collab.hash = real; }
+            HOST.setUrl(false);
+            o.leave = { hash: location.hash, later: HOST.urlLater };
+            HOST.setUrl(true);
+          }
+        } finally { history.replaceState = rs; history.pushState = ps; }
+        await HOST.session.end();
+        const t1 = performance.now();
+        while (performance.now() - t1 < 5000 && !(!HOST.session && location.hash === '#stories')) await new Promise(res => setTimeout(res, 20));
+        o.ended = { session: !!HOST.session, hash: location.hash, title: document.title, later: HOST.urlLater };
+        o.at0 = at0;
+        return o;
+      });
+      if (r.err) out.push(JSON.stringify(r));
+      else {
+        if (!r.usedAt || r.W.seen || r.W.many > 1 || r.W.primed < r.warm.of || r.opac || r.warm.used !== r.warm.of) out.push('every card drawn once by the renderer before the first opening, unseen, one at a time, and put back: ' + JSON.stringify({ usedAt: r.usedAt, W: r.W, warm: r.warm, opac: r.opac }));
+        if (!r.openFrames || r.openFrames > 2 || r.open.whole || r.open.drawn) out.push('the opening shows every card at once and sends or draws none again: ' + JSON.stringify(r.open));
+        if (r.open.hash !== r.at0.hash || r.open.title !== r.at0.title || r.open.hist || !r.open.onStories || r.open.later !== true) out.push('the opening in a session leaves the address and title as they were (onStories at once, the address later): ' + JSON.stringify({ at0: r.at0, open: r.open }));
+        if (!r.lit || r.light.whole || r.light.patched < 4 || !r.light.n || r.light.inside || !r.unlit || r.dark.whole || r.dark.patched < 4 || r.dark.n) out.push('a card lit and unlit sends only its outline\'s bands, the light changing no pixel outside them, and unlit is as before: ' + JSON.stringify({ lit: r.lit, light: r.light, unlit: r.unlit, dark: r.dark }));
+        if (r.close.hash !== r.at0.hash || r.close.title !== r.at0.title || r.close.hist || r.close.onStories || r.close.later !== false) out.push('the closing in a session leaves the address and title as they were: ' + JSON.stringify(r.close));
+        if (!r.join || r.join.hash !== '#s=OPNFRM' || r.join.later !== null || r.inRoom.hash !== '#s=OPNFRM' || r.inRoom.later !== true || r.leave.hash !== r.at0.hash || r.leave.later !== null) out.push('going into a shared room in a session and out of it writes the address at once: ' + JSON.stringify({ at0: r.at0, join: r.join, inRoom: r.inRoom, leave: r.leave }));
+        if (r.asked.hash !== r.at0.hash || r.asked.later !== true || r.ended.session || r.ended.hash !== '#stories' || r.ended.later !== null || r.ended.title === r.at0.title) out.push('an address asked for in the session is written once it ends: ' + JSON.stringify({ asked: r.asked, ended: r.ended }));
+      }
+    } finally { await ctx.close(); }
+    if (out.length) errors.push(...out.map(o => 'home: open frame: ' + o));
   });
 }
 // The design room is parked since v217 (tools/design/README.md; the owner, 26 November 2026): not in STORY_EXTRA, no card,

@@ -22,10 +22,10 @@ const XR = { landN: 0, fontOK: 0, clear: true, inStory: false, stories: true, ma
 const GL = { get renderer() { return HOST.renderer; }, get rig() { return H.rig; } };
 let XR_HERE = '';
 // (Back to the story, and a press on its own card: v270, hosted in a story's frame, that story's way back (its hook's back,
-// xrLandingClose); bare, no story behind the cards: nothing. The cards set no P.fb or P.tick, so panelTick never fades)
+// xrLandingClose); bare, no story behind the cards: nothing. The cards set no P.fb or P.tick, so panelTick never fades;
+// (v273) their light alone is sent as bands (P.hb: the pasted panelSend and panelPatch)
 function xrLandingClose() { if (H.mode === 'hosted' && typeof H.back === 'function') H.back(); }
 function panelFade() { return null; }
-function panelSend() {}
 `;
 const out = [
   '// Built by tools/home/build.mjs from tools/home/ and the shared engine parts (tools/engine/): do not edit by hand.',

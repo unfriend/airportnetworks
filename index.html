@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 272, id: '53804946bf3ef3ab', format: 'networks-64' },
+  shell: { n: 273, id: '88ee49406dc3ce7a', format: 'networks-64' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -2071,6 +2071,9 @@ HOST.xr = (function () {
     // (v202: what the session was asked for and what it got, in every note's log: why a session has no layers)
     try { log('xr session', { mode, asked: last || [], got: Array.from(s.enabledFeatures || []), dropped: mode === 'immersive-vr' ? (X.noLayers ? X.note : '') : X.ar ? X.arNote : '' }); } catch (e) { /* only told */ }
     if (HOST.xr.sharpPrep) try { await HOST.xr.sharpPrep(s); } catch (e) { console.warn('Sharp text was not prepared:', e); }
+    // (v273) the address and the title that waited for the session's end (HOST.setUrl), once the story or the shell has
+    // put the page back; nothing when something wrote them since (the page's Stories screen opening: HOST.urlLater null)
+    { const q = HOST.quiet; HOST.quiet = true; try { s.addEventListener('end', () => setTimeout(() => { if (!HOST.session && HOST.urlLater !== null) HOST.setUrl(HOST.urlLater); }, 0)); } finally { HOST.quiet = q; } }
     return s;
   }
   async function ask(mode, extra) {
@@ -3288,7 +3291,7 @@ HOST.flightLoad = function () {
 HOST.quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
 HOST.mods = (function () {
   const FILES = { occlusion: 'occlusion.js', ships: 'ships.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js' }, M = {}, AGAIN = 30000;   // (perfRun: the performance run, v228, from developer mode or #perfrun; bench: the headset bench, v232, developer mode's #bench=on)
-  const MODS_FP = {"occlusion":"8a10c3111d464f7f","ships":"19f2415c1d21bb67","notes":"c5c4b4136224bddb","perfRun":"e618e84b1db225cc","bench":"37a974b0d687ec1a"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const MODS_FP = {"occlusion":"8a10c3111d464f7f","ships":"19f2415c1d21bb67","notes":"ab00a51ac8dc600a","perfRun":"e618e84b1db225cc","bench":"37a974b0d687ec1a"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   function linked(name) {
     const m = HOST[name];
     try {
@@ -4103,10 +4106,27 @@ HOST.menu = (function () {
 // screen (page or headset), #<key> in a story (#airports, #pet ...); in a shared
 // room #s=XYZ (the same on every headset there: Quest shared spaces are per page URL). It replaces the address, except
 // how = 'push' (the page's Stories screen closing onto a story: an entry of its own, so the back button comes back) and
-// 'back' (the Stories screen opened over such an entry: back to the one under it), HOST.hist
+// 'back' (the Stories screen opened over such an entry: back to the one under it), HOST.hist.
+// (v273) In a headset session the page is not seen, and a new address or title there made the browser miss the next
+// frame (17 to 20 ms on the Quest 3, its own work after the call, at every opening and closing of a story's Stories
+// screen: docs/headset-runs-2026-12-03.md, part 9): the address and the title wait for the session's end (HOST.urlLater,
+// written by the end listener of HOST.xr.request); onStories changes at once, and a shared room's address goes at once
+// too, into or out of one (Quest shared spaces go by the page's address; while in one the address is the room's and does
+// not change); how = 'push' or 'back' are a replace in a session anyway (HOST.hist: no entries while one runs), so only
+// whether it was the Stories screen is kept; how = 'now': at once (the shell's own Stories
+// screen as its session starts, HOST.home.enterBare: no frame drawn yet)
+HOST.urlLater = null;
+// the address for where you are (the Stories screen or the story), as setUrl writes it; (v273) a developer note taken in a
+// session reads it too (notes.js), the page's own address waiting for the session's end
+HOST.addr = function (stories) {
+  return (this.collab && this.collab.hash()) || (stories ? (this.menu.at === 'experiments' ? '#experiments' : '#stories') : '#' + this.curKey + (this.arrange ? this.arrange.tail(this.curKey) : ''));
+};
 HOST.setUrl = function (stories, how) {
   this.onStories = !!stories;   // (the Stories screen, page or headset: no story on show, for the menu's Panels row)
-  const h = (this.collab && this.collab.hash()) || (stories ? (this.menu.at === 'experiments' ? '#experiments' : '#stories') : '#' + this.curKey + (this.arrange ? this.arrange.tail(this.curKey) : ''));
+  const h = this.addr(stories);
+  const room = h !== location.hash && (/^#s=/.test(h) || /^#s=/.test(location.hash));
+  if (this.session && how !== 'now' && !room) { this.urlLater = !!stories; return; }
+  this.urlLater = null;
   if (!(how && this.hist[how] && this.hist[how](h))) this.hist.replace(h);
   this.chrome(stories);
 };
@@ -5344,7 +5364,7 @@ HOST.unknown = (function () {
 </script>
 <script src="sfx.js"></script>
 <script src="shared.js"></script>
-<script src="home.js?v=2de3dcbf29726283"></script>
+<script src="home.js?v=4ae37d6d3774d341"></script>
 <script>
 'use strict';
 // the Stories screen's cards, one per story (again when the list changes while the app runs: HOST.live). A story

@@ -7,46 +7,46 @@
 - 191: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
 - 242: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
 - 287: Loading, and taking over a headset session (3.1 KB)
-- 319: The start screen and the address (21.5 KB)
-- 516: Repeat and the slideshow (3.6 KB)
-- 554: Placement in the headset (4.4 KB)
-- 597: Labels, cards, free moving and subtitles (3.9 KB)
-- 634: The frame rate and the refresh rate (4.6 KB)
-- 676: Automatic quality (4.0 KB)
-- 714: Sharp text: the modes (4.0 KB)
-- 754: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 808: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 834: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 889: Moving with the sticks (5.3 KB)
-- 939: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 986: The sticks while carrying (v270) (6.2 KB)
-- 1044: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1131: Focus mode (3.4 KB)
-- 1163: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1222: Panels per story (1.4 KB)
-- 1243: Developer mode (`HOST.dev`) (4.5 KB)
-- 1286: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1367: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1412: The two sound switches and the narration switch (4.4 KB)
-- 1465: What plays when, and the background (2.3 KB)
-- 1498: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1531: Sounds inside the stories (phase 2) (4.5 KB)
-- 1573: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 1624: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 1687: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 1718: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
-  - 1750: Run logs (*Record a run*) (3.5 KB)
-  - 1785: Reading notes in a headset (v148) (2.4 KB)
-- 1811: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 1941: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
-- 2175: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2219: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2284: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2328: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2415: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2481: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2589: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2680: From CLAUDE.md (6.1 KB)
+- 319: The start screen and the address (24.4 KB)
+- 540: Repeat and the slideshow (3.6 KB)
+- 578: Placement in the headset (4.4 KB)
+- 621: Labels, cards, free moving and subtitles (3.9 KB)
+- 658: The frame rate and the refresh rate (4.6 KB)
+- 700: Automatic quality (4.0 KB)
+- 738: Sharp text: the modes (4.0 KB)
+- 778: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 832: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 858: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 913: Moving with the sticks (5.3 KB)
+- 963: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1010: The sticks while carrying (v270) (6.2 KB)
+- 1068: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1155: Focus mode (3.4 KB)
+- 1187: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1246: Panels per story (1.4 KB)
+- 1267: Developer mode (`HOST.dev`) (4.5 KB)
+- 1310: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1391: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1436: The two sound switches and the narration switch (4.4 KB)
+- 1489: What plays when, and the background (2.3 KB)
+- 1522: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1555: Sounds inside the stories (phase 2) (4.5 KB)
+- 1597: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 1648: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 1711: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 1742: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
+  - 1774: Run logs (*Record a run*) (3.5 KB)
+  - 1809: Reading notes in a headset (v148) (2.4 KB)
+- 1835: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 1965: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
+- 2199: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2243: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2308: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2352: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2439: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2505: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2613: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2704: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -460,6 +460,29 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
       ms and sets it: a number of 0 or more (`Infinity`: v271's way), anything else puts `WARM.hold` back. The smoke step
       *home: warm* checks a fresh hold blocks, the same hold older than the limit (set to 200 ms) no longer does, released and
       pressed again it blocks again, and the same for a grip's `squeezestart` on the controller group.
+    - **The opening's second frame (v273)**: every opening and closing of a story's Stories screen on the Quest 3 had one
+      frame of 16 to 19 ms (the second; 25 to 27 ms on a fresh page), cards warm or cold (`docs/headset-runs-2026-12-03.md`,
+      part 9). The story's own frame took 2 to 4 ms there and no story panel was drawn; the time was the browser's own,
+      after `HOST.setUrl` wrote a new address and the page's title (`xrUpdate` calls it when `XR.stories` flips). Since v273
+      `HOST.setUrl` in a headset session changes `HOST.onStories` at once and leaves the address and title for the
+      session's end (`HOST.urlLater`, written by the `end` listener that `HOST.xr.request` adds, quietly, once the page is
+      the page again; nothing when something wrote them since); into or out of a shared room's `#s=XYZ` it writes at once
+      (Quest shared spaces go by the page's address; while joined the address is the room's own and does not change), and
+      `how = 'now'` writes at once (`enterBare`, as the session starts). `how = 'push'` and `'back'` are not kept for the
+      end: `HOST.hist` makes no entries during a session anyway, so they were a replace there before v273 too. The address
+      for where you are is `HOST.addr(stories)` (setUrl writes it); a developer note taken in a session records
+      `HOST.addr(HOST.urlLater)` as its `url` (`notes.js`), not the page's address, which still holds the session's start.
+      Two smaller things the same runs found, both in `home.js`: a fresh page's first opening drew the seventeen cards for
+      the first time in one frame (the render 3.4 to 3.8 ms, the next frame 25 ms), so `warmTick` has a third step, after
+      a card's upload: the card drawn once by the story's render, unseen (opacity 0, `frustumCulled` off, one card a step,
+      put back by `unprime()` at the next `hosted()` and by `hideCards`, `freeCards`; `P.wUsed` holds the texture version
+      the renderer drew, set by the prime step and by the card mesh's `onAfterRender` (so a card out of view at an opening,
+      culled and not drawn, is not marked and is still primed later); `state().warm.used` and `primes`); and a card lit by a ray (the
+      lying headset's left hand lights the pet card at every opening) was drawn and sent whole in the opening's frame: a
+      card now has `P.hb` (`XR_LAND.hb`, its outline's four bands) and `panelTick` paints it whole but sends only those
+      bands (`panelSend`, `panelPatch`, now pasted into the home) when its light alone changed; the light changes no pixel
+      outside them. Smoke step *home: open frame* checks all three, and a stand-in room's address going in and out at
+      once (airports only: setUrl and panelTick are the same for every story and the studio); it fails on v272.
     - Pointing and pressing run as in bare mode (`ray`, `press`, `release` accept `'hosted'` as well as `'bare'`); a card
       that fails to open says its reason on the header (`HOST.home.say`) with the story behind it staying, because
       `HOST.bare.failed` and `HOST.start`'s `newer()` and failure paths now call it whenever a session is on. It stands left
@@ -508,8 +531,9 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
   focus mode's Text, explore's drawer: `HOST.hist.closeOne()`) and puts the story's entry back. On the Stories screen
   and in a story opened by a link (nothing of ours under it) back leaves as ever, and a new address typed in changes
   nothing. No entry per chapter, explore change, swap (`HOST.swap` keeps the entry) or story the room or Repeat starts;
-  a shared room's `#s=XYZ` stays on both entries. In a headset session nothing changes (the address replaced). Untested
-  on real phones (Android's back, iOS's swipe).
+  a shared room's `#s=XYZ` stays on both entries. In a headset session nothing changes (the address replaced), and since
+  v273 the address and title wait for the session's end (`HOST.urlLater`; a room's address goes at once; above, "The
+  opening's second frame"). Untested on real phones (Android's back, iOS's swipe).
 - The shell talks to stories with window events `storypause` and
   `storyrestart`.
 

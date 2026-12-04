@@ -138,7 +138,10 @@ function panelDepth(P, inScene) {
 // the menu's Story tab shows the story's two panels, so those go on while it does: HOST.collab.mirroring, and a shell
 // without it keeps them going); a card of the Stories screen not drawn yet waits its turn, two first draws a frame at
 // most (XR.landN, counted from xrUpdate), so opening the screen is not sixteen cards and 35 MB in one frame; and a text
-// fade alone sends only the rows that moved (panelFade, panelSend)
+// fade alone sends only the rows that moved (panelFade, panelSend); (v273) on a panel with P.hb (a Stories card: the bands
+// its light, the outline, is drawn in), a change of what is pointed at alone is painted whole (a clipped stroke comes out a
+// shade different) but sends only those bands, the rest being as it was: a card lit as the screen opened was a whole card
+// sent in that frame, a missed frame on the Quest 3 with two of them
 function panelTick(P, now, force) {
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) return;
   if (!force && now - P.t < 60) return;   // (the throttle before the signature: P.sig() builds a string each call)
@@ -146,8 +149,9 @@ function panelTick(P, now, force) {
   if (s === P.last) { P.t = now; return; }   // (v236: the throttle counts from this look too, or an unchanged panel built its signature every frame)
   if (P.cap && !P.nd && !force && XR.landN >= 2) return;
   P.t = now;
-  const R = P.last && base === P.base ? (P.fb ? panelFade(P) : P.tick ? [P.tick] : null) : null, clip = R && P.fb;   // (P.tick: the foot's clock, v236)
-  P.last = s; P.base = base; P.fb = null;
+  const lit = !!(P.hb && P.nd && P.last && sg === P.sg && XR.fontOK === P.fo && P.hover !== P.hv);   // (the light alone changed)
+  const R = lit ? P.hb : P.last && base === P.base ? (P.fb ? panelFade(P) : P.tick ? [P.tick] : null) : null, clip = R && P.fb;   // (P.tick: the foot's clock, v236)
+  P.last = s; P.base = base; P.fb = null; P.sg = sg; P.fo = XR.fontOK; P.hv = P.hover;
   const ctx = P.ctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // (v236) a fade alone is painted only inside its bands too (clipped; the drawing calls all run, so P.regions and P.fb
@@ -231,7 +235,8 @@ const XR_STORIES = HOST.list;
 // in two rows on an arc in front of you while the story itself is hidden.
 // Its heights over your eyes (the rig): the header's middle, and the middles of the cards' two rows (0.461 m tall,
 // 0.05 m apart, the upper one's top 0.03 m under the header), so it reaches from 0.56 m above your eyes to 0.61 m below
-const XR_LAND = { head: 0.475, rows: [0.13, -0.38] };
+// hb: the bands of a card (640 x 820) its light is drawn in, its outline and colour bar (drawLandCard; panelTick, v273)
+const XR_LAND = { head: 0.475, rows: [0.13, -0.38], hb: [[0, 0, 640, 32], [0, 788, 640, 32], [0, 32, 32, 756], [608, 32, 32, 756]] };
 //#part xrLandingSetup
 function xrLandingSetup() {
   XR.land = [];
@@ -265,6 +270,7 @@ function xrLandingCards() {
     const row = k < per ? 0 : 1, m = row ? n - per : per, a = (k - row * per - (m - 1) / 2) * step;
     const P = makePanel(640, 820, 0.36, (ctx, P) => drawLandCard(ctx, P, s), () => 'c' + (s.key === XR_HERE ? XR.inStory : '') + s.key);
     P.cap = true;   // (a card: shown once drawn, its first draw at most two a frame; panelTick)
+    P.hb = XR_LAND.hb;   // (lit or not: only its outline's bands painted and sent, v273)
     P.mesh.position.set(Math.sin(a) * d, XR_LAND.rows[row], -Math.cos(a) * d);
     P.mesh.rotation.y = -a;
     XR.landGroup.add(P.mesh); XR.land.push(P); XR.panels.push(P);

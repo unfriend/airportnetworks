@@ -14,6 +14,10 @@ a shell file, loaded by `index.html` as `<script src="home.js?v=<fingerprint>">`
   first opening in a session that began inside a story, or after a story of the other set, has nothing left to draw.
   Since v272 a held trigger, grip or pinch holds it back for at most `WARM.hold` (5 s) of one unbroken hold on that hand
   (`handsBusy`: an unworn Quest's hand read a pinch for good); `HOST.home.warmHold` reads and sets that limit in ms.
+  Since v273 a card's third warming step, after its upload, has the story's render draw it once, unseen (opacity 0, put
+  back the next frame: `unprime`), so a fresh page's first opening has no texture new to the graphics chip
+  (`state().warm.used`, `primes`); and a card whose light alone changed (a ray on it) is sent as its outline's bands
+  (`P.hb`, the pasted `panelSend` and `panelPatch`), not whole (`docs/agents/shell.md`, "The opening's second frame").
 - `build.mjs`: the stand-ins the pasted parts expect of a story (`XR`, `GL`, `XR_HERE`), then the parts, then
   `home.src.js`, in one function.
 

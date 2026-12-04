@@ -28,6 +28,7 @@ Object.assign(H, {
   warm: true, wCur: null, wAt: 0, wLast: 0, wMin: 0, wGap: 0, wUp: null, wK: 0, wSweep: 0, wDraws: 0, wUploads: 0,   // (v271: warm)
   wJob: null, wWhy: '', sel: [false, false],   // (v271: the story's own build check, why the last due step waited, a pinch or grip held)
   wHeld: [0, 0], wHold: null,   // (v272: when each hand's unbroken hold was first seen, 0 none; the hold limit's test and bench value, null WARM.hold)
+  wPrime: null, wPrimes: 0,   // (v273: the card drawn unseen this frame, put back at the next; how many so far)
 });
 const FRESH = 250;   // (ms: a hover older than this is gone; a press and its release must find the same card's region)
 const AWAY_MS = 3000;   // (the headset off for longer: a new wearer, placed in front again; as XR_AWAY_MS)
@@ -102,12 +103,15 @@ function drawHead(ctx, P) {
 }
 // the cards off whatever holds them (a story's rig, the home's own) and hidden, kept for the next opening (v270)
 function hideCards() {
+  unprime();
   const g = XR.landGroup;
   if (g && g.parent) g.parent.remove(g);
   for (const P of XR.land) { P.want = false; P.hover = null; P.mesh.visible = false; }
 }
+// (v273) the card warmTick drew unseen in the last frame, as it was again (warmTick's prime step)
+function unprime() { const P = H.wPrime; if (!P) return; H.wPrime = null; P.mesh.material.opacity = 1; P.mesh.frustumCulled = true; }
 function freeCards() {
-  dropKept();
+  unprime(); dropKept();
   for (const P of XR.land) {
     if (P.mesh.parent) P.mesh.parent.remove(P.mesh);
     P.tex.dispose(); P.mesh.geometry.dispose(); P.mesh.material.dispose();
@@ -295,6 +299,7 @@ function loop(t, f) {
     P.hover = hv; P.want = H.show;
     panelTick(P, now);
     P.mesh.visible = H.show && (!P.cap || P.nd > 0);
+    if (!P.onDrawn) P.mesh.onAfterRender = P.onDrawn = () => { P.wUsed = P.tex.version; };   // (v273: drawn by the renderer as it is now; one out of view is not drawn, nor marked)
   }
   H.stars.visible = XR.clear;
   if (H.msg && now - H.msgAt > 12000) H.msg = '';
@@ -339,7 +344,7 @@ function enterBare(s, why) {
   listenSession(s);
   H.mode = 'bare';
   r.setAnimationLoop(loop);
-  HOST.setUrl(true);
+  HOST.setUrl(true, 'now');   // (v273: at once, as the session starts; later in a session the address waits for its end)
   if (why) say(why);
   return true;
 }
@@ -418,12 +423,14 @@ function hosted(hook) {
   if (XR.landRev !== HOST.listRev && XR.landGroup) quietly(xrLandingCards);
   XR.landN = 0;
   const now = performance.now();
+  unprime();   // (v273: warmTick's unseen draw lasts one frame)
   for (const P of XR.land) {
     let hv = null;
     for (let i = 0; i < 2; i++) { const h = H.hov[i]; if (h && h.P === P && h.r && fresh(h)) hv = h.r.id; }
     P.hover = hv; P.want = H.show;
     panelTick(P, now);
     P.mesh.visible = H.show && (!P.cap || P.nd > 0);
+    if (!P.onDrawn) P.mesh.onAfterRender = P.onDrawn = () => { P.wUsed = P.tex.version; };   // (v273: drawn by the renderer as it is now; one out of view is not drawn, nor marked)
   }
   if (H.msg && now - H.msgAt > 12000) H.msg = '';
   // (5) the next frame's rays ask afresh
@@ -486,7 +493,7 @@ function warmTick(s, now, away) {
   // drawn yet, or drawn and not sent; else, now and then, the next card looked at again
   let P = H.wUp, sweep = false;
   if (P && !(XR.land.includes(P) && P.nd && !onGpu(P))) P = H.wUp = null;
-  if (!P) for (const Q of XR.land) if (!Q.wBad && (!Q.nd || !onGpu(Q))) { P = Q; break; }
+  if (!P) for (const Q of XR.land) if (!Q.wBad && (!Q.nd || !onGpu(Q) || Q.wUsed !== Q.tex.version)) { P = Q; break; }
   if (!P) { if (now < H.wSweep) return; sweep = true; P = XR.land[H.wK % XR.land.length]; if (P.wBad) { H.wK++; return; } }
   const fr = s && s.frameRate > 0 ? 1000 / s.frameRate : 0, per = Math.max(H.wMin, 0.9 * fr);
   if (!(dt > 0 && dt < per * WARM.slow + 1)) { H.wWhy = 'late'; return; }   // (only after a frame that came on time)
@@ -497,6 +504,13 @@ function warmTick(s, now, away) {
   H.wWhy = '';
   if (sweep) { H.wSweep = now + WARM.sweep; H.wK++; }
   if (P.nd && !onGpu(P)) { H.wUp = null; quietly(() => HOST.renderer.initTexture(P.tex)); H.wUploads++; H.wGap = 0; return; }
+  // (v273) sent and never drawn by the renderer as it is now: drawn once, unseen (opacity 0, nothing written, wherever the
+  // head looks), in this frame's render; hosted() puts it back at the next. On the Quest 3 a fresh page's first opening drew
+  // all seventeen for the first time in one frame (the render 3.4 to 3.8 ms, the frame after 25 to 27 ms; part 9)
+  if (P.nd && !sweep && P.wUsed !== P.tex.version) {
+    const m = P.mesh; m.material.opacity = 0; m.frustumCulled = false; m.visible = true;
+    P.wUsed = P.tex.version; H.wPrime = P; H.wPrimes++; H.wGap = 0; return;
+  }
   const nd = P.nd || 0;
   P.want = true;
   // (a card whose draw throws is left out from then on, the others warmed; its signature forgotten, so the opening tries it)
@@ -599,6 +613,7 @@ function state() {
     // (v271) the warming: on (the switch), done (cards drawn and on the graphics chip) of the cards, its steps so far, why
     // the last step due waited ('' none: late, font, hands, story, build), cards whose draw failed
     warm: { on: H.warm !== false, done: XR.land.filter(P => P.nd > 0 && onGpu(P)).length, of: XR.land.length, draws: H.wDraws, uploads: H.wUploads,
+      used: XR.land.filter(P => P.nd > 0 && P.wUsed === P.tex.version).length, primes: H.wPrimes,   // (v273: drawn by the renderer as they are, the unseen draws so far)
       why: H.wWhy, bad: XR.land.filter(P => P.wBad).length } };
 }
 
