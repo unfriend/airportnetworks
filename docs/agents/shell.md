@@ -5,50 +5,50 @@
 - 127: Starting a story: listeners and the renderer (5.9 KB)
   - 147: The headset's eyes are the shell's (v228) (4.7 KB)
 - 193: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
-- 244: The layer (experiment) (6.9 KB)
-- 313: Stories put together when they open (the engine in the shell, v276) (6.4 KB)
-- 377: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 422: Loading, and taking over a headset session (3.1 KB)
-- 454: The start screen and the address (25.9 KB)
-- 688: Repeat and the slideshow (3.6 KB)
-- 726: Placement in the headset (4.4 KB)
-- 769: Labels, cards, free moving and subtitles (3.9 KB)
-- 806: The frame rate and the refresh rate (4.6 KB)
-- 848: Automatic quality (4.0 KB)
-- 886: Sharp text: the modes (4.0 KB)
-- 926: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 980: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1006: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1061: Moving with the sticks (5.3 KB)
-- 1111: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1158: The sticks while carrying (v270) (6.2 KB)
-- 1216: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1303: Focus mode (3.4 KB)
-- 1335: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1394: Panels per story (1.4 KB)
-- 1415: Developer mode (`HOST.dev`) (4.5 KB)
-- 1458: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1539: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1584: The two sound switches and the narration switch (4.4 KB)
-- 1637: What plays when, and the background (2.3 KB)
-- 1670: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1703: Sounds inside the stories (phase 2) (4.5 KB)
-- 1745: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 1796: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 1859: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 1890: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
-  - 1922: Run logs (*Record a run*) (3.5 KB)
-  - 1957: Reading notes in a headset (v148) (2.4 KB)
-- 1983: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2113: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
-- 2347: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2391: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2456: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2500: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2587: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2653: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2761: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2852: From CLAUDE.md (6.1 KB)
+- 244: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 259: Stories put together when they open (the engine in the shell, v276) (6.4 KB)
+- 323: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 368: Loading, and taking over a headset session (3.1 KB)
+- 400: The start screen and the address (25.9 KB)
+- 634: Repeat and the slideshow (3.6 KB)
+- 672: Placement in the headset (4.4 KB)
+- 715: Labels, cards, free moving and subtitles (3.9 KB)
+- 752: The frame rate and the refresh rate (4.6 KB)
+- 794: Automatic quality (4.0 KB)
+- 832: Sharp text: the modes (4.0 KB)
+- 872: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 926: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 952: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1007: Moving with the sticks (5.3 KB)
+- 1057: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1104: The sticks while carrying (v270) (6.2 KB)
+- 1162: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1249: Focus mode (3.4 KB)
+- 1281: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1340: Panels per story (1.4 KB)
+- 1361: Developer mode (`HOST.dev`) (4.5 KB)
+- 1404: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1485: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1530: The two sound switches and the narration switch (4.4 KB)
+- 1583: What plays when, and the background (2.3 KB)
+- 1616: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1649: Sounds inside the stories (phase 2) (4.5 KB)
+- 1691: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 1742: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 1805: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 1836: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
+  - 1868: Run logs (*Record a run*) (3.5 KB)
+  - 1903: Reading notes in a headset (v148) (2.4 KB)
+- 1929: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2059: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
+- 2293: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2337: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2402: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2446: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2533: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2599: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2707: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2798: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -241,74 +241,20 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
 - The spaceships follow the stage (v268): `ships.js`'s `storyScene()` returns `HOST.stage()` (in a try), so a ship can be
   flown on the shell's own Stories screen with no story loaded; `MODS_FP` was restamped for it.
 
-## The layer (experiment)
+## The layer (tried and superseded, v275 to v277)
 
 The owner, 4 December 2026: "can we make this independent like a layer that we offer stories and that they can use
-without copying that into themselves", then "keep everything as open as possible so future stories can easily add
-things for now but design for a stable interface in the long term". The experiment (v275) does this for one story, the
-example package (`packages/hello`), and only for its headset code (the e5 parts: controllers, rays, presses, grabbing,
-placement). The other 25 stories still paste theirs and never load the file.
-
-- `layer.js` (a shell file at the root, built by `node tools/layer/build.mjs`, `--check`; never edited by hand) holds the
-  same part texts a story pastes (`tools/layer/e5.js` names them: hello's nine `//#use` lines, plus the helpers they
-  read, `D2R`, `$`, the kit for `clamp`, and `rr`) inside one function, `HOST.layer.xr()`, which makes a new instance at
-  each story start (as each factory run is its own closure). Nothing runs at load but setting
-  `HOST.layer = { api, oldest, xr, xrNames }`: no listener, no timer. Every listener the parts add is added in the
-  story's turn, as before, so a story change removes it. One change to the text: a top-level `const` becomes `let`, so a
-  story can replace a const part.
-- The border is data: `tools/layer/border.mjs`. IN (34 items, handed over once with `L.bind(o)` just before the factory
-  returns): the frame (`GL`, and `fresh`, the event "the frame clock restarts", which replaces the parts' one write to the
-  story's `lastNow`), the story (`APP`, `storyT`, ...), explore, labels, panels (marked temporary: they go when e6 moves
-  in too), page and sound; 5 optional names read with `typeof` (`XR_MIN_PLACE` ...). OUT: `api`, `oldest`, `xr`,
-  `xrNames`, and on an instance `L.bind`, `L.put`, `L.get`, `L.names`, `L.side`, `L.extra`. Each item is marked core
-  (meant to stay) or open (may change at any release). The version rule: `api` goes up when a core item changes meaning
-  or goes away; `oldest` is the lowest still served; a story takes the layer when `oldest <= its api <= api`.
-- The layer's other side is listed too: `host` in `border.mjs` names the 17 `HOST` members `layer.js` reads (`room`,
-  `xr`, `anchor`, `home`, `panels` ...), all open for now. `build.mjs --check` fails when the layer reads a `HOST` member
-  not listed there (or one listed is read no more), and, where TypeScript is installed
-  (`/opt/node22/lib/node_modules/typescript`; it is no dependency, else it says *free-name scan skipped*), when
-  `layer.js` reads a bare name that is neither declared in it nor in the border (`in`, `optional`, `unreached`: today only
-  `buildMs`, read with `typeof` by the kit's `showMs`, which no layer code calls). So a later e5 part that reads a new
-  story-side name fails the check, not only the layered arm at its first call.
-- Open now: nothing is private or refused. `put(name, value)` replaces any slot, its siblings in the layer see it (a
-  story's own `xrMinD` reaches the layer's `xrZoom`); `get` then `put` wraps one; an unknown name goes to `L.extra`;
-  extra keys of the bind's object stay in `L.side`. A story's source stays as it is: its build (`layered()` in
-  `tools/layer/make.mjs`) takes from the layer the parts it holds with the same text, pastes the rest and its own code as
-  before, and puts back every own name the layer also declares.
-- The example story's `main.js` holds two bodies (`packages/hello/src/build.mjs`): the twin, today's text byte for byte,
-  and the layered one; a switch picks one as the story starts: the bench's `hello.layer` (`HOST.bench.ab`), else
-  `#...&layer=on` in the address when the file ran, else `LAYER_ON` in the build (false). A missing layer, one refused
-  (another release) or another api runs the twin (`HOST.factories.hello.layer.ran` says `twin` or `layer`). The address
-  counts only on a fresh page load: hello's file must run with `layer=on` in the address, so a page that had loaded hello
-  before (from a card, then the address edited) runs the twin without a sign but the probe's.
-- The price, while the experiment lasts: `layer.js` (about 98 KB) is in `sw.js` `SHELL`, so every installed copy and
-  headset caches it, and hello's `main.js` carries both bodies (about 424 KB against 244 KB). If the experiment is
-  dropped, take `layer.js` out of `SHELL` (and the relay's lists, `tools/release.mjs`, `tools/live.mjs`, the smoke's
-  release step and the overlay's `APP_TOP`) with the twin's switch.
-- The shell's loads: in `start` and `swap` the wait for `layer.js` runs with `busy` held, and `rerun` holds `busy`
-  round it too when it was free, so a `go()` or a live swap meanwhile waits in the queue (`HOST.next`); a rejected
-  load counts as none (the twin).
-- The shell (`index.html`): `HOST.layerFor(key)` loads `layer.js` through `HOST.mods` (`layer`, its fingerprint in
-  `MODS_FP`) before the factory runs, in `start`, `swap` and `rerun`, only when the factory's `layer.want()` is true. A
-  story without `factory.layer` costs one property read and never fetches the file. In `sw.js` `SHELL`, the relay's
-  `APP_FILES` and `SHELL_FILES`, the shell's id (`tools/release.mjs`), and `tools/engine/all.mjs`.
-- Seeing use: `node tools/layer/build.mjs --use` prints each border item with its mark and the stories that take it,
-  replace it or (IN) take a part that names it, from the sources. The core is to be chosen from what every layer story
-  takes unchanged and none replaces.
-- Checks: the smoke block `layer` (testing.md: 865 values, 0 differ, with the sticks, `xrZoom` and the two-hand resize
-  driven); `node tools/engine/xrsame.mjs . . --keys hello --b-hash layer=on` (915 values, 0 differ, 4 December 2026;
-  it drives no sticks, zoom or resize); the bench probe `layer` (`bench/probes/layer.js`: which arm ran). The Quest's frame
-  time with the layer against the twin is in the next paragraph.
-- Measured on the Quest (4 December 2026): one A/B job (`20261204-124832-ragi`, Quest 3, v275, 120 Hz, nobody wearing it,
-  arms twin, layer, layer, twin) gave the same frame time for both in a 20 s story stretch and a 15 s pretend-ray stretch:
-  means 8.35 to 8.39 ms, p50 and p95 within 0.02 ms, 45% GPU-busy in all, no failed step, same picture. The layered body
-  used about 0.05 ms more script a frame in the story stretch and had a few more missed frames (14 and 16 against 10 and
-  13); neither is proven (a curved drift looks the same in this order). Not tried with real controllers, a shared room or
-  the first seconds of a story. Details: `docs/headset-runs-2026-12-03.md`, part 12.
-- When it ends: with the twin removed and other stories moved, or dropped if the layer is slower by more than 0.3 ms a
-  frame twice, or the two arms differ unexplained, or keeping the border open would force changes to the shared parts.
-- Superseded by the next section (v276): the engine in the shell puts a whole story together with no border at all. The
-  layer (`layer.js`, `tools/layer/`, the example story's two bodies) stays until that pilot is accepted, then goes.
+without copying that into themselves". v275 tried it for the example story's headset code alone: the shell offered the
+e5 parts as `layer.js` (`HOST.layer`), the story carried its pasted twin beside a layered body and a switch picked one,
+and the crossings between story and layer were written down as a border (34 items handed in, a few handed back, each
+marked core or open). What was learned: on a page both arms gave the same values (865 in the smoke, 915 in `xrsame`,
+0 differ), and on the Quest one A/B job gave the same frame time (8.35 to 8.39 ms, 45% GPU-busy; script about 0.05 ms
+more a frame, not proven; `docs/headset-runs-2026-12-03.md`, part 12). So a story can take shared code from the shell
+at no cost a frame. It was superseded by the engine in the shell (next section, v276): putting the whole program
+together from the shell's parts needs no border, no second body and no layered copy of the part texts, and reaches every
+part (panels too), not only e5. In v277 `layer.js`, `tools/layer/`, `HOST.layerFor`, its smoke block and bench probe and
+the example story's second body were taken out again (the example story's `main.js` is byte for byte v274's again);
+`tools/engine/xrsame.mjs` keeps its harmless `--b-hash` switch.
 
 ## Stories put together when they open (the engine in the shell, v276)
 

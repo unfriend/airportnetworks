@@ -3323,8 +3323,8 @@ HOST.flightLoad = function () {
 // room's presences do not fetch it at every message)
 HOST.quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
 HOST.mods = (function () {
-  const FILES = { occlusion: 'occlusion.js', ships: 'ships.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js', layer: 'layer.js', engine: 'engine.js' }, M = {}, AGAIN = 30000;   // (perfRun: the performance run, v228, from developer mode or #perfrun; bench: the headset bench, v232, developer mode's #bench=on; layer: the headset layer, v275, an experiment: HOST.layerFor; engine: the engine in the shell, v276: HOST.load puts a story whose index entry says engine together with it)
-  const MODS_FP = {"occlusion":"8a10c3111d464f7f","ships":"19f2415c1d21bb67","notes":"ab00a51ac8dc600a","perfRun":"e618e84b1db225cc","bench":"37a974b0d687ec1a","layer":"8ab39f11ed770d8a","engine":"99e6b59038779419"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const FILES = { occlusion: 'occlusion.js', ships: 'ships.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js', engine: 'engine.js' }, M = {}, AGAIN = 30000;   // (perfRun: the performance run, v228, from developer mode or #perfrun; bench: the headset bench, v232, developer mode's #bench=on; engine: the engine in the shell, v276: HOST.load puts a story whose index entry says engine together with it)
+  const MODS_FP = {"occlusion":"8a10c3111d464f7f","ships":"19f2415c1d21bb67","notes":"ab00a51ac8dc600a","perfRun":"e618e84b1db225cc","bench":"37a974b0d687ec1a","engine":"99e6b59038779419"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   function linked(name) {
     const m = HOST[name];
     try {
@@ -3368,14 +3368,6 @@ HOST.mods = (function () {
     loaded: () => Object.keys(FILES).filter(k => M[k] && M[k].done),
   };
 })();
-// (v275, an experiment: docs/agents/shell.md, "The layer (experiment)") the headset layer, layer.js (HOST.layer, built by
-// tools/layer/), loaded before a story's factory runs only when the factory asks for it (factory.layer.want(): the example
-// story's switch). A story that does not ask costs one property read and never fetches the file; one that asks and gets
-// none (offline, another release) runs its own pasted copy. A Promise, or null when there is nothing to wait for
-HOST.layerFor = function (key) {
-  const w = (this.factories[key] || {}).layer;
-  try { return w && typeof w.want === 'function' && w.want() && !this.layer ? this.mods.load('layer') : null; } catch (e) { return null; }
-};
 HOST.pkgUrl = function (key, file) {
   const m = this.packages.get(key), f = String(file || '').replace(/^\.?\/+/, ''), fp = m && m.files[f];
   return 'packages/' + key + '/' + f + (fp ? '?v=' + fp : '');
@@ -3937,8 +3929,6 @@ HOST.start = async function (key, keepHash, place) {
     if (this.bare.ends()) setTimeout(() => this.bare.leave(), 0);
     return;
   }
-  const lw = this.layerFor(meta.key);   // (v275: the headset layer, for a story that asks for it; busy still holds)
-  if (lw) await lw.catch(() => null);   // (a rejection would leave busy set and no story ever started again)
   if (typeof keepHash === 'string') this.hist.replace(keepHash);
   this.run(meta, keepHash, place);
   this.closePicker();
@@ -3998,8 +3988,6 @@ HOST.swap = async function (key) {
   let fresh = false;
   try { fresh = await this.load(key, true); } catch (e) { this.busy = false; this.live.note(e.message); this.next(); return false; }
   if (!fresh || this.curKey !== key || !this.cur) { this.busy = false; this.next(); return false; }
-  const lw = this.layerFor(key);   // (v275: the headset layer, for a story that asks for it)
-  if (lw) { await lw.catch(() => null); if (this.curKey !== key || !this.cur) { this.busy = false; this.next(); return false; } }
   const place = this.place();
   // (the address as it is, without a deep link's &t= or &explore, which the story would take at its start)
   this.hist.replace((this.collab && this.collab.hash()) || (this.picking || place.landing ? '#stories' : '#' + key + (this.arrange ? this.arrange.tail(key) : '')));
@@ -4026,20 +4014,8 @@ HOST.rerun = async function (meta, hash) {
     if (this.curKey !== meta.key || !this.cur) { this.next(); return false; }
     this.next();
   }
-  // (v275: the headset layer, for a story that asks for it; busy held while it loads, as in start, so a go() or a live
-  // swap waits in the queue instead of starting under it; the story still on show after)
-  const lw = this.layerFor(meta.key);
-  let own = false;
-  if (lw) {
-    own = !this.busy;
-    if (own) this.busy = true;
-    await lw.catch(() => null);
-    if (own) this.busy = false;
-    if (this.curKey !== meta.key || !this.cur) { if (own) this.next(); return false; }
-  }
   if (hash) this.hist.replace(hash);
   this.run(meta, true);
-  if (own) this.next();
   return true;
 };
 // where this device is in the story on show: its mode, clock (playing or not), explore state and view (the story's

@@ -1494,9 +1494,6 @@ miss, js, calls, tri, view }], arms: { a: { n, mean, p95, miss, missPerSec, js, 
 the headset's `Date.now()` at each stretch's ends, for the helper's GPU rows). `packages/hello` gains the example switch
 `hello.many` (0 to 200 more cubes, default 0), documented in its README as *Switches for the bench*, the test's subject.
 A story that ships a switch says so in its README beside the switch's default.
-`hello.layer` (v275, the headset layer experiment; default unset, the pasted twin) is the other kind: read once as the
-story starts, so a job sets it with a script step's `api.ab` and then opens another story and hello again (the probe
-`layer`, `bench/probes/layer.js`, says which arm ran); hello's README, *Switches for the bench*.
 The shell's own switch: `home.bands` (`home.js`, v274; default false: a lit Stories card sent whole; true: only its
 outline's bands, v273's way; read each frame), described in `docs/agents/shell.md`.
 
