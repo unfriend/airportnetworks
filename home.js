@@ -558,7 +558,7 @@ function loop(t, f) {
     P.hover = hv; P.want = H.show;
     panelTick(P, now);
     P.mesh.visible = H.show && (!P.cap || P.nd > 0);
-    if (P.mesh.visible) P.wUsed = P.tex.version;   // (v273: drawn by the renderer as it is now)
+    if (!P.onDrawn) P.mesh.onAfterRender = P.onDrawn = () => { P.wUsed = P.tex.version; };   // (v273: drawn by the renderer as it is now; one out of view is not drawn, nor marked)
   }
   H.stars.visible = XR.clear;
   if (H.msg && now - H.msgAt > 12000) H.msg = '';
@@ -689,7 +689,7 @@ function hosted(hook) {
     P.hover = hv; P.want = H.show;
     panelTick(P, now);
     P.mesh.visible = H.show && (!P.cap || P.nd > 0);
-    if (P.mesh.visible) P.wUsed = P.tex.version;   // (v273: drawn by the renderer as it is now)
+    if (!P.onDrawn) P.mesh.onAfterRender = P.onDrawn = () => { P.wUsed = P.tex.version; };   // (v273: drawn by the renderer as it is now; one out of view is not drawn, nor marked)
   }
   if (H.msg && now - H.msgAt > 12000) H.msg = '';
   // (5) the next frame's rays ask afresh

@@ -442,7 +442,9 @@ and the shell's (`renderer.render`, `texImage2D`, `texSubImage2D`, `generateMipm
   browser's own work, outside every script. The same at the closing.
 - **Taken away, one at a time.** With `HOST.setUrl` doing nothing for an opening (`2206-5mnw`) the second frame was 9.3 and
   9.0 ms; with the narration held it stayed slow (16.8, 18.4); with only the address left alone (`HOST.hist.replace`) or only
-  the title and top bar (`HOST.chrome`) (`2345-haw9`) it stayed slow in three of four. With both left alone and
+  the title and top bar (`HOST.chrome`) (`2345-haw9`) it stayed slow in three of four (two openings an arm: the address
+  alone 16.6 and 17.3, the title alone 10.5 and 17.2, too few to say whether either alone would do; v273 leaves both
+  alone). With both left alone and
   `HOST.onStories` still set (`2520-v928`, the shape of the fix): the opening's second frame 8.8, 10.1, 8.0, 10.6 ms and the
   closing's 9.2, 10.8, 8.3, against 18.0, 17.2, 19.2 and 17.4, 17.1, 16.5 in the openings between them done as now.
   So the cause is the address and the page's title written in the frame (`xrUpdate` calls `HOST.setUrl` when
@@ -461,7 +463,11 @@ and the shell's (`renderer.render`, `texImage2D`, `texSubImage2D`, `generateMipm
   The first opening's first twelve frames, airports v272: 7.8 19.3 7.4 6.4 8.6 8.5 7.9 8.5 10.2 6.9 6.5 6.1; with the fix:
   8.0 7.9 8.3 8.4 9.3 7.7 8.9 9.2 7.4 10.1 7.8 7.0. Two closings in ten with the fix still had one slow frame (17.7,
   16.2): their frame after the flip held about 2 to 3 ms after the story's render that the openings do not have; holding
-  the narration or the timeline for the closing (`3355-phue`) did not take it away, and it was not found.
+  the narration or the timeline for the closing (`3355-phue`) did not take it away, and it was not found. The openings
+  with the fix were not all on time either: in `3355-phue` 2 of 9 had a 16.5 ms second frame (and 3 of 9 closings 16.0
+  to 16.3), so 2 of the 23 fix openings in `2520-v928`, `3040-lwzb`, `3204-7vxl` and `3355-phue`; and the longest frame in
+  an opening's first second with the fix was often above 10 ms (9.8 to 14.4 and 10.1 to 15.9 in the table; 16.2 to 20 in
+  three of four in `2520-v928`): the second frame is now on time, other single late frames still come now and then.
 - **The bare Stories screen** (`3546-lyx4`, no story panel there): it has no opening; its entry from a story (`toBare`) took
   25.8 and 28.8 ms for its first two frames (the home's own scene rendered the first time, 23.1 ms), and a change of set
   (Experiments and back) draws all seventeen cards anew over about nine frames, 7 to 10 frames over 12 ms with either
@@ -470,7 +476,9 @@ and the shell's (`renderer.render`, `texImage2D`, `texSubImage2D`, `generateMipm
   second frame 26.9 ms on v272 (`3703-b6b1`) and still 24.9 with the fix (`3808-gzwj`): the render in the frame of the flip
   took 3.4 to 3.8 ms, and the next frame began 12 ms late: the cards drawn by the renderer for the first time. Drawn once
   each beforehand, unseen (opacity 0, one every 6 frames, a script's stand-in for v273's new warming step, `4020-b189`), the
-  first opening's second frame was 9.3 ms; the seventeen unseen draws cost 5 frames over 12 ms in about 100.
+  first opening's second frame was 9.3 ms; the seventeen unseen draws cost 5 frames over 12 ms in about 100. One run each
+  (no spread): that same opening still had a 21.5 ms frame later in it (4 over 12 ms), and the second opening's second
+  frame was 17.3 ms (two lit cards, sent whole there: the next point).
 - **The one or two cards drawn on a fresh page** (part 8) were the pet card, lit by the lying headset's left hand (its ray
   rests on it: `hov[5:card]` in every opening of every job above), drawn and sent whole in the opening's frame (1 MB).
   With two lit (`4020-b189`, second opening) the second frame was 17.3 ms. v273 sends a card's light as its outline's
@@ -478,7 +486,9 @@ and the shell's (`renderer.render`, `texImage2D`, `texSubImage2D`, `generateMipm
 - **Not measured before the push**: v273's `home.js` (the unseen warming step and the bands) cannot be overlaid; the plan
   for after the push is in the agent's scratchpad (`open-frame/hs/plan-after-push.txt`). The overlays were not used: the
   stories' `main.js` changed only by a path their own panels never take.
-- **Open:** the occasional slow closing; a real press (its click and buzz were not in these openings); a worn headset.
+- **Open:** the occasional slow closing, and the rarer slow opening (2 in 23) with the fix; the fresh page's gain from one
+  run of a stand-in, the shipped step not measured yet; a real press (its click and buzz were not in these openings); a
+  worn headset.
 
 ## Earlier in the same session
 

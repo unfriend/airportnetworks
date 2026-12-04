@@ -2299,7 +2299,9 @@ if (runs('home')) {
   // frame, at every opening and closing) and are written once it ends; before the first opening every card was drawn once by
   // the renderer, unseen (opacity 0, one at a time, put back the next frame: warm.used), so the opening has nothing new for
   // the graphics chip; the opening sends no whole card (no card's texture version moves); a card lit by a ray, and unlit,
-  // sends only its outline's bands (P.hb, panelPatch), the light changing no pixel outside them. It fails on v272:
+  // sends only its outline's bands (P.hb, panelPatch), the light changing no pixel outside them; a shared room's address,
+  // going into one and out of it, is written at once (a stand-in HOST.collab.hash). Only airports: the shell's setUrl and
+  // the shared engine's panelTick are the same for every story and the studio. It fails on v272:
   // the address and title change at the opening, no card is used before it, and a lit card is sent whole
   await step('home: open frame: in a headset session the address and title wait for its end, the cards are drawn unseen before the first opening, which sends no whole card, and a lit card sends only its outline', async () => {
     const ctx = await homeContext(), out = [];
@@ -2360,6 +2362,21 @@ if (runs('home')) {
           // written once the session ends
           HOST.setUrl(true);
           o.asked = { hash: location.hash, later: HOST.urlLater };
+          // going into a shared room in the session, and out of it, writes its address at once (Quest shared spaces go by the
+          // page's address); in it, an opening leaves the room's address as it is (a stand-in room address: no relay here)
+          if (HOST.collab) {
+            const real = HOST.collab.hash;
+            try {
+              HOST.collab.hash = () => '#s=OPNFRM';
+              HOST.setUrl(false);
+              o.join = { hash: location.hash, later: HOST.urlLater };
+              HOST.setUrl(true);
+              o.inRoom = { hash: location.hash, later: HOST.urlLater };
+            } finally { HOST.collab.hash = real; }
+            HOST.setUrl(false);
+            o.leave = { hash: location.hash, later: HOST.urlLater };
+            HOST.setUrl(true);
+          }
         } finally { history.replaceState = rs; history.pushState = ps; }
         await HOST.session.end();
         const t1 = performance.now();
@@ -2375,6 +2392,7 @@ if (runs('home')) {
         if (r.open.hash !== r.at0.hash || r.open.title !== r.at0.title || r.open.hist || !r.open.onStories || r.open.later !== true) out.push('the opening in a session leaves the address and title as they were (onStories at once, the address later): ' + JSON.stringify({ at0: r.at0, open: r.open }));
         if (!r.lit || r.light.whole || r.light.patched < 4 || !r.light.n || r.light.inside || !r.unlit || r.dark.whole || r.dark.patched < 4 || r.dark.n) out.push('a card lit and unlit sends only its outline\'s bands, the light changing no pixel outside them, and unlit is as before: ' + JSON.stringify({ lit: r.lit, light: r.light, unlit: r.unlit, dark: r.dark }));
         if (r.close.hash !== r.at0.hash || r.close.title !== r.at0.title || r.close.hist || r.close.onStories || r.close.later !== false) out.push('the closing in a session leaves the address and title as they were: ' + JSON.stringify(r.close));
+        if (!r.join || r.join.hash !== '#s=OPNFRM' || r.join.later !== null || r.inRoom.hash !== '#s=OPNFRM' || r.inRoom.later !== true || r.leave.hash !== r.at0.hash || r.leave.later !== null) out.push('going into a shared room in a session and out of it writes the address at once: ' + JSON.stringify({ at0: r.at0, join: r.join, inRoom: r.inRoom, leave: r.leave }));
         if (r.asked.hash !== r.at0.hash || r.asked.later !== true || r.ended.session || r.ended.hash !== '#stories' || r.ended.later !== null || r.ended.title === r.at0.title) out.push('an address asked for in the session is written once it ends: ' + JSON.stringify({ asked: r.asked, ended: r.ended }));
       }
     } finally { await ctx.close(); }

@@ -296,7 +296,8 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     set('release', () => N.rel || undefined);
     set('format', () => (HOST.collab && HOST.collab.format) || undefined);
     set('shell', () => (HOST.shell ? { n: HOST.shell.n, id: HOST.shell.id } : undefined));
-    set('url', () => clean(location.origin + location.pathname + location.hash));
+    // (v273: in a headset session the page's address waits for the session's end, HOST.urlLater: where you are instead)
+    set('url', () => clean(location.origin + location.pathname + (HOST.session && HOST.urlLater != null && HOST.addr ? HOST.addr(HOST.urlLater) : location.hash)));
     set('device', device);
     set('ua', () => navigator.userAgent);
     set('browser', () => (/OculusBrowser\/([\d.]+)/.exec(navigator.userAgent) || [])[1] || undefined);
