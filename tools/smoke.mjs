@@ -2172,6 +2172,71 @@ if (runs('home')) {
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'home: hosted: ' + o));
   });
+  // (v271) the cards warmed in the background: in a session a story began (never the bare home, so no card was drawn), its
+  // Stories screen never opened, every card is drawn and on the graphics chip within a bounded number of frames
+  // (HOST.home.state().warm), at most one step (a draw or an upload) a frame, no card shown meanwhile; the first opening then
+  // draws no card again and shows them all at once. HOST.home.warm false (v270's way): nothing drawn before the opening,
+  // which draws them (two first draws a frame)
+  await step('home: warm: in a session a story began, the closed Stories cards are drawn and sent in the background one step a frame and never shown, the first opening draws none again; HOST.home.warm false draws nothing before it (v271)', async () => {
+    const ctx = await homeContext(), out = [];
+    try {
+      for (const warm of [true, false]) {
+        const hp = await ctx.newPage(), tag = warm ? '(warm) ' : '(warm false) ';
+        hp.on('pageerror', e => out.push(tag + 'page error: ' + (e.stack || e.message)));
+        hp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) out.push(tag + 'console: ' + m.text()); });
+        await hp.goto(base + 'index.html#airports');
+        await hp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'airports' && HOST.cur && HOST.loading.built(), null, { timeout: 120000 });
+        const r = await hp.evaluate(async warm => {
+          const F = window.__fp, W = { frames: 0, maxStep: 0, shown: 0, visible: 0, last: 0, doneAt: 0 };
+          HOST.home.warm = warm;
+          if (HOST.closePicker) HOST.closePicker();
+          HOST.cur.peek('xrStart("immersive-vr")');
+          const t0 = performance.now();
+          while (!(F.session && HOST.session === F.session && HOST.cur.peek('XR.on') && F.session.inputSources.length === 2)) {
+            if (performance.now() - t0 > 30000) return { err: 'no session' };
+            await new Promise(res => setTimeout(res, 20));
+          }
+          window.__away(0); window.__away(1);   // (no ray on a card: no hover to draw)
+          const prev = F.onFrame;
+          F.onFrame = () => {
+            if (prev) prev();
+            const S = HOST.home.state(), n = S.warm.draws + S.warm.uploads;
+            W.frames++; W.maxStep = Math.max(W.maxStep, n - W.last); W.last = n;
+            if (S.shown) W.shown++;
+            W.visible = Math.max(W.visible, HOST.home.parts().land.filter(P => P.mesh.visible).length);
+            if (!W.doneAt && S.warm.of > 1 && S.warm.done === S.warm.of) W.doneAt = W.frames;
+          };
+          if (warm) await F.runUntil(() => W.doneAt, 60000); else await F.runUntil(() => W.frames >= 400, 60000);
+          const S0 = HOST.home.state(), L = HOST.home.parts().land, nd0 = L.map(P => P.nd || 0);
+          const o = { frames: W.frames, doneAt: W.doneAt, maxStep: W.maxStep, shown: W.shown, visible: W.visible, mode: S0.mode, cards: S0.cards, drawn: S0.drawn, warm: S0.warm,
+            hashed: HOST.home.cards().filter(c => c.hash).length, stories: HOST.cur.peek('XR.stories') };
+          // the story's own Stories button, as a press on its main panel's region
+          await F.runUntil(() => HOST.cur.peek('XR.main.regions.some(r => r.id === "stories")'), 5000);
+          const b = HOST.cur.peek('XR.main.regions.find(r => r.id === "stories")');
+          if (!b) { o.button = false; return o; }
+          b.fn();
+          o.openFrames = await F.runUntil(() => HOST.home.state().shown && L.every(P => P.mesh.visible), 20000);
+          await F.runUntil(null, 200);
+          o.redrawn = L.map((P, k) => (P.nd || 0) - nd0[k]).filter(Boolean).length;
+          const S1 = HOST.home.state();
+          o.after = { shown: S1.shown, drawn: S1.drawn, cards: S1.cards, visible: L.filter(P => P.mesh.visible).length };
+          F.onFrame = prev;
+          return o;
+        }, warm);
+        if (r.err || r.button === false) out.push(tag + JSON.stringify(r));
+        else if (warm) {
+          if (r.mode !== 'hosted' || !(r.cards > 1) || !r.doneAt || r.doneAt > 1500 || r.drawn !== r.cards || r.hashed !== r.cards || r.warm.done !== r.cards || !r.warm.on) out.push(tag + 'every card drawn and sent within 1,500 frames, the screen closed: ' + JSON.stringify(r));
+          if (r.maxStep > 1 || r.shown || r.visible || r.stories) out.push(tag + 'one step a frame at most, no card shown while it warmed: ' + JSON.stringify(r));
+          if (r.redrawn || r.openFrames > 2 || !r.after.shown || r.after.visible !== r.after.cards) out.push(tag + 'the first opening draws no card again and shows them all at once: ' + JSON.stringify(r));
+        } else {
+          if (r.warm.on || r.drawn || r.warm.draws || r.warm.uploads || r.hashed || r.shown || r.visible) out.push(tag + 'nothing drawn before the opening: ' + JSON.stringify(r));
+          if (!r.after.shown || r.after.drawn !== r.after.cards || r.after.visible !== r.after.cards || r.redrawn !== r.after.cards) out.push(tag + 'the opening draws every card: ' + JSON.stringify(r));
+        }
+        await hp.close();
+      }
+    } finally { await ctx.close(); }
+    if (out.length) errors.push(...out.map(o => 'home: warm: ' + o));
+  });
 }
 // The design room is parked since v217 (tools/design/README.md; the owner, 26 November 2026): not in STORY_EXTRA, no card,
 // and #design, HOST.go('design') and HOST.start('design') behave as any key this device does not know (nothing starts)

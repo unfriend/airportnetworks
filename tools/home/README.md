@@ -8,7 +8,10 @@ a shell file, loaded by `index.html` as `<script src="home.js?v=<fingerprint>">`
   panel kit and the cards' drawing, the same text every story pastes. `tools/engine/all.mjs` rebuilds it after a part.
 - `home.src.js`: the home's own code, `HOST.home` (the bare loop, the rays, the hand-over, the listeners; since v270 the
   hosted mode: a story's Stories button shows these cards in its own frame, `hosted(hook)` from the story's `xrBegin`,
-  `detach()` from `HOST.teardown`, the cards kept for the session; `docs/stories-screen/plan-slice2.md` 4.0).
+  `detach()` from `HOST.teardown`, the cards kept for the session; `docs/stories-screen/plan-slice2.md` 4.0). Since v271
+  the closed cards are also drawn and sent to the graphics chip in the background, one step in a frame (`warmTick`, paced
+  by `WARM`, measured on the Quest; `HOST.home.warm = false` switches it off, `state().warm` says how far it is), so the
+  first opening in a session that began inside a story, or after a story of the other set, has nothing left to draw.
 - `build.mjs`: the stand-ins the pasted parts expect of a story (`XR`, `GL`, `XR_HERE`), then the parts, then
   `home.src.js`, in one function.
 

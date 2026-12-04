@@ -238,7 +238,9 @@ function drawLandCard(ctx, P, s) {
 // (xrPress, HOST.collab.press, press() here); the release is this file's selectend listener's (release(), the only call
 // that fires a card). The cards are kept for the session (D12; H.keep false frees them at each close), taken off a story's
 // rig before it is disposed (detach(), HOST.teardown) and freed at the session's end. A story of an older release never
-// calls hosted(): the home stays 'off' with it and draws its own cards.
+// calls hosted(): the home stays 'off' with it and draws its own cards. (v271) While the screen is closed the cards are
+// drawn and sent to the graphics chip in the background, one step in a frame (warmTick; H.warm false: not), so the first
+// opening in a session that began inside a story, or after the other set of cards was on show, is as quick as the next.
 Object.assign(H, {
   mode: 'off', s: null, scene: null, cam: null, rig: null, stars: null, bg: null, rc: null, hits: [], vis: [], rays: [],
   gFor: null, gpair: 0, src: [null, null], hov: [null, null], hvo: [null, null], res: [null, null], pt: [null, null],
@@ -246,9 +248,18 @@ Object.assign(H, {
   needRecenter: false, placed: false, show: false, msg: '', msgAt: 0, hiddenAt: 0, frames: 0, listeners: 0, fov: false,
   ref: null, onVis: null, onEnd: null, onReset: null,
   keep: true, back: null, keptFor: null, onKeptEnd: null, hostedN: 0, wasShow: false,   // (v270: hosted mode; keep: D12's switch)
+  warm: true, wCur: null, wAt: 0, wLast: 0, wMin: 0, wGap: 0, wUp: null, wK: 0, wSweep: 0, wDraws: 0, wUploads: 0,   // (v271: warm)
 });
 const FRESH = 250;   // (ms: a hover older than this is gone; a press and its release must find the same card's region)
 const AWAY_MS = 3000;   // (the headset off for longer: a new wearer, placed in front again; as XR_AWAY_MS)
+// (v271) the cards drawn and sent to the graphics chip in the background while a story plays in a session and its Stories
+// screen is closed, so its first opening has nothing left to do (warmStep). Measured on the Quest 3 (4 December 2026, a
+// bench script on v270, a fresh page whose session began in airports): a card's first draw on its canvas 1.1 to 1.3 ms, a
+// frame on time; its upload alone 0.1 to 0.2 ms in the frame, on time; both in one frame 2.7 to 4.5 ms and a missed frame
+// each (13.6 to 22.3 ms); a step every frame missed 2 frames in 8. So one step (a draw, or an upload) in a frame, the upload
+// at least gap frames after its draw, each step in a frame that follows an on-time one; wait ms after a story's first frame
+// in the session; sweep ms between two looks at a drawn card whose signature may have changed (what it shows, hidden)
+const WARM = { wait: 1500, gap: 6, slow: 1.5, sweep: 120, font: 5000 };
 const quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
 // a hover still current: under FRESH ms old, or from this frame or the one before (a slow frame rate, a headless test)
 const fresh = h => !!(h && (performance.now() - h.at < FRESH || h.fr >= H.frames - 1));
@@ -579,6 +590,7 @@ function done(keep) {
 // story ends its own things (xrEnded); the menu's overlay and the ships are the story's to hand over then, not the home's
 function ended() {
   unlisten(); dropKept();
+  H.wCur = null; H.wUp = null;   // (v271: nothing of the last story or its cards held)
   hideCards(); freeCards(); clearHands();
   H.mode = 'off'; H.s = null; H.msg = ''; H.show = false; H.back = null; H.src[0] = H.src[1] = null;
 }
@@ -601,6 +613,7 @@ function hosted(hook) {
     for (let i = 0; i < 2; i++) H.src[i] = srcAt(s, i) || (HOST.inputs && HOST.inputs[i]) || null;
     clearHands();
     H.msg = ''; H.frames = 0; H.hostedN++; H.wasShow = false;
+    H.wCur = null; H.wLast = 0; H.wMin = 0; H.wUp = null; H.wGap = 0;   // (v271: warming starts afresh in a new session)
   }
   // the cards built at the story's first session frame, as its own xrSetup built them, never on a press (R-H7); kept ones
   // (leave, a story before) reused. With H.keep false (D12's switch) built at each opening and freed at each close
@@ -631,12 +644,68 @@ function hosted(hook) {
   H.frames++;
   if (!H.show && H.wasShow && H.keep === false && XR.landGroup) { hideCards(); freeCards(); }   // (D12's switch: freed at each close)
   H.wasShow = H.show;
+  warmTick(s, now);
   return true;
+}
+// (v271) a card's texture on the graphics chip as its canvas is now (three.js's own record of it, as panelPatch reads it)
+function onGpu(P) {
+  try { const pr = HOST.renderer.properties.get(P.tex); return !!(pr && pr.__webglTexture) && pr.__version === P.tex.version; } catch (e) { return false; }
+}
+// (v271) a trigger or grip held on either hand: a press or a carry may be on (the story's own; the home cannot see its carry)
+function handsBusy() {
+  for (let i = 0; i < 2; i++) {
+    const g = H.src[i] && H.src[i].gamepad, b = g && g.buttons;
+    if (b && ((b[0] && b[0].pressed) || (b[1] && b[1].pressed))) return true;
+  }
+  return false;
+}
+// a story that is still loading or building (the loading card is up), or not handed its frame yet
+function storyBusy() {
+  const L = HOST.loading;
+  if (HOST.busy || !HOST.cur) return true;
+  try { if (L && typeof L.built === 'function' && !L.built()) return true; if (L && typeof L.state === 'function' && L.state().on) return true; } catch (e) { return true; }
+  return false;
+}
+// (v271) each hosted frame, the Stories screen closed: at most one step of warming the cards (WARM). The first opening
+// before it is through takes over as before (two first draws a frame, panelTick). Its draw is panelTick's own, as the
+// opening would draw the card (P.want held up for the call), so the card shows exactly as today; nothing of it is in a
+// state() or the room. H.warm false: nothing done before an opening (v270's way)
+function warmTick(s, now) {
+  const dt = H.wLast ? now - H.wLast : 0;
+  H.wLast = now; H.wGap++;
+  if (dt > 0.5) H.wMin = H.wMin ? Math.min(dt, H.wMin * 1.02) : dt;   // (the shortest frame of late: it creeps up 2 % a frame)
+  if (HOST.cur !== H.wCur) { H.wCur = HOST.cur; H.wAt = now + WARM.wait; H.wUp = null; }   // (a story's first frame here)
+  if (H.warm === false || H.show || !XR.land.length || !XR.landGroup || now < H.wAt || H.wGap < WARM.gap) return;
+  const fr = s && s.frameRate > 0 ? 1000 / s.frameRate : 0, per = Math.max(H.wMin, 0.9 * fr);
+  if (!(dt > 0 && dt < per * WARM.slow + 1)) return;   // (only after a frame that came on time)
+  if (!XR.fontOK && now < H.wAt + WARM.font) return;   // (the cards' font first, as the opening would draw them)
+  if (handsBusy() || storyBusy()) return;
+  const R = HOST.renderer;
+  // an upload due: the card drawn gap frames ago, as its canvas is now
+  if (H.wUp) {
+    const P = H.wUp;
+    H.wUp = null;
+    if (XR.land.includes(P) && P.nd && !onGpu(P)) { quietly(() => R.initTexture(P.tex)); H.wUploads++; H.wGap = 0; return; }
+  }
+  // the first card round the arch not drawn yet, or drawn and not sent; else, now and then, the next card looked at again
+  let P = null;
+  for (const Q of XR.land) if (!Q.nd || !onGpu(Q)) { P = Q; break; }
+  if (P && P.nd) { quietly(() => R.initTexture(P.tex)); H.wUploads++; H.wGap = 0; return; }
+  if (!P) {
+    if (now < H.wSweep) return;
+    H.wSweep = now + WARM.sweep;
+    P = XR.land[H.wK++ % XR.land.length];
+  }
+  const nd = P.nd || 0;
+  P.want = true;
+  try { panelTick(P, now); } finally { P.want = false; }
+  if ((P.nd || 0) !== nd) { H.wUp = P; H.wDraws++; H.wGap = 0; }
 }
 // (v270) the cards off rig (a story's, before it is disposed: HOST.teardown, its xrEnded) or off whatever holds them, and
 // hidden; never freed (the next story's first hosted() hangs them on its rig). Not while bare: the home's own
 function detach(rig) {
   const g = XR.landGroup;
+  H.wCur = null; H.wUp = null;   // (v271: the story going is not held; the next one's first frames wait before warming)
   if (H.mode === 'bare' || (rig && g && g.parent !== rig)) return false;
   hideCards(); clearHands();
   H.show = false; H.back = null; H.msg = '';   // (a reason said about a card, failed, goes with the story it was said over: v270 review)
@@ -724,7 +793,9 @@ function state() {
   return { mode: H.mode, api: 2, shown: (H.mode === 'bare' || H.mode === 'hosted') && H.show, cards: XR.land.length, drawn: XR.land.filter(P => P.nd > 0).length, landN: XR.landN,
     rig: R ? [R.position.x, R.position.y, R.position.z, y] : null, src: [!!H.src[0], !!H.src[1]], armed: [!!H.armed[0], !!H.armed[1]],
     msg: H.msg, listeners: H.listeners, gpair: H.gpair, frames: H.frames, placed: H.placed,
-    on: XR.landGroup && XR.landGroup.parent ? (XR.landGroup.parent === H.rig ? 'home' : 'story') : '', kept: !!H.keptFor, hostedN: H.hostedN };
+    on: XR.landGroup && XR.landGroup.parent ? (XR.landGroup.parent === H.rig ? 'home' : 'story') : '', kept: !!H.keptFor, hostedN: H.hostedN,
+    // (v271) the warming: on (the switch), done (cards drawn and on the graphics chip) of the cards, its steps so far
+    warm: { on: H.warm !== false, done: XR.land.filter(P => P.nd > 0 && onGpu(P)).length, of: XR.land.length, draws: H.wDraws, uploads: H.wUploads } };
 }
 
 HOST.home = {
@@ -733,6 +804,8 @@ HOST.home = {
   get scene() { return H.scene; },
   get keep() { return H.keep !== false; },
   set keep(v) { H.keep = v !== false; },   // (D12's switch: false frees the hosted cards at each close)
+  get warm() { return H.warm !== false; },
+  set warm(v) { H.warm = v !== false; },   // (v271's switch, for the bench: false draws nothing before an opening, as v270)
   enterBare, leave, exit, toBare, say, ray, press, release, recenter, xrPose, state, hosted, detach, cards,
   shown: () => (H.mode === 'bare' || H.mode === 'hosted') && H.show,
   hovered: i => fresh(H.hov[i === 1 ? 1 : 0]),
