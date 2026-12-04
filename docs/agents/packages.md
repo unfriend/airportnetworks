@@ -6,18 +6,18 @@
 - 74: The shell (`index.html`, `HOST.packages`) (4.8 KB)
 - 122: The service worker (`sw.js`) (6.4 KB)
 - 185: The relay (`relay/server.mjs`) (0.8 KB)
-- 196: A relay's own stories (`--stories`) (2.6 KB)
-- 223: Shared rooms (1.2 KB)
-- 237: Miniatures (v190) (1.3 KB)
-- 251: The rules a package keeps (0.4 KB)
-- 258: The app's own stories as packages (v185) (3.7 KB)
-- 295: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.3 KB)
-- 375: Writing one (12.4 KB)
-  - 386: The template (`tools/packages/template/`) (3.1 KB)
-  - 420: The example (`packages/hello/`) (2.5 KB)
-  - 449: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 472: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 501: Checking one (`tools/packages/check.mjs`) (0.5 KB)
+- 196: A relay's own stories (`--stories`) (2.7 KB)
+- 225: Shared rooms (1.2 KB)
+- 239: Miniatures (v190) (1.3 KB)
+- 253: The rules a package keeps (0.4 KB)
+- 260: The app's own stories as packages (v185) (3.7 KB)
+- 297: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.3 KB)
+- 377: Writing one (12.4 KB)
+  - 388: The template (`tools/packages/template/`) (3.1 KB)
+  - 422: The example (`packages/hello/`) (2.5 KB)
+  - 451: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 474: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 503: Checking one (`tools/packages/check.mjs`) (0.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -198,12 +198,14 @@ one `--static` serves), so no save or upload can reach a package.
 December 2026 (the owner: "everyone hosting their own relay could just have their own stories ... on their relay";
 `docs/independence-plan.md`, S1). A relay that serves the app takes a folder of story folders, laid out as
 `packages/<key>/` (`--stories <dir>`, `COLLAB_STORIES`, or `<scenes>/.stories` by default; refused inside the app or
-holding it, as or holding a `packages/` folder, as the scenes' folder or inside a scene). `relay/stories.mjs` copies each
-folder (no dot-files, no links) into a cache under the OS's temp folder (`networks-stories-*`, removed when the relay
-stops), and there runs, each as a child with an environment of `PATH` alone: the folder's `src/build.mjs --root <app>`,
+holding it, as the scenes' folder or inside a scene). `relay/stories.mjs` copies each folder (no dot-files, no links)
+into a cache under the OS's temp folder (`networks-stories-*` with a `.pid`, removed when the relay stops; one whose
+relay has gone is swept at the next start), and there runs, two stories at a time, each step a child with an
+environment of `PATH` alone, killed outright (SIGKILL) after 60 s: the folder's `src/build.mjs --root <app>`,
 `node --check` on the `main.js` it made, `tools/lowpoly/build.mjs --dir <cache> --only <key>`, `tools/packages/check.mjs`
 (its findings kept as warnings) and `tools/packages/scan.mjs --dir <cache> --print` (the entry). A key the app uses (its
-index's, its `packages/` folders', `stories/list.js`'s, the address's words) is refused. The relay builds before it listens
+index's, its `packages/` folders', `stories/list.js`'s, the address's words) and `packages` are refused; a `story.json`
+that is not JSON is said so before the build. The relay builds before it listens
 (at most 8 s; the rest join later), one log line a story; `/api/ping` says `stories: { built, left, building }`,
 `GET /api/stories` (behind the password) each one's status, error and warnings; `--stories-check` builds, prints and
 stops.

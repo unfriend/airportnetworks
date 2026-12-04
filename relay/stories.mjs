@@ -1,7 +1,7 @@
 // A relay's own stories (--stories <dir>; relay/README.md, "Your own stories"; docs/independence-plan.md, section 3): each
 // subfolder of the stories folder is one story laid out as packages/<key>/ is in git (story.json, src/build.mjs, its
-// files). At the start each is copied into a cache in the system's temp folder (the stories folder is only ever read),
-// built there with the app the relay serves (src/build.mjs --root <app>, then the miniatures, the package checks' static
+// files). At the start each is copied into a cache in the system's temp folder (the relay only reads the stories folder),
+// two at a time, built there with the app the relay serves (src/build.mjs --root <app>, then the miniatures, the package checks' static
 // rules as warnings, and the index entry by tools/packages/scan.mjs --dir --print), and kept in memory: the relay lists
 // the built ones after the app's own in packages/index.json and serves the files each entry lists at /packages/<key>/.
 // Every child runs with an environment of PATH alone, so the relay's password and keys are not handed to it. That is no
@@ -13,28 +13,51 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export const KEY = /^[a-z][a-z0-9-]{1,30}$/;
-export const MAX_STORIES = 200, CHILD_MS = 120000;
+// (two stories build at once, so one that hangs holds up only its own place; a child has 60 s, then it is killed outright)
+export const MAX_STORIES = 200, CHILD_MS = 60000, AT_ONCE = 2;
 const within = (a, b) => a === b || a.startsWith(b.endsWith(path.sep) ? b : b + path.sep);
 // the tools a build needs from the app (the image's .dockerignore lets these in: tools/engine, tools/packages, tools/lowpoly)
 export const TOOLS = ['tools/engine/parts.mjs', 'tools/engine/kit.js', 'tools/lowpoly/build.mjs', 'tools/packages/scan.mjs', 'tools/packages/check.mjs'];
 
-// dir: the stories folder (real path); app: the app's folder (the one served); log(...): one line each
-export function makeStories({ dir, app, log = () => {} }) {
+// a cache another relay left behind (killed outright, or crashed: one that stops as it should removes its own): its
+// .pid names a process that is gone, or this one's number (a container started again counts from the same number)
+function sweep(log) {
+  const T = os.tmpdir();
+  let names = [];
+  try { names = fs.readdirSync(T).filter(n => n.startsWith('networks-stories-')); } catch { return; }
+  for (const n of names) {
+    let pid = 0;
+    try { pid = +fs.readFileSync(path.join(T, n, '.pid'), 'utf8').trim(); } catch { continue; }   // (no .pid: not ours to judge)
+    if (!(pid > 0)) continue;
+    let gone = pid === process.pid;
+    if (!gone) { try { process.kill(pid, 0); } catch (e) { gone = e.code === 'ESRCH'; } }
+    if (!gone) continue;
+    try { fs.rmSync(path.join(T, n), { recursive: true, force: true }); log(`stories: removed ${path.join(T, n)}, the cache of a relay that was stopped outright`); } catch { /* not ours to remove */ }
+  }
+}
+
+// dir: the stories folder (real path); app: the app's folder (the one served); log(...): one line each; childMs: each
+// child's time (the tests' shorter one)
+export function makeStories({ dir, app, log = () => {}, childMs = CHILD_MS }) {
+  sweep(log);
   // (its real path: macOS's temp folder is a link, and the relay serves a file only when its real path is inside it)
   const cache = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'networks-stories-')));
+  try { fs.writeFileSync(path.join(cache, '.pid'), process.pid + '\n'); } catch { /* then a later start cannot sweep it */ }
   const S = new Map();   // (key -> { key, status: waiting | building | built | left, error, warnings, ms, entry, base })
   const kids = new Set();
   let gen = 0, running = null, done = false;
   const env = { PATH: process.env.PATH || '' };   // (nothing else of the relay's environment: COLLAB_TOKEN, R2_*)
 
-  // one child: { ok, out, err, why } (never throws)
+  // one child: { ok, out, err, why } (never throws). Killed outright when its time is up: a build may ignore SIGTERM
   const run = (args, cwd) => new Promise(resolve => {
-    const p = execFile(process.execPath, args, { cwd, env, timeout: CHILD_MS, maxBuffer: 8 << 20, windowsHide: true }, (e, out, err) => {
+    const p = execFile(process.execPath, args, { cwd, env, timeout: childMs, killSignal: 'SIGKILL', maxBuffer: 8 << 20, windowsHide: true }, (e, out, err) => {
       kids.delete(p);
       if (!e) return resolve({ ok: true, out: String(out), err: String(err) });
-      const lines = s => String(s || '').split('\n').map(l => l.trim()).filter(Boolean);
+      // (the reason: what it threw, else its last line that says something: the miniatures' "nothing written" only ends
+      // the lines that say what was wrong)
+      const lines = s => String(s || '').split('\n').map(l => l.trim()).filter(l => l && !/^nothing written\b/.test(l));
       const thrown = lines(err).find(l => /^[A-Za-z]*Error\b/.test(l));
-      const why = e.killed && e.signal ? `took longer than ${CHILD_MS / 1000} s` : thrown || lines(out).pop() || lines(err)[0] || `ended with code ${e.code}`;
+      const why = e.killed && e.signal ? `took longer than ${childMs / 1000} s` : thrown || lines(out).pop() || lines(err)[0] || `ended with code ${e.code}`;
       resolve({ ok: false, out: String(out || ''), err: String(err || ''), why: why.slice(0, 300) });
     });
     kids.add(p);
@@ -55,7 +78,10 @@ export function makeStories({ dir, app, log = () => {} }) {
     s.status = 'building';
     if (!KEY.test(key)) return left('its folder\'s name is not a key: a lower-case letter, then 1 to 30 lower-case letters, digits or -');
     if (taken.has(key)) return left(`${key} is a story of the app's own: give yours another name`);
+    if (key === 'packages') return left('packages is the name of the app\'s own folder of stories: give yours another name');
     if (!fs.existsSync(path.join(src, 'story.json'))) return left('it has no story.json (tools/packages/SPEC.md says what goes in it)');
+    try { JSON.parse(fs.readFileSync(path.join(src, 'story.json'), 'utf8').replace(/^\uFEFF/, '')); }
+    catch (e) { return left(`its story.json is not valid JSON (${String(e.message).slice(0, 160)})`); }
     if (!fs.existsSync(path.join(src, 'src', 'build.mjs'))) return left('it has no src/build.mjs: copy tools/packages/template into its src/ (only stories built with the template\'s build.mjs work here)');
     const missing = TOOLS.filter(f => !fs.existsSync(path.join(app, f)));
     if (missing.length) return left(`no build tools in the app here (${missing.join(', ')})`);
@@ -76,7 +102,7 @@ export function makeStories({ dir, app, log = () => {} }) {
     }
     // (the package checks' static rules, AGENTS.md's that can be read off the code: said, never a refusal)
     const c = await run([path.join(app, 'tools/packages/check.mjs'), base], top);
-    const warnings = (c.out + '\n' + c.err).split('\n').filter(l => /^(FAIL|warn) /.test(l)).map(l => l.split(base).join(key).replace(/^FAIL /, ''));
+    const warnings = (c.out + '\n' + c.err).split('\n').filter(l => /^(FAIL|warn) /.test(l)).map(l => l.split(base).join(key).replace(/^(FAIL|warn) /, ''));
     const sc = await run([path.join(app, 'tools/packages/scan.mjs'), '--root', app, '--dir', top, '--print'], top);
     let entry = null;
     try { entry = (JSON.parse(sc.out).packages || []).find(p => p && p.key === key) || null; } catch { entry = null; }
@@ -88,15 +114,22 @@ export function makeStories({ dir, app, log = () => {} }) {
     log(`story ${key}: built in ${(s.ms / 1000).toFixed(1)} s${warnings.length ? ` (${warnings.length} warning${warnings.length > 1 ? 's' : ''}: ${warnings.join('; ').slice(0, 300)})` : ''}`);
   }
 
-  // every story folder, one after another; the same promise to every caller
+  // every story folder, AT_ONCE at a time, in the order of their names; the same promise to every caller
   function build() {
     if (running) return running;
+    if (fs.existsSync(path.join(dir, 'story.json'))) log(`stories: ${dir} has a story.json of its own: give the folder that holds your stories (one subfolder each), not one story's folder`);
     let names = [];
     try { names = fs.readdirSync(dir, { withFileTypes: true }).filter(e => !e.name.startsWith('.') && (e.isDirectory() || (e.isSymbolicLink() && fs.statSync(path.join(dir, e.name)).isDirectory()))).map(e => e.name).sort(); } catch (e) { log(`stories: cannot read ${dir} (${e.code || e.message})`); }
     if (names.length > MAX_STORIES) { log(`stories: ${names.length} folders, the first ${MAX_STORIES} taken`); names = names.slice(0, MAX_STORIES); }
     for (const k of names) S.set(k, { key: k, status: 'waiting', error: '', warnings: [], ms: 0, entry: null, base: '' });
     const taken = appKeys();
-    running = (async () => { for (const s of S.values()) await one(s, taken); done = true; })();
+    const queue = [...S.values()];
+    const worker = async () => {
+      for (let s; (s = queue.shift());) {
+        try { await one(s, taken); } catch (e) { Object.assign(s, { status: 'left', error: `its build went wrong (${e.code || e.message})` }); gen++; log(`story ${s.key}: left out: ${s.error}`); }
+      }
+    };
+    running = Promise.all(Array.from({ length: AT_ONCE }, worker)).then(() => { done = true; });
     return running;
   }
 

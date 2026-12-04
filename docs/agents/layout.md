@@ -209,7 +209,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   it sends the output page's OSC on UDP to the targets on its command line and hands OSC coming in to the output pages,
   and with `--trackers` too it sends the trackers as OSC itself: `osc.mjs` (the OSC 1.0 codec and the UDP sockets). With
   scenes (or `--nets <dir>`; v208) it keeps the cell story's shared networks: `nets.mjs` (their checks, the id from their
-  content, the folder's and R2's store; `relay/README.md`, "Shared networks").
+  content, the folder's and R2's store; `relay/README.md`, "Shared networks"). With `--stories <dir>` (December 2026) it
+  builds and serves a folder of its own stories beside the app's: `stories.mjs` (the copy into a temp cache, the builds
+  as children, the index entries; `node relay/stories.mjs example <dir> <key>` copies the example story;
+  `docs/agents/packages.md`, "A relay's own stories").
 - `tools/trackers/` - the Vive trackers (v126; "Vive trackers" below): `SPEC.md` (the plan and the contracts between the
   lanes), `bridge.py` (SteamVR's poses to the relay on the same PC: Python 3 and pyopenvr, named in its PEP 723 block, so
   `uv run tools/trackers/bridge.py` fetches both, at the versions in `bridge.py.lock`; `--fake` without SteamVR),
@@ -238,7 +241,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   says whether the tables are current) and `kept.mjs` (the loss check for a restructured doc: `--history`, `--exact`).
 - `docs/working-on-a-story.md` (v193) - the guide for a story's author who is not the maintainer (the CDK5 story's):
   what to install, where things are, the preview, `tools/packages/publish.mjs`, what not to touch.
-- `tools/peer.mjs` - links two `p2p/` pages through the relay's `/peerjs` (`docs/agents/testing.md`); `tools/icons.html` - a page
+- `tools/peer.mjs` - links two `p2p/` pages through the relay's `/peerjs` (`docs/agents/testing.md`); `tools/relay-stories.mjs`
+  - a relay's own stories in a page with the service worker (`docs/agents/testing.md`); `tools/icons.html` - a page
   that shows the station icons; `docs/props.md` (the catalogue of sets), `docs/pet-poster-comparison.md`,
   `docs/sfx-phase2-plan.md` and `docs/sfx-phase2-lines.md` (the sound effects' second phase), `docs/packages-migration-review.md`
   (the review of the packages migration): notes, not read by any tool.

@@ -1,7 +1,7 @@
 # The relay: testing
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 9: Testing (19.5 KB)
+- 9: Testing (20.0 KB)
 <!-- /toc -->
 
 What `node relay/test.mjs` checks, group by group. Running the relay is in [the relay's README](../README.md).
@@ -209,7 +209,8 @@ node relay/test.mjs
 - and the log's lines (no name, no cfg);
 - and a relay's own stories (`--stories`; `--stories` alone, seconds): copies of the example story made in a folder of
   the OS's temporary folder, removed afterwards: the start refusing a folder that is not there, inside the app or
-  holding it, holding a `packages/` folder, the scenes' folder or a scene, and `--stories` without `--static`;
+  holding it, the scenes' folder or a scene, `--stories` without `--static` and with no folder, and a story named
+  `packages` only left out (the others built);
 - the stories built before the relay listens, one log line each, a broken one (`main.js` does not parse) and one named
   `airports` left out saying why, a dot-folder no story, no password in the log;
 - the index: the app's entries as in its file, then the relay's by key, the order the app's alone, the entries' files
@@ -223,6 +224,10 @@ node relay/test.mjs
 - the index byte for byte the file without `--stories` and with an empty folder;
 - `COLLAB_STORIES`, `<scenes>/.stories` by default (and not listed as a scene);
 - `--stories-check` (each story's line, 1 when one was left out, 0 when all built);
+- `makeStories` itself with 3 s a child: two stories built at once (a good one built while a build that ignores SIGTERM
+  still hangs), that build killed outright at its time, a `story.json` cut short and a miniature under another key's
+  name each left out with its own reason, no warning starting `warn`, an old cache whose `.pid` has ended swept and a
+  live one's kept, and one story's folder given said so;
 - and with `--bench-overlay`: a page holding the overlay's cookie sees the overlaid entry and the relay's stories, and
   an overlay of a relay story is refused (409). It exits 1 on a failure. The shared-room client in the app has its own test (`tools/collab.mjs`).
 

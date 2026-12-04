@@ -2465,7 +2465,7 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
 // (packages/hello) built into the relay's cache and served after the app's own; a broken one, one with a taken key, and one
 // whose build writes down the environment it was given. `node relay/test.mjs --stories` runs only these (seconds)
 async function storiesSteps() {
-  const { copyExample } = await import('./stories.mjs');
+  const { copyExample, makeStories } = await import('./stories.mjs');
   const PASS = 'storiespass' + crypto.randomBytes(4).toString('hex'), SECRET = 'storysecret' + crypto.randomBytes(4).toString('hex');
   const T = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-stories-')), SD = path.join(T, 'stories');
   const H = { Authorization: 'Bearer ' + PASS };
@@ -2504,16 +2504,17 @@ async function storiesSteps() {
   const before = fs.readdirSync(path.join(SD, 'mine')).sort().join();
   let R = null;
   try {
-    await step('stories: refused at the start (no folder, inside the app, holding a packages/ folder, the scenes\' folder, without --static)', async () => {
+    await step('stories: refused at the start (no folder, inside the app, the scenes\' folder, without --static, no folder named); a story named packages only left out', async () => {
       const SC = path.join(T, 'scenes'), PK = path.join(T, 'withpk');
-      fs.mkdirSync(path.join(SC, 'one'), { recursive: true }); fs.mkdirSync(path.join(PK, 'packages'), { recursive: true });
+      fs.mkdirSync(path.join(SC, 'one'), { recursive: true }); fs.mkdirSync(PK); copyExample(REPO, PK, 'packages'); copyExample(REPO, PK, 'fine');
       const a = run(['--static', REPO, '--stories', path.join(T, 'nope')]), b = run(['--static', REPO, '--stories', path.join(REPO, 'relay')]);
-      const c = run(['--static', REPO, '--stories', PK]), d = run(['--static', REPO, '--scenes', SC, '--stories', SC]), e = run(['--stories', SD]);
+      const c = run(['--stories', PK, '--stories-check']), n = run(['--static', REPO, '--stories']), d = run(['--static', REPO, '--scenes', SC, '--stories', SC]), e = run(['--stories', SD]);
       const f = run(['--static', REPO, '--scenes', SC, '--stories', path.join(SC, 'one')]), g = run(['--static', REPO, '--stories', path.dirname(REPO)]);
       ok(a.status === 1 && /--stories: there is no folder/.test(a.stdout), 'no such folder: refused (' + a.status + ' ' + a.stdout.trim().slice(0, 100) + ')');
       ok(b.status === 1 && /is inside the app's folder .* or holds it; give your stories a folder of their own/.test(b.stdout), 'inside the app\'s folder: refused');
       ok(g.status === 1 && /or holds it/.test(g.stdout), 'a folder holding the app: refused');
-      ok(c.status === 1 && /is or holds a folder named packages/.test(c.stdout), 'a folder holding packages/: refused');
+      ok(c.status === 1 && /story packages: left out: packages is the name of the app's own folder of stories/.test(c.stdout) && /story fine: built/.test(c.stdout), 'a story folder named packages: left out with a line, the others built (' + c.stdout.trim().split('\n').pop() + ')');
+      ok(n.status === 1 && /^--stories wants a folder/.test(n.stdout), '--stories with no folder: says it wants one');
       ok(d.status === 1 && f.status === 1 && /the scenes' folder, holds it or lies inside a scene/.test(d.stdout + f.stdout), 'the scenes\' folder, and a scene: refused');
       ok(e.status === 1 && /give --static <dir> \(or --lan\) as well/.test(e.stdout), 'without --static: refused');
     });
@@ -2604,6 +2605,41 @@ async function storiesSteps() {
       fs.mkdirSync(G); copyExample(REPO, G, 'mine');
       const g = run(['--stories', G, '--stories-check']);
       ok(g.status === 0 && /--stories-check: 1 built, 0 left out/.test(g.stdout), 'all built: 0');
+    });
+    await step('stories: two build at once, a build that ignores SIGTERM killed outright at its time, the reasons plain, an old cache swept', async () => {
+      const B = path.join(T, 'odd'), lines = [];
+      fs.mkdirSync(B);
+      const PIDF = path.join(T, 'aaa.pid');
+      // (aaa: a build that writes down its number, ignores SIGTERM and never ends; badjson: story.json cut short; minibad:
+      // a miniature under another key's name; zzz: good, after the others by name)
+      const aaa = copyExample(REPO, B, 'aaa');
+      fs.writeFileSync(path.join(aaa, 'src', 'build.mjs'), `import fs from 'node:fs';\nfs.writeFileSync(${JSON.stringify(PIDF)}, String(process.pid));\nprocess.on('SIGTERM', () => {});\nsetInterval(() => {}, 1000);\n`);
+      const bj = copyExample(REPO, B, 'badjson');
+      fs.writeFileSync(path.join(bj, 'story.json'), '{ "key": "badjson", ');
+      const mb = copyExample(REPO, B, 'minibad'), mf = path.join(mb, 'src', 'minis.js');
+      fs.writeFileSync(mf, fs.readFileSync(mf, 'utf8').split("'minibad.").join("'other."));
+      copyExample(REPO, B, 'zzz');
+      // (an old cache: its .pid a process that has ended; another's whose process lives on, kept)
+      const dead = spawnSync(process.execPath, ['-e', '0']).pid, rnd = crypto.randomBytes(4).toString('hex');
+      const OLD = path.join(os.tmpdir(), 'networks-stories-testold' + rnd), LIVE = path.join(os.tmpdir(), 'networks-stories-testlive' + rnd);
+      for (const [d, p] of [[OLD, dead], [LIVE, process.ppid]]) { fs.mkdirSync(path.join(d, 'x'), { recursive: true }); fs.writeFileSync(path.join(d, '.pid'), p + '\n'); }
+      const t0 = Date.now(), S = makeStories({ dir: B, app: REPO, log: (...a) => lines.push(a.join(' ')), childMs: 3000 });
+      try {
+        await S.build();
+        const ms = Date.now() - t0, L = lines.join('\n'), r = S.report(), by = k => r.stories.find(x => x.key === k) || {};
+        ok(!fs.existsSync(OLD) && fs.existsSync(LIVE) && /removed .*networks-stories-testold/.test(L), 'the cache of a relay that ended without removing it: swept; one whose relay lives: kept');
+        ok(by('aaa').status === 'left' && /took longer than 3 s/.test(by('aaa').error) && ms < 9000, 'aaa (ignores SIGTERM): left out after its 3 s, the build done in ' + ms + ' ms');
+        let alive = true;
+        try { process.kill(+fs.readFileSync(PIDF, 'utf8'), 0); } catch (e) { alive = e.code !== 'ESRCH'; }
+        ok(!alive, 'and its process is gone');
+        ok(by('zzz').status === 'built' && L.indexOf('story zzz: built') < L.indexOf('story aaa: left out'), 'zzz built while aaa still hung (two at a time)');
+        ok(/its story\.json is not valid JSON \(/.test(by('badjson').error) && !by('badjson').error.includes(S.cache), 'badjson: "its story.json is not valid JSON", no cache path (' + by('badjson').error.slice(0, 80) + ')');
+        ok(/its miniatures did not build: minibad\/minis\.js: other\.ring: a package's miniature is named minibad\./.test(by('minibad').error), 'minibad: the miniatures\' own reason, not "nothing written" (' + by('minibad').error.slice(0, 100) + ')');
+        ok(r.stories.every(x => x.warnings.every(w => !/^(warn|FAIL) /.test(w))), 'no warning starts with warn or FAIL (the check-only line adds it)');
+      } finally { S.close(); fs.rmSync(LIVE, { recursive: true, force: true }); }
+      const one = [], S1 = makeStories({ dir: path.join(B, 'zzz'), app: REPO, log: (...a) => one.push(a.join(' ')) });
+      try { await S1.build(); } finally { S1.close(); }
+      ok(one.some(l => /has a story\.json of its own: give the folder that holds your stories/.test(l)), 'one story\'s folder given: says to give the folder that holds them');
     });
     await step('stories: with --bench-overlay, a page holding the overlay\'s cookie still sees them; the overlay refuses their keys', async () => {
       const TV = fs.mkdtempSync(path.join(T, 'overlay-'));

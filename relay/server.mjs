@@ -170,11 +170,12 @@ const HELP = `usage: node relay/server.mjs [options]
                    packages/<key>/ (story.json, src/build.mjs from tools/packages/template, its files). At the start the
                    relay copies each into a cache in the system's temp folder and builds it there with the app it serves
                    (it waits at most 8 s before it lets anyone in; the rest join when built), then lists it after the
-                   app's own stories, at /packages/<key>/. The folder is only read. A story that fails is left out and the
+                   app's own stories, at /packages/<key>/. The relay only reads the folder. A story that fails is left out and the
                    log says why; GET /api/stories says it too. Needs --static (the app served here). Without it the
                    relay takes <scenes>/.stories when --scenes is a folder and that one is there. The stories are as public
                    as the app's own files (no password): never put unpublished data in one. Their build runs as this
-                   relay's user: only put a story there that you trust as you trust the relay itself
+                   relay's user and can do what the relay can (read its password, write its files): only put a story
+                   there that you trust as you trust the relay itself
   --stories-check  build the stories (--stories), say how each went, and stop (1 when one was left out)
 On a public server (each is off unless given, and --public turns on all of them with the defaults in brackets):
   --public         --origin ${APP_ORIGIN}, --unlisted, --guesses 30, --creates 10, --sockets 64, --store 64,
@@ -209,6 +210,7 @@ for (let i = 0; i < ARGV.length; i++) {
   if (name === 'proxy') { const v = ARGV[i + 1]; if (v !== undefined && /^\d+$/.test(v)) { OPT.proxy = +v; i++; } else OPT.proxy = 1; continue; }
   if (name === 'trackers') { const v = ARGV[i + 1]; if (v !== undefined && /^\d+$/.test(v) && +v < 65536) { OPT.trackers = +v; i++; } else OPT.trackers = TRK_PORT; continue; }
   if (name === 'origin') { const v = ARGV[++i]; if (v === undefined) { console.log(HELP); process.exit(1); } OPT.origin.push(...v.split(',')); continue; }
+  if (name === 'stories') { const v = ARGV[++i]; if (v === undefined || v.startsWith('--')) { console.log('--stories wants a folder: --stories <dir>, the folder that holds your stories (one subfolder each)'); process.exit(1); } OPT.stories = v; continue; }
   if (name === 'osc-out') { const v = ARGV[++i]; if (v === undefined || v.startsWith('--')) { console.log(HELP); process.exit(1); } OPT['osc-out'].push(...v.split(',')); continue; }
   if (typeof OPT[name] === 'boolean') { OPT[name] = true; continue; }
   const v = ARGV[++i];
@@ -309,9 +311,9 @@ for (const app of new Set([path.join(path.dirname(fileURLToPath(import.meta.url)
   if (SCENES && (within(SCENES, pk) || within(pk, SCENES))) { console.log(`--scenes: ${SCENES} holds or is inside the app's story packages (${pk}); give the scenes a folder of their own`); process.exit(1); }
 }
 // --stories <dir> (COLLAB_STORIES), else <scenes>/.stories when it is there (as .notes and .nets beside the scenes): the
-// relay's own stories (relay/stories.mjs), only ever read. Refused inside the app's folder or holding it (the relay's own
-// copy or the one --static serves), as or holding a packages/ folder, and as the scenes' folder, holding it or inside a
-// scene (a dot-folder of the scenes', as .stories, is no scene). The default is skipped, with a line, where a given folder
+// relay's own stories (relay/stories.mjs), only ever read by the relay. Refused inside the app's folder or holding it (the
+// relay's own copy or the one --static serves, so never the app's packages/), and as the scenes' folder, holding it or
+// inside a scene (a dot-folder of the scenes', as .stories, is no scene); a story folder named packages is only left out. The default is skipped, with a line, where a given folder
 // would be refused
 const APP_HERE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STORIES_APP = OPT.static ? path.resolve(OPT.static) : APP_HERE;   // (the app the stories are built with and served beside)
@@ -334,7 +336,6 @@ const STORIES_DIR = (() => {
     try { a = fs.realpathSync(app); } catch { continue; }
     if (within(real, a) || within(a, real)) return no(`is inside the app's folder (${a}) or holds it`);
   }
-  if (path.basename(real) === 'packages' || fs.existsSync(path.join(real, 'packages'))) return no('is or holds a folder named packages');
   if (SCENES && (within(SCENES, real) || (within(real, SCENES) && !path.relative(SCENES, real).startsWith('.')))) return no('is the scenes\' folder, holds it or lies inside a scene');
   if (!OPT.static && !OPT['stories-check']) { if (!given) return ''; console.log('--stories: the relay serves your stories with the app: give --static <dir> (or --lan) as well'); process.exit(1); }
   return real;
