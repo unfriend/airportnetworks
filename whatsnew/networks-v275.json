@@ -1,0 +1,22 @@
+{
+  "version": "networks-v275",
+  "date": "2026-12-04",
+  "new": [
+    "Nothing you can see or hear changes in this version.",
+    "An experiment behind a switch: the example story (in Experiments) can take its headset code, the controllers, pointing, pressing, grabbing and placing, from the app itself instead of carrying its own copy. It is off unless switched on for a test, so the example story runs exactly as before.",
+    "Why: the aim is that stories become more or less independent of the app in the long term, using what the app offers instead of copying it into themselves. A story can still replace or add any piece of its own, and a written list (tools/layer/border.mjs) says what crosses between story and app, which parts are meant to stay and which may still change.",
+    "Housekeeping since v274: each story now keeps its place in the order of the Stories screen in its own folder, so adding a story touches only its folder and the list of stories. Nothing visible changes.",
+    "v274 measured on the Quest (its own note could not say so yet): reopening Stories was on time in 24 of 24 openings across three stories, where v273 was late in 12 of 12, and the second late frame a few frames later is gone. Going back to the story: keeping the light was not worse than dropping it, the closings still had late frames in airports, and against v273 it is not settled.",
+    "Still open from that measurement: a late frame when the lit card changes as Stories opens (whole card late in 1 of 10 openings in airports, 2 of 10 in the LBI tour and 5 of 10 in flock; updating only the outline was never better), and frames of 20 to 25 ms in a freshly loaded page's first minute. Nobody wore the headset for it."
+  ],
+  "test": [
+    "Open the example story (Experiments) on a page and in the headset: it should behave exactly as in v274.",
+    "Open a few other stories in the headset: nothing should change for them.",
+    "Optionally, open the example story with its address ending in #hello&layer=on (the switch on), on a fresh page load (it counts only when the page loads with it): it should look and behave the same as without it."
+  ],
+  "untested": [
+    "The example story with its headset code taken from the app (layer.js) was compared with its own copy only on a computer, in a pretend headset. It has not run on the Quest yet: the comparison of frame times there is planned once this version is on the test site.",
+    "Nobody has worn the headset with the switch on: pointing, grabbing and placing in the example story with it on are untested on a device.",
+    "No sounds changed."
+  ]
+}

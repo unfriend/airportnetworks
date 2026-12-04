@@ -5,13 +5,15 @@
 // Written for step 1b of the packages plan (docs/agents/stories.md, "Shared engine parts"); a real headset is still the
 // only test of controllers, comfort and sessions. Not covered: xrStart/xrAdopt (a real session), the thumbsticks,
 // two-hand resize, robots' room capture, pass's fingertip (the design room's carrying until it was parked, v217).
-// usage: node tools/engine/xrsame.mjs <before dir> <after dir> [--keys a,b] [--out dir]
+// usage: node tools/engine/xrsame.mjs <before dir> <after dir> [--keys a,b] [--out dir] [--b-hash h]
+// (--b-hash h: the second copy opened with #<key>&t=0&h, so one folder can compare two ways of one story: the headset layer,
+// `. . --keys hello --b-hash layer=on`)
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
 const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); return i >= 0 ? ARGS[i + 1] : null; };
 const A = path.resolve(ARGS[0]), B = path.resolve(ARGS[1]);
-const OUT = opt('--out');
+const OUT = opt('--out'), BHASH = opt('--b-hash');
 const KEYS = (opt('--keys') || 'airports,proteins,spatial,lbi,nmd,endo,pet,micro,ovary,qubits,mutation,topo,soil,pass,flock,robots,tutorial').split(',');   // (the design room's 'design' until v217: parked)
 const PRE = { nmd: 'X.room = true; X.scene = "tower";', endo: 'X.gap = true; X.scene = "syn";', pet: 'X.life = true; X.scene = "scan";' };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
@@ -70,19 +72,19 @@ const EX = `(() => {
   xrRecenter(); O.recenter2 = st();
   return JSON.stringify(O);
 })()`;
-const END = `(() => { const r = v => typeof v === 'number' ? +v.toFixed(4) : v; xrFreshStart(); const f = [APP.mode, XR.stories, XR.needRecenter, XR.lifeTo ? XR.lifeTo.toArray() : null];
-  xrEnded(); return JSON.stringify({ f, on: XR.on, stars: GL.stars ? [GL.stars.visible, GL.stars.material.size] : null, wv: GL.world.visible, cap: XR.cap, tipI: XR.tipI,
+const END = `(() => { const r = v => typeof v === 'number' ? +v.toFixed(4) : v; lastNow = 5; xrFreshStart(); const clock = lastNow; const f = [APP.mode, XR.stories, XR.needRecenter, XR.lifeTo ? XR.lifeTo.toArray() : null];
+  xrEnded(); return JSON.stringify({ f, clock, on: XR.on, stars: GL.stars ? [GL.stars.visible, GL.stars.material.size] : null, wv: GL.world.visible, cap: XR.cap, tipI: XR.tipI,
   w: Array.from(GL.world.matrix.elements, r), grabs: XR.ctrls.map(c => c.grab) }); })()`;
 const sA = await serve(A), sB = await serve(B);
 const url = s => `http://127.0.0.1:${s.address().port}/`;
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const settle = ms => new Promise(r => setTimeout(r, ms));
-async function run(ctx, base, key, errs) {
+async function run(ctx, base, key, errs, hash = '') {
   const p = await ctx.newPage();
   p.on('pageerror', e => errs.push(key + ': ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
   p.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errs.push(key + ': ' + m.text().slice(0, 200)); });
-  await p.goto(`${base}index.html?nosw#${key}&t=0`);
+  await p.goto(`${base}index.html?nosw#${key}&t=0${hash ? '&' + hash : ''}`);
   await p.waitForFunction(k => typeof HOST === 'object' && HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), key, { timeout: 180000 });
   await p.evaluate(() => HOST.cur.peek('APP.mode === "explore" || APP.enterExplore()'));
   await settle(2500);
@@ -91,6 +93,8 @@ async function run(ctx, base, key, errs) {
   await ev('a', EX);
   if (PRE[key]) { await p.evaluate(s => HOST.cur.peek(s), PRE[key]); await ev('room', EX); }
   await ev('end', END);
+  // (which way the story ran, for a story with the headset layer's switch: printed, not compared)
+  Object.defineProperty(out, 'arm', { value: await p.evaluate(k => ((HOST.factories[k] || {}).layer || {}).ran || '', key), enumerable: false });
   await p.close();
   return out;
 }
@@ -99,14 +103,14 @@ const ctx = await browser.newContext({ viewport: { width: 960, height: 600 }, se
 await ctx.addInitScript(() => { try { localStorage.setItem('collabAutoWelcome', 'off'); localStorage.setItem('collabAutoAll', 'off'); localStorage.setItem('tutorialHold', 'off'); localStorage.setItem('runAuto', 'off'); } catch (e) { /* */ } });
 for (const key of KEYS) {
   const eA = [], eB = [];
-  const [oA, oB] = await Promise.all([run(ctx, url(sA), key, eA), run(ctx, url(sB), key, eB)]);
+  const [oA, oB] = await Promise.all([run(ctx, url(sA), key, eA), run(ctx, url(sB), key, eB, BHASH || '')]);
   const fA = flat(oA), fB = flat(oB), keys = [...new Set([...Object.keys(fA), ...Object.keys(fB)])];
   const bad = keys.filter(k => {
     const a = fA[k], b = fB[k];
     if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) > 2e-3 * Math.max(1, Math.abs(a));
     return a !== b;
   });
-  console.log(`${key.padEnd(9)} ${keys.length} values, ${bad.length} differ${bad.length ? ': ' + bad.slice(0, 12).map(k => `${k} ${JSON.stringify(fA[k])} -> ${JSON.stringify(fB[k])}`).join('; ') : ''}`);
+  console.log(`${key.padEnd(9)}${oA.arm || oB.arm ? ` (${oA.arm || '-'} against ${oB.arm || '-'})` : ''} ${keys.length} values, ${bad.length} differ${bad.length ? ': ' + bad.slice(0, 12).map(k => `${k} ${JSON.stringify(fA[k])} -> ${JSON.stringify(fB[k])}`).join('; ') : ''}`);
   if (OUT) { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, `xr-${key}.json`), JSON.stringify({ before: oA, after: oB }, null, 1)); }
   const ea = [...new Set(eA)], eb = [...new Set(eB)];
   if (ea.length || eb.length) console.log('   errors before:', ea.join(' || ') || '-', '\n   errors after: ', eb.join(' || ') || '-');
