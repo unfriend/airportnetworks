@@ -162,15 +162,16 @@ their defaults (nothing changes).
   the chromatin, -0.5 ms in the cell). Together s 139 went from 16.7 to 12.2 ms and s 150 from 14.2 to 11.7 ms (jobs
   20261204-044719-sitk, 20261204-050044-1id3). In the harness the picture is the same: 0 pixels differ at 27 seconds from
   the river to the chromatin and looking up and back, except 3 pixels by 1/255 at s 136 and 137 (the 2 by 2 loop's
-  anti-aliased fringe). Three switches for the owner to decide, each changing the picture, each default as built:
-  `dive.mitoin` (1: where the painted mitochondria fade in, read as a mitochondrion's length in pixels, `2 MA pxum`: they
-  fade in from that length to it + 2), `dive.lightroom` (`false`;
+  anti-aliased fringe). Three switches that change the picture were shown to the owner; he took the first on 4 December
+  2026 ("take C1"), so its default is the new look: `dive.mitoin` (2.5: where the painted mitochondria fade in, read as a
+  mitochondrion's length in pixels, `2 MA pxum`: from that length to it + 2; until 4 December 1, and `1` gives that look
+  again for an A/B, `dive.dx` `mitoin` too; -2.0 ms at s 134 to 139, nothing from s 141, job 20261204-070405-egyl).
+  The other two were not taken and stay switches whose default is the picture as built: `dive.lightroom` (`false`;
   `true`: the lobule's rooms without the cells' nuclei, the red cells, the Kupffer cells and the triads) and `dive.lod`
   (above). These are text swaps found by their text in every material that has them (`dxTxt`, `dxScan` in `dive.js`); a
   material's text is made again only when its swaps change, so a bench page's frame does no string work otherwise.
-  The search runs only on the frame such a switch changes: a material built after that (a level first built later in the
-  same page) does not take a switch already on, so seek to the second first and set the switch after (an `ab` step's
-  seek and settle do this), or reload.
+  The search runs on the frame such a switch changes and, while one is on, on the frame after any build step
+  (`DX_NEW`, set by `diveBuild`), so a level built after the switch was set takes it too.
 
 ## Data and permissions
 

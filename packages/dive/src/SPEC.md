@@ -458,7 +458,10 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   first and writes depth where its face does. The lobules' round (4 December 2026, the same picture, README "Switches for
   the bench"): the painted mitochondria's loop over 2 by 2 cubes, the warp's noise skipped at weight 0, the octaves' loop
   ended at the first under 4 px: s 139 from 16.7 to 12.2 ms, s 150 from 14.2 to 11.7 ms; 8.33 ms is not in reach there
-  with the picture unchanged (about 3.6 ms of the frame is not the dive's).
+  with the picture unchanged (about 3.6 ms of the frame is not the dive's). Then the owner's choice (C1, 4 December
+  2026): the floor's painted mitochondria (`dlobMito`) fade in as a mitochondrion's length grows from 2.5 to 4.5 px, not
+  1 to 3, so they are not painted while specks: s 134 to 139 about 2.0 ms cheaper (s 139 10.2 ms), the picture changed
+  only from s 134 to 143, identical from s 144 (README "Switches for the bench", `dive.mitoin`).
 - **Comfort.** The rate is unchanged; the scale and the panel are still; a still ring (one `LineLoop`, a centimetre
   over the floor, depth tested) marks the clear room's rim on the cut's floor, the one thing besides the scale (and the
   medium's grain) that never moves with the zoom. The room is hidden

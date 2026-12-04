@@ -78,7 +78,7 @@ const ZL = k => Math.log10(ZF(k));
 // harness, the tests) dxAb gives the default and diveDx never runs: the story is exactly as before. This device's only,
 // in memory; never in state() or collab.state(). 'dive.dx': a comma list of these names, each at its earlier way
 // (DX_OLD), so one switch turns a band's whole look round off (the ceiling). README.md, "Switches for the bench".
-const DX_OLD = { ramps: false, blocklight: false, lights: false, relief: false, cloud: false, shadows: false, stage: 0, veil: false, dome: false, fat: false, mito: 0, spool: false, mito22: false, warp0: false, octbrk: false };
+const DX_OLD = { ramps: false, blocklight: false, lights: false, relief: false, cloud: false, shadows: false, stage: 0, veil: false, dome: false, fat: false, mito: 0, spool: false, mito22: false, warp0: false, octbrk: false, mitoin: 1 };
 function dxAb(name, dflt) {
   if (typeof HOST === 'undefined' || !HOST.bench || !HOST.bench.ab) return dflt;
   const all = HOST.bench.ab('dive.dx', '');
@@ -92,8 +92,10 @@ const DX_MATS = [], DIVE_DX = { n: 0, on: '' }, DX_NONE = [];
 function dxReg(m, swaps) { if (m && !DX_MATS.some(e => e.m === m)) DX_MATS.push({ m, swaps, k: -1, on: '' }); return m; }
 // (the lobules' round, 4 December 2026: a text swap that holds in every material whose built text has it, wherever it was
 // made (a chunk pasted by many sets, DIVE_OCTAVE, DLOB_GLSL, DLIVER_HEX): [name, to() (the text while on, '' while off),
-// from]; such a material is found by its text (dxScan) whenever one of these changes)
+// from]; such a material is found by its text (dxScan) whenever one of these changes, and after a build step while one is
+// on (DX_NEW, set by diveBuild: a level built after the switch was set takes it too)
 const DX_TXT = [], DX_TON = [];
+let DX_NEW = false;
 function dxTxt(name, from, to) { DX_TXT.push([name, to, from]); DX_TON.push(''); }
 function dxScan() {
   const add = m => {
@@ -108,7 +110,8 @@ function dxScan() {
 function diveDx() {
   let g = false, ch = false;
   for (let i = 0; i < DX_TXT.length; i++) { const s = DX_TXT[i][1]() || ''; if (s !== DX_TON[i]) { DX_TON[i] = s; g = true; } }
-  if (g) dxScan();
+  if (g || (DX_NEW && DX_TON.some(Boolean))) dxScan();
+  DX_NEW = false;
   for (const e of DX_MATS) {
     const sw = e.swaps();
     let k = 0;
@@ -682,7 +685,7 @@ function diveSetup(K, sets, root) {
   return fr;
 }
 // one level's geometry (a load step: each under 100 ms; a set may build in parts: build returns true while it has more)
-function diveBuild(K, k) { const s = DIVE.sets[k]; return s.build ? s.build(K, DIVE.F[k]) === true : false; }
+function diveBuild(K, k) { const s = DIVE.sets[k]; DX_NEW = true; return s.build ? s.build(K, DIVE.F[k]) === true : false; }
 const _dvh = new THREE.Vector3(), _dvc = [0, 0, 0], _dvd = [0, 0, 0], _dvm = new THREE.Matrix4(), _dvx = new THREE.Vector3(), _dvy = new THREE.Vector3(), _dvz = new THREE.Vector3(), _dvq = new THREE.Quaternion(), _dve = new THREE.Vector3(), _dva = new THREE.Vector3(0, 1, 0);
 // Each frame: the zoom Z (and story time t, for idle motion), S the params (S.dz is written here); o: { xr (a headset:
 // the core on, no page turn), sur (around you), head (around you: your head in the scene's world frame, a Vector3; default

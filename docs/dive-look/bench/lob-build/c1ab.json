@@ -1,0 +1,81 @@
+{
+ "v": 1,
+ "label": "dive-c1: mitoin 1 (A) vs 2.5 (B, new default), still",
+ "need": "xr",
+ "limit": 3600,
+ "ttl": 3600,
+ "adb": true,
+ "with": {
+  "occl": "off",
+  "auto": false,
+  "hz": 120,
+  "fps": false,
+  "fov": "story"
+ },
+ "steps": [
+  {
+   "cmd": "open",
+   "story": "dive"
+  },
+  {
+   "cmd": "script",
+   "file": "c1ab-guard.js",
+   "limit": 30
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.mitoin",
+   "a": 1,
+   "b": 2.5,
+   "sec": 6,
+   "rounds": 1,
+   "settle": 3,
+   "t": 134,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.mitoin",
+   "a": 1,
+   "b": 2.5,
+   "sec": 6,
+   "rounds": 1,
+   "settle": 3,
+   "t": 136,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.mitoin",
+   "a": 1,
+   "b": 2.5,
+   "sec": 6,
+   "rounds": 1,
+   "settle": 3,
+   "t": 139,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.mitoin",
+   "a": 1,
+   "b": 2.5,
+   "sec": 6,
+   "rounds": 1,
+   "settle": 3,
+   "t": 141,
+   "play": false
+  },
+  {
+   "cmd": "ab",
+   "name": "dive.mitoin",
+   "a": 1,
+   "b": 2.5,
+   "sec": 6,
+   "rounds": 1,
+   "settle": 3,
+   "t": 145,
+   "play": false
+  }
+ ]
+}

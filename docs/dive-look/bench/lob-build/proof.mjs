@@ -3,7 +3,8 @@
 // env: RECS "95,105,..." (recording s), LOOKS "fwd" or per-second extras "139:up,back;150:up,back",
 //      CONFIGS JSON [{name, ov: {'dive.lob': 'mito22'}, lod}], the first is the reference (usually {name:'shipped', ov:{}}),
 //      REF <bundle>: also render the first config with this bundle and compare (the build's default against the shipped),
-//      SAVE "<config>@<rec>@<look>,..." or "all": PNG pairs into SAVEDIR (<config>-s<rec>[-<look>]-shipped.png / -changed.png)
+//      SAVE "<config>@<rec>@<look>,..." or "all": PNG pairs into SAVEDIR (<config>-s<rec>[-<look>]-shipped.png / -changed.png),
+//      PAIRS "<rec>@<look>,..." (with REF): the first config beside REF's build, s<rec>[-<look>]-<config>.png / -deployed.png
 import fs from 'fs'; import path from 'path'; import { pathToFileURL } from 'url';
 const [root, bundle, Wa, Ha] = process.argv.slice(2);
 const W = +(Wa || 640), H = +(Ha || 670);
@@ -13,7 +14,7 @@ const { diveZ } = (await import(pathToFileURL('/tmp/claude-0/-home-user-airportn
 const RECS = (process.env.RECS || '139,150').split(',').map(Number);
 const extra = {}; for (const p of (process.env.LOOKS || '').split(';').filter(Boolean)) { const [r, l] = p.split(':'); extra[+r] = l.split(','); }
 const CONFIGS = JSON.parse(process.env.CONFIGS || '[{"name":"shipped","ov":{}}]');
-const SAVE = process.env.SAVE || '', SAVEDIR = process.env.SAVEDIR || '/tmp/claude-0/-home-user-airportnetworks/4aac1ac3-3322-564c-a6ef-42f870c735ab/scratchpad/shots/dive-lob/proof';
+const SAVE = process.env.SAVE || '', SAVEDIR = process.env.SAVEDIR || '/tmp/claude-0/-home-user-airportnetworks/4aac1ac3-3322-564c-a6ef-42f870c735ab/scratchpad/dive-c1/proof';
 const want = (c, r, l) => SAVE === 'all' || SAVE.split(',').includes(`${c}@${r}@${l}`);
 const srv = await serve(root);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -60,9 +61,9 @@ const pg = await open(bundle), ref = process.env.REF ? await open(process.env.RE
 const rows = [];
 for (const rec of RECS) for (const look of ['fwd'].concat(extra[rec] || [])) {
   const t = rec / 1.1, Z = diveZ(t), tag = look === 'fwd' ? '' : '-' + look;
-  const base = await shoot(pg, { W, H, rec, Z, t, look, ov: CONFIGS[0].ov || {}, lod: CONFIGS[0].lod, png: SAVE !== '' });
+  const base = await shoot(pg, { W, H, rec, Z, t, look, ov: CONFIGS[0].ov || {}, lod: CONFIGS[0].lod, png: SAVE !== '' || !!process.env.PAIRS });
   const A = dec(base.raw), row = { rec, look, Z: +Z.toFixed(4), err: base.err, res: {} };
-  if (ref) { const r = await shoot(ref, { W, H, rec, Z, t, look, ov: {}, lod: null, png: false }); row.res.REF = diff(A, dec(r.raw)); }
+  if (ref) { const sv = process.env.PAIRS && process.env.PAIRS.split(',').includes(rec + '@' + look); const r = await shoot(ref, { W, H, rec, Z, t, look, ov: {}, lod: null, png: !!sv }); row.res.REF = diff(A, dec(r.raw)); if (sv) { savePng(base.url, path.join(SAVEDIR, `s${rec}${tag}-${CONFIGS[0].name}.png`)); savePng(r.url, path.join(SAVEDIR, `s${rec}${tag}-deployed.png`)); } }
   for (const c of CONFIGS.slice(1)) {
     const sv = want(c.name, rec, look);
     const r = await shoot(pg, { W, H, rec, Z, t, look, ov: c.ov || {}, lod: c.lod, png: sv });

@@ -329,3 +329,59 @@ On v264 and v265 (in `docs/session-2026-12-02.md`): the three rebuilt stories ho
 (airports 8.39 ms, proteins 8.37 ms, spatial 8.40 ms over the whole story); Explore pressed in a tilted chapter of
 airports turned the globe by 26.8 and 16.6 degrees on v264 and by 0 on v265; a pick flies to 2.6 above the surface;
 *Take all stories* reads *All stories here*.
+
+## The lobules: C1 taken (4 December 2026)
+
+The owner took C1 ("take C1", 4 December 2026): the painted mitochondria of the lobule's floor fade in as a
+mitochondrion's length grows from 2.5 to 4.5 px, not 1 to 3 (`packages/dive/src/sets/lobule.js` `dlobMito`; the bench
+switch `dive.mitoin` now defaults to 2.5, and 1 gives the earlier look). C2 and C3 were not taken. Measured on the
+overlay `6f2f3bf0` (deploy `5540ee34`, networks-v271), the Quest 3 lying still.
+
+A/B, one round, ABBA, 6 s stretches, settle 3 s, A `dive.mitoin` 1 (the look before), B 2.5 (the new default); job
+`20261204-070405-egyl`, the guard saw the overlay's fingerprint first. GPU busy ms is GPU % times mean ms.
+
+| Recording s | A ms | B ms | B - A ms | SE ms | Missed a second A / B | GPU % A / B | GPU busy ms A / B |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 134 | 12.76 | 10.75 | **-2.01** | 0.06 | 43.5 / 4.8 | 98.0 / 98.3 | 12.5 / 10.6 |
+| 136 | 12.52 | 10.47 | **-2.04** | 0.04 | 37.4 / 4.0 | 98.8 / 98.0 | 12.4 / 10.3 |
+| 139 | 12.14 | 10.16 | **-1.98** | 0.02 | 26.3 / 2.7 | 98.4 / 98.0 | 11.9 / 10.0 |
+| 141 | 12.02 | 12.04 | +0.03 | 0.04 | 23.9 / 24.6 | 98.7 / 98.8 | 11.9 / 11.9 |
+| 145 | 12.16 | 12.13 | -0.03 | 0.02 | 27.3 / 26.8 | 98.4 / 98.9 | 12.0 / 12.0 |
+
+- From s 141 the mitochondria are past the fade's start either way and painted as before: no cost changes there, as the
+  pixels say (identical from s 144). s 139's 10.16 ms is the 10.16 ms of the option's job (`20261204-050631-gxyn`).
+
+The whole story on the overlay, `bench.mjs whole dive`, against this morning's two runs of the savings alone (part 6):
+
+| Run | Job | Mean ms | Missed a second | Longest ms | GPU % | Slowest 5 s slice |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| after 1 (savings) | `20261204-052524-o0jp` | 9.64 | 9.57 | 33 | 92 | s 133, 12.51 ms |
+| after 2 (savings) | `20261204-053005-585s` | 9.71 | 10.71 | 30 | 92 | s 133, 12.62 ms |
+| C1 | `20261204-070846-vzrb` | 9.53 | 7.55 | 43 | 92 | s 40 (the city), 12.44 ms |
+
+By band, the 5 s slices wholly inside it (slices placed by the three runs' mean start; `docs/dive-look/bench/lob-build/bands-c1.js`):
+
+| Band | Slices | Morning ms (two runs) | C1 ms | Change |
+| --- | ---: | ---: | ---: | ---: |
+| Earth | 3 | 8.36 | 8.34 | -0.01 |
+| River | 1 | 8.43 | 8.50 | +0.07 |
+| City | 2 | 11.05 | 11.13 | +0.07 |
+| Park | 3 | 8.41 | 8.42 | +0.01 |
+| Skin | 3 | 9.07 | 9.03 | -0.05 |
+| Liver | 2 | 9.84 | 9.00 | -0.84 |
+| **Lobules** | 2 | 12.44 | 11.36 | **-1.08** |
+| Among the cells | 2 | 11.35 | 11.31 | -0.04 |
+| Cell | 2 | 9.28 | 9.21 | -0.06 |
+| Nucleus | 4 | 10.87 | 10.47 | -0.40 |
+| Chromatin | 2 | 10.75 | 10.16 | -0.59 |
+| Helix | 4 | 8.41 | 8.39 | -0.02 |
+
+- The lobules: the slice from s 133 went from 12.51 and 12.62 to 10.48 ms; the slices from s 126 (12.23) and s 139 (12.33,
+  most of it s 140 to 144, where nothing changes) did not move. The lobules' slowest slice is now s 139 at 12.33 ms.
+- The liver, the nucleus and the chromatin: C1 changes no pixel there (the harness: 0 pixels at s 102 to 133 and from
+  s 144), so these are the run-to-run scatter already seen in part 6 (the liver's slice from s 108: 10.94 and 11.26 this
+  morning, 9.51 now).
+- The slowest slices of the whole story now lie between 12.2 and 12.4 ms: the city at s 40 (12.44; 12.18 and 12.42 this
+  morning), the skin into the liver at s 102 (12.40), the lobules at s 139 and s 126.
+- Not measured: a moving head; how the later fade looks to someone wearing the headset (the pictures are the harness's
+  software graphics).
