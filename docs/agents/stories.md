@@ -1,31 +1,31 @@
 # The built stories (tour, muscle, endotype, PET, microanatomy, ovary, qubits, mutation, tissue topology, soil, CDK5, pass, flock, robots, tutorial, design room)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 36: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (13.1 KB)
-- 157: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (11.2 KB)
-- 263: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 303: The muscle story (`packages/nmd/main.js`) is built the same way (5.5 KB)
-- 373: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 395: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 443: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 466: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 513: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 543: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 591: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 655: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 727: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.4 KB)
-- 825: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 911: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 994: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1062: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1112: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1166: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.8 KB)
-- 1238: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1292: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1319: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1392: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1443: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (21.3 KB)
-- 1662: From CLAUDE.md (6.4 KB)
+- 36: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (13.2 KB)
+- 159: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (11.2 KB)
+- 265: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 305: The muscle story (`packages/nmd/main.js`) is built the same way (5.5 KB)
+- 375: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 397: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 445: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 468: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 515: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 545: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 593: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 657: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
+- 729: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.4 KB)
+- 827: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 913: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 996: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1064: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1114: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1168: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.8 KB)
+- 1240: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1294: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1321: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1394: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1445: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (21.3 KB)
+- 1664: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -68,9 +68,11 @@ a view looking at the cell's middle along the same line: the same pictures (the 
 What is the engine's now: the headset's panels, menus, placement (`xrPlace`: the cell's middle at the
 placement point, sized by the view's distance), labels, ray, keyboard state, the footer's story half, arrangements
 (it can be copied to the relay now), `placeLabels` (labels behind the panel hidden). Its own: the explore footer
-(`drawFootX`), the panes' twins with the keyboard (`drawTabPane`), `xrHint` (the cell's words), `xrZoom` and `xrMinD`
-(0.9 to 5 above the surface), and `sfxPos` (v264, `e7_app.js`: a cue's place is a protein's copy, `'SYM'` or
-`'SYM@place'`, or an organelle, `{ org: k }`, never a set's anchor; the shared one put every sound in the cell's middle).
+(`drawFootX`), the panes' twins with the keyboard (`drawTabPane`), `xrHint` (the cell's words), and `sfxPos` (v264,
+`e7_app.js`: a cue's place is a protein's copy, `'SYM'` or `'SYM@place'`, or an organelle, `{ org: k }`, never a set's
+anchor; the shared one put every sound in the cell's middle). Its zoom limits are stated, not its own code (v277:
+`XR_NEAREST` and `XR_FARTHEST` read by the shared `xrMinD` and `xrZoom`; "In all three" below and shell.md, "What a
+story states and what it hears").
 The title arc and the Signals chapter's step count are teal in a headset as before (v264: `XR_ARC_COL = 'teal'`, read
 by the shared `drawStoryEl`, and `teal` in its colour list). The differences left for the owner to judge on the headset
 are in each README's "Known differences" (the three alike; the old drag over cos(latitude) kept by `XR_DRAG_LAT`).
