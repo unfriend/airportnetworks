@@ -582,6 +582,106 @@ flock) with the arms *whole* and *bands* in turn by the switch, and a fresh page
   (only airports had arms); a second arms run (the first left no verdict open: every band send late, every whole send
   but one on time).
 
+## 11. v274 on the Quest, 4 December 2026: the double draw gone, whole against bands not settled
+
+One Quest 3 (`qt3r5nuh`) in bench mode, release networks-v274, nobody wearing it. One round, no job repeated. Fingerprints
+as expected (airports e4e75b75795980b8, lbi 865b769684d1837f, flock 9014ca6e327cdcb3). No step failed in any job; no
+VOID-hb and no NO-LIGHT in the three arm jobs; every arm's warm0 used 17 of 17, bad 0. "Late" means a frame over 12 ms; the
+normal spread near 8.33 ms is about 6 to 10.5 ms.
+
+**What was run.** The headset still sat on v273, so `send open --to adb` (`20261204-105002-xu7i`, done) reloaded it onto v274.
+The automatic plan posted six jobs at once; all six were cancelled (`105024-8wbj`, `105025-2f4e`, `105025-icxe`,
+`105025-29xz`, `105026-i6rb`, `105026-d3e6`). Then one arm job a story, six arms each: airports `20261204-105106-cgik`, lbi
+`20261204-105450-wtxw`, flock `20261204-105844-0fd4`; a reload (`20261204-110231-eyod`) and the fresh page, airports
+(`20261204-110239-60wp`); then `run dev`: `20261204-110341-x7oq` (1201.8 s, 199 steps, all ok), `20261204-110342-pwkf` (27
+steps, all ok) and the cdk5 page part `20261204-110341-59xo` (4 steps).
+
+**The double draw (arms 1 and 6, openings 2 to 5).** Default arms, light kept, a resting hand's ray on the card.
+
+| Story, job | Cards drawn at openings 2 to 5 | 2nd frame, arm 1 | 2nd frame, arm 6 | Under 12 ms | Over 12 ms at indices 7 to 11 |
+|---|---|---|---|---|---|
+| airports `105106-cgik` | 0 of 8 | 7.9, 8.3, 8.5, 8.1 | 8.0, 7.3, 8.4, 8.1 | 8 of 8 | 0 of 8 |
+| lbi `105450-wtxw` | 0 of 8 | 8.5, 9.4, 8.2, 7.8 | 8.5, 7.9, 7.8, 8.2 | 8 of 8 | 0 of 8 |
+| flock `105844-0fd4` | 0 of 8 | 9.2, 8.1, 8.1, 7.2 | 7.8, 8.6, 8.8, 8.6 | 8 of 8 | 0 of 8 |
+
+- The proof criterion (7 of 8 in each story) is met by 8 of 8 in all three: 24 of 24 openings drew no card and had an
+  on-time second frame. v273's openings 2 to 5 were late in 12 of 12 (15.4 to 19.4 ms), with a second late frame 8 to 10
+  frames in, in 15 of 15. On v274 none of the 30 default openings has a frame over 12 ms at indices 7 to 11.
+- Opening 1, second frame arm 1 / arm 6: airports 8.2 / 7.1, lbi 8.8 / 8.6, flock 9.0 / 8.9. Opening 1 drew a card in 5 of 6
+  cases (none in lbi arm 1).
+- Left in the first frames of airports' default arms: a frame of 12.2 to 13.4 ms at index 4 or 5 in arm 6 openings 1 to 3
+  (13.1, 12.2, 13.4) and arm 5 openings 1, 3 and 5 (13.0, 13.1, 13.4); none in arm 1. Barely over 12, not explained. Airports
+  arms 3 and 4 have the same size at indices 6 and 7 (12.5, 12.2, 12.3, 13.8).
+
+**Whole sends and band sends (arms 2, 3, 4; every opening relit).** The frame after the send, read at index 3 (v274 sends in
+frame 2).
+
+| Story, job | Arm 2, whole | Arm 3, bands | Arm 4, whole | Late: arm 2 / 3 / 4 |
+|---|---|---|---|---|
+| airports `105106-cgik` | 16.5, 9.3, 8.2, 9.3, 8.4 | 17.3, 16.5, 12.0, 16.9, 14.7 | 10.3, 10.0, 9.1, 9.5, 8.3 | 1 / 4 / 0 of 5 |
+| lbi `105450-wtxw` | 9.6, 8.7, 8.7, 9.9, 8.6 | 10.7, 11.5, 16.6, 10.6, 16.3 | 16.5, 9.7, 16.2, 10.3, 10.7 | 0 / 2 / 2 of 5 |
+| flock `105844-0fd4` | 16.7, 10.3, 9.9, 10.3, 17.2 | 17.5 and 15.7 (opening 1, two sends), 25.0, 25.4, 16.5, 17.3 | 10.0, 15.3, 16.8, 16.1, 9.0 | 2 / 5 of 5 openings (6 of 6 sends) / 3 of 5 |
+
+- Airports: whole late in 1 of 10, bands in 4 of 5 (the 12.0 ms is above the spread but not counted). Arms 2 and 4 agree.
+- Lbi: whole 2 of 10, bands 2 of 5; arms 2 and 4 disagree (0 and 2), so no separation. Arm 4 lit two cards (5 and 15), arms
+  2 and 3 one: the arms are not like for like.
+- Flock: whole 5 of 10 late, bands always late and the latest (25.0 and 25.4 ms). Arms 2 and 3 lit two cards; arm 4 lit
+  cards 5 and 15, then 5 and 16 at openings 4 and 5. Whole sends at the default openings: 15.9 and 16.7 ms, late both
+  times (a whole send late in flock in 7 of 12 counting them); airports 10.7 and 9.0, lbi 10.7.
+- Pooled: whole 8 of 30 late (10 of 35 with the default openings), bands 11 of 15. By the plan's rule (settled only if all
+  three stories show it) this is NOT settled: only airports shows it. Whole is not shown to be clean. Bands are never
+  better than whole in any story.
+
+**Closings, light kept (arms 1 and 6, 10 closings) against dropped (arm 5, 5 closings).** Sums of frames over 12 ms.
+
+| Story | Kept: late 2nd frames; to frame 16; first second | Dropped: late 2nd frames; to 16; first second | Per closing, first second, kept / dropped |
+|---|---|---|---|
+| airports | 3 of 10; 15 (1 and 14); 32 (6 and 26) | 2 of 5; 12; 25 | 3.2 / 5.0 |
+| lbi | 0 of 10; 0; 7 (4 and 3) | 3 of 5; 3; 7 | 0.7 / 1.4 |
+| flock | 1 of 10; 1; 4 (4 and 0) | 0 of 5; 0; 5 | 0.4 / 1.0 |
+
+- First-second sums, arms 1 to 6: airports 6, 5, 36, 26, 25, 26; lbi 4, 20, 26, 6, 7, 3; flock 4, 3, 7, 8, 5, 0.
+- Kept is not worse than dropped in any story. The drift from arm to arm is larger than any kept-against-dropped difference
+  (airports arm 1 0.6 a closing, arm 6 5.2, dropped arm 5 5.0). Airports arms 3 to 6 all have 4 to 9 frames over 12 ms in the
+  second after a closing, the dropped arm too; v273's kept arm had 5 to 8. So that level is not specific to the kept light: a
+  later stretch of the story or the order of the arms, not attributed. "The v273 regression did not return" can only be said
+  as "kept is not worse than dropped".
+- Arm 5 drew no card at any opening (15 of 15), so its openings are not a copy of v273; its closings are comparable.
+- Lbi closings in arms 2 and 3 had 20 and 26 frames over 12 ms in the first second, against 3 to 7 in the other arms.
+
+**The fresh page** (airports, warm0 17 of 17), one try each:
+
+| | 2nd frame | Longest | Late frames in the second (index: ms) |
+|---|---|---|---|
+| Opening 1 | 8.3 | 24.8 | 16.1 at 3 (after the whole send), 24.8 at 4, 13.9 at 42 |
+| Closing 1 | 9.8 | 24.1 | 24.1 at 13, 20.5 at 49, 21.7 at 57 |
+| Opening 2 | 8.1 | 24.9 | 24.9 at 7, 12.6 at 40, 23.3 at 63, 20.2 at 101 |
+| Closing 2 | 17.5 | 25.1 | 17.5 at 2, 25.1 at 3, 13.5 at 50 |
+
+- The second frame of the first two openings is on time: 8.3 (v273 8.3, v272 26.9) and 8.1 (v273 16.6). Frames of 20 to 25 ms
+  still fill the page's first minute. This is no better than v273's fresh page (17.2 at the fourth frame, later up to 24 to
+  26 ms). Closings: v273 16.7 then 8.7, v274 9.8 then 17.5; nothing can be made of that.
+
+**Every story** (x7oq, pwkf, 59xo). All 22 stories ran, no step failed. Story measures 8.34 to 8.45 ms, explore rays 8.33 to
+8.36 (the exposome's step after the story's end 8.39), against v273's 8.33 to 8.47; differences of 0.05 ms are inside the
+spread and no story was paired with v273. The cdk5 page part (59xo): all steps fps 111.2, cpu 39 %, gpu 49 %; the open 98.5;
+steps 3 and 4 117 and 119 (cpu 38 and 40 %, gpu 45 %).
+
+**Slow frames not explained.** Whole sends late in flock (5 of 10, plus 2 of 2 at the default openings) and lbi arm 4 (16.5,
+16.2); band sends of 25.0 and 25.4 ms in flock; isolated frames: lbi 40.9 at index 86 (arm 1 opening 2) and 20.1 at 103 (arm
+6 closing 2), airports 21 at 29 (arm 4 opening 3) and 21.8 at 34 (arm 5 opening 5), 20 at 55 (arm 2 opening 2), 20 at 38
+(arm 4 closing 3), lbi 21.1 at 9 (arm 5 opening 1), flock arm 1 opening 3 five frames over 12 at indices 21 to 34, flock arm 2
+opening 1 16.9 at 108. Warm airports had 20 to 21.8 ms frames, so only 24 to 25 ms frames were absent there.
+
+**What stays open.** Whole against bands (by story: airports clean, lbi a tie, flock whole late in about half; the lit cards
+differ between arms in lbi and flock; why bands wait longer is not known). The late whole send in flock and lbi arm 4. The
+airports closing drift (a test needs the arms in rotating order and several runs). The fresh page's 20 to 25 ms frames. The
+isolated slow frames. `why: "hands"` appears in airports arm 4, flock arm 6 and every warm1: not found what it names; no
+effect on used 17 of 17.
+
+**Not measured**: a real press; a worn headset; how anything feels or sounds; any story other than airports, lbi and flock
+for openings; the dive's lobules; `bench.mjs whole` runs; any second run of an arm job.
+
 ## Earlier in the same session
 
 On v264 and v265 (in `docs/session-2026-12-02.md`): the three rebuilt stories hold the same frame time as before
