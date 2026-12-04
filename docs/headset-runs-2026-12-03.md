@@ -490,6 +490,88 @@ and the shell's (`renderer.render`, `texImage2D`, `texSubImage2D`, `generateMipm
   run of a stand-in, the shipped step not measured yet; a real press (its click and buzz were not in these openings); a
   worn headset.
 
+## 10. v273 as shipped, and what was still late (4 December 2026)
+
+v273 (`e119aba4`) was on the Quest 3 from 09:31:45 UTC, in AR at 120 Hz, lying still, nobody wearing it. Every job below
+reports release networks-v273, shell 273. The automatic plan's six parts were cancelled (`c8zt` ran 50 s first). A second
+reader checked every number from the kept job files; these are the corrected ones. Job ids begin `20261204-09`, the arms
+job `20261204-10`. "Longest" and "over 12" are over the whole second after the flip (124 frames), not its first frames.
+
+**A. Openings and closings as shipped** (the second frame after the flip, in ms, five of each):
+
+| Story, job | Openings, 2nd frame | Longest in the second | Over 12 ms | Closings, 2nd frame | Closings, longest | Closings, over 12 |
+| --- | --- | --- | --- | --- | --- | --- |
+| airports, `3250-o1ce` | 8.6, 17.3, 17.5, 16.5, 16.6 | 17.1, 17.3, 17.5, 16.5, 16.6 | 1, 2, 2, 2, 2 | 9.2, 10.2, 8.5, 8.4, 9.1 | 14.6, 10.2, 13.7, 16.8, 10.0 | 1, 0, 4, 1, 0 |
+| lbi, `3403-bfqo` | 8.5, 15.7, 16.0, 16.1, 17.1 | 16.9, 17.0, 16.2, 16.1, 17.1 | 2, 3, 3, 3, 2 | 16.0, 14.7, 16.3, 9.9, 9.7 | 16.0, 14.7, 16.3, 14.8, 10.6 | 1, 1, 3, 2, 0 |
+| flock, `3638-926k` | 8.3, 19.4, 16.5, 15.4, 16.8 | 16.5, 19.4, 16.8, 16.9, 17.2 | 1, 2, 2, 2, 3 | 9.7, 8.2, 9.0, 8.6, 8.7 | 16.5, 18.6, 17.0, 10.1, 20.1 | 1, 4, 3, 0, 2 |
+
+A fresh page (airports, `3524-cbgb` after the reload `3514-hjhz`; 17 of 17 cards warm and used): the first opening's
+second frame 8.3 ms (v272 26.9, the stand-in 24.9), then a 17.2 ms frame at the fourth; its first closing 16.7, the second
+opening 16.6, the second closing 8.7 (later frames there up to 24 to 26 ms, as in v272's fresh pages).
+
+- The first opening of a session had its second frame on time in 4 of 4 (8.3 to 8.6 ms).
+- Openings 2 to 5 had it late in 12 of 12 (15.4 to 19.4 ms): as late as v272's 16.3 to 19.3, not the 7.5 to 10.0 of the
+  setUrl stand-in in part 9.
+- In 15 of 15 warm openings, the first ones too, a second late frame (15.7 to 17.2 ms) came 7 to 9 frames after the
+  second; in the airports and flock first openings it was the tenth frame after the flip. So "the first opening on time"
+  means only its second frame.
+- Closings: the second frame on time in 10 of 10 in airports and flock (8.2 to 10.2), late in 3 of 5 in lbi (16.0, 14.7,
+  16.3). A late frame later in the closing's second came in 7 of the 10 airports and flock closings.
+- In the late openings the frame after the flip held `HOST.home.hosted` 1.2 to 2.3 ms and a `texSubImage2D` (0.1 to 0.4 ms),
+  no whole-card send; the late frame's own scripts were small (xrBegin 0.1 to 0.4, render 0.7 to 1.1 ms) and the wait
+  before its `xrBegin` 12.3 to 16.3 ms, outside the story's scripts. The card lit was index 5 every time (pet; robots in
+  the Experiments set), drawn once at a first opening and twice at a later one.
+- `HOST.setUrl` showed as 0.1 ms at most (on v272 0.8): the address fix itself holds; it is not what is left.
+- Every story on v273 (`run dev`, jobs `3805-teuf`, `3805-3cnc`, `3804-xnmk`, 230 steps all ok): means 8.33 to 8.47 ms
+  (v272: 8.33 to 8.46), p50 8.33 to 8.38, p95 8.96 to 9.65 (the studio 10.14). No per-story pairing with v272 was done.
+
+So v273's note ("that frame is now on time (8 to 10 ms) in almost every opening") held for the first opening of a
+session and for most closings, not for openings 2 to 5.
+
+**B. The arms, one session** (`20261204-101227-xt6d`, airports, v273 as deployed, sent from the deployed checkout). Three
+bench script steps in turn, five openings and closings each, every frame attributed to 15 frames after the flip; the GL
+calls wrapped (`texImage2D`, `texSubImage2D`, `generateMipmap`) and the cards' draws counted. The arms: *bands* (as
+shipped); *whole* (each card's `P.hb` set null for the arm: a lit card sent whole, as v272); *kept* (the bands, but each
+card's light sticky: a null written to `P.hover` ignored, so a card lit at the close stays lit as the screen reopens).
+The cards were warm (17 of 17 used). The story played on from 0 s, so each arm saw a later stretch of airports.
+
+| Arm | Openings, 2nd frame (1 to 5) | The later late frame | Card draws an opening (1; 2 to 5) | Closings, 2nd frame |
+| --- | --- | --- | --- | --- |
+| bands | 8.4, 25.3, 23.2, 24.7, 18.3 | 19.7 (10th), 17.8 (8th), 16.3 (8th), 18.0 (8th), 18.5 (9th) | 2; 4 each (cards 5 and 15) | 9.4, 8.9, 8.4, 9.4, 8.3 |
+| whole | 10.9, 9.2, 9.4, 9.1, 9.5 | none over 12 but 14.7 (9th, opening 5) | 3; 2 each (card 5) | 9.2, 9.2, 16.5, 8.5, 9.3 |
+| kept | 8.4, 6.2, 9.4, 7.7, 7.9 | 16.3 (9th, opening 1); then longest 11.4, 13.8, 13.1, 12.3 | 1; none | 9.7, 8.9, 8.4, 15.4, 10.2 |
+
+- **Every band send was followed by a late frame**: 9 of 9 frames with a band send (8 `texSubImage2D` and 2 mipmaps, two
+  cards; `hosted` 1.9 to 3.4 ms) were followed by a frame of 16.3 to 25.3 ms, its wait before `xrBegin` 12.5 to 19.5 ms.
+  The kept arm's one band send (one card, 4 strips, `hosted` 1.7 ms) too: 16.3 ms.
+- **The whole sends were not**: 9 of 10 frames with a whole send (one `texImage2D` 0.1 to 0.5 ms and its mipmaps,
+  `hosted` 0.6 to 1.3 ms) were followed by a frame of 9.0 to 10.9 ms; the tenth by 14.7 ms.
+- **Two draws an opening, and why**: at openings 2 to 5 the lit card was drawn in the frame after the flip and again 7 to
+  9 frames later. The rays cannot reach hidden cards, so the light read in the opening's frame is none: the card lit at
+  the last close is drawn dark, then lit again when the ray finds it and the 60 ms throttle lets `panelTick` look. With
+  the light kept (the kept arm) openings 2 to 5 drew nothing and had no frame over 14 ms.
+- In the bands arm the other hand's ray also rested on a card (15) at every opening, in the whole arm only at the first:
+  the bands arm sent twice as many strips. One card's bands were enough for a late frame (the kept arm's opening 1, and
+  12 of 12 in A with only card 5 lit).
+- The kept arm's closings had runs of 12 to 18 ms frames 4 to 10 frames after the flip with no script work in them (5 to 8
+  over 12 ms a closing); the other arms' closings did not. That arm ran last, on a later stretch of the story; not
+  attributed. lbi's late closings in A were not looked at again.
+
+**What it points to, and what stays a guess.** The late frames at the openings follow the bands' sends, and come with two
+draws an opening that a dark-then-lit relighting causes. Why a band send (`drawImage` into a small canvas, then
+`texSubImage2D` from it and `generateMipmap`) makes the next frame wait 12 to 19 ms while a whole `texImage2D` does not is
+not measured: the wait is outside the scripts, likely the browser or the graphics chip; a guess.
+
+**v274** sends a lit card whole again (the bands behind the bench switch `home.bands`, `HOST.bench.ab`), leaves a hidden
+card's light as last drawn and skips the cards in the opening's frame (looked at the next frame, where the rays are). It
+is a shell change (`home.js`): not measured before the push. The plan for after it: one job a story (airports, lbi,
+flock) with the arms *whole* and *bands* in turn by the switch, and a fresh page (the agent's scratchpad,
+`open-frame-2/plan-after-push.txt`).
+
+- **Not measured**: v274's code; a real press; a worn headset; looking up, sideways or behind; lbi's and flock's arms
+  (only airports had arms); a second arms run (the first left no verdict open: every band send late, every whole send
+  but one on time).
+
 ## Earlier in the same session
 
 On v264 and v265 (in `docs/session-2026-12-02.md`): the three rebuilt stories hold the same frame time as before

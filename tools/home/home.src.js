@@ -43,6 +43,11 @@ const AWAY_MS = 3000;   // (the headset off for longer: a new wearer, placed in 
 // looks at a drawn card whose signature may have changed (what it shows, hidden); (v272) hold ms: a trigger, grip or pinch
 // held on a hand holds the warming back for at most this long of one unbroken hold, then no longer counts (handsBusy)
 const WARM = { wait: 1500, gap: 6, slow: 1.5, sweep: 120, font: 5000, hold: 5000 };
+// (v274) a lit card is sent whole, as in v272, unless a bench job sets the switch 'home.bands' (v273's way: only its outline's
+// bands, P.hb). On the Quest 3 (4 December 2026, v273 as deployed, one session, arms in turn: docs/headset-runs-2026-12-03.md,
+// part 10) the bands' sends were followed by a late frame (16 to 25 ms) and the whole sends were not. Read each frame, so it
+// reaches cards already made; a Map lookup, nothing allocated; off on every page that is not a bench job's
+const bands = () => !!(HOST.bench && typeof HOST.bench.ab === 'function' && HOST.bench.ab('home.bands', false));
 const quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
 // a hover still current: under FRESH ms old, or from this frame or the one before (a slow frame rate, a headless test)
 const fresh = h => !!(h && (performance.now() - h.at < FRESH || h.fr >= H.frames - 1));
@@ -106,7 +111,7 @@ function hideCards() {
   unprime();
   const g = XR.landGroup;
   if (g && g.parent) g.parent.remove(g);
-  for (const P of XR.land) { P.want = false; P.hover = null; P.mesh.visible = false; }
+  for (const P of XR.land) { P.want = false; P.mesh.visible = false; }   // (v274: its light kept as drawn, so warming finds nothing to draw again; hosted reads the rays again after the opening's frame)
 }
 // (v273) the card warmTick drew unseen in the last frame, as it was again (warmTick's prime step)
 function unprime() { const P = H.wPrime; if (!P) return; H.wPrime = null; P.mesh.material.opacity = 1; P.mesh.frustumCulled = true; }
@@ -293,10 +298,12 @@ function loop(t, f) {
   // drawn when what they show changes, two first draws a frame at most (panelTick)
   if (XR.landRev !== HOST.listRev) quietly(xrLandingCards);
   XR.landN = 0;
+  const hb = bands() ? XR_LAND.hb : null;   // (v274: whole, or the bench's bands)
   for (const P of XR.land) {
     let hv = null;
     for (let i = 0; i < 2; i++) { const h = H.hov[i]; if (h && h.P === P && h.r && fresh(h)) hv = h.r.id; }
     P.hover = hv; P.want = H.show;
+    if (P.cap) P.hb = hb;
     panelTick(P, now);
     P.mesh.visible = H.show && (!P.cap || P.nd > 0);
     if (!P.onDrawn) P.mesh.onAfterRender = P.onDrawn = () => { P.wUsed = P.tex.version; };   // (v273: drawn by the renderer as it is now; one out of view is not drawn, nor marked)
@@ -424,11 +431,20 @@ function hosted(hook) {
   XR.landN = 0;
   const now = performance.now();
   unprime();   // (v273: warmTick's unseen draw lasts one frame)
+  // (v274) hb: whole, or the bench's bands. flip: the frame the screen opens in. The rays cannot reach hidden cards, so the
+  // light read while the screen is closed, and in that frame, is always none: a card lit when the screen last closed was
+  // drawn dark (in that frame, or by warming's look while closed) and lit again 60 ms later (the throttle), two draws and
+  // two sends an opening, each followed by a late frame with the bands (part 10). So a hidden card keeps its light as last
+  // drawn, and in the frame the screen opens in the cards stay as they are and are looked at the next frame, whatever the
+  // throttle, where the rays are
+  const hb = bands() ? XR_LAND.hb : null, flip = H.show && !H.wasShow;
   for (const P of XR.land) {
     let hv = null;
     for (let i = 0; i < 2; i++) { const h = H.hov[i]; if (h && h.P === P && h.r && fresh(h)) hv = h.r.id; }
-    P.hover = hv; P.want = H.show;
-    panelTick(P, now);
+    if (H.show && !flip) P.hover = hv;
+    P.want = H.show;
+    if (P.cap) P.hb = hb;
+    if (flip && P.nd) P.t = 0; else panelTick(P, now);
     P.mesh.visible = H.show && (!P.cap || P.nd > 0);
     if (!P.onDrawn) P.mesh.onAfterRender = P.onDrawn = () => { P.wUsed = P.tex.version; };   // (v273: drawn by the renderer as it is now; one out of view is not drawn, nor marked)
   }

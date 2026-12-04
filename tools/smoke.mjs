@@ -2298,12 +2298,15 @@ if (runs('home')) {
   // address and the page's title stay as they are during the session (writing them made the Quest 3's browser miss the next
   // frame, at every opening and closing) and are written once it ends; before the first opening every card was drawn once by
   // the renderer, unseen (opacity 0, one at a time, put back the next frame: warm.used), so the opening has nothing new for
-  // the graphics chip; the opening sends no whole card (no card's texture version moves); a card lit by a ray, and unlit,
-  // sends only its outline's bands (P.hb, panelPatch), the light changing no pixel outside them; a shared room's address,
-  // going into one and out of it, is written at once (a stand-in HOST.collab.hash). Only airports: the shell's setUrl and
-  // the shared engine's panelTick are the same for every story and the studio. It fails on v272:
-  // the address and title change at the opening, no card is used before it, and a lit card is sent whole
-  await step('home: open frame: in a headset session the address and title wait for its end, the cards are drawn unseen before the first opening, which sends no whole card, and a lit card sends only its outline', async () => {
+  // the graphics chip; the opening sends no whole card (no card's texture version moves); (v274) a card lit by a ray, and
+  // unlit, is sent whole (as v272: on the Quest 3 the bands' sends were followed by a late frame, part 10), and only with the
+  // bench's switch home.bands (a stand-in HOST.bench.ab) sends only its outline's bands (P.hb, panelPatch), the light
+  // changing no pixel outside them; a card lit as the screen closes, the ray still on it as it opens again, is not drawn
+  // again at the opening (v273 drew it dark in the opening's frame and lit 60 ms later); a shared room's address, going
+  // into one and out of it, is written at once (a stand-in HOST.collab.hash). Only airports: the shell's setUrl and the
+  // home's cards are the same for every story and the studio. It fails on v272 (the address and title change at the
+  // opening, no card is used before it) and on v273 (a lit card is sent in bands, and drawn again as the screen reopens)
+  await step('home: open frame: in a headset session the address and title wait for its end, the cards are drawn unseen before the first opening, which sends no whole card, a lit card is sent whole (only its outline\'s bands with the bench switch), and a card lit as the screen opens again is not drawn again', async () => {
     const ctx = await homeContext(), out = [];
     try {
       const hp = await ctx.newPage();
@@ -2341,18 +2344,49 @@ if (runs('home')) {
           await F.runUntil(null, 200);
           o.open = { hash: location.hash, title: document.title, hist: hist.n, onStories: HOST.onStories, later: HOST.urlLater,
             whole: L().filter((P, k) => P.tex.version !== ver0[k]).length, drawn: L().filter((P, k) => (P.nd || 0) !== nd0[k]).length };
-          // a ray on the second card, then away: only its outline's bands sent, the whole card never; the light changes no
-          // pixel outside those bands (so the card on the graphics chip is the canvas), and unlit it is as before, exactly
-          const k = 2, P = L()[k], v0 = P.tex.version, pa0 = P.patched || 0, px = () => P.cx.getImageData(0, 0, P.cv.width, P.cv.height).data;
+          // (v274) a ray on the second card, then away: sent whole (as v272), never in bands, and unlit it is as before. Then with
+          // the bench's switch home.bands on (a stand-in HOST.bench.ab, as a bench job sets it): only its outline's bands sent,
+          // the whole card never; the light changes no pixel outside those bands (so the card on the graphics chip is the
+          // canvas), and unlit it is as before, exactly
+          const k = 2, P = L()[k], px = () => P.cx.getImageData(0, 0, P.cv.width, P.cv.height).data;
           const diff = (a, b) => { const d = { n: 0, inside: 0 }; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { const q = i >> 2, x = q % P.cv.width, y = (q / P.cv.width) | 0; d.n++; if (x >= 32 && x < P.cv.width - 32 && y >= 32 && y < P.cv.height - 32) d.inside++; } return d; };
           const A = px();
+          let v0 = P.tex.version, pa0 = P.patched || 0;
           window.__aim(k, 0);
-          o.lit = await F.runUntil(() => P.hover === 'card' && (P.patched || 0) >= pa0 + 4, 3000);
-          o.light = Object.assign({ whole: P.tex.version - v0, patched: (P.patched || 0) - pa0 }, diff(A, px()));
-          const pa1 = P.patched || 0, v1 = P.tex.version;
+          o.litW = await F.runUntil(() => P.hover === 'card' && P.tex.version > v0, 3000);
+          o.lightW = { whole: P.tex.version - v0, patched: (P.patched || 0) - pa0, hb: !!P.hb };
+          v0 = P.tex.version; pa0 = P.patched || 0;
           window.__away(0);
-          o.unlit = await F.runUntil(() => !P.hover && (P.patched || 0) >= pa1 + 4, 3000);
-          o.dark = Object.assign({ whole: P.tex.version - v1, patched: (P.patched || 0) - pa1 }, diff(A, px()));
+          o.unlitW = await F.runUntil(() => !P.hover && P.tex.version > v0, 3000);
+          o.darkW = Object.assign({ whole: P.tex.version - v0, patched: (P.patched || 0) - pa0 }, diff(A, px()));
+          const B0 = HOST.bench;
+          HOST.bench = Object.assign(Object.create(B0 || null), { ab: (n, d) => (n === 'home.bands' ? true : B0 && B0.ab ? B0.ab(n, d) : d) });
+          try {
+            const v1 = P.tex.version, pa1 = P.patched || 0;
+            window.__aim(k, 0);
+            o.lit = await F.runUntil(() => P.hover === 'card' && (P.patched || 0) >= pa1 + 4, 3000);
+            o.light = Object.assign({ whole: P.tex.version - v1, patched: (P.patched || 0) - pa1 }, diff(A, px()));
+            const pa2 = P.patched || 0, v2 = P.tex.version;
+            window.__away(0);
+            o.unlit = await F.runUntil(() => !P.hover && (P.patched || 0) >= pa2 + 4, 3000);
+            o.dark = Object.assign({ whole: P.tex.version - v2, patched: (P.patched || 0) - pa2 }, diff(A, px()));
+          } finally { if (B0 === undefined) delete HOST.bench; else HOST.bench = B0; }
+          // (v274) a card lit as the screen closes, the ray still on it as it opens again: drawn and sent nothing at the
+          // opening, lit all through (v273 drew it dark in the opening's frame, then lit 60 ms later)
+          const v3 = P.tex.version;
+          window.__aim(k, 0);
+          o.relit = await F.runUntil(() => P.hover === 'card' && P.tex.version > v3, 3000);
+          HOST.cur.peek('XR_HOME.back()');
+          await F.runUntil(() => !HOST.home.state().shown, 3000);
+          await F.runUntil(null, 300);
+          const nd3 = P.nd || 0, v4 = P.tex.version, pa4 = P.patched || 0;
+          await F.runUntil(() => HOST.cur.peek('XR.main.regions.some(r => r.id === "stories")'), 5000);
+          HOST.cur.peek('XR.main.regions.find(r => r.id === "stories")').fn();
+          o.again = { frames: await F.runUntil(() => HOST.home.state().shown && L().every(Q => Q.mesh.visible), 5000) };
+          await F.runUntil(null, 300);
+          Object.assign(o.again, { hover: P.hover, drawn: (P.nd || 0) - nd3, whole: P.tex.version - v4, patched: (P.patched || 0) - pa4 });
+          window.__away(0);
+          await F.runUntil(() => !P.hover, 3000);
           // Back to the story (the hook's back, as the header's Back to the story)
           HOST.cur.peek('XR_HOME.back()');
           await F.runUntil(() => !HOST.home.state().shown, 3000);
@@ -2390,7 +2424,9 @@ if (runs('home')) {
         if (!r.usedAt || r.W.seen || r.W.many > 1 || r.W.primed < r.warm.of || r.opac || r.warm.used !== r.warm.of) out.push('every card drawn once by the renderer before the first opening, unseen, one at a time, and put back: ' + JSON.stringify({ usedAt: r.usedAt, W: r.W, warm: r.warm, opac: r.opac }));
         if (!r.openFrames || r.openFrames > 2 || r.open.whole || r.open.drawn) out.push('the opening shows every card at once and sends or draws none again: ' + JSON.stringify(r.open));
         if (r.open.hash !== r.at0.hash || r.open.title !== r.at0.title || r.open.hist || !r.open.onStories || r.open.later !== true) out.push('the opening in a session leaves the address and title as they were (onStories at once, the address later): ' + JSON.stringify({ at0: r.at0, open: r.open }));
-        if (!r.lit || r.light.whole || r.light.patched < 4 || !r.light.n || r.light.inside || !r.unlit || r.dark.whole || r.dark.patched < 4 || r.dark.n) out.push('a card lit and unlit sends only its outline\'s bands, the light changing no pixel outside them, and unlit is as before: ' + JSON.stringify({ lit: r.lit, light: r.light, unlit: r.unlit, dark: r.dark }));
+        if (!r.litW || r.lightW.whole < 1 || r.lightW.patched || r.lightW.hb || !r.unlitW || r.darkW.whole < 1 || r.darkW.patched || r.darkW.n) out.push('a card lit and unlit is sent whole, never in bands, and unlit is as before: ' + JSON.stringify({ lit: r.litW, light: r.lightW, unlit: r.unlitW, dark: r.darkW }));
+        if (!r.lit || r.light.whole || r.light.patched < 4 || !r.light.n || r.light.inside || !r.unlit || r.dark.whole || r.dark.patched < 4 || r.dark.n) out.push('with the bench switch home.bands a card lit and unlit sends only its outline\'s bands, the light changing no pixel outside them, and unlit is as before: ' + JSON.stringify({ lit: r.lit, light: r.light, unlit: r.unlit, dark: r.dark }));
+        if (!r.relit || !r.again.frames || r.again.frames > 2 || r.again.hover !== 'card' || r.again.drawn || r.again.whole || r.again.patched) out.push('a card lit as the screen closes and opens again, the ray on it, is drawn and sent nothing at the opening: ' + JSON.stringify({ relit: r.relit, again: r.again }));
         if (r.close.hash !== r.at0.hash || r.close.title !== r.at0.title || r.close.hist || r.close.onStories || r.close.later !== false) out.push('the closing in a session leaves the address and title as they were: ' + JSON.stringify(r.close));
         if (!r.join || r.join.hash !== '#s=OPNFRM' || r.join.later !== null || r.inRoom.hash !== '#s=OPNFRM' || r.inRoom.later !== true || r.leave.hash !== r.at0.hash || r.leave.later !== null) out.push('going into a shared room in a session and out of it writes the address at once: ' + JSON.stringify({ at0: r.at0, join: r.join, inRoom: r.inRoom, leave: r.leave }));
         if (r.asked.hash !== r.at0.hash || r.asked.later !== true || r.ended.session || r.ended.hash !== '#stories' || r.ended.later !== null || r.ended.title === r.at0.title) out.push('an address asked for in the session is written once it ends: ' + JSON.stringify({ asked: r.asked, ended: r.ended }));
