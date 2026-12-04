@@ -1113,7 +1113,7 @@ Two things in the airports rows to say plainly. First, the 40 ms frame: the chec
 s after the seek, holds one frame of 41.6 ms (v276's pilot: 46.1 ms in that stretch and 46.7 in another), and the
 every-story run's first airports stretch (chapter 2, 2 s after the opening) holds one of 44.7 ms; the other airports
 stretches on v277 top out at 16.1 to 17.1 ms (one stall of 28.7 ms). So the late frame at the first stretch after an
-opening or a seek is still there on v277, twice in five stretches (on v276 twice in nine, v275 none in three). Other
+opening or a seek is still there on v277, twice in six stretches (on v276 twice in seven, v275 none in four). Other
 stories hold 30 to 61 ms frames in all three runs (stretches over 30 ms: v275 4, v276 5, v277 6 of 65), so it is not
 only airports'. Second, the draw count: in the every-story run airports' two chapter stretches draw 10 calls and
 44,207 triangles on v277, where both earlier releases drew 11 and 44,375 in the same stretches (and the occlusion
@@ -1136,9 +1136,9 @@ call and 168 triangles less in a story stretch, cause not looked for.
 | tutorial, v277 check job | 393 | 77 |
 
 Airports opened in 514 and 566 ms on v277, inside the 420 to 740 ms that v276's openings showed. Over the 20 other
-stories (not airports or the studio) the opening in the run was 1.01 times v276's at the median, quicker in 10 and
+stories (not airports or the studio) the opening in the run was 1.00 times v276's at the median, quicker in 10 and
 slower in 10: no shift. Airports' build went 245 to 336 ms between the two every-story runs; its two v277 openings
-differ by 50 ms among themselves, v276's openings by 34 ms, so one opening each cannot call it.
+differ by 50 ms among themselves, v276's openings by 45 ms (245 to 290), so one opening each cannot call it.
 
 **Every story, v277 against v276** (`run dev`, the same plan: for each story a chapter-2 stretch after 2 s and a
 stretch 4 s before chapter 2 played into it; crowds chapter 1; the studio's bliss-xp example). Mean ms / p95 ms are
@@ -1191,8 +1191,8 @@ stretches). Averaged over the 22 stories: v275 1.593, v276 1.651, v277 1.611. v2
 22; lbi +0.37, without lbi +0.044). v277 minus v276: -0.040 (lower in 19 of 22, from -0.16 for the studio to +0.02;
 without lbi -0.037). v277 minus v275: +0.018 (higher in 14 of 22, from -0.11 to +0.28 for lbi; without lbi +0.006).
 The ray sweeps agree in direction: 1.590, 1.651 and 1.626 over 22 sweeps (v277 lower than v276 in 13 of 21 stories).
-So the rise that part 13 found on v276 went mostly back on v277: about 0.7 of it in the story stretches (median over
-the 21 stories without lbi) and about 0.4 in the ray sweeps. It did not grow and it did not stay in full. It went back
+So the rise that part 13 found on v276 went mostly back on v277: about 0.7 of it in the story stretches (0.040 of
+0.058 over the 22 stories; by the median change of the 21 without lbi, 0.6) and about 0.4 in the ray sweeps. It did not grow and it did not stay in full. It went back
 in stories that state or hear nothing new (qubits 1.40, 1.51, 1.40; the studio 3.20, 3.25, 3.09; endo 2.11, 2.16,
 2.02) as much as in the three that lost their copies (airports 1.10, 1.13, 1.14; proteins 1.13, 1.14, 1.13; spatial
 1.56, 1.60, 1.60: no fall in those three). lbi: 2.19, 2.55, 2.46 (stretches 2.35 and 2.02, then 2.75 and 2.36, then
@@ -1214,7 +1214,7 @@ average over 22 is what shows the pattern. No frame time or GPU column moved wit
   against v276 and no story is outside the spread in mean, p95 or missed frames.
 - Script time: the v276 rise (+0.058 ms) went about 0.7 back on v277 in the stories and about 0.4 in the rays; v277 is
   +0.018 above v275. Cause unknown; the three stories that changed show no fall of their own.
-- The late frame of 40 ms or so at a first stretch is still there (41.6 and 44.7 ms in two of five airports stretches);
+- The late frame of 40 ms or so at a first stretch is still there (41.6 and 44.7 ms in two of six airports stretches);
   other stories show such frames in every release. Cause unknown.
 - Airports' chapter stretches in the every-story run draw one call and 168 triangles less than on v275 and v276; not
   explained.
