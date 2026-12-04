@@ -15907,16 +15907,19 @@ if (runs('stated')) {
     if (out.length) errors.push(...out.map(o => 'stated: ' + o));
   });
 }
-// free head (v280; the owner, 4 December 2026: "some stories like all the way in have something built in that moves things
-// away when one comes close with the headset, i do not want that ever since all the things should be freely explorable"):
-// nothing caps, shrinks or moves a scene because the wearer's head comes close. The six stories that did (endo, nmd and
-// the exposome by the sampled keep-clear, dive, zoom and cdk5 by caps of their own), each in explore mode in a pretend
-// session at this context's seat (off the origin), at its scene's closest view: the head at the seat, half way in, at the
-// view's target inside the scene and 3 m back gives the same scale every time, the one the view asks (the engine's
-// XR.baseR (3.6 / d)^0.85, cdk5's XR_UNIT (d0 / d)^0.6), GL.world drawn at it; no set exports keepClear, no load step
-// samples the scene, and the sampler (xrPrep, xrClear) is gone
+// free head (v282; the owner, 4 December 2026: "i do not want visual changes, just in some cases the story model moved
+// away when ones head got close"; docs/agents/stories.md, "A free head"): a close view is fitted once, to where the
+// wearer's head was when the scene was placed (the rig's origin), as before v280, and a head that then comes close
+// changes nothing. The six stories with a fit (endo, nmd and the exposome by the sampled keep-clear, xrCap~2 and
+// xrClear; dive, zoom and cdk5 by caps of their own), each in explore mode in a pretend session placed at this
+// context's seat (off the origin, turned), at its scene's closest view: (a) at the seat the scale is the fitted one,
+// below nine tenths of what the view alone asks (the engine's XR.baseR (3.6 / d)^0.85, cdk5's XR_UNIT (d0 / d)^0.6):
+// fails on v281, which had no fit; (b) the head brought 0.3, 0.8 and 1.5 m from the seat towards the view's target and
+// past it (40 frames each, a quarter second apart, so the fit's own refresh runs too) leaves GL.world's scale and place
+// as at the seat, within 1e-5: fails on v279 for all but cdk5, whose cap never read the head; (c) the size the hands give (XR.size 2)
+// doubles the fitted scale (the fit never takes it back)
 if (runs('free head')) {
-  await step('free head: a head coming into a scene leaves its scale and place as the view gave them (endo, nmd, exposome, dive, zoom, cdk5)', async () => {
+  await step('free head: a close view fitted to where the scene was placed, and a head coming in changes nothing (endo, nmd, exposome, dive, zoom, cdk5)', async () => {
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), lp = await ctx.newPage(), out = [], said = [];
     lp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
     lp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) out.push('console: ' + m.text().slice(0, 200)); });
@@ -15929,100 +15932,35 @@ if (runs('free head')) {
         await lp.evaluate(k => HOST.start(k), k); await built(k);
         await lp.evaluate(s => HOST.cur.peek(`(APP.mode === 'explore' || APP.enterExplore(), ${s ? `typeof openScene === 'function' && openScene('${s}', false)` : '1'})`), SCENE[k] || '');
         await lp.waitForTimeout(2500);
-        const r = JSON.parse(await lp.evaluate(() => HOST.cur.peek(`(() => {
+        const r = JSON.parse(await lp.evaluate(() => HOST.cur.peek(`(async () => {
           const S = window.__xrSeat; X.turn = 'off';
           XR.session = { environmentBlendMode: 'opaque', renderState: {}, addEventListener() {}, removeEventListener() {} }; XR.mode = 'immersive-vr';
           xrEnterScene(); XR.stories = false;
           XR.head.set(S.x, 1.6, S.z); XR.headQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), S.yaw); xrRecenter(); GL.rig.updateMatrixWorld(true);
-          const cams = GL.sets[X.scene] && GL.sets[X.scene].cam ? Object.entries(GL.sets[X.scene].cam).filter(([n, c]) => n !== 'inside' && Array.isArray(c) && c[2] <= 1) : [];
-          const best = cams.sort((a, b) => a[1][2] - b[1][2])[0], v = (best ? best[1] : orbit.cur).slice(0, 6);
-          if (!best) v[2] = xrMinD();
+          if (typeof xrPrep === 'function') { const t = performance.now(); while (xrPrep(50) && performance.now() - t < 20000); }
+          const cams = GL.sets[X.scene] && GL.sets[X.scene].cam ? Object.entries(GL.sets[X.scene].cam).filter(([n, c]) => n !== 'inside' && Array.isArray(c)) : [];
+          let best = cams.sort((a, b) => a[1][2] - b[1][2])[0]; if (best && best[1][2] > 1) best = null;
+          const v = best ? best[1].slice(0, 6) : (cams.length ? view(X.scene, 'default') : orbit.cur).slice(0, 6); if (!best) v[2] = xrMinD();
           orbit.cur = v.slice(); orbit.to = null;
           const want = typeof XR_UNIT === 'number' ? XR_UNIT * XR.size * Math.min(6, Math.max(0.3, Math.pow((GL.sets.net.cam.default || [0, 0, 4.4])[2] / Math.max(v[2], 0.05), 0.6)))
             : XR.baseR * Math.min(10, Math.max(0.12, Math.pow(3.6 / Math.max(v[2], 0.05), 0.85))) * XR.size;
-          const at = (x, y, z, n) => { const R = []; for (let i = 0; i < (n || 3); i++) { XR.head.set(x, y, z); GL.rig.localToWorld(XR.head); xrPlace(v); GL.world.updateMatrixWorld(true); R.push(XR.R, GL.world.scale.x); } return R; };
-          const P = { seat: at(0, 0, 0), half: at(0.15, -0.1, -0.6), inside: at(0.3, -0.2, -1.2), back: at(0, 0, 3), again: at(0.3, -0.2, -1.2, 30) };
-          const sets = SET_ORDER.filter(s => GL.sets[s] && GL.sets[s].keepClear !== undefined);
-          return JSON.stringify({ view: X.scene + ':' + (best ? best[0] : 'closest zoom ' + v[2].toFixed(3)), want, P, sets, prep: typeof xrPrep, clear: typeof xrClear,
-            steps: LOAD.steps.filter(s => /Sampling/.test(s[0])).length, origin: S.origin });
+          const wait = ms => new Promise(f => setTimeout(f, ms));
+          // the head at a point of the rig's frame (the seat is its origin), then 40 frames of the headset's placing
+          const at = async (x, y, z, ms) => { await wait(ms || 250); for (let i = 0; i < 40; i++) { XR.head.set(x, y, z); GL.rig.localToWorld(XR.head); xrPlace(v, 1 / 72); } GL.world.updateMatrixWorld(true); return [XR.R, GL.world.scale.x, ...GL.world.position.toArray()]; };
+          if ('cap' in XR) XR.cap = 0;
+          await at(0, 0, 0, 1500);   // (a set still settling after its scene opened, as nmd's sarcomere does by a few millionths)
+          const seat = await at(0, 0, 0), L = Math.hypot(0.3, 0.2, 1.2), P = {};
+          for (const m of [0.3, 0.8, 1.5]) P[m] = await at(0.3 * m / L, -0.2 * m / L, -1.2 * m / L);
+          P.back = await at(0, 0, 0);
+          XR.size = 2; const big = await at(0, 0, 0); XR.size = 1;
+          return JSON.stringify({ view: X.scene + ':' + (best ? best[0] : 'closest zoom ' + v[2].toFixed(3)), want, seat, P, big, origin: S.origin });
         })()`)));
-        const all = Object.values(r.P).flat(), bad = all.filter(x => Math.abs(x - r.want) > 1e-6 * r.want);
+        const R = r.seat[0], moved = Object.entries(r.P).filter(([, a]) => a.some((x, i) => Math.abs(x - r.seat[i]) > 1e-5 * Math.max(1, Math.abs(r.seat[i]))));
         if (r.origin) out.push(`${k}: the pretend headset stands at the origin`);
-        if (bad.length) out.push(`${k} (${r.view}): the scale is not the view's, or moves with the head: ${JSON.stringify(Object.fromEntries(Object.entries(r.P).map(([n, a]) => [n, +a[0].toFixed(4)])))}, want ${+r.want.toFixed(4)} everywhere`);
-        if (r.sets.length) out.push(`${k}: sets still export keepClear: ${r.sets.join(', ')}`);
-        if (r.prep !== 'undefined' || r.clear !== 'undefined' || r.steps) out.push(`${k}: the sampler is still there (xrPrep ${r.prep}, xrClear ${r.clear}, ${r.steps} sampling steps)`);
-        said.push(`${k} ${r.view}: ${+r.want.toFixed(4)} at the seat, half way, inside and 3 m back`);
-      }
-      for (const s of said) console.log('  free head: ' + s);
-    } finally { await ctx.close(); }
-    if (out.length) errors.push(...out.map(o => 'free head: ' + o));
-  });
-  // (the release after v280; the owner, 4 December 2026, of the parts that fade or stop being drawn at the eyes: "Take
-  // them all out"): nothing fades, hides or is cut because a head comes near. The dive Around you, its head 5 cm inside the
-  // chamber's wall at eye height (from this context's seat, in the content frame): no clear ball about the head
-  // (uDHead) in any shader, and the chamber's uniforms the same with the head at the seat and at the wall (it never
-  // follows the head); cdk5 (the core no longer hears the eye, no eyeFade, no near fade or size cap in the net's
-  // shaders), topology (no fade within 2 to 4 radii in its cells' shaders) and the tutorial's guide (no dim or hide by the
-  // viewer's head), read from the shaders and set code the page runs. Each fails on v280.
-  await step('free head: nothing fades, hides or is cut near the eyes (dive Around you at the chamber\'s wall, cdk5, topology, the tutorial\'s guide)', async () => {
-    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), lp = await ctx.newPage(), out = [], said = [];
-    lp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
-    lp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) out.push('console: ' + m.text().slice(0, 200)); });
-    // (every shader text the story's scene holds now, and the named globals' text, searched for what must be gone)
-    const SHADERS = `(() => { const T = []; const seen = new Set(); const take = m => { if (!m || seen.has(m)) return; seen.add(m); T.push(m.vertexShader || '', m.fragmentShader || ''); };
-      for (const root of [GL.scene, GL.world]) if (root) root.traverse(o => { if (Array.isArray(o.material)) o.material.forEach(take); else take(o.material); });
-      for (const k in GL.sets || {}) { const s = GL.sets[k]; if (s && s.mats) s.mats.forEach(take); }
-      return T.join('\\n'); })()`;
-    try {
-      await lp.goto(base + 'index.html?nosw#tutorial&t=0');
-      const built = k => lp.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), k, { timeout: 180000 });
-      await built('tutorial');
-      // the tutorial's guide: its set code has no guard by the viewer's head (until v280 it dimmed within 0.6 m and hid at 0.35)
-      {
-        const r = JSON.parse(await lp.evaluate(() => HOST.cur.peek(`JSON.stringify({ src: String(SETS.guide), xr: typeof window.__xrSeat })`)));
-        const bad = ['LIVE.head[0]', '? 511 :', 'd < 0.6'].filter(x => r.src.includes(x));
-        if (bad.length) out.push(`tutorial: the guide still dims or hides by your head (${bad.join(', ')})`);
-        else said.push('tutorial: the guide is drawn as its actor says, however near your head');
-      }
-      for (const k of ['dive', 'cdk5', 'topo']) {
-        await lp.evaluate(k => HOST.start(k), k); await built(k);
-        await lp.waitForTimeout(1500);
-        const n0 = out.length, tell = s => { if (out.length === n0) said.push(s); };
-        if (k === 'dive') {
-          const r = JSON.parse(await lp.evaluate(S => HOST.cur.peek(`(() => {
-            const T = ${S}, R = DIVE.sur, U = DIVE.u, seat = window.__xrSeat, P = {};
-            // around you at Z 0.5: once with the head where the room places your eyes, once 5 cm inside the chamber's wall at
-            // eye height, turned towards this context's seat's yaw (content frame, view units; the root's world matrix
-            // takes it to the world, as the headset's pose comes)
-            const run = (h) => { const S0 = {}; diveApply(0.5, 0, S0, { xr: true, sur: true, head: h }); return { r: U.uCoreR.value, c: U.uDCeil.value, p: U.uPlane.value, rw: U.uRootW.value.elements.slice() }; };
-            const a = run(null);
-            const y = R.below / R.m, b = a.c - a.p, yy = Math.max(0, (y - a.p) / b), rr = a.r * Math.min(Math.sqrt(Math.max(0, 1 - yy * yy)), R.cone * (1 - yy));
-            const d = rr - 0.05 / R.m, h = new THREE.Vector3(d * Math.sin(seat.yaw), y, d * Math.cos(seat.yaw)).applyMatrix4(DIVE.root.matrixWorld);
-            const w = run(h);
-            const same = Math.abs(a.r - w.r) < 1e-9 && Math.abs(a.c - w.c) < 1e-9 && Math.abs(a.p - w.p) < 1e-9 && a.rw.every((v, i) => Math.abs(v - w.rw[i]) < 1e-9);
-            const text = T + DIVE_CH + DIVE_OUT_NP + DIVE_FACE_F;
-            return JSON.stringify({ head: U.uDHead !== undefined, low: DIVE.headLow !== undefined, inText: (text.match(/uDHead/g) || []).length, same, wall: +(rr * R.m).toFixed(3), eyeFollows: U.uDEye.value.distanceTo(h.clone().applyMatrix4(U.uCI.value)) < 1e-6, origin: seat.origin });
-          })()`), SHADERS));
-          if (r.origin) out.push('dive: the pretend headset stands at the origin');
-          if (r.head || r.low || r.inText) out.push(`dive: the clear ball about the head is still there (uDHead ${r.head}, headLow ${r.low}, ${r.inText} shader mentions)`);
-          if (!r.same) out.push('dive: the chamber moved with the head (uCoreR, uDCeil, uPlane or the root changed)');
-          if (!r.eyeFollows) out.push('dive: detail by distance no longer follows the head (uDEye)');
-          tell(`dive: Around you, the head 5 cm inside the chamber's wall (${r.wall} m from the focus's vertical at eye height): nothing cut about it, the chamber where the scene was placed`);
-        } else if (k === 'cdk5') {
-          const r = JSON.parse(await lp.evaluate(S => HOST.cur.peek(`(() => { const T = ${S};
-            return JSON.stringify({ eye: typeof api('core').eye, fade: String(SETS.core).includes('eyeFade('), near: T.includes('smoothstep(0.06, 0.17'), cap: T.includes('0.02 * length(mv.xyz)') });
-          })()`), SHADERS));
-          if (r.eye !== 'undefined' || r.fade) out.push(`cdk5: the core still fades what nears the eye (api eye ${r.eye}, eyeFade ${r.fade})`);
-          if (r.near || r.cap) out.push(`cdk5: the net still fades points near the eye (${r.near}) or caps them close up (${r.cap})`);
-          tell('cdk5: no protein, tube, glow or point fades or stops growing near the eye');
-        } else {
-          const r = JSON.parse(await lp.evaluate(S => HOST.cur.peek(`(() => { const T = ${S};
-            return JSON.stringify({ n: T.length, fade: T.includes('smoothstep(2.0, 4.0, dist') });
-          })()`), SHADERS));
-          if (!r.n) out.push('topo: no shaders found to read');
-          if (r.fade) out.push('topo: a cell still fades within 2 to 4 of its radii of the eye');
-          tell('topo: no cell fades near the eye');
-        }
+        if (!(R < 0.9 * r.want) || Math.abs(r.seat[1] - R) > 1e-9) out.push(`${k} (${r.view}): at the seat the scale is ${+R.toFixed(4)}, not fitted below the view's ${+r.want.toFixed(4)}`);
+        if (moved.length) out.push(`${k} (${r.view}): a head coming in moves or resizes the scene: seat ${JSON.stringify(r.seat.map(x => +x.toPrecision(9)))}, ${moved.map(([n, a]) => `${n} m ${JSON.stringify(a.map(x => +x.toPrecision(9)))}`).join(', ')}`);
+        if (Math.abs(r.big[0] - 2 * R) > 1e-5 * R) out.push(`${k} (${r.view}): the hands' size 2 gives ${+r.big[0].toFixed(4)}, not twice the fitted ${+R.toFixed(4)}`);
+        said.push(`${k} ${r.view}: ${+R.toFixed(4)} at the seat and 0.3, 0.8, 1.5 m in (the view alone ${+r.want.toFixed(4)})`);
       }
       for (const s of said) console.log('  free head: ' + s);
     } finally { await ctx.close(); }
