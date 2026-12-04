@@ -985,17 +985,18 @@ pilot's cost on its face; it does not show in frame time or GPU. Its cause is no
 - Airports' frame time on v276 is the one it had on v275: stretch means 8.34 to 8.44 ms in the pilot and 8.33 to 8.36
   in the every-story run (v275 8.35 to 8.39), p95 9.01 to 9.38 against 9.08 to 9.26, GPU-busy 47 to 48% in story and
   84 to 89% in rays on both, the same 44k triangles and 11 calls. The 22-story comparison has no step failing and no
-  difference in mean beyond the spread except the studio example, lower on v276 (-0.09). - The openings measured were
-  no slower: airports loaded in 420 to 740 ms on v276 (the slowest the first opening after the update, 740) against
-  521 ms on v275 in the same run position, and its build was 245 against 324 ms. Later openings in a page were faster
-  than the first (567, 468, 420 ms in the pilot). Because every other story's load also fell, this is "no slower in
-  these openings", not "faster". - Script time is up about 0.06 ms a frame in nearly every story and 0.36 ms in lbi;
-  airports +0.03. Not a pilot effect on its face (the other stories are not put together this way), not visible in
-  frame time, a thing to watch in the next run. - Two of the pilot's three airports stretches hold one 46 ms frame;
-  the airports stretches of the every-story runs (three on each release) do not (longest 22.8 ms). One frame each,
-  cause unknown. - One run cannot show a difference smaller than the spread (0.04 ms in a mean, 0.1 ms in a p95, about
-  6 missed frames in 10 s), a slower opening that happens only some of the time, or anything that depends on a worn
-  headset.
+  difference in mean beyond the spread except the studio example, lower on v276 (-0.09).
+- The openings measured were no slower: airports loaded in 420 to 740 ms on v276 (the slowest the first opening after
+  the update, 740) against 521 ms on v275 in the same run position, and its build was 245 against 324 ms. Later
+  openings in a page were faster than the first (567, 468, 420 ms in the pilot). Because every other story's load also
+  fell, this is "no slower in these openings", not "faster".
+- Script time is up about 0.06 ms a frame in nearly every story and 0.36 ms in lbi; airports +0.03. Not a pilot effect
+  on its face (the other stories are not put together this way), not visible in frame time, a thing to watch in the
+  next run.
+- Two of the pilot's three airports stretches hold one 46 ms frame; the airports stretches of the every-story runs
+  (three on each release) do not (longest 22.8 ms). One frame each, cause unknown.
+- One run cannot show a difference smaller than the spread (0.04 ms in a mean, 0.1 ms in a p95, about 6 missed frames
+  in 10 s), a slower opening that happens only some of the time, or anything that depends on a worn headset.
 
 **Not shown**
 
