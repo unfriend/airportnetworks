@@ -1,31 +1,31 @@
 # The built stories (tour, muscle, endotype, PET, microanatomy, ovary, qubits, mutation, tissue topology, soil, CDK5, pass, flock, robots, tutorial, design room)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 36: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (12.9 KB)
-- 156: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (11.2 KB)
-- 262: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 302: The muscle story (`packages/nmd/main.js`) is built the same way (5.5 KB)
-- 372: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 394: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 442: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 465: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 512: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 542: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 590: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 654: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 726: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.4 KB)
-- 824: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 910: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 993: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1061: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1111: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1165: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.8 KB)
-- 1237: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1291: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1318: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1391: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1442: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (21.3 KB)
-- 1661: From CLAUDE.md (6.4 KB)
+- 36: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (13.1 KB)
+- 157: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (11.2 KB)
+- 263: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 303: The muscle story (`packages/nmd/main.js`) is built the same way (5.5 KB)
+- 373: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 395: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 443: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 466: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 513: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 543: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 591: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 655: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
+- 727: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.4 KB)
+- 825: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 911: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 994: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1062: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1112: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1166: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.8 KB)
+- 1238: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1292: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1319: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1392: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1443: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (21.3 KB)
+- 1662: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -117,12 +117,13 @@ behind the panel). The title arc is magenta on the page (`--magenta`) and, since
 
 In all three (v264, the review of the rewrites): `orbit.cur[2]` is the distance from the middle, `flyTo` and the old
 tables the height above the surface (a pick's fly-in reads `orbit.cur[2] - 1`); the thumbstick zooms out no further than
-the old 5 above the surface (`XR_MAX_D = 6` in each `e5_xr.js`, read by the engine's `xrSticks`, which otherwise stops at
-40); the story camera (`storyCam`, `camAt`, `toView`), the labels' places (`labelAt`, the globe's `top`: an optional kept
+the old 5 above the surface (`XR_FARTHEST = 6` in each `e5_xr.js`, v277, read by the engine's `xrSticks` and `xrZoom`,
+which otherwise stop at 40; `XR_MAX_D` before); the story camera (`storyCam`, `camAt`, `toView`), the labels' places (`labelAt`, the globe's `top`: an optional kept
 output, one array per label) and `pickPos` write into kept arrays, making no garbage a frame.
 Three more opt-ins the engine reads, declared in the three (absent: every other story as before): `XR_DRAG_LAT = true`
-(`dragGlobe` turns east-west over max(0.3, cos(latitude)), the old feel), `XR_MIN_PLACE = 1.9` (`xrPlace` puts explore
-mode's view no nearer: a view shared from a page may be), and `labelFade(L, c)` (airports: labels fade behind the globe;
+(`dragGlobe` turns east-west over max(0.3, cos(latitude)), the old feel), `XR_NEAREST = 1.9` (v277, `XR_MIN_PLACE` and
+the story's own `xrMinD` before: the shared `xrMinD` gives it, so the stick and the footer's Zoom stop there, and
+`xrPlace` puts explore mode's view no nearer: a view shared from a page may be), and `labelFade(L, c)` (airports: labels fade behind the globe;
 the engine's `placeLabels` calls `labelFade(null)` once a frame, then per label, and `placeLabelXR` with `XR.camLocal`).
 `collabSetView` keeps a shared view's distance within 0.35 to 5 above the surface. The engine's `placeLabels` keeps its
 rows (no arrays a frame).

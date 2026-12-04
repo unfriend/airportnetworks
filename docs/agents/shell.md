@@ -1,54 +1,55 @@
 # The shell
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 58: The font, the story list and the cards (7.7 KB)
-- 127: Starting a story: listeners and the renderer (5.9 KB)
-  - 147: The headset's eyes are the shell's (v228) (4.7 KB)
-- 193: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
-- 244: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 259: Stories put together when they open (the engine in the shell, v276) (6.4 KB)
-- 323: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 368: Loading, and taking over a headset session (3.1 KB)
-- 400: The start screen and the address (25.9 KB)
-- 634: Repeat and the slideshow (3.6 KB)
-- 672: Placement in the headset (4.4 KB)
-- 715: Labels, cards, free moving and subtitles (3.9 KB)
-- 752: The frame rate and the refresh rate (4.6 KB)
-- 794: Automatic quality (4.0 KB)
-- 832: Sharp text: the modes (4.0 KB)
-- 872: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 926: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 952: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1007: Moving with the sticks (5.3 KB)
-- 1057: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1104: The sticks while carrying (v270) (6.2 KB)
-- 1162: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1249: Focus mode (3.4 KB)
-- 1281: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1340: Panels per story (1.4 KB)
-- 1361: Developer mode (`HOST.dev`) (4.5 KB)
-- 1404: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1485: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1530: The two sound switches and the narration switch (4.4 KB)
-- 1583: What plays when, and the background (2.3 KB)
-- 1616: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1649: Sounds inside the stories (phase 2) (4.5 KB)
-- 1691: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 1742: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 1805: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 1836: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
-  - 1868: Run logs (*Record a run*) (3.5 KB)
-  - 1903: Reading notes in a headset (v148) (2.4 KB)
-- 1929: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2059: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
-- 2293: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2337: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2402: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2446: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2533: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2599: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2707: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2798: From CLAUDE.md (6.1 KB)
+- 59: The font, the story list and the cards (7.7 KB)
+- 128: Starting a story: listeners and the renderer (5.9 KB)
+  - 148: The headset's eyes are the shell's (v228) (4.7 KB)
+- 194: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
+- 245: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 260: Stories put together when they open (the engine in the shell, v276) (8.9 KB)
+  - 324: What a story states and what it hears (v277) (2.5 KB)
+- 353: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 398: Loading, and taking over a headset session (3.1 KB)
+- 430: The start screen and the address (25.9 KB)
+- 664: Repeat and the slideshow (3.6 KB)
+- 702: Placement in the headset (4.4 KB)
+- 745: Labels, cards, free moving and subtitles (3.9 KB)
+- 782: The frame rate and the refresh rate (4.6 KB)
+- 824: Automatic quality (4.0 KB)
+- 862: Sharp text: the modes (4.0 KB)
+- 902: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 956: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 982: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1037: Moving with the sticks (5.3 KB)
+- 1087: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1134: The sticks while carrying (v270) (6.2 KB)
+- 1192: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1279: Focus mode (3.4 KB)
+- 1311: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1370: Panels per story (1.4 KB)
+- 1391: Developer mode (`HOST.dev`) (4.5 KB)
+- 1434: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1515: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1560: The two sound switches and the narration switch (4.4 KB)
+- 1613: What plays when, and the background (2.3 KB)
+- 1646: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1679: Sounds inside the stories (phase 2) (4.5 KB)
+- 1721: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 1772: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 1835: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 1866: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
+  - 1898: Run logs (*Record a run*) (3.5 KB)
+  - 1933: Reading notes in a headset (v148) (2.4 KB)
+- 1959: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2089: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
+- 2323: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2367: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2432: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2476: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2563: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2629: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2737: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2828: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -319,6 +320,35 @@ time it opens; airports is the first and only one so far (`story.json` `"engine"
   together. Not yet measured: the time airports takes to open on the Quest with the extra step.
 - Left for later: the other stories (the owner: "once we are happy we do the rest"); the relay's `--watch --build` does
   not pack `engine.js` when a part changes (run `node tools/engine/pack.mjs`, or `all.mjs`).
+
+### What a story states and what it hears (v277)
+
+The owner, 4 December 2026: "a story can easily run inside the shell and if i for example make text rendering better on
+panels every story gets this without any changes on the stories side". So a story does not replace a shared part to
+change a detail: it states a number or a flag, or reacts to an event, and the shared parts do the rest. Chosen by the
+owner for airports, proteins and spatial (the three alike), who since v277 replace no part of the headset code:
+
+- `XR_NEAREST` (a number, the distance of the scene's middle in the view's units, `orbit.cur[2]`): the shared `xrMinD`
+  gives it, so the thumbstick (`xrSticks`) and the footer's Zoom (`xrZoom`) stop there, and `xrPlace` places explore
+  mode's view no nearer (a view shared from a page may be closer). Unstated: `xrMinD`'s own rule (the scene's closest
+  view, at most 0.9) and the placing down to 0.05, as before. Not the keep-clear part's `XR_NEAR` (0.35 m from the eyes;
+  endo, nmd, exposome), whence the longer name.
+- `XR_FARTHEST` (a number, the same units): the thumbstick and the footer's Zoom stop there. Unstated: 40.
+- `XR_DRAG_LAT` (a flag): the scene is a globe; `dragGlobe` turns east-west over max(0.3, cos(latitude)), so the surface
+  stays under the ray near the poles. Unstated: the ray's angle.
+- `xrOn(name, fn)` (the part `xrOn`): `fn` is called at each `'enter'` (a headset session begins: the shared
+  `xrOnEnter`, after `xrEnterScene`'s own lines) and `'end'` (it is over: the shared `xrOnEnd` and `xrOnEnd~2`, after
+  their own lines), in the order given. The listeners live on the story's `XR` (`XR.ons`, set at the first `xrOn`), so a
+  story change takes them with it. More names may follow; a name nobody fires is never called. The three use it for
+  the highlights' tubes (1.4 in a headset, 1 on the page) and, airports and spatial, the Paths tab's ends taken from
+  the page as a session begins.
+
+All four are read with `typeof` (a story that states none runs exactly as before: `xrsame.mjs` against v276, 0 values
+differ in every other story). A story that still declares its own `xrOnEnter` or `xrOnEnd` (seven: endo, lbi, nmd,
+pass, pet, robots, tutorial) replaces the shared one and hears nothing through `xrOn`. `XR_MAX_D` and `XR_MIN_PLACE`
+(v264 to v276) are gone. The one change the three saw: the footer's Zoom steps the distance from the middle (times 1.3
+or 1 / 1.3), as the thumbstick does, where their own `xrZoom` stepped the height above the surface; the limits are the
+same. Checks: the smoke block `stated` (testing.md).
 
 ## Controllers after standby (`HOST.inputsGuard`)
 
