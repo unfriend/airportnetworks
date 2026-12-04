@@ -112,11 +112,11 @@ SETS.cloud = function (K) {
   const U = {
     uShelf: { value: 0 }, uNet: { value: 1 }, uTurn: { value: 0 }, uCome: { value: 1 }, uDrift: { value: 0 }, uSplit: { value: 0 },
     uCol: { value: 0 }, uMono: { value: 0 }, uSmall: { value: 0 }, uDim: { value: 0 }, uPair: { value: 0 }, uHideClot: { value: 0 },
-    uLinks: { value: 0 }, uAlive: { value: 0 }, uNearU: { value: 0.1 }, uNearM: { value: 0 }, uKeepL: { value: 1 },
+    uLinks: { value: 0 }, uAlive: { value: 0 }, uNearU: { value: 0.1 }, uKeepL: { value: 1 },
     uMonoCol: { value: new THREE.Color('#ffc890') }, uGrey: { value: new THREE.Color('#7d8796') },
   };
   const MOVE = `
-uniform float uShelf, uNet, uTurn, uCome, uDrift, uSplit, uNearU, uNearM;
+uniform float uShelf, uNet, uTurn, uCome, uDrift, uSplit, uNearU;
 attribute vec3 aShelf, aNet, aSplit; attribute vec4 aI;
 float stg(float u, float d) { float e = clamp((u - 0.35 * d) / 0.65, 0.0, 1.0); return e * e * (3.0 - 2.0 * e); }
 // a point's place now: from far away into the drift cloud (come), onto its shelf, into the authors' layout (and apart)
@@ -132,16 +132,16 @@ vec3 place(vec3 dr) {
   return p + d2 * e2 + vec3(-d2.z, 0.0, d2.x) * (0.18 * sin(3.14159 * e2));
 }
 float bit(float x, float b) { return mod(floor(x / exp2(b)), 2.0); }
-// x the depth cue (from outside: brighter in front of the middle, darker behind), y the fade near the eye (on a screen
-// uNearU in the set's units; uNearM metres, 0 since the owner's wish of 3 December 2026: nothing fades near your head in
-// a headset), z the set's scale in view space
+// x the depth cue (from outside: brighter in front of the middle, darker behind), y the fade near the camera on a screen
+// (uNearU in the set's units; 0 in a headset: nothing fades near your head there, the owner, 3 and 4 December 2026),
+// z the set's scale in view space
 vec3 viewFx(vec4 mv) {
   float sc = length(modelViewMatrix[0].xyz);
   vec3 o = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   float cd = length(o) / sc, far = smoothstep(0.5, 1.6, cd);
   float cue = mix(1.0, clamp(1.0 - (o.z - mv.z) / sc * 0.45, 0.42, 1.3), far);
   float l = length(mv.xyz);
-  float near = smoothstep(uNearU, uNearU * 1.8, l / sc) * smoothstep(uNearM, uNearM * 1.45 + 0.001, l);
+  float near = uNearU > 0.0 ? smoothstep(uNearU, uNearU * 1.8, l / sc) : 1.0;
   return vec3(cue, near, sc);
 }
 `;
@@ -472,10 +472,9 @@ void main() {
       links.visible = set.uA.value * (U.uLinks.value * 0.024 * (0.4 + 0.6 * U.uNet.value) * (1 + 5 * U.uDim.value) * (1 + 0.25 * U.uDim.value) * (1 + 1.35 * U.uAlive.value) * gMax + 0.85 * U.uPair.value) >= 0.0028;
       // close up: in a headset nothing fades near your head (the owner, 3 December 2026: "i want to see the networks up
       // close"; until then everything within 0.35 m faded out); on a screen a little room round the camera, so points
-      // never fill the screen as the camera flies through (uNearU, in the set's units; a headset's 0.001 only keeps the
-      // shader's smoothstep edges apart)
+      // never fill the screen as the camera flies through (uNearU, in the set's units; 0, none, in a headset)
       const xr = !!(GL.renderer && GL.renderer.xr && GL.renderer.xr.isPresenting);
-      U.uNearM.value = 0; U.uNearU.value = xr ? 0.001 : 0.09;
+      U.uNearU.value = xr ? 0 : 0.09;
       const lv = clamp(Math.round(s.cloud_level), 0, 2), f = Math.round(s.cloud_focus), p = Math.round(s.cloud_pick);
       refillColours(lv);
       refillFlags(f >= 0 && f < CM.n ? f : -1, valid(p) ? p : -1, s.cloud_pair > 0.001 ? Math.round(s.pair_s1) : -1, s.cloud_pair > 0.001 ? Math.round(s.pair_s2) : -1);

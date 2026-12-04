@@ -461,8 +461,8 @@ const TDATA = (() => {
 //       (from the surface's first tangent: +x on a surface facing +y; every cell's details follow from its angle and
 //       radius, so give each cell a steady angle of its own), nrm the surface's normal (null: the splat faces the
 //       camera), nuc its nucleus (optional, default CELLCOL[kind][1]). H&E cells fade out as they shrink on screen
-//       (under P.lod(px0, px1): their radius in pixels, default 0.6 to 1.6; lay a stain under them for far views) and
-//       near the eye; beads never shrink under 1.5 pixels (smaller ones dim instead). P.bead(v): every cell turns into
+//       (under P.lod(px0, px1): their radius in pixels, default 0.6 to 1.6; lay a stain under them for far views), never
+//       near the eye (since 4 December 2026); beads never shrink under 1.5 pixels (smaller ones dim instead). P.bead(v): every cell turns into
 //       a bead of 0.385 of its radius, in BEAD or the colour set by P.beadCol(c), as v goes 0..1. opts (optional):
 //       additive (glowing on black), depth (write depth while the set is fully in). Drawn in front of the surface
 //       (polygon offset). A still pool of thousands is best filled once (P.begin, adds, P.end) and left.
@@ -1112,8 +1112,9 @@ void main() {
     float dim = uSw.z > 0.0 ? sst(0.0, 0.05, uSw.z - aSw.y) : 0.0;
     sw = uSw.w < 1.5 ? (1.0 - 0.45 * w1 * (1.0 - w2)) * (1.0 - w2) * (1.0 - 0.8 * dim) : w2 * (1.0 - 0.8 * dim);
   }
-  // edge-on a flat cell is a sliver that flickers: it fades there; and near the eye
-  vA = aA * uA * sw * lod * mix(smoothstep(0.05, 0.25, facing), 1.0, bead) * smoothstep(2.0, 4.0, dist / max(r * ws * grow, 1e-6)) / (g * g);
+  // edge-on a flat cell is a sliver that flickers: it fades there (never near the eye: until 4 December 2026 a cell
+  // faded within 2 to 4 of its radii of it; the owner: "Take them all out")
+  vA = aA * uA * sw * lod * mix(smoothstep(0.05, 0.25, facing), 1.0, bead) / (g * g);
   vC = aCol; vNu = aNuc; vQ = position.xy; vK = aK.x; vS = aK.y; vPx = px * grow * g;
   gl_Position = projectionMatrix * mv;
   if (vA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -1698,11 +1699,9 @@ void main() {
   float I = (aI * (1.0 + aK.y * uS) + aK.z * uS) * up
     + aB.x * smoothstep(aB.y, aB.y + 0.04, uP) * (1.0 - smoothstep(aB.y + 0.06, aB.y + 0.38, uP));
   vI = I;
-  // Fill rate: sprites are sized in local units, so up close (as in a headset) they would grow into huge
-  // overlapping discs. Below 1.6 units they shrink with distance (down to half their size), and never
-  // exceed about 1.4 degrees on screen.
-  float sc = length(modelViewMatrix[0].xyz), dl = -mv.z / sc;
-  gl_PointSize = min(pointPx(aSz * clamp(dl / 1.6, 0.5, 1.0), mv), 0.025 * uPx * projectionMatrix[1][1] / sc);
+  // Sprites are sized in local units and grow as perspective makes them, however near (until 4 December 2026 they
+  // shrank below 1.6 units and never passed about 1.4 degrees, for fill rate; the owner: "Take them all out")
+  gl_PointSize = pointPx(aSz, mv);
   // big sprites (seen up close) get a soft, peaked footprint, so they merge into a mottled glow, not discs
   vSoft = smoothstep(7.0, 15.0, gl_PointSize);
   if (I < 0.01 || uA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);

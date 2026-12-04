@@ -29,15 +29,12 @@ function sceneJoin() {
 const _eye = new THREE.Vector3();
 function updateSets(S, t, dt, story) {
   for (const k of SET_ORDER) GL.sets[k].group.rotation.y = story ? setYaw(k, t) * D2R : 0;
-  const net = GL.sets.net, na = net.api ? api('net') : null, core = GL.sets.core, ca = core && core.api ? api('core') : null;
-  const nOn = na && na.eye && (S.net_a || 0) > 0.003, cOn = ca && ca.eye && (S.core_a || 0) > 0.003;
-  if (nOn || cOn) {
+  const net = GL.sets.net, na = net.api ? api('net') : null;
+  // (the core no longer hears the eye: until 4 December 2026 it faded what came within 0.35 m of a headset's eyes)
+  if (na && na.eye && (S.net_a || 0) > 0.003) {
     GL.world.updateMatrixWorld(true);
     const head = XR.on && GL.renderer.xr.isPresenting ? XR.head : GL.camera.position;
-    if (nOn) { net.group.worldToLocal(_eye.copy(head)); na.eye(_eye.x, _eye.y, _eye.z); }
-    // (the core too, in its own frame and whether or not the net shows, with how near nothing may be drawn: 0.35 m in a
-    // headset, in the sets' units, else a little)
-    if (cOn) { core.group.worldToLocal(_eye.copy(head)); ca.eye(_eye.x, _eye.y, _eye.z, XR.on && GL.renderer.xr.isPresenting ? 0.35 / Math.max(XR.R, 1e-3) : 0.06); }
+    net.group.worldToLocal(_eye.copy(head)); na.eye(_eye.x, _eye.y, _eye.z);
   }
   for (const k of SET_ORDER) {
     const s = GL.sets[k], a = S[k + '_a'] || 0;

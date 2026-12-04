@@ -23,9 +23,9 @@
 //          at the blend's middle the frame is drawn with every diveTier weight forced to the blend's start (tier A) and to
 //          its end (tier B). Both: mean absolute difference <= 0.02. (Forcing reaches only the weights a set takes from
 //          diveTier; a set's own ramps show in (a) and in I.)
-//   K  your head's room, around you: node packages/dive/src/shot.mjs --clear [step] (default 0.05 decades): nothing drawn
-//      nearer your eyes than 0.35 m at any Z (six 48 x 48 views from the eyes, each pixel's true distance from its depth)
-//      (--lean: also with the head 0.45 m back, crouched, 0.4 m aside and 0.3 m up: the clear ball about the head)
+//   K  the chamber, around you: node packages/dive/src/shot.mjs --clear [step] (default 0.05 decades): with your eyes where
+//      the room places them, nothing drawn nearer than 0.35 m at any Z (six 48 x 48 views from the eyes, each pixel's true
+//      distance from its depth): the chamber's own margin. A head that leans is not kept clear (4 December 2026)
 //   Also: --xr (the headset's core), --sur [--look fwd|up|back] (around you, from your eyes: the frame is then predicted
 //   from the last by 2D magnification about the focus's point, which leaves out the parallax of a 3D growth; small steps), --only a,b (draw only these levels), --pics <n> (the n worst steps as pictures, three
 //   panels: predicted, drawn, difference x4; default 2, 0 none), --bundle <file>. Exits 1 when a check fails.
@@ -207,8 +207,8 @@ window.__dv = (() => {
   const near1 = () => { renderer.setRenderTarget(rt2); renderer.clear(); renderer.render(qs, qc); renderer.readRenderTargetPixels(rt2, 0, 0, 48, 48, buf); renderer.setRenderTarget(rt); let k = 0; for (let i = 3; i < buf.length; i += 4) if (buf[i] > 127) { k++; DMIN = Math.min(DMIN, buf[i - 3] / 255); } return k; };
   let DMIN = 1;
   const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-  // (off: the head moved from where the room places your eyes, metres [x, y, z]: leaning, crouching; the clear ball
-  // about the head follows it, as the headset's pose does in the engine)
+  // (off: the head moved from where the room places your eyes, metres [x, y, z]: leaning, crouching; nothing follows it
+  // but detail and haze by distance, as in the engine)
   const clear = (z, near, off = [0, 0, 0]) => {
     const m = DIVE.sur.m, E = new THREE.Vector3(off[0] / m, DIVE.sur.below / m + off[1] / m, DIVE.sur.ahead / m + off[2] / m);
     set(z, 0, E);   // (the harness's root is the world: the head given in the world is the content frame's)
@@ -311,11 +311,12 @@ if (sweepArg || bandArg) {
   worst.forEach((x, i) => console.log(`  picture ${savePic(x.pic, `${prefix}-worst-${i}.png`)}: ${x.band}, the step to Z ${x.z.toFixed(3)}, mean ${x.mean.toFixed(4)} (predicted | drawn | difference x4)`));
 }
 
-// ------------------------------------------------------------------------------------------ K your head's room --
+// ------------------------------------------------------------------------------------------- K the chamber --
 // Around you (--clear <step>, with --sur implied): every <step> decades from Z 7.3 to -8.4, nothing drawn nearer your
-// eyes than 0.35 m (the six views of a cube from the eyes, each pixel's distance from its depth)
-// (--lean: also with the head moved: 0.45 m back, 0.4 m down and 0.25 m back (crouching), 0.4 m to the side, 0.3 m up)
-const LEAN = flag('--lean') ? [[0, 0, 0], [0, 0, 0.45], [0, -0.4, 0.25], [0.4, 0, 0], [0, 0.3, 0]] : [[0, 0, 0]];
+// eyes than 0.35 m with them where the room places them (the six views of a cube from the eyes, each pixel's distance
+// from its depth): the chamber's margin. (--lean is gone with the clear ball about the head, 4 December 2026: a head
+// that leans comes as near as it likes)
+const LEAN = [[0, 0, 0]];
 if (clearArg) {
   const st = +clearArg || 0.05, n = Math.round(15.7 / st), hits = [];
   for (let i = 0; i <= n; i += 25) {

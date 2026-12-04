@@ -1338,11 +1338,9 @@ void main() {
   float I = (aI * (1.0 + aK.y * uS) + aK.z * uS) * up
     + aB.x * smoothstep(aB.y, aB.y + 0.04, uP) * (1.0 - smoothstep(aB.y + 0.06, aB.y + 0.38, uP));
   vI = I;
-  // Fill rate: sprites are sized in local units, so up close (as in a headset) they would grow into huge
-  // overlapping discs. Below 1.6 units they shrink with distance (down to half their size), and never
-  // exceed about 1.4 degrees on screen.
-  float sc = length(modelViewMatrix[0].xyz), dl = -mv.z / sc;
-  gl_PointSize = min(pointPx(aSz * clamp(dl / 1.6, 0.5, 1.0), mv), 0.025 * uPx * projectionMatrix[1][1] / sc);
+  // Sprites are sized in local units and grow as perspective makes them, however near (until 4 December 2026 they
+  // shrank below 1.6 units and never passed about 1.4 degrees, for fill rate; the owner: "Take them all out")
+  gl_PointSize = pointPx(aSz, mv);
   // big sprites (seen up close) get a soft, peaked footprint, so they merge into a mottled glow, not discs
   vSoft = smoothstep(7.0, 15.0, gl_PointSize);
   if (I < 0.01 || uA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -6441,9 +6439,10 @@ void main() {
   // going in, the cells thin away round the thread's cell (a fill cost close up, and it alone takes the view)
   float kr = 0.06 + (1.0 - uDeep) * 2.2;
   vA = mix(1.0 - smoothstep(kr, kr + 0.25, distance(position, uLitP)), 1.0, lit);
-  vA *= 1.0 - smoothstep(320.0, 420.0, px);   // (one passing the eye is never drawn)
+  // (one passing the eye is drawn whole, as large as the card allows: until 4 December 2026 it faded from 320 pixels and
+  // was never drawn past 420; the owner: "Take them all out")
   vR = aI.y; vLit = lit; vWeb = uWeb * (1.0 - lit);
-  gl_PointSize = clamp(px, 1.5, 420.0);
+  gl_PointSize = max(px, 1.5);
   gl_Position = projectionMatrix * mv;
   if (vA < 0.02) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,

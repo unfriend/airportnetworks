@@ -1758,11 +1758,11 @@ void main() {
     for (let k = POOL; k < POOL + 260; k++) { const q = v3.mul(K.unit(R), 0.012 * Math.cbrt(R())); p.set(v3.add(TUMOUR, q), 3 * k); c.set(hotC(0.75 + 0.25 * R()), 3 * k); s[k] = 0.012; sd[k] = -1; }
     dotG.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1));
   }
-  // up close (in a headset, or the inside view) sprites shrink with distance, so they stay grains, not discs
-  const CLOSE = ' gl_PointSize *= clamp(-mv.z / length(modelViewMatrix[0].xyz) / 1.6, 0.35, 1.0);';
+  // (sprites grow as perspective makes them, however near: until 4 December 2026 they shrank up close, CLOSE, so they
+  // stayed grains; the owner: "Take them all out")
   const dotU = { uImg: { value: 0 }, uLow: { value: -9 }, uGl: { value: 1 } };
   const dotMat = K.points(set, { uniforms: dotU, head: 'attribute float aSeed; uniform float uImg, uLow, uGl;',
-    vertex: 'vA *= uGl * (aSeed < 0.0 ? smoothstep(0.45, 0.8, uImg) : smoothstep(aSeed * 0.55, aSeed * 0.55 + 0.04, uImg) * (1.0 - smoothstep(0.62, 0.95, uImg))) * smoothstep(uLow - 0.004, uLow + 0.012, position.y);' + CLOSE });
+    vertex: 'vA *= uGl * (aSeed < 0.0 ? smoothstep(0.45, 0.8, uImg) : smoothstep(aSeed * 0.55, aSeed * 0.55 + 0.04, uImg) * (1.0 - smoothstep(0.62, 0.95, uImg))) * smoothstep(uLow - 0.004, uLow + 0.012, position.y);' });
   const dots = new THREE.Points(dotG, dotMat);
   dots.renderOrder = 4; dots.frustumCulled = false;
   patientG.add(dots);
@@ -1961,7 +1961,7 @@ float ringS(vec2 p, vec2 d) { float a = dot(d, d), b = 2.0 * dot(p, d), c = dot(
   // heads (points), the featured line of response as a soft glowing beam (two quads at most), crystals' glow
   const FXL = 1000, FXP = 640;
   const fxG = K.linesGeo(FXL), fxPG = K.pointsGeo(FXP);
-  const fxL = new THREE.LineSegments(fxG, K.lines(set)), fxP = new THREE.Points(fxPG, K.points(set, { vertex: CLOSE }));
+  const fxL = new THREE.LineSegments(fxG, K.lines(set)), fxP = new THREE.Points(fxPG, K.points(set));
   fxL.renderOrder = 6; fxP.renderOrder = 7; fxL.frustumCulled = fxP.frustumCulled = false;
   scanG.add(fxL, fxP);
   const beamG = new THREE.BufferGeometry();
@@ -3004,11 +3004,9 @@ void main() {
   float I = (aI * (1.0 + aK.y * uS) + aK.z * uS) * up
     + aB.x * smoothstep(aB.y, aB.y + 0.04, uP) * (1.0 - smoothstep(aB.y + 0.06, aB.y + 0.38, uP));
   vI = I;
-  // Fill rate: sprites are sized in local units, so up close (as in a headset) they would grow into huge
-  // overlapping discs. Below 1.6 units they shrink with distance (down to half their size), and never
-  // exceed about 1.4 degrees on screen.
-  float sc = length(modelViewMatrix[0].xyz), dl = -mv.z / sc;
-  gl_PointSize = min(pointPx(aSz * clamp(dl / 1.6, 0.5, 1.0), mv), 0.025 * uPx * projectionMatrix[1][1] / sc);
+  // Sprites are sized in local units and grow as perspective makes them, however near (until 4 December 2026 they
+  // shrank below 1.6 units and never passed about 1.4 degrees, for fill rate; the owner: "Take them all out")
+  gl_PointSize = pointPx(aSz, mv);
   // big sprites (seen up close) get a soft, peaked footprint, so they merge into a mottled glow, not discs
   vSoft = smoothstep(7.0, 15.0, gl_PointSize);
   if (I < 0.01 || uA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -5014,9 +5012,9 @@ void main() {
   c = mix(c, uFrontC * 0.7, fl * 0.85);   // the growing front: cyan (not white), so it never reads as the hottest tissue
   float br = mix(1.0, 0.28, rest) * (1.0 + 0.3 * hub) * (1.0 + 0.25 * fl);
   float sz = uSz * (1.0 + 0.6 * hub) * (1.0 - 0.3 * rest) * (1.0 + 0.5 * fl) * ap;
-  // up close (as in a headset) points shrink with distance and never grow beyond about two degrees
-  float sc = length(modelViewMatrix[0].xyz), dl = -mv.z / sc;
-  gl_PointSize = min(pointPx(sz * clamp(dl / 1.4, 0.5, 1.0), mv), 0.035 * (1.0 + 0.6 * hub) * uPx * projectionMatrix[1][1] / sc);
+  // (points grow as perspective makes them, however near: until 4 December 2026 they shrank up close and never passed
+  // about two degrees; the owner: "Take them all out")
+  gl_PointSize = pointPx(sz, mv);
   vC = c * br * depthCue(mv); vHub = hub; vRing = hub * pulse; vA = uA * ap;
   if (vA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`, `
@@ -5067,9 +5065,7 @@ void main() {
   float br = (0.35 + 0.65 * aL.y) * mix(1.0, 0.16, uTop * (1.0 - hub)) * (1.0 + 0.7 * hl);
   vC = c * br * depthCue(mv); vS = aL.x; vPh = ph; vA = uA * on;
   if (vA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);   // hidden: both ends share 'on', so the whole line goes
-  // up close each line covers fewer others: the strong ones grow brighter, the weak ones step back
-  float near = clamp((2.6 * length(modelViewMatrix[0].xyz) / -mv.z - 1.0) / 1.5, 0.0, 1.0);
-  vA *= mix(1.0, mix(0.7, 1.6, aL.y), near);
+  // (no line dims or brightens up close: until 4 December 2026 the weak ones stepped back to 0.7 near the eye)
 }`, `
 uniform float uTime;
 varying vec3 vC; varying float vA, vS, vPh;

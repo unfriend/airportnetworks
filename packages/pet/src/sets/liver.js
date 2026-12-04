@@ -395,9 +395,9 @@ void main() {
   c = mix(c, uFrontC * 0.7, fl * 0.85);   // the growing front: cyan (not white), so it never reads as the hottest tissue
   float br = mix(1.0, 0.28, rest) * (1.0 + 0.3 * hub) * (1.0 + 0.25 * fl);
   float sz = uSz * (1.0 + 0.6 * hub) * (1.0 - 0.3 * rest) * (1.0 + 0.5 * fl) * ap;
-  // up close (as in a headset) points shrink with distance and never grow beyond about two degrees
-  float sc = length(modelViewMatrix[0].xyz), dl = -mv.z / sc;
-  gl_PointSize = min(pointPx(sz * clamp(dl / 1.4, 0.5, 1.0), mv), 0.035 * (1.0 + 0.6 * hub) * uPx * projectionMatrix[1][1] / sc);
+  // (points grow as perspective makes them, however near: until 4 December 2026 they shrank up close and never passed
+  // about two degrees; the owner: "Take them all out")
+  gl_PointSize = pointPx(sz, mv);
   vC = c * br * depthCue(mv); vHub = hub; vRing = hub * pulse; vA = uA * ap;
   if (vA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`, `
@@ -448,9 +448,7 @@ void main() {
   float br = (0.35 + 0.65 * aL.y) * mix(1.0, 0.16, uTop * (1.0 - hub)) * (1.0 + 0.7 * hl);
   vC = c * br * depthCue(mv); vS = aL.x; vPh = ph; vA = uA * on;
   if (vA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);   // hidden: both ends share 'on', so the whole line goes
-  // up close each line covers fewer others: the strong ones grow brighter, the weak ones step back
-  float near = clamp((2.6 * length(modelViewMatrix[0].xyz) / -mv.z - 1.0) / 1.5, 0.0, 1.0);
-  vA *= mix(1.0, mix(0.7, 1.6, aL.y), near);
+  // (no line dims or brightens up close: until 4 December 2026 the weak ones stepped back to 0.7 near the eye)
 }`, `
 uniform float uTime;
 varying vec3 vC; varying float vA, vS, vPh;

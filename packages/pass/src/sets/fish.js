@@ -168,8 +168,7 @@ void main() { vec3 v = normalize(cameraPosition - vW);
   float face = pow(abs(dot(normalize(vN), v)), 2.0);                          // soft at the edges
   float h = smoothstep(-12.0, 14.0, vW.y);                                     // stronger towards the surface
   float fl = 0.65 + 0.35 * sin(uTime * 0.6 + vS * 3.0) * sin(uTime * 0.37 + vS);
-  float near = smoothstep(0.6, 3.0, length(cameraPosition - vW));               // none right in your eyes
-  gl_FragColor = vec4(vec3(0.45, 0.8, 0.8), uA * uWater * face * h * fl * near * 0.12); }`,
+  gl_FragColor = vec4(vec3(0.45, 0.8, 0.8), uA * uWater * face * h * fl * 0.12); }`,   // (as bright right in your eyes: until 4 December 2026 a shaft faded within 3 m)
     });
     const shafts = new THREE.Mesh(g, m);
     shafts.renderOrder = 4; shafts.frustumCulled = false; set.group.add(shafts); ENV.push(shafts);

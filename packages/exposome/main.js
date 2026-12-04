@@ -727,26 +727,12 @@ const LOOK = {
 // are gone. Every network is drawn whole however near you come, each thread as bright as from the story's distance; the
 // cost is frame time close up (a Quest 3 held 120 Hz in the bench's near and inside views that day, its graphics chip
 // busy 75 % where it had been 47: docs/agents/stories.md, "Frame time in a headset").
-// What stays, none of it hangs on the distance:
-//  - points grow more slowly: nearer than NEAR.pt a point grows as the square root of how much nearer it is, not in full
-//    (its pixels as the distance, not as its square); it never shrinks or fades as you come closer;
+// Points grow as perspective makes them, however near: until 4 December 2026 a point nearer than 2.8 view units grew
+// only as the square root of how much nearer it was (NEAR, nearPt, nearPtLit; the owner, of what changes at the eyes:
+// "Take them all out"). What stays, none of it hangs on the distance:
 //  - a closed skin seen from outside draws its near side only, with the alpha its two sides gave together (sets/cell.js);
 //  - the shares below (thinLines, the cloud's SHELF_KEEP, the many substances' sample): the same from every distance.
 // All of it reads only the view (modelViewMatrix) or the params: nothing per frame in script, and a seek changes nothing.
-// (dis: the interactome's disease dots, few and each a disease, so read up close: they grow as the distance to the power
-// 0.25 nearer than NEAR.pt, not 0.5, and what they lose in area they win back in brightness, up to full: alpha costs no
-// pixels, and the near view keeps its warm salmon dots rather than turning blue-white; review of v239)
-const NEAR = { pt: 2.8, dis: 0.25 };
-// GLSL for a set's vertex shaders (K.points' head): a point's size held from NEAR.pt in (a headset's world scale taken out)
-const NEAR_GLSL = `
-float nearPtE(float px, vec4 mv, float e) { return max(1.5, px * pow(clamp(-mv.z / (${NEAR.pt.toFixed(2)} * length(modelViewMatrix[0].xyz)), 0.0, 1.0), e)); }
-float nearPt(float px, vec4 mv) { return nearPtE(px, mv, 0.5); }
-`;
-// the vertex code that holds a K.points material's size (gl_PointSize, at view position mv) from NEAR.pt in, as the
-// distance to the power e, and wins back what the point loses in area as brightness, at most cap times (alpha costs no
-// pixels: the interactome's warm hubs and salmon disease dots keep their light up close; review of v239)
-const nearPtLit = (mv, e = 0.5, cap = 2) => `
-  float p0_ = gl_PointSize; gl_PointSize = nearPtE(p0_, ${mv}, ${e.toFixed(2)}); vA *= min(${cap.toFixed(2)}, p0_ * p0_ / (gl_PointSize * gl_PointSize));`;
 // Fill from a faint layer (v241): a Quest 3 pays for every fragment a line rasterises, also one at alpha 0 that the
 // fragment shader discards, and a layer dimmed by a param costs what it cost at full. So
 //  - a K.lines segment not yet revealed (its start's aT past uReveal: the whole segment is discarded) is moved off the
@@ -906,11 +892,11 @@ SETS.cloud = function (K) {
   const U = {
     uShelf: { value: 0 }, uNet: { value: 1 }, uTurn: { value: 0 }, uCome: { value: 1 }, uDrift: { value: 0 }, uSplit: { value: 0 },
     uCol: { value: 0 }, uMono: { value: 0 }, uSmall: { value: 0 }, uDim: { value: 0 }, uPair: { value: 0 }, uHideClot: { value: 0 },
-    uLinks: { value: 0 }, uAlive: { value: 0 }, uNearU: { value: 0.1 }, uNearM: { value: 0 }, uKeepL: { value: 1 },
+    uLinks: { value: 0 }, uAlive: { value: 0 }, uNearU: { value: 0.1 }, uKeepL: { value: 1 },
     uMonoCol: { value: new THREE.Color('#ffc890') }, uGrey: { value: new THREE.Color('#7d8796') },
   };
   const MOVE = `
-uniform float uShelf, uNet, uTurn, uCome, uDrift, uSplit, uNearU, uNearM;
+uniform float uShelf, uNet, uTurn, uCome, uDrift, uSplit, uNearU;
 attribute vec3 aShelf, aNet, aSplit; attribute vec4 aI;
 float stg(float u, float d) { float e = clamp((u - 0.35 * d) / 0.65, 0.0, 1.0); return e * e * (3.0 - 2.0 * e); }
 // a point's place now: from far away into the drift cloud (come), onto its shelf, into the authors' layout (and apart)
@@ -926,16 +912,16 @@ vec3 place(vec3 dr) {
   return p + d2 * e2 + vec3(-d2.z, 0.0, d2.x) * (0.18 * sin(3.14159 * e2));
 }
 float bit(float x, float b) { return mod(floor(x / exp2(b)), 2.0); }
-// x the depth cue (from outside: brighter in front of the middle, darker behind), y the fade near the eye (on a screen
-// uNearU in the set's units; uNearM metres, 0 since the owner's wish of 3 December 2026: nothing fades near your head in
-// a headset), z the set's scale in view space
+// x the depth cue (from outside: brighter in front of the middle, darker behind), y the fade near the camera on a screen
+// (uNearU in the set's units; 0 in a headset: nothing fades near your head there, the owner, 3 and 4 December 2026),
+// z the set's scale in view space
 vec3 viewFx(vec4 mv) {
   float sc = length(modelViewMatrix[0].xyz);
   vec3 o = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   float cd = length(o) / sc, far = smoothstep(0.5, 1.6, cd);
   float cue = mix(1.0, clamp(1.0 - (o.z - mv.z) / sc * 0.45, 0.42, 1.3), far);
   float l = length(mv.xyz);
-  float near = smoothstep(uNearU, uNearU * 1.8, l / sc) * smoothstep(uNearM, uNearM * 1.45 + 0.001, l);
+  float near = uNearU > 0.0 ? smoothstep(uNearU, uNearU * 1.8, l / sc) : 1.0;
   return vec3(cue, near, sc);
 }
 `;
@@ -1266,10 +1252,9 @@ void main() {
       links.visible = set.uA.value * (U.uLinks.value * 0.024 * (0.4 + 0.6 * U.uNet.value) * (1 + 5 * U.uDim.value) * (1 + 0.25 * U.uDim.value) * (1 + 1.35 * U.uAlive.value) * gMax + 0.85 * U.uPair.value) >= 0.0028;
       // close up: in a headset nothing fades near your head (the owner, 3 December 2026: "i want to see the networks up
       // close"; until then everything within 0.35 m faded out); on a screen a little room round the camera, so points
-      // never fill the screen as the camera flies through (uNearU, in the set's units; a headset's 0.001 only keeps the
-      // shader's smoothstep edges apart)
+      // never fill the screen as the camera flies through (uNearU, in the set's units; 0, none, in a headset)
       const xr = !!(GL.renderer && GL.renderer.xr && GL.renderer.xr.isPresenting);
-      U.uNearM.value = 0; U.uNearU.value = xr ? 0.001 : 0.09;
+      U.uNearU.value = xr ? 0 : 0.09;
       const lv = clamp(Math.round(s.cloud_level), 0, 2), f = Math.round(s.cloud_focus), p = Math.round(s.cloud_pick);
       refillColours(lv);
       refillFlags(f >= 0 && f < CM.n ? f : -1, valid(p) ? p : -1, s.cloud_pair > 0.001 ? Math.round(s.pair_s1) : -1, s.cloud_pair > 0.001 ? Math.round(s.pair_s2) : -1);
@@ -1721,13 +1706,13 @@ SETS.cell = function (K) {
   }
   g.setAttribute('aHit', new THREE.BufferAttribute(hit, 1)); g.setAttribute('aIdx', new THREE.BufferAttribute(idx, 1));
   const PU = { uThr: { value: 0 }, uGene: { value: -1 }, uDots: { value: 1 }, uGlow: { value: 0 }, uTc: { value: new THREE.Vector3(...K.rgb(LOOK.thread)) } };
-  const dots = new THREE.Points(g, K.points(set, { uniforms: PU, head: NEAR_GLSL + 'attribute float aHit, aIdx; uniform float uThr, uGene, uDots, uGlow; uniform vec3 uTc;', vertex: `
+  const dots = new THREE.Points(g, K.points(set, { uniforms: PU, head: 'attribute float aHit, aIdx; uniform float uThr, uGene, uDots, uGlow; uniform vec3 uTc;', vertex: `
   float lit = smoothstep(aHit, aHit + 0.035, uThr);
   float me = 1.0 - step(0.5, abs(aIdx - uGene));
   vC = mix(vC, uTc, lit * 0.7);
   vC = mix(vC, vec3(1.0, 0.95, 0.75), me);
   vA = vA * uDots * (1.0 - lit * 0.25) + me * uGlow * uA;
-  gl_PointSize = nearPt(pointPx(aSize * (1.0 + 0.3 * lit + me * 5.0 * uGlow), mv), mv);` }));
+  gl_PointSize = pointPx(aSize * (1.0 + 0.3 * lit + me * 5.0 * uGlow), mv);` }));
   dots.renderOrder = 10;
   set.group.add(dots);
 
@@ -1739,7 +1724,7 @@ SETS.cell = function (K) {
   const SEG = 5, MAXT = 5000;
   const sp = K.pointsGeo(1);
   sp.attributes.aCol.array.set(K.rgb(LOOK.substance)); sp.attributes.aSize.array[0] = 0.12;
-  const spObj = new THREE.Points(sp, K.points(set, { head: NEAR_GLSL, vertex: 'gl_PointSize = nearPt(gl_PointSize, mv);' })); spObj.renderOrder = 12; spObj.frustumCulled = false;
+  const spObj = new THREE.Points(sp, K.points(set, {})); spObj.renderOrder = 12; spObj.frustumCulled = false;
   set.group.add(spObj);
   const tg = K.linesGeo(MAXT * SEG), TP = tg.attributes.position.array, TT = tg.attributes.aT.array, TA = tg.attributes.aA.array, TCc = tg.attributes.aCol.array;
   const TKU = { uK: { value: 1 } };
@@ -1747,7 +1732,7 @@ SETS.cell = function (K) {
   // (v241: while many substances show (uK under 1) they thin out to a share uK at full light rather than dimming, and a
   // segment not yet grown is not rasterised: sets/near.js)
   revealCut(K, tg, 0);
-  const thr = new THREE.LineSegments(tg, K.lines(set, { uniforms: Object.assign({}, TKU, THIN), head: NEAR_GLSL + THIN_GLSL + 'uniform float uK; attribute float aKeep, aT0;',
+  const thr = new THREE.LineSegments(tg, K.lines(set, { uniforms: Object.assign({}, TKU, THIN), head: THIN_GLSL + 'uniform float uK; attribute float aKeep, aT0;',
     vertex: 'if (uThinOff > 0.5) vA *= uK;' + thinLines('uK') + REVEAL_CUT })); thr.renderOrder = 11; thr.frustumCulled = false;
   set.group.add(thr);
   tg.setDrawRange(0, 0);
@@ -1819,7 +1804,7 @@ SETS.cell = function (K) {
   ml.setDrawRange(0, 2 * mvShown);
   ml.setAttribute('aManyK', new THREE.BufferAttribute(mK, 1));
   const mU = { uK: { value: 0 } }, mLU = Object.assign({}, THIN);
-  const manyPts = new THREE.Points(mg, K.points(set, { uniforms: mU, head: NEAR_GLSL + 'uniform float uK;', vertex: 'vA *= uK; gl_PointSize = nearPt(gl_PointSize, mv);' }));
+  const manyPts = new THREE.Points(mg, K.points(set, { uniforms: mU, head: 'uniform float uK;', vertex: 'vA *= uK;' }));
   // (a thread not yet revealed is not rasterised: both its ends have the same aT)
   const manyLines = new THREE.LineSegments(ml, K.lines(set, { uniforms: mLU, head: THIN_GLSL + 'attribute float aManyK;',
     vertex: 'vA *= uThinOff > 0.5 ? 1.0 : aManyK; if (aT > uReveal + 0.0001 && uThinOff < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);' }));
@@ -1854,11 +1839,11 @@ SETS.cell = function (K) {
   rl.setDrawRange(0, 2 * rn * RSEG);
   const RU = { uRev: { value: 0 }, uTwo: { value: 0 } };
   revealCut(K, rl, 2 * rn * RSEG);   // (v241: a segment not yet grown is not rasterised)
-  const revPts = new THREE.Points(rg, K.points(set, { uniforms: RU, head: NEAR_GLSL + 'attribute float aHit, aTwo; uniform float uRev, uTwo;', vertex: `
+  const revPts = new THREE.Points(rg, K.points(set, { uniforms: RU, head: 'attribute float aHit, aTwo; uniform float uRev, uTwo;', vertex: `
   float on = smoothstep(aHit - 0.02, aHit + 0.03, uRev);
   vA *= on * (1.0 - 0.6 * uTwo * (1.0 - aTwo)) * (0.8 + 0.6 * aTwo * uTwo);
   vC = mix(vC, vec3(1.0), 0.5 * aTwo * uTwo);
-  gl_PointSize = nearPt(pointPx(aSize * (1.0 + 1.6 * aTwo * uTwo), mv), mv);` }));
+  gl_PointSize = pointPx(aSize * (1.0 + 1.6 * aTwo * uTwo), mv);` }));
   const revLines = new THREE.LineSegments(rl, K.lines(set, { uniforms: Object.assign({ uDim: RU.uTwo }, THIN), head: THIN_GLSL + 'uniform float uDim; attribute float aT0;', vertex: 'vA *= 1.0 - 0.5 * uDim;' + REVEAL_CUT }));
   for (const o of [revPts, revLines]) { o.frustumCulled = false; o.renderOrder = 9; set.group.add(o); }
 
@@ -2075,9 +2060,9 @@ SETS.ppi = function (K) {
     if (gat) { A.aGat.array.set(gat, 3 * v); A.aGw.array[v] = 1; } else A.aGw.array[v] = 0;
   };
   const dirty = (geo, nv, isLine) => { for (const k in geo.attributes) geo.attributes[k].needsUpdate = true; geo.setDrawRange(0, nv); };
-  // (v239: points stop growing from NEAR.pt in, as much brighter (nearPtLit): sets/near.js; the contacts no longer thin out
-  // from the story's distance in, the owner's wish of 3 December 2026)
-  const ptsMat = (uni, extra) => K.points(set, { uniforms: Object.assign({ uK: { value: 1 } }, U, uni || {}), head: MIXH + NEAR_GLSL + (extra && extra.head || ''), vertex: MIXV + PTV + (extra && extra.vertex || '') + ' vA *= uK;' + nearPtLit('mv2') });
+  // (points grow as perspective makes them, however near: until 4 December 2026 they stopped growing from 2.8 view units
+  // in, sets/near.js; the contacts no longer thin out from the story's distance in, the owner's wish of 3 December 2026)
+  const ptsMat = (uni, extra) => K.points(set, { uniforms: Object.assign({ uK: { value: 1 } }, U, uni || {}), head: MIXH + (extra && extra.head || ''), vertex: MIXV + PTV + (extra && extra.vertex || '') + ' vA *= uK;' });
   const lineMat = (uni, extra) => K.lines(set, { uniforms: Object.assign({ uK: { value: 1 } }, U, uni || {}), head: MIXH + (extra && extra.head || ''),
     vertex: MIXV + ' gl_Position = projectionMatrix * modelViewMatrix * vec4(p_, 1.0);' + (extra && extra.vertex || '') + ' vA *= uK;' });
   const add = (o, order) => { o.frustumCulled = false; o.renderOrder = order; G.add(o); return o; };
@@ -2244,14 +2229,14 @@ SETS.ppi = function (K) {
     fg.attributes.aSize.array[i] = hz >= 0 ? 0.022 + 0.05 * hz : 0.014;
   }
   const FU = { uHaz: { value: 0 }, uPairs: { value: 0 } };
-  const flares = add(new THREE.Points(fg, K.points(set, { uniforms: FU, head: NEAR_GLSL + 'attribute vec3 aCol2; attribute float aHz; uniform float uHaz, uPairs;', vertex: `
+  const flares = add(new THREE.Points(fg, K.points(set, { uniforms: FU, head: 'attribute vec3 aCol2; attribute float aHz; uniform float uHaz, uPairs;', vertex: `
   float sc = aHz >= 0.0 ? 1.0 : 0.0;
   float tw = 0.85 + 0.15 * sin(uTime * 2.3 + aSize * 900.0);
   vA = uA * max(uHaz * sc * (0.06 + 0.94 * aHz) * tw, uPairs * 0.035 * step(-1.0, aHz));
   vC = mix(aCol2, vC, uHaz);
   if (aHz < -1.0) vA = 0.0;
-  gl_PointSize = pointPx(aSize * mix(0.55, 1.0, uHaz), mv);` + nearPtLit('mv') })), 16);
-  // the diseases: each at the mean of its proteins' places (sorted), as a small red dot (held up close as NEAR.dis says)
+  gl_PointSize = pointPx(aSize * mix(0.55, 1.0, uHaz), mv);` })), 16);
+  // the diseases: each at the mean of its proteins' places (sorted), as a small red dot
   const nd = XDATA.dis.N, DPS = new Float32Array(3 * Math.max(1, nd)), dpg = K.pointsGeo(Math.max(1, nd)), dcol = K.rgb(LOOK.disease);
   for (let d = 0; d < nd; d++) {
     const Gn = XDATA.dis.genes(d);
@@ -2262,7 +2247,7 @@ SETS.ppi = function (K) {
     dpg.attributes.aCol.array.set(dcol, 3 * d); dpg.attributes.aSize.array[d] = 0.014;
   }
   dpg.attributes.position.array.set(DPS.subarray(0, dpg.attributes.position.array.length));
-  const disDots = add(new THREE.Points(dpg, K.points(set, { uniforms: { uK: FU.uPairs }, head: NEAR_GLSL + 'uniform float uK;', vertex: 'vA *= uK * 0.4;' + nearPtLit('mv', NEAR.dis, 2.5) })), 16);
+  const disDots = add(new THREE.Points(dpg, K.points(set, { uniforms: { uK: FU.uPairs }, head: 'uniform float uK;', vertex: 'vA *= uK * 0.4;' })), 16);
   // the pairs: a sample of the close ones (z < -5, diseases.bin) and as many pairs picked at random (tested, mostly not
   // close), each flashing in turn (a phase of its own, on story time), the close ones bright
   const PN = 2600, prg = K.linesGeo(2 * PN);

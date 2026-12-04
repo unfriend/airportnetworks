@@ -1621,8 +1621,9 @@ void main() {
   vec3 pc = vKind < 1.5 ? vec3(0.25, 0.42, 0.5) : vec3(1.0, 0.68, 0.32);
   float a0 = (vKind > 1.5 && vKind < 4.5) ? 0.012 : 0.03;   // sheets seen face-on through many folds stay faint
   vec3 col = (vC * (0.45 + 0.85 * r) * vDm * pat + vGC * (0.5 + 1.2 * r) * pat) * (a0 + 0.42 * r) + pc * vP * (0.35 + 0.8 * r);
-  // glass right in front of the eye fades (in the set's own units, so also at life size in a headset)
-  col *= vGA * vK * sh * smoothstep(0.03, 0.3, distance(cameraPosition, vW) / vSc) * uA;
+  // (nothing fades right in front of the eye: until 4 December 2026 the glass did within 0.3 of the set's units; the
+  // owner: "Take them all out")
+  col *= vGA * vK * sh * uA;
   gl_FragColor = vec4(col, min(0.85, 1.4 * max(col.r, max(col.g, col.b))));
 }`,
   });
@@ -2246,8 +2247,7 @@ totalEmissiveRadiance += diffuseColor.rgb * uSelf + uRimC * (uRimK * rimF * vDm)
   } else if (aK.x > 2.5) { float d = uPh - 0.235; g = 2.0 * uFire * exp(-d * d / 0.0011); }
   vC = vC * (0.35 + 0.65 * uD[si]) + uSC[si] * uG[si] * 0.9;
   vA *= g * uStage[st] * (0.3 + 0.7 * uD[si]);
-  mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = pointPx(aSize, mv);
-  if (aK.x > 0.5 && aK.x < 2.5) gl_PointSize = min(gl_PointSize, 10.0); }` });   // tiny molecules stay tiny up close
+  mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = pointPx(aSize, mv); }` });   // (a molecule grows as perspective makes it: until 4 December 2026 it stayed under 10 pixels up close)
   const ptObj = new THREE.Points(pg, ptMat); ptObj.frustumCulled = false; ptObj.renderOrder = 7; set.group.add(ptObj);
 
   // ------------------------------------------------------------------ the 35 seed genes where they act

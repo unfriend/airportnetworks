@@ -540,8 +540,8 @@ const CLOOK = (() => {
 //       (from the surface's first tangent: +x on a surface facing +y; every cell's details follow from its angle and
 //       radius, so give each cell a steady angle of its own), nrm the surface's normal (null: the splat faces the
 //       camera), nuc its nucleus (optional, default CELLCOL[kind][1]). H&E cells fade out as they shrink on screen
-//       (under P.lod(px0, px1): their radius in pixels, default 0.6 to 1.6; lay a stain under them for far views) and
-//       near the eye; beads never shrink under 1.5 pixels (smaller ones dim instead). P.bead(v): every cell turns into
+//       (under P.lod(px0, px1): their radius in pixels, default 0.6 to 1.6; lay a stain under them for far views), never
+//       near the eye (since 4 December 2026); beads never shrink under 1.5 pixels (smaller ones dim instead). P.bead(v): every cell turns into
 //       a bead of 0.385 of its radius, in BEAD or the colour set by P.beadCol(c), as v goes 0..1. opts (optional):
 //       additive (glowing on black), depth (write depth while the set is fully in). Drawn in front of the surface
 //       (polygon offset). A still pool of thousands is best filled once (P.begin, adds, P.end) and left.
@@ -1191,8 +1191,9 @@ void main() {
     float dim = uSw.z > 0.0 ? sst(0.0, 0.05, uSw.z - aSw.y) : 0.0;
     sw = uSw.w < 1.5 ? (1.0 - 0.45 * w1 * (1.0 - w2)) * (1.0 - w2) * (1.0 - 0.8 * dim) : w2 * (1.0 - 0.8 * dim);
   }
-  // edge-on a flat cell is a sliver that flickers: it fades there; and near the eye
-  vA = aA * uA * sw * lod * mix(smoothstep(0.05, 0.25, facing), 1.0, bead) * smoothstep(2.0, 4.0, dist / max(r * ws * grow, 1e-6)) / (g * g);
+  // edge-on a flat cell is a sliver that flickers: it fades there (never near the eye: until 4 December 2026 a cell
+  // faded within 2 to 4 of its radii of it; the owner: "Take them all out")
+  vA = aA * uA * sw * lod * mix(smoothstep(0.05, 0.25, facing), 1.0, bead) / (g * g);
   vC = aCol; vNu = aNuc; vQ = position.xy; vK = aK.x; vS = aK.y; vPx = px * grow * g;
   gl_Position = projectionMatrix * mv;
   if (vA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -1461,8 +1462,8 @@ void main() {
 // and fades by dithering instead of see-through. A change to BALLS.mat's look belongs here too.
 // Fades are dithered (screen-door): a ball's pixels drop out by a fixed pattern as its slot fades, so every ball stays
 // opaque and writes its depth (no sorting). A point is never bigger than the card allows (ALIASED_POINT_SIZE_RANGE,
-// read once): past that the ball is drawn at the limit, smaller than it should be (the core fades a protein out before
-// it comes that near: its eyeFade, core.js).
+// read once): past that the ball is drawn at the limit, smaller than it should be (with a head right at a protein; until
+// 4 December 2026 the core faded a protein out before it came that near, its eyeFade, core.js).
 // PBALLS.ok(): whether this card can draw them (WebGL 2, or WebGL 1 with float textures read in the vertex shader and
 // EXT_frag_depth); PBALLS.make(set, slots): slots [{ off: Float32Array (x, y, z, r per ball, angstroms), tone: null or a
 // Float32Array (a brightness a ball) }] -> { points, put(k, x, y, z, s, r, g, b, a), end(), n, balls }
@@ -1683,8 +1684,10 @@ vec3 place(vec3 a, vec3 b, float st, out float e, out float g) {
 float ease(float st) { float e = clamp((uF - st) * uInvD, 0.0, 1.0); return e * e * (3.0 - 2.0 * e); }
 // what the view does to a point (mv: in view space): x the depth cue (brighter in front of the map's centre, darker
 // behind); y the veil (points between the eye and the centre fade, within a cone round the line of sight to it a little
-// wider than the core: each view's own eye, so it follows a headset's head too); z the fade near the eye
-vec3 viewFx(vec4 mv) {
+// wider than the core: each view's own eye, so it follows a headset's head too; it comes with the story's time, uVeil).
+// Nothing fades near the eye (until 4 December 2026 a point did within 0.17 of the map's units; the owner: "Take them
+// all out")
+vec2 viewFx(vec4 mv) {
   float sc = length(modelViewMatrix[0].xyz);
   vec3 o = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   float ol = max(length(o), 1e-6), cd = ol / sc, far = smoothstep(0.4, 1.2, cd);
@@ -1692,7 +1695,7 @@ vec3 viewFx(vec4 mv) {
   vec3 ax = o / ol;
   float dep = dot(mv.xyz, ax), lat = length(mv.xyz - ax * dep), tc = 0.62 / max(cd, 0.5);
   float veil = uVeil * far * smoothstep(0.0, 0.3, cd - dep / sc) * (1.0 - smoothstep(tc, tc * 1.7, lat / max(dep, 1e-4)));
-  return vec3(cue, veil, smoothstep(0.06, 0.17, length(mv.xyz) / sc));
+  return vec2(cue, veil);
 }
 float bit(float x, float b) { return mod(floor(x / exp2(b)), 2.0); }
 `;
@@ -1770,14 +1773,12 @@ void main() {
   col = mix(col, uCdkCol, cc); sz = mix(sz, 0.03 * (1.0 - 0.42 * uLand * e), cc); br = mix(br, 1.7, cc); hi = max(hi, cc); hot = max(hot, cc);
   br *= mix(1.0, 0.12 + 0.88 * hi, uDim);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  vec3 fx = viewFx(mv);
+  vec2 fx = viewFx(mv);
   gl_Position = projectionMatrix * mv;
-  // never a blob close up: at most about 1.1 degrees across
-  sz = min(sz, 0.02 * length(mv.xyz) / length(modelViewMatrix[0].xyz));
   gl_PointSize = pointPx(sz * mix(0.3, 1.0, g), mv);
   vC = col * br * fx.x; vHot = hot;
   // the current scene's centre proteins step aside for the core set
-  vA = uA * g * fx.z * (1.0 - 0.94 * fx.y) * (1.0 - uCore * mix(aS.y, aS.z, e));
+  vA = uA * g * (1.0 - 0.94 * fx.y) * (1.0 - uCore * mix(aS.y, aS.z, e));
   if (vA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`, `
 varying vec3 vC; varying float vA, vHot;
@@ -1809,10 +1810,10 @@ void main() {
   // links among the centre proteins step aside for the core set's tubes
   float cen = mix(bit(aL.w, 0.0), bit(aL.w, 1.0), uF);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  vec3 fx = viewFx(mv);
+  vec2 fx = viewFx(mv);
   gl_Position = projectionMatrix * mv;
   vC = aCol.rgb * fx.x;
-  vA = uA * uLinks * aCol.a * 0.32 * k * fx.z * (1.0 - 0.94 * fx.y) * (1.0 - uCore * cen) * smoothstep(0.7, 1.0, uGrow)
+  vA = uA * uLinks * aCol.a * 0.32 * k * (1.0 - 0.94 * fx.y) * (1.0 - uCore * cen) * smoothstep(0.7, 1.0, uGrow)
      * (1.0 - 0.85 * uDim) * (1.0 - 0.6 * max(uTermA, max(uPickOn, uPart * 0.5)));
 }`, `
 varying vec3 vC; varying float vA;
@@ -1839,10 +1840,10 @@ void main() {
   float rv = smoothstep(aK.w * 0.55, aK.w * 0.55 + 0.45, on);
   p = mix(h, p, rv * aE);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  vec3 fx = viewFx(mv);
+  vec2 fx = viewFx(mv);
   gl_Position = projectionMatrix * mv;
   vC = (aK.z < 0.5 ? uPLineCol : uPickCol) * fx.x;
-  vA = uA * (aK.z < 0.5 ? uPartA : uPickA) * step(0.001, on) * min(1.0, on * 3.0) * g * gh * fx.z * (1.0 - 0.9 * fx.y) * (0.55 + 0.45 * aE);
+  vA = uA * (aK.z < 0.5 ? uPartA : uPickA) * step(0.001, on) * min(1.0, on * 3.0) * g * gh * (1.0 - 0.9 * fx.y) * (0.55 + 0.45 * aE);
 }`, `
 varying vec3 vC; varying float vA;
 void main() { if (vA < 0.003) discard; gl_FragColor = vec4(vC, vA); }`);
@@ -2495,18 +2496,15 @@ SETS.core = function (K) {
   // story's palette; BC: its balls')
   const P = new Float32Array(3 * NU), PA = Array.from({ length: NU }, () => [0, 0, 0]), A = new Float32Array(NU), NA = new Float32Array(NU);
   const CL = Array.from({ length: NU }, () => [0, 0, 0]), BC = Array.from({ length: NU }, () => [0, 0, 0]), LA = new Float32Array(NU);
-  // where each protein is drawn now (DR: PA's own arrays, but p35 where it docks), and how far it is faded by the eye
-  // there (DE): the tubes, the pulses and the cut's middle end at the protein as drawn, so a link shortens as p35 comes in
-  // to CDK5 and is hidden inside the two once they are docked (the owner, 30 November 2026)
-  const DR = PA.slice(), DE = new Float32Array(NU);
+  // where each protein is drawn now (DR: PA's own arrays, but p35 where it docks): the tubes, the pulses and the cut's
+  // middle end at the protein as drawn, so a link shortens as p35 comes in to CDK5 and is hidden inside the two once they
+  // are docked (the owner, 30 November 2026)
+  const DR = PA.slice();
   // each slot drawn now: its place, its radius (scene units) and how far in (for picking and pos)
   const SP = new Float32Array(3 * Math.max(1, NSL)), SR = new Float32Array(Math.max(1, NSL)), SA = new Float32Array(Math.max(1, NSL));
   let posFrom = null;   // the net's places (api().posFrom)
-  // the viewer (api().eye: in the set's frame) and how near nothing may be drawn (CLR, in the set's units: the engine's,
-  // 0.35 m in a headset); a protein, tube or glow fades out as its nearest part comes within CLR to 1.6 CLR of the eye
-  const EYE = [0, 0, 4.4], EF = new Float32Array(NU).fill(1);
-  let CLR = 0.06;
-  const eyeFade = (p, r = 0) => { const d = Math.hypot(p[0] - EYE[0], p[1] - EYE[1], p[2] - EYE[2]) - r; return smooth((d - CLR) / (0.6 * CLR)); };
+  // (nothing fades near the eye: until 4 December 2026 a protein, tube or glow did within 0.35 m of it in a headset,
+  // eyeFade; the owner: "Take them all out")
   const _o = [0, 0, 0], _c = [0, 0, 0], _c2 = [0, 0, 0], c5 = [0, 0, 0], _w = [1, 1, 1], _b = [0, 0, 0];
   const cur = { s: 1, k0: 1, k1: 1, f: 0, sc: SMAX, cutW: 0, cut: 0, mid: [0, 0, 0], midN: [0, 0, 0], midNW: 0, tag: [0, 0, 0], p35: [0, 0, 0], p35A: 0, tail: [0, 0, 0], tau: [0, 0, 0], tauR: 0.05 };
   const NOSHAPE = [0.62, 0.62, 0.62];   // (p35's rest: no shape known, so half grey)
@@ -2564,10 +2562,9 @@ SETS.core = function (K) {
     cur.p35A = clamp(S.core_mP35 || 0, 0, 1) * five;
     if (!p35Where(S, s, own, five, c5p, J1 >= 0 ? PA[J1] : c5p, p35At)) return 0;
     const a = P35W.a;
-    const ef = eyeFade(p35At, REACH[K1] * s);
-    DR[J1] = p35At; DE[J1] = ef;
+    DR[J1] = p35At;
     const col = own > 0.004 ? BC[J1] : C35;
-    dot(K1, p35At, s, col, a * ef);
+    dot(K1, p35At, s, col, a);
     const r = REACH[K1] * s;
     cur.p35[0] = p35At[0]; cur.p35[1] = p35At[1] + r + 0.012; cur.p35[2] = p35At[2];
     // its rest: outward from CDK5, breaking off and falling away with the cut; half grey, as no measured shape
@@ -2575,9 +2572,9 @@ SETS.core = function (K) {
     if (ol < 1e-6) { ox = 0; oy = 1; oz = 0; ol = 1; }
     const sep = prog(cut, 0.45, 0.95), tr = REACH[TAIL_K] * s, go = r + tr + sep * 4 * r;
     tailAt[0] = p35At[0] + ox / ol * go; tailAt[1] = p35At[1] + oy / ol * go - 2 * r * sep; tailAt[2] = p35At[2] + oz / ol * go;
-    const ta = a * ef * (1 - prog(cut, 0.55, 1));
+    const ta = a * (1 - prog(cut, 0.55, 1));
     if (ta > 0.004) { cur.tail[0] = tailAt[0]; cur.tail[1] = tailAt[1]; cur.tail[2] = tailAt[2]; dot(TAIL_K, tailAt, s, mix3(col, NOSHAPE, 0.5, tailC), ta); }
-    return a * ef;
+    return a;
   }
 
   function update(S, t) {
@@ -2598,8 +2595,6 @@ SETS.core = function (K) {
       if (posFrom) { posFrom(U[j], _o); P[3 * j] = _o[0]; P[3 * j + 1] = _o[1]; P[3 * j + 2] = _o[2]; }
       else for (let a = 0; a < 3; a++) P[3 * j + a] = POS[k0][3 * j + a] + (POS[k1][3 * j + a] - POS[k0][3 * j + a]) * f;
       PA[j][0] = P[3 * j]; PA[j][1] = P[3 * j + 1]; PA[j][2] = P[3 * j + 2];
-      const sl = SLOT.has(U[j]) ? SLOT.get(U[j]) : -1;
-      EF[j] = DE[j] = eyeFade(PA[j], sl >= 0 ? REACH[sl] * sc : 0);
       const n0 = NM[k0][j], n1 = NM[k1][j], na = (n0 * w0 + n1 * w1) / w;
       NA[j] = na;
       LA[j] = clamp(((LB[k0][j] * (1 - f) + LB[k1][j] * f) - 0.55) / 0.35, 0, 1) * clamp((w - 0.6) / 0.3, 0, 1);
@@ -2620,8 +2615,8 @@ SETS.core = function (K) {
     for (let j = 0; j < NU; j++) {
       if (A[j] <= 0.004 || j === J1) continue;
       const k = SLOT.has(U[j]) ? SLOT.get(U[j]) : -1;
-      if (k >= 0) dot(k, PA[j], sc, BC[j], A[j] * EF[j]);
-      else balls.add(PA[j], 0.016 + 0.012 * NA[j], CL[j], A[j] * EF[j]);
+      if (k >= 0) dot(k, PA[j], sc, BC[j], A[j]);
+      else balls.add(PA[j], 0.016 + 0.012 * NA[j], CL[j], A[j]);
     }
     if (J1 >= 0) DR[J1] = PA[J1];
     const p35a = placeP35(S, sc);
@@ -2629,9 +2624,9 @@ SETS.core = function (K) {
     const tauA = clamp(S.core_tau || 0, 0, 1), tauM = clamp(S.core_mTau || 0, 0, 1), tk = TAU_K >= 0 ? TAU_K : TAUB_K;
     cur.tauR = (tk >= 0 ? REACH[tk] : 50) * sc;
     if (tauA > 0.004) {
-      const ef = eyeFade(TAUP, cur.tauR), tc = OWN.MAPT ? CLOOK.rgb(OWN.MAPT) : RGB.alz;
-      dot(TAUB_K, TAUP, sc, tc, tauA * (1 - tauM) * ef);
-      dot(TAU_K, TAUP, sc, tc, tauA * tauM * ef);
+      const tc = OWN.MAPT ? CLOOK.rgb(OWN.MAPT) : RGB.alz;
+      dot(TAUB_K, TAUP, sc, tc, tauA * (1 - tauM));
+      dot(TAU_K, TAUP, sc, tc, tauA * tauM);
     }
     // a protein picked in explore (net_pick) that is not here: its balls at its point, at the scene's scale
     const pk = S.net_pick;
@@ -2640,11 +2635,11 @@ SETS.core = function (K) {
       if (j < 0 || A[j] <= 0.004) {
         if (posFrom) posFrom(pk, _b);
         else { const L0 = CD.layout(SC[k0]), L1 = CD.layout(SC[k1]); for (let a = 0; a < 3; a++) _b[a] = L0[3 * pk + a] + (L1[3 * pk + a] - L0[3 * pk + a]) * f; }
-        dot(k, _b, sc, RGB.pick, eyeFade(_b, REACH[k] * sc));
+        dot(k, _b, sc, RGB.pick, 1);
       }
     }
     // (no drawer: CDK5's lit ball pulses as before)
-    if (!PB && J5 >= 0 && A[J5] > 0.004) balls.add(PA[J5], 0.045 * (1 + 0.1 * hy * osc), c5, A[J5] * EF[J5]);
+    if (!PB && J5 >= 0 && A[J5] > 0.004) balls.add(PA[J5], 0.045 * (1 + 0.1 * hy * osc), c5, A[J5]);
     balls.end();
     if (PB) PB.end();
     // the links, the two scenes' cross-faded (one in both stays, its colour mixing); the link the authors drew between
@@ -2657,7 +2652,7 @@ SETS.core = function (K) {
     tubes.begin();
     const drawL = (l, a, col) => {
       if (A[l.a] <= 0.004 || A[l.b] <= 0.004) return;
-      let al = a * Math.min(A[l.a] * DE[l.a], A[l.b] * DE[l.b]), r = (l.five ? 0.0055 : 0.0042) * tr;
+      let al = a * Math.min(A[l.a], A[l.b]), r = (l.five ? 0.0055 : 0.0042) * tr;
       if (l.add) {
         const cw = prog(cur.cut, 0.05, 0.4);
         cur.cutW = Math.max(cur.cutW, a * cw);
@@ -2677,14 +2672,14 @@ SETS.core = function (K) {
     // glows: CDK5's, the cut's flash, the signal's pulses, the phosphate tags on Tau
     halos.begin();
     const dockGlow = cur.p35A * clamp(S.core_dock || 0, 0, 1) * (p35a > 0.004 ? 1 : 0);
-    if (J5 >= 0 && A[J5] > 0.004) halos.add(PA[J5], 0.15 * (1 + 0.25 * osc) + 0.05 * hy + 0.06 * dockGlow, c5, A[J5] * EF[J5] * (0.45 + 0.35 * hy + 0.25 * dockGlow) * (0.7 + 0.3 * osc));
-    if (cur.cutW > 0.01 && flash > 0.01) halos.add(cur.mid, 0.07 + 0.12 * flash, RGB.calpain, 0.8 * cur.cutW * flash * eyeFade(cur.mid));
+    if (J5 >= 0 && A[J5] > 0.004) halos.add(PA[J5], 0.15 * (1 + 0.25 * osc) + 0.05 * hy + 0.06 * dockGlow, c5, A[J5] * (0.45 + 0.35 * hy + 0.25 * dockGlow) * (0.7 + 0.3 * osc));
+    if (cur.cutW > 0.01 && flash > 0.01) halos.add(cur.mid, 0.07 + 0.12 * flash, RGB.calpain, 0.8 * cur.cutW * flash);
     if (flW > 0.004) {
       for (let n = 0; n < fl.edges.length; n++) {
         const e = fl.edges[n], a = e[0], b = e[1], u = (ph - e[2] * HOP) / HOP;
         if (u <= 0 || u >= 1 || A[a] <= 0.004 || A[b] <= 0.004) continue;
         mix3(DR[a], DR[b], u, _o);
-        const ea = Math.min(A[a] * DE[a], A[b] * DE[b]);
+        const ea = Math.min(A[a], A[b]);
         halos.add(_o, 0.045, fl.col, flW * Math.pow(Math.sin(Math.PI * u), 0.6) * ea);
         halos.add(_o, 0.016, _w, 0.8 * flW * Math.sin(Math.PI * u) * ea);
       }
@@ -2787,8 +2782,6 @@ SETS.core = function (K) {
     posFrom(fn) { posFrom = typeof fn === 'function' ? fn : null; },
     // where the core draws protein i away from its node's place (p35 coming in to CDK5), from the params alone, or null
     drawnAt,
-    // where the viewer is, in the set's frame, and how near nothing may be drawn (in the set's units)
-    eye(x, y, z, clr) { EYE[0] = x; EYE[1] = y; EYE[2] = z; if (clr > 0) CLR = clr; },
     // the proteins the core draws in some scene (indices), for the panes
     proteins: () => U.slice(),
     // the balls (for the panes): whether they are drawn, each scene's scale (scene units an angstrom, by key), the cap
@@ -2876,15 +2869,12 @@ function sceneJoin() {
 const _eye = new THREE.Vector3();
 function updateSets(S, t, dt, story) {
   for (const k of SET_ORDER) GL.sets[k].group.rotation.y = story ? setYaw(k, t) * D2R : 0;
-  const net = GL.sets.net, na = net.api ? api('net') : null, core = GL.sets.core, ca = core && core.api ? api('core') : null;
-  const nOn = na && na.eye && (S.net_a || 0) > 0.003, cOn = ca && ca.eye && (S.core_a || 0) > 0.003;
-  if (nOn || cOn) {
+  const net = GL.sets.net, na = net.api ? api('net') : null;
+  // (the core no longer hears the eye: until 4 December 2026 it faded what came within 0.35 m of a headset's eyes)
+  if (na && na.eye && (S.net_a || 0) > 0.003) {
     GL.world.updateMatrixWorld(true);
     const head = XR.on && GL.renderer.xr.isPresenting ? XR.head : GL.camera.position;
-    if (nOn) { net.group.worldToLocal(_eye.copy(head)); na.eye(_eye.x, _eye.y, _eye.z); }
-    // (the core too, in its own frame and whether or not the net shows, with how near nothing may be drawn: 0.35 m in a
-    // headset, in the sets' units, else a little)
-    if (cOn) { core.group.worldToLocal(_eye.copy(head)); ca.eye(_eye.x, _eye.y, _eye.z, XR.on && GL.renderer.xr.isPresenting ? 0.35 / Math.max(XR.R, 1e-3) : 0.06); }
+    net.group.worldToLocal(_eye.copy(head)); na.eye(_eye.x, _eye.y, _eye.z);
   }
   for (const k of SET_ORDER) {
     const s = GL.sets[k], a = S[k + '_a'] || 0;

@@ -434,12 +434,10 @@ void main() {
   // see-through disc writes depth over another; all gone before they stop drawing)
   float dis = 0.0;
   if (aK < 0.5 || aK > 2.5) ${DX_CRUMBLE ? 'dis = max(smoothstep(35.0, 90.0, px), 1.0 - uTerr);' : 'a *= (1.0 - smoothstep(35.0, 90.0, px)) * uTerr;'}
-  // (around you a cloud as big as the clear room's margin fades as its ball nears the room: nothing reaches your head)
+  // (around you a cloud as big as the clear room's margin fades as its ball nears the room, which stays where the scene
+  // was placed; nothing fades by your head's nearness)
   if (uDSur > 0.5) { vec3 cc = (uCI * modelMatrix * vec4(position, 1.0)).xyz; float r = 0.5 * aSize * length((uCI * modelMatrix)[0].xyz);
-    a *= smoothstep(r, 2.0 * r, diveChD(cc));
-    // (a point is a flat sprite facing the eye at its centre's depth: it comes as near as that depth, so it fades by it
-    // too, from 1.5 to 1 times the clear ball's radius)
-    float hw = uDHead.w * length((viewMatrix * uRootW)[0].xyz); a *= smoothstep(hw, 1.5 * hw, -mv.z); }
+    a *= smoothstep(r, 2.0 * r, diveChD(cc)); }
   vC = aCol; vA = a; vK = aK; vPx = px; vDis = dis; gl_PointSize = clamp(px, 1.0, 256.0);
   if (a < 0.004 || dis > 0.999) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,

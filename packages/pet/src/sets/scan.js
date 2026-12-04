@@ -567,11 +567,11 @@ void main() {
     for (let k = POOL; k < POOL + 260; k++) { const q = v3.mul(K.unit(R), 0.012 * Math.cbrt(R())); p.set(v3.add(TUMOUR, q), 3 * k); c.set(hotC(0.75 + 0.25 * R()), 3 * k); s[k] = 0.012; sd[k] = -1; }
     dotG.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1));
   }
-  // up close (in a headset, or the inside view) sprites shrink with distance, so they stay grains, not discs
-  const CLOSE = ' gl_PointSize *= clamp(-mv.z / length(modelViewMatrix[0].xyz) / 1.6, 0.35, 1.0);';
+  // (sprites grow as perspective makes them, however near: until 4 December 2026 they shrank up close, CLOSE, so they
+  // stayed grains; the owner: "Take them all out")
   const dotU = { uImg: { value: 0 }, uLow: { value: -9 }, uGl: { value: 1 } };
   const dotMat = K.points(set, { uniforms: dotU, head: 'attribute float aSeed; uniform float uImg, uLow, uGl;',
-    vertex: 'vA *= uGl * (aSeed < 0.0 ? smoothstep(0.45, 0.8, uImg) : smoothstep(aSeed * 0.55, aSeed * 0.55 + 0.04, uImg) * (1.0 - smoothstep(0.62, 0.95, uImg))) * smoothstep(uLow - 0.004, uLow + 0.012, position.y);' + CLOSE });
+    vertex: 'vA *= uGl * (aSeed < 0.0 ? smoothstep(0.45, 0.8, uImg) : smoothstep(aSeed * 0.55, aSeed * 0.55 + 0.04, uImg) * (1.0 - smoothstep(0.62, 0.95, uImg))) * smoothstep(uLow - 0.004, uLow + 0.012, position.y);' });
   const dots = new THREE.Points(dotG, dotMat);
   dots.renderOrder = 4; dots.frustumCulled = false;
   patientG.add(dots);
@@ -770,7 +770,7 @@ float ringS(vec2 p, vec2 d) { float a = dot(d, d), b = 2.0 * dot(p, d), c = dot(
   // heads (points), the featured line of response as a soft glowing beam (two quads at most), crystals' glow
   const FXL = 1000, FXP = 640;
   const fxG = K.linesGeo(FXL), fxPG = K.pointsGeo(FXP);
-  const fxL = new THREE.LineSegments(fxG, K.lines(set)), fxP = new THREE.Points(fxPG, K.points(set, { vertex: CLOSE }));
+  const fxL = new THREE.LineSegments(fxG, K.lines(set)), fxP = new THREE.Points(fxPG, K.points(set));
   fxL.renderOrder = 6; fxP.renderOrder = 7; fxL.frustumCulled = fxP.frustumCulled = false;
   scanG.add(fxL, fxP);
   const beamG = new THREE.BufferGeometry();

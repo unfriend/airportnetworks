@@ -29,7 +29,7 @@ const EX = `(() => {
   const O = {}, r = v => typeof v === 'number' ? +v.toFixed(4) : v, ra = a => Array.from(a, r);
   const upd = () => { GL.world.updateMatrix(); GL.rig.updateMatrix(); };
   const st = () => { upd(); return { w: ra(GL.world.matrix.elements), R: r(XR.R), hitR: r(XR.hitR), tg: ra(XR.target.toArray()), off: ra(XR.globeOff.toArray()),
-    size: r(XR.size), rot: ra(XR.rot.toArray()), rig: ra(GL.rig.matrix.elements), room: XR.room, cap: XR.cap === undefined ? 'u' : r(XR.cap),
+    size: r(XR.size), rot: ra(XR.rot.toArray()), rig: ra(GL.rig.matrix.elements), room: XR.room,
     stars: GL.stars ? [GL.stars.visible, GL.stars.material.size] : null, wv: GL.world.visible, stories: XR.stories, tipI: XR.tipI, held: orbit.held,
     on: XR.on, body: document.body.classList.contains('xr'), mode: APP.mode, scene: X.scene,
     life: XR.lifeOff ? [ra(XR.lifeOff.toArray()), ra(XR.lifeTo.toArray()), XR.lifeAt] : null, pf: XR.pf, pt: XR.pt, pick: XR.pick }; };
@@ -73,7 +73,7 @@ const EX = `(() => {
   return JSON.stringify(O);
 })()`;
 const END = `(() => { const r = v => typeof v === 'number' ? +v.toFixed(4) : v; lastNow = 5; xrFreshStart(); const clock = lastNow; const f = [APP.mode, XR.stories, XR.needRecenter, XR.lifeTo ? XR.lifeTo.toArray() : null];
-  xrEnded(); return JSON.stringify({ f, clock, on: XR.on, stars: GL.stars ? [GL.stars.visible, GL.stars.material.size] : null, wv: GL.world.visible, cap: XR.cap, tipI: XR.tipI,
+  xrEnded(); return JSON.stringify({ f, clock, on: XR.on, stars: GL.stars ? [GL.stars.visible, GL.stars.material.size] : null, wv: GL.world.visible, tipI: XR.tipI,
   w: Array.from(GL.world.matrix.elements, r), grabs: XR.ctrls.map(c => c.grab) }); })()`;
 const sA = await serve(A), sB = await serve(B);
 const url = s => `http://127.0.0.1:${s.address().port}/`;

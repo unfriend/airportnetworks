@@ -269,7 +269,6 @@ SETS.lobule = function (K) {
       mk.speck.visible = w.wS > 0.003; mk.pm.uniforms.uW.value = w.wS;
       const on = w.face;
       mk.face.visible = on && !w.open; mk.hole.visible = on && w.open;
-      mk.face.material = DIVE.headLow ? mk.fm : mk.fmN;
       if (on) {
         const u = mk.fu;
         u.uK.value = 1 / s; u.uPxl.value = divePxu(s) * 2; u.uRad.value = Math.min(8, RF * s); u.uT.value = t || 0;
@@ -335,17 +334,16 @@ void main() {
   c = dlFeat(c, lc, cid, h, see, aa, rel);
   gl_FragColor = vec4(diveFaceFog(mix(c, cf, fw), vP), 1.0);
 }`;
-    mk.fm = new THREE.ShaderMaterial({ uniforms: mk.fu, vertexShader: vs, fragmentShader: fs(false), side: THREE.DoubleSide });
-    // (the same without the clear ball's discard, drawn while your head is well over the floor: a discard in this
-    // full-floor shader cost the headset 1.65 ms around you, bench A/B of 2 December 2026)
-    mk.fmN = new THREE.ShaderMaterial({ uniforms: mk.fu, vertexShader: vs, fragmentShader: fs(false).replace('if (diveFaceCut(vP)) discard;', ''), side: THREE.DoubleSide });
+    // (the face without diveFaceCut's discard: a discard in this full-floor shader cost the headset 1.65 ms around you,
+    // bench A/B of 2 December 2026; beyond the far sphere the floor is the backdrop's colour already, diveFaceFog)
+    mk.fm = new THREE.ShaderMaterial({ uniforms: mk.fu, vertexShader: vs, fragmentShader: fs(false).replace('if (diveFaceCut(vP)) discard;', ''), side: THREE.DoubleSide });
     mk.hm = new THREE.ShaderMaterial({ uniforms: mk.fu, vertexShader: vs, fragmentShader: fs(true), side: THREE.DoubleSide });
     mk.face = new THREE.Mesh(fg, mk.fm); mk.hole = new THREE.Mesh(fg, mk.hm);
     mk.face.frustumCulled = mk.hole.frustumCulled = false;
     diveRoom(K, set, mk.face, DIVE_ROOM_OVER); diveRoom(K, set, mk.hole, DIVE_ROOM_OVER);   // (around you: the plates round and over you)
     // (the bench: the face's three materials take dxTxt's swaps; dive.lightroom (default false, as built): the rooms
     // without the cells' nuclei, the red cells, the Kupffer cells and the triads (the owner's to decide: a picture change))
-    for (const m of [mk.fm, mk.fmN, mk.hm]) dxReg(m, () => DX_NONE);
+    for (const m of [mk.fm, mk.hm]) dxReg(m, () => DX_NONE);
     const rsw = [[false, 'if (rs2 > 0.0) {', 'if (false) {', 'lightroom'], [false, 'if (dlobHash(id, 21.0) < 0.65) {', 'if (false) {', 'lightroom'],
       [false, 'if (dlobHash(kid, 31.0) < 0.12) {', 'if (false) {', 'lightroom'], [false, 'if (ln > 0.13) return c;', 'if (true) return c;', 'lightroom']];
     const rfl = () => { const v = dxAb('lightroom', false) === true; for (const s of rsw) s[0] = v; return rsw; };

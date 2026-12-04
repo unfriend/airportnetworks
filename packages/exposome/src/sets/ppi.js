@@ -84,9 +84,9 @@ SETS.ppi = function (K) {
     if (gat) { A.aGat.array.set(gat, 3 * v); A.aGw.array[v] = 1; } else A.aGw.array[v] = 0;
   };
   const dirty = (geo, nv, isLine) => { for (const k in geo.attributes) geo.attributes[k].needsUpdate = true; geo.setDrawRange(0, nv); };
-  // (v239: points stop growing from NEAR.pt in, as much brighter (nearPtLit): sets/near.js; the contacts no longer thin out
-  // from the story's distance in, the owner's wish of 3 December 2026)
-  const ptsMat = (uni, extra) => K.points(set, { uniforms: Object.assign({ uK: { value: 1 } }, U, uni || {}), head: MIXH + NEAR_GLSL + (extra && extra.head || ''), vertex: MIXV + PTV + (extra && extra.vertex || '') + ' vA *= uK;' + nearPtLit('mv2') });
+  // (points grow as perspective makes them, however near: until 4 December 2026 they stopped growing from 2.8 view units
+  // in, sets/near.js; the contacts no longer thin out from the story's distance in, the owner's wish of 3 December 2026)
+  const ptsMat = (uni, extra) => K.points(set, { uniforms: Object.assign({ uK: { value: 1 } }, U, uni || {}), head: MIXH + (extra && extra.head || ''), vertex: MIXV + PTV + (extra && extra.vertex || '') + ' vA *= uK;' });
   const lineMat = (uni, extra) => K.lines(set, { uniforms: Object.assign({ uK: { value: 1 } }, U, uni || {}), head: MIXH + (extra && extra.head || ''),
     vertex: MIXV + ' gl_Position = projectionMatrix * modelViewMatrix * vec4(p_, 1.0);' + (extra && extra.vertex || '') + ' vA *= uK;' });
   const add = (o, order) => { o.frustumCulled = false; o.renderOrder = order; G.add(o); return o; };
@@ -253,14 +253,14 @@ SETS.ppi = function (K) {
     fg.attributes.aSize.array[i] = hz >= 0 ? 0.022 + 0.05 * hz : 0.014;
   }
   const FU = { uHaz: { value: 0 }, uPairs: { value: 0 } };
-  const flares = add(new THREE.Points(fg, K.points(set, { uniforms: FU, head: NEAR_GLSL + 'attribute vec3 aCol2; attribute float aHz; uniform float uHaz, uPairs;', vertex: `
+  const flares = add(new THREE.Points(fg, K.points(set, { uniforms: FU, head: 'attribute vec3 aCol2; attribute float aHz; uniform float uHaz, uPairs;', vertex: `
   float sc = aHz >= 0.0 ? 1.0 : 0.0;
   float tw = 0.85 + 0.15 * sin(uTime * 2.3 + aSize * 900.0);
   vA = uA * max(uHaz * sc * (0.06 + 0.94 * aHz) * tw, uPairs * 0.035 * step(-1.0, aHz));
   vC = mix(aCol2, vC, uHaz);
   if (aHz < -1.0) vA = 0.0;
-  gl_PointSize = pointPx(aSize * mix(0.55, 1.0, uHaz), mv);` + nearPtLit('mv') })), 16);
-  // the diseases: each at the mean of its proteins' places (sorted), as a small red dot (held up close as NEAR.dis says)
+  gl_PointSize = pointPx(aSize * mix(0.55, 1.0, uHaz), mv);` })), 16);
+  // the diseases: each at the mean of its proteins' places (sorted), as a small red dot
   const nd = XDATA.dis.N, DPS = new Float32Array(3 * Math.max(1, nd)), dpg = K.pointsGeo(Math.max(1, nd)), dcol = K.rgb(LOOK.disease);
   for (let d = 0; d < nd; d++) {
     const Gn = XDATA.dis.genes(d);
@@ -271,7 +271,7 @@ SETS.ppi = function (K) {
     dpg.attributes.aCol.array.set(dcol, 3 * d); dpg.attributes.aSize.array[d] = 0.014;
   }
   dpg.attributes.position.array.set(DPS.subarray(0, dpg.attributes.position.array.length));
-  const disDots = add(new THREE.Points(dpg, K.points(set, { uniforms: { uK: FU.uPairs }, head: NEAR_GLSL + 'uniform float uK;', vertex: 'vA *= uK * 0.4;' + nearPtLit('mv', NEAR.dis, 2.5) })), 16);
+  const disDots = add(new THREE.Points(dpg, K.points(set, { uniforms: { uK: FU.uPairs }, head: 'uniform float uK;', vertex: 'vA *= uK * 0.4;' })), 16);
   // the pairs: a sample of the close ones (z < -5, diseases.bin) and as many pairs picked at random (tested, mostly not
   // close), each flashing in turn (a phase of its own, on story time), the close ones bright
   const PN = 2600, prg = K.linesGeo(2 * PN);

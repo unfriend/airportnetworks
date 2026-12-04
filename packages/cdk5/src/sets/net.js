@@ -118,8 +118,10 @@ vec3 place(vec3 a, vec3 b, float st, out float e, out float g) {
 float ease(float st) { float e = clamp((uF - st) * uInvD, 0.0, 1.0); return e * e * (3.0 - 2.0 * e); }
 // what the view does to a point (mv: in view space): x the depth cue (brighter in front of the map's centre, darker
 // behind); y the veil (points between the eye and the centre fade, within a cone round the line of sight to it a little
-// wider than the core: each view's own eye, so it follows a headset's head too); z the fade near the eye
-vec3 viewFx(vec4 mv) {
+// wider than the core: each view's own eye, so it follows a headset's head too; it comes with the story's time, uVeil).
+// Nothing fades near the eye (until 4 December 2026 a point did within 0.17 of the map's units; the owner: "Take them
+// all out")
+vec2 viewFx(vec4 mv) {
   float sc = length(modelViewMatrix[0].xyz);
   vec3 o = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   float ol = max(length(o), 1e-6), cd = ol / sc, far = smoothstep(0.4, 1.2, cd);
@@ -127,7 +129,7 @@ vec3 viewFx(vec4 mv) {
   vec3 ax = o / ol;
   float dep = dot(mv.xyz, ax), lat = length(mv.xyz - ax * dep), tc = 0.62 / max(cd, 0.5);
   float veil = uVeil * far * smoothstep(0.0, 0.3, cd - dep / sc) * (1.0 - smoothstep(tc, tc * 1.7, lat / max(dep, 1e-4)));
-  return vec3(cue, veil, smoothstep(0.06, 0.17, length(mv.xyz) / sc));
+  return vec2(cue, veil);
 }
 float bit(float x, float b) { return mod(floor(x / exp2(b)), 2.0); }
 `;
@@ -205,14 +207,12 @@ void main() {
   col = mix(col, uCdkCol, cc); sz = mix(sz, 0.03 * (1.0 - 0.42 * uLand * e), cc); br = mix(br, 1.7, cc); hi = max(hi, cc); hot = max(hot, cc);
   br *= mix(1.0, 0.12 + 0.88 * hi, uDim);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  vec3 fx = viewFx(mv);
+  vec2 fx = viewFx(mv);
   gl_Position = projectionMatrix * mv;
-  // never a blob close up: at most about 1.1 degrees across
-  sz = min(sz, 0.02 * length(mv.xyz) / length(modelViewMatrix[0].xyz));
   gl_PointSize = pointPx(sz * mix(0.3, 1.0, g), mv);
   vC = col * br * fx.x; vHot = hot;
   // the current scene's centre proteins step aside for the core set
-  vA = uA * g * fx.z * (1.0 - 0.94 * fx.y) * (1.0 - uCore * mix(aS.y, aS.z, e));
+  vA = uA * g * (1.0 - 0.94 * fx.y) * (1.0 - uCore * mix(aS.y, aS.z, e));
   if (vA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`, `
 varying vec3 vC; varying float vA, vHot;
@@ -244,10 +244,10 @@ void main() {
   // links among the centre proteins step aside for the core set's tubes
   float cen = mix(bit(aL.w, 0.0), bit(aL.w, 1.0), uF);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  vec3 fx = viewFx(mv);
+  vec2 fx = viewFx(mv);
   gl_Position = projectionMatrix * mv;
   vC = aCol.rgb * fx.x;
-  vA = uA * uLinks * aCol.a * 0.32 * k * fx.z * (1.0 - 0.94 * fx.y) * (1.0 - uCore * cen) * smoothstep(0.7, 1.0, uGrow)
+  vA = uA * uLinks * aCol.a * 0.32 * k * (1.0 - 0.94 * fx.y) * (1.0 - uCore * cen) * smoothstep(0.7, 1.0, uGrow)
      * (1.0 - 0.85 * uDim) * (1.0 - 0.6 * max(uTermA, max(uPickOn, uPart * 0.5)));
 }`, `
 varying vec3 vC; varying float vA;
@@ -274,10 +274,10 @@ void main() {
   float rv = smoothstep(aK.w * 0.55, aK.w * 0.55 + 0.45, on);
   p = mix(h, p, rv * aE);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  vec3 fx = viewFx(mv);
+  vec2 fx = viewFx(mv);
   gl_Position = projectionMatrix * mv;
   vC = (aK.z < 0.5 ? uPLineCol : uPickCol) * fx.x;
-  vA = uA * (aK.z < 0.5 ? uPartA : uPickA) * step(0.001, on) * min(1.0, on * 3.0) * g * gh * fx.z * (1.0 - 0.9 * fx.y) * (0.55 + 0.45 * aE);
+  vA = uA * (aK.z < 0.5 ? uPartA : uPickA) * step(0.001, on) * min(1.0, on * 3.0) * g * gh * (1.0 - 0.9 * fx.y) * (0.55 + 0.45 * aE);
 }`, `
 varying vec3 vC; varying float vA;
 void main() { if (vA < 0.003) discard; gl_FragColor = vec4(vC, vA); }`);

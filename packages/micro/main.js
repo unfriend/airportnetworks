@@ -1288,11 +1288,9 @@ void main() {
   float I = (aI * (1.0 + aK.y * uS) + aK.z * uS) * up
     + aB.x * smoothstep(aB.y, aB.y + 0.04, uP) * (1.0 - smoothstep(aB.y + 0.06, aB.y + 0.38, uP));
   vI = I;
-  // Fill rate: sprites are sized in local units, so up close (as in a headset) they would grow into huge
-  // overlapping discs. Below 1.6 units they shrink with distance (down to half their size), and never
-  // exceed about 1.4 degrees on screen.
-  float sc = length(modelViewMatrix[0].xyz), dl = -mv.z / sc;
-  gl_PointSize = min(pointPx(aSz * clamp(dl / 1.6, 0.5, 1.0), mv), 0.025 * uPx * projectionMatrix[1][1] / sc);
+  // Sprites are sized in local units and grow as perspective makes them, however near (until 4 December 2026 they
+  // shrank below 1.6 units and never passed about 1.4 degrees, for fill rate; the owner: "Take them all out")
+  gl_PointSize = pointPx(aSz, mv);
   // big sprites (seen up close) get a soft, peaked footprint, so they merge into a mottled glow, not discs
   vSoft = smoothstep(7.0, 15.0, gl_PointSize);
   if (I < 0.01 || uA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -2251,8 +2249,9 @@ void main() {
   vec3 d3 = normalize(vec3(aDir.xy, 2.0 * uBK * position.x * aDir.x));
   vec3 e1 = normalize(mat3(modelViewMatrix) * d3), e2 = normalize(mat3(modelViewMatrix) * cross(n, d3));
   vec2 A1 = (e1.xy + w * e1.z) * aShape.x * k, A2 = (e2.xy + w * e2.z) * aShape.y * k;
-  // (a lifted cell is a small round spark: capped in size, so one passing near the eye never fills the view)
-  float q = smoothstep(0.0, 0.35, f), rd = min(0.0042 * k, 9.0);
+  // (a lifted cell is a small round spark, as big as perspective makes it: until 4 December 2026 it was capped at 9 pixels
+  // so one passing near the eye never filled the view; the owner: "Take them all out")
+  float q = smoothstep(0.0, 0.35, f), rd = 0.0042 * k;
   A1 = mix(A1, vec2(rd, 0.0), q); A2 = mix(A2, vec2(0.0, rd), q);
   float det = A1.x * A2.y - A2.x * A1.y;
   vPS = 2.0 * max(length(vec2(A1.x, A2.x)), length(vec2(A1.y, A2.y))) + 2.0;
@@ -2272,12 +2271,12 @@ void main() {
   // red blood cells and gland bodies are not cells of the network: they stay behind (red cells carry no markers)
   vA = uA * lod * (ty >= 5 ? (1.0 - smoothstep(aInfo.w, aInfo.w + 0.12, uEmbed)) * (ty == 5 ? 1.0 - mk : 1.0) : 1.0);
   // a flat ellipse is a good stand-in only while the cell's depth range is small against its distance: close and
-  // edge-on it would smear into a huge streak, so fade it there; also fade splats that grow huge, and cull very near
+  // edge-on it would smear into a huge streak, so a cell in the slab fades there, and as its splat grows huge (250 to
+  // 400 pixels: the stand-in's own limit, kept until the slab's cells have a mesh to hand over to). A lifted spark is
+  // round and true at any size: nothing fades it near the eye, and the swarm flies through your head (until 4 December
+  // 2026 it faded within 0.22 of the camera and very near slab cells were culled; the owner: "Take them all out")
   float g = (abs(e1.z) * aShape.x + abs(e2.z) * aShape.y) * iz * (1.0 - q);
-  vA *= (1.0 - smoothstep(0.08, 0.2, g)) * (1.0 - smoothstep(250.0, 400.0, vPS));
-  if (-mv.z < 3.0 * aShape.x * (1.0 - q)) vA = 0.0;
-  // in flight, cells fade out near the camera: the swarm never flies through the viewer's head
-  vA *= mix(1.0, smoothstep(0.06, 0.22, -mv.z), smoothstep(0.0, 0.08, f));
+  vA *= (1.0 - smoothstep(0.08, 0.2, g)) * (1.0 - (1.0 - q) * smoothstep(250.0, 400.0, vPS));
   // a small depth bias towards the camera so splats never sink into the slab
   gl_Position = projectionMatrix * vec4(mv.xyz * (1.0 - (1.0 - q) * 0.004 * iz), 1.0);
   if (vA < 0.004 || abs(det) < 0.05) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
