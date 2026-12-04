@@ -1,21 +1,21 @@
 {
-  "version": "networks-v277",
+  "version": "networks-v278",
   "date": "2026-12-04",
   "new": [
-    "In the airports, network medicine and spatial interactome stories, the panel's Zoom buttons in a headset now step like the thumbstick, between the same nearest and farthest views.",
-    "Nothing else you can see changes in this version.",
-    "Behind the scenes, these three stories now tell the app their zoom limits and that their scene turns like a globe, and the app tells them when a headset session begins and ends, instead of each story carrying its own copy of that code.",
-    "The experiment of v275 (the example story's headset code taken from the app) was taken out again: its question is answered, and v276's way replaced it."
+    "Nothing you can see changes in this version.",
+    "In version 277 a story that had just begun could jump back to its start, with the Stories cards showing, after a few seconds in a headset. We have not found why yet.",
+    "In developer mode the automatic run log now notes each time a story is put back to its start or to its Stories cards, and what did it.",
+    "The run log also notes when a system window covers the view and when a hand or controller comes or goes."
   ],
   "test": [
-    "In a headset, in each of the three stories in explore mode: zoom in with the thumbstick until it stops, then out until it stops.",
-    "Press the panel's Zoom buttons in and out: each press should step, and stop at the same nearest and farthest views as the thumbstick.",
-    "Drag the globe or the cell near a pole: it should turn with your hand as before.",
-    "The highlighted routes should be thicker in the headset and thin again on the page after you leave it.",
-    "In airports, pick a path's two ends on the page, then enter the headset: the Paths tab should have the same two ends."
+    "Leave developer mode on and bench mode off, and wear the headset.",
+    "Enter AR from the Stories page, pick a story and watch it for a minute without touching anything.",
+    "If it jumps back to the Stories cards, pick a second story and let it happen once more, then take the headset off.",
+    "Then the run log of that page says which part of the app sent the story back."
   ],
   "untested": [
-    "Nobody has worn a headset with this version yet: all of the above was tried only in a pretend headset on a computer.",
+    "Nobody has worn a headset with this version yet: the new log lines were tried only in a pretend headset on a computer.",
+    "The jump back itself is not fixed and was never seen in a pretend headset.",
     "No sounds changed."
   ]
 }

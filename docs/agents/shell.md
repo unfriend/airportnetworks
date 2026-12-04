@@ -37,19 +37,19 @@
 - 1724: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
 - 1775: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
 - 1838: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 1869: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
-  - 1901: Run logs (*Record a run*) (3.5 KB)
-  - 1936: Reading notes in a headset (v148) (2.4 KB)
-- 1962: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2092: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
-- 2326: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2370: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2435: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2479: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2566: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2632: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2740: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2831: From CLAUDE.md (6.1 KB)
+- 1869: The developer notebook (`HOST.notes`, `notes.js`) (10.8 KB)
+  - 1901: Run logs (*Record a run*) (5.6 KB)
+  - 1954: Reading notes in a headset (v148) (2.4 KB)
+- 1980: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2110: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
+- 2344: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2388: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2453: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2497: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2584: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2650: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2758: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2849: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1920,6 +1920,24 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
 - A headset's session hidden (`XRSession` `visibilitychange` to `hidden`: taken off, asleep) sends the rows so far at
   once (`hidden` `{ xr }`, `shown` as it comes back), as a page hidden does, so a headset going to sleep loses at most the
   part it was in.
+- **The put-back trace** (v278; the fault of 4 December 2026: on the worn Quest with v277 a playing story went back to
+  t = 0 with the Stories cards up a few seconds after it began, in the same session and story instance, with nothing in
+  the events; not reproduced in a pretend headset, `docs/history.md`, v278). While a run records in a session, `notes.js`
+  hooks each story instance once from its one-second `runTick` (`pbTick`, `pbHook`; no work in a frame): through the
+  story's own scope (`HOST.cur.peek`, a direct `eval` in the story's closure) it replaces `xrFreshStart` with a wrapper,
+  and it wraps `APP.enterStory` (every call in a session) and `APP.seek` (only from 1 s or later back under 0.5 s). Each
+  writes `putback` `{ story, t (before), to, why, mode, cards (XR.stories), in (XR.inStory), room (XR.inRoom), vis (the
+  session's visibilityState), hid (ms since XR.hiddenAt), xcards (xrCards()), pick, land, s1..s4 }`, `s1..s4` the first
+  four lines of the caller's stack as `fn dir/file:line:col` (no origin, query or hash; the trace's own frames and the
+  narration's and the room's wrappers left out). The one-second look also writes `putback` with `why` `'cards'` when
+  `XR.stories` goes from false to true, and `'tback'` when `APP.t` fell from 1 s or more under 0.5 s in story mode with
+  no wrapper having told (something set `APP.t` itself), both without a stack. Also new: `blurred` / `unblurred` (the
+  session's `visible-blurred` and back) and `inputs` `{ add, rem }` (`inputsourceschange`, as `r-hand,l-ctrl`). Never
+  while a bench job or the performance run holds (`HOST.bench.hold()`, `HOST.perfRun.hold()`: a wrapper then only calls
+  through); a wrapper never throws into the story. Read it with `node tools/notes/notes.mjs list`, then `pull <id> --out
+  <dir>` (the events among `log.json`'s rows). Untested on a headset. The stack's frame names map to the paths that put
+  a story back: `xrVisibility` (the session hidden over 3 s), `xrBegin` (a shared room joined or left), `xrEnterScene`
+  (a pick or take-over), the panel's buttons (`e6_panels.js`), `putPlace` (`index.html`), the Stories screen (`home.js`).
 - While on, `HOST.notes.frame(t)` takes every frame's interval and `HOST.perf.last()` (the story's script ms, triangles,
   draw calls, points; `HOST.perf` measures while a run is on, on a page too, and calls `aqStory` only in a session); a
   row a second (`RUN_COLS`), events for the story, mode, chapter, quality, session, visibility; parts to the relay's

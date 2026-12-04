@@ -1,0 +1,21 @@
+{
+  "version": "networks-v278",
+  "date": "2026-12-04",
+  "new": [
+    "Nothing you can see changes in this version.",
+    "In version 277 a story that had just begun could jump back to its start, with the Stories cards showing, after a few seconds in a headset. We have not found why yet.",
+    "In developer mode the automatic run log now notes each time a story is put back to its start or to its Stories cards, and what did it.",
+    "The run log also notes when a system window covers the view and when a hand or controller comes or goes."
+  ],
+  "test": [
+    "Leave developer mode on and bench mode off, and wear the headset.",
+    "Enter AR from the Stories page, pick a story and watch it for a minute without touching anything.",
+    "If it jumps back to the Stories cards, pick a second story and let it happen once more, then take the headset off.",
+    "Then the run log of that page says which part of the app sent the story back."
+  ],
+  "untested": [
+    "Nobody has worn a headset with this version yet: the new log lines were tried only in a pretend headset on a computer.",
+    "The jump back itself is not fixed and was never seen in a pretend headset.",
+    "No sounds changed."
+  ]
+}
