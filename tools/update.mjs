@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { stories } from './stories.mjs';
 import { serve as serveDir, freePort, portArg } from './lib/serve.mjs';
 const ARGV = process.argv.slice(2);
@@ -40,7 +41,10 @@ page.on('pageerror', e => errors.push(String(e)));
 // which version the page runs: its inline scripts and some airports story functions, compared word
 // for word with the files of each version (Function.prototype.toString gives the source text)
 const FNS = ['frame', 'init', 'audioInit', 'xrEnterScene', 'xrSetup', 'xrHome', 'drawMain'];   // (v270: xrHome for drawLandHead, which the stories no longer paste: absent in an older copy, left out as before)
-const files = dir => ({ shell: fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), story: fs.readFileSync(path.join(dir, stories(dir).get('airports').file), 'utf8') });   // (stories/airports.js, or packages/airports/main.js since v187)
+// (v276: airports' main.js is its own code, put together by the shell when it opens: its build's --full - writes the program)
+const whole = dir => { let e; try { e = JSON.parse(fs.readFileSync(path.join(dir, 'packages', 'airports', 'story.json'), 'utf8')).engine; } catch (x) { /* none */ }
+  return e ? execFileSync(process.execPath, [path.join(dir, 'packages', 'airports', 'src', 'build.mjs'), '--full', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 }) : fs.readFileSync(path.join(dir, stories(dir).get('airports').file), 'utf8'); };
+const files = dir => ({ shell: fs.readFileSync(path.join(dir, 'index.html'), 'utf8'), story: whole(dir) });   // (stories/airports.js, or packages/airports/main.js since v187)
 const NEW = files(newDir), OLD = files(oldDir);
 const running = () => page.evaluate(FNS => HOST.cur && HOST.curKey === 'airports' && {
   shell: [...document.scripts].map(s => s.textContent).filter(t => t.trim()),
