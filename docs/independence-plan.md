@@ -1,137 +1,233 @@
-# Stories that do not need the shell's build: the plan
+# One folder per story in git, and a relay's own stories: the plan
 
-Proposed on 4 December 2026 (the owner: "we start doing the full independence thing so that i can paste stories from
-others just in if i wanted"). **Not decided yet**: the six decisions in section 8 are the owner's, and the review
-(`docs/independence-plan-review.md`) cuts the first slice down and holds slice 2 back until its load paths are proved.
-Written by a planning run from three designs and four maps of the code; nothing in the app has changed for it yet.
+4 December 2026, the second plan. The owner the same day: "we can dirsregard all legacy things for now, all stories can
+easily be rebuild to match whatever the new standard is ... goal would be to have most of the stories that we have still
+in git but everyone hosting their own relay could just have their own stories and studio scenes on their relay ... its ok
+it there is code since everyone hosts their own and has to trust their own, and adding a new story in git should also
+basically just be adding one folder so there are never conflicts". The first plan (old builds kept alive: a museum,
+generations, shims) is set aside; it is in git at 5ab8b0c6. This one was corrected after two critiques
+(`docs/independence-plan-review.md`); the maps of the code it stands on are `docs/independence-plan-maps.md`.
+**Decided so far:** the direction (the owner's words above). **Open:** the decisions in section 7.
 
+Facts checked for this plan:
+- A story gets engine parts only by name. parts.mjs:28-33 pastes the names listed in a story's `//#use` lines (hello's e5_xr.js has 9 such lines). Commit 899b720 (v270) had to edit 90 files to add one list line to every story.
+- tools/engine/all.mjs:31-33 also builds home.js, the studio and lowpoly.js. It never runs scan.
+- release.mjs:64 fails when order.json names no package. :111-118 builds `version.json`'s `packages` block from order.json. :175 runs `scan --check`.
+- The page never reads that `packages` block.
+- In HOST.cards, the card branch for `app` packages leaves title, kick and desc unescaped (index.html:5359-5360). The branch for other packages escapes them (:5358).
+- The overlay's `deployed()` reads `packages/index.json` from disk (relay/overlay.mjs:37).
+- The Dockerfile has `COPY . .` and then `USER node`, and builds nothing. `.dockerignore` leaves out all of `tools`.
+- check.mjs imports Playwright only for `--load` (:288), so its static rules run without a browser.
+- tools/lowpoly/build.mjs already takes `--only <keys>` (packages only, not lowpoly.js) and `--root`.
+- The template has `COLLAB_V`.
 
-## 1. THE END STATE, IN FIVE LINES
-- A story is a folder that you copy into packages/ and that runs on the page, a phone, the Quest and in a room. Nobody rebuilds it here.
-- The shell serves the headset layer (engine parts e1 to e7 and kit.js) as its own files. A story names the generation it was written for, and the shell links them when the story loads. A fix to the layer then reaches every story at the next shell release.
-- An old or foreign story keeps running for as long as the shell still serves its generation and its HOST surface. A story the shell cannot serve gets a greyed card that says why. It never runs half-broken.
-- What "independent" does not mean: no sandbox (a pasted story runs with the page's full rights), no automatic check of science or wording, and no layer fix for a story that wrote its own copy of the part being fixed.
-- The slow second frame (v273) ships first. This plan starts after it.
+## 1. The end state
 
-## 2. THE CONTRACT
-Four things are versioned:
-- `api`: the HOST surface, meaning the members a story calls and what they do. Every story.json says `"api": 1` today, and HOST.storyApi is 1 (index.html l.3162). It stays 1. It goes up only when a member is removed or changes meaning. The shell serves a range, HOST.storyApis = {min, max}.
-- `needs`: the oldest shell release the story works with, as today (all say 270).
-- `engine` (new): the generation of parts the story links. A missing field or 0 means "pasted", which is every package today.
-- The story's own state version: `v` inside its `collab.state()`. FORMAT in shared.js comes to cover only the shell's room keys.
-The build also writes a stamp, `"built": {"shell": n, "engine": "<hash of the parts>"}`, so we can always tell what a fossil carries. check.mjs and scan.mjs learn both new fields (today check.mjs refuses an unknown field).
+- In git a story is one folder, `packages/<key>/`. It holds story.json (which also gives its place in the order), `src/`, its files, and a README.md with what it shows, its data, its authors and its permissions. Adding, changing or removing a story edits nothing outside the folder. The one exception is below.
+- These are no longer committed: each story's `main.js` and `minis.js`, and `packages/index.json`. Whoever serves the app builds them with one command, `node tools/engine/all.mjs --stories`. It builds the stories, their miniatures and the index. It never builds home.js, the studio or lowpoly.js, which stay committed shell files. A GitHub Action runs it for the main site, the Docker build runs it for a relay, and a person runs it on a laptop.
+- A story takes every engine part by default (S0). So a change to the headset layer reaches every story, in git or on a relay, at the next build. That is the "one standard".
+- When a git story fails to build, the deploy stops. When a relay's story fails to build, it is left out and logged.
+- A relay started with a stories folder builds those stories into a cache of its own. It lists them in the same index as the git stories and serves them at the same addresses (`/packages/<key>/`).
+- Rooms stay as today. `FORMAT` is still bumped when a git story's state changes shape. That is the one story change that still touches a shared file. A relay story cannot bump `FORMAT`; its own `v` (the template's `COLLAB_V`) is its only guard.
 
-Where it is written down:
-- tools/packages/CONTRACT.md: one table per api level and per generation. It is generated from a new tools/packages/surface.mjs, which lists every HOST member that the engine parts and the museum copies call. Meaning changes are added by hand, for example v270 reversing the stick on a carried scene.
-- In the shell: HOST.storyApis, HOST.engines = {1: {fp, from, frozen}} and HOST.shell.format.
+What "independent" still does not mean:
+- Stories still carry the shared headset layer, pasted in at build time, and may paste other git stories' sets.
+- A release (VERSION, whatsnew) is still one shared step.
+- A relay's own story is seen only on that relay's own address, not on stories.lbi-netmed.com.
+- Its code has the page's full rights.
+- It is not in the cloud bench or the voice tools.
 
-The handshake happens in HOST.packages.entry (index.html l.3174, today `o.api > HOST.storyApi || needs > me.n`). A story is refused when its api is outside the range, its `needs` is above the shell, or its generation is not served. Each refusal has its own card text: "Needs a newer version of the app" or "Made for an older version of the app; ask its author to rebuild it". HOST.load rejects a refused story as it does today. A served story that throws repeatedly in its frame or hooks is stopped by an error boundary, and the person is taken back to the Stories screen with a bar note.
+## 2. What each kind of change touches
 
-## 3. THE SLICES
-| Slice | What changes | What the owner can try | Proof | Rebuilt | Cost |
-|---|---|---|---|---|---|
-| 0 | v273, the slow second frame | as planned | as planned | as planned | in hand |
-| 1 Museum and handshake | real old builds kept and tested, surface list, refusal reasons, check.mjs warnings | old hello and old flock on the Quest | museum smoke block, one collab round, one bench round | nothing (shell VERSION bump) | one builder, one review |
-| 2 Linked hello | the shell serves engine/1/ and links in the service worker; build `--linked` | hello on every device, also offline | link check byte-identical to the pasted build; Quest load time | hello | one builder, one review |
-| 3 All linked, then one layer fix with no rebuild | every build `--linked`, engine 1, needs 274; then one real stick or placement fix released alone | the fix in several stories, with no package changed | 25 byte-identical link checks, full smoke before main, `whole` on two stories | all once, the last time for a layer change | medium, mostly mechanical |
-| 4 Generations | tools/engine/contract.mjs, HOST.engines, frozen sources in tools/engine/gen1/ | nothing visible | a staged rename forces engine 2, and engine 1 stories keep running, offline too | nothing | medium |
-| 5 Intake and guards | tools/packages/intake.mjs, error boundary, listener and timer audit after dispose() | paste a museum copy under a fresh key | intake on that copy, a story built to throw shows its card | nothing | medium |
-| 6 Room honesty | FORMAT only for room keys, per-story `v`, package fp compared on join, then a HOST.live "Reload now" ask | two devices on different builds of one story | relay/test.mjs, one new collab round, full collab before main | nothing | medium |
-| 7 Thinner layer (later, optional) | session, rays, carrying and placement move behind HOST piece by piece as engine 2 | pilots: hello, an orbit story, airports, flock | bench A/B per move | per story, when touched | large |
+**Adding a story:** `packages/<key>/**` only. Two branches that each add a story merge without a conflict once S2, S3a and S6a are done.
 
-### THE FIRST SLICE IN DETAIL
-Why it comes first: "a story from before v270 runs on v272" is design intent only. No test has ever loaded a real old build. Before we promise anything, real old files must answer.
+**Changing one story:** its folder only. A change to a set that other stories paste shows up in them only at the next deploy build. Today you can see it in their `main.js` diffs; after S3b that view goes. This is accepted.
 
-Files and steps:
-1. tools/packages/museum/. Taken from git, never rebuilt:
-   - hello-pre270 and flock-pre270, from f2973252. That is the last build before 899b7206, which removed the stories' own Stories screen.
-   - pass-270, from d9b8ba48: two languages and two pasted models.
-   Each copy is the whole folder: story.json, main.js and its files.
-2. tools/packages/surface.mjs. It writes tools/packages/api1.json, the HOST members (and their types) that today's engine parts and the museum copies call. MAP 3 counts about 75.
-3. index.html:
-   - HOST.storyApis = {min: 1, max: 1}. Behaviour is unchanged.
-   - Separate refusal texts for "newer" and "older".
-   - The api1.json members get a fixed home that a smoke check can read.
-   - VERSION bump and release.mjs.
-4. check.mjs gets new warnings, not failures:
-   - writes to window or self;
-   - addEventListener on window, document or navigator.xr;
-   - window.open and `location =` in every form;
-   - fetch outside the package, Worker and importScripts;
-   - localStorage keys outside `<key>.`, with relayTokens named;
-   - OfflineAudioContext.
-5. A new smoke block, *museum*. It builds a scratch serve root, a copy of the tree with packages/hello (then flock, then pass) replaced by the museum copy. For each copy it:
-   - loads on the page, plays and opens explore;
-   - in a pretend headset (XR_SEATS), enters VR from the start page into the old story. This is the useHome bare path at index.html l.6192, which has never been tested with an old story.
-   - presses a card, opens and leaves the Stories screen, swaps to a current story and back, and disposes;
-   - asserts that every api1.json member exists with the right type.
-6. One collab round with HEADSET_STORY pointed at museum flock.
+**Changing the headset layer:** `tools/engine/*.js` only, once S0 and S3b are done. There are two exceptions:
+- A part named in `tools/home/e5.js` or `e6.js` also goes into home.js. That is rebuilt, committed and released with a VERSION bump, as today.
+- A story that overrides a part (`//#skip`, `name~2`) is checked by hand.
 
-The Quest measurement (one round): the bench overlay puts the museum copy in as hello's files, and then as flock's. overlay put may need a small `--from <folder>` switch. Then:
-- `whole hello` and `whole flock`;
-- one picture job of the Stories screen opened from inside the old story.
-Read the frame time, LOAD.ms through peek, and the second frame against today's builds. Frame time should not change. The round exists to catch a broken hand-over.
+**Making a release:** unchanged.
+- By hand: VERSION in sw.js, and whatsnew.json.
+- Written by release.mjs: version.json (without its `packages` block), `whatsnew/`, the stamp in index.html, and the state lines in the docs.
+- Two people releasing at once still conflict. That is accepted, because only the owner releases.
 
-What it deliberately leaves alone: no package is rebuilt, nothing is linked, FORMAT does not change, there is no intake and no error boundary.
+## 3. A relay's own stories, for the person who hosts
 
-If a museum copy fails, that is the slice's answer. Either we add a shim to the shell (decision 2), or that level of old story is refused with a card.
+1. **The folder.** A relay that keeps its scenes in a folder uses `<scenes>/.stories` (the precedent is `.notes` and `.nets`, server.mjs:2871, :2949). Any relay can be given `--stories <dir>`. Relays with scenes in R2, like the owner's, have no scenes folder; they need the flag and a volume (decision 3). The relay refuses a stories folder in these places:
+   - inside the app's own folder;
+   - inside or containing a `packages/` folder;
+   - the scenes folder itself.
+2. **Getting a story there.** Copy its folder in.
+   - For a new story: copy `tools/packages/template` to `<dir>/<key>/src`, rename `yourkey` in `src/minis.js`, and write story.json (fields in tools/packages/SPEC.md).
+   - Until S4, only stories built with the template's build.mjs work. 15 git stories hard-code `../../..` and cannot be copied.
+3. **The build.** The relay builds before it starts listening, for at most 8 s. Stories not done by then are added later, and the page picks them up through `HOST.live`. For each story the relay:
+   - copies the folder into a cache under the system's temp folder, so the story folder is only read (the image runs as `node`, Dockerfile:19);
+   - runs the folder's `src/build.mjs --root <app>` with an environment of `PATH` only;
+   - runs the lowpoly build for that folder;
+   - runs check.mjs's static rules and logs failures as warnings;
+   - indexes the folder.
 
-## 4. THE EXISTING PACKAGES AND THE SPECIAL CASES
-- Today's 25 packages are "engine 0" (pasted) and keep running unchanged until slice 3 links them. The linked text is byte for byte today's build, so frame time cannot move. The Quest needs only load-time checks and spot `whole` jobs, not a sweep.
-- Overrides: 17 of 26 stories write their own copy of some e5 name, for example xrOnEnter 10, xrMinD 7, xrPlace 5. A fix to a part a story has replaced does not reach that story. parts.mjs already knows who replaces what, so each layer fix lists the stories it misses, and those get a rebuild or their own fix.
-- Life-size stories (flock, robots, pass): xrPlaceLife and frameLife are parts like any other. flock is in the museum.
-- The pass story's language stays per device in its own storage key and is never in state. The contract allows a story's own `<key>.` storage, and passLang is grandfathered.
-- The live simulations stay the story's own code.
-- Sets pasted between stories (zoom, dive, pass, exposome and the rest) stay pasted at build time. They are content, and a foreign folder carries its own copies. A fix to lbi's body.js still reaches pet only when pet is rebuilt, as today.
-- The studio and home.js ship with the shell and keep their build-time pastes. all.mjs keeps proving the shared text equal.
-- The landing package stays hidden as the fallback.
+   A key that a git story, the studio or the address already uses is refused. A story that fails is left out. `/api/ping` reports `stories: {built, left}`. A password-protected `GET /api/stories` gives each story's key, status, first error line and warnings. `--stories-check` builds, prints and exits.
+4. **What you see.** Open the app from the relay's own address. Your stories come after the git ones, sorted by key, on the Stories screen or on Experiments, on the page and in the headset.
+   - A relay story is never in the index's `order`, so it never takes the unescaped `app` card branch.
+   - It works offline after the first visit (sw.js:272-300).
+   - It is in that page's performance run (perfrun.js:359).
+   - It is not in the cloud bench (bench.mjs:311-315 reads the checkout's index), and not in the voice or narration tools.
+   - A device that opened the app elsewhere shows your station as *Not on this device* (index.html:5331-5342).
+5. **After the app is updated.** A restart rebuilds everything against the new layer, and new parts come with it (S0). A story whose build fails, for example because a part it overrides was renamed, is left out; its log line says why.
+6. **Testing a story alone.** In a checkout of the same release, run `node tools/packages/check.mjs <dir>/<key> --build --load`. That needs Playwright, and the story must be built first (check.mjs:210). With only the image, use `--stories-check`.
+7. **Privacy.** Every file a story's index entry lists is public: `serve()` asks for no password. `src/` is never served. Never put unpublished data in a story.
 
-## 5. SHARED ROOMS
-- Linked stories of one generation get the ray, press and grip lines and the collab helpers from one served text. "Identical in every story" then holds by construction for them. Pasted and older stories still bring their own copies, and the museum's collab round proves that such a copy still talks to the current relay.
-- Every device in a room loads the same package and shell from one site. Slice 6 compares the package fingerprint on join and turns a mismatch into the existing "Reload now" ask instead of a quiet disagreement.
-- Room keys keep the shell's FORMAT. One story's new state shape bumps that story's `v`, not the whole app's format.
-- A pasted story must keep the round trip (apply(state()) gives the same state), carry `v` and ignore unknown fields. check.mjs --load tests all three, and slice 6 adds one generic collab round for an unknown key.
-- What may differ: an old story's ray look and carrying feel next to a new story in the same session. Two devices in a room never differ, because they run the same build.
+## 4. The slices
 
-## 6. A STORY FROM SOMEONE ELSE
-The intake: `node tools/packages/intake.mjs <folder or zip>`. It never rebuilds. Step by step:
-1. story.json, the stamp and the key. The key is baked into HOST.register, so a clash is refused, not renamed.
-2. The api range, `needs` and the generation, and that every `//#use` line expands.
-3. The static scan, plus the warnings from slice 1.
-4. A headless load on the page and in a pretend headset: play, explore, a swap in and out, the state round trip, and the dispose audit.
-5. Scan, plus a line in order.json on Experiments.
-6. A bench `budget <key>` if a headset is idle.
-7. It prints a checklist for a person.
+| # | What changes | What the owner can try | Proof | Size |
+|---|---|---|---|---|
+| S0 | `//#use *` in parts.mjs: every part of that file, in file order, minus the names on a `//#skip` line; a listed `name~2` replaces `name`. The template and the 26 stories move to it once. The studio keeps its explicit lists. | nothing visible | all.mjs builds; `check.mjs <pkg> --load` for each story (about 26 × 9 s); smoke once before `main` moves; the automatic bench plan after the `dev` deploy | small-medium |
+| S1 | The relay's own stories (below) | a copy of hello as `mine` on a laptop relay, played and changed | below | medium-large |
+| S2 | `order` moves into story.json (whole numbers in steps of 10, ties broken by key, `intro` always last). `app` comes to mean "has `order`". order.json goes, and so does version.json's `packages` block. | the Stories screens look the same | the index is byte-identical to today's; `release.mjs --check`; smoke blocks for two ids, plus the tutorial-last check (smoke.mjs:15534) | small |
+| S6a | Shared docs lists leave git (with S2). docs/narration.md is git-ignored and made on demand. Each story's section of docs/agents/stories.md moves to its README.md. README.txt's per-story lines and docs/narration-timings.txt go. The AGENTS.md table becomes a pointer to a new `tools/stories.mjs --table`. say.json entries move to `src/say.json`. | none | `--table` prints 26 rows; `voice/check.mjs` for one story | medium |
+| S3a | `packages/index.json` is built at deploy: by a Pages Action, in the Docker build, and by `tools/lib/ensure-built.mjs` for the tools | two story branches merge cleanly | live.mjs, update.mjs, smoke once before `main` | medium |
+| S3b | The same for `main.js` and `minis.js` | an engine edit is a one-file diff | before anything is removed: the deploy build is byte-identical to the committed files (`all.mjs --check`) | medium |
+| S4 (optional) | One builder, `tools/packages/build.mjs`, driven by `src/build.json` (sets, overrides, imports with cut and wrap). The 26 build.mjs files go. The relay then runs no code from a folder at build time. | nothing visible | each main.js is byte-identical | large |
+| S6b (optional) | Per-story test tables move into each story's `src/test.json`: collab `STORIES`, `SFX_PICK`, `MANY`, `LIVE` | none | `--list` on the suites | medium |
+| S7, S8 (optional) | S7: the shell's per-story cases become fields. S8: a password-protected upload to a relay. | | | |
 
-Only a person can judge:
-- science and wording (hedges, spelling, no 2D chart chapters);
-- data and permissions (no patient data, no authors' raw files);
-- how sound and voices sound, and comfort;
-- the keepClear 0.35 m;
-- frame time beyond the budget.
+Order: S0 and S1 can start now. Do S0 before taking a colleague's story. Then S2 with S6a, then S3a, then S3b.
 
-The plain truth about trust: a pasted story runs in the page with full rights. It can read the relay password (localStorage relayTokens, shared.js l.323), call any HOST member, send data anywhere and break the headset session. index.html has no Content-Security-Policy. A single renderer and XR session rule out an iframe sandbox. The plan protects against accidents, version drift and silent breakage. It does not protect against malice. That keeps your rule of 18 November: people you trust; others host their own copy.
+**S2 in detail.** Add `order` to `FIELDS` in scan.mjs (:64-69) and check.mjs. Readers of order.json to change:
+- release.mjs:61-70 (drop the fail at :64) and :111-118;
+- all.mjs:25;
+- stories.mjs:29;
+- scan.mjs:112-120;
+- smoke.mjs:75, :15536 and :20773;
+- move.mjs:55 and :79;
+- update.mjs:213, keeping order.json as a fallback for an old tree, and :118-122 (it reads `v.packages`).
 
-## 7. RISKS, AND THE SIGNS TO CHANGE COURSE
-- Linking costs load time. Since v219 a story loads as `<script src>` (HOST.loadSrc, index.html l.3123), which is compiled off the main thread with its compiled code kept. Linking with an inline script in the page would lose that. So the service worker links and caches the result under the package fp plus the engine fp, with inline linking only as a fallback when there is no service worker. Stop if a cold load on the Quest grows by more than about 300 ms, or offline breaks.
-- An engine change breaks linked stories silently. The parts share free names and nothing compiles them. contract.mjs refuses renames inside an open generation, and every engine change loads every linked package and the museum in the smoke suite. Stop if this misses real breakage twice.
-- Overrides blunt the gain. Change course (towards slice 7, the thinner layer) if slice 3 and the next few layer fixes still need most stories rebuilt.
-- The old HOST surface hardens. Rethink if keeping api 1 blocks a needed shell change twice, or the shims grow past about 15.
-- three.js: two versions cannot share one renderer. An upgrade from r128 retires every generation at once, and old stories would then be refused with a card.
+Put `order` on a line of its own, because narrate.mjs writes `len` into the same file.
 
-## 8. DECISIONS FOR THE OWNER
-1. How the shell links the layer: (a) in the service worker, with an inline fallback; (b) inline in the page; (c) keep pasting and only freeze the contract. Recommendation: (a), abandoned if cold load grows by more than 300 ms.
-2. When an old story breaks on a newer shell: (a) the shell adds a shim; (b) the story is refused with a card; (c) shim for a while, then refuse. Recommendation: (c), never more than about 15 shims.
-3. How long a generation or api level is served: (a) until you retire it; (b) six months; (c) the last two. Recommendation: (a), with a refusal card announced one release ahead in whatsnew.
-4. May old stories look and behave as built (their own cards, older sticks) beside new ones? (a) yes; (b) no, refuse them. Recommendation: (a).
-5. Who may be pasted in, and the relay password: (a) trusted colleagues on Experiments, and accept that they can read it; (b) the same, and move the password out of a story's reach later (an HttpOnly cookie from the relay). Recommendation: (a) now, (b) when a first outside story arrives.
-6. Is three.js r128 frozen for the life of engine 1? (a) yes; (b) no. Recommendation: (a).
+**S3a and S3b in detail.**
+- `all.mjs --stories` runs the package builds, then `lowpoly/build.mjs --only <keys>`, then scan.
+- `.gitignore` gets `packages/index.json`, then (S3b) `packages/*/main.js` and `packages/*/minis.js`.
+- The Dockerfile gets `RUN node tools/engine/all.mjs --stories` before `USER node`.
+- The Action builds, then publishes the tree with `CNAME` in it. The owner switches Pages to "GitHub Actions" once.
+- `tools/lib/ensure-built.mjs` runs that command when the index or a `main.js` is missing or out of date. It is called first by smoke, smoke-all, live, update, collab, audio, relay/test, bench.mjs, bench/test.mjs, overlay `put` (bench/cmd/overlay.mjs:127) and check.mjs.
+- `.claude/hooks/session-start.sh` runs the build too, so fresh checkouts and worktrees work.
+- `release.mjs --check` drops its `scan --check` (:175).
+- update.mjs builds both trees (:43-44).
+- publish.mjs commits only the folder: rewrite its GEN list (:80) and the steps at :161-175.
 
-## 9. WHOSE PARTS I TOOK
-- The runtime design is the backbone: linking at load time, generations, freezing, byte-identical proof, contract.mjs and engine 0 kept alive. I changed its mechanism, because HOST.load's usual path is `<script src>`, not inline. That is why the service worker links.
-- From the contract design: the museum seeded from git, the `built` stamp, refusal reasons, the error boundary, the dispose audit and intake's key rule. I did not take its "all 25 are level 2 today". Every story.json says api 1, and `needs` 270 already marks the hosted Stories screen.
-- From the shell-layer design: the frozen HOST surface list with a smoke check, per-story `v` and the fingerprint compare in rooms, and its port as the optional later slice 7.
-- Left out: the shell-layer design as the main road. It means porting 25 stories, with frame-time risk on the heavy ones and an API that is not narrow (pass overrides 11 names). I also left out its CSP guard: inline scripts and image loads leave it a speed bump, not a lock.
-- Left out: a developer-mode museum toggle. The bench overlay does the same job without new shell code.
+### S1 in detail (a builder can start tomorrow)
 
-Facts checked: index.html l.3162 and l.3174 (storyApi, refusal), l.3084-3149 (HOST.load and HOST.loadSrc), l.6192 (useHome); docs/agents/packages.md l.85-88 (why v219 used a script element); shared.js l.323 (relayTokens); no CSP in index.html; `git log` of packages/hello/main.js (f2973252 is the last build before 899b7206); all 26 story.json have "api": 1; tools/bench/SPEC.md (an overlay carries package files only). No repository file was changed.
+**Files:**
+- relay/server.mjs:
+  - `--stories` in `OPT` (:53) and `HELP` (:100-179);
+  - the default `<scenes>/.stories` and the refusals, next to the `--scenes` checks (:270-300);
+  - the build before `listen`;
+  - in `serve()`, after the `s/<n>/` cut (:1708-1712), next to the overlay hook (:1717): `packages/index.json` answered as the git index plus the relay entries; `packages/<key>/<file>` for a relay key answered from the cache, only for `main.js` or a path in that entry's `files` (so never `src/`), with the dot-file and realpath rules of :1703-1727;
+  - `stories` in `/api/ping` (:1206);
+  - `GET /api/stories` behind `authOk()`;
+  - `--stories-check`;
+  - `makeOverlay` is given the merged index instead of `deployed()` (overlay.mjs:37). Relay keys stay refused by the overlay.
+- relay/stories.mjs (new, about 150 lines): find the subfolders, refuse taken keys, copy each folder to the cache, run its children with `execFile(node, ..., {env: {PATH}, cwd})`, keep the entries and statuses in memory, and log one line per story.
+- tools/packages/scan.mjs: `--dir <folder> --print` (JSON on stdout, never writes the file). The taken keys also include the git index's keys.
+- tools/lowpoly/build.mjs: `--dir <folder>`.
+- `.dockerignore`: `!tools/engine`, `!tools/packages` and `!tools/lowpoly` after `tools`.
+- Docs:
+  - relay/README.md: "Your own stories", which is section 3 above;
+  - relay/docs/operations.md: the volume;
+  - docs/agents/packages.md: a new section, then `node tools/docs/toc.mjs`;
+  - AGENTS.md: one line for the feature and the folder rule from section 5.
+
+**Steps:** 1, the scan and lowpoly options, with `--check` unchanged. 2, relay/stories.mjs. 3, hook it into the relay and the overlay. 4, tests. 5, docs.
+
+**Checks (relay/test.mjs, new):**
+- `mine`, a copy of hello, is listed and served;
+- `packages/mine/src/...` and dot files give 404;
+- a folder named `airports` is refused;
+- `s/1/packages/mine/main.js` is served;
+- a broken copy is left out, `/api/stories` gives its reason, and the others are still served;
+- a test build that writes `process.env`'s keys to a file shows no `COLLAB_TOKEN`;
+- with `--bench-overlay`, a page with the cookie still sees `mine`;
+- without `--stories`, the index is byte-identical to the file.
+
+Also: one headless page opens `#mine` and plays for 3 s; `node --check` on the changed files; `scan --check`; `release --check`; `docker build` where Docker exists (not checked whether it does).
+
+**Leaves alone:**
+- index.html, sw.js and shared.js, so no VERSION bump;
+- `--watch`;
+- cross-origin pages;
+- a password on relay stories;
+- the 15 old-style builds;
+- relay stories pasting from git stories;
+- setting up Coolify (the dev-relay try waits for decision 3).
+
+## 5. AGENTS.md rules that change
+
+- **New (with S1, so it is written down early):** "Adding, changing or removing a story touches only `packages/<key>/`: its order (`order` in story.json, from S2), its README.md (data, authors, permissions), its test hints. Never edit a shared list or table for one story. The one exception is a git story's state changing shape (`FORMAT`)."
+- **New (S0):** "A story takes every engine part (`//#use *`). `//#skip` and `name~2` only where it must differ, with a comment saying why."
+- **New (S1):** "A relay's stories folder holds story folders laid out as in git. The relay builds them into a cache with the app it serves, with no environment, and lists them only on its own address. The rules every change must keep hold for them too. The relay only warns."
+- **Built files table (S3a, S3b):** "`main.js`, `minis.js` and `packages/index.json` are built at deploy by `node tools/engine/all.mjs --stories`, never committed. Run it before serving a checkout." "Deployed by copying the folder" becomes "after that one Node command". "Commit both" stays for home.js, the studio, lowpoly.js and the examples.
+- **Testing, push to `dev`:** "`node tools/engine/all.mjs --stories` must succeed (a failed git story stops the deploy)". This replaces `scan --check`.
+- **"Rebuild the dependants":** "The deploy rebuilds every story."
+- **`FORMAT`:** unchanged, plus "a relay story keeps its own `v`".
+- **`needs`:** stays a hand-set floor in story.json.
+- **README.txt and narration-timings:** the per-story halves go. The story table becomes a pointer to `node tools/stories.mjs --table`.
+
+## 6. Risks, and the sign to change course
+
+- **S0 breaks a story through the paste order** (const before use). Sign: an error at load in check.mjs `--load`. Course: `//#skip`, or an order line in the parts file.
+- **The Pages Action fails, or Pages is not switched to it.** Sign: stories.lbi-netmed.com lags `main`. Course: decision 1(b).
+- **One broken git story blocks every deploy.** Sign: a red Action, or a failed Coolify build. Course: fix the story or revert it. Never change the deploy to "leave it out" for git stories.
+- **The relay's start build is slow.** Sign: stories more than 30 s late, or a failed health check (10 s, Dockerfile:17). Course: rebuild only folders whose source fingerprint changed.
+- **A checkout is served without a build.** Sign: 404 for main.js. Course: ensure-built, and the session hook.
+- **Until S4, a folder's build.mjs runs on the server** (with no environment). Sign: someone other than the host can write the folder. Course: bring S4 forward.
+- **Coolify's builder ignores the `!` lines** (not checked). Sign: the relay logs "no build tools". Course: a first Docker stage.
+
+## 7. The owner's decisions
+
+1. **How the main site is built.** (a) A GitHub Action; you switch Pages to it once. (b) A release step that commits the built files on `main` only. (c) The main relay serves the main site. Recommended: (a).
+2. **Relay stories: public or behind the password.** Recommended: public. Never put unpublished data in a story.
+3. **How a story reaches a hosted relay, and whether your relays get a volume** (`--stories /data/stories`). (a) By hand. (b) An upload button (S8). Recommended: (a).
+4. **Pages on one origin with a relay elsewhere.** Out of scope: it needs CORS on code, it gets no offline use, and the code would run beside every saved relay password (shared.js:323). Confirm.
+5. **The room-level check that both devices run the same build** (the earlier S5). Dropped as unasked: dev and main rarely build the same commit, so rooms across them would refuse. Confirm.
+
+## 8. Dropped from the earlier plans, and kept
+
+Dropped:
+- the museum, generations and frozen engines;
+- linking the engine at load time (`--linked`);
+- refusal cards for old builds;
+- a hand-set `needs` stamp written by the build;
+- S5.
+
+Kept:
+- the trust statement: the host trusts the code it serves;
+- `check.mjs --load` as the test a story outside git can run;
+- the things only a person can judge: science and wording, data and permissions, sound, comfort, keepClear, frame time.
+
+Not checked:
+- whether Coolify honours the `.dockerignore` exceptions;
+- how docs/props.md is generated;
+- whether the tutorial works without airports;
+- whether a device that ignores an apply with another `v` publishes its own state back.
+
+## 9. What changed after the critiques
+- New S0 (`//#use *`): engine changes were not "tools/engine only", and relay stories silently missed new parts (C1 f1; parts.mjs:28-33 and 899b720 checked).
+- S1: builds into a cache (story folder read-only), builds before listen (8 s cap), serves only listed files (never `src/`), runs children with `PATH` only, gives the overlay the merged index, adds `/api/stories` and `--stories-check`, runs check.mjs static rules as warnings, defaults to `<scenes>/.stories`, refuses a folder inside the app, and has no Coolify step.
+- Relay stories are never in `order`, so they are not `app` (whose card branch is unescaped, index.html:5359-5360) and sort after the git stories by key. Section 3.4 corrected.
+- The bench claim corrected: page performance run yes, cloud bench no (bench.mjs:311-315).
+- S2: steps of 10, ties by key, `intro` last, `app` = has `order`, the full list of order.json readers, release.mjs:64 fixed.
+- S3 split into S3a (index) and S3b (main.js, minis.js). `all.mjs --stories` never rebuilds home.js, the studio or lowpoly.js. Added `ensure-built.mjs` with its callers, the session hook, the Dockerfile order, `CNAME`, the publish.mjs rewrite, the `release --check` and cheap-check rewrite, and "a failed git story stops the deploy".
+- S6a (the docs lists, narration.md out of git, the `--table` tool marked new) moved forward with S2. The folder rule goes into AGENTS.md in S1.
+- `needs` stays a hand-set floor. The build-stamp idea dropped.
+- S5 dropped, and the `FORMAT` rule kept as today. S4, S6b, S7 and S8 marked optional.
+- Accepted and named: pasted-set changes are no longer visible in other stories' diffs.
+
+## 10. Not taken from the critiques
+- C2 f7 (S4's stamp breaks overlay.mjs:109): moot, because the build no longer stamps `needs`. Kept as a note for S4 only if a stamp comes back.
+- C2 f7 (`--watch` buildMap and all.mjs `uses()` need build.json): true, but S4 is optional now. It goes into S4's own brief, not this plan's text.
+- C2 f11 (S5 must gate publish per station, four record sites): moot, S5 dropped.
+- C1 6a ("chown 1000" for the bind mount): not needed. The folder is only read, and the cache lives in temp.
+- C1 "hold the index up to 20 s": replaced by building before listen with an 8 s cap. Holding the response past the page's 1.5 s and 4 s waits (index.html:6410-6416) would not help.
+- C2 f13 (guard that the Docker build does not change home.js or the studio): `all.mjs --stories` never runs those builds, so no guard is needed.
