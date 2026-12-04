@@ -6,6 +6,7 @@
 //        node packages/<key>/src/build.mjs --check  -> exits 1 if main.js is out of date, or if the program the shell puts
 //                                                      together from it differs from what the old build wrote
 //        node packages/<key>/src/build.mjs --full <file> -> writes the whole program (as the shell puts it together) to <file>
+//                                                      (- : to the standard output)
 //        --root <dir>: the app's folder, when this one is not inside it (a copy elsewhere)
 // v276, the pilot of the engine in the shell (docs/agents/shell.md, "Stories put together when they open"; story.json's
 // engine: 1): main.js is the story's own code with its //#use lines left in and a line //#from <area> before each engine
@@ -69,6 +70,7 @@ for (const f of ENGINE) full += expand(read(`engine/${f}.js`), f);
 let out = '//#from e1_head\n' + read('engine/e1_head.js').split('@@KEY@@').join(KEY).replace('//@@SETS@@\n', () => sets);
 for (const f of ENGINE) out += `//#from ${f}\n` + read(`engine/${f}.js`);
 const target = path.join(pkg, 'main.js'), name = `packages/${KEY}/main.js`;
+if (fi >= 0 && args[fi + 1] === '-') { fs.writeSync(1, full); process.exit(0); }   // (--full -: to the standard output, for a test)
 if (fi >= 0) {
   const f = path.resolve(args[fi + 1] || 'full.js');
   fs.writeFileSync(f, full);

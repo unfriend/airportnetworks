@@ -15797,6 +15797,79 @@ if (runs('layer')) {
     if (out.length) errors.push(...out.map(o => 'layer: ' + o));
   });
 }
+// engine (v276; docs/agents/shell.md, "Stories put together when they open"): airports' main.js is its own code and the
+// shell puts the program together with engine.js when it opens. In a page of its own: a story without engine (the
+// tutorial) opened first never loads engine.js; airports then loads it, and the program the page ran (the Blob its
+// loader made, caught at URL.createObjectURL) has the fingerprint of the whole program its build writes in Node from the
+// same sources (packages/airports/src/build.mjs --full -), its own text the index's; an engine whose api is below the
+// story's gives the refusal sentence and leaves the page usable (airports opens again once the engine fits)
+if (runs('engine')) {
+  await step('engine: airports put together by the shell when it opens, the same program as its build writes, no engine.js for a story without engine, an engine too old refused', async () => {
+    const { execFileSync } = await import('node:child_process'), path = await import('node:path');
+    const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(import.meta.url)), '..');
+    const whole = execFileSync(process.execPath, [path.join(ROOT, 'packages', 'airports', 'src', 'build.mjs'), '--full', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 });
+    const fpOf = t => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+      a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+      return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0'); };
+    const want = fpOf(whole);
+    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), ep = await ctx.newPage(), out = [];
+    ep.on('pageerror', e => out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
+    ep.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) out.push('console: ' + m.text().slice(0, 200)); });
+    try {
+      await ep.goto(base + 'index.html?nosw#tutorial&t=0');
+      const built = k => ep.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), k, { timeout: 180000 });
+      await built('tutorial');
+      const asked = () => ep.evaluate(() => performance.getEntriesByType('resource').filter(e => /\/engine\.js(\?|$)/.test(e.name)).length);
+      // 1. a story without engine: engine.js neither loaded nor fetched
+      const one = await ep.evaluate(() => ({ engine: !!HOST.engine, loaded: HOST.mods.loaded(), tut: (HOST.packages.get('tutorial') || {}).engine, air: (HOST.packages.get('airports') || {}).engine }));
+      if (one.engine || one.loaded.includes('engine') || (await asked())) out.push(`1. the tutorial (no engine) loaded engine.js: ${JSON.stringify(one)}, fetched ${await asked()} times`);
+      if (one.tut !== undefined || one.air !== 1) out.push(`1. the index entries' engine: tutorial ${one.tut}, airports ${one.air} (want none and 1)`);
+      // 2. airports: engine.js loaded, the Blob the loader ran is the whole program
+      await ep.evaluate(() => {
+        const mk = URL.createObjectURL;
+        window.__blobs = [];
+        URL.createObjectURL = function (b) { const u = mk.call(URL, b); if (b && /javascript/.test(b.type || '')) window.__blobs.push({ u, b }); return u; };
+        window.__mkURL = mk;
+      });
+      await ep.evaluate(() => HOST.start('airports'));
+      await built('airports');
+      const two = await ep.evaluate(async () => {
+        URL.createObjectURL = window.__mkURL;
+        const B = window.__blobs, pk = HOST.packages.get('airports');
+        const own = await (await fetch(pk.base + 'main.js?v=' + pk.fp)).text();
+        const ran = B.length ? await B[B.length - 1].b.text() : '', cut = ran.lastIndexOf('\n//# sourceURL=');
+        const prog = cut >= 0 ? ran.slice(0, cut) : ran;
+        return { n: B.length, ranFp: HOST.fingerprint(prog), tail: ran.slice(cut + 1, cut + 200), assembledFp: HOST.fingerprint(HOST.engine.assemble(own, HOST.engine.parts, HOST.engine.kit)),
+          ownFp: HOST.fingerprint(own), indexFp: pk.files['main.js'], hostFp: HOST.fp.airports, api: HOST.engine.api, loaded: HOST.mods.loaded(),
+          from: /^\/\/#from /m.test(own), key: HOST.cur.peek('KEY'), revoked: await fetch(B.length ? B[B.length - 1].u : 'blob:none').then(() => false, () => true) };
+      });
+      if (two.n !== 1) out.push(`2. airports' loader made ${two.n} script Blobs, want 1`);
+      if (two.ranFp !== want) out.push(`2. the program the page ran has fingerprint ${two.ranFp}, the build's whole program ${want}`);
+      if (two.assembledFp !== want) out.push(`2. HOST.engine.assemble(the fetched main.js) gives ${two.assembledFp}, want ${want}`);
+      if (!/^\/\/# sourceURL=http.*\/packages\/airports\/main\.js\?v=[0-9a-f]{16}$/.test(two.tail)) out.push(`2. the program's sourceURL line: ${JSON.stringify(two.tail)}`);
+      if (two.ownFp !== two.indexFp || two.hostFp !== two.ownFp) out.push(`2. fingerprints: own text ${two.ownFp}, index ${two.indexFp}, HOST.fp ${two.hostFp} (want all the same)`);
+      if (two.api !== 1 || !two.loaded.includes('engine') || !two.from || two.key !== 'airports') out.push(`2. ${JSON.stringify({ api: two.api, loaded: two.loaded, from: two.from, key: two.key })}`);
+      if (!two.revoked) out.push('2. the program\'s Blob URL was not revoked after the load');
+      console.log(`  engine: whole program ${whole.length} characters, fingerprint ${want}; the page ran ${two.ranFp}; own text ${two.ownFp}`);
+      // 3. an engine whose api is below the story's: refused with the sentence, the page usable, airports again once it fits
+      const three = await ep.evaluate(async () => {
+        await HOST.start('tutorial');
+        const pk = HOST.packages.get('airports');
+        delete HOST.loaded.airports; pk.engine = 2;
+        await HOST.start('airports');
+        const line = (document.getElementById('ldLine') || {}).textContent || '';
+        const r = { line, cur: HOST.curKey, busy: !!HOST.busy };
+        pk.engine = 1;
+        return r;
+      });
+      if (!/The Airports story needs a newer version of the app/.test(three.line)) out.push(`3. an engine of api 1 for a story asking 2 said ${JSON.stringify(three.line)}`);
+      if (three.busy) out.push(`3. the page stayed busy after the refusal: ${JSON.stringify(three)}`);
+      await ep.evaluate(() => HOST.start('airports'));
+      await built('airports');
+    } finally { await ctx.close(); }
+    if (out.length) errors.push(...out.map(o => 'engine: ' + o));
+  });
+}
 // packages order (v190; docs/packages-migration.md): the Stories screens follow the order each story.json names (4
 // December 2026; packages/order.json before), which the index carries. The main set (the
 // page's cards, HOST.list, which the headset's Stories screen and Arrange all read) is its keys whose package is on the
