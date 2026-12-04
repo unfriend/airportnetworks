@@ -682,6 +682,156 @@ effect on used 17 of 17.
 **Not measured**: a real press; a worn headset; how anything feels or sounds; any story other than airports, lbi and flock
 for openings; the dive's lobules; `bench.mjs whole` runs; any second run of an arm job.
 
+## 12. The layer on the Quest, 4 December 2026: the layered example story against its pasted twin (v275)
+
+One Quest 3 (`qt3r5nuh`) in bench mode, release networks-v275, 120 Hz, nobody wearing it. One A/B job, one round, no second
+job. The headset was still on v274 after the gate opened, so `send open --to adb` (`20261204-124612-soap`, done) reloaded
+it onto v275. The automatic plan posted six jobs at once; all six were cancelled (`124637-fcyx`, `124636-qaol`,
+`124636-9v3c`, `124636-0d6d`, `124635-nxmn`, and the running part 1 of 6, `124635-74hj`).
+
+**What was run.** Job `20261204-124832-ragi`, queued 12:48:32, ended 12:53:24: 47 steps, all ok, none failed, `errs` 0
+everywhere. Final report: release networks-v275, served networks-v275, shell 79fc23cba0880297. hello's fingerprint
+6cdf76be0827756c is the same in the job's `expect`, in `packages/index.json` and in the report; every "open hello" step
+answered 6cdf76be. Four arms in the order A B B A (A is the twin, B the layered body), each a 20.1 s story stretch (after
+chapter 1 plays) and a 15 s pretend-ray sweep in explore. Draw load was the same in every arm: 29,404 triangles in story,
+29,416 in rays; 17.8 and 18.6 draw calls a frame.
+
+| arm | switch (`hello.layer`) | ran | modules loaded | layer api | hello load ms |
+|---|---|---|---|---|---|
+| A1 | false | twin | occlusion ships notes perfRun bench | 0 | 255 |
+| B2 | true | layer | occlusion ships notes perfRun bench layer | 1 | 287 |
+| B3 | true | layer | same | 1 | 204 |
+| A4 | false | twin | occlusion ships notes perfRun bench layer | 1 | 254 |
+
+layer.js first appears in B2 (its load includes fetching the file). A4 ran the twin although layer.js was still loaded:
+the module stays for the page's life and the switch is read only as a story starts. The probe was right in every arm.
+
+**Frames** (ms; GPU and CPU are the adb helper's vrapi row for the step).
+
+| arm | seg | frames | mean | p50 | p95 | p99 | longest | missed | longest stall | js ms/frame | GPU / CPU | fps (vrapi) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A1 | story | 2399 | 8.37 | 8.37 | 9.22 | 10.18 | 17.30 | 10 | 17.3 | 1.53 | 45% / 38% | 120.0 |
+| A1 | rays | 1795 | 8.36 | 8.38 | 9.12 | 9.83 | 15.62 | 4 | 41.8 | 1.44 | 45% / 37% | 120.6 |
+| B2 | story | 2395 | 8.38 | 8.36 | 9.22 | 10.47 | 16.80 | 14 | 26.6 | 1.61 | 45% / 37% | 119.6 |
+| B2 | rays | 1797 | 8.35 | 8.36 | 9.07 | 9.66 | 15.02 | 2 | 29.7 | 1.48 | 45% / 36% | 120.5 |
+| B3 | story | 2394 | 8.39 | 8.36 | 9.23 | 10.43 | 19.19 | 16 | 54.0 | 1.59 | 45% / 36% | 119.7 |
+| B3 | rays | 1796 | 8.35 | 8.34 | 9.13 | 9.51 | 32.76 | 5 | 45.8 | 1.46 | 45% / 36% | 120.2 |
+| A4 | story | 2396 | 8.38 | 8.36 | 9.25 | 10.29 | 17.17 | 13 | 17.2 | 1.57 | 45% / 37% | 119.8 |
+| A4 | rays | 1797 | 8.35 | 8.36 | 9.13 | 9.56 | 18.11 | 3 | 30.7 | 1.45 | 45% / 37% | 120.1 |
+
+The longest stall is a different measure from the longest frame and the two disagree both ways (A1 rays: 41.8 ms stall,
+15.6 ms longest frame; B3 story: 54 ms stall, 19.2 ms longest frame). Single hitches occur in A and in B and are not read
+as a layer effect. A 32.8 ms frame appears only in B3 rays (A4's longest is 18.1), a single late frame; no arm is free of
+stalls. Pretend-ray hovers: 857 (A1), 858 (B2), 853 (B3), 857 (A4); 0 presses. Battery 42 C in every row.
+
+**A against B** (medians of each kind's two segments) beside the spread inside each kind.
+
+| seg | quantity | A (A1 / A4) | B (B2 / B3) | B minus A | spread in A | spread in B |
+|---|---|---|---|---|---|---|
+| story | mean | 8.37 / 8.38 | 8.38 / 8.39 | +0.01 | 0.01 | 0.01 |
+| story | p50 | 8.37 / 8.36 | 8.36 / 8.36 | -0.00 | 0.01 | 0.00 |
+| story | p95 | 9.22 / 9.25 | 9.22 / 9.23 | -0.01 | 0.03 | 0.01 |
+| story | missed | 10 / 13 | 14 / 16 | +3.5 (11.5 to 15) | 3 | 2 |
+| story | js ms/frame | 1.53 / 1.57 | 1.61 / 1.59 | +0.05 (1.55 to 1.60) | 0.04 | 0.02 |
+| story | GPU | 45 / 45 | 45 / 45 | 0 points | | |
+| rays | mean | 8.36 / 8.35 | 8.35 / 8.35 | -0.01 | 0.01 | 0.00 |
+| rays | p50 | 8.38 / 8.36 | 8.36 / 8.34 | -0.02 | 0.02 | 0.02 |
+| rays | p95 | 9.12 / 9.13 | 9.07 / 9.13 | -0.02 (9.125 to 9.10) | 0.01 | 0.06 |
+| rays | missed | 4 / 3 | 2 / 5 | -0.5 | 1 | 3 |
+| rays | js ms/frame | 1.44 / 1.45 | 1.48 / 1.46 | +0.02 | 0.01 | 0.02 |
+| rays | GPU | 45 / 45 | 45 / 45 | 0 points | | |
+
+- Mean, p50, p95 and GPU: every A-to-B difference is at most 0.02 ms and 0 GPU points. That is inside the spread between
+  the two arms of the same kind (p95 up to 0.06 ms), so none of it is called real.
+- Script time is the one quantity that does not sit cleanly inside the noise. B is above A in both segments, and in the
+  story segment both B arms (1.59, 1.61) sit above both A arms (1.53, 1.57). The mean gap is about 0.05 ms a frame (about
+  3%); the smallest gap between an A and a B arm is 0.02 ms. In rays the gap is 0.02 ms and the arms touch (B 1.46 against
+  A 1.45). With two arms a kind a clean split like this happens by chance 1 time in 6 (one-sided), so it is not a proven
+  cost. It is a possible cost of up to about 0.05 ms of script a frame, and it does not show in frame time, missed frames
+  beyond noise, or GPU.
+- Missed frames, story: B 14 and 16, A 10 and 13. The difference (+3.5 on 11.5) is about one standard error of counts this
+  size (about 3.6). In rays the misses are alike (A 4 and 3, B 2 and 5).
+- Drift. Order A B B A. Story means 8.37, 8.38, 8.39, 8.38; rays means 8.36, 8.35, 8.35, 8.35: no monotone drift, and a
+  straight-line drift would cancel. The visible pattern is a hump: story js 1.53, 1.61, 1.59, 1.57; story missed 10, 14,
+  16, 13; rays js 1.44, 1.48, 1.46, 1.45. The two middle arms are the B arms, so a curved drift (warming then cooling) and a
+  small layer cost look the same here, and A B B A cannot tell them apart.
+
+**Pictures.** Picture 1 (A1) and picture 2 (B2) show the same scene: the "Six handshakes" panel tilted at left (Network tab,
+"None" rewiring, "Tilted" view; handshakes 2.0, at most 15, friends' friends 50%, shortcuts 0, A to B 15), at right the
+ring of 60 beads, the cyan marker, the pretend ray, the light blob and the orange plate. A pixel comparison (difference
+over 40 grey levels) found 0 differing pixels in the panel region and 784 in the ring region (about 1.6%, all inside the
+ring and its beads: the sweep's different ray position and bead highlights). Nothing is missing from either.
+
+**Verdict by the plan's rule.** Story: SAME. Rays: SAME. p50 within 0.1 ms (0.00 and 0.02), p95 within 0.3 ms (0.01 and
+0.02), GPU within 5 points (0), probe right in every arm, no failed step, no picture differs. Missed frames in the story
+segment are borderline: B's median is 15 and A's 11.5, a difference of 3.5. That passes "a quarter" of B's 15 (3.75), which
+is how `rd.mjs` reads the rule; it fails "a quarter" of A's 11.5 (2.9) and "within 2". Read as one standard error it is
+SAME. Under the strictest reading the story segment would be OPEN and the plan would allow one second job; none was
+queued, as one re-run would not settle a difference of 3.5 in counts of that size.
+
+**The sentence this supports.** In one 47-step job on the Quest 3 (networks-v275, 120 Hz, nobody wearing it), the layered
+body of the example story (hello) and its pasted twin gave the same frame time (means 8.35 to 8.39 ms, p50 and p95 within
+0.02 ms between the two, 45% GPU-busy in all, no failed step, same picture) in a 20 s story stretch and a 15 s pretend-ray
+stretch; the layered body used about 0.05 ms more script a frame in the story stretch and had a few more missed frames
+there (14 and 16 against 10 and 13), neither proven to be real.
+
+**Every story on v275** (`run dev`: page part `20261204-125346-zpjq`, cdk5, 4 steps; `20261204-125347-0qb0`, 199 steps;
+`20261204-125348-kvrd`, 27 steps; all ok, none failed, about 22 minutes). The v274 columns are the five update jobs of
+11:37 UTC on the earlier release (`tbiy`, `2eit`, `3pye`, `xohr`, `e2cj`; 40 to 45 steps each, all ok), run about an hour
+before the A/B, not in this session. Mean ms / missed frames; "ch 2" a chapter-2 stretch after 2 s, "into" 4 s before
+chapter 2 played into it.
+
+| story | v275 ch 2 | v275 into | v274 ch 2 | v274 into |
+|---|---|---|---|---|
+| airports | 8.36 / 2 | 8.39 / 9 | 8.42 / 12 | 8.36 / 4 |
+| lbi | 8.39 / 8 | 8.42 / 13 | 8.45 / 14 | 8.41 / 11 |
+| nmd | 8.35 / 3 | 8.41 / 11 | 8.35 / 3 | 8.39 / 8 |
+| endo | 8.41 / 11 | 8.39 / 8 | 8.42 / 12 | 8.37 / 6 |
+| pet | 8.33 / 0 | 8.38 / 6 | 8.34 / 0 | 8.38 / 8 |
+| micro | 8.38 / 6 | 8.39 / 8 | 8.35 / 2 | 8.36 / 4 |
+| ovary | 8.40 / 11 | 8.37 / 5 | 8.40 / 11 | 8.37 / 5 |
+| qubits | 8.35 / 2 | 8.41 / 12 | 8.36 / 3 | 8.41 / 11 |
+| mutation | 8.40 / 10 | 8.41 / 11 | 8.43 / 12 | 8.37 / 5 |
+| topo | 8.39 / 10 | 8.39 / 8 | 8.37 / 7 | 8.42 / 13 |
+| pass | 8.36 / 3 | 8.38 / 6 | 8.38 / 6 | 8.37 / 5 |
+| soil | 8.40 / 11 | 8.41 / 10 | 8.37 / 5 | 8.39 / 8 |
+| cdk5 | 8.40 / 10 | 8.40 / 9 | 8.40 / 10 | 8.39 / 7 |
+| exposome | 8.37 / 5 | 8.41 / 11 | 8.36 / 4 | 8.39 / 9 |
+| proteins | 8.35 / 2 | 8.37 / 5 | 8.33 / 0 | 8.41 / 11 |
+| spatial | 8.40 / 11 | 8.39 / 8 | 8.44 / 17 | 8.45 / 16 |
+| ppicell | 8.37 / 7 | 8.42 / 14 | 8.35 / 2 | 8.43 / 13 |
+| flock | 8.38 / 6 | 8.36 / 4 | 8.35 / 2 | 8.39 / 8 |
+| robots | 8.40 / 12 | 8.43 / 13 | 8.37 / 5 | 8.44 / 18 |
+| tutorial | 8.39 / 8 | 8.42 / 12 | 8.39 / 7 | 8.38 / 7 |
+
+Also on v275 (`kvrd`): crowds chapter 1 8.41 / 17 missed (js 1.33); the studio's bliss-xp example 8.45 / 21 missed (js
+3.20). The airports occlusion-on stretch was 8.39 / 4 on v275 (8.40 / 5 on v274). Frame means sit at the refresh, 8.33 to
+8.43 on v275 (20 stories; 8.45 with the studio example) and 8.33 to 8.45 on v274. GPU-busy was 41 to 79% by story (endo
+79%, soil 76%, ppicell 76%, nmd 67%; every other story 41 to 70%) with CPU 35 to 39%. A mean near the refresh says only
+that frames were on time; headroom is in the GPU row. The change between v274 and v275 is at most 0.06 ms in a stretch
+mean (airports ch 2, lbi ch 2, spatial "into"). Missed counts differ by up to 10 between the two runs of the same unchanged
+story (airports ch 2: 12 to 2; spatial ch 2: 17 to 11; robots ch 2: 5 to 12): the noisy figure, with no story-wide trend.
+Script ms was lower on v275 in 24 of 40 stretch pairs and within 0.1 ms in all but the first lbi, airports and endo
+values (read from the table, not totalled further). The runs covered the 20 ordered stories, crowds and the studio's
+bliss-xp example; cellstress, dive, hello and zoom were not played by either run.
+
+**The release note.** `whatsnew.json` (v275, `untested`) says the layered example "has not run on the Quest yet" and that the
+frame-time comparison is "planned". This job has now run it there, nobody wearing the headset, so that sentence is out of
+date. The line "Nobody has worn the headset with the switch on" still holds. The note was not edited.
+
+**What stays open.** Whether the 0.05 ms a frame of extra script in B is a cost or a mid-job hump (it would need an order
+such as A B A B B A, more arms, or the same job again; one more job alone could not settle it, and it does not reach frame
+time or GPU). Missed frames in the story segment (+3.5, borderline, about one standard error).
+
+**What this job could show:** about 0.03 ms in mean frame time, 0.05 ms in p50, 0.1 ms in p95, 5 points of GPU-busy (whole
+points), and about 8 or more missed frames in 20 s; script time down to about 0.05 ms a frame, only as a hint. A frame mean
+cannot go below the refresh (8.33 ms), so at 45% GPU a small cost shows only in script time and misses.
+
+**Not measured**: a worn headset (real controllers, pointing, grabbing, placing, the sticks, comfort, sound; the rays were a
+pretend sweep with 0 presses); a shared room; a whole-story run in layer mode; the first seconds after a story starts (every
+measure begins 10 s after the open); the load itself beyond one open per arm (204 to 287 ms); anything under 0.1 ms in p95;
+more than two arms of each kind; the other 25 stories (they do not load layer.js). How anything sounds: unheard.
+
 ## Earlier in the same session
 
 On v264 and v265 (in `docs/session-2026-12-02.md`): the three rebuilt stories hold the same frame time as before
