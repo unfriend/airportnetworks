@@ -3090,7 +3090,8 @@ HOST.load = function (key, fresh) {
   const pk = this.packages.get(key), url = pk ? pk.base + 'main.js?v=' + pk.fp : 'stories/' + key + '.js';
   if (pk && pk.refused) return Promise.reject(new Error(`The ${pk.title} story needs a newer version of the app`));
   const own = pk && !fresh && /^[0-9a-f]{16}$/.test(pk.files['main.js'] || '');
-  const p = own ? this.loadSrc(key, pk, url) : (async () => {
+  // (v276: a package whose index entry says engine is put together when it opens, HOST.loadLate; any other as before)
+  const p = pk && pk.engine ? this.loadLate(key, pk, url, fresh) : own ? this.loadSrc(key, pk, url) : (async () => {
     let txt;
     try {
       const r = await fetch(fresh ? url + (pk ? '&' : '?') + 'fresh=' + Date.now() : url, { cache: fresh ? 'no-store' : 'default' });
@@ -3122,19 +3123,20 @@ HOST.load = function (key, fresh) {
   return p;
 };
 // (HOST.load's usual path for a package: a script element; its handlers are properties and its error listener the
-// shell's, so a story change takes neither)
-HOST.loadSrc = function (key, pk, url) {
+// shell's, so a story change takes neither. src and fp: HOST.loadLate's, the put-together program's Blob URL and the
+// fingerprint of the story's own text)
+HOST.loadSrc = function (key, pk, url, src, fp) {
   return new Promise((res, rej) => {
     const was = this.factories[key];
     delete this.factories[key];
     let err = '';
     const s = document.createElement('script'), abs = new URL(url, location.href).href;
-    const onErr = ev => { if (!ev.filename || ev.filename === abs) err = (ev.error && ev.error.message) || ev.message || 'an error'; };
+    const onErr = ev => { if (!ev.filename || ev.filename === abs || (src && ev.filename === src)) err = (ev.error && ev.error.message) || ev.message || 'an error'; };
     const done = () => { window.removeEventListener('error', onErr); s.onload = s.onerror = null; s.remove(); };
     const q = this.quiet;
     this.quiet = true;
     try { window.addEventListener('error', onErr); } finally { this.quiet = q; }
-    s.async = true; s.src = url;
+    s.async = true; s.src = src || url;
     s.onload = () => {
       done();
       if (!this.factories[key]) {
@@ -3142,13 +3144,35 @@ HOST.loadSrc = function (key, pk, url) {
         rej(new Error(`The ${key} story's file did not run (${err || 'it registered no story'})`));
         return;
       }
-      this.fp[key] = pk.files['main.js'];
+      this.fp[key] = fp || pk.files['main.js'];
       this.packages.ran(key, pk.fp);
       res(true);
     };
     s.onerror = () => { done(); if (was && !this.factories[key]) this.factories[key] = was; rej(new Error('Could not load the ' + key + ' story')); };
     document.body.appendChild(s);
   });
+};
+// (v276) A story put together when it opens (its index entry's engine, story.json's; docs/agents/shell.md, "Stories put
+// together when they open"): its main.js is its own code with //#from and //#use lines, fetched as text (at the usual
+// path's address, which the service worker answers, or past every cache when fresh); engine.js comes through HOST.mods
+// and puts the program together (HOST.engine.assemble), which runs as a script element whose src is a Blob URL, so its
+// compile stays off the frame as loadSrc's does. No engine, or one whose api is below the story's, is the refusal of a
+// story too new for this app. HOST.fp is the fingerprint of the story's own text, so a live update compares as before
+HOST.loadLate = async function (key, pk, url, fresh) {
+  let txt;
+  try {
+    const r = await fetch(fresh ? url + '&fresh=' + Date.now() : url, { cache: fresh ? 'no-store' : 'default' });
+    if (!r.ok) throw new Error(String(r.status));
+    txt = await r.text();
+  } catch (e) { throw new Error('Could not load the ' + key + ' story'); }
+  const fp = this.fingerprint(txt);
+  if (fresh && this.factories[key] && fp === this.fp[key] && this.packages.ran(key) === pk.fp) return false;
+  const E = await this.mods.load('engine');
+  if (!E || typeof E.assemble !== 'function' || !(E.api >= pk.engine)) throw new Error(`The ${pk.title} story needs a newer version of the app`);
+  let prog;
+  try { prog = E.assemble(txt, E.parts, E.kit); } catch (e) { throw new Error(`The ${key} story's file did not run (${e.message})`); }
+  const src = URL.createObjectURL(new Blob([prog + '\n//# sourceURL=' + new URL(url, location.href).href], { type: 'text/javascript' }));
+  try { return await this.loadSrc(key, pk, url, src, fp); } finally { URL.revokeObjectURL(src); }
 };
 // ---------------------------------------------------------- story packages --
 // A story in a folder of its own, packages/<key>/ (tools/packages/SPEC.md, docs/agents/packages.md): story.json, main.js
@@ -3174,7 +3198,7 @@ HOST.packages = (function () {
     const files = o.files && typeof o.files === 'object' && !Array.isArray(o.files) ? o.files : {};
     if (!HEX.test(files['main.js'] || '')) return null;
     const title = str(o.title), kick = str(o.kick, 'Story package'), me = HOST.shell;
-    const old = o.api > HOST.storyApi || (Number.isInteger(o.needs) && !!me.id && o.needs > me.n);
+    const old = o.api > HOST.storyApi || (Number.isInteger(o.needs) && !!me.id && o.needs > me.n) || (o.engine !== undefined && !(Number.isInteger(o.engine) && o.engine >= 1));
     const m = { key: o.key, kick, title, col: COL.test(o.col) ? o.col : '#8fd3ff', desc: str(o.desc, ''),
       page: str(o.page, title + ': ' + kick), brand: str(o.brand, title), sub: str(o.sub, kick), aria: str(o.aria, 'Interactive 3D story: ' + title),
       thing: str(o.thing, 'scene'), loading: str(o.loading, 'Loading ' + title), len: old ? 'Needs a newer version of the app' : str(o.len, ''),
@@ -3185,6 +3209,7 @@ HOST.packages = (function () {
     if (typeof o.minis === 'string' && /^[a-z0-9][a-z0-9_-]*\.js$/.test(o.minis) && HEX.test(files[o.minis] || '')) m.minis = o.minis;   // (its miniatures: HOST.lowpoly)
     if (P.order.includes(o.key)) m.app = true;
     if (Number.isInteger(o.needs)) m.needs = o.needs;
+    if (Number.isInteger(o.engine) && o.engine >= 1) m.engine = o.engine;   // (v276: put together when it opens, HOST.loadLate; another engine value is refused above)
     if (old) m.refused = true;
     if (typeof o.version === 'string') m.version = o.version.slice(0, 60);
     if (typeof o.authors === 'string') m.authors = o.authors.slice(0, 300);
