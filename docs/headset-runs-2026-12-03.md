@@ -338,8 +338,9 @@ which hide the pinch from the warming only (a `gamepad` with both buttons unpres
 script's length; the draws and uploads untouched). On the fresh page the mask took only at the third try (it had to
 cover the session's `inputSources` too, and wait 6 s). Two later probes (`20261204-063759-4s3p`, `-064128-77in`, on
 v271 while airports played, 15 and 18 s) caught no stuck button: both sources hands, buttons 0 and 1 up, the ray and
-grip poses present but emulated, the wrist joint's pose present, three.js's controller groups visible, `why` none. So
-tracking does not tell a stuck hand from a resting one; v272 limits a hold to 5 s instead (shell.md, "The hold limit").
+grip poses present but emulated, the wrist joint's pose present, three.js's controller groups visible, `why` none.
+Nothing was stuck in them and nobody wore the headset, so they could not say whether tracking separates a stuck hand
+from a resting one; v272 limits a hold to 5 s instead (shell.md, "The hold limit").
 
 **The masked numbers, with the cold arm beside them** (airports: 2 s of control, the cards rebuilt undrawn by a flip
 of the menu's set, 100 frames, then "during", 5 s of frames while the cards warm or not, then the first opening's
@@ -379,7 +380,7 @@ not take, `20261204-060148-wnls` and `-060242-gbkz`, opened at 27.1 and 37.3 ms 
 - **The longest frame at the opening: no gain established.** The runs where nothing was warmed range from 21.4 to 58.8
   ms; the masked ones 15.3 to 21.9, and 31.3 on the fresh page, inside that range. The opening's second frame is 15 to
   34 ms in every arm (cold 21.4 / 34.1 / 21.6 / 19.9; masked 19.2 / 19.8 / 15.3, lbi 20.9, fresh page 31.3): the
-  story's own panel switching to its Stories pane, not the cards. The robust gains are 0 cards drawn, no new texture,
+  the cards are not its cause; what is has not been found. The robust gains are 0 cards drawn, no new texture,
   fewer frames over 12 ms and a lower mean.
 - **lbi's `why: build` was never seen**: lbi's load ended before the script's first frame in every arm (1.8 to 2.5 s);
   unmasked, `handsBusy` answered first; masked, `why` was empty for 688 frames. That the hold works during a build is

@@ -441,7 +441,7 @@ function onGpu(P) {
 // (v271) a trigger or grip held on either hand, a gamepad's or a pinch's (the session's select and squeeze events): a
 // press or a carry may be on (the story's own; the home cannot see its carry). (v272) Only for WARM.hold ms of one
 // unbroken hold on that hand, from when a due step first saw it: on the Quest 3 lying unworn (4 December 2026) a hand's
-// button 0 read pressed for good, its pose reported as any resting hand's, so v271 never warmed there; a longer hold is
+// button 0 read pressed for good (why not known), so v271 never warmed there; a longer hold is
 // taken as stuck or forgotten (warming during a real carry measured about +0.3 to 0.5 ms of p95 for its 1.5 s)
 function handsBusy(now) {
   const lim = H.wHold != null ? H.wHold : WARM.hold;
@@ -479,7 +479,8 @@ function warmTick(s, now, away) {
   const dt = H.wLast ? now - H.wLast : 0;
   H.wLast = now; H.wGap++;
   if (dt > 0.5) H.wMin = H.wMin ? Math.min(dt, H.wMin * 1.02) : dt;   // (the shortest frame of late: it creeps up 2 % a frame)
-  if (HOST.cur !== H.wCur) { H.wCur = HOST.cur; H.wAt = now + WARM.wait; H.wUp = null; }   // (a story's first frame here)
+  if (HOST.cur !== H.wCur) { H.wCur = HOST.cur; H.wAt = now + WARM.wait; H.wUp = null; H.wHeld[0] = H.wHeld[1] = 0; }   // (a story's first frame here)
+  if (H.show || away) H.wHeld[0] = H.wHeld[1] = 0;   // (v272: a hold's clock starts afresh after a Stories visit, away or a swap)
   if (H.warm === false || H.show || away || !XR.land.length || !XR.landGroup || now < H.wAt || H.wGap < WARM.gap) return;
   // the step due: an upload of the card drawn gap frames ago, as its canvas is now; else the first card round the arch not
   // drawn yet, or drawn and not sent; else, now and then, the next card looked at again

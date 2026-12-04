@@ -2,8 +2,8 @@
   "version": "networks-v272",
   "date": "2026-12-04",
   "new": [
-    "In a headset, Stories now opens at once the first time too. While a story plays, the app gets its Stories cards ready in the background, one small step every few frames. Measured on the Quest: with the cards ready, the first opening draws no card at all, and getting them ready costs a playing story next to nothing.",
-    "In v271 that background work never started while a pinch or trigger read as held, which is how a headset lying on a table, or hands resting out of the cameras' view, can look. Now a hold only makes it wait a few seconds.",
+    "In a headset, Stories now opens at once the first time too. While a story plays, the app gets its Stories cards ready in the background, one small step every few frames. Measured on the Quest: with the cards ready, the first opening draws no card at all, and getting them ready costs a playing story very little (in the one measurement, a slightly slower worst frame now and then for the second and a half it takes).",
+    "In v271 that background work never started while a pinch or trigger read as held, as it did on a headset lying on a table (why is not known; hands resting out of the cameras' view might look the same, which has not been seen). Now a hold only makes it wait a few seconds.",
     "The note for v270 said Stories opened at once in every story. That was true only from the second time: the first time after starting inside a story, the cards were still being made, and you could see a short stutter.",
     "The same happens after a story from the other set of cards (Experiments, or back): its cards are made ready again in the background a moment after the story starts.",
     "The cards look as before. Apart from the dive, no story was rebuilt.",
@@ -19,7 +19,7 @@
   ],
   "untested": [
     "This version's fix has not been measured yet. The numbers above are from v271 on the Quest, with the held pinch hidden from it by the test script.",
-    "One frame of about 20 ms is still there at every opening of Stories: the story's own panel switching to its Stories pane. It was there before v270 too.",
+    "One frame of 15 to 34 ms is still there at every opening of Stories. The cards are not its cause; what is has not been found.",
     "Nobody has worn the headset for any of this: how the first opening feels, and how hands at rest or a real pinch behave, only a person can tell.",
     "No sounds changed.",
     "The dive was measured with the headset lying still, and its picture compared on a computer. Nobody has looked at it in the headset since; about 12 ms a frame in the lobules is still not smooth."
