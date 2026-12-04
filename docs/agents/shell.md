@@ -37,19 +37,19 @@
 - 1724: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
 - 1775: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
 - 1838: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 1869: The developer notebook (`HOST.notes`, `notes.js`) (11.5 KB)
-  - 1901: Run logs (*Record a run*) (6.3 KB)
-  - 1960: Reading notes in a headset (v148) (2.4 KB)
-- 1986: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2116: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
-- 2350: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2394: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2459: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2503: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2590: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2656: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2764: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2855: From CLAUDE.md (6.1 KB)
+- 1869: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 1901: Run logs (*Record a run*) (7.0 KB)
+  - 1966: Reading notes in a headset (v148) (2.4 KB)
+- 1992: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2122: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
+- 2356: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2400: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2465: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2509: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2596: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2662: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2770: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2861: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1938,12 +1938,18 @@ Spoken notes recorded in AR or VR (B or Y held), transcribed, with screenshots; 
   <dir>` (the events among `log.json`'s rows). Untested on a headset. The stack's frame names map to the paths that put
   a story back: `xrVisibility` (the session hidden over 3 s), `xrBegin` (a shared room joined or left), `xrEnterScene`
   (a pick or take-over), the panel's buttons (`e6_panels.js`), `putPlace` (`index.html`), the Stories screen (`home.js`).
-  Part two (still v278): the put-backs' times in the owner's logs fitted the cards' warm-up's first step (`warmTick`), so
-  the tick also writes `warm` `{ story, t, since, draws, uploads, primes, done, of, why }` when a warm-up step was taken or
-  its reason to wait changed, and each `putback` carries `warm`, `since` (ms from the story instance's first second here)
-  and `btn` (buttons held, `'r:0 l:1,3'`). After the page's first put-back of a playing story (`xrFreshStart`, `enterStory`
-  from 1 s, `seek`, `cards`, `tback`) it sets `HOST.home.warm = false` for the rest of the page (`warm` `{ off: true, after }`;
-  nothing stored): one try then shows whether the jumps stop with the warm-up off.
+  Each `putback` also carries `since` (ms from the story instance's first second here) and `btn` (buttons held,
+  `'r:0 l:1,3'`). Part two of v278 also logged the Stories cards' warm-up (`warm`) and switched it off after the first
+  put-back: the put-backs went on, so v279 took that out (the warm-up runs as before). What it was (v279): a room joined
+  by itself every 10 s by the place this headset kept for it, which the relay had forgotten (`xrBegin`, `s1` of every
+  put-back: in a room for about a second, then out; `docs/agents/shared-rooms.md`, "Rejoin", and `docs/history.md`, v279).
+- **Room events** (v279): under the put-back trace's gate (a run in a session, developer mode, no bench job or
+  performance run), the one-second tick (`roomTick`) writes `room` as this device's shared room changes: `{ in: true,
+  code, how, welcomed, room }` as a room's code is set or it is welcomed (`how` `'auto'` a rejoin, `'place'` by its place,
+  `'link'` the address, `'hand'`; `room` `HOST.room.inRoom()`), `{ in: false, code, why }` as it ends (`why` `'no room'`,
+  `'another room'`, `'left'`, a refusal, or an automatic join's failure such as `'not on the relay, no copy here'`). A join
+  that came and went within the second is written as both rows (`HOST.collab.joins()` counts them). Read from
+  `HOST.collab` (`joins()`, `welcomed`, `endWhy`, `autoFailed()`); nothing in a frame; never throws.
 - While on, `HOST.notes.frame(t)` takes every frame's interval and `HOST.perf.last()` (the story's script ms, triangles,
   draw calls, points; `HOST.perf` measures while a run is on, on a page too, and calls `aqStory` only in a session); a
   row a second (`RUN_COLS`), events for the story, mode, chapter, quality, session, visibility; parts to the relay's
