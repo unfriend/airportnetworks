@@ -1,15 +1,14 @@
-//#use WEBXR XR _xd _xq2 _xa _xX xrPlaceLife xrCap~2 XR_NEAR _xsm xrKey xrDrawn xrSampler _xjob xrPrep xrClear xrRecenterAsk
+//#use WEBXR XR _xd _xq2 _xa _xX xrPlaceLife xrRecenterAsk
 //#use xrRecenter xrLifeHome xrLabelMode xrCardMode
 // (builder B) The scene's pose: the engine's xrPlace (the view's side facing you, floating in front, closer views
 // bigger), blended (XR.inW) to standing inside the substances' cloud: its middle at your eyes (the rig's origin), XR_IN m
 // a unit, the cloud's inside view in front of you, as the CDK5 story stands you inside its map. In the story by story
 // time alone (ST.stand: chapters cloud and end, standB in e3b_substances.js), so everyone at a station sees the same; in
-// explore with the cloud's From inside view (eased). The sets that keep clear (cell, ppi, globe: keepClear) cap the
-// scale as the engine's xrPlace does (xrCap, eased by the frame's time), so a view never brings them nearer than 0.35 m
-// to your head; the cloud, which you stand inside, fades nothing near your head (the owner, 3 December 2026: the
-// networks are to be seen up close; sets/cloud.js).
-// (the engine's frame, which this story takes for its narrow and wide framing, neither passes dt to xrPlace nor samples
-// the sets that keep clear: xrPlace keeps its own clock, and frameFloor, called every frame, runs the sampling)
+// explore with the cloud's From inside view (eased). The scale is the view's and your hands' alone: nothing caps it or
+// fades because your head comes close (the owner, 3 December 2026: the networks are to be seen up close, sets/cloud.js;
+// 4 December 2026: "all the things should be freely explorable", so the cell, ppi and globe no longer keep clear).
+// (the engine's frame, which this story takes for its narrow and wide framing, does not pass dt to xrPlace: xrPlace
+// keeps its own clock for the standing-inside ease)
 const XR_IN = 1.25, _xqi = new THREE.Quaternion();
 Object.assign(XR, { inW: 0, inT: 0 });
 function xrPlace(v) {
@@ -26,7 +25,7 @@ function xrPlace(v) {
   XR.globeBase.set(cx, cy, -dc);
   xrFace(_xq2, gx, gy, gz);
   GL.world.quaternion.copy(_xq2).multiply(_xq);
-  let R = xrCap(R0, gx, gy, gz, dt);
+  let R = R0;
   _xb.copy(XR.target).applyQuaternion(GL.world.quaternion).multiplyScalar(R);
   GL.world.position.set(gx - _xb.x, gy - _xb.y, gz - _xb.z);
   // standing inside
@@ -53,7 +52,7 @@ function xrPlace(v) {
 //#use rayAngles startDrag dragGlobe xrPress xrPressScene xrRelease xrReleaseScene xrGrab xrGrabScene _gq carry
 //#use xrCarryScene xrResize xrPoint xrBallHit xrSceneHit xrDrag xrSticks _xUp xrBegin xrPosed xrPointed xrUpdate
 //#use xrExtraAlpha xrClickPick xrMinD xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOnEnter xrStars XR_AWAY_MS
-//#use xrVisibility xrFreshStart xrAdopt xrEnded xrOnEnd~2 xrSetup
+//#use xrVisibility xrFreshStart xrAdopt xrEnded xrOnEnd xrSetup
 
 // the shell's Stories screen and the sticks on a carried scene or panel (v270)
 //#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx

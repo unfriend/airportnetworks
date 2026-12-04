@@ -4,7 +4,7 @@
 Object.assign(XR, { lifeOff: new THREE.Vector3(), lifeTo: new THREE.Vector3(), lifeSt: new THREE.Vector3(), lifeAt: false });
 // (the scene pose is the globe's and the cell's; the fish are life size round you whatever the view: their holder
 // undoes it, placeLife)
-//#use _xd _xq2 _xa _xX xrPlace xrPlaceLife xrCap xrRecenterAsk xrRecenter
+//#use _xd _xq2 _xa _xX xrPlace xrPlaceLife xrRecenterAsk xrRecenter
 // the sea back at your own eye height (never the station's sea)
 function xrLifeHome() { XR.lifeTo.set(0, 0, 0); if (!seaSt()) XR.lifeOff.set(0, 0, 0); }
 //#use xrLabelMode xrCardMode xrFreeOn xrSig xrWalking xrPanels xrRoomOnly xrAway _xrNoWalk xrIdle compileLate xrWarm xrCards

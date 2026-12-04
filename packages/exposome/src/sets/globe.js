@@ -238,7 +238,6 @@ SETS.globe = function (K) {
   const pct = x => (x >= 0.01 ? `${Math.round(100 * x)} %` : 'under 1 %');
   return Object.assign(set, {
     params: { globe_a: 1, globe_turn: 1, globe_marks: 1, globe_subs: 0, globe_country: -1, globe_sub: -1, globe_threads: 0, globe_cols: 0, globe_close: 0 },
-    keepClear: true,   // the globe is drawn where its geometry is: a headset keeps it clear of your head
     update(S) {
       S0 = S;
       turnTo(smooth(clamp(S.globe_turn, 0, 1)));

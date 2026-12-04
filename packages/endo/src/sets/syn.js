@@ -333,7 +333,7 @@ totalEmissiveRadiance += diffuseColor.rgb * uSelf + uRimC * (uRimK * rimF * vDm)
   const lamRows = []; for (let j = 0; j <= 18; j++) lamRows.push(lamProf(lerp(ZB, ZC, j / 18)));
   gAdd(rowsGeo(lamRows), [0.35, 0.85, 1.0], [2, 2, 0, 0], (x, y, z) => [0, 4, 0.9 * smooth((z - ZB) / 0.22) * (0.3 + 0.7 * smooth((XS - Math.abs(x)) / 0.2)) * (0.3 + 0.7 * smooth((y + 0.02) / 0.07))]);
   // the fibre's surface round the junction (a wide cylinder along x), cut away where the section is: a mesh of its own,
-  // which syn_shell fades and hides (so a headset keeping the scene clear of your head leaves it out when it is off)
+  // which syn_shell fades and hides
   const shell = Builder({ color: 3, aS: 4, aQ: 3 });
   {
     const RF = 3.2, yc = 0.2 - RF, aB = Math.asin(ZB / RF), xs = [], as = [];
@@ -977,9 +977,6 @@ totalEmissiveRadiance += diffuseColor.rgb * uSelf + uRimC * (uRimK * rimF * vDm)
   return Object.assign(set, {
     params: { syn_a: 1, syn_build: 1, syn_fire: 0, syn_tired: 0, syn_genes: 0, syn_place: 0, syn_endo: 0, syn_shell: 1 },
     update, anchors, labels, cam, controls, explore,
-    // drawn where its geometry is, but for the cut-away (a point past the cut plane, of a part cut there): a headset keeps
-    // the rest clear of your head
-    keepClear: o => { const a = o.geometry.attributes.aS; return a && a.itemSize === 4 ? (x, y, z, i) => !(a.array[4 * i + 3] > 0.5 && z > ZC) : null; },
     showPlace: id => { placeSel = id >= 0 && id < 12 ? id : -1; },
     genePos: sym => GPOS[sym] || null,                                       // where a seed gene acts (local coordinates)
     geneGroups: GLAB.map(L => ({ text: [L.b, L.r], genes: L.syms, at: L.at, from: geneStart(L.g) })),   // in the order they light

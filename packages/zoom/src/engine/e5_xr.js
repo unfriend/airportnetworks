@@ -7,15 +7,8 @@
 //#use xrExtraAlpha xrClickPick xrMinD xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOnEnter xrStars XR_AWAY_MS
 //#use xrVisibility xrFreshStart xrAdopt xrEnded xrOnEnd xrSetup
 
-// the zoom's cap on the scene's size (src/SPEC.md, "Headset"): its sets keep no keepClear (a sampled cap would fight the
-// zoom: a stop growing past you would shrink the world), so the world's scale is capped here instead: nothing within
-// ZXR.reach units of the focus (a stop's radius-1 ball and the thread's ladder) comes nearer your eyes than XR_NEAR. A
-// stop growing past you on its way out is see-through, writes no depth and is gone by 10^0.5 times its size (zoomEval).
-const ZXR = { near: 0.35, reach: 1.45, h: new THREE.Vector3() };
-function xrCap(R0, gx, gy, gz) {
-  ZXR.h.copy(XR.head); GL.rig.worldToLocal(ZXR.h);
-  const d = Math.hypot(gx - ZXR.h.x, gy - ZXR.h.y, gz - ZXR.h.z);
-  return Math.max(0.02, Math.min(R0, (d - ZXR.near) / ZXR.reach));
-}
+// (the world's scale is the view's and your hands' alone, as in every story: until 4 December 2026 it was capped here so
+// a stop's ball stayed 0.35 m from your eyes; the owner: "all the things should be freely explorable". A stop growing past
+// you on its way out is still see-through, writes no depth and is gone by 10^0.5 times its size: zoomEval, by the zoom)
 // the shell's Stories screen and the sticks on a carried scene or panel (v270)
 //#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx

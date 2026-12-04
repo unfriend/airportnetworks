@@ -1462,7 +1462,7 @@ void main() {
 // Fades are dithered (screen-door): a ball's pixels drop out by a fixed pattern as its slot fades, so every ball stays
 // opaque and writes its depth (no sorting). A point is never bigger than the card allows (ALIASED_POINT_SIZE_RANGE,
 // read once): past that the ball is drawn at the limit, smaller than it should be (the core fades a protein out before
-// it comes that near: its keepClear).
+// it comes that near: its eyeFade, core.js).
 // PBALLS.ok(): whether this card can draw them (WebGL 2, or WebGL 1 with float textures read in the vertex shader and
 // EXT_frag_depth); PBALLS.make(set, slots): slots [{ off: Float32Array (x, y, z, r per ball, angstroms), tone: null or a
 // Float32Array (a brightness a ball) }] -> { points, put(k, x, y, z, s, r, g, b, a), end(), n, balls }
@@ -2855,7 +2855,7 @@ function buildSet(k) {
 }
 // once every set is built (a step of the load): what joins them. The core's balls follow the net's own points (its
 // api().pos: each protein's current place, the net's stagger included), so a ball and its point never part; and how far
-// each of the nine layouts reaches from the map's middle (XR_BOUND, the headset's clearance: xrPlace)
+// each of the nine layouts reaches from the map's middle (XR_BOUND, the headset ray's ball: xrPlace)
 const XR_BOUND = [];
 function sceneJoin() {
   const na = GL.sets.net.api ? GL.sets.net.api() : null, ca = GL.sets.core.api ? GL.sets.core.api() : null;
@@ -4383,28 +4383,19 @@ const _xa = new THREE.Vector3(), _xb = new THREE.Vector3(), _xc = new THREE.Vect
 // Turn a story/orbit view [az, el, dist, tx, ty, tz] into a pose for the
 // floating scene: the side the camera looks from faces you, "up" stays up, the
 // target sits in front of you. The story keeps the map at its default size (1 unit is XR_UNIT m: the sphere about
-// 1.2 m across, its middle about XR_DC m away), and explore's views make it bigger as they come closer; either way it is
-// kept clear of your eyes (XR_CLEAR: the layouts' reach from their middle, XR_BOUND, against where your head is). In
-// the first chapter, and with Stand inside in explore, it blends (XR.inW) to standing inside the map instead: its
+// 1.2 m across, its middle about XR_DC m away), and explore's views make it bigger as they come closer, as much as the
+// view asks: nothing caps it to keep it off your eyes (until 4 December 2026 XR_CLEAR did, 0.35 m; the owner: "all the
+// things should be freely explorable"). In the first chapter, and with Stand inside in explore, it blends (XR.inW) to standing inside the map instead: its
 // middle at your eyes, XR_IN m a unit (the sphere about 2.5 m round you), turned so the inside view's side (CDK5's)
 // is in front of you.
 const _xX = new THREE.Vector3(1, 0, 0), _xY = new THREE.Vector3(0, 1, 0);
-const XR_UNIT = 0.5, XR_DC = 1.3, XR_IN = 1.25, XR_CLEAR = 0.35;
-const _xqi = new THREE.Quaternion(), _xpn = new THREE.Vector3(), _xvd = new THREE.Vector3();
-// how far the map reaches from its middle now (the six layouts' bounds, eased with the scene on show)
+const XR_UNIT = 0.5, XR_DC = 1.3, XR_IN = 1.25;
+const _xqi = new THREE.Quaternion(), _xpn = new THREE.Vector3();
+// how far the map reaches from its middle now (the six layouts' bounds, eased with the scene on show: the ray's ball)
 function xrBound() {
   if (!XR_BOUND.length) return 1.25;
   const s = clamp(XR.scene || 0, 0, XR_BOUND.length - 1), k = Math.floor(s), f = s - k;   // (XR.scene: the frame's net_scene)
   return XR_BOUND[k] + ((XR_BOUND[Math.min(k + 1, XR_BOUND.length - 1)] || 0) - XR_BOUND[k]) * f;
-}
-// the largest scale (m a unit) that keeps every part of the map at least XR_CLEAR m from your eyes, the view's target
-// D m in front of them along the view (its direction vd, local): your head at t + vd D / R in the map's own units
-function xrCap(t, vd, D, B) {
-  const f = R => { _xpn.copy(vd).multiplyScalar(D / R).add(t); return _xpn.length() - B - XR_CLEAR / R; };
-  let lo = 0.02, hi = 20;
-  if (f(hi) >= 0) return hi;
-  for (let i = 0; i < 26; i++) { const m = Math.sqrt(lo * hi); if (f(m) >= 0) lo = m; else hi = m; }
-  return lo;
 }
 function xrPlace(v) {
   const d = Math.max(v[2], 0.05), w = XR.inW;
@@ -4415,10 +4406,6 @@ function xrPlace(v) {
   XR.target.set(v[3], v[4], v[5]);
   // a little right of centre and below eye level, leaving room for the panel on the left
   const dc = XR_DC, cx = 0.3, cy = -0.2, B = xrBound();
-  // kept clear of your eyes (from where the story puts it: a scene moved nearer with the grip comes nearer), and that
-  // clearance grows with the size your hands gave it
-  viewDir(v, _xvd);
-  R = Math.min(R, xrCap(XR.target, _xvd, Math.hypot(cx, cy, dc), B) * XR.size);
   XR.hitR = B;
   // plus wherever you have moved it with the grip; the story's focus side keeps facing you (moving freely, it keeps
   // the turn its home place gives it, times the turn you gave it, XR.rot)
@@ -5143,8 +5130,8 @@ function xrClickPick(pk) {
   XR.kbd.open = false;
   choosePick(pk);
 }
-// how close the headset may zoom: as close as the map's closest view other than standing inside it (xrPlace keeps it
-// clear of your eyes whatever the zoom; standing inside, the zoom does nothing)
+// how close the headset may zoom: as close as the map's closest view other than standing inside it (standing inside,
+// the zoom does nothing)
 const xrMinD = () => Math.min(0.9, ...Object.entries(GL.sets.net.cam || {}).filter(([k]) => k !== 'inside').map(([, v]) => +v[2] || 9));
 // the footer's Zoom: the distance from the scene's middle times f, from xrMinD out to a story's stated XR_FARTHEST, else
 // 40 (as the thumbstick, xrSticks)
@@ -6342,7 +6329,6 @@ function pageIdle(now, dt) {
   let busy = false;
   if (same && !PAGE.wake && APP.mode === 'story' && !APP.playing && LOAD.done && now - PAGE.at < 1000 && PAGE.hold <= 0 && !(busy = pageBusy())) {
     if (typeof PRIME !== 'undefined' && PRIME.q.length && typeof primeStep === 'function') primeStep(dt);   // (the quiet frames send the sets to the card meanwhile: off screen)
-    if (navigator.xr && typeof xrPrep === 'function') xrPrep(1);   // (and the headset's keep-clear sample goes on: it returns at once when done)
     return true;
   }
   PAGE.hold = !same || PAGE.wake || busy ? 2 : PAGE.hold - dt;   // (also after a build ends: a fade on the clock, pet's shells; not the once-a-second frame alone, or it would never rest)
@@ -6446,7 +6432,6 @@ function init() {
       arrLoad();   // (the story's arrangement, where it has one: tools/engine/SPEC.md)
     }],
     ['Setting up explore mode', () => { buildExplore(); bindCanvas(); }],
-    ['Sampling the scene for the headset', () => typeof xrLoadPrep === 'function' && xrLoadPrep()],   // (v236: in slices, not in the first frames)
     ['Making the headset panels', () => { audioInit(); xrSetup(); xrWarm(); LOAD.done = true; initEnd(); }]);
   if (HOST.progress) HOST.progress(0, S.length, S[0][0]);
   loadStep();

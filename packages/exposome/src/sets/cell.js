@@ -216,7 +216,6 @@ SETS.cell = function (K) {
   const outer = v3.mul(v3.norm([0.75, -0.55, 0.62]), 1.22);
   return Object.assign(set, {
     params: { cell_a: 1, cell_shell: 1, cell_dots: 1, cell_sp: 1, cell_sub: XDATA.ex.bap, cell_thr: 0, cell_many: 0, cell_gene: -1, cell_rev: 0, cell_two: 0, cell_note: 0 },
-    keepClear: true,   // the skins are drawn where their geometry is: a headset keeps them clear of your head
     update(S) {
       S0 = S; THIN.uThinOff.value = thinOff();
       ml.setDrawRange(0, 2 * (THIN.uThinOff.value ? mv : mvShown));

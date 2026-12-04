@@ -144,12 +144,6 @@ SETS.ppi = function (K) {
   const PS = PPI_SHOWN.toFixed(2);
   const links = add(new THREE.LineSegments(lg, lineMat(Object.assign({}, THIN), { head: THIN_GLSL + 'attribute float aKeep;',
     vertex: thinLines(`${PS} * sqrt(uK)`, `${PS} * sqrt(max(uK, 1e-6))`) })), 8);
-  // (for the headset's keep clear: every protein where it stands in the cell and where it stands sorted, never drawn
-  // (its material hidden) but sampled, since the drawn points move in their shaders, not in their positions)
-  const cg = new THREE.BufferGeometry(), cp = new Float32Array(Math.max(3, 6 * n));
-  cp.set(CP.subarray(0, 3 * n)); cp.set(SP.subarray(0, 3 * n), 3 * n);
-  cg.setAttribute('position', new THREE.BufferAttribute(cp, 3));
-  add(new THREE.Points(cg, new THREE.PointsMaterial({ visible: false })), 0);
 
   // ------------------------------------------------------------ a substance's targets and the contacts among them
   const SCAP = 14000, LCAP = 6000;
@@ -323,7 +317,6 @@ SETS.ppi = function (K) {
   if (asthma >= 0) showDis(asthma);
   const asthmaView = knotView();
   return Object.assign(set, {
-    keepClear: true,   // (a headset keeps every protein clear of your head: the hidden stand-in above)
     params: { ppi_a: 1, ppi_links: 0, ppi_sort: 1, ppi_pat: -1, ppi_sub: -1, ppi_hl: 1, ppi_haz: 0, ppi_dis: -1, ppi_dhl: 1, ppi_gat: 1,
       ppi_paths: 0, ppi_pairs: 0, ppi_ripple: 0, ppi_rip: 0, ppi_shrink: 0, ppi_tags: 0 },
     update(S) {

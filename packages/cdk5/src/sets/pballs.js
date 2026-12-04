@@ -11,7 +11,7 @@
 // Fades are dithered (screen-door): a ball's pixels drop out by a fixed pattern as its slot fades, so every ball stays
 // opaque and writes its depth (no sorting). A point is never bigger than the card allows (ALIASED_POINT_SIZE_RANGE,
 // read once): past that the ball is drawn at the limit, smaller than it should be (the core fades a protein out before
-// it comes that near: its keepClear).
+// it comes that near: its eyeFade, core.js).
 // PBALLS.ok(): whether this card can draw them (WebGL 2, or WebGL 1 with float textures read in the vertex shader and
 // EXT_frag_depth); PBALLS.make(set, slots): slots [{ off: Float32Array (x, y, z, r per ball, angstroms), tone: null or a
 // Float32Array (a brightness a ball) }] -> { points, put(k, x, y, z, s, r, g, b, a), end(), n, balls }
