@@ -1,22 +1,25 @@
 {
-  "version": "networks-v280",
+  "version": "networks-v281",
   "date": "2026-12-04",
   "new": [
-    "In a headset nothing moves away or shrinks any more when your head comes close. You can go into and through everything, in every story.",
-    "This changes All the way in, One thread, Endotypes, Muscle and heart, Invisible threads and The switch that sticks: each kept its scene away from your head until now.",
-    "Their close views now come up at full size: where a scene used to shrink to stay in front of you, you now often stand inside it from the start.",
-    "These stories should also open a little sooner, because the scene is no longer sampled for it while they load (measured on a computer only).",
-    "A room joined by itself no longer drops you to the Stories cards for a moment when the relay comes back."
+    "In a headset nothing fades or disappears any more when your head comes close. What is there stays drawn right up to your eyes, in every story.",
+    "All the way in: the clear ball that followed your head in Around you is gone. Lean into the wall of the clear room and it stays where it is. The clear room itself is unchanged.",
+    "The switch that sticks, The shape of tissue, Your guide, The future, Muscle and heart, Endotypes, One scan, one system, One thread, Invisible threads and the light in Pass it on lost their fades and size limits close up.",
+    "Dots and cells now grow as you come close. Very close, a cloud of dots turns into large bright discs.",
+    "A page shows the same where its camera comes close.",
+    "The birds and the fish still keep clear of your head and hands."
   ],
   "test": [
-    "Wear the headset and open All the way in. Lean into the scene and walk through it: it should stay where it is and keep its size.",
-    "Do the same in one other story, for example Muscle and heart close up: nothing should move away from you.",
-    "Watch how smooth it feels with your head inside a scene."
+    "Wear the headset and open All the way in. Lean into the wall of the clear room: nothing should open up in front of your head.",
+    "Put your head into a protein in The switch that sticks and into the cells in The shape of tissue. Walk into the guide in the tutorial. They should stay drawn.",
+    "Lean into the dots in Invisible threads and into the DNA in The future. Say whether the large bright discs are what you want, or whether dots should stay small.",
+    "Watch how smooth it feels with your head inside a cloud of dots."
   ],
   "untested": [
     "Nobody has worn a headset with this version yet.",
-    "How it feels with your head inside a scene, and the frame time there, are untested.",
-    "The room fixes were tried only in a pretend headset on a computer.",
+    "The pictures were taken in a pretend headset on a computer.",
+    "Frame time and comfort with your head inside a dense cloud are untested.",
+    "How the pages look where their own camera comes close has not been looked at yet.",
     "No sounds changed."
   ]
 }
