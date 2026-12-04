@@ -270,8 +270,8 @@ function xrLandingCards() {
     const row = k < per ? 0 : 1, m = row ? n - per : per, a = (k - row * per - (m - 1) / 2) * step;
     const P = makePanel(640, 820, 0.36, (ctx, P) => drawLandCard(ctx, P, s), () => 'c' + (s.key === XR_HERE ? XR.inStory : '') + s.key);
     P.cap = true;   // (a card: shown once drawn, its first draw at most two a frame; panelTick)
-    // (v274: no P.hb here, so a lit card is sent whole, as in v272; the home sets XR_LAND.hb each frame while the bench's
-    // switch home.bands is on, v273's way)
+    // (v274: no P.hb here, so a lit card is sent whole, as in v272. Only the shell's home.js gives cards XR_LAND.hb, and only
+    // while a bench job's switch home.bands is on, v273's way; the landing fallback never does)
     P.mesh.position.set(Math.sin(a) * d, XR_LAND.rows[row], -Math.cos(a) * d);
     P.mesh.rotation.y = -a;
     XR.landGroup.add(P.mesh); XR.land.push(P); XR.panels.push(P);

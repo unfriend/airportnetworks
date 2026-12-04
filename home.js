@@ -227,8 +227,8 @@ function xrLandingCards() {
     const row = k < per ? 0 : 1, m = row ? n - per : per, a = (k - row * per - (m - 1) / 2) * step;
     const P = makePanel(640, 820, 0.36, (ctx, P) => drawLandCard(ctx, P, s), () => 'c' + (s.key === XR_HERE ? XR.inStory : '') + s.key);
     P.cap = true;   // (a card: shown once drawn, its first draw at most two a frame; panelTick)
-    // (v274: no P.hb here, so a lit card is sent whole, as in v272; the home sets XR_LAND.hb each frame while the bench's
-    // switch home.bands is on, v273's way)
+    // (v274: no P.hb here, so a lit card is sent whole, as in v272. Only the shell's home.js gives cards XR_LAND.hb, and only
+    // while a bench job's switch home.bands is on, v273's way; the landing fallback never does)
     P.mesh.position.set(Math.sin(a) * d, XR_LAND.rows[row], -Math.cos(a) * d);
     P.mesh.rotation.y = -a;
     XR.landGroup.add(P.mesh); XR.land.push(P); XR.panels.push(P);
@@ -694,9 +694,10 @@ function hosted(hook) {
   // (v274) hb: whole, or the bench's bands. flip: the frame the screen opens in. The rays cannot reach hidden cards, so the
   // light read while the screen is closed, and in that frame, is always none: a card lit when the screen last closed was
   // drawn dark (in that frame, or by warming's look while closed) and lit again 60 ms later (the throttle), two draws and
-  // two sends an opening, each followed by a late frame with the bands (part 10). So a hidden card keeps its light as last
-  // drawn, and in the frame the screen opens in the cards stay as they are and are looked at the next frame, whatever the
-  // throttle, where the rays are
+  // two sends an opening, each followed by a late frame with the bands (part 10; sent whole, the second was on time in 4 of
+  // 5, so this saves work rather than a late frame). So a hidden card keeps its light as last drawn, and in the frame the
+  // screen opens in the cards stay as they are and are looked at the next frame, whatever the throttle, where the rays are
+  // (a card whose look changed while hidden shows its old look one frame longer)
   const hb = bands() ? XR_LAND.hb : null, flip = H.show && !H.wasShow;
   for (const P of XR.land) {
     let hv = null;

@@ -512,8 +512,8 @@ opening 16.6, the second closing 8.7 (later frames there up to 24 to 26 ms, as i
 - The first opening of a session had its second frame on time in 4 of 4 (8.3 to 8.6 ms).
 - Openings 2 to 5 had it late in 12 of 12 (15.4 to 19.4 ms): as late as v272's 16.3 to 19.3, not the 7.5 to 10.0 of the
   setUrl stand-in in part 9.
-- In 15 of 15 warm openings, the first ones too, a second late frame (15.7 to 17.2 ms) came 7 to 9 frames after the
-  second; in the airports and flock first openings it was the tenth frame after the flip. So "the first opening on time"
+- In 15 of 15 warm openings, the first ones too, a second late frame (15.7 to 17.2 ms) came 8 to 10 frames after the
+  flip; in the airports and flock first openings it was the tenth. So "the first opening on time"
   means only its second frame.
 - Closings: the second frame on time in 10 of 10 in airports and flock (8.2 to 10.2), late in 3 of 5 in lbi (16.0, 14.7,
   16.3). A late frame later in the closing's second came in 7 of the 10 airports and flock closings.
@@ -546,24 +546,34 @@ The cards were warm (17 of 17 used). The story played on from 0 s, so each arm s
   The kept arm's one band send (one card, 4 strips, `hosted` 1.7 ms) too: 16.3 ms.
 - **The whole sends were not**: 9 of 10 frames with a whole send (one `texImage2D` 0.1 to 0.5 ms and its mipmaps,
   `hosted` 0.6 to 1.3 ms) were followed by a frame of 9.0 to 10.9 ms; the tenth by 14.7 ms.
-- **Two draws an opening, and why**: at openings 2 to 5 the lit card was drawn in the frame after the flip and again 7 to
-  9 frames later. The rays cannot reach hidden cards, so the light read in the opening's frame is none: the card lit at
-  the last close is drawn dark, then lit again when the ray finds it and the 60 ms throttle lets `panelTick` look. With
-  the light kept (the kept arm) openings 2 to 5 drew nothing and had no frame over 14 ms.
+- **Two draws an opening, and why**: at openings 2 to 5 the lit card was drawn in the frame after the flip and again 8 to
+  10 frames after the flip. The rays cannot reach hidden cards, so the light read in the opening's frame is none: the card
+  lit at the last close is drawn dark, then lit again when the ray finds it and the 60 ms throttle lets `panelTick` look.
+  In the bands arm the late frame 8 to 10 frames in follows that second draw because it sends bands: the same second draw
+  sent whole (the whole arm, every opening) was followed by 9.0 to 10.1 ms in 4 of 5 and 14.7 once. So the second draw
+  alone does not make a late frame. With the light kept (the kept arm) openings 2 to 5 drew nothing and had no frame over
+  14 ms, which fits either reading, since that arm sent bands.
 - In the bands arm the other hand's ray also rested on a card (15) at every opening, in the whole arm only at the first:
   the bands arm sent twice as many strips. One card's bands were enough for a late frame (the kept arm's opening 1, and
   12 of 12 in A with only card 5 lit).
-- The kept arm's closings had runs of 12 to 18 ms frames 4 to 10 frames after the flip with no script work in them (5 to 8
-  over 12 ms a closing); the other arms' closings did not. That arm ran last, on a later stretch of the story; not
-  attributed. lbi's late closings in A were not looked at again.
+- The kept arm's closings had runs of 12 to 18 ms frames 4 to 10 frames after the flip with no script work in them (four
+  of five closings, 4 or 5 such frames each; 5 to 8 over 12 ms in the second after each closing); the other arms' closings
+  had at most 1 in the first 16 frames and 0 to 2 in the second, the whole arm's among them, which ran between bands and
+  kept. That arm ran last, on a later stretch of the story; not attributed, and the sticky light is not excluded:
+  v274 keeps a hidden card's light in its own way, so its closings are read per arm against these. lbi's late closings in
+  A were not looked at again.
 
-**What it points to, and what stays a guess.** The late frames at the openings follow the bands' sends, and come with two
-draws an opening that a dark-then-lit relighting causes. Why a band send (`drawImage` into a small canvas, then
+**What it points to, and what stays a guess.** In one session in one story, with each arm run once in a fixed order (no
+A-B-A), the late frames at the openings follow the bands' sends (10 of 10 with the kept arm's one), and the whole sends
+were on time (9 of 10). A `texSubImage2D` as such is not it: every closing sent a two-call `texSubImage2D` in the frame
+after the flip, and the frame after it was on time in 13 of 15; the eight strips and two mipmaps were the difference. The dark-then-lit relighting doubles
+the sends an opening but is not shown to make a frame late by itself. Why a band send (`drawImage` into a small canvas, then
 `texSubImage2D` from it and `generateMipmap`) makes the next frame wait 12 to 19 ms while a whole `texImage2D` does not is
 not measured: the wait is outside the scripts, likely the browser or the graphics chip; a guess.
 
 **v274** sends a lit card whole again (the bands behind the bench switch `home.bands`, `HOST.bench.ab`), leaves a hidden
-card's light as last drawn and skips the cards in the opening's frame (looked at the next frame, where the rays are). It
+card's light as last drawn and skips the cards in the opening's frame (looked at the next frame, where the rays are): an
+update saved at each reopening, not shown to matter for the late frames. It
 is a shell change (`home.js`): not measured before the push. The plan for after it: one job a story (airports, lbi,
 flock) with the arms *whole* and *bands* in turn by the switch, and a fresh page (the agent's scratchpad,
 `open-frame-2/plan-after-push.txt`).

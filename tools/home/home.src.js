@@ -434,9 +434,10 @@ function hosted(hook) {
   // (v274) hb: whole, or the bench's bands. flip: the frame the screen opens in. The rays cannot reach hidden cards, so the
   // light read while the screen is closed, and in that frame, is always none: a card lit when the screen last closed was
   // drawn dark (in that frame, or by warming's look while closed) and lit again 60 ms later (the throttle), two draws and
-  // two sends an opening, each followed by a late frame with the bands (part 10). So a hidden card keeps its light as last
-  // drawn, and in the frame the screen opens in the cards stay as they are and are looked at the next frame, whatever the
-  // throttle, where the rays are
+  // two sends an opening, each followed by a late frame with the bands (part 10; sent whole, the second was on time in 4 of
+  // 5, so this saves work rather than a late frame). So a hidden card keeps its light as last drawn, and in the frame the
+  // screen opens in the cards stay as they are and are looked at the next frame, whatever the throttle, where the rays are
+  // (a card whose look changed while hidden shows its old look one frame longer)
   const hb = bands() ? XR_LAND.hb : null, flip = H.show && !H.wasShow;
   for (const P of XR.land) {
     let hv = null;

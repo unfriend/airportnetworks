@@ -773,10 +773,10 @@
       "life": false,
       "list": "hidden",
       "needs": 270,
-      "fp": "1db14da7c4fe6dff",
-      "bytes": 221364,
+      "fp": "d1f5ca1901387334",
+      "bytes": 221421,
       "files": {
-        "main.js": "23c5c3f681018008",
+        "main.js": "05ada154eb1a6e9f",
         "story.json": "3b0a4ca909e78271"
       }
     },
