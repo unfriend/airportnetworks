@@ -969,8 +969,6 @@ void main() {
   // (the authors' layout is dense in its middle: a little dimmer there, so the colours survive adding up)
   br *= 1.0 - 0.42 * uNet * (1.0 - uDim * lit);
   br = max(br, 1.6 * pr);
-  // never a blob close up: at most about 1.1 degrees across
-  sz = min(sz, 0.02 * dist);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = pointPx(sz, mv);
   vC = col * br * fx.x; vHot = max(pk * uDim, pr);
@@ -1517,9 +1515,7 @@ varying vec3 vC; varying float vA, vS;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
-  // (at most about 3 degrees across, the glow excepted)
-  float sc = length(modelViewMatrix[0].xyz), d = length(mv.xyz) / sc;
-  gl_PointSize = pointPx(aShape > 20.5 ? aSize : min(aSize, 0.055 * d), mv);
+  gl_PointSize = pointPx(aSize, mv);
   vC = aCol; vA = aA * uA; vS = aShape;
   if (vA < 0.004) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,

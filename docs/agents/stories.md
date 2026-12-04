@@ -4,28 +4,28 @@
 - 36: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (13.2 KB)
 - 159: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (11.1 KB)
 - 265: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 305: The muscle story (`packages/nmd/main.js`) is built the same way (9.4 KB)
-- 405: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 427: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 475: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 498: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 545: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 575: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 624: The shape of tissue (`packages/topo/main.js`) is built the same way (6.4 KB)
-- 688: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 760: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.5 KB)
-- 858: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 944: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1027: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1095: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1145: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1199: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.7 KB)
-- 1270: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1324: One thread (`packages/zoom/`, a story package on the Experiments set) (2.6 KB)
-- 1352: All the way in (`packages/dive/`, a story package on the Experiments set) (8.0 KB)
-- 1426: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1477: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (22.0 KB)
-- 1704: From CLAUDE.md (6.4 KB)
+- 305: The muscle story (`packages/nmd/main.js`) is built the same way (9.7 KB)
+- 408: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 430: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 478: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 501: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 548: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 578: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 627: The shape of tissue (`packages/topo/main.js`) is built the same way (6.4 KB)
+- 691: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
+- 763: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.5 KB)
+- 861: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 947: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1030: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1098: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1148: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1202: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.7 KB)
+- 1273: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1327: One thread (`packages/zoom/`, a story package on the Experiments set) (2.6 KB)
+- 1355: All the way in (`packages/dive/`, a story package on the Experiments set) (8.0 KB)
+- 1429: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1480: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (22.0 KB)
+- 1707: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -378,9 +378,10 @@ and `hpc` (the supercomputer and the stress test).
   "never a blob close up" size cap; topology's cells fading within 2 to 4 radii (`look.js`, also in soil and cdk5);
   the tutorial guide's dimming within 0.6 m and hiding within 0.35 m; the tour's tissue swarm (the lifted sparks' 9
   pixel cap, their fade near the camera, the cull of very near slab cells; `tissue.js`, also in micro); the tour's
-  DNA proteins' fade within 4 units (`dna.js`); the muscle story's discs fading within 0.55 (`hpc.js`); the
-  exposome's points held from 2.8 view units in (`NEAR`, `nearPt`, `nearPtLit` in `sets/near.js`) and its cloud's
-  near fade in a headset (`uNearU` 0 there, `uNearM` gone); the endotypes' glass fading at the eye and their
+  DNA proteins' fade within 4 units (`dna.js`); the muscle story's discs fading within 0.55 and its racks' dust within 0.45 (`hpc.js`); the
+  exposome's points held from 2.8 view units in (`NEAR`, `nearPt`, `nearPtLit` in `sets/near.js`), its cloud's
+  near fade in a headset (`uNearU` 0 there, `uNearM` gone) and the size caps by distance on its cloud's points (1.1
+  degrees, `cloud.js`) and its clot's (3 degrees, `clot.js`); the endotypes' glass fading at the eye and their
   molecules' 10 pixel cap (`syn.js`); the tour's body sprites shrinking below 1.6 units and capped at 1.4 degrees
   (`body.js`, also in pet, micro, ovary, topo and zoom); pet's liver points (the same, at 2 degrees) and its weak
   lines dimming up close (`liver.js`), and its scan's grains shrinking up close (`CLOSE`, `scan.js`); zoom's tissue
@@ -393,9 +394,11 @@ and `hpc` (the supercomputer and the stress test).
   `uVeil`, from the story), the wearer's zoom limits (`XR_NEAREST`, `XR_FARTHEST`, `xrMinD`); the dive's chamber (the
   clear room over the plane, placed once with the scene and never following the head; test K checks it at the
   placed eyes) and its far sphere; a page's own room round its camera (the exposome's `uNearU`, 0.09 units, page
-  only); point ceilings set by the graphics card or fixed in pixels whatever the distance (the kit's `pointPx`, 1.5
-  to 160 pixels; cdk5's and crowds' balls at the card's `ALIASED_POINT_SIZE_RANGE`, so a ball right at the eye is
-  drawn smaller than it is; the dive's sprites at 48, 64, 256 and 400 pixels); level-of-detail hand-overs by a
+  only); point ceilings set by the graphics card (cdk5's and crowds' balls at the card's `ALIASED_POINT_SIZE_RANGE`, so a
+  ball right at the eye is drawn smaller than it is); fixed ceilings in pixels, which are not the card's limit and so
+  are open questions for the owner (the kit's `pointPx`, 1.5 to 160 pixels; the dive's sprites at 48 and 64 pixels in
+  `cell.js`, `lobule.js`, `liver.js`, `body.js`, `nucleus.js` and `dive.js`, 256 in the nucleus's clouds and 400 in
+  `chromatin.js`; zoom's city highlight, 22 to 160); level-of-detail hand-overs by a
   sprite's size, which the zoom drives (the dive's nucleus clouds crumbling into grain from 35 to 90 pixels, the
   park's shadows going from 200 to 320); the tour's slab cells fading when a close, edge-on cell would smear (its flat
   stand-in's own limit, also from 250 to 400 pixels: no mesh to hand over to yet); and, by the owner's word ("Keep

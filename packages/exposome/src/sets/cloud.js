@@ -189,8 +189,6 @@ void main() {
   // (the authors' layout is dense in its middle: a little dimmer there, so the colours survive adding up)
   br *= 1.0 - 0.42 * uNet * (1.0 - uDim * lit);
   br = max(br, 1.6 * pr);
-  // never a blob close up: at most about 1.1 degrees across
-  sz = min(sz, 0.02 * dist);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = pointPx(sz, mv);
   vC = col * br * fx.x; vHot = max(pk * uDim, pr);

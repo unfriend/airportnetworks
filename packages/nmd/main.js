@@ -3073,7 +3073,7 @@ void main() { if (vAl < 0.004) discard; float pulse = 0.8 + 0.2 * sin(vY * 18.0 
       uniforms: U, head: 'uniform float uRacks;',
       vertex: `vec3 q = pos + vec3(sin(uTime * 0.21 + pos.z * 9.0) * 0.012, sin(uTime * 0.13 + pos.x * 31.0) * 0.02, cos(uTime * 0.17 + pos.y * 13.0) * 0.015);
   vec4 mv2 = modelViewMatrix * vec4(q, 1.0);
-  vA *= uRacks * (0.6 + 0.4 * sin(uTime * 0.7 + pos.x * 80.0)) * smoothstep(0.15, 0.45, -mv2.z);
+  vA *= uRacks * (0.6 + 0.4 * sin(uTime * 0.7 + pos.x * 80.0));
   gl_Position = projectionMatrix * mv2;
   gl_PointSize = pointPx(aSize, mv2);`,
     });
