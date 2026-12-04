@@ -286,9 +286,25 @@ mean falls: S1 at s 139, 59.9 to 67.7 missed with -2.02 ms).
 octaves' break; the band means agree in sign in both pairs, but their 5 s slices scatter by about 1 ms between runs of
 the same code, so S3's still A/B jobs carry that claim); the earth, river, city, park, skin, liver and helix show no
 change (the liver's slices scatter by about 0.3 to 1 ms). The whole story's mean 10.22 to 9.68 ms, refreshes missed a
-second about 18.2 to 10.1, the slowest 5 s slice s 139 at 16.4 ms before, s 133 at 12.6 ms after.
+second about 18.2 to 10.1, the lobules' slowest 5 s slice s 139 at 16.4 ms before, s 133 at 12.5 and 12.6 ms after
+(the whole story's slowest after: s 133 in one run, s 207 into the chromatin at 13.34 ms in the other, a slice that
+scatters between runs).
 
-**Left to the owner** (each a switch whose default is the picture as shipped; nothing changes unless he says so). Cost
+**Left to the owner, and his choice.** On 4 December 2026 he took C1 ("take C1"); C2 and C3 were not taken and stay
+bench switches whose default is the picture as built. C1 is the code since (`lobule.js` `dlobMito`: the fade from 2.5 to
+4.5 px; `dive.mitoin` 1 gives the earlier look for an A/B). Proved in the harness (`bench/lob-build/proof.mjs`, the
+deployed `5540ee34` against the new build): 0 pixels differ from the pictures the owner saw at s 136, 139, 141, 145 and
+150; against the deployed build the picture changes only from s 134 to 143 (s 134 88 pixels by at most 1/255, s 135
+4,875 by 2, s 136 10,902 by 5, s 137 13,523 by 12, s 138 13,740 by 22, s 139 14,624 by 37, s 140 12,541 by 51, s 141
+12,780 by 47, s 142 10,547 by 29, s 143 6,718 by 9) and is identical at s 95, 102 to 133, 144, 145, 150, 160, 185, 215
+and looking up and back at s 139; `dive.mitoin` 1 on the new build gives the deployed picture exactly (0 pixels at all
+of them). On the Quest 3 (job `20261204-070405-egyl`, one round, B the new default against A `dive.mitoin` 1): s 134
+-2.01 ms (12.76 to 10.75, missed a second 43.5 to 4.8), s 136 -2.04 (12.52 to 10.47), s 139 -1.98 (12.14 to 10.16, 26.3
+to 2.7 missed), s 141 +0.03 and s 145 -0.03 (both arms about 12.1 ms: the mitochondria are painted either way from
+there). The whole story on the overlay (`20261204-070846-vzrb`): mean 9.53 ms, 7.55 refreshes missed a second (9.64 and
+9.71, 9.6 and 10.7 this morning); the lobules' band 12.44 to 11.36 ms, its slice from s 133 12.5 to 10.5, among the cells
+no change (11.35, 11.31) (the A/B carries the verdict; the band's two slices of one run only agree with it, as bands
+where C1 changes nothing moved by up to 0.84 ms between runs); `docs/headset-runs-2026-12-03.md`, "The lobules: C1 taken". The table as shown to him (cost
 on top of the savings above (job `20261204-050631-gxyn`, one round), pixels against the adopted picture (640 x 670, of
 428,800):
 
@@ -310,10 +326,14 @@ on top of the savings above (job `20261204-050631-gxyn`, one round), pixels agai
   (`shots/dive-lob/owner/`) is temporary and not in the repository; `bench/lob-build/proof.mjs` makes them again
   (`SAVE=all`).
 
-**What the stretch can and cannot reach.** With the picture unchanged, s 139 is about 12 ms and s 150 about 11.6 ms of
+**What the stretch can and cannot reach.** With the savings alone s 139 was about 12 ms and s 150 about 11.6 ms of
 GPU: 8.33 ms is not in reach there, as the analyst said, since about 3.6 ms of the frame is not the dive's and the
-lobule level would have to fit in about 4.4 ms. C1 and C2 together might bring s 139 near 9 ms (not measured together);
-only the shell's foveation or a smaller eye buffer (not the dive's) or a plainer floor go further.
+lobule level would have to fit in about 4.4 ms. With C1 s 134 to 139 is about 10.2 to 10.8 ms; from s 140 to 145 and
+among the cells the frame stays about 11 to 12 ms (the mitochondria painted as before), and in the C1 run the slowest
+5 s slices of the whole story are about 12.2 to 12.4 ms (the lobules at s 126 and s 139, the city at s 40, the skin
+into the liver at s 102); only the lobules' s 133 slice fell through C1, while s 102 and s 207 (13.18 and 13.34 ms in
+one run this morning) are slices C1 does not touch and scatter between runs. C2 was not taken; only the shell's foveation or a smaller eye buffer (not the dive's) or a plainer
+floor go further.
 
 Untested: a moving head (the A/B numbers are still seconds; the whole runs play the story with the headset lying still), how the savings and the options look to a person wearing
 the headset (the harness is software graphics; the headset took no pictures this round), comfort.
@@ -343,4 +363,4 @@ the headset (the harness is software graphics; the headset took no pictures this
 | `look-judge.md` | before against after, band by band: better, worse, still short; the six regressions; the next list |
 | `rules-review.md` | the rules review, each finding with the second reader's verdict and fix |
 
-The lobules: measured and diagnosed on 3 December 2026 (`lobules-measured.md`, `lobules-diagnosis.md`, the working files in `bench/`), built on 4 December: three savings that keep the picture are the code (s 139 from 16.7 to 12.2 ms), three options that change it wait for the owner; "The lobules, 4 December 2026" above, the build's scripts in `bench/lob-build/`.
+The lobules: measured and diagnosed on 3 December 2026 (`lobules-measured.md`, `lobules-diagnosis.md`, the working files in `bench/`), built on 4 December: three savings that keep the picture are the code (s 139 from 16.7 to 12.2 ms), and of three options that change it the owner took C1 (s 139 10.2 ms); "The lobules, 4 December 2026" above, the build's scripts in `bench/lob-build/`.

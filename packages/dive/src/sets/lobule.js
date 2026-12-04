@@ -93,9 +93,10 @@ vec2 dlobL = vec2(-0.57, 0.82);
 // nothing at their top and floor, so none pops), clear of the membranes and the nucleus, fading out as their middle nears
 // a cell's top or floor and gone where they would reach it (so passing from one cell to the one under it changes
 // nothing); none in our cell (focus 1: cell.js draws its own, in depth). Each column's layers are shifted by its own
-// hash (dlobMitoC), so the cut ones never come in sheets
+// hash (dlobMitoC), so the cut ones never come in sheets. They fade in as a mitochondrion's length grows from 2.5 to 4.5
+// px (the owner's choice, 4 December 2026: from 1 to 3 px they were specks costing 2 ms a frame at s 139)
 vec2 dlobMito(vec3 P, float pxum, float focus, vec3 pc, float e, vec3 nc, float nr) {
-  float vis = smoothstep(1.0, 3.0, 2.0 * DL_MA * pxum);
+  float vis = smoothstep(2.5, 4.5, 2.0 * DL_MA * pxum);
   if (vis <= 0.0 || focus > 0.5 || diveLodW >= 1.0) return vec2(0.0);   // (diveLodW: far detail around you)
   if (e < 0.35 || length(pc - nc) < nr + 0.3) return vec2(0.0);
   vec3 b = floor(P / DL_MG);
@@ -162,12 +163,13 @@ vec4 dlobCell(vec3 P, vec3 pc, float e, vec3 nc, float nr, float pxum, float foc
 }`;
 })();
 // the bench's switches of the lobules' round (dive.js dxAb, dxTxt; README.md "Switches for the bench"): dive.mito22 (default
-// true); dive.mitoin (default 1, as built): where the painted mitochondria fade in, 2 MA a µm in px, from it to it + 2 (a
-// picture change: the owner's to decide, docs/dive-look/README.md "The lobules")
+// true); dive.mitoin (default 2.5, as built since the owner took it on 4 December 2026; 1 gives the earlier look): where the
+// painted mitochondria fade in, read as a mitochondrion's length in pixels: from that length to it + 2
+// (docs/dive-look/README.md "The lobules")
 dxTxt('mito22', DLOB_M22, () => (dxAb('mito22', true) === false ? DLOB_M33 : ''));
-dxTxt('mitoin', 'float vis = smoothstep(1.0, 3.0, 2.0 * DL_MA * pxum);', () => {
-  const v = +dxAb('mitoin', 1);
-  return v !== 1 && v >= 0 && v <= 20 ? `float vis = smoothstep(${v.toFixed(2)}, ${(v + 2).toFixed(2)}, 2.0 * DL_MA * pxum);` : '';
+dxTxt('mitoin', 'float vis = smoothstep(2.5, 4.5, 2.0 * DL_MA * pxum);', () => {
+  const v = +dxAb('mitoin', 2.5);
+  return v !== 2.5 && v >= 0 && v <= 20 ? `float vis = smoothstep(${v.toFixed(2)}, ${(v + 2).toFixed(2)}, 2.0 * DL_MA * pxum);` : '';
 });
 
 // the face's look beyond the liver's: plates, sinusoids, red cells, cells (lc: from the lobule's middle, lattice units)
