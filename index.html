@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 275, id: '79fc23cba0880297', format: 'networks-64' },
+  shell: { n: 276, id: 'd87b1921e6f84ba9', format: 'networks-64' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -3090,7 +3090,8 @@ HOST.load = function (key, fresh) {
   const pk = this.packages.get(key), url = pk ? pk.base + 'main.js?v=' + pk.fp : 'stories/' + key + '.js';
   if (pk && pk.refused) return Promise.reject(new Error(`The ${pk.title} story needs a newer version of the app`));
   const own = pk && !fresh && /^[0-9a-f]{16}$/.test(pk.files['main.js'] || '');
-  const p = own ? this.loadSrc(key, pk, url) : (async () => {
+  // (v276: a package whose index entry says engine is put together when it opens, HOST.loadLate; any other as before)
+  const p = pk && pk.engine ? this.loadLate(key, pk, url, fresh) : own ? this.loadSrc(key, pk, url) : (async () => {
     let txt;
     try {
       const r = await fetch(fresh ? url + (pk ? '&' : '?') + 'fresh=' + Date.now() : url, { cache: fresh ? 'no-store' : 'default' });
@@ -3122,19 +3123,20 @@ HOST.load = function (key, fresh) {
   return p;
 };
 // (HOST.load's usual path for a package: a script element; its handlers are properties and its error listener the
-// shell's, so a story change takes neither)
-HOST.loadSrc = function (key, pk, url) {
+// shell's, so a story change takes neither. src and fp: HOST.loadLate's, the put-together program's Blob URL and the
+// fingerprint of the story's own text)
+HOST.loadSrc = function (key, pk, url, src, fp) {
   return new Promise((res, rej) => {
     const was = this.factories[key];
     delete this.factories[key];
     let err = '';
     const s = document.createElement('script'), abs = new URL(url, location.href).href;
-    const onErr = ev => { if (!ev.filename || ev.filename === abs) err = (ev.error && ev.error.message) || ev.message || 'an error'; };
+    const onErr = ev => { if (!ev.filename || ev.filename === abs || (src && ev.filename === src)) err = (ev.error && ev.error.message) || ev.message || 'an error'; };
     const done = () => { window.removeEventListener('error', onErr); s.onload = s.onerror = null; s.remove(); };
     const q = this.quiet;
     this.quiet = true;
     try { window.addEventListener('error', onErr); } finally { this.quiet = q; }
-    s.async = true; s.src = url;
+    s.async = true; s.src = src || url;
     s.onload = () => {
       done();
       if (!this.factories[key]) {
@@ -3142,13 +3144,43 @@ HOST.loadSrc = function (key, pk, url) {
         rej(new Error(`The ${key} story's file did not run (${err || 'it registered no story'})`));
         return;
       }
-      this.fp[key] = pk.files['main.js'];
+      this.fp[key] = fp || pk.files['main.js'];
       this.packages.ran(key, pk.fp);
       res(true);
     };
     s.onerror = () => { done(); if (was && !this.factories[key]) this.factories[key] = was; rej(new Error('Could not load the ' + key + ' story')); };
     document.body.appendChild(s);
   });
+};
+// (v276) A story put together when it opens (its index entry's engine, story.json's; docs/agents/shell.md, "Stories put
+// together when they open"): its main.js is its own code with //#from and //#use lines, fetched as text (at the usual
+// path's address, which the service worker answers, or past every cache when fresh); engine.js comes through HOST.mods
+// and puts the program together (HOST.engine.assemble), which runs as a script element whose src is a Blob URL, so its
+// compile stays off the frame as loadSrc's does. No engine, or one whose api is below the story's, is the refusal of a
+// story too new for this app. HOST.fp is the fingerprint of the story's own text, so a live update compares as before.
+// (v276 review) The program is only as good as its parts: a story's own text newer than this page's engine.js (the site
+// serves a newer shell, HOST.live.behind) waits for the page to take it, unless it is the text already run here; an
+// engine.js that did not come (offline, a 404) is said as such and asked for again at the next opening, not as an app
+// too old. The fingerprint is computed only for a fresh load (else it is the index's, which hashes the same text), and
+// the program goes into the Blob in pieces, so the main thread does no more than it must. Not yet measured on the Quest
+HOST.loadLate = async function (key, pk, url, fresh) {
+  let txt;
+  try {
+    const r = await fetch(fresh ? url + '&fresh=' + Date.now() : url, { cache: fresh ? 'no-store' : 'default' });
+    if (!r.ok) throw new Error(String(r.status));
+    txt = await r.text();
+  } catch (e) { throw new Error('Could not load the ' + key + ' story'); }
+  const fp = fresh ? this.fingerprint(txt) : pk.files['main.js'];
+  if (fresh && this.factories[key] && fp === this.fp[key] && this.packages.ran(key) === pk.fp) return false;
+  const newer = () => new Error(`The ${pk.title} story needs a newer version of the app`);
+  if (fp !== this.fp[key] && this.live && this.live.behind && this.live.behind()) throw newer();
+  const E = await this.mods.load('engine', true);
+  if (!E && this.mods.failed('engine')) throw new Error('Could not load the ' + key + ' story');
+  if (!E || typeof E.assemble !== 'function' || !(E.api >= pk.engine)) throw newer();
+  let prog;
+  try { prog = E.assemble(txt, E.parts, E.kit); } catch (e) { throw new Error(`The ${key} story's file did not run (${e.message})`); }
+  const src = URL.createObjectURL(new Blob([prog, '\n//# sourceURL=' + new URL(url, location.href).href], { type: 'text/javascript' }));
+  try { return await this.loadSrc(key, pk, url, src, fp); } finally { URL.revokeObjectURL(src); }
 };
 // ---------------------------------------------------------- story packages --
 // A story in a folder of its own, packages/<key>/ (tools/packages/SPEC.md, docs/agents/packages.md): story.json, main.js
@@ -3174,7 +3206,7 @@ HOST.packages = (function () {
     const files = o.files && typeof o.files === 'object' && !Array.isArray(o.files) ? o.files : {};
     if (!HEX.test(files['main.js'] || '')) return null;
     const title = str(o.title), kick = str(o.kick, 'Story package'), me = HOST.shell;
-    const old = o.api > HOST.storyApi || (Number.isInteger(o.needs) && !!me.id && o.needs > me.n);
+    const old = o.api > HOST.storyApi || (Number.isInteger(o.needs) && !!me.id && o.needs > me.n) || (o.engine !== undefined && !(Number.isInteger(o.engine) && o.engine >= 1));
     const m = { key: o.key, kick, title, col: COL.test(o.col) ? o.col : '#8fd3ff', desc: str(o.desc, ''),
       page: str(o.page, title + ': ' + kick), brand: str(o.brand, title), sub: str(o.sub, kick), aria: str(o.aria, 'Interactive 3D story: ' + title),
       thing: str(o.thing, 'scene'), loading: str(o.loading, 'Loading ' + title), len: old ? 'Needs a newer version of the app' : str(o.len, ''),
@@ -3185,6 +3217,7 @@ HOST.packages = (function () {
     if (typeof o.minis === 'string' && /^[a-z0-9][a-z0-9_-]*\.js$/.test(o.minis) && HEX.test(files[o.minis] || '')) m.minis = o.minis;   // (its miniatures: HOST.lowpoly)
     if (P.order.includes(o.key)) m.app = true;
     if (Number.isInteger(o.needs)) m.needs = o.needs;
+    if (Number.isInteger(o.engine) && o.engine >= 1) m.engine = o.engine;   // (v276: put together when it opens, HOST.loadLate; another engine value is refused above)
     if (old) m.refused = true;
     if (typeof o.version === 'string') m.version = o.version.slice(0, 60);
     if (typeof o.authors === 'string') m.authors = o.authors.slice(0, 300);
@@ -3290,8 +3323,8 @@ HOST.flightLoad = function () {
 // room's presences do not fetch it at every message)
 HOST.quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
 HOST.mods = (function () {
-  const FILES = { occlusion: 'occlusion.js', ships: 'ships.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js', layer: 'layer.js' }, M = {}, AGAIN = 30000;   // (perfRun: the performance run, v228, from developer mode or #perfrun; bench: the headset bench, v232, developer mode's #bench=on; layer: the headset layer, v275, an experiment: HOST.layerFor)
-  const MODS_FP = {"occlusion":"8a10c3111d464f7f","ships":"19f2415c1d21bb67","notes":"ab00a51ac8dc600a","perfRun":"e618e84b1db225cc","bench":"37a974b0d687ec1a","layer":"8ab39f11ed770d8a"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
+  const FILES = { occlusion: 'occlusion.js', ships: 'ships.js', notes: 'notes.js', perfRun: 'perfrun.js', bench: 'bench.js', layer: 'layer.js', engine: 'engine.js' }, M = {}, AGAIN = 30000;   // (perfRun: the performance run, v228, from developer mode or #perfrun; bench: the headset bench, v232, developer mode's #bench=on; layer: the headset layer, v275, an experiment: HOST.layerFor; engine: the engine in the shell, v276: HOST.load puts a story whose index entry says engine together with it)
+  const MODS_FP = {"occlusion":"8a10c3111d464f7f","ships":"19f2415c1d21bb67","notes":"ab00a51ac8dc600a","perfRun":"e618e84b1db225cc","bench":"37a974b0d687ec1a","layer":"8ab39f11ed770d8a","engine":"99e6b59038779419"};   // (stamped by tools/release.mjs; a name it lacks, an unreleased checkout's, takes the file as it comes)
   function linked(name) {
     const m = HOST[name];
     try {
@@ -3300,12 +3333,13 @@ HOST.mods = (function () {
     } catch (e) { console.warn(FILES[name] + ' was not linked in:', e); }
     return m || null;
   }
-  function load(name) {
+  // (now: a file that failed is asked for again at once, not after AGAIN: HOST.loadLate's engine, as a story opens)
+  function load(name, now) {
     if (!FILES[name]) return Promise.resolve(null);
     const r = M[name] || (M[name] = { p: null, done: false, failed: 0, refused: false });
     if (r.done || HOST[name]) { r.done = true; return Promise.resolve(HOST[name] || null); }   // (one already there, a test's stand-in among them: kept)
     if (r.p) return r.p;
-    if (r.refused || (r.failed && performance.now() - r.failed < AGAIN)) return Promise.resolve(null);
+    if (r.refused || (r.failed && !now && performance.now() - r.failed < AGAIN)) return Promise.resolve(null);
     const fp = MODS_FP[name] || '', fail = why => { r.p = null; r.failed = performance.now(); console.warn(FILES[name] + ' ' + why); return null; };
     return (r.p = (async () => {
       let txt;
@@ -3326,6 +3360,8 @@ HOST.mods = (function () {
   }
   return {
     load,
+    // did the last try fetch nothing (offline, a 404), as against a file refused as another release's?
+    failed: name => !!(M[name] && M[name].failed && !M[name].refused && !M[name].done),
     // a headset session begins (HOST.session's setter) or is asked for (HOST.xr.request): what it uses
     xr: () => Promise.all([load('occlusion'), load('ships')]),
     // which have come (for tests and the Debug tab)
@@ -4913,6 +4949,11 @@ HOST.live = (function () {
   const root = () => new URL(/\/s\/\d{1,4}\/(?:index\.html)?$/.test(location.pathname) ? '../../' : './', location.href).href;
   // (the app's own list, as version.json's list: the story packages are HOST.packages')
   const listFp = () => HOST.fingerprint(JSON.stringify(HOST.list.filter(s => !s.pkg)));
+  // (v276 review) does the site serve a newer shell than this page runs? A story put together when it opens (engine) is
+  // then held as one needing a newer shell is: its new text may want the new release's parts, and this page has only its
+  // own engine.js. waits: is this entry of version.json's stories (e) not to be taken by this page?
+  const behind = () => !!(L.v && L.v.shell && HOST.shell.id && L.v.shell.id !== HOST.shell.id) || !!L.shellAfter;
+  const waits = (key, e) => { const me = HOST.shell, m = HOST.packages.get(key); return !!(me && me.id && (+e.needs > me.n || (m && m.engine && behind()))); };
 
   // ---- the list of stories, read again: new and changed cards; a new story that needs a newer shell is asked about
   function reread() {
@@ -4973,7 +5014,7 @@ HOST.live = (function () {
       L.seen[key] = e.fp;
       // never loaded here: its next start fetches it (asked first if it needs a newer shell: allowed)
       if (HOST.fp[key] === e.fp || !HOST.fp[key]) continue;   // (fp: loaded here once; its factory may have been let go, HOST.run: story() then marks it stale)
-      if (me.id && +e.needs > me.n) { ask('needs', key); continue; }   // the old file runs on until a reload
+      if (waits(key, e)) { ask('needs', key); continue; }   // the old file runs on until a reload
       story(key, false);
     }
   }
@@ -5334,12 +5375,12 @@ HOST.live = (function () {
     // may this story start? (one never loaded here that needs a newer shell is asked about first)
     // (a loaded story whose newer file needs a newer shell keeps its factory: HOST.run does not drop it, it runs on in its old version)
     pinned(key) {
-      const e = L.v && L.v.stories && L.v.stories[key], me = HOST.shell;
-      return !!(e && me && me.id && +e.needs > me.n);
+      const e = L.v && L.v.stories && L.v.stories[key];
+      return !!(e && waits(key, e));
     },
     allowed(key) {
       const e = L.v && L.v.stories && L.v.stories[key], me = HOST.shell;
-      if (HOST.factories[key] || !e || !me.id || !(+e.needs > me.n)) return true;
+      if (HOST.factories[key] || !e || !me.id || !waits(key, e)) return true;
       ask('needs', key, true);
       return false;
     },
@@ -5350,8 +5391,8 @@ HOST.live = (function () {
     // fetches it before the story on show starts again; taken says it was
     due(key) {
       if (L.pending === key || L.stale.has(key)) return true;
-      const e = L.v && L.v.stories && L.v.stories[key], me = HOST.shell;
-      return !!(e && typeof e.fp === 'string' && HOST.fp[key] && e.fp !== HOST.fp[key] && !(me && me.id && +e.needs > me.n));
+      const e = L.v && L.v.stories && L.v.stories[key];
+      return !!(e && typeof e.fp === 'string' && HOST.fp[key] && e.fp !== HOST.fp[key] && !waits(key, e));
     },
     taken(key) { L.stale.delete(key); if (L.pending === key) { L.pending = ''; L.urgent = false; } },
     // a reload is waiting (HOST.reloadIfUpdated takes it on the Stories screen, at most once in ten minutes: a host
@@ -5365,7 +5406,7 @@ HOST.live = (function () {
     // a headset session over (HOST.session set to null, v188): its question in the headset goes with it, as the shell's
     // other pop-ups there do (shared.js's overlay: HOST.room.watch), not on the page's view of the scene
     xrOff() { if (XQ.mesh) XQ.mesh.visible = false; XQ.placed = false; },
-    get watching() { return L.watching; }, get pending() { return L.pending; }, get question() { return L.ask && !L.ask.hidden ? L.ask.text : ''; },
+    behind, get watching() { return L.watching; }, get pending() { return L.pending; }, get question() { return L.ask && !L.ask.hidden ? L.ask.text : ''; },
     state: () => L, xr: () => XQ, xrTick,   // (for tests)
   };
 })();

@@ -12,6 +12,8 @@
 // miniatures (tools/lowpoly/build.mjs: lowpoly.js and every package's minis.js) and, last, the index (tools/packages/
 // scan.mjs, 4 December 2026: so after a merge of a story's branch this one command makes everything current; a conflict
 // in packages/index.json is settled by it). It reads each story.json, not the index, which a merge may leave in conflict.
+// v276: engine.js too (tools/engine/pack.mjs, the engine in the shell: every part and the kit, which the shell puts a
+// story with story.json's engine together with when it opens; a shell file, so a change to a part is a release).
 // A build that reads another package's BUILT file (its main.js) must come after that package's build here; today none
 // does: pass pastes airports' and spatial's src/sets/model.js, the exposome airports' src/sets/model.js (cut by c-cut.mjs)
 // and ppicell's src/sets/cell.js: all sources, not built files.
@@ -20,6 +22,8 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { parts } from './parts.mjs';
+import { assemble } from './late.mjs';
+import { packed } from './pack.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), tools = path.join(here, '..'), root = path.join(tools, '..');
 const check = process.argv.includes('--check');
 const uses = f => { const t = fs.readFileSync(f, 'utf8'); return t.includes("'../engine/parts.mjs'") || t.includes("/tools/engine/parts.mjs'") || t.includes("'tools', 'engine', 'parts.mjs'"); };
@@ -31,6 +35,7 @@ const builds = named.map(k => [k, place(k)]).sort((a, b) => a[1] - b[1] || (a[0]
 // package's minis.js, tools/lowpoly/build.mjs)
 if (fs.existsSync(path.join(tools, 'home', 'build.mjs'))) builds.push(path.join(tools, 'home', 'build.mjs'));
 if (fs.existsSync(path.join(tools, 'layer', 'build.mjs'))) builds.push(path.join(tools, 'layer', 'build.mjs'));   // (v275: layer.js, the headset layer)
+builds.push(path.join(here, 'pack.mjs'));   // (v276: engine.js, the engine in the shell: every part and the kit, for the stories put together when they open)
 if (fs.existsSync(path.join(tools, 'studio', 'build.mjs'))) builds.push(path.join(tools, 'studio', 'build.mjs'));
 builds.push(path.join(tools, 'lowpoly', 'build.mjs'));
 builds.push(path.join(tools, 'packages', 'scan.mjs'));
@@ -46,7 +51,9 @@ if (check) {
   const code = t => t.replace(/\/\*[\s\S]*?\*\//g, ' ').split('\n').map(l => l.replace(/(^|\s+)\/\/.*$/, '').replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
   const useOf = f => { const u = new Set(); if (fs.existsSync(f)) for (const m of fs.readFileSync(f, 'utf8').matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) u.add(n); return u; };
   const shared = [...useOf(path.join(tools, 'studio', 'engine', 'e8_xr.js'))], P = parts('e5_xr'), built = new Map();
-  const text = f => { if (!built.has(f)) built.set(f, '\n' + code(fs.readFileSync(f, 'utf8')) + '\n'); return built.get(f); };
+  // (a story put together when it opens, story.json's engine, v276: its main.js is its own code, so the program is read)
+  const PK = packed(), whole = f => { const t = fs.readFileSync(f, 'utf8'), sj = path.join(path.dirname(f), 'story.json'); let e; try { e = JSON.parse(fs.readFileSync(sj, 'utf8')).engine; } catch (x) { /* none */ } return e ? assemble(t, PK.parts, PK.kit) : t; };
+  const text = f => { if (!built.has(f)) built.set(f, '\n' + code(whole(f)) + '\n'); return built.get(f); };
   let n = 0, miss = [];
   for (const name of shared) {
     const want = '\n' + code(P.get(name) || '') + '\n', where = [path.join(root, 'stories', 'studio.js')];

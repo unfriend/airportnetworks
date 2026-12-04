@@ -42,6 +42,7 @@ const FIELDS = {
   authors: may(str), life: may(v => typeof v === 'boolean'), list: may(v => ['stories', 'experiments', 'hidden'].includes(v)), needs: may(v => Number.isInteger(v) && v >= 1),
   minis: may(v => str(v) && MINIFILE.test(v)), icon: may(mini), intro: may(v => v === true),
   order: may(v => Number.isInteger(v) && v >= 0),   // (its place on the Stories screen, a whole number: tools/packages/SPEC.md, "The order")
+  engine: may(v => Number.isInteger(v) && v >= 1),   // (v276: main.js is put together by the shell when it opens: SPEC.md, "engine")
 };
 const NEED = ['key', 'api', 'title', 'kick', 'col', 'desc'];
 const sjf = `${show}/story.json`;
@@ -194,8 +195,17 @@ function hookMoves(code) {   // [index, what] for each draw hook that moves its 
 }
 const PEEK = /peek:\s*src\s*=>\s*eval\(src\)/g;
 const W3 = /^https?:\/\/www\.w3\.org$/i;   // (XML namespaces, never fetched)
+// (v276: a package whose story.json says engine has its main.js put together first, by the shell's own assemble with the
+// app's parts, tools/engine/late.mjs and pack.mjs: the rules read the program that runs, and a part it names must exist)
+const late = sj && Number.isInteger(sj.engine) && sj.engine >= 1 ? await (async () => {
+  const { assemble } = await import(new URL('../engine/late.mjs', import.meta.url).href), { packed } = await import(new URL('../engine/pack.mjs', import.meta.url).href);
+  const P = packed();
+  return t => assemble(t, P.parts, P.kit);
+})() : null;
 for (const r of served.filter(r => /\.m?js$/i.test(r))) {
-  const where = `${show}/${r}`, src = fs.readFileSync(path.join(base, r), 'utf8').replace(/^﻿/, '');
+  const where = `${show}/${r}`, raw = fs.readFileSync(path.join(base, r), 'utf8').replace(/^﻿/, '');
+  let src = raw;
+  if (late && r === 'main.js') try { src = late(raw); } catch (e) { fail(where, `could not be put together (story.json's engine): ${e.message}`); }
   const { code, strs } = strip(src);
   const lines = code.replace(PEEK, m => ' '.repeat(m.length)).split('\n');
   lines.forEach((l, i) => { for (const [re, why] of RULES) if (re.test(l)) fail(`${where}:${i + 1}`, why); });
