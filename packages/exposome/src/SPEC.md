@@ -5,7 +5,7 @@
 > `docs/agents/stories.md` say that, and where they differ from this file they are right.
 
 Key `exposome`, a story package (`packages/exposome/`, `#exposome`), title *Invisible threads*, kick *Chemical exposome*.
-On the Experiments set (`story.json` `"list": "experiments"`, in `packages/order.json` after cdk5; integrated 25 November
+On the Experiments set (`story.json` `"list": "experiments"`, `order` 140, after cdk5; integrated 25 November
 2026). The script is `src/SCRIPT.md` (the main conversation's): chapters, keys, order and
 words are kept; this file says what the data gives, what each scene shows and who builds what.
 
@@ -446,8 +446,8 @@ serve with `timeout 600 python3 -m http.server 8123` and seek with `HOST.cur.pee
 Sizes: embedded data 961 KB; `main.js` at most about 2.2 MB with the globe and the cell skins; `data/` 3.88 MB (do not
 add to it without asking).
 
-At integration: `story.json` `"list": "experiments"`; `packages/order.json` names it (after cdk5: the app's own
-stories are all there, whichever set they are on, so `tools/engine/all.mjs` builds it and `version.json` lists it); the voice (`tools/voice/narrate.mjs exposome`,
+At integration: `story.json` `"list": "experiments"`; it has an `order` (140, after cdk5: the app's own
+stories all have one, whichever set they are on, so `tools/engine/all.mjs` builds it among them; `packages/order.json` until 4 December 2026); the voice (`tools/voice/narrate.mjs exposome`,
 which writes `NARRATION_SYNC` and `NARRATION_ENDS`), `len`; `relay/server.mjs` needs nothing (packages are served
 whole); `tools/collab.mjs` `STORIES` an entry; `NOTICE.md` the deposit's licence (CC BY 4.0) and its sources' terms
 (`docs/data-and-permissions.md`); `docs/agents/stories.md` (A wrote the section; B and C add their sets' lines);

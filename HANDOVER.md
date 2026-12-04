@@ -27,7 +27,7 @@ delete or edit `.claude/settings.json` (or override it in your own `.claude/sett
 
 ## The twenty stories
 
-The order on the Stories screen is `packages/order.json`; five stories sit on the Experiments set (`proteins`, `flock`,
+The order on the Stories screen is each `story.json`'s `order` (`packages/order.json` until 4 December 2026); five stories sit on the Experiments set (`proteins`, `flock`,
 `robots`, `cdk5`, `exposome`; the cell stress test and the example `hello` too), the rest on the main cards.
 
 | Story | Key | Source | Narration | Data |
@@ -68,7 +68,7 @@ The current release is `networks-v273` (shell 273), the room format `networks-64
 sw.js` is the same number) and what it brought is `whatsnew.json` (the same box developer mode shows: what is new, what to
 test, what is untested); every earlier release has its own `whatsnew/networks-v<n>.json`. The room format is
 `grep -n "FORMAT = " shared.js | head -2`. Which commit each branch is at: `git fetch origin && git log --oneline -1
-origin/main origin/dev`. All twenty stories are packages (`packages/order.json`). `dev` is the test place and goes ahead of
+origin/main origin/dev`. All twenty stories are packages (each with an `order` in its `story.json`). `dev` is the test place and goes ahead of
 `main`; `main` (what visitors get) moves only after the owner has tried `dev` and the full suites have run (as of 26
 November 2026 `main` was still at v135, so everything since is on `dev` only). The developer notebook's open notes:
 `node tools/notes/notes.mjs list` ("No new notes." on 26 November 2026).
@@ -505,7 +505,7 @@ one review round); building the tour with the strongest model throughout took ab
 
 - The shell: `index.html`, `shared.js` (shared rooms, the menu, the trackers), `sfx.js`, `sw.js`, and three modules loaded on demand, `occlusion.js`, `ships.js` and `notes.js` (`docs/agents/shell.md`, "The shell's modules on demand").
 - `packages/`: one folder a story (v187: all of them), `packages/<key>/main.js` built from `packages/<key>/src/` (every
-  story since December 2026), its narration `packages/<key>/audio/narration.mp3`; `packages/order.json` (by hand) their order.
+  story since December 2026), its narration `packages/<key>/audio/narration.mp3`; each `story.json`'s `order` their order (the index's, written by the scan).
 - `stories/`: the studio (`studio.js` and its two parts `studio-convert.js` and `studio-edit.js`, built from `tools/studio/`) and `list.js` (by hand; it lists only the studio). The design room is parked since v217: out of the app, its sources kept in `tools/design/` (its built file `stories/design.js` was dropped on 3 December 2026; `node tools/design/build.mjs` writes it again).
 - `tools/`: the shared engine (`tools/engine/`), `tools/packages/` (the packages' contract, scan and checks); `tools/studio/` (the studio, its test scenes), `tools/trackers/`
   (the bridge and the fake), `tools/voice/` (the narrations), `tools/lowpoly/` (the miniatures' kits and build; each story's miniatures are in its package since v190); the test scripts.
