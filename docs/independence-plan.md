@@ -7,7 +7,13 @@ it there is code since everyone hosts their own and has to trust their own, and 
 basically just be adding one folder so there are never conflicts". The first plan (old builds kept alive: a museum,
 generations, shims) is set aside; it is in git at 5ab8b0c6. This one was corrected after two critiques
 (`docs/independence-plan-review.md`); the maps of the code it stands on are `docs/independence-plan-maps.md`.
-**Decided so far:** the direction (the owner's words above). **Open:** the decisions in section 7.
+**Decided so far:** the direction (the owner's words above), and the owner's answers to section 7 the same day:
+1, "can we not make this list dynamic, since we need that anyway if files on the relay change?" (the relay makes the
+list itself, at start and when a folder changes; open: the main site, since GitHub Pages cannot look into a folder: it
+moves to the main relay, or GitHub writes the list at each push to `main`); 2, "like studio scenes they need a password,
+if we want them to be public we put them into git" (a relay's own stories are behind the relay's password: this
+overrides "public" wherever the text below says it, and makes S1 a two-step slice, the second with a small shell change);
+3, by hand; 4, yes (only on the relay's own address); 5, yes (no same-build check in rooms).
 
 Facts checked for this plan:
 - A story gets engine parts only by name. parts.mjs:28-33 pastes the names listed in a story's `//#use` lines (hello's e5_xr.js has 9 such lines). Commit 899b720 (v270) had to edit 90 files to add one list line to every story.
