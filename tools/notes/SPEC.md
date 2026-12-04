@@ -251,8 +251,13 @@ story }`, `chapter` `{ story, ch, key, t }` (also the first chapter of each stor
 `gap` `{ ms }`, `stop` `{ why }`; since v237 also `hidden` `{ xr: 'hidden' }` and `shown` `{ xr: 'visible' }` as a
 headset's session is hidden and comes back (its rows so far sent at once); since v278 `blurred` / `unblurred` (the session's
 `visible-blurred` and back), `inputs` `{ add, rem }` (a hand or controller came or went) and `putback` `{ story, t, to, why,
-mode, cards, in, room, vis, hid, xcards, pick, land, s1..s4 }` as a story in a session is put back towards its start or its
-Stories screen (docs/agents/shell.md, "Run logs", the put-back trace). Other parts of the shell add their own through `HOST.notes.runEvent(ev, o)` (v228; a name
+mode, cards, in, room, vis, hid, xcards, pick, land, warm, since, btn, s1..s4 }` as a story in a session is put back towards its start or its
+Stories screen (docs/agents/shell.md, "Run logs", the put-back trace): `warm` the Stories cards' warm-up as a short line
+(`'d2 u2 p2 17/17 font'`: draws, uploads, primes, done of cards, why it waits, `off`), `since` ms from the story instance's
+first second in the trace, `btn` the buttons held then (`'r:0 l:1,3'`, a hand as `'r-hand'`, at most 40 characters); and
+`warm` `{ story, t, since, draws, uploads, primes, done, of, why }` (at most one a second, when the warm-up took a step or
+its reason to wait changed; `HOST.home.state().warm`), or `warm` `{ off: true, after, on }` once a page as the trace
+switches the warm-up off (`HOST.home.warm = false`, nothing stored) after its first put-back of a playing story. Other parts of the shell add their own through `HOST.notes.runEvent(ev, o)` (v228; a name
 of lower-case letters and digits, at most 22 fields as the relay takes them, false when no run is on): the performance
 run's `perfrun` (once: `id, part, release, device, model, browser, xr, hz, hzHow, hzList, eyeW, eyeH, fbScale, fov,
 items, batt0, fps, auto, sharp, occl, bodies, opts`), `seg` (each segment: `kind, story, key, why, dur, n, mean, p95, p99,

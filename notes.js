@@ -723,7 +723,37 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   // each (no address, no query). The run's second (runTick, not a frame) also watches XR.stories going from false to true
   // (why 'cards') and APP.t falling back near 0 while the story plays (why 'tback'), both with no stack. Never while a
   // bench job or the performance run holds (a wrapper then only calls through); never throws into the story.
-  const PB = { cur: null, probe: null, st: null, t: -1, mode: '', n: 0, n0: 0 };
+  // The Stories cards' warm-up (v278, part two: the put-backs' times fitted its first step): 'warm' { story, t, since, draws,
+  // uploads, primes, done, of, why } in the tick when a step was taken or its reason to wait changed (at most one a second);
+  // every 'putback' also carries warm (a short line: 'd2 u2 p1 3/17 hands'), since (ms from the story instance's first
+  // second here) and btn (the buttons held at that moment, e.g. 'r:0 l:1,3', a hand as 'r-hand'). After the page's first
+  // put-back while a story played, the warm-up goes off for the rest of the page (HOST.home.warm = false; nothing stored):
+  // 'warm' { off: true, after: <why> }, so one try tells whether the jumps stop with it
+  const PB = { cur: null, probe: null, st: null, t: -1, mode: '', n: 0, n0: 0, at: 0, atFor: null, w: null, off: false };
+  const pbWarm = () => G(() => { const w = HOST.home.state().warm; return w && typeof w === 'object' ? w : null; }, null);
+  const pbWs = w => (w ? 'd' + (+w.draws || 0) + ' u' + (+w.uploads || 0) + (w.primes != null ? ' p' + (+w.primes || 0) : '') + ' ' + (+w.done || 0) + '/' + (+w.of || 0) + (w.why ? ' ' + String(w.why).slice(0, 8) : '') + (w.on === false ? ' off' : '') : '');
+  const pbSince = () => (PB.at ? Math.round(performance.now() - PB.at) : null);
+  function pbBtn() {
+    const out = [];
+    try {
+      for (const x of Array.from(HOST.session.inputSources || [])) {
+        const h = (x.handedness || '?').charAt(0), gp = x.gamepad;
+        if (!gp) { if (x.hand) out.push(h + '-hand'); continue; }
+        const on = []; Array.from(gp.buttons || []).forEach((b, i) => { if (b && b.pressed) on.push(i); });
+        out.push(h + ':' + on.join(','));
+      }
+    } catch (e) { /* gone */ }
+    return out.join(' ').slice(0, 40);
+  }
+  function pbWarmOff(why) {
+    try {
+      if (PB.off) return;
+      PB.off = true;
+      if (!G(() => HOST.home.warm, false)) return;
+      G(() => { HOST.home.warm = false; }, null);
+      runEv('warm', { off: true, after: why, on: G(() => HOST.home.warm, null) });
+    } catch (e) { /* never in the way */ }
+  }
   const pbHeld = () => G(() => !!HOST.bench.hold(), false) || G(() => !!HOST.perfRun.hold(), false);
   const pbOn = () => R.on && !!HOST.session && devOn() && !pbHeld();
   // the stack's lines past this trace's own, as 'fn file:line' (the last two parts of the path, no query or hash)
@@ -746,16 +776,19 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
       const A = runApp(), x = (PB.probe && G(() => PB.probe(true), null)) || [];
       const o = { story: HOST.curKey || '', t: Number.isFinite(+t0) ? +(+t0).toFixed(2) : null, to: Number.isFinite(+to) ? +(+to).toFixed(2) : null, why, mode: A ? String(A.mode || '') : '',
         cards: x[0] == null ? null : !!x[0], in: x[1] == null ? null : !!x[1], room: x[2] == null ? null : !!x[2], vis: x[3] || '', hid: +x[4] || 0, xcards: x[5] == null ? null : !!x[5],
-        pick: !!G(() => HOST.picking, false), land: !!G(() => HOST.landingVR, false) };
+        pick: !!G(() => HOST.picking, false), land: !!G(() => HOST.landingVR, false),
+        warm: G(() => pbWs(pbWarm()), ''), since: pbSince(), btn: G(pbBtn, '') };
       pbStack().forEach((l, i) => { o['s' + (i + 1)] = l; });
       runEv('putback', o); PB.n++;
+      // (the experiment: the first put-back of a playing story switches the warm-up off for the rest of the page)
+      if (why === 'xrFreshStart' || why === 'seek' || why === 'cards' || why === 'tback' || (why === 'enterStory' && +t0 >= 1)) pbWarmOff(why);
     } catch (e) { /* never in the way */ }
   }
   // once per story instance: the wrappers and the probe (a function in the story's scope, called only in runTick and pbHit)
   function pbHook(cur) {
     const A = G(() => cur.collab.APP, null);
     if (!A || typeof cur.peek !== 'function') return;   // (not ready: tried again in a second)
-    PB.cur = cur; PB.probe = null; PB.st = null; PB.t = -1; PB.mode = '';
+    PB.cur = cur; PB.probe = null; PB.st = null; PB.t = -1; PB.mode = ''; PB.w = null;
     PB.probe = G(() => cur.peek("(full) => typeof XR === 'undefined' ? null : full ? [XR.stories, XR.inStory, XR.inRoom, XR.session ? String(XR.session.visibilityState || '') : '', XR.hiddenAt ? Math.round(performance.now() - XR.hiddenAt) : 0, typeof xrCards === 'function' ? xrCards() : null] : !!XR.stories"), null);
     if (typeof PB.probe !== 'function') PB.probe = null;
     for (const name of ['enterStory', 'seek']) {
@@ -777,13 +810,24 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     if (!pbOn()) { PB.st = null; PB.t = -1; return; }
     const cur = HOST.cur;
     if (!cur || !HOST.curKey) return;
-    if (cur !== PB.cur) G(() => pbHook(cur), null);
+    if (cur !== PB.cur) { if (PB.atFor !== cur) { PB.atFor = cur; PB.at = performance.now(); } G(() => pbHook(cur), null); }
     if (cur !== PB.cur) return;
     const A = runApp(), st = PB.probe ? G(() => PB.probe(false), null) : null, mode = A ? String(A.mode || '') : '', t = A ? +A.t || 0 : -1, n = PB.n;
     if (st === true && PB.st === false) pbHit('cards', PB.t, t);
     // (a fall a wrapper has not told of this second: something set APP.t itself)
     if (mode === 'story' && PB.mode === 'story' && PB.t >= 1 && t < 0.5 && PB.n0 === n) pbHit('tback', PB.t, t);
     PB.st = st; PB.t = t; PB.mode = mode; PB.n0 = PB.n;
+    // the warm-up's steps since the last second ('warm'), when one was taken or its reason to wait changed
+    try {
+      const w = pbWarm(), p = PB.w;
+      if (w && (!p || +w.draws !== +p.draws || +w.uploads !== +p.uploads || +w.primes !== +p.primes || String(w.why || '') !== String(p.why || ''))) {
+        const o = { story: HOST.curKey || '', t: +t.toFixed(2), since: pbSince(), draws: +w.draws || 0, uploads: +w.uploads || 0, done: +w.done || 0, of: +w.of || 0, why: String(w.why || '').slice(0, 12) };
+        if (w.primes != null) o.primes = +w.primes || 0;
+        if (w.on === false) o.on = false;
+        runEv('warm', o);
+      }
+      if (w) PB.w = { draws: w.draws, uploads: w.uploads, primes: w.primes, why: w.why };
+    } catch (e) { /* never in the way */ }
   }
   // ---- errors and warnings (v237: in every run, as the performance run's are, perfrun.js; while a performance run is on it
   // catches them itself, so they are not caught twice). Each distinct message as 'err' { i, at, seg: '', lvl, story, msg }

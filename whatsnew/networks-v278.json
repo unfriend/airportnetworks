@@ -5,7 +5,8 @@
     "Nothing you can see changes in this version.",
     "In version 277 a story that had just begun could jump back to its start, with the Stories cards showing, after a few seconds in a headset. We have not found why yet.",
     "In developer mode the automatic run log now notes each time a story is put back to its start or to its Stories cards, and what did it.",
-    "The run log also notes when a system window covers the view and when a hand or controller comes or goes."
+    "The run log also notes when a system window covers the view and when a hand or controller comes or goes.",
+    "After the first jump back, the Stories cards are no longer prepared in the background for the rest of that page, to see whether the jumps stop."
   ],
   "test": [
     "Leave developer mode on and bench mode off, and wear the headset.",
