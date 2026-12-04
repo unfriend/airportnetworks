@@ -15768,6 +15768,120 @@ if (runs('engine')) {
     if (out.length) errors.push(...out.map(o => 'engine: ' + o));
   });
 }
+// stated (v277; docs/agents/shell.md, "What a story states and what it hears"): airports, proteins and spatial replace no
+// part of the headset code; they state XR_NEAREST 1.9, XR_FARTHEST 6 and XR_DRAG_LAT, and hear 'enter' and 'end' through
+// xrOn. In a page of its own, at a seat off the origin, each driven in explore mode in a pretend session in one call (no
+// page frame between its steps; the drive is the parked layer-airports branch's, 0beba5a2): a path chosen on the page
+// first (airports AMS to SYD, proteins TP53 to BRCA1, spatial EGF to SRF); at the session's start the tubes' scale is 1.4
+// and (airports, spatial) the Paths tab's ends are the page's; the stick driven in stops at 1.9 and out at 6; the footer's
+// Zoom multiplies the distance from the middle by its factor (3 / 1.3, 2.5 * 1.3) and stops at 1.9 and 6; a view at 1.2
+// is placed as at 1.9; a drag sideways turns more than twice as far at latitude 70 as at 0; after the end the scale is 1.
+// Then the example story (states nothing): xrMinD is the scenes' own rule, xrZoom stops at it and at 40, it keeps no
+// listeners (XR.ons unset)
+if (runs('stated')) {
+  await step('stated: airports, proteins and spatial state their zoom limits and the globe flag and hear the session through xrOn', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), lp = await ctx.newPage(), out = [];
+    lp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
+    lp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) out.push('console: ' + m.text().slice(0, 200)); });
+    try {
+      await lp.goto(base + 'index.html?nosw#tutorial&t=0');
+      const built = k => lp.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), k, { timeout: 180000 });
+      const open = async k => { await lp.evaluate(k => HOST.start(k), k); await built(k); };
+      await built('tutorial');
+      const seat = await lp.evaluate(() => ({ x: window.__xrSeat.x, z: window.__xrSeat.z, origin: window.__xrSeat.origin }));
+      if (seat.origin || (Math.abs(seat.x) < 1 && Math.abs(seat.z) < 1)) out.push(`the pretend headset stands at the origin (${JSON.stringify(seat)})`);
+      const DRIVE = set => `(() => {
+        const S = window.__xrSeat, V = (x, y, z) => new THREE.Vector3(x, y, z), D = [], xr = GL.renderer.xr, getRef = xr.getReferenceSpace;
+        const m = a => Array.from(a.elements), G = GL.sets.${set}.model.GL;
+        const hl = () => { const h = G.highlights && G.highlights.xpath, p = h && h.geometry.attributes.position; return [G.hlScale || 1, p ? Array.from(p.array.slice(0, 6)) : null]; };
+        const dig = (what, n) => { GL.rig.updateMatrixWorld(true); D.push({ what, n: n || 0, on: XR.on, hitR: XR.hitR, cur: orbit.cur.slice(), to: orbit.to ? orbit.to.slice() : null,
+          pf: XR.pf, pt: XR.pt, hl: hl(), mode: APP.mode, ons: XR.ons ? Object.keys(XR.ons).map(k => k + ':' + XR.ons[k].length).join(' ') : '' }); };
+        const head = { x: S.x, y: 1.6, z: S.z };
+        const frame = { getViewerPose: () => ({ transform: { position: { x: head.x, y: head.y, z: head.z }, orientation: S.q({ x: 0, y: 0, z: 0, w: 1 }) } }) };
+        xr.getReferenceSpace = () => ({});
+        const tick = () => { xrBegin(frame, 1 / 60); xrPlace(orbit.cur, 1 / 60); xrUpdate({}); };
+        lastNow = 5;
+        orbit.to = null; orbit.cur = [30, 20, 3.5, orbit.cur[3], orbit.cur[4], orbit.cur[5]];
+        try {
+          XR.session = { environmentBlendMode: 'opaque', renderState: {}, addEventListener() {}, removeEventListener() {} }; XR.mode = 'immersive-vr';
+          dig('page');
+          xrEnterScene(); XR.stories = false; XR.inStory = true; dig('enter');
+          for (let i = 0; i < 20; i++) tick();
+          const c = XR.ctrls[0];
+          c.src = { gamepad: { axes: [0, 0, 0, 0], buttons: [], hapticActuators: [] }, targetRayMode: 'tracked-pointer', handedness: 'right' };
+          c.g.visible = true; c.g.matrixAutoUpdate = false;
+          const p0 = S.p({ x: 0.2, y: 0, z: -0.3 }), at = V(p0.x, 1.3, p0.z);
+          const aim = t => { c.g.matrix.lookAt(at, t, V(0, 1, 0)); c.g.matrix.setPosition(at); c.g.matrixWorld.copy(c.g.matrix); };
+          const ring = () => V(0, 0, 0).setFromMatrixPosition(GL.world.matrixWorld);
+          aim(V(at.x, 3, at.z)); tick();
+          // the stick in, then out, each until it stops
+          const stick = (ay, what) => { c.src.gamepad.axes = [0, 0, 0, ay]; let n = 0, last; do { last = orbit.cur[2]; tick(); n++; } while (orbit.cur[2] !== last && n < 600); c.src.gamepad.axes = [0, 0, 0, 0]; tick(); dig(what, n); };
+          orbit.cur[2] = 3; stick(-1, 'stick in'); stick(1, 'stick out');
+          // the footer's Zoom buttons, pressed as the panels' regions hold them (drawn first)
+          for (const P of XR.panels) { P.last = ''; panelTick(P, performance.now() + 1e6, true); }
+          const zb = id => { const P = XR.panels.find(P => (P.regions || []).some(r => r.id === id)); if (!P) { D.push({ what: 'no button ' + id }); return; } P.regions.find(r => r.id === id).fn(); };
+          orbit.to = null; orbit.cur[2] = 3; zb('z+'); dig('footer + at 3');
+          orbit.to = null; orbit.cur[2] = 2.5; zb('z-'); dig('footer - at 2.5');
+          orbit.to = null; orbit.cur[2] = 2.2; zb('z+'); dig('footer + at 2.2');
+          orbit.to = null; orbit.cur[2] = 5.5; zb('z-'); dig('footer - at 5.5');
+          orbit.to = null;
+          // a view nearer than the stick goes (as one shared from a page): placed as at 1.9
+          orbit.cur[2] = 1.2; for (let i = 0; i < 8; i++) tick(); dig('placed at 1.2');
+          orbit.cur[2] = 3; for (let i = 0; i < 8; i++) tick();
+          // a drag sideways by the same ray angles at latitude 0 and at 70
+          const drag = (lat, what) => {
+            orbit.to = null; orbit.cur[0] = 30; orbit.cur[1] = lat; tick();
+            const d0 = ring().sub(at).normalize(), tgt = a => at.clone().add(d0.clone().applyAxisAngle(V(0, 1, 0), a));
+            aim(tgt(0)); tick(); const st = startDrag(c), was = orbit.cur.slice();
+            for (const a of [0.05, 0.1]) { aim(tgt(a)); tick(); dragGlobe(c, st); }
+            dig(what); D[D.length - 1].was = was;
+            aim(V(at.x, 3, at.z)); tick();
+          };
+          drag(0, 'drag at 0'); drag(70, 'drag at 70');
+          xrEnded(); dig('ended');
+        } finally { xr.getReferenceSpace = getRef; }
+        return JSON.stringify(D);
+      })()`;
+      const STORIES = [['airports', 'globe', 'codeIndex("AMS"), codeIndex("SYD")', true], ['proteins', 'cell', 'codeIndex("TP53"), codeIndex("BRCA1")', false],
+        ['spatial', 'cell', 'NET.sym.indexOf("EGF"), NET.sym.indexOf("SRF")', true]];
+      const near = (a, b) => typeof a === 'number' && Math.abs(a - b) < 1e-6, said = [];
+      for (const [k, set, ends, paths] of STORIES) {
+        await open(k);
+        await lp.evaluate(() => HOST.cur.peek('(APP.enterStory(0), APP.playing = false, APP.t = 0, APP.enterExplore())'));
+        await lp.waitForTimeout(600);
+        const E = await lp.evaluate(e => HOST.cur.peek(`(runPath(${e}), [X.pathEnds[0], X.pathEnds[1], !!X.path])`), ends);
+        await lp.waitForTimeout(300);
+        const R = JSON.parse(await lp.evaluate(src => HOST.cur.peek(src), DRIVE(set))), g = w => R.find(d => d.what === w) || {}, bad = [];
+        for (const d of R) if (/^no button/.test(d.what)) bad.push(d.what);
+        if (E[0] < 0 || E[1] < 0) bad.push(`the page's path ends ${JSON.stringify(E)}`);
+        if (g('page').ons !== 'enter:1 end:1') bad.push(`the listeners ${JSON.stringify(g('page').ons)}, want enter:1 end:1`);
+        if (paths && (g('page').pf !== -1 || g('enter').pf !== E[0] || g('enter').pt !== E[1])) bad.push(`the Paths ends: page ${g('page').pf}, at enter ${g('enter').pf} to ${g('enter').pt}, want ${E[0]} to ${E[1]}`);
+        if (!paths && g('enter').pf !== -1) bad.push(`the Paths ends taken at enter (${g('enter').pf}), as this story never did`);
+        const hs = w => (g(w).hl || [])[0];
+        if (hs('page') !== 1 || hs('enter') !== 1.4 || hs('ended') !== 1) bad.push(`the tubes' scale ${hs('page')} -> ${hs('enter')} -> ${hs('ended')}, want 1, 1.4, 1`);
+        if (E[2] && JSON.stringify((g('page').hl || [])[1]) === JSON.stringify((g('enter').hl || [])[1])) bad.push('the path\'s tube kept its vertices as the session began');
+        if (!near(g('stick in').cur[2], 1.9) || g('stick in').n < 5) bad.push(`the stick in stopped at ${g('stick in').cur[2]} after ${g('stick in').n} frames, want 1.9`);
+        if (!near(g('stick out').cur[2], 6) || g('stick out').n < 5) bad.push(`the stick out stopped at ${g('stick out').cur[2]} after ${g('stick out').n} frames, want 6`);
+        const zt = w => (g(w).to || [])[2], zw = [['footer + at 3', 3 / 1.3], ['footer - at 2.5', 2.5 * 1.3], ['footer + at 2.2', 1.9], ['footer - at 5.5', 6]];
+        for (const [w, v] of zw) if (!near(zt(w), v)) bad.push(`${w} gave ${zt(w)}, want ${v}`);
+        if (!near(g('placed at 1.2').hitR, 1.15 * 1.9 / 3.6)) bad.push(`a view at 1.2 placed as at ${g('placed at 1.2').hitR * 3.6 / 1.15}, want 1.9`);
+        const dl = w => g(w).cur && g(w).was ? g(w).cur[0] - g(w).was[0] : 0, d0 = dl('drag at 0'), d70 = dl('drag at 70');
+        if (!(Math.abs(d0) > 0.5 && Math.abs(d70) > 2 * Math.abs(d0))) bad.push(`a drag turned ${d0} at latitude 0 and ${d70} at 70, want at least twice as much at 70`);
+        if (bad.length) out.push(`${k}: ` + bad.join('; '));
+        said.push(`${k}: stick ${g('stick in').cur && +g('stick in').cur[2].toFixed(4)} to ${g('stick out').cur && +g('stick out').cur[2].toFixed(4)}, zoom ${zw.map(([w]) => +(zt(w) || 0).toFixed(4)).join(' ')}, placed ${+(g('placed at 1.2').hitR * 3.6 / 1.15).toFixed(4)}, drag ${+d0.toFixed(2)} / ${+d70.toFixed(2)}, scale ${hs('page')} ${hs('enter')} ${hs('ended')}, ends ${g('enter').pf} ${g('enter').pt}`);
+      }
+      // the example story, which states nothing: the shared parts as they always were
+      await open('hello');
+      const H = await lp.evaluate(() => HOST.cur.peek(`(() => { APP.enterExplore(); const own = Math.min(0.9, ...Object.values(GL.sets[X.scene].cam || {}).map(v => +v[2] || 9));
+        orbit.to = null; xrZoom(1e-6); const lo = orbit.to[2]; orbit.to = null; xrZoom(1e6); const hi = orbit.to[2]; orbit.to = null;
+        return { own, min: xrMinD(), lo, hi, ons: XR.ons === undefined, near: typeof XR_NEAREST, far: typeof XR_FARTHEST }; })()`));
+      if (!(near(H.min, H.own) && near(H.lo, H.own) && H.hi === 40 && H.ons && H.near === 'undefined' && H.far === 'undefined')) out.push(`hello (states nothing): ${JSON.stringify(H)}, want xrMinD ${H.own}, xrZoom within it and 40, no listeners`);
+      said.push(`hello: xrMinD ${H.min}, xrZoom ${H.lo} to ${H.hi}, listeners ${H.ons ? 'none' : 'some'}`);
+      for (const s of said) console.log('  stated: ' + s);
+    } finally { await ctx.close(); }
+    if (out.length) errors.push(...out.map(o => 'stated: ' + o));
+  });
+}
 // packages order (v190; docs/packages-migration.md): the Stories screens follow the order each story.json names (4
 // December 2026; packages/order.json before), which the index carries. The main set (the
 // page's cards, HOST.list, which the headset's Stories screen and Arrange all read) is its keys whose package is on the
