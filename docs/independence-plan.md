@@ -97,9 +97,24 @@ four files with a newline, so the six took the form too, each program v281's wit
 before a line that begins with `//` (no token and no line break between tokens changed; taken out every newline, the
 same text). Zoom, which replaces no part of the headset code since v280 and whose engine files ended with newlines,
 took it byte for byte. So thirteen stories are in the form, airports with them: hello, cellstress, crowds, proteins,
-spatial, micro, mutation, ovary, qubits, soil, topo and zoom. Next: the stories that replace a part of the headset code (cdk5, dive, endo,
-exposome, flock, landing, lbi, nmd, pass, pet, ppicell, robots, tutorial; the exposome, landing and ppicell only one
-each), then the studio.
+spatial, micro, mutation, ovary, qubits, soil, topo and zoom.
+
+**The second batch: slice 0 (networks-v282's text, 4 December 2026).** The thirteen left (the stories that replace a
+part of the headset code) took the form the same way, each proved against its v282 `main.js` (2de4129c): its build ends
+with `tools/engine/story.mjs`, its `story.json` says `"engine": 1` and `"needs": 282`, and the program put together is
+that `main.js` byte for byte (dive, the exposome, landing, ppicell, tutorial) or with only newlines more, each at the end
+of an engine file that ended in a `//#use` line and each before a line that begins with `//` (endo and pet four, nmd
+three, cdk5 two, flock, robots and pass one). What each story replaces stays in its own text, so the proof holds; the
+replacing is the slices' work below. Twelve took it. Lbi stays whole: its build pastes the kit under a head comment of
+its own (`// Shared helpers for the 3D sets: makeKit(THREE) returns K.`), and the shell pastes the shared kit's (*(the
+tour's kit)*), so its program would differ by that one comment line, which is the owner's to decide. No shell file
+changed. Every opening goes through `HOST.load` (`start`, `swap`, `rerun`, `HOST.go`, a room's joiner, the bench, the
+performance run); the landing is in the form but refused by `HOST.start` since v270, never opened.
+
+What follows now: the headset code and the panel code fully shared, in six slices. S1 the contract and the proof tools
+(what a story may state and hear, and the checks that show a replaced part gone changes nothing); S2 picking and the
+nearest view; S3 scene moments by kind; S4 the live rooms' pointing; S5 the panels; S6 the placing of cdk5 and the
+exposome. Then the studio.
 
 Facts checked for this plan:
 - A story gets engine parts only by name. parts.mjs:28-33 pastes the names listed in a story's `//#use` lines (hello's e5_xr.js has 9 such lines). Commit 899b720 (v270) had to edit 90 files to add one list line to every story.

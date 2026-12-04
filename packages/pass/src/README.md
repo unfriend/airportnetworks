@@ -9,6 +9,7 @@ the story is built; the fish are new, after the flock. Never edit `packages/pass
 ```sh
 node packages/pass/src/build.mjs          # writes packages/pass/main.js (and packages/pass/src/gen/, for the harness)
 node packages/pass/src/build.mjs --check  # exits 1 if packages/pass/main.js is out of date (also after airports.js or spatial.js changed)
+node packages/pass/src/build.mjs --full <file> # the whole program the shell puts together (main.js is the story's own code)
 node packages/pass/src/test-sets.mjs      # the sets without a browser: the outbreak, the school, the cell (about 30 s)
 ```
 

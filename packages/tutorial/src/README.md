@@ -10,6 +10,7 @@ edit the sources here, then
 node packages/tutorial/src/test-script.mjs          # the script's rules (speeds, distances, keys, tags, sounds, degrees); --words counts the spoken words
 node packages/tutorial/src/build.mjs                # writes packages/tutorial/main.js
 node packages/tutorial/src/build.mjs --check        # exits 1 if packages/tutorial/main.js is out of date
+node packages/tutorial/src/build.mjs --full <file>  # the whole program the shell puts together (main.js is the story's own code)
 ```
 
 and bump `VERSION` in `sw.js`. After the text changes: `node tools/voice/narrate.mjs tutorial` and

@@ -21,7 +21,8 @@ your own control. The builders' brief is `src/SPEC.md`; this file is the map eve
 - **A private build** (a set builder working beside others): `--out <file>` writes the build there and leaves
   `packages/dive/main.js` alone, e.g.
   `node packages/dive/src/build.mjs --harness --out /tmp/.../scratchpad/dive/wp3/bundle.js` (the harness's bundle) or
-  `node packages/dive/src/build.mjs --out /tmp/.../scratchpad/dive/wp3/main.js` (a whole `main.js`, for `node --check`).
+  `node packages/dive/src/build.mjs --out /tmp/.../scratchpad/dive/wp3/main.js` (the whole program, as `--full <file>`, for
+  `node --check`; `main.js` itself is the story's own code, which the shell puts together when it opens).
 - **Pictures**: `node packages/dive/src/shot.mjs "<query>|<query>" <prefix> [--out <dir>] [--size 640x400] [--bundle <file>]`.
   Without `--bundle` it builds `src/shots/bundle.js` (git-ignored) itself; with `--bundle <file>` it serves that file to the
   harness instead (Playwright routes `/dive-private-bundle.js` to it) and builds nothing. `"along:8"` gives eight pictures

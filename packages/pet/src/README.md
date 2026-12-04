@@ -13,6 +13,7 @@ Never edit `packages/pet/main.js` by hand.
 node packages/pet/src/data/gen_data.mjs     # the paper's tables + data/figures.json -> sets/data.js
 node packages/pet/src/build.mjs             # writes packages/pet/main.js
 node packages/pet/src/build.mjs --check     # exits 1 if packages/pet/main.js is out of date
+node packages/pet/src/build.mjs --full <file> # the whole program the shell puts together (main.js is the story's own code)
 ```
 
 | Path | What it is |

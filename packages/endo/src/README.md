@@ -10,6 +10,7 @@ and the muscle story's motor set. Never edit `packages/endo/main.js` by hand.
 python -I packages/endo/src/data/gen_data.py run.pkl seeds.xlsx   # the authors' files -> sets/data.js (only after a new run)
 node packages/endo/src/build.mjs                                  # writes packages/endo/main.js
 node packages/endo/src/build.mjs --check                          # exits 1 if packages/endo/main.js is out of date
+node packages/endo/src/build.mjs --full <file>                    # the whole program the shell puts together (main.js is the story's own code)
 ```
 
 | Path | What it is |

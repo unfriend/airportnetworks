@@ -16,6 +16,7 @@ node packages/cdk5/src/test-data.mjs       # checks the data and its decoders (a
 node packages/cdk5/src/test-balls.mjs [cache]  # checks sets/balls.js (and gen_balls.py --check with its cache)
 node packages/cdk5/src/build.mjs           # writes packages/cdk5/main.js
 node packages/cdk5/src/build.mjs --check   # exits 1 if out of date
+node packages/cdk5/src/build.mjs --full <file> # the whole program the shell puts together (main.js is the story's own code)
 node tools/packages/scan.mjs               # then the package index (packages/index.json)
 # the data, from a clone of CDK5_data (kept out of the repository), in a Python with numpy, Pillow, scipy, scikit-learn:
 python3 -I packages/cdk5/src/data/gen_data.py <folder of the CDK5_data clone> --keep-clouds packages/cdk5/src/sets/data.js

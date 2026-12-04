@@ -8,6 +8,7 @@ the sources here, then
 ```sh
 node packages/robots/src/build.mjs          # writes packages/robots/main.js
 node packages/robots/src/build.mjs --check  # exits 1 if packages/robots/main.js is out of date
+node packages/robots/src/build.mjs --full <file> # the whole program the shell puts together (main.js is the story's own code)
 ```
 
 and bump `VERSION` in `sw.js`. The contract between the parts is `SPEC.md`.

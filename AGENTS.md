@@ -62,7 +62,7 @@ The files an agent needs before it knows where to look; every file and folder is
 - `stories/list.js` - `STORY_EXTRA` (the studio); `stories/studio.js` and its two parts loaded on demand
   (`studio-convert.js`, `studio-edit.js`) are built from `tools/studio/`.
 - `home.js` - the shell's own headset Stories screen (`HOST.home`, v268), built from `tools/home/` (`docs/agents/shell.md`).
-- `engine.js` - the engine in the shell (`HOST.engine`, v276): every shared part and the kit, with which `HOST.load` puts a story whose `story.json` says `engine` together when it opens (airports, the pilot), packed by `tools/engine/pack.mjs` (`docs/agents/shell.md`, "Stories put together when they open").
+- `engine.js` - the engine in the shell (`HOST.engine`, v276): every shared part and the kit, with which `HOST.load` puts a story whose `story.json` says `engine` together when it opens (every built story but lbi, whose kit's head comment is its own), packed by `tools/engine/pack.mjs` (`docs/agents/shell.md`, "Stories put together when they open").
 - `shared.js` - the shared-room client (`HOST.collab`, `HOST.room`) and the headset menu.
 - `sw.js` - the service worker (`VERSION`, `SHELL`); `version.json` and `whatsnew/` are written by
   `tools/release.mjs`, `whatsnew.json` by hand at every release.
@@ -268,8 +268,8 @@ of step).
 - Rebuild the dependants after a shared source changes (`node tools/engine/all.mjs` builds them all):
   `tools/engine/e5_xr.js` and `e6_panels.js` parts named in `tools/home/e5.js` and `e6.js` also go into `home.js`, a shell
   file: rebuild it and bump `VERSION`;
-  `tools/engine/*.js` and `kit.js` also go into `engine.js`, a shell file (v276: what airports is put together with when
-  it opens): pack it (`node tools/engine/pack.mjs`) and bump `VERSION`;
+  `tools/engine/*.js` and `kit.js` also go into `engine.js`, a shell file (v276: what the stories are put together with
+  when they open): pack it (`node tools/engine/pack.mjs`) and bump `VERSION`;
   `tools/engine/*.js` and `kit.js` (every built story; `kit.js` also the studio), `packages/lbi/src/sets/body.js`
   (pet, micro, ovary, topo), `tissue.js` (micro), `web.js` (soil), `packages/micro/src/sets/organs.js` (pet,
   micro, topo), `packages/nmd/src/sets/motor.js` and `data.js` (endo), `packages/topo/src/sets/look.js` (soil,

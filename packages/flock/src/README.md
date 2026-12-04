@@ -6,6 +6,7 @@ as long as you stay. Built like the tour and the muscle story: edit the sources 
 ```sh
 node packages/flock/src/build.mjs          # writes packages/flock/main.js
 node packages/flock/src/build.mjs --check  # exits 1 if packages/flock/main.js is out of date
+node packages/flock/src/build.mjs --full <file> # the whole program the shell puts together (main.js is the story's own code)
 ```
 
 and bump `VERSION` in `sw.js`.

@@ -91,8 +91,8 @@ keeps").
   cache, hashes it and compares it with the one running. The refusals below are the index entry's, before either path. `HOST.packages.ran(key)`
   is the `fp` it last ran with; a fresh load of a package whose `main.js` is unchanged but whose `fp` moved runs again
   (its data's addresses changed).
-- v276, the pilot (airports; since the first batch after it also hello, cellstress, crowds, proteins, spatial, micro, mutation,
-  ovary, qubits, soil, topo and zoom): a
+- v276, the pilot (airports; since the two batches after it every built story but lbi, whose kit's head comment is its
+  own): a
   package whose `story.json` (and so its index entry) says `engine: <n>` (a whole number of 1 or more) keeps only its
   own code in `main.js`, its `//#use` lines left in and a line `//#from <area>` before each engine file's text;
   `HOST.load` takes `HOST.loadLate` for it: the text fetched at the usual address (fresh: past every cache), `engine.js`
@@ -100,7 +100,7 @@ keeps").
   URL (`loadSrc`'s path, its `sourceURL` the story's address); `HOST.fp` the own text's fingerprint.
   No engine, or one whose `api` is below `n`, is the refusal below; an `engine` that is no whole number of 1 or more is
   refused as a story too new. Give such a package `needs`: the shell release whose `engine.js` its text was built
-  against (280 for every story in the form today; never below 276). `check.mjs` reads the program put together and
+  against (282 for every story in the form today: `engine.js` last changed in v282; never below 276). `check.mjs` reads the program put together and
   refuses another `engine`; the scan copies the field. The whole story: `docs/agents/shell.md`, "Stories put together
   when they open (the engine in the shell, v276)"; the form: `tools/packages/SPEC.md`, "Put together when it opens".
 - A package whose `api` is above `HOST.storyApi`, or whose `needs` is above the shell's release (`HOST.shell.n`, on a

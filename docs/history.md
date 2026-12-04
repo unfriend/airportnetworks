@@ -724,6 +724,13 @@ narration heard from out of the circle, the locks and the People toggle in use.
 ### The looks back, the fit for where you were placed (v282)
 - 4 December 2026, the owner, after v280 and v281: "maybe i said it wrong before, i do not want visual changes, just in some cases the story model moved away when ones head got close and i did not like that". Of close views coming up at full size since v280: "it should be like before so if these were in front before make it like that again". Of the dive's clear ball about the head: "Put it back as before". So v280 and v281 were a detour: they took out the fit (v280) and then every fade, hide and size limit near the eye (v281), when only the fit's following of the live head was unwanted. v282 takes both back (every set and near-eye fade is v279's again, the fit, its sampler and the stories' own caps back) and makes one change: the fit is worked out for where the head was when the scene was placed (the rig's origin) and for the scene where the story puts it, never for the live head or where the hands took it, and the hands' size multiplies it. Standing where the session placed you, every close view measures as in v279; leaning in or walking in changes nothing. AGENTS.md's rule says so (`docs/agents/stories.md`, "A free head").
 
+### Every built story but lbi put together when it opens (slice 0, on v282's text)
+- 4 December 2026, the owner's plan for the stories' independence, slice 0 (decided, no design): the thirteen built
+  stories left after the first batch take the form the shell puts together when a story opens, nothing a person can see
+  or feel changing. Twelve did, each proved against its v282 `main.js` byte for byte or with only newlines added at the
+  end of an engine file that ended in a `//#use` line (`docs/agents/shell.md`, "Stories put together when they open").
+  Lbi stays whole: its build pastes the kit under a head comment of its own, which the shell's kit does not have.
+
 ### The muscle story
 - The authors' analysis files were removed from the repository on 3 November 2026 (`ikerdata/` in its history).
 

@@ -8,6 +8,7 @@ Built like the tour (`packages/lbi/src/`), with the shared kit (`tools/engine/ki
 node packages/nmd/src/data/gen_data.mjs <folder>   # the authors' files -> sets/data.js (about a minute; only after the data changes)
 node packages/nmd/src/build.mjs           # writes packages/nmd/main.js
 node packages/nmd/src/build.mjs --check   # exits 1 if packages/nmd/main.js is out of date
+node packages/nmd/src/build.mjs --full <file> # the whole program the shell puts together (main.js is the story's own code)
 ```
 
 | Path | What it is |
