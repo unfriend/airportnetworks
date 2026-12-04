@@ -163,10 +163,14 @@ their defaults (nothing changes).
   20261204-044719-sitk, 20261204-050044-1id3). In the harness the picture is the same: 0 pixels differ at 27 seconds from
   the river to the chromatin and looking up and back, except 3 pixels by 1/255 at s 136 and 137 (the 2 by 2 loop's
   anti-aliased fringe). Three switches for the owner to decide, each changing the picture, each default as built:
-  `dive.mitoin` (1: where the painted mitochondria fade in, `2 MA` in pixels, from it to it + 2), `dive.lightroom` (`false`;
+  `dive.mitoin` (1: where the painted mitochondria fade in, read as a mitochondrion's length in pixels, `2 MA pxum`: they
+  fade in from that length to it + 2), `dive.lightroom` (`false`;
   `true`: the lobule's rooms without the cells' nuclei, the red cells, the Kupffer cells and the triads) and `dive.lod`
   (above). These are text swaps found by their text in every material that has them (`dxTxt`, `dxScan` in `dive.js`); a
   material's text is made again only when its swaps change, so a bench page's frame does no string work otherwise.
+  The search runs only on the frame such a switch changes: a material built after that (a level first built later in the
+  same page) does not take a switch already on, so seek to the second first and set the switch after (an `ab` step's
+  seek and settle do this), or reload.
 
 ## Data and permissions
 

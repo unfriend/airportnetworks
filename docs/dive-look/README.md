@@ -276,7 +276,17 @@ anti-aliased fringe while the mitochondria are under 1.4 px a µm. Each saving a
 **The new frame time** (job `20261204-050629-jql5`, the adopted overlay `5540ee34`, 10 s stretches, the old way by
 `dive.dx` `mito22,warp0,octbrk` as B): s 139 **12.21 ms** (GPU 98.5 %, about 12.0 ms of GPU; 27.7 refreshes missed a
 second) against 16.74 ms (GPU 99.0 %, 59.9 missed); s 150 **11.75 ms** (GPU 98.5 %, 11.6 ms; 18.6 missed) against
-14.19 ms (98.8 %, 70.0 missed). A whole run of the story on the headset is still to be read against the deploy.
+14.19 ms (98.8 %, 70.0 missed). Near 16.6 ms the frame time is quantised by vsync, so mean ms and its standard error
+carry the verdicts; refreshes missed a second are read beside them only (for one saving alone they can rise while the
+mean falls: S1 at s 139, 59.9 to 67.7 missed with -2.02 ms).
+
+**The whole story** (four runs on the Quest, before, after, after, before: the deploy `ae5c01fa` against the overlay
+`5540ee34`; `docs/headset-runs-2026-12-03.md`, part 6): the lobules 16.82 to 12.44 ms (-4.38), among the cells 13.77 to
+11.35 (-2.42), each pair within 0.06 ms of the other; the cell -1.31, the nucleus -0.92 and the chromatin -1.40 (the
+octaves' break; the band means agree in sign in both pairs, but their 5 s slices scatter by about 1 ms between runs of
+the same code, so S3's still A/B jobs carry that claim); the earth, river, city, park, skin, liver and helix show no
+change (the liver's slices scatter by about 0.3 to 1 ms). The whole story's mean 10.22 to 9.68 ms, refreshes missed a
+second about 18.2 to 10.1, the slowest 5 s slice s 139 at 16.4 ms before, s 133 at 12.6 ms after.
 
 **Left to the owner** (each a switch whose default is the picture as shipped; nothing changes unless he says so). Cost
 on top of the savings above (job `20261204-050631-gxyn`, one round), pixels against the adopted picture (640 x 670, of
@@ -295,15 +305,17 @@ on top of the savings above (job `20261204-050631-gxyn`, one round), pixels agai
 - C2: the walls and the ceiling lose their portal triads, their nuclei and the red cells; the floor keeps them.
 - C3: the floor's fine detail goes flat nearer you; measured before the savings it saved 1.10 ms at s 139.
 - The pictures (shipped beside changed, the same view): `<option>-s<second>-shipped.png` and `-changed.png` for C1, C2
-  and C3 at s 136, 139, 141, 145 and 150, and one sheet (`sheet.jpg`, a row an option and second), in the cloud
-  session's scratchpad `shots/dive-lob/owner/`; `bench/lob-build/proof.mjs` makes them again (`SAVE=all`).
+  and C3 at s 136, 139, 141, 145 and 150, and a sheet an option with its cost written above it
+  (`C1-sheet-cost.jpg` and so on), handed to the owner with the report. The copy in the cloud session's scratchpad
+  (`shots/dive-lob/owner/`) is temporary and not in the repository; `bench/lob-build/proof.mjs` makes them again
+  (`SAVE=all`).
 
 **What the stretch can and cannot reach.** With the picture unchanged, s 139 is about 12 ms and s 150 about 11.6 ms of
 GPU: 8.33 ms is not in reach there, as the analyst said, since about 3.6 ms of the frame is not the dive's and the
 lobule level would have to fit in about 4.4 ms. C1 and C2 together might bring s 139 near 9 ms (not measured together);
 only the shell's foveation or a smaller eye buffer (not the dive's) or a plainer floor go further.
 
-Untested: anything in motion (every number is a still second), how the savings and the options look to a person wearing
+Untested: a moving head (the A/B numbers are still seconds; the whole runs play the story with the headset lying still), how the savings and the options look to a person wearing
 the headset (the harness is software graphics; the headset took no pictures this round), comfort.
 
 ## Traps met

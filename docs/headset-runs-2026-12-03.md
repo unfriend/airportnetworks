@@ -272,7 +272,56 @@ about 3.4 ms, all of it fill (the jobs of 3 December, `docs/dive-look/lobules-me
 Standard errors 0.01 to 0.07 ms. Refreshes missed a second at s 139: 59.9 shipped, 27.7 adopted; at s 150: 70.0 and 18.6.
 S1, S2 and S3 (the break) are the code; the return before the loop is not. C1 to C3 change the picture and wait for the
 owner (pictures: `docs/dive-look/README.md`). 8.33 ms is not in reach in this stretch with the picture unchanged.
-Not measured: a whole run of the story with the savings, anything in motion, pictures from the headset.
+Mean ms and its standard error carry these verdicts; near 16.6 ms vsync quantises the frame, and refreshes missed a
+second can rise for one saving alone while the mean falls (S1 at s 139: 59.9 to 67.7; S3 alone: 59.7 to 66.7), and the
+GPU % of an arm reads 98.0 to 99.0 %. Not measured: a moving head, pictures from the headset.
+
+## 6. The lobules: the whole story, before and after (4 December 2026)
+
+`bench.mjs whole dive` four times on the Quest 3, in the order before, after, after, before: before is the deploy
+(networks-v270, dive `ae5c01fa`, sent with `--any-fp`), after is the overlay of `dive-lob` (`5540ee34`); 205 s measured
+of about 252 s played, all 12 chapters, the headset lying still.
+
+| Run | Job | Mean ms | Missed a second | Longest ms | GPU % | Slowest 5 s slice |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| before 1 | `20261204-052008-mrko` | 10.23 | 18.57 | 30 | 92 | s 139, 16.41 ms |
+| after 1 | `20261204-052524-o0jp` | 9.64 | 9.57 | 33 | 92 | s 133, 12.51 ms |
+| after 2 | `20261204-053005-585s` | 9.71 | 10.71 | 30 | 92 | s 133, 12.62 ms |
+| before 2 | `20261204-053508-oniz` | 10.22 | 17.91 | 31 | 92 | s 139, 16.31 ms |
+
+By band, the 5 s slices wholly inside it (the mean of the two runs each way; pair 1 is after 1 - before 1, pair 2 after
+2 - before 2):
+
+| Band | Slices | Before ms | After ms | Change | Pair 1 | Pair 2 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Earth | 3 | 8.38 | 8.36 | -0.02 | -0.03 | -0.02 |
+| River | 2 | 8.41 | 8.39 | -0.02 | -0.03 | -0.02 |
+| City | 2 | 11.12 | 11.05 | -0.07 | -0.16 | +0.03 |
+| Park | 3 | 8.40 | 8.41 | +0.01 | 0.00 | +0.02 |
+| Skin | 3 | 9.22 | 9.07 | -0.15 | -0.10 | -0.20 |
+| Liver | 2 | 9.69 | 9.84 | +0.15 | +0.11 | +0.19 |
+| **Lobules** | 2 | 16.82 | 12.44 | **-4.38** | -4.41 | -4.35 |
+| **Among the cells** | 2 | 13.77 | 11.35 | **-2.42** | -2.43 | -2.41 |
+| Cell | 2 | 10.59 | 9.28 | -1.31 | -1.30 | -1.33 |
+| Nucleus | 4 | 11.78 | 10.87 | -0.92 | -1.03 | -0.80 |
+| Chromatin | 2 | 12.15 | 10.75 | -1.40 | -1.42 | -1.39 |
+| Helix | 4 | 8.40 | 8.41 | +0.01 | 0.00 | +0.01 |
+
+- The lobules and the cells: the gain is real, both pairs within 0.06 ms of each other, and it matches the still A/B
+  jobs (-4.5 ms at s 139, -2.4 ms at s 150).
+- The cell, the nucleus and the chromatin: the band means gain in both pairs, but one 5 s slice there scatters by about
+  1 ms between two runs of the same code (s 194: 9.92 and 11.66 after; s 219: 9.33 and 10.58 after), so these means
+  only agree in sign with S3's still A/B jobs (s 170 -0.48, s 185 -1.25, s 200 -1.12), which carry the claim.
+- The liver: no change shown. Its two slices go opposite ways (s 108 slower after in both runs, 10.29 and 10.52 before,
+  10.94 and 11.26 after; s 114 faster, 9.00 and 8.95 before, 8.57 and 8.58 after), and slices there scatter by about
+  0.3 to 1 ms between runs of the same code. If it matters: a still A/B at s 108, `dive.dx` `''` against
+  `mito22,warp0,octbrk`, one round. The skin's -0.15 is likewise inside that scatter. The earth, river, park and helix
+  hold the refresh in every run (their same-code spread about 0.01 to 0.03 ms).
+- GPU % reads 92 for the whole of every run and tells the runs apart no more than the longest frame does (one hitch of
+  30 to 33 ms in each); mean ms and missed refreshes do.
+- The whole story: mean 10.22 to 9.68 ms, missed a second about 18.2 to 10.1; the worst chapter (7) from about 16.6 ms
+  and 61 missed a second to 11.2 to 12.4 ms and 27 to 35.
+- Not measured: a moving head; how it looks to someone wearing it; the judder of vsync at 12 ms.
 
 ## Earlier in the same session
 
