@@ -1,22 +1,21 @@
 {
-  "version": "networks-v279",
+  "version": "networks-v280",
   "date": "2026-12-04",
   "new": [
-    "A headset no longer falls back to the Stories cards every ten seconds when it tries to join its last shared room again by itself and cannot.",
-    "The cause: the headset kept the spots of a room the relay had forgotten. Each time it found them it joined that room, the relay said there was no such room, and the story started again.",
-    "Now it tries such a room once. If the room does not take it in, the story plays on, and the room is only offered (Join, in the menu's Debug tab).",
-    "A room joined by itself only hides your story once it has really let you in, and its notice comes then too.",
-    "In developer mode the run log now notes each shared room joined and left, how and why. The Stories cards are prepared in the background again."
+    "In a headset nothing moves away or shrinks any more when your head comes close. You can go into and through everything, in every story.",
+    "This changes All the way in, One thread, Endotypes, Muscle and heart, Invisible threads and The switch that sticks: each kept its scene away from your head until now.",
+    "These stories also open a little sooner, because the scene is no longer sampled for it while they load.",
+    "A room joined by itself no longer drops you to the Stories cards for a moment when the relay comes back."
   ],
   "test": [
-    "Leave developer mode on and bench mode off, and wear the headset.",
-    "Enter AR from the Stories page, pick a story and let it play for two minutes without touching anything: it should not jump back to its start.",
-    "Then join a room by hand from the menu and leave it again: both should work as before.",
-    "The run log of that page should show one room line for the room it could not join, with its reason."
+    "Wear the headset and open All the way in. Lean into the scene and walk through it: it should stay where it is and keep its size.",
+    "Do the same in one other story, for example Muscle and heart close up: nothing should move away from you.",
+    "Watch how smooth it feels with your head inside a scene."
   ],
   "untested": [
-    "Nobody has worn a headset with this version yet: the fix was tried only in a pretend headset on a computer, with a relay that had forgotten the room.",
-    "A room that is joined by itself and works was tried only in the pretend headset.",
+    "Nobody has worn a headset with this version yet.",
+    "How it feels with your head inside a scene, and the frame time there, are untested.",
+    "The room fixes were tried only in a pretend headset on a computer.",
     "No sounds changed."
   ]
 }
