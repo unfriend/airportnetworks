@@ -9,12 +9,12 @@
   - 227: `--only <words>` and `--block <id>` (1.7 KB)
   - 246: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 256: The headset bench: testing on the real Quest from the cloud (v232) (6.0 KB)
-- 317: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (7.6 KB)
-- 385: Other tools (6.0 KB)
-- 413: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 422: Known red results on this machine (8.8 KB)
-- 458: Traps for a test writer (5.9 KB)
-- 517: Useful URL hashes and the console (4.8 KB)
+- 317: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (7.7 KB)
+- 386: Other tools (6.0 KB)
+- 414: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 423: Known red results on this machine (8.8 KB)
+- 459: Traps for a test writer (5.9 KB)
+- 518: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -322,8 +322,9 @@ prints every flag, `--list --checks` every check's name under its round (689 at 
 **`node relay/test.mjs`** (starts its own relay): the protocol (rooms, writes and their order, the epoch
 rule, `fx`, timeouts, bad frames, static serving, the password), rooms on this network (`/api/near`, `--proxy`), the
 introduction server at `/peerjs`, `--watch`, the logs, the notebook, video conversion, OSC, live sound, Talk, trackers
-and the shared networks. Its parts run alone with `--nets`, `--logs`, `--notes`, `--video`, `--rooms`, `--osc`, `--snd`,
-`--talk` or `--trackers`. It checks every file `sw.js` `SHELL` names. After a relay change that delays replies (v220's
+and the shared networks, a relay's own stories (`--stories`; their page side, with the service worker:
+`node tools/relay-stories.mjs`). Its parts run alone with `--stories`, `--nets`, `--logs`, `--notes`, `--video`, `--rooms`,
+`--osc`, `--snd`, `--talk` or `--trackers`. It checks every file `sw.js` `SHELL` names. After a relay change that delays replies (v220's
 20 ms corking) a straggler after a reply can break a `q.length = 0` pattern: the test waits 60 ms. The full list of what
 `relay/test.mjs` checks is `relay/docs/testing.md`; the old retelling is in `docs/history/testing.md`, section "relay/test.mjs".
 

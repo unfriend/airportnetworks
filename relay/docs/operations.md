@@ -1,21 +1,22 @@
 # The relay: operations
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 23: A session on one Wi-Fi, step by step (15.4 KB)
-- 196: Public hosting on Coolify (20.3 KB)
-  - 311: The test place on Coolify (9.1 KB)
-- 408: Your own scenes (the studio) (23.5 KB)
-  - 524: Uploading (the upload page) (10.2 KB)
-  - 607: Converting a video (2.8 KB)
-- 632: Scenes in Cloudflare R2 (19.8 KB)
-  - 711: The owner's steps (12.0 KB)
-- 840: The PC's Vive trackers (`--trackers`) (6.5 KB)
-- 910: OSC and the output page (`--osc-out`, `--osc-in`) (7.4 KB)
-- 989: Live sound (from the output page, v162) (3.6 KB)
-- 1028: Talk (v178) (5.7 KB)
-- 1084: The developer notebook (`--notes`, `--no-notes`) (4.4 KB)
-- 1126: Shared networks (`--nets`, `--no-nets`, v208) (4.9 KB)
-- 1180: Hot reload (`--watch`) (2.4 KB)
+- 24: A session on one Wi-Fi, step by step (15.4 KB)
+- 197: Public hosting on Coolify (21.0 KB)
+  - 312: The test place on Coolify (9.8 KB)
+- 416: Your own scenes (the studio) (23.5 KB)
+  - 532: Uploading (the upload page) (10.2 KB)
+  - 615: Converting a video (2.8 KB)
+- 640: Scenes in Cloudflare R2 (19.8 KB)
+  - 719: The owner's steps (12.0 KB)
+- 848: The PC's Vive trackers (`--trackers`) (6.5 KB)
+- 918: OSC and the output page (`--osc-out`, `--osc-in`) (7.4 KB)
+- 997: Live sound (from the output page, v162) (3.6 KB)
+- 1036: Talk (v178) (5.7 KB)
+- 1092: The developer notebook (`--notes`, `--no-notes`) (4.4 KB)
+- 1134: Shared networks (`--nets`, `--no-nets`, v208) (4.9 KB)
+- 1188: Hot reload (`--watch`) (2.6 KB)
+- 1212: Your own stories on a hosted relay (1.5 KB)
 <!-- /toc -->
 
 How to run the relay for a session and in public, and what each of its optional parts needs: a session on one Wi-Fi, public hosting, the studio's scenes, R2, the trackers, OSC, live sound, Talk, the notebook, shared networks and hot reload. How to start it and its password are in [the relay's README](../README.md).
@@ -1207,3 +1208,22 @@ from its source, `packages/spatial/src/sets/model.js`, which the pass build name
 `shots/`, `gen/` and `data/` are not sources. One build runs at a time, 300 ms after the last change; the story file it
 writes then goes out as `story`. Watching `tools/` needs Node 20 or newer on Linux (macOS and Windows: any). For
 development only: `--build` runs the build scripts of the folder it watches.
+
+## Your own stories on a hosted relay
+
+A relay's own stories ([relay/README.md, "Your own stories"](../README.md#your-own-stories---stories)) live in a folder
+the relay reads as it starts. On Coolify every deploy makes a new container, so that folder must be on a volume:
+
+1. In the resource's *Storages* tab: **+ Add**, *Volume Mount*, a name such as `relay-stories`, *Destination Path*
+   **`/stories`**. The relay only reads it (it builds into the container's temp folder), so the user `node` the image
+   runs as needs only to read it; a bind mount of a host folder needs no `chown`.
+2. `--stories /stories` added to `RELAY_ARGS` (or the variable `COLLAB_STORIES=/stories`). A relay that already keeps
+   `--keep /data/rooms.json` on a volume at `/data` can use a folder there instead (`--stories /data/stories`).
+3. Put each story's folder into the volume (Coolify's terminal, or `scp` to the host's folder of a bind mount), then
+   restart the resource. The deploy log says one line a story; `GET /api/stories` with the password says the same.
+
+The image holds the tools a build needs (`tools/engine`, `tools/packages` and `tools/lowpoly`, let in by
+`.dockerignore`). Whether Coolify's builder honours those exceptions was not checked: if every story is left out with
+*no build tools in the app here*, it does not. The stories are public, as the app's own files are, and their builds run
+as the relay's user (relay/README.md says what that means). The owner's relays have no such volume yet: adding one is
+the owner's decision.

@@ -133,6 +133,9 @@ file gets at most a line per feature, and only when an agent needs it before it 
   test relay's `--bench` (`node tools/bench/bench.mjs status|send|run|show|pic|whole`; `tools/bench/SPEC.md`, shell.md).
   The shorter loop (v250, SPEC 21 to 31): an overlay of a package's uncommitted files (`--bench-overlay`), A/B, budgets,
   replay of a note's snapshot, a phone and traces on the adb helper, the test list (`HOST.notes.checks`), screen recording.
+- A relay's own stories (`--stories <dir>`, December 2026): story folders outside git that a relay builds at its start and
+  serves after the app's own, on its own address only (`relay/stories.mjs`; relay/README.md, "Your own stories";
+  docs/agents/packages.md).
 - Releases: bump `VERSION` in `sw.js`, run `node tools/release.mjs`, rewrite `whatsnew.json`. The main site is
   GitHub Pages from `main` (`https://stories.lbi-netmed.com/`); `dev` is the test place on the owner's Coolify
   (`https://stories.lab.lbi-netmed.com/`), and `main` also runs there as the main site's relay. Work goes to
@@ -180,6 +183,9 @@ The detail files hold the reasons and the exact lines; these are the rules that 
   body, bodies, talk, the menu's level) are the shell's or the device's: never in a story's `state()` or
   `collab.state()`.
 - Real-world occlusion never pauses depth sensing in an AR session.
+- A relay's stories folder holds story folders laid out as in git. The relay builds them into a cache with the app it
+  serves, with only `PATH` in their environment, and lists them only on its own address. The rules every change must
+  keep hold for them too; the relay only warns.
 - When a change touches the headset code, apply it to every story: their XR, panel and landing-screen code is
   meant to stay identical apart from story-specific panes (every story through `tools/engine/`).
 

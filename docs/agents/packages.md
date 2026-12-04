@@ -1,22 +1,23 @@
 # Story packages
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 32: The folder (1.4 KB)
-- 55: The index: `tools/packages/scan.mjs` (1.3 KB)
-- 71: The shell (`index.html`, `HOST.packages`) (4.8 KB)
-- 119: The service worker (`sw.js`) (6.4 KB)
-- 182: The relay (`relay/server.mjs`) (0.8 KB)
-- 193: Shared rooms (1.2 KB)
-- 207: Miniatures (v190) (1.3 KB)
-- 221: The rules a package keeps (0.4 KB)
-- 228: The app's own stories as packages (v185) (3.7 KB)
-- 265: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.3 KB)
-- 345: Writing one (12.4 KB)
-  - 356: The template (`tools/packages/template/`) (3.1 KB)
-  - 390: The example (`packages/hello/`) (2.5 KB)
-  - 419: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 442: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 471: Checking one (`tools/packages/check.mjs`) (0.5 KB)
+- 33: The folder (1.4 KB)
+- 56: The index: `tools/packages/scan.mjs` (1.6 KB)
+- 74: The shell (`index.html`, `HOST.packages`) (4.8 KB)
+- 122: The service worker (`sw.js`) (6.4 KB)
+- 185: The relay (`relay/server.mjs`) (0.8 KB)
+- 196: A relay's own stories (`--stories`) (2.6 KB)
+- 223: Shared rooms (1.2 KB)
+- 237: Miniatures (v190) (1.3 KB)
+- 251: The rules a package keeps (0.4 KB)
+- 258: The app's own stories as packages (v185) (3.7 KB)
+- 295: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.3 KB)
+- 375: Writing one (12.4 KB)
+  - 386: The template (`tools/packages/template/`) (3.1 KB)
+  - 420: The example (`packages/hello/`) (2.5 KB)
+  - 449: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 472: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 501: Checking one (`tools/packages/check.mjs`) (0.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -63,6 +64,8 @@ a binary file's bytes one character each); `fp` is the fingerprint of that list,
 deep (the relay serves no deeper). A folder is left out, with a line saying why, when its `story.json` is missing, not
 JSON, lacks a field or has a wrong one, its key differs from the folder's name, is taken or reserved, or it has no
 `main.js`. With no packages the index is `{ "api": 1, "packages": [] }`, committed, so the app's fetch always finds it.
+`--dir <folder> --print` (December 2026, for a relay's own stories) indexes the story folders of another folder: the JSON
+on stdout, the left-out lines on stderr, nothing written, no `order`, and the keys of the app's own index taken too.
 
 Run it after adding, changing or removing anything in a package (a package's author does, and commits the index with
 the folder). `node tools/packages/check.mjs packages/<key>` checks a package's rules (`SPEC.md`, "The rules a package
@@ -189,6 +192,33 @@ place), `packages/index.json` as the list; with `--build`, a change under `packa
 the app's types; `packages/index.json` with `Cache-Control: no-store`, everything else `no-cache`. No endpoint writes
 there: the relay refuses to start with a `--scenes` folder at, inside or above the app's `packages/` (this copy's or the
 one `--static` serves), so no save or upload can reach a package.
+
+## A relay's own stories (`--stories`)
+
+December 2026 (the owner: "everyone hosting their own relay could just have their own stories ... on their relay";
+`docs/independence-plan.md`, S1). A relay that serves the app takes a folder of story folders, laid out as
+`packages/<key>/` (`--stories <dir>`, `COLLAB_STORIES`, or `<scenes>/.stories` by default; refused inside the app or
+holding it, as or holding a `packages/` folder, as the scenes' folder or inside a scene). `relay/stories.mjs` copies each
+folder (no dot-files, no links) into a cache under the OS's temp folder (`networks-stories-*`, removed when the relay
+stops), and there runs, each as a child with an environment of `PATH` alone: the folder's `src/build.mjs --root <app>`,
+`node --check` on the `main.js` it made, `tools/lowpoly/build.mjs --dir <cache> --only <key>`, `tools/packages/check.mjs`
+(its findings kept as warnings) and `tools/packages/scan.mjs --dir <cache> --print` (the entry). A key the app uses (its
+index's, its `packages/` folders', `stories/list.js`'s, the address's words) is refused. The relay builds before it listens
+(at most 8 s; the rest join later), one log line a story; `/api/ping` says `stories: { built, left, building }`,
+`GET /api/stories` (behind the password) each one's status, error and warnings; `--stories-check` builds, prints and
+stops.
+
+`serve()` answers `packages/index.json` as the app's file with the built entries after it, by key and never in `order`
+(so never `app`, whose card branch is unescaped); with none built, the file itself, byte for byte. `packages/<key>/<file>`
+of a built relay key comes from the cache, only `main.js` or a path its entry lists (never `src/` or `README.md`). The
+bench's overlay is given the merged index for a page with its cookie; it still overlays only the app's own keys. Nothing
+in the shell, `sw.js` or `shared.js` changed: the pages read one index on their own origin, so the Stories screens, the
+headset's, `#<key>`, offline, the performance run and `HOST.live` take relay stories as they take the app's. Not
+reached: the cloud bench and the voice tools (they read the checkout), a page on another origin (the main site with
+another relay), and the 15 older build scripts that hard-code `../../..` (only the template's `build.mjs` works there).
+The relay story's own `v` in its state (the template's `COLLAB_V`) is its only guard in a room: it cannot bump `FORMAT`.
+Tests: `node relay/test.mjs --stories`, `node tools/relay-stories.mjs` (a page with the service worker: a story added,
+then changed, then offline). For hosts: relay/README.md, "Your own stories".
 
 ## Shared rooms
 

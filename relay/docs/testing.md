@@ -1,7 +1,7 @@
 # The relay: testing
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 9: Testing (17.4 KB)
+- 9: Testing (19.5 KB)
 <!-- /toc -->
 
 What `node relay/test.mjs` checks, group by group. Running the relay is in [the relay's README](../README.md).
@@ -12,7 +12,7 @@ What `node relay/test.mjs` checks, group by group. Running the relay is in [the 
 node relay/test.mjs
 ```
 
-(`--notes` runs only the developer notebook's steps, `--trackers` the trackers', `--osc` the OSC steps, `--snd` live sound's, `--talk` Talk's, `--rooms` the rooms'.)
+(`--stories` runs only a relay's own stories' steps, `--notes` runs only the developer notebook's steps, `--trackers` the trackers', `--osc` the OSC steps, `--snd` live sound's, `--talk` Talk's, `--rooms` the rooms'.)
 
 - It starts the relay on a free port (timeouts of 1 s, serving the repository),
 - and checks the API,
@@ -206,7 +206,30 @@ node relay/test.mjs
 - a ninth talker refused (`full`) and taken once one stops,
 - `talk-stop`,
 - a talker leaving and one connecting again (lists without it to everyone, the new socket too, no frames until its `talk-sub`),
-- and the log's lines (no name, no cfg). It exits 1 on a failure. The shared-room client in the app has its own test (`tools/collab.mjs`).
+- and the log's lines (no name, no cfg);
+- and a relay's own stories (`--stories`; `--stories` alone, seconds): copies of the example story made in a folder of
+  the OS's temporary folder, removed afterwards: the start refusing a folder that is not there, inside the app or
+  holding it, holding a `packages/` folder, the scenes' folder or a scene, and `--stories` without `--static`;
+- the stories built before the relay listens, one log line each, a broken one (`main.js` does not parse) and one named
+  `airports` left out saying why, a dot-folder no story, no password in the log;
+- the index: the app's entries as in its file, then the relay's by key, the order the app's alone, the entries' files
+  without `src/`, `README.md` or dot-files;
+- `mine`'s files served (main.js with the entry's fingerprint, its built miniatures, its picture, under `s/1/` too, a
+  HEAD), `src/`, `README.md`, a dot-file, an unlisted file and the broken story 404, `packages/airports/` still the
+  app's, nothing written into the stories folder;
+- `/api/ping`'s `stories` counts, `GET /api/stories` behind the password with each one's reason, `POST` 405;
+- a build seeing only `PATH` in its environment (no password, no other variable);
+- the cache in the temp folder gone when the relay stops;
+- the index byte for byte the file without `--stories` and with an empty folder;
+- `COLLAB_STORIES`, `<scenes>/.stories` by default (and not listed as a scene);
+- `--stories-check` (each story's line, 1 when one was left out, 0 when all built);
+- and with `--bench-overlay`: a page holding the overlay's cookie sees the overlaid entry and the relay's stories, and
+  an overlay of a relay story is refused (409). It exits 1 on a failure. The shared-room client in the app has its own test (`tools/collab.mjs`).
+
+`node tools/relay-stories.mjs` (Playwright and Chromium; about 30 s) checks a relay's own stories in a page with the
+service worker on, served by the relay itself on one port: a device that visited before the story existed sees it
+after a restart and a reload and plays it with no console error; after one line of its source changes and a restart
+the page runs the new build, not the one it kept; with the relay stopped and the browser offline it still opens.
 
 `node tools/peer.mjs` (Playwright and Chromium, as `tools/smoke.mjs`; seconds) is the end-to-end check: it starts the
 relay, opens the peer-to-peer test page from it in two headless pages with `&peer=` pointing at the relay, and checks

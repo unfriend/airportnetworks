@@ -1,10 +1,12 @@
 # The relay (shared rooms)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 35: Running it (11.4 KB)
-- 127: The shared password (`COLLAB_TOKEN`) (4.4 KB)
-- 174: Rooms on this network (2.2 KB)
-- 198: Where the rest is (1.7 KB)
+- 37: Running it (11.4 KB)
+- 129: The shared password (`COLLAB_TOKEN`) (4.4 KB)
+- 176: Rooms on this network (2.2 KB)
+- 200: The headset bench (`--bench`) (5.1 KB)
+- 249: Your own stories (`--stories`) (5.6 KB)
+- 326: Where the rest is (1.8 KB)
 <!-- /toc -->
 
 A small server that lets several headsets and desktop browsers share a room: each sees the same stations
@@ -35,7 +37,7 @@ is the reference for the relay itself.
 ## Running it
 
 ```sh
-node relay/server.mjs [--lan] [--port 8787] [--host 0.0.0.0] [--static .] [--cert cert.pem --key key.pem] [--proxy [n]] [--public] [--token <word>] [--scenes <dir>|r2 [--max-upload <MB>] [--ffmpeg <path>] [--app <url>]] [--trackers [<port>]]
+node relay/server.mjs [--lan] [--port 8787] [--host 0.0.0.0] [--static .] [--cert cert.pem --key key.pem] [--proxy [n]] [--public] [--token <word>] [--scenes <dir>|r2 [--max-upload <MB>] [--ffmpeg <path>] [--app <url>]] [--trackers [<port>]] [--stories <dir>]
 COLLAB_TOKEN=<word> node relay/server.mjs ...   # the same password, from the environment (better: not in a command)
 ```
 
@@ -244,6 +246,83 @@ made at every commit and clear and handed only in `GET /api/bench/next`'s answer
 `expired` and `overlay dropped <n> blobs`: never a file's bytes, a path or the token. Its tests: `node relay/test.mjs
 --bench`, `node tools/bench/test-tool.mjs`.
 
+## Your own stories (`--stories`)
+
+A relay that serves the app (`--static`, or `--lan`) can also serve stories of your own: stories that are not in the
+app's repository, which only people who open the app from this relay see. Each one is a folder laid out as a story is
+in the app's `packages/<key>/`: its `story.json` (what its card says), its sources in `src/` with the template's
+`src/build.mjs`, and its own files (pictures, models, sounds). The folder's name is the story's key.
+
+**Trying it on a laptop.** From the app's folder (`~/my-stories` is any folder outside it):
+
+```sh
+mkdir ~/my-stories
+node relay/stories.mjs example ~/my-stories mine        # a copy of the example story (packages/hello) as "mine"
+node relay/server.mjs --static . --stories ~/my-stories
+```
+
+Then open `http://localhost:8787/#mine` (it is also under Experiments on the Stories screen). To see a change, edit a
+line in `~/my-stories/mine/src/`, stop the relay (Ctrl+C), start it again and reload the page.
+
+**The folder.** `--stories <dir>`, or `COLLAB_STORIES=<dir>` in the environment (the flag wins). A relay that keeps its
+scenes in a folder (`--scenes <dir>`) also takes `<dir>/.stories` when that folder is there, as it keeps its notes in
+`.notes`. The relay only ever reads this folder. It refuses one that is:
+- inside the app's own folder, or holds it;
+- named `packages`, or holds a folder of that name;
+- the scenes' folder, holds it, or lies inside a scene.
+
+**A new story of your own.** Copy `tools/packages/template` to `<dir>/<key>/src`, change `yourkey` in its `minis.js` to
+your key, and write `<dir>/<key>/story.json` (its fields: `tools/packages/SPEC.md`, "story.json"). The key is a
+lower-case letter, then 1 to 30 lower-case letters, digits or `-`, and not one the app already uses (its own stories,
+the studio, the words the address uses). Only stories built with the template's `build.mjs` work here. Most of the
+app's own stories cannot be copied to a relay as they are: their builds look for the app's other stories beside them.
+
+**The build.** As it starts, before it lets anyone in, the relay builds each story:
+1. it copies the folder into a cache in the system's temp folder (removed when the relay stops), leaving out dot-files
+   and links;
+2. it runs the story's `src/build.mjs` there with the app it serves, and checks that the `main.js` it made parses;
+3. it builds the story's miniatures (`src/minis.js`);
+4. it runs the app's package checks (`tools/packages/check.mjs`): what they find is logged as warnings, never a
+   refusal;
+5. it indexes the story (`tools/packages/scan.mjs --dir`).
+
+It waits at most 8 s. Stories not built by then are added when they are, and open pages pick them up the next time
+they read the list of stories. The log has one line a story: `story mine: built in 0.4 s`, or `story broken: left
+out: <why>`. A story whose build fails, whose `main.js` does not parse or whose key is taken is left out; the others
+are served. `GET /api/stories` (with the password, when the relay has one) says the same for each story, with its
+warnings; `/api/ping` counts them (`stories: { built, left, building }`). `node relay/server.mjs --stories <dir>
+--stories-check` builds them, says how each went and stops (exit code 1 when one was left out). It needs no
+`--static`, so it also works with only the relay's image.
+
+To try a story in a headless browser, in a checkout of the same release of the app: build it in its folder first
+(`node <dir>/<key>/src/build.mjs --root .`, then `node tools/lowpoly/build.mjs --dir <dir> --only <key>`; the relay
+ignores the files these write and builds its own), then `node tools/packages/check.mjs <dir>/<key> --load` (it needs
+Playwright).
+
+**What people see.** Open the app from this relay's own address. Your stories come after the app's own, sorted by
+key, on the Stories screen or under Experiments, as `story.json`'s `list` says, on a page and in a headset. They work
+offline after a first visit, as the app's own do, and they are in the page's performance run. They are not in the
+cloud bench, the voice tools or the narration print-out. A device that opened the app elsewhere (the main site,
+another relay) does not have them: in a shared room it shows your story's station as *Not on this device*.
+
+**After the app is updated.** Every start builds every story again with the app as it is then, so the app's changes to
+the shared headset code reach your stories at the next restart. A story whose build stops working (say it overrides a
+part of the app that was renamed) is left out, and its log line says why.
+
+**Public, and run as the relay.** Two things to know before you put a story there:
+- Your stories are as public as the app's own files. Anyone who can reach the relay can read every file a story's index
+  entry lists, with or without the relay's password (its `src/` and its `README.md` are never served). Never put
+  unpublished data in a story.
+- A story's build is code of its own, run by the relay. It is given no password and no key in its environment (only
+  `PATH`), but it runs as the relay's user, so it can read and write whatever the relay can; on Linux it can even read
+  the relay's environment, password included, from `/proc/<the relay's process>/environ` (tried: it can). Only put a
+  story there that you trust as you trust the relay itself.
+
+**On a hosted relay** (Coolify) the stories need a folder that survives a deploy: a volume, and `--stories <its path>`
+in `RELAY_ARGS` ([relay/docs/operations.md, "Your own stories on a hosted relay"](docs/operations.md#your-own-stories-on-a-hosted-relay)).
+Its tests: `node relay/test.mjs --stories` (the relay's side) and `node tools/relay-stories.mjs` (in a page, with the
+service worker).
+
 ## Where the rest is
 
 This file is for running a relay. The rest of what used to be here, word for word, is in `relay/docs/`:
@@ -259,12 +338,13 @@ Other files and code comments say `relay/README.md, "<section>"`: this is where 
 
 | Section | File |
 | --- | --- |
-| Running it; The shared password (`COLLAB_TOKEN`); Rooms on this network; The headset bench (`--bench`) | this file |
+| Running it; The shared password (`COLLAB_TOKEN`); Rooms on this network; The headset bench (`--bench`); Your own stories (`--stories`) | this file |
 | A session on one Wi-Fi, step by step | `relay/docs/operations.md` |
 | Public hosting on Coolify; The test place on Coolify | `relay/docs/operations.md` |
 | Your own scenes (the studio); Uploading (the upload page); Converting a video | `relay/docs/operations.md` |
 | Scenes in Cloudflare R2; The owner's steps | `relay/docs/operations.md` |
 | The PC's Vive trackers; OSC and the output page; Live sound; Talk | `relay/docs/operations.md` |
 | The developer notebook; Shared networks; Hot reload (`--watch`) | `relay/docs/operations.md` |
+| Your own stories on a hosted relay | `relay/docs/operations.md` |
 | HTTP API; WebSocket protocol; Rooms across updates; Introduction server for peer to peer; Compared with asdf10k-collab-backend | `relay/docs/protocol.md` |
 | Testing | `relay/docs/testing.md` |
