@@ -7,6 +7,13 @@
 explore features are those it had; the headset's panels, menus, landing cards, framing and the shared hooks are now the
 engine's, as in the other built stories. It is the first card and the default start.
 
+Since v276 it is the pilot of the engine in the shell (`story.json`: `"engine": 1`, `"needs": 276`;
+`docs/agents/shell.md`, "Stories put together when they open"): `main.js` holds only the story's own code, its `//#use`
+lines left in and a line `//#from <area>` before each engine file, and the shell puts the program together when the
+story opens, from its own `engine.js` (the shared parts and the kit). A change to a shared part then reaches this story
+with no change to its files. `build.mjs --check` also proves that the program put together is byte for byte what the
+build used to write (`build.mjs --full <file>` writes that program, `--full -` to the standard output).
+
 ## What is where
 
 - `sets/model.js`: the globe, kept byte for byte as the hand-written story had it: the routes, the land and the lakes

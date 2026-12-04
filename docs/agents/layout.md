@@ -52,6 +52,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   pasting them (only `packages/hello`, behind its switch `hello.layer`); built by `node tools/layer/build.mjs` (never edit
   it by hand), loaded on demand by `HOST.mods` (`layer`) through `HOST.layerFor`, in `sw.js` `SHELL`, the relay's
   `APP_FILES` and `SHELL_FILES` and the shell's id. `docs/agents/shell.md`, "The layer (experiment)".
+- `engine.js` - the engine in the shell (v276, `HOST.engine`): every part of every `tools/engine/e*.js` and the kit, and
+  `assemble()`, with which `HOST.load` puts a story whose `story.json` says `engine` together when it opens (only
+  airports so far); packed by `node tools/engine/pack.mjs` (never edit it by hand), loaded on demand by `HOST.mods`
+  (`engine`), in `sw.js` `SHELL`, the relay's `APP_FILES` and `SHELL_FILES` and the shell's id. `docs/agents/shell.md`,
+  "Stories put together when they open".
 - `tools/layer/` - `layer.js`'s sources (v275): `e5.js` (the `//#use` lines, `//#from <area>` naming a parts file),
   `border.mjs` (the border as data: what a story hands in, what it gets back, each item core or open, api and oldest),
   `make.mjs` (`declared()`, `layerText()`, a story build's `layered()` and `bindLine()`), `build.mjs` (`--check`, also the
@@ -288,7 +293,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `packages/pass/audio/narration-de.mp3`.
 - `tools/engine/` - the engine parts every built story shares (`e1_head.js` ... `e7_app.js`: each part a
   declaration, named in a story's engine file by a `//#use` line), `parts.mjs` (the builds' `expand`; run alone it
-  lists who uses what), `all.mjs` (rebuilds, or `--check`s, every story that uses them) and three before/after
+  lists who uses what), `all.mjs` (rebuilds, or `--check`s, every story that uses them), `late.mjs` (v276: `assemble()`,
+  which puts a story with `engine` together, the same text in `engine.js`; `kitText()`, `partsOf()`), `pack.mjs` (v276:
+  writes `engine.js`, `--check`; `packed()` gives the parts and the kit to Node tools) and three before/after
   comparisons for refactors, `same.mjs`, `xrsame.mjs`, `panelsame.mjs` (`docs/agents/testing.md`); see
   `docs/agents/stories.md`, "Shared engine parts".
 - `packages/nmd/src/` - the sources of `packages/nmd/main.js` (data generator, data block, sets,
