@@ -43,15 +43,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "airports.globe",
-      "needs": 277,
+      "needs": 280,
       "engine": 1,
-      "fp": "022573186c71c5ee",
+      "fp": "ec2117a90888f093",
       "bytes": 5225754,
       "files": {
         "audio/narration.mp3": "5f4b1b8b4f230902",
         "main.js": "a3e0259332711daf",
         "minis.js": "1474faa0f4adb756",
-        "story.json": "198ac0d4e0b8666e"
+        "story.json": "7c696a676b3cf65e"
       }
     },
     {
@@ -480,14 +480,15 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "proteins.cell",
-      "needs": 270,
-      "fp": "404564e5f6b70013",
-      "bytes": 3137926,
+      "needs": 280,
+      "engine": 1,
+      "fp": "8f00b82ef2a1493e",
+      "bytes": 2963718,
       "files": {
         "audio/narration.mp3": "a415e6baa85b71bf",
-        "main.js": "683e4c117f72cb31",
+        "main.js": "2c7461751436eebc",
         "minis.js": "96c168e9775a4f1b",
-        "story.json": "4de8c07842cb5f3a"
+        "story.json": "84439afcfe06e11e"
       }
     },
     {
@@ -510,14 +511,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "spatial.cell",
-      "needs": 270,
-      "fp": "0eae3354b1787749",
-      "bytes": 3118688,
+      "needs": 280,
+      "engine": 1,
+      "fp": "efe6de4dc5659ec6",
+      "bytes": 2944891,
       "files": {
         "audio/narration.mp3": "00886ba8d141ecf8",
-        "main.js": "4527213828d5d6f1",
+        "main.js": "d87da883a7ce0ce5",
         "minis.js": "c0520a8890297ce2",
-        "story.json": "1b4ac71ce27622ad"
+        "story.json": "a22cce37e162022e"
       }
     },
     {
@@ -676,12 +678,13 @@
       "authors": "The app's authors",
       "life": false,
       "list": "experiments",
-      "needs": 270,
-      "fp": "845ef13acf16cd91",
-      "bytes": 276163,
+      "needs": 280,
+      "engine": 1,
+      "fp": "283dfdc127d78ea2",
+      "bytes": 82890,
       "files": {
-        "main.js": "a7ba054515fdea03",
-        "story.json": "27c68828fa2225b8"
+        "main.js": "3cf1c2ef09911539",
+        "story.json": "203c2704d57a0c38"
       }
     },
     {
@@ -700,13 +703,14 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "crowds.cube",
-      "needs": 270,
-      "fp": "3afa8d945142b38d",
-      "bytes": 350483,
+      "needs": 280,
+      "engine": 1,
+      "fp": "d72f90b9f4877110",
+      "bytes": 157122,
       "files": {
-        "main.js": "961eb58c46d8857a",
+        "main.js": "307a183cc9b8d818",
         "minis.js": "bc4149d351499be1",
-        "story.json": "621cd241f4426329"
+        "story.json": "a90a42f838779c68"
       }
     },
     {
@@ -749,14 +753,15 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "hello.ring",
-      "needs": 270,
-      "fp": "8552e5044be090a6",
-      "bytes": 300909,
+      "needs": 280,
+      "engine": 1,
+      "fp": "a3f2dcba35467ea2",
+      "bytes": 107892,
       "files": {
         "icon.png": "fb2e43f5422b9ad0",
-        "main.js": "45b41bd52399c5ac",
+        "main.js": "29e09e15b657e425",
         "minis.js": "8198272cfabeca6a",
-        "story.json": "5f9c071b26bb123d"
+        "story.json": "fc66fbaed92d4308"
       }
     },
     {

@@ -14,5 +14,6 @@
   "list": "experiments",
   "minis": "minis.js",
   "icon": "hello.ring",
-  "needs": 270
+  "needs": 280,
+  "engine": 1
 }
