@@ -15668,16 +15668,19 @@ function FPS_FAKE() {
     requestSession: async (mode, init) => { F.inits.push(JSON.parse(JSON.stringify({ mode, init }))); const s = new Session(mode, ['viewer', 'local', ...((init && init.optionalFeatures) || [])]); F.session = s; return s; } } });
 }
 // engine (v276; docs/agents/shell.md, "Stories put together when they open"): airports' main.js is its own code and the
-// shell puts the program together with engine.js when it opens. In a page of its own: a story without engine (the
-// tutorial) opened first never loads engine.js; airports then loads it, and the program the page ran (the Blob its
+// shell puts the program together with engine.js when it opens. In a page of its own: a story without engine (the first
+// the index lists with none, lbi since every other built story took the form) opened first never loads engine.js;
+// airports then loads it, and the program the page ran (the Blob its
 // loader made, caught at URL.createObjectURL) has the fingerprint of the whole program its build writes in Node from the
 // same sources (packages/airports/src/build.mjs --full -), its own text the index's; an engine whose api is below the
 // story's gives the refusal sentence and leaves the page usable (airports opens again once the engine fits); (the v276
 // review) a new text of airports while the site serves a newer shell is refused, and an engine.js that did not come is
-// said as a failed load and asked for again at once. (The first batch, after the pilot) every other story in the form (the
-// index's engine entries) put together by the page's engine.js is its build's whole program, by fingerprint
+// said as a failed load and asked for again at once. (The first batch, after the pilot; all of them since the second) every
+// other story in the form (the index's engine entries) put together by the page's engine.js is its build's whole
+// program, by fingerprint. With no story left without engine, the page opens on the start page instead and step 1 is
+// said as not run
 if (runs('engine')) {
-  await step('engine: airports put together by the shell when it opens, the same program as its build writes, no engine.js for a story without engine, an engine too old refused', async () => {
+  await step('engine: airports put together by the shell when it opens, the same program as its build writes, every other story in the form put together as its build, no engine.js for a story without engine, an engine too old refused', async () => {
     const { execFileSync } = await import('node:child_process'), path = await import('node:path'), fs = await import('node:fs');
     const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(import.meta.url)), '..');
     const whole = execFileSync(process.execPath, [path.join(ROOT, 'packages', 'airports', 'src', 'build.mjs'), '--full', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 });
@@ -15685,18 +15688,22 @@ if (runs('engine')) {
       a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
       return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0'); };
     const want = fpOf(whole);
+    const IDX = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'index.json'), 'utf8'));
+    // (a story without engine to open first: the first listed one the index has, '' when every story is in the form)
+    const PLAIN = ((IDX.packages || IDX).find(o => o && !o.engine && o.list !== 'hidden') || {}).key || '';
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), ep = await ctx.newPage(), out = [];
     ep.on('pageerror', e => out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
     ep.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) out.push('console: ' + m.text().slice(0, 200)); });
     try {
-      await ep.goto(base + 'index.html?nosw#tutorial&t=0');
+      await ep.goto(base + 'index.html?nosw' + (PLAIN ? '#' + PLAIN + '&t=0' : ''));
       const built = k => ep.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), k, { timeout: 180000 });
-      await built('tutorial');
+      if (PLAIN) await built(PLAIN); else await ep.waitForFunction(() => !!(self.HOST && HOST.packages && HOST.packages.get('airports')), null, { timeout: 60000 });
       const asked = () => ep.evaluate(() => performance.getEntriesByType('resource').filter(e => /\/engine\.js(\?|$)/.test(e.name)).length);
       // 1. a story without engine: engine.js neither loaded nor fetched
-      const one = await ep.evaluate(() => ({ engine: !!HOST.engine, loaded: HOST.mods.loaded(), tut: (HOST.packages.get('tutorial') || {}).engine, air: (HOST.packages.get('airports') || {}).engine }));
-      if (one.engine || one.loaded.includes('engine') || (await asked())) out.push(`1. the tutorial (no engine) loaded engine.js: ${JSON.stringify(one)}, fetched ${await asked()} times`);
-      if (one.tut !== undefined || one.air !== 1) out.push(`1. the index entries' engine: tutorial ${one.tut}, airports ${one.air} (want none and 1)`);
+      const one = await ep.evaluate(k => ({ engine: !!HOST.engine, loaded: HOST.mods.loaded(), plain: (HOST.packages.get(k) || {}).engine, air: (HOST.packages.get('airports') || {}).engine }), PLAIN);
+      if (one.engine || one.loaded.includes('engine') || (await asked())) out.push(`1. ${PLAIN || 'the start page'} (no engine) loaded engine.js: ${JSON.stringify(one)}, fetched ${await asked()} times`);
+      if (one.plain !== undefined || one.air !== 1) out.push(`1. the index entries' engine: ${PLAIN || '(none)'} ${one.plain}, airports ${one.air} (want none and 1)`);
+      console.log(`  engine: step 1 opened ${PLAIN ? PLAIN + ', a story without engine' : 'the start page: no story is left without engine'}`);
       // 2. airports: engine.js loaded, the Blob the loader ran is the whole program
       await ep.evaluate(() => {
         const mk = URL.createObjectURL;
@@ -15726,7 +15733,6 @@ if (runs('engine')) {
       console.log(`  engine: whole program ${whole.length} characters, fingerprint ${want}; the page ran ${two.ranFp}; own text ${two.ownFp}`);
       // 2b. every other story in the form (the index's engine entries): its main.js, as the page fetches it, put together
       // by this page's engine.js is the whole program its build writes in Node (opening each is check.mjs --load's)
-      const IDX = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'index.json'), 'utf8'));
       const late = (IDX.packages || IDX).filter(o => o && o.engine && o.key !== 'airports').map(o => o.key), wants = {};
       for (const k of late) wants[k] = fpOf(execFileSync(process.execPath, [path.join(ROOT, 'packages', k, 'src', 'build.mjs'), '--full', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 }));
       const twoB = await ep.evaluate(async keys => {
@@ -15781,8 +15787,9 @@ if (runs('engine')) {
       const p5 = await ctx.newPage();
       p5.on('pageerror', e => out.push('5. page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
       await p5.route(/\/engine\.js(\?|$)/, r => r.fulfill({ status: 404, body: 'gone' }));
-      await p5.goto(base + 'index.html?nosw#tutorial&t=0');
-      await p5.waitForFunction(() => HOST.curKey === 'tutorial' && HOST.cur && HOST.cur.peek('LOAD.done'), null, { timeout: 180000 });
+      await p5.goto(base + 'index.html?nosw' + (PLAIN ? '#' + PLAIN + '&t=0' : ''));
+      if (PLAIN) await p5.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), PLAIN, { timeout: 180000 });
+      else await p5.waitForFunction(() => !!(self.HOST && HOST.packages && HOST.packages.get('airports')), null, { timeout: 60000 });
       const five = await p5.evaluate(async () => { await HOST.start('airports'); return { line: (document.getElementById('ldLine') || {}).textContent || '', busy: !!HOST.busy, failed: HOST.mods.failed('engine') }; });
       if (!/Could not load the airports story/.test(five.line) || five.busy || !five.failed) out.push(`5. engine.js a 404: ${JSON.stringify(five)}`);
       await p5.unroute(/\/engine\.js(\?|$)/);
