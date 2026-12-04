@@ -15932,6 +15932,77 @@ if (runs('free head')) {
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'free head: ' + o));
   });
+  // (the release after v280; the owner, 4 December 2026, of the parts that fade or stop being drawn at the eyes: "Take
+  // them all out"): nothing fades, hides or is cut because a head comes near. The dive Around you, its head 5 cm inside the
+  // chamber's wall at eye height (from this context's seat, in the content frame): no clear ball about the head
+  // (uDHead) in any shader, and the chamber's uniforms the same with the head at the seat and at the wall (it never
+  // follows the head); cdk5 (the core no longer hears the eye, no eyeFade, no near fade or size cap in the net's
+  // shaders), topology (no fade within 2 to 4 radii in its cells' shaders) and the tutorial's guide (no dim or hide by the
+  // viewer's head), read from the shaders and set code the page runs. Each fails on v280.
+  await step('free head: nothing fades, hides or is cut near the eyes (dive Around you at the chamber\'s wall, cdk5, topology, the tutorial\'s guide)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), lp = await ctx.newPage(), out = [], said = [];
+    lp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
+    lp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) out.push('console: ' + m.text().slice(0, 200)); });
+    // (every shader text the story's scene holds now, and the named globals' text, searched for what must be gone)
+    const SHADERS = `(() => { const T = []; const seen = new Set(); const take = m => { if (!m || seen.has(m)) return; seen.add(m); T.push(m.vertexShader || '', m.fragmentShader || ''); };
+      for (const root of [GL.scene, GL.world]) if (root) root.traverse(o => { if (Array.isArray(o.material)) o.material.forEach(take); else take(o.material); });
+      for (const k in GL.sets || {}) { const s = GL.sets[k]; if (s && s.mats) s.mats.forEach(take); }
+      return T.join('\\n'); })()`;
+    try {
+      await lp.goto(base + 'index.html?nosw#tutorial&t=0');
+      const built = k => lp.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), k, { timeout: 180000 });
+      await built('tutorial');
+      // the tutorial's guide: its set code has no guard by the viewer's head (until v280 it dimmed within 0.6 m and hid at 0.35)
+      {
+        const r = JSON.parse(await lp.evaluate(() => HOST.cur.peek(`JSON.stringify({ src: String(SETS.guide), xr: typeof window.__xrSeat })`)));
+        const bad = ['LIVE.head[0]', '? 511 :', 'd < 0.6'].filter(x => r.src.includes(x));
+        if (bad.length) out.push(`tutorial: the guide still dims or hides by your head (${bad.join(', ')})`);
+        else said.push('tutorial: the guide is drawn as its actor says, however near your head');
+      }
+      for (const k of ['dive', 'cdk5', 'topo']) {
+        await lp.evaluate(k => HOST.start(k), k); await built(k);
+        await lp.waitForTimeout(1500);
+        const n0 = out.length, tell = s => { if (out.length === n0) said.push(s); };
+        if (k === 'dive') {
+          const r = JSON.parse(await lp.evaluate(S => HOST.cur.peek(`(() => {
+            const T = ${S}, R = DIVE.sur, U = DIVE.u, seat = window.__xrSeat, P = {};
+            // around you at Z 0.5: once with the head where the room places your eyes, once 5 cm inside the chamber's wall at
+            // eye height, turned towards this context's seat's yaw (content frame, view units; the root's world matrix
+            // takes it to the world, as the headset's pose comes)
+            const run = (h) => { const S0 = {}; diveApply(0.5, 0, S0, { xr: true, sur: true, head: h }); return { r: U.uCoreR.value, c: U.uDCeil.value, p: U.uPlane.value, rw: U.uRootW.value.elements.slice() }; };
+            const a = run(null);
+            const y = R.below / R.m, b = a.c - a.p, yy = Math.max(0, (y - a.p) / b), rr = a.r * Math.min(Math.sqrt(Math.max(0, 1 - yy * yy)), R.cone * (1 - yy));
+            const d = rr - 0.05 / R.m, h = new THREE.Vector3(d * Math.sin(seat.yaw), y, d * Math.cos(seat.yaw)).applyMatrix4(DIVE.root.matrixWorld);
+            const w = run(h);
+            const same = Math.abs(a.r - w.r) < 1e-9 && Math.abs(a.c - w.c) < 1e-9 && Math.abs(a.p - w.p) < 1e-9 && a.rw.every((v, i) => Math.abs(v - w.rw[i]) < 1e-9);
+            const text = T + DIVE_CH + DIVE_OUT_NP + DIVE_FACE_F;
+            return JSON.stringify({ head: U.uDHead !== undefined, low: DIVE.headLow !== undefined, inText: (text.match(/uDHead/g) || []).length, same, wall: +(rr * R.m).toFixed(3), eyeFollows: U.uDEye.value.distanceTo(h.clone().applyMatrix4(U.uCI.value)) < 1e-6, origin: seat.origin });
+          })()`), SHADERS));
+          if (r.origin) out.push('dive: the pretend headset stands at the origin');
+          if (r.head || r.low || r.inText) out.push(`dive: the clear ball about the head is still there (uDHead ${r.head}, headLow ${r.low}, ${r.inText} shader mentions)`);
+          if (!r.same) out.push('dive: the chamber moved with the head (uCoreR, uDCeil, uPlane or the root changed)');
+          if (!r.eyeFollows) out.push('dive: detail by distance no longer follows the head (uDEye)');
+          tell(`dive: Around you, the head 5 cm inside the chamber's wall (${r.wall} m from the focus's vertical at eye height): nothing cut about it, the chamber where the scene was placed`);
+        } else if (k === 'cdk5') {
+          const r = JSON.parse(await lp.evaluate(S => HOST.cur.peek(`(() => { const T = ${S};
+            return JSON.stringify({ eye: typeof api('core').eye, fade: String(SETS.core).includes('eyeFade('), near: T.includes('smoothstep(0.06, 0.17'), cap: T.includes('0.02 * length(mv.xyz)') });
+          })()`), SHADERS));
+          if (r.eye !== 'undefined' || r.fade) out.push(`cdk5: the core still fades what nears the eye (api eye ${r.eye}, eyeFade ${r.fade})`);
+          if (r.near || r.cap) out.push(`cdk5: the net still fades points near the eye (${r.near}) or caps them close up (${r.cap})`);
+          tell('cdk5: no protein, tube, glow or point fades or stops growing near the eye');
+        } else {
+          const r = JSON.parse(await lp.evaluate(S => HOST.cur.peek(`(() => { const T = ${S};
+            return JSON.stringify({ n: T.length, fade: T.includes('smoothstep(2.0, 4.0, dist') });
+          })()`), SHADERS));
+          if (!r.n) out.push('topo: no shaders found to read');
+          if (r.fade) out.push('topo: a cell still fades within 2 to 4 of its radii of the eye');
+          tell('topo: no cell fades near the eye');
+        }
+      }
+      for (const s of said) console.log('  free head: ' + s);
+    } finally { await ctx.close(); }
+    if (out.length) errors.push(...out.map(o => 'free head: ' + o));
+  });
 }
 // packages order (v190; docs/packages-migration.md): the Stories screens follow the order each story.json names (4
 // December 2026; packages/order.json before), which the index carries. The main set (the
