@@ -1,21 +1,21 @@
 {
-  "version": "networks-v276",
+  "version": "networks-v277",
   "date": "2026-12-04",
   "new": [
-    "Nothing you can see or hear changes in this version.",
-    "The airports story is now put together by the app when it opens, from the app's own shared parts and the story's own code. It is the first story made this way: an improvement to those shared parts now reaches it without rebuilding the story.",
-    "What runs is exactly the same program as before, character for character, so the story behaves and performs as in v275.",
-    "The experiment of v275 ran on the Quest 3 after all: the example story with its headset code taken from the app had the same frame time as with its own copy. Nobody was wearing the headset for it."
+    "In the airports, network medicine and spatial interactome stories, the panel's Zoom buttons in a headset now step like the thumbstick, between the same nearest and farthest views.",
+    "Nothing else you can see changes in this version.",
+    "Behind the scenes, these three stories now tell the app their zoom limits and that their scene turns like a globe, and the app tells them when a headset session begins and ends, instead of each story carrying its own copy of that code.",
+    "The experiment of v275 (the example story's headset code taken from the app) was taken out again: its question is answered, and v276's way replaced it."
   ],
   "test": [
-    "Open the airports story on a page: play the story a while, then open explore mode.",
-    "Do the same in the headset.",
-    "Change to another story and back to airports, on a page and in the headset: it should open as before."
+    "In a headset, in each of the three stories in explore mode: zoom in with the thumbstick until it stops, then out until it stops.",
+    "Press the panel's Zoom buttons in and out: each press should step, and stop at the same nearest and farthest views as the thumbstick.",
+    "Drag the globe or the cell near a pole: it should turn with your hand as before.",
+    "The highlighted routes should be thicker in the headset and thin again on the page after you leave it.",
+    "In airports, pick a path's two ends on the page, then enter the headset: the Paths tab should have the same two ends."
   ],
   "untested": [
-    "Nobody has worn a headset with this version yet.",
-    "How long airports takes to open on the Quest now that the app puts it together first has not been measured.",
-    "An installed copy's first opening of airports after the update has not been tried.",
+    "Nobody has worn a headset with this version yet: all of the above was tried only in a pretend headset on a computer.",
     "No sounds changed."
   ]
 }

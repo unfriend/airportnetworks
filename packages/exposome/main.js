@@ -5148,7 +5148,7 @@ function xrPoint(c, dt) {
   xrDrag(c);
   if (c.grab) carry(c, dt);
   if (c.press && c.press.kind === 'panel' && c.press.r.drag && hit && hit.kind === 'panel' && hit.P === c.press.P) c.press.r.drag(hit.x, hit.y);
-  // thumbstick: spin and zoom the globe, out to XR_MAX_D from its middle where a story names one, else 40 (not while the
+  // thumbstick: spin and zoom the globe, out to XR_FARTHEST from its middle where a story states one, else 40 (not while the
   // sticks move you: the shell's, xrWalking; nor the right stick while
   // a spaceship flies: that controller is the ship's, HOST.ships; nor while a controller carries the scene or the panel:
   // the sticks steer that, carry)
@@ -5156,7 +5156,7 @@ function xrPoint(c, dt) {
   if (gp) {
     const ga = gp.axes, ax = ga.length >= 4 ? ga[2] : 0, ay = ga.length >= 4 ? ga[3] : 0;   // (the axes read once)
     if (APP.mode === 'explore' && !c.press && !c.grab && !xrWalking() && !(HOST.ships && HOST.ships.claims(c.src)) && xrSticks() && !XR.ctrls.some(stkCarry)) {
-      if (Math.abs(ay) > 0.2) { orbit.to = null; orbit.cur[2] = clamp(orbit.cur[2] * Math.exp(ay * dt * 1.5), xrMinD(), typeof XR_MAX_D === 'number' ? XR_MAX_D : 40); }
+      if (Math.abs(ay) > 0.2) { orbit.to = null; orbit.cur[2] = clamp(orbit.cur[2] * Math.exp(ay * dt * 1.5), xrMinD(), typeof XR_FARTHEST === 'number' ? XR_FARTHEST : 40); }
       if (Math.abs(ax) > 0.2) { orbit.to = null; orbit.cur[0] -= ax * dt * 60; }
     }
   }
@@ -5287,12 +5287,15 @@ function xrClickPick(pk) {
   XR.kbd.open = false;
   choosePick(pk);
 }
-// how close the headset may zoom: as close as the scene's own closest view, else 0.9 (closer, the scene would surround your head)
-const xrMinD = () => Math.min(0.9, ...Object.values(GL.sets[X.scene].cam || {}).map(v => +v[2] || 9));
+// how close the headset may zoom (the scene's middle, in the view's units): a story's stated XR_NEAREST where it states
+// one, else as close as the scene's own closest view, else 0.9 (closer, the scene would surround your head)
+const xrMinD = () => (typeof XR_NEAREST === 'number' ? XR_NEAREST : Math.min(0.9, ...Object.values(GL.sets[X.scene].cam || {}).map(v => +v[2] || 9)));
+// the footer's Zoom: the distance from the scene's middle times f, from xrMinD out to a story's stated XR_FARTHEST, else
+// 40 (as the thumbstick, xrSticks)
 function xrZoom(f) {
   const c = orbit.cur;
   orbit.from = c.slice();
-  orbit.to = c.slice(); orbit.to[2] = clamp(c[2] * f, xrMinD(), 40);
+  orbit.to = c.slice(); orbit.to[2] = clamp(c[2] * f, xrMinD(), typeof XR_FARTHEST === 'number' ? XR_FARTHEST : 40);
   orbit.t0 = performance.now();
 }
 
@@ -5363,8 +5366,9 @@ function xrEnterScene() {
     }).catch(() => {});
   }
 }
-// a headset session begins (xrEnterScene): a story's own headset state from the page's
-function xrOnEnter() {}
+// a headset session begins (xrEnterScene): what a story asked to hear with xrOn('enter', fn) (its own headset state from
+// the page's)
+function xrOnEnter() { for (const f of (XR.ons && XR.ons.enter) || []) f(); }
 // the stars in the headset (on) and back on the page: in a headset bigger, and only in VR
 function xrStars(on) {
   if (on) { GL.stars.visible = XR.clear; GL.stars.material.size = 2.2; }
@@ -5440,8 +5444,8 @@ function xrEnded() {
   applyTheme();
   resize();
 }
-// (the cap that kept the scene clear of your head starts afresh: xrCap)
-function xrOnEnd() { XR.cap = 0; }
+// (the cap that kept the scene clear of your head starts afresh: xrCap; then the story's xrOn('end', fn), as xrOnEnd)
+function xrOnEnd() { XR.cap = 0; for (const f of (XR.ons && XR.ons.end) || []) f(); }
 function xrSetup() {
   XR.raycaster = new THREE.Raycaster();
   // panel 0.62 m wide, about 40 degrees to the left and facing you

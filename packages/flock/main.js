@@ -2398,8 +2398,9 @@ function xrEnterScene() {
     }).catch(() => {});
   }
 }
-// a headset session begins (xrEnterScene): a story's own headset state from the page's
-function xrOnEnter() {}
+// a headset session begins (xrEnterScene): what a story asked to hear with xrOn('enter', fn) (its own headset state from
+// the page's)
+function xrOnEnter() { for (const f of (XR.ons && XR.ons.enter) || []) f(); }
 // no stars here (a sky or a room of the story's own): they stay hidden
 function xrStars(on) {
   if (on) GL.stars.material.size = 2.2;
@@ -2475,8 +2476,9 @@ function xrEnded() {
   applyTheme();
   resize();
 }
-// the headset session is over (xrEnded): a story's own headset state put back for the page
-function xrOnEnd() {}
+// the headset session is over (xrEnded): what a story asked to hear with xrOn('end', fn) (its own headset state put back
+// for the page)
+function xrOnEnd() { for (const f of (XR.ons && XR.ons.end) || []) f(); }
 function xrSetup() {
   XR.raycaster = new THREE.Raycaster();
   // panel 0.62 m wide, about 40 degrees to the left and facing you

@@ -15667,136 +15667,6 @@ function FPS_FAKE() {
     isSessionSupported: async () => true, addEventListener() {}, removeEventListener() {},
     requestSession: async (mode, init) => { F.inits.push(JSON.parse(JSON.stringify({ mode, init }))); const s = new Session(mode, ['viewer', 'local', ...((init && init.optionalFeatures) || [])]); F.session = s; return s; } } });
 }
-// layer (v275, an experiment: docs/agents/shell.md, "The layer (experiment)"): the example story's headset code from the
-// shell's layer.js (HOST.layer) behind its switch (hello.layer, through a stand-in HOST.bench as the home.bands step does).
-// In a page of its own, at a seat off the origin: hello with the switch off runs its pasted twin and the page never
-// fetches layer.js, nor for another story (the tutorial); switched on it runs the layered body and the file is loaded;
-// both arms driven the same way in a pretend headset (60 frames with the head moving, a trigger press and release on the
-// ring, a 30-frame grip carry of the scene, Recenter, xrFreshStart) give the same values; a layer of another api runs
-// the twin; and the layer refuses nothing (put of an unknown name, put over a const part)
-if (runs('layer')) {
-  await step('layer: the example story\'s headset code from layer.js behind its switch, the same values in both arms, nothing loaded for other stories', async () => {
-    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), lp = await ctx.newPage(), out = [];
-    lp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
-    lp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) out.push('console: ' + m.text().slice(0, 200)); });
-    try {
-      await lp.goto(base + 'index.html?nosw#hello&t=0');
-      const built = k => lp.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), k, { timeout: 120000 });
-      const open = async (k, on) => {
-        await lp.evaluate(async ([k, on]) => {
-          const B0 = HOST.bench;
-          if (on !== undefined) HOST.bench = Object.assign(Object.create(B0 || null), { ab: (n, d) => (n === 'hello.layer' ? on : B0 && B0.ab ? B0.ab(n, d) : d) });
-          try { await HOST.start(k); } finally { if (on !== undefined) { if (B0 === undefined) delete HOST.bench; else HOST.bench = B0; } }
-        }, [k, on]);
-        await built(k);
-      };
-      const state = () => lp.evaluate(() => ({ ran: HOST.factories.hello && HOST.factories.hello.layer ? HOST.factories.hello.layer.ran : '(no switch)', layer: !!HOST.layer, loaded: HOST.mods.loaded() }));
-      await built('hello');
-      const seat = await lp.evaluate(() => ({ x: window.__xrSeat.x, z: window.__xrSeat.z, origin: window.__xrSeat.origin }));
-      if (seat.origin || (Math.abs(seat.x) < 1 && Math.abs(seat.z) < 1)) out.push(`the pretend headset stands at the origin (${JSON.stringify(seat)})`);
-      // 1. the switch off: the twin, no layer.js fetched
-      let s = await state();
-      if (s.ran !== 'twin' || s.layer || s.loaded.includes('layer')) out.push(`1. hello with the switch off: ${JSON.stringify(s)}, want the twin and no layer.js`);
-      // 2. another story: still none
-      await open('tutorial'); s = await state();
-      if (s.layer || s.loaded.includes('layer')) out.push(`2. the tutorial loaded layer.js: ${JSON.stringify(s)}`);
-      // the drive, the same in both arms: all in one call (no page frame runs between its steps), story mode at t = 0, paused
-      const DRIVE = `(() => {
-        const S = window.__xrSeat, V = (x, y, z) => new THREE.Vector3(x, y, z), D = [], xr = GL.renderer.xr, getRef = xr.getReferenceSpace;
-        const m = a => Array.from(a.elements);
-        const dig = what => { GL.rig.updateMatrixWorld(true); D.push({ what, on: XR.on, size: XR.size, off: XR.globeOff.toArray(), rot: XR.rot.toArray(), R: XR.R,
-          rig: m(GL.rig.matrixWorld), world: m(GL.world.matrixWorld), held: typeof orbit !== 'undefined' ? !!orbit.held : null, playing: APP.playing, clock: lastNow,
-          stories: !!XR.stories, hover: XR.ctrls[0].hover ? XR.ctrls[0].hover.kind : '', press: XR.ctrls[0].press ? XR.ctrls[0].press.kind : '', grab: XR.ctrls[0].grab ? XR.ctrls[0].grab.target : '',
-          cur: orbit.cur.slice(), to: orbit.to ? orbit.to.slice() : null }); };
-        const head = { x: S.x, y: 1.6, z: S.z };
-        const frame = { getViewerPose: () => ({ transform: { position: { x: head.x, y: head.y, z: head.z }, orientation: S.q({ x: 0, y: 0, z: 0, w: 1 }) } }) };
-        xr.getReferenceSpace = () => ({});
-        const tick = () => { xrBegin(frame, 1 / 60); xrPlace(orbit.cur, 1 / 60); xrUpdate({}); };   // (a headset frame as frame() runs it in explore mode)
-        lastNow = 5;   // (the frame clock: the page's time until now; from here only xrFreshStart may write it, to 0)
-        orbit.to = null; orbit.cur = orbit.cur.map((v, i) => (i === 0 ? 30 : Math.round(v * 10) / 10));   // (explore's idle sway: the same view in both arms, as xrsame does)
-        try {
-          XR.session = { environmentBlendMode: 'opaque', renderState: {}, addEventListener() {}, removeEventListener() {} }; XR.mode = 'immersive-vr';
-          xrEnterScene(); XR.stories = false; XR.inStory = true; dig('enter');
-          for (let i = 0; i < 60; i++) { head.x = S.x + 0.1 * Math.sin(i / 9); head.y = 1.6 + 0.03 * Math.cos(i / 7); tick(); }
-          dig('60 frames');
-          head.x = S.x; head.y = 1.6;
-          // a controller at the right hand (in the head's frame, so it moves with the seat), aimed at the ring's centre
-          const c = XR.ctrls[0];
-          c.src = { gamepad: { axes: [0, 0, 0, 0], buttons: [], hapticActuators: [] }, targetRayMode: 'tracked-pointer', handedness: 'right' };
-          c.g.visible = true; c.g.matrixAutoUpdate = false;
-          let at = V(0, 0, 0);
-          const hand = (dx, dy, dz) => { const p = S.p({ x: 0.2 + dx, y: 0, z: -0.3 + dz }); at = V(p.x, 1.3 + dy, p.z); };
-          const aim = t => { c.g.matrix.lookAt(at, t, V(0, 1, 0)); c.g.matrix.setPosition(at); c.g.matrixWorld.copy(c.g.matrix); };
-          const ring = () => V(0, 0, 0).setFromMatrixPosition(GL.world.matrixWorld);   // (the controllers hang in the scene: world space)
-          hand(0, 0, 0); aim(ring()); tick(); dig('aimed');
-          c.wantPress = true; tick(); dig('pressed');
-          xrRelease(c); tick(); dig('released');
-          // the grip on the scene (the anchored placement step's way when the ray finds no hover of its own), carried 30 frames
-          aim(ring()); tick();
-          const natural = c.hover ? c.hover.kind : '';
-          if (!c.hover || c.hover.kind !== 'globe') c.hover = { kind: 'globe', i: -1 };
-          const t0 = ring(); xrGrab(c, true); dig('gripped ' + natural);
-          for (let i = 1; i <= 30; i++) { hand(0.004 * i, 0.002 * i, -0.003 * i); aim(t0); tick(); }
-          dig('carried'); xrGrab(c, false); tick(); dig('let go');
-          hand(0, 0, 0);
-          // the sticks (xrSticks: spin and zoom in explore), then xrZoom (xrMinD) and the two-hand resize (xrResize), so the
-          // paths only a headset reaches otherwise are compared too (review of 4 December 2026)
-          c.src.gamepad.axes = [0, 0, 0.8, 0.8]; for (let i = 0; i < 10; i++) tick(); c.src.gamepad.axes = [0, 0, 0, 0]; tick(); dig('sticks');
-          xrZoom(0.8); dig('zoomed'); xrZoom(0.01); dig('zoomed in'); orbit.to = null;
-          { const p = S.p({ x: 0.3, y: 0, z: -0.4 }), q = S.p({ x: -0.3, y: 0, z: -0.4 }), a = { o: V(p.x, 1.3, p.z), grab: {} }, b = { o: V(q.x, 1.3, q.z), grab: {} };
-            xrResize(a, b); b.o.lerp(a.o, -0.5); xrResize(a, b); tick(); dig('resized'); }
-          xrRecenterAsk(); for (let i = 0; i < 3; i++) tick(); dig('recentred');
-          lastNow = 5; xrFreshStart(); tick(); dig('fresh start');
-          xrEnded(); dig('ended');
-        } finally { xr.getReferenceSpace = getRef; }
-        return JSON.stringify(D);
-      })()`;
-      const drive = async () => {
-        await lp.evaluate(() => HOST.cur.peek('(APP.enterStory(0), APP.playing = false, APP.t = 0, APP.enterExplore())'));
-        await lp.waitForTimeout(600);
-        return JSON.parse(await lp.evaluate(src => HOST.cur.peek(src), DRIVE));
-      };
-      await open('hello');
-      s = await state();
-      if (s.ran !== 'twin') out.push(`the twin arm ran ${s.ran}`);
-      const A = await drive();
-      // 3. the switch on: the layered body, layer.js loaded
-      await open('tutorial'); await open('hello', true);
-      s = await state();
-      if (s.ran !== 'layer' || !s.layer || !s.loaded.includes('layer')) out.push(`3. hello with the switch on: ${JSON.stringify(s)}, want the layer and layer.js loaded`);
-      const B = await drive();
-      // 5. the same values: numbers within 1e-9, the rest exactly
-      const flat = (o, p = '', a = {}) => { if (o && typeof o === 'object') for (const k of Object.keys(o)) flat(o[k], p + '.' + k, a); else a[p] = o; return a; };
-      const fA = flat(A), fB = flat(B), keys = [...new Set([...Object.keys(fA), ...Object.keys(fB)])];
-      const bad = keys.filter(k => (typeof fA[k] === 'number' && typeof fB[k] === 'number' ? !(Math.abs(fA[k] - fB[k]) <= 1e-9) : fA[k] !== fB[k]));
-      if (bad.length) out.push(`5. the two arms differ in ${bad.length} of ${keys.length} values: ` + bad.slice(0, 8).map(k => `${k} ${JSON.stringify(fA[k])} / ${JSON.stringify(fB[k])}`).join('; '));
-      if (keys.length < 200) out.push(`5. only ${keys.length} values recorded`);
-      const last = A[A.length - 2] || {};
-      if (last.clock !== 0) out.push(`xrFreshStart did not restart the frame clock (lastNow ${last.clock})`);
-      if (!A.some(d => d.grab === 'globe')) out.push('the grip never held the scene: ' + A.map(d => d.what + ':' + d.grab).join(' '));
-      // (the sticks, xrZoom and the two-hand resize each moved something, so their paths are compared, not skipped)
-      const at = w => A.find(d => d.what === w) || {}, lg = at('let go'), sk = at('sticks'), zm = at('zoomed'), rs = at('resized');
-      if (!(sk.cur && lg.cur && sk.cur[0] !== lg.cur[0] && sk.cur[2] !== lg.cur[2])) out.push(`the sticks moved nothing: ${JSON.stringify(lg.cur)} -> ${JSON.stringify(sk.cur)}`);
-      if (!(zm.to && sk.cur && Math.abs(zm.to[2] - sk.cur[2] * 0.8) < 1e-6)) out.push(`xrZoom(0.8) gave ${JSON.stringify(zm.to)} from ${JSON.stringify(sk.cur)}`);
-      if (!(rs.size && Math.abs(rs.size - sk.size) > 0.01)) out.push(`the two-hand resize kept the size ${sk.size} -> ${rs.size}`);
-      console.log(`  layer: sticks ${JSON.stringify(lg.cur)} -> ${JSON.stringify(sk.cur)}, zoom ${JSON.stringify(zm.to)}, zoom in ${JSON.stringify(at('zoomed in').to)}, resize ${sk.size} -> ${rs.size}`);
-      console.log(`  layer: ${keys.length} values in each arm, ${bad.length} differ (twin against layer); ${A.map(d => `${d.what} [${d.hover}/${d.press}/${d.grab}]`).join(', ')}`);
-      // 6. a layer of another api: the twin
-      const six = await lp.evaluate(async () => {
-        const Y = HOST.layer; HOST.layer = Object.assign({}, Y, { oldest: 2, api: 2 });
-        const B0 = HOST.bench; HOST.bench = Object.assign(Object.create(B0 || null), { ab: (n, d) => (n === 'hello.layer' ? true : B0 && B0.ab ? B0.ab(n, d) : d) });
-        try { await HOST.start('tutorial'); await HOST.start('hello'); return HOST.factories.hello.layer.ran; }
-        finally { HOST.layer = Y; if (B0 === undefined) delete HOST.bench; else HOST.bench = B0; }
-      });
-      if (six !== 'twin') out.push(`6. a layer of api 2 (oldest 2) ran ${six}, want the twin`);
-      await built('hello');
-      // 7. open now: a spare instance takes an unknown name and a replacement of a const part
-      const seven = await lp.evaluate(() => { const L = HOST.layer.xr(); L.put('zz', 1); L.put('xrMinD', () => 0.77); return [L.get('zz'), L.get('xrMinD')(), L.names.xrMinD()]; });
-      if (JSON.stringify(seven) !== '[1,0.77,0.77]') out.push(`7. put and get on a spare layer: ${JSON.stringify(seven)}, want [1,0.77,0.77]`);
-    } finally { await ctx.close(); }
-    if (out.length) errors.push(...out.map(o => 'layer: ' + o));
-  });
-}
 // engine (v276; docs/agents/shell.md, "Stories put together when they open"): airports' main.js is its own code and the
 // shell puts the program together with engine.js when it opens. In a page of its own: a story without engine (the
 // tutorial) opened first never loads engine.js; airports then loads it, and the program the page ran (the Blob its
@@ -15896,6 +15766,120 @@ if (runs('engine')) {
       console.log(`  engine: shell behind: the same text ${JSON.stringify(four.same)}, another ${JSON.stringify(four.other)}; engine.js a 404: ${JSON.stringify(five.line)}`);
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'engine: ' + o));
+  });
+}
+// stated (v277; docs/agents/shell.md, "What a story states and what it hears"): airports, proteins and spatial replace no
+// part of the headset code; they state XR_NEAREST 1.9, XR_FARTHEST 6 and XR_DRAG_LAT, and hear 'enter' and 'end' through
+// xrOn. In a page of its own, at a seat off the origin, each driven in explore mode in a pretend session in one call (no
+// page frame between its steps; the drive is the parked layer-airports branch's, 0beba5a2): a path chosen on the page
+// first (airports AMS to SYD, proteins TP53 to BRCA1, spatial EGF to SRF); at the session's start the tubes' scale is 1.4
+// and (airports, spatial) the Paths tab's ends are the page's; the stick driven in stops at 1.9 and out at 6; the footer's
+// Zoom multiplies the distance from the middle by its factor (3 / 1.3, 2.5 * 1.3) and stops at 1.9 and 6; a view at 1.2
+// is placed as at 1.9; a drag sideways turns more than twice as far at latitude 70 as at 0; after the end the scale is 1.
+// Then the example story (states nothing): xrMinD is the scenes' own rule, xrZoom stops at it and at 40, it keeps no
+// listeners (XR.ons unset)
+if (runs('stated')) {
+  await step('stated: airports, proteins and spatial state their zoom limits and the globe flag and hear the session through xrOn', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), lp = await ctx.newPage(), out = [];
+    lp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
+    lp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) out.push('console: ' + m.text().slice(0, 200)); });
+    try {
+      await lp.goto(base + 'index.html?nosw#tutorial&t=0');
+      const built = k => lp.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), k, { timeout: 180000 });
+      const open = async k => { await lp.evaluate(k => HOST.start(k), k); await built(k); };
+      await built('tutorial');
+      const seat = await lp.evaluate(() => ({ x: window.__xrSeat.x, z: window.__xrSeat.z, origin: window.__xrSeat.origin }));
+      if (seat.origin || (Math.abs(seat.x) < 1 && Math.abs(seat.z) < 1)) out.push(`the pretend headset stands at the origin (${JSON.stringify(seat)})`);
+      const DRIVE = set => `(() => {
+        const S = window.__xrSeat, V = (x, y, z) => new THREE.Vector3(x, y, z), D = [], xr = GL.renderer.xr, getRef = xr.getReferenceSpace;
+        const m = a => Array.from(a.elements), G = GL.sets.${set}.model.GL;
+        const hl = () => { const h = G.highlights && G.highlights.xpath, p = h && h.geometry.attributes.position; return [G.hlScale || 1, p ? Array.from(p.array.slice(0, 6)) : null]; };
+        const dig = (what, n) => { GL.rig.updateMatrixWorld(true); D.push({ what, n: n || 0, on: XR.on, hitR: XR.hitR, cur: orbit.cur.slice(), to: orbit.to ? orbit.to.slice() : null,
+          pf: XR.pf, pt: XR.pt, hl: hl(), mode: APP.mode, ons: XR.ons ? Object.keys(XR.ons).map(k => k + ':' + XR.ons[k].length).join(' ') : '' }); };
+        const head = { x: S.x, y: 1.6, z: S.z };
+        const frame = { getViewerPose: () => ({ transform: { position: { x: head.x, y: head.y, z: head.z }, orientation: S.q({ x: 0, y: 0, z: 0, w: 1 }) } }) };
+        xr.getReferenceSpace = () => ({});
+        const tick = () => { xrBegin(frame, 1 / 60); xrPlace(orbit.cur, 1 / 60); xrUpdate({}); };
+        lastNow = 5;
+        orbit.to = null; orbit.cur = [30, 20, 3.5, orbit.cur[3], orbit.cur[4], orbit.cur[5]];
+        try {
+          XR.session = { environmentBlendMode: 'opaque', renderState: {}, addEventListener() {}, removeEventListener() {} }; XR.mode = 'immersive-vr';
+          dig('page');
+          xrEnterScene(); XR.stories = false; XR.inStory = true; dig('enter');
+          for (let i = 0; i < 20; i++) tick();
+          const c = XR.ctrls[0];
+          c.src = { gamepad: { axes: [0, 0, 0, 0], buttons: [], hapticActuators: [] }, targetRayMode: 'tracked-pointer', handedness: 'right' };
+          c.g.visible = true; c.g.matrixAutoUpdate = false;
+          const p0 = S.p({ x: 0.2, y: 0, z: -0.3 }), at = V(p0.x, 1.3, p0.z);
+          const aim = t => { c.g.matrix.lookAt(at, t, V(0, 1, 0)); c.g.matrix.setPosition(at); c.g.matrixWorld.copy(c.g.matrix); };
+          const ring = () => V(0, 0, 0).setFromMatrixPosition(GL.world.matrixWorld);
+          aim(V(at.x, 3, at.z)); tick();
+          // the stick in, then out, each until it stops
+          const stick = (ay, what) => { c.src.gamepad.axes = [0, 0, 0, ay]; let n = 0, last; do { last = orbit.cur[2]; tick(); n++; } while (orbit.cur[2] !== last && n < 600); c.src.gamepad.axes = [0, 0, 0, 0]; tick(); dig(what, n); };
+          orbit.cur[2] = 3; stick(-1, 'stick in'); stick(1, 'stick out');
+          // the footer's Zoom buttons, pressed as the panels' regions hold them (drawn first)
+          for (const P of XR.panels) { P.last = ''; panelTick(P, performance.now() + 1e6, true); }
+          const zb = id => { const P = XR.panels.find(P => (P.regions || []).some(r => r.id === id)); if (!P) { D.push({ what: 'no button ' + id }); return; } P.regions.find(r => r.id === id).fn(); };
+          orbit.to = null; orbit.cur[2] = 3; zb('z+'); dig('footer + at 3');
+          orbit.to = null; orbit.cur[2] = 2.5; zb('z-'); dig('footer - at 2.5');
+          orbit.to = null; orbit.cur[2] = 2.2; zb('z+'); dig('footer + at 2.2');
+          orbit.to = null; orbit.cur[2] = 5.5; zb('z-'); dig('footer - at 5.5');
+          orbit.to = null;
+          // a view nearer than the stick goes (as one shared from a page): placed as at 1.9
+          orbit.cur[2] = 1.2; for (let i = 0; i < 8; i++) tick(); dig('placed at 1.2');
+          orbit.cur[2] = 3; for (let i = 0; i < 8; i++) tick();
+          // a drag sideways by the same ray angles at latitude 0 and at 70
+          const drag = (lat, what) => {
+            orbit.to = null; orbit.cur[0] = 30; orbit.cur[1] = lat; tick();
+            const d0 = ring().sub(at).normalize(), tgt = a => at.clone().add(d0.clone().applyAxisAngle(V(0, 1, 0), a));
+            aim(tgt(0)); tick(); const st = startDrag(c), was = orbit.cur.slice();
+            for (const a of [0.05, 0.1]) { aim(tgt(a)); tick(); dragGlobe(c, st); }
+            dig(what); D[D.length - 1].was = was;
+            aim(V(at.x, 3, at.z)); tick();
+          };
+          drag(0, 'drag at 0'); drag(70, 'drag at 70');
+          xrEnded(); dig('ended');
+        } finally { xr.getReferenceSpace = getRef; }
+        return JSON.stringify(D);
+      })()`;
+      const STORIES = [['airports', 'globe', 'codeIndex("AMS"), codeIndex("SYD")', true], ['proteins', 'cell', 'codeIndex("TP53"), codeIndex("BRCA1")', false],
+        ['spatial', 'cell', 'NET.sym.indexOf("EGF"), NET.sym.indexOf("SRF")', true]];
+      const near = (a, b) => typeof a === 'number' && Math.abs(a - b) < 1e-6, said = [];
+      for (const [k, set, ends, paths] of STORIES) {
+        await open(k);
+        await lp.evaluate(() => HOST.cur.peek('(APP.enterStory(0), APP.playing = false, APP.t = 0, APP.enterExplore())'));
+        await lp.waitForTimeout(600);
+        const E = await lp.evaluate(e => HOST.cur.peek(`(runPath(${e}), [X.pathEnds[0], X.pathEnds[1], !!X.path])`), ends);
+        await lp.waitForTimeout(300);
+        const R = JSON.parse(await lp.evaluate(src => HOST.cur.peek(src), DRIVE(set))), g = w => R.find(d => d.what === w) || {}, bad = [];
+        for (const d of R) if (/^no button/.test(d.what)) bad.push(d.what);
+        if (E[0] < 0 || E[1] < 0) bad.push(`the page's path ends ${JSON.stringify(E)}`);
+        if (g('page').ons !== 'enter:1 end:1') bad.push(`the listeners ${JSON.stringify(g('page').ons)}, want enter:1 end:1`);
+        if (paths && (g('page').pf !== -1 || g('enter').pf !== E[0] || g('enter').pt !== E[1])) bad.push(`the Paths ends: page ${g('page').pf}, at enter ${g('enter').pf} to ${g('enter').pt}, want ${E[0]} to ${E[1]}`);
+        if (!paths && g('enter').pf !== -1) bad.push(`the Paths ends taken at enter (${g('enter').pf}), as this story never did`);
+        const hs = w => (g(w).hl || [])[0];
+        if (hs('page') !== 1 || hs('enter') !== 1.4 || hs('ended') !== 1) bad.push(`the tubes' scale ${hs('page')} -> ${hs('enter')} -> ${hs('ended')}, want 1, 1.4, 1`);
+        if (E[2] && JSON.stringify((g('page').hl || [])[1]) === JSON.stringify((g('enter').hl || [])[1])) bad.push('the path\'s tube kept its vertices as the session began');
+        if (!near(g('stick in').cur[2], 1.9) || g('stick in').n < 5) bad.push(`the stick in stopped at ${g('stick in').cur[2]} after ${g('stick in').n} frames, want 1.9`);
+        if (!near(g('stick out').cur[2], 6) || g('stick out').n < 5) bad.push(`the stick out stopped at ${g('stick out').cur[2]} after ${g('stick out').n} frames, want 6`);
+        const zt = w => (g(w).to || [])[2], zw = [['footer + at 3', 3 / 1.3], ['footer - at 2.5', 2.5 * 1.3], ['footer + at 2.2', 1.9], ['footer - at 5.5', 6]];
+        for (const [w, v] of zw) if (!near(zt(w), v)) bad.push(`${w} gave ${zt(w)}, want ${v}`);
+        if (!near(g('placed at 1.2').hitR, 1.15 * 1.9 / 3.6)) bad.push(`a view at 1.2 placed as at ${g('placed at 1.2').hitR * 3.6 / 1.15}, want 1.9`);
+        const dl = w => g(w).cur && g(w).was ? g(w).cur[0] - g(w).was[0] : 0, d0 = dl('drag at 0'), d70 = dl('drag at 70');
+        if (!(Math.abs(d0) > 0.5 && Math.abs(d70) > 2 * Math.abs(d0))) bad.push(`a drag turned ${d0} at latitude 0 and ${d70} at 70, want at least twice as much at 70`);
+        if (bad.length) out.push(`${k}: ` + bad.join('; '));
+        said.push(`${k}: stick ${g('stick in').cur && +g('stick in').cur[2].toFixed(4)} to ${g('stick out').cur && +g('stick out').cur[2].toFixed(4)}, zoom ${zw.map(([w]) => +(zt(w) || 0).toFixed(4)).join(' ')}, placed ${+(g('placed at 1.2').hitR * 3.6 / 1.15).toFixed(4)}, drag ${+d0.toFixed(2)} / ${+d70.toFixed(2)}, scale ${hs('page')} ${hs('enter')} ${hs('ended')}, ends ${g('enter').pf} ${g('enter').pt}`);
+      }
+      // the example story, which states nothing: the shared parts as they always were
+      await open('hello');
+      const H = await lp.evaluate(() => HOST.cur.peek(`(() => { APP.enterExplore(); const own = Math.min(0.9, ...Object.values(GL.sets[X.scene].cam || {}).map(v => +v[2] || 9));
+        orbit.to = null; xrZoom(1e-6); const lo = orbit.to[2]; orbit.to = null; xrZoom(1e6); const hi = orbit.to[2]; orbit.to = null;
+        return { own, min: xrMinD(), lo, hi, ons: XR.ons === undefined, near: typeof XR_NEAREST, far: typeof XR_FARTHEST }; })()`));
+      if (!(near(H.min, H.own) && near(H.lo, H.own) && H.hi === 40 && H.ons && H.near === 'undefined' && H.far === 'undefined')) out.push(`hello (states nothing): ${JSON.stringify(H)}, want xrMinD ${H.own}, xrZoom within it and 40, no listeners`);
+      said.push(`hello: xrMinD ${H.min}, xrZoom ${H.lo} to ${H.hi}, listeners ${H.ons ? 'none' : 'some'}`);
+      for (const s of said) console.log('  stated: ' + s);
+    } finally { await ctx.close(); }
+    if (out.length) errors.push(...out.map(o => 'stated: ' + o));
   });
 }
 // packages order (v190; docs/packages-migration.md): the Stories screens follow the order each story.json names (4
@@ -21143,7 +21127,7 @@ if (runs('developer mode')) {
     const fs = await import('node:fs'), path = await import('node:path'), os = await import('node:os');
     const here = path.dirname(path.dirname((await import('node:url')).fileURLToPath(import.meta.url))), T = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-rel-'));
     try {
-      for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'layer.js', 'engine.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
+      for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'engine.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
       fs.cpSync(path.join(here, 'stories'), path.join(T, 'stories'), { recursive: true });
       // (the story packages: their index and each story.json, not their files; release.mjs reads none of them since 4
       // December 2026, when version.json lost its packages block)

@@ -6574,9 +6574,9 @@ const _xa = new THREE.Vector3(), _xb = new THREE.Vector3(), _xc = new THREE.Vect
 const _xX = new THREE.Vector3(1, 0, 0), _xY = new THREE.Vector3(0, 1, 0);
 function xrPlace(v, dt) {
   if (xrPlaceLife(v)) return;   // (life size round you: the story's own placing)
-  // (explore mode's view no nearer than a story's XR_MIN_PLACE where it names one: a view shared from a page may come
-  // closer than the headset's own zoom; only the placing, the view and what it publishes stay as they are)
-  const d = Math.max(v[2], typeof XR_MIN_PLACE === 'number' && typeof orbit !== 'undefined' && v === orbit.cur ? XR_MIN_PLACE : 0.05);
+  // (explore mode's view no nearer than a story's stated XR_NEAREST where it states one: a view shared from a page may
+  // come closer than the headset's own zoom; only the placing, the view and what it publishes stay as they are)
+  const d = Math.max(v[2], typeof XR_NEAREST === 'number' && typeof orbit !== 'undefined' && v === orbit.cur ? XR_NEAREST : 0.05);
   _xq.setFromAxisAngle(_xX, clamp(v[1], -85, 85) * D2R).multiply(_xq2.setFromAxisAngle(_xY, -v[0] * D2R));
   const R0 = XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10) * XR.size;   // (times the size your hands or the room gave it)
   XR.hitR = 1.15 * d / 3.6;
@@ -7149,7 +7149,7 @@ function xrPoint(c, dt) {
   xrDrag(c);
   if (c.grab) carry(c, dt);
   if (c.press && c.press.kind === 'panel' && c.press.r.drag && hit && hit.kind === 'panel' && hit.P === c.press.P) c.press.r.drag(hit.x, hit.y);
-  // thumbstick: spin and zoom the globe, out to XR_MAX_D from its middle where a story names one, else 40 (not while the
+  // thumbstick: spin and zoom the globe, out to XR_FARTHEST from its middle where a story states one, else 40 (not while the
   // sticks move you: the shell's, xrWalking; nor the right stick while
   // a spaceship flies: that controller is the ship's, HOST.ships; nor while a controller carries the scene or the panel:
   // the sticks steer that, carry)
@@ -7157,7 +7157,7 @@ function xrPoint(c, dt) {
   if (gp) {
     const ga = gp.axes, ax = ga.length >= 4 ? ga[2] : 0, ay = ga.length >= 4 ? ga[3] : 0;   // (the axes read once)
     if (APP.mode === 'explore' && !c.press && !c.grab && !xrWalking() && !(HOST.ships && HOST.ships.claims(c.src)) && xrSticks() && !XR.ctrls.some(stkCarry)) {
-      if (Math.abs(ay) > 0.2) { orbit.to = null; orbit.cur[2] = clamp(orbit.cur[2] * Math.exp(ay * dt * 1.5), xrMinD(), typeof XR_MAX_D === 'number' ? XR_MAX_D : 40); }
+      if (Math.abs(ay) > 0.2) { orbit.to = null; orbit.cur[2] = clamp(orbit.cur[2] * Math.exp(ay * dt * 1.5), xrMinD(), typeof XR_FARTHEST === 'number' ? XR_FARTHEST : 40); }
       if (Math.abs(ax) > 0.2) { orbit.to = null; orbit.cur[0] -= ax * dt * 60; }
     }
   }
@@ -7295,10 +7295,12 @@ function xrRoom(on) { XR.room = on; }
 const scanFloorY = () => GL.sets.scan.floorY;
 // how close the headset may zoom: as close as the scene's own closest view, else 0.9 (closer, the scene would surround your head)
 const xrMinD = () => (XR.room && X.scene === 'scan' ? 0.05 : Math.min(0.9, ...Object.values(GL.sets[X.scene].cam || {}).map(v => +v[2] || 9)));
+// the footer's Zoom: the distance from the scene's middle times f, from xrMinD out to a story's stated XR_FARTHEST, else
+// 40 (as the thumbstick, xrSticks)
 function xrZoom(f) {
   const c = orbit.cur;
   orbit.from = c.slice();
-  orbit.to = c.slice(); orbit.to[2] = clamp(c[2] * f, xrMinD(), 40);
+  orbit.to = c.slice(); orbit.to[2] = clamp(c[2] * f, xrMinD(), typeof XR_FARTHEST === 'number' ? XR_FARTHEST : 40);
   orbit.t0 = performance.now();
 }
 
@@ -7445,8 +7447,9 @@ function xrEnded() {
   applyTheme();
   resize();
 }
-// the headset session is over (xrEnded): a story's own headset state put back for the page
-function xrOnEnd() {}
+// the headset session is over (xrEnded): what a story asked to hear with xrOn('end', fn) (its own headset state put back
+// for the page)
+function xrOnEnd() { for (const f of (XR.ons && XR.ons.end) || []) f(); }
 function xrSetup() {
   XR.raycaster = new THREE.Raycaster();
   // panel 0.62 m wide, about 40 degrees to the left and facing you

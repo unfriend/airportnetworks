@@ -23,8 +23,6 @@ while (!fs.existsSync(path.join(root, 'tools', 'engine', 'parts.mjs'))) {
   root = up;
 }
 const { expand } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'parts.mjs')).href);
-// (the headset layer's story side: the layered e5 block, the bind line and the border's version; tools/layer/make.mjs)
-const { layered, bindLine, border } = await import(pathToFileURL(path.join(root, 'tools', 'layer', 'make.mjs')).href);
 // the key: story.json's, beside this folder (tools/packages/template has none: copy it to packages/<key>/src/ first)
 let sj;
 try { sj = JSON.parse(fs.readFileSync(path.join(pkg, 'story.json'), 'utf8').replace(/^﻿/, '')); }
@@ -38,43 +36,8 @@ const kit = fs.readFileSync(path.join(root, 'tools', 'engine', 'kit.js'), 'utf8'
   .replace(/^(\/\/.*\n)+/, '// Shared helpers for the 3D sets (the tour\'s kit): makeKit(THREE) returns K.\n');
 // (a helper's Node export, for testing it with node, goes: in the story it is a plain constant inside the closure)
 const sets = SET_FILES.map(f => read(`sets/${f}.js`).replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, '').trimEnd() + '\n\n').join('');
-const head = expand(read('engine/e1_head.js'), 'e1_head').split('@@KEY@@').join(KEY).replace('//@@KIT@@\n', () => kit).replace('//@@SETS@@\n', () => sets);
-let twin = head, lay = head;
-for (const f of ENGINE) {
-  const t = expand(read(`engine/${f}.js`), f);
-  twin += t;
-  lay += f === 'e5_xr' ? layered(read(`engine/${f}.js`), f).text : t;
-}
-// The headset layer, an experiment (v275; docs/agents/shell.md, "The layer (experiment)"): main.js holds two bodies of the
-// story, the twin (the text above, byte for byte, as every story is built) and the layered one (its e5 block taken from
-// layer.js, HOST.layer, and a bind call before the factory returns), and a switch that picks one as the story starts:
-// the bench's hello.layer, else #...&layer=on in the address when the file ran, else LAYER_ON. Every failure (no layer,
-// another api) runs the twin. LAYER_ON is the one default line (route 2 of the Quest A/B: true, then overlay put).
-const LAYER_ON = false;
-const REG = `HOST.register('${KEY}', function (HOST) {\n`, at = twin.indexOf(REG), END = '});\n';
-if (at < 0 || !twin.endsWith(END)) fail(`engine/e1_head.js no longer starts the story with ${REG.trim()} or e7_app.js no longer ends it with });`);
-const ret = lay.lastIndexOf('\nreturn {\n');
-if (ret < 0) fail('engine/e7_app.js has no line `return {` (the layered body\'s bind goes just before it)');
-lay = lay.slice(0, ret + 1) + bindLine() + lay.slice(ret + 1);
-const L = layered(read('engine/e5_xr.js'), 'e5_xr');
-const body = s => s.slice(at + REG.length, s.length - END.length);
-const out = twin.slice(0, at) + [
-  '(function () {',
-  '// (two bodies, the twin and the layered one, and the switch between them: packages/hello/src/build.mjs, the headset layer)',
-  'const twin = function (HOST) {',
-  body(twin) + '};',
-  'const layered = function (HOST) {',
-  body(lay) + '};',
-  `const HASH = ${LAYER_ON} || /[#&]layer=on\\b/.test(location.hash);   // (read as the file runs: before the shell rewrites the address)`,
-  `const TAKE = ${JSON.stringify(L.take)};`,
-  `const want = () => { const b = HOST.bench && HOST.bench.ab ? HOST.bench.ab('${KEY}.layer', '') : ''; return b === '' ? HASH : b === true || b === 'on' || b === 1; };`,
-  `const able = () => { const Y = HOST.layer; return !!(Y && Y.oldest <= ${border.api} && Y.api >= ${border.api} && typeof Y.xr === 'function' && Array.isArray(Y.xrNames) && TAKE.every(n => Y.xrNames.includes(n))); };`,
-  'const f = function (HOST) { const on = want() && able(); f.layer.ran = on ? \'layer\' : \'twin\'; return (on ? layered : twin)(HOST); };',
-  `f.layer = { api: ${border.api}, want, ran: '' };`,
-  `HOST.register('${KEY}', f);`,
-  '})();',
-  '',
-].join('\n');
+let out = expand(read('engine/e1_head.js'), 'e1_head').split('@@KEY@@').join(KEY).replace('//@@KIT@@\n', () => kit).replace('//@@SETS@@\n', () => sets);
+for (const f of ENGINE) out += expand(read(`engine/${f}.js`), f);
 const target = path.join(pkg, 'main.js'), name = `packages/${KEY}/main.js`;
 if (check) {
   const same = fs.existsSync(target) && fs.readFileSync(target, 'utf8') === out;

@@ -41,7 +41,7 @@ independent like a layer that we offer stories and that they can use without cop
 can really be more or less independent from the shell in the long term?", and then: "keep everything as open as possible
 so future stories can easily add things for now but design for a stable interface in the longerm". Built for the example
 story only: `layer.js` (`HOST.layer`, built by `tools/layer/` from the same e5 parts the story pastes), and hello
-carries its pasted twin and a layered body behind a switch (`docs/agents/shell.md`, "The layer (experiment)"). On a
+carries its pasted twin and a layered body behind a switch (`docs/agents/shell.md`, "The layer (tried and superseded, v275 to v277)"). On a
 page the two gave the same recorded values (915 and 865, none differing). On the Quest 3, in one A B B A job, the same
 frame time, GPU load and picture; about 0.05 ms more script a frame in the layered body, not proven; nobody wore the
 headset (`docs/headset-runs-2026-12-03.md`, part 12). The border is a list, not a wall: a story may replace, wrap or
