@@ -1994,7 +1994,7 @@ const ZL = k => Math.log10(ZF(k));
 // harness, the tests) dxAb gives the default and diveDx never runs: the story is exactly as before. This device's only,
 // in memory; never in state() or collab.state(). 'dive.dx': a comma list of these names, each at its earlier way
 // (DX_OLD), so one switch turns a band's whole look round off (the ceiling). README.md, "Switches for the bench".
-const DX_OLD = { ramps: false, blocklight: false, lights: false, relief: false, cloud: false, shadows: false, stage: 0, veil: false, dome: false, fat: false, mito: 0, spool: false };
+const DX_OLD = { ramps: false, blocklight: false, lights: false, relief: false, cloud: false, shadows: false, stage: 0, veil: false, dome: false, fat: false, mito: 0, spool: false, mito22: false, warp0: false, octbrk: false };
 function dxAb(name, dflt) {
   if (typeof HOST === 'undefined' || !HOST.bench || !HOST.bench.ab) return dflt;
   const all = HOST.bench.ab('dive.dx', '');
@@ -2004,17 +2004,40 @@ function dxAb(name, dflt) {
 // each `from` of the text as built is replaced by its `to`. three keeps each material's compiled programs, so each
 // variant compiles once (in the ab step's settle) and the built text comes back exactly. DIVE_DX.n counts the changes and
 // DIVE_DX.on names the swaps in force (for the bench's proof that a switch took effect: HOST.cur.peek('DIVE_DX'))
-const DX_MATS = [], DIVE_DX = { n: 0, on: '' };
-function dxReg(m, swaps) { if (m) DX_MATS.push({ m, swaps }); return m; }
+const DX_MATS = [], DIVE_DX = { n: 0, on: '' }, DX_NONE = [];
+function dxReg(m, swaps) { if (m && !DX_MATS.some(e => e.m === m)) DX_MATS.push({ m, swaps, k: -1, on: '' }); return m; }
+// (the lobules' round, 4 December 2026: a text swap that holds in every material whose built text has it, wherever it was
+// made (a chunk pasted by many sets, DIVE_OCTAVE, DLOB_GLSL, DLIVER_HEX): [name, to() (the text while on, '' while off),
+// from]; such a material is found by its text (dxScan) whenever one of these changes)
+const DX_TXT = [], DX_TON = [];
+function dxTxt(name, from, to) { DX_TXT.push([name, to, from]); DX_TON.push(''); }
+function dxScan() {
+  const add = m => {
+    if (!m || !m.isShaderMaterial || DX_MATS.some(e => e.m === m)) return;
+    const f = m.userData.dxF0 || m.fragmentShader;
+    if (DX_TXT.some(s => f.indexOf(s[2]) >= 0)) DX_MATS.push({ m, swaps: () => DX_NONE, k: -1, on: '' });
+  };
+  if (DIVE.root) DIVE.root.traverse(o => { if (Array.isArray(o.material)) o.material.forEach(add); else add(o.material); });
+  for (const k in DIVE.sets || {}) for (const m of DIVE.sets[k].mats || []) add(m);
+}
+// (each material's text is made again only when its swaps change: a bench page's frame does no string work otherwise)
 function diveDx() {
-  let on = '';
+  let g = false, ch = false;
+  for (let i = 0; i < DX_TXT.length; i++) { const s = DX_TXT[i][1]() || ''; if (s !== DX_TON[i]) { DX_TON[i] = s; g = true; } }
+  if (g) dxScan();
   for (const e of DX_MATS) {
+    const sw = e.swaps();
+    let k = 0;
+    for (let i = 0; i < sw.length; i++) if (sw[i][0]) k |= 1 << i;
+    if (k === e.k && !g) continue;
     const m = e.m, f0 = m.userData.dxF0 || (m.userData.dxF0 = m.fragmentShader);
-    let f = f0;
-    for (const s of e.swaps()) if (s[0] && f.indexOf(s[1]) >= 0) { f = f.split(s[1]).join(s[2]); on += (on ? ',' : '') + s[3]; }
+    let f = f0, on = '';
+    for (const s of sw) if (s[0] && f.indexOf(s[1]) >= 0) { f = f.split(s[1]).join(s[2]); on += (on ? ',' : '') + s[3]; }
+    for (let i = 0; i < DX_TXT.length; i++) if (DX_TON[i] && f.indexOf(DX_TXT[i][2]) >= 0) { f = f.split(DX_TXT[i][2]).join(DX_TON[i]); on += (on ? ',' : '') + DX_TXT[i][0]; }
+    e.k = k; e.on = on; ch = true;
     if (f !== m.fragmentShader) { m.fragmentShader = f; m.needsUpdate = true; DIVE_DX.n++; }
   }
-  DIVE_DX.on = on;
+  if (ch) DIVE_DX.on = DX_MATS.map(e => e.on).filter(Boolean).join(',');
 }
 
 // ------------------------------------------------------------------------------------------------- the clock --
@@ -2426,7 +2449,11 @@ float diveOctave(vec3 xp, float lam0, float pxu) {
   float i0 = uDOctHi > 0.0 ? max(0.0, floor(log2(max(lam0 * pxu, 1e-6) / hi))) : 0.0;
   lam = lam0 * exp2(-i0);
   for (int i = 0; i < 10; i++) {
-    float px = lam * pxu, a = smoothstep(4.0, 8.0, px) * (1.0 - smoothstep(0.5 * hi, hi, px));
+    // (the loop ends at the first octave under 4 px: lam only halves, so every later one is of weight 0. The lobules'
+    // round, 4 December 2026: on the Quest -1.5 ms at s 139 on top of the mitochondria's and the warp's savings, -1.25 ms
+    // in the nucleus, -1.1 ms in the chromatin, -0.5 ms in the cell, nothing at s 150 (jobs 20261204-044719-sitk,
+    // 20261204-050044-1id3). A return before the loop when its first octave is already under 4 px cost 1.7 ms at s 150)
+    float px = lam * pxu; if (px < 4.0) break; float a = smoothstep(4.0, 8.0, px) * (1.0 - smoothstep(0.5 * hi, hi, px));
     // (pxu is a uniform: the same octaves are off for every pixel, so skipping them is no divergent branch; the headset's
     // fill, WP9's whole run: two to four of the ten were computed for nothing)
     if (a > 0.0) { s += a * diveNoise(xp / lam + (float(i) + i0) * 7.31); w += a; }
@@ -2435,6 +2462,8 @@ float diveOctave(vec3 xp, float lam0, float pxu) {
   return w > 0.0 ? s / w : 0.5;
 }
 `;
+// (the bench's dive.octbrk, dxAb: false runs all ten steps again, as before)
+dxTxt('octbrk', 'float px = lam * pxu; if (px < 4.0) break; float a = smoothstep(4.0, 8.0, px)', () => (dxAb('octbrk', true) === false ? 'float px = lam * pxu, a = smoothstep(4.0, 8.0, px)' : ''));
 // the pixels one set unit spans at the focus, at scale s (view units a unit): the view's 2 units fill the screen's height
 const divePxu = s => s * K_PX().value;
 
@@ -2721,7 +2750,10 @@ void main() { vP = vec3(position.x * uCoreR, mix(uPlane, uDCeil, position.y), po
   vec2 g = vec2(length(position.xz) / uCoreR, position.y / max(uDCeil - uPlane, 1e-9)); vDRoomNy = g.y / max(length(g), 1e-9);
   gl_Position = projectionMatrix * viewMatrix * uRootW * vec4(vP, 1.0); }`;
   // (uDRoomB: the plane's height, the ball's radius, its side: its own name, so no face's uniforms collide)
-  // (and a room is far detail throughout, diveLodW 1, the face's own diveLodAt left out: its rim meets the floor's, 1 there)
+  // (and a room is far detail throughout, diveLodW 1, the face's own diveLodAt left out: its rim meets the floor's, 1 there.
+  // That takes out the grain and the painted mitochondria only: the room still paints the lattice, the cells, their nuclei,
+  // the red cells and the triads, so the lobule's room cost about 3.4 ms of GPU at s 139 on the Quest, not 1.4 (the
+  // lobules' diagnosis, 3 December 2026); after the round of 4 December its warp's noise is gone where it is of weight 0)
   m.fragmentShader = '#define DIVE_ROOM\nuniform vec3 uDRoomB; uniform vec4 uDRoomS;\n' + m.fragmentShader.replace(/void\s+main\s*\(\s*\)\s*\{/, x => x + `
   { vec3 dh = vP - uDHead.xyz, ds = vP - uDRoomS.xyz; float rb = dot(vP.xz, vP.xz) + pow(max(vP.y - uDRoomB.x, 0.0), 2.0) - uDRoomB.y * uDRoomB.y;
     if (dot(dh, dh) < uDHead.w * uDHead.w || rb * uDRoomB.z > 0.0 || (uDRoomS.w > 0.0 && dot(ds, ds) > uDRoomS.w * uDRoomS.w)) discard; }
@@ -5782,9 +5814,11 @@ vec2 dlHexC(vec2 q) {
   if (dx > dy && dx > dz) rx = -ry - rz; else if (dy > dz) ry = -rx - rz; else rz = -rx - ry;
   return vec2(rx + 0.5 * rz, 0.8660254 * rz);
 }
-// the warp that roughens the lattice away from the focus's lobule (none within a cell or so of it)
+// the warp that roughens the lattice away from the focus's lobule (none within a cell or so of it: no noise there, the
+// lobules' round of 4 December 2026, -1.1 ms at s 139 and -0.75 ms at s 150 on the Quest, job 20261204-044719-sitk;
+// the bench's dive.warp0, dive.js dxAb: false computes the noise at weight 0 again, as before)
 vec2 dlWarp(vec2 q) {
-  float a = 0.24 * smoothstep(1.2, 3.2, length(q));
+  float a = 0.24 * smoothstep(1.2, 3.2, length(q)); if (a <= 0.0) return q;
   return q + a * (vec2(diveNoise(vec3(q * 0.55, 1.7)), diveNoise(vec3(q * 0.55, 8.3))) - 0.5) * 2.0;
 }
 // x: distance to the cell's edge (0.5 at its centre), y: distance to its centre, z: to its nearest corner; w: the corner's
@@ -5871,6 +5905,7 @@ vec3 dlFeat(vec3 c, vec2 lc, vec2 cid, vec4 h, float see, float aa, float rel) {
   return c;
 }
 `;
+dxTxt('warp0', 'float a = 0.24 * smoothstep(1.2, 3.2, length(q)); if (a <= 0.0) return q;', () => (dxAb('warp0', true) === false ? 'float a = 0.24 * smoothstep(1.2, 3.2, length(q));' : ''));
 
 SETS.liver = function (K) {
   DIVE.medKey = true;   // (the re-keyed inside, lobule.js's: the medium matches, dive.js DIVE_MED_KEY)
@@ -6187,6 +6222,17 @@ function dlobPlane(Z) {
 }
 const dlobOpen = Z => dlobPlane(Z) < 1;
 
+// the painted mitochondria's loop (dlobMito): the 2 by 2 cubes on P's side, in the 3 by 3 loop's order. A middle lies 0.2 to
+// 0.8 of its cube, so a cube on the far side is at least 0.7 of a cube (MG) away, past a lozenge's reach (MA and the edge's
+// half pixel) from about 1.4 px a µm; before that only its anti-aliased fringe (3 pixels by 1/255 in the harness, s 136
+// and 137). The lobules' round, 4 December 2026: the loop was 3 by 3; a fixed count, as a per-pixel skip of far cubes
+// saves nothing on the Quest's wide waves. Headset, bench ab: -2.0 ms at s 139, -1.6 ms at s 150 (job 20261204-044719-sitk)
+const DLOB_M22 = `  vec2 s0 = min(sign(P.xz / DL_MG - b.xz - 0.5), 0.0);   // (the two cubes on P's side, in the 3 by 3 loop's order)
+  for (int ix = 0; ix <= 1; ix++) for (int iz = 0; iz <= 1; iz++) {
+    vec3 id = b + vec3(s0.x + float(ix), 0.0, s0.y + float(iz));`;
+// (the bench's dive.mito22, dive.js dxAb: false gives the 3 by 3 loop again, for an A/B)
+const DLOB_M33 = `  for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+    vec3 id = b + vec3(float(dx), 0.0, float(dz));`;
 // GLSL: the hash, our cell's numbers, the look of a cut liver cell (also cell.js's cut face); needs DIVE_OCTAVE
 const DLOB_GLSL = (() => {
   const D = DLOB, f = x => (+x).toFixed(6), T = DPAL.tissue;
@@ -6214,8 +6260,7 @@ vec2 dlobMito(vec3 P, float pxum, float focus, vec3 pc, float e, vec3 nc, float 
   if (e < 0.35 || length(pc - nc) < nr + 0.3) return vec2(0.0);
   vec3 b = floor(P / DL_MG);
   float cov = 0.0, cr = 0.0, aa = 1.0 / pxum;
-  for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
-    vec3 id = b + vec3(float(dx), 0.0, float(dz));
+${DLOB_M22}
     float o = dlobHash(vec3(id.x, 0.0, id.z), 5.0);
     id.y = floor(P.y / DL_MG + o);
     vec3 m = (id + 0.2 + 0.6 * vec3(dlobHash(id, 1.0), dlobHash(id, 2.0), dlobHash(id, 3.0))) * DL_MG;
@@ -6276,6 +6321,14 @@ vec4 dlobCell(vec3 P, vec3 pc, float e, vec3 nc, float nr, float pxum, float foc
   return vec4(c, 1.0 - inN * focus);
 }`;
 })();
+// the bench's switches of the lobules' round (dive.js dxAb, dxTxt; README.md "Switches for the bench"): dive.mito22 (default
+// true); dive.mitoin (default 1, as built): where the painted mitochondria fade in, 2 MA a µm in px, from it to it + 2 (a
+// picture change: the owner's to decide, docs/dive-look/README.md "The lobules")
+dxTxt('mito22', DLOB_M22, () => (dxAb('mito22', true) === false ? DLOB_M33 : ''));
+dxTxt('mitoin', 'float vis = smoothstep(1.0, 3.0, 2.0 * DL_MA * pxum);', () => {
+  const v = +dxAb('mitoin', 1);
+  return v !== 1 && v >= 0 && v <= 20 ? `float vis = smoothstep(${v.toFixed(2)}, ${(v + 2).toFixed(2)}, 2.0 * DL_MA * pxum);` : '';
+});
 
 // the face's look beyond the liver's: plates, sinusoids, red cells, cells (lc: from the lobule's middle, lattice units)
 const DLOB_TISSUE = (() => { const T = DPAL.tissue; return `
@@ -6448,6 +6501,13 @@ void main() {
     mk.face = new THREE.Mesh(fg, mk.fm); mk.hole = new THREE.Mesh(fg, mk.hm);
     mk.face.frustumCulled = mk.hole.frustumCulled = false;
     diveRoom(K, set, mk.face, DIVE_ROOM_OVER); diveRoom(K, set, mk.hole, DIVE_ROOM_OVER);   // (around you: the plates round and over you)
+    // (the bench: the face's three materials take dxTxt's swaps; dive.lightroom (default false, as built): the rooms
+    // without the cells' nuclei, the red cells, the Kupffer cells and the triads (the owner's to decide: a picture change))
+    for (const m of [mk.fm, mk.fmN, mk.hm]) dxReg(m, () => DX_NONE);
+    const rsw = [[false, 'if (rs2 > 0.0) {', 'if (false) {', 'lightroom'], [false, 'if (dlobHash(id, 21.0) < 0.65) {', 'if (false) {', 'lightroom'],
+      [false, 'if (dlobHash(kid, 31.0) < 0.12) {', 'if (false) {', 'lightroom'], [false, 'if (ln > 0.13) return c;', 'if (true) return c;', 'lightroom']];
+    const rfl = () => { const v = dxAb('lightroom', false) === true; for (const s of rsw) s[0] = v; return rsw; };
+    for (const r of set.rooms) dxReg(r.room.material, rfl);
     // the speck: one point at the lobule's middle (under the capsule: the liver hides it, as it should)
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-F[0], -F[1], -F[2]]), 3));

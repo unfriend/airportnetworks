@@ -24,9 +24,11 @@ vec2 dlHexC(vec2 q) {
   if (dx > dy && dx > dz) rx = -ry - rz; else if (dy > dz) ry = -rx - rz; else rz = -rx - ry;
   return vec2(rx + 0.5 * rz, 0.8660254 * rz);
 }
-// the warp that roughens the lattice away from the focus's lobule (none within a cell or so of it)
+// the warp that roughens the lattice away from the focus's lobule (none within a cell or so of it: no noise there, the
+// lobules' round of 4 December 2026, -1.1 ms at s 139 and -0.75 ms at s 150 on the Quest, job 20261204-044719-sitk;
+// the bench's dive.warp0, dive.js dxAb: false computes the noise at weight 0 again, as before)
 vec2 dlWarp(vec2 q) {
-  float a = 0.24 * smoothstep(1.2, 3.2, length(q));
+  float a = 0.24 * smoothstep(1.2, 3.2, length(q)); if (a <= 0.0) return q;
   return q + a * (vec2(diveNoise(vec3(q * 0.55, 1.7)), diveNoise(vec3(q * 0.55, 8.3))) - 0.5) * 2.0;
 }
 // x: distance to the cell's edge (0.5 at its centre), y: distance to its centre, z: to its nearest corner; w: the corner's
@@ -113,6 +115,7 @@ vec3 dlFeat(vec3 c, vec2 lc, vec2 cid, vec4 h, float see, float aa, float rel) {
   return c;
 }
 `;
+dxTxt('warp0', 'float a = 0.24 * smoothstep(1.2, 3.2, length(q)); if (a <= 0.0) return q;', () => (dxAb('warp0', true) === false ? 'float a = 0.24 * smoothstep(1.2, 3.2, length(q));' : ''));
 
 SETS.liver = function (K) {
   DIVE.medKey = true;   // (the re-keyed inside, lobule.js's: the medium matches, dive.js DIVE_MED_KEY)

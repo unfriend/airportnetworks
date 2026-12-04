@@ -62,6 +62,17 @@ function dlobPlane(Z) {
 }
 const dlobOpen = Z => dlobPlane(Z) < 1;
 
+// the painted mitochondria's loop (dlobMito): the 2 by 2 cubes on P's side, in the 3 by 3 loop's order. A middle lies 0.2 to
+// 0.8 of its cube, so a cube on the far side is at least 0.7 of a cube (MG) away, past a lozenge's reach (MA and the edge's
+// half pixel) from about 1.4 px a µm; before that only its anti-aliased fringe (3 pixels by 1/255 in the harness, s 136
+// and 137). The lobules' round, 4 December 2026: the loop was 3 by 3; a fixed count, as a per-pixel skip of far cubes
+// saves nothing on the Quest's wide waves. Headset, bench ab: -2.0 ms at s 139, -1.6 ms at s 150 (job 20261204-044719-sitk)
+const DLOB_M22 = `  vec2 s0 = min(sign(P.xz / DL_MG - b.xz - 0.5), 0.0);   // (the two cubes on P's side, in the 3 by 3 loop's order)
+  for (int ix = 0; ix <= 1; ix++) for (int iz = 0; iz <= 1; iz++) {
+    vec3 id = b + vec3(s0.x + float(ix), 0.0, s0.y + float(iz));`;
+// (the bench's dive.mito22, dive.js dxAb: false gives the 3 by 3 loop again, for an A/B)
+const DLOB_M33 = `  for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+    vec3 id = b + vec3(float(dx), 0.0, float(dz));`;
 // GLSL: the hash, our cell's numbers, the look of a cut liver cell (also cell.js's cut face); needs DIVE_OCTAVE
 const DLOB_GLSL = (() => {
   const D = DLOB, f = x => (+x).toFixed(6), T = DPAL.tissue;
@@ -89,8 +100,7 @@ vec2 dlobMito(vec3 P, float pxum, float focus, vec3 pc, float e, vec3 nc, float 
   if (e < 0.35 || length(pc - nc) < nr + 0.3) return vec2(0.0);
   vec3 b = floor(P / DL_MG);
   float cov = 0.0, cr = 0.0, aa = 1.0 / pxum;
-  for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
-    vec3 id = b + vec3(float(dx), 0.0, float(dz));
+${DLOB_M22}
     float o = dlobHash(vec3(id.x, 0.0, id.z), 5.0);
     id.y = floor(P.y / DL_MG + o);
     vec3 m = (id + 0.2 + 0.6 * vec3(dlobHash(id, 1.0), dlobHash(id, 2.0), dlobHash(id, 3.0))) * DL_MG;
@@ -151,6 +161,14 @@ vec4 dlobCell(vec3 P, vec3 pc, float e, vec3 nc, float nr, float pxum, float foc
   return vec4(c, 1.0 - inN * focus);
 }`;
 })();
+// the bench's switches of the lobules' round (dive.js dxAb, dxTxt; README.md "Switches for the bench"): dive.mito22 (default
+// true); dive.mitoin (default 1, as built): where the painted mitochondria fade in, 2 MA a µm in px, from it to it + 2 (a
+// picture change: the owner's to decide, docs/dive-look/README.md "The lobules")
+dxTxt('mito22', DLOB_M22, () => (dxAb('mito22', true) === false ? DLOB_M33 : ''));
+dxTxt('mitoin', 'float vis = smoothstep(1.0, 3.0, 2.0 * DL_MA * pxum);', () => {
+  const v = +dxAb('mitoin', 1);
+  return v !== 1 && v >= 0 && v <= 20 ? `float vis = smoothstep(${v.toFixed(2)}, ${(v + 2).toFixed(2)}, 2.0 * DL_MA * pxum);` : '';
+});
 
 // the face's look beyond the liver's: plates, sinusoids, red cells, cells (lc: from the lobule's middle, lattice units)
 const DLOB_TISSUE = (() => { const T = DPAL.tissue; return `
@@ -323,6 +341,13 @@ void main() {
     mk.face = new THREE.Mesh(fg, mk.fm); mk.hole = new THREE.Mesh(fg, mk.hm);
     mk.face.frustumCulled = mk.hole.frustumCulled = false;
     diveRoom(K, set, mk.face, DIVE_ROOM_OVER); diveRoom(K, set, mk.hole, DIVE_ROOM_OVER);   // (around you: the plates round and over you)
+    // (the bench: the face's three materials take dxTxt's swaps; dive.lightroom (default false, as built): the rooms
+    // without the cells' nuclei, the red cells, the Kupffer cells and the triads (the owner's to decide: a picture change))
+    for (const m of [mk.fm, mk.fmN, mk.hm]) dxReg(m, () => DX_NONE);
+    const rsw = [[false, 'if (rs2 > 0.0) {', 'if (false) {', 'lightroom'], [false, 'if (dlobHash(id, 21.0) < 0.65) {', 'if (false) {', 'lightroom'],
+      [false, 'if (dlobHash(kid, 31.0) < 0.12) {', 'if (false) {', 'lightroom'], [false, 'if (ln > 0.13) return c;', 'if (true) return c;', 'lightroom']];
+    const rfl = () => { const v = dxAb('lightroom', false) === true; for (const s of rsw) s[0] = v; return rsw; };
+    for (const r of set.rooms) dxReg(r.room.material, rfl);
     // the speck: one point at the lobule's middle (under the capsule: the liver hides it, as it should)
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-F[0], -F[1], -F[2]]), 3));

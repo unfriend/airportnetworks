@@ -448,11 +448,17 @@ headset draws the world round you, not in the core; "In a ball" (sections 4 and 
   cannot hold, far detail goes, never the continuity. The fix round's knobs, each measured on the Quest 3 by the bench
   (A/B in one session, `dive.off`, `dive.lod`; README "Switches for the bench"): octaves only up to 40 px around you
   (`uDOctHi`); far detail (`diveLodW`, from `DIVE.sur.lod` = 0.12 of the clear room's radius): no grain, no painted
-  mitochondria, and a room's dome wholly so (the lobule's rooms cost 10.7 ms among the cells, 1.4 ms after); the floor
+  mitochondria, and a room's dome wholly so (the lobule's rooms cost 10.7 ms among the cells, 1.4 ms after by that
+  job's frame time; the lobules' measurement of 3 December 2026 read GPU busy times frame time and found the room still
+  about 3.4 ms at s 139: far detail takes out only the grain and the painted mitochondria, the room still paints the
+  lattice, the cells, their nuclei, the red cells and the triads); the floor
   away from the focus a flat mean colour (`diveFlatAt`, the floor cost 6 to 7 ms); the lobule's floor without the clear
   ball's discard while your head is well over it (1.65 ms); the faces reach only past the rim where a room stands; the
   liver's face, room and capsule left out once the lobule's ball and the capsule are past the clear room. A room draws
-  first and writes depth where its face does.
+  first and writes depth where its face does. The lobules' round (4 December 2026, the same picture, README "Switches for
+  the bench"): the painted mitochondria's loop over 2 by 2 cubes, the warp's noise skipped at weight 0, the octaves' loop
+  ended at the first under 4 px: s 139 from 16.7 to 12.2 ms, s 150 from 14.2 to 11.7 ms; 8.33 ms is not in reach there
+  with the picture unchanged (about 3.6 ms of the frame is not the dive's).
 - **Comfort.** The rate is unchanged; the scale and the panel are still; a still ring (one `LineLoop`, a centimetre
   over the floor, depth tested) marks the clear room's rim on the cut's floor, the one thing besides the scale (and the
   medium's grain) that never moves with the zoom. The room is hidden

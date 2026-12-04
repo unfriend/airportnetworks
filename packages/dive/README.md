@@ -153,6 +153,20 @@ their defaults (nothing changes).
   only where the dome shows (body.js: about 0.3 ms in the liver, marginal: over two standard errors only in a rerun), the spools' normal carried by the vertex stage's axes
   (chromatin.js, `dnucLit`'s `o.axes`: 0.42 ms in the chromatin band). The switches keep their two values: the look
   (`true`) and the earlier way (`false`); the earlier way draws with the cheaper code too.
+- The lobules' round (4 December 2026, `docs/dive-look/README.md`, "The lobules"): three cheaper ways of drawing the same
+  picture became the code, each measured first as a switch on the headset; each keeps a switch whose default is the new
+  code and whose `false` gives the old way again (`dive.dx` takes their names too): `dive.mito22` (`lobule.js`: the painted
+  mitochondria's loop over 2 by 2 cubes, not 3 by 3; -2.0 ms at s 139, -1.6 ms at s 150), `dive.warp0` (`liver.js`
+  `dlWarp`: no noise where the warp's weight is 0; -1.1 and -0.75 ms), `dive.octbrk` (`diveOctave`: the loop ends at the
+  first octave under 4 px; -1.5 ms at s 139 on top of the other two, nothing at s 150, -1.25 ms in the nucleus, -1.1 ms in
+  the chromatin, -0.5 ms in the cell). Together s 139 went from 16.7 to 12.2 ms and s 150 from 14.2 to 11.7 ms (jobs
+  20261204-044719-sitk, 20261204-050044-1id3). In the harness the picture is the same: 0 pixels differ at 27 seconds from
+  the river to the chromatin and looking up and back, except 3 pixels by 1/255 at s 136 and 137 (the 2 by 2 loop's
+  anti-aliased fringe). Three switches for the owner to decide, each changing the picture, each default as built:
+  `dive.mitoin` (1: where the painted mitochondria fade in, `2 MA` in pixels, from it to it + 2), `dive.lightroom` (`false`;
+  `true`: the lobule's rooms without the cells' nuclei, the red cells, the Kupffer cells and the triads) and `dive.lod`
+  (above). These are text swaps found by their text in every material that has them (`dxTxt`, `dxScan` in `dive.js`); a
+  material's text is made again only when its swaps change, so a bench page's frame does no string work otherwise.
 
 ## Data and permissions
 
