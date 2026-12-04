@@ -6297,7 +6297,11 @@ async function placesRound() {
 // off; it picks a story on its Stories cards with a controller press and plays for 40 s, sampled every 250 ms: the gone
 // room is tried once, the headset never counts as in a room (HOST.room.inRoom, the story's XR.inRoom), the story plays on
 // (APP.t rises, no Stories cards, no fresh start) and QXG is offered instead; then walking into R's place joins R by itself
-// as before (welcomed, in the room)
+// as before (welcomed, in the room). v280 (the v279 review): standing in the place of room S, whose code is another room's
+// on the relay now (its id not the one kept), S is joined by itself and left at its welcome, and a headset frame run in the
+// same task as each socket message (the moment before notMine leaves it) never counts it as a room; then, with the relay
+// away (its socket and its /api refused on this page), R is joined by its place again, goes on this device, and the
+// relay back (probe, toRelay) takes it there with no frame out of the room in between (no fresh start on the Stories cards)
 async function autoJoinRound() {
   const PASS = 'networks' + Math.floor(1000 + Math.random() * 9000) + 'auto';   // (made here: no password is kept in the repository)
   const T = await relayOn(['--static', '.', '--unlisted', '--quiet'], { COLLAB_TOKEN: PASS });
@@ -6319,7 +6323,12 @@ async function autoJoinRound() {
     await A.evaluate(async () => { await HOST.collab.detect(); HOST.collab.create(); });
     await until(A, () => HOST.collab.status === 'open' && !!HOST.collab.val('rid'), null, 15000);
     const [R, rRid] = await A.evaluate(() => [HOST.collab.code, HOST.collab.val('rid')]);
-    const GONE = R === 'QXG' ? 'QXH' : 'QXG';
+    // room S on the relay, made by another page: its own id, not the one H's place for S keeps (another room under its code)
+    const B = await topen('#stories');
+    await B.evaluate(async () => { await HOST.collab.detect(); HOST.collab.create(); });
+    await until(B, () => HOST.collab.status === 'open' && !!HOST.collab.val('rid'), null, 15000);
+    const S = await B.evaluate(() => HOST.collab.code);
+    const GONE = ['QXG', 'QXH', 'QXJ'].find(c => c !== R && c !== S);
     // the headset: in no room, its page knowing the relay (served by it), two places kept (each one anchor, planted)
     const H = await topen('#airports', { width: 320, height: 200 });
     await ready(H, 'airports');
@@ -6328,29 +6337,35 @@ async function autoJoinRound() {
     // refusal span frames as they did there; here the relay answers within a frame)
     await H.evaluate(() => {
       const WS = window.WebSocket;
+      // (window.__relayDown: the relay away for this page, its socket refused (a port nobody listens on) and its /api too;
+      // window.__afterMsg: run in the same task as each socket event, after the page's own handler)
       const Slow = function (u, p) {
+        if (window.__relayDown) u = 'ws://127.0.0.1:9/';
         const w = p === undefined ? new WS(u) : new WS(u, p), fns = {};
         for (const n of ['open', 'message', 'close']) {
           Object.defineProperty(w, 'on' + n, { configurable: true, get: () => fns[n] || null, set: f => { fns[n] = f; } });
-          w.addEventListener(n, ev => setTimeout(() => { if (fns[n]) fns[n].call(w, ev); }, 700));
+          w.addEventListener(n, ev => setTimeout(() => { if (fns[n]) fns[n].call(w, ev); if (window.__afterMsg) window.__afterMsg(n); }, 700));
         }
         return w;
       };
+      const F = window.fetch;
+      window.fetch = (u, o) => (window.__relayDown && /\/api\//.test(String(u && u.url || u)) ? Promise.reject(new TypeError('relay away (test)')) : F.call(window, u, o));
       Slow.prototype = WS.prototype;
       for (const k of ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED']) Slow[k] = WS[k];
       window.WebSocket = Slow;
     });
-    const AT = [1.6, 1.6, 0.4, 0.3], AT_R = [26.6, 1.6, 0.4, 0.3];
-    const planted = await H.evaluate(([gone, R, rid, a, b]) => {
+    const AT = [1.6, 1.6, 0.4, 0.3], AT_R = [26.6, 1.6, 0.4, 0.3], AT_S = [51.6, 1.6, 0.4, 0.3];
+    const planted = await H.evaluate(([gone, R, rid, a, b, Sc, c]) => {
       const M = (x, z) => new THREE.Matrix4().makeTranslation(x, 0.02, z), at = Date.now() - 8 * 86400000;
       window.__handles = window.__handles || new Map();
-      window.__handles.set('plant-gone', M(a[0], a[2])); window.__handles.set('plant-r', M(b[0], b[2]));
+      window.__handles.set('plant-gone', M(a[0], a[2])); window.__handles.set('plant-r', M(b[0], b[2])); window.__handles.set('plant-s', M(c[0], c[2]));
       const S = { v: 4, places: [{ code: gone, rid: 'k3x9w2q7pz', a: [0, 0.02, 0], b: [1.5, 0.02, 0], at, used: at, anchors: ['plant-gone'], n: 1, f: 1 },
-        { code: R, rid, a: [0, 0.02, 0], b: [1.5, 0.02, 0], at, used: at - 1000, anchors: ['plant-r'], n: 1, f: 1 }] };
+        { code: R, rid, a: [0, 0.02, 0], b: [1.5, 0.02, 0], at, used: at - 1000, anchors: ['plant-r'], n: 1, f: 1 },
+        { code: Sc, rid: 'w4m8q2z7kx', a: [0, 0.02, 0], b: [1.5, 0.02, 0], at, used: at - 2000, anchors: ['plant-s'], n: 1, f: 1 }] };
       localStorage.setItem('roomFrames', JSON.stringify(S));
       HOST.room.places({ reload: true });
       return { places: HOST.room.places().list.map(p => [p.code, p.kept]), copy: !!localStorage.getItem('collabRoom.' + gone) };
-    }, [GONE, R, rRid, [AT[0] - 0.4, 0, AT[2] + 0.3], [AT_R[0] - 0.4, 0, AT_R[2] + 0.3]]);
+    }, [GONE, R, rRid, [AT[0] - 0.4, 0, AT[2] + 0.3], [AT_R[0] - 0.4, 0, AT_R[2] + 0.3], S, [AT_S[0] - 0.4, 0, AT_S[2] + 0.3]]);
     await xrInstall(H, { mode: 'immersive-ar', features: ['local-floor', 'anchors'], local: LOCAL, floor: FLOOR, shared: SHARED, sharedId: '', head: AT });
     // (every frame from the session's start: whether this headset counted as in a room, or the story as in room mode)
     await H.evaluate(() => {
@@ -6427,6 +6442,24 @@ async function autoJoinRound() {
       rows.length > 100 && rows.every(r => !r[2] && !r[3]) && !last[1] && !seen.in && !seen.xr, JSON.stringify({ seen, marks: marks.slice(0, 20) }));
     check('autojoin: a story picked on its Stories cards with a controller press (' + pick + ') keeps playing: APP.t rises for the last 25 s, the cards never come back, it never jumps back to its start',
       picked && pick !== 'none' && pick !== 'no card' && rows.length && rows.every(r => !r[5]) && drops === 0 && last[4] - from[4] > 5, JSON.stringify({ picked, pick, from, last, drops }));
+    // walking into S's place (v280, the review's F2): joined by itself, its welcome finds another id, left; a frame run
+    // in the same task as each socket event never counts it as a room (v279 set welcomed before that check: roomOn was true
+    // until notMine ran)
+    const sn0 = await H.evaluate(() => Object.assign({}, window.__roomSeen));
+    await H.evaluate(() => {
+      const X = window.__xr, sn = window.__strangerSeen = { msgs: 0, in: 0, xr: 0 };
+      window.__afterMsg = () => { if (!HOST.cur || !window.__xr) return; sn.msgs++; X.step(); if (HOST.room.inRoom()) sn.in++; if (HOST.cur.peek('typeof XR !== "undefined" && XR.inRoom')) sn.xr++; };
+      window.__collabLog.push({ ev: 'test autojoin stranger' });
+    });
+    await H.evaluate(h => window.__xr.head(h), AT_S);
+    await H.evaluate(() => HOST.room.places({ look: true }));
+    const sLeft = await until(H, c => { window.__xr.step(); return window.__collabLog.some(e => e.ev === 'rejoin: another room' && e.code === c) && !HOST.collab.code; }, S, 30000);
+    await frames(H, 1500);
+    const sDone = await H.evaluate(() => { window.__afterMsg = null; const L = window.__collabLog, i = L.map(e => e.ev).lastIndexOf('test autojoin stranger');
+      return { sn: window.__strangerSeen, seen: Object.assign({}, window.__roomSeen), code: HOST.collab.code, evs: L.slice(i + 1).filter(e => /place|join|leave|close|auto|rejoin/.test(e.ev)).slice(0, 20).map(e => [e.ev, e.code || '', e.why || e.how || e.reason || '']) }; });
+    const sJoin = sDone.evs.some(e => e[0] === 'place join' && e[1] === S);
+    check('autojoin: standing in the place of a room whose code is another room\'s now (another id), it is joined by itself and left at its welcome; no frame counts it as a room, not even one run in the same task as the welcome',
+      sLeft && sJoin && !sDone.code && sDone.sn.msgs > 0 && !sDone.sn.in && !sDone.sn.xr && sDone.seen.in === sn0.in && sDone.seen.xr === sn0.xr, JSON.stringify({ S, sLeft, sJoin, sn0, sDone }));
     // walking into R's place: R joined by itself as before (its id the same), welcomed, in the room
     await H.evaluate(h => window.__xr.head(h), AT_R);
     await H.evaluate(() => HOST.room.places({ look: true }));
@@ -6438,6 +6471,34 @@ async function autoJoinRound() {
     const told2 = await H.evaluate(() => HOST.collab.notes().map(n => n.title));
     check('autojoin: walking into the place of a room the relay holds (the same id), it is joined by itself as before: welcomed, in the room (away from every station: the story in room mode), its notice once it is in',
       joined && s2.by === R && s2.welcomed && s2.away && s2.xr && told2.includes('Room ' + R), JSON.stringify({ s2, told2 }));
+    // the relay away (v280, the review's F1; the relay restarts at a push to dev): R left (as bench mode leaves it, not on
+    // purpose) and joined by its place again; the relay refused, it goes on this device (no peer to peer here) and is
+    // welcomed there; then the relay back: probe takes the room there (toRelay) and its welcome comes. On no frame between
+    // the first welcome and the end is the headset out of the room (v279: toRelay's welcomed false did that, the story then
+    // started afresh on its Stories cards)
+    await H.evaluate(() => { HOST.collab.setPeer('off'); window.__relayDown = true; HOST.collab.bench.out('test: the relay away'); window.__collabLog.push({ ev: 'test autojoin relay away' }); });
+    await frames(H, 500);
+    await H.evaluate(() => HOST.room.places({ look: true }));
+    const onLocal = await until(H, c => { window.__xr.step(); return HOST.collab.code === c && HOST.collab.local && HOST.collab.status === 'open' && HOST.room.inRoom() && !!HOST.cur.peek('XR.inRoom'); }, R, 30000);
+    const f1 = await H.evaluate(async () => {
+      const X = window.__xr, out = { n: 0, outIn: 0, outXr: 0, back: false, t: 0 }, t0 = performance.now();
+      window.__relayDown = false;
+      while (performance.now() - t0 < 45000) {
+        X.step(); out.n++;
+        if (!HOST.room.inRoom()) out.outIn++;
+        if (!HOST.cur.peek('XR.inRoom')) out.outXr++;
+        if (!out.back && HOST.collab.via === 'relay' && !HOST.collab.local && HOST.collab.status === 'open' && HOST.collab.internals().welcomed) { out.back = true; out.t = Math.round(performance.now() - t0); }
+        if (out.back && performance.now() - t0 > out.t + 3000) break;
+        await new Promise(r => setTimeout(r, 16));
+      }
+      const L = window.__collabLog, i = L.map(e => e.ev).lastIndexOf('test autojoin relay away');
+      out.evs = L.slice(i + 1).filter(e => /place|join|leave|close|auto|relay|local|rejoin/.test(e.ev)).slice(0, 24).map(e => [e.ev, e.code || '', e.why || e.how || e.reason || '']);
+      out.code = HOST.collab.code; out.via = HOST.collab.via;
+      return out;
+    });
+    const relayBack = f1.evs.some(e => e[0] === 'relay back' && e[1] === R), wentLocal = f1.evs.some(e => e[0] === 'local room' && e[1] === R);
+    check('autojoin: with the relay away, a room joined by its place goes on this device and is welcomed there; when the relay is back it moves there (welcomed) with no frame out of the room in between: never sent back to the Stories cards',
+      onLocal && wentLocal && relayBack && f1.back && f1.code === R && f1.n > 50 && !f1.outIn && !f1.outXr, JSON.stringify({ onLocal, wentLocal, relayBack, f1 }));
     await H.evaluate(() => window.__xr.end()).catch(() => {});
   } finally {
     for (const p of pages) await p.context().close().catch(() => {});

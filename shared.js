@@ -181,7 +181,7 @@
   // -------------------------------------------------------------- session --
   const C = {
     id: rid(12), relay: get('collabRelay') || '', linked: false, served: null, detecting: null,
-    code: '', ws: null, status: 'off', note: '', want: false, welcomed: false, refill: null, tries: 0, timer: 0, heard: 0, pingAt: 0,
+    code: '', ws: null, status: 'off', note: '', want: false, welcomed: false, took: false, refill: null, tries: 0, timer: 0, heard: 0, pingAt: 0,
     local: false, probeAt: 0, probing: false, openTimer: 0, creating: false,   // a room on this device (no relay reached): see LocalSocket
     // how the room runs: 'relay', 'peer' (peer to peer: see PeerSocket) or 'local' (C.local: this device only); peer: the
     // introduction server ('' PeerJS's public one, 'off', or host[:port][/path]); the rest: a peer-to-peer room's host change
@@ -597,7 +597,7 @@
     if (how === 'new') C.made = code;
     const h = heres()[code], via = how === 'new' ? (peerOn() ? 'peer' : 'local') : C.relay ? (how === true ? 'local' : 'relay') : peerOn() ? 'peer' : 'local';
     Object.assign(C, { code, via, local: via === 'local', peerNew: how === 'new' && via === 'peer', peerFail: false, takeover: false, next: '', seqMax: 0, lastRole: '', spareN: 0, roomVer: '', olderAt: 0,
-      probeAt: 0, want: true, welcomed: false, note: '', tries: 0, status: 'connecting', keys: new Map(), synced: new Map(), pending: new Map(),
+      probeAt: 0, want: true, welcomed: false, took: false, note: '', tries: 0, status: 'connecting', keys: new Map(), synced: new Map(), pending: new Map(),
       members: [], st: [], stById: new Map(), mine: '', live: '', picked: false, follow: '', zone: '', cand: '', stood: new Set(), xb: null, rm: null,
       hereSet: typeof h === 'boolean' ? h : null });
     C.pres.clear();
@@ -626,7 +626,7 @@
     C.auto = ''; C.byPlace = ''; toastOff();
     if (C.stranger === C.code) LOC.mirror = false;   // (another room under this code: nothing of it kept)
     locFlush();
-    Object.assign(C, { code: '', status: 'off', local: false, via: '', peerNew: false, peerFail: false, takeover: false, next: '', welcomed: false, keys: new Map(), synced: new Map(), pending: new Map(), members: [], st: [], stById: new Map(),
+    Object.assign(C, { code: '', status: 'off', local: false, via: '', peerNew: false, peerFail: false, takeover: false, next: '', welcomed: false, took: false, keys: new Map(), synced: new Map(), pending: new Map(), members: [], st: [], stById: new Map(),
       mine: '', live: '', follow: '', zone: '', cand: '', stood: new Set(), refill: null, xb: null, rm: null, hereSet: null, who: '', whoSt: '', whoGone: 0, whoLeft: '', liveSig: '', allpAt: 0, arcOff: '' });   // (arcOff: the arc left by hand, for this visit only)
     C.cardsOpen = false;   // (the page's Stories screen an All stories circle opened stays: in no room it is the landing page)
     C.pres.clear();
@@ -959,6 +959,10 @@
     // device's copy of its own room stays). No rid there yet is the room come back from a copy (revive): joined
     const rk0 = C.keys.get('rid');
     if (C.auto === C.code && (!C.autoRid || (rk0 && rk0.v !== C.autoRid))) { C.stranger = C.code; LOC.mirror = false; const c = C.code; setTimeout(() => notMine(c), 0); return; }
+    // (took: taken in once in this join, only past the check above, so the stories never count another room under this
+    // code as a room for the moment before notMine leaves it; a move between the relay and peer to peer (toRelay, toPeer)
+    // leaves it as it is, so a room joined by itself does not drop the story to its cards until the next welcome: v280)
+    C.took = true;
     AJ.failed.delete(C.code);   // (in it now: joined by itself again later, as before)
     placeTold();   // (joined by its place: said once the room has taken this headset in, v279)
     C.pending.clear();
@@ -11532,8 +11536,10 @@
   // shell's things show. A headset that walked into a circle stays at that station wherever it walks after
   const away = () => roomOn() && !placing() && !cards();
   // this headset in a shared room, as the stories count it (inRoom, away): a room joined by itself (a rejoin, or its place)
-  // only once it has taken this headset in, so one that never arrives hides, pauses and restarts nothing (v279)
-  const roomOn = () => !!(C.code && R.session && (C.welcomed || !byItself()));
+  // only once it has taken this headset in, so one that never arrives hides, pauses and restarts nothing (v279); C.took,
+  // not C.welcomed: set only past welcome's check for another room under the code, and kept through a move between the
+  // relay and peer to peer (toRelay, toPeer), until the room is left (v280)
+  const roomOn = () => !!(C.code && R.session && (C.took || !byItself()));
   // an All stories circle (allHere: the headset's live station is one, its cards or a story picked there; cards: showing
   // its cards): the story on show hosts the single-player Stories screen there (the stories open it while cards() is
   // true, and a card picks for everyone at the circle: allPick), with the scene hidden and nothing synced

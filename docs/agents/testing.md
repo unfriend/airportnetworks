@@ -9,7 +9,7 @@
   - 231: `--only <words>` and `--block <id>` (1.7 KB)
   - 250: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 260: The headset bench: testing on the real Quest from the cloud (v232) (6.0 KB)
-- 321: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (8.1 KB)
+- 321: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (8.4 KB)
 - 390: Other tools (6.6 KB)
 - 419: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
 - 428: Known red results on this machine (8.8 KB)
@@ -359,7 +359,7 @@ browser is launched again and a dead main relay restarted on its port; the run e
 | `--calib` | `calibRound` (not in the main run) | the owner's calibration alone in a fresh room in AR (limited menu, a new XRFrame each frame, the shell's frame before or after the story's): lined up, the crosses and their line on the spots |
 | `--places` | `placesRound` (main) | a calibration kept per room. Known red once: budget and one-anchor, see below |
 | `--areas` | `areasRound` (main) | more tape crosses in one room |
-| `--autojoin` | `autoJoinRound` (main) | v279: a room joined by itself that never arrives (a place kept for a room the relay forgot, no copy here; a relay of its own with a password and `--unlisted`, its answers 0.7 s late): tried once, never room mode, the story plays on, offered; a room that is there still joined by itself. Its story is picked by the card's own function when the pretend ray meets the story's panel first (it says which) |
+| `--autojoin` | `autoJoinRound` (main) | v279: a room joined by itself that never arrives (a place kept for a room the relay forgot, no copy here; a relay of its own with a password and `--unlisted`, its answers 0.7 s late): tried once, never room mode, the story plays on, offered; a room that is there still joined by itself. v280: a place whose code is another room's now (another `rid`) is joined and left at its welcome with no frame in a room, not even one run in the same task as the welcome (`__afterMsg`); with the relay away on that page (`__relayDown`: its socket and `/api` refused) a room joined by its place goes on this device, and the relay back moves it there with no frame out of the room. Its story is picked by the card's own function when the pretend ray meets the story's panel first (it says which) |
 | `--reload` (`--cases a,b`) | `reloadRound` (main) | rooms across updates and Update the room: six cases on its own relay on a free port (8712 before row K), restarted as a deploy. (5) was red until v227 (the app's: a peer-to-peer host hosted again on reconnecting) |
 | `--follow` | `personFollow` (main) | following a person; `--shots` saves the people list |
 | `--circles` | `headsetRound` (main) | the ten-headset round: cards, icons and name tags by the Cards setting, circles |
