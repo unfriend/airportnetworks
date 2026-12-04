@@ -249,7 +249,10 @@ Events are objects among the rows, `{ w, ev, ... }`: `start` `{ story, mode, xr 
 story }`, `chapter` `{ story, ch, key, t }` (also the first chapter of each story), `quality` `{ from, to, why }`, `xr`
 `{ xr, hz }` (a session began or ended), `hidden` / `shown` (`visibilitychange`; `pagehide` as `hidden` `{ pagehide: true }`),
 `gap` `{ ms }`, `stop` `{ why }`; since v237 also `hidden` `{ xr: 'hidden' }` and `shown` `{ xr: 'visible' }` as a
-headset's session is hidden and comes back (its rows so far sent at once). Other parts of the shell add their own through `HOST.notes.runEvent(ev, o)` (v228; a name
+headset's session is hidden and comes back (its rows so far sent at once); since v278 `blurred` / `unblurred` (the session's
+`visible-blurred` and back), `inputs` `{ add, rem }` (a hand or controller came or went) and `putback` `{ story, t, to, why,
+mode, cards, in, room, vis, hid, xcards, pick, land, s1..s4 }` as a story in a session is put back towards its start or its
+Stories screen (docs/agents/shell.md, "Run logs", the put-back trace). Other parts of the shell add their own through `HOST.notes.runEvent(ev, o)` (v228; a name
 of lower-case letters and digits, at most 22 fields as the relay takes them, false when no run is on): the performance
 run's `perfrun` (once: `id, part, release, device, model, browser, xr, hz, hzHow, hzList, eyeW, eyeH, fbScale, fov,
 items, batt0, fps, auto, sharp, occl, bodies, opts`), `seg` (each segment: `kind, story, key, why, dur, n, mean, p95, p99,

@@ -670,6 +670,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
     if (R.auto && (prOn() || benchOn())) { runStop(prOn() ? 'a performance run began' : 'the headset bench is on'); return; }
     if (performance.now() - R.p0 > RUNT.max) { runStop('two hours is the most a run lasts'); return; }
     runWatch();
+    pbTick();
     if (R.sec && performance.now() - R.sec.p0 >= 1500) runRow();
     if (Date.now() - R.lastPart >= RUNT.part) runCut(false);
   }
@@ -699,13 +700,90 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   const XV = { s: null, vis: 'visible' };
   function xrVis() {
     const s = HOST.session || null;
-    if (s !== XV.s) { XV.s = s; XV.vis = 'visible'; if (s) quiet(() => s.addEventListener('visibilitychange', xrVis)); }
+    if (s !== XV.s) { XV.s = s; XV.vis = 'visible'; if (s) quiet(() => { s.addEventListener('visibilitychange', xrVis); s.addEventListener('inputsourceschange', pbInputs); }); }
     const v = s ? String(s.visibilityState || 'visible') : 'visible';
     if (v === XV.vis) return;
     const was = XV.vis; XV.vis = v;
     if (!R.on) return;
     if (v === 'visible') { if (was === 'hidden') { runEv('shown', { xr: v }); R.lastT = 0; } }
     else if (v === 'hidden') { runEv('hidden', { xr: v }); runCut(false, true); }
+    // (v278: a system overlay over the session, and its end; the put-back trace below)
+    else if (v === 'visible-blurred') runEv('blurred', { xr: v });
+    if (v === 'visible' && was === 'visible-blurred') runEv('unblurred', { xr: v });
+  }
+  // a hand or controller coming or going in the session (v278, the put-back trace): 'inputs' { add, rem }, each a list such
+  // as 'r-hand,l-ctrl'
+  const pbSrc = l => Array.from(l || []).map(s => (s.handedness || '?').charAt(0) + '-' + (s.hand ? 'hand' : 'ctrl')).join(',').slice(0, 60);
+  function pbInputs(e) { try { if (R.on && !pbHeld()) runEv('inputs', { add: pbSrc(e.added), rem: pbSrc(e.removed) }); } catch (x) { /* never in the way */ } }
+  // ---- put back to the start (v278; the fault of 4 December 2026, networks-v277 on the worn Quest: a playing story went back
+  // to t = 0 with the Stories cards up a few seconds after it began, inside the session, with nothing in the run's events).
+  // While a run records in a session (developer mode), each story instance gets once, through its own scope (peek), wrappers
+  // on xrFreshStart, APP.enterStory and APP.seek; a call that puts the story back writes 'putback' { story, t (before), to,
+  // why, mode, cards, in, room, vis, hid, pick, land, s1..s4 }: s1..s4 the first four lines of the stack, a file and a line
+  // each (no address, no query). The run's second (runTick, not a frame) also watches XR.stories going from false to true
+  // (why 'cards') and APP.t falling back near 0 while the story plays (why 'tback'), both with no stack. Never while a
+  // bench job or the performance run holds (a wrapper then only calls through); never throws into the story.
+  const PB = { cur: null, probe: null, st: null, t: -1, mode: '', n: 0, n0: 0 };
+  const pbHeld = () => G(() => !!HOST.bench.hold(), false) || G(() => !!HOST.perfRun.hold(), false);
+  const pbOn = () => R.on && !!HOST.session && devOn() && !pbHeld();
+  // the stack's lines past this trace's own, as 'fn file:line' (the last two parts of the path, no query or hash)
+  function pbStack() {
+    const out = [];
+    let st = '';
+    try { st = String(new Error().stack || ''); } catch (e) { /* none */ }
+    for (let l of st.split('\n')) {
+      l = l.trim().replace(/^at\s+/, '');
+      if (!l || /^Error\b/.test(l) || /\bpb[A-Z]\w*/.test(l) || /\/notes\.js[?#:]/.test(l) || /<computed>/.test(l)) continue;   // (and the narration's and the room's own wrappers)
+      l = l.replace(/(?:blob:)?[a-z][a-z0-9+.-]*:\/\/[^\s/()]*((?:\/[^\s/()?#]*)*)(?:[?#][^\s():]*)?/gi, (m, p) => p.split('/').filter(Boolean).slice(-2).join('/'));
+      out.push(G(() => cleanMsg(l), '').slice(0, 120));
+      if (out.length >= 4) break;
+    }
+    return out;
+  }
+  function pbHit(why, t0, to) {
+    try {
+      if (!pbOn()) return;
+      const A = runApp(), x = (PB.probe && G(() => PB.probe(true), null)) || [];
+      const o = { story: HOST.curKey || '', t: Number.isFinite(+t0) ? +(+t0).toFixed(2) : null, to: Number.isFinite(+to) ? +(+to).toFixed(2) : null, why, mode: A ? String(A.mode || '') : '',
+        cards: x[0] == null ? null : !!x[0], in: x[1] == null ? null : !!x[1], room: x[2] == null ? null : !!x[2], vis: x[3] || '', hid: +x[4] || 0, xcards: x[5] == null ? null : !!x[5],
+        pick: !!G(() => HOST.picking, false), land: !!G(() => HOST.landingVR, false) };
+      pbStack().forEach((l, i) => { o['s' + (i + 1)] = l; });
+      runEv('putback', o); PB.n++;
+    } catch (e) { /* never in the way */ }
+  }
+  // once per story instance: the wrappers and the probe (a function in the story's scope, called only in runTick and pbHit)
+  function pbHook(cur) {
+    const A = G(() => cur.collab.APP, null);
+    if (!A || typeof cur.peek !== 'function') return;   // (not ready: tried again in a second)
+    PB.cur = cur; PB.probe = null; PB.st = null; PB.t = -1; PB.mode = '';
+    PB.probe = G(() => cur.peek("(full) => typeof XR === 'undefined' ? null : full ? [XR.stories, XR.inStory, XR.inRoom, XR.session ? String(XR.session.visibilityState || '') : '', XR.hiddenAt ? Math.round(performance.now() - XR.hiddenAt) : 0, typeof xrCards === 'function' ? xrCards() : null] : !!XR.stories"), null);
+    if (typeof PB.probe !== 'function') PB.probe = null;
+    for (const name of ['enterStory', 'seek']) {
+      const f = A[name];
+      if (typeof f !== 'function' || f.__pb) continue;
+      // (enterStory: every call in a session; seek: only one from 1 s or later back under 0.5 s)
+      const w = function pbWrapped(...a) {
+        const t0 = +A.t || 0, to = +a[0] || 0;
+        if (name === 'enterStory' ? HOST.session : (to < 0.5 && t0 >= 1)) pbHit(name, t0, to);
+        return f.apply(this, a);
+      };
+      w.__pb = true; A[name] = w;
+    }
+    const set = G(() => cur.peek("typeof xrFreshStart === 'function' ? (w => { if (!xrFreshStart.__pb) xrFreshStart = w(xrFreshStart); return true; }) : null"), null);
+    if (typeof set === 'function') G(() => set(f => { const w = function pbFresh(...a) { pbHit('xrFreshStart', G(() => A.t, null), 0); return f.apply(this, a); }; w.__pb = true; return w; }), false);
+  }
+  // a second's look (runTick): the hooks for a new story instance; XR.stories from false to true; APP.t back near 0
+  function pbTick() {
+    if (!pbOn()) { PB.st = null; PB.t = -1; return; }
+    const cur = HOST.cur;
+    if (!cur || !HOST.curKey) return;
+    if (cur !== PB.cur) G(() => pbHook(cur), null);
+    if (cur !== PB.cur) return;
+    const A = runApp(), st = PB.probe ? G(() => PB.probe(false), null) : null, mode = A ? String(A.mode || '') : '', t = A ? +A.t || 0 : -1, n = PB.n;
+    if (st === true && PB.st === false) pbHit('cards', PB.t, t);
+    // (a fall a wrapper has not told of this second: something set APP.t itself)
+    if (mode === 'story' && PB.mode === 'story' && PB.t >= 1 && t < 0.5 && PB.n0 === n) pbHit('tback', PB.t, t);
+    PB.st = st; PB.t = t; PB.mode = mode; PB.n0 = PB.n;
   }
   // ---- errors and warnings (v237: in every run, as the performance run's are, perfrun.js; while a performance run is on it
   // catches them itself, so they are not caught twice). Each distinct message as 'err' { i, at, seg: '', lvl, story, msg }
