@@ -92,8 +92,9 @@ export function card(key, m, cat) {
   return { story: m.story, set: m.set, name: m.name, tris: m.tris, id: m.story + '/' + m.set, shows: cut(m.shows, 460), size: '', frame: '', params: [], views: [],
     reusedBy: [], reuses: [], file: '', manifest: '', note: 'Not in a catalogue: its package has no entry for this set in src/props.json.' };
 }
-// every catalogue: the shell's and each package's src/props.json
-export function catalogue(root) {
+// every catalogue: the shell's and each package's src/props.json (and, given more, each story folder's in that folder:
+// tools/lowpoly/build.mjs --dir)
+export function catalogue(root, more = '') {
   const cat = { sets: [], handwritten: [] }, add = (o, f) => {
     if (!o) return;
     if (Array.isArray(o.sets)) cat.sets.push(...o.sets);
@@ -103,9 +104,9 @@ export function catalogue(root) {
   const read = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { if (fs.existsSync(f)) throw new Error(`${path.relative(root, f)} is not JSON: ${e.message}`); return null; } };
   add(read(path.join(root, 'tools/design/props.json')));
   for (const k of packageKeys(root)) add(read(path.join(root, 'packages', k, 'src/props.json')));
+  if (more) for (const k of keysIn(more)) add(read(path.join(more, k, 'src/props.json')));
   return cat;
 }
-export const packageKeys = root => {
-  const d = path.join(root, 'packages');
-  return fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name).sort() : [];
-};
+// the story folders in a folder (packages/ or another)
+export const keysIn = d => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name).sort() : []);
+export const packageKeys = root => keysIn(path.join(root, 'packages'));

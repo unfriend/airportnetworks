@@ -26,7 +26,9 @@ const same = (a, b) => {
 };
 const hhmm = t => new Date(t).toISOString().slice(11, 16);
 
-export function makeOverlay({ root, log = () => {}, fingerprint, typeOf = () => 'application/octet-stream' }) {
+// index: what the relay answers for packages/index.json besides the overlay (the app's with the relay's own stories after
+// it, --stories), an async () => object or null; null or none: the deployed file. A put takes only the deployed keys
+export function makeOverlay({ root, log = () => {}, fingerprint, index = null, typeOf = () => 'application/octet-stream' }) {
   const blobs = new Map();   // (<fp><t|b> -> { buf, at }: kept by content, never by name)
   const keys = new Map();    // (<key> -> { fp, base, at, until, entry, files: Map path -> buf (the uploaded ones), bytes, sent })
   let tok = '', gen = 0;
@@ -133,7 +135,7 @@ export function makeOverlay({ root, log = () => {}, fingerprint, typeOf = () => 
   async function lookup(segs, url, req) {
     if (segs[0] !== 'packages' || !keys.size || !cookieOk(req)) return null;
     if (segs.length === 2 && segs[1] === 'index.json') {
-      const j = await deployed();
+      const j = (index && await index()) || await deployed();
       if (!j) return null;
       j.packages = j.packages.map(p => (p && keys.has(p.key) ? keys.get(p.key).entry : p));
       const buf = Buffer.from(JSON.stringify(j, null, 2) + '\n');

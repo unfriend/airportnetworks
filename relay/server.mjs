@@ -9,6 +9,8 @@
 //   node relay/server.mjs --lan    (for headsets on the same Wi-Fi: HTTPS with a certificate of its own, the app
 //                                   served, the headsets' logs kept in relay/logs/)
 //   node relay/server.mjs --static . --watch [--build]   (while developing: the pages follow the app's files)
+//   node relay/server.mjs --static . --stories <dir>   (your own stories, one folder each as packages/<key>/, built at the start
+//                                   and served after the app's own: relay/stories.mjs, relay/README.md "Your own stories")
 //   node relay/server.mjs --port 8787 --static . --proxy 1 --public   (on a public server behind a reverse proxy, Coolify:
 //                                   only the app's pages may connect, no open-room list and no names, limits per address)
 //   COLLAB_TOKEN=<word> node relay/server.mjs ...   (or --token <word>: a shared password every client must bring, as
@@ -46,6 +48,7 @@ import { MAX_JOB, MAX_JOBS, MAX_QUEUED, MAX_BYTES, MAX_HEADS, MAX_POLLS, MAX_HEL
   parseJob, parseHello, parseProgress, parseResult, parseAdb, summary as benchSummary, fits as benchFits, order as benchOrder, prune as benchPrune, picName, devshotName,
   benchFolderStore, benchR2Store, benchMemoryStore, benchJobs, KINDS as BENCH_KINDS } from './bench.mjs';
 import { makeOverlay } from './overlay.mjs';
+import { makeStories } from './stories.mjs';
 import { MAX_BODY as NOTE_BODY, MAX_NOTES, MAX_UPDATE, NOTE_ID, newId, parseNote, parseUpdate, folderStore as notesFolder, r2Store as notesR2,
   LOGS_DIR, MAX_LOGS, AUTO_KEEP, AUTO_DAYS, MAX_LOG_START, MAX_PART, parseLogStart, parseLogPart, logFolderStore, logR2Store } from './notes.mjs';
 
@@ -83,6 +86,11 @@ const OPT = { port: 8787, host: '0.0.0.0', cert: '', key: '', static: '', timeou
   // --nets-max <MB>: the shared networks' store holds at most this much, compressed, all together (a full store refuses a
   // new one as the 500-network cap does)
   'nets-max': 512,
+  // --stories <dir> (or COLLAB_STORIES): the relay's own stories, one story folder each as packages/<key>/ in git, built
+  // into a cache at the start and served with the app (relay/stories.mjs; relay/README.md, "Your own stories"); without it
+  // <scenes>/.stories when the scenes are a folder and that one is there. --stories-check: build them, say how each went,
+  // and stop
+  stories: '', 'stories-check': false,
   // --keep <file>: every room written there (atomically, every 5 s when changed and as the relay stops) and read back as
   // it starts, so a restart (a deploy) no longer empties the rooms; '' none (as ever: rooms in memory only)
   keep: '' };
@@ -94,6 +102,7 @@ const OPT = { port: 8787, host: '0.0.0.0', cert: '', key: '', static: '', timeou
   if (String(e.COLLAB_HOST || '').trim()) OPT.host = String(e.COLLAB_HOST).trim();
   OPT.token = String(e.COLLAB_TOKEN || '').trim();
   OPT.scenes = String(e.COLLAB_SCENES || '').trim();
+  OPT.stories = String(e.COLLAB_STORIES || '').trim();
 }
 const APP_ORIGIN = 'https://stories.lbi-netmed.com';   // where the app lives (GitHub Pages): --public's origin unless --origin says
 const HELP = `usage: node relay/server.mjs [options]
@@ -157,6 +166,16 @@ const HELP = `usage: node relay/server.mjs [options]
                    bucket) whenever the relay keeps scenes
   --no-nets        no shared networks (every /api/nets endpoint answers 404)
   --nets-max <MB>  the shared networks kept, all together and compressed, at most this big (512); at most 500 of them
+  --stories <dir>  your own stories (or COLLAB_STORIES): each subfolder of <dir> is one story, laid out as the app's
+                   packages/<key>/ (story.json, src/build.mjs from tools/packages/template, its files). At the start the
+                   relay copies each into a cache in the system's temp folder and builds it there with the app it serves
+                   (it waits at most 8 s before it lets anyone in; the rest join when built), then lists it after the
+                   app's own stories, at /packages/<key>/. The folder is only read. A story that fails is left out and the
+                   log says why; GET /api/stories says it too. Needs --static (the app served here). Without it the
+                   relay takes <scenes>/.stories when --scenes is a folder and that one is there. The stories are as public
+                   as the app's own files (no password): never put unpublished data in one. Their build runs as this
+                   relay's user: only put a story there that you trust as you trust the relay itself
+  --stories-check  build the stories (--stories), say how each went, and stop (1 when one was left out)
 On a public server (each is off unless given, and --public turns on all of them with the defaults in brackets):
   --public         --origin ${APP_ORIGIN}, --unlisted, --guesses 30, --creates 10, --sockets 64, --store 64,
                    --logs only with a token, and --scenes, --osc-out and --osc-in only with a password
@@ -176,7 +195,8 @@ A shared password (as asdf10k-collab-backend's COLLAB_TOKEN; off unless given):
                    COLLAB_TOKEN in the environment than put it in a command. None or a wrong one: 401 (a socket: close
                    4401); 20 failures a minute from one address (a wrong password, an unknown room code), then 429 (4429)
 The environment: RELAY_ARGS adds options after the command's own (RELAY_ARGS="--proxy 1 --public"); COLLAB_TOKEN,
-COLLAB_PORT, COLLAB_HOST and COLLAB_SCENES set --token, --port, --host and --scenes (the flags win).`;
+COLLAB_PORT, COLLAB_HOST, COLLAB_SCENES and COLLAB_STORIES set --token, --port, --host, --scenes and --stories (the
+flags win).`;
 // the options: the command's, then RELAY_ARGS's (the environment's: Coolify sets it, so its start command needs no change)
 // (quote marks round the whole value or a word are dropped: a shell's habit typed into a settings field, as
 // RELAY_ARGS="--proxy 1 --public" read off a page, left the relay printing its usage and stopping, a 502 behind Coolify)
@@ -288,6 +308,40 @@ for (const app of new Set([path.join(path.dirname(fileURLToPath(import.meta.url)
   const within = (a, b) => a === b || a.startsWith(b + path.sep);
   if (SCENES && (within(SCENES, pk) || within(pk, SCENES))) { console.log(`--scenes: ${SCENES} holds or is inside the app's story packages (${pk}); give the scenes a folder of their own`); process.exit(1); }
 }
+// --stories <dir> (COLLAB_STORIES), else <scenes>/.stories when it is there (as .notes and .nets beside the scenes): the
+// relay's own stories (relay/stories.mjs), only ever read. Refused inside the app's folder or holding it (the relay's own
+// copy or the one --static serves), as or holding a packages/ folder, and as the scenes' folder, holding it or inside a
+// scene (a dot-folder of the scenes', as .stories, is no scene). The default is skipped, with a line, where a given folder
+// would be refused
+const APP_HERE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const STORIES_APP = OPT.static ? path.resolve(OPT.static) : APP_HERE;   // (the app the stories are built with and served beside)
+const STORIES_DIR = (() => {
+  const given = String(OPT.stories || '').trim(), dflt = !given && SCENES ? path.join(SCENES, '.stories') : '';
+  if (!given && !(dflt && fs.existsSync(dflt))) {
+    if (OPT['stories-check']) { console.log('--stories-check builds the stories of --stories <dir> (or COLLAB_STORIES): give the folder'); process.exit(1); }
+    return '';
+  }
+  const want = path.resolve(given || dflt), within = (a, b) => a === b || a.startsWith(b + path.sep);
+  const no = why => {
+    if (!given) { console.log(`${want}: not taken as your own stories: it ${why}`); return ''; }
+    console.log(`--stories: ${want} ${why}; give your stories a folder of their own`); process.exit(1);
+  };
+  let real = '';
+  try { real = fs.realpathSync(want); if (!fs.statSync(real).isDirectory()) real = ''; } catch { /* said below */ }
+  if (!real) { console.log(`--stories: there is no folder ${want} (make it, with one subfolder per story)`); process.exit(1); }
+  for (const app of new Set([APP_HERE, STORIES_APP])) {
+    let a = '';
+    try { a = fs.realpathSync(app); } catch { continue; }
+    if (within(real, a) || within(a, real)) return no(`is inside the app's folder (${a}) or holds it`);
+  }
+  if (path.basename(real) === 'packages' || fs.existsSync(path.join(real, 'packages'))) return no('is or holds a folder named packages');
+  if (SCENES && (within(SCENES, real) || (within(real, SCENES) && !path.relative(SCENES, real).startsWith('.')))) return no('is the scenes\' folder, holds it or lies inside a scene');
+  if (!OPT.static && !OPT['stories-check']) { if (!given) return ''; console.log('--stories: the relay serves your stories with the app: give --static <dir> (or --lan) as well'); process.exit(1); }
+  return real;
+})();
+if (OPT['stories-check'] && !STORIES_DIR) process.exit(1);
+const STORIES = STORIES_DIR ? makeStories({ dir: STORIES_DIR, app: fs.realpathSync(STORIES_APP), log: (...a) => (OPT['stories-check'] ? console.log(...a) : log(...a)) }) : null;
+if (STORIES) process.on('exit', () => STORIES.close());   // (the cache in the temp folder goes with the relay)
 const R2C = (() => {
   if (!R2MODE) return null;
   const c = r2Config(process.env);
@@ -1203,7 +1257,7 @@ function api(req, res, url) {
   if (p === '/api/health' && req.method === 'GET') return json(res, 200, { ok: true, protocol: PROTO, rooms: rooms.size });
   if (!authOk(req, res, givenToken(req, url))) return;
   // (versions: a room moves on to a newer version of the app, takeOver; reload: POST /api/rooms/<code>/reload, v136)
-  if (p === '/api/ping' && req.method === 'GET') return json(res, 200, { now: Date.now(), proto: PROTO, net: netOf(req), versions: 1, reload: true, ...(KEEP ? { keep: true } : {}), ...(WATCH ? { watch: true } : {}), ...(SCENES_ON ? { scenes: true } : {}), ...(NOTES_ON ? { notes: true } : {}), ...(BENCH ? { bench: true, benchScripts: BENCH_SCRIPTS, benchOverlay: !!OVERLAY, overlay: OVERLAY ? OVERLAY.ping() : null } : {}), ...(NETS_ON ? { nets: true } : {}), ...(UNLISTED ? { unlisted: true } : {}), ...(TRK ? TRK.ping() : {}), ...(OSC ? { osc: { out: OSC_OUT.length, in: OSC.inPort, trk: !!TRK } } : {}), snd: true, talk: true });
+  if (p === '/api/ping' && req.method === 'GET') return json(res, 200, { now: Date.now(), proto: PROTO, net: netOf(req), versions: 1, reload: true, ...(KEEP ? { keep: true } : {}), ...(WATCH ? { watch: true } : {}), ...(SCENES_ON ? { scenes: true } : {}), ...(NOTES_ON ? { notes: true } : {}), ...(BENCH ? { bench: true, benchScripts: BENCH_SCRIPTS, benchOverlay: !!OVERLAY, overlay: OVERLAY ? OVERLAY.ping() : null } : {}), ...(NETS_ON ? { nets: true } : {}), ...(STORIES ? { stories: STORIES.counts() } : {}), ...(UNLISTED ? { unlisted: true } : {}), ...(TRK ? TRK.ping() : {}), ...(OSC ? { osc: { out: OSC_OUT.length, in: OSC.inPort, trk: !!TRK } } : {}), snd: true, talk: true });
   if (p === '/api/near' && req.method === 'GET') { const net = netOf(req); return json(res, 200, { net, rooms: nearRooms(net) }); }
   if (p === '/api/watch' && req.method === 'GET') return watchStream(req, res);
   if (p === '/api/rooms' && req.method === 'GET') {   // (--unlisted: none; a room is joined by its code, a link or on its network)
@@ -1218,6 +1272,9 @@ function api(req, res, url) {
   if (p === '/api/bench' || p.startsWith('/api/bench/')) return benchApi(req, res, url);
   if (p === '/api/overlay' || p.startsWith('/api/overlay/')) return overlayApi(req, res, url);
   if (p === '/api/scenes' || p.startsWith('/api/scenes/')) return scenesApi(req, res, url);
+  // (the relay's own stories, --stories: how each one's build went; behind the password, which every /api/ route but
+  // /api/health needs)
+  if (p === '/api/stories') return !STORIES ? json(res, 404, { error: 'this relay has no stories of its own (--stories)' }) : req.method === 'GET' ? json(res, 200, STORIES.report()) : json(res, 405, { error: 'method not allowed' }, { Allow: 'GET' });
   if (TRK && (p === '/api/trackers' || p === '/api/trackers/still')) return trackersApi(req, res, url);
   if (room && req.method === 'GET') {   // (a page asks before it joins a room again by itself, or brings one back)
     const who = LIM.guesses ? clientOf(req) : null;
@@ -1718,6 +1775,23 @@ async function serve(req, res, url) {
     const o = await OVERLAY.lookup(segs, url, req);
     if (o) return o.status === 404 ? plain(res, 404, 'Not found', OV_HEAD) : sendBuf(req, res, o.buf, o.type, o.fp, OV_HEAD);
   }
+  // (the relay's own stories, --stories: the index is the app's with theirs after it; a file of one is answered from the
+  // cache it was built in, and only when its entry lists it, so never src/)
+  if (STORIES && segs[0] === 'packages') {
+    if (segs.length === 2 && segs[1] === 'index.json') {
+      const m = await storiesIndex();
+      if (m) return sendBuf(req, res, m.buf, TYPES['.json'], m.fp, { 'Cache-Control': 'no-store' }, 'st');
+    } else if (segs.length > 2 && STORIES.has(segs[1])) {
+      const f = STORIES.file(segs[1], segs.slice(2).join('/'));
+      let st = null;
+      try {
+        if (!f) throw new Error('not listed');
+        st = await fs.promises.stat(f.file);
+        if (!st.isFile() || !inside(f.base, await fs.promises.realpath(f.file))) throw new Error('not a file of it');
+      } catch { return plain(res, 404, 'Not found'); }
+      return sendFile(req, res, f.file, st);
+    }
+  }
   const file = path.join(REAL, ...segs);
   let st;
   try {
@@ -1773,11 +1847,36 @@ async function sendFile(req, res, file, st, { cache = 'no-cache', squeeze = true
   stream({}, 200, { 'Content-Length': st.size });
 }
 
+// the packages' index with the relay's own stories (--stories): the app's packages/index.json, then the built stories by key
+// (never in its order, so never drawn as the app's own); made again when the file or the stories change. null: none built,
+// so the file itself is the answer, byte for byte
+const SIX = { at: '', gen: -1, out: null };
+async function storiesObj() {
+  if (!STORIES || !STORIES.entries().length) return null;
+  let text = '{"api":1,"packages":[]}';
+  try { text = await fs.promises.readFile(path.join(REAL, 'packages', 'index.json'), 'utf8'); } catch { /* no index of the app's: its stories alone */ }
+  let j = null;
+  try { j = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { return null; }
+  if (!j || !Array.isArray(j.packages)) return null;
+  j.packages = [...j.packages, ...STORIES.entries()];
+  return j;
+}
+async function storiesIndex() {
+  if (!STORIES || !STORIES.entries().length) return null;
+  let at = '';
+  try { const st = await fs.promises.stat(path.join(REAL, 'packages', 'index.json')); at = st.size + ':' + st.mtimeMs; } catch { /* none */ }
+  if (SIX.out && SIX.at === at && SIX.gen === STORIES.gen) return SIX.out;
+  const j = await storiesObj();
+  if (!j) return null;
+  const buf = Buffer.from(JSON.stringify(j, null, 2) + '\n');
+  SIX.at = at; SIX.gen = STORIES.gen; SIX.out = { buf, fp: fingerprint(buf.toString('utf8')) };
+  return SIX.out;
+}
 // bytes as a file is sent (the overlay's, tools/bench/SPEC.md 22.2): an ETag from their fingerprint (304 when it matches),
 // one byte range, text gzipped when the asker takes it, a HEAD with no body
 const OV_HEAD = { 'Cache-Control': 'no-store', Vary: 'Cookie', 'X-Bench-Overlay': '1' };
-async function sendBuf(req, res, buf, type, fp, extra = {}) {
-  const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || '').trim()), etag = `"ov-${fp}"`, head0 = req.method === 'HEAD';
+async function sendBuf(req, res, buf, type, fp, extra = {}, pre = 'ov') {
+  const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || '').trim()), etag = `"${pre}-${fp}"`, head0 = req.method === 'HEAD';
   const useRange = range && (range[1] || range[2]) && (!req.headers['if-range'] || req.headers['if-range'] === etag);
   const head = { 'Content-Type': type, ETag: etag, 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff', ...extra, ...(SQUEEZE.test(type) ? { Vary: 'Cookie, Accept-Encoding' } : {}) };
   if (String(req.headers['if-none-match'] || '').split(',').some(t => t.trim().replace(/^W\//, '') === etag)) { res.writeHead(304, head); return res.end(); }
@@ -3094,7 +3193,7 @@ const BENCH = !OPT.bench ? null : benchJobs(!NOTES ? benchMemoryStore() : NOTES_
 const BH = { heads: new Map(), adb: new Map(), waiters: new Set(), polls: 0, timer: null };
 // (--bench-overlay, tools/bench/SPEC.md 22: a package's uncommitted files for a page in bench mode, in memory only; the
 // checkout the relay serves is its base)
-const OVERLAY = OPT.bench && OPT['bench-overlay'] ? makeOverlay({ root: REAL || path.resolve('.'), log, fingerprint, typeOf: f => TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream' }) : null;
+const OVERLAY = OPT.bench && OPT['bench-overlay'] ? makeOverlay({ root: REAL || path.resolve('.'), log, fingerprint, index: STORIES ? storiesObj : null, typeOf: f => TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream' }) : null;
 async function overlayApi(req, res, url) {
   if (!OVERLAY) return answerEarly(req, res, 404, { error: 'this relay has no overlay' });
   if (!TOKEN && req.headers.origin !== undefined && !originAllowed(req.headers.origin, req)) return answerEarly(req, res, 403, { error: 'origin not allowed: only the relay\'s own pages may use the overlay' });
@@ -3677,7 +3776,7 @@ async function r2CorsCheck() {
 
 // Node's limit on a whole request (5 minutes) is off where uploads are taken (server.requestTimeout below), for slow ones;
 // every other request keeps it here, so a body that never comes cannot hold a socket for ever
-const UPLOADING = /^\/api\/scenes\/[^/]+\/(file|sound|video)$/, REQ_LIMIT = 300000;
+const UPLOADING = /^\/api\/scenes\/[^/]+\/(file|sound|video)$/, REQ_LIMIT = 300000, STORIES_WAIT = 8000;
 function reqLimit(req) {
   if (req.complete) return;
   const t = setTimeout(() => { if (!req.complete) req.socket.destroy(); }, REQ_LIMIT);
@@ -3703,7 +3802,23 @@ server.on('upgrade', upgrade);
 // (Node gives a whole request 5 minutes; an upload of 512 MB over a slow Wi-Fi takes longer: each upload has its own limit
 // instead, 2 minutes without a byte)
 if (SAVE) server.requestTimeout = 0;
+// --stories-check: the stories built, each one's line said (stories.mjs logs them), and the relay stops
+if (STORIES && OPT['stories-check']) {
+  await STORIES.build();
+  const r = STORIES.report(), c = STORIES.counts();
+  for (const x of r.stories) for (const w of x.warnings) console.log(`  ${x.key}: warn ${w}`);
+  console.log(`--stories-check: ${c.built} built, ${c.left} left out (from ${STORIES_DIR}, with the app in ${STORIES_APP})`);
+  process.exit(c.left ? 1 : 0);
+}
 if (R2C) await r2Ready();   // (the bucket checked before anyone is let in)
+// the relay's own stories built before anyone is let in, for at most 8 s (a page opened at once finds them in the index);
+// the rest join as they finish, and the pages pick them up when they next read the index (HOST.live)
+if (STORIES) {
+  console.log(`Your own stories from ${STORIES_DIR}: building them in ${STORIES.cache}`);
+  const all = STORIES.build();
+  if (await Promise.race([all.then(() => true), new Promise(r => setTimeout(r, STORIES_WAIT, false).unref())]) === false) console.log(`Your own stories: still building after ${STORIES_WAIT / 1000} s; the rest join as they finish`);
+  all.then(() => { const c = STORIES.counts(); log(`Your own stories: ${c.built} built, ${c.left} left out${c.left ? ' (GET /api/stories says why)' : ''}; at /packages/<key>/, listed after the app's own, as public as the app's files`); });
+}
 if (TRK) {   // (asked for: a port another program holds stops the start, as a named ffmpeg that does not run)
   let at;
   try { at = await TRK.listen(); } catch (err) {

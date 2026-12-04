@@ -1,4 +1,4 @@
-// Test of the relay: node relay/test.mjs (--video: only the video conversion's steps; --notes: only the developer notebook's steps (and the run logs'); --nets: only the shared networks' steps (v208); --logs: only the run logs' steps; --bench: only the headset bench's steps (v232); --trackers: only the Vive trackers' steps; --osc: only the OSC steps (the output page); --snd: only live sound's steps (v162); --talk: only Talk's steps (v178); --rooms: only the rooms' versions, the
+// Test of the relay: node relay/test.mjs (--stories: only a relay's own stories' steps; --video: only the video conversion's steps; --notes: only the developer notebook's steps (and the run logs'); --nets: only the shared networks' steps (v208); --logs: only the run logs' steps; --bench: only the headset bench's steps (v232); --trackers: only the Vive trackers' steps; --osc: only the OSC steps (the output page); --snd: only live sound's steps (v162); --talk: only Talk's steps (v178); --rooms: only the rooms' versions, the
 // reload order and --keep, v136)
 // Starts relay/server.mjs on a free port (short timeouts, serving the repository), talks to it with
 // Node's WebSocket and with raw sockets (for frames a browser never sends), and exits 1 on a failure.
@@ -24,14 +24,14 @@ const is = (t, more = () => true) => m => m.t === t && more(m);
 
 // ---- the relay
 const procs = [];
-async function start(args, env) {
-  const p = spawn(process.execPath, [path.join(HERE, 'server.mjs'), '--port', '0', '--host', '127.0.0.1', ...args], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, RELAY_LOG_TOKEN: '', RELAY_ARGS: '', COLLAB_SCENES: '', ...env } });
+async function start(args, env, ms = 5000) {
+  const p = spawn(process.execPath, [path.join(HERE, 'server.mjs'), '--port', '0', '--host', '127.0.0.1', ...args], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, RELAY_LOG_TOKEN: '', RELAY_ARGS: '', COLLAB_SCENES: '', COLLAB_STORIES: '', ...env } });
   procs.push(p);
   p.out = '';
   p.port = await new Promise((res, rej) => {
     p.stdout.on('data', d => { p.out += d; const m = /listening on https?:\/\/[^\s]+:(\d+)/.exec(p.out); if (m) res(+m[1]); });
     p.on('exit', c => rej(new Error('relay exited with ' + c)));
-    setTimeout(() => rej(new Error('relay did not start')), 5000);
+    setTimeout(() => rej(new Error('relay did not start')), ms);
   });
   return p;
 }
@@ -2459,6 +2459,185 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
       ok(lines.every(l => !l.includes(k0.tok) && !l.includes('d1.bin')), 'no token or path in its log lines');
     });
   } finally { RV.kill(); }
+}
+
+// ---- a relay's own stories (--stories; relay/stories.mjs, relay/README.md "Your own stories"): copies of the example story
+// (packages/hello) built into the relay's cache and served after the app's own; a broken one, one with a taken key, and one
+// whose build writes down the environment it was given. `node relay/test.mjs --stories` runs only these (seconds)
+async function storiesSteps() {
+  const { copyExample } = await import('./stories.mjs');
+  const PASS = 'storiespass' + crypto.randomBytes(4).toString('hex'), SECRET = 'storysecret' + crypto.randomBytes(4).toString('hex');
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-stories-')), SD = path.join(T, 'stories');
+  const H = { Authorization: 'Bearer ' + PASS };
+  const rq = (at, method, p, body, headers = H) => new Promise(resolve => {
+    const buf = body === undefined ? null : Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
+    const r = http.request({ host: '127.0.0.1', port: at, method, path: p, headers: { ...(buf ? { 'Content-Length': buf.length, 'Content-Type': Buffer.isBuffer(body) ? 'application/octet-stream' : 'application/json' } : {}), ...headers } }, res => {
+      const parts = [];
+      res.on('data', c => parts.push(c));
+      res.on('end', () => { const b = Buffer.concat(parts); resolve({ status: res.statusCode, headers: res.headers, buf: b, text: b.toString(), json: () => JSON.parse(b.toString()) }); });
+    });
+    r.on('error', err => resolve({ status: 'cut', err, text: '', json: () => ({}) }));
+    if (buf) r.write(buf);
+    r.end();
+  });
+  const fpOf = s => {   // (index.html's HOST.fingerprint, as tools/packages/scan.mjs computes it)
+    let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
+  };
+  const run = (args, env = {}) => spawnSync(process.execPath, [path.join(HERE, 'server.mjs'), '--port', '0', '--host', '127.0.0.1', ...args], { encoding: 'utf8', timeout: 60000, env: { ...process.env, RELAY_ARGS: '', COLLAB_TOKEN: '', COLLAB_SCENES: '', COLLAB_STORIES: '', ...env } });
+  const DISK = fs.readFileSync(path.join(REPO, 'packages', 'index.json'));
+  const gitKeys = JSON.parse(DISK.toString()).packages.map(p => p.key);
+  fs.mkdirSync(SD);
+  copyExample(REPO, SD, 'mine');
+  // (broken: a set's slip, which the build pastes as any other text; airports: a key of the app's own; envy: its build
+  // writes down the names in the environment it was given, and whether its value of any holds the password or the secret)
+  const bad = copyExample(REPO, SD, 'broken');
+  fs.appendFileSync(path.join(bad, 'src', 'sets', 'ring.js'), '\nthis is not code (\n');
+  copyExample(REPO, SD, 'airports');
+  const envy = copyExample(REPO, SD, 'envy');
+  fs.appendFileSync(path.join(envy, 'src', 'build.mjs'), "\nfs.writeFileSync(path.join(pkg, 'env.txt'), Object.keys(process.env).sort().join(',') + '|' + Object.values(process.env).some(v => /storiespass|storysecret/.test(v)) + '\\n');\n");
+  fs.writeFileSync(path.join(SD, 'mine', '.secret'), 'a dot-file\n');
+  fs.mkdirSync(path.join(SD, '.hidden'));
+  const before = fs.readdirSync(path.join(SD, 'mine')).sort().join();
+  let R = null;
+  try {
+    await step('stories: refused at the start (no folder, inside the app, holding a packages/ folder, the scenes\' folder, without --static)', async () => {
+      const SC = path.join(T, 'scenes'), PK = path.join(T, 'withpk');
+      fs.mkdirSync(path.join(SC, 'one'), { recursive: true }); fs.mkdirSync(path.join(PK, 'packages'), { recursive: true });
+      const a = run(['--static', REPO, '--stories', path.join(T, 'nope')]), b = run(['--static', REPO, '--stories', path.join(REPO, 'relay')]);
+      const c = run(['--static', REPO, '--stories', PK]), d = run(['--static', REPO, '--scenes', SC, '--stories', SC]), e = run(['--stories', SD]);
+      const f = run(['--static', REPO, '--scenes', SC, '--stories', path.join(SC, 'one')]), g = run(['--static', REPO, '--stories', path.dirname(REPO)]);
+      ok(a.status === 1 && /--stories: there is no folder/.test(a.stdout), 'no such folder: refused (' + a.status + ' ' + a.stdout.trim().slice(0, 100) + ')');
+      ok(b.status === 1 && /is inside the app's folder .* or holds it; give your stories a folder of their own/.test(b.stdout), 'inside the app\'s folder: refused');
+      ok(g.status === 1 && /or holds it/.test(g.stdout), 'a folder holding the app: refused');
+      ok(c.status === 1 && /is or holds a folder named packages/.test(c.stdout), 'a folder holding packages/: refused');
+      ok(d.status === 1 && f.status === 1 && /the scenes' folder, holds it or lies inside a scene/.test(d.stdout + f.stdout), 'the scenes\' folder, and a scene: refused');
+      ok(e.status === 1 && /give --static <dir> \(or --lan\) as well/.test(e.stdout), 'without --static: refused');
+    });
+    R = await start(['--static', REPO, '--stories', SD, '--token', PASS], { SOME_SECRET: SECRET }, 60000);
+    const P = R.port;
+    let mine = null;
+    await step('stories: built before the relay listens, each one said; listed after the app\'s own, never in its order', async () => {
+      ok(/story mine: built in [\d.]+ s/.test(R.out) && /story envy: built in/.test(R.out), 'the log: mine and envy built (' + R.out.split('\n').filter(l => /story /.test(l)).join(' | ').slice(0, 400) + ')');
+      ok(R.out.indexOf('story mine: built') < R.out.indexOf('relay listening'), 'built before the relay listens');
+      ok(/story broken: left out: its main\.js does not parse: SyntaxError/.test(R.out), 'broken: left out, saying why');
+      ok(/story airports: left out: airports is a story of the app's own/.test(R.out), 'a folder named airports: refused');
+      ok(!/story \.hidden/.test(R.out) && !R.out.includes(PASS) && !R.out.includes(SECRET), 'a dot-folder is no story; no password or secret in the log');
+      const r = await rq(P, 'GET', '/packages/index.json', undefined, {}), j = r.json();
+      const keys = j.packages.map(x => x.key);
+      ok(r.status === 200 && /no-store/.test(r.headers['cache-control']), 'the index: 200, no-store, no password asked');
+      ok(keys.join() === [...gitKeys, 'envy', 'mine'].join(), 'the app\'s packages first, as in its file, then envy and mine by key (' + keys.slice(-4).join() + ')');
+      ok(!(j.order || []).includes('mine') && JSON.stringify(j.order) === JSON.stringify(JSON.parse(DISK.toString()).order), 'the order is the app\'s, without them');
+      mine = j.packages.find(x => x.key === 'mine');
+      ok(mine && /^[0-9a-f]{16}$/.test(mine.fp) && mine.files['main.js'] && mine.files['minis.js'] && mine.files['story.json'] && mine.files['icon.png'] && !Object.keys(mine.files).some(f => f.startsWith('src/') || f === 'README.md' || f.startsWith('.')), 'mine\'s entry: fp, its files (main.js, minis.js built), no src/, README.md or dot-file');
+      ok(r.text === JSON.stringify(j, null, 2) + '\n', 'written as the scan writes the index');
+    });
+    await step('stories: mine served (its files, under s/<n>/ too), src/ and dot-files 404, broken not served, the app\'s airports as ever', async () => {
+      const m = await rq(P, 'GET', '/packages/mine/main.js?v=' + mine.fp, undefined, {});
+      ok(m.status === 200 && /javascript/.test(m.headers['content-type']) && m.text.includes("HOST.register('mine'") && fpOf(m.text) === mine.files['main.js'], 'main.js: 200, registers mine, its fingerprint the entry\'s');
+      const mi = await rq(P, 'GET', '/packages/mine/minis.js', undefined, {});
+      ok(mi.status === 200 && mi.text.includes("'mine.ring'") && fpOf(mi.text) === mine.files['minis.js'], 'minis.js: built, mine.ring');
+      const ic = await rq(P, 'GET', '/packages/mine/icon.png', undefined, {});
+      ok(ic.status === 200 && ic.headers['content-type'] === 'image/png' && ic.buf.equals(fs.readFileSync(path.join(SD, 'mine', 'icon.png'))), 'icon.png: the folder\'s bytes');
+      const s1 = await rq(P, 'GET', '/s/1/packages/mine/main.js', undefined, {});
+      ok(s1.status === 200 && s1.buf.equals(m.buf), 's/1/packages/mine/main.js: the same');
+      for (const u of ['/packages/mine/src/build.mjs', '/packages/mine/src/sets/ring.js', '/packages/mine/README.md', '/packages/mine/.secret', '/packages/mine/nothing.js', '/packages/broken/main.js', '/packages/broken/story.json', '/packages/envy/src/build.mjs'])
+        ok((await rq(P, 'GET', u, undefined, {})).status === 404, u + ': 404');
+      const air = await rq(P, 'GET', '/packages/airports/story.json', undefined, {});
+      ok(air.status === 200 && air.buf.equals(fs.readFileSync(path.join(REPO, 'packages', 'airports', 'story.json'))), 'packages/airports/: the app\'s own, not the folder of that name');
+      const hd = await rq(P, 'HEAD', '/packages/mine/main.js', undefined, {});
+      ok(hd.status === 200 && hd.buf.length === 0 && /^"/.test(hd.headers.etag || ''), 'a HEAD: 200, no body, an ETag');
+      ok(fs.readdirSync(path.join(SD, 'mine')).sort().join() === before && !fs.existsSync(path.join(SD, 'mine', 'main.js')), 'the stories folder only read: nothing written into mine/');
+    });
+    await step('stories: the ping counts them, GET /api/stories (behind the password) says why one was left out', async () => {
+      const p = (await rq(P, 'GET', '/api/ping')).json();
+      ok(p.stories && p.stories.built === 2 && p.stories.left === 2 && p.stories.building === false, 'ping: stories { built 2, left 2, building false } (' + JSON.stringify(p.stories) + ')');
+      ok((await rq(P, 'GET', '/api/stories', undefined, {})).status === 401, '/api/stories without the password: 401');
+      const r = await rq(P, 'GET', '/api/stories'), st = r.json(), by = k => st.stories.find(x => x.key === k) || {};
+      ok(r.status === 200 && st.building === false && st.stories.length === 4, '/api/stories: 200, four folders');
+      ok(by('mine').status === 'built' && by('mine').fp === mine.fp && Array.isArray(by('mine').warnings), 'mine: built, its fp');
+      ok(by('broken').status === 'left' && /does not parse/.test(by('broken').error) && by('airports').status === 'left' && /story of the app's own/.test(by('airports').error), 'broken and airports: left, each with its reason');
+      ok((await rq(P, 'POST', '/api/stories', {})).status === 405, 'POST: 405');
+    });
+    await step('stories: a story\'s build is given PATH alone (no password, no other variable of the relay\'s)', async () => {
+      const e = await rq(P, 'GET', '/packages/envy/env.txt', undefined, {});
+      const [names, leak] = e.text.trim().split('|');
+      ok(e.status === 200 && names === 'PATH' && leak === 'false', 'the environment it saw: ' + JSON.stringify(e.text.trim()));
+    });
+    await step('stories: the cache in the temp folder, gone when the relay stops', async () => {
+      const cache = (/building them in (\S+)/.exec(R.out) || [])[1] || '';
+      ok(cache && fs.existsSync(path.join(cache, 'mine', 'mine', 'main.js')) && cache.startsWith(os.tmpdir()), 'built in ' + cache);
+      R.kill();
+      await new Promise(r => R.once('exit', r));
+      ok(!fs.existsSync(cache), 'gone after the relay stopped');
+    });
+    await step('stories: none built, or no --stories: the index is the file, byte for byte', async () => {
+      const r = await req('GET', '/packages/index.json');
+      ok(r.status === 200 && r.buf.equals(DISK), 'without --stories: the file');
+      const E = path.join(T, 'empty');
+      fs.mkdirSync(E);
+      const RE = await start(['--static', REPO, '--stories', E], {}, 60000);
+      const r2 = await rq(RE.port, 'GET', '/packages/index.json', undefined, {});
+      ok(r2.status === 200 && r2.buf.equals(DISK) && (await rq(RE.port, 'GET', '/api/ping', undefined, {})).json().stories.built === 0, 'an empty stories folder: the file, and built 0');
+      RE.kill();
+    });
+    await step('stories: COLLAB_STORIES, and <scenes>/.stories by default', async () => {
+      const RA = await start(['--static', REPO], { COLLAB_STORIES: SD }, 60000);
+      ok((await rq(RA.port, 'GET', '/packages/index.json', undefined, {})).json().packages.some(x => x.key === 'mine'), 'COLLAB_STORIES: mine listed');
+      RA.kill();
+      const SC = path.join(T, 'scenes2');
+      fs.mkdirSync(path.join(SC, '.stories'), { recursive: true });
+      copyExample(REPO, path.join(SC, '.stories'), 'ours');
+      const RB = await start(['--static', REPO, '--scenes', SC], {}, 60000);
+      ok((await rq(RB.port, 'GET', '/packages/ours/main.js', undefined, {})).status === 200 && (await rq(RB.port, 'GET', '/packages/index.json', undefined, {})).json().packages.some(x => x.key === 'ours'), '<scenes>/.stories: ours built and served');
+      const sl = (await rq(RB.port, 'GET', '/api/scenes', undefined, {})).json();
+      ok(Array.isArray(sl.scenes) && !sl.scenes.some(x => x.name === '.stories'), 'and .stories is no scene');
+      RB.kill();
+    });
+    await step('stories: --stories-check builds, says how each went and stops (1 when one was left out)', async () => {
+      const c = run(['--stories', SD, '--stories-check']);
+      ok(c.status === 1 && /story mine: built/.test(c.stdout) && /story broken: left out/.test(c.stdout) && /--stories-check: 2 built, 2 left out/.test(c.stdout) && !/relay listening/.test(c.stdout), '--stories-check: 1, each story\'s line (' + c.stdout.trim().split('\n').pop() + ')');
+      const G = path.join(T, 'good');
+      fs.mkdirSync(G); copyExample(REPO, G, 'mine');
+      const g = run(['--stories', G, '--stories-check']);
+      ok(g.status === 0 && /--stories-check: 1 built, 0 left out/.test(g.stdout), 'all built: 0');
+    });
+    await step('stories: with --bench-overlay, a page holding the overlay\'s cookie still sees them; the overlay refuses their keys', async () => {
+      const TV = fs.mkdtempSync(path.join(T, 'overlay-'));
+      const RV = await start(['--static', REPO, '--stories', SD, '--bench', '--bench-overlay', '--token', PASS, '--notes', TV], {}, 60000), V = RV.port;
+      try {
+        const idx = JSON.parse(DISK.toString()), E = JSON.parse(JSON.stringify(idx.packages.find(x => x.key === 'hello')));
+        const MAIN = Buffer.from(fs.readFileSync(path.join(REPO, 'packages', 'hello', 'main.js'), 'utf8') + '\n// stories overlay test\n');
+        E.files['main.js'] = fpOf(MAIN.toString('utf8'));
+        E.fp = fpOf(Object.entries(E.files).map(([p, v]) => p + ' ' + v).join('\n'));
+        E.bytes = Object.keys(E.files).reduce((n, p) => n + (p === 'main.js' ? MAIN.length : fs.statSync(path.join(REPO, 'packages', 'hello', p)).size), 0);
+        ok((await rq(V, 'POST', '/api/overlay/blob?name=main.js', MAIN, { ...H, 'Content-Type': 'application/octet-stream' })).status === 200, 'an upload of hello\'s main.js');
+        const c = await rq(V, 'POST', '/api/overlay/hello', { entry: E });
+        ok(c.status === 200, 'hello overlaid (' + c.status + ' ' + c.text.slice(0, 120) + ')');
+        const tok = (await rq(V, 'GET', '/api/bench/next?hs=ques0001&xr=&wait=0')).json().ov.tok;
+        const r = await rq(V, 'GET', '/packages/index.json', undefined, { Cookie: 'benchOv=' + tok }), j = r.json();
+        ok(r.headers['x-bench-overlay'] === '1' && j.packages.find(x => x.key === 'hello').fp === E.fp && j.packages.some(x => x.key === 'mine'), 'with the cookie: hello overlaid and mine listed');
+        const m = await rq(V, 'GET', '/packages/mine/main.js', undefined, { Cookie: 'benchOv=' + tok });
+        ok(m.status === 200 && m.text.includes("HOST.register('mine'"), 'and mine served');
+        const M = (await rq(V, 'GET', '/packages/index.json', undefined, {})).json().packages.find(x => x.key === 'mine');
+        const cm = await rq(V, 'POST', '/api/overlay/mine', { entry: M });
+        ok(cm.status === 409 && /not a package of this deploy/.test(cm.json().error), 'an overlay of mine: 409, not a package of this deploy');
+      } finally { RV.kill(); }
+    });
+  } finally {
+    if (R && R.exitCode === null) R.kill();
+    await sleep(300);
+    fs.rmSync(T, { recursive: true, force: true });
+  }
+}
+
+if (process.argv.includes('--stories')) {   // only the relay's own stories' steps
+  try { await storiesSteps(); } finally { await Promise.all(procs.filter(p => p.exitCode === null).map(p => new Promise(r => { p.on('exit', r); p.kill(); }))); }
+  console.log(`\n${passed} checks passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
 }
 
 if (process.argv.includes('--bench')) {   // only the headset bench's steps (v232)
@@ -4999,6 +5178,7 @@ if (me === 'hang') setInterval(() => {}, 1000);
   await netsSteps();
   await logsSteps();
   await benchSteps();
+  await storiesSteps();
   await videoSteps();
 
   await step('set lines: in order with the others, each key under its writer, +n more past the cap; a large set holds back no presence', async () => {

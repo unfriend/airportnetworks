@@ -3,6 +3,11 @@
 .git
 node_modules
 tools
+# (but the tools a relay's own stories are built with, relay/stories.mjs: the engine parts, the package scan and checks
+# with the template, the miniatures' build)
+!tools/engine
+!tools/packages
+!tools/lowpoly
 ikerdata
 docs
 relay/.lan

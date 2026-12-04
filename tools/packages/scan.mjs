@@ -4,6 +4,10 @@
 //                                   node tools/packages/scan.mjs --check  -> writes nothing; exits 1 when it is not
 //                                                                            current or a folder is left out
 //                                   --root <dir>: another copy of the app (a test's)
+//                                   --dir <folder> --print -> the index of the story folders in <folder> (a relay's own
+//                                     stories, relay/stories.mjs), as JSON on stdout (the lines saying why a folder is
+//                                     left out on stderr); nothing written. No order there, and a key of the app's own
+//                                     index (packages/index.json) is taken too
 // A folder is left out, with a line saying why, when its story.json is missing or wrong, its key is taken (a key of
 // stories/list.js) or reserved (a word the address uses: the list in SPEC.md), or it has no main.js. Each package's files
 // are fingerprinted as tools/release.mjs does a story's (index.html's HOST.fingerprint of the text; a binary file's bytes
@@ -18,10 +22,16 @@ import path from 'path';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
 
-const args = process.argv.slice(2), check = args.includes('--check');
-const ri = args.indexOf('--root');
+const args = process.argv.slice(2), check = args.includes('--check'), print = args.includes('--print');
+const ri = args.indexOf('--root'), di = args.indexOf('--dir');
 const root = ri >= 0 ? path.resolve(args[ri + 1]) : path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const dir = path.join(root, 'packages'), out = path.join(dir, 'index.json'), API = 1;
+// (--dir: another folder of story folders, printed and never written; the app's own packages/ stays where icons are looked up)
+const other = di >= 0 ? path.resolve(args[di + 1] || '.') : '';
+if (other && !print) { console.log('--dir goes with --print: the index of another folder is printed, never written'); process.exit(1); }
+if (check && print) { console.log('--check and --print: one or the other'); process.exit(1); }
+const own = path.join(root, 'packages'), dir = other || own, out = path.join(own, 'index.json'), API = 1;
+// (with --print the lines for people go to stderr, so stdout is the JSON alone)
+const say = print ? m => console.error(m) : m => console.log(m);
 function fingerprint(s) {
   let a = 0xdeadbeef, b = 0x41c6ce57;
   for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
@@ -41,6 +51,12 @@ const spec = fs.readFileSync(path.join(root, 'tools/packages/SPEC.md'), 'utf8');
 const words = (/never a word the address already uses \(([^)]*)\)/.exec(spec) || [])[1];
 if (!words) { console.log('tools/packages/SPEC.md has no list of the words the address uses'); process.exit(1); }
 const reserved = new Set([...words.matchAll(/`([a-z0-9-]+)`/g)].map(m => m[1]));
+// (--dir: the app's own packages are taken as well, as its index lists them)
+if (other) {
+  let gi = null;
+  try { gi = JSON.parse(fs.readFileSync(out, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { /* none: no package of the app's */ }
+  for (const p of (gi && Array.isArray(gi.packages) ? gi.packages : [])) if (p && typeof p.key === 'string') taken.add(p.key);
+}
 
 const KEY = /^[a-z][a-z0-9-]{1,30}$/, COL = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const str = v => typeof v === 'string', opt = f => v => v === undefined || f(v);
@@ -55,9 +71,12 @@ const readText = f => { try { return fs.readFileSync(f, 'utf8'); } catch (e) { r
 // the file a miniature's name points to (its package's minis file, or lowpoly.js for the shell's): whether it registers it
 function miniThere(v) {
   const k = v.split('.')[0];
-  let sj2 = null;
-  try { sj2 = JSON.parse(readText(path.join(dir, k, 'story.json')).replace(/^\uFEFF/, '')); } catch (e) { /* not a package */ }
-  const f = sj2 && MINIFILE.test(sj2.minis || '') ? path.join(dir, k, sj2.minis) : path.join(root, 'lowpoly.js');
+  let sj2 = null, at = dir;
+  // (--dir: one of that folder's stories, else one of the app's own packages)
+  for (const d of other ? [dir, own] : [dir]) {
+    try { sj2 = JSON.parse(readText(path.join(d, k, 'story.json')).replace(/^\uFEFF/, '')); at = d; break; } catch (e) { /* not a package */ }
+  }
+  const f = sj2 && MINIFILE.test(sj2.minis || '') ? path.join(at, k, sj2.minis) : path.join(root, 'lowpoly.js');
   return readText(f).includes(`LOWPOLY_MODELS[${JSON.stringify(v)}]`) || new RegExp(`(?:add|def)\\('${v.replace('.', '\\.')}'`).test(readText(f));
 }
 const mini = v => str(v) && MINI.test(v);
@@ -87,9 +106,9 @@ function files(base) {
 const left = [], entries = [];
 const dirs = fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name).sort() : [];
 for (const name of dirs) {
-  const base = path.join(dir, name), why = w => left.push(`left out packages/${name}/: ${w}`);
+  const base = path.join(dir, name), why = w => left.push(`left out ${other ? name : `packages/${name}`}/: ${w}`);
   if (!KEY.test(name)) { why('a key is a lower-case letter, then 1 to 30 lower-case letters, digits or -'); continue; }
-  if (taken.has(name)) { why(`${name} is a key of stories/list.js`); continue; }
+  if (taken.has(name)) { why(`${name} is ${other ? 'a key the app already uses (its own stories and packages)' : 'a key of stories/list.js'}`); continue; }
   if (reserved.has(name)) { why(`${name} is a word the address uses`); continue; }
   let sj;
   try { sj = JSON.parse(fs.readFileSync(path.join(base, 'story.json'), 'utf8').replace(/^﻿/, '')); } catch (e) { why(fs.existsSync(path.join(base, 'story.json')) ? 'its story.json is not JSON' : 'it has no story.json'); continue; }
@@ -102,14 +121,14 @@ for (const name of dirs) {
   if (sj.key !== name) { why(`story.json's key is ${JSON.stringify(sj.key)}, not the folder's name`); continue; }
   if (!fs.existsSync(path.join(base, 'main.js'))) { why('it has no main.js'); continue; }
   const f = files(base);
-  for (const r of f.deep) console.log(`packages/${name}/${r} is not listed: at most 4 folders deep`);
+  for (const r of f.deep) say(`${other ? name : `packages/${name}`}/${r} is not listed: at most 4 folders deep`);
   const fp = fingerprint(Object.entries(f.all).map(([p, v]) => p + ' ' + v).join('\n'));
   const bytes = Object.keys(f.all).reduce((n, r) => n + fs.statSync(path.join(base, r)).size, 0);
   entries.push({ ...sj, fp, bytes, files: f.all });
 }
 // the order (packages/order.json): its packages first, in its order, then the others by key
 let order = [];
-if (fs.existsSync(path.join(dir, 'order.json'))) {
+if (!other && fs.existsSync(path.join(dir, 'order.json'))) {
   let oj = null;
   try { oj = JSON.parse(fs.readFileSync(path.join(dir, 'order.json'), 'utf8').replace(/^\uFEFF/, '')); } catch (e) { /* below */ }
   if (!oj || !Array.isArray(oj.order) || !oj.order.every(k => typeof k === 'string' && KEY.test(k)) || new Set(oj.order).size !== oj.order.length) left.push('packages/order.json is not { "order": [<key>, ...] } with each key once');
@@ -122,14 +141,18 @@ if (fs.existsSync(path.join(dir, 'order.json'))) {
 }
 const rank = e => (order.includes(e.key) ? order.indexOf(e.key) : order.length);
 entries.sort((a, b) => rank(a) - rank(b) || (a.key < b.key ? -1 : 1));
-for (const l of left) console.log(l);
+for (const l of left) say(l);
 const text = JSON.stringify(order.length ? { api: API, order, packages: entries } : { api: API, packages: entries }, null, 2) + '\n';
-const had = (() => { try { return fs.readFileSync(out, 'utf8'); } catch (e) { return null; } })();
-const list = entries.map(e => e.key + (e.list === 'hidden' || e.list === 'experiments' ? ` (${e.list})` : '')).join(', ') || 'none';
-if (check) {
-  console.log(had === text ? `packages/index.json is current (${entries.length} packages: ${list})` : 'packages/index.json is out of date: run node tools/packages/scan.mjs');
-  process.exit(had === text && !left.length ? 0 : 1);
+// (--print: the JSON alone on stdout, and no process.exit, which could cut a long answer to a pipe short)
+if (print) { process.stdout.write(text); process.exitCode = left.length ? 1 : 0; } else written();
+function written() {
+  const had = (() => { try { return fs.readFileSync(out, 'utf8'); } catch (e) { return null; } })();
+  const list = entries.map(e => e.key + (e.list === 'hidden' || e.list === 'experiments' ? ` (${e.list})` : '')).join(', ') || 'none';
+  if (check) {
+    console.log(had === text ? `packages/index.json is current (${entries.length} packages: ${list})` : 'packages/index.json is out of date: run node tools/packages/scan.mjs');
+    process.exit(had === text && !left.length ? 0 : 1);
+  }
+  if (had !== text) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(out, text); }
+  console.log(`packages/index.json ${had === text ? 'is current' : 'written'} (${entries.length} packages: ${list})`);
+  process.exit(left.length ? 1 : 0);
 }
-if (had !== text) { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(out, text); }
-console.log(`packages/index.json ${had === text ? 'is current' : 'written'} (${entries.length} packages: ${list})`);
-process.exit(left.length ? 1 : 0);
