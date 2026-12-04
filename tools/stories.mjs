@@ -29,7 +29,7 @@ export function stories(root = HERE) {
   const L = Array.isArray(ctx.self.STORY_LIST) ? ctx.self.STORY_LIST : [], X = Array.isArray(ctx.self.STORY_EXTRA) ? ctx.self.STORY_EXTRA : [];
   const pkgMeta = k => json(at('packages', k, 'story.json'));
   // (the order: each story.json's own since 4 December 2026; before, packages/order.json, read for an old tree)
-  const placed = (has('packages') ? fs.readdirSync(at('packages')).sort() : []).map(k => [k, pkgMeta(k)]).filter(([, m]) => m && Number.isInteger(m.order));
+  const placed = (has('packages') ? fs.readdirSync(at('packages')).sort() : []).map(k => [k, pkgMeta(k)]).filter(([, m]) => m && Number.isInteger(m.order) && m.list !== 'hidden');
   const oj = placed.length ? null : json(at('packages', 'order.json'));
   const order = placed.length ? placed.sort(([a, x], [b, y]) => (!!x.intro - !!y.intro) || x.order - y.order || (a < b ? -1 : 1)).map(([k]) => k)
     : oj && Array.isArray(oj.order) ? oj.order.filter(k => typeof k === 'string') : [];

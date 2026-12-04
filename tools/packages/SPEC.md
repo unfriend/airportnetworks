@@ -132,8 +132,10 @@ new story's branch had to change): `"order"` in its `story.json`, a whole number
 so a new one fits between). The scan writes the index's `order`: the packages that have one, by it, ties by key, an
 introduction (`intro`) always last; the entries list those first, then the others by key, and leave the field out
 (the index's `order` carries it). The shell sorts `HOST.list` by it; the packages it names are the app's own (`app:
-true` in their list entries), built first by `tools/engine/all.mjs`. A package without `order` comes after, by key;
-`"list": "experiments"` puts it on the Experiments set. `version.json` lists no package.
+true` in their list entries), built first by `tools/engine/all.mjs`. A package without `order` is not one of the app's own:
+it shows as a plain package card after them, by key. An `order` also needs `needs` (`check.mjs` fails one without, the
+scan prints a line); a hidden story's `order` is left out of the index's. `"list": "experiments"` puts it on the
+Experiments set. `version.json` lists no package.
 
 ## The shell
 

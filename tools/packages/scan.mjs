@@ -109,8 +109,10 @@ for (const name of dirs) {
   const { order: place, ...rest } = sj;
   entries.push({ ...rest, fp, bytes, files: f.all, place });
 }
-// the order: the packages with an order in their story.json, by it, then by key; an introduction last
-const order = entries.filter(e => e.place !== undefined).sort((a, b) => (!!a.intro - !!b.intro) || a.place - b.place || (a.key < b.key ? -1 : 1)).map(e => e.key);
+// the order: the packages with an order in their story.json (a hidden one never), by it, then by key; an introduction
+// last. One with an order and no needs gets a line (check.mjs fails it): the shell guards its own stories only by needs.
+for (const e of entries) if (e.place !== undefined && e.needs === undefined) console.log(`packages/${e.key}/story.json has an order but no needs`);
+const order = entries.filter(e => e.place !== undefined && e.list !== 'hidden').sort((a, b) => (!!a.intro - !!b.intro) || a.place - b.place || (a.key < b.key ? -1 : 1)).map(e => e.key);
 for (const e of entries) delete e.place;
 const rank = e => (order.includes(e.key) ? order.indexOf(e.key) : order.length);
 entries.sort((a, b) => rank(a) - rank(b) || (a.key < b.key ? -1 : 1));

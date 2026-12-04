@@ -53,6 +53,7 @@ if (!meta) fail(`${key} is not a story of stories/list.js (STORY_EXTRA's pages s
 const wrap = !has('tools', key, 'build.mjs');
 if (wrap && !has('stories', key + '.js')) fail(`stories/${key}.js is not there`);
 if (has('packages', key)) fail(`packages/${key} is there already`);
+if (!has('packages', 'order.json')) fail('packages/order.json went on 4 December 2026 (each story.json\'s order since): this record tool reads an older tree only');
 const order = (JSON.parse(fs.readFileSync(at('packages/order.json'), 'utf8')).order || []);
 if (!order.includes(key)) fail(`packages/order.json does not name ${key}`);
 const shellN = +(/shell: \{ n: (\d+)/.exec(fs.readFileSync(at('index.html'), 'utf8')) || [])[1];
