@@ -104,14 +104,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "nmd.tower",
-      "needs": 270,
-      "fp": "b1952cb7de51e9f0",
-      "bytes": 5253573,
+      "needs": 282,
+      "engine": 1,
+      "fp": "b91f9e78fd59db9b",
+      "bytes": 5057533,
       "files": {
         "audio/narration.mp3": "2f06d429ae2161eb",
-        "main.js": "45b52d4c45d439d4",
+        "main.js": "68d6d14c6fac2c2f",
         "minis.js": "f8d703f3f0a478fb",
-        "story.json": "ffb1d0f1683c035e"
+        "story.json": "226f6fca97f91db8"
       }
     },
     {
@@ -134,14 +135,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "endo.syn",
-      "needs": 270,
-      "fp": "3f2f4c0d4ad4be40",
-      "bytes": 4779889,
+      "needs": 282,
+      "engine": 1,
+      "fp": "92b12282eaae037d",
+      "bytes": 4579175,
       "files": {
         "audio/narration.mp3": "fb647e0514771dfa",
-        "main.js": "eb1ae1e063b06c4b",
+        "main.js": "aeb9dc5dbe850c34",
         "minis.js": "c4f96aa455be6354",
-        "story.json": "57af49f66425a664"
+        "story.json": "7849cc72b657bd0b"
       }
     },
     {
@@ -164,14 +166,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "pet.scan",
-      "needs": 270,
-      "fp": "3f780ed26158b257",
-      "bytes": 3686772,
+      "needs": 282,
+      "engine": 1,
+      "fp": "4d2988456ea6c026",
+      "bytes": 3495577,
       "files": {
         "audio/narration.mp3": "cbd7cbd77e2046c6",
-        "main.js": "d2da492a5a5e3ff6",
+        "main.js": "3211c7fe583b6d3e",
         "minis.js": "57ece0619f2e8fe6",
-        "story.json": "a1f49b1848b0a479"
+        "story.json": "0214f644a1ad8021"
       }
     },
     {
@@ -349,15 +352,16 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "pass.fish",
-      "needs": 270,
-      "fp": "22c6c5741857273a",
-      "bytes": 7577065,
+      "needs": 282,
+      "engine": 1,
+      "fp": "1b98586790b65927",
+      "bytes": 7401545,
       "files": {
         "audio/narration-de.mp3": "1d3995bde9711a52",
         "audio/narration.mp3": "0c33c976e1f19b54",
-        "main.js": "52c857ab20525c97",
+        "main.js": "6f8ac60bdca95aa8",
         "minis.js": "66b58e9acbc896e9",
-        "story.json": "8be7e550f61f85ba"
+        "story.json": "bae5d33d60c86fc8"
       }
     },
     {
@@ -411,12 +415,13 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "cdk5.net",
-      "needs": 270,
-      "fp": "3ed8e332dc783d69",
-      "bytes": 8068628,
+      "needs": 282,
+      "engine": 1,
+      "fp": "3702aabe2e008df2",
+      "bytes": 7885819,
       "files": {
         "audio/narration.mp3": "84e570cc6556fce4",
-        "main.js": "390dea10bc9ef0c7",
+        "main.js": "3c228abed7209839",
         "minis.js": "ac9f43ba84e671b7",
         "models/bdnf.mol": "d1b2356d69acab28",
         "models/capn1.mol": "5a56714f7b78fe6e",
@@ -428,7 +433,7 @@
         "models/sema4d.mol": "026f9bfaa253c01d",
         "models/tau.mol": "db6d5a28fd4c063c",
         "models/trkb.mol": "ebf73783e9cd7c62",
-        "story.json": "3c910facada7d1fd"
+        "story.json": "5e3d920e76ba0fa7"
       }
     },
     {
@@ -451,9 +456,10 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "exposome.threads",
-      "needs": 270,
-      "fp": "973bd78a305cf7b5",
-      "bytes": 10270875,
+      "needs": 282,
+      "engine": 1,
+      "fp": "21ef81d78ba4d509",
+      "bytes": 10064957,
       "files": {
         "audio/narration.mp3": "1d82b44fc7892e18",
         "data/diseases.bin": "4d6333403113bf7e",
@@ -461,9 +467,9 @@
         "data/ppi.bin": "ba719a97bd364cc3",
         "data/targets.bin": "1b31c835fd84f5ac",
         "icon.png": "49469413291a69d5",
-        "main.js": "3c50169c25d17701",
+        "main.js": "6a62ee967e680ae3",
         "minis.js": "bb45f996703ed45e",
-        "story.json": "605b8339f56b3aef"
+        "story.json": "872d36845e0f6078"
       }
     },
     {
@@ -547,14 +553,15 @@
       "life": false,
       "list": "stories",
       "icon": "spatial.cell",
-      "needs": 270,
-      "fp": "9c1bb8b13abb1231",
-      "bytes": 16912520,
+      "needs": 282,
+      "engine": 1,
+      "fp": "5a9694cea9d21f91",
+      "bytes": 16706756,
       "files": {
         "audio/narration.mp3": "e81b0d96f86c37bd",
         "data/example.txt": "b2dfaa92699cd80d",
         "data/lookup.json": "785c12fae4328469",
-        "main.js": "59602b5056b2f1cf",
+        "main.js": "2171004472c03f02",
         "models/actin.mol": "0480e2bdb7510b92",
         "models/b2ar.mol": "797dba67cff0e8c5",
         "models/b2lig.mol": "7a30550ecf5cecd8",
@@ -576,7 +583,7 @@
         "models/tp53.mol": "bc2a746ffaee14c3",
         "models/tub.mol": "fade26a3876b8358",
         "models/ubq.mol": "c08acee7eced7cbc",
-        "story.json": "fd4fe03e4dc0c17d"
+        "story.json": "2449a430ed96af0e"
       }
     },
     {
@@ -599,14 +606,15 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "flock.flock",
-      "needs": 270,
-      "fp": "528b173bab66e922",
-      "bytes": 1032964,
+      "needs": 282,
+      "engine": 1,
+      "fp": "5b0aa567f1034466",
+      "bytes": 877047,
       "files": {
         "audio/narration.mp3": "e8062c756dc05e94",
-        "main.js": "4d63d0691c98b5bc",
+        "main.js": "336b337e0def4326",
         "minis.js": "f4bd30366c117992",
-        "story.json": "d20c10ca0fbc9207"
+        "story.json": "5cdeabf159c1d4b1"
       }
     },
     {
@@ -629,14 +637,15 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "robots.robots",
-      "needs": 270,
-      "fp": "cb186ac5999b8a0e",
-      "bytes": 1247335,
+      "needs": 282,
+      "engine": 1,
+      "fp": "2491e528c1009d05",
+      "bytes": 1097472,
       "files": {
         "audio/narration.mp3": "7b766e4d5f6856c9",
-        "main.js": "9b18eb45d658002e",
+        "main.js": "fba7afcdcf6f5745",
         "minis.js": "f3be0659550df328",
-        "story.json": "926e2650ff6baf12"
+        "story.json": "eb72771d6c655c49"
       }
     },
     {
@@ -660,14 +669,15 @@
       "minis": "minis.js",
       "icon": "tutorial.guide",
       "intro": true,
-      "needs": 270,
-      "fp": "4c04aa31ce8c7c1e",
-      "bytes": 2020157,
+      "needs": 282,
+      "engine": 1,
+      "fp": "d68b1a11691d9705",
+      "bytes": 1864523,
       "files": {
         "audio/narration.mp3": "02d8cefbeb8a6a18",
-        "main.js": "2689ce00d0ff2e1e",
+        "main.js": "9ec3042051e9efd2",
         "minis.js": "072fb82351997e7f",
-        "story.json": "262b19bc9bb5d2a3"
+        "story.json": "1dcd683c63a9dc6d"
       }
     },
     {
@@ -734,13 +744,14 @@
       "authors": "The app's authors",
       "life": false,
       "list": "experiments",
-      "needs": 270,
-      "fp": "56bace8b7e12000a",
-      "bytes": 2892967,
+      "needs": 282,
+      "engine": 1,
+      "fp": "f7e08d57c2563e1a",
+      "bytes": 2707440,
       "files": {
         "audio/narration.mp3": "715646de42957a09",
-        "main.js": "ecc28e14f4a4ffd3",
-        "story.json": "937300953de8fa35"
+        "main.js": "511b7c72190a3fe2",
+        "story.json": "c89f23b83f6301de"
       }
     },
     {
@@ -784,12 +795,13 @@
       "authors": "The app's authors",
       "life": false,
       "list": "hidden",
-      "needs": 270,
-      "fp": "a8ac3db6eaf2296d",
-      "bytes": 221988,
+      "needs": 282,
+      "engine": 1,
+      "fp": "1719ce25880fc421",
+      "bytes": 23192,
       "files": {
-        "main.js": "57aa596e8979bd63",
-        "story.json": "3b0a4ca909e78271"
+        "main.js": "97c5907e5527d7bb",
+        "story.json": "11d3659f875becaa"
       }
     },
     {

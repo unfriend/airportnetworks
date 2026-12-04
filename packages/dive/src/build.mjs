@@ -6,18 +6,22 @@
 // changes. micro's organs.js loses its harness gallery (as packages/pet/src/build.mjs cuts it); zoom's nucleus.js gives
 // only its top-level constants (its SETS.nucleus is never called).
 // usage: node packages/dive/src/build.mjs            -> writes packages/dive/main.js
-//        node packages/dive/src/build.mjs --check    -> exits 1 if main.js is out of date
+//        node packages/dive/src/build.mjs --check    -> exits 1 if main.js is out of date, or if the program the shell puts
+//                                                       together from it is not the whole program
+//        node packages/dive/src/build.mjs --full <file> -> writes the whole program to <file> (- : to the standard output)
 //        node packages/dive/src/build.mjs --harness  -> writes src/shots/bundle.js (the kit, REUSE and the sets alone,
 //                                                       for src/harness.html and src/test-dive.mjs; git-ignored), not main.js
-//        --out <file>: write main.js (or, with --harness, the bundle) there instead: a set builder's private build, e.g.
-//                      --out /tmp/.../dive/wp3/main.js; packages/dive/main.js is then left alone
+//        --out <file>: write the whole program (or, with --harness, the bundle) there instead: a set builder's private
+//                      build, e.g. --out /tmp/.../dive/wp3/main.js (as --full <file>); packages/dive/main.js is then left alone
 //        --root <dir>: the app's folder, when this one is not inside it (a copy elsewhere)
-// The built main.js holds everything it needs: the app's later changes to the engine reach it only when it is built again.
+// With story.json's engine (v276; docs/agents/shell.md, "Stories put together when they open") main.js is the story's own
+// code, which the shell puts together with its shared parts when the story opens: a change to a part reaches it with no
+// build. The writing, the check and the proof are tools/engine/story.mjs's, the end every story's build shares.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-const here = path.dirname(fileURLToPath(import.meta.url)), pkg = path.join(here, '..');
-const args = process.argv.slice(2), check = args.includes('--check'), harness = args.includes('--harness');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2), harness = args.includes('--harness');
 const ri = args.indexOf('--root'), oi = args.indexOf('--out');
 const fail = m => { console.log(m); process.exit(1); };
 if (oi >= 0 && !args[oi + 1]) fail('--out needs a file name');
@@ -25,7 +29,6 @@ const outArg = oi >= 0 ? path.resolve(args[oi + 1]) : null;
 // the sets, in this order in main.js: the numbers and the dive's helpers first, then the scale, the map data and the
 // levels from the Earth down (src/SPEC.md, section 12)
 const SET_FILES = ['facts', 'dive', 'scale', 'geodata', 'globe', 'region', 'city', 'park', 'picnic', 'body', 'liver', 'lobule', 'cell', 'nucleus', 'chromatin', 'helix'];
-const ENGINE = ['e2_scene', 'e3_story', 'e4_explore', 'e5_xr', 'e6_panels', 'e7_app'];
 // other stories' files, pasted unchanged (src/SPEC.md, section 5): name, the files (from the app's folder), what the
 // function gives back (lbi's body.js is not among them: the person is body.js's own, from its proportions only, WP5)
 const REUSE = [
@@ -33,23 +36,17 @@ const REUSE = [
   { name: 'MICRO_ORGANS', files: ['packages/micro/src/sets/organs.js'], give: 'ORGAN3D', cut: "\n// the harness's gallery of the models" },
   { name: 'ZOOM_NUCLEUS', files: ['packages/zoom/src/sets/nucleus.js'], give: '{ ZN_MB, ZN_RADIAL, ZN_NOR, ZN_DIM, ZN_NAME }' },
 ];
-// the app's folder: --root, or the first folder up from here that holds tools/engine/parts.mjs
+// the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs
 let root = ri >= 0 ? path.resolve(args[ri + 1] || '.') : here;
-while (!fs.existsSync(path.join(root, 'tools', 'engine', 'parts.mjs'))) {
+while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
   const up = path.dirname(root);
-  if (ri >= 0 || up === root) fail('No tools/engine/parts.mjs found: build inside the app\'s folder (or give it with --root <dir>).');
+  if (ri >= 0 || up === root) fail('No tools/engine/story.mjs found: build inside the app\'s folder (or give it with --root <dir>).');
   root = up;
 }
-const { expand } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'parts.mjs')).href);
-// the key: story.json's, beside this folder
-let sj;
-try { sj = JSON.parse(fs.readFileSync(path.join(pkg, 'story.json'), 'utf8').replace(/^﻿/, '')); }
-catch (e) { fail(`No story.json in ${pkg}: write packages/<key>/story.json first (tools/packages/SPEC.md).`); }
-const KEY = sj && sj.key;
-if (!/^[a-z][a-z0-9-]{1,30}$/.test(KEY || '')) fail('story.json\'s key is not a key: a lower-case letter, then 1 to 30 lower-case letters, digits or -.');
-if (path.basename(pkg) !== KEY) fail(`story.json's key is ${KEY}, but its folder is ${path.basename(pkg)}.`);
+const { build } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
 const read = f => fs.readFileSync(path.join(here, f), 'utf8');
 const noExport = t => t.replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, '');
+// the kit, for the harness's bundle alone (main.js's is story.mjs's; the same replaces as late.mjs's kitText)
 const kit = fs.readFileSync(path.join(root, 'tools', 'engine', 'kit.js'), 'utf8')
   .replace("if (typeof module !== 'undefined') module.exports = { makeKit };\n", '')
   .replace(/^(\/\/.*\n)+/, '// Shared helpers for the 3D sets (the tour\'s kit): makeKit(THREE) returns K.\n');
@@ -73,14 +70,5 @@ if (harness) {
   console.log(`wrote ${path.relative(root, out) || out} (${(fs.statSync(out).size / 1024).toFixed(0)} KB)`);
   process.exit(0);
 }
-let out = expand(read('engine/e1_head.js'), 'e1_head').split('@@KEY@@').join(KEY).replace('//@@KIT@@\n', () => kit).replace('//@@SETS@@\n', () => sets);
-for (const f of ENGINE) out += expand(read(`engine/${f}.js`), f);
-const target = outArg || path.join(pkg, 'main.js'), name = outArg ? target : `packages/${KEY}/main.js`;
-if (check) {
-  const same = fs.existsSync(target) && fs.readFileSync(target, 'utf8') === out;
-  console.log(same ? `${name} is up to date` : `${name} is out of date: run node packages/${KEY}/src/build.mjs`);
-  process.exit(same ? 0 : 1);
-}
-fs.mkdirSync(path.dirname(target), { recursive: true });
-fs.writeFileSync(target, out);
-console.log(`wrote ${name} (${(out.length / 1024).toFixed(0)} KB)${outArg ? '' : '; then node tools/packages/scan.mjs'}`);
+// (--out without --harness: the whole program there, as --full)
+build({ src: here, sets, args: outArg ? ['--full', outArg] : args });

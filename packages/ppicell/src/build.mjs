@@ -3,48 +3,34 @@
 // (docs/agents/stories.md). This folder is the package's src/: packages/<key>/src/build.mjs writes packages/<key>/main.js,
 // with the key of packages/<key>/story.json.
 // usage: node packages/<key>/src/build.mjs          -> writes packages/<key>/main.js
-//        node packages/<key>/src/build.mjs --check  -> exits 1 if main.js is out of date
+//        node packages/<key>/src/build.mjs --check  -> exits 1 if main.js is out of date (with story.json's engine: or if the
+//                                                      program the shell puts together from it is not the whole program)
+//        node packages/<key>/src/build.mjs --full <file> -> writes the whole program to <file> (- : to the standard output)
 //        --root <dir>: the app's folder, when this one is not inside it (a copy elsewhere)
-// The built main.js holds everything it needs: the app's later changes to the engine reach it only when it is built again.
+// With story.json's engine (v276; docs/agents/shell.md, "Stories put together when they open") main.js is the story's own
+// code, which the shell puts together with its shared parts when the story opens: a change to a part reaches it with no
+// build. Without, main.js holds everything, and the app's later changes reach it only when it is built again. The writing,
+// the check and the proof are tools/engine/story.mjs's, the end every story's build shares.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url)), pkg = path.join(here, '..');
-const args = process.argv.slice(2), check = args.includes('--check'), ri = args.indexOf('--root');
+const args = process.argv.slice(2), ri = args.indexOf('--root');
 const fail = m => { console.log(m); process.exit(1); };
 // the sets, in the order the story uses them (sets/<name>.js; a file of helpers the sets share goes first)
 const SET_FILES = ['data', 'pdata', 'sides', 'psides', 'pnet', 'pwiz', 'pathways', 'structs', 'models', 'cell', 'ball', 'crowd', 'balls', 'walls', 'lens', 'sites', 'next'];
 const ENGINE = ['e2_scene', 'e3_story', 'e4_explore', 'e4b_network', 'e5_xr', 'e6_panels', 'e7_app'];
-// the app's folder: --root, or the first folder up from here that holds tools/engine/parts.mjs
+// the app's folder: --root, or the first folder up from here that holds tools/engine/story.mjs
 let root = ri >= 0 ? path.resolve(args[ri + 1] || '.') : here;
-while (!fs.existsSync(path.join(root, 'tools', 'engine', 'parts.mjs'))) {
+while (!fs.existsSync(path.join(root, 'tools', 'engine', 'story.mjs'))) {
   const up = path.dirname(root);
-  if (ri >= 0 || up === root) fail('No tools/engine/parts.mjs found: build inside the app\'s folder (or give it with --root <dir>).');
+  if (ri >= 0 || up === root) fail('No tools/engine/story.mjs found: build inside the app\'s folder (or give it with --root <dir>).');
   root = up;
 }
-const { expand } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'parts.mjs')).href);
-// the key: story.json's, beside this folder (tools/packages/template has none: copy it to packages/<key>/src/ first)
-let sj;
-try { sj = JSON.parse(fs.readFileSync(path.join(pkg, 'story.json'), 'utf8').replace(/^﻿/, '')); }
-catch (e) { fail(`No story.json in ${pkg}: copy this folder to packages/<key>/src/ and write packages/<key>/story.json first (tools/packages/SPEC.md).`); }
-const KEY = sj && sj.key;
-if (!/^[a-z][a-z0-9-]{1,30}$/.test(KEY || '')) fail('story.json\'s key is not a key: a lower-case letter, then 1 to 30 lower-case letters, digits or -.');
-if (path.basename(pkg) !== KEY) fail(`story.json's key is ${KEY}, but its folder is ${path.basename(pkg)}.`);
+const { build } = await import(pathToFileURL(path.join(root, 'tools', 'engine', 'story.mjs')).href);
 const read = f => fs.readFileSync(path.join(here, f), 'utf8');
-const kit = fs.readFileSync(path.join(root, 'tools', 'engine', 'kit.js'), 'utf8')
-  .replace("if (typeof module !== 'undefined') module.exports = { makeKit };\n", '')
-  .replace(/^(\/\/.*\n)+/, '// Shared helpers for the 3D sets (the tour\'s kit): makeKit(THREE) returns K.\n');
 // (a helper's Node export, for testing it with node, goes: in the story it is a plain constant inside the closure)
 // (v225) every model's credit from models/index.json (tools/mol/build.py's manifest), for sets/models.js's MOL_CREDITS
 const credits = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(pkg, 'models', 'index.json'), 'utf8')).models.map(m => [m.name, m.credit]));
 const sets = SET_FILES.map(f => read(`sets/${f}.js`).replace('/*@@MOL_CREDITS@@*/{}', () => JSON.stringify(credits)).replace(/^if \(typeof module !== 'undefined'\) module\.exports = .*\n/m, '').trimEnd() + '\n\n').join('');
-let out = expand(read('engine/e1_head.js'), 'e1_head').split('@@KEY@@').join(KEY).replace('//@@KIT@@\n', () => kit).replace('//@@SETS@@\n', () => sets);
-for (const f of ENGINE) out += expand(read(`engine/${f}.js`), f);
-const target = path.join(pkg, 'main.js'), name = `packages/${KEY}/main.js`;
-if (check) {
-  const same = fs.existsSync(target) && fs.readFileSync(target, 'utf8') === out;
-  console.log(same ? `${name} is up to date` : `${name} is out of date: run node packages/${KEY}/src/build.mjs`);
-  process.exit(same ? 0 : 1);
-}
-fs.writeFileSync(target, out);
-console.log(`wrote ${name} (${(out.length / 1024).toFixed(0)} KB); then node tools/packages/scan.mjs`);
+build({ src: here, sets, engine: ENGINE, args });

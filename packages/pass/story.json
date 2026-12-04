@@ -19,5 +19,6 @@
   "minis": "minis.js",
   "icon": "pass.fish",
   "order": 110,
-  "needs": 270
+  "needs": 282,
+  "engine": 1
 }

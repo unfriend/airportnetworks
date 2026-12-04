@@ -3,11 +3,16 @@
 // sets and the engine parts in this folder.
 // usage (from the repository root): node packages/pass/src/build.mjs        -> writes packages/pass/main.js (and gen/, for the harness)
 //                                   node packages/pass/src/build.mjs --check -> exits 1 if packages/pass/main.js is out of date
+//                                   node packages/pass/src/build.mjs --full <file> -> the whole program to <file>
+// main.js is the story's own code, which the shell puts together with its shared parts and the kit when the story opens
+// (story.json's engine; docs/agents/shell.md, "Stories put together when they open"): a change to a part reaches it with no
+// build. Writing it, --check (which also proves the program put together is the whole program) and --full are
+// tools/engine/story.mjs's, the end every story's build shares.
 // Rebuild after any change to packages/airports/src/sets/model.js or packages/spatial/src/sets/model.js too: the globe and the cell come from there.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { expand } from '../../../tools/engine/parts.mjs';
+import { build } from '../../../tools/engine/story.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '../../..');
 // (a path starting '../' is read from tools/: '../engine/kit.js' the shared kit, '../../packages/<key>/src/...' another
 // story's shared set; this story's own from here)
@@ -102,20 +107,11 @@ ${o.glue}return { ${o.out} };
 const gen = ORIGINALS.map(original);
 
 // ---------------------------------------------------------------- the story
-let kit = read('../engine/kit.js')
-  .replace("if (typeof module !== 'undefined') module.exports = { makeKit };\n", '')
-  .replace(/^(\/\/.*\n)+/, '// Shared helpers for the 3D sets (the tour\'s kit): makeKit(THREE) returns K.\n');
 const sets = gen.join('\n') + '\n' + SET_FILES.map(f => read(`sets/${f}.js`).trimEnd() + '\n\n').join('');
-let out = expand(read('engine/e1_head.js'), 'e1_head').replace('//@@KIT@@\n', () => kit).replace('//@@SETS@@\n', () => sets);
-for (const f of ENGINE) out += expand(read(`engine/${f}.js`), f);
-const target = path.join(root, 'packages/pass/main.js');
-if (process.argv.includes('--check')) {
-  const same = fs.existsSync(target) && fs.readFileSync(target, 'utf8') === out;
-  console.log(same ? 'packages/pass/main.js is up to date' : 'packages/pass/main.js is out of date: run node packages/pass/src/build.mjs');
-  process.exit(same ? 0 : 1);
+// (the harness loads the cut-out originals from gen/, which is not committed: a plain build writes them, for the harness)
+if (!process.argv.includes('--check') && !process.argv.includes('--full')) {
+  fs.mkdirSync(path.join(here, 'gen'), { recursive: true });
+  ORIGINALS.forEach((o, k) => fs.writeFileSync(path.join(here, `gen/${o.name.toLowerCase().replace('pass_', '')}.js`), gen[k]));
+  console.log('wrote packages/pass/src/gen/');
 }
-// (the harness loads the cut-out originals from gen/, which is not committed: run this before using the harness)
-fs.mkdirSync(path.join(here, 'gen'), { recursive: true });
-ORIGINALS.forEach((o, k) => fs.writeFileSync(path.join(here, `gen/${o.name.toLowerCase().replace('pass_', '')}.js`), gen[k]));
-fs.writeFileSync(target, out);
-console.log(`wrote packages/pass/main.js (${(out.length / 1024).toFixed(0)} KB) and packages/pass/src/gen/`);
+build({ src: here, sets, engine: ENGINE });

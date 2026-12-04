@@ -12,5 +12,6 @@
   "authors": "The app's authors",
   "life": false,
   "list": "hidden",
-  "needs": 270
+  "needs": 282,
+  "engine": 1
 }

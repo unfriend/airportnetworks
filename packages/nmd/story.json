@@ -19,5 +19,6 @@
   "minis": "minis.js",
   "icon": "nmd.tower",
   "order": 30,
-  "needs": 270
+  "needs": 282,
+  "engine": 1
 }
