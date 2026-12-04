@@ -9,10 +9,10 @@ const XR = { landN: 0, fontOK: 0, clear: true, inStory: false, stories: true, ma
 const GL = { get renderer() { return HOST.renderer; }, get rig() { return H.rig; } };
 let XR_HERE = '';
 // (Back to the story, and a press on its own card: v270, hosted in a story's frame, that story's way back (its hook's back,
-// xrLandingClose); bare, no story behind the cards: nothing. The cards set no P.fb or P.tick, so panelTick never fades)
+// xrLandingClose); bare, no story behind the cards: nothing. The cards set no P.fb or P.tick, so panelTick never fades;
+// (v273) their light alone is sent as bands (P.hb: the pasted panelSend and panelPatch)
 function xrLandingClose() { if (H.mode === 'hosted' && typeof H.back === 'function') H.back(); }
 function panelFade() { return null; }
-function panelSend() {}
 // The parts of tools/engine/e5_xr.js the home pastes (tools/home/build.mjs): what a shared room's circles say of the cards.
 // a headset in a shared room (the shell's HOST.room): no Stories screen there, a story runs only at its station (reached
 // by walking into its circle), and away from one it is hidden, not pointable, paused and silent. A shell without
@@ -135,7 +135,10 @@ function makePanel(w, h, mw, draw, sig) {
 // the menu's Story tab shows the story's two panels, so those go on while it does: HOST.collab.mirroring, and a shell
 // without it keeps them going); a card of the Stories screen not drawn yet waits its turn, two first draws a frame at
 // most (XR.landN, counted from xrUpdate), so opening the screen is not sixteen cards and 35 MB in one frame; and a text
-// fade alone sends only the rows that moved (panelFade, panelSend)
+// fade alone sends only the rows that moved (panelFade, panelSend); (v273) on a panel with P.hb (a Stories card: the bands
+// its light, the outline, is drawn in), a change of what is pointed at alone is painted whole (a clipped stroke comes out a
+// shade different) but sends only those bands, the rest being as it was: a card lit as the screen opened was a whole card
+// sent in that frame, a missed frame on the Quest 3 with two of them
 function panelTick(P, now, force) {
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) return;
   if (!force && now - P.t < 60) return;   // (the throttle before the signature: P.sig() builds a string each call)
@@ -143,8 +146,9 @@ function panelTick(P, now, force) {
   if (s === P.last) { P.t = now; return; }   // (v236: the throttle counts from this look too, or an unchanged panel built its signature every frame)
   if (P.cap && !P.nd && !force && XR.landN >= 2) return;
   P.t = now;
-  const R = P.last && base === P.base ? (P.fb ? panelFade(P) : P.tick ? [P.tick] : null) : null, clip = R && P.fb;   // (P.tick: the foot's clock, v236)
-  P.last = s; P.base = base; P.fb = null;
+  const lit = !!(P.hb && P.nd && P.last && sg === P.sg && XR.fontOK === P.fo && P.hover !== P.hv);   // (the light alone changed)
+  const R = lit ? P.hb : P.last && base === P.base ? (P.fb ? panelFade(P) : P.tick ? [P.tick] : null) : null, clip = R && P.fb;   // (P.tick: the foot's clock, v236)
+  P.last = s; P.base = base; P.fb = null; P.sg = sg; P.fo = XR.fontOK; P.hv = P.hover;
   const ctx = P.ctx;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // (v236) a fade alone is painted only inside its bands too (clipped; the drawing calls all run, so P.regions and P.fb
@@ -166,12 +170,43 @@ function panelPaint(ctx, P) {
   ctx.fill();
   P.draw(ctx, P);
 }
+let FADECV = null;
+// the rows panelFade found, copied from the card's canvas to a small one and sent as they are
+function panelSend(P, R) {
+  const cv = FADECV = FADECV || document.createElement('canvas');
+  R.forEach((r, k) => {
+    if (cv.width !== r[2] || cv.height !== r[3]) { cv.width = r[2]; cv.height = r[3]; }
+    const c = cv.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, r[2], r[3]); c.drawImage(P.cv, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]);
+    panelPatch(P, cv, r[0], r[1], k < R.length - 1);   // (its mipmaps made once, after the last)
+  });
+  P.faded = (P.faded || 0) + 1;
+}
+// a part of a panel (a canvas of its size, drawn at x, y on the panel's) sent to its texture on its own (texSubImage2D,
+// then its mipmaps), not the whole card. A texture not on the GPU yet, or with the whole card still to go there, takes
+// it as it goes; one without WebGL2 (a mipmapped texture of any size) is sent whole
+function panelPatch(P, cv, x, y, noMip) {
+  const R = GL.renderer, T = P.tex;
+  try {
+    const gl = R.getContext(), pr = R.properties.get(T), wt = pr && pr.__webglTexture;
+    if (!wt || pr.__version !== T.version) return;   // (its upload to come carries the card as it is now)
+    if (!R.capabilities.isWebGL2) { T.needsUpdate = true; return; }
+    R.state.bindTexture(gl.TEXTURE_2D, wt);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, T.flipY ? P.h - y - cv.height : y, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+    if (!noMip && T.generateMipmaps && T.minFilter !== THREE.NearestFilter && T.minFilter !== THREE.LinearFilter) gl.generateMipmap(gl.TEXTURE_2D);
+    P.patched = (P.patched || 0) + 1;
+    P.patchPx = (P.patchPx || 0) + cv.width * cv.height;
+  } catch (e) { T.needsUpdate = true; }
+}
+
 // ------------------------------------------------------- headset landing --
 // The Stories screen in the headset: a title panel and one card per story,
 // in two rows on an arc in front of you while the story itself is hidden.
 // Its heights over your eyes (the rig): the header's middle, and the middles of the cards' two rows (0.461 m tall,
 // 0.05 m apart, the upper one's top 0.03 m under the header), so it reaches from 0.56 m above your eyes to 0.61 m below
-const XR_LAND = { head: 0.475, rows: [0.13, -0.38] };
+// hb: the bands of a card (640 x 820) its light is drawn in, its outline and colour bar (drawLandCard; panelTick, v273)
+const XR_LAND = { head: 0.475, rows: [0.13, -0.38], hb: [[0, 0, 640, 32], [0, 788, 640, 32], [0, 32, 32, 756], [608, 32, 32, 756]] };
 // One card per story, 0.36 m wide, in two rows on one arc, as the All stories circle's icon has them: the first half of
 // the stories (rounded up) in the upper row, in the list's order, the rest under them, a shorter row centred. In a row
 // neighbours stand 0.381 m apart and the outer ones at most 62° to the side (eight: 0.306 rad apart at 1.25 m), never
@@ -192,6 +227,7 @@ function xrLandingCards() {
     const row = k < per ? 0 : 1, m = row ? n - per : per, a = (k - row * per - (m - 1) / 2) * step;
     const P = makePanel(640, 820, 0.36, (ctx, P) => drawLandCard(ctx, P, s), () => 'c' + (s.key === XR_HERE ? XR.inStory : '') + s.key);
     P.cap = true;   // (a card: shown once drawn, its first draw at most two a frame; panelTick)
+    P.hb = XR_LAND.hb;   // (lit or not: only its outline's bands painted and sent, v273)
     P.mesh.position.set(Math.sin(a) * d, XR_LAND.rows[row], -Math.cos(a) * d);
     P.mesh.rotation.y = -a;
     XR.landGroup.add(P.mesh); XR.land.push(P); XR.panels.push(P);
@@ -251,6 +287,7 @@ Object.assign(H, {
   warm: true, wCur: null, wAt: 0, wLast: 0, wMin: 0, wGap: 0, wUp: null, wK: 0, wSweep: 0, wDraws: 0, wUploads: 0,   // (v271: warm)
   wJob: null, wWhy: '', sel: [false, false],   // (v271: the story's own build check, why the last due step waited, a pinch or grip held)
   wHeld: [0, 0], wHold: null,   // (v272: when each hand's unbroken hold was first seen, 0 none; the hold limit's test and bench value, null WARM.hold)
+  wPrime: null, wPrimes: 0,   // (v273: the card drawn unseen this frame, put back at the next; how many so far)
 });
 const FRESH = 250;   // (ms: a hover older than this is gone; a press and its release must find the same card's region)
 const AWAY_MS = 3000;   // (the headset off for longer: a new wearer, placed in front again; as XR_AWAY_MS)
@@ -325,12 +362,15 @@ function drawHead(ctx, P) {
 }
 // the cards off whatever holds them (a story's rig, the home's own) and hidden, kept for the next opening (v270)
 function hideCards() {
+  unprime();
   const g = XR.landGroup;
   if (g && g.parent) g.parent.remove(g);
   for (const P of XR.land) { P.want = false; P.hover = null; P.mesh.visible = false; }
 }
+// (v273) the card warmTick drew unseen in the last frame, as it was again (warmTick's prime step)
+function unprime() { const P = H.wPrime; if (!P) return; H.wPrime = null; P.mesh.material.opacity = 1; P.mesh.frustumCulled = true; }
 function freeCards() {
-  dropKept();
+  unprime(); dropKept();
   for (const P of XR.land) {
     if (P.mesh.parent) P.mesh.parent.remove(P.mesh);
     P.tex.dispose(); P.mesh.geometry.dispose(); P.mesh.material.dispose();
@@ -518,6 +558,7 @@ function loop(t, f) {
     P.hover = hv; P.want = H.show;
     panelTick(P, now);
     P.mesh.visible = H.show && (!P.cap || P.nd > 0);
+    if (P.mesh.visible) P.wUsed = P.tex.version;   // (v273: drawn by the renderer as it is now)
   }
   H.stars.visible = XR.clear;
   if (H.msg && now - H.msgAt > 12000) H.msg = '';
@@ -562,7 +603,7 @@ function enterBare(s, why) {
   listenSession(s);
   H.mode = 'bare';
   r.setAnimationLoop(loop);
-  HOST.setUrl(true);
+  HOST.setUrl(true, 'now');   // (v273: at once, as the session starts; later in a session the address waits for its end)
   if (why) say(why);
   return true;
 }
@@ -641,12 +682,14 @@ function hosted(hook) {
   if (XR.landRev !== HOST.listRev && XR.landGroup) quietly(xrLandingCards);
   XR.landN = 0;
   const now = performance.now();
+  unprime();   // (v273: warmTick's unseen draw lasts one frame)
   for (const P of XR.land) {
     let hv = null;
     for (let i = 0; i < 2; i++) { const h = H.hov[i]; if (h && h.P === P && h.r && fresh(h)) hv = h.r.id; }
     P.hover = hv; P.want = H.show;
     panelTick(P, now);
     P.mesh.visible = H.show && (!P.cap || P.nd > 0);
+    if (P.mesh.visible) P.wUsed = P.tex.version;   // (v273: drawn by the renderer as it is now)
   }
   if (H.msg && now - H.msgAt > 12000) H.msg = '';
   // (5) the next frame's rays ask afresh
@@ -709,7 +752,7 @@ function warmTick(s, now, away) {
   // drawn yet, or drawn and not sent; else, now and then, the next card looked at again
   let P = H.wUp, sweep = false;
   if (P && !(XR.land.includes(P) && P.nd && !onGpu(P))) P = H.wUp = null;
-  if (!P) for (const Q of XR.land) if (!Q.wBad && (!Q.nd || !onGpu(Q))) { P = Q; break; }
+  if (!P) for (const Q of XR.land) if (!Q.wBad && (!Q.nd || !onGpu(Q) || Q.wUsed !== Q.tex.version)) { P = Q; break; }
   if (!P) { if (now < H.wSweep) return; sweep = true; P = XR.land[H.wK % XR.land.length]; if (P.wBad) { H.wK++; return; } }
   const fr = s && s.frameRate > 0 ? 1000 / s.frameRate : 0, per = Math.max(H.wMin, 0.9 * fr);
   if (!(dt > 0 && dt < per * WARM.slow + 1)) { H.wWhy = 'late'; return; }   // (only after a frame that came on time)
@@ -720,6 +763,13 @@ function warmTick(s, now, away) {
   H.wWhy = '';
   if (sweep) { H.wSweep = now + WARM.sweep; H.wK++; }
   if (P.nd && !onGpu(P)) { H.wUp = null; quietly(() => HOST.renderer.initTexture(P.tex)); H.wUploads++; H.wGap = 0; return; }
+  // (v273) sent and never drawn by the renderer as it is now: drawn once, unseen (opacity 0, nothing written, wherever the
+  // head looks), in this frame's render; hosted() puts it back at the next. On the Quest 3 a fresh page's first opening drew
+  // all seventeen for the first time in one frame (the render 3.4 to 3.8 ms, the frame after 25 to 27 ms; part 9)
+  if (P.nd && !sweep && P.wUsed !== P.tex.version) {
+    const m = P.mesh; m.material.opacity = 0; m.frustumCulled = false; m.visible = true;
+    P.wUsed = P.tex.version; H.wPrime = P; H.wPrimes++; H.wGap = 0; return;
+  }
   const nd = P.nd || 0;
   P.want = true;
   // (a card whose draw throws is left out from then on, the others warmed; its signature forgotten, so the opening tries it)
@@ -822,6 +872,7 @@ function state() {
     // (v271) the warming: on (the switch), done (cards drawn and on the graphics chip) of the cards, its steps so far, why
     // the last step due waited ('' none: late, font, hands, story, build), cards whose draw failed
     warm: { on: H.warm !== false, done: XR.land.filter(P => P.nd > 0 && onGpu(P)).length, of: XR.land.length, draws: H.wDraws, uploads: H.wUploads,
+      used: XR.land.filter(P => P.nd > 0 && P.wUsed === P.tex.version).length, primes: H.wPrimes,   // (v273: drawn by the renderer as they are, the unseen draws so far)
       why: H.wWhy, bad: XR.land.filter(P => P.wBad).length } };
 }
 

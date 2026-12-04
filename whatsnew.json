@@ -1,12 +1,14 @@
 {
-  "version": "networks-v272",
+  "version": "networks-v273",
   "date": "2026-12-04",
   "new": [
-    "In a headset, Stories now opens at once the first time too. While a story plays, the app gets its Stories cards ready in the background, one small step every few frames. Measured on the Quest: with the cards ready, the first opening draws no card at all, and getting them ready costs a playing story very little (in the one measurement, a slightly slower worst frame now and then for the second and a half it takes).",
-    "In v271 that background work never started while a pinch or trigger read as held, as it did on a headset lying on a table (why is not known; hands resting out of the cameras' view might look the same, which has not been seen). Now a hold only makes it wait a few seconds.",
-    "The note for v270 said Stories opened at once in every story. That was true only from the second time: the first time after starting inside a story, the cards were still being made, and you could see a short stutter.",
-    "The same happens after a story from the other set of cards (Experiments, or back): its cards are made ready again in the background a moment after the story starts.",
-    "The cards look as before. Apart from the dive, no story was rebuilt.",
+    "In a headset, Stories now opens without the one slow frame it always had. At that moment the app changed the page's address and title, and the headset's browser paid for it with a missed frame. Measured on the Quest: the opening's slowest frame went from 16 to 19 ms to 8 to 10 ms (a frame has 8.3 ms). Back to the story is mostly smooth too.",
+    "While you are in the headset, the browser's address now stays as it was when you entered, and changes to where you are when you leave the headset. In a shared room it changes at once, as before.",
+    "On a freshly loaded page the first opening had a second, bigger stutter: the headset was drawing the cards for the very first time. The app now draws each card once while the story plays, where you cannot see it. Tried on the Quest with a stand-in: from 25 ms to 9 ms.",
+    "A card lit by your pointer is now updated only along its outline, not as a whole picture.",
+    "Stories is ready the first time too (new in v272): while a story plays, the app gets its cards ready in the background, one small step every few frames. Measured on the Quest as it lay on the table: the cards were made ready by themselves, and the first opening drew no card at all.",
+    "A trigger, grip or pinch held makes that background work wait at most 5 seconds (also new in v272). On a headset lying on a table a pinch read as held the whole time, and the cards were never made ready before.",
+    "The cards and stories look as before. Every story's file was rebuilt for a small shared change, so a headset fetches them again once.",
     "All the way in (the dive): its slowest stretch, the liver lobules and the cells after them, now draws faster. On the Quest a frame there took 16 to 17 ms and now takes 10 to 12; the whole story misses less than half as many frames as before.",
     "One thing in the dive looks different, as you chose from the pictures (C1): the small painted mitochondria on the lobules' floor appear a little later in the zoom, for about nine seconds. Everything else in the dive is drawn exactly as before."
   ],
@@ -19,9 +21,10 @@
     "Play All the way in through the liver lobules and into the cells: it should judder less than before. The only change to the picture is that the mitochondria on the lobules' floor come in a little later."
   ],
   "untested": [
-    "This version's fix has not been measured yet. The numbers above are from v271 on the Quest, with the held pinch hidden from it by the test script.",
-    "One frame of 15 to 34 ms is still there at every opening of Stories. The cards are not its cause; what is has not been found.",
-    "Nobody has worn the headset for any of this: how the first opening feels, and how hands at rest or a real pinch behave, only a person can tell.",
+    "The cards drawn unseen ahead of time and the outline-only update of a lit card can only be measured on the Quest once this version is on the test site. The address fix was measured there with a test script standing in for it.",
+    "Back to the story still had one slow frame in about one closing in five on the Quest. Why has not been found.",
+    "The openings were measured without a real press: its click sound and buzz were not part of them.",
+    "Nobody has worn the headset for any of this: how opening Stories feels, and how a real pinch, grip or hands at rest behave, only a person can tell.",
     "No sounds changed.",
     "The dive was measured with the headset lying still, and its picture compared on a computer. Nobody has looked at it in the headset since: how the later mitochondria look with the head moving, and whether 10 to 12 ms a frame in the lobules still judders."
   ]
