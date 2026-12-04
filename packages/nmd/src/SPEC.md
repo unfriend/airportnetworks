@@ -28,13 +28,10 @@ exports, labels, controls, camera views, performance budget, harness, palette), 
   does this. Keep each step of the job (between its `yield`s) well under a millisecond. The engine shares one budget a
   frame among the hidden sets (v136: `BUILD`, `buildMs`, `buildTurn` in `engine/e2_scene.js`: about 1 ms in a headset,
   on a page an eighth of the frame, 2 to 8 ms; one set a frame by turns, the others asked `idle(dt, 0)`).
-- A set drawn where its geometry is (no positions computed in its shaders, as the tower's and the tree's are) may export
-  `keepClear: true`: in a headset the engine then never lets a close view bring it nearer than 0.35 m to your head
-  (`xrClear` in `engine/e5_xr.js` caps the view's scale, eased, from a sample of each of its visible meshes: a point per
-  0.035 set units of surface, an instance as a ball, taken once in slices by `xrPrep`; your own size and an overview's
-  scale stay). Instead of `true` it may give a function `o => test or null`, the test `(x, y, z, i) => drawn` for a
-  point in the object's own frame and a vertex of its triangle, for parts a shader never draws (the endotype story's
-  junction leaves out its cut-away this way). The motor set exports `true`.
+- Nothing keeps a set clear of your head (v280 (the owner, 4 December 2026: "all the things should be freely explorable")): a close view's scale is the view's however near you
+  come, and your head may go into the unit. Until v279 a set could export `keepClear` (the motor set did) and the
+  engine capped a close view's scale so it stayed 0.35 m from your head (`xrClear`, sampled by `xrPrep`): gone from
+  the engine and every story.
 
 ## The data, in short
 

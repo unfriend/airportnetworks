@@ -793,11 +793,10 @@ after the Recenter and three frames, never inside a measured stretch; the placem
 `probe` and `script` keep it, re-reading the head's real pose as ever. A new placement starts from the fixed view again,
 so a chapter's own scene gets its own ball.
 
-**What it breaks on purpose.** The stories' rule that no `keepClear` set comes nearer than 0.35 m to the head is for a
-person and a story's own close views; inside, the bench puts the head in the middle of the scene. The stories still do
-their part: a built story's close view caps its scale against the head (`xrClear`, which lets go when the head is at the
-scene's middle), and `keepClear` sets hide what would pass through the head. Near and inside measure what a person
-leaning in gets, those caps included; the segment's `view.world` says where the scene then was.
+**What it shows.** Inside, the bench puts the head in the middle of the scene, as a person may: since v280 nothing keeps
+a scene clear of the head (the owner, 4 December 2026; until v279 a built story's close view capped its scale against
+the head, `xrClear`, and dive, zoom and cdk5 had caps of their own). Near and inside measure what a person leaning in
+gets, at the view's own scale; the segment's `view.world` says where the scene then was.
 
 **As a job's view and as a step.** `view: 'near'` or `'inside'` on a job places every step so; the step `{ cmd: 'view',
 mode: 'fixed' | 'near' | 'inside' }` changes it from there to the job's end (placed afresh, so one job measures fixed,

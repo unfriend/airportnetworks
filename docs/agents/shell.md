@@ -6,8 +6,8 @@
   - 148: The headset's eyes are the shell's (v228) (4.7 KB)
 - 194: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
 - 245: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 260: Stories put together when they open (the engine in the shell, v276) (9.3 KB)
-  - 324: What a story states and what it hears (v277) (2.9 KB)
+- 260: Stories put together when they open (the engine in the shell, v276) (9.4 KB)
+  - 324: What a story states and what it hears (v277) (3.0 KB)
 - 356: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
 - 401: Loading, and taking over a headset session (3.1 KB)
 - 433: The start screen and the address (25.9 KB)
@@ -22,7 +22,7 @@
 - 985: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
 - 1040: Moving with the sticks (5.3 KB)
 - 1090: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1137: The sticks while carrying (v270) (6.2 KB)
+- 1137: The sticks while carrying (v270) (6.3 KB)
 - 1195: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
 - 1282: Focus mode (3.4 KB)
 - 1314: Phones and tablets (`HOST.handheld`) (6.1 KB)
@@ -41,15 +41,15 @@
   - 1901: Run logs (*Record a run*) (7.0 KB)
   - 1966: Reading notes in a headset (v148) (2.4 KB)
 - 1992: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2122: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
-- 2356: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2400: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2465: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2509: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2596: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2662: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2770: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2861: From CLAUDE.md (6.1 KB)
+- 2122: The headset bench (`HOST.bench`, `bench.js`, v232) (25.3 KB)
+- 2357: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2401: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2466: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2510: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2597: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2663: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2771: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2862: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -331,8 +331,8 @@ owner for airports, proteins and spatial (the three alike), who since v277 repla
 - `XR_NEAREST` (a number, the distance of the scene's middle in the view's units, `orbit.cur[2]`): the shared `xrMinD`
   gives it, so the thumbstick (`xrSticks`) and the footer's Zoom (`xrZoom`) stop there, and `xrPlace` places explore
   mode's view no nearer (a view shared from a page may be closer). Unstated: `xrMinD`'s own rule (the scene's closest
-  view, at most 0.9) and the placing down to 0.05, as before. Not the keep-clear part's `XR_NEAR` (0.35 m from the eyes;
-  endo, nmd, exposome), whence the longer name.
+  view, at most 0.9) and the placing down to 0.05, as before. Its longer name kept it apart from the keep-clear part's `XR_NEAR`
+  (0.35 m from the eyes; endo, nmd, exposome), gone since v280 ("A free head", `docs/agents/stories.md`).
 - `XR_FARTHEST` (a number, the same units): the thumbstick and the footer's Zoom stop there. Unstated: 40.
 - `XR_DRAG_LAT` (a flag): the scene is a globe; `dragGlobe` turns east-west over max(0.3, cos(latitude)), so the surface
   stays under the ray near the poles. Unstated: the ray's angle.
@@ -1181,8 +1181,8 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
   their panel gets the sticks. The pass story's sea (`carrySea`) gets none. Explore mode's own stick (spin and zoom) waits
   while any controller carries (`!XR.ctrls.some(stkCarry)`), and so does the dive's zoom (`diveSticks`, outside Around you).
   Nothing a frame is allocated (`HS`, `_hsL`, `_hsR`, `_kq`, `_kv`, `_kh` are module scope).
-- **A `keepClear` scene** can now be sized up and pulled in by one hand to nearer than 0.35 m to the head (it could with two
-  hands already); AGENTS' rule is about close views. Accepted in the plan.
+- **Any scene** can be sized up and pulled in by one hand as near to the head as you like (it could with two hands
+  already). Since v280 nothing keeps a scene clear of the head at all (AGENTS, the owner's rule of 4 December 2026).
 - **Hints.** The grip words of the generic `xrHint` (e6_panels.js), the own hints of the stories that have them, the pass
   story's `xr.hint*` (English and German) and `HOST.room.gripHint` (shared.js) now say "Grip: carry it. Sticks: size and tilt
   (spin with Free moving off), push and spin; trigger swaps them" (the panel's and the life-size stories': "push and spin").
@@ -2241,8 +2241,9 @@ how the shell does it.
   the room, instances evenly up to 20,000, balls over 40 m and shader-placed instances left out) and moves the head with
   `HOST.xr.benchShift(v)` (`index.html`: the same offset space, its origin moved so the head reads at (0, 1.6, 0) plus `v`,
   still level; kept by the job's later placements, let go with the view): near to a third of its distance from the ball's
-  centre (the scene three times as large), inside to its centre. The scene never moves; the eye cameras are never touched. Inside breaks the 0.35 m
-  `keepClear` distance on purpose; the stories' own caps still act and are measured. Every `view` gains `near` (`by`,
+  centre (the scene three times as large), inside to its centre. The scene never moves; the eye cameras are never touched. Inside puts the head where
+  a person may put it; since v280 no story caps its scale against the head, so near and inside measure the scene at the
+  view's own scale. Every `view` gains `near` (`by`,
   `r`, `d0`, `d`, `move`, `deg`, counts); `bench.mjs show` has a view column (FIXED, NEAR, INSIDE, AS IS). The step `ctl`
   (`key`, `value`) sets a built story's explore control through its own `ctlsOf` and `setCtl`, both checked against the
   scene's list first. Plan `near` (every story fixed, near and inside; crowds at 100k and 1M balls). Also v238: the page's

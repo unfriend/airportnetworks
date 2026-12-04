@@ -2,34 +2,34 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 36: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (13.2 KB)
-- 159: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (11.2 KB)
+- 159: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (11.1 KB)
 - 265: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 305: The muscle story (`packages/nmd/main.js`) is built the same way (5.5 KB)
-- 375: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 397: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 445: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 468: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 515: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 545: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 593: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 657: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 729: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.4 KB)
-- 827: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 913: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 996: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1064: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1114: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1168: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.8 KB)
-- 1240: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1294: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1321: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1394: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1445: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (21.3 KB)
-- 1664: From CLAUDE.md (6.4 KB)
+- 305: The muscle story (`packages/nmd/main.js`) is built the same way (6.3 KB)
+- 377: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 399: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 447: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 470: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 517: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 547: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 595: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 659: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
+- 731: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.5 KB)
+- 829: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 915: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 998: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1066: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1116: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1170: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.7 KB)
+- 1241: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1295: One thread (`packages/zoom/`, a story package on the Experiments set) (2.6 KB)
+- 1323: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1396: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1447: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (22.0 KB)
+- 1674: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
-`buildTurn`, `keepClear` and the 0.35 m head distance, life size, `xrCap`) are under "The muscle story ... is built the same way" and
+`buildTurn`, a free head (no scene kept clear of it, v280), life size) are under "The muscle story ... is built the same way" and
 "Shared engine parts": Grep them by name. The last section, "From CLAUDE.md", holds old rule bullets that repeat the above (the
 sound-effect lines, the narration commands, the anchor rule).
 
@@ -190,7 +190,7 @@ was meant to change (`tools/engine/same.mjs` against the tree before: every paus
 and phone). A story whose version is really different keeps its own (life size: flock, robots, pass; the design room;
 lbi and nmd's index-based picking; pass's languages). `node tools/engine/parts.mjs` shows who shares what.
 
-- Headset (`e5_xr`): `xrPlaceLife(v)` (nmd's tower, endo's gap, pet's scanner), `xrCap` (nmd and endo keep clear),
+- Headset (`e5_xr`): `xrPlaceLife(v)` (nmd's tower, endo's gap, pet's scanner),
   `xrLifeHome` (pass), `xrLabelH` (label height: pet, pass, and the life-size three), `xrLetGo`, `xrPressScene`,
   `xrReleaseScene`, `xrGrabScene`, `xrCarryScene` (what the trigger and grip do to the scene: globe drag by default;
   the sea, the falcon, crumbs, miniatures), `xrSceneHit` and `xrBallHit` (what a ray hits), `xrDrag`, `xrSticks`,
@@ -228,7 +228,7 @@ lbi and nmd's index-based picking; pass's languages). `node tools/engine/parts.m
   model loading), draws on for 2 s of frame time after any of these (`PAGE.hold`, the sum of the drawn frames' dt, so a
   slow page draws on longer: sets that ease on the frame's dt, such as
   mutation's letters and qubits' cube, settle only on drawn frames), and draws one frame a second regardless; its quiet
-  frames go on sending sets to the card (`primeStep`) and sampling the keep-clear (`xrPrep(1)`); explore mode and a
+  frames go on sending sets to the card (`primeStep`); explore mode and a
   headset are untouched. `exploreStep` snaps a param to its target once within 1e-6, so a value easing to 0 stops
   changing `pickSig`'s key. `labelRead()` (in the `_placed` part) reads the panel's and the bar's places at the start of
   the frame, before anything is written; `placeLabels` reads them itself when the frame did not.
@@ -356,21 +356,23 @@ and `hpc` (the supercomputer and the stress test).
   engine's `keepCamera` applies them every frame outside a headset. The
   supercomputer uses them to keep the camera out of its racks; the story's
   aisle shot stays on the aisle's centre line by design.
-- In a headset no close view brings a set that exports `keepClear` (the
-  motor unit; in the endotype story also the junction) nearer than 0.35 m to
-  your head: `xrPlace` caps the view's scale, eased, from a sample of the
-  set's visible meshes (`xrClear` in `engine/e5_xr.js`, the same lines in both
-  stories); your own size and an overview's scale stay, and standing inside
-  is left alone. The sample (a point per 3.5 cm of surface, in set units) is
-  taken in slices of a millisecond or two from the start wherever WebXR is
-  (`xrPrep`, from the frame loop), so entering the headset never stalls on
-  it; since v236 most of it is taken as steps of the load, 30 ms each behind
-  the loading card (`xrLoadPrep`, *Sampling the scene for the headset*: every
-  object but the instanced ones, whose places the sets' updates set), so the
-  first seconds on show neither pay for it nor collect its garbage. `keepClear` may be a function giving, per object, a test of where it is
-  never drawn (the junction's cut-away). Sets whose positions come from their
-  shaders (the tower, the network, the tree) do not export it, nor does the
-  supercomputer (its aisle shot is inside it).
+- A free head (v280, the owner, 4 December 2026: "some stories like all the way in have something built in that moves
+  things away when one comes close with the headset, i do not want that ever since all the things should be freely
+  explorable"): in a headset nothing moves, shrinks, caps or pushes a scene away because your head comes close. The
+  scene keeps the scale and place its view, your hands and the sticks gave it (`xrPlace`: `XR.R` is the view's
+  `R0`), and a head may go into and through anything. What was there until v279 and is gone: a set could export
+  `keepClear` (nmd's motor unit, endo's junction with a test for its cut-away, the exposome's cell, interactome and
+  globe), and `xrPlace` then capped the view's scale, eased, so that no visible part of it came within 0.35 m of your
+  head (`xrCap~2`, `XR_NEAR`, `xrClear` in `tools/engine/e5_xr.js`), from a sample of its meshes (a point per 3.5 cm
+  of surface: `xrSampler`, `xrPrep` in the frames, since v236 mostly the load step *Sampling the scene for the
+  headset*, `xrLoadPrep`; the exposome's interactome kept a hidden stand-in of every protein for it); dive, zoom and
+  cdk5 capped their scale with their own `xrCap` (dive's and zoom's from where your head was, cdk5's from where the
+  story puts your eyes). All of it is out of the engine, the stories and `engine.js`; the smoke block `free head`
+  checks that the scale stays the view's with the head at the seat, half way in, inside the scene and 3 m back. What
+  stays, because it hides or fades and moves nothing (the owner may decide on these): the dive's clear room and the
+  clear ball about your head (Around you), cdk5's core fading a protein within 0.35 m of your eyes (`eyeFade`) and its
+  net's fade near the eye, topo's cells fading near the eye, the tutorial guide dimming and hiding when your head is
+  in its head, and the flock's birds and the pass story's fish and sharks steering round you (their behaviour).
 
 ## The endotype story (`packages/endo/`, a story package since v186) is built the same way
 
@@ -746,8 +748,8 @@ lists them). `packages/cdk5/src/SPEC.md` is the builder's brief (its rework; the
 - Brought onto today's engine (v189) by a three-way merge of its engine files (the fork's soil engine, the fork's CDK5
   engine, today's `packages/soil/src/engine/`): the story's own lines kept, every other line a `//#use` of the shared
   parts. Its own beyond the soil story's: `key` (authored seconds times `K_T`, 0.9), `DEF_MORE`, `LIN` and `MORPH`
-  empty; `xrPlace` and its own `xrCap` (the default size, 0.35 m from the eyes by `XR_BOUND`, standing inside by
-  `XR.inW`), `xrTip`, `xrBallHit` and `xrMinD` in the net's frame (explore's scenes are not sets: `X.scene` is one of
+  empty; `xrPlace` (the default size, explore's views as big as they ask, standing inside by `XR.inW`; until
+  v279 its own `xrCap` kept the map 0.35 m from the eyes by `XR_BOUND`, now only the ray's ball), `xrTip`, `xrBallHit` and `xrMinD` in the net's frame (explore's scenes are not sets: `X.scene` is one of
   `CDATA.SCENES`); `frame` (the shared one with explore's views from `sceneCam()` in the net set, and `XR.scene`,
   `XR.inW`, `XR.inV` set each frame); `sigFoot` and `drawFootX` (Stand inside). Its `collab.state()` carries `v:
   COLLAB_V` (2 since v191: the three new scenes and pathways 2 and 3), which `apply()` checks (`tools/packages/SPEC.md`, "Shared rooms"). The story's text,
@@ -783,8 +785,8 @@ lists them). `packages/cdk5/src/SPEC.md` is the builder's brief (its rework; the
   SEMA4D and PLXNB1 (3OL2), mouse NPAS4 (7XI3), a Tau filament (5O3L); p39 a ball (replaced on 30 November 2026,
   below). Every number from `CDATA` (`FACTS`).
   In a headset the first chapter stands you inside the map (`XR.inW`, the map's middle at your eyes, 1.25 m a unit),
-  then it floats in front of you at 0.5 m a unit, its scale capped so no point comes within 0.35 m of the eyes
-  (`XR_BOUND`).
+  then it floats in front of you at 0.5 m a unit (explore's closer views bigger, uncapped since v280: "A free head",
+  above).
 - Every protein as balls (30 November 2026, the owner: "use the balls from the crowd sample to add all the proteins,
   replacing all the proteins so far and adding new ones for each of the subnetworks", "do them all in fine, cut the
   uncertainties"; `src/SPEC.md` "A structure for every node of the small subnetworks", manifest `sets/core.md` "The
@@ -1207,10 +1209,9 @@ nine minutes and fifty seconds (`NARRATION_SYNC` provisional until the voice is 
 - Headset: not life size; chapters cloud and end stand you inside the cloud (`standB`, by story time), of which
   nothing fades near your head and no set draws fewer threads as you come nearer (the owner, 3 December 2026: "i want
   to see the networks up close"; until then the cloud faded within 0.35 m of your head and threads thinned from the
-  story's distance in, `sets/near.js`; the cost is frame time close up, "Frame time in a headset"); `cell`, `ppi` and `globe` keep clear (`keepClear`: the engine's `xrCap~2` with the
-  frame's time and its sampling, `xrPrep`, run from `frameFloor` since this story keeps the engine's plain `frame`; the
-  interactome's points move in their shaders, so `ppi` keeps a hidden stand-in of every protein in the cell and sorted
-  for the sampling). Untested on a headset. (After v226, 27 November 2026) The cloud's and the globe's draw hooks read
+  story's distance in, `sets/near.js`; the cost is frame time close up, "Frame time in a headset"); until v279 `cell`, `ppi` and `globe` kept clear
+  (`keepClear`, with a hidden stand-in of every protein for the sampling): since v280 nothing does, the scale is the
+  view's however near your head comes ("A free head", above). Untested on a headset. (After v226, 27 November 2026) The cloud's and the globe's draw hooks read
   the camera only from its `matrixWorld`: v212 to v226 the cloud called `camera.getWorldDirection`, which on three.js
   r128's eye camera (its pose only in its matrix) put both eyes at the space's origin for all drawn after it, the
   owner's "beams way lower than the hands, the exposome stuck to my head" (smoke: `<key>: draw hooks leave a headset's eye camera where it is`).
@@ -1304,7 +1305,8 @@ each set's notes are `src/sets/<set>.md`; the package's `README.md` says what is
 - The zoom: the story keys one param, `zway` (decades travelled along `ROUTE`, `src/sets/zoom.js`), with `zoomGo(t, id)`
   (at most 1.0 decade a second, `ZOOM_MAX`; `zoomCheck` warns at load). `S.zoom` and each drawn stop's scale, place and
   fade follow from it every frame (`zoomEval`): at most two stops drawn, each set's group scaled about the focus, never
-  `GL.rig` moved; no `keepClear` (the story's own `xrCap` keeps a 1.45-unit reach 0.35 m from the eyes).
+  `GL.rig` moved; nothing keeps clear of your head (until v279 the story's own `xrCap` kept a 1.45-unit reach 0.35 m
+  from the eyes: "A free head", above).
 - Every number from `src/sets/facts.js` (`FACTS`, each with its source; `memory: true` where not fetched) or counted from
   data at load; the narration's words follow `FACTS[k].say` (the integrator's corrections: the package's README).
 - Links: measured ones (protein contacts from ppicell's data, the machine's curated contacts) solid in `ZCOL.measured`;
@@ -1456,6 +1458,13 @@ against 2 was real; 8 against 5 was not) and repeat a run three times. The Quest
 found by taking it out (a bench script that hides it, or makes it tiny) and watching the mean; a mean that falls to 8.33
 when pixels are cut is fill, one that falls when vertices are cut is triangles.
 
+**Close up is the wearer's choice (v280).** Since nothing keeps a scene off your head any more ("A free head", above), a
+head inside a dense set fills both eyes with it: every see-through layer, thread and point near the eyes covers far more
+pixels than from any view a story chooses (the exposome's cloud: GPU busy 47 to 75 % a third of the way in). So frame
+time close up is no longer bounded by the engine; it is the wearer's choice. Budget a set at its story's and explore's
+nearest views as before, and do not add a cap back to save frames. Untested on the headset for the stories that capped
+until v279 (endo, nmd, the exposome's cell and globe, dive In a ball, zoom, cdk5).
+
 **Panels (the HTML twin drawn on a canvas card)**
 - Never send a whole card to the graphics chip while a story runs. One `texImage2D` of the 1024 x 1200 canvas cost about
   0.75 missed frames (four a second: 20 to 31 missed of 36; the same card as a 300-row band 6; clipped to the band 1 to 4).
@@ -1490,8 +1499,9 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
   `{ willReadFrequently: true }` (`labelTex`). The engine's `xrTip` does all this: call it, never make your own sprite.
 
 **Picking and walks**
-- Sample once, at load: `xrLoadPrep` samples the sets that keep clear in 30 ms load steps (it cost 2 ms a frame, and its
-  garbage, in a story's first seconds). Give a pick a time budget a frame (ppicell's network rebuild: 2 ms slices in a
+- Sample once, at load: what a story must sample, it samples in load steps (v236: the keep-clear sample, `xrLoadPrep`,
+  cost 2 ms a frame and its garbage in a story's first seconds in the frames; that sample and its load step are gone
+  since v280, "A free head"). Give a pick a time budget a frame (ppicell's network rebuild: 2 ms slices in a
   headset). Do not pick while values ease (the exposome's cloud refilled 9,764 places every 400 ms: 16 to 23 ms in one
   frame in ten for 4 s after explore opened, 5 to 9 ms a frame before that; now refilled once they hold still).
 - No per-frame walk of every object. The studio walked about 1,150 nodes three times a frame (0.7 ms each; 600 hidden):

@@ -110,9 +110,9 @@ for `motor_build` to reach their part.
   struts, which cross the corridor at x 0, and 0.014 before the first crown of heads); the nearest geometry is about
   0.012 away, so nothing is cut by a near plane of 0.01 at world scale 1. The two thin filaments beside the corridor
   form its walls and look large and slightly faceted that close. It looks towards the fibre (not away from it, as it
-  did before) so that in a headset the rest of the unit lies beyond the sarcomere instead of behind your head: kept
-  clear of your head, the view keeps a scale of about 1.6 (four times the default view's) instead of 0.37, the
-  default view's own (`keepClear` below). Explore only. Needs `motor_open` 1.
+  did before) so that in a headset the rest of the unit lies beyond the sarcomere instead of behind your head (until
+  v279, when the unit was kept clear of your head, that kept this view at a scale of about 1.6 instead of 0.37; since
+  v280 every view has its full scale). Explore only. Needs `motor_open` 1.
 - `sarcEnd` [75, 10, 0.9, 1.05, -0.05, 0]: the magnified sarcomere from outside, down its filaments from beyond the
   outer Z-disc (the camera 0.55 past it), the rest of the unit behind it. The muscle story's first sarcomere shot.
 - `sarcSide` [15, 14, 1.15, 0.97, -0.05, 0]: the sarcomere from the side, a little from above, for the filaments
@@ -122,12 +122,11 @@ for `motor_build` to reach their part.
   the aortic arch.
 
 Views along the unit from its left (the cord's) side put, in a headset, the whole unit between the view's target and
-you: kept clear of your head, such a view shrinks to about the default view's scale. Close views are best taken
-across the unit (from the front) or from its right end, past the sarcomere.
+you, so at a close view your head is inside it. Close views are best taken across the unit (from the front) or from its
+right end, past the sarcomere.
 
-`keepClear: true`: the set is drawn where its geometry is (the twitch, the heart's beat and the build cut aside), so in
-a headset the engine keeps it at least 0.35 m from your head (`xrClear`, in the muscle and endotype stories'
-`e5_xr.js`).
+No `keepClear` since v280 (the owner, 4 December 2026: "all the things should be freely explorable"): in a headset nothing keeps the unit clear of your head (until v279 the engine
+kept it 0.35 m away, `xrClear`).
 
 ## Explore
 

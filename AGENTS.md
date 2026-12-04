@@ -98,7 +98,7 @@ then one section's line range, or Grep for the topic. After editing one, run `no
 | `docs/agents/shared-rooms.md` | shared rooms: the room's keys and `FORMAT`, circles, relay, peer to peer and on-device rooms, alignment, camera mode, the output page, the headset menu and its tabs, people's bodies, talk, the relay, the hooks every story keeps, the PC's trackers | touching `shared.js`, `relay/`, a story's `collab` hooks or `state()`, `tools/trackers/` |
 | `docs/agents/studio.md` | the studio: scenes, models and the converter, items and their features, editing, saving, examples, trackers | touching `tools/studio/`, `examples/` or the relay's scenes |
 | `docs/agents/packages.md` | story packages: the folder, `story.json`, the index, the shell's loading, the service worker's cache, publishing | touching `packages/`, `tools/packages/`, or the shell's loading of a package |
-| `docs/agents/stories.md` | how the built stories are made (kit, sets, build budget, `keepClear`, life size) and each one's sets, data, permissions, spelling | touching any story or its `src/` |
+| `docs/agents/stories.md` | how the built stories are made (kit, sets, build budget, life size) and each one's sets, data, permissions, spelling | touching any story or its `src/` |
 | `docs/agents/testing.md` | when each suite runs, what every smoke block and collab round protects (`--list` names the checks), the known red results, the test-writer's traps, the tools, useful URL hashes | running or changing a test, or judging what a change needs |
 | `docs/history.md` | version history and the owner's words behind the rules; the `FORMAT` history | wondering why a rule is as it is |
 
@@ -174,8 +174,10 @@ The detail files hold the reasons and the exact lines; these are the rules that 
 - Story code never moves `GL.rig` past `HOST.anchor`: check `HOST.anchor.held()` before re-placing and
   `HOST.anchor.locked(kind)` before letting the grip move anything. Moving with the sticks is the shell's:
   stories wait on `xrWalking()`. No story reads A or X (`buttons[4]`): it is the spaceship's boost.
-- In a headset no close view brings a `keepClear` set nearer than 0.35 m to the head; the life-size stories
-  never move `GL.rig` and the grip moves only their panel (the pass story: the school's holder, `XR.lifeOff`).
+- In a headset nothing in any story moves, shrinks, caps or pushes a scene away because the wearer's head comes close
+  (the owner, 4 December 2026: "all the things should be freely explorable"): the scene keeps the size and place its
+  view, hands and sticks gave it, and a head may go into and through anything. The life-size stories never move
+  `GL.rig` and the grip moves only their panel (the pass story: the school's holder, `XR.lifeOff`).
 - The headset settings (labels, cards, free moving, subtitles, the two sound switches, panels, frame rate,
   refresh rate, automatic quality, occlusion and its smooth edges, moving with the sticks, menu sharing, my
   body, bodies, talk, the menu's level) are the shell's or the device's: never in a story's `state()` or

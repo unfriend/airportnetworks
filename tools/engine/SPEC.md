@@ -96,7 +96,7 @@ ignored; a bad value is dropped.
 5. The narration: `sync` replaces `NARRATION_SYNC` (before step 3's stretch); `narration` replaces the recording
    (fetched from the copy with the password and played by the shell's narration as a story's own).
 6. Places: each set's group moved, turned and scaled on top of what the story does with it, every frame, in story and
-   explore mode, page and headset (a `keepClear` set still never comes nearer than 0.35 m).
+   explore mode, page and headset.
 7. Captions: the text replaces the point's, `{n}` filled with the n-th number of the story's own text as it is now; the
    page's HTML twin and the headset's canvas twin both show it.
 

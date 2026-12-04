@@ -395,11 +395,10 @@ so in its report: the integration bumps `COLLAB_V` (and `FORMAT` in `shared.js` 
   moves and turns the scene (template behaviour). Chapter 1's "you stand inside the cloud": on a screen the camera
   goes inside (`cam: inside`); in a headset *suggested* as the CDK5 story does (standing inside by scale: the cloud set
   large, the head at its centre), no keepClear on points.
-- `keepClear` (no close view nearer than 0.35 m): `cell`, `ppi` and `globe` export it; `e5_xr.js` takes the engine's
-  `xrCap~2` (with `XR_NEAR`, `xrSampler`, `xrPrep`, `xrClear`) and calls it with the frame's time, as the engine's
-  `xrPlace` does; the sampling (`xrPrep`) runs from `frameFloor` (this story keeps the engine's plain `frame`, which
-  calls neither). The interactome's points move in their shaders, so `ppi` adds a hidden stand-in (every protein in the
-  cell and sorted) for the sampling. The cloud, which you stand inside, is not keepClear, and since 3 December 2026
+- Nothing keeps clear of your head (v280 (the owner, 4 December 2026: "all the things should be freely explorable")): the scale is the view's however near you come. Until v279
+  `cell`, `ppi` and `globe` exported `keepClear` and `e5_xr.js` capped the scale with the engine's `xrCap~2` and its
+  sampling (`xrPrep`, from `frameFloor`; `ppi` kept a hidden stand-in of every protein for it): all gone. The cloud,
+  which you stand inside, never kept clear, and since 3 December 2026
   (the owner: "i want to see the networks up close") nothing of it fades near your head (until then its shader faded
   points and threads within 0.35 m); nor does any set draw fewer threads as you come nearer (`sets/near.js`). A page
   keeps a little room round the camera (`uNearU`, 0.09 units), so points never fill the screen as the camera flies

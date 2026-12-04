@@ -715,6 +715,9 @@ narration heard from out of the circle, the locks and the People toggle in use.
 
 ## The built stories (moved from AGENTS.md, now docs/agents/stories.md)
 
+### A free head (networks-v280)
+- 4 December 2026, the owner, after trying v279: "some stories like all the way in have something built in that moves things away when one comes close with the headset, i do not want that ever since all the things should be freely explorable". Until v279 AGENTS.md's rule was "In a headset no close view brings a `keepClear` set nearer than 0.35 m to the head": the engine's `xrCap~2` capped a close view's scale from a sample of the sets that exported `keepClear` (nmd's motor unit, endo's junction, the exposome's cell, interactome and globe; the sampler `xrSampler`, `xrPrep`, `xrClear`, from v236 the load step *Sampling the scene for the headset*), and dive, zoom and cdk5 capped their scale with their own `xrCap`. v280 takes all of it out: the scale is the view's and your hands', and a head may go into and through anything. engine.js 262,514 to 248,899 bytes, every story one load step fewer; the smoke block `free head` checks the new rule. What hides or fades near the head and moves nothing stays for the owner to decide (`docs/agents/stories.md`, "A free head").
+
 ### The muscle story
 - The authors' analysis files were removed from the repository on 3 November 2026 (`ikerdata/` in its history).
 

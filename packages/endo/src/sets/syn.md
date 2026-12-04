@@ -140,11 +140,9 @@ engine may call instead (-1 clears). With a place, it returns `syn_endo` 1 and `
 - In a headset at "Stand in the gap" scale, the cleft (y 0.0 to 0.13) is the band to put at chest height. Use
   the `gap` anchor as the centre.
 - `syn_place` is in the engine's STEP set (no easing); keep it so.
-- `keepClear`: every part is drawn where its geometry is (the nerve's descent while it builds and the endotype
-  clouds' flight aside), so in a headset the engine keeps it clear of your head (`xrClear`, in `e5_xr.js`). It is a
-  function that leaves out the cut-away (a point past `ZC` of a part with the cut flag, `aS.w`), so views into the
-  section (`receptors`) keep their full scale. A hidden mesh (the shell at `syn_shell` 0, meshes not built yet) is
-  left out; the parts of the merged meshes still building count.
+- No `keepClear` since v280 (the owner, 4 December 2026: "all the things should be freely explorable"): in a headset every view keeps the scale it asks however near your head
+  comes. (Until v279 the set exported one, a function leaving out the cut-away past `ZC`, and the engine kept the rest
+  0.35 m from your head.)
 
 ## For the narrator
 
