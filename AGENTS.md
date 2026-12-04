@@ -176,8 +176,12 @@ The detail files hold the reasons and the exact lines; these are the rules that 
   stories wait on `xrWalking()`. No story reads A or X (`buttons[4]`): it is the spaceship's boost.
 - In a headset nothing in any story moves, shrinks, caps or pushes a scene away because the wearer's head comes close
   (the owner, 4 December 2026: "all the things should be freely explorable"): the scene keeps the size and place its
-  view, hands and sticks gave it, and a head may go into and through anything. The life-size stories never move
-  `GL.rig` and the grip moves only their panel (the pass story: the school's holder, `XR.lifeOff`).
+  view, hands and sticks gave it, and a head may go into and through anything. Still there until the owner decides
+  (`docs/agents/stories.md`, "A free head"): parts that fade or are not drawn right at the eye (the dive's clear ball
+  in Around you, the kinase's `eyeFade`, topology's cells, the tour's cell swarm, the tutorial's guide) and the
+  flock's and the pass story's animals, which steer clear of a head as of a hand: add no new one. The life-size
+  stories never move `GL.rig` and the grip moves only their panel (the pass story: the school's holder,
+  `XR.lifeOff`).
 - The headset settings (labels, cards, free moving, subtitles, the two sound switches, panels, frame rate,
   refresh rate, automatic quality, occlusion and its smooth edges, moving with the sticks, menu sharing, my
   body, bodies, talk, the menu's level) are the shell's or the device's: never in a story's `state()` or
