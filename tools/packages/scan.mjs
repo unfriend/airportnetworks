@@ -8,11 +8,12 @@
 // stories/list.js) or reserved (a word the address uses: the list in SPEC.md), or it has no main.js. Each package's files
 // are fingerprinted as tools/release.mjs does a story's (index.html's HOST.fingerprint of the text; a binary file's bytes
 // as one character each), its fp is the fingerprint of that list; src/, README.md and dot-files are left out of it.
-// packages/order.json (hand-written, docs/packages-migration.md): { "order": [<key>, ...] }, every one of the app's
-// stories in the Stories screen's order, moved into a package or still in stories/list.js. The index carries it
-// (order) and lists the packages it names first, in its order, then the others by key; the shell sorts HOST.list by it.
-// A key there that is neither a package here nor a story of stories/list.js fails the scan. Each entry also gets bytes
-// (the sum of its files' sizes: what taking it for offline use costs).
+// The order (4 December 2026, packages/order.json before): each of the app's own stories names its place in its own
+// story.json ("order", a whole number: 10, 20, 30 ...), so a story's branch touches only its folder and this index. The
+// index's order is the packages that have one, by it (ties by key), an introduction ("intro": true) always last; the
+// entries list those first, in that order, then the others by key; the shell sorts HOST.list by it. The entries leave
+// "order" out (the index's order carries it). Each entry also gets bytes (the sum of its files' sizes: what taking it
+// for offline use costs).
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
@@ -65,7 +66,7 @@ const FIELDS = {
   key: str, api: v => Number.isInteger(v) && v >= 1, version: opt(str), title: full, kick: full, col: v => str(v) && COL.test(v), desc: full,
   len: opt(str), page: opt(full), brand: opt(full), sub: opt(str), aria: opt(full), thing: opt(full), loading: opt(full),
   authors: opt(str), life: opt(v => typeof v === 'boolean'), list: opt(v => ['stories', 'experiments', 'hidden'].includes(v)), needs: opt(v => Number.isInteger(v) && v >= 1),
-  minis: opt(v => str(v) && MINIFILE.test(v)), icon: opt(mini), intro: opt(v => v === true),
+  minis: opt(v => str(v) && MINIFILE.test(v)), icon: opt(mini), intro: opt(v => v === true), order: opt(v => Number.isInteger(v) && v >= 0),
 };
 const NEED = ['key', 'api', 'title', 'kick', 'col', 'desc'];
 
@@ -105,21 +106,14 @@ for (const name of dirs) {
   for (const r of f.deep) console.log(`packages/${name}/${r} is not listed: at most 4 folders deep`);
   const fp = fingerprint(Object.entries(f.all).map(([p, v]) => p + ' ' + v).join('\n'));
   const bytes = Object.keys(f.all).reduce((n, r) => n + fs.statSync(path.join(base, r)).size, 0);
-  entries.push({ ...sj, fp, bytes, files: f.all });
+  const { order: place, ...rest } = sj;
+  entries.push({ ...rest, fp, bytes, files: f.all, place });
 }
-// the order (packages/order.json): its packages first, in its order, then the others by key
-let order = [];
-if (fs.existsSync(path.join(dir, 'order.json'))) {
-  let oj = null;
-  try { oj = JSON.parse(fs.readFileSync(path.join(dir, 'order.json'), 'utf8').replace(/^\uFEFF/, '')); } catch (e) { /* below */ }
-  if (!oj || !Array.isArray(oj.order) || !oj.order.every(k => typeof k === 'string' && KEY.test(k)) || new Set(oj.order).size !== oj.order.length) left.push('packages/order.json is not { "order": [<key>, ...] } with each key once');
-  else {
-    order = oj.order;
-    const listed = new Set((ctx.self.STORY_LIST || []).map(m => m && m.key));
-    for (const k of order) if (!listed.has(k) && !entries.some(e => e.key === k)) left.push(`packages/order.json names ${k}, which is neither a package here nor a story of stories/list.js`);
-    for (const k of listed) if (!order.includes(k)) left.push(`packages/order.json leaves out ${k}, a story of stories/list.js: name every story there`);
-  }
-}
+// the order: the packages with an order in their story.json (a hidden one never), by it, then by key; an introduction
+// last. One with an order and no needs gets a line (check.mjs fails it): the shell guards its own stories only by needs.
+for (const e of entries) if (e.place !== undefined && e.needs === undefined) console.log(`packages/${e.key}/story.json has an order but no needs`);
+const order = entries.filter(e => e.place !== undefined && e.list !== 'hidden').sort((a, b) => (!!a.intro - !!b.intro) || a.place - b.place || (a.key < b.key ? -1 : 1)).map(e => e.key);
+for (const e of entries) delete e.place;
 const rank = e => (order.includes(e.key) ? order.indexOf(e.key) : order.length);
 entries.sort((a, b) => rank(a) - rank(b) || (a.key < b.key ? -1 : 1));
 for (const l of left) console.log(l);

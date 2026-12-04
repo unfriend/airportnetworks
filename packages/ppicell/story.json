@@ -17,5 +17,6 @@
   "life": false,
   "list": "stories",
   "icon": "spatial.cell",
+  "order": 170,
   "needs": 270
 }

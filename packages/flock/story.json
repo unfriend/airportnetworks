@@ -18,5 +18,6 @@
   "list": "experiments",
   "minis": "minis.js",
   "icon": "flock.flock",
+  "order": 180,
   "needs": 270
 }

@@ -812,7 +812,7 @@ story's own value, as a press on its chip; an unknown key says the keys the scen
 control takes. Explore mode only; a story without them (airports, proteins, spatial, the studio) refuses. Crowds' balls:
 `{ cmd: 'ctl', key: 'n', value: '1000000' }`; the crowd then builds in slices, so a plan waits before it measures.
 
-**The plan `bench/plans/near.json`**: every story `dev.json` opens (`packages/order.json`'s and the experiments), each
+**The plan `bench/plans/near.json`**: every story `dev.json` opens (the index's ordered stories and the experiments), each
 opened, chapter 2 played for 2 s (crowds: its one chapter), explore mode, then fixed (8 s settle), near and inside (3 s
 settle each), 10 s measured each, a picture near and one inside; the exposome also after the story's end (as `dev.json`);
 crowds also at 100,000 and 1,000,000 balls, fixed and near. `adb: true`, the fair settings (6.4), 46 pictures, so `run`
@@ -1130,7 +1130,7 @@ node tools/bench/bench.mjs whole --read <id|file.json ...> | --read --label "who
   step (`args.cap`, its own limit the cap plus 100 s), and a soft `pic` 640 wide. Each job borrows the fair settings
   (6.4), keeps `adb: true` (the helper attaches its VrApi rows), expects this checkout's package (section 18), has a
   `ttl` of six hours (the jobs queue behind each other) and a limit of the cap plus 900 s (at most 3600). `all` is
-  `packages/order.json`'s stories, then the Experiments the order does not name (the index's `list: "experiments"`:
+  the index's ordered stories (each `story.json`'s `order`; `packages/order.json` until 4 December 2026), then the Experiments the order does not name (the index's `list: "experiments"`:
   cellstress, crowds, hello), 23 stories in all. `--cap` is 10 to 2600 s (default 1500: the longest
   story, ppicell, runs about 15 minutes). `--dry` prints the jobs and posts nothing. Without `--no-wait` it waits for each
   job in turn and prints the table of `--read`; a whole run of `all` takes about three hours.

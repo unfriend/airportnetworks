@@ -57,7 +57,7 @@ The files an agent needs before it knows where to look; every file and folder is
 - `packages/<key>/` - one story each. `main.js` is `HOST.register('<key>', function (HOST) { ... })` returning
   `{ inputs, caption, recenter, panels, xrPose, collab, peek, dispose }`. A built story's sources are
   `packages/<key>/src/` (engine layer, `sets/`, `build.mjs`, a `README.md`, most with a `SPEC.md`, the builder's brief);
-  `packages/order.json` (hand-written) is the Stories screen's order; `packages/index.json` is written by
+  each `story.json`'s `order` (a whole number) is its place on the Stories screen; `packages/index.json` is written by
   `node tools/packages/scan.mjs`. Narrations are `packages/<key>/audio/narration.mp3`.
 - `stories/list.js` - `STORY_EXTRA` (the studio); `stories/studio.js` and its two parts loaded on demand
   (`studio-convert.js`, `studio-edit.js`) are built from `tools/studio/`.
@@ -225,6 +225,10 @@ The detail files hold the reasons and the exact lines; these are the rules that 
   each under `new`, `test`, `untested`); `--check` fails while it names another release.
 - A new file the app needs goes into `sw.js` `SHELL` and into `relay/server.mjs` `APP_FILES` or `APP_DIRS`
   (a package's files are its own); `node relay/test.mjs` checks every file `SHELL` names.
+- A story's branch touches only `packages/<key>/` and `packages/index.json` (written by the scan; a conflict in it is
+  settled by running `node tools/packages/scan.mjs` again, never by hand). The story table here, `README.txt`,
+  `docs/agents/*` and `docs/narration-timings.txt` are brought up to date at a release, never in a story's branch; a
+  story documents itself in its folder (`src/README.md`, `story.json`).
 - Keep `README.txt` (user-facing notes) in sync with structural changes; chapter timings are also in
   `docs/narration-timings.txt`.
 - A new page in `STORY_EXTRA` needs its icon in `tools/lowpoly/shell.js`.
@@ -240,7 +244,7 @@ of step).
 | --- | --- | --- |
 | `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` | `tools/studio/` | `node tools/studio/build.mjs` (commit all three) |
 | `packages/<key>/main.js` of a built story | `packages/<key>/src/` | `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs` |
-| `packages/index.json` | `packages/*/` and `packages/order.json` | `node tools/packages/scan.mjs` |
+| `packages/index.json` | `packages/*/` (the order: each `story.json`'s `order`) | `node tools/packages/scan.mjs` (`tools/engine/all.mjs` ends with it) |
 | `home.js` | `tools/home/` (pastes `tools/engine/` parts) | `node tools/home/build.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) |
 | `lowpoly.js`, `packages/<key>/minis.js` | `tools/lowpoly/`, `packages/<key>/src/minis.js`, `src/props.json` | `node tools/lowpoly/build.mjs` (each miniature under 1,200 triangles, `tris` exact) |
 | `examples/<name>` | `tools/studio/xp/`, `tour/`, `tracker-guide/`, `dub/`, `smallworld/` | that folder's `make.mjs` (`--check`; the guide's voice: `voice.mjs` first) |
@@ -263,8 +267,8 @@ of step).
   `packages/ppicell/src/sets/cell.js` (exposome), its `structs.js`, `balls.js` and `crowd.js` (crowds; `balls.js` also cdk5);
   zoom pastes lbi's `web.js`, `body.js`, `atp.js`, micro's `organs.js` and ppicell's `data.js`, `pdata.js`, `sides.js`, `psides.js`,
   `pnet.js`, `pathways.js`, `cell.js`; dive pastes lbi's `web.js`, micro's `organs.js` and zoom's `nucleus.js`. `all.mjs`
-  builds every package with a `src/build.mjs` (`packages/order.json`'s first, then the rest: crowds, cellstress, hello,
-  zoom, dive).
+  builds every package with a `src/build.mjs` (those with an `order` first, then the rest: crowds, cellstress, hello,
+  zoom, dive), then home.js, the studio, the miniatures and, last, the scan.
 - A story's data first where it has a generator (`src/data/gen_data.*`, only from the authors' files), and its
   own test after its maths, data or sets (`packages/<key>/src/test-*.mjs`).
 - Never edit `tools/studio/vendor/`. Generated data files (`packages/*/src/sets/data.js`) are never edited by

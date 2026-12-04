@@ -18,5 +18,6 @@
   "list": "stories",
   "minis": "minis.js",
   "icon": "lbi.int",
+  "order": 20,
   "needs": 270
 }

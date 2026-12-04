@@ -118,7 +118,7 @@ narration is recorded so far (20 November 2026).
 public annotation (Ensembl) and numbers with their sources (`packages/zoom/src/sets/facts.js`); it needs no row of its own.
 `hello` (the example package), `cellstress` (a frame-rate test) and `crowds` (Protein crowds, a test of drawing and culling)
 hold no data of anyone's: made-up numbers only (`crowds` also reads ppicell's coarse protein shapes, `PPI_STRUCTS`, made
-from Protein Data Bank structures, whose data are CC0); they are on the Experiments set and not in `packages/order.json`,
+from Protein Data Bank structures, whose data are CC0); they are on the Experiments set with no `order` in their `story.json`,
 so they need no row above.
 
 ## Inputs not in the repository

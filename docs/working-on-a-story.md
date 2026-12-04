@@ -43,7 +43,7 @@ Everything of yours is in `packages/cdk5/`. The parts you edit are in `packages/
 | The 3D pieces: the network (`net.js`), the close-up at the centre (`core.js`), the colours (`look.js`) | `src/sets/` |
 | The data (`sets/data.js`) | made by `src/data/gen_data.py` from a clone of CDK5_data; never edit it by hand (see below) |
 | The protein structures | listed in `src/models.json`, made into `packages/cdk5/models/` by `tools/mol/` (see below) |
-| The story's card: title, description, length | `packages/cdk5/story.json` |
+| The story's card: title, description, length; its place (`order`, `list`) | `packages/cdk5/story.json` |
 
 `src/README.md` says more about each file, and `src/SPEC.md` what the story must do.
 
@@ -157,17 +157,47 @@ to finish: tell the maintainer where it goes wrong.
    git merge upstream/dev
    ```
 
-   If git reports a conflict only in generated files (`packages/index.json`, `version.json`), take the app's copy
+   If git reports a conflict only in generated files (`packages/index.json`, or `version.json` from before December
+   2026), take the app's copy
    (`git checkout --theirs <file>`, `git add <file>`, `git commit`) and run the publish command again: it writes them
    anew. A conflict anywhere else means you changed something outside your story: ask the maintainer.
 7. **When it is ready**, tell the maintainer your fork's address and your story's key (or open a pull request from your
    `dev` to the app's `dev`). The maintainer takes your `packages/<key>/` folder only: changes outside it are left
    behind, so keep to "What not to touch" above.
 
-The maintainer's side: `git fetch https://github.com/<them>/airportnetworks.git dev`, then
-`git checkout FETCH_HEAD -- packages/<key>` on `dev`, a line for a new key in `packages/order.json`, and
-`node tools/packages/publish.mjs <key> "<what changed>"`, which builds it against the app as it is now, checks it and
-puts it on the test site. It goes to the main site with the next release, as every story does.
+The maintainer's side (since 4 December 2026 a story is its folder and nothing else; only the index,
+`packages/index.json`, changes with it):
+
+1. Bring the folder in on `dev`: `git merge` of the story's branch, or `git fetch https://github.com/<them>/airportnetworks.git
+   dev` and then `git checkout FETCH_HEAD -- packages/<key>`.
+2. Run `node tools/engine/all.mjs`. It builds every story again against today's headset layer (so a story built against
+   an older layer is made current), then home.js, the studio and the miniatures, and ends with the scan, which writes
+   `packages/index.json`.
+3. Commit the folder and `packages/index.json`. (For a later change to one story, `node tools/packages/publish.mjs <key>
+   "<what changed>"` builds it, checks it, commits and pushes in one go.)
+
+After a merge, `node tools/engine/all.mjs --check` says whether any story is stale (built against an older headset
+layer). The scan's `--check` does not: it fingerprints whatever `main.js` is on disk.
+
+A new story, from the start:
+
+1. Copy `tools/packages/template/` (or `packages/hello/`) to `packages/<key>/`. From hello, rename the key in
+   `story.json`, `src/engine/e7_app.js`, `src/props.json`, `src/minis.js` and `README.md` (the build writes the
+   `HOST.register` line itself).
+2. In `story.json` set `key`, the card's words, `order` (or `"list": "experiments"`) and `needs`.
+3. `node packages/<key>/src/build.mjs`, then `node tools/lowpoly/build.mjs` (it writes the story's `minis.js` under
+   the new key), then `node tools/packages/scan.mjs`.
+4. Commit the folder and `packages/index.json`, nothing else.
+
+A conflict in `packages/index.json` only means that two branches each added or changed a story: the file is written by
+the scan, so take either side (`git checkout --theirs packages/index.json`) and run `node tools/packages/scan.mjs`
+again; never mend it by hand. Where the story's card goes: `"order"` in its `story.json`, a whole number (today's
+stories have 10, 20 ... 200: pick one between two to put it there), puts it on the main Stories screen in that place;
+a package without `order` is not one of the app's own: it shows as a plain package card after them, so give it an
+`order` to make it one (an `order` also needs `"needs"`, the shell release it needs); `"list": "experiments"` puts it on
+the Experiments set instead. The
+story table in `AGENTS.md`, `README.txt` and `docs/agents/` are brought up to date at the next release, not in the
+story's branch. It goes to the main site with the next release, as every story does.
 
 ## If you use Claude Code
 

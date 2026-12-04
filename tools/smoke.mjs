@@ -71,8 +71,9 @@ const blockIds = async () => {
   const ids = [...text.matchAll(/^if \((?:runs|inGroup)\((['"])(.*?)\1\)/gm)].map(m => m[2]);
   let keys = [];
   try {
-    // (the app's own packages are those packages/order.json names: STORY_KEYS below, HOST.stories()' with app set)
-    const ix = JSON.parse(fs.readFileSync(path.join(root, 'packages/index.json'), 'utf8')), order = JSON.parse(fs.readFileSync(path.join(root, 'packages/order.json'), 'utf8')).order;
+    // (the app's own packages are those the index's order names, each one's story.json order: STORY_KEYS below,
+    // HOST.stories()' with app set)
+    const ix = JSON.parse(fs.readFileSync(path.join(root, 'packages/index.json'), 'utf8')), order = ix.order || [];
     keys = order.filter(k => ix.packages.some(m => m.key === k && m.list !== 'hidden'));
   } catch (e) { /* no index: the stories left out */ }
   return [...new Set([ids[0], ...keys, ...ids.slice(1)])];   // (the stories' steps come right after the start page's)
@@ -163,8 +164,8 @@ const startT0 = Date.now();
 const startSW = await page.evaluate(() => Promise.race([navigator.serviceWorker ? navigator.serviceWorker.ready.then(r => !!(r && r.active)) : false, new Promise(r => setTimeout(() => r(false), 120000))])).catch(() => false);
 await page.waitForTimeout(Math.max(0, 4000 - (Date.now() - startT0)));
 page.off('request', onStartReq);
-// the stories (HOST.list as the page has it: stories/list.js's STORY_LIST and the app's own story packages, those named in
-// packages/order.json, so a story added, removed or moved into a package needs no change here; v171, v185; the steps that
+// the stories (HOST.list as the page has it: stories/list.js's STORY_LIST and the app's own story packages, those the
+// index's order names (an order in their story.json), so a story added, removed or moved into a package needs no change here; v171, v185; the steps that
 // test one story by name are that story's own; a story's file is HOST.meta(k)'s: stories/<k>.js or packages/<k>/main.js),
 // and the pages that are not stories (STORY_EXTRA:
 // the studio since v217, when the design room was parked), which keep the same hook lines as every story: each check of those lines covers both
@@ -15666,14 +15667,18 @@ function FPS_FAKE() {
     isSessionSupported: async () => true, addEventListener() {}, removeEventListener() {},
     requestSession: async (mode, init) => { F.inits.push(JSON.parse(JSON.stringify({ mode, init }))); const s = new Session(mode, ['viewer', 'local', ...((init && init.optionalFeatures) || [])]); F.session = s; return s; } } });
 }
-// packages order (v190; docs/packages-migration.md): the Stories screens follow packages/order.json. The main set (the
+// packages order (v190; docs/packages-migration.md): the Stories screens follow the order each story.json names (4
+// December 2026; packages/order.json before), which the index carries. The main set (the
 // page's cards, HOST.list, which the headset's Stories screen and Arrange all read) is its keys whose package is on the
 // main set, in its order, the tutorial (intro) last; the Experiments set is the index's experiments in the index's order
-// (order.json's first, then other packages by key), then its link cards (HOST.menu's LINKS), then the card back
+// (the ordered first, then other packages by key), then its link cards (HOST.menu's LINKS), then the card back
 if (runs('packages order')) {
-  await step('packages order: both sets of cards in packages/order.json\'s order, the tutorial last', async () => {
+  await step('packages order: both sets of cards in the order of each story.json\'s order, the tutorial last', async () => {
     const fs = await import('fs');
-    const order = JSON.parse(fs.readFileSync(new URL('../packages/order.json', import.meta.url), 'utf8')).order;
+    // (the order from each story.json, by tools/packages/scan.mjs's rule: by order, ties by key, an introduction last)
+    const sjOf = k => { try { return JSON.parse(fs.readFileSync(new URL(`../packages/${k}/story.json`, import.meta.url), 'utf8')); } catch (e) { return null; } };
+    const order = fs.readdirSync(new URL('../packages/', import.meta.url)).map(k => [k, sjOf(k)]).filter(([, m]) => m && Number.isInteger(m.order))
+      .sort(([a, x], [b, y]) => (!!x.intro - !!y.intro) || x.order - y.order || (a < b ? -1 : 1)).map(([k]) => k);
     const ix = JSON.parse(fs.readFileSync(new URL('../packages/index.json', import.meta.url), 'utf8')), of = k => ix.packages.find(m => m.key === k);
     const wantMain = order.filter(k => of(k) && (of(k).list || 'stories') === 'stories'), wantExp = ix.packages.filter(m => m.list === 'experiments').map(m => m.key);
     const got = await page.evaluate(async () => {
@@ -15689,7 +15694,8 @@ if (runs('packages order')) {
       return { main, exp };
     });
     const J = JSON.stringify;
-    if (J(got.main.list) !== J(wantMain)) errors.push(`packages order: HOST.list ${J(got.main.list)}, order.json's main set ${J(wantMain)}`);
+    if (J(ix.order) !== J(order)) errors.push(`packages order: the index's order ${J(ix.order)}, the story.json files' ${J(order)} (node tools/packages/scan.mjs)`);
+    if (J(got.main.list) !== J(wantMain)) errors.push(`packages order: HOST.list ${J(got.main.list)}, the story.json files' main set ${J(wantMain)}`);
     if (J(got.main.dom) !== J(wantMain.concat(wantExp.length ? ['experiments'] : []))) errors.push(`packages order: the main set's cards ${J(got.main.dom)}`);
     if (got.main.list[got.main.list.length - 1] !== 'tutorial' || J(got.main.intro) !== '["tutorial"]') errors.push(`packages order: the tutorial is not last (intro ${J(got.main.intro)})`);
     // (v220: the Experiments set ends with its link cards, then the card back; since v218 the test had left them out)
@@ -20908,9 +20914,10 @@ if (runs('developer mode')) {
     try {
       for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
       fs.cpSync(path.join(here, 'stories'), path.join(T, 'stories'), { recursive: true });
-      // (the story packages release.mjs reads: their order, index and each story.json, not their files)
+      // (the story packages: their index and each story.json, not their files; release.mjs reads none of them since 4
+      // December 2026, when version.json lost its packages block)
       fs.mkdirSync(path.join(T, 'packages'));
-      for (const f of ['order.json', 'index.json']) fs.copyFileSync(path.join(here, 'packages', f), path.join(T, 'packages', f));
+      for (const f of ['index.json']) fs.copyFileSync(path.join(here, 'packages', f), path.join(T, 'packages', f));
       for (const k of fs.readdirSync(path.join(here, 'packages'))) if (fs.existsSync(path.join(here, 'packages', k, 'story.json'))) { fs.mkdirSync(path.join(T, 'packages', k)); fs.copyFileSync(path.join(here, 'packages', k, 'story.json'), path.join(T, 'packages', k, 'story.json')); }
       fs.cpSync(path.join(here, 'whatsnew'), path.join(T, 'whatsnew'), { recursive: true });
       fs.mkdirSync(path.join(T, 'tools'), { recursive: true }); fs.copyFileSync(path.join(here, 'tools', 'release.mjs'), path.join(T, 'tools', 'release.mjs'));

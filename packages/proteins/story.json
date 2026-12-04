@@ -18,5 +18,6 @@
   "list": "experiments",
   "minis": "minis.js",
   "icon": "proteins.cell",
+  "order": 150,
   "needs": 270
 }

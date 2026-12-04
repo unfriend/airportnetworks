@@ -19,10 +19,10 @@
 - 993: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
 - 1061: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
 - 1111: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1165: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.9 KB)
+- 1165: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.8 KB)
 - 1237: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
 - 1291: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1318: All the way in (`packages/dive/`, a story package on the Experiments set) (7.9 KB)
+- 1318: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
 - 1391: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 1442: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (21.3 KB)
 - 1661: From CLAUDE.md (6.4 KB)
@@ -40,7 +40,7 @@ same files; build with `node packages/<key>/src/build.mjs`, then `node tools/pac
 `packages/<key>/main.js` (the same code: only the comment and narration lines naming the folders changed), the
 narration `packages/<key>/audio/narration.mp3` (`narrationFile()` through `HOST.pkgUrl`; the pass story's German
 `narration-de.mp3` beside it, its `AUDIO` map's `de` through `HOST.pkgUrl` too), the list entry
-`packages/<key>/story.json` (its place: `packages/order.json`). Key, hash, miniature, hooks and `collab.state()` are
+`packages/<key>/story.json` (its place: its `order`). Key, hash, miniature, hooks and `collab.state()` are
 unchanged. Shared sources stay with their owners (the lean route: no shared library yet): a build reads another
 story's set from that story's `src/` by path, `'../../packages/<owner>/src/sets/<set>'` (endo: nmd's motor and data;
 pet: lbi's body, micro's organs; micro: lbi's body and tissue; ovary: the body; topo: the body and the organs; soil:
@@ -165,7 +165,7 @@ others as `name~2`, `name~3` ...). A story's engine file keeps its own code and,
 file is exactly what it was (every build's `--check` passed unchanged when the parts were taken out).
 
 - To change shared engine code, edit the part in `tools/engine/` and rebuild every story that uses it:
-  `node tools/engine/all.mjs` (every package with a `src/build.mjs`, `packages/order.json`'s first; `--check` says whether all are current). `node tools/engine/parts.mjs` lists
+  `node tools/engine/all.mjs` (every package with a `src/build.mjs`, those with an `order` first, then the scan; `--check` says whether all are current). `node tools/engine/parts.mjs` lists
   which stories use each part. A story that needs its own version of a part replaces its name on the `//#use` line by
   the code itself, in its own engine file.
 - Story-specific code (`CH`, `NARRATION_SYNC`, `NARRATION_ENDS`, `buildStory`, the panes, the collab state) stays in the
@@ -998,7 +998,7 @@ for the tour; then `node tools/packages/scan.mjs`): the shared kit (`tools/engin
 manifest `sets/robots.md`) and engine parts adapted from the flock's. `packages/robots/src/SPEC.md` is the contract
 between them. Its narration is `packages/robots/audio/narration.mp3` (`narrationFile()` through `HOST.pkgUrl`), its
 `story.json` carries its list entry (`icon: "robots.robots"`, `life`, `needs: 185`), its place on the Stories screen
-is `packages/order.json`'s.
+is its `story.json`'s `order`.
 
 - The gang's live numbers (the story's `data-live` elements, filled by `updateLive` each frame, and explore's
   `liveLine`) are not in the headset main panel's signatures (v236; each change painted and uploaded the whole card, 1
@@ -1065,7 +1065,7 @@ tour): the shared kit, the guide's script (`sets/script.js`: `GUIDE`, `SCRIPT`, 
 maths, no THREE), one set (`sets/guide.js`, manifest `sets/guide.md`) and engine parts adapted from the flock's.
 `packages/tutorial/src/SPEC.md` is the plan (v173); its Review notes say where the build differs.
 
-- An introduction, not one of the first sixteen stories: a package since v186, last in `packages/order.json` (since v180; it was first
+- An introduction, not one of the first sixteen stories: a package since v186, last in the order (`intro: true`; since v180; it was first
   in `stories/list.js`) with `intro: true` (the shell skips it for
   the default start, Repeat all and `HOST.count()`; `docs/agents/shell.md`), `needs: 173` (it needs `HOST.needBodies`
   and the story sets of `bodies.js`). It was the seventeenth card when written (v173); the main set has fifteen cards and the Experiments card now, and
@@ -1164,8 +1164,8 @@ maths, no THREE), one set (`sets/guide.js`, manifest `sets/guide.md`) and engine
 
 ## Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way
 
-`packages/exposome/main.js` ("Invisible threads", the chemical exposome; `list: "experiments"`, in `packages/order.json`
-after cdk5, so `tools/engine/all.mjs` builds it and `version.json` lists it) is built from `packages/exposome/src/` as
+`packages/exposome/main.js` ("Invisible threads", the chemical exposome; `list: "experiments"`, `order` 140,
+after cdk5, so `tools/engine/all.mjs` builds it among the app's own) is built from `packages/exposome/src/` as
 the template's packages are (`node packages/exposome/src/build.mjs`, `--check`; then `node tools/packages/scan.mjs`).
 `src/SCRIPT.md` is its script (the main conversation's), `src/SPEC.md` the contract (data, numbers against the paper,
 chapters and scene track, sets and their params, explore mode, headset); `README.md` its sources. Eight chapters, about
@@ -1236,8 +1236,8 @@ nine minutes and fifty seconds (`NARRATION_SYNC` provisional until the voice is 
 
 ## Protein crowds (`packages/crowds/`, a test bed on the Experiments set)
 
-*Protein crowds* (kick *Measuring*, `list: "experiments"`, `needs` 228 for `HOST.xrEyes`, not in `packages/order.json` (`tools/engine/all.mjs`
-rebuilds it after the listed ones since v263); from 28 November
+*Protein crowds* (kick *Measuring*, `list: "experiments"`, `needs` 228 for `HOST.xrEyes`, no `order` (`tools/engine/all.mjs`
+rebuilds it after the ordered ones since v263); from 28 November
 2026): a test bed answering the owner's "how many protein balls can we draw, and how would we cull them efficiently?".
 Its brief is `src/SPEC.md`; its method and the measured sweep `src/README.md`.
 
@@ -1290,8 +1290,8 @@ Its brief is `src/SPEC.md`; its method and the measured sweep `src/README.md`.
 
 ## One thread (`packages/zoom/`, a story package on the Experiments set)
 
-*One thread* (kick *Across scales*, `list: "experiments"`, `needs` 253, not in `packages/order.json` (`tools/engine/all.mjs`
-rebuilds it after the listed ones since v263); from 1 December 2026): one continuous zoom from the Earth's friendships to a
+*One thread* (kick *Across scales*, `list: "experiments"`, `needs` 253, no `order` (`tools/engine/all.mjs`
+rebuilds it after the ordered ones since v263); from 1 December 2026): one continuous zoom from the Earth's friendships to a
 city (Vienna), a person, the liver, a lobule, one liver cell and its protein network, a mitochondrion and ATP synthase,
 back across the cell into the nucleus, chromatin and one gene (ATP5F1A), the way its protein goes back into the machine,
 then all the way out; 13 chapters (426 s on the provisional clock), explore mode the same ladder under your control.
@@ -1317,8 +1317,8 @@ each set's notes are `src/sets/<set>.md`; the package's `README.md` says what is
 
 ## All the way in (`packages/dive/`, a story package on the Experiments set)
 
-*All the way in* (kick *Powers of ten*, `list: "experiments"`, `needs` 253, not in `packages/order.json` (`tools/engine/all.mjs`
-rebuilds it after the listed ones since v263); from 2 December 2026): the owner's "one continous smooth zoom from planet to
+*All the way in* (kick *Powers of ten*, `list: "experiments"`, `needs` 253, no `order` (`tools/engine/all.mjs`
+rebuilds it after the ordered ones since v263); from 2 December 2026): the owner's "one continous smooth zoom from planet to
 city to human to organs to tissue to cells to nucleus to dna ... no breaks and shows a scale". One shot, unlike *One
 thread*'s hand-overs: one number, Z (log10 of the view's width in metres), falls from 7.3 to -8.4 in 228.5 s of story
 time (4:11 on the recording), every level sits inside the one before at its true place and size about one fixed point

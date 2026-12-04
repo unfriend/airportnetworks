@@ -273,7 +273,7 @@ is GitHub Pages' custom domain for `main`.
    file the app needs, add it to `SHELL` in `sw.js` (`node tools/release.mjs` writes its story files); a package's files
    are its own (`packages/`, its own cache) and a story's narration is in its package (`packages/<key>/audio/`) since
    v187. If the new file is not directly inside `stories/` or `icons/` (or in `packages/`), also add it to `APP_FILES` in
-   `relay/server.mjs`. A new story is a package since v187 (`tools/packages/SPEC.md`) and a key in `packages/order.json`.
+   `relay/server.mjs`. A new story is a package since v187 (`tools/packages/SPEC.md`), its place an `order` in its own `story.json`.
 5. **Bump `FORMAT` in `shared.js`** (`grep -n "FORMAT = " shared.js | head -2` prints it) when the shared keys, or the shape of a story's
    `collab.state()`, change. A room refuses pages that have another format, so every device in a room has to update
    together. A new story alone no longer needs it: a device that does not know it yet shows its station as needing an

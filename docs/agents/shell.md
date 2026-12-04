@@ -1,7 +1,7 @@
 # The shell
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 56: The font, the story list and the cards (7.6 KB)
+- 56: The font, the story list and the cards (7.7 KB)
 - 125: Starting a story: listeners and the renderer (5.9 KB)
   - 145: The headset's eyes are the shell's (v228) (4.7 KB)
 - 191: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
@@ -62,7 +62,7 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
   anything from Google, and `sw.js` has no rule for Google's font hosts any more. Canvas text (the story panels, the
   headset menu, the subtitles) names `B612` in its font string and waits for it with `document.fonts.load(...)`
   (`vfont`, `XR.fontOK`), unchanged.
-- `HOST.list` comes from `stories/list.js` and the app's own story packages, in `packages/order.json`'s order (v185,
+- `HOST.list` comes from `stories/list.js` and the app's own story packages, in the index's order, each `story.json`'s `order` (`packages/order.json` until 4 December 2026; v185,
   `docs/agents/packages.md`; since v187 every story is a package and `STORY_LIST` is empty, so the boot waits for the
   index: 1.5 s, 4 s when the address names a key, then up to 30 s more while there is no card at all, and with none the
   studio (the first page in `STORY_EXTRA`; the design room until v217) opens behind the Stories screen. Since v219 (the

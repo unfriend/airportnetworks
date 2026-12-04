@@ -145,6 +145,11 @@ The longer retellings that were moved out of the detail files, word for word, ar
   minutes on GitHub Pages; a reload's memory cache), which named stories that had moved: `index.html` now loads it as
   `stories/list.js?v=<its fingerprint>`, stamped by `tools/release.mjs` like the shell's release. Shared sets stay with
   their owners and are read by path (the lean route; a shared library later).
+- 4 December 2026 (the owner: "lets just make it so that each story is an independent folder that can easily be merged
+  into git without changing the shell itself aside from that one list file"): each story's place moved into its own
+  `story.json` (`order`: 10, 20 ... 200), and `packages/order.json` and `version.json`'s `packages` block went (no page
+  read the block). A story's branch now touches its folder and `packages/index.json` only; `tools/engine/all.mjs` ends
+  with the scan, which settles a conflict in the index.
 
 - v202, the owner's headset notes of 25 November 2026 (Quest 3, Quest Browser 157). "In VR the texts are not sharp,
   neither the panels in the stories nor the menu. We should do the same trick as in AR": the VR ladder's `noLayers`,

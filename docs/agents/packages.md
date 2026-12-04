@@ -2,15 +2,15 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 32: The folder (1.4 KB)
-- 55: The index: `tools/packages/scan.mjs` (1.3 KB)
-- 71: The shell (`index.html`, `HOST.packages`) (4.8 KB)
-- 119: The service worker (`sw.js`) (6.4 KB)
-- 182: The relay (`relay/server.mjs`) (0.8 KB)
-- 193: Shared rooms (1.2 KB)
-- 207: Miniatures (v190) (1.3 KB)
-- 221: The rules a package keeps (0.4 KB)
-- 228: The app's own stories as packages (v185) (3.7 KB)
-- 265: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.3 KB)
+- 55: The index: `tools/packages/scan.mjs` (1.6 KB)
+- 72: The shell (`index.html`, `HOST.packages`) (4.8 KB)
+- 120: The service worker (`sw.js`) (6.4 KB)
+- 183: The relay (`relay/server.mjs`) (0.8 KB)
+- 194: Shared rooms (1.2 KB)
+- 208: Miniatures (v190) (1.3 KB)
+- 222: The rules a package keeps (0.4 KB)
+- 229: The app's own stories as packages (v185) (3.8 KB)
+- 266: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
 - 345: Writing one (12.4 KB)
   - 356: The template (`tools/packages/template/`) (3.1 KB)
   - 390: The example (`packages/hello/`) (2.5 KB)
@@ -22,7 +22,7 @@
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
 (a pull request, or a fork they host themselves): the owner, 18 November 2026, "all contained within a folder and
 independent from the rest of the app". The contract is `tools/packages/SPEC.md`; this file says how the app keeps it.
-Since v187 the app's own stories (sixteen then; twenty in `packages/order.json` now, with the Experiments set's `cellstress`
+Since v187 the app's own stories (sixteen then; twenty with an `order` in their `story.json` now, with the Experiments set's `cellstress`
 and `hello` beside them, `packages/index.json` lists 22 packages) are packages too (`docs/packages-migration.md`);
 only the studio stays in `stories/` as a page of the app (`stories/design.js`, the design room's, parked since v217, was dropped on 3 December 2026).
 
@@ -54,15 +54,16 @@ picture is `icon.png`).
 
 ## The index: `tools/packages/scan.mjs`
 
-`node tools/packages/scan.mjs` writes `packages/index.json`: `{ "api": 1, "packages": [ { ...story.json, "fp", "files" } ]
-}`, sorted by key; `--check` writes nothing and exits 1 while the file is not current or a folder is left out (`--root
+`node tools/packages/scan.mjs` writes `packages/index.json`: `{ "api": 1, "order": [...], "packages": [ { ...story.json,
+"fp", "files" } ] }`, the ordered packages first (each `story.json`'s `order`, which the entries leave out), then by key; `--check` writes nothing and exits 1 while the file is not current or a folder is left out (`--root
 <dir>` for another copy). `files` maps each file's path in the folder to its fingerprint (index.html's `HOST.fingerprint`,
 as `tools/release.mjs` takes a story's: a text file's text without a BOM, so `main.js`'s is the one `HOST.load` computes;
 a binary file's bytes one character each); `fp` is the fingerprint of that list, so it changes when any file does. `src/`,
 `README.md` (at the folder's top), dot-files and links are left out of `files`, and so is a file more than four folders
 deep (the relay serves no deeper). A folder is left out, with a line saying why, when its `story.json` is missing, not
 JSON, lacks a field or has a wrong one, its key differs from the folder's name, is taken or reserved, or it has no
-`main.js`. With no packages the index is `{ "api": 1, "packages": [] }`, committed, so the app's fetch always finds it.
+`main.js`. The scan's `--check` is no test of stale builds (it fingerprints whatever `main.js` is on disk): after a merge
+`node tools/engine/all.mjs --check` says that. With no packages the index is `{ "api": 1, "packages": [] }`, committed, so the app's fetch always finds it.
 
 Run it after adding, changing or removing anything in a package (a package's author does, and commits the index with
 the folder). `node tools/packages/check.mjs packages/<key>` checks a package's rules (`SPEC.md`, "The rules a package
@@ -229,15 +230,15 @@ rules a package keeps", lists what `tools/packages/check.mjs` fails on.
 
 The plan and its decided route: `docs/packages-migration.md`. What is in place:
 
-- `packages/order.json` (hand-written) orders every story, moved or not (`tools/packages/SPEC.md`, "The order"); the
-  shell sorts `HOST.list` by the index's copy and waits 1.5 s at most for the index when no story is named (the first
+- Each story's `story.json` `order` (a whole number; `packages/order.json`, hand-written, until 4 December 2026) places
+  it (`tools/packages/SPEC.md`, "The order"); the scan writes the index's `order` from them, and the shell sorts `HOST.list` by the index's copy and waits 1.5 s at most for the index when no story is named (the first
   screen's cards). Its packages are `app: true` (a story's card, not a package's tile), take `icon` (since v190 one of
   their own miniatures, `minis`: their stations keep theirs, by the same name) and `intro`.
 - `tools/stories.mjs` is how every test and tool finds a story's file, sources, build and narrations (smoke's
   `STORY_KEYS` from `HOST.list`, collab's `STORIES`, narration, pace, the voice tools, sfx-render, the relay test).
-- `tools/release.mjs` writes `packages: { <key>: { fp, needs } }` into `version.json` for the moved ones (each needs
-  `needs`: the release that moved it, so an older shell refuses it and `HOST.live` asks for the reload), accepts a
-  shrinking `STORY_LIST` and runs the scan's `--check` in its own. `tools/engine/all.mjs` builds them too.
+- `tools/release.mjs` wrote `packages: { <key>: { fp, needs } }` into `version.json` for the moved ones until 4 December
+  2026 (no page read it: an older shell refuses a package by the index's `needs`, `HOST.packages`); it accepts an empty
+  `STORY_LIST` and runs the scan's `--check` in its own. `tools/engine/all.mjs` builds them too.
 - **Moving one** (a record since v263: every story has moved and the tool is no longer run): `node tools/packages/move.mjs <key> [--needs <n>] [--dry]` (a built story; the tree clean): `git mv`
   of `tools/<key>/` to `packages/<key>/src/` and of `stories/<key>.js` to `packages/<key>/main.js`, its build patched
   (parts and shared sources from `tools/`, the target), its narration(s) to `packages/<key>/audio/narration[-<lang>].mp3`
@@ -265,23 +266,23 @@ The plan and its decided route: `docs/packages-migration.md`. What is in place:
 ## Publishing a package's change (v193: `tools/packages/publish.mjs`)
 
 **What a change to a package's files alone needs** (found from the code and checked headless, v193). Not a new
-`VERSION`: the new fingerprint in `packages/index.json` reaches everything, and `tools/release.mjs --check` asks only that
-`version.json`'s entry for the package follows it.
+`VERSION`: the new fingerprint in `packages/index.json` reaches everything (since 4 December 2026 `version.json` holds no
+package, so `tools/release.mjs` is not run for it).
 
 - *Running pages and headsets*: `HOST.live.check` (about once a minute, when the page comes back into view, when a new
   worker takes over) reads `packages/index.json` again (`HOST.packages.read`, `no-store`) whatever `version.json` says; a
   package already run here whose `fp` changed is `HOST.live.changed`: on show, swapped at a quiet moment (in a headset:
   the Stories screen, away from every station, or the menu open); otherwise fetched fresh at its next start. Its files'
   addresses carry their fingerprints (`main.js?v=<fp>`, `HOST.pkgUrl`), so no browser or host cache serves an old one.
-  `version.json`'s `packages` are read only by `HOST.live.missing` (a room's station of a story this copy lacks).
+  (`version.json`'s `packages`, gone on 4 December 2026, were read by no page: `HOST.live.missing` reads its `stories`.)
 - *Installed copies*: `sw.js` does not change, so no new worker installs; a changed package's files have new addresses
   (their fingerprints), which miss the packages' cache (`networks-packages`) and are fetched, so online they get the new
   files, and a page that reads the index (its first read: `pkgMains`; or a re-read) asks the worker for the changed `main.js` and miniatures (`takeMains`); offline they run the version they last opened (since
   v193 also one fetched fresh: "The service worker" above). A device that took all stories takes the changed files when
   the index changes (`HOST.offline.again`).
-- *`tools/release.mjs`*: run with the same `VERSION`, it rewrites only `version.json`'s `packages.<key>.fp` (the shell's
-  id and `n` unchanged, `whatsnew.json` still naming this release); `--check` then passes. So `whatsnew.json` and
-  `whatsnew/` do not move; the change is described in its commit, and the next app release's box can mention it.
+- *`tools/release.mjs`*: not needed (until 4 December 2026, run with the same `VERSION`, it rewrote only `version.json`'s
+  `packages.<key>.fp`). So `whatsnew.json` and `whatsnew/` do not move; the change is described in its commit, and the
+  next app release's box can mention it.
 - A package whose change needs a newer shell (its `story.json` `needs` raised, or code calling something the shell
   lacks) is not a package-only change: that is a release, the maintainer's.
 - Checked by a headless test (a copy served like GitHub Pages, a page under the service worker; `packages/flock/main.js`
@@ -300,15 +301,14 @@ In order, stopping with a plain sentence at the first problem:
 1. Refuses when not on `dev`, in an unfinished merge, for a key that is not a folder of `packages/` with a `story.json`,
    or when tracked files outside `packages/<key>/` are changed, in the working tree or in commits not yet on GitHub
    (listed; `--allow-other` lets them through and commits them too). Allowed besides the package: what the command
-   writes (`packages/index.json`, `version.json`, the built files of the builds that read its sources). New untracked
+   writes (`packages/index.json`, the built files of the builds that read its sources). New untracked
    files outside the package are left alone, never committed.
 2. `git fetch origin dev` (a dry run goes on without GitHub).
 3. Builds `packages/<key>/src/build.mjs` (a package without one: `main.js` is hand-written; none is since December 2026), the miniatures (`tools/lowpoly/build.mjs
    --only <key>`) when `src/minis.js` or `src/props.json` changed, every build that names `packages/<key>/src/` (as the
    relay's `--build` finds readers); runs `src/test-*.mjs`; `node --check` on the built files; the scan (stops if it left
-   the package out); `node tools/release.mjs` with the same `VERSION` (if it would also write `index.html`, `sw.js` or
-   `whatsnew/`, the app has unreleased changes: put back, and stops); then the build's, the scan's and the release's
-   `--check`, and `tools/packages/check.mjs packages/<key>` (with `--load` when Playwright with Chromium is there; else
+   the package out; since 4 December 2026 no `node tools/release.mjs`: `version.json` holds no package); then the
+   build's, the scan's and the release's `--check`, and `tools/packages/check.mjs packages/<key>` (with `--load` when Playwright with Chromium is there; else
    says it skipped that).
 4. The spoken words, for a package with `audio/narration*.mp3`: when its text source (`src/engine/e3_story.js`, else
    `main.js`) changed, it opens the story headless twice (its `main.js` at the commit that last changed `audio/`, then
@@ -441,7 +441,7 @@ address. Address: `#cellstress&explore&show=2&art=0.3&miss=0.3`.
 
 ### Back into the cell (`packages/ppicell/`, in development)
 
-*Back into the cell* (`list: "stories"` and in `packages/order.json` since v188, before the tutorial, its stations'
+*Back into the cell* (`list: "stories"` and in the order since v188, before the tutorial, its stations'
 miniature the cell map's `spatial.cell`; it was `"hidden"`; the receptor's G protein built finer and drawn at its finest
 level, v188; `needs` 178; from 22 November 2026): the interactome of Menche et al. (2015)
 (13,460 proteins, 141,296 links, seven kinds of evidence) put back into the cell map's model cell with the Human Protein

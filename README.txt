@@ -1073,7 +1073,7 @@ offers Set up your room. Point at the floor and pull the trigger to spill
 crumbs. Speeds and cleaning times are tuned to look right, not measured.
 
 Files: index.html (the app), packages/ (every story and the tutorial, each a story package since v187: main.js,
-story.json, its narration in audio/, its sources in src/; order.json their order, index.json written by
+story.json, its narration in audio/, its sources in src/; story.json's order its place, index.json written by
 node tools/packages/scan.mjs), stories/ (the studio and list.js; design.js, the design room's, dropped on 3 December 2026),
 version.json (the latest release: running copies pick up new and changed stories from it, written by
 tools/release.mjs), proteins.html and

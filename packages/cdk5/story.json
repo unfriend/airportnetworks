@@ -18,5 +18,6 @@
   "list": "experiments",
   "minis": "minis.js",
   "icon": "cdk5.net",
+  "order": 130,
   "needs": 270
 }

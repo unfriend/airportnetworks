@@ -18,5 +18,6 @@
   "list": "stories",
   "minis": "minis.js",
   "icon": "endo.syn",
+  "order": 40,
   "needs": 270
 }

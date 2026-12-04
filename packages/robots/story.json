@@ -18,5 +18,6 @@
   "list": "experiments",
   "minis": "minis.js",
   "icon": "robots.robots",
+  "order": 190,
   "needs": 270
 }

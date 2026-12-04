@@ -41,6 +41,7 @@ const FIELDS = {
   len: may(str), page: may(full), brand: may(full), sub: may(str), aria: may(full), thing: may(full), loading: may(full),
   authors: may(str), life: may(v => typeof v === 'boolean'), list: may(v => ['stories', 'experiments', 'hidden'].includes(v)), needs: may(v => Number.isInteger(v) && v >= 1),
   minis: may(v => str(v) && MINIFILE.test(v)), icon: may(mini), intro: may(v => v === true),
+  order: may(v => Number.isInteger(v) && v >= 0),   // (its place on the Stories screen, a whole number: tools/packages/SPEC.md, "The order")
 };
 const NEED = ['key', 'api', 'title', 'kick', 'col', 'desc'];
 const sjf = `${show}/story.json`;
@@ -59,6 +60,9 @@ if (sj) {
     else if (sj[k] !== undefined && !FIELDS[k](sj[k])) fail(sjf, `${k} is wrong (${JSON.stringify(sj[k]).slice(0, 60)})`);
   }
   if (sj.key !== undefined && sj.key !== name) fail(sjf, `its key is ${JSON.stringify(sj.key)}, not the folder's name`);
+  // one of the app's own stories (an order) names the shell it needs: the shell refuses an unfit package only by it
+  if (sj.order !== undefined && sj.needs === undefined) fail(sjf, 'has an order but no needs (the shell release it needs, a whole number)');
+  if (sj.order !== undefined && sj.list === 'hidden') warn(sjf, 'a hidden story with an order: the scan leaves it out of the order');
   if (Number.isInteger(sj.api) && sj.api > 1) warn(sjf, `api ${sj.api}: this app's Story API is 1, so it would refuse it`);
 }
 

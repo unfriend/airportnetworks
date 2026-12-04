@@ -7,8 +7,8 @@ width in metres, from 7.3 to -8.4); every level sits inside the one before at it
 point; a scale is always on screen. Twelve chapters (markers for jumping only), then explore mode: the same path under
 your own control. The builders' brief is `src/SPEC.md`; this file is the map every builder works from.
 
-- Made by: the app's authors (from 2 December 2026, for the owner). On the Experiments set (`list: "experiments"`); not in
-  `packages/order.json`, so `tools/engine/all.mjs` does not build it: rebuild it by hand after a change to a reused file.
+- Made by: the app's authors (from 2 December 2026, for the owner). On the Experiments set (`list: "experiments"`); no `order` in
+  its `story.json`, so `tools/engine/all.mjs` builds it after the ordered stories (since v263).
 - State (WP9, the integration, 2 December 2026): every level built (WP1 to WP7), the narration spoken (a synthetic voice,
   Kokoro's af_heart: `audio/narration.mp3`, 4:11), the panels, explore mode and the room's state in place. The bands'
   lengths come from the voice (`src/engine/e3_story.js`, `DIVE_SAY` and `DIVE_CUES`; `src/sets/dive.js`, `DIVE_BANDS`),

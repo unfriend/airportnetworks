@@ -380,8 +380,8 @@ untested until tried there; the voice unheard.
   run of their band (`overlay put dive --build`), reporting bench plan steps, not headless tables.
 - **WP9 Integration (one builder, last).** CH, panels and both twins, placeholder narration lines per band, explore,
   collab, `main.js`, `node tools/packages/scan.mjs`, `tools/packages/check.mjs packages/dive --load`, the smoke block
-  for the story, `whole dive` and `budget dive` on the headset, `docs/agents/stories.md` section, `packages/order.json`
-  only if needed (Experiments set). No `VERSION` bump unless a file outside the package changes.
+  for the story, `whole dive` and `budget dive` on the headset, `docs/agents/stories.md` section, an `order` in
+  `story.json` only if needed (Experiments set: none). No `VERSION` bump unless a file outside the package changes.
 
 ## 12a. Surround (Around you: a headset's default, December 2026)
 

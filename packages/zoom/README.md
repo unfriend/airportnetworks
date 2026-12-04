@@ -10,10 +10,10 @@ explore mode: the same ladder under your own control (up, down, or straight to a
 own controls). The builders' contract is `src/SPEC.md`; each set's notes are `src/sets/<set>.md`.
 
 - Made by: the app's authors (1 and 2 December 2026, for the owner). On the Experiments set (`list: "experiments"`) until
-  the owner has tried it; not in `packages/order.json`.
+  the owner has tried it; no `order` in its `story.json`.
 - Build: `node packages/zoom/src/build.mjs` (writes `main.js`; `--check`), then `node tools/packages/scan.mjs`.
-  `tools/engine/all.mjs` does not build it (it is not in `packages/order.json`): rebuild it by hand after a change to
-  any reused file below. Pictures of one set or one place on the route: `node packages/zoom/src/shot.mjs "<query>" <prefix>`
+  `tools/engine/all.mjs` builds it after the ordered stories (since v263; it has no `order`), so a change to any reused
+  file below is built in by it. Pictures of one set or one place on the route: `node packages/zoom/src/shot.mjs "<query>" <prefix>`
   (`src/SPEC.md`, "Pictures").
 
 ## The sets (`src/sets/`)

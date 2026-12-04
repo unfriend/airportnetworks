@@ -18,5 +18,6 @@
   "list": "stories",
   "minis": "minis.js",
   "icon": "pet.scan",
+  "order": 50,
   "needs": 270
 }
