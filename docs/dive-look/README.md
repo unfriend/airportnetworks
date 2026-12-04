@@ -286,7 +286,9 @@ mean falls: S1 at s 139, 59.9 to 67.7 missed with -2.02 ms).
 octaves' break; the band means agree in sign in both pairs, but their 5 s slices scatter by about 1 ms between runs of
 the same code, so S3's still A/B jobs carry that claim); the earth, river, city, park, skin, liver and helix show no
 change (the liver's slices scatter by about 0.3 to 1 ms). The whole story's mean 10.22 to 9.68 ms, refreshes missed a
-second about 18.2 to 10.1, the slowest 5 s slice s 139 at 16.4 ms before, s 133 at 12.6 ms after.
+second about 18.2 to 10.1, the lobules' slowest 5 s slice s 139 at 16.4 ms before, s 133 at 12.5 and 12.6 ms after
+(the whole story's slowest after: s 133 in one run, s 207 into the chromatin at 13.34 ms in the other, a slice that
+scatters between runs).
 
 **Left to the owner, and his choice.** On 4 December 2026 he took C1 ("take C1"); C2 and C3 were not taken and stay
 bench switches whose default is the picture as built. C1 is the code since (`lobule.js` `dlobMito`: the fade from 2.5 to
@@ -301,7 +303,8 @@ of them). On the Quest 3 (job `20261204-070405-egyl`, one round, B the new defau
 to 2.7 missed), s 141 +0.03 and s 145 -0.03 (both arms about 12.1 ms: the mitochondria are painted either way from
 there). The whole story on the overlay (`20261204-070846-vzrb`): mean 9.53 ms, 7.55 refreshes missed a second (9.64 and
 9.71, 9.6 and 10.7 this morning); the lobules' band 12.44 to 11.36 ms, its slice from s 133 12.5 to 10.5, among the cells
-no change (11.35, 11.31); `docs/headset-runs-2026-12-03.md`, "The lobules: C1 taken". The table as shown to him (cost
+no change (11.35, 11.31) (the A/B carries the verdict; the band's two slices of one run only agree with it, as bands
+where C1 changes nothing moved by up to 0.84 ms between runs); `docs/headset-runs-2026-12-03.md`, "The lobules: C1 taken". The table as shown to him (cost
 on top of the savings above (job `20261204-050631-gxyn`, one round), pixels against the adopted picture (640 x 670, of
 428,800):
 
@@ -326,9 +329,10 @@ on top of the savings above (job `20261204-050631-gxyn`, one round), pixels agai
 **What the stretch can and cannot reach.** With the savings alone s 139 was about 12 ms and s 150 about 11.6 ms of
 GPU: 8.33 ms is not in reach there, as the analyst said, since about 3.6 ms of the frame is not the dive's and the
 lobule level would have to fit in about 4.4 ms. With C1 s 134 to 139 is about 10.2 to 10.8 ms; from s 140 to 145 and
-among the cells the frame stays about 11 to 12 ms (the mitochondria painted as before), and the slowest 5 s slices of
-the whole story are now about 12.2 to 12.4 ms (the lobules at s 126 and s 139, the city at s 40, the skin into the
-liver at s 102). C2 was not taken; only the shell's foveation or a smaller eye buffer (not the dive's) or a plainer
+among the cells the frame stays about 11 to 12 ms (the mitochondria painted as before), and in the C1 run the slowest
+5 s slices of the whole story are about 12.2 to 12.4 ms (the lobules at s 126 and s 139, the city at s 40, the skin
+into the liver at s 102); only the lobules' s 133 slice fell through C1, while s 102 and s 207 (13.18 and 13.34 ms in
+one run this morning) are slices C1 does not touch and scatter between runs. C2 was not taken; only the shell's foveation or a smaller eye buffer (not the dive's) or a plainer
 floor go further.
 
 Untested: a moving head (the A/B numbers are still seconds; the whole runs play the story with the headset lying still), how the savings and the options look to a person wearing

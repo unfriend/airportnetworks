@@ -353,11 +353,15 @@ A/B, one round, ABBA, 6 s stretches, settle 3 s, A `dive.mitoin` 1 (the look bef
 
 The whole story on the overlay, `bench.mjs whole dive`, against this morning's two runs of the savings alone (part 6):
 
-| Run | Job | Mean ms | Missed a second | Longest ms | GPU % | Slowest 5 s slice |
-| --- | --- | ---: | ---: | ---: | ---: | --- |
-| after 1 (savings) | `20261204-052524-o0jp` | 9.64 | 9.57 | 33 | 92 | s 133, 12.51 ms |
-| after 2 (savings) | `20261204-053005-585s` | 9.71 | 10.71 | 30 | 92 | s 133, 12.62 ms |
-| C1 | `20261204-070846-vzrb` | 9.53 | 7.55 | 43 | 92 | s 40 (the city), 12.44 ms |
+| Run | Job | Mean ms | Missed a second | Longest ms | GPU % (the story's step) | Slowest 5 s slice | The lobules' slowest |
+| --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+| after 1 (savings) | `20261204-052524-o0jp` | 9.64 | 9.57 | 33 | 92 | s 133, 12.51 ms | s 133, 12.51 ms |
+| after 2 (savings) | `20261204-053005-585s` | 9.71 | 10.71 | 30 | 92 | s 207 (into the chromatin), 13.34 ms; then s 102, 13.18 | s 133, 12.62 ms |
+| C1 | `20261204-070846-vzrb` | 9.53 | 7.55 | 43 | 92 | s 40 (the city), 12.44 ms | s 139, 12.33 ms |
+
+- GPU % is VrApi's row for the step that plays the story; the job's "all" row, with the open, seek and picture steps,
+  reads 91 in all three. Part 6's table names s 133 as run 585s's slowest slice: that is the lobules' slowest, not the
+  whole story's (s 207, 13.34 ms).
 
 By band, the 5 s slices wholly inside it (slices placed by the three runs' mean start; `docs/dive-look/bench/lob-build/bands-c1.js`):
 
@@ -377,11 +381,15 @@ By band, the 5 s slices wholly inside it (slices placed by the three runs' mean 
 | Helix | 4 | 8.41 | 8.39 | -0.02 |
 
 - The lobules: the slice from s 133 went from 12.51 and 12.62 to 10.48 ms; the slices from s 126 (12.23) and s 139 (12.33,
-  most of it s 140 to 144, where nothing changes) did not move. The lobules' slowest slice is now s 139 at 12.33 ms.
+  most of it s 140 to 144, where nothing changes) did not move. The lobules' slowest slice is now s 139 at 12.33 ms. The
+  verdict on C1 is the A/B's above (SE 0.02 to 0.06 ms); the band's row, two slices of one run, is only consistent with
+  it (the bands where C1 changes nothing move by up to 0.84 ms between runs).
 - The liver, the nucleus and the chromatin: C1 changes no pixel there (the harness: 0 pixels at s 102 to 133 and from
   s 144), so these are the run-to-run scatter already seen in part 6 (the liver's slice from s 108: 10.94 and 11.26 this
   morning, 9.51 now).
-- The slowest slices of the whole story now lie between 12.2 and 12.4 ms: the city at s 40 (12.44; 12.18 and 12.42 this
-  morning), the skin into the liver at s 102 (12.40), the lobules at s 139 and s 126.
+- The slowest slices of the whole story lie between 12.2 and 12.4 ms in this run: the city at s 40 (12.44; 12.18 and
+  12.42 this morning), the skin into the liver at s 102 (12.40; 12.47 and 13.18 this morning), the lobules at s 139 and
+  s 126. Only the lobules' s 133 slice is C1's doing: s 102 and s 207 (into the chromatin: 11.93 and 13.34 this morning,
+  11.25 now) are slices where C1 changes no pixel, so their drop below 12.4 is scatter between runs.
 - Not measured: a moving head; how the later fade looks to someone wearing the headset (the pictures are the harness's
   software graphics).
