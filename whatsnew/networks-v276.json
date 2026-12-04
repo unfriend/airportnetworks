@@ -1,0 +1,21 @@
+{
+  "version": "networks-v276",
+  "date": "2026-12-04",
+  "new": [
+    "Nothing you can see or hear changes in this version.",
+    "The airports story is now put together by the app when it opens, from the app's own shared parts and the story's own code. It is the first story made this way: an improvement to those shared parts now reaches it without rebuilding the story.",
+    "What runs is exactly the same program as before, character for character, so the story behaves and performs as in v275.",
+    "The experiment of v275 ran on the Quest 3 after all: the example story with its headset code taken from the app had the same frame time as with its own copy. Nobody was wearing the headset for it."
+  ],
+  "test": [
+    "Open the airports story on a page: play the story a while, then open explore mode.",
+    "Do the same in the headset.",
+    "Change to another story and back to airports, on a page and in the headset: it should open as before."
+  ],
+  "untested": [
+    "Nobody has worn a headset with this version yet.",
+    "How long airports takes to open on the Quest now that the app puts it together first has not been measured.",
+    "An installed copy's first opening of airports after the update has not been tried.",
+    "No sounds changed."
+  ]
+}
