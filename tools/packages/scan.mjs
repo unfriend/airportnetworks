@@ -67,6 +67,7 @@ const FIELDS = {
   len: opt(str), page: opt(full), brand: opt(full), sub: opt(str), aria: opt(full), thing: opt(full), loading: opt(full),
   authors: opt(str), life: opt(v => typeof v === 'boolean'), list: opt(v => ['stories', 'experiments', 'hidden'].includes(v)), needs: opt(v => Number.isInteger(v) && v >= 1),
   minis: opt(v => str(v) && MINIFILE.test(v)), icon: opt(mini), intro: opt(v => v === true), order: opt(v => Number.isInteger(v) && v >= 0),
+  engine: opt(v => Number.isInteger(v) && v >= 1),   // (v276: put together by the shell when it opens, from the engine's parts: SPEC.md, "engine")
 };
 const NEED = ['key', 'api', 'title', 'kick', 'col', 'desc'];
 

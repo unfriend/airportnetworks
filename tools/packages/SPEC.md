@@ -60,6 +60,11 @@ never a word the address already uses (`s`, `t`, `explore`, `tab`, `scene`, `vie
   its colour (one of the app's own stories, one with an `order`, a story's card).
 - `intro` (optional, `true` only, v185): an introduction, not one of the stories (the tutorial), as in `stories/list.js`.
 - `order` (optional, a whole number, 4 December 2026): its place on the Stories screen ("The order" below).
+- `engine` (optional, a whole number of 1 or more, v276, the pilot: airports only): `main.js` is the story's own code,
+  which the shell puts together with its own shared parts when the story opens (`engine.js`, `HOST.engine`; "Put
+  together when it opens" below). The number is the oldest engine `api` it works with; an older or missing engine is
+  refused as a story too new for the app. Give it `needs` too (276 or later), so an older shell, which cannot put it
+  together, shows its card as needing a newer app. The scan copies it into the index; `check.mjs` refuses another value.
 
 ## Miniatures (v190)
 
@@ -149,6 +154,9 @@ Experiments set. `version.json` lists no package.
 - `HOST.load(key)`: a package's file is `packages/<key>/main.js?v=<fp>`; everything else as for a story (fingerprint, the
   factory kept on failure). A package whose `api` is above `HOST.storyApi` or whose `needs` is above the shell's release is
   never loaded: its card says *Needs a newer version of the app*.
+- A package whose index entry has `engine` is put together when it opens (`HOST.loadLate`): its `main.js` fetched as text,
+  `engine.js` loaded, the program put together by `HOST.engine.assemble` and run from a Blob URL ("Put together when it
+  opens" below).
 - `HOST.pkgUrl(key, path)` gives `packages/<key>/<path>?v=<the file's fp>` (plain `packages/<key>/<path>` for a file not in
   `files`): a package loads its data, models and narration through it (`HOST.audio.narration` takes that address).
 - The Stories screen (page and headset) shows a package's card like a story's: on the page with `icon.png` or the plain
@@ -216,6 +224,18 @@ packages/<key>/src/build.mjs` writes `packages/<key>/main.js` from the app's kit
 parts (`tools/engine/`) and its own sets and story, as the built stories are made (`docs/agents/stories.md`). The built
 `main.js` holds everything it needs: the app's later changes to the engine reach a package only when its author builds it
 again. `packages/hello/` is the example (on the Experiments set, or `#hello`).
+
+### Put together when it opens (`engine`, v276, the pilot: airports)
+
+A package whose `story.json` says `"engine": 1` keeps in its `main.js` only its own code: its build leaves each line
+`//#use name name ...` in, puts a line `//#from <area>` before each engine file's text (the parts file,
+`tools/engine/<area>.js`, its `//#use` lines name) and pastes neither the parts nor the kit. The shell puts the program
+together each time the story opens, with `assemble()` of `tools/engine/late.mjs` (the same function in `engine.js`): each
+`//#from` line is taken out, each `//#use` line replaced by its parts as the build did, and the first line `//@@KIT@@`
+(which part `K` brings) by the kit. So a change to a shared part reaches the story at its next opening, with no change to
+its files (a shell release: `engine.js` is a shell file). The program put together is byte for byte what the build
+wrote before (`packages/airports/src/build.mjs --check` proves it; `--full <file>` writes it); `check.mjs` reads the
+program put together. Every other package, and the template, is built whole as before.
 
 A hand-written package is allowed too: `main.js` written by hand, no `src/` build (`src/` is optional; the checks are
 the same, on `main.js` itself). Edit `main.js`, then `node tools/packages/scan.mjs`. A `src/` may still hold miniatures'
