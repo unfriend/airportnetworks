@@ -6,50 +6,50 @@
   - 148: The headset's eyes are the shell's (v228) (4.7 KB)
 - 194: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
 - 245: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 260: Stories put together when they open (the engine in the shell, v276) (12.4 KB)
-  - 352: What a story states and what it hears (v277) (3.0 KB)
-- 384: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 429: Loading, and taking over a headset session (3.1 KB)
-- 461: The start screen and the address (25.9 KB)
-- 695: Repeat and the slideshow (3.6 KB)
-- 733: Placement in the headset (4.4 KB)
-- 776: Labels, cards, free moving and subtitles (3.9 KB)
-- 813: The frame rate and the refresh rate (4.6 KB)
-- 855: Automatic quality (4.0 KB)
-- 893: Sharp text: the modes (4.0 KB)
-- 933: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 987: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1013: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1068: Moving with the sticks (5.3 KB)
-- 1118: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1165: The sticks while carrying (v270) (6.3 KB)
-- 1223: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1310: Focus mode (3.4 KB)
-- 1342: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1401: Panels per story (1.4 KB)
-- 1422: Developer mode (`HOST.dev`) (4.5 KB)
-- 1465: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1546: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1591: The two sound switches and the narration switch (4.4 KB)
-- 1644: What plays when, and the background (2.3 KB)
-- 1677: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1710: Sounds inside the stories (phase 2) (4.5 KB)
-- 1752: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 1803: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 1866: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 1897: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 1929: Run logs (*Record a run*) (7.0 KB)
-  - 1994: Reading notes in a headset (v148) (2.4 KB)
-- 2020: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2150: The headset bench (`HOST.bench`, `bench.js`, v232) (25.3 KB)
-- 2385: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2429: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2494: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2538: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2625: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2691: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2799: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2890: From CLAUDE.md (6.1 KB)
+- 260: Stories put together when they open (the engine in the shell, v276) (13.1 KB)
+  - 358: What a story states and what it hears (v277) (3.0 KB)
+- 390: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 435: Loading, and taking over a headset session (3.1 KB)
+- 467: The start screen and the address (25.9 KB)
+- 701: Repeat and the slideshow (3.6 KB)
+- 739: Placement in the headset (4.4 KB)
+- 782: Labels, cards, free moving and subtitles (3.9 KB)
+- 819: The frame rate and the refresh rate (4.6 KB)
+- 861: Automatic quality (4.0 KB)
+- 899: Sharp text: the modes (4.0 KB)
+- 939: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 993: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1019: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1074: Moving with the sticks (5.3 KB)
+- 1124: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1171: The sticks while carrying (v270) (6.3 KB)
+- 1229: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1316: Focus mode (3.4 KB)
+- 1348: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1407: Panels per story (1.4 KB)
+- 1428: Developer mode (`HOST.dev`) (4.5 KB)
+- 1471: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1552: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1597: The two sound switches and the narration switch (4.4 KB)
+- 1650: What plays when, and the background (2.3 KB)
+- 1683: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1716: Sounds inside the stories (phase 2) (4.5 KB)
+- 1758: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 1809: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 1872: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 1903: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 1935: Run logs (*Record a run*) (7.0 KB)
+  - 2000: Reading notes in a headset (v148) (2.4 KB)
+- 2026: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2156: The headset bench (`HOST.bench`, `bench.js`, v232) (25.3 KB)
+- 2391: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2435: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2500: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2544: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2631: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2697: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2805: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2896: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -263,8 +263,8 @@ The owner, 4 December 2026: "in the end what i want is that a story can easily r
 make text rendering better on panels every story gets this without any changes on the stories side", "no second copy",
 "lets do airports as a pilot". So the shell keeps the shared engine parts and the kit, and puts a story together each
 time it opens. Airports was the pilot (v276; the owner tried it worn on 4 December 2026: "airport pilot looks good").
-Since the first batch after it, six stories are in this form: airports, hello, cellstress, crowds, proteins and spatial
-(`story.json` `"engine": 1`, `"needs": 280`).
+Since the first batch after it, thirteen stories are in this form: airports, hello, cellstress, crowds, proteins,
+spatial, micro, mutation, ovary, qubits, soil, topo and zoom (`story.json` `"engine": 1`, `"needs": 280`).
 
 - The form of `main.js`: the story's own code with its `//#use name name ...` lines left in, a line `//#from <area>`
   before each engine file's text (the parts file, `tools/engine/<area>.js`, those `//#use` lines name), and no parts and
@@ -312,15 +312,16 @@ Since the first batch after it, six stories are in this form: airports, hello, c
   code cache, so the program compiles cold at each page's first opening (off the frame). Measured in headless Chromium
   by the review: about 12 to 17 ms in a few pieces before the fingerprint was dropped. On the Quest (airports only,
   `docs/headset-runs-2026-12-03.md`, part 13): openings of 420 to 740 ms load against 521 ms on v275, the same frame
-  time. The first batch's openings are not measured on a headset yet; if one costs a frame, assemble in a worker or keep
-  the program in Cache Storage at a stable address.
+  time. The first batch's openings are not measured on a headset yet, the biggest least of all (zoom's program is 2.3 MB,
+  topo's 1.5 MB, soil's 1 MB); if one costs a frame, assemble in a worker or keep the program in Cache Storage at a
+  stable address.
 - The build's shared end, `tools/engine/story.mjs` (the first batch): a story's build reads its own sets and calls
   `build({ src: here, sets })` as its last line; it writes `main.js`, `--check` and `--full <file>` (`-`: the standard
   output) in the form `story.json` asks for. Without `engine` it writes the whole program as every build did before;
   with `engine` the own text, and `--check` also proves the program put together (by `late.mjs` on the sources' parts
   and by `engine.js` as it is) is the whole program byte for byte, and that `needs` is 276 or more. Every story's build
   but the ones still pasting their own way (lbi, nmd, endo, pet, pass, cdk5, exposome, ppicell, flock, robots, tutorial,
-  dive, zoom, landing) ends with it, the template's too, so a story takes the form by two lines of its `story.json`.
+  dive, landing) ends with it (zoom's since the first batch, its harness's bundle still its own), the template's too, so a story takes the form by two lines of its `story.json`.
   `tools/engine/all.mjs` finds a build that uses it.
 - What `needs` must say: the shell release (`HOST.shell.n`, index.html's `shell: { n }`) whose `engine.js` the story's
   text was built against. A page with an older shell would put the new text together with older parts: a program
@@ -330,23 +331,28 @@ Since the first batch after it, six stories are in this form: airports, hello, c
   newer parts reaching an unchanged story is the point). `engine.js` last changed in v280 (the keep-clear parts out,
   which changed every story's `//#use` lines), so every story in the form says 280; airports said 277 until the first
   batch, which was wrong since v280.
-- Not in the form yet, though their headset code replaces no shared part: micro, mutation, ovary, qubits, soil and topo.
-  Four of each one's engine files (`e2_scene`, `e3_story`, `e4_explore`, `e6_panels`) end in a `//#use` line with no
-  newline after it, so in the whole program the last part runs straight into the next file's first line; no `//#from`
-  line can stand between them, and the build refuses (`engine/<area>.js does not end with a newline`). Ending those
-  files with a newline adds four newlines to each program, each just before a `// ====` or `// ----` comment line (the
-  tokens the same; line numbers after them one more): the owner's decision, since the proof here is byte for byte.
+- Why micro, mutation, ovary, qubits, soil and topo needed four newlines: four of each one's engine files (`e2_scene`,
+  `e3_story`, `e4_explore`, `e6_panels`) ended in a `//#use` line with no newline after it, so in the whole program the
+  last part ran straight into the next file's first line; no `//#from` line can stand between them, and the build
+  refuses such a file (`engine/<area>.js does not end with a newline`). Decided by the main conversation: the files
+  now end with a newline. Each program differs from v281's by exactly four newlines, each just before a line that begins
+  with `//`: three blank lines more before a `// ====` heading, and the `// ----` comment that followed `e6_panels`'s
+  last `}` on the same line now on a line of its own. No token changes and no line break between tokens (the comment
+  already ran to the end of its line); line numbers after them are up to four more. Taken out every newline, each
+  program is v281's text.
 - The proof that nothing can differ: the program put together is byte for byte the `main.js` the build wrote before
   (airports: 809,355 bytes, sha256 `356ce958...`; the first batch: hello `1f03ec71...`, cellstress `ca599569...`, crowds
-  `3ff99dff...`, proteins `5b66d417...`, spatial `a98aa0f0...`, each its committed v281 `main.js`). Each story's
+  `3ff99dff...`, proteins `5b66d417...`, spatial `a98aa0f0...`, each its committed v281 `main.js`; zoom `f7964416...`,
+  2,355,896 bytes, its v281 `main.js`; micro `fa112ab1...`, mutation `9042fff6...`, ovary `08c0c844...`, qubits
+  `341bcb78...`, soil `1f52aa63...`, topo `5b30deef...`, each its v281 `main.js` and four newlines). Each story's
   `node packages/<key>/src/build.mjs --check` proves it each time, with `late.mjs` on the sources' parts and with
   `engine.js` as it is; `xrsame.mjs <dev clone> . --keys airports`: 945 values, 0 differ.
 - Checks: the smoke block `engine` (testing.md: airports opened, and every other story in the form put together by the
   page's `engine.js` as its build's whole program); the builds' `--check` and `pack.mjs --check` (both in
   `tools/engine/all.mjs --check` and `tools/release.mjs --check`); `tools/packages/check.mjs` reads the program put
   together.
-- Left for later: the other stories (the owner: "once we are happy we do the rest": the six above, then the ones that
-  replace a shared part, their parts to the owner as multiple choice, grouped by kind); the relay's `--watch --build` does
+- Left for later: the other stories (the owner: "once we are happy we do the rest": the ones that replace a shared part,
+  their parts to the owner as multiple choice, grouped by kind); the relay's `--watch --build` does
   not pack `engine.js` when a part changes (run `node tools/engine/pack.mjs`, or `all.mjs`).
 
 ### What a story states and what it hears (v277)

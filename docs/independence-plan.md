@@ -92,8 +92,12 @@ since v280). What every build shares is now one module, `tools/engine/story.mjs`
 `engine`, and the template's README asks for it (`docs/agents/shell.md`, "Stories put together when they open"). No
 shell file changed. Outside the headset code every story still declares some names a shared part declares too (its own
 `renderScenes`, `audioInit`, `frameLow`, `API` ...): they stay in its own text, so the proof holds; they are the next
-round's multiple choice with the rest. Next: the six; zoom, which replaces no part of the headset code either since
-v280 (not one of the nine: to be asked); then the stories that replace a part of the headset code (cdk5, dive, endo,
+round's multiple choice with the rest. Then the six and zoom: the main conversation decided to end the
+four files with a newline, so the six took the form too, each program v281's with exactly four newlines more, each just
+before a line that begins with `//` (no token and no line break between tokens changed; taken out every newline, the
+same text). Zoom, which replaces no part of the headset code since v280 and whose engine files ended with newlines,
+took it byte for byte. So thirteen stories are in the form, airports with them: hello, cellstress, crowds, proteins,
+spatial, micro, mutation, ovary, qubits, soil, topo and zoom. Next: the stories that replace a part of the headset code (cdk5, dive, endo,
 exposome, flock, landing, lbi, nmd, pass, pet, ppicell, robots, tutorial; the exposome, landing and ppicell only one
 each), then the studio.
 

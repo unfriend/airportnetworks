@@ -243,7 +243,7 @@ wrote before (each build's `--check` proves it, with `late.mjs` and with `engine
 `tools/engine/story.mjs` (`build({ src: here, sets })`): the form follows `story.json`'s `engine`. An engine file that
 ends in a `//#use` line with no newline after it cannot take this form byte for byte (its last part runs into the next
 file in the whole program); the build says so. In the form since v276: airports; since the first batch after it (4
-December 2026): hello, cellstress, crowds, proteins, spatial. Every other package is built whole as before.
+December 2026): hello, cellstress, crowds, proteins, spatial, micro, mutation, ovary, qubits, soil, topo, zoom. Every other package is built whole as before.
 
 A hand-written package is allowed too: `main.js` written by hand, no `src/` build (`src/` is optional; the checks are
 the same, on `main.js` itself). Edit `main.js`, then `node tools/packages/scan.mjs`. A `src/` may still hold miniatures'
