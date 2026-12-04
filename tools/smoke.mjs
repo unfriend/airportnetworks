@@ -2180,7 +2180,7 @@ if (runs('home')) {
   // not while a trigger is held, not while the story builds its own sets (a pretend GL.jobPend); the first opening then
   // draws no card again and shows them all at once. HOST.home.warm false (v270's way): nothing drawn before the opening,
   // which draws them (two first draws a frame)
-  await step('home: warm: in a session a story began, the closed Stories cards are drawn and sent in the background one step every 6 frames or more and never shown, again after a set change, never away in a room, with a trigger held or while the story builds its sets; the first opening draws none again; HOST.home.warm false draws nothing before it (v271)', async () => {
+  await step('home: warm: in a session a story began, the closed Stories cards are drawn and sent in the background one step every 6 frames or more and never shown, again after a set change, never away in a room, with a trigger held or while the story builds its sets; the first opening draws none again; HOST.home.warm false draws nothing before it (v271); a hold older than HOST.home.warmHold no longer holds it back, by the polled button or the grip\'s event (v272)', async () => {
     const ctx = await homeContext(), out = [];
     try {
       for (const warm of [true, false]) {
@@ -2231,7 +2231,24 @@ if (runs('home')) {
             const pad = F.session.inputSources[0].gamepad;
             o.rebuilt2 = HOST.menu.open('main');
             pad.buttons[0].pressed = true;
-            try { o.hands = await run(150); } finally { pad.buttons[0].pressed = false; }
+            // (v272) a fresh hold blocks; the same hold, older than the limit (HOST.home.warmHold, 5,000 ms, set below the
+            // time held so far), no longer does: the cards warm and why is no longer hands. Then the grip's event, as a pinch
+            o.limit0 = HOST.home.warmHold;
+            try {
+              o.hands = await run(150);
+              const tH = performance.now(); HOST.home.warmHold = 200;
+              o.old = await run(150); o.old.ms = Math.round(performance.now() - tH);
+              HOST.home.warmHold = null; o.limit1 = HOST.home.warmHold;
+            } finally { pad.buttons[0].pressed = false; HOST.home.warmHold = null; }
+            const g1 = HOST.renderer.xr.getController(1);
+            o.rebuilt3 = HOST.menu.open('experiments');
+            g1.dispatchEvent({ type: 'squeezestart', data: F.session.inputSources[1] });
+            try {
+              o.grip = await run(100);
+              HOST.home.warmHold = 200;
+              o.gripOld = await run(150);
+            } finally { g1.dispatchEvent({ type: 'squeezeend', data: F.session.inputSources[1] }); HOST.home.warmHold = null; }
+            o.rebuilt4 = HOST.menu.open('main');
             const jp = HOST.cur.peek('GL.jobPend');   // (airports builds no set between frames: its GL.jobPend stays as set here)
             HOST.cur.peek('GL.jobPend = true');
             try { o.prime = await run(150); } finally { HOST.cur.peek('GL.jobPend = ' + JSON.stringify(jp === undefined ? false : jp)); }
@@ -2261,7 +2278,9 @@ if (runs('home')) {
           if (r.quiet && r.quiet.steps) out.push(tag + 'no step once every card is warm: ' + JSON.stringify(r));
           if (!r.rebuilt1 || !r.away || r.away.steps || !(r.away.done < r.away.of) || !r.awayDone || r.awayDone > 1500) out.push(tag + 'in a shared room away from every station the other set\'s cards are not warmed, and are once back: ' + JSON.stringify(r));
           if (!r.rebuilt2 || !r.hands || r.hands.steps || !(r.hands.done < r.hands.of) || !r.hands.whys.hands) out.push(tag + 'nothing warmed while a trigger is held: ' + JSON.stringify(r));
-          if (!r.prime || r.prime.steps || !r.prime.whys.build || !r.handsDone || r.handsDone > 1500 || r.bad) out.push(tag + 'nothing warmed while the story builds its sets, all warmed after: ' + JSON.stringify(r));
+          if (r.limit0 !== 5000 || r.limit1 !== 5000 || !r.old || !(r.old.steps > 0) || (r.old.whys.hands || 0) > 1) out.push(tag + 'a hold older than the limit (HOST.home.warmHold, 5,000 ms by default) no longer holds the warming back, and why is no longer hands: ' + JSON.stringify(r));
+          if (!r.rebuilt3 || !r.grip || r.grip.steps || !r.grip.whys.hands || !r.gripOld || !(r.gripOld.steps > 0) || (r.gripOld.whys.hands || 0) > 1) out.push(tag + 'a grip held (its event, as a pinch) holds the warming back, and no longer once older than the limit: ' + JSON.stringify(r));
+          if (!r.rebuilt4 || !r.prime || r.prime.steps || !r.prime.whys.build || !r.handsDone || r.handsDone > 1500 || r.bad) out.push(tag + 'nothing warmed while the story builds its sets, all warmed after: ' + JSON.stringify(r));
           if (r.redrawn || r.openFrames > 2 || !r.after.shown || r.after.visible !== r.after.cards) out.push(tag + 'the first opening draws no card again and shows them all at once: ' + JSON.stringify(r));
         } else {
           if (r.warm.on || r.drawn || r.warm.draws || r.warm.uploads || r.hashed || r.shown || r.visible) out.push(tag + 'nothing drawn before the opening: ' + JSON.stringify(r));

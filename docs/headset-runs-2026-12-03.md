@@ -323,6 +323,76 @@ By band, the 5 s slices wholly inside it (the mean of the two runs each way; pai
   and 61 missed a second to 11.2 to 12.4 ms and 27 to 35.
 - Not measured: a moving head; how it looks to someone wearing it; the judder of vsync at 12 ms.
 
+## 7. v271 on the Quest, 4 December 2026: the Stories cards warmed
+
+networks-v271 (the Stories cards drawn and sent in the background while a story plays, `docs/agents/shell.md`,
+"Warming (v271)") measured on the deploy the same morning, about 05:52 to 06:45 UTC, the Quest 3 lying still in AR at
+120 Hz, nobody wearing it; then re-read job by job by a second reader (`bench.mjs show <id> --json`), who sent nothing.
+
+**The stuck pinch.** The plans as built did not measure the warming. The headset's left input source is a hand whose
+gamepad button 0 read pressed the whole time: probe job `20261204-055428-syvf`, ten samples over 20 s, every one
+`lH10 rH00` (left hand, button 0 pressed; right hand, none). So `handsBusy` was true for good, `state().warm.why` stayed
+`hands` and the warming never started: v271 behaved as v270 there. Every unmasked "warm" arm ran cold in effect (done 0
+or 1 of 17), and so did the automatic plan afterwards. The measuring agent added labelled MASKED copies of the plans,
+which hide the pinch from the warming only (a `gamepad` with both buttons unpressed on the input sources for the
+script's length; the draws and uploads untouched). On the fresh page the mask took only at the third try (it had to
+cover the session's `inputSources` too, and wait 6 s). Two later probes (`20261204-063759-4s3p`, `-064128-77in`, on
+v271 while airports played, 15 and 18 s) caught no stuck button: both sources hands, buttons 0 and 1 up, the ray and
+grip poses present but emulated, the wrist joint's pose present, three.js's controller groups visible, `why` none. So
+tracking does not tell a stuck hand from a resting one; v272 limits a hold to 5 s instead (shell.md, "The hold limit").
+
+**The masked numbers, with the cold arm beside them** (airports: 2 s of control, the cards rebuilt undrawn by a flip
+of the menu's set, 100 frames, then "during", 5 s of frames while the cards warm or not, then the first opening's
+first second; the jobs ran in the order warm, cold, cold, warm, masked warm, cold, masked warm, masked warm, cold):
+
+| Arm | Job | During: mean ms | p95 | longest | over 12 ms | Warm at end | Open: frames | longest | over 12 | cards drawn | textures |
+| --- | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- |
+| warm, unmasked | `20261204-055243-mwh1` | 8.36 | 9.7 | 20.5 | 3 | 0/17, hands | 105 | 27.8 | 10 | 17 | 9 to 26 |
+| cold | `20261204-055330-ifax` | 8.34 | 9.5 | 11.8 | 0 | - | 109 | 21.4 | 10 | 16 | 10 to 26 |
+| cold | `20261204-055507-4r6j` | 8.33 | 9.5 | 12.6 | 3 | - | 108 | 34.1 | 10 | 16 | 19 to 35 |
+| warm, unmasked | `20261204-055537-0eqf` | 8.35 | 9.5 | 12.2 | 2 | 1/17, hands | 102 | 58.8 | 11 | 16 | 19 to 35 |
+| warm, MASKED | `20261204-055627-3xgx` | 8.37 | 9.8 | 21.0 | 5 | 17/17 | 117 | 19.2 | 6 | 0 | 35 to 35 |
+| cold | `20261204-055704-mjzo` | 8.38 | 9.7 | 16.3 | 8 | - | 109 | 22.5 | 9 | 16 | 19 to 35 |
+| warm, MASKED | `20261204-055733-e638` | 8.40 | 10.0 | 17.3 | 9 | 17/17 | 118 | 19.8 | 3 | 0 | 35 to 35 |
+| warm, MASKED | `20261204-055803-dbae` | 8.40 | 10.0 | 16.4 | 10 | 17/17 | 117 | 15.3 | 3 | 0 | 35 to 35 |
+| cold | `20261204-055832-c1va` | 8.39 | 9.5 | 18.1 | 6 | - | 111 | 22.9 | 9 | 16 | 19 to 35 |
+| lbi started, unmasked | `20261204-055908-8frz` | 8.60 | 11.7 | 29.3 | 30 | 1/17, hands | 112 | 21.0 | 10 | 16 | 9 to 25 |
+| lbi started, cold | `20261204-055938-97lt` | 8.67 | 11.3 | 39.9 | 30 | - | 110 | 18.9 | 10 | 16 | 9 to 25 |
+| lbi started, MASKED | `20261204-060007-xrb7` | 8.68 | 11.7 | 39.8 | 32 | 17/17 | 118 | 21.9 | 4 | 0 | 25 to 25 |
+| fresh page, unmasked | `20261204-060052-ulgu` | - | - | - | - | 0/17 at start, hands | 105 | 46.5 | 11 | 17 | - |
+| fresh page, MASKED (third try) | `20261204-060343-rhne` | - | - | - | - | 17/17 at start | 117 | 31.3 | 2 | 0 | - |
+
+(lbi: 6 s from its first built frame, its first 2 s 8.77 / 8.86 / 9.03 ms mean, longest 29.3 / 39.9 / 39.8, over 12 ms
+13 / 12 / 17. The fresh page: reloads `20261204-060042-ppf1` and `-060331-989v` before; the two masked tries that did
+not take, `20261204-060148-wnls` and `-060242-gbkz`, opened at 27.1 and 37.3 ms longest, 9 over 12 ms, 17 cards drawn.)
+
+- **The warming works**, with the pinch hidden: in airports 17 of 17 cards warm about 1.5 s into the 5 s window (done
+  7, 12, 17 at 0.5 s steps), `bad` 0; in lbi it started after the 1.5 s wait and was through about 3 s later; on the
+  fresh page all 17 were warm after 6 s. The first opening then drew 0 cards and made no texture, in all five masked
+  runs; frames over 12 ms fell from 9 to 11 to 2 to 6, the opening's mean from 9.0 to 9.8 ms to 8.5 to 8.6.
+- **Its cost, with limits (the second reader)**: the masked "during" means (8.37 to 8.40) overlap the cold ones (8.33
+  to 8.39), but p95 was higher in 3 of 3 masked runs (9.8 to 10.0 against 9.5 to 9.7 in all six cold-effect runs), and
+  over-12 counts averaged 8 against about 4. The cost is diluted: the warming takes about 1.5 s of the 5 s window, so
+  about 180 frames carry it, and the job's rows do not split the window; the headset's GPU busy (56 to 61 %) and fps
+  (whole-job rows, about 20 s each) say nothing about it. One run of lbi each way: no extra once its warming had begun
+  (over 12 ms in the 4 s after the first 2 s: masked 15, cold 18, unmasked 17). n is 3 against 4, not paired.
+- **The longest frame at the opening: no gain established.** The runs where nothing was warmed range from 21.4 to 58.8
+  ms; the masked ones 15.3 to 21.9, and 31.3 on the fresh page, inside that range. The opening's second frame is 15 to
+  34 ms in every arm (cold 21.4 / 34.1 / 21.6 / 19.9; masked 19.2 / 19.8 / 15.3, lbi 20.9, fresh page 31.3): the
+  story's own panel switching to its Stories pane, not the cards. The robust gains are 0 cards drawn, no new texture,
+  fewer frames over 12 ms and a lower mean.
+- **lbi's `why: build` was never seen**: lbi's load ended before the script's first frame in every arm (1.8 to 2.5 s);
+  unmasked, `handsBusy` answered first; masked, `why` was empty for 688 frames. That the hold works during a build is
+  shown only by the smoke step.
+- **The automatic plan** after it (`20261204-060452-u0a9`, `-060453-1hmz`, `-060453-gdr8`, all ok, none failed): every
+  story's mean 8.34 to 8.44 ms, the highest p95 9.84 (pass, chapter 2), the most missed in an 11 s measure robots 16,
+  cdk5 14, lbi 14, airports 13, mutation 13, soil 12. It ran with the pinch unmasked, so it measured v271 as v270. The
+  dive, zoom, cellstress and hello are not in it. Single frames over 25 ms: exposome chapter 2 51.5, ovary chapter 2
+  36.5, airports chapter 2 30.7, crowds chapter 1 28.7, flock 25.7.
+- **The dive** (`20261204-060429-o2ea`): fingerprint `5540ee34` as expected, loaded in 3911 ms, built in 3322, opened;
+  the 3 s after the open ran at 107 fps (min 84, 115 stale refreshes), one sample right after a load, unjudged.
+- Not measured: anybody wearing it; a real pinch or a hand at rest in view; how the first opening feels.
+
 ## Earlier in the same session
 
 On v264 and v265 (in `docs/session-2026-12-02.md`): the three rebuilt stories hold the same frame time as before

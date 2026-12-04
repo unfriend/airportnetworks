@@ -1,0 +1,27 @@
+{
+  "version": "networks-v272",
+  "date": "2026-12-04",
+  "new": [
+    "In a headset, Stories now opens at once the first time too. While a story plays, the app gets its Stories cards ready in the background, one small step every few frames. Measured on the Quest: with the cards ready, the first opening draws no card at all, and getting them ready costs a playing story next to nothing.",
+    "In v271 that background work never started while a pinch or trigger read as held, which is how a headset lying on a table, or hands resting out of the cameras' view, can look. Now a hold only makes it wait a few seconds.",
+    "The note for v270 said Stories opened at once in every story. That was true only from the second time: the first time after starting inside a story, the cards were still being made, and you could see a short stutter.",
+    "The same happens after a story from the other set of cards (Experiments, or back): its cards are made ready again in the background a moment after the story starts.",
+    "The cards look as before. Apart from the dive, no story was rebuilt.",
+    "All the way in (the dive): its slowest stretch, the liver lobules and the cells after them, now draws faster with the same picture. On the Quest a frame there took 16 to 17 ms and now takes about 12; the whole story misses about half as many frames as before."
+  ],
+  "test": [
+    "On the Quest, open a story from its own page and enter the headset there, not from the start page. Let it play for a few seconds, then press Stories: the cards should all be there at once, with no stutter.",
+    "Press Stories again later and use Back: it should still open at once.",
+    "Open an Experiments story, then a main story, wait a few seconds and press Stories: again at once.",
+    "Press Stories in the first few seconds of a story: the cards may come in two at a time, as before.",
+    "Put the controllers down and let a story play for ten seconds hands-free, then press Stories: the cards should all be there at once.",
+    "Play All the way in through the liver lobules and into the cells: it should judder less than before, and look the same as before."
+  ],
+  "untested": [
+    "This version's fix has not been measured yet. The numbers above are from v271 on the Quest, with the held pinch hidden from it by the test script.",
+    "One frame of about 20 ms is still there at every opening of Stories: the story's own panel switching to its Stories pane. It was there before v270 too.",
+    "Nobody has worn the headset for any of this: how the first opening feels, and how hands at rest or a real pinch behave, only a person can tell.",
+    "No sounds changed.",
+    "The dive was measured with the headset lying still, and its picture compared on a computer. Nobody has looked at it in the headset since; about 12 ms a frame in the lobules is still not smooth."
+  ]
+}
