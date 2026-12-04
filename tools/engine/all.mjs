@@ -6,9 +6,10 @@
 // screen's hooks), and --check also proves that each part the studio pastes is the same text, comments aside, in
 // stories/studio.js and in every built main.js whose e5_xr.js names it (the studio's built file has no comments)
 // Every package with a packages/<key>/src/build.mjs that uses the parts (it finds them as path.join(root, 'tools',
-// 'engine', 'parts.mjs')): those whose story.json has an order first, by it, then the rest (cellstress, crowds, dive,
-// hello, zoom ...) by name. Then the shell's own headset Stories screen (tools/home/build.mjs: home.js, v268, which pastes
-// e5_xr.js's and e6_panels.js's parts: a part it pastes changed is a shell release, a VERSION bump), the studio, the
+// 'engine', 'parts.mjs'), or tools/engine/story.mjs, the end every story's build shares): those whose story.json has an
+// order first, by it, then the rest (cellstress, crowds, dive, hello, zoom ...) by name. Then the shell's own headset
+// Stories screen (tools/home/build.mjs: home.js, v268, which pastes e5_xr.js's and e6_panels.js's parts: a part it pastes
+// changed is a shell release, a VERSION bump), the studio, the
 // miniatures (tools/lowpoly/build.mjs: lowpoly.js and every package's minis.js) and, last, the index (tools/packages/
 // scan.mjs, 4 December 2026: so after a merge of a story's branch this one command makes everything current; a conflict
 // in packages/index.json is settled by it). It reads each story.json, not the index, which a merge may leave in conflict.
@@ -26,7 +27,8 @@ import { assemble } from './late.mjs';
 import { packed } from './pack.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), tools = path.join(here, '..'), root = path.join(tools, '..');
 const check = process.argv.includes('--check');
-const uses = f => { const t = fs.readFileSync(f, 'utf8'); return t.includes("'../engine/parts.mjs'") || t.includes("/tools/engine/parts.mjs'") || t.includes("'tools', 'engine', 'parts.mjs'"); };
+// (a build that ends with tools/engine/story.mjs's build() uses the parts through it)
+const uses = f => { const t = fs.readFileSync(f, 'utf8'); return ['parts.mjs', 'story.mjs'].some(m => t.includes(`'../engine/${m}'`) || t.includes(`/tools/engine/${m}'`) || t.includes(`'tools', 'engine', '${m}'`)); };
 const named = fs.readdirSync(path.join(root, 'packages')).sort();
 const place = k => { try { const o = JSON.parse(fs.readFileSync(path.join(root, 'packages', k, 'story.json'), 'utf8')).order; return Number.isInteger(o) ? o : Infinity; } catch (e) { return Infinity; } };
 const builds = named.map(k => [k, place(k)]).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([k]) => path.join(root, 'packages', k, 'src', 'build.mjs'))

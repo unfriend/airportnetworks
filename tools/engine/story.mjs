@@ -1,0 +1,94 @@
+// The end every story's build shares (packages/<key>/src/build.mjs, tools/packages/template/build.mjs): given the sets'
+// text the build made, it writes main.js, or checks it, in the form story.json asks for (docs/agents/shell.md, "Stories
+// put together when they open"). A build reads its own sets and calls build({ src: here, sets }) as its last line.
+// - story.json without engine: main.js is the whole program, as every build wrote it before v276: the head
+//   (engine/e1_head.js) with its //#use lines replaced by the parts (tools/engine/parts.mjs expand), @@KEY@@ by the key,
+//   the line //@@KIT@@ by the kit and //@@SETS@@ by the sets, then each engine file the same way.
+// - story.json with engine (a whole number of 1 or more, v276): main.js is the story's own code, its //#use lines left in,
+//   a line //#from <area> before each engine file's text, neither the parts nor the kit pasted; the shell puts the program
+//   together when the story opens (engine.js, HOST.engine.assemble, the same text as tools/engine/late.mjs's assemble).
+//   --check then also proves, with late.mjs on the sources' parts and with engine.js as it is, that the program put
+//   together is byte for byte the whole program above, and that story.json's needs names a shell that has engine.js.
+// usage, from a build:  build({ src: here, sets });   (src: the build's own folder, packages/<key>/src/; engine: the
+//                       engine files after the head, the six of every story unless given; args: the build's arguments)
+// The build's arguments: none -> writes packages/<key>/main.js; --check -> exits 1 if it is out of date (or the proof
+// fails); --full <file> -> writes the whole program to <file> (- : the standard output), in either form.
+import fs from 'fs';
+import path from 'path';
+import vm from 'vm';
+import { fileURLToPath } from 'url';
+import { expand } from './parts.mjs';
+import { assemble, kitText } from './late.mjs';
+import { packed } from './pack.mjs';
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
+export const ENGINE = ['e2_scene', 'e3_story', 'e4_explore', 'e5_xr', 'e6_panels', 'e7_app'];
+// the oldest shell that can put a story together (v276: engine.js, HOST.loadLate); a story's needs must be at least this
+export const FIRST_SHELL = 276;
+const fail = m => { console.log(m); process.exit(1); };
+// story.json beside the build's folder, its key checked against the folder's name
+export function storyOf(src) {
+  const pkg = path.join(src, '..');
+  let sj;
+  try { sj = JSON.parse(fs.readFileSync(path.join(pkg, 'story.json'), 'utf8').replace(/^﻿/, '')); }
+  catch (e) { fail(`No story.json in ${pkg}: copy this folder to packages/<key>/src/ and write packages/<key>/story.json first (tools/packages/SPEC.md).`); }
+  const key = sj && sj.key;
+  if (!/^[a-z][a-z0-9-]{1,30}$/.test(key || '')) fail('story.json\'s key is not a key: a lower-case letter, then 1 to 30 lower-case letters, digits or -.');
+  if (path.basename(pkg) !== key) fail(`story.json's key is ${key}, but its folder is ${path.basename(pkg)}.`);
+  return { pkg, key, sj, late: Number.isInteger(sj.engine) && sj.engine >= 1 };
+}
+// the two texts: { full, own, open } (own: main.js in the new form; full: the whole program, which is main.js without
+// engine; open: the engine files, but the last, that do not end with a newline)
+export function texts(src, key, sets, engine = ENGINE) {
+  const read = f => fs.readFileSync(path.join(src, f), 'utf8');
+  const open = ['e1_head', ...engine].slice(0, -1).filter(f => !read(`engine/${f}.js`).endsWith('\n'));
+  const kit = kitText(fs.readFileSync(path.join(root, 'tools', 'engine', 'kit.js'), 'utf8'));
+  let full = expand(read('engine/e1_head.js'), 'e1_head').split('@@KEY@@').join(key).replace('//@@KIT@@\n', () => kit).replace('//@@SETS@@\n', () => sets);
+  for (const f of engine) full += expand(read(`engine/${f}.js`), f);
+  let own = '//#from e1_head\n' + read('engine/e1_head.js').split('@@KEY@@').join(key).replace('//@@SETS@@\n', () => sets);
+  for (const f of engine) own += `//#from ${f}\n` + read(`engine/${f}.js`);
+  return { full, own, open };
+}
+// what is wrong with a story put together, [] when nothing: the program from own must be full, by assemble on the
+// sources' parts (late.mjs) and by engine.js as it is (the shell's copy); story.json's needs a shell with engine.js
+export function proof(name, sj, own, full, open = []) {
+  const bad = [], P = packed();
+  // (a file whose last line is a //#use line with no newline after it: in the whole program its last part runs straight
+  // into the next file's first line, and no //#from line can stand between them; ending the file with a newline would add
+  // one newline to the program there, a change the proof must not hide)
+  for (const f of open) bad.push(`engine/${f}.js does not end with a newline: its last line runs into the next file's in the whole program, which a //#from line cannot keep`);
+  if (!(Number.isInteger(sj.needs) && sj.needs >= FIRST_SHELL)) bad.push(`story.json's needs is ${sj.needs}: a story put together when it opens needs ${FIRST_SHELL} or later (the shell release whose engine.js its text was built against)`);
+  let a1 = null, a2 = null;
+  try { a1 = assemble(own, P.parts, P.kit); } catch (e) { bad.push(`assemble failed on ${name}: ${e.message}`); }
+  if (a1 !== null && a1 !== full) bad.push(`assemble(${name}) differs from the program the build pastes (${a1.length} against ${full.length} characters)`);
+  const ef = path.join(root, 'engine.js');
+  if (!fs.existsSync(ef)) bad.push('no engine.js: run node tools/engine/pack.mjs');
+  else {
+    const ctx = { HOST: {} };
+    try { vm.runInNewContext(fs.readFileSync(ef, 'utf8'), ctx, { filename: 'engine.js' }); const E = ctx.HOST.engine; a2 = E.assemble(own, E.parts, E.kit); }
+    catch (e) { bad.push(`engine.js could not put ${name} together: ${e.message}`); }
+    if (a2 !== null && a2 !== full) bad.push(`engine.js puts ${name} together differently from the build (run node tools/engine/pack.mjs)`);
+  }
+  return bad;
+}
+// a build's end: write, --check or --full, as the usage above says
+export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2) }) {
+  const { pkg, key, sj, late } = storyOf(src), { full, own, open } = texts(src, key, sets, engine);
+  const out = late ? own : full, target = path.join(pkg, 'main.js'), name = `packages/${key}/main.js`, fi = args.indexOf('--full');
+  if (fi >= 0 && args[fi + 1] === '-') { fs.writeSync(1, full); process.exit(0); }   // (--full -: to the standard output, for a test)
+  if (fi >= 0) {
+    const f = path.resolve(args[fi + 1] || 'full.js');
+    fs.writeFileSync(f, full);
+    console.log(`wrote the whole program of ${key} to ${f} (${full.length} characters)`);
+    process.exit(0);
+  }
+  if (args.includes('--check')) {
+    const same = fs.existsSync(target) && fs.readFileSync(target, 'utf8') === out;
+    console.log(same ? `${name} is up to date` : `${name} is out of date: run node packages/${key}/src/build.mjs`);
+    const bad = late ? proof(name, sj, own, full, open) : [];
+    for (const b of bad) console.log(b);
+    if (late && !bad.length) console.log(`${name} put together (late.mjs and engine.js) is the whole program byte for byte (${full.length} characters)`);
+    process.exit(same && !bad.length ? 0 : 1);
+  }
+  fs.writeFileSync(target, out);
+  console.log(`wrote ${name} (${(out.length / 1024).toFixed(0)} KB${late ? `, ${(full.length / 1024).toFixed(0)} KB put together` : ''}); then node tools/packages/scan.mjs`);
+}
