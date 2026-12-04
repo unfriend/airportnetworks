@@ -593,6 +593,7 @@
     // as a rejoin is, when the place knows it)
     const self = how === 'auto' || (how === 'place' && typeof rid === 'string' && !!rid);
     C.auto = self ? code : ''; C.autoRid = self && typeof rid === 'string' ? rid : ''; C.stranger = ''; C.byPlace = how === 'place' ? code : '';
+    C.joinHow = how === 'auto' ? 'auto' : how === 'place' ? 'place' : 'hand'; C.endWhy = ''; C.joinN = (C.joinN || 0) + 1; C.joinCode = code;   // (the run log's room events: notes.js)
     if (how === 'new') C.made = code;
     const h = heres()[code], via = how === 'new' ? (peerOn() ? 'peer' : 'local') : C.relay ? (how === true ? 'local' : 'relay') : peerOn() ? 'peer' : 'local';
     Object.assign(C, { code, via, local: via === 'local', peerNew: how === 'new' && via === 'peer', peerFail: false, takeover: false, next: '', seqMax: 0, lastRole: '', spareN: 0, roomVer: '', olderAt: 0,
@@ -611,9 +612,10 @@
   }
   // purpose: left on purpose (Leave: the dialog, the menu, the notice, HOST.collab.leave): not joined again by itself until
   // it is joined again by hand (rejoin)
-  function leave(switching, purpose) {
+  function leave(switching, purpose, why) {
     if (!C.code) return;
-    log('leave', { code: C.code, purpose: !!purpose });
+    log('leave', { code: C.code, purpose: !!purpose, why: why || undefined });
+    C.endWhy = purpose ? 'left' : why || (switching ? 'another room' : '');
     menuLock('left'); subsForget('left');
     C.want = false; clearTimeout(C.timer); clearTimeout(C.openTimer);
     const ws = C.ws, sp = C.spare;
@@ -640,6 +642,29 @@
   // benchOut: as Leave, but not on purpose, so the room kept here is not marked left (once bench mode is off, rejoin and the
   // places treat it as before). A room joined by hand meanwhile is left by bench mode too (bench.js says so)
   const benchBars = () => !!(HOST.benchSoon || (HOST.bench && HOST.bench.bars && HOST.bench.bars()));
+  // A room joined by itself (a rejoin, or the place this headset stands in) that never took this device in: not on the relay
+  // with nothing here to bring it back (4004), another room under its code, refused (another version, the code, the
+  // protocol). It is left, and on this page not joined by itself again (rejoinable, placeBarred): offered instead, joined by
+  // hand. Until it is welcomed such a join is no room (HOST.room.inRoom): the story plays on. v279: the worn Quest of 4
+  // December 2026, bench mode off for the first time in weeks, kept the place of a room the relay had forgotten and whose
+  // copy it no longer kept; every 10 s its survey joined it, the relay answered 4004, and the story was hidden, paused and
+  // then sent back to its Stories cards. The owner: "it also said it lined up from some spots when it happened twice"
+  const AJ = { failed: new Map() };   // code: why (this page only; a welcome takes it off)
+  function autoFailed(code, why) {
+    if (!code || AJ.failed.has(code)) return;
+    AJ.failed.set(code, String(why || '').slice(0, 60));
+    log('auto join failed', { code, why });
+  }
+  // an automatic join refused before its welcome: left, not again by itself on this page (true: done here)
+  function autoGiveUp(why) {
+    if (!C.code || C.welcomed || !byItself()) return false;
+    const c = C.code;
+    leave(false, false, why);
+    autoFailed(c, why);
+    C.note = cap(roomSay(c, keptName(c))) + ' was not joined by itself: ' + why + '.';
+    changed();
+    return true;
+  }
   function benchOut(why) {
     if (!C.code) return '';
     const code = C.code;
@@ -730,15 +755,19 @@
     if (code === 4004) {
       // (a room this device keeps a copy of: the relay forgot it, overnight or in a restart, and it comes back from here)
       if (C.welcomed || localRooms().some(r => r.code === C.code)) { revive(); return; }
-      const c = C.code;
-      leave();
-      C.note = 'There is no room ' + c + ' on this relay (any more). Start a room, or join one from the list.';
+      const c = C.code, self = byItself();
+      leave(false, false, 'no room');
+      // (one joined by itself, by its place: the relay forgot it and nothing here brings it back; not again by itself, v279)
+      if (self) autoFailed(c, 'not on the relay, no copy here');
+      C.note = self ? cap(roomSay(c, keptName(c))) + ', whose place this headset keeps, is not on this relay any more, so it was not joined. Start a room, or join one from the list.' :
+        'There is no room ' + c + ' on this relay (any more). Start a room, or join one from the list.';
       listRooms();
       if (!HOST.session) dialog(true);
       changed(); return;
     }
     if (code === 4006) { versionRefused(); return; }
     if (code === 4005 || code === 4000) {
+      if (autoGiveUp(code === 4000 ? 'code refused' : 'another protocol')) return;
       C.want = false; C.status = 'refused';
       C.note = code === 4000 ? 'The relay refused this room code.' : 'This relay speaks another version of the protocol: the devices need the same release.';
       changed(); return;
@@ -813,6 +842,7 @@
       C.note = `Room ${code} has moved to a newer version of the app (${rv}): ` + (goes ? 'this device reloads to go back in.' : 'reload this device to go back in.');
       changed(); return;
     }
+    if (autoGiveUp('another version')) return;
     C.want = false; C.status = 'refused';
     C.note = 'This room runs another version of the app' + (rv ? ' (' + rv + ')' : '') + ': the devices need the same release.';
     changed();
@@ -929,6 +959,8 @@
     // device's copy of its own room stays). No rid there yet is the room come back from a copy (revive): joined
     const rk0 = C.keys.get('rid');
     if (C.auto === C.code && (!C.autoRid || (rk0 && rk0.v !== C.autoRid))) { C.stranger = C.code; LOC.mirror = false; const c = C.code; setTimeout(() => notMine(c), 0); return; }
+    AJ.failed.delete(C.code);   // (in it now: joined by itself again later, as before)
+    placeTold();   // (joined by its place: said once the room has taken this headset in, v279)
     C.pending.clear();
     C.synced = new Map();
     for (const [k, e] of C.keys) C.synced.set(k, sig(k, e.v));
@@ -1953,14 +1985,14 @@
   function rejoinable() {
     if (!C.net) return null;
     const r = localRooms().find(o => sameHere(o) && Date.now() - o.at < WEEK);
-    return r && !r.left && !r.gone && r.rid ? r : null;
+    return r && !r.left && !r.gone && r.rid && !AJ.failed.has(r.code) ? r : null;
   }
   // the room to offer again (Start room XYZ again): the one used last, within a week, when it is not joined by itself here
   // (not one whose code turned out to be another room's: gone)
   function offer() {
     if (C.code) return null;
     const r = localRooms().find(o => Date.now() - o.at < WEEK);
-    return r && !r.left && !r.gone && !(sameHere(r) && r.rid) ? r : null;
+    return r && !r.left && !r.gone && !(sameHere(r) && r.rid && !AJ.failed.has(r.code)) ? r : null;
   }
   // with a relay the room is looked at first: one there under this code with another id (rid) is another room (the relay
   // forgot this one and gave its code again), never joined by itself; none there: joined, and it comes back from this
@@ -1993,8 +2025,9 @@
   // a room kept here whose code is now another room's: not joined by itself again, nor offered (still kept, and opened by hand)
   function notMine(code) {
     log('rejoin: another room', { code });
-    if (C.code === code && C.auto === code) leave();
+    if (C.code === code && C.auto === code) leave(false, false, 'another room');
     keptMark(code, { gone: true });
+    autoFailed(code, 'another room');   // (a place whose room's copy is not kept here: keptMark has nothing to mark)
     C.note = cap(roomSay(code, keptName(code))) + ', which this device was in, is not there any more: its code is another room\'s now, so it was not joined by itself.';
     changed();
   }
@@ -9210,7 +9243,7 @@
   // in anchor A's own frame, so a place kept by anchor A alone still knows its direction), kept as roomFrames { v: 4,
   // places } (a v3 place is spots A and B's), and the setting Anchors per room went: the anchor budget (placesFit) gives
   // every new place two anchors and takes the oldest places down to one as the budget fills
-  const PLC = { list: [], max: 8, here: '', hereArea: null, offer: '', told: '', joined: '', dropped: [] };
+  const PLC = { list: [], max: 8, here: '', hereArea: null, offer: '', told: '', joined: '', dropped: [], tell: null };
   const nOf = S => (S && S.n === 1 ? 1 : 2);   // (an older calibration says nothing: two)
   const placeKept = S => !!(S && Array.isArray(S.anchors) && S.anchors.length === nOf(S) && S.anchors.every(u => typeof u === 'string' && u));
   const P3 = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
@@ -10243,7 +10276,7 @@
     placeDecide(found, t);
   }
   // a room left on purpose here, or gone (its code another room's now): never joined by itself
-  function placeBarred(code) { const kr = localRooms().find(r => r.code === code); return !!(kr && (kr.left || kr.gone)) || (LOC.code === code && (LOC.left || LOC.gone)); }
+  function placeBarred(code) { const kr = localRooms().find(r => r.code === code); return !!(kr && (kr.left || kr.gone)) || (LOC.code === code && (LOC.left || LOC.gone)) || AJ.failed.has(code); }
   function placeDecide(found, t) {
     const own = ownState(t);
     // the room joined now's own place has not answered yet: decided once it has (the places looked for again then)
@@ -10339,10 +10372,18 @@
     // (a Join pressed on the offer counts as joined by its place too, v131: a later move to another room's place is by itself)
     if (!join(code, 'place', P && P.rid)) return false;
     if (C.hereSet === null) setHere(true);   // (a room answered *Somewhere else* for keeps its answer: the Debug tab changes it)
-    if (how === 'auto') notice(cap(roomSay(code, keptName(code))), 'You are in its place, so this headset joined it' + (was ? ' (it was in room ' + was + ')' : '') + '. It lines up from the spots calibrated there.', 9000, 'Joined by place');
+    PLC.tell = how === 'auto' ? { code, was } : null;   // (said once the room has taken it in: placeTold, from welcome)
     eyeWant('place');   // (the check by eye: are both crosses on this room's spots?)
     changed();
     return true;
+  }
+  // the notice of a room joined by itself by its place, once the room has taken this headset in (welcome; v279: one that
+  // never arrives says nothing)
+  function placeTold() {
+    const T = PLC.tell;
+    PLC.tell = null;
+    if (!T || T.code !== C.code || C.byPlace !== C.code) return;
+    notice(cap(roomSay(T.code, keptName(T.code) || roomName())), 'You are in its place, so this headset joined it' + (T.was ? ' (it was in room ' + T.was + ')' : '') + '. It lines up from the spots calibrated there.', 9000, 'Joined by place');
   }
   EYEQ_WHY.place = 'Joined this room: you stand in its place.';
   EYEQ_WHY.area = 'Lined up at another area\'s spots.';
@@ -11489,7 +11530,10 @@
   // a headset in a shared room away from a station (in no circle yet since the session began, its story not yet loaded,
   // or the room not yet aligned): a story only runs at its station, so the stories hide theirs and pause it, and only the
   // shell's things show. A headset that walked into a circle stays at that station wherever it walks after
-  const away = () => !!(C.code && R.session) && !placing() && !cards();
+  const away = () => roomOn() && !placing() && !cards();
+  // this headset in a shared room, as the stories count it (inRoom, away): a room joined by itself (a rejoin, or its place)
+  // only once it has taken this headset in, so one that never arrives hides, pauses and restarts nothing (v279)
+  const roomOn = () => !!(C.code && R.session && (C.welcomed || !byItself()));
   // an All stories circle (allHere: the headset's live station is one, its cards or a story picked there; cards: showing
   // its cards): the story on show hosts the single-player Stories screen there (the stories open it while cards() is
   // true, and a card picks for everyone at the circle: allPick), with the scene hidden and nothing synced
@@ -11587,7 +11631,8 @@
     // a headset in a shared room: the stories show no Stories screen and no Stories button then (a story is reached by
     // walking into its station's circle), and away from a station (away: no circle walked into yet) they hide their story
     // and pause it
-    inRoom: () => !!(C.code && R.session), away, cards, allHere, allBack,
+    // (v279: a room joined by itself counts once it has taken this headset in: roomOn)
+    inRoom: () => roomOn(), away, cards, allHere, allBack,
     // in a shared room the grip moves a scene or a panel only at the headset's station, and not while its story is
     // locked (Lock this story; the circles lock never locks them): what it moves goes out to the room, so everybody sees
     // it alike (placeSync)
@@ -14384,6 +14429,11 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
   const SHM = { cv: null, mesh: null, nd: 0, nv: 0, f: 1 };   // (sharpMenu's answer, kept)
   HOST.collab = {
     get id() { return C.id; }, get code() { return C.code; }, get joined() { return !!C.code; }, get status() { return C.status; },
+    // (v279, the run log's room events) how the room was joined ('auto' a rejoin, 'place' its place, 'link' the address,
+    // 'hand'), whether it has taken this device in, why the last one ended ('' not known), the rooms not joined by
+    // themselves again on this page ([[code, why]]), and this page's joins so far (n, the last one's code and how)
+    get joinHow() { return C.code ? C.joinHow || 'hand' : ''; }, get welcomed() { return !!(C.code && C.welcomed); }, get endWhy() { return C.endWhy || ''; },
+    autoFailed: () => [...AJ.failed], joins: () => ({ n: C.joinN || 0, code: C.joinCode || '', how: C.joinHow || '' }),
     get relay() { return C.relay; }, get members() { return C.members; }, get name() { return C.name; }, get color() { return C.color; },
     get local() { return C.local; }, kept: () => localRooms(),   // a room on this device (no relay reached); the rooms kept here
     // how the room runs ('relay', 'peer' or 'local'), this page's part in a peer-to-peer room ('host' or 'guest') and the
@@ -14637,7 +14687,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       detect().then(() => {
         // (v239: bench mode on, or about to be: the address's room is not joined, and bench.js says so)
         if (benchBars()) { C.benchSkip = code; log('boot: bench mode, room not joined', { code }); if (HOST.curKey || HOST.picking) HOST.setUrl(HOST.picking); return; }
-        join(code);
+        if (join(code)) C.joinHow = 'link';
         if (CAM.link) { camShow(); return; }   // (camera mode's link: its own page, no dialog)
         // (the preview camera's link, &camera on a computer: its own page, Start; a reload of that address, by hand, a new
         // release or Update the room: it starts by itself. v161: only the address says so, never the tab's memory, so a
