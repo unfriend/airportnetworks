@@ -834,39 +834,43 @@ more than two arms of each kind; the other 25 stories (they do not load layer.js
 
 ## 13. The pilot on the Quest, 4 December 2026: airports put together by the shell (v276)
 
-One Quest 3 (`qt3r5nuh`) in bench mode on the test site, release networks-v276 (`dev`, commit 905fd0b8), 120 Hz, nobody
-wearing it. v276 is the pilot of "the engine in the shell": the shell keeps every shared engine part in `engine.js`
-(`HOST.engine`, api 1) and puts the airports story together each time it opens (`HOST.loadLate`: the story's own text is
-fetched, the parts are put in, the program runs from a Blob address). The other stories are still built ahead with the
-parts pasted in. After the push the headset reloaded itself onto v276 and posted its automatic every-story plan. The page
-part (`20261204-153328-l8kg`) and part 1 of 6 (`20261204-153328-oux5`, 44 steps) ran; parts 2 to 6 were cancelled so the
-pilot's own job could run (`153328-39pa`, `153329-xm3u`, `153329-kzat`, `153329-8kvb`, `153330-858s`).
+One Quest 3 (`qt3r5nuh`) in bench mode on the test site, release networks-v276 (`dev`, commit 905fd0b8), 120 Hz,
+nobody wearing it. v276 is the pilot of "the engine in the shell": the shell keeps every shared engine part in
+`engine.js` (`HOST.engine`, api 1) and puts the airports story together each time it opens (`HOST.loadLate`: the
+story's own text is fetched, the parts are put in, the program runs from a Blob address). The other stories are still
+built ahead with the parts pasted in. After the push the headset reloaded itself onto v276 and posted its automatic
+every-story plan. The page part (`20261204-153328-l8kg`) and part 1 of 6 (`20261204-153328-oux5`, 44 steps) ran; parts
+2 to 6 were cancelled so the pilot's own job could run (`153328-39pa`, `153329-xm3u`, `153329-kzat`, `153329-8kvb`,
+`153330-858s`).
 
 **What was run.** The pilot job `20261204-153408-uq1k`: 20 steps, all ok, `errs` 0, queued 15:34:08, taken 225 s later
 (after part 1), ended after 108 s. Its steps: a probe, three openings of airports each after another story (tutorial,
-tutorial, lbi), a 20 s story stretch (after chapter 1 plays, 10 s after the first opening), explore with 15 s of pretend
-rays and one picture, a 10 s stretch 4 s after the third opening, and probes. Then the every-story run sent from the
-cloud (`node tools/bench/bench.mjs run dev`): page part `20261204-153959-de5l` (cdk5, 4 steps), `20261204-153959-r2z1`
-(199 steps), `20261204-154000-5gxa` (27 steps). All three ended done, every step ok, `errs` 0 in every stretch, about 23
-minutes together. The comparison is the same run on v275 (part 12: `125346-zpjq`, `125347-0qb0`, `125348-kvrd`, read here
-from `d0`, `d1`, `d2`), about three hours earlier on the same headset. Between them airports' package fingerprint changed
-(84c412c8 to 74b1ee51: the story now says it takes the engine); the other stories' fingerprints are the same.
+tutorial, lbi), a 20 s story stretch (after chapter 1 plays, 10 s after the first opening), explore with 15 s of
+pretend rays and one picture, a 10 s stretch 4 s after the third opening, and probes. Then the every-story run sent
+from the cloud (`node tools/bench/bench.mjs run dev`): page part `20261204-153959-de5l` (cdk5, 4 steps),
+`20261204-153959-r2z1` (199 steps), `20261204-154000-5gxa` (27 steps). All three ended done, every step ok, `errs` 0
+in every stretch, about 23 minutes together. The comparison is the same run on v275 (part 12: `125346-zpjq`,
+`125347-0qb0`, `125348-kvrd`, read here from `d0`, `d1`, `d2`), about three hours earlier on the same headset. Between
+them airports' package fingerprint changed (84c412c8 to 74b1ee51: the story now says it takes the engine); the other
+stories' fingerprints are the same.
 
 **The probe.** The script step reads `HOST.engine` and the list of loaded shell modules.
 
 | probe | story open | engine api | modules loaded | pk |
 |---|---|---|---|---|
 | headset's own part 1, report at its start (cdk5 open, before airports opened in that job) | cdk5 | not asked | occlusion ships notes perfRun bench | - |
-| pilot, "before" (step 1) | endo | 1 | occlusion ships notes perfRun bench engine | 1 |
-| pilot, after the first opening (step 4) | airports | 1 | same | 1 |
-| pilot, end (step 20) | airports | 1 | same | 1 |
-| every-story run, report at its start | cdk5 | not asked | same, with engine | - |
+| pilot, "before" (step 0) | endo | 1 | occlusion ships notes perfRun bench engine | 1 |
+| pilot, after the first opening (step 3) | airports | 1 | same | 1 |
+| pilot, end (step 19) | airports | 1 | same | 1 |
+| every-story run, report at its start (page part: airports, left open by the pilot) | airports | not asked | same, with engine | - |
+| every-story run, report at the start of its part 1 of 2 (`r2z1`) | cdk5 | not asked | same, with engine | - |
 
 So the first probe was taken with endo open, and `engine` was already in the list then: the probe does not show that
-`engine.js` is fetched only as airports opens. What the two readings do show: at the start of part 1 (cdk5 open, nothing
-put together yet in that job) the list had no `engine`; part 1 opened airports first and then the other stories, and every
-later reading has it. That fits "loaded when airports opens", but the opening of airports and the other stories after it
-cannot be told apart from these readings. The release id in every probe is d87b1921e6f84ba9 (v276's shell).
+`engine.js` is fetched only as airports opens. What the two readings do show: at the start of part 1 (cdk5 open,
+nothing put together yet in that job) the list had no `engine`; part 1 opened airports first and then the other
+stories, and every later reading has it. That fits "loaded when airports opens", but the opening of airports and the
+other stories after it cannot be told apart from these readings. The release id in every probe is d87b1921e6f84ba9
+(v276's shell).
 
 **Airports' openings** (ms; "after" is the story that was open before).
 
@@ -903,19 +907,20 @@ view, both eyes). Airports only, v276 against v275 beside the pilot.
 | v276 part 1 | rays, 10 s | 1198 | 8.35 | 8.36 | 9.32 | 9.83 | 16.65 | 2 | 16.7 | 1.21 | 84% / 37% | 120.2 | 12.7 | 44k |
 
 The draw load is the same in every row (11 calls, 44k triangles in the story; 12.7 calls in rays). The pretend rays
-gave 852 hovers and 0 presses in the pilot. Temperature 41 C all through the pilot, battery 100 per cent on the charger
-(not charging). Over the whole pilot job the headset's own figure was 116.1 fps; the low rows are the openings above.
-Two stretches of the pilot hold one 46 ms frame each (the first story stretch and the one after the third opening;
-stalls 46.1 and 56.4 ms). None of the airports stretches in the every-story runs has one (longest 22.8 ms on v276,
-20.1 ms on v275, one 33.2 ms stall on v275). Whether that is the pilot's way of opening, a seek, or chance in two
-stretches is not known; part 12 saw 54 ms stalls in layer and twin alike.
+gave 852 hovers and 0 presses in the pilot. Temperature 41 C all through the pilot, battery 100 per cent on the
+charger (not charging). Over the whole pilot job the headset's own figure was 116.1 fps; the low rows are the openings
+above. Two stretches of the pilot hold one 46 ms frame each (the first story stretch and the one after the third
+opening; stalls 46.1 and 56.4 ms). None of the airports stretches in the every-story runs has one (longest 22.8 ms on
+v276, 20.1 ms on v275, one 33.2 ms stall on v275; the fourth plan stretch, occlusion on, 16.8 and 17.6 ms). Whether
+that is the pilot's way of opening, a seek, or chance in two stretches is not known; part 12 saw a 54 ms stall in one
+layer arm and 42 ms in the twin.
 
-**Every story, v276 against v275** (`run dev`, the same plan both times: for each story a chapter-2 stretch after 2 s and a
-stretch 4 s before chapter 2 played into it; crowds chapter 1; the studio's bliss-xp example). Mean ms / p95 ms are the
-average of the story's two stretches (one stretch for crowds and the studio); missed frames are listed a stretch (chapter
-2, then "into"); load is the story's opening in the run, ms; js is script ms a frame, averaged the same way. The 22 rows
-are every story the run plays: the 20 ordered stories, crowds and the studio example (cellstress, dive, hello and zoom
-were not played by either run).
+**Every story, v276 against v275** (`run dev`, the same plan both times: for each story a chapter-2 stretch after 2 s
+and a stretch 4 s before chapter 2 played into it; crowds chapter 1; the studio's bliss-xp example). Mean ms / p95 ms
+are the average of the story's two stretches (one stretch for crowds and the studio); missed frames are listed a
+stretch (chapter 2, then "into"); load is the story's opening in the run, ms; js is script ms a frame, averaged the
+same way. The 22 rows are every story the run plays: the 20 ordered stories, crowds and the studio example
+(cellstress, dive, hello and zoom were not played by either run).
 
 | story | v275 mean / p95 | v276 mean / p95 | missed v275 | missed v276 | load v275 → v276 | js v275 → v276 |
 |---|---|---|---|---|---|---|
@@ -942,51 +947,55 @@ were not played by either run).
 | crowds | 8.41 / 9.76 | 8.41 / 9.07 | 17 | 11 | 435 → 424 | 1.33 → 1.34 |
 | studio | 8.45 / 9.71 | 8.36 / 9.12 | 21 | 6 | 984 → 378 | 3.20 → 3.25 |
 
-The rays stretch of every story is in the run too (22 stretches on each release, exposome twice): the mean differs
-by +0.006 ms on average and the p95 by -0.01 ms. One stretch stands out: ppicell, v276 8.49 ms mean, p95 10.21, 22 missed,
-against 8.36, 9.44 and 4 on v275 (p50 8.36 on both, so a run of late frames rather than a slower story).
+The rays stretch of every story is in the run too (22 stretches on each release, exposome twice): the mean differs by
++0.006 ms on average and the p95 by -0.01 ms. One stretch stands out: ppicell, v276 8.49 ms mean, p95 10.21, 22
+missed, against 8.36, 9.44 and 4 on v275 (p50 8.37 on v275 and 8.36 on v276, so a run of late frames rather than a
+slower story).
 
 **The spread.** Two stretches of the same story in the same run differ in their mean by a median of 0.04 ms (largest
-0.08) on v276 and 0.03 ms (largest 0.06) on v275; in p95 by 0.11 ms (largest 0.35) and 0.07 ms (largest 0.42); in missed
-frames by 6 (largest 11) and 3 (largest 10). Against that, v276 minus v275 over the 22 stories: mean -0.002 ms on average
-(spread 0.025; every story between -0.03 and +0.04 except the studio example, -0.09, where v275 had 21 missed frames);
-p95 -0.09 ms on average (lower on v276 in 15 of 22; -0.04 without crowds, -0.69, and the studio, -0.59; soil +0.16 the
-largest rise, flock -0.17 and cdk5 -0.10 the largest falls besides those two); missed frames -0.7 on average (spread 4,
-from -15 for the studio to +5 for ovary). Means are inside the spread; p95 and missed are inside it story by
-story, with the whole column a little lower on v276. No step failed in either run: 0 of 230 steps on v276 and 0 of 230
-on v275 with ok false, no job not done, `errs` 0 in all 65 measured stretches of each. Stories that moved most in any
-column: ppicell's rays (above); lbi's script time, 2.19 to 2.55 ms a frame (+0.36; the three stretches 2.35, 2.02, 1.87
-on v275 and 2.75, 2.36, 2.25 on v276), with its mean 8.41 to 8.39 and its GPU row 51% on both.
+0.08) on v276 and 0.03 ms (largest 0.06) on v275; in p95 by 0.11 ms (largest 0.35) and 0.07 ms (largest 0.42); in
+missed frames by 6 (largest 11) and 3 (largest 10). Against that, v276 minus v275 over the 22 stories: mean -0.002 ms
+on average (spread 0.025; every story between -0.03 and +0.04 except the studio example, -0.09, where v275 had 21
+missed frames); p95 -0.09 ms on average (lower on v276 in 15 of 22; -0.04 without crowds, -0.69, and the studio,
+-0.59; soil +0.16 the largest rise, flock -0.17 and airports -0.13 the largest falls besides those two); missed frames
+-0.7 on average (spread 4, from -15 for the studio to +5 for ovary). Means are inside the spread except the studio
+example (-0.09, beyond the largest 0.08; one stretch each, and it is lower on v276); p95 and missed are inside it
+story by story except crowds and the studio (p95 -0.69 and -0.59, beyond the largest 0.42; the studio -15 missed,
+beyond 11), also single stretches that are lower on v276. The whole column is a little lower on v276. No step failed
+in either run: 0 of 230 steps on v276 and 0 of 230 on v275 with ok false, no job not done, `errs` 0 in all 67 measured
+stretches of each (the plan's stretches, the rays ones and the extra occlusion and studio ones). Stories that moved
+most in any column: ppicell's rays (above); lbi's script time, 2.19 to 2.55 ms a frame (+0.36; the three stretches
+2.35, 2.02, 1.87 on v275 and 2.75, 2.36, 2.25 on v276), with its mean 8.41 to 8.39 and its GPU rows (48%, 54% and 46%)
+the same on both.
 
-**Airports against the others.** Airports in the same run: mean 8.38 to 8.36, p95 9.16 to 9.03, missed 2 and 9 to 5 and
-2, rays mean 8.35 to 8.33 and missed 2 to 0, script 1.10 to 1.13 ms (the two stretches; rays 1.08 to 1.18), GPU 48% on
-both, 85% in rays on both: every difference is inside the spread above. Loading: the other stories' load fell in 18
-of 20 (the median story took 0.83 of v275's time; spatial and cdk5 rose by 15 and 32 ms) and their build in 17 of 20
-(median 0.77). Airports' load was 0.95 of v275's (521 to 495 ms) and its build 0.76 (324 to 245 ms). So airports' build
-fell as much as a typical story's and its load less. The whole run was faster to open than v275's, so a move of
-airports' load alone is not the engine's doing, and the numbers do not separate any effect of putting airports together
-when it opens from that general shift (its cause is not known: the runs differ in time of day and in what the headset had
-cached).
-Script time rose a little everywhere: higher on v276 in 21 of 22 stories, +0.06 ms a frame on average (airports +0.03,
-studio +0.05, lbi +0.36). That is not airports' alone, so it is not read as the pilot's cost on its face; it does not
-show in frame time or GPU. Its cause is not found.
+**Airports against the others.** Airports in the same run: mean 8.38 to 8.36, p95 9.16 to 9.03, missed 2 and 9 to 5
+and 2, rays mean 8.35 to 8.33 and missed 2 to 0, script 1.10 to 1.13 ms (the two stretches; rays 1.08 to 1.18), GPU
+48% on both, 85% in rays on both: every difference is inside the spread above. Loading: the other stories' load fell
+in 19 of 21 (the median story took 0.83 of v275's time; spatial and cdk5 rose by 15 and 32 ms) and their build in 17
+of 20 (median 0.77). Airports' load was 0.95 of v275's (521 to 495 ms) and its build 0.76 (324 to 245 ms). So
+airports' build fell as much as a typical story's and its load less. The whole run was faster to open than v275's, so
+a move of airports' load alone is not the engine's doing, and the numbers do not separate any effect of putting
+airports together when it opens from that general shift (its cause is not known: the runs differ in time of day and in
+what the headset had cached). Script time rose a little everywhere: higher on v276 in 21 of 22 stories, +0.06 ms a
+frame on average (airports +0.03, studio +0.05, lbi +0.36). That is not airports' alone, so it is not read as the
+pilot's cost on its face; it does not show in frame time or GPU. Its cause is not found.
 
 **What this says**
 
-- Airports' frame time on v276 is the one it had on v275: stretch means 8.34 to 8.44 ms in the pilot and 8.33 to 8.36 in
-  the every-story run (v275 8.35 to 8.39), p95 9.01 to 9.38 against 9.08 to 9.26, GPU-busy 47 to 48% in story and 84 to 89%
-  in rays on both, the same 44k triangles and 11 calls. The 22-story comparison has no step failing and no difference in
-  mean beyond the spread.
-- The openings measured were no slower: airports loaded in 420 to 740 ms on v276 (the slowest the first opening after the
-  update, 740) against 521 ms on v275 in the same run position, and its build was 245 against 324 ms. Later openings in a
-  page were faster than the first (567, 468, 420 ms in the pilot). Because every other story's load also fell, this is
-  "no slower in these openings", not "faster".
-- Script time is up about 0.06 ms a frame in nearly every story and 0.36 ms in lbi; airports +0.03. Not a pilot effect on
-  its face (the other stories are not put together this way), not visible in frame time, a thing to watch in the next run.
-- Two of the pilot's three airports stretches hold one 46 ms frame; the airports stretches of the every-story runs
-  (three on each release) do not (longest 22.8 ms). One frame each, cause unknown.
-- One run cannot show a difference smaller than the spread (0.04 ms in a mean, 0.1 ms in a p95, about 6 missed frames in
-  10 s), a slower opening that happens only some of the time, or anything that depends on a worn headset.
+- Airports' frame time on v276 is the one it had on v275: stretch means 8.34 to 8.44 ms in the pilot and 8.33 to 8.36
+  in the every-story run (v275 8.35 to 8.39), p95 9.01 to 9.38 against 9.08 to 9.26, GPU-busy 47 to 48% in story and
+  84 to 89% in rays on both, the same 44k triangles and 11 calls. The 22-story comparison has no step failing and no
+  difference in mean beyond the spread except the studio example, lower on v276 (-0.09). - The openings measured were
+  no slower: airports loaded in 420 to 740 ms on v276 (the slowest the first opening after the update, 740) against
+  521 ms on v275 in the same run position, and its build was 245 against 324 ms. Later openings in a page were faster
+  than the first (567, 468, 420 ms in the pilot). Because every other story's load also fell, this is "no slower in
+  these openings", not "faster". - Script time is up about 0.06 ms a frame in nearly every story and 0.36 ms in lbi;
+  airports +0.03. Not a pilot effect on its face (the other stories are not put together this way), not visible in
+  frame time, a thing to watch in the next run. - Two of the pilot's three airports stretches hold one 46 ms frame;
+  the airports stretches of the every-story runs (three on each release) do not (longest 22.8 ms). One frame each,
+  cause unknown. - One run cannot show a difference smaller than the spread (0.04 ms in a mean, 0.1 ms in a p95, about
+  6 missed frames in 10 s), a slower opening that happens only some of the time, or anything that depends on a worn
+  headset.
 
 **Not shown**
 
