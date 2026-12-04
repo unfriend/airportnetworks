@@ -11,6 +11,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { assemble, kitText, partsOf } from './late.mjs';
+import { parts as partsMap } from './parts.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
 // the engine's api: a story's story.json engine (a whole number) asks for at least this; raise it when a story could need
 // what an older engine.js lacks (a new parts file, a new marker)
@@ -34,7 +35,28 @@ HOST.engine = { api: ${API}, parts: ${JSON.stringify(parts)}, kit: ${JSON.string
 })();
 `;
 }
+// late.mjs's split of a parts file and its kit are copies of what parts.mjs and the builds do: proved the same here, for
+// every area and every build that pastes the kit, so neither can drift from them unnoticed (the v276 review). The list of
+// what differs, empty when they agree
+export function drift() {
+  const bad = [], { parts } = packed();
+  for (const [area, P] of Object.entries(parts)) {
+    const M = partsMap(area), names = Object.keys(P);
+    if (names.length !== M.size || names.some(n => M.get(n) !== P[n])) bad.push(`tools/engine/${area}.js: late.mjs's partsOf differs from parts.mjs`);
+  }
+  // (kitText's two replaces, as its source has them, are in every build that reads kit.js)
+  const calls = kitText.toString().split('.replace(').slice(1).map(c => '.replace(' + c.split('\n')[0].replace(/[;\s]*$/, ''));
+  const builds = fs.readdirSync(path.join(root, 'packages')).map(k => path.join(root, 'packages', k, 'src', 'build.mjs'))
+    .concat(path.join(root, 'tools', 'packages', 'template', 'build.mjs')).filter(f => fs.existsSync(f));
+  for (const f of builds) {
+    const t = fs.readFileSync(f, 'utf8');
+    if (/'kit\.js'/.test(t) && calls.some(c => !t.includes(c))) bad.push(path.relative(root, f) + ' pastes the kit otherwise than late.mjs\'s kitText');
+  }
+  return bad;
+}
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const bad = drift();
+  if (bad.length) { for (const b of bad) console.log(b); process.exit(1); }
   const file = path.join(root, 'engine.js'), out = engineText();
   const had = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
   if (process.argv.includes('--check')) {

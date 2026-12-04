@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 276, id: '762844a7cf06a7b9', format: 'networks-64' },
+  shell: { n: 276, id: 'd87b1921e6f84ba9', format: 'networks-64' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -3157,7 +3157,12 @@ HOST.loadSrc = function (key, pk, url, src, fp) {
 // path's address, which the service worker answers, or past every cache when fresh); engine.js comes through HOST.mods
 // and puts the program together (HOST.engine.assemble), which runs as a script element whose src is a Blob URL, so its
 // compile stays off the frame as loadSrc's does. No engine, or one whose api is below the story's, is the refusal of a
-// story too new for this app. HOST.fp is the fingerprint of the story's own text, so a live update compares as before
+// story too new for this app. HOST.fp is the fingerprint of the story's own text, so a live update compares as before.
+// (v276 review) The program is only as good as its parts: a story's own text newer than this page's engine.js (the site
+// serves a newer shell, HOST.live.behind) waits for the page to take it, unless it is the text already run here; an
+// engine.js that did not come (offline, a 404) is said as such and asked for again at the next opening, not as an app
+// too old. The fingerprint is computed only for a fresh load (else it is the index's, which hashes the same text), and
+// the program goes into the Blob in pieces, so the main thread does no more than it must. Not yet measured on the Quest
 HOST.loadLate = async function (key, pk, url, fresh) {
   let txt;
   try {
@@ -3165,13 +3170,16 @@ HOST.loadLate = async function (key, pk, url, fresh) {
     if (!r.ok) throw new Error(String(r.status));
     txt = await r.text();
   } catch (e) { throw new Error('Could not load the ' + key + ' story'); }
-  const fp = this.fingerprint(txt);
+  const fp = fresh ? this.fingerprint(txt) : pk.files['main.js'];
   if (fresh && this.factories[key] && fp === this.fp[key] && this.packages.ran(key) === pk.fp) return false;
-  const E = await this.mods.load('engine');
-  if (!E || typeof E.assemble !== 'function' || !(E.api >= pk.engine)) throw new Error(`The ${pk.title} story needs a newer version of the app`);
+  const newer = () => new Error(`The ${pk.title} story needs a newer version of the app`);
+  if (fp !== this.fp[key] && this.live && this.live.behind && this.live.behind()) throw newer();
+  const E = await this.mods.load('engine', true);
+  if (!E && this.mods.failed('engine')) throw new Error('Could not load the ' + key + ' story');
+  if (!E || typeof E.assemble !== 'function' || !(E.api >= pk.engine)) throw newer();
   let prog;
   try { prog = E.assemble(txt, E.parts, E.kit); } catch (e) { throw new Error(`The ${key} story's file did not run (${e.message})`); }
-  const src = URL.createObjectURL(new Blob([prog + '\n//# sourceURL=' + new URL(url, location.href).href], { type: 'text/javascript' }));
+  const src = URL.createObjectURL(new Blob([prog, '\n//# sourceURL=' + new URL(url, location.href).href], { type: 'text/javascript' }));
   try { return await this.loadSrc(key, pk, url, src, fp); } finally { URL.revokeObjectURL(src); }
 };
 // ---------------------------------------------------------- story packages --
@@ -3325,12 +3333,13 @@ HOST.mods = (function () {
     } catch (e) { console.warn(FILES[name] + ' was not linked in:', e); }
     return m || null;
   }
-  function load(name) {
+  // (now: a file that failed is asked for again at once, not after AGAIN: HOST.loadLate's engine, as a story opens)
+  function load(name, now) {
     if (!FILES[name]) return Promise.resolve(null);
     const r = M[name] || (M[name] = { p: null, done: false, failed: 0, refused: false });
     if (r.done || HOST[name]) { r.done = true; return Promise.resolve(HOST[name] || null); }   // (one already there, a test's stand-in among them: kept)
     if (r.p) return r.p;
-    if (r.refused || (r.failed && performance.now() - r.failed < AGAIN)) return Promise.resolve(null);
+    if (r.refused || (r.failed && !now && performance.now() - r.failed < AGAIN)) return Promise.resolve(null);
     const fp = MODS_FP[name] || '', fail = why => { r.p = null; r.failed = performance.now(); console.warn(FILES[name] + ' ' + why); return null; };
     return (r.p = (async () => {
       let txt;
@@ -3351,6 +3360,8 @@ HOST.mods = (function () {
   }
   return {
     load,
+    // did the last try fetch nothing (offline, a 404), as against a file refused as another release's?
+    failed: name => !!(M[name] && M[name].failed && !M[name].refused && !M[name].done),
     // a headset session begins (HOST.session's setter) or is asked for (HOST.xr.request): what it uses
     xr: () => Promise.all([load('occlusion'), load('ships')]),
     // which have come (for tests and the Debug tab)
@@ -4938,6 +4949,11 @@ HOST.live = (function () {
   const root = () => new URL(/\/s\/\d{1,4}\/(?:index\.html)?$/.test(location.pathname) ? '../../' : './', location.href).href;
   // (the app's own list, as version.json's list: the story packages are HOST.packages')
   const listFp = () => HOST.fingerprint(JSON.stringify(HOST.list.filter(s => !s.pkg)));
+  // (v276 review) does the site serve a newer shell than this page runs? A story put together when it opens (engine) is
+  // then held as one needing a newer shell is: its new text may want the new release's parts, and this page has only its
+  // own engine.js. waits: is this entry of version.json's stories (e) not to be taken by this page?
+  const behind = () => !!(L.v && L.v.shell && HOST.shell.id && L.v.shell.id !== HOST.shell.id) || !!L.shellAfter;
+  const waits = (key, e) => { const me = HOST.shell, m = HOST.packages.get(key); return !!(me && me.id && (+e.needs > me.n || (m && m.engine && behind()))); };
 
   // ---- the list of stories, read again: new and changed cards; a new story that needs a newer shell is asked about
   function reread() {
@@ -4998,7 +5014,7 @@ HOST.live = (function () {
       L.seen[key] = e.fp;
       // never loaded here: its next start fetches it (asked first if it needs a newer shell: allowed)
       if (HOST.fp[key] === e.fp || !HOST.fp[key]) continue;   // (fp: loaded here once; its factory may have been let go, HOST.run: story() then marks it stale)
-      if (me.id && +e.needs > me.n) { ask('needs', key); continue; }   // the old file runs on until a reload
+      if (waits(key, e)) { ask('needs', key); continue; }   // the old file runs on until a reload
       story(key, false);
     }
   }
@@ -5359,12 +5375,12 @@ HOST.live = (function () {
     // may this story start? (one never loaded here that needs a newer shell is asked about first)
     // (a loaded story whose newer file needs a newer shell keeps its factory: HOST.run does not drop it, it runs on in its old version)
     pinned(key) {
-      const e = L.v && L.v.stories && L.v.stories[key], me = HOST.shell;
-      return !!(e && me && me.id && +e.needs > me.n);
+      const e = L.v && L.v.stories && L.v.stories[key];
+      return !!(e && waits(key, e));
     },
     allowed(key) {
       const e = L.v && L.v.stories && L.v.stories[key], me = HOST.shell;
-      if (HOST.factories[key] || !e || !me.id || !(+e.needs > me.n)) return true;
+      if (HOST.factories[key] || !e || !me.id || !waits(key, e)) return true;
       ask('needs', key, true);
       return false;
     },
@@ -5375,8 +5391,8 @@ HOST.live = (function () {
     // fetches it before the story on show starts again; taken says it was
     due(key) {
       if (L.pending === key || L.stale.has(key)) return true;
-      const e = L.v && L.v.stories && L.v.stories[key], me = HOST.shell;
-      return !!(e && typeof e.fp === 'string' && HOST.fp[key] && e.fp !== HOST.fp[key] && !(me && me.id && +e.needs > me.n));
+      const e = L.v && L.v.stories && L.v.stories[key];
+      return !!(e && typeof e.fp === 'string' && HOST.fp[key] && e.fp !== HOST.fp[key] && !waits(key, e));
     },
     taken(key) { L.stale.delete(key); if (L.pending === key) { L.pending = ''; L.urgent = false; } },
     // a reload is waiting (HOST.reloadIfUpdated takes it on the Stories screen, at most once in ten minutes: a host
@@ -5390,7 +5406,7 @@ HOST.live = (function () {
     // a headset session over (HOST.session set to null, v188): its question in the headset goes with it, as the shell's
     // other pop-ups there do (shared.js's overlay: HOST.room.watch), not on the page's view of the scene
     xrOff() { if (XQ.mesh) XQ.mesh.visible = false; XQ.placed = false; },
-    get watching() { return L.watching; }, get pending() { return L.pending; }, get question() { return L.ask && !L.ask.hidden ? L.ask.text : ''; },
+    behind, get watching() { return L.watching; }, get pending() { return L.pending; }, get question() { return L.ask && !L.ask.hidden ? L.ask.text : ''; },
     state: () => L, xr: () => XQ, xrTick,   // (for tests)
   };
 })();

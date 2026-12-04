@@ -15802,7 +15802,9 @@ if (runs('layer')) {
 // tutorial) opened first never loads engine.js; airports then loads it, and the program the page ran (the Blob its
 // loader made, caught at URL.createObjectURL) has the fingerprint of the whole program its build writes in Node from the
 // same sources (packages/airports/src/build.mjs --full -), its own text the index's; an engine whose api is below the
-// story's gives the refusal sentence and leaves the page usable (airports opens again once the engine fits)
+// story's gives the refusal sentence and leaves the page usable (airports opens again once the engine fits); (the v276
+// review) a new text of airports while the site serves a newer shell is refused, and an engine.js that did not come is
+// said as a failed load and asked for again at once
 if (runs('engine')) {
   await step('engine: airports put together by the shell when it opens, the same program as its build writes, no engine.js for a story without engine, an engine too old refused', async () => {
     const { execFileSync } = await import('node:child_process'), path = await import('node:path');
@@ -15866,6 +15868,32 @@ if (runs('engine')) {
       if (three.busy) out.push(`3. the page stayed busy after the refusal: ${JSON.stringify(three)}`);
       await ep.evaluate(() => HOST.start('airports'));
       await built('airports');
+      // 4. (v276 review) the site serves a newer shell (HOST.live.behind): a new text of airports is not put together with
+      // this page's older parts, it is refused with the sentence; the text already run here is still taken
+      const four = await ep.evaluate(async () => {
+        const was = HOST.live.behind, fp = HOST.fp.airports, r = {};
+        HOST.live.behind = () => true;
+        try { r.same = await HOST.load('airports', true); } catch (e) { r.same = e.message; }
+        HOST.fp.airports = '0000000000000000';
+        try { await HOST.load('airports', true); r.other = 'ran'; } catch (e) { r.other = e.message; }
+        HOST.live.behind = was; HOST.fp.airports = fp;
+        return r;
+      });
+      if (four.same !== false) out.push(`4. the text already run, fetched fresh while the shell is behind, gave ${JSON.stringify(four.same)} (want false)`);
+      if (!/The Airports story needs a newer version of the app/.test(four.other)) out.push(`4. a new text while the shell is behind gave ${JSON.stringify(four.other)}`);
+      // 5. (v276 review) engine.js not fetched (a 404 here, offline alike): said as a load that failed, not as an app too
+      // old, and asked for again at once at the next opening
+      const p5 = await ctx.newPage();
+      p5.on('pageerror', e => out.push('5. page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
+      await p5.route(/\/engine\.js(\?|$)/, r => r.fulfill({ status: 404, body: 'gone' }));
+      await p5.goto(base + 'index.html?nosw#tutorial&t=0');
+      await p5.waitForFunction(() => HOST.curKey === 'tutorial' && HOST.cur && HOST.cur.peek('LOAD.done'), null, { timeout: 180000 });
+      const five = await p5.evaluate(async () => { await HOST.start('airports'); return { line: (document.getElementById('ldLine') || {}).textContent || '', busy: !!HOST.busy, failed: HOST.mods.failed('engine') }; });
+      if (!/Could not load the airports story/.test(five.line) || five.busy || !five.failed) out.push(`5. engine.js a 404: ${JSON.stringify(five)}`);
+      await p5.unroute(/\/engine\.js(\?|$)/);
+      await p5.evaluate(() => HOST.start('airports'));
+      await p5.waitForFunction(() => HOST.curKey === 'airports' && HOST.cur && HOST.cur.peek('LOAD.done'), null, { timeout: 180000 }).catch(() => out.push('5. airports did not open at once once engine.js came back'));
+      console.log(`  engine: shell behind: the same text ${JSON.stringify(four.same)}, another ${JSON.stringify(four.other)}; engine.js a 404: ${JSON.stringify(five.line)}`);
     } finally { await ctx.close(); }
     if (out.length) errors.push(...out.map(o => 'engine: ' + o));
   });
