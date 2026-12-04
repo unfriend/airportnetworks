@@ -62,6 +62,28 @@ export const border = {
   unreached: {
     buildMs: o('kit', 'read with typeof by the kit\'s showMs, pasted with clamp (e1_head part K); no part of the layer calls showMs'),
   },
+  // HOST: the shell's members the layer itself reads (the layer's other side: a shell change here could break it, and
+  // hello's story.json needs: 270 is the only other guard). All open for now; build.mjs --check fails when layer.js reads
+  // a HOST member not listed here, or one listed is read no more
+  host: {
+    anchor: o('host', 'placement anchors: held(), locked(kind)'),
+    closePicker: o('host', 'closes the Stories screen'),
+    collab: o('host', 'the shared room\'s client'),
+    home: o('host', 'the shell\'s own Stories screen in a headset'),
+    inputs: o('host', 'the controllers after standby'),
+    landingVR: o('host', 'the landing screen in a headset'),
+    layer: o('host', 'the layer itself (layer.js sets it)'),
+    mode: o('host', 'the page\'s mode'),
+    openPicker: o('host', 'opens the Stories screen'),
+    panels: o('host', 'the headset panels\' setting'),
+    picking: o('host', 'whether the Stories screen is open'),
+    room: o('host', 'the shared room: circles, stations, the room\'s keys'),
+    session: o('host', 'the XR session'),
+    setUrl: o('host', 'the address'),
+    ships: o('host', 'the spaceships'),
+    xr: o('host', 'the shell\'s headset state'),
+    xrPose: o('host', 'the head\'s pose for the room'),
+  },
   // the one bare name the parts reassign in the story's scope: inside the layer it is a local sink, and the write becomes
   // a call of the hand-in named in `as` (wrapped round the part named in `by`)
   writes: { lastNow: { by: 'xrFreshStart', as: 'fresh' } },

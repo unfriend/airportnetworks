@@ -10,6 +10,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { createRequire } from 'module';
 import { layerText, layerNames, layerParts, border } from './make.mjs';
 import { parts } from '../engine/parts.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
@@ -62,6 +63,28 @@ const broken = RULES.filter(([, re]) => re.test(out)).map(([n]) => n);
 // a hand-in no part reads any more (a stale border item): every IN and optional name must occur in the parts' text
 const parted = layerParts().map(p => p.text).join('\n');
 const stale = [...Object.keys(border.in), ...Object.keys(border.optional)].filter(n => !new RegExp('(^|[^\\w$.\'])' + n.replace(/\$/g, '\\$') + '(?![\\w$\'])').test(parted));
+// the layer's other side: every HOST member it reads must be in border.host (and every one listed still read)
+const hostRead = [...new Set([...out.matchAll(/\bHOST\.([A-Za-z_$][\w$]*)/g)].map(m => m[1]))].sort();
+const hostNew = hostRead.filter(n => !(border.host || {})[n]), hostGone = Object.keys(border.host || {}).filter(n => !hostRead.includes(n));
+// the border's completeness: a name the layer's text reads but nothing declares (a later e5 part reading a new story-side
+// name would fail only the layered arm, at its first call). TypeScript's 'Cannot find name' (2304, 2552) over layer.js,
+// with HOST and THREE declared; only where TypeScript is installed (it is no dependency of the repository)
+function freeNames() {
+  const TS = '/opt/node22/lib/node_modules/typescript';
+  if (!fs.existsSync(TS)) return null;
+  const ts = createRequire(import.meta.url)(TS), F = path.join(root, 'layer.js'), G = path.join(root, '__layer_globals.d.ts');
+  const opt = { allowJs: true, checkJs: true, noEmit: true, target: ts.ScriptTarget.ES2022, lib: ['lib.es2022.d.ts', 'lib.dom.d.ts'], strict: false, types: [] };
+  const h = ts.createCompilerHost(opt), virt = { [F]: out, [G]: 'declare const HOST: any; declare const THREE: any;' };
+  const gsf = h.getSourceFile, fe = h.fileExists, rf = h.readFile;
+  h.getSourceFile = (n, v, ...r) => virt[n] !== undefined ? ts.createSourceFile(n, virt[n], v) : gsf(n, v, ...r);
+  h.fileExists = n => virt[n] !== undefined || fe(n);
+  h.readFile = n => virt[n] !== undefined ? virt[n] : rf(n);
+  const prog = ts.createProgram([F, G], opt, h), names = new Set();
+  for (const d of ts.getPreEmitDiagnostics(prog)) if (d.code === 2304 || d.code === 2552) {
+    const m = /'([^']+)'/.exec(ts.flattenDiagnosticMessageText(d.messageText, '\n')); if (m) names.add(m[1]);
+  }
+  return [...names].sort();
+}
 let had = '';
 try { had = fs.readFileSync(file, 'utf8'); } catch (e) { /* none yet */ }
 if (check) {
@@ -69,6 +92,15 @@ if (check) {
   if (had !== out) { console.log('layer.js is out of date: run node tools/layer/build.mjs'); ok = false; }
   if (broken.length) { console.log('layer.js breaks the story rules: ' + broken.join(', ')); ok = false; }
   if (stale.length) { console.log('border.mjs hands in what no part of the layer reads: ' + stale.join(' ')); ok = false; }
+  if (hostNew.length) { console.log('layer.js reads HOST members border.mjs does not list (host): ' + hostNew.join(' ')); ok = false; }
+  if (hostGone.length) { console.log('border.mjs lists HOST members layer.js reads no more (host): ' + hostGone.join(' ')); ok = false; }
+  const free = freeNames();
+  if (!free) console.log('free-name scan skipped (no TypeScript at /opt/node22/lib/node_modules/typescript)');
+  else {
+    const known = new Set([...Object.keys(border.in), ...Object.keys(border.optional), ...Object.keys(border.unreached || {})]);
+    const loose = free.filter(n => !known.has(n));
+    if (loose.length) { console.log('layer.js reads names outside the border (add them to border.mjs, in or unreached): ' + loose.join(' ')); ok = false; }
+  }
   if (ok) console.log('layer.js is current');
   process.exit(ok ? 0 : 1);
 }

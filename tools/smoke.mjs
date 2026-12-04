@@ -15706,7 +15706,8 @@ if (runs('layer')) {
         const m = a => Array.from(a.elements);
         const dig = what => { GL.rig.updateMatrixWorld(true); D.push({ what, on: XR.on, size: XR.size, off: XR.globeOff.toArray(), rot: XR.rot.toArray(), R: XR.R,
           rig: m(GL.rig.matrixWorld), world: m(GL.world.matrixWorld), held: typeof orbit !== 'undefined' ? !!orbit.held : null, playing: APP.playing, clock: lastNow,
-          stories: !!XR.stories, hover: XR.ctrls[0].hover ? XR.ctrls[0].hover.kind : '', press: XR.ctrls[0].press ? XR.ctrls[0].press.kind : '', grab: XR.ctrls[0].grab ? XR.ctrls[0].grab.target : '' }); };
+          stories: !!XR.stories, hover: XR.ctrls[0].hover ? XR.ctrls[0].hover.kind : '', press: XR.ctrls[0].press ? XR.ctrls[0].press.kind : '', grab: XR.ctrls[0].grab ? XR.ctrls[0].grab.target : '',
+          cur: orbit.cur.slice(), to: orbit.to ? orbit.to.slice() : null }); };
         const head = { x: S.x, y: 1.6, z: S.z };
         const frame = { getViewerPose: () => ({ transform: { position: { x: head.x, y: head.y, z: head.z }, orientation: S.q({ x: 0, y: 0, z: 0, w: 1 }) } }) };
         xr.getReferenceSpace = () => ({});
@@ -15738,6 +15739,12 @@ if (runs('layer')) {
           for (let i = 1; i <= 30; i++) { hand(0.004 * i, 0.002 * i, -0.003 * i); aim(t0); tick(); }
           dig('carried'); xrGrab(c, false); tick(); dig('let go');
           hand(0, 0, 0);
+          // the sticks (xrSticks: spin and zoom in explore), then xrZoom (xrMinD) and the two-hand resize (xrResize), so the
+          // paths only a headset reaches otherwise are compared too (review of 4 December 2026)
+          c.src.gamepad.axes = [0, 0, 0.8, 0.8]; for (let i = 0; i < 10; i++) tick(); c.src.gamepad.axes = [0, 0, 0, 0]; tick(); dig('sticks');
+          xrZoom(0.8); dig('zoomed'); xrZoom(0.01); dig('zoomed in'); orbit.to = null;
+          { const p = S.p({ x: 0.3, y: 0, z: -0.4 }), q = S.p({ x: -0.3, y: 0, z: -0.4 }), a = { o: V(p.x, 1.3, p.z), grab: {} }, b = { o: V(q.x, 1.3, q.z), grab: {} };
+            xrResize(a, b); b.o.lerp(a.o, -0.5); xrResize(a, b); tick(); dig('resized'); }
           xrRecenterAsk(); for (let i = 0; i < 3; i++) tick(); dig('recentred');
           lastNow = 5; xrFreshStart(); tick(); dig('fresh start');
           xrEnded(); dig('ended');
@@ -15767,6 +15774,12 @@ if (runs('layer')) {
       const last = A[A.length - 2] || {};
       if (last.clock !== 0) out.push(`xrFreshStart did not restart the frame clock (lastNow ${last.clock})`);
       if (!A.some(d => d.grab === 'globe')) out.push('the grip never held the scene: ' + A.map(d => d.what + ':' + d.grab).join(' '));
+      // (the sticks, xrZoom and the two-hand resize each moved something, so their paths are compared, not skipped)
+      const at = w => A.find(d => d.what === w) || {}, lg = at('let go'), sk = at('sticks'), zm = at('zoomed'), rs = at('resized');
+      if (!(sk.cur && lg.cur && sk.cur[0] !== lg.cur[0] && sk.cur[2] !== lg.cur[2])) out.push(`the sticks moved nothing: ${JSON.stringify(lg.cur)} -> ${JSON.stringify(sk.cur)}`);
+      if (!(zm.to && sk.cur && Math.abs(zm.to[2] - sk.cur[2] * 0.8) < 1e-6)) out.push(`xrZoom(0.8) gave ${JSON.stringify(zm.to)} from ${JSON.stringify(sk.cur)}`);
+      if (!(rs.size && Math.abs(rs.size - sk.size) > 0.01)) out.push(`the two-hand resize kept the size ${sk.size} -> ${rs.size}`);
+      console.log(`  layer: sticks ${JSON.stringify(lg.cur)} -> ${JSON.stringify(sk.cur)}, zoom ${JSON.stringify(zm.to)}, zoom in ${JSON.stringify(at('zoomed in').to)}, resize ${sk.size} -> ${rs.size}`);
       console.log(`  layer: ${keys.length} values in each arm, ${bad.length} differ (twin against layer); ${A.map(d => `${d.what} [${d.hover}/${d.press}/${d.grab}]`).join(', ')}`);
       // 6. a layer of another api: the twin
       const six = await lp.evaluate(async () => {
@@ -21029,7 +21042,7 @@ if (runs('developer mode')) {
     const fs = await import('node:fs'), path = await import('node:path'), os = await import('node:os');
     const here = path.dirname(path.dirname((await import('node:url')).fileURLToPath(import.meta.url))), T = fs.mkdtempSync(path.join(os.tmpdir(), 'smoke-rel-'));
     try {
-      for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
+      for (const f of ['index.html', 'shared.js', 'home.js', 'three.min.js', 'peerjs.min.js', 'sfx.js', 'occlusion.js', 'ships.js', 'notes.js', 'perfrun.js', 'bench.js', 'output.js', 'ik.js', 'bodies.js', 'flight.js', 'layer.js', 'sw.js', 'version.json', 'whatsnew.json']) fs.copyFileSync(path.join(here, f), path.join(T, f));
       fs.cpSync(path.join(here, 'stories'), path.join(T, 'stories'), { recursive: true });
       // (the story packages: their index and each story.json, not their files; release.mjs reads none of them since 4
       // December 2026, when version.json lost its packages block)

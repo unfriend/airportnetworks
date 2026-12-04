@@ -50,7 +50,8 @@ the default.
 
 - `hello.layer` (v275, the headset layer experiment: `docs/agents/shell.md`, "The layer (experiment)"): true (or `on`, 1)
   takes the story's headset code from the shell's `layer.js` (`HOST.layer`) instead of its own pasted copy. **Default
-  unset**: then `#hello&layer=on` in the address when the file ran, else `LAYER_ON` in `src/build.mjs` (false): the
+  unset**: then `#hello&layer=on` in the address when the file ran (so on a fresh page load: a page that had loaded
+  hello before runs the twin, and only the probe says so), else `LAYER_ON` in `src/build.mjs` (false): the
   pasted copy, the twin, byte for byte as every story is built. Read once, as the story starts (and the shell loads
   `layer.js` before then only when it is on), so a job sets it with a `script` step (`api.ab('hello.layer', true)`) and
   then opens another story and this one again; an `ab` step cannot alternate it within one opening. The bench probe
