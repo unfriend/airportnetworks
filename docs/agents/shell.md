@@ -7,46 +7,46 @@
 - 191: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
 - 242: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
 - 287: Loading, and taking over a headset session (3.1 KB)
-- 319: The start screen and the address (18.6 KB)
-- 491: Repeat and the slideshow (3.6 KB)
-- 529: Placement in the headset (4.4 KB)
-- 572: Labels, cards, free moving and subtitles (3.9 KB)
-- 609: The frame rate and the refresh rate (4.6 KB)
-- 651: Automatic quality (4.0 KB)
-- 689: Sharp text: the modes (4.0 KB)
-- 729: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 783: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 809: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 864: Moving with the sticks (5.3 KB)
-- 914: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 961: The sticks while carrying (v270) (6.2 KB)
-- 1019: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1106: Focus mode (3.4 KB)
-- 1138: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1197: Panels per story (1.4 KB)
-- 1218: Developer mode (`HOST.dev`) (4.5 KB)
-- 1261: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1342: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1387: The two sound switches and the narration switch (4.4 KB)
-- 1440: What plays when, and the background (2.3 KB)
-- 1473: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1506: Sounds inside the stories (phase 2) (4.5 KB)
-- 1548: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 1599: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 1662: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 1693: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
-  - 1725: Run logs (*Record a run*) (3.5 KB)
-  - 1760: Reading notes in a headset (v148) (2.4 KB)
-- 1786: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 1916: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
-- 2150: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2194: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2259: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2303: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2390: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2456: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2564: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2655: From CLAUDE.md (6.1 KB)
+- 319: The start screen and the address (19.6 KB)
+- 499: Repeat and the slideshow (3.6 KB)
+- 537: Placement in the headset (4.4 KB)
+- 580: Labels, cards, free moving and subtitles (3.9 KB)
+- 617: The frame rate and the refresh rate (4.6 KB)
+- 659: Automatic quality (4.0 KB)
+- 697: Sharp text: the modes (4.0 KB)
+- 737: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 791: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 817: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 872: Moving with the sticks (5.3 KB)
+- 922: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 969: The sticks while carrying (v270) (6.2 KB)
+- 1027: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1114: Focus mode (3.4 KB)
+- 1146: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1205: Panels per story (1.4 KB)
+- 1226: Developer mode (`HOST.dev`) (4.5 KB)
+- 1269: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1350: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1395: The two sound switches and the narration switch (4.4 KB)
+- 1448: What plays when, and the background (2.3 KB)
+- 1481: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1514: Sounds inside the stories (phase 2) (4.5 KB)
+- 1556: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 1607: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 1670: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 1701: The developer notebook (`HOST.notes`, `notes.js`) (8.7 KB)
+  - 1733: Run logs (*Record a run*) (3.5 KB)
+  - 1768: Reading notes in a headset (v148) (2.4 KB)
+- 1794: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 1924: The headset bench (`HOST.bench`, `bench.js`, v232) (25.2 KB)
+- 2158: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2202: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2267: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2311: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2398: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2464: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2572: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2663: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -420,21 +420,29 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
       card show; the Stories button leaves it).
     - **Warming (v271)**: while the screen is closed, `hosted()` ends with `warmTick`, which draws and sends the cards to
       the graphics chip in the background, so the first opening has nothing left to do. Measured with a bench script on the
-      Quest 3 (jobs `20261204-044345-7kne`, `-044612-3byx`): a card's first draw on its canvas 1.1 to 1.3 ms, its frame on
-      time; its upload alone (`renderer.initTexture`, the canvas drawn frames before) 0.1 to 0.2 ms, on time; both in one
-      frame 2.7 to 4.5 ms and a missed frame each (13.6 to 22.3 ms); a step every frame missed 2 frames in 8; no shader
-      compiled at an opening. So (`WARM` in `tools/home/home.src.js`): one step a frame, a draw or an upload, at least 6
-      frames after the step before (an upload at least 6 frames after its draw); only in a frame that follows one on time
-      (under 1.5 times the shortest recent frame, never under 0.9 of the session's `frameRate`); 1.5 s after a story's first
-      frame in the session; never while the story loads or builds (`HOST.busy`, `HOST.loading.built()` false or its card
-      up), while a trigger or grip is held on a controller (a press or a carry), or before the cards' font (5 s at most).
+      Quest 3 (jobs `20261204-044345-7kne`, `-044612-3byx`, one sample each, the airports page only): a card's first draw
+      on its canvas 1.1 to 1.3 ms, its frame mostly on time (2 of 8 lone draws had a frame of 17 to 19 ms, near the quiet
+      frames' noise); its upload alone (`renderer.initTexture`, the canvas drawn frames before) 0.1 to 0.2 ms, on time; both in one
+      frame 2.7 to 4.5 ms and a missed frame each (13.6 to 22.3 ms); a step every frame missed 2 frames in 8 (a gap of 6
+      frames was not measured); no shader compiled at an opening in the measured page. So (`WARM` in
+      `tools/home/home.src.js`): one step a frame, a draw or an upload, at least 6 frames after the step before (an upload
+      at least 6 frames after its draw); only in a frame that follows one on time (under 1.5 times the shortest frame of
+      late, + 1 ms; that shortest frame creeps up 2 % a frame and is never under 0.9 of the session's `frameRate`, so a
+      story that runs steadily slow warms at its own pace); 1.5 s after a story's first frame in the session; never while
+      the story loads (`HOST.busy`, `HOST.loading.built()` false; its card's fade is through within the wait) or builds or
+      primes its own sets between frames (the engine's `GL.jobPend`, `PRIME.q`, read through a function the story's
+      `peek` makes once a story), while a trigger or grip is held on a controller or a pinch or grip on a hand (the
+      session's select and squeeze events: a press or a carry), in a shared room away from every station but an All
+      stories circle (the cards cannot show there), or before the cards' font (5 s at most). The step due is found first
+      and the rest read only then, so a frame once every card is warm reads the cards' records and allocates nothing.
       The draw is `panelTick`'s own with `P.want` held up for the call, so a card looks exactly as the opening would draw
       it; once all are done it looks at one card every 120 ms and draws again one whose look changed while hidden (Back to
       the story and Resume after a start from the start page, the set's title). Opened before it is through, the opening
       takes over as before (two first draws a frame). `HOST.home.warm = false` (the bench's switch, as `keep`) does nothing
       before an opening; with `keep` false there are no cards to warm. `state().warm` is `{ on, done, of, draws,
-      uploads }` (`done`: drawn and on the chip, `three.js`'s own record as `panelPatch` reads it). Nothing of it is in any
-      `state()` or the room.
+      uploads, why, bad }` (`done`: drawn and on the chip, `three.js`'s own record as `panelPatch` reads it; `why`: what the
+      last step due waited for, `late`, `font`, `hands`, `story`, `build` or none; `bad`: cards whose draw threw, left out
+      from then on and tried again by the opening). Nothing of it is in any `state()` or the room.
     - Pointing and pressing run as in bare mode (`ray`, `press`, `release` accept `'hosted'` as well as `'bare'`); a card
       that fails to open says its reason on the header (`HOST.home.say`) with the story behind it staying, because
       `HOST.bare.failed` and `HOST.start`'s `newer()` and failure paths now call it whenever a session is on. It stands left

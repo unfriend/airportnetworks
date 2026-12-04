@@ -2174,10 +2174,13 @@ if (runs('home')) {
   });
   // (v271) the cards warmed in the background: in a session a story began (never the bare home, so no card was drawn), its
   // Stories screen never opened, every card is drawn and on the graphics chip within a bounded number of frames
-  // (HOST.home.state().warm), at most one step (a draw or an upload) a frame, no card shown meanwhile; the first opening then
+  // (HOST.home.state().warm), at most one step (a draw or an upload) a frame and at least 6 frames (WARM.gap) between two,
+  // no card shown meanwhile, and no step once all are warm; the cards built again for the other set (HOST.menu.open, as a
+  // story of the other set does) are warmed again, but not in a shared room away from every station (a pretend HOST.room),
+  // not while a trigger is held, not while the story builds its own sets (a pretend GL.jobPend); the first opening then
   // draws no card again and shows them all at once. HOST.home.warm false (v270's way): nothing drawn before the opening,
   // which draws them (two first draws a frame)
-  await step('home: warm: in a session a story began, the closed Stories cards are drawn and sent in the background one step a frame and never shown, the first opening draws none again; HOST.home.warm false draws nothing before it (v271)', async () => {
+  await step('home: warm: in a session a story began, the closed Stories cards are drawn and sent in the background one step every 6 frames or more and never shown, again after a set change, never away in a room, with a trigger held or while the story builds its sets; the first opening draws none again; HOST.home.warm false draws nothing before it (v271)', async () => {
     const ctx = await homeContext(), out = [];
     try {
       for (const warm of [true, false]) {
@@ -2187,7 +2190,7 @@ if (runs('home')) {
         await hp.goto(base + 'index.html#airports');
         await hp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'airports' && HOST.cur && HOST.loading.built(), null, { timeout: 120000 });
         const r = await hp.evaluate(async warm => {
-          const F = window.__fp, W = { frames: 0, maxStep: 0, shown: 0, visible: 0, last: 0, doneAt: 0 };
+          const F = window.__fp, W = { frames: 0, maxStep: 0, shown: 0, visible: 0, last: 0, doneAt: 0, lastAt: 0, minGap: 1e9, whys: {} };
           HOST.home.warm = warm;
           if (HOST.closePicker) HOST.closePicker();
           HOST.cur.peek('xrStart("immersive-vr")');
@@ -2201,15 +2204,43 @@ if (runs('home')) {
           F.onFrame = () => {
             if (prev) prev();
             const S = HOST.home.state(), n = S.warm.draws + S.warm.uploads;
-            W.frames++; W.maxStep = Math.max(W.maxStep, n - W.last); W.last = n;
+            W.frames++; W.maxStep = Math.max(W.maxStep, n - W.last);
+            if (n > W.last) { if (W.lastAt) W.minGap = Math.min(W.minGap, W.frames - W.lastAt); W.lastAt = W.frames; }
+            W.last = n; W.whys[S.warm.why] = (W.whys[S.warm.why] || 0) + 1;
             if (S.shown) W.shown++;
             W.visible = Math.max(W.visible, HOST.home.parts().land.filter(P => P.mesh.visible).length);
             if (!W.doneAt && S.warm.of > 1 && S.warm.done === S.warm.of) W.doneAt = W.frames;
           };
           if (warm) await F.runUntil(() => W.doneAt, 60000); else await F.runUntil(() => W.frames >= 400, 60000);
-          const S0 = HOST.home.state(), L = HOST.home.parts().land, nd0 = L.map(P => P.nd || 0);
-          const o = { frames: W.frames, doneAt: W.doneAt, maxStep: W.maxStep, shown: W.shown, visible: W.visible, mode: S0.mode, cards: S0.cards, drawn: S0.drawn, warm: S0.warm,
-            hashed: HOST.home.cards().filter(c => c.hash).length, stories: HOST.cur.peek('XR.stories') };
+          const S0 = HOST.home.state();
+          const o = { frames: W.frames, doneAt: W.doneAt, mode: S0.mode, cards: S0.cards, drawn: S0.drawn, warm: S0.warm, hashed: HOST.home.cards().filter(c => c.hash).length };
+          if (warm && W.doneAt) {
+            const steps = () => { const w = HOST.home.state().warm; return w.draws + w.uploads; }, done = () => { const w = HOST.home.state().warm; return w.of > 1 && w.done === w.of; };
+            const frames = async n => { for (let k = 0; k < n; k++) { F.step(1); await new Promise(res => setTimeout(res, 4)); } };
+            const run = async n => { const k = steps(); W.whys = {}; await frames(n); const w = HOST.home.state().warm; return { steps: steps() - k, done: w.done, of: w.of, whys: Object.assign({}, W.whys) }; };
+            // all warm: nothing more done
+            o.quiet = await run(300);
+            // a shared room away from every station (a pretend room's answers), the other set's cards built: none warmed there
+            const R = HOST.room, was = R ? { inRoom: R.inRoom, cards: R.cards, away: R.away } : null;
+            if (R) { R.inRoom = () => true; R.cards = () => false; if (!R.away) R.away = () => true; } else HOST.room = { away: () => true, inRoom: () => true, cards: () => false };
+            // (the story told it never was in the room before the room's answers go back: leaving a room opens its Stories screen
+            // as for a new wearer, xrFreshStart, which would draw the cards itself)
+            try { o.rebuilt1 = HOST.menu.open('experiments'); o.away = await run(150); } finally { HOST.cur.peek('XR.inRoom = false'); if (R) Object.assign(R, was); else delete HOST.room; }
+            o.awayDone = await F.runUntil(done, 60000);
+            // a trigger held, then the story building its sets between frames (a pretend GL.jobPend): none warmed meanwhile
+            const pad = F.session.inputSources[0].gamepad;
+            o.rebuilt2 = HOST.menu.open('main');
+            pad.buttons[0].pressed = true;
+            try { o.hands = await run(150); } finally { pad.buttons[0].pressed = false; }
+            const jp = HOST.cur.peek('GL.jobPend');   // (airports builds no set between frames: its GL.jobPend stays as set here)
+            HOST.cur.peek('GL.jobPend = true');
+            try { o.prime = await run(150); } finally { HOST.cur.peek('GL.jobPend = ' + JSON.stringify(jp === undefined ? false : jp)); }
+            o.handsDone = await F.runUntil(done, 60000);
+            await F.runUntil(null, 2500);   // (a whole round of the sweep: a card whose look changed meanwhile drawn again)
+            o.bad = HOST.home.state().warm.bad;
+          }
+          o.maxStep = W.maxStep; o.minGap = W.minGap; o.shown = W.shown; o.visible = W.visible; o.stories = HOST.cur.peek('XR.stories');
+          const L = HOST.home.parts().land, nd0 = L.map(P => P.nd || 0);
           // the story's own Stories button, as a press on its main panel's region
           await F.runUntil(() => HOST.cur.peek('XR.main.regions.some(r => r.id === "stories")'), 5000);
           const b = HOST.cur.peek('XR.main.regions.find(r => r.id === "stories")');
@@ -2226,7 +2257,11 @@ if (runs('home')) {
         if (r.err || r.button === false) out.push(tag + JSON.stringify(r));
         else if (warm) {
           if (r.mode !== 'hosted' || !(r.cards > 1) || !r.doneAt || r.doneAt > 1500 || r.drawn !== r.cards || r.hashed !== r.cards || r.warm.done !== r.cards || !r.warm.on) out.push(tag + 'every card drawn and sent within 1,500 frames, the screen closed: ' + JSON.stringify(r));
-          if (r.maxStep > 1 || r.shown || r.visible || r.stories) out.push(tag + 'one step a frame at most, no card shown while it warmed: ' + JSON.stringify(r));
+          if (r.maxStep > 1 || r.minGap < 6 || r.shown || r.visible || r.stories) out.push(tag + 'one step a frame at most, 6 frames or more between two, no card shown while it warmed: ' + JSON.stringify(r));
+          if (r.quiet && r.quiet.steps) out.push(tag + 'no step once every card is warm: ' + JSON.stringify(r));
+          if (!r.rebuilt1 || !r.away || r.away.steps || !(r.away.done < r.away.of) || !r.awayDone || r.awayDone > 1500) out.push(tag + 'in a shared room away from every station the other set\'s cards are not warmed, and are once back: ' + JSON.stringify(r));
+          if (!r.rebuilt2 || !r.hands || r.hands.steps || !(r.hands.done < r.hands.of) || !r.hands.whys.hands) out.push(tag + 'nothing warmed while a trigger is held: ' + JSON.stringify(r));
+          if (!r.prime || r.prime.steps || !r.prime.whys.build || !r.handsDone || r.handsDone > 1500 || r.bad) out.push(tag + 'nothing warmed while the story builds its sets, all warmed after: ' + JSON.stringify(r));
           if (r.redrawn || r.openFrames > 2 || !r.after.shown || r.after.visible !== r.after.cards) out.push(tag + 'the first opening draws no card again and shows them all at once: ' + JSON.stringify(r));
         } else {
           if (r.warm.on || r.drawn || r.warm.draws || r.warm.uploads || r.hashed || r.shown || r.visible) out.push(tag + 'nothing drawn before the opening: ' + JSON.stringify(r));
