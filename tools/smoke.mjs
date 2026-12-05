@@ -18407,16 +18407,32 @@ if (runs('stick moving')) {
   });
 
   // the same lines in every story and every page in STORY_EXTRA: the helper beside xrSig, the explore stick waiting on it,
-  // and no story playing or pausing on A or X (button 4)
+  // and no story playing or pausing on A or X (button 4). Read in the program the shell runs: since v282 a story whose
+  // index entry says engine is its own text with //#use lines, put together by engine.js when it opens (HOST.loadLate), so
+  // its main.js is put together here the same way (HOST.engine.assemble) before it is read. A made-up story whose program
+  // lacks the line proves the step can fail (its key, __nowalk, is the one name expected in the list)
   await step('stick moving: every story keeps the xrWalking line; none plays or pauses on A or X', async () => {
-    const miss = await wp.evaluate(async keys => (await Promise.all(keys.map(async k => {
-      const t = await (await fetch((m => (m && m.pkg ? m.base + 'main.js' : 'stories/' + k + '.js'))(HOST.meta(k)))).text(), why = [];
+    const miss = await wp.evaluate(async keys => {
+      const E = await HOST.mods.load('engine', true);
+      const prog = async k => {
+        if (k === '__nowalk') return E.assemble("HOST.register('__nowalk', function (HOST) { return {}; });", E.parts, E.kit);
+        const m = HOST.meta(k), t = await (await fetch(m && m.pkg ? m.base + 'main.js' : 'stories/' + k + '.js')).text();
+        const pk = m && m.pkg && HOST.packages.get(k);
+        if (!(pk && pk.engine)) return t;
+        if (!E || typeof E.assemble !== 'function') throw new Error('no engine.js to put ' + k + ' together');
+        return E.assemble(t, E.parts, E.kit);
+      };
+      return (await Promise.all(keys.map(async k => {
+      const t = await prog(k), why = [];
       if (!t.includes('const xrWalking = () => !!(HOST.xr && HOST.xr.walking && HOST.xr.walking());')) why.push('no xrWalking line');
       if (/APP\.mode === 'explore' && !c\.press && !c\.grab(?! && !xrWalking\(\))/.test(t)) why.push('an explore stick not waiting on it');
       if (t.includes('buttons[4]')) why.push('button 4 still read');
       return why.length ? k + ': ' + why.join(', ') : '';
-    }))).filter(Boolean), [...STORY_KEYS, ...EXTRA]);
-    if (miss.length) errors.push('stick moving: ' + miss.join('; '));
+    }))).filter(Boolean);
+    }, [...STORY_KEYS, ...EXTRA, '__nowalk']);
+    const made = miss.filter(m => m.startsWith('__nowalk: ')), real = miss.filter(m => !m.startsWith('__nowalk: '));
+    if (!made.length || !made[0].includes('no xrWalking line')) errors.push('stick moving: the check passed a made-up program with no xrWalking line (' + JSON.stringify(made) + ')');
+    if (real.length) errors.push('stick moving: ' + real.join('; '));
   });
   await wp.close();
 }
