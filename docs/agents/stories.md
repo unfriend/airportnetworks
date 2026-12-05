@@ -2,31 +2,31 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 37: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (13.2 KB)
-- 160: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (12.7 KB)
-- 278: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 318: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 390: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 412: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 460: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 483: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 530: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 560: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 608: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 672: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 744: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.5 KB)
-- 843: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 929: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1012: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1080: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1130: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1184: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.8 KB)
-- 1256: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1310: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1337: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1410: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1461: A free head (v280 to v282) (2.8 KB)
-- 1490: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (21.3 KB)
-- 1709: From CLAUDE.md (6.4 KB)
+- 160: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (13.0 KB)
+- 281: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 321: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 393: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 415: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 463: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 486: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 533: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 563: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 611: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 675: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
+- 747: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.5 KB)
+- 846: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 932: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1015: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1083: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1133: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1187: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.8 KB)
+- 1259: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1313: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1340: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1413: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1464: A free head (v280 to v282) (2.8 KB)
+- 1493: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (21.3 KB)
+- 1712: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -208,7 +208,10 @@ lbi and nmd's index-based picking; pass's languages). `node tools/engine/parts.m
   S3 (v284) no story replaces `xrPressScene`, `xrDrag` or `xrReleaseScene` (flock, robots and the tutorial keep the
   empty `xrReleaseScene~2`): dive (the ladder) and pass (the sea) state `xrPressOwn`, `xrDragOwn` and `xrReleaseOwn`;
   flock (the falcon), robots (the crumbs) and the tutorial (a node's signal) state `xrPressOwn`, true to every press;
-  lbi and nmd state `xrClick` (a protein or gene by index). Every hook is a function declaration (hoisted).
+  lbi and nmd state `xrClick` (a protein or gene by index). Since S4 (v285) no story replaces `xrPoint`: flock (the
+  sky, `dist` 6), robots (the floor while the world shows) and the tutorial (its nodes with a tick key `hk`, its target,
+  the floor with `dist` in its set's frame) fill `xrSceneHit` and state `xrSticks()` false; robots states `xrDot` (its dot
+  flat on the floor). Every hook is a function declaration (hoisted).
 - Panels (`e6_panels`): `XR_TITLE`, `xrHint()`, `sigMainS()` and `sigMainX()` (the main panel's change signature: the
   story's extras and its explore part), `XR_STEP_LINES`, `XR_STEP_COL` (pet keeps ink), `FLOW_BOLD` (false only in nmd),
   `flowIcon` (pet and micro), `drawFootX`, `drawTabPane` (the story's panes behind the shared tab strip), `pickTab`.

@@ -163,10 +163,18 @@ listed. After S1 it holds 48 pairs (e5 and e6), after S2 35.
   parts' guarded lines); xrsame `--exact` base to new and `--b-texts` 0 differ in all 25 openable stories; panelsame 0;
   the smoke blocks. On the Quest: untested until worn (the ladder, the shark and fish, falcons, crumbs, the guide's
   nodes).
-- **S4, the live rooms point with the shared `xrPoint`** (flock, robots, tutorial; a shell release): their scene hits
-  move into `xrSceneHit` (`hit.dist`, `hit.hk`), robots fills `xrDot`, each states `xrSticks()` false. Proof: xrsame 0
-  differ (the dot's turn, the tick key, sticks, a tutorial node), progdiff, smoke. On the Quest: `bench.mjs whole` for
-  flock, robots, tutorial and airports (per-frame pointing for every story), an A/B only past 1 ms.
+- **S4, the live rooms point with the shared `xrPoint`** (flock, robots, tutorial; v285, a shell release). Done: the
+  shared `xrPoint` reads a scene hit's `dist` and `hk` and draws the dot through a stated `xrDot` (each read on its line).
+  Moved: flock's sky into its `xrSceneHit` (`dist` 6); robots' floor into its `xrSceneHit` (its guard on the world being
+  shown first) and its flat dot into `xrDot`, which says false for any other hit; the tutorial's node, target or floor
+  into its `xrSceneHit` (a node's tick key `'n'` and its id as `hk`, the floor's `dist` measured in its set's frame), its
+  scratch vector renamed `_xgo`. Each states `xrSticks()` false and takes `xrDrag`, which find nothing to do for them.
+  Stayed: nothing; `OWN` is still empty; TODO 24 → 20. Proof: xrsame's point table first (every branch of `xrPoint` a
+  frame at a time, also from under the floor, between two nodes and at the tutorial's target in story mode; base against
+  base 0, a deliberate change on each side reported, where a change is truly equivalent said so); progdiff (only the
+  moved lines and the shared lines the three now take); xrsame `--exact` base to new and `--b-texts` 0 differ in all 25
+  openable stories; panelsame 0; the smoke blocks. On the Quest, after the push: `bench.mjs whole` for flock, robots,
+  tutorial and airports (per-frame pointing for every story), an A/B only past 1 ms; pointing untested until worn.
 - **S5, the panels** (airports, proteins, spatial, cdk5, lbi, pass, tutorial, dive, robots; a shell release):
   `XR_CARRY`, `sigFootS`/`sigFootX`, `xrWhole`, `drawMainFoot`, `xrTitle`, `XR_TABS`, `storyElDrawn`, `drawStoryEnd`.
   Proof: panelsame 0 differ (signature, regions, pixels, the click-through; pass in German; the keyboard), progdiff,

@@ -248,7 +248,7 @@ the second: cdk5, dive, endo, exposome, flock, landing, nmd, pass, pet, ppicell,
 whose kit's head comment of its own became the shared kit's (its program differs from its old `main.js` by that comment
 line and two blank lines). No built story is built whole any more.
 
-### What a story fills, states and hears (slices S1 to S3)
+### What a story fills, states and hears (slices S1 to S4)
 
 A story put together when it opens changes what the shared headset code (`tools/engine/e5_xr.js`) and panel code
 (`e6_panels.js`) do for it in three ways, never by replacing a part it does not mean to (the owner, 4 December 2026:
@@ -286,6 +286,11 @@ every story gets a better part with no change on its side):
   asked first by `xrReleaseScene`, true when the press was its own (dive, pass); `xrClick(c, p)`, a globe press let go
   unmoved, in place of the pick's click (lbi, nmd; a dragged press clicks nothing). Named functions, not `xrOn`
   listeners: each moment needs one answer, and the drag runs every frame.
+- It shapes how it is pointed at (since S4, v285): what its `xrSceneHit(c)` returns may carry `dist` (the ray's length,
+  where it is not the distance to `point`: flock's sky, the tutorial's floor in its set's frame) and `hk` (a tick key the
+  shared `xrPoint` ticks on as the ray comes onto it, where no panel button gives one: the tutorial's node); without them
+  the ray ends at the point and ticks only on panel buttons. A stated `xrDot(c, hit)` draws the dot its own way once its
+  place is set and returns true (robots' dot lies flat on the floor); false, or unstated, the dot faces you as before.
 The typeof rule: a part reads a stated name only with `typeof <name>` on the same line and its default inline
 (`typeof XR_NEAREST === 'number' ? XR_NEAREST : ...`; a function: `typeof f === 'function' ? f(...) : ...`), because
 `assemble()` pastes only the parts a story names (an older text on a newer `engine.js` would miss a default kept as a part
