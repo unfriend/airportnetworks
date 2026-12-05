@@ -1,0 +1,13 @@
+{
+  "version": "networks-v285",
+  "date": "2026-12-05",
+  "new": [
+    "(placeholder: builder B writes this release's text) Pointing with a controller in Flock is now the shared copy; nothing looks or behaves differently."
+  ],
+  "test": [
+    "(placeholder) In Flock, point at the sky and at the panel: the ray, the dot and the tick as before."
+  ],
+  "untested": [
+    "(placeholder) Nobody has worn a headset with this version yet."
+  ]
+}

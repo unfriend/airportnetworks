@@ -1196,12 +1196,15 @@ function xrPoint(c, dt) {
     hit = { kind: 'panel', P, x: h.uv.x * P.w, y: (1 - h.uv.y) * P.h, point: h.point };
     dist = h.distance;
   } else if (!XR.stories) {
-    hit = xrSceneHit(c);   // (the story's scene, or nothing)
-    if (hit) dist = c.o.distanceTo(hit.point);
+    // (the story's scene, or nothing; (S4) a hit that carries its own ray length, dist, is drawn that long: flock's sky
+    // at 6 m, the tutorial's floor in its set's frame)
+    hit = xrSceneHit(c);
+    if (hit) dist = hit.dist != null ? hit.dist : c.o.distanceTo(hit.point);
   }
   c.hover = hit;
-  // a soft tick as the ray comes onto a button of the story's panels (as on the shell's menu)
-  const hr = hit && hit.kind === 'panel' && hit.P.at(hit.x, hit.y), hk = hr && hr.fn ? XR.panels.indexOf(hit.P) + '.' + hr.id : '';
+  // a soft tick as the ray comes onto a button of the story's panels (as on the shell's menu), or (S4) onto what a story's
+  // hit names by its tick key, hk (the tutorial's node: 'n' and its id)
+  const hr = hit && hit.kind === 'panel' && hit.P.at(hit.x, hit.y), hk = hr && hr.fn ? XR.panels.indexOf(hit.P) + '.' + hr.id : (hit && hit.hk) || '';
   if (hk && hk !== c.hk) sfxPlay('hover', 'world', hit.point);
   c.hk = hk;
   if (c.wantPress && !trigOnly(c)) { c.wantPress = false; xrPress(c); }   // (a carrying controller's trigger presses nothing: trigOnly)
@@ -1221,11 +1224,12 @@ function xrPoint(c, dt) {
     }
   }
   c.ray.scale.z = dist;
+  // the dot where the ray ends, facing you; (S4) a story that states xrDot(c, hit) draws it its own way and says true
+  // (robots' dot lies on the floor), else as here
   if (hit) {
     c.dot.visible = true;
     c.dot.position.copy(hit.point);
-    c.dot.lookAt(XR.head);
-    c.dot.scale.setScalar(0.005 * Math.max(0.3, c.dot.position.distanceTo(XR.head)));
+    if (typeof xrDot !== 'function' || !xrDot(c, hit)) { c.dot.lookAt(XR.head); c.dot.scale.setScalar(0.005 * Math.max(0.3, c.dot.position.distanceTo(XR.head))); }
   } else c.dot.visible = false;
 }
 

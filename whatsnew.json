@@ -1,21 +1,13 @@
 {
-  "version": "networks-v284",
+  "version": "networks-v285",
   "date": "2026-12-05",
   "new": [
-    "Nothing looks or behaves differently in this version.",
-    "What happens when you press, drag and let go on a scene with a controller is now one shared copy, and each story adds only its own part: the ladder of scales in All the way in, the shark and the fish in Pass it on, picking a protein in The future or a gene in Muscle and heart, the falcon in Flock, the crumbs in Robot gang and the signal from a node in Your guide.",
-    "The start page again fetches nothing in the background. The last version fetched shared story code while the start page waited; measured on the Quest, that made no difference you could notice."
+    "(placeholder: builder B writes this release's text) Pointing with a controller in Flock is now the shared copy; nothing looks or behaves differently."
   ],
   "test": [
-    "In All the way in, press a mark on the ladder of scales to fly there, and drag along the ladder to move through the scales, as before.",
-    "In Pass it on, among the fish, hold the trigger to lead the shark where you point; with the shark off, a pull sends one that way.",
-    "In The future and Muscle and heart, a press let go on a protein or a gene picks it; a press you drag before letting go turns the view and picks nothing, as before.",
-    "In Flock, press on the sky to send a falcon; in Robot gang, press on the floor to spill crumbs; in Your guide, press on a node to send a signal from it.",
-    "Turning a globe or a network by dragging with the trigger should feel the same as before in every story that has one."
+    "(placeholder) In Flock, point at the sky and at the panel: the ray, the dot and the tick as before."
   ],
   "untested": [
-    "Nobody has worn a headset with this version yet.",
-    "The checks ran in a pretend headset on a computer; some presses, on the ladder of scales, on the sea and in the three live stories, were made up by the test rather than aimed.",
-    "No sounds changed."
+    "(placeholder) Nobody has worn a headset with this version yet."
   ]
 }
