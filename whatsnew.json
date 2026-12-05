@@ -1,22 +1,13 @@
 {
-  "version": "networks-v286",
+  "version": "networks-v287",
   "date": "2026-12-05",
   "new": [
-    "Nothing looks or behaves differently in this version.",
-    "In a headset, the panel's hint line, its footer, the main panel, the tabs and the story pane are now one shared copy in nine more stories.",
-    "Each of them adds only its own part: what the grip carries in Airports, Proteins and Cell map, the Whole scene button in The switch that sticks and The future, the larger tabs in The future, the title, tabs and language switch in both languages in Pass it on, the Around you and In a ball buttons in All the way in, the live numbers and room setup in Robot gang, and the practice in Your guide."
+    "(placeholder: builder B writes this release's text)"
   ],
   "test": [
-    "In Airports, the line under the story on the main panel says the grip carries the globe; in Proteins and Cell map it says the cell.",
-    "In Airports' explore mode, change the colours or the lines: the footer under the panel follows at once; in Your guide, start, pause and mark the practice and watch the footer follow too.",
-    "In The switch that sticks, stand inside the map and press Whole scene on the footer: you step out and see the whole map; press it again from outside, and in The future after opening a side view.",
-    "Press each tab at the top of explore mode in The future (a tab press also closes the keyboard) and in Pass it on, in English and in German: the title and the tab names follow the language.",
-    "In All the way in, during the story, the Around you and In a ball buttons sit at the bottom of the main panel beside the hint, and switch as before.",
-    "In Robot gang, the story line with the gang's live numbers keeps counting, and Set up your room shows under the chapter where there is space for it."
+    "(placeholder: builder B writes this release's text)"
   ],
   "untested": [
-    "Nobody has worn a headset with this version yet.",
-    "The checks ran in a pretend headset on a computer.",
-    "No sounds changed."
+    "(placeholder: builder B writes this release's text)"
   ]
 }

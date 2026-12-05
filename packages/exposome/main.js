@@ -3490,14 +3490,13 @@ function choosePick(p) { if (p) (p.k === 'b' ? chooseB : chooseC)(p); }
 // scale as the engine's xrPlace does (xrCap, eased by the frame's time), so a view never brings them nearer than 0.35 m
 // to your head; the cloud, which you stand inside, fades nothing near your head (the owner, 3 December 2026: the
 // networks are to be seen up close; sets/cloud.js).
-// (the engine's frame, which this story takes for its narrow and wide framing, neither passes dt to xrPlace nor samples
-// the sets that keep clear: xrPlace keeps its own clock, and frameFloor, called every frame, runs the sampling)
+// (the engine's frame, which this story takes for its narrow and wide framing, passes xrPlace its dt (v287: before, xrPlace
+// kept its own clock) but does not sample the sets that keep clear: frameFloor, called every frame, runs the sampling)
 const XR_IN = 1.25, _xqi = new THREE.Quaternion();
-Object.assign(XR, { inW: 0, inT: 0 });
-function xrPlace(v) {
+Object.assign(XR, { inW: 0 });
+function xrPlace(v, dt) {
   if (xrPlaceLife(v)) return;
-  const now = performance.now(), dt = XR.inT ? Math.min(0.1, (now - XR.inT) / 1000) : undefined, story = APP.mode === 'story';
-  XR.inT = now;
+  const story = APP.mode === 'story';
   const d = Math.max(v[2], 0.05);
   _xq.setFromAxisAngle(_xX, clamp(v[1], -85, 85) * D2R).multiply(_xq2.setFromAxisAngle(_xY, -v[0] * D2R));
   const R0 = XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10) * XR.size;
@@ -3525,6 +3524,7 @@ function xrPlace(v) {
     GL.world.position.lerp(_xb.negate(), w);
     R = Math.exp(Math.log(R) + (Math.log(Ri) - Math.log(R)) * w);
     XR.hitR = XR.hitR * (1 - w) + 3 * w;
+    if (w > 0.5) viewDir(vi, XR.target).multiplyScalar(vi[2]).add(_xp.set(vi[3], vi[4], vi[5]));   // (the ray's ball round your head)
   }
   XR.R = R;
   GL.world.scale.setScalar(R);
