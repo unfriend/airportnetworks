@@ -1,0 +1,20 @@
+{
+  "version": "networks-v289",
+  "date": "2026-12-05",
+  "new": [
+    "Nothing you can see or hear has changed.",
+    "The panels in every story do less work each time they are drawn again: they remember the width of words and where lines break.",
+    "This text code comes from the studio, where it was already faster; the stories, the Stories screen and the studio now share one copy."
+  ],
+  "test": [
+    "Read the panels in a few stories, in story mode and in explore mode: the words, the line breaks and the buttons look as before.",
+    "In the pass story, switch to German and read the panels: long words still break and fit as before.",
+    "Open the studio's panel in a headset and check its cards and buttons.",
+    "Open the Stories screen in a headset and read the cards."
+  ],
+  "untested": [
+    "Nobody has worn a headset with this version yet.",
+    "The gain on the Quest is not measured yet; the checks came from a pretend headset on a computer.",
+    "No sounds changed."
+  ]
+}

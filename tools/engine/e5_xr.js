@@ -317,11 +317,15 @@ function labelWords(L) {
 }
 //#part labelPaint
 // the label drawn on cv at its left, its plate as wide as its words; fresh: cv sized for it (a function's label with room
-// to spare), else cleared and drawn again, or false when its words no longer fit
+// to spare), else cleared and drawn again, or false when its words no longer fit. (v289) Its widths from the text memo
+// (textW); a canvas drawn again in place sets its fonts through setFont (the memo then knows its font), a new one directly
+// (a tag for each new canvas would cost more than it saves) and looks its widths up by the font it was just given
 function labelPaint(L, cv, fresh) {
-  const [bold, rest, cls] = labelWords(L), ctx = cv.getContext('2d'), px = 34, H = 56, pad = 16, gap = bold && rest ? 10 : 0;
-  ctx.font = vfont(px, 700); const wb = bold ? ctx.measureText(bold).width : 0;
-  ctx.font = vfont(px); const wr = rest ? ctx.measureText(rest).width : 0;
+  TXW.on = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.text', 1) : 1;   // (the bench's switch for the text memo: read each paint)
+  const [bold, rest, cls] = labelWords(L), ctx = cv.getContext('2d'), px = 34, H = 56, pad = 16, gap = bold && rest ? 10 : 0, fb = vfont(px, 700), fr = vfont(px);
+  let wb, wr;
+  if (fresh) { ctx.font = fb; wb = bold ? textW(ctx, bold, fb) : 0; ctx.font = fr; wr = rest ? textW(ctx, rest, fr) : 0; }
+  else { setFont(ctx, fb); wb = bold ? textW(ctx, bold) : 0; setFont(ctx, fr); wr = rest ? textW(ctx, rest) : 0; }
   const w = Math.ceil(pad * 2 + wb + gap + wr);
   if (fresh) { cv.width = L.fn ? Math.ceil(w * 1.3 + 40) : w; cv.height = H; }
   else if (w > cv.width) return false;
@@ -332,8 +336,10 @@ function labelPaint(L, cv, fresh) {
   if (acc) { ctx.fillStyle = acc; ctx.fillRect(0, 0, 5, H); }
   ctx.restore();
   ctx.textBaseline = 'middle'; ctx.fillStyle = col;
-  ctx.font = vfont(px, 700); ctx.fillText(bold, pad, H / 2 + 1);
-  ctx.font = vfont(px); ctx.fillText(rest, pad + wb + gap, H / 2 + 1);
+  if (fresh) ctx.font = fb; else setFont(ctx, fb);
+  ctx.fillText(bold, pad, H / 2 + 1);
+  if (fresh) ctx.font = fr; else setFont(ctx, fr);
+  ctx.fillText(rest, pad + wb + gap, H / 2 + 1);
   return { cls };
 }
 //#part labelTex
@@ -1018,7 +1024,8 @@ function xrEnterScene() {
   for (const L of [...ST.labels, ...LBL.sets, ...LBL.extra]) L.el.style.opacity = 0;
   if (document.fonts && !XR.fontOK) {
     Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => {
-      XR.fontOK = 1; if (typeof xrFontsIn === 'function') xrFontsIn();   // (the studio's xrFontsIn: its text widths measured again)
+      XR.fontOK = 1; TXW.clear();   // (v289: the text memo's widths measured again in the font now in, in the same tick)
+      if (typeof xrFontsIn === 'function') xrFontsIn();   // (a story's own, stated: nothing does now)
       [...ST.labels, ...LBL.sets, ...LBL.extra].forEach(dropSprite);
     }).catch(() => {});
   }

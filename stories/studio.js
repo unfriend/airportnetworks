@@ -24059,12 +24059,12 @@ function xrEnterScene() {
   for (const L of [...ST.labels, ...LBL.sets, ...LBL.extra]) L.el.style.opacity = 0;
   if (document.fonts && !XR.fontOK) {
     Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => {
-      XR.fontOK = 1; if (typeof xrFontsIn === 'function') xrFontsIn();
+      XR.fontOK = 1; TXW.clear();
+      if (typeof xrFontsIn === 'function') xrFontsIn();
       [...ST.labels, ...LBL.sets, ...LBL.extra].forEach(dropSprite);
     }).catch(() => {});
   }
 }
-function xrFontsIn() { TXW.clear(); }
 const XR_AWAY_MS = 3000;
 function xrVisibility() {
   const v = XR.session && XR.session.visibilityState;
@@ -24168,29 +24168,34 @@ const VC = { bg: 'rgba(8,15,28,0.95)', ink: '#e7eef8', muted: '#95a6bd', faint: 
   chip: 'rgba(149,166,189,0.13)', chipHi: 'rgba(149,166,189,0.30)', on: 'rgba(70,217,255,0.20)', cyan: '#46d9ff',
   magenta: '#ff5ad9', amber: '#ffb43b', red: '#ff5a4b', green: '#3ee08f' };
 const VFONT = new Map();
-const vfont = (px, w) => { const k = px * 1000 + (+w || 400); let f = VFONT.get(k); if (f === undefined) VFONT.set(k, f = `${w || 400} ${px}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`); return f; };
-const cssColor = s => { const m = /var\(--(\w+)\)/.exec(s || ''); return m ? VC[m[1]] || VC.ink : s || VC.ink; };
-function rr(ctx, x, y, w, h, r) {
-  r = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-const TXW = { m: new Map(), n: 0, w: new Map(), wn: 0, clear: () => { TXW.m.clear(); TXW.n = 0; TXW.w.clear(); TXW.wn = 0; } };
-if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', TXW.clear);
-const FONTD = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
+const vfont = (px, w) => {
+  if (Number.isInteger(px) && (w === undefined || w === 400 || w === 700)) { const k = px * 1000 + (w || 400); let f = VFONT.get(k); if (f === undefined) VFONT.set(k, f = `${w || 400} ${px}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`); return f; }
+  return `${w || 400} ${px}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
+};
+const TXW = { m: new Map(), n: 0, w: new Map(), wn: 0, on: 1, count: 0, stats: { fontAsk: 0, fontSkip: 0, widthAsk: 0, widthHit: 0, wrapAsk: 0, wrapHit: 0 },
+  clear: () => { TXW.m.clear(); TXW.n = 0; TXW.w.clear(); TXW.wn = 0; } };
+if (typeof document !== 'undefined' && document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', TXW.clear);
+const FONTD = typeof CanvasRenderingContext2D === 'undefined' ? null : Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
 function fontTag(ctx) {
+  const c = ctx && ctx.canvas;
+  if (!FONTD || typeof HTMLCanvasElement === 'undefined' || !(c instanceof HTMLCanvasElement) || !(ctx instanceof CanvasRenderingContext2D)) return false;
   ctx.__vt = 1;
-  Object.defineProperty(ctx, 'font', { configurable: true, get() { return Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font').get.call(this); }, set(v) { FONTD.set.call(this, v); this.__vf = undefined; } });
+  Object.defineProperty(ctx, 'font', { configurable: true, get() { return Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font').get.call(this); },
+    set(v) {
+      const cv = this.canvas;
+      if (TXW.count) TXW.stats.fontAsk++;
+      if (TXW.on && this.__vf === v && this.__vw === cv.width && this.__vh === cv.height) { if (TXW.count) TXW.stats.fontSkip++; return; }
+      FONTD.set.call(this, v);
+      if (typeof v === 'string' && fontOK(v)) { this.__vf = v; this.__vw = cv.width; this.__vh = cv.height; } else this.__vf = undefined;
+    } });
   ctx.restore = function () { CanvasRenderingContext2D.prototype.restore.call(this); this.__vf = undefined; };
   if (typeof ctx.reset === 'function') ctx.reset = function () { CanvasRenderingContext2D.prototype.reset.call(this); this.__vf = undefined; };
-  const c = ctx.canvas;
-  if (typeof HTMLCanvasElement !== 'undefined' && c instanceof HTMLCanvasElement) for (const k of ['width', 'height']) {
+  for (const k of ['width', 'height']) {
     const d = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, k);
     Object.defineProperty(c, k, { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, v); ctx.__vf = undefined; } });
   }
+  c.oncontextrestored = () => { ctx.__vf = undefined; };
+  return true;
 }
 const FONTOK = new Map();
 let FONTCX = null;
@@ -24205,54 +24210,85 @@ function fontOK(f) {
   return ok;
 }
 function setFont(ctx, f) {
-  if (!ctx.__vt) fontTag(ctx);
+  if (TXW.count) TXW.stats.fontAsk++;
+  if (!ctx.__vt && !fontTag(ctx)) { ctx.font = f; return; }
   const c = ctx.canvas;
-  if (ctx.__vf === f && ctx.__vw === c.width && ctx.__vh === c.height) return;
+  if (TXW.on && ctx.__vf === f && ctx.__vw === c.width && ctx.__vh === c.height) { if (TXW.count) TXW.stats.fontSkip++; return; }
   FONTD.set.call(ctx, f);
-  if (fontOK(f)) { ctx.__vf = f; ctx.__vw = c.width; ctx.__vh = c.height; } else ctx.__vf = undefined;
+  if (typeof f === 'string' && fontOK(f)) { ctx.__vf = f; ctx.__vw = c.width; ctx.__vh = c.height; } else ctx.__vf = undefined;
 }
 function fontOf(ctx) {
   const c = ctx.canvas;
   let f = ctx.__vf;
   if (f !== undefined && ctx.__vw === c.width && ctx.__vh === c.height) return f;
-  f = ctx.font; pC('text: fonts read');
+  f = ctx.font;
   if (ctx.__vt) { ctx.__vf = f; ctx.__vw = c.width; ctx.__vh = c.height; }
   return f;
 }
-function textW(ctx, s) {
-  const f = fontOf(ctx);
+function textW(ctx, s, fk) {
+  if (TXW.count) TXW.stats.widthAsk++;
+  if (!TXW.on) return ctx.measureText(s).width;
+  const f = fk !== undefined ? fk : fontOf(ctx);
   let m = TXW.m.get(f);
   if (m === undefined) TXW.m.set(f, m = new Map());
   let w = m.get(s);
-  if (w !== undefined) { pC('text: widths remembered'); return w; }
+  if (w !== undefined) { if (TXW.count) TXW.stats.widthHit++; return w; }
   w = ctx.measureText(s).width;
   if (TXW.n >= 20000) { TXW.m.clear(); TXW.n = 0; TXW.m.set(f, m = new Map()); }
-  m.set(s, w); TXW.n++; pC('text: widths measured');
+  m.set(s, w); TXW.n++;
   return w;
 }
-const WRAP = { m: 3 };
+const WRAP = { m: 3, safe: /^[\s -~ -ɏͰ-ϿЀ-ӿḀ-ỿ‐-‧‰-⁞⁰-₟₠-₿℀-⏿①-⓿─-➿]*$/ };
+const cssColor = s => { const m = /var\(--(\w+)\)/.exec(s || ''); return m ? VC[m[1]] || VC.ink : s || VC.ink; };
+function rr(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
 function wrapLines(ctx, text, maxW) {
-  const f = fontOf(ctx), s = String(text);
-  let M = TXW.w.get(f);
-  if (M === undefined) TXW.w.set(f, M = new Map());
-  const k = maxW + '\u0000' + s;
-  let lines = M.get(k);
-  if (lines !== undefined) { pC('wrap: remembered'); return lines; }
-  pC('wrap: worked out');
-  const words = s.split(/\s+/).filter(Boolean), sp = words.length > 1 ? textW(ctx, ' ') : 0;
+  if (TXW.count) TXW.stats.wrapAsk++;
+  const s = String(text);
+  if (!TXW.on) {
+    const words = s.split(/\s+/).filter(Boolean), lines = [];
+    let cur = '';
+    for (const w of words) {
+      const t = cur ? cur + ' ' + w : w;
+      if (cur && ctx.measureText(t).width > maxW) { lines.push(cur); cur = w; } else cur = t;
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+  const f = fontOf(ctx);
+  let A = TXW.w.get(f);
+  if (A === undefined) TXW.w.set(f, A = new Map());
+  let B = A.get(maxW);
+  if (B === undefined) A.set(maxW, B = new Map());
+  let lines = B.get(s);
+  if (lines !== undefined) { if (TXW.count) TXW.stats.wrapHit++; return lines; }
+  const words = s.split(/\s+/).filter(Boolean);
   lines = [];
-  let cur = '', cw = 0;
-  for (const w of words) {
-    const ww = textW(ctx, w);
-    if (!cur) { cur = w; cw = ww; continue; }
-    const t = cur + ' ' + w;
-    let tw = cw + sp + ww;
-    if (tw > maxW - WRAP.m && tw <= maxW + WRAP.m) { tw = ctx.measureText(t).width; pC('wrap: lines measured'); }
-    if (tw > maxW) { lines.push(cur); cur = w; cw = ww; } else { cur = t; cw = tw; }
+  let cur = '';
+  if (WRAP.safe.test(s)) {
+    const sp = words.length > 1 ? textW(ctx, ' ', f) : 0;
+    let cw = 0;
+    for (const w of words) {
+      const ww = textW(ctx, w, f);
+      if (!cur) { cur = w; cw = ww; continue; }
+      const t = cur + ' ' + w;
+      let tw = cw + sp + ww;
+      if (tw > maxW - WRAP.m && tw <= maxW + WRAP.m) tw = ctx.measureText(t).width;
+      if (tw > maxW) { lines.push(cur); cur = w; cw = ww; } else { cur = t; cw = tw; }
+    }
+  } else for (const w of words) {
+    const t = cur ? cur + ' ' + w : w;
+    if (cur && textW(ctx, t, f) > maxW) { lines.push(cur); cur = w; } else cur = t;
   }
   if (cur) lines.push(cur);
-  if (TXW.wn >= 3000) { TXW.w.clear(); TXW.wn = 0; TXW.w.set(f, M = new Map()); }
-  M.set(k, Object.freeze(lines)); TXW.wn++;
+  if (TXW.wn >= 3000) { TXW.w.clear(); TXW.wn = 0; TXW.w.set(f, A = new Map()); A.set(maxW, B = new Map()); }
+  B.set(s, Object.freeze(lines)); TXW.wn++;
   return lines;
 }
 function textBlock(ctx, text, x, y, maxW, px, lh, color, weight, maxLines) {
@@ -24264,7 +24300,18 @@ function textBlock(ctx, text, x, y, maxW, px, lh, color, weight, maxLines) {
   return L.length * lh;
 }
 function fitText(ctx, text, maxW) {
+  if (!TXW.on) {
+    if (ctx.measureText(text).width <= maxW) return text;
+    let t = text;
+    while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+    return t + '…';
+  }
   if (textW(ctx, text) <= maxW) return text;
+  if (typeof text !== 'string' || !Number.isFinite(maxW) || !WRAP.safe.test(text)) {
+    let t = text;
+    while (t.length > 1 && textW(ctx, t + '…') > maxW) t = t.slice(0, -1);
+    return t + '…';
+  }
   const fits = n => textW(ctx, text.slice(0, n) + '…') <= maxW;
   let lo = 1, hi = text.length;
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (fits(m)) lo = m; else hi = m - 1; }
@@ -24325,7 +24372,7 @@ function makePanel(w, h, mw, draw, sig) {
     new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
   mesh.renderOrder = 50;
   mesh.visible = false;
-  const P = { w, h, cv, cx: null, get ctx() { return this.cx || (this.cx = cv.getContext('2d')); }, tex, mesh, draw, sig, regions: [], hover: null, last: '', t: 0, inScene: false };
+  const P = { w, h, cv, cx: null, get ctx() { if (!this.cx) { this.cx = cv.getContext('2d'); fontTag(this.cx); } return this.cx; }, tex, mesh, draw, sig, regions: [], hover: null, last: '', t: 0, inScene: false };
   P.at = (x, y) => {
     for (let k = P.regions.length - 1; k >= 0; k--) {
       const r = P.regions[k];
@@ -25250,7 +25297,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'd8a5614d60edfbc1';
+const STUDIO_BUILD = 'c9495eb0bdaa4a9b';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

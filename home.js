@@ -30,7 +30,103 @@ const xrCards = () => !!(HOST.room && HOST.room.cards && HOST.room.cards());
 const VC = { bg: 'rgba(8,15,28,0.95)', ink: '#e7eef8', muted: '#95a6bd', faint: '#6c7d94', line: 'rgba(149,166,189,0.22)',
   chip: 'rgba(149,166,189,0.13)', chipHi: 'rgba(149,166,189,0.30)', on: 'rgba(70,217,255,0.20)', cyan: '#46d9ff',
   magenta: '#ff5ad9', violet: '#b3a4ff', teal: '#38e6c7', amber: '#ffb43b', red: '#ff5a4b', green: '#3ee08f' };
-const vfont = (px, w) => `${w || 400} ${px}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
+// (v289, slice T1: the studio's text code, v254 to v257, shared by every story, the shell's Stories screen and the studio)
+// The same string for the same size and weight: setFont compares it with what it set last, and the memos key on it. Only
+// whole-number sizes in weight 400 or 700 are kept (all the panels ask for); any other is built each time, the same text.
+const VFONT = new Map();
+const vfont = (px, w) => {
+  if (Number.isInteger(px) && (w === undefined || w === 400 || w === 700)) { const k = px * 1000 + (w || 400); let f = VFONT.get(k); if (f === undefined) VFONT.set(k, f = `${w || 400} ${px}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`); return f; }
+  return `${w || 400} ${px}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
+};
+// A text's width remembered by the font and the words (TXW.m), and a text's lines by the font, the width and the words
+// (TXW.w): a panel's paint measured the same words again and again (the studio's Item card: about 1,600 measureText calls
+// a paint, half its 9 ms on the Quest), and a story's panel makes 50 to 350 a paint. The same width measureText gives, so
+// the same pixels. Forgotten when a font loads (document.fonts' loadingdone; xrEnterScene's font check and the home's,
+// before XR.fontOK) and past 20,000 widths or 3,000 texts' lines. Keyed on the font the code set (setFont), not on
+// ctx.font: reading ctx.font makes Chromium write the font out again at every read (about 10 microseconds for vfont's
+// string on the Quest). A panel's context is tagged when it is made (makePanel): its own font setter keeps the string set
+// (__vf, with the canvas's size then) and skips setting the same string again, as setFont does; ctx.restore(), ctx.reset()
+// and a canvas's width or height set forget it (so does a context lost and restored); setAttribute('width') would not,
+// and tools/packages/check.mjs refuses it. TXW.on: the bench's switch engine.text, read at each panelTick and labelPaint
+// (0: every font set and every width measured, wrapLines and fitText as before v289, for an A/B on the headset). TXW.stats
+// counts while TXW.count is set: font sets asked and skipped, widths asked and remembered, wraps asked and remembered.
+const TXW = { m: new Map(), n: 0, w: new Map(), wn: 0, on: 1, count: 0, stats: { fontAsk: 0, fontSkip: 0, widthAsk: 0, widthHit: 0, wrapAsk: 0, wrapHit: 0 },
+  clear: () => { TXW.m.clear(); TXW.n = 0; TXW.w.clear(); TXW.wn = 0; } };
+if (typeof document !== 'undefined' && document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', TXW.clear);
+const FONTD = typeof CanvasRenderingContext2D === 'undefined' ? null : Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
+// a 2D context of a page's canvas made known (true), or left as it is (false: an OffscreenCanvas, whose setter is its own)
+function fontTag(ctx) {
+  const c = ctx && ctx.canvas;
+  if (!FONTD || typeof HTMLCanvasElement === 'undefined' || !(c instanceof HTMLCanvasElement) || !(ctx instanceof CanvasRenderingContext2D)) return false;
+  ctx.__vt = 1;
+  Object.defineProperty(ctx, 'font', { configurable: true, get() { return Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font').get.call(this); },
+    set(v) {
+      const cv = this.canvas;
+      if (TXW.count) TXW.stats.fontAsk++;
+      if (TXW.on && this.__vf === v && this.__vw === cv.width && this.__vh === cv.height) { if (TXW.count) TXW.stats.fontSkip++; return; }
+      FONTD.set.call(this, v);
+      if (typeof v === 'string' && fontOK(v)) { this.__vf = v; this.__vw = cv.width; this.__vh = cv.height; } else this.__vf = undefined;
+    } });
+  ctx.restore = function () { CanvasRenderingContext2D.prototype.restore.call(this); this.__vf = undefined; };
+  if (typeof ctx.reset === 'function') ctx.reset = function () { CanvasRenderingContext2D.prototype.reset.call(this); this.__vf = undefined; };
+  for (const k of ['width', 'height']) {
+    const d = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, k);
+    Object.defineProperty(c, k, { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, v); ctx.__vf = undefined; } });
+  }
+  c.oncontextrestored = () => { ctx.__vf = undefined; };   // (a handler, not a listener: the shell takes back a story's listeners)
+  return true;
+}
+// a font string the browser refuses leaves the context's font as it was: such a string is never kept (tried once each on
+// a canvas of its own: the context's font after it differs from a known one before it only if it was taken)
+const FONTOK = new Map();
+let FONTCX = null;
+function fontOK(f) {
+  let ok = FONTOK.get(f);
+  if (ok === undefined) {
+    const c = FONTCX || (FONTCX = document.createElement('canvas').getContext('2d'));
+    FONTD.set.call(c, '1px vfprobe'); const a = FONTD.get.call(c);
+    FONTD.set.call(c, f); ok = FONTD.get.call(c) !== a;
+    if (FONTOK.size < 500) FONTOK.set(f, ok);
+  }
+  return ok;
+}
+function setFont(ctx, f) {
+  if (TXW.count) TXW.stats.fontAsk++;
+  if (!ctx.__vt && !fontTag(ctx)) { ctx.font = f; return; }
+  const c = ctx.canvas;
+  if (TXW.on && ctx.__vf === f && ctx.__vw === c.width && ctx.__vh === c.height) { if (TXW.count) TXW.stats.fontSkip++; return; }
+  FONTD.set.call(ctx, f);
+  if (typeof f === 'string' && fontOK(f)) { ctx.__vf = f; ctx.__vw = c.width; ctx.__vh = c.height; } else ctx.__vf = undefined;
+}
+// the font the memos key on: the one kept, else ctx.font read (and kept on a tagged context)
+function fontOf(ctx) {
+  const c = ctx.canvas;
+  let f = ctx.__vf;
+  if (f !== undefined && ctx.__vw === c.width && ctx.__vh === c.height) return f;
+  f = ctx.font;
+  if (ctx.__vt) { ctx.__vf = f; ctx.__vw = c.width; ctx.__vh = c.height; }
+  return f;
+}
+// a text's width in the context's font (fk: that font, where the caller has just set it directly)
+function textW(ctx, s, fk) {
+  if (TXW.count) TXW.stats.widthAsk++;
+  if (!TXW.on) return ctx.measureText(s).width;
+  const f = fk !== undefined ? fk : fontOf(ctx);
+  let m = TXW.m.get(f);
+  if (m === undefined) TXW.m.set(f, m = new Map());
+  let w = m.get(s);
+  if (w !== undefined) { if (TXW.count) TXW.stats.widthHit++; return w; }
+  w = ctx.measureText(s).width;
+  if (TXW.n >= 20000) { TXW.m.clear(); TXW.n = 0; TXW.m.set(f, m = new Map()); }
+  m.set(s, w); TXW.n++;
+  return w;
+}
+// A line's width worked out as its words' widths and a space's added up; only where that sum is within WRAP.m px of the
+// limit is the whole line measured (the sum is not exact where a font kerns across a space), so the breaks are the same as
+// measuring every line. Only for a text all of whose characters are in WRAP.safe (Latin, Greek, Cyrillic, punctuation,
+// symbols: no joiners, combining marks or other scripts, whose words shape apart differently); any other text, and a cut
+// (fitText), are measured as before v289
+const WRAP = { m: 3, safe: /^[\s -~ -ɏͰ-ϿЀ-ӿḀ-ỿ‐-‧‰-⁞⁰-₟₠-₿℀-⏿①-⓿─-➿]*$/ };
 const cssColor = s => { const m = /var\(--(\w+)\)/.exec(s || ''); return m ? VC[m[1]] || VC.ink : s || VC.ink; };
 function rr(ctx, x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);
@@ -40,30 +136,82 @@ function rr(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
+// a text's lines at most maxW wide (v289: remembered by font, width and text, kept frozen: callers slice them)
 function wrapLines(ctx, text, maxW) {
-  const words = String(text).split(/\s+/).filter(Boolean), lines = [];
+  if (TXW.count) TXW.stats.wrapAsk++;
+  const s = String(text);
+  if (!TXW.on) {   // (the bench's switch off: as before v289)
+    const words = s.split(/\s+/).filter(Boolean), lines = [];
+    let cur = '';
+    for (const w of words) {
+      const t = cur ? cur + ' ' + w : w;
+      if (cur && ctx.measureText(t).width > maxW) { lines.push(cur); cur = w; } else cur = t;
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+  const f = fontOf(ctx);
+  let A = TXW.w.get(f);
+  if (A === undefined) TXW.w.set(f, A = new Map());
+  let B = A.get(maxW);
+  if (B === undefined) A.set(maxW, B = new Map());
+  let lines = B.get(s);
+  if (lines !== undefined) { if (TXW.count) TXW.stats.wrapHit++; return lines; }
+  const words = s.split(/\s+/).filter(Boolean);
+  lines = [];
   let cur = '';
-  for (const w of words) {
+  if (WRAP.safe.test(s)) {
+    const sp = words.length > 1 ? textW(ctx, ' ', f) : 0;
+    let cw = 0;
+    for (const w of words) {
+      const ww = textW(ctx, w, f);
+      if (!cur) { cur = w; cw = ww; continue; }
+      const t = cur + ' ' + w;
+      let tw = cw + sp + ww;
+      if (tw > maxW - WRAP.m && tw <= maxW + WRAP.m) tw = ctx.measureText(t).width;
+      if (tw > maxW) { lines.push(cur); cur = w; cw = ww; } else { cur = t; cw = tw; }
+    }
+  } else for (const w of words) {
     const t = cur ? cur + ' ' + w : w;
-    if (cur && ctx.measureText(t).width > maxW) { lines.push(cur); cur = w; } else cur = t;
+    if (cur && textW(ctx, t, f) > maxW) { lines.push(cur); cur = w; } else cur = t;
   }
   if (cur) lines.push(cur);
+  if (TXW.wn >= 3000) { TXW.w.clear(); TXW.wn = 0; TXW.w.set(f, A = new Map()); A.set(maxW, B = new Map()); }
+  B.set(s, Object.freeze(lines)); TXW.wn++;
   return lines;
 }
 // draws wrapped text (textBaseline top), returns its height
 function textBlock(ctx, text, x, y, maxW, px, lh, color, weight, maxLines) {
-  ctx.font = vfont(px, weight);
+  setFont(ctx, vfont(px, weight));
   ctx.fillStyle = color || VC.ink;
   let L = wrapLines(ctx, text, maxW);
   if (maxLines && L.length > maxLines) { L = L.slice(0, maxLines); L[maxLines - 1] += '…'; }
   L.forEach((l, k) => ctx.fillText(l, x, y + k * lh));
   return L.length * lh;
 }
+// cut short to fit with an ellipsis: the longest start of it (one character at least) that fits so, found by halving (v289,
+// the studio's since v254; a character at a time before, a measure each), the same cut as the old loop from the end
+// (should a longer start fit after a shorter one did not, that loop is run instead). The old loop as it was for a text
+// that is no string, a width that is no finite number (NaN: the whole text and the ellipsis) and a text WRAP.safe does
+// not take; a text that fits comes back as it was given
 function fitText(ctx, text, maxW) {
-  if (ctx.measureText(text).width <= maxW) return text;
-  let t = text;
-  while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
-  return t + '…';
+  if (!TXW.on) {   // (the bench's switch off: as before v289)
+    if (ctx.measureText(text).width <= maxW) return text;
+    let t = text;
+    while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+    return t + '…';
+  }
+  if (textW(ctx, text) <= maxW) return text;
+  if (typeof text !== 'string' || !Number.isFinite(maxW) || !WRAP.safe.test(text)) {
+    let t = text;
+    while (t.length > 1 && textW(ctx, t + '…') > maxW) t = t.slice(0, -1);
+    return t + '…';
+  }
+  const fits = n => textW(ctx, text.slice(0, n) + '…') <= maxW;
+  let lo = 1, hi = text.length;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (fits(m)) lo = m; else hi = m - 1; }
+  if (lo < text.length && fits(lo + 1)) { lo = text.length; while (lo > 1 && !fits(lo)) lo--; }
+  return text.slice(0, lo) + '…';
 }
 // a title (textBaseline top): its own size when it fits, else smaller to fit, down to min, on the same baseline;
 // below that, with two, on two lines split where they are most even (as large as fits); else cut short at min.
@@ -71,18 +219,18 @@ function fitText(ctx, text, maxW) {
 function fitTitle(ctx, text, x, y, maxW, px, lh, color, weight, min, two) {
   text = String(text); ctx.fillStyle = color || VC.ink;
   const size = L => {   // the largest size from px down to min at which every line fits, else 0
-    ctx.font = vfont(px, weight);
-    let s = Math.min(px, Math.floor(px * maxW / Math.max(...L.map(l => ctx.measureText(l).width))));
-    for (; s >= min; s--) { ctx.font = vfont(s, weight); if (L.every(l => ctx.measureText(l).width <= maxW)) return s; }
+    setFont(ctx, vfont(px, weight));
+    let s = Math.min(px, Math.floor(px * maxW / Math.max(...L.map(l => textW(ctx, l)))));
+    for (; s >= min; s--) { setFont(ctx, vfont(s, weight)); if (L.every(l => textW(ctx, l) <= maxW)) return s; }
     return 0;
   };
   let s = size([text]);
   if (!s && two) {
     const wd = text.split(' ');
     let L = null, m = Infinity;
-    ctx.font = vfont(px, weight);
+    setFont(ctx, vfont(px, weight));
     for (let k = 1; k < wd.length; k++) {
-      const p = [wd.slice(0, k).join(' '), wd.slice(k).join(' ')], v = Math.max(...p.map(l => ctx.measureText(l).width));
+      const p = [wd.slice(0, k).join(' '), wd.slice(k).join(' ')], v = Math.max(...p.map(l => textW(ctx, l)));
       if (v < m) { m = v; L = p; }
     }
     if (L && (s = size(L))) {
@@ -91,18 +239,19 @@ function fitTitle(ctx, text, x, y, maxW, px, lh, color, weight, min, two) {
       return lh + l2;
     }
   }
-  s = s || min; ctx.font = vfont(s, weight);
+  s = s || min; setFont(ctx, vfont(s, weight));
   ctx.fillText(fitText(ctx, text, maxW), x, y + Math.round((px - s) * 0.8));   // (B612's baseline is 0.8 of its size down)
   return lh;
 }
 function vButton(ctx, P, id, x, y, w, h, label, fn, o = {}) {
   const hov = P.hover === id;
+  if (P.drawn) P.drawn.push(id, x, y, w, h);   // (the studio's: where it is drawn, lit when pointed at, its panelHover)
   rr(ctx, x, y, w, h, o.r !== undefined ? o.r : 10);
   ctx.fillStyle = o.primary ? (hov ? '#8ce9ff' : VC.cyan) : o.on ? VC.on : hov ? VC.chipHi : VC.chip;
   ctx.fill();
   if (o.on || (hov && !o.primary)) { ctx.lineWidth = 2; ctx.strokeStyle = o.on ? VC.cyan : 'rgba(149,166,189,0.55)'; ctx.stroke(); }
   if (label) {
-    ctx.font = vfont(o.px || 25, o.bold || o.on || o.primary ? 700 : 400);
+    setFont(ctx, vfont(o.px || 25, o.bold || o.on || o.primary ? 700 : 400));
     ctx.fillStyle = o.primary ? '#04131c' : o.color || VC.ink;
     ctx.textBaseline = 'middle';
     if (o.left) ctx.fillText(fitText(ctx, label, w - 28), x + 16, y + h / 2 + 1);
@@ -120,8 +269,9 @@ function makePanel(w, h, mw, draw, sig) {
     new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
   mesh.renderOrder = 50;
   mesh.visible = false;
-  // (its 2D context, and with it the canvas's memory, only at the first draw: a page that never enters a headset makes none, v226)
-  const P = { w, h, cv, cx: null, get ctx() { return this.cx || (this.cx = cv.getContext('2d')); }, tex, mesh, draw, sig, regions: [], hover: null, last: '', t: 0, inScene: false };
+  // (its 2D context, and with it the canvas's memory, only at the first draw: a page that never enters a headset makes none, v226;
+  // v289: made known to the text memo there, fontTag, so the story's own ctx.font lines skip a font already set too)
+  const P = { w, h, cv, cx: null, get ctx() { if (!this.cx) { this.cx = cv.getContext('2d'); fontTag(this.cx); } return this.cx; }, tex, mesh, draw, sig, regions: [], hover: null, last: '', t: 0, inScene: false };
   P.at = (x, y) => {
     for (let k = P.regions.length - 1; k >= 0; k--) {
       const r = P.regions[k];
@@ -140,6 +290,7 @@ function makePanel(w, h, mw, draw, sig) {
 // shade different) but sends only those bands, the rest being as it was: a card lit as the screen opened was a whole card
 // sent in that frame, a missed frame on the Quest 3 with two of them
 function panelTick(P, now, force) {
+  TXW.on = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.text', 1) : 1;   // (the bench's switch for the text memo, v289: read each tick, SPEC 23.2)
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) return;
   if (!force && now - P.t < 60) return;   // (the throttle before the signature: P.sig() builds a string each call)
   const sg = P.sig(), k = sg.indexOf('\u0001'), base = (k < 0 ? sg : sg.slice(0, k)) + '|' + P.hover + '|' + XR.fontOK, s = k < 0 ? base : base + sg.slice(k);
@@ -236,7 +387,7 @@ function xrLandingCards() {
   XR.panelMeshes = XR.panels.map(P => P.mesh);
 }
 function drawLandHead(ctx, P) {
-  ctx.font = vfont(58, 700); ctx.fillStyle = VC.ink; ctx.fillText(xrLandTitle(), 48, 44);
+  setFont(ctx, vfont(58, 700)); ctx.fillStyle = VC.ink; ctx.fillText(xrLandTitle(), 48, 44);
   // anchored: where the place stands, in place of the hint
   const an = HOST.anchor.status();
   textBlock(ctx, an || 'The same ideas, very different networks. Point at a story and pull the trigger (or pinch).', 48, 128, 860, 27, 38, an ? VC.ink : VC.muted, 400, 2);
@@ -253,7 +404,7 @@ function drawLandCard(ctx, P, s) {
   // a long title shrinks a little, else takes two lines and the description moves down (ending above the length)
   const dy = 112 + fitTitle(ctx, s.title, 46, 112, P.w - 94, 72, 78, VC.ink, 700, 58, true) + 32;
   textBlock(ctx, s.desc, 48, dy, P.w - 96, 31, 45, VC.muted, 400, Math.min(7, Math.floor((P.h - 243 - dy) / 45) + 1));
-  ctx.font = vfont(26); ctx.fillStyle = VC.faint; ctx.fillText(fitText(ctx, s.len, P.w - 96), 48, P.h - 196);
+  setFont(ctx, vfont(26)); ctx.fillStyle = VC.faint; ctx.fillText(fitText(ctx, s.len, P.w - 96), 48, P.h - 196);
   const label = s.menu ? 'Open' : here && XR.inStory ? 'Resume' : 'Start';   // (a card of the shell's other set: HOST.go opens it)
   vButton(ctx, P, 'go', 48, P.h - 140, P.w - 96, 92, label, null, { primary: true, px: 34 });
   P.regions.push({ id, x: 0, y: 0, w: P.w, h: P.h, fn: () => (here && !xrCards() ? xrLandingClose() : HOST.go(s.key)) });
@@ -309,6 +460,10 @@ const WARM = { wait: 1500, gap: 6, slow: 1.5, sweep: 120, font: 5000, hold: 5000
 // reaches cards already made; a Map lookup, nothing allocated; off on every page that is not a bench job's
 const bands = () => !!(HOST.bench && typeof HOST.bench.ab === 'function' && HOST.bench.ab('home.bands', false));
 const quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
+// (v289) the pasted vfont part forgets its text widths when a font loads (document.fonts' loadingdone): that listener was
+// added as home.js ran, before any story, so no story's teardown records it; this second one, a function of its own added
+// with HOST.quiet, holds even if it ever were, for the home lives as long as the shell
+if (document.fonts && document.fonts.addEventListener) quietly(() => document.fonts.addEventListener('loadingdone', () => TXW.clear()));
 // a hover still current: under FRESH ms old, or from this frame or the one before (a slow frame rate, a headless test)
 const fresh = h => !!(h && (performance.now() - h.at < FRESH || h.fr >= H.frames - 1));
 
@@ -580,7 +735,8 @@ function loop(t, f) {
 function sessionLook(s) {
   XR.clear = !(s.environmentBlendMode && s.environmentBlendMode !== 'opaque') && HOST.mode !== 'immersive-ar';
   if (document.fonts && !XR.fontOK) {
-    Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => { XR.fontOK = 1; }).catch(() => {});
+    // (v289: the pasted text memo's widths, measured in a stand-in font until now, forgotten in the same tick)
+    Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => { TXW.clear(); XR.fontOK = 1; }).catch(() => {});
   }
 }
 function enterBare(s, why) {

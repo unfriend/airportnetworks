@@ -93,8 +93,14 @@ e5_xr XR_AWAY_MS
 e5_xr xrVisibility
 e5_xr xrFreshStart
 e5_xr xrAdopt
+e6_panels vfont
 e6_panels cssColor
 e6_panels rr
+e6_panels wrapLines
+e6_panels textBlock
+e6_panels fitText
+e6_panels fitTitle
+e6_panels vButton
 e6_panels swatch
 e6_panels makePanel
 e6_panels panelDepth

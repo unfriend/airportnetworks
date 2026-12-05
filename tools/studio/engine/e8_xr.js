@@ -1100,8 +1100,6 @@ function xrUpdate(S) {
 
 //#use xrMsg xrOnReset xrStart
 //#use xrStars~2 xrOnEnter xrOn xrEnterScene
-// (the shared xrEnterScene calls this once the fonts are in: the text widths measured again, e9_panels.js's TXW)
-function xrFontsIn() { TXW.clear(); }
 //#use XR_AWAY_MS xrVisibility
 //#use xrFreshStart
 // (the shared xrFreshStart calls this for a new wearer, in place of xrLifeHome: a change left open while a controller

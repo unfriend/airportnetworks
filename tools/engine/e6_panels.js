@@ -10,7 +10,103 @@ const VC = { bg: 'rgba(8,15,28,0.95)', ink: '#e7eef8', muted: '#95a6bd', faint: 
   chip: 'rgba(149,166,189,0.13)', chipHi: 'rgba(149,166,189,0.30)', on: 'rgba(70,217,255,0.20)', cyan: '#46d9ff',
   magenta: '#ff5ad9', violet: '#b3a4ff', teal: '#38e6c7', amber: '#ffb43b', red: '#ff5a4b', green: '#3ee08f' };
 //#part vfont
-const vfont = (px, w) => `${w || 400} ${px}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
+// (v289, slice T1: the studio's text code, v254 to v257, shared by every story, the shell's Stories screen and the studio)
+// The same string for the same size and weight: setFont compares it with what it set last, and the memos key on it. Only
+// whole-number sizes in weight 400 or 700 are kept (all the panels ask for); any other is built each time, the same text.
+const VFONT = new Map();
+const vfont = (px, w) => {
+  if (Number.isInteger(px) && (w === undefined || w === 400 || w === 700)) { const k = px * 1000 + (w || 400); let f = VFONT.get(k); if (f === undefined) VFONT.set(k, f = `${w || 400} ${px}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`); return f; }
+  return `${w || 400} ${px}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
+};
+// A text's width remembered by the font and the words (TXW.m), and a text's lines by the font, the width and the words
+// (TXW.w): a panel's paint measured the same words again and again (the studio's Item card: about 1,600 measureText calls
+// a paint, half its 9 ms on the Quest), and a story's panel makes 50 to 350 a paint. The same width measureText gives, so
+// the same pixels. Forgotten when a font loads (document.fonts' loadingdone; xrEnterScene's font check and the home's,
+// before XR.fontOK) and past 20,000 widths or 3,000 texts' lines. Keyed on the font the code set (setFont), not on
+// ctx.font: reading ctx.font makes Chromium write the font out again at every read (about 10 microseconds for vfont's
+// string on the Quest). A panel's context is tagged when it is made (makePanel): its own font setter keeps the string set
+// (__vf, with the canvas's size then) and skips setting the same string again, as setFont does; ctx.restore(), ctx.reset()
+// and a canvas's width or height set forget it (so does a context lost and restored); setAttribute('width') would not,
+// and tools/packages/check.mjs refuses it. TXW.on: the bench's switch engine.text, read at each panelTick and labelPaint
+// (0: every font set and every width measured, wrapLines and fitText as before v289, for an A/B on the headset). TXW.stats
+// counts while TXW.count is set: font sets asked and skipped, widths asked and remembered, wraps asked and remembered.
+const TXW = { m: new Map(), n: 0, w: new Map(), wn: 0, on: 1, count: 0, stats: { fontAsk: 0, fontSkip: 0, widthAsk: 0, widthHit: 0, wrapAsk: 0, wrapHit: 0 },
+  clear: () => { TXW.m.clear(); TXW.n = 0; TXW.w.clear(); TXW.wn = 0; } };
+if (typeof document !== 'undefined' && document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', TXW.clear);
+const FONTD = typeof CanvasRenderingContext2D === 'undefined' ? null : Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
+// a 2D context of a page's canvas made known (true), or left as it is (false: an OffscreenCanvas, whose setter is its own)
+function fontTag(ctx) {
+  const c = ctx && ctx.canvas;
+  if (!FONTD || typeof HTMLCanvasElement === 'undefined' || !(c instanceof HTMLCanvasElement) || !(ctx instanceof CanvasRenderingContext2D)) return false;
+  ctx.__vt = 1;
+  Object.defineProperty(ctx, 'font', { configurable: true, get() { return Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font').get.call(this); },
+    set(v) {
+      const cv = this.canvas;
+      if (TXW.count) TXW.stats.fontAsk++;
+      if (TXW.on && this.__vf === v && this.__vw === cv.width && this.__vh === cv.height) { if (TXW.count) TXW.stats.fontSkip++; return; }
+      FONTD.set.call(this, v);
+      if (typeof v === 'string' && fontOK(v)) { this.__vf = v; this.__vw = cv.width; this.__vh = cv.height; } else this.__vf = undefined;
+    } });
+  ctx.restore = function () { CanvasRenderingContext2D.prototype.restore.call(this); this.__vf = undefined; };
+  if (typeof ctx.reset === 'function') ctx.reset = function () { CanvasRenderingContext2D.prototype.reset.call(this); this.__vf = undefined; };
+  for (const k of ['width', 'height']) {
+    const d = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, k);
+    Object.defineProperty(c, k, { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, v); ctx.__vf = undefined; } });
+  }
+  c.oncontextrestored = () => { ctx.__vf = undefined; };   // (a handler, not a listener: the shell takes back a story's listeners)
+  return true;
+}
+// a font string the browser refuses leaves the context's font as it was: such a string is never kept (tried once each on
+// a canvas of its own: the context's font after it differs from a known one before it only if it was taken)
+const FONTOK = new Map();
+let FONTCX = null;
+function fontOK(f) {
+  let ok = FONTOK.get(f);
+  if (ok === undefined) {
+    const c = FONTCX || (FONTCX = document.createElement('canvas').getContext('2d'));
+    FONTD.set.call(c, '1px vfprobe'); const a = FONTD.get.call(c);
+    FONTD.set.call(c, f); ok = FONTD.get.call(c) !== a;
+    if (FONTOK.size < 500) FONTOK.set(f, ok);
+  }
+  return ok;
+}
+function setFont(ctx, f) {
+  if (TXW.count) TXW.stats.fontAsk++;
+  if (!ctx.__vt && !fontTag(ctx)) { ctx.font = f; return; }
+  const c = ctx.canvas;
+  if (TXW.on && ctx.__vf === f && ctx.__vw === c.width && ctx.__vh === c.height) { if (TXW.count) TXW.stats.fontSkip++; return; }
+  FONTD.set.call(ctx, f);
+  if (typeof f === 'string' && fontOK(f)) { ctx.__vf = f; ctx.__vw = c.width; ctx.__vh = c.height; } else ctx.__vf = undefined;
+}
+// the font the memos key on: the one kept, else ctx.font read (and kept on a tagged context)
+function fontOf(ctx) {
+  const c = ctx.canvas;
+  let f = ctx.__vf;
+  if (f !== undefined && ctx.__vw === c.width && ctx.__vh === c.height) return f;
+  f = ctx.font;
+  if (ctx.__vt) { ctx.__vf = f; ctx.__vw = c.width; ctx.__vh = c.height; }
+  return f;
+}
+// a text's width in the context's font (fk: that font, where the caller has just set it directly)
+function textW(ctx, s, fk) {
+  if (TXW.count) TXW.stats.widthAsk++;
+  if (!TXW.on) return ctx.measureText(s).width;
+  const f = fk !== undefined ? fk : fontOf(ctx);
+  let m = TXW.m.get(f);
+  if (m === undefined) TXW.m.set(f, m = new Map());
+  let w = m.get(s);
+  if (w !== undefined) { if (TXW.count) TXW.stats.widthHit++; return w; }
+  w = ctx.measureText(s).width;
+  if (TXW.n >= 20000) { TXW.m.clear(); TXW.n = 0; TXW.m.set(f, m = new Map()); }
+  m.set(s, w); TXW.n++;
+  return w;
+}
+// A line's width worked out as its words' widths and a space's added up; only where that sum is within WRAP.m px of the
+// limit is the whole line measured (the sum is not exact where a font kerns across a space), so the breaks are the same as
+// measuring every line. Only for a text all of whose characters are in WRAP.safe (Latin, Greek, Cyrillic, punctuation,
+// symbols: no joiners, combining marks or other scripts, whose words shape apart differently); any other text, and a cut
+// (fitText), are measured as before v289
+const WRAP = { m: 3, safe: /^[\s -~ -ɏͰ-ϿЀ-ӿḀ-ỿ‐-‧‰-⁞⁰-₟₠-₿℀-⏿①-⓿─-➿]*$/ };
 //#part cssColor
 const cssColor = s => { const m = /var\(--(\w+)\)/.exec(s || ''); return m ? VC[m[1]] || VC.ink : s || VC.ink; };
 //#part rr
@@ -23,20 +119,54 @@ function rr(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 //#part wrapLines
+// a text's lines at most maxW wide (v289: remembered by font, width and text, kept frozen: callers slice them)
 function wrapLines(ctx, text, maxW) {
-  const words = String(text).split(/\s+/).filter(Boolean), lines = [];
+  if (TXW.count) TXW.stats.wrapAsk++;
+  const s = String(text);
+  if (!TXW.on) {   // (the bench's switch off: as before v289)
+    const words = s.split(/\s+/).filter(Boolean), lines = [];
+    let cur = '';
+    for (const w of words) {
+      const t = cur ? cur + ' ' + w : w;
+      if (cur && ctx.measureText(t).width > maxW) { lines.push(cur); cur = w; } else cur = t;
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+  const f = fontOf(ctx);
+  let A = TXW.w.get(f);
+  if (A === undefined) TXW.w.set(f, A = new Map());
+  let B = A.get(maxW);
+  if (B === undefined) A.set(maxW, B = new Map());
+  let lines = B.get(s);
+  if (lines !== undefined) { if (TXW.count) TXW.stats.wrapHit++; return lines; }
+  const words = s.split(/\s+/).filter(Boolean);
+  lines = [];
   let cur = '';
-  for (const w of words) {
+  if (WRAP.safe.test(s)) {
+    const sp = words.length > 1 ? textW(ctx, ' ', f) : 0;
+    let cw = 0;
+    for (const w of words) {
+      const ww = textW(ctx, w, f);
+      if (!cur) { cur = w; cw = ww; continue; }
+      const t = cur + ' ' + w;
+      let tw = cw + sp + ww;
+      if (tw > maxW - WRAP.m && tw <= maxW + WRAP.m) tw = ctx.measureText(t).width;
+      if (tw > maxW) { lines.push(cur); cur = w; cw = ww; } else { cur = t; cw = tw; }
+    }
+  } else for (const w of words) {
     const t = cur ? cur + ' ' + w : w;
-    if (cur && ctx.measureText(t).width > maxW) { lines.push(cur); cur = w; } else cur = t;
+    if (cur && textW(ctx, t, f) > maxW) { lines.push(cur); cur = w; } else cur = t;
   }
   if (cur) lines.push(cur);
+  if (TXW.wn >= 3000) { TXW.w.clear(); TXW.wn = 0; TXW.w.set(f, A = new Map()); A.set(maxW, B = new Map()); }
+  B.set(s, Object.freeze(lines)); TXW.wn++;
   return lines;
 }
 //#part textBlock
 // draws wrapped text (textBaseline top), returns its height
 function textBlock(ctx, text, x, y, maxW, px, lh, color, weight, maxLines) {
-  ctx.font = vfont(px, weight);
+  setFont(ctx, vfont(px, weight));
   ctx.fillStyle = color || VC.ink;
   let L = wrapLines(ctx, text, maxW);
   if (maxLines && L.length > maxLines) { L = L.slice(0, maxLines); L[maxLines - 1] += '…'; }
@@ -44,11 +174,29 @@ function textBlock(ctx, text, x, y, maxW, px, lh, color, weight, maxLines) {
   return L.length * lh;
 }
 //#part fitText
+// cut short to fit with an ellipsis: the longest start of it (one character at least) that fits so, found by halving (v289,
+// the studio's since v254; a character at a time before, a measure each), the same cut as the old loop from the end
+// (should a longer start fit after a shorter one did not, that loop is run instead). The old loop as it was for a text
+// that is no string, a width that is no finite number (NaN: the whole text and the ellipsis) and a text WRAP.safe does
+// not take; a text that fits comes back as it was given
 function fitText(ctx, text, maxW) {
-  if (ctx.measureText(text).width <= maxW) return text;
-  let t = text;
-  while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
-  return t + '…';
+  if (!TXW.on) {   // (the bench's switch off: as before v289)
+    if (ctx.measureText(text).width <= maxW) return text;
+    let t = text;
+    while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+    return t + '…';
+  }
+  if (textW(ctx, text) <= maxW) return text;
+  if (typeof text !== 'string' || !Number.isFinite(maxW) || !WRAP.safe.test(text)) {
+    let t = text;
+    while (t.length > 1 && textW(ctx, t + '…') > maxW) t = t.slice(0, -1);
+    return t + '…';
+  }
+  const fits = n => textW(ctx, text.slice(0, n) + '…') <= maxW;
+  let lo = 1, hi = text.length;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (fits(m)) lo = m; else hi = m - 1; }
+  if (lo < text.length && fits(lo + 1)) { lo = text.length; while (lo > 1 && !fits(lo)) lo--; }
+  return text.slice(0, lo) + '…';
 }
 //#part fitTitle
 // a title (textBaseline top): its own size when it fits, else smaller to fit, down to min, on the same baseline;
@@ -57,18 +205,18 @@ function fitText(ctx, text, maxW) {
 function fitTitle(ctx, text, x, y, maxW, px, lh, color, weight, min, two) {
   text = String(text); ctx.fillStyle = color || VC.ink;
   const size = L => {   // the largest size from px down to min at which every line fits, else 0
-    ctx.font = vfont(px, weight);
-    let s = Math.min(px, Math.floor(px * maxW / Math.max(...L.map(l => ctx.measureText(l).width))));
-    for (; s >= min; s--) { ctx.font = vfont(s, weight); if (L.every(l => ctx.measureText(l).width <= maxW)) return s; }
+    setFont(ctx, vfont(px, weight));
+    let s = Math.min(px, Math.floor(px * maxW / Math.max(...L.map(l => textW(ctx, l)))));
+    for (; s >= min; s--) { setFont(ctx, vfont(s, weight)); if (L.every(l => textW(ctx, l) <= maxW)) return s; }
     return 0;
   };
   let s = size([text]);
   if (!s && two) {
     const wd = text.split(' ');
     let L = null, m = Infinity;
-    ctx.font = vfont(px, weight);
+    setFont(ctx, vfont(px, weight));
     for (let k = 1; k < wd.length; k++) {
-      const p = [wd.slice(0, k).join(' '), wd.slice(k).join(' ')], v = Math.max(...p.map(l => ctx.measureText(l).width));
+      const p = [wd.slice(0, k).join(' '), wd.slice(k).join(' ')], v = Math.max(...p.map(l => textW(ctx, l)));
       if (v < m) { m = v; L = p; }
     }
     if (L && (s = size(L))) {
@@ -77,19 +225,20 @@ function fitTitle(ctx, text, x, y, maxW, px, lh, color, weight, min, two) {
       return lh + l2;
     }
   }
-  s = s || min; ctx.font = vfont(s, weight);
+  s = s || min; setFont(ctx, vfont(s, weight));
   ctx.fillText(fitText(ctx, text, maxW), x, y + Math.round((px - s) * 0.8));   // (B612's baseline is 0.8 of its size down)
   return lh;
 }
 //#part vButton
 function vButton(ctx, P, id, x, y, w, h, label, fn, o = {}) {
   const hov = P.hover === id;
+  if (P.drawn) P.drawn.push(id, x, y, w, h);   // (the studio's: where it is drawn, lit when pointed at, its panelHover)
   rr(ctx, x, y, w, h, o.r !== undefined ? o.r : 10);
   ctx.fillStyle = o.primary ? (hov ? '#8ce9ff' : VC.cyan) : o.on ? VC.on : hov ? VC.chipHi : VC.chip;
   ctx.fill();
   if (o.on || (hov && !o.primary)) { ctx.lineWidth = 2; ctx.strokeStyle = o.on ? VC.cyan : 'rgba(149,166,189,0.55)'; ctx.stroke(); }
   if (label) {
-    ctx.font = vfont(o.px || 25, o.bold || o.on || o.primary ? 700 : 400);
+    setFont(ctx, vfont(o.px || 25, o.bold || o.on || o.primary ? 700 : 400));
     ctx.fillStyle = o.primary ? '#04131c' : o.color || VC.ink;
     ctx.textBaseline = 'middle';
     if (o.left) ctx.fillText(fitText(ctx, label, w - 28), x + 16, y + h / 2 + 1);
@@ -110,8 +259,9 @@ function makePanel(w, h, mw, draw, sig) {
     new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
   mesh.renderOrder = 50;
   mesh.visible = false;
-  // (its 2D context, and with it the canvas's memory, only at the first draw: a page that never enters a headset makes none, v226)
-  const P = { w, h, cv, cx: null, get ctx() { return this.cx || (this.cx = cv.getContext('2d')); }, tex, mesh, draw, sig, regions: [], hover: null, last: '', t: 0, inScene: false };
+  // (its 2D context, and with it the canvas's memory, only at the first draw: a page that never enters a headset makes none, v226;
+  // v289: made known to the text memo there, fontTag, so the story's own ctx.font lines skip a font already set too)
+  const P = { w, h, cv, cx: null, get ctx() { if (!this.cx) { this.cx = cv.getContext('2d'); fontTag(this.cx); } return this.cx; }, tex, mesh, draw, sig, regions: [], hover: null, last: '', t: 0, inScene: false };
   P.at = (x, y) => {
     for (let k = P.regions.length - 1; k >= 0; k--) {
       const r = P.regions[k];
@@ -143,6 +293,7 @@ function panelDepth(P, inScene) {
 // shade different) but sends only those bands, the rest being as it was: a card lit as the screen opened was a whole card
 // sent in that frame, a missed frame on the Quest 3 with two of them
 function panelTick(P, now, force) {
+  TXW.on = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.text', 1) : 1;   // (the bench's switch for the text memo, v289: read each tick, SPEC 23.2)
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) return;
   if (!force && now - P.t < 60) return;   // (the throttle before the signature: P.sig() builds a string each call)
   const sg = P.sig(), k = sg.indexOf('\u0001'), base = (k < 0 ? sg : sg.slice(0, k)) + '|' + P.hover + '|' + XR.fontOK, s = k < 0 ? base : base + sg.slice(k);
@@ -290,7 +441,7 @@ function xrLandingClose() {
 }
 //#part drawLandHead
 function drawLandHead(ctx, P) {
-  ctx.font = vfont(58, 700); ctx.fillStyle = VC.ink; ctx.fillText(xrLandTitle(), 48, 44);
+  setFont(ctx, vfont(58, 700)); ctx.fillStyle = VC.ink; ctx.fillText(xrLandTitle(), 48, 44);
   // anchored: where the place stands, in place of the hint
   const an = HOST.anchor.status();
   textBlock(ctx, an || 'The same ideas, very different networks. Point at a story and pull the trigger (or pinch).', 48, 128, 860, 27, 38, an ? VC.ink : VC.muted, 400, 2);
@@ -308,7 +459,7 @@ function drawLandCard(ctx, P, s) {
   // a long title shrinks a little, else takes two lines and the description moves down (ending above the length)
   const dy = 112 + fitTitle(ctx, s.title, 46, 112, P.w - 94, 72, 78, VC.ink, 700, 58, true) + 32;
   textBlock(ctx, s.desc, 48, dy, P.w - 96, 31, 45, VC.muted, 400, Math.min(7, Math.floor((P.h - 243 - dy) / 45) + 1));
-  ctx.font = vfont(26); ctx.fillStyle = VC.faint; ctx.fillText(fitText(ctx, s.len, P.w - 96), 48, P.h - 196);
+  setFont(ctx, vfont(26)); ctx.fillStyle = VC.faint; ctx.fillText(fitText(ctx, s.len, P.w - 96), 48, P.h - 196);
   const label = s.menu ? 'Open' : here && XR.inStory ? 'Resume' : 'Start';   // (a card of the shell's other set: HOST.go opens it)
   vButton(ctx, P, 'go', 48, P.h - 140, P.w - 96, 92, label, null, { primary: true, px: 34 });
   P.regions.push({ id, x: 0, y: 0, w: P.w, h: P.h, fn: () => (here && !xrCards() ? xrLandingClose() : HOST.go(s.key)) });
@@ -398,7 +549,7 @@ function drawExplorePane(ctx, P, x, y, W) {
   TABS.forEach(([k, n], j) => {
     const on = X.tab === k, tx = x + j * tw, hov = P.hover === 'tab:' + k;
     if (hov && !on) { rr(ctx, tx + 4, y, tw - 8, 62, 8); ctx.fillStyle = VC.chip; ctx.fill(); }
-    ctx.font = vfont(tb && tb.px || 24, on ? 700 : 400); ctx.fillStyle = on ? VC.ink : VC.muted;
+    setFont(ctx, vfont(tb && tb.px || 24, on ? 700 : 400)); ctx.fillStyle = on ? VC.ink : VC.muted;
     ctx.textAlign = 'center'; ctx.fillText(tb && tb.name ? tb.name(n) : n, tx + tw / 2, y + 18); ctx.textAlign = 'left';
     if (on) { ctx.fillStyle = VC.cyan; ctx.fillRect(tx + (tb && tb.inset || 10), y + 58, tw - 2 * (tb && tb.inset || 10), 4); }
     P.regions.push({ id: 'tab:' + k, x: tx, y, w: tw, h: 64, fn: () => pickTab(k) });
@@ -465,9 +616,9 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     const col = ['magenta', 'violet', 'teal', 'cyan', 'green', 'amber', 'red'].find(c => cl.contains(c));
     const small = el.querySelector('small'), all = el.textContent;
     const main = (small ? all.slice(0, all.length - small.textContent.length) : all).trim();
-    ctx.font = vfont(96, 700); ctx.fillStyle = col ? VC[col] : VC.ink;
+    setFont(ctx, vfont(96, 700)); ctx.fillStyle = col ? VC[col] : VC.ink;
     ctx.fillText(main, x, y + 2);
-    if (small) { const w = ctx.measureText(main).width; ctx.font = vfont(32); ctx.fillStyle = VC.muted; ctx.fillText(small.textContent, x + w + 16, y + 52); }
+    if (small) { const w = textW(ctx, main); setFont(ctx, vfont(32)); ctx.fillStyle = VC.muted; ctx.fillText(small.textContent, x + w + 16, y + 52); }
     h = 112;
   } else if (cl.contains('bars')) {
     const bars = [...el.children], n = bars.length, gap = 8, bw = (W - gap * (n - 1)) / n, top = y + 28, bh = 150;
@@ -477,7 +628,7 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
       const s = m ? Math.round(parseFloat(m[1]) * 6) / 6 : 1, full = bh * hp / 100, bx = x + k * (bw + gap);
       ctx.fillStyle = cssColor(f.style.background || f.style.backgroundColor);
       if (s > 0) ctx.fillRect(bx, top + bh - full * s, bw, full * s);
-      ctx.font = vfont(21); ctx.textAlign = 'center';
+      setFont(ctx, vfont(21)); ctx.textAlign = 'center';
       ctx.fillStyle = VC.ink;
       if (v && v.textContent) ctx.fillText(v.textContent, bx + bw / 2, top + bh - full - 24);
       ctx.fillStyle = b.classList.contains('hl') ? VC.ink : VC.muted;
@@ -491,7 +642,7 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
       ctx.globalAlpha = a * storyOpacity(li);
       const sw = li.querySelector('.sw');
       swatch(ctx, x, yy + 10, 24, sw ? cssColor(sw.style.background) : VC.ink);
-      ctx.font = vfont(30); ctx.fillStyle = VC.ink;
+      setFont(ctx, vfont(30)); ctx.fillStyle = VC.ink;
       ctx.fillText(li.textContent.trim(), x + 40, yy + 5);
       yy += 46;
     }
@@ -502,7 +653,7 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     cells.forEach((c, k) => {
       ctx.globalAlpha = a * storyOpacity(c);
       const b = c.querySelector('b'), sm = c.querySelector('small');
-      ctx.font = vfont(50, 700); ctx.fillStyle = b && b.dataset.col ? b.dataset.col : b && b.style.color && !/\(/.test(b.style.color) ? b.style.color : VC.amber; ctx.fillText(fitText(ctx, b ? b.textContent : '', cw - 16), x + k * cw, y);
+      setFont(ctx, vfont(50, 700)); ctx.fillStyle = b && b.dataset.col ? b.dataset.col : b && b.style.color && !/\(/.test(b.style.color) ? b.style.color : VC.amber; ctx.fillText(fitText(ctx, b ? b.textContent : '', cw - 16), x + k * cw, y);
       if (sm) textBlock(ctx, sm.textContent, x + k * cw, y + 68, cw - 16, 25, 32, VC.muted, 400, 2);
     });
     h = 68 + 64 + 18;
@@ -515,15 +666,15 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
       const col = li.dataset.col || cssColor(li.style.borderLeftColor || XR_STEP_COL);   // a point in its own colour (the HTML's is mixed for a light panel)
       const hh = 36 + textBlock(ctx, rest, x + 22, yy + 40, W - 22, 28, 38, VC.ink, 400, XR_STEP_LINES);
       ctx.fillStyle = col; ctx.fillRect(x, yy + 4, 5, hh);
-      ctx.font = vfont(30, 700); ctx.fillStyle = col; ctx.fillText(bold, x + 22, yy);
+      setFont(ctx, vfont(30, 700)); ctx.fillStyle = col; ctx.fillText(bold, x + 22, yy);
       yy += hh + 16;
     }
     h = yy - y + 8;
   } else if (tag === 'UL' && cl.contains('concepts')) {
     let cx = x, cy = y;
-    ctx.font = vfont(27);
+    setFont(ctx, vfont(27));
     for (const li of el.children) {
-      const t = li.textContent, w = ctx.measureText(t).width + 28;
+      const t = li.textContent, w = textW(ctx, t) + 28;
       if (cx + w > x + W) { cx = x; cy += 54; }
       rr(ctx, cx, cy, w, 46, 6); ctx.fillStyle = VC.chip; ctx.fill();
       ctx.fillStyle = VC.ink; ctx.fillText(t, cx + 14, cy + 9);
@@ -549,7 +700,7 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
 
 
 //#part head~2
-const head = (ctx, x, y, t) => { ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.fillText(t, x, y); return 34; };
+const head = (ctx, x, y, t) => { setFont(ctx, vfont(22)); ctx.fillStyle = VC.muted; ctx.fillText(t, x, y); return 34; };
 //#part vSlider
 // a slider: a track from lo to hi, its knob at v; dragging it calls set(value)
 function vSlider(ctx, P, id, x, y, w, v, lo, hi, col, set) {
@@ -585,13 +736,13 @@ function drawFoot(ctx, P) {
     ctx.fillStyle = VC.ink; tri(262, 88, 1); ctx.fillRect(271, 75, 5, 26);
     const x0 = 344, x1 = P.w - 40, ty = 100;
     const m = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-    ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.textAlign = 'right'; ctx.fillText(m(t) + ' / ' + m(T_END), x1, 44); ctx.textAlign = 'left';
+    setFont(ctx, vfont(22)); ctx.fillStyle = VC.muted; ctx.textAlign = 'right'; ctx.fillText(m(t) + ' / ' + m(T_END), x1, 44); ctx.textAlign = 'left';
     // this story's Slideshow switch, left of the clock (placed for the longest clock, so it never shifts)
-    const sx = x1 - ctx.measureText(m(T_END) + ' / ' + m(T_END)).width - 220;
+    const sx = x1 - textW(ctx, m(T_END) + ' / ' + m(T_END)) - 220;
     if (HOST.slides) vButton(ctx, P, 'slides', sx, 26, 198, 42, 'Slideshow: ' + (slidesOn() ? 'on' : 'off'), slideToggle, { on: slidesOn(), px: 20 });
     // slideshow: waiting at the end of a chapter, Next in the place of the chapter's name (the panel above has it)
     if (SLIDE.at >= 0) vButton(ctx, P, 'slideNext', x0, 16, 180, 48, 'Next', slideNext, { primary: true, px: 28 });
-    else { ctx.font = vfont(27, 700); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, CH[ci].name, (HOST.slides ? sx : x1 - 160) - 16 - x0), x0, 40); }
+    else { setFont(ctx, vfont(27, 700)); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, CH[ci].name, (HOST.slides ? sx : x1 - 160) - 16 - x0), x0, 40); }
     rr(ctx, x0, ty, x1 - x0, 6, 3); ctx.fillStyle = 'rgba(160,178,202,0.28)'; ctx.fill();
     rr(ctx, x0, ty, (x1 - x0) * t / T_END, 6, 3); ctx.fillStyle = VC.cyan; ctx.fill();
     ctx.fillStyle = 'rgba(160,178,202,0.6)';
@@ -607,7 +758,7 @@ function drawFoot(ctx, P) {
 // explore mode's footer: turn, zoom and the whole scene ((S5) the story's xrWhole() where it states one: cdk5 leaves
 // standing inside first and flies to its map's view, lbi clears its side view)
 function drawFootX(ctx, P) {
-  ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.fillText('Turn', 28, 58);
+  setFont(ctx, vfont(22)); ctx.fillStyle = VC.muted; ctx.fillText('Turn', 28, 58);
   vButton(ctx, P, 'turn:on', 100, 40, 90, 56, 'On', () => setTurn('on'), { on: X.turn === 'on', px: 22 });
   vButton(ctx, P, 'turn:off', 198, 40, 90, 56, 'Off', () => setTurn('off'), { on: X.turn === 'off', px: 22 });
   ctx.fillText('Zoom', 330, 58);
@@ -622,16 +773,16 @@ function drawFootX(ctx, P) {
 function flow(ctx, P, items, x, y, W, maxY, o = {}) {
   const px = o.px || 22, h = o.h || 44, gap = 8;
   let cx = x, cy = y;
-  ctx.font = vfont(px);
+  setFont(ctx, vfont(px));
   for (const it of items) {
-    if (FLOW_BOLD) ctx.font = vfont(px, it.on ? 700 : 400);   // (a lit chip's bold label is wider)
-    const sw = it.icon ? h - 10 : it.col ? 22 : 0, w = Math.min(W, ctx.measureText(it.label).width + 26 + sw);
+    if (FLOW_BOLD) setFont(ctx, vfont(px, it.on ? 700 : 400));   // (a lit chip's bold label is wider)
+    const sw = it.icon ? h - 10 : it.col ? 22 : 0, w = Math.min(W, textW(ctx, it.label) + 26 + sw);
     if (cx + w > x + W) { cx = x; cy += h + gap; }
     if (cy + h > maxY) break;
     vButton(ctx, P, it.id, cx, cy, w, h, '', it.fn, { r: 6, on: it.on });
     if (it.icon) flowIcon(ctx, it, cx, cy, h);
     else if (it.col) swatch(ctx, cx + 12, cy + h / 2 - 7, 14, it.col);
-    ctx.font = vfont(px, it.on ? 700 : 400); ctx.fillStyle = it.ink || VC.ink; ctx.textBaseline = 'middle';
+    setFont(ctx, vfont(px, it.on ? 700 : 400)); ctx.fillStyle = it.ink || VC.ink; ctx.textBaseline = 'middle';
     ctx.fillText(fitText(ctx, it.label, w - 26 - sw), cx + 13 + sw, cy + h / 2 + 1); ctx.textBaseline = 'top';
     cx += w + gap;
   }
@@ -642,9 +793,9 @@ function flow(ctx, P, items, x, y, W, maxY, o = {}) {
 function stats(ctx, x, y, W, rows) {
   let yy = y;
   for (const [k, v, more] of rows) {
-    ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.fillText(k, x, yy + 3);
-    ctx.font = vfont(25, 700); ctx.fillStyle = VC.ink; ctx.fillText(v, x + 220, yy);
-    if (more) { const w = ctx.measureText(v).width; ctx.font = vfont(21); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, more, W - 240 - w), x + 236 + w, yy + 4); }
+    setFont(ctx, vfont(22)); ctx.fillStyle = VC.muted; ctx.fillText(k, x, yy + 3);
+    setFont(ctx, vfont(25, 700)); ctx.fillStyle = VC.ink; ctx.fillText(v, x + 220, yy);
+    if (more) { const w = textW(ctx, v); setFont(ctx, vfont(21)); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, more, W - 240 - w), x + 236 + w, yy + 4); }
     yy += 38;
   }
   return yy - y;
@@ -658,9 +809,9 @@ const footNote = (ctx, text, x, y, W, bottom) => { if (y + 60 < bottom) textBloc
 function stats(ctx, x, y, W, rows, kw = 220) {
   let yy = y;
   for (const [k, v, more] of rows) {
-    ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, k, kw - 10), x, yy + 3);
-    ctx.font = vfont(25, 700); ctx.fillStyle = VC.ink; ctx.fillText(v, x + kw, yy);
-    if (more) { const w = ctx.measureText(v).width; ctx.font = vfont(21); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, more, W - kw - 20 - w), x + kw + 16 + w, yy + 4); }
+    setFont(ctx, vfont(22)); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, k, kw - 10), x, yy + 3);
+    setFont(ctx, vfont(25, 700)); ctx.fillStyle = VC.ink; ctx.fillText(v, x + kw, yy);
+    if (more) { const w = textW(ctx, v); setFont(ctx, vfont(21)); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, more, W - kw - 20 - w), x + kw + 16 + w, yy + 4); }
     yy += 38;
   }
   return yy - y;
@@ -670,15 +821,15 @@ function stats(ctx, x, y, W, rows, kw = 220) {
 // slides on the log ruler, as on the page)
 function numRow(ctx, P, key, x, y, W) {
   const o = NUM[key], v = numOf(key);
-  ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.fillText(o.label, x, y + 2);
-  ctx.font = vfont(24, 700); ctx.fillStyle = VC.ink; ctx.textAlign = 'right'; ctx.fillText(o.text(v), x + W, y); ctx.textAlign = 'left';
+  setFont(ctx, vfont(22)); ctx.fillStyle = VC.muted; ctx.fillText(o.label, x, y + 2);
+  setFont(ctx, vfont(24, 700)); ctx.fillStyle = VC.ink; ctx.textAlign = 'right'; ctx.fillText(o.text(v), x + W, y); ctx.textAlign = 'left';
   vSlider(ctx, P, 'num:' + key, x + 14, y + 28, W - 28, sOf(o, v), o.log ? 0 : o.min, o.log ? 1000 : o.max, o.col, s => setNum(key, vOf(o, s), true));
   return 28 + 48 + 12;
 }
 //#part drawScenesPane
 // the five scenes, and the chosen scene's own controls (its sliders too); explore's About at its foot, room kept for it
 function drawScenesPane(ctx, P, x, y, W, bottom) {
-  ctx.font = vfont(21);
+  setFont(ctx, vfont(21));
   const end = bottom - 34 - wrapLines(ctx, ABOUT, W).length * 29;
   head(ctx, x, end, 'About');
   textBlock(ctx, ABOUT, x, end + 34, W, 21, 29, VC.faint);
@@ -690,7 +841,7 @@ function drawScenesPane(ctx, P, x, y, W, bottom) {
   y += textBlock(ctx, sc[2], x, y, W, 25, 35, VC.muted, 400, 4) + 18;
   for (const c of ctlsOf(X.scene).filter(c => ctlShown(X.scene, c))) {
     if (y + 110 > bottom) break;
-    ctx.font = vfont(23); ctx.fillStyle = VC.muted; ctx.fillText(c.label, x, y);
+    setFont(ctx, vfont(23)); ctx.fillStyle = VC.muted; ctx.fillText(c.label, x, y);
     y += 36;
     y += flow(ctx, P, c.options.map(([v, n]) => ({ id: 'ctl:' + c.key + ':' + v, label: n, on: ctlValue(X.scene, c) === v, fn: () => sceneCtl(X.scene, c.key, v) })), x, y, W, bottom, { px: 24, h: 56 }) + 24;
   }
@@ -707,7 +858,7 @@ function drawScenesPane(ctx, P, x, y, W, bottom) {
   y += textBlock(ctx, sc[2], x, y, W, 25, 35, VC.muted, 400, 4) + 18;
   for (const c of ctlsOf(X.scene).filter(c => ctlShown(X.scene, c))) {
     if (y + 110 > bottom) break;
-    ctx.font = vfont(23); ctx.fillStyle = VC.muted; ctx.fillText(c.label, x, y);
+    setFont(ctx, vfont(23)); ctx.fillStyle = VC.muted; ctx.fillText(c.label, x, y);
     y += 36;
     y += flow(ctx, P, c.options.map(([v, n]) => ({ id: 'ctl:' + c.key + ':' + v, label: n, on: ctlValue(X.scene, c) === v, fn: () => setCtl(X.scene, c.key, v) })), x, y, W, bottom, { px: 24, h: 56 }) + 24;
   }
@@ -722,7 +873,7 @@ function searchField(ctx, P, x, y, W, text) {
   vButton(ctx, P, 'search', x, y, W, 66, '', () => { XR.kbd.open = true; XR.kbd.q = ''; }, { r: 10 });
   ctx.strokeStyle = VC.muted; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(x + 32, y + 30, 11, 0, 7); ctx.moveTo(x + 40, y + 38); ctx.lineTo(x + 49, y + 47); ctx.stroke();
-  ctx.font = vfont(25); ctx.fillStyle = VC.faint; ctx.fillText(text, x + 66, y + 20);
+  setFont(ctx, vfont(25)); ctx.fillStyle = VC.faint; ctx.fillText(text, x + 66, y + 20);
 }
 //#part KROWS
 // on-panel keyboard for searching genes

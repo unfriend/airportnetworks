@@ -1,23 +1,20 @@
 {
-  "version": "networks-v288",
+  "version": "networks-v289",
   "date": "2026-12-05",
   "new": [
     "Nothing you can see or hear has changed.",
-    "The studio now takes more of its headset and panel code from the one copy the stories share: 137 pieces, 22 more than before.",
-    "Among them: how the studio places its scene round you, Recenter, how a headset session starts and is taken over from a story, starting again for a new wearer, letting go of the trigger, and the main panel's card.",
-    "Some pieces stay the studio's own: where its version is the faster one, or where the shared one would change when things load.",
-    "The shared code gained six small switches that only the studio uses; every story behaves as before."
+    "The panels in every story do less work each time they are drawn again: they remember the width of words and where lines break.",
+    "This text code comes from the studio, where it was already faster; the stories, the Stories screen and the studio now share one copy."
   ],
   "test": [
-    "In the studio in a headset, enter VR from the start page and from inside a story, and check that the scene stands life size where it did.",
-    "Press Recenter on the panel, in a shared room at a station too: the scene comes back and your stick walk goes back to zero.",
-    "Drag a colour on the panel's colour picker and let go: it keeps the colour, as one Undo step.",
-    "Check the main panel: Intro and To the scene, the scene's name, and the hint under the intro.",
-    "Take the headset off and put it on again: the studio starts again for the new wearer as before."
+    "Read the panels in a few stories, in story mode and in explore mode: the words, the line breaks and the buttons look as before.",
+    "In the pass story, switch to German and read the panels: long words still break and fit as before.",
+    "Open the studio's panel in a headset and check its cards and buttons.",
+    "Open the Stories screen in a headset and read the cards."
   ],
   "untested": [
     "Nobody has worn a headset with this version yet.",
-    "The checks came from a pretend headset on a computer.",
+    "The gain on the Quest is not measured yet; the checks came from a pretend headset on a computer.",
     "No sounds changed."
   ]
 }

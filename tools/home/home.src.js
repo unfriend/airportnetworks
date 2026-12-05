@@ -49,6 +49,10 @@ const WARM = { wait: 1500, gap: 6, slow: 1.5, sweep: 120, font: 5000, hold: 5000
 // reaches cards already made; a Map lookup, nothing allocated; off on every page that is not a bench job's
 const bands = () => !!(HOST.bench && typeof HOST.bench.ab === 'function' && HOST.bench.ab('home.bands', false));
 const quietly = fn => { const q = HOST.quiet; HOST.quiet = true; try { return fn(); } finally { HOST.quiet = q; } };
+// (v289) the pasted vfont part forgets its text widths when a font loads (document.fonts' loadingdone): that listener was
+// added as home.js ran, before any story, so no story's teardown records it; this second one, a function of its own added
+// with HOST.quiet, holds even if it ever were, for the home lives as long as the shell
+if (document.fonts && document.fonts.addEventListener) quietly(() => document.fonts.addEventListener('loadingdone', () => TXW.clear()));
 // a hover still current: under FRESH ms old, or from this frame or the one before (a slow frame rate, a headless test)
 const fresh = h => !!(h && (performance.now() - h.at < FRESH || h.fr >= H.frames - 1));
 
@@ -320,7 +324,8 @@ function loop(t, f) {
 function sessionLook(s) {
   XR.clear = !(s.environmentBlendMode && s.environmentBlendMode !== 'opaque') && HOST.mode !== 'immersive-ar';
   if (document.fonts && !XR.fontOK) {
-    Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => { XR.fontOK = 1; }).catch(() => {});
+    // (v289: the pasted text memo's widths, measured in a stand-in font until now, forgotten in the same tick)
+    Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => { TXW.clear(); XR.fontOK = 1; }).catch(() => {});
   }
 }
 function enterBare(s, why) {

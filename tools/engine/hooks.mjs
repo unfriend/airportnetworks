@@ -93,7 +93,7 @@ export const STATED = {
   xrRecenterRoom: 'a function: Recenter at a placing station, before the room\'s recenter (xrRecenterAsk; unstated: nothing; the studio its stick walk back)',
   xrDragEnd: 'a function (r): a drag on the panel let go, its region given (xrRelease; unstated: nothing; the studio its colour picker\'s end, r.end)',
   xrFloor: 'a function (session): once the session is set (xrStart) or taken over (xrAdopt) (unstated: nothing; the studio asks for the session\'s local floor)',
-  xrFontsIn: 'a function: the fonts are in, after XR.fontOK is set (xrEnterScene; unstated: nothing; the studio clears its text widths, TXW)',
+  xrFontsIn: 'a function: the fonts are in, after XR.fontOK is set and the text memo cleared (xrEnterScene; unstated: nothing; v289: the studio\'s, which cleared TXW, went: xrEnterScene clears it)',
   xrFreshHome: 'a function: a new wearer, in place of xrLifeHome (xrFreshStart; unstated: xrLifeHome(); the studio xrLost, its walk kept)',
   xrModeBtn: 'a function (story): the main panel\'s mode button as [its words, its width] (drawMain; unstated: Explore now or Replay story, 186; the studio Intro, 110, or To the scene, 186)',
 };
