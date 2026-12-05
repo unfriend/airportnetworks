@@ -58,6 +58,10 @@
 //   pressed (accepted with its buzz, refused), the seek bar dragged by steps over and under 0.002, gripped; the panels
 //   ticked behind the Stories cards while the frame idles, the shell's menu mirroring them; the controllers' look in
 //   full; the shell's home with every function on it logged through xrEnterScene, xrFreshStart and xrEnded (its detach).
+// - e2b (step E2b, 5 December 2026; a block of its own after 'late'): what the shared session parts ask the studio, each
+//   through its path: the font check's promise clearing the text widths (xrFontsIn: TXW), a new wearer while a controller
+//   was lost (xrFreshHome: xrLost), the page's arrows off the selection as a session begins (xrOn('enter', tcAttach)), a
+//   panel drag let go with and without an end of its own (xrDragEnd, through a stand-in region on the main card).
 // Each moment records what a person would see or feel and the state behind it: the rig, the scene's frame, every item's
 // pose in the room (its holder's world matrix, not its record) and its record, the panel's pose, XR's fields, each
 // controller's hover (kind, id, corner, point, the panel's x and y, the ray's length, the dot), its press and grab,
