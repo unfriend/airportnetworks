@@ -109,12 +109,49 @@ replacing is the slices' work below. Twelve took it. Lbi stays whole: its build 
 its own (`// Shared helpers for the 3D sets: makeKit(THREE) returns K.`), and the shell pastes the shared kit's (*(the
 tour's kit)*), so its program would differ by that one comment line, which is the owner's to decide. No shell file
 changed. Every opening goes through `HOST.load` (`start`, `swap`, `rerun`, `HOST.go`, a room's joiner, the bench, the
-performance run); the landing is in the form but refused by `HOST.start` since v270, never opened.
+performance run); the landing is in the form but refused by `HOST.start` since v270, never opened. Since slice S1 lbi
+takes the form too, its kit's head comment of its own replaced by the shared one (its program differs from its old
+`main.js` by that line and two blank lines): no built story is built whole any more.
 
 What follows now: the headset code and the panel code fully shared, in six slices. S1 the contract and the proof tools
 (what a story may state and hear, and the checks that show a replaced part gone changes nothing); S2 picking and the
 nearest view; S3 scene moments by kind; S4 the live rooms' pointing; S5 the panels; S6 the placing of cdk5 and the
-exposome. Then the studio.
+exposome. Then the studio. The rule for all six (the owner, 4 December 2026: "i do not want visual changes"): every story
+keeps exactly what it does, written down as a number, a switch or a function the shared code reads (with `typeof` on the
+line: shell.md, "What a story states and what it hears"), or a moment it hears; a piece that cannot be shown exact stays
+the story's own and is listed. `tools/engine/hooks.mjs`'s `TODO` list is the manifest of what is left: each slice takes
+its pairs out of it (or moves one to `OWN` with its reason), and `--check` fails while a listed pair is gone but still
+listed. After S1 it holds 48 pairs (e5 and e6).
+
+- **S1, the contract and the proof tools** (done, no shell file changed, `needs` 282): lbi in the form; `hooks.mjs`
+  (what a story fills, states and hears, and the typeof check), `progdiff.mjs` (a story's whole program against a base,
+  comments aside), `xrsame.mjs` and `panelsame.mjs` made steady and wide (every openable story, `--exact`, the seated
+  head, a fixed clock, presses, sticks, Zoom, reset, the click-through, German, `--b-texts`). The moves that need no new
+  shared code: seven stories hear `'enter'` and two `'end'` through `xrOn`; flock, robots and the tutorial fill
+  `xrPlaceLife`; cdk5's `_xX`, lbi's `KROWS` and mutation's `stats` taken as parts. Proof: progdiff shows only the moved
+  lines, xrsame `--exact` and panelsame 0 values differ over all 25 openable stories.
+- **S2, picking, the nearest view, stars and reset** (cdk5, endo, nmd, pet, lbi, robots, tutorial; a shell release):
+  `xrMinD` with `XR_PICK_SET`, `XR_MIN_SKIP` and `xrMinNear`; `xrTip` and `xrBallHit` read `XR_PICK_SET`; variants
+  `xrStars~3`, `xrStars~4`, `xrSceneHit~2`, `xrTip~3`; `xrOnReset(ev)` with `xrOn('reset')` (robots). Proof: progdiff,
+  xrsame base to new and `--b-texts` 0 differ (sticks, Zoom, reset, cdk5's scene switch, the tip), hooks `--check`, the
+  seven smoke blocks with engine, stated and 'stick moving'. On the Quest: nothing needed (no per-frame change).
+- **S3, scene moments by kind** (dive, pass, lbi, nmd, flock, robots, tutorial; a shell release): `xrPressScene`,
+  `xrReleaseScene` and `xrDrag` dispatch to `xrPressOwn`, `xrReleaseOwn`, `xrDragOwn` and `xrClick`, the stories' code
+  moved verbatim into those. Proof: progdiff, xrsame's press table (c.press, orbit, X, the call log) 0 differ, the smoke
+  blocks. On the Quest: untested until worn (the ladder, the shark and fish, falcons, crumbs, the guide's nodes).
+- **S4, the live rooms point with the shared `xrPoint`** (flock, robots, tutorial; a shell release): their scene hits
+  move into `xrSceneHit` (`hit.dist`, `hit.hk`), robots fills `xrDot`, each states `xrSticks()` false. Proof: xrsame 0
+  differ (the dot's turn, the tick key, sticks, a tutorial node), progdiff, smoke. On the Quest: `bench.mjs whole` for
+  flock, robots, tutorial and airports (per-frame pointing for every story), an A/B only past 1 ms.
+- **S5, the panels** (airports, proteins, spatial, cdk5, lbi, pass, tutorial, dive, robots; a shell release):
+  `XR_CARRY`, `sigFootS`/`sigFootX`, `xrWhole`, `drawMainFoot`, `xrTitle`, `XR_TABS`, `storyElDrawn`, `drawStoryEnd`.
+  Proof: panelsame 0 differ (signature, regions, pixels, the click-through; pass in German; the keyboard), progdiff,
+  smoke with 'sharp text'. On the Quest: nothing needed.
+- **S6, placing that grows or stands you inside** (cdk5, the exposome; a shell release; high risk): on v282's `xrPlace`,
+  `xrClock`, `XR_DC`, `xrScale`, a sixth argument to `xrCap` and `xrPlaceMore`, all with `typeof`; a value that differs
+  keeps that story's `xrPlace`, listed in `OWN`. Proof: xrsame `--exact` 0 differ (seated and moved head, the clock, the
+  story samples, cdk5 inside, the cloud chapter) and pretend-headset pictures pixel-equal. On the Quest: `bench.mjs
+  whole cdk5` and `whole exposome`; standing inside both untested until worn.
 
 Facts checked for this plan:
 - A story gets engine parts only by name. parts.mjs:28-33 pastes the names listed in a story's `//#use` lines (hello's e5_xr.js has 9 such lines). Commit 899b720 (v270) had to edit 90 files to add one list line to every story.
