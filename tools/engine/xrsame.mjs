@@ -62,6 +62,7 @@
 // key it opens (NOISE below names any value left out of the comparison, with its reason, printed in the output).
 // Not covered: xrStart/xrAdopt (a real session), two-hand resize, robots' room capture, pass's fingertip.
 // usage: node tools/engine/xrsame.mjs <before dir> <after dir> [--keys a,b] [--exact] [--origin] [--out dir]
+// (--keys studio: the studio's own drive, tools/studio/same.mjs xr, with --exact, --out and --against; alone)
 //                                      [--b-hash h] [--b-texts dir]
 // --exact: no rounding, numbers equal within 1e-9 x max(1, |a|) (default: rounded to 4 places, within 2e-3 x max(1, |a|)).
 // --origin: the head and the controllers at the session's origin, as before S1. --out dir: each key's records as JSON.
@@ -79,6 +80,14 @@ const EXACT = ARGS.includes('--exact'), ORIGIN = ARGS.includes('--origin');
 // every story the tool can open (landing cannot: hidden, the shell's own Stories screen with no story to drive)
 const ALL = 'airports,proteins,spatial,lbi,nmd,endo,pet,micro,ovary,qubits,mutation,topo,soil,pass,flock,robots,tutorial,cdk5,dive,exposome,ppicell,zoom,crowds,cellstress,hello';
 const KEYS = (opt('--keys') || ALL).split(',');   // (the design room's 'design' until v217: parked)
+// (the studio's move onto the shared engine, E2a) the studio is not a story: `--keys studio` hands the run to
+// tools/studio/same.mjs (its own moments in the generated test scene, the same switches), alone; ALL never names it
+if (KEYS.includes('studio')) {
+  if (KEYS.length > 1 || BHASH || BTEXTS || ORIGIN) { console.log('xrsame: the studio runs alone (--keys studio), without --origin, --b-hash or --b-texts'); process.exit(2); }
+  const { spawnSync } = await import('child_process'), { fileURLToPath } = await import('url');
+  const r = spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'studio', 'same.mjs'), 'xr', A, B, ...(EXACT ? ['--exact'] : []), ...(OUT ? ['--out', OUT] : []), ...(opt('--against') ? ['--against', opt('--against')] : [])], { stdio: 'inherit' });
+  process.exit(r.status === null ? 1 : r.status);
+}
 const CANNOT = { landing: 'hidden: the shell\'s Stories screen with no story (the fallback of HOST.bare), nothing to drive' };
 const TOL = EXACT ? 1e-9 : 2e-3;
 // values left out of the comparison, by key and a pattern of the flattened name, each with its reason (printed)

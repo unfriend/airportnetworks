@@ -37,6 +37,7 @@
 // then roomLine() was '' and the line's place, size, colour and weight went unchecked), and once still being looked for
 // (cap:find) and in a real room (cap:real: none offered; cap:real:x: explore names the room).
 // usage: node tools/engine/panelsame.mjs <before dir> <after dir> [--keys a,b] [--out dir] [--live] [--b-texts dir] [--no-clicks] [--only re]
+// (--keys studio: the studio's own drive, tools/studio/same.mjs panels, with --out and --against; alone)
 // --out dir: the pictures of each moment that differs. --b-texts dir: the second copy's packages/<key>/main.js served
 // from dir (page.route), a base's story texts on this checkout's shell. Run in batches of about 4 keys under
 // `timeout 590`: each key's seconds and the run's are printed.
@@ -49,6 +50,15 @@ const CANNOT = { landing: 'hidden: the shell\'s Stories screen with no story (th
 const OUT = opt('--out'), LIVE = ARGS.includes('--live'), CLICKS = !ARGS.includes('--no-clicks');
 const BTEXTS = opt('--b-texts') ? path.resolve(opt('--b-texts')) : null;
 const FRAMES = 4, QUIET = 24, ONLY = opt('--only') ? new RegExp(opt('--only')) : null;
+// (the studio's move onto the shared engine, E2a) the studio is not a story: `--keys studio` hands the run to
+// tools/studio/same.mjs panels (its own moments in the generated test scene, compared exactly; --out and --against), alone;
+// ALL never names it
+if (KEYS.includes('studio')) {
+  if (KEYS.length > 1 || BTEXTS || LIVE || ONLY) { console.log('panelsame: the studio runs alone (--keys studio), without --b-texts, --live or --only'); process.exit(2); }
+  const { spawnSync } = await import('child_process'), { fileURLToPath } = await import('url');
+  const r = spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'studio', 'same.mjs'), 'panels', A, B, '--exact', ...(OUT ? ['--out', OUT] : []), ...(opt('--against') ? ['--against', opt('--against')] : [])], { stdio: 'inherit' });
+  process.exit(r.status === null ? 1 : r.status);
+}
 // (S5) moments of a story's own, after the scenes and the keyboard: [name, src, { clicks, pre, post }]; clicks 'all' (every main
 // and footer button), 'hdr' (the main panel's tabs and header buttons and every footer button), 'tf' (tabs and footer);
 // pre and post: code run round the paint only (no frame runs with it); post also after the moment's clicks
