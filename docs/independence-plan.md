@@ -148,10 +148,21 @@ listed. After S1 it holds 48 pairs (e5 and e6), after S2 35.
   fails as on the base: it looks for the `xrWalking` line in each `main.js`, which since the form comes from
   `engine.js`). On the Quest: nothing needed (no per-frame change); the first story's opening time is measured after
   the push.
-- **S3, scene moments by kind** (dive, pass, lbi, nmd, flock, robots, tutorial; a shell release): `xrPressScene`,
-  `xrReleaseScene` and `xrDrag` dispatch to `xrPressOwn`, `xrReleaseOwn`, `xrDragOwn` and `xrClick`, the stories' code
-  moved verbatim into those. Proof: progdiff, xrsame's press table (c.press, orbit, X, the call log) 0 differ, the smoke
-  blocks. On the Quest: untested until worn (the ladder, the shark and fish, falcons, crumbs, the guide's nodes).
+- **S3, scene moments by kind** (done, v284, a shell release; the seven `needs` 284): `xrPressScene` asks
+  `xrPressOwn(c, h)` first, `xrDrag` calls `xrDragOwn(c)` for a press that is not a globe's, `xrReleaseScene` asks
+  `xrReleaseOwn(c, p)` first and then, unmoved, `xrClick(c, p)` in place of the pick's click; each with its `typeof` on
+  the line, true meaning the story took the press. Moved: dive's ladder and pass's sea into the three Own functions
+  (their lines verbatim, `return` made `return true`), lbi's and nmd's index click into `xrClick`, the press of flock
+  (the falcon), robots (the crumbs) and the tutorial (a node's signal) into `xrPressOwn`, which says true to every press
+  as their own never turned a globe. Stayed: flock, robots and the tutorial keep `xrReleaseScene~2` (empty) and their own
+  `xrPoint` (S4). One change from the plan: the story's `xrReleaseOwn` is asked before the globe lines, where dive's and
+  pass's own lines stood. Nothing went to `OWN`; TODO 35 → 24. Proof: xrsame's press table extended first (the real
+  ladder and sea hovers, every story's middle and panel presses still and dragged, the sets' answers and the effects
+  sent, direct presses for the Stories cards open, a kind not the story's, a pile off the floor, a node out of range,
+  four falcons up; base against base 0, each deliberate change reported); progdiff (only the moved lines and the shared
+  parts' guarded lines); xrsame `--exact` base to new and `--b-texts` 0 differ in all 25 openable stories; panelsame 0;
+  the smoke blocks. On the Quest: untested until worn (the ladder, the shark and fish, falcons, crumbs, the guide's
+  nodes).
 - **S4, the live rooms point with the shared `xrPoint`** (flock, robots, tutorial; a shell release): their scene hits
   move into `xrSceneHit` (`hit.dist`, `hit.hk`), robots fills `xrDot`, each states `xrSticks()` false. Proof: xrsame 0
   differ (the dot's turn, the tick key, sticks, a tutorial node), progdiff, smoke. On the Quest: `bench.mjs whole` for

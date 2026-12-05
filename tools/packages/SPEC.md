@@ -248,7 +248,7 @@ the second: cdk5, dive, endo, exposome, flock, landing, nmd, pass, pet, ppicell,
 whose kit's head comment of its own became the shared kit's (its program differs from its old `main.js` by that comment
 line and two blank lines). No built story is built whole any more.
 
-### What a story fills, states and hears (slices S1 and S2)
+### What a story fills, states and hears (slices S1 to S3)
 
 A story put together when it opens changes what the shared headset code (`tools/engine/e5_xr.js`) and panel code
 (`e6_panels.js`) do for it in three ways, never by replacing a part it does not mean to (the owner, 4 December 2026:
@@ -279,6 +279,13 @@ every story gets a better part with no change on its side):
   (it is over, after `xrEnded`'s) and, since S2, `xrOn('reset', fn)` (the reference space was reset: the shared
   `xrOnReset(ev)` sets `XR.needRecenter` and then calls `fn(ev)`; robots), with the part `xrOn` taken; the listeners live
   on the story's `XR`.
+- It answers a moment by kind (since S3, v284): functions the shared parts call by name, each testing the story's own
+  kind. `xrPressOwn(c, h)`, asked first by `xrPressScene`, true when it took the press (then no globe drag starts; dive's
+  ladder and pass's sea say true for their kind, flock, robots and the tutorial to every press); `xrDragOwn(c)`, from
+  `xrDrag`, every frame while a press that is not a globe's is held, a panel's too (dive, pass); `xrReleaseOwn(c, p)`,
+  asked first by `xrReleaseScene`, true when the press was its own (dive, pass); `xrClick(c, p)`, a globe press let go
+  unmoved, in place of the pick's click (lbi, nmd; a dragged press clicks nothing). Named functions, not `xrOn`
+  listeners: each moment needs one answer, and the drag runs every frame.
 The typeof rule: a part reads a stated name only with `typeof <name>` on the same line and its default inline
 (`typeof XR_NEAREST === 'number' ? XR_NEAREST : ...`; a function: `typeof f === 'function' ? f(...) : ...`), because
 `assemble()` pastes only the parts a story names (an older text on a newer `engine.js` would miss a default kept as a part
