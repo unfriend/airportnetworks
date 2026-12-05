@@ -59,6 +59,10 @@ const EXTRA = {
   cdk5: [
     ['inside', EXPL + 'openScene("bioproc"); setInside(true); 0', { clicks: 'hdr' }],
     ['inside:off', EXPL + 'openScene("bioproc"); setInside(false); 0', { clicks: 'hdr' }],
+    // (the footer's Whole scene flies to the scene's own view, sceneCam(): 'default' on the map of processes, else
+    // 'centre' or the landscape's 'land')
+    ['view:centre:x', EXPL + 'openScene("partners"); 0', { clicks: 'hdr' }],
+    ['view:land:x', EXPL + 'openScene("disease"); 0', { clicks: 'hdr' }],
   ],
   // (lbi: a scene that sets X.side, so the footer's whole-view button is pressed with a side to clear)
   lbi: [['side:x', EXPL + 'openScene("sankey"); 0', { clicks: 'hdr' }]],
@@ -81,7 +85,7 @@ const NOPRESS = [['^sound$', 'the shell\'s sound switch (audioToggle, HOST.audio
 const REACH_ALL = [['mode', 'APP.mode'], ['curCh', 'curCh ? 1 : null'], ['playing', 'APP.playing'], ['free', 'XR.free'], ['anchor', 'HOST.anchor.on'], ['stories', 'XR.stories'], ['kbd', 'XR.kbd.open']];
 const REACH = {
   airports: [['color', 'X.color'], ['pillars', 'X.pillars']], proteins: [['color', 'X.color'], ['pillars', 'X.pillars']], spatial: [['color', 'X.color'], ['cell', 'X.cell']],
-  cdk5: [['inside', 'X.inside'], ['turn', 'X.turn'], ['scene', 'X.scene']], lbi: [['tab', 'X.tab'], ['side', 'X.side']],
+  cdk5: [['inside', 'X.inside'], ['turn', 'X.turn'], ['scene', 'X.scene'], ['sceneCam', 'sceneCam()']], lbi: [['tab', 'X.tab'], ['side', 'X.side']],
   pass: [['LANG', 'LANG'], ['lifeOn', 'GL.lifeOn'], ['tab', 'X.tab'], ['scene', 'X.scene'], ['turn', 'X.turn']],
   tutorial: [['run', 'PR.run'], ['mk', 'PR.mk']], dive: [['DSUR', 'DSUR.on']], robots: [['capture', 'typeof canCapture === "function" && canCapture()']],
 };
