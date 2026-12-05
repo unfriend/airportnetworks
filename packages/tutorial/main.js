@@ -1649,12 +1649,14 @@ function xrPlaceLife(v) {
 //#use xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode xrFreeOn xrSig xrWalking xrPanels
 //#use xrRoomOnly xrAway _xrNoWalk xrIdle compileLate xrWarm xrCards xrAllHere xrCaption _fq yawOf xrQ xrSceneRot xrPanelPose
 //#use xrRigTurn xrFace xrSettings LBL_STYLE labelWords labelPaint labelTex labelRedraw labelSprite labelSign
-//#use dropSprite hideLabelXR placeLabelXR xrLabelH~2 xrTip~2 xrController xrLetGo buzz xrPress
-// the trigger on a node sends a signal from it (the target only lights while your ray is on it)
-function xrPressScene(c, h) {
-  if (h.kind !== 'node' || XR.stories) return;
+//#use dropSprite hideLabelXR placeLabelXR xrLabelH~2 xrTip~2 xrController xrLetGo buzz xrPress xrPressScene
+// the trigger on a node sends a signal from it (the target only lights while your ray is on it) (S3: the shared
+// xrPressScene asks this first; every press is the guide's, so it says true to all: no globe to turn here)
+function xrPressOwn(c, h) {
+  if (h.kind !== 'node' || XR.stories) return true;
   c.press = { kind: 'node' };
   if (sendSignal(h.id)) buzz(c, 0.5, 40);
+  return true;
 }
 //#use xrRelease xrReleaseScene~2 xrGrab xrGrabScene~2 _gq carry xrCarryScene xrResize
 const _xo = new THREE.Vector3(), _xdd = new THREE.Vector3(), _xgm = new THREE.Matrix4();

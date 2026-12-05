@@ -213,12 +213,14 @@ function roomCapture() {
 //#use xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode xrFreeOn xrSig xrWalking xrPanels xrRoomOnly xrAway
 //#use _xrNoWalk xrIdle compileLate xrWarm xrCards xrAllHere xrCaption _fq yawOf xrQ xrSceneRot xrPanelPose xrRigTurn xrFace
 //#use xrSettings LBL_STYLE labelWords labelPaint labelTex labelRedraw labelSprite labelSign dropSprite hideLabelXR
-//#use placeLabelXR xrLabelH~2 xrTip~2 xrController xrLetGo buzz xrPress
-// the trigger on the floor spills crumbs there
-function xrPressScene(c, h) {
-  if (h.kind !== 'floor' || XR.stories) return;
+//#use placeLabelXR xrLabelH~2 xrTip~2 xrController xrLetGo buzz xrPress xrPressScene
+// the trigger on the floor spills crumbs there (S3: the shared xrPressScene asks this first; every press is the
+// robots', so it says true to all: no globe to turn here)
+function xrPressOwn(c, h) {
+  if (h.kind !== 'floor' || XR.stories) return true;
   c.press = { kind: 'floor' };
   if (GL.sets.robots.crumbs(h.x, h.z)) { buzz(c, 0.5, 40); crumbsOut(h.x, h.z); }
+  return true;
 }
 //#use xrRelease xrReleaseScene~2 xrGrab xrGrabScene~2 _gq carry xrCarryScene xrResize
 function xrPoint(c, dt) {

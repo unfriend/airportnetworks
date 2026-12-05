@@ -64,7 +64,7 @@ export const STATED = {
   xrMinNear: 'a function: the story\'s own nearest distance now, 0 for none: xrMinD gives it first (endo, nmd, pet: 5 cm while life size)',
   // (S3: scene moments by kind: functions the shared xrPressScene, xrDrag and xrReleaseScene call by name, each testing the
   // story's own kind; stated, not hooks: no part declares a default, the shared lines are the default)
-  xrPressOwn: 'a function (c, h): a press on a hover of the story\'s own kind, true when it took it (xrPressScene then starts no globe drag; dive\'s ladder, pass\'s sea)',
+  xrPressOwn: 'a function (c, h): a press on a hover of the story\'s own kind, true when it took it (xrPressScene then starts no globe drag; dive\'s ladder, pass\'s sea; flock\'s falcon, robots\' crumbs and the tutorial\'s signal, true to every press)',
   xrDragOwn: 'a function (c): each frame while a press that is not a globe\'s is held, a panel\'s too (xrDrag; dive\'s ladder, pass\'s shark)',
   xrReleaseOwn: 'a function (c, p): a press let go, true when it was the story\'s own (xrReleaseScene then does nothing more; dive\'s ladder, pass\'s sea)',
   xrClick: 'a function (c, p): a globe press let go unmoved, in place of the pick\'s click (xrReleaseScene; lbi\'s protein and nmd\'s gene, by index)',
@@ -77,10 +77,10 @@ export const TODO = {
   e5_xr: [
     'cdk5:xrPlace', 'cdk5:xrCap',
     'exposome:xrPlace',
-    'flock:xrPressScene', 'flock:xrPoint',
+    'flock:xrPoint',
     'pass:_xs',
-    'robots:xrPressScene', 'robots:xrPoint',
-    'tutorial:xrPressScene', 'tutorial:xrPoint', 'tutorial:_xo',
+    'robots:xrPoint',
+    'tutorial:xrPoint', 'tutorial:_xo',
   ],
   e6_panels: [
     'airports:xrHint', 'airports:sigFoot', 'proteins:xrHint', 'proteins:sigFoot', 'spatial:xrHint', 'spatial:sigFoot',

@@ -14,13 +14,15 @@ function xrPlaceLife(v) {
 //#use xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode xrFreeOn xrSig xrWalking xrPanels
 //#use xrRoomOnly xrAway _xrNoWalk xrIdle compileLate xrWarm xrCards xrAllHere xrCaption _fq yawOf xrQ xrSceneRot xrPanelPose
 //#use xrRigTurn xrFace xrSettings LBL_STYLE labelWords labelPaint labelTex labelRedraw labelSprite labelSign
-//#use dropSprite hideLabelXR placeLabelXR xrLabelH~2 xrTip~2 xrController xrLetGo buzz xrPress
-// the trigger on the sky sends a falcon where you point
-function xrPressScene(c, h) {
-  if (h.kind !== 'sky' || XR.stories) return;
+//#use dropSprite hideLabelXR placeLabelXR xrLabelH~2 xrTip~2 xrController xrLetGo buzz xrPress xrPressScene
+// the trigger on the sky sends a falcon where you point (S3: the shared xrPressScene asks this first; every press is
+// the flock's, so it says true to all: no globe to turn here)
+function xrPressOwn(c, h) {
+  if (h.kind !== 'sky' || XR.stories) return true;
   c.press = { kind: 'sky' };
   _sm.copy(GL.sets.flock.group.matrixWorld).invert();
   if (sendFalcon(_xb.copy(c.d).transformDirection(_sm).toArray())) buzz(c, 0.5, 40);
+  return true;
 }
 //#use xrRelease xrReleaseScene~2 xrGrab xrGrabScene~2 _gq carry xrCarryScene xrResize
 function xrPoint(c, dt) {
