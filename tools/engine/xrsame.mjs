@@ -634,6 +634,8 @@ const PLACE = key => `(() => { ${LIB} try {
     const at = (n, f, h) => { const v = orbit.cur.slice(0, 6); f(v); orbit.cur = v.slice(); orbit.to = null; if (h) HANDS(); run(n, 1); UNHANDS(); };
     const D = (n, d) => at(n, v => { v[2] = d; });
     D('exnear', 0.03); D('exfar', 60);
+    // (and the pole, past the placing's pitch clamp; the hands' size, place and turn, then moving freely)
+    at('expole', v => { v[1] = 89; }); at('exhands', () => {}, true); XR.free = true; at('exfree', () => {}, true);
     if (${key === 'cdk5'}) {
       for (const ts of [5, 10.5, 20, 35, 45, 151, 264, 383, 401]) { story(tAt(ts)); run('s' + ts, 2); }
       for (const ts of [10.5, 20, 151, 401]) { story(tAt(ts)); HANDS(); run('h' + ts, 2); XR.free = true; run('f' + ts, 1); UNHANDS(); }
