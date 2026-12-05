@@ -27,7 +27,10 @@
 //   inside view; each followed by the same drive;
 // - story mode at T_END x 0.1, 0.5 and 0.9 (and the exposome inside its cloud chapter): 8 frames of xrPlace and the
 //   sets' update each, recorded as place2;
-// - xrOnReset (the reference space reset): XR.needRecenter, XRR.reset and XRR.move where XRR exists;
+// - (S2) xrStars on and off from dirty stars (shown and hidden, an odd size), XR.clear true and false: GL.stars' visible
+//   and size (a story with no stars: a stand-in object for the call) (starsT);
+// - xrOnReset (the reference space reset): XR.needRecenter, XRR.reset and XRR.move where XRR exists; (S2) first from that
+//   state made dirty, with a transform, one that throws, none and no event (resetT);
 // - END: xrFreshStart, the same state made dirty again (and robots in its box room), xrEnded, and XRR and XRF where
 //   they exist, the same record (own), robots' room kind and the player's pose.
 // Steady: in every block performance.now is a fixed clock that steps 1/60 s once a simulated frame (never a call) and
@@ -340,13 +343,32 @@ const STORY = key => `(() => { ${LIB} try {
   return JSON.stringify(O);
 } finally { done(); } })()`;
 const END = `(() => { ${LIB} try {
+  // (S2) xrStars on and off, from stars made dirty first (shown and hidden, an odd size), in VR and AR (XR.clear): what
+  // it leaves on GL.stars; a story without stars gets a stand-in for the call, so a line that writes to them shows
+  const starsT = {}, S0 = GL.stars, c0 = XR.clear, sv = S0 ? [S0.visible, S0.material.size] : null;
+  if (!S0) GL.stars = { visible: 'dirt', material: { size: 0.77 } };
+  for (const on of [true, false]) for (const clear of [true, false]) for (const vis of [true, false]) {
+    GL.stars.visible = vis; GL.stars.material.size = 0.77; XR.clear = clear;
+    xrStars(on);
+    starsT[(on ? 'on' : 'off') + (clear ? 'VR' : 'AR') + (vis ? 'Shown' : 'Hidden')] = [js(GL.stars.visible), js(GL.stars.material.size)];
+  }
+  XR.clear = c0; if (S0) { S0.visible = sv[0]; S0.material.size = sv[1]; } else GL.stars = S0;
+  // (S2) the reference space reset, from its state made dirty first (XR.needRecenter false, XRR.reset false and
+  // XRR.move a stand-in): with a transform, with one that throws, with none, with no event; then as before
+  const resetT = {}, rdirt = () => { XR.needRecenter = false; if (typeof XRR === 'object' && XRR) { XRR.reset = false; XRR.move = 'dirt'; } };
+  const rrec = () => ({ need: XR.needRecenter, XRR: typeof XRR === 'object' && XRR ? { reset: js(XRR.reset), move: js(XRR.move) } : null });
+  const M = { matrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.25, -0.5, 0.75, 1]) };
+  for (const [n, e] of [['transform', { transform: { inverse: M } }], ['throws', { get transform() { throw new Error('(test)'); } }], ['none', { transform: null }], ['noEvent', undefined]]) {
+    rdirt(); xrOnReset(e); resetT[n] = rrec();
+  }
+  rdirt();
   xrOnReset({ transform: null });
   const reset = { need: XR.needRecenter, XRR: typeof XRR === 'object' && XRR ? { reset: js(XRR.reset), move: js(XRR.move) } : null };
   lastNow = 5; xrFreshStart(); const clock = lastNow; const f = [APP.mode, XR.stories, XR.needRecenter, XR.lifeTo ? XR.lifeTo.toArray() : null];
   dirty(true);   // (left dirty where no end listener puts it back: END is the last block)
   xrEnded();
   const o = { f, clock, on: XR.on, own: own(), stars: GL.stars ? [GL.stars.visible, GL.stars.material.size] : null, wv: GL.world.visible, cap: XR.cap, tipI: XR.tipI,
-    w: Array.from(GL.world.matrix.elements, r), grabs: XR.ctrls.map(c => c.grab), reset };
+    w: Array.from(GL.world.matrix.elements, r), grabs: XR.ctrls.map(c => c.grab), reset, resetT, starsT };
   if (typeof XRR === 'object' && XRR) o.XRR = js(XRR);
   if (typeof XRF === 'object' && XRF) o.XRF = js(XRF);
   if (GL.sets.robots && GL.sets.robots.room) { const R = GL.sets.robots, p = R.state ? R.state().player : null; o.robots = { room: R.room().kind, player: p ? [r(p.x), r(p.z), r(p.h), r(p.v), p.avatar] : null }; }
