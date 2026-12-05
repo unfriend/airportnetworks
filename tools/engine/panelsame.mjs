@@ -29,7 +29,10 @@
 // paint (false: a stale panel, its signature missed what changed); the press's own effects that last (the Stories
 // cards, the sound, the language, dive's switch, Recenter's flag) are put back after. Each key prints what its moments
 // reached (REACH: the values of the names its branches test, and the regions some draw) and its quiet stretches that
-// redrew. --only <regex>: only the moments whose name matches (a deliberate change's run).
+// redrew. --only <regex>: only the moments whose name matches (a deliberate change's run). (S5, builder B) Also
+// drawMain's header in a stand-in room placing at an All stories circle and with the shell's home unable to show the
+// Stories screen, a tab pointed at (the one on show and another), lbi's keyboard left open on Scenes, robots' pane too
+// long for its room setup; robots' live rows (P.lb, liveBlock) are compared.
 // usage: node tools/engine/panelsame.mjs <before dir> <after dir> [--keys a,b] [--out dir] [--live] [--b-texts dir] [--no-clicks] [--only re]
 // --out dir: the pictures of each moment that differs. --b-texts dir: the second copy's packages/<key>/main.js served
 // from dir (page.route), a base's story texts on this checkout's shell. Run in batches of about 4 keys under
