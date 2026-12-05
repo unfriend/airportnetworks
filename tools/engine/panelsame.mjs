@@ -1,10 +1,11 @@
 // Does a refactor change the stories' headset panels? Draws each story's main panel and footer (XR.main, XR.foot:
 // drawMain/sigMain, drawFoot/sigFoot) off-headset on their canvases, in two copies of the app, at 24 paused story
-// moments, one playing moment, explore mode, every tab and scene, the keyboard open (a story with one) and the Stories
-// screen, and compares the change signature, the clickable regions and the pixels exactly. Then the click-through: at
-// explore mode and at each tab, every tab button (id tab:...) and every footer button is pressed (region.fn(), the
-// moment set up afresh before each) and the state after it compared: X's scalars, APP.mode, orbit.to, XR.kbd.open,
-// XR.stories, LANG where the story has it, the main panel's signature. The pass story's moments run twice, the second
+// moments, one playing moment, explore mode, every tab and scene, the keyboard open on each tab that draws it (a story
+// with one: the tabs found by painting each with the keyboard shut and open, a story whose keyboard no tab draws
+// reported) and the Stories screen, and compares the change signature, the clickable regions and the pixels exactly.
+// Then the click-through: at explore mode and at each tab, every tab button (id tab:...) and every footer button is
+// pressed (region.fn(), the moment set up afresh before each) and the state after it compared: X's scalars, APP.mode,
+// orbit.to, XR.kbd.open, XR.stories, LANG where the story has it, the main panel's signature. The pass story's moments run twice, the second
 // time in German (setLang('de', false): the device's choice not stored). Written for step 1b of the packages plan and
 // extended for the independence plan (slice S1).
 // Steady: after the story has loaded and its sets have finished building (GL.jobPend), the page's frame loop is stopped;
@@ -109,8 +110,27 @@ for (const key of KEYS) {
   for (const t of tabs) base.push(['tab:' + t, `APP.playing = false; APP.mode === "explore" || APP.enterExplore(); X.tab = ${JSON.stringify(t)}; (typeof pickTab === 'function' ? pickTab : showTab)(${JSON.stringify(t)}); 0`]);
   const scenes = JSON.parse(await peek(pB, 'JSON.stringify(typeof SCENES === "undefined" ? [] : SCENES.map(t => t[0]))'));
   for (const s of scenes) base.push(['scene:' + s, `X.tab = TABS && TABS.some(t => t[0] === 'scenes') ? 'scenes' : X.tab; typeof showTab === 'function' && showTab(X.tab); openScene(${JSON.stringify(s)}); 0`]);
-  // (the keyboard: a story that has one, KROWS)
-  if (await peek(pB, 'typeof KROWS !== "undefined"')) base.push(['kbd', 'APP.playing = false; APP.mode === "explore" || APP.enterExplore(); XR.kbd.open = true; XR.kbd.q = "ab"; 0']);
+  // (the keyboard, a story that has one (KROWS): drawn only on the tabs that search (lbi 'protein', nmd and endo 'genes',
+  // airports and proteins 'airport' and 'path', spatial 'protein' and 'path'), so the tabs that draw it are found in both
+  // copies (each tab painted with the keyboard shut and open: a tab whose picture changes) and each gets a moment; the
+  // lists must match, and a story with KROWS whose keyboard no tab draws is reported, so a keyboard not drawn cannot pass)
+  const pre = [];
+  if (await peek(pB, 'typeof KROWS !== "undefined"')) {
+    const kt = t => `APP.playing = false; APP.mode === "explore" || APP.enterExplore(); X.tab = ${JSON.stringify(t)}; (typeof pickTab === 'function' ? pickTab : showTab)(${JSON.stringify(t)}); `;
+    const found = await Promise.all([pA, pB].map(async p => {
+      const L = [];
+      for (const t of tabs) {
+        const im = [];
+        for (const on of [false, true]) { await peek(p, WRAP(`${kt(t)}XR.kbd.open = ${on}; XR.kbd.q = ${on ? '"ab"' : '""'}; frames(${FRAMES}); return 0;`)); im.push(JSON.parse(await peek(p, PAINT)).main.img); }
+        if (im[0] !== im[1]) L.push(t);
+      }
+      await peek(p, WRAP('XR.kbd.open = false; XR.kbd.q = ""; return 0;'));
+      return L;
+    }));
+    if (found[0].join() !== found[1].join()) pre.push(`kbd: the keyboard drawn on tabs ${found[0].join(',') || 'none'} | ${found[1].join(',') || 'none'}`);
+    if (!found[0].length || !found[1].length) pre.push(`kbd: a story with KROWS whose keyboard no tab draws (${found[0].length ? 'after' : 'before'})`);
+    for (const t of [...new Set([...found[0], ...found[1]])]) base.push(['kbd:' + t, `${kt(t)}XR.kbd.open = true; XR.kbd.q = "ab"; 0`]);
+  }
   base.push(['stories', 'XR.kbd.open = false; XR.stories = true; 0']);
   const moments = base.map(m => m.slice());
   // (the pass story in German too: the device's language, not stored)
@@ -118,7 +138,7 @@ for (const key of KEYS) {
     moments.push(['de', 'XR.stories = false; setLang("de", false); 0']);
     for (const [n, src] of base) moments.push(['de:' + n, src]);
   }
-  const diffs = [], clicked = [], ids = new Set();
+  const diffs = [...pre], clicked = [], ids = new Set();
   for (const [n, src] of moments) {
     const r = await Promise.all([pA, pB].map(async p => {
       try { await peek(p, LIVE ? src : WRAP(`const v = (() => ${src.replace(/; 0$/, '; return 0;').replace(/^/, '{ ')} })(); frames(${FRAMES}); return v;`)); } catch (e) { return { e: String(e).split('\n')[0] }; }
@@ -153,7 +173,7 @@ for (const key of KEYS) {
       }
     }
   }
-  console.log(`${key.padEnd(10)} ${moments.length} moments, ${clicked.length} clicks: ${diffs.length ? diffs.length + ' differ' : 'same'}${eA.length || eB.length ? ` errors before ${eA.length} after ${eB.length}` : ''} [${((Date.now() - t0) / 1000).toFixed(0)} s]`);
+  console.log(`${key.padEnd(10)} ${moments.length} moments${base.some(m => /^kbd:/.test(m[0])) ? ` (the keyboard on ${base.filter(m => /^kbd:/.test(m[0])).map(m => m[0].slice(4)).join(', ')})` : ''}, ${clicked.length} clicks: ${diffs.length ? diffs.length + ' differ' : 'same'}${eA.length || eB.length ? ` errors before ${eA.length} after ${eB.length}` : ''} [${((Date.now() - t0) / 1000).toFixed(0)} s]`);
   if (CLICKS && !LIVE) console.log(`   buttons pressed: ${[...ids].join(' ')}`);
   for (const d of diffs.slice(0, 12)) console.log('   ' + d);
   for (const e of [...new Set(eB)].slice(0, 3)) console.log('   after error: ' + e);

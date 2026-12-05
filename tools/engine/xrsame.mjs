@@ -5,7 +5,9 @@
 // What it drives, in each copy (a pretend session object; controllers aimed by setting their matrices):
 // - after the story has loaded, explore mode has opened and its sets have finished building (GL.jobPend, the cards'
 //   queue is not waited for), the page's frame loop is stopped and 30 frames run by hand on a fixed clock, so both copies start alike;
-// - xrEnterScene, the head seated where the smoke test's first pretend headset sits (XR_SEATS[0]: x 1.8, z 1.8, 1.6 m
+// - xrEnterScene with the state the stories' 'enter' and 'end' listeners put back made dirty first (XRF, XRR and its
+//   seen list, XR.lifeOff, lifeTo and lifeAt, XR.room, pf and pt: a first pretend session starts clean, where every reset
+//   is a no-op) and recorded straight after (enterOwn), each value no listener touched then put back; the head seated where the smoke test's first pretend headset sits (XR_SEATS[0]: x 1.8, z 1.8, 1.6 m
 //   up, turned 37 degrees; --origin: at the origin, as before), xrRecenter, 8 xrPlace frames (place), the head moved
 //   0.6 m toward the scene's middle and 8 more (place2: the cap is fitted to where the scene was placed, not to the head);
 // - the ray in nine directions (the hover, the ray's length, the dot, its size and turn: dq), one aim at the first thing
@@ -23,7 +25,8 @@
 // - story mode at T_END x 0.1, 0.5 and 0.9 (and the exposome inside its cloud chapter): 8 frames of xrPlace and the
 //   sets' update each, recorded as place2;
 // - xrOnReset (the reference space reset): XR.needRecenter, XRR.reset and XRR.move where XRR exists;
-// - END: xrFreshStart, xrEnded, and XRR and XRF where they exist, robots' room kind and the player's pose.
+// - END: xrFreshStart, the same state made dirty again (and robots in its box room), xrEnded, and XRR and XRF where
+//   they exist, the same record (own), robots' room kind and the player's pose.
 // Steady: in every block performance.now is a fixed clock that steps 1/60 s once a simulated frame (never a call) and
 // Math.random a seeded generator (and seeded from the page's start), both put back at the block's end. A value that
 // still differs between two runs of one folder is the tool's fault: base against base reports 0 with --exact for every
@@ -125,6 +128,33 @@ const LIB = `
     on: XR.on, body: document.body.classList.contains('xr'), mode: APP.mode, scene: X.scene, inW: XR.inW === undefined ? 'u' : r(XR.inW),
     life: XR.lifeOff ? [ra(XR.lifeOff.toArray()), ra(XR.lifeTo.toArray()), XR.lifeAt] : null, pf: XR.pf, pt: XR.pt, pick: XR.pick }; };
   const done = () => { performance.now = pn0; Math.random = mr0; };
+  // the headset state a story puts back when a session begins or ends (xrOn 'enter' and 'end'), made dirty first, so a
+  // listener that forgets a line shows (a first pretend session starts clean, where every reset is a no-op); own() records
+  // it; the returned function puts back each value no listener touched (still the dirt), so later blocks run as before
+  const DIRT = { y: 1.2, ft: 5, kind: 'real', sig: 'x', t: 3, t0: 2, walls: 2, blocks: 3, ns: 4, room: 'dirt', pf: -7, pt: -8, seen: '(dirt)' };
+  const dirty = (roomToo) => {
+    const keep = [];
+    const put = (o, k, v) => { const had = Object.prototype.hasOwnProperty.call(o, k), old = o[k]; o[k] = v; keep.push(() => { if (o[k] === v) { if (had) o[k] = old; else delete o[k]; } }); };
+    if (typeof XRF === 'object' && XRF) { put(XRF, 'y', DIRT.y); put(XRF, 't', DIRT.ft); }
+    if (typeof XRR === 'object' && XRR) {
+      for (const k of ['kind', 'sig', 't', 't0', 'walls', 'blocks', 'ns']) put(XRR, k, DIRT[k]);
+      for (const k of ['reset', 'capture']) put(XRR, k, true);
+      XRR.seen.push(DIRT.seen); keep.push(() => { const i = XRR.seen.indexOf(DIRT.seen); if (i >= 0) XRR.seen.splice(i, 1); });
+    }
+    if (XR.lifeOff) {
+      const lo = XR.lifeOff.toArray(), lt = XR.lifeTo.toArray(), D1 = [0.31, 0.07, -0.23], D2 = [0.17, 0, -0.41];
+      XR.lifeOff.fromArray(D1); XR.lifeTo.fromArray(D2);
+      keep.push(() => { if (XR.lifeOff.toArray().join() === D1.join()) XR.lifeOff.fromArray(lo); if (XR.lifeTo.toArray().join() === D2.join()) XR.lifeTo.fromArray(lt); });
+      put(XR, 'lifeAt', 'dirt');
+    }
+    put(XR, 'room', DIRT.room); put(XR, 'pf', DIRT.pf); put(XR, 'pt', DIRT.pt);
+    // (robots: a room that is not the model living room, for the end listener to put back)
+    if (roomToo && GL.sets.robots && GL.sets.robots.room && GL.sets.robots.setRoom) GL.sets.robots.setRoom(typeof BOX_ROOM === 'object' ? BOX_ROOM : { kind: 'box', floor: [[-2, -2.5], [2, -2.5], [2, 2.5], [-2, 2.5]] });
+    return () => { for (const f of keep.reverse()) f(); };
+  };
+  const own = () => ({ XRR: typeof XRR === 'object' && XRR ? js(XRR) : null, XRF: typeof XRF === 'object' && XRF ? js(XRF) : null,
+    life: XR.lifeOff ? [ra(XR.lifeOff.toArray()), ra(XR.lifeTo.toArray()), XR.lifeAt] : null, room: XR.room, pf: XR.pf, pt: XR.pt,
+    robotsRoom: GL.sets.robots && GL.sets.robots.room ? GL.sets.robots.room().kind : null });
 `;
 // after the load: the frame loop stopped, 30 frames by hand on the fixed clock (frame(now) reads the same clock)
 // (X.t0, where a story keeps when explore mode opened, by the page's clock, and X.sway, the sway's own clock: put on the
@@ -135,7 +165,8 @@ const EX = (key, keep) => `(() => { ${LIB} try {
   orbit.to = null;
   if (!${!!keep}) orbit.cur = orbit.cur.map((v, i) => i === 0 ? 30 : Math.round(v * 10) / 10);   // (the idle sway: the same view in both copies)
   XR.session = { environmentBlendMode: 'opaque', renderState: {}, addEventListener() {}, removeEventListener() {} }; XR.mode = 'immersive-vr';
-  xrEnterScene(); O.enter = st();
+  { const undirty = dirty(false); xrEnterScene(); O.enterOwn = own(); undirty(); }
+  O.enter = st();
   XR.stories = false;
   const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
   const SEAT = ${ORIGIN ? 'null' : '{ p: [1.8, 1.6, 1.8], yaw: 37 * Math.PI / 180 }'};
@@ -267,8 +298,9 @@ const END = `(() => { ${LIB} try {
   xrOnReset({ transform: null });
   const reset = { need: XR.needRecenter, XRR: typeof XRR === 'object' && XRR ? { reset: js(XRR.reset), move: js(XRR.move) } : null };
   lastNow = 5; xrFreshStart(); const clock = lastNow; const f = [APP.mode, XR.stories, XR.needRecenter, XR.lifeTo ? XR.lifeTo.toArray() : null];
+  dirty(true);   // (left dirty where no end listener puts it back: END is the last block)
   xrEnded();
-  const o = { f, clock, on: XR.on, stars: GL.stars ? [GL.stars.visible, GL.stars.material.size] : null, wv: GL.world.visible, cap: XR.cap, tipI: XR.tipI,
+  const o = { f, clock, on: XR.on, own: own(), stars: GL.stars ? [GL.stars.visible, GL.stars.material.size] : null, wv: GL.world.visible, cap: XR.cap, tipI: XR.tipI,
     w: Array.from(GL.world.matrix.elements, r), grabs: XR.ctrls.map(c => c.grab), reset };
   if (typeof XRR === 'object' && XRR) o.XRR = js(XRR);
   if (typeof XRF === 'object' && XRF) o.XRF = js(XRF);
