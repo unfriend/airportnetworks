@@ -6,50 +6,50 @@
   - 149: The headset's eyes are the shell's (v228) (4.7 KB)
 - 195: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
 - 246: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 261: Stories put together when they open (the engine in the shell, v276) (25.1 KB)
-  - 383: What a story states and what it hears (v277) (12.1 KB)
-- 505: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 550: Loading, and taking over a headset session (3.1 KB)
-- 582: The start screen and the address (25.9 KB)
-- 816: Repeat and the slideshow (3.6 KB)
-- 854: Placement in the headset (4.4 KB)
-- 897: Labels, cards, free moving and subtitles (3.9 KB)
-- 934: The frame rate and the refresh rate (4.6 KB)
-- 976: Automatic quality (4.0 KB)
-- 1014: Sharp text: the modes (4.0 KB)
-- 1054: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 1108: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1134: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1189: Moving with the sticks (5.3 KB)
-- 1239: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1286: The sticks while carrying (v270) (6.2 KB)
-- 1344: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1431: Focus mode (3.4 KB)
-- 1463: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1522: Panels per story (1.4 KB)
-- 1543: Developer mode (`HOST.dev`) (4.5 KB)
-- 1586: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1667: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1712: The two sound switches and the narration switch (4.4 KB)
-- 1765: What plays when, and the background (2.3 KB)
-- 1798: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1831: Sounds inside the stories (phase 2) (4.5 KB)
-- 1873: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 1924: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 1987: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 2018: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2050: Run logs (*Record a run*) (7.0 KB)
-  - 2115: Reading notes in a headset (v148) (2.4 KB)
-- 2141: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2271: The headset bench (`HOST.bench`, `bench.js`, v232) (25.3 KB)
-- 2505: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2549: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2614: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2658: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2745: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2811: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2919: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3010: From CLAUDE.md (6.1 KB)
+- 261: Stories put together when they open (the engine in the shell, v276) (28.0 KB)
+  - 383: What a story states and what it hears (v277) (15.0 KB)
+- 534: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 579: Loading, and taking over a headset session (3.1 KB)
+- 611: The start screen and the address (25.9 KB)
+- 845: Repeat and the slideshow (3.6 KB)
+- 883: Placement in the headset (4.4 KB)
+- 926: Labels, cards, free moving and subtitles (3.9 KB)
+- 963: The frame rate and the refresh rate (4.6 KB)
+- 1005: Automatic quality (4.0 KB)
+- 1043: Sharp text: the modes (4.0 KB)
+- 1083: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 1137: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1163: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1218: Moving with the sticks (5.3 KB)
+- 1268: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1315: The sticks while carrying (v270) (6.2 KB)
+- 1373: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1460: Focus mode (3.4 KB)
+- 1492: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1551: Panels per story (1.4 KB)
+- 1572: Developer mode (`HOST.dev`) (4.5 KB)
+- 1615: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1696: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1741: The two sound switches and the narration switch (4.4 KB)
+- 1794: What plays when, and the background (2.3 KB)
+- 1827: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1860: Sounds inside the stories (phase 2) (4.5 KB)
+- 1902: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 1953: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2016: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 2047: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2079: Run logs (*Record a run*) (7.0 KB)
+  - 2144: Reading notes in a headset (v148) (2.4 KB)
+- 2170: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2300: The headset bench (`HOST.bench`, `bench.js`, v232) (25.3 KB)
+- 2534: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2578: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2643: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2687: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2774: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2840: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2948: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3039: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -501,6 +501,35 @@ world shows; the guide's nodes, target or floor) and state `xrSticks()` false (t
 story that states none of this runs the same statements as before, plus two property reads and one `typeof`, and
 nothing new is allocated a frame. Proof: `progdiff.mjs`, `xrsame.mjs --exact` with its point table (testing.md) and
 `--b-texts`, and `panelsame.mjs`: 0 values differ over the 25 stories it can open. hooks.mjs: TODO 24 → 20.
+
+Slice S5 (v286, a shell release; the nine stories whose text changed say `needs` 286): every story draws its headset
+panels with the shared `xrHint`, `sigFoot`, `drawFootX`, `drawMain`, `drawExplorePane` and `drawStoryPane`, and states
+what is its own. Each name is read with `typeof` on its line; unstated, the part does what it did:
+- `XR_CARRY` (a string): what the grip carries in the hint under the story (`xrHint`; unstated 'the scene'): airports
+  'the globe', proteins and spatial 'the cell'.
+- `sigFootS()` and `sigFootX()`: the story's terms in the footer's signature, straight after its `'s'` and in place of
+  `X.turn` after its `'x'` (`sigFoot`), placed so that each signature is the string it was and the footer redraws
+  exactly when it did: airports, proteins and spatial their view's settings, cdk5 its turn and inside, pass its language
+  (and its scene), the tutorial its practice. `sigFoot` runs whenever `panelTick` looks at the footer (every 60 ms at
+  most); the others below only when a panel is drawn again or a button is pressed.
+- `xrWhole()`: the footer's Whole scene button (`drawFootX`; unstated: the scene's default view): cdk5 steps out of the
+  map first and flies to its map's view, lbi clears its side view first.
+- `xrTitle()`: the name at the top of the main panel (`drawMain`; unstated `XR_TITLE`): pass, in its language.
+- `drawMainFoot(ctx, P, story)`: drawn under the story's pane or explore mode's, not over the Stories cards (`drawMain`;
+  unstated: under the story a line and the hint, in explore nothing): dive its Around you and In a ball buttons beside
+  the hint, pass its hint and its language switch.
+- `XR_TABS` (an object of optional fields): `px` the tabs' font size (24), `inset` the underline's inset (10), `gap` from
+  the tabs to the pane (88), `foot` the room under the pane (34), `name(n)` a tab's label (its name in `TABS`)
+  (`drawExplorePane`): lbi its larger tabs, pass its labels in two languages and room for its language switch. A tab is
+  still picked with the story's own `pickTab` and drawn by its own `drawTabPane` (lbi's `pickTab` closes the keyboard).
+- `storyElDrawn(P, el, b)` and `drawStoryEnd(ctx, P, x, y, W)`: told after each element of the story pane with its band
+  of rows, and drawn under the last one (`drawStoryPane`): robots notes the line with its live numbers (`liveBlock`) and
+  offers its room setup where there is space.
+pass's scratch vector `_xs` (a name the shared `_xsm` also declares) is `_xfs` in its own text. Proof: `progdiff.mjs`;
+`panelsame.mjs` extended first (the hint's states, the footer at each change, each tab pressed and pointed at, the
+redraws a moment, a quiet stretch and a press cause; testing.md) and `xrsame.mjs --exact`, each also with `--b-texts`:
+0 values differ over the 25 stories they can open; a deliberate change on each side of each branch is reported.
+hooks.mjs: TODO 20 → 3 (cdk5's and the exposome's placing, slice S6).
 
 ## Controllers after standby (`HOST.inputsGuard`)
 

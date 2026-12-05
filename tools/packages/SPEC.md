@@ -248,7 +248,7 @@ the second: cdk5, dive, endo, exposome, flock, landing, nmd, pass, pet, ppicell,
 whose kit's head comment of its own became the shared kit's (its program differs from its old `main.js` by that comment
 line and two blank lines). No built story is built whole any more.
 
-### What a story fills, states and hears (slices S1 to S4)
+### What a story fills, states and hears (slices S1 to S5)
 
 A story put together when it opens changes what the shared headset code (`tools/engine/e5_xr.js`) and panel code
 (`e6_panels.js`) do for it in three ways, never by replacing a part it does not mean to (the owner, 4 December 2026:
@@ -291,6 +291,15 @@ every story gets a better part with no change on its side):
   shared `xrPoint` ticks on as the ray comes onto it, where no panel button gives one: the tutorial's node); without them
   the ray ends at the point and ticks only on panel buttons. A stated `xrDot(c, hit)` draws the dot its own way once its
   place is set and returns true (robots' dot lies flat on the floor); false, or unstated, the dot faces you as before.
+- It states its part of the panels (since S5, v286), each drawn on a redraw unless said: `XR_CARRY` (what the grip
+  carries in `xrHint`'s line; else 'the scene'); `sigFootS()` and `sigFootX()` (its terms in the footer's signature,
+  after its `'s'` and in place of `X.turn` after its `'x'`; `sigFoot` runs every 60 ms at most, so keep them as cheap as
+  the story's own line was); `xrWhole()` (the footer's Whole scene button; else the scene's default view); `xrTitle()`
+  (the main panel's name; else `XR_TITLE`); `drawMainFoot(ctx, P, story)` (under the story's or explore mode's pane, not
+  the Stories cards; else a line and the hint under the story); `XR_TABS` (optional `px`, `inset`, `gap`, `foot`,
+  `name(n)` for the tab strip: 24, 10, 88, 34 and the name in `TABS`); `storyElDrawn(P, el, b)` after each element of
+  the story pane and `drawStoryEnd(ctx, P, x, y, W)` under its last. The tab is still picked by the story's own `pickTab`
+  and its pane drawn by its own `drawTabPane`.
 The typeof rule: a part reads a stated name only with `typeof <name>` on the same line and its default inline
 (`typeof XR_NEAREST === 'number' ? XR_NEAREST : ...`; a function: `typeof f === 'function' ? f(...) : ...`), because
 `assemble()` pastes only the parts a story names (an older text on a newer `engine.js` would miss a default kept as a part

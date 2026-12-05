@@ -179,6 +179,21 @@ listed. After S1 it holds 48 pairs (e5 and e6), after S2 35.
   `XR_CARRY`, `sigFootS`/`sigFootX`, `xrWhole`, `drawMainFoot`, `xrTitle`, `XR_TABS`, `storyElDrawn`, `drawStoryEnd`.
   Proof: panelsame 0 differ (signature, regions, pixels, the click-through; pass in German; the keyboard), progdiff,
   smoke with 'sharp text'. On the Quest: nothing needed.
+  Done (v286, `needs` 286 in the nine): the shared `xrHint`, `sigFoot`, `drawFootX`, `drawMain`, `drawExplorePane` and
+  `drawStoryPane` read the names above with `typeof` on the line. Airports, proteins and spatial state the grip's noun
+  and their view's settings in the footer's signature; cdk5 its turn and inside, and a Whole scene that steps out of the
+  map; lbi a Whole scene that clears its side view and its larger tabs (with its own `pickTab`, which closes the
+  keyboard); pass its language in the footer's signature, its title, its tab labels, its hint and language switch under
+  the panel; the tutorial its practice in the footer's signature; dive its surface buttons beside the hint; robots its
+  live rows and room setup in the story pane. pass's scratch vector renamed `_xfs`. Each signature stays the string it
+  was, so every panel redraws exactly when it did; the draw bodies make the same canvas calls in the same order. Stayed:
+  nothing; `OWN` is still empty; TODO 20 → 3 (S6's). Proof: panelsame extended first (each panel's redraws over a moment,
+  a quiet stretch and after each press; the hint free, anchored and in a stand-in room; the header in a room at an All
+  stories circle and with no home; each tab pointed at and pressed; cdk5 inside and out; the tutorial's practice; dive's
+  switch; robots' room setup and a pane too long for it; base against base 0, a deliberate change on each side reported,
+  where a change is truly equivalent said so); progdiff (only the moved lines and the shared guarded lines); panelsame
+  and xrsame `--exact` base to new and `--b-texts` 0 differ in all 25 openable stories (xrsame now also presses lbi's and
+  pass's tabs); the smoke blocks.
 - **S6, placing that grows or stands you inside** (cdk5, the exposome; a shell release; high risk): on v282's `xrPlace`,
   `xrClock`, `XR_DC`, `xrScale`, a sixth argument to `xrCap` and `xrPlaceMore`, all with `typeof`; a value that differs
   keeps that story's `xrPlace`, listed in `OWN`. Proof: xrsame `--exact` 0 differ (seated and moved head, the clock, the
