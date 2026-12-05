@@ -1121,6 +1121,7 @@ narration heard from out of the circle, the locks and the People toggle in use.
   behaviour as the default. Both studio proofs and the stories' proofs show 0 differences, so nothing a person notices
   changed. The pieces where the studio is ahead, or where taking the shared part would change behaviour, stay its own
   (`docs/agents/studio.md`, "Shared engine parts"); nothing is untested here except a real headset.
+- networks-v289 (slice T1, 5 December 2026): the studio's panel text code went into the shared parts. The owner's words that day: "things that are better in studio now should go into shared shell code so all the stories are better, exactly why we are doing this". `vfont`, `wrapLines`, `textBlock`, `fitText`, `fitTitle` and `vButton` now remember text widths and line breaks (`TXW`) and skip a font set that changes nothing (`setFont`); the studio takes 143 parts. No story file was edited and nothing looks different: `panelsame` and `xrsame --exact` show 0 differences over all keys and the studio, `textsame` 0 in 3.58 million cases. A warm repaint now calls `measureText` 0 to 18 times where it was 250 to 1,120. The review's faults became a kept proof (`fontsame.mjs`), and a soft hyphen takes the old loops. The Quest's frame time is not measured yet.
 
 
 

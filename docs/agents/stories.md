@@ -25,8 +25,8 @@
 - 1353: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
 - 1426: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 1477: A free head (v280 to v282) (3.2 KB)
-- 1509: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (21.3 KB)
-- 1728: From CLAUDE.md (6.4 KB)
+- 1509: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (22.8 KB)
+- 1730: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1724,6 +1724,8 @@ over about 1,000 frames):
   where a `break` inside it cost 0.3 alone and nothing beside the other savings: measure each way on the headset. Near 16.7 ms the frame time is quantised by vsync: read
   GPU busy times frame ms and the missed refreshes a second beside B - A.
 
+
+**The text memo (networks-v289, 5 December 2026).** The studio's panel text code is now the shared parts `vfont`, `wrapLines`, `textBlock`, `fitText`, `fitTitle` and `vButton` (`tools/engine/e6_panels.js`), so every story gains it with no story edited. It remembers the width of each text by font (`TXW`), the line breaks by font, maximum width and text, and the font last set on a canvas (`fontTag`, `setFont`), so the same font is not set twice. Direct `ctx.font = ...` lines in old story text gain too, because `makePanel` tags the panel's context. It is cleared when the web fonts finish loading and when a story opens (`xrEnterScene`; the home does the same). Rules for new panel code: set fonts with `setFont(ctx, vfont(...))` or plainly with `ctx.font`; measure with `textW(ctx, text)`; never `setAttribute('width'|'height')` on a panel's canvas (`tools/packages/check.mjs` refuses it, because the font guard forgets its memory only on a width or height assignment); a wrapped-lines array is frozen, so do not edit it. For the bench the switch `engine.text` (`HOST.bench.ab('engine.text', 1)`; 0 gives the old, direct calls). A computer's counts for a warm repaint of a main panel (`panelsame --count`), before and after: `measureText` calls soil 1,088 to 0, nmd 682 to 0, lbi 252 to 18, airports 333 to 12, pass 1,120 to 18; real font sets soil 352 to 177, nmd 349 to 136, lbi 116 to 68, airports 282 to 184, pass 584 to 316. A cold paint after a clear measures about as much as before. The Quest's number is not in yet (untested on a headset); proofs: `textsame.mjs`, `fontsame.mjs` (`docs/agents/testing.md`).
 
 ## From CLAUDE.md
 
