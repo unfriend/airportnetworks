@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 283, id: '86d00c5eabebb0a8', format: 'networks-64' },
+  shell: { n: 283, id: '99426b1de8f0cf0f', format: 'networks-64' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -3368,6 +3368,19 @@ HOST.mods = (function () {
     loaded: () => Object.keys(FILES).filter(k => M[k] && M[k].done),
   };
 })();
+// (v283) The engine fetched while the start page is idle (the owner's condition for the form, v276, was that opening is no
+// slower; on the Quest the first story opened after a page load took up to 0.2 s longer, engine.js coming with it): once
+// a page, in idle time after the start page's own work (a timer where there is no requestIdleCallback), through
+// HOST.mods.load, the load HOST.loadLate waits on, so a story picked while it runs waits on that load, not a second one,
+// and one picked before it ran loads the engine itself as before. Not while a headset session runs, a story loads or one
+// is open (the engine then comes with the story, as before). A failed fetch tells the user nothing (the console's warning
+// only), and HOST.loadLate's own load asks again at once, as before. It adds no listener
+HOST.engineIdle = function () {
+  if (this.engineIdle.ran) return;
+  this.engineIdle.ran = true;
+  const go = () => { if (!HOST.session && !HOST.busy && !HOST.curKey && !HOST.engine) HOST.mods.load('engine').then(null, () => {}); };
+  if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
+};
 HOST.pkgUrl = function (key, file) {
   const m = this.packages.get(key), f = String(file || '').replace(/^\.?\/+/, ''), fp = m && m.files[f];
   return 'packages/' + key + '/' + f + (fp ? '?v=' + fp : '');
@@ -6486,7 +6499,8 @@ HOST.bare = (function () {
     // (v219, the owner, 26 November 2026: "the start page should load nothing in the background, just have the cards
     // there": with no story named, no place kept and no shared room, the Stories screen shows over the page's plain
     // background and nothing is started, built or fetched until a card is picked; a deep link's #t= or &explore, or
-    // &arr=, still plays the first story, and in a room the room's station decides as before)
+    // &arr=, still plays the first story, and in a room the room's station decides as before; v283: but engine.js, which
+    // runs nothing, fetched once in idle time, HOST.engineIdle, so the first story picked opens no slower)
     if (!back && !keys.some(k => hp.has(k)) && !['t', 'explore', 's', 'arr'].some(k => hp.has(k)) && (first || HOST.list.length)) {
       HOST.arrange.boot(hp, '');
       document.getElementById('loading').classList.add('gone');
@@ -6495,6 +6509,7 @@ HOST.bare = (function () {
       HOST.bare.offer();
       HOST.live.restored(land && land.xr ? { xr: land.xr } : null);
       HOST.dev.boot();
+      HOST.engineIdle();
       return;
     }
     const key = (back && back.key) || keys.find(k => hp.has(k)) || (first ? first.key : ((self.STORY_EXTRA || [])[0] || { key: 'studio' }).key);
