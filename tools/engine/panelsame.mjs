@@ -1,14 +1,34 @@
-// Does a refactor change the stories' headset panels (every story is built; the default keys include airports, proteins and spatial)? Draws each story's main panel and footer (XR.main, XR.foot:
+// Does a refactor change the stories' headset panels? Draws each story's main panel and footer (XR.main, XR.foot:
 // drawMain/sigMain, drawFoot/sigFoot) off-headset on their canvases, in two copies of the app, at 24 paused story
-// moments, one playing moment (50 ms of real time: it may differ by itself), explore mode, every tab and scene and the
-// Stories screen, and compares the change signature, the clickable regions and the pixels exactly. Written for step 1b
-// of the packages plan (docs/agents/stories.md, "Shared engine parts").
-// usage: node tools/engine/panelsame.mjs <before dir> <after dir> [--keys a,b] [--out dir]
+// moments, one playing moment, explore mode, every tab and scene, the keyboard open (a story with one) and the Stories
+// screen, and compares the change signature, the clickable regions and the pixels exactly. Then the click-through: at
+// explore mode and at each tab, every tab button (id tab:...) and every footer button is pressed (region.fn(), the
+// moment set up afresh before each) and the state after it compared: X's scalars, APP.mode, orbit.to, XR.kbd.open,
+// XR.stories, LANG where the story has it, the main panel's signature. The pass story's moments run twice, the second
+// time in German (setLang('de', false): the device's choice not stored). Written for step 1b of the packages plan and
+// extended for the independence plan (slice S1).
+// Steady: after the story has loaded and its sets have finished building (GL.jobPend), the page's frame loop is stopped;
+// each moment then runs on a fixed clock (performance.now steps 1/60 s a frame) and a seeded Math.random, followed by
+// FRAMES frames run by hand (frame(now) on that clock) in place of the old 400 ms of real time (the playing moment:
+// the same frames, so its story time is the same in both copies). --live keeps the old way (the loop running, 400 ms of
+// real time a moment, 50 ms playing, which may differ by itself). Base against base reports 0 differ for every key.
+// usage: node tools/engine/panelsame.mjs <before dir> <after dir> [--keys a,b] [--out dir] [--live] [--b-texts dir] [--no-clicks]
+// --out dir: the pictures of each moment that differs. --b-texts dir: the second copy's packages/<key>/main.js served
+// from dir (page.route), a base's story texts on this checkout's shell. Run in batches of about 4 keys under
+// `timeout 590`: each key's seconds and the run's are printed.
 import fs from 'fs'; import http from 'http'; import path from 'path'; import crypto from 'crypto';
 const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); return i >= 0 ? ARGS[i + 1] : null; };
 const A = path.resolve(ARGS[0]), B = path.resolve(ARGS[1]);
-const KEYS = (opt('--keys') || 'airports,proteins,spatial,lbi,nmd,endo,pet,micro,ovary,qubits,mutation,topo,soil,pass,flock,robots,tutorial').split(',');   // (the design room's 'design' until v217: parked)
-const OUT = opt('--out');
+const ALL = 'airports,proteins,spatial,lbi,nmd,endo,pet,micro,ovary,qubits,mutation,topo,soil,pass,flock,robots,tutorial,cdk5,dive,exposome,ppicell,zoom,crowds,cellstress,hello';
+const KEYS = (opt('--keys') || ALL).split(',');   // (the design room's 'design' until v217: parked)
+const CANNOT = { landing: 'hidden: the shell\'s Stories screen with no story (the fallback of HOST.bare), no panel of its own to compare' };
+const OUT = opt('--out'), LIVE = ARGS.includes('--live'), CLICKS = !ARGS.includes('--no-clicks');
+const BTEXTS = opt('--b-texts') ? path.resolve(opt('--b-texts')) : null;
+const FRAMES = 4;
+// values of the click-through left out of the comparison, by key: [a pattern of the flattened name, the reason] (printed)
+const NOISE = {
+  pass: [['^\\.to\\.\\d+$', 'orbit.to after a click: explore mode\'s camera follows the fish school (following, e4_explore.js), a live simulation whose state when the tool stops the frame loop differs between two pages; the panels themselves are compared in full']],
+};
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
 const serve = dir => new Promise(res => { const s = http.createServer((q, r) => {
   const p = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
@@ -19,6 +39,14 @@ const sA = await serve(A), sB = await serve(B), url = s => `http://127.0.0.1:${s
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const settle = ms => new Promise(r => setTimeout(r, ms));
+// (each block in the story's scope, HOST.cur.peek: the fixed clock and the seeded generator, put back at its end)
+const WRAP = body => LIVE ? `(() => { ${body} })()` : `(() => {
+  const W = window.__ps || (window.__ps = { T: 1e7, seed: 12345 }), pn0 = performance.now, mr0 = Math.random;
+  performance.now = () => W.T; Math.random = () => { W.seed = (Math.imul(W.seed, 1664525) + 1013904223) >>> 0; return W.seed / 4294967296; };
+  // (frames by hand: the story's frame on the fixed clock; the scene's picture is not drawn, as nothing here reads it)
+  const frames = n => { const rr = GL.renderer.render; GL.renderer.render = () => {}; try { for (let i = 0; i < n; i++) { W.T += 1000 / 60; frame(W.T, null); } } finally { GL.renderer.render = rr; } };
+  try { ${body} } finally { performance.now = pn0; Math.random = mr0; } })()`;
+const PREP = WRAP(`HOST.renderer.setAnimationLoop(null); lastNow = 0; if (typeof X.t0 === 'number') X.t0 = W.T; if (typeof X.sway === 'number') X.sway = 0; frames(30); return 1;`);
 // paint both panels as panelTick would, and return what they show
 const PAINT = `(() => { const out = {};
   for (const [n, P] of [['main', XR.main], ['foot', XR.foot]]) {
@@ -29,35 +57,74 @@ const PAINT = `(() => { const out = {};
     out[n] = { sig: P.sig(), img: P.cv.toDataURL(), regions: JSON.stringify(P.regions.map(r => [r.id, Math.round(r.x), Math.round(r.y), Math.round(r.w), Math.round(r.h)])), err };
   }
   return JSON.stringify(out); })()`;
+// the click: the moment set up again, the panels painted (their regions and functions), one button pressed, the state
+const CLICK = (src, pn, id) => WRAP(`${src};
+  const P = XR['${pn}'], ctx = P.ctx; ctx.setTransform(1, 0, 0, 1, 0, 0); P.regions = []; try { panelPaint(ctx, P); } catch (e) { /* the paint's error is compared above */ }
+  const R = P.regions.find(r => r.id === ${JSON.stringify(id)});
+  let err = '';
+  if (!R) err = 'no region'; else if (typeof R.fn !== 'function') err = 'no function'; else try { R.fn(); } catch (e) { err = String(e).slice(0, 160); }
+  const sc = {}; for (const k of Object.keys(X)) { const v = X[k]; if (v === null || ['number', 'string', 'boolean'].includes(typeof v)) sc[k] = v; }
+  const M = XR.main; let sig = ''; try { sig = M.sig(); } catch (e) { sig = 'sig error'; }
+  return JSON.stringify({ err, X: sc, mode: APP.mode, to: orbit.to ? Array.from(orbit.to) : null, kbd: XR.kbd.open, stories: XR.stories, lang: typeof LANG === 'undefined' ? null : LANG, sig });`);
+const flat = (o, pre = '', acc = {}) => { if (o && typeof o === 'object') { for (const k of Object.keys(o)) flat(o[k], pre + '.' + k, acc); } else acc[pre] = o; return acc; };
 const h = s => crypto.createHash('md5').update(s).digest('hex').slice(0, 8);
 async function open(ctx, base, key, errs) {
   const p = await ctx.newPage();
   p.on('pageerror', e => errs.push((e.stack || e.message).split('\n')[0]));
   await p.goto(`${base}index.html?nosw#${key}&t=0`);
   await p.waitForFunction(k => typeof HOST === 'object' && HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), key, { timeout: 240000 });
+  if (!LIVE) await p.waitForFunction(() => HOST.cur.peek('!GL.jobPend'), null, { timeout: 90000, polling: 250 }).catch(() => errs.push('still building after 90 s'));
   await settle(1500);
+  if (!LIVE) await p.evaluate(s => HOST.cur.peek(s), PREP);
   return p;
 }
 const peek = (p, src) => p.evaluate(s => HOST.cur.peek(s), src);
+const mkctx = async texts => {
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 600 }, serviceWorkers: 'block' });
+  if (!LIVE) await ctx.addInitScript(() => { let s = 987654321; Math.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; });
+  if (texts) await ctx.route(/\/packages\/([a-z][a-z0-9-]*)\/main\.js(\?|$)/, async (route, req) => {
+    const k = new URL(req.url()).pathname.split('/').slice(-2)[0], f = path.join(texts, 'packages', k, 'main.js');
+    if (!fs.existsSync(f)) return route.fulfill({ status: 404, body: 'no ' + f });
+    return route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'Cache-Control': 'no-store' }, body: fs.readFileSync(f, 'utf8') });
+  });
+  return ctx;
+};
+console.log(`panelsame: ${A} against ${B}${BTEXTS ? ` (its story texts from ${BTEXTS})` : ''}; ${LIVE ? 'live (the loop running, real time: the playing moment may differ by itself)' : `a fixed clock and a seeded Math.random, ${FRAMES} frames by hand a moment`}; signature, regions and pixels exact${CLICKS ? '; the click-through' : ''}`);
+for (const [k, why] of Object.entries(NOISE)) console.log(`   left out for ${k}: ${why.map(x => x[0] + ' (' + x[1] + ')').join('; ')}`);
+const t00 = Date.now();
 let bad = 0;
 for (const key of KEYS) {
-  const cA = await browser.newContext({ viewport: { width: 960, height: 600 }, serviceWorkers: 'block' }), cB = await browser.newContext({ viewport: { width: 960, height: 600 }, serviceWorkers: 'block' });
+  if (CANNOT[key]) { console.log(`${key.padEnd(10)} cannot be opened: ${CANNOT[key]}`); continue; }
+  const t0 = Date.now();
+  const cA = await mkctx(null), cB = await mkctx(BTEXTS);
   const eA = [], eB = [];
   let pA, pB;
   try { [pA, pB] = await Promise.all([open(cA, url(sA), key, eA), open(cB, url(sB), key, eB)]); }
-  catch (e) { console.log(key, 'did not load', e.message.split('\n')[0]); bad++; continue; }
-  const moments = [];
-  for (let i = 0; i < 24; i++) moments.push(['t' + i, `APP.playing = false; APP.t = T_END * ${(i + 0.5) / 24}; 0`]);
-  moments.push(['playing', 'APP.t = T_END * 0.3; APP.playing = true; 0']);
-  moments.push(['explore', 'APP.playing = false; APP.mode === "explore" || APP.enterExplore(); 0']);
+  catch (e) { console.log(key, 'did not load', e.message.split('\n')[0]); bad++; await cA.close(); await cB.close(); continue; }
+  const base = [];
+  for (let i = 0; i < 24; i++) base.push(['t' + i, `APP.playing = false; APP.t = T_END * ${(i + 0.5) / 24}; 0`]);
+  base.push(['playing', 'APP.t = T_END * 0.3; APP.playing = true; 0']);
+  base.push(['explore', 'APP.playing = false; APP.mode === "explore" || APP.enterExplore(); 0']);
   const tabs = JSON.parse(await peek(pB, 'JSON.stringify(typeof TABS === "undefined" ? [] : TABS.map(t => t[0]))'));
-  for (const t of tabs) moments.push(['tab:' + t, `X.tab = ${JSON.stringify(t)}; (typeof pickTab === 'function' ? pickTab : showTab)(${JSON.stringify(t)}); 0`]);
+  for (const t of tabs) base.push(['tab:' + t, `APP.playing = false; APP.mode === "explore" || APP.enterExplore(); X.tab = ${JSON.stringify(t)}; (typeof pickTab === 'function' ? pickTab : showTab)(${JSON.stringify(t)}); 0`]);
   const scenes = JSON.parse(await peek(pB, 'JSON.stringify(typeof SCENES === "undefined" ? [] : SCENES.map(t => t[0]))'));
-  for (const s of scenes) moments.push(['scene:' + s, `X.tab = TABS && TABS.some(t => t[0] === 'scenes') ? 'scenes' : X.tab; typeof showTab === 'function' && showTab(X.tab); openScene(${JSON.stringify(s)}); 0`]);
-  moments.push(['stories', 'XR.stories = true; 0']);
-  const diffs = [];
+  for (const s of scenes) base.push(['scene:' + s, `X.tab = TABS && TABS.some(t => t[0] === 'scenes') ? 'scenes' : X.tab; typeof showTab === 'function' && showTab(X.tab); openScene(${JSON.stringify(s)}); 0`]);
+  // (the keyboard: a story that has one, KROWS)
+  if (await peek(pB, 'typeof KROWS !== "undefined"')) base.push(['kbd', 'APP.playing = false; APP.mode === "explore" || APP.enterExplore(); XR.kbd.open = true; XR.kbd.q = "ab"; 0']);
+  base.push(['stories', 'XR.kbd.open = false; XR.stories = true; 0']);
+  const moments = base.map(m => m.slice());
+  // (the pass story in German too: the device's language, not stored)
+  if (await peek(pB, 'typeof setLang === "function" && typeof LANG !== "undefined"')) {
+    moments.push(['de', 'XR.stories = false; setLang("de", false); 0']);
+    for (const [n, src] of base) moments.push(['de:' + n, src]);
+  }
+  const diffs = [], clicked = [], ids = new Set();
   for (const [n, src] of moments) {
-    const r = await Promise.all([pA, pB].map(async p => { try { await peek(p, src); } catch (e) { return { e: String(e) }; } await settle(n === 'playing' ? 50 : 400); return JSON.parse(await peek(p, PAINT)); }));
+    const r = await Promise.all([pA, pB].map(async p => {
+      try { await peek(p, LIVE ? src : WRAP(`const v = (() => ${src.replace(/; 0$/, '; return 0;').replace(/^/, '{ ')} })(); frames(${FRAMES}); return v;`)); } catch (e) { return { e: String(e).split('\n')[0] }; }
+      if (LIVE) await settle(n.endsWith('playing') ? 50 : 400);
+      return JSON.parse(await peek(p, PAINT));
+    }));
     if (r[0].e || r[1].e) { if (r[0].e !== r[1].e) diffs.push(`${n}: step error ${r[0].e} | ${r[1].e}`); continue; }
     for (const pn of ['main', 'foot']) {
       const a = r[0][pn], b = r[1][pn], d = [];
@@ -70,12 +137,29 @@ for (const key of KEYS) {
       }
       if (d.length) diffs.push(`${n} ${pn}: ${d.join('; ')}`);
     }
+    // the click-through at explore mode and each tab (and their German twins): every tab button and every footer button
+    if (CLICKS && !LIVE && /^(de:)?(explore|tab:)/.test(n)) {
+      const regs = [...JSON.parse(r[1].main.regions).filter(x => /^tab:/.test(x[0])).map(x => ['main', x[0]]), ...JSON.parse(r[1].foot.regions).map(x => ['foot', x[0]])];
+      const setup = WRAP(`const v = (() => ${src.replace(/; 0$/, '; return 0;').replace(/^/, '{ ')} })(); return v;`);   // (no frames: the moment's state at once)
+      for (const [pn, id] of regs) {
+        ids.add(`${pn}:${id}`);
+        const s = await Promise.all([pA, pB].map(async p => { try { return JSON.parse(await peek(p, CLICK(setup, pn, id))); } catch (e) { return { e: String(e).split('\n')[0] }; } }));
+        clicked.push(`${n}>${id}`);
+        const a = JSON.stringify(s[0]), b = JSON.stringify(s[1]);
+        const left = (NOISE[key] || []).map(x => new RegExp(x[0]));
+        if (a !== b) { const fa = flat(s[0]), fb = flat(s[1]), ks = [...new Set([...Object.keys(fa), ...Object.keys(fb)])].filter(k => fa[k] !== fb[k] && !left.some(re => re.test(k)));
+          if (ks.length)
+          diffs.push(`click ${n} ${pn}:${id}: ${ks.slice(0, 6).map(k => `${k} ${JSON.stringify(fa[k])} | ${JSON.stringify(fb[k])}`).join('; ')}`); }
+      }
+    }
   }
-  console.log(`${key.padEnd(9)} ${moments.length} moments: ${diffs.length ? diffs.length + ' differ' : 'same'}${eA.length || eB.length ? ` errors before ${eA.length} after ${eB.length}` : ''}`);
+  console.log(`${key.padEnd(10)} ${moments.length} moments, ${clicked.length} clicks: ${diffs.length ? diffs.length + ' differ' : 'same'}${eA.length || eB.length ? ` errors before ${eA.length} after ${eB.length}` : ''} [${((Date.now() - t0) / 1000).toFixed(0)} s]`);
+  if (CLICKS && !LIVE) console.log(`   buttons pressed: ${[...ids].join(' ')}`);
   for (const d of diffs.slice(0, 12)) console.log('   ' + d);
   for (const e of [...new Set(eB)].slice(0, 3)) console.log('   after error: ' + e);
   if (diffs.length) bad++;
   await cA.close(); await cB.close();
 }
+console.log(`panelsame: ${KEYS.length} keys, ${bad} differ; ${((Date.now() - t00) / 1000).toFixed(0)} s in all`);
 await browser.close(); sA.close(); sB.close();
 process.exit(bad ? 1 : 0);
