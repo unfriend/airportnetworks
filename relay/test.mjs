@@ -2458,6 +2458,42 @@ async function benchLoopSteps(rq, B, H, T, PASS) {
       ok(O.next() === null && O.ping() === null && lines.includes('overlay demo expired') && (await O.lookup(['packages', 'demo', 'd1.bin'], u, req(k0.tok))) === null, 'the sweep past its ttl: expired, the old token answers nothing overlaid');
       ok(lines.every(l => !l.includes(k0.tok) && !l.includes('d1.bin')), 'no token or path in its log lines');
     });
+    // (a story with an order and in the form, v282, on a made-up checkout: its story.json says order, the entry the scan
+    // writes leaves it out (the index's order list carries it), so the overlay compares story.json without it. Before, every
+    // story with an order was refused 'story.json and the entry differ': the headset bench, 4 December 2026)
+    await step('bench: the overlay of a story with an order and in the form: the scan\'s entry committed, story.json\'s order not in it', async () => {
+      const { makeOverlay } = await import('./overlay.mjs');
+      const mk = () => {
+        const R = fs.mkdtempSync(path.join(T, 'ovord-'));
+        for (const f of ['stories/list.js', 'tools/packages/SPEC.md']) { fs.mkdirSync(path.dirname(path.join(R, f)), { recursive: true }); fs.copyFileSync(path.join(REPO, f), path.join(R, f)); }
+        fs.mkdirSync(path.join(R, 'packages', 'hello'), { recursive: true });
+        for (const f of ['main.js', 'minis.js', 'icon.png']) fs.copyFileSync(path.join(REPO, 'packages', 'hello', f), path.join(R, 'packages', 'hello', f));
+        const sj = JSON.parse(fs.readFileSync(path.join(REPO, 'packages', 'hello', 'story.json'), 'utf8')); sj.order = 500;
+        fs.writeFileSync(path.join(R, 'packages', 'hello', 'story.json'), JSON.stringify(sj, null, 2) + '\n');
+        fs.writeFileSync(path.join(R, 'version.json'), JSON.stringify({ shell: { n: 99999, id: '0123456789abcdef' } }));
+        return R;
+      };
+      const scan = R => { execFileSync(process.execPath, [path.join(REPO, 'tools', 'packages', 'scan.mjs'), '--root', R], { encoding: 'utf8' }); return JSON.parse(fs.readFileSync(path.join(R, 'packages', 'index.json'), 'utf8')); };
+      const R = mk(), C = mk(), D = scan(R).packages.find(p => p.key === 'hello');
+      const changed = Buffer.from(fs.readFileSync(path.join(C, 'packages', 'hello', 'main.js'), 'utf8') + '\n// an overlay of a story with an order ' + crypto.randomBytes(4).toString('hex') + '\n');
+      fs.writeFileSync(path.join(C, 'packages', 'hello', 'main.js'), changed);
+      const ci = scan(C), E = ci.packages.find(p => p.key === 'hello');
+      ok(D && D.engine >= 1 && /^\/\/#use /m.test(changed.toString('utf8')) && !('order' in E) && ci.order && ci.order.includes('hello') && E.fp !== D.fp, 'the made-up story: in the form (engine, //#use lines), an order in story.json, none in the scan\'s entry (' + JSON.stringify({ engine: D && D.engine, order: ci.order }) + ')');
+      const O = makeOverlay({ root: R, log: () => {}, fingerprint: fpOf });
+      const call = async (method, p, body) => {
+        let got = null;
+        const io = { json: (res, status, j) => { got = { status, j }; }, body: async () => (Buffer.isBuffer(body) ? body : Buffer.from(JSON.stringify(body))) };
+        await O.api({ method, headers: {} }, {}, new URL('http://x' + p), io);
+        return got;
+      };
+      ok((await call('POST', '/api/overlay/blob?name=main.js', changed)).status === 200, 'its changed main.js uploaded');
+      const c = await call('POST', '/api/overlay/hello', { entry: E });
+      ok(c.status === 200 && c.j.fp === E.fp && c.j.base === D.fp, 'committed: the scan\'s entry of a story with an order (' + c.status + ' ' + JSON.stringify(c.j).slice(0, 120) + ')');
+      const k = O.next(), got = k && await O.lookup(['packages', 'hello', 'main.js'], new URL('http://x/packages/hello/main.js?v=' + E.fp), { headers: { cookie: 'benchOv=' + k.tok } });
+      ok(!!got && got.buf.equals(changed), 'and served with the token: the changed main.js');
+      const bad = JSON.parse(JSON.stringify(E)); bad.title = 'Seven handshakes';
+      ok((await call('POST', '/api/overlay/hello', { entry: bad })).status === 409, 'an entry that does differ from story.json beside the order: still refused');
+    });
   } finally { RV.kill(); }
 }
 

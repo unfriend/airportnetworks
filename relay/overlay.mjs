@@ -106,7 +106,11 @@ export function makeOverlay({ root, log = () => {}, fingerprint, typeOf = () => 
     const sg = got.get('story.json');
     try { sj = sg ? JSON.parse((sg.buf ? sg.buf.toString('utf8') : await fs.promises.readFile(path.join(root, 'packages', key, 'story.json'), 'utf8')).replace(/^﻿/, '')) : null; } catch { sj = null; }
     const rest = Object.fromEntries(Object.entries(E).filter(([k]) => k !== 'fp' && k !== 'bytes' && k !== 'files'));
-    if (!isObj(sj) || !same(rest, sj)) return no('story.json and the entry differ');
+    // (story.json's order is not in the entry: the scan leaves it out, the index's order list carries it, v274. So it is
+    // compared without it, as the scan writes it; an overlay keeps the deploy's order list. Before, every story with an
+    // order was refused here: the bench, 4 December 2026)
+    const sjE = isObj(sj) ? Object.fromEntries(Object.entries(sj).filter(([k]) => k !== 'order')) : null;
+    if (!isObj(sjE) || !same(rest, sjE)) return no('story.json and the entry differ');
     if (E.key !== key) return no('story.json and the entry differ');
     if (E.api !== D.api) return no(`the entry's api (${E.api}) is not the deployed one (${D.api})`);
     if (E.needs !== undefined) {
