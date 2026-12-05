@@ -90,6 +90,10 @@
 // and compared like a value; the run fails if a moment throws in the first copy that EXPECT does not expect to throw.
 // A count of calls that differs fails the run too, unless CNT_OK names it with a reason (the counts were the only trace
 // of xrIdle's panelTick behind the cards; a shared part that rightly calls a piece more or less often goes into CNT_OK).
+// The two tools refuse the studio key with another key, --origin, --b-hash, --b-texts, --live or --only (exit 2); the studio
+// is in no default batch. Each mode has a browser context of its own (the xr page's draft of the scene in localStorage
+// once reached a later panels page). Before E2b, 89 changes made one at a time to both files (56 pieces) were tried:
+// 68 were seen and 21 not; the review's late block and records since catch some of those.
 // ONE_SIDE (E2b) names a value that is in one copy only because a shared part the studio takes carries a field it never
 // reads (XR.tipT); present in both copies such a value is compared as ever.
 // Each block waits first for the GLB heads the Add pane asked for (glbRec): they end on the network's time and count up

@@ -1,7 +1,7 @@
 # The studio (`stories/studio.js`, `tools/studio/`)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 91: The studio is built the same way (5.3 KB)
+- 91: The studio is built the same way (6.6 KB)
 - 141: Scenes, models and converting (40.9 KB)
   - 143: What it is (1.0 KB)
   - 154: Scenes (1.8 KB)
@@ -122,8 +122,8 @@ sound-effect lines, `applyTheme`, `LOAD`, `loadStep` and `warm` (`e10_app.js`), 
 `collabSetView~2`. Such a file opens with a line `//#from <area>` (one area a file, as a story's engine file) and names
 the parts on `//#use` lines where the pieces stood, expanded by `tools/engine/parts.mjs` as a story's build does. To list
 them: `grep -n '^//#from\|^//#use' tools/studio/engine/*.js`. A piece stays the studio's own only where it differs from
-the part (a word, a line, or a part that holds more than the studio has there: `AUD`, `_placed`, `viewDir`); the next
-step brings the nearly identical ones over. The build fails, naming the name and the file, when a name a taken part
+the part (a word, a line, or a part that holds more than the studio has there: `AUD`, `_placed`, `viewDir`); the nearly
+identical ones came over in step E2b. The build fails, naming the name and the file, when a name a taken part
 declares at top level is declared at top level again (by the studio's own text, the kit, the sets, `ik.js` or another
 part), and on a `//#use` before a `//#from`, an indented `//#use` or `//#from` (it would be dropped without a word), an
 unknown area or an unknown part. The parts taken are held to a list kept by hand, `tools/studio/taken.txt` (one line a
@@ -135,7 +135,7 @@ remains: nothing proves a moved `//#use` line harmless beyond that diff and the 
 by `//#use` stays above the code that reads it at load. `node tools/engine/all.mjs --check`
 proves every part taken is the same text, comments aside, in `stories/studio.js` and in every story that takes it.
 After a change to a part the studio takes, rebuild the studio (`all.mjs` does) and bump `VERSION`.
-A change of the studio's own headset or panel text meant to change nothing is proved with `node tools/engine/xrsame.mjs <base dir> . --exact --keys studio` and `node tools/engine/panelsame.mjs <base dir> . --keys studio` (`tools/studio/same.mjs`; `docs/agents/testing.md`, "Other tools").
+Since networks-v288 (step E2b) the studio takes 138 parts (`node tools/studio/build.mjs --taken | wc -l`; 115 after E0). The headset and panel pieces that differed only by a line are taken too, the studio stating what is its own: `XR` (the studio's fields added after it with `Object.assign`), `xrPlace` (it states `xrPlaceLife(v)`), `xrRecenter` (`xrLifeHome`), `xrRecenterAsk`, `xrRelease`, `xrStart`, `xrAdopt`, `xrEnterScene`, `xrFreshStart` (the new stated names `xrRecenterRoom`, `xrDragEnd`, `xrFloor`, `xrFontsIn`, `xrFreshHome`), `placeLabelXR`, `trigOnly`, `HS`, `drawStoryPane`, `sigMain` (`sigMainX`, `sigMainS`) and `drawMain` (`xrModeBtn`). Left the studio's own, in groups: where the studio is ahead (its text work `vfont`, `textBlock`, `fitTitle`, `vButton`, and its label pool, `dropSprite`), taking the shared part would lose that work; where the shared part is newer or holds more (`xrWarm`, `labelSprite`, `labelSign` compile through `compileLate`; `LBL_STYLE`, `labelWords` and `VC` carry colours the studio never uses), taking it would change when shaders compile or what a label could look like, so the owner decides; and where the studio's order or targets differ (`xrIdle`, `xrController`, `steers`, `trigFree`, `xrEnded`, `xrSetup`, `xrFace`), taking it would change behaviour. After touching `e8_xr.js`, `e9_panels.js` or a part the studio takes, run the two studio proofs against the state before and expect exit 0: `node tools/engine/xrsame.mjs <base dir> . --exact --keys studio` and `node tools/engine/panelsame.mjs <base dir> . --keys studio` (`tools/studio/same.mjs`; `docs/agents/testing.md`, "Other tools").
 
 
 ## Scenes, models and converting
