@@ -511,8 +511,13 @@ function xrPress(c) {
   } else xrPressScene(c, h);
 }
 //#part xrPressScene
-// the trigger on the scene: dragging it turns it (explore mode); let go unmoved, it clicks what it was on
-function xrPressScene(c, h) { c.press = Object.assign(startDrag(c), { kind: 'globe', i: h.i, pk: h.pk }); orbit.held = true; }
+// the trigger on the scene: dragging it turns it (explore mode); let go unmoved, it clicks what it was on. (S3) A story's
+// own kinds first: its xrPressOwn(c, h), where it states one, tests the hover's kind and says true when it took the
+// press (dive's ladder, pass's sea; flock, robots and the tutorial take every press), and then nothing more happens here
+function xrPressScene(c, h) {
+  if (typeof xrPressOwn === 'function' && xrPressOwn(c, h)) return;
+  c.press = Object.assign(startDrag(c), { kind: 'globe', i: h.i, pk: h.pk }); orbit.held = true;
+}
 //#part xrRelease
 function xrRelease(c) {
   const p = c.press;
@@ -529,9 +534,13 @@ function xrRelease(c) {
   } else xrReleaseScene(c, p);
 }
 //#part xrReleaseScene
+// (S3) a press of the story's own kind let go: its xrReleaseOwn(c, p), where it states one, says true when it was its
+// (dive's ladder, pass's sea); else a globe press ends, and unmoved it clicks: the story's xrClick(c, p) where it states
+// one (lbi's protein and nmd's gene, picked by index), else the pick it was on (a dragged press clicks nothing)
 function xrReleaseScene(c, p) {
+  if (typeof xrReleaseOwn === 'function' && xrReleaseOwn(c, p)) return;
   if (p.kind === 'globe') orbit.held = false;
-  if (!p.moved && p.pk) { buzz(c); xrClickPick(p.pk); }
+  if (!p.moved) { if (typeof xrClick === 'function') xrClick(c, p); else if (p.pk) { buzz(c); xrClickPick(p.pk); } }
 }
 //#part xrReleaseScene~2
 function xrReleaseScene() {}
@@ -1240,8 +1249,9 @@ function xrBallHit(c) {
 // what of the scene a controller points at (xrPoint, once no panel is nearer), or null
 function xrSceneHit(c) { return xrBallHit(c); }
 //#part xrDrag
-// a press on the scene held: dragging turns it
-function xrDrag(c) { if (c.press && c.press.kind === 'globe') dragGlobe(c, c.press); }
+// a press on the scene held: dragging turns it; (S3) any other press held, a panel's too, goes each frame to the story's
+// xrDragOwn(c) where it states one, which tests its own kind (dive's ladder, pass's shark)
+function xrDrag(c) { if (c.press && c.press.kind === 'globe') dragGlobe(c, c.press); else if (c.press && typeof xrDragOwn === 'function') xrDragOwn(c); }
 //#part xrSticks
 // whether the thumbstick spins and zooms the scene now (explore mode, nothing held)
 function xrSticks() { return true; }

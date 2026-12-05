@@ -1,22 +1,13 @@
 {
-  "version": "networks-v283",
+  "version": "networks-v284",
   "date": "2026-12-05",
   "new": [
-    "Nothing looks or behaves differently in this version.",
-    "The first story you open after loading the page should start a little sooner. The app now fetches its shared story code while the start page waits for you.",
-    "More of the headset code is now one copy that the stories share: pointing at a protein or a gene and the name that shows beside it, how far you can zoom in, the stars, and what happens when you reset the headset's position. This is so in The future, Muscle and heart, Endotypes, One scan, one system, The switch that sticks, Robot gang and Your guide."
+    "(placeholder: builder B writes the release text) More of the headset code is one copy the stories share: what a press, a drag and a let-go do on a scene."
   ],
   "test": [
-    "In The future and in Muscle and heart, point at a protein or a gene and hold still for a moment. Its name should show as before, and move to the next one when you point there.",
-    "In The future, Muscle and heart, Endotypes, One scan, one system and The switch that sticks, zoom in as far as it goes with the stick. It should stop as close as before, also when the scene is life size.",
-    "In Your guide, the stars should show faintly in VR and not at all in passthrough. Robot gang has no stars.",
-    "In Robot gang in your own room, hold the Meta button to reset the headset's position. The robots should stay where they were on your floor.",
-    "Load the page afresh and open a story. Say if it opens slower or faster than before."
+    "(placeholder) In All the way in, The network on the move, The future and Muscle and heart, press, drag and let go on the scene as before."
   ],
   "untested": [
-    "Nobody has worn a headset with this version yet.",
-    "The checks ran in a pretend headset on a computer.",
-    "How long the first story takes to open on the Quest is measured after the push.",
-    "No sounds changed."
+    "(placeholder) Nobody has worn a headset with this version yet."
   ]
 }
