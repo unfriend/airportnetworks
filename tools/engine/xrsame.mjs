@@ -600,7 +600,8 @@ const STORY = key => `(() => { ${LIB} try {
 // and after standing inside, the trk and cut close-ups, landCdk5), some again at XR.size 1.37 with the scene moved and
 // turned by the hands (XR.globeOff, XR.rot) and moving freely (XR.free); explore at the default view and the nearest zoom,
 // each at size 1 and 1.37 moved and turned; Stand inside eased in (40 frames: the weight under and over 0.5) and out
-// (40), the snap to 0, again at size 1.37 moved and turned. The exposome: story times 0.005, 10, 51, 100, 300, 493, 510 s
+// (40), the snap to 0, again at size 1.37 moved and turned; explore's ease out from 0.012 to the snap. cdk5 and the
+// exposome: the story's weight at 0.005, 0.0015 and 0.0005 as the first window opens and closes. The exposome: story times 0.005, 10, 51, 100, 300, 493, 510 s
 // (in, during and out of the cloud and end chapters, and outside them), some at size 1.37 moved and turned; explore with
 // a keepClear set appearing at a close view (the cell: the cap eases with dt, 20 frames) and leaving, the cloud's From
 // inside eased in (40) and out (40), the snap, again at size 1.37 moved and turned; the first frame after the cap was
@@ -636,6 +637,16 @@ const PLACE = key => `(() => { ${LIB} try {
     D('exnear', 0.03); D('exfar', 60);
     // (and the pole, past the placing's pitch clamp; the hands' size, place and turn, then moving freely)
     at('expole', v => { v[1] = 89; }); at('exhands', () => {}, true); XR.free = true; at('exfree', () => {}, true);
+    // (cdk5 and the exposome: the story's weight just over and under standing inside's threshold, 0.001, and under 0.01,
+    // as the first window opens (win) and closes (wout, also with the hands): the samples at 0, 0.5 and 1 never reached a
+    // weight between, so cdk5's threshold made 0.01 passed unseen (the review of S6); the story time found by bisection
+    // on the story's own weight (standW, standB) over the window's two ramps; run last, so every earlier frame keeps
+    // the history it had)
+    const ramps = fn => { const S0 = ST.stand[0], wAt = (w, a, b, up) => { for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if ((fn(m) < w) === up) a = m; else b = m; } return (a + b) / 2; };
+      for (const w of [0.005, 0.0015, 0.0005]) {
+        story(tAt(wAt(w, S0[0], S0[1], true))); run('win' + w, 2);
+        story(tAt(wAt(w, S0[2], S0[3], false))); run('wout' + w, 2); HANDS(); run('whout' + w, 1); UNHANDS();
+      } };
     if (${key === 'cdk5'}) {
       for (const ts of [5, 10.5, 20, 35, 45, 151, 264, 383, 401]) { story(tAt(ts)); run('s' + ts, 2); }
       for (const ts of [10.5, 20, 151, 401]) { story(tAt(ts)); HANDS(); run('h' + ts, 2); XR.free = true; run('f' + ts, 1); UNHANDS(); }
@@ -658,6 +669,9 @@ const PLACE = key => `(() => { ${LIB} try {
         XR.inW = 0.00205; run(n + 'snap', 2); UNHANDS();
       };
       inside('i', 40, false); inside('ih', 20, true);
+      // (explore's ease out from 0.012 through every weight under 0.01 down to the snap at 0.002, frame by frame)
+      openScene('bioproc', false); setInside(false, false); orbit.cur = view('net', sceneCam()).slice(); orbit.to = null; XR.inW = 0.012; run('itail', 46);
+      ramps(standW);
     }
     if (${key === 'exposome'}) {
       for (const ts of [0.0002, 0.005, 10, 51, 100, 300, 493, 510]) { story(tAt(ts)); run('s' + ts, 2); }
@@ -680,6 +694,7 @@ const PLACE = key => `(() => { ${LIB} try {
       inside('i', 40, false); inside('ih', 20, true);
       close('cell'); XR.cap = 0; lastNow = 0; run('first', 3);
       W.T += 5000; run('gap', 2);
+      ramps(standB);
     }
   } finally {
     UNHANDS(); xr.isPresenting = K0.pres; XR.on = K0.on; GL.renderer.render = K0.render;
