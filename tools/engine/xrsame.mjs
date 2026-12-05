@@ -21,7 +21,9 @@
 // - the press table: for each kind of thing a story's scene press handles (PRESS below, and the first pick the sweep
 //   found, pressed still and dragged), a press through xrBegin with c.wantPress, one frame with the aim moved, xrRelease:
 //   c.press, orbit.to and held, X's scalars and a log of the story functions the press called (CALLS, wrapped by name
-//   through HOST.cur.peek; a name that cannot be rebound is printed);
+//   through HOST.cur.peek; a name that cannot be rebound is printed); (S3) also orbit.held after the press, buzz and the
+//   globe's startDrag and dragGlobe in the log, every story's press at the scene's middle and on a panel button, each
+//   still and dragged (GEN), dive's globe and story-mode ladder, pass's sea through its real hover and its globe;
 // - cdk5: a pick held, the scene switched, one frame: the tip's id and text;
 // - PRE: nmd, endo, pet once more life size; lbi with a path's ends; cdk5 standing inside; the exposome in its cloud's
 //   inside view; each followed by the same drive;
@@ -76,11 +78,31 @@ const PRE = {
 // the press table's kinds a story's scene press handles, besides the first pick the sweep finds (pressed still, and
 // dragged past the moved threshold): name, how the hover comes (hit: the story's xrSceneHit rebound to return it, for a
 // story whose pointing calls xrSceneHit; aim: a direction in the head's frame, the ray's own hover), code run first
+// (pre), between the press's frame and the drag's (mid) and after the release (post; E is the entry, for a value kept)
+// (S3) dive's ladder is pressed through the real diveLadderHit by the sweep's 'pick' and 'pick-dragged' (the first thing
+// the sweep finds is the ladder: still, it clicks; dragged, the drag's own diveLadderHit moves the target); 'ladder' and
+// 'ladder-z' are made-up hovers whose drag reads the real hit; 'ladder-story' a ladder press in story mode (nothing, and
+// no globe drag). pass's 'sea-life*' entries take the real hover: GL.lifeOn set as the story's frame sets it once the fish
+// show, the story's own xrSceneHit; 'sea-life-drop' turns the shark off between press and drag (the drag lets go). Each
+// also has a globe press, still and dragged, through its real hover (dive: the direction the sweep's third aim finds the
+// globe; pass: the globe scene with the fish off, GL.lifeOn false, aimed at the view's target where it now is: target)
+const SEA = '({ kind: "sea", point: c.d.clone().multiplyScalar(4).add(c.o) })';
+const LIFE = 'E.l0 = GL.lifeOn; GL.lifeOn = true;';
+// (pass: the globe opened and placed, its fly taken at once, as the story's frames would place it)
+const GLOBE = 'openScene("globe"); if (orbit.to) orbit.cur = orbit.to.slice(); orbit.to = null; for (let i = 0; i < 8; i++) { tick(); xrPlace(orbit.cur, 1 / 60); }';
 const PRESS = {
   dive: [{ n: 'ladder', hit: '({ kind: "ladder", z: SCALE_MARKS[2].L, mark: 2, point: c.o.clone().add(c.d) })' },
-    { n: 'ladder-z', hit: '({ kind: "ladder", z: SCALE_MARKS[3].L, mark: -1, point: c.o.clone().add(c.d) })', drag: 0.1 }],
-  pass: [{ n: 'sea-shark', pre: 'openScene("fish"); X.shark = true;', hit: '({ kind: "sea", point: c.d.clone().multiplyScalar(4).add(c.o) })' },
-    { n: 'sea-send', pre: 'X.shark = false;', hit: '({ kind: "sea", point: c.d.clone().multiplyScalar(4).add(c.o) })' }],
+    { n: 'ladder-z', hit: '({ kind: "ladder", z: SCALE_MARKS[3].L, mark: -1, point: c.o.clone().add(c.d) })', drag: 0.1 },
+    { n: 'ladder-story', pre: 'APP.mode = "story";', hit: '({ kind: "ladder", z: SCALE_MARKS[2].L, mark: 2, point: c.o.clone().add(c.d) })', post: 'APP.mode = "explore";' },
+    { n: 'globe', aim: [0.25, -0.15, -1.2] }, { n: 'globe-dragged', aim: [0.25, -0.15, -1.2], drag: 0.1 }],
+  pass: [{ n: 'sea-shark', pre: 'openScene("fish"); X.shark = true;', hit: SEA },
+    { n: 'sea-send', pre: 'X.shark = false;', hit: SEA },
+    { n: 'sea-life', pre: 'X.shark = true; ' + LIFE, aim: [0.3, 0.3, -1], post: 'GL.lifeOn = E.l0;' },
+    { n: 'sea-life-drop', pre: 'X.shark = true; ' + LIFE, mid: 'X.shark = false;', aim: [0.3, 0.3, -1], post: 'GL.lifeOn = E.l0;' },
+    { n: 'sea-life-send', pre: 'X.shark = false; ' + LIFE, aim: [0.3, 0.3, -1], post: 'GL.lifeOn = E.l0;' },
+    { n: 'sea-other', pre: 'openScene("globe");', hit: SEA },
+    { n: 'globe', pre: 'E.l0 = GL.lifeOn; GL.lifeOn = false; ' + GLOBE, target: true, post: 'GL.lifeOn = E.l0;' },
+    { n: 'globe-dragged', pre: 'E.l0 = GL.lifeOn; GL.lifeOn = false;', target: true, drag: 0.1, post: 'GL.lifeOn = E.l0;' }],
   flock: [{ n: 'sky', aim: [0.3, 0.3, -1] }],
   robots: [{ n: 'floor', aim: [0.2, -1, -0.8] }],
   tutorial: [{ n: 'floor', aim: [0, -1, -0.5] }],
@@ -89,7 +111,15 @@ const PRESS = {
 // the room, in the story's scope): the tutorial's second node (its network shows in explore mode)
 const PICKAT = { tutorial: 'GL.sets.guide.group.localToWorld(new THREE.Vector3(...GL.sets.guide.anchors.node1()))' };
 // the story functions a press may call, logged by name (a name the story does not have is skipped)
-const CALLS = ['diveTarget', 'diveLadderClick', 'steerRay', 'sendShark', 'sendFalcon', 'crumbsOut', 'sendSignal', 'xrClickProtein', 'xrClickGene', 'xrClickPick', 'choosePick'];
+// (S3: also buzz, so its place among the calls shows, startDrag and dragGlobe, the globe's own path, and renderAll; the
+// controller pressing is logged as ['c', its press's kind], the rest of an argument as it is)
+const CALLS = ['diveTarget', 'diveLadderClick', 'steerRay', 'sendShark', 'sendFalcon', 'crumbsOut', 'sendSignal', 'xrClickProtein', 'xrClickGene', 'xrClickPick', 'choosePick', 'buzz', 'startDrag', 'dragGlobe', 'renderAll'];
+// (S3) entries every story gets after its own: a press at the scene's middle, still and dragged (whatever kind the hover
+// there is: a kind no story function of S3 handles in most stories), and a press on a button of the story's panel (the
+// first button of the main panel, else the foot bar, with no slider), still and dragged, let go after the aim has moved
+// off the panels (away: one more frame held there), so no button's action runs; a panel press is recorded as its kind,
+// id, slider flag and moved
+const GEN = [{ n: 'middle' }, { n: 'middle-dragged', drag: 0.1 }, { n: 'panel', panel: true, away: true }, { n: 'panel-dragged', panel: true, drag: 0.02, away: true }];
 const METHODS = [['fish', 'steer'], ['robots', 'crumbs'], ['flock', 'falcon']];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
 const serve = dir => new Promise(res => {
@@ -290,10 +320,17 @@ const EX = (key, keep) => `(() => { ${LIB} try {
   orbit.cur = orbit.to ? orbit.to.slice() : orbit.cur; orbit.to = null;
   // the press table
   const LOG = [], WR = [];
-  const logArgs = a => js(a);
+  const logArgs = a => Array.from(a, x => (x === c ? ['c', c.press ? c.press.kind : null] : js(x)));
+  const pj = p => (p && p.kind === 'panel' ? { kind: 'panel', id: p.id, slider: !!(p.r && p.r.drag), moved: js(p.moved) } : js(p));
+  // a point on the first button (no slider) of the main panel, else the foot bar, in the room: the middle of the region
+  const panelPt = () => { for (const P of [XR.main, XR.foot]) { if (!P || !P.mesh || !P.mesh.visible) continue;
+    const g = P.mesh.geometry.parameters;
+    for (const q of P.regions) { const x = q.x + q.w / 2, y = q.y + q.h / 2; if (!q.fn || q.drag || P.at(x, y) !== q) continue;
+      P.mesh.updateWorldMatrix(true, false); return P.mesh.localToWorld(V((x / P.w - 0.5) * g.width, (0.5 - y / P.h) * g.height, 0)); } }
+    return null; };
   ${CALLS.map(n => `try { if (typeof ${n} === 'function') { const o = ${n}; ${n} = function (...a) { LOG.push(['${n}', logArgs(a)]); return o.apply(this, a); }; WR.push(() => { ${n} = o; }); } } catch (e) { NOWRAP.push('${n}'); }`).join('\n  ')}
   for (const [s, m] of ${JSON.stringify(METHODS)}) { const S = GL.sets[s]; if (S && typeof S[m] === 'function') { const o = S[m]; S[m] = function (...a) { LOG.push([s + '.' + m, logArgs(a)]); return o.apply(this, a); }; WR.push(() => { S[m] = o; }); } }
-  const PR = ${JSON.stringify(PRESS[key] || [])}.map(e => Object.assign({}, e));
+  const PR = [...${JSON.stringify(PRESS[key] || [])}, ...${JSON.stringify(GEN)}].map(e => Object.assign({}, e));
   if (found) { PR.unshift({ n: 'pick', found: true }, { n: 'pick-dragged', found: true, drag: 0.1 }); }
   O.presses = {};
   const sh0 = typeof xrSceneHit === 'function' ? xrSceneHit : null;
@@ -304,16 +341,21 @@ const EX = (key, keep) => `(() => { ${LIB} try {
       if (E.pre) eval(E.pre);
       at = V(0, 0, 0);
       let base;
-      if (E.found) { look(pos(), found.d); base = pos().add(found.d); }
+      if (E.panel) { xrUpdate({}); const q = panelPt(); R.button = !!q; if (!q) throw new Error('no panel button'); aimAt(q); base = q; }
+      else if (E.target) { GL.world.updateMatrixWorld(true); const q = XR.target.clone().applyMatrix4(GL.world.matrixWorld); aimAt(q); base = q; }
+      else if (E.found) { look(pos(), found.d); base = pos().add(found.d); }
       else if (E.aim) { aim(...E.aim); base = pos().add(V(...E.aim).applyQuaternion(HQ())); }
       else { aimAt(wc); base = wc.clone(); }
       if (E.hit) { const make = eval('(c => ' + E.hit + ')'); xrSceneHit = make; }   // (in the story's scope: its names)
       frm(); R.hover = ctl();
-      c.wantPress = true; frm(); R.press = js(c.press);
-      aimTurn(base, E.drag || 0.01); frm(); R.drag = js(c.press);
-      xrRelease(c); R.after = js(c.press);
+      c.wantPress = true; frm(); R.press = pj(c.press); R.heldP = orbit.held;
+      if (E.mid) eval(E.mid);
+      aimTurn(base, E.drag || 0.01); frm(); R.drag = pj(c.press);
+      if (E.away) { aim(1, 0.2, 0.3); frm(); R.away = [pj(c.press), c.hover ? c.hover.kind : null]; }
+      xrRelease(c); R.after = pj(c.press);
     } catch (e) { R.err = String(e).slice(0, 160); }
     if (E.hit && sh0) xrSceneHit = sh0;
+    try { if (E.post) eval(E.post); } catch (e) { R.postErr = String(e).slice(0, 160); }
     c.press = null; c.wantPress = false;
     R.to = orbit.to ? ra(orbit.to) : null; R.held = orbit.held; R.X = scalars(X); R.log = LOG.slice();
     O.presses[E.n] = R;
