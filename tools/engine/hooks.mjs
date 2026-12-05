@@ -76,14 +76,14 @@ export const STATED = {
 // the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer
 // replaced: take it out, the list only shrinks). Corrected against the tree after S0 and v282 (lbi in the form): the
 // plan's list plus pass:_xs and tutorial:_xo, scratch vectors of their own whose names the label sampler's part (_xsm)
-// declares too (neither story takes it); cdk5's xrCap is its own cap (v282), dive's and zoom's xrCap fill the hook
+// declares too (neither story takes it); cdk5's xrCap is its own cap (v282), dive's and zoom's xrCap fill the hook. S4:
+// flock's, robots' and the tutorial's xrPoint shared (each fills xrSceneHit; robots states xrDot), the tutorial's
+// scratch vector renamed _xgo in its fill-in
 export const TODO = {
   e5_xr: [
     'cdk5:xrPlace', 'cdk5:xrCap',
     'exposome:xrPlace',
     'pass:_xs',
-    'robots:xrPoint',
-    'tutorial:xrPoint', 'tutorial:_xo',
   ],
   e6_panels: [
     'airports:xrHint', 'airports:sigFoot', 'proteins:xrHint', 'proteins:sigFoot', 'spatial:xrHint', 'spatial:sigFoot',

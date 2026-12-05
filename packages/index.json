@@ -638,15 +638,15 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "robots.robots",
-      "needs": 284,
+      "needs": 285,
       "engine": 1,
-      "fp": "d1b8cfa1cf2a08f5",
-      "bytes": 1097763,
+      "fp": "e4ba84c035f0c84e",
+      "bytes": 1095700,
       "files": {
         "audio/narration.mp3": "7b766e4d5f6856c9",
-        "main.js": "5822c3f0989673ef",
+        "main.js": "43f9c2466a9baf28",
         "minis.js": "f3be0659550df328",
-        "story.json": "230d4b77be90923c"
+        "story.json": "506e0f5046cf7f78"
       }
     },
     {
@@ -670,15 +670,15 @@
       "minis": "minis.js",
       "icon": "tutorial.guide",
       "intro": true,
-      "needs": 284,
+      "needs": 285,
       "engine": 1,
-      "fp": "ad4dd87f626d087e",
-      "bytes": 1864729,
+      "fp": "a3076f97b0ab1947",
+      "bytes": 1862558,
       "files": {
         "audio/narration.mp3": "02d8cefbeb8a6a18",
-        "main.js": "917850d4ea3cabc4",
+        "main.js": "eb6256c48cb328a0",
         "minis.js": "072fb82351997e7f",
-        "story.json": "1c3a42318dc4ff67"
+        "story.json": "57482e70b999566c"
       }
     },
     {

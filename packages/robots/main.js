@@ -2876,57 +2876,26 @@ function xrPressOwn(c, h) {
   return true;
 }
 //#use xrRelease xrReleaseScene~2 xrGrab xrGrabScene~2 _gq carry xrCarryScene xrResize
-function xrPoint(c, dt) {
-  const g = c.g;
-  if (!c.src || !g.visible) { c.hover = null; c.dot.visible = false; xrLetGo(c); return; }   // (a controller gone lets go)
-  c.o.setFromMatrixPosition(g.matrix);
-  c.d.set(0, 0, -1).transformDirection(g.matrix);
-  let hit = null, dist = 2.5;
-  // panels first: they are drawn on top of everything
-  XR.raycaster.set(c.o, c.d);
-  // (the panels on show gathered into one kept array and their hits into another, each frame: no new arrays or closures)
-  const pv = XR.pvis || (XR.pvis = []), hs = XR.phits || (XR.phits = []);
-  pv.length = 0; hs.length = 0;
-  for (const m of XR.panelMeshes) if (m.visible) pv.push(m);
-  XR.raycaster.intersectObjects(pv, false, hs);
-  // then the shared room's own things (its panel, the other stations, a calibration), if nearer than a panel
-  const sh = HOST.collab.ray(c.i, c.o, c.d, hs.length ? hs[0].distance : Infinity);
-  if (sh && sh.panel && XR[sh.panel]) { const P = XR[sh.panel]; hit = { kind: 'panel', P, x: sh.u * P.w, y: (1 - sh.v) * P.h, point: sh.point, menu: true }; dist = sh.dist; }   // (this panel in the shell's menu, its Story tab)
-  else if (sh) { hit = sh; dist = sh.dist; }
-  else if (xrAway()) hit = null;   // away from its station in a shared room: nothing of the story to point at
-  else if (hs.length) {
-    const h = hs[0];
-    let P = null;
-    for (const q of XR.panels) if (q.mesh === h.object) { P = q; break; }
-    hit = { kind: 'panel', P, x: h.uv.x * P.w, y: (1 - h.uv.y) * P.h, point: h.point };
-    dist = h.distance;
-  } else if (!XR.stories && GL.world.visible) {
-    // the floor: where the ray meets it, in the set's frame (the dot lies on the floor there)
-    const F = GL.sets.robots;
-    _sm.copy(F.group.matrixWorld).invert();
-    const fp = F.floorPoint(_xa.copy(c.o).applyMatrix4(_sm).toArray(), _xb.copy(c.d).transformDirection(_sm).toArray());
-    if (fp) {
-      const w = F.group.localToWorld(_xc.set(fp[0], 0.005, fp[1]));
-      hit = { kind: 'floor', x: fp[0], z: fp[1], point: w.clone() };
-      dist = w.distanceTo(c.o);
-    }
-  }
-  c.hover = hit;
-  // a soft tick as the ray comes onto a button of the story's panels (as on the shell's menu)
-  const hr = hit && hit.kind === 'panel' && hit.P.at(hit.x, hit.y), hk = hr && hr.fn ? XR.panels.indexOf(hit.P) + '.' + hr.id : '';
-  if (hk && hk !== c.hk) sfxPlay('hover', 'world', hit.point);
-  c.hk = hk;
-  if (c.wantPress && !trigOnly(c)) { c.wantPress = false; xrPress(c); }   // (a controller carrying the panel: its trigger only swaps the sticks, trigOnly)
-  if (c.grab) carry(c, dt);
-  if (c.press && c.press.kind === 'panel' && c.press.r.drag && hit && hit.kind === 'panel' && hit.P === c.press.P) c.press.r.drag(hit.x, hit.y);
-  c.ray.scale.z = dist;
-  if (hit) {
-    c.dot.visible = true;
-    c.dot.position.copy(hit.point);
-    if (hit.kind === 'floor') { c.dot.quaternion.setFromAxisAngle(_xX, -Math.PI / 2); c.dot.scale.setScalar(0.008 * Math.max(0.5, c.dot.position.distanceTo(XR.head))); }
-    else { c.dot.lookAt(XR.head); c.dot.scale.setScalar(0.005 * Math.max(0.3, c.dot.position.distanceTo(XR.head))); }
-  } else c.dot.visible = false;
+// the floor while the world shows: where the ray meets it, in the set's frame (S4: the shared xrPoint asks this once no
+// panel is nearer; the ray as long as the distance to it)
+function xrSceneHit(c) {
+  if (!GL.world.visible) return null;
+  const F = GL.sets.robots;
+  _sm.copy(F.group.matrixWorld).invert();
+  const fp = F.floorPoint(_xa.copy(c.o).applyMatrix4(_sm).toArray(), _xb.copy(c.d).transformDirection(_sm).toArray());
+  if (!fp) return null;
+  const w = F.group.localToWorld(_xc.set(fp[0], 0.005, fp[1]));
+  return { kind: 'floor', x: fp[0], z: fp[1], point: w.clone(), dist: w.distanceTo(c.o) };
 }
+//#use xrPoint xrDrag
+// the dot lies flat on the floor (S4: the shared xrPoint draws any other dot facing you)
+function xrDot(c, hit) {
+  if (hit.kind !== 'floor') return false;
+  c.dot.quaternion.setFromAxisAngle(_xX, -Math.PI / 2); c.dot.scale.setScalar(0.008 * Math.max(0.5, c.dot.position.distanceTo(XR.head)));
+  return true;
+}
+// the thumbsticks spin and zoom nothing here: a live room on the floor round you (S4)
+function xrSticks() { return false; }
 
 //#use _xUp xrBegin
 // the room (once the head is known: a virtual room is placed round it), then the world on it
