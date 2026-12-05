@@ -468,8 +468,8 @@ moment `'reset'`: the shared `xrOnReset(ev)` (the reference space's reset listen
 sets `XR.needRecenter` and then calls each `xrOn('reset', fn)` with the event; robots hears it (`XRR.reset` and the
 event's transform kept in `XRR.move`, so its room carries the gang along), the same statements in the same order as its
 own `xrOnReset` had; every other story hears nothing, and its reset does what it did. Proof, against the commit before
-the slice: `progdiff.mjs` (cdk5 15, endo 15, nmd 21, pet 15, lbi 19, robots 7, tutorial 2 lines; the other stories the
-shared parts' changed lines), `xrsame.mjs --exact` (extended first: the tip across its 100 ms rule, `xrMinD` for every
+the slice: `progdiff.mjs` (cdk5 17, endo 17, nmd 23, pet 17, lbi 21, robots 7, tutorial 2 lines; another story that takes
+the changed shared parts, micro, 16 lines: only those parts), `xrsame.mjs --exact` (extended first: the tip across its 100 ms rule, `xrMinD` for every
 scene life size off and on, Zoom from every view, `xrStars` from dirty stars, the reset from a dirty state) and its
 `--b-texts`, and `panelsame.mjs`: 0 values differ over the 25 stories it can open. hooks.mjs: TODO 48 → 35.
 
