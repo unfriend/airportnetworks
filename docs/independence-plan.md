@@ -199,6 +199,22 @@ listed. After S1 it holds 48 pairs (e5 and e6), after S2 35.
   keeps that story's `xrPlace`, listed in `OWN`. Proof: xrsame `--exact` 0 differ (seated and moved head, the clock, the
   story samples, cdk5 inside, the cloud chapter) and pretend-headset pictures pixel-equal. On the Quest: `bench.mjs
   whole cdk5` and `whole exposome`; standing inside both untested until worn.
+  **Done (networks-v287, 5 December 2026), the slices complete.** The owner: "if possible just bring these stories to
+  the common standard, are the special moves even needed? if not just integrate them as is and say so, also ok", and
+  of cdk5 "make it 1.2m, remove the keeping it 0.35 from head". Two steps, proved apart. Step K, the asked changes in the
+  stories' own `xrPlace`: cdk5's map 1.2 m in front (`XR_DC` 1.3 gone, 10 cm nearer) and its own size limit gone (it
+  never bound in the story; in explore a close zoom now grows to about 4 to 5.5 m across, where it was held at about
+  2 m); the exposome takes the frame's dt (the shared `frame` passes it; its clock `XR.inT` gone) and cdk5's ray-ball line
+  while the weight is over 0.5; xrsame against v286 shows only those groups, the 23 other stories 0. Step M, the move:
+  the shared `xrPlace` reads the stated `xrSize(d)` and `xrHitR(d)` (cdk5's map's law and reach, which stayed: the
+  standard would have resized nearly every chapter) and ends with `xrStand(dt)`, whose inside view the new part
+  `xrStandIn` blends the pose to (the blend both stories had line for line, `XR_IN` m a unit); none of the plan's
+  `xrClock`, `XR_DC`, `xrScale`, sixth `xrCap` argument or `xrPlaceMore` was needed. Proof against step K: xrsame
+  `--exact` 0 differ over the 25 openable stories (its placing block: story and explore frames of each story's own
+  frame, cdk5 and the cloud before, during and after standing inside, at another size, moved, turned and free), also
+  with `--b-texts` (step K's texts and v286's), panelsame 0, progdiff only the moved and guarded lines, a deliberate
+  change on each side of each new branch; the left-eye pictures the same. `TODO` 3 → 0, `OWN` empty. The Quest runs
+  (`whole cdk5`, `whole exposome`) and standing inside stay untested until worn.
 
 Facts checked for this plan:
 - A story gets engine parts only by name. parts.mjs:28-33 pastes the names listed in a story's `//#use` lines (hello's e5_xr.js has 9 such lines). Commit 899b720 (v270) had to edit 90 files to add one list line to every story.

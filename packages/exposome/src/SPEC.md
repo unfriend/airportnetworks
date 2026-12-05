@@ -394,10 +394,13 @@ so in its report: the integration bumps `COLLAB_V` (and `FORMAT` in `shared.js` 
 - Not life size (`"life": false`): every set floats in front of you at the default size (`xrPlace`, `xrCap`); the grip
   moves and turns the scene (template behaviour). Chapter 1's "you stand inside the cloud": on a screen the camera
   goes inside (`cam: inside`); in a headset *suggested* as the CDK5 story does (standing inside by scale: the cloud set
-  large, the head at its centre), no keepClear on points.
+  large, the head at its centre), no keepClear on points. Since v287 both stand you inside with the engine's
+  `xrStandIn`: this story states `xrStand(dt)` (its weight, `XR.inW`, by story time in the chapters cloud and end, eased
+  with From inside in explore, and the cloud's inside view) and `XR_IN` (1.25 m a unit); the frame passes `xrPlace` its
+  time, where its own `xrPlace` kept a clock of its own.
 - `keepClear` (no close view nearer than 0.35 m): `cell`, `ppi` and `globe` export it; `e5_xr.js` takes the engine's
-  `xrCap~2` (with `XR_NEAR`, `xrSampler`, `xrPrep`, `xrClear`) and calls it with the frame's time, as the engine's
-  `xrPlace` does; the sampling (`xrPrep`) runs from `frameFloor` (this story keeps the engine's plain `frame`, which
+  `xrCap~2` (with `XR_NEAR`, `xrSampler`, `xrPrep`, `xrClear`), which the engine's `xrPlace` calls with the frame's
+  time; the sampling (`xrPrep`) runs from `frameFloor` (this story keeps the engine's plain `frame`, which
   calls neither). The interactome's points move in their shaders, so `ppi` adds a hidden stand-in (every protein in the
   cell and sorted) for the sampling. The cloud, which you stand inside, is not keepClear, and since 3 December 2026
   (the owner: "i want to see the networks up close") nothing of it fades near your head (until then its shader faded

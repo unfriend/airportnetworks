@@ -731,6 +731,26 @@ narration heard from out of the circle, the locks and the People toggle in use.
   end of an engine file that ended in a `//#use` line (`docs/agents/shell.md`, "Stories put together when they open").
   Lbi stays whole: its build pastes the kit under a head comment of its own, which the shell's kit does not have.
 
+### Placing shared, the last slice (networks-v287)
+- 5 December 2026, the owner, of the two stories that still placed their scene with their own `xrPlace` (the CDK5 story
+  and the exposome, each able to stand you inside its scene): "if possible just bring these stories to the common
+  standard, are the special moves even needed? if not just integrate them as is and say so, also ok", and, of the CDK5
+  story: "switch that sticks, make it 1.2m, remove the keeping it 0.35 from head as we already removed in the other
+  stories". A check (a history, the numbers against the standard, a skeptic) settled each piece:
+  - the map 1.2 m in front like every scene (its 1.3 m went: 10 cm nearer in every chapter) and its own size limit gone
+    (it never bound in the story; in explore a close zoom now grows on, to about 4 to 5.5 m across, where it was held at
+    about 2 m);
+  - its size law (`XR_UNIT`, closer views bigger by (d0/d)^0.6) and its ray's ball (the map's reach) stayed, as the
+    stated `xrSize` and `xrHitR`: the standard law would have changed the size of nearly every chapter (the default view
+    1.65 times smaller, the near side 0.35 m from the eyes in four chapters, far more of the map behind the panel);
+  - standing inside (the map in its first chapter and with Stand inside, the exposome's cloud in its chapters cloud and
+    end and with From inside) stayed and became one shared part, `xrStandIn`, which the two stories had line for line;
+    each states `xrStand`, its weight and inside view its own way; the exposome took the CDK5 story's ray-ball line while
+    the weight is over 0.5 (nothing visible) and the frame's dt in place of its own clock.
+  So a person sees two changes, both in the CDK5 story; every other value of the 26 stories was proved the same
+  (`tools/engine/xrsame.mjs`, its placing block). With it the independence plan's slices are complete: no story keeps
+  its own copy of a shared headset or panel part (`tools/engine/hooks.mjs`: TODO and OWN empty).
+
 ### The muscle story
 - The authors' analysis files were removed from the repository on 3 November 2026 (`ikerdata/` in its history).
 

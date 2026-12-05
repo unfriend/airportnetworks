@@ -248,7 +248,7 @@ the second: cdk5, dive, endo, exposome, flock, landing, nmd, pass, pet, ppicell,
 whose kit's head comment of its own became the shared kit's (its program differs from its old `main.js` by that comment
 line and two blank lines). No built story is built whole any more.
 
-### What a story fills, states and hears (slices S1 to S5)
+### What a story fills, states and hears (slices S1 to S6)
 
 A story put together when it opens changes what the shared headset code (`tools/engine/e5_xr.js`) and panel code
 (`e6_panels.js`) do for it in three ways, never by replacing a part it does not mean to (the owner, 4 December 2026:
@@ -300,6 +300,16 @@ every story gets a better part with no change on its side):
   `name(n)` for the tab strip: 24, 10, 88, 34 and the name in `TABS`); `storyElDrawn(P, el, b)` after each element of
   the story pane and `drawStoryEnd(ctx, P, x, y, W)` under its last. The tab is still picked by the story's own `pickTab`
   and its pane drawn by its own `drawTabPane`.
+- It states how its scene is placed (since S6, v287; read by the shared `xrPlace` every frame in a headset):
+  `xrSize(d)` (the scene's scale for the view's distance, before `XR.size`; else `XR.baseR` x clamp((3.6 / d)^0.85,
+  0.12, 10); cdk5 its map's law), `xrHitR(d)` (the ray's ball in scene units; else 1.15 d / 3.6; cdk5 the map's reach)
+  and `xrStand(dt)` (run last: brings the weight of standing inside, `XR.inW` 0 to 1, up to date and returns the inside
+  view to stand in, or false; take the part `xrStandIn` with it, which blends the pose to that view: the view's camera
+  point at your eyes, `XR_IN` m a unit, a number, else 1.25, the ray's ball to 3 units; it never writes the view; cdk5's
+  map, the exposome's cloud). `xrPlace` sets `XR.target` and `XR.globeBase` before `xrCap` and the pose before `xrStand`.
+  Never put the weight or the view in `collab.state()`.
+Since S6 no story replaces a shared part of `e5_xr` or `e6_panels` other than to fill a hook (hooks.mjs: `TODO` and `OWN`
+empty).
 The typeof rule: a part reads a stated name only with `typeof <name>` on the same line and its default inline
 (`typeof XR_NEAREST === 'number' ? XR_NEAREST : ...`; a function: `typeof f === 'function' ? f(...) : ...`), because
 `assemble()` pastes only the parts a story names (an older text on a newer `engine.js` would miss a default kept as a part

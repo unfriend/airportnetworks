@@ -2,7 +2,7 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 37: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (13.3 KB)
-- 160: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (13.6 KB)
+- 160: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (13.7 KB)
 - 286: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
 - 326: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
 - 398: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
@@ -13,20 +13,20 @@
 - 568: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
 - 616: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
 - 680: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 752: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (10.6 KB)
-- 852: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 938: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1021: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1089: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1139: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1193: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (7.8 KB)
-- 1265: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1319: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1346: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1419: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1470: A free head (v280 to v282) (2.8 KB)
-- 1499: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (21.3 KB)
-- 1718: From CLAUDE.md (6.4 KB)
+- 752: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.1 KB)
+- 855: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 941: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1024: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1092: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1142: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1196: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1270: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1324: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1351: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1424: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1475: A free head (v280 to v282) (3.2 KB)
+- 1507: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (21.3 KB)
+- 1726: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -195,7 +195,7 @@ was meant to change (`tools/engine/same.mjs` against the tree before: every paus
 and phone). A story whose version is really different keeps its own (life size: flock, robots, pass; the design room;
 lbi and nmd's index-based picking; pass's languages). `node tools/engine/parts.mjs` shows who shares what.
 
-- Headset (`e5_xr`): `xrPlaceLife(v)` (nmd's tower, endo's gap, pet's scanner, dive; since slice S1 the flock, robots and the tutorial too, which replaced `xrPlace` before), `xrCap` (nmd and endo keep clear),
+- Headset (`e5_xr`): `xrPlaceLife(v)` (nmd's tower, endo's gap, pet's scanner, dive; since slice S1 the flock, robots and the tutorial too, which replaced `xrPlace` before; since v287 no story replaces `xrPlace`: cdk5 states `xrSize`, `xrHitR`, `xrStand`, and it and the exposome take `xrStandIn`), `xrCap` (nmd and endo keep clear),
   `xrLifeHome` (pass), `xrLabelH` (label height: pet, pass, and the life-size three), `xrLetGo`, `xrPressScene`,
   `xrReleaseScene`, `xrGrabScene`, `xrCarryScene` (what the trigger and grip do to the scene: globe drag by default;
   the sea, the falcon, crumbs, miniatures), `xrSceneHit` and `xrBallHit` (what a ray hits), `xrDrag`, `xrSticks`,
@@ -769,8 +769,9 @@ lists them). `packages/cdk5/src/SPEC.md` is the builder's brief (its rework; the
 - Brought onto today's engine (v189) by a three-way merge of its engine files (the fork's soil engine, the fork's CDK5
   engine, today's `packages/soil/src/engine/`): the story's own lines kept, every other line a `//#use` of the shared
   parts. Its own beyond the soil story's: `key` (authored seconds times `K_T`, 0.9), `DEF_MORE`, `LIN` and `MORPH`
-  empty; `xrPlace` and its own `xrCap` (the default size, 0.35 m from the eyes by `XR_BOUND`, standing inside by
-  `XR.inW`); the tip, the pick and the nearest view in the net's frame (explore's scenes are not sets: `X.scene` is one
+  empty; its placing (since v287 the engine's `xrPlace` and `xrStandIn`; the story states `xrSize`, its map's law,
+  `xrHitR`, the map's reach by `XR_BOUND`, `xrStand` and `XR_IN`; no limit near the head; until v287 its own `xrPlace`
+  1.3 m away and a cap keeping the map 0.35 m from the eyes); the tip, the pick and the nearest view in the net's frame (explore's scenes are not sets: `X.scene` is one
   of `CDATA.SCENES`), since S2 the shared `xrTip`, `xrBallHit` and `xrMinD` reading `XR_PICK_SET` and `XR_MIN_SET`
   (`'net'`) and `XR_MIN_SKIP` (`'inside'`); `frame` (the shared one with explore's views from `sceneCam()` in the net set, and `XR.scene`,
   `XR.inW`, `XR.inV` set each frame); its footer's signature and Whole scene (Stand inside), since S5 the shared `sigFoot` and
@@ -807,9 +808,11 @@ lists them). `packages/cdk5/src/SPEC.md` is the builder's brief (its rework; the
   CDK5 with p35's gripping part (1H4L, docking), calpain-1's core (1ZCM), BDNF (1BND), NTRK2's domain d5 (1HCF),
   SEMA4D and PLXNB1 (3OL2), mouse NPAS4 (7XI3), a Tau filament (5O3L); p39 a ball (replaced on 30 November 2026,
   below). Every number from `CDATA` (`FACTS`).
-  In a headset the first chapter stands you inside the map (`XR.inW`, the map's middle at your eyes, 1.25 m a unit),
-  then it floats in front of you at 0.5 m a unit, its scale capped so no point comes within 0.35 m of the eyes
-  (`XR_BOUND`).
+  In a headset the first chapter stands you inside the map (`XR.inW` by `standW`, `ST.stand`, in chapter 0 only: the
+  map's middle at your eyes, 1.25 m a unit, about 3 m across round you), then it floats 1.2 m in front of you like every
+  scene, at 0.5 m a unit in the story; explore's closer views make it bigger by (d0/d)^0.6, a sixth to 6 times, with no
+  limit near your head since v287 (the owner, 5 December 2026: about 4 to 5.5 m across at the closest zoom, where it was
+  held at about 2 m); Stand inside eases it round you (its frame keeps the weight, on a page too: `collabView` reads it).
 - Every protein as balls (30 November 2026, the owner: "use the balls from the crowd sample to add all the proteins,
   replacing all the proteins so far and adding new ones for each of the subnetworks", "do them all in fine, cut the
   uncertainties"; `src/SPEC.md` "A structure for every node of the small subnetworks", manifest `sets/core.md` "The
@@ -1235,7 +1238,9 @@ nine minutes and fifty seconds (`NARRATION_SYNC` provisional until the voice is 
   story's distance in, `sets/near.js`; the cost is frame time close up, "Frame time in a headset"); `cell`, `ppi` and `globe` keep clear (`keepClear`: the engine's `xrCap~2` with the
   frame's time and its sampling, `xrPrep`, run from `frameFloor` since this story keeps the engine's plain `frame`; the
   interactome's points move in their shaders, so `ppi` keeps a hidden stand-in of every protein in the cell and sorted
-  for the sampling). Untested on a headset. (After v226, 27 November 2026) The cloud's and the globe's draw hooks read
+  for the sampling); the stand inside the cloud is the engine's `xrStandIn` since v287 (the story states `xrStand(dt)`,
+  its weight and the cloud's inside view, and `XR_IN`; before, its own `xrPlace` with a clock of its own). Untested on a
+  headset. (After v226, 27 November 2026) The cloud's and the globe's draw hooks read
   the camera only from its `matrixWorld`: v212 to v226 the cloud called `camera.getWorldDirection`, which on three.js
   r128's eye camera (its pose only in its matrix) put both eyes at the space's origin for all drawn after it, the
   owner's "beams way lower than the hands, the exposome stuck to my head" (smoke: `<key>: draw hooks leave a headset's eye camera where it is`).
@@ -1472,17 +1477,20 @@ the table without a rebuild here.
 - **What the fit is.** In a headset a close view would bring a scene right up to your eyes. So its scale is capped: no
   part that keeps clear comes nearer than 0.35 m to one point. Endo, nmd and the exposome do it by the sampled
   keep-clear (`keepClear` on their sets, `xrCap~2`, `XR_NEAR`, the sampler `xrPrep` and its load step, `xrClear` in
-  `tools/engine/e5_xr.js`); the dive (In a ball), zoom and cdk5 by caps of their own (`src/engine/e5_xr.js`: a reach of
-  `ZXR.reach` view units, cdk5's `XR_BOUND`).
+  `tools/engine/e5_xr.js`); the dive (In a ball) and zoom by caps of their own (`src/engine/e5_xr.js`: a reach of
+  `ZXR.reach` view units). cdk5 has no cap since v287 (the owner, 5 December 2026: "remove the keeping it 0.35 from head
+  as we already removed in the other stories"): its closest zoom is what its view asks, and a head coming in changes
+  nothing there either. Standing inside (cdk5's map, the exposome's cloud: the engine's `xrStandIn`) is left alone by the
+  fit: you are meant to be inside.
 - **What it is fitted to (v282).** The point is where your head was when the scene was placed: the rig's origin, since
   `xrRecenter` (a session's start, Recenter, a new wearer) sets `GL.rig` at the head, and an anchor's Place again does
   the same. The scene is taken where the story puts it (`XR.globeBase`, facing that point, the view's turn), not where
   your hands moved or turned it; the size your hands give (`XR.size`) multiplies what comes out. So standing where you
   were placed every close view measures as in v279 (endo's receptors 0.39, nmd's sarcomere 1.62, the exposome's cell
-  0.86, the dive in a ball 0.43, zoom 0.62, cdk5 0.83), and a head that then leans in or walks in changes neither the
+  0.86, the dive in a ball 0.43, zoom 0.62; cdk5 0.83 until v287, 1.74 since), and a head that then leans in or walks in changes neither the
   scale nor the place. The fit still follows the view as it changes (quick in, slow out). `xrClear` is run again only
   when the view or the sets on show change, or every 0.2 s for parts that move (`XR.fit`), not each frame. cdk5's cap
-  never read the head (it took the eyes at the placement distance), so it is v279's unchanged.
+  (until v287) never read the head (it took the eyes at the placement distance).
 - **What was tried and taken back.** The owner, 4 December 2026, after trying v279: "some stories like all the way in
   have something built in that moves things away when one comes close with the headset, i do not want that ever since
   all the things should be freely explorable". v280 took the fit out altogether (close views came up at full size, the
@@ -1494,7 +1502,7 @@ the table without a rebuild here.
   them, and only takes the live head out of the fit.
 - **Why.** What moved away was the fit following the head: in v279 a head 0.8 m into a close view shrank the scene to
   about a ninth (the dive and zoom) or a fifth (nmd), and 1.5 m in to a twentieth. The fades near the eye are how a story looks close up;
-  the owner wants them. The smoke block `free head` checks both halves.
+  the owner wants them. The smoke block `free head` checks both halves (and that cdk5's closest zoom is unfitted).
 
 ## Frame time in a headset: what cost frames and the rule each left (v234 to v237)
 

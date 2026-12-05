@@ -6,50 +6,50 @@
   - 149: The headset's eyes are the shell's (v228) (4.7 KB)
 - 195: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
 - 246: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 261: Stories put together when they open (the engine in the shell, v276) (28.0 KB)
-  - 383: What a story states and what it hears (v277) (15.0 KB)
-- 534: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 579: Loading, and taking over a headset session (3.1 KB)
-- 611: The start screen and the address (25.9 KB)
-- 845: Repeat and the slideshow (3.6 KB)
-- 883: Placement in the headset (4.4 KB)
-- 926: Labels, cards, free moving and subtitles (3.9 KB)
-- 963: The frame rate and the refresh rate (4.6 KB)
-- 1005: Automatic quality (4.0 KB)
-- 1043: Sharp text: the modes (4.0 KB)
-- 1083: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 1137: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1163: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1218: Moving with the sticks (5.3 KB)
-- 1268: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1315: The sticks while carrying (v270) (6.2 KB)
-- 1373: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1460: Focus mode (3.4 KB)
-- 1492: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1551: Panels per story (1.4 KB)
-- 1572: Developer mode (`HOST.dev`) (4.5 KB)
-- 1615: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1696: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1741: The two sound switches and the narration switch (4.4 KB)
-- 1794: What plays when, and the background (2.3 KB)
-- 1827: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1860: Sounds inside the stories (phase 2) (4.5 KB)
-- 1902: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 1953: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2016: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 2047: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2079: Run logs (*Record a run*) (7.0 KB)
-  - 2144: Reading notes in a headset (v148) (2.4 KB)
-- 2170: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2300: The headset bench (`HOST.bench`, `bench.js`, v232) (25.3 KB)
-- 2534: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2578: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2643: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2687: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2774: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2840: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2948: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3039: From CLAUDE.md (6.1 KB)
+- 261: Stories put together when they open (the engine in the shell, v276) (31.0 KB)
+  - 383: What a story states and what it hears (v277) (18.1 KB)
+- 563: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 608: Loading, and taking over a headset session (3.1 KB)
+- 640: The start screen and the address (25.9 KB)
+- 874: Repeat and the slideshow (3.6 KB)
+- 912: Placement in the headset (4.4 KB)
+- 955: Labels, cards, free moving and subtitles (3.9 KB)
+- 992: The frame rate and the refresh rate (4.6 KB)
+- 1034: Automatic quality (4.0 KB)
+- 1072: Sharp text: the modes (4.0 KB)
+- 1112: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 1166: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1192: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1247: Moving with the sticks (5.3 KB)
+- 1297: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1344: The sticks while carrying (v270) (6.2 KB)
+- 1402: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1489: Focus mode (3.4 KB)
+- 1521: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1580: Panels per story (1.4 KB)
+- 1601: Developer mode (`HOST.dev`) (4.5 KB)
+- 1644: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1725: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1770: The two sound switches and the narration switch (4.4 KB)
+- 1823: What plays when, and the background (2.3 KB)
+- 1856: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1889: Sounds inside the stories (phase 2) (4.5 KB)
+- 1931: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 1982: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2045: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 2076: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2108: Run logs (*Record a run*) (7.0 KB)
+  - 2173: Reading notes in a headset (v148) (2.4 KB)
+- 2199: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2329: The headset bench (`HOST.bench`, `bench.js`, v232) (25.3 KB)
+- 2563: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2607: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2672: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2716: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2803: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2869: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2977: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3068: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -530,6 +530,35 @@ pass's scratch vector `_xs` (a name the shared `_xsm` also declares) is `_xfs` i
 redraws a moment, a quiet stretch and a press cause; testing.md) and `xrsame.mjs --exact`, each also with `--b-texts`:
 0 values differ over the 25 stories they can open; a deliberate change on each side of each branch is reported.
 hooks.mjs: TODO 20 → 3 (cdk5's and the exposome's placing, slice S6).
+
+Slice S6 (v287, a shell release; cdk5 and the exposome say `needs` 287), the last: placing. The shared `xrPlace` (every
+frame in a headset) reads three more names, each with `typeof` on its line; unstated, it runs as before plus two
+`typeof` tests and an `if` on `false`, nothing made a frame:
+- `xrSize(d)`: the scene's scale for the view's distance `d`, before `XR.size` multiplies it (unstated `XR.baseR` x
+  clamp((3.6 / d)^0.85, 0.12, 10)): cdk5 its map's law, `XR_UNIT` (0.5 m a unit) in the story, in explore times
+  clamp((d0 / d)^0.6, 0.3, 6), d0 its default view's distance.
+- `xrHitR(d)`: the ray's ball round the target, in scene units (unstated 1.15 d / 3.6): cdk5 the map's reach, `xrBound()`.
+- `xrStand(dt)`: run last; brings the weight of standing inside, `XR.inW` (0 to 1), up to date and gives the inside view
+  to stand in, or false. The new part `xrStandIn(vi)` (a story stating `xrStand` takes it by `//#use`) then blends the
+  pose xrPlace set to standing inside: upright, the inside view's side in front, its camera point at your eyes (the
+  rig's origin), the turn slerped, the place lerped, the scale blended in logarithm to `XR_IN` (a number, metres a unit;
+  unstated 1.25) times `XR.size`, the ray's ball to 3 units, and while the weight is over 0.5 `XR.target` moved to the
+  inside camera point (the ray's ball round your head). It reads `vi`, never writes it, and makes nothing. cdk5's
+  `xrStand()` gives `XR.inV` while `XR.inW` > 0.001: its frame keeps both (by story time in chapter 0 with `standW`, eased
+  with Stand inside in explore, `XR.inV` its live `orbit.cur`), on a page too, as `collabView` reads the weight. The
+  exposome's `xrStand(dt)` is its old weight lines word for word (by story time with `standB` in its chapters cloud and
+  end, eased at 2.5 a second with From inside, the snap to 0) and gives `view('cloud', 'inside')`, the story's yaw added
+  to that fresh copy. The view is handed in, not kept on `XR.inV`, so the exposome's state stays what it was. Neither
+  weight nor view is ever in `collab.state()`.
+`xrPlace` sets `XR.target` and `XR.globeBase` before `xrCap`, and `XR.R`, the scale, the turn and the position before
+`xrStand` and `xrStandIn` (its comment says so: a stated function relies on it). Two things a person sees changed, both
+asked by the owner (5 December 2026) and made in the stories' own text first (step K): cdk5's map 1.2 m in front like
+every scene (10 cm nearer) and its size limit gone (cdk5 takes the default `xrCap`); the exposome takes the frame's dt
+(the shared `frame` passes it at both calls, as `frame~2` did) for its own clock. Proof of the move against step K:
+`progdiff.mjs` (cdk5 40 lines, the exposome 42, every other story that takes `xrPlace` the 6 guarded lines),
+`xrsame.mjs --exact` with its placing block (testing.md) and `--b-texts` (step K's texts and v286's), and `panelsame.mjs`:
+0 values differ over the 25 stories they can open; a deliberate change on each side of each new branch is reported.
+hooks.mjs: TODO 3 → 0, OWN empty: no story keeps its own copy of a shared headset or panel part.
 
 ## Controllers after standby (`HOST.inputsGuard`)
 
