@@ -94,10 +94,11 @@ export const STATED = {
 // spatial state XR_CARRY and sigFootX; cdk5 sigFootX and xrWhole; lbi xrWhole; pass sigFootS and sigFootX; the tutorial
 // sigFootX). S5 (builder B): the main panel, the tabs and the story pane shared (dive states drawMainFoot, pass xrTitle,
 // drawMainFoot and XR_TABS, lbi XR_TABS with its own pickTab, robots storyElDrawn and drawStoryEnd); pass's scratch vector
-// renamed _xfs in its own text
+// renamed _xfs in its own text. S6 (builder A, step K): cdk5's own cap gone (the owner, 5 December 2026: no limit near
+// the head, as in the other stories), so cdk5:xrCap is no longer replaced
 export const TODO = {
   e5_xr: [
-    'cdk5:xrPlace', 'cdk5:xrCap',
+    'cdk5:xrPlace',
     'exposome:xrPlace',
   ],
   e6_panels: [],

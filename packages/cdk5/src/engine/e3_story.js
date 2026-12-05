@@ -326,7 +326,7 @@ function buildStory() {
   cam(a + 35, 'net', 'default', toC - 18);
   cam(a + 40, 'net', 'cdk5', 0);
   cam(b - 0.5, 'net', 'cdk5', 8, 'spin');
-  // In a headset the first chapter stands you inside the map (xrPlace: the map's middle at your eyes, about 2.5 m round
+  // In a headset the first chapter stands you inside the map (xrPlace: the map's middle at your eyes, about 3 m across round
   // you, CDK5's side in front), once it has grown, and floats it in front of you again before CDK5 is found
   ST.stand.push([a + 9, a + 12, a + 33, a + 37].map(x => x * K_T));
   // 1 Two partners switch it on: CDK5, p35 and p39 pulled into the centre (scene 0 to 1), the view into the centre with
@@ -526,11 +526,11 @@ function buildStory() {
 const MORPH = {};
 //#use buildCamera setYaw smoothSeg spinEase
 // the story's view at time t: [az, el, dist, tx, ty, tz, narrow factor, FIT's target shift x, y, z, and LOW's two]
-// (in a headset the first two chapters stand you inside the map instead: standW and xrPlace)
+// (in a headset the first chapter stands you inside the map instead: standW and xrPlace)
 const storyCam = t => storyView(t);
 //#use storyView
-// In a headset the first two chapters stand you inside the map (the topo story keys its tower the same way): its
-// middle at your eyes, the sphere about 2.5 m round you, CDK5's side in front (the net set's `inside` view; xrPlace
+// In a headset the first chapter stands you inside the map (the topo story keys its tower the same way): its
+// middle at your eyes, the sphere about 3 m across round you, CDK5's side in front (the net set's `inside` view; xrPlace
 // blends to that pose by this weight, XR.inW). The weight follows the story's time alone, so at a shared-room station
 // everyone sees the same. On a screen nothing changes.
 // ST.stand: [t0, t1, t2, t3], in over t0..t1 and out over t2..t3 (story time)

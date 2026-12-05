@@ -8,7 +8,7 @@ const FRAME = { core: 'net' };
 //#use frameOf buildScene buildSet
 // once every set is built (a step of the load): what joins them. The core's balls follow the net's own points (its
 // api().pos: each protein's current place, the net's stagger included), so a ball and its point never part; and how far
-// each of the nine layouts reaches from the map's middle (XR_BOUND, the headset's clearance: xrPlace)
+// each of the nine layouts reaches from the map's middle (XR_BOUND: the headset's ray ball, xrBound in e5_xr.js)
 const XR_BOUND = [];
 function sceneJoin() {
   const na = GL.sets.net.api ? GL.sets.net.api() : null, ca = GL.sets.core.api ? GL.sets.core.api() : null;

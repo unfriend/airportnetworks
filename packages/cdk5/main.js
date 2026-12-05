@@ -2568,7 +2568,7 @@ const FRAME = { core: 'net' };
 //#use frameOf buildScene buildSet
 // once every set is built (a step of the load): what joins them. The core's balls follow the net's own points (its
 // api().pos: each protein's current place, the net's stagger included), so a ball and its point never part; and how far
-// each of the nine layouts reaches from the map's middle (XR_BOUND, the headset's clearance: xrPlace)
+// each of the nine layouts reaches from the map's middle (XR_BOUND: the headset's ray ball, xrBound in e5_xr.js)
 const XR_BOUND = [];
 function sceneJoin() {
   const na = GL.sets.net.api ? GL.sets.net.api() : null, ca = GL.sets.core.api ? GL.sets.core.api() : null;
@@ -2941,7 +2941,7 @@ function buildStory() {
   cam(a + 35, 'net', 'default', toC - 18);
   cam(a + 40, 'net', 'cdk5', 0);
   cam(b - 0.5, 'net', 'cdk5', 8, 'spin');
-  // In a headset the first chapter stands you inside the map (xrPlace: the map's middle at your eyes, about 2.5 m round
+  // In a headset the first chapter stands you inside the map (xrPlace: the map's middle at your eyes, about 3 m across round
   // you, CDK5's side in front), once it has grown, and floats it in front of you again before CDK5 is found
   ST.stand.push([a + 9, a + 12, a + 33, a + 37].map(x => x * K_T));
   // 1 Two partners switch it on: CDK5, p35 and p39 pulled into the centre (scene 0 to 1), the view into the centre with
@@ -3141,11 +3141,11 @@ function buildStory() {
 const MORPH = {};
 //#use buildCamera setYaw smoothSeg spinEase
 // the story's view at time t: [az, el, dist, tx, ty, tz, narrow factor, FIT's target shift x, y, z, and LOW's two]
-// (in a headset the first two chapters stand you inside the map instead: standW and xrPlace)
+// (in a headset the first chapter stands you inside the map instead: standW and xrPlace)
 const storyCam = t => storyView(t);
 //#use storyView
-// In a headset the first two chapters stand you inside the map (the topo story keys its tower the same way): its
-// middle at your eyes, the sphere about 2.5 m round you, CDK5's side in front (the net set's `inside` view; xrPlace
+// In a headset the first chapter stands you inside the map (the topo story keys its tower the same way): its
+// middle at your eyes, the sphere about 3 m across round you, CDK5's side in front (the net set's `inside` view; xrPlace
 // blends to that pose by this weight, XR.inW). The weight follows the story's time alone, so at a shared-room station
 // everyone sees the same. On a screen nothing changes.
 // ST.stand: [t0, t1, t2, t3], in over t0..t1 and out over t2..t3 (story time)
@@ -3566,34 +3566,25 @@ function choosePick(p) {
 // standing inside the map: its weight (0..1) and the view it faces; the scene on show (xrPlace)
 Object.assign(XR, { inW: 0, inV: [0, 0, 1, 0, 0, 0], scene: 0 });
 //#use _xd _xq2 _xa _xX
-// Here the story keeps the map at its default size (1 unit is XR_UNIT m: the sphere about 1.2 m across, its middle
-// about XR_DC m away), and explore's views make it bigger as they come closer; either way it is kept clear of your eyes
-// (XR_CLEAR: the layouts' reach from their middle, XR_BOUND, against where your head is). In the first chapter, and
-// with Stand inside in explore, it blends (XR.inW) to standing inside the map instead: its middle at your eyes, XR_IN m
-// a unit (the sphere about 2.5 m round you), turned so the inside view's side (CDK5's) is in front of you.
-const XR_UNIT = 0.5, XR_DC = 1.3, XR_IN = 1.25, XR_CLEAR = 0.35;
-const _xqi = new THREE.Quaternion(), _xpn = new THREE.Vector3(), _xvd = new THREE.Vector3();
+// Here the story keeps the map at its default size (1 unit is XR_UNIT m: the sphere about 1.2 m across, placed 1.2 m in
+// front as every story's scene), and explore's views make it bigger as they come closer, with no limit near your head
+// (the owner, 5 December 2026, as in the other stories). In the first chapter, and with Stand inside in explore, it
+// blends (XR.inW) to standing inside the map instead: its middle at your eyes, XR_IN m a unit (the sphere about 3 m
+// across round you), turned so the inside view's side (CDK5's) is in front of you.
+const XR_UNIT = 0.5, XR_IN = 1.25;
+const _xqi = new THREE.Quaternion(), _xpn = new THREE.Vector3();
 // (S2, read by the shared parts) the proteins are drawn in the net's frame whatever the scene (X.scene names a layout):
 // the tip hangs there and a pick is marked there (xrTip, xrBallHit); the headset zooms as close as the net's closest view
-// other than standing inside it (xrMinD: xrPlace keeps the map clear of your eyes whatever the zoom; standing inside, the
-// zoom does nothing)
+// other than standing inside it (xrMinD; standing inside, the zoom does nothing)
 const XR_PICK_SET = 'net', XR_MIN_SET = 'net', XR_MIN_SKIP = 'inside';
-// how far the map reaches from its middle now (the six layouts' bounds, eased with the scene on show)
+// how far the map reaches from its middle now (the layouts' bounds, eased with the scene on show): the controller ray's ball
 function xrBound() {
   if (!XR_BOUND.length) return 1.25;
   const s = clamp(XR.scene || 0, 0, XR_BOUND.length - 1), k = Math.floor(s), f = s - k;   // (XR.scene: the frame's net_scene)
   return XR_BOUND[k] + ((XR_BOUND[Math.min(k + 1, XR_BOUND.length - 1)] || 0) - XR_BOUND[k]) * f;
 }
-// the largest scale (m a unit) that keeps every part of the map at least XR_CLEAR m from your eyes, the view's target
-// D m in front of them along the view (its direction vd, local): your head at t + vd D / R in the map's own units
-function xrCap(t, vd, D, B) {
-  const f = R => { _xpn.copy(vd).multiplyScalar(D / R).add(t); return _xpn.length() - B - XR_CLEAR / R; };
-  let lo = 0.02, hi = 20;
-  if (f(hi) >= 0) return hi;
-  for (let i = 0; i < 26; i++) { const m = Math.sqrt(lo * hi); if (f(m) >= 0) lo = m; else hi = m; }
-  return lo;
-}
 function xrPlace(v) {
+  if (xrPlaceLife(v)) return;   // (the engine's default: false)
   const d = Math.max(v[2], 0.05), w = XR.inW;
   _xq.setFromAxisAngle(_xX, clamp(v[1], -85, 85) * D2R).multiply(_xq2.setFromAxisAngle(_xY, -v[0] * D2R));
   // (explore's zoom: as close as its default view, the default size; closer views bigger)
@@ -3601,11 +3592,7 @@ function xrPlace(v) {
   let R = XR_UNIT * XR.size * (APP.mode === 'story' ? 1 : clamp(Math.pow(d0 / d, 0.6), 0.3, 6));
   XR.target.set(v[3], v[4], v[5]);
   // a little right of centre and below eye level, leaving room for the panel on the left
-  const dc = XR_DC, cx = 0.3, cy = -0.2, B = xrBound();
-  // kept clear of your eyes (from where the story puts it: a scene moved nearer with the grip comes nearer), and that
-  // clearance grows with the size your hands gave it
-  viewDir(v, _xvd);
-  R = Math.min(R, xrCap(XR.target, _xvd, Math.hypot(cx, cy, dc), B) * XR.size);
+  const dc = 1.2, cx = 0.3, cy = -0.2, B = xrBound();
   XR.hitR = B;
   // plus wherever you have moved it with the grip; the story's focus side keeps facing you (moving freely, it keeps
   // the turn its home place gives it, times the turn you gave it, XR.rot)
