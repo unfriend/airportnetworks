@@ -1,55 +1,55 @@
 # The shell
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 59: The font, the story list and the cards (7.8 KB)
+- 59: The font, the story list and the cards (7.7 KB)
 - 129: Starting a story: listeners and the renderer (5.9 KB)
   - 149: The headset's eyes are the shell's (v228) (4.7 KB)
 - 195: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
 - 246: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 261: Stories put together when they open (the engine in the shell, v276) (23.9 KB)
-  - 384: What a story states and what it hears (v277) (10.9 KB)
-- 494: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 539: Loading, and taking over a headset session (3.1 KB)
-- 571: The start screen and the address (25.9 KB)
-- 805: Repeat and the slideshow (3.6 KB)
-- 843: Placement in the headset (4.4 KB)
-- 886: Labels, cards, free moving and subtitles (3.9 KB)
-- 923: The frame rate and the refresh rate (4.6 KB)
-- 965: Automatic quality (4.0 KB)
-- 1003: Sharp text: the modes (4.0 KB)
-- 1043: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 1097: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1123: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1178: Moving with the sticks (5.3 KB)
-- 1228: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1275: The sticks while carrying (v270) (6.2 KB)
-- 1333: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1420: Focus mode (3.4 KB)
-- 1452: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1511: Panels per story (1.4 KB)
-- 1532: Developer mode (`HOST.dev`) (4.5 KB)
-- 1575: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1656: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1701: The two sound switches and the narration switch (4.4 KB)
-- 1754: What plays when, and the background (2.3 KB)
-- 1787: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1820: Sounds inside the stories (phase 2) (4.5 KB)
-- 1862: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 1913: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 1976: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 2007: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2039: Run logs (*Record a run*) (7.0 KB)
-  - 2104: Reading notes in a headset (v148) (2.4 KB)
-- 2130: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2260: The headset bench (`HOST.bench`, `bench.js`, v232) (25.3 KB)
-- 2494: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2538: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2603: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2647: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2734: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2800: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2908: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2999: From CLAUDE.md (6.1 KB)
+- 261: Stories put together when they open (the engine in the shell, v276) (23.8 KB)
+  - 383: What a story states and what it hears (v277) (10.9 KB)
+- 493: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 538: Loading, and taking over a headset session (3.1 KB)
+- 570: The start screen and the address (25.9 KB)
+- 804: Repeat and the slideshow (3.6 KB)
+- 842: Placement in the headset (4.4 KB)
+- 885: Labels, cards, free moving and subtitles (3.9 KB)
+- 922: The frame rate and the refresh rate (4.6 KB)
+- 964: Automatic quality (4.0 KB)
+- 1002: Sharp text: the modes (4.0 KB)
+- 1042: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 1096: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1122: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1177: Moving with the sticks (5.3 KB)
+- 1227: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1274: The sticks while carrying (v270) (6.2 KB)
+- 1332: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1419: Focus mode (3.4 KB)
+- 1451: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1510: Panels per story (1.4 KB)
+- 1531: Developer mode (`HOST.dev`) (4.5 KB)
+- 1574: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1655: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1700: The two sound switches and the narration switch (4.4 KB)
+- 1753: What plays when, and the background (2.3 KB)
+- 1786: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1819: Sounds inside the stories (phase 2) (4.5 KB)
+- 1861: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 1912: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 1975: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 2006: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2038: Run logs (*Record a run*) (7.0 KB)
+  - 2103: Reading notes in a headset (v148) (2.4 KB)
+- 2129: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2259: The headset bench (`HOST.bench`, `bench.js`, v232) (25.3 KB)
+- 2493: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2537: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2602: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2646: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2733: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2799: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2907: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2998: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -72,9 +72,9 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
   owner, 26 November 2026: "the start page should load nothing in the background, just have the cards there") an address
   with no story (no key, `#stories`, `#experiments`), no place kept (`HOST.live.restoring`), no room (`s`), no `t`,
   `explore` or `arr` starts nothing: the Stories screen over the page's plain background, the loading line gone, no
-  renderer, no story file, narration or miniatures fetched by the page until a card is picked (since v283 only `engine.js`,
-  which runs nothing, once in idle time: "Stories put together when they open", the idle load; the service worker's
-  install takes every story's `main.js` and miniatures in the background, v220: `docs/agents/packages.md`); `body.nostory` hides Stories and
+  renderer, no story file, narration or miniatures fetched by the page until a card is picked (`engine.js` neither: it
+  comes with the first story opened; the service worker's install takes every story's `main.js` and miniatures in the
+  background, v220: `docs/agents/packages.md`); `body.nostory` hides Stories and
   Explore now, and `HOST.closePicker` does nothing while no story has started (`HOST.curKey` empty). With `t`, `explore`
   or `arr` the first story starts as before, and in a room the room decides as before (the first story behind); `index.html` loads `stories/list.js?v=<its fingerprint>`, stamped by
   `tools/release.mjs`, so a browser's held copy never gives a new page an old list; always the same array, changed in
@@ -300,14 +300,13 @@ names a path ending `kit.js`, the studio's and the parked design room's too.
   is the fingerprint of the story's own text, so a live update and the relay's `--watch` compare as before. `start`,
   `swap`, `rerun` and the live swap all go through `HOST.load`. A story without `engine` loads as before and never
   fetches `engine.js`.
-- The idle load (v283, `HOST.engineIdle`): the owner's condition for the form was that opening is no slower, and on the
-  Quest the first story opened after a page load took up to 0.2 s longer, `engine.js` coming with it. So the start page
-  (the branch that starts nothing, above) loads `engine.js` once a page in idle time (`requestIdleCallback`, timeout
-  4 s; a 1.5 s timer where there is none) through `HOST.mods.load('engine')`, the load `HOST.loadLate` waits on: a story
-  picked while it runs waits on that load, not a second one, and one picked before it ran loads it itself as before.
-  Skipped while a headset session runs, a story loads or one is open (it then comes with the first story, as before). A
-  failed fetch tells the user nothing (a console warning) and `HOST.loadLate` asks again at once. No listener, no
-  switch; an address that opens a story never takes this path.
+- No idle load. v283 fetched `engine.js` once while the start page was idle (`HOST.engineIdle`), to make the first
+  story open sooner; v284 took it out again. Measured on the Quest (5 December 2026) with the engine already loaded,
+  a story's first opening after a page load took as long as in v282 (about 0.1 s longer than the whole file for the
+  topology and microanatomy stories, within the scatter for the rest; later openings unchanged), so the fetch gained a
+  few hundredths of a second at most, and it stretched the owner's rule that the start page loads nothing in the
+  background. `engine.js` comes with the first story opened; the smoke block `engine` holds the start page to
+  fetching none. Where the 0.1 s goes is not found (a guess: the browser compiles the program afresh on each page load).
 - The refusal: no `engine.js` (offline before it was cached, another release's file, which `HOST.mods` refuses), or
   one whose `api` is below the story's `engine`, is *The <title> story needs a newer version of the app*, as for any
   story too new; the page stays usable. An older shell (before 276) never tries: `needs` refuses the card.

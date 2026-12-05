@@ -15670,8 +15670,7 @@ function FPS_FAKE() {
 // engine (v276; docs/agents/shell.md, "Stories put together when they open"): airports' main.js is its own code and the
 // shell puts the program together with engine.js when it opens. In a page of its own: a story without engine (the first
 // the index lists with none, lbi since every other built story took the form) opened first never loads engine.js;
-// (v283) with none left, the start page loads engine.js once while idle (HOST.engineIdle) and runs no story; airports
-// then loads it (or takes the start page's, fetched once in all), and the program the page ran (the Blob its
+// airports then loads it, and the program the page ran (the Blob its
 // loader made, caught at URL.createObjectURL) has the fingerprint of the whole program its build writes in Node from the
 // same sources (packages/airports/src/build.mjs --full -), its own text the index's; an engine whose api is below the
 // story's gives the refusal sentence and leaves the page usable (airports opens again once the engine fits); (the v276
@@ -15681,7 +15680,7 @@ function FPS_FAKE() {
 // program, by fingerprint. With no story left without engine, the page opens on the start page instead and step 1 is
 // said as not run
 if (runs('engine')) {
-  await step('engine: airports put together by the shell when it opens, the same program as its build writes, every other story in the form put together as its build, no engine.js for a story without engine, engine.js once while the start page is idle, an engine too old refused', async () => {
+  await step('engine: airports put together by the shell when it opens, the same program as its build writes, every other story in the form put together as its build, no engine.js for a story without engine, an engine too old refused', async () => {
     const { execFileSync } = await import('node:child_process'), path = await import('node:path'), fs = await import('node:fs');
     const ROOT = path.resolve(path.dirname((await import('node:url')).fileURLToPath(import.meta.url)), '..');
     const whole = execFileSync(process.execPath, [path.join(ROOT, 'packages', 'airports', 'src', 'build.mjs'), '--full', '-'], { encoding: 'utf8', maxBuffer: 64 << 20 });
@@ -15700,17 +15699,11 @@ if (runs('engine')) {
       const built = k => ep.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), k, { timeout: 180000 });
       if (PLAIN) await built(PLAIN); else await ep.waitForFunction(() => typeof HOST !== 'undefined' && !!(HOST.packages && HOST.packages.get('airports')), null, { timeout: 60000 });   // (HOST is the page's const, never self.HOST)
       const asked = () => ep.evaluate(() => performance.getEntriesByType('resource').filter(e => /\/engine\.js(\?|$)/.test(e.name)).length);
-      // 1. a story without engine: engine.js neither loaded nor fetched; (v283) the start page instead: engine.js loaded
-      // once while it is idle (HOST.engineIdle), fetched once, and no story started, loading or built
-      if (!PLAIN) await ep.waitForFunction(() => HOST.mods.loaded().includes('engine'), null, { timeout: 20000 }).catch(() => out.push('1. the start page did not load engine.js within 20 s of its packages\' index'));
-      const one = await ep.evaluate(k => ({ engine: !!HOST.engine, loaded: HOST.mods.loaded(), plain: (HOST.packages.get(k) || {}).engine, air: (HOST.packages.get('airports') || {}).engine,
-        key: HOST.curKey, cur: !!HOST.cur, busy: !!HOST.busy, r: !!HOST.renderer, picking: !!HOST.picking }), PLAIN);
-      const asked1 = await asked();
-      if (PLAIN && (one.engine || one.loaded.includes('engine') || asked1)) out.push(`1. ${PLAIN} (no engine) loaded engine.js: ${JSON.stringify(one)}, fetched ${asked1} times`);
-      if (!PLAIN && (!one.engine || !one.loaded.includes('engine') || asked1 !== 1)) out.push(`1. the start page while idle: ${JSON.stringify(one)}, engine.js fetched ${asked1} times (want loaded, once)`);
-      if (!PLAIN && (one.key || one.cur || one.busy || one.r || !one.picking)) out.push(`1. the start page ran a story with its idle engine.js: ${JSON.stringify(one)}`);
+      // 1. a story without engine: engine.js neither loaded nor fetched
+      const one = await ep.evaluate(k => ({ engine: !!HOST.engine, loaded: HOST.mods.loaded(), plain: (HOST.packages.get(k) || {}).engine, air: (HOST.packages.get('airports') || {}).engine }), PLAIN);
+      if (one.engine || one.loaded.includes('engine') || (await asked())) out.push(`1. ${PLAIN || 'the start page'} (no engine) loaded engine.js: ${JSON.stringify(one)}, fetched ${await asked()} times`);
       if (one.plain !== undefined || one.air !== 1) out.push(`1. the index entries' engine: ${PLAIN || '(none)'} ${one.plain}, airports ${one.air} (want none and 1)`);
-      console.log(`  engine: step 1 opened ${PLAIN ? PLAIN + ', a story without engine' : 'the start page (no story is left without engine): engine.js loaded while idle, fetched ' + asked1 + ' time(s), no story'}`);
+      console.log(`  engine: step 1 opened ${PLAIN ? PLAIN + ', a story without engine' : 'the start page: no story is left without engine'}`);
       // 2. airports: engine.js loaded, the Blob the loader ran is the whole program
       await ep.evaluate(() => {
         const mk = URL.createObjectURL;
@@ -15737,7 +15730,6 @@ if (runs('engine')) {
       if (two.ownFp !== two.indexFp || two.hostFp !== two.ownFp) out.push(`2. fingerprints: own text ${two.ownFp}, index ${two.indexFp}, HOST.fp ${two.hostFp} (want all the same)`);
       if (two.api !== 1 || !two.loaded.includes('engine') || !two.from || two.key !== 'airports') out.push(`2. ${JSON.stringify({ api: two.api, loaded: two.loaded, from: two.from, key: two.key })}`);
       if (!two.revoked) out.push('2. the program\'s Blob URL was not revoked after the load');
-      { const n = await asked(); if (n !== 1) out.push(`2. engine.js fetched ${n} times by the time airports opened (want once: ${PLAIN ? 'with airports' : 'the start page\'s idle load, not again'})`); }
       console.log(`  engine: whole program ${whole.length} characters, fingerprint ${want}; the page ran ${two.ranFp}; own text ${two.ownFp}`);
       // 2b. every other story in the form (the index's engine entries): its main.js, as the page fetches it, put together
       // by this page's engine.js is the whole program its build writes in Node (opening each is check.mjs --load's)
@@ -15798,12 +15790,6 @@ if (runs('engine')) {
       await p5.goto(base + 'index.html?nosw' + (PLAIN ? '#' + PLAIN + '&t=0' : ''));
       if (PLAIN) await p5.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), PLAIN, { timeout: 180000 });
       else await p5.waitForFunction(() => typeof HOST !== 'undefined' && !!(HOST.packages && HOST.packages.get('airports')), null, { timeout: 60000 });
-      // (v283: on the start page its idle load of engine.js fails first, and says nothing: the loading line stays gone)
-      if (!PLAIN) {
-        await p5.waitForFunction(() => HOST.mods.failed('engine'), null, { timeout: 20000 }).catch(() => out.push('5. the start page\'s idle load of engine.js (a 404) was not tried within 20 s'));
-        const quiet = await p5.evaluate(() => ({ gone: document.getElementById('loading').classList.contains('gone'), msg: getComputedStyle(document.getElementById('xrmsg')).display, key: HOST.curKey, busy: !!HOST.busy }));
-        if (!quiet.gone || quiet.msg !== 'none' || quiet.key || quiet.busy) out.push(`5. the idle load's 404 showed something or started a story: ${JSON.stringify(quiet)}`);
-      }
       const five = await p5.evaluate(async () => { await HOST.start('airports'); return { line: (document.getElementById('ldLine') || {}).textContent || '', busy: !!HOST.busy, failed: HOST.mods.failed('engine') }; });
       if (!/Could not load the airports story/.test(five.line) || five.busy || !five.failed) out.push(`5. engine.js a 404: ${JSON.stringify(five)}`);
       await p5.unroute(/\/engine\.js(\?|$)/);

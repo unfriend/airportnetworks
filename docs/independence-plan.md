@@ -138,8 +138,8 @@ listed. After S1 it holds 48 pairs (e5 and e6), after S2 35.
   (`XR_PICK_SET`, `XR_MIN_SET` `'net'`, `XR_MIN_SKIP` `'inside'`), endo, nmd and pet (`xrMinNear`: 5 cm life size), lbi
   and nmd (the index variants), robots (the reset and `xrStars~4`), the tutorial (`xrStars~3`). One change from the plan:
   `XR_MIN_SET`, a name of its own, since lbi's and nmd's nearest view reads `X.scene`'s set, not the pick's. Nothing went
-  to `OWN`; lbi's and nmd's `xrReleaseScene` stay in `TODO` for S3. Also in v283: the start page loads `engine.js` once
-  while idle (`HOST.engineIdle`), so the first story opens no slower (shell.md, "Stories put together when they open").
+  to `OWN`; lbi's and nmd's `xrReleaseScene` stay in `TODO` for S3. Also in v283: the start page loaded `engine.js` once
+  while idle (`HOST.engineIdle`); taken out again in v284, the Quest showing no gain (shell.md, "Stories put together when they open").
   Proof: xrsame extended first (the tip across its 100 ms rule, `xrMinD` for every scene, Zoom from every view, the
   stars from a dirty state in VR and AR, the reset from a dirty state with four events; base against base 0, deliberate
   changes reported); progdiff (cdk5, endo, pet 17 lines, nmd 23, lbi 21, robots 7, tutorial 2; the others 16, flock 2:

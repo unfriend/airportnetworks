@@ -3,7 +3,8 @@
   "date": "2026-12-05",
   "new": [
     "Nothing looks or behaves differently in this version.",
-    "What happens when you press, drag and let go on a scene with a controller is now one shared copy, and each story adds only its own part: the ladder of scales in All the way in, the shark and the fish in Pass it on, picking a protein in The future or a gene in Muscle and heart, the falcon in Flock, the crumbs in Robot gang and the signal from a node in Your guide."
+    "What happens when you press, drag and let go on a scene with a controller is now one shared copy, and each story adds only its own part: the ladder of scales in All the way in, the shark and the fish in Pass it on, picking a protein in The future or a gene in Muscle and heart, the falcon in Flock, the crumbs in Robot gang and the signal from a node in Your guide.",
+    "The start page again fetches nothing in the background. The last version fetched shared story code while the start page waited; measured on the Quest, that made no difference you could notice."
   ],
   "test": [
     "In All the way in, press a mark on the ladder of scales to fly there, and drag along the ladder to move through the scales, as before.",
