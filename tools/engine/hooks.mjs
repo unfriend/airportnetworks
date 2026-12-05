@@ -72,13 +72,21 @@ export const STATED = {
   // the default. The hit's own fields dist and hk, which xrPoint reads in place of its ray length and beside its panel
   // tick key, are fields of what the story's xrSceneHit returns, not names)
   xrDot: 'a function (c, hit): the dot at the ray\'s end drawn the story\'s way (its place already set), true when it drew it (xrPoint then leaves it; robots\' dot lies on the floor)',
+  // (S5: the panels' hint and footer; read on a redraw (XR_CARRY, xrWhole on a press) or each time panelTick looks at the
+  // footer (sigFootS, sigFootX: every 60 ms at most), placed so that each story's signature stays the string it was)
+  XR_CARRY: 'a string: what the grip carries in the hint under the story (xrHint; unstated: \'the scene\'; airports \'the globe\', proteins and spatial \'the cell\')',
+  sigFootS: 'a function: the story\'s term in the footer\'s story signature, straight after its \'s\' (sigFoot; unstated: none; pass its language)',
+  sigFootX: 'a function: the footer\'s explore signature after its \'x\', in place of X.turn (sigFoot; airports and proteins colour, pillars and lines, spatial colour, cell and lines, cdk5 turn and inside, pass language, turn and scene, the tutorial its practice running and its mark)',
+  xrWhole: 'a function: the footer\'s Whole scene button (drawFootX; unstated: flyTo(view(X.scene, \'default\')); cdk5 leaves standing inside and flies to its map\'s view, lbi clears its side view first)',
 };
 // the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer
 // replaced: take it out, the list only shrinks). Corrected against the tree after S0 and v282 (lbi in the form): the
 // plan's list plus pass:_xs and tutorial:_xo, scratch vectors of their own whose names the label sampler's part (_xsm)
 // declares too (neither story takes it); cdk5's xrCap is its own cap (v282), dive's and zoom's xrCap fill the hook. S4:
 // flock's, robots' and the tutorial's xrPoint shared (each fills xrSceneHit; robots states xrDot), the tutorial's
-// scratch vector renamed _xgo in its fill-in
+// scratch vector renamed _xgo in its fill-in. S5 (builder A): the hint and the footer shared (airports, proteins and
+// spatial state XR_CARRY and sigFootX; cdk5 sigFootX and xrWhole; lbi xrWhole; pass sigFootS and sigFootX; the tutorial
+// sigFootX)
 export const TODO = {
   e5_xr: [
     'cdk5:xrPlace', 'cdk5:xrCap',
@@ -86,13 +94,10 @@ export const TODO = {
     'pass:_xs',
   ],
   e6_panels: [
-    'airports:xrHint', 'airports:sigFoot', 'proteins:xrHint', 'proteins:sigFoot', 'spatial:xrHint', 'spatial:sigFoot',
-    'cdk5:sigFoot', 'cdk5:drawFootX',
     'dive:drawMain',
-    'lbi:drawExplorePane', 'lbi:drawFootX',
-    'pass:drawMain', 'pass:drawExplorePane', 'pass:sigFoot',
+    'lbi:drawExplorePane',
+    'pass:drawMain', 'pass:drawExplorePane',
     'robots:drawStoryPane',
-    'tutorial:sigFoot',
   ],
 };
 // the replacements that stay a story's own: { area: { 'story:name': 'reason' } } (later slices add them)

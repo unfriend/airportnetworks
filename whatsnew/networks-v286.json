@@ -1,0 +1,13 @@
+{
+  "version": "networks-v286",
+  "date": "2026-12-05",
+  "new": [
+    "Nothing looks or behaves differently in this version (placeholder: the release's own words follow)."
+  ],
+  "test": [
+    "The panels' hint and footer in every story should look and behave as before (placeholder)."
+  ],
+  "untested": [
+    "Nobody has worn a headset with this version yet (placeholder)."
+  ]
+}

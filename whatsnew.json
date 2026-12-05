@@ -1,21 +1,13 @@
 {
-  "version": "networks-v285",
+  "version": "networks-v286",
   "date": "2026-12-05",
   "new": [
-    "Nothing looks or behaves differently in this version.",
-    "How a controller's ray finds what you point at, with its dot and its soft tick, is now one shared copy in Flock, Robot gang and Your guide too, and each adds only what it points at: the sky in Flock, the floor in Robot gang, and the guide's nodes, its target and the floor in Your guide."
+    "Nothing looks or behaves differently in this version (placeholder: the release's own words follow)."
   ],
   "test": [
-    "In Flock, point anywhere but the panel: the ray stops at the same length out in the sky and its dot sits at the end, as before.",
-    "In Robot gang, point at the floor: the dot lies flat on the floor where the ray meets it, and on the panel it faces you, as before.",
-    "In Your guide, sweep the ray from one node to the next: you hear a soft tick on each new node; a press on a node still sends a signal, and the dot follows the floor between them.",
-    "In any other story, the ray, its dot on the panel and on the scene, and the tick on buttons should be as before.",
-    "Point with both controllers at once, in these three stories and in one other: each ray and dot should behave on its own, as before."
+    "The panels' hint and footer in every story should look and behave as before (placeholder)."
   ],
   "untested": [
-    "Nobody has worn a headset with this version yet.",
-    "The checks ran in a pretend headset on a computer.",
-    "Frame time on a headset is measured after this version is out.",
-    "No sounds changed."
+    "Nobody has worn a headset with this version yet (placeholder)."
   ]
 }

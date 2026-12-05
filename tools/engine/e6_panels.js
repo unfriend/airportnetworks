@@ -358,8 +358,9 @@ function sigMain() {
 }
 //#part xrHint
 // under the story: what the trigger, the grip and the sticks while it carries do (in a shared room the room's own hint
-// instead: drawMain); the sticks tilt only while moving freely (carry, v270)
-const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : 'Trigger (or pinch): use buttons. Grip: carry the scene. Sticks: size and ' + (XR.free ? 'tilt' : 'spin') + ', push and spin; trigger swaps them.');
+// instead: drawMain); the sticks tilt only while moving freely (carry, v270). (S5) What the grip carries is the story's
+// XR_CARRY where it states one ('the globe', 'the cell'), else the scene; drawn on a redraw only (drawMain)
+const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : (typeof XR_CARRY === 'string' ? 'Trigger (or pinch): use buttons. Grip: carry ' + XR_CARRY + '. Sticks: size and ' : 'Trigger (or pinch): use buttons. Grip: carry the scene. Sticks: size and ') + (XR.free ? 'tilt' : 'spin') + ', push and spin; trigger swaps them.');
 //#part drawMain
 // the main panel: the buttons and the story's name (XR_TITLE) on top; under them the Stories screen, the story (with
 // the story's xrHint() at its foot) or explore mode
@@ -552,8 +553,13 @@ function vSlider(ctx, P, id, x, y, w, v, lo, hi, col, set) {
 }
 //#part sigFoot
 // ----------------------------------------------------------- footer panel --
+// (S5) the story's own terms where it states them, each in the place its own signature had it, so the string stays the
+// one it was: sigFootS() after the story's 's' (pass: its language), sigFootX() after explore's 'x' in place of X.turn
+// (the view keys of airports, proteins and spatial; cdk5's turn and inside; pass's language, turn and scene; the
+// tutorial's practice); built each time panelTick looks (every 60 ms at most), so a stated term adds nothing a story's own
+// line did not build
 function sigFoot() {
-  return APP.mode === 'story' ? 's' + APP.playing + (curCh ? curCh.key : '') + slideSig() + '\u0001' + Math.floor(APP.t) : 'x' + X.turn;
+  return APP.mode === 'story' ? (typeof sigFootS === 'function' ? 's' + sigFootS() : 's') + APP.playing + (curCh ? curCh.key : '') + slideSig() + '\u0001' + Math.floor(APP.t) : 'x' + (typeof sigFootX === 'function' ? sigFootX() : X.turn);
 }
 //#part drawFoot
 function drawFoot(ctx, P) {
@@ -590,7 +596,8 @@ function drawFoot(ctx, P) {
   drawFootX(ctx, P);   // (explore mode: the story's own footer)
 }
 //#part drawFootX
-// explore mode's footer: turn, zoom and the whole scene
+// explore mode's footer: turn, zoom and the whole scene ((S5) the story's xrWhole() where it states one: cdk5 leaves
+// standing inside first and flies to its map's view, lbi clears its side view)
 function drawFootX(ctx, P) {
   ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.fillText('Turn', 28, 58);
   vButton(ctx, P, 'turn:on', 100, 40, 90, 56, 'On', () => setTurn('on'), { on: X.turn === 'on', px: 22 });
@@ -598,7 +605,7 @@ function drawFootX(ctx, P) {
   ctx.fillText('Zoom', 330, 58);
   vButton(ctx, P, 'z-', 404, 40, 56, 56, '−', () => xrZoom(1.3), { px: 28 });
   vButton(ctx, P, 'z+', 466, 40, 56, 56, '+', () => xrZoom(1 / 1.3), { px: 28 });
-  vButton(ctx, P, 'home', 560, 40, 230, 56, 'Whole scene', () => flyTo(view(X.scene, 'default')), { px: 22 });
+  vButton(ctx, P, 'home', 560, 40, 230, 56, 'Whole scene', () => (typeof xrWhole === 'function' ? xrWhole() : flyTo(view(X.scene, 'default'))), { px: 22 });
 }
 //#part flow
 // buttons that wrap like the HTML chips: items -> { id, label, on, col, ink, icon, fn } (no fn: a plain chip; an icon is
