@@ -244,8 +244,40 @@ wrote before (each build's `--check` proves it, with `late.mjs` and with `engine
 ends in a `//#use` line with no newline after it cannot take this form byte for byte (its last part runs into the next
 file in the whole program); the build says so. In the form since v276: airports; since the first batch after it (4
 December 2026): hello, cellstress, crowds, proteins, spatial, micro, mutation, ovary, qubits, soil, topo, zoom; since
-the second: cdk5, dive, endo, exposome, flock, landing, nmd, pass, pet, ppicell, robots, tutorial. Only lbi is built
-whole as before (its kit's head comment is its own, so its program put together would differ by that line).
+the second: cdk5, dive, endo, exposome, flock, landing, nmd, pass, pet, ppicell, robots, tutorial. Since slice S1: lbi,
+whose kit's head comment of its own became the shared kit's (its program differs from its old `main.js` by that comment
+line and two blank lines). No built story is built whole any more.
+
+### What a story fills, states and hears (slice S1)
+
+A story put together when it opens changes what the shared headset code (`tools/engine/e5_xr.js`) and panel code
+(`e6_panels.js`) do for it in three ways, never by replacing a part it does not mean to (the owner, 4 December 2026:
+every story gets a better part with no change on its side):
+- It fills a hook: it declares one of these names itself, and does not take that part (`//#use`), whose text is the
+  default. e5_xr: `xrPlaceLife(v)` (places the scene life size round you and says true; the shared `xrPlace` then
+  returns), `xrCap(R0, ...)` (the scene's scale from the one the view asks; `xrCap~2` keeps it clear of your head),
+  `xrLifeHome()` (a life-size scene back home: a new wearer, Recenter), `xrLabelH` (a label's height over its point),
+  `pickRay(o, d)` (what the ray picks), `xrSceneHit(c)` (what the ray hits in the scene: a hover object), `xrGrabScene(c,
+  h)` (the grip on the scene, true when the story took it), `xrCarryScene` (the scene while carried), `xrSticks()`
+  (whether the thumbsticks spin and zoom now), `xrTip` (the tip at what the ray points at), `xrPosed(frame, ref, pose)`
+  (after the head's pose each frame), `xrPointed(frame, ref)` (after the rays have pointed), `xrMinD()` (how close the
+  headset may zoom), `xrStars(on)` (the stars in the headset; `xrStars~2`: none). e6_panels: `drawScenesPane`,
+  `drawExplorePane`, `drawFootX` (the footer's buttons in explore mode), `numRow`, `xrHint`.
+- It states a value the parts read: `XR_NEAREST` (a number, the view's distance: `xrMinD` gives it, the sticks and Zoom
+  stop there, `xrPlace` places explore mode no nearer), `XR_FARTHEST` (a number: the sticks and Zoom stop there; else
+  40), `XR_DRAG_LAT` (a flag: a globe, turned east-west over max(0.3, cos(latitude))). Later slices add names.
+- It hears a moment: `xrOn('enter', fn)` (a headset session begins, after `xrEnterScene`'s own lines) and `xrOn('end',
+  fn)` (it is over, after `xrEnded`'s), with the part `xrOn` taken; the listeners live on the story's `XR`.
+The typeof rule: a part reads a stated name only with `typeof <name>` on the same line and its default inline
+(`typeof XR_NEAREST === 'number' ? XR_NEAREST : ...`; a function: `typeof f === 'function' ? f(...) : ...`), because
+`assemble()` pastes only the parts a story names (an older text on a newer `engine.js` would miss a default kept as a part
+of its own) and a `const` read without `typeof` before it is set throws. A stated function is a `function` declaration; a
+stated value a top-level `const` no part reads at top level.
+`tools/engine/hooks.mjs` lists all of it (`HOOKS`, `STATED`, `TODO`: the replacements still to share, a baseline that only
+shrinks; `OWN`: those that stay a story's own, each with its reason; `VARIANT_NEEDS`: a variant part's contract) and
+checks it: `node tools/engine/hooks.mjs [key ...] [--check]` prints each story's replaced names as hook, todo, own or NEW;
+`--check` (in `tools/engine/all.mjs --check`) fails on a TODO or OWN pair no longer replaced and on a part's line that reads
+a stated name without `typeof`; a NEW replacement only warns, and `check.mjs` prints a package's list as a note.
 
 A hand-written package is allowed too: `main.js` written by hand, no `src/` build (`src/` is optional; the checks are
 the same, on `main.js` itself). Edit `main.js`, then `node tools/packages/scan.mjs`. A `src/` may still hold miniatures'

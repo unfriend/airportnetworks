@@ -167,7 +167,7 @@ name>.js` (340 parts: a declaration with the comment block above it; a name with
 others as `name~2`, `name~3` ...). A story's engine file keeps its own code and, where it used a part, a line
 `//#use name name ...`; its `build.mjs` expands those lines (`expand` in `tools/engine/parts.mjs`) in place, so the built
 file is exactly what it was (every build's `--check` passed unchanged when the parts were taken out). Since v276 to v282
-(two batches after airports' pilot) every built story but lbi keeps those lines in its `main.js` and the shell pastes the
+(two batches after airports' pilot, lbi in slice S1) every built story keeps those lines in its `main.js` and the shell pastes the
 parts and the kit when it opens (`story.json` `engine`; every build ends with `build()` of `tools/engine/story.mjs`, whose
 `--full <file>` writes the whole program; `docs/agents/shell.md`, "Stories put together when they open"): a part changed
 reaches them through `engine.js`, a shell file, with no build of theirs.

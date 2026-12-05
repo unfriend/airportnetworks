@@ -62,7 +62,7 @@ The files an agent needs before it knows where to look; every file and folder is
 - `stories/list.js` - `STORY_EXTRA` (the studio); `stories/studio.js` and its two parts loaded on demand
   (`studio-convert.js`, `studio-edit.js`) are built from `tools/studio/`.
 - `home.js` - the shell's own headset Stories screen (`HOST.home`, v268), built from `tools/home/` (`docs/agents/shell.md`).
-- `engine.js` - the engine in the shell (`HOST.engine`, v276): every shared part and the kit, with which `HOST.load` puts a story whose `story.json` says `engine` together when it opens (every built story but lbi, whose kit's head comment is its own), packed by `tools/engine/pack.mjs` (`docs/agents/shell.md`, "Stories put together when they open").
+- `engine.js` - the engine in the shell (`HOST.engine`, v276): every shared part and the kit, with which `HOST.load` puts a story whose `story.json` says `engine` together when it opens (every built story; lbi last, in slice S1), packed by `tools/engine/pack.mjs` (`docs/agents/shell.md`, "Stories put together when they open").
 - `shared.js` - the shared-room client (`HOST.collab`, `HOST.room`) and the headset menu.
 - `sw.js` - the service worker (`VERSION`, `SHELL`); `version.json` and `whatsnew/` are written by
   `tools/release.mjs`, `whatsnew.json` by hand at every release.

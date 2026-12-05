@@ -4,19 +4,19 @@
 - 32: The folder (1.4 KB)
 - 55: The index: `tools/packages/scan.mjs` (1.6 KB)
 - 72: The shell (`index.html`, `HOST.packages`) (6.1 KB)
-- 132: The service worker (`sw.js`) (6.4 KB)
-- 195: The relay (`relay/server.mjs`) (0.8 KB)
-- 206: Shared rooms (1.2 KB)
-- 220: Miniatures (v190) (1.3 KB)
-- 234: The rules a package keeps (0.4 KB)
-- 241: The app's own stories as packages (v185) (3.8 KB)
-- 278: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
-- 357: Writing one (12.4 KB)
-  - 368: The template (`tools/packages/template/`) (3.1 KB)
-  - 402: The example (`packages/hello/`) (2.5 KB)
-  - 431: The cell stress test (`packages/cellstress/`) (2.7 KB)
-  - 454: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
-  - 483: Checking one (`tools/packages/check.mjs`) (0.5 KB)
+- 131: The service worker (`sw.js`) (6.4 KB)
+- 194: The relay (`relay/server.mjs`) (0.8 KB)
+- 205: Shared rooms (1.2 KB)
+- 219: Miniatures (v190) (1.3 KB)
+- 233: The rules a package keeps (0.4 KB)
+- 240: The app's own stories as packages (v185) (3.8 KB)
+- 277: Publishing a package's change (v193: `tools/packages/publish.mjs`) (7.2 KB)
+- 356: Writing one (12.4 KB)
+  - 367: The template (`tools/packages/template/`) (3.1 KB)
+  - 401: The example (`packages/hello/`) (2.5 KB)
+  - 430: The cell stress test (`packages/cellstress/`) (2.7 KB)
+  - 453: Back into the cell (`packages/ppicell/`, in development) (2.8 KB)
+  - 482: Checking one (`tools/packages/check.mjs`) (0.5 KB)
 <!-- /toc -->
 
 A story in one folder, `packages/<key>/`, written by a colleague or someone the owner trusts and brought in through git
@@ -91,8 +91,7 @@ keeps").
   cache, hashes it and compares it with the one running. The refusals below are the index entry's, before either path. `HOST.packages.ran(key)`
   is the `fp` it last ran with; a fresh load of a package whose `main.js` is unchanged but whose `fp` moved runs again
   (its data's addresses changed).
-- v276, the pilot (airports; since the two batches after it every built story but lbi, whose kit's head comment is its
-  own): a
+- v276, the pilot (airports; since the two batches after it and slice S1, which brought lbi, every built story): a
   package whose `story.json` (and so its index entry) says `engine: <n>` (a whole number of 1 or more) keeps only its
   own code in `main.js`, its `//#use` lines left in and a line `//#from <area>` before each engine file's text;
   `HOST.load` takes `HOST.loadLate` for it: the text fetched at the usual address (fresh: past every cache), `engine.js`

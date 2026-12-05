@@ -288,7 +288,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   which puts a story with `engine` together, the same text in `engine.js`; `kitText()`, `partsOf()`), `pack.mjs` (v276:
   writes `engine.js`, `--check`; `packed()` gives the parts and the kit to Node tools), `story.mjs` (the first batch:
   the end every story's build shares, `build({ src, sets })`: writes `main.js` in the form `story.json`'s `engine` asks,
-  `--check` with the proof, `--full`) and three before/after
+  `--check` with the proof, `--full`), `hooks.mjs` (slice S1: what each story fills, states and hears; the lists `HOOKS`,
+  `STATED`, `TODO`, `OWN`; `--check`, run by `all.mjs --check`), `progdiff.mjs` (slice S1: two checkouts' whole programs
+  of a story, comments and spacing aside, a line diff) and three before/after
   comparisons for refactors, `same.mjs`, `xrsame.mjs`, `panelsame.mjs` (`docs/agents/testing.md`); see
   `docs/agents/stories.md`, "Shared engine parts".
 - `packages/nmd/src/` - the sources of `packages/nmd/main.js` (data generator, data block, sets,
