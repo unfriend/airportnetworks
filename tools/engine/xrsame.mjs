@@ -13,8 +13,11 @@
 // - the ray in nine directions (the hover, the ray's length, the dot, its size and turn: dq), one aim at the first thing
 //   the story picks (a sweep round the scene's middle), labels and the tip; a trigger press and release at the middle;
 //   three grip-and-carry runs; a panel grip; Recenter;
+// - (S2) the tip across its 100 ms rule on the fixed clock: away, back on the first pick, a second pick at once, the first
+//   again, a frame each (tipRun: the tip's id, time, words, set, point and its sprite and sign);
 // - the sticks (axes 0, 0, 0.6, -0.6 for 10 frames: orbit.cur, XR.lifeOff, the rig) and the footer's Zoom (xrZoom(0.5):
-//   orbit.to, xrMinD());
+//   orbit.to, xrMinD()); (S2) xrMinD for every scene (SCENES' and the sets' keys), life size off and on (XR.room), and
+//   Zoom at half the distance from every view of every set (minD, zoomViews);
 // - the press table: for each kind of thing a story's scene press handles (PRESS below, and the first pick the sweep
 //   found, pressed still and dragged), a press through xrBegin with c.wantPress, one frame with the aim moved, xrRelease:
 //   c.press, orbit.to and held, X's scalars and a log of the story functions the press called (CALLS, wrapped by name
@@ -199,6 +202,10 @@ const EX = (key, keep) => `(() => { ${LIB} try {
   const frm = () => { tick(); xrBegin(null, 1 / 60); };
   const ctl = () => ({ h: c.hover ? { k: c.hover.kind, i: c.hover.i, id: c.hover.id, pk: c.hover.pk ? JSON.stringify(c.hover.pk) : c.hover.pk, key: c.hover.key, p: c.hover.point ? ra(c.hover.point.toArray()) : null } : null,
     z: r(c.ray.scale.z), dot: c.dot.visible, ds: r(c.dot.scale.x), dq: ra(c.dot.quaternion.toArray()), press: c.press ? c.press.kind : null, grab: c.grab ? c.grab.target : null });
+  // (S2) the tip: its id and time, and its words, set, point (an index picker's is a closure: called), sprite and sign
+  const tipRec = () => { const T = XR.tip; let a = T ? T.at : null; if (typeof a === 'function') a = a();
+    const sp = T && T.sprite, sg = T && T.sign, o3 = o => (o ? [o.visible, ra(o.position.toArray()), ra(o.scale.toArray())] : null);
+    return [js(XR.tipI), r(XR.tipT), T ? [JSON.stringify(T.txt), T.set, a ? ra(a) : null, o3(sp), o3(sg)] : null]; };
   const wc = new THREE.Vector3().setFromMatrixPosition(GL.world.matrixWorld);
   O.pts = [];
   aimAt(wc); frm(); O.pts.push(ctl());
@@ -218,7 +225,26 @@ const EX = (key, keep) => `(() => { ${LIB} try {
     if (pickable(c.hover)) found = { n, d: turnOf(u, v) };
   }
   O.pickAim = found ? Object.assign({ n: found.n }, ctl()) : null;
-  if (found) { xrUpdate({}); O.pickTip = [XR.tipI, XR.tip ? JSON.stringify(XR.tip.txt) : null]; }`}
+  if (found) { xrUpdate({}); O.pickTip = [XR.tipI, XR.tip ? JSON.stringify(XR.tip.txt) : null]; }
+  // (S2) the tip across its 100 ms rule (v236): a second pick found first (frames without xrUpdate leave the tip alone),
+  // then a frame each with xrUpdate: away (hidden at once), back on the first pick (held until 100 ms after the tip last
+  // changed), the second pick at once (held, then its words), the first again; each frame the tip's id, time, words, set,
+  // point (a closure called) and its sprite and sign
+  if (found) {
+    const idOf = h => (h.pk != null ? JSON.stringify(h.pk) : h.i);
+    look(pos(), found.d); frm(); const id1 = c.hover ? idOf(c.hover) : null;
+    let d2 = null;
+    for (let ring = 1; ring <= 6 && !d2; ring++) for (let a = 0; a < ring * 8 && !d2; a++) {
+      const u = ring * 0.035 * Math.cos(a / (ring * 8) * 2 * Math.PI), v = ring * 0.035 * Math.sin(a / (ring * 8) * 2 * Math.PI), d = turnOf(u, v);
+      look(pos(), d); frm();
+      if (pickable(c.hover) && idOf(c.hover) !== id1) d2 = d;
+    }
+    const run = [];
+    const step = (n, d, k, untilChange) => { for (let i = 0; i < k; i++) { const was = XR.tipI; if (d) look(pos(), d); else aim(1, 0.2, 0.3); frm(); xrUpdate({}); run.push([n, i, ...tipRec()]); if (untilChange && XR.tipI !== was) break; } };
+    step('away', null, 1); step('back', found.d, 10, true);
+    if (d2) { step('second', d2, 8, false); step('first', found.d, 8, false); }
+    O.tipRun = { second: !!d2, run };
+  }`}
   // the trigger at the scene's centre, held a frame, then let go
   aimAt(wc); frm(); c.wantPress = true; frm(); O.press = ctl(); O.pressSt = st();
   xrRelease(c); O.release = ctl(); O.relSt = st();
@@ -239,6 +265,25 @@ const EX = (key, keep) => `(() => { ${LIB} try {
   c.src.gamepad.axes = [0, 0, 0, 0];
   O.sticks = { cur: ra(orbit.cur), life: XR.lifeOff ? ra(XR.lifeOff.toArray()) : null, rig: [ra(GL.rig.position.toArray()), ra(GL.rig.quaternion.toArray())], held: orbit.held };
   if (typeof xrZoom === 'function') { xrZoom(0.5); O.zoom = { to: orbit.to ? ra(orbit.to) : null, minD: typeof xrMinD === 'function' ? r(xrMinD()) : 'none' }; }   // (flock, robots, tutorial: no Zoom)
+  // (S2) the nearest view: xrMinD for every scene (the story's SCENES keys and its sets' keys), life size off and on
+  // (XR.room), and Zoom at half the distance from every view of every set, life size off and on; each put back after
+  if (typeof xrMinD === 'function') {
+    const sc0 = X.scene, room0 = XR.room, cur0 = orbit.cur.slice(), to0 = orbit.to, md = {}, zm = {};
+    const names = [...new Set([...Object.keys(GL.sets), ...(typeof SCENES !== 'undefined' && Array.isArray(SCENES) ? SCENES.map(s => (Array.isArray(s) ? s[0] : s && (s.key || s.id))) : [])])].filter(s => typeof s === 'string');
+    try {
+      for (const room of [false, true]) for (const s of names) { X.scene = s; XR.room = room; let v; try { v = r(xrMinD()); } catch (e) { v = 'ERR ' + e.message; } md[(room ? 'life:' : '') + s] = v; }
+      X.scene = sc0;
+      if (typeof xrZoom === 'function') for (const room of [false, true]) {
+        XR.room = room;
+        for (const k of Object.keys(GL.sets)) {
+          const cm = GL.sets[k] && GL.sets[k].cam;
+          if (!cm || typeof cm !== 'object') continue;
+          for (const v of Object.keys(cm)) { if (!Array.isArray(cm[v])) continue; orbit.cur = cm[v].slice(); let z; try { xrZoom(0.5); z = orbit.to ? r(orbit.to[2]) : null; } catch (e) { z = 'ERR ' + e.message; } zm[(room ? 'life:' : '') + k + ':' + v] = z; }
+        }
+      }
+    } finally { X.scene = sc0; XR.room = room0; orbit.cur = cur0; orbit.to = to0; }
+    O.minD = md; O.zoomViews = zm;
+  }
   orbit.cur = orbit.to ? orbit.to.slice() : orbit.cur; orbit.to = null;
   // the press table
   const LOG = [], WR = [];
@@ -276,9 +321,9 @@ const EX = (key, keep) => `(() => { ${LIB} try {
   // cdk5: a pick held, the scene switched, one frame: the tip
   if (${key === 'cdk5'} && found) {
     look(pos(), found.d); frm(); xrUpdate({});
-    const was = [XR.tipI, XR.tip ? JSON.stringify(XR.tip.txt) : null], other = SCENES.map(s => s[0]).find(s => s !== X.scene);
+    const was = [XR.tipI, XR.tip ? JSON.stringify(XR.tip.txt) : null], other = SCENES.map(s => s[0]).find(s => s !== X.scene), wasRec = tipRec();
     openScene(other); frm(); xrUpdate({});
-    O.cdk5Tip = { was, other, now: [XR.tipI, XR.tip ? JSON.stringify(XR.tip.txt) : null] };
+    O.cdk5Tip = { was, other, now: [XR.tipI, XR.tip ? JSON.stringify(XR.tip.txt) : null], wasRec, nowRec: tipRec() };
   }`}
   c.wantPress = false; c.press = null;
   return JSON.stringify(O);
