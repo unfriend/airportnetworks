@@ -24489,15 +24489,22 @@ function drawMain(ctx, P) {
   if (!HOST.anchor.on) hb('recenter', 'Recenter', xrRecenterAsk, 140);
   if (!(HOST.room && HOST.room.placing()) && !xrRoomOnly()) { if (xrHomeOK()) hb('stories', 'Stories', () => { XR.stories = true; XR.kbd.open = false; APP.playing = false; }, 130); }
   else if (xrAllHere() && !XR.stories && xrHomeOK()) hb('stories', 'Stories', () => HOST.room.allBack(), 130);
-  if (!XR.stories) hb('mode', story ? 'To the scene' : 'Intro', () => (story ? APP.enterExplore() : APP.enterStory(0)), story ? 186 : 110, { primary: story });
-  fitTitle(ctx, story || !STU.scene ? 'Your own scenes' : STU.scene, 40, 36, x - 40, 30, 36, VC.ink, 700, 24);
+  if (!XR.stories) { const mb = typeof xrModeBtn === 'function' ? xrModeBtn(story) : null; hb('mode', mb ? mb[0] : story ? 'Explore now' : 'Replay story', () => (story ? APP.enterExplore() : APP.enterStory(0)), mb ? mb[1] : 186, { primary: story }); }
+  fitTitle(ctx, typeof xrTitle === 'function' ? xrTitle() : XR_TITLE, 40, 36, x - 40, 30, 36, VC.ink, 700, 24);
   ctx.fillStyle = VC.line; ctx.fillRect(36, 104, P.w - 72, 2);
   if (XR.stories) drawStoriesPane(ctx, P, 44, 136, P.w - 88);
   else if (story) {
     drawStoryPane(ctx, P, 44, 136, P.w - 88);
-    ctx.fillStyle = VC.line; ctx.fillRect(36, P.h - 96, P.w - 72, 2);
-    textBlock(ctx, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : 'Trigger (or pinch): use buttons. Grip: ' + (XR.free ? 'move and turn' : 'move') + ' this panel.', 44, P.h - 74, P.w - 88, 22, 30, VC.faint);
-  } else drawExplorePane(ctx, P, 40, 120, P.w - 80);
+    if (typeof drawMainFoot === 'function') drawMainFoot(ctx, P, story); else { ctx.fillStyle = VC.line; ctx.fillRect(36, P.h - 96, P.w - 72, 2); textBlock(ctx, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : xrHint(), 44, P.h - 74, P.w - 88, 22, 30, VC.faint); }
+  } else { drawExplorePane(ctx, P, 40, 120, P.w - 80); typeof drawMainFoot === 'function' && drawMainFoot(ctx, P, story); }
+}
+function xrTitle() { return APP.mode === 'story' || !STU.scene ? 'Your own scenes' : STU.scene; }
+const XR_MODE_BTN = [['Intro', 110], ['To the scene', 186]];
+function xrModeBtn(story) { return XR_MODE_BTN[story ? 1 : 0]; }
+function drawMainFoot(ctx, P, story) {
+  if (!story) return;
+  ctx.fillStyle = VC.line; ctx.fillRect(36, P.h - 96, P.w - 72, 2);
+  textBlock(ctx, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : 'Trigger (or pinch): use buttons. Grip: ' + (XR.free ? 'move and turn' : 'move') + ' this panel.', 44, P.h - 74, P.w - 88, 22, 30, VC.faint);
 }
 const STY = {
   H1: { px: 84, lh: 90, w: 700, mb: 22 }, H2: { px: 62, lh: 70, w: 700, mb: 24 },
@@ -25243,7 +25250,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '6b21240c371e54e9';
+const STUDIO_BUILD = 'd8a5614d60edfbc1';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

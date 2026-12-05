@@ -104,6 +104,7 @@ e6_panels panelPaint
 e6_panels sigMain
 e6_panels xrLandingClose
 e6_panels drawStoriesPane
+e6_panels drawMain
 e6_panels STY
 e6_panels storyOpacity
 e6_panels FADEB

@@ -314,27 +314,18 @@ function sigHead(P) {
 }
 const XR_HERE = 'studio';
 //#use xrLandingClose drawStoriesPane
-function drawMain(ctx, P) {
-  const story = APP.mode === 'story';
-  let x = P.w - 36;
-  const hb = (id, label, fn, w, o) => { x -= w; vButton(ctx, P, id, x, 26, w, 54, label, fn, o); x -= 12; };
-  // (Exit is on the shell's Shared panel, at hand on the left controller)
-  if (AUD && AUD.state !== 'none') hb('sound', audioLabel(), () => audioToggle(), 180, { on: AUD.on(), px: 23 });
-  if (!HOST.anchor.on) hb('recenter', 'Recenter', xrRecenterAsk, 140); // anchored: nothing moves
-  // in a shared room no Stories button: each station keeps its story, and another story is another station (walk into
-  // its circle); none either where the shell's home cannot show the Stories screen (xrHomeOK, v270)
-  if (!(HOST.room && HOST.room.placing()) && !xrRoomOnly()) { if (xrHomeOK()) hb('stories', 'Stories', () => { XR.stories = true; XR.kbd.open = false; APP.playing = false; }, 130); }
-  else if (xrAllHere() && !XR.stories && xrHomeOK()) hb('stories', 'Stories', () => HOST.room.allBack(), 130);   // (an All stories circle: back to its cards, for everyone there)
-  if (!XR.stories) hb('mode', story ? 'To the scene' : 'Intro', () => (story ? APP.enterExplore() : APP.enterStory(0)), story ? 186 : 110, { primary: story });
-  // the scene's name, smaller when the buttons leave it less room
-  fitTitle(ctx, story || !STU.scene ? 'Your own scenes' : STU.scene, 40, 36, x - 40, 30, 36, VC.ink, 700, 24);
-  ctx.fillStyle = VC.line; ctx.fillRect(36, 104, P.w - 72, 2);
-  if (XR.stories) drawStoriesPane(ctx, P, 44, 136, P.w - 88);
-  else if (story) {
-    drawStoryPane(ctx, P, 44, 136, P.w - 88);
-    ctx.fillStyle = VC.line; ctx.fillRect(36, P.h - 96, P.w - 72, 2);
-    textBlock(ctx, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : 'Trigger (or pinch): use buttons. Grip: ' + (XR.free ? 'move and turn' : 'move') + ' this panel.', 44, P.h - 74, P.w - 88, 22, 30, VC.faint);
-  } else drawExplorePane(ctx, P, 40, 120, P.w - 80);
+//#use drawMain
+// (the shared drawMain asks these) the card's name: the scene's, or 'Your own scenes' in the intro and with no scene
+function xrTitle() { return APP.mode === 'story' || !STU.scene ? 'Your own scenes' : STU.scene; }
+// the mode button's words and width: back to the intro, or on to the scene
+const XR_MODE_BTN = [['Intro', 110], ['To the scene', 186]];
+function xrModeBtn(story) { return XR_MODE_BTN[story ? 1 : 0]; }
+// under the intro's pane, the line and what the hands do (in a shared room the room's word on the grip; anchored, nothing
+// moves); nothing under explore mode
+function drawMainFoot(ctx, P, story) {
+  if (!story) return;
+  ctx.fillStyle = VC.line; ctx.fillRect(36, P.h - 96, P.w - 72, 2);
+  textBlock(ctx, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : 'Trigger (or pinch): use buttons. Grip: ' + (XR.free ? 'move and turn' : 'move') + ' this panel.', 44, P.h - 74, P.w - 88, 22, 30, VC.faint);
 }
 
 //#use STY storyOpacity FADEB drawStoryPane
