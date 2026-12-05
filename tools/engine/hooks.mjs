@@ -95,6 +95,7 @@ export const STATED = {
   xrFloor: 'a function (session): once the session is set (xrStart) or taken over (xrAdopt) (unstated: nothing; the studio asks for the session\'s local floor)',
   xrFontsIn: 'a function: the fonts are in, after XR.fontOK is set (xrEnterScene; unstated: nothing; the studio clears its text widths, TXW)',
   xrFreshHome: 'a function: a new wearer, in place of xrLifeHome (xrFreshStart; unstated: xrLifeHome(); the studio xrLost, its walk kept)',
+  xrModeBtn: 'a function (story): the main panel\'s mode button as [its words, its width] (drawMain; unstated: Explore now or Replay story, 186; the studio Intro, 110, or To the scene, 186)',
 };
 // the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer
 // replaced: take it out, the list only shrinks). Corrected against the tree after S0 and v282 (lbi in the form): the

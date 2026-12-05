@@ -377,7 +377,7 @@ function drawMain(ctx, P) {
   // its circle); none either where the shell's home cannot show the Stories screen (xrHomeOK, v270)
   if (!(HOST.room && HOST.room.placing()) && !xrRoomOnly()) { if (xrHomeOK()) hb('stories', 'Stories', () => { XR.stories = true; XR.kbd.open = false; APP.playing = false; }, 130); }
   else if (xrAllHere() && !XR.stories && xrHomeOK()) hb('stories', 'Stories', () => HOST.room.allBack(), 130);   // (an All stories circle: back to its cards, for everyone there)
-  if (!XR.stories) hb('mode', story ? 'Explore now' : 'Replay story', () => (story ? APP.enterExplore() : APP.enterStory(0)), 186, { primary: story });
+  if (!XR.stories) { const mb = typeof xrModeBtn === 'function' ? xrModeBtn(story) : null; hb('mode', mb ? mb[0] : story ? 'Explore now' : 'Replay story', () => (story ? APP.enterExplore() : APP.enterStory(0)), mb ? mb[1] : 186, { primary: story }); }   // (the studio's xrModeBtn: its own words and width)
   // the story's name, smaller when the buttons leave it less room
   fitTitle(ctx, typeof xrTitle === 'function' ? xrTitle() : XR_TITLE, 40, 36, x - 40, 30, 36, VC.ink, 700, 24);
   ctx.fillStyle = VC.line; ctx.fillRect(36, 104, P.w - 72, 2);
