@@ -35,7 +35,8 @@
 // - press: a press and release through the real path (c.wantPress, xrPoint's xrPress, xrRelease) on each kind, still and
 //   dragged: a visitor's press (pressable or not), editing's select, again on a group's member, a cube's corner, the
 //   floor and nothing (select('')), STU.pick set, paint mode, the Stories cards open, a panel button (its click), the
-//   panel off a button, the foot's story track dragged, a screen's bar and its seek bar held and moved, the shell's press;
+//   panel off a button, the foot's story track dragged, a screen's bar (stood in: these moments end on the crate, the
+//   item being nearer than the bar's stand-in; the bar that wins is in 'late'), the shell's press;
 // - grip: carry an item (moved and turned), a group's member (the group), a locked item and group (refused), a cube's and
 //   a shape's corner, the panel (Free moving off and on, the sticks' spin, switched while carried), Hold it and Record
 //   its movement on nothing, a visitor's carry, both hands sizing an object and a group, a sound's reach, the stories
@@ -50,14 +51,23 @@
 //   labelRedraw, dropSprite), the card modes and the panel modes, DEV.labels and DEV.panel off, the stars;
 // - end: xrEnded from a dirty state (carrying, the stories open, away, the room scan's walls), again with no session,
 //   a second enter; xrStart with the session's request, setSession and getReferenceSpace stood in (its reset listener
-//   called, xrFloor's local floor), refused, and failing after; xrAdopt with and without the shell's pose; xrWarm.
+//   called, xrFloor's local floor), refused, and failing after; xrAdopt with and without the shell's pose; xrWarm;
+// - late (the review of 5 December 2026; a block of its own after the others, so every earlier moment kept its values):
+//   a screen's bar that wins the ray, nearer than the item, within xrPoint's 0.02 m margin and just past it (the hover's
+//   kind asserted: a moment whose hover is not the kind it is there for throws, which fails the run in the base),
+//   pressed (accepted with its buzz, refused), the seek bar dragged by steps over and under 0.002, gripped; the panels
+//   ticked behind the Stories cards while the frame idles, the shell's menu mirroring them; the controllers' look in
+//   full; the shell's home with every function on it logged through xrEnterScene, xrFreshStart and xrEnded (its detach).
 // Each moment records what a person would see or feel and the state behind it: the rig, the scene's frame, every item's
 // pose in the room (its holder's world matrix, not its record) and its record, the panel's pose, XR's fields, each
 // controller's hover (kind, id, corner, point, the panel's x and y, the ray's length, the dot), its press and grab,
 // the selection and the hover, the extra labels (words, sprite, sign, picture), the stars, Undo's depth, what the frame
 // called that is felt, heard or sent (haptics through the pretend gamepad, sfxPlay by name, HOST.collab.effect and
 // press, select, the shell's stand-ins) and how often each piece E2b moves was called (CNT: a name rebound in the
-// studio's scope; a const cannot be rebound, and those are printed).
+// studio's scope; a const cannot be rebound, and those are printed); since the review also each panel's redraw state (pr:
+// paints, texture version, uploads, patches, fades, a hash of the signature it was painted at), each label's sprite and
+// sign material and the sign's geometry (spm, sgm), and a hash of each controller's look (lk: its ray's, tip's and dot's
+// materials and geometries; in full in the moment ctl:look), none of which the no-op render shows.
 // panels (panelsame's way): every moment sets its state, runs 4 frames by hand (frame(now) on the fixed clock, then
 // panelTick on both panels as xrUpdate does, then a real render of the two panels alone, so their textures go to the
 // GPU and the patches, texSubImage2D, really run), paints both panels afresh (panelPaint) with every canvas call logged
@@ -74,6 +84,10 @@
 // generator (and seeded from the page's start), both put back at the block's end. Base against base reports 0 with
 // --exact (NOISE names any value left out, with its reason). A moment that throws is recorded as thrown with its message
 // and compared like a value; the run fails if a moment throws in the first copy that EXPECT does not expect to throw.
+// A count of calls that differs fails the run too, unless CNT_OK names it with a reason (the counts were the only trace
+// of xrIdle's panelTick behind the cards; a shared part that rightly calls a piece more or less often goes into CNT_OK).
+// Each block waits first for the GLB heads the Add pane asked for (glbRec): they end on the network's time and count up
+// STU.libRev, which the main card's signature holds.
 // usage: node tools/studio/same.mjs <xr|panels|all> <before dir> <after dir> [--exact] [--out dir] [--against file]
 // --exact: no rounding, numbers equal within 1e-9 x max(1, |a|) (default: rounded to 4 places, within 2e-3 x max(1, |a|)).
 // --out dir: the records as JSON (studio-xr.json, studio-panels.json: { before, after }).
@@ -82,13 +96,18 @@
 // A block that does not end in 60 s keeps the moments it finished, is recorded as thrown (with the moment it was in, when
 // the page still answers) and stops that copy. SAME_TRACE=1 prints each block and moment as it starts.
 // One run: xr about 15 s, panels about 23 s, both copies (printed).
-// What no moment reaches yet (5 December 2026: of 91 changes made one at a time, 89 real, these 21 changed no value):
-// e8: xrIdle's panels behind the cards (seen only in the counts of calls), xrRecenter's and xrSettings' panel spin, xrGrab's spin start and carry's size-stick spin (the panel spun by the
+// What no moment reaches yet (5 December 2026: of 91 changes made one at a time, 89 real, these 20 changed no value; the
+// review's late block since reaches xrIdle's panels behind the cards, the screen's bar, the labels' and controllers'
+// materials and the home's detach):
+// e8: xrRecenter's and xrSettings' panel spin, xrGrab's spin start and carry's size-stick spin (the panel spun by the
 // sticks), xrLetGo's re-grip by the other hand, holdSticks' reach cap and axes across a swap, stickWalk's turn re-arming
 // and its panel case, xrSceneRot and xrFace with free moving off (the studio calls
 // xrFace nowhere), labelSend's version check, xrEnded's away picker; e9: wrapLines' measuring near the limit, fitTitle's
 // steps, panelHover's nothing-drawn case, sigHead's header hover, the story dot's fade steps, the item card's lock mark
 // (a locked item's card not in view) and the bar's lit playhead (no bar hovered). A change there passes unseen.
+// Never run in the studio, so never reached: what needs AUD (drawMain's Sound button, the sound in sigMain and sigHead,
+// audioSync's work): the studio has no narration and AUD stays null (tools/studio/engine/e10_app.js), so a change there
+// changes nothing the studio does.
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
@@ -104,6 +123,9 @@ const BLOCK_MS = 60000;   // (the longest block takes about 3 s)
 const NOISE = [];
 // moments that may throw in the first copy: [a pattern of the moment's name, the reason] (printed)
 const EXPECT = [];
+// counts of calls (a moment's cnt) that may differ without failing the run: [a pattern of the flattened name, such as
+// 'xr:g:box\\.cnt\\.carry', the reason] (printed). Empty: every count that differs fails
+const CNT_OK = [];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.wav': 'audio/wav', '.glb': 'model/gltf-binary' };
 const serve = dir => new Promise(res => {
   const s = http.createServer((q, r) => {
@@ -185,6 +207,10 @@ const LIB = async function (block, O) {
     OUTM[name] = o;
   };
   try {
+    // (review) a GLB's head read for the Add pane (glbRec, e7b_upload.js) ends on the network's time and then counts up
+    // STU.libRev, which the main card's signature holds: awaited here, before the block, it no longer lands before one
+    // block in one copy and after it in the other (the xr records' panel state, pr, showed it in press:e)
+    if (typeof GLBREC !== 'undefined') await Promise.race([Promise.all([...GLBREC.values()].map(e => e.p).filter(Boolean)), new Promise(res => setTimeout(res, 5000))]);
     await block(H);
     return JSON.stringify({ out: OUTM, nowrap: NOWRAP });
   } finally {
@@ -277,21 +303,38 @@ const XRH = async function (H) {
     for (let y = P.h - 40; y > 0; y -= 37) for (let x = 60; x < P.w; x += 97) if (!P.at(x, y)) return Object.assign(at(x, y), { u: x, v: y });
     return null;
   };
+  // (review, 5 December 2026) how a thing is drawn, which the no-op render shows nowhere: its material's flags and its
+  // geometry (the parameters, and a hash of the index and each attribute)
+  const fnv = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(16); };
+  const hx = a => { let h = 2166136261; for (let i = 0; i < a.length; i++) h = Math.imul(h ^ (Math.round(a[i] * 1e6) | 0), 16777619); return a.length + ':' + (h >>> 0).toString(16); };
+  const mat = m => (m ? { type: m.type, color: m.color ? m.color.getHex() : null, opacity: r(m.opacity), transparent: m.transparent, depthTest: m.depthTest, depthWrite: m.depthWrite, alphaTest: r(m.alphaTest),
+    side: m.side, blending: m.blending, visible: m.visible, map: !!m.map, toneMapped: m.toneMapped, fog: m.fog, sizeAttenuation: m.sizeAttenuation === undefined ? null : m.sizeAttenuation, vertexColors: m.vertexColors, linewidth: m.linewidth === undefined ? null : r(m.linewidth) } : null);
+  const geo = g => (g ? { type: g.type, params: g.parameters ? js(g.parameters) : null, index: g.index ? hx(g.index.array) : null, attrs: Object.keys(g.attributes).sort().map(k => k + '=' + hx(g.attributes[k].array)) } : null);
+  H.fnv = fnv; H.mat = mat; H.geo = geo;
   const lab = L => (L ? { txt: js(L.txt), show: L.show, o: r(L.o),
     sp: L.sprite ? [L.sprite.visible, r(L.sprite.material.opacity), pose(L.sprite), ra(L.sprite.center.toArray()), r(L.sprite.userData.aspect), L.sprite.renderOrder, !!L.sprite.parent] : null,
     sg: L.sign ? [L.sign.visible, pose(L.sign), ra(L.sign.geometry.attributes.position.array), r(L.sign.userData.aspect), !!L.sign.parent] : null,
-    tex: L.ltex ? [L.ltex.uw, L.ltex.cw, r(L.ltex.aspect), L.ltex.fixed, L.ltex.tip, L.ltex.cv.width, L.ltex.cv.height, r(L.ltex.tex.repeat.x), L.ltex.tex.version, H.hash(L.ltex.cv)] : null } : null);
+    tex: L.ltex ? [L.ltex.uw, L.ltex.cw, r(L.ltex.aspect), L.ltex.fixed, L.ltex.tip, L.ltex.cv.width, L.ltex.cv.height, r(L.ltex.tex.repeat.x), L.ltex.tex.version, H.hash(L.ltex.cv)] : null,
+    spm: L.sprite ? mat(L.sprite.material) : null, sgm: L.sign ? [mat(L.sign.material), L.sign.renderOrder, geo(L.sign.geometry)] : null } : null);
   H.lab = lab;
+  // a controller's look in full (its ray, its tip and whatever else hangs on it, and the dot): the 'ctl:look' moment; each
+  // moment's record keeps a hash of it (lk), so a look changed at run time shows too
+  H.ctlLook = c => ({ g: c.g.children.map(o => ({ type: o.type, ro: o.renderOrder, vis: o.visible, mat: mat(o.material), geo: geo(o.geometry) })),
+    dot: { type: c.dot.type, ro: c.dot.renderOrder, mat: mat(c.dot.material), geo: geo(c.dot.geometry) } });
   H.ctl = c => ({ h: c.hover ? { k: c.hover.kind, id: c.hover.id, corner: c.hover.corner, key: c.hover.key, frac: r(c.hover.frac), p: c.hover.point ? ra(c.hover.point.toArray()) : null,
     x: r(c.hover.x), y: r(c.hover.y), P: c.hover.P ? XR.panels.indexOf(c.hover.P) : undefined, menu: c.hover.menu, inside: c.hover.inside, hold: c.hover.hold, rec: c.hover.rec } : null,
     z: r(c.ray.scale.z), dot: c.dot.visible, ds: r(c.dot.scale.x), dq: ra(c.dot.quaternion.toArray()), dp: c.dot.visible ? ra(c.dot.position.toArray()) : null, rv: c.ray.visible,
     hk: c.hk === undefined ? 'u' : c.hk, wp: c.wantPress, press: c.press ? { kind: c.press.kind, id: c.press.id, seek: c.press.seek, frac: r(c.press.frac) } : null,
-    grab: c.grab ? js(Object.assign({}, c.grab, { base: undefined, two: c.grab.two ? js(c.grab.two) : undefined })) : null, scrollT: r(c.scrollT), moveArm: c.moveArm, tmod: c.tmod, gv: c.g.visible, src: !!c.src });
+    grab: c.grab ? js(Object.assign({}, c.grab, { base: undefined, two: c.grab.two ? js(c.grab.two) : undefined })) : null, scrollT: r(c.scrollT), moveArm: c.moveArm, tmod: c.tmod, gv: c.g.visible, src: !!c.src,
+    lk: fnv(JSON.stringify(H.ctlLook(c))) });
   H.rec = () => ({ XR: scalars(XR), v: [XR.head, XR.headQ, XR.globeOff, XR.globeBase, XR.target, XR.rot, XR.camLocal, XR.signL, XR.signH].map(x => ra(x.toArray())), walk: js(XR.walk), kbd: js(XR.kbd),
     rig: pose(GL.rig), world: pose(GL.world), wv: GL.world.visible, panel: pose(XR.panelGroup), pv: XR.panels.map(P => [P.mesh.visible, P.want, P.inScene, P.mesh.renderOrder, P.hover]),
     stars: [GL.stars.visible, r(GL.stars.material.size)], app: [APP.mode, r(APP.t), APP.playing], stu: [STU.sel, STU.hover, js(STU.hotCorner), STU.edit, editOn()], undo: UNDO.length,
     items: (() => { const o = {}; for (const it of STU.items.values()) o[it.id] = [pose(it.holder), it.holder.visible, !!it.carry, r(it.carryR || 0), js(it.rec), it.shown]; return o; })(),
-    ctl: XR.ctrls.map(H.ctl), lbl: LBL.extra.map(lab).concat([lab(XR.tip)]), body: document.body.classList.contains('xr'), lastNow: r(lastNow), inRoom: XR.inRoom });
+    ctl: XR.ctrls.map(H.ctl), lbl: LBL.extra.map(lab).concat([lab(XR.tip)]), body: document.body.classList.contains('xr'), lastNow: r(lastNow), inRoom: XR.inRoom,
+    // (review) each panel's redraw state: paints, its texture's version, whole uploads, pane paints, patches, hover patches,
+    // fades and the signature it was last painted at, so a tick missed (or added) shows as a value, not only as a count
+    pr: XR.panels.map(P => [P.nd || 0, P.tex ? P.tex.version : null, P.full || 0, P.paned || 0, P.patched || 0, P.hovPatched || 0, P.faded || 0, fnv(String(P.last || ''))]) });
   // the scene as most moments want it: explore mode, nothing selected, the head at the seat, recentred, the scene walked a
   // metre toward you (the head outside the doorway cube), controller 0 on and aimed ahead, controller 1 off
   H.ready = (edit, walk = 1) => {
@@ -742,6 +785,78 @@ const X_END = async function (H) {
   await M('warm:throws', () => { swap(GL.renderer, 'compile', () => { throw new Error('(test)'); }); XR.warmed = null; xrWarm(); return !!XR.warmed; });
   await M('end:last', () => { xrEnded(); return end(); });
 };
+// (xr) moments added by the review of 5 December 2026, in a block of their own after every other one, so that each
+// earlier moment keeps the history it had (the fixed clock and the seeded generator run on from block to block):
+// - a screen's bar that wins the ray: the stand-in's distance is the item pick's own (rayPick or visitPick, just before
+//   screenRay in xrPoint) plus a step, so the bar is nearer, within the 0.02 m margin, or just past it; pointed at, pressed
+//   (screenBarPress stood in: accepted, the buzz, or refused), the seek bar dragged by a step between 0.002 and 0.02, one
+//   under 0.002 and one over, and gripped; each moment fails the run (a throw in the base) if the hover is not the kind
+//   it is there for (the moments xr:*:pt:bar, xr:*:pr:bar:* and xr:g:bar above end on the item: their bar is never nearer);
+// - the panels ticked behind the Stories cards while the frame idles (xrIdle): a change on the card made while idle;
+// - the controllers' look in full;
+// - the shell's home with each of its functions logged (the real one called) through xrEnterScene, xrFreshStart and
+//   xrEnded (its detach), and the rig's children after
+const X_LATE = async function (H) {
+  const { M, swap, LOG, js, r } = H;
+  const enter = () => { XR.session = H.S(); XR.mode = 'immersive-vr'; xrEnterScene(); };
+  enter();
+  const c = XR.ctrls[0];
+  // the item pick xrPoint made just before screenRay (the same raycaster), kept for the stand-in's distance
+  const rp = rayPick, vp = visitPick;
+  const pickKept = () => { H.ih = null; H.rebind('rayPick', (...a) => (H.ih = rp(...a))); H.rebind('visitPick', (...a) => (H.ih = vp(...a))); };
+  const bar = (key, dd, frac) => {
+    pickKept();
+    const q = H.wc('shp901');
+    H.rebind('screenRay', () => ({ id: 'shp901', key, frac: H.frac === undefined ? frac : H.frac, point: q.clone(), dist: (H.ih ? H.ih.dist : q.distanceTo(c.o)) + dd }));
+  };
+  const barPress = ok => H.rebind('screenBarPress', (id, key, frac) => { LOG.push(['bar.press', id, key, r(frac)]); return ok; });
+  const kind = k => { const h = H.ctl(c).h; if (!h || h.k !== k) throw new Error('the hover is ' + (h ? h.k : 'nothing') + ', not ' + k); return h; };
+  const at = () => H.aimAt(0, H.wc('shp901'));
+  for (const ed of [false, true]) {
+    const e = ed ? 'e:' : 'v:';
+    H.ready(ed); H.frac = undefined;
+    await M(e + 'pt:bar:near', () => { bar('seek', -0.2, 0.4); at(); H.fr(1); return [kind('bar'), r(H.ih && H.ih.dist)]; });
+    await M(e + 'pt:bar:margin', () => { bar('seek', 0.015, 0.4); at(); H.fr(1); return kind('bar'); });
+    await M(e + 'pt:bar:past', () => { bar('seek', 0.025, 0.4); at(); H.fr(1); return kind('item'); });
+    await M(e + 'pt:bar:off', () => { bar('play', -0.2, 0.1); at(); H.fr(1); kind('bar'); H.aim(0, 0.2, 1, 0.3); H.fr(1); return H.ctl(c).h; });
+    await M(e + 'pr:bar:play:near', () => { bar('play', -0.2, 0.1); barPress(true); at(); H.fr(1); const a = kind('bar'); c.wantPress = true; H.fr(1); const p = H.ctl(c).press; xrRelease(c); return [a, p, H.ctl(c).press, STU.sel, UNDO.length]; });
+    await M(e + 'pr:bar:refused', () => { bar('next', -0.2, 0.9); barPress(false); at(); H.fr(1); kind('bar'); c.wantPress = true; H.fr(1); const p = H.ctl(c).press; xrRelease(c); return [p, STU.sel]; });
+    await M(e + 'pr:bar:seek:near', () => {
+      bar('seek', -0.2, 0.4); barPress(true); at(); H.fr(1); kind('bar'); c.wantPress = true; H.fr(1); const L = [H.ctl(c).press];
+      for (const f of [0.41, 0.4115, 0.4135, 0.4135, 0.38]) { H.frac = f; H.fr(1); L.push(H.ctl(c).press); }
+      xrRelease(c); H.frac = undefined; L.push(H.ctl(c).press); return L;
+    });
+    await M(e + 'pr:bar:seek:other', () => { bar('play', -0.2, 0.2); barPress(true); at(); H.fr(1); kind('bar'); c.wantPress = true; H.fr(1); H.frac = 0.5; H.fr(2); const v = H.ctl(c).press; xrRelease(c); H.frac = undefined; return v; });
+    await M(e + 'g:bar:near', () => { bar('play', -0.2, 0.1); barPress(true); at(); H.fr(1); kind('bar'); c.g.dispatchEvent({ type: 'squeezestart' }); H.fr(2); const v = [H.ctl(c).grab, STU.sel, H.pose(H.it('shp901').holder)]; c.g.dispatchEvent({ type: 'squeezeend' }); return v; });
+  }
+  // behind the Stories cards, idle (over 1 s of frames there), the shell's menu mirroring the studio's panels (its Story
+  // tab: panelTick paints a hidden main card or footer then): editing switched off, which changes the footer's hint (the
+  // main card says only 'stories' there); the panels go on being painted
+  await M('cards:idle:change', () => {
+    H.ready(true); X.tab = 'scene'; dirty(); H.fr(4);
+    XR.stories = false; H.home(true); H.room({ cards: () => true }); swap(HOST.collab, 'mirroring', () => true);
+    H.fr(70);
+    const i0 = [XR.idleK, GL.world.updateMatrixWorld === _xrNoWalk, XR.stories], n0 = XR.panels.map(P => P.nd || 0);
+    select('box001'); setEdit(false); H.fr(10);
+    return [i0, XR.idleK, GL.world.updateMatrixWorld === _xrNoWalk, XR.panels.map((P, i) => [(P.nd || 0) - n0[i], H.fnv(String(P.last || '')), H.hash(P.cv)])];
+  });
+  // the controllers as they are drawn
+  await M('ctl:look', () => { H.ready(true); H.on(1); H.fr(1); return XR.ctrls.map(H.ctlLook); });
+  // the shell's home, every function on it logged with what it returned (the real one called)
+  const homeLog = () => {
+    const R = HOST.home;
+    if (!xrHomeOK()) { H.home(true); return false; }
+    const W = Object.create(R);
+    for (const k of Object.keys(R)) { const d = Object.getOwnPropertyDescriptor(R, k); if (d && typeof d.value === 'function') W[k] = function (...a) { const v = d.value.apply(R, a); LOG.push(['home.' + k, js(a), js(v)]); return v; }; }
+    swap(HOST, 'home', W);
+    return true;
+  };
+  const rig = () => [GL.rig.children.length, GL.rig.children.map(o => o.type + ':' + o.children.length).join(','), !!GL.rig.parent];
+  await M('home:enter', () => { const a = homeLog(); APP.enterExplore(); swap(HOST, 'landingVR', true); enter(); H.on(0); H.aim(0, 0.3, 0.6, -1); H.fr(2); return [a, XR.stories, XR.inStory, rig()]; });
+  await M('home:fresh', () => { homeLog(); H.fr(1); xrFreshStart(); H.fr(2); return [XR.stories, XR.inStory, rig()]; });
+  await M('home:end', () => { homeLog(); XR.stories = true; H.fr(2); const a = rig(); xrEnded(); return [a, rig(), HOST.home.shown(), XR.stories]; });
+  await M('home:end:closed', () => { enter(); H.on(0); H.aim(0, 0.3, 0.6, -1); H.fr(2); homeLog(); XR.stories = false; H.fr(2); const a = rig(); xrEnded(); return [a, rig(), HOST.home.shown()]; });
+};
 
 // (panels) the panels' helpers: frames by hand on the fixed clock (frame(now) with the session off, then both panels
 // ticked as xrUpdate does, then their textures put on the GPU when they changed), the redraw counts, a fresh paint with
@@ -910,7 +1025,7 @@ const P_ALL = async function (H) {
 
 // ---------------------------------------------------------------- the runner --
 const XR_BLOCKS = [['enter', X_ENTER], ['place', X_PLACE], ['point:v', X_POINT, { p: false }], ['point:e', X_POINT, { p: true }], ['press:v', X_PRESS, { p: false }],
-  ['press:e', X_PRESS, { p: true }], ['grip', X_GRIP], ['sticks', X_STICKS], ['labels', X_LABELS], ['end', X_END]];
+  ['press:e', X_PRESS, { p: true }], ['grip', X_GRIP], ['sticks', X_STICKS], ['labels', X_LABELS], ['end', X_END], ['late', X_LATE]];
 const PANEL_BLOCKS = [['panels', P_ALL]];
 const SETTINGS = { collabAutoWelcome: 'off', collabAutoAll: 'off', tutorialHold: 'off', runAuto: 'off', collabAskDefault: 'walk', collabMenus: 'full' };
 const PREP = `(() => { const W = window.__ss || (window.__ss = { T: 1e7, seed: 12345 }), pn0 = performance.now, mr0 = Math.random;
@@ -976,6 +1091,7 @@ const MODES = MODE === 'all' ? ['xr', 'panels'] : [MODE];
 console.log(`studio same: ${A} against ${B}; ${MODES.join(' and ')}; the test scene, a fixed clock and a seeded Math.random; ${EXACT ? 'exact (within 1e-9)' : 'rounded to 4 places (within 2e-3)'}`);
 for (const [re, why] of NOISE) console.log(`   left out: /${re}/ (${why})`);
 for (const [re, why] of EXPECT) console.log(`   may throw in the first copy: /${re}/ (${why})`);
+for (const [re, why] of CNT_OK) console.log(`   a count of calls that may differ: /${re}/ (${why})`);
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let rA, rB;
@@ -1007,7 +1123,12 @@ const byM = new Map();
 for (const k of diff) { const m = k.split('.')[0]; if (!byM.has(m)) byM.set(m, []); byM.get(m).push(k); }
 const cntOnly = [...byM.entries()].filter(([, ks]) => ks.every(k => /\.cnt\./.test(k))).map(([m]) => m);
 const real = [...byM.keys()].filter(m => !cntOnly.includes(m));
-console.log(`differ: ${real.length} moments (${diff.filter(k => !/\.cnt\./.test(k)).length} values)${cntOnly.length ? `; ${cntOnly.length} more where only the counts of calls differ` : ''}`);
+// (review, 5 December 2026) a count of calls that differs fails the run too, unless CNT_OK names it: the counts are the
+// only trace of some calls (xrIdle's panelTick behind the cards was one), and a count a shared part may rightly change
+// is listed there with its reason
+const cntBad = diff.filter(k => /\.cnt\./.test(k) && !CNT_OK.some(([re]) => new RegExp(re).test(k)));
+const cntUsed = new Set(diff.filter(k => /\.cnt\./.test(k)).map(k => (CNT_OK.find(([re]) => new RegExp(re).test(k)) || [])[0]).filter(Boolean));
+console.log(`differ: ${real.length} moments (${diff.filter(k => !/\.cnt\./.test(k)).length} values)${cntOnly.length ? `; ${cntOnly.length} more where only the counts of calls differ` : ''}${cntBad.length ? `; ${cntBad.length} counts of calls differ that CNT_OK does not name` : ''}`);
 for (const m of real.slice(0, 60)) { const ks = byM.get(m).filter(k => !/\.cnt\./.test(k)); console.log(`   ${m}: ${ks.length} values, ${ks.slice(0, 3).map(k => k.slice(m.length + 1) + ' ' + String(JSON.stringify(fA[k])).slice(0, 80) + ' -> ' + String(JSON.stringify(fB[k])).slice(0, 80)).join('; ')}`); }
 for (const m of cntOnly.slice(0, 30)) { const ks = byM.get(m); console.log(`   (counts) ${m}: ${ks.slice(0, 4).map(k => k.slice(m.length + 5) + ' ' + fA[k] + ' -> ' + fB[k]).join('; ')}`); }
 if (rA.nowrap.length || rB.nowrap.length) console.log(`not counted (not rebindable): ${[...new Set([...rA.nowrap, ...rB.nowrap])].join(', ')}`);
@@ -1015,10 +1136,10 @@ if (rA.errs.length) console.log(`page errors in the first copy: ${rA.errs.slice(
 if (rB.errs.length) console.log(`page errors in the second copy: ${rB.errs.slice(0, 8).join(' | ')}`);
 if (unexpected.length) { console.log(`UNEXPECTED: ${unexpected.length} moments threw in the first copy`); bad++; }
 if (real.length) bad++;
-// (an error only the second copy shows fails the run; moments where only the counts of calls differ are printed and do not:
-// a shared part may reach the same state by other calls)
+if (cntBad.length) { console.log(`COUNTS: ${cntBad.length} counts of calls differ (in ${new Set(cntBad.map(k => k.split('.')[0])).size} moments) that CNT_OK does not name`); bad++; }
+// (an error only the second copy shows fails the run)
 const newErrs = rB.errs.filter(e => !rA.errs.includes(e));
 if (newErrs.length) { console.log(`NEW: ${newErrs.length} page errors only in the second copy`); bad++; }
 if (OUT) { fs.mkdirSync(OUT, { recursive: true }); for (const mode of MODES) { const pick = r => ({ out: Object.fromEntries(Object.entries(r.out).filter(([k]) => k.startsWith(mode + ':'))), nowrap: r.nowrap, errs: r.errs.filter(e => e.startsWith(mode + ':')) }); fs.writeFileSync(path.join(OUT, `studio-${mode}.json`), JSON.stringify({ before: pick(rA), after: pick(rB) })); } }
-console.log(`studio same: ${bad ? 'DIFFERS' : 'the same'} (${real.length} moments differ${left.size ? `, ${left.size} noise patterns used` : ''}) in ${((Date.now() - t00) / 1000).toFixed(1)} s`);
+console.log(`studio same: ${bad ? 'DIFFERS' : 'the same'} (${real.length} moments differ${cntBad.length ? `, ${cntBad.length} counts of calls` : ''}${left.size ? `, ${left.size} noise patterns used` : ''}${cntUsed.size ? `, ${cntUsed.size} CNT_OK patterns used` : ''}) in ${((Date.now() - t00) / 1000).toFixed(1)} s`);
 process.exit(bad ? 1 : 0);
