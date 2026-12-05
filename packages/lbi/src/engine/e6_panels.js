@@ -16,20 +16,12 @@ const XR_STEP_LINES = 3, XR_STEP_COL = 'var(--amber)';
 //#use xrHint drawMain
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl
-// explore: tabs and panes mirroring the HTML ones
-function drawExplorePane(ctx, P, x, y, W) {
-  const tw = W / TABS.length;
-  TABS.forEach(([k, n], j) => {
-    const on = X.tab === k, tx = x + j * tw, hov = P.hover === 'tab:' + k;
-    if (hov && !on) { rr(ctx, tx + 4, y, tw - 8, 62, 8); ctx.fillStyle = VC.chip; ctx.fill(); }
-    ctx.font = vfont(26, on ? 700 : 400); ctx.fillStyle = on ? VC.ink : VC.muted;
-    ctx.textAlign = 'center'; ctx.fillText(n, tx + tw / 2, y + 18); ctx.textAlign = 'left';
-    if (on) { ctx.fillStyle = VC.cyan; ctx.fillRect(tx + 12, y + 58, tw - 24, 4); }
-    P.regions.push({ id: 'tab:' + k, x: tx, y, w: tw, h: 64, fn: () => { XR.kbd.open = false; showTab(k); } });
-  });
-  ctx.fillStyle = VC.line; ctx.fillRect(x, y + 62, W, 2);
-  y += 92;
-  const bottom = P.h - 34;
+// explore: the engine's tabs (drawExplorePane), larger than its own (XR_TABS); a tab picked closes the keyboard
+// (pickTab); its pane the keyboard while it is open on the Proteins tab, else the tab's own (drawTabPane)
+const XR_TABS = { px: 26, inset: 12, gap: 92 };
+//#use drawExplorePane
+function pickTab(k) { XR.kbd.open = false; showTab(k); }
+function drawTabPane(ctx, P, x, y, W, bottom) {
   if (XR.kbd.open && X.tab === 'protein') return drawKeyboard(ctx, P, x, y, W);
   if (X.tab === 'scenes') drawScenesPane(ctx, P, x, y, W, bottom);
   else drawProteinPane(ctx, P, x, y, W, bottom);

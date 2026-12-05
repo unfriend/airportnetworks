@@ -56,23 +56,19 @@ const XR_STEP_LINES = 3, XR_STEP_COL = 'var(--amber)';
 //#use drawMain
 const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons, or point at the floor to spill crumbs. Anchored: to move the panel, use Place again in the menu.' : 'Trigger (or pinch): use buttons, or point at the floor to spill crumbs. Grip: carry ' + (XR.free ? 'and turn ' : '') + 'this panel; the sticks push and spin it.');   // (carry, v270)
 
-//#use STY storyOpacity FADEB
-function drawStoryPane(ctx, P, x, y, W) {
-  const it = ST.items.find(i => i.ch === curCh) || ST.items[0];
-  P.fb = [];   // (each element's band of rows and the fades it follows: panelFade)
-  for (const el of it.sec.children) {
-    const b = FADEB = { y0: y, y1: y, d: [] }; y = drawStoryEl(ctx, P, el, x, y, W, 1); b.y1 = y; P.fb.push(b);
-    if (el.querySelector('[data-live]')) liveBlock(P, b.y0, b.y1);   // (a line with the gang's live numbers: livePatch)
-  }
-  FADEB = null;
-  ctx.globalAlpha = 1;
-  // a virtual room stands in for yours: say so, and offer the headset's room setup (where there is space for it)
+//#use STY storyOpacity FADEB drawStoryPane drawStoryEl
+// the story's pane is the engine's (drawStoryPane): a line with the gang's live numbers is noted after it is drawn
+// (livePatch), and under the chapter a virtual room that stands in for yours says so, with the headset's room setup
+// (where there is space for it)
+function storyElDrawn(P, el, b) {
+  if (el.querySelector('[data-live]')) liveBlock(P, b.y0, b.y1);   // (a line with the gang's live numbers: livePatch)
+}
+function drawStoryEnd(ctx, P, x, y, W) {
   if (canCapture() && y + 150 < P.h - 110) {
     y += 10 + textBlock(ctx, roomLine(), x, y + 10, W, 24, 33, VC.amber, 400, 2) + 10;
     vButton(ctx, P, 'room:setup', x, y, 320, 56, 'Set up your room', roomCapture, { px: 24 });
   }
 }
-//#use drawStoryEl
 
 
 // explore: the gang's pane, mirroring the HTML one (no view control: in a headset you look about yourself),

@@ -363,7 +363,9 @@ function sigMain() {
 const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : (typeof XR_CARRY === 'string' ? 'Trigger (or pinch): use buttons. Grip: carry ' + XR_CARRY + '. Sticks: size and ' : 'Trigger (or pinch): use buttons. Grip: carry the scene. Sticks: size and ') + (XR.free ? 'tilt' : 'spin') + ', push and spin; trigger swaps them.');
 //#part drawMain
 // the main panel: the buttons and the story's name (XR_TITLE) on top; under them the Stories screen, the story (with
-// the story's xrHint() at its foot) or explore mode
+// the story's xrHint() at its foot) or explore mode. (S5) A story may state xrTitle() (the name drawn, in place of
+// XR_TITLE: pass's in its two languages) and drawMainFoot(ctx, P, story), drawn under the story's pane or explore mode's in
+// place of the line and hint under the story (dive's surface buttons, pass's hint and language switch); drawn on a redraw
 function drawMain(ctx, P) {
   const story = APP.mode === 'story';
   let x = P.w - 36;
@@ -377,39 +379,45 @@ function drawMain(ctx, P) {
   else if (xrAllHere() && !XR.stories && xrHomeOK()) hb('stories', 'Stories', () => HOST.room.allBack(), 130);   // (an All stories circle: back to its cards, for everyone there)
   if (!XR.stories) hb('mode', story ? 'Explore now' : 'Replay story', () => (story ? APP.enterExplore() : APP.enterStory(0)), 186, { primary: story });
   // the story's name, smaller when the buttons leave it less room
-  fitTitle(ctx, XR_TITLE, 40, 36, x - 40, 30, 36, VC.ink, 700, 24);
+  fitTitle(ctx, typeof xrTitle === 'function' ? xrTitle() : XR_TITLE, 40, 36, x - 40, 30, 36, VC.ink, 700, 24);
   ctx.fillStyle = VC.line; ctx.fillRect(36, 104, P.w - 72, 2);
   if (XR.stories) drawStoriesPane(ctx, P, 44, 136, P.w - 88);
   else if (story) {
     drawStoryPane(ctx, P, 44, 136, P.w - 88);
-    ctx.fillStyle = VC.line; ctx.fillRect(36, P.h - 96, P.w - 72, 2);
-    textBlock(ctx, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : xrHint(), 44, P.h - 74, P.w - 88, 22, 30, VC.faint);
-  } else drawExplorePane(ctx, P, 40, 120, P.w - 80);
+    if (typeof drawMainFoot === 'function') drawMainFoot(ctx, P, story); else { ctx.fillStyle = VC.line; ctx.fillRect(36, P.h - 96, P.w - 72, 2); textBlock(ctx, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : xrHint(), 44, P.h - 74, P.w - 88, 22, 30, VC.faint); }
+  } else { drawExplorePane(ctx, P, 40, 120, P.w - 80); typeof drawMainFoot === 'function' && drawMainFoot(ctx, P, story); }
 }
 //#part drawExplorePane
 // explore: tabs and panes mirroring the HTML ones (a tab picked with the story's pickTab; its pane drawn by the
-// story's drawTabPane)
+// story's drawTabPane). (S5) A story may state XR_TABS, an object of optional numbers and a function: px the tabs' font
+// size (24), inset the underline's inset at each side (10), gap from the tabs' top to the pane (88), foot the room left
+// under the pane (34), name(n) a tab's label from its name in TABS (the name itself); lbi's larger tabs, pass's labels
+// in two languages and the language switch under its pane. Drawn on a redraw; nothing is made per call
 function drawExplorePane(ctx, P, x, y, W) {
-  const tw = W / TABS.length;
+  const tw = W / TABS.length, tb = typeof XR_TABS === 'object' ? XR_TABS : null;
   TABS.forEach(([k, n], j) => {
     const on = X.tab === k, tx = x + j * tw, hov = P.hover === 'tab:' + k;
     if (hov && !on) { rr(ctx, tx + 4, y, tw - 8, 62, 8); ctx.fillStyle = VC.chip; ctx.fill(); }
-    ctx.font = vfont(24, on ? 700 : 400); ctx.fillStyle = on ? VC.ink : VC.muted;
-    ctx.textAlign = 'center'; ctx.fillText(n, tx + tw / 2, y + 18); ctx.textAlign = 'left';
-    if (on) { ctx.fillStyle = VC.cyan; ctx.fillRect(tx + 10, y + 58, tw - 20, 4); }
+    ctx.font = vfont(tb && tb.px || 24, on ? 700 : 400); ctx.fillStyle = on ? VC.ink : VC.muted;
+    ctx.textAlign = 'center'; ctx.fillText(tb && tb.name ? tb.name(n) : n, tx + tw / 2, y + 18); ctx.textAlign = 'left';
+    if (on) { ctx.fillStyle = VC.cyan; ctx.fillRect(tx + (tb && tb.inset || 10), y + 58, tw - 2 * (tb && tb.inset || 10), 4); }
     P.regions.push({ id: 'tab:' + k, x: tx, y, w: tw, h: 64, fn: () => pickTab(k) });
   });
   ctx.fillStyle = VC.line; ctx.fillRect(x, y + 62, W, 2);
-  y += 88;
-  drawTabPane(ctx, P, x, y, W, P.h - 34);
+  y += tb && tb.gap || 88;
+  drawTabPane(ctx, P, x, y, W, P.h - (tb && tb.foot || 34));
 }
 //#part drawStoryPane
+// the chapter on show, element by element. (S5) A story may state storyElDrawn(P, el, b), told after each element with
+// its band of rows (robots: a row with live numbers, liveBlock), and drawStoryEnd(ctx, P, x, y, W), drawn under the last
+// element at y (robots: the room setup); drawn on a redraw
 function drawStoryPane(ctx, P, x, y, W) {
   const it = ST.items.find(i => i.ch === curCh) || ST.items[0];
   P.fb = [];   // (each element's band of rows and the fades it follows: panelFade)
-  for (const el of it.sec.children) { const b = FADEB = { y0: y, y1: y, d: [] }; y = drawStoryEl(ctx, P, el, x, y, W, 1); b.y1 = y; P.fb.push(b); }
+  for (const el of it.sec.children) { const b = FADEB = { y0: y, y1: y, d: [] }; y = drawStoryEl(ctx, P, el, x, y, W, 1); b.y1 = y; P.fb.push(b); typeof storyElDrawn === 'function' && storyElDrawn(P, el, b); }
   FADEB = null;
   ctx.globalAlpha = 1;
+  typeof drawStoryEnd === 'function' && drawStoryEnd(ctx, P, x, y, W);
 }
 //#part drawStoryEl
 // one element of the story's HTML on the headset's panel. Each story says how its points (ul.steps) look there:

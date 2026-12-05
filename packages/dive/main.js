@@ -8614,30 +8614,14 @@ const FLOW_BOLD = true;
 // under the story, the band that leads and its size (src/SPEC.md, section 6, "Canvas twin"): nothing that changes each
 // frame or second is on any card (in a shared room the room's own hint takes its place there: drawMain)
 const ZHINT = {}, xrHint = () => { const b = diveBandAtZ(DIVE.z); return ZHINT[b.key] || (ZHINT[b.key] = `${b.name}: ${diveSize(Math.pow(10, (b.z0 + b.z1) / 2))} across`); };
-// the main panel (the engine's drawMain, with the story's switch at the foot of the story: Around you or In a ball, this
-// headset's own, src/SPEC.md "Surround"; explore has it in its pane, drawScenesPane)
-function drawMain(ctx, P) {
-  const story = APP.mode === 'story';
-  let x = P.w - 36;
-  const hb = (id, label, fn, w, o) => { x -= w; vButton(ctx, P, id, x, 26, w, 54, label, fn, o); x -= 12; };
-  // (Exit is on the shell's Shared panel, at hand on the left controller)
-  if (AUD && AUD.state !== 'none') hb('sound', audioLabel(), () => audioToggle(), 180, { on: AUD.on(), px: 23 });
-  if (!HOST.anchor.on) hb('recenter', 'Recenter', xrRecenterAsk, 140); // anchored: nothing moves
-  // in a shared room no Stories button: each station keeps its story, and another story is another station (walk into
-  // its circle); none either where the shell's home cannot show the Stories screen (xrHomeOK, v270)
-  if (!(HOST.room && HOST.room.placing()) && !xrRoomOnly()) { if (xrHomeOK()) hb('stories', 'Stories', () => { XR.stories = true; XR.kbd.open = false; APP.playing = false; }, 130); }
-  else if (xrAllHere() && !XR.stories && xrHomeOK()) hb('stories', 'Stories', () => HOST.room.allBack(), 130);   // (an All stories circle: back to its cards, for everyone there)
-  if (!XR.stories) hb('mode', story ? 'Explore now' : 'Replay story', () => (story ? APP.enterExplore() : APP.enterStory(0)), 186, { primary: story });
-  // the story's name, smaller when the buttons leave it less room
-  fitTitle(ctx, XR_TITLE, 40, 36, x - 40, 30, 36, VC.ink, 700, 24);
-  ctx.fillStyle = VC.line; ctx.fillRect(36, 104, P.w - 72, 2);
-  if (XR.stories) drawStoriesPane(ctx, P, 44, 136, P.w - 88);
-  else if (story) {
-    drawStoryPane(ctx, P, 44, 136, P.w - 88);
-    ctx.fillStyle = VC.line; ctx.fillRect(36, P.h - 96, P.w - 72, 2);
-    const sx = diveSurButtons(ctx, P, P.h - 86);
-    textBlock(ctx, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : xrHint(), 44, P.h - 74, sx - 64, 22, 30, VC.faint);
-  } else drawExplorePane(ctx, P, 40, 120, P.w - 80);
+// the main panel is the engine's drawMain; under the story it draws the story's switch, Around you or In a ball, this
+// headset's own (src/SPEC.md "Surround"), and the hint beside it; explore has the switch in its pane, drawScenesPane
+//#use drawMain
+function drawMainFoot(ctx, P, story) {
+  if (!story) return;
+  ctx.fillStyle = VC.line; ctx.fillRect(36, P.h - 96, P.w - 72, 2);
+  const sx = diveSurButtons(ctx, P, P.h - 86);
+  textBlock(ctx, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : xrHint(), 44, P.h - 74, sx - 64, 22, 30, VC.faint);
 }
 // the switch, right-aligned at y: returns its left edge
 function diveSurButtons(ctx, P, y) {

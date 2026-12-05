@@ -25,10 +25,10 @@ function xrPressOwn(c, h) {
   }
 }
 // the point on a controller's ray as far from it as the school is: where the shark goes
-const _xs = new THREE.Vector3();
+const _xfs = new THREE.Vector3();
 function steerRay(c) {
-  const p = schoolAt(), w = _xs.set(p[0], p[1], p[2]).applyMatrix4(GL.world.matrixWorld), d = clamp(c.o.distanceTo(w), 1, 12);
-  GL.sets.fish.steer(inFish(_xs.copy(c.d).multiplyScalar(d).add(c.o)));
+  const p = schoolAt(), w = _xfs.set(p[0], p[1], p[2]).applyMatrix4(GL.world.matrixWorld), d = clamp(c.o.distanceTo(w), 1, 12);
+  GL.sets.fish.steer(inFish(_xfs.copy(c.d).multiplyScalar(d).add(c.o)));
 }
 //#use xrRelease xrReleaseScene
 function xrReleaseOwn(c, p) {
@@ -94,7 +94,7 @@ function xrFingertip(frame, ref) {
   if (!tip) { if (XR.tipSteer) { XR.tipSteer = false; GL.sets.fish.steer(null); } return; }
   // (the reference space is the rig's parent's frame: the scene's own)
   XR.tipSteer = true;
-  GL.sets.fish.steer(inFish(_xs.set(tip.x, tip.y, tip.z)));
+  GL.sets.fish.steer(inFish(_xfs.set(tip.x, tip.y, tip.z)));
 }
 
 //#use xrClickPick xrMinD xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOn

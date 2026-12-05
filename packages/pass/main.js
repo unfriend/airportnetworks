@@ -5756,10 +5756,10 @@ function xrPressOwn(c, h) {
   }
 }
 // the point on a controller's ray as far from it as the school is: where the shark goes
-const _xs = new THREE.Vector3();
+const _xfs = new THREE.Vector3();
 function steerRay(c) {
-  const p = schoolAt(), w = _xs.set(p[0], p[1], p[2]).applyMatrix4(GL.world.matrixWorld), d = clamp(c.o.distanceTo(w), 1, 12);
-  GL.sets.fish.steer(inFish(_xs.copy(c.d).multiplyScalar(d).add(c.o)));
+  const p = schoolAt(), w = _xfs.set(p[0], p[1], p[2]).applyMatrix4(GL.world.matrixWorld), d = clamp(c.o.distanceTo(w), 1, 12);
+  GL.sets.fish.steer(inFish(_xfs.copy(c.d).multiplyScalar(d).add(c.o)));
 }
 //#use xrRelease xrReleaseScene
 function xrReleaseOwn(c, p) {
@@ -5825,7 +5825,7 @@ function xrFingertip(frame, ref) {
   if (!tip) { if (XR.tipSteer) { XR.tipSteer = false; GL.sets.fish.steer(null); } return; }
   // (the reference space is the rig's parent's frame: the scene's own)
   XR.tipSteer = true;
-  GL.sets.fish.steer(inFish(_xs.set(tip.x, tip.y, tip.z)));
+  GL.sets.fish.steer(inFish(_xfs.set(tip.x, tip.y, tip.z)));
 }
 
 //#use xrClickPick xrMinD xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOn
@@ -5850,45 +5850,23 @@ const XR_HERE = 'pass';
 const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
 const FLOW_BOLD = true;
 //#use xrLandingClose drawStoriesPane
-function drawMain(ctx, P) {
-  const story = APP.mode === 'story';
-  let x = P.w - 36;
-  const hb = (id, label, fn, w, o) => { x -= w; vButton(ctx, P, id, x, 26, w, 54, label, fn, o); x -= 12; };
-  // (Exit is on the shell's Shared panel, at hand on the left controller)
-  if (AUD && AUD.state !== 'none') hb('sound', audioLabel(), () => audioToggle(), 180, { on: AUD.on(), px: 23 });
-  if (!HOST.anchor.on) hb('recenter', 'Recenter', xrRecenterAsk, 140); // anchored: nothing moves
-  // in a shared room no Stories button: each station keeps its story, and another story is another station (walk into
-  // its circle); none either where the shell's home cannot show the Stories screen (xrHomeOK, v270)
-  if (!(HOST.room && HOST.room.placing()) && !xrRoomOnly()) { if (xrHomeOK()) hb('stories', 'Stories', () => { XR.stories = true; XR.kbd.open = false; APP.playing = false; }, 130); }
-  else if (xrAllHere() && !XR.stories && xrHomeOK()) hb('stories', 'Stories', () => HOST.room.allBack(), 130);   // (an All stories circle: back to its cards, for everyone there)
-  if (!XR.stories) hb('mode', story ? 'Explore now' : 'Replay story', () => (story ? APP.enterExplore() : APP.enterStory(0)), 186, { primary: story });
-  // the story's name, smaller when the buttons leave it less room
-  fitTitle(ctx, T('title'), 40, 36, x - 40, 30, 36, VC.ink, 700, 24);
-  ctx.fillStyle = VC.line; ctx.fillRect(36, 104, P.w - 72, 2);
-  if (XR.stories) drawStoriesPane(ctx, P, 44, 136, P.w - 88);
-  else if (story) {
-    drawStoryPane(ctx, P, 44, 136, P.w - 88);
-    ctx.fillStyle = VC.line; ctx.fillRect(36, P.h - 96, P.w - 72, 2);
-    textBlock(ctx, HOST.room && HOST.room.inRoom() ? (GL.lifeOn && !HOST.anchor.locked('sea') ? T('xr.hint.fish.room') : HOST.room.gripHint) : HOST.anchor.on ? T('xr.hint.anchor') : GL.lifeOn ? T(XR.free ? 'xr.hint.fish.free' : 'xr.hint.fish') : T(XR.free ? 'xr.hint.free' : 'xr.hint'), 44, P.h - 80, P.w - 88 - 320, 21, 28, VC.faint, 400, 3);
-  } else { drawExplorePane(ctx, P, 40, 120, P.w - 80); ctx.fillStyle = VC.line; ctx.fillRect(36, P.h - 96, P.w - 72, 2); }
-  if (!XR.stories) drawLang(ctx, P, P.w - 44, P.h - 82);
+// the main panel is the engine's drawMain, with the story's name in its language (xrTitle); under the story or explore
+// mode its foot (drawMainFoot): a line, in the story the hint (the fish life size, the room, the anchor), and the
+// language switch
+//#use drawMain
+function xrTitle() { return T('title'); }
+function drawMainFoot(ctx, P, story) {
+  ctx.fillStyle = VC.line; ctx.fillRect(36, P.h - 96, P.w - 72, 2);
+  if (story) textBlock(ctx, HOST.room && HOST.room.inRoom() ? (GL.lifeOn && !HOST.anchor.locked('sea') ? T('xr.hint.fish.room') : HOST.room.gripHint) : HOST.anchor.on ? T('xr.hint.anchor') : GL.lifeOn ? T(XR.free ? 'xr.hint.fish.free' : 'xr.hint.fish') : T(XR.free ? 'xr.hint.free' : 'xr.hint'), 44, P.h - 80, P.w - 88 - 320, 21, 28, VC.faint, 400, 3);
+  drawLang(ctx, P, P.w - 44, P.h - 82);
 }
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl
-// explore: the language, tabs and panes mirroring the HTML ones
-function drawExplorePane(ctx, P, x, y, W) {
-  const tw = W / TABS.length;
-  TABS.forEach(([k, n], j) => {
-    const on = X.tab === k, tx = x + j * tw, hov = P.hover === 'tab:' + k;
-    if (hov && !on) { rr(ctx, tx + 4, y, tw - 8, 62, 8); ctx.fillStyle = VC.chip; ctx.fill(); }
-    ctx.font = vfont(24, on ? 700 : 400); ctx.fillStyle = on ? VC.ink : VC.muted;
-    ctx.textAlign = 'center'; ctx.fillText(T(n), tx + tw / 2, y + 18); ctx.textAlign = 'left';
-    if (on) { ctx.fillStyle = VC.cyan; ctx.fillRect(tx + 10, y + 58, tw - 20, 4); }
-    P.regions.push({ id: 'tab:' + k, x: tx, y, w: tw, h: 64, fn: () => pickTab(k) });
-  });
-  ctx.fillStyle = VC.line; ctx.fillRect(x, y + 62, W, 2);
-  y += 88;
-  const bottom = P.h - 108;   // (the language switch below)
+// explore: the engine's tabs (drawExplorePane), their labels in the story's language and the language switch under the
+// pane (XR_TABS); each tab's pane mirroring the HTML one
+const XR_TABS = { name: T, foot: 108 };
+//#use drawExplorePane
+function drawTabPane(ctx, P, x, y, W, bottom) {
   ({ fish: drawFishPane, outbreak: drawOutbreakPane, cell: drawCellPane, scenes: drawScenesPane }[X.tab] || drawScenesPane)(ctx, P, x, y, W, bottom);
 }
 // the language switch at the foot of the main panel (story and explore alike)

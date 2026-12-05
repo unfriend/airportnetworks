@@ -78,6 +78,12 @@ export const STATED = {
   sigFootS: 'a function: the story\'s term in the footer\'s story signature, straight after its \'s\' (sigFoot; unstated: none; pass its language)',
   sigFootX: 'a function: the footer\'s explore signature after its \'x\', in place of X.turn (sigFoot; airports and proteins colour, pillars and lines, spatial colour, cell and lines, cdk5 turn and inside, pass language, turn and scene, the tutorial its practice running and its mark)',
   xrWhole: 'a function: the footer\'s Whole scene button (drawFootX; unstated: flyTo(view(X.scene, \'default\')); cdk5 leaves standing inside and flies to its map\'s view, lbi clears its side view first)',
+  // (S5, builder B: the main panel, the tabs and the story pane; each read on a redraw only)
+  xrTitle: 'a function: the story\'s name at the top of the main panel (drawMain; unstated: XR_TITLE; pass its title in its language)',
+  drawMainFoot: 'a function (ctx, P, story): the main panel\'s foot under the story\'s pane or explore mode\'s, the Stories cards excepted (drawMain; unstated: under the story a line and the hint, in explore nothing; dive its surface buttons beside the hint, pass its hint and the language switch)',
+  XR_TABS: 'an object of optional fields: px the tabs\' font size (24), inset the underline\'s inset (10), gap from the tabs to the pane (88), foot the room under the pane (34), name(n) a tab\'s label (the name in TABS) (drawExplorePane; lbi px 26, inset 12, gap 92; pass name T, foot 108)',
+  storyElDrawn: 'a function (P, el, b): told after each element of the story pane with its band of rows (drawStoryPane; robots notes a line with live numbers, liveBlock)',
+  drawStoryEnd: 'a function (ctx, P, x, y, W): drawn under the story pane\'s last element at y (drawStoryPane; robots its room setup)',
 };
 // the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer
 // replaced: take it out, the list only shrinks). Corrected against the tree after S0 and v282 (lbi in the form): the
@@ -86,19 +92,15 @@ export const STATED = {
 // flock's, robots' and the tutorial's xrPoint shared (each fills xrSceneHit; robots states xrDot), the tutorial's
 // scratch vector renamed _xgo in its fill-in. S5 (builder A): the hint and the footer shared (airports, proteins and
 // spatial state XR_CARRY and sigFootX; cdk5 sigFootX and xrWhole; lbi xrWhole; pass sigFootS and sigFootX; the tutorial
-// sigFootX)
+// sigFootX). S5 (builder B): the main panel, the tabs and the story pane shared (dive states drawMainFoot, pass xrTitle,
+// drawMainFoot and XR_TABS, lbi XR_TABS with its own pickTab, robots storyElDrawn and drawStoryEnd); pass's scratch vector
+// renamed _xfs in its own text
 export const TODO = {
   e5_xr: [
     'cdk5:xrPlace', 'cdk5:xrCap',
     'exposome:xrPlace',
-    'pass:_xs',
   ],
-  e6_panels: [
-    'dive:drawMain',
-    'lbi:drawExplorePane',
-    'pass:drawMain', 'pass:drawExplorePane',
-    'robots:drawStoryPane',
-  ],
+  e6_panels: [],
 };
 // the replacements that stay a story's own: { area: { 'story:name': 'reason' } } (later slices add them)
 export const OWN = { e5_xr: {}, e6_panels: {} };

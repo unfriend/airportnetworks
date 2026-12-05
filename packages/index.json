@@ -76,11 +76,11 @@
       "icon": "lbi.int",
       "needs": 286,
       "engine": 1,
-      "fp": "c81ac60dd69536f2",
-      "bytes": 5848796,
+      "fp": "cae0e5a6d88b1e1b",
+      "bytes": 5848392,
       "files": {
         "audio/narration.mp3": "3845dddd3829424b",
-        "main.js": "4070be88c5499a0b",
+        "main.js": "b367441c47c45d52",
         "minis.js": "c8a81245a10692e4",
         "story.json": "667c0e5302c6fae0"
       }
@@ -355,12 +355,12 @@
       "icon": "pass.fish",
       "needs": 286,
       "engine": 1,
-      "fp": "8810dc706dd42365",
-      "bytes": 7401542,
+      "fp": "e4581488eddcd03e",
+      "bytes": 7399684,
       "files": {
         "audio/narration-de.mp3": "1d3995bde9711a52",
         "audio/narration.mp3": "0c33c976e1f19b54",
-        "main.js": "56f0013daace1b30",
+        "main.js": "b09319349ff330bb",
         "minis.js": "66b58e9acbc896e9",
         "story.json": "a0bfcb5bb5282faf"
       }
@@ -638,15 +638,15 @@
       "list": "experiments",
       "minis": "minis.js",
       "icon": "robots.robots",
-      "needs": 285,
+      "needs": 286,
       "engine": 1,
-      "fp": "e4ba84c035f0c84e",
-      "bytes": 1095700,
+      "fp": "d200ca8e2cb9d7cc",
+      "bytes": 1095551,
       "files": {
         "audio/narration.mp3": "7b766e4d5f6856c9",
-        "main.js": "43f9c2466a9baf28",
+        "main.js": "64d816fbb14d6930",
         "minis.js": "f3be0659550df328",
-        "story.json": "506e0f5046cf7f78"
+        "story.json": "5a331c2e4bf70e8c"
       }
     },
     {
@@ -745,14 +745,14 @@
       "authors": "The app's authors",
       "life": false,
       "list": "experiments",
-      "needs": 284,
+      "needs": 286,
       "engine": 1,
-      "fp": "210937044c97b7bd",
-      "bytes": 2707358,
+      "fp": "653865cbf6f0020d",
+      "bytes": 2705863,
       "files": {
         "audio/narration.mp3": "715646de42957a09",
-        "main.js": "833376c5761b204a",
-        "story.json": "b3121126d16c217f"
+        "main.js": "ee751be16e412c68",
+        "story.json": "d4695399770c00d3"
       }
     },
     {
