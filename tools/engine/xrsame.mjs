@@ -24,6 +24,10 @@
 //   through HOST.cur.peek; a name that cannot be rebound is printed); (S3) also orbit.held after the press, buzz and the
 //   globe's startDrag and dragGlobe in the log, every story's press at the scene's middle and on a panel button, each
 //   still and dragged (GEN), dive's globe and story-mode ladder, pass's sea through its real hover and its globe;
+//   (S3, the live rooms) the sets' scatter, crumbs and signal with what each answered, and every effect the press sent
+//   (HOST.collab.effect, not the quiet ones); a press made straight through xrPress on a made-up hover (direct), for
+//   the branches pointing never reaches: the Stories cards open, a kind not the story's, a pile off the floor, a node
+//   out of range; flock with four falcons in the air;
 // - cdk5: a pick held, the scene switched, one frame: the tip's id and text;
 // - PRE: nmd, endo, pet once more life size; lbi with a path's ends; cdk5 standing inside; the exposome in its cloud's
 //   inside view; each followed by the same drive;
@@ -90,6 +94,11 @@ const SEA = '({ kind: "sea", point: c.d.clone().multiplyScalar(4).add(c.o) })';
 const LIFE = 'E.l0 = GL.lifeOn; GL.lifeOn = true;';
 // (pass: the globe opened and placed, its fly taken at once, as the story's frames would place it)
 const GLOBE = 'openScene("globe"); if (orbit.to) orbit.cur = orbit.to.slice(); orbit.to = null; for (let i = 0; i < 8; i++) { tick(); xrPlace(orbit.cur, 1 / 60); }';
+// (S3, the live rooms) direct: code run once the hover's frame is done, then xrPress(c) straight away (not the next
+// frame's wantPress, whose pointing would take the hover again): the Stories cards open (XR.stories set for the press
+// only, put back in mid), a made-up kind no story handles, robots' pile off its floor, the tutorial's node out of range
+const STORIES = 'E.s0 = XR.stories; XR.stories = true;', UNSTORIES = 'XR.stories = E.s0;';
+const OTHER = 'c.hover = { kind: "zz", point: c.o.clone().add(c.d) };';
 const PRESS = {
   dive: [{ n: 'ladder', hit: '({ kind: "ladder", z: SCALE_MARKS[2].L, mark: 2, point: c.o.clone().add(c.d) })' },
     { n: 'ladder-z', hit: '({ kind: "ladder", z: SCALE_MARKS[3].L, mark: -1, point: c.o.clone().add(c.d) })', drag: 0.1 },
@@ -103,9 +112,19 @@ const PRESS = {
     { n: 'sea-other', pre: 'openScene("globe");', hit: SEA },
     { n: 'globe', pre: 'E.l0 = GL.lifeOn; GL.lifeOn = false; ' + GLOBE, target: true, post: 'GL.lifeOn = E.l0;' },
     { n: 'globe-dragged', pre: 'E.l0 = GL.lifeOn; GL.lifeOn = false;', target: true, drag: 0.1, post: 'GL.lifeOn = E.l0;' }],
-  flock: [{ n: 'sky', aim: [0.3, 0.3, -1] }],
-  robots: [{ n: 'floor', aim: [0.2, -1, -0.8] }],
-  tutorial: [{ n: 'floor', aim: [0, -1, -0.5] }],
+  flock: [{ n: 'sky', aim: [0.3, 0.3, -1] },
+    { n: 'sky-stories', aim: [0.3, 0.3, -1], direct: STORIES, mid: UNSTORIES, post: UNSTORIES },
+    { n: 'other-kind', aim: [0.3, 0.3, -1], direct: OTHER },
+    { n: 'sky-full', pre: 'for (let i = 0; i < 8 && GL.sets.flock.scatter(null); i++);', aim: [0.3, 0.3, -1] }],
+  robots: [{ n: 'floor', aim: [0.2, -1, -0.8] },
+    { n: 'floor-stories', aim: [0.2, -1, -0.8], direct: STORIES, mid: UNSTORIES, post: UNSTORIES },
+    { n: 'other-kind', aim: [0.2, -1, -0.8], direct: OTHER },
+    { n: 'floor-off', aim: [0.2, -1, -0.8], direct: 'c.hover = { kind: "floor", x: 50, z: 50, point: c.o.clone().add(c.d) };' }],
+  tutorial: [{ n: 'floor', aim: [0, -1, -0.5] },
+    { n: 'node-stories', direct: 'c.hover = { kind: "node", id: 1, point: c.o.clone().add(c.d) }; ' + STORIES, mid: UNSTORIES, post: UNSTORIES },
+    { n: 'node-made', direct: 'c.hover = { kind: "node", id: 3, point: c.o.clone().add(c.d) };' },
+    { n: 'node-out', direct: 'c.hover = { kind: "node", id: 12, point: c.o.clone().add(c.d) };' },
+    { n: 'other-kind', direct: OTHER }],
 };
 // where the first pick is aimed at, for a story whose picks the sweep round the scene's middle does not reach (a point in
 // the room, in the story's scope): the tutorial's second node (its network shows in explore mode)
@@ -120,7 +139,8 @@ const CALLS = ['diveTarget', 'diveLadderClick', 'steerRay', 'sendShark', 'sendFa
 // off the panels (away: one more frame held there), so no button's action runs; a panel press is recorded as its kind,
 // id, slider flag and moved
 const GEN = [{ n: 'middle' }, { n: 'middle-dragged', drag: 0.1 }, { n: 'panel', panel: true, away: true }, { n: 'panel-dragged', panel: true, drag: 0.02, away: true }];
-const METHODS = [['fish', 'steer'], ['robots', 'crumbs'], ['flock', 'falcon']];
+// (S3: each logged with what it answered, after its arguments)
+const METHODS = [['fish', 'steer'], ['robots', 'crumbs'], ['flock', 'falcon'], ['flock', 'scatter'], ['guide', 'signal']];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm' };
 const serve = dir => new Promise(res => {
   const s = http.createServer((q, r) => {
@@ -329,7 +349,8 @@ const EX = (key, keep) => `(() => { ${LIB} try {
       P.mesh.updateWorldMatrix(true, false); return P.mesh.localToWorld(V((x / P.w - 0.5) * g.width, (0.5 - y / P.h) * g.height, 0)); } }
     return null; };
   ${CALLS.map(n => `try { if (typeof ${n} === 'function') { const o = ${n}; ${n} = function (...a) { LOG.push(['${n}', logArgs(a)]); return o.apply(this, a); }; WR.push(() => { ${n} = o; }); } } catch (e) { NOWRAP.push('${n}'); }`).join('\n  ')}
-  for (const [s, m] of ${JSON.stringify(METHODS)}) { const S = GL.sets[s]; if (S && typeof S[m] === 'function') { const o = S[m]; S[m] = function (...a) { LOG.push([s + '.' + m, logArgs(a)]); return o.apply(this, a); }; WR.push(() => { S[m] = o; }); } }
+  for (const [s, m] of ${JSON.stringify(METHODS)}) { const S = GL.sets[s]; if (S && typeof S[m] === 'function') { const o = S[m]; S[m] = function (...a) { const e = [s + '.' + m, logArgs(a)]; LOG.push(e); const v = o.apply(this, a); e.push(js(v)); return v; }; WR.push(() => { S[m] = o; }); } }
+  if (HOST.collab && typeof HOST.collab.effect === 'function') { const o = HOST.collab.effect; HOST.collab.effect = function (...a) { if (!a[2]) LOG.push(['effect', logArgs(a)]); return o.apply(this, a); }; WR.push(() => { HOST.collab.effect = o; }); }
   const PR = [...${JSON.stringify(PRESS[key] || [])}, ...${JSON.stringify(GEN)}].map(e => Object.assign({}, e));
   if (found) { PR.unshift({ n: 'pick', found: true }, { n: 'pick-dragged', found: true, drag: 0.1 }); }
   O.presses = {};
@@ -348,7 +369,8 @@ const EX = (key, keep) => `(() => { ${LIB} try {
       else { aimAt(wc); base = wc.clone(); }
       if (E.hit) { const make = eval('(c => ' + E.hit + ')'); xrSceneHit = make; }   // (in the story's scope: its names)
       frm(); R.hover = ctl();
-      c.wantPress = true; frm(); R.press = pj(c.press); R.heldP = orbit.held;
+      if (E.direct) { eval(E.direct); R.dhover = c.hover ? c.hover.kind : null; xrPress(c); } else { c.wantPress = true; frm(); }
+      R.press = pj(c.press); R.heldP = orbit.held;
       if (E.mid) eval(E.mid);
       aimTurn(base, E.drag || 0.01); frm(); R.drag = pj(c.press);
       if (E.away) { aim(1, 0.2, 0.3); frm(); R.away = [pj(c.press), c.hover ? c.hover.kind : null]; }
