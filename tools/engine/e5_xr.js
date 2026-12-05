@@ -313,7 +313,7 @@ const LBL_STYLE = { '': ['#f2f6fc', null], mag: ['#ffd2f4', '#ff5ad9'], vio: ['#
 function labelWords(L) {
   if (L.txt) return L.txt;
   const b = L.el.querySelector('b'), bold = b ? b.textContent : '';
-  return [bold, L.el.textContent.slice(bold.length).trim(), ['mag', 'vio', 'amb', 'grn', 'cyn'].find(k => L.el.classList.contains(k)) || ''];
+  return [bold, L.el.textContent.slice(bold.length).trim(), ['mag', 'vio', 'amb', 'grn', 'cyn', 'tl'].find(k => L.el.classList.contains(k)) || ''];   // (v289: tl was missing here, so a headset drew the teal labels plain)
 }
 //#part labelPaint
 // the label drawn on cv at its left, its plate as wide as its words; fresh: cv sized for it (a function's label with room

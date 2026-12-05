@@ -2,18 +2,21 @@
   "version": "networks-v289",
   "date": "2026-12-05",
   "new": [
-    "Nothing you can see or hear has changed.",
+    "In a headset, the teal labels on the cell map in Networks for everyone and in the Spatial interactome are teal now, as they always were on a page. Until now a headset drew them plain white.",
     "The panels in every story do less work each time they are drawn again: they remember the width of words and where lines break.",
-    "This text code comes from the studio, where it was already faster; the stories, the Stories screen and the studio now share one copy."
+    "This text code comes from the studio, where it was already faster; the stories, the Stories screen and the studio now share one copy.",
+    "Nothing else you can see or hear has changed."
   ],
   "test": [
+    "In a headset, open Networks for everyone and go to the cell: the labels along the growth signal (EGF, receptor, in the nucleus, gene switch) are teal.",
     "Read the panels in a few stories, in story mode and in explore mode: the words, the line breaks and the buttons look as before.",
-    "In the pass story, switch to German and read the panels: long words still break and fit as before.",
+    "In Networks for everyone, switch to German and read the panels: long words still break and fit as before.",
     "Open the studio's panel in a headset and check its cards and buttons.",
     "Open the Stories screen in a headset and read the cards."
   ],
   "untested": [
     "Nobody has worn a headset with this version yet.",
+    "The teal labels were checked in a pretend headset on a computer only.",
     "The gain on the Quest is not measured yet; the checks came from a pretend headset on a computer.",
     "No sounds changed."
   ]
