@@ -101,7 +101,7 @@ Where a line says "last recorded", the state may have changed since. Each entry'
    and checklist); terms from gene-set libraries in Back into the cell (`packages/ppicell/src/SPEC.md`, "Terms from gene-set
    libraries").
 3. The goggles' flight status sent to the room (the ephemeral effect `gog`, v203: counts and protein names, no pose), which
-   changed the rule that the goggles send nothing: built without asking, to keep or to remove.
+   changed the rule that the goggles send nothing: built without asking. **Decided: it stays** (the owner, 5 December 2026: "this is fine").
 4. The knee trackers' place in the tracker guide (on the thigh just above the knee: an assumption, `KNEE` in
    `tools/studio/tracker-guide/parts.js`); the other places are the owner's.
 5. Recordings unheard: Back into the cell's new voice (15:08, the longest story: trim if too long; JAK2 is spelt out and BiP

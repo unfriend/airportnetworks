@@ -175,6 +175,10 @@ after each.
 
 ### (c) The Stories screen without a story (the owner, 26 November 2026)
 
+**Next (the owner, 5 December 2026: "we should look into cleaning this up after current things are done").** Once the
+shared-code work is finished: a shared room still starts the first story, and `packages/landing` with its dead landing
+parts (`docs/stories-screen/plan-slice2.md` 7.3) and the `HOST.home.keep` switch are still in the repository.
+
 **Today.** In a headset the Stories screen is drawn by the running story's own code (its landing screen, `GL.rig`,
 panel and XR loop). Since v219 the start page on a page loads no story, but a headset that enters VR or AR from the
 start page still loads the first story (airports) so that something can draw the cards.
