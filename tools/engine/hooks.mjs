@@ -1,0 +1,246 @@
+// What a story fills, states and hears (tools/packages/SPEC.md, "What a story fills, states and hears"; the independence
+// plan, slice S1): for the headset code (e5_xr) and the panel code (e6_panels), which names each built story still declares
+// itself where a shared part declares the same name and the story does not take that part by //#use (it replaces the
+// part), and whether that is meant:
+// - HOOKS: the names a story fills in by design (the shared part is the default, a story's own declaration its version);
+// - TODO: story:name pairs still to be shared, a baseline that only shrinks (a pair in TODO is to-do even when the name
+//   is in HOOKS: that story's version does more than the hook means);
+// - OWN: story:name pairs that stay the story's own, each with its reason (the owner's list; later slices add to it);
+// - NEW: anything else, a warning (a replacement nobody listed).
+// And STATED: the names a story may state (a value or a function) that a shared part reads. The rule (binding): a shared
+// part reads a stated name only with `typeof <name>` on the same line, its default inline (`typeof XR_NEAREST ===
+// 'number' ? XR_NEAREST : ...`), because assemble() pastes only the parts a story names (an older story's text meets a
+// newer engine.js, and a default kept as a part of its own would be missing there) and an unset const read without
+// typeof throws. A stated function is a `function` declaration (hoisted); a stated value a top-level const no part reads
+// at top level. VARIANT_NEEDS: a variant part (name~3) that needs names the story declares, its contract (later slices).
+// usage: node tools/engine/hooks.mjs [key ...] [--check] [--root <dir>]
+//   prints, per story and area, the replaced names as hook, todo, own and NEW;
+//   --check exits 1 when a TODO or OWN pair is no longer replaced (take it out of the list: the list only shrinks) or a
+//   line of a part in tools/engine/e*.js uses a STATED name without typeof on that line (and does not declare it); NEW is
+//   only a warning. tools/engine/all.mjs --check runs it; tools/packages/check.mjs prints a package's list as a note.
+// exports: decls, norm, replaces, unguarded, table, HOOKS, STATED, TODO, OWN, VARIANT_NEEDS, AREAS
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
+export const AREAS = ['e5_xr', 'e6_panels'];
+
+// the names a story fills in by design, with what each means
+export const HOOKS = {
+  e5_xr: {
+    xrPlaceLife: 'places the scene life size round you and says true (the shared xrPlace then returns); false: it floats in front of you',
+    xrCap: 'the scene\'s scale from the one the view asks (a story that keeps its scene clear of your head caps it: xrCap~2)',
+    xrLifeHome: 'a life-size story\'s scene back to its home place (a new wearer, Recenter)',
+    xrLabelH: 'how high a label stands over its point in the headset',
+    pickRay: 'what the ray picks in the scene (the story\'s pickable things, nearest first)',
+    xrSceneHit: 'what the controller\'s ray hits in the scene (a hover object: kind, point, the story\'s fields)',
+    xrGrabScene: 'the grip on the scene: what a story does instead of carrying it, true when it took it',
+    xrCarryScene: 'the scene while carried (a story that moves something else with the hand)',
+    xrSticks: 'the thumbsticks in explore mode (spin and zoom by default)',
+    xrTip: 'the tip shown at what the ray points at',
+    xrPosed: 'after the controllers are posed each frame (a story\'s own per-frame headset work)',
+    xrPointed: 'after the ray has found what it points at each frame',
+    xrMinD: 'how close the headset may zoom (else XR_NEAREST, else the scene\'s closest view, at most 0.9)',
+    xrStars: 'the stars in the headset and back on the page (xrStars~2: none, a sky or room of the story\'s own)',
+  },
+  e6_panels: {
+    drawScenesPane: 'the panel\'s Scenes tab (the story\'s scene cards)',
+    drawExplorePane: 'the panel in explore mode (the story\'s own controls)',
+    drawFootX: 'the footer\'s extra buttons in explore mode',
+    numRow: 'one row of numbers in a pane',
+    xrHint: 'the panel\'s hint line under the controls',
+  },
+};
+// the names a story may state that a shared part reads (always with typeof on the same line)
+export const STATED = {
+  XR_NEAREST: 'a number, the view\'s distance (orbit.cur[2]): xrMinD gives it, the sticks and Zoom stop there, xrPlace places explore mode no nearer',
+  XR_FARTHEST: 'a number, the same units: the sticks and Zoom stop there (unstated: 40)',
+  XR_DRAG_LAT: 'a flag: the scene is a globe, dragGlobe turns east-west over max(0.3, cos(latitude))',
+};
+// the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer
+// replaced: take it out, the list only shrinks). Corrected against the tree after S0 and v282 (lbi in the form): the
+// plan's list plus pass:_xs and tutorial:_xo, scratch vectors of their own whose names the label sampler's part (_xsm)
+// declares too (neither story takes it); cdk5's xrCap is its own cap (v282), dive's and zoom's xrCap fill the hook
+export const TODO = {
+  e5_xr: [
+    'cdk5:xrPlace', 'cdk5:xrTip', 'cdk5:xrBallHit', 'cdk5:xrMinD', 'cdk5:xrCap',
+    'dive:xrPressScene', 'dive:xrReleaseScene', 'dive:xrDrag',
+    'endo:xrMinD',
+    'exposome:xrPlace',
+    'flock:xrPressScene', 'flock:xrPoint',
+    'lbi:xrTip', 'lbi:xrReleaseScene', 'lbi:xrSceneHit',
+    'nmd:xrTip', 'nmd:xrReleaseScene', 'nmd:xrSceneHit', 'nmd:xrMinD',
+    'pass:xrPressScene', 'pass:xrReleaseScene', 'pass:xrDrag', 'pass:_xs',
+    'pet:xrMinD',
+    'robots:xrOnReset', 'robots:xrPressScene', 'robots:xrPoint', 'robots:xrStars',
+    'tutorial:xrPressScene', 'tutorial:xrPoint', 'tutorial:xrStars', 'tutorial:_xo',
+  ],
+  e6_panels: [
+    'airports:xrHint', 'airports:sigFoot', 'proteins:xrHint', 'proteins:sigFoot', 'spatial:xrHint', 'spatial:sigFoot',
+    'cdk5:sigFoot', 'cdk5:drawFootX',
+    'dive:drawMain',
+    'lbi:drawExplorePane', 'lbi:drawFootX',
+    'pass:drawMain', 'pass:drawExplorePane', 'pass:sigFoot',
+    'robots:drawStoryPane',
+    'tutorial:sigFoot',
+  ],
+};
+// the replacements that stay a story's own: { area: { 'story:name': 'reason' } } (later slices add them)
+export const OWN = { e5_xr: {}, e6_panels: {} };
+// a variant part's contract: { 'area:part': ['name the story must declare', ...] } (later slices)
+export const VARIANT_NEEDS = {};
+
+// top-level declarations of a text: [{ names, body, line }] (a line at column 0 that begins function, const, let or var;
+// every name of a const list at brace depth 0; the body runs to its closing brace or semicolon, strings and // comments
+// skipped)
+export function decls(text) {
+  const L = text.split('\n'), res = [];
+  for (let i = 0; i < L.length; i++) {
+    const m = L[i].match(/^(?:async\s+)?function\s*\*?\s*([\w$]+)|^(?:const|let|var)\s+([\w$]+)/);
+    if (!m) continue;
+    let d = 0, j = i, q = null;
+    for (; j < L.length; j++) {
+      const line = L[j];
+      for (let k = 0; k < line.length; k++) {
+        const c = line[k];
+        if (q) { if (c === '\\') { k++; continue; } if (c === q) q = null; continue; }
+        if (c === '/' && line[k + 1] === '/') break;
+        if (c === "'" || c === '"' || c === '`') { q = c; continue; }
+        if ('{(['.includes(c)) d++; else if ('})]'.includes(c)) d--;
+      }
+      if (q === "'" || q === '"') q = null;
+      if (d <= 0 && (m[1] ? /\}\s*(\/\/.*)?$/.test(line) : /;\s*(\/\/.*)?$/.test(line) || /\}\s*(\/\/.*)?$/.test(line))) break;
+    }
+    const names = [m[1] || m[2]];
+    if (!m[1]) {   // (the other names of a const list: a name followed by = at depth 0 of the first line)
+      let dd = 0, qq = null; const s = L[i];
+      for (let k = 0; k < s.length; k++) {
+        const c = s[k];
+        if (qq) { if (c === '\\') { k++; continue; } if (c === qq) qq = null; continue; }
+        if (c === '/' && s[k + 1] === '/') break;
+        if (c === "'" || c === '"' || c === '`') { qq = c; continue; }
+        if ('{(['.includes(c)) dd++; else if ('})]'.includes(c)) dd--;
+        else if (c === ',' && dd === 0) { const mm = s.slice(k + 1).match(/^\s*([\w$]+)\s*=(?!=)/); if (mm) names.push(mm[1]); }
+      }
+    }
+    res.push({ names, body: L.slice(i, j + 1).join('\n'), line: i + 1 });
+    i = j;
+  }
+  return res;
+}
+// a text with its // comments taken out (not inside a string; a backslash skips the next character, so a regular
+// expression's \/\/ is no comment), each run of spaces folded into one, each line trimmed, blank lines dropped
+export function norm(text) {
+  return String(text).split('\n').map(line => {
+    let q = null, k = 0;
+    for (; k < line.length; k++) {
+      const c = line[k];
+      if (c === '\\') { k++; continue; }
+      if (q) { if (c === q) q = null; continue; }
+      if (c === "'" || c === '"' || c === '`') { q = c; continue; }
+      if (c === '/' && line[k + 1] === '/') break;
+    }
+    return line.slice(0, k).replace(/\s+/g, ' ').trim();
+  }).filter(Boolean).join('\n');
+}
+// the parts of an area of a checkout: Map name -> text; and the names each declares
+const partsCache = new Map();
+function partsOf(root, area) {
+  const id = root + '\0' + area;
+  if (partsCache.has(id)) return partsCache.get(id);
+  const P = new Map(), f = path.join(root, 'tools', 'engine', area + '.js');
+  if (fs.existsSync(f)) {
+    const bits = fs.readFileSync(f, 'utf8').split(/^\/\/#part (\S+)\n/m);
+    for (let i = 1; i < bits.length; i += 2) P.set(bits[i], bits[i + 1]);
+  }
+  const bySym = new Map();
+  for (const [n, t] of P) for (const d of decls(t)) for (const s of d.names) { if (!bySym.has(s)) bySym.set(s, []); bySym.get(s).push(n); }
+  const r = { P, bySym };
+  partsCache.set(id, r);
+  return r;
+}
+// the stories with a built engine file of that area
+export function storyKeys(root = ROOT) {
+  return fs.readdirSync(path.join(root, 'packages')).sort().filter(k => AREAS.some(a => fs.existsSync(path.join(root, 'packages', k, 'src', 'engine', a + '.js'))));
+}
+// { <area>: [name ...] }: each name the story's own text of that area declares that a part of the area declares and that
+// the story does not take by //#use (any variant of a part counts as taking its names)
+export function replaces(root, key) {
+  const out = {};
+  for (const a of AREAS) {
+    const f = path.join(root, 'packages', key, 'src', 'engine', a + '.js');
+    out[a] = [];
+    if (!fs.existsSync(f)) continue;
+    const { P, bySym } = partsOf(root, a), text = fs.readFileSync(f, 'utf8'), used = new Set();
+    for (const m of text.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) if (P.has(n)) for (const d of decls(P.get(n))) d.names.forEach(s => used.add(s));
+    for (const d of decls(text.replace(/^\/\/#use .+$/gm, ''))) for (const s of d.names) if (bySym.has(s) && !used.has(s) && !out[a].includes(s)) out[a].push(s);
+  }
+  return out;
+}
+// the lines of the parts (tools/engine/e*.js) that use a stated name without typeof on that line: [{ file, line, name, text }]
+export function unguarded(root = ROOT) {
+  const bad = [], dir = path.join(root, 'tools', 'engine');
+  for (const f of fs.readdirSync(dir).filter(f => /^e\d.*\.js$/.test(f)).sort()) {
+    const L = fs.readFileSync(path.join(dir, f), 'utf8').split('\n');
+    L.forEach((raw, i) => {
+      const line = norm(raw);
+      for (const n of Object.keys(STATED)) {
+        const re = new RegExp(`(^|[^\\w$.])${n.replace(/\$/g, '\\$')}(?![\\w$])`);
+        if (!line || !re.test(line)) continue;
+        if (new RegExp(`typeof\\s+${n}\\b`).test(line) || new RegExp(`^(?:export\\s+)?(?:const|let|var|function)\\s+${n}\\b`).test(line)) continue;
+        bad.push({ file: `tools/engine/${f}`, line: i + 1, name: n, text: line.slice(0, 160) });
+      }
+    });
+  }
+  return bad;
+}
+// per story and area: { hook, todo, own, new } (the names it replaces, sorted into the lists), and the stale entries
+export function table(root = ROOT, keys = storyKeys(root)) {
+  const rows = [], stale = [];
+  for (const k of keys) {
+    const R = replaces(root, k);
+    for (const a of AREAS) {
+      const row = { key: k, area: a, hook: [], todo: [], own: [], new: [] };
+      for (const n of R[a]) {
+        const pair = `${k}:${n}`;
+        if (TODO[a].includes(pair)) row.todo.push(n);
+        else if (Object.prototype.hasOwnProperty.call(OWN[a], pair)) row.own.push(n);
+        else if (Object.prototype.hasOwnProperty.call(HOOKS[a], n)) row.hook.push(n);
+        else row.new.push(n);
+      }
+      rows.push(row);
+    }
+  }
+  const all = keys.length === storyKeys(root).length;
+  for (const a of AREAS) {
+    for (const pair of [...TODO[a], ...Object.keys(OWN[a])]) {
+      const [k, n] = pair.split(':');
+      if (!all && !keys.includes(k)) continue;
+      if (!storyKeys(root).includes(k) || !replaces(root, k)[a].includes(n)) stale.push(`${a} ${pair} (${TODO[a].includes(pair) ? 'TODO' : 'OWN'}) is no longer replaced: take it out of the list`);
+    }
+  }
+  return { rows, stale };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const ARGS = process.argv.slice(2), ri = ARGS.indexOf('--root');
+  const root = ri >= 0 ? path.resolve(ARGS[ri + 1]) : ROOT;
+  const keys = ARGS.filter((a, i) => !a.startsWith('--') && ARGS[i - 1] !== '--root');
+  const known = storyKeys(root);
+  for (const k of keys) if (!known.includes(k)) { console.log(`no story ${k} with src/engine/e5_xr.js or e6_panels.js`); process.exit(1); }
+  const { rows, stale } = table(root, keys.length ? keys : known);
+  const w = Math.max(...rows.map(r => r.key.length)) + 1, cell = l => l.length ? l.join(' ') : '-';
+  let news = 0, todos = 0, hooks = 0, owns = 0;
+  console.log(`${'story'.padEnd(w)}area       hook | todo | own | NEW`);
+  for (const r of rows) {
+    if (!r.hook.length && !r.todo.length && !r.own.length && !r.new.length) continue;
+    hooks += r.hook.length; todos += r.todo.length; owns += r.own.length; news += r.new.length;
+    console.log(`${r.key.padEnd(w)}${r.area.padEnd(11)}${cell(r.hook)} | ${cell(r.todo)} | ${cell(r.own)} | ${cell(r.new)}`);
+  }
+  console.log(`${hooks} hooks filled, ${todos} to do, ${owns} own, ${news} NEW${news ? ' (a warning: a replacement no list names; share it, or list it in TODO or OWN)' : ''}`);
+  const ug = unguarded(root);
+  for (const u of ug) console.log(`${u.file}:${u.line}: the stated ${u.name} without typeof on its line: ${u.text}`);
+  console.log(`stated names (${Object.keys(STATED).join(', ')}): ${ug.length ? ug.length + ' unguarded uses' : 'every use in tools/engine/e*.js has typeof on its line'}`);
+  for (const s of stale) console.log(s);
+  if (ARGS.includes('--check')) process.exit(stale.length || ug.length ? 1 : 0);
+}

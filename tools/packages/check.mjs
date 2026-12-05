@@ -230,6 +230,15 @@ if (ARGS.includes('--build') && fs.existsSync(path.join(base, 'src', 'build.mjs'
   catch (e) { warn(`${show}/main.js`, `not what src/build.mjs makes: build it again (${String(e.stdout || e.message).trim().split('\n').pop()})`); }
 }
 
+// a built story's replacements of the shared headset and panel parts (tools/engine/hooks.mjs): a note, never a failure
+if (path.resolve(base, '..') === path.join(root, 'packages') && fs.existsSync(path.join(base, 'src', 'engine'))) {
+  try {
+    const H = await import('../engine/hooks.mjs'), { rows } = H.table(root, [name]);
+    for (const r of rows) if (r.hook.length || r.todo.length || r.own.length || r.new.length)
+      console.log(`note ${show}/src/engine/${r.area}.js replaces shared parts: hook ${r.hook.join(' ') || '-'}; todo ${r.todo.join(' ') || '-'}; own ${r.own.join(' ') || '-'}; NEW ${r.new.join(' ') || '-'}`);
+  } catch (e) { console.log(`note ${show}: tools/engine/hooks.mjs could not list its replacements (${e.message})`); }
+}
+
 // -------------------------------------------------------------- miniatures --
 // (SPEC.md, "Miniatures") story.json's minis names a file of the package, each miniature in it named <key>.<set>; icon
 // one of them, or another's (warned: it shows only where that package or the shell has it). Building them (each under

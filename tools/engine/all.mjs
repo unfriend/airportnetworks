@@ -18,6 +18,7 @@
 // A build that reads another package's BUILT file (its main.js) must come after that package's build here; today none
 // does: pass pastes airports' and spatial's src/sets/model.js, the exposome airports' src/sets/model.js (cut by c-cut.mjs)
 // and ppicell's src/sets/cell.js: all sources, not built files.
+// --check also runs tools/engine/hooks.mjs --check (what a story fills, states and hears: TODO, OWN, the typeof rule).
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
@@ -63,6 +64,12 @@ if (check) {
   }
   if (miss.length) { bad++; console.log(`the parts the studio shares differ from tools/engine/e5_xr.js in: ${miss.join(', ')}`); }
   else console.log(`${shared.length} parts the studio shares: the same text in all ${n} places`);
+}
+// the replacements of shared parts and the stated names (--check only; tools/engine/hooks.mjs: a TODO or OWN pair no longer
+// replaced, or a part that reads a stated name without typeof on its line, fails; a NEW replacement only warns)
+if (check) {
+  try { execFileSync(process.execPath, [path.join(here, 'hooks.mjs'), '--check'], { cwd: root, stdio: 'pipe' }); console.log('hooks.mjs --check: the TODO and OWN lists are current, every stated name read with typeof'); }
+  catch (e) { bad++; console.log(String(e.stdout || e.message).trim().split('\n').filter(l => /no longer replaced|without typeof|NEW/.test(l)).join('\n') || 'hooks.mjs --check failed'); }
 }
 console.log(`${builds.length} builds ${check ? 'checked' : 'run'}${bad ? `, ${bad} ${check ? 'out of date' : 'failed'}` : ''}`);
 process.exit(bad ? 1 : 0);
