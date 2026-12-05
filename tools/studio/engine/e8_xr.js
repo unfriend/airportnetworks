@@ -12,18 +12,16 @@
 // (the scene, by the shell's numbers), also while something is carried, which comes along in the hand (stickMove). The
 // grip on the panel moves the panel. A and X do nothing (play and pause are on the panel). Record its movement (an item's
 // card, e6f_path.js) arms the next grip as Hold it does, and what it carries is recorded until it is let go.
-const XR = {
-  on: false, mode: null, session: null, needRecenter: false, fov: false, fontOK: 0, clear: true, lost: false,
-  head: new THREE.Vector3(), headQ: new THREE.Quaternion(), globeOff: new THREE.Vector3(), size: 1, globeBase: new THREE.Vector3(), camLocal: new THREE.Vector3(0, 0, 5),
-  baseR: 0.36, R: 0.36, viewH: 1600, hitR: 1, target: new THREE.Vector3(),
-  ctrls: [], panels: [], main: null, foot: null, tip: null, tipI: -1, elInfo: null,
-  kbd: { open: false, q: '' }, pf: -1, pt: -1, pick: 'from',
-  rot: new THREE.Quaternion(), free: false, lm: 'face', signL: new THREE.Quaternion(), signH: new THREE.Vector3(),
-  pSpin: 0, pYaw: 0,   // (the carried panel's spin by the sticks with Free moving off, kept for its next carry, and its yaw then: carry, v270)
+//#use XR
+// the studio's own headset state, after the shared fields: XR.lost, the panel's pick (pf, pt, pick), the stick walk, the
+// session's local floor, a station's frame (atSt), the turn armed, Hold it and Record its movement (the shared XR.tipT,
+// the tip's 100 ms, it never reads: its tip is xrTip~2, none)
+Object.assign(XR, {
+  lost: false, pf: -1, pt: -1, pick: 'from',
   walk: { x: 0, z: 0, yaw: 0 }, floorSpace: null, floorY: null, atSt: false, turnArm: true,
   hold: '',   // (Hold it: the selected item the next grip carries, wherever it points)
   rec: '',   // (Record its movement: the selected item the next grip carries and records, as Hold it; e6f_path.js)
-};
+});
 //#use _xd _xq2 _xa
 
 // ------------------------------------------------------------ scene pose --
