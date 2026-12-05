@@ -54,6 +54,13 @@ const HINT = [   // (every story: the hint line's states; HOST.anchor.on is a ge
   ['anchored:x', EXPL + 'window.__an = Object.getOwnPropertyDescriptor(HOST.anchor, "on"); Object.defineProperty(HOST.anchor, "on", { get: () => true, configurable: true }); 0', { clicks: 'hdr', post: 'Object.defineProperty(HOST.anchor, "on", window.__an);' }],
   ['free:x', EXPL + 'window.__fr = XR.free; XR.free = true; 0', { post: 'XR.free = window.__fr;' }],
   ['curnull', STORY(5) + '0', { pre: 'window.__cc = curCh; curCh = null;', post: 'curCh = window.__cc;' }],
+  // (a later chapter too: pass's hint differs while the fish are life size, its first chapters, and after)
+  ['free:t15', STORY(15) + 'window.__fr = XR.free; XR.free = true; 0', { post: 'XR.free = window.__fr;' }],
+  ['anchored:t15', STORY(15) + 'window.__an = Object.getOwnPropertyDescriptor(HOST.anchor, "on"); Object.defineProperty(HOST.anchor, "on", { get: () => true, configurable: true }); 0', { post: 'Object.defineProperty(HOST.anchor, "on", window.__an);' }],
+  // (in a shared room the room's grip hint takes the hint's place: a stand-in room round the paint, inheriting the
+  // shell's, in it and not placing)
+  // (gripLocked: the room's lock on the grip, which HOST.anchor.locked(kind) reads in a room: pass's fish hint)
+  ...[['room', 5, false], ['room:t15', 15, false], ['room:locked', 5, true]].map(([n, i, lk]) => [n, STORY(i) + '0', { pre: `window.__hr = HOST.room; HOST.room = Object.create(window.__hr || {}, { inRoom: { value: () => true }, placing: { value: () => false }, gripLocked: { value: () => ${lk} }, gripHint: { value: "Grip: the room\'s own hint (a stand-in)" } });`, post: 'HOST.room = window.__hr;' }]),
 ];
 const EXTRA = {
   cdk5: [
@@ -245,7 +252,7 @@ for (const key of KEYS) {
       let rd, rq, rc;
       try { if (LIVE) await peek(p, src); else [rd, rc] = JSON.parse(await peek(p, WRAP(`const c0 = CNT(); const v = (() => { ${body} })(); frames(${FRAMES}); return JSON.stringify([RD(CNT(), c0), ${REACHSRC}]);`))); } catch (e) { return { e: String(e).split('\n')[0] }; }
       if (LIVE) await settle(n.endsWith('playing') ? 50 : 400);
-      const out = JSON.parse(await peek(p, PAINT(o.pre ? WRAP(o.pre + ' return 0;') + ';' : '', o.pre && o.post ? WRAP(o.post + ' return 0;') + ';' : '')));
+      let out; try { out = JSON.parse(await peek(p, PAINT(o.pre ? WRAP(o.pre + ' return 0;') + ';' : '', o.pre && o.post ? WRAP(o.post + ' return 0;') + ';' : ''))); } catch (e) { return { e: 'paint: ' + String(e).split('\n')[0] }; }
       if (!LIVE) try { rq = await peek(p, WRAP(`const c0 = CNT(); frames(${QUIET}); return RD(CNT(), c0);`)); } catch (e) { rq = 'error ' + String(e).split('\n')[0]; }
       out.rd = rd; out.rq = rq; out.reach = rc ? JSON.parse(rc) : null;
       return out;
