@@ -83,9 +83,9 @@
 // the page still answers) and stops that copy. SAME_TRACE=1 prints each block and moment as it starts.
 // One run: xr about 15 s, panels about 23 s, both copies (printed).
 // What no moment reaches yet (5 December 2026: of 91 changes made one at a time, 89 real, these 21 changed no value):
-// e8: xrRecenter's and xrSettings' panel spin, xrGrab's spin start and carry's size-stick spin (the panel spun by the
+// e8: xrIdle's panels behind the cards (seen only in the counts of calls), xrRecenter's and xrSettings' panel spin, xrGrab's spin start and carry's size-stick spin (the panel spun by the
 // sticks), xrLetGo's re-grip by the other hand, holdSticks' reach cap and axes across a swap, stickWalk's turn re-arming
-// and its panel case, xrIdle's panels behind the cards, xrSceneRot and xrFace with free moving off (the studio calls
+// and its panel case, xrSceneRot and xrFace with free moving off (the studio calls
 // xrFace nowhere), labelSend's version check, xrEnded's away picker; e9: wrapLines' measuring near the limit, fitTitle's
 // steps, panelHover's nothing-drawn case, sigHead's header hover, the story dot's fade steps, the item card's lock mark
 // (a locked item's card not in view) and the bar's lit playhead (no bar hovered). A change there passes unseen.
@@ -924,9 +924,11 @@ let browser = null;
 async function record(dir, modes) {
   const s = await serve(dir), errs = [], out = {}, nowrap = new Set(), t0 = Date.now();
   try {
-    const ctx = await browser.newContext({ viewport: { width: 960, height: 600 }, serviceWorkers: 'block' });
-    await ctx.addInitScript(S => { try { for (const [k, v] of Object.entries(S)) localStorage.setItem(k, v); } catch (e) { /* none */ } let s = 987654321; Math.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }, SETTINGS);
     for (const mode of modes) {
+      // (a context of its own for each mode: with both in one, the xr page's draft of the scene, kept in localStorage on a
+      // real-time delay, reached the panels page in some runs and not in others)
+      const ctx = await browser.newContext({ viewport: { width: 960, height: 600 }, serviceWorkers: 'block' });
+      await ctx.addInitScript(S => { try { for (const [k, v] of Object.entries(S)) localStorage.setItem(k, v); } catch (e) { /* none */ } let s = 987654321; Math.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }, SETTINGS);
       const p = await ctx.newPage();
       p.on('pageerror', e => errs.push(mode + ': ' + (e.stack || e.message).split('\n')[0]));
       if (process.env.SAME_TRACE) { await p.addInitScript(() => { window.__sameTrace = 1; }); p.on('console', m => { if (/^\(same: /.test(m.text())) console.error(m.text()); }); }
@@ -962,8 +964,8 @@ async function record(dir, modes) {
         for (const n of res.nowrap) nowrap.add(n);
       }
       await Promise.race([p.close(), new Promise(r => setTimeout(r, 5000))]);
+      await Promise.race([ctx.close(), new Promise(r => setTimeout(r, 5000))]);
     }
-    await Promise.race([ctx.close(), new Promise(r => setTimeout(r, 5000))]);
   } finally { s.close(); }
   return { out, nowrap: [...nowrap].sort(), errs, ms: Date.now() - t0 };
 }
@@ -1013,6 +1015,10 @@ if (rA.errs.length) console.log(`page errors in the first copy: ${rA.errs.slice(
 if (rB.errs.length) console.log(`page errors in the second copy: ${rB.errs.slice(0, 8).join(' | ')}`);
 if (unexpected.length) { console.log(`UNEXPECTED: ${unexpected.length} moments threw in the first copy`); bad++; }
 if (real.length) bad++;
+// (an error only the second copy shows fails the run; moments where only the counts of calls differ are printed and do not:
+// a shared part may reach the same state by other calls)
+const newErrs = rB.errs.filter(e => !rA.errs.includes(e));
+if (newErrs.length) { console.log(`NEW: ${newErrs.length} page errors only in the second copy`); bad++; }
 if (OUT) { fs.mkdirSync(OUT, { recursive: true }); for (const mode of MODES) { const pick = r => ({ out: Object.fromEntries(Object.entries(r.out).filter(([k]) => k.startsWith(mode + ':'))), nowrap: r.nowrap, errs: r.errs.filter(e => e.startsWith(mode + ':')) }); fs.writeFileSync(path.join(OUT, `studio-${mode}.json`), JSON.stringify({ before: pick(rA), after: pick(rB) })); } }
 console.log(`studio same: ${bad ? 'DIFFERS' : 'the same'} (${real.length} moments differ${left.size ? `, ${left.size} noise patterns used` : ''}) in ${((Date.now() - t00) / 1000).toFixed(1)} s`);
 process.exit(bad ? 1 : 0);
