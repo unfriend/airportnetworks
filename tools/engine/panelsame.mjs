@@ -37,6 +37,14 @@
 // then roomLine() was '' and the line's place, size, colour and weight went unchecked), and once still being looked for
 // (cap:find) and in a real room (cap:real: none offered; cap:real:x: explore names the room).
 // usage: node tools/engine/panelsame.mjs <before dir> <after dir> [--keys a,b] [--out dir] [--live] [--b-texts dir] [--no-clicks] [--only re]
+//        [--count] [--harvest dir] [--ab name=value,...]
+// (slice T1, the shared text memo) Three switches that only report, none of them changes what is compared: --count
+// prints for each key, in both copies, the measureText calls and the real font sets (calls of the context's own font
+// setter, counted on its prototype before the page loads) of a cold paint (the text memo TXW cleared, where a copy has
+// one) and of a warm repaint straight after, for each panel at a story moment, explore mode and each tab; --harvest dir
+// writes dir/<key>.json, every distinct call of wrapLines, textBlock, fitText and fitTitle the first copy's moments made
+// (its font, text and widths: tools/engine/textsame.mjs --from dir reads them); --ab name=value sets bench switches in
+// the SECOND copy (a stand-in HOST.bench.ab), such as engine.text=0 (the memo off: the same pixels, today's counts).
 // (--keys studio: the studio's own drive, tools/studio/same.mjs panels, with --out and --against; alone)
 // --out dir: the pictures of each moment that differs. --b-texts dir: the second copy's packages/<key>/main.js served
 // from dir (page.route), a base's story texts on this checkout's shell. Run in batches of about 4 keys under
@@ -48,6 +56,8 @@ const ALL = 'airports,proteins,spatial,lbi,nmd,endo,pet,micro,ovary,qubits,mutat
 const KEYS = (opt('--keys') || ALL).split(',');   // (the design room's 'design' until v217: parked)
 const CANNOT = { landing: 'hidden: the shell\'s Stories screen with no story (the fallback of HOST.bare), no panel of its own to compare' };
 const OUT = opt('--out'), LIVE = ARGS.includes('--live'), CLICKS = !ARGS.includes('--no-clicks');
+const COUNT = ARGS.includes('--count'), HARVEST = opt('--harvest') ? path.resolve(opt('--harvest')) : null;
+const ABSET = Object.fromEntries((opt('--ab') || '').split(',').filter(Boolean).map(x => { const i = x.indexOf('='), v = x.slice(i + 1); let j; try { j = JSON.parse(v); } catch (e) { j = v; } return [x.slice(0, i), j]; }));
 const BTEXTS = opt('--b-texts') ? path.resolve(opt('--b-texts')) : null;
 const FRAMES = 4, QUIET = 24, ONLY = opt('--only') ? new RegExp(opt('--only')) : null;
 // (the studio's move onto the shared engine, E2a) the studio is not a story: `--keys studio` hands the run to
@@ -202,9 +212,26 @@ const CLICK = (src, pn, id) => WRAP(`${src}; frames(${FRAMES});
     if (d0 !== null && DSUR.on !== d0) diveSurSet(d0);
   } catch (e) { out.undoErr = String(e).slice(0, 160); }
   return JSON.stringify(out);`);
+// (--harvest) every distinct call of the four text helpers, recorded in the story's scope (each name rebound to a recorder
+// that calls the story's own function): the font the context has (its own getter), the text (a text that is no string
+// as its type and value) and the widths (a width that is no finite number as a word)
+const HARV = `(() => { if (window.__thv) return 0; const R = window.__thv = new Map(), FD = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'font');
+  const N = v => (typeof v === 'number' && Number.isFinite(v) ? v : { n: String(v) }), T = v => (typeof v === 'string' ? v : { t: typeof v, v: String(v) });
+  const rec = a => { if (R.size < 300000) { const k = JSON.stringify(a); if (!R.has(k)) R.set(k, 1); } };
+  const w0 = wrapLines, b0 = textBlock, f0 = fitText, t0 = fitTitle;
+  wrapLines = function (ctx, text, maxW) { rec(['w', FD.get.call(ctx), T(text), N(maxW)]); return w0.apply(this, arguments); };
+  textBlock = function (ctx, text, x, y, maxW, px, lh, color, weight, maxLines) { rec(['b', T(text), N(maxW), px, lh, weight === undefined ? null : weight, maxLines === undefined ? null : maxLines]); return b0.apply(this, arguments); };
+  fitText = function (ctx, text, maxW) { rec(['f', FD.get.call(ctx), T(text), N(maxW)]); return f0.apply(this, arguments); };
+  fitTitle = function (ctx, text, x, y, maxW, px, lh, color, weight, min, two) { rec(['t', T(text), N(maxW), px, lh, weight === undefined ? null : weight, min, !!two]); return t0.apply(this, arguments); };
+  return 1; })()`;
+// (--count) a panel painted as panelTick paints it whole, cold (the memo cleared) and then warm, its calls counted
+const COUNTPAINT = `(() => { const C = window.__cnt, out = {};
+  const paint = P => { const ctx = P.ctx; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, P.w, P.h); ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left'; P.regions = []; C.m = 0; C.f = 0; try { panelPaint(ctx, P); } catch (e) { return [-1, -1]; } return [C.m, C.f]; };
+  for (const [n, P] of [['main', XR.main], ['foot', XR.foot]]) { if (typeof TXW === 'object' && TXW && typeof TXW.clear === 'function') TXW.clear(); const cold = paint(P), warm = paint(P); out[n] = [...cold, ...warm]; }
+  return JSON.stringify(out); })()`;
 const flat = (o, pre = '', acc = {}) => { if (o && typeof o === 'object') { for (const k of Object.keys(o)) flat(o[k], pre + '.' + k, acc); } else acc[pre] = o; return acc; };
 const h = s => crypto.createHash('md5').update(s).digest('hex').slice(0, 8);
-async function open(ctx, base, key, errs) {
+async function open(ctx, base, key, errs, which) {
   const p = await ctx.newPage();
   p.on('pageerror', e => errs.push((e.stack || e.message).split('\n')[0]));
   await p.goto(`${base}index.html?nosw#${key}&t=0`);
@@ -212,12 +239,18 @@ async function open(ctx, base, key, errs) {
   if (!LIVE) await p.waitForFunction(() => HOST.cur.peek('!GL.jobPend'), null, { timeout: 90000, polling: 250 }).catch(() => errs.push('still building after 90 s'));
   await settle(1500);
   if (!LIVE) await p.evaluate(s => HOST.cur.peek(s), PREP(key));
+  if (which === 'B' && Object.keys(ABSET).length) await p.evaluate(o => { HOST.bench = Object.assign(Object.create(HOST.bench || null), { ab: (n, d) => (Object.prototype.hasOwnProperty.call(o, n) ? o[n] : d) }); }, ABSET);
+  if (which === 'A' && HARVEST) await p.evaluate(s => HOST.cur.peek(s), HARV);
   return p;
 }
 const peek = (p, src) => p.evaluate(s => HOST.cur.peek(s), src);
 const mkctx = async texts => {
   const ctx = await browser.newContext({ viewport: { width: 960, height: 600 }, serviceWorkers: 'block' });
   if (!LIVE) await ctx.addInitScript(() => { let s = 987654321; Math.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; });
+  // (--count: measureText and the font setter counted on the prototype, before any page script takes the setter)
+  if (COUNT) await ctx.addInitScript(() => { const C = window.__cnt = { m: 0, f: 0 }, CP = CanvasRenderingContext2D.prototype, mt = CP.measureText, fd = Object.getOwnPropertyDescriptor(CP, 'font');
+    CP.measureText = function (t) { C.m++; return mt.call(this, t); };
+    Object.defineProperty(CP, 'font', { configurable: true, enumerable: fd.enumerable, get: fd.get, set(v) { C.f++; fd.set.call(this, v); } }); });
   if (texts) await ctx.route(/\/packages\/([a-z][a-z0-9-]*)\/main\.js(\?|$)/, async (route, req) => {
     const k = new URL(req.url()).pathname.split('/').slice(-2)[0], f = path.join(texts, 'packages', k, 'main.js');
     if (!fs.existsSync(f)) return route.fulfill({ status: 404, body: 'no ' + f });
@@ -238,7 +271,7 @@ for (const key of KEYS) {
   const cA = await mkctx(null), cB = await mkctx(BTEXTS);
   const eA = [], eB = [];
   let pA, pB;
-  try { [pA, pB] = await Promise.all([open(cA, url(sA), key, eA), open(cB, url(sB), key, eB)]); }
+  try { [pA, pB] = await Promise.all([open(cA, url(sA), key, eA, 'A'), open(cB, url(sB), key, eB, 'B')]); }
   catch (e) { console.log(key, 'did not load', e.message.split('\n')[0]); bad++; await cA.close(); await cB.close(); continue; }
   const base = [];
   for (let i = 0; i < 24; i++) base.push(['t' + i, STORY(i) + '0', { clicks: STORY_CLICKS.includes('t' + i) ? 'all' : null }]);
@@ -345,6 +378,26 @@ for (const key of KEYS) {
   for (const d of diffs.slice(0, 12)) console.log('   ' + d);
   for (const e of [...new Set(eB)].slice(0, 3)) console.log('   after error: ' + e);
   if (diffs.length) bad++;
+  if (COUNT && !LIVE) {   // (reporting only: after every comparison of the key)
+    const states = [['t5', STORY(5) + '0'], ['explore', EXPL + '0'], ...tabs.map(t => ['tab:' + t, `APP.playing = false; APP.mode === "explore" || APP.enterExplore(); X.tab = ${JSON.stringify(t)}; (typeof pickTab === 'function' ? pickTab : showTab)(${JSON.stringify(t)}); 0`])];
+    if (await peek(pB, 'typeof setLang === "function" && typeof LANG !== "undefined"')) states.push(...states.map(([n, src]) => ['de:' + n, 'XR.stories = false; setLang("de", false); ' + src]));
+    console.log(`   counts (measureText calls / real font sets: main cold, main warm, foot cold, foot warm; before | after):`);
+    const tot = [[0, 0, 0, 0], [0, 0, 0, 0]];
+    for (const [n, src] of states) {
+      const c = await Promise.all([pA, pB].map(async p => { try { await peek(p, WRAP(src.replace(/; 0$/, '; frames(' + FRAMES + '); return 0;'))); return JSON.parse(await peek(p, COUNTPAINT)); } catch (e) { return null; } }));
+      if (!c[0] || !c[1]) { console.log(`     ${n.padEnd(16)} could not be counted`); continue; }
+      const f = o => `${o.main[0]}/${o.main[1]} ${o.main[2]}/${o.main[3]} ${o.foot[0]}/${o.foot[1]} ${o.foot[2]}/${o.foot[3]}`;
+      c.forEach((o, j) => { tot[j][0] += o.main[2] + o.foot[2]; tot[j][1] += o.main[3] + o.foot[3]; tot[j][2] += o.main[0] + o.foot[0]; tot[j][3] += o.main[1] + o.foot[1]; });
+      console.log(`     ${n.padEnd(16)} ${f(c[0]).padEnd(28)} | ${f(c[1])}`);
+    }
+    console.log(`   counts in all, warm repaints: measures ${tot[0][0]} | ${tot[1][0]}, font sets ${tot[0][1]} | ${tot[1][1]}; cold paints: measures ${tot[0][2]} | ${tot[1][2]}, font sets ${tot[0][3]} | ${tot[1][3]} (${states.length} states)`);
+    if (await peek(pB, 'typeof setLang === "function" && typeof LANG !== "undefined"')) await peek(pB, 'setLang("en", false), 0').catch(() => {});
+  }
+  if (HARVEST && !LIVE) {
+    const L = JSON.parse(await pA.evaluate(() => JSON.stringify(window.__thv ? [...window.__thv.keys()] : [])));
+    fs.mkdirSync(HARVEST, { recursive: true }); fs.writeFileSync(path.join(HARVEST, key + '.json'), '[' + L.join(',\n') + ']\n');
+    console.log(`   harvest: ${L.length} distinct text calls written to ${path.join(HARVEST, key + '.json')}`);
+  }
   await cA.close(); await cB.close();
 }
 console.log(`panelsame: ${KEYS.length} keys, ${bad} differ; ${((Date.now() - t00) / 1000).toFixed(0)} s in all`);
