@@ -15917,16 +15917,18 @@ if (runs('stated')) {
 // free head (v282; the owner, 4 December 2026: "i do not want visual changes, just in some cases the story model moved
 // away when ones head got close"; docs/agents/stories.md, "A free head"): a close view is fitted to where the
 // wearer's head was when the scene was placed (the rig's origin), as before v280, and a head that then comes close
-// changes nothing. The six stories with a fit (endo, nmd and the exposome by the sampled keep-clear, xrCap~2 and
-// xrClear; dive, zoom and cdk5 by caps of their own), each in explore mode in a pretend session placed at this
-// context's seat (off the origin, turned), at its scene's closest view: (a) at the seat the scale is the fitted one,
-// below nine tenths of what the view alone asks (the engine's XR.baseR (3.6 / d)^0.85, cdk5's XR_UNIT (d0 / d)^0.6):
-// fails on v281, which had no fit; (b) the head brought 0.3, 0.8 and 1.5 m from the seat towards the view's target and
+// changes nothing. The five stories with a fit (endo, nmd and the exposome by the sampled keep-clear, xrCap~2 and
+// xrClear; dive and zoom by caps of their own), and cdk5, whose own cap went in v287 (the owner, 5 December 2026: "make
+// it 1.2m, remove the keeping it 0.35 from head as we already removed in the other stories"), each in explore mode in a
+// pretend session placed at this context's seat (off the origin, turned), at its scene's closest view: (a) at the seat
+// the scale is the fitted one, below nine tenths of what the view alone asks (the engine's XR.baseR (3.6 / d)^0.85):
+// fails on v281, which had no fit; for cdk5 it is exactly what the view alone asks (its XR_UNIT (d0 / d)^0.6, no limit
+// near the head: fails on v286, whose cap held it at about 2 m across); (b) the head brought 0.3, 0.8 and 1.5 m from the seat towards the view's target and
 // past it (40 frames each, a quarter second apart, so the fit's own refresh runs too) leaves GL.world's scale and place
 // as at the seat, within 1e-5: fails on v279 for all but cdk5, whose cap never read the head; (c) the size the hands give (XR.size 2)
-// doubles the fitted scale (the fit never takes it back)
+// doubles the fitted scale (the fit never takes it back; cdk5's unfitted scale too)
 if (runs('free head')) {
-  await step('free head: a close view fitted to where the scene was placed, and a head coming in changes nothing (endo, nmd, exposome, dive, zoom, cdk5)', async () => {
+  await step('free head: a close view fitted to where the scene was placed, and a head coming in changes nothing (endo, nmd, exposome, dive, zoom; cdk5 unfitted)', async () => {
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' }), lp = await ctx.newPage(), out = [], said = [];
     lp.on('pageerror', e => out.push('page error: ' + (e.stack || e.message).split('\n').slice(0, 2).join(' | ')));
     lp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) out.push('console: ' + m.text().slice(0, 200)); });
@@ -15964,7 +15966,7 @@ if (runs('free head')) {
         })()`)));
         const R = r.seat[0], moved = Object.entries(r.P).filter(([, a]) => a.some((x, i) => Math.abs(x - r.seat[i]) > 1e-5 * Math.max(1, Math.abs(r.seat[i]))));
         if (r.origin) out.push(`${k}: the pretend headset stands at the origin`);
-        if (!(R < 0.9 * r.want) || Math.abs(r.seat[1] - R) > 1e-9) out.push(`${k} (${r.view}): at the seat the scale is ${+R.toFixed(4)}, not fitted below the view's ${+r.want.toFixed(4)}`);
+        if (k === 'cdk5' ? Math.abs(R - r.want) > 1e-9 * r.want || Math.abs(r.seat[1] - R) > 1e-9 : !(R < 0.9 * r.want) || Math.abs(r.seat[1] - R) > 1e-9) out.push(`${k} (${r.view}): at the seat the scale is ${+R.toFixed(4)}, ${k === 'cdk5' ? 'not what the view alone asks,' : 'not fitted below the view\'s'} ${+r.want.toFixed(4)}`);
         if (moved.length) out.push(`${k} (${r.view}): a head coming in moves or resizes the scene: seat ${JSON.stringify(r.seat.map(x => +x.toPrecision(9)))}, ${moved.map(([n, a]) => `${n} m ${JSON.stringify(a.map(x => +x.toPrecision(9)))}`).join(', ')}`);
         if (Math.abs(r.big[0] - 2 * R) > 1e-5 * R) out.push(`${k} (${r.view}): the hands' size 2 gives ${+r.big[0].toFixed(4)}, not twice the fitted ${+R.toFixed(4)}`);
         said.push(`${k} ${r.view}: ${+R.toFixed(4)} at the seat and 0.3, 0.8, 1.5 m in (the view alone ${+r.want.toFixed(4)})`);
