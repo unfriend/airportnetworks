@@ -1,6 +1,6 @@
+//#from e2_scene
 
-// ================================================================= SCENE ==
-const GL = {};
+//#use GL
 // The frame's profile (v242; developer mode, the headset bench: STUDIO.bench.prof). Off unless asked: each section costs
 // one test of PRF.on then. On, performance.now() around the frame's sections (pT starts a stretch, pA adds it to a
 // section and starts the next), summed over windows of PRF.win ms, and counts (pC); prof() gives the last whole window as
@@ -482,10 +482,7 @@ function updateSets(S, t, dt) {
   }
 }
 
-// ---------------------------------------------------------------- camera --
-// A view is [az, el, dist, tx, ty, tz]: look at the target (tx, ty, tz) from the
-// direction az (around the vertical, degrees) and el (up, degrees), dist away.
-const _vd = new THREE.Vector3(), _vt = new THREE.Vector3();
+//#use _vd
 function viewDir(v, out) {
   const A = v[0] * D2R, E = clamp(v[1], -85, 85) * D2R;
   return out.set(Math.cos(E) * Math.sin(A), Math.sin(E), Math.cos(E) * Math.cos(A));
@@ -514,7 +511,7 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 // the sun comes from over the viewer's left shoulder, the rim light from behind; point sizes follow the screen
-const LV = new THREE.Vector3(), _v2 = new THREE.Vector2();
+//#use LV
 function updateLight(xr) {
   const q = xr ? XR.headQ : GL.camera.quaternion;
   LV.set(-0.5, 0.8, 1.0).normalize().applyQuaternion(q);

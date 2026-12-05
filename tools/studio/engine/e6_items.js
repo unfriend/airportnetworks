@@ -1,3 +1,4 @@
+//#from e4_explore
 
 // ================================================================== ITEMS ==
 // What is placed in the scene: objects (a model file placed once; one file may be placed many times), trigger cubes,
@@ -2147,8 +2148,7 @@ function select(id) {
 // o.<id>, c.<id>, s.<id>, x.<id>, g.<id>, p.<id>, e.<id>), so two people changing two items at once both keep theirs.
 // Never the camera, triggers, editing, the selection or sound.
 // Life size in a headset: no view to share.
-function collabView() { return null; }
-function collabSetView(v, now) { /* nothing to set */ }
+//#use collabView~2 collabSetView~2
 // What the shell polls (statePoll; undefined: nothing to send). A scene opened 'fresh' for a circle made for it whose
 // saved layout this device has not read yet, nothing placed here and no item from the room: nothing yet. Its name
 // alone, sent then, could reach the relay after another device's layout and empty the circle for everyone (seen in

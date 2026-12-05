@@ -1,3 +1,4 @@
+//#from e1_head
 // The studio: your own scenes. A scene is a folder of files (models, their textures, sounds) and its layout.json:
 // objects placed from the models (GLTF/GLB and FBX, textured, animated), see-through trigger cubes that show and hide
 // them as you walk in and out, and sounds placed in the room. Not one of the stories: no narration and no chapters, it
@@ -8,16 +9,9 @@
 // and the engine in tools/studio: edit those, not this file. The contract is docs/agents/studio.md.
 HOST.register('studio', function (HOST) {
 'use strict';
-const D2R = Math.PI / 180;
-const $ = s => document.querySelector(s);
-const fmt = n => Math.round(n).toLocaleString('en-US');
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+//#use D2R $ fmt esc css
 
-// =================================================================== KIT ==
-//@@KIT@@
-const K = makeKit(THREE);
-const { smooth, clamp } = K;
+//#use K d_smooth_clamp
 
 // ================================================================ VENDOR ==
 //@@VENDOR@@

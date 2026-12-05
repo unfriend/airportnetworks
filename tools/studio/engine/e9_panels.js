@@ -1,3 +1,4 @@
+//#from e6_panels
 
 // ------------------------------------------------------------ VR panels --
 // The HTML side panel can't be shown inside a headset, so it is redrawn on a
@@ -8,15 +9,7 @@ const VC = { bg: 'rgba(8,15,28,0.95)', ink: '#e7eef8', muted: '#95a6bd', faint: 
 // (v256) the same string for the same size and weight: setFont compares it with what it set last, and the memos key on it
 const VFONT = new Map();
 const vfont = (px, w) => { const k = px * 1000 + (+w || 400); let f = VFONT.get(k); if (f === undefined) VFONT.set(k, f = `${w || 400} ${px}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`); return f; };
-const cssColor = s => { const m = /var\(--(\w+)\)/.exec(s || ''); return m ? VC[m[1]] || VC.ink : s || VC.ink; };
-function rr(ctx, x, y, w, h, r) {
-  r = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
+//#use cssColor rr
 // (v254) a text's width remembered by the canvas's font and the words: a card's paint measured the same words again and
 // again (the Item card: about 1,600 measureText calls a paint, 18,513 in 24 paints on the Quest, half its 9 ms), and a
 // title at every size and a cut one character at a time. The same width measureText gives (so the same pixels); forgotten
@@ -180,38 +173,7 @@ function vButton(ctx, P, id, x, y, w, h, label, fn, o = {}) {
   }
   if (fn) P.regions.push({ id, x, y, w, h, fn });
 }
-function swatch(ctx, x, y, s, color) { rr(ctx, x, y, s, s, 4); ctx.fillStyle = color; ctx.fill(); }
-function makePanel(w, h, mw, draw, sig) {
-  const cv = document.createElement('canvas');
-  cv.width = w; cv.height = h;
-  const tex = new THREE.CanvasTexture(cv);
-  tex.anisotropy = Math.min(8, GL.renderer.capabilities.getMaxAnisotropy());
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(mw, mw * h / w),
-    new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
-  mesh.renderOrder = 50;
-  mesh.visible = false;
-  // (its 2D context, and with it the canvas's memory, only at the first draw: a page that never enters a headset makes none, v226)
-  const P = { w, h, cv, cx: null, get ctx() { return this.cx || (this.cx = cv.getContext('2d')); }, tex, mesh, draw, sig, regions: [], hover: null, last: '', t: 0, inScene: false };
-  P.at = (x, y) => {
-    for (let k = P.regions.length - 1; k >= 0; k--) {
-      const r = P.regions[k];
-      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r;
-    }
-    return null;
-  };
-  return P;
-}
-// a story panel in the scene or on top, as the cards setting says: in 3D, it stands in the scene as the labels' signs do
-// (depth-tested and writing depth, drawn first of the see-through things, its clear corners cut away), so what stands
-// in front of it hides it and it hides what is behind it; otherwise it is drawn over everything. Set only when that
-// changes (a new alphaTest needs the material built again)
-function panelDepth(P, inScene) {
-  if (P.inScene === inScene) return;
-  const m = P.mesh.material;
-  P.inScene = m.depthTest = m.depthWrite = inScene;
-  m.alphaTest = inScene ? 0.1 : 0; m.needsUpdate = true;
-  P.mesh.renderOrder = inScene ? -1 : 50;
-}
+//#use swatch makePanel panelDepth
 // redraw only when what the panel shows has changed (texture uploads are not free); a timeline's bar (drawBar) moves on
 // its own strip, not the whole card; and when only the button pointed at has changed (v136), only its old and new
 // rectangles are drawn again and sent (panelHover), not the whole card (4.9 MB and its mipmaps for every button a ray
@@ -264,8 +226,7 @@ function panelTick(P, now, force) {
 // rows and the fades it follows (P.fb). The card is drawn whole into its canvas as ever (so it is exactly what a full
 // redraw makes), but only the rows of the elements whose fade moved are sent to the texture (panelSend, texSubImage2D
 // and the mipmaps), not the whole card (1.2 MP for every step of every line's fade). Null: send it whole (most of it moved)
-const FADE = { pad: 8, most: 0.85 };
-let FADECV = null;
+//#use FADE FADECV
 function panelFade(P) {
   const R = [];
   for (const b of P.fb) {
@@ -289,12 +250,7 @@ function panelSend(P, R, pane) {
   });
   if (!pane) P.faded = (P.faded || 0) + 1;
 }
-function panelPaint(ctx, P) {
-  rr(ctx, 0, 0, P.w, P.h, 26);
-  ctx.fillStyle = XR.clear ? VC.bg : 'rgba(8,15,28,0.97)';
-  ctx.fill();
-  P.draw(ctx, P);
-}
+//#use panelPaint
 // the button pointed at changed, nothing else (the same signature): the rectangles of what is drawn lit by it (its
 // buttons, wherever the same id is drawn, and its regions: a card's face, a timeline's bar) before and after, padded a
 // little for strokes and a playhead that grows, each drawn again by the same draw as the whole card on a small canvas of
@@ -366,22 +322,7 @@ function sigHead(P) {
   return [AUD && AUD.state !== 'none' ? audioLabel() + AUD.on() : '-', HOST.anchor.on, !!(HOST.room && HOST.room.placing()), xrRoomOnly(), xrAllHere(), STU.scene, XR.clear, XR.fontOK, HEAD_IDS.includes(P.hover) ? P.hover : ''].join('|');
 }
 const XR_HERE = 'studio';
-// leave the Stories screen: back into this story (resumed, or started if it never ran)
-function xrLandingClose() {
-  XR.stories = false;
-  // at a shared room's station the story goes on as the room has it: a restart here would restart it for everyone (in
-  // a room a story runs only at its station, on the station's clock)
-  if (!XR.inStory && !HOST.collab.mine() && !xrRoomOnly()) APP.enterStory(0);
-  XR.inStory = true;
-  if (APP.mode === 'story' && !xrRoomOnly()) APP.playing = true;
-}
-// the main panel while the Stories screen is open (its cards are the shell's, in front of you: HOST.home, v270; this pane
-// shows in the shell's menu, its Story tab): what to do, and Back
-function drawStoriesPane(ctx, P, x, y, W) {
-  y += textBlock(ctx, 'Choose a story', x, y, W, 46, 54, VC.ink, 700) + 6;
-  y += textBlock(ctx, 'Point at a card in front of you.', x, y, W, 25, 35, VC.muted) + 22;
-  if (!xrCards()) vButton(ctx, P, 'story:close', x, y + 4, 220, 60, 'Back', () => { XR.stories = false; }, { px: 25 });
-}
+//#use xrLandingClose drawStoriesPane
 function drawMain(ctx, P) {
   const story = APP.mode === 'story';
   let x = P.w - 36;
@@ -405,19 +346,7 @@ function drawMain(ctx, P) {
   } else drawExplorePane(ctx, P, 40, 120, P.w - 80);
 }
 
-// story: draw the current chapter straight from its HTML, with the same timing
-const STY = {
-  H1: { px: 84, lh: 90, w: 700, mb: 22 }, H2: { px: 62, lh: 70, w: 700, mb: 24 },
-  p: { px: 35, lh: 50, mb: 20, c: 'ink' }, lede: { px: 39, lh: 52, mb: 24, c: 'muted' }, note: { px: 29, lh: 41, mb: 16, c: 'muted' },
-  caption: { px: 25, lh: 34, mb: 12, c: 'muted' }, credits: { px: 24, lh: 34, mb: 12, c: 'muted' }, step: { px: 25, lh: 34, mb: 8, c: 'faint' },
-};
-function storyOpacity(el) {
-  if (!XR.elInfo) { XR.elInfo = new Map(); ST.items.forEach(it => it.els.forEach(e => XR.elInfo.set(e.el, e))); }
-  const e = XR.elInfo.get(el), q = e ? Math.round(Math.max(0, e.o) * 3) / 3 : 1;
-  if (FADEB && e) FADEB.d.push({ el, q });   // (drawStoryPane: the fades this element's band follows, panelFade)
-  return q;
-}
-let FADEB = null;
+//#use STY storyOpacity FADEB
 function drawStoryPane(ctx, P, x, y, W) {
   const it = ST.items.find(i => i.ch === curCh) || ST.items[0];
   P.fb = [];   // (each element's band of rows and the fades it follows: panelFade)

@@ -224,11 +224,63 @@ const kit = read('../engine/kit.js')
   .replace("if (typeof module !== 'undefined') module.exports = { makeKit };\n", '')
   .replace(/^(\/\/.*\n)+/, '// Shared helpers for the 3D sets (the tour\'s kit): makeKit(THREE) returns K.\n');
 const sets = SET_FILES.map(f => read(`sets/${f}.js`).trimEnd() + '\n\n').join('');
-let out = read('engine/e1_head.js').replace('//@@KIT@@\n', () => kit).replace('//@@VENDOR@@\n', () => vendor + loader).replace('//@@SETS@@\n', () => sets);
+// ---- the stories' shared engine parts (v270: e8_xr.js; 5 December 2026: every file, docs/agents/studio.md, "Shared engine
+// parts"). A studio engine file whose pieces are the same text as whole parts of tools/engine/<area>.js opens with a line
+// //#from <area> (taken out, newline and all, as tools/engine/late.mjs takes a story's) and names them on //#use lines in
+// their places, expanded by tools/engine/parts.mjs as a story's build does: the same text in both. One area a file (a
+// story's engine file takes its parts from one area too). TAKEN: [file, area, part] of every part pasted.
+const TAKEN = [];
+function engine(f) {
+  let t = read(`engine/${f}.js`);
+  const m = /^\/\/#from (\S+)[ \t]*\n/m.exec(t);
+  if (!m) { if (/^\/\/#use /m.test(t)) throw new Error(`tools/studio/engine/${f}.js has a //#use line but no //#from <area> line before it`); return t; }
+  const before = t.slice(0, m.index), area = m[1];
+  t = before + t.slice(m.index + m[0].length);
+  if (/^\/\/#use /m.test(before)) throw new Error(`tools/studio/engine/${f}.js has a //#use line before its //#from line`);
+  if (/^\/\/#from /m.test(t)) throw new Error(`tools/studio/engine/${f}.js has more than one //#from line: one area a file`);
+  if (!fs.existsSync(path.join(root, 'tools', 'engine', area + '.js'))) throw new Error(`tools/studio/engine/${f}.js: //#from ${area} names no tools/engine/${area}.js`);
+  for (const u of t.matchAll(/^\/\/#use (.+)$/gm)) for (const n of u[1].trim().split(/\s+/)) TAKEN.push([f, area, n]);
+  try { return expand(t, area); } catch (e) { throw new Error(`tools/studio/engine/${f}.js: ${e.message}`); }
+}
+let out = engine('e1_head').replace('//@@KIT@@\n', () => kit).replace('//@@VENDOR@@\n', () => vendor + loader).replace('//@@SETS@@\n', () => sets);
 // (ik: the solver is an app file at the repository's root since v164, as people's bodies pose by it too: bodies.js)
-// (v270: e8_xr.js takes the stick helpers and the Stories screen's hooks from the stories' shared engine parts, its //#use
-// lines expanded from tools/engine/e5_xr.js as a story's build does: the same text in both)
-for (const f of ENGINE) out += f === 'ik' ? fs.readFileSync(path.join(root, 'ik.js'), 'utf8') : f === 'e8_xr' ? expand(read(`engine/${f}.js`), 'e5_xr') : read(`engine/${f}.js`);
+for (const f of ENGINE) out += f === 'ik' ? fs.readFileSync(path.join(root, 'ik.js'), 'utf8') : engine(f);
+// the guard: no name a part the studio takes declares at top level is declared at top level again, by another part taken
+// or by the studio's own text (its engine files, ik.js, the kit, the sets, the add-ons): a function declared twice would
+// silently win by its place. Top level here is column 0, as every engine file writes it (after strip: no comments).
+function topNames(text) {
+  const names = [];
+  for (const l of strip(text).split('\n')) {
+    let m = /^(?:async\s+)?function\s*\*?\s*([\w$]+)/.exec(l) || /^class\s+([\w$]+)/.exec(l);
+    if (m) { names.push(m[1]); continue; }
+    if (!(m = /^(?:const|let|var)\s+/.exec(l))) continue;
+    let d = 0, q = null, head = true, pat = '';   // each declarator at depth 0: its name, or the names of its { } or [ ] pattern
+    for (let k = m[0].length; k < l.length; k++) {
+      const c = l[k];
+      if (q) { if (c === '\\') k++; else if (c === q) q = null; continue; }
+      if (c === '\'' || c === '"' || c === '`') { q = c; continue; }
+      if (head) {
+        if (d === 0 && /[\w$]/.test(c)) { const w = /^[\w$]+/.exec(l.slice(k))[0]; names.push(w); k += w.length - 1; head = false; continue; }
+        if ('{['.includes(c)) { d++; continue; }
+        if ('}]'.includes(c)) { if (--d === 0) { names.push(...pat.replace(/[\w$]+\s*:/g, '').replace(/=[^,}\]]*/g, '').match(/[\w$]+/g) || []); pat = ''; head = false; } continue; }
+        if (d > 0) { pat += c; continue; }
+        continue;
+      }
+      if ('{(['.includes(c)) d++; else if ('})]'.includes(c)) d--; else if (c === ',' && d === 0) head = true;
+    }
+  }
+  return names;
+}
+{
+  const byName = new Map(), say = (n, where) => { if (!byName.has(n)) byName.set(n, []); byName.get(n).push(where); };
+  for (const [f, area, n] of TAKEN) for (const x of topNames(expand('//#use ' + n, area))) say(x, `the part ${area} ${n} (tools/studio/engine/${f}.js)`);
+  const own = { 'ik.js': fs.readFileSync(path.join(root, 'ik.js'), 'utf8'), 'tools/engine/kit.js': kit, 'tools/studio/sets': sets, 'the add-ons': vendor + loader };
+  for (const f of ['e1_head', ...ENGINE.filter(f => f !== 'ik')]) own[`tools/studio/engine/${f}.js`] = read(`engine/${f}.js`).replace(/^\/\/#(from|use) .*$/gm, '');
+  const partNames = new Set(byName.keys());
+  for (const [where, t] of Object.entries(own)) for (const x of topNames(t)) if (partNames.has(x)) say(x, where);
+  const twice = [...byName].filter(([, w]) => w.length > 1);
+  if (twice.length) throw new Error('a name the studio takes from the shared engine parts is declared at top level more than once: ' + twice.map(([n, w]) => `${n} in ${w.join(' and ')}`).join('; '));
+}
 const files = { 'studio.js': [out, strip(out)] };
 for (const name of Object.keys(PARTS)) files[`studio-${name}.js`] = [partRaw[name], partOut[name]];
 // (v246) the build's id, stamped into stories/studio.js (STUDIO_BUILD, e10_app.js: STUDIO.build): the hash of the built

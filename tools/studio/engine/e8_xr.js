@@ -1,3 +1,4 @@
+//#from e5_xr
 // ================================================================= WEBXR ==
 // Headset mode (built for Meta Quest, works in any WebXR browser). The scene stands life size round you, the side
 // panel is redrawn on a canvas you point at, and labels become sprites on top or signs in the scene.
@@ -23,12 +24,10 @@ const XR = {
   hold: '',   // (Hold it: the selected item the next grip carries, wherever it points)
   rec: '',   // (Record its movement: the selected item the next grip carries and records, as Hold it; e6f_path.js)
 };
-const _xd = new THREE.Vector3(), _xp = new THREE.Vector3(), _xq = new THREE.Quaternion();
-const _xq2 = new THREE.Quaternion(), _xm = new THREE.Matrix4(), _xinv = new THREE.Matrix4();
-const _xa = new THREE.Vector3(), _xb = new THREE.Vector3(), _xc = new THREE.Vector3(), _xz = new THREE.Vector3(0, 0, 1);
+//#use _xd _xq2 _xa
 
 // ------------------------------------------------------------ scene pose --
-const _xX = new THREE.Vector3(1, 0, 0), _xY = new THREE.Vector3(0, 1, 0);
+//#use _xX
 // The scene is life size round you: outside a room its origin at the rig's floor point (where you stood as the session
 // or the studio began, facing your way, or the anchored place), the floor the session's local-floor where it has one
 // (its height in the renderer's local space), else a standing eye height under the rig. At a station in a shared room
@@ -84,32 +83,7 @@ function xrRecenter() {
   GL.rig.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
 }
 
-// ------------------------------------------------- labels and free moving --
-// The shell's headset settings, the same for everyone in a shared room (HOST.xr; read every frame, and a shell
-// without them means labels on top and nothing free): the scene's small labels 'face' (on top: sprites turned to you,
-// over everything), 'fixed' (in 3D: upright signs in the scene, turned to you) or 'hidden'; the cards (the story panels
-// here, the station cards and name tags in the shell) the same three ways, independent of the labels (a shell without
-// them: as the labels); free moving holds what the grip takes like a real object.
-const xrLabelMode = () => (HOST.xr && HOST.xr.labels ? HOST.xr.labels() : 'face');
-const xrCardMode = () => (HOST.xr && HOST.xr.cards ? HOST.xr.cards() : xrLabelMode());
-const xrFreeOn = () => !!(HOST.xr && HOST.xr.free && HOST.xr.free());
-const xrSig = () => (HOST.xr && HOST.xr.sig ? HOST.xr.sig() : '') + (HOST.panels && HOST.panels.sig ? HOST.panels.sig(XR_HERE) : '') + (xrAllHere() ? 'A' : '');
-// the shell moving this headset with the sticks in VR (HOST.xr.walking): the story's own stick use waits meanwhile
-const xrWalking = () => !!(HOST.xr && HOST.xr.walking && HOST.xr.walking());
-// this story's panels in a headset (the shell's HOST.panels, each story its own; at a station in a shared room the
-// station's, for everyone at that circle): 'shown', 'controls' (only the foot bar) or 'hidden' (neither: play and pause
-// on the menu's Story tab); a shell without it: shown
-const xrPanels = () => (HOST.panels && HOST.panels.get ? HOST.panels.get(XR_HERE) : 'shown');
-// a headset in a shared room (the shell's HOST.room): no Stories screen there, a story runs only at its station (reached
-// by walking into its circle), and away from one it is hidden, not pointable, paused and silent. A shell without
-// HOST.room.away: as before (only at a station is the story the station's)
-const xrRoomOnly = () => !!(HOST.room && HOST.room.away && HOST.room.inRoom());
-const xrAway = () => !!(HOST.room && HOST.room.away && HOST.room.away());
-// away a second from every station (v136): the story is hidden, paused and silent (xrUpdate hid it, its fades done), so
-// the frame works nothing of it out, no sets, labels or panels, but xrBegin (the rays at the shell's things), the quiet
-// narration and the render, and three.js leaves the hidden GL.world's matrices alone until the first frame back (a live
-// simulation goes on from where it was); called after xrBegin in frame, every frame
-const _xrNoWalk = () => {};
+//#use xrLabelMode xrCardMode xrFreeOn xrSig xrWalking xrPanels xrRoomOnly xrAway _xrNoWalk
 function xrIdle(xr, dt) {
   const away = xr && xrAway(), cards = xr && !away && !!XR.stories, kind = away ? 'a' : cards ? 'c' : '';
   if (kind !== XR.idleK) { XR.idleK = kind; XR.awayT = 0; }   // (away, then behind the cards: a second of full frames between)
@@ -146,44 +120,10 @@ function xrWarm() {
     XR.warmed = sc;
   } catch (e) { /* compiled on first use instead */ }
 }
-// an All stories circle in a shared room (the shell's HOST.room: cards, its live station shows its cards; allHere, it is
-// one, its cards or a story picked there): the single-player Stories screen there, a card picking for everyone at the
-// circle, and the story panel's Stories button back to the cards for them. A shell without them: as before
-const xrCards = () => !!(HOST.room && HOST.room.cards && HOST.room.cards());
-const xrAllHere = () => !!(HOST.room && HOST.room.allHere && HOST.room.allHere());
-// the line on show, for the shell's subtitles in a headset (HOST.xr.subs, drawn by shared.js): the chapter on show's cues
-// (ST.items: els with at and out), the story time now, the chapter's end and narrT (to the clock's time); null in
-// explore mode, on the Stories screen and away from a station
-const xrCaption = () => {
-  if (APP.mode !== 'story' || XR.stories || xrAway()) return null;
-  const s = storyT(APP.t), c = CH.find(x => s >= x.a && s < x.b) || CH[CH.length - 1], it = ST.items.find(x => x.ch === c);
-  return it ? { s, end: c.b, els: it.els, narrT } : null;
-};
-const _fq = new THREE.Quaternion(), _fv = new THREE.Vector3();
-// the yaw of a turn: where its front (+z) points along the floor (def when it points straight up or down)
-function yawOf(q, def) { _fv.set(0, 0, 1).applyQuaternion(q); return Math.hypot(_fv.x, _fv.z) < 1e-4 ? +def || 0 : Math.atan2(_fv.x, _fv.z); }
-// a turn from the shell or the room ([x, y, z, w] or a quaternion) into q; false when there is none
-function xrQ(v, q) {
-  if (v && v.isQuaternion) { q.copy(v); return true; }
-  if (!Array.isArray(v) || v.length !== 4 || !v.every(Number.isFinite) || !v.some(x => x)) return false;
-  q.fromArray(v).normalize();
-  return true;
-}
+//#use xrCards xrAllHere xrCaption _fq yawOf xrQ
 // the scene's own turn (free moving only: otherwise it faces you)
 function xrSceneRot(q) { if (!(xrFreeOn() && xrQ(q, XR.rot))) XR.rot.identity(); }
-// the story panel at p in the rig, upright at yaw, or (free moving) held at the turn q
-function xrPanelPose(p, yaw, q) {
-  const g = XR.panelGroup;
-  if (p && p.isVector3) g.position.copy(p); else if (p) g.position.fromArray(p);
-  if (xrFreeOn() && xrQ(q, g.quaternion)) return;
-  // (turned elsewhere, by the room or the anchor, the sticks' spin kept from the last carry goes; the room's own echo of that
-  // carry's last yaw, rounded, keeps it: v270 review)
-  const y = +yaw || 0, d = y - XR.pYaw;
-  if (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > 0.01) XR.pSpin = 0;
-  g.rotation.set(0, y, 0);
-}
-// a turn of the hand (in the room) as a turn in the rig's frame, where the scene and the panel hang
-function xrRigTurn(q, out) { return out.copy(GL.rig.quaternion).invert().multiply(q).multiply(_fq.copy(GL.rig.quaternion)); }
+//#use xrPanelPose xrRigTurn
 // the scene's facing, into q: from its placement point (gx, gy, gz) towards you; moving freely, from its home place,
 // then turned by XR.rot
 function xrFace(q, gx, gy, gz) {
@@ -357,7 +297,7 @@ function dropSprite(L) {
   }
   if (L.ltex) { L.ltex.tex.dispose(); L.ltex = null; pC('labels: dropped'); }
 }
-function hideLabelXR(L) { if (L.sprite) L.sprite.visible = false; if (L.sign) L.sign.visible = false; }
+//#use hideLabelXR
 function placeLabelXR(L, alpha, S) {
   // on top (a sprite), in 3D (a sign) or hidden, as the shell's setting says; the pointer's tip is always a sprite
   const m = L === XR.tip ? 'face' : XR.lm, fixed = m === 'fixed';
@@ -375,7 +315,7 @@ function placeLabelXR(L, alpha, S) {
     sp.quaternion.copy(XR.signL).multiply(_fq.setFromAxisAngle(_xY, Math.atan2(XR.signH.x - _fv.x, XR.signH.z - _fv.z)));
   }
 }
-function xrTip() {}
+//#use xrTip~2
 
 // ----------------------------------------------------------- controllers --
 function xrController(i) {
@@ -401,12 +341,7 @@ function xrController(i) {
   GL.scene.add(g);
   XR.ctrls.push(c);
 }
-function buzz(c, s, ms) {
-  try {
-    const a = c.src && c.src.gamepad && c.src.gamepad.hapticActuators;
-    if (a && a[0] && a[0].pulse) a[0].pulse(s || 0.3, ms || 18);
-  } catch (e) { /* no haptics */ }
-}
+//#use buzz
 function xrPress(c) {
   const h = c.hover;
   c.press = null;
@@ -617,7 +552,7 @@ function carryWrite(it, now) {
   else if (it.kind === 'e') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray() });
   else setRec(it.id, Object.assign(soundAt(it, h.position), it.carryR ? { r: it.carryR } : {}));   // (a sound that follows a model: its offset from where the hand puts it; its reach as the left stick sizes it)
 }
-const _gq = new THREE.Quaternion(), _gv = new THREE.Vector3(), _gh = new THREE.Vector3(), _gr = new THREE.Quaternion();
+//#use _gq
 // the grabbed object keeps its offset from the controller, so moving or turning your hand carries it (moving freely,
 // it also turns with your hand, about it: what you hold stays in your hand)
 function carry(c, dt) {
@@ -669,21 +604,7 @@ function carry(c, dt) {
     XR.panelGroup.rotation.set(0, Math.atan2(_gh.x - _gv.x, _gh.z - _gv.z) + G.ps, 0); // keep it upright, facing you (turned by the sticks' spin)
   }
 }
-// both hands on the scene: it grows and shrinks with the distance between them (a quarter to four times the
-// story's own size) and moves with their middle; moving freely, the line between them turns it about their middle
-function xrResize(a, b) {
-  const d = a.o.distanceTo(b.o);
-  _gv.copy(a.o).add(b.o).multiplyScalar(0.5);
-  GL.rig.worldToLocal(_gv);
-  _gh.copy(b.o).sub(a.o).applyQuaternion(_gr.copy(GL.rig.quaternion).invert()).normalize();   // (in the rig's frame)
-  const T = a.grab.two || (a.grab.two = b.grab.two = { d0: Math.max(0.05, d), s0: XR.size, m0: _gv.clone(), off0: XR.globeOff.clone(), l0: _gh.clone(), r0: XR.rot.clone() });
-  XR.size = clamp(T.s0 * d / T.d0, 0.25, 4);
-  XR.globeOff.copy(T.off0).add(_gv).sub(T.m0);
-  if (!XR.free) return;
-  _gq.setFromUnitVectors(T.l0, _gh);
-  XR.rot.copy(_gq).multiply(T.r0);
-  XR.globeOff.copy(XR.globeBase).add(T.off0).sub(T.m0).applyQuaternion(_gq).add(_gv).sub(XR.globeBase);
-}
+//#use xrResize
 // The sticks while something is carried (the owner, 6 November 2026: "Things in edit mode should be turnable and zoomable
 // with the sticks once grabbed like the models in the stories"; 3 December 2026: "lets make the left stick turn about the
 // axis facing us instead. and we flip the sticks left right functions when the trigger is pressed so that one handed can
@@ -1090,8 +1011,7 @@ function xrPoint(c, dt) {
   } else c.dot.visible = false;
 }
 
-// ---------------------------------------------------------------- frames --
-const _xUp = new THREE.Vector3(0, 1, 0);
+//#use _xUp
 // (v235) o stands where its matrix (made at the last walk) says: its position, turn and size unchanged since
 const _xst = new THREE.Matrix4();
 function xrStill(o) {
@@ -1213,13 +1133,7 @@ function xrUpdate(S) {
   pA('xr: panels (signature, paint, upload)', q);
 }
 
-// --------------------------------------------------------------- session --
-function xrMsg(text) {
-  const el = $('#xrmsg');
-  el.textContent = text; el.style.display = 'block';
-  clearTimeout(xrMsg.t);
-  xrMsg.t = setTimeout(() => { el.style.display = 'none'; }, 6000);
-}
+//#use xrMsg
 async function xrStart(mode) {
   if (XR.session || !navigator.xr) return;
   let session;
@@ -1279,20 +1193,7 @@ function xrEnterScene() {
     }).catch(() => {});
   }
 }
-// Headset taken off (or put to sleep) for more than a few seconds: treat the next
-// wearer as a new visitor. Restart the story and place everything in front of them
-// (when anchored, everything stays at its spot in the room).
-const XR_AWAY_MS = 3000;
-function xrVisibility() {
-  const v = XR.session && XR.session.visibilityState;
-  if (v === 'hidden') { if (!XR.hiddenAt) XR.hiddenAt = performance.now(); }
-  else if (v === 'visible' && XR.hiddenAt) {
-    const away = performance.now() - XR.hiddenAt;
-    XR.hiddenAt = 0;
-    if (away > XR_AWAY_MS) xrFreshStart();
-  }
-  audioSync();
-}
+//#use XR_AWAY_MS xrVisibility
 function xrFreshStart() {
   XR.kbd.open = false; XR.kbd.q = '';
   for (const c of XR.ctrls) { c.press = null; xrLetGo(c); c.wantPress = false; }
