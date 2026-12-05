@@ -249,7 +249,7 @@ of step).
 
 | Built file | Source | Build |
 | --- | --- | --- |
-| `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` | `tools/studio/` | `node tools/studio/build.mjs` (commit all three) |
+| `stories/studio.js`, `stories/studio-convert.js`, `stories/studio-edit.js` | `tools/studio/` (and the `tools/engine/` parts its engine files name on `//#use` lines) | `node tools/studio/build.mjs` (commit all three) |
 | `packages/<key>/main.js` of a built story | `packages/<key>/src/` | `node packages/<key>/src/build.mjs`, then `node tools/packages/scan.mjs` |
 | `packages/index.json` | `packages/*/` (the order: each `story.json`'s `order`) | `node tools/packages/scan.mjs` (`tools/engine/all.mjs` ends with it) |
 | `home.js` | `tools/home/` (pastes `tools/engine/` parts) | `node tools/home/build.mjs` (`--check`; `release.mjs --check` and `tools/engine/all.mjs` run it) |
@@ -270,7 +270,9 @@ of step).
   file: rebuild it and bump `VERSION`;
   `tools/engine/*.js` and `kit.js` also go into `engine.js`, a shell file (v276: what the stories are put together with
   when they open): pack it (`node tools/engine/pack.mjs`) and bump `VERSION`;
-  `tools/engine/*.js` and `kit.js` (every built story; `kit.js` also the studio), `packages/lbi/src/sets/body.js`
+  `tools/engine/*.js` and `kit.js` (every built story; `kit.js` also the studio, and the parts the studio's engine files name
+  on `//#use` lines, from every area: `grep -n '^//#use' tools/studio/engine/*.js`; `stories/studio.js` is a shell file, so
+  such a change bumps `VERSION`), `packages/lbi/src/sets/body.js`
   (pet, micro, ovary, topo), `tissue.js` (micro), `web.js` (soil), `packages/micro/src/sets/organs.js` (pet,
   micro, topo), `packages/nmd/src/sets/motor.js` and `data.js` (endo), `packages/topo/src/sets/look.js` (soil,
   cdk5), `packages/airports/src/sets/model.js` and `packages/spatial/src/sets/model.js` (pass; each also its own story), airports' model.js and

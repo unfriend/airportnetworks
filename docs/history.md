@@ -1100,6 +1100,22 @@ narration heard from out of the circle, the locks and the People toggle in use.
 ### The Bliss XP room
 - v137; the owner, 11 November 2026: "we need it almost 1 to 1, but the elements separated and dynamic on detected walls", "the elements, but detached and mapped onto the room, with spatial audio of course", "it may need to be reactive and react to user movements, where the user goes, instead of a static variant", "so this could actually be built like a studio scene with trigger cubes etc that we can edit", "make sure its all cool and fancy 3d if possible", "Also add a little 3d version of clippy that is there and chills". v146 made it interactive (presses, hovers and sequences).
 
+### The studio takes the stories' shared engine parts (E0, 5 December 2026)
+- The owner, 5 December 2026, of the studio after the stories' slices S1 to S6: "and of course it should profit of the
+  work from s1 to s6 so that shared parts are moved to the shell like we said", and with no change in look or
+  behaviour. An inventory that day compared every top-level piece of the studio's engine with the shared parts: about
+  100 were the same text as a shared part (30 in `e8_xr.js`, 13 in `e9_panels.js`, 6 in `e1_head.js`, 20 in
+  `e3_story.js`, 28 in `e10_app.js`, 3 in `e2_scene.js`, and `collabView`, `collabSetView`, `XS`), besides the 13 that
+  `e8_xr.js` had taken since v270; about 60 more differed by a number, a word or a line, many of them an older copy of
+  a part.
+- E0 took every piece that was the same text as a whole part, 102 in all (115 with the 13 before), each by a `//#use`
+  line where it stood, after a `//#from <area>` line in each file that takes parts; the build passes every such file
+  through `parts.mjs`'s `expand()` and refuses a name declared twice. The three built files came out byte for byte as
+  before, so no release. It left the pieces that are only a portion of a larger part (`AUD`, `_placed`, `viewDir`) and
+  every piece that differs at all: those are the next step (`docs/agents/studio.md`, "Shared engine parts").
+- A studio that could be taken out of the app as a module of its own was designed the same day and not built: the
+  owner leans to keeping it part of the app ("maybe we can just make it a part of it for good").
+
 
 
 ## Testing (moved out of AGENTS.md, now docs/agents/testing.md)

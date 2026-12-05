@@ -2,19 +2,19 @@
 
 <!-- toc (tools/docs/toc.mjs) -->
 - 25: When the suites run (1.7 KB)
-- 42: Which suite after which change (2.6 KB)
-- 71: Listing the tests and the docs' tools (3.0 KB)
-- 107: The smoke test (`tools/smoke.mjs`) (36.9 KB)
-  - 154: Smoke blocks (23.5 KB)
-  - 231: `--only <words>` and `--block <id>` (1.7 KB)
-  - 250: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 260: The headset bench: testing on the real Quest from the cloud (v232) (6.3 KB)
-- 323: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (8.4 KB)
-- 392: Other tools (16.4 KB)
-- 436: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 445: Known red results on this machine (8.8 KB)
-- 481: Traps for a test writer (5.9 KB)
-- 540: Useful URL hashes and the console (4.8 KB)
+- 42: Which suite after which change (3.0 KB)
+- 72: Listing the tests and the docs' tools (3.0 KB)
+- 108: The smoke test (`tools/smoke.mjs`) (36.9 KB)
+  - 155: Smoke blocks (23.5 KB)
+  - 232: `--only <words>` and `--block <id>` (1.7 KB)
+  - 251: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 261: The headset bench: testing on the real Quest from the cloud (v232) (6.3 KB)
+- 324: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (8.4 KB)
+- 393: Other tools (16.4 KB)
+- 437: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 446: Known red results on this machine (8.8 KB)
+- 482: Traps for a test writer (5.9 KB)
+- 541: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -63,6 +63,7 @@ which start their own relay or server (`tools/smoke-all.mjs` too when given no u
 | the room and depth test page (`room-test/`) | `node tools/room-test.mjs` |
 | `packages/spatial/src/sets/model.js`'s lists, cell or `solveLayout()` | `node packages/spatial/src/layout.mjs --check` (headless Chromium; no other check runs it, and `layoutSig()` does not see `solveLayout()`'s own code or constants), then spatial's build and the pass build; `node packages/spatial/src/test-cell.mjs` |
 | the shared engine, meant to change nothing | `tools/engine/same.mjs`, `xrsame.mjs`, `panelsame.mjs` (below; not in the release run) |
+| a part the studio takes (`grep -n '^//#use' tools/studio/engine/*.js`; 5 December 2026) | also the studio's smoke blocks: `node tools/smoke-all.mjs --blocks "studio"`, then `--blocks "studio examples"` (the stories' proof tools, `same.mjs`, `xrsame.mjs`, `panelsame.mjs`, do not open the studio yet); `tools/engine/all.mjs --check` proves the text the same |
 
 After any change to an app file, bump `VERSION` in `sw.js` (AGENTS.md, "Releases and files"). Real-headset behaviour
 (controllers, session hand-over between stories, placement, comfort, sound) can only be confirmed on a device: report
