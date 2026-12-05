@@ -34,7 +34,8 @@
 // - (S4) every record of a controller also has the hover's x, y, z, menu, panel (P), u, v, the dot's place while shown,
 //   the tick key (c.hk) and the hover ticks since the last record; and the point table (O.a.pt): xrPoint's branches a
 //   frame at a time (the scene at aims round the room and from a controller 20 cm over the floor, a key's own points
-//   (PTAIM) with and without the panels, a panel's button twice, the panel off its buttons, the shell's things through a
+//   (PTAIM) with and without the panels, a controller under the floor, a key's points in story mode (PTSTORY: the
+//   tutorial's target), a panel's button twice, the panel off its buttons, the shell's things through a
 //   stand-in for HOST.collab.ray, away from the station, the Stories cards open, the world hidden, story mode, the
 //   controller gone or hidden while it carries, a carrying hand's trigger, a press held and moved, a slider held and
 //   moved in explore and story mode, the sticks in each of their conditions, the second controller), each with the view,
@@ -163,7 +164,14 @@ const PICKAT = { tutorial: 'GL.sets.guide.group.localToWorld(new THREE.Vector3(.
 // (S4) the point table's own points of a key (a point in the room, in the story's scope), each aimed at for two frames:
 // the tutorial's hub, a node of the grown network (only once it has sprouted) and its target (only while it shows)
 const GUIDEAT = a => `GL.sets.guide.group.localToWorld(new THREE.Vector3(...GL.sets.guide.anchors.${a}()))`;
-const PTAIM = { tutorial: { node0: GUIDEAT('node0'), node3: GUIDEAT('node3'), node7: GUIDEAT('node7'), target: GUIDEAT('target') } };
+// (the hub, then node 3 and node 7 straight after it: the tick key changes from node to node; between the hub and node 3:
+// past both, onto the floor behind)
+const PTAIM = { tutorial: { node0: GUIDEAT('node0'), node3: GUIDEAT('node3'), node7: GUIDEAT('node7'), target: GUIDEAT('target'),
+  between: `GL.sets.guide.group.localToWorld(new THREE.Vector3(...GL.sets.guide.anchors.node0()).add(new THREE.Vector3(...GL.sets.guide.anchors.node3())).multiplyScalar(0.5))` } };
+// (S4) a key's points aimed at in story mode, at the story time t names (an expression in the story's scope),
+// the sets updated once at that time (as STORY does), each for a frame with and without the panels: the tutorial's target, which shows only in story mode (its chapter
+// 'point', from 5 s to 23 s in: F.target), so the guide's hit of kind 'target' is reached
+const PTSTORY = { tutorial: { t: 'CH.find(c => c.key === "point").a + 10', aims: { target: GUIDEAT('target'), node0: GUIDEAT('node0') } } };
 // the story functions a press may call, logged by name (a name the story does not have is skipped)
 // (S3: also buzz, so its place among the calls shows, startDrag and dragGlobe, the globe's own path, and renderAll; the
 // controller pressing is logged as ['c', its press's kind], the rest of an argument as it is)
@@ -474,8 +482,15 @@ const EX = (key, keep) => `(() => { ${LIB} try {
     PTE('scene', R => { off(); aimAt(wc); fr(R, 'mid');
       for (const [k, d] of [['h6', [0, -0.06, -1]], ['h4', [0, -0.04, -1]], ['down', [0.01, -1, 0.01]], ['up', [0, 0.3, -1]], ['far', [0, -0.2, -1]], ['back', [0.2, -0.5, 1]]]) { aim(...d); fr(R, k); }
       at = V(0, -1.4, 0); for (const [k, d] of [['low4', [0, -0.04, -1]], ['low6', [0, -0.06, -1]]]) { aim(...d); fr(R, k); } at = V(0, 0, 0);   // (the controller 20 cm over the floor: a shallow ray meets it near)
+      at = V(0, -1.7, 0); aim(0, -1, -0.3); fr(R, 'under'); at = V(0, 0, 0);   // (S4: the controller 10 cm under the floor, aimed down: the floor is behind it)
       for (const [k, s] of ${JSON.stringify(Object.entries(PTAIM[key] || {}))}) { let q = null; try { GL.world.updateMatrixWorld(true); q = eval(s); } catch (e) { R[k] = 'no point: ' + String(e).slice(0, 80); }
         if (q) { aimAt(q); fr(R, k); fr(R, k + '2'); const pm = XR.panelMeshes.map(m => m.visible); XR.panelMeshes.forEach(m => { m.visible = false; }); try { fr(R, k + '-nopanel'); } finally { XR.panelMeshes.forEach((m, i) => { m.visible = pm[i]; }); } } } });
+    // (S4) a key's own points in story mode (PTSTORY), then explore mode again
+    PTE('story-aim', R => { const PS = ${JSON.stringify(PTSTORY[key] || null)}; if (!PS || typeof APP.enterStory !== 'function') return; off();
+      try { APP.enterStory(eval(PS.t)); APP.playing = false; { const ts = storyT(APP.t); updateSets(storyState(ts), ts, 1 / 60, true); } frm(); R.t = r(APP.t);
+        for (const [k, s] of Object.entries(PS.aims)) { let q = null; try { GL.world.updateMatrixWorld(true); q = eval(s); } catch (e) { R[k] = 'no point: ' + String(e).slice(0, 80); }
+          if (q) { aimAt(q); fr(R, k); const pm = XR.panelMeshes.map(m => m.visible); XR.panelMeshes.forEach(m => { m.visible = false; }); try { fr(R, k + '-nopanel'); } finally { XR.panelMeshes.forEach((m, i) => { m.visible = pm[i]; }); } } } }
+      finally { APP.enterExplore(); xrUpdate({}); } });
     PTE('panel', R => { if (!BTN) return; off(); aimAt(toRoom(BTN)); fr(R, 'btn'); fr(R, 'btn2');
       if (BLANK) { aimAt(toRoom(BLANK)); fr(R, 'blank'); } if (NOFN) { aimAt(toRoom(NOFN)); fr(R, 'nofn'); } aimAt(toRoom(BTN)); fr(R, 'back'); });
     // the shell's things: HOST.collab.ray stood in for (its answers as shared.js makes them)
