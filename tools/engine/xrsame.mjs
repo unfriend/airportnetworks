@@ -27,7 +27,9 @@
 //   (S3, the live rooms) the sets' scatter, crumbs and signal with what each answered, and every effect the press sent
 //   (HOST.collab.effect, not the quiet ones); a press made straight through xrPress on a made-up hover (direct), for
 //   the branches pointing never reaches: the Stories cards open, a kind not the story's, a pile off the floor, a node
-//   out of range; flock with four falcons in the air;
+//   out of range; flock with four falcons in the air; (S3, the review) lbi's and nmd's index click on 0 and -1, pass's
+//   sea press with the Stories cards open, the sea held and in story mode, dive's ladder held off its plane (awayAim,
+//   probe), still and moved;
 // - cdk5: a pick held, the scene switched, one frame: the tip's id and text;
 // - PRE: nmd, endo, pet once more life size; lbi with a path's ends; cdk5 standing inside; the exposome in its cloud's
 //   inside view; each followed by the same drive;
@@ -65,7 +67,11 @@ const KEYS = (opt('--keys') || ALL).split(',');   // (the design room's 'design'
 const CANNOT = { landing: 'hidden: the shell\'s Stories screen with no story (the fallback of HOST.bare), nothing to drive' };
 const TOL = EXACT ? 1e-9 : 2e-3;
 // values left out of the comparison, by key and a pattern of the flattened name, each with its reason (printed)
-const NOISE = {};
+// (pass, the review of S3: the shark a press sends in sea-send starts at the school's middle height, CEN[1] in
+// sets/fish.js launch, which the live simulation moves on every real frame the page drew before the drive; the two pages
+// run side by side and draw a different count of them, so base against base differed by a frame's swim, 0.0004 m, in
+// about one run in three; x, z, the velocity and the aim stay compared)
+const NOISE = { pass: [['presses\\.sea-send\\.log\\.\\d+\\.1\\.1\\.p\\.1$', 'the shark\'s start height in sea-send\'s effect: the live school\'s height, moved by the real frames each page drew before the drive']] };
 // a second drive in another state: the code run first (in the story's scope), and whether the view it sets is kept (else
 // orbit.cur is rounded as for the first drive)
 const PRE = {
@@ -99,16 +105,31 @@ const GLOBE = 'openScene("globe"); if (orbit.to) orbit.cur = orbit.to.slice(); o
 // only, put back in mid), a made-up kind no story handles, robots' pile off its floor, the tutorial's node out of range
 const STORIES = 'E.s0 = XR.stories; XR.stories = true;', UNSTORIES = 'XR.stories = E.s0;';
 const OTHER = 'c.hover = { kind: "zz", point: c.o.clone().add(c.d) };';
+// (S3, the review) the branches the entries above left unreached: lbi's and nmd's index click on index 0 (it clicks) and
+// -1 (nothing), a made-up globe hover pressed straight away; pass's sea press, through its real hover, with the Stories
+// cards open, with the sea held by a grip (seaHeld: this controller's grab set for the press only) and in story mode
+// (APP.mode set for the press only); dive's ladder, pressed through its real hover (found: the sweep's first pick), held
+// while the aim turns away from the ladder's plane (away, aimed by awayAim: the loose hit is null there, probe records
+// it), still (no move, then the click) and after a move (no target from a null hit)
+const IDX = i => `c.hover = { kind: "globe", i: ${i}, point: c.o.clone().add(c.d) };`;
+const LOOSE = '(() => { DLAD.loose = true; try { return diveLadderHit(c.o, c.d); } finally { DLAD.loose = false; } })()';
+const OFFLAD = 'look(pos(), pos().sub(GL.sets.scale.group.getWorldPosition(V(0, 0, 0))));';
 const PRESS = {
   dive: [{ n: 'ladder', hit: '({ kind: "ladder", z: SCALE_MARKS[2].L, mark: 2, point: c.o.clone().add(c.d) })' },
     { n: 'ladder-z', hit: '({ kind: "ladder", z: SCALE_MARKS[3].L, mark: -1, point: c.o.clone().add(c.d) })', drag: 0.1 },
     { n: 'ladder-story', pre: 'APP.mode = "story";', hit: '({ kind: "ladder", z: SCALE_MARKS[2].L, mark: 2, point: c.o.clone().add(c.d) })', post: 'APP.mode = "explore";' },
+    { n: 'ladder-off', found: true, away: true, awayAim: OFFLAD, probe: LOOSE },
+    { n: 'ladder-off-moved', found: true, drag: 0.1, away: true, awayAim: OFFLAD, probe: LOOSE },
     { n: 'globe', aim: [0.25, -0.15, -1.2] }, { n: 'globe-dragged', aim: [0.25, -0.15, -1.2], drag: 0.1 }],
   pass: [{ n: 'sea-shark', pre: 'openScene("fish"); X.shark = true;', hit: SEA },
     { n: 'sea-send', pre: 'X.shark = false;', hit: SEA },
     { n: 'sea-life', pre: 'X.shark = true; ' + LIFE, aim: [0.3, 0.3, -1], post: 'GL.lifeOn = E.l0;' },
     { n: 'sea-life-drop', pre: 'X.shark = true; ' + LIFE, mid: 'X.shark = false;', aim: [0.3, 0.3, -1], post: 'GL.lifeOn = E.l0;' },
     { n: 'sea-life-send', pre: 'X.shark = false; ' + LIFE, aim: [0.3, 0.3, -1], post: 'GL.lifeOn = E.l0;' },
+    { n: 'sea-stories', pre: 'X.shark = true; ' + LIFE, aim: [0.3, 0.3, -1], direct: STORIES, mid: UNSTORIES, post: UNSTORIES + ' GL.lifeOn = E.l0;' },
+    { n: 'sea-held', pre: 'X.shark = true; ' + LIFE, aim: [0.3, 0.3, -1], direct: 'E.g0 = c.grab; E.gs = true; c.grab = { target: "sea" };', mid: 'c.grab = E.g0; E.gs = false;', post: 'if (E.gs) c.grab = E.g0; GL.lifeOn = E.l0;' },
+    { n: 'sea-held-send', pre: 'X.shark = false; ' + LIFE, aim: [0.3, 0.3, -1], direct: 'E.g0 = c.grab; E.gs = true; c.grab = { target: "sea" };', mid: 'c.grab = E.g0; E.gs = false;', post: 'if (E.gs) c.grab = E.g0; GL.lifeOn = E.l0;' },
+    { n: 'sea-story-mode', pre: 'X.shark = true; ' + LIFE, aim: [0.3, 0.3, -1], direct: 'E.m0 = APP.mode; APP.mode = "story";', mid: 'APP.mode = E.m0; E.m0 = null;', post: 'if (E.m0) APP.mode = E.m0; GL.lifeOn = E.l0;' },
     { n: 'sea-other', pre: 'openScene("globe");', hit: SEA },
     { n: 'globe', pre: 'E.l0 = GL.lifeOn; GL.lifeOn = false; ' + GLOBE, target: true, post: 'GL.lifeOn = E.l0;' },
     { n: 'globe-dragged', pre: 'E.l0 = GL.lifeOn; GL.lifeOn = false;', target: true, drag: 0.1, post: 'GL.lifeOn = E.l0;' }],
@@ -120,6 +141,8 @@ const PRESS = {
     { n: 'floor-stories', aim: [0.2, -1, -0.8], direct: STORIES, mid: UNSTORIES, post: UNSTORIES },
     { n: 'other-kind', aim: [0.2, -1, -0.8], direct: OTHER },
     { n: 'floor-off', aim: [0.2, -1, -0.8], direct: 'c.hover = { kind: "floor", x: 50, z: 50, point: c.o.clone().add(c.d) };' }],
+  lbi: [{ n: 'idx-0', direct: IDX(0) }, { n: 'idx-none', direct: IDX(-1) }],
+  nmd: [{ n: 'idx-0', direct: IDX(0) }, { n: 'idx-none', direct: IDX(-1) }],
   tutorial: [{ n: 'floor', aim: [0, -1, -0.5] },
     { n: 'node-stories', direct: 'c.hover = { kind: "node", id: 1, point: c.o.clone().add(c.d) }; ' + STORIES, mid: UNSTORIES, post: UNSTORIES },
     { n: 'node-made', direct: 'c.hover = { kind: "node", id: 3, point: c.o.clone().add(c.d) };' },
@@ -373,7 +396,8 @@ const EX = (key, keep) => `(() => { ${LIB} try {
       R.press = pj(c.press); R.heldP = orbit.held;
       if (E.mid) eval(E.mid);
       aimTurn(base, E.drag || 0.01); frm(); R.drag = pj(c.press);
-      if (E.away) { aim(1, 0.2, 0.3); frm(); R.away = [pj(c.press), c.hover ? c.hover.kind : null]; }
+      if (E.away) { if (E.awayAim) eval(E.awayAim); else aim(1, 0.2, 0.3); frm(); R.away = [pj(c.press), c.hover ? c.hover.kind : null]; }
+      if (E.probe) R.probe = js(eval(E.probe));
       xrRelease(c); R.after = pj(c.press);
     } catch (e) { R.err = String(e).slice(0, 160); }
     if (E.hit && sh0) xrSceneHit = sh0;
