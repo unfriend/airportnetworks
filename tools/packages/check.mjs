@@ -327,7 +327,20 @@ async function load() {
     p.on('response', r => { const u = r.url().replace(url, ''); if (r.status() >= 400 && u.startsWith(`packages/${name}/`)) errs.push(`${r.status()} for ${u}`); });
     const at = `${where} ${vn}`;
     try {
-      await p.goto(`${url}index.html?nosw#${name}&t=0`);
+      // (a hidden package the shell refuses to start, as HOST.start refuses landing since v270, the shell's own fallback
+      // Stories screen that no person opens: asked for once on a page with no story, and when nothing starts it is a note,
+      // not a failure; the checks above still hold for it. tools/engine/xrsame.mjs names landing likewise)
+      if (sj.list === 'hidden') {
+        await p.goto(`${url}index.html?nosw`);
+        await p.waitForFunction(k => typeof HOST === 'object' && HOST.packages && HOST.packages.get(k) && !HOST.busy, name, { timeout: 60000 });
+        const r = await p.evaluate(async k => { await HOST.start(k); return { cur: HOST.curKey || null, busy: !!HOST.busy }; }, name);
+        if (r.cur !== name && !r.busy) {
+          console.log(`note ${at}: hidden, and the shell refuses to start it (HOST.start, the story on show ${r.cur || 'none'}): not loaded, played or explored`);
+          for (const e of [...new Set(errs)]) fail(at, 'console: ' + e);
+          await c.close();
+          continue;
+        }
+      } else await p.goto(`${url}index.html?nosw#${name}&t=0`);
       await p.waitForFunction(k => typeof HOST === 'object' && HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), name, { timeout: 180000 });
       const T = await p.evaluate(() => HOST.cur.peek('T_END'));
       // a moment of the story, playing
