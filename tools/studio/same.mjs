@@ -866,6 +866,34 @@ const X_LATE = async function (H) {
   await M('home:end:closed', () => { enter(); H.on(0); H.aim(0, 0.3, 0.6, -1); H.fr(2); homeLog(); XR.stories = false; H.fr(2); const a = rig(); xrEnded(); return [a, rig(), HOST.home.shown()]; });
 };
 
+// (xr, E2b) what the shared session parts ask the studio, each through the path it takes there (a block of its own after
+// 'late', so every earlier moment keeps its values): the font check's promise clearing the text widths (xrFontsIn), a
+// new wearer ending what a lost controller left open (xrFreshHome), the page's arrows taken off as a session begins
+// (xrOn('enter')), a panel drag's own end as it is let go (xrDragEnd, through a stand-in region)
+const X_E2B = async function (H) {
+  const { M, LOG } = H;
+  const enter = () => { XR.session = H.S(); XR.mode = 'immersive-vr'; xrEnterScene(); };
+  H.ready(true);
+  await M('e2b:fonts', async () => {
+    XR.fontOK = 0; TXW.m.set('(dirt)', 1); TXW.n = 1; enter(); const a = [XR.fontOK, TXW.m.has('(dirt)')];
+    await document.fonts.ready; for (let i = 0; i < 5; i++) await new Promise(res => setTimeout(res, 20));
+    return [a, XR.fontOK, TXW.m.has('(dirt)'), TXW.n];
+  });
+  await M('e2b:fresh:lost', () => { XR.lost = true; xrFreshStart(); return XR.lost; });
+  await M('e2b:enter:arrows', () => {
+    APP.enterExplore(); setEdit(true); XR.on = false; select('box001'); tcAttach();
+    const a = !!(GL.tc && GL.tc.object); if (!a) throw new Error('the page\'s arrows are not on the selection');
+    enter(); return [a, !!(GL.tc && GL.tc.object), XR.on];
+  });
+  await M('e2b:drag:end', () => {
+    H.ready(true); const c = XR.ctrls[0];
+    c.press = { kind: 'panel', P: XR.main, id: '(drag)', r: { id: '(drag)', drag: () => LOG.push(['drag']), end: () => LOG.push(['drag.end']) } };
+    xrRelease(c); const a = c.press;
+    c.press = { kind: 'panel', P: XR.main, id: '(drag)', r: { id: '(drag)', drag: () => LOG.push(['drag']) } };
+    xrRelease(c); return [a, c.press];
+  });
+};
+
 // (panels) the panels' helpers: frames by hand on the fixed clock (frame(now) with the session off, then both panels
 // ticked as xrUpdate does, then their textures put on the GPU when they changed), the redraw counts, a fresh paint with
 // every canvas call logged, and the moment's record
@@ -1033,7 +1061,7 @@ const P_ALL = async function (H) {
 
 // ---------------------------------------------------------------- the runner --
 const XR_BLOCKS = [['enter', X_ENTER], ['place', X_PLACE], ['point:v', X_POINT, { p: false }], ['point:e', X_POINT, { p: true }], ['press:v', X_PRESS, { p: false }],
-  ['press:e', X_PRESS, { p: true }], ['grip', X_GRIP], ['sticks', X_STICKS], ['labels', X_LABELS], ['end', X_END], ['late', X_LATE]];
+  ['press:e', X_PRESS, { p: true }], ['grip', X_GRIP], ['sticks', X_STICKS], ['labels', X_LABELS], ['end', X_END], ['late', X_LATE], ['e2b', X_E2B]];
 const PANEL_BLOCKS = [['panels', P_ALL]];
 const SETTINGS = { collabAutoWelcome: 'off', collabAutoAll: 'off', tutorialHold: 'off', runAuto: 'off', collabAskDefault: 'walk', collabMenus: 'full' };
 const PREP = `(() => { const W = window.__ss || (window.__ss = { T: 1e7, seed: 12345 }), pn0 = performance.now, mr0 = Math.random;
