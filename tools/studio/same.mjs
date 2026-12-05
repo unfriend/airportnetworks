@@ -86,6 +86,8 @@
 // and compared like a value; the run fails if a moment throws in the first copy that EXPECT does not expect to throw.
 // A count of calls that differs fails the run too, unless CNT_OK names it with a reason (the counts were the only trace
 // of xrIdle's panelTick behind the cards; a shared part that rightly calls a piece more or less often goes into CNT_OK).
+// ONE_SIDE (E2b) names a value that is in one copy only because a shared part the studio takes carries a field it never
+// reads (XR.tipT); present in both copies such a value is compared as ever.
 // Each block waits first for the GLB heads the Add pane asked for (glbRec): they end on the network's time and count up
 // STU.libRev, which the main card's signature holds.
 // usage: node tools/studio/same.mjs <xr|panels|all> <before dir> <after dir> [--exact] [--out dir] [--against file]
@@ -126,6 +128,12 @@ const EXPECT = [];
 // counts of calls (a moment's cnt) that may differ without failing the run: [a pattern of the flattened name, such as
 // 'xr:g:box\\.cnt\\.carry', the reason] (printed). Empty: every count that differs fails
 const CNT_OK = [];
+// (E2b) values that exist in one copy only because a shared part the studio takes carries a field or scratch name the
+// studio never reads: [a pattern of the flattened name, the reason] (printed). A name matched here passes only while it is
+// missing in one copy; present in both, it is compared like any other value
+const ONE_SIDE = [
+  ['^xr:[^.]+\\.st\\.XR\\.tipT$', 'the shared XR (e5_xr XR, taken in E2b) holds tipT, the tip\'s 100 ms (xrTip); the studio\'s tip is xrTip~2, none, and nothing in it reads or writes XR.tipT'],
+];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.wav': 'audio/wav', '.glb': 'model/gltf-binary' };
 const serve = dir => new Promise(res => {
   const s = http.createServer((q, r) => {
@@ -1092,6 +1100,7 @@ console.log(`studio same: ${A} against ${B}; ${MODES.join(' and ')}; the test sc
 for (const [re, why] of NOISE) console.log(`   left out: /${re}/ (${why})`);
 for (const [re, why] of EXPECT) console.log(`   may throw in the first copy: /${re}/ (${why})`);
 for (const [re, why] of CNT_OK) console.log(`   a count of calls that may differ: /${re}/ (${why})`);
+for (const [re, why] of ONE_SIDE) console.log(`   may be in one copy only: /${re}/ (${why})`);
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let rA, rB;
@@ -1111,11 +1120,13 @@ const thrownB = Object.entries(rB.out).filter(([, v]) => v.thrown).map(([k, v]) 
 const thrownA = Object.entries(rA.out).filter(([, v]) => v.thrown).map(([k, v]) => k + ': ' + v.thrown);
 if (thrownA.length) console.log(`thrown in the first copy (${thrownA.length}):\n   ` + thrownA.join('\n   '));
 if (thrownB.length && thrownB.join() !== thrownA.join()) console.log(`thrown in the second copy (${thrownB.length}):\n   ` + thrownB.join('\n   '));
-const diff = [], left = new Set();
+const diff = [], left = new Set(), oneUsed = new Set();
 for (const k of new Set([...Object.keys(fA), ...Object.keys(fB)])) {
   if (near(fA[k], fB[k])) continue;
   const nz = noise(k);
   if (nz) { left.add(nz[0]); continue; }
+  const os = (fA[k] === undefined) !== (fB[k] === undefined) && ONE_SIDE.find(([re]) => new RegExp(re).test(k));
+  if (os) { oneUsed.add(os[0]); continue; }
   diff.push(k);
 }
 // by moment, and by what differs (the state, the log, the counts of calls)
@@ -1141,5 +1152,5 @@ if (cntBad.length) { console.log(`COUNTS: ${cntBad.length} counts of calls diffe
 const newErrs = rB.errs.filter(e => !rA.errs.includes(e));
 if (newErrs.length) { console.log(`NEW: ${newErrs.length} page errors only in the second copy`); bad++; }
 if (OUT) { fs.mkdirSync(OUT, { recursive: true }); for (const mode of MODES) { const pick = r => ({ out: Object.fromEntries(Object.entries(r.out).filter(([k]) => k.startsWith(mode + ':'))), nowrap: r.nowrap, errs: r.errs.filter(e => e.startsWith(mode + ':')) }); fs.writeFileSync(path.join(OUT, `studio-${mode}.json`), JSON.stringify({ before: pick(rA), after: pick(rB) })); } }
-console.log(`studio same: ${bad ? 'DIFFERS' : 'the same'} (${real.length} moments differ${cntBad.length ? `, ${cntBad.length} counts of calls` : ''}${left.size ? `, ${left.size} noise patterns used` : ''}${cntUsed.size ? `, ${cntUsed.size} CNT_OK patterns used` : ''}) in ${((Date.now() - t00) / 1000).toFixed(1)} s`);
+console.log(`studio same: ${bad ? 'DIFFERS' : 'the same'} (${real.length} moments differ${cntBad.length ? `, ${cntBad.length} counts of calls` : ''}${left.size ? `, ${left.size} noise patterns used` : ''}${cntUsed.size ? `, ${cntUsed.size} CNT_OK patterns used` : ''}${oneUsed.size ? `, ${oneUsed.size} ONE_SIDE patterns used` : ''}) in ${((Date.now() - t00) / 1000).toFixed(1)} s`);
 process.exit(bad ? 1 : 0);
