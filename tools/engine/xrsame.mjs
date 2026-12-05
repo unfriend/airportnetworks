@@ -44,6 +44,12 @@
 //   inside view; each followed by the same drive;
 // - story mode at T_END x 0.1, 0.5 and 0.9 (and the exposome inside its cloud chapter): 8 frames of xrPlace and the
 //   sets' update each, recorded as place2;
+// - (S6) placing (PLACE below): the story's own frame(now) run in a pretend presenting session, so the frame hands
+//   xrPlace its dt as in a headset, each frame's GL.world position, quaternion and scale, XR.R, XR.hitR, XR.target,
+//   XR.globeBase, XR.inW, XR.inV and the cap recorded: every key in story mode (after a long gap and after lastNow = 0)
+//   and explore (its default view, nearer than any zoom, far out); cdk5 and the exposome before, while and after standing
+//   inside, through the ease in and out of Stand inside and From inside, at other sizes, moved and turned by the hands,
+//   moving freely, at the size law's bounds, the exposome's cap easing as a keepClear set appears;
 // - (S2) xrStars on and off from dirty stars (shown and hidden, an odd size), XR.clear true and false: GL.stars' visible
 //   and size (a story with no stars: a stand-in object for the call) (starsT);
 // - xrOnReset (the reference space reset): XR.needRecenter, XRR.reset and XRR.move where XRR exists; (S2) first from that
@@ -80,7 +86,12 @@ const TOL = EXACT ? 1e-9 : 2e-3;
 // sets/fish.js launch, which the live simulation moves on every real frame the page drew before the drive; the two pages
 // run side by side and draw a different count of them, so base against base differed by a frame's swim, 0.0004 m, in
 // about one run in three; x, z, the velocity and the aim stay compared)
-const NOISE = { pass: [['presses\\.sea-send\\.log\\.\\d+\\.1\\.1\\.p\\.1$', 'the shark\'s start height in sea-send\'s effect: the live school\'s height, moved by the real frames each page drew before the drive']] };
+// (dive, S6: a move by hand stamps X.zts with the room's or the wall clock's whole ms (HOST.collab.now or Date.now, which
+// the fixed clock does not cover); the two pages press at different wall times, seconds apart when one waits for the
+// other: 0 differ in a batch where they ran side by side, 6 differ (the presses' X.zts only) when they did not; that a
+// stamp is written is still compared, by every other value of the press)
+const NOISE = { pass: [['presses\\.sea-send\\.log\\.\\d+\\.1\\.1\\.p\\.1$', 'the shark\'s start height in sea-send\'s effect: the live school\'s height, moved by the real frames each page drew before the drive']],
+  dive: [['presses\\.[^.]+\\.X\\.zts$', 'a press\'s X.zts: the wall clock\'s ms of a move by hand (HOST.collab.now or Date.now), not the fixed clock']] };
 // a second drive in another state: the code run first (in the story's scope), and whether the view it sets is kept (else
 // orbit.cur is rounded as for the first drive)
 const PRE = {
@@ -581,6 +592,101 @@ const STORY = key => `(() => { ${LIB} try {
   }
   return JSON.stringify(O);
 } finally { done(); } })()`;
+// (S6) placing: frames of the story's own frame(now) in a pretend presenting session (XR.on, renderer.xr.isPresenting,
+// the render a no-op for the block), so the frame hands xrPlace its dt as a headset's does; each frame records GL.world's
+// position, quaternion and scale, XR.R, XR.hitR, XR.target, XR.globeBase, XR.inW, the inside view (XR.inV) and the cap
+// (XR.cap, the fit's c). Every key: story mode at T_END x 0.3 (its first frame after a long gap, dt 0.1), the frame after
+// lastNow = 0 (dt 0, as after entering), explore. cdk5: story times 5, 10.5, 20, 35, 45, 151, 264, 401 s (before, during
+// and after standing inside, the trk and cut close-ups, landCdk5), some again at XR.size 1.37 with the scene moved and
+// turned by the hands (XR.globeOff, XR.rot) and moving freely (XR.free); explore at the default view and the nearest zoom,
+// each at size 1 and 1.37 moved and turned; Stand inside eased in (40 frames: the weight under and over 0.5) and out
+// (40), the snap to 0, again at size 1.37 moved and turned. The exposome: story times 0.005, 10, 51, 100, 300, 493, 510 s
+// (in, during and out of the cloud and end chapters, and outside them), some at size 1.37 moved and turned; explore with
+// a keepClear set appearing at a close view (the cell: the cap eases with dt, 20 frames) and leaving, the cloud's From
+// inside eased in (40) and out (40), the snap, again at size 1.37 moved and turned; the first frame after the cap was
+// reset (XR.cap 0, lastNow 0), a frame after a 5 s gap. The block puts the size, the hands' place and turn, the mode back.
+const PLACE = key => `(() => { ${LIB} try {
+  const O = {}, xr = GL.renderer.xr, K0 = { pres: xr.isPresenting, on: XR.on, render: GL.renderer.render, free: XR.free };
+  const pr = () => ({ p: ra(GL.world.position.toArray()), q: ra(GL.world.quaternion.toArray()), s: ra(GL.world.scale.toArray()), R: r(XR.R), hitR: r(XR.hitR),
+    tg: ra(XR.target.toArray()), gb: ra(XR.globeBase.toArray()), inW: XR.inW === undefined ? 'u' : r(XR.inW), inV: XR.inV ? ra(XR.inV) : null,
+    cap: XR.cap === undefined ? 'u' : r(XR.cap), fit: XR.fit ? r(XR.fit.c) : null, mode: APP.mode, scene: X.scene, v: APP.mode === 'explore' ? ra(orbit.cur.slice(0, 6)) : null });
+  const run = (n, k, f) => { const L = O[n] = []; for (let i = 0; i < k; i++) { tick(); if (f) f(i); frame(W.T, null); L.push(pr()); } };
+  // (story time ts to the narration's time: storyT is monotone)
+  const tAt = ts => { let a = 0, b = T_END; for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (storyT(m) < ts) a = m; else b = m; } return b; };
+  const story = t => { APP.enterStory(t); APP.playing = false; APP.t = t; };
+  const HANDS = () => { XR.size = 1.37; XR.globeOff.set(0.12, -0.07, 0.21); XR.rot.setFromAxisAngle(new THREE.Vector3(0.3, 1, 0.2).normalize(), 0.4); };
+  const UNHANDS = () => { XR.size = 1; XR.globeOff.set(0, 0, 0); XR.rot.identity(); XR.free = K0.free; };
+  XR.on = true; xr.isPresenting = true; GL.renderer.render = () => {};
+  try {
+    UNHANDS();
+    if (typeof setInside === 'function') setInside(false, false);
+    story(T_END * 0.3); run('st', 3);
+    lastNow = 0; run('st0', 2);
+    // (explore's view: the scene's authored default where it has one, rounded, its fly dropped: the live simulations'
+    // views (flock, pass) otherwise start from where their live flock or school stood, which the real frames each page
+    // drew before the drive move)
+    APP.enterExplore();
+    { const C = GL.sets[X.scene] && GL.sets[X.scene].cam, v = C && Array.isArray(C.default) ? view(X.scene, 'default') : orbit.cur;
+      orbit.cur = v.slice(0, 6).map((x, i) => i === 0 ? 30 : Math.round(x * 10) / 10); orbit.to = null; }
+    run('ex', 3);
+    // (explore's view as a page may share it: nearer than any zoom and far out, the distance taken as it is: xrPlace's
+    // floors and the size law's bounds)
+    const at = (n, f, h) => { const v = orbit.cur.slice(0, 6); f(v); orbit.cur = v.slice(); orbit.to = null; if (h) HANDS(); run(n, 1); UNHANDS(); };
+    const D = (n, d) => at(n, v => { v[2] = d; });
+    D('exnear', 0.03); D('exfar', 60);
+    if (${key === 'cdk5'}) {
+      for (const ts of [5, 10.5, 20, 35, 45, 151, 264, 383, 401]) { story(tAt(ts)); run('s' + ts, 2); }
+      for (const ts of [10.5, 20, 151, 401]) { story(tAt(ts)); HANDS(); run('h' + ts, 2); XR.free = true; run('f' + ts, 1); UNHANDS(); }
+      APP.enterExplore(); setInside(false, false);
+      const dv = view('net', 'default').slice(0, 6);
+      for (const [n, d] of [['def', dv[2]], ['near', xrMinD()]]) {
+        const v = dv.slice(); v[2] = d;
+        orbit.cur = v.slice(); orbit.to = null; run('x' + n, 2);
+        orbit.cur = v.slice(); orbit.to = null; HANDS(); run('xh' + n, 2); XR.free = true; run('xf' + n, 1); UNHANDS();
+      }
+      // (a page's views: the size law's bounds, the floor of 5 cm, a target off the map (the limit's widest scale), the pole)
+      const dv0 = () => { orbit.cur = dv.slice(); orbit.to = null; };
+      dv0(); D('xtiny', 0.03); dv0(); D('xclose', 0.1); dv0(); D('xfar', 60); dv0(); at('xoff', v => { v[2] = 1; v[3] = 2.5; v[4] = 0; v[5] = 0; }); dv0(); at('xoffclose', v => { v[2] = 0.1; v[3] = 2.5; v[4] = 0; v[5] = 0; });
+      dv0(); at('xpole', v => { v[1] = 89; }); dv0(); at('xhclose', v => { v[2] = 0.1; }, true);
+      const inside = (n, k, h) => {
+        openScene('bioproc', false); setInside(false, false); XR.inW = 0;
+        orbit.cur = view('net', sceneCam()).slice(); orbit.to = null; if (h) HANDS();
+        setInside(true, false); orbit.cur = view('net', sceneCam()).slice(); orbit.to = null; run(n + 'in', k);
+        setInside(false, false); orbit.cur = view('net', sceneCam()).slice(); orbit.to = null; run(n + 'out', k);
+        XR.inW = 0.00205; run(n + 'snap', 2); UNHANDS();
+      };
+      inside('i', 40, false); inside('ih', 20, true);
+    }
+    if (${key === 'exposome'}) {
+      for (const ts of [0.0002, 0.005, 10, 51, 100, 300, 493, 510]) { story(tAt(ts)); run('s' + ts, 2); }
+      for (const ts of [10, 51, 510]) { story(tAt(ts)); HANDS(); run('h' + ts, 2); XR.free = true; run('f' + ts, 1); UNHANDS(); }
+      APP.enterExplore();
+      const close = k => { openScene(k, false); const cs = Object.entries(GL.sets[k].cam || {}).filter(([n, c]) => n !== 'inside' && Array.isArray(c)).sort((a, b) => a[1][2] - b[1][2]); orbit.cur = (cs.length ? cs[0][1] : orbit.cur).slice(0, 6); orbit.to = null; };
+      const prep = () => { if (typeof xrPrep === 'function') for (let i = 0; i < 50 && xrPrep(50); i++); };
+      showView('cloud', 'default'); orbit.cur = view('cloud', 'default').slice(0, 6); orbit.to = null; run('xcloud', 2);
+      const cv0 = () => { orbit.cur = view('cloud', 'default').slice(0, 6); orbit.to = null; XR.inW = 0; };
+      cv0(); D('xtiny', 0.03); cv0(); D('xclose', 0.1); cv0(); D('xfar', 60); cv0(); at('xpole', v => { v[1] = 89; }); cv0();
+      close('cell'); prep(); run('xcell', 20);
+      showView('cloud', 'default'); orbit.cur = view('cloud', 'default').slice(0, 6); orbit.to = null; run('xback', 20);
+      close('globe'); prep(); HANDS(); run('xhglobe', 12); UNHANDS();
+      const inside = (n, k, h) => {
+        showView('cloud', 'default'); orbit.cur = view('cloud', 'default').slice(0, 6); orbit.to = null; XR.inW = 0; if (h) HANDS();
+        showView('cloud', 'inside'); orbit.cur = view('cloud', 'inside').slice(0, 6); orbit.to = null; run(n + 'in', k);
+        showView('cloud', 'default'); orbit.cur = view('cloud', 'default').slice(0, 6); orbit.to = null; run(n + 'out', k);
+        XR.inW = 0.00205; run(n + 'snap', 2); UNHANDS();
+      };
+      inside('i', 40, false); inside('ih', 20, true);
+      close('cell'); XR.cap = 0; lastNow = 0; run('first', 3);
+      W.T += 5000; run('gap', 2);
+    }
+  } finally {
+    UNHANDS(); xr.isPresenting = K0.pres; XR.on = K0.on; GL.renderer.render = K0.render;
+    if (typeof setInside === 'function') setInside(false, false);
+    if (typeof XR.inW === 'number') XR.inW = 0;
+    APP.mode === 'explore' || APP.enterExplore();
+  }
+  return JSON.stringify(O);
+} finally { done(); } })()`;
 const END = `(() => { ${LIB} try {
   // (S2) xrStars on and off, from stars made dirty first (shown and hidden, an odd size), in VR and AR (XR.clear): what
   // it leaves on GL.stars; a story without stars gets a stand-in for the call, so a line that writes to them shows
@@ -639,6 +745,7 @@ async function run(ctx, base, key, errs, hash = '') {
   // (PRE on the fixed clock too: a scene opened stamps X.t0)
   if (PRE[key]) { await ev('pre', `(() => { ${LIB} try { ${PRE[key].src} return '1'; } finally { done(); } })()`); await ev('room', EX(key, PRE[key].keep)); }
   if (!ORIGIN) await ev('story', STORY(key));
+  if (!ORIGIN) await ev('place', PLACE(key));
   await ev('end', END);
   // (which way the story ran, for a story with the headset layer's switch: printed, not compared)
   Object.defineProperty(out, 'arm', { value: await p.evaluate(k => ((HOST.factories[k] || {}).layer || {}).ran || '', key), enumerable: false });
