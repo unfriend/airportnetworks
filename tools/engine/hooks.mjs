@@ -34,7 +34,7 @@ export const HOOKS = {
     xrLifeHome: 'a life-size story\'s scene back to its home place (a new wearer, Recenter)',
     xrLabelH: 'how high a label stands over its point in the headset',
     pickRay: 'what the ray picks in the scene (the story\'s pickable things, nearest first)',
-    xrSceneHit: 'what the controller\'s ray hits in the scene (a hover object: kind, point, the story\'s fields)',
+    xrSceneHit: 'what the controller\'s ray hits in the scene (a hover object: kind, point, the story\'s fields; (S4) dist: the ray\'s length where it is not the distance to point, hk: a tick key as the ray comes onto it)',
     xrGrabScene: 'the grip on the scene: what a story does instead of carrying it, true when it took it',
     xrCarryScene: 'the scene while carried (a story that moves something else with the hand)',
     xrSticks: 'the thumbsticks in explore mode (spin and zoom by default)',
@@ -68,6 +68,10 @@ export const STATED = {
   xrDragOwn: 'a function (c): each frame while a press that is not a globe\'s is held, a panel\'s too (xrDrag; dive\'s ladder, pass\'s shark)',
   xrReleaseOwn: 'a function (c, p): a press let go, true when it was the story\'s own (xrReleaseScene then does nothing more; dive\'s ladder, pass\'s sea)',
   xrClick: 'a function (c, p): a globe press let go unmoved, in place of the pick\'s click (xrReleaseScene; lbi\'s protein and nmd\'s gene, by index)',
+  // (S4: the live rooms point with the shared xrPoint; stated, not a hook: no part declares a default, the shared lines are
+  // the default. The hit's own fields dist and hk, which xrPoint reads in place of its ray length and beside its panel
+  // tick key, are fields of what the story's xrSceneHit returns, not names)
+  xrDot: 'a function (c, hit): the dot at the ray\'s end drawn the story\'s way (its place already set), true when it drew it (xrPoint then leaves it; robots\' dot lies on the floor)',
 };
 // the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer
 // replaced: take it out, the list only shrinks). Corrected against the tree after S0 and v282 (lbi in the form): the
@@ -77,7 +81,6 @@ export const TODO = {
   e5_xr: [
     'cdk5:xrPlace', 'cdk5:xrCap',
     'exposome:xrPlace',
-    'flock:xrPoint',
     'pass:_xs',
     'robots:xrPoint',
     'tutorial:xrPoint', 'tutorial:_xo',
