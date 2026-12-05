@@ -23038,7 +23038,26 @@ const _xa = new THREE.Vector3(), _xb = new THREE.Vector3(), _xc = new THREE.Vect
 const _xX = new THREE.Vector3(1, 0, 0), _xY = new THREE.Vector3(0, 1, 0);
 const XR_EYE = 1.6, XR_AHEAD = 0;
 const _xRB = new THREE.Matrix4(), _xRW = new THREE.Matrix4(), _xRS = new THREE.Vector3();
-function xrPlace(v) {
+function xrPlace(v, dt) {
+  if (xrPlaceLife(v)) return;
+  const d = Math.max(v[2], typeof XR_NEAREST === 'number' && typeof orbit !== 'undefined' && v === orbit.cur ? XR_NEAREST : 0.05);
+  _xq.setFromAxisAngle(_xX, clamp(v[1], -85, 85) * D2R).multiply(_xq2.setFromAxisAngle(_xY, -v[0] * D2R));
+  const R0 = (typeof xrSize === 'function' ? xrSize(d) : XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10)) * XR.size;
+  XR.hitR = typeof xrHitR === 'function' ? xrHitR(d) : 1.15 * d / 3.6;
+  XR.target.set(v[3], v[4], v[5]);
+  const dc = 1.2, cx = 0.3, cy = -0.2;
+  const gx = cx + XR.globeOff.x, gy = cy + XR.globeOff.y, gz = -dc + XR.globeOff.z;
+  XR.globeBase.set(cx, cy, -dc);
+  xrFace(_xq2, gx, gy, gz);
+  GL.world.quaternion.copy(_xq2).multiply(_xq);
+  XR.R = xrCap(R0, gx, gy, gz, dt);
+  GL.world.scale.setScalar(XR.R);
+  _xb.copy(XR.target).applyQuaternion(GL.world.quaternion).multiplyScalar(XR.R);
+  GL.world.position.set(gx - _xb.x, gy - _xb.y, gz - _xb.z);
+  const vi = typeof xrStand === 'function' && xrStand(dt);
+  if (vi) xrStandIn(vi);
+}
+function xrPlaceLife(v) {
   XR.R = 1; XR.hitR = 1; XR.target.set(0, 0, 0);
   const fy = XR.atSt || XR.floorY === null ? -XR_EYE : XR.floorY - GL.rig.position.y;
   GL.world.scale.setScalar(1);
@@ -23049,6 +23068,7 @@ function xrPlace(v) {
     _xRW.makeRotationY(XR.walk.yaw).setPosition(XR.walk.x, 0, XR.walk.z).multiply(_xRB);
     _xRW.decompose(GL.world.position, GL.world.quaternion, _xRS);
   }
+  return true;
 }
 function xrRoomBase(out) {
   let m = null;
@@ -23064,8 +23084,7 @@ function xrRecenterAsk() {
   return true;
 }
 function xrRecenter() {
-  XR.globeOff.set(0, 0, 0); XR.size = 1; XR.rot.identity(); XR.pSpin = 0;
-  XR.walk.x = XR.walk.z = XR.walk.yaw = 0;
+  XR.globeOff.set(0, 0, 0); XR.size = 1; XR.rot.identity(); XR.pSpin = 0; xrLifeHome();
   if (XR.panelGroup) xrPanelPose(XR.panelHome.p, XR.panelHome.yaw);
   const s = HOST.anchor.saved();
   if (s) { XR.globeOff.fromArray(s.off); XR.size = s.s || 1; xrSceneRot(s.q); if (XR.panelGroup) xrPanelPose(s.pp, s.pr, s.pq); }
@@ -23073,6 +23092,7 @@ function xrRecenter() {
   GL.rig.position.copy(XR.head);
   GL.rig.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
 }
+function xrLifeHome() { XR.walk.x = XR.walk.z = XR.walk.yaw = 0; }
 const xrLabelMode = () => (HOST.xr && HOST.xr.labels ? HOST.xr.labels() : 'face');
 const xrCardMode = () => (HOST.xr && HOST.xr.cards ? HOST.xr.cards() : xrLabelMode());
 const xrFreeOn = () => !!(HOST.xr && HOST.xr.free && HOST.xr.free());
@@ -23273,15 +23293,16 @@ function dropSprite(L) {
   if (L.ltex) { L.ltex.tex.dispose(); L.ltex = null; pC('labels: dropped'); }
 }
 function hideLabelXR(L) { if (L.sprite) L.sprite.visible = false; if (L.sign) L.sign.visible = false; }
+function xrLabelH(sp) { return 0.021 * Math.max(1, sp.position.distanceTo(XR.camLocal)); }
 function placeLabelXR(L, alpha, S) {
   const m = L === XR.tip ? 'face' : XR.lm, fixed = m === 'fixed';
   if (alpha <= 0.001 || m === 'hidden') { hideLabelXR(L); return; }
   if (fixed ? L.sprite : L.sign) (fixed ? L.sprite : L.sign).visible = false;
-  const sp = fixed ? labelSign(L) : labelSprite(L), o = alpha;
+  const sp = fixed ? labelSign(L) : labelSprite(L), o = L !== XR.tip && typeof labelFade === 'function' ? alpha * labelFade(L, XR.camLocal) : alpha;
   sp.visible = o > 0.01;
   sp.material.opacity = o;
   labelPos(L, sp.position);
-  const hm = 0.021 * Math.max(1, sp.position.distanceTo(XR.camLocal));
+  const hm = xrLabelH(sp);
   sp.scale.set(hm * sp.userData.aspect, hm, 1);
   if (fixed) {
     _fv.copy(sp.position).applyMatrix4(GL.world.matrix);
@@ -23579,7 +23600,8 @@ const XR_HOME = { open: () => XR.on && !!XR.stories, inStory: () => !!XR.inStory
 const xrHomeOK = () => !!(HOST.home && HOST.home.api >= 2 && typeof HOST.home.hosted === 'function');
 function xrHome() { if (xrHomeOK()) try { HOST.home.hosted(XR_HOME); } catch (e) {   } }
 const steers = k => !!(k.grab && (k.grab.target === 'item' || k.grab.target === 'group' || k.grab.target === 'panel'));
-const trigOnly = c => steers(c) && !!c.src && !c.src.hand && !!c.src.gamepad;
+const stkCarry = c => steers(c) && !!c.src && !c.src.hand && !!c.src.gamepad;
+const trigOnly = c => stkCarry(c);
 function trigFree(c) {
   if (!c.src || c.src.hand || !c.src.gamepad) return;
   const p = c.press;
@@ -23591,7 +23613,6 @@ function trigHeld(c, down) {
   if (on) { if (down) c.tmod = true; } else if (!down) c.tmod = false;
   return on || !!c.tmod;
 }
-const _hsL = { x: 0, y: 0 }, _hsR = { x: 0, y: 0 };
 function holdStick(c, hand, out) {
   out.x = out.y = 0;
   let k = null;
@@ -23601,7 +23622,7 @@ function holdStick(c, hand, out) {
   out.x = holdDz(gp.axes[2]); out.y = holdDz(gp.axes[3]);
   return out;
 }
-const HS = { sx: 0, sy: 0, px: 0, py: 0 };
+const HS = { sx: 0, sy: 0, px: 0, py: 0 }, _hsL = { x: 0, y: 0 }, _hsR = { x: 0, y: 0 }, _kq = new THREE.Quaternion(), _kv = new THREE.Vector3(), _kh = new THREE.Vector3();
 function holdSticks(c, G, dt, lo, hi) {
   HS.sx = HS.sy = HS.px = HS.py = 0;
   if (xrWalking()) { G.spOn = G.tlOn = false; return HS; }
@@ -24413,19 +24434,20 @@ function panelHover(P, a, b) {
 }
 function sigMain() {
   if (XR.stories) return 'stories' + audioLabel();
-  if (APP.mode === 'story') {
-    const it = ST.items.find(x => x.ch === curCh);
-    let s = 's' + audioLabel() + xrSig() + (HOST.room && HOST.room.inRoom() ? 'r' + HOST.room.gripHint : '') + (curCh ? curCh.key : '');
-    if (it) {
-      for (const g of it.grow) s += Math.round(Math.max(0, g.s) * 6);
-      if (curCh.key === 'title') s += $('#titleArc').getAttribute('stroke-dashoffset').slice(0, 3) + $('#titleDot').getAttribute('opacity').slice(0, 3);
-      s += '\u0001';
-      for (const e of it.els) s += Math.round(Math.max(0, e.o) * 3);
-    }
-    return s;
+  if (APP.mode !== 'story') return sigMainX();
+  const it = ST.items.find(x => x.ch === curCh);
+  let s = 's' + audioLabel() + xrSig() + (HOST.room && HOST.room.inRoom() ? 'r' + HOST.room.gripHint : '') + (curCh ? curCh.key : '') + sigMainS();
+  if (it) {
+    for (const g of it.grow) s += Math.round(Math.max(0, g.s) * 6);
+    const arc = it.sec.querySelector('#titleArc'), dot = it.sec.querySelector('#titleDot');
+    if (arc && dot) s += arc.getAttribute('stroke-dashoffset').slice(0, 3) + dot.getAttribute('opacity').slice(0, 3);
+    s += '\u0001';
+    for (const e of it.els) s += Math.round(Math.max(0, e.o) * 3);
   }
-  return ['x', audioLabel(), xrSig(), PSIG.on ? PSIG.s : paneSig(), animSig(true), X.scroll[X.tab] || 0, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : ''].join('|');
+  return s;
 }
+function sigMainX() { return ['x', audioLabel(), xrSig(), PSIG.on ? PSIG.s : paneSig(), animSig(true), X.scroll[X.tab] || 0, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : ''].join('|'); }
+function sigMainS() { return ''; }
 const HEAD_IDS = ['sound', 'recenter', 'stories', 'mode'];
 function sigHead(P) {
   if (XR.stories || APP.mode === 'story') return null;
@@ -24476,9 +24498,10 @@ let FADEB = null;
 function drawStoryPane(ctx, P, x, y, W) {
   const it = ST.items.find(i => i.ch === curCh) || ST.items[0];
   P.fb = [];
-  for (const el of it.sec.children) { const b = FADEB = { y0: y, y1: y, d: [] }; y = drawStoryEl(ctx, P, el, x, y, W, 1); b.y1 = y; P.fb.push(b); }
+  for (const el of it.sec.children) { const b = FADEB = { y0: y, y1: y, d: [] }; y = drawStoryEl(ctx, P, el, x, y, W, 1); b.y1 = y; P.fb.push(b); typeof storyElDrawn === 'function' && storyElDrawn(P, el, b); }
   FADEB = null;
   ctx.globalAlpha = 1;
+  typeof drawStoryEnd === 'function' && drawStoryEnd(ctx, P, x, y, W);
 }
 function drawStoryEl(ctx, P, el, x, y, W, pa) {
   const a = pa * storyOpacity(el), tag = el.tagName.toUpperCase(), cl = el.classList;
@@ -25204,7 +25227,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '23ab883a1d03d8a7';
+const STUDIO_BUILD = '2d1405ce0da8450b';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

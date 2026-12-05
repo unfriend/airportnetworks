@@ -35,6 +35,8 @@ e5_xr _xd
 e5_xr _xq2
 e5_xr _xa
 e5_xr _xX
+e5_xr xrPlace
+e5_xr xrRecenter
 e5_xr xrLabelMode
 e5_xr xrCardMode
 e5_xr xrFreeOn
@@ -53,6 +55,8 @@ e5_xr xrQ
 e5_xr xrPanelPose
 e5_xr xrRigTurn
 e5_xr hideLabelXR
+e5_xr xrLabelH~2
+e5_xr placeLabelXR
 e5_xr xrTip~2
 e5_xr buzz
 e5_xr _gq
@@ -70,6 +74,9 @@ e5_xr ownIdx
 e5_xr XR_HOME
 e5_xr xrHomeOK
 e5_xr xrHome
+e5_xr stkCarry
+e5_xr trigOnly
+e5_xr HS
 e5_xr _xUp
 e5_xr xrMsg
 e5_xr XR_AWAY_MS
@@ -82,11 +89,13 @@ e6_panels panelDepth
 e6_panels FADE
 e6_panels FADECV
 e6_panels panelPaint
+e6_panels sigMain
 e6_panels xrLandingClose
 e6_panels drawStoriesPane
 e6_panels STY
 e6_panels storyOpacity
 e6_panels FADEB
+e6_panels drawStoryPane
 e7_app audioLabel
 e7_app audioToggle
 e7_app SLIDE

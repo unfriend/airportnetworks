@@ -299,21 +299,12 @@ function panelHover(P, a, b) {
 }
 
 // ------------------------------------------------------------ main panel --
-function sigMain() {
-  if (XR.stories) return 'stories' + audioLabel();
-  if (APP.mode === 'story') {
-    const it = ST.items.find(x => x.ch === curCh);
-    let s = 's' + audioLabel() + xrSig() + (HOST.room && HOST.room.inRoom() ? 'r' + HOST.room.gripHint : '') + (curCh ? curCh.key : '');
-    if (it) {
-      for (const g of it.grow) s += Math.round(Math.max(0, g.s) * 6);
-      if (curCh.key === 'title') s += $('#titleArc').getAttribute('stroke-dashoffset').slice(0, 3) + $('#titleDot').getAttribute('opacity').slice(0, 3);
-      s += '\u0001';   // what follows is the text fades alone: panelFade draws only the bands that moved
-      for (const e of it.els) s += Math.round(Math.max(0, e.o) * 3);
-    }
-    return s;
-  }
-  return ['x', audioLabel(), xrSig(), PSIG.on ? PSIG.s : paneSig(), animSig(true), X.scroll[X.tab] || 0, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : ''].join('|');   // (not the item pointed at in the scene: nothing on the panel shows it; v136, it redrew the whole card as a ray moved between items)
-}
+//#use sigMain
+// explore mode's part of the main card's signature (the shared sigMain asks it): not the item pointed at in the scene,
+// nothing on the panel shows it (v136, it redrew the whole card as a ray moved between items)
+function sigMainX() { return ['x', audioLabel(), xrSig(), PSIG.on ? PSIG.s : paneSig(), animSig(true), X.scroll[X.tab] || 0, HOST.room && HOST.room.inRoom() ? HOST.room.gripHint : ''].join('|'); }
+// the intro's: nothing more than the shared signature holds
+function sigMainS() { return ''; }
 // (v254) the main card's header, explore mode only (else null: the whole card): what drawMain draws above its line at
 // y 104 (the buttons, the scene's name, the card's colour), so a change below it is painted and sent alone (panelTick)
 const HEAD_IDS = ['sound', 'recenter', 'stories', 'mode'];
@@ -346,14 +337,7 @@ function drawMain(ctx, P) {
   } else drawExplorePane(ctx, P, 40, 120, P.w - 80);
 }
 
-//#use STY storyOpacity FADEB
-function drawStoryPane(ctx, P, x, y, W) {
-  const it = ST.items.find(i => i.ch === curCh) || ST.items[0];
-  P.fb = [];   // (each element's band of rows and the fades it follows: panelFade)
-  for (const el of it.sec.children) { const b = FADEB = { y0: y, y1: y, d: [] }; y = drawStoryEl(ctx, P, el, x, y, W, 1); b.y1 = y; P.fb.push(b); }
-  FADEB = null;
-  ctx.globalAlpha = 1;
-}
+//#use STY storyOpacity FADEB drawStoryPane
 function drawStoryEl(ctx, P, el, x, y, W, pa) {
   const a = pa * storyOpacity(el), tag = el.tagName.toUpperCase(), cl = el.classList;
   ctx.globalAlpha = a;

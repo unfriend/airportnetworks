@@ -39,7 +39,10 @@ const XR = {
 // (XR.walk, in the rig's frame), never the rig; views do not move it
 const XR_EYE = 1.6, XR_AHEAD = 0;
 const _xRB = new THREE.Matrix4(), _xRW = new THREE.Matrix4(), _xRS = new THREE.Vector3();
-function xrPlace(v) {
+//#use xrPlace
+// (the shared xrPlace asks this first: the studio places its scene itself, life size, and says so; the shared floating
+// placing after it never runs here)
+function xrPlaceLife(v) {
   XR.R = 1; XR.hitR = 1; XR.target.set(0, 0, 0);
   const fy = XR.atSt || XR.floorY === null ? -XR_EYE : XR.floorY - GL.rig.position.y;
   GL.world.scale.setScalar(1);
@@ -50,6 +53,7 @@ function xrPlace(v) {
     _xRW.makeRotationY(XR.walk.yaw).setPosition(XR.walk.x, 0, XR.walk.z).multiply(_xRB);
     _xRW.decompose(GL.world.position, GL.world.quaternion, _xRS);
   }
+  return true;
 }
 // the room's frame in the rig's (into out), or null: the shell's room matrix (room coordinates to the renderer's space,
 // as it places the rig at the station: HOST.room.place) seen from the rig as it stands this frame. A shell without
@@ -71,17 +75,9 @@ function xrRecenterAsk() {
   XR.needRecenter = true;
   return true;
 }
-function xrRecenter() {
-  XR.globeOff.set(0, 0, 0); XR.size = 1; XR.rot.identity(); XR.pSpin = 0;
-  XR.walk.x = XR.walk.z = XR.walk.yaw = 0;   // (the stick walk goes back too: you where you stand)
-  if (XR.panelGroup) xrPanelPose(XR.panelHome.p, XR.panelHome.yaw);
-  // anchored: the scene and the panel go back where they were saved with the place
-  const s = HOST.anchor.saved();
-  if (s) { XR.globeOff.fromArray(s.off); XR.size = s.s || 1; xrSceneRot(s.q); if (XR.panelGroup) xrPanelPose(s.pp, s.pr, s.pq); }
-  const yaw = new THREE.Euler().setFromQuaternion(XR.headQ, 'YXZ').y;
-  GL.rig.position.copy(XR.head);
-  GL.rig.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
-}
+//#use xrRecenter
+// (the shared xrRecenter calls this: the stick walk goes back too, you where you stand)
+function xrLifeHome() { XR.walk.x = XR.walk.z = XR.walk.yaw = 0; }
 
 //#use xrLabelMode xrCardMode xrFreeOn xrSig xrWalking xrPanels xrRoomOnly xrAway _xrNoWalk
 function xrIdle(xr, dt) {
@@ -297,24 +293,7 @@ function dropSprite(L) {
   }
   if (L.ltex) { L.ltex.tex.dispose(); L.ltex = null; pC('labels: dropped'); }
 }
-//#use hideLabelXR
-function placeLabelXR(L, alpha, S) {
-  // on top (a sprite), in 3D (a sign) or hidden, as the shell's setting says; the pointer's tip is always a sprite
-  const m = L === XR.tip ? 'face' : XR.lm, fixed = m === 'fixed';
-  if (alpha <= 0.001 || m === 'hidden') { hideLabelXR(L); return; }
-  if (fixed ? L.sprite : L.sign) (fixed ? L.sprite : L.sign).visible = false;
-  const sp = fixed ? labelSign(L) : labelSprite(L), o = alpha;
-  sp.visible = o > 0.01;
-  sp.material.opacity = o;
-  labelPos(L, sp.position);
-  const hm = 0.021 * Math.max(1, sp.position.distanceTo(XR.camLocal));   // the same size to the eye, near or far
-  sp.scale.set(hm * sp.userData.aspect, hm, 1);
-  if (fixed) {
-    // upright and turned to you, about the vertical only (the rig's frame): a sign in the scene, not a sprite on top
-    _fv.copy(sp.position).applyMatrix4(GL.world.matrix);
-    sp.quaternion.copy(XR.signL).multiply(_fq.setFromAxisAngle(_xY, Math.atan2(XR.signH.x - _fv.x, XR.signH.z - _fv.z)));
-  }
-}
+//#use hideLabelXR xrLabelH~2 placeLabelXR
 //#use xrTip~2
 
 // ----------------------------------------------------------- controllers --
@@ -631,14 +610,15 @@ function carry(c, dt) {
 // carry: written with its records (the full turn: carryWrite), one Undo step; nothing new in the room or in state()
 // (v270) HOLD, holdDz, holdTrig, holdInit and the own axes' parts (OWN_ORDER to ownIdx) are tools/engine/e5_xr.js's, the
 // same text in every story's carry (tools/studio/build.mjs pastes them here); the shell's Stories screen's hooks too
-// (XR_HOME, xrHomeOK, xrHome). The studio keeps its own steers, trigOnly, trigFree, trigHeld, holdStick, HS, holdSticks,
-// holdTurn, holdApply and holdRange (its items, groups and paint mode; the stories' parts of those names it never pastes)
+// (XR_HOME, xrHomeOK, xrHome), and (E2b) stkCarry, trigOnly and HS, which read the studio's own steers. The studio keeps
+// its own steers, trigFree, trigHeld, holdStick, holdSticks, holdTurn, holdApply and holdRange (its items, groups and
+// paint mode; the stories' parts of those names it never pastes)
 //#use HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx XR_HOME xrHomeOK xrHome
 // what a hand carries that the sticks steer: an item, a group, or the panel (v270: away, nearer and the spin)
 const steers = k => !!(k.grab && (k.grab.target === 'item' || k.grab.target === 'group' || k.grab.target === 'panel'));
 // the carrying hand's trigger is only a modifier (it swaps the sticks): a controller's, never a tracked hand's pinch (hands
-// carry as they always did)
-const trigOnly = c => steers(c) && !!c.src && !c.src.hand && !!c.src.gamepad;   // (no gamepad: it cannot swap them, so its trigger works as before)
+// carry as they always did; no gamepad: it cannot swap them, so its trigger works as before), over the studio's steers
+//#use stkCarry trigOnly
 // as a carry begins: what this hand's trigger had begun is dropped (a press waiting, a button held: nothing fires when it
 // comes up; a colour drag ends as it would), so it is a modifier only from here
 function trigFree(c) {
@@ -656,7 +636,6 @@ function trigHeld(c, down) {
 }
 // a hand's stick into out ({ x, y }) for the carry of hand c: its own, or the other hand's while that one carries nothing
 // else (both hands on one thing: either)
-const _hsL = { x: 0, y: 0 }, _hsR = { x: 0, y: 0 };
 function holdStick(c, hand, out) {
   out.x = out.y = 0;
   let k = null;
@@ -668,8 +647,9 @@ function holdStick(c, hand, out) {
 }
 // once a frame, by the carrying hand, before the hand's pose: the roles (the carrying hand's trigger swaps them), G.kz (its
 // size since it took hold, held within lo and hi: the size stick's up and down) and G.reach (the push stick's); the two
-// sticks' left and right into HS for the turns (holdTurn; a group's in carryGroup)
-const HS = { sx: 0, sy: 0, px: 0, py: 0 };
+// sticks' left and right into HS for the turns (holdTurn; a group's in carryGroup); HS and holdStick's _hsL and _hsR from
+// the shared part (its _kq, _kv and _kh are scratch the studio does not use)
+//#use HS
 function holdSticks(c, G, dt, lo, hi) {
   HS.sx = HS.sy = HS.px = HS.py = 0;
   if (xrWalking()) { G.spOn = G.tlOn = false; return HS; }   // (the sticks move you instead, and what is carried comes along: stickMove)
