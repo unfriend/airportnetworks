@@ -4232,19 +4232,7 @@ const FLOW_BOLD = true;
 function drawTabPane(ctx, P, x, y, W, bottom) {
   ({ letters: drawLettersPane, rule: drawRulePane, tree: drawTreePane, stem: drawStemPane, scenes: drawScenesPane }[X.tab] || drawScenesPane)(ctx, P, x, y, W, bottom);
 }
-//#use flow head~2 vSlider
-// rows of a name (muted) and its value (ink), as the HTML's dl.stats
-// (kw: the names' column, wider where they are long, as the rebuild's methods)
-function stats(ctx, x, y, W, rows, kw = 220) {
-  let yy = y;
-  for (const [k, v, more] of rows) {
-    ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, k, kw - 10), x, yy + 3);
-    ctx.font = vfont(25, 700); ctx.fillStyle = VC.ink; ctx.fillText(v, x + kw, yy);
-    if (more) { const w = ctx.measureText(v).width; ctx.font = vfont(21); ctx.fillStyle = VC.muted; ctx.fillText(fitText(ctx, more, W - kw - 20 - w), x + kw + 16 + w, yy + 4); }
-    yy += 38;
-  }
-  return yy - y;
-}
+//#use flow head~2 vSlider stats~2
 // a slider the panes hold (the branch length or the pair favour): its name, its value and the slider under them
 function numRow(ctx, P, key, x, y, W) {
   const o = NUM[key], v = numOf(key);

@@ -94,8 +94,10 @@ function xrPickSuggestion(i) {
 function xrRoom(on) { XR.room = on; }
 // how close the headset may zoom: as close as the scene's own closest view, else 0.9 (closer, the scene would surround your head)
 const xrMinD = () => (XR.room ? 0.05 : Math.min(0.9, ...Object.values(GL.sets[X.scene].cam || {}).map(v => +v[2] || 9)));
-//#use xrZoom xrMsg xrStart xrOnReset xrEnterScene
-function xrOnEnter() { XR.room = !!X.room; }
+//#use xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOn
+// a headset session begins: inside the tower as the page has it
+xrOn('enter', () => { XR.room = !!X.room; });
+//#use xrOnEnter
 //#use xrStars XR_AWAY_MS xrVisibility xrFreshStart xrAdopt xrEnded xrOnEnd~2 xrSetup
 // the shell's Stories screen and the sticks on a carried scene or panel (v270)
 //#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx

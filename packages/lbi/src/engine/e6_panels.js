@@ -135,8 +135,8 @@ function drawProteinPane(ctx, P, x, y, W, bottom) {
   y += 80;
   chipFlow(ctx, P, part, x, y, W, bottom, j => C0[j].sym, j => selectProtein(j), 'nb:');
 }
-// on-panel keyboard for searching proteins
-const KROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+// on-panel keyboard (here for searching proteins)
+//#use KROWS
 function drawKeyboard(ctx, P, x, y, W) {
   const kb = XR.kbd, forPath = !!XR.routing, C0 = INT().core;
   ctx.font = vfont(22); ctx.fillStyle = VC.muted;

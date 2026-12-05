@@ -1,17 +1,19 @@
-//#use WEBXR XR _xd _xq2 _xa _xX
+//#use WEBXR XR _xd _xq2 _xa _xX xrPlace
 // The guide stands on your floor, life size: the set's frame hangs under the rig (set from your head when the place was
 // set, level), its floor the floor plane's height where the session reports planes (the plane labelled floor, the
 // largest; else the lowest large plane facing up over a metre below your head; read once a second until found, kept,
 // moved only if it moves more than 5 cm), else a standing eye height (1.6 m) below where your head was. The same in VR
-// and AR; views do not move it, and this never moves GL.rig itself.
+// and AR; views do not move it, and this never moves GL.rig itself (xrPlace's life size: true, the floating placing
+// skipped).
 const XRF = { y: null, t: 0 };
-function xrPlace(v) {
+function xrPlaceLife(v) {
   XR.R = 1; XR.hitR = 1; XR.target.set(0, 0, 0);
   const y = XRF.y === null ? -1.6 : XRF.y - GL.rig.position.y;
   GL.world.quaternion.identity();
   GL.world.scale.setScalar(1);
   GL.world.position.set(0, y, 0);
   XR.globeBase.set(0, y, 0);
+  return true;
 }
 //#use xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode xrFreeOn xrSig xrWalking xrPanels
 //#use xrRoomOnly xrAway _xrNoWalk xrIdle compileLate xrWarm xrCards xrAllHere xrCaption _fq yawOf xrQ xrSceneRot xrPanelPose
@@ -103,16 +105,19 @@ function xrPosed(frame, ref, pose) {
   });
   if (best && (XRF.y === null || Math.abs(best.y - XRF.y) > 0.05)) XRF.y = best.y;
 }
-//#use xrPointed xrUpdate xrExtraAlpha xrMsg xrStart xrOnReset xrEnterScene
+//#use xrPointed xrUpdate xrExtraAlpha xrMsg xrStart xrOnReset xrEnterScene xrOn
 // a session begins: its floor is found afresh
-function xrOnEnter() { XRF.y = null; XRF.t = 0; }
+xrOn('enter', () => { XRF.y = null; XRF.t = 0; });
+//#use xrOnEnter
 // the stars in the headset: only in VR, faint (a tenth); never on the page
 function xrStars(on) {
   if (on) { GL.stars.visible = XR.clear; GL.stars.material.size = 2.2; }
   else GL.stars.visible = false;
 }
 //#use XR_AWAY_MS xrVisibility xrFreshStart xrAdopt xrEnded
-function xrOnEnd() { XRF.y = null; }
+// it is over: found afresh next time
+xrOn('end', () => { XRF.y = null; });
+//#use xrOnEnd
 //#use xrSetup
 // the shell's Stories screen and the sticks on a carried scene or panel (v270)
 //#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx

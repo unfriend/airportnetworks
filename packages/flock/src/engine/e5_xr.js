@@ -1,14 +1,15 @@
-//#use WEBXR XR _xd _xq2 _xa _xX
+//#use WEBXR XR _xd _xq2 _xa _xX xrPlace
 // The flock is life size round you: the land under your feet (the frame hangs at your head, so the land is a
 // standing eye height below it: the reference space is 'local', so the floor is not known), the sunset ahead of
-// where you faced when the place was set; views do not move it.
-function xrPlace(v) {
+// where you faced when the place was set; views do not move it (xrPlace's life size: true, the floating placing skipped).
+function xrPlaceLife(v) {
   XR.R = 1; XR.hitR = 1; XR.target.set(0, 0, 0);
   const eye = 1.6;
   GL.world.quaternion.identity();
   GL.world.scale.setScalar(1);
   GL.world.position.set(0, -eye, 0);
   XR.globeBase.set(0, -eye, 0);
+  return true;
 }
 //#use xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode xrFreeOn xrSig xrWalking xrPanels
 //#use xrRoomOnly xrAway _xrNoWalk xrIdle compileLate xrWarm xrCards xrAllHere xrCaption _fq yawOf xrQ xrSceneRot xrPanelPose

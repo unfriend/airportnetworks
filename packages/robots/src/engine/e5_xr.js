@@ -6,15 +6,15 @@
 // or signs in the room. Controllers: point and pull the trigger to click, or
 // at the floor to spill crumbs; the grip moves the panel; A and X do nothing
 // (play and pause are on the panel). Hand tracking: point and pinch.
-//#use XR _xd _xq2 _xa _xX
+//#use XR _xd _xq2 _xa _xX xrPlace
 const _xT = new THREE.Matrix4(), _xR = new THREE.Matrix4();
 // The gang is life size, on your floor. Your own room (kind 'real') is fixed in the reference space: the world's frame
 // is the reference space moved down to the floor, so the world hangs under the rig by the rig's inverse (the rig
 // carries the panels and may be anchored or recentred; the real room must not move with it). A virtual room ('box',
 // 'model') hangs on the rig like the flock's land: a standing eye height (1.6 m) below where your head was when the
 // place was set, facing where you faced, so an anchor keeps it in place too. Views do not move it, and this never
-// moves GL.rig itself.
-function xrPlace() {
+// moves GL.rig itself (xrPlace's life size: true, the floating placing skipped).
+function xrPlaceLife() {
   XR.R = 1; XR.hitR = 1; XR.target.set(0, 0, 0);
   const eye = 1.6;
   if (XRR.kind === 'real') {
@@ -28,6 +28,7 @@ function xrPlace() {
     GL.world.position.set(0, -eye, 0);
     XR.globeBase.set(0, -eye, 0);
   }
+  return true;
 }
 
 // -------------------------------------------------------------- the room --
@@ -276,18 +277,20 @@ function xrPosed(frame, ref, pose) {
   if (pose) xrRoom(frame, ref);
   xrPlace();
 }
-//#use xrPointed xrUpdate xrExtraAlpha xrMsg xrStart xrEnterScene
+//#use xrPointed xrUpdate xrExtraAlpha xrMsg xrStart xrEnterScene xrOn
 // the room is read afresh in each session (the first frame with a head pose places it)
-function xrOnEnter() { Object.assign(XRR, { kind: '', sig: '', t: 0, t0: 0, reset: false, capture: false, walls: 0, blocks: 0 }); }
+xrOn('enter', () => { Object.assign(XRR, { kind: '', sig: '', t: 0, t0: 0, reset: false, capture: false, walls: 0, blocks: 0 }); });
+//#use xrOnEnter
 function xrStars() {}   // (the gang's story has no stars)
 //#use XR_AWAY_MS xrVisibility xrFreshStart xrAdopt xrEnded
 // back on the screen: the model living room, with you standing in it
-function xrOnEnd() {
+xrOn('end', () => {
   const F = GL.sets.robots;
   if (F.room().kind !== 'model') F.setRoom(F.modelRoom());
   Object.assign(XRR, { kind: '', t0: 0, ns: 0, reset: false, move: null, capture: false, clear: null }); XRR.seen.length = 0;   // a new session finds its room afresh
   F.player(0.65, -0.3, Math.atan2(-Math.cos(-2.2), -Math.sin(-2.2)), true);
-}
+});
+//#use xrOnEnd
 //#use xrSetup
 // the shell's Stories screen and the sticks on a carried scene or panel (v270)
 //#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx

@@ -9589,9 +9589,10 @@ function xrPickSuggestion(i) {
   if (XR.routing) xrSetPathEnd(i);
   else { $('#q').value = INT().core[i].sym; showTab('protein'); selectProtein(i); }
 }
-//#use xrMinD xrZoom xrMsg xrStart xrOnReset xrEnterScene
+//#use xrMinD xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOn
 // a route already set on the page carries into the headset
-function xrOnEnter() { if (X.pathEnds) { XR.pf = X.pathEnds[0]; XR.pt = X.pathEnds[1]; } }
+xrOn('enter', () => { if (X.pathEnds) { XR.pf = X.pathEnds[0]; XR.pt = X.pathEnds[1]; } });
+//#use xrOnEnter
 //#use xrStars XR_AWAY_MS xrVisibility xrFreshStart xrAdopt xrEnded xrOnEnd xrSetup
 // the shell's Stories screen and the sticks on a carried scene or panel (v270)
 //#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx
@@ -9733,8 +9734,8 @@ function drawProteinPane(ctx, P, x, y, W, bottom) {
   y += 80;
   chipFlow(ctx, P, part, x, y, W, bottom, j => C0[j].sym, j => selectProtein(j), 'nb:');
 }
-// on-panel keyboard for searching proteins
-const KROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+// on-panel keyboard (here for searching proteins)
+//#use KROWS
 function drawKeyboard(ctx, P, x, y, W) {
   const kb = XR.kbd, forPath = !!XR.routing, C0 = INT().core;
   ctx.font = vfont(22); ctx.fillStyle = VC.muted;
