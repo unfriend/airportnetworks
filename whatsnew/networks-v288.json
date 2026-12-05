@@ -1,0 +1,22 @@
+{
+  "version": "networks-v288",
+  "date": "2026-12-05",
+  "new": [
+    "Nothing you can see or hear has changed.",
+    "The studio's headset and panel code now takes 22 more parts from the one copy the stories share, 137 in all.",
+    "Among them: how the studio places its scene round you, Recenter, how a headset session starts, is taken over and starts again for a new wearer, letting go of the trigger, and the main panel's card.",
+    "The shared code gained six small switches that only the studio uses; every story behaves as before."
+  ],
+  "test": [
+    "In the studio in a headset, enter VR from the start page and from inside a story, and check that the scene stands life size where it did.",
+    "Press Recenter on the panel, in a shared room at a station too: the scene comes back and your stick walk goes back to zero.",
+    "Drag a colour on the panel's colour picker and let go: it keeps the colour, as one Undo step.",
+    "Check the main panel: Intro and To the scene, the scene's name, and the hint under the intro.",
+    "Take the headset off and put it on again: the studio starts again for the new wearer as before."
+  ],
+  "untested": [
+    "Nobody has worn a headset with this version yet.",
+    "The checks came from a pretend headset on a computer.",
+    "No sounds changed."
+  ]
+}
