@@ -953,8 +953,9 @@ async function xrStart(mode) {
   }
 }
 //#part xrOnReset
-// the reference space was reset (the headset recentred): the scene comes in front of you again
-function xrOnReset() { XR.needRecenter = true; }
+// the reference space was reset (the headset recentred): the scene comes in front of you again; then what a story asked
+// to hear with xrOn('reset', fn), given the event (robots: the room comes again in new coordinates)
+function xrOnReset(ev) { XR.needRecenter = true; for (const f of (XR.ons && XR.ons.reset) || []) f(ev); }
 //#part xrEnterScene
 function xrEnterScene() {
   XR.stories = false;
@@ -1004,6 +1005,15 @@ function xrStars(on) {
   if (on) GL.stars.material.size = 2.2;
   else GL.stars.visible = false;
 }
+//#part xrStars~3
+// the stars in the headset: only in VR, faint (a tenth); never on the page (the tutorial)
+function xrStars(on) {
+  if (on) { GL.stars.visible = XR.clear; GL.stars.material.size = 2.2; }
+  else GL.stars.visible = false;
+}
+//#part xrStars~4
+// no stars at all (a story that has none: robots)
+function xrStars() {}
 //#part XR_AWAY_MS
 // Headset taken off (or put to sleep) for more than a few seconds: treat the next
 // wearer as a new visitor. Restart the story and place everything in front of them
@@ -1088,7 +1098,8 @@ function xrOnEnd() { for (const f of (XR.ons && XR.ons.end) || []) f(); }
 function xrOnEnd() { XR.cap = 0; for (const f of (XR.ons && XR.ons.end) || []) f(); }
 //#part xrOn
 // what a story hears of the headset, instead of replacing a part: xrOn(name, fn) calls fn at each 'enter' (a session
-// begins, after xrEnterScene's own lines: xrOnEnter) and 'end' (it is over, after xrEnded's: xrOnEnd), in the order given.
+// begins, after xrEnterScene's own lines: xrOnEnter), 'end' (it is over, after xrEnded's: xrOnEnd) and 'reset' (the
+// reference space was reset, after XR.needRecenter is set, with the event: xrOnReset), in the order given.
 // More names may follow; a name nobody fires is kept and never called. The listeners live on this story's XR, so a
 // story change takes them with it
 function xrOn(name, fn) { const L = XR.ons || (XR.ons = {}); (L[name] || (L[name] = [])).push(fn); }

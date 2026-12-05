@@ -1741,10 +1741,7 @@ function xrPosed(frame, ref, pose) {
 xrOn('enter', () => { XRF.y = null; XRF.t = 0; });
 //#use xrOnEnter
 // the stars in the headset: only in VR, faint (a tenth); never on the page
-function xrStars(on) {
-  if (on) { GL.stars.visible = XR.clear; GL.stars.material.size = 2.2; }
-  else GL.stars.visible = false;
-}
+//#use xrStars~3
 //#use XR_AWAY_MS xrVisibility xrFreshStart xrAdopt xrEnded
 // it is over: found afresh next time
 xrOn('end', () => { XRF.y = null; });

@@ -42,7 +42,7 @@ export const HOOKS = {
     xrPosed: 'after the controllers are posed each frame (a story\'s own per-frame headset work)',
     xrPointed: 'after the ray has found what it points at each frame',
     xrMinD: 'how close the headset may zoom (else XR_NEAREST, else the scene\'s closest view, at most 0.9)',
-    xrStars: 'the stars in the headset and back on the page (xrStars~2: none, a sky or room of the story\'s own)',
+    xrStars: 'the stars in the headset and back on the page (xrStars~2: none, a sky or room of the story\'s own; ~3: only in VR, hidden on the page, the tutorial; ~4: no stars at all, robots)',
   },
   e6_panels: {
     drawScenesPane: 'the panel\'s Scenes tab (the story\'s scene cards)',
@@ -76,8 +76,8 @@ export const TODO = {
     'lbi:xrReleaseScene',
     'nmd:xrReleaseScene',
     'pass:xrPressScene', 'pass:xrReleaseScene', 'pass:xrDrag', 'pass:_xs',
-    'robots:xrOnReset', 'robots:xrPressScene', 'robots:xrPoint', 'robots:xrStars',
-    'tutorial:xrPressScene', 'tutorial:xrPoint', 'tutorial:xrStars', 'tutorial:_xo',
+    'robots:xrPressScene', 'robots:xrPoint',
+    'tutorial:xrPressScene', 'tutorial:xrPoint', 'tutorial:_xo',
   ],
   e6_panels: [
     'airports:xrHint', 'airports:sigFoot', 'proteins:xrHint', 'proteins:sigFoot', 'spatial:xrHint', 'spatial:sigFoot',

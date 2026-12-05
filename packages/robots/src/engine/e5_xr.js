@@ -79,11 +79,13 @@ function xrSeen(o) {
   XRR.ns = k + 2;
 }
 // the reference space was reset (a recentre): the room comes again in new coordinates; the event's transform (where
-// the new origin is in the old coordinates) tells the set how to carry the gang along
-function xrOnReset(ev) {
-  XR.needRecenter = true; XRR.reset = true;
+// the new origin is in the old coordinates) tells the set how to carry the gang along (heard after the shared
+// xrOnReset has set XR.needRecenter)
+//#use xrOnReset
+xrOn('reset', ev => {
+  XRR.reset = true;
   try { XRR.move = ev && ev.transform ? Array.from(ev.transform.inverse.matrix) : null; } catch (e) { XRR.move = null; }
-}
+});
 function xrRoom(frame, ref) {
   const now = performance.now();
   if (!XRR.t0) XRR.t0 = now;
@@ -281,7 +283,7 @@ function xrPosed(frame, ref, pose) {
 // the room is read afresh in each session (the first frame with a head pose places it)
 xrOn('enter', () => { Object.assign(XRR, { kind: '', sig: '', t: 0, t0: 0, reset: false, capture: false, walls: 0, blocks: 0 }); });
 //#use xrOnEnter
-function xrStars() {}   // (the gang's story has no stars)
+//#use xrStars~4
 //#use XR_AWAY_MS xrVisibility xrFreshStart xrAdopt xrEnded
 // back on the screen: the model living room, with you standing in it
 xrOn('end', () => {
