@@ -2,7 +2,7 @@
   "version": "networks-v289",
   "date": "2026-12-05",
   "new": [
-    "In a headset, the teal labels on the cell map in Networks for everyone and in the Spatial interactome are teal now, as they always were on a page. Until now a headset drew them plain white.",
+    "In a headset, the five teal labels on the cell map in Networks for everyone (EGF, the receptor, ERK in the nucleus, the gene switch, TNF) are teal now, as they always were on a page. Until now a headset drew them plain white.",
     "The panels in every story do less work each time they are drawn again: they remember the width of words and where lines break.",
     "This text code comes from the studio, where it was already faster; the stories, the Stories screen and the studio now share one copy.",
     "Nothing else you can see or hear has changed."
@@ -16,7 +16,7 @@
   ],
   "untested": [
     "Nobody has worn a headset with this version yet.",
-    "The teal labels were checked in a pretend headset on a computer only.",
+    "The teal labels were checked on a computer only: the story's own labels drawn by the headset's label code.",
     "The gain on the Quest is not measured yet; the checks came from a pretend headset on a computer.",
     "No sounds changed."
   ]
