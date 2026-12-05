@@ -270,9 +270,8 @@ of step).
   file: rebuild it and bump `VERSION`;
   `tools/engine/*.js` and `kit.js` also go into `engine.js`, a shell file (v276: what the stories are put together with
   when they open): pack it (`node tools/engine/pack.mjs`) and bump `VERSION`;
-  `tools/engine/*.js` and `kit.js` (every built story; `kit.js` also the studio, and the parts the studio's engine files name
-  on `//#use` lines, from every area: `grep -n '^//#use' tools/studio/engine/*.js`; `stories/studio.js` is a shell file, so
-  such a change bumps `VERSION`), `packages/lbi/src/sets/body.js`
+  `tools/engine/*.js` and `kit.js` (every built story; `kit.js` and the parts in `tools/studio/taken.txt` also the studio:
+  `docs/agents/studio.md`, "Shared engine parts"), `packages/lbi/src/sets/body.js`
   (pet, micro, ovary, topo), `tissue.js` (micro), `web.js` (soil), `packages/micro/src/sets/organs.js` (pet,
   micro, topo), `packages/nmd/src/sets/motor.js` and `data.js` (endo), `packages/topo/src/sets/look.js` (soil,
   cdk5), `packages/airports/src/sets/model.js` and `packages/spatial/src/sets/model.js` (pass; each also its own story), airports' model.js and
