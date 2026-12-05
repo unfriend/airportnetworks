@@ -4530,9 +4530,10 @@ function gapScale() {
   const k = [up > 0.01 ? 0.85 / up : 0, down > 0.01 ? 0.25 / down : 0].filter(x => x > 0);
   return (XR.gapR = k.length ? k.reduce((a, x) => a + x, 0) / k.length : 2);
 }
-// how close the headset may zoom: as close as the scene's own closest view, else 0.9 (closer, the scene would surround your head)
-const xrMinD = () => (XR.room && X.scene === 'syn' ? 0.05 : Math.min(0.9, ...Object.values(GL.sets[X.scene].cam || {}).map(v => +v[2] || 9)));
-//#use xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOn
+// (S2, read by the shared xrMinD) standing in the gap (as the page has it: XR.room) with the synapse on show, the headset
+// zooms to 5 cm; else 0, the shared law (as close as the scene's own closest view, else 0.9)
+function xrMinNear() { return XR.room && X.scene === 'syn' ? 0.05 : 0; }
+//#use xrMinD xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOn
 // a headset session begins: inside the gap as the page has it
 xrOn('enter', () => { XR.room = !!X.gap; });
 //#use xrOnEnter

@@ -9,6 +9,11 @@ Object.assign(XR, { inW: 0, inV: [0, 0, 1, 0, 0, 0], scene: 0 });
 // a unit (the sphere about 2.5 m round you), turned so the inside view's side (CDK5's) is in front of you.
 const XR_UNIT = 0.5, XR_DC = 1.3, XR_IN = 1.25, XR_CLEAR = 0.35;
 const _xqi = new THREE.Quaternion(), _xpn = new THREE.Vector3(), _xvd = new THREE.Vector3();
+// (S2, read by the shared parts) the proteins are drawn in the net's frame whatever the scene (X.scene names a layout):
+// the tip hangs there and a pick is marked there (xrTip, xrBallHit); the headset zooms as close as the net's closest view
+// other than standing inside it (xrMinD: xrPlace keeps the map clear of your eyes whatever the zoom; standing inside, the
+// zoom does nothing)
+const XR_PICK_SET = 'net', XR_MIN_SET = 'net', XR_MIN_SKIP = 'inside';
 // how far the map reaches from its middle now (the six layouts' bounds, eased with the scene on show)
 function xrBound() {
   if (!XR_BOUND.length) return 1.25;
@@ -65,45 +70,10 @@ function xrPlace(v) {
 //#use xrPlaceLife
 //#use xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode xrFreeOn xrSig xrWalking xrPanels xrRoomOnly xrAway _xrNoWalk xrIdle compileLate xrWarm xrCards xrAllHere
 //#use xrCaption _fq yawOf xrQ xrSceneRot xrPanelPose xrRigTurn xrFace xrSettings LBL_STYLE labelWords labelPaint labelTex labelRedraw labelSprite labelSign
-//#use dropSprite hideLabelXR placeLabelXR xrLabelH
-// the protein a controller points at, labelled where the ray meets it
-function xrTip(S) {
-  let h = null;
-  if (APP.mode === 'explore') for (const c of XR.ctrls) if (c.hover && c.hover.kind === 'globe' && c.hover.pk) { h = c.hover; break; }
-  const id = h ? JSON.stringify(h.pk) + X.scene : '', now = performance.now();
-  // (v236) new words at most every 100 ms (XR.tipT): a fast sweep changed them about 45 times a second, each a redraw and
-  // upload of the tip's canvas and a missed frame; held, the tip keeps its last words (a hidden one stays hidden) and
-  // takes the pointer's once the time is up
-  if (id !== XR.tipI && (!h || now - XR.tipT >= 100)) {
-    XR.tipI = id;
-    if (h) XR.tipT = now;
-    // (v235) one tip kept and drawn again in place (the shared xrTip, tools/engine/e5_xr.js); nothing pointed at hides it
-    if (!h) { if (XR.tip) hideLabelXR(XR.tip); }
-    else if (!XR.tip) XR.tip = { set: 'net', at: [0, 0, 0], txt: [...pickText(h.pk), 'tip'], fn: true };
-    else { XR.tip.txt = [...pickText(h.pk), 'tip']; labelRedraw(XR.tip); }
-  }
-  if (h && XR.tip && XR.tipI) { GL.sets[XR.tip.set].group.worldToLocal(_xp.copy(h.point)); XR.tip.at = [_xp.x, _xp.y, _xp.z]; placeLabelXR(XR.tip, 1, S); }
-}
+//#use dropSprite hideLabelXR placeLabelXR xrLabelH xrTip
 //#use _prc pickMemo pickRay xrController xrLetGo buzz rayAngles startDrag dragGlobe xrPress xrPressScene xrRelease xrReleaseScene xrGrab xrGrabScene _gq carry
-//#use xrCarryScene xrResize xrPoint
-// the scene counts as a ball around the view's target; a protein counts if the ray passes close (pickRay): a pick with a
-// point of its own is marked there, else the ball's surface
-function xrBallHit(c) {
-  const oL = _xa.copy(c.o).applyMatrix4(_xinv), dL = _xb.copy(c.d).transformDirection(_xinv);
-  _xc.copy(oL).sub(XR.target);
-  const b = _xc.dot(dL), disc = b * b - (_xc.lengthSq() - XR.hitR * XR.hitR);
-  const t = disc > 0 ? -b - Math.sqrt(disc) : -1;
-  const pk = pickRay(c.o, c.d);
-  if (!(t > 0 || pk)) return null;
-  const q = pk ? pickPos(pk) : null;
-  if (q) _xp.set(q[0], q[1], q[2]).applyMatrix4(GL.sets.net.group.matrixWorld);   // (the core is drawn in the net's frame)
-  else _xp.copy(dL).multiplyScalar(t > 0 ? t : Math.max(0, _xc.copy(XR.target).sub(oL).dot(dL))).add(oL).applyMatrix4(GL.world.matrixWorld);
-  return { kind: 'globe', i: -1, pk, point: _xp.clone() };
-}
+//#use xrCarryScene xrResize xrPoint xrBallHit
 //#use xrSceneHit xrDrag xrSticks _xUp xrBegin xrPosed xrPointed xrUpdate xrExtraAlpha xrClickPick
-// how close the headset may zoom: as close as the map's closest view other than standing inside it (xrPlace keeps it
-// clear of your eyes whatever the zoom; standing inside, the zoom does nothing)
-const xrMinD = () => Math.min(0.9, ...Object.entries(GL.sets.net.cam || {}).filter(([k]) => k !== 'inside').map(([, v]) => +v[2] || 9));
-//#use xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOnEnter xrStars XR_AWAY_MS xrVisibility xrFreshStart xrAdopt xrEnded xrOnEnd xrSetup
+//#use xrMinD xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOnEnter xrStars XR_AWAY_MS xrVisibility xrFreshStart xrAdopt xrEnded xrOnEnd xrSetup
 // the shell's Stories screen and the sticks on a carried scene or panel (v270)
 //#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx

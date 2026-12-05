@@ -3,25 +3,12 @@ Object.assign(XR, { pf: -1, pt: -1, pick: 'from' });   // a route's two ends in 
 //#use _xd _xq2 _xa _xX xrPlace xrPlaceLife xrCap xrRecenterAsk xrRecenter xrLifeHome xrLabelMode xrCardMode xrFreeOn
 //#use xrSig xrWalking xrPanels xrRoomOnly xrAway _xrNoWalk xrIdle compileLate xrWarm xrCards xrAllHere xrCaption _fq yawOf xrQ
 //#use xrSceneRot xrPanelPose xrRigTurn xrFace xrSettings LBL_STYLE labelWords labelPaint labelTex labelRedraw
-//#use labelSprite labelSign dropSprite hideLabelXR placeLabelXR xrLabelH
-function xrTip(S) {
-  let i = -1;
-  if (APP.mode === 'explore') for (const c of XR.ctrls) if (c.hover && c.hover.kind === 'globe' && c.hover.i >= 0) { i = c.hover.i; break; }
-  const now = performance.now();
-  // (v236) new words at most every 100 ms (XR.tipT): a fast sweep changed them about 45 times a second, each a redraw and
-  // upload of the tip's canvas and a missed frame; held, the tip keeps its last words (a hidden one stays hidden) and
-  // takes the pointer's once the time is up
-  if (i !== XR.tipI && (i < 0 || now - XR.tipT >= 100)) {
-    XR.tipI = i;
-    if (i >= 0) XR.tipT = now;
-    // (v235) one tip kept and drawn again in place (the shared xrTip, tools/engine/e5_xr.js); nothing pointed at hides it
-    const p = i >= 0 ? INT().core[i] : null, at = p ? () => INT().anchors.protein(p.sym) : null, txt = p ? [p.sym, p.role || p.name, 'tip'] : null;
-    if (!p) { if (XR.tip) hideLabelXR(XR.tip); }
-    else if (!XR.tip) XR.tip = { set: 'int', at, txt, fn: true };
-    else { XR.tip.at = at; XR.tip.txt = txt; labelRedraw(XR.tip); }
-  }
-  if (XR.tipI >= 0 && XR.tip) placeLabelXR(XR.tip, 1, S);
-}
+//#use labelSprite labelSign dropSprite hideLabelXR placeLabelXR xrLabelH xrTip~3
+// (S2, read by the shared xrTip~3 and xrSceneHit~2) the curated proteins are picked by index in the interactome: the tip
+// and a pick hang in its frame; protein i's tip (its symbol and role, or null) and where it is drawn
+const XR_PICK_SET = 'int';
+function xrTipText(i) { const p = INT().core[i]; return p ? [p.sym, p.role || p.name, 'tip'] : null; }
+function xrPickAt(i) { return INT().anchors.protein(INT().core[i].sym); }
 
 // --------------------------------------------------- picking a protein --
 // The curated protein nearest a ray given in the world's own coordinates (explore mode, interactome on show)
@@ -37,20 +24,7 @@ function xrReleaseScene(c, p) {
   if (p.kind === 'globe') orbit.held = false;
   if (!p.moved && p.i >= 0) { buzz(c); xrClickProtein(p.i); }
 }
-//#use xrGrab xrGrabScene _gq carry xrCarryScene xrResize xrPoint
-// the scene counts as a ball around the view's target; a curated protein counts if the ray passes close
-function xrSceneHit(c) {
-  const oL = _xa.copy(c.o).applyMatrix4(_xinv), dL = _xb.copy(c.d).transformDirection(_xinv);
-  _xc.copy(oL).sub(XR.target);
-  const b = _xc.dot(dL), disc = b * b - (_xc.lengthSq() - XR.hitR * XR.hitR);
-  const t = disc > 0 ? -b - Math.sqrt(disc) : -1;
-  const i = pickRay(oL, dL);
-  if (!(t > 0 || i >= 0)) return null;
-  if (i >= 0) { const q = INT().anchors.protein(INT().core[i].sym); _xp.set(q[0], q[1], q[2]).applyMatrix4(INT().group.matrix); }
-  else _xp.copy(dL).multiplyScalar(t).add(oL);
-  _xp.applyMatrix4(GL.world.matrixWorld);
-  return { kind: 'globe', i, point: _xp.clone() };
-}
+//#use xrGrab xrGrabScene _gq carry xrCarryScene xrResize xrPoint xrSceneHit~2
 //#use xrDrag xrSticks _xUp xrBegin xrPosed xrPointed xrUpdate xrExtraAlpha
 // ---------------------------------------------------------- explore glue --
 function xrClickProtein(i) {

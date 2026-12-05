@@ -39,9 +39,10 @@ function xrRoom(on) { XR.room = on; }
 // where the scanner's floor is in its own frame (the bore's centre is its origin); in passthrough the scanner's floor
 // and its reflection are hidden by its param scan_floor (set in frame()), so the room's own floor shows
 const scanFloorY = () => GL.sets.scan.floorY;
-// how close the headset may zoom: as close as the scene's own closest view, else 0.9 (closer, the scene would surround your head)
-const xrMinD = () => (XR.room && X.scene === 'scan' ? 0.05 : Math.min(0.9, ...Object.values(GL.sets[X.scene].cam || {}).map(v => +v[2] || 9)));
-//#use xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOn
+// (S2, read by the shared xrMinD) life size (as the page has it: XR.room) with the scanner on show, the headset zooms to
+// 5 cm; else 0, the shared law (as close as the scene's own closest view, else 0.9)
+function xrMinNear() { return XR.room && X.scene === 'scan' ? 0.05 : 0; }
+//#use xrMinD xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOn
 // a headset session begins: life size as the page has it
 xrOn('enter', () => { XR.room = !!X.life; });
 //#use xrOnEnter

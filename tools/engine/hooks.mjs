@@ -17,8 +17,9 @@
 //   prints, per story and area, the replaced names as hook, todo, own and NEW;
 //   --check exits 1 when a TODO or OWN pair is no longer replaced (take it out of the list: the list only shrinks) or a
 //   line of a part in tools/engine/e*.js uses a STATED name without typeof on that line (and does not declare it); NEW is
-//   only a warning. tools/engine/all.mjs --check runs it; tools/packages/check.mjs prints a package's list as a note.
-// exports: decls, norm, replaces, unguarded, table, HOOKS, STATED, TODO, OWN, VARIANT_NEEDS, AREAS
+//   only a warning; and (S2) when a story takes a variant of VARIANT_NEEDS without declaring a name it needs.
+//   tools/engine/all.mjs --check runs it; tools/packages/check.mjs prints a package's list as a note.
+// exports: decls, norm, replaces, unguarded, needsMissing, table, HOOKS, STATED, TODO, OWN, VARIANT_NEEDS, AREAS
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -56,6 +57,11 @@ export const STATED = {
   XR_NEAREST: 'a number, the view\'s distance (orbit.cur[2]): xrMinD gives it, the sticks and Zoom stop there, xrPlace places explore mode no nearer',
   XR_FARTHEST: 'a number, the same units: the sticks and Zoom stop there (unstated: 40)',
   XR_DRAG_LAT: 'a flag: the scene is a globe, dragGlobe turns east-west over max(0.3, cos(latitude))',
+  // (S2: picking and the nearest view)
+  XR_PICK_SET: 'a set key: where xrTip hangs the tip, xrBallHit marks a pick and xrTip~3 and xrSceneHit~2 look a pick up (unstated: X.scene; cdk5 \'net\', lbi \'int\', nmd \'tower\')',
+  XR_MIN_SET: 'a set key: whose views xrMinD takes the closest of (unstated: X.scene\'s; cdk5 \'net\': its X.scene names a layout)',
+  XR_MIN_SKIP: 'a view name xrMinD leaves out (unstated: none; cdk5 \'inside\', standing inside the map)',
+  xrMinNear: 'a function: the story\'s own nearest distance now, 0 for none: xrMinD gives it first (endo, nmd, pet: 5 cm while life size)',
 };
 // the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer
 // replaced: take it out, the list only shrinks). Corrected against the tree after S0 and v282 (lbi in the form): the
@@ -63,15 +69,13 @@ export const STATED = {
 // declares too (neither story takes it); cdk5's xrCap is its own cap (v282), dive's and zoom's xrCap fill the hook
 export const TODO = {
   e5_xr: [
-    'cdk5:xrPlace', 'cdk5:xrTip', 'cdk5:xrBallHit', 'cdk5:xrMinD', 'cdk5:xrCap',
+    'cdk5:xrPlace', 'cdk5:xrCap',
     'dive:xrPressScene', 'dive:xrReleaseScene', 'dive:xrDrag',
-    'endo:xrMinD',
     'exposome:xrPlace',
     'flock:xrPressScene', 'flock:xrPoint',
-    'lbi:xrTip', 'lbi:xrReleaseScene', 'lbi:xrSceneHit',
-    'nmd:xrTip', 'nmd:xrReleaseScene', 'nmd:xrSceneHit', 'nmd:xrMinD',
+    'lbi:xrReleaseScene',
+    'nmd:xrReleaseScene',
     'pass:xrPressScene', 'pass:xrReleaseScene', 'pass:xrDrag', 'pass:_xs',
-    'pet:xrMinD',
     'robots:xrOnReset', 'robots:xrPressScene', 'robots:xrPoint', 'robots:xrStars',
     'tutorial:xrPressScene', 'tutorial:xrPoint', 'tutorial:xrStars', 'tutorial:_xo',
   ],
@@ -87,8 +91,14 @@ export const TODO = {
 };
 // the replacements that stay a story's own: { area: { 'story:name': 'reason' } } (later slices add them)
 export const OWN = { e5_xr: {}, e6_panels: {} };
-// a variant part's contract: { 'area:part': ['name the story must declare', ...] } (later slices)
-export const VARIANT_NEEDS = {};
+// a variant part's contract: { 'area:part': ['name the story must declare', ...] }; --check fails on a story that takes the
+// variant (//#use) and does not declare each name at the top of that area's text
+export const VARIANT_NEEDS = {
+  // (S2) the index pickers (lbi, nmd): pickRay(o, d) an index (-1 for none), xrPickAt(i) where pick i is drawn in its set's
+  // frame, xrTipText(i) the tip's lines (or null)
+  'e5_xr:xrSceneHit~2': ['pickRay', 'xrPickAt'],
+  'e5_xr:xrTip~3': ['xrTipText', 'xrPickAt'],
+};
 
 // top-level declarations of a text: [{ names, body, line }] (a line at column 0 that begins function, const, let or var;
 // every name of a const list at brace depth 0; the body runs to its closing brace or semicolon, strings and // comments
@@ -194,6 +204,23 @@ export function unguarded(root = ROOT) {
   }
   return bad;
 }
+// the stories that take a variant of VARIANT_NEEDS and do not declare one of the names it needs: [{ key, area, part, name }]
+export function needsMissing(root = ROOT, keys = storyKeys(root)) {
+  const bad = [];
+  for (const k of keys) for (const a of AREAS) {
+    const f = path.join(root, 'packages', k, 'src', 'engine', a + '.js');
+    if (!fs.existsSync(f)) continue;
+    const text = fs.readFileSync(f, 'utf8'), used = new Set();
+    for (const m of text.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) used.add(n);
+    const own = new Set(decls(text.replace(/^\/\/#use .+$/gm, '')).flatMap(d => d.names));
+    for (const [id, names] of Object.entries(VARIANT_NEEDS)) {
+      const [ar, part] = id.split(':');
+      if (ar !== a || !used.has(part)) continue;
+      for (const n of names) if (!own.has(n)) bad.push({ key: k, area: a, part, name: n });
+    }
+  }
+  return bad;
+}
 // per story and area: { hook, todo, own, new } (the names it replaces, sorted into the lists), and the stale entries
 export function table(root = ROOT, keys = storyKeys(root)) {
   const rows = [], stale = [];
@@ -242,5 +269,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   for (const u of ug) console.log(`${u.file}:${u.line}: the stated ${u.name} without typeof on its line: ${u.text}`);
   console.log(`stated names (${Object.keys(STATED).join(', ')}): ${ug.length ? ug.length + ' unguarded uses' : 'every use in tools/engine/e*.js has typeof on its line'}`);
   for (const s of stale) console.log(s);
-  if (ARGS.includes('--check')) process.exit(stale.length || ug.length ? 1 : 0);
+  const nm = needsMissing(root, keys.length ? keys : known);
+  for (const m of nm) console.log(`${m.key} takes ${m.part} (${m.area}) but does not declare ${m.name}, which it needs (VARIANT_NEEDS)`);
+  if (Object.keys(VARIANT_NEEDS).length) console.log(`variant needs (${Object.keys(VARIANT_NEEDS).join(', ')}): ${nm.length ? nm.length + ' missing' : 'every story that takes one declares what it needs'}`);
+  if (ARGS.includes('--check')) process.exit(stale.length || ug.length || nm.length ? 1 : 0);
 }

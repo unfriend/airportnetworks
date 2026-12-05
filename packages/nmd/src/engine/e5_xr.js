@@ -15,26 +15,12 @@ function xrPlaceLife(v) {
 //#use xrCap~2 XR_NEAR _xsm xrKey xrDrawn xrSampler _xjob xrPrep xrClear xrRecenterAsk xrRecenter xrLifeHome xrLabelMode
 //#use xrCardMode xrFreeOn xrSig xrWalking xrPanels xrRoomOnly xrAway _xrNoWalk xrIdle compileLate xrWarm xrCards xrAllHere
 //#use xrCaption _fq yawOf xrQ xrSceneRot xrPanelPose xrRigTurn xrFace xrSettings LBL_STYLE labelWords labelPaint
-//#use labelTex labelRedraw labelSprite labelSign dropSprite hideLabelXR placeLabelXR xrLabelH
-function xrTip(S) {
-  let i = -1;
-  if (APP.mode === 'explore') for (const c of XR.ctrls) if (c.hover && c.hover.kind === 'globe' && c.hover.i >= 0) { i = c.hover.i; break; }
-  const now = performance.now();
-  // (v236) new words at most every 100 ms (XR.tipT): a fast sweep changed them about 45 times a second, each a redraw and
-  // upload of the tip's canvas and a missed frame; held, the tip keeps its last words (a hidden one stays hidden) and
-  // takes the pointer's once the time is up
-  if (i !== XR.tipI && (i < 0 || now - XR.tipT >= 100)) {
-    XR.tipI = i;
-    if (i >= 0) XR.tipT = now;
-    // (v235) one tip kept and drawn again in place (the shared xrTip, tools/engine/e5_xr.js); nothing pointed at hides it
-    const g = i >= 0 ? ND.genes[i] : null, at = g ? () => TW().anchors.gene(i) : null;
-    const txt = g ? [g.sym, groupsOf(i).map(k => ND.groups[k].short).slice(0, 2).join(', '), 'tip'] : null;
-    if (!g) { if (XR.tip) hideLabelXR(XR.tip); }
-    else if (!XR.tip) XR.tip = { set: 'tower', at, txt, fn: true };
-    else { XR.tip.at = at; XR.tip.txt = txt; labelRedraw(XR.tip); }
-  }
-  if (XR.tipI >= 0 && XR.tip) placeLabelXR(XR.tip, 1, S);
-}
+//#use labelTex labelRedraw labelSprite labelSign dropSprite hideLabelXR placeLabelXR xrLabelH xrTip~3
+// (S2, read by the shared xrTip~3 and xrSceneHit~2) the genes are picked by index in the tower: the tip and a pick hang
+// in its frame; gene i's tip (its symbol and its first two disease groups, or null) and where it is drawn
+const XR_PICK_SET = 'tower';
+function xrTipText(i) { const g = ND.genes[i]; return g ? [g.sym, groupsOf(i).map(k => ND.groups[k].short).slice(0, 2).join(', '), 'tip'] : null; }
+function xrPickAt(i) { return TW().anchors.gene(i); }
 
 // ------------------------------------------------------ picking a gene --
 // The gene nearest a ray given in the world's own coordinates (explore mode, tower on show); a ray that has not moved,
@@ -65,20 +51,7 @@ function xrReleaseScene(c, p) {
 }
 //#use xrGrab
 function xrGrabScene() { return xrLife(); }   // standing inside the tower: life size round you
-//#use _gq carry xrCarryScene xrResize xrPoint
-// the scene counts as a ball around the view's target; a gene counts if the ray passes close
-function xrSceneHit(c) {
-  const oL = _xa.copy(c.o).applyMatrix4(_xinv), dL = _xb.copy(c.d).transformDirection(_xinv);
-  _xc.copy(oL).sub(XR.target);
-  const b = _xc.dot(dL), disc = b * b - (_xc.lengthSq() - XR.hitR * XR.hitR);
-  const t = disc > 0 ? -b - Math.sqrt(disc) : -1;
-  const i = pickRay(oL, dL);
-  if (!(t > 0 || i >= 0)) return null;
-  if (i >= 0) { const q = TW().anchors.gene(i); _xp.set(q[0], q[1], q[2]).applyMatrix4(TW().group.matrix); }
-  else _xp.copy(dL).multiplyScalar(t).add(oL);
-  _xp.applyMatrix4(GL.world.matrixWorld);
-  return { kind: 'globe', i, point: _xp.clone() };
-}
+//#use _gq carry xrCarryScene xrResize xrPoint xrSceneHit~2
 //#use xrDrag xrSticks _xUp xrBegin xrPosed xrPointed xrUpdate xrExtraAlpha
 // ---------------------------------------------------------- explore glue --
 function xrClickGene(i) {
@@ -92,9 +65,10 @@ function xrPickSuggestion(i) {
 }
 // Stand inside: in the headset the tower is shown at about life size around you, centred where you stand
 function xrRoom(on) { XR.room = on; }
-// how close the headset may zoom: as close as the scene's own closest view, else 0.9 (closer, the scene would surround your head)
-const xrMinD = () => (XR.room ? 0.05 : Math.min(0.9, ...Object.values(GL.sets[X.scene].cam || {}).map(v => +v[2] || 9)));
-//#use xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOn
+// (S2, read by the shared xrMinD) standing inside (as the page has it: XR.room), the headset zooms to 5 cm; else 0, the
+// shared law (as close as the scene's own closest view, else 0.9)
+function xrMinNear() { return XR.room ? 0.05 : 0; }
+//#use xrMinD xrZoom xrMsg xrStart xrOnReset xrEnterScene xrOn
 // a headset session begins: inside the tower as the page has it
 xrOn('enter', () => { XR.room = !!X.room; });
 //#use xrOnEnter
