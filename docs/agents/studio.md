@@ -57,11 +57,11 @@
   - 1602: The ghost, Pause and placing what moves (5.4 KB)
   - 1651: A model's timeline (4.0 KB)
   - 1689: As it moves: clip by distance (3.8 KB)
-- 1721: Editing, performance and saving (76.6 KB)
+- 1721: Editing, performance and saving (76.8 KB)
   - 1723: Nothing see-through while editing (3.1 KB)
   - 1753: Performance (4.6 KB)
   - 1795: Editing without the cost (2.7 KB)
-  - 1821: Frame time while editing (v242) (48.7 KB)
+  - 1821: Frame time while editing (v242) (48.8 KB)
   - 2281: Editing (11.2 KB)
   - 2381: The panes (5.3 KB)
   - 2430: Saving (1.1 KB)
@@ -2154,7 +2154,7 @@ Since networks-v288 (step E2b) the studio takes 137 parts (`node tools/studio/bu
     hidden. `xrWarm` compiles with the scene's lights beside its objects, and `warmEdit` adds the labels' sprite and sign
     materials to what it compiles a frame at a time in a session. Headless, per hover or selection change (bliss-xp, 162
     items): one program linked and one deleted before, none now.
-  - Words measured once (`textW`, `TXW`, `e9_panels.js`): widths remembered by the canvas's font and the words, forgotten
+  - Words measured once (`textW`, `TXW`, `e9_panels.js`; since v289 the shared part `vfont` in `tools/engine/e6_panels.js`): widths remembered by the canvas's font and the words, forgotten
     when a font loads (`document.fonts` `loadingdone`) and past 20,000; `fitText` cuts by halving (the same cut as the old
     loop from the end, which it runs should a longer start fit after a shorter one did not). Headless, `measureText` a
     selection change: about 1,090 (1,600 on the first 40 items) before, about 34 now. The 162 Item cards painted are
@@ -2194,12 +2194,12 @@ Since networks-v288 (step E2b) the studio takes 137 parts (`node tools/studio/bu
   new size with its mipmaps (0.6 to 1.2 ms of script). With the panel and labels off, cycle still missed 33 in 20 s (about
   1.6 a selection: the press's own frame, `pressItem` 0.9 to 1.7 ms and the looks gathered again for `STU.sel`).
 - **What v256 changed** (untested on the Quest until the bench measures it):
-  - Fonts known, not read (`setFont`, `fontOf`, `textW`, `e9_panels.js`): every `ctx.font` of the panels, the colour
+  - Fonts known, not read (`setFont`, `fontOf`, `textW`, `e9_panels.js`; since v289 the shared part `vfont`): every `ctx.font` of the panels, the colour
     picker's block and the labels goes through `setFont`, which keeps the string on the context (`__vf`, with the canvas's
     size then); `textW` keys its memo on that (a map a font, no concatenation). A font set any other way (the context's own
     setter, which `setFont` tags), `ctx.restore()` and a resize forget it, and `textW` reads `ctx.font` once as before: never
     a wrong width. `vfont` hands back the same string for the same size and weight.
-  - Wraps remembered (`wrapLines`, `TXW.w`): by font, width and words, so the dry pass and the drawing share them and a
+  - Wraps remembered (`wrapLines`, `TXW.w`; since v289 the shared part `wrapLines`): by font, width and words, so the dry pass and the drawing share them and a
     second visit wraps nothing; frozen, past 3,000 forgotten, cleared with the widths (also at the headset's font check).
     A line's width is its words' widths and a space's added up; only within `WRAP.m` (3 px) of the limit is the line
     measured whole. Headless (bliss-xp, 162 items, a selection change): `ctx.font` read about 1,090 times before, none

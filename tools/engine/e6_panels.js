@@ -30,6 +30,9 @@ const vfont = (px, w) => {
 // and tools/packages/check.mjs refuses it. TXW.on: the bench's switch engine.text, read at each panelTick and labelPaint
 // (0: every font set and every width measured, wrapLines and fitText as before v289, for an A/B on the headset). TXW.stats
 // counts while TXW.count is set: font sets asked and skipped, widths asked and remembered, wraps asked and remembered.
+// (Belt and braces, each alone enough as tools/engine/fontsame.mjs found: the canvas size kept with the font, besides the
+// width and height setters; the loadingdone clear, besides xrEnterScene's and the home's. The shell takes a story's
+// loadingdone listener back with its other listeners when the story goes: HOST_REC in index.html.)
 const TXW = { m: new Map(), n: 0, w: new Map(), wn: 0, on: 1, count: 0, stats: { fontAsk: 0, fontSkip: 0, widthAsk: 0, widthHit: 0, wrapAsk: 0, wrapHit: 0 },
   clear: () => { TXW.m.clear(); TXW.n = 0; TXW.w.clear(); TXW.wn = 0; } };
 if (typeof document !== 'undefined' && document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', TXW.clear);
@@ -104,9 +107,10 @@ function textW(ctx, s, fk) {
 // A line's width worked out as its words' widths and a space's added up; only where that sum is within WRAP.m px of the
 // limit is the whole line measured (the sum is not exact where a font kerns across a space), so the breaks are the same as
 // measuring every line. Only for a text all of whose characters are in WRAP.safe (Latin, Greek, Cyrillic, punctuation,
-// symbols: no joiners, combining marks or other scripts, whose words shape apart differently); any other text, and a cut
+// symbols: no joiners, combining marks or other scripts, whose words shape apart differently, and no soft hyphen, which
+// before an ellipsis kerns narrower than none, so a longer cut can fit where a shorter did not); any other text, and a cut
 // (fitText), are measured as before v289
-const WRAP = { m: 3, safe: /^[\s -~ -ɏͰ-ϿЀ-ӿḀ-ỿ‐-‧‰-⁞⁰-₟₠-₿℀-⏿①-⓿─-➿]*$/ };
+const WRAP = { m: 3, safe: /^[\s -~ -¬®-ɏͰ-ϿЀ-ӿḀ-ỿ‐-‧‰-⁞⁰-₟₠-₿℀-⏿①-⓿─-➿]*$/ };
 //#part cssColor
 const cssColor = s => { const m = /var\(--(\w+)\)/.exec(s || ''); return m ? VC[m[1]] || VC.ink : s || VC.ink; };
 //#part rr

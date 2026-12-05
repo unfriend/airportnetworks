@@ -24238,7 +24238,7 @@ function textW(ctx, s, fk) {
   m.set(s, w); TXW.n++;
   return w;
 }
-const WRAP = { m: 3, safe: /^[\s -~ -ɏͰ-ϿЀ-ӿḀ-ỿ‐-‧‰-⁞⁰-₟₠-₿℀-⏿①-⓿─-➿]*$/ };
+const WRAP = { m: 3, safe: /^[\s -~ -¬®-ɏͰ-ϿЀ-ӿḀ-ỿ‐-‧‰-⁞⁰-₟₠-₿℀-⏿①-⓿─-➿]*$/ };
 const cssColor = s => { const m = /var\(--(\w+)\)/.exec(s || ''); return m ? VC[m[1]] || VC.ink : s || VC.ink; };
 function rr(ctx, x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);
@@ -25297,7 +25297,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'c9495eb0bdaa4a9b';
+const STUDIO_BUILD = 'f960fa99b17c5660';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

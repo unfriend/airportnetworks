@@ -112,8 +112,9 @@
 // e8: xrRecenter's and xrSettings' panel spin, xrGrab's spin start and carry's size-stick spin (the panel spun by the
 // sticks), xrLetGo's re-grip by the other hand, holdSticks' reach cap and axes across a swap, stickWalk's turn re-arming
 // and its panel case, xrSceneRot and xrFace with free moving off (the studio calls
-// xrFace nowhere), labelSend's version check, xrEnded's away picker; e9: wrapLines' measuring near the limit, fitTitle's
-// steps, panelHover's nothing-drawn case, sigHead's header hover, the story dot's fade steps, the item card's lock mark
+// xrFace nowhere), labelSend's version check, xrEnded's away picker; e9: wrapLines' measuring near the limit and fitTitle's
+// steps (shared parts since v289: tools/engine/textsame.mjs tries them), panelHover's nothing-drawn case, sigHead's header
+// hover, the story dot's fade steps, the item card's lock mark
 // (a locked item's card not in view) and the bar's lit playhead (no bar hovered). A change there passes unseen.
 // Never run in the studio, so never reached: what needs AUD (drawMain's Sound button, the sound in sigMain and sigHead,
 // audioSync's work): the studio has no narration and AUD stays null (tools/studio/engine/e10_app.js), so a change there

@@ -1496,7 +1496,9 @@ the headset's `Date.now()` at each stretch's ends, for the helper's GPU rows). `
 `hello.many` (0 to 200 more cubes, default 0), documented in its README as *Switches for the bench*, the test's subject.
 A story that ships a switch says so in its README beside the switch's default.
 The shell's own switch: `home.bands` (`home.js`, v274; default false: a lit Stories card sent whole; true: only its
-outline's bands, v273's way; read each frame), described in `docs/agents/shell.md`.
+outline's bands, v273's way; read each frame), described in `docs/agents/shell.md`. `engine.text` (the shared part `vfont`,
+`tools/engine/e6_panels.js`, v289; default 1: the text memo on; 0: every font set and every width measured, the same
+pixels; read at each `panelTick` and `labelPaint` of every story, the home and the studio's labels).
 
 **23.3 The tool** (R): `node tools/bench/bench.mjs ab <story> <name> <a> <b> [--sec 10] [--rounds 2] [--order abba|abab]
 [--settle 2] [--t s [--play]] [--explore [--tab n]] [--rays sweep] [--view ...] [--hs id] [--no-wait] [--dry]` posts one
