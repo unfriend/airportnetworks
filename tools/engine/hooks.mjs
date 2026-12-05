@@ -84,6 +84,11 @@ export const STATED = {
   XR_TABS: 'an object of optional fields: px the tabs\' font size (24), inset the underline\'s inset (10), gap from the tabs to the pane (88), foot the room under the pane (34), name(n) a tab\'s label (the name in TABS) (drawExplorePane; lbi px 26, inset 12, gap 92; pass name T, foot 108)',
   storyElDrawn: 'a function (P, el, b): told after each element of the story pane with its band of rows (drawStoryPane; robots notes a line with live numbers, liveBlock)',
   drawStoryEnd: 'a function (ctx, P, x, y, W): drawn under the story pane\'s last element at y (drawStoryPane; robots its room setup)',
+  // (S6, builder B: placing; read by xrPlace every frame in a headset and by xrStandIn while the scene stands inside)
+  xrSize: 'a function (d): the scene\'s scale for the view\'s distance d, before XR.size (xrPlace; unstated: XR.baseR x clamp((3.6 / d)^0.85, 0.12, 10); cdk5 its map\'s law, XR_UNIT in the story, in explore x clamp((d0 / d)^0.6, 0.3, 6))',
+  xrHitR: 'a function (d): the ray\'s ball round the target, in scene units (xrPlace; unstated: 1.15 d / 3.6; cdk5 its map\'s reach, xrBound)',
+  xrStand: 'a function (dt): brings the weight of standing inside, XR.inW (0..1), up to date and gives the inside view to stand in, or false (xrPlace, last; xrStandIn then blends the pose; take the part xrStandIn with it; cdk5 its map, whose weight its frame keeps, the exposome its cloud)',
+  XR_IN: 'a number: metres a scene unit while standing inside (xrStandIn; unstated: 1.25; cdk5 and the exposome 1.25)',
 };
 // the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer
 // replaced: take it out, the list only shrinks). Corrected against the tree after S0 and v282 (lbi in the form): the
@@ -95,12 +100,11 @@ export const STATED = {
 // sigFootX). S5 (builder B): the main panel, the tabs and the story pane shared (dive states drawMainFoot, pass xrTitle,
 // drawMainFoot and XR_TABS, lbi XR_TABS with its own pickTab, robots storyElDrawn and drawStoryEnd); pass's scratch vector
 // renamed _xfs in its own text. S6 (builder A, step K): cdk5's own cap gone (the owner, 5 December 2026: no limit near
-// the head, as in the other stories), so cdk5:xrCap is no longer replaced
+// the head, as in the other stories), so cdk5:xrCap is no longer replaced. S6 (builder B): cdk5's and the exposome's
+// placing shared (the engine's xrPlace and xrStandIn; cdk5 states xrSize, xrHitR, xrStand and XR_IN, the exposome xrStand
+// and XR_IN): the list is empty, every story's headset and panel code is the shared parts and the hooks it fills
 export const TODO = {
-  e5_xr: [
-    'cdk5:xrPlace',
-    'exposome:xrPlace',
-  ],
+  e5_xr: [],
   e6_panels: [],
 };
 // the replacements that stay a story's own: { area: { 'story:name': 'reason' } } (later slices add them)
