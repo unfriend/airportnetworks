@@ -14,7 +14,8 @@
 //   fitText at the width of four of its cut forms, 0.01 px either side;
 // - edge cases: empty, spaces only, one word, a no-break space, a soft hyphen, long German compounds, Greek, an emoji
 //   sequence joined by zero-width joiners, a combining accent, a width that is NaN, undefined, Infinity, 0 or negative,
-//   a number as text (one that fits and one that does not), null.
+//   a number as text (one that fits and one that does not), null; soft hyphens, combining marks and other scripts (Chinese,
+//   Devanagari, Arabic, Cyrillic), fitText at the width of every cut form of each edge text, 0.01 px either side.
 // Each new call is made one of three ways in turn: on a context the memo knows (setFont), on that context with its font set
 // directly (ctx.font, the tagged setter), and on a context it has never seen; one call in five is made twice (the memo's
 // answer); one in seven is made again with the memo switched off (TXW.on = 0, as the bench's switch engine.text 0).
@@ -254,6 +255,13 @@ async function fresh() {
       at.add(mw(cO, text.slice(0, text.length - 1) + '…'));
       for (const w of at) for (const d of D) S.one('f', [font, text, w + d]);
     };
+    // every cut form's width, 0.01 px either side (a cut need not get longer as the width grows: a soft hyphen before the
+    // ellipsis kerns narrower than none)
+    S.fitEvery = (font, text) => {
+      if (typeof text !== 'string' || text.length > 120) return;
+      cO.font = font;
+      for (let n = 1; n <= text.length; n++) { const w = mw(cO, text.slice(0, n) + '…'); for (const d of D) S.one('f', [font, text, w + d]); }
+    };
     S.vfontSame = (px, w) => { count('vfont'); if (O.vfont(px, w) !== N.vfont(px, w)) { S.bad = (S.bad || 0) + 1; if (S.diffs.length < 12) S.diffs.push(['vfont', px + ',' + w, O.vfont(px, w), N.vfont(px, w)]); } };
     S.O = O;
   }, [OLD, NEWT]);
@@ -311,10 +319,12 @@ await page.evaluate(([fonts]) => {
   const T = ['', ' ', '   ', 'word', 'Netzwerkmedizin', 'a b c d', 'two words and more words here', 'Soft­hyphen­ated words in a line',
     'Die Geschwindigkeitsbegrenzungsverordnung und die Donaudampfschifffahrtsgesellschaftskapitänsmütze', 'Rindfleischetikettierungsüberwachungsaufgabenübertragungsgesetz',
     'α-synuclein and β-catenin bind μ-opioid receptors', '👩‍👩‍👧‍👦 a family of four 👨‍💻 at work', 'café café naïve naïve', 'AVAVAVAV TATATA WAWAWA Yo To Ty',
-    'line\none\ttab', '…', 'x'.repeat(300), 'word '.repeat(80)];
+    'line\none\ttab', '…', 'x'.repeat(300), 'word '.repeat(80),
+    '*=   Post-Transcriptional den cell_focus a\u00adb\u00adc', 'a\u00adb\u00adc\u00add AV\u00adAV', 'cafe\u0301 nai\u0308ve re\u0301sume\u0301 Ka\u0308se',
+    'Netzwerk 网络医学 疾病模块', 'नेटवर्क चिकित्सा शब्द', 'شبكة الطب الحيوي', 'Сеть белков и генов', 'AVA To Ty Yo WA LT P. F. V.'];
   const W = [NaN, undefined, Infinity, -Infinity, 0, -5, 1, 12.5, 80, 200, 1e6];
   for (const t of T) for (const w of W) { S.one('w', [f, t, w]); S.one('w', [fb, t, w]); S.one('f', [f, t, w]); S.one('f', [fb, t, w]); S.one('b', [t, w, 25, 32, 400, 2]); S.one('t', [t, w, 30, 36, 700, 22, true]); }
-  for (const t of T) { S.wrapAround(f, t, 150); S.fitAround(f, t, 150); S.fitAround(fb, t, 90); }
+  for (const t of T) { S.wrapAround(f, t, 150); S.fitAround(f, t, 150); S.fitAround(fb, t, 90); for (const ff of [f, fb, O.vfont(22.5)]) S.fitEvery(ff, t); }
   for (const v of [12345, 5, 0, -1.5, true, null, undefined, NaN]) for (const w of [NaN, undefined, 1000, 30, 3, 0]) { S.one('f', [f, v, w]); S.one('w', [f, v, w]); S.one('b', [v, w, 25, 32, 400, 2]); }
   S.one('t', [12345, 40, 30, 36, 700, 22, false]); S.one('t', [12345, 1000, 30, 36, 700, 22, false]);
   for (const [px, w] of fonts) S.vfontSame(px, w);
