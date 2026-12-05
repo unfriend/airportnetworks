@@ -1115,7 +1115,7 @@ narration heard from out of the circle, the locks and the People toggle in use.
   every piece that differs at all: those are the next step (`docs/agents/studio.md`, "Shared engine parts").
 - A studio that could be taken out of the app as a module of its own was designed the same day and not built: the
   owner leans to keeping it part of the app ("maybe we can just make it a part of it for good").
-- networks-v288 (step E2b, 5 December 2026): 15 of 38 pieces moved, so the studio takes 138 parts, 23 more than after E0.
+- networks-v288 (step E2b, 5 December 2026): 15 of 38 pieces moved, so the studio takes 137 parts, 22 more than after E0.
   A proof of its own came first (`tools/studio/same.mjs`, step E2a); six stated names were added to the shared session and
   main-panel parts (`xrRecenterRoom`, `xrDragEnd`, `xrFloor`, `xrFontsIn`, `xrFreshHome`, `xrModeBtn`), each with the old
   behaviour as the default. Both studio proofs and the stories' proofs show 0 differences, so nothing a person notices

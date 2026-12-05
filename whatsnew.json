@@ -3,8 +3,9 @@
   "date": "2026-12-05",
   "new": [
     "Nothing you can see or hear has changed.",
-    "The studio's headset and panel code now takes 22 more parts from the one copy the stories share, 137 in all.",
-    "Among them: how the studio places its scene round you, Recenter, how a headset session starts, is taken over and starts again for a new wearer, letting go of the trigger, and the main panel's card.",
+    "The studio now takes more of its headset and panel code from the one copy the stories share: 137 pieces, 22 more than before.",
+    "Among them: how the studio places its scene round you, Recenter, how a headset session starts and is taken over from a story, starting again for a new wearer, letting go of the trigger, and the main panel's card.",
+    "Some pieces stay the studio's own: where its version is the faster one, or where the shared one would change when things load.",
     "The shared code gained six small switches that only the studio uses; every story behaves as before."
   ],
   "test": [
