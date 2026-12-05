@@ -89,6 +89,12 @@ export const STATED = {
   xrHitR: 'a function (d): the ray\'s ball round the target, in scene units (xrPlace; unstated: 1.15 d / 3.6; cdk5 its map\'s reach, xrBound)',
   xrStand: 'a function (dt): brings the weight of standing inside, XR.inW (0..1), up to date and gives the inside view to stand in, or false (xrPlace, last; xrStandIn then blends the pose; take the part xrStandIn with it; cdk5 its map, whose weight its frame keeps, the exposome its cloud)',
   XR_IN: 'a number: metres a scene unit while standing inside (xrStandIn; unstated: 1.25; cdk5 and the exposome 1.25)',
+  // (E2b: the studio, which takes the shared session parts; no story states these, the shared lines are the default)
+  xrRecenterRoom: 'a function: Recenter at a placing station, before the room\'s recenter (xrRecenterAsk; unstated: nothing; the studio its stick walk back)',
+  xrDragEnd: 'a function (r): a drag on the panel let go, its region given (xrRelease; unstated: nothing; the studio its colour picker\'s end, r.end)',
+  xrFloor: 'a function (session): once the session is set (xrStart) or taken over (xrAdopt) (unstated: nothing; the studio asks for the session\'s local floor)',
+  xrFontsIn: 'a function: the fonts are in, after XR.fontOK is set (xrEnterScene; unstated: nothing; the studio clears its text widths, TXW)',
+  xrFreshHome: 'a function: a new wearer, in place of xrLifeHome (xrFreshStart; unstated: xrLifeHome(); the studio xrLost, its walk kept)',
 };
 // the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer
 // replaced: take it out, the list only shrinks). Corrected against the tree after S0 and v282 (lbi in the form): the

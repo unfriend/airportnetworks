@@ -115,7 +115,7 @@ function xrCap(R0, gx, gy, gz, dt) {
 // it again (anchored: Place again); at a station in a shared room the station's scene and panel go back where the story
 // puts them instead, for everyone at its circle (the shell's HOST.room.recenter, refused while its story is locked)
 function xrRecenterAsk() {
-  if (HOST.room && HOST.room.recenter && HOST.room.placing && HOST.room.placing()) return HOST.room.recenter();
+  if (HOST.room && HOST.room.recenter && HOST.room.placing && HOST.room.placing()) { if (typeof xrRecenterRoom === 'function') xrRecenterRoom(); return HOST.room.recenter(); }   // (the studio's xrRecenterRoom: its stick walk back first)
   if (HOST.anchor.on) HOST.anchor.again();
   XR.needRecenter = true;
   return true;
@@ -548,7 +548,7 @@ function xrRelease(c) {
   c.press = null;
   if (!p) return;
   if (p.kind === 'panel') {
-    if (p.r.drag) return;
+    if (p.r.drag) { if (typeof xrDragEnd === 'function') xrDragEnd(p.r); return; }   // (the studio's xrDragEnd: a drag's own end, its colour picker's)
     const h = c.hover;
     if (h && h.kind === 'panel' && h.P === p.P) {
       const r = h.P.at(h.x, h.y);
@@ -978,6 +978,7 @@ async function xrStart(mode) {
     await GL.renderer.xr.setSession(session);
     const ref = GL.renderer.xr.getReferenceSpace();
     if (ref && ref.addEventListener) ref.addEventListener('reset', xrOnReset);
+    if (typeof xrFloor === 'function') xrFloor(session);   // (the studio's xrFloor: the session's local floor asked for)
   } catch (err) {
     console.error(err);
     xrMsg('Could not start the headset view: ' + (err && err.message ? err.message : err));
@@ -1017,7 +1018,7 @@ function xrEnterScene() {
   for (const L of [...ST.labels, ...LBL.sets, ...LBL.extra]) L.el.style.opacity = 0;
   if (document.fonts && !XR.fontOK) {
     Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => {
-      XR.fontOK = 1;
+      XR.fontOK = 1; if (typeof xrFontsIn === 'function') xrFontsIn();   // (the studio's xrFontsIn: its text widths measured again)
       [...ST.labels, ...LBL.sets, ...LBL.extra].forEach(dropSprite);
     }).catch(() => {});
   }
@@ -1068,7 +1069,7 @@ function xrFreshStart() {
   XR.kbd.open = false; XR.kbd.q = '';
   for (const c of XR.ctrls) { c.press = null; xrLetGo(c); c.wantPress = false; }
   XR.pSpin = 0;   // (a new wearer's panel carry starts with no spin of the last wearer's, in a room too: v270 review)
-  xrLifeHome();
+  if (typeof xrFreshHome === 'function') xrFreshHome(); else xrLifeHome();   // (the studio's xrFreshHome in place of its walk going home)
   // in a shared room the story and its place stay (at its station the room's clock and state go on applying; away from
   // one a new wearer walks up to a station: no Stories screen in a room)
   if (HOST.collab.mine() || xrRoomOnly()) { lastNow = 0; return; }
@@ -1096,6 +1097,7 @@ function xrAdopt() {
   }
   const ref = GL.renderer.xr.getReferenceSpace();
   if (ref && ref.addEventListener) ref.addEventListener('reset', xrOnReset);
+  if (typeof xrFloor === 'function') xrFloor(XR.session);   // (the studio's xrFloor, as in xrStart)
 }
 //#part xrEnded
 function xrEnded() {
