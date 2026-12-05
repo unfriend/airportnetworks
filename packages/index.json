@@ -74,14 +74,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "lbi.int",
-      "needs": 270,
-      "fp": "c95dfdf3ae361822",
-      "bytes": 6019188,
+      "needs": 282,
+      "engine": 1,
+      "fp": "321fd6a42b79dd9e",
+      "bytes": 5850622,
       "files": {
         "audio/narration.mp3": "3845dddd3829424b",
-        "main.js": "64ab77bc582e4e1c",
+        "main.js": "11c50aa4684cc110",
         "minis.js": "c8a81245a10692e4",
-        "story.json": "bdce97c727c662e3"
+        "story.json": "a8ffff0624efdce3"
       }
     },
     {

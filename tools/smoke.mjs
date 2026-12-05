@@ -15697,7 +15697,7 @@ if (runs('engine')) {
     try {
       await ep.goto(base + 'index.html?nosw' + (PLAIN ? '#' + PLAIN + '&t=0' : ''));
       const built = k => ep.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), k, { timeout: 180000 });
-      if (PLAIN) await built(PLAIN); else await ep.waitForFunction(() => !!(self.HOST && HOST.packages && HOST.packages.get('airports')), null, { timeout: 60000 });
+      if (PLAIN) await built(PLAIN); else await ep.waitForFunction(() => typeof HOST !== 'undefined' && !!(HOST.packages && HOST.packages.get('airports')), null, { timeout: 60000 });   // (HOST is the page's const, never self.HOST)
       const asked = () => ep.evaluate(() => performance.getEntriesByType('resource').filter(e => /\/engine\.js(\?|$)/.test(e.name)).length);
       // 1. a story without engine: engine.js neither loaded nor fetched
       const one = await ep.evaluate(k => ({ engine: !!HOST.engine, loaded: HOST.mods.loaded(), plain: (HOST.packages.get(k) || {}).engine, air: (HOST.packages.get('airports') || {}).engine }), PLAIN);
@@ -15789,7 +15789,7 @@ if (runs('engine')) {
       await p5.route(/\/engine\.js(\?|$)/, r => r.fulfill({ status: 404, body: 'gone' }));
       await p5.goto(base + 'index.html?nosw' + (PLAIN ? '#' + PLAIN + '&t=0' : ''));
       if (PLAIN) await p5.waitForFunction(k => HOST.curKey === k && HOST.cur && HOST.cur.peek('LOAD.done'), PLAIN, { timeout: 180000 });
-      else await p5.waitForFunction(() => !!(self.HOST && HOST.packages && HOST.packages.get('airports')), null, { timeout: 60000 });
+      else await p5.waitForFunction(() => typeof HOST !== 'undefined' && !!(HOST.packages && HOST.packages.get('airports')), null, { timeout: 60000 });
       const five = await p5.evaluate(async () => { await HOST.start('airports'); return { line: (document.getElementById('ldLine') || {}).textContent || '', busy: !!HOST.busy, failed: HOST.mods.failed('engine') }; });
       if (!/Could not load the airports story/.test(five.line) || five.busy || !five.failed) out.push(`5. engine.js a 404: ${JSON.stringify(five)}`);
       await p5.unroute(/\/engine\.js(\?|$)/);
