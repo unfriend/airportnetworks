@@ -121,7 +121,7 @@ keeps exactly what it does, written down as a number, a switch or a function the
 line: shell.md, "What a story states and what it hears"), or a moment it hears; a piece that cannot be shown exact stays
 the story's own and is listed. `tools/engine/hooks.mjs`'s `TODO` list is the manifest of what is left: each slice takes
 its pairs out of it (or moves one to `OWN` with its reason), and `--check` fails while a listed pair is gone but still
-listed. After S1 it holds 48 pairs (e5 and e6).
+listed. After S1 it holds 48 pairs (e5 and e6), after S2 35.
 
 - **S1, the contract and the proof tools** (done, no shell file changed, `needs` 282): lbi in the form; `hooks.mjs`
   (what a story fills, states and hears, and the typeof check), `progdiff.mjs` (a story's whole program against a base,
@@ -130,11 +130,24 @@ listed. After S1 it holds 48 pairs (e5 and e6).
   shared code: seven stories hear `'enter'` and two `'end'` through `xrOn`; flock, robots and the tutorial fill
   `xrPlaceLife`; cdk5's `_xX`, lbi's `KROWS` and mutation's `stats` taken as parts. Proof: progdiff shows only the moved
   lines, xrsame `--exact` and panelsame 0 values differ over all 25 openable stories.
-- **S2, picking, the nearest view, stars and reset** (cdk5, endo, nmd, pet, lbi, robots, tutorial; a shell release):
-  `xrMinD` with `XR_PICK_SET`, `XR_MIN_SKIP` and `xrMinNear`; `xrTip` and `xrBallHit` read `XR_PICK_SET`; variants
-  `xrStars~3`, `xrStars~4`, `xrSceneHit~2`, `xrTip~3`; `xrOnReset(ev)` with `xrOn('reset')` (robots). Proof: progdiff,
-  xrsame base to new and `--b-texts` 0 differ (sticks, Zoom, reset, cdk5's scene switch, the tip), hooks `--check`, the
-  seven smoke blocks with engine, stated and 'stick moving'. On the Quest: nothing needed (no per-frame change).
+- **S2, picking, the nearest view, stars and reset** (done, v283, a shell release; the seven `needs` 283, the rest 282):
+  `xrMinD` reads `xrMinNear()`, then `XR_NEAREST`, then the closest view of `XR_MIN_SET`'s set (else `X.scene`'s) without
+  `XR_MIN_SKIP`; `xrTip` and `xrBallHit` read `XR_PICK_SET`; new variants `xrTip~3` and `xrSceneHit~2` (index pickers,
+  needing `pickRay`, `xrPickAt`, `xrTipText`: hooks.mjs `VARIANT_NEEDS`), `xrStars~3` (the tutorial's) and `xrStars~4`
+  (robots'); `xrOnReset(ev)` sets `XR.needRecenter`, then calls `xrOn('reset')`'s listeners (robots). Moved: cdk5
+  (`XR_PICK_SET`, `XR_MIN_SET` `'net'`, `XR_MIN_SKIP` `'inside'`), endo, nmd and pet (`xrMinNear`: 5 cm life size), lbi
+  and nmd (the index variants), robots (the reset and `xrStars~4`), the tutorial (`xrStars~3`). One change from the plan:
+  `XR_MIN_SET`, a name of its own, since lbi's and nmd's nearest view reads `X.scene`'s set, not the pick's. Nothing went
+  to `OWN`; lbi's and nmd's `xrReleaseScene` stay in `TODO` for S3. Also in v283: the start page loads `engine.js` once
+  while idle (`HOST.engineIdle`), so the first story opens no slower (shell.md, "Stories put together when they open").
+  Proof: xrsame extended first (the tip across its 100 ms rule, `xrMinD` for every scene, Zoom from every view, the
+  stars from a dirty state in VR and AR, the reset from a dirty state with four events; base against base 0, deliberate
+  changes reported); progdiff (cdk5, endo, pet 17 lines, nmd 23, lbi 21, robots 7, tutorial 2; the others 16, flock 2:
+  the shared parts' lines); xrsame `--exact` base to new and `--b-texts` 0 differ in all 25 openable stories (46,476
+  values); panelsame 0 differ; hooks `--check`; the stories' smoke blocks, engine, stated, free head ('stick moving'
+  fails as on the base: it looks for the `xrWalking` line in each `main.js`, which since the form comes from
+  `engine.js`). On the Quest: nothing needed (no per-frame change); the first story's opening time is measured after
+  the push.
 - **S3, scene moments by kind** (dive, pass, lbi, nmd, flock, robots, tutorial; a shell release): `xrPressScene`,
   `xrReleaseScene` and `xrDrag` dispatch to `xrPressOwn`, `xrReleaseOwn`, `xrDragOwn` and `xrClick`, the stories' code
   moved verbatim into those. Proof: progdiff, xrsame's press table (c.press, orbit, X, the call log) 0 differ, the smoke

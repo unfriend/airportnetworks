@@ -248,7 +248,7 @@ the second: cdk5, dive, endo, exposome, flock, landing, nmd, pass, pet, ppicell,
 whose kit's head comment of its own became the shared kit's (its program differs from its old `main.js` by that comment
 line and two blank lines). No built story is built whole any more.
 
-### What a story fills, states and hears (slice S1)
+### What a story fills, states and hears (slices S1 and S2)
 
 A story put together when it opens changes what the shared headset code (`tools/engine/e5_xr.js`) and panel code
 (`e6_panels.js`) do for it in three ways, never by replacing a part it does not mean to (the owner, 4 December 2026:
@@ -261,13 +261,24 @@ every story gets a better part with no change on its side):
   h)` (the grip on the scene, true when the story took it), `xrCarryScene` (the scene while carried), `xrSticks()`
   (whether the thumbsticks spin and zoom now), `xrTip` (the tip at what the ray points at), `xrPosed(frame, ref, pose)`
   (after the head's pose each frame), `xrPointed(frame, ref)` (after the rays have pointed), `xrMinD()` (how close the
-  headset may zoom), `xrStars(on)` (the stars in the headset; `xrStars~2`: none). e6_panels: `drawScenesPane`,
+  headset may zoom), `xrStars(on)` (the stars in the headset; `xrStars~2`: none, a sky or room of the story's own;
+  `xrStars~3`: faint in VR, none in AR or on the page, the tutorial; `xrStars~4`: no stars at all, robots). e6_panels: `drawScenesPane`,
   `drawExplorePane`, `drawFootX` (the footer's buttons in explore mode), `numRow`, `xrHint`.
 - It states a value the parts read: `XR_NEAREST` (a number, the view's distance: `xrMinD` gives it, the sticks and Zoom
   stop there, `xrPlace` places explore mode no nearer), `XR_FARTHEST` (a number: the sticks and Zoom stop there; else
-  40), `XR_DRAG_LAT` (a flag: a globe, turned east-west over max(0.3, cos(latitude))). Later slices add names.
-- It hears a moment: `xrOn('enter', fn)` (a headset session begins, after `xrEnterScene`'s own lines) and `xrOn('end',
-  fn)` (it is over, after `xrEnded`'s), with the part `xrOn` taken; the listeners live on the story's `XR`.
+  40), `XR_DRAG_LAT` (a flag: a globe, turned east-west over max(0.3, cos(latitude))); since S2 (v283) `XR_PICK_SET` (a
+  set key: where `xrTip` hangs the tip, `xrBallHit` places a pick and `xrTip~3` and `xrSceneHit~2` look one up; else
+  `X.scene`), `XR_MIN_SET` (a set key: whose views `xrMinD` takes the closest of; else `X.scene`'s), `XR_MIN_SKIP` (a view
+  name `xrMinD` leaves out) and the function `xrMinNear()` (the story's own nearest distance now, 0 for none: `xrMinD`
+  gives it first, then `XR_NEAREST`, then the closest view). Later slices add names.
+- It takes a variant that needs names of its own (hooks.mjs `VARIANT_NEEDS`; `--check` fails a story that takes one and
+  does not declare them): `xrTip~3` and `xrSceneHit~2`, for a story that picks by index (lbi, nmd), need `pickRay(o, d)`
+  returning an index (-1 for none), `xrPickAt(i)` (where pick i is in its set's frame) and `xrTipText(i)` (the tip's
+  lines, or null).
+- It hears a moment: `xrOn('enter', fn)` (a headset session begins, after `xrEnterScene`'s own lines), `xrOn('end', fn)`
+  (it is over, after `xrEnded`'s) and, since S2, `xrOn('reset', fn)` (the reference space was reset: the shared
+  `xrOnReset(ev)` sets `XR.needRecenter` and then calls `fn(ev)`; robots), with the part `xrOn` taken; the listeners live
+  on the story's `XR`.
 The typeof rule: a part reads a stated name only with `typeof <name>` on the same line and its default inline
 (`typeof XR_NEAREST === 'number' ? XR_NEAREST : ...`; a function: `typeof f === 'function' ? f(...) : ...`), because
 `assemble()` pastes only the parts a story names (an older text on a newer `engine.js` would miss a default kept as a part
@@ -277,7 +288,8 @@ stated value a top-level `const` no part reads at top level.
 shrinks; `OWN`: those that stay a story's own, each with its reason; `VARIANT_NEEDS`: a variant part's contract) and
 checks it: `node tools/engine/hooks.mjs [key ...] [--check]` prints each story's replaced names as hook, todo, own or NEW;
 `--check` (in `tools/engine/all.mjs --check`) fails on a TODO or OWN pair no longer replaced and on a part's line that reads
-a stated name without `typeof`; a NEW replacement only warns, and `check.mjs` prints a package's list as a note.
+a stated name without `typeof`, and on a story that takes a variant of `VARIANT_NEEDS` without declaring a name it needs;
+a NEW replacement only warns, and `check.mjs` prints a package's list as a note.
 
 A hand-written package is allowed too: `main.js` written by hand, no `src/` build (`src/` is optional; the checks are
 the same, on `main.js` itself). Edit `main.js`, then `node tools/packages/scan.mjs`. A `src/` may still hold miniatures'

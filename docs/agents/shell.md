@@ -1,55 +1,55 @@
 # The shell
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 59: The font, the story list and the cards (7.7 KB)
-- 128: Starting a story: listeners and the renderer (5.9 KB)
-  - 148: The headset's eyes are the shell's (v228) (4.7 KB)
-- 194: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
-- 245: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 260: Stories put together when they open (the engine in the shell, v276) (18.6 KB)
-  - 375: What a story states and what it hears (v277) (6.5 KB)
-- 440: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 485: Loading, and taking over a headset session (3.1 KB)
-- 517: The start screen and the address (25.9 KB)
-- 751: Repeat and the slideshow (3.6 KB)
-- 789: Placement in the headset (4.4 KB)
-- 832: Labels, cards, free moving and subtitles (3.9 KB)
-- 869: The frame rate and the refresh rate (4.6 KB)
-- 911: Automatic quality (4.0 KB)
-- 949: Sharp text: the modes (4.0 KB)
-- 989: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 1043: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1069: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1124: Moving with the sticks (5.3 KB)
-- 1174: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1221: The sticks while carrying (v270) (6.2 KB)
-- 1279: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1366: Focus mode (3.4 KB)
-- 1398: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1457: Panels per story (1.4 KB)
-- 1478: Developer mode (`HOST.dev`) (4.5 KB)
-- 1521: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1602: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1647: The two sound switches and the narration switch (4.4 KB)
-- 1700: What plays when, and the background (2.3 KB)
-- 1733: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1766: Sounds inside the stories (phase 2) (4.5 KB)
-- 1808: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 1859: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 1922: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 1953: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 1985: Run logs (*Record a run*) (7.0 KB)
-  - 2050: Reading notes in a headset (v148) (2.4 KB)
-- 2076: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2206: The headset bench (`HOST.bench`, `bench.js`, v232) (25.3 KB)
-- 2440: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2484: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2549: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2593: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2680: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2746: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2854: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 2945: From CLAUDE.md (6.1 KB)
+- 59: The font, the story list and the cards (7.8 KB)
+- 129: Starting a story: listeners and the renderer (5.9 KB)
+  - 149: The headset's eyes are the shell's (v228) (4.7 KB)
+- 195: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
+- 246: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 261: Stories put together when they open (the engine in the shell, v276) (22.3 KB)
+  - 384: What a story states and what it hears (v277) (9.3 KB)
+- 476: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 521: Loading, and taking over a headset session (3.1 KB)
+- 553: The start screen and the address (25.9 KB)
+- 787: Repeat and the slideshow (3.6 KB)
+- 825: Placement in the headset (4.4 KB)
+- 868: Labels, cards, free moving and subtitles (3.9 KB)
+- 905: The frame rate and the refresh rate (4.6 KB)
+- 947: Automatic quality (4.0 KB)
+- 985: Sharp text: the modes (4.0 KB)
+- 1025: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 1079: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1105: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1160: Moving with the sticks (5.3 KB)
+- 1210: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1257: The sticks while carrying (v270) (6.2 KB)
+- 1315: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1402: Focus mode (3.4 KB)
+- 1434: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1493: Panels per story (1.4 KB)
+- 1514: Developer mode (`HOST.dev`) (4.5 KB)
+- 1557: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1638: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1683: The two sound switches and the narration switch (4.4 KB)
+- 1736: What plays when, and the background (2.3 KB)
+- 1769: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1802: Sounds inside the stories (phase 2) (4.5 KB)
+- 1844: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 1895: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 1958: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 1989: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2021: Run logs (*Record a run*) (7.0 KB)
+  - 2086: Reading notes in a headset (v148) (2.4 KB)
+- 2112: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2242: The headset bench (`HOST.bench`, `bench.js`, v232) (25.3 KB)
+- 2476: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2520: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2585: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2629: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2716: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2782: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2890: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 2981: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -72,7 +72,8 @@ repeat the above (the `sfxCue`, `sfxHold`, `sfxAct` and `sfxLive` line, the narr
   owner, 26 November 2026: "the start page should load nothing in the background, just have the cards there") an address
   with no story (no key, `#stories`, `#experiments`), no place kept (`HOST.live.restoring`), no room (`s`), no `t`,
   `explore` or `arr` starts nothing: the Stories screen over the page's plain background, the loading line gone, no
-  renderer, no story file, narration or miniatures fetched by the page until a card is picked (the service worker's
+  renderer, no story file, narration or miniatures fetched by the page until a card is picked (since v283 only `engine.js`,
+  which runs nothing, once in idle time: "Stories put together when they open", the idle load; the service worker's
   install takes every story's `main.js` and miniatures in the background, v220: `docs/agents/packages.md`); `body.nostory` hides Stories and
   Explore now, and `HOST.closePicker` does nothing while no story has started (`HOST.curKey` empty). With `t`, `explore`
   or `arr` the first story starts as before, and in a room the room decides as before (the first story behind); `index.html` loads `stories/list.js?v=<its fingerprint>`, stamped by
@@ -299,6 +300,14 @@ names a path ending `kit.js`, the studio's and the parked design room's too.
   is the fingerprint of the story's own text, so a live update and the relay's `--watch` compare as before. `start`,
   `swap`, `rerun` and the live swap all go through `HOST.load`. A story without `engine` loads as before and never
   fetches `engine.js`.
+- The idle load (v283, `HOST.engineIdle`): the owner's condition for the form was that opening is no slower, and on the
+  Quest the first story opened after a page load took up to 0.2 s longer, `engine.js` coming with it. So the start page
+  (the branch that starts nothing, above) loads `engine.js` once a page in idle time (`requestIdleCallback`, timeout
+  4 s; a 1.5 s timer where there is none) through `HOST.mods.load('engine')`, the load `HOST.loadLate` waits on: a story
+  picked while it runs waits on that load, not a second one, and one picked before it ran loads it itself as before.
+  Skipped while a headset session runs, a story loads or one is open (it then comes with the first story, as before). A
+  failed fetch tells the user nothing (a console warning) and `HOST.loadLate` asks again at once. No listener, no
+  switch; an address that opens a story never takes this path.
 - The refusal: no `engine.js` (offline before it was cached, another release's file, which `HOST.mods` refuses), or
   one whose `api` is below the story's `engine`, is *The <title> story needs a newer version of the app*, as for any
   story too new; the page stays usable. An older shell (before 276) never tries: `needs` refuses the card.
@@ -397,7 +406,9 @@ owner for airports, proteins and spatial (the three alike), who since v277 repla
   `X.room`), pass (the sea's `lifeOff`, `lifeTo`, `lifeAt` back to none), pet (`XR.room` from `X.life`), robots (`XRR`
   read afresh) and the tutorial (its floor found afresh, `XRF`); robots (the model living room, `XRR` cleared, the player
   put back) and the tutorial (`XRF.y` null) hear `'end'`, with the plain `xrOnEnd` (not `xrOnEnd~2`, whose `XR.cap = 0`
-  would be new for them). No story declares its own `xrOnEnter` or `xrOnEnd` any more.
+  would be new for them). No story declares its own `xrOnEnter` or `xrOnEnd` any more. Since slice S2 (v283) a third
+  name, `'reset'` (the reference space was reset: the shared `xrOnReset(ev)`, after `XR.needRecenter = true`, with the
+  event), heard by robots; no story declares its own `xrOnReset` any more.
 
 All four are read with `typeof` (a story that states none runs exactly as before: `xrsame.mjs` against v276, 0 values
 differ in the 22 stories it can open; `landing` is hidden and was not driven, and nmd's first run had 3 hover-point
@@ -436,6 +447,31 @@ proof, against the commit before the moves: `progdiff.mjs` shows only those line
 robots 29, tutorial 27, flock 20, the shared `xrPlace` text most of it; cdk5 and mutation 0); `xrsame.mjs --exact` over
 all 25 openable stories and `panelsame.mjs` over the same, 0 values differ; the ten stories' smoke blocks and
 `check.mjs --load` pass. hooks.mjs: 0 NEW, the TODO baseline unchanged at 48.
+
+Slice S2 (v283, a shell release: `engine.js` changed; the seven stories whose text changed say `needs` 283):
+picking, the nearest view, the stars and the reset. New stated names, each read with `typeof`:
+- `XR_PICK_SET` (a set key: where `xrTip` hangs the tip, `xrBallHit` places a pick, and `xrTip~3` and `xrSceneHit~2`
+  look a pick up; the tip's id keeps `X.scene`; unstated `X.scene`): cdk5 `'net'`, lbi `'int'`, nmd `'tower'`.
+- `XR_MIN_SET` (a set key: whose views `xrMinD` takes the closest of; unstated `X.scene`'s): cdk5 `'net'` (its
+  `X.scene` names a layout). A name of its own, not `XR_PICK_SET`: lbi's and nmd's nearest view reads `X.scene`'s set
+  (nmd's `motor` scene 0.256, where the tower's views would give 0.9).
+- `XR_MIN_SKIP` (a view name `xrMinD` leaves out; unstated none): cdk5 `'inside'` (standing inside the map).
+- `xrMinNear()` (a function: the story's own nearest distance now, 0 for none; `xrMinD` gives it first, then
+  `XR_NEAREST`, then the closest view): endo (5 cm life size in `syn`), nmd (5 cm life size), pet (5 cm life size in
+  `scan`).
+New variants: `xrTip~3` and `xrSceneHit~2`, for stories that pick by index (lbi, nmd): the same 100 ms rule and kept tip
+as their own; they need the story's `pickRay(o, d)` returning an index (-1 for none), `xrPickAt(i)` (where pick i is in
+its set's frame) and `xrTipText(i)` (the tip's lines, or null), listed in hooks.mjs `VARIANT_NEEDS` (`--check` fails a
+story that takes one and does not declare them). `xrStars~3` (the tutorial's: in VR faint stars, none in AR or on the
+page) and `xrStars~4` (robots': none at all, an empty function), each the story's own text word for word. The heard
+moment `'reset'`: the shared `xrOnReset(ev)` (the reference space's reset listener, added by `xrStart` and `xrAdopt`)
+sets `XR.needRecenter` and then calls each `xrOn('reset', fn)` with the event; robots hears it (`XRR.reset` and the
+event's transform kept in `XRR.move`, so its room carries the gang along), the same statements in the same order as its
+own `xrOnReset` had; every other story hears nothing, and its reset does what it did. Proof, against the commit before
+the slice: `progdiff.mjs` (cdk5 15, endo 15, nmd 21, pet 15, lbi 19, robots 7, tutorial 2 lines; the other stories the
+shared parts' changed lines), `xrsame.mjs --exact` (extended first: the tip across its 100 ms rule, `xrMinD` for every
+scene life size off and on, Zoom from every view, `xrStars` from dirty stars, the reset from a dirty state) and its
+`--b-texts`, and `panelsame.mjs`: 0 values differ over the 25 stories it can open. hooks.mjs: TODO 48 → 35.
 
 ## Controllers after standby (`HOST.inputsGuard`)
 
