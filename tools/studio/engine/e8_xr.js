@@ -67,12 +67,9 @@ function xrRoomBase(out) {
 // it again (anchored: Place again); at a station in a shared room the station's scene and panel go back where the story
 // puts them instead, for everyone at its circle (the shell's HOST.room.recenter, refused while its story is locked), and
 // this headset's own stick walk goes back (XR.walk: you where you really stand in the scene again)
-function xrRecenterAsk() {
-  if (HOST.room && HOST.room.recenter && HOST.room.placing && HOST.room.placing()) { XR.walk.x = XR.walk.z = XR.walk.yaw = 0; return HOST.room.recenter(); }
-  if (HOST.anchor.on) HOST.anchor.again();
-  XR.needRecenter = true;
-  return true;
-}
+//#use xrRecenterAsk
+// (the shared xrRecenterAsk asks this at a placing station, before the room's recenter: the stick walk back)
+function xrRecenterRoom() { xrLifeHome(); }
 //#use xrRecenter
 // (the shared xrRecenter calls this: the stick walk goes back too, you where you stand)
 function xrLifeHome() { XR.walk.x = XR.walk.z = XR.walk.yaw = 0; }
@@ -340,20 +337,10 @@ function xrPress(c) {
     pressItem(h.id, h.ray); buzz(c, 0.4, 30);
   } else if (h.kind === 'floor' && editOn() && !STU.pick && !STU.txp && !STU.plp && !STU.prp && !STU.follow && !STU.gpick && !STU.keyPick) select('');
 }
-function xrRelease(c) {
-  const p = c.press;
-  c.press = null;
-  if (!p) return;
-  if (p.kind === 'panel') {
-    if (p.r.drag) { if (p.r.end) p.r.end(); return; }   // (a drag's end: the colour picker writes what it showed, one Undo step)
-    const h = c.hover;
-    if (h && h.kind === 'panel' && h.P === p.P) {
-      const r = h.P.at(h.x, h.y);
-      // (a soft click at the button, unless the press made a sound of its own: the shell's rule for page buttons)
-      if (r && r.id === p.id && r.fn) { buzz(c); const n = sfxN(); r.fn(); if (sfxN() === n) sfxPlay('click', 'world', h.point); }
-    }
-  }
-}
+//#use xrReleaseScene~2 xrRelease
+// (the shared xrRelease asks this as a drag on the panel is let go: a drag's own end, the colour picker writing what it
+// showed, one Undo step)
+function xrDragEnd(r) { if (r.end) r.end(); }
 const _gw = new THREE.Vector3(), _gwq = new THREE.Quaternion();
 // the items move in the scene's own frame, never the rig: an anchored place (HOST.anchor.locked outside a room) leaves
 // them free to edit; in a shared room the room's word on the grip holds them (away from its station, its story locked)
@@ -1111,101 +1098,18 @@ function xrUpdate(S) {
   pA('xr: panels (signature, paint, upload)', q);
 }
 
-//#use xrMsg
-async function xrStart(mode) {
-  if (XR.session || !navigator.xr) return;
-  let session;
-  try {
-    session = await (HOST.xr.request ? HOST.xr.request(mode) : navigator.xr.requestSession(mode, { optionalFeatures: HOST.xr.features(mode) }));
-  } catch (err) {
-    HOST.landingVR = false;
-    xrMsg(`Could not start ${mode === 'immersive-ar' ? 'AR' : 'VR'}: ${err && err.message ? err.message : err}`);
-    return;
-  }
-  XR.session = session; XR.mode = mode;
-  HOST.session = session; HOST.mode = mode;
-  session.addEventListener('visibilitychange', xrVisibility);
-  xrEnterScene();
-  try {
-    GL.renderer.xr.setReferenceSpaceType('local');
-    await GL.renderer.xr.setSession(session);
-    const ref = GL.renderer.xr.getReferenceSpace();
-    if (ref && ref.addEventListener) ref.addEventListener('reset', () => { XR.needRecenter = true; });
-    xrFloor(session);
-  } catch (err) {
-    console.error(err);
-    xrMsg('Could not start the headset view: ' + (err && err.message ? err.message : err));
-    try { await session.end(); } catch (e) { /* already ended */ }
-    if (XR.on) xrEnded();
-  }
-}
-function xrEnterScene() {
-  XR.stories = false;
-  XR.on = true; XR.needRecenter = true; XR.fov = false; XR.tipI = -1;
-  XR.free = xrFreeOn(); XR.lm = xrLabelMode(); XR.cm = xrCardMode();   // (as the shell has them: nothing to turn off or on at the first frame)
-  document.body.classList.add('xr');
-  GL.rig.position.set(0, 0, 0); GL.rig.quaternion.identity();
-  tcAttach();   // (the page's arrows are not drawn in a headset)
-  XR.clear = !(XR.session.environmentBlendMode && XR.session.environmentBlendMode !== 'opaque') && XR.mode !== 'immersive-ar';
-  applyTheme();
-  GL.stars.material.size = 2.2;
-  for (const P of XR.panels) { P.mesh.visible = true; P.last = ''; }
-  XR.kbd.open = false;
-  for (const L of [...ST.labels, ...LBL.sets, ...LBL.extra]) L.o = -1;
-  // every headset session starts the story from the top; entered from the start screen, it shows the Stories menu first
-  // (not in a shared room: there a story is reached by walking into its station's circle)
-  XR.inRoom = xrRoomOnly();
-  const fromStart = (HOST.picking || HOST.landingVR) && !XR.inRoom;
-  HOST.landingVR = false;
-  HOST.closePicker();
-  // (a shell whose home cannot host the Stories screen: the studio opens at its start and plays)
-  if (fromStart && xrHomeOK()) { APP.enterStory(0); APP.playing = false; XR.stories = true; XR.inStory = false; audioSync(); }
-  else if (fromStart) { APP.enterStory(0); XR.inStory = true; APP.playing = APP.mode === 'story'; audioSync(); }
-  else { XR.inStory = true; if (APP.mode === 'story') APP.playing = true; } // already in a story: carry on where you were
-  $('#tip').style.opacity = 0;
-  for (const L of [...ST.labels, ...LBL.sets, ...LBL.extra]) L.el.style.opacity = 0;
-  if (document.fonts && !XR.fontOK) {
-    Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => {
-      XR.fontOK = 1; TXW.clear();
-      [...ST.labels, ...LBL.sets, ...LBL.extra].forEach(dropSprite);
-    }).catch(() => {});
-  }
-}
+//#use xrMsg xrOnReset xrStart
+//#use xrStars~2 xrOnEnter xrOn xrEnterScene
+// (the shared xrEnterScene calls this once the fonts are in: the text widths measured again, e9_panels.js's TXW)
+function xrFontsIn() { TXW.clear(); }
 //#use XR_AWAY_MS xrVisibility
-function xrFreshStart() {
-  XR.kbd.open = false; XR.kbd.q = '';
-  for (const c of XR.ctrls) { c.press = null; xrLetGo(c); c.wantPress = false; }
-  XR.pSpin = 0;   // (a new wearer's panel carry starts with no spin of the last wearer's, in a room too: v270 review)
-  xrLost();
-  // in a shared room the story and its place stay (at its station the room's clock and state go on applying; away from
-  // one a new wearer walks up to a station: no Stories screen in a room)
-  if (HOST.collab.mine() || xrRoomOnly()) { lastNow = 0; return; }
-  APP.enterStory(0);
-  // a new wearer lands in the Stories screen (a shell whose home cannot host it: the studio from its start, playing)
-  if (xrHomeOK()) { APP.playing = false; XR.stories = true; XR.inStory = false; } else { XR.inStory = true; APP.playing = APP.mode === 'story'; }
-  audioSync();
-  XR.needRecenter = true; // uses the new wearer's head position and direction on the next frame
-  lastNow = 0;
-}
-// a story picked inside the headset takes over the running session
-function xrAdopt() {
-  XR.session = HOST.session; XR.mode = HOST.mode;
-  XR.session.addEventListener('visibilitychange', xrVisibility);
-  XR.ctrls.forEach((c, i) => { const s = HOST.inputs[i]; if (s) { c.src = s; c.ray.visible = s.targetRayMode !== 'screen'; } });
-  xrEnterScene();
-  // keep the cell and the panel where they were in the story before
-  const p = HOST.xrPose;
-  if (p) {
-    XR.needRecenter = false;
-    GL.rig.position.copy(p.rp); GL.rig.quaternion.copy(p.rq);
-    XR.globeOff.copy(p.off); XR.size = p.s || 1; xrSceneRot(p.rot || p.q);
-    xrPanelPose(p.pp, p.pr, p.pq);
-  }
-  const ref = GL.renderer.xr.getReferenceSpace();
-  if (ref && ref.addEventListener) ref.addEventListener('reset', () => { XR.needRecenter = true; });
-  xrFloor(XR.session);
-}
-// the session's own local-floor (asked for as an optional feature): where the real floor is, for objects to stand on
+//#use xrFreshStart
+// (the shared xrFreshStart calls this for a new wearer, in place of xrLifeHome: a change left open while a controller
+// was lost ends, xrLost; the stick walk stays)
+function xrFreshHome() { xrLost(); }
+//#use xrAdopt
+// the session's own local-floor (asked for as an optional feature): where the real floor is, for objects to stand on (the
+// shared xrStart, once the session is set, and xrAdopt ask it)
 function xrFloor(session) {
   XR.floorSpace = null; XR.floorY = null;
   if (!session || !session.requestReferenceSpace) return;
@@ -1254,6 +1158,7 @@ function xrSetup() {
   for (const P of [XR.main, XR.foot]) { XR.panelGroup.add(P.mesh); XR.panels.push(P); }
   XR.panelMeshes = XR.panels.map(P => P.mesh);
   XR.solid = GL.sets.stage.solid;   // what the pointer's dot lands on when it misses an item: the floor
+  xrOn('enter', tcAttach);   // (as a session begins: the page's arrows are not drawn in a headset)
   for (let i = 0; i < 2; i++) xrController(i);
   GL.renderer.xr.addEventListener('sessionend', xrEnded);
   $('#btnVR').addEventListener('click', () => xrStart('immersive-vr'));

@@ -37,6 +37,7 @@ e5_xr _xq2
 e5_xr _xa
 e5_xr _xX
 e5_xr xrPlace
+e5_xr xrRecenterAsk
 e5_xr xrRecenter
 e5_xr xrLabelMode
 e5_xr xrCardMode
@@ -60,6 +61,8 @@ e5_xr xrLabelH~2
 e5_xr placeLabelXR
 e5_xr xrTip~2
 e5_xr buzz
+e5_xr xrReleaseScene~2
+e5_xr xrRelease
 e5_xr _gq
 e5_xr xrResize
 e5_xr HOLD
@@ -80,8 +83,16 @@ e5_xr trigOnly
 e5_xr HS
 e5_xr _xUp
 e5_xr xrMsg
+e5_xr xrOnReset
+e5_xr xrStart
+e5_xr xrStars~2
+e5_xr xrOnEnter
+e5_xr xrOn
+e5_xr xrEnterScene
 e5_xr XR_AWAY_MS
 e5_xr xrVisibility
+e5_xr xrFreshStart
+e5_xr xrAdopt
 e6_panels cssColor
 e6_panels rr
 e6_panels swatch

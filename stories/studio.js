@@ -23081,11 +23081,12 @@ function xrRoomBase(out) {
   return out.copy(GL.rig.matrix).invert().multiply(m);
 }
 function xrRecenterAsk() {
-  if (HOST.room && HOST.room.recenter && HOST.room.placing && HOST.room.placing()) { XR.walk.x = XR.walk.z = XR.walk.yaw = 0; return HOST.room.recenter(); }
+  if (HOST.room && HOST.room.recenter && HOST.room.placing && HOST.room.placing()) { if (typeof xrRecenterRoom === 'function') xrRecenterRoom(); return HOST.room.recenter(); }
   if (HOST.anchor.on) HOST.anchor.again();
   XR.needRecenter = true;
   return true;
 }
+function xrRecenterRoom() { xrLifeHome(); }
 function xrRecenter() {
   XR.globeOff.set(0, 0, 0); XR.size = 1; XR.rot.identity(); XR.pSpin = 0; xrLifeHome();
   if (XR.panelGroup) xrPanelPose(XR.panelHome.p, XR.panelHome.yaw);
@@ -23361,19 +23362,21 @@ function xrPress(c) {
     pressItem(h.id, h.ray); buzz(c, 0.4, 30);
   } else if (h.kind === 'floor' && editOn() && !STU.pick && !STU.txp && !STU.plp && !STU.prp && !STU.follow && !STU.gpick && !STU.keyPick) select('');
 }
+function xrReleaseScene() {}
 function xrRelease(c) {
   const p = c.press;
   c.press = null;
   if (!p) return;
   if (p.kind === 'panel') {
-    if (p.r.drag) { if (p.r.end) p.r.end(); return; }
+    if (p.r.drag) { if (typeof xrDragEnd === 'function') xrDragEnd(p.r); return; }
     const h = c.hover;
     if (h && h.kind === 'panel' && h.P === p.P) {
       const r = h.P.at(h.x, h.y);
       if (r && r.id === p.id && r.fn) { buzz(c); const n = sfxN(); r.fn(); if (sfxN() === n) sfxPlay('click', 'world', h.point); }
     }
-  }
+  } else xrReleaseScene(c, p);
 }
+function xrDragEnd(r) { if (r.end) r.end(); }
 const _gw = new THREE.Vector3(), _gwq = new THREE.Quaternion();
 const itemGripLocked = () => { try { return !!(HOST.room && HOST.room.inRoom && HOST.room.inRoom() && HOST.room.gripLocked && HOST.room.gripLocked()); } catch (e) { return false; } };
 function xrGrab(c, on) {
@@ -23998,6 +24001,7 @@ function xrMsg(text) {
   clearTimeout(xrMsg.t);
   xrMsg.t = setTimeout(() => { el.style.display = 'none'; }, 6000);
 }
+function xrOnReset(ev) { XR.needRecenter = true; for (const f of (XR.ons && XR.ons.reset) || []) f(ev); }
 async function xrStart(mode) {
   if (XR.session || !navigator.xr) return;
   let session;
@@ -24016,8 +24020,8 @@ async function xrStart(mode) {
     GL.renderer.xr.setReferenceSpaceType('local');
     await GL.renderer.xr.setSession(session);
     const ref = GL.renderer.xr.getReferenceSpace();
-    if (ref && ref.addEventListener) ref.addEventListener('reset', () => { XR.needRecenter = true; });
-    xrFloor(session);
+    if (ref && ref.addEventListener) ref.addEventListener('reset', xrOnReset);
+    if (typeof xrFloor === 'function') xrFloor(session);
   } catch (err) {
     console.error(err);
     xrMsg('Could not start the headset view: ' + (err && err.message ? err.message : err));
@@ -24025,18 +24029,24 @@ async function xrStart(mode) {
     if (XR.on) xrEnded();
   }
 }
+function xrStars(on) {
+  if (on) GL.stars.material.size = 2.2;
+  else GL.stars.visible = false;
+}
+function xrOnEnter() { for (const f of (XR.ons && XR.ons.enter) || []) f(); }
+function xrOn(name, fn) { const L = XR.ons || (XR.ons = {}); (L[name] || (L[name] = [])).push(fn); }
 function xrEnterScene() {
   XR.stories = false;
   XR.on = true; XR.needRecenter = true; XR.fov = false; XR.tipI = -1;
   XR.free = xrFreeOn(); XR.lm = xrLabelMode(); XR.cm = xrCardMode();
   document.body.classList.add('xr');
   GL.rig.position.set(0, 0, 0); GL.rig.quaternion.identity();
-  tcAttach();
   XR.clear = !(XR.session.environmentBlendMode && XR.session.environmentBlendMode !== 'opaque') && XR.mode !== 'immersive-ar';
   applyTheme();
-  GL.stars.material.size = 2.2;
+  xrStars(true);
   for (const P of XR.panels) { P.mesh.visible = true; P.last = ''; }
   XR.kbd.open = false;
+  xrOnEnter();
   for (const L of [...ST.labels, ...LBL.sets, ...LBL.extra]) L.o = -1;
   XR.inRoom = xrRoomOnly();
   const fromStart = (HOST.picking || HOST.landingVR) && !XR.inRoom;
@@ -24049,11 +24059,12 @@ function xrEnterScene() {
   for (const L of [...ST.labels, ...LBL.sets, ...LBL.extra]) L.el.style.opacity = 0;
   if (document.fonts && !XR.fontOK) {
     Promise.all([document.fonts.load(vfont(30, 700)), document.fonts.load(vfont(30))]).then(() => {
-      XR.fontOK = 1; TXW.clear();
+      XR.fontOK = 1; if (typeof xrFontsIn === 'function') xrFontsIn();
       [...ST.labels, ...LBL.sets, ...LBL.extra].forEach(dropSprite);
     }).catch(() => {});
   }
 }
+function xrFontsIn() { TXW.clear(); }
 const XR_AWAY_MS = 3000;
 function xrVisibility() {
   const v = XR.session && XR.session.visibilityState;
@@ -24069,7 +24080,7 @@ function xrFreshStart() {
   XR.kbd.open = false; XR.kbd.q = '';
   for (const c of XR.ctrls) { c.press = null; xrLetGo(c); c.wantPress = false; }
   XR.pSpin = 0;
-  xrLost();
+  if (typeof xrFreshHome === 'function') xrFreshHome(); else xrLifeHome();
   if (HOST.collab.mine() || xrRoomOnly()) { lastNow = 0; return; }
   APP.enterStory(0);
   if (xrHomeOK()) { APP.playing = false; XR.stories = true; XR.inStory = false; } else { XR.inStory = true; APP.playing = APP.mode === 'story'; }
@@ -24077,6 +24088,7 @@ function xrFreshStart() {
   XR.needRecenter = true;
   lastNow = 0;
 }
+function xrFreshHome() { xrLost(); }
 function xrAdopt() {
   XR.session = HOST.session; XR.mode = HOST.mode;
   XR.session.addEventListener('visibilitychange', xrVisibility);
@@ -24090,8 +24102,8 @@ function xrAdopt() {
     xrPanelPose(p.pp, p.pr, p.pq);
   }
   const ref = GL.renderer.xr.getReferenceSpace();
-  if (ref && ref.addEventListener) ref.addEventListener('reset', () => { XR.needRecenter = true; });
-  xrFloor(XR.session);
+  if (ref && ref.addEventListener) ref.addEventListener('reset', xrOnReset);
+  if (typeof xrFloor === 'function') xrFloor(XR.session);
 }
 function xrFloor(session) {
   XR.floorSpace = null; XR.floorY = null;
@@ -24138,6 +24150,7 @@ function xrSetup() {
   for (const P of [XR.main, XR.foot]) { XR.panelGroup.add(P.mesh); XR.panels.push(P); }
   XR.panelMeshes = XR.panels.map(P => P.mesh);
   XR.solid = GL.sets.stage.solid;
+  xrOn('enter', tcAttach);
   for (let i = 0; i < 2; i++) xrController(i);
   GL.renderer.xr.addEventListener('sessionend', xrEnded);
   $('#btnVR').addEventListener('click', () => xrStart('immersive-vr'));
@@ -25230,7 +25243,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '4702cbe5582c3afb';
+const STUDIO_BUILD = '6b21240c371e54e9';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
