@@ -5743,15 +5743,17 @@ function xrLifeHome() { XR.lifeTo.set(0, 0, 0); if (!seaSt()) XR.lifeOff.set(0, 
 //#use labelPaint labelTex labelRedraw labelSprite labelSign dropSprite hideLabelXR placeLabelXR
 // (2.1 cm tall at arm's length, the same size to the eye further off: the school's labels may be metres away)
 function xrLabelH(sp) { return 0.021 * Math.max(1, sp.position.distanceTo(XR.camLocal) * XR.R) / XR.R; }
-//#use xrTip _prc pickMemo pickRay xrController xrLetGo buzz rayAngles startDrag dragGlobe xrPress
-function xrPressScene(c, h) {
+//#use xrTip _prc pickMemo pickRay xrController xrLetGo buzz rayAngles startDrag dragGlobe xrPress xrPressScene
+// (S3: the shared xrPressScene, xrDrag and xrReleaseScene ask these three first; true: the sea's, and nothing more)
+function xrPressOwn(c, h) {
   if (h.kind === 'sea') {
     // among the fish in explore mode the trigger is the shark: held, it leads the shark where you point (Be the
     // shark); else a pull sends one that way (not while the sea is being carried)
-    if (APP.mode !== 'explore' || X.scene !== 'fish' || XR.stories || seaHeld()) return;
+    if (APP.mode !== 'explore' || X.scene !== 'fish' || XR.stories || seaHeld()) return true;
     if (X.shark) { c.press = { kind: 'sea', steer: true }; steerRay(c); buzz(c, 0.3, 20); }
     else { _sm.copy(GL.sets.fish.group.matrixWorld).invert(); if (sendShark(_xb.copy(c.d).transformDirection(_sm).toArray())) buzz(c, 0.5, 40); }
-  } else { c.press = Object.assign(startDrag(c), { kind: 'globe', i: h.i, pk: h.pk }); orbit.held = true; }
+    return true;
+  }
 }
 // the point on a controller's ray as far from it as the school is: where the shark goes
 const _xs = new THREE.Vector3();
@@ -5759,11 +5761,9 @@ function steerRay(c) {
   const p = schoolAt(), w = _xs.set(p[0], p[1], p[2]).applyMatrix4(GL.world.matrixWorld), d = clamp(c.o.distanceTo(w), 1, 12);
   GL.sets.fish.steer(inFish(_xs.copy(c.d).multiplyScalar(d).add(c.o)));
 }
-//#use xrRelease
-function xrReleaseScene(c, p) {
-  if (p.kind === 'sea') { GL.sets.fish.steer(null); return; }
-  if (p.kind === 'globe') orbit.held = false;
-  if (!p.moved && p.pk) { buzz(c); xrClickPick(p.pk); }
+//#use xrRelease xrReleaseScene
+function xrReleaseOwn(c, p) {
+  if (p.kind === 'sea') { GL.sets.fish.steer(null); return true; }
 }
 //#use xrGrab
 // the sea: the school moves with your hand (one hand at a time; it lets go of the shark you were leading)
@@ -5803,8 +5803,8 @@ function xrSceneHit(c) {
   if (GL.lifeOn) return { kind: 'sea', point: _xp.copy(c.d).multiplyScalar(4).add(c.o).clone() };
   return xrBallHit(c);
 }
-function xrDrag(c) {
-  if (c.press && c.press.kind === 'globe') dragGlobe(c, c.press);
+//#use xrDrag
+function xrDragOwn(c) {
   if (c.press && c.press.kind === 'sea') { if (sharking()) steerRay(c); else { c.press = null; GL.sets.fish.steer(null); } }
 }
 function xrSticks() { return X.scene !== 'fish'; }   // (the fish are life size round you: nothing to spin or zoom)

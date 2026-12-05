@@ -74,15 +74,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "lbi.int",
-      "needs": 283,
+      "needs": 284,
       "engine": 1,
-      "fp": "9f9f5ac2be12a785",
-      "bytes": 5849218,
+      "fp": "f9f46164b30cdf12",
+      "bytes": 5849289,
       "files": {
         "audio/narration.mp3": "3845dddd3829424b",
-        "main.js": "81777a1ce12ed1fb",
+        "main.js": "f98a3db811d7c491",
         "minis.js": "c8a81245a10692e4",
-        "story.json": "caa841751ac20d4b"
+        "story.json": "ff2fa64e7832c3bf"
       }
     },
     {
@@ -105,15 +105,15 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "nmd.tower",
-      "needs": 283,
+      "needs": 284,
       "engine": 1,
-      "fp": "1652281edd0a84f7",
-      "bytes": 5056236,
+      "fp": "dbf5c7acc217a9ea",
+      "bytes": 5056307,
       "files": {
         "audio/narration.mp3": "2f06d429ae2161eb",
-        "main.js": "cda2538507111518",
+        "main.js": "99e6df571f6cae57",
         "minis.js": "f8d703f3f0a478fb",
-        "story.json": "4ee4789ef3ee9b0c"
+        "story.json": "d58b3d20fda018c8"
       }
     },
     {
@@ -353,16 +353,16 @@
       "list": "stories",
       "minis": "minis.js",
       "icon": "pass.fish",
-      "needs": 282,
+      "needs": 284,
       "engine": 1,
-      "fp": "2f7d073cb9647e40",
-      "bytes": 7401568,
+      "fp": "c254c0e48d7a5e3b",
+      "bytes": 7401481,
       "files": {
         "audio/narration-de.mp3": "1d3995bde9711a52",
         "audio/narration.mp3": "0c33c976e1f19b54",
-        "main.js": "5e8d4de3d25ad85c",
+        "main.js": "f917931753b8cb78",
         "minis.js": "66b58e9acbc896e9",
-        "story.json": "bae5d33d60c86fc8"
+        "story.json": "d6c4a2ee7f2d2206"
       }
     },
     {
@@ -745,14 +745,14 @@
       "authors": "The app's authors",
       "life": false,
       "list": "experiments",
-      "needs": 282,
+      "needs": 284,
       "engine": 1,
-      "fp": "f7e08d57c2563e1a",
-      "bytes": 2707440,
+      "fp": "210937044c97b7bd",
+      "bytes": 2707358,
       "files": {
         "audio/narration.mp3": "715646de42957a09",
-        "main.js": "511b7c72190a3fe2",
-        "story.json": "c89f23b83f6301de"
+        "main.js": "833376c5761b204a",
+        "story.json": "b3121126d16c217f"
       }
     },
     {

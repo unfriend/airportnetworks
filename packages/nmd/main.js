@@ -3819,11 +3819,9 @@ function pickSig(out) {
   for (const n in XS) out.push(XS[n]);
 }
 
-//#use xrController xrLetGo buzz rayAngles startDrag dragGlobe xrPress xrPressScene xrRelease
-function xrReleaseScene(c, p) {
-  if (p.kind === 'globe') orbit.held = false;
-  if (!p.moved && p.i >= 0) { buzz(c); xrClickGene(p.i); }
-}
+//#use xrController xrLetGo buzz rayAngles startDrag dragGlobe xrPress xrPressScene xrRelease xrReleaseScene
+// (S3) a press let go unmoved: the shared xrReleaseScene asks this; the pick is by index (xrSceneHit~2: p.i, -1 for none)
+function xrClick(c, p) { if (p.i >= 0) { buzz(c); xrClickGene(p.i); } }
 //#use xrGrab
 function xrGrabScene() { return xrLife(); }   // standing inside the tower: life size round you
 //#use _gq carry xrCarryScene xrResize xrPoint xrSceneHit~2

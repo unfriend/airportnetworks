@@ -9528,11 +9528,9 @@ function pickRay(o, d) {
   return INT().pick(_po.copy(o).applyMatrix4(_pinv), _pd.copy(d).transformDirection(_pinv));
 }
 
-//#use xrController xrLetGo buzz rayAngles startDrag dragGlobe xrPress xrPressScene xrRelease
-function xrReleaseScene(c, p) {
-  if (p.kind === 'globe') orbit.held = false;
-  if (!p.moved && p.i >= 0) { buzz(c); xrClickProtein(p.i); }
-}
+//#use xrController xrLetGo buzz rayAngles startDrag dragGlobe xrPress xrPressScene xrRelease xrReleaseScene
+// (S3) a press let go unmoved: the shared xrReleaseScene asks this; the pick is by index (xrSceneHit~2: p.i, -1 for none)
+function xrClick(c, p) { if (p.i >= 0) { buzz(c); xrClickProtein(p.i); } }
 //#use xrGrab xrGrabScene _gq carry xrCarryScene xrResize xrPoint xrSceneHit~2
 //#use xrDrag xrSticks _xUp xrBegin xrPosed xrPointed xrUpdate xrExtraAlpha
 // ---------------------------------------------------------- explore glue --

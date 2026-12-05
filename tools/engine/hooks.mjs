@@ -62,6 +62,12 @@ export const STATED = {
   XR_MIN_SET: 'a set key: whose views xrMinD takes the closest of (unstated: X.scene\'s; cdk5 \'net\': its X.scene names a layout)',
   XR_MIN_SKIP: 'a view name xrMinD leaves out (unstated: none; cdk5 \'inside\', standing inside the map)',
   xrMinNear: 'a function: the story\'s own nearest distance now, 0 for none: xrMinD gives it first (endo, nmd, pet: 5 cm while life size)',
+  // (S3: scene moments by kind: functions the shared xrPressScene, xrDrag and xrReleaseScene call by name, each testing the
+  // story's own kind; stated, not hooks: no part declares a default, the shared lines are the default)
+  xrPressOwn: 'a function (c, h): a press on a hover of the story\'s own kind, true when it took it (xrPressScene then starts no globe drag; dive\'s ladder, pass\'s sea)',
+  xrDragOwn: 'a function (c): each frame while a press that is not a globe\'s is held, a panel\'s too (xrDrag; dive\'s ladder, pass\'s shark)',
+  xrReleaseOwn: 'a function (c, p): a press let go, true when it was the story\'s own (xrReleaseScene then does nothing more; dive\'s ladder, pass\'s sea)',
+  xrClick: 'a function (c, p): a globe press let go unmoved, in place of the pick\'s click (xrReleaseScene; lbi\'s protein and nmd\'s gene, by index)',
 };
 // the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer
 // replaced: take it out, the list only shrinks). Corrected against the tree after S0 and v282 (lbi in the form): the
@@ -70,12 +76,9 @@ export const STATED = {
 export const TODO = {
   e5_xr: [
     'cdk5:xrPlace', 'cdk5:xrCap',
-    'dive:xrPressScene', 'dive:xrReleaseScene', 'dive:xrDrag',
     'exposome:xrPlace',
     'flock:xrPressScene', 'flock:xrPoint',
-    'lbi:xrReleaseScene',
-    'nmd:xrReleaseScene',
-    'pass:xrPressScene', 'pass:xrReleaseScene', 'pass:xrDrag', 'pass:_xs',
+    'pass:_xs',
     'robots:xrPressScene', 'robots:xrPoint',
     'tutorial:xrPressScene', 'tutorial:xrPoint', 'tutorial:_xo',
   ],
