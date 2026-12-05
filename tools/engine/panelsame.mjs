@@ -32,7 +32,10 @@
 // redrew. --only <regex>: only the moments whose name matches (a deliberate change's run). (S5, builder B) Also
 // drawMain's header in a stand-in room placing at an All stories circle and with the shell's home unable to show the
 // Stories screen, a tab pointed at (the one on show and another), lbi's keyboard left open on Scenes, robots' pane too
-// long for its room setup; robots' live rows (P.lb, liveBlock) are compared.
+// long for its room setup; robots' live rows (P.lb, liveBlock) are compared. (The S5 review) robots' room setup is offered
+// in a stand-in virtual room (XRR.kind set round the paint), so its room line is drawn ('No room setup found ...'; until
+// then roomLine() was '' and the line's place, size, colour and weight went unchecked), and once still being looked for
+// (cap:find) and in a real room (cap:real: none offered; cap:real:x: explore names the room).
 // usage: node tools/engine/panelsame.mjs <before dir> <after dir> [--keys a,b] [--out dir] [--live] [--b-texts dir] [--no-clicks] [--only re]
 // --out dir: the pictures of each moment that differs. --b-texts dir: the second copy's packages/<key>/main.js served
 // from dir (page.route), a base's story texts on this checkout's shell. Run in batches of about 4 keys under
@@ -70,6 +73,9 @@ const HINT = [   // (every story: the hint line's states; HOST.anchor.on is a ge
   ...[['room:all', 5], ['room:all:x', -1]].map(([n, i]) => [n, (i < 0 ? EXPL : STORY(i)) + '0', { pre: `window.__hr = HOST.room; HOST.room = Object.create(window.__hr || {}, { inRoom: { value: () => true }, placing: { value: () => true }, allHere: { value: () => true }, gripLocked: { value: () => false }, gripHint: { value: "Grip: the room\'s own hint (a stand-in)" } });`, post: 'HOST.room = window.__hr;' }]),
   ...[['nohome', 5], ['nohome:x', -1]].map(([n, i]) => [n, (i < 0 ? EXPL : STORY(i)) + '0', { pre: 'window.__hd = Object.getOwnPropertyDescriptor(HOST, "home"); Object.defineProperty(HOST, "home", { value: null, configurable: true, writable: true });', post: 'if (window.__hd) Object.defineProperty(HOST, "home", window.__hd); else delete HOST.home;' }]),
 ];
+// (robots' room, round the paint: XRR's kind, t0, walls and blocks set, and put back by RBACK)
+const RROOM = (kind, t0, w, b) => `window.__xr = [XRR.kind, XRR.t0, XRR.walls, XRR.blocks]; XRR.kind = '${kind}'; XRR.t0 = ${t0}; XRR.walls = ${w}; XRR.blocks = ${b};`;
+const RBACK = '[XRR.kind, XRR.t0, XRR.walls, XRR.blocks] = window.__xr;';
 const EXTRA = {
   cdk5: [
     ['inside', EXPL + 'openScene("bioproc"); setInside(true); 0', { clicks: 'hdr' }],
@@ -90,7 +96,14 @@ const EXTRA = {
     ['sur:off:x', EXPL + 'diveSurSet(false); 0', { clicks: 'hdr', post: 'diveSurSet(true);' }],
   ],
   // (robots: its room setup is offered only in a session that can run it: a stand-in session round the paint)
-  robots: [...Array.from({ length: 24 }, (_, i) => [`cap:t${i}`, STORY(i) + '0', { pre: 'window.__xs = XR.session; XR.session = { initiateRoomCapture() {} };', post: 'XR.session = window.__xs;' }]),
+  // (the S5 review: the room line it draws, roomLine(), is '' while XRR.kind is '', so the stand-in room is a virtual one
+  // too, found long ago (XRR.t0 far back: 'No room setup found ...'); cap:find a virtual room still being looked for
+  // ('Finding your room ...'); cap:real and cap:real:x a real room with walls and furniture (no room setup offered: the
+  // story pane draws none; explore names the room). XRR's kind, t0, walls and blocks are put back after)
+  robots: [...Array.from({ length: 24 }, (_, i) => [`cap:t${i}`, STORY(i) + '0', { pre: 'window.__xs = XR.session; XR.session = { initiateRoomCapture() {} }; ' + RROOM('virtual', -1e12, 0, 0), post: 'XR.session = window.__xs; ' + RBACK }]),
+    ['cap:find', STORY(5) + '0', { pre: 'window.__xs = XR.session; XR.session = { initiateRoomCapture() {} }; ' + RROOM('virtual', 'performance.now() + 1e9', 0, 0), post: 'XR.session = window.__xs; ' + RBACK }],
+    ['cap:real', STORY(5) + '0', { pre: 'window.__xs = XR.session; XR.session = { initiateRoomCapture() {} }; ' + RROOM('real', -1e12, 2, 1), post: 'XR.session = window.__xs; ' + RBACK }],
+    ['cap:real:x', EXPL + '0', { pre: 'window.__xs = XR.session; XR.session = { initiateRoomCapture() {} }; ' + RROOM('real', -1e12, 1, 3), post: 'XR.session = window.__xs; ' + RBACK }],
     // (S5, builder B: a chapter whose pane leaves no room for the room setup, y + 150 >= P.h - 110: a long paragraph of
     // stand-in text added to the chapter on show round the paint, the stand-in session too, both taken away after)
     ['cap:long', STORY(12) + '0', { pre: 'window.__xs = XR.session; XR.session = { initiateRoomCapture() {} }; window.__lp = document.createElement("p"); window.__lp.textContent = "Stand-in text. ".repeat(300); (ST.items.find(i => i.ch === curCh) || ST.items[0]).sec.appendChild(window.__lp);', post: 'XR.session = window.__xs; window.__lp.remove();' }]],

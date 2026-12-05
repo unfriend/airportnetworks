@@ -10,11 +10,11 @@
   - 250: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 260: The headset bench: testing on the real Quest from the cloud (v232) (6.3 KB)
 - 323: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (8.4 KB)
-- 392: Other tools (14.7 KB)
-- 434: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 443: Known red results on this machine (8.8 KB)
-- 479: Traps for a test writer (5.9 KB)
-- 538: Useful URL hashes and the console (4.8 KB)
+- 392: Other tools (14.8 KB)
+- 436: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 445: Known red results on this machine (8.8 KB)
+- 481: Traps for a test writer (5.9 KB)
+- 540: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -420,7 +420,9 @@ story also gets the hint's states (free, anchored, a later chapter, `curCh` unse
 unlocked and locked, one placing at an All stories circle, the shell's home unable to show the Stories screen), a tab
 pointed at (the one on show and another) and its own moments (`EXTRA`: cdk5 inside and out and its Whole scene from its
 views, the tutorial's practice paused, at each mark and running, dive's switch off, lbi's side view and its keyboard left
-open on Scenes, robots' room setup offered and a pane too long for it); robots' live rows (`P.lb`) are compared; the
+open on Scenes, robots' room setup offered in a stand-in virtual room so that its room line is drawn (the S5 review:
+until then `XRR.kind` stayed empty and the line was blank), once still looking for the room and once in a real room, and
+a pane too long for it); robots' live rows (`P.lb`) are compared; the
 click-through also runs at the keyboard moments, at two story moments and at explore mode's header buttons, and after
 each press records its redraws, each panel's signature and a fresh paint, and whether the panel as left was stale; what
 each key reached is printed; `--only <regex>` picks moments (a deliberate change's run); the sound switch is not
