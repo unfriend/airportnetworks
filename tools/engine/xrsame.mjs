@@ -480,7 +480,7 @@ const EX = (key, keep) => `(() => { ${LIB} try {
       if (BLANK) { aimAt(toRoom(BLANK)); fr(R, 'blank'); } if (NOFN) { aimAt(toRoom(NOFN)); fr(R, 'nofn'); } aimAt(toRoom(BTN)); fr(R, 'back'); });
     // the shell's things: HOST.collab.ray stood in for (its answers as shared.js makes them)
     const ray0 = HOST.collab.ray;
-    const fake = (R, mk) => { HOST.collab.ray = function (i, o, d, near) { R.near = [i, r(near)]; return mk(o, d); }; R.fake = HOST.collab.ray !== ray0; };
+    const fake = (R, mk) => { HOST.collab.ray = function (i, o, d, near) { (R.near || (R.near = [])).push([i, near === Infinity ? 'Infinity' : r(near)]); return mk(o, d); }; R.fake = HOST.collab.ray !== ray0; };
     const uv = b => [b[0] / b[2].w, 1 - b[1] / b[2].h];
     for (const [n, mk] of [
       ['menu-btn', (o, d) => (BTN ? { kind: 'shell', panel: BTN[2] === XR.main ? 'main' : 'foot', u: uv(BTN)[0], v: uv(BTN)[1], point: d.clone().multiplyScalar(0.9).add(o), dist: 0.9 } : null)],
