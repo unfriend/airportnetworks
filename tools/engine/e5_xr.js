@@ -895,9 +895,18 @@ function xrClickPick(pk) {
   choosePick(pk);
 }
 //#part xrMinD
-// how close the headset may zoom (the scene's middle, in the view's units): a story's stated XR_NEAREST where it states
-// one, else as close as the scene's own closest view, else 0.9 (closer, the scene would surround your head)
-const xrMinD = () => (typeof XR_NEAREST === 'number' ? XR_NEAREST : Math.min(0.9, ...Object.values(GL.sets[X.scene].cam || {}).map(v => +v[2] || 9)));
+// how close the headset may zoom (the scene's middle, in the view's units): a story's own nearest distance now where it
+// states one (xrMinNear(): a number, 0 for none; endo, nmd and pet: 5 cm while life size), else its stated XR_NEAREST,
+// else as close as the scene's own closest view (the views of the set XR_MIN_SET names where a story states one, else of
+// X.scene's set; a view named XR_MIN_SKIP left out: cdk5's standing inside), else 0.9 (closer, the scene would surround
+// your head)
+const xrMinD = () => {
+  const n = typeof xrMinNear === 'function' ? xrMinNear() : 0;
+  if (n) return n;
+  if (typeof XR_NEAREST === 'number') return XR_NEAREST;
+  const sk = typeof XR_MIN_SKIP === 'string' ? XR_MIN_SKIP : null;
+  return Math.min(0.9, ...Object.entries(GL.sets[typeof XR_MIN_SET === 'string' ? XR_MIN_SET : X.scene].cam || {}).filter(([k]) => k !== sk).map(([, v]) => +v[2] || 9));
+};
 //#part xrZoom
 // the footer's Zoom: the distance from the scene's middle times f, from xrMinD out to a story's stated XR_FARTHEST, else
 // 40 (as the thumbstick, xrSticks)
@@ -1130,8 +1139,9 @@ function xrTip(S) {
     XR.tipI = id;
     if (h) XR.tipT = now;
     if (!h) { if (XR.tip) hideLabelXR(XR.tip); }
-    else if (!XR.tip) XR.tip = { set: X.scene, at: [0, 0, 0], txt: [...pickText(h.pk), 'tip'], fn: true };
-    else { XR.tip.set = X.scene; XR.tip.txt = [...pickText(h.pk), 'tip']; labelRedraw(XR.tip); }
+    // (the tip hangs in the set XR_PICK_SET names where a story states one, else X.scene's: cdk5's proteins are drawn in its net)
+    else if (!XR.tip) XR.tip = { set: typeof XR_PICK_SET === 'string' ? XR_PICK_SET : X.scene, at: [0, 0, 0], txt: [...pickText(h.pk), 'tip'], fn: true };
+    else { XR.tip.set = typeof XR_PICK_SET === 'string' ? XR_PICK_SET : X.scene; XR.tip.txt = [...pickText(h.pk), 'tip']; labelRedraw(XR.tip); }
   }
   if (h && XR.tip && XR.tipI) { GL.sets[XR.tip.set].group.worldToLocal(_xp.copy(h.point)); XR.tip.at = [_xp.x, _xp.y, _xp.z]; placeLabelXR(XR.tip, 1, S); }
 }
@@ -1201,7 +1211,8 @@ function xrPoint(c, dt) {
 
 //#part xrBallHit
 // the scene counts as a ball around the view's target; a pick counts if the ray passes close (pickRay): a pick with a
-// point of its own is marked there, else the ball's surface
+// point of its own is marked there (in the frame of the set XR_PICK_SET names where a story states one, else X.scene's),
+// else the ball's surface
 function xrBallHit(c) {
   const oL = _xa.copy(c.o).applyMatrix4(_xinv), dL = _xb.copy(c.d).transformDirection(_xinv);
   _xc.copy(oL).sub(XR.target);
@@ -1210,7 +1221,7 @@ function xrBallHit(c) {
   const pk = pickRay(c.o, c.d);
   if (!(t > 0 || pk)) return null;
   const q = pk ? pickPos(pk) : null;
-  if (q) _xp.set(q[0], q[1], q[2]).applyMatrix4(GL.sets[X.scene].group.matrixWorld);
+  if (q) _xp.set(q[0], q[1], q[2]).applyMatrix4(GL.sets[typeof XR_PICK_SET === 'string' ? XR_PICK_SET : X.scene].group.matrixWorld);
   else _xp.copy(dL).multiplyScalar(t > 0 ? t : Math.max(0, _xc.copy(XR.target).sub(oL).dot(dL))).add(oL).applyMatrix4(GL.world.matrixWorld);
   return { kind: 'globe', i: -1, pk, point: _xp.clone() };
 }
@@ -1226,6 +1237,41 @@ function xrSticks() { return true; }
 //#part xrTip~2
 // nothing to point at in explore mode: no tip
 function xrTip() {}
+//#part xrTip~3
+// (S2) the tip of a story whose ray picks by index (xrSceneHit~2: hit.i, -1 for none): its words the story's
+// xrTipText(i) (the tip's lines, or null: nothing to label), its point the story's xrPickAt(i) (where pick i is drawn, in
+// its set's frame), called each time the label is placed; the tip hangs in the set XR_PICK_SET names (else X.scene's).
+// The same 100 ms rule (v236) and the one tip kept for the session (v235) as xrTip
+function xrTip(S) {
+  let i = -1;
+  if (APP.mode === 'explore') for (const c of XR.ctrls) if (c.hover && c.hover.kind === 'globe' && c.hover.i >= 0) { i = c.hover.i; break; }
+  const now = performance.now();
+  if (i !== XR.tipI && (i < 0 || now - XR.tipT >= 100)) {
+    XR.tipI = i;
+    if (i >= 0) XR.tipT = now;
+    const txt = i >= 0 ? xrTipText(i) : null, at = txt ? () => xrPickAt(i) : null;
+    if (!txt) { if (XR.tip) hideLabelXR(XR.tip); }
+    else if (!XR.tip) XR.tip = { set: typeof XR_PICK_SET === 'string' ? XR_PICK_SET : X.scene, at, txt, fn: true };
+    else { XR.tip.at = at; XR.tip.txt = txt; labelRedraw(XR.tip); }
+  }
+  if (XR.tipI >= 0 && XR.tip) placeLabelXR(XR.tip, 1, S);
+}
+//#part xrSceneHit~2
+// (S2) a story whose ray picks by index: the scene counts as a ball around the view's target; pick i (the story's
+// pickRay(o, d) in the world's frame: an index, -1 for none) counts if the ray passes close, marked where the story's
+// xrPickAt(i) says it is drawn in the set XR_PICK_SET names (else X.scene's), else the ball's surface: { kind, i, point }
+function xrSceneHit(c) {
+  const oL = _xa.copy(c.o).applyMatrix4(_xinv), dL = _xb.copy(c.d).transformDirection(_xinv);
+  _xc.copy(oL).sub(XR.target);
+  const b = _xc.dot(dL), disc = b * b - (_xc.lengthSq() - XR.hitR * XR.hitR);
+  const t = disc > 0 ? -b - Math.sqrt(disc) : -1;
+  const i = pickRay(oL, dL);
+  if (!(t > 0 || i >= 0)) return null;
+  if (i >= 0) { const q = xrPickAt(i); _xp.set(q[0], q[1], q[2]).applyMatrix4(GL.sets[typeof XR_PICK_SET === 'string' ? XR_PICK_SET : X.scene].group.matrix); }
+  else _xp.copy(dL).multiplyScalar(t).add(oL);
+  _xp.applyMatrix4(GL.world.matrixWorld);
+  return { kind: 'globe', i, point: _xp.clone() };
+}
 
 //#part XR_NEAR
 // ------------------------------------------------------------ keep clear --
