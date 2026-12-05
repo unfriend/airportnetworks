@@ -31,6 +31,14 @@
 //   sea press with the Stories cards open, the sea held and in story mode, dive's ladder held off its plane (awayAim,
 //   probe), still and moved;
 // - cdk5: a pick held, the scene switched, one frame: the tip's id and text;
+// - (S4) every record of a controller also has the hover's x, y, z, menu, panel (P), u, v, the dot's place while shown,
+//   the tick key (c.hk) and the hover ticks since the last record; and the point table (O.a.pt): xrPoint's branches a
+//   frame at a time (the scene at aims round the room and from a controller 20 cm over the floor, a key's own points
+//   (PTAIM) with and without the panels, a panel's button twice, the panel off its buttons, the shell's things through a
+//   stand-in for HOST.collab.ray, away from the station, the Stories cards open, the world hidden, story mode, the
+//   controller gone or hidden while it carries, a carrying hand's trigger, a press held and moved, a slider held and
+//   moved in explore and story mode, the sticks in each of their conditions, the second controller), each with the view,
+//   the rig, the world, X's scalars and what the frame called that a person feels or sees (buzz, xrPress, carry, xrLetGo);
 // - PRE: nmd, endo, pet once more life size; lbi with a path's ends; cdk5 standing inside; the exposome in its cloud's
 //   inside view; each followed by the same drive;
 // - story mode at T_END x 0.1, 0.5 and 0.9 (and the exposome inside its cloud chapter): 8 frames of xrPlace and the
@@ -152,6 +160,10 @@ const PRESS = {
 // where the first pick is aimed at, for a story whose picks the sweep round the scene's middle does not reach (a point in
 // the room, in the story's scope): the tutorial's second node (its network shows in explore mode)
 const PICKAT = { tutorial: 'GL.sets.guide.group.localToWorld(new THREE.Vector3(...GL.sets.guide.anchors.node1()))' };
+// (S4) the point table's own points of a key (a point in the room, in the story's scope), each aimed at for two frames:
+// the tutorial's hub, a node of the grown network (only once it has sprouted) and its target (only while it shows)
+const GUIDEAT = a => `GL.sets.guide.group.localToWorld(new THREE.Vector3(...GL.sets.guide.anchors.${a}()))`;
+const PTAIM = { tutorial: { node0: GUIDEAT('node0'), node3: GUIDEAT('node3'), node7: GUIDEAT('node7'), target: GUIDEAT('target') } };
 // the story functions a press may call, logged by name (a name the story does not have is skipped)
 // (S3: also buzz, so its place among the calls shows, startDrag and dragGlobe, the globe's own path, and renderAll; the
 // controller pressing is logged as ['c', its press's kind], the rest of an argument as it is)
@@ -276,8 +288,20 @@ const EX = (key, keep) => `(() => { ${LIB} try {
   const aimAt = q => { const p = pos(); look(p, q.clone().sub(p)); };
   const aimTurn = (q, a) => { const p = pos(), d = q.clone().sub(p).applyAxisAngle(UP, a); look(p, d); };
   const frm = () => { tick(); xrBegin(null, 1 / 60); };
-  const ctl = () => ({ h: c.hover ? { k: c.hover.kind, i: c.hover.i, id: c.hover.id, pk: c.hover.pk ? JSON.stringify(c.hover.pk) : c.hover.pk, key: c.hover.key, p: c.hover.point ? ra(c.hover.point.toArray()) : null } : null,
-    z: r(c.ray.scale.z), dot: c.dot.visible, ds: r(c.dot.scale.x), dq: ra(c.dot.quaternion.toArray()), press: c.press ? c.press.kind : null, grab: c.grab ? c.grab.target : null });
+  // (S4) the hover tick: the story's sfxPlay('hover', ...) counted and its point kept, read and cleared by each record
+  const TK = { n: 0, at: null };
+  let sfx0 = null;
+  try { if (typeof sfxPlay === 'function') { sfx0 = sfxPlay; sfxPlay = function (n, ...a) { if (n === 'hover') { TK.n++; TK.at = a[1] && a[1].toArray ? ra(a[1].toArray()) : js(a[1]); } return sfx0.call(this, n, ...a); }; } } catch (e) { NOWRAP.push('sfxPlay'); }
+  const tkRead = () => { const v = [TK.n, TK.at]; TK.n = 0; TK.at = null; return v; };
+  // a controller's record (cc: XR.ctrls[0] unless named): the hover's fields every reader of it uses (kind, i, id, pk,
+  // key, point; (S4) x, y of a panel's, x, z of robots' floor, menu, the panel P as its index in XR.panels, u, v and
+  // panel of a shell hit), the ray's length, the dot (shown, size, turn and (S4) where it is while shown), (S4) the tick
+  // key c.hk and the ticks since the last record, the press and the grab. Not the hover's dist and hk (S4): only xrPoint
+  // reads them, and what it makes of them is recorded (the ray's length z, the tick key hk and the ticks)
+  const ctl = (cc = c) => ({ h: cc.hover ? { k: cc.hover.kind, i: cc.hover.i, id: cc.hover.id, pk: cc.hover.pk ? JSON.stringify(cc.hover.pk) : cc.hover.pk, key: cc.hover.key, p: cc.hover.point ? ra(cc.hover.point.toArray()) : null,
+    x: r(cc.hover.x), y: r(cc.hover.y), z: r(cc.hover.z), menu: cc.hover.menu, P: cc.hover.P ? XR.panels.indexOf(cc.hover.P) : undefined, u: r(cc.hover.u), v: r(cc.hover.v), panel: cc.hover.panel } : null,
+    z: r(cc.ray.scale.z), dot: cc.dot.visible, ds: r(cc.dot.scale.x), dq: ra(cc.dot.quaternion.toArray()), dp: cc.dot.visible ? ra(cc.dot.position.toArray()) : null,
+    hk: cc.hk === undefined ? 'u' : cc.hk, tk: tkRead(), press: cc.press ? cc.press.kind : null, grab: cc.grab ? cc.grab.target : null });
   // (S2) the tip: its id and time, and its words, set, point (an index picker's is a closure: called), sprite and sign
   const tipRec = () => { const T = XR.tip; let a = T ? T.at : null; if (typeof a === 'function') a = a();
     const sp = T && T.sprite, sg = T && T.sign, o3 = o => (o ? [o.visible, ra(o.position.toArray()), ra(o.scale.toArray())] : null);
@@ -415,7 +439,113 @@ const EX = (key, keep) => `(() => { ${LIB} try {
     const was = [XR.tipI, XR.tip ? JSON.stringify(XR.tip.txt) : null], other = SCENES.map(s => s[0]).find(s => s !== X.scene), wasRec = tipRec();
     openScene(other); frm(); xrUpdate({});
     O.cdk5Tip = { was, other, now: [XR.tipI, XR.tip ? JSON.stringify(XR.tip.txt) : null], wasRec, nowRec: tipRec() };
+  }
+  // (S4) the point table: every branch of xrPoint, a frame (xrBegin) at a time, each recorded with the controller's record
+  // (ctl), the trigger still waiting (wp), the view (orbit.cur, to, held), XR.lifeOff, the rig, X's scalars and a log of
+  // what the frame called that a person feels or sees (buzz, xrPress, carry, xrLetGo, a slider's drag; the hover ticks
+  // are in ctl): the scene at the middle and at aims round the room (PTAIM: a key's own points), a button of the panel
+  // two frames running (the tick, then none), the panel where no button is, the shell's things through a stand-in for
+  // HOST.collab.ray (the menu's Story tab on a button and off one, a shell hit, a panel name the story lacks; the near it
+  // was given is kept), away from the station, the Stories cards open, the world hidden, story mode, the controller gone
+  // (no source, hidden) while it carries, the trigger of a carrying hand, a scene press held and moved, a slider held and
+  // moved, the sticks in each of their branches, and the second controller
+  {
+    const PT = {}, PL = [], PW = [], c1 = XR.ctrls[1];
+    ${['buzz', 'xrPress', 'carry', 'xrLetGo'].map(n => `try { if (typeof ${n} === 'function') { const o = ${n}; ${n} = function (...a) { PL.push(['${n}', a[0] && a[0].g ? 'c' + a[0].i : js(a[0])]); return o.apply(this, a); }; PW.push(() => { ${n} = o; }); } } catch (e) { NOWRAP.push('pt:${n}'); }`).join('\n    ')}
+    const pt = (cc = c) => { upd(); return Object.assign(ctl(cc), { wp: cc.wantPress, cur: ra(orbit.cur), to: orbit.to ? ra(orbit.to) : null, held: orbit.held, t: r(APP.t), mode: APP.mode, lo: XR.lifeOff ? ra(XR.lifeOff.toArray()) : null,
+      rig: [ra(GL.rig.position.toArray()), ra(GL.rig.quaternion.toArray())], w: ra(GL.world.matrix.elements), X: scalars(X), log: PL.splice(0) }); };
+    const PTE = (n, f) => { const R = {}; try { f(R); } catch (e) { R.err = String(e).slice(0, 160); } c.wantPress = false; if (c.press) xrRelease(c); c.press = null; if (c.grab) xrGrab(c, false); if (c.src && c.src.gamepad) c.src.gamepad.axes = [0, 0, 0, 0]; at = V(0, 0, 0); PT[n] = R; };
+    const fr = (R, k, cc) => { frm(); R[k] = pt(cc); };
+    const off = () => { aim(1, 0.2, 0.3); frm(); PL.length = 0; tkRead(); };
+    const lookC = (cc, p, d) => { cc.g.matrix.lookAt(p, d.clone().add(p), UP); cc.g.matrix.setPosition(p); cc.g.matrixWorld.copy(cc.g.matrix); };
+    xrUpdate({});
+    // a point on a panel (the main panel, else the foot bar) where its at() gives what want(r) asks: [x, y, P] in the canvas
+    const panelXY = want => { for (const P of [XR.main, XR.foot]) { if (!P || !P.mesh || !P.mesh.visible) continue;
+      for (let j = 1; j < 24; j++) for (let i = 1; i < 12; i++) { const x = P.w * i / 12, y = P.h * j / 24, q = P.at(x, y); if (want(q)) return [x, y, P]; } }
+      return null; };
+    const btnXY = () => { for (const P of [XR.main, XR.foot]) { if (!P || !P.mesh || !P.mesh.visible) continue;
+      for (const q of P.regions) { const x = q.x + q.w / 2, y = q.y + q.h / 2; if (q.fn && !q.drag && P.at(x, y) === q) return [x, y, P]; } } return null; };
+    const toRoom = b => { const P = b[2], g = P.mesh.geometry.parameters; P.mesh.updateWorldMatrix(true, false); return P.mesh.localToWorld(V((b[0] / P.w - 0.5) * g.width, (0.5 - b[1] / P.h) * g.height, 0)); };
+    const BTN = btnXY(), BLANK = panelXY(q => !q), NOFN = panelXY(q => q && !q.fn && !q.drag);
+    let SLD = null; for (const P of [XR.main, XR.foot]) { if (SLD || !P || !P.mesh || !P.mesh.visible) continue; for (const q of P.regions) if (q.drag && q.w > 40 && P.at(q.x + q.w / 2, q.y + q.h / 2) === q) { SLD = { P, q }; break; } }
+    PT.found = { btn: !!BTN, blank: !!BLANK, nofn: !!NOFN, slider: SLD ? SLD.q.id : null, c1: !!c1 };
+    // the scene: its middle and aims round the room (down near the horizon, straight down, up, far along the floor) and
+    // the key's own points
+    PTE('scene', R => { off(); aimAt(wc); fr(R, 'mid');
+      for (const [k, d] of [['h6', [0, -0.06, -1]], ['h4', [0, -0.04, -1]], ['down', [0.01, -1, 0.01]], ['up', [0, 0.3, -1]], ['far', [0, -0.2, -1]], ['back', [0.2, -0.5, 1]]]) { aim(...d); fr(R, k); }
+      at = V(0, -1.4, 0); for (const [k, d] of [['low4', [0, -0.04, -1]], ['low6', [0, -0.06, -1]]]) { aim(...d); fr(R, k); } at = V(0, 0, 0);   // (the controller 20 cm over the floor: a shallow ray meets it near)
+      for (const [k, s] of ${JSON.stringify(Object.entries(PTAIM[key] || {}))}) { let q = null; try { GL.world.updateMatrixWorld(true); q = eval(s); } catch (e) { R[k] = 'no point: ' + String(e).slice(0, 80); }
+        if (q) { aimAt(q); fr(R, k); fr(R, k + '2'); const pm = XR.panelMeshes.map(m => m.visible); XR.panelMeshes.forEach(m => { m.visible = false; }); try { fr(R, k + '-nopanel'); } finally { XR.panelMeshes.forEach((m, i) => { m.visible = pm[i]; }); } } } });
+    PTE('panel', R => { if (!BTN) return; off(); aimAt(toRoom(BTN)); fr(R, 'btn'); fr(R, 'btn2');
+      if (BLANK) { aimAt(toRoom(BLANK)); fr(R, 'blank'); } if (NOFN) { aimAt(toRoom(NOFN)); fr(R, 'nofn'); } aimAt(toRoom(BTN)); fr(R, 'back'); });
+    // the shell's things: HOST.collab.ray stood in for (its answers as shared.js makes them)
+    const ray0 = HOST.collab.ray;
+    const fake = (R, mk) => { HOST.collab.ray = function (i, o, d, near) { R.near = [i, r(near)]; return mk(o, d); }; R.fake = HOST.collab.ray !== ray0; };
+    const uv = b => [b[0] / b[2].w, 1 - b[1] / b[2].h];
+    for (const [n, mk] of [
+      ['menu-btn', (o, d) => (BTN ? { kind: 'shell', panel: BTN[2] === XR.main ? 'main' : 'foot', u: uv(BTN)[0], v: uv(BTN)[1], point: d.clone().multiplyScalar(0.9).add(o), dist: 0.9 } : null)],
+      ['menu-blank', (o, d) => (BLANK ? { kind: 'shell', panel: BLANK[2] === XR.main ? 'main' : 'foot', u: uv(BLANK)[0], v: uv(BLANK)[1], point: d.clone().multiplyScalar(0.8).add(o), dist: 0.8 } : null)],
+      ['shell', (o, d) => ({ kind: 'shell', point: d.clone().multiplyScalar(0.7).add(o), dist: 0.7 })],
+      ['shell-nopanel', (o, d) => ({ kind: 'shell', panel: 'zzz', u: 0.5, v: 0.5, point: d.clone().multiplyScalar(0.6).add(o), dist: 0.6 })]]) {
+      PTE(n, R => { off(); try { fake(R, mk); aimAt(wc); fr(R, 'scene'); fr(R, 'scene2'); if (BTN) { aimAt(toRoom(BTN)); fr(R, 'panel'); } } finally { HOST.collab.ray = ray0; } });
+    }
+    // away from its station (HOST.room.away), aimed at the panel and at the scene
+    PTE('away', R => { const rm0 = HOST.room, aw0 = rm0 ? rm0.away : null; off();
+      try { if (rm0) rm0.away = () => true; else HOST.room = { away: () => true, inRoom: () => false, placing: () => false };
+        if (BTN) { aimAt(toRoom(BTN)); fr(R, 'panel'); } aimAt(wc); fr(R, 'scene'); } finally { if (rm0) rm0.away = aw0; else HOST.room = rm0; } });
+    // the Stories cards open, the world hidden, story mode: each at the scene and at the panel
+    for (const [n, on, un] of [['stories', () => { const v = XR.stories; XR.stories = true; return () => { XR.stories = v; }; }],
+      ['world-hidden', () => { const v = GL.world.visible; GL.world.visible = false; return () => { GL.world.visible = v; }; }],
+      ['story-mode', () => { const v = APP.mode; APP.mode = 'story'; return () => { APP.mode = v; }; }]]) {
+      PTE(n, R => { off(); const back = on(); try { aimAt(wc); fr(R, 'scene'); aim(0.2, -1, -0.8); fr(R, 'floor'); aim(1, 0.2, 0.3); fr(R, 'away'); if (BTN) { aimAt(toRoom(BTN)); fr(R, 'panel'); } } finally { back(); } });
+    }
+    // the controller gone while it carries the scene (no source; hidden), the trigger of a carrying hand (trigOnly) on the
+    // scene and on the panel, a scene press held and moved and let go
+    PTE('gone', R => { off(); aimAt(wc); frm(); xrGrab(c, true); R.g = pt(); const s0 = c.src; c.src = null; try { fr(R, 'nosrc'); } finally { c.src = s0; } fr(R, 'back'); });
+    PTE('hidden', R => { off(); aimAt(wc); frm(); xrGrab(c, true); R.g = pt(); c.g.visible = false; try { fr(R, 'hid'); } finally { c.g.visible = true; } fr(R, 'back'); });
+    PTE('trigonly', R => { off(); aimAt(wc); frm(); xrGrab(c, true); c.wantPress = true; fr(R, 'scene'); xrGrab(c, false); c.wantPress = false;
+      if (BTN) { aim(-0.56, 0.04, -0.86); frm(); xrGrab(c, true); c.wantPress = true; aimAt(toRoom(BTN)); fr(R, 'panel'); } });
+    PTE('press', R => { off(); aimAt(wc); frm(); c.wantPress = true; fr(R, 'p'); aimTurn(wc, 0.05); fr(R, 'm'); fr(R, 'm2'); xrRelease(c); R.rel = pt(); });
+    PTE('slider', R => { if (!SLD) return; const { P, q } = SLD; off(); const y = q.y + q.h / 2;
+      aimAt(toRoom([q.x + q.w * 0.3, y, P])); fr(R, 'on'); c.wantPress = true; fr(R, 'p'); aimAt(toRoom([q.x + q.w * 0.6, y, P])); fr(R, 'm');
+      aimAt(wc); fr(R, 'offp'); xrRelease(c); R.rel = pt(); });
+    // the second controller: at the scene, at the panel's button (its tick), then gone; the first controller aimed away
+    PTE('ctrl1', R => { if (!c1) return; aimAt(wc); frm(); const q1 = c.hover && c.hover.point && c.hover.kind !== 'panel' ? c.hover.point.clone() : wc.clone(); off(); c1.src = { gamepad: { axes: [0, 0, 0, 0], buttons: [], hapticActuators: [] }, targetRayMode: 'tracked-pointer', handedness: 'left' };
+      c1.g.visible = true; c1.g.matrixAutoUpdate = false; const p1 = () => XR.head.clone().add(V(-0.2, -0.1, -0.1).applyQuaternion(HQ()));
+      try { lookC(c1, p1(), q1.clone().sub(p1())); fr(R, 'scene', c1); R.c0 = ctl(c);
+        if (BTN) { const q = toRoom(BTN); lookC(c1, p1(), q.clone().sub(p1())); fr(R, 'panel', c1); fr(R, 'panel2', c1); }
+        c1.wantPress = true; lookC(c1, p1(), q1.clone().sub(p1())); fr(R, 'press', c1); xrRelease(c1);
+      } finally { c1.wantPress = false; c1.press = null; c1.src = null; c1.g.visible = false; }
+      fr(R, 'gone', c1); });
+    // the sticks: each condition of xrPoint's stick lines (aimed away from the scene and the panel unless said)
+    const stk = (R, axes, setup) => { off(); c.src.gamepad.axes = axes; const back = setup ? setup() : null; try { fr(R, 'f1'); fr(R, 'f2'); } finally { if (back) back(); c.src.gamepad.axes = [0, 0, 0, 0]; } };
+    PTE('stk', R => stk(R, [0, 0, 0.6, -0.6]));
+    PTE('stk-x', R => stk(R, [0, 0, 0.6, 0]));
+    PTE('stk-y', R => stk(R, [0, 0, 0, 0.6]));
+    PTE('stk-small', R => stk(R, [0, 0, 0.15, -0.15]));
+    PTE('stk-2axes', R => stk(R, [0.6, -0.6]));
+    PTE('stk-nogp', R => stk(R, [0, 0, 0.6, -0.6], () => { const g = c.src.gamepad; c.src.gamepad = null; return () => { c.src.gamepad = g; }; }));
+    PTE('stk-story', R => stk(R, [0, 0, 0.6, -0.6], () => { const v = APP.mode; APP.mode = 'story'; return () => { APP.mode = v; }; }));
+    PTE('stk-press', R => stk(R, [0, 0, 0.6, -0.6], () => { aimAt(wc); frm(); c.wantPress = true; frm(); R.p = pt(); return null; }));
+    PTE('stk-grab', R => stk(R, [0, 0, 0.6, -0.6], () => { aimAt(wc); frm(); xrGrab(c, true); R.g = pt(); return null; }));
+    // (a grab the sticks do not steer: a tracked hand's, which has no stick of its own (stkCarry false); its gamepad's axes
+    // pushed all the same, so the grab alone stops the view's stick lines)
+    PTE('stk-grab-hand', R => stk(R, [0, 0, 0.6, -0.6], () => { aimAt(wc); frm(); xrGrab(c, true); c.src.hand = {}; R.g = pt(); return () => { delete c.src.hand; }; }));
+    PTE('stk-walk', R => stk(R, [0, 0, 0.6, -0.6], () => { const X0 = HOST.xr, w0 = X0 ? X0.walking : null; if (X0) X0.walking = () => true; else HOST.xr = { walking: () => true }; return () => { if (X0) X0.walking = w0; else HOST.xr = X0; }; }));
+    PTE('stk-ship', R => stk(R, [0, 0, 0.6, -0.6], () => { const s0 = HOST.ships; HOST.ships = { claims: x => x === c.src }; return () => { HOST.ships = s0; }; }));
+    PTE('stk-carry1', R => stk(R, [0, 0, 0.6, -0.6], () => { if (!c1) return null; c1.src = { gamepad: { axes: [0, 0, 0, 0], buttons: [], hapticActuators: [] }, targetRayMode: 'tracked-pointer', handedness: 'left' }; c1.g.visible = false; c1.grab = { target: 'globe' };
+      return () => { R.c1 = [c1.grab, c1.hover ? c1.hover.kind : null]; c1.src = null; c1.grab = null; }; }));
+    // a slider held and moved in story mode (the foot bar's track: it seeks), then explore mode again
+    PTE('slider-story', R => { if (typeof APP.enterStory !== 'function') return; APP.enterStory(T_END * 0.5); APP.playing = false; xrUpdate({});
+      let S2 = null; for (const P of [XR.foot, XR.main]) { if (S2 || !P || !P.mesh || !P.mesh.visible) continue; for (const q of P.regions) if (q.drag && q.w > 40 && P.at(q.x + q.w / 2, q.y + q.h / 2) === q) { S2 = { P, q }; break; } }
+      R.found = S2 ? S2.q.id : null;
+      try { if (S2) { const { P, q } = S2, y = q.y + q.h / 2; off(); aimAt(toRoom([q.x + q.w * 0.3, y, P])); fr(R, 'on'); c.wantPress = true; fr(R, 'p');
+        aimAt(toRoom([q.x + q.w * 0.6, y, P])); fr(R, 'm'); aimAt(toRoom(BLANK || [q.x + q.w * 0.6, y - 200, P])); fr(R, 'offp'); aimAt(wc); fr(R, 'offs'); xrRelease(c); R.rel = pt(); } }
+      finally { APP.enterExplore(); xrUpdate({}); } });
+    for (const f of PW) f();
+    O.pt = PT;
   }`}
+  if (sfx0) sfxPlay = sfx0;
   c.wantPress = false; c.press = null;
   return JSON.stringify(O);
 } finally { done(); } })()`;
