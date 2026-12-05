@@ -13,6 +13,8 @@
 //                                   node tools/studio/build.mjs --check -> exits 1 if any of them is out of date
 //                                   node tools/studio/build.mjs --raw <dir> -> also writes them with their comments to
 //                                   <dir> (to compare: the same tokens; docs/agents/studio.md)
+//                                   node tools/studio/build.mjs --taken -> prints the parts the build takes in taken.txt's
+//                                   format (writes nothing: redirect it by hand, `> tools/studio/taken.txt`)
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
@@ -232,6 +234,8 @@ const sets = SET_FILES.map(f => read(`sets/${f}.js`).trimEnd() + '\n\n').join(''
 const TAKEN = [];
 function engine(f) {
   let t = read(`engine/${f}.js`);
+  // (an indented //#use or //#from would be neither expanded nor taken out as a line: the piece lost without a word)
+  t.split('\n').forEach((l, i) => { if (/^\s+\/\/#(use|from)\b/.test(l)) throw new Error(`tools/studio/engine/${f}.js line ${i + 1}: an indented //#use or //#from line; write it at column 0`); });
   const m = /^\/\/#from (\S+)[ \t]*\n/m.exec(t);
   if (!m) { if (/^\/\/#use /m.test(t)) throw new Error(`tools/studio/engine/${f}.js has a //#use line but no //#from <area> line before it`); return t; }
   const before = t.slice(0, m.index), area = m[1];
@@ -293,6 +297,23 @@ files['studio.js'] = files['studio.js'].map(t => t.replace(BUILD_AT, `'${buildId
 for (const [f, [raw, t]] of Object.entries(files)) {   // (each built file parses, as its source did, and is stripped for good)
   for (const [say, s] of [['with its comments', raw], ['without', t]]) { try { new vm.Script(s, { filename: f }); } catch (e) { throw new Error(`stories/${f} ${say} does not parse: ${e.message}`); } }
   if (strip(t) !== t) throw new Error(`stories/${f}: stripping it again changes it (the comment strip misread something)`);
+}
+// the list the parts taken are held to: tools/studio/taken.txt, kept by hand ("<area> <part>" a line, in the order the build
+// meets them; # lines are comments), as tools/engine/hooks.mjs keeps TODO and OWN. A part added, dropped or moved (within a
+// file or between files) fails here until the list says so, so the move shows in the list's diff. --taken prints the list
+// as the build takes it; nothing rewrites the file by itself.
+const takenNow = TAKEN.map(([, area, n]) => `${area} ${n}`);
+if (process.argv.includes('--taken')) {
+  process.stdout.write('# The parts the studio takes from tools/engine/ by //#use lines, in the order tools/studio/build.mjs meets them (edited by hand when a //#use line is added, removed or moved; node tools/studio/build.mjs --taken prints it)\n' + takenNow.join('\n') + '\n');
+  process.exit(0);
+}
+{
+  const listed = fs.readFileSync(path.join(here, 'taken.txt'), 'utf8').split('\n').map(l => l.trim().replace(/\s+/g, ' ')).filter(l => l && !l.startsWith('#'));
+  if (listed.join('\n') !== takenNow.join('\n')) {
+    const a = new Set(listed), b = new Set(takenNow), missing = takenNow.filter(x => !a.has(x)), extra = listed.filter(x => !b.has(x));
+    const at = takenNow.findIndex((x, i) => x !== listed[i]);
+    throw new Error('the parts the studio takes differ from tools/studio/taken.txt' + (missing.length ? `; taken but not listed: ${missing.join(', ')}` : '') + (extra.length ? `; listed but not taken: ${extra.join(', ')}` : '') + (!missing.length && !extra.length ? `; the same parts in another order, first at entry ${at + 1} (taken ${takenNow[at]}, listed ${listed[at]})` : '') + ': edit the list by hand (node tools/studio/build.mjs --taken prints it as taken)');
+  }
 }
 if (process.argv.includes('--check')) {
   const stale = Object.entries(files).filter(([f, [, t]]) => { const p = path.join(root, 'stories', f); return !fs.existsSync(p) || fs.readFileSync(p, 'utf8') !== t; }).map(([f]) => 'stories/' + f);
