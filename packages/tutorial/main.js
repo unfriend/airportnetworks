@@ -1770,11 +1770,10 @@ function drawExplorePane(ctx, P, x, y, W) {
   if (!(HOST.room && HOST.room.inRoom && HOST.room.inRoom())) vButton(ctx, P, 'airports', x, y + 70, 380, 58, 'Start the airports story', () => HOST.go('airports'), { px: 24 });
 }
 // ----------------------------------------------------------- footer panel --
-// (explore mode: practice's own bar, so what it shows is in the signature)
-function sigFoot() {
-  return APP.mode === 'story' ? 's' + APP.playing + (curCh ? curCh.key : '') + slideSig() + '\u0001' + Math.floor(APP.t) : 'x' + PR.run + PR.mk;
-}
-//#use drawFoot
+// (explore mode: practice's own bar, so what it shows is in the signature: the shared sigFoot's term after 'x', S5;
+// '' first so that the flag and the mark join as text, as 'x' + PR.run + PR.mk did, not as a sum)
+function sigFootX() { return '' + PR.run + PR.mk; }
+//#use sigFoot drawFoot
 // explore mode's footer: practice's bar, as a story's: the round Play and Pause, the arrows (the marker the guide
 // walks to), where it stands
 function drawFootX(ctx, P) {

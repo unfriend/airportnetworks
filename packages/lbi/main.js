@@ -9751,16 +9751,9 @@ function drawKeyboard(ctx, P, x, y, W) {
 
 //#use sigFoot
 //#use drawFoot
-// explore mode's footer (drawFoot)
-function drawFootX(ctx, P) {
-  ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.fillText('Turn', 28, 58);
-  vButton(ctx, P, 'turn:on', 100, 40, 90, 56, 'On', () => setTurn('on'), { on: X.turn === 'on', px: 22 });
-  vButton(ctx, P, 'turn:off', 198, 40, 90, 56, 'Off', () => setTurn('off'), { on: X.turn === 'off', px: 22 });
-  ctx.fillText('Zoom', 330, 58);
-  vButton(ctx, P, 'z-', 404, 40, 56, 56, '−', () => xrZoom(1.3), { px: 28 });
-  vButton(ctx, P, 'z+', 466, 40, 56, 56, '+', () => xrZoom(1 / 1.3), { px: 28 });
-  vButton(ctx, P, 'home', 560, 40, 230, 56, 'Whole scene', () => { X.side = null; flyTo(view(X.scene, 'default')); }, { px: 22 });
-}
+// explore mode's footer: the shared one (drawFoot); its Whole scene clears the side view first (xrWhole, S5)
+function xrWhole() { X.side = null; flyTo(view(X.scene, 'default')); }
+//#use drawFootX
 
 
 // ------------------------------------------------------------- narration --

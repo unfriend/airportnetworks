@@ -18,9 +18,9 @@ const XR_TITLE = (pkgMeta() || {}).brand || 'Network medicine';
 const XR_STEP_LINES = 4, XR_STEP_COL = 'var(--amber)';
 const FLOW_BOLD = true;
 //#use xrLandingClose drawStoriesPane
-// under the story: what the trigger and the grip do (the cell, in the hand-written story's words)
-const xrHint = () => (HOST.anchor.on ? 'Trigger (or pinch): use buttons. Anchored: to move things, use Place again in the menu.' : 'Trigger (or pinch): use buttons. Grip: carry the cell. Sticks: size and ' + (XR.free ? 'tilt' : 'spin') + ', push and spin; trigger swaps them.');   // (the sticks while it is carried: carry, v270)
-//#use drawMain
+// under the story: what the trigger and the grip do (the cell, in the hand-written story's words: the shared hint, S5)
+const XR_CARRY = 'the cell';
+//#use xrHint drawMain
 
 //#use STY storyOpacity FADEB drawStoryPane drawStoryEl
 //#use drawExplorePane
@@ -278,11 +278,9 @@ function drawKeyboard(ctx, P, x, y, W) {
 }
 
 // ----------------------------------------------------------- footer panel --
-function sigFoot() {
-  return APP.mode === 'story' ? 's' + APP.playing + (curCh ? curCh.key : '') + slideSig() + '\u0001' + Math.floor(APP.t)
-    : 'x' + X.color + X.pillars + X.routes.toFixed(2);
-}
-//#use drawFoot
+// the footer's explore signature after its 'x' (the shared sigFoot, S5): colour, pillars and the interactions' brightness, as drawFootX shows them
+function sigFootX() { return X.color + X.pillars + X.routes.toFixed(2); }
+//#use sigFoot drawFoot
 // explore mode's footer: colour, pillars, the interactions' brightness and zoom (the bar below the page's panel)
 function drawFootX(ctx, P) {
   const seg = (y, label, name, opts) => {

@@ -6031,10 +6031,11 @@ function drawScenesPane(ctx, P, x, y, W, bottom) {
 }
 
 // ----------------------------------------------------------- footer panel --
-function sigFoot() {
-  return APP.mode === 'story' ? 's' + LANG + APP.playing + (curCh ? curCh.key : '') + slideSig() + '\u0001' + Math.floor(APP.t) : 'x' + LANG + X.turn + X.scene;
-}
-//#use drawFoot
+// the footer's signature (the shared sigFoot, S5): the language after the story's 's'; after explore's 'x' the language,
+// turn and the scene
+function sigFootS() { return LANG; }
+function sigFootX() { return LANG + X.turn + X.scene; }
+//#use sigFoot drawFoot
 // explore mode's footer (drawFoot)
 function drawFootX(ctx, P) {
   // (the fish are life size round you: nothing to turn or zoom)

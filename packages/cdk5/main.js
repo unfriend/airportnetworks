@@ -3756,20 +3756,13 @@ function drawAboutPane(ctx, P, x, y, W, bottom) {
   footNote(ctx, ABOUT_NOTE, x, y + 8, W, bottom);
 }
 // ----------------------------------------------------------- footer panel --
-function sigFoot() {
-  return APP.mode === 'story' ? 's' + APP.playing + (curCh ? curCh.key : '') + slideSig() + '\u0001' + Math.floor(APP.t) : 'x' + X.turn + X.inside;
-}
-//#use drawFoot
-// explore mode's footer: turn, zoom and the whole scene (leaving Stand inside: the scene's own view)
-function drawFootX(ctx, P) {
-  ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.fillText('Turn', 28, 58);
-  vButton(ctx, P, 'turn:on', 100, 40, 90, 56, 'On', () => setTurn('on'), { on: X.turn === 'on', px: 22 });
-  vButton(ctx, P, 'turn:off', 198, 40, 90, 56, 'Off', () => setTurn('off'), { on: X.turn === 'off', px: 22 });
-  ctx.fillText('Zoom', 330, 58);
-  vButton(ctx, P, 'z-', 404, 40, 56, 56, '−', () => xrZoom(1.3), { px: 28 });
-  vButton(ctx, P, 'z+', 466, 40, 56, 56, '+', () => xrZoom(1 / 1.3), { px: 28 });
-  vButton(ctx, P, 'home', 560, 40, 230, 56, 'Whole scene', () => { if (X.inside) setInside(false, false); flyTo(view('net', sceneCam())); }, { px: 22 });
-}
+// the footer's explore signature after its 'x' (the shared sigFoot, S5): turn, and standing inside
+function sigFootX() { return X.turn + X.inside; }
+//#use sigFoot drawFoot
+// explore mode's footer: the shared one (turn, zoom and the whole scene); its Whole scene leaves Stand inside first and
+// flies to the scene's own view (xrWhole, S5)
+function xrWhole() { if (X.inside) setInside(false, false); flyTo(view('net', sceneCam())); }
+//#use drawFootX
 //#from e7_app
 //#use AUD audioInit
 const narrationFile = () => HOST.pkgUrl('cdk5', 'audio/narration.mp3');
