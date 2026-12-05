@@ -2,12 +2,23 @@
   "version": "networks-v287",
   "date": "2026-12-05",
   "new": [
-    "(placeholder: builder B writes this release's text)"
+    "In a headset, the map in The switch that sticks now stands 1.2 m in front of you, like every other story's scene: 10 cm nearer than before.",
+    "In its explore mode the map is no longer held back at about 2 m across when you zoom in close: it grows on and round you, to about 4 to 5.5 m across at the closest zoom, depending on the layout.",
+    "So when you press Stand inside from a close zoom, the map starts from that larger size and shrinks to the inside view over a second or two, where before it grew from a small one.",
+    "How a story places its scene in a headset is now one shared copy in every story. The switch that sticks adds only its map's own size, and it and Invisible threads add only how you stand inside the map and inside the cloud of dots.",
+    "No story carries its own copy of the headset or panel code any more."
   ],
   "test": [
-    "(placeholder: builder B writes this release's text)"
+    "In The switch that sticks, check that the map sits at a comfortable distance in front of you in each chapter.",
+    "In its explore mode, zoom in as close as you can on each layout: the map grows round you, and the ray still picks the proteins.",
+    "In its first chapter the map stands round you; in explore mode press Stand inside, then Whole scene, and watch the map come round you and go back.",
+    "In Invisible threads, the first chapter and the end put the dots round you; in explore mode, From inside does the same, and leaving it puts the cloud back in front of you.",
+    "In any other story, the scene should stand, move with the grip and change size with both grips just as before."
   ],
   "untested": [
-    "(placeholder: builder B writes this release's text)"
+    "Nobody has worn a headset with this version yet.",
+    "The pictures and checks came from a pretend headset on a computer.",
+    "How the larger map feels round you at a close zoom, and as Stand inside starts from it, is not yet known.",
+    "No sounds changed."
   ]
 }
