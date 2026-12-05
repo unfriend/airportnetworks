@@ -33,14 +33,17 @@ const _xa = new THREE.Vector3(), _xb = new THREE.Vector3(), _xc = new THREE.Vect
 // target sits in front of you, and closer views make the scene bigger.
 const _xX = new THREE.Vector3(1, 0, 0), _xY = new THREE.Vector3(0, 1, 0);
 //#part xrPlace
+// (a story's stated xrSize, xrHitR and xrStand, and its xrCap, rely on this order: XR.target and XR.globeBase are set
+// before xrCap runs, and XR.R, the scale, the turn and the position before xrStand and xrStandIn)
 function xrPlace(v, dt) {
   if (xrPlaceLife(v)) return;   // (life size round you: the story's own placing)
   // (explore mode's view no nearer than a story's stated XR_NEAREST where it states one: a view shared from a page may
   // come closer than the headset's own zoom; only the placing, the view and what it publishes stay as they are)
   const d = Math.max(v[2], typeof XR_NEAREST === 'number' && typeof orbit !== 'undefined' && v === orbit.cur ? XR_NEAREST : 0.05);
   _xq.setFromAxisAngle(_xX, clamp(v[1], -85, 85) * D2R).multiply(_xq2.setFromAxisAngle(_xY, -v[0] * D2R));
-  const R0 = XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10) * XR.size;   // (times the size your hands or the room gave it)
-  XR.hitR = 1.15 * d / 3.6;
+  // (a story may state its own size law, xrSize(d), and its own reach for the ray's ball, xrHitR(d): cdk5's map)
+  const R0 = (typeof xrSize === 'function' ? xrSize(d) : XR.baseR * clamp(Math.pow(3.6 / d, 0.85), 0.12, 10)) * XR.size;   // (times the size your hands or the room gave it)
+  XR.hitR = typeof xrHitR === 'function' ? xrHitR(d) : 1.15 * d / 3.6;
   XR.target.set(v[3], v[4], v[5]);
   // a little right of centre and below eye level, leaving room for the panel on the left
   const dc = 1.2, cx = 0.3, cy = -0.2;
@@ -55,6 +58,27 @@ function xrPlace(v, dt) {
   // the target lands on the placement point
   _xb.copy(XR.target).applyQuaternion(GL.world.quaternion).multiplyScalar(XR.R);
   GL.world.position.set(gx - _xb.x, gy - _xb.y, gz - _xb.z);
+  // standing inside the scene (a story that states xrStand: it brings its weight XR.inW up to date and gives the inside
+  // view to stand in, or false; cdk5's map, the exposome's cloud): xrStandIn blends the pose to it
+  const vi = typeof xrStand === 'function' && xrStand(dt);
+  if (vi) xrStandIn(vi);
+}
+//#part xrStandIn
+// standing inside the scene, blended by the weight XR.inW (0..1) from the pose xrPlace just set: upright, the side the
+// inside view vi looks at in front of you, where its camera stands at your eyes (the rig's origin: where your head was as
+// the scene was placed), XR_IN m a unit (unstated: 1.25) times the size your hands or the room gave it; the ray's ball
+// grows to 3 units round your head. vi is read, never written (cdk5 passes its live orbit.cur); nothing is made a frame
+const _xqi = new THREE.Quaternion();
+function xrStandIn(vi) {
+  const w = XR.inW, Ri = (typeof XR_IN === 'number' ? XR_IN : 1.25) * XR.size;
+  _xqi.setFromAxisAngle(_xY, -vi[0] * D2R);
+  viewDir(vi, _xb).multiplyScalar(vi[2]).add(_xp.set(vi[3], vi[4], vi[5])).applyQuaternion(_xqi).multiplyScalar(Ri);
+  GL.world.quaternion.slerp(_xqi, w);
+  GL.world.position.lerp(_xb.negate(), w);
+  XR.R = Math.exp(Math.log(XR.R) + (Math.log(Ri) - Math.log(XR.R)) * w);
+  XR.hitR = XR.hitR * (1 - w) + 3 * w;
+  if (w > 0.5) viewDir(vi, XR.target).multiplyScalar(vi[2]).add(_xp.set(vi[3], vi[4], vi[5]));   // (the ray's ball round your head)
+  GL.world.scale.setScalar(XR.R);
 }
 //#part xrPlaceLife
 // a story shown life size round you places it itself here and says true; the others float in front of you
