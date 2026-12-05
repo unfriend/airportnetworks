@@ -2,9 +2,10 @@
 // usage (from the repository root): node tools/engine/all.mjs          -> runs each package's src/build.mjs, then the miniatures
 //                                   node tools/engine/all.mjs --check  -> exits 1 if any build is out of date
 // (Not named build.mjs: the relay's --build takes every tools/<dir>/build.mjs for a story's.)
-// v270: the studio's build too (tools/studio/build.mjs: its e8_xr.js pastes e5_xr.js's stick helpers and the Stories
-// screen's hooks), and --check also proves that each part the studio pastes is the same text, comments aside, in
-// stories/studio.js and in every built main.js whose e5_xr.js names it (the studio's built file has no comments)
+// v270: the studio's build too (tools/studio/build.mjs), and --check also proves that each part the studio pastes is the
+// same text, comments aside, in stories/studio.js and in every built main.js whose engine file of that area names it (the
+// studio's built file has no comments). Since 5 December 2026 that is every part the studio takes, in every area: each
+// tools/studio/engine file with a //#from <area> line and the parts on its //#use lines (before, e8_xr.js's alone)
 // Every package with a packages/<key>/src/build.mjs that uses the parts (it finds them as path.join(root, 'tools',
 // 'engine', 'parts.mjs'), or tools/engine/story.mjs, the end every story's build shares): those whose story.json has an
 // order first, by it, then the rest (cellstress, crowds, dive, hello, zoom ...) by name. Then the shell's own headset
@@ -48,22 +49,34 @@ for (const f of builds) {
 }
 // the identity of the parts the studio shares with the stories (--check only): a part's code lines, its comments taken
 // out as the studio's build takes them (a line of only a comment goes; a block comment in a line is a space; a comment
-// after code goes), each line's spaces folded, must appear as one run of lines in each built file that pastes it
+// after code goes), each line's spaces folded, must appear as one run of lines in each built file that pastes it. (5
+// December 2026: the line comments go first, so a '/*' inside one, zoom's "sets/*.md", no longer opens a block comment
+// that swallows the parts after it; no '/*' stands in a string or a regular expression of any part or built story)
 if (check) {
-  const code = t => t.replace(/\/\*[\s\S]*?\*\//g, ' ').split('\n').map(l => l.replace(/(^|\s+)\/\/.*$/, '').replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+  const code = t => t.split('\n').map(l => l.replace(/(^|\s+)\/\/.*$/, '')).join('\n').replace(/\/\*[\s\S]*?\*\//g, ' ').split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
   const useOf = f => { const u = new Set(); if (fs.existsSync(f)) for (const m of fs.readFileSync(f, 'utf8').matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) u.add(n); return u; };
-  const shared = [...useOf(path.join(tools, 'studio', 'engine', 'e8_xr.js'))], P = parts('e5_xr'), built = new Map();
+  // (every part the studio takes: [area, name], from each studio engine file's //#from line and its //#use lines)
+  const shared = [], SE = path.join(tools, 'studio', 'engine'), built = new Map();
+  for (const f of fs.readdirSync(SE).filter(f => f.endsWith('.js')).sort()) {
+    const m = /^\/\/#from (\S+)[ \t]*$/m.exec(fs.readFileSync(path.join(SE, f), 'utf8'));
+    if (m) for (const name of useOf(path.join(SE, f))) shared.push([m[1], name]);
+  }
   // (a story put together when it opens, story.json's engine, v276: its main.js is its own code, so the program is read)
   const PK = packed(), whole = f => { const t = fs.readFileSync(f, 'utf8'), sj = path.join(path.dirname(f), 'story.json'); let e; try { e = JSON.parse(fs.readFileSync(sj, 'utf8')).engine; } catch (x) { /* none */ } return e ? assemble(t, PK.parts, PK.kit) : t; };
   const text = f => { if (!built.has(f)) built.set(f, '\n' + code(whole(f)) + '\n'); return built.get(f); };
   let n = 0, miss = [];
-  for (const name of shared) {
-    const want = '\n' + code(P.get(name) || '') + '\n', where = [path.join(root, 'stories', 'studio.js')];
-    for (const k of named) if (useOf(path.join(root, 'packages', k, 'src', 'engine', 'e5_xr.js')).has(name)) where.push(path.join(root, 'packages', k, 'main.js'));
-    for (const f of where) { n++; if (!fs.existsSync(f) || !text(f).includes(want)) miss.push(`${path.relative(root, f)}: ${name}`); }
+  const per = {};
+  for (const [area, name] of shared) {
+    per[area] = (per[area] || 0) + 1;
+    const P = parts(area);
+    if (!P.has(name)) { miss.push(`tools/engine/${area}.js has no part ${name}`); continue; }
+    const want = '\n' + code(P.get(name)) + '\n', where = [path.join(root, 'stories', 'studio.js')];
+    for (const k of named) if (useOf(path.join(root, 'packages', k, 'src', 'engine', area + '.js')).has(name)) where.push(path.join(root, 'packages', k, 'main.js'));
+    for (const f of where) { n++; if (!fs.existsSync(f) || !text(f).includes(want)) miss.push(`${path.relative(root, f)}: ${area} ${name}`); }
   }
-  if (miss.length) { bad++; console.log(`the parts the studio shares differ from tools/engine/e5_xr.js in: ${miss.join(', ')}`); }
-  else console.log(`${shared.length} parts the studio shares: the same text in all ${n} places`);
+  const areas = Object.entries(per).map(([a, c]) => `${a} ${c}`).join(', ');
+  if (miss.length) { bad++; console.log(`the parts the studio shares differ from tools/engine in: ${miss.join(', ')}`); }
+  else console.log(`${shared.length} parts the studio shares (${areas}): the same text, comments aside, in all ${n} places`);
 }
 // the replacements of shared parts and the stated names (--check only; tools/engine/hooks.mjs: a TODO or OWN pair no longer
 // replaced, or a part that reads a stated name without typeof on its line, fails; a NEW replacement only warns)
