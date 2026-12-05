@@ -61,6 +61,11 @@ const HINT = [   // (every story: the hint line's states; HOST.anchor.on is a ge
   // shell's, in it and not placing)
   // (gripLocked: the room's lock on the grip, which HOST.anchor.locked(kind) reads in a room: pass's fish hint)
   ...[['room', 5, false], ['room:t15', 15, false], ['room:locked', 5, true]].map(([n, i, lk]) => [n, STORY(i) + '0', { pre: `window.__hr = HOST.room; HOST.room = Object.create(window.__hr || {}, { inRoom: { value: () => true }, placing: { value: () => false }, gripLocked: { value: () => ${lk} }, gripHint: { value: "Grip: the room\'s own hint (a stand-in)" } });`, post: 'HOST.room = window.__hr;' }]),
+  // (S5, builder B: drawMain's header in its other branches, for the stories whose drawMain moves: a stand-in room that is
+  // placing at an All stories circle (xrAllHere: the Stories button that sends everyone there back to its cards), and the
+  // shell's home unable to show the Stories screen (xrHomeOK false: no Stories button), each round the paint only)
+  ...[['room:all', 5], ['room:all:x', -1]].map(([n, i]) => [n, (i < 0 ? EXPL : STORY(i)) + '0', { pre: `window.__hr = HOST.room; HOST.room = Object.create(window.__hr || {}, { inRoom: { value: () => true }, placing: { value: () => true }, allHere: { value: () => true }, gripLocked: { value: () => false }, gripHint: { value: "Grip: the room\'s own hint (a stand-in)" } });`, post: 'HOST.room = window.__hr;' }]),
+  ...[['nohome', 5], ['nohome:x', -1]].map(([n, i]) => [n, (i < 0 ? EXPL : STORY(i)) + '0', { pre: 'window.__hd = Object.getOwnPropertyDescriptor(HOST, "home"); Object.defineProperty(HOST, "home", { value: null, configurable: true, writable: true });', post: 'if (window.__hd) Object.defineProperty(HOST, "home", window.__hd); else delete HOST.home;' }]),
 ];
 const EXTRA = {
   cdk5: [
@@ -72,7 +77,6 @@ const EXTRA = {
     ['view:land:x', EXPL + 'openScene("disease"); 0', { clicks: 'hdr' }],
   ],
   // (lbi: a scene that sets X.side, so the footer's whole-view button is pressed with a side to clear)
-  lbi: [['side:x', EXPL + 'openScene("sankey"); 0', { clicks: 'hdr' }]],
   tutorial: [
     ['pr:pause', EXPL + 'practiceToggle(false); 0', { clicks: 'hdr' }],
     ...[0, 1, 2, 3, 4].map(i => [`pr:mk:${i}`, EXPL + `practiceToggle(false); practiceMark(${i}, true); 0`, { clicks: i === 0 || i === 4 ? 'hdr' : null }]),
@@ -83,18 +87,23 @@ const EXTRA = {
     ['sur:off:x', EXPL + 'diveSurSet(false); 0', { clicks: 'hdr', post: 'diveSurSet(true);' }],
   ],
   // (robots: its room setup is offered only in a session that can run it: a stand-in session round the paint)
-  robots: Array.from({ length: 24 }, (_, i) => [`cap:t${i}`, STORY(i) + '0', { pre: 'window.__xs = XR.session; XR.session = { initiateRoomCapture() {} };', post: 'XR.session = window.__xs;' }]),
+  robots: [...Array.from({ length: 24 }, (_, i) => [`cap:t${i}`, STORY(i) + '0', { pre: 'window.__xs = XR.session; XR.session = { initiateRoomCapture() {} };', post: 'XR.session = window.__xs;' }]),
+    // (S5, builder B: a chapter whose pane leaves no room for the room setup, y + 150 >= P.h - 110: a long paragraph of
+    // stand-in text added to the chapter on show round the paint, the stand-in session too, both taken away after)
+    ['cap:long', STORY(12) + '0', { pre: 'window.__xs = XR.session; XR.session = { initiateRoomCapture() {} }; window.__lp = document.createElement("p"); window.__lp.textContent = "Stand-in text. ".repeat(300); (ST.items.find(i => i.ch === curCh) || ST.items[0]).sec.appendChild(window.__lp);', post: 'XR.session = window.__xs; window.__lp.remove();' }]],
+  // (S5, builder B: the keyboard left open on the Scenes tab: lbi's pane draws the keyboard only on the Proteins tab)
+  lbi: [['side:x', EXPL + 'openScene("sankey"); 0', { clicks: 'hdr' }], ['kbdopen:scenes', EXPL + 'X.tab = "scenes"; showTab("scenes"); XR.kbd.open = true; XR.kbd.q = "ab"; 0', { clicks: 'tf', post: 'XR.kbd.open = false; XR.kbd.q = "";' }]],
 };
 const STORY_CLICKS = ['t3', 't18'];
 // buttons drawn and compared but not pressed, by id: [a pattern, the reason] (printed)
 const NOPRESS = [['^sound$', 'the shell\'s sound switch (audioToggle, HOST.audio.toggle): its label follows the audio context, which resumes in real time, not on the fixed clock (base against base differed); the button itself is compared with the panel']];   // (story moments whose every main and footer button is pressed)
 // what each key's moments reached (printed): [label, an expression in the story's scope]; and regions some draw
-const REACH_ALL = [['mode', 'APP.mode'], ['curCh', 'curCh ? 1 : null'], ['playing', 'APP.playing'], ['free', 'XR.free'], ['anchor', 'HOST.anchor.on'], ['stories', 'XR.stories'], ['kbd', 'XR.kbd.open']];
+const REACH_ALL = [['mode', 'APP.mode'], ['curCh', 'curCh ? 1 : null'], ['playing', 'APP.playing'], ['free', 'XR.free'], ['anchor', 'HOST.anchor.on'], ['stories', 'XR.stories'], ['kbd', 'XR.kbd.open'], ['homeOK', 'xrHomeOK()']];
 const REACH = {
   airports: [['color', 'X.color'], ['pillars', 'X.pillars']], proteins: [['color', 'X.color'], ['pillars', 'X.pillars']], spatial: [['color', 'X.color'], ['cell', 'X.cell']],
   cdk5: [['inside', 'X.inside'], ['turn', 'X.turn'], ['scene', 'X.scene'], ['sceneCam', 'sceneCam()']], lbi: [['tab', 'X.tab'], ['side', 'X.side']],
   pass: [['LANG', 'LANG'], ['lifeOn', 'GL.lifeOn'], ['tab', 'X.tab'], ['scene', 'X.scene'], ['turn', 'X.turn']],
-  tutorial: [['run', 'PR.run'], ['mk', 'PR.mk']], dive: [['DSUR', 'DSUR.on']], robots: [['capture', 'typeof canCapture === "function" && canCapture()']],
+  tutorial: [['run', 'PR.run'], ['mk', 'PR.mk']], dive: [['DSUR', 'DSUR.on']], robots: [['capture', 'typeof canCapture === "function" && canCapture()'], ['live', '(ST.items.find(i => i.ch === curCh) || ST.items[0]).sec.querySelectorAll("[data-live]").length']],
 };
 const REGS = { dive: ['^sur:'], robots: ['^room:setup$'], pass: ['^lang:', '^home$'], cdk5: ['^home$'], lbi: ['^home$', '^tab:'], tutorial: ['^play$', '^next$'] };
 // values of the click-through left out of the comparison, by key: [a pattern of the flattened name, the reason] (printed)
@@ -140,7 +149,7 @@ const PAINT = (pre = '', post = '') => `(() => { const out = {}; ${pre}
     ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left'; P.regions = [];
     let err = '';
     try { panelPaint(ctx, P); } catch (e) { err = String(e); }
-    out[n] = { sig: P.sig(), img: P.cv.toDataURL(), regions: JSON.stringify(P.regions.map(r => [r.id, Math.round(r.x), Math.round(r.y), Math.round(r.w), Math.round(r.h)])), err };
+    out[n] = { sig: P.sig(), img: P.cv.toDataURL(), regions: JSON.stringify(P.regions.map(r => [r.id, Math.round(r.x), Math.round(r.y), Math.round(r.w), Math.round(r.h)])), err, lb: JSON.stringify(P.lb || null) };
   }
   ${post}
   return JSON.stringify(out); })()`;
@@ -211,6 +220,8 @@ for (const key of KEYS) {
   base.push(['explore', EXPL + '0', { clicks: 'hdr' }]);
   const tabs = JSON.parse(await peek(pB, 'JSON.stringify(typeof TABS === "undefined" ? [] : TABS.map(t => t[0]))'));
   for (const t of tabs) base.push(['tab:' + t, `APP.playing = false; APP.mode === "explore" || APP.enterExplore(); X.tab = ${JSON.stringify(t)}; (typeof pickTab === 'function' ? pickTab : showTab)(${JSON.stringify(t)}); 0`, { clicks: 'tf' }]);
+  // (S5, builder B: a tab pointed at, the tab on show and another, round the paint: the tab strip's hover)
+  if (tabs.length > 1) for (const [n, t] of [['hover:on', tabs[0]], ['hover:off', tabs[1]]]) base.push([n, `APP.playing = false; APP.mode === "explore" || APP.enterExplore(); X.tab = ${JSON.stringify(tabs[0])}; (typeof pickTab === 'function' ? pickTab : showTab)(${JSON.stringify(tabs[0])}); 0`, { pre: `window.__hv = XR.main.hover; XR.main.hover = ${JSON.stringify('tab:' + t)};`, post: 'XR.main.hover = window.__hv;' }]);
   const scenes = JSON.parse(await peek(pB, 'JSON.stringify(typeof SCENES === "undefined" ? [] : SCENES.map(t => t[0]))'));
   for (const s of scenes) base.push(['scene:' + s, `X.tab = TABS && TABS.some(t => t[0] === 'scenes') ? 'scenes' : X.tab; typeof showTab === 'function' && showTab(X.tab); openScene(${JSON.stringify(s)}); 0`]);
   // (the keyboard, a story that has one (KROWS): drawn only on the tabs that search (lbi 'protein', nmd and endo 'genes',
@@ -271,6 +282,7 @@ for (const key of KEYS) {
       if (a.err !== b.err) d.push(`err ${a.err} | ${b.err}`);
       if (a.sig !== b.sig) { let i = 0; while (a.sig[i] === b.sig[i]) i++; i = Math.max(0, i - 30); d.push(`sig ${i ? '...' : ''}${a.sig.slice(i, i + 120)} | ${b.sig.slice(i, i + 120)}`); }
       if (a.regions !== b.regions) d.push(`regions ${h(a.regions)} ${h(b.regions)}`);
+      if (a.lb !== b.lb) d.push(`live blocks ${a.lb.slice(0, 80)} | ${b.lb.slice(0, 80)}`);   // (S5: robots' rows with live numbers, P.lb: liveBlock)
       if (a.img !== b.img) {
         d.push(`img ${h(a.img)} ${h(b.img)}`);
         if (OUT) { fs.mkdirSync(OUT, { recursive: true }); for (const [w, x] of [['before', a], ['after', b]]) fs.writeFileSync(path.join(OUT, `${key}-${n.replace(/:/g, '_')}-${pn}-${w}.png`), Buffer.from(x.img.split(',')[1], 'base64')); }

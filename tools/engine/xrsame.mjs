@@ -123,6 +123,9 @@ const OTHER = 'c.hover = { kind: "zz", point: c.o.clone().add(c.d) };';
 const IDX = i => `c.hover = { kind: "globe", i: ${i}, point: c.o.clone().add(c.d) };`;
 const LOOSE = '(() => { DLAD.loose = true; try { return diveLadderHit(c.o, c.d); } finally { DLAD.loose = false; } })()';
 const OFFLAD = 'look(pos(), pos().sub(GL.sets.scale.group.getWorldPosition(V(0, 0, 0))));';
+// (S5, builder B) a press on the main panel's tab button to, from the tab from, in explore mode with the keyboard open;
+// rec: the tab and the keyboard after
+const TABPRESS = (from, to) => [{ n: `tab-${to}`, pre: `APP.mode === "explore" || APP.enterExplore(); showTab("${from}"); XR.kbd.open = true;`, panel: `^tab:${to}$`, rec: '[X.tab, XR.kbd.open]', post: 'XR.kbd.open = false;' }];
 const PRESS = {
   dive: [{ n: 'ladder', hit: '({ kind: "ladder", z: SCALE_MARKS[2].L, mark: 2, point: c.o.clone().add(c.d) })' },
     { n: 'ladder-z', hit: '({ kind: "ladder", z: SCALE_MARKS[3].L, mark: -1, point: c.o.clone().add(c.d) })', drag: 0.1 },
@@ -141,7 +144,7 @@ const PRESS = {
     { n: 'sea-story-mode', pre: 'X.shark = true; ' + LIFE, aim: [0.3, 0.3, -1], direct: 'E.m0 = APP.mode; APP.mode = "story";', mid: 'APP.mode = E.m0; E.m0 = null;', post: 'if (E.m0) APP.mode = E.m0; GL.lifeOn = E.l0;' },
     { n: 'sea-other', pre: 'openScene("globe");', hit: SEA },
     { n: 'globe', pre: 'E.l0 = GL.lifeOn; GL.lifeOn = false; ' + GLOBE, target: true, post: 'GL.lifeOn = E.l0;' },
-    { n: 'globe-dragged', pre: 'E.l0 = GL.lifeOn; GL.lifeOn = false;', target: true, drag: 0.1, post: 'GL.lifeOn = E.l0;' }],
+    { n: 'globe-dragged', pre: 'E.l0 = GL.lifeOn; GL.lifeOn = false;', target: true, drag: 0.1, post: 'GL.lifeOn = E.l0;' }, ...TABPRESS('fish', 'outbreak'), ...TABPRESS('outbreak', 'cell')],
   flock: [{ n: 'sky', aim: [0.3, 0.3, -1] },
     { n: 'sky-stories', aim: [0.3, 0.3, -1], direct: STORIES, mid: UNSTORIES, post: UNSTORIES },
     { n: 'other-kind', aim: [0.3, 0.3, -1], direct: OTHER },
@@ -150,7 +153,8 @@ const PRESS = {
     { n: 'floor-stories', aim: [0.2, -1, -0.8], direct: STORIES, mid: UNSTORIES, post: UNSTORIES },
     { n: 'other-kind', aim: [0.2, -1, -0.8], direct: OTHER },
     { n: 'floor-off', aim: [0.2, -1, -0.8], direct: 'c.hover = { kind: "floor", x: 50, z: 50, point: c.o.clone().add(c.d) };' }],
-  lbi: [{ n: 'idx-0', direct: IDX(0) }, { n: 'idx-none', direct: IDX(-1) }],
+  // (S5, builder B: a tab of the main panel pressed through the real press path, the keyboard open: lbi's pickTab closes it)
+  lbi: [{ n: 'idx-0', direct: IDX(0) }, { n: 'idx-none', direct: IDX(-1) }, ...TABPRESS('scenes', 'protein'), ...TABPRESS('protein', 'scenes')],
   nmd: [{ n: 'idx-0', direct: IDX(0) }, { n: 'idx-none', direct: IDX(-1) }],
   tutorial: [{ n: 'floor', aim: [0, -1, -0.5] },
     { n: 'node-stories', direct: 'c.hover = { kind: "node", id: 1, point: c.o.clone().add(c.d) }; ' + STORIES, mid: UNSTORIES, post: UNSTORIES },
@@ -175,7 +179,7 @@ const PTSTORY = { tutorial: { t: 'CH.find(c => c.key === "point").a + 10', aims:
 // the story functions a press may call, logged by name (a name the story does not have is skipped)
 // (S3: also buzz, so its place among the calls shows, startDrag and dragGlobe, the globe's own path, and renderAll; the
 // controller pressing is logged as ['c', its press's kind], the rest of an argument as it is)
-const CALLS = ['diveTarget', 'diveLadderClick', 'steerRay', 'sendShark', 'sendFalcon', 'crumbsOut', 'sendSignal', 'xrClickProtein', 'xrClickGene', 'xrClickPick', 'choosePick', 'buzz', 'startDrag', 'dragGlobe', 'renderAll'];
+const CALLS = ['showTab', 'diveTarget', 'diveLadderClick', 'steerRay', 'sendShark', 'sendFalcon', 'crumbsOut', 'sendSignal', 'xrClickProtein', 'xrClickGene', 'xrClickPick', 'choosePick', 'buzz', 'startDrag', 'dragGlobe', 'renderAll'];
 // (S3) entries every story gets after its own: a press at the scene's middle, still and dragged (whatever kind the hover
 // there is: a kind no story function of S3 handles in most stories), and a press on a button of the story's panel (the
 // first button of the main panel, else the foot bar, with no slider), still and dragged, let go after the aim has moved
@@ -398,9 +402,10 @@ const EX = (key, keep) => `(() => { ${LIB} try {
   const logArgs = a => Array.from(a, x => (x === c ? ['c', c.press ? c.press.kind : null] : js(x)));
   const pj = p => (p && p.kind === 'panel' ? { kind: 'panel', id: p.id, slider: !!(p.r && p.r.drag), moved: js(p.moved) } : js(p));
   // a point on the first button (no slider) of the main panel, else the foot bar, in the room: the middle of the region
-  const panelPt = () => { for (const P of [XR.main, XR.foot]) { if (!P || !P.mesh || !P.mesh.visible) continue;
+  // ((S5) or the button whose id matches re)
+  const panelPt = re => { for (const P of [XR.main, XR.foot]) { if (!P || !P.mesh || !P.mesh.visible) continue;
     const g = P.mesh.geometry.parameters;
-    for (const q of P.regions) { const x = q.x + q.w / 2, y = q.y + q.h / 2; if (!q.fn || q.drag || P.at(x, y) !== q) continue;
+    for (const q of P.regions) { const x = q.x + q.w / 2, y = q.y + q.h / 2; if (!q.fn || q.drag || P.at(x, y) !== q || (re && !new RegExp(re).test(q.id))) continue;
       P.mesh.updateWorldMatrix(true, false); return P.mesh.localToWorld(V((x / P.w - 0.5) * g.width, (0.5 - y / P.h) * g.height, 0)); } }
     return null; };
   ${CALLS.map(n => `try { if (typeof ${n} === 'function') { const o = ${n}; ${n} = function (...a) { LOG.push(['${n}', logArgs(a)]); return o.apply(this, a); }; WR.push(() => { ${n} = o; }); } } catch (e) { NOWRAP.push('${n}'); }`).join('\n  ')}
@@ -417,7 +422,7 @@ const EX = (key, keep) => `(() => { ${LIB} try {
       if (E.pre) eval(E.pre);
       at = V(0, 0, 0);
       let base;
-      if (E.panel) { xrUpdate({}); const q = panelPt(); R.button = !!q; if (!q) throw new Error('no panel button'); aimAt(q); base = q; }
+      if (E.panel) { xrUpdate({}); const q = panelPt(typeof E.panel === 'string' ? E.panel : null); R.button = !!q; if (!q) throw new Error('no panel button'); aimAt(q); base = q; }
       else if (E.target) { GL.world.updateMatrixWorld(true); const q = XR.target.clone().applyMatrix4(GL.world.matrixWorld); aimAt(q); base = q; }
       else if (E.found) { look(pos(), found.d); base = pos().add(found.d); }
       else if (E.aim) { aim(...E.aim); base = pos().add(V(...E.aim).applyQuaternion(HQ())); }
@@ -431,6 +436,7 @@ const EX = (key, keep) => `(() => { ${LIB} try {
       if (E.away) { if (E.awayAim) eval(E.awayAim); else aim(1, 0.2, 0.3); frm(); R.away = [pj(c.press), c.hover ? c.hover.kind : null]; }
       if (E.probe) R.probe = js(eval(E.probe));
       xrRelease(c); R.after = pj(c.press);
+      if (E.rec) R.rec = js(eval(E.rec));
     } catch (e) { R.err = String(e).slice(0, 160); }
     if (E.hit && sh0) xrSceneHit = sh0;
     try { if (E.post) eval(E.post); } catch (e) { R.postErr = String(e).slice(0, 160); }
