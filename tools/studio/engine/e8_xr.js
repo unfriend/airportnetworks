@@ -139,17 +139,9 @@ function xrSettings() {
   dirty();   // (a card's line on the sticks says whether they tilt: holdSay; XR.free is in paneSig)
 }
 
-// ---------------------------------------------------------------- labels --
-const LBL_STYLE = { '': ['#f2f6fc', null], mag: ['#ffd2f4', '#ff5ad9'], amb: ['#ffe2b0', '#ffb43b'],
-  grn: ['#c9ffe3', '#3ee08f'], cyn: ['#d2f6ff', '#46d9ff'], tip: ['#e7eef8', '#46d9ff'] };
-// a label's picture, shared by its sprite and its sign. One whose words change (a function's) keeps its canvas, texture,
-// sprite and sign, and is drawn again in place (labelRedraw); its canvas has room for longer words, and a label too long
-// for it is made again, wider
-function labelWords(L) {
-  if (L.txt) return L.txt;
-  const b = L.el.querySelector('b'), bold = b ? b.textContent : '';
-  return [bold, L.el.textContent.slice(bold.length).trim(), ['mag', 'amb', 'grn', 'cyn'].find(k => L.el.classList.contains(k)) || ''];
-}
+// (T4) the labels' styles and words are the shared ones (they add violet and teal, 'vio' and 'tl', which no label of the
+// studio names: its labels are '' and 'cyn', the hover's and the selection's)
+//#use LBL_STYLE labelWords
 // the label drawn on cv at its left, its plate as wide as its words; fit: cv sized for it (a label made once), else (the
 // hover's and the selection's, LBLX) drawn on the canvas as it is, cleared as far as it was used before, made wider only
 // when the words do not fit it. Returns its class and the width it uses

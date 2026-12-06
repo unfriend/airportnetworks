@@ -1,11 +1,7 @@
 //#from e6_panels
 
-// ------------------------------------------------------------ VR panels --
-// The HTML side panel can't be shown inside a headset, so it is redrawn on a
-// canvas texture. Each draw records clickable regions for the controller ray.
-const VC = { bg: 'rgba(8,15,28,0.95)', ink: '#e7eef8', muted: '#95a6bd', faint: '#6c7d94', line: 'rgba(149,166,189,0.22)',
-  chip: 'rgba(149,166,189,0.13)', chipHi: 'rgba(149,166,189,0.30)', on: 'rgba(70,217,255,0.20)', cyan: '#46d9ff',
-  magenta: '#ff5ad9', amber: '#ffb43b', red: '#ff5a4b', green: '#3ee08f' };
+// (T4) the panels' colours are the shared VC (it adds violet and teal, which no pane of the studio names)
+//#use VC
 // (v289, slice T1) the text code (v254 to v257: vfont's strings, setFont, the widths and lines remembered, TXW, fitText by
 // halving, fitTitle, textBlock, vButton) is the shared one now, in tools/engine/e6_panels.js, which every story takes too;
 // its counts are TXW.stats (TXW.count on), no longer the profile's text: and wrap: lines

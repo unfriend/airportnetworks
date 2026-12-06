@@ -23178,12 +23178,12 @@ function xrSettings() {
   XR.free = free;
   dirty();
 }
-const LBL_STYLE = { '': ['#f2f6fc', null], mag: ['#ffd2f4', '#ff5ad9'], amb: ['#ffe2b0', '#ffb43b'],
-  grn: ['#c9ffe3', '#3ee08f'], cyn: ['#d2f6ff', '#46d9ff'], tip: ['#e7eef8', '#46d9ff'] };
+const LBL_STYLE = { '': ['#f2f6fc', null], mag: ['#ffd2f4', '#ff5ad9'], vio: ['#e6e1ff', '#b3a4ff'], amb: ['#ffe2b0', '#ffb43b'],
+  grn: ['#c9ffe3', '#3ee08f'], cyn: ['#d2f6ff', '#46d9ff'], tl: ['#cbfff3', '#38e6c7'], tip: ['#e7eef8', '#46d9ff'] };
 function labelWords(L) {
   if (L.txt) return L.txt;
   const b = L.el.querySelector('b'), bold = b ? b.textContent : '';
-  return [bold, L.el.textContent.slice(bold.length).trim(), ['mag', 'amb', 'grn', 'cyn'].find(k => L.el.classList.contains(k)) || ''];
+  return [bold, L.el.textContent.slice(bold.length).trim(), ['mag', 'vio', 'amb', 'grn', 'cyn', 'tl'].find(k => L.el.classList.contains(k)) || ''];
 }
 const LBLX = { w: 1024, step: 256, H: 56, mip: false };
 function labelPaint(L, cv, fit) {
@@ -24166,7 +24166,7 @@ function xrSetup() {
 }
 const VC = { bg: 'rgba(8,15,28,0.95)', ink: '#e7eef8', muted: '#95a6bd', faint: '#6c7d94', line: 'rgba(149,166,189,0.22)',
   chip: 'rgba(149,166,189,0.13)', chipHi: 'rgba(149,166,189,0.30)', on: 'rgba(70,217,255,0.20)', cyan: '#46d9ff',
-  magenta: '#ff5ad9', amber: '#ffb43b', red: '#ff5a4b', green: '#3ee08f' };
+  magenta: '#ff5ad9', violet: '#b3a4ff', teal: '#38e6c7', amber: '#ffb43b', red: '#ff5a4b', green: '#3ee08f' };
 const VFONT = new Map();
 const vfont = (px, w) => {
   if (Number.isInteger(px) && (w === undefined || w === 400 || w === 700)) { const k = px * 1000 + (w || 400); let f = VFONT.get(k); if (f === undefined) VFONT.set(k, f = `${w || 400} ${px}px B612, "Segoe UI", "Helvetica Neue", Arial, sans-serif`); return f; }
@@ -25297,7 +25297,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'f960fa99b17c5660';
+const STUDIO_BUILD = '469d6a82fb4424b1';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

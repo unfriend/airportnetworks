@@ -56,6 +56,8 @@ e5_xr yawOf
 e5_xr xrQ
 e5_xr xrPanelPose
 e5_xr xrRigTurn
+e5_xr LBL_STYLE
+e5_xr labelWords
 e5_xr hideLabelXR
 e5_xr xrLabelH~2
 e5_xr placeLabelXR
@@ -93,6 +95,7 @@ e5_xr XR_AWAY_MS
 e5_xr xrVisibility
 e5_xr xrFreshStart
 e5_xr xrAdopt
+e6_panels VC
 e6_panels vfont
 e6_panels cssColor
 e6_panels rr
