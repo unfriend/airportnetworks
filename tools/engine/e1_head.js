@@ -286,7 +286,7 @@ const NETK = (() => {
   // tables -> the pack's bytes (Uint8Array; the same tables give the same bytes). o: { weight (the links' strength column:
   // 'weight' by default, ones where it is missing), size (the node column for sizes: config's nodeSizeAttribute where it
   // names a number column, else the degree), pics (each node's slot, as slots() gives; by default slots() over the first
-  // layout for the nodes with an image), page ({ w, h, px }: 4,096 x 2,048, 32 px cells), seed, limits, big (the 512-pixel
+  // layout for the nodes with an image; false: none, for a pack whose pages nobody makes, the studio's own), page ({ w, h, px }: 4,096 x 2,048, 32 px cells), seed, limits, big (the 512-pixel
   // pictures' bundles, as bundles() gives them: { px, type, files (each bundle's bytes), at (3 a node: bundle, offset,
   // length; NONE none) }: the index kept in the pack, the bundles beside it, big/big-00.bin ...) }
   function pack(T, o) {
@@ -338,7 +338,7 @@ const NETK = (() => {
     const page = Object.assign({ w: 4096, h: 2048, px: 32 }, o.page || {}), cols = page.w / page.px, rows = page.h / page.px;
     const ic = col(nb, 'image');
     let pics = null;
-    if (o.pics || (ic && ic.v.some(s => String(s).trim()))) {
+    if (o.pics !== false && (o.pics || (ic && ic.v.some(s => String(s).trim())))) {
       A.pic = o.pics ? Uint32Array.from(o.pics) : slots(pos, n, i => !!String(ic.v[i]).trim(), { cols, rows });
       let most = -1; for (let i = 0; i < n; i++) if (A.pic[i] !== NONE && A.pic[i] > most) most = A.pic[i];
       pics = { w: page.w, h: page.h, px: page.px, per: cols * rows, pages: most < 0 ? 0 : Math.floor(most / (cols * rows)) + 1 };

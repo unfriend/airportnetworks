@@ -54,7 +54,8 @@ without one), `look` (`'pictures'`, `'discs'` or `'glow'`), `pages` (an array or
 (glide to another layout, on the chip: `position` to `aTo` by `uMix`; its pick grid built then), `links(k)` (drawn, at most
 `DRAW.linksMax`), `select(nodes)` (`[]` clears; -> `{ nodes lit, links }`), `pick(origin, dir, r)` (a world ray -> a node
 or -1; `r` in world units, three quarters of the largest node by default), `hover(origin, dir, now, r)` (a pick at most
-every 100 ms), `stats()` (counts, draws, `held`: bytes of page levels not yet on the chip), `over()`, `mode()`
+every 100 ms), `hoverAt(i)` (the hover mark on node i, -1 none, from the caller's own pick: the studio's pointer and two
+hands, N2), `stats()` (counts, draws, `held`: bytes of page levels not yet on the chip), `over()`, `mode()`
 (`'pictures'`, or `'discs'` where the chip takes no picture format or every page failed), `ready` (a promise: every page
 read or failed; the reading starts at the first `update`), `dispose()`, `layoutNow()`, `gliding()`, `at(i)` (a node's
 place in the draw order).
@@ -195,6 +196,8 @@ Which picture page (`NETK.pageFor(n)`, the brief of N2): up to 30,000 nodes (`NE
 that 32 px on 4,096 x 2,048 (8,192 a page: 13 pages for 100,000). `pack()`'s own default stays 4,096 x 2,048 at 32 px;
 `gen.mjs` takes `--px 64|32` and `--page WxH`. A 4,096 x 4,096 page is twice the upload of a 4,096 x 2,048 one in its
 frame (11.2 MB with mips): the bench measures it.
+`pack(T, { pics: false })` gives no slots and no `pics` at all (the image column kept): the studio packs a small tables
+folder itself so, since nobody makes its pages there; its nodes are discs, a card's picture the image column's own file.
 
 ## Picture pages
 

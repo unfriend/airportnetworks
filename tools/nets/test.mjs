@@ -178,6 +178,8 @@ let big = null;
   ok(P.ro[P.n] === P.rn.length && P.m === T.m, 'adjacency: each link in its two rows');
   const pics = P.head.pics;
   ok(pics && pics.pages === 1 && pics.per === 8192 && new Set(P.pic).size === T.n && Math.max(...P.pic) < 8192, 'a slot for each node with a picture, all on one page', JSON.stringify(pics));
+  const Pn = NETK.load(NETK.pack(T, { pics: false }), { verify: true });
+  ok(Pn.head.pics === null && !Pn.pic && Pn.image(5) === P.image(5), 'pics: false (the studio\'s own pack): no slots, no pages, its image column kept');
   // (the slots grouped by where the nodes sit: neighbouring cells hold nodes nearer each other than at random)
   const cols = 128, cell = new Map([...P.pic].map((s, i) => [s, i])), L0 = P.layout(0), dist = (i, j) => Math.hypot(L0[3 * i] - L0[3 * j], L0[3 * i + 1] - L0[3 * j + 1], L0[3 * i + 2] - L0[3 * j + 2]);
   let dn = 0, dr = 0, k = 0;
