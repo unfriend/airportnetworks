@@ -41,16 +41,16 @@
   - 2132: Run logs (*Record a run*) (7.0 KB)
   - 2197: Reading notes in a headset (v148) (2.4 KB)
 - 2223: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2353: The headset bench (`HOST.bench`, `bench.js`, v232) (29.9 KB)
-  - 2595: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.6 KB)
-- 2632: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2676: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2741: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2785: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2872: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2938: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3046: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3137: From CLAUDE.md (6.1 KB)
+- 2353: The headset bench (`HOST.bench`, `bench.js`, v232) (31.6 KB)
+  - 2610: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.6 KB)
+- 2647: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2691: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2756: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2800: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2887: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2953: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3061: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3152: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2522,6 +2522,20 @@ how the shell does it.
   `HOST.packages.ok()`, whose failed read now keeps the list as last read), none posted while
   a cloud job is queued or running for it, and automatic plans cut at four stories a job. The relay hands the cloud's jobs
   out before any `from: 'auto'` (`relay/bench.mjs` `order`), so a cloud job waits at most one such job, about 4 minutes.
+  Since step 1c (`tools/bench/SPEC.md` 34; the owner, 6 December 2026: "running a 45 minute test after each dev release is
+  too much anyway, shorten that test run and only run long versions of it when the headset is idle"): a new shell posts the
+  **short run**, `bench/plans/after.json` (every story opened, explore measured 5 s after 4 s, four pictures; six jobs,
+  about 7.5 minutes on the Quest, estimated), whatever `benchPlan` names; `<benchPlan>.json` is the **long run**, armed by
+  the new shell (`benchLong`) and posted by itself only after 15 quiet minutes (`T.long`: no job but its own ended, no
+  cloud job seen waiting, the page loaded and bench mode on that long), with nothing queued or running for the headset, one
+  part at a time (its page part first; the next only when the last has ended and the headset is idle again, so a cloud job
+  always goes first and the long run then waits its quiet again), at most once a shell. A part the cloud cancels ends the
+  long run for that release; a newer shell arms its own and its short run cancels the old run's queued part. The report's
+  `long` says where it stands and `bench.mjs status` prints it. **Lost jobs**: every ask names the page's boot
+  (`&boot=`), and a page job still *running* for a headset whose page asks again is failed at once as lost (`lost: true`,
+  *lost: the headset dropped it (a reload or a relay restart), no step failed*): by the page that took it (its result's
+  post lost to a relay restart), or by another page of the headset once the job has had no word for 30 s; `bench.mjs
+  show` and `jobs` say *lost*. The loop never asks while a job of its own still ends.
 - **Fresh files** (v240): as a job arrives the page reads `version.json` past every cache; when the site serves another
   shell it hands the job back (`POST /api/bench/jobs/<id>/back`) and reloads, at most once in ten minutes, else runs it
   with the result's `stale` line. Before each story `open` it reads the package index again with `HOST.packages.read()`
@@ -2536,9 +2550,10 @@ how the shell does it.
   from `LOAD.ms`, slowest first). A probe calls `HOST.bench.probe('<name>', async (api, args) => ...)`; `api` is
   `{ args, story, app, peek, frames, wait, until, measure, rays, renderer, session, log }` (`rays` and `session` added to
   the spec's list). Plans (`bench/plans/`): `quick` (airports and cdk5, a few minutes), `dev` (every story, a chapter,
-  explore with rays, a picture, the studio's `bliss-xp`; about 15 minutes; its 22 pictures go as two jobs, since a job
-  takes at most 20: `run` cuts a plan before an `open` step, `--dry` says how), `picking` (cdk5 and the exposome).
-- Hooks for tests: `state()` (with `now`, the headset's clock, for the adb helper), `line()`, `sig()`, `settings()`, `test({ ask, idle, hello, lostMs, expect, expectEvery })`. The test:
+  explore with rays, a picture, the studio's `bliss-xp`; about 25 minutes; its 23 pictures go as two jobs, since a job
+  takes at most 20: `run` cuts a plan before an `open` step, `--dry` says how), `picking` (cdk5 and the exposome), `after`
+  (step 1c: the short run a new shell posts, every story opened and explore measured 5 s, about 7.5 minutes).
+- Hooks for tests: `state()` (with `now`, the headset's clock, for the adb helper), `line()`, `sig()`, `settings()`, `test({ ask, idle, long, hello, lostMs, expect, expectEvery })`. The test:
   `node tools/bench/test.mjs` (`docs/agents/testing.md`).
 - Untested on a headset: all of it (the long poll through the test place's proxy for hours, Quest Browser freezing a page
   it thinks hidden, the eye picture's read-back on the Quest, the pretend rays beside real controllers, the line's
