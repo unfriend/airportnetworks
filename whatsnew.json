@@ -6,7 +6,8 @@
     "The pretend people stand in front of you or round your circle; some walk about, some point, and each has a name sign.",
     "A shared room now draws up to 64 other people, with their bodies and name signs. Until now it was 48 people and 32 signs.",
     "To fit 64 names, each name sign is drawn with a little less detail. It stays the same size.",
-    "The bench's room test now turns the All stories arc into a circle the way the app does."
+    "The bench's room test now turns the All stories arc into a circle the way the app does.",
+    "In a room with only a few people, their bodies now take a little less work each frame."
   ],
   "test": [
     "In a shared room with a few people, the name signs over their heads are still easy to read.",

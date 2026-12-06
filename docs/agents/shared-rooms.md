@@ -52,45 +52,45 @@
   - 1669: The headset tick and its profile (v252) (1.5 KB)
   - 1686: The menu's hover (0.8 KB)
   - 1696: Other people in a headset (0.9 KB)
-- 1710: People's bodies (10.0 KB)
-  - 1776: A story's own figures (3.1 KB)
-- 1807: At a station: the scene, the panel and the first question (5.2 KB)
-  - 1844: No Stories screen in a shared room (1.2 KB)
-  - 1860: The question the menu asks in VR (0.3 KB)
-- 1866: The room's floor, the shared space and calibration (34.3 KB)
-  - 1893: Floor spots (4.1 KB)
-  - 1937: The shared space (3.3 KB)
-  - 1972: Standby with the shared space in use (2.0 KB)
-  - 1992: Off and on again (2.6 KB)
-  - 2020: The browser's store of saved anchors can be full (0.9 KB)
-  - 2035: Calibrating (1.5 KB)
-  - 2053: Areas: more tape crosses in one room (6.8 KB)
-  - 2118: Places: a calibration kept per room (10.6 KB)
-- 2222: The explore view and others' moves (4.1 KB)
-  - 2233: Others' moves, smooth (3.1 KB)
-- 2266: The relay (25.0 KB)
-  - 2304: Updating a room (8.7 KB)
-  - 2389: The relay's password (2.8 KB)
-  - 2419: The studio's scenes on the relay (4.7 KB)
-  - 2466: The studio's scenes in R2 (5.1 KB)
-- 2517: How a story hooks into the room (13.7 KB)
-  - 2529: The hooks every story keeps (6.3 KB)
-  - 2598: The pointer, grab, begin and update lines (2.3 KB)
-  - 2630: The lines that changed in v145, and the idle frame (4.6 KB)
-- 2679: What stories share (15.2 KB)
-  - 2684: What each story shares (10.6 KB)
-  - 2712: The cell story's shared networks (1.7 KB)
-  - 2730: Rules that matter most (1.5 KB)
-  - 2756: Testing and what is not confirmed on headsets (1.3 KB)
-- 2771: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 2808: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 2824: The wire and who hears whom (3.3 KB)
-  - 2858: Sending, hearing and voices (4.0 KB)
-  - 2899: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 2955: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 2963: The bridge and the relay (v126) (3.6 KB)
-  - 2998: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3072: From CLAUDE.md (2.0 KB)
+- 1710: People's bodies (10.1 KB)
+  - 1777: A story's own figures (3.1 KB)
+- 1808: At a station: the scene, the panel and the first question (5.2 KB)
+  - 1845: No Stories screen in a shared room (1.2 KB)
+  - 1861: The question the menu asks in VR (0.3 KB)
+- 1867: The room's floor, the shared space and calibration (34.3 KB)
+  - 1894: Floor spots (4.1 KB)
+  - 1938: The shared space (3.3 KB)
+  - 1973: Standby with the shared space in use (2.0 KB)
+  - 1993: Off and on again (2.6 KB)
+  - 2021: The browser's store of saved anchors can be full (0.9 KB)
+  - 2036: Calibrating (1.5 KB)
+  - 2054: Areas: more tape crosses in one room (6.8 KB)
+  - 2119: Places: a calibration kept per room (10.6 KB)
+- 2223: The explore view and others' moves (4.1 KB)
+  - 2234: Others' moves, smooth (3.1 KB)
+- 2267: The relay (25.0 KB)
+  - 2305: Updating a room (8.7 KB)
+  - 2390: The relay's password (2.8 KB)
+  - 2420: The studio's scenes on the relay (4.7 KB)
+  - 2467: The studio's scenes in R2 (5.1 KB)
+- 2518: How a story hooks into the room (13.7 KB)
+  - 2530: The hooks every story keeps (6.3 KB)
+  - 2599: The pointer, grab, begin and update lines (2.3 KB)
+  - 2631: The lines that changed in v145, and the idle frame (4.6 KB)
+- 2680: What stories share (15.2 KB)
+  - 2685: What each story shares (10.6 KB)
+  - 2713: The cell story's shared networks (1.7 KB)
+  - 2731: Rules that matter most (1.5 KB)
+  - 2757: Testing and what is not confirmed on headsets (1.3 KB)
+- 2772: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 2809: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 2825: The wire and who hears whom (3.3 KB)
+  - 2859: Sending, hearing and voices (4.0 KB)
+  - 2900: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 2956: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 2964: The bridge and the relay (v126) (3.6 KB)
+  - 2999: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3073: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -1748,8 +1748,9 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
   - One draw for every body: the mannequin's geometry instanced (`InstancedBufferGeometry`, a person an instance, at
     most 65 since v296: the overlay's 64 and your own; 49 before), each person's 23 bones solved on their own skeleton and written into a
     float `DataTexture` (70 x 65 texels of four floats since v296, 70 x 49 before: a row a person, three texels a bone, the rows of its matrix
-    with the room's frame and the bind pose folded in, then the figure's look, v173; sent whole each frame a body
-    shows, 71 KB since v296, 54 KB before), an instance's row, colour, scan phase, self flag and floor height as attributes. The design's
+    with the room's frame and the bind pose folded in, then the figure's look, v173; sent each frame a body shows, since
+    v296 only as many rows as are in use, a multiple of 16: 17 KB for up to 16 bodies, 71 KB for 49 to 65; before, the
+    whole 54 KB every frame), an instance's row, colour, scan phase, self flag and floor height as attributes. The design's
     SHADING and HALO blocks are kept as they were; only the TRANSFORM block is the app's (the bone's matrix read from
     the texture).
     - The glows (camera-facing soft spots along the lights and the floor pools, additive, no depth written) are the
@@ -1798,7 +1799,7 @@ outside the frame while the profile runs: how many, their ms and KB, each a seco
   `HOST.bodies.info(o.body)` (its feet, which are planted, its steps, gliding, its eye height and size, its hips, its
   neck's scale, its hands' hold; v216 `aim` and `palm`: each hand's way and its palm's) and `stats()` (instances, renders of each mesh). The smoke test's `bodies` block.
 - Untested on a headset: how the bodies, their lights, the scan and the glows read at 2 to 6 m on a Quest; the frame
-  cost with ten or more people (the solver on a Quest's CPU, the 71 KB texture a frame, 2,470 triangles a person: since
+  cost with ten or more people (the solver on a Quest's CPU, the bones' texture of up to 71 KB a frame, 2,470 triangles a person: since
   v296 the bench's crowd measures it with 20, 40 and 60 pretend people, `bench/plans/crowd.json`, `tools/bench/SPEC.md`
   33, untested until its first run on the Quest);
   real controllers' and tracked hands' grip poses sent as `g` (v216: the hands' turn checked only against the specs and

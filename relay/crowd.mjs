@@ -41,6 +41,10 @@ export function hash(seed, i, k) {
 }
 // (a share as whole people, spread evenly: person i is one of round(n * share) by turns)
 const takes = (i, share) => Math.floor((i + 1) * share + 1e-9) > Math.floor(i * share + 1e-9);
+// the next send of a person due at `at` and sent at `now`: one period on, or after a late timer (the event loop held past
+// a period: a GC, a big set) the first time after now on its own phase. None made up, and the phases, the stagger that
+// spreads the crowd over the period, kept: a resync to now + every put everyone on one phase for good (v296 review)
+export const nextAt = (at, now, every) => { const t = at + every; return t > now ? t : t + every * (Math.floor((now - t) / every) + 1); };
 export const idOf = i => 'crowd-' + String(i + 1).padStart(2, '0');
 export const nameOf = i => 'Crowd ' + String(i + 1).padStart(2, '0');
 

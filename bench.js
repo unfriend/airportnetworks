@@ -2039,6 +2039,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         // messages handled outside the frame)
         const code = G(() => HOST.collab.code, '') || '';
         if (!(J.room && code === J.room)) throw fail('not in this job\'s bench room', { state: roomState(J) });
+        // (a crowd that ended by itself, its life run out or its room gone, is said, not read as nobody: v296 review)
+        const ended = () => (PR.crowdEnd && !PR.crowd ? PR.crowdEnd : null);
+        if (ended()) throw fail('the crowd ended by itself (' + ended().why + ')', { ended: ended(), state: roomState(J) });
         const sec = num(s.sec, 5, 1, 30), C = HOST.collab;
         menuShut();
         G(() => C.prf(true));
@@ -2047,10 +2050,11 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
           const t0 = now();
           while (now() - t0 < sec * 1000) { if (J.stop) throw new Stop(J.stop); await sleep(100); }
         } finally { P = G(() => C.prf(false), null); }
+        if (ended()) throw fail('the crowd ended by itself (' + ended().why + ') while its people were read', { ended: ended(), state: roomState(J) });
         const crowdId = x => x && /^crowd-\d+$/.test(x.id), D = G(() => C.peopleDrawn(), null), BS = G(() => C.bodyState(), null) || {}, st = BS.stats || {};
         const top = P && P.ms ? Object.entries(P.ms).slice(0, 8).map(([k, v]) => [s40(k), v]) : [];
         return out({ sec, members: G(() => C.members.length, 0), crowd: G(() => C.members.filter(crowdId).length, 0), heard: G(() => C.persons().filter(crowdId).length, 0),
-          drawn: D ? { shown: D.shown, heads: D.heads, hands: D.hands, dots: D.dots, rays: D.rays, signs: D.signs, bodies: D.bodies, unsigned: D.unsigned, pres: D.pres, cap: D.cap, slots: D.slots } : null,
+          drawn: D ? { shown: D.shown, heads: D.heads, hands: D.hands, dots: D.dots, rays: D.rays, signs: D.signs, bodies: D.bodies, unsigned: D.unsigned, pres: D.pres, cap: D.cap, slots: D.slots, age: D.age } : null,
           bodies: { on: !!BS.on, ready: !!BS.ready, drawing: !!BS.drawing, n: st.n == null ? null : st.n, cap: st.cap == null ? null : st.cap, calls: st.calls || null, tris: st.tris == null ? null : st.tris, haloTris: st.haloTris == null ? null : st.haloTris },
           prf: P ? { frames: P.frames, sec: P.sec, tick: P.tick, marked: P.marked, top, rx: P.rx || null } : null, cards: s40(G(() => X().cards(), '')), state: roomState(J) });
       }
@@ -2228,6 +2232,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         }
         const msg = { t: 'crowd', n, life: num(s.life, 600, 10, 600), at: [x, z], yaw, st, mine: num(s.mine, 1, 0, 1), walk: num(s.walk, 0.3, 0, 1), here: num(s.here, 0, 0, 1),
           layout: s.layout === 'ring' ? 'ring' : 'front', seed: Number.isInteger(s.seed) ? s.seed : 1 };
+        // (a crowd that ended by itself before this step: said in its out, and its last stretch's figures taken as this
+        // step's, as an answer's would be)
+        const endedBefore = PR.crowdEnd && !PR.crowd ? PR.crowdEnd : null;
         const cid = msg.cid = 'c' + (++PR.cid), p = new Promise(res => PR.acks.set(cid, res));
         PR.crowdCid = cid; PR.crowdEnd = null;
         try {
@@ -2237,7 +2244,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
           if (a.err) throw new Error('the relay refused the crowd: ' + a.err + (a.err === 'bad' ? ' (a relay before v296 knows no crowd)' : ''));
           const crowdIn = () => G(() => HOST.collab.members.filter(x => x && /^crowd-\d+$/.test(x.id)).length, -1);
           await until(() => crowdIn() === n, sec * 1000, 'this page\'s members list did not hold the crowd of ' + n + ' in ' + sec + ' s (it holds ' + crowdIn() + ')', J);
-          return out({ n, layout: msg.layout, mine: msg.mine, walk: msg.walk, here: msg.here, seed: msg.seed, at: [x, z], yaw, st: s40(st), stHeard: s40(stHeard), age, members: G(() => HOST.collab.members.length, 0), crowd: crowdIn(), ms: Math.round(now() - t0), stats: a.stats || null });
+          return out({ n, layout: msg.layout, mine: msg.mine, walk: msg.walk, here: msg.here, seed: msg.seed, at: [x, z], yaw, st: s40(st), stHeard: s40(stHeard), age, members: G(() => HOST.collab.members.length, 0), crowd: crowdIn(), ms: Math.round(now() - t0), stats: a.stats || (endedBefore && endedBefore.stats) || null, ended: endedBefore ? endedBefore.why : null });
         } finally { if (PR.crowdCid === cid) PR.crowdCid = null; PR.acks.delete(cid); }
       }
       case 'seen': {

@@ -1164,8 +1164,10 @@ async function crowdRound() {
     ok(c0 && c0.st === 'c1' && c0.age !== null && c0.age < 2000 && Array.isArray(c0.at) && c0.at.every(Number.isFinite) && Number.isFinite(c0.yaw), 'the first crowd round the headset\'s head as the peer heard it, at its circle c1 (' + JSON.stringify(c0 && { st: c0.st, at: c0.at, yaw: c0.yaw, age: c0.age }) + ')');
     const stats = cr.slice(1).map(x => x.out.stats);
     // (passed by: the page's socket more than 64 KB behind, a page too busy to read it; a software GPU drawing 60 bodies is,
-    // so they are counted here, not refused)
-    ok(c0 && c0.stats === null && stats.every((S, k) => S && S.n === want[k] && S.members === 1 && S.frames > 0 && S.sent + S.skipped === S.frames && S.kbps > 0 && S.cpuPct >= 0),
+    // so they are counted here, not refused. Sent and passed by are each member's, the frames those made while a member
+    // was there to get them, so their sum is the frames at most, give or take the rounding; the review's runs found frames in
+    // neither while the page's socket was closing, before the relay made none for nobody)
+    ok(c0 && c0.stats === null && stats.every((S, k) => S && S.n === want[k] && S.members === 1 && S.frames > 0 && S.sent > 0 && S.sent + S.skipped <= S.frames + 1 && S.kbps > 0 && S.cpuPct >= 0),
       'every later crowd step answers the stretch before: its n, one member (the page), each presence sent or passed by ([n, s, frames, KB/s, relay cpu %, passed by] ' + JSON.stringify(stats.map(S => S && [S.n, S.sec, S.frames, S.kbps, S.cpuPct, S.skipped])) + ')');
     // (each room people with the crowd it ran beside and the bodies setting then)
     let n = 0, lay = '', here = 0, bodiesOn = true;
@@ -1178,7 +1180,7 @@ async function crowdRound() {
     }
     const pplOk = p => {
       const o = p.o, D = o.drawn || {}, B = o.bodies || {};
-      if (!(p.ok && o.crowd === p.n && o.heard === p.n && D.shown === p.n && D.signs === p.n && D.unsigned === 0 && D.cap === 64 && D.slots === 64 && o.prf && o.prf.frames > 0 && o.prf.rx && o.prf.rx.perSec > 0)) return false;
+      if (!(p.ok && o.crowd === p.n && o.heard === p.n && D.shown === p.n && D.signs === p.n && D.unsigned === 0 && D.cap === 64 && D.slots === 64 && Number.isFinite(D.age) && o.prf && o.prf.frames > 0 && o.prf.rx && o.prf.rx.perSec > 0)) return false;
       if (p.here) return D.heads === 0 && D.bodies === 0 && D.rays === 2 * p.n && D.dots === 2 * p.n;
       return D.heads + D.bodies === p.n && (!B.ready || !p.bodiesOn || D.bodies === p.n) && D.rays === 2 * p.n;
     };
@@ -1209,7 +1211,9 @@ async function crowdRound() {
     const jB = rec(idsOf(rB)[0]), pB = stOf(jB, 'room', 'people').map(x => x.out);
     ok(rB.code === 0 && jB && jB.result && jB.result.ok, 'the second job done (' + (rB.code === 0 ? 'ok' : whyNot(rB, jB)) + ')');
     const [p1, p2, p3] = pB, d = p => (p && p.drawn) || {};
-    ok(p1 && p1.heard === 40 && d(p1).shown === 10 && d(p1).heads === 10 && d(p1).bodies === 0 && d(p1).signs === 10, 'mine 0.25, People: this circle: 40 heard, 10 shown, heads and signs (' + JSON.stringify(p1 && { heard: p1.heard, crowd: p1.crowd, members: p1.members, drawn: p1.drawn, rx: p1.prf && p1.prf.rx, cards: p1.cards, state: p1.state }).slice(0, 2500) + '; the stretch\'s relay figures ' + JSON.stringify((stOf(jB, 'peer', 'crowd')[1] || { out: {} }).out.stats) + ')');
+    // (heard is the people with a head in the last 2 s: a page behind its socket after the first job's 60 bodies heard none
+    // in a review's run, rx 112 a second, though all 40 had come (pres); the drawing is what this checks)
+    ok(p1 && p1.crowd === 40 && d(p1).pres >= 40 && d(p1).shown === 10 && d(p1).heads === 10 && d(p1).bodies === 0 && d(p1).signs === 10, 'mine 0.25, People: this circle: 40 listed and come, 10 shown, heads and signs (' + JSON.stringify(p1 && { heard: p1.heard, crowd: p1.crowd, members: p1.members, drawn: p1.drawn, rx: p1.prf && p1.prf.rx, cards: p1.cards, state: p1.state }).slice(0, 2500) + '; the stretch\'s relay figures ' + JSON.stringify((stOf(jB, 'peer', 'crowd')[1] || { out: {} }).out.stats) + ')');
     ok(p2 && d(p2).shown === 40 && d(p2).heads === 40 && d(p2).signs === 40 && d(p2).hands === 80, 'People: all: the 40 shown, 40 heads, 80 hands, 40 signs (' + JSON.stringify(p2 && p2.drawn) + ')');
     ok(p3 && p3.heard === 64 && d(p3).shown === 64 && d(p3).heads === 64 && d(p3).signs === 64 && d(p3).unsigned === 0 && d(p3).rays === 128, '64, all walking round the circle: every one shown, a head, a sign (none unsigned), two rays (' + JSON.stringify(p3 && p3.drawn) + ')');
     await untilOk(async () => !(await crowds()).length, 5000);

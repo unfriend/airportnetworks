@@ -9,7 +9,9 @@
 // others sent, the relay's own "passed by" lines (a member's socket backed up past 64 KB), the delay from a presence's ts
 // to its arrival (both on this machine's clock), and this process's own CPU (the clients: a figure near its cores' worth
 // says the clients, not the relay, set the limit). The cloud only: nothing here talks to a headset or the test place.
-// Node's own modules only. Exits 1 when a step fails (a client not welcomed, the relay gone).
+// Node's own modules only. Exits 1 when a step fails (a client not welcomed, the relay gone). It ends the relay it started
+// and removes its own notes folder (os.tmpdir()) itself, so whoever runs it has nothing to stop or clean up afterwards;
+// node relay/test.mjs --bench runs it once for 2 s with 4 clients, so it cannot rot unseen.
 import { spawn } from 'node:child_process';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import fs from 'node:fs';
@@ -79,8 +81,9 @@ async function main() {
   const JSON_OUT = arg('--json', '');
   const HERE = path.dirname(fileURLToPath(import.meta.url)), PASS = 'load' + crypto.randomBytes(8).toString('hex');
   const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-load-'));
-  const R = spawn(process.execPath, [path.join(HERE, 'server.mjs'), '--port', '0', '--host', '127.0.0.1', '--bench', '--token', PASS, '--notes', ND],
-    { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, RELAY_ARGS: '', COLLAB_TOKEN: '', COLLAB_SCENES: '', RELAY_LOG_TOKEN: '' } });
+  // (the password in the relay's environment, never on its command line, where any user of the machine reads it in ps)
+  const R = spawn(process.execPath, [path.join(HERE, 'server.mjs'), '--port', '0', '--host', '127.0.0.1', '--bench', '--notes', ND],
+    { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, RELAY_ARGS: '', COLLAB_TOKEN: PASS, COLLAB_SCENES: '', RELAY_LOG_TOKEN: '' } });
   R.out = '';
   R.stderr.on('data', d => { R.out += d; });
   const port = await new Promise((res, rej) => {

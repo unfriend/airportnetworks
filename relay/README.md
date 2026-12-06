@@ -243,10 +243,13 @@ the page then never brings a bench room back.
 **A crowd in a bench room** (v296, `tools/bench/SPEC.md` 33): the bench room's own peer (`bench-<hs>`, the page's second
 member) may send `{ t: 'crowd', n, ... }` and the relay then plays up to 64 pretend people in that room itself
 (`relay/crowd.mjs`): `crowd-01` to `crowd-64` in the members list, each one's presence 15 times a second to every member
-but the peer, passed by for a member more than 64 KB behind as any presence. It is answered `{ t: 'crowd', cid, on, n,
-stats }` (the stretch before: frames, bytes and KB a second a member, passed by, the relay's CPU, the timer's lateness),
-ends at `n: 0`, when the peer leaves, when its `life` (10 to 600 s) runs out or the room goes, and is never kept. From
-anyone else, in an ordinary room or on a relay without `--bench` it answers as any unknown message (`bad`). `GET
+but the peer (none made while nobody else is there), each person on a phase of its own that a late timer keeps, passed
+by for a member more than 64 KB behind as any presence (in that member's own *passed by* line too). It is answered `{ t:
+'crowd', cid, on, n, stats }` (the stretch before: frames made, what each member was sent and passed by, KB a second a
+member, all members' passed by, the relay's CPU, the timer's lateness), ends at `n: 0`, when the peer leaves (a peer back
+on a new socket under its id keeps it), when its `life` (10 to 600 s) runs out or the room goes, and is never kept. From
+anyone else, in an ordinary room or on a relay without `--bench` it answers as any unknown message (`bad`); no socket
+joins a bench room under a `crowd-` id. `relay/load.mjs` (SPEC 33.8) tries the presence path with real sockets. `GET
 /api/bench` adds `crowds` (by headset, never a code) and `cpu` (`{ ms, up, rss }`). The log says `<code> crowd of N
 (bench)`, `(bench, changed)` and `<code> crowd ended (<why>): N presences, X MB, K passed by, cpu M ms`.
 

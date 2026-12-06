@@ -2375,6 +2375,11 @@ async function benchCrowdSteps(rq, H, T, PASS) {
     ok(big > 200 && big < 400, 'a presence\'s JSON at most ' + big + ' bytes');
     const fr = C.crowdMembers({ ...c, mine: 1, walk: 0.3, here: 0, n: 40 }, FMT, 1);
     ok(fr.length === 40 && fr.filter(x => x.here).length === 0, 'here 0: nobody here');
+    // (the timer's schedule, v296 review: on time one period on; after a stall of 300 ms none made up, each on its own phase)
+    const E = 1000 / 15, ph = Array.from({ length: 40 }, (_, i) => 5000 + ((i * 0.618034) % 1) * E);
+    ok(ph.every(a => Math.abs(C.nextAt(a, a + 3, E) - (a + E)) < 1e-9), 'nextAt on time: one period on');
+    const late = ph.map(a => C.nextAt(a, a + 300, E)), bad2 = late.filter((t, i) => { const a = ph[i], now = a + 300, k = (t - a) / E; return !(t > now && t <= now + E + 1e-9 && Math.abs(k - Math.round(k)) < 1e-6); });
+    ok(!bad2.length && new Set(late.map(t => Math.round(t))).size > 30, 'nextAt after a 300 ms stall: the next after now, on its own phase, none made up, the 40 still spread (' + bad2.length + ' off, ' + new Set(late.map(t => Math.round(t))).size + ' times)');
   });
   const R = await start(['--static', REPO, '--bench', '--token', PASS, '--notes', path.join(TC, 'notes'), '--timeout', '30', '--ping', '0.5']);
   try {
@@ -2406,11 +2411,18 @@ async function benchCrowdSteps(rq, H, T, PASS) {
         const e = await pr.next(is('error'));
         ok(e && e.code === 'bad' && e.cid === 'x' + what && re.test(e.text) && /^bad crowd: /.test(e.text), what + ': refused with its cid (' + JSON.stringify(e) + ')');
       }
+      pr.send({ t: 'crowd', cid: 'z'.repeat(100), n: 4 });
+      const el = await pr.next(is('error'));
+      ok(el && el.code === 'bad' && el.cid === 'z'.repeat(32) && /^bad crowd: cid/.test(el.text), 'a cid of 100 characters: refused, echoed cut to 32 (' + JSON.stringify(el).slice(0, 160) + ')');
+      // (the crowd's own ids: no socket may join a bench room as one of its people)
+      const cw = wsAt(R, code, 'crowd-01', true), ce = await cw.next(is('error')), cc = await cw.closedIn(2000);
+      ok(ce && ce.code === 'bad' && /crowd- ids/.test(ce.text) && cc && cc.code === 4000, 'a socket joining the bench room as crowd-01: refused, closed 4000 (' + JSON.stringify([ce, cc]) + ')');
       ok(await hd.none(isP(), 300) && !(await rq(R.port, 'GET', '/api/bench')).json().crowds.length, 'nothing started: no presence, no crowd listed');
     });
-    let t40 = 0;
-    await step('bench crowd: 40 at the circle: answered on, the members list holds them (names, colours, kinds), 15 presences a second each to the page, its shape, none to the peer; GET /api/bench lists it and the relay\'s CPU', async () => {
+    let t40 = 0, cpu40 = null;
+    await step('bench crowd: 40 at the circle: answered on, the members list holds them (names, colours, kinds), 15 presences a second each to the page, spread over the period, its shape, none to the peer; GET /api/bench lists it and the relay\'s CPU', async () => {
       drain(hd); drain(pr);
+      cpu40 = (await rq(R.port, 'GET', '/api/bench')).json().cpu;
       pr.send({ t: 'crowd', cid: 'a1', n: 40, at: [0.5, -0.5], yaw: 0.3, st: 'c1', mine: 1, walk: 0.3, here: 0, layout: 'front', seed: 1 });
       const a = await pr.next(is('crowd'));
       t40 = Date.now();
@@ -2420,12 +2432,16 @@ async function benchCrowdSteps(rq, H, T, PASS) {
       ok(mem && mem.members.length === 42 && cm[0].id === 'crowd-01' && cm.every(x => /^Crowd \d\d$/.test(x.name) && x.color && (x.kind === 'ar' || x.kind === 'vr') && x.version === FMT && x.here === false), 'the page\'s members list: 42 (the page, the peer, 40), each named, coloured, ar or vr, the room\'s version');
       await sleep(400);
       drain(hd); drain(pr);
-      const t0 = Date.now();
-      await sleep(2000);
-      const got = hd.q.filter(isP()), sec = (Date.now() - t0) / 1000, per = new Map();
-      for (const m of got) per.set(m.k, (per.get(m.k) || 0) + 1);
-      const rates = [...per.values()].map(v => v / sec), lo = Math.min(...rates), hi = Math.max(...rates);
-      ok(per.size === 40 && lo > 12 && hi < 17.5, `each of the 40 at about 15 a second (${per.size} heard, ${lo.toFixed(1)} to ${hi.toFixed(1)} a second)`);
+      await sleep(4000);
+      // (on the relay's clock, each presence's ts: a person's rate over 4 s, and how many went in one tick of the timer)
+      const got = hd.q.filter(isP()), per = new Map(), ticks = new Map();
+      for (const m of got) { if (!per.has(m.k)) per.set(m.k, []); per.get(m.k).push(m.v.ts); ticks.set(m.v.ts, (ticks.get(m.v.ts) || 0) + 1); }
+      const rates = [...per.values()].map(a => (a.length - 1) * 1000 / Math.max(1, a[a.length - 1] - a[0])), mean = rates.reduce((x, y) => x + y, 0) / Math.max(1, rates.length);
+      const lo = Math.min(...rates), hi = Math.max(...rates);
+      ok(per.size === 40 && mean >= 14.5 && mean <= 15.5 && lo > 13.5 && hi < 16.5, `each of the 40 at 15 a second over 4 s (${per.size} heard, mean ${mean.toFixed(2)}, ${lo.toFixed(2)} to ${hi.toFixed(2)} a second)`);
+      // (spread: 40 over a 66.7 ms period is about 6 a 10 ms tick; one phase for all would be 40 a tick)
+      const sizes = [...ticks.values()], crowded = sizes.filter(k => k > Math.ceil(2 * 40 / 7)).reduce((x, y) => x + y, 0);
+      ok(got.length > 0 && crowded / got.length < 0.2, `spread over the period: ${(100 * crowded / Math.max(1, got.length)).toFixed(1)} % sent in ticks of more than ${Math.ceil(2 * 40 / 7)} (${ticks.size} ticks, at most ${Math.max(...sizes)} in one)`);
       const m = got[got.length - 1], v = m && m.v;
       ok(v && m.by === m.k.slice(2) && v.st === 'c1' && v.head.length === 7 && v.hands.length === 2 && v.g.length === 2 && Math.abs(v.ts - Date.now()) < 2000 && v.sp === '' && v.al === '' && !('bv' in v) && !('lu' in v), 'a presence: by its id, at c1, head, two hands and grips, ts on the relay\'s clock, no bv or lu (' + JSON.stringify(v).slice(0, 160) + ')');
       ok(!pr.q.some(isP()), 'the peer heard none of them (' + pr.q.filter(isP()).length + ')');
@@ -2437,8 +2453,13 @@ async function benchCrowdSteps(rq, H, T, PASS) {
       drain(hd); drain(pr);
       pr.send({ t: 'crowd', cid: 'a2', n: 10, at: [0.5, -0.5], yaw: 0.3, st: 'c1', layout: 'ring' });
       const a = await pr.next(is('crowd')), S = a && a.stats, el = (Date.now() - t40) / 1000;
-      ok(a && a.cid === 'a2' && a.on && a.n === 10 && S && S.n === 40 && S.members === 1 && S.frames > 40 * 15 * (el - 1) && S.sent === S.frames && S.skipped === 0 && S.bytes > S.frames * 200 && S.kbps > 0 && S.cpuMs >= 0 && S.sec > 1 && S.lagP95 >= 0,
+      const cpuB = (await rq(R.port, 'GET', '/api/bench')).json().cpu, dCpu = cpu40 && cpuB ? cpuB.ms - cpu40.ms : -1;
+      ok(a && a.cid === 'a2' && a.on && a.n === 10 && S && S.n === 40 && S.members === 1 && S.frames > 40 * 15 * (el - 1) && S.sent === S.frames && S.skipped === 0 && S.skippedAll === 0 && S.bytes > S.frames * 200 && S.kbps > 0 && S.sec > 1 && S.lagP95 >= 0,
         'answered on, n 10, the stretch before: ' + JSON.stringify(S));
+      // (the stretch's CPU: the whole relay's, user and system, so within what GET /api/bench saw over a span round it; the
+      // little outside the stretch is two GETs and the two crowd messages. System time is about a seventh of it here, so a
+      // figure that left it out would still pass: this guards against none or a wrong scale)
+      ok(S && S.cpuMs > 0 && dCpu > 0 && S.cpuMs <= dCpu + 2 && S.cpuMs >= 0.6 * dCpu - 3 && Math.abs(S.cpuPct - S.cpuMs / (S.sec * 10)) < 0.2, `the stretch's CPU ${S && S.cpuMs} ms (${S && S.cpuPct} % of a core) within GET /api/bench's ${dCpu} ms round it`);
       const mem = await hd.next(is('members', m => crowdOf(m.members).length === 10));
       ok(mem && crowdOf(mem.members).map(x => x.id).join() === Array.from({ length: 10 }, (_, i) => C.idOf(i)).join(), 'the list: crowd-01 to crowd-10');
       await sleep(500); drain(hd);
@@ -2457,11 +2478,46 @@ async function benchCrowdSteps(rq, H, T, PASS) {
       ok(z2 && z2.on === false && z2.stats === null && !(await rq(R.port, 'GET', '/api/bench')).json().crowds.length, 'n 0 with no crowd: off, no figures, none listed');
       ok(/crowd of 40 \(bench\)/.test(R.out) && /crowd of 10 \(bench, changed\)/.test(R.out) && /crowd ended \(stopped\): \d+ presences, [\d.]+ MB, 0 passed by, cpu \d+ ms/.test(R.out) && !R.out.includes(PASS), 'the log: started, changed, ended with its totals; no password');
     });
-    await step('bench crowd: the peer gone ends it (the list told); its life ends it by itself (the peer told: time, with its figures)', async () => {
+    await step('bench crowd: a member that does not read: its presences passed by once it is 64 KB behind (each member\'s figure, the end line, its own passed-by line), the page that reads gets them all', async () => {
+      // (a socket of its own that stops reading after its welcome: the kernel's buffers fill, then the relay's backlog)
+      const sl = await raw(`/api/ws?room=${code}&id=slow1&bench=1&token=${PASS}`, { at: R.port });
+      ok(!!(await sl.wait(f => f.op === 1 && /"t":"welcome"/.test(f.payload.toString()), 3000)), 'the slow member welcomed');
+      sl.s.pause();
+      drain(hd); drain(pr);
+      pr.send({ t: 'crowd', cid: 's1', n: 64, st: 'c1', layout: 'ring' });
+      ok(!!(await pr.next(is('crowd', x => x.cid === 's1' && x.on))), 'a crowd of 64');
+      // (the buffers filled faster than the crowd's 290 KB a second would: twenty writes of 200 KB the room passes to all,
+      // never passed by, about 4 MB, then the key taken away)
+      const big = 'x'.repeat(200 * 1024);
+      for (let k = 0; k < 20; k++) hd.send({ t: 'set', batch: [['fill', { k, big }]], cid: 'f' + k });
+      hd.send({ t: 'set', batch: [['fill', null]], cid: 'f-' });
+      let sk = 0;
+      for (const end = Date.now() + 25000; Date.now() < end && !sk; await sleep(250)) { const g = (await rq(R.port, 'GET', '/api/bench')).json(); sk = g.crowds[0] ? g.crowds[0].skipped : 0; drain(hd); }
+      ok(sk > 0, 'GET /api/bench: presences passed by (' + sk + ')');
+      await sleep(1000); drain(hd);
+      await sleep(1000);
+      const k1 = new Set(hd.q.filter(isP()).map(m => m.k));
+      ok(k1.size === 64, 'the page that reads still hears all 64 (' + k1.size + ')');
+      pr.send({ t: 'crowd', cid: 's2', n: 0 });
+      const z = await pr.next(is('crowd', x => x.cid === 's2')), S = z && z.stats;
+      ok(S && S.members === 2 && S.skippedAll > 0 && S.skipped === Math.round(S.skippedAll / 2) && S.sent > 0 && S.sent + S.skipped <= S.frames + 1, 'the stretch: two members, passed by counted (all ' + (S && S.skippedAll) + ', each ' + (S && S.skipped) + '), each member\'s sent and passed by within the frames made (' + JSON.stringify(S) + ')');
+      await sleep(1000);   // (the relay's tick says each member's passed by: every --ping 0.5 s here)
+      ok(/crowd ended \(stopped\): \d+ presences, [\d.]+ MB, [1-9]\d* passed by/.test(R.out) && /passed by \d+ presence fx for slow1 \(its connection backed up\)/.test(R.out), 'the log: the end line\'s passed by, and the slow member\'s own passed-by line');
+      sl.s.destroy();
+      ok(!!(await hd.next(is('members', m => !m.members.some(x => x.id === 'slow1')), 5000)), 'the slow member gone');
+    });
+    await step('bench crowd: the peer back on a new socket under its id (the same page again) keeps the crowd; the peer gone ends it (the list told); its life ends it by itself (the peer told: time, with its figures)', async () => {
       pr.send({ t: 'crowd', cid: 'b1', n: 5, st: 'c1' });
       await pr.next(is('crowd'));
       await hd.next(is('members', m => crowdOf(m.members).length === 5));
-      pr.ws.close(); await pr.done;
+      const pa = wsAt(R, code, 'bench-' + HSC, true);
+      ok(!!(await pa.next(is('welcome'))), 'the peer again, on a new socket');
+      pa.send(hello('Bench', 'desktop'));
+      const old = await pr.closedIn(3000);
+      await sleep(500); drain(hd);
+      await sleep(500);
+      ok(old && old.code === 4008 && (await rq(R.port, 'GET', '/api/bench')).json().crowds.length === 1 && new Set(hd.q.filter(isP()).map(m => m.k)).size === 5, 'the old socket replaced (4008), the crowd plays on (' + JSON.stringify(old) + ')');
+      pa.ws.close(); await pa.done;
       const m = await hd.next(is('members', m => !crowdOf(m.members).length && m.members.length === 1));
       ok(!!m && /crowd ended \(gone\)/.test(R.out) && !(await rq(R.port, 'GET', '/api/bench')).json().crowds.length, 'the peer left: the crowd gone from the list and the relay');
       const p2 = wsAt(R, code, 'bench-' + HSC, true);
@@ -2487,6 +2543,20 @@ async function benchCrowdSteps(rq, H, T, PASS) {
       await sleep(300);
       ok(p.closed && p.closed.code === 4004 && /crowd ended \((gone|room gone)\)/.test(B.out) && !(await rq(B.port, 'GET', '/api/bench')).json().crowds.length, 'the room closed 4004 after its life, the crowd ended with it (' + JSON.stringify(p.closed) + ')');
     } finally { await new Promise(r => { B.once('exit', r); B.kill('SIGTERM'); }); }
+  });
+  // (relay/load.mjs once, small: so it cannot rot unseen; its relay and folder its own, ended and removed by itself)
+  await step('bench crowd: relay/load.mjs runs (4 clients, 2 s): every presence heard, none passed by, its row and JSON', async () => {
+    const out = path.join(TC, 'load.json');
+    const r = await new Promise(res => {
+      const p = spawn(process.execPath, [path.join(HERE, 'load.mjs'), '--n', '4', '--sec', '2', '--warm', '1', '--workers', '1', '--json', out], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, RELAY_ARGS: '' } });
+      let txt = '';
+      p.stdout.on('data', d => { txt += d; }); p.stderr.on('data', d => { txt += d; });
+      const t = setTimeout(() => p.kill(), 60000);
+      p.on('exit', code => { clearTimeout(t); res({ code, txt }); });
+    });
+    const J = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : null, row = J && J.rows[0];
+    ok(r.code === 0 && row && row.n === 4 && row.passedBy === 0 && row.presPerClient > 40 && row.presPerClient < 50 && Math.abs(row.missingPct) < 5 && row.relayCpuPct >= 0 && /\| 4 \| /.test(r.txt),
+      'node relay/load.mjs --n 4 --sec 2: exit ' + r.code + ', ' + JSON.stringify(row || r.txt.slice(-300)));
   });
   await step('bench crowd: the steps\' fields (peer crowd, room people) checked by the relay; bench/plans/crowd.json taken', async () => {
     const P = await start(['--static', REPO, '--bench', '--token', PASS, '--notes', path.join(TC, 'notes3'), '--quiet']);

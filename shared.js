@@ -4620,7 +4620,7 @@
   // people (the owner, 6 December 2026: "test with 40 maybe even 60", an event with 40 planned): every cap 64 (until then 48,
   // and 32 signs), the signs' atlas 8 x 8 slots in about the bytes it had; n: what the last frame drew (the bench's room
   // people, HOST.collab.peopleDrawn), written in place a frame
-  const PPL = { cap: 64, g: null, slots: null, n: { shown: 0, heads: 0, hands: 0, dots: 0, rays: 0, signs: 0, bodies: 0, unsigned: 0 } };
+  const PPL = { cap: 64, g: null, slots: null, n: { shown: 0, heads: 0, hands: 0, dots: 0, rays: 0, signs: 0, bodies: 0, unsigned: 0 }, at: 0 };
   function peopleBuild() {
     if (PPL.g) return;
     const cap = PPL.cap, G = PPL.g = new THREE.Group(); G.name = 'people';
@@ -4800,7 +4800,7 @@
       if (o.asBody && !bodyOf(o, id, S ? S.g : P.g, k, jump, dt, cones && !bodySeen(o.e.p))) o.asBody = false;   // (no room left: the head next frame)
       if (o.asBody) nB++;
     }
-    { const N = PPL.n; N.shown = nV; N.heads = nH; N.hands = nHa; N.dots = nD; N.rays = nR; N.signs = nS; N.bodies = nB; N.unsigned = nU; }
+    { const N = PPL.n; N.shown = nV; N.heads = nH; N.hands = nHa; N.dots = nD; N.rays = nR; N.signs = nS; N.bodies = nB; N.unsigned = nU; PPL.at = performance.now(); }
     if (!B) return;
     const set = (m, n, cl) => {
       m.count = n; m.visible = n > 0;
@@ -14641,8 +14641,9 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       stats: BOD.ready ? HOST.bodies.stats() : null, self: BOD.ready && SELF.B ? HOST.bodies.info(SELF.B) : null, selfFloor: SELF.I.floor }),
     // (v296, the bench's room people: what the last frame drew of the others: shown (at this circle, or everyone), heads,
     // hands, dots, rays and signs as instances, bodies (posed in place of a head: those out of view counted, never drawn),
-    // unsigned (no atlas slot); pres, members: the people heard and listed; cap the overlay's)
-    peopleDrawn: () => Object.assign({ pres: C.pres.size, members: C.members.length, cap: PPL.cap, slots: PPL.slots ? PPL.slots.length : 0 }, PPL.n),
+    // unsigned (no atlas slot); pres, members: the people heard and listed; cap the overlay's; age: ms since that frame,
+    // null before any (the overlay draws only in a session, lined up, its room shown: past that the counts are old ones)
+    peopleDrawn: () => Object.assign({ pres: C.pres.size, members: C.members.length, cap: PPL.cap, slots: PPL.slots ? PPL.slots.length : 0 }, PPL.n, { age: PPL.at ? Math.round(performance.now() - PPL.at) : null }),
     allRings: on => { if (on !== undefined) setRingsAll(on); return ringsAll(); },   // Show all rings (this headset's own)
     menuShare: on => { if (on !== undefined) setMenuShare(on); return menuShareOn(); },   // My menu: my circle (this headset's own)
     // for tests: what this headset sent of its menu (got: the pictures it took from others), and the others' menus it
