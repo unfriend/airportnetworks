@@ -2,7 +2,7 @@
 
 This covers the four parts of your reply. For each one: the choices to agree, what we decided ourselves, and the questions only you can answer. Nothing has been built yet. The research behind it is `docs/seven-questions-2026-12-06.md`.
 All of it fits around v296, the 40-person crowd test being built now. Four pieces can start at once with no release. After v296 come the link cards, then the studio's Data network together with a studio link card (the only change to the room's format), then takes.
-By estimate it is about 29M tokens. Our estimates have run two to three times low, so plan for 60 to 90M. Every size below is low in the same way.
+By estimate it is about 28M tokens. Our estimates have run two to three times low, so plan for 55 to 85M. Every size below is low in the same way.
 Twelve questions are at the end. Each can be answered in a word or a line, and our suggested answer is in brackets.
 
 ## 1. The storytelling framework, all the way
@@ -96,7 +96,7 @@ Questions 11 and 12 at the end: the template's copied files, and the framework's
 
 The studio gets a new item, the *Data network*, before any story uses networks. You place it from the Add pane, point at a node to see its name, and press to select it. Everyone at the circle then sees that node and its neighbours lit, with a card showing its large picture, its values and its link.
 
-wwiznet's folders go both ways. The studio's upload page reads a dropped folder or ZIP, and the item's card writes one out as a ZIP. Our only additions are two columns, `image` and `url`, which wwiznet reads as plain text.
+The studio's upload page reads a dropped wwiznet folder or ZIP: that is how a dataset gets in. Our only additions are two columns, `image` and `url`, which wwiznet reads as plain text. Writing wwiznet out, and exporting a story's data, are built only where and when you name them (your word of 6 December: "we only need this in specific places and i will let you know where and when").
 
 100,000 pictures can be done without much extra work, if each picture seen from afar is a 32-pixel thumbnail. That is about 26 MB to download and 73 MB of headset memory. The selected node loads its own 512-pixel picture.
 
@@ -138,10 +138,7 @@ Sharp thumbnails close up come later, once your meme set has been measured. Noth
    - Recommended: no rounded corners and no soft edges.
    - Alternative: rounded pictures, at a cost nobody has measured.
    - Why: opaque squares let the graphics chip skip pictures hidden behind others. That is what makes 100,000 plausible.
-9. **wwiznet out first, the stories later.**
-   - Recommended: a *Download (wwiznet)* ZIP on the item's card first. The stories' exports come later, each after your word on rights. The stories move onto the network parts later too: hello first; cdk5, topo, soil's data, qubits and mutation never.
-   - Alternative: the stories' exports and hello first.
-   - Why: you gave the studio priority.
+9. **wwiznet out: settled by you (6 December).** In and out is fine, but only in the places you name, when you name them. So nothing is exported by default: no *Download (wwiznet)* button and no export tool for the stories until you ask for one in a given place. `NETK` keeps a writer for tables, so such a request is small. The stories move onto the network parts later: hello first; cdk5, topo, soil's data, qubits and mutation never.
 
 ### Decided
 
@@ -391,7 +388,8 @@ Questions 2, 9 and 10 at the end: the event, which pages, and who wears the head
 | Worn half hour | Press cards in AR and in VR, alone and in a room, and in the installed app; try `#linkend=keep` once | none | none | a person wearing the headset | no tokens | none |
 | N2 + L2 | The studio's Data network item, then the studio link card, on the same branch | new `e6zp_dnet.js` and `e6zp_link.js`; `e6_items.js`, `e4_files.js`, `e8_xr.js`, `e7_explore.js`, `e9_panels.js`; the test scenes; the format line in `shared.js`; docs | release (v298), the one format change | smoke blocks `datanet` and the studio's; one collab round (A selects, B sees); headset: the 100,000-node test set at the fixed and near views, `budget`; a 20-card scene's texture memory | 3.6M (7.5 to 10.5M) | non-release slices only |
 | T1 | Takes: record and play | new `takes.js`, `tools/takes/make.mjs`, `bench/probes/takes.js`; `index.html`; `shared.js` (menu rows); the relay's file list | release (v299) | smoke block `takes`: fake microphone, a real MediaRecorder file converted, the figure within 2 cm, the voice within 0.15 s. Headset probe on a synthetic take; then you record one | 2.5M (5 to 7.5M) | non-release slices |
-| N3 + N4 | Laptop converter and upload row; *Download (wwiznet)*; the export tool for airports, proteins, spatial and cdk5 | `e7b_upload.js`, `ktx2.js`, `e6zp_dnet.js`; `tools/nets/export.mjs`; ppicell's writer moves onto `NETK` | release (v300) | studio smoke with a converted folder; `test-ktx2.mjs` for ETC1S; export counts match; cdk5's layouts come back exactly; `test-wiz.mjs` unchanged; your meme set on the bench | 3M (6 to 9M) | the export tool may be built beside N3 |
+| N3 | Laptop converter and upload row (wwiznet in) | `e7b_upload.js`, `ktx2.js`, `e6zp_dnet.js` | release (v300) | studio smoke with a converted folder; `test-ktx2.mjs` for ETC1S; your meme set on the bench | 2.2M (4.5 to 6.5M) | non-release slices |
+| N4 | wwiznet out, only where and when you name it (a *Download* button, a story's export) | `tools/nets/`, the place named | as needed | counts match; layouts come back exactly | small, each | on request only |
 | P1-4 | One set harness | `story.mjs`, two new files | none | hello's ring and a soil set match their own harnesses | 0.5M (1 to 1.5M) | after P1-3 |
 | P1-6 | Balls, molecule crowds, label batches, build slices, the kit's maths, `.mol` coarse balls; `drawlab` moved onto the parts | `e2_scene.js`, `kit.js`, `tools/mol/build.py`, `engine.js`, the studio | release | `test-draw.mjs`; an A/B job in `drawlab`; `all.mjs --check` | 2.8M (5.5 to 8.5M) | after the lab's numbers; not beside N1 |
 | P1-5 | Shared code as parts; the provable moves (the end-of-story block in 11 stories, the chapter-list block in 19) | `e3_story.js`, `e7_app.js`, `hooks.mjs`, the moved stories | release | `progdiff` or `same.mjs` 0 for each moved story; the every-story run; `whole` for the moved ones | 1M (2 to 3M) | not beside another release |
@@ -415,7 +413,7 @@ Questions 2, 9 and 10 at the end: the event, which pages, and who wears the head
 3. **v297: L1.** Then the worn half hour, with a person.
 4. **v298: N1, N2 and L2 together.** This is the one format change. Then the 100,000-node test set on the headset. If the near view goes over 8.33 ms, the first version ships 16-pixel thumbnails (17 MB of memory) instead.
 5. **v299: T1.** Then you record a take.
-6. **v300: N3 and N4.** Then your meme set on the bench, and N5 after it.
+6. **v300: N3.** Then your meme set on the bench, and N5 after it. N4 (wwiznet out) only where and when you name it.
 7. **The framework's releases:** P1-6 once the lab's numbers are in, then P1-5, P1-7, P1-8 and P1-9, with T2 to T4 between them. P1-4, P1-10 and P1-11 need no release and fit any free slot.
 
 The version numbers are expected ones; they shift if another release comes in between.
@@ -423,9 +421,9 @@ The version numbers are expected ones; they shift if another release comes in be
 ### Releases, format and headset time
 
 - **One change to the room's format in all of this:** v298. v296 has none today (`networks-64` in its worktree), and N2 reads the number again once v296 lands.
-- **Releases merged:** N1 with N2 and L2; N3 with N4's button.
+- **Releases merged:** N1 with N2 and L2.
 - **Headset time:** each release costs about 25 minutes for the automatic every-story run, plus the slice's own job.
-- **Sizes:** about 29M by estimate: framework 14M, networks 8.5M, takes 5.1M, links 2M. Ours run two to three times low, so plan for 60 to 90M. The first wave (N1, P1-2, P1-1, P1-3) is about 4.8M by estimate, 10 to 14M on our record.
+- **Sizes:** about 28M by estimate: framework 14M, networks 7.7M (N4 left out until asked), takes 5.1M, links 2M. Ours run two to three times low, so plan for 55 to 85M. The first wave (N1, P1-2, P1-1, P1-3) is about 4.8M by estimate, 10 to 14M on our record.
 
 ## All questions for the owner
 
