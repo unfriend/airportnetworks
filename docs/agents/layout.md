@@ -278,6 +278,12 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   table; three levels of detail each) and `index.json`; `--check` says whether they are current. The engine's parts
   in `tools/engine/e2_scene.js` (`MOLS molLoad molParse molMaterial molMesh molInstanced`) load and draw them;
   `view.html` (not part of the app) shows a model's looks and levels; `test/models.json` four test entries.
+- `tools/nets/` - networks as data (`SPEC.md`; the engine's parts `NETK` in `tools/engine/e1_head.js`, `DRAW` and
+  `NETD` in `e2_scene.js`): `netk.mjs` (NETK for Node, the part's own text), `pack.mjs` (a wwiznet folder to a `.bin`
+  pack; `--check`), `gen.mjs` (a seeded test set of up to 100,000 nodes with its picture pages, written with `--out`
+  outside the repository, never committed), `pages.mjs` (KTX2 ETC1S picture pages made and read back with the app's
+  `basis/` encoder and transcoder; the bleeding check), `test.mjs` (the tables, the maths, the pack, the pick grid, the
+  pages and NETD in headless Chromium; `--set <dir>`), `view.html` (not part of the app: a pack drawn through NETD).
 - `tools/voice/` - a synthetic narration (Kokoro-82M through kokoro-onnx, `kokoro.py`; German with Piper, `piper.py`;
   the models, their Python and the spoken lines stay outside the repository, see its `README.md`):
   `node tools/voice/narrate.mjs <key>` speaks a story's lines (how each word is said: `say.json`, its German rules in
