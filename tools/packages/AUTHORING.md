@@ -1,0 +1,536 @@
+# Writing a story: the author's guide
+
+This guide takes you from nothing to a published story. It follows one path, in the order you meet things: the
+folder, the template, sets, chapters, explore mode, shared rooms, the headset, the rules, replacing a part, testing and
+publishing. Every example comes from the example story, `packages/hello/` (*Six handshakes*: sixty people in a ring,
+and how a few shortcuts bring everyone close). Open it beside this guide.
+
+It describes the app as it is at networks-v299 (6 December 2026). Where something is planned but not built, the text
+says *Coming (step N)*: N is the step of `docs/plan-2026-12-06.md` that brings it. Until then, do it the way written
+here.
+
+Three other files go with this one:
+
+- `tools/packages/SPEC.md`: the package contract, field by field. Where this guide and the contract differ, the
+  contract is right (and this guide has a fault: say so).
+- `tools/packages/DRAWING.md`: how much a story can draw in a headset, every number with its source.
+- `docs/working-on-a-story.md`: working on a story from a fork, and handing it back.
+
+## Contents
+
+1. What a story is
+2. Making one from the template
+3. Sets: what the story draws
+4. Chapters: the story part
+5. Explore mode
+6. Shared rooms
+7. The headset
+8. The rules a story keeps, and why
+9. Replacing a part
+10. Testing
+11. Publishing
+12. What is coming
+
+## 1. What a story is
+
+A story is a folder, `packages/<key>/`. The app lists every folder it finds there (`packages/index.json`, written by
+`node tools/packages/scan.mjs`) and loads one when someone opens it.
+
+```
+packages/<key>/
+  story.json        what the app needs to list it: title, colour, card text, where it is listed
+  README.md         who made it, what it shows, where its data comes from, the permission to show it
+  main.js           built: never edit it by hand
+  minis.js          built (optional): its miniatures for a shared room
+  icon.png          optional: its card's picture on the page
+  audio/            optional: narration.mp3
+  data/             optional: files it loads, through pkgUrl('data/...')
+  src/              its sources: build.mjs, engine/, sets/, README.md, SPEC.md, test-*.mjs, minis.js, props.json
+```
+
+How it runs. The shell (`index.html`) owns the page, the one WebGL renderer, sound and any headset session. It loads
+`main.js`, which calls `HOST.register('<key>', function (HOST) { ... })`. The function builds the story in short steps
+(`LOAD`: the scene, each set, the story, explore mode, the headset panels), then plays the story part, then opens
+explore mode. It returns an object the shell talks to: `{ inputs, caption, recenter, panels, xrPose, collab, arrange,
+peek, dispose }`. The template's `engine/e7_app.js` writes that object for you.
+
+Parts. Most of a story is shared code: the engine's 387 parts in `tools/engine/e1_head.js` to `e7_app.js`, and the kit
+`tools/engine/kit.js` (maths and three.js helpers, the `K` your sets get). A line such as
+
+```js
+//#use buildCamera setYaw smoothSeg spinEase storyCam
+```
+
+in one of your engine files stands for those parts. A name with a `~` (`updateSets~2`) is one of a part's variants.
+
+Put together when it opens. With `"engine": 1` in `story.json` your `main.js` keeps only your own code and the `//#use`
+lines. Each time the story opens, the shell puts the parts in (`engine.js`, `HOST.engine.assemble`). So a fix to a
+shared part reaches your story with no build of yours. `node packages/<key>/src/build.mjs --check` proves that the
+program put together is byte for byte the whole program; `--full <file>` writes it out (`--full -` to the screen).
+Every built story is in this form. Use it.
+
+`needs`. The oldest shell release your story works with. An older app shows its card as needing a newer app. Give it the
+release in `sw.js`'s `VERSION` when you build (`networks-v299`: `"needs": 299`). The build refuses anything below 276
+(`FIRST_SHELL` in `tools/engine/story.mjs`), and below 289 if your code calls `textW(` (`NEEDS_FLOOR`). (The template's
+README still says 280, and hello has 282: both work, but a story that takes a newer part with an old `needs` would break
+on an older app.)
+
+A first `story.json`:
+
+```json
+{
+  "key": "yourkey", "api": 1, "version": "0.1.0",
+  "title": "Your title", "kick": "A short line above it", "col": "#8fd3ff",
+  "desc": "One sentence for its card.",
+  "authors": "Your name",
+  "list": "hidden", "needs": 299, "engine": 1
+}
+```
+
+- `key`: the folder's name. A lower-case letter, then 1 to 30 lower-case letters, digits or `-`. Not a key the app
+  already has, and not a word the address uses (the list is in `SPEC.md`).
+- `list`: `"hidden"` while you work (opened only by `#yourkey`, or from developer mode's Stories screen);
+  `"experiments"` for the Experiments cards; `"stories"` for the main cards. See section 10 on `hidden` and the check.
+- Later: `len` (`"Story 1:34"`), `minis` and `icon` (its miniature), `life` (life size: section 3), `order` (its place on
+  the main Stories screen; the maintainers set it).
+
+## 2. Making one from the template
+
+1. Pick the key (above).
+2. Copy `tools/packages/template/` to `packages/<key>/src/`. Its `README.md` becomes your `src/README.md`: rewrite it to
+   say what your story is.
+3. The template's `minis.js` is an example miniature named `yourkey`. Either leave it out of your copy for now, or rename
+   it and name it in `story.json` (`"minis": "minis.js"`, `"icon": "<key>.<set>"`). A `src/minis.js` that `story.json`
+   does not name fails the check.
+4. Write `packages/<key>/story.json` (above) and `packages/<key>/README.md`.
+5. Build, list and check it, from the repository's root:
+
+   ```
+   node packages/<key>/src/build.mjs                 # writes packages/<key>/main.js
+   node tools/packages/scan.mjs                      # writes packages/index.json
+   node tools/packages/check.mjs packages/<key>      # the rules it can read off the code
+   ```
+
+6. Look at it. `node relay/server.mjs --static . --watch --build` serves the app and builds your story again each time
+   you save a file in `src/`; open `http://localhost:8787/#<key>`. Add `--lan` and open the address it prints in a
+   headset's browser on the same Wi-Fi. (Any plain server works too: `python3 -m http.server 8123`, then
+   `http://127.0.0.1:8123/#<key>`; then build by hand.)
+
+You now have the template's set (points in a ball) in a two-chapter story. Make it yours file by file:
+
+| File | What you write there |
+| --- | --- |
+| `sets/<name>.js` | one file per set (section 3); list them in `build.mjs`'s `SET_FILES`, helpers first (hello: `['net', 'ring', 'path']`) |
+| `engine/e2_scene.js` | `SET_ORDER` (the sets in the order the story shows them) and `FRAME` (a set drawn in another's frame: hello's path lies on the ring) |
+| `engine/e3_story.js` | the chapters (`CH`), the numbers they quote (`FACTS`), each chapter's text and `buildStory` (section 4) |
+| `engine/e4_explore.js` | explore mode: scenes, tabs, panes, picking, the shared state (sections 5 and 6) |
+| `engine/e6_panels.js` | the headset's panel: each tab's pane drawn on a canvas, the twin of its HTML pane |
+| `engine/e7_app.js` | entering explore mode, the address (`#<key>&explore&...`), narration, the returned object |
+| `engine/e1_head.js`, `e5_xr.js` | the head and the headset: shared parts only. Leave them, unless section 3 or 9 says otherwise |
+
+End every engine file with a newline: a file that ends in a `//#use` line without one cannot be put together byte for
+byte, and the build says so.
+
+*Coming (step 6):* groups at build time (`//#use @xr` for the 113 headset names), shared defaults for the engine files
+you do not change, and a check for a name declared twice. The template then shrinks to the files you write.
+
+## 3. Sets: what the story draws
+
+A set is one thing the story shows: hello has two, the ring and the path across it. Each is a file `sets/<name>.js`
+that defines `SETS.<name>`, a function of the kit `K` that builds three.js objects and returns what the engine needs.
+Shortened from hello's `sets/ring.js`:
+
+```js
+SETS.ring = function (K) {
+  const { THREE, clamp, prog, rgb } = K;
+  const set = K.newSet('ring');               // set.group, set.setAlpha(a), the fades
+  const people = new THREE.InstancedMesh(ball, K.fade(set, material), N);
+  set.group.add(people);
+  const m4 = new THREE.Matrix4(), v = new THREE.Vector3(), sc = new THREE.Vector3(), q = new THREE.Quaternion();
+  function update(S) {                        // S: every param's value now
+    const show = clamp(S.ring_people, 0, 1);
+    for (let i = 0; i < N; i++) { /* place person i from show alone */ }
+    people.instanceMatrix.needsUpdate = true;
+  }
+  return Object.assign(set, {
+    params: { ring_a: 1, ring_people: 1, ring_links: 1, ring_rw: 0, ring_count: 1 },
+    update,
+    anchors: { centre: [0, 0, 0], top: () => [0, h, 0] },
+    labels: [{ text: () => ['2.4 handshakes', 'on average'], at: 'top', cls: 'cyn', alpha: S => prog(S.ring_count, 0.6, 1) }],
+    cam: { default: [0, 34, 5.2, 0, 0.12, 0], top: [0, 78, 5.0, 0, 0, 0] },
+    controls: [{ key: 'rw', label: 'Rewired links', options: [['0', 'None'], ['0.05', '5%'], ['1', 'All']] }],
+    explore(c) { return { ring_people: 1, ring_links: 1, ring_rw: HELLO.levelOf(+c.rw || 0) }; },
+    api: () => ({ pick }),
+  });
+};
+```
+
+What a set gives (the full contract: `packages/lbi/src/SPEC.md`, "What a set exports"):
+
+- `params`: every value the set reads, with its resting default. Names start with the set's key. `<key>_a` is the set's
+  fade (0 to 1); the engine applies it, not you. The engine eases params, so every in-between value must look right.
+  A param that picks something by number (a person, a gene) goes into `STEP` (`e4_explore.js`): it jumps instead.
+- `update(S, t, dt)`: makes the picture from `S` (the params) and `t` (seconds) alone. Caches are fine; anything that
+  piles up from frame to frame is not. Why: the story can be sought to any moment, and a shared room jumps.
+- `anchors`: named points in the set's own frame, for labels, sounds and the camera.
+- `labels`: `[bold, rest]`, an anchor, a colour class (`''`, `'mag'`, `'amb'`, `'grn'`, `'cyn'`) and when to show it.
+  Few and short: about six on show at once.
+- `cam`: named views `[az, el, dist, tx, ty, tz]` in degrees and set units. `default` is required. A set fits a ball of
+  radius about 1.1; at `dist` 3.6 the field of view (32 degrees) frames radius 1.
+- `controls` and `explore(c)`: explore mode's buttons, and the params they ask for (`c.t`: seconds since the scene
+  opened).
+- `api()`: what the rest of your story may ask the set (hello: `pick`, `pos`, `now`).
+- Optional: `keepOut(p)` and `still(p)` (keep the page's camera out of a solid thing), `keepClear` (below), `idle(dt, ms)`,
+  `finish()` and `early(ms)` (the build budget, below).
+
+Inside `update`, allocate nothing: make vectors and matrices once, outside it (as hello's `m4`, `v`, `sc`, `q`). Why:
+garbage comes back as a collection that drops 5 to 6 frames in a headset about every 40 s (`DRAWING.md`, "Build time
+and load"). Upload only what changed: `K.upload(attribute, n)` looks at the first `n` items and sends only the stretch
+that changed since it last went (nothing when none did).
+
+The kit `K`: `THREE` (three.js r128); maths (`smooth`, `clamp`, `lerp`, `prog`, `rng`, `gauss`, `v3`, `unit`, `rgb`,
+`ramp`); materials that fade with the set (`points`, `lines`, `fade`, `rim`, `solid`); `newSet`; geometry helpers
+(`pointsGeo(n)` with `position`, `aCol`, `aSize`, `aA`; `linesGeo(n)` with `position`, `aCol`, `aA`, `aT`; `tube`,
+`merge`, `paint`), `upload`, and `U` and `GLSL` for shader code. Read `tools/engine/kit.js` for each one's arguments.
+
+How much to draw: `DRAWING.md`. In short: few draws (join neighbours into one mesh, or instance them), few see-through
+layers, no whole panel uploads, and measure on the headset.
+
+**A set that takes long to build.** Each set is built as one step of the load, and a headset draws its loading scene
+only between steps. A set whose build takes more than a few milliseconds builds in slices instead, within one budget a
+frame that every such set shares (about 1 ms in a headset, 2 to 8 ms on a page): it returns `idle(dt, ms)` (build at
+most `ms` now; say `true` while work is left), `finish()` (build the rest at once: tests call it) and, for a set shown
+from the first second, `early(ms)` (build behind the loading card). To take the budget, replace `updateSets~2` in
+`engine/e2_scene.js`'s `//#use` line with `BUILD buildMs buildTurn PRIME primeCheck primeStep updateSets~3` (as
+`packages/endo/` does). `docs/agents/stories.md`, "The muscle story ... is built the same way", has the details.
+
+**A set the head must not come too near: `keepClear`.** In a headset a close view is fitted to where your head was when
+the scene was placed (the rig's origin), never to the live head. A set that exports `keepClear: true` (or a function
+that gives, per object, where it is never drawn) is never brought nearer than 0.35 m to that point. To use it, replace
+`xrCap` in `engine/e5_xr.js`'s `//#use` lines with `xrCap~2 XR_NEAR _xsm xrKey xrDrawn xrSampler _xjob xrPrep xrClear`
+(as `packages/endo/` and `packages/exposome/` do). Nothing moves away because a head comes close: that was the owner's
+word (4 December 2026, "i do not want visual changes, just in some cases the story model moved away when ones head got
+close").
+
+**Life size.** A story whose scene stands round you (the flock, the robots) sets `"life": true` in `story.json`, works
+in metres (one unit is one metre, eyes 1.6 m above the floor), places itself with the hook `xrPlaceLife(v)` (section 7)
+and never moves `GL.rig`; the grip moves only its panel. The pass story mixes the two: its school of fish is life size
+inside a story that is not (`"life": false`, its own holder `XR.lifeOff`).
+
+## 4. Chapters: the story part
+
+`engine/e3_story.js` holds the story part. hello's chapters:
+
+```js
+const CH = [
+  { key: 'ring', name: 'Ring', a: 0, b: 24 },
+  { key: 'far', name: 'Far', a: 24, b: 46 },
+  { key: 'short', name: 'Shortcuts', a: 46, b: 72 },
+  { key: 'small', name: 'Small world', a: 72, b: 94 },
+];
+```
+
+Times are story time in seconds. `C.ring.a` is a chapter's start; `T_END` the story's end.
+
+**The numbers it quotes: `FACTS`.** Compute every number the story shows from the data, once, at load (hello:
+`FACTS.none.avg`, the average handshakes with no shortcut, from its own network). Never type a number in where it can
+be computed.
+
+**The text: `buildStory()`.** Each chapter is a `<section>` of HTML, its lines shown and hidden on story time:
+
+- `data-at="3"`: the line appears 3 s into its chapter; `data-out="14.5"`: it goes at 14.5 s.
+- A headset's panel cannot scroll, so lines that share a place take turns: hello's `turns(part, part)` stacks them in
+  one grid cell, each fading as the next comes.
+- `step(at, out, colour, bold, text)`: a point of a list (`ul.steps`), with its colour bar.
+- Classes: `.lede` (the line under the title), `.amber` (the chapter's point), `.credits` (citations: small, never
+  read out).
+- The last chapter's button `<button id="btnGoExplore">` opens explore mode.
+
+**The timeline.** Still in `buildStory`, the story keys its params and camera:
+
+- `show(set, t0, t1, t2, t3)` fades a set in over `[t0, t1]` and out over `[t2, t3]`;
+- `start({ param: value })` keys values at time 0, so a set's resting defaults never leak into the story;
+- `ramp(param, t0, t1, v0, v1)` eases a param; `key(param, t, v)` sets one at a moment;
+- `cam(t, set, view, spin, ease, nudge)` adds a camera waypoint (a set's named view, turned by `spin` degrees; `'spin'`
+  eases it as a slow turn), and `buildCamera(wp)` at the end makes the path;
+- `label(set, anchor, html, tIn, tOut, cls)` adds a story label the sets do not have.
+
+Next to it you state: `DEF_MORE`, `LIN` and `LOG` (the engine's own params, and those keyed at an even pace or on a log
+scale), `FIT` (views nudged beside the side panel), `NARROW` (how much further back a view stands on an upright phone)
+and `MORPH` (a set that turns into another at a hand-over). hello leaves all but `NARROW` empty.
+
+**Sound effects.** `sfxCue(t, name, set, anchor, options)` plays a sound at story time from a point in the scene; hello:
+
+```js
+sfxCue(C.ring.a + 6, 'grow', 'ring', 'centre', { dur: 4, gain: 0.35 });   // the links appear
+```
+
+The names: `grow`, `link`, `snap`, `whoosh`, `bubble`, `pick`, `ping`, `step`, `rise`, `knock`, `heart`, `flutter`,
+`rush`, `patter`, `spark`, `pulse`, `clink`, `ratchet`. About one every 12 to 25 s, at a gain of 0.3 to 0.45 under
+speech. In explore mode a reaction is `sfxAct(name, set, anchor, options)`. `node tools/sfx-cues.mjs <url> <key>` checks
+the names, places, density and overlaps without listening (serve the folder first). How it sounds stays *unheard*
+until someone listens.
+
+**Narration.** None by default: the story then runs at the pace its text can be read. `NARRATION_SYNC` maps the
+recording's clock (or, with no recording, the reading pace) to story time.
+
+- No recording: `node tools/pace.mjs <url> --write <key>` writes the pace from the words on the panel.
+- A synthetic voice: `node tools/voice/narrate.mjs <key>` renders `audio/narration.mp3` and the table, then
+  `node tools/voice/check.mjs <key>`. After every change to the spoken words, run both again. The voice's setup is
+  `tools/voice/README.md`, "Setup (once)".
+- What is spoken is each line's `data-say`, not the panel's text. `data-say=""` keeps a line silent (headings, titles,
+  captions).
+
+How the voice's script is written (`tools/voice/README.md`, "The script"): one speaker talking to the listener, "we" and
+"you", short spoken sentences, one idea each; one running image through the story; round numbers in speech ("about
+3,000"), computed like the panel's; point at the picture ("watch every dot fly home"); each chapter ends on the next
+one's question. The panel keeps the key points and the exact numbers. `packages/ppicell` is the example to read.
+
+Set `len` in `story.json` (`"Story 1:34"`) to the story's length once it is paced.
+
+## 5. Explore mode
+
+After the story, explore mode lets people try the sets themselves. hello's `engine/e4_explore.js`:
+
+```js
+const SCENES = [['ring', 'Ring', 'Sixty people, each knowing their four nearest; ...']];
+const TABS = [['network', 'Network']];
+const X = { tab: 'network', scene: 'ring', ctl: { ring: { rw: '0.05' } }, t0: 0, turn: 'on', a: A0, b: B0, pickT: 0 };
+const STEP = new Set(['path_from', 'path_to']);
+```
+
+- `SCENES`: a set people can open, with its name and one sentence.
+- `TABS`: the panel's tabs. Each tab has a pane.
+- `X`: everything explore mode shows: the tab, the scene, each scene's control values (`X.ctl`), and your own fields
+  (hello: the two people `a` and `b`).
+- `exploreTargets()` turns `X` into param targets: the set's `explore(c)`, plus your own (hello draws the chain from A
+  to B).
+- `CAM_ALIAS` names a control option's camera where it is not the view of the same name.
+
+**Every pane twice.** Each tab is drawn as HTML on the page (`render<Tab>()` writes `#pane-<tab>`) and on a canvas for
+the headset's panel (`drawTabPane(ctx, P, x, y, W, bottom)` in `engine/e6_panels.js`). Keep the two in step: what one
+shows, the other shows. hello's `renderNetwork()` and `drawNetworkPane()` show the same chips, the same rows of numbers
+(`statRows()`, shared by both) and the same note. The canvas has its helpers: `textBlock`, `head`, `flow` (a row of
+buttons), `vButton`, `stats`, `vSlider`.
+
+**When the headset's panel is drawn again.** The panel is repainted only when its signature changes. Your part is
+`sigMainX()`: every value the panes show, joined. A value that changes often (a live count) goes after `'\u0001'` in the
+signature, so it patches its own band instead of the whole card. Why: sending a whole card to the graphics chip cost
+about 0.75 missed frames each time on the Quest (`DRAWING.md`, "Panels").
+
+**Picking.** `pickWith(rc)` says what a ray (a `THREE.Raycaster`) points at (hello: `{ person: i }`); `pickPos(p)` where
+it is in its set's frame; `pickText(p)` the tip's two lines; `choosePick(p)` what a click does. Never test every object
+every frame: sample where things are at load, or give a pick a time budget a frame.
+
+**Entering explore mode.** `APP.enterExplore()` in `engine/e7_app.js` carries the story's look over: the scene on show,
+its view and the control values nearest to what the story showed.
+
+**The address.** `initEnd()` reads it: `#hello&explore&scene=ring&rw=0.1&view=top&tab=network&now` opens explore mode
+there (`&now`: no easing), and `#hello&t=60` opens the story at 60 s, paused. Tests and pictures use both.
+
+*Coming (step 13):* panes and state described once (`PANES`, `XDEF`), so the HTML pane, the canvas pane and the shared
+state come from one description.
+
+## 6. Shared rooms
+
+In a shared room people stand at stations. Everyone at a station sees the same story moment and the same explore state;
+the camera stays each person's own. The shell publishes play, pause, jumps and mode changes. Your story gives two
+functions, and the template wires them:
+
+```js
+const COLLAB_V = 1;
+function collabState() {
+  const ctl = {};
+  for (const [k] of SCENES) ctl[k] = Object.fromEntries(ctlsOf(k).map(c => [c.key, ctlValue(k, c)]));
+  return { v: COLLAB_V, tab: X.tab, scene: X.scene, ctl, a: X.a, b: X.b };
+}
+function collabApply(v) {
+  if (!v || typeof v !== 'object' || v.v !== COLLAB_V) return;
+  if (TABS.some(t => t[0] === v.tab) && v.tab !== X.tab) showTab(v.tab);
+  // ... every field checked, then set with the story's own setters
+}
+```
+
+The rules:
+
+- `collabState()` is plain JSON of outcomes only: what was chosen. Never the camera, a hover, an open menu, typed text,
+  a timer, the page's layout, anything random or per device, a sound, or a headset setting.
+- `collabApply(v)` checks every field, ignores fields it does not know, never publishes, and sets through the story's
+  own setters so both panels follow. `apply(state())` gives the same `state()` back. (The returned object runs it with
+  sound effects quiet.)
+- `v`: your state's shape. Change the shape only together with `COLLAB_V`; an older copy on another device then ignores
+  it. `FORMAT` in `shared.js` is the app's and never changes for a package.
+- Effects: a moment others should see happen (a ball thrown) is an effect, not state. Send it with
+  `HOST.collab.effect(type, data)`; hear it in the returned object's `collab.effect(type, data, by)` (`by`: who sent
+  it; `packages/robots/` does both). Effects pass and are gone; their data means the same on every device.
+- The rest of the returned object's `collab` (`APP`, `scene`, `view`, `setView`, `hover`, `panel`, `place`) is the same
+  in every story: keep the template's.
+
+A device without your package shows your station as *Not on this device*.
+
+*Coming (step 13):* the state described once (`XDEF`); `build --check` then fails a changed shape without a new `v`.
+
+## 7. The headset
+
+The engine does the headset for you: entering and leaving, placing the scene, the panels, the rays and their tips, the
+labels as sprites, the grip, the sticks, Recenter, the stars, the Stories screen and the subtitles. All of it comes
+from the shared parts in `engine/e5_xr.js` and `e6_panels.js`, the same in every story, so a fix to one reaches all.
+
+Where a story needs its own way, it never rewrites a part. It does one of these (`SPEC.md`, "What a story fills,
+states and hears", lists every name):
+
+- **Fills a hook**: declares one of the hook names itself and drops that part from its `//#use` line. For example
+  `xrPlaceLife(v)` (place a life-size scene), `xrSceneHit(c)` (what the ray hits in the scene), `xrGrabScene(c, h)` (the
+  grip on the scene), `xrTip` (the tip), `xrStars(on)`, `drawExplorePane`, `xrHint`.
+- **States a value** the parts read: `XR_NEAREST` and `XR_FARTHEST` (how close and how far the sticks zoom),
+  `XR_PICK_SET`, `XR_CARRY`, `xrSize(d)`, `xrStand(dt)` and others.
+- **Hears a moment**: `xrOn('enter', fn)`, `xrOn('end', fn)`, `xrOn('reset', fn)`.
+- **Answers by kind**: `xrPressOwn(c, h)`, `xrDragOwn(c)`, `xrReleaseOwn(c, p)`, `xrClick(c, p)`.
+
+A part reads a stated name only behind `typeof` on the same line (`typeof XR_NEAREST === 'number' ? XR_NEAREST :
+...`). So you may leave any of them out. `node tools/engine/hooks.mjs <key>` lists what your story fills and replaces.
+
+Frame time: a headset draws 120 frames a second, 8.33 ms each. `DRAWING.md` says what costs what, measured on a Quest
+3. The checklist before a story is called done is in `SPEC.md`, "Frame time in a headset: a checklist".
+
+What only a device can show (the controllers, placement, comfort, a shared space, calibration, anchors, sound, frame
+rate) stays *untested* until someone tries it there. Say so when you hand the story over.
+
+## 8. The rules a story keeps, and why
+
+The rules in `AGENTS.md` that bind a story, each with its reason. *Checked* means `tools/packages/check.mjs` refuses a
+story that breaks it; the others are yours to keep.
+
+| Rule | Why | Checked |
+| --- | --- | --- |
+| The renderer only from `HOST.makeRenderer(...)`, never `new THREE.WebGLRenderer` | the shell owns the one renderer and the headset session, which outlive a story | yes |
+| Never navigate the page; change story with `HOST.go(key)`, never `HOST.start` | several handlers run inside the old story's calls while it changes | yes |
+| Never read A or X (`buttons[4]`) | it is the spaceship's boost | yes |
+| Sound only through `HOST.audio` (`sfxCue`, `sfxAct`, the narration); never an `AudioContext` | the shell owns sound, the mute buttons and the watchdog that keeps it alive | yes |
+| No hums or backgrounds unasked | the owner's rule: only the flock and the pass story have one | no |
+| A draw hook (`onBeforeRender`) never calls `getWorld*`, `updateWorldMatrix` or the like on the camera it gets | in a headset that camera is an eye; the call put the eye at the room's origin (the exposome, v212 to v226). Read `camera.matrixWorld` | yes |
+| Links out of the app only with `HOST.link(address)`, never `window.open` | one gate for every link (v297) | yes (`window.open`) |
+| Nothing loaded from another origin: everything through `pkgUrl('data/...')` | the app works offline, and loads nothing from anyone else | yes |
+| No `eval` or `new Function` (the engine's own `peek` aside) | code that cannot be read cannot be checked | yes |
+| A file at most 16 MB, the folder at most 64 MB | a headset downloads and keeps it | yes (a warning over 4 MB for `main.js`) |
+| `update` depends only on params and time; step params are never eased | the story can be sought, and a shared room jumps | no |
+| A load step never runs long; long builds share the build budget | a headset draws its loading scene only between steps | no |
+| Every pane twice (`render*` and `draw*`), kept in step | a headset cannot show the page's HTML | no |
+| `dispose()` clears the story's timers | a timer left running writes into the next story's panes (they share ids) | no |
+| Never move `GL.rig` past `HOST.anchor`: check `HOST.anchor.held()` and `HOST.anchor.locked(kind)` first; wait on `xrWalking()` | a placement the person anchored is theirs; moving with the sticks is the shell's | no |
+| Nothing moves away or shrinks because a head comes close; a close view is fitted to the rig's origin | the owner, 4 December 2026 | no |
+| The headset settings (labels, subtitles, sound switches, frame rate, occlusion ...) never in `state()` | they belong to the device, not the room | no |
+| `collab.state()` plain JSON of outcomes; `apply` checks every field and never publishes | section 6 | no |
+| Numbers computed from the data at load, not typed in | they stay right when the data changes | no |
+| No 2D charts (bars, lines, scatter plots) as chapters | the owner's rule: dull in a headset, better on a poster | no |
+| Plain British English, short sentences, a gloss for every term (the qubits and ovary stories are American) | the readers are a general audience | no |
+| No patient or variant data; only well-documented interactions and places | the data's permissions, and correctness | no |
+| Report what only a device shows as untested, and sounds as unheard | nobody has seen it yet | no |
+
+The listeners your story adds to the page or window need no removing: the shell removes every one when the story
+changes. Its timers it does not: that is `dispose()`.
+
+## 9. Replacing a part
+
+When no hook does what you need, replace the part:
+
+1. Find the part: `tools/engine/<file>.js`, its `//#part <name>` line and the comment above it.
+2. In your engine file of the same name, take the name out of its `//#use` line.
+3. Write your own declaration with the same name, in the same file, where the part stood.
+4. Build, and read the whole program if in doubt: `node packages/<key>/src/build.mjs --full -`.
+
+The trap: forget step 2 and the name is declared twice. A `const` declared twice stops the story at load. A `function`
+declared twice is no error: the later one in the program wins, silently, and it may be the shared one. Read
+`node tools/engine/hooks.mjs <key>`: your replacement shows as NEW (a warning, not a failure).
+
+Replace as little as you can. A replaced part no longer gets the shared fixes. Since slice S6 no built story replaces a
+part of `e5_xr` or `e6_panels` except to fill a hook.
+
+*Coming (step 6):* `//#use @xr -xrTip`: a group of names with one taken out, and a build check that refuses a name
+declared twice.
+
+## 10. Testing
+
+What to run, cheapest first:
+
+```
+node --check packages/<key>/main.js
+node packages/<key>/src/build.mjs --check          # main.js is current, and put together byte for byte
+node tools/packages/scan.mjs --check               # the index is current
+node tools/packages/check.mjs packages/<key> --load --phone
+```
+
+`check.mjs --load` serves the app with your package alone, opens it headless (Playwright with Chromium), waits for it to
+load, plays a moment, opens explore mode and fails on any console error; `--phone` does it again at a phone's size
+(390 x 844, touch);
+`--shots <dir>` keeps pictures. hello passes with `--load --phone`.
+
+*A known fault (6 December 2026):* a package with `"list": "hidden"` fails `--load` with *TypeError: Cannot read
+properties of null (reading 'focus')* at `index.html` line 4970. The check's page holds only your package, a hidden one
+gives the Stories screen no card, and the screen's focus finds none. Until it is fixed, run the check with `"list":
+"experiments"`, and set `"hidden"` back before you publish (`publish.mjs` runs `--load` too, when Playwright is there).
+
+**Pictures.** Serve the folder and open `#<key>&t=60` or `#<key>&explore&scene=<set>&now` in headless Chromium
+(`check.mjs --shots` does it for you). Keep them small (640 x 400) and few.
+
+**Your own tests.** Put plain Node tests of your maths and data in `src/test-*.mjs`; `publish.mjs` runs them.
+
+**A set on its own.** lbi has a harness that draws one set (`packages/lbi/src/harness.html`, `shot.mjs`). *Coming (step
+12):* one set harness for every story. Until then, open the set's scene in explore mode with `&now`.
+
+**The smoke test** is the maintainers'. It runs before `main` moves; a package has no block of its own (hello is covered
+by `check.mjs --load`, `docs/agents/testing.md`).
+
+**On the headset: the bench** (maintainers, with the bench password; `tools/bench/SPEC.md`). A headset left in bench
+mode runs jobs sent from a computer:
+
+- `node tools/bench/bench.mjs overlay put <key> --build`: try your uncommitted files on the headset without a push (then
+  `overlay clear`). Only for a package the test site already lists: a new story is published once first.
+- `node tools/bench/bench.mjs budget <key>`, then `budget --read <job> --against tools/bench/budgets/quest-3.json`: its
+  draws, triangles, points, uploads and programs against the baseline. An *OVER* row is a finding.
+- `node tools/bench/bench.mjs whole <key>`: the whole story played and measured, chapter by chapter. A change of over
+  1 ms in mean frame or script time is a finding.
+- `node tools/bench/bench.mjs ab <key> <switch> <a> <b>`: two ways in one job, through `HOST.bench.ab(name, default)` in
+  your code (hello's `hello.many`).
+
+How the bench warns, and what its limits are: `DRAWING.md`, "How the bench warns".
+
+## 11. Publishing
+
+From the repository's root, on `dev`:
+
+```
+node tools/packages/publish.mjs <key> "<what changed, one sentence>" [--test "<what to try>"] [--dry]
+```
+
+In order, it stops with a plain sentence at the first problem: it refuses when you are not on `dev` or files outside
+`packages/<key>/` are changed; fetches `dev`; builds your package (and its miniatures, and any build that reads your
+sources); runs your `src/test-*.mjs`, `node --check`, the scan and the checks; says when the spoken words changed since
+the recording; commits, merges GitHub's `dev` if it moved on, and pushes. It prints the test site's address,
+`https://stories.lab.lbi-netmed.com/#<key>`. `--dry` does everything but the commit and the push, and puts back what it
+wrote. It never deletes, never forces and never rewrites history.
+
+A change to a package's files needs no new app release: its fingerprint in `packages/index.json` reaches every device.
+`main` (the main site) moves only when the owner says.
+
+A story's work touches only `packages/<key>/` and `packages/index.json`. The story table in `AGENTS.md`, `README.txt`
+and `docs/agents/*` are brought up to date by the maintainers at a release. Your story documents itself: `README.md`,
+`src/README.md`, `story.json`. From a fork, `docs/working-on-a-story.md` says how to hand it back.
+
+## 12. What is coming
+
+From `docs/plan-2026-12-06.md`. Until a step is done, use the way this guide describes.
+
+| Step | What it brings an author |
+| --- | --- |
+| 3 | network parts (`NETK`, `NETD`), the drawing budget `DRAW`, links kept within a budget, a grid for picking |
+| 4 | `drawlab`, a hidden test story: what each kind of drawing costs on the Quest; its numbers fill `DRAWING.md` |
+| 6 | groups at build time (`//#use @xr`, `-name`), shared defaults for unchanged engine files, the duplicate-name check; the template then shrinks |
+| 10 | drawing parts: balls, molecule crowds at three distances, label batches, build slices, the kit's maths |
+| 11 | shared code as parts (the end block, the chapter list) |
+| 12 | one set harness for every story |
+| 13 | panes and state described once (`PANES`, `XDEF`) |
+| 15 | search parts, and one way to take other stories' sets (`uses`) |
+| 16 | the timeline as data, edited as a studio sequence |
+| 18 | airports moved onto the framework, as its test |
+| 19 | the budgets and `DRAWING.md`'s numbers measured again |

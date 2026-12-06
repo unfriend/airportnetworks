@@ -65,8 +65,8 @@ never a word the address already uses (`s`, `t`, `explore`, `tab`, `scene`, `vie
   which the shell puts together with its own shared parts when the story opens (`engine.js`, `HOST.engine`; "Put
   together when it opens" below). The number is the oldest engine `api` it works with; an older or missing engine is
   refused as a story too new for the app. Give it `needs` too: the shell release whose `engine.js` its text was built
-  against (280 today; never below 276), so an older shell, which cannot put it together or would put it together with
-  older parts, shows its card as needing a newer app. The scan copies it into the index; `check.mjs` refuses another value.
+  against (the number in `sw.js`'s `VERSION` at its build, 299 today; never below 276), so an older shell, which cannot
+  put it together or would put it together with older parts, shows its card as needing a newer app. The scan copies it into the index; `check.mjs` refuses another value.
 
 ## Miniatures (v190)
 
@@ -220,8 +220,9 @@ until then it is untested on a device.
 
 ## Writing one
 
-`tools/packages/template/` is a package's `src/` (its `minis.js` an example miniature: rename `yourkey`): copy it to
-`packages/<key>/src/`, rename, and `node
+The author's guide, `AUTHORING.md` beside this file, walks the whole way with hello's examples, and `DRAWING.md` says
+how much a story can draw in a headset. `tools/packages/template/` is a package's `src/` (its `minis.js` an example
+miniature: rename `yourkey`): copy it to `packages/<key>/src/`, rename, and `node
 packages/<key>/src/build.mjs` writes `packages/<key>/main.js` from the app's kit (`tools/engine/kit.js`), the shared engine
 parts (`tools/engine/`) and its own sets and story, as the built stories are made (`docs/agents/stories.md`). The built
 `main.js` is in the form its `story.json` asks for: with `"engine": 1` (the template's README says to give it) the

@@ -3,17 +3,21 @@
 This folder is the `src/` of a story package (`tools/packages/SPEC.md`): a story in one folder, `packages/<key>/`, that
 the app lists and loads beside its own. Its build makes the package's `main.js` from the app's kit
 (`tools/engine/kit.js`), the shared engine parts (`tools/engine/`) and the sets and engine files here, as the app's built
-stories are made (`docs/agents/stories.md`). `packages/hello/` is a whole example made from it.
+stories are made (`docs/agents/stories.md`). `packages/hello/` is a whole example made from it. The author's guide,
+`tools/packages/AUTHORING.md`, walks from this template to a published story step by step; `tools/packages/DRAWING.md`
+says how much a story can draw in a headset.
 
 ## Starting
 
 1. Pick a key: the folder's name, a lower-case letter then 1 to 30 lower-case letters, digits or `-`; not a key of
    `stories/list.js` and not one of the words the address uses (the list in `SPEC.md`).
-2. Copy this folder to `packages/<key>/src/`.
+2. Copy this folder to `packages/<key>/src/`. Leave `minis.js` out until you make a miniature (or rename its `yourkey`
+   and name it in `story.json`'s `minis` and `icon`): a `src/minis.js` that `story.json` does not name fails the check.
 3. Write `packages/<key>/story.json` (`SPEC.md`, "story.json": at least `key`, `api` 1, `title`, `kick`, `col`, `desc`;
    `"list": "hidden"` while you work on it, so it opens only by `#<key>` or from developer mode's Stories screen), and a
    `packages/<key>/README.md`: who made it, what it shows, where its data comes from and the permission to show it.
-   Give it `"engine": 1` and `"needs": 280` (the app's release whose `engine.js` it is built against): with `engine`
+   Give it `"engine": 1` and `"needs"`: the app's release whose `engine.js` it is built against, the number in `sw.js`'s
+   `VERSION` when you build (`networks-v299`: 299; never below 276): with `engine`
    its `main.js` is only its own code, and the app puts the shared parts in each time it opens, so later changes to
    them reach your story with no build of yours (`SPEC.md`, "Put together when it opens"); an older app must not load
    it. Without `engine` the build writes the whole program, and `needs` is the app's release at its build.

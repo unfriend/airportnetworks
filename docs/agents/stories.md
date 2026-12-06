@@ -163,7 +163,7 @@ The built stories (fourteen when the parts were made; every package with a `src/
 December 2026) each have their own engine files (`packages/<key>/src/engine/e1_head.js` ... `e7_app.js`), copied
 from one story to the next and drifted by generation (lbi, nmd, endo, flock older; micro, ovary, qubits, mutation, topo,
 soil newest). What was the same, byte for byte, in two or more stories now lives once in `tools/engine/<the same file
-name>.js` (340 parts: a declaration with the comment block above it; a name with more than one shared version has the
+name>.js` (387 parts: a declaration with the comment block above it; a name with more than one shared version has the
 others as `name~2`, `name~3` ...). A story's engine file keeps its own code and, where it used a part, a line
 `//#use name name ...`; its `build.mjs` expands those lines (`expand` in `tools/engine/parts.mjs`) in place, so the built
 file is exactly what it was (every build's `--check` passed unchanged when the parts were taken out). Since v276 to v282

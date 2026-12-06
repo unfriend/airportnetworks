@@ -142,8 +142,9 @@ to finish: tell the maintainer where it goes wrong.
    git remote add upstream https://github.com/unfriend/airportnetworks.git
    ```
 
-3. **A new story** starts from the template: `tools/packages/SPEC.md` says how (`tools/packages/template/` is a
-   package's `src/`; `packages/hello/` is a finished small example). An existing one is in `packages/<key>/`.
+3. **A new story** starts from the template: `tools/packages/AUTHORING.md` walks the whole way, and
+   `tools/packages/SPEC.md` is the contract (`tools/packages/template/` is a package's `src/`; `packages/hello/` is a
+   finished small example). An existing one is in `packages/<key>/`.
 4. **Publish as this page says** (`node tools/packages/publish.mjs <key> "<what changed>"`). On a fork it sends to your
    own `dev`, not to the app's.
 5. **Your own address.** In your fork on GitHub: *Settings*, *Pages*, *Deploy from a branch*, branch `dev`, folder `/`.
@@ -181,7 +182,8 @@ layer). The scan's `--check` does not: it fingerprints whatever `main.js` is on 
 
 A new story, from the start:
 
-1. Copy `tools/packages/template/` (or `packages/hello/`) to `packages/<key>/`. From hello, rename the key in
+1. Copy `tools/packages/template/` to `packages/<key>/src/` (or `packages/hello/` to `packages/<key>/`; the steps
+   in `tools/packages/AUTHORING.md`, section 2). From hello, rename the key in
    `story.json`, `src/engine/e7_app.js`, `src/props.json`, `src/minis.js` and `README.md` (the build writes the
    `HOST.register` line itself).
 2. In `story.json` set `key`, the card's words, `order` (or `"list": "experiments"`) and `needs`.
