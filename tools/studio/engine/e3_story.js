@@ -117,45 +117,9 @@ function labelPos(L, out) {
   const p = anchorOf(L.set, L.at);
   return out.set(p[0], p[1], p[2]).applyMatrix4(GL.sets[L.set].group.matrix);
 }
-// labels on screen: pinned next to their point, nudged down where they would overlap, and
-// kept clear of the side panel, the timeline and the edge of the screen
-const _placed = [];
-function placeLabels(list, alphaOf) {
-  _placed.length = 0;
-  const vis = [], W = window.innerWidth, H = window.innerHeight;
-  const pr = $('#panel').getBoundingClientRect(), barTop = $('#bar').getBoundingClientRect().top || H;
-  for (const L of list) {
-    let o = Math.round(alphaOf(L) * 100) / 100, x = 0, y = 0;
-    if (o > 0) {
-      labelPos(L, _v).applyMatrix4(GL.world.matrixWorld).project(GL.camera);
-      if (_v.z > 1 || Math.abs(_v.x) > 1.2 || Math.abs(_v.y) > 1.2) o = 0;
-    }
-    if (o > 0) {
-      if (!L.w) { L.w = L.el.offsetWidth || 120; L.h = L.el.offsetHeight || 22; }
-      const sx = (_v.x * 0.5 + 0.5) * W;
-      x = sx + 9; y = (-_v.y * 0.5 + 0.5) * H - 11;
-      if (pr.width && y + L.h > pr.top && y < pr.bottom && x < pr.right + 6) {
-        if (GL.wide && sx > pr.right - 40) x = pr.right + 6; else o = 0;
-      }
-      if (y + L.h > barTop - 4 || y < 50) o = 0;
-      x = Math.min(x, W - L.w - 6);
-    }
-    if (o !== L.o) { L.el.style.opacity = o; L.o = o; }
-    if (o <= 0) continue;
-    vis.push([L, x, y]);
-  }
-  vis.sort((p, q) => p[2] - q[2]);
-  for (const [L, x, y0] of vis) {
-    let y = y0;
-    for (let pass = 0; pass < 6; pass++) {
-      const hit = _placed.find(r => x < r[0] + r[2] && r[0] < x + L.w && y < r[1] + r[3] && r[1] < y + L.h);
-      if (!hit) break;
-      y = hit[1] + hit[3] + 2;
-    }
-    _placed.push([x, y, L.w, L.h]);
-    L.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-  }
-}
+// (T4, v290) labels on the page: the shared placeLabels~2 (the side panel's and the timeline's places read once a frame,
+// labelRead, where the studio read them at each call; it calls placeLabels once a frame)
+//#use _placed placeLabels~2
 
 //#use curCh
 function updateStoryDOM(t) {

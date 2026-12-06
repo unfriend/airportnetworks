@@ -4154,6 +4154,7 @@ function applyCamera(v) {
   GL.camera.position.y = Math.max(GL.camera.position.y, 0.15);
   GL.camera.up.set(0, 1, 0); GL.camera.lookAt(_vt);
 }
+const STRIP_FIT = 0;
 function resize() {
   GL.bare = !!(HOST.focus && HOST.focus());
   if (GL.renderer.xr.isPresenting) return;
@@ -4161,11 +4162,12 @@ function resize() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   const wide = w >= 900;
-  GL.wide = wide;
+  GL.wide = wide; GL.aspect = w / h;
   if (GL.bare) camera.setViewOffset(w, h, 0, 0.05 * h, w, h);
   else if (wide) camera.setViewOffset(w, h, -0.14 * w, 0, w, h);
   else camera.setViewOffset(w, h, 0, 0.21 * h, w, h);
-  GL.fit = wide ? Math.max(1, 1.55 / (w / h)) : Math.max(1.15, 1.5 / (w / h) * 0.62);
+  const strip = Math.max(0.12, (0.56 * h - 122) / h);
+  GL.fit = wide ? Math.max(1, 1.55 / (w / h)) : Math.max(1.15, 1.5 / (w / h) * 0.62, STRIP_FIT / strip * clamp((w / h - 0.6) / 0.6, 0, 1));
   if (GL.bare) GL.fit = Math.max(1, 0.95 / Math.max(0.25, Math.min(0.45 * h - 48, 0.55 * h - 126) / (0.5 * h)), h / w);
   camera.updateProjectionMatrix();
 }
@@ -4312,10 +4314,16 @@ function labelPos(L, out) {
   return out.set(p[0], p[1], p[2]).applyMatrix4(GL.sets[L.set].group.matrix);
 }
 const _placed = [];
+const LRECT = { f: -1, pr: null, bar: 0 };
+function labelRead() {
+  LRECT.f = window.__frames || 0;
+  LRECT.pr = $('#panel').getBoundingClientRect(); LRECT.bar = $('#bar').getBoundingClientRect().top || window.innerHeight;
+}
 function placeLabels(list, alphaOf) {
   _placed.length = 0;
   const vis = [], W = window.innerWidth, H = window.innerHeight;
-  const pr = $('#panel').getBoundingClientRect(), barTop = $('#bar').getBoundingClientRect().top || H;
+  if (LRECT.f !== (window.__frames || 0)) labelRead();
+  const pr = LRECT.pr, barTop = LRECT.bar;
   for (const L of list) {
     let o = Math.round(alphaOf(L) * 100) / 100, x = 0, y = 0;
     if (o > 0) {
@@ -24596,6 +24604,7 @@ function drawStoryPane(ctx, P, x, y, W) {
   ctx.globalAlpha = 1;
   typeof drawStoryEnd === 'function' && drawStoryEnd(ctx, P, x, y, W);
 }
+const XR_STEP_LINES = 3, XR_STEP_COL = 'var(--amber)';
 function drawStoryEl(ctx, P, el, x, y, W, pa) {
   const a = pa * storyOpacity(el), tag = el.tagName.toUpperCase(), cl = el.classList;
   ctx.globalAlpha = a;
@@ -24606,13 +24615,14 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     const dA = dot ? parseFloat(dot.getAttribute('opacity') || '0') : 1;
     const p0 = [x + 8 * k, y + 36 * k], c1 = [x + 180 * k, y - 16 * k], p1 = [x + 352 * k, y + 36 * k];
     const bz = (s, j) => (1 - s) * (1 - s) * p0[j] + 2 * (1 - s) * s * c1[j] + s * s * p1[j];
-    ctx.strokeStyle = VC.amber; ctx.lineWidth = 3.3; ctx.lineCap = 'round';
+    const ac = typeof XR_ARC_COL === 'string' ? VC[XR_ARC_COL] || XR_ARC_COL : VC.amber;
+    ctx.strokeStyle = ac; ctx.lineWidth = 3.3; ctx.lineCap = 'round';
     if (prog > 0.002) {
       ctx.beginPath(); ctx.moveTo(p0[0], p0[1]);
       for (let n = 1; n <= 48; n++) { const s = prog * n / 48; ctx.lineTo(bz(s, 0), bz(s, 1)); }
       ctx.stroke();
     }
-    ctx.fillStyle = VC.amber;
+    ctx.fillStyle = ac;
     ctx.beginPath(); ctx.arc(p0[0], p0[1], 4.5 * k, 0, 7); ctx.fill();
     ctx.globalAlpha = a * Math.round(dA * 4) / 4;
     ctx.beginPath(); ctx.arc(p1[0], p1[1], 4.5 * k, 0, 7); ctx.fill();
@@ -24628,11 +24638,11 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     } else {
       const s = cl.contains('lede') ? STY.lede : cl.contains('note') ? STY.note : cl.contains('caption') ? STY.caption
         : cl.contains('credits') ? STY.credits : cl.contains('step') ? STY.step : STY.p;
-      const col = ['amber', 'magenta', 'green', 'red', 'cyan'].find(c => cl.contains(c));
-      h = textBlock(ctx, el.textContent, x, y, W, s.px, s.lh, col ? VC[col] : VC[s.c], s.w) + s.mb;
+      const col = ['amber', 'magenta', 'violet', 'teal', 'green', 'red', 'cyan'].find(c => cl.contains(c));
+      h = textBlock(ctx, el.dataset.xr || el.textContent, x, y, W, s.px, s.lh, col ? VC[col] : VC[s.c], s.w) + s.mb;
     }
   } else if (cl.contains('big')) {
-    const col = ['magenta', 'cyan', 'green', 'amber', 'red'].find(c => cl.contains(c));
+    const col = ['magenta', 'violet', 'teal', 'cyan', 'green', 'amber', 'red'].find(c => cl.contains(c));
     const small = el.querySelector('small'), all = el.textContent;
     const main = (small ? all.slice(0, all.length - small.textContent.length) : all).trim();
     setFont(ctx, vfont(96, 700)); ctx.fillStyle = col ? VC[col] : VC.ink;
@@ -24671,7 +24681,7 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     cells.forEach((c, k) => {
       ctx.globalAlpha = a * storyOpacity(c);
       const b = c.querySelector('b'), sm = c.querySelector('small');
-      setFont(ctx, vfont(50, 700)); ctx.fillStyle = VC.amber; ctx.fillText(fitText(ctx, b ? b.textContent : '', cw - 16), x + k * cw, y);
+      setFont(ctx, vfont(50, 700)); ctx.fillStyle = b && b.dataset.col ? b.dataset.col : b && b.style.color && !/\(/.test(b.style.color) ? b.style.color : VC.amber; ctx.fillText(fitText(ctx, b ? b.textContent : '', cw - 16), x + k * cw, y);
       if (sm) textBlock(ctx, sm.textContent, x + k * cw, y + 68, cw - 16, 25, 32, VC.muted, 400, 2);
     });
     h = 68 + 64 + 18;
@@ -24680,9 +24690,10 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
     for (const li of el.children) {
       ctx.globalAlpha = a * storyOpacity(li);
       const b = li.querySelector('b'), bold = b ? b.textContent : '', rest = li.textContent.slice(bold.length).trim();
-      const hh = 36 + textBlock(ctx, rest, x + 22, yy + 40, W - 22, 28, 38, VC.ink, 400, 3);
-      ctx.fillStyle = VC.amber; ctx.fillRect(x, yy + 4, 5, hh);
-      setFont(ctx, vfont(30, 700)); ctx.fillStyle = VC.amber; ctx.fillText(bold, x + 22, yy);
+      const col = li.dataset.col || cssColor(li.style.borderLeftColor || XR_STEP_COL);
+      const hh = 36 + textBlock(ctx, rest, x + 22, yy + 40, W - 22, 28, 38, VC.ink, 400, XR_STEP_LINES);
+      ctx.fillStyle = col; ctx.fillRect(x, yy + 4, 5, hh);
+      setFont(ctx, vfont(30, 700)); ctx.fillStyle = col; ctx.fillText(bold, x + 22, yy);
       yy += hh + 16;
     }
     h = yy - y + 8;
@@ -24697,10 +24708,14 @@ function drawStoryEl(ctx, P, el, x, y, W, pa) {
       cx += w + 9;
     }
     h = cy - y + 46 + 26;
-  } else if (tag === 'DIV') {
+  } else if (tag === 'DIV' && el.style.display === 'grid') {
     let mh = 0;
     for (const c of el.children) mh = Math.max(mh, drawStoryEl(ctx, P, c, x, y, W, a) - y);
     h = mh;
+  } else if (tag === 'DIV') {
+    let yy = y;
+    for (const c of el.children) yy = drawStoryEl(ctx, P, c, x, yy, W, a);
+    h = yy - y;
   } else if (el.textContent.trim()) {
     h = textBlock(ctx, el.textContent, x, y, W, 26, 38, VC.ink) + 14;
   }
@@ -25320,7 +25335,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'c181a239754b7724';
+const STUDIO_BUILD = '66257af8ec1c2973';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

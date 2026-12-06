@@ -8,6 +8,7 @@ e1_head K
 e1_head d_smooth_clamp
 e2_scene GL
 e2_scene _vd
+e2_scene resize
 e2_scene LV
 e3_story storyT
 e3_story narrT
@@ -24,6 +25,8 @@ e3_story LBL
 e3_story labelEl
 e3_story setLabelAlpha
 e3_story _v
+e3_story _placed
+e3_story placeLabels~2
 e3_story curCh
 e3_story ICON_PLAY
 e3_story ICON_PAUSE
@@ -123,6 +126,7 @@ e6_panels STY
 e6_panels storyOpacity
 e6_panels FADEB
 e6_panels drawStoryPane
+e6_panels drawStoryEl
 e7_app audioLabel
 e7_app audioToggle
 e7_app SLIDE
