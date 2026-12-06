@@ -13,6 +13,7 @@
   ],
   "untested": [
     "The pretend hand's presses on a real Quest have not been tried yet: the bench's first run with this version will show them.",
+    "The faster updates are untested on the test place: this update itself still fetches every file once more, and only the ones after it should fetch just what changed.",
     "Nobody has worn a headset with this version yet.",
     "No sounds changed."
   ]

@@ -98,6 +98,7 @@
   {
    "cmd": "room",
    "do": "calibrate",
+   "sec": 20,
    "soft": true,
    "label": "the owner's two spots, touched by the pretend hand (SPEC 32.10)"
   },
@@ -289,6 +290,7 @@
   {
    "cmd": "room",
    "do": "calibrate",
+   "sec": 20,
    "soft": true,
    "label": "the same spots again after the reload, by the pretend hand"
   },
@@ -450,6 +452,7 @@
   {
    "cmd": "room",
    "do": "calibrate",
+   "sec": 20,
    "soft": true,
    "label": "the second room: the pretend hand inside airports"
   },

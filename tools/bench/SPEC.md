@@ -2460,7 +2460,7 @@ a room code, an address, a password or code to run. Every step's `out` carries `
 | `room join` | `all` (true or false, default false: the first headset's All arc, `HOST.collab.autoAll`, for the job, put back at its end) | `HOST.collab.bench.join(J.room)`; closes the headset menu | `{ via, status, state }`; fails (and leaves) unless `via` is `relay` |
 | `room wait` | `until` (32.4.1), `sec` (1 to 120, default 20) | checks every 100 ms; fails on time-out with the state at that moment | `{ until, ms, state }` |
 | `room state` | | records; never fails | `{ state }` |
-| `room check` | `want`: 1 to 12 of `ROOM_FIELDS` with plain values (true, false, a number, null, or a string of at most 40 of letters, digits, space, `_ . : -`) | as state, then compares | `{ state, diff: ['<field>: wanted X, saw Y'] }`; fails when `diff` is not empty |
+| `room check` | `want`: 1 to 12 of `ROOM_FIELDS` with plain values (true, false, a number, null, or a string of at most 40 of letters, digits, space, `_ . : -`) | (v295 review) two session frames first, as `room leave`, so what the shell works out a frame (`shown`) is as the step before left it; then as state, and compares | `{ state, diff: ['<field>: wanted X, saw Y'] }`; fails when `diff` is not empty |
 | `room leave` | | `HOST.collab.leave()`: on purpose; then (v295) two session frames, so the state is the room left's | `{ state }` |
 | `room calibrate` | `by` (`hand`, the default, or `spots`), `sec` (1 to 30, default 10: the wait for a floor pose and the phase *calibrate*) | v295, 32.10: the owner's two-spot calibration, by the pretend hand or the bench's spots handed to the page; nothing when lined up already; the guide's opening by itself off for the rest of the job | `{ by, already?, was, ready, space, spots, presses, drive, src, aligned, alignMs, err, dh, apart, head, anchors, guide, log, ms, state }` (32.10) |
 | `room keep` | `until` (`welcomed` default, `joined`, `none`: when `#benchEnter` may show after the reload), `sec` (30 to 600, default 180: the marker's life) | only as the step just before a last `reload` (the relay refuses it anywhere else): leaves not on purpose (`HOST.collab.bench.out`: the copy kept, `#s=` dropped), writes the marker, closes the peer, puts the Stories screen up and waits for `HOST.busy` false and home mode `bare` (fails otherwise) | `{ code, copy: { rid, net, relay }, until, home }` |
@@ -2482,10 +2482,12 @@ and `pressWelcomed` (bools: at the last `#benchEnter` press), `kept`, `keptLeft`
 marked left, marked bench), `listed` (a `collabHere` entry), `places` (how many places name the code), `marker` (bool),
 `guide` (the first-headset guide's state or `''`), `menu` (bool: the headset menu open), (v295) `saved` (the place of the
 room joined now, in memory: `''` none, `bench` this bench room's, `other` another's) and `anchors` (how many saved anchors
-the device lists now that it did not as the job's first room or peer step ran; `null` when either list cannot be read);
+the device lists now that it did not as the job's first room or peer step ran, the placement's own (`HOST.anchor`, Anchor on)
+left out; `null` when either list cannot be read);
 recorded beside them and not comparable: `took`, `session` (a serial), `press` `{ n, joined, welcomed }`, and `log`: the
 last 20 room log lines (join, welcome, rejoin, leave, zone, switch, aligned, auto join failed, bench, and since v295
-calibrate, mark, floor, origin) with ms from the job's start, each through the `token=` redactor.
+calibrate, mark, floor, origin, and the place lines *place*, *place taken*, *places fitted*) with ms from the job's start,
+each through the `token=` redactor.
 
 **32.5 The cut and the hold** (`tools/bench/cmd/lib.mjs` `cutPlan`, `tools/bench/bench.mjs` `run`, `heldBack`). A reload
 ends a page job (5.2; the relay now refuses a `reload` anywhere but last, 400), so `run` cuts a plan after each `reload`
@@ -2527,7 +2529,8 @@ table.
 hide, no story is loaded and no place was taken (v295: not even an older calibration with no room). 9. `pic`. 10. `room
 leave`. 11. `room check { joined: false, shown: true, kept: false, listed: false }`: the cards come back at once, and
 nothing of the room is kept.
-12. `room join` again. 13. `room wait welcomed`. 14. `room calibrate`: the owner's two spots, touched by the pretend hand
+12. `room join` again. 13. `room wait welcomed`. 14. `room calibrate` (`sec` 20, so the readiness wait is not 2 s over a lone headset's 8 s
+for a shared space): the owner's two spots, touched by the pretend hand
 on the Stories screen. 15. `room calibrate by:'spots'`: the bench's spots, if the hand did not line it up (else
 `already`). 16. `room wait aligned` (10 s): lined up from the spots. 17. `room check { rstate: 'marks', src: 'marks',
 aligned: true, saved: 'bench', places: 0, anchors: 0, kept: false, listed: false, marker: false }`: a bench calibration
@@ -2547,7 +2550,7 @@ story: '', home: 'bare' }`: the shell's Stories screen, no story loaded. 3. `roo
 joinHow: 'auto', pressJoined: true, marker: false }`: the boot rejoined, Enter was pressed while joined, and the job took
 the room over. 4. `pic`. 5. `peer again`. Then the steps that calibrate or need an aligned headset, all `soft` (6 to 19
 and 28 to 35), so a Quest that does not line up still leaves, is seen gone, cleans, and makes and joins the second room
-from inside a story: 6. `room calibrate`: the reload kept no frame and no anchor, so the pretend hand lines the room up
+from inside a story: 6. `room calibrate` (`sec` 20, as all three by the hand): the reload kept no frame and no anchor, so the pretend hand lines the room up
 again on the same spots. 7. `room calibrate by:'spots'`. 8. `room wait aligned` (10 s). 9. the check of job 1's 17. 10.
 `room check { away: true, mine: '' }`: no first-headset arc (the marker's `autoAll: false`; the marker keeps the arc off).
 11. `pic` *away*. 12. `peer at all a2`. 13. `room wait cards`. 14. `room check { home: 'bare', story: '' }`: the home's
@@ -2593,13 +2596,19 @@ older calibration with no room: eight handles, which the device lists); peer to 
 the reload only once the room is joined again and welcomed, the pretend Quest's soft failures listed, each job's
 `roomEnd`; since R2, Enter in the room the shell's Stories screen with no story, and the home's own cards at the All
 stories circle, both found by label and ok); (v295) each of the three `room calibrate` steps by the hand ok, not lined up
-before, *calibrate* once ready, lined up from its marks, each mark within 10 mm of its spot (headless only), a head heard
-by the peer, no anchor made; each `by:'spots'` step `already: 'marks'`; both memory-only checks ok; every soft circle step
-up to job 2's arc and its `allHere` ok (the arc becoming hello is only listed); `saved` none after each of the three joins
-and no `place` line in the page's log; the seeded places the same after both jobs (parsed: code, area, anchors, spots),
-the one with no room among them; no anchor made, none of the eight deleted; `HOST.collab.bench.marks` refused outside a
-job and in an ordinary room joined mid-job; a short plan (make, join, `calibrate by:'spots'`, check, leave, clean) ok,
-lined up from its marks, `held` empty; and the control: an anchor the test makes through `HOST.anchor.keep` counts, and its
+before, *calibrate* once ready, lined up from its marks, the pointer's way giving back each spot within 10 mm (the spots
+go out through the head's pose and the floor and come back through the shell's own, so it proves the pointer and the
+presses, not where the spots lie in a real room), the spots and the marks 1.5 m apart, a head heard by the peer, no
+anchor made; each `by:'spots'` step `already: 'marks'`; both memory-only checks ok; every soft circle step up to job 2's
+arc and its `allHere` ok (the arc becoming hello is only listed); every picture of the plan taken, the soft ones too;
+`saved` none after each of the three joins and no place line (*place*, *place taken*, *places fitted*) in any room
+step's log (job 1's first join among them) nor in the page's log (only since job 1's reload); the seeded places the same
+after both jobs (parsed: code, area, anchors, spots), the one with no room among them; no anchor made, none of the eight
+deleted; `HOST.collab.bench.marks` refused outside a job and in an ordinary room joined mid-job; a short plan (make, join,
+a soft `calibrate` by the hand that the test cuts after spot A (`HOST.room.cancel()` in *mark-b*): it fails as *marks
+taken but not lined up* with its record; then `calibrate by:'spots'` lines the room up (the fallback), check, a 4 s wait in
+which the test sets `R.wantAnchors` itself (`update`'s own wall: no anchor made, the ask left standing; markAt never asks
+in a bench room, so without this the wall was unseen), check, leave, clean) ok, `held` empty; and the control: an anchor the test makes through `HOST.anchor.keep` counts, and its
 drop deletes it; after it nothing of the room is left (copy, marker, place, `collabHere`, `#s=`)
 and its joins say `bench: 1` in the room's log; a job kept and reloaded, the page closed in the room again with the
 marker set, then a fresh page with neither bench mode nor developer mode (bench.js not loaded) and the room's `#s=`:
@@ -2608,7 +2617,8 @@ joined mid-job stops the job; a job failed by a check, and one cancelled, while 
 `roomEnd` says the room went and nothing of it stayed, and the page holds nothing of it the moment the job is over; a room
 log line with `token=` and the bare password comes out starred in the job record; the page pretending
 `main.lab.lbi-netmed.com` (the test hook): the room no longer allowed nor joined and the job stopped, `peer make` refused,
-a `room join` after a make refused; a room kept for a reload whose next job never comes: dropped at the marker's end by
+a `room join` after a make refused; a room kept for a reload whose next job never comes (the rejoin waited for across the
+page's reload, the last reason it was not recorded): dropped at the marker's end by
 the 1 s tick (`roomHold()` false again), the first headset's arc back to the stored default; the relay restarted mid-job:
 no room under the code, ever; an ordinary room kept on the
 same device untouched, listed and joined again by itself; the password counted 0 in every job record, the relay's log
@@ -2656,7 +2666,9 @@ waits for nothing under the next step; its limit is `sec` + 45 s.
 After the hand, up to 3 s for lined up from the marks; else it fails by stage, from the shell's own lines: *spot A not
 taken (hover none|mark, age N ms, floor yes|no, step a; F frames, P presses)*, *spot B not taken: mark refused <why> (dh
 N)*, *spot B not taken (...)* with a `mark ignored` reason when there is one, *marks taken but not lined up in 3 s (phase,
-source)*; by the spots: *the bench's spots refused: <why>*. Lined up: the peer (when open) must hear a presence with a head
+source)*; by the spots: *the bench's spots refused: <why>*; (v295 review) any other error (a head pose or the hand's drive
+timed out, an exception) as *<stage>: <its message>*, the stage one of *the room*, *before*, *ready*, *the head pose*,
+*the pretend hand*, *lining up*, *the bench's spots*, *the marks*, *the head heard*, *anchors*, with the record so far. Lined up: the peer (when open) must hear a presence with a head
 within 5 s (*lined up, but no head reached the room's second member in 5 s (al X)*); then a 2 s window: a saved anchor the
 device lists now that it did not before and that is the room's own (`HOST.room.handles()`) is deleted again and fails the
 step (*an anchor was made on the device (n), deleted again*); any other new one is only recorded. A calibration a step
@@ -2676,7 +2688,8 @@ Quest; nothing when lined up already.
 A bench calibration lives in memory only (`shared.js`, each a line in a bench room, `benchIs(code)`):
 - `markAt` puts no place in the list and runs no `placesFit`, so the owner's places and anchors are never thinned or
   dropped past the cap of 8; it stores nothing (`storeSaved` not called) and asks for no anchor (`wantAnchors` stays off);
-- `update` asks for no anchor in a bench room (a second wall);
+- `update` asks for no anchor in a bench room (a second wall: only `markAt` sets `wantAnchors`, so the rooms test sets it
+  itself in a bench room to see this wall hold);
 - `storeSaved` never adds a bench room's place to the list;
 - `placeTake` gives a bench room no place, not even an older calibration with no room (which `placeUsed` would rename to
   the bench code, `storePlaces` then drop and `benchForget` delete with its anchors);
@@ -2691,5 +2704,7 @@ saved anchor it did not as the job's first room or peer step ran (the placement'
 It cannot show a person's hand (tremor, a trigger that bounces), the real tip height (`FLOOR_TIP`), whether local-floor is
 the floor, the menu's Calibrate button, the guide's pages and Check, anchors kept and found again, or two headsets on the
 same spots. A bench copy left for a code the relay later gives to an ordinary room would make that room's calibration
-memory-only too; the boot's sweep forgets such copies. The owner's open questions, decided for now: the `by: 'spots'`
+memory-only too; the boot's sweep forgets such copies, but a code it swept stays a bench code for that page's life
+(`BN.swept`). The guards keep `benchIs`, as R1's `storePlaces` does: a narrower test in these lines alone would let such a
+room make anchors whose place `storePlaces` then never stores. The owner's open questions, decided for now: the `by: 'spots'`
 fallback stays (bench mode's own room only), and every new step stays `soft` until one passing Quest run.

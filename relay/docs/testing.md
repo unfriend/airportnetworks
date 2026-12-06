@@ -35,7 +35,7 @@ node relay/test.mjs
 - replaced sockets,
 - room expiry,
 - the room's limits (5000 keys; 4 MB with the keys counted),
-- the static files (types, gzip, byte ranges, 304, path traversal attempts, every file `sw.js` caches served and nothing else of the repository, links, no file left open by a download cut short; v295: the ETag from the content, kept when only the time moves (304, its brotli copy kept), new for other bytes of the same size and time, packed again, If-Range with it 206),
+- the static files (types, gzip, byte ranges, 304, path traversal attempts, every file `sw.js` caches served and nothing else of the repository, links, no file left open by a download cut short; v295: the ETag from the content, kept when only the time moves (304, its brotli copy kept), new for other bytes of the same size and time, packed again, If-Range with it 206; a scene's file touched keeps its tag too),
 - the start lines (no `http://` address for headsets),
 - `--lan`,
 - the log,

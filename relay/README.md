@@ -43,7 +43,7 @@ COLLAB_TOKEN=<word> node relay/server.mjs ...   # the same password, from the en
 | --- | --- | --- |
 | `--port <n>` | 8787 | port; `0` picks a free one (the start line says which) |
 | `--host <addr>` | 0.0.0.0 | address to listen on |
-| `--static <dir>` | off | also serve the app's files from `<dir>` (the repository root); nothing else (see HTTP API). Text is sent packed: brotli to a browser that takes it once its copy is made (in the background, once per file and change; gzip until then), else gzip; each with an ETag of its own, any of a file's a 304 (v219). The ETag is the file's size and a hash of its bytes (the first 16 hex digits of its SHA-256, read once per file and change; v295), so a deploy's fresh clone, which gives every file a new time, leaves an unchanged file's tag as it was |
+| `--static <dir>` | off | also serve the app's files from `<dir>` (the repository root); nothing else (see HTTP API). Text is sent packed: brotli to a browser that takes it once its copy is made (in the background, once per file and change; gzip until then), else gzip; each with an ETag of its own, any of a file's a 304 (v219). The ETag is the file's size and a hash of its bytes (the first 16 hex digits of its SHA-256, read once per file and change, at most 8 files read at a time; v295), so a deploy's fresh clone, which gives every file a new time, leaves an unchanged file's tag as it was |
 | `--cert <file> --key <file>` | off | speak HTTPS and WSS with this certificate (PEM) |
 | `--timeout <s>` | 40 | a member silent this long is dropped |
 | `--expire <s>` | 21600 (6 h) | a room without members is deleted after this |

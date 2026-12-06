@@ -4116,6 +4116,14 @@ try {
     ok(g.status === 200 && g.buf.equals(GLB) && g.headers['content-type'] === 'model/gltf-binary' && g.headers['cache-control'] === 'no-cache' && g.headers['accept-ranges'] === 'bytes' &&
       /^"[0-9a-z]+-[0-9a-z]+"$/.test(g.headers.etag) && g.headers['access-control-allow-origin'] === '*' && !g.headers['content-encoding'], 'a model: its bytes, model/gltf-binary, no-cache, an ETag, CORS');
     ok((await sget('/scenes/alpha/model.glb', { headers: { 'If-None-Match': g.headers.etag } })).status === 304, 'If-None-Match with its ETag: 304');
+    // (v295 review: a scene's file is tagged by its content too, through the same sendFile: touched, only its time moved, the
+    // same tag, and a 304 for it)
+    const fM = path.join(S, 'alpha', 'model.glb'), tM = fs.statSync(fM), old = new Date(Date.now() - 86400000);
+    fs.utimesSync(fM, old, old);
+    const g2 = await sget('/scenes/alpha/model.glb'), n2 = await sget('/scenes/alpha/model.glb', { headers: { 'If-None-Match': g.headers.etag } });
+    fs.utimesSync(fM, tM.atime, tM.mtime);
+    ok(/^"[0-9a-z]+-[0-9a-f]{16}"$/.test(g.headers.etag) && g2.status === 200 && g2.headers.etag === g.headers.etag && g2.headers['last-modified'] !== g.headers['last-modified'] && g2.buf.equals(GLB) && n2.status === 304,
+      'a scene file touched: the same content tag (' + g.headers.etag + ', ' + g2.headers.etag + '), its time moved, a 304 for the tag');
     const types = [['alpha/Model2.GLTF', 'model/gltf+json'], ['alpha/rig.FBX', 'application/octet-stream'], ['alpha/tex/wall.PNG', 'image/png'], ['alpha/tex/photo.jpeg', 'image/jpeg'],
       ['alpha/sounds/tone.wav', 'audio/wav'], ['alpha/sounds/birds.MP3', 'audio/mpeg'], ['alpha/data.bin', 'application/octet-stream'], ['with%20space/x.webm', 'audio/webm'], ['beta/a.ogg', 'audio/ogg']];
     const got = [];

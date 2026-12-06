@@ -681,14 +681,14 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
           const code = B.room || J.room || '', went = roomDrop('the bench job ended');
           out.roomEnd = { went: Array.isArray(went) ? went : [], held: code ? G(() => HOST.collab.bench.held(code), []) || [] : [] };
           // (v295, SPEC 32.10: a saved anchor the device holds now that it did not as the job's first room step ran, but the
-          // placement's own: one made in the bench room, never allowed)
-          const na = handlesNew(J), own = G(() => HOST.anchor.state().uuid, '') || '';
-          if (na && na.some(u => u !== own)) out.roomEnd.held.push('anchors');
+          // placement's own (handlesNew leaves them out): one made in the bench room, never allowed)
+          const na = handlesNew(J);
+          if (na && na.length) out.roomEnd.held.push('anchors');
         }
         G(() => HOST.collab.autoAll(get('collabAutoAll') !== 'off'));
       }
       // (v295: the guide's opening by itself, which a calibrate step turned off for the rest of the job, as it was)
-      if (J.guideWas !== undefined) G(() => HOST.collab.autoGuide(J.guideWas));
+      if (typeof J.guideWas === 'boolean') G(() => HOST.collab.autoGuide(J.guideWas));
       AB.clear();   // (every A/B switch the job set: the story as shipped again, SPEC 23.2)
       raysEnd();
       if (rec) { try { rec.close('the job ended'); } catch (e) { /* none open */ } rec.errors(false); }
@@ -1803,14 +1803,17 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // (v295, SPEC 32.10) the handles of the saved anchors the device lists now (null: it cannot be read), and those it did not
   // list as the job's first room or peer step ran (J.pa0; null: either list unreadable)
   const handlesNow = () => { try { const a = HOST.session && HOST.session.persistentAnchors; if (!a || typeof a[Symbol.iterator] !== 'function') return null; return [...a].map(String).slice(0, 64); } catch (e) { return null; } };
-  const handlesNew = J => { const a = handlesNow(), b = J && J.pa0; return a && Array.isArray(b) ? a.filter(u => !b.includes(u)) : null; };
+  // (v295 review: the placement's own, HOST.anchor's (Anchor on: the place a story hangs on, and those it let go of), left
+  // out: never a room's, and one saved after J.pa0 was taken is no fault)
+  const placeOwn = () => G(() => { const s = HOST.anchor.state(); return [s.uuid, ...(Array.isArray(s.old) ? s.old : [])].filter(Boolean).map(String); }, []) || [];
+  const handlesNew = J => { const a = handlesNow(), b = J && J.pa0, own = placeOwn(); return a && Array.isArray(b) ? a.filter(u => !b.includes(u) && !own.includes(u)) : null; };
   function roomState(J) {
     const c = G(() => HOST.collab, null) || {}, R = G(() => HOST.room, null) || {}, code = (J && J.room) || B.room || '';
     const L = G(() => c.live(), null), copy = code ? getJ('collabRoom.' + code) : null, heres = getJ('collabHere') || {}, P = B.press;
     const g = G(() => c.guide(), null), C = G(() => c.internals(), null) || {};
     const places = code ? G(() => (HOST.room.places().list || []).filter(p => p && p.code === code).length, 0) : 0;
     const t0 = J && J.p0 ? J.p0 : 0;
-    const log = G(() => (window.__collabLog || []).filter(e => e && /^(join|welcome|rejoin|leave|zone|switch|aligned|auto join|bench|close|connect|calibrate|mark|floor|origin)/.test(String(e.ev))).slice(-20)
+    const log = G(() => (window.__collabLog || []).filter(e => e && /^(join|welcome|rejoin|leave|zone|switch|aligned|auto join|bench|close|connect|calibrate|mark|floor|origin|place$|place taken$|places fitted$)/.test(String(e.ev))).slice(-20)
       .map(e => red(Math.round(e.t - t0) + ' ' + e.ev + (e.code ? ' ' + (e.code === code || e.code === B.room ? e.code : '(another room)') : '') + (e.why ? ': ' + String(e.why).slice(0, 80) : '') + (e.bench ? ' (bench)' : ''))), []);
     return {
       joined: !!G(() => c.joined, false), via: G(() => c.via, '') || '', status: s40(G(() => c.status, '')), welcomed: !!G(() => c.welcomed, false), joinHow: (h => (h === 'hand' ? 'code' : h))(G(() => c.joinHow, '') || ''),
@@ -1859,12 +1862,16 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const o = { by };
     const end = x => Object.assign(o, x, { log: logLines(), ms: Math.round(now() - t0), state: roomState(V) });
     const no = (msg, x) => fail(msg, end(x || {}));
+    // (v295 review: the stage the step is at, so an error none of the named failures caught (a head pose or a drive that
+    // timed out, an exception) still names it and keeps the record: was, space, ready, spots, log, state)
+    let stage = 'the room';
     try {
       // 1. the job's own bench room, welcomed; a headset session
       const code = G(() => HOST.collab.code, '') || '';
       if (!(J.room && allows(J.room) && code === J.room && G(() => HOST.collab.welcomed, false))) throw no('not welcomed in this job\'s bench room (joined ' + (code ? (code === J.room ? code : 'another room') : 'none') + ')');
       if (!HOST.session || !HOST.renderer) throw no('needs a headset session');
       // 2. before: the room's phase, the session's shared space (why there is none), the device's saved anchors
+      stage = 'before';
       const R0 = RM();
       o.was = { rstate: s40(R0.state), src: s40(R0.src), aligned: !!R0.aligned };
       const feats = G(() => [...HOST.session.enabledFeatures].map(String), null);
@@ -1873,12 +1880,13 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       // 3. the guide's opening by itself off for the rest of the job (memory only, as the tests do: the job's end puts it
       // back), so neither the guide nor the check by eye opens over the circles; the menu shut
       const gw = G(() => HOST.collab.autoGuide(), null);
-      if (J.guideWas === undefined) J.guideWas = gw;
+      if (J.guideWas === undefined && typeof gw === 'boolean') J.guideWas = gw;   // (unread: left alone at the job's end)
       G(() => HOST.collab.autoGuide(false));
       o.guide = { was: gw, now: G(() => HOST.collab.autoGuide(), null) };
       menuShut();
       // 4. ready: a floor pose, the app not busy, lined up already or asking to calibrate (else on after sec, as it is)
       const ready = () => { const R = RM(); return !!(R.lfOK && !HOST.busy && (R.aligned || R.state === 'calibrate')); };
+      stage = 'ready';
       const tR = now();
       while (!ready() && now() - tR < sec * 1000) await pause(100);
       // (the phase the calibration starts from: right after a welcome a lone headset is still waiting for a shared space for
@@ -1887,6 +1895,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       if (RM().aligned) { o.already = s40(RM().src); return out(end({})); }
       if (!RM().lfOK) throw no('no floor pose: local-floor unreadable after ' + sec + ' s');
       // 5. the spots, in local-floor: from the head (its place and heading) as the headset lies now
+      stage = 'the head pose';
       const H = await headNow(V);
       if (V.stop) throw new Stop(V.stop);
       if (!H) throw no('no head pose');
@@ -1902,6 +1911,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       const lined = () => { const R = RM(); return !!(R.aligned && R.src === 'marks'); };
       if (by === 'hand') {
         // 6. Calibrate started as the menu's button does; the pretend hand (hand 1) touches spot A, slides to B, a press on each
+        stage = 'the pretend hand';
         if (RM().calib) G(() => HOST.room.cancel());
         G(() => HOST.room.calibrate(''));
         if (RM().state !== 'mark-a') throw no('Calibrate did not start (state ' + s40(RM().state) + ')');
@@ -1921,6 +1931,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         const d = await drive({ hand: 1, world: true, sec: 3.6, fn, press: [{ at: 1.0, down: true }, { at: 1.15, down: false }, { at: 3.0, down: true }, { at: 3.15, down: false }] }, V, null, '');
         o.presses = PS;
         o.drive = { frames: d.frames, pressed: d.pressed };
+        stage = 'lining up';
         const tW = now();
         while (!lined() && now() - tW < 3000) await pause(50);
         if (!lined()) {
@@ -1934,6 +1945,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         }
       } else {
         // 6. the bench's spots, handed to markAt by the page (bench mode's own room only)
+        stage = 'the bench\'s spots';
         tA = now();
         const m = G(() => HOST.collab.bench.marks(A, Bs), null);
         if (!m) throw no('the bench\'s spots: no answer from the page');
@@ -1945,12 +1957,14 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       }
       if (!alignedAt) alignedAt = now();
       // 7. lined up: how far each mark taken is from its spot, their heights and distance
+      stage = 'the marks';
       const S = RM().saved;
       o.src = s40(RM().src); o.aligned = !!RM().aligned; o.alignMs = Math.round(alignedAt - tA);
       const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
       if (S && Array.isArray(S.a) && Array.isArray(S.b)) { o.err = [mm(dist(S.a, A)), mm(dist(S.b, Bs))]; o.dh = r3(S.b[1] - S.a[1]); o.apart = r3(Math.hypot(S.b[0] - S.a[0], S.b[2] - S.a[2])); }
       else { o.err = null; o.dh = null; o.apart = null; }
       // 8. the room's second member (the peer) hears a head now: what peer at waits for
+      stage = 'the head heard';
       if (PR.open && PR.ws) {
         const tH = now(), seen = () => !!(PR.pres && Array.isArray(PR.pres.head) && PR.pres.head.length >= 7 && now() - PR.presAt < 2000);
         while (!seen() && now() - tH < 5000) await pause(100);
@@ -1958,13 +1972,17 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         if (!o.head.seen) throw no('lined up, but no head reached the room\'s second member in 5 s (al ' + (o.head.al || 'none') + ')');
       } else o.head = null;
       // 9. a 2 s window for an anchor the device might make: none allowed in a bench room (one of the room's own deleted again)
+      stage = 'anchors';
       await pause(2000);
-      const now1 = handlesNow(), fresh = now1 && before ? now1.filter(u => !before.includes(u)) : null;
+      const own = placeOwn(), now1 = handlesNow(), fresh = now1 && before ? now1.filter(u => !before.includes(u) && !own.includes(u)) : null;
       const roomH = G(() => HOST.room.handles(), []) || [], mine = fresh ? fresh.filter(u => roomH.includes(u)) : [];
       o.anchors = { listed: now1 ? now1.length : null, new: fresh ? fresh.length : null, room: mine.length, other: fresh ? fresh.length - mine.length : null };
       if (mine.length) { for (const u of mine) G(() => HOST.anchor.drop(u)); throw no('an anchor was made on the device (' + mine.length + '), deleted again'); }
       menuShut();
       return out(end({}));
+    } catch (e) {
+      if (e instanceof Stop || (e && e.out)) throw e;
+      throw no(stage + ': ' + String(e && e.message || e).slice(0, 120));
     } finally {
       // (a calibration this step started and left unfinished never keeps taking marks: the step's own, while it is current;
       // one that ran past its end was cancelled by the step's finally already)
@@ -2006,6 +2024,10 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       }
       case 'state': return out({ state: roomState(J) });
       case 'check': {
+        // (v295 review: two session frames first, as room leave, so what the shell works out a frame (the Stories screen's
+        // cards shown, the home's H.show) is as the step before left it: right after wait welcomed the check read the frame
+        // before, red at job 1's step 8 in a reviewer's run)
+        if (HOST.session) await frames(2, J).catch(e => { if (e instanceof Stop) throw e; });
         const st = roomState(J), diff = [];
         for (const [k, v] of Object.entries(s.want || {})) if (st[k] !== v) diff.push(k + ': wanted ' + JSON.stringify(v) + ', saw ' + JSON.stringify(st[k]));
         if (diff.length) throw fail('room check: ' + diff.join('; ').slice(0, 260), { state: st, diff });

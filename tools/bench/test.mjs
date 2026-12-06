@@ -783,6 +783,20 @@ async function roomsRound() {
     await p.click('#benchEnter');
     await p.waitForFunction(() => !!HOST.session, null, { timeout: 30000 });
   };
+  // (v295 review: the page joined again to a kept bench room, its marker set, waited for across the page's reload: a
+  // waitForFunction ends with the page's context, and the job's reload comes 300 ms after its result, so one that began
+  // before it is begun again; '' once so, else the last reason it was not)
+  const rejoined = async (p, code, ms) => {
+    const t0 = Date.now();
+    let why = 'not waited';
+    while (Date.now() - t0 < ms) {
+      why = await p.waitForFunction(c => typeof HOST !== 'undefined' && HOST.collab && HOST.collab.code === c && HOST.collab.welcomed && !!localStorage.getItem('benchRoom'), code, { timeout: Math.max(1000, ms - (Date.now() - t0)) })
+        .then(() => '', e => String(e && e.message || e).split('\n')[0].slice(0, 120));
+      if (!why) return '';
+      await sleep(300);
+    }
+    return why;
+  };
   try {
     // an ordinary room on this device first: made from a page, welcomed, the page closed while in it (kept, not left)
     const P0 = await page(`${RB}/index.html#dev=on`, { tag: 'rooms-plain', viewport: { width: 640, height: 400 }, anchors: true, peerOff: true });
@@ -869,9 +883,12 @@ async function roomsRound() {
     const cals = pairs.filter(([q]) => q.cmd === 'room' && q.do === 'calibrate'), hands = cals.filter(([q]) => (q.by || 'hand') === 'hand'), spots = cals.filter(([q]) => q.by === 'spots');
     const calSay = ([q, x, n]) => ({ job: n, i: x.i, ok: x.ok, err: String(x.err || '').slice(0, 160), by: x.out && x.out.by, already: x.out && x.out.already, was: x.out && x.out.was && x.out.was.rstate, ready: x.out && x.out.ready && x.out.ready.rstate, src: x.out && x.out.src,
       off: x.out && x.out.err, head: x.out && x.out.head && x.out.head.seen, anchors: x.out && x.out.anchors, alignMs: x.out && x.out.alignMs, presses: x.out && x.out.presses });
+    // (err: the spots go out through the head's pose and the floor (lf) and come back through the shell's own (lfi), so it
+    // proves the pointer's way and the presses, not where the spots lie in a real room: that only a Quest run shows)
     const handOk = ([, x]) => !!(x.ok && x.out && x.out.by === 'hand' && !x.out.already && x.out.was && !x.out.was.aligned && x.out.ready && x.out.ready.rstate === 'calibrate' && x.out.src === 'marks' && x.out.aligned &&
-      Array.isArray(x.out.err) && x.out.err.length === 2 && x.out.err.every(e => typeof e === 'number' && e <= 10) && x.out.head && x.out.head.seen && x.out.anchors && x.out.anchors.new === 0 && x.out.anchors.room === 0);
-    ok(hands.length === 3 && hands.every(handOk), 'room calibrate by the pretend hand (job 1 on the Stories screen, job 2 after the reload and inside airports): not lined up before, ready in calibrate, lined up from its marks, each mark within 10 mm of its spot, a head heard by the second member, no anchor made (' + JSON.stringify(hands.map(calSay)).slice(0, 1500) + ')');
+      Array.isArray(x.out.err) && x.out.err.length === 2 && x.out.err.every(e => typeof e === 'number' && e <= 10) && x.out.spots && Math.abs(x.out.spots.apart - 1.5) < 0.01 && Math.abs(x.out.apart - 1.5) < 0.02 &&
+      x.out.head && x.out.head.seen && x.out.anchors && x.out.anchors.new === 0 && x.out.anchors.room === 0);
+    ok(hands.length === 3 && hands.every(handOk), 'room calibrate by the pretend hand (job 1 on the Stories screen, job 2 after the reload and inside airports): not lined up before, ready in calibrate, lined up from its marks, the pointer\'s way giving back each spot within 10 mm (the spots 1.5 m apart, the marks too), a head heard by the second member, no anchor made (' + JSON.stringify(hands.map(calSay)).slice(0, 1500) + ')');
     ok(spots.length === 4 && spots.every(([, x]) => x.ok && x.out && x.out.already === 'marks'), 'room calibrate by the bench\'s spots after each: already lined up from the marks, nothing done (' + JSON.stringify(spots.map(calSay)).slice(0, 600) + ')');
     const memo = pairs.filter(([q]) => q.cmd === 'room' && q.do === 'check' && q.want && q.want.saved === 'bench');
     ok(memo.length === 2 && memo.every(([, x]) => x.ok), 'a bench calibration in memory only (both checks): saved bench, no place, no new anchor, no copy, not listed, no marker (' + JSON.stringify(memo.map(([, x]) => ({ ok: x.ok, err: String(x.err || '').slice(0, 200) }))) + ')');
@@ -883,12 +900,19 @@ async function roomsRound() {
     const stSay = x => { const t = x.out && x.out.state; return t ? ' [' + ['story ' + t.story, 'home ' + t.home, 'mine ' + t.mine, 'live ' + t.live, 'away ' + t.away, 'cards ' + t.cards, 'allHere ' + t.allHere, 'placing ' + t.placing, t.rstate + '/' + t.src].join(', ') + ']' : ''; };
     const circBad = circ.filter(([, x]) => !x.ok).map(([q, x, n]) => 'job ' + n + ' step ' + (x.i + 1) + ' ' + (q.label || q.cmd + ' ' + q.do) + ': ' + String(x.err || '').slice(0, 120) + stSay(x));
     ok(arcTo > 0 && circ.length >= 20 && !circBad.length, 'every soft circle step once lined up (' + circ.length + ' steps: peer at, move, wait story and cards, the checks after them, up to job 2\'s arc in airports)' + (circBad.length ? ': ' + circBad.join(' | ') : ''));
+    // (v295 review: the plan's pictures, the soft ones too: each taken)
+    const pics = pairs.filter(([q]) => q.cmd === 'pic'), picBad = pics.filter(([, x]) => !x.ok).map(([q, x, n]) => 'job ' + n + ' step ' + (x.i + 1) + ' ' + (q.label || 'pic') + ': ' + String(x.err || '').slice(0, 100));
+    ok(pics.length === PA.filter(q => q.cmd === 'pic').length && !picBad.length, 'every picture of the plan taken, the soft ones too (' + pics.length + (picBad.length ? ': ' + picBad.join(' | ') : '') + ')');
     // (R.saved null as each room is joined: placeTake gave the bench rooms nothing, not even the older calibration with no
     // room; the first check of job 1 is hard, the one after the reload and the second room's wait are read here)
     const joinSaved = [stL(j1, 'in the room the cards hide, no story loaded'), stL(j2, 'the boot rejoined, and Enter was pressed while joined'),
       pairs.filter(([q, , n]) => n === 2 && q.cmd === 'room' && q.do === 'wait' && q.until === 'welcomed').map(([, x]) => x).pop()].map(x => x && x.out && x.out.state ? x.out.state.saved : 'unread');
+    // (the page's own log holds only what came after job 1's reload; every room step's state carries the room's last log
+    // lines, the place lines among them (bench.js roomState), so job 1's first join is read there)
     const placeLog = await D.p.evaluate(() => (window.__collabLog || []).filter(e => e.ev === 'place' || e.ev === 'place taken' || e.ev === 'places fitted').map(e => e.ev + ' ' + (e.code || '')));
-    ok(joinSaved.every(v => v === '') && !placeLog.length, 'no place taken as a bench room is joined (job 1\'s first join, the rejoin after the reload, the second room): saved none each time, no place line in the log (' + JSON.stringify({ joinSaved, placeLog }) + ')');
+    const placeRx = /^-?\d+ (place|place taken|places fitted)( |$)/, placeSteps = [...new Set(pairs.flatMap(([, x, n]) => ((x.out && x.out.state && Array.isArray(x.out.state.log) && x.out.state.log) || []).filter(l => placeRx.test(l)).map(l => 'job ' + n + ': ' + l)))];
+    const logRead = pairs.filter(([, x, n]) => n === 1 && x.out && x.out.state && Array.isArray(x.out.state.log)).length;
+    ok(joinSaved.every(v => v === '') && !placeLog.length && !placeSteps.length && logRead > 0, 'no place taken as a bench room is joined (job 1\'s first join from its room steps\' logs (' + logRead + ' read), the rejoin after the reload and the second room from the page\'s log too): saved none each time, no place line (' + JSON.stringify({ joinSaved, placeLog, placeSteps }) + ')');
     const dev1 = await devOf(D.p);
     ok(placesOf(dev1.frames && dev1.frames.places) === placesOf(SEED) && dev1.frames.places.some(q => q.code === '' && q.anchors.length === 2),
       'the owner\'s places after both jobs: the same four (code, area, anchors, spots), the older calibration with no room still kept (' + (placesOf(dev1.frames && dev1.frames.places) === placesOf(SEED) ? 'same' : JSON.stringify(dev1.frames).slice(0, 600)) + ')');
@@ -897,14 +921,36 @@ async function roomsRound() {
       'the device\'s saved anchors: none made, none of the owner\'s eight deleted, the list as seeded (' + JSON.stringify({ created: A1.created, deleted: A1.deleted, list: (A1.list || []).length, restores: A1.restores }) + ')');
     const outside = await D.p.evaluate(() => HOST.collab.bench.marks([0, 0.02, -1.5], [1.5, 0.02, -1.5]));
     ok(outside && typeof outside.why === 'string' && outside.why && !outside.src && !outside.already, 'HOST.collab.bench.marks outside a job: refused (' + JSON.stringify(outside) + ')');
-    // a short plan of its own: the bench's spots without the hand line a fresh bench room up, in memory only, and nothing is
-    // held at the end
-    const fS = plan('s', [{ cmd: 'peer', do: 'make' }, { cmd: 'room', do: 'join', all: false }, { cmd: 'room', do: 'wait', until: 'welcomed', sec: 20 }, { cmd: 'room', do: 'calibrate', by: 'spots' },
-      { cmd: 'room', do: 'check', want: { src: 'marks', aligned: true, saved: 'bench', places: 0, anchors: 0, kept: false } }, { cmd: 'room', do: 'leave' }, { cmd: 'room', do: 'clean' }]);
-    const jS = rec(idsOf(await benchAsync(['run', fS, '--hs', hs], { relay: RB, timeout: 200 }))[0]);
-    const cS = jS && jS.result && jS.result.steps[3], eS = jS && jS.result && jS.result.roomEnd;
+    // a short plan of its own: the pretend hand's calibration cut after spot A (the test cancels it, as a hand that never
+    // reaches spot B), the step failing softly with its record; then the bench's spots without the hand line the fresh bench
+    // room up, in memory only (the plan's fallback); while it is lined up and the job waits, the test asks for the room's
+    // anchors itself (R.wantAnchors, as markAt does outside a bench room): update's own wall holds, none made (v295 review:
+    // markAt's never asks in a bench room, so update's was not seen); nothing held at the end
+    const fS = plan('s', [{ cmd: 'peer', do: 'make' }, { cmd: 'room', do: 'join', all: false }, { cmd: 'room', do: 'wait', until: 'welcomed', sec: 20 }, { cmd: 'room', do: 'calibrate', sec: 20, soft: true },
+      { cmd: 'room', do: 'calibrate', by: 'spots' }, { cmd: 'room', do: 'check', want: { src: 'marks', aligned: true, saved: 'bench', places: 0, anchors: 0, kept: false } },
+      { cmd: 'wait', sec: 4 }, { cmd: 'room', do: 'check', want: { saved: 'bench', places: 0, anchors: 0, aligned: true } }, { cmd: 'room', do: 'leave' }, { cmd: 'room', do: 'clean' }]);
+    const runS = benchAsync(['run', fS, '--hs', hs], { relay: RB, timeout: 240 });
+    const why1 = e => String(e && e.message || e).split('\n')[0].slice(0, 120);
+    const cut = await D.p.waitForFunction(() => { const j = HOST.bench.state().job; return !!(j && j.step === 3 && HOST.room.internals().state === 'mark-b'); }, null, { timeout: 120000, polling: 20 })
+      .then(() => D.p.evaluate(() => { HOST.room.cancel(); return HOST.room.internals().state; }), e => 'not cut: ' + why1(e));
+    const poke = await D.p.waitForFunction(() => { const j = HOST.bench.state().job; return !!(j && j.step === 6); }, null, { timeout: 120000, polling: 50 })
+      .then(() => D.p.evaluate(async () => {
+        const R = HOST.room.internals(), A = window.__anchors || {}, c0 = A.created;
+        const o = { saved: !!R.saved, bench: !!(R.saved && R.saved.code === HOST.collab.code), floor: !!R.floor, keep: typeof HOST.anchor.keep === 'function', aligned: !!R.aligned, src: R.src, c0 };
+        R.wantAnchors = true;
+        await new Promise(res => setTimeout(res, 1500));   // (the pretend session's frames, every 15 ms, run update)
+        Object.assign(o, { c1: A.created, still: R.wantAnchors === true });
+        R.wantAnchors = null;
+        return o;
+      }), e => ({ err: why1(e) }));
+    const jS = rec(idsOf(await runS)[0]);
+    const sS = (jS && jS.result && jS.result.steps) || [], hS = sS[3], cS = sS[4], wS = sS[7], eS = jS && jS.result && jS.result.roomEnd;
+    ok(cut === 'calibrate' && hS && !hS.ok && /^marks taken but not lined up|^spot B not taken/.test(hS.err || '') && hS.out && hS.out.by === 'hand' && hS.out.was && hS.out.ready && hS.out.spots && Array.isArray(hS.out.presses) && hS.out.state && Array.isArray(hS.out.log),
+      'a short plan: the pretend hand\'s calibration cut after spot A fails softly, naming its stage, its record kept (was, ready, spots, presses, log, state) (' + JSON.stringify({ cut, err: hS && hS.err, cal: hS && calSay([{}, hS, 0]) }).slice(0, 800) + ')');
     ok(jS && jS.result && jS.result.ok && cS && cS.ok && cS.out && cS.out.by === 'spots' && cS.out.src === 'marks' && !cS.out.already && Array.isArray(cS.out.err) && cS.out.err.every(e => e <= 10) && cS.out.anchors && cS.out.anchors.new === 0 && eS && Array.isArray(eS.held) && !eS.held.length,
-      'a short plan: a fresh bench room lined up by the bench\'s spots, in memory only, nothing held at the end (' + JSON.stringify({ ok: jS && jS.result && jS.result.ok, why: jS && jS.result && jS.result.why, cal: cS && calSay([{}, cS, 0]), roomEnd: eS }).slice(0, 800) + ')');
+      'then the bench\'s spots line the fresh bench room up, in memory only, nothing held at the end (' + JSON.stringify({ ok: jS && jS.result && jS.result.ok, why: jS && jS.result && jS.result.why, cal: cS && calSay([{}, cS, 0]), roomEnd: eS }).slice(0, 800) + ')');
+    ok(!poke.err && poke.saved && poke.bench && poke.floor && poke.keep && poke.aligned && poke.still && typeof poke.c0 === 'number' && poke.c1 === poke.c0 && wS && wS.ok,
+      'update\'s own wall: the room\'s anchors asked for in the bench room while lined up (R.wantAnchors): none made, the ask left standing, the check after it anchors 0 (' + JSON.stringify({ poke, check: wS && { ok: wS.ok, err: String(wS.err || '').slice(0, 160) } }) + ')');
     // (the counter is live: one anchor made by the test itself through HOST.anchor.keep counts, and its drop deletes it)
     const ctl = await D.p.evaluate(async () => {
       const A = window.__anchors, c0 = A.created, n0 = A.list.length;
@@ -921,7 +967,7 @@ async function roomsRound() {
     const fB = plan('b', [{ cmd: 'peer', do: 'make' }, { cmd: 'room', do: 'join', all: false }, { cmd: 'room', do: 'wait', until: 'welcomed', sec: 20 }, { cmd: 'room', do: 'keep', until: 'welcomed', sec: 120 }, { cmd: 'reload' }]);
     const rB = await benchAsync(['run', fB, '--hs', hs], { relay: RB, timeout: 200 });
     const jB = rec(idsOf(rB)[0]), codeB = (stOf(jB, 'peer', 'make')[0] || { out: {} }).out.code || '';
-    await D.p.waitForFunction(c => typeof HOST !== 'undefined' && HOST.collab && HOST.collab.code === c && HOST.collab.welcomed && !!localStorage.getItem('benchRoom'), codeB, { timeout: 120000 }).catch(() => {});
+    const waitB = await rejoined(D.p, codeB, 120000);
     const killed = await look(D.p, codeB);
     await D.p.close();
     const C0 = await ctx.newPage();
@@ -932,7 +978,7 @@ async function roomsRound() {
     await F.p.waitForFunction(() => HOST.collab && HOST.collab.net, null, { timeout: 30000 }).catch(() => {});
     await sleep(6000);
     const fresh = await look(F.p, codeB), freshOrd = await F.p.evaluate(ord => ({ code: HOST.collab.code, how: HOST.collab.joinHow, bench: typeof HOST.bench, dev: HOST.dev.on(), swept: (window.__collabLog || []).some(e => e.ev === 'boot: bench rooms forgotten') }), ord);
-    ok(rB.code === 0 && /^[A-Z]{3}$/.test(codeB) && killed.code === codeB && !!killed.marker, 'a job kept its room and reloaded: the page closed with the room joined again and its marker set (' + JSON.stringify({ exit: rB.code, code: codeB, joined: killed.code, marker: !!killed.marker }) + ')');
+    ok(rB.code === 0 && /^[A-Z]{3}$/.test(codeB) && killed.code === codeB && !!killed.marker, 'a job kept its room and reloaded: the page closed with the room joined again and its marker set (' + JSON.stringify({ exit: rB.code, code: codeB, joined: killed.code, marker: !!killed.marker, wait: waitB || 'ok' }) + ')');
     ok(fresh.code !== codeB && !fresh.held.length && !fresh.copy && !fresh.marker && freshOrd.bench === 'undefined' && !freshOrd.dev && freshOrd.swept,
       'opened afresh (no bench mode, no developer mode, no bench.js, its #s= in the address): the boot\'s sweep forgot it, nothing of it joined (' + JSON.stringify({ fresh: { code: fresh.code, held: fresh.held, copy: fresh.copy, marker: !!fresh.marker }, freshOrd }) + ')');
     ok(freshOrd.code === ord && freshOrd.how === 'auto', 'the ordinary room kept here is joined again by itself on that page (' + JSON.stringify(freshOrd) + ')');
@@ -1024,7 +1070,7 @@ async function roomsRound() {
     // (roomHold false again, so a new shell may reload), and the first headset's arc is back to the stored default
     const fW = plan('w', [{ cmd: 'peer', do: 'make' }, { cmd: 'room', do: 'join', all: false }, { cmd: 'room', do: 'wait', until: 'welcomed', sec: 20 }, { cmd: 'room', do: 'keep', until: 'welcomed', sec: 30 }, { cmd: 'reload' }]);
     const jW = rec(idsOf(await benchAsync(['run', fW, '--hs', hs], { relay: RB, timeout: 200 }))[0]), codeW = (stOf(jW, 'peer', 'make')[0] || { out: {} }).out.code || '';
-    await D2.p.waitForFunction(c => typeof HOST !== 'undefined' && HOST.collab && HOST.collab.code === c && HOST.collab.welcomed && !!localStorage.getItem('benchRoom'), codeW, { timeout: 60000 }).catch(() => {});
+    const waitW = await rejoined(D2.p, codeW, 60000);
     const wIn = await D2.p.evaluate(() => ({ code: HOST.collab.code, all: HOST.collab.autoAll(), hold: HOST.bench.roomHold(), until: (JSON.parse(localStorage.getItem('benchRoom') || 'null') || {}).until || 0 }));
     // (the stored default turned on only now: the test page's own start writes it off at every load)
     await D2.p.evaluate(() => localStorage.setItem('collabAutoAll', 'on'));
@@ -1032,7 +1078,7 @@ async function roomsRound() {
     const gW = await gone(D2.p, codeW);
     await D2.p.evaluate(() => { localStorage.setItem('collabAutoAll', 'off'); HOST.collab.autoAll(false); });
     ok(jW && jW.result && jW.result.ok && wIn.code === codeW && !wIn.all && wIn.hold && clean(gW) && gW.all === true,
-      'a room kept for a reload, no next job: joined again (the arc off), then at the marker\'s end left, forgotten, no hold, the arc as stored (' + JSON.stringify({ wIn: { code: wIn.code, all: wIn.all, hold: wIn.hold }, page: gW }) + ')');
+      'a room kept for a reload, no next job: joined again (the arc off), then at the marker\'s end left, forgotten, no hold, the arc as stored (' + JSON.stringify({ wIn: { code: wIn.code, all: wIn.all, hold: wIn.hold }, wait: waitW || 'ok', page: gW }) + ')');
     await waitPhase(D2.p, 'enter');
     await enterAgain(D2.p);
     await waitPhase(D2.p, 'idle');

@@ -1724,8 +1724,13 @@ const brOf = b => brotli(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9
 // 1 GB/s here), no made collisions (MD5's and SHA-1's can be), and read as the file streams (64 KB at a time, never whole).
 // A file that changed while it was read (its stat moved) is not kept: '' and that one answer is tagged by its size and
 // time, as before. One read on its way is shared (many headsets asking at once read it once). At most MAX_TAGS kept, the
-// least recently asked for going first: the app's files are about 1,300, a scene's files are people's uploads, without end
-const TAGS = new Map(), MAX_TAGS = 4096;
+// least recently asked for going first: the app's files are about 1,300, a scene's files are people's uploads, without end.
+// At most HASH_AT_ONCE files are read for their tags at a time, the rest wait their turn (v295 review: after a start every
+// file is new to the relay, and many headsets asking for many files at once would each open one more file to read it)
+const TAGS = new Map(), MAX_TAGS = 4096, HASH_AT_ONCE = 8, HASH_Q = [];
+let hashN = 0;
+const hashSlot = () => (hashN < HASH_AT_ONCE ? (hashN++, Promise.resolve()) : new Promise(res => HASH_Q.push(res)));
+const hashFree = () => { const next = HASH_Q.shift(); if (next) next(); else hashN--; };
 const sameStat = (a, b) => a.size === b.size && a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs && a.ino === b.ino;
 function contentTag(file, st) {
   let t = TAGS.get(file);
@@ -1733,10 +1738,13 @@ function contentTag(file, st) {
   if (t && sameStat(t.st, st)) { TAGS.set(file, t); return t.p; }
   t = { st: { size: st.size, mtimeMs: st.mtimeMs, ctimeMs: st.ctimeMs, ino: st.ino }, p: null };
   t.p = (async () => {
-    const h = crypto.createHash('sha256');
-    for await (const c of fs.createReadStream(file)) h.update(c);
-    if (!sameStat(await fs.promises.stat(file), t.st)) throw new Error('changed while read');
-    return h.digest('hex').slice(0, 16);
+    await hashSlot();
+    try {
+      const h = crypto.createHash('sha256');
+      for await (const c of fs.createReadStream(file)) h.update(c);
+      if (!sameStat(await fs.promises.stat(file), t.st)) throw new Error('changed while read');
+      return h.digest('hex').slice(0, 16);
+    } finally { hashFree(); }
   })().catch(() => { if (TAGS.get(file) === t) TAGS.delete(file); return ''; });
   TAGS.set(file, t);
   if (TAGS.size > MAX_TAGS) TAGS.delete(TAGS.keys().next().value);
