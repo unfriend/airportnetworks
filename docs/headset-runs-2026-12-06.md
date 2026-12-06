@@ -177,6 +177,39 @@ of one version differ by about half a second in several stories, so one run agai
 | robots | 600 / 331 | 912 / 670 | 987 / 701 | 603 / 351 |
 | tutorial | 456 / 107 | 465 / 148 | 511 / 137 | 438 / 87 |
 
+## 3. After the hand-over: the rooms plan on v294 (R2) and v295 (a bench job calibrates the room)
+
+The same plan, sent from the cloud once the headset showed the new release three times in a row, the headset's own
+automatic plan cancelled first. On v295 the plan was run from the pushed copy (`git show 8848120:bench/plans/rooms.json`
+to a file, `bench.mjs run <file>`), because the working tree's copy was a builder's and the relay refused it.
+
+**v294** (jobs `20261206-154011-hd2d`, `20261206-154323-jfud`): **R2 holds on the Quest.** Job 2's steps 1 to 3 (Enter AR
+pressed on the start page while joined and welcomed) read `story: ''`, `home: 'bare'`, where v293 read `airports`,
+`hosted`: no invisible carrier any more. Job 1's join, leave and second join from the Stories screen and the reload
+passed as on v293. The headset still did not align (`calibrate` for 30 s, twice), so 21 circle steps failed softly
+(8 in job 1, 13 in job 2), as on v293.
+
+**v295** (jobs `20261206-164300-jlbz`, 33 steps, and `20261206-164404-yxca`, 37 steps): **68 of 70 steps passed, every
+circle step among them.** `room calibrate` lined the room up through the pretend hand three times (the owner's two-spot
+calibration: 14, 13 and 10 ms after the second spot, both spots 0 mm off, the third time inside airports through the
+story's own pointer code); the `by: 'spots'` fallback was never needed (*already marks*). Every state after it read
+`aligned yes (marks)`, `saved bench`, `new anchors 0`: a bench calibration in memory only, no place and no anchor
+written. Then, for the first time on the Quest: a circle of hello written at the head, its story loaded from the Stories
+screen in 815 ms in the same session (`home hosted`), walking out keeping the story, an *All stories* circle showing the
+cards (302 and 813 ms), the first story's circle loading airports (1,093 ms; a load since R2), the first headset's own
+*All stories* arc by itself once lined up. After both jobs nothing of either room was kept (`room clean` ok).
+
+The two failures are job 2's steps 34 and 35, both soft: the peer wrote a circle of hello (`d1`) at the head, which
+stands where the first headset's arc (`all01`) stands, and the headset stayed in the arc (`at all01`, story airports)
+for 60 s. Headless runs had shown the same, and SPEC 32.7 left open whether a real head, never quite still, would walk
+into `d1`: one that nobody wears does not. The plan step, not the app, is what is off: in the app the first other circle
+turns the arc into an ordinary circle where it stands (`arcEnd()` in `shared.js`) and is placed where the person points,
+so two circles never start on one spot. Not changed yet (`docs/handover-2026-12-06.md`, "What to do next").
+
+The pictures (seven, `bench.mjs pic <id>`): the orange crosses of the two spots on the floor and the card *Room
+calibrated*, hello's panel (*Six handshakes*) at its circle, the *All stories* cards twice, the *Getting around* card
+away from every circle.
+
 ## What the numbers point to (not done)
 
 - **A bench job must be able to calibrate the room.** Until then the rooms plan shows joins, leaves, the reload and the

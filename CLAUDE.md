@@ -128,9 +128,12 @@ and a "first opening" is the first opening of a story after the tutorial (5 Dece
 **The rooms plan** (v293, `tools/bench/SPEC.md` 32): `node tools/bench/bench.mjs run rooms` takes the headset into a bench room of
 its own; run it only when asked, it is not in the automatic plan. A push to `dev` while it runs loses the job as any job
 (the room is dropped by itself). It cannot show: one headset that nobody wears, no second real device (the peer is the
-page's own WebSocket), no sound; a kept place or a worn headset's rejoin stays unseen. And no circle yet: a lone Quest does not
-align in a fresh room (6 December 2026: it stays in *calibrate*), so the plan's circle steps fail softly until a job can
-calibrate the room (`docs/handover-2026-12-06.md`, "What to do next").
+page's own WebSocket), no sound; a kept place or a worn headset's rejoin stays unseen. A lone Quest does not align in a
+fresh room by itself (it stays in *calibrate*); since v295 the plan's `room calibrate` step lines it up through the pretend
+hand, in memory only, and the circle steps run (6 December 2026: 68 of 70 steps, the two left are a plan step's fault,
+`docs/headset-runs-2026-12-06.md` part 3). `run rooms` reads the working tree's `bench/plans/rooms.json`, and the relay
+checks it against the pushed release: while a builder has that file open, run the pushed copy (`git show
+<commit>:bench/plans/rooms.json > <scratch>/rooms.json`, then `bench.mjs run <scratch>/rooms.json`).
 
 **The shorter loop** (v250, `tools/bench/SPEC.md` 21 to 31). Try a package change on the headset before a push with
 `bench.mjs overlay put <key> --build` (then `overlay clear`; a shell change still goes by a push); decide between two ways

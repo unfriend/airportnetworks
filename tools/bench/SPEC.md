@@ -2567,8 +2567,10 @@ hello. 34. `room wait story`. 35. `room check { story: 'hello', same: true }`. 3
 R2 (v294) turned job 2's steps 2 and 14 (2 and 11 before v295) from `room state` into these checks (`{ story: '', home:
 'bare' }`). If the Quest does not line up, the only R2 evidence is job 2's steps 1 to 4. Headless (v295), job 2's 33 to
 35 fail softly: the arc turned circle stands where the headset stands, `peer at` writes d1 at the head, at the same spot,
-and the headset stays at the All stories circle (`at all01, live all01, story airports`); the Quest run will say whether
-a real head, which never stands quite still, walks into d1.
+and the headset stays at the All stories circle (`at all01, live all01, story airports`). On the Quest (v295, job
+`20261206-164404-yxca`) the same: a head that nobody wears does not walk into d1, 60 s at `all01`. The step, not the app,
+is off (the app's first other circle turns the arc into an ordinary circle where it stands, `arcEnd()`, and is placed
+where the person points); every other step of both jobs passed on the Quest, the circles among them.
 
 **32.8 Tests.** `node relay/test.mjs --bench` (*bench rooms: ...*, five steps): the endpoint off without `--bench`, its
 password, method and body checks, the three main-site refusals; a room made marked, not one of `avoid`, in none of
