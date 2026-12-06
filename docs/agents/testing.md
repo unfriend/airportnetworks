@@ -10,7 +10,7 @@
   - 254: Playwright, SwiftShader and what only a headset shows (0.5 KB)
   - 264: The headset bench: testing on the real Quest from the cloud (v232) (13.4 KB)
 - 395: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (10.6 KB)
-- 471: Other tools (21.3 KB)
+- 471: Other tools (21.2 KB)
 - 518: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
 - 527: Known red results on this machine (9.1 KB)
 - 564: Traps for a test writer (7.0 KB)
