@@ -1,0 +1,140 @@
+// ================================================================ EXPLORE ==
+// Explore mode: one tab, the scenes. Its first control picks the scene (SCENE_CTL, a control of every scene, so the
+// bench's ctl step switches scenes as it sets a count); the rest are the scene's own: how many (its ladder) and how it is
+// drawn. Under them, what the rung draws, computed from the scene's own geometry (its api's say), and what the scene
+// notes (its models' credits, a reader's failure, the chip's limits).
+const SCENES = [
+  ['balls', 'Balls', 'Balls through the whole scene, drawn as spheres of triangles copied by the graphics card, or as one point each shaded as a sphere with its true depth (an impostor, as Back into the cell draws its crowd).'],
+  ['molfar', 'Molecules, far', 'Proteins seen from far away: each a few balls drawn as impostors, one point a ball, all in one draw, as Back into the cell draws its crowd.'],
+  ['molmid', 'Molecules, middle', 'Proteins at a middle distance: each the low-detail surface of its model, copied by the graphics card, one draw a kind.'],
+  ['molnear', 'Molecules, near', 'Proteins close up: each the full surface of its model, copied by the graphics card, one draw a kind.'],
+  ['labels', 'Labels', 'Labels as the stories paint them, drawn over everything: each a sprite with its own picture, or all of them in one draw from one shared picture.'],
+  ['meshes', 'Meshes', 'Knots of triangles: each its own mesh and material, merged into one mesh, or one mesh copied by the graphics card.'],
+  ['lines', 'Lines', 'A made-up network\'s links: lines one pixel wide, or ribbons turned to face you, added up as a glow or opaque.'],
+  ['points', 'Points', 'A made-up network\'s nodes, one point each: a soft glow added up, or opaque discs written to depth.'],
+  ['pics', 'Picture points', 'Each node a small picture from a page of thumbnails: opaque squares written to depth, the page in the chip\'s own compressed format or uncompressed.'],
+];
+const SCENE_SHORT = {};
+const TABS = [['scenes', 'Scenes']];
+// the scene picked as a control of every scene: its value is the scene on show
+const SCENE_CTL = { key: 'scene', label: 'Scene', options: SCENES.map(([k, n]) => [k, n]) };
+const ctlsOf = k => [SCENE_CTL].concat(GL.sets[k].controls || []);
+//#use ctlShown~2
+const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: {}, t0: 0, turn: 'off' };
+//#use XS
+// every param but the fades jumps to its new value: a count or a way is never eased through the ones between
+const STEP = { has: n => !n.endsWith('_a') };
+//#use orbit
+const ctlValue = (k, c) => (c.key === 'scene' ? X.scene : X.ctl[k] && X.ctl[k][c.key] !== undefined ? X.ctl[k][c.key] : c.options[0][0]);
+//#use ctlOf
+// a view option's camera: the cam view of the same name, or the one it stands for ({ set: { option: view } })
+const CAM_ALIAS = {};
+//#use camFor viewCam viewIs~2
+// what the sets know (their api())
+const API = {};
+//#use api NEXT
+
+// what the chosen scene and its controls ask for: that set fully in, every other set out
+function exploreTargets(now = performance.now()) {
+  const k = X.scene, s = GL.sets[k], tg = Object.assign({}, s.params);
+  tg[k + '_a'] = 1;
+  const c = { t: (now - X.t0) / 1000 };
+  for (const ct of s.controls || []) c[ct.key] = ctlValue(k, ct);
+  if (s.explore) Object.assign(tg, s.explore(c));
+  const out = {};
+  for (const n in DEF) out[n] = n in tg ? tg[n] : n.endsWith('_a') ? 0 : XS[n];
+  return out;
+}
+//#use exploreStep pushState openScene
+// a control set: the scene control opens its scene; any other is the scene's own
+function setCtl(k, key, v) {
+  if (key === 'scene') {
+    if (!SCENES.some(s => s[0] === v)) return;
+    (X.ctl[v] = X.ctl[v] || {}).scene = v;   // (what the bench's ctl step reads back)
+    openScene(v);
+    return;
+  }
+  const c = ctlOf(k, key);
+  if (!c || !c.options.some(o => o[0] === v)) return;
+  if (ctlValue(k, c) !== v) ctlSound(k, key, v);
+  (X.ctl[k] = X.ctl[k] || {})[key] = v;
+  X.t0 = performance.now();
+  renderAll();
+}
+// (sound effects: a control changed)
+function ctlSound(k, key, v) { sfxAct('step', k, null); }
+//#use showView flyTo orbitStep flyNear sceneCtl
+
+// ------------------------------------------------------- shared rooms --
+// What everyone at a station sees alike in explore mode: the scene and every scene's controls (its rung and its ways).
+// The camera is each person's own. v: the shape of this state (a package that changes its state's shape bumps v, and
+// apply ignores a state of another v, from an older copy on another device).
+const COLLAB_V = 1;
+//#use collabView collabSetView
+function collabState() {
+  const ctl = {};
+  for (const [k] of SCENES) ctl[k] = Object.fromEntries((GL.sets[k].controls || []).map(c => [c.key, ctlValue(k, c)]));
+  return { v: COLLAB_V, tab: X.tab, scene: X.scene, ctl };
+}
+// show another person's state with the story's own setters (so both panels follow); every field is checked, and the
+// camera stays where this person has it
+function collabApply(v) {
+  if (!v || typeof v !== 'object' || v.v !== COLLAB_V) return;
+  if (TABS.some(t => t[0] === v.tab) && v.tab !== X.tab) showTab(v.tab);
+  if (SCENES.some(s => s[0] === v.scene) && v.scene !== X.scene) openScene(v.scene);
+  for (const [k] of SCENES) for (const c of GL.sets[k].controls || []) {
+    const x = v.ctl && v.ctl[k] && v.ctl[k][c.key];
+    if (!c.options.some(o => o[0] === x) || ctlValue(k, c) === x) continue;
+    if (k === X.scene) setCtl(k, c.key, x); else (X.ctl[k] = X.ctl[k] || {})[c.key] = x;
+  }
+  renderAll();
+}
+
+//#use chip cap
+function buildExplore() {
+  $('#explore').innerHTML = `
+    <div class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${k === X.tab}">${n}</button>`).join('')}</div>
+    ${TABS.map(([k]) => `<div class="pane" id="pane-${k}" role="tabpanel"></div>`).join('')}`;
+  document.querySelectorAll('#explore .tabs button').forEach(b => b.addEventListener('click', () => pickTab(b.dataset.tab)));
+  // one click handler for the panes: buttons carry what they do in data attributes
+  $('#explore').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-act]');
+    if (b && b.dataset.act === 'ctl') sceneCtl(X.scene, b.dataset.ctl, b.dataset.v);
+  });
+  renderAll();
+  $('#viewctl').innerHTML = `<div class="grp"><span>Turn</span><div class="seg" data-ctl="turn" role="group" aria-label="Turn">${[['on', 'On'], ['off', 'Off']].map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${X.turn === v}">${n}</button>`).join('')}</div></div>`;
+  $('#viewctl').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-v]'), seg = b && b.closest('[data-ctl]');
+    if (seg && seg.dataset.ctl === 'turn') setTurn(b.dataset.v);
+  });
+  showTab(X.tab);
+}
+//#use setTurn showTab
+// a tab picked by hand
+function pickTab(k) { showTab(k); }
+function renderAll() { renderScenes(); updateExtraLabels(); }
+// what the scene on show draws at its rung, and what it notes (both panes: computed from the scene's own geometry and
+// the controls picked, never written in)
+const sayLine = () => { const a = GL.sets[X.scene] ? api(X.scene) : null; return a && a.say ? a.say(exploreTargets()) : ''; };
+const noteLine = () => { const a = GL.sets[X.scene] ? api(X.scene) : null; return a && a.note ? a.note(exploreTargets()) : ''; };
+// the scene's controls as rows of chips (the scene control first)
+const ctlRow = c => `<p class="grp-h">${esc(c.label)}</p><div class="chips">${c.options.map(([v, n]) => chip(`data-act="ctl" data-ctl="${c.key}" data-v="${v}"`, esc(n), ctlValue(X.scene, c) === v)).join('')}</div>`;
+function renderScenes() {
+  const pane = $('#pane-scenes');
+  if (!pane) return;
+  const sc = SCENES.find(s => s[0] === X.scene), cs = ctlsOf(X.scene).filter(c => ctlShown(X.scene, c));
+  pane.innerHTML = ctlRow(cs[0]) + `<p class="sub">${esc(sc[2])}</p><p class="sub lab-say"><b>${esc(sayLine())}</b></p><p class="sub">${esc(noteLine())}</p>` + cs.slice(1).map(ctlRow).join('');
+}
+//#use updateExtraLabels
+
+//#use _rc
+// what a ray (a THREE.Raycaster in world coordinates) points at in the scene on show, or null: nothing to pick here
+function pickWith(rc) { return null; }
+//#use pickAt
+// where a pick is, in its set's own frame (for the headset's ray and tip), or null
+function pickPos(p) { return null; }
+// a pick's tip: [bold, rest]
+const pickText = p => ['', ''];
+// a pick clicked or pressed
+function choosePick(p) {}
+//#use bindCanvas
