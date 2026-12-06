@@ -870,16 +870,19 @@
       }
       prune(c);
     }
-    // the listener at your head (a headset's frame; the reference space's coordinates), or back at the origin
+    // the listener at your head (a headset's frame; the reference space's coordinates), or back at the origin. (v298, as the
+    // shell's sound zone, index.html setP: each param's automation events cleared before it is set, so a context that does
+    // not render never piles them up; only instant settings are written to the listener, so the sound is the same)
+    const setP = (P, v) => { P.cancelScheduledValues(0); P.value = v; };
     function listener() {
       const c = S.c;
       if (!c || !c.listener) return;
       const L = c.listener, h = S.head || { p: [0, 0, 0], f: [0, 0, -1], u: [0, 1, 0] };
       try {
         if (L.positionX) {
-          L.positionX.value = h.p[0]; L.positionY.value = h.p[1]; L.positionZ.value = h.p[2];
-          L.forwardX.value = h.f[0]; L.forwardY.value = h.f[1]; L.forwardZ.value = h.f[2];
-          L.upX.value = h.u[0]; L.upY.value = h.u[1]; L.upZ.value = h.u[2];
+          setP(L.positionX, h.p[0]); setP(L.positionY, h.p[1]); setP(L.positionZ, h.p[2]);
+          setP(L.forwardX, h.f[0]); setP(L.forwardY, h.f[1]); setP(L.forwardZ, h.f[2]);
+          setP(L.upX, h.u[0]); setP(L.upY, h.u[1]); setP(L.upZ, h.u[2]);
         } else { L.setPosition(h.p[0], h.p[1], h.p[2]); L.setOrientation(h.f[0], h.f[1], h.f[2], h.u[0], h.u[1], h.u[2]); }
       } catch (e) { /* an old engine: the listener stays */ }
     }

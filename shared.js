@@ -4505,11 +4505,19 @@
   // floor; their feet planted again when they jump (shown again, another station)
   const BIN = { head: [0, 0, 0, 0, 0, 0, 1], g: [null, null], ray: [null, null], floor: 0, toWorld: null, rgb: null, self: false, dt: 0, jump: false, unseen: false };
   // People's bodies nobody here can see (v222; the audit's step 4): a person out of every eye's view this frame is neither
-  // solved nor drawn (bodies.js: unseen). Each eye's view is a cone from this frame's own views (the same pose and
-  // projection the frame is drawn with), widened by EYEC.margin; a body is a sphere round its middle (EYEC.r: feet, raised
-  // hands, glows and the pools of light at its boots inside). Only in a headset's own session, lined up, with its head:
-  // never a camera (camera mode), a spaceship flying or the goggles on (the view is not the head's then)
-  const EYEC = { n: 0, r: 1.6, down: 0.7, margin: 5 * Math.PI / 180, eyes: [0, 1, 2, 3].map(() => ({ p: new THREE.Vector3(), f: new THREE.Vector3(), a: 0 })) };
+  // solved nor drawn (bodies.js: unseen). v298 (the crowd's cost: 40 people in a ring drew 28 bodies, 14 of them in view):
+  // each eye's view is its four sides, planes through the eye from this frame's own views (the same pose and projection the
+  // frame is drawn with), each turned out by EYEC.margin (a glow spreads up to about 3 degrees on the screen); a body is a
+  // vertical capsule of radius EYEC.r round its drawn head's vertical, from EYEC.low to EYEC.top over the head (every
+  // vertex, glow and pool of light at its boots inside it by 0.1 m or more however it stands, reaches or steps:
+  // tools/studio/test-ik.mjs, "the bodies' bound"), seen unless it lies wholly outside one side of every eye. Before, a cone
+  // round each eye's diagonal and a 1.6 m ball. Only in a headset's own session, lined up, with its head: never a camera
+  // (camera mode), a spaceship flying or the goggles on (the view is not the head's then); a side turned past EYEC.max,
+  // more than four views or a view not a plain perspective: everyone drawn
+  const EYEC = { n: 0, r: 1.1, low: -0.05, top: 0.3, margin: 5 * Math.PI / 180, max: 89 * Math.PI / 180,
+    eyes: [0, 1, 2, 3].map(() => ({ n: [0, 1, 2, 3].map(() => new THREE.Vector3()), d: [0, 0, 0, 0] })) };
+  // (each side's inward normal in the eye's frame, x and y, its slope along -z from the side's tangent: right, left, top, bottom)
+  const EYE_SIDE = [[-1, 0], [1, 0], [0, -1], [0, 1]], _et = [0, 0, 0, 0];
   const _ec = new THREE.Vector3(), _eq = new THREE.Quaternion();
   function eyeCones() {
     EYEC.n = 0;
@@ -4518,25 +4526,33 @@
     for (const v of V) {
       const e = v && v.projectionMatrix, T = v && v.transform;
       if (!e || !T || e[11] !== -1 || !(e[0] > 0) || !(e[5] > 0)) { EYEC.n = 0; return false; }   // (not a plain perspective: everyone drawn)
-      const tx = Math.max(Math.abs(1 + e[8]), Math.abs(1 - e[8])) / e[0], ty = Math.max(Math.abs(1 + e[9]), Math.abs(1 - e[9])) / e[5];
-      const a = Math.atan(Math.hypot(tx, ty)) + EYEC.margin;
-      if (!(a < Math.PI * 0.9)) { EYEC.n = 0; return false; }
+      // (the sides' tangents from the projection: right (r/n), left (-l/n), top, bottom)
+      _et[0] = (1 + e[8]) / e[0]; _et[1] = (1 - e[8]) / e[0]; _et[2] = (1 + e[9]) / e[5]; _et[3] = (1 - e[9]) / e[5];
       const E = EYEC.eyes[EYEC.n++], P = T.position, O = T.orientation;
-      E.p.set(P.x, P.y, P.z).applyMatrix4(R.mi);
-      E.f.set(0, 0, -1).applyQuaternion(_eq.set(O.x, O.y, O.z, O.w)).transformDirection(R.mi);
-      E.a = a;
+      _eq.set(O.x, O.y, O.z, O.w);
+      _ec.set(P.x, P.y, P.z).applyMatrix4(R.mi);   // (the eye in room coordinates, where the heads are)
+      for (let i = 0; i < 4; i++) {
+        const a = Math.atan(_et[i]) + EYEC.margin;
+        if (!(a < EYEC.max && a > -EYEC.max)) { EYEC.n = 0; return false; }
+        const n = E.n[i], S = EYE_SIDE[i];
+        n.set(S[0], S[1], -Math.tan(a)).normalize().applyQuaternion(_eq).transformDirection(R.mi);
+        E.d[i] = -n.dot(_ec);
+      }
     }
     return EYEC.n > 0;
   }
-  // a person's body (its head at h, room coordinates) seen by an eye here this frame (eyeCones true first)
+  // a person's body (its drawn head at h, room coordinates) seen by an eye here this frame (eyeCones true first): its capsule
+  // not wholly outside one of that eye's sides (both its ends further out than its radius)
   function bodySeen(h) {
-    const r = EYEC.r;
+    const r = EYEC.r, y0 = EYEC.low, y1 = h.y + EYEC.top;
     for (let i = 0; i < EYEC.n; i++) {
       const E = EYEC.eyes[i];
-      _ec.set(h.x, h.y - EYEC.down, h.z).sub(E.p);
-      const L = _ec.length();
-      if (L <= r) return true;
-      if (Math.acos(Math.max(-1, Math.min(1, _ec.dot(E.f) / L))) <= E.a + Math.asin(r / L)) return true;
+      let out = false;
+      for (let j = 0; j < 4 && !out; j++) {
+        const n = E.n[j], b = n.x * h.x + n.z * h.z + E.d[j];
+        out = b + n.y * y0 < -r && b + n.y * y1 < -r;
+      }
+      if (!out) return true;
     }
     return false;
   }
@@ -14495,6 +14511,12 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       T.panned = false; T.pos = null;
     }
   }
+  // (v298, as the shell's sound zone: index.html setP) a param's automation events cleared before each write, so they never
+  // pile up in a context that does not render (a "running" one whose clock stands still, an unworn headset): each write
+  // walks them all. The listener: cleared whole, then set (.value: only instant settings are written to it, the sound the
+  // same); a voice's place: only the events from now on (none, while the clock runs), then its glide (the same glide)
+  const talkSet = (P, v) => { P.cancelScheduledValues(0); P.value = v; };
+  const talkTo = (P, v, t) => { P.cancelScheduledValues(t); P.setTargetAtTime(v, t, 0.02); };
   // (every frame from the headset's tick while there are records) each voice from its talker's head, no further than
   // TALK_FAR (a remote voice never fades away), and the listener at this head
   function talkPlace(t) {
@@ -14515,7 +14537,7 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       _tk2.add(HD.p);
       const P = T.p;
       try {
-        if (P.positionX) { P.positionX.setTargetAtTime(_tk2.x, ctx.currentTime, 0.02); P.positionY.setTargetAtTime(_tk2.y, ctx.currentTime, 0.02); P.positionZ.setTargetAtTime(_tk2.z, ctx.currentTime, 0.02); }
+        if (P.positionX) { const c = ctx.currentTime; talkTo(P.positionX, _tk2.x, c); talkTo(P.positionY, _tk2.y, c); talkTo(P.positionZ, _tk2.z, c); }
         else P.setPosition(_tk2.x, _tk2.y, _tk2.z);
       } catch (e) { /* closed */ }
       T.pos = [_tk2.x, _tk2.y, _tk2.z].map(v => Math.round(v * 1000) / 1000);
@@ -14525,9 +14547,9 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     const L = ctx.listener, f = _tk3.set(0, 0, -1).applyQuaternion(HD.q), u = _tk2.set(0, 1, 0).applyQuaternion(HD.q);
     try {
       if (L.positionX) {
-        L.positionX.value = HD.p.x; L.positionY.value = HD.p.y; L.positionZ.value = HD.p.z;
-        L.forwardX.value = f.x; L.forwardY.value = f.y; L.forwardZ.value = f.z;
-        L.upX.value = u.x; L.upY.value = u.y; L.upZ.value = u.z;
+        talkSet(L.positionX, HD.p.x); talkSet(L.positionY, HD.p.y); talkSet(L.positionZ, HD.p.z);
+        talkSet(L.forwardX, f.x); talkSet(L.forwardY, f.y); talkSet(L.forwardZ, f.z);
+        talkSet(L.upX, u.x); talkSet(L.upY, u.y); talkSet(L.upZ, u.z);
       } else { L.setPosition(HD.p.x, HD.p.y, HD.p.z); L.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
     } catch (e) { /* an old engine: the listener stays */ }
   }

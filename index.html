@@ -1291,7 +1291,13 @@ HOST.audio = (function () {
   // the <audio> element by its volume. zone(null): everything as without a room. The hum and Sound check's beeps
   // do not go through it.
   const ROLL = 2.5, REF = 1.5;
-  const setXYZ = (n, k, v) => { if (n[k + 'X']) { n[k + 'X'].value = v[0]; n[k + 'Y'].value = v[1]; n[k + 'Z'].value = v[2]; } else return false; return true; };
+  // (v298) a param set as .value sets it, its automation events cleared first: Chromium's .value is setValueAtTime(v,
+  // currentTime), and a context that does not render (suspended before a tap, an unworn headset's stopped audio clock,
+  // Web Audio failed) keeps every one, each write walking them all: 12 a frame made this 1.5 ms a frame slower each minute
+  // in a room on a Quest (v297). Only instant settings are ever written to these params, so nothing heard is cancelled:
+  // the sound is the same, sample for sample. Talk (shared.js), sfx.js and the studio's emitters write theirs so too
+  const setP = (P, v) => { P.cancelScheduledValues(0); P.value = v; };
+  const setXYZ = (n, k, v) => { if (n[k + 'X']) { setP(n[k + 'X'], v[0]); setP(n[k + 'Y'], v[1]); setP(n[k + 'Z'], v[2]); } else return false; return true; };
   function zone(z) {
     if (!z && !A.zone) return;
     A.zone = z || null;
