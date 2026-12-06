@@ -3009,4 +3009,8 @@ one person standing still); then eight times, a minute apart, `room people 5` (t
 n 0`, `wait 5`, *0 people again* (`measure 20`), `peer clear`, `room leave`, `room clean`. What it answers: does a room's
 cost grow with time alone (v297's did, 33.9)? A row's tick and *soundZone* should stay within the first's; any step that
 grows minute by minute is a leak of the same kind. Run it after a change to anything a room does each frame, and before
-an event.
+an event. What it shows of the sound is the bench's case only: the job is hushed (no `sound`), nobody wears the headset
+or taps it, so the shell's context is suspended or *running* with its clock standing still, the case in which v297 piled
+up the zone's events (and the one an unworn headset at an event is in); a worn headset whose context renders, where the
+audio thread clears the events as it plays (headless, running: 8 to 18 us a call before v298, flat), is never seen here.
+Write its result as the bench's suspended (or stopped-clock) case, not as a worn headset's.

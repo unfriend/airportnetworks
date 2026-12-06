@@ -1295,7 +1295,8 @@ HOST.audio = (function () {
   // currentTime), and a context that does not render (suspended before a tap, an unworn headset's stopped audio clock,
   // Web Audio failed) keeps every one, each write walking them all: 12 a frame made this 1.5 ms a frame slower each minute
   // in a room on a Quest (v297). Only instant settings are ever written to these params, so nothing heard is cancelled:
-  // the sound is the same, sample for sample. Talk (shared.js), sfx.js and the studio's emitters write theirs so too
+  // the sound is the same, sample for sample. Talk (shared.js), sfx.js and the studio's emitters write theirs so too. Never
+  // give the panner or the listener a ramp or glide while this writes them: the next setP would cancel it unheard
   const setP = (P, v) => { P.cancelScheduledValues(0); P.value = v; };
   const setXYZ = (n, k, v) => { if (n[k + 'X']) { setP(n[k + 'X'], v[0]); setP(n[k + 'Y'], v[1]); setP(n[k + 'Z'], v[2]); } else return false; return true; };
   function zone(z) {

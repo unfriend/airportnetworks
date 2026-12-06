@@ -546,10 +546,11 @@ function fitFrom(names, at, from) {
 
 // ---- (v298) the bodies' bound: shared.js draws or solves no person whose body lies wholly outside every eye's view
 // (bodySeen), each body taken as a vertical capsule round its drawn head's vertical (EYEC: its radius r, from low to top
-// over the head). Random poses held and moved to (eye 0.9 to 2.1 m, turned, looking up and down to 60 degrees, grips
-// anywhere within and beyond reach, held, dropped, swapped for rays; walking, gliding, jumps): every vertex of the body,
-// every glow's middle and every corner of a pool of light at its boots (its height aside: laid on the floor) lies inside
-// the capsule with 5 cm or more to spare (0.1 m when it was set). A glow spreads on the screen by at most 0.055 of its
+// over the head). Random poses held and moved to (eye 0.3 to 2.1 m: standing, crouching, kneeling or sitting on the
+// floor, the fix round's review; turned, looking up and down to 60 degrees, grips anywhere within and beyond reach, held,
+// dropped, swapped for rays; walking, gliding, jumps): every vertex of the body, every glow's middle and every corner of a
+// pool of light at its boots (its height aside: laid on the floor) lies inside the capsule with 5 cm or more to spare
+// (0.1 m when it was set; heads of 0.15 to 1 m alone: 37 cm). A glow spreads on the screen by at most 0.055 of its
 // distance (bodies.js), which EYEC.margin's angle covers
 {
   const BD = globalThis.HOST.bodies, M = BD.mannequin(), SH = fs.readFileSync(path.join(ROOT, 'shared.js'), 'utf8'), BS = fs.readFileSync(path.join(ROOT, 'bodies.js'), 'utf8');
@@ -565,8 +566,8 @@ function fitFrom(names, at, from) {
     const out = [0, 0, 0], at = (arr, bone, j, d) => { const o = bone * 3 * 4, x = arr[j * 3], y = arr[j * 3 + 1], z = arr[j * 3 + 2]; out[0] = d[o] * x + d[o + 1] * y + d[o + 2] * z + d[o + 3]; out[1] = d[o + 4] * x + d[o + 5] * y + d[o + 6] * z + d[o + 7]; out[2] = d[o + 8] * x + d[o + 9] * y + d[o + 10] * z + d[o + 11]; return out; };
     let worst = -Infinity, what = '', frames = 0, pts = 0;
     const from = [0, 0, 0];
-    for (let tr = 0; tr < 150; tr++) {
-      const eye = rr(0.9, 2.1), yaw = rr(0, 2 * Math.PI), pitch = (rnd() - 0.6) * 1.8, x = rr(-3, 3), z = rr(-3, 3), mode = rnd();
+    for (let tr = 0; tr < 200; tr++) {
+      const eye = rr(0.3, 2.1), yaw = rr(0, 2 * Math.PI), pitch = (rnd() - 0.6) * 1.8, x = rr(-3, 3), z = rr(-3, 3), mode = rnd();
       const hands = [0, 1].map(() => { const k = rnd(); return k < 0.15 ? null : k < 0.3 ? 'ray' : 'grip'; });
       const gp = hands.map(() => { const r = rr(0.2, 1.2), th = rr(0, 2 * Math.PI), ph = (rnd() - 0.3) * 3; return [Math.cos(th) * Math.cos(ph) * r, Math.sin(ph) * r, Math.sin(th) * Math.cos(ph) * r]; });
       from[0] = I.head[0]; from[2] = I.head[2];

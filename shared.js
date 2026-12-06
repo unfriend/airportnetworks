@@ -4509,11 +4509,11 @@
   // each eye's view is its four sides, planes through the eye from this frame's own views (the same pose and projection the
   // frame is drawn with), each turned out by EYEC.margin (a glow spreads up to about 3 degrees on the screen); a body is a
   // vertical capsule of radius EYEC.r round its drawn head's vertical, from EYEC.low to EYEC.top over the head (every
-  // vertex, glow and pool of light at its boots inside it by 0.1 m or more however it stands, reaches or steps:
-  // tools/studio/test-ik.mjs, "the bodies' bound"), seen unless it lies wholly outside one side of every eye. Before, a cone
-  // round each eye's diagonal and a 1.6 m ball. Only in a headset's own session, lined up, with its head: never a camera
-  // (camera mode), a spaceship flying or the goggles on (the view is not the head's then); a side turned past EYEC.max,
-  // more than four views or a view not a plain perspective: everyone drawn
+  // vertex, glow and pool of light at its boots inside it by 0.1 m or more however it stands, crouches, reaches or steps,
+  // its head 0.3 m over the floor or more: tools/studio/test-ik.mjs, "the bodies' bound"), seen unless it lies wholly
+  // outside one side of every eye. Before, a cone round each eye's diagonal and a 1.6 m ball. Only in a headset's own
+  // session, lined up, with its head: never a camera (camera mode), a spaceship flying or the goggles on (the view is not
+  // the head's then); a side turned past EYEC.max, more than four views or a view not a plain perspective: everyone drawn
   const EYEC = { n: 0, r: 1.1, low: -0.05, top: 0.3, margin: 5 * Math.PI / 180, max: 89 * Math.PI / 180,
     eyes: [0, 1, 2, 3].map(() => ({ n: [0, 1, 2, 3].map(() => new THREE.Vector3()), d: [0, 0, 0, 0] })) };
   // (each side's inward normal in the eye's frame, x and y, its slope along -z from the side's tangent: right, left, top, bottom)
