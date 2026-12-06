@@ -86,6 +86,11 @@ of a worn headset outside bench mode is never seen on the bench: v277's "every s
 was a room joined by its kept place every 10 s, hidden for weeks. For such a report, pull the owner's automatic log
 first (`node tools/notes/notes.mjs list`, `pull <id> --out <dir>`): its `putback` and `room` events name the path.
 
+**The rooms plan** (v293, `tools/bench/SPEC.md` 32): `node tools/bench/bench.mjs run rooms` takes the headset into a bench room of
+its own; run it only when asked, it is not in the automatic plan. A push to `dev` while it runs loses the job as any job
+(the room is dropped by itself). It cannot show: one headset that nobody wears, no second real device (the peer is the
+page's own WebSocket), no sound; a kept place or a worn headset's rejoin stays unseen.
+
 **The shorter loop** (v250, `tools/bench/SPEC.md` 21 to 31). Try a package change on the headset before a push with
 `bench.mjs overlay put <key> --build` (then `overlay clear`; a shell change still goes by a push); decide between two ways
 in one `ab` job on a `HOST.bench.ab` switch; after a change to sets, `budget <key>` and `budget --read --against

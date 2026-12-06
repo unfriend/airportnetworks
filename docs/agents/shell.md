@@ -1,55 +1,56 @@
 # The shell
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 59: The font, the story list and the cards (7.7 KB)
-- 129: Starting a story: listeners and the renderer (5.9 KB)
-  - 149: The headset's eyes are the shell's (v228) (4.7 KB)
-- 195: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
-- 246: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 261: Stories put together when they open (the engine in the shell, v276) (33.4 KB)
-  - 383: What a story states and what it hears (v277) (20.5 KB)
-- 586: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 631: Loading, and taking over a headset session (3.1 KB)
-- 663: The start screen and the address (24.9 KB)
-- 886: Repeat and the slideshow (3.6 KB)
-- 924: Placement in the headset (4.4 KB)
-- 967: Labels, cards, free moving and subtitles (3.9 KB)
-- 1004: The frame rate and the refresh rate (4.6 KB)
-- 1046: Automatic quality (4.0 KB)
-- 1084: Sharp text: the modes (4.0 KB)
-- 1124: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 1178: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1204: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1259: Moving with the sticks (5.3 KB)
-- 1309: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1356: The sticks while carrying (v270) (6.2 KB)
-- 1414: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1501: Focus mode (3.4 KB)
-- 1533: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1592: Panels per story (1.4 KB)
-- 1613: Developer mode (`HOST.dev`) (4.5 KB)
-- 1656: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1737: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1782: The two sound switches and the narration switch (4.4 KB)
-- 1835: What plays when, and the background (2.3 KB)
-- 1868: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1901: Sounds inside the stories (phase 2) (4.5 KB)
-- 1943: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 1994: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2057: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 2088: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2120: Run logs (*Record a run*) (7.0 KB)
-  - 2185: Reading notes in a headset (v148) (2.4 KB)
-- 2211: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2341: The headset bench (`HOST.bench`, `bench.js`, v232) (25.8 KB)
-- 2579: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2623: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2688: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2732: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2819: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2885: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2993: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3084: From CLAUDE.md (6.1 KB)
+- 60: The font, the story list and the cards (7.7 KB)
+- 130: Starting a story: listeners and the renderer (5.9 KB)
+  - 150: The headset's eyes are the shell's (v228) (4.7 KB)
+- 196: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
+- 247: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 262: Stories put together when they open (the engine in the shell, v276) (33.4 KB)
+  - 384: What a story states and what it hears (v277) (20.5 KB)
+- 587: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 632: Loading, and taking over a headset session (3.1 KB)
+- 664: The start screen and the address (24.9 KB)
+- 887: Repeat and the slideshow (3.6 KB)
+- 925: Placement in the headset (4.4 KB)
+- 968: Labels, cards, free moving and subtitles (3.9 KB)
+- 1005: The frame rate and the refresh rate (4.6 KB)
+- 1047: Automatic quality (4.0 KB)
+- 1085: Sharp text: the modes (4.0 KB)
+- 1125: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 1179: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1205: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1260: Moving with the sticks (5.3 KB)
+- 1310: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1357: The sticks while carrying (v270) (6.2 KB)
+- 1415: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1502: Focus mode (3.4 KB)
+- 1534: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1593: Panels per story (1.4 KB)
+- 1614: Developer mode (`HOST.dev`) (4.5 KB)
+- 1657: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1738: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1783: The two sound switches and the narration switch (4.4 KB)
+- 1836: What plays when, and the background (2.3 KB)
+- 1869: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1902: Sounds inside the stories (phase 2) (4.5 KB)
+- 1944: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 1995: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2058: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 2089: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2121: Run logs (*Record a run*) (7.0 KB)
+  - 2186: Reading notes in a headset (v148) (2.4 KB)
+- 2212: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2342: The headset bench (`HOST.bench`, `bench.js`, v232) (28.6 KB)
+  - 2580: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (2.8 KB)
+- 2610: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2654: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2719: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2763: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2850: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2916: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3024: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3115: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2575,6 +2576,36 @@ The shorter loop (v250, `tools/bench/SPEC.md` 21 to 31): eight additions, a para
   source, so the home points with nobody wearing the Quest. The probe's `rays` step now passes `path`, `press` and
   `world` through to `drive` (`world: !!s.world`), so a script can aim at a card in three.js's space (`tools/bench/SPEC.md`,
   rows 217 and 613, and the hovers paragraph).
+
+### Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32)
+
+The owner, 6 December 2026: "add testing for shared rooms on the bench headset". Until v293 bench mode kept the headset
+out of every room, so no room was ever seen on the bench.
+
+- **What a job can do.** Take the headset into a *bench room* of its own and look at it: `room` steps (`home`, `join`,
+  `wait`, `state`, `check`, `leave`, `keep`, `clean`) and `peer` steps (`make`, `again`, `at`, `move`, `clear`, `seen`),
+  AR only, never in an automatic job, and no step field names a room, an address or a password. A `room check` compares
+  only the fields in `ROOM_FIELDS` with plain values.
+- **The peer.** A second member of the room, a plain WebSocket opened by `bench.js` on the headset itself (the cloud's
+  proxy carries no WebSocket upgrade), id `bench-<hs>`, which says hello as a desktop and writes the circles (a hello
+  circle, an All stories circle) at the headset's own head, so the headset has something to walk into.
+- **Where the code comes from.** Only `POST /api/bench/rooms` on a relay started with `--bench`, made by `peer make`; never
+  on the main site's relay (both of its host names are refused by the page and by the endpoint). The relay marks the room,
+  keeps it out of every list, drops it ten minutes after it empties and never brings it back (`shared-rooms.md`, "Bench
+  rooms"). `HOST.bench.allows(code)` is true only for the job's own room.
+- **What guards a worn headset.** Every job end leaves the room on purpose and forgets it (`runJob`'s `finally`; the result's
+  `roomEnd` says what went and that nothing stayed), a bench room writes no kept copy except the one `room keep` writes before
+  its `reload`, the marker lives at most ten minutes and `index.html` forgets the room at its end, and the last line is
+  the sweep at the very top of `HOST.collab.boot`: it needs neither `bench.js`, bench mode nor developer mode. The relay
+  also refuses a socket without `&bench=1` to a bench room and one with it to an ordinary room.
+- **What only the Quest shows.** Whether a lone Quest lines up in a fresh room, what the first-headset guide shows if not,
+  the real hand-over from the Stories screen to a circle's story, the left eye's pictures, the time a reload and a rejoin
+  take, and whether the adb helper's press after the hold works. Nobody wears the headset, there is no second real device
+  and no sound.
+- **Running it.** `node tools/bench/bench.mjs run rooms` (`bench/plans/rooms.json`, two jobs: the second goes out only after
+  the reload, `--hold <s>`, `--dry` shows it), only when asked: it is not part of the automatic plan after an update. It
+  records today's behaviour, where a room starts the first story, so that R2 (a room uses the Stories screen) can be
+  compared with it. Tests: `testing.md`, "The headset bench".
 
 ## Spaceships (`HOST.ships`, `ships.js`)
 
