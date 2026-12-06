@@ -5918,7 +5918,7 @@ function drawChart(ctx, x, y, w, h, n) {
   // the legend, at the top right
   let lx = x + w;
   ctx.textAlign = 'right';
-  for (const k of ['R', 'I', 'E']) { const t = T('o.' + k); ctx.fillText(t, lx, y - 28); lx -= ctx.measureText(t).width + 8; swatch(ctx, lx - 16, y - 26, 16, OUT_COL[k]); lx -= 34; }
+  for (const k of ['R', 'I', 'E']) { const t = T('o.' + k); ctx.fillText(t, lx, y - 28); lx -= textW(ctx, t) + 8; swatch(ctx, lx - 16, y - 26, 16, OUT_COL[k]); lx -= 34; }
   ctx.textAlign = 'left';
 }
 // the outbreak: where it starts, what a click does, play, the day, the chart, how far it has come, the city looked
@@ -5928,7 +5928,7 @@ function drawOutbreakPane(ctx, P, x, y, W, bottom) {
   y += textBlock(ctx, T('o.sub'), x, y, W, 25, 32, VC.amber, 700, 1) + 10;
   y += headVal(ctx, x, y, W, T('o.start'), sf ? `${sf.city} (${sf.code})` : O.start);
   y += flow(ctx, P, QUICK_START.filter(c => outIndex(c) >= 0).map(c => ({ id: 'st:' + c, label: cityOf(c), on: c === O.start, fn: () => setStart(c) })), x, y, W, y + 50, { px: 22, h: 48 }) + 12;
-  ctx.font = vfont(22); ctx.fillStyle = VC.muted; const cw = ctx.measureText(T('o.click')).width + 18; ctx.fillText(T('o.click'), x, y + 15);
+  ctx.font = vfont(22); ctx.fillStyle = VC.muted; const cw = textW(ctx, T('o.click')) + 18; ctx.fillText(T('o.click'), x, y + 15);
   y += flow(ctx, P, [['start', T('o.click.start')], ['look', T('o.click.look')]].map(([v, l]) => ({ id: 'ck:' + v, label: l, on: O.click === v, fn: () => { X.out.click = v; renderOutbreak(); } })), x + cw, y, W - cw, bottom, { px: 22, h: 48 }) + 12;
   vButton(ctx, P, 'oplay', x, y, 200, 56, O.playing ? T('o.pause') : T('o.play'), () => playOut(!X.out.playing), { primary: true, px: 25 });
   vButton(ctx, P, 'oagain', x + 214, y, 200, 56, T('o.again'), () => { X.out.day = 0; playOut(true); }, { px: 23 });
@@ -5941,7 +5941,7 @@ function drawOutbreakPane(ctx, P, x, y, W, bottom) {
   // (rows of a name and its value, the values lined up after the longest name)
   ctx.font = vfont(22);
   const rows = [[T('o.reached'), T('o.reachedv', num(n.reached), num(FACTS.airports))], [T('o.peak'), T('o.peakv', num(n.peak), n.peakDay)], [T('o.over'), T('o.overv', n.end)]];
-  const lw = Math.max(...rows.map(r => ctx.measureText(r[0]).width)) + 18;
+  const lw = Math.max(...rows.map(r => textW(ctx, r[0]))) + 18;
   rows.slice(0, 2).forEach(([k, v], i) => {
     ctx.font = vfont(22); ctx.fillStyle = VC.muted; ctx.fillText(k, x, y + 3);
     ctx.font = vfont(25, 700); ctx.fillStyle = VC.ink; ctx.fillText(v, x + lw, y);
@@ -5971,7 +5971,7 @@ function drawCellPane(ctx, P, x, y, W, bottom) {
     y += flow(ctx, P, f.places.map(pl => ({ id: 'pl:' + pl.k, label: pl.name, col: placeCol(pl.k) })), x, y, W, bottom, { px: 21, h: 44 }) + 10;
     for (const pp of f.partners.slice(0, 4)) {
       const t = pp.list.length ? pp.list.slice(0, 7).map(q => q.sym).join(', ') + (pp.list.length > 7 ? ' ' + T('c.more', pp.list.length - 7) : '') : T('c.alone');
-      ctx.font = vfont(22, 700); ctx.fillStyle = placeCol(pp.place); const nm = pp.name + ': ', nw = Math.min(ctx.measureText(nm).width, W * 0.45);
+      ctx.font = vfont(22, 700); ctx.fillStyle = placeCol(pp.place); const nm = pp.name + ': ', nw = Math.min(textW(ctx, nm), W * 0.45);
       ctx.fillText(fitText(ctx, nm, W * 0.45), x, y);
       ctx.font = vfont(22); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, t, W - nw - 4), x + nw + 4, y);
       y += 31;
@@ -5987,7 +5987,7 @@ function drawCellPane(ctx, P, x, y, W, bottom) {
     for (const d of A.moveDelta(mv).filter(q => q.lost.length || q.gained.length).slice(0, 3)) {
       if (y + 30 > bottom) break;
       const syms = l => l.slice(0, 4).map(p => A.info(p).sym).join(', ');
-      ctx.font = vfont(22, 700); ctx.fillStyle = d.lost.length ? VC.red : TEAL; ctx.fillText(d.sym, x, y); const sw2 = ctx.measureText(d.sym + '  ').width;
+      ctx.font = vfont(22, 700); ctx.fillStyle = d.lost.length ? VC.red : TEAL; ctx.fillText(d.sym, x, y); const sw2 = textW(ctx, d.sym + '  ');
       ctx.font = vfont(21); ctx.fillStyle = VC.ink;
       ctx.fillText(fitText(ctx, [d.lost.length ? T('c.lost', syms(d.lost)) : '', d.gained.length ? T('c.gained', syms(d.gained)) : ''].filter(Boolean).join('; '), W - sw2), x + sw2, y + 1);
       y += 30;

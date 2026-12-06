@@ -4006,7 +4006,7 @@ function drawKeyboard(ctx, P, x, y, W) {
   ctx.lineWidth = 2; ctx.strokeStyle = VC.cyan; ctx.stroke();
   ctx.font = vfont(32); ctx.fillStyle = kb.q ? VC.ink : VC.faint;
   ctx.fillText(kb.q || 'Type with the keys below', x + 20, y + 18);
-  if (kb.q) { const w = ctx.measureText(kb.q).width; ctx.fillStyle = VC.cyan; ctx.fillRect(x + 24 + w, y + 16, 3, 38); }
+  if (kb.q) { const w = textW(ctx, kb.q); ctx.fillStyle = VC.cyan; ctx.fillRect(x + 24 + w, y + 16, 3, 38); }
   y += 88;
   const sug = matches(kb.q, 5);
   if (kb.q && !sug.length) textBlock(ctx, `No gene matches “${kb.q}”.`, x, y, W, 25, 36, VC.muted);
