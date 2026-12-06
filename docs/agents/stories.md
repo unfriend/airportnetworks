@@ -25,7 +25,7 @@
 - 1353: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
 - 1426: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 1477: A free head (v280 to v282) (3.2 KB)
-- 1509: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (22.8 KB)
+- 1509: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (23.0 KB)
 - 1730: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
@@ -1551,7 +1551,7 @@ when pixels are cut is fill, one that falls when vertices are cut is triangles.
   upload: ppicell's rays 22 and 16 missed per 10 s, 2 and 2 with the throttle). One label texture is kept for the session
   and its words redrawn in place (`labelRedraw`); it is hidden, not rebuilt, when nothing is pointed at. Made new at each
   hover change, a canvas drawn on the graphics chip stalled it. Any canvas the code reads back or uploads often gets
-  `{ willReadFrequently: true }` (`labelTex`). The engine's `xrTip` does all this: call it, never make your own sprite.
+  `{ willReadFrequently: true }` (`labelTex`). The engine's `xrTip` does all this: call it, never make your own sprite. The shared label plate `labelPaint` has a pool flag (`L.pool`, with the stated function `labelPool`): it is the studio's own pool for its hover and selection labels (since v290) and no story sets it.
 
 **Picking and walks**
 - Sample once, at load: `xrLoadPrep` samples the sets that keep clear in 30 ms load steps (it cost 2 ms a frame, and its

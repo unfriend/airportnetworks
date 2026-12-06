@@ -86,8 +86,8 @@ goes, the three.js decision and the studio's editing, with what is open from tho
 item 1 below (the whole release run before `main`) still stands and now covers everything up to v258.
 
 **Newer still (5 December 2026, v282 to v289): one copy of the headset and panel code.** No story carries its own
-headset or panel code any more (v282 to v287), and the studio, which stays part of the app, takes 143 of the shared parts
-when it is built (v288, v289). What follows is the owner's direction of 5 December 2026: "things that are better in studio
+headset or panel code any more (v282 to v287), and the studio, which stays part of the app, takes 157 of the shared parts
+when it is built (v288 to v290). What follows is the owner's direction of 5 December 2026: "things that are better in studio
 now should go into shared shell code so all the stories are better, exactly why we are doing this". The steps, each with
 its proof of the same look and one measurement on the Quest:
 
@@ -97,10 +97,9 @@ its proof of the same look and one measurement on the Quest:
   memo: only if T1 shows a gain on the Quest.
 - **T3, pointing at a button** sends only that button to the graphics card, as the studio does, instead of the whole
   card: a trial in one story on the Quest first, since a send there costs about half a millisecond whatever its size.
-- **T4, the studio takes what the stories do better** (labels made ready when they are created, the newer warm-up, the
-  extra label colours), measured in the studio's example scene. With it: whether the studio's real floor and its stick
-  scrolling of tall panels can sit in the shared copy with only the studio using them (the owner: "both not needed for now
-  but if it makes sense we can move them to the shared parts"); no story switches them on.
+- **T4, the studio takes what the stories do better (v290, built).** Labels, colours, the story pane's text, page labels,
+  resize and `compileLate` are now the shared parts; the real floor moved into the shared engine and no story takes it;
+  stick scrolling stayed the studio's. Open: the Quest's numbers.
 - **T5, walking the scene only when something moved:** only if a count on the Quest finds a story with more than about a
   thousand objects in its scene.
 - **Afterwards:** the Stories screen clean-up (`docs/packages-migration.md`, "(c) The Stories screen without a story").
