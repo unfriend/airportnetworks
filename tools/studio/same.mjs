@@ -97,10 +97,13 @@
 // (T4) Each label's record also holds its words and style as labelWords reads them (lw) and its texture's flags (tf:
 // mipmaps, filters, anisotropy, wrap, repeat, offset, flip, premultiplied alpha, format, and whether the sprite's and the
 // sign's material show that texture). What reaches the shared compileLate is watched in every block (calls and the largest
-// texture, printed, not compared: a copy without compileLate has none), and a texture that is neither a label's (at most
-// 64 px tall, 8192 wide) nor a panel's own fails the run: compileLate sends every texture it is given in one frame, so a
+// texture, printed, not compared: a copy without compileLate has none), and an object that is not a label's sprite or sign
+// (or the warm-up's scene), or a texture that is neither a label's (at most 64 px tall, 8192 wide) nor a panel's own, fails
+// the run: compileLate sends every texture it is given in one frame, so a
 // model's picture must never reach it (the studio's warmModel and its WUP queue are for those). The 'warm' moment records
-// what each compile walks, its lights and its objects with materials (not the scene's children).
+// what each compile walks, its lights and its objects with materials (not the scene's children). Since v290 a label's
+// texture goes to the card when the label is made (the shared compileLate), not at its first draw; the pretend render
+// sends a shown label's texture as a real render would (H.upLabels), so in both copies it is on the card in the same frame.
 // ONE_SIDE (E2b) names a value that is in one copy only because a shared part the studio takes carries a field it never
 // reads (XR.tipT); present in both copies such a value is compared as ever.
 // Each block waits first for the GLB heads the Add pane asked for (glbRec): they end on the network's time and count up
@@ -221,6 +224,11 @@ const LIB = async function (block, O) {
         const see = t => { if (!t || !t.isTexture || !t.image) return; const w = t.image.width || 0, h = t.image.height || 0; if (w * h > CL.w * CL.h) { CL.w = w; CL.h = h; }
           if (!((h <= 64 && w <= 8192) || XR.panels.some(P => P.tex === t)) && CL.bad.length < 8) CL.bad.push((window.__sameAt || '?') + ': ' + w + ' x ' + h); };
         try { if (o && o.traverse) o.traverse(x => { for (const m of [].concat(x.material || [])) { see(m.map); for (const k in m.uniforms || {}) see(m.uniforms[k].value); } }); } catch (e) { /* seen as far as it went */ }
+        // (T4 review) only a label's sprite or sign (a sprite, or a mesh labelSign marks with its aspect, neither with
+        // children) or the warm-up's own scene may reach it: an owner's model fails the run whatever its textures' size
+        // (the test scene's models have small pictures, so the size cap alone missed warmModel calling compileLate)
+        const lab = o && !(o.children && o.children.length) && (o.isSprite || (o.isMesh && o.userData && o.userData.aspect != null));
+        if (!lab && !(o && o === XR.warmed) && CL.bad.length < 8) CL.bad.push((window.__sameAt || '?') + ': not a label (' + ((o && (o.type || o.constructor && o.constructor.name)) || typeof o) + (o && o.name ? ' ' + o.name : '') + ')');
         return cl0.apply(this, arguments);
       };
       eval('compileLate = clw'); wrapped.push(() => { eval('compileLate = cl0'); });
@@ -739,6 +747,8 @@ const X_LABELS = async function (H) {
   await M('lb:select:group', () => { select('grp901'); f(2); return L2(); });
   await M('lb:select:cut', () => { select('cut901'); f(2); return L2(); });
   await M('lb:select:locked', () => { select('shp903'); f(2); return L2(); });
+  // (T4 review) the pool's first widening (a name of 74 characters, about 1,406 px: 1,536 by the studio's steps of 256)
+  await M('lb:wide', () => { setRec('shp901', { name: 'A crate with a name that is long, but not so long as the one before it, here' }); select('shp901'); f(2); return L2(); });
   await M('lb:long', () => { setRec('shp901', { name: 'A crate with a very long name indeed, longer than any label has room for at its usual width, and longer still' }); select('shp901'); f(2); return L2(); });
   await M('lb:short', () => { setRec('shp901', { name: 'Crate' }); f(2); return L2(); });
   await M('lb:same', () => { f(3); return L2(); });
@@ -748,7 +758,11 @@ const X_LABELS = async function (H) {
   await M('lb:dev:off', () => { DEV.labels = false; f(2); const v = L2(); DEV.labels = true; return v; });
   await M('lb:story', () => { APP.enterStory(0); APP.playing = false; f(2); const v = L2(); APP.enterExplore(); return v; });
   await M('lb:unsent', () => { select('fig001'); H.aimAt(0, H.wc('box001')); H.fr(2); return L2(); });
-  await M('lb:fonts', () => { [...ST.labels, ...LBL.sets, ...LBL.extra].forEach(dropSprite); f(2); return L2(); });
+  // (T4 review) a dropped label gives its texture back to the card: the card's texture count falls by those of the dropped
+  // labels' textures that were on it (fell - up, 0; a bare count differs between the copies, where a label's texture goes
+  // to the card at another moment, and by the tool's own helper H.gpu)
+  const gone = Ls => { const R = GL.renderer, m0 = R.info.memory.textures, up = Ls.filter(L => L && L.ltex && R.properties.get(L.ltex.tex).__webglTexture).length; return () => [up > 0, m0 - R.info.memory.textures - up]; };
+  await M('lb:fonts', () => { const Ls = [...ST.labels, ...LBL.sets, ...LBL.extra], g = gone(Ls); Ls.forEach(dropSprite); const d = g(); f(2); return [d, L2()]; });
   for (const m of ['shown', 'fixed', 'hidden']) await M('lb:cards:' + m, () => { swap(HOST.xr, 'cards', () => m); f(2); return [XR.cm, XR.panels.map(P => [P.mesh.visible, P.want, P.inScene, P.mesh.renderOrder, P.mesh.material.alphaTest])]; });
   for (const m of ['controls', 'hidden', 'shown']) await M('lb:panels:' + m, () => { swap(HOST, 'panels', { get: () => m }); f(2); return XR.panels.map(P => [P.mesh.visible, P.want]); });
   await M('lb:devpanel:off', () => { DEV.panel = false; const n = XR.panels.map(P => P.nd); X.tab = 'items'; dirty(); f(4); const v = XR.panels.map((P, i) => [P.nd - n[i], P.mesh.visible]); DEV.panel = true; X.tab = 'scene'; dirty(); return v; });
@@ -774,7 +788,7 @@ const X_LABELS = async function (H) {
     });
   }
   await M('lb:own:words', () => own.map(L => { L.txt = null; const w = labelWords(L); return w; }));
-  await M('lb:own:drop', () => own.map(L => { dropSprite(L); dropSprite(null); const v = [L.sprite, L.sign, L.ltex]; L.el.remove(); return v; }));
+  await M('lb:own:drop', () => { const g = gone(own); const v = own.map(L => { dropSprite(L); dropSprite(null); const v = [L.sprite, L.sign, L.ltex]; L.el.remove(); return v; }); return [g(), v]; });
   // the hover's label redrawn without its texture on the GPU (sent whole), and with WebGL 2's part send
   // labelSend on a label's texture not on the GPU yet (sent whole), then on it (sent in part)
   const Lf = { kind: 'extra', el: labelEl('', ''), set: 'stage', at: [0, 1.2, -1], txt: ['Fresh', 'label', ''], o: -1, show: 1 };
@@ -1225,8 +1239,8 @@ if (rA.nowrap.length || rB.nowrap.length) console.log(`not counted (not rebindab
 if (rA.errs.length) console.log(`page errors in the first copy: ${rA.errs.slice(0, 8).join(' | ')}`);
 if (rB.errs.length) console.log(`page errors in the second copy: ${rB.errs.slice(0, 8).join(' | ')}`);
 // (T4) what reached compileLate in each copy (not compared: printed), and a texture past a label's or a panel's size fails
-for (const [n, rr] of [['first', rA], ['second', rB]]) { const c = rr.cl || { n: 0, w: 0, h: 0, bad: [] }; console.log(`compileLate in the ${n} copy: ${c.n} calls, the largest texture ${c.w} x ${c.h}${c.bad.length ? `; PAST THE CAP (a label's: 64 tall, 8192 wide; or a panel's own): ${c.bad.slice(0, 6).join(' | ')}` : ''}`); }
-if ((rB.cl && rB.cl.bad.length) || (rA.cl && rA.cl.bad.length)) { console.log('COMPILELATE: a texture larger than a label\'s or a panel\'s reached compileLate'); bad++; }
+for (const [n, rr] of [['first', rA], ['second', rB]]) { const c = rr.cl || { n: 0, w: 0, h: 0, bad: [] }; console.log(`compileLate in the ${n} copy: ${c.n} calls, the largest texture ${c.w} x ${c.h}${c.bad.length ? `; PAST THE CAP (only a label's sprite or sign; a texture a label's, 64 tall, 8192 wide, or a panel's own): ${c.bad.slice(0, 6).join(' | ')}` : ''}`); }
+if ((rB.cl && rB.cl.bad.length) || (rA.cl && rA.cl.bad.length)) { console.log('COMPILELATE: something other than a label\'s sprite or sign, or a texture larger than a label\'s or a panel\'s, reached compileLate'); bad++; }
 if (unexpected.length) { console.log(`UNEXPECTED: ${unexpected.length} moments threw in the first copy`); bad++; }
 if (real.length) bad++;
 if (cntBad.length) { console.log(`COUNTS: ${cntBad.length} counts of calls differ (in ${new Set(cntBad.map(k => k.split('.')[0])).size} moments) that CNT_OK does not name`); bad++; }

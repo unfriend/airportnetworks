@@ -59,7 +59,8 @@
 //   the nine-way sweep (lk), the first pick (lkPick) and the press table (lkEnd); and a block of its own (lbls): every
 //   chapter at seven moments in story mode with the sets' update and xrUpdate (labels made as a headset makes them),
 //   explore mode, and in the nine stories whose explore labels are kind 'extra' (SEL) a selection made by the story's
-//   own code, two frames of xrUpdate, each followed by looks();
+//   own code, two frames of xrUpdate, each followed by looks(); (review) two frames in 3D (XR.lm 'fixed'), and three
+//   rounds of every made label dropped (dropSprite) and made again, with the card's texture count before and after;
 // - END: xrFreshStart, the same state made dirty again (and robots in its box room), xrEnded, and XRR and XRF where
 //   they exist, the same record (own), robots' room kind and the player's pose.
 // Steady: in every block performance.now is a fixed clock that steps 1/60 s once a simulated frame (never a call) and
@@ -108,6 +109,7 @@ const TOL = EXACT ? 1e-9 : 2e-3;
 const NOISE = { pass: [['presses\\.sea-send\\.log\\.\\d+\\.1\\.1\\.p\\.1$', 'the shark\'s start height in sea-send\'s effect: the live school\'s height, moved by the real frames each page drew before the drive'],
     ['\\.full\\.\\d+ The school[^.]*\\.s[pg]\\.3\\.\\d+$', '(T4) the school\'s label\'s size: a life-size label\'s height follows its distance, and it hangs at the live school\'s middle, moved by the real frames each page drew before the drive (its words, picture and flags stay compared)']],
   flock: [['\\.full\\.\\d+ Falcon[^.]*\\.s[pg]\\.3\\.\\d+$', '(T4) the falcon\'s label\'s size: a life-size label\'s height follows its distance, and it rides the live flock\'s falcon, moved by the real frames each page drew before the drive (its words, picture and flags stay compared)']],
+  qubits: [['^\\.a\\.lk(End)?\\.words\\.\\d+$', '(T4 review) the words of a label not yet made in the sweep and the press table: a function label (sets/pairs.js) whose count follows the eased gene count, which the real frames before the drive move (239 or 240 genes shown); the made labels\' words, pictures and flags stay compared']],
   dive: [['presses\\.[^.]+\\.X\\.zts$', 'a press\'s X.zts: the wall clock\'s ms of a move by hand (HOST.collab.now or Date.now), not the fixed clock']] };
 // a second drive in another state: the code run first (in the story's scope), and whether the view it sets is kept (else
 // orbit.cur is rounded as for the first drive)
@@ -647,7 +649,9 @@ const SEL = {
   pet: 'openScene("organs", false); { const c = ctlOf("organs", "view"); (X.ctl.organs = X.ctl.organs || {}).view = c.options.find(o => /net/i.test(o[0]) || /net/i.test(o[1]))[0]; } X.cmp = PD.D.table2.findIndex(r => !rowNets(r).some(n => n && NET_ALL.includes(n))); updateExtraLabels();',   // (pet: every organ has a label of its own; its explore label is a comparison the paper drew no network for)
 };
 const LBLS = key => `(() => { ${LIB} try {
-  const O = {};
+  // (T4 review) the programs linked so far (xrWarm's among them), each a short hash of its cache key, sorted
+  const progs = () => GL.renderer.info.programs.map(p => { let h = 0; for (const c of p.cacheKey) h = (h * 31 + c.charCodeAt(0)) | 0; return p.name + ' ' + (h >>> 0).toString(36); }).sort();
+  const O = { progs: progs() };
   for (const ch of CH) for (const f of [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 0.95]) {
     const t = ch.a + f * (ch.b - ch.a);
     APP.enterStory(t); APP.playing = false; APP.t = t;
@@ -661,6 +665,20 @@ const LBLS = key => `(() => { ${LIB} try {
     tick(); xrUpdate({}); tick(); xrUpdate({});
     O.sel = looks();
   }
+  // (T4 review) the labels in 3D (XR.lm 'fixed': each a sign in the scene's depth), two frames, then the faced ones back
+  { const lm = XR.lm; XR.lm = 'fixed'; tick(); xrUpdate({}); tick(); xrUpdate({}); O.fixed = looks(); XR.lm = lm; tick(); xrUpdate({}); }
+  // (T4 review) dropSprite gives each label's texture back to the card: three times every made label dropped (the GPU's
+  // texture count before and after: it must fall by those whose texture was on the card) and made again by two frames
+  const R = GL.renderer, mem = () => R.info.memory.textures;
+  O.drops = [];
+  for (let k = 0; k < 3; k++) {
+    const made = [...LBL.extra, ...LBL.sets].filter(L => L.ltex), m0 = mem(), up = made.filter(L => R.properties.get(L.ltex.tex).__webglTexture).length;
+    made.forEach(dropSprite); const m1 = mem();
+    tick(); xrUpdate({}); tick(); xrUpdate({});
+    O.drops.push({ made: made.length, up, fell: m0 - m1, back: mem() - m1, again: [...LBL.extra, ...LBL.sets].filter(L => L.ltex).length });
+  }
+  O.dropBad = O.drops.filter(d => d.fell !== d.up).length;
+  O.progsEnd = progs();
   return JSON.stringify(O);
 } finally { done(); } })()`;
 // (S6) placing: frames of the story's own frame(now) in a pretend presenting session (XR.on, renderer.xr.isPresenting,
