@@ -41,16 +41,16 @@
   - 2132: Run logs (*Record a run*) (7.0 KB)
   - 2197: Reading notes in a headset (v148) (2.4 KB)
 - 2223: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2353: The headset bench (`HOST.bench`, `bench.js`, v232) (29.2 KB)
-  - 2595: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (2.9 KB)
-- 2626: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2670: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2735: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2779: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2866: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2932: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3040: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3131: From CLAUDE.md (6.1 KB)
+- 2353: The headset bench (`HOST.bench`, `bench.js`, v232) (29.9 KB)
+  - 2595: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.6 KB)
+- 2632: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2676: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2741: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2785: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2872: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2938: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3046: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3137: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2622,6 +2622,12 @@ out of every room, so no room was ever seen on the bench.
   first run (v293) recorded a room starting the first story (home *hosted*); since R2 (v294) job 2's steps 2 and 11 are
   checks of the shell's Stories screen with no story (`{ story: '', home: 'bare' }`, SPEC 32.7), and `room wait idle`
   waits for the start page's Enter too (`HOST.bare` busy). Tests: `testing.md`, "The headset bench".
+- **A crowd (v296, `tools/bench/SPEC.md` 33).** `peer crowd n <0..64>` asks the relay to play that many pretend people
+  in the bench room (round the headset's head, at its live circle or at three others, standing, walking, *here*), and
+  `room people` reads what the headset makes of them (drawn, bodies, signs, the tick's profile and the relay's messages);
+  `people` and `bodies` are borrowed settings. `node tools/bench/bench.mjs run crowd` (`bench/plans/crowd.json`, one job
+  of about 8 minutes: 0, 20, 40 and 60 people, bodies on and off, a ring, 30 at other circles, 40 *here*), only when asked;
+  `show` prints the crowd's table. The people overlay, the signs and the bodies take 64 since v296.
 
 ## Spaceships (`HOST.ships`, `ships.js`)
 

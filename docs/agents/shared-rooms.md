@@ -6,91 +6,91 @@
   - 174: The room's arc (3.7 KB)
   - 211: Walking into it, picking and the switch (3.5 KB)
   - 247: Back to the lobby, pages and Add (1.7 KB)
-- 265: Joining a room: the client, peer to peer, rooms on this network (20.6 KB)
+- 265: Joining a room: the client, peer to peer, rooms on this network (21.5 KB)
   - 279: Peer to peer (4.6 KB)
   - 326: A room on this device (1.8 KB)
   - 346: Room names (2.4 KB)
   - 373: Rooms on this network (7.4 KB)
-  - 444: Bench rooms (v293, `tools/bench/SPEC.md` 32) (1.5 KB)
-  - 462: A fresh shared space (1.1 KB)
-  - 479: Re-align (0.6 KB)
-- 490: The room setup guide and Touch the spot (16.5 KB)
-  - 534: The startup flow (2.3 KB)
-  - 560: The check by eye (4.5 KB)
-  - 605: A check on its own (1.3 KB)
-  - 620: Touch the spot (1.8 KB)
-  - 639: Presence carries `lu` (2.2 KB)
-- 663: Walking into circles, rings, cards and icons (13.6 KB)
-  - 685: Circles asked first (5.7 KB)
-  - 739: A station in a headset: ring and card (3.0 KB)
-  - 771: In a circle, icons only (1.4 KB)
-  - 788: Follow a person (pages only) (1.5 KB)
-- 806: Cameras for people outside the headsets (25.6 KB)
-  - 877: The desktop preview camera (18.1 KB)
-    - 899: The pretend session and its place in the room (4.2 KB)
-    - 941: Placing and fine-tuning on a computer (2.6 KB)
-    - 967: Keys and the mouse (5.2 KB)
-    - 1017: From a headset, stopping, tests (4.0 KB)
-- 1055: The output page (MIDI and OSC) (9.1 KB)
-  - 1093: The page, its sends and its limits (5.4 KB)
-- 1144: Arranging stations and station icons (5.9 KB)
-  - 1156: Station icons and halos (0.7 KB)
-  - 1165: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
-- 1206: Pages that are not stories, in a room (6.1 KB)
-  - 1220: The studio in a room (4.8 KB)
-- 1269: Moving a station by hand, and the two locks (3.1 KB)
-  - 1288: Two locks (1.4 KB)
-- 1310: The headset's menu (27.9 KB)
-  - 1318: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
-  - 1396: The menu: Story tab (1.2 KB)
-  - 1410: The menu: Settings tab (4.2 KB)
-  - 1449: The menu: Circles tab and the keypad (2.7 KB)
-  - 1476: The menu: Debug tab (3.6 KB)
-  - 1511: Limited and full menus (7.6 KB)
-- 1586: Drawing people, and the room's running costs (10.2 KB)
-  - 1602: A room's running costs cut (v222) (5.7 KB)
-  - 1658: The headset tick and its profile (v252) (1.5 KB)
-  - 1675: The menu's hover (0.8 KB)
-  - 1685: Other people in a headset (0.9 KB)
-- 1699: People's bodies (9.7 KB)
-  - 1765: A story's own figures (2.9 KB)
-- 1794: At a station: the scene, the panel and the first question (5.2 KB)
-  - 1831: No Stories screen in a shared room (1.2 KB)
-  - 1847: The question the menu asks in VR (0.3 KB)
-- 1853: The room's floor, the shared space and calibration (34.3 KB)
-  - 1880: Floor spots (4.1 KB)
-  - 1924: The shared space (3.3 KB)
-  - 1959: Standby with the shared space in use (2.0 KB)
-  - 1979: Off and on again (2.6 KB)
-  - 2007: The browser's store of saved anchors can be full (0.9 KB)
-  - 2022: Calibrating (1.5 KB)
-  - 2040: Areas: more tape crosses in one room (6.8 KB)
-  - 2105: Places: a calibration kept per room (10.6 KB)
-- 2209: The explore view and others' moves (4.1 KB)
-  - 2220: Others' moves, smooth (3.1 KB)
-- 2253: The relay (25.0 KB)
-  - 2291: Updating a room (8.7 KB)
-  - 2376: The relay's password (2.8 KB)
-  - 2406: The studio's scenes on the relay (4.7 KB)
-  - 2453: The studio's scenes in R2 (5.1 KB)
-- 2504: How a story hooks into the room (13.7 KB)
-  - 2516: The hooks every story keeps (6.3 KB)
-  - 2585: The pointer, grab, begin and update lines (2.3 KB)
-  - 2617: The lines that changed in v145, and the idle frame (4.6 KB)
-- 2666: What stories share (15.2 KB)
-  - 2671: What each story shares (10.6 KB)
-  - 2699: The cell story's shared networks (1.7 KB)
-  - 2717: Rules that matter most (1.5 KB)
-  - 2743: Testing and what is not confirmed on headsets (1.3 KB)
-- 2758: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
-- 2795: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
-  - 2811: The wire and who hears whom (3.3 KB)
-  - 2845: Sending, hearing and voices (4.0 KB)
-  - 2886: The rows, the API, tests and the departures from the plan (5.6 KB)
-- 2942: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
-  - 2950: The bridge and the relay (v126) (3.6 KB)
-  - 2985: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
-- 3059: From CLAUDE.md (2.0 KB)
+  - 444: Bench rooms (v293, `tools/bench/SPEC.md` 32) (2.4 KB)
+  - 471: A fresh shared space (1.1 KB)
+  - 488: Re-align (0.6 KB)
+- 499: The room setup guide and Touch the spot (16.5 KB)
+  - 543: The startup flow (2.3 KB)
+  - 569: The check by eye (4.5 KB)
+  - 614: A check on its own (1.3 KB)
+  - 629: Touch the spot (1.8 KB)
+  - 648: Presence carries `lu` (2.2 KB)
+- 672: Walking into circles, rings, cards and icons (13.6 KB)
+  - 694: Circles asked first (5.7 KB)
+  - 748: A station in a headset: ring and card (3.0 KB)
+  - 780: In a circle, icons only (1.4 KB)
+  - 797: Follow a person (pages only) (1.5 KB)
+- 815: Cameras for people outside the headsets (25.6 KB)
+  - 886: The desktop preview camera (18.1 KB)
+    - 908: The pretend session and its place in the room (4.2 KB)
+    - 950: Placing and fine-tuning on a computer (2.6 KB)
+    - 976: Keys and the mouse (5.2 KB)
+    - 1026: From a headset, stopping, tests (4.0 KB)
+- 1064: The output page (MIDI and OSC) (9.1 KB)
+  - 1102: The page, its sends and its limits (5.4 KB)
+- 1153: Arranging stations and station icons (5.9 KB)
+  - 1165: Station icons and halos (0.7 KB)
+  - 1174: Station icons (`makeIcon`, `iconDef`, `miniDef`) (4.2 KB)
+- 1215: Pages that are not stories, in a room (6.1 KB)
+  - 1229: The studio in a room (4.8 KB)
+- 1278: Moving a station by hand, and the two locks (3.1 KB)
+  - 1297: Two locks (1.4 KB)
+- 1319: The headset's menu (27.9 KB)
+  - 1327: Getting around: how the menu opens, floats and is grabbed (8.0 KB)
+  - 1405: The menu: Story tab (1.2 KB)
+  - 1419: The menu: Settings tab (4.2 KB)
+  - 1458: The menu: Circles tab and the keypad (2.7 KB)
+  - 1485: The menu: Debug tab (3.6 KB)
+  - 1520: Limited and full menus (7.6 KB)
+- 1595: Drawing people, and the room's running costs (10.4 KB)
+  - 1613: A room's running costs cut (v222) (5.7 KB)
+  - 1669: The headset tick and its profile (v252) (1.5 KB)
+  - 1686: The menu's hover (0.8 KB)
+  - 1696: Other people in a headset (0.9 KB)
+- 1710: People's bodies (10.0 KB)
+  - 1776: A story's own figures (3.1 KB)
+- 1807: At a station: the scene, the panel and the first question (5.2 KB)
+  - 1844: No Stories screen in a shared room (1.2 KB)
+  - 1860: The question the menu asks in VR (0.3 KB)
+- 1866: The room's floor, the shared space and calibration (34.3 KB)
+  - 1893: Floor spots (4.1 KB)
+  - 1937: The shared space (3.3 KB)
+  - 1972: Standby with the shared space in use (2.0 KB)
+  - 1992: Off and on again (2.6 KB)
+  - 2020: The browser's store of saved anchors can be full (0.9 KB)
+  - 2035: Calibrating (1.5 KB)
+  - 2053: Areas: more tape crosses in one room (6.8 KB)
+  - 2118: Places: a calibration kept per room (10.6 KB)
+- 2222: The explore view and others' moves (4.1 KB)
+  - 2233: Others' moves, smooth (3.1 KB)
+- 2266: The relay (25.0 KB)
+  - 2304: Updating a room (8.7 KB)
+  - 2389: The relay's password (2.8 KB)
+  - 2419: The studio's scenes on the relay (4.7 KB)
+  - 2466: The studio's scenes in R2 (5.1 KB)
+- 2517: How a story hooks into the room (13.7 KB)
+  - 2529: The hooks every story keeps (6.3 KB)
+  - 2598: The pointer, grab, begin and update lines (2.3 KB)
+  - 2630: The lines that changed in v145, and the idle frame (4.6 KB)
+- 2679: What stories share (15.2 KB)
+  - 2684: What each story shares (10.6 KB)
+  - 2712: The cell story's shared networks (1.7 KB)
+  - 2730: Rules that matter most (1.5 KB)
+  - 2756: Testing and what is not confirmed on headsets (1.3 KB)
+- 2771: Live sound (v162, `shared.js` "live sound: hearing"; `tools/output/SPEC.md` "v162") (3.7 KB)
+- 2808: Talk (v178, `shared.js` "talk: shared", "talk: sending", "talk: hearing") (14.3 KB)
+  - 2824: The wire and who hears whom (3.3 KB)
+  - 2858: Sending, hearing and voices (4.0 KB)
+  - 2899: The rows, the API, tests and the departures from the plan (5.6 KB)
+- 2955: Vive trackers (`tools/trackers/`, `relay/trackers.mjs`) (11.8 KB)
+  - 2963: The bridge and the relay (v126) (3.6 KB)
+  - 2998: The shell (v126, `shared.js`: "the PC's trackers") (7.7 KB)
+- 3072: From CLAUDE.md (2.0 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. History (old versions, the owner's dated words) is kept apart; this file says what is true now.
@@ -458,6 +458,15 @@ only in the job's own bench room) lives in memory only: `markAt` lists, fits and
 `update` makes none, `placeTake` gives a bench room no place, `storeSaved` and `areaWrite` write none (each a
 `benchIs(code)` line in `shared.js`); `R.saved` goes when the room is left, and the room key `rm` goes with the room
 (`tools/bench/SPEC.md` 32.10).
+
+Since v296 a bench room may hold a crowd (`tools/bench/SPEC.md` 33): its peer asks the relay (`{ t: 'crowd', n, ... }`,
+only the bench room's own peer, only on a relay with `--bench`) and the relay plays up to 64 pretend people itself
+(`relay/crowd.mjs`): `crowd-01` and on in the members list, each one's presence 15 times a second, never to the peer. To
+the page they are people like any (drawn, bodies, signs, `persons()`); they send nothing else, carry no `bv`, `lu`, `sp`
+or `al`, and stand at the headset's live circle or at `crowd-a` to `crowd-c`, circles nobody has. `FORMAT` stays: no
+key or `state()` changed. For the bench, `HOST.collab.peopleDrawn()` says what the last frame drew of the others (shown,
+heads, hands, dots, rays, signs, bodies, unsigned; `PPL.n`), and `prf()` gains `rx` (the relay's messages handled
+outside the frame while the profile runs: how many, their ms and KB, each a second).
 
 ### A fresh shared space
 
@@ -1587,7 +1596,9 @@ only in the job's own bench room) lives in memory only: `markAt` lists, fits and
 
 - People in 5 draws (v145, `PPL`, `peopleBuild`, `drawPeople`): heads with visors are one `InstancedMesh`, hands one,
   dots one, rays one `LineSegments` with vertex colours, name signs one `InstancedMesh` reading an atlas of name tags
-  (4 x 8 slots of 384 x 84, `o.slot`; capacity 48 people, 32 tags; `gl_FrontFacing` mirrors the back); on-top names
+  (v296: 8 x 8 slots of 256 x 64 in a 2048 x 512 canvas, each tag drawn at 256 x 56, two thirds of its pixels, the sign's
+  size unchanged; until then 4 x 8 slots of 384 x 84; `o.slot`; capacity 64 people and 64 tags since v296, 48 and 32
+  before, so a 40th person went unsigned; `gl_FrontFacing` mirrors the back); on-top names
   (Cards: on top) stay a sprite per person. `o` keeps a facade (`g`, `avatar`, empty `rays` and `dots` carrying poses,
   `tag`, `sign` with two face stand-ins) so the tests' reads still work. The visor now takes a little of the person's
   colour (a look change, approved).
@@ -1735,10 +1746,10 @@ only in the job's own bench room) lives in memory only: `markAt` lists, fits and
       object and goes when they go; the facade keeps `o.avatar.visible` (the figure drawn, a body or a head),
       `o.hands[i].visible` (a hand drawn: a ball, or a body's own, both of them) and adds `o.asBody`.
   - One draw for every body: the mannequin's geometry instanced (`InstancedBufferGeometry`, a person an instance, at
-    most 49: the overlay's 48 and your own), each person's 23 bones solved on their own skeleton and written into a
-    float `DataTexture` (70 x 49 texels of four floats: a row a person, three texels a bone, the rows of its matrix
+    most 65 since v296: the overlay's 64 and your own; 49 before), each person's 23 bones solved on their own skeleton and written into a
+    float `DataTexture` (70 x 65 texels of four floats since v296, 70 x 49 before: a row a person, three texels a bone, the rows of its matrix
     with the room's frame and the bind pose folded in, then the figure's look, v173; sent whole each frame a body
-    shows, 54 KB), an instance's row, colour, scan phase, self flag and floor height as attributes. The design's
+    shows, 71 KB since v296, 54 KB before), an instance's row, colour, scan phase, self flag and floor height as attributes. The design's
     SHADING and HALO blocks are kept as they were; only the TRANSFORM block is the app's (the bone's matrix read from
     the texture).
     - The glows (camera-facing soft spots along the lights and the floor pools, additive, no depth written) are the
@@ -1772,7 +1783,7 @@ only in the job's own bench room) lives in memory only: `markAt` lists, fits and
     programs), wrappers over the shared geometries; `begin(t)` its own clock in ms (story time: the scan stops when
     the story pauses); `dispose()` frees its texture and materials, never the geometries (a story that disposes its
     scene calls it first; the wrappers go to a pool the next set of that cap takes). The people's set (`begin`, `add`,
-    `end`, `attach`, `stats`, `meshes`, `CAP` 49) is unchanged and draws today's pixels exactly.
+    `end`, `attach`, `stats`, `meshes`, `CAP` 65 since v296, 49 before) is unchanged and draws today's pixels exactly.
   - `add`'s `I` also takes `hide` and `dark` (bit masks over `HOST.bodies.PARTS`: 0 body, 1 chest emblem, 2 spine
     nodes, 3 visor, 4 helmet lights, 5 torso lights, 6 arm lights, 7 leg lights, 8 boots; 511 the whole figure),
     `power` (0 to 1: every light and glow, the rim at `mix(0.25, 1, power)` and the plates at `mix(0.45, 1, power)`),
@@ -1787,7 +1798,9 @@ only in the job's own bench room) lives in memory only: `markAt` lists, fits and
   `HOST.bodies.info(o.body)` (its feet, which are planted, its steps, gliding, its eye height and size, its hips, its
   neck's scale, its hands' hold; v216 `aim` and `palm`: each hand's way and its palm's) and `stats()` (instances, renders of each mesh). The smoke test's `bodies` block.
 - Untested on a headset: how the bodies, their lights, the scan and the glows read at 2 to 6 m on a Quest; the frame
-  cost with ten or more people (the solver on a Quest's CPU, the 54 KB texture a frame, 2,470 triangles a person);
+  cost with ten or more people (the solver on a Quest's CPU, the 71 KB texture a frame, 2,470 triangles a person: since
+  v296 the bench's crowd measures it with 20, 40 and 60 pretend people, `bench/plans/crowd.json`, `tools/bench/SPEC.md`
+  33, untested until its first run on the Quest);
   real controllers' and tracked hands' grip poses sent as `g` (v216: the hands' turn checked only against the specs and
   Meta's controller model, and in the tests' pretend controllers); a real person's walking, crouching and sitting; the comfort of My body; whether the first body hitches.
 

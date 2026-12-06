@@ -127,7 +127,7 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
 - `bench.js` - the headset bench (`HOST.bench`, v232): bench mode (developer mode, `#dev=on&bench=on`) takes jobs from the
   relay's `--bench` and runs them (open, seek, explore, measure with perfrun's recorder, pretend rays, the eye's picture,
   borrowed settings, probes); loaded on demand (`HOST.mods`). Its line in a headset is drawn by `shared.js`
-  (`drawBench`). `bench/probes/<name>.js` (picks, scene, loads) and `bench/plans/<name>.json` (quick, dev, picking, near) are
+  (`drawBench`). `bench/probes/<name>.js` (picks, scene, loads) and `bench/plans/<name>.json` (quick, dev, picking, near; by hand only: rooms, v293, and crowd, v296) are
   served by the site, never cached (`sw.js`), the relay's `APP_DIRS`/`APP_DEEP`. `relay/bench.mjs` - its jobs' store and
   checks (beside the notes, `.notes/.bench/`). `tools/bench/` - `SPEC.md` (the design), `bench.mjs` (the cloud's tool:
   status, send, run, whole, jobs, show, pic, devshot, cancel), `whole-step.js` (the whole-story run's script step,
@@ -139,6 +139,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   2026, an experiment, not the app): a test page drawing hello's stand-in with r128 or a vendored three.js r187, with or
   without WebXR multiview, measuring itself and taking bench jobs as `mvtest01` (its `README.md`; its headless test
   `tools/bench/multiview-test.mjs`).
+  v296 (SPEC 33): `relay/crowd.mjs` (the crowd's people: up to 64 pretend members the relay plays in a bench room, their
+  list entries and presences, a pure function of the settings, the person and the time), `relay/load.mjs` (a measuring
+  tool for the cloud: the relay under 10 to 80 real sockets in one ordinary room), `bench/plans/crowd.json` (0, 20, 40
+  and 60 people on the headset); neither relay file is an app file (not in `SHELL` or `APP_FILES`).
 - `ships.js` - the spaceships (`HOST.ships`, v132), the shell's own mini-game in headsets, loaded on demand since v226
   (`HOST.mods`: with occlusion, or when someone's ship is first heard) and linked in to `shared.js` as it comes
   (`HOST.shellLink`; see "Spaceships" below).
@@ -214,7 +218,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   it sends the output page's OSC on UDP to the targets on its command line and hands OSC coming in to the output pages,
   and with `--trackers` too it sends the trackers as OSC itself: `osc.mjs` (the OSC 1.0 codec and the UDP sockets). With
   scenes (or `--nets <dir>`; v208) it keeps the cell story's shared networks: `nets.mjs` (their checks, the id from their
-  content, the folder's and R2's store; `relay/README.md`, "Shared networks").
+  content, the folder's and R2's store; `relay/README.md`, "Shared networks"). With `--bench` (v232) the headset bench:
+  `bench.mjs` (its jobs and their checks), `overlay.mjs` (v250, `--bench-overlay`), `crowd.mjs` (v296, a bench room's
+  pretend crowd), and `load.mjs` (v296, the relay under 10 to 80 real sockets, a tool for the cloud; `tools/bench/SPEC.md`
+  33.8).
 - `tools/trackers/` - the Vive trackers (v126; "Vive trackers" below): `SPEC.md` (the plan and the contracts between the
   lanes), `bridge.py` (SteamVR's poses to the relay on the same PC: Python 3 and pyopenvr, named in its PEP 723 block, so
   `uv run tools/trackers/bridge.py` fetches both, at the versions in `bridge.py.lock`; `--fake` without SteamVR),
