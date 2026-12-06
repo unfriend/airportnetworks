@@ -24,7 +24,7 @@
 - 1326: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
 - 1353: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
 - 1426: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1477: A free head (v280 to v282) (3.7 KB)
+- 1477: A free head (v280 to v282) (3.8 KB)
 - 1514: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.0 KB)
 - 1750: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
@@ -1504,7 +1504,7 @@ the table without a rebuild here.
   them, and only takes the live head out of the fit.
 - **The animals stay.** Asked on 4 December 2026 about what v280 left (parts that fade or stop being drawn at the eyes,
   and the animals that steer clear of a head), the owner took the parts out (v280 and v281, brought back as they were by
-  v282) and said of the flock's birds and the pass story's fish and sharks: "Keep it". They keep steering clear of a
+  v282) and chose, of the two answers offered for the flock's birds and the pass story's fish and sharks, "Keep it". They keep steering clear of a
   head and hands, a standing exception to "nothing moves away because a head comes close"; add no new behaviour of that
   kind (`docs/history.md`, 4 December 2026).
 - **Why.** What moved away was the fit following the head: in v279 a head 0.8 m into a close view shrank the scene to

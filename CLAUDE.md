@@ -60,8 +60,9 @@ session and every agent and workflow it starts avoid them, and every agent promp
 - A brief says: never end your turn while a command of yours still runs in the background; checks run in the
   foreground, one smoke block a command (3 December 2026: a fix agent's checks went unread, its work uncommitted).
 - One A/B round on the headset where an effect over 1 ms is expected, more only where one leaves the verdict open
-  (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped: `docs/handover-2026-12-06.md` (the latest, with the Stories-screen and bench-rooms
-  designs) and `docs/handover-2026-12-03.md`.
+  (the owner, 3 December 2026: "dive checks takes forever, why?"). Where a session stopped:
+  `docs/handover-2026-12-06.md` (the latest: the Stories screen in rooms, rooms on the bench) and
+  `docs/handover-2026-12-03.md`.
 - `tools/studio/test/make.mjs` and an example's `make.mjs` rewrite the other scenes' `files.json` and `index.json`
   with new file times only: commit them with the change (the scan's `--check` calls them current), do not leave them.
 - `--block <id>` belongs to `tools/smoke.mjs <url>`; `tools/smoke-all.mjs` takes `--blocks <id,id>` (given `--block`
@@ -89,13 +90,13 @@ session and every agent and workflow it starts avoid them, and every agent promp
 - `git rev-parse --short A B` fails here ("Needed a single revision") and breaks an `&&` chain in front of a push: one
   `rev-parse` a revision.
 - The shell's working directory drifts into a worktree (`.claude/worktrees/<name>`) after a command that ended there,
-  and the harness moves the primary directory between the main checkout and a worktree during a session (it drifted at
-  least four times on 3 and 4 December 2026): start every command with `cd /home/user/airportnetworks &&`, or use
-  `git -C <dir>` and absolute paths.
-- While a workflow builds on a worktree branch (`rest`), never commit on `dev` in the main checkout: it diverges and
-  breaks the fast-forward. Bring `dev` forward with `git -C /home/user/airportnetworks merge --ff-only <a commit on
-  rest>` (a named commit works while the workflow goes on), then push; after a docs commit on `dev`, fast-forward the
-  branch with `git -C .claude/worktrees/rest merge --ff-only dev`.
+  and the harness moves the primary directory between the main checkout and a worktree during a session (3 to 6
+  December 2026): start every command with `cd /home/user/airportnetworks &&`, or use `git -C <dir>` and absolute paths.
+- While a workflow builds on a worktree branch (`rest`), a commit on `dev` in the main checkout makes the two diverge.
+  Bring `dev` forward with `git -C /home/user/airportnetworks merge --ff-only <a commit on rest>` (a named commit works
+  while the workflow goes on), then push. If `dev` did get a commit of its own (docs written beside a running build, 6
+  December 2026), merge it into the branch once the workflow is done (`git -C .claude/worktrees/rest merge dev`; no
+  rebase), then fast-forward `dev` to the branch.
 - The cloud machine's proxy carries no WebSocket upgrades (`/root/.ccr/README.md`, "Not supported through the proxy"),
   so a shared room's relay socket cannot be driven from the cloud session; a room can be reached only by a page that runs
   on the headset itself, which is why room tests on the bench need a member inside the headset's page

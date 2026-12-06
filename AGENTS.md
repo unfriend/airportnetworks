@@ -415,10 +415,11 @@ confirmed on a device: say so when you report results.
 - **Set a budget and plan the run.** Say roughly what a multi-agent run will cost before starting one. A
   workflow runs at most (CPUs - 2) agents at once; keep headless-browser work to a few agents at a time.
   Hitting the usage limit mid-run kills in-flight agents, so have agents write their notes as they go.
-  Estimates have run about twice too low (5 and 6 December 2026): the specials check cost 0.78M tokens against the 0.25
+  Estimates have run two to three times too low (5 and 6 December 2026): the specials check cost 0.78M tokens against the 0.25
   to 0.35M said, the studio inventory 2.11M against 0.8 to 1.1M, the Stories-screen clean-up look 0.75M against 0.4M, the
-  rooms design 1.17M against about 0.5M. A round of mapping agents, a designer and a checker at high effort costs about
-  0.2M tokens an agent, so say 1M for five. Say the real cost after the run, and an overrun plainly.
+  rooms design 1.17M against about 0.5M, the audit of the md files 1.70M against 0.6M. An agent that reads, searches and
+  reports costs about 0.2M tokens whatever its model (five agents 1.17M, nine agents 1.70M), a builder more: count the
+  agents and multiply. Say the real cost after the run, and an overrun plainly.
 - **Prefer cheap tests.** The smoke block and the set harness catch most problems; a builder runs them once at
   the end, not after every step.
 - **Show every screenshot.** Agents keep screenshots in one folder outside the repository; the conversation

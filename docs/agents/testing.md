@@ -4,7 +4,7 @@
 - 25: When the suites run (1.7 KB)
 - 42: Which suite after which change (3.6 KB)
 - 74: Listing the tests and the docs' tools (3.0 KB)
-- 110: The smoke test (`tools/smoke.mjs`) (38.9 KB)
+- 110: The smoke test (`tools/smoke.mjs`) (38.8 KB)
   - 157: Smoke blocks (23.7 KB)
   - 234: `--only <words>` and `--block <id>` (1.7 KB)
   - 253: Playwright, SwiftShader and what only a headset shows (0.5 KB)
@@ -298,8 +298,8 @@ part of a record): write it to a file (`show <id> --json > file`) and read the f
 
 Calling a release against the one before it on the Quest (5 and 6 December 2026): for whole stories (`whole <key>`) a
 difference over 1 ms in mean frame time or script time is a finding; the every-story plan (`run dev`) counts a matched
-step past a threshold at script +0.3 ms, mean frame +0.5 ms or GPU busy +8 points (v285: 66 steps matched, none past,
-average change -0.002 ms frame and +0.029 ms script; v288 and v292: 43 steps, none). A weakest chapter that differs
+step past a threshold at script +0.3 ms, mean frame +0.5 ms or GPU busy +8 points (v288 and v292: 43 steps,
+none past). A weakest chapter that differs
 between runs by a few missed frames in a 5 s slice is noise. `whole --read --against` compares only with earlier
 whole-story records, and the previous release's every-story results are not kept: to compare a release with the last one,
 run `whole <key>` and `run dev` for a baseline before the push and keep the job ids or the `show --json` files.
