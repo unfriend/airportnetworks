@@ -18756,7 +18756,7 @@ function linkLook(id) {
   const line = LOOKS.batched(new THREE.LineSegments(LK_EDGE, new THREE.LineBasicMaterial({ color: 0xffffff })), 'line'); line.renderOrder = 6; line.visible = false;
   body.add(panel, back, hit, line);
   const name = LOOKS.tag(30); deco.add(name);
-  const L = { body, deco, name, panel, back, hit, line, cv, tex, mat, col, sig: '', draws: 0, prev: '', transp: false, lastA: -1,
+  const L = { body, deco, name, panel, back, hit, line, cv, tex, mat, col, sig: '', ps: '', fs: '', pc: '', draws: 0, prev: '', transp: false, lastA: -1,
     look(o) {
       line.visible = !!o.editing && (o.hid || o.hot || o.selected);
       line.material.color.set(col).lerp(new THREE.Color(1, 1, 1), o.selected || o.hot ? 0.6 : 0.1);
@@ -18791,11 +18791,12 @@ function linkBox(it, out) {
 function lkPic(path) {
   const f = STU.fileMap.get(path);
   if (!f || STU.listing !== 'ok') return null;
-  const key = path + '|' + (f.at || f.url || '');
   let e = LKP.get(path);
-  if (e && e.key === key) return e;
+  if (e && e.f === f) return e;
+  const key = path + '|' + (f.at || f.url || '');
+  if (e && e.key === key) { e.f = f; return e; }
   if (e && e.url) URL.revokeObjectURL(e.url);
-  e = { key, state: 'loading', img: null, url: '' };
+  e = { key, f, state: 'loading', img: null, url: '' };
   LKP.set(path, e);
   if ((+f.bytes || 0) > LK_PIC_MB * 1048576) { e.state = 'big'; return e; }
   const still = () => LKP.get(path) === e;
@@ -18816,9 +18817,12 @@ function lkFoot(it, now) {
   if ((LK.armed.get(it.id) || 0) > now) return ['arm', 'This leaves the headset view: press again'];
   return it.rec.to ? ['site', lkSite(it.rec.to)] : ['none', 'No address yet'];
 }
-function lkSig(it, now) {
-  const r = it.rec, P = r.pic ? LKP.get(r.pic) : null;
-  return [r.title, r.text, r.to, it.look.prev || r.col, r.pic || '', P ? P.state : '', lkFoot(it, now).join(':')].join('\u0001');
+function lkStale(it, now) {
+  const L = it.look, r = it.rec, P = r.pic ? LKP.get(r.pic) : null, ps = P ? P.state : '', col = L.prev || r.col;
+  const s = LK.said.get(it.id), fs = s && now < s.until ? s.text : (LK.armed.get(it.id) || 0) > now ? 'arm' : r.to ? 'site' : 'none';
+  if (L.sig === 'ok' && L.ps === ps && L.fs === fs && L.pc === col) return false;
+  L.sig = 'ok'; L.ps = ps; L.fs = fs; L.pc = col;
+  return true;
 }
 function lkGlyph(x, cx, cy, s, col, lw) {
   x.save(); x.strokeStyle = x.fillStyle = col; x.lineWidth = lw; x.lineCap = x.lineJoin = 'round';
@@ -18876,8 +18880,8 @@ function lkCut(x, s, w) {
 function linkPreview(it, hex) { if (it && it.kind === 'k') { it.look.prev = hex || ''; it.look.sig = ''; } }
 function linksStep(editing, now) {
   if (LK.rev !== STU.rev) { LK.rev = STU.rev; LK.list = []; for (const it of STU.items.values()) if (it.kind === 'k') LK.list.push(it); }
-  for (const [id, t] of LK.armed) if (now > t) LK.armed.delete(id);
-  for (const [id, s] of LK.said) if (now > s.until) LK.said.delete(id);
+  if (LK.armed.size) for (const [id, t] of LK.armed) if (now > t) LK.armed.delete(id);
+  if (LK.said.size) for (const [id, s] of LK.said) if (now > s.until) LK.said.delete(id);
   for (const it of LK.list) {
     const L = it.look;
     it.fa = it.sa;
@@ -18887,8 +18891,7 @@ function linksStep(editing, now) {
     if (L.deco.visible) { L.deco.position.copy(it.holder.position); L.deco.quaternion.copy(it.holder.quaternion); L.name.position.set(0, it.holder.scale.x * LK_ASP / 2 + 0.05, 0); decoChk(L); }
     if (!it.holder.visible) continue;
     if (it.rec.pic) lkPic(it.rec.pic);
-    const sig = lkSig(it, now);
-    if (sig !== L.sig) { L.sig = sig; lkDraw(it, now); L.tex.needsUpdate = true; }
+    if (lkStale(it, now)) { lkDraw(it, now); L.tex.needsUpdate = true; }
   }
 }
 const linkable = it => !!(it && it.kind === 'k' && it.rec && STU.scene && !editOn() && it.shown && !it.notHere && it.holder && it.holder.visible && it.a > 0.5 && APP.mode === 'explore');
@@ -25695,7 +25698,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '2e8f6f28a95d5732';
+const STUDIO_BUILD = '2330f040868a3332';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

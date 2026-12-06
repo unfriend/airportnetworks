@@ -1,56 +1,57 @@
 # The shell
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 60: The font, the story list and the cards (7.7 KB)
-- 130: Starting a story: listeners and the renderer (5.9 KB)
-  - 150: The headset's eyes are the shell's (v228) (4.7 KB)
-- 196: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
-- 247: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 262: Stories put together when they open (the engine in the shell, v276) (33.8 KB)
-  - 388: What a story states and what it hears (v277) (20.5 KB)
-- 591: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 636: Loading, and taking over a headset session (3.1 KB)
-- 668: The start screen and the address (25.8 KB)
-- 898: Repeat and the slideshow (3.6 KB)
-- 936: Placement in the headset (4.4 KB)
-- 979: Labels, cards, free moving and subtitles (3.9 KB)
-- 1016: The frame rate and the refresh rate (4.6 KB)
-- 1058: Automatic quality (4.0 KB)
-- 1096: Sharp text: the modes (4.0 KB)
-- 1136: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 1190: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1216: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1271: Moving with the sticks (5.3 KB)
-- 1321: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1368: The sticks while carrying (v270) (6.2 KB)
-- 1426: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1513: Focus mode (3.4 KB)
-- 1545: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1604: Panels per story (1.4 KB)
-- 1625: Developer mode (`HOST.dev`) (4.5 KB)
-- 1668: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1749: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1794: The two sound switches and the narration switch (4.4 KB)
-- 1847: What plays when, and the background (2.3 KB)
-- 1880: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1913: Sounds inside the stories (phase 2) (4.5 KB)
-- 1955: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 2006: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2069: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 2100: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2132: Run logs (*Record a run*) (7.0 KB)
-  - 2197: Reading notes in a headset (v148) (2.4 KB)
-- 2223: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2353: The headset bench (`HOST.bench`, `bench.js`, v232) (29.2 KB)
-  - 2595: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (2.9 KB)
-- 2626: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2670: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2735: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2779: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2866: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2932: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3040: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3131: From CLAUDE.md (6.1 KB)
+- 61: The font, the story list and the cards (7.7 KB)
+- 131: Starting a story: listeners and the renderer (5.9 KB)
+  - 151: The headset's eyes are the shell's (v228) (4.7 KB)
+- 197: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
+- 248: The layer (tried and superseded, v275 to v277) (1.4 KB)
+- 263: Stories put together when they open (the engine in the shell, v276) (33.8 KB)
+  - 389: What a story states and what it hears (v277) (20.5 KB)
+- 592: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 637: Loading, and taking over a headset session (3.1 KB)
+- 669: The start screen and the address (25.8 KB)
+- 899: Repeat and the slideshow (3.6 KB)
+- 937: Placement in the headset (4.4 KB)
+- 980: Labels, cards, free moving and subtitles (3.9 KB)
+- 1017: The frame rate and the refresh rate (4.6 KB)
+- 1059: Automatic quality (4.0 KB)
+- 1097: Sharp text: the modes (4.0 KB)
+- 1137: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 1191: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1217: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1272: Moving with the sticks (5.3 KB)
+- 1322: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1369: The sticks while carrying (v270) (6.2 KB)
+- 1427: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1514: Focus mode (3.4 KB)
+- 1546: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1605: Panels per story (1.4 KB)
+- 1626: Developer mode (`HOST.dev`) (4.5 KB)
+- 1669: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1750: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1795: The two sound switches and the narration switch (4.4 KB)
+- 1848: What plays when, and the background (2.3 KB)
+- 1881: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1914: Sounds inside the stories (phase 2) (4.5 KB)
+- 1956: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 2007: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2070: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 2101: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2133: Run logs (*Record a run*) (7.0 KB)
+  - 2198: Reading notes in a headset (v148) (2.4 KB)
+- 2224: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2354: The headset bench (`HOST.bench`, `bench.js`, v232) (29.2 KB)
+  - 2596: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (2.9 KB)
+- 2627: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2671: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2736: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2780: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2867: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2933: Links out of the app (`HOST.link`, v297) (2.6 KB)
+- 2962: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3070: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3161: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2928,6 +2929,35 @@ engine's. The shell's side is `HOST.arrange` in `index.html` (before the boot):
 - Tests: `node tools/collab.mjs --arr` (not in the main run). Untested: everything in a headset (a copy played at a
   station there, its narration from the copy), and the story's side until its engine has `arrange` (the round then uses
   it instead of its stand-in).
+
+## Links out of the app (`HOST.link`, v297)
+
+Every opening of another page goes through the shell's gate, `HOST.link(address)` in `index.html` (beside `HOST.go`); a
+story or the studio never calls `window.open` itself (`tools/packages/check.mjs` refuses it in a package). The first user
+is the studio's link card (`docs/agents/studio.md`, "Link cards").
+
+- **The address rule** (`HOST.link.why(address)`: `''` or why not; the same lines between `link-rule:start` and
+  `link-rule:end` in `tools/packages/check.mjs`, which the smoke block `studio links` compares and tries on one list):
+  https only; at most 2,000 characters; no space or control character; no name or password (`user:pass@`, `user@`); no
+  query or fragment parameter named like a token, key, password, secret or signature (`token`, `access_token`, `apiKey`,
+  `api-key`, `key`, `sig`, `auth`, `pwd`, `jwt`, `otp`, `client_secret`, `credentials` ...), none starting `x-amz-`.
+  `node tools/packages/check.mjs --link <address>` prints the verdict; check.mjs also tries every `HOST.link('...')`
+  literal in a package with it.
+- **What it does** (returns `{ ok, why, say, ended }`): a refused address opens nothing and says so (`why: 'address'`;
+  the room's notice in a session, the page's message line outside); in bench mode (`HOST.benchSoon`, `HOST.bench.on()`
+  or `hold()`) and the performance run nothing opens (`why: 'bench'`). Else `window.open(address, '_blank')` inside the
+  press (the browser's activation), its `opener` cleared in a `try`; a browser that refuses (`why: 'refused'`) leaves
+  everything as it was.
+- **In a headset session:** once the page opened, the story pauses outside a shared room (in a room the room's clock
+  goes on), the place is kept (`HOST.live.keep('link', { playing, room })`: `livePlace` in sessionStorage with `why:
+  'link'`, 30 minutes instead of a reload's two, in case the browser reloads the tab meanwhile) and the shell ends the
+  session itself (`HOST.xr.endOwn(session)`: its own end, so AR or VR is not stepped down for the next time). When the
+  session has gone the page shows *Enter AR to continue* (or VR) at once (`HOST.live.restored`), back on the same story
+  or studio scene, a story playing again if it played (outside a room); the next session (`HOST.xr.request`) lets the
+  keep go (`HOST.live.unkeep('link')`). `#linkend=keep` (sessionStorage `linkEnd`, a developer's word) leaves the session
+  running; `#linkend=end` as before.
+- Nothing of a link goes into `state()`, a room key, an effect or a log line. Untested on a headset: the Quest Browser
+  opening the page from a controller's press and what it shows meanwhile, the session's end and Enter AR to continue.
 
 ## Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`)
 

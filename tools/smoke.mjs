@@ -13648,7 +13648,7 @@ if (runs('studio links')) {
     bad(out);
   });
 
-  await step('studio links: a card added (ready to try), moved, sized, turned, coloured, its picture, words and address set, saved as layout.json\'s links and read back the same; a refused address never written or kept; a locked card refuses; Duplicate and Undo; a press while editing selects it', async () => {
+  await step('studio links: a card added (ready to try), moved, sized, turned, coloured, its picture, words and address set, saved as layout.json\'s links and read back the same; a refused address never written or kept; a locked card refuses; Duplicate, a group and Undo; a press while editing selects it', async () => {
     const out = [];
     if (!await open(lp, '&edit')) { bad(['the links scene did not load with &edit']); return; }
     const id = await P(lp, 'addLink()');
@@ -13689,6 +13689,13 @@ if (runs('studio links')) {
     if (!lk.kept || lk.n !== 1 || !lk.copy || lk.copy.to !== 'https://example.com/page' || lk.copy.locked) out.push('locked and duplicated: ' + J(lk));
     await P(lp, '(undo(), undo(), undo(), 0)');
     if ((await P(lp, `STU.items.get(${J(id)}).rec.to`)) !== SITE) out.push('Undo did not take the words back');
+    // in a group with the test card: turned about the group's pivot together, the group duplicated with both (three Undo steps)
+    const gr = await P(lp, `(() => { const gid = newId(), a0 = JSON.stringify(STU.items.get(${J(id)}).rec.q), b0 = JSON.stringify(STU.items.get('lnk001').rec.p);
+      change(() => putItem(gid, 'g', norm('g', { name: 'Two cards', items: [${J(id)}, 'lnk001'] }))); itemAct('turn', null, gid);
+      const turned = JSON.stringify(STU.items.get(${J(id)}).rec.q) !== a0 && JSON.stringify(STU.items.get('lnk001').rec.p) !== b0;
+      const n0 = countOf('k'); itemAct('dup', null, gid); const n = countOf('k') - n0; undo(); undo(); undo();
+      return { turned, n, gone: !STU.items.has(gid), back: JSON.stringify(STU.items.get('lnk001').rec.p) === b0, k: countOf('k') }; })()`);
+    if (!gr.turned || gr.n !== 2 || !gr.gone || !gr.back || gr.k !== 2) out.push('in a group: ' + J(gr));
     // a press with editing on selects it, opens nothing
     await P(lp, `(select(''), 0)`); await facing(lp); await lp.waitForTimeout(400);
     const at = await cardAt(lp);

@@ -4114,7 +4114,7 @@ HOST.link = (function () {
     const wasPlaying = !!(A && A.mode === 'story' && A.playing);
     if (A && !room && A.mode === 'story') A.playing = false;
     if (keepSession()) return { ok: true, ended: false };
-    HOST.live.keep('link', { playing: wasPlaying, room });
+    try { HOST.live.keep('link', { playing: wasPlaying, room }); } catch (e) { console.warn('The place was not kept:', e); }   // (the session ends all the same: the page is open)
     try { const p = HOST.xr.endOwn(s); if (p && p.catch) p.catch(() => {}); } catch (e) { /* already ending */ }
     return { ok: true, ended: true };
   }
@@ -5172,6 +5172,7 @@ HOST.live = (function () {
     o = o || {};
     const P = here(why), s = HOST.session;
     if (o.playing != null) P.playing = !!o.playing;
+    if (o.room) P.room = 1;   // (restoring: nothing resumed by hand, the room's clock decides)
     ses.put('livePlace', JSON.stringify(P));
     const k = L.kept = { why, at: P.at };
     const back = { xr: P.xr || 'immersive-vr', landing: P.landing, home: P.home, resume: o.room ? undefined : !!P.playing };
@@ -5396,7 +5397,7 @@ HOST.live = (function () {
       let P = null;
       try { P = JSON.parse(s); } catch (e) { /* none */ }
       if (!P || !(P.key || P.home) || Date.now() - (+P.at || 0) > (P.why === 'link' ? 1800000 : 120000) || (P.key && !known(P.key))) return null;   // (P.home: the shell's own Stories screen, no story, v268; a link's keep, v297: 30 minutes on the other page)
-      if (P.xr) { P.resume = P.playing; P.playing = false; if (P.landing || P.home) P.picking = true; }
+      if (P.xr) { P.resume = P.why === 'link' && P.room ? undefined : P.playing; P.playing = false; if (P.landing || P.home) P.picking = true; }
       L.back = P;
       return P;
     },

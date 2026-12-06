@@ -4,17 +4,17 @@
 - 25: When the suites run (1.7 KB)
 - 42: Which suite after which change (3.6 KB)
 - 74: Listing the tests and the docs' tools (3.0 KB)
-- 110: The smoke test (`tools/smoke.mjs`) (42.4 KB)
-  - 157: Smoke blocks (25.1 KB)
-  - 234: `--only <words>` and `--block <id>` (1.7 KB)
-  - 253: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 263: The headset bench: testing on the real Quest from the cloud (v232) (10.2 KB)
-- 365: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (9.9 KB)
-- 441: Other tools (20.8 KB)
-- 488: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 497: Known red results on this machine (9.1 KB)
-- 534: Traps for a test writer (7.0 KB)
-- 604: Useful URL hashes and the console (4.8 KB)
+- 110: The smoke test (`tools/smoke.mjs`) (42.9 KB)
+  - 157: Smoke blocks (25.6 KB)
+  - 235: `--only <words>` and `--block <id>` (1.7 KB)
+  - 254: Playwright, SwiftShader and what only a headset shows (0.5 KB)
+  - 264: The headset bench: testing on the real Quest from the cloud (v232) (10.2 KB)
+- 366: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (9.9 KB)
+- 442: Other tools (20.8 KB)
+- 489: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 498: Known red results on this machine (9.1 KB)
+- 535: Traps for a test writer (7.0 KB)
+- 605: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -223,6 +223,7 @@ tablets, iPhone) and `old links`.
 | `studio shows` | under 1 min | shown in AR only, VR only, or on a page |
 | `studio screens` | a few minutes; needs `ffmpeg` | screens and audio players from WebM clips (Chromium has no H.264 or AAC); skipped with `--skip-missing` |
 | `studio paint` | a few minutes | the four brushes, a real pointer drag, Eraser, the 4,000-point limit |
+| `studio links` | under a minute | link cards and `HOST.link` (v297): the address rule's two copies alike and one list's verdicts, refusals (an address, the bench, the performance run), a page's click opening the stories' site (answered by the test), a visitor pressing it with no editing offered, a card added, moved, sized, turned, saved and read back, locked, duplicated; a pretend headset off the origin pressing twice, the session ended with no step-down, the place kept (also across a reload) and Enter AR to continue, `linkend=keep` |
 | `studio examples` | about 4 min | the test example opens read only; the headset's Scene pane |
 | `studio trackers` | about 1 min | a pretend station's trackers (`HOST.collab.trackers` stubbed) |
 | `studio puppet` | two pages, under 2 min | trackers on a rig's bones through `ik.js`, seeded offsets |
