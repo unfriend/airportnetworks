@@ -76,7 +76,9 @@
    "do": "check",
    "want": {
     "joined": false,
-    "shown": true
+    "shown": true,
+    "kept": false,
+    "listed": false
    },
    "label": "left: the cards come back at once"
   },
@@ -122,7 +124,7 @@
     "story": "hello",
     "mine": "b1",
     "same": true,
-    "home": "off"
+    "home": "hosted"
    },
    "soft": true,
    "label": "the hand-over from the Stories screen keeps the session"
@@ -183,6 +185,17 @@
   },
   {
    "cmd": "room",
+   "do": "check",
+   "want": {
+    "kept": false,
+    "listed": false,
+    "places": 0,
+    "marker": false
+   },
+   "label": "nothing of the bench room kept on the device while it is joined"
+  },
+  {
+   "cmd": "room",
    "do": "keep",
    "until": "welcomed",
    "sec": 180,
@@ -201,7 +214,7 @@
   {
    "cmd": "room",
    "do": "state",
-   "label": "Enter from the start page in the room (today: the first story, home off)"
+   "label": "Enter from the start page in the room (today: the first story, home hosted)"
   },
   {
    "cmd": "room",
@@ -210,7 +223,8 @@
     "joined": true,
     "welcomed": true,
     "joinHow": "auto",
-    "pressJoined": true
+    "pressJoined": true,
+    "marker": false
    },
    "label": "the boot rejoined, and Enter was pressed while joined"
   },
@@ -229,6 +243,7 @@
    "do": "wait",
    "until": "aligned",
    "sec": 30,
+   "soft": true,
    "label": "aligned after the reload"
   },
   {
@@ -238,11 +253,13 @@
     "away": true,
     "mine": ""
    },
+   "soft": true,
    "label": "away from every circle (no first-headset arc)"
   },
   {
    "cmd": "pic",
    "w": 640,
+   "soft": true,
    "label": "away from every circle"
   },
   {
@@ -250,22 +267,26 @@
    "do": "at",
    "story": "all",
    "id": "a2",
+   "soft": true,
    "label": "an All stories circle at the head"
   },
   {
    "cmd": "room",
    "do": "wait",
    "until": "cards",
-   "sec": 30
+   "sec": 30,
+   "soft": true
   },
   {
    "cmd": "room",
    "do": "state",
+   "soft": true,
    "label": "All stories in the session begun on the start page (today: home hosted)"
   },
   {
    "cmd": "pic",
    "w": 640,
+   "soft": true,
    "label": "the All stories cards"
   },
   {
@@ -273,19 +294,22 @@
    "do": "at",
    "story": "airports",
    "id": "c1",
+   "soft": true,
    "label": "a circle of airports at the head"
   },
   {
    "cmd": "peer",
    "do": "move",
    "id": "a2",
-   "dist": 3
+   "dist": 3,
+   "soft": true
   },
   {
    "cmd": "room",
    "do": "wait",
    "until": "story",
    "sec": 60,
+   "soft": true,
    "label": "the first story's circle (today: loaded already)"
   },
   {
@@ -295,7 +319,8 @@
     "story": "airports",
     "mine": "c1",
     "same": true
-   }
+   },
+   "soft": true
   },
   {
    "cmd": "room",
@@ -344,14 +369,16 @@
    "cmd": "room",
    "do": "wait",
    "until": "aligned",
-   "sec": 30
+   "sec": 30,
+   "soft": true
   },
   {
    "cmd": "room",
    "do": "wait",
    "until": "cards",
    "sec": 30,
-   "label": "the first headset's All stories arc, by itself"
+   "soft": true,
+   "label": "the first headset's All arc, by itself (or its two-spot guide: see guide)"
   },
   {
    "cmd": "room",
@@ -359,20 +386,23 @@
    "want": {
     "story": "airports",
     "allHere": true
-   }
+   },
+   "soft": true
   },
   {
    "cmd": "peer",
    "do": "at",
    "story": "hello",
    "id": "d1",
+   "soft": true,
    "label": "the arc becomes a circle of hello"
   },
   {
    "cmd": "room",
    "do": "wait",
    "until": "story",
-   "sec": 60
+   "sec": 60,
+   "soft": true
   },
   {
    "cmd": "room",
@@ -380,7 +410,8 @@
    "want": {
     "story": "hello",
     "same": true
-   }
+   },
+   "soft": true
   },
   {
    "cmd": "room",

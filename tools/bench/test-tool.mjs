@@ -352,7 +352,7 @@ try {
   // ---- SPEC 32.5: a plan cut after a reload in the middle, the part after it held until the headset has reloaded
   await step('run rooms: cut after the reload into two jobs, the second held until the first is done and its headset, reloaded, asks again', async () => {
     const d = tool(['run', 'rooms', '--dry']);
-    ok(d.code === 0 && /^job 1 of 2: 27 steps, 3 pictures, view asis/m.test(d.out) && /^job 2 of 2: 32 steps, 3 pictures, view asis/m.test(d.out) && /room keep, reload$/m.test(d.out) && /held: sent once job 1 is done/.test(d.out), '--dry shows the cut and the hold (' + d.out.slice(0, 300) + ')');
+    ok(d.code === 0 && /^job 1 of 2: 28 steps, 3 pictures, view asis/m.test(d.out) && /^job 2 of 2: 32 steps, 3 pictures, view asis/m.test(d.out) && /room keep, reload$/m.test(d.out) && /held: sent once job 1 is done/.test(d.out), '--dry shows the cut and the hold (' + d.out.slice(0, 300) + ')');
     ok(tool(['run', 'rooms', '--no-wait']).code === 1, '--no-wait refused for a plan cut at a reload');
     for (const m of ['https://main.lab.lbi-netmed.com', 'https://Stories.LBI-netmed.com/']) {
       const r = tool(['run', 'rooms', '--dry'], { NOTES_RELAY: m });

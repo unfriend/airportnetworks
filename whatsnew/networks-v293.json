@@ -4,7 +4,7 @@
   "new": [
     "Nothing you can see or hear has changed, in any story, on the Stories screen or in the studio.",
     "The test headset on the bench can now try shared rooms by itself: it makes a short-lived room of its own, joins it, and forgets it when the test ends.",
-    "Such a test room is never listed, never kept on the device and never joined again by a headset someone wears."
+    "Such a test room is never listed, never kept on the device except for the few seconds between a test's keep and its reload, and never joined again by a headset someone wears."
   ],
   "test": [
     "In a headset, join a shared room from the menu, then leave it: the Stories cards come back as before.",

@@ -4,17 +4,17 @@
 - 25: When the suites run (1.7 KB)
 - 42: Which suite after which change (3.6 KB)
 - 74: Listing the tests and the docs' tools (3.0 KB)
-- 110: The smoke test (`tools/smoke.mjs`) (37.6 KB)
+- 110: The smoke test (`tools/smoke.mjs`) (38.2 KB)
   - 157: Smoke blocks (23.7 KB)
   - 234: `--only <words>` and `--block <id>` (1.7 KB)
   - 253: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 263: The headset bench: testing on the real Quest from the cloud (v232) (6.8 KB)
-- 331: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (8.4 KB)
-- 400: Other tools (20.8 KB)
-- 447: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 456: Known red results on this machine (8.8 KB)
-- 492: Traps for a test writer (5.9 KB)
-- 551: Useful URL hashes and the console (4.8 KB)
+  - 263: The headset bench: testing on the real Quest from the cloud (v232) (7.4 KB)
+- 336: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (8.4 KB)
+- 405: Other tools (20.8 KB)
+- 452: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 461: Known red results on this machine (8.8 KB)
+- 497: Traps for a test writer (5.9 KB)
+- 556: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -317,10 +317,15 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   them after the studio section, about 29 minutes in all); Chromium runs with a fake microphone
   (`--use-fake-ui-for-media-stream`, `--use-fake-device-for-media-stream`) for the replay round's note. After touching
   `bench.js`, `perfrun.js`'s counts or `HOST.xr.benchShift`.
-- `node tools/bench/test.mjs --only rooms` (v293, about 2 minutes, a relay of its own with `--bench`; only with `--only`,
-  the whole test does not run it): a bench room on a pretend Quest in AR, the shortened rooms plan through `bench.mjs run`
-  and the guarantees of `tools/bench/SPEC.md` 32.8 (nothing kept after a job, a killed job swept by the next page with no
-  bench mode, codes refused, a relay restart, an ordinary room untouched, the password counted 0). After touching
+- `node tools/bench/test.mjs --only rooms` (v293, about 4 minutes, a relay of its own with `--bench` and `--bench-expire
+  20`; only with `--only`, the whole test does not run it): a bench room on a pretend Quest in AR, `bench/plans/rooms.json`
+  as shipped through `bench.mjs run` (every step run, its soft failures listed) and the guarantees of `tools/bench/SPEC.md`
+  32.8 (nothing kept after a job, a failed and a cancelled job's end leaving the room by itself (`roomEnd`), a killed job
+  swept by the next page with no bench mode, a kept room whose next job never comes dropped at its marker's end, codes
+  refused, the page pretending the main site refused, a relay restart, an ordinary room untouched, the redactor, the
+  password counted 0). The safety layers that each stand behind another (`localRooms()`'s filter behind the boot's sweep,
+  `closed(4004)`'s branch and `revive()`'s guard behind each other, `roomDrop`'s marker removal behind `bench.forget`'s)
+  are proved together, not one by one. After touching
   `bench.js`'s room or peer steps, `shared.js`'s bench lines, the boot's sweep or `index.html`'s marker block.
 - `node tools/notes/test.mjs [--shots dir]` (Playwright, about 2.5 minutes, its own two relays: one with `--bench`, one
   without) is the notebook's: the replay snapshot's fields and every refusal, a note carrying it, `devReplay` off

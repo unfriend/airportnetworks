@@ -2113,6 +2113,8 @@
       if (x.status === 429) { C.rejoining = false; log('rejoin: relay busy', { code: r.code }); setTimeout(() => rejoin('again'), 60000); return; }
       if (x.status === 401) { C.rejoining = false; log('rejoin: the relay wants its password', { code: r.code }); return; }   // (again once it is given: authResume)
       // (R1: a bench room gone (410), or a bench copy whose room the relay no longer has: forgotten, never made again)
+      // (fixer: an ordinary copy whose code a bench room had since: kept, never joined by itself, as a code now another's)
+      if (x.status === 410 && !benchIs(r.code)) { C.rejoining = false; notMine(r.code); return; }
       if (x.status === 410 || (benchIs(r.code) && !(x.ok && x.j && x.j.bench))) { C.rejoining = false; benchForget(r.code, 'rejoin: bench room gone'); return; }
       const there = x.ok && x.j && x.j.keys && x.j.keys.rid ? x.j.keys.rid.v : '';
       if (there && there !== r.rid) { C.rejoining = false; notMine(r.code); return; }

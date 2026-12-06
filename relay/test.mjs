@@ -2253,11 +2253,12 @@ async function benchRoomSteps(rq, H, T, PASS) {
       const b = (await ask(B, { hs: HSR, version: FMT })).json().code, m = wsAt(B, b, 'bench-' + HSR, true);
       ok(!!(await m.next(is('welcome'))), 'a member joins the next one');
       // (builder B: a bench room takes only a socket that says bench=1, and such a socket no ordinary room)
+      // (fixer: each close waited for 3 s at most, so a relay without the rule fails here instead of hanging)
       const w0 = wsAt(B, b, 'worn1'), e0 = await w0.next(is('error'));
-      await w0.done;
+      await w0.closedIn(3000);
       const w1 = wsAt(B, ord, 'bench-x', true), e1 = await w1.next(is('error'));
-      await w1.done;
-      ok(e0 && e0.code === 'bench' && w0.closed.code === 4004 && e1 && e1.code === 'bench' && w1.closed.code === 4004, 'a socket without bench=1 to a bench room, and one with it to an ordinary room: error bench, closed 4004 (' + JSON.stringify([e0, w0.closed, e1, w1.closed]) + ')');
+      await w1.closedIn(3000);
+      ok(e0 && e0.code === 'bench' && w0.closed && w0.closed.code === 4004 && e1 && e1.code === 'bench' && w1.closed && w1.closed.code === 4004, 'a socket without bench=1 to a bench room, and one with it to an ordinary room: error bench, closed 4004 (' + JSON.stringify([e0, w0.closed, e1, w1.closed]) + ')');
       m.send(hello);
       const e = await m.next(is('error'), 7000);
       await m.closedIn(2000);

@@ -291,6 +291,10 @@ export function parseProgress(b) {
   if (!isObj(b) || typeof b.hs !== 'string' || !(HS.test(b.hs) || b.hs === 'adb')) return { error: 'hs: the headset\'s id' };
   return { hs: b.hs, step: Number.isInteger(b.step) ? b.step : -1, of: Number.isInteger(b.of) ? b.of : 0, note: typeof b.note === 'string' ? b.note.slice(0, 200) : '' };
 }
+// (R1, SPEC 32.3: what a job's end did with its bench room: { kept: true } after room keep and reload, else what went and
+// what of it was still on the page; short words only, never a code or a line)
+const words = v => (Array.isArray(v) ? v.filter(x => typeof x === 'string' && /^[a-z]{1,12}$/.test(x)).slice(0, 8) : []);
+const roomEnd = e => (e.kept === true ? { kept: true } : { went: words(e.went), held: words(e.held) });
 export function parseResult(b) {
   if (!isObj(b) || typeof b.hs !== 'string' || !(HS.test(b.hs) || b.hs === 'adb')) return { error: 'hs: the headset\'s id' };
   if (typeof b.ok !== 'boolean') return { error: 'ok: true or false' };
@@ -299,7 +303,7 @@ export function parseResult(b) {
   if (b.report !== undefined && b.report !== null && !isObj(b.report)) return { error: 'report: an object' };
   if (b.view !== undefined && b.view !== null && !isObj(b.view)) return { error: 'view: an object' };
   if (b.stale !== undefined && typeof b.stale !== 'string') return { error: 'stale: a string' };
-  return { result: { hs: b.hs, ok: b.ok, why: String(b.why || '').slice(0, 300), ...(b.stale ? { stale: b.stale.slice(0, 200) } : {}), t0: num(b.t0, 0, 1e14) ? b.t0 : 0, t1: num(b.t1, 0, 1e14) ? b.t1 : 0, steps: b.steps || [], report: b.report || null, view: b.view || null } };
+  return { result: { hs: b.hs, ok: b.ok, why: String(b.why || '').slice(0, 300), ...(b.stale ? { stale: b.stale.slice(0, 200) } : {}), t0: num(b.t0, 0, 1e14) ? b.t0 : 0, t1: num(b.t1, 0, 1e14) ? b.t1 : 0, steps: b.steps || [], report: b.report || null, view: b.view || null, ...(isObj(b.roomEnd) ? { roomEnd: roomEnd(b.roomEnd) } : {}) } };
 }
 // (SPEC 26.4: a phone's helper attaches its battery and thermal rows as phone, vrapi null)
 export function parseAdb(b) {

@@ -41,15 +41,15 @@
   - 2120: Run logs (*Record a run*) (7.0 KB)
   - 2185: Reading notes in a headset (v148) (2.4 KB)
 - 2211: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2341: The headset bench (`HOST.bench`, `bench.js`, v232) (25.3 KB)
-- 2575: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2619: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2684: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2728: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2815: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2881: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2989: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3080: From CLAUDE.md (6.1 KB)
+- 2341: The headset bench (`HOST.bench`, `bench.js`, v232) (25.8 KB)
+- 2579: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2623: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2688: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2732: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2819: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2885: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2993: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3084: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -2398,7 +2398,11 @@ how the shell does it.
   `shared.js` joins no room by itself (`benchBars()`: no `rejoin`, no join by place, not the address's `#s=`, whose code
   `HOST.collab.bench.skipped()` gives once). `held` / `in a shared room` remains only for the moment before; a room
   joined during a job fails it (`a shared room was joined`) and is left as the job ends; the room is never told
-  anything, no room key, no `FORMAT` change, nothing in `state()`. The adb helper's `open` reloads an open page of the
+  anything, no room key, no `FORMAT` change, nothing in `state()`. The one exception since v293 (R1, `tools/bench/SPEC.md`
+  32): a job's own bench room, made by its `peer make` on a relay with `--bench` (never the main site's), the only code
+  bench mode lets past these bars (`HOST.bench.allows`); it is left on purpose and forgotten at every job end (the result's
+  `roomEnd`), except across a `room keep` and the `reload` after it, and swept at the top of every `shared.js` boot when
+  bench mode is not on (`bench/plans/rooms.json`, run only by hand: `node tools/bench/bench.mjs run rooms`). The adb helper's `open` reloads an open page of the
   site at the bench address through DevTools (an `am start` to the same page with another hash changed nothing). A job refuses while the performance run is on, and the bench does not ask then;
   the performance run's `start()` refuses while a job runs (`HOST.bench.hold()`).
 - **Holds while a job runs** (`hold()`, beside the performance run's in `index.html`): no slideshow stop, no Repeat
