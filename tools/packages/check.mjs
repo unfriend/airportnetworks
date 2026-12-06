@@ -7,6 +7,8 @@
 // usage (from the repository root): node tools/packages/check.mjs packages/<key> [--build] [--load] [--shots <dir>] [--phone]
 // One line per finding (FAIL or warn), then a summary; exits 1 on any failure. --load needs Playwright with Chromium,
 // as the smoke test does (PLAYWRIGHT_MODULE, or `playwright` from node_modules).
+// node tools/packages/check.mjs --link <address>: what the shell's link gate (HOST.link, v297) says of an address: ok, or why
+// it is refused (exits 1 then).
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
@@ -16,6 +18,42 @@ import { fileURLToPath } from 'url';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
 const ARGS = process.argv.slice(2), opt = n => { const i = ARGS.indexOf(n); return i >= 0 ? ARGS[i + 1] : null; };
+// The shell's link gate's address rule (v297): the lines between the link-rule marks are the same text as index.html's
+// HOST.link (the smoke block 'studio links' compares the two and tests both against one list). A story opens an address
+// only through HOST.link (window.open is refused below); an address written in a call of it is checked by this rule
+// instead of the other-origin rule.
+// link-rule:start (the same lines in index.html, HOST.link, and tools/packages/check.mjs; trimmed, the smoke compares them)
+const LINK_MAX = 2000;
+const linkSecret = n => {
+  const raw = String(n), w = raw.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  if (raw.toLowerCase().startsWith('x-amz-')) return true;
+  return w.some(x => /^(key|keys|sig|auth|pass|pwd|jwt|otp)$/.test(x) || /(token|secret|signature|passwd|password|apikey|accesskey|privatekey|secretkey|authkey|sessionkey|credentials?)$/.test(x));
+};
+function linkWhy(to) {
+  const s = typeof to === 'string' ? to : '';
+  if (!s) return 'no address';
+  if (s.length > LINK_MAX) return 'longer than 2,000 characters';
+  if (/[\s\\\u0000-\u001f\u007f]/.test(s)) return 'a space or a control character in it';
+  if (!/^https:\/\/[^/?#]/i.test(s)) return 'not an https:// address';
+  let u;
+  try { u = new URL(s); } catch (e) { return 'not an address'; }
+  if (u.protocol !== 'https:' || !u.hostname) return 'not an https:// address';
+  if (u.username || u.password || /^https:\/\/[^/?#]*@/i.test(s)) return 'a name or password in it';
+  for (const part of [u.search.slice(1), u.hash.slice(1)]) {
+    for (const kv of part.split('&')) {
+      let n = kv.split('=')[0];
+      try { n = decodeURIComponent(n.replace(/\+/g, ' ')); } catch (e) { /* as written */ }
+      if (n && linkSecret(n)) return 'a parameter named like a password, key or token';
+    }
+  }
+  return '';
+}
+// link-rule:end
+if (ARGS[0] === '--link') {
+  const why = linkWhy(ARGS[1] || '');
+  console.log(why ? 'refused: ' + why : 'ok');
+  process.exit(why ? 1 : 0);
+}
 const dirArg = ARGS.find((a, i) => !a.startsWith('--') && !['--shots'].includes(ARGS[i - 1]));
 if (!dirArg) { console.log('usage: node tools/packages/check.mjs packages/<key> [--build] [--load] [--shots <dir>] [--phone]'); process.exit(1); }
 const base = path.resolve(dirArg), name = path.basename(base), rel = path.relative(process.cwd(), base), show = !rel ? '.' : rel.startsWith('..') ? base : rel;
@@ -153,6 +191,9 @@ const RULES = [
   [/\bHOST\.start\s*\(/, 'HOST.start: from inside a story, HOST.go(key)'],
   [/\bbuttons\s*\[\s*4\s*\]/, 'reads buttons[4] (A or X): the spaceship\'s boost'],
   [/\beval\s*\(|\bnew\s+Function\s*\(/, 'eval or new Function outside the engine\'s own peek'],
+  // (v297) an address opens only through the shell's gate, HOST.link: https only, no secrets in it, nothing on the bench, a
+  // headset's session ended and its place kept
+  [/\b(?:window|self|globalThis|top|parent)\.open\s*\(/, 'window.open: a story opens an address only through the shell\'s HOST.link(address)'],
   // (v268) HOST.loading.wrap takes a frame loop marked .shell = true as the shell's own (home.js): no chime, no fade, the
   // story never counted as built. Only the shell's home.js marks one so
   [/\.shell\s*=(?!=)\s*true\b|\[\s*['"]shell['"]\s*\]\s*=(?!=)\s*true\b/, 'sets .shell = true: only the shell\'s own Stories screen (home.js) marks its frame loop so (HOST.loading.wrap would take the story\'s loop for the shell\'s)'],
@@ -213,7 +254,10 @@ for (const r of served.filter(r => /\.m?js$/i.test(r))) {
   const lines = code.replace(PEEK, m => ' '.repeat(m.length)).split('\n');
   lines.forEach((l, i) => { for (const [re, why] of RULES) if (re.test(l)) fail(`${where}:${i + 1}`, why); });
   for (const [at, what] of hookMoves(code)) fail(`${where}:${code.slice(0, at).split('\n').length}`, `a draw hook moves the camera it is handed (${what}): in a headset that is an eye, and the scene would stick to the head; read camera.matrixWorld`);
+  // (v297: an address written in a call of HOST.link is a link, not a load: the link rule checks it)
+  const linked = new Set([...src.matchAll(/\bHOST\.link\s*\(\s*(['"`])([^'"`\n]*)\1/g)].map(m => m[2]));
   for (const [s, ln] of strs) {
+    if (linked.has(s)) { const why = linkWhy(s); if (why) fail(`${where}:${ln}`, `HOST.link with an address the shell's gate refuses: ${why}`); continue; }
     const m = /\b(?:https?|wss?):\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+/i.exec(s) || /^\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+/i.exec(s);
     if (m && !W3.test(m[0])) fail(`${where}:${ln}`, `an address on another origin (${m[0]}): a package loads only its own files (HOST.pkgUrl)`);
   }

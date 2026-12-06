@@ -4689,7 +4689,7 @@ async function refreshFiles(changed) {
   } catch (e) {   }
   dirty();
 }
-const LIMITS = { o: 300, c: 100, s: 60, x: 100, g: 50, p: 200, e: 100, v: 20, d: 50, q: 50, n: 2 };
+const LIMITS = { o: 300, c: 100, s: 60, x: 100, g: 50, p: 200, e: 100, v: 20, d: 50, q: 50, n: 2, k: 20 };
 function readLayout(j) {
   const out = { items: [], bad: 0, texBad: 0, playBad: 0, seqBad: 0, sendBad: 0, streamBad: 0, at: 0, by: '', settings: normSettings() };
   if (!j || typeof j !== 'object') return out;
@@ -4700,7 +4700,7 @@ function readLayout(j) {
   if (S) out.settings = S; else out.bad++;
   const ids = new Set();
   let keys = 0, ppts = 0, evs = 0, streams = 0;
-  for (const [kind, list] of [['o', j.objects], ['c', j.cubes], ['s', j.sounds], ['x', j.cuts], ['g', j.groups], ['p', j.shapes], ['e', j.empties], ['v', j.screens], ['d', j.paintings], ['q', j.sequences], ['n', j.networks]]) {
+  for (const [kind, list] of [['o', j.objects], ['c', j.cubes], ['s', j.sounds], ['x', j.cuts], ['g', j.groups], ['p', j.shapes], ['e', j.empties], ['v', j.screens], ['d', j.paintings], ['q', j.sequences], ['n', j.networks], ['k', j.links]]) {
     if (list === undefined) continue;
     if (!Array.isArray(list)) { out.bad++; continue; }
     let n = 0;
@@ -4758,6 +4758,7 @@ function layoutOut() {
   if (P.some(it => it.kind === 'q')) L.sequences = P.filter(it => it.kind === 'q').map(it => Object.assign({ id: it.id }, it.rec));
   if (P.some(it => it.kind === 'd')) L.paintings = P.filter(it => it.kind === 'd').map(it => Object.assign({ id: it.id }, it.rec));
   if (P.some(it => it.kind === 'v')) L.screens = P.filter(it => it.kind === 'v').map(it => { const r = Object.assign({ id: it.id }, it.rec); delete r.play; return r; });
+  if (P.some(it => it.kind === 'k')) L.links = list('k');
   L.settings = Object.assign({}, STU.settings);
   return L;
 }
@@ -8137,6 +8138,7 @@ function norm(kind, x, id) {
   }
   if (kind === 'v') return normScreen(x, P, has, name, one);
   if (kind === 'd') return normPainting(x, P, has, name, one);
+  if (kind === 'k') return normLink(x, P, has, name, one);
   return null;
 }
 function showsOf(x, r) {
@@ -8161,11 +8163,11 @@ function quatOf(a) {
   if (!v || n < 1e-6) return null;
   return (Math.abs(n - 1) > 2e-3 ? v.map(c => c / n) : v).map(c => nz(r4(c)));
 }
-const KIND_NAME = { o: 'object', c: 'trigger cube', s: 'sound', x: 'cut-out', g: 'group', p: 'shape', e: 'empty', v: 'screen', d: 'painting', q: 'sequence', n: 'network' };
-const KIND_PLURAL = { o: 'objects', c: 'trigger cubes', s: 'sounds', x: 'cut-outs', g: 'groups', p: 'shapes', e: 'empties', v: 'screens', d: 'paintings', q: 'sequences', n: 'networks' };
-const GROUP_KINDS = ['o', 's', 'c', 'p', 'e', 'v', 'd'], GROUP_ITEMS = 760;
+const KIND_NAME = { o: 'object', c: 'trigger cube', s: 'sound', x: 'cut-out', g: 'group', p: 'shape', e: 'empty', v: 'screen', d: 'painting', q: 'sequence', n: 'network', k: 'link card' };
+const KIND_PLURAL = { o: 'objects', c: 'trigger cubes', s: 'sounds', x: 'cut-outs', g: 'groups', p: 'shapes', e: 'empties', v: 'screens', d: 'paintings', q: 'sequences', n: 'networks', k: 'link cards' };
+const GROUP_KINDS = ['o', 's', 'c', 'p', 'e', 'v', 'd', 'k'], GROUP_ITEMS = 760;
 const FOLLOW_KINDS = ['o', 'p', 'e'];
-const SHOWS_KINDS = ['o', 's', 'p', 'e', 'v', 'd'];
+const SHOWS_KINDS = ['o', 's', 'p', 'e', 'v', 'd', 'k'];
 const SHAPE_PRIMS = ['cube', 'sphere', 'cylinder', 'plane'], SHAPE_KINDS = SHAPE_PRIMS.concat(['goggles']);
 const SHAPE_SIZE = { cube: [0.5, 0.5, 0.5], sphere: [0.5, 0.5, 0.5], cylinder: [0.5, 1, 0.5], plane: [1, 1, 0.01], goggles: [0.18, 0.09, 0.1] }, SHAPE_COL = '#c9d1dc';
 const BOX1 = new THREE.BoxGeometry(1, 1, 1), HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
@@ -8227,6 +8229,11 @@ function makeItem(id, kind) {
     it.holder = it.look.body;
     it.look.hit.userData.id = it.look.bar.userData.id = id;
     GL.edit.add(it.look.deco); GL.items.add(it.look.bar);
+  } else if (kind === 'k') {
+    it.look = linkLook(id);
+    it.holder = it.look.body;
+    it.look.hit.userData.id = id;
+    GL.edit.add(it.look.deco);
   } else if (kind === 'd') {
     it.look = paintLook(id);
     it.holder = it.look.body;
@@ -8252,7 +8259,7 @@ function removeItem(id) {
   if (!it) return;
   STU.items.delete(id); STU.rev++;
   if (it.kind === 'o') { mirDrop(it); dropModel(it); libRelease(it.E, id); it.grey.group.parent && it.grey.group.parent.remove(it.grey.group); it.grey.drop(); }
-  else { if (it.kind === 'v') screenDrop(it); if (it.kind === 'd') paintDrop(it); it.look.drop(); for (const k of ['deco', 'ring', 'link']) if (it.look[k]) GL.edit.remove(it.look[k]); }
+  else { if (it.kind === 'v') screenDrop(it); if (it.kind === 'd') paintDrop(it); if (it.kind === 'k') linkDrop(it); it.look.drop(); for (const k of ['deco', 'ring', 'link']) if (it.look[k]) GL.edit.remove(it.look[k]); }
   if (it.kind === 's') emitStop(it, true);
   if (it.kind === 'n') netDrop(it);
   if (it.tick) { GL.edit.remove(it.tick); it.tick.userData.drop(); }
@@ -8284,7 +8291,7 @@ function poseOf(it) {
   else if (it.kind === 'c') { _pq.setFromAxisAngle(_yUp, r.yaw); _ps.fromArray(r.size); }
   else if (it.kind === 'x') cutPose(it, _pp, _pq, _ps);
   else if (it.kind === 'p') { _pq.fromArray(r.q); _ps.fromArray(r.size); }
-  else if (it.kind === 'v') { _pq.fromArray(r.q); _ps.setScalar(r.w); }
+  else if (it.kind === 'v' || it.kind === 'k') { _pq.fromArray(r.q); _ps.setScalar(r.w); }
   else if (it.kind === 'd') { _pq.fromArray(r.q); _ps.setScalar(r.s); }
   else if (it.kind === 'e') { _pq.fromArray(r.q); _ps.set(1, 1, 1); }
   else { _pq.identity(); _ps.set(1, 1, 1); }
@@ -8306,6 +8313,7 @@ function applyRec(it, was, glide) {
   else if (it.kind === 'x') it.look.name.userData.set('✂ ' + tagName(r), it.look.col, 0.075);
   else if (it.kind === 'p') it.look.set(r);
   else if (it.kind === 'v') screenRec(it, was);
+  else if (it.kind === 'k') linkRec(it, was);
   else if (it.kind === 'd') paintRec(it, was);
   else if (it.kind === 'e') it.look.name.userData.set(tagName(r), it.look.col, 0.07);
   else {
@@ -8851,7 +8859,7 @@ function itemsStep(dt, now) {
     if (L0.poses) poseStep(it, now, clockS);
     if (PRF.on) pp += performance.now() - p0;
     if (it.kind === 'd') { const vis = it.shown || (editing && heldHere(it)); it.hid = editing && !vis; it.a = vis ? 1 : 0; }
-    else if (editing && (it.kind === 'o' || it.kind === 'p' || it.kind === 'v')) { it.hid = !it.shown && !heldHere(it); it.a = it.hid ? 0 : 1; }
+    else if (editing && (it.kind === 'o' || it.kind === 'p' || it.kind === 'v' || it.kind === 'k')) { it.hid = !it.shown && !heldHere(it); it.a = it.hid ? 0 : 1; }
     else {
       const tgt = it.kind === 'x' ? (editing && !cutsHid(it) ? 1 : 0) : it.kind === 'c' || it.kind === 'e' ? (editing ? 1 : 0) : it.shown ? 1 : 0;
       it.hid = false; it.a = approach(it.a, tgt, fade); aDone = it.a === tgt;
@@ -8916,6 +8924,7 @@ function itemsStep(dt, now) {
   if (L0.groups) groupsStep(editing);
   q = pA('items: groups', q);
   if (L0.screens) screensStep(editing, now, dt);
+  if (L0.screens) linksStep(editing, now);
   q = pA('items: screens', q);
   if (L0.edit) editStep(editing);
   q = pA('items: edit looks (outlines, links, ticks)', q);
@@ -9104,7 +9113,7 @@ function itemTopInto(it, out, mid) {
     out.set((_sb.min.x + _sb.max.x) / 2, mid ? (_sb.min.y + _sb.max.y) / 2 : Math.max(_sb.min.y, _sb.max.y), (_sb.min.z + _sb.max.z) / 2);
   } else if (it.kind === 'c') out.set(it.holder.position.x, it.holder.position.y + (mid ? 0 : it.holder.scale.y / 2), it.holder.position.z);
   else if (it.kind === 'p') { const b = shapeBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
-  else if (it.kind === 'v') { const b = screenBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
+  else if (it.kind === 'v' || it.kind === 'k') { const b = it.kind === 'k' ? linkBox(it, _sb) : screenBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
   else if (it.kind === 'd') { const b = paintBox(it, _sb); out.set((b.min.x + b.max.x) / 2, mid ? (b.min.y + b.max.y) / 2 : b.max.y, (b.min.z + b.max.z) / 2); }
   else if (it.kind === 'e') { if (it.holder.matrixAutoUpdate) out.copy(it.holder.position); else out.setFromMatrixPosition(it.holder.matrix); out.y += mid ? 0 : 0.2; }
   else if (it.kind === 'x') { out.copy(it.holder.position); if (!mid) out.y += cutHalfHeight(it); }
@@ -9678,7 +9687,7 @@ function itemAct(act, v, id) {
 function turnAbout(it, q) {
   if (it.kind === 'x') { cutTurn(it); return; }
   if (it.kind === 'g') { groupMove(groupBase(it), new THREE.Vector3(), Math.PI / 2, 1, true); return; }
-  if (it.kind === 'p' || it.kind === 'e' || it.kind === 'v' || it.kind === 'd') { setRec(it.id, { q: _tq2.copy(q).multiply(_pq.fromArray(it.rec.q)).normalize().toArray() }); return; }
+  if (it.kind === 'p' || it.kind === 'e' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k') { setRec(it.id, { q: _tq2.copy(q).multiply(_pq.fromArray(it.rec.q)).normalize().toArray() }); return; }
   if (it.kind !== 'o') { if (it.kind === 'c') setRec(it.id, { yaw: it.rec.yaw + Math.PI / 2 }); return; }
   const b = objBox(it), mid = b ? b.getCenter(new THREE.Vector3()) : new THREE.Vector3().fromArray(it.rec.p);
   const nq = _tq2.copy(q).multiply(_pq.fromArray(it.rec.q)).normalize(), p = new THREE.Vector3().fromArray(it.rec.p).sub(mid).applyQuaternion(q).add(mid);
@@ -9742,7 +9751,7 @@ function roomState() {
   if (STU.bt) s.bt = STU.bt;
   return (RSM.s = s);
 }
-const ITEM_KEY = /^[ocsxgpevdqn]\.[a-z0-9]{6}$/;
+const ITEM_KEY = /^[ocsxgpevdqnk]\.[a-z0-9]{6}$/;
 const stationId = () => { try { const st = HOST.collab && HOST.collab.live && HOST.collab.live(); return st && st.story === XR_HERE ? String(st.id || '') : ''; } catch (e) { return ''; } };
 function collabApply(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return;
@@ -9753,12 +9762,12 @@ function collabApply(v) {
   if (ok && (v.scene !== STU.scene || (moved && fresh))) openScene(v.scene, fresh ? 'fresh' : 'room', true);
   else if (items && STU.write && STU.fresh) STU.write = false;
   if (!fresh || items || v.settings !== undefined) { const S = normSettings(v.settings); if (S) putSettings(S); }
-  const keep = new Set(), n = { o: 0, c: 0, s: 0, x: 0, g: 0, p: 0, e: 0, v: 0, d: 0, q: 0, n: 0 };
+  const keep = new Set(), n = { o: 0, c: 0, s: 0, x: 0, g: 0, p: 0, e: 0, v: 0, d: 0, q: 0, n: 0, k: 0 };
   let evs = 0;
   let sts = 0;
   let keys = 0, ppts = 0;
   for (const k of Object.keys(v)) {
-    const m = /^([ocsxgpevdqn])\.([a-z0-9]{6})$/.exec(k);
+    const m = /^([ocsxgpevdqnk])\.([a-z0-9]{6})$/.exec(k);
     if (!m || keep.has(m[2])) continue;
     const it = STU.items.get(m[2]);
     let rec = n[m[1]] < LIMITS[m[1]] ? norm(m[1], v[k], m[2]) : null;
@@ -10065,12 +10074,13 @@ function groupBox(g, out, solid) {
   if (!BOX1.boundingBox) BOX1.computeBoundingBox();
   GL.items.updateWorldMatrix(true, false);
   _gm.copy(GL.items.matrixWorld).invert();
-  const ms = members(g), objs = solid ? ms.filter(m => m.kind === 'o' || m.kind === 'p' || m.kind === 'v' || m.kind === 'd') : [];
+  const ms = members(g), objs = solid ? ms.filter(m => m.kind === 'o' || m.kind === 'p' || m.kind === 'v' || m.kind === 'd' || m.kind === 'k') : [];
   for (const it of objs.length ? objs : ms) {
     if (it.kind === 's') { out.expandByPoint(soundPoint(it, _gp)); continue; }
     if (it.kind === 'e') { out.expandByPoint(it.holder.position); continue; }
     if (it.kind === 'p') { out.union(shapeBox(it, _gb)); continue; }
     if (it.kind === 'v') { out.union(screenBox(it, _gb)); continue; }
+    if (it.kind === 'k') { out.union(linkBox(it, _gb)); continue; }
     if (it.kind === 'd') { out.union(paintBox(it, _gb)); continue; }
     if (it.kind === 'o' && !it.model) { out.expandByPoint(it.holder.position); out.expandByPoint(_gp.copy(it.holder.position).setY(it.holder.position.y + 0.4)); continue; }
     const t = it.kind === 'o' ? it.proxy : it.holder;
@@ -10124,8 +10134,8 @@ function groupMove(B, t, th, k, write) {
       const p = at(_gpv.fromArray(r.p), it), yaw = r.yaw + th, size = r.size.map(v => lim(v * k, 0.05, 100, it));
       if (write) setRec(it.id, { p: p.toArray(), yaw, size });
       if (it.carry) { it.holder.position.copy(p); it.holder.quaternion.setFromAxisAngle(_gpy, yaw); it.holder.scale.fromArray(size); }
-    } else if (m.kind === 'v') {
-      const p = at(_gpv.fromArray(r.p), it), q = _gpq.clone().multiply(new THREE.Quaternion().fromArray(r.q)).normalize(), w = lim(r.w * k, 0.2, 20, it);
+    } else if (m.kind === 'v' || m.kind === 'k') {
+      const p = at(_gpv.fromArray(r.p), it), q = _gpq.clone().multiply(new THREE.Quaternion().fromArray(r.q)).normalize(), w = lim(r.w * k, 0.2, m.kind === 'k' ? LK_WMAX : 20, it);
       if (write) setRec(it.id, { p: p.toArray(), q: q.toArray(), w });
       if (it.carry) { it.holder.position.copy(p); it.holder.quaternion.copy(q); it.holder.scale.setScalar(w); }
     } else if (m.kind === 'd') {
@@ -10223,7 +10233,7 @@ function gpickEnd() {
   change(() => removeItem(g.id));
 }
 function groupDupWhy(g) {
-  const ms = members(g), need = { o: 0, c: 0, s: 0, x: 0, g: 1, p: 0, e: 0, d: 0 };
+  const ms = members(g), need = { o: 0, c: 0, s: 0, x: 0, g: 1, p: 0, e: 0, v: 0, d: 0, k: 0 };
   if (!ms.length) return 'It has no members here.';
   for (const m of ms) { need[m.kind]++; if (m.kind === 'o') need.x += cutsOn(m.id).length; }
   const k = Object.keys(need).find(q => need[q] && countOf(q) + need[q] > LIMITS[q]);
@@ -10242,7 +10252,7 @@ function duplicateGroup(g) {
       putItem(map.get(m.id), 'o', streamFit(norm('o', Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined, puppet: undefined }))));
       for (const x of cutsOn(m.id)) putItem(map.get(x.id), 'x', norm('x', Object.assign({}, x.rec, { on: map.get(m.id), name: base(x.rec.name), locked: undefined })));
     }
-    for (const m of ms) if (m.kind === 'p' || m.kind === 'e' || m.kind === 'v' || m.kind === 'd') putItem(map.get(m.id), m.kind, streamFit(norm(m.kind, Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined }))));
+    for (const m of ms) if (m.kind === 'p' || m.kind === 'e' || m.kind === 'v' || m.kind === 'd' || m.kind === 'k') putItem(map.get(m.id), m.kind, streamFit(norm(m.kind, Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), locked: undefined, trk: undefined }))));
     const mapL = l => [...new Set(l.map(i => map.get(i) || i))];
     const mapT = l => (l ? l.map(e => Object.assign({}, e, { on: map.get(e.on) || e.on })) : undefined);
     for (const m of ms) if (m.kind === 'c') putItem(map.get(m.id), 'c', streamFit(norm('c', Object.assign({}, m.rec, { name: base(m.rec.name), p: add(m.rec.p), show: mapL(m.rec.show), hide: mapL(m.rec.hide), tex: mapT(m.rec.tex), plays: mapT(m.rec.plays), locked: undefined }))));
@@ -15378,7 +15388,7 @@ function duplicatePainting(it) {
   return nid;
 }
 const SEQ_EV_MAX = 200, SEQ_EV_SCENE = 2000, SEQ_COL = '#46d9ff', SEQ_WHAT = ['clip', 'sound', 'path', 'motion', 'show', 'hide', 'tex', 'seq', 'press', 'send'];
-const SEQ_RUN = ['clip', 'sound', 'path', 'motion'], SEQ_SHOW = ['o', 's', 'p', 'e', 'v', 'd', 'x', 'c'];
+const SEQ_RUN = ['clip', 'sound', 'path', 'motion'], SEQ_SHOW = ['o', 's', 'p', 'e', 'v', 'd', 'x', 'c', 'k'];
 const SEQ = { last: new Map(), nudge: null, opened: -1, t0: 0, log: [], fired: 0, parents: null, rev: -1, texList: [], texRev: -1, page: 0 };
 Object.assign(STU, { qr: new Map(), qOwn: new Map(), qprev: null, qsel: -1, badSeq: 0 });
 const seqNow = () => behNow();
@@ -18713,6 +18723,290 @@ function duplicateNetwork(it) {
   return nid;
 }
 const NET_ADD = 'People become a network: two who linger close get a thread, islands take colours, and a game (its stone pressed) sends a spark along the threads. Pick its stand-ins, stone, board, arch and bench on its card. Who stands close to whom is shared with this room until the next game.';
+const LK_W = 768, LK_H = 480, LK_ASP = LK_H / LK_W, LK_ARM = 8000, LK_SAY = 5000, LK_TITLE = 80, LK_TEXT = 200, LK_WMAX = 4, LK_PIC_MB = 8;
+const LK_COL = '#46d9ff', LK_PICS = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+const LK_COLS = [['#46d9ff', 'Cyan'], ['#ffd166', 'Amber'], ['#7ae582', 'Green'], ['#ff6b9d', 'Pink'], ['#b388ff', 'Violet'], ['#ff8a5c', 'Orange']];
+const LK_DEF = { title: 'Network stories', text: 'Narrated stories about networks, from the airports to the proteins in a cell.', to: 'https://stories.lbi-netmed.com/' };
+const LK_ADD = 'A card like a story\'s that opens a web page when pressed (on a page at once; in a headset, after a second press, leaving the headset view). It starts with the stories\' site: change its words and address on its card.';
+const LK = { armed: new Map(), said: new Map(), draft: null, log: [], list: [], rev: -1, picRev: 0, picPage: 0, picOpen: '' };
+const LKP = new Map();
+const linkRule = to => (HOST.link && HOST.link.why ? HOST.link.why(to) : 'this version of the app cannot open links');
+const lkPicOk = p => okFile(p) && LK_PICS.includes(extOf(p));
+const lkSite = to => { try { return new URL(to).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+const _lkv = new THREE.Vector3(), _lkm = new THREE.Matrix4(), _lko = new THREE.Vector3(1, 1, 1);
+function normLink(x, P, has, name) {
+  const q = has('q') ? quatOf(x.q) : [0, 0, 0, 1];
+  if (!q || (has('w') && !fin(x.w)) || (has('col') && !(typeof x.col === 'string' && /^#[0-9a-f]{6}$/i.test(x.col)))) return null;
+  const txt = (v, n) => (typeof v === 'string' ? words(v.replace(/[\u0000-\u001f\u007f]/g, ' '), n) : '');
+  const r = { name: name('Link card'), p: P, q, w: has('w') ? r2(clamp(x.w, 0.2, LK_WMAX)) : 0.64, title: txt(x.title, LK_TITLE) || 'Link', text: txt(x.text, LK_TEXT),
+    to: typeof x.to === 'string' && !linkRule(x.to) ? x.to : '', col: has('col') ? x.col.toLowerCase() : LK_COL };
+  if (x.pic != null && lkPicOk(x.pic)) r.pic = x.pic;
+  return lockOf(x, showsOf(x, r));
+}
+const linkSub = r => 'Link card · ' + (r.to ? lkSite(r.to) : 'no address yet');
+const LK_PLANE = new THREE.PlaneGeometry(1, LK_ASP), LK_EDGE = new THREE.EdgesGeometry(LK_PLANE);
+const LK_BACKG = (() => { const g = LK_PLANE.clone(), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); return g; })();
+function linkLook(id) {
+  const body = new THREE.Group(), deco = new THREE.Group(), col = LOOKS.colOf(id);
+  const cv = document.createElement('canvas'); cv.width = LK_W; cv.height = LK_H;
+  const tex = scrTex(cv), mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+  const panel = new THREE.Mesh(LK_PLANE, mat), back = new THREE.Mesh(LK_BACKG, mat);
+  back.rotation.y = Math.PI; back.position.z = -0.002;
+  const hit = LOOKS.unseen(new THREE.Mesh(LK_PLANE, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })));
+  const line = LOOKS.batched(new THREE.LineSegments(LK_EDGE, new THREE.LineBasicMaterial({ color: 0xffffff })), 'line'); line.renderOrder = 6; line.visible = false;
+  body.add(panel, back, hit, line);
+  const name = LOOKS.tag(30); deco.add(name);
+  const L = { body, deco, name, panel, back, hit, line, cv, tex, mat, col, sig: '', draws: 0, prev: '', transp: false, lastA: -1,
+    look(o) {
+      line.visible = !!o.editing && (o.hid || o.hot || o.selected);
+      line.material.color.set(col).lerp(new THREE.Color(1, 1, 1), o.selected || o.hot ? 0.6 : 0.1);
+      panel.visible = back.visible = !o.hid && o.a > 0.002;
+      name.visible = !!o.editing && !(o.hot || o.selected);
+      if (Math.abs(o.a - L.lastA) > 1e-3) {
+        L.lastA = o.a;
+        const tr = o.a < 0.999;
+        mat.opacity = o.a;
+        if (tr !== L.transp) { L.transp = tr; mat.transparent = tr; mat.depthWrite = !tr; mat.needsUpdate = true; }
+      }
+    },
+    drop() { for (const m of [mat, hit.material, line.material]) m.dispose(); tex.dispose(); name.userData.drop(); },
+  };
+  return L;
+}
+function linkRec(it, was) {
+  const r = it.rec, L = it.look;
+  L.name.userData.set(tagName(r) + ' · link', L.col, 0.075);
+  L.sig = '';
+  if (r.pic) lkPic(r.pic);
+  if (was && was.to !== r.to) { LK.armed.delete(it.id); LK.said.delete(it.id); }
+}
+function linkDrop(it) { LK.armed.delete(it.id); LK.said.delete(it.id); if (LK.draft && LK.draft.id === it.id) LK.draft = null; }
+function linkBox(it, out) {
+  const w = it.holder.scale.x, h = w * LK_ASP;
+  _lkm.compose(it.holder.position, it.holder.quaternion, _lko);
+  out.makeEmpty();
+  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) out.expandByPoint(_lkv.set(a * w / 2, b * h / 2, 0).applyMatrix4(_lkm));
+  return out;
+}
+function lkPic(path) {
+  const f = STU.fileMap.get(path);
+  if (!f || STU.listing !== 'ok') return null;
+  const key = path + '|' + (f.at || f.url || '');
+  let e = LKP.get(path);
+  if (e && e.key === key) return e;
+  if (e && e.url) URL.revokeObjectURL(e.url);
+  e = { key, state: 'loading', img: null, url: '' };
+  LKP.set(path, e);
+  if ((+f.bytes || 0) > LK_PIC_MB * 1048576) { e.state = 'big'; return e; }
+  const still = () => LKP.get(path) === e;
+  call(fileUrl(path), {}).then(r => r.blob()).then(b => {
+    if (!still()) return;
+    e.url = URL.createObjectURL(b);
+    const im = new Image();
+    im.onload = () => { if (still()) { e.state = 'ready'; e.img = im; LK.picRev++; dirty(); } };
+    im.onerror = () => { if (still()) { e.state = 'failed'; LK.picRev++; dirty(); } };
+    im.src = e.url;
+  }, () => { if (still()) { e.state = 'failed'; LK.picRev++; dirty(); } });
+  return e;
+}
+function linksDispose() { for (const e of LKP.values()) if (e.url) URL.revokeObjectURL(e.url); LKP.clear(); LK.armed.clear(); LK.said.clear(); LK.draft = null; }
+function lkFoot(it, now) {
+  const s = LK.said.get(it.id);
+  if (s && now < s.until) return ['say', s.text];
+  if ((LK.armed.get(it.id) || 0) > now) return ['arm', 'This leaves the headset view: press again'];
+  return it.rec.to ? ['site', lkSite(it.rec.to)] : ['none', 'No address yet'];
+}
+function lkSig(it, now) {
+  const r = it.rec, P = r.pic ? LKP.get(r.pic) : null;
+  return [r.title, r.text, r.to, it.look.prev || r.col, r.pic || '', P ? P.state : '', lkFoot(it, now).join(':')].join('\u0001');
+}
+function lkGlyph(x, cx, cy, s, col, lw) {
+  x.save(); x.strokeStyle = x.fillStyle = col; x.lineWidth = lw; x.lineCap = x.lineJoin = 'round';
+  x.beginPath(); x.moveTo(cx - s * 0.05, cy - s * 0.5); x.lineTo(cx - s * 0.5, cy - s * 0.5); x.lineTo(cx - s * 0.5, cy + s * 0.5); x.lineTo(cx + s * 0.5, cy + s * 0.5); x.lineTo(cx + s * 0.5, cy + s * 0.05); x.stroke();
+  x.beginPath(); x.moveTo(cx - s * 0.05, cy + s * 0.05); x.lineTo(cx + s * 0.55, cy - s * 0.55); x.stroke();
+  x.beginPath(); x.moveTo(cx + s * 0.62, cy - s * 0.62); x.lineTo(cx + s * 0.12, cy - s * 0.62); x.lineTo(cx + s * 0.62, cy - s * 0.12); x.closePath(); x.fill();
+  x.restore();
+}
+function lkDraw(it, now) {
+  const L = it.look, r = it.rec, x = L.cv.getContext('2d'), W = LK_W, H = LK_H, col = L.prev || r.col, F = 76, M = 44;
+  const mix = (k, w) => { const c = new THREE.Color(col).multiplyScalar(k).lerp(new THREE.Color(1, 1, 1), w || 0); return c.getStyle(); };
+  x.setLineDash([]);
+  x.fillStyle = '#0b1422'; x.fillRect(0, 0, W, H);
+  x.fillStyle = col; x.fillRect(0, 0, W - F, 14);
+  x.lineWidth = 6; x.strokeStyle = mix(0.75); x.beginPath(); x.moveTo(3, 3); x.lineTo(W - F, 3); x.lineTo(W - 3, F); x.lineTo(W - 3, H - 3); x.lineTo(3, H - 3); x.closePath(); x.stroke();
+  x.fillStyle = '#04070d'; x.beginPath(); x.moveTo(W - F, 0); x.lineTo(W, 0); x.lineTo(W, F); x.closePath(); x.fill();
+  x.fillStyle = mix(0.85, 0.35); x.beginPath(); x.moveTo(W - F, 0); x.lineTo(W - F, F); x.lineTo(W, F); x.closePath(); x.fill();
+  x.lineWidth = 3; x.strokeStyle = mix(0.4); x.beginPath(); x.moveTo(W - F, 0); x.lineTo(W, F); x.stroke();
+  const P = r.pic ? LKP.get(r.pic) : null, pic = P && P.state === 'ready' && P.img, PS = 196, px = W - M - PS, py = 104;
+  if (pic) {
+    const iw = pic.naturalWidth || pic.width, ih = pic.naturalHeight || pic.height, k = Math.min(iw, ih);
+    x.save(); x.beginPath(); x.rect(px, py, PS, PS); x.clip();
+    try { x.drawImage(pic, (iw - k) / 2, (ih - k) / 2, k, k, px, py, PS, PS); } catch (e) {   }
+    x.restore();
+    x.lineWidth = 2; x.strokeStyle = 'rgba(255,255,255,0.25)'; x.strokeRect(px, py, PS, PS);
+  }
+  const tw = (pic ? px - 28 : W - F - 12) - M;
+  lkGlyph(x, M + 14, 62, 26, col, 4);
+  cvsFit(x, 'LINK', 28, 700, col, M + 44, 72, tw - 44, 20);
+  x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+  let y = 140, f = 58;
+  x.font = `700 ${f}px B612, ${CVS_FONT}`;
+  while (x.measureText(r.title).width > tw && f > 40) { f -= 2; x.font = `700 ${f}px B612, ${CVS_FONT}`; }
+  let T = x.measureText(r.title).width > tw ? cvsWrap(x, r.title, tw) : [r.title];
+  if (T.length > 2) T = [T[0], lkCut(x, T.slice(1).join(' '), tw)];
+  x.fillStyle = '#eef3fa';
+  for (const l of T) { x.fillText(lkCut(x, l, tw), M, y); y += f + 8; }
+  if (r.text) {
+    x.font = `400 28px B612, ${CVS_FONT}`; x.fillStyle = '#a9b8cc';
+    const n = Math.max(1, Math.floor((H - 96 - y) / 38)), ls = cvsWrap(x, r.text, tw);
+    ls.slice(0, n).forEach((l, i) => x.fillText(i === n - 1 && ls.length > n ? lkCut(x, l + ' …', tw) : lkCut(x, l, tw), M, y + 12 + i * 38));
+  }
+  const [k, words2] = lkFoot(it, now), fy = H - 40;
+  x.fillStyle = 'rgba(255,255,255,0.10)'; x.fillRect(M, fy - 46, W - 2 * M, 2);
+  if (k === 'site') { lkGlyph(x, M + 11, fy - 10, 20, '#8aa0bb', 3); cvsFit(x, words2, 28, 400, '#8aa0bb', M + 36, fy, W - 2 * M - 36, 18); }
+  else cvsFit(x, words2, 28, 700, k === 'none' ? '#8aa0bb' : '#ffd166', M, fy, W - 2 * M, 18);
+  L.draws++;
+}
+function lkCut(x, s, w) {
+  if (x.measureText(s).width <= w) return s;
+  let a = 0, b = s.length;
+  while (a < b) { const m = (a + b + 1) >> 1; if (x.measureText(s.slice(0, m) + '…').width <= w) a = m; else b = m - 1; }
+  return s.slice(0, a).trimEnd() + '…';
+}
+function linkPreview(it, hex) { if (it && it.kind === 'k') { it.look.prev = hex || ''; it.look.sig = ''; } }
+function linksStep(editing, now) {
+  if (LK.rev !== STU.rev) { LK.rev = STU.rev; LK.list = []; for (const it of STU.items.values()) if (it.kind === 'k') LK.list.push(it); }
+  for (const [id, t] of LK.armed) if (now > t) LK.armed.delete(id);
+  for (const [id, s] of LK.said) if (now > s.until) LK.said.delete(id);
+  for (const it of LK.list) {
+    const L = it.look;
+    it.fa = it.sa;
+    it.holder.visible = it.a > 0.002 || editing;
+    L.look({ a: it.a, hid: it.hid, editing, hot: editing && STU.hover === it.id, selected: editing && STU.sel === it.id });
+    L.deco.visible = editing && it.holder.visible;
+    if (L.deco.visible) { L.deco.position.copy(it.holder.position); L.deco.quaternion.copy(it.holder.quaternion); L.name.position.set(0, it.holder.scale.x * LK_ASP / 2 + 0.05, 0); decoChk(L); }
+    if (!it.holder.visible) continue;
+    if (it.rec.pic) lkPic(it.rec.pic);
+    const sig = lkSig(it, now);
+    if (sig !== L.sig) { L.sig = sig; lkDraw(it, now); L.tex.needsUpdate = true; }
+  }
+}
+const linkable = it => !!(it && it.kind === 'k' && it.rec && STU.scene && !editOn() && it.shown && !it.notHere && it.holder && it.holder.visible && it.a > 0.5 && APP.mode === 'explore');
+function linkPress(it, c) {
+  if (!linkable(it)) return false;
+  const now = performance.now();
+  LK.said.delete(it.id);
+  if (!it.rec.to) { lkSay(it, 'No address on this card yet', now); return true; }
+  sfxAct('click', 'world', it.holder.getWorldPosition(_lkv).toArray());
+  if (!c) { linkOpen(it); return true; }
+  if ((LK.armed.get(it.id) || 0) >= now) { c.linkGo = it.id; return true; }
+  LK.armed.clear(); LK.armed.set(it.id, now + LK_ARM);
+  buzz(c, 0.3, 20);
+  lkNote(it, 'asked', null);
+  return true;
+}
+function linkRelease(c) {
+  const id = c && c.linkGo;
+  if (!id) return;
+  c.linkGo = '';
+  const it = STU.items.get(id);
+  if (linkable(it) && (LK.armed.get(id) || 0) >= performance.now()) linkOpen(it);
+}
+function linkOpen(it) {
+  LK.armed.delete(it.id);
+  const res = HOST.link ? HOST.link(it.rec.to) : { ok: false, why: 'refused' };
+  lkNote(it, res.ok ? (res.ended ? 'opened, session ended' : 'opened') : 'refused: ' + res.why, res);
+  if (!res.ok) lkSay(it, res.why === 'bench' ? 'Links open nothing on the bench' : res.why === 'address' ? 'This address is refused' : 'The browser did not open it', performance.now());
+  return res;
+}
+function lkSay(it, text, now) { LK.said.set(it.id, { text, until: now + LK_SAY }); }
+function lkNote(it, what, res) { LK.log.push({ id: it.id, what, at: Math.round(performance.now()), why: res ? res.why || '' : '' }); if (LK.log.length > 20) LK.log.shift(); }
+function addLink() {
+  if (!canAdd('k')) return '';
+  const at = frontAt(), id = newId(), c = _lkv;
+  GL.world.updateMatrixWorld(true);
+  if (XR.on && GL.renderer.xr.isPresenting) GL.world.worldToLocal(c.copy(XR.head)); else GL.world.worldToLocal(GL.camera.getWorldPosition(c));
+  const yaw = Math.atan2(c.x - at[0], c.z - at[1]), q = new THREE.Quaternion().setFromAxisAngle(_yUp, yaw).toArray();
+  change(() => putItem(id, 'k', norm('k', Object.assign({ name: nameFor('Link card'), p: [at[0], 1.4, at[1]], q }, LK_DEF))));
+  if (!STU.items.has(id)) return '';
+  select(id);
+  sfxAct('place', 'world', null);
+  return id;
+}
+const lkDraft = it => (LK.draft && LK.draft.id === it.id ? LK.draft : (LK.draft = { id: it.id, title: it.rec.title, text: it.rec.text, to: it.rec.to }));
+function linkInput(id, value) {
+  const it = STU.items.get(STU.sel);
+  if (!it || it.kind !== 'k') return;
+  const D = lkDraft(it), was = linkRule(D.to.trim()) + '|' + (D.title !== it.rec.title || D.text !== it.rec.text || D.to !== it.rec.to);
+  if (id === 'stuLinkTitle') D.title = String(value).slice(0, LK_TITLE);
+  else if (id === 'stuLinkText') D.text = String(value).slice(0, LK_TEXT);
+  else if (id === 'stuLinkTo') D.to = String(value).slice(0, 2000);
+  if (linkRule(D.to.trim()) + '|' + (D.title !== it.rec.title || D.text !== it.rec.text || D.to !== it.rec.to) !== was) dirty();
+}
+const lkSet = (it, patch) => { if (it.kind === 'k') setRec(it.id, patch); };
+Object.assign(ITEM_ACT, {
+  lkSave: it => {
+    if (it.kind !== 'k') return;
+    const D = lkDraft(it), to = D.to.trim();
+    if (to && linkRule(to)) return;
+    lkSet(it, { title: words(D.title, LK_TITLE) || 'Link', text: words(D.text, LK_TEXT), to });
+    LK.draft = null;
+  },
+  lkUndoDraft: it => { if (LK.draft && LK.draft.id === it.id) LK.draft = null; },
+  lkCol: (it, v) => { const c = String(v).toLowerCase(); if (/^#[0-9a-f]{6}$/.test(c)) lkSet(it, { col: c }); },
+  lkPic: (it, v) => { if (!v) lkSet(it, { pic: undefined }); else if (lkPicOk(v) && STU.fileMap.has(v)) lkSet(it, { pic: v }); },
+  lkWidth: (it, v) => { if ([0.5, 2].includes(+v)) lkSet(it, { w: r2(clamp(it.rec.w * +v, 0.2, LK_WMAX)) }); },
+  lkWidthD: (it, d) => lkSet(it, { w: r2(clamp(it.rec.w + (+d || 0), 0.2, LK_WMAX)) }),
+  lkPicOpen: it => { LK.picOpen = LK.picOpen === it.id ? '' : it.id; LK.picPage = 0; },
+  lkPicPage: (it, d) => { LK.picPage = Math.max(0, LK.picPage + (+d || 0)); },
+});
+PANE_ONLY.push('lkUndoDraft', 'lkPicOpen', 'lkPicPage');
+MOVE_ACTS.push('lkWidth', 'lkWidthD');
+const lkPicFiles = () => STU.files.filter(f => !inOriginals(f.path) && lkPicOk(f.path));
+function linkBlocks(it, B, dis, mv) {
+  const r = it.rec, D = LK.draft && LK.draft.id === it.id ? LK.draft : null, to = D ? D.to.trim() : r.to, why = to ? linkRule(to) : '';
+  const changed = !!D && (D.title !== r.title || D.text !== r.text || D.to !== r.to);
+  B.push({ h: r.name, sub: 'Link card' + hiddenSub(it, it.shown) },
+    { kv: [['Title', r.title], ['Text', r.text || 'none'], ['Opens', r.to || 'no address yet'], ['Site', r.to ? lkSite(r.to) : '-']] },
+    { p: 'With editing off, anyone pressing it opens the address in a new tab (a visitor too). In a headset the first press asks and a second within 8 s opens it, ending the headset view; Enter AR or VR to continue brings this scene back. A trigger cube can show or hide it, never open it.', c: 'faint' });
+  if (dis) return;
+  B.push({ page: true, label: 'Title (at most 80 characters)', input: { id: 'stuLinkTitle', value: D ? D.title : r.title, ph: 'The card\'s title', max: LK_TITLE, aria: 'The link card\'s title' }, row: [] },
+    { page: true, label: 'Text (a line or two, at most 200 characters)', input: { id: 'stuLinkText', value: D ? D.text : r.text, ph: 'A line or two about the page', max: LK_TEXT, aria: 'The link card\'s text' }, row: [] },
+    { page: true, label: 'Address (https only)', input: { id: 'stuLinkTo', value: D ? D.to : r.to, ph: 'https://...', max: 2000, aria: 'The address it opens' }, row: [] });
+  if (to && why) B.push({ page: true, p: `Not taken: ${why}. A link card opens only an https:// address with no name, password, key or token in it.`, c: 'amber' });
+  else if (D && D.to !== r.to && to) B.push({ page: true, p: `Taken: it opens ${lkSite(to)}.`, c: 'green' });
+  B.push({ page: true, row: [{ id: 'lk:save', label: 'Use these', act: 'i:lkSave', primary: true, dis: dis || !changed || !!(to && why) }, { id: 'lk:undo', label: 'Put back', act: 'i:lkUndoDraft', dis: !changed }] });
+  B.push({ xr: true, p: 'Its words and address are typed on a page (a laptop): open this scene there and edit it.', c: 'faint' });
+  const pics = lkPicFiles(), open = LK.picOpen === it.id, P = r.pic ? LKP.get(r.pic) : null;
+  B.push({ label: 'Picture' + (r.pic ? ': ' + baseName(r.pic) : ': none'), row: [{ id: 'lk:pic', label: open ? 'Done' : 'Pick a picture...', act: 'i:lkPicOpen', on: open, dis: dis || !pics.length }, { id: 'lk:nopic', label: 'No picture', act: 'i:lkPic', v: '', on: !r.pic, dis: dis || !r.pic }] });
+  if (P && (P.state === 'failed' || P.state === 'big')) B.push({ p: P.state === 'big' ? `Over ${LK_PIC_MB} MB: not shown on the card.` : 'It could not be read: not shown on the card.', c: 'amber' });
+  if (r.pic && !STU.fileMap.has(r.pic)) B.push({ p: 'Its picture is not in the scene\'s files: the card shows none until it is.', c: 'amber' });
+  if (!pics.length) B.push({ p: 'The scene has no pictures (PNG, JPEG, WebP or GIF): drop one under Upload to show it on the card.', c: 'faint' });
+  if (open && pics.length) {
+    const per = XR.on ? 8 : 12, pg = clamp(LK.picPage, 0, Math.max(0, Math.ceil(pics.length / per) - 1));
+    B.push({ list: pics.slice(pg * per, pg * per + per).map(f => ({ id: 'lk:pf:' + f.path, label: f.path, sub: mb(f.bytes), act: 'i:lkPic', v: f.path, on: f.path === r.pic, dis })) });
+    if (pics.length > per) B.push({ row: [{ id: 'lk:pp:-', label: 'Earlier pictures', act: 'i:lkPicPage', v: -1, dis: pg === 0 }, { id: 'lk:pp:+', label: 'Later pictures', act: 'i:lkPicPage', v: 1, dis: (pg + 1) * per >= pics.length }] });
+  }
+  B.push({ label: 'Colour', row: LK_COLS.map(([c, n]) => ({ id: 'lk:col:' + c, label: n, act: 'i:lkCol', v: c, on: r.col === c, sw: c, dis })) },
+    { page: true, colour: { id: 'stuLinkCol', act: 'i:lkCol', tgt: 'link', value: r.col, label: 'Any colour…', dis } },
+    { xr: true, row: [{ id: 'cpk:link', label: 'Any colour…', act: 'cpkOpen', v: 'link', on: !!CPK.open && CPK.open.tgt === 'link', sw: r.col, dis }] },
+    ...(CPK.open && CPK.open.where === 'xr' && CPK.open.tgt === 'link' ? [{ xr: true, picker: { id: 'cpk', tgt: 'link' } }] : []),
+    { label: `Width: ${metres(r.w)}`, row: [{ id: 'lk:w:-', label: '−0.1 m', act: 'i:lkWidthD', v: -0.1, dis: mv }, { id: 'lk:w:+', label: '+0.1 m', act: 'i:lkWidthD', v: 0.1, dis: mv }, { id: 'lk:w:h', label: '×0.5', act: 'i:lkWidth', v: 0.5, dis: mv }, { id: 'lk:w:d', label: '×2', act: 'i:lkWidth', v: 2, dis: mv }] },
+    { label: 'Place', row: [{ id: 'turn', label: 'Turn 90°', act: 'i:turn', dis: mv }] });
+}
+function lkPaneSig() {
+  const it = STU.items.get(STU.sel);
+  if (!it || it.kind !== 'k') return '';
+  const P = it.rec.pic ? LKP.get(it.rec.pic) : null;
+  return [P ? P.state : '', LK.picOpen, LK.picPage].join();
+}
+function linkState(id) {
+  const it = STU.items.get(id);
+  if (!it || it.kind !== 'k') return null;
+  const now = performance.now(), L = it.look;
+  return { rec: it.rec, foot: lkFoot(it, now), armed: (LK.armed.get(id) || 0) > now, draws: L.draws, size: [L.cv.width, L.cv.height], shown: it.shown, visible: it.holder.visible,
+    panel: L.panel.visible, linkable: linkable(it), log: LK.log.slice(), picture: it.rec.pic ? ((LKP.get(it.rec.pic) || {}).state || '') : '', w: it.holder.scale.x, h: it.holder.scale.x * LK_ASP, draft: LK.draft && LK.draft.id === id ? Object.assign({}, LK.draft) : null };
+}
 const TABS = [['scene', 'Scene'], ['add', 'Add'], ['item', 'Item'], ['items', 'Items'], ['upload', 'Upload'], ['paint', 'Paint']];
 const X = { tab: 'scene', view: 'orbit', tcMode: 'translate', dirty: false, drawn: 0, tcDrag: false, tcUp: 0, scroll: {}, scrollMax: {}, scrollView: 0, scrollF: { tab: '', v: 0, at: -1 }, orig: false, texAdd: null, texFor: null, sliding: false };
 const XS = {};
@@ -18749,7 +19043,7 @@ function frameScene(now) {
   for (const it of STU.items.values()) {
     if (it.kind === 'o') { const ob = objBox(it); if (ob) b.union(ob); else b.expandByPoint(_sv.fromArray(it.rec.p)); }
     else if (it.kind === 'c') { b.expandByPoint(_sv.fromArray(it.rec.p).addScalar(-0.5)); b.expandByPoint(_sv.fromArray(it.rec.p).addScalar(0.5)); }
-    else if (it.kind === 's' || it.kind === 'e') b.expandByPoint(_sv.fromArray(it.rec.p));
+    else if (it.kind === 's' || it.kind === 'e' || it.kind === 'k') b.expandByPoint(_sv.fromArray(it.rec.p));
     else if (it.kind === 'p') b.union(shapeBox(it, new THREE.Box3(), true));
     else if (it.kind === 'd') b.union(paintBoxRec(it, new THREE.Box3()));
   }
@@ -18906,6 +19200,7 @@ function paneBlocks(tab) {
     const vids = STU.files.filter(f => f.kind === 'video' && !inOriginals(f.path));
     B.push({ label: 'Screens', row: [{ id: 'screen:screen', label: 'Screen', act: 'screenAdd', v: 'screen', dis: full('v') }, { id: 'screen:audio', label: 'Audio player', act: 'screenAdd', v: 'audio', dis: full('v') }] },
       { p: 'A panel that plays the scene\'s videos (or, as an audio player, a small speaker with its sound) from a playlist, its sound from where it stands. One play state for everyone at the circle by default; its bar (under it) works without editing when its card says so.', c: 'faint' });
+    B.push({ label: 'Link card', row: [{ id: 'linkadd', label: 'Link card', act: 'linkAdd', dis: full('k') }] }, { p: LK_ADD, c: 'faint' });
     if (SCR.note) B.push({ p: SCR.note, c: 'amber' });
     B.push({ label: `Videos (${vids.length})`, grid: vids.map(f => ({ id: 'addv:' + f.path, label: f.path.replace(/^videos\//i, ''), title: f.path, act: 'addv', v: f.path, kind: extOf(f.path).toUpperCase(), sub: mb(f.bytes), dis: full('v') })) });
     if (!vids.length) B.push({ p: 'No videos in the scene\'s folder (.mp4, .m4v, .mov, .mkv; .webm is listed with the sounds): drop them under Upload; they go into videos/.', c: 'faint' });
@@ -18924,7 +19219,7 @@ function paneBlocks(tab) {
       { p: 'A box that hides the part of a model inside it (a door in a wall), without changing the model\'s file.', c: 'faint' });
     if (so && cutsOn(so.id).length >= CUT_MAX) B.push({ p: `${so.rec.name} has ${CUT_MAX} cut-outs: the most one model takes.`, c: 'amber' });
     if (so && so.rec.cutsLocked) B.push({ p: `${so.rec.name}'s cut-outs are locked: unlock them on its card to add one.`, c: 'amber' });
-    for (const k of ['o', 'c', 's', 'x', 'p', 'e', 'v', 'd', 'q', 'n']) if (full(k)) B.push({ p: `The scene has ${LIMITS[k]} ${KIND_PLURAL[k]}: the most it can hold.`, c: 'amber' });
+    for (const k of ['o', 'c', 's', 'x', 'p', 'e', 'v', 'd', 'q', 'n', 'k']) if (full(k)) B.push({ p: `The scene has ${LIMITS[k]} ${KIND_PLURAL[k]}: the most it can hold.`, c: 'amber' });
   } else if (tab === 'upload') {
     uploadBlocks(B);
   } else if (tab === 'paint') {
@@ -18935,7 +19230,7 @@ function paneBlocks(tab) {
     itemBlocks(it, B, ed);
   } else {
     const all = [...STU.items.values()], P = STU.pick && STU.items.get(STU.pick.id), GP = STU.gpick && STU.items.get(STU.gpick.id);
-    B.push({ h: 'Items', sub: `${countOf('o')} objects · ${countOf('c')} cubes · ${countOf('s')} sounds` + (countOf('x') ? ` · ${countOf('x')} cut-outs` : '') + (countOf('p') ? ` · ${countOf('p')} shapes` : '') + (countOf('v') ? ` · ${countOf('v')} screens` : '') + (countOf('e') ? ` · ${countOf('e')} empties` : '') + (countOf('g') ? ` · ${countOf('g')} groups` : '') + (countOf('q') ? ` · ${countOf('q')} sequences` : '') });
+    B.push({ h: 'Items', sub: `${countOf('o')} objects · ${countOf('c')} cubes · ${countOf('s')} sounds` + (countOf('x') ? ` · ${countOf('x')} cut-outs` : '') + (countOf('p') ? ` · ${countOf('p')} shapes` : '') + (countOf('v') ? ` · ${countOf('v')} screens` : '') + (countOf('k') ? ` · ${countOf('k')} link cards` : '') + (countOf('e') ? ` · ${countOf('e')} empties` : '') + (countOf('g') ? ` · ${countOf('g')} groups` : '') + (countOf('q') ? ` · ${countOf('q')} sequences` : '') });
     if (P) B.push({ p: `Picking what ${P.rec.name} ${STU.pick.list === 'show' ? 'shows' : 'hides'}: press items to add or remove them (a group's name: all of its members).`, c: 'amber' }, { row: [{ id: 'pickdone', label: 'Done', act: 'pickdone', primary: true }] });
     if (GP) B.push({ p: `Picking what is in ${GP.rec.name}: press items to put them in or take them out.`, c: 'amber' }, { row: [{ id: 'gpickdone', label: 'Done', act: 'gpickdone', primary: true }] });
     if (!all.length) B.push({ p: STU.scene ? 'Nothing placed yet.' : 'No scene open.', c: 'muted' });
@@ -18950,7 +19245,7 @@ function paneBlocks(tab) {
       B.push({ label: g === gs[0] ? `Groups (${gs.length})` : '', gh: { id: 'sel:' + g.id, label: (inAll ? '✓ ' : '') + '▣ ' + g.rec.name, sub: itemSub(g), act: P ? 'linkg' : 'sel', v: g.id, on: g.id === STU.sel || (!!GP && GP === g), sel: g.id === STU.sel, lock: !!g.rec.locked, col: g.look.col } });
       if (ms.length) B.push({ grid: ms.map(m => itemCard(m, C)) });
     }
-    for (const [k, title] of [['o', 'Objects'], ['v', 'Screens'], ['d', 'Paintings'], ['q', 'Sequences'], ['n', 'Networks'], ['p', 'Shapes'], ['e', 'Empties'], ['c', 'Trigger cubes'], ['s', 'Sounds'], ['x', 'Cut-outs cutting nothing']]) {
+    for (const [k, title] of [['o', 'Objects'], ['v', 'Screens'], ['k', 'Link cards'], ['d', 'Paintings'], ['q', 'Sequences'], ['n', 'Networks'], ['p', 'Shapes'], ['e', 'Empties'], ['c', 'Trigger cubes'], ['s', 'Sounds'], ['x', 'Cut-outs cutting nothing']]) {
       const L = all.filter(it => it.kind === k && !grouped.has(it.id) && (k !== 'x' || !cutObj(it)));
       if (L.length) B.push({ label: title + ` (${L.length})`, grid: L.map(it => itemCard(it, C)) });
     }
@@ -18986,6 +19281,7 @@ function itemSub(it) {
   if (it.kind === 'o') return baseName(r.file) + me;
   if (it.kind === 'p') return SHAPE_WORD[r.shape] + (r.look === 'hide' ? ' · hides things' : '') + me;
   if (it.kind === 'v') return screenSub(r) + (r.sync === 'own' ? ' · each person' : '') + me;
+  if (it.kind === 'k') return linkSub(r) + me;
   if (it.kind === 'd') return paintSub(r) + me;
   if (it.kind === 'q') return seqSub(r) + (r.sync === 'own' ? ' · each person' : '') + (r.locked ? ' · locked' : '');
   if (it.kind === 'n') return netSub(r) + (r.locked ? ' · locked' : '');
@@ -19016,6 +19312,7 @@ function itemCard(it, C) {
     else if (xs.length) card.tags = xs.map(x => { const k = pkOf(x.id); return { id: 'sel:' + x.id, label: (k ? '✓ ' : '') + '✂ ' + tagName(x.rec), title: 'Cut-out: ' + itemSub(x), act: GP ? 'gtog' : P ? 'link' : 'sel', v: x.id, on: x.id === STU.sel || !!k, sel: x.id === STU.sel, pk: k, ticks: ticks(x.id) }; });
   } else if (it.kind === 'p') { card.tile = { k: r.shape, col: r.colour, hide: r.look === 'hide' }; card.sub = SHAPE_WORD[r.shape] + (r.look === 'hide' ? ' · hides things' : ''); }
   else if (it.kind === 'v') { card.tile = { k: r.look === 'audio' ? 'sound' : 'screen', col: it.look.col }; card.sub = screenSub(r); state.unshift(r.ctl === 'any' ? 'controls for anyone' : '', r.sync === 'own' ? 'each person' : ''); }
+  else if (it.kind === 'k') { card.tile = { k: 'link', col: r.col }; card.sub = linkSub(r); }
   else if (it.kind === 'd') { card.tile = { k: 'paint', col: paintCols(r)[0] || it.look.col, cols: paintCols(r) }; card.sub = paintSub(r) + (r.src ? ' · in a file' : ''); }
   else if (it.kind === 'n') { card.tile = { k: 'seq', col: NET_PAL[0] }; card.sub = 'Network · ' + netSub(r); }
   else if (it.kind === 'q') { const P = seqEff(it), U = seqU(it, P, behNow()); card.tile = { k: 'seq', col: seqCol(r) }; card.sub = seqSub(r) + (U && U.playing ? ' · playing' : ''); state.unshift(r.sync === 'own' ? 'each person' : '', r.loop ? 'loops' : ''); }
@@ -19162,6 +19459,8 @@ function itemBlocks(it, B, ed) {
     pathBlocks(it, B, dis, mv);
   } else if (it.kind === 'v') {
     screenBlocks(it, B, dis, mv);
+  } else if (it.kind === 'k') {
+    linkBlocks(it, B, dis, mv);
   } else if (it.kind === 'd') {
     paintingBlocks(it, B, dis, mv);
   } else if (isLive(it)) {
@@ -19442,6 +19741,7 @@ function act(a, v) {
     shape: () => addShape(v),
     screenAdd: () => addScreen(v),
     addv: () => addScreen('screen', v),
+    linkAdd: () => addLink(),
     empty: () => addEmpty(),
     seqadd: () => addSequence(),
     netadd: () => addNetwork(),
@@ -19474,7 +19774,7 @@ function act(a, v) {
 }
 function pickTab(k) { if (!TABS.some(t => t[0] === k) || (k === 'upload' && (XR.on || OPT.visit)) || (k === 'paint' && !PAINT.on)) return; X.tab = k; dirty(true); }
 function dirty(now) { X.dirty = true; if (now === true) renderPanes(); }
-function paneSig() { return [X.tab, liteSig(), XR.hold, stickMode(), XR.free, PV.rev, PV.make && PV.make.i + PV.make.path + PV.make.stop, PV.note, NS.open, NS.making, NS.asking, NS.note, canMake(), FROM.open, FROM.scene, FROM.loading, !!FROM.files, FROM.busy, FROM.note, FROM.orig, canCopy(), UP.rev, UP.busy, UP.scene, CV.note, CV.busy, JSON.stringify(X.texAdd && [X.texAdd.id, X.texAdd.mat, X.texAdd.slot, X.texAdd.pic && X.texAdd.pic.name, X.texAdd.pic && X.texAdd.pic.why]), X.orig, SRC.upload, STU.files.length, paneRev(), STU.libRev, STU.sel, STU.edit, STU.listing, SRC.state, SRC.scenes.length, COPIES.list.length, COPIES.read, STU.saving, STU.savedAt, STU.loadAsk, !!STU.draft, UNDO.length, STU.pick && STU.pick.id + STU.pick.list, STU.txp && [STU.txp.id, STU.txp.step, STU.txp.on, STU.txp.mat, STU.txp.slot, STU.txp.page].join(), STU.badTex, paintSig(), cpkSig(), STU.plp && [STU.plp.id, STU.plp.step, STU.plp.on, STU.plp.what, STU.plp.clip, STU.plp.how, STU.plp.when, STU.plp.page].join(), STU.badPlay, STU.badSeq, playSig(), seqSig(), pressSig(), sendSig(), STU.badSend, streamSig(), STU.badStream, loopSig(), STU.gpick && STU.gpick.id, STU.follow, STU.bones, STU.bonePage, STU.cutTo, [...STU.whole].join(), [...STU.cutF].join(), editLocked(), X.tcMode, STU.seen.size, STU.note, STU.saveNote, STU.upNote, CIRC.note, recSig(), animSig(false), exSig(), scrSig(), SCR.adding, SCR.listPage, SCR.addPage, SCR.note, WALLS.n, WALLS.list.length, (BEH.st.get(STU.sel) || {}).wall, PANE_ITEMS.includes(X.tab) ? itemFlags() : ''].join('|'); }
+function paneSig() { return [X.tab, liteSig(), XR.hold, stickMode(), XR.free, PV.rev, PV.make && PV.make.i + PV.make.path + PV.make.stop, PV.note, NS.open, NS.making, NS.asking, NS.note, canMake(), FROM.open, FROM.scene, FROM.loading, !!FROM.files, FROM.busy, FROM.note, FROM.orig, canCopy(), UP.rev, UP.busy, UP.scene, CV.note, CV.busy, JSON.stringify(X.texAdd && [X.texAdd.id, X.texAdd.mat, X.texAdd.slot, X.texAdd.pic && X.texAdd.pic.name, X.texAdd.pic && X.texAdd.pic.why]), X.orig, SRC.upload, STU.files.length, paneRev(), STU.libRev, STU.sel, STU.edit, STU.listing, SRC.state, SRC.scenes.length, COPIES.list.length, COPIES.read, STU.saving, STU.savedAt, STU.loadAsk, !!STU.draft, UNDO.length, STU.pick && STU.pick.id + STU.pick.list, STU.txp && [STU.txp.id, STU.txp.step, STU.txp.on, STU.txp.mat, STU.txp.slot, STU.txp.page].join(), STU.badTex, paintSig(), cpkSig(), STU.plp && [STU.plp.id, STU.plp.step, STU.plp.on, STU.plp.what, STU.plp.clip, STU.plp.how, STU.plp.when, STU.plp.page].join(), STU.badPlay, STU.badSeq, playSig(), seqSig(), pressSig(), sendSig(), STU.badSend, streamSig(), STU.badStream, loopSig(), STU.gpick && STU.gpick.id, STU.follow, STU.bones, STU.bonePage, STU.cutTo, [...STU.whole].join(), [...STU.cutF].join(), editLocked(), X.tcMode, STU.seen.size, STU.note, STU.saveNote, STU.upNote, CIRC.note, recSig(), animSig(false), exSig(), scrSig(), SCR.adding, SCR.listPage, SCR.addPage, SCR.note, lkPaneSig(), WALLS.n, WALLS.list.length, (BEH.st.get(STU.sel) || {}).wall, PANE_ITEMS.includes(X.tab) ? itemFlags() : ''].join('|'); }
 const PANE_ITEMS = ['item', 'items'];
 function itemFlags() { let s = ''; for (const it of STU.items.values()) s += +it.shown + +it.act + +it.heard + +!!it.model + +!!it.cutting + +!!it.over + (it.cutNote || it.note ? 'n' : '') + (it.notHere ? 'h' : '') + (it.on === false ? 'f' + (it.offBy ? it.offBy.id : '') : ''); return s; }
 const PSIG = { s: '', on: false };
@@ -19660,7 +19960,7 @@ function renderPanes() {
   document.querySelectorAll('#explore .pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + X.tab));
   const pane = $('#pane-' + X.tab);
   if (!pane) return;
-  const ae = document.activeElement, fid = ae && (['stuNewName', 'stuSceneName', 'stuSendNum', 'stuSendOsc', 'stuStreamOsc'].includes(ae.id) || /^stuRange/.test(ae.id)) ? ae.id : '', fo = fid ? [ae.selectionStart, ae.selectionEnd] : null;
+  const ae = document.activeElement, fid = ae && (['stuNewName', 'stuSceneName', 'stuSendNum', 'stuSendOsc', 'stuStreamOsc', 'stuLinkTitle', 'stuLinkText', 'stuLinkTo'].includes(ae.id) || /^stuRange/.test(ae.id)) ? ae.id : '', fo = fid ? [ae.selectionStart, ae.selectionEnd] : null;
   pane.innerHTML = paneBlocks(X.tab).map(blockHTML).join('');
   if (fo) { const i = $('#' + fid); if (i) { i.focus(); try { if (i.type === 'text') i.setSelectionRange(fo[0], fo[1]); } catch (e) {   } } }
   for (const [k] of TABS) if (k !== X.tab) { const p = $('#pane-' + k); if (p && p.innerHTML) p.innerHTML = ''; }
@@ -19703,6 +20003,7 @@ function pickables() {
     else if (it.kind === 'p' && it.holder.visible) { L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill); if (STU.sel === it.id && it.rec.shape === 'cube') for (const c of it.look.corners) L.push(c); }
     else if (it.kind === 'e' && it.holder.visible) L.push(it.look.hit);
     else if (it.kind === 'v' && it.holder.visible) L.push(it.look.hit);
+    else if (it.kind === 'k' && it.holder.visible) L.push(it.look.hit);
     else if (it.kind === 'd' && it.holder.visible) L.push(it.look.hit);
   }
   for (const h of ghostHits()) L.push(h);
@@ -19760,8 +20061,8 @@ function rayPickNow(ray, o, PL, W, S) {
 function visitPick(ray) {
   const L = [];
   for (const it of STU.items.values()) {
-    if (!(visitMove(it) || pressable(it) || wearable(it)) || !it.holder.visible || !it.shown || it.notHere) continue;
-    if (it.kind === 'o') { if (it.model) L.push(it.proxy); } else L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill);
+    if (!(visitMove(it) || pressable(it) || wearable(it) || linkable(it)) || !it.holder.visible || !it.shown || it.notHere) continue;
+    if (it.kind === 'o') { if (it.model) L.push(it.proxy); } else if (it.kind === 'k') L.push(it.look.hit); else L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill);
   }
   const h = L.length ? ray.intersectObjects(L, false)[0] : null;
   return h ? { id: h.object.userData.id, point: h.point.clone(), dist: h.distance, ray: null } : null;
@@ -19850,7 +20151,7 @@ function bindCanvas() {
           PRESS.pt = now; GL.world.updateMatrixWorld(true);
           const h = visitPick(pointerRay(ev.clientX, ev.clientY)), it = h && STU.items.get(h.id);
           PRESS.hovPage = it && pressable(it) ? it.id : '';
-          PRESS.cur = PRESS.hovPage ? 'pointer' : it ? 'move' : 'grab';
+          PRESS.cur = PRESS.hovPage || linkable(it) ? 'pointer' : it ? 'move' : 'grab';
         }
         cv.style.cursor = PRESS.cur || 'grab';
       }
@@ -19980,7 +20281,7 @@ function grabEnd() {
 function clickAt(mx, my) {
   const ray = pointerRay(mx, my), h = editOn() ? pagePick(ray) : null;
   if (h) { pressItem(h.id, h.ray); return; }
-  if (!editOn()) { GL.world.updateMatrixWorld(true); const ph = visitPick(ray), pit = ph && STU.items.get(ph.id); if (pit && pressable(pit) && (pit.rec.press.do || pit.rec.press.send)) { pressGo(pit.id, ph.point, null); return; } }
+  if (!editOn()) { GL.world.updateMatrixWorld(true); const ph = visitPick(ray), pit = ph && STU.items.get(ph.id); if (linkable(pit)) { linkPress(pit, null); return; } if (pit && pressable(pit) && (pit.rec.press.do || pit.rec.press.send)) { pressGo(pit.id, ph.point, null); return; } }
   if (X.view === 'walk') {
     const p = walkFloor(ray);
     if (p) { WALK.to = p; sfxAct('step', 'world', p.toArray()); return; }
@@ -20072,8 +20373,8 @@ function tcRead(it) {
   } else if (it.kind === 'p') {
     h.scale.set(...h.scale.toArray().map(v => clamp(Math.abs(v), 0.01, 100)));
     setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), size: h.scale.toArray() });
-  } else if (it.kind === 'v') {
-    const v = [h.scale.x, h.scale.y, h.scale.z], d = v.map(x => Math.abs(x - it.rec.w)), w = clamp(Math.abs(v[d.indexOf(Math.max(...d))]), 0.2, 20);
+  } else if (it.kind === 'v' || it.kind === 'k') {
+    const v = [h.scale.x, h.scale.y, h.scale.z], d = v.map(x => Math.abs(x - it.rec.w)), w = clamp(Math.abs(v[d.indexOf(Math.max(...d))]), 0.2, it.kind === 'k' ? LK_WMAX : 20);
     h.scale.setScalar(w); setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w });
   } else if (it.kind === 'd') {
     const v = [h.scale.x, h.scale.y, h.scale.z], d = v.map(x => Math.abs(x - it.rec.s)), sc = clamp(Math.abs(v[d.indexOf(Math.max(...d))]), 0.05, 20);
@@ -20972,12 +21273,14 @@ function uploadBind() {
   ex.addEventListener('input', ev => {
     if (ev.target.id === 'stuNewName') { UP.newName = ev.target.value; const b = ex.querySelector('[data-act="up:make"]'); if (b) b.disabled = UP.making || !UP.newName.trim(); }
     if (ev.target.id === 'stuSendNum' || ev.target.id === 'stuSendOsc') sxInput(ev.target.id, ev.target.value);
+    if (ev.target.id === 'stuLinkTitle' || ev.target.id === 'stuLinkText' || ev.target.id === 'stuLinkTo') linkInput(ev.target.id, ev.target.value);
     if (ev.target.id === 'stuStreamOsc') stInput(ev.target.id, ev.target.value);
     if (ev.target.id === 'stuSceneName') { NS.name = ev.target.value; const b = ex.querySelector('[data-act="scenemake"]'); if (b) b.disabled = NS.making || !NS.name.trim(); }
   });
   ex.addEventListener('keydown', ev => {
     if (ev.target.id === 'stuNewName' && ev.key === 'Enter') { ev.preventDefault(); upMake(); }
     if (ev.target.id === 'stuSceneName' && ev.key === 'Enter') { ev.preventDefault(); sceneMake(NS.name); }
+    if (/^stuLink(Title|Text|To)$/.test(ev.target.id) && ev.key === 'Enter') { ev.preventDefault(); itemAct('lkSave', ''); }
   });
   ex.addEventListener('change', ev => {
     const t = ev.target;
@@ -21746,6 +22049,11 @@ function tileFor(t) {
     x.lineWidth = 10;
     [34, 58, 82].forEach((r, i) => { x.globalAlpha = 1 - i * 0.25; x.beginPath(); x.arc(140, 130, r, -0.75, 0.75); x.strokeStyle = rgb(1, 0.3); x.stroke(); });
     x.globalAlpha = 1;
+  } else if (t.k === 'link') {
+    poly([[30, 72], [196, 72], [226, 102], [226, 188], [30, 188]], rgb(0.2), rgb(1, 0.3), 5); poly([[196, 72], [196, 102], [226, 102]], rgb(1, 0.45));
+    poly([[30, 72], [196, 72], [196, 84], [30, 84]], rgb(1));
+    x.lineWidth = 8; x.strokeStyle = rgb(1, 0.4); x.beginPath(); x.moveTo(110, 112); x.lineTo(70, 112); x.lineTo(70, 168); x.lineTo(126, 168); x.lineTo(126, 128); x.stroke();
+    line([96, 142], [146, 100], rgb(1, 0.4), 8); poly([[124, 96], [154, 92], [150, 122]], rgb(1, 0.4));
   } else if (t.k === 'screen') {
     poly([[34, 70], [222, 70], [222, 176], [34, 176]], rgb(0.3), rgb(1, 0.3), 5); poly([[44, 80], [212, 80], [212, 166], [44, 166]], rgb(0.18));
     poly([[110, 98], [110, 148], [154, 123]], rgb(1, 0.25)); poly([[104, 176], [152, 176], [152, 200], [104, 200]], rgb(0.5));
@@ -22388,6 +22696,13 @@ const CPK_T = {
     ok: it => !!it && it.kind === 'p',
     preview(it, hex) { it.look.set(Object.assign({}, it.rec, { colour: hex })); },
     clear(it) { if (it && it.look) it.look.set(it.rec); },
+  },
+  link: {
+    act: 'i:lkCol',
+    get: it => it.rec.col,
+    ok: it => !!it && it.kind === 'k',
+    preview(it, hex) { linkPreview(it, hex); },
+    clear(it) { if (it && it.kind === 'k') linkPreview(it, ''); },
   },
   paint: {
     act: 'pnColour',
@@ -23361,7 +23676,7 @@ function xrController(i) {
   g.addEventListener('connected', e => { c.src = e.data; c.ray.visible = e.data.targetRayMode !== 'screen'; });
   g.addEventListener('disconnected', () => { c.src = null; c.press = null; xrLetGo(c); c.hover = null; c.wantPress = false; c.dot.visible = false; });
   g.addEventListener('selectstart', () => { c.wantPress = !trigOnly(c); });
-  g.addEventListener('selectend', () => { if (c.wantPress) { c.wantPress = false; if (!trigOnly(c)) xrPress(c); } xrRelease(c); });
+  g.addEventListener('selectend', () => { if (c.wantPress) { c.wantPress = false; if (!trigOnly(c)) xrPress(c); } linkRelease(c); xrRelease(c); });
   g.addEventListener('squeezestart', () => xrGrab(c, true));
   g.addEventListener('squeezeend', () => xrGrab(c, false));
   GL.scene.add(g);
@@ -23389,7 +23704,7 @@ function xrPress(c) {
     if (screenBarPress(h.id, h.key, h.frac)) buzz(c, 0.3, 25);
   } else if (h.kind === 'item' && !XR.stories) {
     c.press = { kind: 'item' };
-    if (!editOn()) { const pit = STU.items.get(h.id); if (pressable(pit)) pressGo(h.id, h.point, c); return; }
+    if (!editOn()) { const pit = STU.items.get(h.id); if (linkable(pit)) linkPress(pit, c); else if (pressable(pit)) pressGo(h.id, h.point, c); return; }
     pressItem(h.id, h.ray); buzz(c, 0.4, 30);
   } else if (h.kind === 'floor' && editOn() && !STU.pick && !STU.txp && !STU.plp && !STU.prp && !STU.follow && !STU.gpick && !STU.keyPick) select('');
 }
@@ -23543,6 +23858,7 @@ function carryWrite(it, now) {
   else if (it.kind === 'x') setRec(it.id, cutRecOf(it));
   else if (it.kind === 'p') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), size: h.scale.toArray().map(v => clamp(v, 0.01, 100)) });
   else if (it.kind === 'v') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w: clamp(h.scale.x, 0.2, 20) });
+  else if (it.kind === 'k') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w: clamp(h.scale.x, 0.2, LK_WMAX) });
   else if (it.kind === 'd') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), s: +clamp(h.scale.x, 0.05, 20).toPrecision(4) });
   else if (it.kind === 'e') setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray() });
   else setRec(it.id, Object.assign(soundAt(it, h.position), it.carryR ? { r: it.carryR } : {}));
@@ -23673,8 +23989,8 @@ function holdSticks(c, G, dt, lo, hi) {
 }
 function holdRange(it, G) {
   const s = G.s0, mn = Math.min(s.x, s.y, s.z), mx = Math.max(s.x, s.y, s.z);
-  const a = it.kind === 'o' ? 1e-4 / mx : it.kind === 'c' ? 0.05 / mn : it.kind === 'p' ? 0.01 / mn : it.kind === 'v' ? 0.2 / mn : it.kind === 'd' ? 0.05 / mn : it.kind === 'x' ? 0.01 / mn : it.kind === 's' ? 0.1 / G.rr : 1;
-  const b = it.kind === 'o' ? 1e4 / mx : it.kind === 'c' ? 100 / mx : it.kind === 'p' ? 100 / mx : it.kind === 'v' ? 20 / mx : it.kind === 'd' ? 20 / mx : it.kind === 'x' ? 50 / mx : it.kind === 's' ? 20 / G.rr : 1;
+  const a = it.kind === 'o' ? 1e-4 / mx : it.kind === 'c' ? 0.05 / mn : it.kind === 'p' ? 0.01 / mn : it.kind === 'v' || it.kind === 'k' ? 0.2 / mn : it.kind === 'd' ? 0.05 / mn : it.kind === 'x' ? 0.01 / mn : it.kind === 's' ? 0.1 / G.rr : 1;
+  const b = it.kind === 'o' ? 1e4 / mx : it.kind === 'c' ? 100 / mx : it.kind === 'p' ? 100 / mx : it.kind === 'v' ? 20 / mx : it.kind === 'k' ? LK_WMAX / mx : it.kind === 'd' ? 20 / mx : it.kind === 'x' ? 50 / mx : it.kind === 's' ? 20 / G.rr : 1;
   HR.lo = Math.max(1 / 20, a); HR.hi = Math.min(20, b);
   return HR;
 }
@@ -23716,9 +24032,9 @@ function carryItem(c, dt) {
   const o = carryOther(c, 'item', G.id);
   GL.world.updateWorldMatrix(true, false);
   _mi.copy(GL.world.getWorldQuaternion(_mq)).invert();
-  if (o && !G.vis && (it.kind === 'o' || it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd')) {
+  if (o && !G.vis && (it.kind === 'o' || it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k')) {
     if (c.i < o.i) return;
-    const d = c.o.distanceTo(o.o), vec = it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd';
+    const d = c.o.distanceTo(o.o), vec = it.kind === 'x' || it.kind === 'p' || it.kind === 'v' || it.kind === 'd' || it.kind === 'k';
     _mv.copy(c.o).add(o.o).multiplyScalar(0.5);
     const W = G.two || (G.two = o.grab.two = { d0: Math.max(0.05, d), s0: vec ? it.holder.scale.clone() : it.holder.scale.x, m0: _mv.clone(), p0: it.holder.getWorldPosition(new THREE.Vector3()) });
     it.holder.position.copy(GL.world.worldToLocal(W.p0.clone().add(_mv).sub(W.m0)));
@@ -25379,7 +25695,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'ed15b5adbfe38b53';
+const STUDIO_BUILD = '2e8f6f28a95d5732';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
@@ -25511,6 +25827,7 @@ const STUDIO = {
   set trailClock(f) { trailClock = f; },
   seqViewDrag: (i, dt) => seqViewDrag(i, dt),
   screen: id => screenState(id),
+  link: id => linkState(id),
   colour: () => ({ open: CPK.open, hsv: [CPK.h, CPK.s, CPK.v], hex: cpkNow(), from: CPK.from, drag: CPK.drag, pend: CPK.pend, live: CPK.live, previews: CPK.previews, commits: CPK.commits, patches: CPK.patches, recents: cpkRecents() }),
   colourTest: { hex2hsv, hsv2hex, xrPoint: cpkTestPoint },
   paint: () => paintState(),
@@ -25566,6 +25883,7 @@ return {
     try { hooksOff(); } catch (e) {   }
     try { paintDispose(); } catch (e) {   }
     try { screensDispose(); } catch (e) {   }
+    try { linksDispose(); } catch (e) {   }
     try { netDispose(); } catch (e) {   }
     try { netbDispose(); } catch (e) {   }
     try { emitAll(true); if (EM.ctx && EM.lis) listen(EM.ctx, new THREE.Vector3(), new THREE.Quaternion()); } catch (e) {   }

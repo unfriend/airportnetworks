@@ -58,6 +58,9 @@
 //               of 1.27 m by design), Idle and Walk forward (Walk with root motion: its hips go 1.27 m a cycle)
 //   layout.json Walker on a recorded path (2 s standing, then round a circle), walking as it moves and standing with Idle,
 //               and Follower following it (an item behaviour), walking as it moves
+// and the seventh, tools/studio/test/scenes/links/, for link cards (v297; docs/agents/studio.md, "Link cards"):
+//   card.png    a small picture made here (rings in the stories' colours), shown on the card
+//   layout.json one link card, Test link, to the stories' site (https://stories.lbi-netmed.com/), with card.png
 // and then index.json and files.json, by tools/studio/scan.mjs (node tools/studio/scan.mjs tools/studio/test/scenes --check
 // says whether they are current).
 // And an example scene, as the app ships them in examples/ (v137; docs/agents/studio.md, "Example scenes"), in a folder of
@@ -891,6 +894,19 @@ let wtotal = 0;
 fs.mkdirSync(wout, { recursive: true });
 for (const [f, b] of Object.entries(wfiles)) { fs.writeFileSync(path.join(wout, f), b); wtotal += b.length; }
 
+// ---- the link cards' scene (tools/studio/test/scenes/links, v297): one card to the stories' site, with a picture
+const lout = path.join(here, 'scenes/links');
+const linksLayout = {
+  studio: 1, scene: 'links', saved: '2026-12-06T12:00:00.000Z',
+  objects: [], cubes: [], sounds: [],
+  links: [{ id: 'lnk001', name: 'Test link', p: [0, 1.4, -1.6], q: [0, 0, 0, 1], w: 0.64, title: 'Test link: Network stories', text: 'A test card: pressed, it opens the stories\' site in a new tab (in a headset after a second press).', to: 'https://stories.lbi-netmed.com/', col: '#46d9ff', pic: 'card.png' }],
+};
+const cardPng = png(64, 64, (x, y) => { const d = Math.hypot(x - 31.5, y - 31.5), k = Math.floor(d / 6) % 3; return d > 31 ? [11, 20, 34, 255] : k === 0 ? [70, 217, 255, 255] : k === 1 ? [255, 209, 102, 255] : [122, 229, 130, 255]; });
+const lfiles = { 'card.png': cardPng, 'layout.json': Buffer.from(layoutText(linksLayout)) };
+let ltotal = 0;
+fs.mkdirSync(lout, { recursive: true });
+for (const [f, b] of Object.entries(lfiles)) { fs.writeFileSync(path.join(lout, f), b); ltotal += b.length; }
+
 // ---- the example (tools/studio/test/examples/tiny)
 const eout = path.join(here, 'examples/tiny');
 const exLayout = {
@@ -911,6 +927,7 @@ rtotal += fs.statSync(path.join(rout, 'files.json')).size;
 ctotal += fs.statSync(path.join(cout, 'files.json')).size;
 ptotal += fs.statSync(path.join(pout, 'files.json')).size;
 wtotal += fs.statSync(path.join(wout, 'files.json')).size;
+ltotal += fs.statSync(path.join(lout, 'files.json')).size;
 total += fs.statSync(path.join(out, 'files.json')).size;
 ttotal += fs.statSync(path.join(tout, 'files.json')).size;
 console.log(`wrote tools/studio/test/scenes/test/ (${Object.keys(files).join(', ')}): ${(total / 1024).toFixed(1)} KB with the listings`);
@@ -920,3 +937,4 @@ console.log(`wrote tools/studio/test/scenes/cuts/ (${Object.keys(cfiles).join(',
 console.log(`wrote tools/studio/test/examples/tiny/ (${Object.keys(efiles).join(', ')}): ${(etotal / 1024).toFixed(1)} KB with the listings`);
 console.log(`wrote tools/studio/test/scenes/puppet/ (rig.glb: ${PUPPET_BONES.length} bones, ${puppet.tris} triangles, ${(puppet.glb.length / 1024).toFixed(1)} KB; layout.json): ${(ptotal / 1024).toFixed(1)} KB with its listing`);
 console.log(`wrote tools/studio/test/scenes/walks/ (walker.glb: ${walker.tris} triangles, Walk, Idle and Walk forward, a stride of ${WALKER.stride.toFixed(3)} m, ${(walker.glb.length / 1024).toFixed(1)} KB; layout.json): ${(wtotal / 1024).toFixed(1)} KB with its listing`);
+console.log(`wrote tools/studio/test/scenes/links/ (${Object.keys(lfiles).join(', ')}): ${(ltotal / 1024).toFixed(1)} KB with its listing`);

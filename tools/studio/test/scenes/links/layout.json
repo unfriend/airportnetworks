@@ -1,0 +1,11 @@
+{
+  "studio": 1,
+  "scene": "links",
+  "saved": "2026-12-06T12:00:00.000Z",
+  "objects": [],
+  "cubes": [],
+  "sounds": [],
+  "links": [
+    {"id":"lnk001","name":"Test link","p":[0,1.4,-1.6],"q":[0,0,0,1],"w":0.64,"title":"Test link: Network stories","text":"A test card: pressed, it opens the stories' site in a new tab (in a headset after a second press).","to":"https://stories.lbi-netmed.com/","col":"#46d9ff","pic":"card.png"}
+  ]
+}

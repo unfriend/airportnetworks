@@ -434,6 +434,7 @@ const STUDIO = {
   // a screen here (v143, e6q_screens.js): its record, the entry and time now, the length known, its element and its sound's panner,
   // whether the picture is drawn, its bar; and the clock of its play state (the tests replace it, as trgClock)
   screen: id => screenState(id),
+  link: id => linkState(id),   // (a link card's record, look and asking: e6zp_link.js)
   colour: () => ({ open: CPK.open, hsv: [CPK.h, CPK.s, CPK.v], hex: cpkNow(), from: CPK.from, drag: CPK.drag, pend: CPK.pend, live: CPK.live, previews: CPK.previews, commits: CPK.commits, patches: CPK.patches, recents: cpkRecents() }),   // (the shared colour picker: e7h_colour.js)
   colourTest: { hex2hsv, hsv2hex, xrPoint: cpkTestPoint },
   paint: () => paintState(),   // (paint mode: its brush, colour, width, target, stroke being drawn and last result: e6r_paint.js)
@@ -511,6 +512,7 @@ return {
     // the scene's sounds stop, and the listener goes back to the origin (where the shell's effects expect it)
     try { paintDispose(); } catch (e) { /* none */ }   // (paint mode ended, its preview and tip let go: e6r_paint.js)
     try { screensDispose(); } catch (e) { /* none */ }   // (the screens' elements let go: e6q_screens.js)
+    try { linksDispose(); } catch (e) { /* none */ }   // (the link cards' pictures let go: e6zp_link.js)
     try { netDispose(); } catch (e) { /* none */ }   // (the networks' meshes: e6zn_net.js)
     try { netbDispose(); } catch (e) { /* none */ }   // (their boards' pictures: e6zo_board.js)
     try { emitAll(true); if (EM.ctx && EM.lis) listen(EM.ctx, new THREE.Vector3(), new THREE.Quaternion()); } catch (e) { /* closed */ }

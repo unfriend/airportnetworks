@@ -30,7 +30,8 @@
 // --only 'studio walks': an object's clip played by the distance it covers (As it moves), its stride and standing, v164;
 // --only 'studio live': the room's live sound heard (Opus frames encoded in the test, decoded by the shell) and a studio item set to Live sound, v162;
 // --only 'talk': Talk between people in a room (the words, the dialog's row, talkers heard from frames encoded in the test, from their heads in a pretend headset), v178;
-// --only 'studio screens': video and audio players with a playlist (WebM clips made with ffmpeg), v143)
+// --only 'studio screens': video and audio players with a playlist (WebM clips made with ffmpeg), v143;
+// --only 'studio links': link cards and the shell's link gate (HOST.link): the address rule, a page's click, a pretend headset's two presses, the kept place, v297)
 // A step that throws fails with its message and the run goes on (v218); --only that matches no block or step fails.
 // --skip-missing: what this machine lacks (ffmpeg for the studio's screens, a shell without HOST.collab.trkIn) is skipped
 // and stays green; without it, a missing one fails (v218).
@@ -13522,6 +13523,287 @@ if (runs('studio screens')) {
       if (out.length) errors.push(...out.map(b2 => 'studio screens: ' + b2));
     });
   }
+}
+// Link cards (v297; the owner, 6 December 2026: "just one card with a test for now, can go to stories.lbi-netmed.com for
+// now, should be placeable like a story card now but different look since its a link"; docs/agents/studio.md, "Link cards";
+// docs/agents/shell.md, "Links: HOST.link"): the shell's gate's address rule the same text in index.html and
+// tools/packages/check.mjs and both copies giving one list's verdicts; a refused address opening nothing and saying so; a
+// page's click on the test scene's card opening the stories' site in a new tab (the opener cleared), nothing of it in the
+// room's state; a visitor (&visit) pressing it too, offered no editing; a card added, moved, sized, turned, saved
+// (layout.json) and read back, a refused address never kept; a pretend headset off the origin pressing twice (the first
+// asks on the card's bottom line), the page opened, the session ended by the shell (AR's ladder not stepped down), the place
+// kept and Enter AR to continue bringing the scene back, also after a reload; #linkend=keep keeping the session; the bench
+// refusing. The stories' site is answered by the test (nothing leaves the machine)
+if (runs('studio links')) {
+  const fs = await import('node:fs'), path = await import('node:path'), { fileURLToPath } = await import('node:url');
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), SITE = 'https://stories.lbi-netmed.com/';
+  const SCN = base + 'index.html#studio&scenes=tools/studio/test/scenes&scene=links';
+  const lctx = await browser.newContext({ viewport: { width: 1000, height: 640 } });
+  await lctx.route('https://stories.lbi-netmed.com/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Network stories</title><p>the test\'s page</p>' }));
+  await lctx.route('https://example.com/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>x</title>' }));
+  const lp = await lctx.newPage();
+  const lerr = [];
+  lp.on('pageerror', e => lerr.push(e.stack || e.message));
+  const lcons = [];
+  lp.on('console', m => { lcons.push(m.text()); if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) lerr.push(m.text()); });
+  const bad = (list, who) => { if (list.length) errors.push(...list.map(b => 'studio links: ' + (who ? who + ': ' : '') + b)); };
+  const J = JSON.stringify, P = (pg, src) => pg.evaluate(s => HOST.cur.peek(s), src);
+  const open = async (pg, hash) => {
+    await pg.goto('about:blank');
+    await pg.goto(SCN + (hash || ''));
+    await pg.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'studio' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 });
+    return pg.waitForFunction(() => HOST.cur.peek('STUDIO.ready() && STU.items.has("lnk001") && STUDIO.link("lnk001").draws > 0'), null, { timeout: 60000 }).then(() => true, () => false);
+  };
+  // the card's middle on the page (its holder projected)
+  const cardAt = (pg, id) => P(pg, `(() => { GL.world.updateMatrixWorld(true); const v = STU.items.get(${J(id || 'lnk001')}).holder.getWorldPosition(new THREE.Vector3()).project(GL.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; })()`);
+  const facing = pg => P(pg, '(orbit.cur = [0, 5, 1.6, 0, 1.4, -1.6], orbit.to = null, 0)');
+  // a popup (a new page of the context) within ms, or null
+  const popup = ms => lctx.waitForEvent('page', { timeout: ms || 6000 }).catch(() => null);
+
+  await step('studio links: the gate\'s address rule is the same text in index.html and tools/packages/check.mjs, and both copies give one list\'s verdicts (https only, 2,000 characters, no name or password, no parameter named like a token, key, password, secret or signature, none starting x-amz-)', async () => {
+    const out = [];
+    const cut = t => { const a = t.indexOf('// link-rule:start'), b = t.indexOf('// link-rule:end'); return a < 0 || b < a ? null : t.slice(a, b).split('\n').map(l => l.trim()).filter(Boolean).join('\n'); };
+    const A = cut(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), B = cut(fs.readFileSync(path.join(root, 'tools/packages/check.mjs'), 'utf8'));
+    if (!A || !B) { out.push('a copy has no link-rule marks: ' + J([!!A, !!B])); bad(out); return; }
+    if (A !== B) out.push('the two copies differ');
+    const nodeWhy = new Function(B + '\nreturn linkWhy;')();
+    const LIST = [
+      [SITE, true], ['https://stories.lbi-netmed.com/#airports&t=60', true], ['https://example.com/a/b?q=protein&page=2#top', true], ['https://example.com/?monkey=1&keyboard=2', true],
+      ['http://stories.lbi-netmed.com/', false], ['javascript:alert(1)', false], ['data:text/html,hi', false], ['//example.com/', false], ['ftp://example.com/', false], ['', false], [null, false],
+      ['https://user:pass@example.com/', false], ['https://user@example.com/', false], ['https://example.com/?token=1', false], ['https://example.com/?access_token=1', false],
+      ['https://example.com/?apiKey=1', false], ['https://example.com/?api-key=1', false], ['https://example.com/?key=1', false], ['https://example.com/?password=1', false], ['https://example.com/?pwd=1', false],
+      ['https://example.com/?client_secret=1', false], ['https://example.com/?signature=1', false], ['https://example.com/?sig=1', false], ['https://example.com/?X-Amz-Date=1', false], ['https://example.com/?x-amz-credential=1', false],
+      ['https://example.com/#id_token=1', false], ['https://example.com/?a=1&Token=2', false], ['https://example.com/%3Ftoken', true], ['https://example.com/?%74oken=1', false],
+      ['https://example.com/ a', false], ['https://example.com/\\a', false], ['https://example.com/' + 'a'.repeat(1990), false], ['https://example.com/' + 'a'.repeat(1980), true],
+    ];
+    await lp.goto(base + 'index.html');
+    await lp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.link, null, { timeout: 30000 });
+    const pw = await lp.evaluate(L => L.map(([u]) => HOST.link.why(u)), LIST);
+    LIST.forEach(([u, ok], i) => {
+      const n = nodeWhy(u), w = pw[i], show = String(u).slice(0, 60);
+      if (!!n === ok || !!w === ok) out.push(`${show}: ${ok ? 'refused' : 'taken'} (node ${J(n)}, page ${J(w)})`);
+      if (n !== w) out.push(`${show}: the copies disagree (node ${J(n)}, page ${J(w)})`);
+    });
+    bad(out);
+  });
+
+  await step('studio links: a refused address opens nothing and says so on the page; the bench and the performance run open nothing', async () => {
+    const out = [];
+    const opened = popup(2500);
+    const r = await lp.evaluate(() => { const r = HOST.link('http://example.com/?token=abc'); return { r, msg: document.getElementById('xrmsg').textContent, shown: document.getElementById('xrmsg').style.display }; });
+    if (r.r.ok || r.r.why !== 'address' || !/not opened/.test(r.msg) || r.shown !== 'block') out.push('refused: ' + J(r));
+    if (/abc|token=/.test(r.msg)) out.push('the message names the address: ' + r.msg);
+    const b = await lp.evaluate(() => { HOST.benchSoon = true; try { return HOST.link('https://stories.lbi-netmed.com/'); } finally { HOST.benchSoon = false; } });
+    if (b.ok || b.why !== 'bench') out.push('the bench: ' + J(b));
+    const pr = await lp.evaluate(() => { const was = HOST.perfRun; HOST.perfRun = Object.assign({}, was || {}, { on: () => true }); try { return HOST.link('https://stories.lbi-netmed.com/'); } finally { HOST.perfRun = was; } });
+    if (pr.ok || pr.why !== 'bench') out.push('the performance run: ' + J(pr));
+    if (await opened) out.push('a page opened');
+    bad(out);
+  });
+
+  await step('studio links: the test scene\'s card (the stories\' site, its picture) drawn once and not again while nothing changes; a page\'s click opens the site in a new tab, its opener cleared, nothing of it in the room\'s state or a log line', async () => {
+    const out = [];
+    if (!await open(lp)) { bad(['the links scene did not load']); return; }
+    await facing(lp);
+    await lp.waitForFunction(() => HOST.cur.peek('(() => { const s = STUDIO.link("lnk001"); return s && s.picture === "ready" && s.linkable; })()'), null, { timeout: 15000 }).catch(() => out.push('its picture never came, or it cannot be pressed'));
+    await lp.waitForTimeout(300);
+    const s0 = await P(lp, 'STUDIO.link("lnk001")');
+    if (!s0 || J(s0.size) !== '[768,480]' || s0.foot[0] !== 'site' || s0.foot[1] !== 'stories.lbi-netmed.com' || !s0.linkable || !s0.panel) out.push('the card: ' + J(s0));
+    await lp.waitForTimeout(1200);
+    const d1 = (await P(lp, 'STUDIO.link("lnk001")')).draws;
+    if (d1 !== s0.draws) out.push(`drawn again while nothing changed (${s0.draws} -> ${d1})`);
+    const st0 = await lp.evaluate(() => JSON.stringify(HOST.cur.collab.state())), log0 = lcons.length;
+    const at = await cardAt(lp);
+    await lp.mouse.move(at[0], at[1]); await lp.waitForTimeout(250);
+    const cur = await P(lp, 'GL.canvas.style.cursor');
+    if (cur !== 'pointer') out.push('the pointer over it: ' + cur);
+    const [pop] = await Promise.all([popup(), lp.mouse.click(at[0], at[1])]);
+    if (!pop) out.push('no page opened');
+    else {
+      await pop.waitForLoadState('domcontentloaded').catch(() => {});
+      if (pop.url() !== SITE) out.push('it opened ' + pop.url());
+      if (await pop.evaluate(() => window.opener !== null).catch(() => true)) out.push('the new page has an opener');
+      await pop.close();
+    }
+    const st1 = await lp.evaluate(() => JSON.stringify(HOST.cur.collab.state())), lg = await P(lp, 'STUDIO.link("lnk001").log');
+    if (st1 !== st0) out.push('the room\'s state changed');
+    if (!lg.length || lg[lg.length - 1].what !== 'opened') out.push('its log: ' + J(lg));
+    if (lcons.slice(log0).some(t => /stories\.lbi/.test(t))) out.push('a log line names the address: ' + lcons.slice(log0).find(t => /stories\.lbi/.test(t)));
+    bad(out);
+  });
+
+  await step('studio links: a visitor (&visit) presses it too and is offered no editing (no Add, no inputs; the card\'s acts refused)', async () => {
+    const out = [];
+    if (!await open(lp, '&visit')) { bad(['the links scene did not load with &visit']); return; }
+    await facing(lp);
+    const v = await P(lp, '({ edit: editOn(), add: canAdd("k"), visit: !!OPT.visit })');
+    if (v.edit || v.add || !v.visit) out.push('editing offered: ' + J(v));
+    await P(lp, '(select("lnk001"), X.tab = "item", dirty(true), itemAct("lkCol", "#ff0000", "lnk001"), itemAct("lkWidthD", 1, "lnk001"), 0)');
+    await lp.waitForTimeout(300);
+    const r = await P(lp, '({ rec: STU.items.get("lnk001").rec, add: !!document.querySelector("[data-act=linkAdd]"), inputs: !!document.querySelector("#stuLinkTo") })');
+    if (r.rec.col !== '#46d9ff' || r.rec.w !== 0.64 || r.add || r.inputs) out.push('a visitor edited: ' + J(r));
+    const at = await cardAt(lp);
+    const [pop] = await Promise.all([popup(), lp.mouse.click(at[0], at[1])]);
+    if (!pop) out.push('a visitor\'s click opened nothing'); else { if (pop.url() !== SITE) out.push('it opened ' + pop.url()); await pop.close(); }
+    bad(out);
+  });
+
+  await step('studio links: a card added (ready to try), moved, sized, turned, coloured, its picture, words and address set, saved as layout.json\'s links and read back the same; a refused address never written or kept; a locked card refuses; Duplicate and Undo; a press while editing selects it', async () => {
+    const out = [];
+    if (!await open(lp, '&edit')) { bad(['the links scene did not load with &edit']); return; }
+    const id = await P(lp, 'addLink()');
+    if (!id) { bad(['Add placed no card']); return; }
+    const r0 = await P(lp, `STU.items.get(${J(id)}).rec`);
+    if (r0.to !== SITE || !r0.title || r0.col !== '#46d9ff' || r0.w !== 0.64) out.push('the added card: ' + J(r0));
+    await P(lp, `(change(() => setRec(${J(id)}, { p: [1.25, 1.5, -2], q: [0, 0, 0, 1] })), itemAct('lkWidthD', 0.1, ${J(id)}), itemAct('turn', null, ${J(id)}), itemAct('lkCol', '#7ae582', ${J(id)}), itemAct('lkPic', 'card.png', ${J(id)}), 0)`);
+    // the words and address through the page's inputs: a refused one is said and not written, a taken one written with Use these
+    await P(lp, `(select(${J(id)}), X.tab = 'item', dirty(true), 0)`);
+    await lp.waitForSelector('#stuLinkTo', { timeout: 5000 });
+    await lp.fill('#stuLinkTo', 'https://example.com/?api_key=secret1');
+    await lp.waitForTimeout(250);
+    const said = await lp.evaluate(() => [...document.querySelectorAll('#pane-item p')].map(e => e.textContent).join(' | '));
+    if (!/Not taken: a parameter named like a password, key or token/.test(said)) out.push('a refused address is not said: ' + said.slice(0, 300));
+    if (!await lp.evaluate(() => document.querySelector('[data-act="i:lkSave"]').disabled)) out.push('Use these offered for a refused address');
+    await P(lp, `itemAct('lkSave', '', ${J(id)})`);
+    if ((await P(lp, `STU.items.get(${J(id)}).rec.to`)) !== SITE) out.push('a refused address was written');
+    await lp.fill('#stuLinkTo', 'https://example.com/page');
+    await lp.fill('#stuLinkTitle', 'Another page');
+    await lp.fill('#stuLinkText', 'Its words');
+    await lp.waitForTimeout(250);
+    await lp.click('[data-act="i:lkSave"]');
+    const r1 = await P(lp, `STU.items.get(${J(id)}).rec`);
+    if (r1.to !== 'https://example.com/page' || r1.title !== 'Another page' || r1.text !== 'Its words' || r1.col !== '#7ae582' || r1.pic !== 'card.png' || r1.w !== 0.74 || J(r1.p) !== '[1.25,1.5,-2]' || Math.abs(Math.abs(r1.q[1]) - Math.SQRT1_2) > 1e-3) out.push('the card: ' + J(r1));
+    // saved and read back: the layout's links, the same records; the room's k.<id>; a refused address in a layout dropped
+    const rt = await P(lp, `(() => { const C = v => Array.isArray(v) ? '[' + v.map(C) + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => k + ':' + C(v[k])) + '}' : JSON.stringify(v);
+      const L = layoutOut(), back = readLayout(JSON.parse(JSON.stringify(L))), k = back.items.filter(x => x.kind === 'k');
+      return { n: (L.links || []).length, same: C(k.map(x => Object.assign({ id: x.id }, x.rec))) === C(L.links), bad: back.bad, key: Object.keys(HOST.cur.collab.state()).filter(x => x.startsWith('k.')).length,
+        refused: norm('k', { p: [0, 1, 0], to: 'https://example.com/?token=1', title: 'x' }).to, long: norm('k', { p: [0, 1, 0], title: 'y'.repeat(300) }).title.length, badCol: norm('k', { p: [0, 1, 0], col: 'red' }) }; })()`);
+    if (rt.n !== 2 || !rt.same || rt.bad || rt.key !== 2 || rt.refused !== '' || rt.long !== 80 || rt.badCol !== null) out.push('saved and read back: ' + J(rt));
+    // the room gives a card (collabApply) and takes it away
+    const room = await P(lp, `(() => { const s = JSON.parse(JSON.stringify(HOST.cur.collab.state())); s['k.zzz111'] = Object.assign({}, s['k.' + ${J(id)}], { title: 'From the room' }); HOST.cur.collab.apply(s); const got = STU.items.has('zzz111') && STU.items.get('zzz111').rec.title; delete s['k.zzz111']; HOST.cur.collab.apply(s); return [got, STU.items.has('zzz111')]; })()`);
+    if (room[0] !== 'From the room' || room[1]) out.push('from the room: ' + J(room));
+    // locked in place: not sized or turned; Duplicate: a copy beside it, not locked
+    const lk = await P(lp, `(() => { change(() => setRec(${J(id)}, { locked: true })); const r = JSON.stringify(STU.items.get(${J(id)}).rec); itemAct('lkWidthD', 0.1, ${J(id)}); itemAct('turn', null, ${J(id)}); const kept = JSON.stringify(STU.items.get(${J(id)}).rec) === r;
+      const n0 = countOf('k'); itemAct('dup', null, ${J(id)}); const cp = [...STU.items.values()].find(x => x.kind === 'k' && x.id !== ${J(id)} && x.id !== 'lnk001');
+      return { kept, n: countOf('k') - n0, copy: cp && { to: cp.rec.to, title: cp.rec.title, locked: !!cp.rec.locked } }; })()`);
+    if (!lk.kept || lk.n !== 1 || !lk.copy || lk.copy.to !== 'https://example.com/page' || lk.copy.locked) out.push('locked and duplicated: ' + J(lk));
+    await P(lp, '(undo(), undo(), undo(), 0)');
+    if ((await P(lp, `STU.items.get(${J(id)}).rec.to`)) !== SITE) out.push('Undo did not take the words back');
+    // a press with editing on selects it, opens nothing
+    await P(lp, `(select(''), 0)`); await facing(lp); await lp.waitForTimeout(400);
+    const at = await cardAt(lp);
+    const [pop] = await Promise.all([popup(2500), lp.mouse.click(at[0], at[1])]);
+    if (pop) { out.push('a press while editing opened a page'); await pop.close(); }
+    const sel = await P(lp, 'STU.sel');
+    if (sel !== 'lnk001') out.push('a press while editing selected ' + J(sel));
+    bad(out);
+  });
+  bad(lerr, 'page');
+  await lctx.close();
+
+  // a pretend headset off the origin (its seat: newContext), AR
+  const hctx = await browser.newContext({ viewport: { width: 900, height: 600 } });
+  await hctx.addInitScript(FPS_FAKE);
+  await hctx.route('https://stories.lbi-netmed.com/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Network stories</title>' }));
+  const hp = await hctx.newPage();
+  const herr = [];
+  hp.on('pageerror', e => herr.push(e.stack || e.message));
+  hp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) herr.push(m.text()); });
+  const hpop = ms => hctx.waitForEvent('page', { timeout: ms || 6000 }).catch(() => null);
+  const start = async () => {
+    await hp.evaluate(() => HOST.cur.peek('xrStart("immersive-ar")'));
+    await hp.waitForFunction(() => window.__fp.session && window.__fp.session.cbs.size && HOST.session === window.__fp.session, null, { timeout: 20000 });
+    await hp.evaluate(() => window.__fp.runUntil(null, 400));
+    await hp.evaluate(() => HOST.cur.peek('(XR.stories = false, XR.inStory = true, 0)'));
+    await hp.evaluate(() => window.__fp.runUntil(null, 200));
+  };
+  // the right hand 0.8 m in front of the card, pointing at its middle; a press of the trigger as the frame takes it (xrPress)
+  const AIM = `(() => { const it = STU.items.get('lnk001'), [a] = XR.ctrls; GL.world.updateMatrixWorld(true);
+    const w = it.holder.getWorldPosition(new THREE.Vector3()), n = new THREE.Vector3(0, 0, 1).applyQuaternion(it.holder.getWorldQuaternion(new THREE.Quaternion()));
+    a.src = a.src || { targetRayMode: 'tracked-pointer', handedness: 'right', gamepad: { axes: [0, 0, 0, 0], buttons: [] } }; a.g.visible = true;
+    a.g.matrix.compose(w.clone().addScaledVector(n, 0.8), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), n.clone().negate()), new THREE.Vector3(1, 1, 1));
+    xrPoint(a, 0.1); return a.hover && a.hover.kind === 'item' ? a.hover.id : 'none: ' + (a.hover && a.hover.kind); })()`;
+  const press = () => hp.evaluate(s => HOST.cur.peek(s), AIM + ` === 'lnk001' && (xrPress(XR.ctrls[0]), true)`);
+  const release = () => hp.evaluate(() => HOST.cur.peek('(XR.ctrls[0].g.dispatchEvent({ type: "selectend" }), 0)'));
+  const kept = () => hp.evaluate(() => { try { return JSON.parse(sessionStorage.getItem('livePlace')); } catch (e) { return null; } });
+
+  await step('studio links: a pretend headset off the origin: the first press asks on the card (This leaves the headset view: press again) and opens nothing, the asking ends by itself after 8 s; the second opens the page as the trigger comes up, the session ended by the shell (AR not asked for less next time), the place kept, Enter AR to continue brings the scene back', async () => {
+    const out = [];
+    if (!await open(hp)) { bad(['the links scene did not load'], 'headset'); return; }
+    const seat = await hp.evaluate(() => window.__xrSeat && !window.__xrSeat.origin);
+    if (!seat) out.push('the pretend headset stands at the origin');
+    await start();
+    const aim = await hp.evaluate(s => HOST.cur.peek(s), AIM);
+    if (aim !== 'lnk001') { bad(['the ray did not find the card: ' + aim], 'headset'); return; }
+    const opened1 = hpop(2500);
+    await press(); await release();
+    await hp.evaluate(() => window.__fp.runUntil(null, 150));
+    const a1 = await hp.evaluate(() => HOST.cur.peek('STUDIO.link("lnk001")'));
+    if (!a1.armed || a1.foot[0] !== 'arm' || a1.foot[1] !== 'This leaves the headset view: press again') out.push('the first press: ' + J({ armed: a1.armed, foot: a1.foot }));
+    if (await opened1) out.push('the first press opened a page');
+    if (!await hp.evaluate(() => !!HOST.session)) out.push('the first press ended the session');
+    // the asking ends by itself (its 8 s, shortened here by moving its time back)
+    await hp.evaluate(() => HOST.cur.peek('(LK.armed.set("lnk001", performance.now() - 1), 0)'));
+    await hp.evaluate(() => window.__fp.runUntil(null, 120));
+    const a2 = await hp.evaluate(() => HOST.cur.peek('STUDIO.link("lnk001")'));
+    if (a2.armed || a2.foot[0] !== 'site') out.push('the asking did not end: ' + J(a2.foot));
+    // asked again, then the second press: the page opens as the trigger comes up, the session ends
+    await press(); await release();
+    const steps0 = await hp.evaluate(() => localStorage.getItem('xrSteps'));
+    const [pop] = await Promise.all([hpop(), (async () => { await press(); await release(); })()]);
+    if (!pop) out.push('the second press opened no page'); else { if (pop.url() !== SITE) out.push('it opened ' + pop.url()); await pop.close(); }
+    await hp.waitForFunction(() => !HOST.session, null, { timeout: 8000 }).catch(() => out.push('the session did not end'));
+    await hp.waitForTimeout(300);
+    const P1 = await kept(), go = await hp.evaluate(() => { const b = document.getElementById('xrgo'); return { hidden: b.hidden, text: b.textContent }; });
+    if (!P1 || P1.why !== 'link' || P1.key !== 'studio' || P1.xr !== 'immersive-ar') out.push('the place kept: ' + J(P1 && { why: P1.why, key: P1.key, xr: P1.xr }));
+    if (P1 && /stories\.lbi|https:/.test(J(P1).replace(/"state":.*$/, ''))) out.push('the kept place names the address outside the scene\'s state');
+    if (go.hidden || go.text !== 'Enter AR to continue') out.push('the page\'s button: ' + J(go));
+    const steps1 = await hp.evaluate(() => { try { return JSON.parse(localStorage.getItem('xrSteps')); } catch (e) { return null; } });
+    if (steps1 && (steps1.ar || steps1.arNote)) out.push('AR asks for less next time: ' + J(steps1) + ' (before: ' + steps0 + ')');
+    const lg = await hp.evaluate(() => HOST.cur.peek('STUDIO.link("lnk001").log'));
+    if (!lg.some(e => e.what === 'opened, session ended')) out.push('its log: ' + J(lg));
+    // Enter AR to continue: the same scene, in AR, the keep let go
+    await hp.click('#xrgo');
+    await hp.waitForFunction(() => window.__fp.session && HOST.session === window.__fp.session && window.__fp.session.cbs.size, null, { timeout: 20000 }).catch(() => out.push('Enter AR to continue started no session'));
+    await hp.evaluate(() => window.__fp.runUntil(null, 300));
+    const back = await hp.evaluate(() => ({ key: HOST.curKey, scene: HOST.cur.collab.scene && HOST.cur.peek('STU.scene'), mode: HOST.mode, card: HOST.cur.peek('STU.items.has("lnk001")'), go: document.getElementById('xrgo').hidden, kept: sessionStorage.getItem('livePlace'), keep: HOST.live.kept() }));
+    if (back.key !== 'studio' || back.scene !== 'links' || back.mode !== 'immersive-ar' || !back.card || !back.go || back.kept || back.keep) out.push('back: ' + J(back));
+    bad(out, 'headset');
+  });
+
+  await step('studio links: the place kept across a reload of the tab while away (here 10 minutes old: a link\'s keep lasts 30), Enter AR to continue on the scene again; #linkend=keep keeps the session', async () => {
+    const out = [];
+    await press(); await release();
+    const [pop] = await Promise.all([hpop(), (async () => { await press(); await release(); })()]);
+    if (!pop) out.push('no page opened'); else await pop.close();
+    await hp.waitForFunction(() => !HOST.session, null, { timeout: 8000 }).catch(() => out.push('the session did not end'));
+    // (the test's scenes come from a folder only the address names, &scenes=, which the shell's address does not keep
+    // (HOST.setUrl: #studio); on the owner's relay the scenes come from the relay whatever the address)
+    await hp.evaluate(([P0, h]) => { const P = JSON.parse(sessionStorage.getItem('livePlace')); P.at -= P0; sessionStorage.setItem('livePlace', JSON.stringify(P)); history.replaceState(null, '', h); }, [600000, SCN.slice(SCN.indexOf('#'))]);
+    await hp.reload();
+    await hp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.curKey === 'studio' && HOST.cur && HOST.cur.collab.scene(), null, { timeout: 60000 }).catch(() => out.push('the studio did not come back'));
+    await hp.waitForFunction(() => { try { return HOST.cur.peek('STUDIO.ready() && STU.scene === "links" && STU.items.has("lnk001")'); } catch (e) { return false; } }, null, { timeout: 60000 }).catch(async () => out.push('the studio did not come back on the scene: ' + J(await hp.evaluate(() => { try { return [HOST.curKey, HOST.cur.peek('STU.scene'), HOST.cur.peek('STU.listing'), HOST.cur.peek('SRC.state'), HOST.cur.peek('SRC.note'), HOST.cur.peek('SRC.kind'), HOST.cur.peek('SRC.folder')]; } catch (e) { return e.message; } }).catch(e => e.message))));
+    const go = await hp.evaluate(() => { const b = document.getElementById('xrgo'); return { hidden: b.hidden, text: b.textContent }; });
+    if (go.hidden || go.text !== 'Enter AR to continue') out.push('after the reload, the page\'s button: ' + J(go));
+    await hp.click('#xrgo').catch(() => {});
+    await hp.waitForFunction(() => window.__fp.session && HOST.session === window.__fp.session, null, { timeout: 20000 }).catch(() => out.push('no session after the reload'));
+    await hp.evaluate(() => window.__fp.runUntil(null, 300));
+    await hp.evaluate(() => HOST.cur.peek('(XR.stories = false, XR.inStory = true, 0)'));
+    // #linkend=keep: the page opens, the session stays
+    await hp.evaluate(() => sessionStorage.setItem('linkEnd', 'keep'));
+    await hp.evaluate(() => window.__fp.runUntil(null, 200));
+    await press(); await release();
+    const [pop2] = await Promise.all([hpop(), (async () => { await press(); await release(); })()]);
+    if (!pop2) out.push('linkend=keep: no page opened'); else await pop2.close();
+    await hp.evaluate(() => window.__fp.runUntil(null, 300));
+    if (!await hp.evaluate(() => !!HOST.session)) out.push('linkend=keep: the session ended');
+    if (await kept()) out.push('linkend=keep: a place was kept');
+    await hp.evaluate(() => sessionStorage.removeItem('linkEnd'));
+    await hp.evaluate(async () => { const s = HOST.session; if (s) { await s.end(); await window.__fp.runUntil(() => !HOST.session, 2000).catch(() => 0); } });
+    bad(out, 'headset');
+  });
+  bad(herr, 'headset page');
+  await hctx.close();
 }
 // The example scenes that ship with the app (v137, e7g_examples.js; tools/studio/SPEC.md, "Example scenes"): the test
 // example (tools/studio/test/examples/tiny, &examples= pointing there) listed on the Scene pane, opened read only and back;

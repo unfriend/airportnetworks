@@ -45,7 +45,7 @@ function frameScene(now) {
   for (const it of STU.items.values()) {
     if (it.kind === 'o') { const ob = objBox(it); if (ob) b.union(ob); else b.expandByPoint(_sv.fromArray(it.rec.p)); }
     else if (it.kind === 'c') { b.expandByPoint(_sv.fromArray(it.rec.p).addScalar(-0.5)); b.expandByPoint(_sv.fromArray(it.rec.p).addScalar(0.5)); }
-    else if (it.kind === 's' || it.kind === 'e') b.expandByPoint(_sv.fromArray(it.rec.p));   // (a cut-out is within its object)
+    else if (it.kind === 's' || it.kind === 'e' || it.kind === 'k') b.expandByPoint(_sv.fromArray(it.rec.p));   // (a cut-out is within its object)
     else if (it.kind === 'p') b.union(shapeBox(it, new THREE.Box3(), true));
     else if (it.kind === 'd') b.union(paintBoxRec(it, new THREE.Box3()));
   }
@@ -222,6 +222,9 @@ function paneBlocks(tab) {
     const vids = STU.files.filter(f => f.kind === 'video' && !inOriginals(f.path));
     B.push({ label: 'Screens', row: [{ id: 'screen:screen', label: 'Screen', act: 'screenAdd', v: 'screen', dis: full('v') }, { id: 'screen:audio', label: 'Audio player', act: 'screenAdd', v: 'audio', dis: full('v') }] },
       { p: 'A panel that plays the scene\'s videos (or, as an audio player, a small speaker with its sound) from a playlist, its sound from where it stands. One play state for everyone at the circle by default; its bar (under it) works without editing when its card says so.', c: 'faint' });
+    // a link card (v297, e6zp_link.js): a card like a story's that opens a web page, placed ready to try (its words and address
+    // changed on its card)
+    B.push({ label: 'Link card', row: [{ id: 'linkadd', label: 'Link card', act: 'linkAdd', dis: full('k') }] }, { p: LK_ADD, c: 'faint' });
     if (SCR.note) B.push({ p: SCR.note, c: 'amber' });
     B.push({ label: `Videos (${vids.length})`, grid: vids.map(f => ({ id: 'addv:' + f.path, label: f.path.replace(/^videos\//i, ''), title: f.path, act: 'addv', v: f.path, kind: extOf(f.path).toUpperCase(), sub: mb(f.bytes), dis: full('v') })) });
     if (!vids.length) B.push({ p: 'No videos in the scene\'s folder (.mp4, .m4v, .mov, .mkv; .webm is listed with the sounds): drop them under Upload; they go into videos/.', c: 'faint' });
@@ -242,7 +245,7 @@ function paneBlocks(tab) {
       { p: 'A box that hides the part of a model inside it (a door in a wall), without changing the model\'s file.', c: 'faint' });
     if (so && cutsOn(so.id).length >= CUT_MAX) B.push({ p: `${so.rec.name} has ${CUT_MAX} cut-outs: the most one model takes.`, c: 'amber' });
     if (so && so.rec.cutsLocked) B.push({ p: `${so.rec.name}'s cut-outs are locked: unlock them on its card to add one.`, c: 'amber' });
-    for (const k of ['o', 'c', 's', 'x', 'p', 'e', 'v', 'd', 'q', 'n']) if (full(k)) B.push({ p: `The scene has ${LIMITS[k]} ${KIND_PLURAL[k]}: the most it can hold.`, c: 'amber' });
+    for (const k of ['o', 'c', 's', 'x', 'p', 'e', 'v', 'd', 'q', 'n', 'k']) if (full(k)) B.push({ p: `The scene has ${LIMITS[k]} ${KIND_PLURAL[k]}: the most it can hold.`, c: 'amber' });
   } else if (tab === 'upload') {
     uploadBlocks(B);
   } else if (tab === 'paint') {
@@ -256,7 +259,7 @@ function paneBlocks(tab) {
     // tab, should show the same image and look like the add item part"): groups first, a heading each (a press selects the
     // group) with its members' cards under it; then what is in no group, by kind. An object's cut-outs are tags on its card
     const all = [...STU.items.values()], P = STU.pick && STU.items.get(STU.pick.id), GP = STU.gpick && STU.items.get(STU.gpick.id);
-    B.push({ h: 'Items', sub: `${countOf('o')} objects · ${countOf('c')} cubes · ${countOf('s')} sounds` + (countOf('x') ? ` · ${countOf('x')} cut-outs` : '') + (countOf('p') ? ` · ${countOf('p')} shapes` : '') + (countOf('v') ? ` · ${countOf('v')} screens` : '') + (countOf('e') ? ` · ${countOf('e')} empties` : '') + (countOf('g') ? ` · ${countOf('g')} groups` : '') + (countOf('q') ? ` · ${countOf('q')} sequences` : '') });
+    B.push({ h: 'Items', sub: `${countOf('o')} objects · ${countOf('c')} cubes · ${countOf('s')} sounds` + (countOf('x') ? ` · ${countOf('x')} cut-outs` : '') + (countOf('p') ? ` · ${countOf('p')} shapes` : '') + (countOf('v') ? ` · ${countOf('v')} screens` : '') + (countOf('k') ? ` · ${countOf('k')} link cards` : '') + (countOf('e') ? ` · ${countOf('e')} empties` : '') + (countOf('g') ? ` · ${countOf('g')} groups` : '') + (countOf('q') ? ` · ${countOf('q')} sequences` : '') });
     if (P) B.push({ p: `Picking what ${P.rec.name} ${STU.pick.list === 'show' ? 'shows' : 'hides'}: press items to add or remove them (a group's name: all of its members).`, c: 'amber' }, { row: [{ id: 'pickdone', label: 'Done', act: 'pickdone', primary: true }] });
     if (GP) B.push({ p: `Picking what is in ${GP.rec.name}: press items to put them in or take them out.`, c: 'amber' }, { row: [{ id: 'gpickdone', label: 'Done', act: 'gpickdone', primary: true }] });
     if (!all.length) B.push({ p: STU.scene ? 'Nothing placed yet.' : 'No scene open.', c: 'muted' });
@@ -274,7 +277,7 @@ function paneBlocks(tab) {
       if (ms.length) B.push({ grid: ms.map(m => itemCard(m, C)) });
     }
     // (each object's cut-outs on its card; cut-outs whose object is not here on their own)
-    for (const [k, title] of [['o', 'Objects'], ['v', 'Screens'], ['d', 'Paintings'], ['q', 'Sequences'], ['n', 'Networks'], ['p', 'Shapes'], ['e', 'Empties'], ['c', 'Trigger cubes'], ['s', 'Sounds'], ['x', 'Cut-outs cutting nothing']]) {
+    for (const [k, title] of [['o', 'Objects'], ['v', 'Screens'], ['k', 'Link cards'], ['d', 'Paintings'], ['q', 'Sequences'], ['n', 'Networks'], ['p', 'Shapes'], ['e', 'Empties'], ['c', 'Trigger cubes'], ['s', 'Sounds'], ['x', 'Cut-outs cutting nothing']]) {
       const L = all.filter(it => it.kind === k && !grouped.has(it.id) && (k !== 'x' || !cutObj(it)));
       if (L.length) B.push({ label: title + ` (${L.length})`, grid: L.map(it => itemCard(it, C)) });
     }
@@ -314,6 +317,7 @@ function itemSub(it) {
   if (it.kind === 'o') return baseName(r.file) + me;
   if (it.kind === 'p') return SHAPE_WORD[r.shape] + (r.look === 'hide' ? ' · hides things' : '') + me;
   if (it.kind === 'v') return screenSub(r) + (r.sync === 'own' ? ' · each person' : '') + me;
+  if (it.kind === 'k') return linkSub(r) + me;   // (a link card: e6zp_link.js)
   if (it.kind === 'd') return paintSub(r) + me;
   if (it.kind === 'q') return seqSub(r) + (r.sync === 'own' ? ' · each person' : '') + (r.locked ? ' · locked' : '');
   if (it.kind === 'n') return netSub(r) + (r.locked ? ' · locked' : '');   // (a network: e6zn_net.js)
@@ -354,6 +358,7 @@ function itemCard(it, C) {
     else if (xs.length) card.tags = xs.map(x => { const k = pkOf(x.id); return { id: 'sel:' + x.id, label: (k ? '✓ ' : '') + '✂ ' + tagName(x.rec), title: 'Cut-out: ' + itemSub(x), act: GP ? 'gtog' : P ? 'link' : 'sel', v: x.id, on: x.id === STU.sel || !!k, sel: x.id === STU.sel, pk: k, ticks: ticks(x.id) }; });
   } else if (it.kind === 'p') { card.tile = { k: r.shape, col: r.colour, hide: r.look === 'hide' }; card.sub = SHAPE_WORD[r.shape] + (r.look === 'hide' ? ' · hides things' : ''); }
   else if (it.kind === 'v') { card.tile = { k: r.look === 'audio' ? 'sound' : 'screen', col: it.look.col }; card.sub = screenSub(r); state.unshift(r.ctl === 'any' ? 'controls for anyone' : '', r.sync === 'own' ? 'each person' : ''); }
+  else if (it.kind === 'k') { card.tile = { k: 'link', col: r.col }; card.sub = linkSub(r); }   // (a link card: e6zp_link.js)
   else if (it.kind === 'd') { card.tile = { k: 'paint', col: paintCols(r)[0] || it.look.col, cols: paintCols(r) }; card.sub = paintSub(r) + (r.src ? ' · in a file' : ''); }
   else if (it.kind === 'n') { card.tile = { k: 'seq', col: NET_PAL[0] }; card.sub = 'Network · ' + netSub(r); }   // (e6zn_net.js)
   else if (it.kind === 'q') { const P = seqEff(it), U = seqU(it, P, behNow()); card.tile = { k: 'seq', col: seqCol(r) }; card.sub = seqSub(r) + (U && U.playing ? ' · playing' : ''); state.unshift(r.sync === 'own' ? 'each person' : '', r.loop ? 'loops' : ''); }
@@ -513,6 +518,8 @@ function itemBlocks(it, B, ed) {
     pathBlocks(it, B, dis, mv);
   } else if (it.kind === 'v') {
     screenBlocks(it, B, dis, mv);   // (a screen: e6q_screens.js)
+  } else if (it.kind === 'k') {
+    linkBlocks(it, B, dis, mv);   // (a link card: e6zp_link.js)
   } else if (it.kind === 'd') {
     paintingBlocks(it, B, dis, mv);   // (a painting: e6r_paint.js)
   } else if (isLive(it)) {
@@ -836,6 +843,7 @@ function act(a, v) {
     shape: () => addShape(v),
     screenAdd: () => addScreen(v),
     addv: () => addScreen('screen', v),
+    linkAdd: () => addLink(),   // (a link card, v297: e6zp_link.js)
     empty: () => addEmpty(),
     seqadd: () => addSequence(),
     netadd: () => addNetwork(),
@@ -870,7 +878,7 @@ function act(a, v) {
 function pickTab(k) { if (!TABS.some(t => t[0] === k) || (k === 'upload' && (XR.on || OPT.visit)) || (k === 'paint' && !PAINT.on)) return; X.tab = k; dirty(true); }
 // the panes on the page: drawn again (at most about 7 times a second) when something they show changed
 function dirty(now) { X.dirty = true; if (now === true) renderPanes(); }
-function paneSig() { return [X.tab, liteSig(), XR.hold, stickMode(), XR.free, PV.rev, PV.make && PV.make.i + PV.make.path + PV.make.stop, PV.note, NS.open, NS.making, NS.asking, NS.note, canMake(), FROM.open, FROM.scene, FROM.loading, !!FROM.files, FROM.busy, FROM.note, FROM.orig, canCopy(), UP.rev, UP.busy, UP.scene, CV.note, CV.busy, JSON.stringify(X.texAdd && [X.texAdd.id, X.texAdd.mat, X.texAdd.slot, X.texAdd.pic && X.texAdd.pic.name, X.texAdd.pic && X.texAdd.pic.why]), X.orig, SRC.upload, STU.files.length, paneRev(), STU.libRev, STU.sel, STU.edit, STU.listing, SRC.state, SRC.scenes.length, COPIES.list.length, COPIES.read, STU.saving, STU.savedAt, STU.loadAsk, !!STU.draft, UNDO.length, STU.pick && STU.pick.id + STU.pick.list, STU.txp && [STU.txp.id, STU.txp.step, STU.txp.on, STU.txp.mat, STU.txp.slot, STU.txp.page].join(), STU.badTex, paintSig(), cpkSig(), STU.plp && [STU.plp.id, STU.plp.step, STU.plp.on, STU.plp.what, STU.plp.clip, STU.plp.how, STU.plp.when, STU.plp.page].join(), STU.badPlay, STU.badSeq, playSig(), seqSig(), pressSig(), sendSig(), STU.badSend, streamSig(), STU.badStream, loopSig(), STU.gpick && STU.gpick.id, STU.follow, STU.bones, STU.bonePage, STU.cutTo, [...STU.whole].join(), [...STU.cutF].join(), editLocked(), X.tcMode, STU.seen.size, STU.note, STU.saveNote, STU.upNote, CIRC.note, recSig(), animSig(false), exSig(), scrSig(), SCR.adding, SCR.listPage, SCR.addPage, SCR.note, WALLS.n, WALLS.list.length, (BEH.st.get(STU.sel) || {}).wall, PANE_ITEMS.includes(X.tab) ? itemFlags() : ''].join('|'); }
+function paneSig() { return [X.tab, liteSig(), XR.hold, stickMode(), XR.free, PV.rev, PV.make && PV.make.i + PV.make.path + PV.make.stop, PV.note, NS.open, NS.making, NS.asking, NS.note, canMake(), FROM.open, FROM.scene, FROM.loading, !!FROM.files, FROM.busy, FROM.note, FROM.orig, canCopy(), UP.rev, UP.busy, UP.scene, CV.note, CV.busy, JSON.stringify(X.texAdd && [X.texAdd.id, X.texAdd.mat, X.texAdd.slot, X.texAdd.pic && X.texAdd.pic.name, X.texAdd.pic && X.texAdd.pic.why]), X.orig, SRC.upload, STU.files.length, paneRev(), STU.libRev, STU.sel, STU.edit, STU.listing, SRC.state, SRC.scenes.length, COPIES.list.length, COPIES.read, STU.saving, STU.savedAt, STU.loadAsk, !!STU.draft, UNDO.length, STU.pick && STU.pick.id + STU.pick.list, STU.txp && [STU.txp.id, STU.txp.step, STU.txp.on, STU.txp.mat, STU.txp.slot, STU.txp.page].join(), STU.badTex, paintSig(), cpkSig(), STU.plp && [STU.plp.id, STU.plp.step, STU.plp.on, STU.plp.what, STU.plp.clip, STU.plp.how, STU.plp.when, STU.plp.page].join(), STU.badPlay, STU.badSeq, playSig(), seqSig(), pressSig(), sendSig(), STU.badSend, streamSig(), STU.badStream, loopSig(), STU.gpick && STU.gpick.id, STU.follow, STU.bones, STU.bonePage, STU.cutTo, [...STU.whole].join(), [...STU.cutF].join(), editLocked(), X.tcMode, STU.seen.size, STU.note, STU.saveNote, STU.upNote, CIRC.note, recSig(), animSig(false), exSig(), scrSig(), SCR.adding, SCR.listPage, SCR.addPage, SCR.note, lkPaneSig(), WALLS.n, WALLS.list.length, (BEH.st.get(STU.sel) || {}).wall, PANE_ITEMS.includes(X.tab) ? itemFlags() : ''].join('|'); }
 // each item's flags as the Item and Items panes show them (shown, in a cube, heard, its model, cutting, a note...): only
 // those two panes' signature (v223, audit row E: on any other tab, walking into a trigger cube or a sound's range redrew
 // the whole headset panel, 4.9 MB sent, for nothing it shows)
@@ -1074,7 +1082,7 @@ function renderPanes() {
   document.querySelectorAll('#explore .pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + X.tab));
   const pane = $('#pane-' + X.tab);
   if (!pane) return;
-  const ae = document.activeElement, fid = ae && (['stuNewName', 'stuSceneName', 'stuSendNum', 'stuSendOsc', 'stuStreamOsc'].includes(ae.id) || /^stuRange/.test(ae.id)) ? ae.id : '', fo = fid ? [ae.selectionStart, ae.selectionEnd] : null;
+  const ae = document.activeElement, fid = ae && (['stuNewName', 'stuSceneName', 'stuSendNum', 'stuSendOsc', 'stuStreamOsc', 'stuLinkTitle', 'stuLinkText', 'stuLinkTo'].includes(ae.id) || /^stuRange/.test(ae.id)) ? ae.id : '', fo = fid ? [ae.selectionStart, ae.selectionEnd] : null;
   pane.innerHTML = paneBlocks(X.tab).map(blockHTML).join('');
   if (fo) { const i = $('#' + fid); if (i) { i.focus(); try { if (i.type === 'text') i.setSelectionRange(fo[0], fo[1]); } catch (e) { /* gone */ } } }   // (a slider keeps the keyboard's focus too)
   for (const [k] of TABS) if (k !== X.tab) { const p = $('#pane-' + k); if (p && p.innerHTML) p.innerHTML = ''; }
@@ -1126,6 +1134,7 @@ function pickables() {
     else if (it.kind === 'p' && it.holder.visible) { L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill); if (STU.sel === it.id && it.rec.shape === 'cube') for (const c of it.look.corners) L.push(c); }
     else if (it.kind === 'e' && it.holder.visible) L.push(it.look.hit);
     else if (it.kind === 'v' && it.holder.visible) L.push(it.look.hit);   // (a screen's panel: e6q_screens.js)
+    else if (it.kind === 'k' && it.holder.visible) L.push(it.look.hit);   // (a link card: e6zp_link.js)
     else if (it.kind === 'd' && it.holder.visible) L.push(it.look.hit);   // (a painting's unseen box: e6r_paint.js)
   }
   for (const h of ghostHits()) L.push(h);   // (a ghost, where a moving item is placed, is pointed at as the item: e6h_ghost.js)
@@ -1205,8 +1214,8 @@ function rayPickNow(ray, o, PL, W, S) {
 function visitPick(ray) {
   const L = [];
   for (const it of STU.items.values()) {
-    if (!(visitMove(it) || pressable(it) || wearable(it)) || !it.holder.visible || !it.shown || it.notHere) continue;   // (what anyone may move, v140, what can be pressed or pointed at, v146, and goggles to put on in a headset, v197)
-    if (it.kind === 'o') { if (it.model) L.push(it.proxy); } else L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill);
+    if (!(visitMove(it) || pressable(it) || wearable(it) || linkable(it)) || !it.holder.visible || !it.shown || it.notHere) continue;   // (what anyone may move, v140, what can be pressed or pointed at, v146, goggles to put on in a headset, v197, and a link card, v297)
+    if (it.kind === 'o') { if (it.model) L.push(it.proxy); } else if (it.kind === 'k') L.push(it.look.hit); else L.push(it.look.mesh.visible ? it.look.mesh : it.look.fill);
   }
   const h = L.length ? ray.intersectObjects(L, false)[0] : null;
   return h ? { id: h.object.userData.id, point: h.point.clone(), dist: h.distance, ray: null } : null;
@@ -1303,7 +1312,7 @@ function bindCanvas() {
           PRESS.pt = now; GL.world.updateMatrixWorld(true);
           const h = visitPick(pointerRay(ev.clientX, ev.clientY)), it = h && STU.items.get(h.id);
           PRESS.hovPage = it && pressable(it) ? it.id : '';
-          PRESS.cur = PRESS.hovPage ? 'pointer' : it ? 'move' : 'grab';
+          PRESS.cur = PRESS.hovPage || linkable(it) ? 'pointer' : it ? 'move' : 'grab';   // (a link card: the pointing hand, e6zp_link.js)
         }
         cv.style.cursor = PRESS.cur || 'grab';
       }
@@ -1453,7 +1462,8 @@ function clickAt(mx, my) {
   const ray = pointerRay(mx, my), h = editOn() ? pagePick(ray) : null;
   if (h) { pressItem(h.id, h.ray); return; }
   // (without editing: a click on an item that can be pressed presses it, a visitor too: e6t_press.js)
-  if (!editOn()) { GL.world.updateMatrixWorld(true); const ph = visitPick(ray), pit = ph && STU.items.get(ph.id); if (pit && pressable(pit) && (pit.rec.press.do || pit.rec.press.send)) { pressGo(pit.id, ph.point, null); return; } }
+  // (and a link card opens its page, in this click: e6zp_link.js)
+  if (!editOn()) { GL.world.updateMatrixWorld(true); const ph = visitPick(ray), pit = ph && STU.items.get(ph.id); if (linkable(pit)) { linkPress(pit, null); return; } if (pit && pressable(pit) && (pit.rec.press.do || pit.rec.press.send)) { pressGo(pit.id, ph.point, null); return; } }
   if (X.view === 'walk') {
     const p = walkFloor(ray);
     if (p) { WALK.to = p; sfxAct('step', 'world', p.toArray()); return; }
@@ -1565,8 +1575,8 @@ function tcRead(it) {
   } else if (it.kind === 'p') {
     h.scale.set(...h.scale.toArray().map(v => clamp(Math.abs(v), 0.01, 100)));
     setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), size: h.scale.toArray() });
-  } else if (it.kind === 'v') {
-    const v = [h.scale.x, h.scale.y, h.scale.z], d = v.map(x => Math.abs(x - it.rec.w)), w = clamp(Math.abs(v[d.indexOf(Math.max(...d))]), 0.2, 20);   // (its width: the axis dragged)
+  } else if (it.kind === 'v' || it.kind === 'k') {
+    const v = [h.scale.x, h.scale.y, h.scale.z], d = v.map(x => Math.abs(x - it.rec.w)), w = clamp(Math.abs(v[d.indexOf(Math.max(...d))]), 0.2, it.kind === 'k' ? LK_WMAX : 20);   // (its width: the axis dragged; a link card's too)
     h.scale.setScalar(w); setRec(it.id, { p: h.position.toArray(), q: h.quaternion.toArray(), w });
   } else if (it.kind === 'd') {
     const v = [h.scale.x, h.scale.y, h.scale.z], d = v.map(x => Math.abs(x - it.rec.s)), sc = clamp(Math.abs(v[d.indexOf(Math.max(...d))]), 0.05, 20);   // (its size: the axis dragged)

@@ -367,6 +367,12 @@ function tileFor(t) {
     x.lineWidth = 10;
     [34, 58, 82].forEach((r, i) => { x.globalAlpha = 1 - i * 0.25; x.beginPath(); x.arc(140, 130, r, -0.75, 0.75); x.strokeStyle = rgb(1, 0.3); x.stroke(); });
     x.globalAlpha = 1;
+  } else if (t.k === 'link') {
+    // a link card (v297): a landscape card, its corner folded, its colour band, and the link's arrow out of a box
+    poly([[30, 72], [196, 72], [226, 102], [226, 188], [30, 188]], rgb(0.2), rgb(1, 0.3), 5); poly([[196, 72], [196, 102], [226, 102]], rgb(1, 0.45));
+    poly([[30, 72], [196, 72], [196, 84], [30, 84]], rgb(1));
+    x.lineWidth = 8; x.strokeStyle = rgb(1, 0.4); x.beginPath(); x.moveTo(110, 112); x.lineTo(70, 112); x.lineTo(70, 168); x.lineTo(126, 168); x.lineTo(126, 128); x.stroke();
+    line([96, 142], [146, 100], rgb(1, 0.4), 8); poly([[124, 96], [154, 92], [150, 122]], rgb(1, 0.4));
   } else if (t.k === 'screen') {
     // a screen: a panel on a stand with a play triangle on it (v143)
     poly([[34, 70], [222, 70], [222, 176], [34, 176]], rgb(0.3), rgb(1, 0.3), 5); poly([[44, 80], [212, 80], [212, 166], [44, 166]], rgb(0.18));

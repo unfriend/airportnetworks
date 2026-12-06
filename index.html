@@ -1617,7 +1617,7 @@ HOST.xr = (function () {
   const VR = [['local-floor', 'hand-tracking', 'anchors'], ['local-floor', 'hand-tracking'], ['local-floor'], []];
   const KEY = 'xrSteps', ua = navigator.userAgent, SOON = 10000;
   const fresh = () => ({ ua, vr: 0, open: 0, note: '', lay: 0, noLayers: 0, layFail: 0, lv: 2, ar: 0, arOpen: 0, arNote: '' });
-  let X = fresh(), asked = '', plain = false, cur = null, last = null, reqErr = null;
+  let X = fresh(), asked = '', plain = false, cur = null, last = null, reqErr = null, endMine = null;   // (endMine: a session the page ends itself whenever it ends, HOST.xr.endOwn)
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(X)); } catch (e) { /* private window */ } };
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -1656,7 +1656,7 @@ HOST.xr = (function () {
       const okA = setTimeout(() => { if (X.arOpen) { X.arOpen = 0; save(); } }, SOON);
       let mineA = false;
       const endA = s.end;
-      if (typeof endA === 'function') s.end = function () { if (performance.now() - t0 > 1500) mineA = true; return endA.apply(s, arguments); };
+      if (typeof endA === 'function') s.end = function () { if (performance.now() - t0 > 1500 || endMine === s) mineA = true; return endA.apply(s, arguments); };
       s.addEventListener('end', () => {
         clearTimeout(okA);
         const t = performance.now() - t0;
@@ -1674,7 +1674,7 @@ HOST.xr = (function () {
     // that could not start the headset view ends it at once, and that still counts)
     let mine = false;
     const end0 = s.end;
-    if (typeof end0 === 'function') s.end = function () { if (performance.now() - t0 > 1500) mine = true; return end0.apply(s, arguments); };
+    if (typeof end0 === 'function') s.end = function () { if (performance.now() - t0 > 1500 || endMine === s) mine = true; return end0.apply(s, arguments); };
     s.addEventListener('end', () => {
       clearTimeout(ok);
       const t = performance.now() - t0;
@@ -2071,6 +2071,7 @@ HOST.xr = (function () {
     // (v202: what the session was asked for and what it got, in every note's log: why a session has no layers)
     try { log('xr session', { mode, asked: last || [], got: Array.from(s.enabledFeatures || []), dropped: mode === 'immersive-vr' ? (X.noLayers ? X.note : '') : X.ar ? X.arNote : '' }); } catch (e) { /* only told */ }
     if (HOST.xr.sharpPrep) try { await HOST.xr.sharpPrep(s); } catch (e) { console.warn('Sharp text was not prepared:', e); }
+    try { if (HOST.live && HOST.live.unkeep) HOST.live.unkeep('link'); } catch (e) { /* only a kept place */ }   // (back in a headset: a link's kept place is done with, v297)
     // (v273) the address and the title that waited for the session's end (HOST.setUrl), once the story or the shell has
     // put the page back; nothing when something wrote them since (the page's Stories screen opening: HOST.urlLater null)
     { const q = HOST.quiet; HOST.quiet = true; try { s.addEventListener('end', () => setTimeout(() => { if (!HOST.session && HOST.urlLater !== null) HOST.setUrl(HOST.urlLater); }, 0)); } finally { HOST.quiet = q; } }
@@ -2109,6 +2110,8 @@ HOST.xr = (function () {
     features(mode) { asked = mode; return wanted(mode); },
     request, watch,
     reqErr: () => reqErr,
+    // (v297) the page ends this session itself, at any age: never counted as one that closed by itself (HOST.link)
+    endOwn(s) { if (!s) return; endMine = s; return s.end(); },
     line: () => 'VR asks for: ' + (wanted('immersive-vr').join(', ') || 'nothing extra') + (X.vr || X.noLayers ? ' (less than at first: ' + X.note + ')' : '') +
       (X.ar ? '. AR asks for: ' + (wanted('immersive-ar').join(', ') || 'nothing extra') + ' (less than at first: ' + X.arNote + ')' : ''),
     // Sharp text's layers dropped after a VR session that closed by itself (the why), and tried again (setSharp)
@@ -4044,6 +4047,83 @@ HOST.putPlace = function (P) {
 };
 // from the headset menu: change story after the click that asked for it has finished
 HOST.go = key => setTimeout(() => (HOST.menu.link(key) ? HOST.menu.go(key) : HOST.menu.is(key) ? HOST.menu.open(key) : HOST.start(key)), 0);   // (a card of HOST.menu: its screen, or the address it opens)
+// The shell's link gate (v297; the owner, 6 December 2026: a studio link card "can go to stories.lbi-netmed.com for now,
+// should be placeable like a story card now but different look since its a link"): every opening of an address goes
+// through HOST.link(to), never a story's own window.open (tools/packages/check.mjs refuses one). The address rule below is
+// the same text in check.mjs (the lines between the link-rule marks; the smoke block 'studio links' tests both copies
+// against one list): https only, at most 2,000 characters, no name or password in it, no query or fragment parameter
+// named like a token, key, password, secret or signature, none starting x-amz-. A refused address opens nothing and says
+// so. On a page the address opens in a new tab inside the click (the opener cleared). In a headset session the page opens
+// inside the press, then the shell ends the session itself (counted as its own end, never as one that closed by itself:
+// HOST.xr.endOwn) and keeps the place for 30 minutes (HOST.live.keep('link'): Enter AR or VR to continue brings the same
+// story or studio scene back, also after the browser reloaded the tab); outside a shared room the story pauses first, in
+// a room the room's moment is where one comes back. When the browser refused to open it the session stays and the card
+// says so. #linkend=keep (developer address word) keeps the session; the bench and the performance run open nothing.
+// Nothing of a link goes into state(), a room key, an effect or a log line.
+HOST.link = (function () {
+  // link-rule:start (the same lines in index.html, HOST.link, and tools/packages/check.mjs; trimmed, the smoke compares them)
+  const LINK_MAX = 2000;
+  const linkSecret = n => {
+    const raw = String(n), w = raw.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    if (raw.toLowerCase().startsWith('x-amz-')) return true;
+    return w.some(x => /^(key|keys|sig|auth|pass|pwd|jwt|otp)$/.test(x) || /(token|secret|signature|passwd|password|apikey|accesskey|privatekey|secretkey|authkey|sessionkey|credentials?)$/.test(x));
+  };
+  function linkWhy(to) {
+    const s = typeof to === 'string' ? to : '';
+    if (!s) return 'no address';
+    if (s.length > LINK_MAX) return 'longer than 2,000 characters';
+    if (/[\s\\\u0000-\u001f\u007f]/.test(s)) return 'a space or a control character in it';
+    if (!/^https:\/\/[^/?#]/i.test(s)) return 'not an https:// address';
+    let u;
+    try { u = new URL(s); } catch (e) { return 'not an address'; }
+    if (u.protocol !== 'https:' || !u.hostname) return 'not an https:// address';
+    if (u.username || u.password || /^https:\/\/[^/?#]*@/i.test(s)) return 'a name or password in it';
+    for (const part of [u.search.slice(1), u.hash.slice(1)]) {
+      for (const kv of part.split('&')) {
+        let n = kv.split('=')[0];
+        try { n = decodeURIComponent(n.replace(/\+/g, ' ')); } catch (e) { /* as written */ }
+        if (n && linkSecret(n)) return 'a parameter named like a password, key or token';
+      }
+    }
+    return '';
+  }
+  // link-rule:end
+  // (where the gate says what it did: a notice in front of you in a headset, the page's message line otherwise)
+  const tell = text => {
+    try { if (HOST.session && HOST.collab && HOST.collab.notice) { HOST.collab.notice('Link', text, 5000); return; } } catch (e) { /* the page's line */ }
+    const m = document.getElementById('xrmsg');
+    if (!m) return;
+    m.textContent = text; m.style.display = 'block';
+    clearTimeout(tell.t); tell.t = setTimeout(() => { m.style.display = 'none'; }, 6000);
+  };
+  const held = () => !!(HOST.benchSoon || (HOST.bench && HOST.bench.on && HOST.bench.on()) || (HOST.bench && HOST.bench.hold && HOST.bench.hold()) || (HOST.perfRun && HOST.perfRun.on && HOST.perfRun.on()));
+  const keepSession = () => { try { return sessionStorage.getItem('linkEnd') === 'keep'; } catch (e) { return false; } };
+  // { ok, why: 'address' | 'bench' | 'refused', say, ended }: say is what was said
+  function link(to) {
+    const why = linkWhy(to);
+    if (why) { const say = 'This link was not opened: ' + why + '.'; tell(say); return { ok: false, why: 'address', say }; }
+    if (held()) { const say = 'Links open nothing on the headset bench or in the performance run.'; tell(say); return { ok: false, why: 'bench', say }; }
+    let w = null;
+    try { w = window.open(to, '_blank'); } catch (e) { w = null; }
+    if (!w) { const say = 'The browser did not open the link.'; tell(say); return { ok: false, why: 'refused', say }; }
+    try { w.opener = null; } catch (e) { /* another origin's window */ }
+    const s = HOST.session;
+    if (!s) return { ok: true, ended: false };
+    // (outside a shared room the story waits where it was; in a room the room's clock goes on, and one comes back to it)
+    const A = HOST.cur && HOST.cur.collab && HOST.cur.collab.APP, room = !!(HOST.collab && HOST.collab.code);
+    const wasPlaying = !!(A && A.mode === 'story' && A.playing);
+    if (A && !room && A.mode === 'story') A.playing = false;
+    if (keepSession()) return { ok: true, ended: false };
+    HOST.live.keep('link', { playing: wasPlaying, room });
+    try { const p = HOST.xr.endOwn(s); if (p && p.catch) p.catch(() => {}); } catch (e) { /* already ending */ }
+    return { ok: true, ended: true };
+  }
+  link.why = linkWhy;
+  link.max = LINK_MAX;
+  return link;
+})();
+// (#linkend=keep, a developer's address word: a link opened in a headset leaves the session running; #linkend=end as before)
+{ const m = /(?:^#|&)linkend=(keep|end)(?:&|$)/.exec(location.hash); if (m) try { sessionStorage.setItem('linkEnd', m[1]); } catch (e) { /* storage blocked */ } }
 // The Stories screen's two sets of cards (v188; the owner, 23 November 2026: "add one card at the end called experiments
 // that opens another cards arch menu with the hidden and experimental things that are not in the main menu"), the same
 // on the page (HOST.cards) and in the headset (the card arch: cards(), built again as HOST.listRev changes): the main
@@ -5069,16 +5149,43 @@ HOST.live = (function () {
     if (t >= L.cd) { L.cd = 0; L.left = -1; reload('format-room'); }
   }
   // a reload that keeps this device's place (put back as the story starts: restoring)
-  function reload(why) {
+  // where this device is, as a reload keeps it (also a link's keep, below)
+  function here(why) {
     // (v268: on the shell's own Stories screen with no story, HOST.home: the start page again, Enter VR to continue, D14)
     const bare = !HOST.cur && !HOST.curKey && HOST.home && HOST.home.mode === 'bare';
     const P = HOST.place() || (bare ? { key: '', home: 1, picking: true } : { key: HOST.curKey, picking: HOST.picking });
     // (not the desktop preview camera's pretend session: it starts again by itself, shared.js's pcResume)
     P.xr = HOST.session && !(HOST.collab && HOST.collab.previewOn && HOST.collab.previewOn()) ? HOST.mode || 'immersive-vr' : '';
     P.at = Date.now(); P.why = why;
-    ses.put('livePlace', JSON.stringify(P));
+    return P;
+  }
+  function reload(why) {
+    ses.put('livePlace', JSON.stringify(here(why)));
     if (why !== 'asked') ses.put('liveReloadAt', String(Date.now()));
     location.reload();
+  }
+  // (v297) a place kept with no reload: a link opened in a headset ends the session (HOST.link), and the page then offers
+  // Enter AR (or VR) to continue, back on this story or studio scene; the browser may reload the tab while the person is on
+  // the other page, so the place is in livePlace too, for 30 minutes (restoring). o.playing: the story played before the
+  // link paused it; o.room: in a shared room, where the room's clock decides (nothing resumed by hand)
+  function keep(why, o) {
+    o = o || {};
+    const P = here(why), s = HOST.session;
+    if (o.playing != null) P.playing = !!o.playing;
+    ses.put('livePlace', JSON.stringify(P));
+    const k = L.kept = { why, at: P.at };
+    const back = { xr: P.xr || 'immersive-vr', landing: P.landing, home: P.home, resume: o.room ? undefined : !!P.playing };
+    if (s) quietly(() => s.addEventListener('end', () => setTimeout(() => { if (!HOST.session && L.kept === k) api.restored(back); }, 0)));
+  }
+  // a headset session again (HOST.xr.request), or the place no longer wanted: the keep and its button gone
+  function unkeep(why) {
+    if (!L.kept || (why && L.kept.why !== why)) return;
+    L.kept = null;
+    let P = null;
+    try { P = JSON.parse(ses.get('livePlace')); } catch (e) { /* none */ }
+    if (P && (!why || P.why === why)) ses.put('livePlace', null);
+    const b = document.getElementById('xrgo');
+    if (b) b.hidden = true;
   }
   // a story asked for that this device does not know (a shared room's station): the list is read again, and if it is
   // still unknown, this device needs an update (asked); at most every half a minute per story
@@ -5260,7 +5367,7 @@ HOST.live = (function () {
     if (go && !go.hidden && HOST.session) go.hidden = true;
   }
 
-  return {
+  const api = {
     // once, from the boot (after shared.js): the pointer hooks, the bar, the timers, the watch
     init() {
       L.listFp = listFp();
@@ -5288,7 +5395,7 @@ HOST.live = (function () {
       ses.put('livePlace', null);
       let P = null;
       try { P = JSON.parse(s); } catch (e) { /* none */ }
-      if (!P || !(P.key || P.home) || Date.now() - (+P.at || 0) > 120000 || (P.key && !known(P.key))) return null;   // (P.home: the shell's own Stories screen, no story, v268)
+      if (!P || !(P.key || P.home) || Date.now() - (+P.at || 0) > (P.why === 'link' ? 1800000 : 120000) || (P.key && !known(P.key))) return null;   // (P.home: the shell's own Stories screen, no story, v268; a link's keep, v297: 30 minutes on the other page)
       if (P.xr) { P.resume = P.playing; P.playing = false; if (P.landing || P.home) P.picking = true; }
       L.back = P;
       return P;
@@ -5307,7 +5414,7 @@ HOST.live = (function () {
           let n = 0;
           const iv = setInterval(() => {
             const A = HOST.cur && HOST.cur.collab && HOST.cur.collab.APP;
-            if (++n > 150 || (HOST.session && A)) { clearInterval(iv); if (HOST.session && A && A.mode === 'story' && !P.landing && !P.home) A.playing = !!P.resume; }   // (the home: no story to carry on, v268)
+            if (++n > 150 || (HOST.session && A)) { clearInterval(iv); if (HOST.session && A && A.mode === 'story' && !P.landing && !P.home && P.resume !== undefined) A.playing = !!P.resume; }   // (the home: no story to carry on, v268; a link's keep in a shared room: the room's clock, v297)
           }, 100);
         };
       }
@@ -5323,7 +5430,8 @@ HOST.live = (function () {
         }, 250);
       }
     },
-    check, reread, missing, note, reload, later, watch,
+    check, reread, missing, note, reload, later, watch, keep, unkeep,
+    kept: () => L.kept,
     // (v232) what this page runs: the shell's id and a fingerprint of the story packages' fingerprints as last read (the
     // headset bench runs its plan when it changes: bench.js)
     sig: () => ({ shell: HOST.shell.id, pk: HOST.fingerprint(JSON.stringify(HOST.packages.all().map(m => [m.key, m.fp]))) }),
@@ -5379,6 +5487,7 @@ HOST.live = (function () {
     behind, get watching() { return L.watching; }, get pending() { return L.pending; }, get question() { return L.ask && !L.ask.hidden ? L.ask.text : ''; },
     state: () => L, xr: () => XQ, xrTick,   // (for tests)
   };
+  return api;
 })();
 // a story a shared room shows that this device's list does not have (another device runs a newer copy of the app, or a
 // story package this copy lacks): its station's card says it is not on this device (shared.js's meta), and HOST.live

@@ -5257,8 +5257,8 @@ async function smoothRound() {
     put([Math.sin(0.15), 0, 0, Math.cos(0.15)]);
     const tiltOut = await until(H, () => { window.__xr.step(); const r = HOST.cur.peek('XR.rot'); return Math.abs(r.w) > 0.99999 && Math.abs(r.x) < 1e-9; }, null, 8000);
     const rTilt = await rotNow(), fmtNow = await H.evaluate(() => HOST.collab.format);
-    check('smooth: Free moving off, another device\'s pure yaw in a station\'s place arrives here, a tilted turn does not; the rooms\' format unchanged (networks-64)',
-      yawIn && tiltOut && fmtNow === 'networks-64', JSON.stringify({ yawIn, rYaw, tiltOut, rTilt, fmtNow }));
+    check('smooth: Free moving off, another device\'s pure yaw in a station\'s place arrives here, a tilted turn does not; the rooms\' format unchanged (networks-65)',
+      yawIn && tiltOut && fmtNow === 'networks-65', JSON.stringify({ yawIn, rYaw, tiltOut, rTilt, fmtNow }));
     await H.evaluate(f => HOST.xr.setFree(f), free0);
   } finally {
     W.close();

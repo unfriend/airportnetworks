@@ -24,6 +24,14 @@ const CPK_T = {
     preview(it, hex) { it.look.set(Object.assign({}, it.rec, { colour: hex })); },
     clear(it) { if (it && it.look) it.look.set(it.rec); },
   },
+  // (v297: a link card's colour, its band and outline: e6zp_link.js)
+  link: {
+    act: 'i:lkCol',
+    get: it => it.rec.col,
+    ok: it => !!it && it.kind === 'k',
+    preview(it, hex) { linkPreview(it, hex); },
+    clear(it) { if (it && it.kind === 'k') linkPreview(it, ''); },
+  },
   paint: {
     act: 'pnColour',
     get: () => PAINT.colour,
