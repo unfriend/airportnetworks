@@ -51,7 +51,7 @@ and at most four folders under it, `APP_DEEP`), and `packages/` likewise (the st
 `minis.js`, narration and data)
 (`APP_FILES` and `APP_DIRS` in `server.mjs`: add to them when the app needs a new file or folder). Everything else is 404: the
 authors' data (`ikerdata/`), `tools/`, `docs/`, the relay itself, folders (no listings), anything whose path has
-a part starting with `.` (no `..`, no `.git`), and links that lead out of those files. `GET` and `HEAD`. `Cache-Control: no-cache` with `ETag`/`Last-Modified` (304 when unchanged, as the
+a part starting with `.` (no `..`, no `.git`), and links that lead out of those files. `GET` and `HEAD`. `Cache-Control: no-cache` with `ETag`/`Last-Modified` (the `ETag` from the size and the content, not the time, v295; 304 when unchanged, as the
 service worker expects), gzip for text when asked, single byte ranges on every file (206; 416 when
 unsatisfiable; the narration's `<audio>` element asks for them), types for `.html .js .mjs .json .webmanifest
 .css .txt .md .svg .png .jpg .webp .ico .gif .mp3 .ogg .wav .mp4 .wasm .woff2 .glb .pdf` (and for scenes `.gltf .fbx .bin

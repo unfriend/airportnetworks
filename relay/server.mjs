@@ -1717,6 +1717,31 @@ function packed(map, file, base, how) {
   return z;
 }
 const brOf = b => brotli(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: b.length } });
+// each file's content tag (v295): the first 16 hex digits of the SHA-256 of its bytes, read once and kept with the stat it
+// was read at (size, times, inode), so a file only touched keeps its tag and a changed one is read again. (Before, the tag
+// was the file's size and time: the test place's every deploy clones afresh, every file got a new time, and every device
+// fetched every file whole after each push.) SHA-256: as fast as SHA-1 where the processor has SHA instructions (about
+// 1 GB/s here), no made collisions (MD5's and SHA-1's can be), and read as the file streams (64 KB at a time, never whole).
+// A file that changed while it was read (its stat moved) is not kept: '' and that one answer is tagged by its size and
+// time, as before. One read on its way is shared (many headsets asking at once read it once). At most MAX_TAGS kept, the
+// least recently asked for going first: the app's files are about 1,300, a scene's files are people's uploads, without end
+const TAGS = new Map(), MAX_TAGS = 4096;
+const sameStat = (a, b) => a.size === b.size && a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs && a.ino === b.ino;
+function contentTag(file, st) {
+  let t = TAGS.get(file);
+  TAGS.delete(file);   // (set again at the end: the Map's order is the order of last asking)
+  if (t && sameStat(t.st, st)) { TAGS.set(file, t); return t.p; }
+  t = { st: { size: st.size, mtimeMs: st.mtimeMs, ctimeMs: st.ctimeMs, ino: st.ino }, p: null };
+  t.p = (async () => {
+    const h = crypto.createHash('sha256');
+    for await (const c of fs.createReadStream(file)) h.update(c);
+    if (!sameStat(await fs.promises.stat(file), t.st)) throw new Error('changed while read');
+    return h.digest('hex').slice(0, 16);
+  })().catch(() => { if (TAGS.get(file) === t) TAGS.delete(file); return ''; });
+  TAGS.set(file, t);
+  if (TAGS.size > MAX_TAGS) TAGS.delete(TAGS.keys().next().value);
+  return t.p;
+}
 const ROOT = OPT.static ? path.resolve(OPT.static) : '';
 const REAL = ROOT ? fs.realpathSync(ROOT) : '';
 // Only the app's own files are served, not the rest of the repository (the authors' data in ikerdata/,
@@ -1772,8 +1797,9 @@ async function serve(req, res, url) {
   // (nor the story packages' index, which changes without a release)
   return sendFile(req, res, file, st, { cache: /^(version\.json|whatsnew\.json|whatsnew\/[^/]+\.json|packages\/index\.json)$/.test(segs.join('/')) ? 'no-store' : 'no-cache' });
 }
-// a file as the app's and the scenes' are sent: an ETag from its size and time (304 when it matches), Cache-Control
-// no-cache (asked again each time, so a changed file is never stale), one byte range (the audio element asks for them),
+// a file as the app's and the scenes' are sent: an ETag from its size and content (contentTag, v295; 304 when it
+// matches), Cache-Control no-cache (asked again each time, so a changed file is never stale), one byte range (the audio
+// element asks for them; If-Range compared with the plain tag),
 // text packed (squeeze: the app's files; a scene's are models, pictures and sounds, already packed): brotli for an asker
 // that takes it once its copy is made (made in the background the first time, gzip meanwhile; v219), else gzip. Each
 // kind has an ETag of its own (-br, -gz); an If-None-Match naming any of the file's is a 304 (the same content). A HEAD
@@ -1781,7 +1807,8 @@ async function serve(req, res, url) {
 async function sendFile(req, res, file, st, { cache = 'no-cache', squeeze = true, extra = {}, type = '' } = {}) {
   type = type || (path.basename(file) === 'LICENSE' ? 'text/plain; charset=utf-8' : TYPES[path.extname(file).toLowerCase()]) || 'application/octet-stream';
   const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || '').trim());
-  const base = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`, tag = k => base.slice(0, -1) + '-' + k + '"';
+  // (the packed copies are kept by base too: a new one when the content changes, the same when only the time moved)
+  const base = `"${st.size.toString(36)}-${(await contentTag(file, st)) || Math.floor(st.mtimeMs).toString(36)}"`, tag = k => base.slice(0, -1) + '-' + k + '"';
   const useRange = range && (range[1] || range[2]) && (!req.headers['if-range'] || req.headers['if-range'] === base);
   const ae = String(req.headers['accept-encoding'] || ''), head0 = req.method === 'HEAD';
   const can = squeeze && !useRange && SQUEEZE.test(type) && st.size > 1024 && st.size < 32 * MAX_MSG;

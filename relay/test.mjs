@@ -3152,6 +3152,53 @@ try {
     fs.rmSync(dir, { recursive: true }); fs.rmSync(outside);
   });
 
+  // (v295: the test place's every deploy clones afresh, so every file's time moves; a tag from the time made every device
+  // fetch every file whole after each push)
+  await step('ETags from the content (v295): a touched file keeps its tag (-br, -gz too), 304 and its packed copies; other bytes of the same size and time a new tag, packed again; If-Range with the tag: 206', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-test-'));
+    fs.writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>t</title>');
+    fs.mkdirSync(path.join(dir, 'stories'));
+    const f = path.join(dir, 'stories', 'a.js'), A = Buffer.from('// a line of a story\n'.repeat(300)), B = Buffer.from(A);
+    B[3] = 0x41;   // (the same size, one byte other)
+    fs.writeFileSync(f, A);
+    const T = await start(['--static', dir, '--quiet']);
+    const get = (headers = {}, method = 'GET') => req(method, '/stories/a.js', { at: T.port, headers });
+    const unpack = x => (x.headers['content-encoding'] === 'br' ? zlib.brotliDecompressSync(x.buf) : x.headers['content-encoding'] === 'gzip' ? zlib.gunzipSync(x.buf) : x.buf);
+    const brOnce = async () => { let r; for (let i = 0; i < 100; i++) { r = await get({ 'Accept-Encoding': 'gzip, br' }); if (r.headers['content-encoding'] === 'br') break; await sleep(50); } return r; };
+    const sha = b => crypto.createHash('sha256').update(b).digest('hex').slice(0, 16), kind = (e, k) => e.slice(0, -1) + '-' + k + '"';
+    try {
+      const r0 = await get(), e0 = r0.headers.etag;
+      ok(r0.status === 200 && r0.buf.equals(A) && e0 === `"${A.length.toString(36)}-${sha(A)}"`, `the tag: its size and the first 16 hex digits of the SHA-256 of its bytes (${e0})`);
+      const rb0 = await brOnce(), rg0 = await get({ 'Accept-Encoding': 'gzip' }), tags = [e0, kind(e0, 'br'), kind(e0, 'gz')];
+      ok(rb0.headers.etag === tags[1] && unpack(rb0).equals(A) && rg0.headers.etag === tags[2] && unpack(rg0).equals(A), `brotli and gzip: the tag with -br and -gz (${rb0.headers.etag} ${rg0.headers.etag})`);
+      // a touch, as a fresh clone at a deploy: only its time moves (a whole second, so it can be set back exactly below)
+      const T1 = Math.floor(Date.now() / 1000) - 86400;
+      fs.utimesSync(f, T1, T1);
+      const r1 = await get(), h1 = await get({}, 'HEAD');
+      ok(r1.headers.etag === e0 && h1.headers.etag === e0 && r1.headers['last-modified'] !== r0.headers['last-modified'] && r1.buf.equals(A), `touched: the same tag (${r1.headers.etag}, HEAD ${h1.headers.etag}), its time moved (${r1.headers['last-modified']})`);
+      const n = await Promise.all(tags.map(t => get({ 'Accept-Encoding': 'gzip, br', 'If-None-Match': t })));
+      ok(n.every((x, i) => x.status === 304 && x.buf.length === 0 && x.headers.etag === tags[i]), 'touched: If-None-Match with its tag, -br or -gz: 304 (' + n.map(x => x.status).join(' ') + ')');
+      const rb1 = await get({ 'Accept-Encoding': 'gzip, br' });
+      ok(rb1.headers['content-encoding'] === 'br' && rb1.headers.etag === tags[1] && unpack(rb1).equals(A), `touched: its brotli copy kept (br at once: ${rb1.headers['content-encoding']})`);
+      const old = `"${A.length.toString(36)}-${(T1 * 1000).toString(36)}"`;   // (the tag of its size and time, as before v295)
+      const ir = await get({ Range: 'bytes=0-9', 'If-Range': e0 }), ix = await get({ Range: 'bytes=0-9', 'If-Range': old });
+      ok(ir.status === 206 && ir.headers['content-range'] === `bytes 0-9/${A.length}` && ir.buf.equals(A.subarray(0, 10)) && ir.headers.etag === e0 && ix.status === 200 && ix.buf.equals(A),
+        `If-Range with the tag: 206 (${ir.status}); with one of its size and time, as before v295: the whole file (${ix.status})`);
+      // other bytes of the same size, its time set back exactly: a new tag (its change time moved), the old ones no 304
+      fs.writeFileSync(f, B); fs.utimesSync(f, T1, T1);
+      const r2 = await get(), e2 = r2.headers.etag;
+      ok(fs.statSync(f).mtimeMs === T1 * 1000 && r2.status === 200 && r2.buf.equals(B) && e2 === `"${B.length.toString(36)}-${sha(B)}"` && e2 !== e0 && r2.headers['last-modified'] === r1.headers['last-modified'],
+        `other bytes, the same size and time: a new tag (${e2})`);
+      const o = await Promise.all(tags.map(t => get({ 'If-None-Match': t })));
+      ok(o.every(x => x.status === 200 && x.buf.equals(B)), 'the old tags (plain, -br, -gz): 200 with the new bytes (' + o.map(x => x.status).join(' ') + ')');
+      const rg2 = await get({ 'Accept-Encoding': 'gzip' }), rb2 = await brOnce();
+      ok(rg2.headers.etag === kind(e2, 'gz') && unpack(rg2).equals(B) && rb2.headers.etag === kind(e2, 'br') && unpack(rb2).equals(B), `packed again: gzip and brotli of the new bytes, under the new tag (${rg2.headers.etag} ${rb2.headers.etag})`);
+      const ir2 = await get({ Range: 'bytes=0-9', 'If-Range': e0 });
+      ok(ir2.status === 200 && ir2.buf.equals(B) && (await get({ 'If-None-Match': e2 })).status === 304 && (await get({ Range: 'bytes=0-9', 'If-Range': e2 })).status === 206,
+        'If-Range with the old tag: the whole file; If-None-Match with the new: 304, If-Range with it: 206');
+    } finally { T.kill(); fs.rmSync(dir, { recursive: true }); }
+  });
+
   const lanIps = Object.values(os.networkInterfaces()).flat().filter(a => a && a.family === 'IPv4' && !a.internal);
   await step('over http, the start lines send headsets to --lan or adb reverse', async () => {
     const H = await start(['--static', REPO, '--host', '0.0.0.0', '--quiet']);
