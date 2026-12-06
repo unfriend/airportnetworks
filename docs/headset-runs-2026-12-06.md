@@ -193,3 +193,7 @@ of one version differ by about half a second in several stories, so one run agai
   before, 5.6 and 5.7 s since). It is the one opening time that moved the same way twice. v292 took the landing package
   and `HOST.home.keep` out; whether that is the cause is not known. One more `node tools/bench/bench.mjs run dev`
   on v293 says whether it holds; if it does, compare the studio's opening step before and after v292 (1ae0c2a3).
+  **Later the same day: it held (1,030 ms in a third run), and it is not v292's.** The relay's records since v270 show a
+  slow and a fast mode, v291's two runs the fast exceptions; the slow mode is the first opening after a deploy, because the
+  test relay's ETags change with every deploy and the studio is the one opening that goes to the network
+  (`docs/handover-2026-12-06.md`, "Left open", has the evidence and the planned fix).
