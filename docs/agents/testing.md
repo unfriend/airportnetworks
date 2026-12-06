@@ -4,17 +4,17 @@
 - 25: When the suites run (1.7 KB)
 - 42: Which suite after which change (3.6 KB)
 - 74: Listing the tests and the docs' tools (3.0 KB)
-- 110: The smoke test (`tools/smoke.mjs`) (41.3 KB)
+- 110: The smoke test (`tools/smoke.mjs`) (42.4 KB)
   - 157: Smoke blocks (25.1 KB)
   - 234: `--only <words>` and `--block <id>` (1.7 KB)
   - 253: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 263: The headset bench: testing on the real Quest from the cloud (v232) (9.1 KB)
-- 356: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (9.2 KB)
-- 432: Other tools (20.8 KB)
-- 479: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 488: Known red results on this machine (9.1 KB)
-- 525: Traps for a test writer (7.0 KB)
-- 595: Useful URL hashes and the console (4.8 KB)
+  - 263: The headset bench: testing on the real Quest from the cloud (v232) (10.2 KB)
+- 365: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (9.9 KB)
+- 441: Other tools (20.8 KB)
+- 488: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 497: Known red results on this machine (9.1 KB)
+- 534: Traps for a test writer (7.0 KB)
+- 604: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -345,7 +345,16 @@ The shorter loop (v250, `tools/bench/SPEC.md` 30.1) adds four tests; run them, o
   refused, the page pretending the main site refused, a relay restart, an ordinary room untouched, the redactor, the
   password counted 0). The safety layers that each stand behind another (`localRooms()`'s filter behind the boot's sweep,
   `closed(4004)`'s branch and `revive()`'s guard behind each other, `roomDrop`'s marker removal behind `bench.forget`'s)
-  are proved together, not one by one. After touching
+  are proved together, not one by one. Since v295 (SPEC 32.10) the pretend Quest has no faked shared space but pretends
+  saved anchors (`XR_ANCHORS`) and the owner's places seeded to the cap of 8; the test asserts: the three hand
+  calibrates ok, not lined up before, source `marks`, each spot within 10 mm, the spots 1.5 m apart, the peer hears a head,
+  no anchor made; the spots steps `already`; both memory-only checks (saved `bench`, places 0, anchors 0); no `place`
+  line in the page's log nor in any room step's `state.log`; the seeded places and anchors found unchanged after the
+  jobs; `HOST.collab.bench.marks` refused outside a job and in an ordinary room; every pic step ok; a short plan whose
+  hand calibrate is cut after spot A and falls back to the spots; and the second wall, `update`'s anchor guard (the test
+  sets `wantAnchors` itself in a bench room and sees no anchor made: without the guard the run fails). A job's result
+  reloads the page 300 ms later, so the test waits across that reload (`rejoined`). The job 2 steps "the arc becomes a
+  circle of hello" stay red headless (listed, not asserted). After touching
   `bench.js`'s room or peer steps, `shared.js`'s bench lines, the boot's sweep or `index.html`'s marker block.
 - `node tools/notes/test.mjs [--shots dir]` (Playwright, about 2.5 minutes, its own two relays: one with `--bench`, one
   without) is the notebook's: the replay snapshot's fields and every refusal, a note carrying it, `devReplay` off
@@ -368,7 +377,7 @@ Since v293 it also checks the bench rooms (`node relay/test.mjs --bench`, `tools
 the room in no list (`/api/rooms`, `/api/near`, health) and at most four alive; `--bench-expire` and `--bench-life`; the
 code remembered (410 `bench`, a socket 4004, never given to a new ordinary room); the `--keep` file through a restart and
 its times; `&bench=1` the only way in; the plan's two parts taken by the relay and every step's fields checked; the
-log and the keep file free of the password. `node tools/bench/test-tool.mjs` covers the cloud side (the plan cut at its
+log and the keep file free of the password. (v295: refusals of `room calibrate`'s `by` and `sec`, a `guide` field, `by` on `room wait`, a `saved` want out of range, and a good job with `calibrate`.) The relay's files carry ETags made from their content since v295: its own step ("ETags from the content") checks the tag `"<size36>-<16 hex of SHA-256>"` with its `-br` and `-gz` forms, that a touch (only the time moves) leaves the tag, 304 and the packed copies as they were, that other bytes of the same size with the time put back give a new tag, `If-Range` against the old and the new tag, and the scenes step's `model.glb` the same. Not tested: the 4,096-entry bound and a file changing while it is hashed (scratch checks only). `node tools/bench/test-tool.mjs` covers the cloud side (the plan cut at its
 reload, the hold, `--dry`, a main-site address refused). It checks every file `sw.js` `SHELL` names. After a relay change that delays replies (v220's
 20 ms corking) a straggler after a reply can break a `q.length = 0` pattern: the test waits 60 ms. The full list of what
 `relay/test.mjs` checks is `relay/docs/testing.md`; the old retelling is in `docs/history/testing.md`, section "relay/test.mjs".

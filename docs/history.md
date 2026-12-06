@@ -1180,6 +1180,21 @@ narration heard from out of the circle, the locks and the People toggle in use.
   `tools/bench/test.mjs --only rooms` (no shared space any more, saved anchors pretended, the owner's places seeded to the
   cap and found unchanged) and `node relay/test.mjs --bench`; whether the hand's presses take marks on the real Quest is
   untested.
+  Also in v295 (the owner's list in `docs/handover-2026-12-06.md`, "What to do next", steps 2 and 5; the design round and its
+  independent checks came first): the two v293 holes are closed (a bench calibration never reaches the owner's places or
+  anchors, and `update`'s anchor wall is proved by a test that fails without it), and the relay tags files by content
+  (`relay/server.mjs` `contentTag`: size and the first 16 hex digits of the file's SHA-256, read once per file and change,
+  at most 8 files at a time, at most 4,096 remembered). Why: a deploy's fresh clone gives every file a new time, so the
+  size-and-time tag changed for all of them, no 304 held, the packed copies were made again, and the studio opened slowly
+  after each deploy (v293's 1,251 ms reading). Costs: this update itself still fetches every file once more; a first
+  request of a big file waits for its hash (about 1 ms for 1 MB). The two reviews found: `update`'s wall not caught by the
+  test, a flaky rooms round (a check read the frame before; the page reloads 300 ms after a job's result and the test lost
+  its wait), failures that lost the step's record (now named by stage), the placement's own anchor counted as new, the
+  readiness wait too tight (20 s now) and the "no place" check reading too little log. Open: a stale bench code (`BN.swept`)
+  keeps an ordinary room memory-only for the page's life (R1's scope); the arc-to-hello steps red headless. Untested until
+  the Quest run: whether the pretend hand's presses take marks, `FLOOR_TIP` and local-floor, that `persistentAnchors` can
+  be read, job 2's circle at the All arc, and the content tags on the real test place (they need two deploys: then `curl
+  -sI https://stories.lab.lbi-netmed.com/LICENSE` keeps its ETag while Last-Modified moves).
 
 
 
