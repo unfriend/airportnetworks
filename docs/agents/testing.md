@@ -4,17 +4,17 @@
 - 25: When the suites run (1.7 KB)
 - 42: Which suite after which change (3.6 KB)
 - 74: Listing the tests and the docs' tools (3.0 KB)
-- 110: The smoke test (`tools/smoke.mjs`) (37.1 KB)
+- 110: The smoke test (`tools/smoke.mjs`) (38.9 KB)
   - 157: Smoke blocks (23.7 KB)
   - 234: `--only <words>` and `--block <id>` (1.7 KB)
   - 253: Playwright, SwiftShader and what only a headset shows (0.5 KB)
-  - 263: The headset bench: testing on the real Quest from the cloud (v232) (6.3 KB)
-- 326: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (8.4 KB)
-- 395: Other tools (20.8 KB)
-- 442: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
-- 451: Known red results on this machine (8.8 KB)
-- 487: Traps for a test writer (5.9 KB)
-- 546: Useful URL hashes and the console (4.8 KB)
+  - 263: The headset bench: testing on the real Quest from the cloud (v232) (8.0 KB)
+- 345: Shared rooms: `relay/test.mjs` and `tools/collab.mjs` (8.4 KB)
+- 414: Other tools (20.8 KB)
+- 461: `tools/sfx-cues.mjs` and `tools/sfx-render.mjs` (0.8 KB)
+- 470: Known red results on this machine (9.1 KB)
+- 507: Traps for a test writer (7.0 KB)
+- 577: Useful URL hashes and the console (4.8 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. This file says when each suite runs, what each smoke
@@ -285,6 +285,25 @@ story and each chapter before and after. `dev`'s one stretch a chapter missed th
 (exposome chapter 5, the muscle story's chapters 6 and 7, topology's chapter 4): after a change to a story's sets or
 timeline, run the whole story. It skips about one second in six (between slices), and crowds only to its 12 s.
 
+A foreground `bench.mjs whole exposome` (played about 590 s), `whole cdk5` (504 s) or `run dev` (about 1,200 s) outruns a
+command's 590 s limit while the job goes on in the headset: queue it with `--no-wait`, wait with a background until-loop
+on `status`, then read it with `show` and `whole --read`; no job was lost (5 December 2026, v286). Cancelling a running
+job answers *cancelled as the headset next asks*: it ends when the headset next polls. Do not drive a long run with a
+detached `nohup` loop (nothing here may kill it afterwards), and test a plan's whole step row, not step 1 alone: a script
+that called a plan ok by its first step counted failed steps ok (the zoom and topology openings).
+
+`bench.mjs show <id> --json` piped into another command was cut at 64 KB (4 and 5 December 2026: a pipe into `node` read
+part of a record): write it to a file (`show <id> --json > file`) and read the file, or take the per-chapter figures from
+`whole --read` or the job's `result.steps[..].result.chapters`.
+
+Calling a release against the one before it on the Quest (5 and 6 December 2026): for whole stories (`whole <key>`) a
+difference over 1 ms in mean frame time or script time is a finding; the every-story plan (`run dev`) counts a matched
+step past a threshold at script +0.3 ms, mean frame +0.5 ms or GPU busy +8 points (v285: 66 steps matched, none past,
+average change -0.002 ms frame and +0.029 ms script; v288 and v292: 43 steps, none). A weakest chapter that differs
+between runs by a few missed frames in a 5 s slice is noise. `whole --read --against` compares only with earlier
+whole-story records, and the previous release's every-story results are not kept: to compare a release with the last one,
+run `whole <key>` and `run dev` for a baseline before the push and keep the job ids or the `show --json` files.
+
 `node tools/bench/test.mjs [--shots dir]` (about 6 min) is the bench's own test in headless Chromium: its own relay
 (`--bench`, a random password, a free port), the smoke test's pretend AR headset (`XR_SEAT`, `FPS_FAKE` read out of
 `tools/smoke.mjs`, its frames on the page's clock), and only `tools/bench/bench.mjs` to drive it (script jobs on a second
@@ -479,6 +498,7 @@ written down in the repository: the first person to chase one writes it here and
 | `tools/live.mjs`, the step "within about 2 s" | misses by a little on a loaded machine (seen in v190 and v226) | it allows 3 s |
 | `tools/live.mjs`, *TypeError reading 'aXrm'* (airports' `setClosedAttributes` from `enterStory`) | no longer (row K) | the test's: the step after *a shell file touched* called the story's `APP.enterStory` on a page the relay's `--watch` reloaded a second time (one write of `index.html`, two reloads), on a story not yet built. The app calls `APP` only once a story is built (`HOST.putPlace` on its frame loop, `shared.js` after `collab.scene()`). The step waits for a built story on a page that has not reloaded for 2.5 s |
 | smoke, `developer mode`: the two *Older and Newer* steps | fail on Windows with or without the v149 fix | they wait for v142 to be served |
+| `node tools/bench/test.mjs` as one run | does not end within the 590 s of a foreground command here: 107 passed and 4 failed when cut off (5 December 2026), the same at the base; `--only overlay` is green (still so on 6 December 2026) | not ours: run it in the background or round by round with `--only <round>`; the "about 6 min" in the bench section is out of date |
 
 A harness-only difference is never red: WebGL runs in software (SwiftShader), frame rates are low, and anything that
 needs a real headset (controllers, placement, comfort, sound, occlusion, ships, frame rate) is untested until tried
@@ -542,6 +562,17 @@ Found only by being bitten (the whole account is in `docs/history/testing.md`).
   the Update question is shown by setting `HOST.live.state().ask` and calling `xrTick` (there is no exported `ask()`); frames
   come from `FPS_FAKE`: `homeContext()` steps one every 15 ms (`__fp.step`), `__fp.runUntil` waits on them and `__fp.onFrame` is
   the per-frame hook.
+- **A pretend-headset picture harness sets `XR.viewH` to its picture's height.** The dots' size comes from `XR.viewH`
+  (default 1600, `tools/engine/e5_xr.js`; `e2_scene.js` makes `uPx = viewH * 0.5 * R`), so a 400 px picture drawn with the
+  default shows dots about four times too large and a "covered view" read from it is overstated (found by the dots
+  builder, 4 December 2026): set `XR.viewH = 400`.
+- **A byte or hash comparison of a story's assembled program leaves out the `//# sourceURL` line.** `HOST.load` appends
+  it with the story's address, which holds the test server's port, so the same program hashes differently on another
+  port; with the line stripped it is stable (the engine proof's P4, 4 December 2026).
+- **A scratch script that imports Playwright from the scratchpad** fails with `ERR_MODULE_NOT_FOUND: Cannot find package
+  'playwright'` (the repository's tools reach it through the `node_modules` symlink, `tools/smoke.mjs`, or
+  `PLAYWRIGHT_MODULE`): `import { createRequire } from 'node:module'; const { chromium } =
+  createRequire('/opt/node22/lib/node_modules/')('playwright');`.
 
 ## Useful URL hashes and the console
 

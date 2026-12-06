@@ -13,7 +13,7 @@
 - 570: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
 - 618: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
 - 682: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 754: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.1 KB)
+- 754: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
 - 857: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
 - 943: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
 - 1026: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
@@ -24,9 +24,9 @@
 - 1326: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
 - 1353: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
 - 1426: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1477: A free head (v280 to v282) (3.2 KB)
-- 1509: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (25.1 KB)
-- 1744: From CLAUDE.md (6.4 KB)
+- 1477: A free head (v280 to v282) (3.7 KB)
+- 1514: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.0 KB)
+- 1750: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -814,7 +814,7 @@ lists them). `packages/cdk5/src/SPEC.md` is the builder's brief (its rework; the
   map's middle at your eyes, 1.25 m a unit, about 3 m across round you), then it floats 1.2 m in front of you like every
   scene, at 0.5 m a unit in the story; explore's closer views make it bigger by (d0/d)^0.6, a sixth to 6 times, with no
   limit near your head since v287 (the owner, 5 December 2026: about 4 to 5.5 m across at the closest zoom, where it was
-  held at about 2 m); Stand inside eases it round you (its frame keeps the weight, on a page too: `collabView` reads it).
+  held at about 2 m); Stand inside eases it round you (its frame keeps the weight, on a page too: `collabView` reads it). The ease starts from the unlimited size (the story's own cap went in v287), so from a close zoom the map is about 3.8 times larger on the first frame on the way in, and the same size round you once inside: a consequence the owner did not name (told to them, 5 December 2026); the release note says it holds from any zoom.
 - Every protein as balls (30 November 2026, the owner: "use the balls from the crowd sample to add all the proteins,
   replacing all the proteins so far and adding new ones for each of the subnetworks", "do them all in fine, cut the
   uncertainties"; `src/SPEC.md` "A structure for every node of the small subnetworks", manifest `sets/core.md` "The
@@ -1502,6 +1502,11 @@ the table without a rebuild here.
   ones head got close"; of close views, "it should be like before so if these were in front before make it like that
   again"; of the dive's clear ball, "Put it back as before". So v282 brings every look and the fit back as v279 had
   them, and only takes the live head out of the fit.
+- **The animals stay.** Asked on 4 December 2026 about what v280 left (parts that fade or stop being drawn at the eyes,
+  and the animals that steer clear of a head), the owner took the parts out (v280 and v281, brought back as they were by
+  v282) and said of the flock's birds and the pass story's fish and sharks: "Keep it". They keep steering clear of a
+  head and hands, a standing exception to "nothing moves away because a head comes close"; add no new behaviour of that
+  kind (`docs/history.md`, 4 December 2026).
 - **Why.** What moved away was the fit following the head: in v279 a head 0.8 m into a close view shrank the scene to
   about a ninth (the dive and zoom) or a fifth (nmd), and 1.5 m in to a twentieth. The fades near the eye are how a story looks close up;
   the owner wants them. The smoke block `free head` checks both halves (and that cdk5's closest zoom is unfitted).
@@ -1725,7 +1730,7 @@ over about 1,000 frames):
   GPU busy times frame ms and the missed refreshes a second beside B - A.
 
 
-**The text memo (networks-v289, 5 December 2026).** The studio's panel text code is now the shared parts `vfont`, `wrapLines`, `textBlock`, `fitText`, `fitTitle` and `vButton` (`tools/engine/e6_panels.js`), so every story gains it with no story edited. It remembers the width of each text by font (`TXW`), the line breaks by font, maximum width and text, and the font last set on a canvas (`fontTag`, `setFont`), so the same font is not set twice. Direct `ctx.font = ...` lines in old story text gain too, because `makePanel` tags the panel's context. It is cleared when the web fonts finish loading and when a story opens (`xrEnterScene`; the home does the same). Rules for new panel code: set fonts with `setFont(ctx, vfont(...))` or plainly with `ctx.font`; measure with `textW(ctx, text)`; never `setAttribute('width'|'height')` on a panel's canvas (`tools/packages/check.mjs` refuses it, because the font guard forgets its memory only on a width or height assignment); a wrapped-lines array is frozen, so do not edit it. For the bench the switch `engine.text` (`HOST.bench.ab('engine.text', 1)`; 0 gives the old, direct calls). A computer's counts for a warm repaint of a main panel (`panelsame --count`), before and after: `measureText` calls soil 1,088 to 0, nmd 682 to 0, lbi 252 to 18, airports 333 to 12, pass 1,120 to 18; real font sets soil 352 to 177, nmd 349 to 136, lbi 116 to 68, airports 282 to 184, pass 584 to 316. A cold paint after a clear measures about as much as before. On the Quest (one A/B on `engine.text`, 5 December 2026, the headset on a desk, forced repaints of 44 panes in five stories): a busy panel's warm repaint takes 0.3 to 1.6 ms less (soil's Scenes tab 2.29 to 0.65 ms) and no pane is slower; over a whole chapter the every-story run does not show it (script time moved by 0.09 ms at most). Since 6 December 2026 the 22 lines in ten stories' own panel code that measured text directly call `textW` too (the owner: "lets do step 2 anyway"); their `needs` is 289, and a story's build refuses a lower one where its own text calls `textW` (`NEEDS_FLOOR` in `tools/engine/story.mjs`). Nobody has worn it; proofs: `textsame.mjs`, `fontsame.mjs` (`docs/agents/testing.md`).
+**The text memo (networks-v289, 5 December 2026).** The studio's panel text code is now the shared parts `vfont`, `wrapLines`, `textBlock`, `fitText`, `fitTitle` and `vButton` (`tools/engine/e6_panels.js`), so every story gains it with no story edited. It remembers the width of each text by font (`TXW`), the line breaks by font, maximum width and text, and the font last set on a canvas (`fontTag`, `setFont`), so the same font is not set twice. Direct `ctx.font = ...` lines in old story text gain too, because `makePanel` tags the panel's context. It is cleared when the web fonts finish loading and when a story opens (`xrEnterScene`; the home does the same). Rules for new panel code: set fonts with `setFont(ctx, vfont(...))` or plainly with `ctx.font`; measure with `textW(ctx, text)`; never `setAttribute('width'|'height')` on a panel's canvas (`tools/packages/check.mjs` refuses it, because the font guard forgets its memory only on a width or height assignment); a wrapped-lines array is frozen, so do not edit it. For the bench the switch `engine.text` (`HOST.bench.ab('engine.text', 1)`; 0 gives the old, direct calls). A computer's counts for a warm repaint of a main panel (`panelsame --count`), before and after: `measureText` calls soil 1,088 to 0, nmd 682 to 0, lbi 252 to 18, airports 333 to 12, pass 1,120 to 18; real font sets soil 352 to 177, nmd 349 to 136, lbi 116 to 68, airports 282 to 184, pass 584 to 316. A cold paint after a clear measures about as much as before. On the Quest (one A/B on `engine.text`, 5 December 2026, the headset on a desk, forced repaints of 44 panes in five stories): a busy panel's warm repaint takes 0.3 to 1.6 ms less (soil's Scenes tab 2.29 to 0.65 ms) and no pane is slower; over a whole chapter the every-story run does not show it (script time moved by 0.09 ms at most). The Quest verdict was read by a rule written for it: a win is a warm-repaint median at least 0.3 ms lower on panes with 100 or more measures, and no pane slower by more than 0.05 ms. By it the memo was not a clean win: of 17 such panes the gains ran 0.265 to 1.640 ms, and nmd's Groups tab (100 measures) gained only 0.265 ms; no pane was slower and cold paints were about equal. It was reported plainly as a gain in substance and the memo stayed on (the owner: "lets do step 2 anyway"). Since 6 December 2026 the 22 lines in ten stories' own panel code that measured text directly call `textW` too (the owner: "lets do step 2 anyway"); their `needs` is 289, and a story's build refuses a lower one where its own text calls `textW` (`NEEDS_FLOOR` in `tools/engine/story.mjs`). Nobody has worn it; proofs: `textsame.mjs`, `fontsame.mjs` (`docs/agents/testing.md`).
 
 **Pointing at one button (networks-v291, slice T3).** The studio repaints and sends only the lit rectangles when the ray
 moves from one button to another; that code is now the shared `panelTick`, so a story can do the same (`docs/agents/shell.md`,
@@ -1740,6 +1745,7 @@ on, on, off, off, on, on, off; the headset on a desk): airports missed 402 frame
 patches, the 95th percentile of the frame time 11.5 against 14.2 ms; lbi 338 against 527 and 11.1 against 13.4 ms; GPU
 busy the same (81 against 80 per cent, 68 against 67), script 0.1 ms more. Every stretch agrees. So the stories keep the
 whole-card upload and the switch stays off; do not switch it on without a new measurement that says otherwise.
+The rule the verdict was read by (the session's own, stated before the run, 6 December 2026): the patches go on in the stories unless the headset shows them worse, worse meaning missed frames up by more than a quarter, or the 95th percentile of the frame time up by 0.5 ms or more, or GPU busy up by 8 points or more. Missed frames (402 to 516 and 338 to 527) and the 95th percentile (11.5 to 14.2 ms and 11.1 to 13.4 ms) were far over it.
 
 ## From CLAUDE.md
 

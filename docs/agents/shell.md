@@ -6,50 +6,50 @@
   - 149: The headset's eyes are the shell's (v228) (4.7 KB)
 - 195: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
 - 246: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 261: Stories put together when they open (the engine in the shell, v276) (33.4 KB)
-  - 383: What a story states and what it hears (v277) (20.5 KB)
-- 586: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 631: Loading, and taking over a headset session (3.1 KB)
-- 663: The start screen and the address (24.9 KB)
-- 886: Repeat and the slideshow (3.6 KB)
-- 924: Placement in the headset (4.4 KB)
-- 967: Labels, cards, free moving and subtitles (3.9 KB)
-- 1004: The frame rate and the refresh rate (4.6 KB)
-- 1046: Automatic quality (4.0 KB)
-- 1084: Sharp text: the modes (4.0 KB)
-- 1124: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 1178: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1204: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1259: Moving with the sticks (5.3 KB)
-- 1309: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1356: The sticks while carrying (v270) (6.2 KB)
-- 1414: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1501: Focus mode (3.4 KB)
-- 1533: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1592: Panels per story (1.4 KB)
-- 1613: Developer mode (`HOST.dev`) (4.5 KB)
-- 1656: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1737: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1782: The two sound switches and the narration switch (4.4 KB)
-- 1835: What plays when, and the background (2.3 KB)
-- 1868: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1901: Sounds inside the stories (phase 2) (4.5 KB)
-- 1943: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 1994: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2057: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 2088: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2120: Run logs (*Record a run*) (7.0 KB)
-  - 2185: Reading notes in a headset (v148) (2.4 KB)
-- 2211: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2341: The headset bench (`HOST.bench`, `bench.js`, v232) (25.3 KB)
-- 2575: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2619: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2684: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2728: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2815: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2881: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2989: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3080: From CLAUDE.md (6.1 KB)
+- 261: Stories put together when they open (the engine in the shell, v276) (33.8 KB)
+  - 387: What a story states and what it hears (v277) (20.5 KB)
+- 590: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 635: Loading, and taking over a headset session (3.1 KB)
+- 667: The start screen and the address (24.9 KB)
+- 890: Repeat and the slideshow (3.6 KB)
+- 928: Placement in the headset (4.4 KB)
+- 971: Labels, cards, free moving and subtitles (3.9 KB)
+- 1008: The frame rate and the refresh rate (4.6 KB)
+- 1050: Automatic quality (4.0 KB)
+- 1088: Sharp text: the modes (4.0 KB)
+- 1128: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 1182: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1208: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1263: Moving with the sticks (5.3 KB)
+- 1313: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1360: The sticks while carrying (v270) (6.2 KB)
+- 1418: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1505: Focus mode (3.4 KB)
+- 1537: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1596: Panels per story (1.4 KB)
+- 1617: Developer mode (`HOST.dev`) (4.5 KB)
+- 1660: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1741: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1786: The two sound switches and the narration switch (4.4 KB)
+- 1839: What plays when, and the background (2.3 KB)
+- 1872: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1905: Sounds inside the stories (phase 2) (4.5 KB)
+- 1947: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 1998: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2061: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 2092: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2124: Run logs (*Record a run*) (7.0 KB)
+  - 2189: Reading notes in a headset (v148) (2.4 KB)
+- 2215: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2345: The headset bench (`HOST.bench`, `bench.js`, v232) (25.7 KB)
+- 2583: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2627: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2692: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2736: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2823: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2889: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2997: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3088: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -307,6 +307,10 @@ names a path ending `kit.js`, the studio's and the parked design room's too.
   few hundredths of a second at most, and it stretched the owner's rule that the start page loads nothing in the
   background. `engine.js` comes with the first story opened; the smoke block `engine` holds the start page to
   fetching none. Where the 0.1 s goes is not found (a guess: the browser compiles the program afresh on each page load).
+  The bench could not have shown it either way: its page comes back from every reload on the tutorial, inside a headset
+  session with `engine.js` already loaded (probe: engine true, session true, `curKey` 'tutorial'), so *open tutorial* is
+  *already open* in 19 of 20 opening jobs, and a first opening is the first opening of a story after the tutorial, never
+  the first story of a page (5 December 2026).
 - The refusal: no `engine.js` (offline before it was cached, another release's file, which `HOST.mods` refuses), or
   one whose `api` is below the story's `engine`, is *The <title> story needs a newer version of the app*, as for any
   story too new; the page stays usable. An older shell (before 276) never tries: `needs` refuses the card.
@@ -2354,7 +2358,11 @@ how the shell does it.
 - **Script jobs** (`tools/bench/SPEC.md` 14, the owner: "can also be uncommitted code if that makes things faster"): a
   `script` step carries `code`, the body of an async function `(api, args)`, run through the probe's own path
   (`runProbe`: the same `api`, out, 64 KB cap and errors, `the script threw: ...`; compiled by the `AsyncFunction`
-  constructor; its own `limit` seconds or the job's). Only on a relay started with `--bench-scripts` (needs `--bench` and
+  constructor; its own `limit` seconds or the job's). A script step therefore sees the page's globals and `HOST` (a page
+  `const`, not `window.HOST`) but none of a story's own names (`GL`, `XR`, `APP`): a script that reads them fails. Read them
+  with `HOST.cur.peek('<expression>')` and the renderer's counts with `HOST.renderer.info`; `HOST.curKey` is null at boot
+  and `''` on the shell's Stories screen, so test `!HOST.curKey` (3 December 2026: the Quest runner's first scripts read
+  `GL` and failed, and were rewritten). Only on a relay started with `--bench-scripts` (needs `--bench` and
   always the password; without it a script job is 403); the page runs one only while bench mode is on and not held, after
   a fresh `/api/ping` of the relay it took the job from says `benchScripts: true`; the automatic plan never holds one
   (the page refuses the plan, the relay refuses `from: 'auto'`). The listing shows the code's length and hash, never
