@@ -44,7 +44,7 @@ import { makeOsc, encode as oscEncode, parseTarget, parseIn, OSC_RATE, OSC_IN_RA
 import { MAX_BODY as NET_BODY, MAX_NETS, NET_ID, parseNet, gzip as netGzip, folderStore as netsFolder, r2Store as netsR2 } from './nets.mjs';
 import { MAX_JOB, MAX_JOBS, MAX_QUEUED, MAX_BYTES, MAX_HEADS, MAX_POLLS, MAX_HELLO, MAX_PROGRESS, MAX_RESULT, MAX_PIC, MAX_PICS, MAX_ADB, MAX_DEVSHOT, MAX_DEVSHOTS, BENCH_DIR, ENDED, HS as BENCH_HS,
   parseJob, parseHello, parseProgress, parseResult, parseAdb, summary as benchSummary, fits as benchFits, order as benchOrder, prune as benchPrune, picName, devshotName,
-  benchFolderStore, benchR2Store, benchMemoryStore, benchJobs, KINDS as BENCH_KINDS } from './bench.mjs';
+  benchFolderStore, benchR2Store, benchMemoryStore, benchJobs, KINDS as BENCH_KINDS, MAIN_HOSTS, parseBenchRoom } from './bench.mjs';
 import { makeOverlay } from './overlay.mjs';
 import { MAX_BODY as NOTE_BODY, MAX_NOTES, MAX_UPDATE, NOTE_ID, newId, parseNote, parseUpdate, folderStore as notesFolder, r2Store as notesR2,
   LOGS_DIR, MAX_LOGS, AUTO_KEEP, AUTO_DAYS, MAX_LOG_START, MAX_PART, parseLogStart, parseLogPart, logFolderStore, logR2Store } from './notes.mjs';
@@ -77,6 +77,9 @@ const OPT = { port: 8787, host: '0.0.0.0', cert: '', key: '', static: '', timeou
   // --bench-overlay: the bench also serves a story package's uncommitted files to a page in bench mode that holds the
   // overlay's cookie, kept in memory only (tools/bench/SPEC.md 22); needs --bench and, always, the relay's password
   'bench-overlay': false,
+  // --bench-expire <s>: a bench room (POST /api/bench/rooms, tools/bench/SPEC.md 32) goes this long after it empties (600);
+  // --bench-life <s>: and this long after it was made, whoever is in it (7200)
+  'bench-expire': 600, 'bench-life': 7200,
   // --nets <dir>: the cell story's shared networks kept in <dir> (else in .nets/ of the scenes' folder, or under .nets/ in
   // R2); --no-nets: none (relay/nets.mjs; relay/README.md, "Shared networks")
   nets: '', 'no-nets': false,
@@ -152,6 +155,9 @@ const HELP = `usage: node relay/server.mjs [options]
                    deploy, to a page in bench mode holding the overlay's cookie (tools/bench/SPEC.md 22); in memory only,
                    cleared by a restart and after at most 12 hours. Needs --bench and always the relay's password. The test
                    place's relay only, never the main site's
+  --bench-expire <s>  with --bench: a bench room (a shared room made for a page in bench mode, tools/bench/SPEC.md 32) goes
+                   this long after its last member left (600); --bench-life <s>: and this long after it was made, its
+                   members told so (7200). A bench room is in no list; its code is never made again as an ordinary room
   --nets <dir>     the cell story's shared networks (protein pairs a page shared, POST /api/nets, listed at GET /api/nets):
                    kept in <dir>. Without it they are kept in .nets/ inside the --scenes folder (or under .nets/ in the R2
                    bucket) whenever the relay keeps scenes
@@ -558,6 +564,18 @@ function upgrade(req, socket, head) {
 
 // ---- rooms and members
 const rooms = new Map();
+// the bench's rooms (tools/bench/SPEC.md 32): a room made by POST /api/bench/rooms carries r.bench { at, hs }, is in no list,
+// goes --bench-expire after it empties and --bench-life after it was made; its code is remembered BENCH_REMEMBER after it
+// went (benchGone: code -> until, kept in the --keep file too), so neither a page bringing a room back (POST /api/rooms with
+// that code) nor a restart ever makes it an ordinary room: 410 { bench: true }, and a socket 4004 'bench'
+const benchGone = new Map(), BENCH_REMEMBER = 24 * 3600 * 1000, BENCH_ROOMS = 4;
+const wasBench = code => { const t = benchGone.get(code); if (t > Date.now()) return true; if (t) benchGone.delete(code); return false; };
+function benchForget(code, now = Date.now()) {
+  benchGone.delete(code); benchGone.set(code, now + BENCH_REMEMBER);
+  if (benchGone.size > 5000) benchGone.delete(benchGone.keys().next().value);   // (the oldest; a day's bench makes a few dozen)
+  keepTouch();
+}
+const benchLive = () => [...rooms.values()].filter(r => r.bench).length;
 let stored = 0;   // every room's size together (keys and values, as JSON), for --store
 function makeRoom(code, app, version) {
   // (nets: the networks of the members it has had, the last few: an empty room stays listed on its network; next: the
@@ -607,6 +625,7 @@ function join(ws, q, net, who, fid) {
   // guessing codes: past its lookups of unknown codes an address gets no answer about any code (a known one included,
   // or the answer would say which exist) until a minute's worth has passed; a member coming back (its id in the room) is let in
   if (!(room && room.members.has(id)) && !canGuess(who)) return fatal('limit', GUESS_TEXT, 4429, 'sockets refused: too many unknown room codes from one address');
+  if (!room && wasBench(code)) return fatal('bench', `bench room ${code} gone`, 4004);   // (SPEC 32.2: a page tells it from no room by the code)
   if (!room) { guessed(who); return fatal('room', `no room ${code}`, 4004); }   // (with a password: not a failed attempt, see authOk)
   let m = room.members.get(id);
   if (m) {   // the same page again (a reconnect while its old socket hangs on): the new socket wins
@@ -854,9 +873,10 @@ function keepOut() {
   const now = Date.now(), J = JSON.stringify;
   const one = r => {
     if (r.keepKeys == null) r.keepKeys = J(Object.fromEntries([...r.keys].map(([k, e]) => [k, { v: e.v, seq: e.seq, by: e.by }])));
-    return J({ code: r.code, app: r.app, version: r.version, created: r.created, seq: r.seq, empty: r.members.size ? now : r.empty }).slice(0, -1) + ',"keys":' + r.keepKeys + '}';
+    return J({ code: r.code, app: r.app, version: r.version, created: r.created, seq: r.seq, empty: r.members.size ? now : r.empty, ...(r.bench ? { bench: r.bench } : {}) }).slice(0, -1) + ',"keys":' + r.keepKeys + '}';
   };
-  return `{"keep":1,"by":${J(KP.id)},"at":${now},"rooms":[${[...rooms.values()].map(one).join(',')}]}`;
+  // (the bench's rooms keep their mark, and the codes of those gone stay remembered across a restart: SPEC 32.2)
+  return `{"keep":1,"by":${J(KP.id)},"at":${now},"rooms":[${[...rooms.values()].map(one).join(',')}],"benchGone":${J(Object.fromEntries(benchGone))}}`;
 }
 function keepWrite(final) {
   if (!KEEP || KP.final || (KP.busy && !final)) return;
@@ -878,10 +898,15 @@ function keepRead() {
   let o;
   try { o = JSON.parse(text); } catch { return { error: 'not JSON' }; }
   if (!o || o.keep !== 1 || !Array.isArray(o.rooms)) return { error: 'not a file of rooms' };
-  const now = Date.now(), out = [];
+  const now = Date.now(), out = [], gone = {};
+  if (o.benchGone && typeof o.benchGone === 'object') for (const [c, t] of Object.entries(o.benchGone)) if (CODE.test(c) && Number.isFinite(t) && t > now) gone[c] = t;
   for (const e of o.rooms) {
     if (!e || typeof e !== 'object' || typeof e.code !== 'string' || !CODE.test(e.code) || !e.keys || typeof e.keys !== 'object') continue;
     const empty = Number.isFinite(e.empty) ? e.empty : +o.at || now;
+    // (a bench room keeps its mark; one past its own times is not brought back, and its code is remembered as gone)
+    const bench = e.bench && typeof e.bench === 'object' ? { at: Number.isFinite(e.bench.at) ? e.bench.at : now, hs: str(e.bench.hs, 8) } : null;
+    const created = Number.isFinite(e.created) ? e.created : now;
+    if (bench && (now - empty > OPT['bench-expire'] * 1000 || now - created > OPT['bench-life'] * 1000)) { gone[e.code] = Math.max(gone[e.code] || 0, now + BENCH_REMEMBER); continue; }
     if (now - empty > OPT.expire * 1000) continue;   // (expired meanwhile)
     const keys = new Map();
     let size = 0, seq = Number.isInteger(e.seq) && e.seq >= 0 ? e.seq : 0;
@@ -892,9 +917,9 @@ function keepRead() {
       keys.set(k, { v: x.v, seq: q, by: typeof x.by === 'string' ? x.by.slice(0, 64) : '', n });
       size += n; seq = Math.max(seq, q);
     }
-    out.push({ code: e.code, app: str(e.app, 32), version: str(e.version, 64), created: Number.isFinite(e.created) ? e.created : now, seq, empty, keys, size });
+    out.push({ code: e.code, app: str(e.app, 32), version: str(e.version, 64), created, seq, empty, keys, size, bench });
   }
-  return { by: typeof o.by === 'string' ? o.by : '', rooms: out };
+  return { by: typeof o.by === 'string' ? o.by : '', rooms: out, gone };
 }
 function keepLoad(first) {
   const got = keepRead();
@@ -906,13 +931,15 @@ function keepLoad(first) {
   }
   if (!first && got.by === KP.id) return;   // (this relay's own)
   let n = 0;
+  for (const [c, t] of Object.entries(got.gone || {})) if (!(benchGone.get(c) >= t) && !(rooms.get(c) && rooms.get(c).bench)) benchGone.set(c, t);
   for (const e of got.rooms) {
     const r = rooms.get(e.code);
     if (r && !(e.seq > r.seq && r.seq === r.keptSeq)) continue;   // (changed here since it was read: ours stands)
     if ((!r && rooms.size >= MAX_ROOMS) || (STORE && stored - (r ? r.size : 0) + e.size > STORE)) continue;
     const x = r || makeRoom(e.code, e.app, e.version);
     stored += e.size - (r ? r.size : 0);
-    Object.assign(x, { app: e.app, version: e.version, created: e.created, seq: e.seq, keys: e.keys, size: e.size, keptSeq: e.seq, keepKeys: null }, r ? {} : { empty: e.empty });
+    Object.assign(x, { app: e.app, version: e.version, created: e.created, seq: e.seq, keys: e.keys, size: e.size, keptSeq: e.seq, keepKeys: null, bench: e.bench || (r && r.bench) || null }, r ? {} : { empty: e.empty });
+    if (x.bench) benchGone.delete(x.code);
     if (r) for (const m of r.members.values()) m.ws.close(1012, 'room read again');   // (they come back to it as it is now)
     n++;
   }
@@ -1028,7 +1055,14 @@ setInterval(() => {
         m.oscDropped = m.oscBad = 0; m.oscSaid = now;
       }
     }
-    if (!room.members.size && now - room.empty > OPT.expire * 1000) { rooms.delete(room.code); stored -= room.size; keepTouch(); log(`${room.code} expired`); }
+    // (a bench room: --bench-expire after it empties, and --bench-life after it was made, its members told: SPEC 32.2)
+    const old = room.bench && now - room.created > OPT['bench-life'] * 1000;
+    if (old) for (const m of [...room.members.values()]) kick(room, m, 'bench', `a bench room lives at most ${OPT['bench-life']} s`, 4004);
+    if (!room.members.size && (old || now - room.empty > (room.bench ? OPT['bench-expire'] : OPT.expire) * 1000)) {
+      rooms.delete(room.code); stored -= room.size; keepTouch();
+      if (room.bench) benchForget(room.code, now);
+      log(`${room.code} expired${room.bench ? ' (a bench room)' : ''}`);
+    }
   }
   // the limits per address: forgotten once nothing of an address is open and its buckets are full again; the
   // refusals said in one line each (a crowd of them must not fill the log)
@@ -1036,7 +1070,7 @@ setInterval(() => {
   for (const [k, h] of FAILS) if (now - h.since > 60000) FAILS.delete(k);
   for (const [what, n] of TALLY) log(`${what} (${n})`);
   TALLY.clear();
-}, Math.max(50, Math.min(5000, OPT.ping * 1000, OPT.timeout * 250, OPT.expire * 250)));
+}, Math.max(50, Math.min(5000, OPT.ping * 1000, OPT.timeout * 250, OPT.expire * 250, OPT.bench ? OPT['bench-expire'] * 250 : 5000)));
 
 // ---- HTTP: the API (with CORS, for the app on another origin) and the app's files
 function parseUrl(req) { try { return req.url.startsWith('/') ? new URL('http://relay' + req.url) : null; } catch { return null; } }
@@ -1158,7 +1192,7 @@ function originOk(req, socket) {
 }
 // a room shows on a network while someone in it is on that network (an empty one: while its members were), unless the
 // room says otherwise (its key near, { on: false }: Show on this network, off)
-const shownOn = (r, net) => !!net && !(r.keys.get('near')?.v?.on === false) &&
+const shownOn = (r, net) => !!net && !r.bench && !(r.keys.get('near')?.v?.on === false) &&
   (r.members.size ? [...r.members.values()].some(m => m.net === net) : r.nets.has(net));
 // the rooms on the asking device's network: code, the first member's name, how many are in it (never an address;
 // --unlisted: no name either)
@@ -1200,14 +1234,14 @@ function api(req, res, url) {
   if (cors(req, res)) return;
   const p = url.pathname, room = /^\/api\/rooms\/([A-Za-z]{3})$/.exec(p), order = /^\/api\/rooms\/([A-Za-z]{3})\/reload$/.exec(p);
   // (open, as asdf10k-collab-backend's: whether it runs, and how many rooms; nothing more)
-  if (p === '/api/health' && req.method === 'GET') return json(res, 200, { ok: true, protocol: PROTO, rooms: rooms.size });
+  if (p === '/api/health' && req.method === 'GET') return json(res, 200, { ok: true, protocol: PROTO, rooms: rooms.size - benchLive() });   // (the bench's rooms not counted: SPEC 32.2)
   if (!authOk(req, res, givenToken(req, url))) return;
   // (versions: a room moves on to a newer version of the app, takeOver; reload: POST /api/rooms/<code>/reload, v136)
   if (p === '/api/ping' && req.method === 'GET') return json(res, 200, { now: Date.now(), proto: PROTO, net: netOf(req), versions: 1, reload: true, ...(KEEP ? { keep: true } : {}), ...(WATCH ? { watch: true } : {}), ...(SCENES_ON ? { scenes: true } : {}), ...(NOTES_ON ? { notes: true } : {}), ...(BENCH ? { bench: true, benchScripts: BENCH_SCRIPTS, benchOverlay: !!OVERLAY, overlay: OVERLAY ? OVERLAY.ping() : null } : {}), ...(NETS_ON ? { nets: true } : {}), ...(UNLISTED ? { unlisted: true } : {}), ...(TRK ? TRK.ping() : {}), ...(OSC ? { osc: { out: OSC_OUT.length, in: OSC.inPort, trk: !!TRK } } : {}), snd: true, talk: true });
   if (p === '/api/near' && req.method === 'GET') { const net = netOf(req); return json(res, 200, { net, rooms: nearRooms(net) }); }
   if (p === '/api/watch' && req.method === 'GET') return watchStream(req, res);
   if (p === '/api/rooms' && req.method === 'GET') {   // (--unlisted: none; a room is joined by its code, a link or on its network)
-    return json(res, 200, UNLISTED ? [] : [...rooms.values()].map(r => ({ code: r.code, members: r.members.size, names: [...r.members.values()].map(m => m.name), stations: stations(r), idle: idle(r), ...titled(r), version: r.version })));
+    return json(res, 200, UNLISTED ? [] : [...rooms.values()].filter(r => !r.bench).map(r => ({ code: r.code, members: r.members.size, names: [...r.members.values()].map(m => m.name), stations: stations(r), idle: idle(r), ...titled(r), version: r.version })));
   }
   if (p === '/api/rooms' && req.method === 'POST') return createRoom(req, res);
   if (order) return req.method === 'POST' ? reloadOrder(req, res, order[1].toUpperCase()) : json(res, 405, { error: 'method not allowed' });
@@ -1223,8 +1257,10 @@ function api(req, res, url) {
     const who = LIM.guesses ? clientOf(req) : null;
     if (!canGuess(who)) { tally('requests refused: too many unknown room codes from one address'); return tooMany(res, GUESS_TEXT, wait(who, 'g', LIM.guesses)); }
     const r = rooms.get(room[1].toUpperCase());
+    // (SPEC 32.2: a bench room says so; one gone answers 410 bench, never 404, so a page never brings it back)
+    if (!r && wasBench(room[1].toUpperCase())) return json(res, 410, { error: 'a bench room: gone', bench: true });
     if (!r) { guessed(who); return json(res, 404, { error: 'no such room' }); }
-    return json(res, 200, { code: r.code, app: r.app, version: r.version, created: r.created, seq: r.seq, idle: idle(r), members: UNLISTED ? r.members.size : people(r), keys: keysOut(r) });
+    return json(res, 200, { code: r.code, app: r.app, version: r.version, created: r.created, seq: r.seq, idle: idle(r), members: UNLISTED ? r.members.size : people(r), keys: keysOut(r), ...(r.bench ? { bench: true } : {}) });
   }
   if (p === '/api/ping' || p === '/api/near' || p === '/api/rooms' || p === '/api/log' || p === '/api/watch' || p === '/api/health' || room) return json(res, 405, { error: 'method not allowed' });
   json(res, 404, { error: 'not found' });
@@ -1558,11 +1594,13 @@ function createRoom(req, res) {
     const who = LIM.guesses || LIM.creates ? clientOf(req) : null;
     if (code && !canGuess(who)) { tally('requests refused: too many unknown room codes from one address'); return tooMany(res, GUESS_TEXT, wait(who, 'g', LIM.guesses)); }
     // (the room's version too, v136: a page bringing a room back after a restart knows what came back first)
-    if (code && rooms.has(code)) { guessed(who); return json(res, 409, { error: 'taken', version: rooms.get(code).version }); }
+    if (code && rooms.has(code)) { guessed(who); return json(res, 409, { error: 'taken', version: rooms.get(code).version, ...(rooms.get(code).bench ? { bench: true } : {}) }); }
+    // (SPEC 32.2: a bench room's code, while remembered, is never made again as an ordinary room)
+    if (code && wasBench(code)) return json(res, 410, { error: 'a bench room had this code: it is never made again as an ordinary room', bench: true });
     if (who && !canCreate(who)) { tally('requests refused: too many new rooms from one address'); return tooMany(res, 'too many new rooms from your network: wait a minute', wait(who, 'c', LIM.creates)); }
     if (rooms.size >= MAX_ROOMS) return json(res, 503, { error: 'too many rooms' });
     if (who) created(who);
-    while (!code || rooms.has(code)) code = Array.from({ length: 3 }, () => String.fromCharCode(65 + crypto.randomInt(26))).join('');
+    while (!code || rooms.has(code) || wasBench(code)) code = Array.from({ length: 3 }, () => String.fromCharCode(65 + crypto.randomInt(26))).join('');
     const r = makeRoom(code, str(b.app, 32), str(b.version, 64));
     log(`${code} created (${r.app || 'no app'} ${r.version || 'no version'})`);
     json(res, 201, { code });
@@ -3163,12 +3201,40 @@ function benchSeen(hs, o) {
   BH.heads.set(hs, h);
   return h;
 }
+// POST /api/bench/rooms { hs, version, avoid? } (tools/bench/SPEC.md 32.1): a shared room for the page in bench mode that
+// asks, made on this relay and marked as the bench's (r.bench): in no list, gone --bench-expire after it empties, at most
+// BENCH_ROOMS at once. Its code is in the answer only, never in a log line but the ordinary 'created' one. Never on the main
+// site's relay, whatever it was started with: by the host the request was sent to (Host, X-Forwarded-Host) and its Origin
+const bareHost = h => { const t = String(h).trim().toLowerCase(); try { return new URL(/^[a-z][a-z0-9+.-]*:\/\//.test(t) ? t : 'http://' + t).hostname.replace(/\.$/, ''); } catch { return t; } };
+async function benchRoomMake(req, res, no) {
+  if (req.method !== 'POST') return no(405, 'method not allowed', { Allow: 'POST' });
+  const hosts = [req.headers.host, ...String(req.headers['x-forwarded-host'] || '').split(','), req.headers.origin].filter(Boolean).map(bareHost);
+  if (hosts.some(h => MAIN_HOSTS.includes(h))) return no(403, 'never on the main site\'s relay: a bench room is for the test place only');
+  const b = await benchJson(req, res, MAX_HELLO, 'a bench room\'s asking');
+  if (b === undefined) return;
+  const r = parseBenchRoom(b);
+  if (r.error) return json(res, 400, { error: r.error });
+  const who = LIM.creates ? clientOf(req) : null;
+  if (who && !canCreate(who)) { tally('requests refused: too many new rooms from one address'); return tooMany(res, 'too many new rooms from your network: wait a minute', wait(who, 'c', LIM.creates)); }
+  if (benchLive() >= BENCH_ROOMS) return tooMany(res, `at most ${BENCH_ROOMS} bench rooms at once: each goes ${OPT['bench-expire']} s after it empties`, 60);
+  if (rooms.size >= MAX_ROOMS) return json(res, 503, { error: 'too many rooms' });
+  if (who) created(who);
+  const avoid = new Set(r.avoid), pick = () => Array.from({ length: 3 }, () => String.fromCharCode(65 + crypto.randomInt(26))).join('');
+  let code = '';
+  for (let k = 0; k < 2000 && (!code || rooms.has(code) || wasBench(code) || avoid.has(code)); k++) code = pick();
+  if (rooms.has(code) || wasBench(code) || avoid.has(code)) return json(res, 503, { error: 'no free code' });
+  const x = makeRoom(code, 'networks', r.version);
+  x.bench = { at: Date.now(), hs: r.hs };
+  log(`${code} created (a bench room for ${r.hs}, ${r.version})`);
+  return json(res, 201, { code, version: r.version, bench: true, expire: OPT['bench-expire'], life: OPT['bench-life'] }, noStore);
+}
 async function benchApi(req, res, url) {
   const no = (status, error, extra) => answerEarly(req, res, status, { error }, extra);
   if (!BENCH) return no(404, 'this relay has no bench');
   // (a bench with no password, on loopback only: a page of another origin is refused, so no web page the owner opens can
   // post jobs or read results with ACAO *; with a password a page needs it anyway)
   if (!TOKEN && req.headers.origin !== undefined && !originAllowed(req.headers.origin, req)) return no(403, 'origin not allowed: this bench has no password, so only its own pages may use it');
+  if (url.pathname === '/api/bench/rooms') return benchRoomMake(req, res, no);
   const m = /^\/api\/bench(?:\/(hello|next|jobs)(?:\/([^/]+)(?:\/(progress|result|pic|adb|devshot|cancel|delete|back)(?:\/(\d{1,2}))?)?)?)?$/.exec(url.pathname);
   if (!m) return no(404, 'no such endpoint');
   const [, what, id, sub, nth] = m, q = url.searchParams, now = Date.now();
@@ -3188,7 +3254,7 @@ async function benchApi(req, res, url) {
         heads.push({ hs: h.hs, seen: h.seen, ago: Math.round((now - h.seen) / 1000), phase: h.phase, why: h.why, xr: h.xr, job: h.job, adb: a ? Object.assign({ seen: a.seen, ago: Math.round((now - a.seen) / 1000), kind: a.kind }, own ? {} : { as: 'adb' }) : null, report: h.report });
       }
       const helper = helpers.map(a => ({ hs: a.hs, kind: a.kind, seen: a.seen, ago: Math.round((now - a.seen) / 1000) }));
-      return json(res, 200, { now, headsets: heads.sort((a, b) => b.seen - a.seen), adb: helper, queued: all.filter(r => r.state === 'queued').length, running: all.filter(r => r.state === 'running').length, scripts: BENCH_SCRIPTS }, noStore);
+      return json(res, 200, { now, headsets: heads.sort((a, b) => b.seen - a.seen), adb: helper, queued: all.filter(r => r.state === 'queued').length, running: all.filter(r => r.state === 'running').length, scripts: BENCH_SCRIPTS, rooms: benchLive() }, noStore);
     }
     if (what === 'hello') {
       if (id) return no(404, 'no such endpoint');

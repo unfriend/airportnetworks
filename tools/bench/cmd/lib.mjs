@@ -2,12 +2,18 @@
 // password, a call to it, small formatting. Node 22, no packages. NOTES_TOKEN is never printed, written or put in an address.
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MAIN_HOSTS } from '../../../relay/bench.mjs';
 
 export const RELAY = (process.env.NOTES_RELAY || 'https://stories.lab.lbi-netmed.com').replace(/\/+$/, '');
 export const TOKEN = process.env.NOTES_TOKEN || '';
 export const HERE = resolve(dirname(fileURLToPath(import.meta.url)), '..'), ROOT = resolve(HERE, '..', '..');
 export const die = (m, code = 1) => { console.error(m); process.exit(code); };
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
+// (SPEC 21.5, 32.1: never through the main site or its relay, by the address's host, so a path, a port, upper case or
+// http:// does not get past it; the one list is relay/bench.mjs's MAIN_HOSTS, which the relay's bench rooms refuse by too)
+export const MAIN = MAIN_HOSTS;
+export const hostOf = u => { try { return new URL(u).hostname.toLowerCase().replace(/\.$/, ''); } catch (e) { return String(u).toLowerCase(); } };
+export const onMain = u => MAIN.includes(hostOf(u));
 
 export async function call(path, body, o = {}) {
   let r;
@@ -23,6 +29,33 @@ export async function call(path, body, o = {}) {
   if (r.status === 404 && j && j.error === 'this relay has no bench') die('This relay has no bench (it was not started with --bench): ' + RELAY, 2);
   if (!r.ok && !o.soft) die('The relay answered ' + r.status + (j && j.error ? ': ' + j.error : '') + ' (' + path.split('?')[0] + ')');
   return o.soft ? { status: r.status, j } : j;
+}
+
+// ---- a plan cut into jobs (SPEC 8, 32.5)
+// a plan's steps cut into jobs of at most PICS pictures each, only before an open step (a story's steps stay together)
+export const PICS = 20;
+export function splitPics(steps) {
+  const groups = [];
+  for (const s of steps) { if (!groups.length || (s && s.cmd === 'open')) groups.push([]); groups[groups.length - 1].push(s); }
+  const pics = g => g.filter(s => s && s.cmd === 'pic').length, parts = [];
+  for (const g of groups) { const last = parts[parts.length - 1]; if (last && pics(last) + pics(g) <= PICS) last.push(...g); else parts.push(g.slice()); }
+  return parts.length ? parts : [steps];
+}
+// (SPEC 32.5) a reload ends a page job, so a plan is cut after each reload that is not its last step; the part after one is
+// held (after: true): sent only once the job before it is done and its headset, reloaded, asks again (bench.mjs run). A plan
+// with room or peer steps is cut nowhere else (a bench room lives through its job: more than PICS pictures in one part is an
+// error); any other part is then cut by its pictures as before. [{ steps, after }], or { error }
+export function cutPlan(steps) {
+  const segs = [[]];
+  steps.forEach((s, i) => { segs[segs.length - 1].push(s); if (s && s.cmd === 'reload' && i < steps.length - 1) segs.push([]); });
+  const rooms = steps.some(s => s && (s.cmd === 'room' || s.cmd === 'peer'));
+  const pics = g => g.filter(s => s && s.cmd === 'pic').length;
+  if (rooms) {
+    const big = segs.findIndex(g => pics(g) > PICS);
+    if (big >= 0) return { error: `part ${big + 1} of the plan holds ${pics(segs[big])} pictures: a plan with room or peer steps is cut only after a reload, at most ${PICS} pictures a part` };
+    return segs.map((g, k) => ({ steps: g, after: k > 0 }));
+  }
+  return segs.flatMap((g, k) => splitPics(g).map((p, j) => ({ steps: p, after: k > 0 && j === 0 })));
 }
 
 // ---- small formatting

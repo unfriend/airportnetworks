@@ -231,6 +231,15 @@ a job for no headset in particular goes only to a helper of its kind, which asks
 helper's `/adb` lines. Notes keep a replay snapshot (`snap`, at most 24 KB, checked; dropped with `warn` when it is not
 right) only on a relay with `--bench` (another drops it without a word), and a failed test line's tag (`check`).
 
+**Bench rooms** (R1, December 2026, `tools/bench/SPEC.md` 32): on a relay with `--bench`, `POST /api/bench/rooms
+{ hs, version, avoid }` makes a shared room for a page in bench mode (the `room` and `peer` steps): marked as the bench's,
+in no list (`/api/rooms`, `/api/near`, `/api/health`'s count), at most 4 at once, gone `--bench-expire` seconds after it
+empties (600) and `--bench-life` seconds after it was made (7200, its members closed 4004 `bench`), never through a host of
+the main site (403). Its code is remembered for a day after it went (and both the mark and the memory are kept in the
+`--keep` file), so neither a page bringing a room back nor a restart ever makes it an ordinary room: `GET /api/rooms/<code>`
+and `POST /api/rooms { code }` answer 410 `{ bench: true }`, a socket 4004 `bench`. A restart without `--keep` forgets it;
+the page then never brings a bench room back.
+
 **`--bench-overlay`** (`tools/bench/SPEC.md` 22; the owner adds it on the test place only, beside `--bench`) serves a
 story package's uncommitted files to a page in bench mode without a deploy: `node tools/bench/bench.mjs overlay put
 <key>` uploads the changed files (`POST /api/overlay/blob`) and commits the package's entry (`POST /api/overlay/<key>`,

@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { fingerprint, sleep, gpuOf } from './cmd/lib.mjs';
+import { fingerprint, sleep, gpuOf, cutPlan } from './cmd/lib.mjs';
 import { lineId } from './cmd/checks.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(HERE, '..', '..'), TOOL = path.join(HERE, 'bench.mjs');
@@ -348,6 +348,62 @@ try {
     const rc = { id: '20261201-132000-rc01', label: 'record', state: 'done', to: 'adb', steps: [{ cmd: 'record' }], devshots: [{ n: 1, bytes: 9000, type: 'image/jpeg' }], result: { ok: true, steps: [{ i: 0, cmd: 'record', ok: true, out: { tried: [{ how: 'metacam', ok: false, ms: 300, bytes: 0, err: 'Error: no service\u001b[0m' }, { how: 'screenrecord', ok: true, ms: 9100, bytes: 812000 }], used: 'screenrecord', bytes: 812000, file: '20261201-132000-rc01.mp4', w: 1280, h: 720, sec: 8, still: 1, luma: 34, notes: '' } }] } };
     const c = tool(['show', write('rc.json', rc)]);
     ok(c.code === 0 && /tried metacam failed \(Error: no service\[0m\); screenrecord ok 793 KB; used screenrecord, 1280 x 720, 8 s; still: devshot 1 \(luma 34\)/.test(c.out) && /## Screen recording/.test(c.out) && /devshot 20261201-132000-rc01 1/.test(c.out) && !/\u001b/.test(c.out), 'a recording: its tries, the still named, control characters stripped (' + c.out.slice(0, 400) + ')');
+  });
+  // ---- SPEC 32.5: a plan cut after a reload in the middle, the part after it held until the headset has reloaded
+  await step('run rooms: cut after the reload into two jobs, the second held until the first is done and its headset, reloaded, asks again', async () => {
+    const d = tool(['run', 'rooms', '--dry']);
+    ok(d.code === 0 && /^job 1 of 2: 27 steps, 3 pictures, view asis/m.test(d.out) && /^job 2 of 2: 32 steps, 3 pictures, view asis/m.test(d.out) && /room keep, reload$/m.test(d.out) && /held: sent once job 1 is done/.test(d.out), '--dry shows the cut and the hold (' + d.out.slice(0, 300) + ')');
+    ok(tool(['run', 'rooms', '--no-wait']).code === 1, '--no-wait refused for a plan cut at a reload');
+    for (const m of ['https://main.lab.lbi-netmed.com', 'https://Stories.LBI-netmed.com/']) {
+      const r = tool(['run', 'rooms', '--dry'], { NOTES_RELAY: m });
+      ok(r.code === 1 && /Never through/.test(r.err), 'a room plan refused through ' + m);
+    }
+    const P = n => Array.from({ length: n }, () => ({ cmd: 'pic' }));
+    const a = cutPlan([{ cmd: 'report' }, { cmd: 'reload' }, { cmd: 'open', story: 'hello' }, ...P(25), { cmd: 'open', story: 'flock' }, ...P(5)]);
+    ok(a.length === 3 && !a[0].after && a[1].after && !a[2].after && a[0].steps.length === 2 && a[1].steps.length === 26, 'a plan without room steps: cut after the reload (held) and by its pictures after it (not held) (' + JSON.stringify(a.map(x => [x.steps.length, x.after])) + ')');
+    const b = cutPlan([{ cmd: 'room', do: 'state' }, ...P(21)]);
+    ok(b.error && /cut only after a reload/.test(b.error), 'a room plan with more than 20 pictures in a part: an error, never cut elsewhere');
+    const c = cutPlan([{ cmd: 'report' }, { cmd: 'reload' }]);
+    ok(c.length === 1 && !c[0].after, 'a reload as the last step cuts nothing');
+    // (live: a page pretended by hand takes job 1; job 2 is posted only after job 1's result and a hello from the reloaded page)
+    const queued = async () => (await api('/api/bench/jobs?state=queued&limit=100')).j.jobs.filter(r => /^rooms: /.test(r.label));
+    const hi = report => api('/api/bench/hello', { hs: 'pagea001', report: { model: 'Quest 3', ...report } });
+    const runOnce = async (good) => {
+      await hi({ phase: 'idle', xr: 'ar', boot: Date.now() - 60000 });
+      const p = spawn(process.execPath, [TOOL, 'run', 'rooms', '--hs', 'pagea001', '--hold', '30'], { env: { ...process.env, NOTES_RELAY: BASE, NOTES_TOKEN: PASS } });
+      let out = '', err = '';
+      p.stdout.on('data', x => { out += x; }); p.stderr.on('data', x => { err += x; });
+      const done = new Promise(r => p.on('exit', r));
+      let J1 = null;
+      for (let i = 0; i < 20 && !J1; i++) { const n = await fetch(BASE + '/api/bench/next?hs=pagea001&xr=ar&wait=1', { headers: H }); if (n.status === 200) J1 = (await n.json()).job; }
+      ok(J1 && J1.steps.length === 27 && J1.view === 'asis' && J1.need === 'ar' && J1.ttl === 1800 && J1.steps[26].cmd === 'reload', 'job 1 taken: 27 steps ending with the reload, asis, ar, ttl 1800');
+      ok((await queued()).length === 0, 'while job 1 runs, job 2 is not queued');
+      const t1 = Date.now();
+      if (J1) await api(`/api/bench/jobs/${J1.id}/result`, { hs: 'pagea001', ok: good, why: good ? '' : 'room wait: timed out', t0: t1 - 5000, t1, steps: [{ i: 0, cmd: 'report', ok: true, out: {} }] });
+      return { p, done, J1, t1, out: () => out, err: () => err };
+    };
+    const R = await runOnce(true);
+    await hi({ phase: 'idle', xr: 'ar', boot: R.t1 - 30000 });
+    await sleep(4500);
+    ok((await queued()).length === 0, 'the result in, the page not reloaded (its boot before the result): job 2 still not queued');
+    await hi({ phase: 'held', why: 'rejoining the bench room', xr: '', boot: R.t1 + 300 });
+    await sleep(4500);
+    ok((await queued()).length === 0, 'reloaded but held, with no session: still not queued');
+    const at = Date.now();
+    await hi({ phase: 'idle', xr: 'ar', boot: R.t1 + 300 });
+    let q = [];
+    for (let i = 0; i < 20 && !q.length; i++) { await sleep(500); q = await queued(); }
+    ok(q.length === 1 && q[0].hs === 'pagea001' && q[0].steps === 32 && q[0].at >= at - 50, 'reloaded, idle in AR: job 2 queued then (its ttl from then), for the same headset (' + JSON.stringify(q.map(r => [r.hs, r.steps, r.at - at])) + ')');
+    let J2 = null;
+    for (let i = 0; i < 20 && !J2 && q.length; i++) { const n = await fetch(BASE + '/api/bench/next?hs=pagea001&xr=ar&wait=1', { headers: H }); if (n.status === 200) J2 = (await n.json()).job; }
+    ok(J2 && J2.steps[0].cmd === 'room' && J2.steps[0].until === 'idle' && J2.ttl === 1800, 'job 2 taken: it begins with the wait for the shell to be idle');
+    if (J2) await api(`/api/bench/jobs/${J2.id}/result`, { hs: 'pagea001', ok: true, t0: Date.now() - 1000, t1: Date.now(), steps: [{ i: 0, cmd: 'room', ok: true, out: { do: 'wait', until: 'idle', ms: 120, state: { story: 'airports', home: 'off', joined: true, welcomed: true } } }] });
+    const code = await Promise.race([R.done, sleep(60000).then(() => 'timeout')]);
+    ok(code === 0 && /held until pagea001 has reloaded/.test(R.err()) && /room wait, until idle, 120 ms; story airports, home off, joined yes/.test(R.out()), 'the tool ends 0 with both records, the room step\'s line (' + code + ' ' + R.err().slice(-300) + ')');
+    // (job 1 failed: job 2 never sent)
+    const F = await runOnce(false);
+    const fc = await Promise.race([F.done, sleep(60000).then(() => 'timeout')]);
+    ok(fc === 1 && /Job 2 of 2 was not sent: the job before it \(\S+\) ended failed/.test(F.err()) && (await queued()).length === 0, 'job 1 failed: job 2 not sent, said, exit 1 (' + fc + ' ' + F.err().slice(-200) + ')');
   });
   await step('the log never says the password or the overlay\'s token', async () => {
     ok(!relay.out.includes(PASS) && /overlay hello on [0-9a-f]{8} \(1 files/.test(relay.out) && /overlay hello cleared/.test(relay.out), 'the relay\'s log: the overlay\'s lines, no password');

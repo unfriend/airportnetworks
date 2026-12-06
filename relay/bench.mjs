@@ -29,7 +29,30 @@ const PAGE_CMDS = {
   edit: ['do', 'sec', 'measure', 'hand', 'n'],   // (v241, SPEC 19: the studio's editing, with a pretend hand)
   // (SPEC 23, 25, 24: A/B in one job, the counts per chapter, a note's snapshot replayed)
   ab: ['name', 'a', 'b', 'sec', 'rounds', 'order', 'settle', 't', 'play', 'rays'], budget: ['sec', 'settle', 'chapters', 'explore'], replay: ['note', 'measure'],
+  // (SPEC 32: a bench room on the headset, its second member in the page; no field ever carries a room code, an address,
+  // a password or code to run: the code comes from POST /api/bench/rooms to the page alone)
+  peer: ['do', 'story', 'id', 'dist', 'sec', 'want'], room: ['do', 'until', 'sec', 'want', 'all'],
 };
+// (SPEC 32.4: each do of peer and room with the fields it takes; the conditions room wait knows; the fields of room state a
+// check may compare, with plain values)
+const PEER_DO = { make: [], again: [], at: ['story', 'id', 'sec'], move: ['id', 'dist'], clear: [], seen: ['want'] };
+const ROOM_DO = { home: [], join: ['all'], wait: ['until', 'sec'], state: [], check: ['want'], leave: [], keep: ['until', 'sec'], clean: [] };
+export const ROOM_UNTIL = ['idle', 'joined', 'welcomed', 'taken', 'aligned', 'at', 'story', 'cards', 'away', 'left'];
+export const ROOM_FIELDS = ['joined', 'via', 'status', 'welcomed', 'joinHow', 'endWhy', 'net', 'rstate', 'src', 'aligned', 'here', 'inRoom', 'away', 'cards', 'allHere', 'placing', 'mine', 'live',
+  'story', 'busy', 'home', 'shown', 'same', 'pressJoined', 'pressWelcomed', 'kept', 'keptLeft', 'keptBench', 'listed', 'places', 'marker', 'guide', 'menu'];
+const STID = /^[\w-]{1,32}$/, ROOMVAL = v => v === null || typeof v === 'boolean' || (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && /^[\w .:-]{0,40}$/.test(v));
+// (SPEC 32.1: the main site and its relay by host name; one list, also read by tools/bench/cmd/lib.mjs. The page's own
+// copy is bench.js's, the same two names)
+export const MAIN_HOSTS = ['main.lab.lbi-netmed.com', 'stories.lbi-netmed.com'];
+// the body of POST /api/bench/rooms: { hs, version, avoid? } (avoid: codes the page holds already, never made for it)
+export function parseBenchRoom(b) {
+  if (!isObj(b)) return { error: 'the body is { hs, version, avoid } (tools/bench/SPEC.md 32.1)' };
+  for (const k of Object.keys(b)) if (!['hs', 'version', 'avoid'].includes(k)) return { error: `${k}: not a field of a bench room's asking` };
+  if (typeof b.hs !== 'string' || !HS.test(b.hs)) return { error: 'hs: the headset\'s id (eight letters and digits)' };
+  if (typeof b.version !== 'string' || !/^networks-\d{1,6}$/.test(b.version)) return { error: 'version: the page\'s FORMAT (networks-<n>)' };
+  if (b.avoid !== undefined && (!Array.isArray(b.avoid) || b.avoid.length > 64 || !b.avoid.every(c => typeof c === 'string' && /^[A-Za-z]{3}$/.test(c)))) return { error: 'avoid: at most 64 room codes (three letters)' };
+  return { hs: b.hs, version: b.version, avoid: (b.avoid || []).map(c => c.toUpperCase()) };
+}
 // (SPEC 27, 29: a trace timed to a page job's step; the screen recording, an experiment, the Quest's helper only)
 const ADB_CMDS = { devshot: ['n'], enter: [], open: [], vrapi: ['from', 'to', 'sec', 'job'], trace: ['sec', 'job', 'step'], record: ['sec', 'how'] };
 export const KINDS = ['quest', 'phone'];   // (SPEC 26.3: the device an adb helper drives; an older helper asks with none: quest)
@@ -169,6 +192,35 @@ function stepError(s, i, to) {
       if (has('sec') && !num(s.sec, 1, 30)) return `${at}.sec: 1 to 30`;
       if (has('how') && !['auto', 'screenrecord', 'metacam'].includes(s.how)) return `${at}.how: auto, screenrecord or metacam`;
       break;
+    case 'peer': {
+      if (!Object.hasOwn(PEER_DO, s.do)) return `${at}.do: ${Object.keys(PEER_DO).join(', ')}`;
+      for (const k of Object.keys(s)) if (k !== 'cmd' && k !== 'label' && k !== 'soft' && k !== 'do' && !PEER_DO[s.do].includes(k)) return `${at}.${k}: not a field of peer ${s.do}`;
+      if (s.do === 'at' && (typeof s.story !== 'string' || !(s.story === 'all' || KEYRE.test(s.story)))) return `${at}.story: a story's key, or all (an All stories circle)`;
+      if ((s.do === 'at' || s.do === 'move') && (typeof s.id !== 'string' || !STID.test(s.id))) return `${at}.id: the circle's id (letters, digits, _ and -, at most 32)`;
+      if (has('sec') && !num(s.sec, 1, 60)) return `${at}.sec: 1 to 60`;
+      if (has('dist') && !(num(s.dist, -10, 10) && s.dist !== 0)) return `${at}.dist: -10 to 10 metres, not 0`;
+      if (has('want')) {
+        if (!isObj(s.want) || !Object.keys(s.want).length) return `${at}.want: { present, st }`;
+        for (const [k, v] of Object.entries(s.want)) {
+          if (k === 'present' ? typeof v !== 'boolean' : k === 'st' ? !(v === '' || (typeof v === 'string' && STID.test(v))) : true) return `${at}.want.${k.slice(0, 20)}: present (true or false) or st (a circle's id, or '' for none)`;
+        }
+      }
+      break;
+    }
+    case 'room': {
+      if (!Object.hasOwn(ROOM_DO, s.do)) return `${at}.do: ${Object.keys(ROOM_DO).join(', ')}`;
+      for (const k of Object.keys(s)) if (k !== 'cmd' && k !== 'label' && k !== 'soft' && k !== 'do' && !ROOM_DO[s.do].includes(k)) return `${at}.${k}: not a field of room ${s.do}`;
+      if (has('all') && typeof s.all !== 'boolean') return `${at}.all: true or false`;
+      if (s.do === 'wait' && !ROOM_UNTIL.includes(s.until)) return `${at}.until: ${ROOM_UNTIL.join(', ')}`;
+      if (s.do === 'wait' && has('sec') && !num(s.sec, 1, 120)) return `${at}.sec: 1 to 120`;
+      if (s.do === 'keep' && has('until') && !['welcomed', 'joined', 'none'].includes(s.until)) return `${at}.until: welcomed, joined or none`;
+      if (s.do === 'keep' && has('sec') && !num(s.sec, 30, 600)) return `${at}.sec: 30 to 600 (the marker's life)`;
+      if (s.do === 'check') {
+        if (!isObj(s.want) || !Object.keys(s.want).length || Object.keys(s.want).length > 12) return `${at}.want: 1 to 12 of room state's fields with plain values`;
+        for (const [k, v] of Object.entries(s.want)) if (!ROOM_FIELDS.includes(k) || !ROOMVAL(v)) return `${at}.want.${k.slice(0, 20)}: one of ${ROOM_FIELDS.join(', ')}, with true, false, a number, null or a short plain string`;
+      }
+      break;
+    }
     case 'vrapi':
       // (v238: from and to, ms on the headset's clock; or neither: the last sec seconds, 30 when not given, as the helper has them)
       if (has('from') !== has('to')) return `${at}: from and to (ms on the headset's clock) together, or neither (the last sec seconds, default 30)`;
@@ -210,6 +262,16 @@ export function parseJob(b) {
   if (!Array.isArray(b.steps) || !b.steps.length || b.steps.length > MAX_STEPS) return { error: `steps: a list of 1 to ${MAX_STEPS} steps` };
   for (const [i, s] of b.steps.entries()) { const e = stepError(s, i, to); if (e) return { error: e }; }
   if (b.from === 'auto' && b.steps.some(s => s.cmd === 'script')) return { error: 'steps: an automatic plan never holds a script step' };
+  // (SPEC 5.2: reload ends a page job; SPEC 32.6: room and peer steps only in a job sent by hand, in AR, seen as is, and
+  // room keep only just before a last reload)
+  if (to === 'page' && b.steps.some((s, i) => s.cmd === 'reload' && i !== b.steps.length - 1)) return { error: 'steps: reload is a job\'s last step only (a plan with one in the middle is cut there: tools/bench/bench.mjs run)' };
+  if (to === 'page' && b.steps.some(s => s.cmd === 'room' || s.cmd === 'peer')) {
+    if (b.from === 'auto') return { error: 'steps: an automatic plan never holds a room or peer step' };
+    if (b.need !== 'ar') return { error: 'need: ar for a job with room or peer steps (a bench room is tried in AR)' };
+    if (b.view !== 'asis') return { error: 'view: asis for a job with room or peer steps (the fixed view assumes no room)' };
+    const k = b.steps.findIndex(s => s.cmd === 'room' && s.do === 'keep');
+    if (k >= 0 && (k !== b.steps.length - 2 || b.steps[b.steps.length - 1].cmd !== 'reload')) return { error: `steps[${k}]: room keep only just before a last reload` };
+  }
   const light = b.steps.every(s => s.cmd === 'report' || s.cmd === 'wait');
   const job = {
     v: 1, label: b.label || b.steps.map(s => s.cmd).slice(0, 4).join(', '), to, need: b.need || (to === 'adb' || light ? 'any' : 'xr'), hs: b.hs || '',

@@ -6,12 +6,9 @@
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { call, die, table, cell, hhmm, fingerprint, RELAY, ROOT, TOKEN } from './lib.mjs';
+import { call, die, table, cell, hhmm, fingerprint, RELAY, ROOT, TOKEN, onMain } from './lib.mjs';
 
-// (SPEC 21.5: whatever the relay says, never through the main site or its relay)
-const MAIN = ['main.lab.lbi-netmed.com', 'stories.lbi-netmed.com'];
-// (by the address's host, so a path, a port, upper case or http:// does not get past it)
-const hostOf = u => { try { return new URL(u).hostname.toLowerCase().replace(/\.$/, ''); } catch (e) { return String(u).toLowerCase(); } };
+// (SPEC 21.5: whatever the relay says, never through the main site or its relay: lib.mjs's onMain, the one list)
 const NOOV = 'This relay has no overlay: start it with --bench-overlay (the test place only).';
 // the app's files outside packages/ (relay/server.mjs's APP_FILES and APP_DIRS, less what no story's page loads: the
 // licences, README.txt and the p2p and room-test pages, whose change need not refuse an overlay): a change there is the
@@ -64,7 +61,7 @@ export async function overlayLine() {
 }
 
 export async function overlayCmd(sub, keys, O) {
-  if (MAIN.includes(hostOf(RELAY))) die(`Never through ${RELAY}: an overlay is for the test place's relay only (NOTES_RELAY).`);
+  if (onMain(RELAY)) die(`Never through ${RELAY}: an overlay is for the test place's relay only (NOTES_RELAY).`);
   if (sub === 'status') {
     const s = await status0(), b = await call('/api/bench');
     const K = Object.entries(s.keys || {});

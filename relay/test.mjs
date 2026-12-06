@@ -2103,6 +2103,8 @@ async function benchSteps() {
     });
     // the shorter loop (SPEC 21 to 30.1): the new steps, kinds, the phone's lines, the notes' fields, the overlay
     await benchLoopSteps(rq, B, H, T, PASS);
+    // the bench's rooms (SPEC 32): POST /api/bench/rooms, the room and peer steps' fields, on relays of their own
+    await benchRoomSteps(rq, H, T, PASS);
     // a restart: the jobs kept in the notes' folder (.bench/), a running job's result still taken
     const run = (await rq(B, 'POST', '/api/bench/jobs', { need: 'any', steps: [{ cmd: 'report' }] })).json().id;
     await rq(B, 'GET', `/api/bench/next?hs=${HS1}&xr=&wait=1`);
@@ -2138,6 +2140,170 @@ async function benchSteps() {
     });
     RC.kill();
   } finally { fs.rmSync(T, { recursive: true, force: true }); }
+}
+// ---- the bench's rooms (tools/bench/SPEC.md 32): POST /api/bench/rooms only with --bench and the password, never through a
+// main-site host; a bench room in no list, at most 4 at once, gone --bench-expire after it empties and --bench-life after it
+// was made (a socket told 4004 bench); its mark kept through --keep and a restart; its code never made again as an ordinary
+// room (410 bench), a file's bench room past its time not brought back (the test clock: times written into the file); the
+// room and peer steps' fields, none of which carries a code. Called by benchSteps with its request helper and password
+async function benchRoomSteps(rq, H, T, PASS) {
+  const FMT = 'networks-64', HSR = 'room0001', ask = (P, body, headers) => rq(P.port, 'POST', '/api/bench/rooms', body, headers);
+  const wsAt = (P, code, id) => socket(`ws://127.0.0.1:${P.port}/api/ws?room=${code}&id=${id}&token=${PASS}`);
+  const hello = { t: 'hello', name: 'Bench', kind: 'desktop', here: false, version: FMT, proto: 1 };
+  const TR = fs.mkdtempSync(path.join(T, 'rooms-')), file = path.join(TR, 'keep', 'rooms.json');
+  const args = ['--static', REPO, '--bench', '--token', PASS, '--notes', path.join(TR, 'notes'), '--keep', file, '--timeout', '5', '--ping', '0.5', '--quiet'];
+  await step('bench rooms: POST /api/bench/rooms only on a relay with --bench, with the password, POST only, its body checked', async () => {
+    const n = await rq(port, 'POST', '/api/bench/rooms', { hs: HSR, version: FMT }, {});
+    ok(n.status === 404, 'a relay without --bench: 404 (' + n.status + ')');
+    const A = await start(args.filter(a => a !== '--quiet'));
+    try {
+      ok((await ask(A, { hs: HSR, version: FMT }, {})).status === 401, 'no password: 401');
+      ok((await rq(A.port, 'GET', '/api/bench/rooms')).status === 405, 'GET: 405');
+      for (const [b, re, what] of [[{ version: FMT }, /^hs:/, 'no hs'], [{ hs: HSR, version: 'v1' }, /^version:/, 'a version not networks-<n>'], [{ hs: HSR, version: FMT, code: 'ABC' }, /^code: not a field/, 'a code asked for'],
+        [{ hs: HSR, version: FMT, relay: 'wss://x' }, /^relay: not a field/, 'a relay named'], [{ hs: HSR, version: FMT, avoid: ['ABCD'] }, /^avoid:/, 'avoid not codes'], [[1], /hs, version/, 'not an object']]) {
+        const r = await ask(A, b);
+        ok(r.status === 400 && re.test(r.json().error || ''), what + ': 400 (' + r.status + ' ' + (r.json().error || '') + ')');
+      }
+      for (const [h, what] of [[{ Host: 'main.lab.lbi-netmed.com' }, 'Host main.lab'], [{ Host: 'Stories.LBI-netmed.com:443' }, 'Host stories (case, a port)'], [{ 'X-Forwarded-Host': 'x.example, main.lab.lbi-netmed.com' }, 'X-Forwarded-Host'],
+        [{ Origin: 'https://stories.lbi-netmed.com' }, 'Origin of the main site']]) {
+        const r = await ask(A, { hs: HSR, version: FMT }, { ...H, ...h });
+        ok(r.status === 403 && /main site/.test(r.json().error || ''), 'through ' + what + ': 403 (' + r.status + ')');
+      }
+      ok((await rq(A.port, 'GET', '/api/bench')).json().rooms === 0, 'refused: no bench room made');
+    } finally { await new Promise(r => { A.once('exit', r); A.kill('SIGTERM'); }); }
+  });
+  await step('bench rooms: made marked, in no list (rooms, near, health), at most 4 at once, its code never made again as an ordinary room; the mark through --keep and a restart', async () => {
+    const A = await start(args.filter(a => a !== '--quiet'));
+    let A2 = null, aOn = true;
+    try {
+      const avoid = ['AAA', 'BBB', 'CCC'], a = await ask(A, { hs: HSR, version: FMT, avoid }), j = a.json();
+      ok(a.status === 201 && /^[A-Z]{3}$/.test(j.code) && j.version === FMT && j.bench === true && j.expire === 600 && j.life === 7200 && !avoid.includes(j.code), 'made: 201 { code, version, bench, expire 600, life 7200 }, not a code avoided (' + JSON.stringify(j) + ')');
+      const code = j.code, g = (await rq(A.port, 'GET', '/api/rooms/' + code)).json();
+      ok(g.bench === true && g.version === FMT && g.app === 'networks', 'GET /api/rooms/<code>: bench true, the page\'s version, app networks');
+      const ord = (await rq(A.port, 'POST', '/api/rooms', { app: 'networks', version: FMT })).json().code;
+      const mb = wsAt(A, code, 'bench-' + HSR), mo = wsAt(A, ord, 'p1');
+      ok(!!(await mb.next(is('welcome'))) && !!(await mo.next(is('welcome'))), 'a member joins each');
+      mb.send(hello); mo.send({ ...hello, name: 'P' });
+      await sleep(200);
+      const list = (await rq(A.port, 'GET', '/api/rooms')).json(), near = (await rq(A.port, 'GET', '/api/near')).json(), health = (await rq(A.port, 'GET', '/api/health', undefined, {})).json();
+      ok(list.some(r => r.code === ord) && !list.some(r => r.code === code), 'GET /api/rooms: the ordinary room listed, the bench room not');
+      ok(near.rooms.some(r => r.code === ord) && !near.rooms.some(r => r.code === code), 'GET /api/near: the ordinary room shown on the network, the bench room not (' + near.rooms.map(r => r.code).join() + ')');
+      ok(health.rooms === 1 && (await rq(A.port, 'GET', '/api/bench')).json().rooms === 1, '/api/health counts the ordinary room only; GET /api/bench says 1 bench room');
+      const t = await rq(A.port, 'POST', '/api/rooms', { code, app: 'networks', version: FMT });
+      ok(t.status === 409 && t.json().bench === true, 'the ordinary create path with its code: 409 taken, bench true');
+      const more = [];
+      for (let i = 0; i < 4; i++) more.push(await ask(A, { hs: HSR, version: FMT }));
+      ok(more.slice(0, 3).every(r => r.status === 201) && more[3].status === 429 && /at most 4 bench rooms/.test(more[3].json().error || ''), 'at most 4 at once: the fifth 429 (' + more.map(r => r.status).join() + ')');
+      mb.ws.close(); mo.ws.close(); await mb.done; await mo.done;
+      await new Promise(r => { A.once('exit', r); A.kill('SIGTERM'); });
+      aOn = false;
+      const kept = fs.readFileSync(file, 'utf8'), ko = JSON.parse(kept), row = ko.rooms.find(r => r.code === code);
+      ok(row && row.bench && row.bench.hs === HSR && ko.rooms.filter(r => r.bench).length === 4 && !ko.rooms.find(r => r.code === ord).bench, 'the keep file: the four bench rooms carry bench { at, hs }, the ordinary room none');
+      ok(!kept.includes(PASS), 'the keep file holds no password');
+      A2 = await start(args);
+      const g2 = (await rq(A2.port, 'GET', '/api/rooms/' + code)).json(), l2 = (await rq(A2.port, 'GET', '/api/rooms')).json();
+      ok(g2.bench === true && !l2.some(r => r.code === code) && l2.some(r => r.code === ord), 'after a restart: still a bench room, still in no list');
+      const t2 = await rq(A2.port, 'POST', '/api/rooms', { code, app: 'networks', version: FMT });
+      ok(t2.status === 409 && t2.json().bench === true, 'and the ordinary create path still answers taken, bench');
+      ok((await ask(A2, { hs: HSR, version: FMT })).status === 429, 'the cap counts the rooms read back');
+    } finally {
+      if (aOn) await new Promise(r => { A.once('exit', r); A.kill('SIGTERM'); });
+      if (A2) await new Promise(r => { A2.once('exit', r); A2.kill('SIGTERM'); });
+    }
+  });
+  await step('bench rooms: the test clock (times written into the keep file): a bench room past --bench-expire or --bench-life is not brought back, its code remembered: 410 bench to a lookup, a create and a socket (4004 bench)', async () => {
+    const now = Date.now(), st = { 'st.a': { v: { story: 'hello', x: 0, z: 0, yaw: 0 }, seq: 1, by: 'x' } };
+    fs.writeFileSync(file, JSON.stringify({ keep: 1, by: 'x', at: now, benchGone: { QQQ: now + 3600e3, QQP: now - 1000 }, rooms: [
+      { code: 'BOL', app: 'networks', version: FMT, created: now - 11 * 60e3, seq: 1, empty: now - 11 * 60e3, keys: st, bench: { at: now - 11 * 60e3, hs: HSR } },
+      { code: 'BLF', app: 'networks', version: FMT, created: now - 3 * 3600e3, seq: 1, empty: now - 60e3, keys: st, bench: { at: now - 3 * 3600e3, hs: HSR } },
+      { code: 'BNW', app: 'networks', version: FMT, created: now - 5 * 60e3, seq: 1, empty: now - 5 * 60e3, keys: st, bench: { at: now - 5 * 60e3, hs: HSR } },
+      { code: 'ORD', app: 'networks', version: FMT, created: now - 11 * 60e3, seq: 1, empty: now - 11 * 60e3, keys: st }] }));
+    const C = await start(args);
+    try {
+      const look = async c => { const r = await rq(C.port, 'GET', '/api/rooms/' + c); return r.status + (r.json().bench ? ' bench' : ''); };
+      ok(await look('BOL') === '410 bench', 'empty 11 minutes (past 10): not brought back, 410 bench (' + await look('BOL') + ')');
+      ok(await look('BLF') === '410 bench', 'made 3 hours ago (past the 2 hours of --bench-life): not brought back, 410 bench');
+      ok(await look('BNW') === '200 bench', 'empty 5 minutes: brought back, still a bench room');
+      ok(await look('ORD') === '200', 'an ordinary room empty 11 minutes: brought back (6 hours), no mark');
+      ok(await look('QQQ') === '410 bench' && await look('QQP') === '404', 'a code the file remembers as a bench room: 410 bench; one whose memory ran out: 404');
+      for (const c of ['BOL', 'QQQ']) {
+        const r = await rq(C.port, 'POST', '/api/rooms', { code: c, app: 'networks', version: FMT });
+        ok(r.status === 410 && r.json().bench === true, 'bringing ' + c + ' back by the ordinary create path: 410 bench, never an ordinary room (' + r.status + ')');
+      }
+      const w = wsAt(C, 'BOL', 'p1'), e = await w.next(is('error'));
+      await w.done;
+      ok(e && e.code === 'bench' && w.closed.code === 4004, 'a socket to it: error bench, closed 4004 (' + JSON.stringify(e) + ' ' + JSON.stringify(w.closed) + ')');
+      const codes = [];
+      for (let i = 0; i < 30; i++) { const c = (await rq(C.port, 'POST', '/api/rooms', { app: 'networks', version: FMT })).json().code; if (c) codes.push(c); }
+      ok(codes.length === 30 && !codes.some(c => ['BOL', 'BLF', 'QQQ'].includes(c)), 'new ordinary rooms never take a remembered bench code');
+    } finally { await new Promise(r => { C.once('exit', r); C.kill('SIGTERM'); }); }
+    const kept = JSON.parse(fs.readFileSync(file, 'utf8'));
+    ok(kept.benchGone && kept.benchGone.BOL > now && kept.benchGone.QQQ > now && !('QQP' in kept.benchGone), 'the codes remembered are written back to the file');
+  });
+  await step('bench rooms: gone --bench-expire after it empties, and --bench-life after it was made (its member told 4004 bench); an ordinary room stays', async () => {
+    const B = await start(['--static', REPO, '--bench', '--token', PASS, '--notes', path.join(TR, 'notes2'), '--bench-expire', '1', '--bench-life', '4', '--timeout', '30']);
+    try {
+      const ord = (await rq(B.port, 'POST', '/api/rooms', { app: 'networks', version: FMT })).json().code;
+      const a = (await ask(B, { hs: HSR, version: FMT })).json().code;
+      let s = 0;
+      for (let i = 0; i < 40 && s !== 410; i++) { await sleep(200); s = (await rq(B.port, 'GET', '/api/rooms/' + a)).status; }
+      ok(s === 410 && new RegExp(a + ' expired \\(a bench room\\)').test(B.out), 'never joined: gone within 1 s and a little, 410, the log says so');
+      const c = (await rq(B.port, 'POST', '/api/rooms', { code: a, app: 'networks', version: FMT }));
+      ok(c.status === 410 && c.json().bench === true, 'its code then refused to the ordinary create path: 410 bench');
+      const b = (await ask(B, { hs: HSR, version: FMT })).json().code, m = wsAt(B, b, 'bench-' + HSR);
+      ok(!!(await m.next(is('welcome'))), 'a member joins the next one');
+      m.send(hello);
+      const e = await m.next(is('error'), 7000);
+      await m.closedIn(2000);
+      ok(e && e.code === 'bench' && m.closed && m.closed.code === 4004 && (await rq(B.port, 'GET', '/api/rooms/' + b)).status === 410, 'joined: told and closed 4004 bench after --bench-life, then gone (' + JSON.stringify(e) + ' ' + JSON.stringify(m.closed) + ')');
+      ok((await rq(B.port, 'GET', '/api/rooms/' + ord)).status === 200, 'the ordinary room, empty all along, is still there');
+      ok(!B.out.includes(PASS) && /created \(a bench room for room0001, networks-64\)/.test(B.out), 'the log: the created line, no password');
+    } finally { await new Promise(r => { B.once('exit', r); B.kill('SIGTERM'); }); }
+  });
+  await step('bench rooms: the room and peer steps\' fields (SPEC 32.4): none carries a code; by hand only, in AR, as is; room keep only just before a last reload; a reload in the middle refused', async () => {
+    const P = await start(['--static', REPO, '--bench', '--token', PASS, '--notes', path.join(TR, 'notes3'), '--quiet']);
+    try {
+      const job = (steps, more = {}) => rq(P.port, 'POST', '/api/bench/jobs', { need: 'ar', view: 'asis', steps, ...more });
+      const plan = JSON.parse(fs.readFileSync(path.join(REPO, 'bench', 'plans', 'rooms.json'), 'utf8'));
+      const cut = plan.steps.findIndex(x => x.cmd === 'reload') + 1;
+      const ids = [];
+      for (const part of [plan.steps.slice(0, cut), plan.steps.slice(cut)]) {
+        const r = await rq(P.port, 'POST', '/api/bench/jobs', { ...plan, steps: part });
+        ok(r.status === 201, 'bench/plans/rooms.json\'s part of ' + part.length + ' steps: taken (' + r.status + ' ' + (r.json().error || '') + ')');
+        if (r.json().id) ids.push(r.json().id);
+      }
+      for (const id of ids) await rq(P.port, 'POST', `/api/bench/jobs/${id}/cancel`, {});
+      const bad = [
+        [[{ cmd: 'room', do: 'join', code: 'ABC' }], /code: not a field of room/, 'room join with a code'],
+        [[{ cmd: 'room', do: 'join', relay: 'wss://x' }], /relay: not a field of room/, 'room join with a relay'],
+        [[{ cmd: 'peer', do: 'make', token: 'x' }], /token: not a field of peer/, 'peer make with a token'],
+        [[{ cmd: 'peer', do: 'make', story: 'hello' }], /story: not a field of peer make/, 'peer make with a story'],
+        [[{ cmd: 'peer', do: 'at', story: 'hello' }], /\.id:/, 'peer at without an id'],
+        [[{ cmd: 'peer', do: 'at', story: 'ABC def', id: 'b1' }], /\.story:/, 'peer at with no story key'],
+        [[{ cmd: 'peer', do: 'move', id: 'b1', dist: 0 }], /\.dist:/, 'peer move by 0'],
+        [[{ cmd: 'peer', do: 'seen', want: { code: 'ABC' } }], /want\.code/, 'peer seen wanting a code'],
+        [[{ cmd: 'peer', do: 'eval' }], /\.do: make, again, at, move, clear, seen/, 'an unknown peer do'],
+        [[{ cmd: 'room', do: 'script' }], /\.do: home, join, wait/, 'an unknown room do'],
+        [[{ cmd: 'room', do: 'wait', until: 'never' }], /\.until: idle, joined/, 'room wait for an unknown condition'],
+        [[{ cmd: 'room', do: 'wait', until: 'joined', sec: 500 }], /\.sec: 1 to 120/, 'room wait too long'],
+        [[{ cmd: 'room', do: 'check', want: { code: 'ABC' } }], /want\.code: one of/, 'room check of a code'],
+        [[{ cmd: 'room', do: 'check', want: { story: 'x'.repeat(41) } }], /want\.story/, 'room check with a long value'],
+        [[{ cmd: 'room', do: 'check', want: Object.fromEntries(['joined', 'via', 'status', 'welcomed', 'joinHow', 'endWhy', 'net', 'rstate', 'src', 'aligned', 'here', 'inRoom', 'away'].map(k => [k, true])) }], /1 to 12/, 'room check of 13 fields'],
+        [[{ cmd: 'room', do: 'keep', sec: 10 }, { cmd: 'reload' }], /\.sec: 30 to 600/, 'room keep for 10 s'],
+        [[{ cmd: 'room', do: 'keep' }, { cmd: 'report' }], /room keep only just before a last reload/, 'room keep not before a reload'],
+        [[{ cmd: 'room', do: 'keep' }, { cmd: 'report' }, { cmd: 'reload' }], /room keep only just before a last reload/, 'room keep two before the reload'],
+        [[{ cmd: 'reload' }, { cmd: 'report' }], /reload is a job's last step only/, 'a reload in the middle'],
+      ];
+      for (const [steps, re, what] of bad) { const r = await job(steps); ok(r.status === 400 && re.test(r.json().error || ''), what + ': 400 (' + r.status + ' ' + (r.json().error || '') + ')'); }
+      for (const [more, re, what] of [[{ from: 'auto' }, /automatic plan never holds a room/, 'from auto'], [{ view: 'fixed' }, /view: asis/, 'view fixed'], [{ need: 'xr' }, /need: ar/, 'need xr'], [{ need: 'vr' }, /need: ar/, 'need vr']]) {
+        const r = await job([{ cmd: 'room', do: 'state' }], more);
+        ok(r.status === 400 && re.test(r.json().error || ''), 'a room job ' + what + ': 400 (' + (r.json().error || r.status) + ')');
+      }
+      const g = await job([{ cmd: 'room', do: 'home' }, { cmd: 'room', do: 'state' }, { cmd: 'peer', do: 'at', story: 'all', id: 'a-1', sec: 5 }, { cmd: 'room', do: 'keep', until: 'none', sec: 30 }, { cmd: 'reload' }]);
+      ok(g.status === 201, 'a good one: taken (' + (g.json().error || g.status) + ')');
+      if (g.json().id) await rq(P.port, 'POST', `/api/bench/jobs/${g.json().id}/cancel`, {});
+    } finally { await new Promise(r => { P.once('exit', r); P.kill('SIGTERM'); }); }
+  });
 }
 // ---- the shorter loop (tools/bench/SPEC.md 21 to 30.1): the new steps' fields and kinds, the phone's lines, the notes'
 // snapshot and test-line tag, and the overlay (--bench-overlay) on a relay of its own. Called by benchSteps after the

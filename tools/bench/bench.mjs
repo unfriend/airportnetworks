@@ -12,7 +12,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync } from 'no
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
-import { RELAY, HERE, ROOT, die, sleep, call, cell, table, parseVal, clean } from './cmd/lib.mjs';
+import { RELAY, HERE, ROOT, die, sleep, call, cell, table, parseVal, clean, cutPlan, onMain } from './cmd/lib.mjs';
 import { abJob, abMd, recordOf } from './cmd/ab.mjs';
 import { budgetJob, budgetMd, budgetWrite, budgetStale, readBase, BASE } from './cmd/budget.mjs';
 import { replayJob, replayMd, noteOk } from './cmd/replay.mjs';
@@ -81,15 +81,7 @@ function withOf(need, steps) {
   const w = Object.assign({}, !asis && /^(xr|ar|vr)$/.test(n) ? FAIR : {}, given);
   return Object.keys(w).length ? w : undefined;
 }
-// a plan's steps cut into jobs of at most PICS pictures each, only before an open step (a story's steps stay together)
-const PICS = 20;
-function splitPics(steps) {
-  const groups = [];
-  for (const s of steps) { if (!groups.length || (s && s.cmd === 'open')) groups.push([]); groups[groups.length - 1].push(s); }
-  const pics = g => g.filter(s => s && s.cmd === 'pic').length, parts = [];
-  for (const g of groups) { const last = parts[parts.length - 1]; if (last && pics(last) + pics(g) <= PICS) last.push(...g); else parts.push(g.slice()); }
-  return parts.length ? parts : [steps];
-}
+// (a plan's steps cut into jobs: cmd/lib.mjs's cutPlan and splitPics, SPEC 8 and 32.5)
 
 // ---- a job's record as Markdown
 const SEGCOLS = ['step', 'view', 'story', 's', 'frames', 'mean', 'p50', 'p95', 'p99', 'worst', 'missed', 'stall', 'calls', 'tris k', 'js', 'lines', 'pts', 'tex', 'geo', 'prog', 'heap', 'q', 'errs'];
@@ -119,8 +111,18 @@ function figures(s) {
     case 'replay': return o.story ? `${o.story} ${o.fpSame === false ? '(fingerprint NOT as recorded)' : '(as recorded)'}; ${o.same ? 'same state' : 'state DIFFERS'}${o.err ? `; ${cell(o.err.mm)} mm, ${cell(o.err.deg)} degrees` : ''}` : '';
     case 'trace': return traceLine(o);
     case 'record': return recordLine(o);
+    case 'room': case 'peer': return roomLine(s.cmd, o);
     default: return s.out ? JSON.stringify(s.out).slice(0, 120) : '';
   }
+}
+// (SPEC 32.4) a room or peer step's line: what it did, the state's fields that matter, the differences of a check
+function roomLine(cmd, o) {
+  const st = o.state || {}, b = v => (v === true ? 'yes' : v === false ? 'no' : cell(v));
+  const S = o.state ? `story ${cell(st.story)}, home ${cell(st.home)}, joined ${b(st.joined)}${st.via ? ' via ' + clean(st.via) : ''}, welcomed ${b(st.welcomed)}, aligned ${b(st.aligned)}${st.src ? ' (' + clean(st.src) + ')' : ''}, at ${cell(st.mine)}, away ${b(st.away)}, cards ${b(st.cards)}, same session ${b(st.same)}` : '';
+  const head = [cmd + ' ' + (o.do || ''), o.until ? 'until ' + clean(o.until) : '', o.ms != null ? o.ms + ' ms' : '', o.status ? 'relay ' + o.status : '', o.welcomeMs != null ? 'welcomed in ' + o.welcomeMs + ' ms' : '',
+    o.members != null && typeof o.members === 'number' ? o.members + ' members' : '', o.wrote ? `circle ${clean(o.wrote.id)} (${clean(o.wrote.story)}) at ${cell(o.wrote.x)}, ${cell(o.wrote.z)}` : '', o.present != null ? 'headset ' + (o.present ? 'present' : 'gone') : '',
+    o.removed && o.removed.length ? 'removed ' + o.removed.map(clean).join(', ') : '', o.remains && o.remains.length ? 'REMAINS ' + o.remains.map(clean).join(', ') : ''].filter(Boolean).join(', ');
+  return [head, S, o.diff && o.diff.length ? 'DIFFERS: ' + o.diff.map(clean).join('; ') : ''].filter(Boolean).join('; ');
 }
 function showMd(r) {
   const L = [`# Bench job ${r.id}: ${r.label}`, ''];
@@ -247,6 +249,7 @@ function ambiguous(s, job) {
   return '';
 }
 async function postJob(job, o) {
+  if ((job.steps || []).some(ROOMY) && onMain(RELAY)) die(NOMAIN);
   const s = await heads();
   if (job.to === 'adb') { if (!helping(s, '', job.kind === 'phone' ? 'phone' : '').length) die(NOHELPER + (job.kind === 'phone' ? ' (a phone\'s: adb.mjs --watch --phone)' : ''), 3); }
   else if (!listening(s, o.hs).length) die(NOBODY + (o.hs ? ` (none with the id ${o.hs})` : ''), 3);
@@ -259,6 +262,31 @@ async function postJob(job, o) {
   return a.j.id;
 }
 const hasScript = job => (job.steps || []).some(x => x && x.cmd === 'script');
+// (SPEC 32: room and peer steps, never through the main site or its relay, whatever the relay says)
+const ROOMY = x => x && (x.cmd === 'room' || x.cmd === 'peer');
+const NOMAIN = 'Never through ' + RELAY + ': room and peer steps are for the test place\'s relay only (NOTES_RELAY).';
+// (SPEC 32.5) the part of a plan after a reload: sent only once the job before it is done and its headset has reloaded (its
+// hello's boot, ms on the headset's clock, after that job's t1) and asks again, idle in a session of the job's need. Queued
+// behind the job instead it could be handed to the page about to reload and die with it, and its ttl would run meanwhile.
+// { hs } to send it to, or { why } not
+const needFits = (xr, need) => (need === 'xr' ? xr === 'ar' || xr === 'vr' : need === 'ar' || need === 'vr' ? xr === need : true);
+async function heldBack(prevId, need, sec) {
+  const r = await waitFor(prevId, WAIT, O.hs, false);
+  if (r.state !== 'done') return { why: `the job before it (${prevId}) ended ${r.state}${r.why ? ' (' + clean(r.why).slice(0, 160) + ')' : ''}` };
+  const hs = r.hs, t1 = +(r.result && r.result.t1) || 0;
+  if (!t1) return { why: `the job before it (${prevId}) has no end time in its result` };
+  console.error(`  held until ${hs} has reloaded and asks again (up to ${sec} s)`);
+  const t0 = Date.now();
+  let last = '';
+  while (Date.now() - t0 < sec * 1000) {
+    const h = ((await heads()).headsets || []).find(x => x.hs === hs), R = (h && h.report) || {};
+    const say = !h ? 'not listed' : `${h.phase || '-'}${h.why ? ' (' + clean(h.why).slice(0, 80) + ')' : ''}, ${h.xr || 'page'}${+R.boot > t1 ? ', reloaded' : ''}`;
+    if (say !== last) { console.error(`  ${hs}: ${say}`); last = say; }
+    if (h && h.ago <= 30 && +R.boot > t1 && h.phase === 'idle' && !h.job && needFits(h.xr, need)) return { hs };
+    await sleep(2000);
+  }
+  return { why: `${hs} had not reloaded and asked again, idle in ${need}, ${sec} s after the job before it (${prevId}) ended (last: ${last || 'nothing heard'})` };
+}
 // a plan's script step may name a file ("file": beside the plan, or absolute): read into its code here
 function scriptSteps(steps, dir) {
   for (const st of steps || []) {
@@ -470,7 +498,7 @@ function pageJob(job, steps) {
 const argv = process.argv.slice(2), cmd = argv[0];
 const flags = new Set(['--no-wait', '--json', '--dry', '--any-fp', '--read', '--play', '--explore', '--phone', '--trace', '--stale', '--no-measure', '--build']);
 const withVal = new Set(['--need', '--with', '--view', '--hs', '--wait', '--md', '--out', '--state', '--label', '--limit', '--to', '--args', '--open', '--fp', '--cap', '--against',
-  '--sec', '--rounds', '--order', '--settle', '--t', '--tab', '--rays', '--write', '--ttl', '--root', '--version', '--chapters']);
+  '--sec', '--rounds', '--order', '--settle', '--t', '--tab', '--rays', '--write', '--ttl', '--root', '--version', '--chapters', '--hold']);
 const O = {}, pos = [];
 for (let i = 1; i < argv.length; i++) {
   const a = argv[i];
@@ -481,6 +509,7 @@ for (let i = 1; i < argv.length; i++) {
 }
 const WAIT = O.wait ? +O.wait : 0;   // (0: as long as the job's own ttl and limit, v238)
 if (O.wait !== undefined && !(+O.wait > 0)) die('Usage: --wait <seconds>');
+if (O.hold !== undefined && !(+O.hold >= 10 && +O.hold <= 1800)) die('Usage: --hold <seconds> (10 to 1800)');
 if (O.hs !== undefined && !/^[a-z0-9]{8}$/.test(O.hs)) die('Usage: --hs <a headset\'s or phone\'s id: eight letters and digits, as status lists them>');
 if (O.view !== undefined && !['fixed', 'near', 'inside', 'asis'].includes(O.view)) die('Usage: --view fixed (the default: the story at one place in front of the eyes, however the headset lies), near (the head moved to a third of its distance from the scene\'s centre), inside (the head at the scene\'s centre) or asis');
 const USAGE = `Usage: node tools/bench/bench.mjs <command>
@@ -507,10 +536,13 @@ const USAGE = `Usage: node tools/bench/bench.mjs <command>
                                             the file's code run on the page as a probe is (the body of an async function
                                             (api, args) returning JSON; only on a relay with --bench-scripts, else exit 2);
                                             --open opens a story first; --limit: the script's own seconds
-  run <plan name|file.json> [--view fixed|near|inside|asis] [--hs id] [--wait s] [--no-wait] [--md out.md] [--dry] [--trace]   a plan (bench/plans/<name>.json; a script
+  run <plan name|file.json> [--view fixed|near|inside|asis] [--hs id] [--wait s] [--no-wait] [--md out.md] [--dry] [--trace] [--hold s]   a plan (bench/plans/<name>.json; a script
                                             step may name a "file" beside the plan instead of its code; more than 20 pictures
-                                            go as several jobs, cut before an open step; --dry: say so, post nothing; waits as
-                                            long as each job's ttl and limit unless --wait says)
+                                            go as several jobs, cut before an open step; a reload in the middle cuts it too, and
+                                            the job after it is sent only once the one before is done and its headset, reloaded,
+                                            asks again (--hold: how long to wait for that, 300 s; no --no-wait); a plan with
+                                            room or peer steps (rooms: a bench room, SPEC 32) is cut only there; --dry: say so,
+                                            post nothing; waits as long as each job's ttl and limit unless --wait says)
   whole <key ...|all> [--cap 1500] [--no-wait] [--dry] [--need xr|page] [--view ...] [--hs id] [--wait s]
                                             the whole story played from its first second and measured in 5 s slices until it
                                             opens explore mode (whole-step.js as a script step: a relay with --bench-scripts),
@@ -621,21 +653,38 @@ if (cmd === 'status') {
   // (a job holds at most 20 pictures: a plan asking for more goes as several jobs, cut before an open step, in order)
   // (--trace: the wait put before the traced step, in the first job of the plan that has one: its page part first)
   if (O.trace) { if (Array.isArray(page) && page.some(TRACED)) page.splice(0, page.length, ...traceGate(page)); else if ((plan.steps || []).some(TRACED)) plan.steps = traceGate(plan.steps); }
-  const parts = splitPics(plan.steps || []);
+  // (SPEC 32.5: cut after a reload in the middle too, the part after it held; a plan with room steps only there)
+  const cut = cutPlan(plan.steps || []);
+  if (cut.error) die(cut.error);
+  const parts = cut.map(c => c.steps), held = cut.some(c => c.after);
+  if ((plan.steps || []).some(ROOMY) && onMain(RELAY)) die(NOMAIN);
   // (every job of the plan, its page part too, carries the plan's "with")
   const wl = () => (plan.with && Object.keys(plan.with).length ? Object.entries(plan.with).map(([k, v]) => k + '=' + v).join(',') : 'nothing');
-  if (O.dry) { console.log((Array.isArray(page) && page.length ? `page part: ${page.length} steps, borrows ${wl()}\n` : '') + parts.map((p, k) => `job ${k + 1} of ${parts.length}: ${p.length} steps, ${p.filter(s => s && s.cmd === 'pic').length} pictures, view ${plan.view || 'fixed'}, borrows ${wl()}`).join('\n')); process.exit(0); }
+  if (O.dry) { console.log((Array.isArray(page) && page.length ? `page part: ${page.length} steps, borrows ${wl()}\n` : '') + parts.map((p, k) => `job ${k + 1} of ${parts.length}: ${p.length} steps, ${p.filter(s => s && s.cmd === 'pic').length} pictures, view ${plan.view || 'fixed'}, borrows ${wl()}` + (held ? `\n  steps: ${p.map(s => s.cmd + (s.do ? ' ' + s.do : '')).join(', ')}` : '') + (cut[k].after ? `\n  held: sent once job ${k} is done and its headset, reloaded, asks again (its ttl from then)` : '')).join('\n')); process.exit(0); }
   if (O.trace && O['no-wait']) die('Usage: --trace waits for the jobs (no --no-wait)');
+  if (held && O['no-wait']) die('Usage: this plan is cut at a reload and waits for each job before it sends the next (no --no-wait)');
   await sayOverlay();
   const ids = [], stepsOf = {};
+  let unsent = '';
   if (Array.isArray(page) && page.length) { const id = await postJob(Object.assign({}, plan, { label: (plan.label || 'plan').slice(0, 68) + ' (page part)', need: 'page', steps: page }), O); ids.push(id); stepsOf[id] = page; }
-  for (let k = 0; k < parts.length; k++) { const id = await postJob(parts.length > 1 ? Object.assign({}, plan, { label: (plan.label || 'plan').slice(0, 64) + ` (${k + 1} of ${parts.length})`, steps: parts[k] }) : plan, O); ids.push(id); stepsOf[id] = parts[k]; }
+  for (let k = 0; k < parts.length; k++) {
+    const job = parts.length > 1 ? Object.assign({}, plan, { label: (plan.label || 'plan').slice(0, 64) + ` (${k + 1} of ${parts.length})`, steps: parts[k] }) : plan;
+    if (cut[k].after) {
+      const back = await heldBack(ids[ids.length - 1], plan.need || 'xr', O.hold ? +O.hold : 300);
+      if (!back.hs) { unsent = `Job ${k + 1} of ${parts.length} was not sent: ${back.why}.`; console.error(unsent); break; }
+      job.hs = back.hs;   // (the same headset: the room it kept is on that one)
+    }
+    const id = await postJob(job, Object.assign({}, O, job.hs ? { hs: job.hs } : {}));
+    ids.push(id); stepsOf[id] = parts[k];
+    if (held) console.error(`Job ${k + 1} of ${parts.length} queued: ${id}`);
+  }
   console.error('Queued: ' + ids.join(', '));
   if (O['no-wait']) { console.log(ids.join('\n')); process.exit(0); }
   // (--trace: the first job of the plan that has a measured step)
   if (O.trace) { const tj = ids.find(id => stepsOf[id].some(TRACED)); if (!tj) die('--trace: no job of the plan has a measure, measured rays or ab step'); const tid = await postTrace(tj, stepsOf[tj]); if (tid) ids.push(tid); }
-  let code = 0;
+  let code = unsent ? 1 : 0;
   for (const id of ids) { const r = await waitFor(id, WAIT, O.hs, true); code = Math.max(code, finish(r, ids.length > 1 && O.md ? Object.assign({}, O, { md: O.md.replace(/(\.md)?$/, '-' + id + '.md') }) : O)); }
+  if (unsent) console.error(unsent);
   process.exit(code);
 } else if (cmd === 'whole') {
   process.exit(await wholeCmd());

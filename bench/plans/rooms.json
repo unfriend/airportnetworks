@@ -1,0 +1,394 @@
+{
+ "v": 1,
+ "label": "rooms: a bench room on the headset, by hand only",
+ "need": "ar",
+ "view": "asis",
+ "limit": 900,
+ "ttl": 1800,
+ "with": {
+  "occl": "off",
+  "auto": false,
+  "hz": 120,
+  "fps": false,
+  "fov": "story"
+ },
+ "steps": [
+  {
+   "cmd": "report"
+  },
+  {
+   "cmd": "room",
+   "do": "home",
+   "label": "the shell's Stories screen, no story"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "idle",
+   "sec": 30
+  },
+  {
+   "cmd": "room",
+   "do": "state",
+   "label": "before: the Stories screen, outside a room"
+  },
+  {
+   "cmd": "peer",
+   "do": "make",
+   "label": "a bench room from the relay, its second member in the page"
+  },
+  {
+   "cmd": "room",
+   "do": "join",
+   "all": false,
+   "label": "join from the Stories screen"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "welcomed",
+   "sec": 20
+  },
+  {
+   "cmd": "room",
+   "do": "check",
+   "want": {
+    "joined": true,
+    "via": "relay",
+    "welcomed": true,
+    "home": "bare",
+    "story": "",
+    "shown": false
+   },
+   "label": "in the room the cards hide, no story loaded"
+  },
+  {
+   "cmd": "pic",
+   "w": 640,
+   "label": "the Stories screen in a room"
+  },
+  {
+   "cmd": "room",
+   "do": "leave"
+  },
+  {
+   "cmd": "room",
+   "do": "check",
+   "want": {
+    "joined": false,
+    "shown": true
+   },
+   "label": "left: the cards come back at once"
+  },
+  {
+   "cmd": "room",
+   "do": "join",
+   "all": false,
+   "label": "join again from the Stories screen"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "welcomed",
+   "sec": 20
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "aligned",
+   "sec": 30,
+   "soft": true,
+   "label": "a lone Quest aligns in a fresh relay room"
+  },
+  {
+   "cmd": "peer",
+   "do": "at",
+   "story": "hello",
+   "id": "b1",
+   "soft": true,
+   "label": "a circle of hello written at the head"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "story",
+   "sec": 60,
+   "soft": true
+  },
+  {
+   "cmd": "room",
+   "do": "check",
+   "want": {
+    "story": "hello",
+    "mine": "b1",
+    "same": true,
+    "home": "off"
+   },
+   "soft": true,
+   "label": "the hand-over from the Stories screen keeps the session"
+  },
+  {
+   "cmd": "pic",
+   "w": 640,
+   "soft": true,
+   "label": "hello at its circle"
+  },
+  {
+   "cmd": "peer",
+   "do": "move",
+   "id": "b1",
+   "dist": 3,
+   "soft": true,
+   "label": "walking out: the circle moved 3 m away"
+  },
+  {
+   "cmd": "wait",
+   "sec": 3
+  },
+  {
+   "cmd": "room",
+   "do": "check",
+   "want": {
+    "story": "hello",
+    "mine": "b1",
+    "away": false
+   },
+   "soft": true,
+   "label": "walking out keeps the story"
+  },
+  {
+   "cmd": "peer",
+   "do": "at",
+   "story": "all",
+   "id": "a1",
+   "soft": true,
+   "label": "an All stories circle at the head"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "cards",
+   "sec": 30,
+   "soft": true
+  },
+  {
+   "cmd": "pic",
+   "w": 640,
+   "soft": true,
+   "label": "the All stories cards"
+  },
+  {
+   "cmd": "peer",
+   "do": "clear"
+  },
+  {
+   "cmd": "room",
+   "do": "keep",
+   "until": "welcomed",
+   "sec": 180,
+   "label": "left as by a reload, kept for the rejoin, the Stories screen up"
+  },
+  {
+   "cmd": "reload"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "idle",
+   "sec": 60,
+   "label": "the shell idle after Enter AR from the start page"
+  },
+  {
+   "cmd": "room",
+   "do": "state",
+   "label": "Enter from the start page in the room (today: the first story, home off)"
+  },
+  {
+   "cmd": "room",
+   "do": "check",
+   "want": {
+    "joined": true,
+    "welcomed": true,
+    "joinHow": "auto",
+    "pressJoined": true
+   },
+   "label": "the boot rejoined, and Enter was pressed while joined"
+  },
+  {
+   "cmd": "pic",
+   "w": 640,
+   "label": "after Enter from the start page in the room"
+  },
+  {
+   "cmd": "peer",
+   "do": "again",
+   "label": "the second member back in the kept room"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "aligned",
+   "sec": 30,
+   "label": "aligned after the reload"
+  },
+  {
+   "cmd": "room",
+   "do": "check",
+   "want": {
+    "away": true,
+    "mine": ""
+   },
+   "label": "away from every circle (no first-headset arc)"
+  },
+  {
+   "cmd": "pic",
+   "w": 640,
+   "label": "away from every circle"
+  },
+  {
+   "cmd": "peer",
+   "do": "at",
+   "story": "all",
+   "id": "a2",
+   "label": "an All stories circle at the head"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "cards",
+   "sec": 30
+  },
+  {
+   "cmd": "room",
+   "do": "state",
+   "label": "All stories in the session begun on the start page (today: home hosted)"
+  },
+  {
+   "cmd": "pic",
+   "w": 640,
+   "label": "the All stories cards"
+  },
+  {
+   "cmd": "peer",
+   "do": "at",
+   "story": "airports",
+   "id": "c1",
+   "label": "a circle of airports at the head"
+  },
+  {
+   "cmd": "peer",
+   "do": "move",
+   "id": "a2",
+   "dist": 3
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "story",
+   "sec": 60,
+   "label": "the first story's circle (today: loaded already)"
+  },
+  {
+   "cmd": "room",
+   "do": "check",
+   "want": {
+    "story": "airports",
+    "mine": "c1",
+    "same": true
+   }
+  },
+  {
+   "cmd": "room",
+   "do": "leave"
+  },
+  {
+   "cmd": "peer",
+   "do": "seen",
+   "want": {
+    "present": false
+   },
+   "label": "the relay's members: the headset left"
+  },
+  {
+   "cmd": "room",
+   "do": "clean"
+  },
+  {
+   "cmd": "open",
+   "story": "airports"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "idle",
+   "sec": 60
+  },
+  {
+   "cmd": "peer",
+   "do": "make",
+   "label": "a second bench room"
+  },
+  {
+   "cmd": "room",
+   "do": "join",
+   "all": true,
+   "label": "join from inside a story"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "welcomed",
+   "sec": 20
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "aligned",
+   "sec": 30
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "cards",
+   "sec": 30,
+   "label": "the first headset's All stories arc, by itself"
+  },
+  {
+   "cmd": "room",
+   "do": "check",
+   "want": {
+    "story": "airports",
+    "allHere": true
+   }
+  },
+  {
+   "cmd": "peer",
+   "do": "at",
+   "story": "hello",
+   "id": "d1",
+   "label": "the arc becomes a circle of hello"
+  },
+  {
+   "cmd": "room",
+   "do": "wait",
+   "until": "story",
+   "sec": 60
+  },
+  {
+   "cmd": "room",
+   "do": "check",
+   "want": {
+    "story": "hello",
+    "same": true
+   }
+  },
+  {
+   "cmd": "room",
+   "do": "leave"
+  },
+  {
+   "cmd": "room",
+   "do": "clean"
+  }
+ ]
+}

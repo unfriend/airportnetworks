@@ -10,7 +10,8 @@ the app's module, the relay's part, the cloud's tool, probes, plans and docs; bu
 only. Everything builder TWO needs from builder ONE is fixed here (sections 4, 5, 8, 9); a change to those sections
 after both have started is agreed in the main conversation first. Sections 21 to 30 (30 November 2026) add eight
 features (overlay, A/B, replay, budgets, a phone, traces, the test list, screen recording) with four builders of their
-own: section 21 has their names, split and rules.
+own: section 21 has their names, split and rules. Section 32 (December 2026) takes the headset into a shared room of the
+bench's own (R1: builder A the relay and the cloud, builder B the page).
 
 ## 1. Decisions, with reasons
 
@@ -166,6 +167,7 @@ limits there, routes in `server.mjs` as `benchApi`). `/api/ping` adds `bench: tr
 | `POST /api/bench/jobs/<id>/back` | page | `{ hs }` | `{ ok }`: a job just taken and not begun, queued again while the page reloads onto the served shell (v240, section 18); 409 otherwise |
 | `POST /api/bench/jobs/<id>/cancel` | cloud | | `{ ok, state }`; a queued job becomes `cancelled` at once, a running one when the page next asks (`progress` or `next`) |
 | `POST /api/bench/jobs/<id>/delete` | cloud | | `{ ok }`, its pictures with it |
+| `POST /api/bench/rooms` | page | `{ hs, version, avoid }` | 201 `{ code, version, bench, expire, life }`: a bench room for this page (section 32.1, R1); 403 through a main-site host, 429 past 4 alive |
 
 **Keeping and limits.** An ended job (`done`, `failed`, `cancelled`, `expired`) is deleted with its pictures 14 days
 after it ended (the 5 s sweep). A new job that would make 1001 deletes the oldest ended job first; a picture or device
@@ -219,7 +221,8 @@ pictures (the page fails a 21st `pic` step: *no picture: at most 20 a job*).
 | `probe` | `name` (`^[a-z][a-z0-9-]{0,31}$`), `args` (JSON, at most 8 KB) | runs `bench/probes/<name>.js` (section 10) | what the probe returns, at most 64 KB |
 | `script` | `code` (text: the body of an async function `(api, args)`), `args` (JSON, at most 8 KB), `limit` (seconds, 1 to 3600, optional) | runs the code as a probe runs (section 14); only on a relay with `--bench-scripts` | what the code returns, at most 64 KB |
 | `wait` | `sec` (0 to 600), or `until` `quiet` (`!HOST.busy`, 60 s at most) | waits | `{ waited }` |
-| `reload` | | `HOST.live.reload('bench')`: ends the session; last step only | none (the result is posted before) |
+| `reload` | | `HOST.live.reload('bench')`: ends the session; last step only (R1: the relay refuses it elsewhere, and `run` cuts a plan after one in the middle, section 32.5) | none (the result is posted before) |
+| `peer`, `room` | `do` and its fields (section 32.4) | a bench room on the headset and its second member in the page (R1); only by hand, `need: 'ar'`, `view: 'asis'` | section 32.4 |
 | `view` | `mode` (`fixed`, `near`, `inside`) | the job's view from here on, placed afresh as `open` places it (section 16, v238); needs a session | `{ view }` |
 | `ctl` | `key`, `value` | a built story's explore control by its key, as a press on its chip (section 16, v238); explore mode only | `{ scene, key, was, now }` |
 | `edit` | `do` (`on`, `off`, `undo`, `idle`, `point`, `select`, `cycle`, `cubes`, `move`, `size`, `panel`), `sec`, `measure` (bool), `hand`, `n` | the studio's editing with a pretend hand, through the studio's own input (section 19, v241); the studio only, needs a session | `on`/`off`: `{ was, edit }`; `undo`: `{ undo: [before, after], id, back }`; the others the `rays` out plus `{ id, kind, name, sel, tab, reached, far, changed, ... }` and, measured, the segment |
@@ -257,7 +260,8 @@ not compile: <message>`, `scripts are off at this relay (it was not started with
 fp } (the index's), loaded: { <key>: fp } (HOST.fp), device, model, browser, ua (200 chars), xr ('', 'vr', 'ar'),
 visibility, hz, hzList, eyeW, eyeH, fbScale, fov, battery ('87', '87+' charging), settings (perfrun's info().settings
 plus labels, cards, free, subs, walk, sharp, occlSmooth), story (HOST.curKey), mode ('story', 'explore', 'stories'),
-chapter, t, playing, phase, press, mods (HOST.mods.loaded()), errs (count since the last report) }`. Built from
+chapter, t, playing, phase, press, mods (HOST.mods.loaded()), errs (count since the last report), boot (R1, section 32.3:
+the ms on the headset's clock when the page was loaded) }`. Built from
 `perfrun.js`'s `info()` (exposed, section 6) and the bench's own reads.
 
 ## 6. Measuring, and borrowed settings
@@ -379,7 +383,10 @@ Node 22, no packages; `NOTES_RELAY` (default the test place) and `NOTES_TOKEN` a
   from the checkout). A script step in a plan may say `"file": "<path>"` (beside the plan, or absolute) instead of
   `code`: the tool reads it in. A plan asking for more than 20 pictures (a job's most) goes as several jobs, cut only
   before an `open` step, labelled *(k of n)*, posted and waited for in order (v233), each with the plan's `with`;
-  `--dry` prints the jobs it would post (and what each borrows) and posts nothing.
+  `--dry` prints the jobs it would post (and what each borrows) and posts nothing. (R1, section 32.5) A `reload` in the
+  middle cuts a plan too, and the job after it is held until the one before is done and its headset, reloaded, asks
+  again (`--hold <s>`, 300 by default; no `--no-wait`); a plan with `room` or `peer` steps is cut only there, and is
+  refused through a main-site address.
 - `--view fixed|asis` on `send`, `script` and `run`: the job's `view` (section 15); `show` prints the view in one line
   (*View: fixed (the headset lay at 0.45 m, pitch -70, roll 35 degrees; the scene 1.35 m away, bearing 13, elevation
   -8.5 degrees, scale 0.5; its frame 0 m away ...)*) and marks every segment measured without the fixed view *AS IS*,
@@ -843,6 +850,9 @@ the Quest's stories look from inside (the pictures will say); how a story's clos
 helper's id from the relay, the vrapi window and the served-shell reload with the real Quest Browser.
 
 ## 17. Leaving a shared room (v239)
+
+(R1, section 32: bench mode still leaves and holds back every room but the bench room its own job made, and that one
+only for its job.)
 
 The owner's Quest 3 (v238), back on the bench address after a shared room, showed `held` / `in a shared room` and took
 no job; two `open --to adb` steps came back done in 0.7 s and changed nothing. The owner: *make it exit a room when
@@ -2311,3 +2321,226 @@ once read its row before the page's hello (timing).
   `XRFrameProvider::ProcessScheduledFrame` there (`frame.anchor` says), and the Quest Browser's own sync names.
 - Still untested on the headset: the 25 s trace gate, the self times and script a frame on a real trace, the rows wait, the overlay's
   *running on* and the ignore rule against the real test place.
+
+## 32. Rooms on the bench (R1, December 2026)
+
+The owner, 6 December 2026: *add testing for shared rooms on the bench headset*. Until now bench mode kept the headset out
+of every shared room (section 17), so nothing about rooms was ever measured or seen there. R1 lets a job take the headset
+into a **bench room**: a real shared room on the test place's relay, made for that job, with a second member inside
+`bench.js` on the headset itself (the *peer*: a plain WebSocket to the same relay; the cloud's proxy carries no WebSocket
+upgrade, so it cannot live in the cloud). The next release (R2) makes a shared room use the shell's Stories screen
+instead of loading the first story as an invisible carrier; the plan of 32.7 records today's behaviour so R2 can be
+compared with it. Builder A (relay and cloud) wrote 32.1, 32.2, 32.4 to 32.7 and the tests of 32.8; builder B builds the
+page side (`bench.js`, `shared.js`, `index.html`, `tools/bench/test.mjs --only rooms`) to this contract.
+
+What must hold, in this order: (1) a headset somebody wears later never finds itself in a bench room, rejoining one or
+being offered one, however a job ends (finished, failed, cancelled, the page closed, the browser killed, the relay
+restarted by a push, `bench.js` failing to load, bench mode off or past its twelve hours): the last line of defence is a
+sweep at the very top of the room client's boot (`HOST.collab.boot`) that needs neither `bench.js` nor bench mode nor
+developer mode; (2) a bench room exists only on a relay started with `--bench`, never on the main site's relay, its code
+comes only from 32.1's endpoint, no job, step or plan field carries a room code, a job never joins an ordinary room, and
+a bench room is never turned into an ordinary room by a relay restart or a revive; (3) the relay's password and the bench
+token never reach a job record, a log line, a picture, a page, an address or a file; (4) `FORMAT` stays `networks-64`;
+(5) the tests prove it without a headset as far as they can.
+
+**32.1 The endpoint.** `POST /api/bench/rooms` (`relay/server.mjs` `benchRoomMake`), only on a relay with `--bench`
+(else 404 `this relay has no bench`, as every `/api/bench` path), behind the password exactly as the bench's other
+endpoints (the API's `authOk`; with no password, loopback only and an `Origin` of the relay's own). Body (at most 32 KB):
+
+```json
+{ "hs": "k3v9q2ma", "version": "networks-64", "avoid": ["ABC", "XYZ"] }
+```
+
+`hs` the page's bench id; `version` the page's `HOST.collab.format` (`networks-<n>`), which becomes the room's version (a
+member of another version is refused 4006, so the peer's hello carries the same string); `avoid` (optional, at most 64
+three-letter codes) the codes the page already holds in any form (its kept rooms, `collabHere`, places, `AJ.failed`): the
+relay never hands out one of them, so a bench room can never overwrite or, when forgotten, delete a real room's copy. Any
+other field is refused 400 (`code: not a field of a bench room's asking`): a page cannot choose the code. Answers:
+
+| Status | Body | When |
+| --- | --- | --- |
+| 201 | `{ code, version, bench: true, expire: 600, life: 7200 }` | made: app `networks`, the given version, marked `r.bench = { at, hs }`; `expire` and `life` the relay's `--bench-expire` and `--bench-life` in seconds |
+| 400 | `{ error }` naming the field | a bad body |
+| 401 | `{ error }` | no or a wrong password |
+| 403 | `{ error: "never on the main site's relay: ..." }` | the request's `Host`, any `X-Forwarded-Host` or its `Origin` names `main.lab.lbi-netmed.com` or `stories.lbi-netmed.com` (any case, any port), whatever the relay was started with |
+| 405 | `{ error }` | not POST |
+| 429 | `{ error: "at most 4 bench rooms at once: ..." }`, `Retry-After: 60` | four bench rooms alive already (or the per-address `--creates` limit) |
+| 503 | `{ error }` | the relay's 2000 rooms, or no free code |
+
+The one list of the main site's host names is `relay/bench.mjs` `MAIN_HOSTS`, read by the relay and by
+`tools/bench/cmd/lib.mjs` (`MAIN`, `onMain`, which the overlay and room plans use); the page's own copy is `bench.js`'s
+(builder B: both names, by the relay base's host and the page's own).
+
+**32.2 What a bench room is on the relay.** An ordinary room in every other way (the same sockets, keys, presence and
+limits), plus:
+
+- **In no list a person can see.** Left out of `GET /api/rooms`, `GET /api/near` (`shownOn`, so `nearRooms` too) and the
+  count of `GET /api/health`. `GET /api/bench` adds `rooms`: how many bench rooms are alive.
+- **Short-lived.** Gone `--bench-expire` seconds (default 600) after its last member left (a room made and never joined:
+  600 s after it was made), and `--bench-life` seconds (default 7200) after it was made whoever is in it: each member is
+  sent `{ t: 'error', code: 'bench', text }` and closed 4004 `bench`. Today's ordinary expiry (6 hours) is untouched.
+  Log: `<code> created (a bench room for <hs>, networks-64)`, `<code> expired (a bench room)`; never the password.
+- **Remembered when gone.** The code of a bench room that went is remembered 24 hours (`benchGone`), and while it is:
+  `GET /api/rooms/<code>` answers **410 `{ error: 'a bench room: gone', bench: true }`** (never 404); `POST /api/rooms
+  { code }` (the ordinary create path, which a page's revive uses) answers **410 `{ error, bench: true }`** and makes
+  nothing; a socket to it gets `{ t: 'error', code: 'bench' }` and close **4004** with reason `bench` (an older page sees
+  the 4004 it knows); and the ordinary create path never picks such a code for a new room. A live bench room answers
+  `GET /api/rooms/<code>` 200 with `bench: true` added, and `POST /api/rooms { code }` 409 `{ error: 'taken', version,
+  bench: true }`.
+- **Through a restart.** With `--keep` the file keeps each bench room's `bench` mark and the remembered codes
+  (`benchGone`), so a restart (every push to `dev`) brings a bench room back as a bench room, never as an ordinary one,
+  and a kept bench room past its `--bench-expire` or `--bench-life` is not brought back but remembered as gone (410).
+  **Without `--keep` a restart forgets everything**: the code is then unknown (GET 404, a socket 4004 `room`) and a
+  `POST /api/rooms { code }` would make an ordinary room. So the page never revives a bench room (builder B): its kept
+  copy, its `closed(4004)`, `relayBack` and room-reload paths leave the room on purpose and forget it whenever the code
+  is a bench room's (a `bench` mark in device storage, or the code the job was given), whatever the relay answers; and
+  any answer with `bench: true`, or a 410, or a close reason `bench`, means the same.
+
+**32.3 The page side (builder B, summarised here so the contract is in one place).** `bench.js` keeps the code of the room
+it made (`J.room`) and lets exactly that code past bench mode's bars (`benchBars(code)` in `shared.js` asks
+`HOST.bench.allows(code)`; `heldWhy`, `roomOut`, `roomWatch` skip it; `scriptFn` keeps the strict `heldWhy`, so a script
+step is still refused in any room). `HOST.collab.bench.join(code)` itself requires `HOST.bench.allows(code)` and that
+`HOST.collab.relay` is the relay the job came from, and goes through the relay only (never peer to peer, never on the
+device: a fallback leaves a bench room instead). At every job end (`runJob`'s `finally`: done, failed, cancelled, the
+twelve hours, Switch off) the room is left on purpose and forgotten unless the job ended `room keep` + `reload`.
+Forgetting (`HOST.collab.bench.forget(code)`) removes `collabRoom.<code>`, its `collabHere` entry, its places (through
+`HOST.room.places({ forget: code })`, so anchors go too), its `AJ` entry and the marker, and resets the in-memory
+`LOC.code`/`LOC.list` so no later write brings the copy back. A bench room writes **no kept copy at all** except between
+`room keep` and the rejoin after the reload that follows it (decided at the one place that writes kept copies), or, if B
+keeps the design's marked copies instead, they carry `bench: 1`, never count toward or trigger the eight-room eviction,
+and `localRooms()` hands them to no caller but the bench's. The marker `localStorage.benchRoom = { code, job, until,
+autoAll: false }` lives at most 600 s; `index.html` reads it into `HOST.benchRoomSoon` only while `HOST.benchSoon` is
+true, applies `HOST.collab.autoAll(false)` before `HOST.collab.boot`, clears both and deletes the marker in the failure
+handler of `HOST.mods.load('bench')`, and leaves a still-joined bench room at `until` by a timer of its own. The sweep at
+the very top of `HOST.collab.boot` (before the `#s=` test and before the boot's rejoin) leaves and forgets every bench
+copy and marker unless bench mode is on (or about to be) and the marker is live. The servedNew reload (section 18) waits
+while a bench room or marker is live. The peer's hello is `{ t: 'hello', name: 'Bench', kind: 'desktop', here: false,
+version: HOST.collab.format, proto: 1 }` (the relay's kinds are `ar`, `vr`, `desktop`, `cam`), its id `bench-<hs>`, its
+socket the relay's password as `&token=` exactly as `shared.js` sends it, its listeners under `HOST.quietly`; right after
+`peer make` it writes `rid` (10 random characters) as a room's maker does. Every recorded log line and error passes a
+redactor of `token=`; no exception text from `new WebSocket` is ever recorded; errors are close codes. Bench joins are
+marked as such in the room's own log lines, so the owner's automatic log never mistakes them for a worn headset's.
+
+The hello report (5.5) gains **`boot`**: `Math.round(performance.timeOrigin)`, the ms on the headset's clock when the page
+was loaded. The cloud's hold (32.5) reads it to know the page has reloaded.
+
+**32.4 The steps.** Two page commands; their fields are checked at the relay (`relay/bench.mjs` `PEER_DO`, `ROOM_DO`,
+`ROOM_UNTIL`, `ROOM_FIELDS`), every other field refused 400 (`<field>: not a field of room <do>`): no field ever carries
+a room code, an address, a password or code to run. Every step's `out` carries `do`.
+
+| Step | Fields | Does | `out` (besides `do`) |
+| --- | --- | --- | --- |
+| `peer make` | | `POST /api/bench/rooms` on the job's relay (`avoid`: the page's codes); keeps the code as `J.room`; opens the peer's socket, says hello, writes `rid`. A second make first leaves and forgets the first room | `{ status, code, id, welcomeMs, members, rid }` (`rid` true when written) |
+| `peer again` | | reopens the peer's socket to the room of the live `benchRoom` marker (the job after a keep and reload) and sets `J.room` from it | `{ code, welcomeMs, members, present }` (`present`: the headset among the members) |
+| `peer at` | `story` (a key, or `all`), `id` (`^[\w-]{1,32}$`), `sec` (1 to 60, default 10) | waits up to `sec` for the headset's presence with a head, then writes a station at the head's x, z: `st.<id> = { story, x, z, yaw, ask: 'walk' }` and, for a story, `st.<id>.play = { mode: 'story', t: 0, playing: false, at: 0 }`; for `all`: `{ story: 'all', kind: 'all', sync: false, arc: false, x, z, yaw, ask: 'walk' }`. Closes the headset menu | `{ head: [x, y, z], age, al, st, wrote: { id, story, x, z }, seq }` |
+| `peer move` | `id`, `dist` (-10 to 10, not 0; default 3) | rewrites `st.<id>` with x moved by `dist` metres (the same story) | `{ id, from: [x, z], to: [x, z], seq }` |
+| `peer clear` | | deletes every station the peer wrote (`st.<id> = null`) | `{ removed: [id] }` |
+| `peer seen` | `want` (optional: `present` true or false, `st` a circle's id or `''`) | what the peer heard: members, the headset's last presence, errors; with `want`, fails on any difference | `{ members: [{ id, kind, here }], present, last: { st, al, sp, age }, errors, closes, diff }` |
+| `room home` | | the shell's Stories screen in this session (`HOST.home.toBare('bench')`); outside a room only; ok when already bare | `{ before, after, storyBefore }` (home modes) |
+| `room join` | `all` (true or false, default false: the first headset's All arc, `HOST.collab.autoAll`, for the job, put back at its end) | `HOST.collab.bench.join(J.room)`; closes the headset menu | `{ via, status, state }`; fails (and leaves) unless `via` is `relay` |
+| `room wait` | `until` (32.4.1), `sec` (1 to 120, default 20) | checks every 100 ms; fails on time-out with the state at that moment | `{ until, ms, state }` |
+| `room state` | | records; never fails | `{ state }` |
+| `room check` | `want`: 1 to 12 of `ROOM_FIELDS` with plain values (true, false, a number, null, or a string of at most 40 of letters, digits, space, `_ . : -`) | as state, then compares | `{ state, diff: ['<field>: wanted X, saw Y'] }`; fails when `diff` is not empty |
+| `room leave` | | `HOST.collab.leave()`: on purpose | `{ state }` |
+| `room keep` | `until` (`welcomed` default, `joined`, `none`: when `#benchEnter` may show after the reload), `sec` (30 to 600, default 180: the marker's life) | only as the step just before a last `reload` (the relay refuses it anywhere else): leaves not on purpose (`HOST.collab.bench.out`: the copy kept, `#s=` dropped), writes the marker, closes the peer, puts the Stories screen up and waits for `HOST.busy` false and home mode `bare` (fails otherwise) | `{ code, copy: { rid, net, relay }, until, home }` |
+| `room clean` | | `HOST.collab.bench.forget(J.room)`, then looks again | `{ removed: [...], remains: [...] }`; fails when anything remains |
+
+**32.4.1 `room wait` conditions** (`until`): `idle` (`!HOST.busy`, the shell between loads), `joined`, `welcomed` (the
+room's welcome taken), `taken` (the room's state applied), `aligned` (`HOST.room` aligned: the room's frame known), `at`
+(standing in a live station), `story` (the live station's story loaded, not busy, not placing), `cards` (the All stories
+cards up), `away` (in the room, at no station), `left` (no longer joined). An `aligned` time-out records `state.guide`,
+the first-headset guide's state, so a lone Quest that does not align still says what it showed.
+
+**32.4.2 The state** (`out.state` of every room step; the names `room check` may compare are `ROOM_FIELDS`):
+`joined` (bool), `via` (`relay`, `peer`, `local` or `''`), `status`, `welcomed` (bool), `joinHow` (`code`: a join by
+code; `auto`: the boot's own rejoin; else what `shared.js` calls it), `endWhy`, `net` (bool: the network is known), `rstate`
+and `src` (`HOST.room`'s state and alignment source), `aligned`, `here`, `inRoom`, `away`, `cards`, `allHere`, `placing`
+(bools), `mine` and `live` (station ids or `''`), `story` (`HOST.curKey` or `''`), `busy` (bool), `home`
+(`HOST.home.mode`), `shown` (`HOST.home.shown()`), `same` (bool: the XR session is the one the job first saw), `pressJoined`
+and `pressWelcomed` (bools: at the last `#benchEnter` press), `kept`, `keptLeft`, `keptBench` (a kept copy for the code,
+marked left, marked bench), `listed` (a `collabHere` entry), `places` (how many places name the code), `marker` (bool),
+`guide` (the first-headset guide's state or `''`), `menu` (bool: the headset menu open); recorded beside them and not
+comparable: `took`, `session` (a serial), `press` `{ n, joined, welcomed }`, and `log`: the last 20 room log lines
+(join, welcome, rejoin, leave, zone, switch, aligned, auto join failed, bench) with ms from the job's start, each through
+the `token=` redactor.
+
+**32.5 The cut and the hold** (`tools/bench/cmd/lib.mjs` `cutPlan`, `tools/bench/bench.mjs` `run`, `heldBack`). A reload
+ends a page job (5.2; the relay now refuses a `reload` anywhere but last, 400), so `run` cuts a plan after each `reload`
+that is not its last step. A plan holding `room` or `peer` steps is cut nowhere else (a bench room lives through its job;
+a part of more than 20 pictures is an error); any other part is then cut by its pictures as before (section 8). The part
+after a reload is **held**: never queued behind the job before it (it could be handed to the page that is about to
+reload and die with it, and its `ttl` would run meanwhile), but posted only when (a) the job before it is `done` (its
+result in; any other end and the rest of the plan is not sent: *Job 2 of 2 was not sent: the job before it (<id>) ended
+failed*, exit 1), and (b) `GET /api/bench` shows that job's headset heard within 30 s with `report.boot` after that job's
+`result.t1` (the same headset clock), phase `idle`, no job, and a session of the plan's `need`. It goes to that headset
+(`hs` set), and its `ttl` counts from then. `--hold <s>` (10 to 1800, default 300) is how long `run` waits for (b); a
+plan cut at a reload refuses `--no-wait`. `--dry` prints, for a plan cut at a reload, each job's steps (`room wait`, `peer at`
+...) and, under the held ones, *held: sent once job k is done and its headset, reloaded, asks again (its ttl from then)*. `run` and `send`
+refuse room and peer steps through a main-site address (`onMain(NOTES_RELAY)`): *Never through ...*.
+
+**32.6 The relay's checks of a job** (`parseJob`): room and peer steps only in a page job sent by hand (`from: 'auto'`
+refused, so a headset whose `benchPlan` names `rooms` still never runs it by itself), with `need: 'ar'` (VR room runs are
+later) and `view: 'asis'` (the fixed view assumes no room); `room keep` only as the step just before a last `reload`.
+`FORMAT` stays `networks-64`: no room key and no `collab.state()` changes shape; the peer writes `rid`, `st.<id>` and
+`st.<id>.play` in the app's own shapes and the per-circle `ask`; the bench's marks live in relay memory (`r.bench`,
+`benchGone`, the keep file) and in device storage (the kept copy's `bench` field, if any, and the `benchRoom` marker),
+none of which is a room key.
+
+**32.7 The plan** `bench/plans/rooms.json`: `need: 'ar'`, `view: 'asis'`, `limit` 900, `ttl` 1800, the fair settings;
+run only by hand (`node tools/bench/bench.mjs run rooms`), never in the automatic plan. `run` cuts it after the reload
+into two jobs, the second held (32.5). What each step expects of the page:
+
+Job 1 (27 steps: the Stories screen, the circles, the reload). Steps 14 to 24 need an aligned headset and are `soft`
+(step 20, a plain wait, cannot fail), so a lone Quest that does not align still reaches the keep and the reload and job 2 still records the start
+page's Enter in the room; their failures stand in the table.
+
+1. `report`. 2. `room home`: the shell's Stories screen, no story. 3. `room wait idle` (30 s). 4. `room state` *before*.
+5. `peer make`. 6. `room join all:false`: the join from the Stories screen. 7. `room wait welcomed`. 8. `room check
+{ joined: true, via: 'relay', welcomed: true, home: 'bare', story: '', shown: false }`: in a room the cards hide and no
+story is loaded. 9. `pic`. 10. `room leave`. 11. `room check { joined: false, shown: true }`: the cards come back at once.
+12. `room join` again. 13. `room wait welcomed`. 14. `room wait aligned` (30 s): whether a lone Quest aligns in a fresh
+relay room. 15. `peer at hello b1`. 16. `room wait story` (60 s). 17. `room check { story: 'hello', mine: 'b1', same:
+true, home: 'off' }`: the hand-over from the Stories screen keeps the session. 18. `pic`. 19. `peer move b1 3`: walking
+out. 20. `wait 3`. 21. `room check { story: 'hello', mine: 'b1', away: false }`: walking out keeps the story. 22. `peer
+at all a1`. 23. `room wait cards`. 24. `pic`. 25. `peer clear`. 26. `room keep until:welcomed sec:180`. 27. `reload`.
+
+Job 2 (32 steps). Steps 1 to 4 need no alignment and are the record R2 is compared with: 1. `room wait idle` (60 s): the
+shell idle after the helper's press of Enter AR on the start page (today the first story's load). 2. `room state`: today
+`story: 'airports'`, `home: 'off'`; after R2 `story: ''`, `home: 'bare'`. 3. `room check { joined: true, welcomed: true,
+joinHow: 'auto', pressJoined: true }`: the boot rejoined and Enter was pressed while joined. 4. `pic`. Then the steps that
+need an aligned headset: 5. `peer again`. 6. `room wait aligned` (30 s; a failure here ends the job, with `state.guide`).
+7. `room check { away: true, mine: '' }`: no first-headset arc (the marker's `autoAll: false`). 8. `pic` *away*. 9.
+`peer at all a2`. 10. `room wait cards`. 11. `room state`: today home `hosted` in airports; after R2 `bare`, no story.
+12. `pic`. 13. `peer at airports c1`. 14. `peer move a2 3`. 15. `room wait story` (60 s; today about 0 ms, after R2 a
+load). 16. `room check { story: 'airports', mine: 'c1', same: true }`. 17. `room leave`. 18. `peer seen { present: false
+}`: the relay's members prove the headset left. 19. `room clean`. 20. `open airports`. 21. `room wait idle`. 22. `peer
+make` (a second bench room). 23. `room join all:true`: the join from inside a story. 24. `room wait welcomed`. 25. `room
+wait aligned`. 26. `room wait cards`: the first headset's All arc by itself. 27. `room check { story: 'airports',
+allHere: true }`. 28. `peer at hello d1`. 29. `room wait story`. 30. `room check { story: 'hello', same: true }`. 31.
+`room leave`. 32. `room clean`.
+
+R2 then turns job 2's steps 2 and 11 into checks (`{ story: '', home: 'bare' }`). If the Quest does not align, the only
+R2 evidence is job 2's steps 1 to 4.
+
+**32.8 Tests.** `node relay/test.mjs --bench` (*bench rooms: ...*, five steps): the endpoint off without `--bench`, its
+password, method and body checks, the three main-site refusals; a room made marked, not one of `avoid`, in none of
+`/api/rooms`, `/api/near`, `/api/health`'s count, at most 4 at once, 409 `bench` to the ordinary create path, the mark
+through `--keep` and a restart (the file holds no password); the test clock: a keep file written with times 11 minutes
+and 3 hours old, so a bench room past `--bench-expire` or `--bench-life` is not brought back and answers 410 `bench` to
+a lookup, a create and a socket (4004 `bench`), a remembered code 410, a forgotten one 404, new ordinary rooms never
+taking a remembered code, the codes written back; with `--bench-expire 1 --bench-life 4`: an unjoined room gone in
+about a second, a joined one told 4004 `bench` after four, an ordinary room untouched; and the step checks: the shipped
+plan's two parts taken, a code, relay or token field refused, unknown `do` values, bad `want`s, 13 fields, `room keep`
+not just before a last reload, a reload in the middle, `from: 'auto'`, a view other than `asis`, a need other than `ar`.
+`node tools/bench/test-tool.mjs` (*run rooms: ...*): `--dry` shows the cut and the hold, `--no-wait` and main-site
+addresses refused, `cutPlan` on its own, and live with a page pretended by hand: job 2 is not queued while job 1 runs,
+nor once its result is in while the page's `boot` is older, nor while the reloaded page is held with no session; it is
+queued for the same headset once the reloaded page asks idle in AR; and a failed job 1 sends no job 2 (exit 1). The page
+side's tests (`tools/bench/test.mjs --only rooms`) are builder B's.
+
+**32.9 What only the real Quest can show.** Whether a lone Quest aligns in a fresh relay room (a shared space id), the
+Quest Browser's WebSocket and presence timing, the real hand-over in a real session, the pictures of what the eye sees,
+whether the helper's press after the hold works, and how long the reload, the rejoin and the hold take there. Still
+beyond the bench (one unworn headset on a desk): two headsets sharing a space, a head that walks, VR's *in this room*
+question, the exact v277 place path, bodies, talk and sound, a relay restart or a Wi-Fi drop in the middle of a room, and
+anything about a worn headset outside bench mode.
