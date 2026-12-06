@@ -15,8 +15,9 @@
 //   build, naming every place: a replaced part the story forgot to drop would otherwise win, or lose, silently by its
 //   place. Copied from the studio's guard (tools/studio/build.mjs, "the guard"): top level is column 0, as every engine
 //   file writes it, and (unlike the studio's) at the text's own depth of braces.
-// usage: node tools/engine/groups.mjs   (each group: its area, size and the stories that name it; each default and the
-//                                        stories that take it, or hold a file equal to it)
+// usage: node tools/engine/groups.mjs          (each group: its area, size and the stories that name it; each default and
+//                                               the stories that take it, or hold a file equal to it)
+//        node tools/engine/groups.mjs @xr ...  (a group's lines as a story's main.js gets them, its parts' names in order)
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -273,6 +274,14 @@ export function twice(files, own = []) {
 
 // ---- the report
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const asked = process.argv.slice(2).filter(a => a[0] === '@');
+  if (asked.length) {
+    for (const g of asked) {
+      if (!GROUPS[g.slice(1)]) { console.log(`no group ${g} (${Object.keys(GROUPS).map(n => '@' + n).join(' ')})`); process.exit(1); }
+      console.log(`${g} (${GROUPS[g.slice(1)].area}, ${groupNames(g.slice(1)).length} parts):\n${groupLines(g.slice(1), new Set()).join('\n')}`);
+    }
+    process.exit(0);
+  }
   const bad = checkGroups();
   for (const b of bad) console.log(b);
   const keys = fs.readdirSync(path.join(ROOT, 'packages')).sort().filter(k => fs.existsSync(path.join(ROOT, 'packages', k, 'src', 'engine')));

@@ -1,5 +1,8 @@
 # Arrangements: a story's copy on the relay, retimed and rearranged (step 3 of the packages plan)
 
+(The story build's part groups, default engine files and duplicate-name check, slice P1-3: the last section, "Groups,
+defaults and the duplicate-name check".)
+
 The owner, 18 and 19 November 2026: the stories stay as they are in git; "a copy button to copy them to the relay and
 then edit in case this is wanted"; what is edited is "rearranging and timing etc, no logic"; captions may be edited, the
 numbers computed from the data staying live (`{tokens}`).
@@ -167,3 +170,78 @@ Without an arrangement nothing changes: `tools/engine/same.mjs`, `xrsame.mjs` an
     with unsaved changes keeps them and says a newer copy was saved elsewhere (Save replaces it).
 - The studio: its scene list shows copies (*Copy of <title>*, with *Open*), which start the story with the copy
   (`HOST.go(key)` with `arr`); a copy is never opened as a scene to place things in.
+
+## Groups, defaults and the duplicate-name check (slice P1-3, 6 December 2026)
+
+The owner approved the plan on 6 December 2026 (`docs/details-to-agree-2026-12-06.md`, "Decided"): a story's sources
+shorter, not a byte of anything a story ships changed. All three live in `tools/engine/groups.mjs` and are resolved by the
+story build (`tools/engine/story.mjs`, `engineFile()`): `main.js` keeps plain `//#use` lines, so `engine.js`, the shell
+and every older shell that opens the stories never see a group, and `node tools/engine/all.mjs --check` proved every
+`main.js`, `home.js`, `engine.js` and the studio byte for byte when the stories moved. `tools/engine/hooks.mjs`, `all.mjs`
+(the studio's shared parts) and the `parts.mjs` report read a story's engine files as its build does.
+
+### Groups
+
+- A group is a named list of parts of one area, kept in `GROUPS` as the very lines a story would hold: `//#use` lines (of
+  parts, or of groups of the same area) and comment lines. A story's engine file writes `//#use @xr`; the build puts the
+  group's lines in its place, in the group's order and wrapping, comments included.
+- `-name` on the group's line drops a part of it: the story declares its own (`//#use @xr-core -xrCap`, zoom's cap), or
+  takes it on a line of its own elsewhere (`//#use @panel -sigMain`, airports: its colour constant stands between).
+  A `//#use` line the drops empty goes, with the comment lines just above it in the group. Two groups may share a line
+  (`//#use @xr-core @xr-home`); a line that names a group names only groups and `-name`s.
+- Refused when the story is built, its file and line named: an unknown group, a group of another area, a `-name` the
+  line's groups do not hold, a `-name` with no group, a part beside a group, drops that leave no part, an indented group
+  line (it would be neither resolved nor taken out).
+- Changing a group changes the `main.js` of every story that names it, as editing their files would: run
+  `node tools/engine/all.mjs` and commit them (a story change, no release; the relay's `--watch` does not see
+  `groups.mjs`, as it does not see `story.mjs`).
+- The groups (`node tools/engine/groups.mjs` prints them, with the stories that name each, from the tree;
+  `node tools/engine/groups.mjs @xr` a group's lines, as a `main.js` gets them):
+
+| Group | Area | Parts | What | Named by (6 December 2026) |
+| --- | --- | --- | --- | --- |
+| `@xr-core` | `e5_xr` | 93 | the headset: the session, placing, labels, pointing, the grip, the sticks, the panels' frame | cellstress, crowds, hello; ppicell `-xrSceneHit`, zoom `-xrCap` (their own) |
+| `@xr-home` | `e5_xr` | 20 | the shell's Stories screen and the sticks on a carried scene or panel (v270) | the 19 stories not on `@xr` (one line each, in place of the 20 names) |
+| `@xr` | `e5_xr` | 113 | `@xr-core`, the comment line `// the shell's Stories screen ... (v270)`, `@xr-home`: the nine stories' list | micro, mutation, ovary, qubits, soil, topo; `defaults/e5_xr.js` |
+| `@xr-on` | `e5_xr` | 114 | `@xr` with `xrOn` straight after `xrZoom` (what a story hears of the headset) | none: airports, proteins and spatial hold this list, but with their own code between its lines and wrapped otherwise |
+| `@panel` | `e6_panels` | 21 | a panel's drawing, painting and fades, the main panel's signature (`sigMain`) | every story; airports, proteins and spatial `-sigMain` |
+| `@audio` | `e7_app` | 26 | the narration's sync, the slideshow, the sound effects | every story but dive (its own lines between them); airports, proteins and spatial `-sfxPos`, zoom `-slideDOM` (their own) |
+
+- How the others differ (the `e5_xr` lists, against `@xr`): cellstress, crowds and hello have a blank line before
+  `@xr-home`'s comment (so `@xr-core`, the blank line, the comment and `@xr-home`); airports, proteins and spatial add
+  `xrOn` (`@xr-on`), their lines split round their own code; ppicell drops `xrSceneHit`, zoom `xrCap` (`-name`); cdk5
+  adds `xrStandIn`, and dive, endo, exposome, flock, lbi, nmd, pass, pet, robots and the tutorial take variants
+  (`xrCap~2`, `xrTip~3` ...), fewer parts or `xrOn`, all in lines of their own between their code: these keep their lines
+  and name `@xr-home`. A story moves onto a group only where its build's `--check` stays byte for byte.
+
+### Defaults
+
+- `tools/engine/defaults/` holds default engine files. A story whose `src/engine/` has no `e1_head.js`, `e2_scene.js`,
+  `e5_xr.js`, `e6_panels.js` or `e7_app.js` takes the file of that name there, as if it were its own: its text, groups
+  resolved, goes into `main.js` after the file's `//#from` line. `e3_story.js` and `e4_explore.js` are always the story's
+  own; a missing file with no default fails the build.
+- A default is made only from a file several stories hold the same, as the build reads it; it carries no comment of its
+  own (its text is pasted into every `main.js` that takes it). Today one: `defaults/e5_xr.js`, the line `//#use @xr`,
+  which micro, mutation, ovary, qubits, soil and topo hold byte for byte (each build's `--check` notes that the file may
+  go; `test-groups.mjs` proves each builds the same text without it). The heads (`e1_head.js`) and scenes
+  (`e2_scene.js`) differ in every story (its own comment, `SET_ORDER`), and so do the panels and the apps (their panes,
+  their loads): no default for them yet.
+
+### The duplicate-name check
+
+- Every story build (write, `--check`, `--full`) refuses a program in which a name is declared at top level more than
+  once: by a part the story takes (`//#use`, a group, a default) and again (another part, the same part taken twice, a
+  variant beside the group's part, the story's own engine files, its sets or the kit), or twice by the story's own text.
+  Without it a replaced part the story forgot to drop wins, or loses, silently by its place. No built story declares a
+  name twice (6 December 2026).
+- Copied from the studio's guard (`tools/studio/build.mjs`, "the guard"): the names each part taken declares at top
+  level (column 0), then the story's own; with one difference, the depth of braces: a declaration at column 0 inside a
+  function is not top level (airports', proteins' and spatial's `sets/model.js` declare `GL`, `$`, `buildScene` ... inside
+  a function of their own; `e1_head.js`'s own text counts from inside `HOST.register`'s function).
+- The message names every place and the way out, for example:
+  `xrCap is declared at top level 2 times: the part e5_xr xrCap (packages/zoom/src/engine/e5_xr.js line 1, //#use
+  @xr-core) and packages/zoom/src/engine/e5_xr.js line 11. Keep one: write -xrCap on the group's line
+  (packages/zoom/src/engine/e5_xr.js line 1); or take out the story's own`. For a default's part: `give the story its own
+  engine/e5_xr.js (it takes tools/engine/defaults/e5_xr.js): //#use @xr -xrCap`.
+- `node tools/engine/test-groups.mjs`: the groups well formed and in order, `-name`, every refusal, a default taken, a
+  story's own file kept, each file that may go, the check on each kind of duplicate, every real story clean.

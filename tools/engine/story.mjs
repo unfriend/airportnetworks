@@ -13,7 +13,8 @@
 // missing e1_head, e2_scene, e5_xr, e6_panels or e7_app the default in tools/engine/defaults/, its //#use @group lines
 // (and -name) put back as the plain //#use lines they stand for; so main.js holds plain //#use lines whichever way the
 // story wrote them. Every build (write, --check, --full) first refuses a name the program declares at top level more
-// than once where a part it takes declares it (groups.mjs twice(), the studio's guard), naming each place.
+// than once (a part it takes and again, or twice in its own text: groups.mjs twice(), the studio's guard), naming each
+// place; --check also notes an engine file of the story's own that reads as the default does (it may go).
 // usage, from a build:  build({ src: here, sets });   (src: the build's own folder, packages/<key>/src/; engine: the
 //                       engine files after the head, the six of every story unless given; args: the build's arguments)
 // The build's arguments: none -> writes packages/<key>/main.js; --check -> exits 1 if it is out of date (or the proof

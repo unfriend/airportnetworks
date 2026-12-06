@@ -42,9 +42,17 @@ stories are made (`docs/agents/stories.md`). `packages/hello/` is a whole exampl
   pane: keep both in step.
 - `engine/e7_app.js`: what happens on entering explore mode and at start (a link's `#<key>&explore&...`).
 - `engine/e1_head.js` and `e5_xr.js`: the head and the headset's code, all from the shared parts: leave them be.
+  `e5_xr.js` may go: a story without it takes `tools/engine/defaults/e5_xr.js` (the line `//#use @xr`, the same parts).
+  A story with no `e1_head.js`, `e2_scene.js`, `e6_panels.js` or `e7_app.js` takes the default of that name there, where
+  one is (`tools/engine/SPEC.md`, "Groups, defaults and the duplicate-name check"); today only `e5_xr.js` has one, so
+  keep the other four.
 - Lines `//#use name ...` are the shared engine parts (`tools/engine/<the same file name>.js`), put in by the app when
   the story opens (with `engine`; without it, pasted in by the build). Replace a name by your own code only where your
   story needs it. End every engine file with a newline.
+- A line `//#use @xr` names a group of parts (`tools/engine/groups.mjs`: `@xr`, `@xr-core`, `@xr-home`, `@xr-on` in
+  `e5_xr.js`, `@panel` in `e6_panels.js`, `@audio` in `e7_app.js`), which the build writes out as plain `//#use` lines.
+  Where your story writes a part of a group itself, drop it on the same line: `//#use @xr -xrCap`. The build refuses a
+  name declared twice at top level (a part and your own, or two of your own) and says where both are.
 
 ## The rules
 

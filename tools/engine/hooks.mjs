@@ -27,10 +27,9 @@ import { engineFile, hasEngine } from './groups.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
 // a story's engine file of an area as its build reads it (P1-3, tools/engine/groups.mjs): its own or the default of the
 // checkout (root's tools/engine/defaults/), its //#use @group lines resolved (by this checkout's groups); null for none
-const storySrc = (root, key) => path.join(root, 'packages', key, 'src');
 const storyText = (root, key, a) => {
-  const src = storySrc(root, key);
-  return fs.existsSync(path.join(src, 'engine')) && hasEngine(src, a, path.join(root, 'tools', 'engine', 'defaults')) ? engineFile(src, a, path.join(root, 'tools', 'engine', 'defaults')).text : null;
+  const src = path.join(root, 'packages', key, 'src'), defaults = path.join(root, 'tools', 'engine', 'defaults');
+  return fs.existsSync(path.join(src, 'engine')) && hasEngine(src, a, defaults) ? engineFile(src, a, defaults).text : null;
 };
 export const AREAS = ['e5_xr', 'e6_panels'];
 
