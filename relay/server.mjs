@@ -46,6 +46,7 @@ import { MAX_JOB, MAX_JOBS, MAX_QUEUED, MAX_BYTES, MAX_HEADS, MAX_POLLS, MAX_HEL
   parseJob, parseHello, parseProgress, parseResult, parseAdb, summary as benchSummary, fits as benchFits, order as benchOrder, prune as benchPrune, picName, devshotName,
   benchFolderStore, benchR2Store, benchMemoryStore, benchJobs, KINDS as BENCH_KINDS, MAIN_HOSTS, parseBenchRoom } from './bench.mjs';
 import { makeOverlay } from './overlay.mjs';
+import { parseCrowd, crowdPose, crowdMembers, nextAt as crowdNext, idOf as crowdId, CROWD_HZ } from './crowd.mjs';
 import { MAX_BODY as NOTE_BODY, MAX_NOTES, MAX_UPDATE, NOTE_ID, newId, parseNote, parseUpdate, folderStore as notesFolder, r2Store as notesR2,
   LOGS_DIR, MAX_LOGS, AUTO_KEEP, AUTO_DAYS, MAX_LOG_START, MAX_PART, parseLogStart, parseLogPart, logFolderStore, logR2Store } from './notes.mjs';
 
@@ -594,7 +595,8 @@ function makeRoom(code, app, version) {
 // update, waking in an upgraded room, is refused and reloads). Other versions: only the same one, as ever
 const fmtN = v => { const m = /^networks-(\d+)$/.exec(v || ''); return m ? +m[1] : 0; };
 const pub = m => ({ id: m.id, name: m.name, color: m.color, kind: m.kind, here: m.here, version: m.version, since: m.since, ...(m.out ? { out: 1 } : {}) });
-const people = r => [...r.members.values()].map(pub);
+// (a bench room's crowd, v296: its pretend people after the members, as the headset's members list has them; never in r.members)
+const people = r => { const L = [...r.members.values()].map(pub); return r.crowd ? L.concat(r.crowd.list) : L; };
 const stations = r => [...r.keys.keys()].filter(k => /^st\.[^.]+$/.test(k)).length;
 const idle = r => (r.members.size ? 0 : Math.round((Date.now() - r.empty) / 1000));
 const keysOut = r => Object.fromEntries([...r.keys].map(([k, e]) => [k, { v: e.v, seq: e.seq, by: e.by }]));
@@ -631,6 +633,7 @@ function join(ws, q, net, who, fid) {
   // socket joins no other room: an old address of a bench room on a worn headset, or a bench page's rejoin of a code that a
   // restart without --keep let an ordinary room take, is refused as a bench room)
   if (!!room.bench !== (q.get('bench') === '1')) return fatal('bench', room.bench ? `room ${code} is a bench room` : `room ${code} is no bench room`, 4004);
+  if (room.bench && id.startsWith('crowd-')) return fatal('bad', 'crowd- ids are the bench crowd\'s', 4000);   // (v296: its people's, crowd-01 to crowd-64)
   let m = room.members.get(id);
   if (m) {   // the same page again (a reconnect while its old socket hangs on): the new socket wins
     const old = m.ws;
@@ -670,6 +673,7 @@ function leave(room, m, why = 'leave') {
   OSC_TRK.delete(m);
   if (room.snd && room.snd.by === m) sndStop(room, m, 'gone');
   if (m.talkSid) talkStop(room, m, 'gone');
+  if (room.crowd && room.crowd.by === m) crowdStop(room, 'gone', false, false);   // (the bench's crowd goes with its peer, v296)
   if (!room.members.size) { room.empty = Date.now(); keepTouch(); }
   broadcast(room, { t: 'members', members: people(room) });
   log(`${room.code} ${why} ${m.id} (${room.members.size} in the room)`);
@@ -688,6 +692,94 @@ function over(r, cap) {   // a fixed one-second window per member
   const now = Date.now();
   if (now - r.t0 >= 1000) { r.t0 = now; r.n = 0; }
   return ++r.n > cap;
+}
+
+// ---- the bench's crowd (v296, tools/bench/SPEC.md 33; relay/crowd.mjs): up to 64 pretend people the relay plays in a
+// bench room, started, changed and stopped by the room's own peer (bench-<hs>), so the headset on the bench gets what that
+// many headsets would send it and sends nothing more itself. room.crowd, never room.members: the tick's time-outs and pings,
+// Talk, OSC and live sound never see it; the members list has its people after the members (people). A 10 ms timer
+// (unref'd) sends each person's presence 15 times a second, at a phase of its own (kept after a late tick), built once and
+// written to every member but the peer (none built while nobody else is there), a backed-up one passed by as broadcast
+// does. It stops with n 0, as its peer leaves (a peer back on a new socket under its id, the same page again, keeps it),
+// past its life, when the room goes and at a restart (memory only: never in the keep file). Each answer carries the
+// stretch's figures since the message before: the relay's CPU (the whole process), what it sent each member, what it passed
+// by, the timer's lateness
+const CROWD_TICK = 10, CROWD_EVERY = 1000 / CROWD_HZ;
+function crowdFresh(c) {
+  const cpu = process.cpuUsage();
+  c.s = { at: performance.now(), cpu, frames: 0, writes: 0, bytes: 0, skipped: 0, gen: 0, lags: [], to: new Set() };
+}
+// the stretch since the last answer: sec, frames made (only while a member but the peer was there to get them), per member
+// what was sent (sent, bytes) and passed by (skipped; skipped totals all members', as the end line and GET /api/bench), the
+// relay's CPU (the whole process, ms and % of one core), the crowd's own ms, the timer's lateness (ms: max, p95)
+function crowdStats(c, fresh = true) {
+  const S = c.s, sec = Math.max(0.001, (performance.now() - S.at) / 1000), cpu = process.cpuUsage(), to = Math.max(1, S.to.size);
+  const cpuMs = ((cpu.user - S.cpu.user) + (cpu.system - S.cpu.system)) / 1000, L = S.lags.slice().sort((a, b) => a - b), r1 = v => Math.round(v * 10) / 10;
+  const out = { sec: r1(sec), n: c.cfg.n, frames: S.frames, members: S.to.size, sent: Math.round(S.writes / to), bytes: Math.round(S.bytes / to), kbps: r1(S.bytes / to / sec / 1024), skipped: Math.round(S.skipped / to), skippedAll: S.skipped,
+    cpuMs: Math.round(cpuMs), cpuPct: r1(cpuMs / (sec * 10)), genMs: r1(S.gen), lagMax: L.length ? r1(L[L.length - 1]) : 0, lagP95: L.length ? r1(L[Math.min(L.length - 1, Math.floor(L.length * 0.95))]) : 0 };
+  c.tot.frames += S.frames; c.tot.bytes += S.bytes; c.tot.skipped += S.skipped; c.tot.cpuMs += cpuMs;
+  if (fresh) crowdFresh(c);
+  return out;
+}
+function crowdTick(room) {
+  const c = room.crowd;
+  if (!c || rooms.get(room.code) !== room) { if (c) crowdStop(room, 'room gone', false, false); return; }
+  const t0 = performance.now(), now = Date.now(), S = c.s;
+  if (c.tickAt) S.lags.push(Math.max(0, t0 - c.tickAt - CROWD_TICK));
+  if (S.lags.length > 20000) S.lags.splice(0, 10000);
+  c.tickAt = t0;
+  if (now >= c.until) return crowdStop(room, 'time', true, true);
+  const t = (now - c.t0) / 1000, to = [];
+  for (const m of room.members.values()) if (m !== c.by && !m.ws.closing) to.push(m);
+  for (let i = 0; i < c.cfg.n; i++) {
+    if (now < c.next[i]) continue;
+    c.next[i] = crowdNext(c.next[i], now, CROWD_EVERY);   // (a late timer: none made up, each on its own phase still)
+    if (!to.length) continue;   // (nobody but the peer: nothing made, nothing counted)
+    const id = c.ids[i], buf = Ws.frame(1, Buffer.from(JSON.stringify({ t: 'fx', k: 'p.' + id, v: crowdPose(c.cfg, i, t, now), by: id })));
+    S.frames++;
+    for (const m of to) {
+      S.to.add(m.id);
+      // (passed by as broadcast passes a real headset's: in the member's own "passed by" line too)
+      if (m.ws.backlog() > PRES_BACKLOG) { S.skipped++; m.presSkipped = (m.presSkipped || 0) + 1; continue; }
+      m.ws.later(buf); S.writes++; S.bytes += buf.length;
+    }
+  }
+  S.gen += performance.now() - t0;
+}
+// (tell: the peer told it ended, with the last stretch's figures; list: the members told the crowd went)
+function crowdStop(room, why, tell, list) {
+  const c = room.crowd;
+  if (!c) return null;
+  clearInterval(c.timer);
+  room.crowd = null;
+  const st = crowdStats(c, false);
+  log(`${room.code} crowd ended (${why}): ${c.tot.frames} presences, ${(c.tot.bytes / 1048576).toFixed(1)} MB, ${c.tot.skipped} passed by, cpu ${Math.round(c.tot.cpuMs)} ms`);
+  if (tell && room.members.get(c.by.id) === c.by) send(c.by, { t: 'crowd', on: false, n: 0, why, stats: st });
+  if (list && room.members.size) broadcast(room, { t: 'members', members: people(room) });
+  return st;
+}
+function crowdMsg(room, m, msg) {
+  const p = parseCrowd(msg), cid = typeof msg.cid === 'string' ? msg.cid.slice(0, 32) : Number.isInteger(msg.cid) ? msg.cid : null;   // (echoed as parseCrowd takes it: 32 at most)
+  if (p.error) return refuse(room, m, cid, [], `bad crowd: ${p.error}`, 'bad');
+  const cfg = p.c, was = room.crowd;
+  if (!cfg.n) {
+    const st = was ? crowdStop(room, 'stopped', false, true) : null;
+    return send(m, { t: 'crowd', cid, on: false, n: 0, why: 'stopped', stats: st });
+  }
+  const now = Date.now();
+  // (a change in place: the crowd's clock and the first ones' phases kept, so ids 1 to n stay and nobody jumps but by the
+  // new settings; life starts again)
+  const c = was || { by: m, t0: now, next: [], tickAt: 0, tot: { frames: 0, bytes: 0, skipped: 0, cpuMs: 0 } };
+  const st = was ? crowdStats(was) : null;
+  c.cfg = cfg; c.until = now + cfg.life * 1000; c.by = m;
+  c.ids = Array.from({ length: cfg.n }, (_, i) => crowdId(i));
+  for (let i = c.next.length; i < cfg.n; i++) c.next.push(now + ((i * 0.618034) % 1) * CROWD_EVERY);
+  c.next.length = cfg.n;
+  c.list = crowdMembers(cfg, room.version, c.t0);
+  if (!was) { crowdFresh(c); room.crowd = c; c.timer = setInterval(() => crowdTick(room), CROWD_TICK); c.timer.unref(); }
+  broadcast(room, { t: 'members', members: people(room) });
+  log(`${room.code} crowd of ${cfg.n} (bench${was ? ', changed' : ''})`);
+  send(m, { t: 'crowd', cid, on: true, n: cfg.n, stats: st });
 }
 
 function message(room, m, text) {
@@ -725,6 +817,9 @@ function message(room, m, text) {
     broadcast(room, { t: 'members', members: people(room) });
     return log(`${room.code} hello ${m.id}${UNLISTED ? '' : ` "${m.name}"`} ${m.kind}${m.here ? ' here' : ''}${m.out ? ' output page' : ''} ${version}`);
   }
+  // (v296, tools/bench/SPEC.md 33: the bench's crowd, from a bench room's own peer on a relay with --bench; from anyone else
+  // the same refusal as an older relay's)
+  if (msg.t === 'crowd' && OPT.bench && room.bench && m.id === 'bench-' + room.bench.hs) return crowdMsg(room, m, msg);
   refuse(room, m, null, [], `bad message: unknown t ${JSON.stringify(String(msg.t)).slice(0, 40)}`, 'bad');
 }
 
@@ -3293,7 +3388,11 @@ async function benchApi(req, res, url) {
         heads.push({ hs: h.hs, seen: h.seen, ago: Math.round((now - h.seen) / 1000), phase: h.phase, why: h.why, xr: h.xr, job: h.job, adb: a ? Object.assign({ seen: a.seen, ago: Math.round((now - a.seen) / 1000), kind: a.kind }, own ? {} : { as: 'adb' }) : null, report: h.report });
       }
       const helper = helpers.map(a => ({ hs: a.hs, kind: a.kind, seen: a.seen, ago: Math.round((now - a.seen) / 1000) }));
-      return json(res, 200, { now, headsets: heads.sort((a, b) => b.seen - a.seen), adb: helper, queued: all.filter(r => r.state === 'queued').length, running: all.filter(r => r.state === 'running').length, scripts: BENCH_SCRIPTS, rooms: benchLive() }, noStore);
+      // (v296, SPEC 33: the crowds playing now, by their headset, never a room's code; the relay's CPU so far (user and system
+      // ms since it started, its memory), read twice for a stretch's share)
+      const cpu = process.cpuUsage(), crowds = [...rooms.values()].filter(r => r.crowd).map(r => { const c = r.crowd; return { hs: r.bench ? r.bench.hs : '', n: c.cfg.n, layout: c.cfg.layout, mine: c.cfg.mine, walk: c.cfg.walk, here: c.cfg.here, sec: Math.round((now - c.t0) / 1000), left: Math.max(0, Math.round((c.until - now) / 1000)), frames: c.tot.frames + c.s.frames, skipped: c.tot.skipped + c.s.skipped }; });
+      return json(res, 200, { now, headsets: heads.sort((a, b) => b.seen - a.seen), adb: helper, queued: all.filter(r => r.state === 'queued').length, running: all.filter(r => r.state === 'running').length, scripts: BENCH_SCRIPTS, rooms: benchLive(),
+        crowds, cpu: { ms: Math.round((cpu.user + cpu.system) / 1000), up: Math.round(process.uptime() * 1000), rss: Math.round(process.memoryUsage().rss / 1048576) } }, noStore);
     }
     if (what === 'hello') {
       if (id) return no(404, 'no such endpoint');

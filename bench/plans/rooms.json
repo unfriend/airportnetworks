@@ -491,9 +491,9 @@
    "cmd": "peer",
    "do": "at",
    "story": "hello",
-   "id": "d1",
+   "id": "all01",
    "soft": true,
-   "label": "the arc becomes a circle of hello"
+   "label": "the arc becomes a circle of hello (over its own key)"
   },
   {
    "cmd": "room",

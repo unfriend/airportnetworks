@@ -106,3 +106,43 @@ export function phoneMd(P, notes) {
   if (notes) L.push('', cell(notes));
   return L.join('\n');
 }
+// (v296, SPEC 33.5) a crowd job's stretches in one table: each measure with the crowd it ran beside (the last peer crowd
+// before it: n, layout, at this circle, here), what the headset drew of them (the last room people between the two),
+// its frame figures, the headset's own GPU and CPU (adb, VrApi), the messages handled outside the frame (rx), and the
+// relay's figures for the stretch (the next peer crowd's answer: its CPU, what each member got, presences passed by)
+export function crowdLine(o) {
+  if (!o) return '';
+  if (o.do === 'crowd') {
+    const S = o.stats;
+    return `crowd ${cell(o.n)}${o.n ? ` ${cell(o.layout)}, at this circle ${cell(o.mine)}, walking ${cell(o.walk)}, here ${cell(o.here)}, seed ${cell(o.seed)}; at ${cell(o.st || 'no circle')}` : ''}; ${cell(o.members)} members listed in ${cell(o.ms)} ms`
+      + (S ? `; the stretch before: ${cell(S.sec)} s, ${cell(S.n)} people, relay cpu ${cell(S.cpuPct)} %, ${cell(S.kbps)} KB/s a member, ${cell(S.skipped)} passed by, lateness p95 ${cell(S.lagP95)} ms` : '');
+  }
+  if (o.do === 'people') {
+    const D = o.drawn || {}, Bo = o.bodies || {}, P = o.prf || {}, X = P.rx || {};
+    return `people ${cell(o.sec)} s: ${cell(o.members)} members, ${cell(o.crowd)} of the crowd, ${cell(o.heard)} heard; drawn ${cell(D.shown)} (heads ${cell(D.heads)}, bodies ${cell(D.bodies)}, signs ${cell(D.signs)}, unsigned ${cell(D.unsigned)}, rays ${cell(D.rays)}); bodies ${Bo.on ? 'on' : 'off'} ${cell(Bo.n)} of ${cell(Bo.cap)}, ${cell(Bo.calls)} calls, ${Bo.tris != null ? Math.round(Bo.tris / 1000) + 'k' : '-'} tris; tick ${cell(P.tick)} ms a frame; rx ${cell(X.perSec)}/s, ${cell(X.msPerSec)} ms/s, ${cell(X.kbPerSec)} KB/s`;
+  }
+  return '';
+}
+export function crowdMd(r) {
+  const steps = (r.result && r.result.steps) || [], defs = r.steps || [];
+  if (!steps.some(s => s && s.cmd === 'peer' && s.out && s.out.do === 'crowd')) return '';
+  const per = new Map((((r.adb && r.adb.vrapi) || {}).per || []).map(p => [p.i, p]));
+  let crowd = null, people = null, bodies = r.with && r.with.bodies !== undefined ? r.with.bodies : null;
+  const rows = [];
+  for (const [k, s] of steps.entries()) {
+    if (!s || !s.out) continue;
+    const o = s.out;
+    if (s.cmd === 'peer' && o.do === 'crowd') { crowd = o; people = null; continue; }
+    if (s.cmd === 'room' && o.do === 'people') { people = o; continue; }
+    if (s.cmd === 'set' && o.name === 'bodies') { bodies = o.now; continue; }
+    if (s.cmd !== 'measure' || o.n === undefined) continue;
+    const nx = steps.slice(k + 1).find(x => x && x.cmd === 'peer' && x.out && x.out.do === 'crowd'), S = nx && nx.out.stats, V = per.get(s.i) || {};
+    const D = people && people.drawn, X = people && people.prf && people.prf.rx, def = defs[s.i] || {};
+    rows.push([s.i + 1, o.key || def.name || s.label || '', crowd ? crowd.n : 0, crowd && crowd.n ? `${crowd.layout}${crowd.mine < 1 ? ' mine ' + crowd.mine : ''}${crowd.here ? ' here ' + crowd.here : ''}` : '-', bodies === false ? 'off' : 'on',
+      D ? D.shown : null, D ? D.bodies : null, D ? D.signs : null, o.mean, o.p95, o.dur ? r1(o.miss / o.dur) : null, o.calls, o.tri != null ? Math.round(o.tri / 1000) : null,
+      V.gpuPct != null ? Math.round(V.gpuPct * 100) : null, V.cpuPct != null ? Math.round(V.cpuPct * 100) : null, X ? X.msPerSec : null, crowd && crowd.n && S ? S.cpuPct : null, crowd && crowd.n && S ? S.kbps : null, crowd && crowd.n && S ? S.skipped : null]);
+  }
+  const L = ['## The crowd (SPEC 33)', '', table(['step', 'stretch', 'people', 'layout', 'bodies', 'drawn', 'as bodies', 'signs', 'mean', 'p95', 'missed/s', 'calls', 'tris k', 'gpu %', 'cpu %', 'rx ms/s', 'relay cpu %', 'relay KB/s a member', 'passed by'], rows)];
+  L.push('', 'drawn, as bodies, signs: the last room people before the measure (since its crowd step; - where none ran). rx: the messages this page handled outside the frame, from that room people. The relay\'s figures: the whole stretch to the next peer crowd step (its answer), the room people and waits in it too.');
+  return L.join('\n');
+}

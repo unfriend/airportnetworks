@@ -35,7 +35,7 @@
 HOST.bodies = (function () {
   'use strict';
   const T = THREE;
-  const CAP = 49;   // (the people overlay's 48, and your own)
+  const CAP = 65;   // (the people overlay's 64, and your own; v296, until then 49: its bones' texture 70 x 65 texels at most, sent a frame only as far as the rows in use, endOf)
   // the parts of a figure (HOST.bodies.set: a story hides or darkens them), packed into the materials' and the halo's
   // kinds as kind + PSTRIDE * part (both only 0 to 3 of their own)
   const PARTS = { body: 0, emblem: 1, spine: 2, visor: 3, helmet: 4, torso: 5, arms: 6, legs: 7, boots: 8 }, PSTRIDE = 4;
@@ -915,6 +915,11 @@ void main() {
     S.body.visible = S.halo.visible = n > 0;
     S.body.geometry.instanceCount = S.halo.geometry.instanceCount = n;
     if (!n) return;
+    // (v296: the texture's rows those in use, a multiple of 16 (the cap at most), so a frame sends only them: 17 KB for up
+    // to 16 bodies, 71 KB for 65, where the whole cap's went every frame; three.js sends a DataTexture whole each update,
+    // so a new height costs no more than the same one. The shader reads its rows by uSize.y)
+    const rows = Math.min(S.cap, Math.ceil(n / 16) * 16);
+    if (S.tex.image.height !== rows) { S.tex.image.height = rows; S.uni.uSize.value.y = rows; }
     S.tex.needsUpdate = true;
     for (const a of [S.inst, S.col]) { a.updateRange.offset = 0; a.updateRange.count = n * a.itemSize; a.needsUpdate = true; }
   }

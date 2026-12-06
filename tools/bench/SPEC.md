@@ -2561,16 +2561,18 @@ same: true }`. 20. `room leave`. 21. `peer seen { present: false }`: the relay's
 the join from inside a story. 27. `room wait welcomed`. 28. `room calibrate`: inside airports, through the story's
 pointer code (`e5_xr`). 29. `room calibrate by:'spots'`. 30. `room wait aligned` (10 s). 31. `room wait cards`: the first
 headset's All arc, by itself, once lined up (the step turned the guide's opening by itself off, so `allFirst` no longer
-waits for it). 32. `room check { story: 'airports', allHere: true }`. 33. `peer at hello d1`: the arc becomes a circle of
-hello. 34. `room wait story`. 35. `room check { story: 'hello', same: true }`. 36. `room leave`. 37. `room clean`.
+waits for it). 32. `room check { story: 'airports', allHere: true }`. 33. `peer at hello all01`: the arc becomes a circle of
+hello, written over the arc's own key (v296; until then `d1`). 34. `room wait story`. 35. `room check { story: 'hello', same: true }`. 36. `room leave`. 37. `room clean`.
 
 R2 (v294) turned job 2's steps 2 and 14 (2 and 11 before v295) from `room state` into these checks (`{ story: '', home:
-'bare' }`). If the Quest does not line up, the only R2 evidence is job 2's steps 1 to 4. Headless (v295), job 2's 33 to
-35 fail softly: the arc turned circle stands where the headset stands, `peer at` writes d1 at the head, at the same spot,
-and the headset stays at the All stories circle (`at all01, live all01, story airports`). On the Quest (v295, job
-`20261206-164404-yxca`) the same: a head that nobody wears does not walk into d1, 60 s at `all01`. The step, not the app,
-is off (the app's first other circle turns the arc into an ordinary circle where it stands, `arcEnd()`, and is placed
-where the person points); every other step of both jobs passed on the Quest, the circles among them.
+'bare' }`). If the Quest does not line up, the only R2 evidence is job 2's steps 1 to 4. Until v296 job 2's
+33 to 35 failed softly, headless and on the Quest (v295, job `20261206-164404-yxca`): step 33 wrote a second circle, d1,
+at the head, at the arc's own spot, and a head that nobody wears does not walk into d1, so the headset stayed 60 s at the
+All stories circle (`at all01, live all01, story airports`). The step, not the app, was off: the app never puts two circles
+on one spot (its first other circle turns the arc into an ordinary circle where it stands, `arcEnd()`, and a pick at the
+arc keeps it the arc, `allPickAt`). Since v296 the step writes over the arc's own key, `all01`, as one circle in one place,
+now of hello: the headset at it loads hello in the same session (the rooms test checks it, by the step's label: story
+hello, at all01, same session). Every other step of both jobs passed on the Quest, the circles among them.
 
 **32.8 Tests.** `node relay/test.mjs --bench` (*bench rooms: ...*, five steps): the endpoint off without `--bench`, its
 password, method and body checks, the three main-site refusals; a room made marked, not one of `avoid`, in none of
@@ -2601,8 +2603,9 @@ stories circle, both found by label and ok); (v295) each of the three `room cali
 before, *calibrate* once ready, lined up from its marks, the pointer's way giving back each spot within 10 mm (the spots
 go out through the head's pose and the floor and come back through the shell's own, so it proves the pointer and the
 presses, not where the spots lie in a real room), the spots and the marks 1.5 m apart, a head heard by the peer, no
-anchor made; each `by:'spots'` step `already: 'marks'`; both memory-only checks ok; every soft circle step up to job 2's
-arc and its `allHere` ok (the arc becoming hello is only listed); every picture of the plan taken, the soft ones too;
+anchor made; each `by:'spots'` step `already: 'marks'`; both memory-only checks ok; every soft circle step ok, job 2's
+arc and its `allHere` and (v296) the arc written over as a circle of hello among them, and that check by its label: story
+hello, at `all01`, the same session; every picture of the plan taken, the soft ones too;
 `saved` none after each of the three joins and no place line (*place*, *place taken*, *places fitted*) in any room
 step's log (job 1's first join among them) nor in the page's log (only since job 1's reload); the seeded places the same
 after both jobs (parsed: code, area, anchors, spots), the one with no room among them; no anchor made, none of the eight
@@ -2710,3 +2713,236 @@ memory-only too; the boot's sweep forgets such copies, but a code it swept stays
 (`BN.swept`). The guards keep `benchIs`, as R1's `storePlaces` does: a narrower test in these lines alone would let such a
 room make anchors whose place `storePlaces` then never stores. The owner's open questions, decided for now: the `by: 'spots'`
 fallback stays (bench mode's own room only), and every new step stays `soft` until one passing Quest run.
+
+## 33. A crowd on the bench (v296, December 2026)
+
+The owner, 6 December 2026: *yes we should test with 40 maybe even 60 to be sure, event with 40 is planned soon*. Until
+now a room had been tried with four people at most (the smoke test's pretend headsets), and `docs/agents/shared-rooms.md`
+listed ten or more as untested. v296 lets a bench room (section 32) hold a **crowd**: up to 64 pretend people that the
+relay itself plays, so the headset on the bench gets what that many real headsets would send it (a members list with
+their names and colours, and each one's presence 15 times a second) while it sends nothing more itself. What it measures
+is the headset's side: what drawing, posing and hearing 20, 40 or 60 people costs a frame. The relay's own side is
+`relay/load.mjs` (33.8). `FORMAT` stays `networks-64`: no room key and no `state()` changes shape, and the crowd is
+members and presences only.
+
+**33.1 Who plays it.** The relay (`relay/crowd.mjs`, the people; `relay/server.mjs` `crowdMsg`, `crowdTick`, `crowdStop`),
+not sockets: the page could open 40 sockets of its own, but each would be measured with the headset (their sending, the
+relay's 40 x 39 x 15 echoes back into the same page) and one socket announcing many people loses all but 60 messages a
+second (`FX_RATE`). Only in a bench room, only from its peer (`bench-<hs>`, the job's own second member), only on a relay
+with `--bench`: from anyone else, in an ordinary room, or on a relay without `--bench` (an older relay too) a crowd
+message answers as any unknown message does, `{ t: 'error', code: 'bad', text: 'bad message: unknown t "crowd"' }`.
+
+**33.2 The message.** The peer sends `{ t: 'crowd', cid, n, life, at, yaw, st, mine, walk, here, layout, seed }`
+(`parseCrowd`): `n` 0 to 64 (`CROWD_MAX`), `life` 10 to 600 s (600), `at` `[x, z]` the circle's centre (the floor's
+metres, -100 to 100; `[0, 0]`), `yaw` radians (a three.js camera's: it looks along `(-sin yaw, 0, -cos yaw)`; 0), `st` the
+headset's circle (`''`), `mine`, `walk`, `here` shares 0 to 1 (1, 0.3, 0), `layout` `front` or `ring` (`front`), `seed` 0
+to 999999 (1), `cid` a short string or a number. Each message says the whole crowd: a field not given takes its default,
+never the one before. A bad one is refused with its `cid` (cut to 32 characters): `{ t: 'error', code: 'bad', cid, text:
+'bad crowd: <the field>' }`, nothing started or changed.
+
+The answer: `{ t: 'crowd', cid, on: true, n, stats }` (`stats` null for a new crowd; for a change, the stretch before it).
+A change keeps the crowd's clock and the first people's phases, so ids 1 to n stay and nobody jumps but by the new
+settings; its life starts again. `n: 0` stops it: `{ t: 'crowd', cid, on: false, n: 0, why: 'stopped', stats }` (`stats`
+null when there was none). It also ends by itself, the peer told `{ t: 'crowd', on: false, n: 0, why: 'time', stats }`
+when its life runs out, and silently when the peer leaves (`gone`: the job's end closes the peer, so a job never leaves a
+crowd behind, nor does a reload: `room keep` closes the peer too) or the room goes (`room gone`: `--bench-life`,
+`--bench-expire`, a restart; a crowd is never in the keep file). A peer that comes back on a new socket under its id while
+the old one hangs on (the relay's *same page again*: the new socket wins, the old one closed 4008) is the same member, so
+its crowd plays on and ends when that member leaves. Every start, change and end tells the room's members the new list.
+No socket joins a bench room under a `crowd-` id (`{ t: 'error', code: 'bad' }`, closed 4000): those are the crowd's.
+
+The members: `crowd-01` to `crowd-64` (`idOf`), named `Crowd 01` and so on, a colour of twelve by turns, `kind` `vr` and
+`ar` by turns (`ar` for those `here`), `here` as their share says, the room's version, `since` the crowd's start (as the
+relay's `pub()` has them, no `out`). Their presence (`crowdPose`, about 300 bytes of JSON, a headset's about 400):
+`{ t: 'fx', k: 'p.crowd-NN', v: { st, head, hands, g, sp: '', al: '', ts }, by: 'crowd-NN' }`, the head and the two
+grips `[x, y, z, qx, qy, qz, qw]`, the two rays `[ox, oy, oz, dx, dy, dz, len]`, `ts` on the relay's clock (the page's
+`now()`), so the page smooths them as any (`bufPush`); no `bv` and no `lu` (no version note, no line-up notes), `sp` and
+`al` empty (never *lined up here*). The timer runs every 10 ms and sends each person every 66.7 ms, phases spread by the
+golden ratio, a late tick making up none and keeping each phase (`nextAt`: the first time after now on the person's own
+phase; until the review a late tick put everyone on one phase for good, the whole crowd then going in one tick); each
+presence is framed once and written to every member but the peer (`Ws.later`, the cork), none made while nobody else is
+there, passed by for a member more than 64 KB behind (`PRES_BACKLOG`), as the relay passes by a real headset's presence,
+and counted in that member's own *passed by N presence fx* line too. The peer never hears the crowd.
+
+The people (`roleOf`, `placeOf`, `crowdPose`; a pure function of the settings, the person and the time, so the same seed
+repeats exactly): the first `round(n * mine)` stand at `st` (*mine*), the rest in three groups at `crowd-a`, `crowd-b`,
+`crowd-c` (circles nobody has), each a ring of 0.9 to 1.5 m round a centre 7 m off at -40, 0 and +40 degrees of the
+heading. `walk` and `here` are spread by turns (person i is one of `round(n * share)`). `front`: rows 0.8 m apart from
+1.6 m, at least 0.7 m apart along a row, within 50 degrees each side of the heading, each row filled from its middle
+out (4, 6 and 8 people in the first three rows, two more each row after: 40 in five rows out to 4.8 m, 60 and 64 in
+seven out to 6.4 m), 0.15 m of jitter each way; `ring`: round the circle at 1.4
+to 3 m, so about a third in view. A stander faces the centre within 25 degrees, wanders slowly (8 degrees), sways a
+centimetre, and points now and then (every 6 to 10 s, one hand by turns, for 2 to 3 s: the grip raised, the ray 2.5 m).
+A walker goes round an ellipse of 1.2 x 0.4 m about its spot, the long way along its row (front, the other circles), or
+round the ring at its radius, at 0.4 to 0.9 m/s (under 1 m/s with the sway), its head bobbing 1.5 cm at 1.8 Hz and its
+arms swinging at 0.9 Hz. Eyes at 1.55 to 1.80 m, the room's floor at 0 (lined up).
+
+The relay's figures (`crowdStats`, a stretch from one answer to the next): `sec`, `n`, `frames` (presences made, only
+while a member but the peer was there), `members` (those written to), `sent`, `bytes` and `skipped` (each member's: sent
+and passed by, so `sent + skipped` is `frames` at most, give or take the rounding), `kbps` (KB a second a member),
+`skippedAll` (all members' passed by), `cpuMs` and `cpuPct` (the relay process's CPU over the stretch, all of it, user and
+system, not the crowd's alone: % of one core), `genMs` (the crowd's own time), `lagMax` and `lagP95` (the timer's lateness,
+ms). The log: `<code> crowd of N (bench[, changed])` and `<code> crowd ended (<why>): N presences, X MB, K passed by, cpu M
+ms` (K all members'). `GET /api/bench` (the password) adds `crowds` (`[{ hs, n, layout, mine, walk, here, sec, left,
+frames, skipped }]`, `skipped` all members', never the room's code) and `cpu` (`{ ms, up, rss }`: the relay's user and
+system ms since it started, its uptime in ms and its memory in MB).
+
+**33.3 The steps** (`relay/bench.mjs` `PEER_DO.crowd`, `ROOM_DO.people`; `bench.js`).
+- `peer crowd` (`n` required, 0 to 64; `life` 10 to 600; `mine`, `walk`, `here` 0 to 1; `layout` `front` or `ring`;
+  `seed` 0 to 999999; `sec` 1 to 60, 15: each wait's). The peer in this job's bench room, else it fails. With `n` above
+  0 it waits (`sec`) for the headset's presence with a head, as the peer hears it, at most 2 s old: the crowd stands round
+  that head (`at` its x and z, `yaw` its heading) and at the page's own live circle (`HOST.collab.live()`, the one it
+  draws people against; the presence's `st` only when there is none: right after `peer at` and `room wait story` a
+  presence could still name the circle before, and the crowd test's second job then drew none of its ten). Then the
+  message (`cid` `c<k>`), the relay's answer within 10 s, and the page's members list holding exactly `n` of the crowd
+  (`sec`; not their drawing: the next `measure` catches the first bodies coming). Its limit is `sec` x 2 + 20 s. Out: `n`,
+  `layout`, `mine`, `walk`, `here`, `seed`, `at`, `yaw`, `st`, `stHeard`, `age` (ms), `members`, `crowd`, `ms`, `stats`
+  (33.2, the stretch before; for a crowd that ended by itself before the step, the figures its end carried) and `ended`
+  (that end's why, else null). Refused: *the relay refused the crowd: bad (a relay before v296 knows no crowd)*.
+- `room people` (`sec` 1 to 30, 5): `sec` seconds in this job's bench room with the tick's profile on (`HOST.collab.prf`,
+  section 27's), outside any `measure` (the profile's marks cost a little). Out: `members`, `crowd` (listed), `heard` (a
+  head in the last 2 s, `HOST.collab.persons()`), `drawn` (`HOST.collab.peopleDrawn()`, the last frame: `shown` at this
+  circle or everyone, `heads`, `hands`, `dots`, `rays` and `signs` as instances, `bodies` posed in place of a head (those
+  out of view counted, never drawn), `unsigned` (no atlas slot), `pres`, `cap`, `slots`, `age`: ms since that frame, null
+  before any; the overlay draws only in a session, lined up, so past that the counts are old ones), `bodies` (`on`, `ready`,
+  `drawing`, and bodies.js's `n`, `cap`, `calls`, `tris`, `haloTris`), `prf` (`frames`, `sec`, `tick` and `marked` ms a
+  frame, the eight dearest steps, and `rx`: the relay's messages this page handled outside the frame, `n`, `ms`,
+  `perSec`, `msPerSec`, `kbPerSec`), `cards` and `state`. Its limit is `sec` + 15 s. It fails, *the crowd ended by itself
+  (time)*, when the relay ended the crowd on its own (its life, or the room) before or while it reads, rather than reading
+  nobody.
+- Two settings the bench borrows (section 6): `people` (`collabPeople`: People, everyone or this circle, `HOST.collab
+  .seeAll`) and `bodies` (`collabBodies`: Bodies, `HOST.collab.bodies`), each given back at the job's end.
+
+**33.4 The caps (v296).** The owner's decision: every cap 64. `shared.js` `PPL.cap` 64 (heads, signs, and twice that in
+hands, dots and rays; 48 before); the signs' atlas 8 x 8 slots of 256 x 64 (2048 x 512, 1.6 % more bytes than v137's 4 x 8
+of 384 x 84, so no bigger upload as a name changes), each name tag (384 x 84) drawn at 256 x 56 in its slot (two thirds
+of its pixels each way, the sign's size in the room unchanged; 32 slots before, so at 40 people 8 went unsigned);
+`bodies.js` `CAP` 65 (the 64 and your own; 49 before): its bones' texture 70 x 65 texels of four floats at most, of
+which a frame sends only the rows in use, a multiple of 16 (`endOf`: 17 KB for up to 16 bodies, 35, 53 and 71 KB for up
+to 32, 48 and 65; until the review the whole texture every frame, 54 KB before v296 and 71 KB after, whatever the
+count). Nobody past the caps is drawn: a body with no room left is a head the next frame; a person with no atlas slot has
+no sign (`room people`'s `unsigned`). At the edge: 64 crowd people and a peer that sent a presence of its own would be 65
+others, one of them undrawn; the peer sends none and the plan stops at 60, so `peer crowd n 64` draws all 64. The signs'
+smaller pictures stay for every room, small ones too (the review asked whether to keep 384 x 84 up to 32 people): the
+brief kept the atlas's bytes, a sign 0.3 m wide is 256 pixels across, about what a Quest 3's display resolves of it from
+1.6 m (the front row) and more than it resolves from 2 m, and two sizes would mean a second way to draw the atlas; the
+Quest's pictures decide.
+
+**33.5 The plan** `bench/plans/crowd.json`: `node tools/bench/bench.mjs run crowd`, by hand only (room and peer steps:
+`need: 'ar'`, `view: 'asis'`, never automatic), one job of 56 steps, about 8 minutes, `limit` 900, `ttl` 1800, `with`
+`{ occl: 'off', auto: false, hz: 120, fps: false, fov: 'story', bodies: true, people: false, cards: 'fixed' }` (bodies
+on, People: this circle, names as signs). Set-up (1 to 13): `report`; `room home`; `room wait idle`; `peer make`; `room
+join all:false`; `room wait welcomed`; `room calibrate` (the hand, soft), `room calibrate by:'spots'` (soft); `room wait
+aligned` (hard: nobody is drawn in a room that is not lined up); `peer at hello c1`; `room wait story`; `room check {
+story: 'hello', mine: 'c1' }`; `wait 5`. The stretches, each `measure 20` but the arrival:
+
+| Steps | Crowd | Measured |
+| --- | --- | --- |
+| 14, 15 | none | *0 people: hello at its circle*, `pic` |
+| 16 to 20 | `peer crowd n 40` front, mine 1, walk 0.3, here 0, seed 1 | *arrival: 40 bodies come in* (10 s), `room people`, `pic`, *40 at my circle, in view, bodies* |
+| 21 to 25 | the same, `set bodies false`, `wait 3` | *40, heads and hands*, `pic`, `set bodies true` |
+| 26 to 29 | `peer crowd n 40 ring`, `wait 3`, `room people` | *40 round the circle* (about a third in view) |
+| 30 to 32 | `peer crowd n 40` front, mine 0.25, `wait 3` | *10 at my circle, 30 at others* (the 30 heard, not drawn) |
+| 33 to 38 | `peer crowd n 40` front, here 1, `wait 3`, `room people`, `room state` | *40 here (AR: rays, dots, signs)*, `pic` |
+| 39 to 41 | `peer crowd n 20`, `wait 3` | *20 at my circle, bodies* |
+| 42 to 46 | `peer crowd n 60` front, `wait 3`, `room people` | *60 at my circle, in view, bodies*, `pic` |
+| 47 to 50 | `peer crowd n 60 ring`, `wait 3`, `room people` | *60 round the circle* |
+| 51 to 53 | `peer crowd n 0` (the last stretch's relay figures), `wait 5` | *0 people again* (drift and heat) |
+
+Then `peer clear`, `room leave`, `room clean`. Every picture is soft. *How many at most* is the largest of 20, 40 and 60
+whose p95 stays under 8.33 ms at 120 Hz, read with the adb helper's GPU and CPU rows.
+
+`show` (and `run`'s `--md`) prints the crowd's table under *Measured* (`tools/bench/cmd/show.mjs` `crowdMd`, once a
+record with a `peer crowd`): a row a `measure` with the crowd it ran beside (the last `peer crowd` before it: people,
+layout, mine, here) and Bodies then, what was drawn (the last `room people` since that crowd: shown, as bodies, signs;
+`-` where none ran), mean, p95, missed a second, calls, triangles, the headset's GPU and CPU % (adb, VrApi, by step), `rx`
+ms a second, and the relay's CPU %, KB a second a member and presences passed by for the stretch (the next `peer
+crowd`'s answer: the whole stretch to it, its waits and `room people` too). The steps' table reads each `peer crowd` and
+`room people` in a line (`crowdLine`).
+
+**33.6 Tests.** `node relay/test.mjs --bench` (*bench crowd: ...*, nine steps): `relay/crowd.mjs` on its own (each field's
+refusal, the defaults, the same presence and list for the same settings, 64 ids, here's share, every presence of 64 in
+both layouts and both `mine`s at four times in its band and shape: mine in front 0.8 to 7.5 m and within 75 degrees, the
+ring 1.3 to 3.1 m, the other circles 5 to 9 m, eyes 1.5 to 1.85 m, unit quaternions, walkers under 1 m/s, a presence
+under 400 bytes; `nextAt` on time and after a 300 ms stall: the next after now on each person's own phase, the 40 still
+spread); on a relay with `--bench`: the page's own socket, the peer's id in an ordinary room and a relay without
+`--bench` all answered unknown t, n 65, an unknown field and a bad layout refused with their `cid`, a `cid` of 100
+characters echoed cut to 32, a socket joining as `crowd-01` refused (closed 4000), nothing started; a crowd of 40
+answered on, the page's list 42 (named, coloured, ar or vr, the room's version), each of the 40 at 15 a second over 4 s by
+the presences' `ts` (the mean 14.5 to 15.5, each 13.5 to 16.5: a drift to 14.3 fails), spread over the period (under a
+fifth sent in ticks of more than 12, where one phase would be 40 a tick), a presence's shape (`by`, `st`, head, hands,
+grips, `ts` within 2 s, no `bv` or `lu`), none to the peer, `GET /api/bench`'s `crowds` (no code) and `cpu`; a change to
+10 in a ring (the stretch's figures: frames, one member, all sent, none passed by; its CPU above 0, within what `GET
+/api/bench`'s `cpu` saw round it and matching its %; the list `crowd-01` to `crowd-10`; only those heard), `n: 0` (off,
+stopped, its figures; the list back to two; no more presences), `n: 0` with none (off, no figures), the log's three lines
+and no password; a member that stops reading (a raw socket paused after its welcome, its buffers filled by twenty 200 KB
+writes): presences passed by in `GET /api/bench`, the page that reads still hearing all 64, the stretch's two members,
+`skippedAll` and each member's `skipped`, `sent + skipped` within `frames`, the end line's passed by and the member's own
+*passed by ... for slow1* line; the peer back on a new socket under its id (the old one closed 4008, the crowd still
+playing to the page); the peer gone (the list told, `crowd ended (gone)`); a life of 10 s (off by itself, `time`, its
+figures; the list told); `--bench-life 3` (the room closed 4004, the crowd ended with it); `relay/load.mjs` with 4
+clients for 2 s (exit 0, 40 to 50 presences a second a client, none passed by, its row and JSON); the steps' fields (11 bad `peer crowd`s,
+`at` and `st` among them: the page decides where, two bad `room people`s) refused, `bench/plans/crowd.json` taken (0, 20,
+40 and 60 people, bodies on, People: this circle) and refused as an automatic plan.
+`node tools/bench/test.mjs --only crowd` (about 3 minutes; a relay of its own with `--bench`; one pretend Quest in AR off
+the origin, its saved anchors pretended, peer to peer off): `bench/plans/crowd.json` as shipped through `bench.mjs run`,
+its measures and `room people` cut to 2 s and its waits to 1 s: all 56 steps run, every hard one ok (the pretend Quest's
+soft failures listed); each `peer crowd`'s list holding the crowd and the room's two; the first crowd at `c1`, round a
+head at most 2 s old; each later one answering its stretch (sent above 0, sent and passed by within the frames made);
+each `room people`: all of the crowd heard, shown and signed (none unsigned, the caps 64, a frame's `age`), as bodies once ready or heads, *here* as rays, dots and
+signs only, the profile and `rx` filled; 60 in front: 60 bodies posed; every stretch measured; `show`'s crowd table a row
+a stretch; no crowd on the relay after the job; the three settings as before; the plan's pictures saved with the test's
+own (`--shots`). Then a second job (Bodies off, People: this circle, `cards` fixed): mine 0.25 of 40, 40 listed and come
+(`pres`) and 10 drawn (heads, signs; not `heard`, a head in the last 2 s, which a page still behind its socket after the
+first job's 60 bodies read as none in a review's run); People: all, 40 heads, 80 hands, 40 signs; 64 all walking round the ring: 64 heads, 64 signs, none
+unsigned, 128 rays; the job ending with its crowd on: gone with the peer (`crowd ended (gone)`); the settings given back.
+A software GPU's frame figures say nothing of a Quest's, so only counts are checked. Found on the first run: the second
+job's ten were drawn as none, the crowd standing at the circle its presence named a moment before (now the page's live
+circle, 33.3); and at 60 bodies the pretend page fell behind its socket (a picture took 18 s and timed out), and the relay
+passed by up to 21,519 presences in that stretch (2,543 and 7,583 on other runs; none at 40 or below): the backlog rule
+doing its job for a page too busy to read, as it would for a Quest. Found by the review (v296): the stagger lost for good
+after one late tick; the backlog path, the CPU figure and `relay/load.mjs` untested; `sent + skipped === frames` false while
+the page's socket was closing (frames were made for nobody); the second job's `heard` read on a page behind its socket;
+`room people` reading an ended crowd as nobody; the bones' texture sent whole in small rooms. Each is fixed above.
+
+**33.7 What it cannot show.** Real people (how they move, crowd round, block the view), headsets that are worn (each of
+40 real ones also sends its own presence and draws the others: here one headset draws and the relay sends), 40 headsets
+on one Wi-Fi access point (here one headset's one connection), the presences' real size (about 300 bytes here, about 400
+from a Quest: `bv`, `lu`), talk and sound, the others' menus shared, a shared space, the owner's own body among them, an
+event's length (the plan is 8 minutes; heat over an hour is not seen), and a crowd across a reload (none survives one).
+Untested until the first run on the Quest: everything of 33.5's figures, and whether the signs at two thirds of their
+pixels read well there.
+
+**33.8 The relay under load** (`relay/load.mjs`, the cloud only: `node relay/load.mjs [--n 10,20,40,60,80] [--sec 10]
+[--warm 3] [--workers k] [--json file]`). The relay's presence path was built for about 30 headsets (v219: `broadcast`,
+`PRES_BACKLOG`, the 20 ms cork); this tries that design at 10 to 80 with real sockets: a relay of its own on this machine
+(`--bench` and a random password, for `GET /api/bench`'s `cpu`), one ordinary room per n, n WebSocket clients in worker
+threads (cores - 2), each a member that says hello and sends its presence 15 times a second from `relay/crowd.mjs`'s
+people (the ring, so any n has a place), every client hearing every other. After 3 s of warm-up, 10 s measured: the
+relay's CPU (its own process, user and system) and memory, each client's messages, KB and presences a second, the lowest
+client, the presences missing against what the others sent, the relay's own *passed by* lines, the delay from a
+presence's `ts` to its arrival (one in eight, the same clock), and the clients' own CPU (all their threads; near their
+cores' worth it would say the clients, not the relay, set the limit). The password goes to the relay in its environment
+(`COLLAB_TOKEN`), never on its command line; the script ends the relay it started and removes its own notes folder, so
+whoever runs it (an agent too) has nothing to stop or clean up. `node relay/test.mjs --bench` runs it for 2 s with 4
+clients.
+
+Run once, 6 December 2026, on the cloud machine (4 cores, Intel Xeon at 2.30 GHz, Node v22.23.5, loopback, no TLS, 2
+worker threads):
+
+| n | relay CPU, % of a core | relay MB | each client: messages/s | KB/s | presences/s (of) | missing % | passed by | delay p50 / p95 / max, ms | clients' CPU % |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10 | 2.8 | 57 | 135.3 | 43.8 | 135.3 (135) | -0.2 | 0 | 14 / 21 / 22 | 6.3 |
+| 20 | 2.3 | 59 | 285.1 | 92.0 | 285.1 (285) | 0.0 | 0 | 12 / 21 / 25 | 5.6 |
+| 40 | 3.5 | 63 | 584.1 | 188.2 | 584.1 (585) | 0.1 | 0 | 11 / 21 / 22 | 8.6 |
+| 60 | 4.5 | 68 | 884.5 | 285.2 | 884.5 (885) | 0.1 | 0 | 11 / 21 / 25 | 13.3 |
+| 80 | 6.7 | 75 | 1184.7 | 381.7 | 1184.7 (1185) | -0.1 | 0 | 12 / 22 / 27 | 20.1 |
+
+At 80 members the relay sends 80 x 79 x 15 = 94,800 presences a second (30 MB a second) on 7 % of one core: each
+presence is framed once and the cork sends each member's tick in one write. Nothing was passed by and every client heard
+all but the window's edges (the negative *missing*: messages in flight as the window opened). The delay is the cork's
+(a tick's messages held up to 20 ms to leave in one packet: about 10 ms on average, 20 at most, the same at every n; the
+`ts` is taken as a client sends, so the clients' 5 ms timer adds nothing to it). So the relay's design holds well past its 30: at the event's 40
+it used 3.5 % of a core here. Not shown: the test place's machine (Coolify behind its proxy, with TLS: its proxy's CPU
+and per-connection buffers are not measured), real Wi-Fi, a headset that falls behind (the crowd test shows the backlog
+rule doing that), and presences of a Quest's real size.

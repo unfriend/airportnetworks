@@ -18,7 +18,7 @@ import { budgetJob, budgetMd, budgetWrite, budgetStale, readBase, BASE } from '.
 import { replayJob, replayMd, noteOk } from './cmd/replay.mjs';
 import { checksCmd } from './cmd/checks.mjs';
 import { overlayCmd, overlayLine } from './cmd/overlay.mjs';
-import { traceLine, traceMd, recordLine, recordMd, phoneMd } from './cmd/show.mjs';
+import { traceLine, traceMd, recordLine, recordMd, phoneMd, crowdLine, crowdMd } from './cmd/show.mjs';
 
 const NOSCRIPTS = 'This relay runs no scripts: a script step needs a relay started with --bench-scripts (relay/README.md; never the main site\'s relay).';
 const NOBODY = 'No headset is listening: put bench mode on at the headset (developer mode, Debug tab).';
@@ -111,7 +111,8 @@ function figures(s) {
     case 'replay': return o.story ? `${o.story} ${o.fpSame === false ? '(fingerprint NOT as recorded)' : '(as recorded)'}; ${o.same ? 'same state' : 'state DIFFERS'}${o.err ? `; ${cell(o.err.mm)} mm, ${cell(o.err.deg)} degrees` : ''}` : '';
     case 'trace': return traceLine(o);
     case 'record': return recordLine(o);
-    case 'room': case 'peer': return roomLine(s.cmd, o);
+    // (v296, SPEC 33.5: a crowd's and room people's own figures)
+    case 'room': case 'peer': return o.do === 'crowd' || o.do === 'people' ? crowdLine(o) : roomLine(s.cmd, o);
     default: return s.out ? JSON.stringify(s.out).slice(0, 120) : '';
   }
 }
@@ -162,6 +163,8 @@ function showMd(r) {
     for (const sg of segs) { const g = sg[1], f = []; if (g.view && !g.view.applied) f.push('AS IS'); if (moved(g)) f.push('MOVED'); if (occl(g)) f.push('NOT COMPARABLE'); if (f.length) sg[0] += ' ' + f.join(' '); }
     const bare = l => l.replace(/( AS IS| MOVED| NOT COMPARABLE)+$/, '');
     if (segs.length) L.push('', '## Measured', '', table(SEGCOLS, segs.map(([l, g]) => segRow(l, g))));
+    const cr = crowdMd(r);   // (v296, SPEC 33.5)
+    if (cr) L.push('', cr);
     const asis = segs.filter(([, g]) => g.view && !g.view.applied);
     if (asis.length) L.push('', `Measured as is (no fixed view: what was in sight depended on how the headset lay): ${asis.map(([l]) => bare(l)).join(', ')}.`);
     const mv = segs.filter(([, g]) => moved(g));

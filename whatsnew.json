@@ -1,19 +1,21 @@
 {
-  "version": "networks-v295",
+  "version": "networks-v296",
   "date": "2026-12-06",
   "new": [
-    "The headset bench can now line up its own test room: a pretend hand touches two spots on the floor and pulls the trigger on each, as you do when you calibrate.",
-    "If the pretend hand does not line the room up, the bench can hand the same two spots to the calibration directly.",
-    "A calibration in a bench room stays in memory only: it keeps no place, makes no anchor and never thins out your own rooms' places.",
-    "The test place now sends a file that did not change as unchanged after an update, so updates fetch less and the studio opens faster after one."
+    "The headset bench can now fill its test room with up to 64 pretend people, to see how a headset copes with a crowd before the event with 40.",
+    "The pretend people stand in front of you or round your circle; some walk about, some point, and each has a name sign.",
+    "A shared room now draws up to 64 other people, with their bodies and name signs. Until now it was 48 people and 32 signs.",
+    "To fit 64 names, each name sign is drawn with a little less detail. It stays the same size.",
+    "The bench's room test now turns the All stories arc into a circle the way the app does.",
+    "In a room with only a few people, their bodies now take a little less work each frame."
   ],
   "test": [
-    "Calibrate in an ordinary shared room as before: the orange crosses sit on your two spots, and the place is still there next time.",
-    "Your other rooms' places and anchors are unchanged after the bench has used the headset."
+    "In a shared room with a few people, the name signs over their heads are still easy to read.",
+    "The others' bodies, heads and hands look as before."
   ],
   "untested": [
-    "The pretend hand's presses on a real Quest have not been tried yet: the bench's first run with this version will show them.",
-    "The faster updates are untested on the test place: this update itself still fetches every file once more, and only the ones after it should fetch just what changed.",
+    "Nobody has run the crowd on a Quest yet: its first run will show how many people a headset can draw at full speed.",
+    "A room with more than four real headsets has still never been tried.",
     "Nobody has worn a headset with this version yet.",
     "No sounds changed."
   ]
