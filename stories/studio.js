@@ -19825,9 +19825,9 @@ function normDnet(x, P, has, name, one) {
   const q = has('q') ? quatOf(x.q) : [0, 0, 0, 1], src = typeof x.src === 'string' ? x.src.replace(/\/+$/, '') : '';
   if (!q || (has('w') && !fin(x.w)) || !okFile(src) || src.length > 160) return null;
   const r = { name: name('Data network'), p: P, q, w: has('w') ? r2(clamp(x.w, 0.2, DN_WMAX)) : 2, src, look: one('look', DN_LOOKS, 'pictures') };
-  if (x.links != null) r.links = Number.isInteger(x.links) && x.links >= 0 ? Math.min(x.links, DRAW.linksMax) : null;
-  for (const k of ['size', 'color', 'label', 'lay']) if (x[k] != null) r[k] = dnCol(x[k]);
-  if (x.sync != null) r.sync = x.sync === 'own' ? 'own' : null;
+  if (Number.isInteger(x.links) && x.links >= 0) r.links = Math.min(x.links, DRAW.linksMax);
+  for (const k of ['size', 'color', 'label', 'lay']) if (dnCol(x[k])) r[k] = x[k];
+  if (x.sync === 'own') r.sync = 'own';
   return lockOf(x, showsOf(x, r));
 }
 const dnOwn = it => it.rec.sync === 'own';
@@ -27062,7 +27062,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '6450df77aa93c511';
+const STUDIO_BUILD = 'cc07b952dfa27180';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
