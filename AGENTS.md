@@ -74,7 +74,9 @@ The files an agent needs before it knows where to look; every file and folder is
 - `tools/engine/` - the shared engine parts every built story pastes (`//#use`), and `kit.js`.
 - `tools/studio/` - the studio's sources (engine parts, sets, `vendor/` never edited, the build, the converter,
   test scenes, the example scenes' generators); `examples/` - generated example scenes.
-- `tools/packages/` - the package contract (`SPEC.md`), `scan.mjs`, `check.mjs`, `publish.mjs`, `template/`.
+- `tools/packages/` - the package contract (`SPEC.md`), the author's guide (`AUTHORING.md`: from nothing to a published
+  story) and the drawing rules (`DRAWING.md`: what a Quest 3 draws in 8.33 ms, every number with its source), `scan.mjs`,
+  `check.mjs`, `publish.mjs`, `template/`.
 - `tools/docs/` - `toc.mjs` (the detail files' tables of contents) and `kept.mjs` (proves a restructured doc lost
   no sentence).
 - `tools/` - the tests (`smoke.mjs`, `smoke-all.mjs` block by block, `collab.mjs`, `audio.mjs`, `live.mjs`,
