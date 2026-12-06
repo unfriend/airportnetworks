@@ -333,7 +333,7 @@ export const codeTag = code => ({ bytes: Buffer.byteLength(String(code)), sha: c
 // a job's row in the listing (a script step's code only as its length and hash: GET /api/bench/jobs/<id> gives the text)
 export const summary = r => {
   const sc = (r.steps || []).map((s, i) => (s && s.cmd === 'script' ? { i, ...codeTag(s.code) } : null)).filter(Boolean);
-  return { id: r.id, label: r.label, state: r.state, why: r.why || '', at: r.at, ended: r.ended || 0, hs: r.hs || '', steps: r.steps.length, ok: r.result ? !!r.result.ok : null, from: r.from, to: r.to, need: r.need, ...(r.to === 'adb' ? { kind: r.kind || 'quest' } : {}), ...(sc.length ? { scripts: sc } : {}) };
+  return { id: r.id, label: r.label, state: r.state, why: r.why || '', at: r.at, ended: r.ended || 0, hs: r.hs || '', steps: r.steps.length, ok: r.result ? !!r.result.ok : null, from: r.from, to: r.to, need: r.need, ...(r.to === 'adb' ? { kind: r.kind || 'quest' } : {}), ...(sc.length ? { scripts: sc } : {}), ...(r.lost ? { lost: true } : {}) };
 };
 // the bytes a job keeps: its pictures, device screenshots, result and helper's lines (rb and ab: their JSON's length,
 // stamped as they are posted)
@@ -364,6 +364,19 @@ export function fits(r, ask) {
 // the queue's order (v240): a job from the cloud is handed out before any queued job from 'auto' (a headset's own plan after
 // an update), whatever was asked first; otherwise first in, first out (by the ms it was asked: an id names only its second)
 export const order = (a, b) => ((a.from === 'auto') - (b.from === 'auto')) || ((+a.at || 0) - (+b.at || 0)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+// (SPEC 34.3) a page job running for a headset whose page asks for work again: lost, failed at once with LOST_WHY. A page
+// asks only while it runs no job (bench.js's loop waits for its job's end, the result's post included), so the page that
+// took the job (its boot, the ms on the headset's clock it was loaded, named in its asks) asking again has dropped it: the
+// result's post failed while the relay restarted. Another page of the headset (a reload: its boot later) only once the
+// job has had no word for LOST_MS (its page posts progress every 10 s), so a second tab still running it is never cut. A
+// page that names no boot (from before this) never, as before: the sweep's limit and a minute still end such a job
+export const LOST_MS = 30000, LOST_WHY = 'lost: the headset dropped it (a reload or a relay restart), no step failed';
+export function lost(r, boot, now) {
+  if (!r || r.state !== 'running' || r.to !== 'page' || r.cancel || !(boot > 0)) return false;
+  if (r.boot === boot) return true;
+  return now - Math.max(+r.taken || 0, (r.progress && +r.progress.at) || 0) > LOST_MS;
+}
 
 // ---- the stores: a folder, an R2 bucket under a prefix, or memory (a relay that keeps no notes). Each keeps whole files
 // under the job's id: be.ids(), be.put(id, name, buf), be.get(id, name), be.del(id)

@@ -224,6 +224,11 @@ refused 403. `/api/ping` says `benchScripts: true|false`, `GET /api/bench` says 
 length and a short hash, never its text (`GET /api/bench/jobs/<id>` gives the text); no log line holds the code, and the
 code counts in the 64 KB job limit.
 
+**Lost jobs** (step 1c, `tools/bench/SPEC.md` 34.3): a page names its boot in every ask (`GET /api/bench/next?...&boot=`),
+and a page job still `running` for a headset whose page asks again is `failed` at once with `lost: true` (*lost: the headset
+dropped it (a reload or a relay restart), no step failed*; log line `bench job <id> lost <ms>`): asked by the page that
+took it, or by another page of the headset once the job has had no word for 30 s. A page that names no boot cuts nothing.
+
 **The shorter loop** (30 November 2026, `tools/bench/SPEC.md` 21 to 29) adds, on a relay with `--bench`: the page steps
 `ab`, `budget` and `replay`, the adb helper's `trace` and `record`, an adb job's `kind` (`quest`, the default, or `phone`:
 a job for no headset in particular goes only to a helper of its kind, which asks `GET /api/bench/next?role=adb&kind=...`;
