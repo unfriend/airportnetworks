@@ -894,7 +894,7 @@ const HOST = {
   list: (self.STORY_LIST || []).slice(), listRev: 0,
   // this shell's release (written by tools/release.mjs): n, the release whose shell files these are; id, their
   // fingerprint; format, the shared rooms' FORMAT. version.json says the same of the latest release
-  shell: { n: 300, id: 'e3831aea1f65aa73', format: 'networks-65' },
+  shell: { n: 301, id: '0c75eb77a3d048b7', format: 'networks-65' },
   factories: {}, loaded: {}, cur: null, curKey: null, busy: false, queued: '',
   renderer: null, session: null, mode: null, inputs: [], quiet: false,
   // the one renderer all stories draw with; its internal listeners belong to it, not to a story
@@ -4967,7 +4967,8 @@ HOST.openPicker = function () {
   HOST.setUrl(true, 'back');
   window.dispatchEvent(new Event('storypause'));
   HOST.reloadIfUpdated();
-  setTimeout(() => (pk.querySelector('.card.here') || pk.querySelector('.card')).focus(), 200);
+  // (v301) a picker with no card (a hidden package opened by itself, check.mjs --load) has nothing to focus
+  setTimeout(() => { const c = pk.querySelector('.card.here') || pk.querySelector('.card'); if (c) c.focus(); }, 200);
 };
 HOST.closePicker = function () {
   const pk = document.getElementById('picker');

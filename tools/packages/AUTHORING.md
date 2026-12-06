@@ -552,12 +552,10 @@ Playwright must be where Node finds it from the repository's folder: `npm i --no
 `node_modules` folder into the repository's folder. A new `git worktree` has no `node_modules` of its own. Without it,
 `--load` stops with *Cannot find package 'playwright'*.
 
-*A known fault (6 December 2026):* a package with `"list": "hidden"` fails `--load` with *TypeError: Cannot read
-properties of null (reading 'focus')* at `index.html` line 4970. The check's page holds only your package, a hidden one
-gives the Stories screen no card, and the screen's focus finds none. Until it is fixed, run the check with `"list":
-"experiments"` and set `"hidden"` back after it. `publish.mjs` runs the same check where Playwright is installed, so it
-stops on a hidden package too: publish with `PLAYWRIGHT_MODULE=none` before the command (it then says Playwright is not
-there and checks the code alone), or ask the maintainer.
+*Fixed in networks-v301:* until then a package with `"list": "hidden"` failed `--load` with *TypeError: Cannot read
+properties of null (reading 'focus')*: the check's page holds only your package, a hidden one gives the Stories screen no
+card, and the screen's focus found none. A shell older than v301 still does; there, run the check with `"list":
+"experiments"` and set `"hidden"` back after it.
 
 **Pictures.** `check.mjs --shots <dir>` keeps two for each page size: the story half way, and explore mode as it
 opens. For a moment of your choosing, open an address in headless Chromium: `#<key>&t=60` (the story at 60 s, paused)

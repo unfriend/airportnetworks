@@ -1,0 +1,15 @@
+{
+  "version": "networks-v301",
+  "date": "2026-12-06",
+  "new": [
+    "A small fix: the Stories screen no longer stumbles when it opens with no card to show, as happens with a hidden test story.",
+    "For story authors: a guide from nothing to a published story, and the drawing rules for a Quest 3 with every number's source."
+  ],
+  "test": [
+    "Opening the Stories screen and moving between stories works as before."
+  ],
+  "untested": [
+    "Nothing new to try in a headset.",
+    "No sounds changed."
+  ]
+}
