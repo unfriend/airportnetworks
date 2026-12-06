@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd|short]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT
 // and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -1225,6 +1225,103 @@ async function crowdRound() {
     if (RR.exitCode === null) RR.kill();
   }
 }
+// ------------------------------------------------------------ step 1c (SPEC 34): the short run after a new shell, the long run only
+// when the headset is quiet, one part at a time, the cloud first, once a shell; a newer shell's short run first; a lost job.
+// node tools/bench/test.mjs --only short runs this alone: a relay of its own, a page (no session) whose plans are stand-ins
+// (after.json: a report and a second's wait; benchplan=longtest: a page part and five opens of hello, so two parts of four
+// stories), the waits shortened (idle 1 s, the long run's quiet 10 s)
+async function shortRound() {
+  const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-'));
+  notesDirs.push(ND);
+  const RS = await relay(['--bench', '--token', PASS, '--notes', ND]);
+  const RB = `http://127.0.0.1:${RS.port}`, so = { relay: RB, timeout: 120 };
+  const api = (p, b) => fetch(RB + p, { method: b ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + PASS, ...(b ? { 'Content-Type': 'application/json' } : {}) }, body: b ? JSON.stringify(b) : undefined }).then(x => x.json());
+  const SHORTP = { v: 1, label: 'short test', need: 'page', limit: 120, steps: [{ cmd: 'report' }, { cmd: 'wait', sec: 1 }] };
+  const hello = [{ cmd: 'open', story: 'hello', soft: true }, { cmd: 'wait', sec: 1, soft: true }];
+  const LONGP = { v: 1, label: 'long test', need: 'page', limit: 300, page: [{ cmd: 'report' }], steps: [{ cmd: 'report' }, ...hello, ...hello, ...hello, ...hello, ...hello] };
+  const QUIET = 10000;
+  const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' });
+  // (what this page ran before: another shell)
+  await ctx.addInitScript(([origin, pass]) => { try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off'); localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999'); localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass })); if (!localStorage.getItem('benchSig')) localStorage.setItem('benchSig', JSON.stringify({ shell: 'old', pk: 'x' })); } catch (e) { /* blocked */ } }, [RB, PASS]);
+  await ctx.route('**/bench/plans/after.json*', route => route.fulfill({ json: SHORTP }));
+  await ctx.route('**/bench/plans/longtest.json*', route => route.fulfill({ json: LONGP }));
+  const sp = await ctx.newPage();
+  sp.on('pageerror', e => errors.push('short: page error: ' + (e.stack || e.message).slice(0, 300)));
+  sp.on('console', m => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push('short: console.error: ' + m.text().slice(0, 300)); });
+  await sp.goto(`${RB}/index.html#dev=on&bench=on&benchplan=longtest`);
+  const fast = () => sp.waitForFunction(() => typeof HOST !== 'undefined' && HOST.bench && HOST.bench.test, null, { timeout: 60000 }).then(() => sp.evaluate(q => HOST.bench.test({ idle: 1000, long: q, ask: 2 }), QUIET));
+  await fast();
+  const hs = await sp.evaluate(() => HOST.bench.state().hs);
+  // (every job of this headset as the relay lists it, polled; seen: the most of the long run's parts queued or running at once)
+  const rows = async () => (await api('/api/bench/jobs?limit=200')).jobs.filter(r => r.hs === hs);
+  let most = 0;
+  const watch = async (fn, sec, every = 250) => { for (let i = 0; i < sec * 1000 / every; i++) { const L = await rows(); most = Math.max(most, L.filter(r => /^long test/.test(r.label) && (r.state === 'queued' || r.state === 'running')).length); const v = fn(L); if (v) return v; await sleep(every); } return null; };
+  const rec = id => api('/api/bench/jobs/' + id);
+  // 1. a new shell: the short run, not the long one
+  const s1 = await watch(L => L.find(r => r.label === 'short test'), 60);
+  const at1 = await rows();
+  ok(s1 && s1.from === 'auto' && !at1.some(r => /^long test/.test(r.label)) && /^update: shell \d+$/.test((await rec(s1.id)).asked), 'a new shell: the short run (after.json) is posted, not the long plan (' + JSON.stringify(at1.map(r => r.label)) + ')');
+  const s1e = await watch(L => L.find(r => r.id === s1.id && r.state === 'done'), 60);
+  const lw = await sp.evaluate(() => HOST.bench.state().long);
+  ok(s1e && lw && lw.k === 0 && !lw.done && lw.plan === 'longtest', 'the short run done; the long run armed, waiting (' + JSON.stringify(lw) + ')');
+  // 2. the long run after the quiet: its page part first, then its parts one at a time
+  const p0 = await watch(L => L.find(r => r.label === 'long test (page part)'), 60);
+  const r0 = p0 ? await rec(p0.id) : {};
+  ok(p0 && r0.need === 'page' && r0.at - (await rec(s1.id)).ended >= QUIET - 1500 && /^idle: the long run after shell \d+$/.test(r0.asked), 'after the short run and ' + QUIET / 1000 + ' s quiet: the long run\'s page part (' + (p0 ? Math.round((r0.at - (await rec(s1.id)).ended) / 100) / 10 + ' s after, ' + r0.asked : 'none') + ')');
+  const p1 = await watch(L => L.find(r => r.label === 'long test (1 of 2)' && r.state === 'running'), 90, 100);
+  const r1a = p1 ? await rec(p1.id) : {}, r0e = p0 ? await rec(p0.id) : {};
+  ok(p1 && r0e.state === 'done' && r1a.at >= r0e.ended, 'its first part posted only after the page part ended (' + (p1 ? (r1a.at - r0e.ended) + ' ms after' : 'none') + ')');
+  // 3. a cloud job sent while part 1 runs goes before part 2, and the long run waits its quiet again after it
+  const cj = await api('/api/bench/jobs', { need: 'page', hs, label: 'cloud between', steps: [{ cmd: 'wait', sec: 2 }] });
+  const ce = await watch(L => L.find(r => r.id === cj.id && r.state === 'done'), 120);
+  const p2 = await watch(L => L.find(r => r.label === 'long test (2 of 2)'), 60);
+  const rc = await rec(cj.id), r1e = p1 ? await rec(p1.id) : {}, r2 = p2 ? await rec(p2.id) : {};
+  ok(ce && p2 && rc.taken >= r1e.ended && r2.at >= rc.ended + QUIET - 1500, 'a cloud job sent during part 1 runs before part 2, which waits ' + QUIET / 1000 + ' s quiet after it (' + JSON.stringify({ cloudAfterPart1: rc.taken - r1e.ended, part2AfterCloud: r2.at - rc.ended }) + ')');
+  await watch(L => L.find(r => r.id === (p2 && p2.id) && r.state !== 'queued' && r.state !== 'running'), 90);
+  ok(most === 1, 'never more than one part of the long run queued or running at once (' + most + ')');
+  // 4. at most once a shell: nothing more after another quiet, nor after a reload
+  await sleep(QUIET + 4000);
+  const longs = (await rows()).filter(r => /^long test/.test(r.label));
+  const ld = await sp.evaluate(() => ({ s: HOST.bench.state().long, kept: JSON.parse(localStorage.getItem('benchLong') || 'null') }));
+  ok(longs.length === 3 && ld.s && ld.s.done && ld.kept.k === 3 && ld.kept.of === 3, 'the long run posted once: three parts, done, nothing after another quiet (' + JSON.stringify({ n: longs.length, long: ld.s }) + ')');
+  await sp.reload();
+  await fast();
+  await sleep(QUIET + 4000);
+  ok((await rows()).filter(r => r.from === 'auto').length === 4, 'after a reload, the same shell: nothing posted again (' + (await rows()).filter(r => r.from === 'auto').length + ' automatic jobs)');
+  // 5. a newer shell supersedes a long run's queued part: cancelled, the new shell's short run first, its long run after its own quiet
+  await sp.evaluate(() => { const s = JSON.parse(localStorage.getItem('benchSig')); s.shell = 'old2'; localStorage.setItem('benchSig', JSON.stringify(s)); });
+  const s2 = await watch(L => L.find(r => r.label === 'short test' && r.id !== s1.id && r.state === 'done'), 60);
+  // (the page's asks held: what it posts next stays queued)
+  let held = true;
+  await ctx.route('**/api/bench/next*', async route => { if (!held) return route.fallback(); await sleep(1500); await route.fulfill({ status: 204, headers: { 'Cache-Control': 'no-store' }, body: '' }).catch(() => {}); });
+  const q0 = await watch(L => L.find(r => r.label === 'long test (page part)' && r.state === 'queued'), 60);
+  await sp.evaluate(() => { const s = JSON.parse(localStorage.getItem('benchSig')); s.shell = 'old3'; localStorage.setItem('benchSig', JSON.stringify(s)); });
+  const s3 = await watch(L => L.find(r => r.label === 'short test' && r.id !== s1.id && r.id !== (s2 && s2.id)), 60);
+  const q0r = q0 ? await rec(q0.id) : {}, s3r = s3 ? await rec(s3.id) : {};
+  const lk = await sp.evaluate(() => JSON.parse(localStorage.getItem('benchLong') || 'null'));
+  ok(s2 && q0 && s3 && q0r.state === 'cancelled' && s3r.at >= q0r.ended && lk && lk.k === 0 && !lk.done, 'a newer shell: the long run\'s queued part cancelled, the new short run posted, the long run armed afresh (' + JSON.stringify({ part: q0r.state, long: lk }) + ')');
+  held = false;
+  await ctx.unroute('**/api/bench/next*');
+  const s3e = await watch(L => L.find(r => r.id === (s3 && s3.id) && r.state === 'done'), 60);
+  const q1 = await watch(L => L.find(r => r.label === 'long test (page part)' && r.id !== (p0 && p0.id) && r.id !== (q0 && q0.id)), 60);
+  const q1r = q1 ? await rec(q1.id) : {};
+  ok(s3e && q1 && q1r.at >= (await rec(s3.id)).ended + QUIET - 1500, 'the new shell\'s long run waits its own quiet after its short run (' + (q1 ? Math.round((q1r.at - (await rec(s3.id)).ended) / 100) / 10 + ' s' : 'none') + ')');
+  await sp.evaluate(() => localStorage.setItem('benchLong', JSON.stringify({ shell: 'none' })));   // (the rest of this round without it)
+  for (const r of await rows()) if (r.from === 'auto' && (r.state === 'queued' || r.state === 'running')) await api('/api/bench/jobs/' + r.id + '/cancel', {});
+  // 6. a job the page ran whose result never reached the relay (a relay restart): failed as lost as the page asks again
+  const lj = await api('/api/bench/jobs', { need: 'page', hs, label: 'lost test', steps: [{ cmd: 'report' }, { cmd: 'wait', sec: 1 }] });
+  await ctx.route('**/api/bench/jobs/*/result', route => (route.request().url().includes(lj.id) ? route.abort() : route.fallback()));
+  const lr = await watch(L => L.find(r => r.id === lj.id && r.state !== 'queued' && r.state !== 'running'), 90);
+  await ctx.unroute('**/api/bench/jobs/*/result');
+  const lrr = await rec(lj.id);
+  ok(lr && lrr.state === 'failed' && lrr.lost === true && /^lost: the headset dropped it/.test(lrr.why) && lrr.ended - (lrr.progress ? lrr.progress.at : lrr.taken) < 20000, 'a job whose result was lost: failed as lost as the page asked again (' + JSON.stringify({ state: lrr.state, why: lrr.why, after: lrr.ended - lrr.taken }) + ')');
+  let r = bench(['show', lj.id], so);
+  ok(/State: \*\*lost\*\* \(lost: the headset dropped it/.test(r.out) && /- Lost at step \d+ of 2/.test(r.out), 'show prints it as lost, at the step it had reached (' + (r.out.split('\n').find(l => /State:/.test(l)) || r.err.slice(-200)) + ')');
+  r = bench(['jobs'], so);
+  ok(r.out.split('\n').some(l => l.includes(lj.id) && /\| lost \|/.test(l)), 'jobs lists it as lost');
+  ok(/bench job \S+ lost \d+/.test(RS.out), 'the relay\'s log says lost');
+  await ctx.close();
+}
 async function shorterLoop(which) {
   const R5 = { overlay: overlayRound, ab: abRound, budget: budgetRound, replay: replayRound, wake: wakeRound, deaf: deafRound };
   // (each round on pages of its own: one that throws fails, and the next still runs)
@@ -1234,6 +1331,7 @@ async function shorterLoop(which) {
 try {
   if (['overlay', 'ab', 'budget', 'replay', 'wake', 'deaf'].includes(ONLY)) { await shorterLoop(ONLY); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'rooms') { console.log('-- rooms (' + el() + ')'); await roomsRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  if (ONLY === 'short') { console.log('-- short (' + el() + ')'); await shortRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'crowd') { console.log('-- crowd (' + el() + ')'); await crowdRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'whole') { await wholeChecks(); await wholeLive(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   await wholeChecks();
@@ -1706,6 +1804,8 @@ try {
     const ctx = await browser.newContext({ viewport: { width: 640, height: 400 }, serviceWorkers: 'block' });
       await ctx.addInitScript(([origin, pass]) => { try { for (const k of ['collabAutoAll', 'collabAutoWelcome', 'tutorialHold', 'runAuto']) localStorage.setItem(k, 'off'); localStorage.setItem('collabAskDefault', 'walk'); localStorage.setItem('collabMenus', 'full'); localStorage.setItem('devSeen', 'networks-v999'); localStorage.setItem('relayTokens', JSON.stringify({ [origin]: pass })); if (!localStorage.getItem('benchSig')) localStorage.setItem('benchSig', JSON.stringify({ shell: 'old', pk: 'x' })); } catch (e) { /* blocked */ } }, [BASE, PASS]);
     await ctx.route('**/bench/plans/splittest.json*', route => route.fulfill({ json: fake }));
+    // (SPEC 34: a new shell posts the short run, after.json, whatever benchPlan names: the cut is tried on it)
+    await ctx.route('**/bench/plans/after.json*', route => route.fulfill({ json: fake }));
     // (the site serves a shell this page does not run: version.json answered with another id)
     await ctx.route('**/version.json*', async route => { const res = await route.fetch(); const b = await res.json(); b.shell = { n: 999, id: 'ffffffffffffffff' }; b.version = 'networks-v999'; await route.fulfill({ response: res, json: b }); });
     const ap = await ctx.newPage();
@@ -1794,6 +1894,8 @@ try {
     await ctx.close();
   }
 
+  console.log('-- short (' + el() + ')');
+  await shortRound();
   await studioSection();
   await shorterLoop();
 

@@ -286,6 +286,15 @@ try {
     ok(j.code === 0 && JSON.parse(j.out).lines[0].notes[0].id === n.j.id, '--json: the same');
     ok(tool(['checks', '--version', 'v1']).code === 1, '--version not networks-vN: a usage error');
   });
+  await step('a lost job said as lost; the long run in status (SPEC 34)', async () => {
+    const lj = { id: '20261206-200000-lst1', label: 'lost one', state: 'failed', lost: true, why: 'lost: the headset dropped it (a reload or a relay restart), no step failed', at: 1, taken: 2, ended: 3, hs: 'pagel001', progress: { step: 2, of: 5, note: 'measure', at: 2 }, steps: [{ cmd: 'report' }, { cmd: 'open', story: 'hello' }, { cmd: 'measure', sec: 5 }, { cmd: 'pic' }, { cmd: 'report' }] };
+    const a = tool(['show', write('lost.json', lj)]);
+    ok(a.code === 0 && /- State: \*\*lost\*\* \(lost: the headset dropped it/.test(a.out) && /- Lost at step 3 of 5 \(measure\): the page dropped it, no step failed/.test(a.out), 'show of a lost job: lost, at the step it had reached (' + a.out.split('\n').slice(2, 4).join(' / ') + ')');
+    await api('/api/bench/hello', { hs: 'pagel002', report: { model: 'Quest 3', phase: 'idle', long: { plan: 'dev', n: '297', k: 2, of: 7, done: false, why: '', left: 610 } } });
+    await api('/api/bench/hello', { hs: 'pagel003', report: { model: 'Quest 3', phase: 'idle', long: { plan: 'dev', n: '297', k: 7, of: 7, done: true, why: '' } } });
+    const st = tool(['status']);
+    ok(/The long run \(posted by itself only when the headset is quiet, SPEC 34\): /.test(st.out) && /pagel002: dev after shell 297, 2 of 7 parts posted, waits 11 more min of quiet/.test(st.out) && /pagel003: dev after shell 297, all 7 parts posted/.test(st.out), 'status: each headset\'s long run (' + (st.out.split('\n').find(l => /The long run/.test(l)) || st.all.slice(-300)) + ')');
+  });
   await step('show of a trace, a phone\'s rows and a recording', async () => {
     const tr = { id: '20261201-130000-tr01', label: 'trace of x', state: 'done', to: 'adb', steps: [{ cmd: 'trace' }], result: { ok: true, steps: [{ i: 0, cmd: 'trace', ok: true, out: { sec: 10, t0: 1, t1: 2, events: 182345, lost: 0, cats: ['devtools.timeline', 'v8'],
       threads: [{ proc: 'Renderer', name: 'CrRendererMain', busyMs: 4123.4, pct: 41.2, top: [['FireAnimationFrame', 3900.1, 720], ['MajorGC', 110.3, 2], ['other', 12, 40]] }],
