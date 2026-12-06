@@ -25,8 +25,8 @@
 - 1353: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
 - 1426: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 1477: A free head (v280 to v282) (3.2 KB)
-- 1509: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (23.6 KB)
-- 1730: From CLAUDE.md (6.4 KB)
+- 1509: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (24.5 KB)
+- 1739: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1726,6 +1726,15 @@ over about 1,000 frames):
 
 
 **The text memo (networks-v289, 5 December 2026).** The studio's panel text code is now the shared parts `vfont`, `wrapLines`, `textBlock`, `fitText`, `fitTitle` and `vButton` (`tools/engine/e6_panels.js`), so every story gains it with no story edited. It remembers the width of each text by font (`TXW`), the line breaks by font, maximum width and text, and the font last set on a canvas (`fontTag`, `setFont`), so the same font is not set twice. Direct `ctx.font = ...` lines in old story text gain too, because `makePanel` tags the panel's context. It is cleared when the web fonts finish loading and when a story opens (`xrEnterScene`; the home does the same). Rules for new panel code: set fonts with `setFont(ctx, vfont(...))` or plainly with `ctx.font`; measure with `textW(ctx, text)`; never `setAttribute('width'|'height')` on a panel's canvas (`tools/packages/check.mjs` refuses it, because the font guard forgets its memory only on a width or height assignment); a wrapped-lines array is frozen, so do not edit it. For the bench the switch `engine.text` (`HOST.bench.ab('engine.text', 1)`; 0 gives the old, direct calls). A computer's counts for a warm repaint of a main panel (`panelsame --count`), before and after: `measureText` calls soil 1,088 to 0, nmd 682 to 0, lbi 252 to 18, airports 333 to 12, pass 1,120 to 18; real font sets soil 352 to 177, nmd 349 to 136, lbi 116 to 68, airports 282 to 184, pass 584 to 316. A cold paint after a clear measures about as much as before. On the Quest (one A/B on `engine.text`, 5 December 2026, the headset on a desk, forced repaints of 44 panes in five stories): a busy panel's warm repaint takes 0.3 to 1.6 ms less (soil's Scenes tab 2.29 to 0.65 ms) and no pane is slower; over a whole chapter the every-story run does not show it (script time moved by 0.09 ms at most). Since 6 December 2026 the 22 lines in ten stories' own panel code that measured text directly call `textW` too (the owner: "lets do step 2 anyway"); their `needs` is 289, and a story's build refuses a lower one where its own text calls `textW` (`NEEDS_FLOOR` in `tools/engine/story.mjs`). Nobody has worn it; proofs: `textsame.mjs`, `fontsame.mjs` (`docs/agents/testing.md`).
+
+**Pointing at one button (networks-v291, slice T3).** The studio repaints and sends only the lit rectangles when the ray
+moves from one button to another; that code is now the shared `panelTick`, so a story can do the same (`docs/agents/shell.md`,
+"One panel update"). It is **off in the stories** (`engine.hover` is 0 unless a bench job sets it) until the headset has
+measured it: a send costs about 0.5 ms there whatever its size, and home's band sends once lost to whole sends. What a
+computer counted in a pointing sweep (`panelsame --sweep`; draws / whole uploads / hover patches on the main panel), off
+against on: airports 648 / 648 / 0 against 648 / 6 / 642 (21.7 MP sent in 1,175 patches over the run); lbi 911 / 911 / 0
+against 911 / 6 / 905; pass 2699 / 2699 / 0 against 2699 / 12 / 2687. The whole paints stay; the whole-card uploads
+(about 1.2 MP each) give way to patches. Nothing is measured on a headset yet.
 
 ## From CLAUDE.md
 

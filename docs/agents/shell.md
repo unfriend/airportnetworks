@@ -6,50 +6,50 @@
   - 149: The headset's eyes are the shell's (v228) (4.7 KB)
 - 195: The shell's modules on demand (`HOST.mods`, v226) (5.2 KB)
 - 246: The layer (tried and superseded, v275 to v277) (1.4 KB)
-- 261: Stories put together when they open (the engine in the shell, v276) (31.0 KB)
-  - 383: What a story states and what it hears (v277) (18.1 KB)
-- 563: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
-- 608: Loading, and taking over a headset session (3.1 KB)
-- 640: The start screen and the address (25.9 KB)
-- 874: Repeat and the slideshow (3.6 KB)
-- 912: Placement in the headset (4.4 KB)
-- 955: Labels, cards, free moving and subtitles (3.9 KB)
-- 992: The frame rate and the refresh rate (4.6 KB)
-- 1034: Automatic quality (4.0 KB)
-- 1072: Sharp text: the modes (4.0 KB)
-- 1112: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 1166: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1192: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1247: Moving with the sticks (5.3 KB)
-- 1297: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1344: The sticks while carrying (v270) (6.2 KB)
-- 1402: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1489: Focus mode (3.4 KB)
-- 1521: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1580: Panels per story (1.4 KB)
-- 1601: Developer mode (`HOST.dev`) (4.5 KB)
-- 1644: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1725: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1770: The two sound switches and the narration switch (4.4 KB)
-- 1823: What plays when, and the background (2.3 KB)
-- 1856: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1889: Sounds inside the stories (phase 2) (4.5 KB)
-- 1931: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 1982: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2045: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 2076: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2108: Run logs (*Record a run*) (7.0 KB)
-  - 2173: Reading notes in a headset (v148) (2.4 KB)
-- 2199: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2329: The headset bench (`HOST.bench`, `bench.js`, v232) (25.3 KB)
-- 2563: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2607: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2672: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2716: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2803: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2869: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 2977: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3068: From CLAUDE.md (6.1 KB)
+- 261: Stories put together when they open (the engine in the shell, v276) (33.2 KB)
+  - 383: What a story states and what it hears (v277) (20.3 KB)
+- 584: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
+- 629: Loading, and taking over a headset session (3.1 KB)
+- 661: The start screen and the address (25.9 KB)
+- 895: Repeat and the slideshow (3.6 KB)
+- 933: Placement in the headset (4.4 KB)
+- 976: Labels, cards, free moving and subtitles (3.9 KB)
+- 1013: The frame rate and the refresh rate (4.6 KB)
+- 1055: Automatic quality (4.0 KB)
+- 1093: Sharp text: the modes (4.0 KB)
+- 1133: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 1187: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1213: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1268: Moving with the sticks (5.3 KB)
+- 1318: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1365: The sticks while carrying (v270) (6.2 KB)
+- 1423: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1510: Focus mode (3.4 KB)
+- 1542: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1601: Panels per story (1.4 KB)
+- 1622: Developer mode (`HOST.dev`) (4.5 KB)
+- 1665: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1746: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1791: The two sound switches and the narration switch (4.4 KB)
+- 1844: What plays when, and the background (2.3 KB)
+- 1877: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1910: Sounds inside the stories (phase 2) (4.5 KB)
+- 1952: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 2003: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2066: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 2097: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2129: Run logs (*Record a run*) (7.0 KB)
+  - 2194: Reading notes in a headset (v148) (2.4 KB)
+- 2220: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2350: The headset bench (`HOST.bench`, `bench.js`, v232) (25.3 KB)
+- 2584: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2628: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2693: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2737: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2824: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2890: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 2998: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3089: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -559,6 +559,27 @@ every scene (10 cm nearer) and its size limit gone (cdk5 takes the default `xrCa
 `xrsame.mjs --exact` with its placing block (testing.md) and `--b-texts` (step K's texts and v286's), and `panelsame.mjs`:
 0 values differ over the 25 stories they can open; a deliberate change on each side of each new branch is reported.
 hooks.mjs: TODO 3 → 0, OWN empty: no story keeps its own copy of a shared headset or panel part.
+
+**One panel update for the stories, the Stories screen and the studio (networks-v291, slice T3, 6 December 2026).** `panelTick`
+in `tools/engine/e6_panels.js` is the one copy; it holds `panelHover` (with `HOV`, `HOVCV`) and the parts `panelFade`,
+`panelSend` and `panelPatch` sit beside it. The stories, `home.js` and the studio all take it. A tick runs these paths in
+order and stops at the first that paints: the Stories screen's band light (`P.hb`), a pane path (`P.head`, `P.hd`,
+`P.paneY`, `P.paneEnd`, `P.dfr`: only the pane under an unchanged head), the bars and colour pickers (the studio's own
+`barsTick`, `pickersTick`, read with `typeof`), a hover change (`panelHover`), the foot's clock band (`P.tick`), a fade
+(`panelFade`) and, last, a whole paint when the look's signature changed. Each taker states its ways as constants, read
+with `typeof` on one line. The studio states `PANEL_SIG_FIRST` (signature on every tick, the 60 ms limit after it),
+`HOVER_PATCH` and `HOVER_OWN` (its small-canvas patches, with its own limit on how much of the card may be lit) and
+`FADE_WHOLE` (fades painted whole), all as 1. The stories and home state none of them: the 60 ms limit comes before the
+signature (v236), fades are clipped with 26-row margins, and the hover patches are off. The switch is read on every tick as
+`HOST.bench.ab('engine.hover', HOVER_PATCH or 0)`, so one bench job can compare the two ways. With it on, a story does a
+whole paint of the card and sends only the lit rectangles (`panelSend`), which is byte for byte a fresh paint; the
+small-canvas patches differ from a whole paint by up to 4 levels at some text edges, so the stories do not use them.
+A taker can opt a pane out with a stated `panelHoverOK(P)` (none does). The rule that makes any patch safe: **a pane's
+look must be in its signature**. A part of a pane that changes without changing the signature (crowds' live read-outs,
+robots' too) is left out of the patch and shows old until its own send; the proofs call that texture lag, or a tear where
+a lit rectangle touches it. `panelTick` reads the studio's profile clock as `PRF.on`, never `pT()` by name: the ovary story
+has its own `pT` and failed to open. The studio's `xrWarm` and its footer words (`footHint`, through `drawFootX` and
+`sigFootX`) stay its own.
 
 ## Controllers after standby (`HOST.inputsGuard`)
 

@@ -86,7 +86,7 @@ goes, the three.js decision and the studio's editing, with what is open from tho
 item 1 below (the whole release run before `main`) still stands and now covers everything up to v258.
 
 **Newer still (5 December 2026, v282 to v289): one copy of the headset and panel code.** No story carries its own
-headset or panel code any more (v282 to v287), and the studio, which stays part of the app, takes 157 of the shared parts
+headset or panel code any more (v282 to v287), and the studio, which stays part of the app, takes 163 of the shared parts
 when it is built (v288 to v290). What follows is the owner's direction of 5 December 2026: "things that are better in studio
 now should go into shared shell code so all the stories are better, exactly why we are doing this". The steps, each with
 its proof of the same look and one measurement on the Quest:
@@ -96,10 +96,10 @@ its proof of the same look and one measurement on the Quest:
   none is slower (one A/B on the switch `engine.text`, the headset on a desk).
 - **T2, the stories' own measuring lines (6 December 2026, built).** The 22 direct `measureText` calls in ten stories'
   panel code go through the same memo (the owner: "lets do step 2 anyway"); packages only, their `needs` is 289.
-- **T3, one panel-update code** for the stories, the Stories screen and the studio, with the studio's patches (pointing
-  at a button sends only that button to the graphics card, not the whole card). The owner, 6 December 2026: "same for
-  step 3, unification is worth it here". A run on the Quest then decides only whether the patches are switched on in
-  the stories, since a send there costs about half a millisecond whatever its size.
+- **T3, one panel-update code** for the stories, the Stories screen and the studio (v291, built). The owner, 6 December 2026: "same for
+  step 3, unification is worth it here". The patches are shared but off in the stories. Open: the Quest's A/B on the switch
+  `engine.hover`, which decides whether the patches go on in the stories (a send there costs about half a millisecond
+  whatever its size).
 - **T4, the studio takes what the stories do better (v290, built).** Labels, colours, the story pane's text, page labels,
   resize and `compileLate` are now the shared parts; the real floor moved into the shared engine and no story takes it;
   stick scrolling stayed the studio's. Open: the Quest's numbers.
