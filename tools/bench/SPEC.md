@@ -2817,7 +2817,8 @@ system ms since it started, its uptime in ms and its memory in MB).
 hands, dots and rays; 48 before); the signs' atlas 8 x 8 slots of 256 x 64 (2048 x 512, 1.6 % more bytes than v137's 4 x 8
 of 384 x 84, so no bigger upload as a name changes), each name tag (384 x 84) drawn at 256 x 56 in its slot (two thirds
 of its pixels each way, the sign's size in the room unchanged; 32 slots before, so at 40 people 8 went unsigned);
-`bodies.js` `CAP` 65 (the 64 and your own; 49 before): its bones' texture 70 x 65 texels of four floats at most, of
+`bodies.js` `CAP` 65 (the 64 and your own; 49 before): its bones' texture 70 x 65 texels of four floats at most (69 x 65
+since v298: the figure's look an instance attribute, 33.9), of
 which a frame sends only the rows in use, a multiple of 16 (`endOf`: 17 KB for up to 16 bodies, 35, 53 and 71 KB for up
 to 32, 48 and 65; until the review the whole texture every frame, 54 KB before v296 and 71 KB after, whatever the
 count). Nobody past the caps is drawn: a body with no room left is a head the next frame; a person with no atlas slot has
@@ -2946,3 +2947,66 @@ all but the window's edges (the negative *missing*: messages in flight as the wi
 it used 3.5 % of a core here. Not shown: the test place's machine (Coolify behind its proxy, with TLS: its proxy's CPU
 and per-connection buffers are not measured), real Wi-Fi, a headset that falls behind (the crowd test shows the backlog
 rule doing that), and presences of a Quest's real size.
+
+**33.9 The Quest's first crowd (6 December 2026) and what v298 changed.** Two jobs on the Quest 3 at 120 Hz in a bench
+room, AR, hello at its circle (the reports: the main conversation's scratch notes). The crowd plan (33.5) on v296, job
+`20261206-200725-s8dh`: mean frame time, the GPU's busy share (adb), and the room tick's profile (`HOST.collab.prf`, ms a
+frame; *soundZone* is the step that only calls `liveSt()`, `content()` and `HOST.audio.zone()`):
+
+| Steps | Stretch | Frame mean | GPU % | Tick | soundZone | overlay: room, people, bodies |
+|---|---|---:|---:|---:|---:|---:|
+| 14 | 0 people (start) | 8.35 | 42 | - | - | - |
+| 18, 20 | 40 in front, bodies | 10.92 | 73 | 5.37 | 1.63 | 3.08 |
+| 23 | 40, bodies off (heads and hands) | 8.75 | 46 | - | - | - |
+| 28, 29 | 40 round the circle, bodies (31 drawn) | 12.04 | 60 | 6.72 | 3.62 | 2.52 |
+| 35, 37 | 40 *here* (AR: no bodies) | 10.90 | 41 | 5.85 | 4.87 | 0.43 |
+| 41 | 20 in front, bodies | 13.35 | 59 | - | - | - |
+| 44, 45 | 60 in front, bodies | 17.18 | 62 | 11.74 | 6.60 | 4.50 |
+| 49, 50 | 60 round the circle, bodies (41 drawn) | 16.65 | 57 | 11.30 | 7.28 | 3.39 |
+| 53 | 0 people again (end) | 12.25 | 38 | - | - | - |
+
+At 40 in front: 14 draw calls (the story's), 144k triangles an eye; at 60, 216k. The relay under 4 % of a core and nothing
+passed by; the page handled 600 messages a second at 40 (12.7 ms a second) and 900 at 60 (15.7 ms). The pictures were
+right (40 and 60 bodies with their signs; 40 *here* as rays, dots and signs).
+
+*soundZone* grew from stretch to stretch whatever the number of people, and the frame at the end with nobody was 4 ms
+slower than at the start. The drift plan (33.10) on v297, job `20261206-201623-n1p6`, one pretend person standing still:
+
+| Minute | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | after they left |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Frame mean | 8.33 | 8.79 | 10.42 | 11.50 | 12.94 | 13.97 | 15.16 | 16.25 | 16.75 |
+| Tick | 2.07 | 3.82 | 5.54 | 6.83 | 8.21 | 9.36 | 10.57 | 11.61 | - |
+| soundZone | 1.22 | 3.10 | 4.84 | 6.17 | 7.56 | 8.70 | 9.92 | 10.96 | - |
+| overlay | 0.36 | 0.26 | 0.26 | 0.25 | 0.26 | 0.25 | 0.26 | 0.25 | - |
+
+So 1.3 to 1.7 ms a frame more each minute in a room at a circle: 60 frames a second after 8 minutes, and an hour's event
+unusable. The cause (`docs/agents/shell.md`, "The sound zone's writes"): `HOST.audio.zone()` set 12 Web Audio params
+each frame by `.value`, which in Chromium is an automation event that only rendering removes, each new one placed by
+walking the list; the bench's context does not render (no tap: suspended; an unworn Quest's audio clock stands still), so
+the events piled up and stayed. v298 clears each param's events before it is set (the sound the same, sample for
+sample), and the same in Talk, `sfx.js` and the studio's emitters. Headless, the shell's own `zone()` with the context
+suspended: 222 us a call in the first simulated minute, 2,677 in the sixth before; 5 to 9 us a call over 30 simulated
+minutes after.
+
+The bodies (`docs/agents/shared-rooms.md`, "What a crowd costs"): *overlay* 3.08 ms a frame at 40 in front and 4.50 at
+60 is mostly the solver, and the GPU's 73 % at 40 bodies (46 % as heads and hands) is their vertices, two draws an eye.
+v298 cuts what draws the same picture bit for bit: three.js's Euler bookkeeping in the solve, its rest turns and part
+lists made once, a figure's quaternions updating no Euler angles, the shoulders from the matrices just made, the look an
+instance attribute (a texture read fewer a vertex), and the view test (each eye's four sides against a capsule of 1.1 m
+round a body's head's vertical, where a cone and a 1.6 m ball drew 28 of a ring's 40 with 14 in view). Headless, the
+tick's *overlay*: 40 in front 0.94 to 1.08 ms a frame before, 0.75 to 0.86 after; 60 in front 1.43 to 1.50, then 1.00
+to 1.04; 40 in a ring 0.74 to 0.92 (26 drawn), then 0.44 to 0.56 (18); 60 in a ring 1.08 to 1.16 (37), then 0.68 to
+0.73 (32). Untested on the Quest until the next runs: the drift plan (*soundZone* flat, about 0.03 ms a frame, is the
+estimate), the crowd plan (*overlay* at 40 in front about 2.3 to 2.6 ms and at 60 about 3.4 to 3.8, the investigation's
+estimate from the solver alone; the ring lower again; the GPU's share with one texture read fewer a vertex), and whether a
+body ever pops in at the edge of the view.
+
+**33.10 The drift plan** `bench/plans/drift.json` (v298): `node tools/bench/bench.mjs run drift`, by hand only (room and
+peer steps), one job of 45 steps, about 11 minutes, `limit` 900, `ttl` 1800, `with` as the crowd plan's. The same set-up
+(1 to 13), then *0 people: hello at its circle* (`measure 20`); `peer crowd n 1` (front, mine 1, walk 0, here 0, seed 1:
+one person standing still); then eight times, a minute apart, `room people 5` (the tick's profile: *soundZone*,
+*overlay* and the rest) and `measure 10` (*one person, minute 0* to *minute 7*) with a `wait 40` between; then `peer crowd
+n 0`, `wait 5`, *0 people again* (`measure 20`), `peer clear`, `room leave`, `room clean`. What it answers: does a room's
+cost grow with time alone (v297's did, 33.9)? A row's tick and *soundZone* should stay within the first's; any step that
+grows minute by minute is a leak of the same kind. Run it after a change to anything a room does each frame, and before
+an event.

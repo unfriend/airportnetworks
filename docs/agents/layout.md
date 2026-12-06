@@ -142,7 +142,8 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   v296 (SPEC 33): `relay/crowd.mjs` (the crowd's people: up to 64 pretend members the relay plays in a bench room, their
   list entries and presences, a pure function of the settings, the person and the time), `relay/load.mjs` (a measuring
   tool for the cloud: the relay under 10 to 80 real sockets in one ordinary room), `bench/plans/crowd.json` (0, 20, 40
-  and 60 people on the headset); neither relay file is an app file (not in `SHELL` or `APP_FILES`).
+  and 60 people on the headset); neither relay file is an app file (not in `SHELL` or `APP_FILES`). v298 (SPEC 33.10):
+  `bench/plans/drift.json` (one pretend person for 8 minutes, the tick read each minute: a room's cost over time).
 - `ships.js` - the spaceships (`HOST.ships`, v132), the shell's own mini-game in headsets, loaded on demand since v226
   (`HOST.mods`: with occlusion, or when someone's ship is first heard) and linked in to `shared.js` as it comes
   (`HOST.shellLink`; see "Spaceships" below).

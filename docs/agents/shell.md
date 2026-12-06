@@ -28,30 +28,30 @@
 - 1546: Phones and tablets (`HOST.handheld`) (6.1 KB)
 - 1605: Panels per story (1.4 KB)
 - 1626: Developer mode (`HOST.dev`) (4.5 KB)
-- 1669: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1750: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1795: The two sound switches and the narration switch (4.4 KB)
-- 1848: What plays when, and the background (2.3 KB)
-- 1881: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1914: Sounds inside the stories (phase 2) (4.5 KB)
-- 1956: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 2007: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2070: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 2101: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2133: Run logs (*Record a run*) (7.0 KB)
-  - 2198: Reading notes in a headset (v148) (2.4 KB)
-- 2224: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2354: The headset bench (`HOST.bench`, `bench.js`, v232) (29.9 KB)
-  - 2596: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.6 KB)
-- 2633: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2677: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2742: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2786: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2873: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2939: Links out of the app (`HOST.link`, v297) (3.9 KB)
-- 2978: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3086: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3177: From CLAUDE.md (6.1 KB)
+- 1669: Sound belongs to the shell (`HOST.audio`) (9.5 KB)
+- 1771: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1816: The two sound switches and the narration switch (4.4 KB)
+- 1869: What plays when, and the background (2.3 KB)
+- 1902: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1935: Sounds inside the stories (phase 2) (4.5 KB)
+- 1977: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 2028: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2091: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 2122: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2154: Run logs (*Record a run*) (7.0 KB)
+  - 2219: Reading notes in a headset (v148) (2.4 KB)
+- 2245: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2375: The headset bench (`HOST.bench`, `bench.js`, v232) (30.1 KB)
+  - 2617: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (3.8 KB)
+- 2656: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2700: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2765: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2809: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2896: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2962: Links out of the app (`HOST.link`, v297) (3.9 KB)
+- 3001: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3109: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3200: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -1746,6 +1746,27 @@ names for items, groups and paint mode): `steers`, `stkCarry`, `trigOnly`, `trig
   - Listeners the shell adds while a story runs (a new context, the headset
     session) are added with `HOST.quiet` set, so story changes do not remove
     them.
+  - The sound zone's writes (v298; `HOST.audio.zone()`, `setP`; `docs/agents/shared-rooms.md`, the stations). In a shared
+    room at a circle (`shared.js` `soundZone`) it runs every headset frame and sets 12 Web Audio params: the narration's
+    HRTF panner's place and the listener's place, forward and up, each as `.value`, as before and every frame (no gate:
+    writing only every 33 ms or on a change of 5 mm or 0.3 degrees would save about 20 us a frame on a Quest but changes
+    the rendered sound, 25 to 29 dB under it, so it was left out). Each write first clears that param's automation events
+    (`cancelScheduledValues(0)`). Why: in Chromium `.value` is `setValueAtTime(v, currentTime)`, an event that only the
+    audio thread's rendering removes, and each new event is placed by walking the whole list. A context that does not
+    render (suspended before a tap, as on the bench; Web Audio failed; or *running* with its clock standing still, an
+    unworn Quest, which the watchdog renews only from a narrated story's `sync`) kept every one: 1,440 a second, the
+    zone's cost growing in a straight line, 1.3 to 1.7 ms a frame more each minute on the Quest 3 (v297's drift job,
+    `tools/bench/SPEC.md` 33.9: 60 frames a second after 8 minutes in a room, whatever the number of people, and the
+    events stayed when they left), and about 18 MB a minute of memory. Only instant settings are ever written to these
+    params (the listener's other writers, `sfx.js`, Talk and the studio's emitters, set `.value` too), so clearing them
+    cancels nothing that would be heard: an offline render of the zone with the clear is the same sample for sample as
+    without. Measured headless (Chromium 158, the shell's own `zone()` 120 times a simulated second): with the context
+    suspended 222 us a call in the first minute, 940 in the third, 2,677 in the sixth before; 5 to 9 us a call over 30
+    simulated minutes after, and the same running (8 to 18 us before, which never grew while the context rendered). The
+    same clear before each write: `sfx.js`'s `listener()`, Talk's listener (`talkSet`) and each voice's place (`talkTo`:
+    the events from now on only, then its 20 ms glide, so the glide is the same), the studio's `setPos` and `listen`
+    (`tools/studio/engine/e6_items.js`). The smoke test's `talk` block guards it (600 calls with the context suspended:
+    no param keeps more than 2 events; 600 before). How it sounds on a headset: unheard.
 
 ## Sound effects (`HOST.sfx`, `sfx.js`)
 
@@ -2628,7 +2649,9 @@ out of every room, so no room was ever seen on the bench.
   `room people` reads what the headset makes of them (drawn, bodies, signs, the tick's profile and the relay's messages);
   `people` and `bodies` are borrowed settings. `node tools/bench/bench.mjs run crowd` (`bench/plans/crowd.json`, one job
   of about 8 minutes: 0, 20, 40 and 60 people, bodies on and off, a ring, 30 at other circles, 40 *here*), only when asked;
-  `show` prints the crowd's table. The people overlay, the signs and the bodies take 64 since v296.
+  `show` prints the crowd's table. The people overlay, the signs and the bodies take 64 since v296. `run drift`
+  (`bench/plans/drift.json`, v298, SPEC 33.10): one pretend person standing still for 8 minutes, the tick's profile read
+  each minute, the check that a room's cost does not grow with time (v297's sound zone did), only when asked.
 
 ## Spaceships (`HOST.ships`, `ships.js`)
 
