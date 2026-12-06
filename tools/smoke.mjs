@@ -1748,6 +1748,20 @@ if (runs('start page headset')) {
       const k = await sp.evaluate(() => ({ key: HOST.curKey, cur: !!HOST.cur, session: !!HOST.session, msg: document.getElementById('xrmsg').textContent }));
       if (k.key !== 'airports' || !k.cur || k.session || !/Could not start VR/.test(k.msg)) out.push('(k) home.js missing, Enter VR refused: the story then picked on the page did not stay ' + JSON.stringify(k));
       await sp.unroute('**/home.js*');
+      // (l) R1: a story key this app does not know, started while a headset session shows the bare home (HOST.start of it,
+      // then the address): the session and the home stay as they were, no story, nothing loading (a bench job's room steps
+      // stand on that home)
+      await fresh();
+      await enterHome();
+      const l0 = await sp.evaluate(() => { window.__ses = HOST.session; return HOST.home.mode; });
+      await sp.evaluate(() => { HOST.start('nosuchstory'); });
+      await sp.waitForTimeout(1500);
+      await sp.evaluate(() => { location.hash = '#nosuchstory'; });
+      await sp.waitForTimeout(1500);
+      const l = await sp.evaluate(() => ({ same: !!HOST.session && HOST.session === window.__ses, home: HOST.home.mode, shown: HOST.home.shown(), key: HOST.curKey, cur: !!HOST.cur, busy: HOST.busy }));
+      if (l0 !== 'bare' || !l.same || l.home !== 'bare' || !l.shown || l.key || l.cur || l.busy) out.push('(l) an unknown story key in a headset session on the home: ' + JSON.stringify(Object.assign({ before: l0 }, l)));
+      await sp.evaluate(async () => { if (HOST.session) await HOST.session.end(); });
+      await sp.waitForFunction(() => !HOST.session, null, { timeout: 30000 }).catch(() => {});
       // (i) #landing on a page, a key this app does not know since the landing package went (v292; before, a hidden package
       // the shell refused to start): the start page, no story; HOST.start of it starts nothing and asks for no update (the
       // shell's live.missing: the latest release has no such story either), the index has no such package, and developer
