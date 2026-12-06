@@ -806,8 +806,8 @@ function loop(t, f) {
     const bl = H.s.renderState && H.s.renderState.baseLayer;
     if (bl) { H.fov = true; try { if ('fixedFoveation' in bl) bl.fixedFoveation = 0.5; } catch (e) { /* not supported */ } }
   }
-  // in a shared room away from every station nothing of the Stories screen shows (no Stories screen in a room), but at an
-  // All stories circle, whose cards it is
+  // in a shared room away from every station nothing of the Stories screen shows (the room has circles, not cards), but at
+  // an All stories circle, whose cards it is
   const roomOnly = xrRoomOnly(), cards = xrCards();
   H.show = !roomOnly || cards;
   XR_HERE = ''; XR.inStory = false;

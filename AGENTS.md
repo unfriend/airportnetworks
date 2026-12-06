@@ -106,7 +106,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
 
 ## The app in brief
 
-- Enter VR or AR from the start page (`HOST.bare`) opens the shell's own Stories screen, `HOST.home` in `home.js` (v268), with no story loaded, outside a shared room (the first story in one); the first story, playing, if `home.js` is missing or refused (`docs/agents/shell.md`, "The start screen and the address").
+- Enter VR or AR from the start page (`HOST.bare`) opens the shell's own Stories screen, `HOST.home` in `home.js` (v268), with no story loaded, in a shared room too since v294 (R2: its cards hidden away from every circle, shown at an All stories circle); the first story, playing, if `home.js` is missing or refused (`docs/agents/shell.md`, "The start screen and the address").
 - `HOST.start(key)` loads `packages/<key>/main.js` (the studio: `stories/studio.js`), disposes the old story,
   removes every listener it added and runs the new factory; `HOST.swap(key)` does the same in place. A VR/AR
   session survives a change of story: the new story calls `xrAdopt()`.
@@ -141,9 +141,9 @@ file gets at most a line per feature, and only when an agent needs it before it 
 - Left for later: (the owner, 23 November 2026) the shared library, moving the shared sets into `tools/lib/`;
   (26 November 2026) a headset's Stories screen drawn by the shell was done in v268; what is left is the clean-up after
   it: done in v292 (the owner, 6 December 2026: "yes delete packages/landing/": the landing package, the `HOST.home.keep`
-  switch and two engine parts only the landing took are gone); left: a shared room still starts the first story until
-  R2 (the owner, 6 December 2026: "Should a shared room use the Stories screen why not?" and "do the stories screen thing
-  and add testing for shared rooms on the bench headset"); R1, rooms on the bench headset, came first (v293)
+  switch and two engine parts only the landing took are gone); a shared room uses it too since v294, R2 (the owner, 6
+  December 2026: "Should a shared room use the Stories screen why not?" and "do the stories screen thing and add testing
+  for shared rooms on the bench headset"); R1, rooms on the bench headset, came first (v293)
   (`docs/handover-2026-12-06.md`; `docs/packages-migration.md`, "(c) The Stories screen without a story").
 
 ## Rules every change must keep

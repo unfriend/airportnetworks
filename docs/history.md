@@ -1151,6 +1151,21 @@ narration heard from out of the circle, the locks and the People toggle in use.
   v293, and nearly every story opened as fast as in v291's first run again); the studio's was not: its example opened in
   1,251 ms (382 and 388 on v291, 1,034 on v292), two runs in a row, cause not looked into
   (`docs/headset-runs-2026-12-06.md`, part 2; `docs/handover-2026-12-06.md`, "Left open").
+- networks-v294 (R2, 6 December 2026): a shared room uses the shell's Stories screen (the owner, 6 December 2026: "Should
+  a shared room use the Stories screen why not?"). Enter VR or AR from the start page in a joined room opens `HOST.home`
+  *bare* with no story, as outside a room, where until v293 the first story loaded behind the loading card as a hidden
+  carrier: `useHome` lost its joined-room clause and `enterBare` its refusal. Away from every circle the cards hide, at an
+  All stories circle they show; walking into a circle loads its story through `goTo` (the first circle is now a load, where
+  the carrier had it ready), handed over as a card's; a session that ends on the home in a room ends on the start page,
+  still joined. A story that ran while the session was asked for runs again once it is on (`HOST.rerun`) and takes it over,
+  instead of the home refusing it and the session ending; the review added the way out when that rerun does not run (the
+  cards back, or the session ended with the reason) and made the bench's `room wait idle` wait for the start page's Enter
+  (`HOST.bare` busy). `FORMAT` stays `networks-64`. Proved headless: the smoke blocks *home* (the joined-room step turned
+  round, with the cards shown at an All stories stub and back once the room is left) and *start page headset* ((m), (m2),
+  (n), the last also the story at the seat's head), and `tools/bench/test.mjs --only rooms` (job 2's steps 2 and 11 read
+  story `''`, home `bare`; its red at the builder's and one reviewer's runs, also at the base commit, did not come back).
+  Untested until worn: several headsets in one real room entering from the start page, VR's empty background, sound zones,
+  Talk and the first circle's narration with no story loaded.
 
 
 

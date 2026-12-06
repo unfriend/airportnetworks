@@ -789,7 +789,10 @@ async function roomsRound() {
     const fA = path.join(ROOT, 'bench', 'plans', 'rooms.json'), PA = JSON.parse(fs.readFileSync(fA, 'utf8')).steps, cutAt = PA.findIndex(x => x.cmd === 'reload') + 1;
     const runA = benchAsync(['run', fA, '--hs', hs, '--hold', '240'], { relay: RB, timeout: 480 });
     // (after job 1's reload: #benchEnter shows only once the room is joined again and welcomed, as room keep said)
-    await D.p.waitForSelector('#benchCard:not([hidden]) #benchEnter', { timeout: 300000 });
+    // (R2 review: job 1 ending before its reload, or the wait running out, says why: the run's own words, the page's state)
+    const shown = D.p.waitForSelector('#benchCard:not([hidden]) #benchEnter', { timeout: 300000 }).then(() => null);
+    const early = await Promise.race([shown, runA.then(r => ({ r }))]).catch(async e => { throw new Error(String(e && e.message || e).split('\n')[0] + ' (the page: ' + JSON.stringify(await state(D.p).catch(() => null)).slice(0, 600) + ')'); });
+    if (early) { shown.catch(() => {}); const j = rec(idsOf(early.r)[0]); throw new Error('job 1 of the rooms plan ended before #benchEnter showed after its reload: ' + whyNot(early.r, j).slice(0, 600)); }
     const back = await D.p.evaluate(() => ({ code: HOST.collab.code, welcomed: HOST.collab.welcomed, how: HOST.collab.joinHow, marker: JSON.parse(localStorage.getItem('benchRoom') || 'null'), session: !!HOST.session }));
     if (back.marker) console.log('  (the keep to #benchEnter after the reload: ' + Math.round((Date.now() - (back.marker.until - 180000)) / 1000) + ' s; the relay keeps an empty bench room 20 s here)');
     await enterAgain(D.p);

@@ -373,7 +373,9 @@ again, sound, subtitles, leave the circle, line up again) unless the Shared
 dialog's switch says Menus: full; staff unlock one headset by holding both
 sticks down for 2 seconds (the same again locks it).
 The start screen is the landing page (no hash, or #stories). Press VR or AR there and
-the headset opens the Stories screen with no story loaded behind it (v268); a story
+the headset opens the Stories screen with no story loaded behind it (v268; in a shared
+room too since v294, where its cards stay hidden away from every circle and a circle's
+story loads when you walk into it); a story
 that cannot open keeps you in the headset and says why on the screen's header. The address
 follows you: #stories on the Stories screen (page or headset), #airports,
 #proteins, #spatial, #lbi, #nmd, #endo, #pet, #micro, #ovary, #qubits, #mutation, #topo, #soil, #cdk5, #exposome, #ppicell, #pass, #flock, #robots or #tutorial in a story, so links can be shared and open that story

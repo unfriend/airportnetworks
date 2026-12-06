@@ -10,47 +10,47 @@
   - 388: What a story states and what it hears (v277) (20.5 KB)
 - 591: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
 - 636: Loading, and taking over a headset session (3.1 KB)
-- 668: The start screen and the address (24.9 KB)
-- 891: Repeat and the slideshow (3.6 KB)
-- 929: Placement in the headset (4.4 KB)
-- 972: Labels, cards, free moving and subtitles (3.9 KB)
-- 1009: The frame rate and the refresh rate (4.6 KB)
-- 1051: Automatic quality (4.0 KB)
-- 1089: Sharp text: the modes (4.0 KB)
-- 1129: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
-- 1183: Sharp text: when things go wrong, and what was tried (2.6 KB)
-- 1209: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
-- 1264: Moving with the sticks (5.3 KB)
-- 1314: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
-- 1361: The sticks while carrying (v270) (6.2 KB)
-- 1419: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
-- 1506: Focus mode (3.4 KB)
-- 1538: Phones and tablets (`HOST.handheld`) (6.1 KB)
-- 1597: Panels per story (1.4 KB)
-- 1618: Developer mode (`HOST.dev`) (4.5 KB)
-- 1661: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
-- 1742: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
-- 1787: The two sound switches and the narration switch (4.4 KB)
-- 1840: What plays when, and the background (2.3 KB)
-- 1873: The sound board (`tools/sfx.html`) (2.3 KB)
-- 1906: Sounds inside the stories (phase 2) (4.5 KB)
-- 1948: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
-- 1999: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
-- 2062: Real-world occlusion: bias, what it hides, tests (3.1 KB)
-- 2093: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
-  - 2125: Run logs (*Record a run*) (7.0 KB)
-  - 2190: Reading notes in a headset (v148) (2.4 KB)
-- 2216: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
-- 2346: The headset bench (`HOST.bench`, `bench.js`, v232) (29.0 KB)
-  - 2588: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (2.8 KB)
-- 2618: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
-- 2662: Spaceships: targets, the leader and the shared set (6.9 KB)
-- 2727: Spaceships: the controller, the look, sounds and tests (4.7 KB)
-- 2771: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
-- 2858: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
-- 2924: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
-- 3032: Inside a story (all sixteen follow the same pattern) (8.1 KB)
-- 3123: From CLAUDE.md (6.1 KB)
+- 668: The start screen and the address (25.8 KB)
+- 898: Repeat and the slideshow (3.6 KB)
+- 936: Placement in the headset (4.4 KB)
+- 979: Labels, cards, free moving and subtitles (3.9 KB)
+- 1016: The frame rate and the refresh rate (4.6 KB)
+- 1058: Automatic quality (4.0 KB)
+- 1096: Sharp text: the modes (4.0 KB)
+- 1136: Sharp text: the session, each frame, the menu and the panel (5.8 KB)
+- 1190: Sharp text: when things go wrong, and what was tried (2.6 KB)
+- 1216: Two more settings: real-world occlusion, and your menu shown to your circle (5.7 KB)
+- 1271: Moving with the sticks (5.3 KB)
+- 1321: Moving with the sticks: in a room, and the studio's two modes (4.9 KB)
+- 1368: The sticks while carrying (v270) (6.2 KB)
+- 1426: My body, and what labels, cards, free moving and subtitles do in each mode (6.4 KB)
+- 1513: Focus mode (3.4 KB)
+- 1545: Phones and tablets (`HOST.handheld`) (6.1 KB)
+- 1604: Panels per story (1.4 KB)
+- 1625: Developer mode (`HOST.dev`) (4.5 KB)
+- 1668: Sound belongs to the shell (`HOST.audio`) (7.1 KB)
+- 1749: Sound effects (`HOST.sfx`, `sfx.js`) (3.7 KB)
+- 1794: The two sound switches and the narration switch (4.4 KB)
+- 1847: What plays when, and the background (2.3 KB)
+- 1880: The sound board (`tools/sfx.html`) (2.3 KB)
+- 1913: Sounds inside the stories (phase 2) (4.5 KB)
+- 1955: Real-world occlusion (`HOST.occlusion`, `occlusion.js`) (5.3 KB)
+- 2006: Real-world occlusion: each frame, depth, room and a sleep (7.0 KB)
+- 2069: Real-world occlusion: bias, what it hides, tests (3.1 KB)
+- 2100: The developer notebook (`HOST.notes`, `notes.js`) (12.2 KB)
+  - 2132: Run logs (*Record a run*) (7.0 KB)
+  - 2197: Reading notes in a headset (v148) (2.4 KB)
+- 2223: The performance run (`HOST.perfRun`, `perfrun.js`, v228) (14.3 KB)
+- 2353: The headset bench (`HOST.bench`, `bench.js`, v232) (29.2 KB)
+  - 2595: Rooms on the bench (v293, R1, `tools/bench/SPEC.md` 32) (2.9 KB)
+- 2626: Spaceships (`HOST.ships`, `ships.js`) (4.9 KB)
+- 2670: Spaceships: targets, the leader and the shared set (6.9 KB)
+- 2735: Spaceships: the controller, the look, sounds and tests (4.7 KB)
+- 2779: VR goggles: a flight through the cell (`HOST.flight`, `flight.js`, v197) (9.4 KB)
+- 2866: A story's copy (arrangements, `HOST.arrange`, v170) (7.0 KB)
+- 2932: Hot reload and live updates (`HOST.live`, `HOST.swap`, `tools/release.mjs`, the relay's `--watch`) (9.5 KB)
+- 3040: Inside a story (all sixteen follow the same pattern) (8.1 KB)
+- 3131: From CLAUDE.md (6.1 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The last section, "From CLAUDE.md", holds old rule bullets that
@@ -696,8 +696,15 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
     `tools/home/README.md`). `home.js` is built from `tools/home/` (the card drawing and panel kit pasted from
     `tools/engine/e5_xr.js` and `e6_panels.js`, so the cards have the landing's pixels), loaded by `index.html` as a plain
     script after `shared.js` and stamped `home.js?v=<fp>` by `tools/release.mjs`; it carries `api` 1 and the shell uses it
-    only when `HOST.bare.useHome()` says so: the file ran, `ok`, `api >= 1`, its members are functions, and `HOST.collab`
-    is not joined (in a room the first story, as in v267). Otherwise (v268 and v269: the landing, then the first story;
+    only when `HOST.bare.useHome()` says so: the file ran, `ok`, `api >= 1` and its members are functions (until v293 also
+    `HOST.collab` not joined: in a room the first story, as in v267). Since v294 (R2; the owner, 6 December 2026: "Should
+    a shared room use the Stories screen why not?") a joined room opens the same bare home with no story: its cards hide
+    away from every station (the loop's `xrRoomOnly`) and show at an All stories circle (`xrCards`), a circle's story loads
+    through `goTo` and `HOST.go` and takes the session over as a card's does, and a session that ends on the home in a room
+    ends on the start page, still joined. A story that ran while the session was asked for (in a room a station's, through
+    `goTo`) runs again once the session is on (`HOST.rerun`) and takes it over; a rerun that does not run puts the cards up,
+    or ends the session (`failed`) where its key is left; one already run while another loads still ends it, *the Stories
+    screen did not open*. Otherwise (v268 and v269: the landing, then the first story;
     since v270: the first story, playing, with no Stories button; `const home = useHome(), key = home ? '' : first()`). `bare.enter()` asks for the session as before, then calls `HOST.home.enterBare(session)`
     instead of starting a story: no story is loaded, `HOST.cur` is null, `HOST.curKey` is falsy (null at boot, `''` after
     `toBare`; test `!HOST.curKey`, never `=== ''`), the address is `#stories` and `HOST.loading.built()` is false.
@@ -841,7 +848,7 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
     - `HOST.home.state().mode` is `'off'`, `'bare'` or `'hosted'`; `state().on` says whose rig holds the cards (`home`,
       `story`) and `hostedN` how many sessions hosted. `HOST.home.cards()` is the test seam: `[{ key, hash, visible }]`
       (the header is `'head'`); `parts().land` holds the panels themselves.
-    - **The first story with no usable home** (home.js missing, refused or older than api 2, or a joined room): `enter()`
+    - **The first story with no usable home** (home.js missing, refused or older than api 2; until v293 also a joined room): `enter()`
       remembers it in `B.first` once the session is on (cleared however `HOST.start` then ends, so a refused or failed
       Enter VR leaves no mark on the story picked next on the page), and `HOST.bare.took(key)` (called from `HOST.run` and, with `''`, from `HOST.start`'s
       failure path) lets `leave(key)` take it away when its session ended while it loaded, so the start page comes
@@ -2611,9 +2618,10 @@ out of every room, so no room was ever seen on the bench.
   take, and whether the adb helper's press after the hold works. Nobody wears the headset, there is no second real device
   and no sound.
 - **Running it.** `node tools/bench/bench.mjs run rooms` (`bench/plans/rooms.json`, two jobs: the second goes out only after
-  the reload, `--hold <s>`, `--dry` shows it), only when asked: it is not part of the automatic plan after an update. It
-  records today's behaviour, where a room starts the first story, so that R2 (a room uses the Stories screen) can be
-  compared with it. Tests: `testing.md`, "The headset bench".
+  the reload, `--hold <s>`, `--dry` shows it), only when asked: it is not part of the automatic plan after an update. Its
+  first run (v293) recorded a room starting the first story (home *hosted*); since R2 (v294) job 2's steps 2 and 11 are
+  checks of the shell's Stories screen with no story (`{ story: '', home: 'bare' }`, SPEC 32.7), and `room wait idle`
+  waits for the start page's Enter too (`HOST.bare` busy). Tests: `testing.md`, "The headset bench".
 
 ## Spaceships (`HOST.ships`, `ships.js`)
 

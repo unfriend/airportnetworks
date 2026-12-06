@@ -1809,8 +1809,11 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       took: !!C.took, session: sesId(), press: { n: P.n, joined: !!P.joined, welcomed: !!P.welcomed }, log,
     };
   }
+  // (v294, R2 review: idle waits for the start page's Enter too, HOST.bare busy until the home is up: a job handed out as the
+  // session is set would read the home 'off' before enterBare; since R2 Enter in a room loads no story, so HOST.busy alone
+  // waited for nothing there)
   const ROOMIS = {
-    idle: () => !HOST.busy, joined: () => HOST.collab.joined, welcomed: () => HOST.collab.welcomed, taken: () => !!(HOST.collab.joined && HOST.collab.internals().took), aligned: () => !!(HOST.collab.joined && HOST.room.aligned),
+    idle: () => !HOST.busy && !G(() => HOST.bare.state().busy, false), joined: () => HOST.collab.joined, welcomed: () => HOST.collab.welcomed, taken: () => !!(HOST.collab.joined && HOST.collab.internals().took), aligned: () => !!(HOST.collab.joined && HOST.room.aligned),
     at: () => { const m = HOST.collab.mine(), L = HOST.collab.live(); return !!(m && L && L.id === m); }, story: () => !!(HOST.room.placing() && !HOST.busy), cards: () => !!HOST.room.cards(),
     away: () => !!HOST.room.away(), left: () => !HOST.collab.joined,
   };

@@ -2463,10 +2463,10 @@ a room code, an address, a password or code to run. Every step's `out` carries `
 | `room keep` | `until` (`welcomed` default, `joined`, `none`: when `#benchEnter` may show after the reload), `sec` (30 to 600, default 180: the marker's life) | only as the step just before a last `reload` (the relay refuses it anywhere else): leaves not on purpose (`HOST.collab.bench.out`: the copy kept, `#s=` dropped), writes the marker, closes the peer, puts the Stories screen up and waits for `HOST.busy` false and home mode `bare` (fails otherwise) | `{ code, copy: { rid, net, relay }, until, home }` |
 | `room clean` | | `HOST.collab.bench.forget(J.room)`, then looks again | `{ removed: [...], remains: [...] }`; fails when anything remains |
 
-**32.4.1 `room wait` conditions** (`until`): `idle` (`!HOST.busy`, the shell between loads), `joined`, `welcomed` (the
-room's welcome taken), `taken` (the room's state applied), `aligned` (`HOST.room` aligned: the room's frame known), `at`
-(standing in a live station), `story` (the live station's story loaded, not busy, not placing), `cards` (the All stories
-cards up), `away` (in the room, at no station), `left` (no longer joined). An `aligned` time-out records `state.guide`,
+**32.4.1 `room wait` conditions** (`until`): `idle` (`!HOST.busy` and `HOST.bare` not busy: the shell between loads, and
+since v294 past the start page's Enter, the home up), `joined`, `welcomed` (the room's welcome taken), `taken` (the
+room's state applied), `aligned` (`HOST.room` aligned: the room's frame known), `at` (standing in a live station),
+`story` (the live station's story loaded, not busy, not placing), `cards` (the All stories cards up), `away` (in the room, at no station), `left` (no longer joined). An `aligned` time-out records `state.guide`,
 the first-headset guide's state, so a lone Quest that does not align still says what it showed.
 
 **32.4.2 The state** (`out.state` of every room step; the names `room check` may compare are `ROOM_FIELDS`):
@@ -2527,7 +2527,7 @@ marker: false }`: nothing of the room kept while it is joined. 27. `room keep un
 
 Job 2 (32 steps). Steps 1 to 4 need no alignment and prove R2 (on v293, R1's run, step 2 was a `room state` that read
 `story: 'airports'`, `home: 'hosted'`): 1. `room wait idle` (60 s): the shell idle after the helper's press of Enter AR on
-the start page (until v293 the first story's load). 2. `room check { story: '', home: 'bare' }`: the shell's Stories
+the start page (until v293 the first story's load; since v294 the home up, `HOST.bare` no longer busy). 2. `room check { story: '', home: 'bare' }`: the shell's Stories
 screen, no story loaded. 3. `room check { joined: true, welcomed:
 true, joinHow: 'auto', pressJoined: true, marker: false }`: the boot rejoined, Enter was pressed while joined, and the
 job took the room over. 4. `pic`. 5. `peer again`. Then the steps that need an aligned headset, all `soft` (6 to 16 and
