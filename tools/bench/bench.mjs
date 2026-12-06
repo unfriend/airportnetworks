@@ -46,6 +46,10 @@ function statusMd(s) {
   // (SPEC 26.3: each helper's kind, quest or phone; SPEC 26.5: the page's wake lock when it says)
   const rows = s.headsets.map(h => { const R = h.report || {}; return [h.hs, ago(h.ago), h.phase, h.why, h.xr || 'page', [R.device, R.model].filter(Boolean).join(' ') || null, R.story, R.mode, rel(R), R.battery, R.wake, h.job, h.adb ? ago(h.adb.ago) + (h.adb.kind === 'phone' ? ' (phone' + (h.adb.as === 'adb' ? ', as adb' : '') + ')' : h.adb.as === 'adb' ? ' (as adb)' : '') : '-']; });
   L.push(rows.length ? table(['headset', 'seen', 'phase', 'why', 'session', 'device', 'story', 'mode', 'release', 'battery', 'wake', 'job', 'adb helper'], rows) : 'No headset seen in the last ten minutes.');
+  // (SPEC 34: each headset's long run after a release, as its last report said it)
+  const lr = s.headsets.map(h => [h.hs, h.report && h.report.long]).filter(([, g]) => g && typeof g === 'object' && g.n !== undefined).map(([hs, g]) => `${hs}: ${clean(String(g.plan || ''))} after shell ${clean(String(g.n || '?'))}, ` +
+    (g.done ? (g.why ? 'stopped (' + clean(String(g.why)) + ')' : `all ${cell(g.of)} parts posted`) : (+g.k ? `${cell(g.k)} of ${cell(g.of)} parts posted, ` : 'not begun, ') + (+g.left > 0 ? `waits ${Math.ceil(+g.left / 60)} more min of quiet` : g.session ? `waits for a ${clean(String(g.session))} session` : 'next part when idle')));
+  if (lr.length) L.push('', 'The long run (posted by itself only when the headset is quiet, SPEC 34): ' + lr.join('; ') + '.');
   if (s.adb && s.adb.length) L.push('', 'The adb helper' + (s.adb.length > 1 ? 's' : '') + ': ' + s.adb.map(a => (a.hs === 'adb' ? 'asking as adb (it has not read the page\'s id)' : 'beside ' + a.hs) + ` (${a.kind || 'quest'}), ` + ago(a.ago) + ' ago').join('; ') + '.');
   L.push('', `Jobs: ${s.queued} queued, ${s.running} running. Script jobs: ${s.scripts ? 'on (--bench-scripts)' : 'off'}.`);
   return L.join('\n');
@@ -132,7 +136,8 @@ function roomLine(cmd, o) {
 function showMd(r) {
   const L = [`# Bench job ${r.id}: ${r.label}`, ''];
   const R = (r.result && r.result.report) || {};
-  L.push(`- State: **${r.state}**${r.why ? ' (' + r.why + ')' : ''}; ${r.steps.length} steps; asked ${new Date(+r.at || 0).toISOString().slice(0, 19).replace('T', ' ')} UTC` + (r.taken ? `, taken ${secs(r.at, r.taken)} s later by ${r.hs}` : '') + (r.ended ? `, ended after ${secs(r.taken || r.at, r.ended)} s` : '') + (r.asked ? `; why: ${r.asked}` : ''));
+  // (SPEC 34.3: a job the headset dropped, a reload or a relay restart, said as lost with the step it had reached: no step's fault)
+  L.push(`- State: **${r.lost ? 'lost' : r.state}**${r.why ? ' (' + r.why + ')' : ''}; ${r.steps.length} steps; asked ${new Date(+r.at || 0).toISOString().slice(0, 19).replace('T', ' ')} UTC` + (r.taken ? `, taken ${secs(r.at, r.taken)} s later by ${r.hs}` : '') + (r.ended ? `, ended after ${secs(r.taken || r.at, r.ended)} s` : '') + (r.asked ? `; why: ${r.asked}` : ''));
   if (r.result && r.result.stale) L.push(`- **${r.result.stale}** (the page could not reload yet: at most once in ten minutes)`);
   if (r.expect) L.push(`- Expected packages: ${Object.entries(r.expect).map(([k, v]) => k + ' ' + String(v).slice(0, 8)).join(', ')}`);
   // (v246: the studio file the page ran, by its build stamp, against the one expected)
@@ -146,6 +151,7 @@ function showMd(r) {
   const vl = viewLine((r.result && r.result.view) || (((r.result && r.result.steps) || []).map(s => s.out && (s.out.view || (s.out.seg && s.out.seg.view))).filter(Boolean).pop()));
   if (vl) L.push('- ' + vl);
   if (r.progress && r.state === 'running') L.push(`- Now: step ${r.progress.step + 1} of ${r.progress.of} (${r.progress.note})`);
+  if (r.lost) L.push(`- Lost ${r.progress ? `at step ${r.progress.step + 1} of ${r.progress.of} (${r.progress.note})` : 'before its first step'}: the page dropped it, no step failed. Send it again if it is still wanted.`);
   const steps = (r.result && r.result.steps) || [];
   if (steps.length) {
     L.push('', table(['#', 'cmd', 'ok', 's', 'figures', 'error'], steps.map(s => [s.i + 1, s.cmd + (s.label ? ' (' + s.label + ')' : ''), s.ok ? 'yes' : 'NO', secs(s.t0, s.t1), figures(s), s.err || ''])));
@@ -697,7 +703,7 @@ if (cmd === 'status') {
   process.exit(await wholeCmd());
 } else if (cmd === 'jobs') {
   const j = await call('/api/bench/jobs' + (O.state ? '?state=' + encodeURIComponent(O.state) : '') + (O.state ? '&' : '?') + 'limit=100');
-  console.log(j.jobs.length ? table(['id', 'label', 'state', 'why', 'steps', 'headset', 'ok', 'from', 'scripts'], j.jobs.map(r => [r.id, r.label, r.state, r.why, r.steps, r.hs, r.ok, r.from, (r.scripts || []).map(x => `step ${x.i + 1}: ${x.bytes} B ${x.sha}`).join(', ')])) : 'No jobs.');
+  console.log(j.jobs.length ? table(['id', 'label', 'state', 'why', 'steps', 'headset', 'ok', 'from', 'scripts'], j.jobs.map(r => [r.id, r.label, r.lost ? 'lost' : r.state, r.why, r.steps, r.hs, r.ok, r.from, (r.scripts || []).map(x => `step ${x.i + 1}: ${x.bytes} B ${x.sha}`).join(', ')])) : 'No jobs.');
 } else if (cmd === 'show' && pos[0]) {
   process.exit(finish(await recordOf(pos[0]), O) && 0);
 } else if (cmd === 'overlay' && pos[0]) {

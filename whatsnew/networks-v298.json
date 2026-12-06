@@ -1,0 +1,17 @@
+{
+  "version": "networks-v298",
+  "date": "2026-12-06",
+  "new": [
+    "The test headset's own check after a release is short now: every story opened once and measured for a few seconds, about 8 minutes.",
+    "The long check of every story runs by itself only once the headset has been idle for 15 minutes, one part at a time, so other tests go first.",
+    "A test that a restart cut off is marked lost at once, so nothing waits for it."
+  ],
+  "test": [
+    "After this release reaches the test headset, its check should end in about 8 minutes.",
+    "Nothing changes in the stories, the studio or shared rooms."
+  ],
+  "untested": [
+    "The short check's real length and the long check's start after 15 idle minutes have not been seen on the headset yet.",
+    "No sounds changed."
+  ]
+}

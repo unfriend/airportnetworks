@@ -1,22 +1,17 @@
 {
-  "version": "networks-v297",
+  "version": "networks-v298",
   "date": "2026-12-06",
   "new": [
-    "The studio has a new item: a link card. It opens another web page, for now the stories' own site.",
-    "Add, then Link card, places a card that is ready to use. On a laptop you can change its title, text, address, picture and colour.",
-    "In a headset, press the card once and it asks you to press again, because the page leaves the headset view. The second press opens the page.",
-    "When you come back, Enter AR to continue brings back the same scene.",
-    "The app refuses a link that would carry a password or a key in its address.",
-    "Shared rooms now need this version (format 65), because a room can hold link cards."
+    "The test headset's own check after a release is short now: every story opened once and measured for a few seconds, about 8 minutes.",
+    "The long check of every story runs by itself only once the headset has been idle for 15 minutes, one part at a time, so other tests go first.",
+    "A test that a restart cut off is marked lost at once, so nothing waits for it."
   ],
   "test": [
-    "In the studio, add a link card, then walk round it: both sides read the right way round.",
-    "With editing off, press the card twice in a headset: the site opens and AR ends; back in the app's tab, Enter AR to continue brings the scene back.",
-    "On a laptop, a click on the card opens the site in a new tab."
+    "After this release reaches the test headset, its check should end in about 8 minutes.",
+    "Nothing changes in the stories, the studio or shared rooms."
   ],
   "untested": [
-    "Nobody has pressed a link card in a headset yet: whether the Quest's browser opens the page from the press is still to be seen.",
-    "A link card in a shared room has not been tried on headsets.",
+    "The short check's real length and the long check's start after 15 idle minutes have not been seen on the headset yet.",
     "No sounds changed."
   ]
 }

@@ -2009,6 +2009,52 @@ async function benchSteps() {
       ok((await rq(B, 'POST', `/api/bench/jobs/${q}/delete`, {})).json().ok && (await rq(B, 'GET', '/api/bench/jobs/' + q)).status === 404, 'delete: gone');
       ok((await rq(B, 'GET', '/api/bench/jobs/20200101-000000-zzzz')).status === 404 && (await rq(B, 'GET', '/api/bench/jobs/..%2Fx')).status === 404, 'no such job: 404');
     });
+    await step('bench: a running job its page no longer runs is failed as lost as the page asks again (SPEC 34.3)', async () => {
+      const HL = 'lost0001', BOOT1 = 1795850000123, BOOT2 = BOOT1 + 60000;
+      const j1 = (await rq(B, 'POST', '/api/bench/jobs', { need: 'page', hs: HL, steps: [{ cmd: 'report' }] })).json().id;
+      ok((await rq(B, 'GET', `/api/bench/next?hs=${HL}&xr=&wait=1&boot=${BOOT1}`)).json().job.id === j1 && (await rq(B, 'GET', '/api/bench/jobs/' + j1)).json().boot === BOOT1, 'a job taken by a page that names its boot: the record keeps it');
+      await rq(B, 'POST', `/api/bench/jobs/${j1}/progress`, { hs: HL, step: 0, of: 1, note: 'report' });
+      // (another page of the headset, a reload or a second tab, within 30 s of the job's last word; a page naming no boot)
+      ok((await rq(B, 'GET', `/api/bench/next?hs=${HL}&xr=&wait=0&boot=${BOOT2}`)).status === 204 && (await rq(B, 'GET', '/api/bench/jobs/' + j1)).json().state === 'running', 'another page of the headset asking within 30 s of the job\'s last word: still running');
+      ok((await rq(B, 'GET', `/api/bench/next?hs=${HL}&xr=&wait=0`)).status === 204 && (await rq(B, 'GET', '/api/bench/jobs/' + j1)).json().state === 'running', 'a page that names no boot (from before): still running, as before');
+      const ja = (await rq(B, 'POST', '/api/bench/jobs', { to: 'adb', hs: HL, steps: [{ cmd: 'devshot', n: 1 }] })).json().id;
+      ok((await rq(B, 'GET', `/api/bench/next?role=adb&hs=${HL}&wait=1`)).json().job.id === ja, 'the adb helper of that headset takes a job of its own');
+      // (the very page that took it asks again: it runs no job, so the job was dropped)
+      ok((await rq(B, 'GET', `/api/bench/next?hs=${HL}&xr=&wait=0&boot=${BOOT1}`)).status === 204, 'the page that took it asks again: nothing for it');
+      const r1 = (await rq(B, 'GET', '/api/bench/jobs/' + j1)).json();
+      ok(r1.state === 'failed' && r1.lost === true && /^lost: the headset dropped it \(a reload or a relay restart\)/.test(r1.why) && r1.ended > 0, 'failed at once as lost (' + r1.state + ': ' + r1.why + ')');
+      ok((await rq(B, 'GET', '/api/bench/jobs/' + ja)).json().state === 'running', 'the adb helper\'s job of that headset: still running');
+      const row = (await rq(B, 'GET', '/api/bench/jobs?state=failed')).json().jobs.find(x => x.id === j1);
+      ok(row && row.lost === true, 'the listing says lost');
+      // (the loss is the relay's reading: a result the page still posts stands, from that headset only)
+      ok((await rq(B, 'POST', `/api/bench/jobs/${j1}/result`, { hs: 'other001', ok: true, steps: [] })).status === 409, 'a result for it from another headset: 409');
+      const rr = await rq(B, 'POST', `/api/bench/jobs/${j1}/result`, { hs: HL, ok: true, steps: [] }), r1b = (await rq(B, 'GET', '/api/bench/jobs/' + j1)).json();
+      ok(rr.status === 200 && r1b.state === 'done' && !r1b.lost && /bench job \S+ done \d+ \(its loss taken back\)/.test(RB.out), 'its result after all, from its headset: taken, done, the loss taken back (' + rr.status + ', ' + r1b.state + ')');
+      ok(/bench job \S+ lost \d+/.test(RB.out), 'the log says lost');
+      // (a job handed to a page loop that had gone, given back after a newer loop of the same page asked: queued again)
+      const jb = (await rq(B, 'POST', '/api/bench/jobs', { need: 'page', hs: HL, steps: [{ cmd: 'report' }] })).json().id;
+      await rq(B, 'GET', `/api/bench/next?hs=${HL}&xr=&wait=1&boot=${BOOT1}`);
+      await rq(B, 'GET', `/api/bench/next?hs=${HL}&xr=&wait=0&boot=${BOOT1}`);
+      const jbl = (await rq(B, 'GET', '/api/bench/jobs/' + jb)).json();
+      const bk = await rq(B, 'POST', `/api/bench/jobs/${jb}/back`, { hs: HL }), jbq = (await rq(B, 'GET', '/api/bench/jobs/' + jb)).json();
+      ok(jbl.lost === true && bk.status === 200 && jbq.state === 'queued' && !jbq.lost && !jbq.ended && !jbq.why && /bench job \S+ handed back by lost0001 \(its loss taken back\)/.test(RB.out), 'a lost job never begun, handed back: queued again, its loss taken back (' + JSON.stringify({ lost: jbl.lost, back: bk.status, state: jbq.state }) + ')');
+      await rq(B, 'POST', `/api/bench/jobs/${jb}/cancel`, {});
+      // (a cancelled job is still ended as cancelled; the rule itself, on a record's clock)
+      const jc = (await rq(B, 'POST', '/api/bench/jobs', { need: 'page', hs: HL, steps: [{ cmd: 'report' }] })).json().id;
+      await rq(B, 'GET', `/api/bench/next?hs=${HL}&xr=&wait=1&boot=${BOOT2}`);
+      await rq(B, 'POST', `/api/bench/jobs/${jc}/cancel`, {});
+      await rq(B, 'GET', `/api/bench/next?hs=${HL}&xr=&wait=0&boot=${BOOT2}`);
+      ok((await rq(B, 'GET', '/api/bench/jobs/' + jc)).json().state === 'cancelled', 'a running job cancelled meanwhile: cancelled, not lost');
+      const Bm = await import('./bench.mjs'), t = Date.now(), rec = { state: 'running', to: 'page', boot: BOOT1, taken: t - 40000, progress: { at: t - 31000 } };
+      ok(Bm.lost(rec, BOOT2, t) && !Bm.lost({ ...rec, progress: { at: t - 5000 } }, BOOT2, t) && !Bm.lost(rec, 0, t) && !Bm.lost({ ...rec, cancel: true }, BOOT1, t) && !Bm.lost({ ...rec, to: 'adb' }, BOOT1, t) && !Bm.lost({ ...rec, state: 'done' }, BOOT1, t),
+        'the rule: another page after 30 s with no word; never without a boot, once cancelled, for the adb helper or once ended');
+      await rq(B, 'POST', `/api/bench/jobs/${ja}/result`, { hs: HL, ok: true, steps: [] });
+      // (the short run after a release, SPEC 34: bench/plans/after.json taken as a headset's own automatic plan)
+      const after = JSON.parse(fs.readFileSync(path.join(REPO, 'bench', 'plans', 'after.json'), 'utf8'));
+      const pa = await rq(B, 'POST', '/api/bench/jobs', { ...after, from: 'auto', hs: HL, why: 'update: shell 297' });
+      ok(pa.status === 201, 'bench/plans/after.json, ' + after.steps.length + ' steps: taken as an automatic plan (' + (pa.json().error || pa.status) + ')');
+      if (pa.status === 201) await rq(B, 'POST', `/api/bench/jobs/${pa.json().id}/delete`, {});
+    });
     await step('bench: the cloud\'s jobs first, then first in first out; a job handed back; expect checked (v240)', async () => {
       const HO = 'ord00001', post = b => rq(B, 'POST', '/api/bench/jobs', Object.assign({ need: 'page', hs: HO }, b)).then(x => x.json().id);
       const a1 = await post({ from: 'auto', label: 'auto 1', why: 'update: packages crowds', steps: [{ cmd: 'report' }] });
@@ -2117,6 +2163,12 @@ async function benchSteps() {
     const OLD = '20200101-000000-old1';
     fs.mkdirSync(path.join(T, '.bench', OLD), { recursive: true });
     fs.writeFileSync(path.join(T, '.bench', OLD, 'job.json'), JSON.stringify({ id: OLD, state: 'done', at: 1, ended: 2, steps: [{ cmd: 'report' }], pics: [], devshots: [] }));
+    // (SPEC 34.3: a page job and an adb job of one headset, both running with no word for 40 s, as a relay restart left them)
+    const LP = '20261206-120000-lsp1', LA = '20261206-120000-lsa1', HR = 'lost0002', t40 = Date.now() - 40000;
+    for (const [id, x] of [[LP, { to: 'page', need: 'page', boot: 1795850000123 }], [LA, { to: 'adb', need: 'any', boot: 0 }]]) {
+      fs.mkdirSync(path.join(T, '.bench', id), { recursive: true });
+      fs.writeFileSync(path.join(T, '.bench', id, 'job.json'), JSON.stringify({ id, label: 'kept ' + x.to, state: 'running', at: t40 - 1000, taken: t40, hs: HR, limit: 300, ttl: 3600, steps: [{ cmd: 'report' }], pics: [], devshots: [], progress: null, result: null, ...x }));
+    }
     const RC = await start(['--static', REPO, '--bench', '--token', PASS, '--notes', T]);
     await step('bench: a restart keeps every job; a running job\'s result is still taken', async () => {
       ok(fs.existsSync(path.join(T, '.bench', jXr, 'job.json')) && fs.existsSync(path.join(T, '.bench', jXr, 'pic-1.jpg')), 'kept in <notes>/.bench/<id>/');
@@ -2134,6 +2186,13 @@ async function benchSteps() {
       const st = (await rq(RC.port, 'GET', '/api/bench')).json(), h = st.headsets.find(x => x.hs === 'phon0002');
       ok(st.headsets.length !== 1 || (h && h.adb && h.adb.kind === 'phone' && h.adb.as === 'adb'), 'a phone page: the phone\'s anonymous helper, not the Quest\'s seen later (' + JSON.stringify(st.headsets.map(x => [x.hs, x.adb])) + ')');
       ok(st.headsets.length === 1, 'only that page listed on the restarted relay (' + st.headsets.length + ')');
+    });
+    await step('bench: after a restart, a page job with no word for 30 s is lost as a reloaded page of its headset asks; the adb helper\'s is not (SPEC 34.3)', async () => {
+      ok((await rq(RC.port, 'GET', `/api/bench/next?hs=${HR}&xr=&wait=0&boot=1795850999000`)).status === 204, 'the reloaded page (another boot) asks: nothing for it');
+      const p = (await rq(RC.port, 'GET', '/api/bench/jobs/' + LP)).json(), a = (await rq(RC.port, 'GET', '/api/bench/jobs/' + LA)).json();
+      ok(p.state === 'failed' && p.lost === true, 'its page job, 40 s with no word: lost (' + p.state + ')');
+      ok(a.state === 'running' && !a.lost, 'its adb helper\'s job, as old: still running (' + a.state + ')');
+      await rq(RC.port, 'POST', `/api/bench/jobs/${LA}/result`, { hs: HR, ok: true, steps: [] });
     });
     await step('bench: the log says ids, states and counts, never a step, a result, a report or the password', async () => {
       const all = logText + RC.out;

@@ -34,6 +34,11 @@
 // new files; a job the page cannot run on the served shell is handed back while it reloads. After a change to packages
 // only, the automatic plan measures only the changed stories; at most one automatic plan is queued for a headset, and none
 // is posted while a cloud job waits or runs (the relay also hands the cloud's jobs out first).
+// Step 1c (December 2026, SPEC 34; the owner: "running a 45 minute test after each dev release is too much anyway, shorten
+// that test run and only run long versions of it when the headset is idle"): after a new shell the short run
+// (bench/plans/after.json: every story opened, explore measured 5 s) at once; the long plan (<benchPlan>.json) only after
+// 15 quiet minutes, one part at a time, the cloud's jobs first, at most once a shell (benchLong). Every ask names this
+// page's boot, so the relay fails a job this page dropped (its result lost to a relay restart) as lost.
 // The shorter loop (30 November 2026, SPEC 21 to 26): A/B in one job behind a switch the story reads (HOST.bench.ab, the ab
 // step, SPEC 23), the counts a frame draws an eye per chapter and the run's uploads (the budget step, 25), a note's snapshot
 // reproduced (the replay step, 24.4), the relay's overlay of story files taken with its secret as a cookie (benchOv, 22.3),
@@ -61,24 +66,30 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // misses, cuts: asks that went unanswered, long polls cut short; waiting: jobs queued that need a session
   const B = { on: false, until: 0, hs: '', want: 'ar', plan: 'dev', phase: 'off', why: '', job: null, press: { n: 0, trusted: false, at: 0, err: '' },
     misses: 0, cuts: 0, waiting: 0, auto: null, scripts: false, loop: 0, ac: null, relay: null, pingAt: 0, helloAt: 0, helloSig: '', idleSince: 0, sig: 0, errs: 0, frameN: 0, picWant: null, rays: null, dry: false, ed: null, probes: {}, loading: '', back: '', fell: null,
-    ov: null, ovTok: '', ovMap: {}, ovKeys: new Set(), views: null, beat: 0, at: '', deaf: 0, deafAt: '', loopErr: '' };
+    ov: null, ovTok: '', ovMap: {}, ovKeys: new Set(), views: null, beat: 0, at: '', deaf: 0, deafAt: '', loopErr: '', quiet: 0, long: null, ending: '' };
   // (ov: the relay's overlay as the last next answer named it, without its token; ovTok: the token, in memory only, for the
   // cookie; ovMap: { key: { <overlay fp>: <deploy fp> } } every overlay seen, until the index read after its end, so the automatic plan
   // never takes an overlay or its end for a change; ovKeys: the keys overlaid meanwhile; views: the session's views, as
   // the last placement read them; beat, at: when the loop last moved on and where it was (the watchdog's, v251); deaf: the
-  // times the watchdog started the loop afresh, deafAt where the loop stood then; loopErr: the last throw a turn caught)
+  // times the watchdog started the loop afresh, deafAt where the loop stood then; loopErr: the last throw a turn caught;
+  // quiet: since when no job but a part of the long run ended, no cloud job was seen waiting, and bench mode was on (SPEC 34);
+  // long: what the long run waits for, as the report says it)
   // the A/B switches a job set (SPEC 23.2): this device's, in memory only, cleared as the job ends
   const AB = new Map();
   const ABRE = /^[a-z][a-z0-9-]{0,31}\.[a-z0-9-]{1,32}$/;
   const abVal = v => typeof v === 'number' ? Number.isFinite(v) : typeof v === 'boolean' || (typeof v === 'string' && v.length <= 80);
   // (stillMs, stillMax: a placement waits for the head to lie still that long, moving less than stillCm and stillDeg; it
   // gives up after stillMax and places anyway, v234)
-  const T = { ask: 20, deaf: 90000, idle: 20000, expect: 120000, expectEvery: 5000, hello: 60000, lostMs: 30000, stillMs: 1000, stillMax: 20000, stillCm: 1, stillDeg: 1 };   // (tests shorten them: test())
+  // (long, SPEC 34: the quiet the long run waits for after a release, 15 minutes)
+  const T = { ask: 20, deaf: 90000, idle: 20000, long: 900000, expect: 120000, expectEvery: 5000, hello: 60000, lostMs: 30000, stillMs: 1000, stillMax: 20000, stillCm: 1, stillDeg: 1 };   // (tests shorten them: test())
   const bump = () => { B.sig++; paint(); };
   // this device's id: eight letters and digits, made once
   B.hs = (() => { let h = get('benchId'); if (!/^[a-z0-9]{8}$/.test(h || '')) { const a = 'abcdefghijklmnopqrstuvwxyz0123456789', r = new Uint8Array(8); crypto.getRandomValues(r); h = [...r].map(b => a[b % 36]).join(''); put('benchId', h); } return h; })();
   B.want = get('benchXr') === 'vr' ? 'vr' : 'ar';
   B.plan = (v => (v === 'none' || KEYRE.test(v || '') ? v : 'dev'))(get('benchPlan'));
+  // (SPEC 34.3: when this page was loaded, on the headset's clock; every ask names it, so the relay knows a job it handed to
+  // this very page is no longer run when the page asks again)
+  const BOOT = Math.round(performance.timeOrigin);
 
   // ------------------------------------------------------------------ settings a job borrows (SPEC 6.3) --
   // keys: the localStorage keys the setter writes (the own look's setters write all seven); ok: the value as the setter
@@ -153,7 +164,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     if (on) {
       B.on = true; B.until = Date.now() + HOURS * 3600 * 1000;
       put('benchOn', JSON.stringify({ until: B.until }));
-      B.misses = 0; B.cuts = 0; B.relay = null; B.pingAt = 0; B.idleSince = now(); B.beat = now();
+      B.misses = 0; B.cuts = 0; B.relay = null; B.pingAt = 0; B.idleSince = now(); B.quiet = now(); B.beat = now();
       roomOut('bench mode was switched on');
       loop();
     } else {
@@ -323,6 +334,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         if (Date.now() > B.until) { set(false, 'twelve hours passed'); break; }
         // (R1: a job that ended with room keep and reload: no hello and no next in the moment before the page reloads)
         if (B.reloading > now()) { beat('reloading'); await sleep(500); continue; }
+        // (SPEC 34.3: never an ask while a job of this page still ends, its result's post included (B.ending), as after a
+        // switch off and on: the relay takes an ask from the page that holds a job for that job's loss, relay/bench.mjs lost)
+        if (B.job || B.ending) { beat('job'); await sleep(500); continue; }
         roomOut('bench mode is on');
         B.at = 'ping';
         const h = heldWhy() || roomHeld() || (await ping());
@@ -335,9 +349,10 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
           if (h !== 'main site' && h !== 'developer mode is off' && (now() - B.helloAt > T.hello || B.helloSig !== B.phase + B.why + xrNow())) await hello();
           beat('held');
           await sleep(h === 'developer mode is off' ? 2000 : h === ROOMHOLD ? 500 : 5000);
+          B.quiet = now();   // (SPEC 34.2: a held headset is no quiet: the long run's quiet starts as the hold ends)
           continue;
         }
-        if (HOST.perfRun && HOST.perfRun.on && HOST.perfRun.on()) { if (B.ov || B.ovTok) ovSeen(null); phaseSet('held', 'the performance run is on'); beat('held'); await sleep(5000); continue; }
+        if (HOST.perfRun && HOST.perfRun.on && HOST.perfRun.on()) { if (B.ov || B.ovTok) ovSeen(null); phaseSet('held', 'the performance run is on'); beat('held'); await sleep(5000); B.quiet = now(); continue; }
         // (a job kept from before a reload: failed, said once)
         const kept = getJ('benchJob');
         if (kept && kept.id) { put('benchJob', null); B.at = 'kept'; await send(kept.id, 'result', { hs: B.hs, ok: false, why: 'the page reloaded during step ' + ((+kept.step || 0) + 1) + (B.back ? ' (' + B.back + ')' : ''), t0: kept.at || 0, t1: Date.now(), steps: [], report: null }).catch(() => {}); }
@@ -355,7 +370,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         let a = null;
         const ac = B.ac = new AbortController();
         beat('next');
-        try { a = await call('/api/bench/next?hs=' + B.hs + '&xr=' + xrNow() + '&wait=' + wait, { ac, ms: (wait + 15) * 1000 }); } catch (e) { a = null; }
+        try { a = await call('/api/bench/next?hs=' + B.hs + '&xr=' + xrNow() + '&wait=' + wait + '&boot=' + BOOT, { ac, ms: (wait + 15) * 1000 }); } catch (e) { a = null; }
         if (B.ac === ac) B.ac = null;
         // (an older loop handed a job after a newer one took over, or after bench mode went off: given back, never run)
         if (gone()) { if (a && a.status === 200 && a.j && a.j.job && a.j.job.id) send(a.j.job.id, 'back', { hs: B.hs }).catch(() => {}); break; }
@@ -377,6 +392,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
           // (v240: no job on a stale shell. The site serves a newer one: the job handed back and the page reloaded, at most once
           // in ten minutes; when it may not reload yet the job runs and its result says so)
           const sv = await servedNew(true);
+          // (a newer loop took over while the site was asked: given back, never run beside it, SPEC 34.3)
+          if (gone()) { send(a.j.job.id, 'back', { hs: B.hs }).catch(() => {}); break; }
           if (sv && reloadOk() && !HOST.busy && !B.room && location.protocol !== 'file:') {   // (R1: never with a bench room live)
             const back = await send(a.j.job.id, 'back', { hs: B.hs }).catch(() => null);
             if (back && back.status === 200) { await hello(); G(() => HOST.live.reload('bench')); break; }
@@ -384,7 +401,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
           B.at = 'job';
           await runJob(a.j.job, sv ? 'stale shell: runs networks-v' + G(() => HOST.shell.n, '?') + ', the site serves ' + sv : '');
           beat('job ended');
-          B.idleSince = now(); await hello(true); continue;
+          // (SPEC 34: any job but a part of the long run starts the long run's quiet afresh)
+          B.idleSince = now(); if (a.j.job.id !== (getJ('benchLong') || {}).id) B.quiet = now();
+          await hello(true); continue;
         }
         // (no job: a 204, or with the overlay on a 200 { job: null, waiting, ov })
         if (a.status === 204 || (a.status === 200 && a.j && !a.j.job)) { B.waiting = +a.r.headers.get('X-Bench-Waiting') || (a.j && +a.j.waiting) || 0; if (now() - t0 > (wait - 2) * 1000) B.cuts = 0; }
@@ -450,7 +469,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     for (const g of groups) { const last = parts[parts.length - 1]; if (last && pics(last) + pics(g) <= PICS && (!opens || nop(last) + nop(g) <= opens)) last.push(...g); else parts.push(g.slice()); }
     return parts.length ? parts : [steps];
   }
-  const AUTO_OPENS = 4;
+  const AUTO_OPENS = 4, SHORT = 'after';   // (SHORT: the plan a new shell posts at once, SPEC 34)
   // (v240) the short plan after a change to packages only: the plan's steps before its first open (its report), then for each
   // changed story the plan's own steps for it (from its open to the next open, so the two never drift), or for a story the
   // plan does not open a plain stretch: open, explore, wait, measure 10 s, a picture
@@ -476,12 +495,14 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     for (const m of HOST.packages.all()) if (m && m.key && m.list !== 'hidden') fps[m.key] = (B.ovMap[m.key] && B.ovMap[m.key][m.fp]) || m.fp;
     return { shell: s.shell, pk: HOST.fingerprint(Object.keys(fps).sort().map(k => k + ' ' + fps[k]).join('\n')), fps };
   }, null);
-  // after an update (benchSig against what this page runs now) the plan bench/plans/<benchPlan>.json: whole after a new
-  // shell, only the changed stories after a change to packages only (v240). What is wanted is kept (benchWant) until it is
-  // posted: 20 s idle and no job of the cloud's queued or running for this headset (then it is posted after them, a newer
-  // update folded in). At most one automatic plan: the parts of the last one
-  // (benchAuto) still queued are cancelled through the relay as a newer one is posted, and what they would have measured
-  // goes into it. A plan's page part as a job of its own, first (the whole plan only)
+  // after an update (benchSig against what this page runs now): after a new shell the short run, bench/plans/after.json
+  // whole (SPEC 34: every story opened, explore measured briefly), and the long run, bench/plans/<benchPlan>.json, armed for
+  // later (longRun); after a change to packages only the changed stories' own steps of <benchPlan>.json (v240). What is
+  // wanted is kept (benchWant) until it is posted: 20 s idle and no job of the cloud's queued or running for this headset
+  // (then it is posted after them, a newer update folded in). At most one automatic plan: the parts of the last one
+  // (benchAuto) still queued, and a part of the long run still queued, are cancelled through the relay as a newer one is
+  // posted, and what they would have measured goes into it (the long run's part is posted again later). A plan's page part
+  // as a job of its own, first (a whole plan only)
   async function autoPlan(gone) {
     if (B.plan === 'none') return false;
     const cur = sigNow();
@@ -494,12 +515,14 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       if (was.shell !== cur.shell || !was.fps || typeof was.fps !== 'object') { W.shell = W.shell || was.shell !== cur.shell; W.all = true; }
       else for (const [k, fp] of Object.entries(cur.fps)) if (was.fps[k] !== fp && !W.keys.includes(k)) W.keys.push(k);
       if (was.shell !== cur.shell) W.n = String(G(() => HOST.shell.n, ''));
+      // (SPEC 34: a new shell arms its own long run; one of an older shell is let go, its queued part cancelled below)
+      if (was.shell !== cur.shell) put('benchLong', JSON.stringify({ shell: cur.shell, n: W.n, k: 0, kId: 0, id: '', of: 0, done: false, at: Date.now() }));
       put('benchWant', JSON.stringify(W));
       // (the fingerprints kept per story: one the index no longer names keeps its last, so it never comes back as changed)
       put('benchSig', JSON.stringify(Object.assign({}, cur, { fps: Object.assign({}, was.shell === cur.shell && was.fps && typeof was.fps === 'object' ? was.fps : {}, cur.fps) })));
     }
     const W = getJ('benchWant');
-    if (!W) return false;
+    if (!W) return longRun(gone, cur);
     if (!W.shell && !W.all && !(Array.isArray(W.keys) && W.keys.length)) { put('benchWant', null); return false; }
     // (nothing else waits: an automatic plan still queued, waiting for a session too, is replaced below)
     if (B.job || !B.idleSince || now() - B.idleSince < T.idle) return false;
@@ -512,7 +535,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     // (v246: only a cloud's job this headset can take now holds the plan, as the relay hands them out (relay/bench.mjs fits):
     // one queued for a session this page is not in waited for ever)
     const xr = xrNow(), canRun = r => r.state === 'running' || r.need === 'any' || r.need === 'page' || (r.need === 'xr' && (xr === 'vr' || xr === 'ar')) || r.need === xr;
-    if (mine.some(r => r.from !== 'auto' && canRun(r))) { if (!B.auto || B.auto.err !== 'waits for the cloud\'s jobs') B.auto = { at: Date.now(), status: 0, err: 'waits for the cloud\'s jobs' }; return false; }
+    if (mine.some(r => r.from !== 'auto' && canRun(r))) { B.quiet = now(); if (!B.auto || B.auto.err !== 'waits for the cloud\'s jobs') B.auto = { at: Date.now(), status: 0, err: 'waits for the cloud\'s jobs' }; return false; }
     // (a newer update replaces an automatic plan still queued: its parts cancelled, what they would have measured folded in)
     const A = getJ('benchAuto') || {}, out = [];
     for (const r of mine) if (r.from === 'auto' && r.hs === B.hs && r.state === 'queued') { const c = await call('/api/bench/jobs/' + r.id + '/cancel', { body: {} }).catch(() => null); beat('plan'); if (c && c.status === 200) out.push(r.id); }
@@ -520,23 +543,30 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       if (A.full) W.all = true;
       for (const k of A.keys || []) if (!W.keys.includes(k)) W.keys.push(k);
     }
+    // (SPEC 34: a part of this shell's long run cancelled here is posted again when the long run goes on; after a new shell
+    // benchLong is already the new shell's, and the old one's part simply goes)
+    const LR = getJ('benchLong');
+    if (LR && LR.id && out.includes(LR.id)) { Object.assign(LR, { k: Number.isInteger(LR.kId) ? LR.kId : Math.max(0, (+LR.k || 0) - 1), id: '', done: false }); put('benchLong', JSON.stringify(LR)); }
     // (kept until the new plan is posted: a missing plan file or a post that fails leaves it, folds and all, for the next
     // idle turn; only a refusal (a 4xx but a full queue's 429) drops it, v240 review)
     put('benchWant', JSON.stringify(W));
+    // (SPEC 34: the whole plan after a new shell is the short run, after.json, whatever benchPlan names; benchPlan's plan
+    // gives the changed stories' steps, and is the long run)
+    const full = !!(W.shell || W.all), name = full ? SHORT : B.plan;
     let plan = null;
-    try { plan = await siteJson('bench/plans/' + B.plan + '.json?t=' + Date.now(), 15000); } catch (e) { /* no plan file */ }
+    try { plan = await siteJson('bench/plans/' + name + '.json?t=' + Date.now(), 15000); } catch (e) { /* no plan file */ }
     beat('plan');
-    if (!plan || !Array.isArray(plan.steps)) { B.auto = { at: Date.now(), status: 0, err: 'the plan ' + B.plan + ' could not be read' }; B.idleSince = now(); return false; }
+    if (!plan || !Array.isArray(plan.steps)) { B.auto = { at: Date.now(), status: 0, err: 'the plan ' + name + ' could not be read' }; B.idleSince = now(); return false; }
     // (never a script step in the plan a headset posts by itself: SPEC 14; the relay refuses one from 'auto' too)
-    if ([...plan.steps, ...(Array.isArray(plan.page) ? plan.page : [])].some(x => x && x.cmd === 'script')) { put('benchWant', null); B.auto = { at: Date.now(), status: 0, err: 'the plan ' + B.plan + ' holds a script step: refused' }; B.idleSince = now(); return false; }
-    const full = !!(W.shell || W.all), keys = full ? [] : W.keys.filter(k => KEYRE.test(k) && G(() => !!HOST.meta(k), false));
+    if ([...plan.steps, ...(Array.isArray(plan.page) ? plan.page : [])].some(x => x && x.cmd === 'script')) { put('benchWant', null); B.auto = { at: Date.now(), status: 0, err: 'the plan ' + name + ' holds a script step: refused' }; B.idleSince = now(); return false; }
+    const keys = full ? [] : W.keys.filter(k => KEYRE.test(k) && G(() => !!HOST.meta(k), false));
     if (!full && !keys.length) { put('benchWant', null); return false; }
     const why = ('update: ' + (W.shell ? 'shell ' + (W.n || G(() => HOST.shell.n, '')) : full ? 'the packages changed' : 'packages ' + keys.join(', '))).slice(0, 120);
     const base = Object.assign({}, plan, { from: 'auto', why, hs: B.hs });
     delete base.page;
     // (what the relay said is kept for the next report: a refusal, a full queue, is seen from the cloud's status)
     const said = r => { B.auto = { at: Date.now(), status: r ? r.status : 0, err: r && r.status >= 300 ? String((r.j && r.j.error) || '').slice(0, 120) : r ? '' : 'the relay did not answer' }; };
-    const label = full ? String(plan.label || B.plan) : ('after an update: ' + keys.join(', ')).slice(0, 64);
+    const label = full ? String(plan.label || name) : ('after an update: ' + keys.join(', ')).slice(0, 64);
     const ids = [];
     let bad = 0;   // (the first post that did not go in: its status, -1 for no answer)
     const went = r => { if (!bad && (!r || !r.status || r.status >= 300)) bad = r && r.status ? r.status : -1; return r; };
@@ -554,6 +584,82 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     // (every part posted, or refused for good: the want is done; no answer, a full queue or a fault of the relay keeps it,
     // and the next turn cancels the parts that did go in (benchAuto) and posts the plan again)
     if (!(bad === -1 || bad === 429 || bad >= 500)) put('benchWant', null);
+    B.idleSince = now(); B.quiet = now();
+    return true;
+  }
+  // (step 1c, SPEC 34; the owner, 6 December 2026: "running a 45 minute test after each dev release is too much anyway,
+  // shorten that test run and only run long versions of it when the headset is idle and do not block releases when it runs")
+  // The long run: bench/plans/<benchPlan>.json whole, armed by a new shell (benchLong: { shell, n, k, kId, id, of, done,
+  // why, sig }; k the next part, kId and id the last one posted, sig the plan's fingerprint as part 1 went), posted by itself
+  // only once nothing of an update is wanted any more (the short run posted), nothing is queued or running for this headset
+  // (the short run ended, no cloud job waits), the headset has been quiet T.long (no job but the long run's own ended, no
+  // cloud job seen waiting, not held (the performance run above all) since, bench mode on and the page loaded
+  // that long: B.quiet) and idle T.idle. One part at a time, its page part first: the next only when the
+  // last has ended and the headset is idle again, so a cloud job always goes first, and after one the long run waits its
+  // quiet again. A part the cloud cancelled ends the long run for this shell; a newer shell arms its own (autoPlan), so it
+  // runs at most once a shell. A part is counted as posted before it is sent: a reload in between skips it, never posts it
+  // twice
+  function longSay(L, more) {
+    B.long = L && typeof L === 'object' && L.shell ? Object.assign({ plan: B.plan, n: String(L.n || '').slice(0, 8), k: +L.k || 0, of: +L.of || 0, done: !!L.done, why: String(L.why || '').slice(0, 80) }, more || {}) : null;
+    return false;
+  }
+  async function longRun(gone, cur) {
+    const L = getJ('benchLong');
+    // (benchPlan none: nothing automatic; after: the short run was the whole plan)
+    if (!L || typeof L !== 'object' || L.shell !== cur.shell || B.plan === 'none' || B.plan === SHORT) return longSay(null);
+    if (L.done) return longSay(L);
+    if (B.job || HOST.busy || B.room || markGet() || B.reloading > now() || !B.idleSince || now() - B.idleSince < T.idle) return longSay(L);
+    const left = T.long - (now() - (B.quiet || 0));
+    if (left > 0) return longSay(L, { left: Math.ceil(left / 1000) });
+    const Q = await call('/api/bench/jobs?state=queued,running&limit=1000', { ms: 10000 }).catch(() => null);
+    if (gone()) return true;
+    beat('plan');
+    if (!Q || Q.status !== 200 || !Q.j || !Array.isArray(Q.j.jobs)) return longSay(L);
+    const xr = xrNow(), fits = need => need === 'any' || need === 'page' || (need === 'xr' && (xr === 'vr' || xr === 'ar')) || need === xr;
+    const mine = Q.j.jobs.filter(r => r && r.to !== 'adb' && (!r.hs || r.hs === B.hs));
+    // (a cloud job queued or running for this headset: it goes first, and the long run waits its quiet again)
+    if (mine.some(r => r.from !== 'auto')) { B.quiet = now(); return longSay(L, { left: Math.ceil(T.long / 1000) }); }
+    // (this headset's own automatic jobs, the short run's or the long run's last part, queued or running: one at a time)
+    if (mine.some(r => r.from === 'auto')) return longSay(L);
+    if (L.id) {
+      const r = await call('/api/bench/jobs/' + L.id, { ms: 10000 }).catch(() => null);
+      if (gone()) return true;
+      beat('plan');
+      if (r && r.status === 200 && r.j && r.j.state === 'cancelled') { Object.assign(L, { done: true, why: 'part ' + ((+L.kId || 0) + 1) + ' was cancelled' }); put('benchLong', JSON.stringify(L)); return longSay(L); }
+      if (!r || (r.status !== 200 && r.status !== 404)) return longSay(L);   // (asked again at the next idle turn)
+    }
+    let plan = null;
+    try { plan = await siteJson('bench/plans/' + B.plan + '.json?t=' + Date.now(), 15000); } catch (e) { /* no plan file */ }
+    if (gone()) return true;
+    beat('plan');
+    if (!plan || !Array.isArray(plan.steps)) { B.auto = { at: Date.now(), status: 0, err: 'the plan ' + B.plan + ' could not be read' }; B.idleSince = now(); return longSay(L); }
+    if ([...plan.steps, ...(Array.isArray(plan.page) ? plan.page : [])].some(x => x && x.cmd === 'script')) { Object.assign(L, { done: true, why: 'the plan ' + B.plan + ' holds a script step' }); put('benchLong', JSON.stringify(L)); return longSay(L); }
+    const parts = [...(Array.isArray(plan.page) && plan.page.length ? [{ page: true, steps: plan.page }] : []), ...splitPics(plan.steps, AUTO_OPENS).map(steps => ({ steps }))];
+    // (the plan as its first part was posted: one changed since (a push of tools or docs edits it and keeps the shell) ends the
+    // long run, which would otherwise skip or repeat a part)
+    const sig = String(G(() => HOST.fingerprint(JSON.stringify([B.plan, parts])), '') || '');
+    if (L.sig && sig !== L.sig) { Object.assign(L, { done: true, why: 'the plan ' + B.plan + ' changed after part ' + (+L.k || 0) }); put('benchLong', JSON.stringify(L)); return longSay(L); }
+    const k = Math.max(0, Math.floor(+L.k || 0)), P = parts[k];
+    if (!P) { Object.assign(L, { done: true, of: parts.length }); put('benchLong', JSON.stringify(L)); return longSay(L); }
+    // (the relay's own default when a plan names no need: any for a part of reports and waits only, else xr)
+    const need = P.page ? 'page' : plan.need || (P.steps.every(x => x && (x.cmd === 'report' || x.cmd === 'wait')) ? 'any' : 'xr');
+    if (!fits(need)) return longSay(L, { session: need });   // (a part it could not take now is not posted: it waits for the session)
+    Object.assign(L, { kId: k, k: k + 1, id: '', of: parts.length, done: k + 1 >= parts.length, sig });
+    put('benchLong', JSON.stringify(L));
+    const main = parts.length - (parts[0].page ? 1 : 0), m = k - (parts[0].page ? 1 : 0), label = String(plan.label || B.plan);
+    const base = Object.assign({}, plan, { from: 'auto', why: ('idle: the long run after shell ' + (L.n || G(() => HOST.shell.n, ''))).slice(0, 120), hs: B.hs });
+    delete base.page;
+    const body = Object.assign(base, P.page ? { label: label.slice(0, 68) + ' (page part)', need: 'page', steps: P.steps } : { label: main > 1 ? label.slice(0, 64) + ' (' + (m + 1) + ' of ' + main + ')' : label.slice(0, 80), steps: P.steps });
+    const r = await call('/api/bench/jobs', { body }).catch(() => null);
+    beat('plan');
+    B.auto = { at: Date.now(), status: r ? r.status : 0, err: r && r.status >= 300 ? String((r.j && r.j.error) || '').slice(0, 120) : r ? '' : 'the relay did not answer' };
+    if (r && r.status === 201 && r.j && r.j.id) L.id = String(r.j.id);
+    // (a full queue or a fault of the relay: not taken, tried again at the next idle turn; another refusal ends the long run;
+    // no answer leaves it counted: it may have gone in)
+    else if (r && (r.status === 429 || r.status >= 500)) Object.assign(L, { k, done: false });
+    else if (r) Object.assign(L, { done: true, why: ('refused: ' + ((r.j && r.j.error) || r.status)).slice(0, 80) });
+    put('benchLong', JSON.stringify(L));
+    longSay(L);
     B.idleSince = now();
     return true;
   }
@@ -585,7 +691,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       device: I.device || '', model: I.model || '', browser: I.browser || '', ua: navigator.userAgent.slice(0, 200), xr: xrNow(),
       visibility: G(() => (HOST.session ? HOST.session.visibilityState : document.visibilityState), ''), hz: I.hz == null ? null : I.hz, hzList: I.hzList || '', eyeW: I.eyeW == null ? null : I.eyeW, eyeH: I.eyeH == null ? null : I.eyeH,
       fbScale: I.fbScale == null ? null : I.fbScale, fov: I.fov == null ? null : I.fov, battery: await battery(), settings: S,
-    }, where(), { view: B.job && B.job.vw && B.job.vw.n ? viewOut(B.job.vw) : null, phase: B.phase, why: B.why, left: B.left ? Object.assign({}, B.left) : null, hs: B.hs, press: Object.assign({}, B.press), auto: B.auto || null, mods: G(() => HOST.mods.loaded(), []), errs, url: location.origin + location.pathname,
+    }, where(), { view: B.job && B.job.vw && B.job.vw.n ? viewOut(B.job.vw) : null, phase: B.phase, why: B.why, left: B.left ? Object.assign({}, B.left) : null, hs: B.hs, press: Object.assign({}, B.press), auto: B.auto || null, long: B.long ? Object.assign({}, B.long) : null, mods: G(() => HOST.mods.loaded(), []), errs, url: location.origin + location.pathname,
       overlay: ovOut(), wake: WK.state, deaf: B.deaf, deafAt: B.deafAt, loopErr: B.loopErr,
       // (R1, SPEC 32.3: when this page was loaded, on the headset's clock: the cloud's hold reads it to know the page reloaded)
       boot: Math.round(performance.timeOrigin) });
@@ -708,9 +814,14 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       // (v251 review: the loop's last beat is from before the job; marked now, or the watchdog's tick during the result's
       // send, B.job already null, would call a long job's end deaf and start a second loop)
       B.beat = now(); B.at = 'job result';
+      // (SPEC 34.3: B.ending until the result's post has returned: no loop asks for work meanwhile, which the relay would take
+      // for this job's loss, as after a switch off and on while the post is slow)
+      B.ending = J.id;
       B.job = null;
-      phaseSet(B.on ? phaseNow() : 'off');
-      await send(J.id, 'result', redOut(out)).catch(() => {});
+      try {
+        phaseSet(B.on ? phaseNow() : 'off');
+        await send(J.id, 'result', redOut(out)).catch(() => {});
+      } finally { if (B.ending === J.id) B.ending = ''; }
     }
     if (J.reload && B.on) setTimeout(() => G(() => HOST.live.reload('bench')), 300);
   }
@@ -2413,11 +2524,12 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     // (v241) the studio's dry run: while a job runs in it, nothing is saved to the relay or stored on the device (SPEC 19)
     dry: () => !!B.dry && HOST.curKey === 'studio',
     // fixed for the adb helper (SPEC 9.1)
-    state: () => ({ on: B.on, phase: B.phase, why: B.why, hs: B.hs, xr: xrNow(), want: B.want, job: B.job ? { id: B.job.id, step: B.job.i, of: B.job.of } : null, press: Object.assign({}, B.press), auto: B.auto ? Object.assign({}, B.auto) : null, rel: G(() => 'networks-v' + HOST.shell.n, ''), url: location.origin + location.pathname, now: Date.now(), deaf: B.deaf }),
+    state: () => ({ on: B.on, phase: B.phase, why: B.why, hs: B.hs, xr: xrNow(), want: B.want, job: B.job ? { id: B.job.id, step: B.job.i, of: B.job.of } : null, press: Object.assign({}, B.press), auto: B.auto ? Object.assign({}, B.auto) : null, long: B.long ? Object.assign({}, B.long) : null, rel: G(() => 'networks-v' + HOST.shell.n, ''), url: location.origin + location.pathname, now: Date.now(), deaf: B.deaf }),
     sig: () => B.sig + ':' + B.phase,
     settings: () => Object.keys(SET),
     // (tests: shorter waits)
     test(o) { if (o && typeof o === 'object') { for (const k of Object.keys(T)) if (o[k] > 0) T[k] = +o[k]; if ('host' in o) TH = MAIN.includes(String(o.host)) ? String(o.host) : ''; } return Object.assign({ host: TH }, T); },
-    split: steps => splitPics(Array.isArray(steps) ? steps : []).map(p => p.length),
+    // (auto: cut as the automatic plans are, at most AUTO_OPENS opens a job too)
+    split: (steps, auto) => splitPics(Array.isArray(steps) ? steps : [], auto ? AUTO_OPENS : 0).map(p => p.length),
   };
 });

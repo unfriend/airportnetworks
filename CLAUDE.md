@@ -141,35 +141,43 @@ headset's bench room (about 8 minutes, by hand only); `relay/load.mjs` measures 
 `bench.mjs overlay put <key> --build` (then `overlay clear`; a shell change still goes by a push); decide between two ways
 in one `ab` job on a `HOST.bench.ab` switch; after a change to sets, `budget <key>` and `budget --read --against
 tools/bench/budgets/<device>.json` (an *OVER* row is a finding); reproduce a note with `replay <note>`; read `checks`.
-A job sent while a push to `dev` deploys is lost when the relay restarts (it stays *running*, the headset idle: the ab
-job of 30 November 2026): after a push, wait until `bench.mjs status` shows the headset asking again, and cancel a job
-that stays running with the headset idle.
+A job sent while a push to `dev` deploys is lost when the relay restarts; since v298 (step 1c, `tools/bench/SPEC.md` 34.3)
+the relay fails it as *lost* (`show` and `jobs` say *lost*, at the step it had reached) once the headset asks again: at
+once when the same page asks, up to about 30 s after its last progress when a reloaded page asks (a result that still
+comes takes the loss back). After a push, wait until `bench.mjs status` shows the headset asking again, then send it again
+if it is still wanted.
 Bench mode switches itself off twelve hours after it was put on (`status` then shows phase *off*, and a running job fails
 with *twelve hours passed*): `bench.mjs send open --to adb --hs <id>` puts it on again (the helper opens the bench
 address; the owner need not touch the headset), so look at the phase before queueing behind a long plan (1 December
-2026: the v252 measurement waited behind the automatic plan and never ran). A reload onto a new release starts the
-automatic plan first (about 25 minutes, seven jobs (the plan's page part first, as a job of its own) labelled *dev: every
-story ...*, why *update: shell N*). A push of packages only posts a short *after an update: <keys>* plan (3 jobs); a push
-of tools or docs only posts none; `bench.mjs run dev` from the cloud queues 3 jobs. When a
-measuring job is waiting, cancel it (`bench.mjs cancel <id>` for each of its parts) and run it later when the headset is
-free (`node tools/bench/bench.mjs run dev`); with nothing waiting, let it run (the owner, 3 December 2026: "yes do
-that", after a day of dive jobs queued behind it). The headset posts none while a cloud job is already queued, so a job
-queued as soon as the headset asks again after a push keeps it away; the gate after a push opens then, not after the plan.
+2026: the v252 measurement waited behind the automatic plan and never ran). A reload onto a new release posts the short
+run first (v298, step 1c, SPEC 34: `bench/plans/after.json`, *after a release: every story opened, explore measured 5 s*,
+six jobs of four stories, about 8 minutes, why *update: shell N*). The long plan (*dev: every story ...*, seven jobs, about
+25 minutes) follows by itself only after 15 quiet minutes counted from the short run's end (so at the earliest about 23
+minutes after the release), with nothing queued or running for the headset and no hold such as the performance run
+meanwhile, one part at a time (why *idle: the long run after shell N*), at most once a release; `status` says where it
+stands (*The long run ...*). A push of packages only posts a short *after an update: <keys>* plan (3 jobs); a push of
+tools or docs only posts none; `bench.mjs run dev` from the cloud queues 3 jobs. A measuring job of ours goes before the
+long run's next part by itself (it waits at most for the one part running, about 4 minutes) and needs no cancelling;
+cancel the short run's queued parts (`bench.mjs cancel <id>` for each) only when a measurement cannot wait about 8
+minutes. Cancelling a part of the long run ends the long run for that release, as does a change to its plan file between
+parts. The headset posts no automatic plan while a cloud job is already queued, so a job queued as soon as the headset
+asks again after a push keeps even the short run away; the gate after a push opens then.
 Waiting for a release to reach the headset: grep the status row as `| networks-vN |`, not `networks-vN`, because a page
 that has not reloaded reads *(the site serves networks-vN: not reloaded yet)* and a plain grep takes that for the new
 release (v275); after the first match check three times in a row before measuring or telling the owner (v278: the first
 match came while another fetch still showed v277, a rollover moment). If the headset page stays on the old shell (*stale
 shell: runs networks-v280, the site serves networks-v282*, stories in the new form *did not start within 90 s*):
-`node tools/bench/bench.mjs send reload --hs <id> --need any --wait 90`; the automatic plan then queues (cancel its parts
-if a measuring job waits). If `status` says *No headset seen in the last ten minutes* while the adb helper is alive,
+`node tools/bench/bench.mjs send reload --hs <id> --need any --wait 90`; the short run then queues (about 8 minutes; cancel
+its parts only if a measuring job cannot wait). If `status` says *No headset seen in the last ten minutes* while the adb helper is alive,
 `send open --to adb --hs <id>` once; the headset came back within about a minute (v286). `status` has no JSON mode: with
 nothing listening it exits 3, so test the exit code before parsing anything (4 and 5 December 2026).
 **The headset never holds back a push** (the owner, 6 December 2026: "dont let the headset limit you with pushing,
 running a 45 minute test after each dev release is too much anyway, shorten that test run and only run long versions of it
 when the headset is idle and do not block releases when it runs"). Push to `dev` when a step is ready, also while a
 headset job runs or waits: a push restarts the test relay and a running job is lost; run it again afterwards if it is
-still wanted. Before the change in the running order's step 1c (`docs/plan-2026-12-06.md`) the automatic plan after a
-release is the long one: cancel it when a measuring job of ours waits. A push that changes only tools or docs restarts
+still wanted. Since v298 (step 1c, SPEC 34) the automatic run after a release is the short one (about 8 minutes), and
+the long one waits for 15 quiet minutes and lets the cloud's jobs go first: neither needs cancelling for a measuring job
+of ours. A push that changes only tools or docs restarts
 the relay too but shows no sign of it (no release, no `packages/index.json` change): before sending a job after one, wait
 until `status` shows the headset asking again.
 A headset picture hunt (2 December 2026, the dive's glitches): the bench's pictures are the left eye looking where the

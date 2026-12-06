@@ -44,7 +44,7 @@ import { makeOsc, encode as oscEncode, parseTarget, parseIn, OSC_RATE, OSC_IN_RA
 import { MAX_BODY as NET_BODY, MAX_NETS, NET_ID, parseNet, gzip as netGzip, folderStore as netsFolder, r2Store as netsR2 } from './nets.mjs';
 import { MAX_JOB, MAX_JOBS, MAX_QUEUED, MAX_BYTES, MAX_HEADS, MAX_POLLS, MAX_HELLO, MAX_PROGRESS, MAX_RESULT, MAX_PIC, MAX_PICS, MAX_ADB, MAX_DEVSHOT, MAX_DEVSHOTS, BENCH_DIR, ENDED, HS as BENCH_HS,
   parseJob, parseHello, parseProgress, parseResult, parseAdb, summary as benchSummary, fits as benchFits, order as benchOrder, prune as benchPrune, picName, devshotName,
-  benchFolderStore, benchR2Store, benchMemoryStore, benchJobs, KINDS as BENCH_KINDS, MAIN_HOSTS, parseBenchRoom } from './bench.mjs';
+  benchFolderStore, benchR2Store, benchMemoryStore, benchJobs, KINDS as BENCH_KINDS, MAIN_HOSTS, parseBenchRoom, lost as benchLost, LOST_WHY as BENCH_LOST_WHY } from './bench.mjs';
 import { makeOverlay } from './overlay.mjs';
 import { parseCrowd, crowdPose, crowdMembers, nextAt as crowdNext, idOf as crowdId, CROWD_HZ } from './crowd.mjs';
 import { MAX_BODY as NOTE_BODY, MAX_NOTES, MAX_UPDATE, NOTE_ID, newId, parseNote, parseUpdate, folderStore as notesFolder, r2Store as notesR2,
@@ -3409,6 +3409,8 @@ async function benchApi(req, res, url) {
       if (id) return no(404, 'no such endpoint');
       if (req.method !== 'GET') return no(405, 'method not allowed', { Allow: 'GET' });
       const role = q.get('role') === 'adb' ? 'adb' : 'page', xr = /^(vr|ar)$/.test(q.get('xr') || '') ? q.get('xr') : '';
+      // (SPEC 34.3: when the asking page was loaded, ms on the headset's clock; 0 from a page that names none)
+      const boot = role === 'page' && /^\d{1,15}$/.test(q.get('boot') || '') ? +q.get('boot') : 0;
       // (the adb helper asks as 'adb' until it has read the page's id: it takes the jobs for no headset in particular,
       // an open for a headset with no page of the site among them)
       const hs = role === 'adb' && !q.get('hs') ? 'adb' : q.get('hs') || '';
@@ -3423,8 +3425,15 @@ async function benchApi(req, res, url) {
       const held = BH.polls < MAX_POLLS;
       const wait = held ? Math.max(0, Math.min(25, +q.get('wait') || 0)) * 1000 : 0, ask = { hs, role, xr, kind };
       if (role === 'adb') benchHelper(hs, kind, now); else benchSeen(hs, { xr });
-      // (a running job of this headset's that was cancelled ends as it asks again)
-      if (role === 'page') for (const r of await BENCH.list()) if (r.state === 'running' && r.hs === hs && r.cancel && r.to === 'page') await BENCH.update(r.id, x => { if (x.state !== 'running') return false; x.state = 'cancelled'; x.ended = Date.now(); x.why = x.why || 'cancelled'; });
+      // (a running job of this headset's that was cancelled ends as it asks again; SPEC 34.3: one it no longer runs is lost,
+      // failed at once, so nobody waits for it until its limit and a minute)
+      if (role === 'page') for (const r of await BENCH.list()) {
+        if (r.state === 'running' && r.hs === hs && r.cancel && r.to === 'page') await BENCH.update(r.id, x => { if (x.state !== 'running') return false; x.state = 'cancelled'; x.ended = Date.now(); x.why = x.why || 'cancelled'; });
+        else if (r.hs === hs && benchLost(r, boot, now)) {
+          const u = await BENCH.update(r.id, x => { if (x.hs !== hs || !benchLost(x, boot, Date.now())) return false; x.state = 'failed'; x.lost = true; x.ended = Date.now(); x.why = BENCH_LOST_WHY; });
+          if (u && u.lost && u.state === 'failed') { log(`bench job ${r.id} lost ${u.ended - u.at}`); const h = BH.heads.get(hs); if (h && h.job === r.id) h.job = ''; }
+        }
+      }
       let gone = false, wake = null, timer = null;
       req.on('close', () => { gone = true; if (wake) wake(); });
       const until = now + wait;
@@ -3432,7 +3441,7 @@ async function benchApi(req, res, url) {
       try { for (;;) {
         const queue = (await BENCH.list()).filter(r => benchFits(r, ask)).sort(benchOrder);   // (the cloud's first, then first in, first out: v240)
         for (const c of queue) {
-          const r = await BENCH.update(c.id, x => { if (!benchFits(x, ask)) return false; x.own = !!x.hs; x.state = 'running'; x.hs = hs; x.taken = Date.now(); });   // (own: asked for this headset, kept as it is handed back)
+          const r = await BENCH.update(c.id, x => { if (!benchFits(x, ask)) return false; x.own = !!x.hs; x.state = 'running'; x.hs = hs; x.taken = Date.now(); x.boot = boot; });   // (own: asked for this headset, kept as it is handed back; boot: the page's, SPEC 34.3)
           if (r && r.state === 'running' && r.hs === hs && r.taken >= now) {
             if (gone) { await BENCH.update(r.id, x => { x.state = 'queued'; x.taken = 0; if (!c.hs) x.hs = ''; }); benchWake(); return; }   // (the asker went meanwhile: back in the queue)
             log(`bench job ${r.id} taken by ${role === 'adb' ? (hs === 'adb' ? 'the adb helper' : 'the adb helper of ' + hs) + (kind === 'phone' ? ' (phone)' : '') : hs}`);
@@ -3514,9 +3523,12 @@ async function benchApi(req, res, url) {
       const b = await benchJson(req, res, MAX_PROGRESS, 'a hand-back');
       if (b === undefined) return;
       const hs = b && typeof b.hs === 'string' && BENCH_HS.test(b.hs) ? b.hs : '';
-      const r = await BENCH.update(id, x => { if (x.state !== 'running' || !hs || x.hs !== hs || x.to !== 'page' || x.progress) return false; x.state = 'queued'; x.taken = 0; if (!x.own) x.hs = ''; });
+      // (SPEC 34.3: one taken for lost meanwhile too, a newer loop of the same page having asked before the older one's
+      // hand-back came: queued again, its loss taken back)
+      let was = false;
+      const r = await BENCH.update(id, x => { if (!(x.state === 'running' || (x.state === 'failed' && x.lost)) || !hs || x.hs !== hs || x.to !== 'page' || x.progress) return false; was = !!x.lost; x.state = 'queued'; x.taken = 0; if (!x.own) x.hs = ''; if (was) { delete x.lost; x.ended = 0; x.why = ''; } });
       if (!r || r.state !== 'queued') return json(res, 409, { error: 'the job is not running for that headset, or it has begun' });
-      log(`bench job ${id} handed back by ${hs}`);
+      log(`bench job ${id} handed back by ${hs}${was ? ' (its loss taken back)' : ''}`);
       benchWake();
       return json(res, 200, { ok: true }, noStore);
     }
@@ -3539,15 +3551,18 @@ async function benchApi(req, res, url) {
       if (b === undefined) return;
       const u = parseResult(b);
       if (u.error) return json(res, 400, { error: u.error });
-      let late = false;
+      let late = false, was = false;
       const r = await BENCH.update(id, x => {
-        if (x.state !== 'running' || (x.to === 'page' && x.hs !== u.result.hs)) { late = true; return false; }
+        // (SPEC 34.3: a job taken for lost whose page still ends it, its result here after all: the result stands, the loss is
+        // taken back)
+        if (!(x.state === 'running' || (x.state === 'failed' && x.lost)) || (x.to === 'page' && x.hs !== u.result.hs)) { late = true; return false; }
+        was = !!x.lost; delete x.lost;
         x.result = u.result; x.ended = Date.now(); x.rb = JSON.stringify(u.result).length;
         x.state = x.cancel ? 'cancelled' : u.result.ok ? 'done' : 'failed';
         x.why = x.cancel ? 'cancelled' : u.result.why;
       });
       if (late) return json(res, 409, { error: `the job is ${r.state}, not running for ${u.result.hs}` });
-      log(`bench job ${id} ${r.state} ${r.ended - r.at}`);
+      log(`bench job ${id} ${r.state} ${r.ended - r.at}${was ? ' (its loss taken back)' : ''}`);
       const h = BH.heads.get(u.result.hs);
       if (h && h.job === id) h.job = '';
       return json(res, 200, { ok: true }, noStore);
