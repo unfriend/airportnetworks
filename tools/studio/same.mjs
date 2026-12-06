@@ -145,7 +145,13 @@ const TOL = EXACT ? 1e-9 : 2e-3;
 const HASH = '#studio&scenes=tools/studio/test/scenes&scene=test';
 const BLOCK_MS = 60000;   // (the longest block takes about 3 s)
 // values left out of the comparison: [a pattern of the flattened name, the reason] (printed)
-const NOISE = [];
+const NOISE = [
+  // (T3) the studio takes the shared sigFoot (tools/engine/e6_panels.js): its story signature puts the whole seconds after
+  // \u0001 ('s' + playing + key + slides + '\u0001' + seconds) where the studio's own put them first; the same text, the
+  // same pixels, the same paints (the footer's pixels, hover and counts are still compared), only the string differs
+  ['^(xr|panels):.+\\.(v\\.panels\\.1\\.sig|v\\.sig\\.1)$', 'the footer\'s signature: the shared sigFoot puts the story\'s seconds after \\u0001 (T3), the same text and pixels'],
+  ['^xr:.+\\.st\\.pr\\.1\\.7$', 'the footer\'s P.last hash: the shared sigFoot\'s signature (T3), the seconds after \\u0001'],
+];
 // moments that may throw in the first copy: [a pattern of the moment's name, the reason] (printed)
 const EXPECT = [];
 // counts of calls (a moment's cnt) that may differ without failing the run: [a pattern of the flattened name, such as

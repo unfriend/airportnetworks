@@ -117,8 +117,12 @@ e6_panels vButton
 e6_panels swatch
 e6_panels makePanel
 e6_panels panelDepth
+e6_panels panelTick
 e6_panels FADE
 e6_panels FADECV
+e6_panels panelFade
+e6_panels panelSend
+e6_panels panelPatch
 e6_panels panelPaint
 e6_panels sigMain
 e6_panels xrLandingClose
@@ -129,6 +133,8 @@ e6_panels storyOpacity
 e6_panels FADEB
 e6_panels drawStoryPane
 e6_panels drawStoryEl
+e6_panels sigFoot
+e6_panels drawFoot
 e7_app audioLabel
 e7_app audioToggle
 e7_app SLIDE

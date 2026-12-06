@@ -24427,53 +24427,124 @@ function panelDepth(P, inScene) {
   m.alphaTest = inScene ? 0.1 : 0; m.needsUpdate = true;
   P.mesh.renderOrder = inScene ? -1 : 50;
 }
+const PANEL_SIG_FIRST = 1, HOVER_PATCH = 1, HOVER_OWN = 1;
 function panelTick(P, now, force) {
+  TXW.on = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.text', 1) : 1;
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) return;
-  const sg = P.sig(), k = sg.indexOf('\u0001'), base = (k < 0 ? sg : sg.slice(0, k)) + '|' + XR.fontOK, fade = k < 0 ? '' : sg.slice(k), s = base + fade + '|' + P.hover;
-  if (s === P.last) { if (P.bars && P.bars.length) barsTick(P, now); if (P.pickers && P.pickers.length) pickersTick(P, now); return; }
-  if (!force && now - P.t < 60) return;
+  const first = (typeof PANEL_SIG_FIRST !== 'undefined' && !!PANEL_SIG_FIRST) || !!(P.bars && P.bars.length) || !!(P.pickers && P.pickers.length);
+  if (!first && !force && now - P.t < 60) return;
+  const sg = P.sig(), k = sg.indexOf('\u0001'), base = (k < 0 ? sg : sg.slice(0, k)) + '|' + XR.fontOK, s = base + (k < 0 ? '' : sg.slice(k)) + '|' + P.hover;
+  if (s === P.last) {
+    if (!first) { P.t = now; return; }
+    if (P.bars && P.bars.length && typeof barsTick === 'function') barsTick(P, now);
+    if (P.pickers && P.pickers.length && typeof pickersTick === 'function') pickersTick(P, now);
+    return;
+  }
+  if (first && !force && now - P.t < 60) return;
   if (P.cap && !P.nd && !force && XR.landN >= 2) return;
-  const same = P.last && base === P.base;
-  if (same && fade === P.fade && panelHover(P, P.hov, P.hover)) { P.t = now; P.last = s; P.hov = P.hover; return; }
-  const R = same && P.hover === P.hov && P.fb ? panelFade(P) : null;
+  const hp = typeof HOVER_PATCH !== 'undefined' ? HOVER_PATCH : 0, hov = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.hover', hp) : hp;
+  const pc = typeof pC === 'function' ? pC : null, lone = !!(P.nd && P.last && sg === P.sg && XR.fontOK === P.fo && P.hover !== P.hv);
+  let H = null;
+  if (lone && !P.hb && hov && P.drawn && (typeof panelHoverOK === 'function' ? panelHoverOK(P) : true)) {
+    if (typeof HOVER_OWN !== 'undefined' && HOVER_OWN) {
+      const l0 = P.last, h0 = P.hv;
+      let ok = false;
+      P.last = s; P.hv = P.hover;
+      try { ok = panelHover(P, h0, P.hover); } finally { if (!ok) { P.last = l0; P.hv = h0; } }
+      if (ok) { P.t = now; return; }
+    } else {
+      H = panelHover(P, P.hv, P.hover, true) || null;
+      if (H && !H.length) { P.t = now; P.last = s; P.hv = P.hover; return; }
+    }
+  }
+  const lit = lone && !!P.hb;
+  const R = lit ? P.hb : H ? H : P.last && base === P.base && P.hover === P.hv ? (P.fb ? panelFade(P) : P.tick ? [P.tick] : null) : null;
+  const clip = R && !H && P.fb && !(typeof FADE_WHOLE !== 'undefined' && FADE_WHOLE);
   const hd = !R && P.head ? P.head(P) : null, pane = hd !== null && hd === P.hd && !!P.last && P.nd > 0 && P.paneEnd > 0;
-  if (pane && !P.dfr && !force) { P.dfr = 1; pC('panel: pane paints put off a frame'); return; }
-  P.dfr = 0; P.t = now;
-  P.last = s; P.base = base; P.fade = fade; P.hov = P.hover; P.fb = null;
-  const ctx = P.ctx, y0 = pane ? P.paneY : 0, e0 = P.paneEnd, t0 = pT();
+  if (pane && !P.dfr && !force) { P.dfr = 1; if (pc) pc('panel: pane paints put off a frame'); return; }
+  if (P.head) P.dfr = 0;
+  P.t = now;
+  P.last = s; P.base = base; P.fb = null; P.sg = sg; P.fo = XR.fontOK; P.hv = P.hover;
+  const ctx = P.ctx, y0 = pane ? P.paneY : 0, e0 = P.paneEnd, t0 = typeof pT === 'function' ? pT() : 0;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (pane) { ctx.save(); ctx.beginPath(); ctx.rect(0, y0, P.w, P.h - y0); ctx.clip(); }
+  if (clip) { ctx.save(); ctx.beginPath(); for (const r of R) ctx.rect(r[0], r[1], r[2], r[3]); ctx.clip(); }
+  else if (pane) { ctx.save(); ctx.beginPath(); ctx.rect(0, y0, P.w, P.h - y0); ctx.clip(); }
   ctx.clearRect(0, y0, P.w, P.h - y0);
   ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
-  P.regions = []; P.bars = []; P.pickers = []; P.drawn = [];
-  P.paneEnd = 0;
-  try { panelPaint(ctx, P); } finally { if (pane) ctx.restore(); }
-  P.hd = hd;
+  P.regions = [];
+  if (hov || P.drawn) P.drawn = hov ? [] : null;
+  if (first) { P.bars = []; P.pickers = []; }
+  if (P.head) P.paneEnd = 0;
+  try { panelPaint(ctx, P); } finally { if (clip || pane) ctx.restore(); }
+  if (P.head) P.hd = hd;
   P.nd = (P.nd || 0) + 1;
-  pC(pane ? 'panel: pane paints' : 'panel: whole paints'); pC('panel: paint ms', PRF.on ? performance.now() - t0 : 0);
-  if (P.cap && P.nd === 1) { XR.landN++; P.mesh.visible = P.want !== false; }
-  if (R) { if (R.length) panelSend(P, R); return; }
+  if (pc) { pc(pane ? 'panel: pane paints' : 'panel: whole paints'); pc('panel: paint ms', typeof PRF === 'object' && PRF.on ? performance.now() - t0 : 0); }
+  if (P.cap && P.nd === 1) XR.landN++;
+  if (R) { if (R.length) panelSend(P, R, !!H); if (H) P.hovPatched = (P.hovPatched || 0) + 1; return; }
   if (pane) {
-    pC('pane: paints');
+    if (pc) pc('pane: paints');
     const y1 = Math.min(P.h, Math.ceil(Math.max(e0, P.paneEnd || P.h)));
     if (y1 > y0) panelSend(P, [[0, y0, P.w, y1 - y0]], true);
     P.paned = (P.paned || 0) + 1;
-    pC('panel: pane patches'); pC('panel: pane patch px', P.w * Math.max(0, y1 - y0));
+    if (pc) { pc('panel: pane patches'); pc('panel: pane patch px', P.w * Math.max(0, y1 - y0)); }
     return;
   }
   P.tex.needsUpdate = true;
   P.full = (P.full || 0) + 1;
-  pC('panel: whole uploads'); pC('panel: whole upload px', P.w * P.h);
+  if (pc) { pc('panel: whole uploads'); pc('panel: whole upload px', P.w * P.h); }
 }
+const HOV = { pad: 8, most: 0.35 };
+let HOVCV = null;
+function panelHover(P, a, b, rects) {
+  if (!P.drawn) return false;
+  let R = [];
+  const add = (x, y, w, h) => {
+    const x0 = Math.max(0, Math.floor(x - HOV.pad)), y0 = Math.max(0, Math.floor(y - HOV.pad)), x1 = Math.min(P.w, Math.ceil(x + w + HOV.pad)), y1 = Math.min(P.h, Math.ceil(y + h + HOV.pad));
+    if (x1 > x0 && y1 > y0) R.push([x0, y0, x1 - x0, y1 - y0]);
+  };
+  const ids = [a, b].filter(v => v !== null && v !== undefined);
+  for (let k = 0; k < P.drawn.length; k += 5) if (ids.includes(P.drawn[k])) add(P.drawn[k + 1], P.drawn[k + 2], P.drawn[k + 3], P.drawn[k + 4]);
+  for (const r of P.regions) if (ids.includes(r.id)) add(r.x, r.y, r.w, r.h);
+  const join = (p, q) => { const x0 = Math.min(p[0], q[0]), y0 = Math.min(p[1], q[1]); return [x0, y0, Math.max(p[0] + p[2], q[0] + q[2]) - x0, Math.max(p[1] + p[3], q[1] + q[3]) - y0]; };
+  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
+    const u = join(R[i], R[j]);
+    if (u[2] * u[3] <= 1.5 * (R[i][2] * R[i][3] + R[j][2] * R[j][3])) { R[i] = u; R.splice(j, 1); i = -1; break; }
+  }
+  if (!R.length) return rects ? R : true;
+  if (R.reduce((n, r) => n + r[2] * r[3], 0) > HOV.most * P.w * P.h) return false;
+  if (rects) return R;
+  const ctx = P.ctx, cv = HOVCV = HOVCV || document.createElement('canvas');
+  R.forEach((r, k) => {
+    const [rx, ry, rw, rh] = r;
+    if (cv.width !== rw || cv.height !== rh) { cv.width = rw; cv.height = rh; }
+    const c = cv.getContext('2d'), keep = {};
+    for (const q of Object.keys(P)) if (q !== 'ctx') keep[q] = P[q];
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, rw, rh); c.globalAlpha = 1; c.textBaseline = 'top'; c.textAlign = 'left';
+    c.save(); c.beginPath(); c.rect(0, 0, rw, rh); c.clip(); c.setTransform(1, 0, 0, 1, -rx, -ry);
+    P.regions = []; P.bars = []; P.drawn = null; P.pickers = []; P.win = [ry, ry + rh]; P.cx = c;
+    try { panelPaint(c, P); } finally {
+      const l = P.last;
+      for (const q of Object.keys(P)) if (q !== 'ctx' && !(q in keep)) delete P[q];
+      for (const q in keep) P[q] = keep[q];
+      if (l === null) P.last = null;
+      c.restore();
+    }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(rx, ry, rw, rh); ctx.drawImage(cv, rx, ry); ctx.restore();
+    panelPatch(P, cv, rx, ry, k < R.length - 1);
+  });
+  P.hovPatched = (P.hovPatched || 0) + 1; P.hovRects = R;
+  return true;
+}
+const FADE_WHOLE = 1;
 const FADE = { pad: 8, most: 0.85 };
 let FADECV = null;
 function panelFade(P) {
-  const R = [];
+  const R = [], m = typeof FADE_WHOLE !== 'undefined' && FADE_WHOLE ? 0 : 26;
   for (const b of P.fb) {
     let moved = false;
     for (const d of b.d) if (storyOpacity(d.el) !== d.q) moved = true;
     if (!moved) continue;
-    const y0 = Math.max(0, Math.floor(b.y0 - FADE.pad)), y1 = Math.min(P.h, Math.ceil(b.y1 + FADE.pad)), last = R[R.length - 1];
+    const y0 = Math.max(m, Math.floor(b.y0 - FADE.pad)), y1 = Math.min(P.h - m, Math.ceil(b.y1 + FADE.pad)), last = R[R.length - 1];
     if (y1 <= y0) continue;
     if (last && y0 <= last[1] + last[3]) last[3] = Math.max(last[3], y1 - last[1]); else R.push([0, y0, P.w, y1 - y0]);
   }
@@ -24489,49 +24560,26 @@ function panelSend(P, R, pane) {
   });
   if (!pane) P.faded = (P.faded || 0) + 1;
 }
+function panelPatch(P, cv, x, y, noMip) {
+  const R = GL.renderer, T = P.tex;
+  try {
+    const gl = R.getContext(), pr = R.properties.get(T), wt = pr && pr.__webglTexture;
+    if (!wt || pr.__version !== T.version) return;
+    if (!R.capabilities.isWebGL2) { T.needsUpdate = true; return; }
+    R.state.bindTexture(gl.TEXTURE_2D, wt);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, T.flipY ? P.h - y - cv.height : y, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+    if (!noMip && T.generateMipmaps && T.minFilter !== THREE.NearestFilter && T.minFilter !== THREE.LinearFilter) gl.generateMipmap(gl.TEXTURE_2D);
+    P.patched = (P.patched || 0) + 1;
+    P.patchPx = (P.patchPx || 0) + cv.width * cv.height;
+    if (typeof pC === 'function') { pC('panel: patches'); pC('panel: patch px', cv.width * cv.height); }
+  } catch (e) { T.needsUpdate = true; }
+}
 function panelPaint(ctx, P) {
   rr(ctx, 0, 0, P.w, P.h, 26);
   ctx.fillStyle = XR.clear ? VC.bg : 'rgba(8,15,28,0.97)';
   ctx.fill();
   P.draw(ctx, P);
-}
-const HOV = { pad: 8, most: 0.35 };
-let HOVCV = null;
-function panelHover(P, a, b) {
-  if (!P.drawn) return false;
-  let R = [];
-  const add = (x, y, w, h) => {
-    const x0 = Math.max(0, Math.floor(x - HOV.pad)), y0 = Math.max(0, Math.floor(y - HOV.pad)), x1 = Math.min(P.w, Math.ceil(x + w + HOV.pad)), y1 = Math.min(P.h, Math.ceil(y + h + HOV.pad));
-    if (x1 > x0 && y1 > y0) R.push([x0, y0, x1 - x0, y1 - y0]);
-  };
-  const ids = [a, b].filter(v => v !== null && v !== undefined);
-  for (let k = 0; k < P.drawn.length; k += 5) if (ids.includes(P.drawn[k])) add(P.drawn[k + 1], P.drawn[k + 2], P.drawn[k + 3], P.drawn[k + 4]);
-  for (const r of P.regions) if (ids.includes(r.id)) add(r.x, r.y, r.w, r.h);
-  const join = (p, q) => { const x0 = Math.min(p[0], q[0]), y0 = Math.min(p[1], q[1]); return [x0, y0, Math.max(p[0] + p[2], q[0] + q[2]) - x0, Math.max(p[1] + p[3], q[1] + q[3]) - y0]; };
-  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
-    const u = join(R[i], R[j]);
-    if (u[2] * u[3] <= 1.5 * (R[i][2] * R[i][3] + R[j][2] * R[j][3])) { R[i] = u; R.splice(j, 1); i = -1; break; }
-  }
-  if (!R.length) return true;
-  if (R.reduce((n, r) => n + r[2] * r[3], 0) > HOV.most * P.w * P.h) return false;
-  const ctx = P.ctx, keep = [P.regions, P.bars, P.drawn, P.pickers], cv = HOVCV = HOVCV || document.createElement('canvas');
-  try {
-    R.forEach((r, k) => {
-      const [rx, ry, rw, rh] = r;
-      if (cv.width !== rw || cv.height !== rh) { cv.width = rw; cv.height = rh; }
-      const c = cv.getContext('2d');
-      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, rw, rh); c.globalAlpha = 1; c.textBaseline = 'top'; c.textAlign = 'left';
-      c.save(); c.beginPath(); c.rect(0, 0, rw, rh); c.clip(); c.setTransform(1, 0, 0, 1, -rx, -ry);
-      P.regions = []; P.bars = []; P.drawn = null; P.pickers = []; P.win = [ry, ry + rh];
-      panelPaint(c, P);
-      P.win = null;
-      c.restore();
-      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(rx, ry, rw, rh); ctx.drawImage(cv, rx, ry); ctx.restore();
-      panelPatch(P, cv, rx, ry, k < R.length - 1);
-    });
-  } finally { [P.regions, P.bars, P.drawn, P.pickers] = keep; P.win = null; }
-  P.hovPatched = (P.hovPatched || 0) + 1; P.hovRects = R;
-  return true;
 }
 function sigMain() {
   if (XR.stories) return 'stories' + audioLabel();
@@ -24971,27 +25019,9 @@ function barsTick(P, now) {
     panelPatch(P, cv, rx, ry);
   }
 }
-function panelPatch(P, cv, x, y, noMip) {
-  const R = GL.renderer, T = P.tex;
-  try {
-    const gl = R.getContext(), pr = R.properties.get(T), wt = pr && pr.__webglTexture;
-    if (!wt || pr.__version !== T.version) return;
-    if (!R.capabilities.isWebGL2) { T.needsUpdate = true; return; }
-    R.state.bindTexture(gl.TEXTURE_2D, wt);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, T.flipY ? P.h - y - cv.height : y, gl.RGBA, gl.UNSIGNED_BYTE, cv);
-    if (!noMip && T.generateMipmaps && T.minFilter !== THREE.NearestFilter && T.minFilter !== THREE.LinearFilter) gl.generateMipmap(gl.TEXTURE_2D);
-    P.patched = (P.patched || 0) + 1;
-    P.patchPx = (P.patchPx || 0) + cv.width * cv.height;
-    pC('panel: patches'); pC('panel: patch px', cv.width * cv.height);
-  } catch (e) { T.needsUpdate = true; }
-}
 function sigFoot() {
-  return APP.mode === 'story' ? 's' + Math.floor(APP.t) + APP.playing + (curCh ? curCh.key : '') + slideSig() : 'x' + footHint() + XR.clear;
+  return APP.mode === 'story' ? (typeof sigFootS === 'function' ? 's' + sigFootS() : 's') + APP.playing + (curCh ? curCh.key : '') + slideSig() + '\u0001' + Math.floor(APP.t) : 'x' + (typeof sigFootX === 'function' ? sigFootX() : X.turn);
 }
-const footHint = () => (!editOn() ? (STU.scene ? 'Walk about: trigger cubes show and hide things as you go.' + (XR.clear ? ' Left stick: ' + (stickMode() === 'move' ? 'move' : 'walk') + '. Right stick: turn.' : '') : 'Pick a scene on the panel.')
-  : HOST.room && HOST.room.inRoom() && HOST.anchor.locked('globe') ? HOST.room.gripHint
-  : 'Trigger: select (pointing at nothing: none, or the model you stand in; a group\'s member: the group, again: the member). Grip: carry' + (XR.free ? ' and turn' : '') + '; both grips size an object, a cut-out or a group; a corner of a cube or a cut-out stretches it.' + (!XR.clear ? ' A stick on the panel scrolls it.' : stickMode() === 'move' ? ' Sticks: moving you, also carrying (click one twice: the studio\'s).' : ' Sticks: walk, turn (on the panel: scroll; carrying: steer, the panel: push away, spin; its hand\'s trigger swaps them).'));
 function drawFoot(ctx, P) {
   if (APP.mode === 'story') {
     const playing = APP.playing, bx = 28, by = 40;
@@ -25016,12 +25046,19 @@ function drawFoot(ctx, P) {
     rr(ctx, x0, ty, (x1 - x0) * t / T_END, 6, 3); ctx.fillStyle = VC.cyan; ctx.fill();
     ctx.fillStyle = 'rgba(160,178,202,0.6)';
     for (const c of CH.slice(1)) ctx.fillRect(x0 + (x1 - x0) * c.na / T_END - 1, ty - 8, 2, 22);
+    arrFoot(ctx, x0, x1, ty);
     ctx.beginPath(); ctx.arc(x0 + (x1 - x0) * t / T_END, ty + 3, P.hover === 'track' ? 16 : 13, 0, 7); ctx.fillStyle = VC.cyan; ctx.fill();
     P.regions.push({ id: 'track', x: x0 - 10, y: 66, w: x1 - x0 + 20, h: 80, drag: px => APP.seek(clamp((px - x0) / (x1 - x0), 0, 1) * T_END) });
     return;
   }
-  textBlock(ctx, footHint(), 28, 40, P.w - 56, 23, 32, VC.muted, 400, 3);
+  drawFootX(ctx, P);
 }
+function arrFoot() {}
+function sigFootX() { return footHint() + XR.clear; }
+const footHint = () => (!editOn() ? (STU.scene ? 'Walk about: trigger cubes show and hide things as you go.' + (XR.clear ? ' Left stick: ' + (stickMode() === 'move' ? 'move' : 'walk') + '. Right stick: turn.' : '') : 'Pick a scene on the panel.')
+  : HOST.room && HOST.room.inRoom() && HOST.anchor.locked('globe') ? HOST.room.gripHint
+  : 'Trigger: select (pointing at nothing: none, or the model you stand in; a group\'s member: the group, again: the member). Grip: carry' + (XR.free ? ' and turn' : '') + '; both grips size an object, a cut-out or a group; a corner of a cube or a cut-out stretches it.' + (!XR.clear ? ' A stick on the panel scrolls it.' : stickMode() === 'move' ? ' Sticks: moving you, also carrying (click one twice: the studio\'s).' : ' Sticks: walk, turn (on the panel: scroll; carrying: steer, the panel: push away, spin; its hand\'s trigger swaps them).'));
+function drawFootX(ctx, P) { textBlock(ctx, footHint(), 28, 40, P.w - 56, 23, 32, VC.muted, 400, 3); }
 let AUD = null;
 function audioInit() {   }
 function audioSync() { if (AUD) AUD.sync(...slideSound()); }
@@ -25342,7 +25379,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = 'd0a0fa30c779d3cc';
+const STUDIO_BUILD = 'a96baf1e69b6b4ea';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,

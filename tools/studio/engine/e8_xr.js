@@ -117,7 +117,8 @@ function xrWarm() {
 }
 // (T4: the shared xrWarm, through compileLate, compiles the same five objects into the same programs, but compileLate
 // keeps going past a compile that throws and xrWarm then keeps its objects, where this one keeps none: same.mjs's
-// warm:throws sees XR.warmed differ, so this stays the studio's own)
+// warm:throws sees XR.warmed differ, so this stays the studio's own; T3 tried it again: XR.warmed is then left undefined
+// where a moment's record had null (30 xr moments), and the studio's compileLate watch refuses the warm-up's Group)
 //#use xrCards xrAllHere xrCaption _fq yawOf xrQ
 // the scene's own turn (free moving only: otherwise it faces you)
 function xrSceneRot(q) { if (!(xrFreeOn() && xrQ(q, XR.rot))) XR.rot.identity(); }

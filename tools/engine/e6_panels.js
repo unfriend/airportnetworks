@@ -295,32 +295,149 @@ function panelDepth(P, inScene) {
 // fade alone sends only the rows that moved (panelFade, panelSend); (v273) on a panel with P.hb (a Stories card: the bands
 // its light, the outline, is drawn in), a change of what is pointed at alone is painted whole (a clipped stroke comes out a
 // shade different) but sends only those bands, the rest being as it was: a card lit as the screen opened was a whole card
-// sent in that frame, a missed frame on the Quest 3 with two of them
+// sent in that frame, a missed frame on the Quest 3 with two of them.
+// (T3, v291: one panelTick for the stories, the Stories screen and the studio, which had its own until then) The look is
+// built every tick where a taker states PANEL_SIG_FIRST (the studio: a light comes in the frame it is pointed at while the
+// card is idle, the 60 ms counted from the last paint) or a panel has bars or pickers ticking on their own (the studio's
+// timelines and colour picker, barsTick and pickersTick, each on its own timer while the look is unchanged); else the
+// throttle comes first (v236: an unchanged panel does not build its signature every frame). Then the ways to paint, in
+// order: the band light (P.hb, the Stories screen's cards); the hover patch (the studio's since v136: only the buttons
+// pointed at before and now sent, panelHover), where the switch 'engine.hover' is on (a bench switch, read each tick, SPEC
+// 23.2; its default HOVER_PATCH, which the studio states 1 and the stories and the home leave off), the paint knew where
+// its buttons are (P.drawn) and the panel does not opt out (panelHoverOK): where a taker states HOVER_OWN (the studio) each
+// rectangle is painted on a canvas of its own, as since v136; elsewhere the card is painted whole, as ever, and only the
+// rectangles are sent, so it is exactly a whole paint (a rectangle painted apart, or clipped on the card, came out a shade
+// different, up to 4 levels in a few edge pixels, in the panel proof's sweep: T3); a text fade alone (only
+// its rows sent: panelFade; painted clipped to them, or whole where FADE_WHOLE is stated); the pane under an unchanged
+// header (P.head, stated by the studio's main card: v254, only the pane painted and sent, a frame later, P.dfr); the
+// foot's clock band (P.tick); a whole paint. pC, pT and PRF are the studio's profile, read where it has them
 function panelTick(P, now, force) {
   TXW.on = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.text', 1) : 1;   // (the bench's switch for the text memo, v289: read each tick, SPEC 23.2)
   if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) return;
-  if (!force && now - P.t < 60) return;   // (the throttle before the signature: P.sig() builds a string each call)
-  const sg = P.sig(), k = sg.indexOf('\u0001'), base = (k < 0 ? sg : sg.slice(0, k)) + '|' + P.hover + '|' + XR.fontOK, s = k < 0 ? base : base + sg.slice(k);
-  if (s === P.last) { P.t = now; return; }   // (v236: the throttle counts from this look too, or an unchanged panel built its signature every frame)
+  const first = (typeof PANEL_SIG_FIRST !== 'undefined' && !!PANEL_SIG_FIRST) || !!(P.bars && P.bars.length) || !!(P.pickers && P.pickers.length);
+  if (!first && !force && now - P.t < 60) return;   // (the throttle before the signature: P.sig() builds a string each call)
+  const sg = P.sig(), k = sg.indexOf('\u0001'), base = (k < 0 ? sg : sg.slice(0, k)) + '|' + XR.fontOK, s = base + (k < 0 ? '' : sg.slice(k)) + '|' + P.hover;
+  if (s === P.last) {
+    if (!first) { P.t = now; return; }   // (v236: the throttle counts from this look too, or an unchanged panel built its signature every frame)
+    if (P.bars && P.bars.length && typeof barsTick === 'function') barsTick(P, now);
+    if (P.pickers && P.pickers.length && typeof pickersTick === 'function') pickersTick(P, now);
+    return;
+  }
+  if (first && !force && now - P.t < 60) return;
   if (P.cap && !P.nd && !force && XR.landN >= 2) return;
+  const hp = typeof HOVER_PATCH !== 'undefined' ? HOVER_PATCH : 0, hov = HOST.bench && HOST.bench.ab ? HOST.bench.ab('engine.hover', hp) : hp;
+  const pc = typeof pC === 'function' ? pC : null, lone = !!(P.nd && P.last && sg === P.sg && XR.fontOK === P.fo && P.hover !== P.hv);   // (what is pointed at alone changed)
+  let H = null;   // (the hover patch's rectangles, where the card is painted whole and only they are sent)
+  if (lone && !P.hb && hov && P.drawn && (typeof panelHoverOK === 'function' ? panelHoverOK(P) : true)) {
+    if (typeof HOVER_OWN !== 'undefined' && HOVER_OWN) {   // (the studio's: each rectangle painted on a canvas of its own)
+      const l0 = P.last, h0 = P.hv;
+      let ok = false;
+      P.last = s; P.hv = P.hover;   // (before the patch's paint, so a paint that empties P.last to ask for a whole card is heard)
+      try { ok = panelHover(P, h0, P.hover); } finally { if (!ok) { P.last = l0; P.hv = h0; } }
+      if (ok) { P.t = now; return; }
+    } else {
+      H = panelHover(P, P.hv, P.hover, true) || null;
+      if (H && !H.length) { P.t = now; P.last = s; P.hv = P.hover; return; }   // (nothing drawn by it: nothing to change)
+    }
+  }
+  const lit = lone && !!P.hb;
+  const R = lit ? P.hb : H ? H : P.last && base === P.base && P.hover === P.hv ? (P.fb ? panelFade(P) : P.tick ? [P.tick] : null) : null;   // (P.tick: the foot's clock, v236)
+  const clip = R && !H && P.fb && !(typeof FADE_WHOLE !== 'undefined' && FADE_WHOLE);
+  // (v254) the header as it stands (P.head: the studio's main card, explore mode only): unchanged since it was painted, only
+  // the pane under it is painted again (clipped) and only its rows down to where its content ends, now or before, are sent
+  // (panelSend: texSubImage2D, then the mipmaps), not the whole card: a selection's frame was a whole paint and a whole-card
+  // upload with its mipmaps on the Quest (17 to 37 ms frames). Such a paint waits one frame (P.dfr): the press's own frame
+  // and the paint's are then two frames, the card a frame (8 ms) later, which nobody sees beside the 60 ms a card may lag
+  const hd = !R && P.head ? P.head(P) : null, pane = hd !== null && hd === P.hd && !!P.last && P.nd > 0 && P.paneEnd > 0;   // (P.last emptied: the whole card asked for)
+  if (pane && !P.dfr && !force) { P.dfr = 1; if (pc) pc('panel: pane paints put off a frame'); return; }
+  if (P.head) P.dfr = 0;
   P.t = now;
-  const lit = !!(P.hb && P.nd && P.last && sg === P.sg && XR.fontOK === P.fo && P.hover !== P.hv);   // (the light alone changed)
-  const R = lit ? P.hb : P.last && base === P.base ? (P.fb ? panelFade(P) : P.tick ? [P.tick] : null) : null, clip = R && P.fb;   // (P.tick: the foot's clock, v236)
   P.last = s; P.base = base; P.fb = null; P.sg = sg; P.fo = XR.fontOK; P.hv = P.hover;
-  const ctx = P.ctx;
+  const ctx = P.ctx, y0 = pane ? P.paneY : 0, e0 = P.paneEnd, t0 = typeof pT === 'function' ? pT() : 0;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // (v236) a fade alone is painted only inside its bands too (clipped; the drawing calls all run, so P.regions and P.fb
   // come out whole): painting the whole 1.2 MP card for a fade was most of its cost in a headset. The foot's tick is
   // painted whole (small; a shape a clip cuts through is smoothed a little differently) and only its band sent
   if (clip) { ctx.save(); ctx.beginPath(); for (const r of R) ctx.rect(r[0], r[1], r[2], r[3]); ctx.clip(); }
-  ctx.clearRect(0, 0, P.w, P.h);
+  else if (pane) { ctx.save(); ctx.beginPath(); ctx.rect(0, y0, P.w, P.h - y0); ctx.clip(); }
+  ctx.clearRect(0, y0, P.w, P.h - y0);
   ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
   P.regions = [];
-  panelPaint(ctx, P);
-  if (clip) ctx.restore();
+  if (hov || P.drawn) P.drawn = hov ? [] : null;   // (where each button is drawn: vButton, for the hover patch)
+  if (first) { P.bars = []; P.pickers = []; }
+  if (P.head) P.paneEnd = 0;   // (the pane says where its content ends; nothing said: none of it is sent alone)
+  try { panelPaint(ctx, P); } finally { if (clip || pane) ctx.restore(); }
+  if (P.head) P.hd = hd;
   P.nd = (P.nd || 0) + 1;
+  if (pc) { pc(pane ? 'panel: pane paints' : 'panel: whole paints'); pc('panel: paint ms', typeof PRF === 'object' && PRF.on ? performance.now() - t0 : 0); }
   if (P.cap && P.nd === 1) XR.landN++;
-  if (!R) P.tex.needsUpdate = true; else if (R.length) panelSend(P, R);
+  if (R) { if (R.length) panelSend(P, R, !!H); if (H) P.hovPatched = (P.hovPatched || 0) + 1; return; }
+  if (pane) {
+    if (pc) pc('pane: paints');
+    const y1 = Math.min(P.h, Math.ceil(Math.max(e0, P.paneEnd || P.h)));
+    if (y1 > y0) panelSend(P, [[0, y0, P.w, y1 - y0]], true);
+    P.paned = (P.paned || 0) + 1;
+    if (pc) { pc('panel: pane patches'); pc('panel: pane patch px', P.w * Math.max(0, y1 - y0)); }
+    return;
+  }
+  P.tex.needsUpdate = true;
+  P.full = (P.full || 0) + 1;
+  if (pc) { pc('panel: whole uploads'); pc('panel: whole upload px', P.w * P.h); }
+}
+// (T3: the studio's, v136; in panelTick's text, which every taker has, so a story's text that names only panelTick has it)
+// the button pointed at changed, nothing else (the same signature): the rectangles of what is drawn lit by it (its
+// buttons, wherever the same id is drawn, and its regions: a card's face, a timeline's bar) before and after, padded a
+// little for strokes and a playhead that grows, each drawn again by the same draw as the whole card on a small canvas of
+// its own, clipped to it (so it is as a full redraw would make it; the regions, bars and buttons' places kept from the
+// full draw, which the same signature lays out alike), put on the card's in its place and sent to the texture as it is,
+// as a timeline's bar is (the card's canvas never read back). Near ones drawn as one. False: a full redraw instead
+// (nothing known of the full draw yet, or most of the card lit: a Stories screen's card). (T3) While a rectangle is drawn,
+// P.ctx is its small canvas (a story's paint that draws through P.ctx, crowds' read-out, draws there) and every field of
+// P is put back after (a story's own bookkeeping of the whole paint, robots' live rows and crowds' read-out, stays that
+// paint's), but for P.last emptied, a story's paint asking for the whole card. With rects true it paints nothing and gives
+// the rectangles (empty: nothing to change; false: most of the card), which panelTick sends after a whole paint
+const HOV = { pad: 8, most: 0.35 };
+let HOVCV = null;
+function panelHover(P, a, b, rects) {
+  if (!P.drawn) return false;
+  let R = [];
+  const add = (x, y, w, h) => {
+    const x0 = Math.max(0, Math.floor(x - HOV.pad)), y0 = Math.max(0, Math.floor(y - HOV.pad)), x1 = Math.min(P.w, Math.ceil(x + w + HOV.pad)), y1 = Math.min(P.h, Math.ceil(y + h + HOV.pad));
+    if (x1 > x0 && y1 > y0) R.push([x0, y0, x1 - x0, y1 - y0]);
+  };
+  const ids = [a, b].filter(v => v !== null && v !== undefined);
+  for (let k = 0; k < P.drawn.length; k += 5) if (ids.includes(P.drawn[k])) add(P.drawn[k + 1], P.drawn[k + 2], P.drawn[k + 3], P.drawn[k + 4]);
+  for (const r of P.regions) if (ids.includes(r.id)) add(r.x, r.y, r.w, r.h);
+  // two that overlap, or whose box together is not much more than the two (a row of buttons), drawn as one
+  const join = (p, q) => { const x0 = Math.min(p[0], q[0]), y0 = Math.min(p[1], q[1]); return [x0, y0, Math.max(p[0] + p[2], q[0] + q[2]) - x0, Math.max(p[1] + p[3], q[1] + q[3]) - y0]; };
+  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
+    const u = join(R[i], R[j]);
+    if (u[2] * u[3] <= 1.5 * (R[i][2] * R[i][3] + R[j][2] * R[j][3])) { R[i] = u; R.splice(j, 1); i = -1; break; }
+  }
+  if (!R.length) return rects ? R : true;   // (nothing drawn by it: nothing to change)
+  if (R.reduce((n, r) => n + r[2] * r[3], 0) > HOV.most * P.w * P.h) return false;
+  if (rects) return R;
+  const ctx = P.ctx, cv = HOVCV = HOVCV || document.createElement('canvas');
+  R.forEach((r, k) => {
+    const [rx, ry, rw, rh] = r;
+    if (cv.width !== rw || cv.height !== rh) { cv.width = rw; cv.height = rh; }
+    const c = cv.getContext('2d'), keep = {};
+    for (const q of Object.keys(P)) if (q !== 'ctx') keep[q] = P[q];
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, rw, rh); c.globalAlpha = 1; c.textBaseline = 'top'; c.textAlign = 'left';
+    c.save(); c.beginPath(); c.rect(0, 0, rw, rh); c.clip(); c.setTransform(1, 0, 0, 1, -rx, -ry);
+    P.regions = []; P.bars = []; P.drawn = null; P.pickers = []; P.win = [ry, ry + rh]; P.cx = c;
+    try { panelPaint(c, P); } finally {
+      const l = P.last;
+      for (const q of Object.keys(P)) if (q !== 'ctx' && !(q in keep)) delete P[q];
+      for (const q in keep) P[q] = keep[q];
+      if (l === null) P.last = null;
+      c.restore();
+    }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(rx, ry, rw, rh); ctx.drawImage(cv, rx, ry); ctx.restore();
+    panelPatch(P, cv, rx, ry, k < R.length - 1);   // (its mipmaps made once, after the last)
+  });
+  P.hovPatched = (P.hovPatched || 0) + 1; P.hovRects = R;
+  return true;
 }
 //#part panelPaint
 function panelPaint(ctx, P) {
@@ -338,22 +455,25 @@ const FADE = { pad: 8, most: 0.85 };
 //#part FADECV
 let FADECV = null;
 //#part panelFade
+// (T3) the 26 rows clear of the card's rounded corners only where the fade is painted clipped; a taker that states
+// FADE_WHOLE (the studio) paints the card whole under a fade and its bands may reach the card's edges
 function panelFade(P) {
-  const R = [];
+  const R = [], m = typeof FADE_WHOLE !== 'undefined' && FADE_WHOLE ? 0 : 26;
   for (const b of P.fb) {
     let moved = false;
     for (const d of b.d) if (storyOpacity(d.el) !== d.q) moved = true;
     if (!moved) continue;
     // (v236: clear of the card's rounded corners, 26 rows, whose edge a clipped paint smooths a little differently)
-    const y0 = Math.max(26, Math.floor(b.y0 - FADE.pad)), y1 = Math.min(P.h - 26, Math.ceil(b.y1 + FADE.pad)), last = R[R.length - 1];
+    const y0 = Math.max(m, Math.floor(b.y0 - FADE.pad)), y1 = Math.min(P.h - m, Math.ceil(b.y1 + FADE.pad)), last = R[R.length - 1];
     if (y1 <= y0) continue;
     if (last && y0 <= last[1] + last[3]) last[3] = Math.max(last[3], y1 - last[1]); else R.push([0, y0, P.w, y1 - y0]);
   }
   return R.reduce((n, r) => n + r[3], 0) > FADE.most * P.h ? null : R;
 }
 //#part panelSend
-// the rows panelFade found, copied from the card's canvas to a small one and sent as they are
-function panelSend(P, R) {
+// the rows panelFade found (or the studio's pane, pane true: not counted as a fade's), copied from the card's canvas to a
+// small one and sent as they are
+function panelSend(P, R, pane) {
   const cv = FADECV = FADECV || document.createElement('canvas');
   R.forEach((r, k) => {
     if (cv.width !== r[2] || cv.height !== r[3]) { cv.width = r[2]; cv.height = r[3]; }
@@ -361,7 +481,7 @@ function panelSend(P, R) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, r[2], r[3]); c.drawImage(P.cv, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]);
     panelPatch(P, cv, r[0], r[1], k < R.length - 1);   // (its mipmaps made once, after the last)
   });
-  P.faded = (P.faded || 0) + 1;
+  if (!pane) P.faded = (P.faded || 0) + 1;
 }
 //#part panelPatch
 // a part of a panel (a canvas of its size, drawn at x, y on the panel's) sent to its texture on its own (texSubImage2D,
@@ -379,6 +499,7 @@ function panelPatch(P, cv, x, y, noMip) {
     if (!noMip && T.generateMipmaps && T.minFilter !== THREE.NearestFilter && T.minFilter !== THREE.LinearFilter) gl.generateMipmap(gl.TEXTURE_2D);
     P.patched = (P.patched || 0) + 1;
     P.patchPx = (P.patchPx || 0) + cv.width * cv.height;
+    if (typeof pC === 'function') { pC('panel: patches'); pC('panel: patch px', cv.width * cv.height); }   // (the studio's profile)
   } catch (e) { T.needsUpdate = true; }
 }
 

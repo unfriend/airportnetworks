@@ -7,129 +7,22 @@
 // its counts are TXW.stats (TXW.count on), no longer the profile's text: and wrap: lines
 //#use vfont cssColor rr wrapLines textBlock fitText fitTitle vButton
 //#use swatch makePanel panelDepth
-// redraw only when what the panel shows has changed (texture uploads are not free); a timeline's bar (drawBar) moves on
-// its own strip, not the whole card; and when only the button pointed at has changed (v136), only its old and new
-// rectangles are drawn again and sent (panelHover), not the whole card (4.9 MB and its mipmaps for every button a ray
-// crossed)
-function panelTick(P, now, force) {
-  if (!force && P.want === false && !((P === XR.main || P === XR.foot) && (!HOST.collab.mirroring || HOST.collab.mirroring()))) return;
-  const sg = P.sig(), k = sg.indexOf('\u0001'), base = (k < 0 ? sg : sg.slice(0, k)) + '|' + XR.fontOK, fade = k < 0 ? '' : sg.slice(k), s = base + fade + '|' + P.hover;
-  if (s === P.last) { if (P.bars && P.bars.length) barsTick(P, now); if (P.pickers && P.pickers.length) pickersTick(P, now); return; }
-  if (!force && now - P.t < 60) return;
-  if (P.cap && !P.nd && !force && XR.landN >= 2) return;
-  const same = P.last && base === P.base;
-  if (same && fade === P.fade && panelHover(P, P.hov, P.hover)) { P.t = now; P.last = s; P.hov = P.hover; return; }
-  const R = same && P.hover === P.hov && P.fb ? panelFade(P) : null;   // (text fades alone: only the rows that moved are sent)
-  // (v254) the header as it stands (P.head: the main card's, explore mode only): unchanged since it was painted, only the
-  // pane under it is painted again (clipped) and only its rows down to where its content ends, now or before, are sent
-  // (panelSend: texSubImage2D, then the mipmaps), not the whole card: a selection (the Item pane), a tab, the pane's own
-  // content. A selection's frame was a whole paint and a whole-card upload with its mipmaps on the Quest (17 to 37 ms
-  // frames). Such a paint waits one frame (P.dfr): the press's own frame (the selection, its label, its outline) and the
-  // paint's are then two frames, the card a frame (8 ms) later, which nobody sees beside the 60 ms a card may lag anyway
-  const hd = !R && P.head ? P.head(P) : null, pane = hd !== null && hd === P.hd && !!P.last && P.nd > 0 && P.paneEnd > 0;   // (P.last emptied: the whole card asked for)
-  if (pane && !P.dfr && !force) { P.dfr = 1; pC('panel: pane paints put off a frame'); return; }
-  P.dfr = 0; P.t = now;
-  P.last = s; P.base = base; P.fade = fade; P.hov = P.hover; P.fb = null;
-  const ctx = P.ctx, y0 = pane ? P.paneY : 0, e0 = P.paneEnd, t0 = pT();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (pane) { ctx.save(); ctx.beginPath(); ctx.rect(0, y0, P.w, P.h - y0); ctx.clip(); }
-  ctx.clearRect(0, y0, P.w, P.h - y0);
-  ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
-  P.regions = []; P.bars = []; P.pickers = []; P.drawn = [];
-  P.paneEnd = 0;   // (drawExplorePane says where its content ends; nothing said: none of it is sent alone)
-  try { panelPaint(ctx, P); } finally { if (pane) ctx.restore(); }
-  P.hd = hd;
-  P.nd = (P.nd || 0) + 1;
-  pC(pane ? 'panel: pane paints' : 'panel: whole paints'); pC('panel: paint ms', PRF.on ? performance.now() - t0 : 0);
-  if (P.cap && P.nd === 1) { XR.landN++; P.mesh.visible = P.want !== false; }   // (shown at its first draw even while the frame idles: xrUpdate, which shows it, does not run then)
-  if (R) { if (R.length) panelSend(P, R); return; }
-  if (pane) {
-    pC('pane: paints');
-    const y1 = Math.min(P.h, Math.ceil(Math.max(e0, P.paneEnd || P.h)));
-    if (y1 > y0) panelSend(P, [[0, y0, P.w, y1 - y0]], true);
-    P.paned = (P.paned || 0) + 1;
-    pC('panel: pane patches'); pC('panel: pane patch px', P.w * Math.max(0, y1 - y0));
-    return;
-  }
-  P.tex.needsUpdate = true;
-  P.full = (P.full || 0) + 1;
-  pC('panel: whole uploads'); pC('panel: whole upload px', P.w * P.h);
-}
-// text fades alone (v137; the part of a signature after \u0001, see sigMain): drawStoryPane keeps each element's band of
-// rows and the fades it follows (P.fb). The card is drawn whole into its canvas as ever (so it is exactly what a full
-// redraw makes), but only the rows of the elements whose fade moved are sent to the texture (panelSend, texSubImage2D
-// and the mipmaps), not the whole card (1.2 MP for every step of every line's fade). Null: send it whole (most of it moved)
-//#use FADE FADECV
-function panelFade(P) {
-  const R = [];
-  for (const b of P.fb) {
-    let moved = false;
-    for (const d of b.d) if (storyOpacity(d.el) !== d.q) moved = true;
-    if (!moved) continue;
-    const y0 = Math.max(0, Math.floor(b.y0 - FADE.pad)), y1 = Math.min(P.h, Math.ceil(b.y1 + FADE.pad)), last = R[R.length - 1];
-    if (y1 <= y0) continue;
-    if (last && y0 <= last[1] + last[3]) last[3] = Math.max(last[3], y1 - last[1]); else R.push([0, y0, P.w, y1 - y0]);
-  }
-  return R.reduce((n, r) => n + r[3], 0) > FADE.most * P.h ? null : R;
-}
-// the rows panelFade found, copied from the card's canvas to a small one and sent as they are
-function panelSend(P, R, pane) {
-  const cv = FADECV = FADECV || document.createElement('canvas');
-  R.forEach((r, k) => {
-    if (cv.width !== r[2] || cv.height !== r[3]) { cv.width = r[2]; cv.height = r[3]; }
-    const c = cv.getContext('2d');
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, r[2], r[3]); c.drawImage(P.cv, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]);
-    panelPatch(P, cv, r[0], r[1], k < R.length - 1);   // (its mipmaps made once, after the last)
-  });
-  if (!pane) P.faded = (P.faded || 0) + 1;
-}
+// redraw only when what the panel shows has changed (texture uploads are not free): the shared panelTick since T3 (v291;
+// tools/engine/e6_panels.js, with the stories and the home), which the studio tells how it has always done it: the look
+// every tick, a light in the frame it is pointed at while the card is idle (PANEL_SIG_FIRST); its timelines' bars and the
+// colour picker on their own strips while the look is unchanged (barsTick, pickersTick, read there); only the button
+// pointed at before and now painted again, each on a canvas of its own, and sent (v136: HOVER_PATCH, HOVER_OWN; the
+// bench's switch engine.hover can turn it off); the pane under an unchanged header (XR.main.head, e8_xr.js)
+const PANEL_SIG_FIRST = 1, HOVER_PATCH = 1, HOVER_OWN = 1;
+//#use panelTick
+// text fades alone (v137): only the rows of the elements whose fade moved are sent (panelFade, the shared one since T3);
+// the studio paints the card whole under a fade, so its bands may reach the card's edges (FADE_WHOLE: tools/engine/hooks.mjs)
+const FADE_WHOLE = 1;
+//#use FADE FADECV panelFade
+// (T3) the rows sent alone (panelSend, with the pane's flag) and a part of a panel sent to its texture (panelPatch): the
+// shared ones, tools/engine/e6_panels.js
+//#use panelSend panelPatch
 //#use panelPaint
-// the button pointed at changed, nothing else (the same signature): the rectangles of what is drawn lit by it (its
-// buttons, wherever the same id is drawn, and its regions: a card's face, a timeline's bar) before and after, padded a
-// little for strokes and a playhead that grows, each drawn again by the same draw as the whole card on a small canvas of
-// its own, clipped to it (so it is as a full redraw would make it; the regions, bars and buttons' places kept from the
-// full draw, which the same signature lays out alike), put on the card's in its place and sent to the texture as it is,
-// as a timeline's bar is (the card's canvas never read back). Near ones drawn as one. False: a full redraw instead
-// (nothing known of the full draw yet, or most of the card lit: a Stories screen's card)
-const HOV = { pad: 8, most: 0.35 };
-let HOVCV = null;
-function panelHover(P, a, b) {
-  if (!P.drawn) return false;
-  let R = [];
-  const add = (x, y, w, h) => {
-    const x0 = Math.max(0, Math.floor(x - HOV.pad)), y0 = Math.max(0, Math.floor(y - HOV.pad)), x1 = Math.min(P.w, Math.ceil(x + w + HOV.pad)), y1 = Math.min(P.h, Math.ceil(y + h + HOV.pad));
-    if (x1 > x0 && y1 > y0) R.push([x0, y0, x1 - x0, y1 - y0]);
-  };
-  const ids = [a, b].filter(v => v !== null && v !== undefined);
-  for (let k = 0; k < P.drawn.length; k += 5) if (ids.includes(P.drawn[k])) add(P.drawn[k + 1], P.drawn[k + 2], P.drawn[k + 3], P.drawn[k + 4]);
-  for (const r of P.regions) if (ids.includes(r.id)) add(r.x, r.y, r.w, r.h);
-  // two that overlap, or whose box together is not much more than the two (a row of buttons), drawn as one
-  const join = (p, q) => { const x0 = Math.min(p[0], q[0]), y0 = Math.min(p[1], q[1]); return [x0, y0, Math.max(p[0] + p[2], q[0] + q[2]) - x0, Math.max(p[1] + p[3], q[1] + q[3]) - y0]; };
-  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) {
-    const u = join(R[i], R[j]);
-    if (u[2] * u[3] <= 1.5 * (R[i][2] * R[i][3] + R[j][2] * R[j][3])) { R[i] = u; R.splice(j, 1); i = -1; break; }
-  }
-  if (!R.length) return true;   // (nothing drawn by it: nothing to change)
-  if (R.reduce((n, r) => n + r[2] * r[3], 0) > HOV.most * P.w * P.h) return false;
-  const ctx = P.ctx, keep = [P.regions, P.bars, P.drawn, P.pickers], cv = HOVCV = HOVCV || document.createElement('canvas');
-  try {
-    R.forEach((r, k) => {
-      const [rx, ry, rw, rh] = r;
-      if (cv.width !== rw || cv.height !== rh) { cv.width = rw; cv.height = rh; }
-      const c = cv.getContext('2d');
-      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, rw, rh); c.globalAlpha = 1; c.textBaseline = 'top'; c.textAlign = 'left';
-      c.save(); c.beginPath(); c.rect(0, 0, rw, rh); c.clip(); c.setTransform(1, 0, 0, 1, -rx, -ry);
-      P.regions = []; P.bars = []; P.drawn = null; P.pickers = []; P.win = [ry, ry + rh];
-      panelPaint(c, P);
-      P.win = null;
-      c.restore();
-      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(rx, ry, rw, rh); ctx.drawImage(cv, rx, ry); ctx.restore();
-      panelPatch(P, cv, rx, ry, k < R.length - 1);   // (its mipmaps made once, after the last)
-    });
-  } finally { [P.regions, P.bars, P.drawn, P.pickers] = keep; P.win = null; }
-  P.hovPatched = (P.hovPatched || 0) + 1; P.hovRects = R;
-  return true;
-}
 
 // ------------------------------------------------------------ main panel --
 //#use sigMain
@@ -440,64 +333,19 @@ function barsTick(P, now) {
     panelPatch(P, cv, rx, ry);
   }
 }
-// a part of a panel (a canvas of its size, drawn at x, y on the panel's) sent to its texture on its own (texSubImage2D,
-// then its mipmaps), not the whole card (a bar's strip ten times a second: some 400 KB, not the card's 4.9 MB). A texture
-// not on the GPU yet, or with the whole card still to go there, takes it as it goes; one without WebGL2 (a mipmapped
-// texture of any size) is sent whole
-function panelPatch(P, cv, x, y, noMip) {
-  const R = GL.renderer, T = P.tex;
-  try {
-    const gl = R.getContext(), pr = R.properties.get(T), wt = pr && pr.__webglTexture;
-    if (!wt || pr.__version !== T.version) return;   // (its upload to come carries the card as it is now)
-    if (!R.capabilities.isWebGL2) { T.needsUpdate = true; return; }
-    R.state.bindTexture(gl.TEXTURE_2D, wt);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, T.flipY); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, T.premultiplyAlpha); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, T.flipY ? P.h - y - cv.height : y, gl.RGBA, gl.UNSIGNED_BYTE, cv);
-    if (!noMip && T.generateMipmaps && T.minFilter !== THREE.NearestFilter && T.minFilter !== THREE.LinearFilter) gl.generateMipmap(gl.TEXTURE_2D);
-    P.patched = (P.patched || 0) + 1;
-    P.patchPx = (P.patchPx || 0) + cv.width * cv.height;
-    pC('panel: patches'); pC('panel: patch px', cv.width * cv.height);
-  } catch (e) { T.needsUpdate = true; }
-}
-function sigFoot() {
-  return APP.mode === 'story' ? 's' + Math.floor(APP.t) + APP.playing + (curCh ? curCh.key : '') + slideSig() : 'x' + footHint() + XR.clear;
-}
+// ------------------------------------------------------------ footer --
+// (T3) the shared footer (sigFoot, drawFoot: tools/engine/e6_panels.js, the stories' since v236): its story mode the same
+// as the studio's own was, but for the time, now after \u0001 in the signature (the same look, the same pixels), and the
+// skipped chapters of an arrangement, which the studio has none of (arrFoot, its own: nothing); explore mode the studio's
+// own words (sigFootX, drawFootX)
+//#use sigFoot drawFoot
+function arrFoot() {}
+function sigFootX() { return footHint() + XR.clear; }
 // explore: what the hands do here (in a shared room the room's word on the grip; anchored, nothing moves)
 const footHint = () => (!editOn() ? (STU.scene ? 'Walk about: trigger cubes show and hide things as you go.' + (XR.clear ? ' Left stick: ' + (stickMode() === 'move' ? 'move' : 'walk') + '. Right stick: turn.' : '') : 'Pick a scene on the panel.')
   : HOST.room && HOST.room.inRoom() && HOST.anchor.locked('globe') ? HOST.room.gripHint
   : 'Trigger: select (pointing at nothing: none, or the model you stand in; a group\'s member: the group, again: the member). Grip: carry' + (XR.free ? ' and turn' : '') + '; both grips size an object, a cut-out or a group; a corner of a cube or a cut-out stretches it.' + (!XR.clear ? ' A stick on the panel scrolls it.' : stickMode() === 'move' ? ' Sticks: moving you, also carrying (click one twice: the studio\'s).' : ' Sticks: walk, turn (on the panel: scroll; carrying: steer, the panel: push away, spin; its hand\'s trigger swaps them).'));
-function drawFoot(ctx, P) {
-  if (APP.mode === 'story') {
-    const playing = APP.playing, bx = 28, by = 40;
-    vButton(ctx, P, 'play', bx, by, 96, 96, '', () => APP.togglePlay(), { r: 48 });
-    ctx.fillStyle = VC.ink;
-    if (playing) { ctx.fillRect(bx + 34, by + 30, 10, 36); ctx.fillRect(bx + 52, by + 30, 10, 36); }
-    else { ctx.beginPath(); ctx.moveTo(bx + 38, by + 26); ctx.lineTo(bx + 38, by + 70); ctx.lineTo(bx + 72, by + 48); ctx.closePath(); ctx.fill(); }
-    const t = APP.t, ci = Math.max(0, CH.findIndex(c => t >= c.na && t < c.nb));
-    const tri = (cx, cy, dir) => { ctx.beginPath(); ctx.moveTo(cx - 9 * dir, cy - 13); ctx.lineTo(cx - 9 * dir, cy + 13); ctx.lineTo(cx + 9 * dir, cy); ctx.closePath(); ctx.fill(); };
-    vButton(ctx, P, 'prev', 140, 52, 78, 72, '', () => APP.seek(t > CH[ci].na + 2 || ci === 0 ? CH[ci].na : CH[ci - 1].na));
-    ctx.fillStyle = VC.ink; tri(171, 88, -1); ctx.fillRect(184, 75, 5, 26);
-    vButton(ctx, P, 'next', 228, 52, 78, 72, '', () => APP.seek(ci < CH.length - 1 ? CH[ci + 1].na : T_END - 0.01));
-    ctx.fillStyle = VC.ink; tri(262, 88, 1); ctx.fillRect(271, 75, 5, 26);
-    const x0 = 344, x1 = P.w - 40, ty = 100;
-    const m = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-    setFont(ctx, vfont(22)); ctx.fillStyle = VC.muted; ctx.textAlign = 'right'; ctx.fillText(m(t) + ' / ' + m(T_END), x1, 44); ctx.textAlign = 'left';
-    // this story's Slideshow switch, left of the clock (placed for the longest clock, so it never shifts)
-    const sx = x1 - textW(ctx, m(T_END) + ' / ' + m(T_END)) - 220;
-    if (HOST.slides) vButton(ctx, P, 'slides', sx, 26, 198, 42, 'Slideshow: ' + (slidesOn() ? 'on' : 'off'), slideToggle, { on: slidesOn(), px: 20 });
-    // slideshow: waiting at the end of a chapter, Next in the place of the chapter's name (the panel above has it)
-    if (SLIDE.at >= 0) vButton(ctx, P, 'slideNext', x0, 16, 180, 48, 'Next', slideNext, { primary: true, px: 28 });
-    else { setFont(ctx, vfont(27, 700)); ctx.fillStyle = VC.ink; ctx.fillText(fitText(ctx, CH[ci].name, (HOST.slides ? sx : x1 - 160) - 16 - x0), x0, 40); }
-    rr(ctx, x0, ty, x1 - x0, 6, 3); ctx.fillStyle = 'rgba(160,178,202,0.28)'; ctx.fill();
-    rr(ctx, x0, ty, (x1 - x0) * t / T_END, 6, 3); ctx.fillStyle = VC.cyan; ctx.fill();
-    ctx.fillStyle = 'rgba(160,178,202,0.6)';
-    for (const c of CH.slice(1)) ctx.fillRect(x0 + (x1 - x0) * c.na / T_END - 1, ty - 8, 2, 22);
-    ctx.beginPath(); ctx.arc(x0 + (x1 - x0) * t / T_END, ty + 3, P.hover === 'track' ? 16 : 13, 0, 7); ctx.fillStyle = VC.cyan; ctx.fill();
-    P.regions.push({ id: 'track', x: x0 - 10, y: 66, w: x1 - x0 + 20, h: 80, drag: px => APP.seek(clamp((px - x0) / (x1 - x0), 0, 1) * T_END) });
-    return;
-  }
-  textBlock(ctx, footHint(), 28, 40, P.w - 56, 23, 32, VC.muted, 400, 3);
-}
+function drawFootX(ctx, P) { textBlock(ctx, footHint(), 28, 40, P.w - 56, 23, 32, VC.muted, 400, 3); }
 
 
 // ------------------------------------------------------------- narration --

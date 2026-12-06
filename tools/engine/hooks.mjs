@@ -98,6 +98,16 @@ export const STATED = {
   // (T4, v290: the studio's labels on the shared label parts; no story states these, the shared lines are the default)
   labelPool: 'a function (L, cv, ctx, w, H): a label of a pool (L.pool) drawn again in place: its canvas made wider or cleared as far as it was used, before labelPaint draws its plate (labelPaint; unstated, or no L.pool: a redraw clears the whole canvas, or gives false when the words no longer fit; the studio its hover\'s and selection\'s labels, LBLX)',
   pC: 'a function (k, n): a count in the taker\'s profile (dropSprite counts \'labels: dropped\'; unstated: none; the studio its PRF counts)',
+  // (T3, v291: one panelTick for the stories, the home and the studio; no story states these, the shared lines are the default)
+  PANEL_SIG_FIRST: 'a flag: panelTick builds the look every tick and counts its 60 ms from the last paint (a light comes in the frame it is pointed at while the card is idle; unstated: the throttle first, v236; the studio 1)',
+  HOVER_PATCH: 'a number, the default of the bench switch engine.hover: 1 paints and sends only the buttons pointed at before and now (panelHover; unstated: 0, a whole paint; the studio 1)',
+  HOVER_OWN: 'a flag: with the hover patch on, each rectangle is painted on a canvas of its own and put on the card (panelHover, v136; unstated: the card painted whole and only the rectangles sent, exactly a whole paint; the studio 1)',
+  FADE_WHOLE: 'a flag: a text fade alone is painted whole, its rows sent to the card\'s edges (panelTick, panelFade; unstated: painted clipped to its rows, 26 rows clear of the corners)',
+  panelHoverOK: 'a function (P): false where a panel\'s look depends on something its signature does not hold, so a change of what is pointed at paints it whole (panelTick; unstated: true)',
+  barsTick: 'a function (P, now): a panel\'s timeline bars drawn again on their own strips while its look is unchanged (panelTick, where P.bars has some; unstated: none; the studio\'s)',
+  pickersTick: 'a function (P, now): a panel\'s colour picker drawn again on its own while its look is unchanged (panelTick, where P.pickers has some; unstated: none; the studio\'s)',
+  pT: 'a function: the taker\'s profile clock (panelTick\'s paint ms; unstated: none; the studio\'s, with PRF)',
+  PRF: 'an object: the taker\'s profile, PRF.on (panelTick\'s paint ms; unstated: none; the studio\'s)',
   xrModeBtn: 'a function (story): the main panel\'s mode button as [its words, its width] (drawMain; unstated: Explore now or Replay story, 186; the studio Intro, 110, or To the scene, 186)',
 };
 // the replacements still to share: the baseline after slice S1 (tools/engine/hooks.mjs --check fails on a pair no longer
