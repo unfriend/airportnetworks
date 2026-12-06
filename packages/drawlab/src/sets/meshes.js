@@ -56,7 +56,7 @@ SETS.meshes = function (K) {
   mats.forEach((m, i) => { inst.setMatrixAt(i, m); inst.setColorAt(i, C.setRGB(...cols[i])); });
   inst.count = 0; inst.frustumCulled = false; inst.visible = false; inst.name = 'meshes:inst';
   set.group.add(inst);
-  LAB.extent(set);
+  LAB.finish(set);
   const st = { n: 0, way: 0 };
   return Object.assign(set, {
     params: LAB.params('meshes'),

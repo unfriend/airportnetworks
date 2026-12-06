@@ -353,8 +353,9 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   `docs/plan-2026-12-06.md`): `story.json`, `main.js` (built), `README.md`, `data/page.ktx2` (the picture page, generated),
   `src/` (`build.mjs`, which reads ppicell's `structs.js`, `balls.js`, `crowd.js` and `models/index.json`; `engine/`;
   `sets/` (`lab.js`, the shared tables and shaders, and a file a kind: `balls`, `mols`, `labels`, `meshes`, `lines`,
-  `points`, `pics`); `page.mjs`, the page's seeded generator (`--check`); `test-lab.mjs`; `README.md`, `SPEC.md`); its
-  plan `bench/plans/drawlab.json` (by hand only); `docs/agents/stories.md`, "Draw lab".
+  `points`, `pics`); `page.mjs`, the page's seeded generator (`--check`); `plan.mjs`, the plan's generator (`--check`);
+  `test-lab.mjs`; `README.md`, `SPEC.md`); its plan `bench/plans/drawlab.json` (by hand only); `docs/agents/stories.md`,
+  "Draw lab".
 - `packages/exposome/` - *Invisible threads*, the chemical exposome (v212, on the Experiments set): `story.json`, `main.js`
   (built), `minis.js`, `icon.png`, `audio/`, `data/` (derived numbers, `targets.bin`, `ppi.bin`, `diseases.bin`,
   `names.json`), `README.md`, and `src/` its sources (`build.mjs`, `c-cut.mjs`, `engine/`, `sets/`, the data generator

@@ -13,20 +13,20 @@ const LINK_LAB = (() => {
     rs: new Float32Array(8 * N), rc: new Uint8Array(16 * N), ri: new Uint32Array(6 * N), f: 0 });
   const fill = i => {
     const a = D.a[i], b = D.b[i];
-    D.lp.set(NP.subarray(3 * a, 3 * a + 3), 6 * i); D.lp.set(NP.subarray(3 * b, 3 * b + 3), 6 * i + 3);
-    D.lc.set(NC.subarray(4 * a, 4 * a + 4), 8 * i); D.lc.set(NC.subarray(4 * b, 4 * b + 4), 8 * i + 4);
+    for (let j = 0; j < 3; j++) { D.lp[6 * i + j] = NP[3 * a + j]; D.lp[6 * i + 3 + j] = NP[3 * b + j]; }
+    for (let j = 0; j < 4; j++) { D.lc[8 * i + j] = NC[4 * a + j]; D.lc[8 * i + 4 + j] = NC[4 * b + j]; }
     for (let k = 0; k < 4; k++) {
-      const e = k >> 1, p = e ? b : a, q = e ? a : b;
-      D.rp.set(NP.subarray(3 * p, 3 * p + 3), 12 * i + 3 * k); D.ro.set(NP.subarray(3 * q, 3 * q + 3), 12 * i + 3 * k);
+      const e = k >> 1, p = e ? b : a, q = e ? a : b, o = 12 * i + 3 * k;
+      for (let j = 0; j < 3; j++) { D.rp[o + j] = NP[3 * p + j]; D.ro[o + j] = NP[3 * q + j]; }
       D.rs[8 * i + 2 * k] = (k & 1) ? 1 : -1; D.rs[8 * i + 2 * k + 1] = e;
-      D.rc.set(NC.subarray(4 * p, 4 * p + 4), 16 * i + 4 * k);
+      for (let j = 0; j < 4; j++) D.rc[16 * i + 4 * k + j] = NC[4 * p + j];
     }
     const v = 4 * i, o = 6 * i;
     D.ri[o] = v; D.ri[o + 1] = v + 3; D.ri[o + 2] = v + 1; D.ri[o + 3] = v; D.ri[o + 4] = v + 2; D.ri[o + 5] = v + 3;   // (turned to the eye: front facing)
   };
   D.prep = ms => {
+    const t0 = performance.now(), cl = LAB.NET.cl;   // (one budget for the network's slice and the links')
     if (!LAB.NET.step(ms)) return false;
-    const t0 = performance.now(), cl = LAB.NET.cl;
     if (!D.byCl) {
       D.byCl = LAB.NET.C.map(() => []);
       for (let i = 0; i < NN; i++) D.byCl[cl[i]].push(i);
@@ -36,9 +36,9 @@ const LINK_LAB = (() => {
       let b = r() < 0.8 && own.length > 1 ? own[Math.floor(r() * own.length)] : Math.floor(r() * NN);
       if (b === a) b = (a + 1) % NN;
       D.a[i] = a; D.b[i] = b;
-      if ((i & 1023) === 0 && performance.now() - t0 > ms) return false;
+      if ((i & 255) === 0 && performance.now() - t0 > ms) return false;
     }
-    while (D.f < N) { fill(D.f++); if ((D.f & 1023) === 0 && performance.now() - t0 > ms) return false; }
+    while (D.f < N) { fill(D.f++); if ((D.f & 255) === 0 && performance.now() - t0 > ms) return false; }
     return true;
   };
   return D;
@@ -71,7 +71,7 @@ SETS.lines = function (K) {
   const nodes = new THREE.Points(ng, new THREE.ShaderMaterial({ uniforms: nu, vertexShader: LAB.DOT_V, fragmentShader: LAB.DISC_F }));
   nodes.frustumCulled = false; nodes.name = 'lines:nodes';
   set.group.add(nodes);
-  LAB.extent(set);
+  LAB.finish(set);
   const st = { n: 0, way: 0, add: 0 };
   return Object.assign(set, {
     params: LAB.params('lines'),

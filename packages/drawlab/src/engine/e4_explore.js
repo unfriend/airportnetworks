@@ -18,14 +18,25 @@ const SCENE_SHORT = {};
 const TABS = [['scenes', 'Scenes']];
 // the scene picked as a control of every scene: its value is the scene on show
 const SCENE_CTL = { key: 'scene', label: 'Scene', options: SCENES.map(([k, n]) => [k, n]) };
-const ctlsOf = k => [SCENE_CTL].concat(GL.sets[k].controls || []);
+// the bench's check that a scene draws what its controls ask (READY[k], last of its controls): one option, yes, while the
+// scene's own ready(its controls' values) says so (its models in, the pictures asked for on the graphics card), none
+// while not, so the plan's { "cmd": "ctl", "key": "ready", "value": "yes" } fails when a measure after it would be of a
+// stand-in; never on a pane (when), never in the shared state (not a set's control), and setting it changes nothing
+const READY = {};
+const readyCtl = k => READY[k] || (READY[k] = { key: 'ready', label: 'Ready', def: 'yes', when: () => false, get options() {
+  const s = GL.sets[k];
+  return !s.ready || s.ready(Object.fromEntries((s.controls || []).map(c => [c.key, ctlValue(k, c)]))) ? [['yes', 'Ready']] : [];
+} });
+const ctlsOf = k => [SCENE_CTL].concat(GL.sets[k].controls || [], readyCtl(k));
 //#use ctlShown~2
 const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: {}, t0: 0, turn: 'off' };
 //#use XS
 // every param but the fades jumps to its new value: a count or a way is never eased through the ones between
 const STEP = { has: n => !n.endsWith('_a') };
 //#use orbit
-const ctlValue = (k, c) => (c.key === 'scene' ? X.scene : X.ctl[k] && X.ctl[k][c.key] !== undefined ? X.ctl[k][c.key] : c.options[0][0]);
+// (a control's value: picked, or its default: def where it has one, its first option else; the count's first option is
+// none, its default the ladder's first rung)
+const ctlValue = (k, c) => (c.key === 'scene' ? X.scene : X.ctl[k] && X.ctl[k][c.key] !== undefined ? X.ctl[k][c.key] : c.def !== undefined ? c.def : c.options[0][0]);
 //#use ctlOf
 // a view option's camera: the cam view of the same name, or the one it stands for ({ set: { option: view } })
 const CAM_ALIAS = {};
@@ -48,6 +59,7 @@ function exploreTargets(now = performance.now()) {
 //#use exploreStep pushState openScene
 // a control set: the scene control opens its scene; any other is the scene's own
 function setCtl(k, key, v) {
+  if (key === 'ready') return;   // (a check only: READY)
   if (key === 'scene') {
     if (!SCENES.some(s => s[0] === v)) return;
     (X.ctl[v] = X.ctl[v] || {}).scene = v;   // (what the bench's ctl step reads back)

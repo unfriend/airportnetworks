@@ -43,7 +43,7 @@ SETS.balls = function (K) {
   const imp = new THREE.Points(g, BALLS.mat(set, U));
   imp.frustumCulled = false; imp.visible = false; imp.name = 'balls:imp';
   set.group.add(imp);
-  LAB.extent(set);
+  LAB.finish(set);
   const st = { n: 0, way: 0 };
   return Object.assign(set, {
     params: LAB.params('balls'),

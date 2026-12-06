@@ -224,8 +224,11 @@ const LAB = (() => {
   const MID = { balls: 100000, molfar: 3000, molmid: 300, molnear: 30, labels: 50, meshes: 50, lines: 10000, points: 30000, pics: 10000 };
   const top = k => LADDER[k][LADDER[k].length - 1];
   const short = v => (v >= 1e6 ? (v / 1e6) + 'M' : v >= 1000 ? (v / 1000) + 'k' : String(v));
-  // a scene's count control: its rungs as options ('30000', '30k')
-  const nCtl = k => ({ key: 'n', label: 'How many', options: LADDER[k].map(v => [String(v), short(v)]) });
+  // a scene's count control: none (the scene's baseline: what it draws whatever its count, and the lab's own frame), then
+  // its rungs as options ('30000', '30k'); the first rung is its default (def)
+  const nCtl = k => ({ key: 'n', label: 'How many', def: String(LADDER[k][0]), options: [['0', 'None']].concat(LADDER[k].map(v => [String(v), short(v)])) });
+  // a count's place on its scene's ladder, -1 for none (or a count not on it)
+  const rung = (k, n) => LADDER[k].indexOf(n);
   // each scene's own controls beside its count: [key, label, [[value, name], ...]], a param <scene>_<key> each (the picked
   // option's place in its list); ctls, params and explore are the sets' own (the bench's plan names these values)
   const WAYS = {
@@ -234,8 +237,9 @@ const LAB = (() => {
     labels: [['way', 'Drawn as', [['sprite', 'A sprite each'], ['batch', 'One draw']]]],
     meshes: [['way', 'Drawn as', [['own', 'Each its own'], ['merged', 'Merged into one'], ['inst', 'Instanced']]]],
     lines: [['way', 'Drawn as', [['line', 'Lines, 1 pixel'], ['ribbon', 'Ribbons']]], ['blend', 'Blend', [['add', 'Added up'], ['opaque', 'Opaque']]]],
-    points: [['way', 'Drawn as', [['glow', 'Glow, added up'], ['disc', 'Discs, opaque']]], ['size', 'Size', [['net', 'The network\'s'], ['big', 'Three times']]]],
-    pics: [['tex', 'Pictures', [['ktx2', 'Compressed (KTX2)'], ['raw', 'Uncompressed']]]],
+    points: [['way', 'Drawn as', [['glow', 'Glow, added up'], ['disc', 'Discs, opaque']]], ['size', 'Size', [['net', 'The network\'s'], ['same', 'Discs as large as the glow'], ['big', 'Three times']]]],
+    pics: [['tex', 'Pictures', [['ktx2', 'Compressed (KTX2)'], ['raw', 'Uncompressed']]], ['size', 'Size', [['net', 'The network\'s'], ['big', 'Three times']]],
+      ['lod', 'Picture level', [['net', 'From its pixels (the network parts\')'], ['exact', 'One level a point']]]],
   };
   const ctls = k => [nCtl(k)].concat(WAYS[k].map(([key, label, options]) => ({ key, label, options })));
   const params = k => Object.assign({ [k + '_n']: LADDER[k][0] }, ...WAYS[k].map(([key]) => ({ [k + '_' + key]: 0 })));
@@ -247,19 +251,28 @@ const LAB = (() => {
   // a colour from hue, saturation, lightness (0..1) -> [r, g, b] 0..1
   const hsl = (h, s, l) => { const c = new THREE.Color().setHSL(h, s, l); return [c.r, c.g, c.b]; };
   // n points evenly through the ball of radius rad (cells of a grid, each jittered by jit of a cell, in a seeded order: any
-  // prefix is spread over the whole ball). -> { p: Float32Array(3n), c: the cell's side }
+  // prefix is spread over the whole ball; a cell each, so none shares one: the grid grows until its cells inside the ball
+  // are at least n). -> { p: Float32Array(3n), c: the cell's side }
   function spread(n, seed, rad = 0.94, jit = 0.35) {
-    const r = rng(seed), out = new Float32Array(3 * n), side = Math.cbrt(n * 6 / Math.PI) * 1.02, c = 2 * rad / side, G = Math.ceil(side) + 1;
-    const cells = new Float32Array(3 * G * G * G);
-    let m = 0;
-    for (let x = 0; x < G; x++) for (let y = 0; y < G; y++) for (let z = 0; z < G; z++) {
-      const px = -rad + (x + 0.5) * c, py = -rad + (y + 0.5) * c, pz = -rad + (z + 0.5) * c;
-      if (Math.hypot(px, py, pz) <= rad - c * 0.3) { cells[3 * m] = px; cells[3 * m + 1] = py; cells[3 * m + 2] = pz; m++; }
+    const r = rng(seed), out = new Float32Array(3 * n);
+    let side = Math.cbrt(n * 6 / Math.PI) * 1.02, c = 0, m = 0, cells = null;
+    for (;;) {
+      const G = Math.ceil(side) + 1;
+      c = 2 * rad / side; cells = new Float32Array(3 * G * G * G); m = 0;
+      const in2 = (rad - c * 0.3) * (rad - c * 0.3);
+      for (let x = 0; x < G; x++) for (let y = 0; y < G; y++) for (let z = 0; z < G; z++) {
+        const px = -rad + (x + 0.5) * c, py = -rad + (y + 0.5) * c, pz = -rad + (z + 0.5) * c;
+        if (px * px + py * py + pz * pz <= in2) { cells[3 * m] = px; cells[3 * m + 1] = py; cells[3 * m + 2] = pz; m++; }
+      }
+      if (m >= n) break;
+      side *= Math.cbrt(n / m) * 1.01;   // (the cells inside grow as the side's cube)
     }
-    const ord = shuffle(Uint32Array.from({ length: m }, (_, i) => i), r);
+    const ord = new Uint32Array(m);
+    for (let i = 0; i < m; i++) ord[i] = i;
+    shuffle(ord, r);
     for (let i = 0; i < n; i++) {
-      const k = ord[i % m], j = i < m ? jit : 0.5;
-      for (let a = 0; a < 3; a++) out[3 * i + a] = cells[3 * k + a] + (r() - 0.5) * c * 2 * j;
+      const k = ord[i];
+      for (let a = 0; a < 3; a++) out[3 * i + a] = cells[3 * k + a] + (r() - 0.5) * c * 2 * jit;
     }
     return { p: out, c };
   }
@@ -325,6 +338,7 @@ const LAB = (() => {
     const gl = r.getContext(), has = n => !!gl.getExtension(n), pt = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE);
     const c = { etc2: has('WEBGL_compressed_texture_etc'), etc1: has('WEBGL_compressed_texture_etc1'), astc: has('WEBGL_compressed_texture_astc'),
       bc: has('WEBGL_compressed_texture_s3tc'), maxPt: pt && pt[1] ? pt[1] : 64, gl2: !!r.capabilities.isWebGL2 };
+    c.lod = c.gl2 || has('EXT_shader_texture_lod');   // (a picture's level named in the shader: LAB_EXACT)
     c.tgt = c.etc2 ? { tf: 0, gl: 37492, name: 'ETC2', bits: 4 } : c.etc1 ? { tf: 0, gl: 36196, name: 'ETC1', bits: 4 } : c.astc ? { tf: 10, gl: 37808, name: 'ASTC 4x4', bits: 8 } : c.bc ? { tf: 2, gl: 33776, name: 'BC1', bits: 4 } : null;
     CAPS.set(r, c);
     return c;
@@ -381,11 +395,17 @@ float labPx(vec4 mv) { return clamp(uK * mix(uNode.x, uNode.y, aSize) * length(m
   const GLOW_F = `uniform float uA; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(mix(vC, vec3(1.0), 0.45), pow(max(0.0, 1.0 - d), 1.5) * uA); }`;
   // pictures: the thumbnail's cell on its page (aPic: its number on the page), opaque squares written to depth, no
   // discard; the level never past uLodMax (where a thumbnail is one 4 x 4 block) and the lookup kept half a texel of that
-  // level inside its cell, so a neighbour never bleeds in
+  // level inside its cell, so a neighbour never bleeds in. The level as the network parts (NETD) take it: from the
+  // texture's steps between neighbouring pixels (biased down past uLodMax), so at a point's corners, where the 2 x 2
+  // pixels it is taken from are all held to the cell's edge, there are none and level 0 is read; LAB_EXACT names the
+  // level in the shader instead, one a point from its size (the comparison the lab measures)
   const PIC_V = HEAD + `
 attribute float aPic;
 uniform float uLodMax, uCellPx; uniform vec2 uGrid;
 varying vec2 vCell; varying float vBias, vIn;
+#ifdef LAB_EXACT
+varying float vLod;
+#endif
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0); vC = aCol.rgb; gl_Position = projectionMatrix * mv;
   float px = labPx(mv); gl_PointSize = px;
@@ -393,9 +413,22 @@ void main() {
   float lod = log2(uCellPx / px);
   vBias = min(0.0, uLodMax - lod);
   vIn = 0.5 * exp2(clamp(ceil(lod), 0.0, uLodMax)) / uCellPx;
+#ifdef LAB_EXACT
+  vLod = clamp(lod, 0.0, uLodMax);
+#endif
 }`;
   const PIC_F = `uniform sampler2D uMap; uniform vec2 uGrid; varying vec2 vCell; varying float vBias, vIn;
-void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_FragColor = vec4(texture2D(uMap, (vCell + pc) / uGrid, vBias).rgb, 1.0); }`;
+#ifdef LAB_EXACT
+varying float vLod;
+#endif
+void main() {
+  vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn));
+#ifdef LAB_EXACT
+  gl_FragColor = vec4(texture2DLodEXT(uMap, (vCell + pc) / uGrid, vLod).rgb, 1.0);
+#else
+  gl_FragColor = vec4(texture2D(uMap, (vCell + pc) / uGrid, vBias).rgb, 1.0);
+#endif
+}`;
   // links: one segment a link, its two ends' colours; additive (uA) or opaque
   const LINE_V = `attribute vec4 aCol; varying vec3 vC; void main() { vC = aCol.rgb; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
   const LINE_F = `uniform float uA; varying vec3 vC; void main() { gl_FragColor = vec4(vC, uA); }`;
@@ -460,6 +493,14 @@ void main() {
     set.group.add(o);
     return o;
   }
+  // an object whose matrices are brought up to date only while it is visible: three.js r128 walks every object of the
+  // scene each frame, hidden or not (its force flag reaches them all), so the 200 sprites and 200 meshes of a way not
+  // picked, and every scene not on show, would cost script in every row the bench measures
+  const _umw = THREE.Object3D.prototype.updateMatrixWorld;
+  function leanUMW(force) { if (this.visible) _umw.call(this, force); }
+  const lean = o => { o.updateMatrixWorld = leanUMW; return o; };
+  // a set's end: its ball for the bench, and every object of it lean
+  const finish = set => { extent(set); set.group.traverse(lean); };
   // the eye in a set's own frame (the sets stand unturned at the world's origin in explore mode): a headset's head in the
   // scene's frame (XR.camLocal, the engine's, brought up to date each frame), or the page's camera
   const eye = out => (GL.renderer && GL.renderer.xr.isPresenting && typeof XR !== 'undefined' ? out.copy(XR.camLocal) : out.copy(GL.camera.position));
@@ -467,7 +508,7 @@ void main() {
   const slices = (n, f) => { let i = 0; return ms => { const t0 = performance.now(); while (i < n) { f(i++); if ((i & 255) === 0 && performance.now() - t0 > ms) break; } return i >= n; }; };
   // numbers in words for the panes
   const big = v => (v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + ' million' : fmt(Math.round(v)));
-  return { R, M, D0, LADDER, MID, WAYS, top, short, nCtl, ctls, params, explore, rng, gauss, shuffle, hsl, spread, net, ico, caps, halfH, reader, DOT_V, DISC_F, GLOW_F, PIC_V, PIC_F, LINE_V, LINE_F, RIB_V, RIB_F, lit, extent, eye, slices, big, MB: b => (b / 1048576).toFixed(b >= 1048576 * 10 ? 0 : 1) + ' MB' };
+  return { R, M, D0, LADDER, MID, WAYS, top, short, nCtl, rung, ctls, params, explore, rng, gauss, shuffle, hsl, spread, net, ico, caps, halfH, reader, DOT_V, DISC_F, GLOW_F, PIC_V, PIC_F, LINE_V, LINE_F, RIB_V, RIB_F, lit, extent, lean, finish, eye, slices, big, MB: b => (b / 1048576).toFixed(b >= 1048576 * 10 ? 0 : 1) + ' MB' };
 })();
 // one made-up network for the lines, points and picture scenes (the first 30,000 nodes are the lines' and the pictures')
 LAB.NET = LAB.net(100000, 6120);
@@ -517,7 +558,7 @@ SETS.balls = function (K) {
   const imp = new THREE.Points(g, BALLS.mat(set, U));
   imp.frustumCulled = false; imp.visible = false; imp.name = 'balls:imp';
   set.group.add(imp);
-  LAB.extent(set);
+  LAB.finish(set);
   const st = { n: 0, way: 0 };
   return Object.assign(set, {
     params: LAB.params('balls'),
@@ -561,20 +602,26 @@ const MOL_LAB = (() => {
   for (const k of KINDS) cum.push(t += k.share);
   const urlOf = f => (HOST.pkgUrl ? HOST.pkgUrl('ppicell', 'models/' + f) : 'packages/ppicell/models/' + f);
   // one scene's molecules: N (its top rung) places through the ball, a kind each by the shares, a turn each; per: scene
-  // units an angstrom, so the largest molecule reaches 0.42 of a cell's side from its middle (none overlaps at its own
-  // cell's middle; jittered places may touch); first[k][rung]: how many of kind k a rung shows
+  // units an angstrom, so the largest molecule reaches 0.42 of a cell's side from its middle (a cell each: none overlaps at
+  // its own cell's middle; jittered places may touch); first[rung][k]: how many of kind k a rung shows
+  // (made a slice a load step: the places, then the kinds and turns, a slice at a time)
   function make(key, seed) {
-    const N = LAB.top(key), r = LAB.rng(seed), M = { key, N, kind: new Uint8Array(N), q: new Float32Array(4 * N), p: null, per: 0, ready: false };
-    M.step = () => {
+    const N = LAB.top(key), r = LAB.rng(seed), M = { key, N, kind: new Uint8Array(N), q: new Float32Array(4 * N), p: null, per: 0, i: 0, ready: false };
+    M.step = ms => {
       if (M.ready) return true;
-      const sp = LAB.spread(N, seed + 1, 0.9, 0.2);
-      M.p = sp.p; M.per = 0.42 * sp.c / REACH;
-      for (let i = 0; i < N; i++) {
-        const u = r() * t; let k = 0; while (cum[k] < u) k++;
+      const t0 = performance.now();
+      if (!M.p) {
+        const sp = LAB.spread(N, seed + 1, 0.9, 0.2);
+        M.p = sp.p; M.per = 0.42 * sp.c / REACH;
+        if (N > 3000) return false;   // (the places a step of their own)
+      }
+      while (M.i < N) {
+        const i = M.i++, u = r() * t; let k = 0; while (cum[k] < u) k++;
         M.kind[i] = k;
         // a turn at random, every one alike likely (Shoemake's)
         const a = r(), b = r() * 2 * Math.PI, c = r() * 2 * Math.PI, s1 = Math.sqrt(1 - a), s2 = Math.sqrt(a);
-        M.q.set([s1 * Math.sin(b), s1 * Math.cos(b), s2 * Math.sin(c), s2 * Math.cos(c)], 4 * i);
+        M.q[4 * i] = s1 * Math.sin(b); M.q[4 * i + 1] = s1 * Math.cos(b); M.q[4 * i + 2] = s2 * Math.sin(c); M.q[4 * i + 3] = s2 * Math.cos(c);
+        if ((M.i & 1023) === 0 && performance.now() - t0 > ms) return false;
       }
       // each rung's count of every kind (a rung shows molecules 0 to n - 1)
       M.first = LAB.LADDER[key].map(n => { const f = KINDS.map(() => 0); for (let i = 0; i < n; i++) f[M.kind[i]]++; return f; });
@@ -624,7 +671,7 @@ SETS.molfar = function (K) {
   const o = new THREE.Points(g, BALLS.mat(set, U));
   o.frustumCulled = false; o.name = 'molfar:balls';
   set.group.add(o);
-  LAB.extent(set);
+  LAB.finish(set);
   const st = { n: 0 };
   return Object.assign(set, {
     params: LAB.params('molfar'),
@@ -638,13 +685,14 @@ SETS.molfar = function (K) {
     api: () => ({
       say(S) {
         const n = Math.min(M.N, Math.round(S.molfar_n)), b = B.at[n];
+        if (!n) return `No molecules: nothing drawn but the lab's own frame.`;
         return `${fmt(n)} molecules of ${(b / Math.max(1, n)).toFixed(1)} balls on average, each ball one point shaded as a sphere: 1 draw an eye, ${LAB.big(b)} points; ${LAB.MB(b * 36)} of points.`;
       },
       note: () => MOL_LAB.credits(),
     }),
   });
 };
-SETS.molfar.prep = ms => MOL_LAB.FAR.step() && MOL_LAB.FAR.balls(ms);
+SETS.molfar.prep = ms => (MOL_LAB.FAR.ready ? MOL_LAB.FAR.balls(ms) : (MOL_LAB.FAR.step(ms), false));   // (the balls from the next step on: a budget each)
 
 // the middle and near scenes: one copied model a kind (molInstanced), lod its level of detail
 function molLabSet(K, key, M, lod) {
@@ -665,25 +713,29 @@ function molLabSet(K, key, M, lod) {
     set.group.add(inst.mesh);
     return { ki, mesh: inst.mesh, t: L ? L.t : 0, v: L ? L.v : 0 };
   });
-  LAB.extent(set);
-  const st = { n: 0, r: 0 };
-  const rung = n => Math.max(0, LAB.LADDER[key].indexOf(n));
+  LAB.finish(set);
+  const st = { n: 0, r: 0 }, none = kinds.map(() => 0);
+  // each kind's count at a count of the ladder (none: none)
+  const counts = n => { const r = LAB.rung(key, n); return r < 0 ? none : M.first[r]; };
   return Object.assign(set, {
     params: LAB.params(key),
     update(S) {
-      const n = Math.round(S[key + '_n']), r = rung(n);
-      st.n = LAB.LADDER[key][r]; st.r = r;
-      for (const p of parts) if (p.mesh) p.mesh.count = M.first[r][p.ki];
+      const n = Math.round(S[key + '_n']), f = counts(n);
+      st.n = n; st.r = LAB.rung(key, n);
+      for (const p of parts) if (p.mesh) p.mesh.count = f[p.ki];
     },
+    // (for the bench's ready check: every kind's model in)
+    ready: () => parts.every(p => p.mesh),
     cam: { default: [24, 14, LAB.D0, 0, 0, 0] },
     controls: LAB.ctls(key),
     explore: c => LAB.explore(key, c),
     api: () => ({
       say(S) {
-        const r = rung(Math.round(S[key + '_n'])), f = M.first[r], on = parts.filter(p => p.mesh && f[p.ki] > 0);
+        const n = Math.round(S[key + '_n']), f = counts(n), on = parts.filter(p => p.mesh && f[p.ki] > 0);
+        if (!on.length) return `No molecules: nothing drawn but the lab's own frame.`;
         const tris = on.reduce((s, p) => s + f[p.ki] * p.t, 0), verts = on.reduce((s, p) => s + f[p.ki] * p.v, 0);
         const each = on.map(p => `${fmt(f[p.ki])} ${MOL_LAB.name(kinds[p.ki].key)} of ${fmt(p.t)}`).join(', ');
-        return `${fmt(LAB.LADDER[key][r])} molecules, ${lod ? 'low-detail' : 'full'} surfaces (${each} triangles), copied by the graphics card: ${on.length} draw${on.length === 1 ? '' : 's'} an eye, ${LAB.big(tris)} triangles, ${LAB.big(verts)} vertices.`;
+        return `${fmt(n)} molecules, ${lod ? 'low-detail' : 'full'} surfaces (${each} triangles), copied by the graphics card: ${on.length} draw${on.length === 1 ? '' : 's'} an eye, ${LAB.big(tris)} triangles, ${LAB.big(verts)} vertices.`;
       },
       note() {
         const miss = parts.filter(p => !p.mesh);
@@ -692,7 +744,7 @@ function molLabSet(K, key, M, lod) {
     }),
   });
 }
-const molLabPrep = M => () => M.step() && molReady(MOL_LAB.urlOf, MOL_LAB.KINDS.map(k => k.key));
+const molLabPrep = M => ms => M.step(ms) && molReady(MOL_LAB.urlOf, MOL_LAB.KINDS.map(k => k.key));
 SETS.molmid = function (K) { return molLabSet(K, 'molmid', MOL_LAB.MID, 2); };
 SETS.molmid.prep = molLabPrep(MOL_LAB.MID);
 SETS.molnear = function (K) { return molLabSet(K, 'molnear', MOL_LAB.NEAR, 0); };
@@ -745,6 +797,7 @@ SETS.labels = function (K) {
     const a = cv.width / cv.height;
     sp.renderOrder = 10; sp.center.set(-0.35 / a, 0.5); sp.scale.set(a * H, H, 1);
     sp.position.fromArray(D.P, 3 * i); sp.visible = false; sp.name = 'labels:sprite';
+    sp.updateMatrix(); sp.matrixAutoUpdate = false;   // (they stand still: only their place in the world each frame, while shown)
     set.group.add(sp);
     return sp;
   });
@@ -778,7 +831,7 @@ void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); mv.xy += aCorner 
   const dots = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0x9fd8ff, size: 0.012 }));
   dots.frustumCulled = false; dots.name = 'labels:dots';
   set.group.add(dots);
-  LAB.extent(set);
+  LAB.finish(set);
   const st = { n: 0, way: 0 };
   return Object.assign(set, {
     params: LAB.params('labels'),
@@ -863,7 +916,7 @@ SETS.meshes = function (K) {
   mats.forEach((m, i) => { inst.setMatrixAt(i, m); inst.setColorAt(i, C.setRGB(...cols[i])); });
   inst.count = 0; inst.frustumCulled = false; inst.visible = false; inst.name = 'meshes:inst';
   set.group.add(inst);
-  LAB.extent(set);
+  LAB.finish(set);
   const st = { n: 0, way: 0 };
   return Object.assign(set, {
     params: LAB.params('meshes'),
@@ -904,20 +957,20 @@ const LINK_LAB = (() => {
     rs: new Float32Array(8 * N), rc: new Uint8Array(16 * N), ri: new Uint32Array(6 * N), f: 0 });
   const fill = i => {
     const a = D.a[i], b = D.b[i];
-    D.lp.set(NP.subarray(3 * a, 3 * a + 3), 6 * i); D.lp.set(NP.subarray(3 * b, 3 * b + 3), 6 * i + 3);
-    D.lc.set(NC.subarray(4 * a, 4 * a + 4), 8 * i); D.lc.set(NC.subarray(4 * b, 4 * b + 4), 8 * i + 4);
+    for (let j = 0; j < 3; j++) { D.lp[6 * i + j] = NP[3 * a + j]; D.lp[6 * i + 3 + j] = NP[3 * b + j]; }
+    for (let j = 0; j < 4; j++) { D.lc[8 * i + j] = NC[4 * a + j]; D.lc[8 * i + 4 + j] = NC[4 * b + j]; }
     for (let k = 0; k < 4; k++) {
-      const e = k >> 1, p = e ? b : a, q = e ? a : b;
-      D.rp.set(NP.subarray(3 * p, 3 * p + 3), 12 * i + 3 * k); D.ro.set(NP.subarray(3 * q, 3 * q + 3), 12 * i + 3 * k);
+      const e = k >> 1, p = e ? b : a, q = e ? a : b, o = 12 * i + 3 * k;
+      for (let j = 0; j < 3; j++) { D.rp[o + j] = NP[3 * p + j]; D.ro[o + j] = NP[3 * q + j]; }
       D.rs[8 * i + 2 * k] = (k & 1) ? 1 : -1; D.rs[8 * i + 2 * k + 1] = e;
-      D.rc.set(NC.subarray(4 * p, 4 * p + 4), 16 * i + 4 * k);
+      for (let j = 0; j < 4; j++) D.rc[16 * i + 4 * k + j] = NC[4 * p + j];
     }
     const v = 4 * i, o = 6 * i;
     D.ri[o] = v; D.ri[o + 1] = v + 3; D.ri[o + 2] = v + 1; D.ri[o + 3] = v; D.ri[o + 4] = v + 2; D.ri[o + 5] = v + 3;   // (turned to the eye: front facing)
   };
   D.prep = ms => {
+    const t0 = performance.now(), cl = LAB.NET.cl;   // (one budget for the network's slice and the links')
     if (!LAB.NET.step(ms)) return false;
-    const t0 = performance.now(), cl = LAB.NET.cl;
     if (!D.byCl) {
       D.byCl = LAB.NET.C.map(() => []);
       for (let i = 0; i < NN; i++) D.byCl[cl[i]].push(i);
@@ -927,9 +980,9 @@ const LINK_LAB = (() => {
       let b = r() < 0.8 && own.length > 1 ? own[Math.floor(r() * own.length)] : Math.floor(r() * NN);
       if (b === a) b = (a + 1) % NN;
       D.a[i] = a; D.b[i] = b;
-      if ((i & 1023) === 0 && performance.now() - t0 > ms) return false;
+      if ((i & 255) === 0 && performance.now() - t0 > ms) return false;
     }
-    while (D.f < N) { fill(D.f++); if ((D.f & 1023) === 0 && performance.now() - t0 > ms) return false; }
+    while (D.f < N) { fill(D.f++); if ((D.f & 255) === 0 && performance.now() - t0 > ms) return false; }
     return true;
   };
   return D;
@@ -962,7 +1015,7 @@ SETS.lines = function (K) {
   const nodes = new THREE.Points(ng, new THREE.ShaderMaterial({ uniforms: nu, vertexShader: LAB.DOT_V, fragmentShader: LAB.DISC_F }));
   nodes.frustumCulled = false; nodes.name = 'lines:nodes';
   set.group.add(nodes);
-  LAB.extent(set);
+  LAB.finish(set);
   const st = { n: 0, way: 0, add: 0 };
   return Object.assign(set, {
     params: LAB.params('lines'),
@@ -992,7 +1045,8 @@ SETS.lines.prep = ms => LINK_LAB.prep(ms);
 // Points (src/README.md): up to 100,000 nodes of the made-up network (LAB.NET), one point each, sized by the node (most
 // small, a few large, as degree is: LAB.NET.size), drawn two ways: a soft glow added up (2.4 times the node, see-through,
 // no depth written: the network parts' glow) or opaque discs (the corners left out, written to depth), each at the
-// network's own sizes or three times them (more pixels each). One draw; a rung is its range.
+// network's own sizes, with the discs as large as the glow (the two ways on the same pixels: what blending, depth and the
+// discard cost apart from the size), or three times the network's (more pixels each). One draw; a rung is its range.
 SETS.points = function (K) {
   const set = K.newSet('points'), NET = LAB.NET, N = LAB.top('points'), g = new THREE.BufferGeometry(), NODE = [0.012, 0.04];
   g.setAttribute('position', new THREE.BufferAttribute(NET.pos.subarray(0, 3 * N), 3));
@@ -1002,9 +1056,10 @@ SETS.points = function (K) {
   const U = () => ({ uHalfH: { value: 400 }, uMaxPt: { value: 64 }, uK: { value: 1 }, uNode: { value: new THREE.Vector2(NODE[0], NODE[1]) }, uA: { value: 0.15 } });
   const glow = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: U(), vertexShader: LAB.DOT_V, fragmentShader: LAB.GLOW_F, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   const disc = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: U(), vertexShader: LAB.DOT_V, fragmentShader: LAB.DISC_F }));
-  glow.material.uniforms.uK.value = 2.4;
+  // each size's factor on the node, the glow's and the disc's
+  const K2 = [[2.4, 1], [2.4, 2.4], [7.2, 3]];
   for (const o of [glow, disc]) { o.frustumCulled = false; o.visible = false; o.name = 'points:' + (o === glow ? 'glow' : 'disc'); set.group.add(o); }
-  LAB.extent(set);
+  LAB.finish(set);
   const st = { n: 0, way: 0, big: 0 };
   return Object.assign(set, {
     params: LAB.params('points'),
@@ -1014,14 +1069,15 @@ SETS.points = function (K) {
       if (n === st.n && w === st.way && b === st.big && st.set) return;
       Object.assign(st, { n, way: w, big: b, set: true });
       glow.visible = !w; disc.visible = !!w; g.setDrawRange(0, n);
-      for (const m of [glow.material, disc.material]) m.uniforms.uNode.value.set(NODE[0] * (b ? 3 : 1), NODE[1] * (b ? 3 : 1));
+      const f = K2[b] || K2[0];
+      glow.material.uniforms.uK.value = f[0]; disc.material.uniforms.uK.value = f[1];
     },
     cam: { default: [24, 14, LAB.D0, 0, 0, 0] },
     controls: LAB.ctls('points'),
     explore: c => LAB.explore('points', c),
     api: () => ({
       say(S) {
-        const n = Math.round(S.points_n), way = Math.round(S.points_way), k = (Math.round(S.points_size) ? 3 : 1) * (way ? 1 : 2.4), mm = v => (v * k * LAB.M * 1000).toFixed(1);
+        const n = Math.round(S.points_n), way = Math.round(S.points_way), k = (K2[Math.round(S.points_size)] || K2[0])[way ? 1 : 0], mm = v => (v * k * LAB.M * 1000).toFixed(1);
         return `${fmt(n)} nodes, ${way ? 'opaque discs written to depth' : 'a glow each, added up, no depth written'}, ${mm(NODE[0])} to ${mm(NODE[1])} mm across in a headset: 1 draw an eye, ${LAB.big(n)} points; ${LAB.MB(n * 20)} of points.`;
       },
       note: () => `The chip draws points up to ${fmt(LAB.caps().maxPt)} pixels.`,
@@ -1043,38 +1099,59 @@ SETS.points.prep = ms => LAB.NET.step(ms);
 // discs instead, and the panel says why.
 const PIC_LAB = (() => {
   const PER = 8192, GRID = [128, 64], CELL = 32, NODE = [0.02, 0.05];
-  const D = { PER, GRID, CELL, NODE, rungs: null };
+  const D = { PER, GRID, CELL, NODE, rungs: [], r: 0 };
+  // each rung's pages, a slice a load step: its nodes in cluster order (a counting sort: each cluster's nodes in turn, in
+  // node order), cut into as few pages as hold them, then each page's attributes and middle, a page at a time
   D.prep = ms => {
+    const t0 = performance.now(), L = LAB.LADDER.pics, NET = LAB.NET, cl = NET.cl, P = NET.pos, NC = NET.C.length;   // (one budget for the network's slice and the pages')
     if (!LAB.NET.step(ms)) return false;
-    if (D.rungs) return true;
-    const cl = LAB.NET.cl, P = LAB.NET.pos;
-    D.rungs = LAB.LADDER.pics.map(n => {
-      const idx = Array.from({ length: n }, (_, i) => i).sort((a, b) => cl[a] - cl[b] || a - b), np = Math.ceil(n / PER), size = Math.ceil(n / np);
-      return Array.from({ length: np }, (_, j) => {
-        const ids = idx.slice(j * size, (j + 1) * size), c = [0, 0, 0];
-        for (const i of ids) for (let a = 0; a < 3; a++) c[a] += P[3 * i + a] / ids.length;
-        return { ids, c };
-      });
-    });
+    while (D.r < L.length) {
+      const n = L[D.r];
+      if (!D.rungs[D.r]) {
+        const at = new Uint32Array(NC + 1), idx = new Uint32Array(n);
+        for (let i = 0; i < n; i++) at[cl[i] + 1]++;
+        for (let c = 0; c < NC; c++) at[c + 1] += at[c];
+        for (let i = 0; i < n; i++) idx[at[cl[i]]++] = i;
+        const np = Math.ceil(n / PER), size = Math.ceil(n / np);
+        D.rungs[D.r] = Array.from({ length: np }, (_, j) => ({ ids: idx.subarray(j * size, Math.min(n, (j + 1) * size)), done: false }));
+      }
+      for (const pg of D.rungs[D.r]) {
+        if (pg.done) continue;
+        const ids = pg.ids, m = ids.length, pos = new Float32Array(3 * m), col = new Uint8Array(4 * m), sz = new Float32Array(m), pic = new Float32Array(m), c = [0, 0, 0];
+        for (let k = 0; k < m; k++) {
+          const i = ids[k];
+          for (let a = 0; a < 3; a++) { const v = P[3 * i + a]; pos[3 * k + a] = v; c[a] += v / m; }
+          for (let a = 0; a < 4; a++) col[4 * k + a] = NET.col[4 * i + a];
+          sz[k] = NET.size[i]; pic[k] = k;
+        }
+        Object.assign(pg, { n: m, pos, col, sz, pic, c, done: true });
+        if (performance.now() - t0 > ms) return false;
+      }
+      D.r++;
+    }
     return true;
   };
   return D;
 })();
 SETS.pics = function (K) {
-  const set = K.newSet('pics'), D = PIC_LAB, NET = LAB.NET, caps = LAB.caps(), WAYS = ['ktx2', 'raw'];
-  // the pictures: each way's textures (one a page, up to 4), its state ('' not asked, 'wait', 'ok', 'none', 'fail') and why
-  const TX = { ktx2: { tex: [], st: '' }, raw: { tex: [], st: '' } }, NP = Math.max(...D.rungs.map(r => r.length));
+  const set = K.newSet('pics'), D = PIC_LAB, caps = LAB.caps(), WAYS = ['ktx2', 'raw'];
+  // the pictures: each way's textures (one a page, up to 4), its state ('' not asked, 'wait', 'ok', 'none', 'fail') and why;
+  // gen: a read under way when its way was left is thrown away
+  const TX = { ktx2: { tex: [], st: '', gen: 0 }, raw: { tex: [], st: '', gen: 0 } }, NP = Math.max(...D.rungs.map(r => r.length));
+  // the pages read and not yet on the graphics card: sent one a frame (renderer.initTexture), shown or hidden, so no
+  // measured stretch takes a page's first upload (the bench's ready check waits for them)
+  const up = [];
   let bytes = null, reader = null, dead = false;
   const told = () => { if (!dead && set.onChange) set.onChange(); };
   const page = () => bytes || (bytes = fetch(pkgUrl('data/page.ktx2')).then(r => { if (!r.ok) throw new Error('the page could not be fetched (HTTP ' + r.status + ')'); return r.arrayBuffer(); }));
   function load(way) {
-    const T = TX[way], tgt = way === 'raw' ? { tf: 13, gl: THREE.RGBAFormat, name: 'RGBA' } : caps.tgt;
+    const T = TX[way], tgt = way === 'raw' ? { tf: 13, gl: THREE.RGBAFormat, name: 'RGBA' } : caps.tgt, gen = T.gen;
     if (T.st) return;
     if (!tgt) { T.st = 'none'; T.why = 'this chip takes none of ETC, ASTC or BC1'; told(); return; }
     T.st = 'wait';
     reader = reader || LAB.reader();
     page().then(b => { T.file = b.byteLength; return reader.run(b, tgt.tf); }).then(res => {
-      if (dead) return;
+      if (dead || T.gen !== gen) return;
       T.ms = res.ms; T.w = res.w; T.h = res.h; T.fmt = tgt.name; T.bytes = res.levels.reduce((s, l) => s + l.data.byteLength, 0);
       for (let p = 0; p < NP; p++) {
         const lv = res.levels.map(l => ({ data: l.data, width: l.width, height: l.height }));
@@ -1082,50 +1159,68 @@ SETS.pics = function (K) {
         if (way === 'raw') t.mipmaps = lv;
         t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false;
         t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.flipY = false; t.needsUpdate = true;
-        T.tex.push(t);
+        T.tex.push(t); up.push(t);
       }
       T.st = 'ok'; told();
-    }).catch(e => { if (dead) return; T.st = 'fail'; T.why = String((e && e.message) || e); told(); });
+    }).catch(e => { if (dead || T.gen !== gen) return; T.st = 'fail'; T.why = String((e && e.message) || e); told(); });
   }
+  // a way left: its pages freed, on the graphics card and in memory (the uncompressed are 43 MB a page), read again when
+  // picked; so only the way on show holds pages, and no measure of one way is taken beside the other's
+  const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat);
+  function drop(way) {
+    const T = TX[way], gone = new Set(T.tex);
+    if (!gone.size && T.st !== 'wait') { T.st = ''; return; }
+    T.gen++;
+    for (let i = up.length - 1; i >= 0; i--) if (gone.has(up[i])) up.splice(i, 1);
+    for (const o of rungs.flat()) for (const m of [o.userData.pm, o.userData.px]) if (m && gone.has(m.uniforms.uMap.value)) m.uniforms.uMap.value = blank;
+    for (const t of gone) t.dispose();
+    T.tex = []; T.st = ''; T.why = '';
+  }
+  const pump = () => { if (up.length && GL.renderer) GL.renderer.initTexture(up.shift()); };
   // a rung's pages: each a Points object of its nodes (position, colour, size, its picture's number on the page), with a
-  // picture material and a disc material (while no picture is there)
+  // picture material (the network parts' level, and the level named: LAB_EXACT, where the chip can) and a disc material
+  // (while no picture is there)
   const U = () => ({ uHalfH: { value: 400 }, uMaxPt: { value: caps.maxPt }, uK: { value: 1 }, uNode: { value: new THREE.Vector2(D.NODE[0], D.NODE[1]) } });
+  const PU = () => Object.assign(U(), { uMap: { value: blank }, uGrid: { value: new THREE.Vector2(D.GRID[0], D.GRID[1]) }, uCellPx: { value: D.CELL }, uLodMax: { value: Math.log2(D.CELL / 4) } });
   const rungs = D.rungs.map((pages, ri) => pages.map((pg, p) => {
-    const n = pg.ids.length, pos = new Float32Array(3 * n), col = new Uint8Array(4 * n), sz = new Float32Array(n), pic = new Float32Array(n), g = new THREE.BufferGeometry();
-    pg.ids.forEach((i, k) => { pos.set(NET.pos.subarray(3 * i, 3 * i + 3), 3 * k); col.set(NET.col.subarray(4 * i, 4 * i + 4), 4 * k); sz[k] = NET.size[i]; pic[k] = k; });
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aCol', new THREE.BufferAttribute(col, 4, true));
-    g.setAttribute('aSize', new THREE.BufferAttribute(sz, 1)); g.setAttribute('aPic', new THREE.BufferAttribute(pic, 1));
-    const pm = new THREE.ShaderMaterial({ uniforms: Object.assign(U(), { uMap: { value: null }, uGrid: { value: new THREE.Vector2(D.GRID[0], D.GRID[1]) }, uCellPx: { value: D.CELL }, uLodMax: { value: Math.log2(D.CELL / 4) } }), vertexShader: LAB.PIC_V, fragmentShader: LAB.PIC_F });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pg.pos, 3)); g.setAttribute('aCol', new THREE.BufferAttribute(pg.col, 4, true));
+    g.setAttribute('aSize', new THREE.BufferAttribute(pg.sz, 1)); g.setAttribute('aPic', new THREE.BufferAttribute(pg.pic, 1));
+    const pm = new THREE.ShaderMaterial({ uniforms: PU(), vertexShader: LAB.PIC_V, fragmentShader: LAB.PIC_F });
+    const px = caps.lod ? new THREE.ShaderMaterial({ uniforms: PU(), defines: { LAB_EXACT: 1 }, extensions: { shaderTextureLOD: true }, vertexShader: LAB.PIC_V, fragmentShader: LAB.PIC_F }) : null;
     const dm = new THREE.ShaderMaterial({ uniforms: U(), vertexShader: LAB.DOT_V, fragmentShader: LAB.DISC_F });
     const o = new THREE.Points(g, dm);
     o.frustumCulled = false; o.visible = false; o.name = `pics:${LAB.LADDER.pics[ri]}:${p}`;
-    o.userData = { pm, dm, p, c: new THREE.Vector3().fromArray(pg.c), n };
+    o.userData = { pm, px, dm, p, c: new THREE.Vector3().fromArray(pg.c), n: pg.n };
     set.group.add(o);
     return o;
   }));
-  // (the picture materials compiled with the rest at load: shown once with a stand-in texture, so their program is made)
-  const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat);
-  const warmers = rungs.flat().map(o => { const w = new THREE.Points(o.geometry, o.userData.pm); w.visible = false; w.frustumCulled = false; o.userData.pm.uniforms.uMap.value = blank; return w; });
+  // (the picture materials compiled with the rest at load: shown once with a stand-in texture, so their programs are made)
+  const warmers = rungs.flat().flatMap(o => [o.userData.pm, o.userData.px].filter(Boolean).map(m => { const w = new THREE.Points(o.geometry, m); w.visible = false; w.frustumCulled = false; return w; }));
   warmers.forEach(w => set.group.add(w));
   load('ktx2');
-  LAB.extent(set);
-  const st = { r: 0, way: 0 }, E = new THREE.Vector3(), order = [], near = (a, b) => a.userData.c.distanceToSquared(E) - b.userData.c.distanceToSquared(E);
+  LAB.finish(set);
+  const st = { r: -1, way: 'ktx2' }, E = new THREE.Vector3(), order = [], near = (a, b) => a.userData.c.distanceToSquared(E) - b.userData.c.distanceToSquared(E);
+  const wayOf = S => WAYS[Math.round(S.pics_tex)] || 'ktx2';
   return Object.assign(set, {
     params: LAB.params('pics'),
     update(S) {
-      const r = Math.max(0, LAB.LADDER.pics.indexOf(Math.round(S.pics_n))), w = Math.round(S.pics_tex), way = WAYS[w] || 'ktx2', T = TX[way];
-      st.r = r; st.way = w;
+      const r = LAB.rung('pics', Math.round(S.pics_n)), way = wayOf(S), T = TX[way], k = Math.round(S.pics_size) ? 3 : 1, exact = Math.round(S.pics_lod) === 1;
+      if (way !== st.way) { drop(st.way); st.way = way; }
+      st.r = r;
       if (!T.st) load(way);
-      const hh = LAB.halfH(), on = rungs[r];
+      pump();
       for (let ri = 0; ri < rungs.length; ri++) if (ri !== r) for (let j = 0; j < rungs[ri].length; j++) rungs[ri][j].visible = false;
+      if (r < 0) return;
+      const hh = LAB.halfH(), on = rungs[r];
       LAB.eye(E);
       order.length = 0;
       for (let j = 0; j < on.length; j++) {
-        const o = on[j];
-        const m = T.st === 'ok' ? o.userData.pm : o.userData.dm;
+        const o = on[j], u = o.userData;
+        const m = T.st === 'ok' ? (exact && u.px ? u.px : u.pm) : u.dm;
         if (o.material !== m) o.material = m;
-        if (m === o.userData.pm) m.uniforms.uMap.value = T.tex[o.userData.p];
-        m.uniforms.uHalfH.value = hh;
+        if (m !== u.dm) m.uniforms.uMap.value = T.tex[u.p];
+        m.uniforms.uHalfH.value = hh; m.uniforms.uK.value = k;
         o.visible = true;
         order.push(o);
       }
@@ -1133,26 +1228,33 @@ SETS.pics = function (K) {
       order.sort(near);
       for (let i = 0; i < order.length; i++) order[i].renderOrder = i;
     },
+    // (hidden, the pages read at load are sent to the card a frame at a time: buildTurn)
+    idle(dt, ms) { if (ms > 0) pump(); return up.length > 0; },
+    // (for the bench's ready check, given the controls' values: the way asked for on show, its pictures read, every page
+    // on the card, at a level the chip can name)
+    ready: c => c.tex === st.way && TX[st.way].st === 'ok' && !up.length && (c.lod !== 'exact' || caps.lod),
     cam: { default: [24, 14, LAB.D0, 0, 0, 0] },
     controls: LAB.ctls('pics'),
     explore: c => LAB.explore('pics', c),
     api: () => ({
       say(S) {
-        const r = Math.max(0, LAB.LADDER.pics.indexOf(Math.round(S.pics_n))), w = Math.round(S.pics_tex), pages = rungs[r], n = pages.reduce((s, o) => s + o.userData.n, 0), T = TX[WAYS[w] || 'ktx2'], k = pages.length;
-        const what = T.st === 'ok' ? `pictures in ${T.fmt}, ${k} page${k === 1 ? '' : 's'} of ${fmt(T.w)} x ${fmt(T.h)} (${LAB.MB(k * T.bytes)} on the graphics card with their levels)` : 'discs (no pictures yet)';
-        return `${fmt(n)} nodes, each a point drawn as an opaque square written to depth, ${what}: ${k} draw${k === 1 ? '' : 's'} an eye, the nearest page first, ${LAB.big(n)} points.`;
+        const r = LAB.rung('pics', Math.round(S.pics_n)), pages = r < 0 ? [] : rungs[r], n = pages.reduce((s, o) => s + o.userData.n, 0), T = TX[wayOf(S)], k = pages.length;
+        if (!k) return 'No picture points: nothing drawn but the lab\'s own frame.';
+        const exact = Math.round(S.pics_lod) === 1 && caps.lod, mm = v => (v * (Math.round(S.pics_size) ? 3 : 1) * LAB.M * 1000).toFixed(0);
+        const what = T.st === 'ok' ? `pictures in ${T.fmt}, ${exact ? 'one level a point' : 'their level from their pixels'}, ${k} page${k === 1 ? '' : 's'} of ${fmt(T.w)} x ${fmt(T.h)} (${LAB.MB(k * T.bytes)} on the graphics card with their levels)` : 'discs (no pictures yet)';
+        return `${fmt(n)} nodes, each a point drawn as an opaque square written to depth, ${mm(D.NODE[0])} to ${mm(D.NODE[1])} mm across in a headset, ${what}: ${k} draw${k === 1 ? '' : 's'} an eye, the nearest page first, ${LAB.big(n)} points.`;
       },
       note(S) {
-        const T = TX[WAYS[Math.round(S.pics_tex)] || 'ktx2'];
+        const T = TX[wayOf(S)];
         const s = T.st === 'ok' ? `The page file is ${LAB.MB(T.file)}; read in ${fmt(T.ms)} ms in a worker. ` : T.st === 'wait' ? 'Reading the pictures… ' : T.st === 'none' || T.st === 'fail' ? `No pictures: ${T.why}. Discs instead. ` : '';
-        return s + `The chip draws points up to ${fmt(caps.maxPt)} pixels; its compressed format: ${caps.tgt ? caps.tgt.name : 'none'}.`;
+        return s + `The chip draws points up to ${fmt(caps.maxPt)} pixels; its compressed format: ${caps.tgt ? caps.tgt.name : 'none'}${caps.lod ? '' : '; it cannot name a picture\'s level (one level a point draws as the network parts do)'}.`;
       },
     }),
     dispose() {
       dead = true;
       if (reader) reader.close();
       for (const T of Object.values(TX)) for (const t of T.tex) t.dispose();
-      for (const o of rungs.flat()) { o.userData.pm.dispose(); o.userData.dm.dispose(); }
+      for (const o of rungs.flat()) for (const m of [o.userData.pm, o.userData.px, o.userData.dm]) if (m) m.dispose();
       blank.dispose();
     },
   });
@@ -1261,14 +1363,25 @@ const SCENE_SHORT = {};
 const TABS = [['scenes', 'Scenes']];
 // the scene picked as a control of every scene: its value is the scene on show
 const SCENE_CTL = { key: 'scene', label: 'Scene', options: SCENES.map(([k, n]) => [k, n]) };
-const ctlsOf = k => [SCENE_CTL].concat(GL.sets[k].controls || []);
+// the bench's check that a scene draws what its controls ask (READY[k], last of its controls): one option, yes, while the
+// scene's own ready(its controls' values) says so (its models in, the pictures asked for on the graphics card), none
+// while not, so the plan's { "cmd": "ctl", "key": "ready", "value": "yes" } fails when a measure after it would be of a
+// stand-in; never on a pane (when), never in the shared state (not a set's control), and setting it changes nothing
+const READY = {};
+const readyCtl = k => READY[k] || (READY[k] = { key: 'ready', label: 'Ready', def: 'yes', when: () => false, get options() {
+  const s = GL.sets[k];
+  return !s.ready || s.ready(Object.fromEntries((s.controls || []).map(c => [c.key, ctlValue(k, c)]))) ? [['yes', 'Ready']] : [];
+} });
+const ctlsOf = k => [SCENE_CTL].concat(GL.sets[k].controls || [], readyCtl(k));
 //#use ctlShown~2
 const X = { tab: 'scenes', scene: SET_ORDER[0], ctl: {}, t0: 0, turn: 'off' };
 //#use XS
 // every param but the fades jumps to its new value: a count or a way is never eased through the ones between
 const STEP = { has: n => !n.endsWith('_a') };
 //#use orbit
-const ctlValue = (k, c) => (c.key === 'scene' ? X.scene : X.ctl[k] && X.ctl[k][c.key] !== undefined ? X.ctl[k][c.key] : c.options[0][0]);
+// (a control's value: picked, or its default: def where it has one, its first option else; the count's first option is
+// none, its default the ladder's first rung)
+const ctlValue = (k, c) => (c.key === 'scene' ? X.scene : X.ctl[k] && X.ctl[k][c.key] !== undefined ? X.ctl[k][c.key] : c.def !== undefined ? c.def : c.options[0][0]);
 //#use ctlOf
 // a view option's camera: the cam view of the same name, or the one it stands for ({ set: { option: view } })
 const CAM_ALIAS = {};
@@ -1291,6 +1404,7 @@ function exploreTargets(now = performance.now()) {
 //#use exploreStep pushState openScene
 // a control set: the scene control opens its scene; any other is the scene's own
 function setCtl(k, key, v) {
+  if (key === 'ready') return;   // (a check only: READY)
   if (key === 'scene') {
     if (!SCENES.some(s => s[0] === v)) return;
     (X.ctl[v] = X.ctl[v] || {}).scene = v;   // (what the bench's ctl step reads back)

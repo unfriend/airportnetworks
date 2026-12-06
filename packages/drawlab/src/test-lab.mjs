@@ -2,14 +2,17 @@
 // ppicell's structs.js, balls.js and crowd.js up to its set, then sets/*.js, as build.mjs pastes them; the labels' canvases
 // and everything that needs a page left out), and the bench's plan checked against them.
 // - the ladders: rising, the middle rung on its ladder, each scene's controls and params of one shape;
-// - the layouts: every node, ball, molecule, knot and picture inside the scene's ball of radius 1; a rung a prefix of the
-//   next; the molecules' kinds counted a rung; the links' ends among the first 30,000 nodes, most within a cluster; the
-//   ribbons' and the merged knots' indices in range; each picture rung's pages at most 8,192 pictures, every node once;
+// - the layouts: every node, ball, molecule, knot and picture inside the scene's ball of radius 1; a spread's points a cell
+//   each; a rung a prefix of the next; the molecules' kinds counted a rung; the links' ends among the first 30,000 nodes,
+//   most within a cluster; the ribbons' and the merged knots' indices in range; each picture rung's pages at most 8,192
+//   pictures, every node once, in cluster order, made a slice at a time;
 // - the picture page: data/page.ktx2 a KTX2 of 4,096 x 2,048 with its 13 levels, under 2.5 MB (src/page.mjs --check proves
 //   its bytes, in about 35 s);
-// - the plan, bench/plans/drawlab.json: every ctl step a scene's own key and value as the scene on show at that step has
-//   them (the scene control's too), every rung of every ladder measured at least once from the fixed view, at most 20
-//   pictures, one open, its measures named once each, nothing but the bench's own steps.
+// - the plan, bench/plans/drawlab.json (src/plan.mjs writes it; its --check says whether it is current): every ctl step a
+//   scene's own key and value as the scene on show at that step has them (the scene control's and the ready check's too),
+//   every rung of every ladder measured at least once from the fixed view, a ready check before every picture-point
+//   measure, the empty lab first, the heaviest balls last, at most 20 pictures, one open, its measures named once each,
+//   nothing but the bench's own steps.
 // usage: node packages/drawlab/src/test-lab.mjs   (exits 1 on a failure; a few seconds)
 import fs from 'fs';
 import path from 'path';
@@ -45,7 +48,8 @@ for (const k of SCENES) {
   ok(L.every((v, i) => i === 0 || v > L[i - 1]), `${k}: its ladder rises`);
   ok(L.includes(LAB.MID[k]), `${k}: its middle rung ${LAB.MID[k]} is on its ladder`);
   const c = LAB.ctls(k), p = LAB.params(k);
-  ok(c[0].key === 'n' && c[0].options.length === L.length, `${k}: its first control is its count`);
+  ok(c[0].key === 'n' && c[0].options.length === L.length + 1 && c[0].options[0][0] === '0' && c[0].def === String(L[0]), `${k}: its first control is its count (none, then its rungs; the first rung its default)`);
+  ok(LAB.rung(k, 0) === -1 && L.every((v, i) => LAB.rung(k, v) === i), `${k}: a count's rung (none: -1)`);
   ok(Object.keys(p).length === c.length && c.every(x => (k + '_' + x.key) in p), `${k}: a param for each control`);
   const all = Object.fromEntries(c.map(x => [x.key, x.options[x.options.length - 1][0]]));
   const ex = LAB.explore(k, all);
@@ -63,7 +67,7 @@ ok(LAB.NET.i === 100000 && inBall(LAB.NET.pos, 100000), 'the network: 100,000 no
 run(BALLS_LAB.prep);
 { const B = BALLS_LAB.ball; let w = 0; for (let i = 0; i < BALLS_LAB.N; i++) w = Math.max(w, Math.hypot(B[4 * i], B[4 * i + 1], B[4 * i + 2]) + B[4 * i + 3]); ok(w <= 1, `balls: ${BALLS_LAB.N} inside the ball (reach ${w.toFixed(3)})`); }
 for (const [k, M] of [['molfar', MOL_LAB.FAR], ['molmid', MOL_LAB.MID], ['molnear', MOL_LAB.NEAR]]) {
-  M.step();
+  run(M.step);
   ok(M.N === LAB.top(k) && inBall(M.p, M.N, 0.95), `${k}: ${M.N} molecules' middles inside the ball`);
   ok(M.first.every((f, r) => f.reduce((a, b) => a + b, 0) === LAB.LADDER[k][r]), `${k}: each rung's kinds add up to the rung`);
   ok(M.first.every((f, r) => r === 0 || f.every((v, i) => v >= M.first[r - 1][i])), `${k}: a rung holds the one below it`);
@@ -83,11 +87,21 @@ run(LINK_LAB.prep);
   ok(own / D.N > 0.75 && own / D.N < 0.9, `lines: ${Math.round(100 * own / D.N)} % within a cluster (four in five meant)`);
   ok(D.ri.every(i => i < 4 * D.N), 'lines: the ribbons\' indices in range');
 }
-run(PIC_LAB.prep);
+// a cell each: no two of a spread's points nearer than the cell less both jitters (labels, knots, the near and middle molecules)
+for (const [n, seed, rad, jit] of [[200, 5101, 0.85, 0.3], [200, 6102, 0.82, 0.3], [300, 7302, 0.9, 0.2], [3000, 7202, 0.9, 0.2]]) {
+  const { p, c } = LAB.spread(n, seed, rad, jit);
+  let d = Infinity;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) d = Math.min(d, Math.hypot(p[3 * i] - p[3 * j], p[3 * i + 1] - p[3 * j + 1], p[3 * i + 2] - p[3 * j + 2]));
+  ok(d >= c * (1 - 2 * jit) - 1e-6 && inBall(p, n, rad), `spread ${n}: a cell each (nearest two ${(d / c).toFixed(2)} of a cell apart), inside its ball`);
+}
+{ let k = 0; const t0 = performance.now(); while (!PIC_LAB.prep(25)) k++; ok(PIC_LAB.rungs.length === LAB.LADDER.pics.length, `pics: its pages made in ${k + 1} slices (${Math.round(performance.now() - t0)} ms here)`); }
 PIC_LAB.rungs.forEach((pages, r) => {
-  const n = LAB.LADDER.pics[r], seen = new Uint8Array(n);
+  const n = LAB.LADDER.pics[r], seen = new Uint8Array(n), cl = LAB.NET.cl, P = LAB.NET.pos;
   for (const pg of pages) for (const i of pg.ids) seen[i]++;
   ok(pages.length === Math.ceil(n / 8192) && pages.every(pg => pg.ids.length <= 8192) && seen.every(v => v === 1), `pics ${n}: ${pages.length} page(s) of at most 8,192, every node once`);
+  const all = pages.flatMap(pg => Array.from(pg.ids));
+  ok(all.every((v, i) => i === 0 || cl[all[i - 1]] < cl[v] || (cl[all[i - 1]] === cl[v] && all[i - 1] < v)), `pics ${n}: its nodes in cluster order, each cluster's in node order`);
+  ok(pages.every(pg => pg.n === pg.ids.length && Array.from(pg.ids).every((i, k) => pg.pos[3 * k] === P[3 * i] && pg.pos[3 * k + 2] === P[3 * i + 2] && pg.pic[k] === k)), `pics ${n}: each page's points its nodes', each its own picture`);
 });
 
 // ---- the picture page's header (KTX2: its identifier, then the format, sizes, levels)
@@ -116,6 +130,7 @@ PIC_LAB.rungs.forEach((pages, r) => {
     if (s.cmd === 'ctl') {
       ok(explored, `ctl ${s.key} ${s.value}: after explore`);
       if (s.key === 'scene') { ok(SCENES.includes(s.value), `ctl scene ${s.value}: a scene`); scene = s.value; continue; }
+      if (s.key === 'ready') { ok(s.value === 'yes', 'ctl ready: yes'); continue; }
       const c = LAB.ctls(scene).find(x => x.key === s.key);
       ok(c && c.options.some(o => o[0] === s.value), `ctl ${s.key} ${s.value}: a value of ${scene}'s ${s.key}`);
       (cur[scene] = cur[scene] || {})[s.key] = s.value;
@@ -123,6 +138,10 @@ PIC_LAB.rungs.forEach((pages, r) => {
     if (s.cmd === 'measure' && view === 'fixed') (fixed[scene] = fixed[scene] || new Set()).add((cur[scene] || {}).n);
   }
   for (const k of SCENES) ok(LAB.LADDER[k].every(v => fixed[k] && fixed[k].has(String(v))), `the plan: every rung of ${k} measured from the fixed view`);
+  // every picture-point measure right after a ready check (its pictures all on the card), and the heaviest balls last
+  ok(S.every((s, i) => s.cmd !== 'measure' || !/^pics /.test(s.name) || (S[i - 1].cmd === 'ctl' && S[i - 1].key === 'ready')), 'the plan: a ready check before every picture-point measure');
+  const ms = S.filter(s => s.cmd === 'measure').map(s => s.name);
+  ok(ms[0] === 'empty start' && ms.indexOf('empty end') === ms.length - 3 && /^balls ico80 [24]00k$/.test(ms[ms.length - 1]), 'the plan: the empty lab first and again before the heaviest balls, which come last');
 }
 console.log(`${checks - bad} of ${checks} checks passed`);
 process.exit(bad ? 1 : 0);

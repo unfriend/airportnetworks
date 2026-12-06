@@ -45,6 +45,7 @@ SETS.labels = function (K) {
     const a = cv.width / cv.height;
     sp.renderOrder = 10; sp.center.set(-0.35 / a, 0.5); sp.scale.set(a * H, H, 1);
     sp.position.fromArray(D.P, 3 * i); sp.visible = false; sp.name = 'labels:sprite';
+    sp.updateMatrix(); sp.matrixAutoUpdate = false;   // (they stand still: only their place in the world each frame, while shown)
     set.group.add(sp);
     return sp;
   });
@@ -78,7 +79,7 @@ void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); mv.xy += aCorner 
   const dots = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0x9fd8ff, size: 0.012 }));
   dots.frustumCulled = false; dots.name = 'labels:dots';
   set.group.add(dots);
-  LAB.extent(set);
+  LAB.finish(set);
   const st = { n: 0, way: 0 };
   return Object.assign(set, {
     params: LAB.params('labels'),

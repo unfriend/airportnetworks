@@ -17,8 +17,11 @@ const LAB = (() => {
   const MID = { balls: 100000, molfar: 3000, molmid: 300, molnear: 30, labels: 50, meshes: 50, lines: 10000, points: 30000, pics: 10000 };
   const top = k => LADDER[k][LADDER[k].length - 1];
   const short = v => (v >= 1e6 ? (v / 1e6) + 'M' : v >= 1000 ? (v / 1000) + 'k' : String(v));
-  // a scene's count control: its rungs as options ('30000', '30k')
-  const nCtl = k => ({ key: 'n', label: 'How many', options: LADDER[k].map(v => [String(v), short(v)]) });
+  // a scene's count control: none (the scene's baseline: what it draws whatever its count, and the lab's own frame), then
+  // its rungs as options ('30000', '30k'); the first rung is its default (def)
+  const nCtl = k => ({ key: 'n', label: 'How many', def: String(LADDER[k][0]), options: [['0', 'None']].concat(LADDER[k].map(v => [String(v), short(v)])) });
+  // a count's place on its scene's ladder, -1 for none (or a count not on it)
+  const rung = (k, n) => LADDER[k].indexOf(n);
   // each scene's own controls beside its count: [key, label, [[value, name], ...]], a param <scene>_<key> each (the picked
   // option's place in its list); ctls, params and explore are the sets' own (the bench's plan names these values)
   const WAYS = {
@@ -27,8 +30,9 @@ const LAB = (() => {
     labels: [['way', 'Drawn as', [['sprite', 'A sprite each'], ['batch', 'One draw']]]],
     meshes: [['way', 'Drawn as', [['own', 'Each its own'], ['merged', 'Merged into one'], ['inst', 'Instanced']]]],
     lines: [['way', 'Drawn as', [['line', 'Lines, 1 pixel'], ['ribbon', 'Ribbons']]], ['blend', 'Blend', [['add', 'Added up'], ['opaque', 'Opaque']]]],
-    points: [['way', 'Drawn as', [['glow', 'Glow, added up'], ['disc', 'Discs, opaque']]], ['size', 'Size', [['net', 'The network\'s'], ['big', 'Three times']]]],
-    pics: [['tex', 'Pictures', [['ktx2', 'Compressed (KTX2)'], ['raw', 'Uncompressed']]]],
+    points: [['way', 'Drawn as', [['glow', 'Glow, added up'], ['disc', 'Discs, opaque']]], ['size', 'Size', [['net', 'The network\'s'], ['same', 'Discs as large as the glow'], ['big', 'Three times']]]],
+    pics: [['tex', 'Pictures', [['ktx2', 'Compressed (KTX2)'], ['raw', 'Uncompressed']]], ['size', 'Size', [['net', 'The network\'s'], ['big', 'Three times']]],
+      ['lod', 'Picture level', [['net', 'From its pixels (the network parts\')'], ['exact', 'One level a point']]]],
   };
   const ctls = k => [nCtl(k)].concat(WAYS[k].map(([key, label, options]) => ({ key, label, options })));
   const params = k => Object.assign({ [k + '_n']: LADDER[k][0] }, ...WAYS[k].map(([key]) => ({ [k + '_' + key]: 0 })));
@@ -40,19 +44,28 @@ const LAB = (() => {
   // a colour from hue, saturation, lightness (0..1) -> [r, g, b] 0..1
   const hsl = (h, s, l) => { const c = new THREE.Color().setHSL(h, s, l); return [c.r, c.g, c.b]; };
   // n points evenly through the ball of radius rad (cells of a grid, each jittered by jit of a cell, in a seeded order: any
-  // prefix is spread over the whole ball). -> { p: Float32Array(3n), c: the cell's side }
+  // prefix is spread over the whole ball; a cell each, so none shares one: the grid grows until its cells inside the ball
+  // are at least n). -> { p: Float32Array(3n), c: the cell's side }
   function spread(n, seed, rad = 0.94, jit = 0.35) {
-    const r = rng(seed), out = new Float32Array(3 * n), side = Math.cbrt(n * 6 / Math.PI) * 1.02, c = 2 * rad / side, G = Math.ceil(side) + 1;
-    const cells = new Float32Array(3 * G * G * G);
-    let m = 0;
-    for (let x = 0; x < G; x++) for (let y = 0; y < G; y++) for (let z = 0; z < G; z++) {
-      const px = -rad + (x + 0.5) * c, py = -rad + (y + 0.5) * c, pz = -rad + (z + 0.5) * c;
-      if (Math.hypot(px, py, pz) <= rad - c * 0.3) { cells[3 * m] = px; cells[3 * m + 1] = py; cells[3 * m + 2] = pz; m++; }
+    const r = rng(seed), out = new Float32Array(3 * n);
+    let side = Math.cbrt(n * 6 / Math.PI) * 1.02, c = 0, m = 0, cells = null;
+    for (;;) {
+      const G = Math.ceil(side) + 1;
+      c = 2 * rad / side; cells = new Float32Array(3 * G * G * G); m = 0;
+      const in2 = (rad - c * 0.3) * (rad - c * 0.3);
+      for (let x = 0; x < G; x++) for (let y = 0; y < G; y++) for (let z = 0; z < G; z++) {
+        const px = -rad + (x + 0.5) * c, py = -rad + (y + 0.5) * c, pz = -rad + (z + 0.5) * c;
+        if (px * px + py * py + pz * pz <= in2) { cells[3 * m] = px; cells[3 * m + 1] = py; cells[3 * m + 2] = pz; m++; }
+      }
+      if (m >= n) break;
+      side *= Math.cbrt(n / m) * 1.01;   // (the cells inside grow as the side's cube)
     }
-    const ord = shuffle(Uint32Array.from({ length: m }, (_, i) => i), r);
+    const ord = new Uint32Array(m);
+    for (let i = 0; i < m; i++) ord[i] = i;
+    shuffle(ord, r);
     for (let i = 0; i < n; i++) {
-      const k = ord[i % m], j = i < m ? jit : 0.5;
-      for (let a = 0; a < 3; a++) out[3 * i + a] = cells[3 * k + a] + (r() - 0.5) * c * 2 * j;
+      const k = ord[i];
+      for (let a = 0; a < 3; a++) out[3 * i + a] = cells[3 * k + a] + (r() - 0.5) * c * 2 * jit;
     }
     return { p: out, c };
   }
@@ -118,6 +131,7 @@ const LAB = (() => {
     const gl = r.getContext(), has = n => !!gl.getExtension(n), pt = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE);
     const c = { etc2: has('WEBGL_compressed_texture_etc'), etc1: has('WEBGL_compressed_texture_etc1'), astc: has('WEBGL_compressed_texture_astc'),
       bc: has('WEBGL_compressed_texture_s3tc'), maxPt: pt && pt[1] ? pt[1] : 64, gl2: !!r.capabilities.isWebGL2 };
+    c.lod = c.gl2 || has('EXT_shader_texture_lod');   // (a picture's level named in the shader: LAB_EXACT)
     c.tgt = c.etc2 ? { tf: 0, gl: 37492, name: 'ETC2', bits: 4 } : c.etc1 ? { tf: 0, gl: 36196, name: 'ETC1', bits: 4 } : c.astc ? { tf: 10, gl: 37808, name: 'ASTC 4x4', bits: 8 } : c.bc ? { tf: 2, gl: 33776, name: 'BC1', bits: 4 } : null;
     CAPS.set(r, c);
     return c;
@@ -174,11 +188,17 @@ float labPx(vec4 mv) { return clamp(uK * mix(uNode.x, uNode.y, aSize) * length(m
   const GLOW_F = `uniform float uA; varying vec3 vC; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(mix(vC, vec3(1.0), 0.45), pow(max(0.0, 1.0 - d), 1.5) * uA); }`;
   // pictures: the thumbnail's cell on its page (aPic: its number on the page), opaque squares written to depth, no
   // discard; the level never past uLodMax (where a thumbnail is one 4 x 4 block) and the lookup kept half a texel of that
-  // level inside its cell, so a neighbour never bleeds in
+  // level inside its cell, so a neighbour never bleeds in. The level as the network parts (NETD) take it: from the
+  // texture's steps between neighbouring pixels (biased down past uLodMax), so at a point's corners, where the 2 x 2
+  // pixels it is taken from are all held to the cell's edge, there are none and level 0 is read; LAB_EXACT names the
+  // level in the shader instead, one a point from its size (the comparison the lab measures)
   const PIC_V = HEAD + `
 attribute float aPic;
 uniform float uLodMax, uCellPx; uniform vec2 uGrid;
 varying vec2 vCell; varying float vBias, vIn;
+#ifdef LAB_EXACT
+varying float vLod;
+#endif
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0); vC = aCol.rgb; gl_Position = projectionMatrix * mv;
   float px = labPx(mv); gl_PointSize = px;
@@ -186,9 +206,22 @@ void main() {
   float lod = log2(uCellPx / px);
   vBias = min(0.0, uLodMax - lod);
   vIn = 0.5 * exp2(clamp(ceil(lod), 0.0, uLodMax)) / uCellPx;
+#ifdef LAB_EXACT
+  vLod = clamp(lod, 0.0, uLodMax);
+#endif
 }`;
   const PIC_F = `uniform sampler2D uMap; uniform vec2 uGrid; varying vec2 vCell; varying float vBias, vIn;
-void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_FragColor = vec4(texture2D(uMap, (vCell + pc) / uGrid, vBias).rgb, 1.0); }`;
+#ifdef LAB_EXACT
+varying float vLod;
+#endif
+void main() {
+  vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn));
+#ifdef LAB_EXACT
+  gl_FragColor = vec4(texture2DLodEXT(uMap, (vCell + pc) / uGrid, vLod).rgb, 1.0);
+#else
+  gl_FragColor = vec4(texture2D(uMap, (vCell + pc) / uGrid, vBias).rgb, 1.0);
+#endif
+}`;
   // links: one segment a link, its two ends' colours; additive (uA) or opaque
   const LINE_V = `attribute vec4 aCol; varying vec3 vC; void main() { vC = aCol.rgb; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
   const LINE_F = `uniform float uA; varying vec3 vC; void main() { gl_FragColor = vec4(vC, uA); }`;
@@ -253,6 +286,14 @@ void main() {
     set.group.add(o);
     return o;
   }
+  // an object whose matrices are brought up to date only while it is visible: three.js r128 walks every object of the
+  // scene each frame, hidden or not (its force flag reaches them all), so the 200 sprites and 200 meshes of a way not
+  // picked, and every scene not on show, would cost script in every row the bench measures
+  const _umw = THREE.Object3D.prototype.updateMatrixWorld;
+  function leanUMW(force) { if (this.visible) _umw.call(this, force); }
+  const lean = o => { o.updateMatrixWorld = leanUMW; return o; };
+  // a set's end: its ball for the bench, and every object of it lean
+  const finish = set => { extent(set); set.group.traverse(lean); };
   // the eye in a set's own frame (the sets stand unturned at the world's origin in explore mode): a headset's head in the
   // scene's frame (XR.camLocal, the engine's, brought up to date each frame), or the page's camera
   const eye = out => (GL.renderer && GL.renderer.xr.isPresenting && typeof XR !== 'undefined' ? out.copy(XR.camLocal) : out.copy(GL.camera.position));
@@ -260,7 +301,7 @@ void main() {
   const slices = (n, f) => { let i = 0; return ms => { const t0 = performance.now(); while (i < n) { f(i++); if ((i & 255) === 0 && performance.now() - t0 > ms) break; } return i >= n; }; };
   // numbers in words for the panes
   const big = v => (v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + ' million' : fmt(Math.round(v)));
-  return { R, M, D0, LADDER, MID, WAYS, top, short, nCtl, ctls, params, explore, rng, gauss, shuffle, hsl, spread, net, ico, caps, halfH, reader, DOT_V, DISC_F, GLOW_F, PIC_V, PIC_F, LINE_V, LINE_F, RIB_V, RIB_F, lit, extent, eye, slices, big, MB: b => (b / 1048576).toFixed(b >= 1048576 * 10 ? 0 : 1) + ' MB' };
+  return { R, M, D0, LADDER, MID, WAYS, top, short, nCtl, rung, ctls, params, explore, rng, gauss, shuffle, hsl, spread, net, ico, caps, halfH, reader, DOT_V, DISC_F, GLOW_F, PIC_V, PIC_F, LINE_V, LINE_F, RIB_V, RIB_F, lit, extent, lean, finish, eye, slices, big, MB: b => (b / 1048576).toFixed(b >= 1048576 * 10 ? 0 : 1) + ' MB' };
 })();
 // one made-up network for the lines, points and picture scenes (the first 30,000 nodes are the lines' and the pictures')
 LAB.NET = LAB.net(100000, 6120);

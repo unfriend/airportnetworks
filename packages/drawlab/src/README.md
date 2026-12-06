@@ -10,7 +10,8 @@ node packages/drawlab/src/build.mjs          # writes packages/drawlab/main.js (
 node tools/packages/scan.mjs                 # then the index
 node packages/drawlab/src/test-lab.mjs       # the ladders, the layouts and the bench's plan checked (node only, a few seconds)
 node packages/drawlab/src/page.mjs --check   # the picture page is what its generator makes (about 35 s)
-node tools/bench/bench.mjs run bench/plans/drawlab.json   # the plan on the headset (about 15 minutes; by hand only)
+node packages/drawlab/src/plan.mjs           # writes the bench's plan from the ladders (--check: is it current?)
+node tools/bench/bench.mjs run bench/plans/drawlab.json   # the plan on the headset (about 17 minutes; by hand only)
 ```
 
 ## The files
@@ -20,17 +21,19 @@ node tools/bench/bench.mjs run bench/plans/drawlab.json   # the plan on the head
   the impostor material, the points' scale) and `crowd.js` up to its set (`CROWD`: the five kinds, their shares and
   colours); and the five crowd models' titles, credits and radii from `packages/ppicell/models/index.json` (`MOL_INFO`).
 - `page.mjs`: the picture page's generator (below); `data/page.ktx2` is its output, committed.
+- `plan.mjs`: the bench's plan's generator (below); `bench/plans/drawlab.json` is its output, committed (`--check`).
 - `sets/lab.js`: `LAB`, what the sets share: the ladders (`LADDER`, `MID`: the middle rung), each scene's controls
   (`WAYS`, `ctls`, `params`, `explore`), the seeded layouts (`spread`: a jittered grid in a seeded order, any prefix spread
   over the ball; `net`: a made-up network's layout; `NET`: its 100,000 nodes), an indexed icosphere, the chip's limits
   and formats (`caps`), the KTX2 reader in a worker (`reader`), the shaders the network parts draw with (as `NETD` on the
   nets branch draws them: `DOT_V`, `DISC_F`, `GLOW_F`, `PIC_V`, `PIC_F`, `LINE_V`, `LINE_F`, `RIB_V`, `RIB_F`), a lit
-  material for solids and the bench's ball (`extent`, below). Step 10 of `docs/plan-2026-12-06.md` moves what the numbers
-  keep into `tools/engine/`.
+  material for solids, the bench's ball (`extent`, below) and `lean` (below). Step 10 of `docs/plan-2026-12-06.md` moves
+  what the numbers keep into `tools/engine/`.
 - `sets/balls.js`, `mols.js` (three sets: `molfar`, `molmid`, `molnear`), `labels.js`, `meshes.js`, `lines.js`,
-  `points.js`, `pics.js`: the nine scenes. Each builds its data in its `prep`, a slice a load step (25 ms), so no step
-  runs long; a rung only changes what is drawn of buffers built once at the top rung (an instance count, a draw range,
-  which objects are visible), so climbing a ladder sends nothing to the graphics card but what a rung first shows.
+  `points.js`, `pics.js`: the nine scenes. Each builds its data in its `prep`, a slice a load step (25 ms, one budget
+  for all a step does: about 26 ms at most headless, the engine's shader slices aside), so no step runs long; a rung
+  only changes what is drawn of buffers built once at the top rung (an instance count, a draw range, which objects are
+  visible), so climbing a ladder sends nothing to the graphics card but what a rung first shows.
 - `engine/`: the template's, with one tab (`e4_explore.js`, `e6_panels.js`: HTML and headset twins), an 8-second story
   (`e3_story.js`) and the scene's size in a headset (`e5_xr.js`, `xrSize`).
 - `test-lab.mjs`: the tables, layouts and plan, built by the story's own code in node (its header says what it checks).
@@ -42,7 +45,9 @@ in front of the bench's fixed view, as the engine places any story's scene; on a
 draws its rung in one draw an eye unless the way it is drawn is the point (a sprite or a mesh each). What each rung draws
 is on the panel, computed from the scene's geometry and the controls picked (the draws an eye, triangles, vertices,
 points, bytes), and the headless contact sheet's renderer counts matched it at every scene's middle rung (three.js's
-`renderer.info`, plus the background's one draw of 1,800 stars).
+`renderer.info`, plus the background's one draw of 1,800 stars). Every count control starts with *None* (`0`, the
+default stays the first rung): the scene draws only what it draws whatever its count (the lines' nodes) on top of the
+lab's own frame, so a ladder's slope and its baseline come apart.
 
 | Scene | Ladder | Ways | What a rung draws |
 | --- | --- | --- | --- |
@@ -53,10 +58,10 @@ points, bytes), and the headless contact sheet's renderer counts matched it at e
 | Labels | 10, 20, **50**, 100, 200 | a sprite each, one draw | n draws and n textures, or 1 draw from a 2,048 x 2,048 atlas (and a draw of dots) |
 | Meshes | 10, 25, **50**, 100, 200 | each its own, merged, instanced | n draws or 1; 1,024 triangles a knot (50: 51,200) |
 | Lines | 1k, 3k, **10k**, 30k, 60k | 1-pixel lines, ribbons; added up, opaque | 1 draw (and the nodes' 1); ribbons 2 triangles a link |
-| Points | 1k, 10k, **30k**, 100k | glow, discs; the network's sizes, three times | 1 draw; a point each |
-| Picture points | 1k, 3k, **10k**, 30k | compressed (KTX2), uncompressed | 1 draw a page: 1, 1, 2, 4 pages |
+| Points | 1k, 10k, **30k**, 100k | glow, discs; the network's sizes, discs as large as the glow, three times | 1 draw; a point each |
+| Picture points | 1k, 3k, **10k**, 30k | compressed (KTX2), uncompressed; the network's size, three times; the level from the pixels, one a point | 1 draw a page: 1, 1, 2, 4 pages |
 
-(**bold**: the middle rung, the contact sheet's and the plan's picture.)
+(**bold**: the middle rung, the contact sheet's and the plan's picture. Every ladder also has *None*, above.)
 
 - **Balls**: up to 400,000 balls at random through the ball, a fifth of it filled at the top rung (radius 0.0075 units,
   4.5 mm in a headset, give or take a quarter). Spheres: an indexed icosphere (12 vertices and 20 triangles, or 42 and
@@ -90,14 +95,22 @@ points, bytes), and the headless contact sheet's renderer counts matched it at e
   The near and inside views are the case the brief names: a ribbon's pixels grow as the head comes near; a line's do not.
 - **Points**: up to 100,000 nodes of the same network, one point each, sized by the node (most small, a few large, as
   degree is): a soft glow added up (2.4 times the node, no depth written) or opaque discs (the corners discarded, written
-  to depth), at the network's sizes (7 to 24 mm across in a headset, the glow 2.4 times that) or three times them.
+  to depth), at the network's sizes (7 to 24 mm across in a headset, the glow 2.4 times that), with the discs as large as
+  the glow (*same*: both ways on the same pixels, so glow against disc is blending, depth and the discard alone), or
+  three times the network's.
 - **Picture points**: up to 30,000 nodes, each a point drawn as an opaque square written to depth with no `discard`,
   its picture one 32 px cell of a page of 4,096 x 2,048 (8,192 thumbnails), the level of detail clamped so a thumbnail
   never takes a neighbour's texels (at most level 3, where a thumbnail is one 4 x 4 block), the point's size limited by
   the chip's largest point (`ALIASED_POINT_SIZE_RANGE`, read at load). A rung's nodes are sorted by cluster and cut into as
   few pages as hold them (1,000 and 3,000: one page; 10,000: two of 5,000; 30,000: four of 7,500), each page one draw,
   the nearest page drawn first each frame (by its middle), so the depth test spares the shading behind it. This is the
-  network design's way (`docs/details-to-agree-2026-12-06.md`, lines 143 to 196).
+  network design's way (`docs/details-to-agree-2026-12-06.md`, lines 143 to 196), 12 to 30 mm across in a headset, or
+  three times that (*big*: more pixels a point, towards the chip's limit, which otherwise only the near and inside views
+  reach). The level of the picture is taken as the network parts take it (`NETD` on the nets branch, the same shader):
+  from the steps between neighbouring pixels, biased down past level 3; at a point's corners the 2 x 2 pixels it is
+  taken from are all held to the cell's edge, have no steps, and read level 0 of the 4,096 x 2,048 page (one pixel a
+  corner). *One level a point* (`LAB_EXACT`) names the level in the shader instead, from the point's size, so the cost of
+  that comes apart (`textureLod`; a chip without it draws the network parts' way, and the bench's ready check fails).
 
 ## The picture page
 
@@ -119,30 +132,72 @@ picked): the comparison the brief asks for. A chip with none of those formats, o
 draws discs, and the panel says why. Headless Chromium (SwiftShader) took ETC2 and read the page in 57 to 64 ms (ETC2)
 and 111 ms (RGBA, every level).
 
+Only the way on show holds pages: picking the other frees them, on the graphics card and in memory, and reads its own
+(the uncompressed are 43 MB a page, 171 MB for four; the compressed 21 MB). Pages read are sent to the card one a frame
+(`renderer.initTexture`), whether the scene is shown or not (its `idle`), so no measured stretch takes a page's first
+upload; the plan's ready check (below) waits for every page.
+
 ## What the bench can show and what it cannot
 
-The plan (`bench/plans/drawlab.json`, 351 steps, one job) opens the lab, enters explore mode at the fixed view, and for
-each scene, way and rung sets the rung (`ctl n`), lets the placement settle (each measure waits for the headset to lie
-still at least 1 s) and measures 4 s; after each scene or way it waits 1 to 3 s (while the old scene fades out; the
-uncompressed pages are read when first picked). 108 measures: every rung of every ladder from the fixed view (balls
-three ways, labels two, meshes three, lines four, points two at the network's sizes and two at the top rungs three times
-as large, picture points two), then near views: lines at 10k and 60k (ribbons opaque and added up, lines added up), picture
-points at 10k and 30k both ways, the near molecules at 100; inside views: the impostor balls at 100k, the picture points at
-30k. 15 pictures: one a scene at its middle rung (balls and lines and labels and meshes and points and pictures in their
-first way), and the near and inside ones.
+The plan (`bench/plans/drawlab.json`, written by `src/plan.mjs` from the ladders: 420 steps, one job) opens the lab, enters
+explore mode at the fixed view, and for each scene, way and rung sets the rung (`ctl n`), lets the placement settle (each
+measure waits for the headset to lie still at least 1 s) and measures 4 s; after each scene or way it waits 1 to 3 s
+(while the old scene fades out; the pictures of a way are read and sent to the card when first picked). A control the
+scene already has at that value is not sent again. 125 measures:
 
-Its time on the Quest 3, estimated from `bench.js`'s steps (an open costs its load and about 3 s; a measure its stretch, the still-check before it, at
-least 1 s, and the step's progress post, about 0.3 s: about 5.5 to 6 s for a 4 s stretch; a `ctl` step its post and two
-frames, about 0.4 s; a picture about 3 s; a view change about 2 s; a job's start and end about 20 s): 108 measures about
-10.5 minutes, 177 `ctl` steps about 1.2, 38 waits (73 s) about 1.4, 15 pictures about 0.75, 10 views about 0.3, the
-open, explore and the job's ends about 0.5: **about 15 minutes** (14 to 17 with slow frames at the top rungs, where a
-measured 4 s takes as long as its frames do). Untested on the Quest until its first run.
+- **the lab's own frame**, nothing drawn (`empty start`, and `empty end` before the last two rungs: the same row twice,
+  about a quarter of an hour apart, so any drift of the headset shows), and the lines' *None* (its nodes alone);
+- **every rung of every ladder from the fixed view**: balls three ways (spheres of 80 triangles only up to 8 million
+  triangles there), molecules three distances, labels two ways, meshes three, lines four, points two at the network's
+  sizes, the discs as large as the glow and both three times at 30k and 100k, picture points both ways, three times at the
+  top two rungs (uncompressed: 30k), one level a point at the top two;
+- **near views**: balls (impostors and 20 triangles) at 100k, the near molecules at 100, labels both ways at 200, lines
+  at 10k and 60k (ribbons opaque and added up, lines added up), points both ways at 100k, picture points at 10k and 30k
+  both ways and one level a point at 30k; **inside**: the impostor balls at 100k, the picture points at 30k;
+- **last, the heaviest rungs**: spheres of 80 triangles at 200k and 400k (16 and 32 million triangles), so a frame too
+  long for the headset, or a lost session, costs no other measure.
+
+17 pictures: one a scene at its middle rung (balls, labels, meshes, lines, points and pictures in their first way), the
+near ones (molecules, labels, lines, points, picture points both ways) and the inside ones.
+
+**The ready check**: before every picture-point measure, and once in each molecule scene, the plan sends `{ "cmd":
+"ctl", "key": "ready", "value": "yes" }`. `ready` is a control of every scene (last in `ctlsOf`, never on a pane, never in
+the shared state, setting it changes nothing) whose one option, *yes*, is there only while the scene's own `ready()`
+says it draws what its controls ask: the picture points while the way on show has every page on the card (and the level
+asked for is one the chip can name), the molecules while every model is in. Otherwise the step fails (soft) and the
+job's table shows it right before the measure it spoils: a measure of discs never passes for one of pictures.
+
+Its time on the Quest 3, estimated from `bench.js`'s steps (an open costs its load and about 3 s; a measure its
+stretch, the still-check before it, at least 1 s, and the step's progress post, about 0.3 s: about 5.8 s for a 4 s
+stretch; a `ctl` step its post and two frames, about 0.4 s; a wait its seconds and its post; a picture about 3 s; a view
+change about 1 to 2 s; a job's start and end about 20 s): 125 measures about 12.1 minutes, 195 `ctl` steps about 1.3,
+65 waits (107 s) about 2.1, 17 pictures about 0.85, 15 views about 0.4, the open, explore and the job's ends about 0.5:
+**about 17 minutes** (17 to 19 with slow frames at the top rungs, where a measured 4 s takes as long as its frames do).
+Untested on the Quest until its first run.
+
+What every row holds besides its scene (the baseline, `empty start`): the lab's frame (explore mode's step, the sets'
+`update`, the panel's signature, the background's 1,800 stars in one draw) and three.js's own walk over the scene.
+That walk brings up to date only what is visible (`LAB.lean`: three.js r128 walks every object, hidden or not, and its
+force flag reaches them all, so the 200 sprites and 200 meshes of a way not picked, and every scene not on show, would
+cost script in every row); the labels stand still (their matrices made once). Every scene's buffers stay on the card
+from their first upload on (about 50 MB, most sent at the load by the engine's `PRIME`, the balls' instances and the
+labels' own pictures, about 9 MB, with their first draw; the labels' atlas is 21 MB), so every measure is taken with the
+same buffers resident; only the picture pages come and go with the way picked (above).
+
+Three things a set's `update` reads beside its params and the time, as the crowd's impostors do: the eye's place (the
+picture pages' order, nearest first) and the drawn height (the points' and impostors' scale), and the picture points'
+read state (pictures or discs). They change what is drawn only as the view or the load does; the scene's state is its
+controls alone.
 
 What the bench cannot show here: how a scene looks to a person (the pictures are the left eye where the headset lies,
 looking ahead: the near and inside views only move the head straight at the scene's middle); the sound (none); a
 second device (the lab shares only its scene and rungs); the cost of a scene's first appearance (each first draw sends
-its buffers and textures to the card: the plan waits past it, and the measures are steady state); the label script a
-story runs each frame (above); comfort near ribbons and glow round the head.
+what was not sent ahead: the plan waits past it, and the measures are steady state); the label script a story runs each
+frame (above); comfort near ribbons and glow round the head. **Near is inside the scene**: the bench's near view puts the
+head a third of the way from where it lies to the scene's middle, about 0.42 m from it, inside the ball's 0.6 m radius
+(some of the scene behind the head, nothing of it nearer than about 0.18 m in front); inside is its middle. Neither is a
+view of a scene's surface from close by. So `lines-near`, 60,000 ribbons added up round the head, is mostly white: the
+stress the brief names, not a fault.
 
 ## Decisions beyond the brief
 
@@ -152,7 +207,8 @@ story runs each frame (above); comfort near ribbons and glow round the head.
 - **The scene is a control** (`SCENE_CTL`, the first of every scene's controls): the bench's `ctl` step reads the scene's
   controls with `ctlsOf` and sets one with `setCtl`, so a plan switches scenes with `{ "cmd": "ctl", "key": "scene",
   "value": "lines" }` and bench.js stays untouched. The story's own `ctlsOf`, `ctlValue` and `setCtl` (in
-  `e4_explore.js`) take the scene control; the shared state keeps it apart (`scene`).
+  `e4_explore.js`) take the scene control; the shared state keeps it apart (`scene`). The ready check is one more such
+  control (`READY`, above), and a control may name its default (`def`: the count's first rung, not *None*).
 - **The bench's ball** (`LAB.extent`): every scene adds an object drawn by nothing (its material hidden) whose bounding
   sphere is the scene's ball of radius 1, so the near and inside views come to every scene alike, whatever its objects
   keep only in their shaders (an instanced geometry on a plain mesh is one the bench leaves out).
@@ -160,3 +216,7 @@ story runs each frame (above); comfort near ribbons and glow round the head.
 - **Explore mode does not sway** by default (`X.turn` off): the measures are of a still scene.
 - **The molecules' sizes** follow from their scene's top rung (the largest reaching 0.42 of a grid cell), not from a set
   distance: so a scene's top rung fills its ball and the three scenes stand for far, middle and near by size on screen.
+- **A cell each** (`LAB.spread`): the grid grows until its cells inside the ball hold every point, so at the top rungs
+  no two molecules, labels or knots share a cell (the density stays even where the overdraw is measured).
+- **The heaviest rungs last** (above), and the plan's generator committed (`src/plan.mjs`, `--check`), so a plan changed
+  by hand is caught.

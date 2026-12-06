@@ -23,11 +23,11 @@
 - 1273: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
 - 1327: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
 - 1354: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1427: Draw lab (`packages/drawlab/`, a hidden test bench) (2.5 KB)
-- 1455: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1506: A free head (v280 to v282) (3.8 KB)
-- 1543: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
-- 1779: From CLAUDE.md (6.4 KB)
+- 1427: Draw lab (`packages/drawlab/`, a hidden test bench) (3.5 KB)
+- 1462: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1513: A free head (v280 to v282) (3.8 KB)
+- 1550: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
+- 1786: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1429,17 +1429,19 @@ builds and the tests are its `README.md`.
 *Draw lab* (kick *Measuring*, `list: "hidden"`: opened by `#drawlab`, `HOST.go('drawlab')`, the Stories screen in
 developer mode or the bench; `needs` 299, no `order`; step 4 of `docs/plan-2026-12-06.md`, slice P1-2, 6 December 2026):
 one scene for each kind of drawing, each with a ladder of counts, measured on the headset by the plan
-`bench/plans/drawlab.json` (about 15 minutes, one job, by hand only: `node tools/bench/bench.mjs run
-bench/plans/drawlab.json`). Its numbers are meant for the shared drawing parts' defaults (step 10) and the drawing rules
+`bench/plans/drawlab.json` (about 17 minutes, one job, by hand only: `node tools/bench/bench.mjs run
+bench/plans/drawlab.json`; written from the ladders by `src/plan.mjs`, `--check`). Its numbers are meant for the shared drawing parts' defaults (step 10) and the drawing rules
 (step 5). Its brief is `src/SPEC.md`; the scenes, ladders, the picture page and what the bench cannot show `src/README.md`.
 
 - Scenes (`src/sets/`, `LAB.LADDER`): balls (10k to 400k: instanced spheres of 20 or 80 triangles, ppicell's impostors),
   molecules far, middle and near (ppicell's crowd: coarse balls, its `.mol` models at level 2 and 0, fetched from
   ppicell's package), labels (10 to 200: a sprite each or one draw), meshes (10 to 200: each its own, merged, instanced),
-  lines (1k to 60k: 1-pixel lines or ribbons, added up or opaque), points (1k to 100k: glow or discs, two sizes),
-  picture points (1k to 30k: a page each up to 8,192, KTX2 ETC1S or uncompressed RGBA). Each scene fills a ball of
-  radius 1, 1.2 m across in a headset (`xrSize`). A rung only changes what is drawn of buffers built at the top rung
-  during the load (`prep`).
+  lines (1k to 60k: 1-pixel lines or ribbons, added up or opaque), points (1k to 100k: glow or discs, three sizes, one
+  the discs as large as the glow), picture points (1k to 30k: a page each up to 8,192, KTX2 ETC1S or uncompressed RGBA,
+  two sizes, the level from the pixels as `NETD` takes it or one a point). Every count control starts with *None* (the
+  baseline; the default stays the first rung). Each scene fills a ball of radius 1, 1.2 m across in a headset (`xrSize`).
+  A rung only changes what is drawn of buffers built at the top rung during the load (`prep`, a 25 ms slice a step);
+  only the picture way on show holds pages, sent to the card a page a frame before any measure.
 - Build: `src/build.mjs` pastes ppicell's `structs.js`, `balls.js` and `crowd.js` (cut before `SETS.crowd`) as Protein
   crowds does, and its models' titles and credits (`MOL_INFO`); rebuild after a change to any of them. The picture page
   `data/page.ktx2` (2.0 MB) is made by `src/page.mjs` from a seed (`--check`, about 35 s); its test `src/test-lab.mjs`
@@ -1447,10 +1449,15 @@ bench/plans/drawlab.json`). Its numbers are meant for the shared drawing parts' 
 - The scene is a control (`scene`, first in every scene's `ctlsOf`), so the bench's `ctl` step switches scenes;
   `collab.state()` is `{ v, tab, scene, ctl: { <scene>: { n, <way>... } } }`. Every param but the fades jumps (`STEP`);
   explore mode does not sway. Each scene adds an unseen object whose bounding sphere is its ball (`LAB.extent`), so the
-  bench's near and inside views find it.
+  bench's near and inside views find it (the near view puts the head inside the ball, 0.42 m from its middle). A hidden
+  control `ready` (never on a pane or in the shared state) has its one option `yes` only while the scene draws what is
+  asked (pictures all on the card, models in): the plan sets it before each picture-point measure, so a measure of
+  stand-in discs shows as a failed step. Hidden objects skip three.js's matrix walk (`LAB.lean`).
 - `node tools/packages/check.mjs packages/drawlab --load` fails at the shell's `HOST.openPicker` (`focus` of null): the
   check's index holds only the hidden package, so its Stories screen has no card; a hidden copy of hello fails the same
-  way and a copy of drawlab on the Experiments set passes (6 December 2026).
+  way and a copy of drawlab on the Experiments set passes (6 December 2026). A copy of `check.mjs` whose hidden branch
+  opens the package by its address (`#<key>&t=0`, as a person does) instead of a page with no story passes it whole; that
+  or a null guard in `index.html` is for a release to choose.
 
 ## The design room (`stories/design.js`) is built the same way
 
