@@ -2395,6 +2395,11 @@ limits), plus:
   copy, its `closed(4004)`, `relayBack` and room-reload paths leave the room on purpose and forget it whenever the code
   is a bench room's (a `bench` mark in device storage, or the code the job was given), whatever the relay answers; and
   any answer with `bench: true`, or a 410, or a close reason `bench`, means the same.
+- **Which socket may join it** (builder B). A socket to a bench room must say `&bench=1` (bench.js's peer and `shared.js`
+  only for the code bench mode lets through), and a socket that says it may join only a bench room: either mismatch gets
+  `{ t: 'error', code: 'bench' }` and close **4004 `bench`** (`relay/server.mjs` `join`). So a worn headset's old `#s=`
+  of a bench room, or any join of it by an ordinary path, is refused at the relay too, and a bench rejoin never lands in
+  an ordinary room that took the code after a restart without `--keep`.
 
 **32.3 The page side (builder B, summarised here so the contract is in one place).** `bench.js` keeps the code of the room
 it made (`J.room`) and lets exactly that code past bench mode's bars (`benchBars(code)` in `shared.js` asks
@@ -2405,7 +2410,11 @@ device: a fallback leaves a bench room instead). At every job end (`runJob`'s `f
 twelve hours, Switch off) the room is left on purpose and forgotten unless the job ended `room keep` + `reload`.
 Forgetting (`HOST.collab.bench.forget(code)`) removes `collabRoom.<code>`, its `collabHere` entry, its places (through
 `HOST.room.places({ forget: code })`, so anchors go too), its `AJ` entry and the marker, and resets the in-memory
-`LOC.code`/`LOC.list` so no later write brings the copy back. A bench room writes **no kept copy at all** except between
+`LOC.code`/`LOC.list` so no later write brings the copy back. *Built:* the first of the two ways below: the copy `room keep`
+writes is marked `bench: 1` (it never counts toward the eight nor pushes one out) and goes as soon as the rejoin it bridges
+is welcomed; `localRooms()` hands a marked copy to no caller unless bench mode lets that code through, so every reader
+(lists, offers, rejoin) is covered at its source; places and `collabHere` are never written for a bench room; the boot's
+sweep remembers the codes it forgot for that page, so the address's `#s=` of one is not joined either. A bench room writes **no kept copy at all** except between
 `room keep` and the rejoin after the reload that follows it (decided at the one place that writes kept copies), or, if B
 keeps the design's marked copies instead, they carry `bench: 1`, never count toward or trigger the eight-room eviction,
 and `localRooms()` hands them to no caller but the bench's. The marker `localStorage.benchRoom = { code, job, until,
@@ -2536,7 +2545,16 @@ not just before a last reload, a reload in the middle, `from: 'auto'`, a view ot
 addresses refused, `cutPlan` on its own, and live with a page pretended by hand: job 2 is not queued while job 1 runs,
 nor once its result is in while the page's `boot` is older, nor while the reloaded page is held with no session; it is
 queued for the same headset once the reloaded page asks idle in AR; and a failed job 1 sends no job 2 (exit 1). The page
-side's tests (`tools/bench/test.mjs --only rooms`) are builder B's.
+side's tests: `node tools/bench/test.mjs --only rooms` (a relay of its own with `--bench`, no `--keep`; one pretend Quest
+in AR off the origin, its session given a shared space with an id and a fixed pose so it lines up alone; peer to peer
+off): a shortened copy of the plan through `bench.mjs run` (both jobs, `#benchEnter` pressed after the reload only once
+the room is joined again and welcomed); after it nothing of the room is left (copy, marker, place, `collabHere`, `#s=`)
+and its joins say `bench: 1` in the room's log; a job kept and reloaded, the page closed in the room again with the
+marker set, then a fresh page with neither bench mode nor developer mode (bench.js not loaded) and the room's `#s=`:
+swept, nothing of it joined; a code in a step refused at the relay, another code refused on the page, an ordinary room
+joined mid-job stops the job; the relay restarted mid-job: no room under the code, ever; an ordinary room kept on the
+same device untouched, listed and joined again by itself; the password counted 0 in every job record, the relay's log
+and its files. `node relay/test.mjs --bench` checks the `bench=1` socket rule both ways.
 
 **32.9 What only the real Quest can show.** Whether a lone Quest aligns in a fresh relay room (a shared space id), the
 Quest Browser's WebSocket and presence timing, the real hand-over in a real session, the pictures of what the eye sees,

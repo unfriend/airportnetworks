@@ -2148,7 +2148,7 @@ async function benchSteps() {
 // room and peer steps' fields, none of which carries a code. Called by benchSteps with its request helper and password
 async function benchRoomSteps(rq, H, T, PASS) {
   const FMT = 'networks-64', HSR = 'room0001', ask = (P, body, headers) => rq(P.port, 'POST', '/api/bench/rooms', body, headers);
-  const wsAt = (P, code, id) => socket(`ws://127.0.0.1:${P.port}/api/ws?room=${code}&id=${id}&token=${PASS}`);
+  const wsAt = (P, code, id, bench) => socket(`ws://127.0.0.1:${P.port}/api/ws?room=${code}&id=${id}${bench ? '&bench=1' : ''}&token=${PASS}`);
   const hello = { t: 'hello', name: 'Bench', kind: 'desktop', here: false, version: FMT, proto: 1 };
   const TR = fs.mkdtempSync(path.join(T, 'rooms-')), file = path.join(TR, 'keep', 'rooms.json');
   const args = ['--static', REPO, '--bench', '--token', PASS, '--notes', path.join(TR, 'notes'), '--keep', file, '--timeout', '5', '--ping', '0.5', '--quiet'];
@@ -2181,7 +2181,7 @@ async function benchRoomSteps(rq, H, T, PASS) {
       const code = j.code, g = (await rq(A.port, 'GET', '/api/rooms/' + code)).json();
       ok(g.bench === true && g.version === FMT && g.app === 'networks', 'GET /api/rooms/<code>: bench true, the page\'s version, app networks');
       const ord = (await rq(A.port, 'POST', '/api/rooms', { app: 'networks', version: FMT })).json().code;
-      const mb = wsAt(A, code, 'bench-' + HSR), mo = wsAt(A, ord, 'p1');
+      const mb = wsAt(A, code, 'bench-' + HSR, true), mo = wsAt(A, ord, 'p1');
       ok(!!(await mb.next(is('welcome'))) && !!(await mo.next(is('welcome'))), 'a member joins each');
       mb.send(hello); mo.send({ ...hello, name: 'P' });
       await sleep(200);
@@ -2250,8 +2250,14 @@ async function benchRoomSteps(rq, H, T, PASS) {
       ok(s === 410 && new RegExp(a + ' expired \\(a bench room\\)').test(B.out), 'never joined: gone within 1 s and a little, 410, the log says so');
       const c = (await rq(B.port, 'POST', '/api/rooms', { code: a, app: 'networks', version: FMT }));
       ok(c.status === 410 && c.json().bench === true, 'its code then refused to the ordinary create path: 410 bench');
-      const b = (await ask(B, { hs: HSR, version: FMT })).json().code, m = wsAt(B, b, 'bench-' + HSR);
+      const b = (await ask(B, { hs: HSR, version: FMT })).json().code, m = wsAt(B, b, 'bench-' + HSR, true);
       ok(!!(await m.next(is('welcome'))), 'a member joins the next one');
+      // (builder B: a bench room takes only a socket that says bench=1, and such a socket no ordinary room)
+      const w0 = wsAt(B, b, 'worn1'), e0 = await w0.next(is('error'));
+      await w0.done;
+      const w1 = wsAt(B, ord, 'bench-x', true), e1 = await w1.next(is('error'));
+      await w1.done;
+      ok(e0 && e0.code === 'bench' && w0.closed.code === 4004 && e1 && e1.code === 'bench' && w1.closed.code === 4004, 'a socket without bench=1 to a bench room, and one with it to an ordinary room: error bench, closed 4004 (' + JSON.stringify([e0, w0.closed, e1, w1.closed]) + ')');
       m.send(hello);
       const e = await m.next(is('error'), 7000);
       await m.closedIn(2000);

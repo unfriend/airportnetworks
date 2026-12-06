@@ -627,6 +627,10 @@ function join(ws, q, net, who, fid) {
   if (!(room && room.members.has(id)) && !canGuess(who)) return fatal('limit', GUESS_TEXT, 4429, 'sockets refused: too many unknown room codes from one address');
   if (!room && wasBench(code)) return fatal('bench', `bench room ${code} gone`, 4004);   // (SPEC 32.2: a page tells it from no room by the code)
   if (!room) { guessed(who); return fatal('room', `no room ${code}`, 4004); }   // (with a password: not a failed attempt, see authOk)
+  // (SPEC 32.2, builder B: a bench room takes only a socket that says bench=1, the bench page's and its peer's, and such a
+  // socket joins no other room: an old address of a bench room on a worn headset, or a bench page's rejoin of a code that a
+  // restart without --keep let an ordinary room take, is refused as a bench room)
+  if (!!room.bench !== (q.get('bench') === '1')) return fatal('bench', room.bench ? `room ${code} is a bench room` : `room ${code} is no bench room`, 4004);
   let m = room.members.get(id);
   if (m) {   // the same page again (a reconnect while its old socket hangs on): the new socket wins
     const old = m.ws;

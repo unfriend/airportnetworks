@@ -156,6 +156,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       B.on = false; B.until = 0;
       put('benchOn', null);
       if (B.job) B.job.stop = why || 'bench mode was switched off';
+      else if (B.room || markGet()) roomDrop(why || 'bench mode was switched off');   // (R1: a bench room kept for the next job goes too)
       if (B.ac) try { B.ac.abort(); } catch (e) { /* gone */ }
       raysEnd();
       if (!B.job) giveBack();
@@ -264,8 +265,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   try { HOST.quietly(() => window.addEventListener('pagehide', () => { if (B.ovTok) cookie(''); })); } catch (e) { /* none */ }
 
   // ------------------------------------------------------------------ the phase --
-  function heldWhy() {
-    if (G(() => !!(HOST.collab && HOST.collab.code), false)) return 'in a shared room';
+  // (R1: the job's own bench room is no hold, but a script step's strict ask, scriptFn, holds in it too)
+  function heldWhy(strict) {
+    if (G(() => !!(HOST.collab && HOST.collab.code), false) && (strict || !roomMine())) return 'in a shared room';
     if (denied()) return 'main site';
     if (!devOn()) return 'developer mode is off';
     return '';
@@ -288,7 +290,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   function roomOut(why) {
     const sk = G(() => HOST.collab.bench.skipped(), '');
     if (sk) { B.left = { code: sk, at: Date.now(), how: 'skipped' }; console.info('Bench mode: room ' + sk + ' (named by the address) was not joined.'); reSay(); }
-    if (!bars() || B.job || !G(() => HOST.collab.code, '')) return '';
+    if (!bars() || B.job || !G(() => HOST.collab.code, '') || roomMine()) return '';
     const code = G(() => HOST.collab.bench.out(why), '');
     if (!code) return '';
     B.left = { code, at: Date.now(), how: 'left' };
@@ -315,9 +317,11 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       try {
         beat('turn');
         if (Date.now() > B.until) { set(false, 'twelve hours passed'); break; }
+        // (R1: a job that ended with room keep and reload: no hello and no next in the moment before the page reloads)
+        if (B.reloading > now()) { beat('reloading'); await sleep(500); continue; }
         roomOut('bench mode is on');
         B.at = 'ping';
-        const h = heldWhy() || (await ping());
+        const h = heldWhy() || roomHeld() || (await ping());
         if (gone()) break;
         if (h) {
           if (B.ov || B.ovTok) ovSeen(null);
@@ -326,7 +330,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
           B.at = 'hello';
           if (h !== 'main site' && h !== 'developer mode is off' && (now() - B.helloAt > T.hello || B.helloSig !== B.phase + B.why + xrNow())) await hello();
           beat('held');
-          await sleep(h === 'developer mode is off' ? 2000 : 5000);
+          await sleep(h === 'developer mode is off' ? 2000 : h === ROOMHOLD ? 500 : 5000);
           continue;
         }
         if (HOST.perfRun && HOST.perfRun.on && HOST.perfRun.on()) { if (B.ov || B.ovTok) ovSeen(null); phaseSet('held', 'the performance run is on'); beat('held'); await sleep(5000); continue; }
@@ -369,7 +373,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
           // (v240: no job on a stale shell. The site serves a newer one: the job handed back and the page reloaded, at most once
           // in ten minutes; when it may not reload yet the job runs and its result says so)
           const sv = await servedNew(true);
-          if (sv && reloadOk() && !HOST.busy && location.protocol !== 'file:') {
+          if (sv && reloadOk() && !HOST.busy && !B.room && location.protocol !== 'file:') {   // (R1: never with a bench room live)
             const back = await send(a.j.job.id, 'back', { hs: B.hs }).catch(() => null);
             if (back && back.status === 200) { await hello(); G(() => HOST.live.reload('bench')); break; }
           }
@@ -423,7 +427,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   }
   const reloadOk = () => Date.now() - (+G(() => sessionStorage.getItem('liveReloadAt'), 0) || 0) >= 600000;
   async function takeShell(gone) {
-    if (B.job || HOST.busy || location.protocol === 'file:') return false;
+    if (B.job || HOST.busy || B.room || markGet() || location.protocol === 'file:') return false;   // (R1: nor with a bench room or its marker live)
     const L = G(() => HOST.live.state(), null), q = L && L.ask;
     if (!(q && /^(shell|format|needs)$/.test(q.kind)) && !(await servedNew())) return false;
     // (at most once in ten minutes, as HOST.live's own: a host that still serves the old files must not reload it in a loop)
@@ -578,7 +582,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       visibility: G(() => (HOST.session ? HOST.session.visibilityState : document.visibilityState), ''), hz: I.hz == null ? null : I.hz, hzList: I.hzList || '', eyeW: I.eyeW == null ? null : I.eyeW, eyeH: I.eyeH == null ? null : I.eyeH,
       fbScale: I.fbScale == null ? null : I.fbScale, fov: I.fov == null ? null : I.fov, battery: await battery(), settings: S,
     }, where(), { view: B.job && B.job.vw && B.job.vw.n ? viewOut(B.job.vw) : null, phase: B.phase, why: B.why, left: B.left ? Object.assign({}, B.left) : null, hs: B.hs, press: Object.assign({}, B.press), auto: B.auto || null, mods: G(() => HOST.mods.loaded(), []), errs, url: location.origin + location.pathname,
-      overlay: ovOut(), wake: WK.state, deaf: B.deaf, deafAt: B.deafAt, loopErr: B.loopErr });
+      overlay: ovOut(), wake: WK.state, deaf: B.deaf, deafAt: B.deafAt, loopErr: B.loopErr,
+      // (R1, SPEC 32.3: when this page was loaded, on the headset's clock: the cloud's hold reads it to know the page reloaded)
+      boot: Math.round(performance.timeOrigin) });
   }
   // (every error while bench mode is on is counted for the next report; a job's measure steps list them: perfrun.js)
   try { HOST.quietly(() => { window.addEventListener('error', () => { B.errs++; }); window.addEventListener('unhandledrejection', () => { B.errs++; }); }); } catch (e) { /* none */ }
@@ -612,9 +618,13 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const rec = P && P.rec;
     if (rec) rec.errors(true);
     // (the job's heartbeat: progress every 10 s; a cancel is learnt from its answer)
-    const tell = async note => { try { const a = await send(J.id, 'progress', { hs: B.hs, step: J.i, of: J.of, note: note || J.cmd }); if (a.j && a.j.cancel) J.stop = 'cancelled'; } catch (e) { /* the next one */ } };
+    const tell = async note => { try { const a = await send(J.id, 'progress', { hs: B.hs, step: J.i, of: J.of, note: red(note || J.cmd) }); if (a.j && a.j.cancel) J.stop = 'cancelled'; } catch (e) { /* the next one */ } };
     const beat = setInterval(() => { if (!J.stop) tell(); ovRenew(); }, 10000);
-    const roomWatch = setInterval(() => { if (G(() => !!(HOST.collab && HOST.collab.code), false)) J.stop = 'a shared room was joined'; }, 250);
+    // (R1: the job's own bench room is not a stop; any other room is)
+    const roomWatch = setInterval(() => { if (G(() => !!(HOST.collab && HOST.collab.code), false) && !roomMine()) J.stop = 'a shared room was joined'; }, 250);
+    // (R1: the job after a room keep and reload owns the room the marker named: the marker goes, the job's end leaves it)
+    J.p0 = now(); J.ses0 = sesId();
+    if (B.room && B.mark) { J.room = B.room; J.roomed = true; B.mark = null; put('benchRoom', null); }
     try {
       B.dry = true; B.ed = null;   // (v241: the studio saves nothing while a job runs, SPEC 19; cleared in the finally)
       out.report = await report();
@@ -637,8 +647,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
           r.out = cap(await race(step(s, J, rec), limitOf(s, J), J));
           if (r.out && typeof r.out === 'object' && !Array.isArray(r.out) && /^(open|explore|seek)$/.test(J.cmd) && J.vw.n) r.out.view = viewOut(J.vw);
         } catch (e) {
-          if (e instanceof Stop) { r.ok = false; r.err = e.message; out.steps.push(r); throw e; }
-          r.ok = false; r.err = String(e && e.message || e).slice(0, 300);
+          if (e instanceof Stop) { r.ok = false; r.err = red(e.message); out.steps.push(r); throw e; }
+          r.ok = false; r.err = red(String(e && e.message || e)).slice(0, 300);
+          if (e && e.out && typeof e.out === 'object') r.out = cap(e.out);   // (a room wait's or check's state as it failed)
         } finally {
           // (a probe or script that timed out may still be running: its api stops with the step, and its rays or
           // segment end here, not in the next step)
@@ -649,9 +660,16 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         if (!r.ok && !s.soft) { out.ok = false; out.why = r.err; break; }
       }
     } catch (e) {
-      out.ok = false; out.why = String(e && e.message || e).slice(0, 300);
+      out.ok = false; out.why = red(String(e && e.message || e)).slice(0, 300);
     } finally {
       clearInterval(beat); clearInterval(roomWatch);
+      // (R1, SPEC 32.3: at every end the bench room is left on purpose and forgotten, the peer closed, the first headset's
+      // circle as this device has it; only a job that ended room keep and reload leaves its marker and copy for the rejoin)
+      if (J.roomed) {
+        if (J.kept && J.reload && out.ok && B.on) { peerClose(); B.reloading = now() + 10000; }
+        else roomDrop('the bench job ended');
+        G(() => HOST.collab.autoAll(get('collabAutoAll') !== 'off'));
+      }
       AB.clear();   // (every A/B switch the job set: the story as shipped again, SPEC 23.2)
       raysEnd();
       if (rec) { try { rec.close('the job ended'); } catch (e) { /* none open */ } rec.errors(false); }
@@ -669,12 +687,14 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       B.beat = now(); B.at = 'job result';
       B.job = null;
       phaseSet(B.on ? phaseNow() : 'off');
-      await send(J.id, 'result', out).catch(() => {});
+      await send(J.id, 'result', redOut(out)).catch(() => {});
     }
     if (J.reload && B.on) setTimeout(() => G(() => HOST.live.reload('bench')), 300);
   }
   // (the steps that place the view have the wait for a still headset on top, v234)
-  const limitOf = (s, J) => (s.cmd === 'open' && J && ((s.story && J.expect[s.story]) || ((s.scene || s.story === 'studio') && J.expect.studio)) ? T.expect + 10000 : 0) + ((s.cmd === 'script' && +s.limit > 0 ? Math.min(3600, +s.limit) * 1000 : 0) || ({ view: 30000 + T.stillMax, ctl: 15000, edit: (+s.sec || 10) * 3000 + 60000 + T.stillMax, open: (s.scene ? 75 : 90) * 1000 + 30000 + T.stillMax, measure: (+s.sec || 1) * 3000 + 30000 + T.stillMax, rays: (+s.sec || 10) * 3000 + 30000 + T.stillMax, wait: s.until ? 65000 : (+s.sec || 0) * 1000 + 5000, pic: 15000 + T.stillMax, report: 20000 })[s.cmd] || 3600000);
+  const limitOf = (s, J) => (s.cmd === 'open' && J && ((s.story && J.expect[s.story]) || ((s.scene || s.story === 'studio') && J.expect.studio)) ? T.expect + 10000 : 0) + ((s.cmd === 'script' && +s.limit > 0 ? Math.min(3600, +s.limit) * 1000 : 0) || ({ view: 30000 + T.stillMax, ctl: 15000, edit: (+s.sec || 10) * 3000 + 60000 + T.stillMax, open: (s.scene ? 75 : 90) * 1000 + 30000 + T.stillMax, measure: (+s.sec || 1) * 3000 + 30000 + T.stillMax, rays: (+s.sec || 10) * 3000 + 30000 + T.stillMax, wait: s.until ? 65000 : (+s.sec || 0) * 1000 + 5000, pic: 15000 + T.stillMax, report: 20000,
+  // (R1, SPEC 32.4: a room wait its own sec and a margin, a keep the Stories screen's wait, a peer at its sec for the presence)
+  room: s.do === 'wait' ? num(s.sec, 20, 1, 120) * 1000 + 5000 : s.do === 'keep' || s.do === 'home' ? 45000 : 20000, peer: s.do === 'at' ? num(s.sec, 10, 1, 60) * 1000 + 15000 : s.do === 'make' || s.do === 'again' ? 40000 : 20000 })[s.cmd] || 3600000);
 
   // ------------------------------------------------------------------ the commands (SPEC 5.2) --
   async function step(s, J, rec) {
@@ -758,6 +778,8 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
       case 'replay': return replay(s, J, rec);
       case 'probe': return runProbe(s.name, s.args, J);
       case 'script': return runProbe('', s.args, J, s.code);
+      case 'room': return roomStep(s, J);
+      case 'peer': return peerStep(s, J);
       case 'wait':
         if (s.until === 'quiet') { const t0 = now(); await until(() => !HOST.busy, 60000, 'the app stayed busy', J); return { waited: r2((now() - t0) / 1000) }; }
         await sleep((+s.sec || 0) * 1000);
@@ -1663,7 +1685,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   const AsyncFn = Object.getPrototypeOf(async function () {}).constructor;
   async function scriptFn(code) {
     if (!B.on) throw new Error('bench mode is off');
-    const h = heldWhy();
+    const h = heldWhy(true);
     if (h) throw new Error('no scripts here: ' + h);
     if (typeof code !== 'string' || !code.trim() || code.length > 65536) throw new Error('the script is empty or over 64 KB');
     let a = null;
@@ -1705,10 +1727,283 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     return o;
   }
 
+  // ------------------------------------------------------------------ rooms on the bench (R1, SPEC 32) --
+  // A job may make one bench room on the relay it came from (POST /api/bench/rooms: the code from there alone, never from a
+  // step), join it here through that relay and be its second member itself (the peer: a plain socket in this page). B.room
+  // is the one code bench mode lets past its bars (allows: shared.js asks it), until the job ends: then it is left on
+  // purpose and forgotten (roomDrop), unless the job ended room keep and reload, whose marker (benchRoom, at most 600 s)
+  // lets the page join it again by itself after the reload for the next job, which then owns it. Never on the main site or
+  // its relay (MAIN, the page's host and the relay's both); the relay's password goes only into the peer's socket, as
+  // shared.js sends it, and every line a job records passes red
+  const MAIN = ['main.lab.lbi-netmed.com', 'stories.lbi-netmed.com'], ROOMRE = /^[A-Z]{3}$/, ROOMHOLD = 'rejoining the bench room';
+  const hostOf = u => G(() => new URL(u).hostname.toLowerCase(), '');
+  const onMain = () => MAIN.includes(location.hostname.toLowerCase()) || MAIN.includes(hostOf(G(() => HOST.collab.relay, '') || '')) || !!(B.relay && MAIN.includes(hostOf(B.relay.base)));
+  const markGet = () => { const m = getJ('benchRoom'), left = m ? +m.until - Date.now() : 0; return m && typeof m === 'object' && ROOMRE.test(m.code || '') && left > 0 && left <= 610000 ? m : null; };
+  const allows = code => !!code && code === B.room && bars() && !onMain();
+  const roomMine = () => G(() => !!B.room && HOST.collab.code === B.room && allows(B.room), false);
+  // (the password and any token= out of a line: the relay's as this page knows it, raw and as JSON writes it)
+  const red = v => {
+    let t = String(v == null ? '' : v).replace(/token=[^&\s"'\\]*/gi, 'token=***');
+    const k = B.relay && B.relay.token;
+    if (k && k.length >= 3) { t = t.split(k).join('***'); const j = JSON.stringify(k).slice(1, -1); if (j !== k) t = t.split(j).join('***'); }
+    return t;
+  };
+  const redOut = o => { try { return JSON.parse(red(JSON.stringify(o))); } catch (e) { return { ok: false, why: 'the result could not be redacted', t0: o && o.t0, t1: o && o.t1, steps: [], report: null, hs: B.hs }; } };
+  B.room = ''; B.mark = markGet(); B.reloading = 0;
+  if (B.mark && !onMain() && !denied()) B.room = B.mark.code; else B.mark = null;
+  // (the XR session as a serial: the state's same)
+  const SES = new WeakMap();
+  let sesN = 0;
+  const sesId = () => { const s = HOST.session; if (!s) return 0; if (!SES.has(s)) SES.set(s, ++sesN); return SES.get(s); };
+  // the bench room left on purpose and forgotten, its peer closed and its marker gone: what shared.js says went
+  function roomDrop(why) {
+    peerClose();
+    const code = B.room;
+    B.mark = null;
+    put('benchRoom', null);
+    const went = code ? G(() => HOST.collab.bench.forget(code, why), []) : [];
+    B.room = '';
+    return went;
+  }
+  // (after the reload: #benchEnter waits until the room the marker names is joined again, or welcomed, as room keep said;
+  // given up once shared.js holds nothing of it any more, or the marker's time is out)
+  function roomHeld() {
+    const m = B.mark;
+    if (!m || B.job || HOST.session || !B.room || m.want === 'none' || Date.now() > m.until) return '';
+    const c = G(() => HOST.collab, null);
+    if (c && c.code === m.code && (m.want === 'joined' || c.welcomed)) return '';
+    if (!(c && c.code === m.code) && !G(() => c.bench.held(m.code).filter(x => x !== 'marker').length, 0)) { roomDrop('the bench room was not joined again'); return ''; }
+    return ROOMHOLD;
+  }
+  // the room's state as a room step records it (SPEC 32.4.2)
+  const s40 = v => String(v == null ? '' : v).replace(/[^\w .:-]+/g, ' ').slice(0, 40);
+  function roomState(J) {
+    const c = G(() => HOST.collab, null) || {}, R = G(() => HOST.room, null) || {}, code = (J && J.room) || B.room || '';
+    const L = G(() => c.live(), null), copy = code ? getJ('collabRoom.' + code) : null, heres = getJ('collabHere') || {}, P = B.press;
+    const g = G(() => c.guide(), null), C = G(() => c.internals(), null) || {};
+    const places = code ? G(() => (HOST.room.places().list || []).filter(p => p && p.code === code).length, 0) : 0;
+    const t0 = J && J.p0 ? J.p0 : 0;
+    const log = G(() => (window.__collabLog || []).filter(e => e && /^(join|welcome|rejoin|leave|zone|switch|aligned|auto join|bench|close|connect)/.test(String(e.ev))).slice(-20)
+      .map(e => red(Math.round(e.t - t0) + ' ' + e.ev + (e.code ? ' ' + e.code : '') + (e.why ? ': ' + String(e.why).slice(0, 80) : '') + (e.bench ? ' (bench)' : ''))), []);
+    return {
+      joined: !!G(() => c.joined, false), via: G(() => c.via, '') || '', status: s40(G(() => c.status, '')), welcomed: !!G(() => c.welcomed, false), joinHow: (h => (h === 'hand' ? 'code' : h))(G(() => c.joinHow, '') || ''),
+      endWhy: s40(G(() => c.endWhy, '')), net: !!G(() => c.net, ''), rstate: s40(G(() => R.state, '')), src: s40(G(() => R.src, '')), aligned: !!G(() => R.aligned, false),
+      here: !!G(() => c.here(), false), inRoom: !!G(() => R.inRoom(), false), away: !!G(() => R.away(), false), cards: !!G(() => R.cards(), false), allHere: !!G(() => R.allHere(), false), placing: !!G(() => R.placing(), false),
+      mine: s40(G(() => c.mine(), '')), live: s40(L && L.id), story: HOST.curKey || '', busy: !!HOST.busy, home: s40(G(() => HOST.home.mode, '')), shown: !!G(() => HOST.home.shown(), false),
+      same: !!(J && J.ses0 && sesId() === J.ses0), pressJoined: !!P.joined, pressWelcomed: !!P.welcomed,
+      kept: !!copy, keptLeft: !!(copy && copy.left), keptBench: !!(copy && copy.bench), listed: !!(code && Object.prototype.hasOwnProperty.call(heres, code)), places, marker: !!(code && (getJ('benchRoom') || {}).code === code),
+      guide: g && g.open ? s40(['open', g.step, g.flow, g.lined ? 'lined' : ''].filter(x => x !== '' && x != null).join(' ')) : '', menu: !!G(() => c.menu, false),
+      took: !!C.took, session: sesId(), press: { n: P.n, joined: !!P.joined, welcomed: !!P.welcomed }, log,
+    };
+  }
+  const ROOMIS = {
+    idle: () => !HOST.busy, joined: () => HOST.collab.joined, welcomed: () => HOST.collab.welcomed, taken: () => !!(HOST.collab.joined && HOST.collab.internals().took), aligned: () => !!(HOST.collab.joined && HOST.room.aligned),
+    at: () => { const m = HOST.collab.mine(), L = HOST.collab.live(); return !!(m && L && L.id === m); }, story: () => !!(HOST.room.placing() && !HOST.busy), cards: () => !!HOST.room.cards(),
+    away: () => !!HOST.room.away(), left: () => !HOST.collab.joined,
+  };
+  const menuShut = () => G(() => { if (HOST.collab.menu) HOST.collab.panelOpen(false); });
+  async function roomStep(s, J) {
+    const out = o => Object.assign({ do: s.do }, o);
+    const fail = (msg, o) => Object.assign(new Error(msg), { out: out(o) });
+    J.roomed = true;
+    switch (s.do) {
+      case 'home': {
+        if (G(() => HOST.collab.joined, false)) throw fail('in a shared room: the Stories screen is not taken', { state: roomState(J) });
+        const before = G(() => HOST.home.mode, ''), storyBefore = HOST.curKey || '';
+        if (before !== 'bare') G(() => HOST.home.toBare('bench'));
+        await until(() => G(() => HOST.home.mode, '') === 'bare' && !HOST.busy, 30000, 'the shell\'s Stories screen did not come up', J);
+        return out({ before: s40(before), after: s40(HOST.home.mode), storyBefore });
+      }
+      case 'join': {
+        if (!J.room || !allows(J.room)) throw fail('no bench room of this job to join (peer make first)', { state: roomState(J) });
+        menuShut();
+        G(() => HOST.collab.autoAll(s.all === true));
+        const via = G(() => HOST.collab.bench.join(J.room, B.relay && B.relay.base), '') || '';
+        menuShut();
+        if (via !== 'relay') { if (G(() => HOST.collab.code, '') === J.room) G(() => HOST.collab.leave()); throw fail('the bench room was not joined through the relay (' + (via || 'refused') + ')', { via, state: roomState(J) }); }
+        return out({ via, status: s40(HOST.collab.status), state: roomState(J) });
+      }
+      case 'wait': {
+        const sec = num(s.sec, 20, 1, 120), t0 = now(), fn = ROOMIS[s.until];
+        if (!fn) throw new Error('not a room condition: ' + s40(s.until));
+        try { await until(() => G(fn, false), sec * 1000, 'room wait ' + s.until + ': not so after ' + sec + ' s', J); } catch (e) {
+          if (e instanceof Stop) throw e;
+          throw fail(e.message, { until: s.until, ms: Math.round(now() - t0), state: roomState(J) });
+        }
+        return out({ until: s.until, ms: Math.round(now() - t0), state: roomState(J) });
+      }
+      case 'state': return out({ state: roomState(J) });
+      case 'check': {
+        const st = roomState(J), diff = [];
+        for (const [k, v] of Object.entries(s.want || {})) if (st[k] !== v) diff.push(k + ': wanted ' + JSON.stringify(v) + ', saw ' + JSON.stringify(st[k]));
+        if (diff.length) throw fail('room check: ' + diff.join('; ').slice(0, 260), { state: st, diff });
+        return out({ state: st, diff });
+      }
+      case 'leave': {
+        G(() => HOST.collab.leave());
+        await until(() => !G(() => HOST.collab.joined, false), 5000, 'the room was not left', J).catch(e => { if (e instanceof Stop) throw e; });
+        return out({ state: roomState(J) });
+      }
+      case 'keep': {
+        const code = J.room;
+        if (!code || G(() => HOST.collab.code, '') !== code || !G(() => HOST.collab.welcomed, false)) throw fail('not welcomed in the bench room: nothing to keep', { state: roomState(J) });
+        const want = s.until || 'welcomed', sec = num(s.sec, 180, 30, 600), m = { code, job: J.id, until: Date.now() + sec * 1000, autoAll: false, want };
+        put('benchRoom', JSON.stringify(m)); B.mark = m;
+        if (!G(() => HOST.collab.bench.keep(code), '')) { put('benchRoom', null); B.mark = null; throw fail('the bench room\'s copy was not written', { state: roomState(J) }); }
+        peerClose();
+        const c = getJ('collabRoom.' + code) || {};
+        await until(() => !HOST.busy && !G(() => HOST.collab.joined, false), 10000, 'the room was not left for the keep', J);
+        if (G(() => HOST.home.mode, '') !== 'bare') G(() => HOST.home.toBare('bench'));
+        await until(() => !HOST.busy && G(() => HOST.home.mode, '') === 'bare', 30000, 'the shell\'s Stories screen did not come up after the keep', J);
+        J.kept = true;
+        return out({ code, copy: { rid: !!(c.keys && c.keys.rid), net: !!c.net, relay: !!c.relay }, until: want, home: s40(HOST.home.mode) });
+      }
+      case 'clean': {
+        const code = J.room || B.room;
+        const removed = code ? G(() => HOST.collab.bench.forget(code, 'room clean'), []) || [] : [];
+        if (B.mark && B.mark.code === code) B.mark = null;
+        if ((getJ('benchRoom') || {}).code === code) put('benchRoom', null);
+        await sleep(200);
+        const remains = code ? G(() => HOST.collab.bench.held(code), []) || [] : [];
+        if (remains.length) throw fail('the bench room is still here: ' + remains.join(', '), { removed, remains });
+        return out({ removed, remains });
+      }
+      default: throw new Error('not a room step: ' + s40(s.do));
+    }
+  }
+  // the peer: the room's second member, this page's own plain socket, never a member of shared.js; what it heard, in memory
+  const PR = { ws: null, code: '', id: '', at: 0, welcomeMs: null, members: [], keys: new Map(), pres: null, presAt: 0, errors: [], closes: [], wrote: new Set(), acks: new Map(), cid: 0, ping: 0, open: false };
+  function peerClose() {
+    const w = PR.ws;
+    PR.ws = null; PR.open = false; clearInterval(PR.ping); PR.ping = 0;
+    for (const f of PR.acks.values()) f(null);
+    PR.acks.clear();
+    if (w) try { w.onopen = w.onmessage = w.onerror = w.onclose = null; w.close(1000); } catch (e) { /* gone */ }
+  }
+  function peerOpen(code) {
+    peerClose();
+    const R = B.relay;
+    if (!R || !R.base) throw new Error('no relay');
+    if (onMain()) throw new Error('main site: no bench room');
+    Object.assign(PR, { code, id: 'bench-' + B.hs, at: now(), welcomeMs: null, members: [], keys: new Map(), pres: null, presAt: 0, errors: [], closes: [], wrote: new Set(), open: false });
+    let ws = null;
+    // (the password as shared.js sends it, read from the relay this page knows; an exception's text is never recorded: it
+    // could hold the address)
+    try { HOST.quietly(() => { ws = new WebSocket(R.base.replace(/^http/, 'ws') + '/api/ws?room=' + code + '&id=' + PR.id + '&proto=1&bench=1' + (R.token ? '&token=' + encodeURIComponent(R.token) : '')); }); } catch (e) { ws = null; }
+    if (!ws) throw new Error('the peer\'s socket could not be opened');
+    PR.ws = ws;
+    const mine = () => PR.ws === ws;
+    HOST.quietly(() => {
+      ws.onopen = () => { if (!mine()) return; PR.open = true; try { ws.send(JSON.stringify({ t: 'hello', name: 'Bench', kind: 'desktop', here: false, version: G(() => HOST.collab.format, ''), proto: 1 })); } catch (e) { /* closed */ } };
+      ws.onmessage = ev => { if (mine()) peerIn(ev.data); };
+      ws.onerror = () => { if (mine()) PR.errors.push('socket'); };
+      ws.onclose = ev => { if (!mine()) return; PR.closes.push(+ev.code || 0); PR.ws = null; PR.open = false; clearInterval(PR.ping); for (const f of PR.acks.values()) f(null); PR.acks.clear(); };
+    });
+    PR.ping = setInterval(() => { try { if (PR.ws === ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'ping', c: Date.now() })); } catch (e) { /* closed */ } }, 5000);
+  }
+  function peerIn(d) {
+    if (typeof d !== 'string') return;
+    let m = null;
+    try { m = JSON.parse(d); } catch (e) { return; }
+    if (!m || typeof m !== 'object') return;
+    const ack = (cid, v) => { if (cid != null && PR.acks.has(cid)) { const f = PR.acks.get(cid); PR.acks.delete(cid); f(v); } };
+    if (m.t === 'welcome') { PR.welcomeMs = Math.round(now() - PR.at); PR.members = Array.isArray(m.members) ? m.members : []; PR.keys = new Map(Object.entries(m.keys && typeof m.keys === 'object' ? m.keys : {}).map(([k, e]) => [k, e && e.v])); }
+    else if (m.t === 'members') PR.members = Array.isArray(m.members) ? m.members : [];
+    else if (m.t === 'set') { for (const p of Array.isArray(m.batch) ? m.batch : []) if (Array.isArray(p)) { if (p[1] === null) PR.keys.delete(p[0]); else PR.keys.set(p[0], p[1]); } ack(m.cid, { seq: +m.seq || 0 }); }
+    else if (m.t === 'fx') { if (m.k === 'p.' + G(() => HOST.collab.id, '') && m.v && typeof m.v === 'object') { PR.pres = m.v; PR.presAt = now(); } }
+    else if (m.t === 'error') { const c = s40(m.code || 'error'); PR.errors.push(c); ack(m.cid, { err: c }); }   // (the code only: never its text)
+  }
+  function peerSet(pairs, J) {
+    if (!PR.ws || !PR.open || PR.ws.readyState !== 1) throw new Error('the peer is not in the room');
+    const cid = 'b' + (++PR.cid), p = new Promise(res => PR.acks.set(cid, res));
+    PR.ws.send(JSON.stringify({ t: 'set', batch: pairs, cid }));
+    return race(p, 10000, J).then(a => { if (!a) throw new Error('the peer\'s socket closed before its write was taken'); if (a.err) throw new Error('the relay refused the peer\'s write: ' + a.err); return a.seq; });
+  }
+  const peerWelcome = J => until(() => PR.welcomeMs != null, 15000, 'the peer was not welcomed in the bench room' + (PR.closes.length ? ' (closed ' + PR.closes.join(', ') + ')' : ''), J);
+  const ridMake = () => { const a = 'abcdefghijkmnopqrstuvwxyz0123456789', r = new Uint8Array(10); crypto.getRandomValues(r); return [...r].map(b => a[b % a.length]).join(''); };
+  async function peerStep(s, J) {
+    const out = o => Object.assign({ do: s.do }, o);
+    J.roomed = true;
+    switch (s.do) {
+      case 'make': {
+        if (onMain()) throw new Error('main site: no bench room');
+        if (B.room) roomDrop('a second peer make');
+        await relay();
+        const avoid = (G(() => HOST.collab.bench.codes(), []) || []).filter(c => ROOMRE.test(c)).slice(0, 64);
+        const a = await call('/api/bench/rooms', { body: { hs: B.hs, version: G(() => HOST.collab.format, ''), avoid }, ms: 15000 });
+        const code = a && a.j && a.j.code;
+        if (!a || a.status !== 201 || !ROOMRE.test(code || '') || !a.j.bench) throw new Error('the relay made no bench room (' + (a ? a.status : 0) + (a && a.j && a.j.error ? ': ' + s40(a.j.error) : '') + ')');
+        if (avoid.includes(code)) throw new Error('the relay handed a code this device holds');
+        B.room = J.room = code;
+        peerOpen(code);
+        await peerWelcome(J);
+        let rid = false;
+        if (!PR.keys.has('rid')) { await peerSet([['rid', ridMake()]], J); rid = true; }
+        return out({ status: a.status, code, id: PR.id, welcomeMs: PR.welcomeMs, members: PR.members.length, rid });
+      }
+      case 'again': {
+        const code = J.room;
+        if (!code || code !== B.room) throw new Error('no bench room kept from the job before (room keep, then reload)');
+        peerOpen(code);
+        await peerWelcome(J);
+        const hid = G(() => HOST.collab.id, '');
+        return out({ code, welcomeMs: PR.welcomeMs, members: PR.members.length, present: PR.members.some(x => x && x.id === hid) });
+      }
+      case 'at': {
+        const sec = num(s.sec, 10, 1, 60);
+        menuShut();
+        await until(() => PR.pres && Array.isArray(PR.pres.head) && PR.pres.head.length >= 7 && now() - PR.presAt < 2000, sec * 1000, 'no presence with a head from the headset in ' + sec + ' s', J);
+        const p = PR.pres, h = p.head, f = new THREE.Vector3(0, 0, -1).applyQuaternion(new THREE.Quaternion(+h[3] || 0, +h[4] || 0, +h[5] || 0, +h[6] || 1));
+        const x = Math.round(+h[0] * 1000) / 1000, z = Math.round(+h[2] * 1000) / 1000, yaw = Math.round(Math.atan2(-f.x, -f.z) * 1000) / 1000;
+        const v = s.story === 'all' ? { story: 'all', kind: 'all', sync: false, arc: false, x, z, yaw, ask: 'walk' } : { story: s.story, x, z, yaw, ask: 'walk' };
+        const pairs = [['st.' + s.id, v]];
+        if (s.story !== 'all') pairs.push(['st.' + s.id + '.play', { mode: 'story', t: 0, playing: false, at: 0 }]);
+        const seq = await peerSet(pairs, J);
+        PR.wrote.add(s.id);
+        menuShut();
+        return out({ head: [x, r2(+h[1]), z], age: Math.round(now() - PR.presAt), al: s40(p.al), st: s40(p.st), wrote: { id: s.id, story: s.story, x, z }, seq });
+      }
+      case 'move': {
+        const k = 'st.' + s.id, v = PR.keys.get(k), d = num(s.dist, 3, -10, 10) || 3;
+        if (!v || typeof v !== 'object') throw new Error('no circle ' + s40(s.id) + ' in the room');
+        const to = Object.assign({}, v, { x: Math.round((+v.x + d) * 1000) / 1000 });
+        const seq = await peerSet([[k, to]], J);
+        PR.wrote.add(s.id);
+        return out({ id: s.id, from: [+v.x, +v.z], to: [to.x, +to.z], seq });
+      }
+      case 'clear': {
+        const ids = [...PR.wrote];
+        if (ids.length) await peerSet(ids.flatMap(id => [['st.' + id, null], ['st.' + id + '.play', null]]), J);
+        PR.wrote.clear();
+        return out({ removed: ids });
+      }
+      case 'seen': {
+        const look = () => {
+          const hid = G(() => HOST.collab.id, ''), p = PR.pres;
+          return { members: PR.members.map(x => ({ id: s40(x && x.id), kind: s40(x && x.kind), here: !!(x && x.here) })), present: PR.members.some(x => x && x.id === hid),
+            last: p ? { st: s40(p.st), al: s40(p.al), sp: !!p.sp, age: Math.round(now() - PR.presAt) } : null, errors: PR.errors.slice(-10), closes: PR.closes.slice(-10) };
+        };
+        const W = s.want || null, diffOf = o => {
+          const d = [];
+          if (W && W.present !== undefined && o.present !== W.present) d.push('present: wanted ' + W.present + ', saw ' + o.present);
+          if (W && W.st !== undefined && (o.last ? o.last.st : '') !== W.st) d.push('st: wanted ' + JSON.stringify(W.st) + ', saw ' + JSON.stringify(o.last ? o.last.st : ''));
+          return d;
+        };
+        let o = look(), t0 = now();
+        while (W && diffOf(o).length && now() - t0 < 3000) { await sleep(200); o = look(); }
+        o.diff = diffOf(o);
+        if (o.diff.length) throw Object.assign(new Error('peer seen: ' + o.diff.join('; ')), { out: out(o) });
+        return out(o);
+      }
+      default: throw new Error('not a peer step: ' + s40(s.do));
+    }
+  }
+
   // ------------------------------------------------------------------ #benchEnter: Enter AR or VR within the press --
   function enter(ev) {
     const P = B.press;
     P.n++; P.trusted = !!(ev && ev.isTrusted); P.at = Date.now(); P.err = '';
+    P.joined = G(() => HOST.collab.joined, false); P.welcomed = G(() => HOST.collab.welcomed, false);   // (R1: a room joined again by itself before the press)
     const mode = B.want === 'vr' ? 'immersive-vr' : 'immersive-ar', t0 = Date.now();
     if (!navigator.xr) { P.err = 'this browser has no WebXR'; bump(); return; }
     const b = document.getElementById(B.want === 'vr' ? 'btnVR' : 'btnAR');
@@ -1803,6 +2098,12 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     wake();
     if (B.on && (Date.now() > B.until || !devOn())) { set(false, !devOn() ? 'developer mode was switched off' : 'twelve hours passed'); return; }
     watchdog();
+    // (R1: a bench room kept for a next job that never came, past its marker's time, or with bench mode no longer on: gone;
+    // a marker no job of this page wrote: gone)
+    if (!B.job && B.reloading < now()) {
+      if (B.room && (!B.mark || Date.now() > B.mark.until || !bars())) roomDrop('the bench room\'s time ran out');
+      else if (!B.room && markGet()) put('benchRoom', null);
+    }
     if (B.on) { roomOut('a shared room was joined while bench mode was on'); if (B.phase !== 'held' && B.why !== leftSay()) phaseSet(B.phase); }
     if (B.on && xrNow() !== lastXr) { lastXr = xrNow(); if (!B.job && B.phase !== 'held') phaseSet(phaseNow()); bump(); }
     if (!HOST.session && B.rays) { B.rays.err = 'the headset view ended'; raysEnd(); }
@@ -1836,6 +2137,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     // the shell's holds while a job runs (index.html): no slideshow stop, no Repeat, no live swap or reload; sound quiet
     // unless the job says sound
     hold: () => !!B.job, hush: () => !!(B.job && !B.job.sound),
+    // (R1, SPEC 32.3) the one bench room a job made, let past the bars while bench mode is on (shared.js's benchBars asks);
+    // roomHold: a bench room or its marker live (index.html holds a new shell's reload meanwhile)
+    allows: code => allows(String(code || '').toUpperCase()), roomHold: () => !!B.room || !!markGet() || B.reloading > now(),
     // (v241) the studio's dry run: while a job runs in it, nothing is saved to the relay or stored on the device (SPEC 19)
     dry: () => !!B.dry && HOST.curKey === 'studio',
     // fixed for the adb helper (SPEC 9.1)

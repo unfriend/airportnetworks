@@ -810,7 +810,7 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
   // room (HOST.room.inRoom(): the stories count it as in a room), why (as it ends: 'no room', 'another room', 'left' ...,
   // or the reason an automatic join failed). A join that came and went within the second (the shared client counts its
   // joins) is written as both rows. Nothing is done in a frame
-  const RM = { sig: null, n: 0, code: '' };
+  const RM = { sig: null, n: 0, code: '', bench: '' };
   function roomTick() {
     try {
       if (!pbOn() || !HOST.collab || typeof HOST.collab.joins !== 'function') { RM.sig = null; return; }
@@ -819,15 +819,17 @@ HOST.notes = (HOST.quietly || (fn => fn()))(function () {
       const code = String(G(() => c.code, '') || ''), wel = !!G(() => c.welcomed, false), inR = !!G(() => HOST.room.inRoom(), false);
       const sig = code + '|' + wel + '|' + inR;
       const why = k => { const f = G(() => c.autoFailed(), []).find(x => x && x[0] === k); return String((f && f[1]) || G(() => c.endWhy, '') || '').slice(0, 60); };
-      const inRow = (k, how) => runEv('room', { in: true, code: k, how: String(how || ''), welcomed: wel, room: inR });
+      // (R1: a room of the headset bench's own says bench: 1, so this log never takes it for a worn headset's)
+      const bn = k => (k && (k === RM.bench || !!G(() => c.bench.is(k), false)) ? { bench: 1 } : null);
+      const inRow = (k, how) => runEv('room', Object.assign({ in: true, code: k, how: String(how || ''), welcomed: wel, room: inR }, bn(k)));
       if (RM.sig === null) { if (code) inRow(code, J.how); }   // (the trace's first second: a room it is in already)
       else if (sig !== RM.sig || J.n !== RM.n) {
         // (joins since the last second that are not the room now: each came and went, as the worn Quest's did)
-        if (J.n > RM.n && J.code && J.code !== code && J.code !== RM.code) { inRow(J.code, J.how); runEv('room', { in: false, code: J.code, why: why(J.code) }); }
-        if (RM.code && RM.code !== code) runEv('room', { in: false, code: RM.code, why: why(RM.code) });
+        if (J.n > RM.n && J.code && J.code !== code && J.code !== RM.code) { inRow(J.code, J.how); runEv('room', Object.assign({ in: false, code: J.code, why: why(J.code) }, bn(J.code))); }
+        if (RM.code && RM.code !== code) runEv('room', Object.assign({ in: false, code: RM.code, why: why(RM.code) }, bn(RM.code)));
         if (code) inRow(code, J.how);
       }
-      RM.sig = sig; RM.n = J.n; RM.code = code;
+      RM.sig = sig; RM.n = J.n; RM.code = code; RM.bench = code && bn(code) ? code : RM.bench;
     } catch (e) { /* never in the way */ }
   }
   // ---- errors and warnings (v237: in every run, as the performance run's are, perfrun.js; while a performance run is on it

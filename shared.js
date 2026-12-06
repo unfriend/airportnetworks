@@ -161,9 +161,14 @@
   const LOG = window.__collabLog = [];
   LOG.n = 0;   // entries are numbered (the relay's copy goes on from the last one sent)
   let DEBUG = get('collabDebug') === '1';
+  // the headset bench's own room (R1, tools/bench/SPEC.md 32; "the bench room" below): code, the one this page joined for a
+  // bench job or rejoins after that job's reload; keep, the one whose copy room keep writes now (the only copy a bench room
+  // ever leaves here). Its lines in this log say bench: 1, so the owner's automatic log never takes them for a worn headset's
+  const BN = { code: '', keep: '', swept: new Set() };   // (swept: the bench rooms the boot's sweep forgot, this page only)
   function log(ev, data) {
     data = data ? secretless(data) : data;   // (never a relay's password: this log goes to the relay with a headset's)
-    LOG.push(Object.assign({ t: Math.round(performance.now()), n: ++LOG.n, ev }, data || {}));
+    const bn = !!BN.code && (C.code === BN.code || (!!data && data.code === BN.code));
+    LOG.push(Object.assign({ t: Math.round(performance.now()), n: ++LOG.n, ev }, data || {}, bn ? { bench: 1 } : null));
     if (LOG.length > 1000) LOG.splice(0, LOG.length - 1000);
     if (DEBUG) console.log('[shared]', ev, data || '');
   }
@@ -589,6 +594,7 @@
     code = String(code || '').trim().toUpperCase();
     if (!/^[A-Z]{3}$/.test(code)) return false;
     if (C.code) leave(true);
+    if (benchOk(code)) BN.code = code;   // (R1: the bench room allowed: kept in memory only, relay only, never revived)
     // (how 'place': joined by itself as this headset stands in the room's place, placesStep; checked by the room's own id
     // as a rejoin is, when the place knows it)
     const self = how === 'auto' || (how === 'place' && typeof rid === 'string' && !!rid);
@@ -641,7 +647,73 @@
   // by place, not the room an address names (kept for bench.js to say: benchSkip). Bench mode leaves a room it finds with
   // benchOut: as Leave, but not on purpose, so the room kept here is not marked left (once bench mode is off, rejoin and the
   // places treat it as before). A room joined by hand meanwhile is left by bench mode too (bench.js says so)
-  const benchBars = () => !!(HOST.benchSoon || (HOST.bench && HOST.bench.bars && HOST.bench.bars()));
+  // (R1, tools/bench/SPEC.md 32: the bars lift for the bench room alone, code, which bench.js allows (HOST.bench.allows: the
+  // code the test relay gave its job), or which index.html's HOST.benchRoomSoon names while bench mode is on its way after
+  // that job's room keep and reload)
+  const benchOk = code => { try { return !!code && ((!!HOST.benchSoon && HOST.benchRoomSoon === code) || !!(HOST.bench && HOST.bench.allows && HOST.bench.allows(code))); } catch (e) { return false; } };
+  const benchBars = code => !benchOk(code) && !!(HOST.benchSoon || (HOST.bench && HOST.bench.bars && HOST.bench.bars()));
+  // a bench room: the one joined as such, one allowed, or one whose copy here says bench (written by room keep alone)
+  const benchIs = code => !!code && (code === BN.code || BN.swept.has(code) || benchOk(code) || roomsRaw().some(r => r.code === code && r.bench));
+  const benchMark = () => { try { const m = JSON.parse(get('benchRoom') || 'null'); return m && typeof m === 'object' && /^[A-Z]{3}$/.test(m.code) ? m : null; } catch (e) { return null; } };
+  // a bench room left and forgotten: its copy, its collabHere entry, its places (with their anchors, as Forget does), its
+  // AJ entry and the marker; the in-memory copy (LOC) reset, so no later write brings it back. What went, as a list
+  function benchForget(code, why) {
+    code = String(code || '').toUpperCase();
+    if (!/^[A-Z]{3}$/.test(code)) return [];
+    const out = [];
+    if (BN.keep === code) BN.keep = '';
+    BN.code = code;   // (while it is left: no copy written)
+    if (C.code === code) { leave(false, true, why || 'bench'); out.push('joined'); }
+    if (LOC.code === code) { clearTimeout(LOC.timer); Object.assign(LOC, { code: '', seq: 0, keys: new Map(), timer: 0, mirror: false, held: false, net: '', relay: '', left: false, gone: false }); }
+    LOC.list = null;
+    if (get(LR + code) !== null) { put(LR + code, null); out.push('copy'); }
+    const H = heres();
+    if (Object.prototype.hasOwnProperty.call(H, code)) { delete H[code]; put('collabHere', Object.keys(H).length ? J(H) : null); out.push('here'); }
+    const ps = PLC.list.filter(p => p.code === code);
+    for (const p of ps) placeForget(code + (p.pair ? '|' + p.pair : ''));
+    if (ps.length) out.push('places');
+    if (AJ.failed.delete(code)) out.push('auto');
+    const m = benchMark();
+    if (m && m.code === code) { put('benchRoom', null); out.push('marker'); }
+    if (C.benchSkip === code) C.benchSkip = '';
+    log('bench forget', { code, why: String(why || '').slice(0, 60), removed: out });
+    BN.code = '';
+    LOC.list = null;
+    return out;
+  }
+  // what of a code is still here (room clean looks again): the same names as benchForget's
+  function benchHeld(code) {
+    const out = [];
+    if (C.code === code) out.push('joined');
+    if (get(LR + code) !== null) out.push('copy');
+    if (Object.prototype.hasOwnProperty.call(heres(), code)) out.push('here');
+    if (PLC.list.some(p => p.code === code) || (() => { try { const S = JSON.parse(get('roomFrames') || 'null'); return !!(S && Array.isArray(S.places) && S.places.some(p => p && p.code === code)); } catch (e) { return false; } })()) out.push('places');
+    if (AJ.failed.has(code)) out.push('auto');
+    const m = benchMark();
+    if (m && m.code === code) out.push('marker');
+    return out;
+  }
+  // a bench room the relay says is gone (a 4004 'bench', a 410), or one that would be brought back (revive, a relay back, the
+  // room reload's revive) or taken peer to peer or onto this device (fallback): never; left on purpose and forgotten, quietly
+  function benchGone(why) {
+    const c = C.code;
+    benchForget(c, why);
+    C.note = '';
+    changed();
+  }
+  // (the codes this device holds in any form: the relay never gives a bench room one of them, POST /api/bench/rooms avoid)
+  const benchHeldCodes = () => [...new Set([...roomsRaw().map(r => r.code), ...Object.keys(heres()), ...PLC.list.map(p => p.code), ...AJ.failed.keys()].filter(c => /^[A-Z]{3}$/.test(c)))].slice(0, 64);
+  // the sweep at the very top of the boot (SPEC 32.3): every bench copy and the marker go, unless bench mode is on its way
+  // (index.html's HOST.benchSoon: bench.js is not needed, nor developer mode) and the marker is live for that copy's code
+  function benchSweep() {
+    const m = benchMark(), live = !!(m && +m.until > Date.now() && HOST.benchSoon && HOST.benchRoomSoon === m.code);
+    const gone = roomsRaw().filter(r => r.bench && !(live && r.code === m.code)).map(r => r.code);
+    if (m && !live && !gone.includes(m.code)) gone.push(m.code);
+    for (const c of gone) { benchForget(c, 'boot sweep'); BN.swept.add(c); }
+    if (m && !live) put('benchRoom', null);
+    if (live) BN.code = m.code;
+    return gone;
+  }
   // A room joined by itself (a rejoin, or the place this headset stands in) that never took this device in: not on the relay
   // with nothing here to bring it back (4004), another room under its code, refused (another version, the code, the
   // protocol). It is left, and on this page not joined by itself again (rejoinable, placeBarred): offered instead, joined by
@@ -669,6 +741,7 @@
     if (!C.code) return '';
     const code = C.code;
     log('bench leave', { code, why: String(why || '').slice(0, 60) });
+    if (benchIs(code)) { benchForget(code, why); return code; }   // (R1: a bench room bench mode leaves is forgotten)
     leave(false);
     return code;
   }
@@ -691,7 +764,8 @@
       // a relay that wants a password: the room waits for it (never peer to peer or on this device: it is the relay's)
       if (authWait(C.relay)) { C.status = 'auth'; changed(); return; }
       const t = C.wsTok = tokenFor(C.relay);
-      try { ws = new WebSocket(C.relay.replace(/^http/, 'ws') + '/api/ws?room=' + C.code + '&id=' + C.id + '&proto=' + PROTO + (t ? '&token=' + encodeURIComponent(t) : '')); } catch (e) {
+      // (R1: the bench room's socket says bench=1; the relay lets such a socket into a bench room alone, and no other in)
+      try { ws = new WebSocket(C.relay.replace(/^http/, 'ws') + '/api/ws?room=' + C.code + '&id=' + C.id + '&proto=' + PROTO + (BN.code && C.code === BN.code ? '&bench=1' : '') + (t ? '&token=' + encodeURIComponent(t) : '')); } catch (e) {
         log('socket failed', { e: e.message });
         if (!C.welcomed) { fallback('socket failed'); return; }
         C.note = 'Could not reach the relay.' + mixed(); later(); return;
@@ -753,6 +827,10 @@
     // no such room: after a relay restart (this page was in it) bring it back; on a first join (a mistyped code,
     // an old link) say so and stop, rather than making an empty room of that name
     if (code === 4004) {
+      // (R1: a bench room, or the relay's word that this code was one, is never brought back: left on purpose and forgotten)
+      // (a code this page never knew as one, an old address of it say: left, quietly, and not joined by itself again here)
+      if (benchIs(C.code)) { benchGone(reason === 'bench' ? 'bench room gone' : 'no bench room'); return; }
+      if (reason === 'bench') { const c = C.code; leave(false, false, 'a bench room'); autoFailed(c, 'a bench room'); changed(); return; }
       // (a room this device keeps a copy of: the relay forgot it, overnight or in a restart, and it comes back from here)
       if (C.welcomed || localRooms().some(r => r.code === C.code)) { revive(); return; }
       const c = C.code, self = byItself();
@@ -868,6 +946,7 @@
   }
   // the relay restarted and forgot the room: bring it back under its code, with what this page knew
   async function revive() {
+    if (benchIs(C.code)) { benchGone('no revive of a bench room'); return; }   // (R1: a relay restarted without --keep would make it an ordinary room)
     try {
       const r = await api('rooms', { app: 'networks', version: FORMAT, code: C.code });
       if (!r.ok && r.status !== 409) throw new Error('answer ' + r.status);   // 409: someone else brought it back first
@@ -1123,10 +1202,15 @@
     LOC.mirror = LOC.held = false;
     // in the room now: used now, on this network, through this relay, and no longer left (joined again by hand)
     if (C.code === LOC.code && C.want && C.welcomed && C.stranger !== C.code) { LOC.left = LOC.gone = false; LOC.relay = C.relay; if (C.net) LOC.net = C.net; }
-    put(LR + LOC.code, J({ f: FORMAT, seq: LOC.seq, at: Date.now(), keys: Object.fromEntries(LOC.keys), net: LOC.net || undefined, relay: LOC.relay || undefined, left: LOC.left || undefined, gone: LOC.gone || undefined }));
+    // (R1: the bench room is kept in memory only, but for the copy room keep writes for the rejoin after its reload, marked
+    // bench; it never counts toward the last few nor pushes one out)
+    const bn = !!BN.code && LOC.code === BN.code;
+    // (and that copy goes once the rejoin it was for is welcomed: none outlives the reload it bridges)
+    if (bn && BN.keep !== LOC.code) { if (C.code === LOC.code && C.welcomed && get(LR + LOC.code) !== null) { put(LR + LOC.code, null); LOC.list = null; } return; }
+    put(LR + LOC.code, J({ f: FORMAT, seq: LOC.seq, at: Date.now(), keys: Object.fromEntries(LOC.keys), net: LOC.net || undefined, relay: LOC.relay || undefined, left: LOC.left || undefined, gone: LOC.gone || undefined, bench: bn ? 1 : undefined }));
     LOC.list = null;
     // (only a room new here can push the oldest out: the kept rooms are read and parsed then, not at every write; v222)
-    if (!LOC.kept) { LOC.kept = true; for (const r of localRooms().slice(LR_MAX)) put(LR + r.code, null); LOC.list = null; }
+    if (!LOC.kept && !bn) { LOC.kept = true; for (const r of roomsRaw().filter(o => !o.bench).slice(LR_MAX)) put(LR + r.code, null); LOC.list = null; }
   }
   // a room kept here, marked (left on purpose): only one this device has kept
   function keptMark(code, o) {
@@ -1137,8 +1221,13 @@
     put(LR + code, J(Object.assign(r, o, { at: Date.now() })));
     LOC.list = null;
   }
-  // the rooms kept on this device, the last used first: [{ code, stations, at, net, relay, left }]
+  // the rooms kept on this device, the last used first: [{ code, stations, at, net, relay, left }]; a bench room's copy (R1)
+  // only while it is the bench room allowed (benchOk), so no list, offer, rejoin or place ever names one by itself
   function localRooms() {
+    const L = roomsRaw();
+    return L.some(r => r.bench) ? L.filter(r => !r.bench || benchOk(r.code)) : L;
+  }
+  function roomsRaw() {
     if (LOC.list) return LOC.list;
     const out = [];
     try {
@@ -1148,7 +1237,7 @@
         let o = null;
         try { o = JSON.parse(localStorage.getItem(k)); } catch (e) { /* broken */ }
         if (o && o.keys && typeof o.keys === 'object') out.push({ code, stations: Object.keys(o.keys).filter(x => ST_RE.test(x)).length, at: +o.at || 0,
-          net: typeof o.net === 'string' ? o.net : '', relay: typeof o.relay === 'string' ? o.relay : '', left: !!o.left, gone: !!o.gone, rid: o.keys.rid && typeof o.keys.rid.v === 'string' ? o.keys.rid.v : '',
+          net: typeof o.net === 'string' ? o.net : '', relay: typeof o.relay === 'string' ? o.relay : '', left: !!o.left, gone: !!o.gone, bench: !!o.bench, rid: o.keys.rid && typeof o.keys.rid.v === 'string' ? o.keys.rid.v : '',
           name: roomNameClean(o.keys.name && o.keys.name.v && typeof o.keys.name.v.v === 'string' ? o.keys.name.v.v : '') });
       }
     } catch (e) { /* storage blocked */ }
@@ -1156,7 +1245,7 @@
   }
   // a code for a new room on this device: none of the kept ones (peer to peer, also none whose id someone holds: 4009)
   function freeCode() {
-    const kept = new Set(localRooms().map(r => r.code));
+    const kept = new Set(roomsRaw().map(r => r.code));
     let code = '';
     do { code = ''; for (const b of crypto.getRandomValues(new Uint8Array(3))) code += String.fromCharCode(65 + b % 26); } while (kept.has(code));
     return code;
@@ -1621,7 +1710,8 @@
     log('host answers again'); changed();
   }
   // the relay cannot be reached as the room is joined: peer to peer, else on this device (as last kept here)
-  const fallback = why => (peerOn() ? goPeer(why) : goLocal(why));
+  // (R1: a bench room is the relay's only: never peer to peer or on this device, left on purpose and forgotten instead)
+  const fallback = why => (benchIs(C.code) ? benchGone('relay only: ' + why) : peerOn() ? goPeer(why) : goLocal(why));
   function goPeer(why) {
     log('peer to peer', { code: C.code, why });
     clearTimeout(C.openTimer);
@@ -1651,6 +1741,7 @@
   }
   // true when the relay answered (and the room went there, or stays here: another version of the app there)
   async function relayBack(code) {
+    if (benchIs(code)) { if (C.code === code) benchGone('no relay back for a bench room'); else benchForget(code, 'no relay back'); return true; }   // (R1: never made again from a copy)
     const p = await api('ping').catch(() => null);
     if (p && p.status === 401) return true;   // (it answered, and wants its password: this room goes there once it is given)
     if (!p || !p.ok || !p.j || !p.j.proto) return false;
@@ -1755,6 +1846,7 @@
       const caps = await capsGet();
       // (a relay that lost the room, restarted meanwhile: brought back from here first, and its welcome waited for)
       const g = await api('rooms/' + code).catch(() => null);
+      if (g && (g.status === 404 || g.status === 410) && C.code === code && benchIs(code)) { benchGone('no revive of a bench room'); return done(false); }   // (R1)
       if (g && g.status === 404 && C.code === code) {
         revived = true; log('room reload: the relay lost the room, bringing it back first', { code });
         revive();
@@ -2003,8 +2095,8 @@
   // device's copy (revive). Peer to peer the first answer is the welcome (welcome: notMine)
   function rejoin(why) {
     if (C.code || C.creating || C.rejoining) return false;
-    if (benchBars()) { if (rejoinable()) log('rejoin: not while bench mode is on', { why }); return false; }   // (v239)
     const r = rejoinable();
+    if (benchBars(r && r.code)) { if (r) log('rejoin: not while bench mode is on', { why }); return false; }   // (v239; R1: but the bench room allowed)
     if (!r) return false;
     log('rejoin', { code: r.code, why });
     const go = () => {
@@ -2020,6 +2112,8 @@
       // (a public relay holding this network back: the room's id cannot be checked, so not joined now: again in a minute)
       if (x.status === 429) { C.rejoining = false; log('rejoin: relay busy', { code: r.code }); setTimeout(() => rejoin('again'), 60000); return; }
       if (x.status === 401) { C.rejoining = false; log('rejoin: the relay wants its password', { code: r.code }); return; }   // (again once it is given: authResume)
+      // (R1: a bench room gone (410), or a bench copy whose room the relay no longer has: forgotten, never made again)
+      if (x.status === 410 || (benchIs(r.code) && !(x.ok && x.j && x.j.bench))) { C.rejoining = false; benchForget(r.code, 'rejoin: bench room gone'); return; }
       const there = x.ok && x.j && x.j.keys && x.j.keys.rid ? x.j.keys.rid.v : '';
       if (there && there !== r.rid) { C.rejoining = false; notMine(r.code); return; }
       go();
@@ -6899,7 +6993,7 @@
   // in the room with the others or elsewhere, kept for this room code (asked once in VR)
   function setHere(on) {
     C.hereSet = !!on; log('here', { here: C.hereSet });
-    if (C.code) { const H = heres(), keep = Object.keys(H).filter(k => k !== C.code).slice(-19); const o = {}; for (const k of keep) o[k] = H[k]; o[C.code] = C.hereSet; put('collabHere', J(o)); }
+    if (C.code && !benchIs(C.code)) { const H = heres(), keep = Object.keys(H).filter(k => k !== C.code).slice(-19); const o = {}; for (const k of keep) o[k] = H[k]; o[C.code] = C.hereSet; put('collabHere', J(o)); }   // (R1: never for the bench room)
     hello(); R.realign(); changed();
   }
 
@@ -9292,10 +9386,11 @@
   // in words: room XYZ, or room XYZ's Lab
   const placeName = q => (q.code ? 'room ' + q.code : 'an older calibration') + (q.pair ? '\'s ' + (q.an || areaName(q.pair)) : '');
   // written whole: the places with all their anchors (a calibration whose anchors are not made yet, or were refused, holds
-  // for this session only), most recently used first; the older single calibration's key goes
+  // for this session only), most recently used first; the older single calibration's key goes (R1: a bench room's place
+  // never: it holds for the session only)
   function storePlaces() {
     PLC.list.sort((p, q) => (q.used || 0) - (p.used || 0));
-    const out = CAM.on ? [] : PLC.list.filter(placeKept).map(p => ({ code: p.code, pair: p.pair || '', rid: p.rid || undefined, a: p.a, b: p.b, at: p.at, used: p.used, anchors: p.anchors,
+    const out = CAM.on ? [] : PLC.list.filter(p => placeKept(p) && !benchIs(p.code)).map(p => ({ code: p.code, pair: p.pair || '', rid: p.rid || undefined, a: p.a, b: p.b, at: p.at, used: p.used, anchors: p.anchors,
       n: nOf(p), f: p.f ? 1 : undefined, yb: Number.isFinite(p.yb) ? r4(p.yb) : undefined, ra: p.pair ? p.ra : undefined, rb: p.pair ? p.rb : undefined, rt: !p.pair && p.rt ? p.rt : undefined, base: p.pair ? p.base : undefined, an: p.an || undefined }));
     put('roomFrames', out.length ? J({ v: 4, places: out }) : null);
     put('roomFrame', null);
@@ -14455,7 +14550,27 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     leave: () => leave(false, true),   // (on purpose: not joined again by itself until joined again by hand)
     // the headset bench (bench.js, v239): leave a room, not on purpose (benchOut); the room an address named and the boot did
     // not join, once
-    bench: { out: why => benchOut(why), skipped: () => { const c = C.benchSkip || ''; C.benchSkip = ''; return c; } },
+    bench: { out: why => benchOut(why), skipped: () => { const c = C.benchSkip || ''; C.benchSkip = ''; return c; },
+      // (R1, tools/bench/SPEC.md 32.3) the bench room by its code: only the code bench.js allows, only through the relay its
+      // job came from (base), as the menu's join by code; its via ('' refused). keep: left not on purpose, its one copy written
+      // for the rejoin after the job's reload (the code, '' refused). forget: left on purpose and forgotten (what went); held:
+      // what of it is still here; is: a bench room; codes: the codes this device holds in any form (the relay avoids them)
+      join: (code, base) => {
+        code = String(code || '').toUpperCase();
+        const norm = u => String(u || '').replace(/\/+$/, '').toLowerCase();
+        if (!/^[A-Z]{3}$/.test(code) || !benchOk(code) || !C.relay || !base || norm(C.relay) !== norm(base)) return '';
+        if (C.code !== code) join(code);
+        return C.code === code ? C.via : '';
+      },
+      keep: code => {
+        if (!code || C.code !== code || BN.code !== code || !benchOk(code) || !C.welcomed) return '';
+        BN.keep = code;
+        log('bench keep', { code });
+        // (written while still in it, so the copy has this network and relay, as a rejoin wants; then left as by a reload)
+        try { locLoad(code); LOC.mirror = true; locFlush(); leave(false, false, 'bench keep'); } finally { BN.keep = ''; }
+        return roomsRaw().some(r => r.code === code && r.bench) ? code : '';
+      },
+      forget: (code, why) => benchForget(code, why || 'bench'), held: code => benchHeld(String(code || '').toUpperCase()), is: code => benchIs(code), codes: () => benchHeldCodes() },
     // a page that is not a story at your feet as a circle (the menu's Studio button in a room), or the room's one moved
     // there: its station's id ('' refused: no room, or the circles locked; design, the design room's, until v217)
     arrange, add, move, remove, studio: b => pageHere(STUDIO, b), follow: id => choose(id, 'follow'), pick: id => choose(id, 'pick'), unfollow, me: setMe, setHere,
@@ -14678,6 +14793,9 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     // introduction server for peer to peer, &peer=off none); #net=<word> pretends a network (tests, no relay); #debug logs to
     // the console. With no room in the link, a room used on this network in the last week is joined again by itself
     boot(hp) {
+      // (R1, tools/bench/SPEC.md 32.3: first of all, with or without bench.js, bench mode or developer mode, every bench room's
+      // copy and marker go but the one whose rejoin after its job's reload is due; a worn headset never meets one)
+      { const g = benchSweep(); if (g.length) log('boot: bench rooms forgotten', { n: g.length }); }
       if (hp.has('debug')) DEBUG = true;
       if (reloadBack()) return;   // (back from Update the room with the old release: once more before anything joins)
       if (hp.has('camera')) { if (DEV === 'screen') PC.link = true; else CAM.link = true; }   // (camera mode's link: one big button, Start the camera; a computer's, the preview camera's)
@@ -14692,7 +14810,8 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
       // (no relay known: peer to peer, else the room on this device, as last kept here; it goes to a relay once one is entered)
       detect().then(() => {
         // (v239: bench mode on, or about to be: the address's room is not joined, and bench.js says so)
-        if (benchBars()) { C.benchSkip = code; log('boot: bench mode, room not joined', { code }); if (HOST.curKey || HOST.picking) HOST.setUrl(HOST.picking); return; }
+        // (R1: the bench room allowed is joined by its address too, as after a reload in it; any other bench room never)
+        if (benchBars(code) || (benchIs(code) && !benchOk(code))) { C.benchSkip = code; log('boot: bench mode, room not joined', { code }); if (HOST.curKey || HOST.picking) HOST.setUrl(HOST.picking); return; }
         if (join(code)) C.joinHow = 'link';
         if (CAM.link) { camShow(); return; }   // (camera mode's link: its own page, no dialog)
         // (the preview camera's link, &camera on a computer: its own page, Start; a reload of that address, by hand, a new

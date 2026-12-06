@@ -62,7 +62,7 @@ paths under `/scenes/` are the scenes' files ([Your own scenes](operations.md#yo
 
 ## WebSocket protocol (version 1)
 
-Connect to `/api/ws?room=XYZ&id=<client id>` (`wss://` behind HTTPS; `&token=<password>` when the relay has one). The room code is case-insensitive; the
+Connect to `/api/ws?room=XYZ&id=<client id>` (`wss://` behind HTTPS; `&token=<password>` when the relay has one). A bench room (`--bench`, `tools/bench/SPEC.md` 32.2) takes only a socket that adds `&bench=1`, and a socket with `&bench=1` joins only a bench room: either mismatch is `error` `bench` and close 4004 `bench`. The room code is case-insensitive; the
 client id is 1-64 characters `A-Z a-z 0-9 _ -`, random per page load and kept across reconnects. An optional
 `&proto=1` is checked. A second socket with the same id replaces the first (`replaced`). Every message is one
 JSON object with a `t` field, as a text frame; at most 1 MB. The exceptions: live sound's audio frames from the output page,
