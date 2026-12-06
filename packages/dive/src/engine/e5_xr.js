@@ -60,4 +60,4 @@ function xrCap(R0) {
   return s * Math.max(0.02, Math.min(R0 / s, (d - ZXR.near) / ZXR.reach));
 }
 // the shell's Stories screen and the sticks on a carried scene or panel (v270)
-//#use XR_HOME xrHomeOK xrHome steers stkCarry trigOnly trigFree holdStick HS holdSticks HOLD holdDz holdTrig holdInit OWN_ORDER ownNear ownUp ownFacing ownTurn ownIdx
+//#use @xr-home

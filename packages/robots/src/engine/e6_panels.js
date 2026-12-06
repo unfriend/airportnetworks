@@ -1,6 +1,4 @@
-//#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
-//#use panelPaint FADE FADECV panelFade panelSend panelPatch
-//#use sigMain
+//#use @panel
 // (v236) the gang's live numbers (the story's data-live, explore's liveLine) are not in the signatures: each change
 // painted and uploaded the whole card (1.2 MP, 1 to 3 times a second, a missed frame each in a headset). livePatch
 // paints and sends only their blocks, at most once a second

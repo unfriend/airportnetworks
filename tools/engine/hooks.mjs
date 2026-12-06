@@ -23,7 +23,15 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { engineFile, hasEngine } from './groups.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(here, '..', '..');
+// a story's engine file of an area as its build reads it (P1-3, tools/engine/groups.mjs): its own or the default of the
+// checkout (root's tools/engine/defaults/), its //#use @group lines resolved (by this checkout's groups); null for none
+const storySrc = (root, key) => path.join(root, 'packages', key, 'src');
+const storyText = (root, key, a) => {
+  const src = storySrc(root, key);
+  return fs.existsSync(path.join(src, 'engine')) && hasEngine(src, a, path.join(root, 'tools', 'engine', 'defaults')) ? engineFile(src, a, path.join(root, 'tools', 'engine', 'defaults')).text : null;
+};
 export const AREAS = ['e5_xr', 'e6_panels'];
 
 // the names a story fills in by design, with what each means
@@ -206,19 +214,19 @@ function partsOf(root, area) {
   partsCache.set(id, r);
   return r;
 }
-// the stories with a built engine file of that area
+// the stories with a built engine file of that area (their own, or a default: groups.mjs)
 export function storyKeys(root = ROOT) {
-  return fs.readdirSync(path.join(root, 'packages')).sort().filter(k => AREAS.some(a => fs.existsSync(path.join(root, 'packages', k, 'src', 'engine', a + '.js'))));
+  return fs.readdirSync(path.join(root, 'packages')).sort().filter(k => AREAS.some(a => storyText(root, k, a) !== null));
 }
 // { <area>: [name ...] }: each name the story's own text of that area declares that a part of the area declares and that
 // the story does not take by //#use (any variant of a part counts as taking its names)
 export function replaces(root, key) {
   const out = {};
   for (const a of AREAS) {
-    const f = path.join(root, 'packages', key, 'src', 'engine', a + '.js');
+    const text = storyText(root, key, a);
     out[a] = [];
-    if (!fs.existsSync(f)) continue;
-    const { P, bySym } = partsOf(root, a), text = fs.readFileSync(f, 'utf8'), used = new Set();
+    if (text === null) continue;
+    const { P, bySym } = partsOf(root, a), used = new Set();
     for (const m of text.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) if (P.has(n)) for (const d of decls(P.get(n))) d.names.forEach(s => used.add(s));
     for (const d of decls(text.replace(/^\/\/#use .+$/gm, ''))) for (const s of d.names) if (bySym.has(s) && !used.has(s) && !out[a].includes(s)) out[a].push(s);
   }
@@ -245,9 +253,9 @@ export function unguarded(root = ROOT) {
 export function needsMissing(root = ROOT, keys = storyKeys(root)) {
   const bad = [];
   for (const k of keys) for (const a of AREAS) {
-    const f = path.join(root, 'packages', k, 'src', 'engine', a + '.js');
-    if (!fs.existsSync(f)) continue;
-    const text = fs.readFileSync(f, 'utf8'), used = new Set();
+    const text = storyText(root, k, a);
+    if (text === null) continue;
+    const used = new Set();
     for (const m of text.matchAll(/^\/\/#use (.+)$/gm)) for (const n of m[1].trim().split(/\s+/)) used.add(n);
     const own = new Set(decls(text.replace(/^\/\/#use .+$/gm, '')).flatMap(d => d.names));
     for (const [id, names] of Object.entries(VARIANT_NEEDS)) {

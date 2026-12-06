@@ -1,6 +1,4 @@
-//#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
-//#use panelPaint FADE FADECV panelFade panelSend panelPatch
-//#use sigMain
+//#use @panel
 // the story's own part of the main panel's signature (sigMain): '' (nothing beyond the chapter and its lines)
 const sigMainS = () => '';
 // explore mode in the main panel's signature: everything its panes show (drawn again only when this changes)

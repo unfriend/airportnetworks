@@ -1,5 +1,4 @@
-//#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
-//#use panelPaint FADE FADECV panelFade panelSend panelPatch
+//#use @panel -sigMain
 // (the title arc in teal, as the hand-written story drew it; the step counter's class teal and the path pane's steps in
 // VC.teal, the shared colour list's since v264)
 const XR_ARC_COL = 'teal';

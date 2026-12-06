@@ -1,5 +1,4 @@
-//#use head VC vfont cssColor rr wrapLines textBlock fitText fitTitle vButton swatch makePanel panelDepth panelTick
-//#use panelPaint FADE FADECV panelFade panelSend panelPatch
+//#use @panel -sigMain
 // the title arc magenta in a headset, as the hand-written story drew it (the shared VC has the shortest paths' violet)
 const XR_ARC_COL = 'magenta';
 //#use sigMain
