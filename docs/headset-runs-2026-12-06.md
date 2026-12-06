@@ -1,0 +1,185 @@
+# The headset runs of 6 December 2026
+
+What the Quest 3 on the bench measured on 6 December 2026, after the pages `docs/headset-runs-2026-12-03.md` (3 and 4
+December) and the figures kept in `docs/handover-2026-12-06.md` ("The records of these days", v284 to v288): the first
+run of the rooms plan on networks-v293, and the every-story runs on v291, v292 and v293. Nothing here was acted on after
+the runs: the owner asked for a hand-over ("please note everything down for someone else to take over"). What the
+numbers point to is the last part, and `docs/handover-2026-12-06.md` says what to do next.
+
+How it was run: the Quest 3 (`qt3r5nuh`) lying still in bench mode, nobody wearing it, AR at 120 Hz (8.33 ms a frame),
+the release named from the test place, jobs sent with `node tools/bench/bench.mjs`. Pictures are the left eye looking
+where the headset lies, and passthrough is black in them. Not seen at all: a worn headset, a second real device,
+controllers, comfort, sound. The job records stay on the test relay while it keeps them (`bench.mjs show <id>`,
+`bench.mjs pic <id>`); the tables below are copied from them.
+
+## 1. The rooms plan's first run (networks-v293, `node tools/bench/bench.mjs run rooms`)
+
+`bench/plans/rooms.json` as shipped in v293 (`tools/bench/SPEC.md` section 32), cut at its reload into two jobs; the
+second was sent by the cloud tool once the first was done and the reloaded headset asked again. The every-story jobs the
+headset had posted after the update were cancelled first, at the owner's word ("can yiou do the rooms plan before the
+every story run to speed things up?"). A `~` in the plan marks a soft step: its failure is recorded and the job goes on.
+
+**In short.** Everything that needs no alignment worked on the real Quest, first time: a bench room from the relay
+(201, its second member welcomed in 126 ms), the join from the shell's Stories screen, the cards hidden in the room with
+no story loaded, leaving, joining again, the kept copy and the marker for the reload, the reload, the boot's own rejoin
+held before `#benchEnter` (about 23 s from the reload to the welcome), the helper's press of Enter AR while joined and
+welcomed, the second member back in the kept room, leaving, cleaning, a second bench room joined from inside a story.
+After both jobs nothing of either room was on the device (`room clean` ok; `kept`, `listed`, `places`, `marker` all
+empty in every state).
+
+**What did not happen: the lone Quest does not align.** In a fresh relay room the headset stays in the room phase
+*calibrate* for as long as it is joined (`rstate: 'calibrate'`, `src: ''`, `aligned: false` in every state of both jobs;
+30 s waited three times). It has no shared space to line up by and nobody did the two-spot calibration. So its presence
+carries no head (`peer at`: *no presence with a head from the headset in 10 s*), no circle could be written at it, and
+every circle step failed softly: the hello circle and the hand-over to its story, walking out, both *All stories*
+circles, the airports circle, the first headset's own arc. Picture 1 of job 1 shows the card *Calibrate the room*; in job
+2's second room the guide read `open 1 on lined` with the menu open. This is the open point the design named
+(`docs/handover-2026-12-06.md`, R1, "The open point"); it is now decided: **the bench cannot see a circle until a job
+can calibrate the room by itself.**
+
+**The record R2 will be compared with** (job 2, steps 1 to 3: Enter AR pressed on the start page by the helper while
+the page was joined and welcomed): `story: 'airports'`, `home: 'hosted'`, `joinHow: 'auto'`, `pressJoined: true`,
+`pressWelcomed: true`, `away: true`, `shown: false`. That is today's invisible carrier: the first story loaded behind
+the room. After R2 the same three steps should read `story: ''`, `home: 'bare'`.
+
+**The pictures** (three a job, 640 x 670, 5 to 8 KB each): black passthrough, the bench's ray as a thin line, an orange
+strip low on the right, and in job 1's first picture the *Calibrate the room* card. Nothing of a story in any of them,
+as the states say. `node tools/bench/bench.mjs pic 20261206-121917-45q8` and `pic 20261206-122234-2jep` fetch them.
+
+### Job 1 of 2 (`20261206-121917-45q8`): the Stories screen, a join, the circles, keep and reload
+
+- State: **done**; 28 steps; asked 2026-12-06 12:19:17 UTC, taken 0.6 s later by qt3r5nuh, ended after 172.7 s
+- Expected packages: airports 6108f7e4
+- headset, Quest 3, OculusBrowser/158.0.0.21.14.1127498738; release networks-v293 (served networks-v293); AR at 120 Hz, eye 1680 x 1760; battery 82+ %
+- Settings: fps true, hz 120, auto false, rateStep first, sharp layer, walk true, scale auto, fov auto, body false, occl depth, bodies true, labels face, cards fixed, free true, subs false, occlSmooth true
+- View: AS IS (asked) (the headset lay at -0.1 m, pitch -17, roll 1.6 degrees)
+- VrApi over the whole job: 120.2 frames a second (lowest 109), 139 stale frames, CPU 33 %, GPU 37 %, 40 C
+
+| # | cmd | ok | s | figures | error |
+|---|---:|---:|---:|---:|---:|
+| 1 | report | yes | 0.0 | networks-v293 AR 120 Hz airports story battery 82+ | - |
+| 2 | room (the shell's Stories screen, no story) | yes | 0.0 | room home | - |
+| 3 | room | yes | 0.0 | room wait, until idle, 0 ms; story -, home bare, joined no, welcomed no, aligned no, at -, away no, cards no, same session yes | - |
+| 4 | room (before: the Stories screen, outside a room) | yes | 0.0 | room state; story -, home bare, joined no, welcomed no, aligned no, at -, away no, cards no, same session yes | - |
+| 5 | peer (a bench room from the relay, its second member in the page) | yes | 0.3 | peer make, relay 201, welcomed in 126 ms, 1 members | - |
+| 6 | room (join from the Stories screen) | yes | 0.0 | room join, relay connecting; story -, home bare, joined yes via relay, welcomed no, aligned no, at -, away yes, cards no, same session yes | - |
+| 7 | room | yes | 0.0 | room wait, until welcomed, 0 ms; story -, home bare, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | - |
+| 8 | room (in the room the cards hide, no story loaded) | yes | 0.0 | room check; story -, home bare, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | - |
+| 9 | pic (the Stories screen in a room) | yes | 4.8 | picture 1: 640 x 670, 8 KB | - |
+| 10 | room | yes | 0.0 | room leave; story -, home bare, joined no, welcomed no, aligned no, at -, away no, cards no, same session yes | - |
+| 11 | room (left: the cards come back at once) | yes | 0.0 | room check; story -, home bare, joined no, welcomed no, aligned no, at -, away no, cards no, same session yes | - |
+| 12 | room (join again from the Stories screen) | yes | 0.0 | room join, relay connecting; story -, home bare, joined yes via relay, welcomed no, aligned no, at -, away yes, cards no, same session yes | - |
+| 13 | room | yes | 0.0 | room wait, until welcomed, 0 ms; story -, home bare, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | - |
+| 14 | room (a lone Quest aligns in a fresh relay room) | NO | 30.1 | room wait, until aligned, 30068 ms; story -, home bare, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | room wait aligned: not so after 30 s |
+| 15 | peer (a circle of hello written at the head) | NO | 10.0 | peer  | no presence with a head from the headset in 10 s |
+| 16 | room | NO | 60.1 | room wait, until story, 60057 ms; story -, home bare, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | room wait story: not so after 60 s |
+| 17 | room (the hand-over from the Stories screen keeps the session) | NO | 0.0 | room check; story -, home bare, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes; DIFFERS: story: wanted "hello", saw ""; mine: wanted "b1", saw ""; home: wanted "hosted", saw "bare" | room check: story: wanted "hello", saw ""; mine: wanted "b1", saw ""; home: wanted "hosted", saw "bare" |
+| 18 | pic (hello at its circle) | yes | 4.8 | picture 2: 640 x 670, 5 KB | - |
+| 19 | peer (walking out: the circle moved 3 m away) | NO | 0.0 | peer  | no circle b1 in the room |
+| 20 | wait | yes | 3.0 | 3 s | - |
+| 21 | room (walking out keeps the story) | NO | 0.0 | room check; story -, home bare, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes; DIFFERS: story: wanted "hello", saw ""; mine: wanted "b1", saw ""; away: wanted false, saw true | room check: story: wanted "hello", saw ""; mine: wanted "b1", saw ""; away: wanted false, saw true |
+| 22 | peer (an All stories circle at the head) | NO | 10.0 | peer  | no presence with a head from the headset in 10 s |
+| 23 | room | NO | 30.1 | room wait, until cards, 30066 ms; story -, home bare, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | room wait cards: not so after 30 s |
+| 24 | pic (the All stories cards) | yes | 4.9 | picture 3: 640 x 670, 5 KB | - |
+| 25 | peer | yes | 0.0 | peer clear | - |
+| 26 | room (nothing of the bench room kept on the device while it is joined) | yes | 0.0 | room check; story -, home bare, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | - |
+| 27 | room (left as by a reload, kept for the rejoin, the Stories screen up) | yes | 0.0 | room keep, until welcomed | - |
+| 28 | reload | yes | 0.0 | - | - |
+
+### Job 2 of 2 (`20261206-122234-2jep`): after the reload, Enter AR in the room, a second room from inside a story
+
+- State: **done**; 32 steps; asked 2026-12-06 12:22:34 UTC, taken 0.7 s later by qt3r5nuh, ended after 299.4 s
+- Expected packages: airports 6108f7e4
+- headset, Quest 3, OculusBrowser/158.0.0.21.14.1127498738; release networks-v293 (served networks-v293); AR at 120 Hz, eye 1680 x 1760; battery 82+ %
+- Settings: fps true, hz 120, auto false, rateStep first, sharp layer, walk true, scale auto, fov auto, body false, occl depth, bodies true, labels face, cards fixed, free true, subs false, occlSmooth true
+- View: AS IS (asked) (the headset lay at -0.1 m, pitch -17.1, roll 1.6 degrees; the scene 1.25 m away, bearing 14.2, elevation 7 degrees, scale 0.29; its frame 0 m away, bearing 0, elevation 0, turned -0.5 degrees)
+- VrApi over the whole job: 120.3 frames a second (lowest 108), 265 stale frames, CPU 33 %, GPU 38 %, 40 C
+
+| # | cmd | ok | s | figures | error |
+|---|---:|---:|---:|---:|---:|
+| 1 | room (the shell idle after Enter AR from the start page) | yes | 0.0 | room wait, until idle, 0 ms; story airports, home hosted, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | - |
+| 2 | room (Enter from the start page in the room (today: the first story, home hosted)) | yes | 0.0 | room state; story airports, home hosted, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | - |
+| 3 | room (the boot rejoined, and Enter was pressed while joined) | yes | 0.0 | room check; story airports, home hosted, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | - |
+| 4 | pic (after Enter from the start page in the room) | yes | 4.8 | picture 1: 640 x 670, 5 KB | - |
+| 5 | peer (the second member back in the kept room) | yes | 0.1 | peer again, welcomed in 89 ms, 2 members, headset present | - |
+| 6 | room (aligned after the reload) | NO | 30.1 | room wait, until aligned, 30083 ms; story airports, home hosted, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | room wait aligned: not so after 30 s |
+| 7 | room (away from every circle (no first-headset arc)) | yes | 0.0 | room check; story airports, home hosted, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | - |
+| 8 | pic (away from every circle) | yes | 4.8 | picture 2: 640 x 670, 5 KB | - |
+| 9 | peer (an All stories circle at the head) | NO | 10.0 | peer  | no presence with a head from the headset in 10 s |
+| 10 | room | NO | 30.1 | room wait, until cards, 30087 ms; story airports, home hosted, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | room wait cards: not so after 30 s |
+| 11 | room (All stories in the session begun on the start page (today: home hosted)) | yes | 0.0 | room state; story airports, home hosted, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | - |
+| 12 | pic (the All stories cards) | yes | 4.8 | picture 3: 640 x 670, 5 KB | - |
+| 13 | peer (a circle of airports at the head) | NO | 10.0 | peer  | no presence with a head from the headset in 10 s |
+| 14 | peer | NO | 0.0 | peer  | no circle a2 in the room |
+| 15 | room (the first story's circle (today: loaded already)) | NO | 60.0 | room wait, until story, 60041 ms; story airports, home hosted, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | room wait story: not so after 60 s |
+| 16 | room | NO | 0.0 | room check; story airports, home hosted, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes; DIFFERS: mine: wanted "c1", saw "" | room check: mine: wanted "c1", saw "" |
+| 17 | room | yes | 0.0 | room leave; story airports, home hosted, joined no, welcomed no, aligned no, at -, away no, cards no, same session yes | - |
+| 18 | peer (the relay's members: the headset left) | yes | 0.0 | peer seen, headset gone | - |
+| 19 | room | yes | 0.2 | room clean | - |
+| 20 | open | yes | 0.3 | airports 6108f7e4: load - ms, build 354 ms (already open) | - |
+| 21 | room | yes | 0.0 | room wait, until idle, 0 ms; story airports, home hosted, joined no, welcomed no, aligned no, at -, away no, cards no, same session yes | - |
+| 22 | peer (a second bench room) | yes | 0.2 | peer make, relay 201, welcomed in 86 ms, 1 members | - |
+| 23 | room (join from inside a story) | yes | 0.0 | room join, relay connecting; story airports, home hosted, joined yes via relay, welcomed no, aligned no, at -, away yes, cards no, same session yes | - |
+| 24 | room | yes | 0.0 | room wait, until welcomed, 0 ms; story airports, home hosted, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | - |
+| 25 | room | NO | 30.1 | room wait, until aligned, 30078 ms; story airports, home hosted, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | room wait aligned: not so after 30 s |
+| 26 | room (the first headset's All arc, by itself (or its two-spot guide: see guide)) | NO | 30.1 | room wait, until cards, 30072 ms; story airports, home hosted, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | room wait cards: not so after 30 s |
+| 27 | room | NO | 0.0 | room check; story airports, home hosted, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes; DIFFERS: allHere: wanted true, saw false | room check: allHere: wanted true, saw false |
+| 28 | peer (the arc becomes a circle of hello) | NO | 10.0 | peer  | no presence with a head from the headset in 10 s |
+| 29 | room | NO | 60.0 | room wait, until story, 60045 ms; story airports, home hosted, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes | room wait story: not so after 60 s |
+| 30 | room | NO | 0.0 | room check; story airports, home hosted, joined yes via relay, welcomed yes, aligned no, at -, away yes, cards no, same session yes; DIFFERS: story: wanted "hello", saw "airports" | room check: story: wanted "hello", saw "airports" |
+| 31 | room | yes | 0.0 | room leave; story airports, home hosted, joined no, welcomed no, aligned no, at -, away no, cards no, same session yes | - |
+| 32 | room | yes | 0.2 | room clean | - |
+
+## 2. The every-story runs on v291, v292 and v293
+
+The plan `bench/plans/dev.json`: every story opened, a chapter measured after 2 s and its start played through, 43
+measuring steps. The headset posts it by itself after an update; `node tools/bench/bench.mjs run dev` sends the same from
+the cloud. A step is past a threshold at script +0.3 ms, mean frame +0.5 ms or GPU busy +8 points against the release
+before.
+
+- **v291** (one panel-update code), two runs: 43 steps, none failed, mean frame times unchanged against v290. Script
+  time read 0.05 ms higher in all 43 steps in both runs. Nothing in the changed code runs every frame, so it was taken as
+  the headset's drift, unproven.
+- **v292** (the landing package gone): 43 steps, none failed. Mean frame time within +0.09 and -0.12 ms of v291; script
+  time mostly a little lower again (-0.14 to +0.06 ms), which settles v291's rise as drift; GPU busy within 2 points.
+- **v293** (rooms on the bench): the run was sent from the cloud after the rooms plan and had not ended when this page
+  was first written.
+
+**Opening times** (ms, load / build as the bench reports them for the first opening of each story in a run). Two runs
+of one version differ by about half a second in several stories, so one run against one run says little:
+
+| story | v291, first run | v291, second run | v292 |
+|---|---:|---:|---:|
+| cdk5 | 689 / 274 | 811 / 413 | 724 / 368 |
+| airports | 527 / 313 | 531 / 314 | 699 / 432 |
+| lbi | 2724 / 2386 | 2255 / 1902 | 3395 / 3003 |
+| nmd | 1521 / 1190 | 2031 / 1610 | 2131 / 1695 |
+| endo | 1971 / 1594 | 2685 / 2271 | 2637 / 2224 |
+| pet | 1975 / 1581 | 2206 / 1896 | 2269 / 1860 |
+| micro | 1791 / 1444 | 2366 / 1967 | 2285 / 1907 |
+| ovary | 1259 / 953 | 1685 / 1347 | 1376 / 1137 |
+| qubits | 520 / 196 | 639 / 347 | 619 / 336 |
+| mutation | 516 / 262 | 705 / 430 | 688 / 393 |
+| topo | 1029 / 660 | 1279 / 920 | 1346 / 930 |
+| pass | 1131 / 829 | 1537 / 1235 | 1577 / 1272 |
+| soil | 1053 / 694 | 1341 / 1018 | 1431 / 1070 |
+| exposome | 1987 / 1345 | 2530 / 1774 | 2412 / 1740 |
+| proteins | 295 / 117 | 428 / 207 | 433 / 212 |
+| spatial | 460 / 212 | 425 / 184 | 456 / 214 |
+| crowds | 517 / 241 | 515 / 262 | 521 / 241 |
+| studio | 382 / - | 388 / - | 1034 / - |
+| ppicell | 2721 / 2015 | 2944 / 2192 | 2942 / 2214 |
+| flock | 445 / 202 | 524 / 345 | 529 / 347 |
+| robots | 600 / 331 | 912 / 670 | 987 / 701 |
+| tutorial | 456 / 107 | 465 / 148 | 511 / 137 |
+
+## What the numbers point to (not done)
+
+- **A bench job must be able to calibrate the room.** Until then the rooms plan shows joins, leaves, the reload and the
+  press of Enter AR, and no circle. `docs/handover-2026-12-06.md`, "What to do next", step 2, says where to start.
+- **R2 can be built against the record above** (part 1, "The record R2 will be compared with"): its smallest proof on the
+  Quest, the press of Enter AR in a room, needs no alignment.
+- **The reload path is quick enough to test routinely:** about 23 s from the reload to the room's welcome, both jobs
+  together under eight minutes.
+- **Opening times need several runs before one is called slower.** The two readings that stood out on v292 (the tour
+  3,395 ms, the studio 1,034 ms) are in the table with the run after it.
