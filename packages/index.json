@@ -756,6 +756,30 @@
       }
     },
     {
+      "key": "drawlab",
+      "api": 1,
+      "version": "0.1.0",
+      "title": "Draw lab",
+      "kick": "Measuring",
+      "col": "#8fc7ff",
+      "desc": "A scene for each kind of drawing the stories do, with a ladder of counts in each, for the headset bench to measure.",
+      "len": "Story 0:08",
+      "aria": "Interactive 3D test: balls, molecules, labels, meshes, lines, points and picture points drawn at rising counts",
+      "thing": "test bench",
+      "authors": "The app's authors",
+      "life": false,
+      "list": "hidden",
+      "needs": 299,
+      "engine": 1,
+      "fp": "b1d3c19e5dc8d588",
+      "bytes": 2153204,
+      "files": {
+        "data/page.ktx2": "d4d39cd7b1b76871",
+        "main.js": "12bfad2e01c3a571",
+        "story.json": "f6bd29db415dabee"
+      }
+    },
+    {
       "key": "hello",
       "api": 1,
       "version": "1.0.0",

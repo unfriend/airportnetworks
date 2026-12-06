@@ -1,32 +1,33 @@
 # The built stories (tour, muscle, endotype, PET, microanatomy, ovary, qubits, mutation, tissue topology, soil, CDK5, pass, flock, robots, tutorial, design room)
 
 <!-- toc (tools/docs/toc.mjs) -->
-- 37: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (13.3 KB)
-- 160: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (17.5 KB)
-- 316: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
-- 356: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
-- 428: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
-- 450: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
-- 498: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
-- 521: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
-- 568: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
-- 598: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
-- 646: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
-- 710: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
-- 782: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
-- 885: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
-- 971: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
-- 1054: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
-- 1122: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
-- 1172: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
-- 1226: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
-- 1300: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
-- 1354: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
-- 1381: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
-- 1454: The design room (`stories/design.js`) is built the same way (5.2 KB)
-- 1505: A free head (v280 to v282) (3.8 KB)
-- 1542: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
-- 1778: From CLAUDE.md (6.4 KB)
+- 38: Stories moved into packages (v185 robots; v186 qubits, mutation, flock, tutorial, endo, pet, ovary, soil; v187 micro, topo, nmd, lbi, pass) (13.3 KB)
+- 161: Shared engine parts (`tools/engine/`, step 1 of the packages plan, 19 November 2026) (17.5 KB)
+- 317: The tour (`packages/lbi/main.js`) is built from sets (2.8 KB)
+- 357: The muscle story (`packages/nmd/main.js`) is built the same way (5.6 KB)
+- 429: The endotype story (`packages/endo/`, a story package since v186) is built the same way (1.9 KB)
+- 451: The PET story (`packages/pet/`, a story package since v186) is built the same way (4.9 KB)
+- 499: The microanatomy story (`packages/micro/main.js`) is built the same way (2.1 KB)
+- 522: The aging ovary story (`packages/ovary/`, a story package since v186) is built the same way (4.6 KB)
+- 569: The qubits story (`packages/qubits/`, a story package since v186) is built the same way (2.8 KB)
+- 599: The mutation machine (`packages/mutation/`, a story package since v186) is built the same way (4.9 KB)
+- 647: The shape of tissue (`packages/topo/main.js`) is built the same way (6.3 KB)
+- 711: The soil story (`packages/soil/`, a story package since v186) is built the same way (7.3 KB)
+- 783: The CDK5 story (`packages/cdk5/`, a story package since v189) is built the same way (11.5 KB)
+- 886: The pass story (`packages/pass/main.js`) is built the same way (9.2 KB)
+- 972: The flock (`packages/flock/`, a story package since v186) is built the same way (5.9 KB)
+- 1055: The robot gang (`packages/robots/`, a story package since v185) is built the same way (5.2 KB)
+- 1123: The tutorial (`packages/tutorial/`, a story package since v186) is built the same way (5.1 KB)
+- 1173: Back into the cell (`packages/ppicell/`, a story package) is built the same way (5.7 KB)
+- 1227: Invisible threads, the exposome story (`packages/exposome/`, a story package on the Experiments set) is built the same way (8.1 KB)
+- 1301: Protein crowds (`packages/crowds/`, a test bed on the Experiments set) (5.8 KB)
+- 1355: One thread (`packages/zoom/`, a story package on the Experiments set) (2.5 KB)
+- 1382: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
+- 1455: Draw lab (`packages/drawlab/`, a hidden test bench) (3.5 KB)
+- 1490: The design room (`stories/design.js`) is built the same way (5.2 KB)
+- 1541: A free head (v280 to v282) (3.8 KB)
+- 1578: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (26.1 KB)
+- 1814: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1450,6 +1451,41 @@ builds and the tests are its `README.md`.
   now draw the same picture a cheaper way (the ground's octaves of weight 0 skipped, the dome's branch only where it
   shows, the spools' normal map from the vertex stage). Table, jobs and what is left: `docs/dive-look/README.md`, "The
   frame-time round"; the switches one at a time: `docs/headset-runs-2026-12-03.md`.
+
+## Draw lab (`packages/drawlab/`, a hidden test bench)
+
+*Draw lab* (kick *Measuring*, `list: "hidden"`: opened by `#drawlab`, `HOST.go('drawlab')`, the Stories screen in
+developer mode or the bench; `needs` 299, no `order`; step 4 of `docs/plan-2026-12-06.md`, slice P1-2, 6 December 2026):
+one scene for each kind of drawing, each with a ladder of counts, measured on the headset by the plan
+`bench/plans/drawlab.json` (about 17 minutes, one job, by hand only: `node tools/bench/bench.mjs run
+bench/plans/drawlab.json`; written from the ladders by `src/plan.mjs`, `--check`). Its numbers are meant for the shared drawing parts' defaults (step 10) and the drawing rules
+(step 5). Its brief is `src/SPEC.md`; the scenes, ladders, the picture page and what the bench cannot show `src/README.md`.
+
+- Scenes (`src/sets/`, `LAB.LADDER`): balls (10k to 400k: instanced spheres of 20 or 80 triangles, ppicell's impostors),
+  molecules far, middle and near (ppicell's crowd: coarse balls, its `.mol` models at level 2 and 0, fetched from
+  ppicell's package), labels (10 to 200: a sprite each or one draw), meshes (10 to 200: each its own, merged, instanced),
+  lines (1k to 60k: 1-pixel lines or ribbons, added up or opaque), points (1k to 100k: glow or discs, three sizes, one
+  the discs as large as the glow), picture points (1k to 30k: a page each up to 8,192, KTX2 ETC1S or uncompressed RGBA,
+  two sizes, the level from the pixels as `NETD` takes it or one a point). Every count control starts with *None* (the
+  baseline; the default stays the first rung). Each scene fills a ball of radius 1, 1.2 m across in a headset (`xrSize`).
+  A rung only changes what is drawn of buffers built at the top rung during the load (`prep`, a 25 ms slice a step);
+  only the picture way on show holds pages, sent to the card a page a frame before any measure.
+- Build: `src/build.mjs` pastes ppicell's `structs.js`, `balls.js` and `crowd.js` (cut before `SETS.crowd`) as Protein
+  crowds does, and its models' titles and credits (`MOL_INFO`); rebuild after a change to any of them. The picture page
+  `data/page.ktx2` (2.0 MB) is made by `src/page.mjs` from a seed (`--check`, about 35 s); its test `src/test-lab.mjs`
+  checks the ladders, layouts and the plan's steps.
+- The scene is a control (`scene`, first in every scene's `ctlsOf`), so the bench's `ctl` step switches scenes;
+  `collab.state()` is `{ v, tab, scene, ctl: { <scene>: { n, <way>... } } }`. Every param but the fades jumps (`STEP`);
+  explore mode does not sway. Each scene adds an unseen object whose bounding sphere is its ball (`LAB.extent`), so the
+  bench's near and inside views find it (the near view puts the head inside the ball, 0.42 m from its middle). A hidden
+  control `ready` (never on a pane or in the shared state) has its one option `yes` only while the scene draws what is
+  asked (pictures all on the card, models in): the plan sets it before each picture-point measure, so a measure of
+  stand-in discs shows as a failed step. Hidden objects skip three.js's matrix walk (`LAB.lean`).
+- `node tools/packages/check.mjs packages/drawlab --load` fails at the shell's `HOST.openPicker` (`focus` of null): the
+  check's index holds only the hidden package, so its Stories screen has no card; a hidden copy of hello fails the same
+  way and a copy of drawlab on the Experiments set passes (6 December 2026). A copy of `check.mjs` whose hidden branch
+  opens the package by its address (`#<key>&t=0`, as a person does) instead of a page with no story passes it whole; that
+  or a null guard in `index.html` is for a release to choose.
 
 ## The design room (`stories/design.js`) is built the same way
 

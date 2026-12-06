@@ -40,6 +40,7 @@ and its authors: `docs/agents/stories.md` and `docs/data-and-permissions.md`.
 | `crowds` | Protein crowds | built | Experiments; reads ppicell's `structs.js`, `balls.js`, `crowd.js` |
 | `zoom` | One thread | built | Experiments; one zoom from the Earth to a gene; pastes lbi's `web.js`, `body.js`, `atp.js`, micro's `organs.js`, ppicell's cell and data |
 | `dive` | All the way in | built | Experiments; one unbroken zoom from the Earth to the double helix, a scale always on screen; pastes lbi's `web.js`, micro's `organs.js`, zoom's `nucleus.js` |
+| `drawlab` | Draw lab | built | hidden (`#drawlab`, developer mode, the bench): one scene per kind of drawing with count ladders; reads ppicell's `structs.js`, `balls.js`, `crowd.js` and its models; plan `bench/plans/drawlab.json` (`src/plan.mjs`) |
 | `cellstress`, `hello` | Cell stress test, the example package | built | Experiments |
 
 Besides the stories there is one page that is not a story (`STORY_EXTRA` in `stories/list.js`, on no Stories
@@ -284,7 +285,8 @@ of step).
   (pet, micro, ovary, topo), `tissue.js` (micro), `web.js` (soil), `packages/micro/src/sets/organs.js` (pet,
   micro, topo), `packages/nmd/src/sets/motor.js` and `data.js` (endo), `packages/topo/src/sets/look.js` (soil,
   cdk5), `packages/airports/src/sets/model.js` and `packages/spatial/src/sets/model.js` (pass; each also its own story), airports' model.js and
-  `packages/ppicell/src/sets/cell.js` (exposome), its `structs.js`, `balls.js` and `crowd.js` (crowds; `balls.js` also cdk5);
+  `packages/ppicell/src/sets/cell.js` (exposome), its `structs.js`, `balls.js` and `crowd.js` (crowds and drawlab; `balls.js` also cdk5;
+  after a change to drawlab's ladders or ways in `sets/lab.js`, `node packages/drawlab/src/plan.mjs`);
   zoom pastes lbi's `web.js`, `body.js`, `atp.js`, micro's `organs.js` and ppicell's `data.js`, `pdata.js`, `sides.js`, `psides.js`,
   `pnet.js`, `pathways.js`, `cell.js`; dive pastes lbi's `web.js`, micro's `organs.js` and zoom's `nucleus.js`. `all.mjs`
   builds every package with a `src/build.mjs` (those with an `order` first, then the rest: crowds, cellstress, hello,
