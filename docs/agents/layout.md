@@ -303,10 +303,10 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   writes `engine.js`, `--check`; `packed()` gives the parts and the kit to Node tools), `story.mjs` (the first batch:
   the end every story's build shares, `build({ src, sets })`: writes `main.js` in the form `story.json`'s `engine` asks,
   `--check` with the proof, `--full`; slice P1-4: `--sets`, the set program `setProgram()` for the set harness, with
-  `setParts()`, `setNames()`, `refs()`), `harness.html` and `shot.mjs` (slice P1-4: the set harness, one set of any built
-  story drawn by itself from its set program, `packages/<key>/src/shots/set-program.js`; `shot.mjs` takes the pictures
-  headless; `SPEC.md`, "The set harness"), `hooks.mjs` (slice S1: what each story fills, states and hears; the lists `HOOKS`,
-  `STATED`, `TODO`, `OWN`; `--check`, run by `all.mjs --check`), `groups.mjs` (slice P1-3: the part groups a story's
+  `setParts()`, `setList()`, `refs()`; `--sets --list` lists the sets), `harness.html` and `shot.mjs` (slice P1-4: the
+  set harness, one set of any built story drawn by itself from its set program, `packages/<key>/src/shots/set-program.js`;
+  `shot.mjs` takes the pictures headless; `SPEC.md`, "The set harness"), `hooks.mjs` (slice S1: what each story fills,
+  states and hears; the lists `HOOKS`, `STATED`, `TODO`, `OWN`; `--check`, run by `all.mjs --check`), `groups.mjs` (slice P1-3: the part groups a story's
   engine file names as `//#use @xr`, `-name` dropping one, resolved by the story build into plain `//#use` lines; the
   default engine files of `defaults/`, today `e5_xr.js`, for a story without its own; the duplicate-name check; run alone
   it lists the groups and who names each, `@xr` a group's lines), `test-groups.mjs` (its test), `defaults/` (the default

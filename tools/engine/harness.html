@@ -21,9 +21,12 @@ canvas { display: block; }
 // key       the story (its program: packages/<key>/src/shots/set-program.js, or program=<address>)
 // set       the set, or several in one frame (set=field,net: the first's params win where two name one; cam= names a view
 //           of any, the first's first); none: the story's sets are listed
-// p         params as name:value,... over the sets' own defaults (<set>_a, the fade, is 1 unless given); params={json} too
+// p         params as name:value,... over the sets' own defaults (<set>_a, the fade, is 1 unless given), numbers only;
+//           params={json} too, any values. A name no set declares and none reads in the first frames is refused (no
+//           picture), its sets' params listed; one a set reads without declaring it is taken
 // t         story time in seconds (default 0); anim=1 runs it on in real time
-// cam       a view the set names (default: its cam.default), or six numbers az,el,dist,tx,ty,tz (degrees, set units)
+// cam       a view the set names (default: its cam.default), or six numbers az,el,dist,tx,ty,tz (degrees, set units); a
+//           view it does not name stops the page with the views it has
 // fov, near, far   the camera (32, 0.01, 200: the story harnesses'; the flock's 60, 0.05, 3000)
 // build     finish (default: the set's finish(), where the story harnesses call it), slices (the engine's way for a set
 //           hidden while it builds: early(30) a frame, then idle(dt, ms) a frame within the build budget, ms = clamp(dt *
@@ -38,7 +41,10 @@ canvas { display: block; }
 // labels=0, info=0   no labels, no line of numbers; bg=040912 the clear colour
 // The program runs inside the story's own HOST.register function, so a set sees the story's names; what it reads of the
 // engine beyond the parts (GL.renderer, GL.camera, GL.scene, GL.sets; XR off) stands in here, as the story harnesses did.
-// window.__ready (the third frame drawn), __stats, __errors, __list (the sets, when none is asked), __pixels() (one more
+// A number, a value or a set the address gets wrong stops the page with its error (in words; "did you mean" where a name
+// is a letter or two off), and a frame that throws ends it with its error, so a script never waits for a picture in vain.
+// window.__ready (the third frame drawn), __stats, __errors, __notes (the numbers still changing frame to frame with the
+// time standing still: a set building in update), __list (the sets, when none is asked), __pixels() (one more
 // frame drawn now and its pixels read: { w, h, data } in base64, rows from the bottom), __program (SETS, K, peek(src)),
 // __gl (renderer, scene, camera, S).
 var Q = new URLSearchParams(location.search);
@@ -59,7 +65,7 @@ HOST.needBodies = () => {
   }
   return HOST.bodiesLoad;
 };
-window.__errors = [];
+window.__errors = []; window.__notes = [];
 window.addEventListener('error', e => window.__errors.push(String(e.message)));
 window.addEventListener('unhandledrejection', e => window.__errors.push('unhandled rejection: ' + String(e.reason && (e.reason.stack || e.reason.message) || e.reason)));
 if (!/^[a-z][a-z0-9-]{1,30}$/.test(Q.get('key') || '')) document.write('<p style="color:#e7eef8;font:14px sans-serif;margin:12px">Give the story: tools/engine/harness.html?key=&lt;key&gt;&amp;set=&lt;set&gt; (and write its set program first: node packages/&lt;key&gt;/src/build.mjs --sets).</p>');
@@ -80,13 +86,38 @@ if (!keys.length) {   // no set asked: the story's sets
   el.textContent = `The sets of ${key} (set=<name>):\n` + window.__list.map(s => '  ' + s.set + (s.prep ? '   (prep)' : '')).join('\n');
   document.body.appendChild(el); window.__ready = true; return;
 }
-for (const k of keys) if (typeof SETS[k] !== 'function') { window.__errors.push(`${key} has no set ${k} (its sets: ${Object.keys(SETS).join(' ')})`); window.__ready = true; return; }
-const W = innerWidth, H = innerHeight, num = (n, d) => (Q.get(n) !== null && Q.get(n) !== '' ? +Q.get(n) : d);
+// (a name a letter or two off, or the start of one: said with the refusal)
+const lev = (a, b) => { let r = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(r[j] + 1, q[j - 1] + 1, r[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); r = q; } return r[b.length]; };
+const like = (n, all) => all.filter(x => x !== n && (x.startsWith(n) || n.startsWith(x) || lev(x, n) <= 2));
+for (const k of keys) if (typeof SETS[k] !== 'function') {
+  const m = like(k, Object.keys(SETS));
+  window.__errors.push(`${key} has no set ${k} (its sets: ${Object.keys(SETS).join(' ')}${m.length ? `; did you mean ${m.join(' or ')}?` : ''})`); window.__ready = true; return;
+}
+// the address's numbers and values, checked before anything is built: a wrong one stops here, said in words
+const bad = [], W = innerWidth, H = innerHeight;
+const num = (n, d, ok = () => true, say = 'a number') => { const v = Q.get(n); if (v === null || v === '') return d; const x = +v; if (!Number.isFinite(x) || !ok(x)) { bad.push(`${n}=${v}: not ${say}`); return d; } return x; };
+const t0Q = num('t', 0), fovQ = num('fov', 32, x => x > 0 && x < 180, 'a field of view in degrees (above 0, below 180)'), nearQ = num('near', 0.01, x => x > 0, 'a distance above 0');
+const farQ = num('far', 200, x => x > nearQ, 'a distance beyond near'), simQ = num('sim', 0, x => x >= 0, 'seconds (0 or more)');
+const given = {};   // p= and params=: the params asked, checked against the sets' own once they are made
+for (const kv of (Q.get('p') || '').split(',').filter(Boolean)) {
+  const i = kv.indexOf(':'), n = kv.slice(0, i), v = kv.slice(i + 1), x = +v;
+  if (i < 1) bad.push(`p=${kv}: give name:value`); else if (!Number.isFinite(x) || String(v).trim() === '') bad.push(`p=${kv}: ${v} is not a number (other values go in params={json})`); else given[n] = x;
+}
+if (Q.get('params')) {
+  let J = null;
+  try { J = JSON.parse(Q.get('params')); } catch (e) { bad.push(`params: not JSON (${e.message})`); }
+  if (J !== null && (typeof J !== 'object' || Array.isArray(J))) bad.push('params: a JSON object of params, as {"ring_rw":0.05}'); else if (J) Object.assign(given, J);
+}
+const seeQ = Q.get('see') === 'cam' ? 'cam' : Q.get('see') ? Q.get('see').split(',').map(Number) : null;
+if (Array.isArray(seeQ) && (seeQ.length !== 3 || !seeQ.every(Number.isFinite))) bad.push(`see=${Q.get('see')}: cam, or three numbers x,y,z`);
+if (Q.get('bg') && !/^[0-9a-f]{6}$/i.test(Q.get('bg'))) bad.push(`bg=${Q.get('bg')}: a colour as six hex digits, as 040912`);
+if (Q.get('build') && !['finish', 'slices', 'none'].includes(Q.get('build'))) bad.push(`build=${Q.get('build')}: finish, slices or none`);
+if (bad.length) { window.__errors.push(...bad); window.__ready = true; return; }
 const renderer = HOST.renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(1); renderer.setSize(W, H);
 document.body.appendChild(renderer.domElement);
 renderer.setClearColor(parseInt(Q.get('bg') || '040912', 16), 1);
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(num('fov', 32), W / H, num('near', 0.01), num('far', 200));
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(fovQ, W / H, nearQ, farQ);
 scene.add(camera);
 scene.add(new THREE.HemisphereLight(0xdde8ff, 0x1a2233, 0.85));
 const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(-0.5, 0.6, 1); camera.add(sun);
@@ -125,12 +156,26 @@ const buildMs = performance.now() - t0;
 const S = {};
 for (const k of keys.slice().reverse()) Object.assign(S, GL.sets[k].params);
 for (const k of keys) if (S[k + '_a'] === undefined) S[k + '_a'] = 1;
-for (const kv of (Q.get('p') || '').split(',').filter(Boolean)) { const [n, v] = kv.split(':'); S[n] = parseFloat(v); }
-if (Q.get('params')) Object.assign(S, JSON.parse(Q.get('params')));
+const known = new Set(Object.keys(S));
+Object.assign(S, given);
+// (until the page is ready the sets are handed S through a proxy that notes each name they read: a name asked that no set
+// declares and none reads is refused then, with the params they have; one a set reads without declaring it is taken)
+const read = new Set();
+let readAll = false;
+const SP = new Proxy(S, {
+  get: (o, n) => { if (typeof n === 'string') read.add(n); return o[n]; },
+  has: (o, n) => { if (typeof n === 'string') read.add(n); return n in o; },
+  ownKeys: o => { readAll = true; return Reflect.ownKeys(o); },
+});
+const sOf = () => (window.__ready ? S : SP);
 // the camera: a view of a set by name (the first set's first), or six numbers
 const camQ = Q.get('cam'), named = camQ && keys.map(k => GL.sets[k].cam && GL.sets[k].cam[camQ]).find(Boolean), set0 = GL.sets[keys[0]];
 const camArr = camQ ? (named || camQ.split(',').map(Number)) : (set0.cam && set0.cam.default) || [0, 15, 3.6, 0, 0, 0];
-if (camArr.length < 6 || camArr.slice(0, 6).some(x => !Number.isFinite(x))) window.__errors.push(`cam=${camQ}: neither a view of ${keys.join(' or ')} (${keys.flatMap(k => Object.keys(GL.sets[k].cam || {})).join(' ')}) nor six numbers`);
+if (camArr.length < 6 || camArr.slice(0, 6).some(x => !Number.isFinite(x))) {
+  const views = keys.flatMap(k => Object.keys(GL.sets[k].cam || {})), m = like(camQ, views);
+  window.__errors.push(`cam=${camQ}: neither a view of ${keys.join(' or ')} (${views.join(' ') || 'none'}${m.length ? `; did you mean ${m.join(' or ')}?` : ''}) nor six numbers az,el,dist,tx,ty,tz`);
+  window.__ready = true; return;
+}
 function place(c) {
   const [az, el, d, tx, ty, tz] = c, A = az * Math.PI / 180, E = el * Math.PI / 180;
   camera.position.set(tx + d * Math.cos(E) * Math.sin(A), ty + d * Math.sin(E), tz + d * Math.cos(E) * Math.cos(A));
@@ -142,8 +187,8 @@ if (Q.get('info') === '0') info.style.display = 'none';
 const txt = L => (typeof L.text === 'function' ? L.text() : L.text);
 const labels = showLabels ? keys.flatMap(k => (GL.sets[k].labels || []).map(L => { const el = document.createElement('div'); el.className = 'l ' + (L.cls || ''); document.body.appendChild(el); return { L, el, h: '', st: GL.sets[k] }; })) : [];
 const anchor = (a, st) => (typeof a === 'function' ? a() : typeof a === 'string' ? (typeof st.anchors[a] === 'function' ? st.anchors[a]() : st.anchors[a]) : a);
-let t = num('t', 0), last = performance.now(), frames = 0, ms = 0, settled = 0;
-const v = new THREE.Vector3(), anim = !!Q.get('anim'), seeQ = Q.get('see') === 'cam' ? 'cam' : Q.get('see') ? Q.get('see').split(',').map(Number) : null;
+let t = t0Q, last = performance.now(), frames = 0, ms = 0, settled = 0, sig = '', sig0 = '', refused = false;
+const v = new THREE.Vector3(), anim = !!Q.get('anim');
 // call: code run once, the sets made and the params set (set: the first, sets: each by name, S, K, peek: an expression read
 // inside the program), as the pass story's harness; sim: the sets run that many seconds first, in steps of 1/60 s with the
 // time going on (a live simulation: the flock, the robots, the fish), as the robots' harness
@@ -151,7 +196,7 @@ const tell = s => { if (seeQ && s.see) s.see(seeQ === 'cam' ? s.group.worldToLoc
 if (Q.get('call')) new Function('set', 'sets', 'S', 'K', 'peek', Q.get('call'))(set0, GL.sets, S, K, P.peek);
 place(camArr);
 for (const k of keys) tell(GL.sets[k]);
-for (let n = Math.round(num('sim', 0) * 60), k = 0; k < n; k++) { for (const k of keys) GL.sets[k].update(S, t, 1 / 60); t += 1 / 60; }
+for (let n = Math.round(simQ * 60), k = 0; k < n; k++) { for (const k of keys) GL.sets[k].update(SP, t, 1 / 60); t += 1 / 60; }
 // one frame: the time, the camera, each set faded and (where it shows) updated, as the engine's updateSets, then drawn
 function draw(dt) {
   K.U.uTime.value = t;
@@ -163,19 +208,23 @@ function draw(dt) {
     const s = GL.sets[k], al = S[k + '_a'];
     s.setAlpha(al);
     tell(s);
-    if (k === keys[0] || al > 0.003) s.update(S, t, dt);   // (the first set always, as the story harnesses)
+    if (k === keys[0] || al > 0.003) s.update(sOf(), t, dt);   // (the first set always, as the story harnesses)
   }
   renderer.render(scene, camera);
   return performance.now() - a;
 }
+// a frame that throws (a label's text, an update) ends the page with its error, not a wait for the picture
 function frame(now) {
+  try { frame1(now); } catch (e) { window.__errors.push(String(e && (e.stack || e.message) || e)); window.__ready = true; }
+}
+function frame1(now) {
   // (the time stands still unless anim: a live simulation is given no time either, so the same address gives the same
   // picture; a set that is not live reads t alone)
   const dt = anim ? Math.min(0.1, Math.max(0, (now - last) / 1000)) : 0; last = now;
   t += dt;
   ms += draw(dt); frames++;
   for (const lb of labels) {
-    const { L, el } = lb, al = L.alpha ? L.alpha(S) : 1;
+    const { L, el } = lb, al = L.alpha ? L.alpha(sOf()) : 1;
     el.style.opacity = al;
     if (al <= 0) continue;
     const tx = txt(L), h = `<b>${tx[0]}</b>${tx[1] || ''}`;
@@ -186,11 +235,19 @@ function frame(now) {
   }
   const I = renderer.info.render;
   info.textContent = `${key}: ${keys.join('+')} · build ${buildMs.toFixed(0)} ms${buildFrames ? ` (${buildFrames} frames)` : ''} · ${I.calls} calls · ${I.triangles} tris · ${I.points} pts · ${I.lines} lines · t=${t.toFixed(2)}`;
-  window.__stats = { key, sets: keys, build: mode, buildMs, buildFrames, calls: I.calls, tris: I.triangles, pts: I.points, lns: I.lines, frameMs: ms / frames, t,
+  sig0 = sig; sig = `${I.calls} draws, ${I.triangles} triangles, ${I.points} points, ${I.lines} lines`;
+  if (!refused) window.__stats = { key, sets: keys, build: mode, buildMs, buildFrames, calls: I.calls, tris: I.triangles, pts: I.points, lns: I.lines, frameMs: ms / frames, t,
     params: Object.fromEntries(keys.map(k => [k, GL.sets[k].params])), cams: Object.fromEntries(keys.map(k => [k, Object.keys(GL.sets[k].cam || {})])) };
   // (ready after the third frame, and three more once a load the set asked of the shell has come: needBodies)
   settled = HOST.pending.size ? 0 : settled + 1;
-  if (frames >= 3 && settled >= 3) window.__ready = true;
+  if (frames >= 3 && settled >= 3 && !window.__ready) {
+    window.__ready = true;
+    // a param asked that no set declares and none read: refused (no picture), with the params they have
+    const odd = readAll ? [] : Object.keys(given).filter(n => !known.has(n) && !read.has(n));
+    if (odd.length) { refused = true; window.__stats = null; window.__errors.push(`${odd.join(', ')}: no param of ${keys.join(' or ')}, and ${keys.length > 1 ? 'none of them reads' : 'it does not read'} ${odd.length > 1 ? 'them' : 'it'} (${keys.length > 1 ? 'their' : 'its'} params: ${[...known].join(' ')})`); }
+    // the time standing still, the picture should too: a set still changing builds in update, over frames
+    if (!anim && sig !== sig0) window.__notes.push(`${keys.join('+')}: still changing from frame to frame with the time standing still (${sig0}, then ${sig}): a set that builds in update over many frames (crowds' crowd) shows only part of itself here; give it time with --sim <s> (sim=) or --anim <s>`);
+  }
   if (anim || !window.__ready) requestAnimationFrame(frame);
 }
 window.__gl = { renderer, scene, camera, S };

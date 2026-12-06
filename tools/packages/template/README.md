@@ -31,6 +31,14 @@ says how much a story can draw in a headset.
 
 5. Serve the app's folder (`npx http-server -p 8123 -c-1 .`) and open `http://127.0.0.1:8123/#<key>`. It now shows the
    template's set (points in a ball) in a two-chapter story.
+6. One set by itself, in a picture, without the story (the set harness; Playwright with Chromium, as `check.mjs --load`):
+
+   ```
+   node tools/engine/shot.mjs <key> --list                    # the story's sets
+   node tools/engine/shot.mjs <key> orb --t 3                 # packages/<key>/src/shots/orb.png (git ignores shots/)
+   ```
+
+   `tools/packages/AUTHORING.md`, section 10, "A set on its own", has every switch (time, params, views, size).
 
 ## Making it yours
 

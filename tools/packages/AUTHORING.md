@@ -197,6 +197,9 @@ What a set gives (the full contract: `packages/lbi/src/SPEC.md`, "What a set exp
 - Optional: `keepOut(p)` and `still(p)` (keep the page's camera out of a solid thing), `keepClear` (below), `idle(dt, ms)`,
   `finish()` and `early(ms)` (the build budget, below).
 
+To look at a set by itself while you make it, `node tools/engine/shot.mjs <key> <set>` draws it alone in about a second,
+at any time, params and view, into a picture (section 10, "A set on its own").
+
 Inside `update`, allocate nothing: make vectors and matrices once, outside it (as hello's `m4`, `v`, `sc`, `q`). Why:
 garbage comes back as a collection that drops 5 to 6 frames in a headset about every 40 s (`DRAWING.md`, "Build time
 and load"). Upload only what changed: `K.upload(attribute, n)` looks at the first `n` items and sends only the stretch
@@ -602,34 +605,44 @@ from your sources the way your build puts them: the kit, the head's parts, every
 them, and the parts of the other engine files your sets name. Headless Chromium, software graphics, 640 x 400:
 
 ```
-node tools/engine/shot.mjs hello --list                     # the story's sets
+node tools/engine/shot.mjs hello --list                     # the story's sets (nothing written, no browser)
 node tools/engine/shot.mjs hello ring                       # packages/hello/src/shots/ring.png (git ignores shots/)
 node tools/engine/shot.mjs hello ring --t 30,80 --cam top --params '{"ring_rw":0.05}'   # ring-1.png, ring-2.png
-node tools/engine/shot.mjs soil field,net --t 2             # two sets in one frame (the first one's params win)
+node tools/engine/shot.mjs hello ring --cam top --cam low   # two views: ring-1.png, ring-2.png (or --cam 'top|low')
+node tools/engine/shot.mjs soil field,net --t 2             # two sets in one frame (the first one's params win): field+net.png
 ```
 
-- `--t` story time in seconds (several: a picture each); `--cam` a view the set names (its `cam.default` unless given)
-  or six numbers `az,el,dist,tx,ty,tz`, several split by `|`; `--params '<json>'` or `--p name:value,...` over the sets'
-  defaults (a set's fade `<set>_a` as its params give it, 1 where they do not); `--size WxH`; `--out file.png`.
+- `--t` story time in seconds (several, or `--t` again: a picture each); `--cam` a view the set names (its
+  `cam.default` unless given) or six numbers `az,el,dist,tx,ty,tz`; several views: `--cam` again, or one `--cam` split by
+  `|` and quoted (`--cam 'top|low'`: the shell reads a bare `|` as a pipe); `--params '<json>'` or `--p name:value,...`
+  (numbers only) over the sets' defaults (a set's fade `<set>_a` as its params give it, 1 where they do not); `--size WxH`;
+  `--out file.png`. Without `--out` every run writes the same file again (`<set>.png`, several sets `<a>+<b>.png`): give
+  `--out` to keep a picture.
 - `--build finish` (the default: `finish()` once the set is made), `slices` (as the engine builds a hidden set: `early`
   then `idle(dt, ms)` within the build budget, the picture once it is done; it says how many frames) or `none`. A set's
   `prep(25)` runs a frame at a time before the set is made, as a load step.
 - The time stands still unless you say: the same command gives the same picture. A live simulation: `--sim 4` runs it
-  4 s first in steps of 1/60 s, `--anim 2` lets it run 2 s in real time, `--see cam` tells its `see()` where the camera is.
+  4 s first in steps of 1/60 s (the same picture each run), `--see cam` tells its `see()` where the camera is. `--anim 2`
+  lets the time run on in real time from `--t` and takes the picture 2 s after the page is ready, so at about `--t` + 2 s
+  and never quite the same picture twice. A set that builds in its own `update` a slice a frame (crowds' crowd) shows
+  only part of itself at first: the build says so (`note:`); give it time with `--sim`.
   `--call '<code>'` runs once first, with `set`, `sets`, `S`, `K` and `peek` (an expression read inside your program).
 - `--fov`, `--near`, `--far` (32, 0.01, 200), `--no-labels`, `--no-info`, `--bg rrggbb`, `--no-build`.
 
-It prints each picture's file and numbers (build ms, draws, triangles, points, lines, the params and views) and the page's
-errors, and exits 1 on an error. By hand: `node packages/<key>/src/build.mjs --sets` writes the set program
-(`packages/<key>/src/shots/set-program.js`); serve the app's folder and open
-`tools/engine/harness.html?key=<key>&set=<set>&t=3&cam=default` (the page's head comment lists every word of the
-address). Your set sees what it sees in the story: its own names, `HOST` (a stand-in with `needBodies`), `GL.renderer`,
-`GL.camera`, `GL.scene`, `GL.sets` and `XR.on` false. A set that reads another set is drawn after it (ppicell's walls read
-the cell: `cell,walls --p cell_a:0`). What the harness cannot draw: a set that reads a name your engine files declare
-themselves rather than take as a part (airports' globe reads `AM`, proteins' and spatial's cells `CM`, made in their own
-`e2_scene.js`), and the dive's sets, which only its chain (`diveApply`) places and shows: keep such a name in a set file
-or use the story's own harness. The stories' own harnesses (`packages/<key>/src/harness.html`) stay; a new story needs
-none.
+It prints each picture's file and numbers (build ms, draws, triangles, points, lines, the params and views), the page's
+notes and errors, and exits 1 on an error. It refuses in words, with no picture: a switch it does not know, a number
+that is not one, a set your story does not have, a view your set does not name and a param name no set declares or reads
+(each with what there is, and *did you mean* where a name is a letter or two off). A `warning:` from the build names a
+name your sets read that your engine files declare themselves (below). By hand:
+`node packages/<key>/src/build.mjs --sets` writes the set program (`packages/<key>/src/shots/set-program.js`); serve the
+app's folder and open `tools/engine/harness.html?key=<key>&set=<set>&t=3&cam=default` (the page's head comment lists
+every word of the address). Your set sees what it sees in the story: its own names, `HOST` (a stand-in with
+`needBodies`), `GL.renderer`, `GL.camera`, `GL.scene`, `GL.sets` and `XR.on` false. A set that reads another set is
+drawn after it (ppicell's walls read the cell: `cell,walls --p cell_a:0`). What the harness cannot draw: a set that
+reads a name your engine files declare themselves rather than take as a part (airports' globe reads `AM`, proteins' and
+spatial's cells `CM`, made in their own `e2_scene.js`), and the dive's sets, which only its chain (`diveApply`) places
+and shows: keep such a name in a set file or use the story's own harness. The stories' own harnesses
+(`packages/<key>/src/harness.html`) stay; a new story needs none.
 
 **The smoke test** is the maintainers'. It runs before `main` moves; a package has no block of its own (hello is covered
 by `check.mjs --load`, `docs/agents/testing.md`).
