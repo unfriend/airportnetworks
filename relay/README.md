@@ -240,6 +240,22 @@ the main site (403). Its code is remembered for a day after it went (and both th
 and `POST /api/rooms { code }` answer 410 `{ bench: true }`, a socket 4004 `bench`. A restart without `--keep` forgets it;
 the page then never brings a bench room back.
 
+**A crowd in a bench room** (v296, `tools/bench/SPEC.md` 33): the bench room's own peer (`bench-<hs>`, the page's second
+member) may send `{ t: 'crowd', n, ... }` and the relay then plays up to 64 pretend people in that room itself
+(`relay/crowd.mjs`): `crowd-01` to `crowd-64` in the members list, each one's presence 15 times a second to every member
+but the peer, passed by for a member more than 64 KB behind as any presence. It is answered `{ t: 'crowd', cid, on, n,
+stats }` (the stretch before: frames, bytes and KB a second a member, passed by, the relay's CPU, the timer's lateness),
+ends at `n: 0`, when the peer leaves, when its `life` (10 to 600 s) runs out or the room goes, and is never kept. From
+anyone else, in an ordinary room or on a relay without `--bench` it answers as any unknown message (`bad`). `GET
+/api/bench` adds `crowds` (by headset, never a code) and `cpu` (`{ ms, up, rss }`). The log says `<code> crowd of N
+(bench)`, `(bench, changed)` and `<code> crowd ended (<why>): N presences, X MB, K passed by, cpu M ms`.
+
+**`relay/load.mjs`** (v296, a measuring tool for the cloud, not a test): `node relay/load.mjs [--n 10,20,40,60,80]
+[--sec 10]` starts a relay of its own on loopback and puts 10 to 80 real sockets in one ordinary room, each sending a
+presence 15 times a second; it prints the relay's CPU and memory, what each client received, the presences missing and
+passed by and the delay. Run on the cloud machine on 6 December 2026: at 80 members 94,800 presences a second on 7 % of a
+core, nothing passed by (`tools/bench/SPEC.md` 33.8).
+
 **`--bench-overlay`** (`tools/bench/SPEC.md` 22; the owner adds it on the test place only, beside `--bench`) serves a
 story package's uncommitted files to a page in bench mode without a deploy: `node tools/bench/bench.mjs overlay put
 <key>` uploads the changed files (`POST /api/overlay/blob`) and commits the package's entry (`POST /api/overlay/<key>`,

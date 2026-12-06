@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { NOTE_ID } from './notes.mjs';
+import { CROWD_MAX } from './crowd.mjs';
 
 export const BENCH_DIR = '.bench', JOB = 'job.json';
 export const HS = /^[a-z0-9]{8}$/;
@@ -31,12 +32,13 @@ const PAGE_CMDS = {
   ab: ['name', 'a', 'b', 'sec', 'rounds', 'order', 'settle', 't', 'play', 'rays'], budget: ['sec', 'settle', 'chapters', 'explore'], replay: ['note', 'measure'],
   // (SPEC 32: a bench room on the headset, its second member in the page; no field ever carries a room code, an address,
   // a password or code to run: the code comes from POST /api/bench/rooms to the page alone)
-  peer: ['do', 'story', 'id', 'dist', 'sec', 'want'], room: ['do', 'until', 'sec', 'want', 'all', 'by'],   // (v295: room calibrate's by, SPEC 32.10)
+  peer: ['do', 'story', 'id', 'dist', 'sec', 'want', 'n', 'life', 'mine', 'walk', 'here', 'layout', 'seed'], room: ['do', 'until', 'sec', 'want', 'all', 'by'],   // (v295: room calibrate's by, SPEC 32.10; v296: peer crowd's, SPEC 33)
 };
 // (SPEC 32.4: each do of peer and room with the fields it takes; the conditions room wait knows; the fields of room state a
 // check may compare, with plain values)
-const PEER_DO = { make: [], again: [], at: ['story', 'id', 'sec'], move: ['id', 'dist'], clear: [], seen: ['want'] };
-const ROOM_DO = { home: [], join: ['all'], wait: ['until', 'sec'], state: [], check: ['want'], leave: [], keep: ['until', 'sec'], clean: [], calibrate: ['by', 'sec'] };
+// (v296, SPEC 33: peer crowd, the relay's pretend people in the bench room; room people, what the headset draws of them)
+const PEER_DO = { make: [], again: [], at: ['story', 'id', 'sec'], move: ['id', 'dist'], clear: [], seen: ['want'], crowd: ['n', 'life', 'mine', 'walk', 'here', 'layout', 'seed', 'sec'] };
+const ROOM_DO = { home: [], join: ['all'], wait: ['until', 'sec'], state: [], check: ['want'], leave: [], keep: ['until', 'sec'], clean: [], calibrate: ['by', 'sec'], people: ['sec'] };
 export const ROOM_UNTIL = ['idle', 'joined', 'welcomed', 'taken', 'aligned', 'at', 'story', 'cards', 'away', 'left'];
 export const ROOM_FIELDS = ['joined', 'via', 'status', 'welcomed', 'joinHow', 'endWhy', 'net', 'rstate', 'src', 'aligned', 'here', 'inRoom', 'away', 'cards', 'allHere', 'placing', 'mine', 'live',
   'story', 'busy', 'home', 'shown', 'same', 'pressJoined', 'pressWelcomed', 'kept', 'keptLeft', 'keptBench', 'listed', 'places', 'marker', 'guide', 'menu', 'saved', 'anchors'];
@@ -199,6 +201,15 @@ function stepError(s, i, to) {
       if ((s.do === 'at' || s.do === 'move') && (typeof s.id !== 'string' || !STID.test(s.id))) return `${at}.id: the circle's id (letters, digits, _ and -, at most 32)`;
       if (has('sec') && !num(s.sec, 1, 60)) return `${at}.sec: 1 to 60`;
       if (has('dist') && !(num(s.dist, -10, 10) && s.dist !== 0)) return `${at}.dist: -10 to 10 metres, not 0`;
+      // (v296, SPEC 33.2: the crowd's size and its people's parts; every field not given takes its default, never the step
+      // before's)
+      if (s.do === 'crowd') {
+        if (!(Number.isInteger(s.n) && s.n >= 0 && s.n <= CROWD_MAX)) return `${at}.n: 0 to ${CROWD_MAX} people`;
+        if (has('life') && !num(s.life, 10, 600)) return `${at}.life: 10 to 600 seconds`;
+        for (const k of ['mine', 'walk', 'here']) if (has(k) && !num(s[k], 0, 1)) return `${at}.${k}: 0 to 1 (a share of the people)`;
+        if (has('layout') && s.layout !== 'front' && s.layout !== 'ring') return `${at}.layout: front or ring`;
+        if (has('seed') && !(Number.isInteger(s.seed) && s.seed >= 0 && s.seed <= 999999)) return `${at}.seed: 0 to 999999`;
+      }
       if (has('want')) {
         if (!isObj(s.want) || !Object.keys(s.want).length) return `${at}.want: { present, st }`;
         for (const [k, v] of Object.entries(s.want)) {
@@ -218,6 +229,7 @@ function stepError(s, i, to) {
       // (v295, SPEC 32.10: by the pretend hand, or the bench's spots handed to the page; sec the readiness wait)
       if (s.do === 'calibrate' && has('by') && s.by !== 'hand' && s.by !== 'spots') return `${at}.by: hand or spots`;
       if (s.do === 'calibrate' && has('sec') && !num(s.sec, 1, 30)) return `${at}.sec: 1 to 30`;
+      if (s.do === 'people' && has('sec') && !num(s.sec, 1, 30)) return `${at}.sec: 1 to 30`;   // (v296, SPEC 33.3)
       if (s.do === 'check') {
         if (!isObj(s.want) || !Object.keys(s.want).length || Object.keys(s.want).length > 12) return `${at}.want: 1 to 12 of room state's fields with plain values`;
         for (const [k, v] of Object.entries(s.want)) if (!ROOM_FIELDS.includes(k) || !ROOMVAL(v)) return `${at}.want.${k.slice(0, 20)}: one of ${ROOM_FIELDS.join(', ')}, with true, false, a number, null or a short plain string`;
