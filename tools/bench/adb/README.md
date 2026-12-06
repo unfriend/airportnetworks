@@ -48,6 +48,11 @@ tools/bench/bench.mjs send vrapi --to adb`, or `send vrapi sec=60 job=<id> --to 
 Keeping awake: one table, `AWAKE` in `adb.mjs`, with where each command comes from. A refused command is said once and
 the rest carries on; none changes a stored setting.
 
+What `watch` does with the page: it presses `#benchEnter` when the page's phase is `enter`, and it reopens the bench
+address (`#dev=on&bench=on`) only at its own start when no page is open, on the `open` command, or after two minutes
+with no page and five minutes since it last opened it. So a headset whose page is gone comes back by itself after about
+two minutes, not at once. `prox_close` is sent again every five minutes, because the power manager forgets it.
+
 ## Wireless (so the headset can charge)
 
 A USB port that gives too little power runs the battery down during long bench runs. Over Wi-Fi the headset sits on its

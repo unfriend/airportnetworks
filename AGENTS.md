@@ -141,9 +141,10 @@ file gets at most a line per feature, and only when an agent needs it before it 
 - Left for later: (the owner, 23 November 2026) the shared library, moving the shared sets into `tools/lib/`;
   (26 November 2026) a headset's Stories screen drawn by the shell was done in v268; what is left is the clean-up after
   it: done in v292 (the owner, 6 December 2026: "yes delete packages/landing/": the landing package, the `HOST.home.keep`
-  switch and two engine parts only the landing took are gone); left: a shared room still starts the first story (the
-  owner's decision) and the test of a room joined from the shell's Stories screen (`docs/packages-migration.md`, "(c) The
-  Stories screen without a story").
+  switch and two engine parts only the landing took are gone); left: a shared room still starts the first story until
+  R2 (the owner, 6 December 2026: "Should a shared room use the Stories screen why not?" and "do the stories screen thing
+  and add testing for shared rooms on the bench headset"); R1, rooms on the bench headset, is being built first
+  (`docs/handover-2026-12-06.md`; `docs/packages-migration.md`, "(c) The Stories screen without a story").
 
 ## Rules every change must keep
 
@@ -384,7 +385,7 @@ once (`--only`).
 
 | Touched | Run before `main` moves |
 | --- | --- |
-| anything | `node tools/smoke.mjs <url>`, or block by block `node tools/smoke-all.mjs [url]` (two at a time, one table; `--block <id>` runs one block, `--blocks` lists the ids) |
+| anything | `node tools/smoke.mjs <url>`, or block by block `node tools/smoke-all.mjs [url]` (two at a time, one table; `node tools/smoke.mjs --block <id>` runs one block, `node tools/smoke.mjs --blocks` and `node tools/smoke-all.mjs --list` print the ids and run nothing; `smoke-all.mjs --blocks <id,id>` takes ids, and a bare `--blocks` starts the whole suite) |
 | sound | `node tools/audio.mjs <url>` |
 | a story's cues or a sound | `node tools/sfx-cues.mjs <url> <key\|all>`, then `tools/sfx-render.mjs` (report how it sounds as unheard) |
 | `HOST.live`, `HOST.swap`, `HOST.load`, `tools/release.mjs`, the relay's `--watch` | `node tools/live.mjs` |
@@ -415,6 +416,11 @@ confirmed on a device: say so when you report results.
 - **Set a budget and plan the run.** Say roughly what a multi-agent run will cost before starting one. A
   workflow runs at most (CPUs - 2) agents at once; keep headless-browser work to a few agents at a time.
   Hitting the usage limit mid-run kills in-flight agents, so have agents write their notes as they go.
+  Estimates have run two to three times too low (5 and 6 December 2026): the specials check cost 0.78M tokens against the 0.25
+  to 0.35M said, the studio inventory 2.11M against 0.8 to 1.1M, the Stories-screen clean-up look 0.75M against 0.4M, the
+  rooms design 1.17M against about 0.5M, the audit of the md files 1.70M against 0.6M. An agent that reads, searches and
+  reports costs about 0.2M tokens whatever its model (five agents 1.17M, nine agents 1.70M), a builder more: count the
+  agents and multiply. Say the real cost after the run, and an overrun plainly.
 - **Prefer cheap tests.** The smoke block and the set harness catch most problems; a builder runs them once at
   the end, not after every step.
 - **Show every screenshot.** Agents keep screenshots in one folder outside the repository; the conversation

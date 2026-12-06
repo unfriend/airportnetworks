@@ -286,6 +286,16 @@ is GitHub Pages' custom domain for `main`.
    is stale; `docs/agents/shell.md`, "The shell's modules on demand"); commit both. Running pages read it about once a
    minute and take the release: new and changed stories by themselves (a changed story on show at a quiet moment),
    a new shell or format after asking (Reload now or Later). It refuses a changed shell without a new `VERSION`. A
+   release that is not pushed yet is refused again if a shell file (`engine.js`, `home.js`, a module, `index.html`)
+   changes once more under the same `VERSION`, because `version.json` already holds that number. Put the last pushed copy
+   back first, then run the tool again: `git show <the last pushed release's commit>:version.json > version.json && node
+   tools/release.mjs` (`git show origin/dev:version.json` while `dev` still holds the previous release), then `node
+   tools/release.mjs --check`. A release in which no shell file changed keeps the shell's id (v281 stayed *shell 280*). A
+   changed `engine.js` is refused by the stories until `release.mjs` has stamped it, so a story proof run before the
+   stamp reads every key as *did not open*; push engine commits only with the release commit. A `git revert
+   --no-commit` of a release commit conflicts in `index.html` (only the `shell: { n: ... }` stamp line) and in
+   `version.json`: keep HEAD's stamp line, restore `version.json` from the base commit, then run `release.mjs` (3 to 6
+   December 2026, v268 to v289). A
    story that only works with the new shell gets it as its `needs` by itself; give a story an older `needs` in
    its `story.json` only when you know it runs on older shells.
 5c. **Write what is new:** rewrite `whatsnew.json` by hand for the new `VERSION`: `{ "version": "networks-vNNN",
