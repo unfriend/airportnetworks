@@ -303,7 +303,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   writes `engine.js`, `--check`; `packed()` gives the parts and the kit to Node tools), `story.mjs` (the first batch:
   the end every story's build shares, `build({ src, sets })`: writes `main.js` in the form `story.json`'s `engine` asks,
   `--check` with the proof, `--full`), `hooks.mjs` (slice S1: what each story fills, states and hears; the lists `HOOKS`,
-  `STATED`, `TODO`, `OWN`; `--check`, run by `all.mjs --check`), `progdiff.mjs` (slice S1: two checkouts' whole programs
+  `STATED`, `TODO`, `OWN`; `--check`, run by `all.mjs --check`), `groups.mjs` (slice P1-3: the part groups a story's
+  engine file names as `//#use @xr`, `-name` dropping one, resolved by the story build into plain `//#use` lines; the
+  default engine files of `defaults/`, today `e5_xr.js`, for a story without its own; the duplicate-name check; run alone
+  it lists the groups and who names each, `@xr` a group's lines), `test-groups.mjs` (its test), `defaults/` (the default
+  engine files and a `README.md`), `progdiff.mjs` (slice S1: two checkouts' whole programs
   of a story, comments and spacing aside, a line diff) and three before/after
   comparisons for refactors, `same.mjs`, `xrsame.mjs`, `panelsame.mjs` (`docs/agents/testing.md`); see
   `docs/agents/stories.md`, "Shared engine parts".
