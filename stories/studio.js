@@ -23887,13 +23887,17 @@ function xrPoint(c, dt) {
   c.d.set(0, 0, -1).transformDirection(g.matrix);
   let hit = null, dist = 2.5;
   XR.raycaster.set(c.o, c.d);
-  const hs = gogHide() ? [] : XR.raycaster.intersectObjects(XR.panelMeshes.filter(m => m.visible), false);
+  const hs = XR.phits || (XR.phits = []);
+  hs.length = 0;
+  if (!gogHide()) { const pv = XR.pvis || (XR.pvis = []); pv.length = 0; for (const m of XR.panelMeshes) if (m.visible) pv.push(m); XR.raycaster.intersectObjects(pv, false, hs); }
   const sh = HOST.collab.ray(c.i, c.o, c.d, hs.length ? hs[0].distance : Infinity);
   if (sh && sh.panel && XR[sh.panel]) { const P = XR[sh.panel]; hit = { kind: 'panel', P, x: sh.u * P.w, y: (1 - sh.v) * P.h, point: sh.point, menu: true }; dist = sh.dist; }
   else if (sh) { hit = sh; dist = sh.dist; }
   else if (xrAway() || gogHide()) hit = null;
   else if (hs.length) {
-    const h = hs[0], P = XR.panels.find(q => q.mesh === h.object);
+    const h = hs[0];
+    let P = null;
+    for (const q of XR.panels) if (q.mesh === h.object) { P = q; break; }
     hit = { kind: 'panel', P, x: h.uv.x * P.w, y: (1 - h.uv.y) * P.h, point: h.point };
     dist = h.distance;
   } else if (!XR.stories && APP.mode === 'explore') {
@@ -25335,7 +25339,7 @@ function initEnd() {
   if (HOST.session && GL.renderer.xr.isPresenting) xrAdopt();
   LOAD.t = setTimeout(() => $('#loading').classList.add('gone'), 120);
 }
-const STUDIO_BUILD = '66257af8ec1c2973';
+const STUDIO_BUILD = '3a79c4ae26a2941b';
 const STUDIO = {
   download: '',
   build: STUDIO_BUILD,
