@@ -97,12 +97,14 @@ its proof of the same look and one measurement on the Quest:
 - **T2, the stories' own measuring lines (6 December 2026, built).** The 22 direct `measureText` calls in ten stories'
   panel code go through the same memo (the owner: "lets do step 2 anyway"); packages only, their `needs` is 289.
 - **T3, one panel-update code** for the stories, the Stories screen and the studio (v291, built). The owner, 6 December 2026: "same for
-  step 3, unification is worth it here". The patches are shared but off in the stories. Open: the Quest's A/B on the switch
-  `engine.hover`, which decides whether the patches go on in the stories (a send there costs about half a millisecond
-  whatever its size).
+  step 3, unification is worth it here". The patches are shared and stay off in the stories: the Quest's A/B on the switch
+  `engine.hover` (6 December 2026, airports and lbi, the ray across the buttons) found them worse there, missed frames up
+  by 28 and 56 per cent and the slowest twentieth of the frames 2.3 to 2.7 ms slower, GPU busy the same. The studio keeps
+  its own patches as before. Nothing open in this step.
 - **T4, the studio takes what the stories do better (v290, built).** Labels, colours, the story pane's text, page labels,
   resize and `compileLate` are now the shared parts; the real floor moved into the shared engine and no story takes it;
-  stick scrolling stayed the studio's. Open: the Quest's numbers.
+  stick scrolling stayed the studio's. On the Quest (6 December 2026): the every-story run against v289 has no step past
+  a threshold, and the studio's own plan, twice on each release, stays within 0.2 ms.
 - **T5, walking the scene only when something moved:** only if a count on the Quest finds a story with more than about a
   thousand objects in its scene.
 - **Afterwards:** the Stories screen clean-up (`docs/packages-migration.md`, "(c) The Stories screen without a story").

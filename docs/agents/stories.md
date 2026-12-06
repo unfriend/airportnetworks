@@ -25,8 +25,8 @@
 - 1353: All the way in (`packages/dive/`, a story package on the Experiments set) (7.8 KB)
 - 1426: The design room (`stories/design.js`) is built the same way (5.2 KB)
 - 1477: A free head (v280 to v282) (3.2 KB)
-- 1509: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (24.5 KB)
-- 1739: From CLAUDE.md (6.4 KB)
+- 1509: Frame time in a headset: what cost frames and the rule each left (v234 to v237) (25.1 KB)
+- 1744: From CLAUDE.md (6.4 KB)
 <!-- /toc -->
 
 Read on demand; the rules every agent needs are in AGENTS.md. The rules all the built stories share (the build budget and
@@ -1729,12 +1729,17 @@ over about 1,000 frames):
 
 **Pointing at one button (networks-v291, slice T3).** The studio repaints and sends only the lit rectangles when the ray
 moves from one button to another; that code is now the shared `panelTick`, so a story can do the same (`docs/agents/shell.md`,
-"One panel update"). It is **off in the stories** (`engine.hover` is 0 unless a bench job sets it) until the headset has
-measured it: a send costs about 0.5 ms there whatever its size, and home's band sends once lost to whole sends. What a
+"One panel update"). It is **off in the stories** (`engine.hover` is 0 unless a bench job sets it) and stays off, by the
+headset's numbers below: a send costs about 0.5 ms there whatever its size, and home's band sends once lost to whole sends. What a
 computer counted in a pointing sweep (`panelsame --sweep`; draws / whole uploads / hover patches on the main panel), off
 against on: airports 648 / 648 / 0 against 648 / 6 / 642 (21.7 MP sent in 1,175 patches over the run); lbi 911 / 911 / 0
 against 911 / 6 / 905; pass 2699 / 2699 / 0 against 2699 / 12 / 2687. The whole paints stay; the whole-card uploads
-(about 1.2 MP each) give way to patches. Nothing is measured on a headset yet.
+(about 1.2 MP each) give way to patches. **On the Quest the patches lost** (6 December 2026, one A/B job on
+`engine.hover`, explore mode, a pretend ray moved to a new button every 0.15 s, eight stretches of 20 s in the order off,
+on, on, off, off, on, on, off; the headset on a desk): airports missed 402 frames with whole uploads against 516 with
+patches, the 95th percentile of the frame time 11.5 against 14.2 ms; lbi 338 against 527 and 11.1 against 13.4 ms; GPU
+busy the same (81 against 80 per cent, 68 against 67), script 0.1 ms more. Every stretch agrees. So the stories keep the
+whole-card upload and the switch stays off; do not switch it on without a new measurement that says otherwise.
 
 ## From CLAUDE.md
 
