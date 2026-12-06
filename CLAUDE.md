@@ -162,13 +162,14 @@ shell: runs networks-v280, the site serves networks-v282*, stories in the new fo
 if a measuring job waits). If `status` says *No headset seen in the last ten minutes* while the adb helper is alive,
 `send open --to adb --hs <id>` once; the headset came back within about a minute (v286). `status` has no JSON mode: with
 nothing listening it exits 3, so test the exit code before parsing anything (4 and 5 December 2026).
-Never push to `dev` while a headset job runs or waits, also when the stop hook asks to commit and push: a push restarts
-the test relay and a job that is already running is lost, not only one sent during the deploy (6 December 2026). Commit,
-say that the push waits, and push once `bench.mjs status` shows the headset idle with no job. A push that changes only
-tools or docs restarts the relay too but shows no sign of it (no release, no `packages/index.json` change) and the
-headset then posts no automatic plan: wait about eight minutes and take two idle checks in a row before sending a job.
-With no headset listed at all the two quiet checks can never pass (the gate said *not quiet ... NOT pushed*, 4 December
-2026): push with a plain `git push -u origin dev` (retry a failed fetch) when no job runs, and tell the owner.
+**The headset never holds back a push** (the owner, 6 December 2026: "dont let the headset limit you with pushing,
+running a 45 minute test after each dev release is too much anyway, shorten that test run and only run long versions of it
+when the headset is idle and do not block releases when it runs"). Push to `dev` when a step is ready, also while a
+headset job runs or waits: a push restarts the test relay and a running job is lost; run it again afterwards if it is
+still wanted. Before the change in the running order's step 1c (`docs/plan-2026-12-06.md`) the automatic plan after a
+release is the long one: cancel it when a measuring job of ours waits. A push that changes only tools or docs restarts
+the relay too but shows no sign of it (no release, no `packages/index.json` change): before sending a job after one, wait
+until `status` shows the headset asking again.
 A headset picture hunt (2 December 2026, the dive's glitches): the bench's pictures are the left eye looking where the
 headset lies, at most 20 a job, so looking up, sideways and behind is checked headless only and said so. A glitch the
 owner reports without a place is found by a sweep of the whole story on the headset (a picture every few seconds, denser
