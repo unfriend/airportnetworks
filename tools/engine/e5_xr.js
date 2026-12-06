@@ -1114,7 +1114,8 @@ function xrAdopt() {
 // (T4, v290: the studio's real floor; no story takes it yet) the session's local-floor, asked for once the session is set
 // (xrStart) or taken over (xrAdopt): XR.floorSpace (null till it comes, or refused), its height XR.floorY (null: unknown).
 // A taker states xrFloor by taking it, calls xrFloorRead(frame, ref) each session frame (a story: from xrPosed) and places
-// its scene on XR.floorY where known (null or undefined: 1.6 m under the eyes)
+// its scene on XR.floorY where known (null or undefined: 1.6 m under the eyes); it clears XR.floorSpace and XR.floorY in its
+// xrEnded (the shared xrEnded leaves them; the studio's own xrEnded clears them)
 function xrFloor(session) {
   XR.floorSpace = null; XR.floorY = null;
   if (!session || !session.requestReferenceSpace) return;
