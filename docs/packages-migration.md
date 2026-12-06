@@ -179,6 +179,22 @@ after each.
 shared-code work is finished: a shared room still starts the first story, and `packages/landing` with its dead landing
 parts (`docs/stories-screen/plan-slice2.md` 7.3) and the `HOST.home.keep` switch are still in the repository.
 
+**Looked into (6 December 2026, v291).** Nothing was changed; the plan is five slices. S1: remove the `HOST.home.keep`
+switch (nobody sets it; one try on the Quest at v270 showed no difference to the heap); a person sees nothing, nothing is
+deleted. S2: remove `packages/landing/` and the shell lines that only it needed (`useLand`, `HOST.bare.land`, the guard in
+`HOST.start`, `sw.js`'s fetch of its `main.js`); a person sees nothing, it deletes 12 files. S3: remove the engine parts
+`XR_STORIES` and `xrLandingSetup`, which only the landing and the parked design room name; nothing seen, never before S2.
+S4: a test only, a headset that entered on the shell's Stories screen joins a room (a path that exists and is unproved);
+nothing seen. S5: a shared room uses the shell's screen on Enter VR/AR instead of starting the first story; this one is
+seen, in rooms only. Order: S1, S2, S3, S4, then S5 only on the owner's word. Two things are the owner's: the 12 files of
+`packages/landing/` may be deleted only on his word, and whether a room should use the shell's screen (only a group of
+worn headsets can confirm it). The checker's corrections, for a builder: S4 cannot use collab's pretend headset as it is
+(`X.begin` needs a loaded story and collab has no `navigator.xr.requestSession` for a headset), so it needs a new harness
+piece; S5 also touches the shared hook `tools/engine/e5_xr.js` about line 1020 (`fromStart`), the `#btnVR` click handler in
+`index.html` about 6405 and the studio's same-tool moment `enter:start:room` in `tools/studio/same.mjs` about 460; S3 never
+comes before S2. Names like `xrLandingClose`, `drawStoriesPane`, `XR.landShown`, `HOST.landingVR` and `P.landing` are live
+in every story and are not renamed.
+
 **Today.** In a headset the Stories screen is drawn by the running story's own code (its landing screen, `GL.rig`,
 panel and XR loop). Since v219 the start page on a page loads no story, but a headset that enters VR or AR from the
 start page still loads the first story (airports) so that something can draw the cards.
@@ -197,7 +213,7 @@ address"). No story, `shared.js`, `FORMAT` or engine change. Left for later, wit
 headset layer (the design that kept a `HOST.stage()` for the menu, the ships and occlusion, which find their scene only
 through `HOST.cur.collab.scene()`), the "menu with no story" audit of `shared.js` (its `curKey` and `HOST.cur` uses),
 removing the stories' own copies of the Stories screen and the studio's hand copy (`tools/studio/engine/e9_panels.js`);
-a shared room still starts the first story, and each story keeps its own Stories screen for its Stories button.
+a shared room still starts the first story, and each story keeps its own Stories screen for its Stories button. (Since v270 that last part is stale: the Stories button shows the shell's cards, "hosted".)
 
 **Step 2, slice 1 done (v268, 3 December 2026): the shell's own Stories screen.** `home.js` (`HOST.home`, built from `tools/home/`)
 draws the headset's Stories screen with no story loaded; `HOST.bare` uses it when `useHome()` and keeps the landing as the

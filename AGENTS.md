@@ -41,7 +41,7 @@ and its authors: `docs/agents/stories.md` and `docs/data-and-permissions.md`.
 | `zoom` | One thread | built | Experiments; one zoom from the Earth to a gene; pastes lbi's `web.js`, `body.js`, `atp.js`, micro's `organs.js`, ppicell's cell and data |
 | `dive` | All the way in | built | Experiments; one unbroken zoom from the Earth to the double helix, a scale always on screen; pastes lbi's `web.js`, micro's `organs.js`, zoom's `nucleus.js` |
 | `cellstress`, `hello` | Cell stress test, the example package | built | Experiments |
-| `landing` | Stories | built | hidden, the shell's own (v267): the headset's Stories screen with no story; since v268 only the fallback, used by `HOST.bare` when `home.js` is missing or refused; never a card or a page story |
+| `landing` | Stories | built | hidden, the shell's own (v267): the headset's Stories screen with no story; inert since v270: nothing opens it (the shell's `home.js` draws the headset's Stories screen; where `home.js` cannot be used the first story opens); kept until the owner allows its removal; never a card or a page story |
 
 Besides the stories there is one page that is not a story (`STORY_EXTRA` in `stories/list.js`, on no Stories
 screen): the studio (`stories/studio.js`, `#studio`: the owner's own models, trigger cubes and sounds placed
@@ -107,7 +107,7 @@ file gets at most a line per feature, and only when an agent needs it before it 
 
 ## The app in brief
 
-- Enter VR or AR from the start page (`HOST.bare`) opens the shell's own Stories screen, `HOST.home` in `home.js` (v268), with no story loaded, outside a shared room (the first story in one); `landing` only if `home.js` is missing or refused (`docs/agents/shell.md`, "The start screen and the address").
+- Enter VR or AR from the start page (`HOST.bare`) opens the shell's own Stories screen, `HOST.home` in `home.js` (v268), with no story loaded, outside a shared room (the first story in one); the first story, playing, if `home.js` is missing or refused (`docs/agents/shell.md`, "The start screen and the address").
 - `HOST.start(key)` loads `packages/<key>/main.js` (the studio: `stories/studio.js`), disposes the old story,
   removes every listener it added and runs the new factory; `HOST.swap(key)` does the same in place. A VR/AR
   session survives a change of story: the new story calls `xrAdopt()`.
@@ -139,8 +139,9 @@ file gets at most a line per feature, and only when an agent needs it before it 
   (`https://stories.lab.lbi-netmed.com/`), and `main` also runs there as the main site's relay. Work goes to
   `dev` first, then `main` once the owner has tried it.
 - Left for later: (the owner, 23 November 2026) the shared library, moving the shared sets into `tools/lib/`;
-  (26 November 2026) a headset's Stories screen drawn by the shell with no story loaded
-  (`docs/packages-migration.md`, "Left for later").
+  (26 November 2026) a headset's Stories screen drawn by the shell was done in v268; what is left is the clean-up after
+  it: the inert `landing` package and a shared room still starting the first story (`docs/packages-migration.md`, "(c) The
+  Stories screen without a story").
 
 ## Rules every change must keep
 

@@ -107,7 +107,7 @@ its proof of the same look and one measurement on the Quest:
   a threshold, and the studio's own plan, twice on each release, stays within 0.2 ms.
 - **T5, walking the scene only when something moved:** only if a count on the Quest finds a story with more than about a
   thousand objects in its scene.
-- **Afterwards:** the Stories screen clean-up (`docs/packages-migration.md`, "(c) The Stories screen without a story").
+- **Afterwards:** the Stories screen clean-up: looked into on 6 December 2026, the plan is in `docs/packages-migration.md` (c); waiting on the owner: the word to delete `packages/landing/`, and whether a shared room should use the shell's Stories screen.
 
 One list, last checked against the code and the newer docs on 26 November 2026 (v213); nothing in it was run on that day.
 Where a line says "last recorded", the state may have changed since. Each entry's own *Untested* is in

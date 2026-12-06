@@ -10,7 +10,7 @@
   - 383: What a story states and what it hears (v277) (20.5 KB)
 - 586: Controllers after standby (`HOST.inputsGuard`) (4.8 KB)
 - 631: Loading, and taking over a headset session (3.1 KB)
-- 663: The start screen and the address (25.9 KB)
+- 663: The start screen and the address (26.2 KB)
 - 897: Repeat and the slideshow (3.6 KB)
 - 935: Placement in the headset (4.4 KB)
 - 978: Labels, cards, free moving and subtitles (3.9 KB)
@@ -677,7 +677,7 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
   review of v220), ends that session (`HOST.bare.failed`: `HOST.session`, `mode`, `landingVR` and `inputs`
   cleared, the Stories screen again with a line saying why), and the top bar's click sets `HOST.landingVR` only when an
   enter went ahead.
-  - **The landing (v267)**, the headset's Stories screen with no story (`docs/packages-migration.md` (c), step 1): outside
+  - **The landing (v267 to v269; inert since v270, see its last lines)**, the headset's Stories screen with no story (`docs/packages-migration.md` (c), step 1): outside
     a shared room `HOST.bare` starts `packages/landing/` instead of the first story (`useLand`: the index has it, not
     `refused`, `needs` 267, and `HOST.collab` not joined; in a room the first story, as before). It is a hidden package
     of the shell's own, built from the template with the same `//#use` parts as every story: one empty set, one 600 s
@@ -703,8 +703,8 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
     `tools/engine/e5_xr.js` and `e6_panels.js`, so the cards have the landing's pixels), loaded by `index.html` as a plain
     script after `shared.js` and stamped `home.js?v=<fp>` by `tools/release.mjs`; it carries `api` 1 and the shell uses it
     only when `HOST.bare.useHome()` says so: the file ran, `ok`, `api >= 1`, its members are functions, and `HOST.collab`
-    is not joined (in a room the first story, as in v267). Otherwise `HOST.bare` falls back to the landing, then the first
-    story, exactly as v267. `bare.enter()` asks for the session as before, then calls `HOST.home.enterBare(session)`
+    is not joined (in a room the first story, as in v267). Otherwise (v268 and v269: the landing, then the first story;
+    since v270: the first story, playing, with no Stories button; `const home = useHome(), key = home ? '' : first()`). `bare.enter()` asks for the session as before, then calls `HOST.home.enterBare(session)`
     instead of starting a story: no story is loaded, `HOST.cur` is null, `HOST.curKey` is falsy (null at boot, `''` after
     `toBare`; test `!HOST.curKey`, never `=== ''`), the address is `#stories` and `HOST.loading.built()` is false.
     `HOST.home.mode` is `'off'` or `'bare'`.
@@ -725,10 +725,10 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
     - A card that fails, or is refused, keeps the session: `HOST.bare.failed` says the reason on the header (a trailing
       `.` is stripped before one is added) and the cards stay pressable. The session ending on the home calls
       `HOST.bare.leave`, which calls `HOST.home.exit()` (listeners removed, `collab` and ships detached, cards freed) and
-      shows the start page; `HOST.bare.ends()` (the session is gone and the load failed on a bare or landing page) is also
+      shows the start page; `HOST.bare.ends()` (the session is gone and the load failed on a bare page) is also
       used by `HOST.start`'s catch and `openPicker`.
     - A reload on the home (`HOST.live.reload`, a `--watch` shell change, a room's reload) keeps
-      `{ key: '', home: 1, picking: true, xr, at, why }`; boot treats `home` like the landing's place: the start page with
+      `{ key: '', home: 1, picking: true, xr, at, why }`; boot treats `home` as it did the landing's place (v268 to v269): the start page with
       *Enter VR to continue*, which opens the home again.
     - Tests and the bench: `HOST.home.state()` (`mode, api, shown, cards, drawn, landN, rig, src, armed, msg, listeners,
       gpair, frames, placed`), `parts()` (`scene, cam, rig, land`), `hovered(i)`, and `toBare(why)` (from a story: tears it
@@ -754,7 +754,7 @@ has its own `pT` and failed to open. The studio's `xrWarm` and its footer words 
       `leave`, `toBare` and a change of story take them off the old rig (`HOST.teardown` calls `HOST.home.detach()`, and a
       story's `xrEnded` calls `detach(GL.rig)`) and the next story's first `hosted()` hangs them on its rig, so a later
       opening in any story finds them. A story added live joins its card (`xrLandingCards` when `XR.landRev` differs from
-      `HOST.listRev`). `HOST.home.keep = false` frees them at each close instead. The session's end frees them (`ended()`:
+      `HOST.listRev`). `HOST.home.keep = false` frees them at each close instead; nobody sets it, and the one try on the Quest (v270) showed no difference to the heap (`docs/handover-2026-12-03.md`). The session's end frees them (`ended()`:
       mode `'off'`, no listeners). `detach` refuses while bare, and when the cards hang on another rig. Kept is not drawn:
       a session that began inside a story never drew them, and a story of the other set (`HOST.start` calls
       `HOST.menu.follow(key)`, which bumps `HOST.listRev` when the set changes: Experiments and back) builds every story

@@ -114,8 +114,8 @@ keeps").
 - The headset's Stories screen is each story's own code (`tools/engine/e6_panels.js`, `drawLandCard`): it reads
   `HOST.menu.cards()` (the set on show; `HOST.list` on a shell without it) and draws kick, title, description, length and colour, so a listed package's card is there like a story's
   (no picture: no story card has one in the headset), a refused one says so in its length line, and hidden packages are
-  not on it (open them by address or `HOST.go`). With no story loaded (Enter VR or AR from the start page, v267) the
-  shell opens `packages/landing/`, a hidden package of its own that is only that screen (`docs/agents/shell.md`, "The
+  not on it (open them by address or `HOST.go`). With no story loaded (Enter VR or AR from the start page, v267 to v269) the
+  shell opened `packages/landing/`, a hidden package of its own that was only that screen (`docs/agents/shell.md`, "The
   start screen and the address"); developer mode's cards leave it out, `#landing` is the start page, `takeMains` and
   the `pkgMains` signature count it as a listed package.
   Since v270 it is inert: nothing loads it (the shell's own `home.js` is the screen, bare and hosted in a story's frame),
