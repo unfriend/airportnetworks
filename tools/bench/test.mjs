@@ -213,7 +213,7 @@ async function page(url, o = {}) {
     if (o.shake) await ctx.addInitScript(`(${XR_SHAKE})();`);
     if (o.turn) await ctx.addInitScript(`(${XR_TURN})();`);
     await ctx.addInitScript(`(${FAKE})();`);
-    if (o.shared) await ctx.addInitScript(`(${XR_SHARED})();`);
+    if (o.anchors) await ctx.addInitScript(`(${XR_ANCHORS})();`);   // (v295: the device's saved anchors, the rooms round)
     await ctx.addInitScript(`(${XR_OFFSETS})();`);
     // (the pretend headset's frames: a timer steps its session, as the headset's own display would, on the page's clock as
     // a real session's frame times are)
@@ -724,23 +724,43 @@ async function deafRound() {
   } finally { X.close(); }
 }
 // ---- rooms on the bench (R1, SPEC 32.8): node tools/bench/test.mjs --only rooms. A relay of its own with --bench (no --keep,
-// a random password), one pretend Quest in AR (off the origin) whose session has a shared space with an id and a fixed pose,
-// so a lone headset lines up as in a fresh room; peer to peer off. It runs a shortened copy of bench/plans/rooms.json through
-// tools/bench/bench.mjs (two jobs, the second held until the page has reloaded and #benchEnter was pressed again), then the
-// guarantees: nothing of the bench room is left after the jobs; a page closed with the room joined again and its marker set,
-// then opened afresh with neither bench mode nor developer mode, forgets it and joins nothing of it (bench.js not loaded);
-// a code in a step refused at the relay, another code refused on the page, an ordinary room joined mid-job stops the job;
-// the relay restarted mid-job brings back no room under the bench room's code; an ordinary room kept on the same device is
-// untouched, listed and joined again by itself; the password nowhere in the job records, the relay's log or its files
-function XR_SHARED() {
+// a random password), one pretend Quest in AR (off the origin) with no shared space, so a lone headset waits in the room
+// phase calibrate as the real one did, until room calibrate lines it up on two spots (v295, SPEC 32.10); its saved anchors
+// pretended (XR_ANCHORS) and the owner's places seeded on the device to the cap; peer to peer off. It runs
+// bench/plans/rooms.json as shipped through tools/bench/bench.mjs (two jobs, the second held until the page has reloaded
+// and #benchEnter was pressed again), then the guarantees: every calibration by the pretend hand lines the room up from its
+// marks, no anchor is made and none of the owner's places or anchors is touched; nothing of the bench room is left after
+// the jobs; a page closed with the room joined again and its marker set, then opened afresh with neither bench mode nor
+// developer mode, forgets it and joins nothing of it (bench.js not loaded); a code in a step refused at the relay, another
+// code refused on the page, an ordinary room joined mid-job stops the job; the relay restarted mid-job brings back no room
+// under the bench room's code; an ordinary room kept on the same device is untouched, listed and joined again by itself;
+// the password nowhere in the job records, the relay's log or its files
+// (v295) the device's saved anchors, as the Quest's browser has them: frame.createAnchor, an anchor's requestPersistentHandle,
+// session.persistentAnchors, deletePersistentAnchor, and restorePersistentAnchor, which refuses (the owner's places are
+// never found here, as in another room). The list and the counters live in localStorage benchTestAnchors (the device's
+// store survives a reload); window.__anchors { list, created, handles, deleted, restores } reads them
+function XR_ANCHORS() {
   const F = window.__fp;
   if (!F || !window.XRSession) return;
-  const P = window.XRSession.prototype, rq = P.requestReferenceSpace;
-  P.requestReferenceSpace = async function (type) { const sp = await rq.call(this, type); if (type === 'shared') Object.assign(sp, { UUId: 'benchtestshared0001', shared: true }); return sp; };
-  // (the shared space's origin 0.4 m right and 0.6 m ahead of the session's, not turned: never the head's own pose)
-  const M = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.4, 0, -0.6, 1]);
+  const KEY = 'benchTestAnchors', A = window.__anchors = { list: [], created: 0, handles: 0, deleted: [], restores: 0 };
+  try { Object.assign(A, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* none */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) { /* storage blocked */ } };
+  if (typeof window.XRRigidTransform !== 'function') window.XRRigidTransform = class { constructor(p = {}, o = {}) { this.position = { x: p.x || 0, y: p.y || 0, z: p.z || 0, w: 1 }; this.orientation = { x: o.x || 0, y: o.y || 0, z: o.z || 0, w: o.w === undefined ? 1 : o.w }; } };
+  const P = window.XRSession.prototype;
+  Object.defineProperty(P, 'persistentAnchors', { configurable: true, get() { return A.list.slice(); } });
+  P.deletePersistentAnchor = function (u) { const i = A.list.indexOf(u); if (i < 0) return Promise.reject(new DOMException('no such anchor', 'NotFoundError')); A.list.splice(i, 1); A.deleted.push(u); save(); return Promise.resolve(); };
+  P.restorePersistentAnchor = function () { A.restores++; save(); return Promise.reject(new DOMException('not found in this room', 'InvalidStateError')); };
   const f0 = F.frame;
-  F.frame = () => { const fr = f0(), gp = fr.getPose; fr.getPose = (s, b) => (s && s.shared ? { transform: { matrix: M, position: { x: 0.4, y: 0, z: -0.6, w: 1 }, orientation: { x: 0, y: 0, z: 0, w: 1 } } } : gp.call(fr, s, b)); return fr; };
+  F.frame = () => {
+    const fr = f0();
+    fr.createAnchor = () => {
+      A.created++; save();
+      const a = { anchorSpace: { addEventListener() {}, removeEventListener() {} }, delete() {},
+        requestPersistentHandle: () => { const u = 'made-' + A.created + '-' + Math.random().toString(36).slice(2, 8); A.list.push(u); A.handles++; save(); return Promise.resolve(u); } };
+      return Promise.resolve(a);
+    };
+    return fr;
+  };
 }
 const freePort = () => new Promise((res, rej) => { const s = net.createServer(); s.on('error', rej); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
 async function roomsRound() {
@@ -753,7 +773,6 @@ async function roomsRound() {
   // (the jobs a run queued, in order: its Queued line, or with --no-wait its output)
   const idsOf = r => { const m = /Queued: ([\d\w, -]+)/.exec(r.err || ''); return [...((m ? m[1] : r.out || '').matchAll(/\b(\d{8}-\d{6}-[a-z0-9]{4})\b/g))].map(x => x[1]); };
   const rec = id => { const r = bench(['show', id, '--json'], o); texts.push(r.out + r.err); try { return JSON.parse(r.out); } catch (e) { return null; } };
-  const st = (R, k) => ((R && R.result && R.result.steps) || [])[k] || null;
   const stOf = (R, cmd, d) => ((R && R.result && R.result.steps) || []).filter(x => x.cmd === cmd && x.out && x.out.do === d);
   const look = (p, code) => p.evaluate(code => ({ code: HOST.collab.code, welcomed: HOST.collab.welcomed, held: HOST.collab.bench.held(code), copy: localStorage.getItem('collabRoom.' + code) !== null,
     marker: localStorage.getItem('benchRoom'), here: Object.prototype.hasOwnProperty.call(JSON.parse(localStorage.getItem('collabHere') || '{}'), code), hash: location.hash,
@@ -766,7 +785,7 @@ async function roomsRound() {
   };
   try {
     // an ordinary room on this device first: made from a page, welcomed, the page closed while in it (kept, not left)
-    const P0 = await page(`${RB}/index.html#dev=on`, { tag: 'rooms-plain', viewport: { width: 640, height: 400 }, shared: true, peerOff: true });
+    const P0 = await page(`${RB}/index.html#dev=on`, { tag: 'rooms-plain', viewport: { width: 640, height: 400 }, anchors: true, peerOff: true });
     await P0.p.waitForFunction(() => typeof HOST !== 'undefined' && HOST.collab && HOST.collab.detect, null, { timeout: 30000 });
     await P0.p.evaluate(() => HOST.collab.detect());
     await P0.p.waitForFunction(() => HOST.collab.relay, null, { timeout: 30000 });
@@ -777,6 +796,21 @@ async function roomsRound() {
     await P0.p.close();
     const ctx = P0.ctx;
     console.log('  (an ordinary room ' + ord + ' kept on the device)');
+    // (v295) the owner's places on the device, at the cap of 8 saved anchors: three rooms' places with two anchors each (one
+    // with yb) and an older calibration with no room; the device lists exactly their handles. Written from a page that runs
+    // no app (P0's shared.js could write its own empty list as it went)
+    const SEED = [
+      { code: 'QQA', pair: '', a: [0.4, 0.02, -1.2], b: [2.4, 0.02, -1.2], at: 1764000000001, used: 1764900000003, anchors: ['seed-qqa-a', 'seed-qqa-b'], n: 2, f: 1 },
+      { code: 'QQB', pair: '', a: [-1.1, 0.02, 0.3], b: [-1.1, 0.02, 2.3], at: 1764000000002, used: 1764900000002, anchors: ['seed-qqb-a', 'seed-qqb-b'], n: 2, f: 1, yb: 0.1234 },
+      { code: 'QQC', pair: '', a: [3.0, 0.02, 3.0], b: [1.0, 0.02, 3.0], at: 1764000000003, used: 1764900000001, anchors: ['seed-qqc-a', 'seed-qqc-b'], n: 2, f: 1 },
+      { code: '', pair: '', a: [0.0, 0.02, 0.5], b: [2.0, 0.02, 0.5], at: 1764000000000, used: 1764900000000, anchors: ['seed-old-a', 'seed-old-b'], n: 2, f: 1 },
+    ];
+    const HANDLES = SEED.flatMap(q => q.anchors);
+    { const S0 = await ctx.newPage(); await S0.goto(`${RB}/version.json`);
+      await S0.evaluate(([S, H]) => { localStorage.setItem('roomFrames', JSON.stringify({ v: 4, places: S })); localStorage.setItem('benchTestAnchors', JSON.stringify({ list: H, created: 0, handles: 0, deleted: [], restores: 0 })); }, [SEED, HANDLES]);
+      await S0.close(); }
+    const placesOf = list => JSON.stringify((list || []).map(q => ({ code: q.code, pair: q.pair || '', anchors: q.anchors, a: q.a, b: q.b })).sort((x, y) => (x.code + '|' + x.pair).localeCompare(y.code + '|' + y.pair)));
+    const devOf = p => p.evaluate(() => ({ frames: JSON.parse(localStorage.getItem('roomFrames') || 'null'), anchors: JSON.parse(JSON.stringify(window.__anchors || null)) }));
 
     // ---- 1. the plan, shortened: job 1 (made, joined from the Stories screen, left, joined, a circle, kept, reloaded) and job 2
     // (joined again by itself before the press, the peer back, an All stories circle, left, cleaned)
@@ -792,7 +826,11 @@ async function roomsRound() {
     // (R2 review: job 1 ending before its reload, or the wait running out, says why: the run's own words, the page's state)
     const shown = D.p.waitForSelector('#benchCard:not([hidden]) #benchEnter', { timeout: 300000 }).then(() => null);
     const early = await Promise.race([shown, runA.then(r => ({ r }))]).catch(async e => { throw new Error(String(e && e.message || e).split('\n')[0] + ' (the page: ' + JSON.stringify(await state(D.p).catch(() => null)).slice(0, 600) + ')'); });
-    if (early) { shown.catch(() => {}); const j = rec(idsOf(early.r)[0]); throw new Error('job 1 of the rooms plan ended before #benchEnter showed after its reload: ' + whyNot(early.r, j).slice(0, 600)); }
+    if (early) {
+      shown.catch(() => {});
+      const j = rec(idsOf(early.r)[0]), bad = ((j && j.result && j.result.steps) || []).filter(x => !x.ok && !(PA[x.i] || {}).soft).pop();
+      throw new Error('job 1 of the rooms plan ended before #benchEnter showed after its reload: ' + whyNot(early.r, j).slice(0, 600) + (bad ? ' (step ' + (bad.i + 1) + ', its record: ' + JSON.stringify(bad.out || null).slice(0, 1500) + ')' : ''));
+    }
     const back = await D.p.evaluate(() => ({ code: HOST.collab.code, welcomed: HOST.collab.welcomed, how: HOST.collab.joinHow, marker: JSON.parse(localStorage.getItem('benchRoom') || 'null'), session: !!HOST.session }));
     if (back.marker) console.log('  (the keep to #benchEnter after the reload: ' + Math.round((Date.now() - (back.marker.until - 180000)) / 1000) + ' s; the relay keeps an empty bench room 20 s here)');
     await enterAgain(D.p);
@@ -802,17 +840,21 @@ async function roomsRound() {
     const n1 = j1 && j1.result ? j1.result.steps.length : 0, n2 = j2 && j2.result ? j2.result.steps.length : 0;
     ok(rA.code === 0 && j1 && j1.result && j1.result.ok && j2 && j2.result && j2.result.ok && n1 === cutAt && n2 === PA.length - cutAt,
       'bench/plans/rooms.json as shipped: both jobs done, every step run to the end, every step ok but soft ones (' + (rA.code === 0 ? 'ok' : whyNot(rA, j2 && !j2.result.ok ? j2 : j1)) + '; steps ' + n1 + ' + ' + n2 + ' of ' + cutAt + ' + ' + (PA.length - cutAt) + ')');
-    // (v294, R2) Enter AR from the start page in the room: the shell's Stories screen with no story (job 2's step 2, a hard
-    // check), and at the All stories circle the home's own cards (step 11, soft on the Quest, which does not line up alone;
-    // the pretend Quest here does, so it must pass); until v293 the first story, home hosted
-    const r2 = [1, 10].map(k => st(j2, k)), r2ok = x => !!(x && x.ok && x.out && x.out.do === 'check' && x.out.state && x.out.state.story === '' && x.out.state.home === 'bare');
-    ok(r2.every(r2ok), 'R2: Enter from the start page in the room opens the shell\'s Stories screen with no story, its own cards at an All stories circle (job 2\'s steps 2 and 11: '
+    // (v294, R2) Enter AR from the start page in the room: the shell's Stories screen with no story (job 2's second step, a hard
+    // check), and at the All stories circle the home's own cards (soft until one passing Quest run; here the pretend hand
+    // lines the room up, room calibrate, so it must pass); until v293 the first story, home hosted. Found by label: v295's
+    // calibrate steps shift the numbers
+    const stL = (R, lab) => ((R && R.result && R.result.steps) || []).find(x => x.label === lab) || null;
+    const r2 = ['Enter in the room: the shell\'s Stories screen, no story (v293: airports, hosted)', 'All stories from the start page: the home\'s own cards (v293: hosted in airports)'].map(l => stL(j2, l)),
+      r2ok = x => !!(x && x.ok && x.out && x.out.do === 'check' && x.out.state && x.out.state.story === '' && x.out.state.home === 'bare');
+    ok(r2.every(r2ok), 'R2: Enter from the start page in the room opens the shell\'s Stories screen with no story, its own cards at an All stories circle (job 2\'s two checks: '
       + JSON.stringify(r2.map(x => x && { label: x.label, ok: x.ok, story: x.out && x.out.state && x.out.state.story, home: x.out && x.out.state && x.out.state.home, diff: x.out && x.out.diff, err: String(x.err || '').slice(0, 120) })) + ')');
     const e1 = j1 && j1.result && j1.result.roomEnd, e2 = j2 && j2.result && j2.result.roomEnd;
     ok(!!(e1 && e1.kept) && !!(e2 && Array.isArray(e2.held) && !e2.held.length), 'the job ends: job 1 kept its room for the reload, job 2 left nothing of it (' + JSON.stringify({ e1, e2 }) + ')');
     ok(/^[A-Z]{3}$/.test(code) && back.code === code && back.welcomed && back.how === 'auto' && back.marker && back.marker.code === code && !back.session,
       'after job 1\'s reload: the bench room joined again by itself and welcomed before #benchEnter shows, its marker live (' + JSON.stringify({ code, back: { code: back.code, welcomed: back.welcomed, how: back.how, marker: !!back.marker } }) + ')');
-    const soft = [...(j1 ? j1.result.steps : []), ...(j2 ? j2.result.steps : [])].filter(x => !x.ok).map(x => (x.label || x.cmd + ' ' + (x.out && x.out.do || '')) + ': ' + String(x.err || '').slice(0, 120));
+    const soft = [...(j1 ? j1.result.steps : []), ...(j2 ? j2.result.steps : [])].filter(x => !x.ok).map(x => (x.label || x.cmd + ' ' + (x.out && x.out.do || '')) + ': ' + String(x.err || '').slice(0, 120) +
+      (x.out && x.out.state ? ' [at ' + (x.out.state.mine || '-') + ', live ' + (x.out.state.live || '-') + ', story ' + (x.out.state.story || '-') + ']' : ''));
     console.log('  (soft steps that failed here, a pretend Quest: ' + (soft.length ? soft.join(' | ') : 'none') + ')');
     const after = await look(D.p, code);
     ok(!after.code && !after.held.length && !after.copy && !after.marker && !after.here && !after.places && !/s=/.test(after.hash) && !after.kept.includes(code),
@@ -821,6 +863,58 @@ async function roomsRound() {
     ok(lg.length > 0 && lg.every(Boolean), 'the room\'s own log marks every join of the bench room bench: 1 (' + JSON.stringify(lg) + ')');
     let oo = await ordOk(D.p, ord);
     ok(oo.copy && !oo.left && !oo.bench && oo.listed, 'the ordinary room kept on the device: untouched, not marked left, listed (' + JSON.stringify(oo) + ')');
+
+    // ---- 1b. (v295, SPEC 32.10) the calibration on the bench: each step with its plan step (by its index in its job)
+    const PJ = [PA.slice(0, cutAt), PA.slice(cutAt)], pairs = [j1, j2].flatMap((R, n) => ((R && R.result && R.result.steps) || []).map(x => [PJ[n][x.i] || {}, x, n + 1]));
+    const cals = pairs.filter(([q]) => q.cmd === 'room' && q.do === 'calibrate'), hands = cals.filter(([q]) => (q.by || 'hand') === 'hand'), spots = cals.filter(([q]) => q.by === 'spots');
+    const calSay = ([q, x, n]) => ({ job: n, i: x.i, ok: x.ok, err: String(x.err || '').slice(0, 160), by: x.out && x.out.by, already: x.out && x.out.already, was: x.out && x.out.was && x.out.was.rstate, ready: x.out && x.out.ready && x.out.ready.rstate, src: x.out && x.out.src,
+      off: x.out && x.out.err, head: x.out && x.out.head && x.out.head.seen, anchors: x.out && x.out.anchors, alignMs: x.out && x.out.alignMs, presses: x.out && x.out.presses });
+    const handOk = ([, x]) => !!(x.ok && x.out && x.out.by === 'hand' && !x.out.already && x.out.was && !x.out.was.aligned && x.out.ready && x.out.ready.rstate === 'calibrate' && x.out.src === 'marks' && x.out.aligned &&
+      Array.isArray(x.out.err) && x.out.err.length === 2 && x.out.err.every(e => typeof e === 'number' && e <= 10) && x.out.head && x.out.head.seen && x.out.anchors && x.out.anchors.new === 0 && x.out.anchors.room === 0);
+    ok(hands.length === 3 && hands.every(handOk), 'room calibrate by the pretend hand (job 1 on the Stories screen, job 2 after the reload and inside airports): not lined up before, ready in calibrate, lined up from its marks, each mark within 10 mm of its spot, a head heard by the second member, no anchor made (' + JSON.stringify(hands.map(calSay)).slice(0, 1500) + ')');
+    ok(spots.length === 4 && spots.every(([, x]) => x.ok && x.out && x.out.already === 'marks'), 'room calibrate by the bench\'s spots after each: already lined up from the marks, nothing done (' + JSON.stringify(spots.map(calSay)).slice(0, 600) + ')');
+    const memo = pairs.filter(([q]) => q.cmd === 'room' && q.do === 'check' && q.want && q.want.saved === 'bench');
+    ok(memo.length === 2 && memo.every(([, x]) => x.ok), 'a bench calibration in memory only (both checks): saved bench, no place, no new anchor, no copy, not listed, no marker (' + JSON.stringify(memo.map(([, x]) => ({ ok: x.ok, err: String(x.err || '').slice(0, 200) }))) + ')');
+    // (every soft step of the circles and the room's waits and checks, up to job 2's arc in airports and its allHere: the
+    // pretend Quest lines up by the hand, so they pass here; the arc becoming a circle of hello after it (a circle written at
+    // the head where the arc stands too, the two at one spot), pictures and any other soft failure are only listed above)
+    const arcTo = PJ[1].findIndex(q => q.label === 'the arc becomes a circle of hello');
+    const circ = pairs.filter(([q, x, n]) => q.soft && (q.cmd === 'peer' || (q.cmd === 'room' && q.do !== 'calibrate')) && !(n === 2 && arcTo >= 0 && x.i >= arcTo));
+    const stSay = x => { const t = x.out && x.out.state; return t ? ' [' + ['story ' + t.story, 'home ' + t.home, 'mine ' + t.mine, 'live ' + t.live, 'away ' + t.away, 'cards ' + t.cards, 'allHere ' + t.allHere, 'placing ' + t.placing, t.rstate + '/' + t.src].join(', ') + ']' : ''; };
+    const circBad = circ.filter(([, x]) => !x.ok).map(([q, x, n]) => 'job ' + n + ' step ' + (x.i + 1) + ' ' + (q.label || q.cmd + ' ' + q.do) + ': ' + String(x.err || '').slice(0, 120) + stSay(x));
+    ok(arcTo > 0 && circ.length >= 20 && !circBad.length, 'every soft circle step once lined up (' + circ.length + ' steps: peer at, move, wait story and cards, the checks after them, up to job 2\'s arc in airports)' + (circBad.length ? ': ' + circBad.join(' | ') : ''));
+    // (R.saved null as each room is joined: placeTake gave the bench rooms nothing, not even the older calibration with no
+    // room; the first check of job 1 is hard, the one after the reload and the second room's wait are read here)
+    const joinSaved = [stL(j1, 'in the room the cards hide, no story loaded'), stL(j2, 'the boot rejoined, and Enter was pressed while joined'),
+      pairs.filter(([q, , n]) => n === 2 && q.cmd === 'room' && q.do === 'wait' && q.until === 'welcomed').map(([, x]) => x).pop()].map(x => x && x.out && x.out.state ? x.out.state.saved : 'unread');
+    const placeLog = await D.p.evaluate(() => (window.__collabLog || []).filter(e => e.ev === 'place' || e.ev === 'place taken' || e.ev === 'places fitted').map(e => e.ev + ' ' + (e.code || '')));
+    ok(joinSaved.every(v => v === '') && !placeLog.length, 'no place taken as a bench room is joined (job 1\'s first join, the rejoin after the reload, the second room): saved none each time, no place line in the log (' + JSON.stringify({ joinSaved, placeLog }) + ')');
+    const dev1 = await devOf(D.p);
+    ok(placesOf(dev1.frames && dev1.frames.places) === placesOf(SEED) && dev1.frames.places.some(q => q.code === '' && q.anchors.length === 2),
+      'the owner\'s places after both jobs: the same four (code, area, anchors, spots), the older calibration with no room still kept (' + (placesOf(dev1.frames && dev1.frames.places) === placesOf(SEED) ? 'same' : JSON.stringify(dev1.frames).slice(0, 600)) + ')');
+    const A1 = dev1.anchors || {};
+    ok(A1.created === 0 && Array.isArray(A1.deleted) && !A1.deleted.some(u => HANDLES.includes(u)) && JSON.stringify((A1.list || []).slice().sort()) === JSON.stringify(HANDLES.slice().sort()),
+      'the device\'s saved anchors: none made, none of the owner\'s eight deleted, the list as seeded (' + JSON.stringify({ created: A1.created, deleted: A1.deleted, list: (A1.list || []).length, restores: A1.restores }) + ')');
+    const outside = await D.p.evaluate(() => HOST.collab.bench.marks([0, 0.02, -1.5], [1.5, 0.02, -1.5]));
+    ok(outside && typeof outside.why === 'string' && outside.why && !outside.src && !outside.already, 'HOST.collab.bench.marks outside a job: refused (' + JSON.stringify(outside) + ')');
+    // a short plan of its own: the bench's spots without the hand line a fresh bench room up, in memory only, and nothing is
+    // held at the end
+    const fS = plan('s', [{ cmd: 'peer', do: 'make' }, { cmd: 'room', do: 'join', all: false }, { cmd: 'room', do: 'wait', until: 'welcomed', sec: 20 }, { cmd: 'room', do: 'calibrate', by: 'spots' },
+      { cmd: 'room', do: 'check', want: { src: 'marks', aligned: true, saved: 'bench', places: 0, anchors: 0, kept: false } }, { cmd: 'room', do: 'leave' }, { cmd: 'room', do: 'clean' }]);
+    const jS = rec(idsOf(await benchAsync(['run', fS, '--hs', hs], { relay: RB, timeout: 200 }))[0]);
+    const cS = jS && jS.result && jS.result.steps[3], eS = jS && jS.result && jS.result.roomEnd;
+    ok(jS && jS.result && jS.result.ok && cS && cS.ok && cS.out && cS.out.by === 'spots' && cS.out.src === 'marks' && !cS.out.already && Array.isArray(cS.out.err) && cS.out.err.every(e => e <= 10) && cS.out.anchors && cS.out.anchors.new === 0 && eS && Array.isArray(eS.held) && !eS.held.length,
+      'a short plan: a fresh bench room lined up by the bench\'s spots, in memory only, nothing held at the end (' + JSON.stringify({ ok: jS && jS.result && jS.result.ok, why: jS && jS.result && jS.result.why, cal: cS && calSay([{}, cS, 0]), roomEnd: eS }).slice(0, 800) + ')');
+    // (the counter is live: one anchor made by the test itself through HOST.anchor.keep counts, and its drop deletes it)
+    const ctl = await D.p.evaluate(async () => {
+      const A = window.__anchors, c0 = A.created, n0 = A.list.length;
+      const r = await HOST.anchor.keep(window.__fp.frame(), HOST.room.internals().floor, { x: 0, y: 0, z: -1 }, { x: 0, y: 0, z: 0, w: 1 }, '').catch(e => ({ err: String(e && e.message || e) }));
+      const c1 = A.created, n1 = A.list.length, u = r && r.uuid;
+      if (u) HOST.anchor.drop(u);
+      await new Promise(res => setTimeout(res, 300));
+      return { c0, c1, n0, n1, u: !!u, err: r && r.err, n2: A.list.length, deleted: !!u && A.deleted.includes(u) };
+    });
+    ok(ctl.c0 === 0 && ctl.c1 === 1 && ctl.u && ctl.n1 === ctl.n0 + 1 && ctl.n2 === ctl.n0 && ctl.deleted, 'the control: an anchor the test makes through HOST.anchor.keep counts and is listed, and its drop deletes it (' + JSON.stringify(ctl) + ')');
 
     // ---- 2. a job killed: job 1 alone (made, joined, kept, reloaded); the page closed once the room is joined again with the
     // marker set; a fresh page with neither bench mode nor developer mode (no bench.js) forgets it and joins nothing of it
@@ -857,8 +951,9 @@ async function roomsRound() {
     await D2.p.waitForFunction(() => HOST.bench.state().job && HOST.collab.welcomed, null, { timeout: 90000 });
     const codeC = await D2.p.evaluate(() => HOST.collab.code);
     const other = await D2.p.evaluate(([ord, base]) => ({ allows: HOST.bench.allows(ord), join: HOST.collab.bench.join(ord, base), still: HOST.collab.code }), [ord, RB]);
-    await D2.p.evaluate(ord => HOST.collab.join(ord), ord);
+    const inOrd = await D2.p.evaluate(ord => { HOST.collab.join(ord); return { code: HOST.collab.code, marks: HOST.collab.bench.marks([0, 0.02, -1.5], [1.5, 0.02, -1.5]) }; }, ord);
     const rC = await runC, jC = rec(idsOf(rC)[0]);
+    ok(inOrd.code === ord && inOrd.marks && typeof inOrd.marks.why === 'string' && inOrd.marks.why && !inOrd.marks.src, 'HOST.collab.bench.marks in an ordinary room joined mid-job: refused (' + JSON.stringify(inOrd.marks) + ')');
     await D2.p.waitForFunction(() => !HOST.bench.state().job, null, { timeout: 30000 });
     await sleep(2500);
     const afterC = await look(D2.p, codeC);

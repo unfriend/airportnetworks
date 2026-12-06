@@ -2300,13 +2300,20 @@ async function benchRoomSteps(rq, H, T, PASS) {
         [[{ cmd: 'room', do: 'keep' }, { cmd: 'report' }], /room keep only just before a last reload/, 'room keep not before a reload'],
         [[{ cmd: 'room', do: 'keep' }, { cmd: 'report' }, { cmd: 'reload' }], /room keep only just before a last reload/, 'room keep two before the reload'],
         [[{ cmd: 'reload' }, { cmd: 'report' }], /reload is a job's last step only/, 'a reload in the middle'],
+        // (v295, SPEC 32.10: room calibrate's by and sec; no field beyond them; a check's saved a plain value)
+        [[{ cmd: 'room', do: 'calibrate', by: 'menu' }], /\.by: hand or spots/, 'room calibrate by menu'],
+        [[{ cmd: 'room', do: 'calibrate', sec: 99 }], /\.sec: 1 to 30/, 'room calibrate waiting 99 s'],
+        [[{ cmd: 'room', do: 'calibrate', guide: false }], /guide: not a field of room/, 'room calibrate with a guide field'],
+        [[{ cmd: 'room', do: 'wait', until: 'aligned', by: 'hand' }], /by: not a field of room wait/, 'room wait with a by'],
+        [[{ cmd: 'room', do: 'check', want: { saved: {} } }], /want\.saved: one of/, 'room check of saved as an object'],
       ];
       for (const [steps, re, what] of bad) { const r = await job(steps); ok(r.status === 400 && re.test(r.json().error || ''), what + ': 400 (' + r.status + ' ' + (r.json().error || '') + ')'); }
       for (const [more, re, what] of [[{ from: 'auto' }, /automatic plan never holds a room/, 'from auto'], [{ view: 'fixed' }, /view: asis/, 'view fixed'], [{ need: 'xr' }, /need: ar/, 'need xr'], [{ need: 'vr' }, /need: ar/, 'need vr']]) {
         const r = await job([{ cmd: 'room', do: 'state' }], more);
         ok(r.status === 400 && re.test(r.json().error || ''), 'a room job ' + what + ': 400 (' + (r.json().error || r.status) + ')');
       }
-      const g = await job([{ cmd: 'room', do: 'home' }, { cmd: 'room', do: 'state' }, { cmd: 'peer', do: 'at', story: 'all', id: 'a-1', sec: 5 }, { cmd: 'room', do: 'keep', until: 'none', sec: 30 }, { cmd: 'reload' }]);
+      const g = await job([{ cmd: 'room', do: 'home' }, { cmd: 'room', do: 'state' }, { cmd: 'room', do: 'calibrate' }, { cmd: 'room', do: 'calibrate', by: 'spots', sec: 30, soft: true },
+        { cmd: 'room', do: 'check', want: { saved: 'bench', anchors: 0 } }, { cmd: 'peer', do: 'at', story: 'all', id: 'a-1', sec: 5 }, { cmd: 'room', do: 'keep', until: 'none', sec: 30 }, { cmd: 'reload' }]);
       ok(g.status === 201, 'a good one: taken (' + (g.json().error || g.status) + ')');
       if (g.json().id) await rq(P.port, 'POST', `/api/bench/jobs/${g.json().id}/cancel`, {});
     } finally { await new Promise(r => { P.once('exit', r); P.kill('SIGTERM'); }); }

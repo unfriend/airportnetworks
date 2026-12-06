@@ -689,6 +689,7 @@
     if (Object.prototype.hasOwnProperty.call(heres(), code)) out.push('here');
     if (PLC.list.some(p => p.code === code) || (() => { try { const S = JSON.parse(get('roomFrames') || 'null'); return !!(S && Array.isArray(S.places) && S.places.some(p => p && p.code === code)); } catch (e) { return false; } })()) out.push('places');
     if (AJ.failed.has(code)) out.push('auto');
+    if (R.saved && R.saved.code === code) out.push('saved');   // (v295: a bench calibration, in memory until the room is left)
     const m = benchMark();
     if (m && m.code === code) out.push('marker');
     return out;
@@ -9400,7 +9401,7 @@
   // this room's place (R.saved) kept: one given from elsewhere (an older calibration with no room) joins the list
   const storeSaved = () => {
     const S = R.saved;
-    if (S && !CAM.on && !PLC.list.includes(S)) {
+    if (S && !CAM.on && !PLC.list.includes(S) && !benchIs(S.code)) {   // (v295: a bench room's place never joins the list)
       if (typeof S.code !== 'string') S.code = '';
       if (typeof S.pair !== 'string') S.pair = '';
       PLC.list = PLC.list.filter(p => !(S.code && p.code === S.code && pairOf(p) === S.pair));
@@ -10171,7 +10172,9 @@
   // (Places: PLC, above.) This room's place (R.saved) as a room is joined, and none as it is left: its anchors are looked for
   // as a calibration's always were (restore). With no place of its own, an older calibration no room has taken yet is tried
   function placeTake() {
-    const P = CAM.on || !C.code ? null : placeLast(C.code) || PLC.list.find(p => !p.code && placeKept(p)) || null;
+    // (v295: a bench room takes no place, not even an older calibration with no room, which placeUsed would rename to the
+    // bench code, storePlaces then drop and benchForget delete with its anchors: SPEC 32.10)
+    const P = CAM.on || !C.code || benchIs(C.code) ? null : placeLast(C.code) || PLC.list.find(p => !p.code && placeKept(p)) || null;
     if (P === R.saved) return;
     placeLeave();
     R.saved = P;
@@ -10744,7 +10747,8 @@
     align(f, local);
     // new anchors at mark A and mark B (asked inside a frame, as WebXR wants); or one at mark A, turned towards mark B (a
     // place made with one anchor)
-    if (R.wantAnchors && R.saved && R.floor && HOST.anchor.keep) {
+    // (v295: never in a bench room, a second wall behind markAt's: SPEC 32.10)
+    if (R.wantAnchors && R.saved && R.floor && HOST.anchor.keep && !benchIs(C.code)) {
       const w = R.saved, s = R.session, g = R.mgen, q = { x: 0, y: 0, z: 0, w: 1 };
       R.wantAnchors = null;
       const one = (p, o) => HOST.anchor.keep(f, R.floor, { x: p[0], y: p[1], z: p[2] }, o || q, '').then(r => r, e => { log('no anchor', { e: e && e.message }); return null; });
@@ -11037,9 +11041,12 @@
     // and base copied, so the place survives the area changed meanwhile)
     const P = { code: C.code, pair: k, rid: typeof rid === 'string' ? rid.slice(0, 32) : '', a: a.toArray().map(r3), b: p.toArray().map(r3), at: Math.round(now()), used: Date.now(), anchors: [], n: 2, f: 1 };
     if (Ar) Object.assign(P, { ra: Ar.a.slice(), rb: Ar.b.slice(), base: Object.assign({}, Ar.base), an: Ar.name });
-    if (!CAM.on) { PLC.list = PLC.list.filter(q => !(q.code === C.code && pairOf(q) === k)); PLC.list.unshift(P); placesFit(P); }   // (a camera keeps no places)
+    // (v295, tools/bench/SPEC.md 32.10: a bench room's calibration lives in memory only: no place in the list, no placesFit
+    // (which would thin or drop the owner's places and delete their anchors past the cap), nothing stored, no anchor asked)
+    const bn = benchIs(C.code);
+    if (!CAM.on && !bn) { PLC.list = PLC.list.filter(q => !(q.code === C.code && pairOf(q) === k)); PLC.list.unshift(P); placesFit(P); }   // (a camera keeps no places)
     R.saved = P;
-    storeSaved();   // kept once its anchors are made
+    if (!bn) storeSaved();   // kept once its anchors are made
     // the touch heights over this headset's floor and over the room scan's floor plane, to measure FLOOR_TIP and the
     // headsets' floors from the logs later
     const sf = R.scanFloor;
@@ -11049,7 +11056,29 @@
     if (sm !== null) log('spots same', { same: sm, t: P.rt || 0 });
     R.mk = mkOf(R.saved.a, R.saved.b, R.saved); R.cmp = null; R.pubAt = 0; R.recAt = 0;
     setFrame(fitFrame(R.saved.a, R.saved.b, R.saved), 'marks', 'Room calibrated', `The orange crosses should sit on the two spots${k ? ' (' + Ar.name + ', ' + LA + ' and ' + LB + ')' : ''}, and the room's floor on the floor. Everyone who calibrates on the same spots sees the stations in the same places.` + (guideOn() ? ` Now check it: Check at ${LA}, in the menu.` : ''));
-    R.wantAnchors = true;   // made in the next frame, at the marks as they are then
+    R.wantAnchors = bn ? null : true;   // made in the next frame, at the marks as they are then (none in a bench room)
+  }
+  // (v295, tools/bench/SPEC.md 32.10) the bench's own two spots (a, b: [x, y, z] in local-floor), handed to markAt as a
+  // calibration by hand would: only in the bench job's own room while bench mode allows it (HOST.bench.allows), in a
+  // headset session here. { already: src } when lined up; { src } once both marks are in; { why } refused (a calibration it
+  // started and markAt did not finish is cancelled)
+  function benchMarks(a, b) {
+    const c = C.code;
+    if (!(c && benchIs(c) && BN.code === c && HOST.bench && HOST.bench.allows && HOST.bench.allows(c))) return { why: 'not this bench job\'s room' };
+    if (CAM.on) return { why: 'camera mode' };
+    if (!R.session) return { why: 'no headset session' };
+    if (!here()) return { why: 'not in the room (elsewhere)' };
+    if (R.frame && R.aligned) return { already: R.src };
+    if (!R.lfOK) return { why: 'no floor pose yet' };
+    const ok3 = p => Array.isArray(p) && p.length === 3 && p.every(x => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) < 20);
+    if (!ok3(a) || !ok3(b)) return { why: 'spots: three numbers each, under 20 m' };
+    if (R.calib) cancel();
+    calibrate('');
+    if (!R.calib) return { why: 'calibrate did not start (state ' + R.state + ')' };
+    markAt(new THREE.Vector3(a[0], a[1], a[2]), { by: 'bench' });
+    if (R.calib) markAt(new THREE.Vector3(b[0], b[1], b[2]), { by: 'bench' });
+    if (R.calib) { const s = R.state; cancel(); return { why: 'spots refused (' + s + ')' }; }
+    return { src: R.src };
   }
   function status() {
     if (!C.code) return '';
@@ -11309,7 +11338,7 @@
     const L = areaLetters(n);
     notice(D.name + ' added', `Its crosses are ${L[0]} and ${L[1]}: any headset can line up from them now (Room setup, Line up), and check them (Areas).`, 8000);
     R.showUntil = performance.now() + 30000;   // (the room's crosses shown for a while, the new ones among them: areaMarks)
-    if (!CAM.on) {
+    if (!CAM.on && !benchIs(C.code)) {   // (v295: an area added in a bench room writes no place: SPEC 32.10)
       const rid = val('rid');
       const P = { code: C.code, pair: id, rid: typeof rid === 'string' ? rid.slice(0, 32) : '', a: D.la, b: D.lb, at, used: Date.now(), anchors: [], n: 2, f: 1,
         ra: D.a.slice(), rb: D.b.slice(), base: Object.assign({}, v.base), an: D.name };
@@ -14572,7 +14601,9 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
         try { locLoad(code); LOC.mirror = true; locFlush(); leave(false, false, 'bench keep'); } finally { BN.keep = ''; }
         return roomsRaw().some(r => r.code === code && r.bench) ? code : '';
       },
-      forget: (code, why) => benchForget(code, why || 'bench'), held: code => benchHeld(String(code || '').toUpperCase()), is: code => benchIs(code), codes: () => benchHeldCodes() },
+      forget: (code, why) => benchForget(code, why || 'bench'), held: code => benchHeld(String(code || '').toUpperCase()), is: code => benchIs(code), codes: () => benchHeldCodes(),
+      // (v295, SPEC 32.10) the bench's two spots handed to the calibration without the hand: only in the job's own room
+      marks: (a, b) => benchMarks(a, b) },
     // a page that is not a story at your feet as a circle (the menu's Studio button in a room), or the room's one moved
     // there: its station's id ('' refused: no room, or the circles locked; design, the design room's, until v217)
     arrange, add, move, remove, studio: b => pageHere(STUDIO, b), follow: id => choose(id, 'follow'), pick: id => choose(id, 'pick'), unfollow, me: setMe, setHere,

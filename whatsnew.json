@@ -1,21 +1,18 @@
 {
-  "version": "networks-v294",
+  "version": "networks-v295",
   "date": "2026-12-06",
   "new": [
-    "In a shared room, Enter VR or AR from the start page now opens the Stories screen at once, with no story loaded behind it.",
-    "Away from every circle the cards stay hidden, as before; at an All stories circle the Stories screen's own cards show.",
-    "Walking into a circle loads its story then, so the first circle takes a moment longer than before.",
-    "When the headset view ends in a room, the page shows the start page again, and you stay in the room."
+    "The headset bench can now line up its own test room: a pretend hand touches two spots on the floor and pulls the trigger on each, as you do when you calibrate.",
+    "If the pretend hand does not line the room up, the bench can hand the same two spots to the calibration directly.",
+    "A calibration in a bench room stays in memory only: it keeps no place, makes no anchor and never thins out your own rooms' places."
   ],
   "test": [
-    "Join a shared room on the page, then press Enter VR or AR: you stand in the room with the circles, people and the menu, and no story loads.",
-    "Walk into a circle: its story loads and plays there; walk to an All stories circle: the Stories cards show.",
-    "Take the headset off or end the view: the start page shows, still in the room."
+    "Calibrate in an ordinary shared room as before: the orange crosses sit on your two spots, and the place is still there next time.",
+    "Your other rooms' places and anchors are unchanged after the bench has used the headset."
   ],
   "untested": [
-    "Nobody has worn a headset with this version yet, nor with several headsets in one real room.",
-    "Whether VR's empty background in a room looks like before is unknown.",
-    "Sound zones, Talk and the first circle's narration in a room with no story loaded were not tried or heard.",
+    "The pretend hand's presses on a real Quest have not been tried yet: the bench's first run with this version will show them.",
+    "Nobody has worn a headset with this version yet.",
     "No sounds changed."
   ]
 }

@@ -1168,6 +1168,18 @@ narration heard from out of the circle, the locks and the People toggle in use.
   story `''`, home `bare`; its red at the builder's and one reviewer's runs, also at the base commit, did not come back).
   Untested until worn: several headsets in one real room entering from the start page, VR's empty background, sound zones,
   Talk and the first circle's narration with no story loaded.
+- networks-v295 (6 December 2026): the bench calibrates its own room (`tools/bench/SPEC.md` 32.10,
+  `docs/bench-calibration-brief.md`). A lone Quest in a fresh bench room had stayed in *calibrate* (v293's first rooms run),
+  so the rooms plan's circle steps failed softly. `room calibrate` touches the owner's two spots with the pretend hand
+  through the shell's own pointer code (`by: 'hand'`), or hands the spots to `markAt` directly (`by: 'spots'`,
+  `HOST.collab.bench.marks`, only in the job's own bench room: kept for now as a fallback). A bench room's calibration lives
+  in memory only, so the owner's places (cap 8) and their anchors are never thinned, renamed or deleted by a test: six
+  `benchIs` lines in `shared.js` (`markAt`, `update`, `placeTake`, `storeSaved`, `areaWrite`, and `benchHeld` naming it).
+  Every new plan step is `soft` until one passing Quest run. `room leave` now waits two session frames before it reads the
+  page (its *shown* check read the frame before: red at the base commit too, 2 runs of 2). Proved headless only:
+  `tools/bench/test.mjs --only rooms` (no shared space any more, saved anchors pretended, the owner's places seeded to the
+  cap and found unchanged) and `node relay/test.mjs --bench`; whether the hand's presses take marks on the real Quest is
+  untested.
 
 
 

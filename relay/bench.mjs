@@ -31,15 +31,15 @@ const PAGE_CMDS = {
   ab: ['name', 'a', 'b', 'sec', 'rounds', 'order', 'settle', 't', 'play', 'rays'], budget: ['sec', 'settle', 'chapters', 'explore'], replay: ['note', 'measure'],
   // (SPEC 32: a bench room on the headset, its second member in the page; no field ever carries a room code, an address,
   // a password or code to run: the code comes from POST /api/bench/rooms to the page alone)
-  peer: ['do', 'story', 'id', 'dist', 'sec', 'want'], room: ['do', 'until', 'sec', 'want', 'all'],
+  peer: ['do', 'story', 'id', 'dist', 'sec', 'want'], room: ['do', 'until', 'sec', 'want', 'all', 'by'],   // (v295: room calibrate's by, SPEC 32.10)
 };
 // (SPEC 32.4: each do of peer and room with the fields it takes; the conditions room wait knows; the fields of room state a
 // check may compare, with plain values)
 const PEER_DO = { make: [], again: [], at: ['story', 'id', 'sec'], move: ['id', 'dist'], clear: [], seen: ['want'] };
-const ROOM_DO = { home: [], join: ['all'], wait: ['until', 'sec'], state: [], check: ['want'], leave: [], keep: ['until', 'sec'], clean: [] };
+const ROOM_DO = { home: [], join: ['all'], wait: ['until', 'sec'], state: [], check: ['want'], leave: [], keep: ['until', 'sec'], clean: [], calibrate: ['by', 'sec'] };
 export const ROOM_UNTIL = ['idle', 'joined', 'welcomed', 'taken', 'aligned', 'at', 'story', 'cards', 'away', 'left'];
 export const ROOM_FIELDS = ['joined', 'via', 'status', 'welcomed', 'joinHow', 'endWhy', 'net', 'rstate', 'src', 'aligned', 'here', 'inRoom', 'away', 'cards', 'allHere', 'placing', 'mine', 'live',
-  'story', 'busy', 'home', 'shown', 'same', 'pressJoined', 'pressWelcomed', 'kept', 'keptLeft', 'keptBench', 'listed', 'places', 'marker', 'guide', 'menu'];
+  'story', 'busy', 'home', 'shown', 'same', 'pressJoined', 'pressWelcomed', 'kept', 'keptLeft', 'keptBench', 'listed', 'places', 'marker', 'guide', 'menu', 'saved', 'anchors'];
 const STID = /^[\w-]{1,32}$/, ROOMVAL = v => v === null || typeof v === 'boolean' || (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && /^[\w .:-]{0,40}$/.test(v));
 // (SPEC 32.1: the main site and its relay by host name; one list, also read by tools/bench/cmd/lib.mjs. The page's own
 // copy is bench.js's, the same two names)
@@ -215,6 +215,9 @@ function stepError(s, i, to) {
       if (s.do === 'wait' && has('sec') && !num(s.sec, 1, 120)) return `${at}.sec: 1 to 120`;
       if (s.do === 'keep' && has('until') && !['welcomed', 'joined', 'none'].includes(s.until)) return `${at}.until: welcomed, joined or none`;
       if (s.do === 'keep' && has('sec') && !num(s.sec, 30, 600)) return `${at}.sec: 30 to 600 (the marker's life)`;
+      // (v295, SPEC 32.10: by the pretend hand, or the bench's spots handed to the page; sec the readiness wait)
+      if (s.do === 'calibrate' && has('by') && s.by !== 'hand' && s.by !== 'spots') return `${at}.by: hand or spots`;
+      if (s.do === 'calibrate' && has('sec') && !num(s.sec, 1, 30)) return `${at}.sec: 1 to 30`;
       if (s.do === 'check') {
         if (!isObj(s.want) || !Object.keys(s.want).length || Object.keys(s.want).length > 12) return `${at}.want: 1 to 12 of room state's fields with plain values`;
         for (const [k, v] of Object.entries(s.want)) if (!ROOM_FIELDS.includes(k) || !ROOMVAL(v)) return `${at}.want.${k.slice(0, 20)}: one of ${ROOM_FIELDS.join(', ')}, with true, false, a number, null or a short plain string`;

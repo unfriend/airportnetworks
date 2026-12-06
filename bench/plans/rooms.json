@@ -58,7 +58,8 @@
     "welcomed": true,
     "home": "bare",
     "story": "",
-    "shown": false
+    "shown": false,
+    "saved": ""
    },
    "label": "in the room the cards hide, no story loaded"
   },
@@ -96,11 +97,47 @@
   },
   {
    "cmd": "room",
+   "do": "calibrate",
+   "soft": true,
+   "label": "the owner's two spots, touched by the pretend hand (SPEC 32.10)"
+  },
+  {
+   "cmd": "room",
+   "do": "calibrate",
+   "by": "spots",
+   "soft": true,
+   "label": "the bench's spots, if the hand did not line it up"
+  },
+  {
+   "cmd": "room",
    "do": "wait",
    "until": "aligned",
-   "sec": 30,
+   "sec": 10,
    "soft": true,
-   "label": "a lone Quest aligns in a fresh relay room"
+   "label": "lined up from the spots"
+  },
+  {
+   "cmd": "room",
+   "do": "check",
+   "want": {
+    "rstate": "marks",
+    "src": "marks",
+    "aligned": true,
+    "saved": "bench",
+    "places": 0,
+    "anchors": 0,
+    "kept": false,
+    "listed": false,
+    "marker": false
+   },
+   "soft": true,
+   "label": "a bench calibration: in memory only, no place, no anchor kept"
+  },
+  {
+   "cmd": "pic",
+   "w": 640,
+   "soft": true,
+   "label": "the orange crosses on the floor"
   },
   {
    "cmd": "peer",
@@ -157,6 +194,13 @@
    },
    "soft": true,
    "label": "walking out keeps the story"
+  },
+  {
+   "cmd": "room",
+   "do": "calibrate",
+   "by": "spots",
+   "soft": true,
+   "label": "still lined up"
   },
   {
    "cmd": "peer",
@@ -244,11 +288,41 @@
   },
   {
    "cmd": "room",
+   "do": "calibrate",
+   "soft": true,
+   "label": "the same spots again after the reload, by the pretend hand"
+  },
+  {
+   "cmd": "room",
+   "do": "calibrate",
+   "by": "spots",
+   "soft": true,
+   "label": "the bench's spots, if the hand did not line it up"
+  },
+  {
+   "cmd": "room",
    "do": "wait",
    "until": "aligned",
-   "sec": 30,
+   "sec": 10,
    "soft": true,
    "label": "aligned after the reload"
+  },
+  {
+   "cmd": "room",
+   "do": "check",
+   "want": {
+    "rstate": "marks",
+    "src": "marks",
+    "aligned": true,
+    "saved": "bench",
+    "places": 0,
+    "anchors": 0,
+    "kept": false,
+    "listed": false,
+    "marker": false
+   },
+   "soft": true,
+   "label": "a bench calibration: in memory only, no place, no anchor kept"
   },
   {
    "cmd": "room",
@@ -375,9 +449,22 @@
   },
   {
    "cmd": "room",
+   "do": "calibrate",
+   "soft": true,
+   "label": "the second room: the pretend hand inside airports"
+  },
+  {
+   "cmd": "room",
+   "do": "calibrate",
+   "by": "spots",
+   "soft": true,
+   "label": "the bench's spots, if the hand did not line it up"
+  },
+  {
+   "cmd": "room",
    "do": "wait",
    "until": "aligned",
-   "sec": 30,
+   "sec": 10,
    "soft": true
   },
   {
@@ -386,7 +473,7 @@
    "until": "cards",
    "sec": 30,
    "soft": true,
-   "label": "the first headset's All arc, by itself (or its two-spot guide: see guide)"
+   "label": "the first headset's All arc, by itself, once lined up"
   },
   {
    "cmd": "room",

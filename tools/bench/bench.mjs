@@ -118,8 +118,12 @@ function figures(s) {
 // (SPEC 32.4) a room or peer step's line: what it did, the state's fields that matter, the differences of a check
 function roomLine(cmd, o) {
   const st = o.state || {}, b = v => (v === true ? 'yes' : v === false ? 'no' : cell(v));
-  const S = o.state ? `story ${cell(st.story)}, home ${cell(st.home)}, joined ${b(st.joined)}${st.via ? ' via ' + clean(st.via) : ''}, welcomed ${b(st.welcomed)}, aligned ${b(st.aligned)}${st.src ? ' (' + clean(st.src) + ')' : ''}, at ${cell(st.mine)}, away ${b(st.away)}, cards ${b(st.cards)}, same session ${b(st.same)}` : '';
-  const head = [cmd + ' ' + (o.do || ''), o.until ? 'until ' + clean(o.until) : '', o.ms != null ? o.ms + ' ms' : '', o.status ? 'relay ' + o.status : '', o.welcomeMs != null ? 'welcomed in ' + o.welcomeMs + ' ms' : '',
+  const S = o.state ? `story ${cell(st.story)}, home ${cell(st.home)}, joined ${b(st.joined)}${st.via ? ' via ' + clean(st.via) : ''}, welcomed ${b(st.welcomed)}, aligned ${b(st.aligned)}${st.src ? ' (' + clean(st.src) + ')' : ''}, at ${cell(st.mine)}, away ${b(st.away)}, cards ${b(st.cards)}, same session ${b(st.same)}` +
+    (st.saved !== undefined ? `, saved ${cell(st.saved || 'none')}, new anchors ${cell(st.anchors)}` : '') : '';
+  // (v295, SPEC 32.10: room calibrate's own: how, the phase before, lined up in, the marks off the spots, the head, anchors)
+  const cal = o.do === 'calibrate' ? [o.by ? 'by ' + clean(o.by) : '', o.already ? 'already ' + clean(o.already) : '', o.was ? 'was ' + clean(o.was.rstate) : '', o.alignMs != null ? 'lined up in ' + o.alignMs + ' ms' : '',
+    Array.isArray(o.err) ? 'spots off ' + o.err.map(cell).join('/') + ' mm' : '', o.head ? 'head ' + b(o.head.seen) : '', o.anchors ? 'new anchors ' + cell(o.anchors.new) : ''] : [];
+  const head = [cmd + ' ' + (o.do || ''), ...cal, o.until ? 'until ' + clean(o.until) : '', o.ms != null ? o.ms + ' ms' : '', o.status ? 'relay ' + o.status : '', o.welcomeMs != null ? 'welcomed in ' + o.welcomeMs + ' ms' : '',
     o.members != null && typeof o.members === 'number' ? o.members + ' members' : '', o.wrote ? `circle ${clean(o.wrote.id)} (${clean(o.wrote.story)}) at ${cell(o.wrote.x)}, ${cell(o.wrote.z)}` : '', o.present != null ? 'headset ' + (o.present ? 'present' : 'gone') : '',
     o.removed && o.removed.length ? 'removed ' + o.removed.map(clean).join(', ') : '', o.remains && o.remains.length ? 'REMAINS ' + o.remains.map(clean).join(', ') : ''].filter(Boolean).join(', ');
   return [head, S, o.diff && o.diff.length ? 'DIFFERS: ' + o.diff.map(clean).join('; ') : ''].filter(Boolean).join('; ');
