@@ -9,7 +9,7 @@
      repository's folder and open tools/nets/view.html?set=<folder with net.bin and pages/>. Not part of the app: no story,
      no room, nothing saved. Point to see a node's name, click to select it (and its neighbours), keys 1 to 9 a layout.
      Address options: set, look=discs, layout, sel, links, size, spin=0 (hold still), cam=x,y,z, basis (the transcoder's
-     folder, ../../basis/). window.__view holds what the tests read: { ready, P, net, NETK, renderer, frames }. -->
+     folder, ../../basis/). window.__view holds what the tests read: { ready, P, net, NETK, renderer, camera, frames }. -->
 <style>
   html, body { margin: 0; height: 100%; background: #05070c; color: #cfd8e6; font: 13px/1.4 sans-serif; overflow: hidden; }
   canvas { display: block; width: 100%; height: 100%; }
@@ -37,7 +37,7 @@
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.01, 100);
   scene.background = new THREE.Color(0x05070c);
-  V.renderer = renderer;
+  V.renderer = renderer; V.camera = camera;
   const resize = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / Math.max(1, innerHeight); camera.updateProjectionMatrix(); };
   addEventListener('resize', resize); resize();
   const cam = (Q.get('cam') || '0,0.35,1.6').split(',').map(Number), spin = Q.get('spin') !== '0';
@@ -45,7 +45,7 @@
   V.ready = (async () => {
     const t0 = performance.now(), res = await fetch(set + 'net.bin', { cache: 'no-cache' });
     if (!res.ok) throw new Error('net.bin: HTTP ' + res.status);
-    const buf = await res.arrayBuffer(), t1 = performance.now(), P = NETK.load(buf), t2 = performance.now();
+    const buf = await res.arrayBuffer(), t1 = performance.now(), P = NETK.load(buf, { verify: true }), t2 = performance.now();   // (fetched: its fingerprint checked)
     V.P = P; V.loadMs = t2 - t1; V.fetchMs = t1 - t0;
     const pics = P.head.pics, pages = pics ? i => set + 'pages/page-' + String(i).padStart(2, '0') + '.bin' : null, t3 = performance.now();
     const net = V.net = NETD.make(P, { renderer, pages, basis: Q.get('basis') || '../../basis/', look: Q.get('look') || 'pictures',

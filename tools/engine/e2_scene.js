@@ -469,14 +469,18 @@ const DRAW = { points: 100000, pictures: 100000, links: 20000, linksMax: 60000, 
 // for the chip: ETC2, else ASTC, else BC1 on a laptop; a chip with none of them draws discs), as discs or as glow; its links
 // additive, strongest first, in one draw range kept within DRAW; a selection lit (the nodes, their neighbours and at most
 // DRAW.sel of their links in a second draw); a hover mark. In all about 18 draws an eye for 100,000 nodes on 13 pages.
-// Nothing thins out or vanishes as a head comes near (the owner: "i want to see the networks up close"): only texture
-// detail drops. Reads story globals only with typeof (GL, DRAW), so the studio can take it too; needs NETK and DRAW.
+// Nothing is thinned out, faded or hidden as a head comes near (the owner: "i want to see the networks up close"): only
+// texture detail drops, apart from what points cannot do: a node stops growing at the chip's largest point (so very close
+// it draws smaller than its size), and one whose middle leaves the view goes at once. Reads story globals only with typeof
+// (GL, DRAW), so the studio can take it too; needs NETK and DRAW.
 // NETD.make(P, o) -> net; o: { renderer (GL.renderer), size (the layout's longest side, 1), node ([least, most] diameter
 //   after the fit, [0.006, 0.02]), color (for nodes without one), look ('pictures' | 'discs' | 'glow'), pages (each page's address,
 //   ArrayBuffer or a function i -> either), basis (the transcoder's folder, 'basis/'), layout (0), linkA (0.08), links
 //   (DRAW.links), budget (fields over DRAW), order (renderOrder of the first page) }
 // net: { group (add it to the scene; NETD fits the layout inside it), update(now, camera) each frame, layout(l, now, secs),
-//   links(k), select(nodes), pick(origin, dir, r), hover(origin, dir, now, r), stats(), over(), mode(), ready, dispose() }
+//   links(k), select(nodes), pick(origin, dir, r), hover(origin, dir, now, r), stats(), over(), mode(), ready (the pages
+//   read, from the first update on), dispose() }. P comes from NETK.load; a pack fetched from elsewhere is loaded with
+//   { verify: true }.
 const NETD = (() => {
   const NONE = 0xffffffff;
   // the chip's picture formats and its largest point, once a renderer
@@ -497,7 +501,7 @@ const NETD = (() => {
 onmessage = async e => {
   const d = e.data;
   if (d.init) { ready = new Promise((res, rej) => { try { importScripts(d.js); const m = { wasmBinary: d.wasm, onRuntimeInitialized: () => res(m) }; BASIS(m); } catch (err) { rej(err); } }).then(m => { m.initializeBasis(); M = m; }); ready.catch(() => {}); return; }
-  try { await ready; } catch (err) { postMessage({ id: d.id, ok: false, err: 'the transcoder could not start: ' + ((err && err.message) || err) }); return; }
+  try { await ready; } catch (err) { postMessage({ id: d.id, ok: false, fatal: true, err: 'the transcoder could not start: ' + ((err && err.message) || err) }); return; }
   const f = new M.KTX2File(new Uint8Array(d.bytes)), out = [];
   try {
     if (!f.isValid() || !f.startTranscoding()) throw new Error('not a picture page it can read');
@@ -509,19 +513,27 @@ onmessage = async e => {
     postMessage({ id: d.id, ok: true, w: f.getWidth(), h: f.getHeight(), levels: out }, out.map(x => x.data.buffer));
   } catch (err) { postMessage({ id: d.id, ok: false, err: String((err && err.message) || err) }); } finally { f.close(); f.delete(); }
 };`;
+  // (a reader that could not start, or whose worker stopped, is broken: every page still to read fails at once, with one
+  // reason; close() during the transcoder's fetch starts no worker)
   function reader(base) {
-    let w = null, url = '', id = 0, ready = null;
+    let w = null, url = '', id = 0, ready = null, closed = false, broken = '';
     const wait = new Map(), fail = why => { for (const [, k] of wait) k.rej(new Error(why)); wait.clear(); };
+    const stop = why => { broken = broken || why; if (w) w.terminate(); if (url) URL.revokeObjectURL(url); w = null; url = ''; fail(broken); };
     const start = () => fetch(base + 'basis_transcoder.wasm').then(r => { if (!r.ok) throw new Error('the transcoder could not be fetched (HTTP ' + r.status + ')'); return r.arrayBuffer(); }).then(wasm => {
+      if (closed) throw new Error('closed');
       url = URL.createObjectURL(new Blob([SRC], { type: 'text/javascript' }));
       w = new Worker(url);
-      w.onmessage = e => { const k = wait.get(e.data.id); wait.delete(e.data.id); if (k) { if (e.data.ok) k.res(e.data); else k.rej(new Error(e.data.err)); } };
-      w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); fail('the picture reader stopped'); };
+      w.onmessage = e => { const k = wait.get(e.data.id); wait.delete(e.data.id); if (e.data.fatal) stop(e.data.err); if (k) { if (e.data.ok) k.res(e.data); else k.rej(new Error(e.data.err)); } };
+      w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); stop('the picture reader stopped'); };
       w.postMessage({ init: true, js: new URL(base + 'basis_transcoder.js', location.href).href, wasm }, [wasm]);
-    });
+    }).catch(e => { stop(String((e && e.message) || e)); throw e; });
     return {
-      run: (bytes, tf) => (ready = ready || start()).then(() => new Promise((res, rej) => { const i = ++id; wait.set(i, { res, rej }); w.postMessage({ id: i, bytes, tf }, [bytes]); })),
-      close() { if (w) w.terminate(); if (url) URL.revokeObjectURL(url); w = null; url = ''; fail('closed'); },
+      run: (bytes, tf) => (broken ? Promise.reject(new Error(broken)) : (ready = ready || start()).then(() => new Promise((res, rej) => {
+        if (!w) { rej(new Error(broken || 'closed')); return; }
+        const i = ++id; wait.set(i, { res, rej }); w.postMessage({ id: i, bytes, tf }, [bytes]);
+      }))),
+      broken: () => broken,
+      close() { closed = true; stop('closed'); },
     };
   }
   // ---- the shaders: positions glide from position to aTo (uMix); a node's diameter is uNode's (after the fit) by its size,
@@ -631,14 +643,22 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
     gridOf(cur);
     // the fit: layout l's box centred, its longest side o.size
     const fit = l => { const b = P.head.layouts[l], e = Math.max(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) || 1, s = (o.size || 1) / e; return { s, c: [0, 1, 2].map(a => (b.lo[a] + b.hi[a]) / 2) }; };
-    const place = (f, g, x) => { const s = f.s + (g.s - f.s) * x, c = a => -(f.c[a] + (g.c[a] - f.c[a]) * x) * s; inner.scale.setScalar(s); inner.position.set(c(0), c(1), c(2)); U.uFit.value = s; };
+    const place = (f, g, x) => {   // (no closure made: it runs each frame of a glide)
+      const s = f.s + (g.s - f.s) * x;
+      inner.scale.setScalar(s); inner.position.set(-(f.c[0] + (g.c[0] - f.c[0]) * x) * s, -(f.c[1] + (g.c[1] - f.c[1]) * x) * s, -(f.c[2] + (g.c[2] - f.c[2]) * x) * s); U.uFit.value = s;
+    };
     let F = fit(cur);
     place(F, F, 0);
+    // (the marks placed where their nodes are now: the selected ones, at most MK - 1, then the hovered one; nothing made, as
+    // it runs each frame of a glide)
+    const mark1 = (i, j, x) => { const s = at[i]; for (let a = 0; a < 3; a++) mp[3 * j + a] = posA[3 * s + a] + (toA[3 * s + a] - posA[3 * s + a]) * x; for (let a = 0; a < 4; a++) mc[4 * j + a] = colA[4 * s + a]; ms[j] = sizeA[s]; };
     const marks = () => {
-      const list = sel.slice(0, MK - 1).concat(hov >= 0 ? [hov] : []), x = U.uMix.value;
-      list.forEach((i, j) => { const s = at[i]; for (let a = 0; a < 3; a++) mp[3 * j + a] = posA[3 * s + a] + (toA[3 * s + a] - posA[3 * s + a]) * x; mc.set(colA.subarray(4 * s, 4 * s + 4), 4 * j); ms[j] = sizeA[s]; });
+      const x = U.uMix.value;
+      let j = 0;
+      for (let q = 0; q < sel.length && j < MK - 1; q++) mark1(sel[q], j++, x);
+      if (hov >= 0) mark1(hov, j++, x);
       mk.attributes.position.needsUpdate = true; mk.attributes.aCol.needsUpdate = true; mk.attributes.aSize.needsUpdate = true;
-      mk.setDrawRange(0, list.length); mkO.visible = list.length > 0;
+      mk.setDrawRange(0, j); mkO.visible = j > 0;
     };
     function select(list) {
       sel = Array.from(list || []).filter(i => i >= 0 && i < n);
@@ -655,7 +675,8 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
       return { nodes: sel.length + j, links: E.length };
     }
     // the pick: a ray in world space -> the node whose ball it meets first, or -1; never while positions glide. r in world
-    // units; by default three quarters of the largest node's diameter (o.node, in the group's own units)
+    // units; by default three quarters of the largest node's diameter (o.node, in the group's own units): a ball in the
+    // world, not the pixels drawn, so a far node drawn at 1 px is as small a target as it looks (pass r for a tolerance)
     const M4 = new T.Matrix4(), V1 = new T.Vector3(), V2 = new T.Vector3();
     function pick(origin, dir, rr) {
       if (glide || dead) return -1;
@@ -689,13 +710,14 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
       gridOf(l);
       glide = { from, to: G, l, t0: now || 0, secs: secs === undefined ? 1.5 : secs };
       F = G; cur = l; hov = -1;
+      marks();   // (the hover mark gone at once: nothing hovers while it glides)
       if (!(glide.secs > 0)) step(glide.t0 + 1);
     }
     function step(now) {
       const g = glide, x = Math.min(1, Math.max(0, (now - g.t0) / g.secs)), e = x * x * (3 - 2 * x);
       U.uMix.value = e; place(g.from, g.to, e);
       if (x >= 1) { posA.set(toA); aPos.needsUpdate = true; U.uMix.value = 0; glide = null; place(g.to, g.to, 0); }
-      if (sel.length || hov >= 0) marks();
+      if (sel.length || hov >= 0 || mkO.visible) marks();
     }
     // the pages: fetched one at a time, nearest first, transcoded in the worker, each handed to the chip in its own frame
     const rd = tgt && typeof Worker === 'function' && typeof WebAssembly === 'object' ? reader(o.basis || 'basis/') : null;
@@ -704,17 +726,24 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
     const near = () => { let best = -1, bd = Infinity; for (const pg of pages) if (pg.state === 0) { const d = camL ? (pg.c[0] - camL.x) ** 2 + (pg.c[1] - camL.y) ** 2 + (pg.c[2] - camL.z) ** 2 : pg.p; if (d < bd) { bd = d; best = pg.p; } } return best < 0 ? null : pages[best]; };
     const src = i => (typeof o.pages === 'function' ? o.pages(i) : o.pages[i]);
     const bytesOf = s => Promise.resolve(s).then(v => (typeof v === 'string' ? fetch(v, { cache: 'no-cache', signal: ctl ? ctl.signal : undefined }).then(x => { if (!x.ok) throw new Error('HTTP ' + x.status); return x.arrayBuffer(); }) : v instanceof ArrayBuffer ? v.slice(0) : new Uint8Array(v).slice().buffer));
-    // (ready: once every page has been read or has failed -> { read, failed, why }; each goes to the chip in a later frame)
-    let loaded = 0, read = 0, failed = 0, why = '';
-    const ready = !rd ? Promise.resolve({ read: 0, failed: 0, why: '' }) : (async () => {
+    // (ready: once every page has been read or has failed -> { read, failed, why }; each goes to the chip in a later frame.
+    // The reading starts at the first update, which knows where the eye is, so even the first page is the nearest; a
+    // broken reader fails every page left at once, said once)
+    let loaded = 0, read = 0, failed = 0, why = '', held = 0, kick = null;
+    const ready = !rd ? Promise.resolve({ read: 0, failed: 0, why: '' }) : new Promise(go => { kick = go; }).then(async () => {
       for (let pg; !dead && (pg = near());) {
         pg.state = 1;
-        try { const m = await rd.run(await bytesOf(src(pg.p)), tgt.tf); if (!dead) { queue.push([pg, m]); read++; } }
-        catch (e) { pg.state = 3; failed++; why = String((e && e.message) || e); if (!dead) console.warn(`network picture page ${pg.p} not loaded: ${why}`); }
+        try { const m = await rd.run(await bytesOf(src(pg.p)), tgt.tf); if (!dead) { m.bytes = m.levels.reduce((a, L) => a + L.data.byteLength, 0); held += m.bytes; queue.push([pg, m]); read++; } }
+        catch (e) {
+          pg.state = 3; failed++; why = String((e && e.message) || e);
+          const all = rd.broken();
+          if (all) for (const q of pages) if (q.state === 0) { q.state = 3; failed++; }
+          if (!dead) console.warn(all ? `network picture pages not loaded (${failed} of ${pages.length}): ${why}` : `network picture page ${pg.p} not loaded: ${why}`);
+        }
       }
-      if (rd) rd.close();
+      rd.close();
       return { read, failed, why };
-    })();
+    });
     // the page centres in the layout (for nearest first), where the layout is now
     const centres = () => { for (const pg of pages) { pg.c.fill(0); for (let j = pg.start; j < pg.start + pg.count; j++) for (let a = 0; a < 3; a++) pg.c[a] += toA[3 * j + a]; for (let a = 0; a < 3; a++) pg.c[a] /= Math.max(1, pg.count); } };
     centres();
@@ -732,6 +761,8 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
       if (q) {
         const [pg, m] = q, tex = new T.CompressedTexture(m.levels, m.w, m.h, tgt.gl);
         tex.minFilter = T.LinearMipmapLinearFilter; tex.magFilter = T.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+        // (once on the chip its levels are let go: 5.6 MB a page not kept twice; a lost context draws it black until made again)
+        tex.onUpdate = () => { tex.mipmaps = []; tex.onUpdate = null; held -= m.bytes; };
         pg.tex = tex; pg.state = 2; loaded++;
         pg.mat = mat(PIC_V, PIC_F, { uK: { value: 1 }, uMap: { value: tex }, uLodMax: { value: lodMax }, uCellPx: { value: pics.px }, uGrid: { value: new T.Vector2(pics.w / pics.px, pics.h / pics.px) } });
         pg.obj.material = pg.mat;
@@ -744,15 +775,19 @@ void main() { vec2 pc = clamp(gl_PointCoord, vec2(vIn), vec2(1.0 - vIn)); gl_Fra
         for (let a = 1; a < pages.length; a++) { const v = rank[a]; let b = a - 1; while (b >= 0 && dist[rank[b]] > dist[v]) { rank[b + 1] = rank[b]; b--; } rank[b + 1] = v; }
         for (let p = 0; p < pages.length; p++) pages[rank[p]].obj.renderOrder = base + p;
       }
+      if (kick) { const k = kick; kick = null; k(); }
     }
     const draws = () => pages.length + (restObj ? 1 : 0) + (linkO.visible ? 1 : 0) + (selO.visible ? 1 : 0) + (nbO.visible ? 1 : 0) + (mkO.visible ? 1 : 0);
-    const mode = () => (tgt ? 'pictures' : glowAll ? 'glow' : 'discs');
-    const stats = () => ({ nodes: n, pictures: tgt ? n - rest.count : 0, pages: pages.length, loaded, failed, why, links: drawn, sel: selG.drawRange.count / 2, lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt });
+    // (pictures unless the chip takes no picture format or every page failed: then every node is a disc)
+    const mode = () => (tgt && !(pages.length && failed === pages.length) ? 'pictures' : glowAll ? 'glow' : 'discs');
+    const stats = () => ({ nodes: n, pictures: mode() === 'pictures' ? n - rest.count : 0, pages: pages.length, loaded, failed, why, held, links: drawn, sel: selG.drawRange.count / 2, lit: nbG.drawRange.count, draws: draws(), mode: mode(), maxPt: cap.maxPt });
     const over = () => { const s = stats(), out = []; if (s.nodes > B.points) out.push(`points ${s.nodes} > ${B.points}`); if (s.pictures > B.pictures) out.push(`pictures ${s.pictures} > ${B.pictures}`); if (s.links > B.links) out.push(`links ${s.links} > ${B.links}`); if (s.draws > B.draws) out.push(`draws ${s.draws} > ${B.draws}`); return out; };
     function dispose() {
       dead = true;
       if (ctl) ctl.abort();
       if (rd) rd.close();
+      if (kick) { const k = kick; kick = null; k(); }   // (a reading never started ends at once)
+      held = 0;
       inner.traverse(x => { if (x.geometry) x.geometry.dispose(); });
       for (const m of [disc, lineM, selM, glowM, markM, glowAll]) if (m) m.dispose();
       for (const pg of pages) { if (pg.tex) pg.tex.dispose(); if (pg.mat) pg.mat.dispose(); }

@@ -35,8 +35,9 @@ const NETK = (() => {
   // ---- wwiznet's tables (its data-folder guide, v0.14.0: nodes.tsv with id first, edges.tsv with source and target, a
   // column's suffix its kind). Each column is kept whole: 'f' (Float32Array, NaN for an empty cell) for the layouts'
   // coordinates (a cell that is no number read as empty, and counted) and for the _n, _norm and weight columns whose every
-  // cell is a number; else 's' (the cells' text exactly).
-  const NUM = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
+  // cell is a number or a missing value (NA, n/a, NaN, null, inf: read as empty, and counted, so one NA does not turn a
+  // column of strengths into text); else 's' (the cells' text exactly). A number past a 32-bit float (1e39) is empty too.
+  const NUM = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/, MISS = /^[-+]?(?:nan|na|n\/a|null|inf|infinity)$/i;
   // a layout's coordinate: x, y, z (the default layout) or x_<name> ... with no kind suffix (x_count_n is an attribute)
   const coord = c => { const m = /^([xyz])(?:_(.+))?$/.exec(c); return m && !(m[2] && /_(n|norm|c|a|kv)$/.test(m[2])) ? { ax: 'xyz'.indexOf(m[1]), name: m[2] || 'default' } : null; };
   const numeric = (c, edges) => /_(n|norm)$/.test(c) || (edges && c === 'weight');
@@ -45,12 +46,13 @@ const NETK = (() => {
   function f32(v) {
     if (v !== v) return '';
     const f = Math.fround(v);
+    if (f === 0) return Object.is(f, -0) ? '-0' : '0';
     for (let p = 1; p < 10; p++) { const s = +f.toPrecision(p); if (Math.fround(s) === f) return String(s); }
     return String(f);
   }
-  // one TSV text -> { head, n, cols: [{ name, k, v }], extra, bad } (blank lines and a BOM skipped, CR LF read as LF; a
-  // row short of cells reads them empty; extra counts the rows with cells past the header, bad the coordinates that are
-  // no number)
+  // one TSV text -> { head, n, cols: [{ name, k, v, bad }], extra, bad } (blank lines and a BOM skipped, CR LF read as LF;
+  // a row short of cells reads them empty; extra counts the rows with cells past the header, bad the coordinates that are
+  // no finite number, a column's bad its cells read as empty that were not)
   function tsv(text, edges) {
     const t = String(text || '').replace(/^﻿/, '');
     let i = 0, head = null;
@@ -72,12 +74,14 @@ const NETK = (() => {
     }
     const cols = head.map((name, c) => {
       const v = raw[c], xyz = !edges && coord(name);
-      if (xyz || (numeric(name, edges) && v.every(s => !s.trim() || NUM.test(s.trim())))) {
+      if (xyz || (numeric(name, edges) && v.every(s => { s = s.trim(); return !s || NUM.test(s) || MISS.test(s); }))) {
         const a = new Float32Array(n);
-        for (let r = 0; r < n; r++) { const s = v[r].trim(); a[r] = s && NUM.test(s) ? +s : NaN; if (s && a[r] !== a[r]) bad++; }
-        return { name, k: 'f', v: a };
+        let b = 0;
+        for (let r = 0; r < n; r++) { const s = v[r].trim(); a[r] = s && NUM.test(s) ? +s : NaN; if (!Number.isFinite(a[r])) { a[r] = NaN; if (s) b++; } }
+        if (xyz) bad += b;
+        return { name, k: 'f', v: a, bad: b };
       }
-      return { name, k: 's', v };
+      return { name, k: 's', v, bad: 0 };
     });
     return { head, n, cols, extra, bad };
   }
@@ -109,7 +113,8 @@ const NETK = (() => {
     if (nodes.n > L.nodes) warn.push(`${nodes.n} nodes: over the limit of ${L.nodes}`);
     if (edges.n > L.links) warn.push(`${edges.n} links: over the limit of ${L.links}`);
     if (nodes.extra || edges.extra) warn.push(`${nodes.extra + edges.extra} rows have cells past their header: not read`);
-    if (nodes.bad) warn.push(`${nodes.bad} coordinates are no number: read as empty`);
+    if (nodes.bad) warn.push(`${nodes.bad} coordinates are no finite number: read as empty`);
+    for (const c of nodes.cols.filter(c => !coord(c.name)).concat(edges.cols)) if (c.bad) warn.push(`${c.bad} cells of ${c.name} are no finite number (NA, NaN, inf): read as empty`);
     return { nodes, edges, n: nodes.n, m: edges.n, ea: Uint32Array.from(ea), eb: Uint32Array.from(eb), config,
       description: files.description == null ? null : String(files.description), skipped, dup, warn };
   }
@@ -241,9 +246,9 @@ const NETK = (() => {
     for (let i = 0; i < n; i++) if (has(i)) { list.push(i); for (let a = 0; a < 3; a++) { const v = pos[3 * i + a]; if (v < lo[a]) lo[a] = v; if (v > hi[a]) hi[a] = v; } }
     const spread = x => { x &= 1023; x = (x | (x << 16)) & 0x030000ff; x = (x | (x << 8)) & 0x0300f00f; x = (x | (x << 4)) & 0x030c30c3; return (x | (x << 2)) & 0x09249249; };
     const q = (v, a) => (hi[a] > lo[a] ? Math.min(1023, Math.floor((v - lo[a]) / (hi[a] - lo[a]) * 1024)) : 0);
-    const key = new Float64Array(list.length);
-    list.forEach((i, j) => { key[j] = (spread(q(pos[3 * i], 0)) | (spread(q(pos[3 * i + 1], 1)) << 1) | (spread(q(pos[3 * i + 2], 2)) << 2)) * 2097152 + j; });
-    key.sort();
+    // (each node's 30-bit Morton key; the nodes sorted by it, ties in node order: no packed key, so no count limit)
+    const mk = Uint32Array.from(list, i => spread(q(pos[3 * i], 0)) | (spread(q(pos[3 * i + 1], 1)) << 1) | (spread(q(pos[3 * i + 2], 2)) << 2));
+    const key = Uint32Array.from(list, (_, j) => j).sort((a, b) => mk[a] - mk[b] || a - b);
     // (a 2D Morton curve over a cols x rows page, both powers of two: bit by bit, x first, while each side has room)
     const xb = Math.log2(cols), yb = Math.log2(rows), cell = new Uint32Array(per);
     for (let r = 0; r < per; r++) {
@@ -252,7 +257,7 @@ const NETK = (() => {
       cell[r] = y * cols + x;
     }
     const out = new Uint32Array(n).fill(NONE);
-    for (let j = 0; j < key.length; j++) { const i = list[key[j] % 2097152]; out[i] = Math.floor(j / per) * per + cell[j % per]; }
+    for (let j = 0; j < key.length; j++) out[list[key[j]]] = Math.floor(j / per) * per + cell[j % per];
     return out;
   }
 
@@ -262,11 +267,17 @@ const NETK = (() => {
   const MAGIC = 0x5054454e, VERSION = 1;
   const TYPES = { f32: Float32Array, u32: Uint32Array, u8: Uint8Array };
   const hex = x => (x >>> 0).toString(16).padStart(8, '0');
-  // the fingerprint: two 32-bit hashes of the bytes taken four at a time (length a multiple of 4), as 16 hex digits
+  // the fingerprint: two 32-bit hashes of the bytes taken four at a time (a pack's are a multiple of 8; any 1 to 3 left
+  // over are taken as one more word), as 16 hex digits
   function hash(u) {
-    const w = new Uint32Array(u.buffer, u.byteOffset, u.length >> 2);
+    if (u.byteOffset & 3) u = u.slice();
+    const w = new Uint32Array(u.buffer, u.byteOffset, u.length >> 2), tail = u.length & 3;
     let a = 0x811c9dc5 ^ u.length, b = 0x9e3779b9;
-    for (let i = 0; i < w.length; i++) { const x = w[i]; a = Math.imul(a ^ x, 0x01000193); b = Math.imul(b ^ x ^ (b >>> 15), 0x5bd1e995); }
+    for (let i = 0; i <= w.length; i++) {
+      let x = 0;
+      if (i < w.length) x = w[i]; else if (tail) for (let j = 0; j < tail; j++) x |= u[u.length - tail + j] << (8 * j); else break;
+      a = Math.imul(a ^ x, 0x01000193); b = Math.imul(b ^ x ^ (b >>> 15), 0x5bd1e995);
+    }
     a = Math.imul(a ^ (a >>> 16), 0x85ebca6b); a = Math.imul(a ^ (a >>> 13), 0xc2b2ae35); a ^= a >>> 16;
     b = Math.imul(b ^ (b >>> 16), 0x85ebca6b); b = Math.imul(b ^ (b >>> 13), 0xc2b2ae35); b ^= b >>> 16;
     return hex(a) + hex(b);
@@ -284,7 +295,7 @@ const NETK = (() => {
     const A = {};
     // positions, every layout one after another (a layout's empty cells: 0, and said)
     const lays = ly.list.length ? ly.list : [{ name: 'default', c: [null, null, null] }];
-    if (!ly.list.length) warn.push('no layout (x, y, z): a seeded scatter');
+    if (!ly.list.length) warn.push('no layout (x, y, z): a seeded scatter in a cube (a stand-in, not a layout)');
     const pos = A.pos = new Float32Array(lays.length * n * 3), boxes = [];
     let r = (o.seed >>> 0) || 1;
     const rnd = () => { r ^= r << 13; r ^= r >>> 17; r ^= r << 5; return (r >>> 0) / 4294967296; };
@@ -293,7 +304,7 @@ const NETK = (() => {
       let empty = 0;
       for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) {
         let v = l.c[a] ? l.c[a].v[i] : ly.list.length ? 0 : rnd() * 2 - 1;
-        if (v !== v) { v = 0; empty++; }
+        if (!Number.isFinite(v)) { v = 0; empty++; }   // (empty or past a float: 0, so every box and pick grid is finite)
         pos[(li * n + i) * 3 + a] = v; if (v < lo[a]) lo[a] = v; if (v > hi[a]) hi[a] = v;
       }
       if (empty) warn.push(`layout ${l.name}: ${empty} empty coordinates read as 0`);
@@ -302,21 +313,25 @@ const NETK = (() => {
     // colours (#rrggbb; the fourth byte 255 where given, 0 where not: the drawing's own colour)
     const cc = col(nb, 'color'), cl = A.col = new Uint8Array(4 * n);
     if (cc) for (let i = 0; i < n; i++) { const c = rgb(cc.v[i]); if (c >= 0) { cl[4 * i] = c >> 16; cl[4 * i + 1] = (c >> 8) & 255; cl[4 * i + 2] = c & 255; cl[4 * i + 3] = 255; } }
-    // links, strongest first
-    const wc = col(T.edges, o.weight || 'weight'), wk = wc && wc.k === 'f' ? wc.v : null, m = T.m;
+    // links, strongest first (a strength column named but missing or not all numbers: said, every link 1)
+    const wn = o.weight || 'weight', wc = col(T.edges, wn), wk = wc && wc.k === 'f' ? wc.v : null, m = T.m;
+    if (wc && !wk) warn.push(`the links' strength column ${wn} is not all numbers: every link weighs 1`);
+    else if (!wc && o.weight) warn.push(`no links' strength column ${wn}: every link weighs 1`);
     const ord = wk ? order(wk, m) : Uint32Array.from({ length: m }, (_, i) => i);
     const e = A.e = new Uint32Array(2 * m), w = A.w = new Float32Array(m);
     let wlo = Infinity, whi = -Infinity;
-    for (let k = 0; k < m; k++) { const s = ord[k]; e[2 * k] = T.ea[s]; e[2 * k + 1] = T.eb[s]; const v = wk ? wk[s] : 1; w[k] = v; if (v < wlo) wlo = v; if (v > whi) whi = v; }
+    for (let k = 0; k < m; k++) { const s = ord[k]; e[2 * k] = T.ea[s]; e[2 * k + 1] = T.eb[s]; const v = wk ? wk[s] : 1; w[k] = v; if (Number.isFinite(v)) { if (v < wlo) wlo = v; if (v > whi) whi = v; } }
     const G = csr(n, e, m);
     A.ro = G.ro; A.rn = G.rn; A.re = G.re;
     // sizes 0..1: a number column, linear from its least to its most, or the degree on a log scale
     const pre = T.config && T.config.presets && T.config.lastUsedPreset && T.config.presets[T.config.lastUsedPreset];
     const want = o.size || (pre && pre.nodeSizeAttribute), sz = want && col(nb, want), sc = sz && sz.k === 'f' ? sz : null;
+    if (want && !sz) warn.push(`no size column ${want}: sizes from the degree`);
+    else if (sz && !sc) warn.push(`the size column ${want} is not all numbers: sizes from the degree`);
     const size = A.size = new Float32Array(n), val = i => (sc ? sc.v[i] : Math.log1p(degree(G, i)));
     let slo = Infinity, shi = -Infinity;
-    for (let i = 0; i < n; i++) { const v = val(i); if (v === v) { if (v < slo) slo = v; if (v > shi) shi = v; } }
-    for (let i = 0; i < n; i++) { const v = val(i); size[i] = v !== v ? 0 : shi > slo ? (v - slo) / (shi - slo) : 0.5; }
+    for (let i = 0; i < n; i++) { const v = val(i); if (Number.isFinite(v)) { if (v < slo) slo = v; if (v > shi) shi = v; } }
+    for (let i = 0; i < n; i++) { const v = val(i); size[i] = !Number.isFinite(v) ? 0 : shi > slo ? (v - slo) / (shi - slo) : 0.5; }
     // pictures: each node's slot on the picture pages
     const page = Object.assign({ w: 4096, h: 2048, px: 32 }, o.page || {}), cols = page.w / page.px, rows = page.h / page.px;
     const ic = col(nb, 'image');
@@ -349,7 +364,7 @@ const NETK = (() => {
     const kind = a => (a instanceof Float32Array ? 'f32' : a instanceof Uint32Array ? 'u32' : 'u8');
     const at = {}; let off = 0;
     for (const [k, a] of Object.entries(A)) { at[k] = [off, a.length, kind(a)]; off = (off + a.byteLength + 7) & ~7; }
-    const head = { v: VERSION, n, m, layouts: boxes, fields, cols: cols2, weight: wk ? wc.name : null, w: m ? [wlo, whi] : [1, 1],
+    const head = { v: VERSION, n, m, layouts: boxes, fields, cols: cols2, weight: wk ? wc.name : null, w: wlo <= whi ? [wlo, whi] : null,
       size: sc ? sc.name : 'degree', pics, skipped: T.skipped, dup: T.dup, warn, a: at };
     let js = enc.encode(JSON.stringify(head));
     const J = (js.length + 4 + 7) & ~7;   // (the header padded with spaces so the arrays start 8-byte aligned)
@@ -366,118 +381,178 @@ const NETK = (() => {
   // a pack's bytes -> the network: views on them, nothing parsed but the header, nothing copied unless the bytes sit
   // unaligned. { head, fp, n, m, pos (all layouts), col, size, pic, e, w, ro, rn, re, so, txt, sorted, layout(l) (one
   // layout's positions), str(field, i), id(i), name(i), image(i), url(i), num(column, i), find(id) (the index or -1) }.
-  // o.verify: check the fingerprint (reads every byte once)
+  // o.verify: check the fingerprint first (reads every byte once; a pack fetched from elsewhere is loaded with it). Always
+  // checked, so a damaged or lying pack is refused in words and never sends the graph maths or NETD into a long loop: the
+  // header's counts, layouts, fields and pictures; every array's type, place and length as the counts say (and no name a
+  // member of the network takes); and, reading each once (a few ms for 100,000 nodes), that every link and neighbour names
+  // a node, the adjacency's rows and the strings' starts only rise, and every slot lies on a page.
+  const ARRAYS = { pos: 'f32', col: 'u8', e: 'u32', w: 'f32', ro: 'u32', rn: 'u32', re: 'u32', size: 'f32', pic: 'u32', so: 'u32', txt: 'u8' };
+  const TAKEN = new Set(['head', 'fp', 'n', 'm', 'bytes', 'sorted', 'layouts', 'layout', 'str', 'id', 'name', 'image', 'url', 'num', 'find']);
   function load(buf, o) {
     let u = buf instanceof Uint8Array ? buf : ArrayBuffer.isView(buf) ? new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength) : new Uint8Array(buf);
     if (u.byteOffset % 8) u = u.slice();
     const dv = new DataView(u.buffer, u.byteOffset, u.byteLength);
     if (u.length < 24 || dv.getUint32(0, true) !== MAGIC) throw new Error('not a network pack');
     if (dv.getUint32(4, true) > VERSION) throw new Error('a newer network pack: update the app');
-    const J = dv.getUint32(16, true), fp = hex(dv.getUint32(8, true)) + hex(dv.getUint32(12, true));
-    if (20 + J > u.length) throw new Error('a network pack cut short');
+    const fp = hex(dv.getUint32(8, true)) + hex(dv.getUint32(12, true));
     if (o && o.verify && hash(u.subarray(16)) !== fp) throw new Error('a network pack whose fingerprint does not match its bytes');
-    const head = JSON.parse(new TextDecoder().decode(u.subarray(20, 20 + J))), D = 20 + J, n = head.n;
-    const P = { head, fp, n, m: head.m, bytes: u.length, sorted: true, layouts: head.layouts.map(l => l.name) };
-    for (const [k, [off, len, t]] of Object.entries(head.a)) {
-      const T = TYPES[t];
-      if (!T || D + off + len * T.BYTES_PER_ELEMENT > u.length) throw new Error('a network pack cut short');
+    const J = dv.getUint32(16, true), D = 20 + J;
+    if (D > u.length) throw new Error('a network pack cut short');
+    const bad = why => new Error(`a network pack with a damaged header (${why})`), worn = why => new Error(`a network pack with damaged arrays (${why})`);
+    let head = null;
+    try { head = JSON.parse(new TextDecoder().decode(u.subarray(20, D))); } catch (e) { throw bad('no JSON'); }
+    const int = (x, most) => Number.isInteger(x) && x >= 0 && x <= most, box = b => Array.isArray(b) && b.length === 3 && b.every(Number.isFinite);
+    if (!head || typeof head !== 'object' || !int(head.n, 2147483647) || !int(head.m, 2147483647)) throw bad('its counts');
+    if (D % 8) throw bad('its arrays not 8-byte aligned');
+    const n = head.n, m = head.m, F = head.fields, L = head.layouts, pics = head.pics, C = head.cols;
+    if (!Array.isArray(L) || !L.length || !L.every(l => l && typeof l.name === 'string' && box(l.lo) && box(l.hi))) throw bad('its layouts');
+    if (!Array.isArray(F) || F.length < 4 || !F.every(f => typeof f === 'string')) throw bad('its fields');
+    if (pics != null && !(pics && [pics.w, pics.h, pics.px, pics.per, pics.pages].every(x => int(x, 1 << 30)) && pics.px > 0 && pics.w % pics.px === 0 && pics.h % pics.px === 0 && pics.per === (pics.w / pics.px) * (pics.h / pics.px))) throw bad('its pictures');
+    if (!head.a || typeof head.a !== 'object' || Array.isArray(head.a)) throw bad('its arrays');
+    const want = { pos: L.length * n * 3, col: 4 * n, e: 2 * m, w: m, ro: n + 1, size: n, pic: n, so: F.length * n + 1 };
+    const P = { head, fp, n, m, bytes: u.length, sorted: true, layouts: L.map(l => l.name) };
+    for (const [k, v] of Object.entries(head.a)) {
+      const [off, len, t] = Array.isArray(v) ? v : [], T = Object.prototype.hasOwnProperty.call(TYPES, t) ? TYPES[t] : null;
+      if (!/^[a-z][a-z0-9]*$/i.test(k) || TAKEN.has(k) || !T || !int(off, 2 ** 52) || !int(len, 2 ** 52) || off % T.BYTES_PER_ELEMENT) throw bad(`its array ${k}`);
+      if ((ARRAYS[k] && ARRAYS[k] !== t) || (want[k] !== undefined && len !== want[k]) || (/^c\d+$/.test(k) && (t !== 'f32' || len !== n))) throw bad(`its array ${k}: ${t} x ${len}`);
+      if (D + off + len * T.BYTES_PER_ELEMENT > u.length) throw new Error('a network pack cut short');
       P[k] = new T(u.buffer, u.byteOffset + D + off, len);
     }
-    const dec = new TextDecoder(), F = head.fields;
+    for (const k of Object.keys(ARRAYS)) if (!!P[k] !== (k !== 'pic' || !!pics)) throw bad(k === 'pic' ? 'its slots and pictures' : `no array ${k}`);   // (pic only with pictures)
+    if (!Array.isArray(C) || !C.every(c => c && typeof c.name === 'string' && (c.a !== undefined ? /^c\d+$/.test(c.a) && P[c.a] : int(c.f, F.length - 1) && c.f >= 4))) throw bad('its columns');
+    // (the arrays read once: every index in range, rows and starts rising; each loop only gathers, the verdict after it)
+    const { ro, rn, re, e, so, pic } = P, top = a => { let x = 0; for (let k = 0; k < a.length; k++) if (a[k] > x) x = a[k]; return x; };
+    const rising = a => { let ok = 1; for (let k = 1; k < a.length; k++) ok &= a[k] >= a[k - 1] ? 1 : 0; return ok === 1; };
+    if (rn.length !== ro[n] || re.length !== ro[n] || ro[0] !== 0 || !rising(ro)) throw worn('ro');
+    if ((n && top(rn) >= n) || (m && top(re) >= m)) throw worn('rn, re');
+    if (m && top(e) >= n) throw worn('e');
+    if (so[0] !== 0 || so[so.length - 1] > P.txt.length || !rising(so)) throw worn('so');
+    if (pic) { const most = pics.pages * pics.per; let bad = 0; for (let i = 0; i < n; i++) bad |= pic[i] !== NONE && pic[i] >= most ? 1 : 0; if (bad) throw worn('pic'); }
+    const dec = new TextDecoder();
     P.layout = l => P.pos.subarray(l * n * 3, (l + 1) * n * 3);
     P.str = (f, i) => { const k = typeof f === 'number' ? f : F.indexOf(f); return k < 0 ? '' : dec.decode(P.txt.subarray(P.so[k * n + i], P.so[k * n + i + 1])); };
     P.id = i => P.str(0, i); P.name = i => P.str(1, i); P.image = i => P.str(2, i); P.url = i => P.str(3, i);
-    P.num = (c, i) => { const d = head.cols.find(x => x.name === c); return d && d.a ? P[d.a][i] : NaN; };
+    P.num = (c, i) => { const d = C.find(x => x.name === c); return d && d.a ? P[d.a][i] : NaN; };
     let ids = null;
     P.find = id => { if (!ids) { ids = new Map(); for (let i = 0; i < n; i++) ids.set(P.id(i), i); } const i = ids.get(String(id)); return i === undefined ? -1 : i; };
     return P;
   }
 
   // ---- the pick grid: built once for a layout (at load, and again only when another layout is chosen: never each frame,
-  // never while positions ease). Cubic cells, about o.per (2) nodes a cell; near(x, y, z, r) the nearest node within r of a
-  // point, ray(ox, oy, oz, dx, dy, dz, r) the node whose ball of radius r the ray meets first (d of length 1, t >= 0).
-  // Each -> { i (-1: none), d (distance) or t (where the ray meets its ball) }. A query reads nothing new: no garbage.
+  // never while positions ease). A tree of boxes, not cells of one size: each box split at its nodes' median along its
+  // longest side down to o.leaf (16) nodes, each holding its nodes' tight bounds, so a crowded core is split as finely as an
+  // empty edge (a grid of even cells put a dense cluster's 99,000 nodes in one cell: 10 ms a ray). near(x, y, z, r) the
+  // nearest node within r of a point, ray(ox, oy, oz, dx, dy, dz, r) the node whose ball of radius r the ray meets first
+  // (d of length 1, t >= 0), each walking the boxes nearest first and leaving any that cannot hold a nearer one. Each ->
+  // { i (-1: none), d (distance) or t (where the ray meets its ball) }; ties to the lower index. A query reads nothing
+  // new: no garbage.
   function grid(pos, n, o) {
-    const per = (o && o.per) || 2, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-    for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) { const v = pos[3 * i + a]; if (v < lo[a]) lo[a] = v; if (v > hi[a]) hi[a] = v; }
-    if (!n) for (let a = 0; a < 3; a++) { lo[a] = 0; hi[a] = 0; }
-    const ext = [0, 1, 2].map(a => hi[a] - lo[a]), big = Math.max(...ext) || 1, live = ext.filter(x => x > big * 1e-6);
-    let s = Math.pow(live.reduce((p, x) => p * x, 1) / Math.max(1, n / per), 1 / Math.max(1, live.length)) || big;
-    s = Math.max(s, big / 256);
-    const N = ext.map(x => Math.max(1, Math.min(256, Math.ceil(x / s + 1e-9)))), nx = N[0], ny = N[1], nz = N[2], C = nx * ny * nz;
-    const cx = (v, a) => { const c = Math.floor((v - lo[a]) / s); return c < 0 ? 0 : c >= N[a] ? N[a] - 1 : c; };
-    const start = new Uint32Array(C + 1), items = new Uint32Array(n), cellOf = new Uint32Array(n);
-    for (let i = 0; i < n; i++) { const c = cx(pos[3 * i], 0) + nx * (cx(pos[3 * i + 1], 1) + ny * cx(pos[3 * i + 2], 2)); cellOf[i] = c; start[c + 1]++; }
-    for (let c = 0; c < C; c++) start[c + 1] += start[c];
-    const fill = start.slice(0, C);
-    for (let i = 0; i < n; i++) items[fill[cellOf[i]]++] = i;
-    const stamp = new Uint32Array(C), res = { i: -1, d: 0, t: 0 };
-    let tick = 0;
-    const next = () => { if (++tick === 0xffffffff) { stamp.fill(0); tick = 1; } };
+    const leaf = Math.max(1, (o && o.leaf) | 0 || 16), most = 2 * Math.ceil(n / Math.max(1, (leaf + 1) >> 1)) + 1;
+    const items = new Uint32Array(n), B = new Float32Array(6 * most), kid = new Uint32Array(most), ia = new Uint32Array(most), ib = new Uint32Array(most);
+    for (let i = 0; i < n; i++) items[i] = i;
+    const kv = new Float32Array(n), key = (q, ax) => pos[3 * items[q] + ax];   // (kv: each item's key on the axis split)
+    let count = 0, depth = 0;
+    // (a box of items[a..b) under a loose box lb (the parent's, cut at the split): split at the median along lb's longest
+    // side (a quickselect), its two halves built, then its tight bounds from theirs; a leaf's from its nodes)
+    const build = (a, b, lb, dep) => {
+      const k = count++, o6 = 6 * k;
+      if (dep > depth) depth = dep;
+      ia[k] = a; ib[k] = b;
+      if (b - a <= leaf) {
+        for (let c = 0; c < 3; c++) { B[o6 + c] = Infinity; B[o6 + 3 + c] = -Infinity; }
+        for (let q = a; q < b; q++) for (let c = 0; c < 3; c++) { const v = key(q, c); if (v < B[o6 + c]) B[o6 + c] = v; if (v > B[o6 + 3 + c]) B[o6 + 3 + c] = v; }
+        return k;
+      }
+      const ax = lb[3] - lb[0] >= lb[4] - lb[1] ? (lb[3] - lb[0] >= lb[5] - lb[2] ? 0 : 2) : (lb[4] - lb[1] >= lb[5] - lb[2] ? 1 : 2), mid = (a + b) >> 1;
+      for (let q = a; q < b; q++) kv[q] = pos[3 * items[q] + ax];   // (the keys beside the items, moved with them)
+      let lo = a, hi = b - 1;
+      while (lo < hi) {
+        const p = kv[(lo + hi) >> 1];
+        let i = lo, j = hi;
+        while (i <= j) { while (kv[i] < p) i++; while (kv[j] > p) j--; if (i <= j) { const t = items[i], v = kv[i]; items[i] = items[j]; kv[i++] = kv[j]; items[j] = t; kv[j--] = v; } }
+        if (mid <= j) hi = j; else if (mid >= i) lo = i; else break;
+      }
+      const cut = kv[mid], l1 = lb.slice(), l2 = lb.slice();
+      l1[3 + ax] = cut; l2[ax] = cut;
+      build(a, mid, l1, dep + 1);
+      const r = kid[k] = build(mid, b, l2, dep + 1);
+      for (let c = 0; c < 3; c++) { B[o6 + c] = Math.min(B[6 * (k + 1) + c], B[6 * r + c]); B[o6 + 3 + c] = Math.max(B[6 * (k + 1) + 3 + c], B[6 * r + 3 + c]); }
+      return k;
+    };
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { const v = pos[3 * i + c]; if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v; }
+    if (!n) for (let c = 0; c < 3; c++) { lo[c] = 0; hi[c] = 0; }
+    if (n) build(0, n, lo.concat(hi), 0);
+    const big = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1;
+    const stack = new Uint32Array(2 * depth + 8), stT = new Float64Array(2 * depth + 8), res = { i: -1, d: 0, t: 0 };
+    // (where a ray enters box k grown by R, from t = 0; Infinity where it misses it)
+    let T0 = 0, T1 = 0;
+    const slab = (l, h, o, d) => { if (d === 0) { if (o < l || o > h) T1 = -1; return; } let ta = (l - o) / d, tb = (h - o) / d; if (ta > tb) { const t = ta; ta = tb; tb = t; } if (ta > T0) T0 = ta; if (tb < T1) T1 = tb; };
+    const enter = (k, ox, oy, oz, dx, dy, dz, R) => { const b = 6 * k; T0 = 0; T1 = Infinity; slab(B[b] - R, B[b + 3] + R, ox, dx); slab(B[b + 1] - R, B[b + 4] + R, oy, dy); slab(B[b + 2] - R, B[b + 5] + R, oz, dz); return T0 <= T1 ? T0 : Infinity; };
+    // (a point's squared distance from box k: 0 inside it)
+    const gap = (v, l, h) => (v < l ? l - v : v > h ? v - h : 0);
+    const away = (k, x, y, z) => { const b = 6 * k, gx = gap(x, B[b], B[b + 3]), gy = gap(y, B[b + 1], B[b + 4]), gz = gap(z, B[b + 2], B[b + 5]); return gx * gx + gy * gy + gz * gz; };
     function near(x, y, z, r) {
       res.i = -1; res.d = Infinity;
-      const x0 = cx(x - r, 0), x1 = cx(x + r, 0), y0 = cx(y - r, 1), y1 = cx(y + r, 1), z0 = cx(z - r, 2), z1 = cx(z + r, 2), r2 = r * r;
-      for (let k = z0; k <= z1; k++) for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
-        const c = i + nx * (j + ny * k);
-        for (let q = start[c], e = start[c + 1]; q < e; q++) {
-          const p = items[q], ddx = pos[3 * p] - x, ddy = pos[3 * p + 1] - y, ddz = pos[3 * p + 2] - z, d2 = ddx * ddx + ddy * ddy + ddz * ddz;
-          if (d2 <= r2 && (d2 < res.d || (d2 === res.d && p < res.i))) { res.d = d2; res.i = p; }
+      const r2 = r * r;
+      let sp = 0;
+      if (n && away(0, x, y, z) <= r2) { stack[0] = 0; stT[0] = away(0, x, y, z); sp = 1; }
+      while (sp) {
+        let k = stack[--sp];
+        if (stT[sp] > (res.i < 0 ? r2 : res.d)) continue;
+        for (;;) {
+          const lim = res.i < 0 ? r2 : res.d, c = kid[k];
+          if (!c) {
+            for (let q = ia[k], e = ib[k]; q < e; q++) {
+              const p = items[q], ddx = pos[3 * p] - x, ddy = pos[3 * p + 1] - y, ddz = pos[3 * p + 2] - z, d2 = ddx * ddx + ddy * ddy + ddz * ddz;
+              if (d2 <= r2 && (d2 < res.d || (d2 === res.d && p < res.i))) { res.d = d2; res.i = p; }
+            }
+            break;
+          }
+          const da = away(k + 1, x, y, z), db = away(c, x, y, z), nk = da <= db ? k + 1 : c, fk = da <= db ? c : k + 1, nd = Math.min(da, db), fd = Math.max(da, db);
+          if (fd <= lim) { stack[sp] = fk; stT[sp++] = fd; }
+          if (nd > lim) break;
+          k = nk;
         }
       }
       res.d = res.i < 0 ? Infinity : Math.sqrt(res.d);
       return res;
     }
-    // (the cells the ray passes, from where it enters the grid's box grown by r, each with every cell within ceil(r / s)
-    // cells of it, each cell's nodes tested once (stamped); it stops once no later cell can hold a nearer meeting)
     function ray(ox, oy, oz, dx, dy, dz, r) {
       res.i = -1; res.t = Infinity;
-      const O = [ox, oy, oz], Dd = [dx, dy, dz], r2 = r * r;
-      let t0 = 0, t1 = Infinity;
-      for (let a = 0; a < 3; a++) {
-        const l = lo[a] - r, h = hi[a] + r;
-        if (Math.abs(Dd[a]) < 1e-12) { if (O[a] < l || O[a] > h) return res; continue; }
-        let ta = (l - O[a]) / Dd[a], tb = (h - O[a]) / Dd[a];
-        if (ta > tb) { const t = ta; ta = tb; tb = t; }
-        if (ta > t0) t0 = ta; if (tb < t1) t1 = tb;
-      }
-      if (t0 > t1) return res;
-      next();
-      const reach = Math.ceil(r / s), cur = [0, 0, 0], step = [0, 0, 0], tmax = [0, 0, 0], tdel = [0, 0, 0];
-      for (let a = 0; a < 3; a++) {
-        const p = O[a] + Dd[a] * t0;
-        cur[a] = Math.max(0, Math.min(N[a] - 1, Math.floor((p - lo[a]) / s)));
-        step[a] = Dd[a] > 0 ? 1 : Dd[a] < 0 ? -1 : 0;
-        const edge = lo[a] + (cur[a] + (step[a] > 0 ? 1 : 0)) * s;
-        tmax[a] = step[a] ? t0 + Math.max(0, (edge - p) / Dd[a]) : Infinity;
-        tdel[a] = step[a] ? s / Math.abs(Dd[a]) : Infinity;
-      }
-      let tin = t0;
-      for (;;) {
-        if (res.t < tin - r) break;   // (a node not yet tested lies within r of the ray beyond tin: it meets it after tin - r)
-        for (let k = Math.max(0, cur[2] - reach); k <= Math.min(nz - 1, cur[2] + reach); k++)
-          for (let j = Math.max(0, cur[1] - reach); j <= Math.min(ny - 1, cur[1] + reach); j++)
-            for (let i = Math.max(0, cur[0] - reach); i <= Math.min(nx - 1, cur[0] + reach); i++) {
-              const c = i + nx * (j + ny * k);
-              if (stamp[c] === tick) continue;
-              stamp[c] = tick;
-              for (let q = start[c], e = start[c + 1]; q < e; q++) {
-                const p = items[q], px = pos[3 * p] - ox, py = pos[3 * p + 1] - oy, pz = pos[3 * p + 2] - oz;
-                const tp = px * dx + py * dy + pz * dz, d2 = px * px + py * py + pz * pz - tp * tp;
-                if (d2 > r2) continue;
-                const h = Math.sqrt(r2 - d2);
-                if (tp + h < 0) continue;   // (its ball wholly behind the ray's start)
-                const tt = Math.max(0, tp - h);
-                if (tt < res.t || (tt === res.t && p < res.i)) { res.t = tt; res.i = p; }
-              }
+      if (!n) return res;
+      // (the boxes grown a hair past r, so rounding never leaves out a ball the ray meets on a box's face)
+      const r2 = r * r, R = r + 1e-9 * (r + big + Math.abs(ox) + Math.abs(oy) + Math.abs(oz));
+      let sp = 0;
+      const t0 = enter(0, ox, oy, oz, dx, dy, dz, R);
+      if (t0 < Infinity) { stack[0] = 0; stT[0] = t0; sp = 1; }
+      while (sp) {
+        let k = stack[--sp];
+        if (stT[sp] > res.t) continue;
+        for (;;) {
+          const c = kid[k];
+          if (!c) {
+            for (let q = ia[k], e = ib[k]; q < e; q++) {
+              const p = items[q], px = pos[3 * p] - ox, py = pos[3 * p + 1] - oy, pz = pos[3 * p + 2] - oz;
+              const tp = px * dx + py * dy + pz * dz, d2 = px * px + py * py + pz * pz - tp * tp;
+              if (d2 > r2) continue;
+              const h = Math.sqrt(r2 - d2);
+              if (tp + h < 0) continue;   // (its ball wholly behind the ray's start)
+              const tt = Math.max(0, tp - h);
+              if (tt < res.t || (tt === res.t && p < res.i)) { res.t = tt; res.i = p; }
             }
-        const a = tmax[0] < tmax[1] ? (tmax[0] < tmax[2] ? 0 : 2) : (tmax[1] < tmax[2] ? 1 : 2);
-        if (tmax[a] > t1) break;
-        tin = tmax[a]; cur[a] += step[a]; tmax[a] += tdel[a];
-        if (cur[a] < 0 || cur[a] >= N[a]) break;
+            break;
+          }
+          const ta = enter(k + 1, ox, oy, oz, dx, dy, dz, R), tb = enter(c, ox, oy, oz, dx, dy, dz, R);
+          const nk = ta <= tb ? k + 1 : c, fk = ta <= tb ? c : k + 1, nt = Math.min(ta, tb), ft = Math.max(ta, tb);
+          if (ft < Infinity && ft <= res.t) { stack[sp] = fk; stT[sp++] = ft; }
+          if (nt === Infinity || nt > res.t) break;
+          k = nk;
+        }
       }
       return res;
     }
-    return { n, lo, hi, s, N, near, ray, bytes: start.byteLength + items.byteLength + stamp.byteLength };
+    return { n, lo, hi, leaf, boxes: count, depth, near, ray, bytes: items.byteLength + B.byteLength + kid.byteLength + ia.byteLength + ib.byteLength };
   }
 
   return { LIMITS, NONE, f32, tsv, tables, write, layouts, csr, degree, bfs, path, components, order, keep, strongest, top,

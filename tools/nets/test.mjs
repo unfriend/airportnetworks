@@ -24,6 +24,28 @@ const ok = (c, what, more) => { checks++; if (!c) { fails++; console.log('FAIL '
 const say = s => console.log('  ' + s);
 const same = (a, b) => a.length === b.length && a.every((v, i) => Object.is(v, b[i]) || v === b[i]);
 const ms = t => (performance.now() - t).toFixed(1);
+// brute force: the first ball of radius r a ray meets (ties to the lower index), and the nearest node within r of a point
+const bruteRay = (pos, n, o, d, r) => {
+  let bi = -1, bt = Infinity;
+  for (let p = 0; p < n; p++) {
+    const px = pos[3 * p] - o[0], py = pos[3 * p + 1] - o[1], pz = pos[3 * p + 2] - o[2], tp = px * d[0] + py * d[1] + pz * d[2], d2 = px * px + py * py + pz * pz - tp * tp;
+    if (d2 > r * r) continue;
+    const h = Math.sqrt(r * r - d2);
+    if (tp + h < 0) continue;
+    const tt = Math.max(0, tp - h);
+    if (tt < bt || (tt === bt && p < bi)) { bt = tt; bi = p; }
+  }
+  return { i: bi, t: bt };
+};
+const bruteNear = (pos, n, x, r) => {
+  let bi = -1, bd = Infinity;
+  for (let k = 0; k < n; k++) { const a = pos[3 * k] - x[0], b = pos[3 * k + 1] - x[1], c = pos[3 * k + 2] - x[2], dd = a * a + b * b + c * c; if (dd <= r * r && (dd < bd || (dd === bd && k < bi))) { bd = dd; bi = k; } }
+  return bi;
+};
+const unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
+// a pack's bytes loaded: 'ok' when refused with words matching re, 'loaded' when not refused, else the words
+const refused = (b, re, o) => { try { NETK.load(b, o); return 'loaded'; } catch (e) { return re.test(e.message) ? 'ok' : e.message; } };
+const differs = (G, pos, n, o, d, r) => { const h = G.ray(o[0], o[1], o[2], d[0], d[1], d[2], r), b = bruteRay(pos, n, o, d, r); return h.i !== b.i || (b.i >= 0 && Math.abs(h.t - b.t) > 1e-9); };
 
 // ---- the tables
 {
@@ -37,19 +59,20 @@ const ms = t => (performance.now() - t).toFixed(1);
 {
   // the awkward cases
   const named = Array.from({ length: 9 }, (_, k) => `x_l${k}\ty_l${k}\tz_l${k}`).join('\t'), vals = Array.from({ length: 27 }, (_, k) => k / 4).join('\t');
-  const nodes = '﻿_id\tname\tx\ty\tz\tscore_n\tsize_n\tx_count_n\tnote\t' + named + '\r\n' +
-    `a\tAy\t1\t2\t3\t0.5\t1\t4\tfree text, kept\t${vals}\r\n` +
+  const nodes = '﻿_id\tname\tx\ty\tz\tscore_n\tsize_n\trank_n\tx_count_n\tnote\t' + named + '\r\n' +
+    `a\tAy\t1\t2\t3\t0.5\t1\t1\t4\tfree text, kept\t${vals}\r\n` +
     '\r\n' +
-    `b\tBee\t-1.5\t\t0.25\tn/a\t2\t5\t\t${vals}\r\n` +
-    `a\tAgain\t9\t9\t9\t1\t3\t6\trepeated\t${vals}\r\n` +
-    `c\tSea\tfoo\t1e-3\t2E2\t\t4\t7\t  spaces  \t${vals}\textra\r\n`;
-  const edges = 'source\ttarget\tweight\tkind_c\na\tb\t0.5\tx\nb\tzz\t1\ty\nqq\ta\t2\tz\nc\ta\t\tw\na\ta\t0.25\tself\n';
+    `b\tBee\t-1.5\t\t0.25\tn/a\t2\thigh\t5\t\t${vals}\r\n` +
+    `a\tAgain\t9\t9\t9\t1\t3\t9\t6\trepeated\t${vals}\r\n` +
+    `c\tSea\tfoo\t1e-3\t2E2\t\t4\t4\t7\t  spaces  \t${vals}\textra\r\n`;
+  const edges = 'source\ttarget\tweight\tkind_c\na\tb\t0.5\tx\nb\tzz\t1\ty\nqq\ta\t2\tz\nc\ta\tNA\tw\na\ta\t0.25\tself\n';
   const T = NETK.tables({ nodes, edges, config: '{"version":2,"exportType":"asdf10k-local-storage"}', description: 'about it\n' });
   ok(T.n === 3 && T.dup === 1 && T.m === 3 && T.skipped === 2, 'a repeated id kept once, two links naming unknown ids left out and counted', JSON.stringify([T.n, T.dup, T.m, T.skipped]));
   ok(T.config === null && T.warn.some(w => /version 2/.test(w)), 'config.json at version 2 not read, and said', JSON.stringify(T.warn));
   const c = name => T.nodes.cols.find(x => x.name === name);
-  ok(c('score_n').k === 's' && same(c('score_n').v, ['0.5', 'n/a', '']) && c('size_n').k === 'f', 'a number column with a text cell kept as text, exactly; one all numbers read as numbers');
-  ok(c('x').k === 'f' && Number.isNaN(c('x').v[2]) && Number.isNaN(c('y').v[1]) && c('z').v[2] === 200 && T.warn.some(w => /no number/.test(w)), 'coordinates as numbers: an empty cell and one that is no number empty, and said', JSON.stringify([...c('x').v]));
+  ok(c('rank_n').k === 's' && same(c('rank_n').v, ['1', 'high', '4']) && c('size_n').k === 'f', 'a number column with a text cell kept as text, exactly; one all numbers read as numbers');
+  ok(c('score_n').k === 'f' && c('score_n').v[0] === 0.5 && Number.isNaN(c('score_n').v[1]) && T.warn.some(w => /^1 cells of score_n /.test(w)) && T.warn.some(w => /^1 cells of weight /.test(w)), 'a number column with n/a (and a strength column with NA): numbers still, the missing value empty, and said', JSON.stringify(T.warn));
+  ok(c('x').k === 'f' && Number.isNaN(c('x').v[2]) && Number.isNaN(c('y').v[1]) && c('z').v[2] === 200 && T.warn.some(w => /no finite number/.test(w)), 'coordinates as numbers: an empty cell and one that is no number empty, and said', JSON.stringify([...c('x').v]));
   ok(c('note').v[2] === '  spaces  ' && c('note').v[1] === '', 'text cells kept exactly, an empty one empty');
   const L = NETK.layouts(T);
   ok(L.list.length === 9 && L.left === 1 && L.list[0].name === 'default' && !L.list.some(l => l.name === 'count_n'), 'the default layout and 8 named ones, the ninth left out; x_count_n an attribute', JSON.stringify([L.list.map(l => l.name), L.left]));
@@ -59,9 +82,22 @@ const ms = t => (performance.now() - t).toFixed(1);
   ok(W.nodes.split('\n')[0].startsWith('_id\tname') && !W.nodes.includes('\r') && W.nodes.split('\n').length === 5, 'written: the header as read, LF line ends, the repeated row and the blank line gone');
   const P = NETK.load(NETK.pack(T));
   ok(P.layouts.length === 9 && P.head.warn.some(w => /past the limit/.test(w)) && P.head.warn.some(w => /read as 0/.test(w)), 'packed: 9 layouts, what was left out and read as 0 said', JSON.stringify(P.head.warn));
-  ok(P.find('c') === 2 && P.find('zz') === -1 && P.name(1) === 'Bee' && P.str('note', 2) === '  spaces  ' && P.str('score_n', 1) === 'n/a' && P.num('size_n', 2) === 4, 'its strings and columns by node');
+  ok(P.find('c') === 2 && P.find('zz') === -1 && P.name(1) === 'Bee' && P.str('note', 2) === '  spaces  ' && P.str('rank_n', 1) === 'high' && Number.isNaN(P.num('score_n', 1)) && P.num('size_n', 2) === 4, 'its strings and columns by node');
   ok(P.e[0] === 0 && P.e[1] === 1 && P.w[0] === 0.5 && P.e[2] === 0 && P.e[3] === 0 && Number.isNaN(P.w[2]), 'its links strongest first, a link without weight last', JSON.stringify([[...P.e], [...P.w]]));
   ok(NETK.degree(P, 0) === 3 && NETK.degree(P, 1) === 1 && NETK.degree(P, 2) === 1, 'a link to itself counted once in its node\'s degree');
+}
+{
+  // numbers past a 32-bit float and missing values (read as empty, said, never a box or a pick grid that is not finite);
+  // strength and size columns that are text or missing (said); -0 written as -0
+  const nodes = 'id\tx\ty\tz\tsize_n\tlabel\np\t1e999\t0\t0\t1\tP\nq\t1\t1e39\t0\tNA\tQ\nr\t2\t2\t-0\t3\tR\n';
+  const T = NETK.tables({ nodes, edges: 'source\ttarget\tweight\np\tq\tNA\nq\tr\t2\nr\tp\t-inf\n' }), c = name => T.nodes.cols.find(x => x.name === name);
+  ok(Number.isNaN(c('x').v[0]) && Number.isNaN(c('y').v[1]) && Object.is(c('z').v[2], -0) && T.warn.some(w => /^2 coordinates are no finite number/.test(w)) && T.warn.some(w => /^1 cells of size_n /.test(w)) && T.warn.some(w => /^2 cells of weight /.test(w)), '1e999, a number past a 32-bit float (1e39), NA and -inf: read as empty, and said', JSON.stringify(T.warn));
+  const P = NETK.load(NETK.pack(T)), b = P.head.layouts[0];
+  ok(b.lo.concat(b.hi).every(Number.isFinite) && P.layout(0)[0] === 0 && P.layout(0)[4] === 0 && P.w[0] === 2 && Number.isNaN(P.w[1]) && Number.isNaN(P.w[2]) && same(P.head.w, [2, 2]) && P.head.warn.some(w => /2 empty coordinates read as 0/.test(w)), 'packed: those coordinates 0, every box finite, the strengths\' range over the numbers', JSON.stringify([b, [...P.w], P.head.w, P.head.warn]));
+  ok(NETK.f32(-0) === '-0' && NETK.write(T).nodes.split('\n')[3].split('\t')[3] === '-0' && NETK.write(NETK.tables(NETK.write(T))).nodes === NETK.write(T).nodes, '-0 written as -0, and read back the same');
+  const T2 = NETK.tables({ nodes, edges: 'source\ttarget\tweight\np\tq\theavy\nq\tr\t2\n' }), warn = o => NETK.load(NETK.pack(T2, o)).head.warn.join(' | ');
+  const ws = [warn(), warn({ weight: 'nope' }), warn({ size: 'label' }), warn({ size: 'nope' })];
+  ok(/strength column weight is not all numbers/.test(ws[0]) && /no links' strength column nope/.test(ws[1]) && /size column label is not all numbers/.test(ws[2]) && /no size column nope/.test(ws[3]), 'a strength or size column that is text, or missing: said, ones and the degree used', JSON.stringify(ws));
 }
 {
   // 32-bit floats: written shortest, read back the same
@@ -158,7 +194,45 @@ let big = null;
   const newer = b1.slice(); new DataView(newer.buffer).setUint32(4, 2, true);
   const tries = [[new Uint8Array(64), /not a network pack/], [newer, /newer/], [b1.slice(0, 200), /cut short/]].map(([b, re]) => { try { NETK.load(b); return false; } catch (e) { return re.test(e.message); } });
   ok(tries.every(Boolean), 'not a pack, a newer one, one cut short: each refused in words', JSON.stringify(tries));
+  // the fingerprint covers every byte after it: one bit changed in the header's length, the header, the first and the
+  // last bytes of the arrays and the last word
+  const D0 = 20 + new DataView(b1.buffer, b1.byteOffset).getUint32(16, true);
+  const flips = [16, 20, 30, D0 - 1, D0, D0 + 1, b1.length - 5, b1.length - 4, b1.length - 1].map(at => { const x = b1.slice(); x[at] ^= 1; return refused(x, /fingerprint/, { verify: true }); });
+  ok(flips.every(f => f === 'ok'), 'a bit changed anywhere from the header\'s length to the last byte: refused by the fingerprint', JSON.stringify(flips));
+  // cut short inside the arrays (the header whole): refused, however much is lost
+  const end = Math.max(...Object.values(P.head.a).map(([off, len, t]) => D0 + off + len * (t === 'u8' ? 1 : 4)));
+  const cuts = [D0, D0 + 8, (D0 + end) >> 1, end - 8, end - 1].map(len => refused(b1.slice(0, len), /cut short/));
+  ok(cuts.every(f => f === 'ok') && end > b1.length - 8, 'cut short inside its arrays, its header whole: refused in words', JSON.stringify(cuts));
   say(`a 2,000-node pack: ${(b1.length / 1e6).toFixed(2)} MB, fingerprint ${P.fp}`);
+}
+{
+  // a damaged or lying pack (its fingerprint not checked): refused in words, at once, and never a long loop. The header
+  // rewritten (its counts, layouts, fields, pictures, an array's name, type, place or length), or one value in an array
+  const b0 = NETK.pack(NETK.tables(genTables({ n: 60, seed: 3 }))), P0 = NETK.load(b0);
+  const repack = (f) => {
+    const dv = new DataView(b0.buffer, b0.byteOffset), J = dv.getUint32(16, true), head = JSON.parse(new TextDecoder().decode(b0.subarray(20, 20 + J)));
+    const h = f(head), js = new TextEncoder().encode(typeof h === 'string' ? h : JSON.stringify(head)), J2 = (js.length + 4 + 7) & ~7, pad = new Uint8Array(J2 - 4).fill(32);
+    pad.set(js);
+    const out = new Uint8Array(20 + pad.length + b0.length - 20 - J);
+    out.set(b0.subarray(0, 16)); new DataView(out.buffer).setUint32(16, pad.length, true); out.set(pad, 20); out.set(b0.subarray(20 + J), 20 + pad.length);
+    return out;
+  };
+  const poke = (k, i, v) => { const x = b0.slice(), Q = NETK.load(x); Q[k][i] = v; return x; };
+  const H = /damaged header/, W = /damaged arrays/, cases = [
+    ['n far past its arrays', repack(h => { h.n *= 1000; }), H], ['n not a whole number', repack(h => { h.n = 1.5; }), H], ['m below zero', repack(h => { h.m = -1; }), H],
+    ['no JSON', repack(() => '{"v":1,"n":'), H], ['a layout box not finite', repack(h => { h.layouts[0].lo[0] = null; }), H], ['no layout', repack(h => { h.layouts = []; }), H],
+    ['too few fields', repack(h => { h.fields = ['id']; }), H], ['pictures gone, slots kept', repack(h => { h.pics = null; }), H], ['pictures of the wrong count', repack(h => { h.pics.per = 7; }), H],
+    ['an array named like a member (str)', repack(h => { h.a.str = h.a.txt; }), H], ['an array named __proto__', repack(h => JSON.stringify(h).replace('"txt":', '"__proto__":[0,1,"u8"],"txt":')), H],
+    ['an array of a length below zero', repack(h => { h.a.w[1] = -1; }), H], ['an array of no length', repack(h => { h.a.w[1] = null; }), H], ['an array not on its type\'s bytes', repack(h => { h.a.w[0] += 2; }), H],
+    ['an array of the wrong type', repack(h => { h.a.e[2] = 'f32'; }), H], ['an array of no type', repack(h => { h.a.e[2] = 'constructor'; }), H], ['an array missing', repack(h => { delete h.a.ro; }), H],
+    ['a column naming no array', repack(h => { h.cols = [{ name: 'x', a: 'head' }]; }), H],
+    ['a row that runs past the links (ro[1] 4,000,000,000)', poke('ro', 1, 4e9), W], ['the rows longer than their entries', poke('ro', 60, P0.ro[60] + 1), W],
+    ['a neighbour past the nodes', poke('rn', 0, 60), W], ['an entry\'s link past the links', poke('re', 0, P0.m), W], ['a link naming no node', poke('e', 3, 1e6), W],
+    ['strings past their block', poke('so', P0.so.length - 1, P0.txt.length + 1), W], ['strings that go back', poke('so', 5, P0.so[4] - 1), W], ['a slot past the pages', poke('pic', 0, P0.head.pics.pages * P0.head.pics.per), W],
+  ];
+  const t = performance.now(), out = cases.map(([what, b, re]) => [what, refused(b, re)]).filter(([, r]) => r !== 'ok');
+  ok(!out.length && performance.now() - t < 1000, `${cases.length} damaged or lying packs: each refused in words, at once`, JSON.stringify(out));
+  ok(refused(repack(h => { h.a.extra = h.a.c0 || h.a.size; }), /^$/) === 'loaded', 'an array the format does not know (a later writer\'s): loaded, as the format allows');
 }
 {
   // 100,000 nodes: the pack's size and times, and the pick grid against brute force
@@ -176,7 +250,7 @@ let big = null;
   big = { P, bin };
   say(`100,000 nodes, ${P.m.toLocaleString('en-GB')} links: made ${tg} ms, read ${tt} ms, packed ${tp} ms; the pack ${(bin.length / 1e6).toFixed(2)} MB, loaded in ${tl} ms (${tv} ms with its fingerprint checked)`);
   say('  its arrays (MB): ' + Object.entries(P.head.a).map(([k, [, len, ty]]) => `${k} ${(len * (ty === 'u8' ? 1 : 4) / 1e6).toFixed(2)}`).join(', '));
-  ok(+tl < 50, 'a 100,000-node pack loads in under 50 ms (views, nothing parsed but its header)', tl);
+  ok(+tl < 50, 'a 100,000-node pack loads in under 50 ms (views, nothing parsed but its header; its arrays checked once)', tl);
   const pos = P.layout(0), n = P.n;
   t = performance.now();
   const Gd = NETK.grid(pos, n), tgd = ms(t);
@@ -186,22 +260,12 @@ let big = null;
   for (let q = 0; q < 2000; q++) {
     const tgt = Math.floor(R() * n), inside = q % 4 === 0;
     const o = inside ? [0, 1, 2].map(a => lo[a] + R() * (hi[a] - lo[a])) : [0, 1, 2].map(a => (R() < 0.5 ? lo[a] - 5 : hi[a] + 5) + R() * 3);
-    let d = [0, 1, 2].map(a => pos[3 * tgt + a] + (R() - 0.5) * 0.3 - o[a]);
-    const l = Math.hypot(...d); d = d.map(x => x / l);
+    const d = unit([0, 1, 2].map(a => pos[3 * tgt + a] + (R() - 0.5) * 0.3 - o[a]));
     const t0 = performance.now(), h = Gd.ray(o[0], o[1], o[2], d[0], d[1], d[2], r), i = h.i, th = h.t, dt = performance.now() - t0;
     sum += dt; if (dt > worst) worst = dt;
-    // (brute force: every node's ball, the first the ray meets)
-    let bi = -1, bt = Infinity;
-    for (let p = 0; p < n; p++) {
-      const px = pos[3 * p] - o[0], py = pos[3 * p + 1] - o[1], pz = pos[3 * p + 2] - o[2], tp2 = px * d[0] + py * d[1] + pz * d[2], d2 = px * px + py * py + pz * pz - tp2 * tp2;
-      if (d2 > r * r) continue;
-      const hh = Math.sqrt(r * r - d2);
-      if (tp2 + hh < 0) continue;
-      const tt2 = Math.max(0, tp2 - hh);
-      if (tt2 < bt || (tt2 === bt && p < bi)) { bt = tt2; bi = p; }
-    }
-    if (bi >= 0) hits++;
-    if (i !== bi || (bi >= 0 && Math.abs(th - bt) > 1e-9)) bad++;
+    const b = bruteRay(pos, n, o, d, r);
+    if (b.i >= 0) hits++;
+    if (i !== b.i || (b.i >= 0 && Math.abs(th - b.t) > 1e-9)) bad++;
   }
   ok(!bad, 'the pick grid: 2,000 rays (a quarter from inside) meet the same node first as brute force over 100,000', `${bad} differ`);
   ok(hits > 1500, 'most of those rays meet a node', hits);
@@ -209,17 +273,65 @@ let big = null;
   let badN = 0, sumN = 0;
   for (let q = 0; q < 2000; q++) {
     const p = [0, 1, 2].map(a => lo[a] + R() * (hi[a] - lo[a])), rr = 0.05 + R() * 0.6;
-    const t0 = performance.now(), h = Gd.near(p[0], p[1], p[2], rr), i = h.i;
+    const t0 = performance.now(), i = Gd.near(p[0], p[1], p[2], rr).i;
     sumN += performance.now() - t0;
-    let bi = -1, bd = Infinity;
-    for (let k = 0; k < n; k++) { const dd = (pos[3 * k] - p[0]) ** 2 + (pos[3 * k + 1] - p[1]) ** 2 + (pos[3 * k + 2] - p[2]) ** 2; if (dd <= rr * rr && (dd < bd || (dd === bd && k < bi))) { bd = dd; bi = k; } }
-    if (i !== bi) badN++;
+    if (i !== bruteNear(pos, n, p, rr)) badN++;
   }
   ok(!badN, 'the nearest node to a point within r: as brute force, 2,000 points', badN);
-  say(`pick grid: built in ${tgd} ms (${Gd.N.join(' x ')} cells, ${(Gd.bytes / 1e6).toFixed(1)} MB); a ray ${(sum / 2000 * 1000).toFixed(0)} us on average, ${(worst * 1000).toFixed(0)} us at most; a point ${(sumN / 2000 * 1000).toFixed(0)} us; ${hits} of 2,000 rays met a node`);
-  // a flat layout (z all 0): cells only in the plane
-  const Gf = NETK.grid(P.layout(2), n);
-  ok(Gf.N[2] === 1 && Gf.N[0] > 1 && Gf.N[1] > 1, 'a flat layout (z all 0): its grid one cell deep', JSON.stringify(Gf.N));
+  say(`pick grid: built in ${tgd} ms (${Gd.boxes.toLocaleString('en-GB')} boxes of at most ${Gd.leaf} nodes, ${Gd.depth} deep, ${(Gd.bytes / 1e6).toFixed(1)} MB); a ray ${(sum / 2000 * 1000).toFixed(0)} us on average, ${(worst * 1000).toFixed(0)} us at most; a point ${(sumN / 2000 * 1000).toFixed(0)} us; ${hits} of 2,000 rays met a node`);
+  // a flat layout (z all 0)
+  const pf = P.layout(2), Gf = NETK.grid(pf, n);
+  let badF = 0;
+  for (let q = 0; q < 300; q++) { const tgt = Math.floor(R() * n), o = [R() * 40 - 20, R() * 40 - 20, q % 2 ? 6 : -6], d = unit([0, 1, 2].map(a => pf[3 * tgt + a] + (R() - 0.5) * 0.2 - o[a])); if (differs(Gf, pf, n, o, d, r)) badF++; }
+  ok(!badF && Gf.hi[2] === 0 && Gf.lo[2] === 0, 'a flat layout (z all 0): 300 rays as brute force', badF);
+}
+{
+  // r from far below to far above the nodes' spacing (20,000 nodes in a 10-unit cube), and rays and points that pass a
+  // node at r less or more a hair (2 parts in 100,000): the same as brute force
+  const n = 20000, R = rng(5), pos = Float32Array.from({ length: 3 * n }, () => R() * 10), G = NETK.grid(pos, n);
+  const out = [];
+  for (const r of [0.05, 0.5, 2, 6]) {
+    let bad = 0, badN = 0;
+    for (let q = 0; q < 100; q++) {
+      const o = [R() * 30 - 10, R() * 30 - 10, R() * 30 - 10], d = unit([R() - 0.5, R() - 0.5, R() - 0.5]);
+      if (differs(G, pos, n, o, d, r)) bad++;
+      const x = [R() * 12 - 1, R() * 12 - 1, R() * 12 - 1];
+      if (G.near(x[0], x[1], x[2], r).i !== bruteNear(pos, n, x, r)) badN++;
+    }
+    out.push(`r ${r}: ${bad} rays, ${badN} points differ`);
+  }
+  ok(out.every(x => / 0 rays, 0 points/.test(x)), 'r of 0.05, 0.5, 2 and 6 (the spacing about 0.37): 100 rays and 100 points each, as brute force', out.join('; '));
+  let badG = 0, met = 0, missed = 0;
+  const r = 0.05;
+  for (let q = 0; q < 400; q++) {
+    const p = Math.floor(R() * n), c = [pos[3 * p], pos[3 * p + 1], pos[3 * p + 2]], d = unit([R() - 0.5, R() - 0.5, R() - 0.5]);
+    const w = unit([R() - 0.5, R() - 0.5, R() - 0.5]), k = w[0] * d[0] + w[1] * d[1] + w[2] * d[2], u = unit(w.map((x, a) => x - k * d[a]));
+    const f = q % 2 ? 1 + 2e-5 : 1 - 2e-5, o = c.map((x, a) => x + u[a] * r * f - d[a] * r * 3), b = bruteRay(pos, n, o, d, r), h = G.ray(o[0], o[1], o[2], d[0], d[1], d[2], r);
+    if (h.i !== b.i || (b.i >= 0 && Math.abs(h.t - b.t) > 1e-9)) badG++;
+    if (f < 1 && b.i === p) met++; if (f > 1 && b.i !== p) missed++;
+    const x = c.map((v, a) => v + u[a] * r * f);
+    if (G.near(x[0], x[1], x[2], r).i !== bruteNear(pos, n, x, r)) badG++;
+  }
+  ok(!badG && met > 180 && missed > 180, 'rays and points passing a node at r less or more 2 parts in 100,000: as brute force (the node met just inside, missed just outside)', JSON.stringify([badG, met, missed]));
+}
+{
+  // a crowded layout (99 % of 100,000 nodes in a ball of 0.3 inside a 100-unit box, as force and UMAP layouts crowd):
+  // rays through the crowd still well under a millisecond (a grid of even cells took 0.4 ms on average, 10 ms at worst)
+  const n = 100000, R = rng(9), g = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(6.283185 * R());
+  const pos = new Float32Array(3 * n);
+  for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) pos[3 * i + a] = i % 100 === 0 ? R() * 100 : 50 + g() * 0.3;
+  let t = performance.now();
+  const G = NETK.grid(pos, n), tb = ms(t), times = [];
+  let bad = 0;
+  for (let q = 0; q < 1500; q++) {
+    const o = [50 + g() * 3, 50 + g() * 3, -20], d = unit([g() * 0.02, g() * 0.02, 1]), r = [0.001, 0.01, 0.1][q % 3];
+    const t0 = performance.now(); G.ray(o[0], o[1], o[2], d[0], d[1], d[2], r); times.push(performance.now() - t0);
+    if (q < 60 && differs(G, pos, n, o, d, r)) bad++;
+  }
+  times.sort((a, b) => a - b);
+  const mean = times.reduce((a, b) => a + b, 0) / times.length, p99 = times[Math.floor(times.length * 0.99)];
+  ok(!bad && mean < 0.1 && p99 < 1, 'a crowded layout: 1,500 rays through its core, 0.1 ms on average and under 1 ms for 99 in 100 (60 of them as brute force)', JSON.stringify([bad, +mean.toFixed(4), +p99.toFixed(3)]));
+  say(`a crowded layout: the pick grid built in ${tb} ms; a ray through the crowd ${(mean * 1000).toFixed(0)} us on average, ${(p99 * 1000).toFixed(0)} us for 99 in 100, ${(times[times.length - 1] * 1000).toFixed(0)} us at most`);
 }
 
 // ---- picture pages: made with the app's encoder, read back with its transcoder
@@ -231,6 +343,9 @@ let small = null;
   let t = performance.now(), keep0 = null;
   for (const L of lists) { const r = await makePage(L, pageRGB(L, G.rgb), head, { keep: L.page === 0 }); pages.push(r.bytes); if (r.rgba) keep0 = r.rgba; }
   say(`3 pages of 1,024 x 512 encoded in ${ms(t)} ms: ${pages.map(b => (b.length / 1024).toFixed(0) + ' KB').join(', ')}`);
+  // gen.mjs is seeded: the same set made again, its tables and its page 0, byte for byte
+  const G2 = genTables({ n: 1500, seed: 21 }), again = await makePage(lists[0], pageRGB(lists[0], G2.rgb), head);
+  ok(G2.nodes === G.nodes && G2.edges === G.edges && G2.config === G.config && Buffer.compare(Buffer.from(again.bytes), Buffer.from(pages[0])) === 0, 'the test set made again from its seed: the same tables and the same page, byte for byte');
   const E = await transcode(pages[0], FORMAT.ETC1), A4 = await transcode(pages[0], FORMAT.ASTC), B1 = await transcode(pages[0], FORMAT.BC1), RG = await transcode(pages[0], FORMAT.RGBA);
   const blocks = L => Math.ceil(L.w / 4) * Math.ceil(L.h / 4);
   ok(E.count === 11 && E.levels.every((L, i) => L.w === Math.max(1, 1024 >> i) && L.h === Math.max(1, 512 >> i)), 'the whole mip chain, 1,024 x 512 to 1 x 1 (11 levels: a texture the chip takes)', E.levels.map(L => L.w + 'x' + L.h).join());
@@ -279,8 +394,10 @@ if (!A.includes('--no-browser')) {
     ok(['NETK', 'DRAW', 'NETD'].every(k => engine.includes(JSON.stringify(k) + ':')), 'engine.js carries NETK, DRAW and NETD (else: node tools/engine/pack.mjs)');
     const mem = new Map([['/set/net.bin', small.bin], ...small.pages.map((b, i) => [`/set/pages/page-${String(i).padStart(2, '0')}.bin`, b])]);
     const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm' };
+    const asked = [];   // (the pages asked for, in order)
     const srv = http.createServer((req, res) => {
       const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      if (/\/pages\/page-\d+\.bin$/.test(u)) asked.push(u);
       const send = b => { res.writeHead(200, { 'Content-Type': TYPES[path.extname(u)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); res.end(b); };
       if (mem.has(u)) return send(Buffer.from(mem.get(u)));
       // (only the files the page needs: the app's three.js, engine.js and transcoder, the viewer, and --set's pack and pages)
@@ -294,21 +411,21 @@ if (!A.includes('--no-browser')) {
     const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
     try {
       const open = async (q, set) => {
-        const page = await browser.newPage({ viewport: { width: 640, height: 400 } }), errs = [];
+        const page = await browser.newPage({ viewport: { width: 640, height: 400 } }), errs = [], warns = [], from = asked.length;
         page.on('pageerror', e => errs.push(e.message));
-        page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+        page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); if (m.type() === 'warning') warns.push(m.text()); });
         await page.goto(`${url}?set=${set || '/set/'}&spin=0${q || ''}`);
-        const r = await page.evaluate(() => window.__view.ready.then(x => x, e => ({ err: String(e && e.message || e) })));
+        const r = await page.evaluate(() => Promise.race([window.__view.ready.then(x => x, e => ({ err: String(e && e.message || e) })), new Promise(res => setTimeout(() => res({ err: 'not ready in 60 s' }), 60000))]));
         // (a few frames: every page handed to the chip, one a frame)
         await page.waitForFunction(() => { const s = window.__view.net && window.__view.net.stats(); return s && s.loaded + s.failed >= (s.mode === 'pictures' ? s.pages : 0) && window.__view.frames > 5; }, null, { timeout: 60000 }).catch(() => {});
-        return { page, r, errs };
+        return { page, r, errs, warns, asked: asked.slice(from) };
       };
       const { page, r, errs } = await open();
       ok(!r.err && !errs.length, 'view.html loads the pack and its pages with no error', JSON.stringify([r.err, errs.slice(0, 3)]));
       const dN = digest(small.P, NETK), dB = await page.evaluate(src => new Function('return ' + src)()(window.__view.P, window.__view.NETK), digest.toString());
       ok(dN === dB, 'the pack loads the same in Node and in Chromium (every array, strings, BFS, components, a pick)', dN === dB ? '' : dN.slice(0, 200) + ' / ' + dB.slice(0, 200));
       const st = await page.evaluate(() => Object.assign(window.__view.net.stats(), { calls: window.__view.renderer.info.render.calls, DRAW: window.__view.DRAW, over: window.__view.net.over() }));
-      ok(st.mode === 'pictures' && st.loaded === 3 && !st.failed, 'NETD: pictures (this Chromium takes ETC2), every page read in its worker and handed to the chip', JSON.stringify(st));
+      ok(st.mode === 'pictures' && st.loaded === 3 && !st.failed && st.held === 0, 'NETD: pictures (this Chromium takes ETC2), every page read in its worker and handed to the chip, its levels then let go (none held in the page)', JSON.stringify(st));
       ok(st.draws === 4 && st.calls === st.draws && st.draws <= st.DRAW.draws && !st.over.length, 'NETD: 3 pages and the links, 4 draws, the renderer\'s own count the same, within DRAW', JSON.stringify([st.draws, st.calls, st.over]));
       // a pick through NETD (a world ray through the fitted group) is the grid's on the pack's own positions
       const pk = await page.evaluate(() => {
@@ -336,6 +453,16 @@ if (!A.includes('--no-browser')) {
         out.mid = [net.gliding(), net.pick(o, p.clone().sub(o).normalize(), 0.003), net.hover(o, p.clone().sub(o).normalize(), 20.5)];
         net.update(21.6);
         out.end = [net.gliding(), net.layoutNow()];
+        // (a node hovered, then another layout chosen: its mark gone at once and after the glide, nothing hovered meanwhile)
+        net.select([]);
+        const base = net.stats().draws, s2 = P.layout(2), j = 55;
+        net.inner.updateWorldMatrix(true, false);
+        const pj = new T.Vector3(s2[3 * j], s2[3 * j + 1], s2[3 * j + 2]).applyMatrix4(net.inner.matrixWorld), up = new T.Vector3(0, 1, 0);
+        const h1 = net.hover(o, pj.clone().sub(o).normalize(), 30, 0.003), withMark = net.stats().draws;
+        net.layout(0, 30.05, 1.5);
+        const atOnce = net.stats().draws, h2 = net.hover(o, up, 30.5);
+        net.update(31.7);
+        out.mark = [h1 >= 0, withMark - base, atOnce - base, h2, net.stats().draws - base, net.hover(o, up, 31.8), net.gliding()];
         // (a budget of the call's own: advice, over() names what is past it, nothing refused)
         const own = V.NETD.make(P, { renderer: V.renderer, look: 'discs', links: 500, budget: { draws: 1, links: 400, points: 1000 } });
         out.over = own.over(); out.ownLinks = own.stats().links; own.dispose();
@@ -345,11 +472,28 @@ if (!A.includes('--no-browser')) {
       ok(lg.at1[0] === 1 && !lg.at1[1] && lg.at1[2] >= 0, 'another layout at once: its pick grid ready, a node picked on it', JSON.stringify(lg.at1));
       ok(lg.mid[0] && lg.mid[1] === -1 && lg.mid[2] === -1 && !lg.end[0] && lg.end[1] === 2, 'gliding to a layout: nothing picked or hovered until it has come', JSON.stringify([lg.mid, lg.end]));
       ok(lg.over.length === 3 && lg.over.some(x => /^draws/.test(x)) && lg.over.some(x => /^links 500 > 400/.test(x)) && lg.ownLinks === 500, 'a budget of the call\'s own: what is past it named, nothing refused', JSON.stringify([lg.over, lg.ownLinks]));
+      ok(JSON.stringify(lg.mark) === JSON.stringify([true, 1, 0, -1, 0, -1, false]), 'a node hovered (its mark one draw), then another layout: the mark gone at once and after the glide', JSON.stringify(lg.mark));
       await page.close();
       const D = await open('&look=discs');
       const sd = await D.page.evaluate(() => window.__view.net.stats());
       ok(sd.mode === 'discs' && sd.draws === 2 && !D.errs.length, 'look=discs: every node in one draw, no page fetched', JSON.stringify(sd));
       await D.page.close();
+      // the transcoder not there: every page fails at once, said once, every node a disc, ready all the same
+      const X = await open('&basis=/nowhere/');
+      const sx = await X.page.evaluate(() => window.__view.net.stats());
+      ok(!X.r.err && sx.mode === 'discs' && sx.failed === 3 && !sx.loaded && X.warns.length === 1 && /transcoder/.test(X.warns[0]) && !X.errs.filter(e => !/404/.test(e)).length, 'no transcoder: every page failed at once and said once, every node a disc, ready all the same', JSON.stringify([X.r.err, sx.mode, sx.failed, X.warns, X.errs]));
+      await X.page.close();
+      // the first page read is the nearest to the eye (the reading waits for the first update): the eye put out beyond the
+      // middle of a page other than page 0
+      const Pm = small.P, per = Pm.head.pics.per, L0 = Pm.layout(0), bx = Pm.head.layouts[0], mid = [0, 1, 2].map(a => (bx.lo[a] + bx.hi[a]) / 2);
+      const fs1 = 1 / Math.max(...[0, 1, 2].map(a => bx.hi[a] - bx.lo[a])), cen = [0, 1, 2].map(() => [0, 0, 0]), cnt = [0, 0, 0];
+      for (let i = 0; i < Pm.n; i++) { const p = Math.floor(Pm.pic[i] / per); cnt[p]++; for (let a = 0; a < 3; a++) cen[p][a] += (L0[3 * i + a] - mid[a]) * fs1; }
+      cen.forEach((c, p) => c.forEach((v, a) => { c[a] = v / cnt[p]; }));
+      const far = [1, 2].sort((a, b) => Math.hypot(...cen[b]) - Math.hypot(...cen[a]))[0], eye = cen[far].map(v => v * 1.6 / Math.hypot(...cen[far]));
+      const want = [0, 1, 2].sort((a, b) => Math.hypot(...cen[a].map((v, k) => v - eye[k])) - Math.hypot(...cen[b].map((v, k) => v - eye[k])))[0];
+      const Ne = await open('&cam=' + eye.map(v => v.toFixed(4)).join(','));
+      ok(want !== 0 && Ne.asked.length === 3 && Ne.asked[0].endsWith(`page-${String(want).padStart(2, '0')}.bin`), 'the first page read: the nearest to the eye (not page 0)', JSON.stringify([want, Ne.asked]));
+      await Ne.page.close();
       const Gw = await open('&look=glow');
       const sg = await Gw.page.evaluate(() => window.__view.net.stats());
       ok(sg.mode === 'glow' && sg.draws === 2 && !Gw.errs.length, 'look=glow: every node in one additive draw', JSON.stringify(sg));

@@ -31,7 +31,8 @@ re }`, a loaded pack among them): `csr(n, e, m)`, `degree(G, i)`, `bfs(G, s, { m
 `components(G)`, `order(w, m)`, `keep(w, k, idx, m)` (links kept within a budget, for any story: the k strongest without
 sorting them all), `strongest(G, i, k, w)` (a node's), `top(G, k, w)` (the graph's), `selLinks(G, nodes, k, w)` (a
 selection's). Pictures: `slots(pos, n, has, { cols, rows })`. The pack: `pack(T, o)`, `load(bytes, { verify })`,
-`hash(u8)`. Picking: `grid(pos, n, { per })` -> `{ near(x, y, z, r), ray(ox, oy, oz, dx, dy, dz, r), N, s, lo, hi, bytes }`.
+`hash(u8)`. Picking: `grid(pos, n, { leaf })` -> `{ near(x, y, z, r), ray(ox, oy, oz, dx, dy, dz, r), lo, hi, leaf, boxes,
+depth, bytes }` (a tree of boxes; below, "The pick grid").
 A loaded pack is a graph whose links and rows come strongest first (`sorted: true`): its `strongest` and `top` are slices.
 
 ### DRAW
@@ -53,8 +54,14 @@ without one), `look` (`'pictures'`, `'discs'` or `'glow'`), `pages` (an array or
 (glide to another layout, on the chip: `position` to `aTo` by `uMix`; its pick grid built then), `links(k)` (drawn, at most
 `DRAW.linksMax`), `select(nodes)` (`[]` clears; -> `{ nodes lit, links }`), `pick(origin, dir, r)` (a world ray -> a node
 or -1; `r` in world units, three quarters of the largest node by default), `hover(origin, dir, now, r)` (a pick at most
-every 100 ms), `stats()`, `over()`, `mode()`, `ready` (a promise: every page read or failed), `dispose()`,
-`layoutNow()`, `gliding()`, `at(i)` (a node's place in the draw order).
+every 100 ms), `stats()` (counts, draws, `held`: bytes of page levels not yet on the chip), `over()`, `mode()`
+(`'pictures'`, or `'discs'` where the chip takes no picture format or every page failed), `ready` (a promise: every page
+read or failed; the reading starts at the first `update`), `dispose()`, `layoutNow()`, `gliding()`, `at(i)` (a node's
+place in the draw order).
+
+`P` is a loaded pack (`NETK.load`); NETD never fetches one. A pack fetched from elsewhere is loaded with `{ verify: true }`
+(`view.html` does; N2's item will). The pick's default ball is in the world, not in pixels: a far node drawn at 1 px is
+as small a target as it looks; a caller that wants a tolerance in pixels passes its own `r`.
 
 How it draws (one eye; 100,000 nodes on 13 pages):
 
@@ -72,10 +79,11 @@ That is 18 with a selection and a hover, 15 without. Every node shares one set o
 
 Sizes: a node's diameter in pixels is its diameter (`o.node`, after the fit) through the model-view's own scale, the eye's
 height and its distance, at least 1 px and at most the chip's largest point (`ALIASED_POINT_SIZE_RANGE`, read at
-`make`: 1,023 in this machine's Chromium; untested on a Quest). Nothing thins out, fades or vanishes as a head comes near
-(the owner: "i want to see the networks up close"): a node grows to the chip's limit, and only its thumbnail's detail
-drops (32 px stretched). A point whose middle leaves the view is not drawn (WebGL's points): a node right at the edge of
-the view goes at once, a known limit of points.
+`make`: 1,023 in this machine's Chromium; untested on a Quest). Nothing is thinned out, faded or hidden as a head comes
+near (the owner: "i want to see the networks up close"): a node grows to the chip's limit, and only its thumbnail's
+detail drops (32 px stretched). Two things points cannot do: past the chip's largest point a node stops growing, so very
+close it draws smaller than its size; and a point whose middle leaves the view is not drawn (WebGL's points), so a node
+right at the edge of the view goes at once.
 
 The chip's formats (`NETD.caps`): ETC2 (`WEBGL_compressed_texture_etc`) or ETC1, then ASTC 4 x 4, then BC1 (S3TC, a
 laptop's chip); a chip with none draws discs and fetches no page. ETC first: a page takes 4 bits a texel there, 5.6 MB
@@ -83,8 +91,13 @@ with its mips (73 MB for 13 pages), 8 bits in ASTC (146 MB). BC1 is beyond the p
 ETC2 nor ASTC (Chrome on Windows), and the studio is used on laptops; ETC1S transcodes to it as cheaply.
 
 Pages are fetched one at a time (`cache: 'no-cache'`, so a relay answers 304 when nothing changed), the nearest unread
-first, transcoded in a worker of the page's own (`basis/basis_transcoder.js`, the app's, three.js r133's; closed when the
-last page is read or on `dispose`), and handed to the chip one a frame (`update`), so no frame uploads two (5.6 MB each).
+first (from the first `update`, which knows where the eye is, so the first page too), transcoded in a worker of the
+page's own (`basis/basis_transcoder.js`, the app's, three.js r133's; closed when the last page is read or on `dispose`,
+and never started when `dispose` comes during the transcoder's fetch), and handed to the chip one a frame (`update`), so
+no frame uploads two (5.6 MB each). Once a page is on the chip its levels are let go (`onUpdate`), so 73 MB of pages are
+not kept a second time in the page's memory; after a lost graphics context the pictures draw black until the network
+is made again. A transcoder that cannot start (or a worker that stops) fails every page left at once, with one warning,
+and every node is drawn as a disc.
 
 ## wwiznet's tables
 
@@ -97,10 +110,14 @@ the links' strength (`o.weight` names another column). `config.json` is read onl
 said); `data_description.txt` is kept as text.
 
 Reading keeps every column whole: the layouts' coordinates as 32-bit floats (a cell that is no number read as empty, and
-said), `_n`, `_norm` and `weight` as 32-bit floats when every cell is a number, every other cell as its text exactly.
+said), `_n`, `_norm` and `weight` as 32-bit floats when every cell is a number or a missing value (`NA`, `n/a`, `NaN`,
+`null`, `inf`, `-inf`, any case: read as empty, and said, so one `NA` does not turn a column of strengths into text),
+every other cell as its text exactly. A number past a 32-bit float (`1e39`, `1e999`) is read as empty too, and said, so
+no box or pick grid is ever infinite. A strength or size column named (`o.weight`, `o.size`, config.json's preset) but
+missing or not all numbers is said in `warn` (every link then weighs 1, sizes come from the degree).
 Blank lines and a BOM are skipped, CR LF read as LF, a row short of cells reads them empty, a row repeating an id is left
 out (`dup`, the first kept). Writing (`NETK.write`) gives the columns in their header's order, numbers as the shortest
-decimal that reads back as the same 32-bit float (`f32`: at most 9 digits), text as read, LF line ends. So what the
+decimal that reads back as the same 32-bit float (`f32`: at most 9 digits; `-0` as `-0`), text as read, LF line ends. So what the
 writer wrote reads back and writes again to the same bytes, and a value written matches its 32-bit float. A cell holding
 a tab or a line end cannot be written (a story's own tables, N4, must not have one).
 
@@ -121,12 +138,13 @@ the bytes sit unaligned. The same tables give the same bytes.
 The header: `v` (1), `n` nodes, `m` links, `layouts` (`[{ name, lo, hi }]`: each layout's box, as stored), `fields` (the
 text fields in the strings block: `id`, `name`, `image`, `url`, then every other text column), `cols` (every other node
 column: `{ name, a }` a number array, `{ name, f }` a text field), `weight` (the strength column, or null), `w` (its least
-and most), `size` (the size column, or `degree`), `pics` (`{ w, h, px, per, pages }`, or null), `skipped`, `dup`, `warn`
+and most finite strength, or null when there is none), `size` (the size column, or `degree`), `pics` (`{ w, h, px, per,
+pages }`, or null), `skipped`, `dup`, `warn`
 (what reading and packing left out or read as empty), `a` (`{ <array>: [offset, length, 'f32' | 'u32' | 'u8'] }`).
 
 | Array | Type | Length | What |
 | --- | --- | --- | --- |
-| `pos` | f32 | layouts x n x 3 | every layout's positions, one after another (no layout: a seeded scatter, and said) |
+| `pos` | f32 | layouts x n x 3 | every layout's positions, one after another (no layout: a seeded scatter in a 2-unit cube, and said: a stand-in for any number of nodes, not N3's seeded layout, which the converter makes for up to 50,000) |
 | `col` | u8 | n x 4 | each node's colour; the fourth byte 255 where the table gives one, 0 where not (NETD's own colour) |
 | `e` | u32 | m x 2 | each link's two nodes, the links strongest first (ties and links without weight in the tables' order, those last) |
 | `w` | f32 | m | each link's strength (1 without a weight column) |
@@ -139,10 +157,25 @@ and most), `size` (the size column, or `degree`), `pics` (`{ w, h, px, per, page
 | `txt` | u8 | | the strings, UTF-8, one block |
 
 Every index is 32-bit, so a network past 100,000 nodes or 65,535 needs no new format. The fingerprint is two 32-bit
-multiply-xor hashes over the bytes taken four at a time, each finished with murmur3's mix: a content check (a relay's
-copy, a room naming the pack it selected in, N2), not a defence. `load(.., { verify: true })` checks it (11 to 17 ms for
-24 MB here). A change to the layout of the bytes raises the version; a new array or header field read only where present
-does not.
+multiply-xor hashes over the bytes taken four at a time (a pack's are a multiple of 8; any 1 to 3 bytes left over count
+as one more word), each finished with murmur3's mix: a content check (a relay's copy, a room naming the pack it selected
+in, N2), not a defence. `load(.., { verify: true })` checks it first (11 to 17 ms for 24 MB here); a pack fetched from
+elsewhere is loaded with it. A change to the layout of the bytes raises the version; a new array or header field read
+only where present does not.
+
+`load` always checks what it reads, so a damaged or lying pack is refused in words (`a network pack with a damaged
+header (...)`, `... with damaged arrays (...)`, `... cut short`) and never sends the graph maths or NETD into a long loop:
+the header is JSON with whole counts `n` and `m`, at least one layout with finite boxes, at least the four text fields,
+`pics` whose cells fill the page; every array has a known type, a whole offset on its type's bytes and lies within the
+file, a name no member of the loaded network takes, and the length the counts say (`pos` layouts x n x 3, `col` 4 n,
+`e` 2 m, `w` m, `ro` n + 1, `size` and `pic` n, `so` fields x n + 1, `rn` and `re` `ro[n]`, each `c<k>` n); `pic` is there
+exactly when `pics` is; each column names its array or field. Then each array once (3 ms for 100,000 nodes and 300,000
+links here, 8 ms the first time): `ro` starts at 0 and only rises, every neighbour and link end names a node, every entry
+a link, `so` starts at 0, only rises and ends within `txt`, every slot lies on a page. An array the format does not know
+(a later writer's) is loaded as it is.
+
+The pack keeps no `data_description.txt`: it stays in the tables (`NETK.tables(...).description`) and in the wwiznet
+folder beside the pack (the plan shows it on the card: N2).
 
 ## Picture pages
 
@@ -185,14 +218,21 @@ filter, mixes them). Levels 4 to 12 cost 0.4 % of a page's bytes and are never r
 
 ## The pick grid
 
-`NETK.grid(pos, n)`: cubic cells over the layout's box, about 2 nodes a cell (37 x 39 x 36 for the 100,000 test set; a flat
-layout one cell deep), at most 256 a side; each cell's nodes in one array (a counting sort), 0.8 MB. `near` looks in
-the cells within r of the point; `ray` walks the cells the ray crosses (from where it enters the box grown by r), each
-with the cells within `ceil(r / s)` of it, every cell's nodes tested once (stamped), and stops once no cell left can hold
-a nearer meeting (a node not yet tested meets the ray after the current cell's entry less r). A node is a ball of radius
-r; the ray picks the one it meets first, ties to the lower index; a ball wholly behind the ray's start is not met, one
-round it is met at 0. NETD builds a layout's grid at `make` and when that layout is chosen, never in a frame of pointing,
-and picks nothing while positions glide.
+`NETK.grid(pos, n, { leaf })`: a tree of boxes over one layout (the name kept from the plan). Each box holds a run of the
+nodes and their tight bounds; a box of more than `leaf` (16) nodes is split at their median along its longest side (a
+quickselect), so a crowded core is split as finely as an empty edge. For the 100,000 test set: 16,383 boxes, 13 deep,
+1.3 MB, built in 24 to 36 ms here (61 ms the first time, while the code warms). `near` and `ray` walk it nearest box
+first and leave every box that cannot hold a nearer answer (`ray`: where the ray enters the box grown by r, a hair more
+so rounding never leaves out a ball met on a box's face; `near`: the point's distance from the box), with a stack made
+once, so a query makes no garbage. A node is a ball of radius r; the ray picks the one it meets first, ties to the lower
+index; a ball wholly behind the ray's start is not met, one round it is met at 0. NETD builds a layout's grid at `make`
+and when that layout is chosen, never in a frame of pointing, and picks nothing while positions glide.
+
+Why a tree: the first version was a grid of even cells over the layout's box (about 2 nodes a cell), fine on the evenly
+spread test set (10 us a ray) but slow where a layout crowds, as force and UMAP layouts do: with 99 % of 100,000 nodes in
+a ball of 0.3 inside a 100-unit box, the core fell into about one cell, and a ray through it took 0.4 ms on average and
+up to 10 ms (the review, 6 December 2026). The tree takes 4 to 5 us on average there, 13 to 17 us for 99 rays in 100.
+It is built in about three times the grid's time (9 ms), once a layout.
 
 ## The limits
 
@@ -243,29 +283,35 @@ bottom (which way up it is drawn). Nothing in it is real data.
 | --- | --- |
 | the tables | nodes.tsv 18.4 MB, edges.tsv 6.5 MB; made 1.3 to 1.5 s, read 0.43 to 0.53 s |
 | the pack | 24.09 MB (made 0.26 to 0.30 s; from the folder on disk 0.76 to 0.85 s): positions 3.60 (3 layouts), links 2.40, weights 1.20, adjacency 5.20 (`ro`, `rn`, `re`), colours, sizes, slots and one number column 0.40 each, string starts 2.40, strings 7.69 |
-| loading it | 0.1 to 0.4 ms in Node, 0.3 to 0.6 ms in Chromium (views); 11 to 17 ms with the fingerprint checked; fetched from a local server in Chromium 69 to 78 ms |
-| `NETD.make` in Chromium | 24 to 32 ms (its attributes in draw order, the links' index, the pick grid) |
-| the pick grid | built in 8.5 to 12 ms; a ray 9 to 11 us on average (at most 0.3 to 0.75 ms, the first rays), a point 1 us; 2,000 rays and 2,000 points the same as brute force |
+| loading it | views and the checks of every array: 3 ms in Node (7 to 9 ms the first time); 34 to 46 ms with the fingerprint checked too, the first time; in Chromium 23 ms with both (`view.html`), fetched from a local server in 69 to 78 ms (before the checks: 0.1 to 0.4 ms in Node, 0.3 to 0.6 ms in Chromium) |
+| `NETD.make` in Chromium | 63 ms (its attributes in draw order, the links' index, the pick grid's tree; 24 to 32 ms with the grid of even cells) |
+| the pick grid | the tree: built in 24 to 36 ms (61 ms the first time); a ray 3 to 15 us on average (at most 0.8 ms, the first rays), a point 2 us; 2,000 rays and 2,000 points the same as brute force; a crowded layout 4 to 5 us a ray on average, 13 to 17 us for 99 in 100 |
 | a page, flat tiles | 0.47 to 0.51 MB (13 pages 6.05 MB), 14.1 s to encode on one thread (13 pages in 63 s on 3) |
 | a page, photo-like tiles | 1.82 MB (13 pages would be about 24 MB), 31.9 s on one thread (13 pages about 7 minutes on one, 2.5 on 3) |
 | a page read back | to ETC1, every level, 15 to 75 ms in Node (111 ms the first, photo-like); 5.59 MB on the chip; 13 pages fetched, transcoded and drawn in Chromium in 5.1 to 5.8 s (one worker) |
-| `engine.js` | 297,510 to 354,102 bytes: NETK 31.4 KB, DRAW 0.9 KB, NETD 24.3 KB as JSON strings |
+| `engine.js` | 297,510 to 364,178 bytes: NETK 38.8 KB, DRAW 0.9 KB, NETD 27.0 KB as JSON strings |
 
 The plan's figures (1.99 MB a page, 31.6 s, 35 ms to unpack) were on made-up tiles like the photo-like ones here.
 
 ## Tests
 
-`node tools/nets/test.mjs` (about 30 s; nothing written): the tables (a generated set and the awkward cases) round trip to
-the same bytes; 100,000 floats read back as the same 32-bit floats in at most 9 digits; the graph maths against brute
-force on 40 random graphs (self-links, repeats, ties, links without weight) and as the pack has them; the pack (the same
-bytes twice, every array as the tables say, colours, strings, sizes from the preset, slots grouped by place, the
-fingerprint, an unaligned copy, refusals in words); the pick grid against brute force on 100,000 nodes with its times;
-three 1,024 x 512 pages made with the app's encoder and read back with its transcoder (the whole chain, ETC1, BC1 and ASTC
-sizes, each node's thumbnail on its slot, the bleeding table); and in headless Chromium (`view.html` with `engine.js`'s
-parts) the pack the same as in Node (every array summed, strings, BFS, components, a pick), NETD reading every page in its
-worker and drawing within `DRAW` (the renderer's own draw count), its pick through the fitted group the grid's, a
-selection, links within the budget, a layout at once and a glide (nothing picked or hovered while it glides), a budget of
-the call's own, the discs and glow looks in one draw. `--set <dir>` also checks a set `gen.mjs` wrote (its 4,096 x 2,048
+`node tools/nets/test.mjs` (about a minute; nothing written): the tables (a generated set and the awkward cases, missing
+values such as `NA` and `-inf`, numbers past a 32-bit float, a strength or size column that is text or missing, `-0`)
+round trip to the same bytes; 100,000 floats read back as the same 32-bit floats in at most 9 digits; the graph maths
+against brute force on 40 random graphs (self-links, repeats, ties, links without weight) and as the pack has them; the
+pack (the same bytes twice, every array as the tables say, colours, strings, sizes from the preset, slots grouped by
+place, the fingerprint against one bit changed from the header's length to the last byte, an unaligned copy, cut short
+inside its arrays, refusals in words, 26 damaged or lying packs refused at once, an unknown array loaded); the pick grid
+against brute force on 100,000 nodes with its times, on a flat layout, with r from 0.05 to 6, for rays and points
+passing a node at r less or more 2 parts in 100,000, and on a crowded layout with a time bound; three 1,024 x 512 pages
+made with the app's encoder and read back with its transcoder (the whole chain, ETC1, BC1 and ASTC sizes, each node's
+thumbnail on its slot, the bleeding table), the test set made again from its seed byte for byte; and in headless
+Chromium (`view.html` with `engine.js`'s parts) the pack the same as in Node (every array summed, strings, BFS,
+components, a pick), NETD reading every page in its worker, drawing within `DRAW` (the renderer's own draw count) and
+holding no page's levels once they are on the chip, its pick through the fitted group the grid's, a selection, links
+within the budget, a layout at once and a glide (nothing picked or hovered while it glides; a hover mark gone with the
+new layout), a budget of the call's own, no transcoder (every page failed at once, one warning, discs), the first page
+read the nearest to the eye, the discs and glow looks in one draw. `--set <dir>` also checks a set `gen.mjs` wrote (its 4,096 x 2,048
 page 0, and all of it drawn in Chromium). Also `node tools/engine/pack.mjs --check` and `node tools/engine/all.mjs --check`
 (every `main.js`, `home.js` and the studio unchanged).
 
@@ -274,5 +320,7 @@ page 0, and all of it drawn in Chromium). Also `node tools/engine/pack.mjs --che
 Everything only a headset shows: frame time with 100,000 picture points and 20,000 additive links (the bench's job, N2's
 plan), the Quest's largest point and its formats (ETC2 expected), 73 MB of pages in its memory, the page uploads (one a
 frame, 5.6 MB each), how 32 px thumbnails look from 2 m and nearer, the shimmer of nodes under 8 px, points vanishing at the
-view's edge close up, the hover and the selection in a headset's hands. Chips with only ASTC or only BC1 (the transcoding
-to both is tested, the drawing only on ETC2). The encoder in a laptop's browser (N3). Safari and Firefox.
+view's edge close up, the hover and the selection in a headset's hands, the hitch of building a layout's pick grid when
+it is chosen (24 to 36 ms here). A lost graphics context (the pictures then draw black). Chips with only ASTC or only
+BC1 (the transcoding to both is tested, the drawing only on ETC2). The encoder in a laptop's browser (N3). Safari and
+Firefox.
