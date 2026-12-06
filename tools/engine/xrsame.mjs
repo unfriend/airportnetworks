@@ -54,6 +54,12 @@
 //   and size (a story with no stars: a stand-in object for the call) (starsT);
 // - xrOnReset (the reference space reset): XR.needRecenter, XRR.reset and XRR.move where XRR exists; (S2) first from that
 //   state made dirty, with a transform, one that throws, none and no event (resetT);
+// - (T4) each label's look (looks(): words and style as labelWords reads them, the canvas's size and a hash of its
+//   pixels, the texture's and the sprite's and sign's material flags, sizes, the sign's corners, L.ltex's numbers), after
+//   the nine-way sweep (lk), the first pick (lkPick) and the press table (lkEnd); and a block of its own (lbls): every
+//   chapter at seven moments in story mode with the sets' update and xrUpdate (labels made as a headset makes them),
+//   explore mode, and in the nine stories whose explore labels are kind 'extra' (SEL) a selection made by the story's
+//   own code, two frames of xrUpdate, each followed by looks();
 // - END: xrFreshStart, the same state made dirty again (and robots in its box room), xrEnded, and XRR and XRF where
 //   they exist, the same record (own), robots' room kind and the player's pose.
 // Steady: in every block performance.now is a fixed clock that steps 1/60 s once a simulated frame (never a call) and
@@ -99,7 +105,9 @@ const TOL = EXACT ? 1e-9 : 2e-3;
 // the fixed clock does not cover); the two pages press at different wall times, seconds apart when one waits for the
 // other: 0 differ in a batch where they ran side by side, 6 differ (the presses' X.zts only) when they did not; that a
 // stamp is written is still compared, by every other value of the press)
-const NOISE = { pass: [['presses\\.sea-send\\.log\\.\\d+\\.1\\.1\\.p\\.1$', 'the shark\'s start height in sea-send\'s effect: the live school\'s height, moved by the real frames each page drew before the drive']],
+const NOISE = { pass: [['presses\\.sea-send\\.log\\.\\d+\\.1\\.1\\.p\\.1$', 'the shark\'s start height in sea-send\'s effect: the live school\'s height, moved by the real frames each page drew before the drive'],
+    ['\\.full\\.\\d+ The school[^.]*\\.s[pg]\\.3\\.\\d+$', '(T4) the school\'s label\'s size: a life-size label\'s height follows its distance, and it hangs at the live school\'s middle, moved by the real frames each page drew before the drive (its words, picture and flags stay compared)']],
+  flock: [['\\.full\\.\\d+ Falcon[^.]*\\.s[pg]\\.3\\.\\d+$', '(T4) the falcon\'s label\'s size: a life-size label\'s height follows its distance, and it rides the live flock\'s falcon, moved by the real frames each page drew before the drive (its words, picture and flags stay compared)']],
   dive: [['presses\\.[^.]+\\.X\\.zts$', 'a press\'s X.zts: the wall clock\'s ms of a move by hand (HOST.collab.now or Date.now), not the fixed clock']] };
 // a second drive in another state: the code run first (in the story's scope), and whether the view it sets is kept (else
 // orbit.cur is rounded as for the first drive)
@@ -251,6 +259,26 @@ const LIB = `
     on: XR.on, body: document.body.classList.contains('xr'), mode: APP.mode, scene: X.scene, inW: XR.inW === undefined ? 'u' : r(XR.inW),
     life: XR.lifeOff ? [ra(XR.lifeOff.toArray()), ra(XR.lifeTo.toArray()), XR.lifeAt] : null, pf: XR.pf, pt: XR.pt, pick: XR.pick }; };
   const done = () => { performance.now = pn0; Math.random = mr0; };
+  // (T4) a label's look, read only (nothing made that the story has not made): its kind, words and style as the headset's
+  // code reads them (labelWords), and where it has a picture (L.ltex) the canvas's size and a hash of its pixels, the
+  // texture's flags, the numbers and flags of L.ltex (aspect, uw, cw ...), and its sprite's and sign's material flags,
+  // size, centre (not its place: a set's anchor in a story moment differs between two runs of one folder in cdk5, the
+  // exposome and zoom; the place is compared where the other records take it), draw order and the sign's corners; looks(): every label the story holds (LBL.extra, the tip,
+  // LBL.sets, ST.labels), made ones in full (at most 160, keyed by their place and first words), the words of the rest (at most 200)
+  const hsh = d => { let h = 2166136261; for (let i = 0; i < d.length; i++) h = Math.imul(h ^ d[i], 16777619); return (h >>> 0).toString(36); };
+  const lkTex = t => (t ? [t.generateMipmaps, t.minFilter, t.magFilter, t.anisotropy, t.wrapS, t.wrapT, ra(t.repeat.toArray()), ra(t.offset.toArray()), t.flipY, t.premultiplyAlpha, t.format, t.type, t.encoding, t.version] : null);
+  const lkMat = m => (m ? [m.type, m.transparent, m.depthTest, m.depthWrite, r(m.opacity), m.blending, r(m.alphaTest), m.side, m.visible, !!m.map] : null);
+  const lkObj = (o, T) => (o ? [o.visible, o.renderOrder, null, ra(o.scale.toArray()), o.center ? ra(o.center.toArray()) : null, r(o.userData.aspect), lkMat(o.material),
+    !!(T && o.material && o.material.map === T.tex), o.isMesh && o.geometry.attributes.position ? ra(o.geometry.attributes.position.array) : null, o.isMesh && o.geometry.attributes.uv ? ra(o.geometry.attributes.uv.array) : null, o.parent === GL.world] : null);
+  const lkWords = L => { try { return JSON.stringify(labelWords(L)); } catch (e) { return 'ERR ' + e.message; } };
+  const lookL = L => { const T = L.ltex, cv = T && T.cv;
+    let px = null;
+    if (cv && cv.width && cv.height) { try { px = hsh(cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data); } catch (e) { px = 'ERR ' + e.message; } }
+    return { k: L.kind || (L === XR.tip ? 'tip' : null), w: lkWords(L), fn: !!L.fn, pool: L.pool === undefined ? 'u' : L.pool, cv: cv ? [cv.width, cv.height] : null, px,
+      t: T ? lkTex(T.tex) : null, lt: T ? scalars(T) : null, sp: lkObj(L.sprite, T), sg: lkObj(L.sign, T) }; };
+  const looks = () => { const all = [...LBL.extra, ...(XR.tip ? [XR.tip] : []), ...LBL.sets, ...(typeof ST === 'object' && ST.labels ? ST.labels : [])];
+    const made = all.filter(L => L.ltex || L.sprite || L.sign);
+    return { n: all.length, made: made.length, extra: LBL.extra.length, extraMade: LBL.extra.filter(L => L.ltex).length, full: Object.fromEntries(made.slice(0, 160).map((L, i) => { let w = ''; try { w = labelWords(L).slice(0, 2).join(' '); } catch (e) { /* */ } return [i + ' ' + w.replace(/[^A-Za-z0-9 ]+/g, ' ').trim().split(/ +/).slice(0, 3).join(' '), lookL(L)]; })), words: all.filter(L => !(L.ltex || L.sprite || L.sign)).slice(0, 200).map(lkWords) }; };
   // the headset state a story puts back when a session begins or ends (xrOn 'enter' and 'end'), made dirty first, so a
   // listener that forgets a line shows (a first pretend session starts clean, where every reset is a no-op); own() records
   // it; the returned function puts back each value no listener touched (still the dirt), so later blocks run as before
@@ -345,6 +373,7 @@ const EX = (key, keep) => `(() => { ${LIB} try {
   xrUpdate({});
   O.lbl = [...LBL.extra, ...LBL.sets, ...(XR.tip ? [XR.tip] : [])].slice(0, 12).map(L => [L.sprite ? [L.sprite.visible, ra(L.sprite.scale.toArray())] : null, L.sign ? [L.sign.visible, ra(L.sign.scale.toArray())] : null]);
   O.tip = XR.tip ? JSON.stringify(XR.tip.txt) : null;
+  O.lk = looks();
   // the first thing the story picks: rings of aims round the scene's middle, the first whose hover names a pick
   const pickable = h => !!h && h.kind !== 'panel' && h.kind !== 'shell' && (h.pk != null || (typeof h.i === 'number' && h.i >= 0) || (h.kind !== 'globe' && h.kind !== 'sky' && h.kind !== 'floor' && h.kind !== 'sea'));
   let found = null;
@@ -357,7 +386,7 @@ const EX = (key, keep) => `(() => { ${LIB} try {
     if (pickable(c.hover)) found = { n, d: turnOf(u, v) };
   }
   O.pickAim = found ? Object.assign({ n: found.n }, ctl()) : null;
-  if (found) { xrUpdate({}); O.pickTip = [XR.tipI, XR.tip ? JSON.stringify(XR.tip.txt) : null]; }
+  if (found) { xrUpdate({}); O.pickTip = [XR.tipI, XR.tip ? JSON.stringify(XR.tip.txt) : null]; O.lkPick = looks(); }
   // (S2) the tip across its 100 ms rule (v236): a second pick found first (frames without xrUpdate leave the tip alone),
   // then a frame each with xrUpdate: away (hidden at once), back on the first pick (held until 100 ms after the tip last
   // changed), the second pick at once (held, then its words), the first again; each frame the tip's id, time, words, set,
@@ -467,6 +496,7 @@ const EX = (key, keep) => `(() => { ${LIB} try {
   }
   for (const f of WR) f();
   O.nowrap = NOWRAP;
+  O.lkEnd = looks();
   // cdk5: a pick held, the scene switched, one frame: the tip
   if (${key === 'cdk5'} && found) {
     look(pos(), found.d); frm(); xrUpdate({});
@@ -598,6 +628,38 @@ const STORY = key => `(() => { ${LIB} try {
     APP.enterStory(t); APP.playing = false; APP.t = t;
     for (let i = 0; i < 8; i++) { tick(); const ts = storyT(APP.t), S = storyState(ts); xrPlace(storyCam(ts), 1 / 60); updateSets(S, ts, 1 / 60, true); }
     O[n] = st();
+  }
+  return JSON.stringify(O);
+} finally { done(); } })()`;
+// (T4) labels made as a headset makes them, and their look: each chapter at seven moments (a tenth to 95 %) in story mode (the sets' update and
+// xrUpdate with the story's state, a frame each: its story and set labels made), then in explore mode a selection made
+// by the story's own code where it labels what is picked (SEL: the nine stories whose explore labels are LBL.extra, kind
+// 'extra', dropped and made again at each selection), two frames of xrUpdate; looks() after each part
+const SEL = {
+  airports: 'X.pillars = "deg"; selectAirport(NET.degOrd[0], false); updateExtraLabels();',
+  proteins: 'X.pillars = "deg"; selectAirport(NET.degOrd[0], false); updateExtraLabels();',
+  spatial: 'selectProtein(NET.cProt[0], false); updateExtraLabels();',
+  endo: 'selectGene(0, false); updateExtraLabels();',
+  lbi: 'openScene("int", false); selectProtein(0, false); updateExtraLabels();',
+  micro: 'openScene("body", false); selectOrgan(MD.organs[0].name, false); updateExtraLabels();',
+  nmd: 'selectGene(0, false); updateExtraLabels();',
+  ovary: 'selectKind(Object.keys(KD)[0], false); updateExtraLabels();',
+  pet: 'openScene("organs", false); { const c = ctlOf("organs", "view"); (X.ctl.organs = X.ctl.organs || {}).view = c.options.find(o => /net/i.test(o[0]) || /net/i.test(o[1]))[0]; } X.cmp = PD.D.table2.findIndex(r => !rowNets(r).some(n => n && NET_ALL.includes(n))); updateExtraLabels();',   // (pet: every organ has a label of its own; its explore label is a comparison the paper drew no network for)
+};
+const LBLS = key => `(() => { ${LIB} try {
+  const O = {};
+  for (const ch of CH) for (const f of [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 0.95]) {
+    const t = ch.a + f * (ch.b - ch.a);
+    APP.enterStory(t); APP.playing = false; APP.t = t;
+    tick(); const ts = storyT(APP.t), S = storyState(ts); updateSets(S, ts, 1 / 60, true); xrUpdate(S);
+  }
+  O.story = looks();
+  APP.enterExplore(); tick(); xrUpdate({});
+  O.explore = looks();
+  if (${JSON.stringify(SEL[key] || '')}) {
+    try { eval(${JSON.stringify(SEL[key] || '0')}); O.selErr = null; } catch (e) { O.selErr = e.message; }
+    tick(); xrUpdate({}); tick(); xrUpdate({});
+    O.sel = looks();
   }
   return JSON.stringify(O);
 } finally { done(); } })()`;
@@ -772,6 +834,7 @@ async function run(ctx, base, key, errs, hash = '') {
   if (PRE[key]) { await ev('pre', `(() => { ${LIB} try { ${PRE[key].src} return '1'; } finally { done(); } })()`); await ev('room', EX(key, PRE[key].keep)); }
   if (!ORIGIN) await ev('story', STORY(key));
   if (!ORIGIN) await ev('place', PLACE(key));
+  if (!ORIGIN) await ev('lbls', LBLS(key));
   await ev('end', END);
   // (which way the story ran, for a story with the headset layer's switch: printed, not compared)
   Object.defineProperty(out, 'arm', { value: await p.evaluate(k => ((HOST.factories[k] || {}).layer || {}).ran || '', key), enumerable: false });

@@ -94,6 +94,13 @@
 // is in no default batch. Each mode has a browser context of its own (the xr page's draft of the scene in localStorage
 // once reached a later panels page). Before E2b, 89 changes made one at a time to both files (56 pieces) were tried:
 // 68 were seen and 21 not; the review's late block and records since catch some of those.
+// (T4) Each label's record also holds its words and style as labelWords reads them (lw) and its texture's flags (tf:
+// mipmaps, filters, anisotropy, wrap, repeat, offset, flip, premultiplied alpha, format, and whether the sprite's and the
+// sign's material show that texture). What reaches the shared compileLate is watched in every block (calls and the largest
+// texture, printed, not compared: a copy without compileLate has none), and a texture that is neither a label's (at most
+// 64 px tall, 8192 wide) nor a panel's own fails the run: compileLate sends every texture it is given in one frame, so a
+// model's picture must never reach it (the studio's warmModel and its WUP queue are for those). The 'warm' moment records
+// what each compile walks, its lights and its objects with materials (not the scene's children).
 // ONE_SIDE (E2b) names a value that is in one copy only because a shared part the studio takes carries a field it never
 // reads (XR.tipT); present in both copies such a value is compared as ever.
 // Each block waits first for the GLB heads the Add pane asked for (glbRec): they end on the network's time and count up
@@ -199,6 +206,26 @@ const LIB = async function (block, O) {
   const S0 = { render: GL.renderer.render, pres: GL.renderer.xr.isPresenting, ref: GL.renderer.xr.getReferenceSpace };
   const H = { r, ra, js, scalars, V, UP, tick, pose, swap, LOG, CNT, NOWRAP, W, S0, O, onUndo: f => SW.push(f) };
   const wrapped = [];
+  // (T4) what reaches compileLate (the shared part that compiles a late object and sends every texture it holds to the
+  // card at once, no size cap), where the studio has one: calls, the largest texture, and each texture that is neither a
+  // label's (56 px tall: at most 64 tall, 8192 wide) nor a panel's own (XR.panels' textures; the studio's largest is the
+  // main card's 1024 x 1200): a model's picture there would be sent whole in one frame (warmModel and its queue, WUP, are
+  // the studio's way for those). Not a compared value (a copy without compileLate has none): printed, and a texture past
+  // the cap fails the run
+  const CL = { n: 0, w: 0, h: 0, bad: [] };
+  try {
+    if (typeof compileLate === 'function') {
+      const cl0 = compileLate;
+      const clw = function (o) {
+        CL.n++;
+        const see = t => { if (!t || !t.isTexture || !t.image) return; const w = t.image.width || 0, h = t.image.height || 0; if (w * h > CL.w * CL.h) { CL.w = w; CL.h = h; }
+          if (!((h <= 64 && w <= 8192) || XR.panels.some(P => P.tex === t)) && CL.bad.length < 8) CL.bad.push((window.__sameAt || '?') + ': ' + w + ' x ' + h); };
+        try { if (o && o.traverse) o.traverse(x => { for (const m of [].concat(x.material || [])) { see(m.map); for (const k in m.uniforms || {}) see(m.uniforms[k].value); } }); } catch (e) { /* seen as far as it went */ }
+        return cl0.apply(this, arguments);
+      };
+      eval('compileLate = clw'); wrapped.push(() => { eval('compileLate = cl0'); });
+    }
+  } catch (e) { CL.bad.push('compileLate could not be watched: ' + e.message); }
   // a name in the studio's scope rebound for the block: counted (cnt) or logged with its arguments (log); put back after
   H.wrap = (names, how) => {
     for (const n of names) {
@@ -229,7 +256,7 @@ const LIB = async function (block, O) {
     // block in one copy and after it in the other (the xr records' panel state, pr, showed it in press:e)
     if (typeof GLBREC !== 'undefined') await Promise.race([Promise.all([...GLBREC.values()].map(e => e.p).filter(Boolean)), new Promise(res => setTimeout(res, 5000))]);
     await block(H);
-    return JSON.stringify({ out: OUTM, nowrap: NOWRAP });
+    return JSON.stringify({ out: OUTM, nowrap: NOWRAP, cl: CL });
   } finally {
     unswap(0);
     for (const f of wrapped.reverse()) try { f(); } catch (e) { /* put back */ }
@@ -332,7 +359,12 @@ const XRH = async function (H) {
     sp: L.sprite ? [L.sprite.visible, r(L.sprite.material.opacity), pose(L.sprite), ra(L.sprite.center.toArray()), r(L.sprite.userData.aspect), L.sprite.renderOrder, !!L.sprite.parent] : null,
     sg: L.sign ? [L.sign.visible, pose(L.sign), ra(L.sign.geometry.attributes.position.array), r(L.sign.userData.aspect), !!L.sign.parent] : null,
     tex: L.ltex ? [L.ltex.uw, L.ltex.cw, r(L.ltex.aspect), L.ltex.fixed, L.ltex.tip, L.ltex.cv.width, L.ltex.cv.height, r(L.ltex.tex.repeat.x), L.ltex.tex.version, H.hash(L.ltex.cv)] : null,
-    spm: L.sprite ? mat(L.sprite.material) : null, sgm: L.sign ? [mat(L.sign.material), L.sign.renderOrder, geo(L.sign.geometry)] : null } : null);
+    spm: L.sprite ? mat(L.sprite.material) : null, sgm: L.sign ? [mat(L.sign.material), L.sign.renderOrder, geo(L.sign.geometry)] : null,
+    // (T4) its words and style as the headset's code reads them (labelWords, its count put back: a record calls nothing it
+    // counts), its texture's flags, the canvas's size and the sprite's material map being its texture
+    lw: (() => { const c0 = H.CNT.labelWords; let w; try { w = JSON.stringify(labelWords(L)); } catch (e) { w = 'ERR ' + e.message; } if (c0 === undefined) delete H.CNT.labelWords; else H.CNT.labelWords = c0; return w; })(),
+    tf: L.ltex ? (t => [t.generateMipmaps, t.minFilter, t.magFilter, t.anisotropy, t.wrapS, t.wrapT, ra(t.repeat.toArray()), ra(t.offset.toArray()), t.flipY, t.premultiplyAlpha, t.format, t.type, t.encoding,
+      !!(L.sprite && L.sprite.material.map === t), !!(L.sign && L.sign.material.map === t)])(L.ltex.tex) : null } : null);
   H.lab = lab;
   // a controller's look in full (its ray, its tip and whatever else hangs on it, and the dot): the 'ctl:look' moment; each
   // moment's record keeps a hash of it (lk), so a look changed at run time shows too
@@ -798,7 +830,9 @@ const X_END = async function (H) {
   await M('adopt:pose:q', () => adopt({ rp: V(0, 0, 0), rq: new THREE.Quaternion(), off: V(0, 0, 0), q: [0, 0.1, 0, 0.995], pp: [-0.5, 0.1, -0.8], pr: 0, pq: [0, 0.2, 0, 0.98] }));
   await M('adopt:nopose', () => adopt(null));
   await M('adopt:frames', () => { H.seat(); H.fr(3); return [H.pose(GL.world), XR.needRecenter]; });
-  await M('warm', () => { const L = []; swap(GL.renderer, 'compile', (sc, cam) => { L.push(sc.children.map(o => o.type + (o.isLight ? '' : ':' + (o.material && o.material.type)))); }); XR.warmed = null; xrWarm(); return [L, !!XR.warmed]; });
+  // (T4) what each compile walks (its lights and each object with a material, as three.js's compile traverses the scene it
+  // is given), not the scene's children: the shared compileLate hands a stand-in that traverses the object it is given
+  await M('warm', () => { const L = []; swap(GL.renderer, 'compile', (sc, cam) => { const a = []; sc.traverse(o => { if (o.isLight) a.push(o.type); else if (o.material) a.push(o.type + ':' + o.material.type); }); L.push(a); }); XR.warmed = null; xrWarm(); return [L, !!XR.warmed]; });
   await M('warm:throws', () => { swap(GL.renderer, 'compile', () => { throw new Error('(test)'); }); XR.warmed = null; xrWarm(); return !!XR.warmed; });
   await M('end:last', () => { xrEnded(); return end(); });
 };
@@ -1082,7 +1116,7 @@ const PREP = `(() => { const W = window.__ss || (window.__ss = { T: 1e7, seed: 1
 const flat = (o, pre, acc) => { if (o && typeof o === 'object') { const ks = Object.keys(o); if (!ks.length) acc[pre] = Array.isArray(o) ? '[]' : '{}'; for (const k of ks) flat(o[k], pre + '.' + k, acc); } else acc[pre] = o; return acc; };
 let browser = null;
 async function record(dir, modes) {
-  const s = await serve(dir), errs = [], out = {}, nowrap = new Set(), t0 = Date.now();
+  const s = await serve(dir), errs = [], out = {}, nowrap = new Set(), t0 = Date.now(), cl = { n: 0, w: 0, h: 0, bad: [] };
   try {
     for (const mode of modes) {
       // (a context of its own for each mode: with both in one, the xr page's draft of the scene, kept in localStorage on a
@@ -1122,12 +1156,13 @@ async function record(dir, modes) {
         }
         for (const [k, v] of Object.entries(res.out)) out[mode + ':' + (name === 'setup' ? 'setup' : k)] = v;
         for (const n of res.nowrap) nowrap.add(n);
+        if (res.cl) { cl.n += res.cl.n; if (res.cl.w * res.cl.h > cl.w * cl.h) { cl.w = res.cl.w; cl.h = res.cl.h; } cl.bad.push(...res.cl.bad.map(b => mode + ' ' + name + ' ' + b)); }
       }
       await Promise.race([p.close(), new Promise(r => setTimeout(r, 5000))]);
       await Promise.race([ctx.close(), new Promise(r => setTimeout(r, 5000))]);
     }
   } finally { s.close(); }
-  return { out, nowrap: [...nowrap].sort(), errs, ms: Date.now() - t0 };
+  return { out, nowrap: [...nowrap].sort(), errs, ms: Date.now() - t0, cl };
 }
 const near = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= TOL * Math.max(1, Math.abs(a)) : a === b);
 const noise = k => NOISE.find(([re]) => new RegExp(re).test(k));
@@ -1182,6 +1217,9 @@ for (const m of cntOnly.slice(0, 30)) { const ks = byM.get(m); console.log(`   (
 if (rA.nowrap.length || rB.nowrap.length) console.log(`not counted (not rebindable): ${[...new Set([...rA.nowrap, ...rB.nowrap])].join(', ')}`);
 if (rA.errs.length) console.log(`page errors in the first copy: ${rA.errs.slice(0, 8).join(' | ')}`);
 if (rB.errs.length) console.log(`page errors in the second copy: ${rB.errs.slice(0, 8).join(' | ')}`);
+// (T4) what reached compileLate in each copy (not compared: printed), and a texture past a label's or a panel's size fails
+for (const [n, rr] of [['first', rA], ['second', rB]]) { const c = rr.cl || { n: 0, w: 0, h: 0, bad: [] }; console.log(`compileLate in the ${n} copy: ${c.n} calls, the largest texture ${c.w} x ${c.h}${c.bad.length ? `; PAST THE CAP (a label's: 64 tall, 8192 wide; or a panel's own): ${c.bad.slice(0, 6).join(' | ')}` : ''}`); }
+if ((rB.cl && rB.cl.bad.length) || (rA.cl && rA.cl.bad.length)) { console.log('COMPILELATE: a texture larger than a label\'s or a panel\'s reached compileLate'); bad++; }
 if (unexpected.length) { console.log(`UNEXPECTED: ${unexpected.length} moments threw in the first copy`); bad++; }
 if (real.length) bad++;
 if (cntBad.length) { console.log(`COUNTS: ${cntBad.length} counts of calls differ (in ${new Set(cntBad.map(k => k.split('.')[0])).size} moments) that CNT_OK does not name`); bad++; }
