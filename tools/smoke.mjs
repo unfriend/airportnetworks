@@ -6488,7 +6488,9 @@ if (runs('studio live')) {
 // on this device (Talk on there, the Mic greyed); three talkers heard from Opus frames encoded in the test (a gap counted,
 // the jitter target, the Sound button's fade, a talker gone, a stray frame, no context made); in a pretend headset the
 // voices from the talkers' drawn heads (an HRTF panner, never further than 6 m), someone here not heard, flat again
-// when the session ends. The relay's side is relay/test.mjs --talk, the microphone's end to end tools/collab.mjs --talk
+// when the session ends; (v298) the sound zone with the shell's context suspended keeps no automation events on its params
+// and costs no more after 6,000 calls. The relay's side is relay/test.mjs --talk, the microphone's end to end
+// tools/collab.mjs --talk
 if (runs('talk')) {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const TALK_INIT = () => {
@@ -6718,6 +6720,41 @@ if (runs('talk')) {
       if (!r.ended.hx || r.ended.hx.panned || r.ended.session) bad.push('the session ended: ' + JSON.stringify(r.ended) + ' (want hx flat within 0.5 s)');
       console.log(`      (hx at ${d(N.hx && N.hx.pos, N.s.ear).toFixed(2)} m, then ${d(Fa.hx && Fa.hx.pos, Fa.s.ear).toFixed(2)} m from the ear; flat ${r.ended.ms} ms after its second frame, ${r.ended.all} ms after the session ended)`);
     }
+    if (bad.length) errors.push(...bad.map(b => 'talk: ' + b));
+  });
+
+  // (v298, the room's growing sound-zone cost: v297's Quest in a room at a circle 1.3 to 1.7 ms a frame slower each minute,
+  // 60 frames a second after 8) the sound zone (HOST.audio.zone, each headset frame at a circle: the narration's panner
+  // and the listener, 12 params) with the shell's context suspended, as before a tap or on an unworn headset whose audio
+  // clock stands still: no param keeps more than 2 automation events (each write cleared first: Chromium's .value adds
+  // an event that only rendering removes, and each write walked them all; 600 before v298), and a call costs no more
+  // after 6,000 of them than at first (3 times the first 500's mean and 20 us at most)
+  await step('talk: the sound zone with the context suspended (v298): no automation events pile up, a call as cheap after 6,000 as at first', async () => {
+    const bad = [], p = await open('#airports&s=TLZ&peer=off', false);
+    await p.waitForFunction(() => !!HOST.audio.ctx && typeof HOST.audio.zone === 'function', null, { timeout: 30000 });
+    const r = await p.evaluate(async () => {
+      const c = HOST.audio.ctx, st0 = c.state;
+      await c.suspend();
+      const P = AudioParam.prototype, D = Object.getOwnPropertyDescriptor(P, 'value'), n = new Map(), was = {};
+      const add = q => n.set(q, (n.get(q) || 0) + 1);
+      for (const k of ['setValueAtTime', 'setTargetAtTime', 'linearRampToValueAtTime', 'exponentialRampToValueAtTime', 'setValueCurveAtTime']) { was[k] = P[k]; P[k] = function (...a) { add(this); return was[k].apply(this, a); }; }
+      was.cancel = P.cancelScheduledValues; P.cancelScheduledValues = function (...a) { n.set(this, 0); return was.cancel.apply(this, a); };
+      Object.defineProperty(P, 'value', { get: D.get, set(v) { add(this); D.set.call(this, v); }, configurable: true, enumerable: D.enumerable });
+      const z = { p: [0.3, 1.4, -1.2], head: [0, 1.6, 0], f: [0, 0, -1], u: [0, 1, 0] }, at = i => { z.head[0] = 0.01 * Math.sin(i / 10); z.f[0] = 0.02 * Math.sin(i / 13); };
+      try { for (let i = 0; i < 600; i++) { at(i); HOST.audio.zone(z); } }
+      finally { for (const k of Object.keys(was)) if (k !== 'cancel') P[k] = was[k]; P.cancelScheduledValues = was.cancel; Object.defineProperty(P, 'value', D); }
+      const most = Math.max(0, ...n.values()), params = n.size, pan = !!HOST.audio.state().pan;
+      const t = [];
+      for (let i = 0; i < 6000; i++) { at(i); const a = performance.now(); HOST.audio.zone(z); t.push(performance.now() - a); }
+      HOST.audio.zone(null);
+      if (st0 === 'running') await c.resume();
+      const mean = a => a.reduce((x, y) => x + y, 0) / a.length * 1000;
+      return { state0: st0, most, params, pan, first: +mean(t.slice(0, 500)).toFixed(1), last: +mean(t.slice(-500)).toFixed(1) };
+    });
+    console.log(`      (the context ${r.state0} at first; ${r.params} params written in 600 calls, at most ${r.most} events kept on one; ${r.first} us a call over the first 500, ${r.last} over the last 500 of 6,000)`);
+    if (!r.pan || r.params < 12) bad.push('the zone wrote no panner or fewer than 12 params: ' + JSON.stringify(r) + ' (the test\'s own fault, or no Web Audio here)');
+    if (r.most > 2) bad.push(`a param kept ${r.most} automation events over 600 calls (want 2 at most: each write cleared first)`);
+    if (!(r.last <= 3 * r.first + 20)) bad.push(`a call cost ${r.first} us at first, ${r.last} us after 6,000 (want 3 times and 20 us at most)`);
     if (bad.length) errors.push(...bad.map(b => 'talk: ' + b));
   });
   for (const c of contexts) await c.close();
@@ -16909,7 +16946,9 @@ if (runs('frame rate')) {
 // draws; Bodies off gives heads and hands; a jump of 3 m plants the feet again under them; My body off by default, on
 // your own body drawn (the self flag, the head and neck folded away, its feet on the floor under you); in AR (the session
 // made AR as it runs: a pretend headset has no spots to line up by) a person in the room gets no body and one elsewhere
-// does, and My body none. bodies.js and ik.js are loaded on demand: the first body waits for them
+// does, and My body none; (v298) a person behind the headset or 3 m to its side is neither solved nor drawn, one ahead
+// is, and one beside the view whose hand reaches into it is. bodies.js and ik.js are loaded on demand: the first body
+// waits for them
 if (runs('bodies')) {
   const step = (name, fn) => smokeStep(name, async () => { try { await fn(); } catch (e) { errors.push(name + ': ' + (e.stack || e.message)); } });
   const ctx = await browser.newContext({ viewport: { width: 320, height: 200 } });
@@ -17054,6 +17093,54 @@ if (runs('bodies')) {
     await feed(ppl, 0.3);
     const s2 = await state();
     if (l1 !== 'My body: on' || s2.myBody || s2.count !== 1 || s2.selfRows) bad.push('My body off again: ' + JSON.stringify({ label: l1, my: s2.myBody, bodies: s2.count, selfRows: s2.selfRows }));
+    if (bad.length) errors.push(...bad.map(b => 'bodies: ' + b));
+  });
+
+  // (v298, shared.js bodySeen: each eye's four sides, widened by 5 degrees, against a capsule of 1.1 m round a body's head's
+  // vertical) four people about the pretend headset (FPS_FAKE: 96 degrees each way), each facing it: one ahead is drawn;
+  // one behind and one 3 m to its right (drawn before v298: a cone round the eye's diagonal and a 1.6 m ball took it in)
+  // are neither solved nor drawn (bodies.js: away); one beside the view whose right hand reaches into it (the hand's fist
+  // inside the view by 4 degrees or more, the body outside it) is drawn. Places in the head's frame, put by the seat
+  await step('bodies: out of view (v298): a person behind the headset and one 3 m to its right are not drawn, one ahead is, and one beside the view whose hand reaches into it is', async () => {
+    const bad = [];
+    await forget();
+    const r = await bp.evaluate(async () => {
+      const C = HOST.collab, F = window.__fp, S = window.__xrSeat, T = THREE, c = Math.cos(S.yaw), n = Math.sin(S.yaw);
+      // (a place in the head's frame and back: x to the right, -z ahead, y over the floor)
+      const toHead = v => ({ x: c * (v[0] - S.x) - n * (v[2] - S.z), y: v[1], z: n * (v[0] - S.x) + c * (v[2] - S.z) });
+      const face = (x, z) => new T.Quaternion().setFromEuler(new T.Euler(-0.1, Math.atan2(x, z) + S.yaw, 0, 'YXZ')).toArray();
+      const P = { ahead: [0, -2.5], behind: [0, 3], right: [3, 0], hand: [2.5 * Math.sin(57 * Math.PI / 180), -2.5 * Math.cos(57 * Math.PI / 180)] };
+      // (the hand's grip: 0.75 m from the person's vertical towards the middle of the view, square to the view's right side)
+      const side = [-Math.cos(48 * Math.PI / 180), -Math.sin(48 * Math.PI / 180)], hp = P.hand, gp = [hp[0] + 0.75 * side[0], 1.45, hp[1] + 0.75 * side[1]];
+      const t0 = performance.now();
+      while (performance.now() - t0 < 900) {
+        const ts = Math.round(C.now());
+        for (const [id, [x, z]] of Object.entries(P)) {
+          const q = face(x, z), h = S.p({ x, y: 0, z }), g = id === 'hand' ? S.p({ x: gp[0], y: gp[1], z: gp[2] }) : null;
+          C.presIn('v' + id, { st: '', head: [h.x, 1.62, h.z, ...q], hands: [], g: [null, g ? [g.x, g.y, g.z, ...q] : null], ts });
+        }
+        F.step(1);
+        await new Promise(r => setTimeout(r, 4));
+      }
+      const O = C.overlay().people, out = {};
+      for (const id of Object.keys(P)) {
+        const o = O.get('v' + id), B = o && o.body;
+        out[id] = B ? { away: !!B.away, asBody: !!o.asBody, hand: B.H ? +B.H[1].w.toFixed(2) : null } : null;
+      }
+      // (the hand's fist and the body's middle in the head's frame: how far inside the view's right side, in degrees)
+      const B = O.get('vhand') && O.get('vhand').body, inside = v => { const h = toHead(v); return 48 - Math.atan2(h.x, -h.z) * 180 / Math.PI; };
+      out.fist = B ? +inside(HOST.bodies.point(B, 'rfist')).toFixed(1) : null;
+      out.chest = B ? +inside(HOST.bodies.point(B, 'chest')).toFixed(1) : null;
+      out.rows = HOST.bodies.stats().n;
+      return out;
+    });
+    console.log(`      (ahead ${JSON.stringify(r.ahead)}, behind ${JSON.stringify(r.behind)}, 3 m right ${JSON.stringify(r.right)}, the hand ${JSON.stringify(r.hand)}: its fist ${r.fist} degrees inside the view, its chest ${r.chest}; ${r.rows} rows drawn)`);
+    if (!r.ahead || r.ahead.away || !r.ahead.asBody) bad.push('the person ahead not drawn as a body: ' + JSON.stringify(r.ahead));
+    if (!r.behind || !r.behind.away) bad.push('the person behind the headset drawn (want neither solved nor drawn): ' + JSON.stringify(r.behind));
+    if (!r.right || !r.right.away) bad.push('the person 3 m to the right drawn (want neither solved nor drawn): ' + JSON.stringify(r.right));
+    if (!(r.fist >= 4) || !(r.chest < 0)) bad.push(`the test's own: the hand's fist ${r.fist} degrees inside the view, its chest ${r.chest} (want the fist 4 or more inside, the chest outside)`);
+    else if (!r.hand || r.hand.away || !r.hand.asBody) bad.push('the person beside the view whose hand reaches into it not drawn: ' + JSON.stringify(r.hand));
+    if (r.rows !== 2) bad.push(`${r.rows} bodies drawn (want 2: ahead and the hand)`);
     if (bad.length) errors.push(...bad.map(b => 'bodies: ' + b));
   });
 
