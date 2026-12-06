@@ -792,9 +792,11 @@
       if (C.ws !== ws) return;
       C.heard = clock();
       if (typeof ev.data !== 'string') { const b = ev.data; if (b instanceof ArrayBuffer && b.byteLength && new Uint8Array(b, 0, 1)[0] === 2) talkIn(b); else liveIn(b); return; }   // (a frame of live sound (tag 1) or Talk (tag 2), never JSON)
+      const q = TP.on ? performance.now() : 0;   // (v296: the tick's profile on, each message's parse and handling timed: prf's rx)
       let m = null;
       try { m = JSON.parse(ev.data); } catch (e) { /* not JSON */ }
       if (m && m.t) recv(m);
+      if (q) { TP.rxN++; TP.rxMs += performance.now() - q; TP.rxB += ev.data.length; }
     };
     ws.onclose = ev => { if (C.ws !== ws) return; C.ws = null; C.lastRole = ws.role || ''; closed(ev.code, ev.reason); };
   }
@@ -4614,8 +4616,11 @@
   // InstancedMesh of a quad that reads its picture from an atlas of the people's name tags (one slot a person; the back
   // face mirrors the picture, so it reads the right way round from either side). On top (Cards: on top) a name is still a
   // sprite of its own. `o` keeps what the tests and the rest of the shell know a person by (g, avatar, rays, dots, tag,
-  // sign with its two faces, e, name), the rays and dots as empty objects that carry their pose, the rest plain
-  const PPL = { cap: 48, g: null, slots: null };
+  // sign with its two faces, e, name), the rays and dots as empty objects that carry their pose, the rest plain. v296: 64
+  // people (the owner, 6 December 2026: "test with 40 maybe even 60", an event with 40 planned): every cap 64 (until then 48,
+  // and 32 signs), the signs' atlas 8 x 8 slots in about the bytes it had; n: what the last frame drew (the bench's room
+  // people, HOST.collab.peopleDrawn), written in place a frame
+  const PPL = { cap: 64, g: null, slots: null, n: { shown: 0, heads: 0, hands: 0, dots: 0, rays: 0, signs: 0, bodies: 0, unsigned: 0 } };
   function peopleBuild() {
     if (PPL.g) return;
     const cap = PPL.cap, G = PPL.g = new THREE.Group(); G.name = 'people';
@@ -4651,9 +4656,11 @@
     rg.setDrawRange(0, 0);
     PPL.rays = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthTest: false, depthWrite: false }));
     PPL.rays.frustumCulled = false; PPL.rays.renderOrder = 58; PPL.rays.visible = false; G.add(PPL.rays);
-    // the signs: a quad, one atlas slot a person (384 x 84 each, four columns, eight rows), double sided, its picture
-    // mirrored on the back face, in the scene as the labels' signs are (first of the see-through things, writing depth)
-    const A = PPL.atlas = { cols: 4, rows: 8, cw: 384, ch: 84, cv: document.createElement('canvas') };
+    // the signs: a quad, one atlas slot a person, double sided, its picture mirrored on the back face, in the scene as the
+    // labels' signs are (first of the see-through things, writing depth). v296: 8 x 8 slots of 256 x 64 (2048 x 512: 1.6 %
+    // more bytes than v137's 4 x 8 slots of 384 x 84, 1536 x 672), each name tag (384 x 84) drawn at 256 x 56 in the
+    // middle of its slot (pw, ph, oy: two thirds of its pixels each way, the sign's shape kept), and only that read back
+    const A = PPL.atlas = { cols: 8, rows: 8, cw: 256, ch: 64, pw: 256, ph: 56, oy: 4, cv: document.createElement('canvas') };
     A.cv.width = A.cols * A.cw; A.cv.height = A.rows * A.ch;
     A.tex = new THREE.CanvasTexture(A.cv); A.tex.generateMipmaps = false; A.tex.minFilter = THREE.LinearFilter;
     PPL.slots = new Array(A.cols * A.rows).fill('');
@@ -4671,13 +4678,13 @@
     PPL.signs.geometry = sg;
     OV.room.add(G);
   }
-  // an atlas slot for a person (-1: none free, 32 at most; their name goes unsigned)
+  // an atlas slot for a person (-1: none free, 64 at most since v296; their name goes unsigned)
   function tagSlot(id) { let k = PPL.slots.indexOf(id); if (k < 0) { k = PPL.slots.indexOf(''); if (k >= 0) PPL.slots[k] = id; } return k; }
   function tagDraw(o) {
     const A = PPL.atlas, k = o.slot;
     if (k < 0 || !o.tagCv) return;
     const x = (k % A.cols) * A.cw, y = Math.floor(k / A.cols) * A.ch, c = A.cv.getContext('2d');
-    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'copy'; c.clearRect(x, y, A.cw, A.ch); c.globalCompositeOperation = 'source-over'; c.drawImage(o.tagCv, x, y);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'copy'; c.clearRect(x, y, A.cw, A.ch); c.globalCompositeOperation = 'source-over'; c.drawImage(o.tagCv, 0, 0, o.tagCv.width, o.tagCv.height, x, y + A.oy, A.pw, A.ph);
     A.tex.needsUpdate = true; o.drawnSlot = k;
   }
   function personFor(id) {
@@ -4719,7 +4726,7 @@
     // (a camera, camera mode: never drawn; a camera itself draws everyone in a headset, or nobody: its People switch)
     for (const id of OV.people.keys()) if (!C.pres.has(id) || !C.pres.get(id).head || C.pres.get(id).cam || (CAM.on && !CAM.people)) dropPerson(id);
     const L = liveSt(), all = !L || peopleAll() || CAM.on;
-    let nH = 0, nHa = 0, nD = 0, nR = 0, nS = 0;
+    let nH = 0, nHa = 0, nD = 0, nR = 0, nS = 0, nV = 0, nB = 0, nU = 0;
     const cones = eyeCones();   // (v222: bodies out of view are not solved or drawn)
     const cap = PPL.cap, B = PPL.g ? { h: PPL.heads, ha: PPL.hands, d: PPL.dots, s: PPL.signs, r: PPL.rays } : null;
     for (const [id, P] of C.pres) {
@@ -4728,6 +4735,7 @@
       if (!B) return drawPeople(dt);   // (made just now: again with the meshes)
       o.g.visible = all || P.st === L.id;
       if (!o.g.visible) { o.e = null; continue; }   // (shown again where they are then, not gliding from where they were)
+      nV++;
       if (o.color !== col) { o.color = col; _c.set(col); o.rgb = [_c.r, _c.g, _c.b]; }
       if (o.slot < 0) o.slot = tagSlot(id);
       if (o.name !== name || (o.slot >= 0 && o.drawnSlot !== o.slot)) {
@@ -4760,10 +4768,11 @@
         o.sign.position.copy(o.tag.position);
         if (R.headOK) o.sign.yaw = Math.atan2(R.hr.x - o.sign.position.x, R.hr.z - o.sign.position.z);
         else { _v.set(0, 0, -1).applyQuaternion(o.e.q); o.sign.yaw = Math.atan2(-_v.x, -_v.z) + Math.PI; }   // (turned with the person)
+        if (o.slot < 0) nU++;
         if (o.slot >= 0 && nS < cap) {
           _M.compose(o.sign.position, _q.setFromAxisAngle(_Y, o.sign.yaw), _ONE).toArray(B.s.instanceMatrix.array, nS * 16);
           const A = PPL.atlas, a = B.s.geometry.attributes.aTag.array, j = nS * 4;
-          a[j] = (o.slot % A.cols) * A.cw / A.cv.width; a[j + 1] = 1 - (Math.floor(o.slot / A.cols) + 1) * A.ch / A.cv.height; a[j + 2] = A.cw / A.cv.width; a[j + 3] = A.ch / A.cv.height;
+          a[j] = (o.slot % A.cols) * A.cw / A.cv.width; a[j + 1] = 1 - (Math.floor(o.slot / A.cols) * A.ch + A.oy + A.ph) / A.cv.height; a[j + 2] = A.pw / A.cv.width; a[j + 3] = A.ph / A.cv.height;
           nS++;
         }
       }
@@ -4789,7 +4798,9 @@
         if (o.hands[i].visible && !o.asBody && nHa < cap * 2) { _M.compose(E.o, _q.identity(), _ONE).toArray(B.ha.instanceMatrix.array, nHa * 16); B.ha.instanceColor.array.set(o.rgb, nHa * 3); nHa++; }
       }
       if (o.asBody && !bodyOf(o, id, S ? S.g : P.g, k, jump, dt, cones && !bodySeen(o.e.p))) o.asBody = false;   // (no room left: the head next frame)
+      if (o.asBody) nB++;
     }
+    { const N = PPL.n; N.shown = nV; N.heads = nH; N.hands = nHa; N.dots = nD; N.rays = nR; N.signs = nS; N.bodies = nB; N.unsigned = nU; }
     if (!B) return;
     const set = (m, n, cl) => {
       m.count = n; m.visible = n > 0;
@@ -8787,14 +8798,17 @@
   // marks inside itself, drawOverlay, splits its own time). Read as ms a frame. Closures cannot be timed from outside,
   // hence this. Off: one test of TP.on a frame, and one of a local (P) or of TP.s a step. The marks cost a little each
   // (about 30 performance.now() a frame): the whole tick timed without them (steps false) is the truer total
-  const TP = { on: false, s: false, n: 0, t0: 0, at: 0, tot: 0, ms: Object.create(null) };
+  const TP = { on: false, s: false, n: 0, t0: 0, at: 0, tot: 0, ms: Object.create(null), rxN: 0, rxMs: 0, rxB: 0 };
   function tpm(k) { const n = performance.now(); TP.ms[k] = (TP.ms[k] || 0) + n - TP.at; TP.at = n; }
   function tickPrf(on, steps) {
-    if (on === true) { TP.ms = Object.create(null); TP.n = 0; TP.tot = 0; TP.t0 = performance.now(); TP.on = true; TP.s = steps !== false; return { on: true, steps: TP.s }; }
+    if (on === true) { TP.ms = Object.create(null); TP.n = 0; TP.tot = 0; TP.rxN = TP.rxMs = TP.rxB = 0; TP.t0 = performance.now(); TP.on = true; TP.s = steps !== false; return { on: true, steps: TP.s }; }
     const n = Math.max(1, TP.n), r = v => Math.round(v * 10000) / 10000, out = {};
     let all = 0;
     for (const k of Object.keys(TP.ms).sort((a, b) => TP.ms[b] - TP.ms[a])) { out[k] = r(TP.ms[k] / n); all += TP.ms[k]; }
-    const res = { on: TP.on, steps: TP.s, frames: TP.n, sec: TP.t0 ? r((performance.now() - TP.t0) / 1000) : 0, tick: r(TP.tot / n), marked: r(all / n), ms: out };
+    // (rx, v296: the relay's messages while it ran, outside the tick: how many, their ms (parse and handling) and KB, each a
+    // second)
+    const sec = TP.t0 ? (performance.now() - TP.t0) / 1000 : 0, ps = v => (sec > 0 ? r(v / sec) : 0);
+    const res = { on: TP.on, steps: TP.s, frames: TP.n, sec: r(sec), tick: r(TP.tot / n), marked: r(all / n), ms: out, rx: { n: TP.rxN, ms: r(TP.rxMs), perSec: ps(TP.rxN), msPerSec: ps(TP.rxMs), kbPerSec: ps(TP.rxB / 1024) } };
     if (on === false) TP.on = TP.s = false;
     return res;
   }
@@ -14625,6 +14639,10 @@ body.pcam-idle #gl, body.pcam-idle #pcam { cursor: none !important; }
     bodies: on => { if (on !== undefined) setBodiesOn(on); return bodiesOn(); },
     bodyState: () => ({ on: bodiesOn(), my: myBody(), ready: BOD.ready, can: BOD.can, drawing: BOD.drawing, err: BOD.err, loading: !!BOD.lib,
       stats: BOD.ready ? HOST.bodies.stats() : null, self: BOD.ready && SELF.B ? HOST.bodies.info(SELF.B) : null, selfFloor: SELF.I.floor }),
+    // (v296, the bench's room people: what the last frame drew of the others: shown (at this circle, or everyone), heads,
+    // hands, dots, rays and signs as instances, bodies (posed in place of a head: those out of view counted, never drawn),
+    // unsigned (no atlas slot); pres, members: the people heard and listed; cap the overlay's)
+    peopleDrawn: () => Object.assign({ pres: C.pres.size, members: C.members.length, cap: PPL.cap, slots: PPL.slots ? PPL.slots.length : 0 }, PPL.n),
     allRings: on => { if (on !== undefined) setRingsAll(on); return ringsAll(); },   // Show all rings (this headset's own)
     menuShare: on => { if (on !== undefined) setMenuShare(on); return menuShareOn(); },   // My menu: my circle (this headset's own)
     // for tests: what this headset sent of its menu (got: the pictures it took from others), and the others' menus it

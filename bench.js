@@ -103,6 +103,10 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     scale: { keys: ['xrScale'], ok: v => { const s = X().scales(); return s.find(x => x === v || String(x) === String(v)); }, get: () => X().scale(), set: v => X().setScale(v) },
     fov: { keys: ['xrFov'], ok: v => { const s = X().fovs(); return s.find(x => x === v || String(x) === String(v)); }, get: () => X().fov(), set: v => X().setFov(v) },
     body: { keys: ['xrBody'], ok: bool, get: () => X().body(), set: v => X().setBody(v) },
+    // (v296, SPEC 33: whose figures this headset draws, everyone or its circle's, and how, bodies or heads and hands: the
+    // menu's People and Bodies, this headset's own)
+    people: { keys: ['collabPeople'], ok: bool, get: () => HOST.collab.seeAll(), set: v => HOST.collab.seeAll(v) },
+    bodies: { keys: ['collabBodies'], ok: bool, get: () => HOST.collab.bodies(), set: v => HOST.collab.bodies(v) },
   };
   // the raw values first (what was there is what comes back, a key never set among them), then the setter
   async function borrow(name, value) {
@@ -714,7 +718,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   const limitOf = (s, J) => (s.cmd === 'open' && J && ((s.story && J.expect[s.story]) || ((s.scene || s.story === 'studio') && J.expect.studio)) ? T.expect + 10000 : 0) + ((s.cmd === 'script' && +s.limit > 0 ? Math.min(3600, +s.limit) * 1000 : 0) || ({ view: 30000 + T.stillMax, ctl: 15000, edit: (+s.sec || 10) * 3000 + 60000 + T.stillMax, open: (s.scene ? 75 : 90) * 1000 + 30000 + T.stillMax, measure: (+s.sec || 1) * 3000 + 30000 + T.stillMax, rays: (+s.sec || 10) * 3000 + 30000 + T.stillMax, wait: s.until ? 65000 : (+s.sec || 0) * 1000 + 5000, pic: 15000 + T.stillMax, report: 20000,
   // (R1, SPEC 32.4: a room wait its own sec and a margin, a keep the Stories screen's wait, a peer at its sec for the presence)
   // (v295, SPEC 32.10: a calibration its readiness wait and the hand, the head and the anchors' window on top)
-  room: s.do === 'wait' ? num(s.sec, 20, 1, 120) * 1000 + 5000 : s.do === 'calibrate' ? num(s.sec, 10, 1, 30) * 1000 + 45000 : s.do === 'keep' || s.do === 'home' ? 45000 : 20000, peer: s.do === 'at' ? num(s.sec, 10, 1, 60) * 1000 + 15000 : s.do === 'make' || s.do === 'again' ? 40000 : 20000 })[s.cmd] || 3600000);
+  room: s.do === 'wait' ? num(s.sec, 20, 1, 120) * 1000 + 5000 : s.do === 'calibrate' ? num(s.sec, 10, 1, 30) * 1000 + 45000 : s.do === 'keep' || s.do === 'home' ? 45000 : s.do === 'people' ? num(s.sec, 5, 1, 30) * 1000 + 15000 : 20000,
+  // (v296, SPEC 33: a crowd its presence wait and its members' wait, each sec, and the relay's answer)
+  peer: s.do === 'at' ? num(s.sec, 10, 1, 60) * 1000 + 15000 : s.do === 'crowd' ? num(s.sec, 15, 1, 60) * 2000 + 20000 : s.do === 'make' || s.do === 'again' ? 40000 : 20000 })[s.cmd] || 3600000);
 
   // ------------------------------------------------------------------ the commands (SPEC 5.2) --
   async function step(s, J, rec) {
@@ -1755,6 +1761,9 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
   // lets the page join it again by itself after the reload for the next job, which then owns it. Never on the main site or
   // its relay (MAIN, the page's host and the relay's both); the relay's password goes only into the peer's socket, as
   // shared.js sends it, and every line a job records passes red
+  // v296 (SPEC 33): the peer may also ask the relay for a crowd of up to 64 pretend people in the room (peer crowd: the relay
+  // plays them, the peer never hears them), and room people reads what this headset makes of them (drawn, the bodies, the
+  // tick's profile); the settings people and bodies are borrowed as the others
   const MAIN = ['main.lab.lbi-netmed.com', 'stories.lbi-netmed.com'], ROOMRE = /^[A-Z]{3}$/, ROOMHOLD = 'rejoining the bench room';
   const hostOf = u => G(() => new URL(u).hostname.toLowerCase(), '');
   // (tests: HOST.bench.test({ host }) pretends one of MAIN's hosts, so it can only ever refuse more; '' clears it)
@@ -2023,6 +2032,28 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         return out({ until: s.until, ms: Math.round(now() - t0), state: roomState(J) });
       }
       case 'state': return out({ state: roomState(J) });
+      case 'people': {
+        // (v296, SPEC 33.3) what this headset makes of the others for sec seconds, outside any measure: the members listed and
+        // the crowd's people heard (a head in the last 2 s), what the last frame drew (heads, hands, dots, rays, signs,
+        // bodies), the bodies' own figures, and the tick's profile (prf: the people part's steps, and rx, the relay's
+        // messages handled outside the frame)
+        const code = G(() => HOST.collab.code, '') || '';
+        if (!(J.room && code === J.room)) throw fail('not in this job\'s bench room', { state: roomState(J) });
+        const sec = num(s.sec, 5, 1, 30), C = HOST.collab;
+        menuShut();
+        G(() => C.prf(true));
+        let P = null;
+        try {
+          const t0 = now();
+          while (now() - t0 < sec * 1000) { if (J.stop) throw new Stop(J.stop); await sleep(100); }
+        } finally { P = G(() => C.prf(false), null); }
+        const crowdId = x => x && /^crowd-\d+$/.test(x.id), D = G(() => C.peopleDrawn(), null), BS = G(() => C.bodyState(), null) || {}, st = BS.stats || {};
+        const top = P && P.ms ? Object.entries(P.ms).slice(0, 8).map(([k, v]) => [s40(k), v]) : [];
+        return out({ sec, members: G(() => C.members.length, 0), crowd: G(() => C.members.filter(crowdId).length, 0), heard: G(() => C.persons().filter(crowdId).length, 0),
+          drawn: D ? { shown: D.shown, heads: D.heads, hands: D.hands, dots: D.dots, rays: D.rays, signs: D.signs, bodies: D.bodies, unsigned: D.unsigned, pres: D.pres, cap: D.cap, slots: D.slots } : null,
+          bodies: { on: !!BS.on, ready: !!BS.ready, drawing: !!BS.drawing, n: st.n == null ? null : st.n, cap: st.cap == null ? null : st.cap, calls: st.calls || null, tris: st.tris == null ? null : st.tris, haloTris: st.haloTris == null ? null : st.haloTris },
+          prf: P ? { frames: P.frames, sec: P.sec, tick: P.tick, marked: P.marked, top, rx: P.rx || null } : null, cards: s40(G(() => X().cards(), '')), state: roomState(J) });
+      }
       case 'check': {
         // (v295 review: two session frames first, as room leave, so what the shell works out a frame (the Stories screen's
         // cards shown, the home's H.show) is as the step before left it: right after wait welcomed the check read the frame
@@ -2069,7 +2100,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     }
   }
   // the peer: the room's second member, this page's own plain socket, never a member of shared.js; what it heard, in memory
-  const PR = { ws: null, code: '', id: '', at: 0, welcomeMs: null, members: [], keys: new Map(), pres: null, presAt: 0, errors: [], closes: [], wrote: new Set(), acks: new Map(), cid: 0, ping: 0, open: false };
+  const PR = { ws: null, code: '', id: '', at: 0, welcomeMs: null, members: [], keys: new Map(), pres: null, presAt: 0, errors: [], closes: [], wrote: new Set(), acks: new Map(), cid: 0, ping: 0, open: false, crowd: null, crowdEnd: null, crowdCid: null };
   function peerClose() {
     const w = PR.ws;
     PR.ws = null; PR.open = false; clearInterval(PR.ping); PR.ping = 0;
@@ -2082,7 +2113,7 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     const R = B.relay;
     if (!R || !R.base) throw new Error('no relay');
     if (onMain()) throw new Error('main site: no bench room');
-    Object.assign(PR, { code, id: 'bench-' + B.hs, at: now(), welcomeMs: null, members: [], keys: new Map(), pres: null, presAt: 0, errors: [], closes: [], wrote: new Set(), open: false });
+    Object.assign(PR, { code, id: 'bench-' + B.hs, at: now(), welcomeMs: null, members: [], keys: new Map(), pres: null, presAt: 0, errors: [], closes: [], wrote: new Set(), open: false, crowd: null, crowdEnd: null });
     let ws = null;
     // (the password as shared.js sends it, read from the relay this page knows; an exception's text is never recorded: it
     // could hold the address)
@@ -2108,7 +2139,10 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
     else if (m.t === 'members') PR.members = Array.isArray(m.members) ? m.members : [];
     else if (m.t === 'set') { for (const p of Array.isArray(m.batch) ? m.batch : []) if (Array.isArray(p)) { if (p[1] === null) PR.keys.delete(p[0]); else PR.keys.set(p[0], p[1]); } ack(m.cid, { seq: +m.seq || 0 }); }
     else if (m.t === 'fx') { if (m.k === 'p.' + G(() => HOST.collab.id, '') && m.v && typeof m.v === 'object') { PR.pres = m.v; PR.presAt = now(); } }
-    else if (m.t === 'error') { const c = s40(m.code || 'error'); PR.errors.push(c); ack(m.cid, { err: c }); }   // (the code only: never its text)
+    // (v296, SPEC 33: the relay's answer to a crowd message, or a crowd that ended by itself (its life, the room): kept with
+    // its stretch's figures; a refusal with no cid while a crowd waits (an older relay: unknown t) answers that wait)
+    else if (m.t === 'crowd') { const o = { on: !!m.on, n: +m.n || 0, why: s40(m.why || ''), stats: m.stats && typeof m.stats === 'object' ? m.stats : null }; if (m.cid != null && PR.acks.has(m.cid)) ack(m.cid, o); else if (!o.on) PR.crowdEnd = o; PR.crowd = o.on ? o : null; }
+    else if (m.t === 'error') { const c = s40(m.code || 'error'); PR.errors.push(c); if (m.cid == null && PR.crowdCid != null) ack(PR.crowdCid, { err: c }); else ack(m.cid, { err: c }); }   // (the code only: never its text)
   }
   function peerSet(pairs, J) {
     if (!PR.ws || !PR.open || PR.ws.readyState !== 1) throw new Error('the peer is not in the room');
@@ -2174,6 +2208,37 @@ HOST.bench = (HOST.quietly || (fn => fn()))(function () {
         if (ids.length) await peerSet(ids.flatMap(id => [['st.' + id, null], ['st.' + id + '.play', null]]), J);
         PR.wrote.clear();
         return out({ removed: ids });
+      }
+      case 'crowd': {
+        // (v296, SPEC 33.2) the relay's crowd in this job's bench room: n people round the headset's head as it is now (the
+        // presence the peer hears, as peer at reads it), at its circle (the page's live one) or at three others; then the wait for this
+        // page's members list to hold them all (not for their drawing: the next measure catches the first bodies coming)
+        if (!J.room || !PR.ws || !PR.open || PR.ws.readyState !== 1) throw new Error('the peer is not in this job\'s bench room (peer make first)');
+        const sec = num(s.sec, 15, 1, 60), n = Math.max(0, Math.min(64, Math.round(+s.n || 0))), t0 = now();
+        menuShut();
+        let x = 0, z = 0, yaw = 0, st = '', stHeard = '', age = null;
+        if (n) {
+          await until(() => PR.pres && Array.isArray(PR.pres.head) && PR.pres.head.length >= 7 && now() - PR.presAt < 2000, sec * 1000, 'no presence with a head from the headset in ' + sec + ' s', J);
+          const p = PR.pres, h = p.head, f = new THREE.Vector3(0, 0, -1).applyQuaternion(new THREE.Quaternion(+h[3] || 0, +h[4] || 0, +h[5] || 0, +h[6] || 1));
+          x = Math.round(+h[0] * 1000) / 1000; z = Math.round(+h[2] * 1000) / 1000; yaw = Math.round(Math.atan2(-f.x, -f.z) * 1000) / 1000;
+          // (the circle: this page's live one, what it draws its people against (a presence's st can lag a switch just made, as
+          // the crowd test's second job found: its people then stood at the circle before, none drawn); else the one heard)
+          const L = G(() => HOST.collab.live(), null), heard = typeof p.st === 'string' && /^[\w-]{0,32}$/.test(p.st) ? p.st : '';
+          st = L && typeof L.id === 'string' && /^[\w-]{1,32}$/.test(L.id) ? L.id : heard; stHeard = heard; age = Math.round(now() - PR.presAt);
+        }
+        const msg = { t: 'crowd', n, life: num(s.life, 600, 10, 600), at: [x, z], yaw, st, mine: num(s.mine, 1, 0, 1), walk: num(s.walk, 0.3, 0, 1), here: num(s.here, 0, 0, 1),
+          layout: s.layout === 'ring' ? 'ring' : 'front', seed: Number.isInteger(s.seed) ? s.seed : 1 };
+        const cid = msg.cid = 'c' + (++PR.cid), p = new Promise(res => PR.acks.set(cid, res));
+        PR.crowdCid = cid; PR.crowdEnd = null;
+        try {
+          PR.ws.send(JSON.stringify(msg));
+          const a = await race(p, 10000, J);
+          if (!a) throw new Error('the peer\'s socket closed before the relay answered the crowd');
+          if (a.err) throw new Error('the relay refused the crowd: ' + a.err + (a.err === 'bad' ? ' (a relay before v296 knows no crowd)' : ''));
+          const crowdIn = () => G(() => HOST.collab.members.filter(x => x && /^crowd-\d+$/.test(x.id)).length, -1);
+          await until(() => crowdIn() === n, sec * 1000, 'this page\'s members list did not hold the crowd of ' + n + ' in ' + sec + ' s (it holds ' + crowdIn() + ')', J);
+          return out({ n, layout: msg.layout, mine: msg.mine, walk: msg.walk, here: msg.here, seed: msg.seed, at: [x, z], yaw, st: s40(st), stHeard: s40(stHeard), age, members: G(() => HOST.collab.members.length, 0), crowd: crowdIn(), ms: Math.round(now() - t0), stats: a.stats || null });
+        } finally { if (PR.crowdCid === cid) PR.crowdCid = null; PR.acks.delete(cid); }
       }
       case 'seen': {
         const look = () => {

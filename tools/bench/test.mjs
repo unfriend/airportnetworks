@@ -1,4 +1,4 @@
-// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|whole|overlay|ab|budget|replay|wake|deaf|rooms]
+// The headset bench's test (tools/bench/SPEC.md 11): node tools/bench/test.mjs [--shots <dir>] [--only studio|whole|overlay|ab|budget|replay|wake|deaf|rooms|crowd]
 // Starts its own relay (relay/server.mjs on a free port, loopback only, --static . --bench --token <random> --notes <a
 // temporary folder>), opens the app in headless Chromium as the smoke test's pretend Quest (tools/smoke.mjs's XR_SEAT
 // and FPS_FAKE, read out of it as tools/perf.mjs does; its frames driven by a timer) at #dev=on&bench=on, and drives it
@@ -892,14 +892,18 @@ async function roomsRound() {
     ok(spots.length === 4 && spots.every(([, x]) => x.ok && x.out && x.out.already === 'marks'), 'room calibrate by the bench\'s spots after each: already lined up from the marks, nothing done (' + JSON.stringify(spots.map(calSay)).slice(0, 600) + ')');
     const memo = pairs.filter(([q]) => q.cmd === 'room' && q.do === 'check' && q.want && q.want.saved === 'bench');
     ok(memo.length === 2 && memo.every(([, x]) => x.ok), 'a bench calibration in memory only (both checks): saved bench, no place, no new anchor, no copy, not listed, no marker (' + JSON.stringify(memo.map(([, x]) => ({ ok: x.ok, err: String(x.err || '').slice(0, 200) }))) + ')');
-    // (every soft step of the circles and the room's waits and checks, up to job 2's arc in airports and its allHere: the
-    // pretend Quest lines up by the hand, so they pass here; the arc becoming a circle of hello after it (a circle written at
-    // the head where the arc stands too, the two at one spot), pictures and any other soft failure are only listed above)
-    const arcTo = PJ[1].findIndex(q => q.label === 'the arc becomes a circle of hello');
-    const circ = pairs.filter(([q, x, n]) => q.soft && (q.cmd === 'peer' || (q.cmd === 'room' && q.do !== 'calibrate')) && !(n === 2 && arcTo >= 0 && x.i >= arcTo));
+    // (every soft circle step of the circles and the room's waits and checks: the pretend Quest lines up by the hand, so they
+    // pass here; since v296 job 2's arc in airports turned into a circle of hello over its own key (all01: one circle on one
+    // spot, as the app never puts two there) among them, its headset then in hello in the same session; pictures and any
+    // other soft failure are only listed above)
+    const arcTo = PJ[1].findIndex(q => q.label === 'the arc becomes a circle of hello (over its own key)');
+    const circ = pairs.filter(([q]) => q.soft && (q.cmd === 'peer' || (q.cmd === 'room' && q.do !== 'calibrate')));
     const stSay = x => { const t = x.out && x.out.state; return t ? ' [' + ['story ' + t.story, 'home ' + t.home, 'mine ' + t.mine, 'live ' + t.live, 'away ' + t.away, 'cards ' + t.cards, 'allHere ' + t.allHere, 'placing ' + t.placing, t.rstate + '/' + t.src].join(', ') + ']' : ''; };
     const circBad = circ.filter(([, x]) => !x.ok).map(([q, x, n]) => 'job ' + n + ' step ' + (x.i + 1) + ' ' + (q.label || q.cmd + ' ' + q.do) + ': ' + String(x.err || '').slice(0, 120) + stSay(x));
-    ok(arcTo > 0 && circ.length >= 20 && !circBad.length, 'every soft circle step once lined up (' + circ.length + ' steps: peer at, move, wait story and cards, the checks after them, up to job 2\'s arc in airports)' + (circBad.length ? ': ' + circBad.join(' | ') : ''));
+    ok(arcTo > 0 && circ.length >= 23 && !circBad.length, 'every soft circle step once lined up (' + circ.length + ' steps: peer at, move, wait story and cards, the checks after them, job 2\'s arc turned circle of hello)' + (circBad.length ? ': ' + circBad.join(' | ') : ''));
+    const arcEnd = pairs.filter(([q, x, n]) => n === 2 && x.i > arcTo && q.cmd === 'room' && q.do === 'check' && q.want && q.want.story === 'hello').map(([, x]) => x)[0];
+    ok(!!(arcEnd && arcEnd.ok && arcEnd.out && arcEnd.out.state && arcEnd.out.state.story === 'hello' && arcEnd.out.state.mine === 'all01' && arcEnd.out.state.same),
+      'job 2: the arc written over as a circle of hello, the headset at it loads hello in the same session (' + JSON.stringify(arcEnd && { ok: arcEnd.ok, err: String(arcEnd.err || '').slice(0, 160), story: arcEnd.out && arcEnd.out.state && arcEnd.out.state.story, mine: arcEnd.out && arcEnd.out.state && arcEnd.out.state.mine }) + ')');
     // (v295 review: the plan's pictures, the soft ones too: each taken)
     const pics = pairs.filter(([q]) => q.cmd === 'pic'), picBad = pics.filter(([, x]) => !x.ok).map(([q, x, n]) => 'job ' + n + ' step ' + (x.i + 1) + ' ' + (q.label || 'pic') + ': ' + String(x.err || '').slice(0, 100));
     ok(pics.length === PA.filter(q => q.cmd === 'pic').length && !picBad.length, 'every picture of the plan taken, the soft ones too (' + pics.length + (picBad.length ? ': ' + picBad.join(' | ') : '') + ')');
@@ -1116,6 +1120,107 @@ async function roomsRound() {
     if (RR.exitCode === null) RR.kill();
   }
 }
+// ---- the crowd (v296, SPEC 33): bench/plans/crowd.json as shipped, its stretches shortened (measures and room people 2 s,
+// waits 1 s), on a pretend Quest with a relay of its own: every step done, each crowd listed in full on the page, each
+// room people's counts (all of them heard, shown, signed, drawn as bodies or heads; here: rays, dots and signs only), the
+// relay's figures for each stretch, the table show prints; then a second job (Bodies off, People: this circle): 10 of 40
+// drawn, then all 40 and 64 with People: all, heads and signs, the job ending with the crowd still on: gone with the peer,
+// the two settings given back. The frame figures of a software GPU say nothing of a Quest: only counts are checked
+async function crowdRound() {
+  const ND = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-notes-')), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-crowd-'));
+  notesDirs.push(ND, DIR);
+  const port = await freePort(), RB = `http://127.0.0.1:${port}`, o = { relay: RB };
+  const RR = await relay(['--port', String(port), '--bench', '--token', PASS, '--notes', ND]);
+  const idsOf = r => { const m = /Queued: ([\d\w, -]+)/.exec(r.err || ''); return [...((m ? m[1] : r.out || '').matchAll(/\b(\d{8}-\d{6}-[a-z0-9]{4})\b/g))].map(x => x[1]); };
+  const rec = id => { const r = bench(['show', id, '--json'], o); try { return JSON.parse(r.out); } catch (e) { return null; } };
+  const stOf = (R, cmd, d) => ((R && R.result && R.result.steps) || []).filter(x => x.cmd === cmd && x.out && x.out.do === d);
+  const crowds = async () => { const a = await fetch(RB + '/api/bench', { headers: { Authorization: 'Bearer ' + PASS } }); return (await a.json()).crowds; };
+  try {
+    const D = await page(`${RB}/index.html#dev=on&bench=on&benchplan=none`, { tag: 'crowd', anchors: true, peerOff: true });
+    await waitPhase(D.p, 'enter');
+    const hs = (await state(D.p)).hs;
+    await D.p.evaluate(() => HOST.bench.test({ stillMs: 300, stillMax: 3000 }));
+    await D.p.click('#benchEnter');
+    await D.p.waitForFunction(() => !!HOST.session, null, { timeout: 30000 });
+    await waitPhase(D.p, 'idle');
+    const mine = () => D.p.evaluate(() => ({ bodies: HOST.collab.bodies(), all: HOST.collab.seeAll(), cards: HOST.xr.cards() }));
+    const before = await mine();
+    // ---- 1. the plan as shipped, its stretches shortened
+    const PL = JSON.parse(fs.readFileSync(path.join(ROOT, 'bench', 'plans', 'crowd.json'), 'utf8'));
+    const short = PL.steps.map(s => (s.cmd === 'measure' || (s.cmd === 'room' && s.do === 'people') ? { ...s, sec: 2 } : s.cmd === 'wait' && s.sec ? { ...s, sec: 1 } : s));
+    const fA = path.join(DIR, 'crowd.json');
+    fs.writeFileSync(fA, JSON.stringify({ ...PL, steps: short }, null, 1));
+    const rA = await benchAsync(['run', fA, '--hs', hs], { relay: RB, timeout: 540 });
+    const jA = rec(idsOf(rA)[0]), sA = (jA && jA.result && jA.result.steps) || [];
+    const hardBad = sA.filter(x => !x.ok && !(short[x.i] || {}).soft);
+    ok(rA.code === 0 && jA && jA.result && jA.result.ok && sA.length === short.length && !hardBad.length,
+      'bench/plans/crowd.json, shortened: the job done, all ' + short.length + ' steps run, every one ok but soft ones (' + (rA.code === 0 ? 'ok' : whyNot(rA, jA)) + (hardBad.length ? '; ' + hardBad.map(x => (x.i + 1) + ' ' + x.cmd + ': ' + String(x.err || '').slice(0, 160)).join(' | ') : '') + ')');
+    const soft = sA.filter(x => !x.ok).map(x => (x.i + 1) + ' ' + (x.label || x.cmd) + ': ' + String(x.err || '').slice(0, 100));
+    console.log('  (soft steps that failed here, a pretend Quest: ' + (soft.length ? soft.join(' | ') : 'none') + ')');
+    const cr = stOf(jA, 'peer', 'crowd'), want = short.filter(s => s.do === 'crowd').map(s => s.n);
+    ok(cr.length === want.length && cr.every((x, k) => x.ok && x.out.n === want[k] && x.out.crowd === want[k] && x.out.members === want[k] + 2),
+      'each peer crowd: the page\'s members list holds the crowd and the two of the room (' + JSON.stringify(cr.map(x => [x.out.n, x.out.crowd, x.out.members, x.out.ms])) + ')');
+    const c0 = cr[0] && cr[0].out;
+    ok(c0 && c0.st === 'c1' && c0.age !== null && c0.age < 2000 && Array.isArray(c0.at) && c0.at.every(Number.isFinite) && Number.isFinite(c0.yaw), 'the first crowd round the headset\'s head as the peer heard it, at its circle c1 (' + JSON.stringify(c0 && { st: c0.st, at: c0.at, yaw: c0.yaw, age: c0.age }) + ')');
+    const stats = cr.slice(1).map(x => x.out.stats);
+    // (passed by: the page's socket more than 64 KB behind, a page too busy to read it; a software GPU drawing 60 bodies is,
+    // so they are counted here, not refused)
+    ok(c0 && c0.stats === null && stats.every((S, k) => S && S.n === want[k] && S.members === 1 && S.frames > 0 && S.sent + S.skipped === S.frames && S.kbps > 0 && S.cpuPct >= 0),
+      'every later crowd step answers the stretch before: its n, one member (the page), each presence sent or passed by ([n, s, frames, KB/s, relay cpu %, passed by] ' + JSON.stringify(stats.map(S => S && [S.n, S.sec, S.frames, S.kbps, S.cpuPct, S.skipped])) + ')');
+    // (each room people with the crowd it ran beside and the bodies setting then)
+    let n = 0, lay = '', here = 0, bodiesOn = true;
+    const ppl = [];
+    for (const x of sA) {
+      const q = short[x.i] || {};
+      if (q.cmd === 'peer' && q.do === 'crowd') { n = q.n; lay = q.layout || 'front'; here = q.here || 0; }
+      if (q.cmd === 'set' && q.name === 'bodies') bodiesOn = q.value;
+      if (q.cmd === 'room' && q.do === 'people' && x.out) ppl.push({ n, lay, here, bodiesOn, o: x.out, ok: x.ok });
+    }
+    const pplOk = p => {
+      const o = p.o, D = o.drawn || {}, B = o.bodies || {};
+      if (!(p.ok && o.crowd === p.n && o.heard === p.n && D.shown === p.n && D.signs === p.n && D.unsigned === 0 && D.cap === 64 && D.slots === 64 && o.prf && o.prf.frames > 0 && o.prf.rx && o.prf.rx.perSec > 0)) return false;
+      if (p.here) return D.heads === 0 && D.bodies === 0 && D.rays === 2 * p.n && D.dots === 2 * p.n;
+      return D.heads + D.bodies === p.n && (!B.ready || !p.bodiesOn || D.bodies === p.n) && D.rays === 2 * p.n;
+    };
+    const pplSay = p => ({ n: p.n, lay: p.lay, here: p.here, heard: p.o.heard, drawn: p.o.drawn, bodies: p.o.bodies && { ready: p.o.bodies.ready, n: p.o.bodies.n, cap: p.o.bodies.cap, calls: p.o.bodies.calls }, rx: p.o.prf && p.o.prf.rx, tick: p.o.prf && p.o.prf.tick });
+    ok(ppl.length === 5 && ppl.every(pplOk), 'each room people: all of the crowd heard, shown at this circle and signed (none unsigned; caps 64), as bodies (once ready) or heads, here: rays, dots and signs only; the tick\'s profile and rx filled ('
+      + JSON.stringify(ppl.filter(p => !pplOk(p)).map(pplSay)).slice(0, 1500) + ')');
+    const b60 = ppl.find(p => p.n === 60 && p.lay === 'front');
+    ok(b60 && b60.o.bodies && b60.o.bodies.ready && b60.o.drawn.bodies === 60 && b60.o.bodies.cap >= 61, '60 at the circle: 60 bodies posed (the bodies\' cap ' + (b60 && b60.o.bodies && b60.o.bodies.cap) + ', ready ' + (b60 && b60.o.bodies && b60.o.bodies.ready) + ', drawn ' + JSON.stringify(b60 && b60.o.drawn) + ')');
+    const ms = sA.filter(x => x.cmd === 'measure' && x.out && x.out.n > 0);
+    ok(ms.length === short.filter(s => s.cmd === 'measure').length, 'every stretch measured (' + ms.length + ')');
+    const sh = bench(['show', idsOf(rA)[0]], o).out, tb = (sh.split('## The crowd (SPEC 33)')[1] || '').split('\n## ')[0], rows = tb.split('\n').filter(l => /^\| \d/.test(l));
+    ok(rows.length === ms.length && /\| 60 \| ring \| on \|/.test(tb) && /\| 40 \| front here 1 \| on \|/.test(tb), 'show prints the crowd\'s table, a row a stretch (' + rows.length + ' rows)');
+    ok(!(await crowds()).length && /crowd ended \(stopped\)/.test(RR.out), 'after the job: no crowd on the relay (the plan\'s n 0)');
+    // (the plan's pictures, kept with the test's own: 40 bodies and their signs, heads, here, 60)
+    const pics = bench(['pic', idsOf(rA)[0], '--out', path.join(SHOTS, 'crowd')], o);
+    console.log('  (the plan\'s pictures: ' + path.join(SHOTS, 'crowd') + (pics.code ? ', not saved: ' + (pics.err || pics.out).trim().slice(-200) : '') + ')');
+    const after = await mine();
+    ok(JSON.stringify(after) === JSON.stringify(before), 'the settings given back: bodies, People and cards as before (' + JSON.stringify({ before, after }) + ')');
+    // ---- 2. Bodies off, People: this circle; then People: all; the job ends with the crowd still on
+    const pre = [{ cmd: 'peer', do: 'make' }, { cmd: 'room', do: 'join', all: false }, { cmd: 'room', do: 'wait', until: 'welcomed', sec: 20 }, { cmd: 'room', do: 'calibrate', sec: 20, soft: true },
+      { cmd: 'room', do: 'calibrate', by: 'spots', soft: true }, { cmd: 'room', do: 'wait', until: 'aligned', sec: 10 }, { cmd: 'peer', do: 'at', story: 'hello', id: 'c1' }, { cmd: 'room', do: 'wait', until: 'story', sec: 60 }];
+    const fB = path.join(DIR, 'crowd2.json');
+    fs.writeFileSync(fB, JSON.stringify({ v: 1, label: 'crowd test: heads, this circle, then all', need: 'ar', view: 'asis', limit: 400, ttl: 900, with: { occl: 'off', fps: false, bodies: false, people: false, cards: 'fixed' }, steps: [...pre,
+      { cmd: 'peer', do: 'crowd', n: 40, mine: 0.25, seed: 3 }, { cmd: 'wait', sec: 1 }, { cmd: 'room', do: 'people', sec: 2 },
+      { cmd: 'set', name: 'people', value: true }, { cmd: 'wait', sec: 1 }, { cmd: 'room', do: 'people', sec: 2 },
+      { cmd: 'peer', do: 'crowd', n: 64, layout: 'ring', walk: 1 }, { cmd: 'wait', sec: 1 }, { cmd: 'room', do: 'people', sec: 2 }] }, null, 1));
+    const rB = await benchAsync(['run', fB, '--hs', hs], { relay: RB, timeout: 300 });
+    const jB = rec(idsOf(rB)[0]), pB = stOf(jB, 'room', 'people').map(x => x.out);
+    ok(rB.code === 0 && jB && jB.result && jB.result.ok, 'the second job done (' + (rB.code === 0 ? 'ok' : whyNot(rB, jB)) + ')');
+    const [p1, p2, p3] = pB, d = p => (p && p.drawn) || {};
+    ok(p1 && p1.heard === 40 && d(p1).shown === 10 && d(p1).heads === 10 && d(p1).bodies === 0 && d(p1).signs === 10, 'mine 0.25, People: this circle: 40 heard, 10 shown, heads and signs (' + JSON.stringify(p1 && { heard: p1.heard, crowd: p1.crowd, members: p1.members, drawn: p1.drawn, rx: p1.prf && p1.prf.rx, cards: p1.cards, state: p1.state }).slice(0, 2500) + '; the stretch\'s relay figures ' + JSON.stringify((stOf(jB, 'peer', 'crowd')[1] || { out: {} }).out.stats) + ')');
+    ok(p2 && d(p2).shown === 40 && d(p2).heads === 40 && d(p2).signs === 40 && d(p2).hands === 80, 'People: all: the 40 shown, 40 heads, 80 hands, 40 signs (' + JSON.stringify(p2 && p2.drawn) + ')');
+    ok(p3 && p3.heard === 64 && d(p3).shown === 64 && d(p3).heads === 64 && d(p3).signs === 64 && d(p3).unsigned === 0 && d(p3).rays === 128, '64, all walking round the circle: every one shown, a head, a sign (none unsigned), two rays (' + JSON.stringify(p3 && p3.drawn) + ')');
+    await untilOk(async () => !(await crowds()).length, 5000);
+    ok(!(await crowds()).length && /crowd ended \(gone\)/.test(RR.out), 'a job ended with its crowd on: the peer closed, the crowd gone with it');
+    const after2 = await mine();
+    ok(JSON.stringify(after2) === JSON.stringify(before), 'the settings given back after the second job too (' + JSON.stringify(after2) + ')');
+    await D.ctx.close();
+  } finally {
+    if (RR.exitCode === null) RR.kill();
+  }
+}
 async function shorterLoop(which) {
   const R5 = { overlay: overlayRound, ab: abRound, budget: budgetRound, replay: replayRound, wake: wakeRound, deaf: deafRound };
   // (each round on pages of its own: one that throws fails, and the next still runs)
@@ -1125,6 +1230,7 @@ async function shorterLoop(which) {
 try {
   if (['overlay', 'ab', 'budget', 'replay', 'wake', 'deaf'].includes(ONLY)) { await shorterLoop(ONLY); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'rooms') { console.log('-- rooms (' + el() + ')'); await roomsRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
+  if (ONLY === 'crowd') { console.log('-- crowd (' + el() + ')'); await crowdRound(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   if (ONLY === 'whole') { await wholeChecks(); await wholeLive(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }
   await wholeChecks();
   if (ONLY === 'studio') { await studioSection(); ok(errors.length === 0, 'console.error clean' + (errors.length ? ': ' + errors.slice(0, 5).join(' | ') : '')); throw ONLY_DONE; }

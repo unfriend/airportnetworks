@@ -351,8 +351,11 @@ try {
   });
   // ---- SPEC 32.5: a plan cut after a reload in the middle, the part after it held until the headset has reloaded
   await step('run rooms: cut after the reload into two jobs, the second held until the first is done and its headset, reloaded, asks again', async () => {
+    // (v296: the parts' sizes read from the shipped plan, not written here: v295's calibrate steps left 28 and 32 behind)
+    const RP = JSON.parse(fs.readFileSync(path.join(REPO, 'bench', 'plans', 'rooms.json'), 'utf8')).steps, RC = RP.findIndex(x => x.cmd === 'reload') + 1;
+    const n1 = RC, n2 = RP.length - RC, pics = L => L.filter(x => x.cmd === 'pic').length, p1 = pics(RP.slice(0, RC)), p2 = pics(RP.slice(RC));
     const d = tool(['run', 'rooms', '--dry']);
-    ok(d.code === 0 && /^job 1 of 2: 28 steps, 3 pictures, view asis/m.test(d.out) && /^job 2 of 2: 32 steps, 3 pictures, view asis/m.test(d.out) && /room keep, reload$/m.test(d.out) && /held: sent once job 1 is done/.test(d.out), '--dry shows the cut and the hold (' + d.out.slice(0, 300) + ')');
+    ok(d.code === 0 && new RegExp(`^job 1 of 2: ${n1} steps, ${p1} pictures, view asis`, 'm').test(d.out) && new RegExp(`^job 2 of 2: ${n2} steps, ${p2} pictures, view asis`, 'm').test(d.out) && /room keep, reload$/m.test(d.out) && /held: sent once job 1 is done/.test(d.out), '--dry shows the cut and the hold (' + d.out.slice(0, 300) + ')');
     ok(tool(['run', 'rooms', '--no-wait']).code === 1, '--no-wait refused for a plan cut at a reload');
     for (const m of ['https://main.lab.lbi-netmed.com', 'https://Stories.LBI-netmed.com/']) {
       const r = tool(['run', 'rooms', '--dry'], { NOTES_RELAY: m });
@@ -376,7 +379,7 @@ try {
       const done = new Promise(r => p.on('exit', r));
       let J1 = null;
       for (let i = 0; i < 20 && !J1; i++) { const n = await fetch(BASE + '/api/bench/next?hs=pagea001&xr=ar&wait=1', { headers: H }); if (n.status === 200) J1 = (await n.json()).job; }
-      ok(J1 && J1.steps.length === 28 && J1.view === 'asis' && J1.need === 'ar' && J1.ttl === 1800 && J1.steps[27].cmd === 'reload', 'job 1 taken: 28 steps ending with the reload, asis, ar, ttl 1800');
+      ok(J1 && J1.steps.length === n1 && J1.view === 'asis' && J1.need === 'ar' && J1.ttl === 1800 && J1.steps[n1 - 1].cmd === 'reload', 'job 1 taken: ' + n1 + ' steps ending with the reload, asis, ar, ttl 1800');
       ok((await queued()).length === 0, 'while job 1 runs, job 2 is not queued');
       const t1 = Date.now();
       if (J1) await api(`/api/bench/jobs/${J1.id}/result`, { hs: 'pagea001', ok: good, why: good ? '' : 'room wait: timed out', t0: t1 - 5000, t1, steps: [{ i: 0, cmd: 'report', ok: true, out: {} }] });
@@ -393,7 +396,7 @@ try {
     await hi({ phase: 'idle', xr: 'ar', boot: R.t1 + 300 });
     let q = [];
     for (let i = 0; i < 20 && !q.length; i++) { await sleep(500); q = await queued(); }
-    ok(q.length === 1 && q[0].hs === 'pagea001' && q[0].steps === 32 && q[0].at >= at - 50, 'reloaded, idle in AR: job 2 queued then (its ttl from then), for the same headset (' + JSON.stringify(q.map(r => [r.hs, r.steps, r.at - at])) + ')');
+    ok(q.length === 1 && q[0].hs === 'pagea001' && q[0].steps === n2 && q[0].at >= at - 50, 'reloaded, idle in AR: job 2 queued then (its ttl from then), for the same headset (' + JSON.stringify(q.map(r => [r.hs, r.steps, r.at - at])) + ')');
     let J2 = null;
     for (let i = 0; i < 20 && !J2 && q.length; i++) { const n = await fetch(BASE + '/api/bench/next?hs=pagea001&xr=ar&wait=1', { headers: H }); if (n.status === 200) J2 = (await n.json()).job; }
     ok(J2 && J2.steps[0].cmd === 'room' && J2.steps[0].until === 'idle' && J2.ttl === 1800, 'job 2 taken: it begins with the wait for the shell to be idle');

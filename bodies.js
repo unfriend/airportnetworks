@@ -35,7 +35,7 @@
 HOST.bodies = (function () {
   'use strict';
   const T = THREE;
-  const CAP = 49;   // (the people overlay's 48, and your own)
+  const CAP = 65;   // (the people overlay's 64, and your own; v296, until then 49: its bones' texture 70 x 65 floats, 71 KB a frame a body shows, 54 KB before)
   // the parts of a figure (HOST.bodies.set: a story hides or darkens them), packed into the materials' and the halo's
   // kinds as kind + PSTRIDE * part (both only 0 to 3 of their own)
   const PARTS = { body: 0, emblem: 1, spine: 2, visor: 3, helmet: 4, torso: 5, arms: 6, legs: 7, boots: 8 }, PSTRIDE = 4;
