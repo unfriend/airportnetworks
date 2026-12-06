@@ -310,7 +310,14 @@ const BASE = async function (H) {
 const XRH = async function (H) {
   const { r, ra, js, scalars, V, UP, tick, pose, swap, LOG, W } = H;
   const xr = GL.renderer.xr;
-  xr.isPresenting = true; GL.renderer.render = function () {};
+  // (T4) the render a no-op but for the labels: a label's texture shown (its sprite or sign visible in the scene) and not on
+  // the GPU yet, or changed whole since (its version), is sent there as a real render would send it (H.gpu), so a label's
+  // later part sends (labelSend's texSubImage2D) run as in a headset, made in the frame it is first drawn or earlier
+  const shown = o => { for (let x = o; x; x = x.parent) { if (!x.visible) return false; if (x === GL.scene) return true; } return false; };
+  H.upLabels = () => { const R = GL.renderer, ts = [];
+    for (const L of [...ST.labels, ...LBL.sets, ...LBL.extra, ...(XR.tip ? [XR.tip] : [])]) { const t = L.ltex && L.ltex.tex; if (!t || !(shown(L.sprite) || shown(L.sign))) continue; const pr = R.properties.get(t); if (!pr.__webglTexture || pr.__version !== t.version) ts.push(t); }
+    if (ts.length) H.gpu(ts); };
+  xr.isPresenting = true; GL.renderer.render = function () { H.upLabels(); };
   const REF = { ls: [], addEventListener(t, f) { REF.ls.push([t, f]); } };
   xr.getReferenceSpace = () => REF;
   H.REF = REF;
