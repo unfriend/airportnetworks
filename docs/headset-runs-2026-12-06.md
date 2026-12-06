@@ -217,6 +217,12 @@ mean frame time within -0.08 ms (pet, rays) and +0.08 ms (ppicell, rays), script
 (spatial, rays), GPU busy within -3 and +1 points. **The studio's example opened in 612 ms on v294 and 563 ms on v295**,
 the fast mode again (v293: 1,030 to 1,251 ms). That is not yet the proof of v295's content tags: both runs came soon after
 the rooms plan, and v295's own deploy changed every tag's form once. The proof is the first run after a later deploy.
+**The proof came the same evening.** The docs push at 17:09 UTC re-stamped every file on the test place (`LICENSE` last
+modified 16:30:40, then 17:09:46) and the tags stayed (`LICENSE` `"tt-a65ac9cc4a0f714a"`, `stories/studio.js`
+`"yaaj-d94d44169da86220"` before and after). The next every-story run, the first after that deploy (jobs
+`20261206-171952-loa9`, `-171953-g2l7`, `-171954-dt80`; no step failed), opened the studio's example in **396 ms**, where
+v293's first runs after a deploy read 1,030 to 1,251 ms. Against the earlier v295 run: nothing past a threshold (mean
+frame time -0.08 to +0.07 ms, script -0.17 to +0.12 ms, GPU busy -2 to +2 points).
 
 ## What the numbers point to (not done)
 
