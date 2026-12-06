@@ -1,23 +1,23 @@
 {
-  "version": "networks-v289",
+  "version": "networks-v290",
   "date": "2026-12-05",
   "new": [
-    "In a headset, the five teal labels on the cell map in Networks for everyone (EGF, the receptor, ERK in the nucleus, the gene switch, TNF) are teal now, as they always were on a page. Until now a headset drew them plain white.",
-    "The panels in every story do less work each time they are drawn again: they remember the width of words and where lines break.",
-    "This text code comes from the studio, where it was already faster; the stories, the Stories screen and the studio now share one copy.",
-    "Nothing else you can see or hear has changed."
+    "Nothing you can see or hear has changed, in any story or in the studio.",
+    "The studio now draws its labels with the stories' code: the same plate, colours and words, and the same way of making a label's sprite and sign.",
+    "The studio also takes the stories' colours, the story panel's text code, the page's label placing and the page's resizing, so there is one copy of each.",
+    "The studio's hover and selection labels keep their own way of being redrawn quickly; the stories' labels are drawn exactly as before.",
+    "The studio's real floor is now a shared part that a story could use later; scrolling a tall panel with the stick stays the studio's own."
   ],
   "test": [
-    "In a headset, open Networks for everyone and go to the cell: the labels along the growth signal (EGF, receptor, in the nucleus, gene switch) are teal.",
-    "Read the panels in a few stories, in story mode and in explore mode: the words, the line breaks and the buttons look as before.",
-    "In Networks for everyone, switch to German and read the panels: long words still break and fit as before.",
-    "Open the studio's panel in a headset and check its cards and buttons.",
-    "Open the Stories screen in a headset and read the cards."
+    "In the studio in a headset, point at an item and select another: both labels read as before, in the same colours and size.",
+    "Give an item a very long name and select it: its label grows and shrinks again as before.",
+    "In the studio, check the item tags while editing and the intro's panel text.",
+    "Open a story in a headset, then the studio from the Stories screen: labels and panels look as before.",
+    "In a story in explore mode, select something (an airport, a protein, an organ): its labels appear as before."
   ],
   "untested": [
     "Nobody has worn a headset with this version yet.",
-    "The teal labels were checked on a computer only: the story's own labels drawn by the headset's label code.",
-    "The gain on the Quest is not measured yet; the checks came from a pretend headset on a computer.",
+    "The Quest's numbers are not in; the checks came from a pretend headset on a computer.",
     "No sounds changed."
   ]
 }
