@@ -1,0 +1,21 @@
+{
+  "version": "networks-v296",
+  "date": "2026-12-06",
+  "new": [
+    "The headset bench can now fill its test room with up to 64 pretend people, to see how a headset copes with a crowd before the event with 40.",
+    "The pretend people stand in front of you or round your circle; some walk about, some point, and each has a name sign.",
+    "A shared room now draws up to 64 other people, with their bodies and name signs. Until now it was 48 people and 32 signs.",
+    "To fit 64 names, each name sign is drawn with a little less detail. It stays the same size.",
+    "The bench's room test now turns the All stories arc into a circle the way the app does."
+  ],
+  "test": [
+    "In a shared room with a few people, the name signs over their heads are still easy to read.",
+    "The others' bodies, heads and hands look as before."
+  ],
+  "untested": [
+    "Nobody has run the crowd on a Quest yet: its first run will show how many people a headset can draw at full speed.",
+    "A room with more than four real headsets has still never been tried.",
+    "Nobody has worn a headset with this version yet.",
+    "No sounds changed."
+  ]
+}
