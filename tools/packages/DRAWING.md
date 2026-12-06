@@ -1,0 +1,291 @@
+# How much a story can draw on a Quest 3 (the drawing rules)
+
+A Quest 3 draws 120 frames a second, so everything a story does in a frame has 8.33 ms. This page says what that buys:
+balls, points, lines, triangles, labels, panels, textures, build time and script. It is advice. Nothing refuses a
+count, at build time or while a story runs. The bench warns when a story grows ("How the bench warns" below), and a
+story may go past any number here where it needs to, once it has measured what that costs.
+
+Every number has its source and a tag. `AUTHORING.md` beside this file is the author's guide; the measured faults
+behind the rules are `docs/agents/stories.md`, "Frame time in a headset".
+
+## How to read the numbers
+
+- **measured**: read on the owner's Quest 3 (Adreno 740, Quest Browser 157, AR at 120 Hz, lying still in bench mode,
+  nobody wearing it, the bench's fixed view) unless the row says headless or a laptop.
+- **derived**: worked out from measured numbers, or plain arithmetic.
+- **guess**: a chosen default, a rule of thumb from a brief, or an estimate nobody has measured yet. The section
+  "Waiting for drawlab" lists those the hidden test story `drawlab` will measure.
+- **Sources** are file:line at networks-v299 (`dev` at 3a9983d), or a bench job id. Lines move as files grow: if a
+  line no longer says it, search the file for the quoted words.
+- **An eye, a frame.** three.js r128 draws every object once for each eye. The bench's counts (`budget`) are an eye's;
+  points "both eyes" are twice as many. An eye in the bench's baseline is 1,680 x 1,760 pixels (scale 1, measured,
+  `tools/bench/budgets/quest-3.json`). The eye's size follows the headset's resolution setting, so other sources name
+  other sizes: 1,512 x 1,584 at the automatic scale (the bench's report of 29 November,
+  `packages/crowds/src/README.md:174`) and 2,064 x 2,208, the Quest eye the headless counts used
+  (`docs/agents/stories.md:1594`). A count of pixels holds only for the eye size it was counted at.
+- **GPU busy** is the graphics chip's share of the time, from the headset's own VrApi rows (the adb helper). The Quest
+  has no GPU timer: the cost of one thing is found by taking it away and watching the mean.
+
+## The frame
+
+A healthy frame time is a mean of 8.33 ms with almost nothing missed. The main thread is done after about 5 ms of a
+small story's frame; the rest is waiting for the chip.
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| 8.33 ms | one frame at 120 Hz | derived (1000 / 120) | `docs/agents/stories.md:1516` |
+| mean 8.33 ms, p95 about 9.1 ms, 0 to 5 missed of 1,200 | a healthy 10 s stretch | measured | `docs/agents/stories.md:1522` |
+| about 25 % | how much missed-frame counts move between identical runs (22 against 2 was real; 8 against 5 was not) | measured | `docs/agents/stories.md:1523` |
+| about 1.9 ms | script a frame of the near-empty hello in explore mode (v251 to v253) | measured | `docs/agents/stories.md:1697` |
+| about 0.5 ms | the engine's own frame work, in every built story | measured | `docs/agents/stories.md:1705` |
+| 0.24 to 0.31 ms | `shared.js`'s tick with no room joined | measured | `docs/agents/stories.md:1707` |
+| about 1.5 ms and 0.4 ms | after the script, the wait for the GPU process's fence, then at submit | measured | `docs/agents/stories.md:1714` |
+| about 3.4 ms of CPU, done after about 5 ms | the main thread's whole frame (hello) | measured | `docs/agents/stories.md:1715` |
+| 0.85 to 2.51 ms | script a frame across the stories (41 stretches, v253) | measured | `docs/agents/stories.md:1720` |
+| a 3 to 6 ms spike, 1 to 2 missed a 10 s run | the sound watchdog on an unworn headset, every 5 s: the bench's own, not a story's | measured | `docs/agents/stories.md:1682` |
+
+## Objects and draw calls
+
+Every object drawn costs script, twice (one draw an eye). Join neighbours into one draw: merged geometry, an
+`InstancedMesh`, one `Points` or `LineSegments` for many. A multi-draw (many ranges of one buffer in one call) saves the
+script, but each range still costs the chip: count ranges as you count draws. A draw saving counts only once a headset
+has measured it: a page has other pixels and another field of view, and once drew 88 where the Quest drew 736.
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| about 50 µs | script for each object drawn, both eyes (17 objects 0.89 ms; an empty scene 0.09) | measured | `docs/agents/stories.md:1700` |
+| 8 of 17 | objects in hello's frame that are the shell's: two panels, three label sprites, two rays, one quad | measured | `docs/agents/stories.md:1702` |
+| about 3.5 µs | the GPU process's CPU for a draw | measured | `docs/agents/stories.md:1704` |
+| about 52 µs a call an eye | script against calls an eye across 41 stretches (r 0.81, 7 to 33 calls); stories with more objects also do more other work | measured (a fit) | `docs/agents/stories.md:1721` |
+| +3.85 ms script, +1.39 ms mean, GPU 41 to 61 % | 200 more cubes, one draw each (hello's switch `hello.many`, 16 to 216 calls an eye, v250): about 19 µs an object, the lower bound | measured; 19 µs derived | `tools/bench/SPEC.md:2242` |
+| 0.87 to 3.65 ms | r128's script for a test scene of 17 objects, then 200 more: about 14 µs for each one more | measured; 14 µs derived | `docs/history.md:871` |
+| 34 calls an eye | the most any shipped chapter draws (the tour, `lbi`, the baseline's chapter index 8) | measured | `docs/agents/stories.md:1719`, `tools/bench/budgets/quest-3.json` |
+| 0.25 to 0.9 ms | what halving the draws of the five heaviest chapters would save | derived | `docs/agents/stories.md:1722` |
+| 736 to 88 draws an eye on a page; on the Quest 1,472 calls a frame, 11 ms of script, 50 frames a second | crowds' join of v237: a page's saving that did nothing on the Quest | measured | `docs/agents/stories.md:1573` to `:1574` |
+| 729 ranges an eye: GPU 97 %; 216 ranges: 78 %; the same points in four times the ranges: 98 % | a multi-draw's ranges cost the chip whatever they hold (40,000 points drawn) | measured | `docs/agents/stories.md:1624` to `:1625` |
+| about 3 µs a range, each eye | the chip's cost of one range | derived (a bet from those runs) | `packages/crowds/src/README.md:256` |
+| about 40 draw calls | a set, fully shown (the tour's brief) | guess | `packages/lbi/src/SPEC.md:48` |
+
+No story so far was slow for its object count; the slow chapters found were fill (`docs/agents/stories.md:1723`).
+
+## Balls and points
+
+Points (`K.points`, one glowing disc a point) are cheap a point; a hundred thousand balls hold the frame. Near the head
+what costs is the pixels they cover. A ball smaller than a pixel or two can be thinned: fewer, each larger, covering
+the same. Near the eye let points grow only as the square root of how much nearer they are (the exposome's `NEAR.pt`,
+`docs/agents/stories.md:1608`).
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| 100,000 balls, 199,672 points both eyes | held 120 Hz at GPU 58 to 83 % (crowds' default scene, v239) | measured | `packages/crowds/src/README.md:190`, `:210` (v239) |
+| 200,000 points at GPU 60 % | the same hundred thousand on v242 | measured | `packages/crowds/src/README.md:252` |
+| GPU 40 % | the crowds story with none of its balls drawn | measured | `packages/crowds/src/README.md:251` |
+| 2,001,524 points: GPU 98 %, 60 frames a second | a million balls from near, before any budget (v239) | measured | `packages/crowds/src/README.md:189`, `:210` (v239) |
+| about 400,000 points (both eyes) | a million balls thinned to a budget (v240): GPU 97 % from outside, 98 % and 94 frames a second from near, 88 % from inside. Too many from near: the limit depends on the view | measured | `packages/crowds/src/README.md:220` to `:221` |
+| 250,000 points a frame (both eyes) | crowds' shipped budget since v241 (`BUDGET.pts`): a chosen default, not a measured limit | guess | `packages/crowds/src/README.md:192` |
+| 99,836 points an eye | the most points a shipped story draws (crowds' explore mode) | measured | `tools/bench/budgets/quest-3.json` |
+| 1.5 px | crowds' rule: a cell whose balls are smaller on screen draws only a share of them, each enlarged | guess (chosen) | `packages/crowds/src/README.md:79` |
+| 1,023 px | the largest point headless Chromium (SwiftShader) allows (`ALIASED_POINT_SIZE_RANGE`); a Quest's is not known | measured (headless) | `packages/crowds/src/README.md:51` |
+| about 60,000 points | a set, fully shown (the tour's brief) | guess | `packages/lbi/src/SPEC.md:48` |
+
+## Lines
+
+Near the head, what costs is the pixels lines cover, not how many lines there are. Long thin additive lines cost far
+more a pixel than skins. Budget a scene's line pixels at its nearest view, not its first. A faint line costs all its
+pixels, also at alpha 0 when the fragment is discarded: thin a layer (fewer lines, each brighter, picked by a fixed order
+so nothing flickers) instead of fading it, and move segments not yet revealed off screen in the vertex shader
+(`docs/agents/stories.md:1630`).
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| 51,508 segments, 37,632 points both eyes, 54 draws | the exposome's cell in explore: 8.33 ms (GPU 84 %) from 1.73 m and from inside it (v239) | measured | `docs/agents/stories.md:1591` |
+| 9.84 ms, p95 12.2, 37 missed of 1,200, GPU 97 to 98 %, script 2 ms | the same cell with the head a third of the way in: fill | measured | `docs/agents/stories.md:1592` |
+| 0.61 to 2.80 layers a pixel (the threads 0.47 to 1.28) | that cell from the fixed view to the near one, counted for a Quest eye | derived (counted headless) | `docs/agents/stories.md:1594` |
+| GPU 47 to 75 % with the head a third of the way into chapter 3's cloud, 43 to 59 % inside it; 54 to 76 % standing inside chapter 8's cloud, with 22,502 threads drawn where 6,752 were | the exposome's networks drawn whole however near you come (3 December 2026); the frame held 120 Hz in every view (8.33 to 8.37 ms, at most 7 missed in 10 s) | measured | `docs/agents/stories.md:1604` to `:1606` |
+| 1.7 layers of line pixels: 9.11 to 8.44 ms, 9.84 to 8.43 ms | the muscle story's 27 stacked faint link copies, thinned (chapters 6 and 7) | measured | `docs/agents/stories.md:1636` to `:1637` |
+| 0.8 layers of line pixels: 8.77 ms with slices of 10.5, to 8.39 | long chords on the exposome's shelves, thinned | measured | `docs/agents/stories.md:1634` |
+| 10.32 ms and 1,012 missed in 75 s, to 8.41 ms and 80 | the exposome's chapter 5, thinned | measured | `docs/agents/stories.md:1633` |
+| 115,500 segments an eye | the most lines a shipped chapter draws (the pass story, the baseline's chapter index 4) | measured | `tools/bench/budgets/quest-3.json` |
+| 20,000 drawn, 60,000 at most | a data network's links: the owner's starting limits (6 December 2026), for the network parts of step 3 | guess | `docs/details-to-agree-2026-12-06.md:130` |
+| about 60,000 segments | a set, fully shown (the tour's brief) | guess | `packages/lbi/src/SPEC.md:48` |
+
+## Triangles and meshes
+
+Opaque triangles are rarely what costs. Use `InstancedMesh` or merged geometry for many things; mark what never moves
+`matrixAutoUpdate = false` and hide containers that are off (`visible = false`). Spheres need fewer segments than they
+seem to: the exposome halved every sphere's with the same look.
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| 344,400 triangles an eye | the most a shipped chapter draws (the endotypes, `endo`, the baseline's chapter index 3) | measured | `tools/bench/budgets/quest-3.json` |
+| 108,096 to 26,448 triangles | the exposome's skins, every sphere with half its segments (`halfSpheres`) | measured (counts) | `docs/agents/stories.md:1586` |
+| 144,000 triangles, GPU 42 to 73 % | 40 people's bodies in view in a room (v296, job `20261206-200725-s8dh`) | measured | `docs/headset-runs-2026-12-06.md:262` |
+| 320, 80 or 20 triangles from 30, 6 or fewer px | crowds' ball meshes, by size on screen | guess (chosen headless) | `packages/crowds/src/README.md:78` |
+| about 250,000 triangles | a set, fully shown (the tour's brief) | guess | `packages/lbi/src/SPEC.md:48` |
+
+## See-through layers and fill
+
+Pixels cost, not only triangles: see-through things drawn over each other (lines, dots, skins with blending) are what
+the chip pays for, more when nearer or brighter. A set writes no depth while it fades (`fadeDepth`). Before adding a
+transparent layer, give it a budget and say it. Measure at the worst view: the exposome's cell cost 8.33 ms in most
+poses and 9 ms in one (`docs/agents/stories.md:1589`). Read GPU busy before blaming script
+(`docs/agents/stories.md:1642`). Opaque things written to depth, with no `discard`, let the chip skip what lies behind
+them.
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| 110 discs at 1 to 5 % alpha, two passes each: five sixths of the fill, GPU 96 to 98 % | the tissue topology's chapter 4: 8.76 ms with a 5 s burst of 10.5 ms and 138 missed, then 8.42 ms with them faded out | measured | `docs/agents/stories.md:1639` to `:1641` |
+| 5.2 layers, mostly skins: 8.33 ms | the exposome's inside view: skins cost far less a pixel than lines | derived (counted headless), measured | `docs/agents/stories.md:1595` |
+| 2 | crowds counts a pixel that writes its own depth (`gl_FragDepth`) as two flat ones (no early depth test) | guess | `packages/crowds/src/README.md:227` |
+
+## Labels
+
+Labels come from a set's `labels` and the story's `label()`; the pointer's tip from the engine's `xrTip`. Never make a
+sprite of your own for a hover. Each label on show is a sprite, one more object drawn.
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| about 6 on show; bold 1 to 3 words, the rest under about 30 characters | the set contract's advice | guess | `packages/lbi/src/SPEC.md:84` |
+| about 14 to 50 µs a label a frame | one object drawn (the rows above) | derived | `docs/agents/stories.md:1700`, `docs/history.md:871` |
+| about 3 to 10 ms | 200 labels, at that rate: more than a frame at the high end | derived | `docs/details-to-agree-2026-12-06.md:38` |
+| 100 ms | the tip's words change at most this often: a fast sweep had changed them 45 times a second (ppicell: 22 and 16 missed in 10 s, then 2 and 2) | measured | `docs/agents/stories.md:1555` to `:1556` |
+| 23 ms | a seek's own frame that built six label textures (`labelTex`) and compiled late (3.2 ms): do such work in load steps | measured | `docs/agents/stories.md:1659` |
+
+## Panels
+
+The panel is your HTML pane drawn on a canvas and sent to the chip as a texture. The engine repaints and sends only
+what changed, if you let it: put anything that changes every frame or second after `\u0001` in the signature
+(`sigMainX`), at most once a second, never in its first part (the first part means "repaint the whole card"). Never
+move a panel's canvas to the CPU (`willReadFrequently`): on the ovary it was far worse (83 and 95 missed, 108 ms
+frames, `docs/agents/stories.md:1541`).
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| about 0.75 missed frames | one whole card sent (a 1024 x 1200 canvas); four a second missed 20 to 31 frames of 36 | measured | `docs/agents/stories.md:1529` to `:1530` |
+| about 0.5 ms | one texture send, whatever its size | measured | `docs/agents/stories.md:1738` |
+| 402 against 516 missed, p95 11.5 against 14.2 ms | airports pointed at with whole-card sends against small patches: the whole card stays | measured | `docs/agents/stories.md:1744` |
+| 60 ms | how often `panelTick` looks at the signature, at most | guess (chosen) | `docs/agents/stories.md:1539` |
+| 2.29 to 0.65 ms | soil's Scenes tab, a warm repaint, with the shared text memo (v289) | measured | `docs/agents/stories.md:1733` |
+
+## Textures and memory
+
+A texture sits in the chip's memory uncompressed unless it is a compressed format the chip reads (ASTC, ETC2). The
+studio already loads KTX2 (Basis) pictures. A texture drawn for the first time costs the frame after: draw a new one
+once, unseen, ahead of time.
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| 8,192 px | the largest texture the Quest 3 takes (Adreno 740; ASTC, ETC1 and ETC2) | measured (its Debug tab) | `docs/history.md:858` |
+| 4 bytes a pixel, plus a third for mipmaps | an uncompressed texture's memory: 8,192 px square is about 341 MB | derived | `docs/history.md:855` |
+| about 85 MB | the same 8,192 px texture as ASTC | derived | `docs/history.md:856` |
+| 25 and 27 ms, against 9 ms | the frame after seventeen new card textures were first drawn, and with them drawn unseen beforehand | measured | `docs/agents/stories.md:1547` |
+| 7,024 to 310,753 KB | what a whole run of every chapter sends to the chip (the cell stress test to the tissue topology, v250) | measured | `tools/bench/budgets/quest-3.json` (`run.upKB`) |
+| 16 MB a file, 64 MB a package | what `check.mjs` allows (a `main.js` over 4 MB is warned: it loads slowly in a headset) | a rule | `tools/packages/check.mjs:124`, `:126`, `:269` |
+
+## Picture points (coming: steps 3, 4 and 7)
+
+Many small pictures as points, for the studio's data networks and any story: opaque squares written to depth, no
+`discard`, as large as the chip's point limit allows, their thumbnails packed into compressed picture pages. Nothing
+here has run on a Quest yet; `drawlab` measures it first.
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| 30,000 pictures, 100,000 points | the owner's numbers ("30000 are enough for now"; "up to 100k" points) | the owner's word | `docs/plan-2026-12-06.md:28`, `:31` |
+| 4,096 x 2,048 px holding 8,192 thumbnails of 32 px | a picture page (KTX2 in its small mode, ETC1S) | guess (a design) | `docs/details-to-agree-2026-12-06.md:172` |
+| 1.99 MB a page, 31.6 s to encode on one core, 35 ms to unpack | made-up tiles, on the cloud machine, not a Quest | measured (not on a Quest) | `docs/details-to-agree-2026-12-06.md:177` to `:179` |
+| 26 MB to download, 73 MB of memory | 100,000 pictures as 32 px thumbnails | derived | `docs/details-to-agree-2026-12-06.md:126` |
+| 134 MB and 146 MB | the same, sharper | derived | `docs/details-to-agree-2026-12-06.md:127` |
+| 546 MB | the pages uncompressed (a chip with neither ETC2 nor ASTC: discs instead) | derived | `docs/details-to-agree-2026-12-06.md:185` |
+| about 2 m | where a 32 px thumbnail looks sharp; softer nearer | guess | `docs/details-to-agree-2026-12-06.md:124` |
+
+## Build time and load
+
+A story builds in load steps, and a headset draws its loading card only between steps: a step never runs long. What
+builds after the load (a big set in slices) shares one small budget a frame. Allocate nothing a frame: the garbage comes
+back as a collection that misses frames.
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| about 1 ms a frame in a headset, 2 to 8 ms on a page | what all the sets still building may take of a frame together (`buildMs`) | guess (chosen) | `tools/engine/e2_scene.js:55`, `docs/agents/stories.md:366` |
+| 40 ms | short load steps run on in one task until this, then the next step comes from a timer | guess (chosen) | `docs/agents/shell.md:3144` |
+| 50 ms | `warm` compiles materials until a slice has taken this | guess (chosen) | `docs/agents/shell.md:3152` |
+| 30 ms | each load step of the headset's keep-clear sampling (`xrLoadPrep`); it had cost 2 ms a frame in a story's first seconds | guess (chosen); 2 ms measured | `docs/agents/stories.md:1562` |
+| about 400 ms, headless | a set's build at load (the tour's brief) | guess | `packages/lbi/src/SPEC.md:51` |
+| 300 / 118 ms to 2,709 / 2,366 ms | a story's opening on the Quest, load / build (proteins to the tour, v293, jobs `20261206-122817-ylac` and the two after) | measured | `docs/headset-runs-2026-12-06.md:159` and `:171` |
+| about half a second | how much two runs' opening times differ | measured | `docs/headset-runs-2026-12-06.md:153` |
+| 5 to 6 missed frames about every 40 s, a 48 ms frame | the garbage collection after one allocation a frame (heap 258 to 128 MB) | measured | `docs/agents/stories.md:1648` to `:1649` |
+| a 37 ms frame at 4 to 8 s | a load's garbage, a few seconds after a story opens | measured | `docs/agents/stories.md:1650` |
+| 4.5 ms a frame for 200 ms | ppicell's explore entry building its cell in frames | measured | `docs/agents/stories.md:1660` |
+
+## Script a frame
+
+No pick or walk of every object each frame; sample at load, or give the work a time budget a frame. Never pick while
+values ease. Reuse arrays, vectors and canvases in `update`, panel and pick code.
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| 16 to 23 ms in one frame of ten | the exposome refilling 9,764 places every 400 ms while values eased | measured | `docs/agents/stories.md:1564` |
+| 0.7 ms a walk, three a frame | the studio walking about 1,150 nodes | measured | `docs/agents/stories.md:1566` |
+| 2 ms | ppicell's network rebuild, sliced, a frame in a headset | guess (chosen) | `docs/agents/stories.md:1563` |
+
+## Shaders
+
+Work of weight 0 costs as much as work that shows: leave it out exactly (skip a noise octave whose weight is 0, test
+a weight before a branch). A saving is the headset's to show, in one `ab` job.
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| 1.87 ± 0.19 ms and 0.70 ± 0.02 ms | octaves of weight 0 skipped (the dive's city and river) | measured | `docs/agents/stories.md:1667` |
+| 0.42 ± 0.14 ms | a normal passed from the vertex stage instead of `dFdx`/`dFdy` and crosses a pixel | measured | `docs/agents/stories.md:1672` |
+| 0.02 ± 0.23 ms | a cut of shaded pixels that gained nothing | measured | `docs/agents/stories.md:1673` |
+
+## A shared room's share of the frame
+
+In a room the shell draws the other people and runs the room's tick, on top of your story.
+
+| Number | What | Tag | Source |
+| --- | --- | --- | --- |
+| about 3 ms (40 people), about 4 ms (60) | script of the room's tick, bodies included (v299, job `20261206-221057-9elp`) | measured | `docs/headset-runs-2026-12-06.md:297` |
+| GPU 83 %, up to 4.3 missed a second, p95 about 11 ms | 40 or 60 full bodies in view (v299) | measured | `docs/headset-runs-2026-12-06.md:285` |
+| 8.37 ms, GPU 46 % | 40 people as heads and hands | measured | `docs/headset-runs-2026-12-06.md:286` |
+
+## How the bench warns
+
+The bench (`tools/bench/SPEC.md`) measures a story on the Quest. Its warnings are the only ones; none refuses anything.
+
+- `node tools/bench/bench.mjs budget --read <job> --against tools/bench/budgets/quest-3.json` flags a chapter *OVER* when
+  its calls an eye grew more than 5 % and 4 draws, its triangles more than 10 %, the run's uploads more than 25 % and
+  256 KB, or its programs by more than 2 (guess, chosen: `tools/bench/SPEC.md:1662`).
+- The every-story plan (`run dev`) calls a step past a limit at script +0.3 ms, mean frame +0.5 ms or GPU busy +8 points
+  against the release before (guess, chosen: `docs/agents/testing.md:303`).
+- A whole story (`whole <key>`) against an earlier run: a difference over 1 ms in mean frame or script time is a
+  finding (guess, chosen: `docs/agents/testing.md:302`).
+
+## Waiting for drawlab
+
+`drawlab` (step 4 of `docs/plan-2026-12-06.md`, being built) is a hidden test story with one scene for each kind of
+drawing and a ladder of counts in each; its plan `bench/plans/drawlab.json` measures them all in one headset job of 15
+to 20 minutes. Its job fills in the last column; step 19 refreshes this page.
+
+| Kind | Ladder | Today's number (tag) | drawlab |
+| --- | --- | --- | --- |
+| Balls (instanced spheres) | up to 100,000 and beyond | 100,000 held 120 Hz in crowds (measured); `drawlab`'s own spheres not yet | |
+| Molecules at three distances | far as 6 to 25 balls each (thousands), middle as low-detail surfaces, near as full surfaces (tens) | surfaces at every distance would cap a crowd at about 100 molecules (guess, `docs/details-to-agree-2026-12-06.md:33`) | |
+| Labels, one sprite each against one batched draw | 10, 20, 50, 100, 200 | about 14 to 50 µs a label (derived); batch past about 20 (guess, `docs/details-to-agree-2026-12-06.md:36`) | |
+| Meshes, separate against merged or instanced | 10, 25, 50, 100, 200 | 25 objects (guess, `docs/details-to-agree-2026-12-06.md:85`, which names the number without its meaning: read here as the count past which joining pays) | |
+| Lines, 1-pixel `LineSegments` against ribbons, additive and opaque, near the head | 1,000 to 60,000 | their pixels near the head, not their count (measured above); no own number yet | |
+| Plain points, glow and discs | up to 100,000 | 200,000 points both eyes at GPU 58 to 83 % in crowds (measured) | |
+| Picture points, KTX2 pages against uncompressed | up to 30,000, up to 4 pages | none: never on a Quest | |
+| The point size limit (`ALIASED_POINT_SIZE_RANGE`) | read once | 1,023 px headless (measured); the Quest's unknown | |
+| Headroom | all scenes | 75 % GPU (guess, `docs/details-to-agree-2026-12-06.md:85`, which names the number without its meaning: read here as the GPU busy to stay under) | |
+
+Also only the headset can show: whether WebGL 2 paths run, whether molecule crowds change level without popping, and
+whether batched labels stay legible and do not stall on their first draw (`docs/details-to-agree-2026-12-06.md:445`).
+
+## Coming: shared drawing parts
+
+- **Step 3** (the network parts, on the branch `nets`, out with step 7's release): a budget object `DRAW` that a
+  story may change (points, pictures, links drawn, draws an eye), links kept within a budget, and a pick grid for
+  100,000 points.
+- **Step 10**: balls in one draw, molecule crowds at three distances, label batches, build slices, the kit's maths and
+  a coarse ball list in `.mol` files, with drawlab's numbers as their defaults.

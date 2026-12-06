@@ -456,8 +456,11 @@ Every file and folder of the repository with what it holds. AGENTS.md keeps a on
   the service worker, the relay, shared rooms, the rules, the reserved keys the scan reads), `scan.mjs` (writes
   `packages/index.json`; `--check`, `--root`), `check.mjs` (a package's rules, and with `--load` opened headless),
   `publish.mjs` (v193: a package's author's one command, built, checked, committed and pushed to `dev`;
-  `docs/agents/packages.md`, "Publishing") and `template/` (a package's `src/`: `build.mjs`, `engine/e1_head.js` ... `e7_app.js` on the shared engine parts,
-  `sets/orb.js`, `README.md`). `packages/hello/` is the example built from it (*Six handshakes*, hidden: `#hello`; its
+  `docs/agents/packages.md`, "Publishing"), `AUTHORING.md` (the author's guide, from nothing to a published story, with
+  hello's examples; what is planned marked with its step of `docs/plan-2026-12-06.md`), `DRAWING.md` (the drawing rules:
+  how much a story can draw on a Quest 3 at 120 Hz, every number with its source and a tag, measured, derived or guess;
+  advice, nothing refuses a count) and `template/` (a package's `src/`: `build.mjs`, `engine/e1_head.js` ... `e7_app.js` on the shared engine parts,
+  `sets/orb.js`, `README.md`). `packages/hello/` is the example built from it (*Six handshakes*, on the Experiments cards and `#hello`; its
   `src/`, `story.json`, `main.js`, `icon.png`, `README.md`). (`packages/landing/`, the shell's own hidden package of v267 to v269, was removed in v292.)
 - `examples/` - example scenes that ship with the app (v137): scene folders with their listings exactly as
   `tools/studio/scan.mjs` writes them (`examples/index.json`, `examples/<name>/files.json`), opened read only from the
