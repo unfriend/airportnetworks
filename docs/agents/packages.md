@@ -3,7 +3,7 @@
 <!-- toc (tools/docs/toc.mjs) -->
 - 32: The folder (1.4 KB)
 - 55: The index: `tools/packages/scan.mjs` (1.6 KB)
-- 72: The shell (`index.html`, `HOST.packages`) (6.1 KB)
+- 72: The shell (`index.html`, `HOST.packages`) (6.3 KB)
 - 131: The service worker (`sw.js`) (6.4 KB)
 - 194: The relay (`relay/server.mjs`) (0.8 KB)
 - 205: Shared rooms (1.2 KB)
@@ -100,7 +100,7 @@ keeps").
   No engine, or one whose `api` is below `n`, is the refusal below; an `engine` that is no whole number of 1 or more is
   refused as a story too new. Give such a package `needs`: the shell release whose `engine.js` its text was built
   against (282 for every story in the form today: `engine.js` last changed in v282; never below 276). `check.mjs` reads the program put together and
-  refuses another `engine`; the scan copies the field. The whole story: `docs/agents/shell.md`, "Stories put together
+  refuses another `engine`; the scan copies the field. A story whose own text calls a shared name that only newer shells have needs at least that release: `NEEDS_FLOOR` in `tools/engine/story.mjs` (`textW`: 289) makes its build's `--check` refuse a lower `needs` (6 December 2026: ten stories call `textW` and carry 289). The whole story: `docs/agents/shell.md`, "Stories put together
   when they open (the engine in the shell, v276)"; the form: `tools/packages/SPEC.md`, "Put together when it opens".
 - A package whose `api` is above `HOST.storyApi`, or whose `needs` is above the shell's release (`HOST.shell.n`, on a
   released shell), is never loaded (`refused: true`): its card's length line says *Needs a newer version of the app*

@@ -61,7 +61,7 @@ in [docs/data-and-permissions.md](docs/data-and-permissions.md).
 ## Where things stand
 
 <!-- state (tools/release.mjs) -->
-The current release is `networks-v290` (shell 290), the room format `networks-64`, released 5 December 2026. (Written by `node tools/release.mjs`, checked by its `--check`.)
+The current release is `networks-v290` (shell 290), the room format `networks-64`, released 6 December 2026. (Written by `node tools/release.mjs`, checked by its `--check`.)
 <!-- /state -->
 
 **The state is read, not typed here.** The current release is `version.json` (its `version`, `shell` and `date`; `sed -n 3p
@@ -92,11 +92,14 @@ now should go into shared shell code so all the stories are better, exactly why 
 its proof of the same look and one measurement on the Quest:
 
 - **T1, the panel text (v289, built).** Fonts set only when they change, the widths of words and the line breaks
-  remembered: the studio's code, now the shared one. Open: the Quest's A/B on the switch `engine.text`.
-- **T2, the stories' own measuring lines** (22 direct `measureText` calls in the stories' panel code) through the same
-  memo: only if T1 shows a gain on the Quest.
-- **T3, pointing at a button** sends only that button to the graphics card, as the studio does, instead of the whole
-  card: a trial in one story on the Quest first, since a send there costs about half a millisecond whatever its size.
+  remembered: the studio's code, now the shared one. On the Quest a busy panel's repaint is 0.3 to 1.6 ms shorter and
+  none is slower (one A/B on the switch `engine.text`, the headset on a desk).
+- **T2, the stories' own measuring lines (6 December 2026, built).** The 22 direct `measureText` calls in ten stories'
+  panel code go through the same memo (the owner: "lets do step 2 anyway"); packages only, their `needs` is 289.
+- **T3, one panel-update code** for the stories, the Stories screen and the studio, with the studio's patches (pointing
+  at a button sends only that button to the graphics card, not the whole card). The owner, 6 December 2026: "same for
+  step 3, unification is worth it here". A run on the Quest then decides only whether the patches are switched on in
+  the stories, since a send there costs about half a millisecond whatever its size.
 - **T4, the studio takes what the stories do better (v290, built).** Labels, colours, the story pane's text, page labels,
   resize and `compileLate` are now the shared parts; the real floor moved into the shared engine and no story takes it;
   stick scrolling stayed the studio's. Open: the Quest's numbers.
