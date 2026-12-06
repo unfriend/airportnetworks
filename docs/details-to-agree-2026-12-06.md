@@ -462,3 +462,17 @@ The version numbers are expected ones; they shift if another release comes in be
   - coming back with Enter AR;
   - the installed app, and a phone in AR.
 - The bench cannot show any leaving or coming back: nobody wears it, and it refuses outside pages on purpose. It shows only the left eye and plays no sound. Everything here is untested until someone wears the headset.
+## The owner's answers (6 December 2026)
+
+- **Yes to all** suggested answers (1, 4, 5, 6, 7, 8, 11).
+- **2, the event:** on `main`, with perhaps a newer push to `main` before it (the owner's word moves `main`; every suite a change
+  touches runs first, AGENTS.md "Testing"). No date yet.
+- **3, the meme set:** about 25,000 nodes for now. That is above the first version's 20,000 for a layout made on the laptop,
+  so N3's seeded layout takes up to 50,000 nodes (a set with its own `x y z` needs none).
+- **9, link cards:** "just one card with a test for now, can go to stories.lbi-netmed.com for now, should be placeable like a
+  story card now but different look since its a link"; asked which placing, the owner chose **placed in the studio**. So the
+  studio link card (kind `k`) and the shell's gate `HOST.link` come first, as v297, with their own format change
+  (`networks-65`); the Data network changes the format again in its release. No Stories-screen link card for now.
+- **10, the worn half hour:** the owner, on 7 December 2026.
+- **12, the framework's final test:** an existing story, perhaps airports, moved onto the framework from the guide and the
+  shared parts.
