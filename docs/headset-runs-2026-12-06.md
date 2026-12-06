@@ -210,6 +210,14 @@ The pictures (seven, `bench.mjs pic <id>`): the orange crosses of the two spots 
 calibrated*, hello's panel (*Six handshakes*) at its circle, the *All stories* cards twice, the *Getting around* card
 away from every circle.
 
+**The every-story runs on v294 and v295** (sent from the cloud after each rooms run; v294 jobs `20261206-154854-spnm`,
+`-154855-1ff2`, `-154855-3jpj`; v295 jobs `20261206-164554-przy`, `-164554-jjvu`, `-164555-iaac`): no step failed in
+either. v294 against v293 and v295 against v294, 66 measuring steps each: nothing past a threshold. v295 against v294:
+mean frame time within -0.08 ms (pet, rays) and +0.08 ms (ppicell, rays), script time within -0.04 and +0.19 ms
+(spatial, rays), GPU busy within -3 and +1 points. **The studio's example opened in 612 ms on v294 and 563 ms on v295**,
+the fast mode again (v293: 1,030 to 1,251 ms). That is not yet the proof of v295's content tags: both runs came soon after
+the rooms plan, and v295's own deploy changed every tag's form once. The proof is the first run after a later deploy.
+
 ## What the numbers point to (not done)
 
 - **A bench job must be able to calibrate the room.** Until then the rooms plan shows joins, leaves, the reload and the
