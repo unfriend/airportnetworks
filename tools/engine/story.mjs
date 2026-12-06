@@ -24,6 +24,10 @@ const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here
 export const ENGINE = ['e2_scene', 'e3_story', 'e4_explore', 'e5_xr', 'e6_panels', 'e7_app'];
 // the oldest shell that can put a story together (v276: engine.js, HOST.loadLate); a story's needs must be at least this
 export const FIRST_SHELL = 276;
+// a shared name a story's own text may call only on a shell that has it: the name and the release whose engine.js first
+// had it (textW, the text memo: v289); a story whose own text calls one needs at least that release, or an older shell
+// opens it and its first paint throws (the T2 review, 6 December 2026)
+export const NEEDS_FLOOR = { textW: 289 };
 const fail = m => { console.log(m); process.exit(1); };
 // story.json beside the build's folder, its key checked against the folder's name
 export function storyOf(src) {
@@ -57,6 +61,7 @@ export function proof(name, sj, own, full, open = []) {
   // one newline to the program there, a change the proof must not hide)
   for (const f of open) bad.push(`engine/${f}.js does not end with a newline: its last line runs into the next file's in the whole program, which a //#from line cannot keep`);
   if (!(Number.isInteger(sj.needs) && sj.needs >= FIRST_SHELL)) bad.push(`story.json's needs is ${sj.needs}: a story put together when it opens needs ${FIRST_SHELL} or later (the shell release whose engine.js its text was built against)`);
+  for (const [n, v] of Object.entries(NEEDS_FLOOR)) if (new RegExp(`\\b${n}\\s*\\(`).test(own) && !(sj.needs >= v)) bad.push(`story.json's needs is ${sj.needs}, but the story's own text calls ${n}, which a shell has from release ${v} (NEEDS_FLOOR): raise needs to ${v} or later`);
   let a1 = null, a2 = null;
   try { a1 = assemble(own, P.parts, P.kit); } catch (e) { bad.push(`assemble failed on ${name}: ${e.message}`); }
   if (a1 !== null && a1 !== full) bad.push(`assemble(${name}) differs from the program the build pastes (${a1.length} against ${full.length} characters)`);
