@@ -1,0 +1,22 @@
+{
+  "version": "networks-v291",
+  "date": "2026-12-06",
+  "new": [
+    "Nothing you can see or hear has changed, in any story, on the Stories screen or in the studio.",
+    "The stories, the Stories screen and the studio now share one piece of code for keeping their panels up to date.",
+    "The studio's way of redrawing only the button you point at is in that shared code now; in the stories it stays switched off until the headset has measured it.",
+    "The studio's footer buttons are drawn by the stories' footer code too; its hints in explore mode read as before."
+  ],
+  "test": [
+    "In a story in a headset, point across the buttons of the main panel and of the footer: each lights up as before, with no flicker.",
+    "Change a tab in a story's panel: the text fades in as before.",
+    "Watch the clock in the footer while a story plays: it ticks once a second as before.",
+    "On the Stories screen, point across the cards: each lights up as before.",
+    "In the studio, point across its panel's buttons, open a colour picker and drag in it, and scrub a bar: all behave as before."
+  ],
+  "untested": [
+    "Nobody has worn a headset with this version yet.",
+    "The Quest's numbers are not in; the checks came from a pretend headset on a computer.",
+    "No sounds changed."
+  ]
+}
