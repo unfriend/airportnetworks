@@ -142,36 +142,40 @@ before.
   the headset's drift, unproven.
 - **v292** (the landing package gone): 43 steps, none failed. Mean frame time within +0.09 and -0.12 ms of v291; script
   time mostly a little lower again (-0.14 to +0.06 ms), which settles v291's rise as drift; GPU busy within 2 points.
-- **v293** (rooms on the bench): the run was sent from the cloud after the rooms plan and had not ended when this page
-  was first written.
+- **v293** (rooms on the bench), sent from the cloud after the rooms plan (jobs `20261206-122817-ylac`,
+  `20261206-122818-dmae`, `20261206-122819-m8rb`): 43 steps, none failed, nothing past a threshold. Mean frame time
+  within +0.05 and -0.10 ms of v292 (the largest rises: the robots into chapter 2 and the studio's example, +0.05 ms; the
+  largest fall: airports' chapter 2, -0.10 ms); script time within +0.10 and -0.18 ms (ppicell into chapter 2 +0.10, the
+  ovary's chapter 2 +0.09; airports into chapter 2 -0.18, the tour's chapter 2 -0.15); GPU busy within +1 and -2 points.
+  v293 changed nothing a story runs in a frame, and the run agrees.
 
 **Opening times** (ms, load / build as the bench reports them for the first opening of each story in a run). Two runs
 of one version differ by about half a second in several stories, so one run against one run says little:
 
-| story | v291, first run | v291, second run | v292 |
-|---|---:|---:|---:|
-| cdk5 | 689 / 274 | 811 / 413 | 724 / 368 |
-| airports | 527 / 313 | 531 / 314 | 699 / 432 |
-| lbi | 2724 / 2386 | 2255 / 1902 | 3395 / 3003 |
-| nmd | 1521 / 1190 | 2031 / 1610 | 2131 / 1695 |
-| endo | 1971 / 1594 | 2685 / 2271 | 2637 / 2224 |
-| pet | 1975 / 1581 | 2206 / 1896 | 2269 / 1860 |
-| micro | 1791 / 1444 | 2366 / 1967 | 2285 / 1907 |
-| ovary | 1259 / 953 | 1685 / 1347 | 1376 / 1137 |
-| qubits | 520 / 196 | 639 / 347 | 619 / 336 |
-| mutation | 516 / 262 | 705 / 430 | 688 / 393 |
-| topo | 1029 / 660 | 1279 / 920 | 1346 / 930 |
-| pass | 1131 / 829 | 1537 / 1235 | 1577 / 1272 |
-| soil | 1053 / 694 | 1341 / 1018 | 1431 / 1070 |
-| exposome | 1987 / 1345 | 2530 / 1774 | 2412 / 1740 |
-| proteins | 295 / 117 | 428 / 207 | 433 / 212 |
-| spatial | 460 / 212 | 425 / 184 | 456 / 214 |
-| crowds | 517 / 241 | 515 / 262 | 521 / 241 |
-| studio | 382 / - | 388 / - | 1034 / - |
-| ppicell | 2721 / 2015 | 2944 / 2192 | 2942 / 2214 |
-| flock | 445 / 202 | 524 / 345 | 529 / 347 |
-| robots | 600 / 331 | 912 / 670 | 987 / 701 |
-| tutorial | 456 / 107 | 465 / 148 | 511 / 137 |
+| story | v291, first run | v291, second run | v292 | v293 |
+|---|---:|---:|---:|---:|
+| cdk5 | 689 / 274 | 811 / 413 | 724 / 368 | 592 / 212 |
+| airports | 527 / 313 | 531 / 314 | 699 / 432 | 517 / 270 |
+| lbi | 2724 / 2386 | 2255 / 1902 | 3395 / 3003 | 2709 / 2366 |
+| nmd | 1521 / 1190 | 2031 / 1610 | 2131 / 1695 | 1488 / 1152 |
+| endo | 1971 / 1594 | 2685 / 2271 | 2637 / 2224 | 1991 / 1641 |
+| pet | 1975 / 1581 | 2206 / 1896 | 2269 / 1860 | 1815 / 1476 |
+| micro | 1791 / 1444 | 2366 / 1967 | 2285 / 1907 | 1727 / 1455 |
+| ovary | 1259 / 953 | 1685 / 1347 | 1376 / 1137 | 1266 / 948 |
+| qubits | 520 / 196 | 639 / 347 | 619 / 336 | 509 / 194 |
+| mutation | 516 / 262 | 705 / 430 | 688 / 393 | 501 / 266 |
+| topo | 1029 / 660 | 1279 / 920 | 1346 / 930 | 1042 / 660 |
+| pass | 1131 / 829 | 1537 / 1235 | 1577 / 1272 | 1173 / 828 |
+| soil | 1053 / 694 | 1341 / 1018 | 1431 / 1070 | 1005 / 710 |
+| exposome | 1987 / 1345 | 2530 / 1774 | 2412 / 1740 | 2010 / 1310 |
+| proteins | 295 / 117 | 428 / 207 | 433 / 212 | 300 / 118 |
+| spatial | 460 / 212 | 425 / 184 | 456 / 214 | 484 / 183 |
+| crowds | 517 / 241 | 515 / 262 | 521 / 241 | 513 / 237 |
+| studio | 382 / - | 388 / - | 1034 / - | 1251 / - |
+| ppicell | 2721 / 2015 | 2944 / 2192 | 2942 / 2214 | 2695 / 1997 |
+| flock | 445 / 202 | 524 / 345 | 529 / 347 | 437 / 203 |
+| robots | 600 / 331 | 912 / 670 | 987 / 701 | 603 / 351 |
+| tutorial | 456 / 107 | 465 / 148 | 511 / 137 | 438 / 87 |
 
 ## What the numbers point to (not done)
 
@@ -181,5 +185,11 @@ of one version differ by about half a second in several stories, so one run agai
   Quest, the press of Enter AR in a room, needs no alignment.
 - **The reload path is quick enough to test routinely:** about 23 s from the reload to the room's welcome, both jobs
   together under eight minutes.
-- **Opening times need several runs before one is called slower.** The two readings that stood out on v292 (the tour
-  3,395 ms, the studio 1,034 ms) are in the table with the run after it.
+- **Opening times need several runs before one is called slower.** The tour's 3,395 ms on v292 was one run's spread: on
+  v293 it read 2,709 ms, and nearly every story opened as fast as in v291's first run again (the tour, the muscle
+  story, the endotypes and the microanatomy about 0.6 s faster than on v292).
+- **The studio's example opens more slowly since v292, in two runs in a row, and nobody has looked into why.** Opening
+  `bliss-xp` read 382 and 388 ms on v291, then 1,034 ms on v292 and 1,251 ms on v293 (the whole step 3.7 and 3.1 s
+  before, 5.6 and 5.7 s since). It is the one opening time that moved the same way twice. v292 took the landing package
+  and `HOST.home.keep` out; whether that is the cause is not known. One more `node tools/bench/bench.mjs run dev`
+  on v293 says whether it holds; if it does, compare the studio's opening step before and after v292 (1ae0c2a3).
