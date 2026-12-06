@@ -18,15 +18,18 @@
 // usage, from a build:  build({ src: here, sets });   (src: the build's own folder, packages/<key>/src/; engine: the
 //                       engine files after the head, the six of every story unless given; args: the build's arguments)
 // The build's arguments: none -> writes packages/<key>/main.js; --check -> exits 1 if it is out of date (or the proof
-// fails); --full <file> -> writes the whole program to <file> (- : the standard output), in either form.
+// fails); --full <file> -> writes the whole program to <file> (- : the standard output), in either form; --sets [file] ->
+// writes the set program (setProgram below) for the set harness, tools/engine/harness.html, to <file> or
+// packages/<key>/src/shots/set-program.js (git-ignored), and not main.js; --sets --list -> prints the story's sets and
+// writes nothing.
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
-import { expand } from './parts.mjs';
+import { expand, parts } from './parts.mjs';
 import { assemble, kitText } from './late.mjs';
 import { packed } from './pack.mjs';
-import { engineFile, twice, resolve, DEFAULTABLE, DEFAULTS } from './groups.mjs';
+import { engineFile, twice, resolve, topLevel, DEFAULTABLE, DEFAULTS } from './groups.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..', '..');
 export const ENGINE = ['e2_scene', 'e3_story', 'e4_explore', 'e5_xr', 'e6_panels', 'e7_app'];
 // the oldest shell that can put a story together (v276: engine.js, HOST.loadLate); a story's needs must be at least this
@@ -47,6 +50,8 @@ export function storyOf(src) {
   if (path.basename(pkg) !== key) fail(`story.json's key is ${key}, but its folder is ${path.basename(pkg)}.`);
   return { pkg, key, sj, late: Number.isInteger(sj.engine) && sj.engine >= 1 };
 }
+// the whole program's head: e1_head with its parts, the key, the kit and the sets pasted (texts() and setProgram())
+const headText = (head, key, kit, sets) => expand(head, 'e1_head').split('@@KEY@@').join(key).replace('//@@KIT@@\n', () => kit).replace('//@@SETS@@\n', () => sets);
 // the two texts: { full, own, open, files, kit } (own: main.js in the new form; full: the whole program, which is main.js
 // without engine; open: the engine files, but the last, that do not end with a newline; files: groups.mjs engineFile()'s
 // of e1_head and the engine files, in order; kit: the kit as pasted)
@@ -55,7 +60,7 @@ export function texts(src, key, sets, engine = ENGINE) {
   const read = f => E.get(f).text;
   const open = ['e1_head', ...engine].slice(0, -1).filter(f => !read(f).endsWith('\n'));
   const kit = kitText(fs.readFileSync(path.join(root, 'tools', 'engine', 'kit.js'), 'utf8'));
-  let full = expand(read('e1_head'), 'e1_head').split('@@KEY@@').join(key).replace('//@@KIT@@\n', () => kit).replace('//@@SETS@@\n', () => sets);
+  let full = headText(read('e1_head'), key, kit, sets);
   for (const f of engine) full += expand(read(f), f);
   let own = '//#from e1_head\n' + read('e1_head').split('@@KEY@@').join(key).replace('//@@SETS@@\n', () => sets);
   for (const f of engine) own += `//#from ${f}\n` + read(f);
@@ -94,6 +99,213 @@ export function proof(name, sj, own, full, open = []) {
   }
   return bad;
 }
+// ---- the set program (slice P1-4): a story's sets on their own, for the set harness (tools/engine/harness.html, shot.mjs)
+// The program is the whole program's head as the build pastes it (e1_head with its parts and the kit, then the sets the
+// build gives, the story's other sets and data among them), then the parts of the story's other engine files that the
+// sets name (and those parts name in turn, in the whole program's order: GL, XR, molMesh ...), then an end that hands the
+// harness SETS, K and peek(src) (an expression read inside the program, as a story's peek). Nothing of the story's own
+// engine text but its head: what a set reads of that (CH, the explore state) the harness stands in for, or the set says so.
+// the names a text refers to where it does not bind them itself: its identifiers outside comments, strings, regular
+// expressions and the text of template literals (their ${} read), but a property's name after a dot, an object's key
+// before a colon, a method's name, words of the language, and each use that lies inside the reach of a binding of its
+// name: a const, let or class to the end of its block (a for's head: the loop), a var or a function declaration to its
+// function, a parameter or a catch's to its function or block (an arrow's expression body to the expression's end), a
+// pattern's names likewise, a default value read, not bound. Close enough to pick parts by (it is no parser): a part a set
+// names but does not call is declared and never run, which costs nothing
+const KW = new Set(['return', 'typeof', 'instanceof', 'in', 'of', 'new', 'delete', 'void', 'throw', 'case', 'do', 'else', 'yield', 'await']);
+const WORDS = new Set([...KW, 'const', 'let', 'var', 'function', 'class', 'if', 'for', 'while', 'switch', 'break', 'continue', 'try',
+  'catch', 'finally', 'this', 'null', 'true', 'false', 'async', 'static', 'get', 'set', 'extends', 'super', 'import', 'export',
+  'default', 'debugger', 'with', 'arguments']);
+const METHODS = new Set(['get', 'set', 'static', 'async']);   // (words a method may be named)
+function tokens(text) {   // [{ t: 'id' | 'p' | 'v', v }]: names, punctuators, values (strings, numbers, regular expressions)
+  const T = [], n = text.length, tpl = [];
+  let i = 0;
+  const kind = () => { const l = T[T.length - 1]; return !l ? '' : l.t === 'id' ? (KW.has(l.v) ? 'kw' : 'id') : l.t === 'v' ? 'v' : l.v; };
+  const template = () => {
+    while (i < n) {
+      const c = text[i];
+      if (c === '\\') { i += 2; continue; }
+      if (c === '`') { i++; T.push({ t: 'v', v: '`' }); return; }
+      if (c === '$' && text[i + 1] === '{') { i += 2; tpl.push(0); T.push({ t: 'p', v: '(' }); return; }
+      i++;
+    }
+  };
+  while (i < n) {
+    const c = text[i], d = text[i + 1];
+    if (c === ' ' || c === '\t' || c === '\r' || c === '\n') { i++; continue; }
+    if (c === '/' && d === '/') { const e = text.indexOf('\n', i); i = e < 0 ? n : e; continue; }
+    if (c === '/' && d === '*') { const e = text.indexOf('*/', i + 2); i = e < 0 ? n : e + 2; continue; }
+    if (c === '\'' || c === '"') { let j = i + 1; while (j < n && text[j] !== c && text[j] !== '\n') { if (text[j] === '\\') j++; j++; } i = j + 1; T.push({ t: 'v', v: c }); continue; }
+    if (c === '`') { i++; template(); continue; }
+    if (c === '{' && tpl.length) { tpl[tpl.length - 1]++; T.push({ t: 'p', v: c }); i++; continue; }
+    if (c === '}' && tpl.length) { if (tpl[tpl.length - 1] === 0) { tpl.pop(); i++; T.push({ t: 'p', v: ')' }); template(); continue; } tpl[tpl.length - 1]--; T.push({ t: 'p', v: c }); i++; continue; }
+    if (c === '.' && d === '.' && text[i + 2] === '.') { i += 3; T.push({ t: 'p', v: '...' }); continue; }
+    if (c === '=' && d === '>') { i += 2; T.push({ t: 'p', v: '=>' }); continue; }
+    if (c === '?' && d === '.' && !/[0-9]/.test(text[i + 2])) { i += 2; T.push({ t: 'p', v: '.' }); continue; }
+    if (c === '/') {   // a regular expression where a value may start (as groups.mjs topLevel reads one)
+      const k = kind();
+      if (k === '' || k === 'kw' || (k !== 'id' && k !== 'v' && k !== ')' && k !== ']')) {
+        let j = i + 1, cls = false;
+        while (j < n && text[j] !== '\n') { const x = text[j]; if (x === '\\') { j += 2; continue; } if (cls) { if (x === ']') cls = false; } else if (x === '[') cls = true; else if (x === '/') break; j++; }
+        if (j < n && text[j] === '/') { j++; while (j < n && /[a-z]/i.test(text[j])) j++; i = j; T.push({ t: 'v', v: '/' }); continue; }
+      }
+    }
+    if (/[A-Za-z_$\u0080-￿]/.test(c)) { let j = i + 1; while (j < n && /[\w$\u0080-￿]/.test(text[j])) j++; T.push({ t: 'id', v: text.slice(i, j) }); i = j; continue; }
+    if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(d))) { let j = i + 1; while (j < n && /[\w.]/.test(text[j])) j++; T.push({ t: 'v', v: '0' }); i = j; continue; }
+    T.push({ t: 'p', v: c }); i++;
+  }
+  return T;
+}
+export function refs(text) {
+  const T = tokens(text), N = T.length, reach = new Map(), uses = [];
+  const is = (k, v) => k >= 0 && k < N && T[k].t === 'p' && T[k].v === v, id = k => k >= 0 && k < N && T[k].t === 'id' && !WORDS.has(T[k].v);
+  // each bracket's partner (M), the innermost brace (encl) and bracket (open) round each token, the braces that are a
+  // function's body (fnBody); an unclosed bracket reaches the end
+  const M = new Int32Array(N).fill(-1), encl = new Int32Array(N), open = new Int32Array(N), fnBody = new Set(), st = [], br = [];
+  for (let k = 0; k < N; k++) {
+    encl[k] = br.length ? br[br.length - 1] : -1; open[k] = st.length ? st[st.length - 1] : -1;
+    if (T[k].t !== 'p') continue;
+    const v = T[k].v;
+    if (v === '(' || v === '[' || v === '{') { st.push(k); if (v === '{') br.push(k); } else if (v === ')' || v === ']' || v === '}') {
+      const o = st.pop();
+      if (o === undefined) continue;
+      M[o] = k; M[k] = o;
+      if (T[o].v === '{') br.pop();
+    }
+  }
+  const end = k => (M[k] >= 0 ? M[k] : N - 1);
+  const block = k => (encl[k] < 0 ? [0, N - 1] : [encl[k], end(encl[k])]);
+  const fnScope = k => { let b = encl[k]; while (b >= 0 && !fnBody.has(b)) b = encl[b]; return b < 0 ? [0, N - 1] : [b, end(b)]; };
+  const bind = (n, [lo, hi]) => { if (!reach.has(n)) reach.set(n, []); reach.get(n).push([lo, hi]); };
+  // an expression from k to just before the , ; or closing bracket that ends it (an arrow's body without braces)
+  const exprEnd = k => { let d = 0; for (let j = k; j < N; j++) if (T[j].t === 'p') { const v = T[j].v; if ('([{'.includes(v)) d++; else if (')]}'.includes(v)) { if (!d) return j - 1; d--; } else if (!d && (v === ',' || v === ';')) return j - 1; } return N - 1; };
+  // a parameter list or a pattern, its brackets a and b: the names it binds (a name before , ) ] } or =, or after ...),
+  // each default value skipped (read as uses, not bound)
+  const bindIn = (a, b, r) => {
+    for (let j = a + 1; j < b; j++) {
+      if (is(j, '=')) {
+        for (let d = 0, x; ++j < b;) { if (T[j].t !== 'p') continue; x = T[j].v; if ('([{'.includes(x)) d++; else if (')]}'.includes(x)) { if (!d) break; d--; } else if (x === ',' && !d) break; }
+        j--; continue;
+      }
+      if (id(j) && !is(j - 1, '.') && (is(j - 1, '...') || [',', ')', ']', '}', '='].some(p => is(j + 1, p)))) bind(T[j].v, r);
+    }
+  };
+  // a function's parameters (p: its opening bracket) and body (the brace after them): the body is a function's, the
+  // parameters reach over both
+  const params = (p, r0) => { const q = end(p), body = q + 1; if (is(body, '{')) { fnBody.add(body); bindIn(p, q, [r0 == null ? p : r0, end(body)]); } else bindIn(p, q, [r0 == null ? p : r0, q]); };
+  for (let k = 0; k < N; k++) {
+    const w = T[k].t === 'id' ? T[k].v : null;
+    if (w === 'const' || w === 'let' || w === 'var') {
+      // the reach: a var its function's; a const or let its block's, or in a for's head the loop's (its head and body)
+      const o = open[k], inFor = o >= 0 && is(o, '(') && T[o - 1] && (T[o - 1].v === 'for' || (T[o - 1].v === 'await' && T[o - 2] && T[o - 2].v === 'for'));
+      const r = w === 'var' ? fnScope(k) : inFor ? [o, is(end(o) + 1, '{') ? end(end(o) + 1) : exprEnd(end(o) + 1) + 1] : block(k);
+      // each declarator at the declaration's own depth: a name, or a pattern
+      let d = 0;
+      for (let j = k + 1, head = true; j < N; j++) {
+        if (head) { if (id(j)) bind(T[j].v, r); else if (is(j, '{') || is(j, '[')) { const e = end(j); bindIn(j, e, r); j = e; } head = false; continue; }
+        if (T[j].t !== 'p') continue;
+        const p = T[j].v;
+        if ('([{'.includes(p)) d++;
+        else if (')]}'.includes(p)) { if (--d < 0) break; }
+        else if (d === 0 && p === ';') break;
+        else if (d === 0 && p === ',') head = true;
+      }
+    } else if (w === 'function') {
+      // a declaration (at a statement's start) reaches its function, as var; an expression's name only itself
+      let j = k + 1;
+      if (is(j, '*')) j++;
+      const pv = T[k - 1] && T[k - 1].v === 'async' ? k - 2 : k - 1, decl = pv < 0 || is(pv, ';') || is(pv, '{') || is(pv, '}');
+      const nm = T[j] && T[j].t === 'id' ? T[j++].v : null;
+      if (is(j, '(')) {
+        params(j);
+        if (nm) bind(nm, decl ? fnScope(k) : [j, is(end(j) + 1, '{') ? end(end(j) + 1) : end(j)]);
+      } else if (nm) bind(nm, fnScope(k));
+    } else if (w === 'class') {
+      if (id(k + 1)) bind(T[k + 1].v, block(k));
+    } else if (w === 'catch' && is(k + 1, '(')) {
+      const q = end(k + 1);
+      bindIn(k + 1, q, [k + 1, is(q + 1, '{') ? end(q + 1) : q]);
+    } else if (is(k, '=>')) {
+      // an arrow: its parameters (one name, or a list) reach over its body, a block or an expression
+      const a = id(k - 1) ? k - 1 : is(k - 1, ')') ? M[k - 1] : -1;
+      if (a >= 0) {
+        const hi = is(k + 1, '{') ? end(k + 1) : exprEnd(k + 1);
+        if (is(k + 1, '{')) fnBody.add(k + 1);
+        if (a === k - 1) bind(T[a].v, [a, hi]); else bindIn(a, k - 1, [a, hi]);
+      }
+    } else if ((id(k) || METHODS.has(w)) && is(k + 1, '(') && is(end(k + 1) + 1, '{') &&
+      (is(k - 1, '{') || is(k - 1, ',') || is(k - 1, '}') || is(k - 1, ';') || is(k - 1, '*') || (T[k - 1] && ['get', 'set', 'static', 'async'].includes(T[k - 1].v)))) {
+      params(k + 1);   // a method (update(S, t) { ... }, get x() { ... }): its parameters; its name is a key
+      continue;
+    }
+    if (!id(k) || is(k - 1, '.')) continue;
+    if (is(k + 1, ':') && (is(k - 1, '{') || is(k - 1, ','))) continue;   // an object's key
+    uses.push(k);
+  }
+  const used = new Set();
+  for (const k of uses) { const n = T[k].v, R = reach.get(n); if (!R || !R.some(([lo, hi]) => lo <= k && k <= hi)) used.add(n); }
+  return used;
+}
+// the parts the sets need: of the parts the engine files after the head paste (files: engineFile()'s, the head first),
+// those that declare a name the sets refer to, and those such a part refers to, in turn; [{ area, name, text }] in the
+// whole program's order
+export function setParts(files, sets) {
+  const list = [], by = new Map();
+  for (const f of files.slice(1)) {
+    const P = parts(f.area);
+    for (const u of f.uses) {
+      if (!P.has(u.name)) continue;
+      const p = { area: f.area, name: u.name, text: P.get(u.name) };
+      list.push(p);
+      for (const d of topLevel(p.text)) by.set(d.name, p);
+    }
+  }
+  const want = new Set(), todo = [sets];
+  while (todo.length) for (const r of refs(todo.pop())) { const p = by.get(r); if (p && !want.has(p)) { want.add(p); todo.push(p.text); } }
+  return list.filter(p => want.has(p));
+}
+// the sets a story defines: each SETS.<name> = at the sets' own depth (not inside a function: another story's file pasted
+// inside one keeps its SETS to itself, as zoom's REUSE), in order, and whether a SETS.<name>.prep = gives it a load step;
+// read from the text, as the harness's Object.keys(SETS) reads them from the program run: [{ set, prep }]
+export function setList(sets) {
+  const T = tokens(sets), out = [], prep = new Set();
+  let d = 0;
+  for (let k = 0; k < T.length; k++) {
+    const x = T[k];
+    if (x.t === 'p') { if ('([{'.includes(x.v)) d++; else if (')]}'.includes(x.v)) d--; continue; }
+    if (d || x.v !== 'SETS' || (T[k - 1] && T[k - 1].t === 'p' && T[k - 1].v === '.')) continue;
+    const [a, b, c, e, f, g] = T.slice(k + 1, k + 7), eq = (t, v) => t && t.t === 'p' && t.v === v;
+    if (!eq(a, '.') || !b || b.t !== 'id') continue;
+    if (eq(c, '=') && !eq(e, '=') && !out.includes(b.v)) out.push(b.v);
+    else if (eq(c, '.') && e && e.v === 'prep' && eq(f, '=') && !eq(g, '=')) prep.add(b.v);
+  }
+  return out.map(n => ({ set: n, prep: prep.has(n) }));
+}
+export const setNames = sets => setList(sets).map(s => s.set);
+// the names the page stands in for (tools/engine/harness.html): never missing
+const STANDS = new Set(['GL', 'XR', 'HOST', 'THREE']);
+// the set program's text: { text, parts, missing } (parts: setParts()'s; missing: [{ name, area }], the names the sets or
+// those parts read that the story's own engine files after the head declare themselves, not as a part, which the program
+// therefore leaves out: airports' AM, proteins' and spatial's CM; lazy: the sets call buildMs themselves, so they build in
+// their update a slice a frame, as crowds' crowd)
+export function setProgram(src, key, sets, engine = ENGINE) {
+  const files = ['e1_head', ...engine].map(f => engineFile(src, f));
+  const kit = kitText(fs.readFileSync(path.join(root, 'tools', 'engine', 'kit.js'), 'utf8'));
+  const head = headText(files[0].text, key, kit, sets), ps = setParts(files, sets);
+  const own = new Map();
+  for (const f of files.slice(1)) for (const d of topLevel(f.raw.replace(/^\/\/#use .*$/gm, ''))) if (!own.has(d.name)) own.set(d.name, f.area);
+  const named = refs(sets), missing = [...new Set([named, ...ps.map(p => refs(p.text))].flatMap(r => [...r]))].filter(n => own.has(n) && !STANDS.has(n)).map(n => ({ name: n, area: own.get(n) }));
+  const text = `// The set program of ${key}: written by node packages/${key}/src/build.mjs --sets (tools/engine/story.mjs setProgram) for\n` +
+    '// the set harness, tools/engine/harness.html; never committed, never edited. The whole program\'s head (the kit, the head\'s\n' +
+    '// parts, the sets as the build gives them), the parts of the other engine files that the sets name, and the harness\'s end.\n' +
+    head + (head.endsWith('\n') ? '' : '\n') +
+    '// ================================================================ HARNESS ==\n' +
+    `// the parts of the engine files after the head that the sets name (${ps.length ? ps.map(p => `${p.area} ${p.name}`).join(', ') : 'none'})\n` +
+    ps.map(p => `// (part ${p.area} ${p.name})\n${p.text}\n`).join('') +
+    '// what the harness asks of the program: the sets, the kit, and any name inside it\n' +
+    'return { SETS, K, peek: src => eval(src) };\n});\n';
+  return { text, parts: ps, missing, lazy: named.has('buildMs') };
+}
 // a build's end: write, --check or --full, as the usage above says
 export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2) }) {
   const { pkg, key, sj, late } = storyOf(src);
@@ -103,6 +315,23 @@ export function build({ src, sets, engine = ENGINE, args = process.argv.slice(2)
   const dup = dupes(src, sets, files, kit);
   if (dup.length) fail(`packages/${key}: a name is declared at top level more than once in the program (the later one would win, or lose, silently):\n${dup.map(d => '  ' + d).join('\n')}`);
   const out = late ? own : full, target = path.join(pkg, 'main.js'), name = `packages/${key}/main.js`, fi = args.indexOf('--full');
+  // (--sets [file]: the set program, for the set harness; to packages/<key>/src/shots/set-program.js, which git ignores.
+  // --sets --list: the story's sets only, one a line ("(prep)": a load step first), and nothing written)
+  const si = args.indexOf('--sets');
+  if (si >= 0 && args.includes('--list')) {
+    for (const s of setList(sets)) console.log(s.set + (s.prep ? '   (prep)' : ''));
+    process.exit(0);
+  }
+  if (si >= 0) {
+    const f = args[si + 1] && !args[si + 1].startsWith('--') ? path.resolve(args[si + 1]) : path.join(src, 'shots', 'set-program.js');
+    const P = setProgram(src, key, sets, engine);
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, P.text);
+    console.log(`wrote the set program of ${key} to ${path.relative(process.cwd(), f) || f} (${(P.text.length / 1024).toFixed(0)} KB; sets ${setNames(sets).join(' ')}; parts ${P.parts.map(p => p.name).join(' ') || 'none'})`);
+    if (P.lazy) console.log('note: the sets call buildMs themselves: a set that builds in its update a slice a frame (crowds\' crowd) shows only part of itself in the first frames; give it time (shot.mjs --sim <s> or --anim <s>)');
+    if (P.missing.length) console.log(`warning: the sets name ${P.missing.map(m => `${m.name} (engine/${m.area}.js)`).join(', ')}, which the story's own engine files declare themselves, not as a part: the set program leaves them out, and a set that reads one stops with "<name> is not defined" (move it into a set file, or make it a part)`);
+    process.exit(0);
+  }
   if (fi >= 0 && args[fi + 1] === '-') { fs.writeSync(1, full); process.exit(0); }   // (--full -: to the standard output, for a test)
   if (fi >= 0) {
     const f = path.resolve(args[fi + 1] || 'full.js');
